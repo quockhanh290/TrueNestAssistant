@@ -1,0 +1,10640 @@
+{
+"about": "DUPFIX fixture (12/11/2026): 302 listings of the test account 9119079238 as they were on 11/11, anonymised (no text, no phone, no URL; ids L001.. in creation order). photos = [dHash, pHash] per photo. street = the street the rule reads (stored or parsed from the post). pairs = the 76 open duplicate questions (new -> first old) + 1 answered pair, labelled by hand from the post text (.coord/dupaudit/dup-2026-11-12.md).",
+"broker": "B1",
+"listings": [
+{
+"id": "L001",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 12000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"area_m2": 70.0,
+"street": "Võ Nguyên Giáp"
+},
+"photos": [
+[
+"c4330b4b0b2bc441",
+"94946b639c3ec5c1"
+]
+]
+},
+{
+"id": "L002",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 12000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Võ Nguyên Giáp"
+},
+"photos": [
+[
+"c4330b4b0b2bc441",
+"94946b639c3ec5c1"
+]
+]
+},
+{
+"id": "L003",
+"fields": {
+"bedrooms": 0.0,
+"price_vnd": 5900000.0,
+"district": "Sơn Trà",
+"property_type": "studio",
+"street": "Hồ Nghinh"
+},
+"photos": [
+[
+"c0334b4b0b2bc401",
+"949c6b633c3e85c1"
+]
+]
+},
+{
+"id": "L004",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 16000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment"
+},
+"photos": [
+[
+"6a394c4e868786ce",
+"daa07637f8482da4"
+],
+[
+"f274353333fbdb9b",
+"f2a32c7c1314a1bb"
+],
+[
+"d85b6e62627c1d54",
+"e0f48f653e8ba103"
+]
+]
+},
+{
+"id": "L005",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 14000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Ngũ Hành Sơn"
+},
+"photos": [
+[
+"c35bda6167a13313",
+"b5e80e9771226c56"
+],
+[
+"139171b355e1e9d5",
+"f5862abd027025fa"
+],
+[
+"e0636cac93f19687",
+"fba930360d6a29c6"
+],
+[
+"d3f3f44c2427119c",
+"e3f23587680c4de1"
+],
+[
+"267313d0e0ccce4f",
+"9cf3d899210cd556"
+],
+[
+"c0c2d0d4c8e0d01e",
+"bc9811b90767474e"
+],
+[
+"670f066d787e6ecb",
+"d893966eb5914b42"
+],
+[
+"460f3b43c6e0acae",
+"90940b397ae39367"
+],
+[
+"399397392a8e8c8c",
+"cfb64ccd21cdd210"
+],
+[
+"674f0d0e3e8ccc4a",
+"c8d33ce37209716c"
+],
+[
+"7367241446cb8f87",
+"9ee1cc5e270c4571"
+],
+[
+"1b6c6cb48484243c",
+"8bfdc01697d238d0"
+]
+]
+},
+{
+"id": "L006",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 8000000.0,
+"district": "Hòa Vang",
+"property_type": "villa",
+"area_m2": 150.0,
+"street": "Chùa Cầu"
+},
+"photos": [
+[
+"cad45c6c6c568325",
+"c8ecb696695c4a49"
+]
+]
+},
+{
+"id": "L007",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 35000000.0,
+"district": "Cẩm Lệ",
+"property_type": "house",
+"area_m2": 100.0,
+"street": "Đường Bùi Công Trừng"
+},
+"photos": [
+[
+"8fb8b8bdcdca9a30",
+"8d678298d3c6a12f"
+],
+[
+"3cc7ededcd4e6764",
+"f9cf03868de16868"
+],
+[
+"52ecb7c969871f6b",
+"9dfee2186486f340"
+],
+[
+"031c3a1616fb3638",
+"c299b5760a92f4a3"
+],
+[
+"324c0d33b371310d",
+"a68ac9367263389d"
+],
+[
+"e7656517862737b3",
+"d3a9645e1ed291a1"
+]
+]
+},
+{
+"id": "L008",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 22000000.0,
+"district": "Cẩm Lệ",
+"property_type": "house",
+"area_m2": 100.0,
+"street": "Đường Mai Chí Thọ"
+},
+"photos": [
+[
+"6b27a66676469791",
+"db61843c639c2957"
+],
+[
+"4f2f276772571723",
+"d0698d7e30cc2d72"
+],
+[
+"181c141414707818",
+"ea8be43596e51093"
+],
+[
+"c79733312dda7535",
+"87dc9b5881e52678"
+],
+[
+"839fcb6766d6e763",
+"da8c857ba132ac39"
+],
+[
+"ca33170b2737c383",
+"97e33e680c9c0f0b"
+]
+]
+},
+{
+"id": "L009",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 50000000.0,
+"district": "Cẩm Lệ",
+"property_type": "house",
+"street": "Đường Phạm Xuân Ẩn"
+},
+"photos": [
+[
+"2d86960795373473",
+"935f2825f422f626"
+],
+[
+"8e4c0c686a4a060e",
+"cac9db3ab49114ca"
+],
+[
+"b7f57666c9c4db4d",
+"f3f3c11eccc00b94"
+],
+[
+"3fc64fdb496519d7",
+"c4f89b817446d1b9"
+],
+[
+"ecccd3f2566183a3",
+"bae8cd78629730c4"
+],
+[
+"791818b8be1e1846",
+"aae795917a25c80b"
+]
+]
+},
+{
+"id": "L010",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10000000.0,
+"district": "Cẩm Lệ",
+"property_type": "apartment",
+"street": "Đường Hoàng Đình Ái"
+},
+"photos": [
+[
+"2b939b1b39b83e3e",
+"c6945b67a0492ef4"
+],
+[
+"1e4a6647315d9c4c",
+"89b648a7709fe063"
+],
+[
+"970f66c687579b1d",
+"deb24196abf441a1"
+],
+[
+"e4761eb949b43b79",
+"e592d22fb442bf80"
+],
+[
+"59192929199848c8",
+"ecc738c638913c93"
+],
+[
+"c66d6d6765e4e4d4",
+"b9e40e9e961b0665"
+]
+]
+},
+{
+"id": "L011",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 45000000.0,
+"district": "Cẩm Lệ",
+"property_type": "villa",
+"area_m2": 200.0,
+"street": "Đường Tôn Thất Dương Kỵ"
+},
+"photos": [
+[
+"bf6f66666d67732b",
+"d0d846ad4df61364"
+],
+[
+"5a5a5e58d811148c",
+"a8d04bb77e1cc0cc"
+],
+[
+"a113c9b1b8992e1c",
+"87b79003ab3939d8"
+],
+[
+"4727372529838fcd",
+"95c30c52a99db365"
+]
+]
+},
+{
+"id": "L012",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 18000000.0,
+"district": "Cẩm Lệ",
+"property_type": "house"
+},
+"photos": [
+[
+"106a74787ad29743",
+"e2e89d2a643f6831"
+],
+[
+"9b8eaaa2b6321333",
+"83cc85ce3bb4706c"
+],
+[
+"5f363cb1b1b7d7c1",
+"f7c8b886b5164835"
+]
+]
+},
+{
+"id": "L013",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 20000000.0,
+"district": "Cẩm Lệ",
+"property_type": "house",
+"street": "Bath House"
+},
+"photos": [
+[
+"8f8b8b230393331b",
+"94dccdc330b3c698"
+],
+[
+"4d3ef6d694c0787f",
+"caaac12d9d3817e1"
+],
+[
+"182e34968eb646c1",
+"aac5956a1dd2638c"
+],
+[
+"076a74848c8c818d",
+"9de0d42f0f33cc90"
+]
+]
+},
+{
+"id": "L014",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 6000000.0,
+"district": "Cẩm Lệ",
+"property_type": "apartment",
+"street": "Đường Vũ Đình Liên"
+},
+"photos": [
+[
+"c3a592dad2d2c643",
+"b6c399362498e69a"
+],
+[
+"83869786c69e0666",
+"9a37401f70c7cf30"
+],
+[
+"2b2b2b3a46424c66",
+"b8c795386b649499"
+],
+[
+"733337331331e98d",
+"8182fdf81fa1057c"
+],
+[
+"0363b6da5258ef8f",
+"e6b999669448a659"
+],
+[
+"a1c9d9d1f191b1f1",
+"f78899e733c43841"
+]
+]
+},
+{
+"id": "L015",
+"fields": {
+"bedrooms": 0.0,
+"price_vnd": 6500000.0,
+"district": "Cẩm Lệ",
+"property_type": "studio",
+"street": "Đường Cồn Dầu 14"
+},
+"photos": [
+[
+"a396268684044456",
+"8af7f01d3ee0811c"
+],
+[
+"029616bbbb0d5683",
+"c4aa9b4c64c399b6"
+],
+[
+"6dabb6b7bc18db1c",
+"ce934468b9d42a6b"
+],
+[
+"ca93f0c8b8bcbcac",
+"af96d0c93c3cd112"
+],
+[
+"26687a3ac0c15c9a",
+"acc4833fc24a1ff0"
+],
+[
+"52535163f3d25ee0",
+"b4342cce358e32c7"
+]
+]
+},
+{
+"id": "L016",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 25000000.0,
+"district": "Cẩm Lệ",
+"property_type": "house"
+},
+"photos": [
+[
+"c830090b1a2cdab3",
+"e699734a33cc812e"
+],
+[
+"98313bbaa7c0991c",
+"a7d02db96b348985"
+],
+[
+"10c00606064e0d13",
+"98ebe559a2495a25"
+],
+[
+"070b07051413890d",
+"8d93503e4b5d525c"
+],
+[
+"dbfb3b3bbb3bcb9b",
+"d6a4f83aaf04a127"
+],
+[
+"637f4f474bdb6b73",
+"d0c3a52fbd192e30"
+]
+]
+},
+{
+"id": "L017",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 13000000.0,
+"district": "Cẩm Lệ",
+"property_type": "apartment",
+"street": "Đường Lê Sỹ"
+},
+"photos": [
+[
+"02607879f8e04131",
+"b4ea1b9b46956324"
+],
+[
+"020484821244ccd4",
+"8a9769d036ccd067"
+],
+[
+"02c4a0b4b481a193",
+"b7ca448d439598f4"
+],
+[
+"08464642245c5070",
+"aa1b6cc53526cd51"
+],
+[
+"476e4b6a4ffb3b3b",
+"c09863f71a643cb6"
+],
+[
+"0d0d290909199993",
+"c5997a841ba4b12f"
+]
+]
+},
+{
+"id": "L018",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 50000000.0,
+"district": "Cẩm Lệ",
+"property_type": "villa",
+"area_m2": 154.0
+},
+"photos": [
+[
+"9f911a1b39383172",
+"878f9b29d8174a86"
+],
+[
+"69596869696c6656",
+"e0a5dfbd8301eb01"
+],
+[
+"d6e662b0b1b9b8a8",
+"b7da9847862f1494"
+],
+[
+"69596869696c6656",
+"e0a5dfbd8301eb01"
+],
+[
+"262425243484871d",
+"8361cc7e40fe21b3"
+],
+[
+"d6e662b0b1b9b8a8",
+"b7da9847862f1494"
+]
+]
+},
+{
+"id": "L019",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 17000000.0,
+"district": "Hải Châu",
+"property_type": "house",
+"area_m2": 250.0,
+"street": "Nguyễn Hữu Thọ"
+},
+"photos": [
+[
+"f0d2ccf2b6606c6e",
+"f8b64831e3ec284b"
+],
+[
+"1f6c6c66646cca18",
+"f89946a7c19ce129"
+],
+[
+"070747c747434139",
+"95d7278459a4caa5"
+],
+[
+"9e9ea686969e3c73",
+"ca5aa1ee32a512e5"
+]
+]
+},
+{
+"id": "L020",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 20000000.0,
+"district": "Cẩm Lệ",
+"property_type": "house"
+},
+"photos": [
+[
+"75338992ce733432",
+"8e7c81d04a3eb58d"
+],
+[
+"45874e89a933d9a6",
+"b519ca661dac6259"
+],
+[
+"970f53753365f171",
+"91ca3f7dc6301926"
+],
+[
+"de8cccd98c0e0f1e",
+"8cff534e3414c0e9"
+],
+[
+"591f4d3be3671b6b",
+"d04d8c3b77cc3816"
+],
+[
+"591f4d3be3671b6b",
+"d04d8c3b73cc381e"
+]
+]
+},
+{
+"id": "L021",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 30000000.0,
+"district": "Hải Châu",
+"property_type": "house"
+},
+"photos": [
+[
+"5b3949d0bca52d2d",
+"e1a410cbeef498b8"
+],
+[
+"e16c632024285c3f",
+"e1f0dc2d3f30302b"
+],
+[
+"b9b185969c9c8199",
+"8f25b56b4a91c19c"
+],
+[
+"660f87860673139f",
+"9039e460ebbaf12c"
+],
+[
+"9ed3c3d246425236",
+"921de70c4b9e3913"
+],
+[
+"68696b4b4b292e66",
+"80edc16bbacaa45a"
+]
+]
+},
+{
+"id": "L022",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 16000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"area_m2": 70.0
+},
+"photos": [
+[
+"8d4c4946620b1f2e",
+"983dc61672871ee1"
+],
+[
+"819191d3d3c7d6d4",
+"9e8f6199c1d2b1e0"
+],
+[
+"0e223b7b6e0e2e27",
+"c0a0975b799f94c8"
+],
+[
+"092c6e2c0922c6e2",
+"c8c57e9425d8639c"
+],
+[
+"80934332233a73db",
+"b48c7d4b2fb14a90"
+]
+]
+},
+{
+"id": "L023",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 6500000.0,
+"district": "Cẩm Lệ",
+"property_type": "apartment",
+"street": "Đường Võ An Ninh"
+},
+"photos": [
+[
+"282c1c181c0c24b1",
+"87c833986658667b"
+],
+[
+"95dd9111544c0e2e",
+"88b7431ca7c33b64"
+],
+[
+"09131e890c0c1603",
+"8ef5f00925fcc90a"
+]
+]
+},
+{
+"id": "L024",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 30000000.0,
+"district": "Cẩm Lệ",
+"property_type": "house",
+"area_m2": 100.0
+},
+"photos": [
+[
+"1c9dc31b45091c3c",
+"8df14b0ce0e0f87a"
+],
+[
+"e6ed4fcf69ccae2f",
+"c8b3437b925a3293"
+],
+[
+"273e98b67c6672f3",
+"e2cd9658b5b38c24"
+],
+[
+"469ed6c662c64e61",
+"988ec76831c86f35"
+],
+[
+"eca8aeaaadcea321",
+"e969a079753a8a52"
+],
+[
+"43cf5313538f0b61",
+"94e6390fe3046bf0"
+]
+]
+},
+{
+"id": "L025",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 20000000.0,
+"district": "Cẩm Lệ",
+"property_type": "apartment",
+"street": "Đường Trương Xuân Nam"
+},
+"photos": [
+[
+"92898f8e8ea63333",
+"c7bc264b3c629b50"
+],
+[
+"dddc9d6dcdb3e9aa",
+"fd7d3ae288918384"
+],
+[
+"c74e763636640c1e",
+"82fe5c1516aa75c2"
+],
+[
+"4dca8f8d6e25108f",
+"996c2721cc8fdd60"
+],
+[
+"38312323799c1d37",
+"c3b44b2db04f7b80"
+]
+]
+},
+{
+"id": "L026",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 50000000.0,
+"district": "Cẩm Lệ",
+"property_type": "villa",
+"area_m2": 284.6
+},
+"photos": [
+[
+"abc4ec69694d4bb2",
+"f8ab8ad4c795a128"
+],
+[
+"3416962223925271",
+"828fc1f561c2e7a2"
+],
+[
+"5478736672839b9f",
+"de208f328bd31666"
+],
+[
+"d9dbdfdbdacbe7e7",
+"feec392c26312199"
+],
+[
+"7f4d6d5dddbd3df9",
+"cd9007cd72c1b7e0"
+],
+[
+"7477747471ccec69",
+"e1825ded206ba635"
+]
+]
+},
+{
+"id": "L027",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 30000000.0,
+"district": "Cẩm Lệ",
+"property_type": "house"
+},
+"photos": [
+[
+"e869adaceec4a749",
+"e925b4286a9f8d4a"
+],
+[
+"e1337269314581a1",
+"a170ff2d692c980b"
+],
+[
+"c9692b899c1c3938",
+"85bc640d7c4eca66"
+],
+[
+"78333b3bbb336f9f",
+"f566a9716c285a58"
+],
+[
+"069c8c8e8e969636",
+"9bade116c883fc05"
+],
+[
+"e7b686a3a9818715",
+"9f7bc01db098e80d"
+]
+]
+},
+{
+"id": "L028",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 16000000.0,
+"district": "Cẩm Lệ",
+"property_type": "apartment",
+"street": "Đường Thanh Lương 17"
+},
+"photos": [
+[
+"d5f3362663c30f0e",
+"d2e68c35630fda42"
+],
+[
+"961c1664385a4a58",
+"88d7ceb4f9392203"
+],
+[
+"4a42063caca59d85",
+"8ba01e39cf6d30c9"
+],
+[
+"33331b43731a7a7b",
+"d495e32939a82e27"
+],
+[
+"440397133332264f",
+"92add8326dba244b"
+],
+[
+"1802273735a5b4a0",
+"83c43f27e00f78e1"
+]
+]
+},
+{
+"id": "L029",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 6000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Nguyễn Văn Thoại"
+},
+"photos": [
+[
+"5d89a6828fcd0637",
+"9dac40cc669a31bb"
+],
+[
+"212333b9b63309a1",
+"a7d31cdabc2cc0c2"
+]
+]
+},
+{
+"id": "L030",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 38000000.0,
+"district": "Sơn Trà",
+"property_type": "house",
+"area_m2": 100.0,
+"street": "Đường Phạm Quang Ảnh"
+},
+"photos": [
+[
+"145374d52c6e6bc0",
+"d9c7b6b14f508b08"
+],
+[
+"6f1ca81296c48c2f",
+"8ff49178c21e21d6"
+],
+[
+"7f1fede36f79fda6",
+"d5d44ee49839e10b"
+],
+[
+"0c391a32250c3e0f",
+"80a45a2ddb4ebcd2"
+]
+]
+},
+{
+"id": "L031",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 30000000.0,
+"district": "Hải Châu",
+"property_type": "house",
+"street": "Ông Ích Khiêm"
+},
+"photos": [
+[
+"e4e7d3c3152c2e8e",
+"997678a1066f0f46"
+],
+[
+"3124954c0898294b",
+"acd2d32f00f1ee90"
+],
+[
+"b6ae226dac93b3c3",
+"f3c9b6c649619622"
+],
+[
+"91944c46e24d0e99",
+"d8b6c712764aa435"
+],
+[
+"0c81d41c2c32728e",
+"caad1ea20d72cd38"
+],
+[
+"8e0c1c8d8b0c6e4f",
+"c9bf788696430d52"
+]
+]
+},
+{
+"id": "L032",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 20000000.0,
+"district": "Hải Châu",
+"property_type": "house",
+"area_m2": 90.0,
+"street": "Đường Nguyễn Thượng Hiền"
+},
+"photos": [
+[
+"f27c1e9e1636b6fe",
+"c28df0f20e0756f8"
+],
+[
+"5c38b8b8704484e1",
+"aac2fd08d09dda31"
+],
+[
+"8082868fa5230307",
+"97eaa031ee1d829c"
+],
+[
+"303373f11f77c70b",
+"d3a327400dbdcacc"
+],
+[
+"333339e13b7f4787",
+"d4a317420bbdcccc"
+],
+[
+"84329b9d9c36c3a4",
+"cfa730c02f97c328"
+]
+]
+},
+{
+"id": "L033",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 18000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Lưu Trọng Lư"
+},
+"photos": [
+[
+"8c0c249891948c0c",
+"8ff0d8e6962b6290"
+],
+[
+"306426a3bb1b4b4b",
+"d0a3b86516d1e678"
+],
+[
+"a070b1b776e68f4f",
+"d3a78c5b4317b803"
+],
+[
+"c3c5cdd5d5cdcdd9",
+"dd99961a369920c7"
+],
+[
+"4d0f2b6b33c89416",
+"8bf40abcd02f348b"
+],
+[
+"5737b3b07470705f",
+"e3c64cb199661c5a"
+]
+]
+},
+{
+"id": "L034",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 40000000.0,
+"district": "Hải Châu",
+"property_type": "house",
+"street": "Đường Yên Bái"
+},
+"photos": [
+[
+"44c55f726663797c",
+"d09fad314a60d54e"
+],
+[
+"d253338292171532",
+"86f4e03d0e9de183"
+],
+[
+"941cc9e5a539c9c0",
+"b5ca2ae55b78841a"
+],
+[
+"f63869279fd2b634",
+"e1f4695a5993301d"
+],
+[
+"09191b33b70e079f",
+"87a55c2b33d0a953"
+],
+[
+"353b1b931b3f37f1",
+"c68671c93e934ccc"
+]
+]
+},
+{
+"id": "L035",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 28000000.0,
+"district": "Hải Châu",
+"property_type": "apartment",
+"street": "Đường Ỷ Lan Nguyên Phi"
+},
+"photos": [
+[
+"038f8e9e98d8cec6",
+"8e87114463d874df"
+],
+[
+"c7dad3dbdad3db1b",
+"d47f896992942363"
+],
+[
+"0f1141536a1a1f1e",
+"80b54fcb69c0683f"
+],
+[
+"3939d9dcd9c80c7c",
+"ecb5a3a4365ab442"
+],
+[
+"4346445a4fe78c19",
+"9cb0e993244fb48d"
+],
+[
+"fcc8dcdcc0c5c2c2",
+"fc6d1231c0c7c5c6"
+]
+]
+},
+{
+"id": "L036",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 22000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Võ Văn Kiệt"
+},
+"photos": [
+[
+"3014969694860717",
+"8bb46030e0dcfe17"
+],
+[
+"591127252dbef4a4",
+"d18436ec096bd639"
+],
+[
+"763737773762383e",
+"c2926eb1572c174e"
+],
+[
+"4333a1b1b383a305",
+"b7e0081ecc9d7833"
+],
+[
+"1439193919303434",
+"e49f6b1b926398c0"
+],
+[
+"27072925252d0c0c",
+"81f65ef1334c60c6"
+]
+]
+},
+{
+"id": "L037",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 14000000.0,
+"district": "Cẩm Lệ",
+"property_type": "apartment"
+},
+"photos": [
+[
+"919656521a9a1aa2",
+"aec53bcc13e03b48"
+],
+[
+"49eb6eb3b361c687",
+"95e4a86157a8a95e"
+],
+[
+"a3df3b3337264fcf",
+"9367bc6b07956058"
+],
+[
+"4fb8e4cc8e8686ce",
+"abe580c29ce1386f"
+],
+[
+"2747069c989d3439",
+"cd906155ed238db4"
+],
+[
+"1a5618190d0d0c03",
+"cd24ba5bb56d2490"
+]
+]
+},
+{
+"id": "L038",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 25000000.0,
+"district": "Sơn Trà",
+"property_type": "house",
+"area_m2": 80.0,
+"street": "Núi Thành"
+},
+"photos": [
+[
+"345071745656d7b9",
+"f3b0475a63383156"
+],
+[
+"7c5c25839990b036",
+"afd0e22e56335861"
+],
+[
+"f026379396c8ecec",
+"eb92693cc62d94c8"
+],
+[
+"9191b7bd99ce969c",
+"cfb50b3e245a6862"
+],
+[
+"636667676c6c2c0d",
+"91b2c62cc69e2717"
+],
+[
+"445f1b12b2b3939b",
+"d6e83da32b2a4196"
+]
+]
+},
+{
+"id": "L039",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 12000000.0,
+"district": "Hải Châu",
+"property_type": "house",
+"area_m2": 90.0,
+"street": "Nguyễn Chí Thanh"
+},
+"photos": [
+[
+"2216345b5bb74b13",
+"d4a90b7e2c74c32c"
+],
+[
+"0338779dddd7e7b5",
+"f906b23a4db19649"
+],
+[
+"56344b4a3686033b",
+"92ac854be234fc56"
+],
+[
+"a4a7a3a6878f8f9a",
+"9f7185856a6a9598"
+],
+[
+"69aab89989898986",
+"afe0d16c2665e889"
+]
+]
+},
+{
+"id": "L040",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 45000000.0,
+"district": "Hải Châu",
+"property_type": "house",
+"area_m2": 60.0,
+"street": "Trưng Nữ Vương"
+},
+"photos": [
+[
+"0fb776070536e293",
+"9fc12ee11df8c214"
+],
+[
+"249ad169db95c7cb",
+"d5a33a53b031d554"
+],
+[
+"160e180c649e9318",
+"8ad3521a69d68cf1"
+],
+[
+"000206131ba30303",
+"94ea3815e4cabbc4"
+],
+[
+"fffa03077519cdd3",
+"d5926a6d938d04b3"
+],
+[
+"4d26173bcb838c66",
+"98f0f83c30cd275c"
+]
+]
+},
+{
+"id": "L041",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 21000000.0,
+"district": "Cẩm Lệ",
+"property_type": "apartment"
+},
+"photos": [
+[
+"679366968f76f9ff",
+"db8234758b6ae815"
+],
+[
+"7faee8d2d2adeb83",
+"f6aa45c11af58570"
+],
+[
+"cc7891309cb8e484",
+"e6c61968ce31961b"
+],
+[
+"8e89d2d6d3c1ccd7",
+"fe8e4da952aa9052"
+],
+[
+"fffd51d1397d3d39",
+"c5be2ac8366498c7"
+],
+[
+"0f1b4b6e65249b9f",
+"90b0476b93ca99d6"
+]
+]
+},
+{
+"id": "L042",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 40000000.0,
+"district": "Hải Châu",
+"property_type": "house",
+"area_m2": 82.0,
+"street": "Nguyễn Tri Phương"
+},
+"photos": [
+[
+"9e978f0f970f8f8f",
+"cf2b6433f15c204e"
+],
+[
+"d91919195b599af8",
+"e414f838e343e0fa"
+],
+[
+"9c0c474343a3261f",
+"914dc9a36c22bed4"
+],
+[
+"d4ed6d754e4f38d8",
+"ec35ee9a8a82909e"
+],
+[
+"34594b4e4e061b19",
+"8068a56b6ac77a95"
+],
+[
+"f0f146c8888ca625",
+"b930f36f6c38c882"
+]
+]
+},
+{
+"id": "L043",
+"fields": {
+"bedrooms": 0.0,
+"price_vnd": 6500000.0,
+"district": "Hải Châu",
+"property_type": "studio",
+"street": "Giang Văn Minh"
+},
+"photos": [
+[
+"0f2d2f9d3a9a9f43",
+"cd81904eb2df2ed0"
+],
+[
+"66d2e62626c66363",
+"d2ab740b61d138f1"
+]
+]
+},
+{
+"id": "L044",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 6000000.0,
+"district": "Liên Chiểu",
+"property_type": "apartment",
+"street": "Đường Vũ Đình Liên"
+},
+"photos": [
+[
+"a1c9d9d1f191b1f1",
+"f78899e733c43841"
+],
+[
+"bd0c4d5959399979",
+"c49b9b45e26c19e4"
+],
+[
+"6565656565c6c6ca",
+"b9c73c3ac51e28c4"
+],
+[
+"321234343234170b",
+"83ea046b1ccb6bb4"
+],
+[
+"a6a62626a69e3c4e",
+"8b33688f78c34f30"
+]
+]
+},
+{
+"id": "L045",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 9000000.0,
+"district": "Hải Châu",
+"property_type": "apartment",
+"street": "Bath Apartment"
+},
+"photos": [
+[
+"012a2a26292b070d",
+"81ea1f34c91b2e8d"
+],
+[
+"b7c6afdf9eb6ff8f",
+"dbb09027b46493cd"
+],
+[
+"7c12c6d2da7ad8d8",
+"ced329e18d38c11d"
+],
+[
+"078ecccdccc7c3c1",
+"dccfb2b0c034f50c"
+],
+[
+"7f3332292a3625a5",
+"83c0bd4a9c3163bb"
+]
+]
+},
+{
+"id": "L046",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 40000000.0,
+"district": "Hải Châu",
+"property_type": "house",
+"area_m2": 53.0,
+"street": "Đường Yên Bái"
+},
+"photos": [
+[
+"216525647b63ee0e",
+"d1b1ee760cae11c4"
+],
+[
+"d253338292171532",
+"86f4e03d0e9de183"
+],
+[
+"a5799981990a978f",
+"bda1d3603f1b42c1"
+],
+[
+"531356ca825e5e9f",
+"eea2c12e3f6040bb"
+],
+[
+"44c55f766663797c",
+"d09fad315a60554e"
+],
+[
+"424238ccc65240f1",
+"bacaa5127c0d6639"
+]
+]
+},
+{
+"id": "L047",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 13000000.0,
+"district": "Hải Châu",
+"property_type": "house",
+"area_m2": 52.0,
+"street": "Nguyễn Hoàng"
+},
+"photos": [
+[
+"a6c630a12b93111f",
+"97f98836610766e8"
+],
+[
+"cb4e66660d866361",
+"d0cab20f4c728f65"
+],
+[
+"253d34243545470f",
+"81afde78031a3c66"
+],
+[
+"74ef0b2b27331909",
+"84fbed019ba45718"
+],
+[
+"0d34968a1c6f6310",
+"88ff6158cf98ca06"
+],
+[
+"cfeb73161e5f7e7e",
+"c0bf7d4c8f8062a5"
+]
+]
+},
+{
+"id": "L048",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 7500000.0,
+"district": "Hải Châu",
+"property_type": "apartment",
+"street": "Phan Kế Bính"
+},
+"photos": [
+[
+"00072d2161012313",
+"81effebe21a10948"
+],
+[
+"73381d3131810303",
+"85ead830e79b0f18"
+],
+[
+"5d190f76533b1113",
+"84d925e1fa3a6e0c"
+],
+[
+"38184c6d49c9d828",
+"ace3627e017f900d"
+]
+]
+},
+{
+"id": "L049",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 13000000.0,
+"district": "Hải Châu",
+"property_type": "apartment",
+"street": "Nguyễn Văn Linh"
+},
+"photos": [
+[
+"130393a3230b3b7a",
+"9493e8c073d62d2d"
+],
+[
+"a6adb5b1c9dd9d3f",
+"fdb30a1c8173328d"
+],
+[
+"032f2d2d991b048c",
+"858138d6ae78d52b"
+],
+[
+"fbcbb3537373773d",
+"d4d709f03e45c235"
+],
+[
+"e1b5f7f7e76363cf",
+"91e32c9cee00d96b"
+],
+[
+"dcdcf4e1ed999f1f",
+"ed2ace2d29393129"
+]
+]
+},
+{
+"id": "L050",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 55000000.0,
+"district": "Liên Chiểu",
+"property_type": "villa"
+},
+"photos": [
+[
+"33a396ec20264692",
+"9b7486a9a5788b94"
+],
+[
+"cc5d16b0ce8e9ab6",
+"cba494c9b1261bd6"
+],
+[
+"25258dad9aa2aaa6",
+"bb917182c3212eee"
+],
+[
+"2e0913a49787dc34",
+"9390e4db696a16a6"
+],
+[
+"326a4d633b1e4812",
+"80f12ec6f3788b64"
+],
+[
+"0d0f4fa7b1260623",
+"93ed4a63b51ac8a4"
+]
+]
+},
+{
+"id": "L051",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 12000000.0,
+"district": "Hải Châu",
+"property_type": "house",
+"area_m2": 90.0,
+"street": "Nguyễn Chí Thanh"
+},
+"photos": [
+[
+"f1590bcb741cd3e2",
+"9fc4b34b7016c962"
+],
+[
+"49494bb20243233d",
+"9078893aeb739a85"
+],
+[
+"7053d3ce87078f3f",
+"9636e0d169797183"
+],
+[
+"f4c2cba340c5b3db",
+"bf88473b40b3d846"
+]
+]
+},
+{
+"id": "L052",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 32000000.0,
+"district": "Cẩm Lệ",
+"property_type": "apartment",
+"street": "Baths House"
+},
+"photos": [
+[
+"ff9f98b8b60e2c7c",
+"cf967098e6e13861"
+],
+[
+"5b38b8c7fdf1c439",
+"e5c2a5d2901ab74b"
+],
+[
+"fd7ed3f7e96fd5c7",
+"f4e60fe8a5b71024"
+],
+[
+"cfedf1d9d9f9eddf",
+"fd38588a0ee1b236"
+],
+[
+"8c6656d7d7d6d3d9",
+"9ecb21f50d968a86"
+],
+[
+"01c165b696e9e120",
+"bbd2840c8ad3b595"
+]
+]
+},
+{
+"id": "L053",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 6000000.0,
+"district": "Hải Châu",
+"property_type": "apartment",
+"street": "Đường Lê Thanh Nghị"
+},
+"photos": [
+[
+"1b1f119e9e5e4f25",
+"8fe770f80f0f6011"
+],
+[
+"17d7478797df5b65",
+"d59fe00e730079e4"
+]
+]
+},
+{
+"id": "L054",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 55000000.0,
+"district": "Hải Châu",
+"property_type": "house"
+},
+"photos": [
+[
+"8387838b8b839111",
+"9f9f25986c233162"
+],
+[
+"474f4e4e0c3e32b3",
+"989976613d42b70b"
+],
+[
+"b7a7b3938f47f33e",
+"d7d7e0881e660879"
+],
+[
+"151b1d1535382c0c",
+"81b78a27fd692b02"
+],
+[
+"6f27962d0d8f4191",
+"9dc03695e9304e6e"
+],
+[
+"b183c4c6c6f1c1c1",
+"bc0fe5e0c338e0d8"
+]
+]
+},
+{
+"id": "L055",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 12000000.0,
+"district": "Sơn Trà",
+"building_name": "The Monarchy",
+"property_type": "studio",
+"street": "Trần Hưng Đạo"
+},
+"photos": [
+[
+"e5cc9892979b9203",
+"86e9d03ed12e6463"
+],
+[
+"1e09071652dac61e",
+"9ee10d3ee3185295"
+],
+[
+"1f0f333b33230b27",
+"83ad58c4e3dd6314"
+],
+[
+"e0ce3ab6a4951505",
+"87f8d03fe117a248"
+],
+[
+"8fc7a797a7a7e3cd",
+"ddeb0c5b8e1482c5"
+],
+[
+"12262a1b2332f2f0",
+"a2c82933dd26c4f9"
+]
+]
+},
+{
+"id": "L056",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 32000000.0,
+"district": "Ngũ Hành Sơn",
+"building_name": "Altara Suites",
+"property_type": "apartment"
+},
+"photos": [
+[
+"84e56786e3362657",
+"939d4c2f0e8be072"
+],
+[
+"38330ba686a6c8da",
+"9ad164a9aa69b25c"
+],
+[
+"b3e6783830da9b19",
+"a6f3dc1e012620fd"
+],
+[
+"1d0f7b33332e0c18",
+"c6f5899936a89a64"
+],
+[
+"07062969696d4949",
+"80ab56936caaf562"
+],
+[
+"961ade8a896466cf",
+"da865aa11ed88b5c"
+]
+]
+},
+{
+"id": "L057",
+"fields": {
+"bedrooms": 5.0,
+"price_vnd": 30000000.0,
+"district": "Thanh Khê",
+"property_type": "house",
+"area_m2": 90.0
+},
+"photos": [
+[
+"6c16c6545e430383",
+"caab955068d5b86c"
+],
+[
+"0a052b3b5bcdcb79",
+"f483b53ee2590d44"
+],
+[
+"60440c0c2298c741",
+"8929b2b6b04d6f38"
+],
+[
+"9dcbceaf8d0c26b2",
+"dfbc22c327ca282a"
+],
+[
+"36b6c83c4c587141",
+"a85bb734c9603c3a"
+],
+[
+"cec0c94f4f4f773f",
+"d42faac0d2426d2f"
+]
+]
+},
+{
+"id": "L058",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10500000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Lưu Hữu Phước"
+},
+"photos": [
+[
+"5999cdcddbdb9f0e",
+"ccf98364219b782e"
+],
+[
+"8dcdb1a68c9c9eac",
+"dfb0802f68d2b4a5"
+],
+[
+"ee79c94d21495c34",
+"80ff6b3081fe3816"
+],
+[
+"0408313131734921",
+"b1cf1caa532cd30c"
+],
+[
+"43435b534f411109",
+"80fa553b496646cd"
+],
+[
+"050b272517c1c103",
+"95ca2e34cb1972c6"
+]
+]
+},
+{
+"id": "L059",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 23000000.0,
+"district": "Hải Châu",
+"property_type": "apartment",
+"street": "Xô Viết Nghệ Tĩnh"
+},
+"photos": [
+[
+"17556b6969c5870f",
+"95e20e39e11ef854"
+],
+[
+"2091e83533377531",
+"85be6a11056b3b6c"
+],
+[
+"9254692525e48303",
+"b1e40e79e11ef805"
+],
+[
+"5a646d65646f4946",
+"d9ea8e5a6a945423"
+],
+[
+"b13107aa2e66969e",
+"dab5d56ab45e3100"
+],
+[
+"97178b09091b0363",
+"87cf50c731e86712"
+]
+]
+},
+{
+"id": "L060",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 25000000.0,
+"district": "Cẩm Lệ",
+"property_type": "apartment"
+},
+"photos": [
+[
+"d1c8d9daced8cb91",
+"fea195405a54a5bc"
+],
+[
+"7cbac6c6e6c68ec8",
+"faf5444b30cb3e20"
+]
+]
+},
+{
+"id": "L061",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 37000000.0,
+"district": "Hải Châu",
+"property_type": "apartment",
+"area_m2": 92.0
+},
+"photos": [
+[
+"dd91999991993696",
+"f79dc060b5648c93"
+],
+[
+"dbeedfdf5f5b3323",
+"d65e310e91d62e34"
+],
+[
+"47878c8da7cf4e3c",
+"dfb70098238cb82f"
+],
+[
+"9c9c94b697bdb686",
+"cfae0a30b263b532"
+],
+[
+"1f3b5664ecde1f27",
+"c873c65cb18b7883"
+],
+[
+"d991999991993696",
+"f79dc060b5648c93"
+]
+]
+},
+{
+"id": "L062",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 20000000.0,
+"district": "Hải Châu",
+"property_type": "house",
+"area_m2": 90.0,
+"street": "Đường Nguyễn Thượng Hiền"
+},
+"photos": [
+[
+"f27c1e9e1636b6fe",
+"c28df0f20e0756f8"
+],
+[
+"8082868fa5230307",
+"97eaa035ea1d829c"
+],
+[
+"303373f11f77c70b",
+"d3a327400dbdcacc"
+],
+[
+"628cdeccccf2c886",
+"ba999334f89496c8"
+],
+[
+"5c38b8b8704484e1",
+"aac2fc08f09dda31"
+],
+[
+"381a1234b2a06663",
+"828edc313779b858"
+]
+]
+},
+{
+"id": "L063",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 17500000.0,
+"district": "Hải Châu",
+"property_type": "room"
+},
+"photos": [
+[
+"0183935292626301",
+"92de25298f902aaf"
+],
+[
+"7ffd7d2371f91933",
+"e498dffe810060fc"
+],
+[
+"0701511131198985",
+"95f05a0691fde215"
+],
+[
+"ddcbc8d8e5c3ccce",
+"bc620c79c38e3873"
+],
+[
+"99979d8dd94d231b",
+"8f0fb3f00c836966"
+],
+[
+"526c34145113a7a7",
+"c0205a3f17cf0737"
+]
+]
+},
+{
+"id": "L064",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 11000000.0,
+"district": "Hải Châu",
+"property_type": "apartment",
+"street": "2 Tháng 9"
+},
+"photos": [
+[
+"929a6eb6953c75c9",
+"cbcab4a51dd209d1"
+],
+[
+"189b868aaa861d3a",
+"ceb7409966d930d1"
+],
+[
+"652e53473b181b33",
+"c6b8a74c709d6866"
+],
+[
+"863c3c34b4969ebc",
+"cbb5341a994e1ca6"
+]
+]
+},
+{
+"id": "L065",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 9999999.0,
+"district": "Hải Châu",
+"property_type": "apartment",
+"street": "Đường Tôn Thất Đạm"
+},
+"photos": [
+[
+"cf4d1b1b1a180e08",
+"cc955b6a245b6493"
+],
+[
+"6849491c1e0e1b31",
+"c0bd245ab34c5ba6"
+],
+[
+"a13b4dcdd7b3b5bf",
+"f788c1779c295342"
+],
+[
+"ccdb836db5ed64c2",
+"9d8c3e4939b019a7"
+]
+]
+},
+{
+"id": "L066",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 38000000.0,
+"district": "Hải Châu",
+"property_type": "apartment",
+"area_m2": 85.0
+},
+"photos": [
+[
+"f7f73fb5b44d070f",
+"d1f3de382318e047"
+],
+[
+"707cece862793139",
+"a11ac50596b5fd52"
+],
+[
+"01275bd8ce4e6c3c",
+"885781bb2e3c1e74"
+],
+[
+"d2b1dadadada49d0",
+"ee12b1c0ce9e6a34"
+],
+[
+"304644141cd4d4b0",
+"aa90d525c765b4b4"
+],
+[
+"495c51594948684c",
+"acf2cf12cd331621"
+]
+]
+},
+{
+"id": "L067",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10500000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Lưu Hữu Phước"
+},
+"photos": [
+[
+"c0491191c787818d",
+"9fe0c0393e874e70"
+],
+[
+"1d034747478f1b2c",
+"9c62e15b38c4eb31"
+],
+[
+"050b272517c1c103",
+"95ca2e34cb1972c6"
+],
+[
+"8dcdb1a68c9c9eac",
+"dfb0802f68d2b4a5"
+],
+[
+"5999cdcddbdb9f0e",
+"ccf98364219b782e"
+],
+[
+"ee79c94d21495c34",
+"80ff6b3081fe3816"
+]
+]
+},
+{
+"id": "L068",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 22000000.0,
+"district": "Thanh Khê",
+"property_type": "house",
+"area_m2": 51.1,
+"street": "Đường Nguyễn Đức Trung"
+},
+"photos": [
+[
+"834e4e4c84273149",
+"89dae517ac434ba4"
+],
+[
+"874e2c33b18f870f",
+"93e2984fe61bcd02"
+],
+[
+"8e263a3828a48c86",
+"9bc01f1cc6cec346"
+],
+[
+"bf8fa42131c7231b",
+"916b469de2b12867"
+],
+[
+"021e696d3c1d3337",
+"c10a968e19b5ace7"
+],
+[
+"1905c983a60c9c98",
+"8fb427c133c64c65"
+]
+]
+},
+{
+"id": "L069",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 36000000.0,
+"district": "Hải Châu",
+"property_type": "house",
+"street": "Tiểu La"
+},
+"photos": [
+[
+"ebf3d6c63575430c",
+"97fe20654d986b41"
+],
+[
+"e2e66e5a7a26767e",
+"eab53592e40e9968"
+],
+[
+"74f4646c6864e0ac",
+"a9db07644c9b916c"
+],
+[
+"8f6a9ac6566cca82",
+"aac71d6196f84706"
+],
+[
+"2f17331b9a2e060c",
+"86d529fa84b1e82d"
+],
+[
+"0b0b0c6d6fab6d42",
+"c48a3795b889b74a"
+]
+]
+},
+{
+"id": "L070",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 40000000.0,
+"district": "Hải Châu",
+"property_type": "house",
+"street": "Đường Yên Bái"
+},
+"photos": [
+[
+"3a6b644479e8583b",
+"e091c64697cab955"
+],
+[
+"44c55f726663797c",
+"d09fad314a60d54e"
+],
+[
+"d253338292171532",
+"86f4e03d0e9de183"
+],
+[
+"941cc9e5a539c9c0",
+"b5ca2ae55b78841a"
+],
+[
+"a5799981990a978f",
+"bda1d3603f1b42c1"
+],
+[
+"18c04c45d09bd343",
+"bea9376629144c69"
+]
+]
+},
+{
+"id": "L071",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 26000000.0,
+"district": "Thanh Khê",
+"property_type": "house",
+"area_m2": 210.0,
+"street": "Trần Cao Vân"
+},
+"photos": [
+[
+"85b939a93133b336",
+"95adda170975d805"
+],
+[
+"29d9c4cd6d699b99",
+"9daa8601eb0fb847"
+],
+[
+"1dcf4fd9cbccb931",
+"ecd9e30b64a58334"
+],
+[
+"c2e2232b34f71918",
+"e2d20c136d8c7367"
+],
+[
+"17de5848d89e0c6e",
+"ccb6d387b181e521"
+]
+]
+},
+{
+"id": "L072",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 18000000.0,
+"district": "Hải Châu",
+"property_type": "commercial",
+"street": "Lưu Trọng Lư"
+},
+"photos": [
+[
+"9dd91d5d4dcfa132",
+"94cda3184233dbda"
+],
+[
+"c869663677cb095c",
+"d1fbac554a4b5680"
+],
+[
+"6727871363e39713",
+"d5c98872419f119f"
+],
+[
+"2725d3c3d3dddddf",
+"d5936a65924c5996"
+],
+[
+"cc7939f9f94ece93",
+"e4e19ad84f989166"
+],
+[
+"4ac69a9496969696",
+"8eb40079c385767e"
+]
+]
+},
+{
+"id": "L073",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 9500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Nghiêm Xuân Yêm"
+},
+"photos": [
+[
+"bdbcbd8db9898b2c",
+"8fe74a36c11c7b04"
+],
+[
+"719d958dc9cd44c9",
+"d5872001f4ab3d76"
+],
+[
+"14b495d4549313b9",
+"8fabe30078be1598"
+],
+[
+"dcc49394d4845206",
+"bfa6006963969b68"
+],
+[
+"6606848ddc5697d5",
+"8b8252c02df7f20f"
+],
+[
+"1c04226b2826535c",
+"80bb4f1bacd23b60"
+]
+]
+},
+{
+"id": "L074",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 15000000.0,
+"district": "Hải Châu",
+"property_type": "apartment",
+"street": "Đường Nguyễn Sĩ Cố"
+},
+"photos": [
+[
+"b3170f5252c71b26",
+"90eaed14a2d51ce3"
+],
+[
+"0719371b3b3c1f37",
+"c3b4b84b34d849b6"
+],
+[
+"a081ffbf4f9ff764",
+"dd82b54da07749b0"
+],
+[
+"cf2f01850d8f267c",
+"8df6e21c651a1ce1"
+]
+]
+},
+{
+"id": "L075",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 15000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "house",
+"area_m2": 72.0,
+"street": "Núi Thành"
+},
+"photos": [
+[
+"30b3342c3838333d",
+"c1bafe628d528833"
+],
+[
+"e18d99d194dccc0e",
+"dda4583e825ce09b"
+],
+[
+"2c5213333030384d",
+"a4d288671b659b99"
+],
+[
+"e18d99d194dccc0e",
+"dda4583e825ce09b"
+],
+[
+"2c5213333030384d",
+"a4d288671b659b99"
+],
+[
+"734b4b1b72220703",
+"d2e42d33e6c9125a"
+]
+]
+},
+{
+"id": "L076",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 12000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Trần Hưng Đạo"
+},
+"photos": [
+[
+"615b5323630d3334",
+"a0bcef1d218749b4"
+],
+[
+"361c24f4df9d1f1f",
+"cbaa854e7a23b514"
+],
+[
+"c44d4f4b53c0c6e6",
+"b8847b2ef05b2748"
+],
+[
+"1923b73796b6a6ad",
+"83a638eccc114edb"
+],
+[
+"c54c059b9bd3978f",
+"9f80e87ec747500b"
+],
+[
+"2f3b131337375fc3",
+"d6a1784b1b8cb58c"
+]
+]
+},
+{
+"id": "L077",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 40000000.0,
+"district": "Hải Châu",
+"property_type": "house",
+"area_m2": 53.0,
+"street": "Đường Yên Bái"
+},
+"photos": [
+[
+"216525647b63ee0e",
+"d1b1ee760cae11c4"
+],
+[
+"f73869279fd2b634",
+"e1f4695a5993301d"
+],
+[
+"d361d16d4d65635a",
+"f8949631cd91c786"
+],
+[
+"6644646c4acad6bf",
+"b8a15f3cc1cb502e"
+],
+[
+"09191b33b70e079f",
+"87a55c2b33d0a953"
+],
+[
+"fbdb7b1a16161a9d",
+"8af5dd02fd00f3c0"
+]
+]
+},
+{
+"id": "L078",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 6500000.0,
+"district": "Liên Chiểu",
+"property_type": "apartment",
+"street": "Núi Thành"
+},
+"photos": [
+[
+"430b0ace4a22460c",
+"98f747f0f81a0788"
+],
+[
+"571f1d7f7a794cce",
+"c0c71d34d25975aa"
+],
+[
+"2f1c98939891a31b",
+"9f8940bb4c932ef0"
+]
+]
+},
+{
+"id": "L079",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 25000000.0,
+"district": "Hòa Vang",
+"property_type": "house",
+"area_m2": 80.0,
+"street": "Đường Hòa Phú 3"
+},
+"photos": [
+[
+"4f4b63c3e7756547",
+"d0de8b41de526370"
+],
+[
+"175232b1f9c79e97",
+"87228a5c458bb1f7"
+],
+[
+"59c58d1e1acc67c3",
+"9ca5b564a2728d35"
+],
+[
+"934b1313530b4b63",
+"96c23919e3049ff4"
+],
+[
+"431e6860648e0674",
+"f034cd9ef1151c29"
+],
+[
+"479963e7e7cf4363",
+"90edc6ce3312ce70"
+]
+]
+},
+{
+"id": "L080",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 25000000.0,
+"district": "Liên Chiểu",
+"property_type": "villa",
+"street": "Đường Nguyễn Chánh"
+},
+"photos": [
+[
+"b2509094b078d69a",
+"e79318f00f1fc192"
+],
+[
+"6216ce9f3f3b2ee7",
+"c33ab064471dbcf0"
+],
+[
+"8bcf6d69ccce0723",
+"9cec871a6513c971"
+],
+[
+"4b929693133c668e",
+"c2f699a1b621a71c"
+],
+[
+"7ca4c8d2d3d0ccec",
+"bfc129d2c06a6c69"
+],
+[
+"0486a6b6a68ea636",
+"8b97249ce1c3e931"
+]
+]
+},
+{
+"id": "L081",
+"fields": {
+"bedrooms": 5.0,
+"price_vnd": 70000000.0,
+"district": "Hải Châu",
+"building_name": "Cocobay Danang",
+"property_type": "villa"
+},
+"photos": [
+[
+"3eaeadb9b08cbe9f",
+"8f87508ac260adfe"
+],
+[
+"cc8dce163c3b22c4",
+"cbdc34c56932c439"
+],
+[
+"979f9edad2d80b60",
+"ce5a91372ac86d13"
+],
+[
+"8cb260b3b6a99c3e",
+"efb2483d9348b942"
+],
+[
+"cef0b98b7b999a3b",
+"cf3b2a48510e8df4"
+],
+[
+"1c18069c95313832",
+"87d862cd4f699232"
+]
+]
+},
+{
+"id": "L082",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 20000000.0,
+"district": "Thanh Khê",
+"property_type": "house",
+"area_m2": 80.0,
+"street": "Đường Tô Vĩnh Diện"
+},
+"photos": [
+[
+"99cac6635373121f",
+"947dcfa4053361ca"
+],
+[
+"2662665c342147e7",
+"b3b292874ccc01df"
+],
+[
+"cde172d6b647dfff",
+"da3ebc1c4acc84c6"
+],
+[
+"99b963707363d084",
+"b0e4aff6088ad91a"
+],
+[
+"7f7efcd3494fb7e3",
+"d46ae78814d6ec29"
+],
+[
+"7c0a2a6c2c25313c",
+"81daa7dd6932314c"
+]
+]
+},
+{
+"id": "L083",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 16000000.0,
+"district": "Hòa Vang",
+"property_type": "apartment",
+"area_m2": 70.3
+},
+"photos": [
+[
+"1818453f1c9d2c2c",
+"c9e4296ec2cbb10b"
+],
+[
+"f333f3dfe1989c3d",
+"dfb2403f90cd3861"
+],
+[
+"4c0d36292931343e",
+"819c7aa57c3b8346"
+],
+[
+"78333929e5d2f2f3",
+"b2c1767acd220fc1"
+],
+[
+"533936123a6a163a",
+"82d53538c6da38c7"
+],
+[
+"078f999999879797",
+"8fe0d390648d3b6a"
+]
+]
+},
+{
+"id": "L084",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 12000000.0,
+"district": "Liên Chiểu",
+"building_name": "Mia Center Point",
+"property_type": "apartment",
+"street": "Ngô Thì Nhậm"
+},
+"photos": [
+[
+"4543c3b3bcb731be",
+"d79490296b965a69"
+],
+[
+"06e6770f9f4f5502",
+"d29bb05c0f80dc67"
+],
+[
+"09c9733673652c8f",
+"c1be0ec19e4ab4b4"
+],
+[
+"47757df4d84ec6ce",
+"e8e5151aee518a3c"
+],
+[
+"0f1f2b2b2b0d3960",
+"80d26f9ff0253c70"
+],
+[
+"2d3c960623393c89",
+"c19a6ee19c6aa619"
+]
+]
+},
+{
+"id": "L085",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 20000000.0,
+"district": "Ngũ Hành Sơn",
+"building_name": "Sun Cosmo Residence",
+"property_type": "apartment",
+"street": "Bath Apartment"
+},
+"photos": [
+[
+"9ccb7be5f567811b",
+"d5e68e18e591426e"
+],
+[
+"8ca9f9f9b3af67c6",
+"f5249bca3ee02c32"
+],
+[
+"94b2232c329a9a3d",
+"c6b3fd6e914c10a1"
+],
+[
+"ce5e5d5f733b8dc3",
+"d0e87fab708d0037"
+]
+]
+},
+{
+"id": "L086",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 35000000.0,
+"district": "Liên Chiểu",
+"property_type": "house",
+"area_m2": 90.0,
+"street": "Frontage"
+},
+"photos": [
+[
+"bfe7a7abaac70719",
+"967bc57aa4951a81"
+],
+[
+"f130b0303c0d7913",
+"e33334dc36f4190c"
+],
+[
+"f130b0303c0d7913",
+"e33334dc36f4190c"
+],
+[
+"c2c2cb9c8ceca439",
+"a9d636694c9298b6"
+],
+[
+"8d4d4d81d6de9c25",
+"8e91c14e976f48f0"
+],
+[
+"3e969ada9e3cf186",
+"eeea91c10e348d39"
+]
+]
+},
+{
+"id": "L087",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 37000000.0,
+"district": "Liên Chiểu",
+"property_type": "villa"
+},
+"photos": [
+[
+"28f060702c3c8783",
+"a0f05f4b8014bf5d"
+]
+]
+},
+{
+"id": "L088",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 7000000.0,
+"district": "Hòa Vang",
+"property_type": "apartment"
+},
+"photos": [
+[
+"23374f5753db9e4e",
+"def143a6a249acd0"
+],
+[
+"7c3a6a6a3a66463b",
+"c2ed855a45297b45"
+],
+[
+"9cdd54b696a7f795",
+"cfa8744f0b70818f"
+],
+[
+"d35353d393cf1b6e",
+"d6a7419f61867807"
+],
+[
+"77d75637c7859319",
+"96da049de5439db0"
+],
+[
+"4bcbeb496dcdcdcb",
+"d5c43e69c41b8d62"
+]
+]
+},
+{
+"id": "L089",
+"fields": {
+"bedrooms": 5.0,
+"price_vnd": 60000000.0,
+"district": "Sơn Trà",
+"property_type": "villa",
+"area_m2": 358.0
+},
+"photos": [
+[
+"272c497bf3bb1e6d",
+"e1f1919372d494a5"
+],
+[
+"775f3696d61577d0",
+"c2cba4f03cb1273a"
+],
+[
+"4019494909247cf0",
+"a53432db36f0daa0"
+],
+[
+"090302102b2e3624",
+"823c4dc16d87d9c5"
+],
+[
+"2f8f9f8f8fad8f9f",
+"cfedb230b086618e"
+],
+[
+"04f4b989ad2dfa88",
+"ed4d12013cc6cd6b"
+]
+]
+},
+{
+"id": "L090",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 27000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "house",
+"area_m2": 85.0
+},
+"photos": [
+[
+"f373574f8d1e0d46",
+"c0b6f36e98c092d9"
+],
+[
+"4163079f17978f3f",
+"9630b12e6c4f1f91"
+],
+[
+"1b332f2f271a1e1e",
+"c2956c3703ccf493"
+]
+]
+},
+{
+"id": "L091",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 20000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Mỹ An 7"
+},
+"photos": [
+[
+"9030312e9e96b65e",
+"c781603a5ce0bdb6"
+],
+[
+"a7978dac8ccb4d4e",
+"ddd51214aba15cca"
+],
+[
+"4d4b6671716370ec",
+"f0cd0a874ca35bc9"
+],
+[
+"0e98417057c7e793",
+"90887fd984719c76"
+],
+[
+"2d4f4b294e0324f0",
+"81dc679b6c836499"
+]
+]
+},
+{
+"id": "L092",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 9000000.0,
+"district": "Hòa Vang",
+"property_type": "apartment",
+"street": "Đường Phạm Khiêm Ích"
+},
+"photos": [
+[
+"339e9d84b6929a9d",
+"ff81c5b2a930a469"
+],
+[
+"1b1f17275797171e",
+"d2fd4c5cb2112ee0"
+],
+[
+"507c3c38b8120894",
+"a9f59a32e5003ec9"
+],
+[
+"e333893199ed4141",
+"b486926de61b3916"
+]
+]
+},
+{
+"id": "L093",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 30000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "house"
+},
+"photos": [
+[
+"8bcea8604b3132b3",
+"949cce84f607c5c5"
+],
+[
+"1e5e1c1c0d4e6e7a",
+"ca8c7299a55996b1"
+],
+[
+"63737367633b2b2b",
+"d4b909e619f9e488"
+],
+[
+"7949494949794949",
+"a46f13676c33c03c"
+]
+]
+},
+{
+"id": "L094",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 15000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Hoài Thanh"
+},
+"photos": [
+[
+"0735b517168b6373",
+"87c3358cc2949f72"
+],
+[
+"23b39a9c8fa79f93",
+"97e295518ae4629e"
+],
+[
+"3f1cac2d3d353c1e",
+"c19d9ee2f01d330c"
+],
+[
+"1f385b590d4d4c4c",
+"cc32b3cd82dc14e3"
+],
+[
+"9b4b666223682727",
+"d14e1f0cb789e093"
+],
+[
+"c6666662460a2ea6",
+"9238cf0eb3c01f1d"
+]
+]
+},
+{
+"id": "L095",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 38000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "house"
+},
+"photos": [
+[
+"f73c3039b4753d73",
+"c3ce70f93a05f803"
+],
+[
+"6c6d0d2d2c687358",
+"adcd6a3a4a36c81a"
+],
+[
+"1f050f0e26363212",
+"c2dd35623c6a1e46"
+],
+[
+"e3717373727238f0",
+"b4744d4a9e4136ce"
+],
+[
+"9c9c8c8c868ba727",
+"8b6e917e62394493"
+],
+[
+"f33373e7b626391f",
+"d277c43b5c6c3a40"
+]
+]
+},
+{
+"id": "L096",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 13000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Bà Huyện Thanh Quan"
+},
+"photos": [
+[
+"05c1c787d3c30703",
+"96ad61222ecfd162"
+],
+[
+"170b15558aa386ce",
+"9fa4603be641330f"
+],
+[
+"03071f1b0fc30318",
+"94c32b19ee66186b"
+],
+[
+"0781b13131070b0b",
+"87fadc4807905c67"
+]
+]
+},
+{
+"id": "L097",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 22000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "house",
+"street": "Đường Hoàng Công Chất"
+},
+"photos": [
+[
+"b2222aaa38284a32",
+"a333da23e70c6564"
+],
+[
+"6a87cbdbb393c382",
+"d6f889c32a7c441b"
+],
+[
+"5e343c1c340c0f43",
+"8b61b4c678ca2967"
+],
+[
+"8dc97958695d1723",
+"c0bf9fc9618e6421"
+],
+[
+"0e161e28688e1b2e",
+"8860db3f2984cbbc"
+],
+[
+"3b34347444941569",
+"e1baf40630c5d738"
+]
+]
+},
+{
+"id": "L098",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 14000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Trương Quang Được"
+},
+"photos": [
+[
+"7133939b938d9ab8",
+"869143b860fcb976"
+],
+[
+"9f3d968e56060a4b",
+"da4fa4b01e1f13e0"
+],
+[
+"4c6c6c6b6d6c6ce8",
+"e992780b9eca070f"
+],
+[
+"61336667622f2e2b",
+"d2a505ed35898d3a"
+],
+[
+"d2e856bdba76c709",
+"daa6147225daa21f"
+],
+[
+"030f6097d7c9ca59",
+"dcd3289453aea156"
+]
+]
+},
+{
+"id": "L099",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 6500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment"
+},
+"photos": [
+[
+"0fcccdcdcf8747c7",
+"d9ed0252d6908dbc"
+],
+[
+"e9c3c6c7c71e662a",
+"dabda04d3da1c8a4"
+],
+[
+"090b0724bc1a4d0c",
+"8bb7c06cabd09668"
+],
+[
+"b030b7b4e0fc8e9d",
+"afa09428379e6197"
+],
+[
+"49671b2f275d5d4c",
+"c0b53d703b248737"
+]
+]
+},
+{
+"id": "L100",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 15860000.0,
+"district": "Ngũ Hành Sơn",
+"building_name": "Sun Cosmo Residence",
+"property_type": "apartment",
+"street": "Trần Thị Lý"
+},
+"photos": [
+[
+"1b81b2b6b6f4b93c",
+"f3920c3d4246b3b5"
+],
+[
+"f0f8d8c494fcbcc0",
+"ffb070c11b50ec16"
+],
+[
+"e0cc16160ece5a46",
+"ca2d307c396667c2"
+],
+[
+"404079415ece82f1",
+"a0807f1a659569be"
+]
+]
+},
+{
+"id": "L101",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 18000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường An Thượng 17"
+},
+"photos": [
+[
+"8f87b5859799b363",
+"d7c5e00fd0a18ce3"
+],
+[
+"474e4ac2404a1e37",
+"d838534cb396956a"
+],
+[
+"96cfe9b9e1a2c5cb",
+"bfc698326e478298"
+],
+[
+"0ab3b686cb939243",
+"9ee3208ecc2bf360"
+],
+[
+"3611930be7a667db",
+"918ee539ec407754"
+],
+[
+"d46464677632f38c",
+"d2bdad028d760b85"
+]
+]
+},
+{
+"id": "L102",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 13000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Mỹ Đa Tây 10"
+},
+"photos": [
+[
+"63273d2a4a5b5b5b",
+"c0b3f7bcaa8e8444"
+],
+[
+"b3da686baba9b43f",
+"f1b4c63f55c1b081"
+],
+[
+"391f1b899c998181",
+"97c8c06363b5c6b2"
+],
+[
+"6c3e8e1f1cf1c000",
+"8ec118f58b1cf50b"
+],
+[
+"874765f3cf972743",
+"d5ad024aea811ff8"
+],
+[
+"25311f1c2c23130f",
+"83c37470495e34cf"
+]
+]
+},
+{
+"id": "L103",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 9000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"area_m2": 50.0,
+"street": "Nam Kỳ Khởi Nghĩa"
+},
+"photos": [
+[
+"cdef7677b63e2b27",
+"d37c8d0fb025cc1a"
+],
+[
+"9fd1cfcc8c0a67b7",
+"cdfc530e8dd28311"
+],
+[
+"93d3cdcdcdcdcddf",
+"dc63863ccb29619c"
+],
+[
+"3f1b3336263f3383",
+"c321f4ac59e3b530"
+],
+[
+"f4d2cc0c0cccdb93",
+"8e62f6f0019c799c"
+],
+[
+"c4cdc98fc9c1c8cd",
+"bc1c9b30c333363c"
+]
+]
+},
+{
+"id": "L104",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 70000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "villa"
+},
+"photos": [
+[
+"f3b9696033239796",
+"b2a55f56a108d0cf"
+],
+[
+"cb869641383f2c6c",
+"8abed944b080d76b"
+],
+[
+"f0b6b696c2e78418",
+"9ff060396e8e7062"
+],
+[
+"18939717971fb9b3",
+"c798a7c814e8c17b"
+],
+[
+"834557574e66ce9e",
+"d8b51f28065fc30b"
+],
+[
+"87362685b7668410",
+"9b5aa815b73ce094"
+]
+]
+},
+{
+"id": "L105",
+"fields": {
+"bedrooms": 5.0,
+"price_vnd": 150000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "villa",
+"street": "Baths House"
+},
+"photos": [
+[
+"dfbb1e33f187171e",
+"c6f84d392582da66"
+],
+[
+"4f7f32626a1e0e95",
+"82b0455e35bb276c"
+],
+[
+"1c0d0da4240e162c",
+"c9cd64e63b921f04"
+],
+[
+"1343c7cec626949c",
+"9a94a5e20e63c33b"
+],
+[
+"0f5d1f1f1f1e0b2f",
+"c4c6319a919bce87"
+],
+[
+"0307c7e363e3c383",
+"d0cd8cb223dc73c4"
+]
+]
+},
+{
+"id": "L106",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 42000000.0,
+"district": "Sơn Trà",
+"property_type": "house"
+},
+"photos": [
+[
+"3b3425270f372262",
+"c3cd24565c72cd8c"
+],
+[
+"3b3425270f372262",
+"c3cd24565c72cd8c"
+],
+[
+"3b3425270f372262",
+"c3cd24565c72cd8c"
+],
+[
+"574c695373533b39",
+"c0b86f7e17879124"
+],
+[
+"574c695373533b39",
+"c0b86f7e17879124"
+],
+[
+"574c695373533b39",
+"c0b86f7e17879124"
+]
+]
+},
+{
+"id": "L107",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 8500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Khuê Mỹ Đông 3"
+},
+"photos": [
+[
+"020607e7654d26d1",
+"91caee89b6893cc1"
+],
+[
+"315686969e9eaece",
+"cab59465b4c93568"
+],
+[
+"6e9cb5b53594949c",
+"eff00c56d11a7096"
+],
+[
+"6d49cf6f3626e797",
+"db843540a7f842be"
+],
+[
+"28909f4cc9f8f8e6",
+"ad8653249960dabd"
+],
+[
+"71372e2626983870",
+"e299642ed16638cb"
+]
+]
+},
+{
+"id": "L108",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 27000000.0,
+"district": "Thanh Khê",
+"property_type": "house",
+"area_m2": 70.0,
+"street": "Đường Hàm Nghi"
+},
+"photos": [
+[
+"19213612d98999d9",
+"a5930587ce0f8aae"
+],
+[
+"3927175e1e135342",
+"82c9b1476ea51b66"
+],
+[
+"610d6c69699c860d",
+"ad709ace3193681e"
+],
+[
+"e106031240066ef9",
+"8283f0e8a7d7172c"
+],
+[
+"b1932e2c2697b233",
+"d3c4b48761ab9472"
+],
+[
+"3187acac89b69159",
+"cf5194972c67c8a4"
+]
+]
+},
+{
+"id": "L109",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 19000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Thị Xuân Quý"
+},
+"photos": [
+[
+"c34c55191c32599c",
+"85f8f8020ff092ed"
+],
+[
+"1b4f6d0a8e3a1913",
+"86d9f50e0ea5e10e"
+],
+[
+"221b672b126c6e4f",
+"88f7d9288659b552"
+],
+[
+"0103eece26662a19",
+"90fee50185eeb823"
+],
+[
+"0e11636b6779597e",
+"c4b34aa45b6c925b"
+],
+[
+"8fcc6c6c6e6d0c36",
+"c9fc0658d3897463"
+]
+]
+},
+{
+"id": "L110",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Phan Tứ"
+},
+"photos": [
+[
+"6f3397131b1c0349",
+"8676b94b66924b25"
+],
+[
+"27594626860b454f",
+"907fe4df1ba08c18"
+],
+[
+"3d483ab29b132165",
+"86eab9ae574024ad"
+],
+[
+"cc70094b5f795945",
+"80ffa1635aa4314f"
+],
+[
+"a8336f6c9a866c71",
+"ead4b50e66e89330"
+]
+]
+},
+{
+"id": "L111",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 11000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "room",
+"street": "Đường An Thượng 4"
+},
+"photos": [
+[
+"8fd67636a4e66272",
+"d3c6b41d05f0930f"
+],
+[
+"45e1e52533392f4a",
+"a1b9fe0612d94d49"
+],
+[
+"6ca89ab292988e2f",
+"8e70d90ff0528cd6"
+],
+[
+"223559494d6dcc9e",
+"ad2393f00e6cc4dc"
+],
+[
+"3b3bbf8fdad7d138",
+"d6d5a17e0825cb2c"
+],
+[
+"1e787271343632e3",
+"e3a87ec31dc69241"
+]
+]
+},
+{
+"id": "L112",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 15000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Hoài Thanh"
+},
+"photos": [
+[
+"471e363626064f61",
+"ca4ab4dcb554a334"
+],
+[
+"070d391939290913",
+"845b9b1d928764a7"
+],
+[
+"d373da1a2ed6c383",
+"9ee034f190bce81d"
+]
+]
+},
+{
+"id": "L113",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 85000000.0,
+"district": "Liên Chiểu",
+"property_type": "villa",
+"area_m2": 514.0
+},
+"photos": [
+[
+"a565a3928e912422",
+"9b95a14d4e06365b"
+],
+[
+"dc59bdf0ecf472ea",
+"ea4d846aa9625f51"
+],
+[
+"0fcec4179796eccc",
+"df573d8787818860"
+],
+[
+"64248222969c9064",
+"8b11b9cf782298b3"
+],
+[
+"f163929030a6a561",
+"b34cf065a1dd7a01"
+],
+[
+"f13196a2af0e1a16",
+"c2bda6e87b029907"
+]
+]
+},
+{
+"id": "L114",
+"fields": {
+"bedrooms": 5.0,
+"price_vnd": 55000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "villa",
+"area_m2": 300.0
+},
+"photos": [
+[
+"4019494909247cf0",
+"a53432db36f0daa0"
+],
+[
+"333337b49b0783ca",
+"97b31297786a811e"
+],
+[
+"090302102b2e3624",
+"823c4fc16c87d9c5"
+],
+[
+"0e10101b4954840b",
+"897613c944dbf60c"
+]
+]
+},
+{
+"id": "L115",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 6500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment"
+},
+"photos": [
+[
+"4b727b7bfbf3cfcf",
+"d4a1bb62455c63b2"
+],
+[
+"125c7333e7e697b6",
+"d2a48cb961563ae5"
+],
+[
+"b5bd95d4d4d4d4d4",
+"dfb084ac6b9e6124"
+],
+[
+"29a9a9b9b88e4fd9",
+"e5a3715aa5509a2d"
+],
+[
+"380126a666f16067",
+"b08e01bf4a6b14f9"
+],
+[
+"1636022616302206",
+"83fccc671b00669e"
+]
+]
+},
+{
+"id": "L116",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 18000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Bà Huyện Thanh Quan"
+},
+"photos": [
+[
+"8cd9e3d3d3f9b935",
+"f698abec52c83115"
+],
+[
+"0626d29353db3333",
+"963a11dc06c6d6ea"
+],
+[
+"339386621397ceb1",
+"96a26bd4a068d769"
+]
+]
+},
+{
+"id": "L117",
+"fields": {
+"bedrooms": 0.0,
+"price_vnd": 4500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "studio",
+"street": "Đường Võ Văn Đặng"
+},
+"photos": [
+[
+"13b7e4046460900e",
+"ab9786361c3cf062"
+],
+[
+"83db1a52d2928c3d",
+"deb6493f5189026c"
+],
+[
+"dddf6c2f3e3e3b1d",
+"c0bd3d42d9b46b09"
+],
+[
+"4149517e3e8c8c2e",
+"c8b5110ee03fb5c3"
+],
+[
+"7933a7af67481e73",
+"d4b3662c904ebd52"
+],
+[
+"83252d0c4c0d39d9",
+"999b66063cc59939"
+]
+]
+},
+{
+"id": "L118",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 11500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"area_m2": 50.0,
+"street": "Đường Mỹ Đa Đông 12"
+},
+"photos": [
+[
+"a4c65e4425495111",
+"a8cbf721c1a08c6f"
+],
+[
+"41661451401c3713",
+"82f8c6bd3c474c0b"
+],
+[
+"1b33c9c3c6c68617",
+"dea4c07ba41cb44b"
+],
+[
+"334b650303060339",
+"907cc1cef2837961"
+],
+[
+"b215d14d4d41461a",
+"88f766b04b393496"
+],
+[
+"0e1a969656164e4d",
+"d2062ccaf8f21739"
+]
+]
+},
+{
+"id": "L119",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 8000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Võ Chí Công"
+},
+"photos": [
+[
+"1b5b5b5a9af0e3c3",
+"b6c0342fcfb00f8a"
+],
+[
+"3919c8c8c1e1cdc6",
+"bcc44333cc38771c"
+],
+[
+"b3b7b7b6969adade",
+"cad139947acc9668"
+],
+[
+"070143d3c3c75018",
+"94d1e31b66aa583a"
+],
+[
+"9d8cc0d3d1dc922b",
+"fc8ac36b94522d16"
+],
+[
+"3927272333391f0f",
+"87b1c86796cc2596"
+]
+]
+},
+{
+"id": "L120",
+"fields": {
+"bedrooms": 0.0,
+"price_vnd": 6000000.0,
+"district": "Ngũ Hành Sơn",
+"building_name": "FPT Plaza",
+"property_type": "studio",
+"street": "Nam Kỳ Khởi Nghĩa"
+},
+"photos": [
+[
+"354b4e486d6c494d",
+"f8d287ab25aa4b42"
+],
+[
+"771d31331d3ceca6",
+"83c43b6cd630671e"
+],
+[
+"f163b313b13b1b61",
+"d4ea2825b9c4635b"
+],
+[
+"d8d1d736879c9ad3",
+"cff12c8e196a5898"
+],
+[
+"8693999ba1a0a00a",
+"9fde5871c88e6421"
+]
+]
+},
+{
+"id": "L121",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 15000000.0,
+"district": "Liên Chiểu",
+"building_name": "Mia Center Point",
+"property_type": "apartment",
+"street": "Ngô Thì Nhậm"
+},
+"photos": [
+[
+"dbdb576170696b83",
+"d0fe5f68a1318233"
+],
+[
+"696b49998b2b1353",
+"94e5602f9f274964"
+],
+[
+"0e3a323692c60200",
+"aac3149dc5033f96"
+],
+[
+"c6e7a707af2677d7",
+"dabcacca1e0613e4"
+],
+[
+"72303131b16ded63",
+"c18238fc367896f4"
+],
+[
+"b0c4486868206f47",
+"a8ac7f67a045629c"
+]
+]
+},
+{
+"id": "L122",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 18000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"area_m2": 50.0,
+"street": "Đường Khuê Mỹ Đông 14"
+},
+"photos": [
+[
+"3101074ea484cc72",
+"a995f22de11c03b9"
+],
+[
+"4a80b3b3b3fb991f",
+"d6bb086c924d5077"
+],
+[
+"b336b4f030b09c27",
+"e3b3d3b3922c240d"
+],
+[
+"8bdbcaf8d9ccc2c2",
+"fcc68b6961391836"
+],
+[
+"ecc46869ca939d0d",
+"8df24dc76883f40a"
+],
+[
+"2439193a5a39b793",
+"c6a0b1597adaa532"
+]
+]
+},
+{
+"id": "L123",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "house",
+"street": "Đường Châu Thị Vĩnh Tế"
+},
+"photos": [
+[
+"1b4b6b669e8cbab6",
+"df90270fc2269936"
+],
+[
+"231b1b8baa8a8c0c",
+"8ff449b2490d52e9"
+],
+[
+"9779a9a927252369",
+"91e68c137b8ac574"
+],
+[
+"c95b127232ef07e3",
+"b2e43c59e01bf886"
+]
+]
+},
+{
+"id": "L124",
+"fields": {
+"bedrooms": 0.0,
+"price_vnd": 6500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "studio",
+"street": "Đường Khuê Mỹ Đông 10"
+},
+"photos": [
+[
+"d1332ac8d9c59a1f",
+"deb0431fbc40b14e"
+],
+[
+"732c044dac260704",
+"c9e43271e53613a3"
+]
+]
+},
+{
+"id": "L125",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 17500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Phạm Hữu Kính"
+},
+"photos": [
+[
+"63c3cdcdcdd96979",
+"f59b3274c960e641"
+],
+[
+"1c9c9c808884840c",
+"8f64c16ba42fcb24"
+],
+[
+"353333331b3b2766",
+"c224db956993ed18"
+],
+[
+"939292b295b50f61",
+"970a9845ba9375cc"
+],
+[
+"26c6cec1c84b9b8b",
+"9cbb876483c6584b"
+],
+[
+"97f6b6b6b6b6b4a6",
+"f31c4c378c6391cc"
+]
+]
+},
+{
+"id": "L126",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 11000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "studio",
+"area_m2": 35.0,
+"street": "Đường An Thượng 29"
+},
+"photos": [
+[
+"71338f6765461a1d",
+"91f5e629616a1aa5"
+],
+[
+"4d4d68585cdcdc70",
+"88a073dee6373330"
+],
+[
+"97b1f1d9d996374b",
+"f72fc21ab5c32a20"
+],
+[
+"1628282e263733ef",
+"c02a9c17f382df70"
+],
+[
+"186537b7f1f04404",
+"b3d3886cc61b4695"
+],
+[
+"06d4c4c88e167196",
+"8a7df1821cf1d28a"
+]
+]
+},
+{
+"id": "L127",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 8500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Khuê Mỹ Đông 1"
+},
+"photos": [
+[
+"576e4e8d3d19332b",
+"cdb8d2660d17ec41"
+],
+[
+"a3731763695e0e0f",
+"90e7df683c864b05"
+],
+[
+"330c40d3d2d64603",
+"8aa5c16ab778e1b0"
+],
+[
+"a4899f8ede16060b",
+"daf5856ae80aa466"
+],
+[
+"6c2c362d6cb44691",
+"cbe0b4688dd86794"
+],
+[
+"ee6c1c1f131c0cb3",
+"cda852293649b74e"
+]
+]
+},
+{
+"id": "L128",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 30000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "house"
+},
+"photos": [
+[
+"db7693898c1e4080",
+"8ef772083d268719"
+],
+[
+"7f3e9fdf8f7ffe1f",
+"d9c822f01f7ec415"
+],
+[
+"3c38384e664fcf96",
+"c823675c52dc740f"
+],
+[
+"278737f3c70c7d63",
+"d1978809f26227cf"
+],
+[
+"3605c6849c84c683",
+"9b95448707b27a6c"
+],
+[
+"6860dcccc4b4b49d",
+"e9a8a16398c68e9e"
+]
+]
+},
+{
+"id": "L129",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 16500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Khuê Mỹ Đông 11"
+},
+"photos": [
+[
+"797d1c185406165e",
+"cae591937487d823"
+],
+[
+"7269a9b9bcc46121",
+"e5e5301a46163f4b"
+],
+[
+"2b4b9b0b63f33033",
+"d4ddeb3088a255c5"
+],
+[
+"9b9f93c45a29d179",
+"84dfb640e8bf20c6"
+],
+[
+"296b73736b796979",
+"a49b24995b1bc639"
+],
+[
+"4687c5a2a391c083",
+"9f780e70926855f8"
+]
+]
+},
+{
+"id": "L130",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 20000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Võ Nguyên Giáp"
+},
+"photos": [
+[
+"1c887236cecc4417",
+"caa4552dd26aa5d8"
+],
+[
+"4f2e0812d2921a8d",
+"8aa1d176dd043f54"
+],
+[
+"d75f30f372343c0f",
+"c2bfc82bb6896388"
+],
+[
+"01872521a3864667",
+"93a6cc1a3548bdd2"
+],
+[
+"213165c4c4e4e61b",
+"bba0c43f5c5a31c2"
+],
+[
+"01061696848c9623",
+"8bf0c07cb05f2857"
+]
+]
+},
+{
+"id": "L131",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 12000000.0,
+"district": "Liên Chiểu",
+"property_type": "apartment",
+"street": "Nguyễn Đình Chiểu"
+},
+"photos": [
+[
+"7f160b5b7f63533b",
+"d0ceab71c31624cd"
+],
+[
+"11303095971a4d7c",
+"c7a37846971d62a1"
+],
+[
+"e3a67858d91c2733",
+"e4acdb5bb4504127"
+],
+[
+"3009672599db8985",
+"e6819b66c19b66a4"
+],
+[
+"0e0e5ece272c2c2f",
+"8bfe5403b66c6a03"
+],
+[
+"95d2d99915191d94",
+"87f82901db6d16c5"
+]
+]
+},
+{
+"id": "L132",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"area_m2": 50.0,
+"street": "Ngô Thì Sĩ"
+},
+"photos": [
+[
+"294e6ee62632eecf",
+"dab0a5a59978a649"
+],
+[
+"9331226731190121",
+"85fa0fac55983235"
+],
+[
+"c2707b4ba71bf367",
+"d6a839079876c571"
+],
+[
+"39f36919193963c3",
+"c4e71b614e23c1d9"
+],
+[
+"adf3f3b331ffd6e3",
+"f2a7584da0dacd22"
+],
+[
+"af5f63a76e62f59b",
+"d29565a34cb9b065"
+]
+]
+},
+{
+"id": "L133",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 11500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"area_m2": 40.0,
+"street": "Đường Hoàng Kế Viêm"
+},
+"photos": [
+[
+"691b8bafc7e3b1bc",
+"ff806431c9c739c4"
+],
+[
+"8accc9cd841cd8f8",
+"bfd062807b7c0077"
+],
+[
+"275959551358b8e6",
+"a4906b871be69867"
+],
+[
+"41440c24644e462d",
+"81e61d90659eec69"
+],
+[
+"d34b6d4b6b694dce",
+"98d71ee516d90782"
+],
+[
+"4c89afcf9f8b607c",
+"cccd231eca301ee3"
+]
+]
+},
+{
+"id": "L134",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 19000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"area_m2": 70.0,
+"street": "Đường Đoàn Khuê"
+},
+"photos": [
+[
+"4b8b8329a9c39b1b",
+"d49b56654166936c"
+],
+[
+"4d37864cca46d824",
+"c8d10754a8fd0b2f"
+],
+[
+"4160474f4717e6d6",
+"d0a4af261acc07bb"
+],
+[
+"fcf8f2d442e243cd",
+"f8e30d528d5372a4"
+],
+[
+"bfbe733759cd9ec3",
+"dec13e49b09eb424"
+],
+[
+"030d753336264b3e",
+"83a50c5283bdf2ad"
+]
+]
+},
+{
+"id": "L135",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 4200000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Trà Khê"
+},
+"photos": [
+[
+"cdc7a5a9393d26e6",
+"db9f3a4424d3c1e0"
+],
+[
+"c8eedcd8e8e04296",
+"aeec9330a48c6b33"
+],
+[
+"cd8dab8bbe1a9636",
+"d79da1ca3a16a419"
+],
+[
+"878b0b1396163434",
+"ca94e1ef3b06e019"
+],
+[
+"b83ece4d77272517",
+"c0ee27d330989e33"
+],
+[
+"27194c4e4a71131b",
+"80c9b733485bb996"
+]
+]
+},
+{
+"id": "L136",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 42000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "villa",
+"area_m2": 185.0
+},
+"photos": [
+[
+"f137193b39454973",
+"846fb93c630d3165"
+],
+[
+"8bc7c8cbc3cb8909",
+"9cf3c45296e4c2a5"
+],
+[
+"1f03451311534b37",
+"902fd22c438ce7ec"
+],
+[
+"1e61677632735fcf",
+"d0ad8d66ea48c393"
+],
+[
+"6e268e4e5a267ee5",
+"8a9f71c23cc0cf34"
+],
+[
+"cc467465f3b92623",
+"81f8883e55e9e52a"
+]
+]
+},
+{
+"id": "L137",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 19000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"area_m2": 45.0,
+"street": "Bà Huyện Thanh Quan"
+},
+"photos": [
+[
+"07c7d9cd8fc9c171",
+"9ccbf1180b3c6cd2"
+],
+[
+"1939797999993535",
+"85e4130ff8318fb2"
+],
+[
+"a54d656565cdcd17",
+"b9f2c66d92386892"
+],
+[
+"2327268389190107",
+"95d21325de1266da"
+],
+[
+"8d279797b7270b03",
+"97abc033ae8c3323"
+],
+[
+"0d49693969290d0d",
+"81b20f8127cd3f71"
+]
+]
+},
+{
+"id": "L138",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 13000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Mỹ An 19"
+},
+"photos": [
+[
+"9c98d29ed6929e1d",
+"ce3f950049cbb6b0"
+],
+[
+"c9c1c744c6453131",
+"b8b86538aac55a2e"
+],
+[
+"574d1d191bdb8f8f",
+"8ce19b76223dd40e"
+],
+[
+"2c392b3b3b2b2919",
+"85ea99319e742a59"
+],
+[
+"3495878dcd969a18",
+"cb9d66336462926c"
+],
+[
+"31331f1ec61e360e",
+"cbb4a5313c48cc7c"
+]
+]
+},
+{
+"id": "L139",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 25500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"area_m2": 80.0,
+"street": "Võ Nguyên Giáp"
+},
+"photos": [
+[
+"019b171622020347",
+"82cfed3921c2f078"
+],
+[
+"93dc39b988991727",
+"e5a1da9a2a0735d8"
+],
+[
+"704d69261ed363af",
+"d0a8b56ecb312ec8"
+],
+[
+"030c3b260ebfa142",
+"c380bc5f593356c8"
+],
+[
+"623a261b8b829e7e",
+"9aa0e13f04671b9d"
+],
+[
+"849c8692cac69ecc",
+"bee78150bc473988"
+]
+]
+},
+{
+"id": "L140",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 16000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Khuê Mỹ Đông 7"
+},
+"photos": [
+[
+"bebe3e3c9cdc9d3d",
+"ced2d13e01e0fa19"
+],
+[
+"5ba68c8c8e1a6bc3",
+"cb8b3444d9256f98"
+],
+[
+"3f8fdf3bbba74fcf",
+"c4c69b23e490f36a"
+],
+[
+"1a138f290b070726",
+"87c72a9c6190977a"
+],
+[
+"0f177b73731f3c3c",
+"c03e895732ad4d72"
+],
+[
+"1d0f4f333363c38b",
+"95c19df003fc413e"
+]
+]
+},
+{
+"id": "L141",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 11000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Lê Văn Hiến"
+},
+"photos": [
+[
+"f97b1f37b77cd8de",
+"c59168edb3e6281a"
+],
+[
+"0803163125270716",
+"83fccc79a5864a61"
+],
+[
+"390f3131450f4f4f",
+"90a3d88f7aa43b38"
+],
+[
+"8e8c8c8c8c8c8cde",
+"c99536b536c960c9"
+],
+[
+"7f1f07051516662e",
+"dba4cc2629d86d32"
+],
+[
+"2f9cd5d353d31319",
+"b6db0d52c09459b5"
+]
+]
+},
+{
+"id": "L142",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 14000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Bà Huyện Thanh Quan"
+},
+"photos": [
+[
+"0e1e3149ce303e1f",
+"c787c32a1c91b746"
+],
+[
+"793854466dc89a66",
+"88f5463d500ef0eb"
+],
+[
+"4297e96969494391",
+"98eac700f9d029d7"
+],
+[
+"3d4b8d9d999d870b",
+"9fe0f0af000bed38"
+],
+[
+"96989187b18181c9",
+"b7ca644bd01952e3"
+]
+]
+},
+{
+"id": "L143",
+"fields": {
+"bedrooms": 0.0,
+"price_vnd": 9000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "studio",
+"street": "Đường An Thượng 3"
+},
+"photos": [
+[
+"9ec6b2a8e8a6848c",
+"9ff00e5ac542f348"
+],
+[
+"27a7e7b6b676e381",
+"dbd1b5412bb04d34"
+],
+[
+"471e623636061acb",
+"92e1bc1f31c23c74"
+],
+[
+"b396a3b3b7e61331",
+"b7de2418669474a5"
+]
+]
+},
+{
+"id": "L144",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 12000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Mỹ An 21"
+},
+"photos": [
+[
+"819ecac28c8c9b1f",
+"9fbf402d33b06825"
+],
+[
+"9c914353795e5f46",
+"a0870f6c27dc4a37"
+],
+[
+"8c9b1313dacefdb2",
+"de866bd9330198c6"
+],
+[
+"e5652c3c3e262c39",
+"c9b4951a66859e2d"
+],
+[
+"1a9c9d8d8dc9d9cd",
+"8d8342fe61e1c1f2"
+],
+[
+"289946063490c4c0",
+"aa453527cbd88678"
+]
+]
+},
+{
+"id": "L145",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 22000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"area_m2": 70.0,
+"street": "Đường An Thượng 31"
+},
+"photos": [
+[
+"bcb71e2c6acb8f06",
+"80a3ff7c81c17ea0"
+],
+[
+"d3069ded3c24c64e",
+"c9f49aab745441e8"
+],
+[
+"7f1e262931378f19",
+"8182fcd625fd7212"
+],
+[
+"21092b53737311a6",
+"d1ad88717bae10a9"
+],
+[
+"01034d1d87263218",
+"92bda41aad6289b6"
+],
+[
+"34220429494c66cb",
+"d8a75319a4431af6"
+]
+]
+},
+{
+"id": "L146",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 13000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Mỹ An 19"
+},
+"photos": [
+[
+"0bc656d692520666",
+"9a4de1a7879a7025"
+]
+]
+},
+{
+"id": "L147",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 16900000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Hải Triều"
+},
+"photos": [
+[
+"7830df2c2260e4cf",
+"e0e47ea0006d7c9f"
+],
+[
+"2f7d232f0f670c37",
+"c1fe4fdc44893207"
+],
+[
+"1767672767c753d3",
+"d2c9063b658e1d72"
+],
+[
+"0306242407c5c02c",
+"99d22c76c03d9566"
+],
+[
+"1d5b525a5a928b4e",
+"de800533e9cfa2b2"
+],
+[
+"8f0143133327938d",
+"97806cc3cf3659a4"
+]
+]
+},
+{
+"id": "L148",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 20000000.0,
+"district": "Sơn Trà",
+"property_type": "villa",
+"area_m2": 120.0,
+"street": "Cổ Ấn Tây"
+},
+"photos": [
+[
+"a5bddb93b331dc85",
+"d7d10a61936c669a"
+],
+[
+"320e4e666a2a6a0a",
+"8ad5067293f0373c"
+],
+[
+"336c604052123571",
+"a2f8d58734077265"
+],
+[
+"2d1e262686878787",
+"9be0653d84b133ca"
+],
+[
+"83838b928206debb",
+"d6b5f50821f69036"
+],
+[
+"67240e020b0f0686",
+"9ae19b44d4b2dc2c"
+]
+]
+},
+{
+"id": "L149",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 9800000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Lê Quang Đạo"
+},
+"photos": [
+[
+"2003278dd3a56d7b",
+"d58a2aadee094a5a"
+],
+[
+"07c3c3a3e74e334b",
+"9537c40a73c78c71"
+],
+[
+"81d3f2f3d3322189",
+"b6da89459d836332"
+],
+[
+"335f6d3d3d3d3723",
+"c5a8166eb2936c33"
+],
+[
+"0ddb7272f0d84c36",
+"a6c6d11d63992672"
+],
+[
+"ca84c4c4c0a78bd9",
+"bf69c4d26c80732c"
+]
+]
+},
+{
+"id": "L150",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 11000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "An Thuong"
+},
+"photos": [
+[
+"1a084787b766264e",
+"93a5c8a2c55ab0f5"
+],
+[
+"225c3438142119cf",
+"81e29c91cb273b8b"
+],
+[
+"53717373432f3796",
+"d4b44fcc9867d814"
+],
+[
+"22743438142109cf",
+"81e29c11cf263bcb"
+],
+[
+"0e93c2c3d3b3d39f",
+"b7aacb01c8f82378"
+]
+]
+},
+{
+"id": "L151",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 17000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Mỹ Đa Đông 12"
+},
+"photos": [
+[
+"b1c9919d92c4b338",
+"a79d609a658349b6"
+],
+[
+"b2bb3b31b5c5c507",
+"f5e2183b633886c3"
+],
+[
+"a5939a9c909298b9",
+"8fd321723969d311"
+],
+[
+"81cbdb1333334f9b",
+"d67c1d7187592688"
+],
+[
+"0cc81c9c4c441e37",
+"8abdf718d30e7180"
+],
+[
+"6670929b9bb3e38f",
+"e6e219718c72c61b"
+]
+]
+},
+{
+"id": "L152",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 9000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Đỗ Bá"
+},
+"photos": [
+[
+"231f9d9987d7d191",
+"d78020586bf46f5a"
+],
+[
+"318bcfca96c5879b",
+"9fa00371a878e47e"
+],
+[
+"8c8baaa28a8ab8b4",
+"be95612c912b1a7c"
+],
+[
+"1f4ed6546cd4989c",
+"ca9095dd816f8a65"
+],
+[
+"9c998fc0d0b2bd65",
+"ff8e41a2a8797340"
+],
+[
+"737b72636c5f7d2d",
+"c0b6374999964ea9"
+]
+]
+},
+{
+"id": "L153",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 35000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"area_m2": 76.0
+},
+"photos": [
+[
+"9989a9a8becce9e9",
+"ff879448a2b7c80a"
+],
+[
+"3aa6e27282820e0e",
+"aaf0c587c1e0b47a"
+],
+[
+"c64e66656aeace86",
+"f898cf6e959d8202"
+],
+[
+"9059dd9d98b52272",
+"ad8c3293ae43af24"
+],
+[
+"372b6949494f170f",
+"d4e54392cc17d166"
+],
+[
+"a08c8c94a4a6a6a4",
+"ab8c5432a177d18b"
+]
+]
+},
+{
+"id": "L154",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 14000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Vũ Mộng Nguyên"
+},
+"photos": [
+[
+"b6a6b66ee2699991",
+"a6db27b19244c137"
+],
+[
+"d1d3d367f7d70303",
+"b274c687393916c6"
+],
+[
+"4dcdcece8d8d0d0e",
+"c9b715a51a4a7496"
+],
+[
+"6d1b978b95ac0c3a",
+"cdd4e069f428694e"
+],
+[
+"1821ce9c8cdde5e3",
+"ed82910f26495eb9"
+]
+]
+},
+{
+"id": "L155",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 21500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Châu Thị Vĩnh Tế"
+},
+"photos": [
+[
+"e333332399c10b99",
+"95f2eeb86e08d184"
+],
+[
+"9f8a169202064d21",
+"8ece3598678b4271"
+],
+[
+"0f6d6b6b77d3c846",
+"d0c52d57806f96c9"
+],
+[
+"81dedad4d4d7cbd7",
+"dea354544b3c9728"
+],
+[
+"a5a1a1a1b1c1e9d8",
+"b593689d62c93ac8"
+],
+[
+"673b13d3dc861e5e",
+"daa5409f3cd23c2c"
+]
+]
+},
+{
+"id": "L156",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 15000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"area_m2": 75.0,
+"street": "lớn"
+},
+"photos": [
+[
+"977d1d92d9cdcc96",
+"8ee11a3cd63c031f"
+],
+[
+"0f03a322268696cb",
+"93a1dc4af04f35c2"
+],
+[
+"26a49a99c4476169",
+"9ccfe1302ce4d0b9"
+],
+[
+"39ceced6ceccde92",
+"9e91c369c32aa19e"
+],
+[
+"bb16ded688da141c",
+"8ab61125d44bf64d"
+],
+[
+"360d7636b4f4dc23",
+"ebd48cab924e6289"
+]
+]
+},
+{
+"id": "L157",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 30000000.0,
+"district": "Liên Chiểu",
+"property_type": "villa",
+"area_m2": 300.0,
+"street": "Baths House"
+},
+"photos": [
+[
+"3f1f0f3f7afbcf0b",
+"c24bdb76268115ec"
+],
+[
+"96dd1b335d03054f",
+"c56afd09e88606ec"
+],
+[
+"363fa349581b1f1e",
+"8cb3d30d688c93d3"
+],
+[
+"87e37b7978736107",
+"f45e9b138c814ea6"
+],
+[
+"c3c3c34373d3c38b",
+"b6a98d38c0d8ee58"
+]
+]
+},
+{
+"id": "L158",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 6500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Nước Mặn 5"
+},
+"photos": [
+[
+"2511111553464e6c",
+"819749d8f59a7630"
+],
+[
+"28c82147462b9b95",
+"96e12d529b1443af"
+],
+[
+"4b8dde5e54c1ecc8",
+"f8c235b54a4a36a5"
+],
+[
+"132f2b1b1b3b3763",
+"90cd11ce0ce33cf3"
+]
+]
+},
+{
+"id": "L159",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"area_m2": 45.0,
+"street": "Lê Văn Hưu"
+},
+"photos": [
+[
+"031f9aa6870c1e47",
+"8ba410cdb02fe17e"
+],
+[
+"7f33131773695517",
+"c087d970d70d6596"
+],
+[
+"93631ba3c7840c1c",
+"9bd446393c0f8f0c"
+],
+[
+"0b678dd991fa339b",
+"d59dd26297610c95"
+],
+[
+"1b52534958585858",
+"ac921f649b91e664"
+],
+[
+"d2c9c6cec8dabe7e",
+"fa95836e4443363c"
+]
+]
+},
+{
+"id": "L160",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 30000000.0,
+"district": "Liên Chiểu",
+"property_type": "house"
+},
+"photos": [
+[
+"1e5e1c1c0c4e6e7a",
+"ca8c7299a55996b1"
+],
+[
+"63737367633b2b2b",
+"d4b909e619f9e488"
+],
+[
+"7949494949794949",
+"a46f13676c33c03c"
+]
+]
+},
+{
+"id": "L161",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 13500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Mỹ An 19"
+},
+"photos": [
+[
+"4c6c6467c4056120",
+"b858660f6eb1462e"
+],
+[
+"47692d3531313b07",
+"c5b99866bb444d91"
+],
+[
+"1c9746a626d53d7d",
+"cb8ae4a50b85fa58"
+],
+[
+"d3f37373735b3926",
+"e4bc1b84db459c43"
+],
+[
+"b3a32a32b212b6be",
+"c2b5d92613c964da"
+],
+[
+"33b76726e6e63373",
+"d2db253d4a94a8b4"
+]
+]
+},
+{
+"id": "L162",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Hồ Xuân Hương"
+},
+"photos": [
+[
+"00691a1a76440437",
+"80c0852bf28e7f73"
+],
+[
+"e0b1b0b4b6a174f4",
+"a36778341aa8ba72"
+],
+[
+"86c6c8c8ccd696a0",
+"eae083ca38a63abc"
+],
+[
+"c52acaccacaf275c",
+"88feb01dedb032c1"
+],
+[
+"6d0d6171cd849494",
+"bfd04a9c6062959e"
+],
+[
+"c6cececef262f2dd",
+"fa8a5d708f5930a2"
+]
+]
+},
+{
+"id": "L163",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 4200000.0,
+"district": "Hòa Vang",
+"property_type": "apartment"
+},
+"photos": [
+[
+"0d58180322602fa7",
+"80eced39171576a8"
+],
+[
+"a031132e22360f13",
+"82bd646ab89d6e90"
+],
+[
+"9c386666762e9f23",
+"f3a98c6f329809ca"
+],
+[
+"606c44db83991c07",
+"8cb1412f166c975b"
+]
+]
+},
+{
+"id": "L164",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 19000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment"
+},
+"photos": [
+[
+"62663c1d1d3d0709",
+"85629a75ac1b2f94"
+],
+[
+"ab95d5d5b567edad",
+"dda45b606738d04b"
+],
+[
+"0c362e2e1a4e2832",
+"c3c96598c66d9866"
+],
+[
+"3737b796d454de1e",
+"dad740a8857fc10d"
+],
+[
+"e3cb4f5535b56363",
+"d1cc740fa3a0cb1b"
+],
+[
+"b7b6b288889876de",
+"ef83d3051cc11fe0"
+]
+]
+},
+{
+"id": "L165",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Tô Hoài"
+},
+"photos": [
+[
+"d074d3d424e4c682",
+"bbc41e684b1eb04e"
+],
+[
+"262c0c8cb4948c8e",
+"cfd0927ad28c32e2"
+],
+[
+"052c0c0349d98f39",
+"8483cb7ca09f6ca3"
+],
+[
+"7d726d6d6d849e26",
+"c9a4522fc4c935f2"
+],
+[
+"95d36b36178f1f97",
+"d2a5bd0f4281adb4"
+]
+]
+},
+{
+"id": "L166",
+"fields": {
+"bedrooms": 5.0,
+"price_vnd": 120000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "villa",
+"street": "Trần Khánh Dư"
+},
+"photos": [
+[
+"4cc652575e5bedb2",
+"e2b8f94d0ed19611"
+],
+[
+"43d2ded8d8f6f2c7",
+"be9e9170258f49c8"
+],
+[
+"194253c3c3e51d79",
+"b59acd0d7682a523"
+],
+[
+"773d5919dbc959b1",
+"e4cb9358d2943ae4"
+],
+[
+"73635b4364363018",
+"8094e773bd26c127"
+],
+[
+"b0904c11981e9d1a",
+"8eb1f307a6c1c0bc"
+]
+]
+},
+{
+"id": "L167",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 45000000.0,
+"district": "Ngũ Hành Sơn",
+"building_name": "Sun Cosmo Residence",
+"property_type": "apartment",
+"area_m2": 73.0,
+"street": "Trần Thị Lý"
+},
+"photos": [
+[
+"00673f34352c0f31",
+"c1f29e2da31a6856"
+],
+[
+"c6c66464646663f3",
+"b88dc70a87730975"
+],
+[
+"1e6065242e6c8789",
+"99b14e4a4ed348d6"
+],
+[
+"6423a6a6a6f43135",
+"b398c5ec9a2e2b44"
+],
+[
+"4013c34363635327",
+"9488aa32c96679dd"
+],
+[
+"0797727a704ed4d4",
+"aa81dfd9a12ac866"
+]
+]
+},
+{
+"id": "L168",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 12000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Mỹ Đa Tây 10"
+},
+"photos": [
+[
+"63273d2a4a5b5b5b",
+"c0b3f7bcaa8e8444"
+],
+[
+"333332338f0f6f3a",
+"c7a3601d1568aadd"
+],
+[
+"d87454540c0e0e2f",
+"81ffd740ac1e48ac"
+],
+[
+"6965656565726479",
+"f098653295799671"
+],
+[
+"3b1b5b1b979b0726",
+"94e42a8f7300eed9"
+],
+[
+"6c9393919ad84f3b",
+"c6b3d16891d86c8e"
+]
+]
+},
+{
+"id": "L169",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 13000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Khuê Mỹ Đông 3"
+},
+"photos": [
+[
+"6eacec6cc44c8ce5",
+"e96ac3dad0c07436"
+],
+[
+"7d3f1e1517373476",
+"d0d7b41525a5e94a"
+],
+[
+"4fa53331338f3159",
+"9597985c6487dc62"
+],
+[
+"8f9de56199c98a87",
+"ddc15a24c770345e"
+],
+[
+"9cd9c24b7267e6a6",
+"daa42b5346bd8352"
+],
+[
+"717181a126323527",
+"83fcc07281bd3e89"
+]
+]
+},
+{
+"id": "L170",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 22000000.0,
+"district": "Sơn Trà",
+"property_type": "room",
+"area_m2": 70.0,
+"street": "Đường Hồ Hán Thương"
+},
+"photos": [
+[
+"eaca2b69e8c8c8c8",
+"fcd2ca78f1a0d103"
+],
+[
+"c356908a0a336527",
+"923e91705a37a7c8"
+],
+[
+"010f8fa7adb23313",
+"c399b46699662d89"
+],
+[
+"170f0f1b7a32a381",
+"86cc9923e4964f39"
+],
+[
+"0e676c2c3b1e3704",
+"81309e16becb4de4"
+],
+[
+"6e1a323333756808",
+"a0c34cd14cb95b3e"
+]
+]
+},
+{
+"id": "L171",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 19000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Tuy Lý Vương"
+},
+"photos": [
+[
+"08c59b9a669a820d",
+"9efc812ae90706f1"
+],
+[
+"2b0aa6b2b2e2765e",
+"e29548b5c7319d61"
+],
+[
+"375e4c36764e6c39",
+"c09e655ba709e631"
+],
+[
+"0f44564626228616",
+"82fccfa1c21e708e"
+],
+[
+"7b373dcd456b0854",
+"91c0c39038ffe533"
+],
+[
+"23039f18133c1749",
+"c7ab91aaa4586956"
+]
+]
+},
+{
+"id": "L172",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 8500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Khuê Mỹ Đông 1"
+},
+"photos": [
+[
+"f3f9393993db5919",
+"e5d22c929a25d627"
+],
+[
+"4d6d1d0d12f28ca7",
+"d9e85528960db64b"
+],
+[
+"ec64756d3cf642d5",
+"e9e93c620d996b14"
+],
+[
+"1acd7a9373737333",
+"e69999668f66c860"
+],
+[
+"3b252dcea63543c2",
+"9bc5b0615e2cc5e1"
+],
+[
+"342434b4232e2e4f",
+"83a75c6114ebde03"
+]
+]
+},
+{
+"id": "L173",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 11000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường An Thượng 12"
+},
+"photos": [
+[
+"676ef2757f2f3720",
+"c0fe8f5025b75624"
+],
+[
+"2e93c2c3d3b3d39f",
+"b7aacb01c8f82378"
+],
+[
+"32743438142109cf",
+"81e29c11cf263bcb"
+],
+[
+"1a084787b766264e",
+"93a5c8a2c55ab0f5"
+],
+[
+"32541438142119cf",
+"81e29c91cb273b8b"
+]
+]
+},
+{
+"id": "L174",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 20000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "house",
+"street": "Hối Kiểng"
+},
+"photos": [
+[
+"4f87bcb9b1b0c7e6",
+"978d78c4a15c6399"
+],
+[
+"3326404d436169e8",
+"b01f67979cc42632"
+],
+[
+"1e3638302431f1e3",
+"a3c85e659a648f1c"
+],
+[
+"024c4c180b2b6b67",
+"d5aa72d586a098d5"
+],
+[
+"06969b337333035b",
+"d2daa860a8d76b1c"
+],
+[
+"138c9c1d9d8d0911",
+"8dda3419c2617a6d"
+]
+]
+},
+{
+"id": "L175",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 23000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Khuê Mỹ Đông 15"
+},
+"photos": [
+[
+"9ed69597d7dfefeb",
+"de87689830c3cf61"
+],
+[
+"0fa63a3b3bbfcf8b",
+"d56b9c9184d8e6a4"
+],
+[
+"d5cc6a2a19c16169",
+"84ff7937461192c4"
+],
+[
+"98c4583b712e1e13",
+"c2ad9f69764e80a1"
+],
+[
+"859515150544d498",
+"8bd73a3986369036"
+]
+]
+},
+{
+"id": "L176",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 30000000.0,
+"district": "Ngũ Hành Sơn",
+"building_name": "Sun Cosmo Residence",
+"property_type": "apartment",
+"area_m2": 73.0,
+"street": "Trần Thị Lý"
+},
+"photos": [
+[
+"00673f34352c0f31",
+"c1f29e2da31a6856"
+],
+[
+"4013c34363635327",
+"9488aa32c96679dd"
+],
+[
+"6423a6a6a6f43135",
+"b398c5ec9a2e2b44"
+],
+[
+"1e6065242e6c8789",
+"99b14e4a4ed348d6"
+],
+[
+"c6c66464646663f3",
+"b88dc70a87730975"
+],
+[
+"0797727a704ed4d4",
+"aa81dfd9a12ac866"
+]
+]
+},
+{
+"id": "L177",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 45000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "house",
+"area_m2": 100.0,
+"street": "Baths House"
+},
+"photos": [
+[
+"c793aac9cbcac7de",
+"9c27c31888b9aaf3"
+],
+[
+"f05959d9c840051f",
+"ade4839afe73008c"
+],
+[
+"7f4f373158df5c33",
+"c4fc91ccb385532c"
+],
+[
+"879fdd99c5c7c3ca",
+"fdcb0239a4b5194a"
+]
+]
+},
+{
+"id": "L178",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 14500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường An Thượng 33"
+},
+"photos": [
+[
+"0f27b333b3830363",
+"97e7880ce9b28e31"
+],
+[
+"f57129a123a90d0c",
+"85f26a759b0f7480"
+],
+[
+"6753515149656563",
+"80967b199c999d1e"
+],
+[
+"6bd1c5e3ef361b0f",
+"d5bd84421de2934d"
+],
+[
+"3c949babab9393cb",
+"9689d902e8d6e0fc"
+],
+[
+"d064a7a7adaf1b39",
+"d3b8a46acd54118f"
+]
+]
+},
+{
+"id": "L179",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 17000000.0,
+"district": "Liên Chiểu",
+"property_type": "apartment",
+"street": "Mỹ Đa Tây 10"
+},
+"photos": [
+[
+"8f53133276662496",
+"82e42ff8ce358e60"
+],
+[
+"273d86a6c92d275f",
+"d5aa40a57e93493c"
+],
+[
+"01035d57b72b171e",
+"d6f90c52e8437c23"
+],
+[
+"afa5a98dcde5c190",
+"8dc71679cc3c03cc"
+],
+[
+"07929093b6714898",
+"a6d30cf0d3ac2699"
+]
+]
+},
+{
+"id": "L180",
+"fields": {
+"bedrooms": 0.0,
+"price_vnd": 6000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "studio",
+"street": "Đường Phan Huỳnh Điểu"
+},
+"photos": [
+[
+"4705cded34343207",
+"e79d9462d9960926"
+],
+[
+"66a685879663303f",
+"dadbe0005ea59467"
+],
+[
+"17178bb79793090f",
+"d79609a54ba8d22d"
+],
+[
+"0cada9a9c9e90e36",
+"ed2dca384ac23972"
+]
+]
+},
+{
+"id": "L181",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 40000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "villa"
+},
+"photos": [
+[
+"3434262c4cdec6ca",
+"eae1367015dad894"
+],
+[
+"3e1e562666661e07",
+"8aaa45f121cf3ae8"
+],
+[
+"3b1614496540c0c6",
+"80c2d635d9f425ad"
+],
+[
+"7e0f4df9999d9931",
+"85d0f2cf322cdb44"
+],
+[
+"1e5959e94dc8cb5f",
+"fc28c70a5997ea81"
+],
+[
+"c3472725e4811b1f",
+"81d146be79873b48"
+]
+]
+},
+{
+"id": "L182",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 18000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "house",
+"area_m2": 100.0,
+"street": "Phan Huy Chú"
+},
+"photos": [
+[
+"4b619a2266261609",
+"d2b5ad42354e4a99"
+],
+[
+"6f55676f635a7e47",
+"80ad4b2e99c93e39"
+],
+[
+"5d1b9e30398c9692",
+"8ff49e49258add20"
+],
+[
+"9a494bdb521a19df",
+"a498c96f3e643a70"
+],
+[
+"c7c9e9e1c1c398ec",
+"bfb5c89260a3926c"
+],
+[
+"4785a5b597979c9a",
+"df91c0ce1021b67e"
+]
+]
+},
+{
+"id": "L183",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 20000000.0,
+"district": "Hải Châu",
+"property_type": "house"
+},
+"photos": [
+[
+"1b0e16163e56d6c3",
+"cac5356c25ce4b31"
+],
+[
+"1283636363434b13",
+"d4ebee0480fe4e30"
+],
+[
+"416343c36067620a",
+"b0b62e41af354969"
+],
+[
+"0f2713132743c38b",
+"94e20979cbb6a44b"
+],
+[
+"4fcfabb4354d0f3f",
+"c5ba9878a7a8dc06"
+],
+[
+"3fcbcfb5969d3c66",
+"cbb468cb92619972"
+]
+]
+},
+{
+"id": "L184",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 14000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Khuê Mỹ Đông 11"
+},
+"photos": [
+[
+"c4b292f9e8939587",
+"afe01a53a9459ab8"
+],
+[
+"232f1f1ff3b5c781",
+"d5c09d33c2952fa4"
+],
+[
+"8e4e6676c6818d1f",
+"caea8534e2c4b4b5"
+],
+[
+"89c1adc99f3ba320",
+"9dbc2ac60e1fc143"
+],
+[
+"4b66277aead61207",
+"b2f1116e84669ba5"
+],
+[
+"2c89cbebcf27c1c7",
+"9deeab03ea14069c"
+]
+]
+},
+{
+"id": "L185",
+"fields": {
+"bedrooms": 5.0,
+"price_vnd": 65000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "villa"
+},
+"photos": [
+[
+"e75b921734d0d617",
+"caa5d92c539a3629"
+],
+[
+"b190b33131233332",
+"877d609d64933932"
+],
+[
+"d2d35f979604660d",
+"c2fea07a4f62891c"
+],
+[
+"33369ae2ed97190f",
+"de62013f39960e6c"
+]
+]
+},
+{
+"id": "L186",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 12000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Mỹ Khê 1"
+},
+"photos": [
+[
+"1c0d6d2d2f2d26b6",
+"c9cd6a2056e22d7a"
+],
+[
+"694b5731317be563",
+"d5aaf86625d16a48"
+],
+[
+"31131533d2de2e67",
+"9687914e36c99c33"
+]
+]
+},
+{
+"id": "L187",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 18000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "room",
+"area_m2": 70.0,
+"street": "Chế Lan Viên"
+},
+"photos": [
+[
+"b27803043cb124cc",
+"a3ae2e674a1b9648"
+],
+[
+"3dcbc3f2e5471723",
+"d4b8858be306f835"
+],
+[
+"03c5c5074ecf879b",
+"9939066ce00ffe70"
+],
+[
+"9815b7f775219387",
+"d5ea8e28f817c072"
+],
+[
+"82d22a262febebcf",
+"dd82fe5c01d78c24"
+],
+[
+"a3c1ed25f9c94329",
+"b5c18a7ee1912ce4"
+]
+]
+},
+{
+"id": "L188",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 22000000.0,
+"district": "Sơn Trà",
+"building_name": "The Monarchy",
+"property_type": "apartment",
+"area_m2": 78.0,
+"street": "Trần Hưng Đạo"
+},
+"photos": [
+[
+"0999e3ebe9a98b0d",
+"95f40f2de0187335"
+],
+[
+"8fb3b3b797cdadb9",
+"d7922d988243dce6"
+],
+[
+"3001171717cc7a39",
+"8083617a83e27b77"
+],
+[
+"8f8393b3b3872634",
+"97b7599ce102a463"
+],
+[
+"66666c6ccc32168e",
+"8a7812873d61e64f"
+],
+[
+"14d9d7d3db676603",
+"96ef09e106523b3a"
+]
+]
+},
+{
+"id": "L189",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 9500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Phạm Hữu Kính"
+},
+"photos": [
+[
+"264c4c4e4c049b99",
+"8cf9261be6d2a914"
+],
+[
+"66f330321b30753f",
+"e399d9199e2b8344"
+],
+[
+"54f1b393cef373f1",
+"f68da1c88c725a55"
+],
+[
+"bdb78b8d8d91d3d1",
+"dfcbb2a18936c034"
+],
+[
+"2d3111113f1f5bf1",
+"c587bd4ab01c99b4"
+],
+[
+"b6b6b2b39b9a3bbf",
+"e7b3688d9d60b290"
+]
+]
+},
+{
+"id": "L190",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 11500000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Nguyễn Đức An"
+},
+"photos": [
+[
+"10078dc96f999903",
+"85d8aaea586555c3"
+],
+[
+"1f03735b5b5b3f3e",
+"843f8bc0eee5e0a2"
+],
+[
+"30808b8b8f367f3f",
+"de2f62e068d6a1d0"
+],
+[
+"071e1c4f3c6d4789",
+"88c21ff93490c9af"
+]
+]
+},
+{
+"id": "L191",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 18500000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Phạm Vấn"
+},
+"photos": [
+[
+"372f1e4b6b3ef7c3",
+"d28d67e11c924f70"
+],
+[
+"3e3e3c9494bc6cce",
+"cb94f0871fe826c1"
+],
+[
+"2f1f1b1959364703",
+"85e31a6ba51e631c"
+],
+[
+"7435de9e8f87ee47",
+"de837047dc2a3645"
+],
+[
+"042dd2dad0e2860f",
+"bae681a37c1ac623"
+],
+[
+"8ff3e1d9f679e1c6",
+"f4c79ac39835c832"
+]
+]
+},
+{
+"id": "L192",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 18000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường An Thượng 32"
+},
+"photos": [
+[
+"16d4979795968e8f",
+"cfb028239f54d2d4"
+],
+[
+"13d22b0fcfcc0c0e",
+"8cf66abf9e0581c0"
+],
+[
+"d06879596960400c",
+"a0f70f300f368799"
+],
+[
+"33f1636363c3c3cb",
+"b4e70e2a4870cbc7"
+],
+[
+"0f43030393012627",
+"81fc683e970e21c7"
+],
+[
+"0f030d4dcd97068c",
+"c9f40253eca96798"
+]
+]
+},
+{
+"id": "L193",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 14000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Lương Thế Vinh"
+},
+"photos": [
+[
+"06ce5b5b0b071933",
+"d4d8ab1b56e59308"
+],
+[
+"61591a1a1b0f353f",
+"84a4f1197eda41bc"
+],
+[
+"86644d9959678783",
+"95e83a50ce1bd1ac"
+],
+[
+"442099c960783a2e",
+"e0bd4a70b9c66998"
+]
+]
+},
+{
+"id": "L194",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 13000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Nguyễn Sáng"
+},
+"photos": [
+[
+"7d7d7d5f5c347589",
+"c16077630cc0c7fb"
+],
+[
+"763d19338fad6ece",
+"c8a4caf11e7a2f0c"
+],
+[
+"37178b6a2e8f8f47",
+"d2a0d543b07d2dd2"
+],
+[
+"3b675c583a3e7f06",
+"c0959f73b7446819"
+],
+[
+"f0e0c064c8ec6ce2",
+"b83e326d94817c3c"
+],
+[
+"6d075f1673fd7e6f",
+"d087782fb64accb0"
+]
+]
+},
+{
+"id": "L195",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 12000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment"
+},
+"photos": [
+[
+"737e1afbeda779d9",
+"d6c284517db415ad"
+],
+[
+"59564c4c6f745a4c",
+"809e87734da7315c"
+],
+[
+"6aeccda8b81e1969",
+"acf88047c6945c7d"
+],
+[
+"dcd4d8d8dcde9128",
+"ec6d835a4197485b"
+],
+[
+"25add1d331291919",
+"85fa0d813b64be83"
+],
+[
+"6969db994c08196d",
+"8ceae508e8a71f70"
+]
+]
+},
+{
+"id": "L196",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 22000000.0,
+"district": "Hải Châu",
+"building_name": "Helio Center",
+"property_type": "apartment",
+"area_m2": 81.0
+},
+"photos": [
+[
+"8992929292a287bf",
+"97a2d13964ed3312"
+],
+[
+"2e1a9223b3991637",
+"828a4a8df099fec6"
+],
+[
+"0f27373737279e1e",
+"c3b54c8c54cff013"
+],
+[
+"dbc74f2a6b6b8e8b",
+"9ce21fe0150a659f"
+],
+[
+"111d0db4cccc4e1e",
+"c9b5927cf54b4430"
+],
+[
+"4e6f4b4f4e36953d",
+"d0f82b338cbd806d"
+]
+]
+},
+{
+"id": "L197",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 15000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Võ Như Hưng"
+},
+"photos": [
+[
+"1d4f65c6a7735b39",
+"d599a4532f88e1a5"
+],
+[
+"9fdc9c3533e7cf0d",
+"d1ef8856a7994a24"
+],
+[
+"f0b3336e1d5fef7d",
+"c3b2ff4c48d884a6"
+],
+[
+"35333939595b62c7",
+"e4e79a589dc1481b"
+],
+[
+"e86979735b272707",
+"d4a48b5b943326ce"
+],
+[
+"271e2636364b33a3",
+"d2a915cc3bf49903"
+]
+]
+},
+{
+"id": "L198",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 15000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường An Cư 5"
+},
+"photos": [
+[
+"2d2b573f7356c2e9",
+"d28d2d9a651aadb0"
+],
+[
+"350c456a5a4acb47",
+"80e39f46e095db25"
+],
+[
+"2d9fdcdddddf77e3",
+"dd8f32c5a9a34861"
+],
+[
+"b780c1a181899b9a",
+"9fa14aa543cb703a"
+],
+[
+"030f153535050d8d",
+"85f20e502fd12fe1"
+],
+[
+"344c5b1333331838",
+"c2fb2d41dbae5120"
+]
+]
+},
+{
+"id": "L199",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 13200000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Phước Trường 12"
+},
+"photos": [
+[
+"777b437b3d3b3787",
+"d2e41b476dc2981b"
+],
+[
+"4dbd7571f1c9dd97",
+"d5c9cc3cb28415d9"
+],
+[
+"c6cac2c7c5c5c3e1",
+"bccaa28d6193ea31"
+],
+[
+"7734353313534377",
+"d0ab7a94d5545b30"
+],
+[
+"5b7b17696ada8a19",
+"84f1077ab94e6782"
+]
+]
+},
+{
+"id": "L200",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Chu Huy Mân"
+},
+"photos": [
+[
+"3271a90733395e46",
+"d0b5ea64d2982d9c"
+],
+[
+"3070181212952d2d",
+"87b268ff0209dce8"
+],
+[
+"8dc3e3e34c9edc4d",
+"a8b34ccb649ba649"
+],
+[
+"5ee4c5b3a5a55d0f",
+"b73ac80993e29c9c"
+],
+[
+"30981a3535373737",
+"83ac7e0123d9927e"
+],
+[
+"374c4a5ac8c3c313",
+"bc47c7116336914d"
+]
+]
+},
+{
+"id": "L201",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 8500000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường An Hải Đông 1"
+},
+"photos": [
+[
+"f6d62ca6b59c9717",
+"cbf8145f911269a5"
+],
+[
+"7d3b97d9d9dc2753",
+"cc81d368e4da3bc4"
+],
+[
+"db3271a38770983d",
+"a5936a3ad567310a"
+],
+[
+"30502107c8c80dc0",
+"8cc1306cfb936ca9"
+],
+[
+"3203038f8b83211f",
+"9ed240be4e21da47"
+],
+[
+"c9434b4bc2c1d818",
+"b492493ec32d36ca"
+]
+]
+},
+{
+"id": "L202",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 16000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Dương Đình Nghệ"
+},
+"photos": [
+[
+"77371d6c4d3167cd",
+"91c2fe9308c127fc"
+],
+[
+"b45c2cacac5c34a4",
+"a9fc96c03b136d03"
+],
+[
+"01f39382a393968b",
+"bfe0c837894e8c52"
+],
+[
+"4b1291d3d3d333a6",
+"97a88854f6559d62"
+],
+[
+"06c6d4f4d496b66b",
+"cb6a941ef4a61d21"
+],
+[
+"7c63630e0c5c1e0c",
+"c8947f480dbfe049"
+]
+]
+},
+{
+"id": "L203",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 28000000.0,
+"district": "Hải Châu",
+"property_type": "apartment",
+"area_m2": 70.0,
+"street": "Đường Như Nguyệt"
+},
+"photos": [
+[
+"be3777676b533263",
+"d2dbabac38967090"
+],
+[
+"c74debe3e5c963f1",
+"f5c8aa0df3328e03"
+],
+[
+"8cccccec8c848c1e",
+"aa68c68f93138787"
+],
+[
+"010b8a96cc8d0749",
+"8e77c14de0c33ca8"
+],
+[
+"040f63652c1c54c6",
+"8133becfb120867a"
+],
+[
+"1f17533312070d49",
+"96d6ed8be8359028"
+]
+]
+},
+{
+"id": "L204",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 21000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Lý Nhật Quang"
+},
+"photos": [
+[
+"63ee6ffc2969e984",
+"f9f0192206e6c6b3"
+],
+[
+"45676c6d6ceca685",
+"b9e4166cb1936c13"
+],
+[
+"1107a32d2d4e0f07",
+"91bf824ae55d9207"
+],
+[
+"9eb9b9b9bc864c68",
+"eb8730dbb458462c"
+],
+[
+"1a464647cb9b3f7f",
+"d0ba62967087fe21"
+],
+[
+"3d9fcc0c1cd59f3f",
+"c4a9f2370558f54a"
+]
+]
+},
+{
+"id": "L205",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10000000.0,
+"district": "Cẩm Lệ",
+"property_type": "commercial",
+"street": "Đường Nguyễn Đức An"
+},
+"photos": [
+[
+"0d464e1012cc0d30",
+"8ad2951d662dd952"
+],
+[
+"0fbfba24a627331f",
+"d367cc9531a098f2"
+],
+[
+"89e739d91f1f0d83",
+"957a15837e84ea07"
+],
+[
+"c7466b0b4763481b",
+"d0d3ca39472cb546"
+]
+]
+},
+{
+"id": "L206",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Phạm Khiêm Ích"
+},
+"photos": [
+[
+"0d30323013993c0e",
+"86b0c95d3ac3f452"
+],
+[
+"7889d474d08989cb",
+"bce3cc1562c0bc3a"
+],
+[
+"4ce76767602fdfcb",
+"f0a1de07388e49e3"
+],
+[
+"86071e2c2c1c0e8b",
+"8bdbf42a912a6cc2"
+],
+[
+"bb9d85c9d9b5878b",
+"9fc416636432e734"
+]
+]
+},
+{
+"id": "L207",
+"fields": {
+"bedrooms": 6.0,
+"price_vnd": 110000000.0,
+"district": "Sơn Trà",
+"property_type": "villa",
+"street": "Baths House"
+},
+"photos": [
+[
+"6b6f9e8ebcf8ffc9",
+"edd3d0e0ae0e2646"
+],
+[
+"74c4e4b8bce34b5b",
+"aa2b501527f47a4d"
+],
+[
+"2529894364160999",
+"9539c54a20956f6d"
+],
+[
+"8fcecca8c8988c5e",
+"ee3f4296c005be49"
+],
+[
+"84cc696a6c71326b",
+"e01d8f67887275c8"
+],
+[
+"303202cafca8ac0e",
+"aac48263fc3d1e4a"
+]
+]
+},
+{
+"id": "L208",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Trương Quyền"
+},
+"photos": [
+[
+"e55cafaeae3f3731",
+"c7f8a0077ad10fa8"
+],
+[
+"470cbf968f931119",
+"cefba11c72a21549"
+],
+[
+"263898989e53da0d",
+"cee301521b7e9319"
+],
+[
+"dfdbdcdd5d2f3131",
+"c4ee93526dad5062"
+],
+[
+"8f9bdcdc5f279917",
+"ccec93507cad805e"
+],
+[
+"7e3fb697979d646e",
+"cadf602cd2330e9a"
+]
+]
+},
+{
+"id": "L209",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10500000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Giang Châu 1"
+},
+"photos": [
+[
+"138fecc80c4b0d06",
+"88ffd3842a25729a"
+],
+[
+"074d6f2f31658c0c",
+"c1d68b1666f99164"
+],
+[
+"1d198dcb8c04040e",
+"89f60269d6e8171b"
+]
+]
+},
+{
+"id": "L210",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 30000000.0,
+"district": "Sơn Trà",
+"property_type": "house",
+"street": "Hoàng Bích Sơn"
+},
+"photos": [
+[
+"c1123171181c6e1e",
+"ab351a18f5716e0c"
+],
+[
+"bcf0366664e39159",
+"b3e38e7dc812c381"
+],
+[
+"e00f45b11768e8db",
+"9c9ccae3b721b058"
+],
+[
+"2b69713b33938b30",
+"d761a99ec21e34c2"
+],
+[
+"dc6b61616c0c1599",
+"a970cf4b28d32e38"
+],
+[
+"60788686921c0f13",
+"9e2ae16c3bd10876"
+]
+]
+},
+{
+"id": "L211",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 13000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Chu Huy Mân"
+},
+"photos": [
+[
+"f3f3f363836d8d39",
+"c5926d3906bd620f"
+],
+[
+"db5b5959583971d0",
+"e4cc33c38ef0073c"
+],
+[
+"bcdccbefed99bb8f",
+"fdc8826559d284b9"
+],
+[
+"abe6667929c6c3d3",
+"dcc3933de5141b41"
+],
+[
+"bdbd991fa9bd3777",
+"c5af734f124a05d4"
+],
+[
+"3919735353587ede",
+"f0a7cdcc384332b1"
+]
+]
+},
+{
+"id": "L212",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 55000000.0,
+"district": "Sơn Trà",
+"building_name": "Euro Village",
+"property_type": "house"
+},
+"photos": [
+[
+"91d337393130b431",
+"c71cfe2e8d69802a"
+],
+[
+"66a42c968b4f978b",
+"d469235ab6d2c926"
+],
+[
+"cecacecec3cd5b53",
+"dc4b648db362c994"
+],
+[
+"1b630307031f7626",
+"929561c41f63cdb2"
+],
+[
+"cf3b1b9bd35937e6",
+"f60eb98918c76c23"
+],
+[
+"ccc8dbd94a161392",
+"8c6cf9195cc4cf90"
+]
+]
+},
+{
+"id": "L213",
+"fields": {
+"bedrooms": 0.0,
+"price_vnd": 11000000.0,
+"district": "Sơn Trà",
+"property_type": "studio",
+"street": "Đường An Trung Đông 7"
+},
+"photos": [
+[
+"bbc1c9d1d11b3327",
+"94bdd14626e3413e"
+],
+[
+"40c1741832f4c9c0",
+"edd23963829d6192"
+],
+[
+"24731b56c61a1a1e",
+"86b1459b39cc073e"
+],
+[
+"fa33b39dfd7fe38f",
+"f5a2ba408dbc466c"
+],
+[
+"fa5d141b3b071e9f",
+"c6ac7f806646336a"
+],
+[
+"0d0f30ea9787f7f3",
+"d7a825553a60a5cb"
+]
+]
+},
+{
+"id": "L214",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 21500000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Mỹ Khê 1"
+},
+"photos": [
+[
+"16dede4e4e5c4e4e",
+"d8e783a79191f490"
+],
+[
+"1b13232327879333",
+"96e4d68d64956964"
+],
+[
+"71070f0f0f13b3a9",
+"84d135321c77cd36"
+],
+[
+"070d1f17150f1f3d",
+"878b705a81d6a2d7"
+],
+[
+"e7cfd3d333e5f731",
+"d4dcc9d9a3966406"
+],
+[
+"cc7a32323efe0e0b",
+"e2e22d698c1bcb83"
+]
+]
+},
+{
+"id": "L215",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 12000000.0,
+"district": "Sơn Trà",
+"building_name": "Son Tra Ocean View",
+"property_type": "villa",
+"area_m2": 50.0,
+"street": "Ngô Quyền"
+},
+"photos": [
+[
+"d313da82a8232276",
+"b3cee2813c98d4e8"
+],
+[
+"4c6d2cba484c6325",
+"80c8d1c8e6b68bf3"
+]
+]
+},
+{
+"id": "L216",
+"fields": {
+"bedrooms": 6.0,
+"price_vnd": 85000000.0,
+"district": "Hòa Vang",
+"property_type": "villa",
+"street": "Đường Khúc Thừa Dụ"
+},
+"photos": [
+[
+"8fb9b92d0d9d1a13",
+"c78fb648580a9756"
+],
+[
+"3f3b330f37393179",
+"c09b74255aa17cf2"
+],
+[
+"8dca645c48581819",
+"ac99579e8d47112a"
+],
+[
+"4d892d392c1a1205",
+"85ed9c6af9e64101"
+],
+[
+"bed3db59f8ee8f1b",
+"d4f4934be184583e"
+],
+[
+"3e1d33235bdf0f3b",
+"d4e1a11ee2d37264"
+]
+]
+},
+{
+"id": "L217",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Tu Minh"
+},
+"photos": [
+[
+"9cdd1d9d9edf9707",
+"ce68a15a9f1fe0c0"
+],
+[
+"c65c393b074d2406",
+"81e0b838d6e77cc8"
+],
+[
+"231359592b4c4c0f",
+"80469b3bd7a8db90"
+],
+[
+"5c2c4c48688c38e0",
+"a0c97fcf30e419e0"
+]
+]
+},
+{
+"id": "L218",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 17000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Trương Quyền"
+},
+"photos": [
+[
+"004333331bb2e3c7",
+"97c83927cc33a31c"
+],
+[
+"00c07535cf331b0f",
+"94bb2cb449e691cc"
+],
+[
+"ccc94cc8fcb4f0ea",
+"ec9cd22392324ff0"
+],
+[
+"c07a989c9cb8e0c3",
+"aecb70259f22471c"
+],
+[
+"6d1b373723888e86",
+"83e0c8adb2e3c93a"
+]
+]
+},
+{
+"id": "L219",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 13500000.0,
+"district": "Sơn Trà",
+"property_type": "apartment"
+},
+"photos": [
+[
+"0acdf5f99a9b193e",
+"c6f1891ee2a59a0b"
+],
+[
+"e4242373f8f4f49c",
+"eb93096bd8d2c226"
+],
+[
+"a422aebc3e26a00c",
+"8b77940a68bf7a02"
+],
+[
+"1c1317c649dd30f8",
+"ddd2a7ad38434b20"
+],
+[
+"0d273455486c2cc8",
+"89e71fc0be0188e7"
+],
+[
+"3f3b98b0b9ba7ecb",
+"e6c7d803bde2222a"
+]
+]
+},
+{
+"id": "L220",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 20000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Phạm Vấn"
+},
+"photos": [
+[
+"7435de9e8f87ee47",
+"de837047dc2a3645"
+],
+[
+"371f1e4b6b3ef7c3",
+"d28d67e11c924f70"
+],
+[
+"042dd2dad0e2860f",
+"bae681a37c1ac623"
+],
+[
+"8ff3e1d9f679e1c6",
+"f4c79ac39835c832"
+],
+[
+"3e3e3c9494bc6cce",
+"cb94f0871fe826c1"
+],
+[
+"00035313c1e00029",
+"b4d2a97b35427898"
+]
+]
+},
+{
+"id": "L221",
+"fields": {
+"bedrooms": 6.0,
+"price_vnd": 90000000.0,
+"district": "Sơn Trà",
+"property_type": "villa",
+"street": "Baths House"
+},
+"photos": [
+[
+"8d95818d8bc389b1",
+"9f8f825858f8e065"
+],
+[
+"1161656eda72e64e",
+"f8a50b364ec126a7"
+],
+[
+"7b7f3e58e4ecdc6c",
+"e8d6603f318e502f"
+],
+[
+"08742d1c21601a32",
+"80dd7eb0034cb1db"
+],
+[
+"0b531b992969ec9e",
+"e4925aa5853f44ea"
+],
+[
+"663c1a505bcec3e7",
+"90c25b9877b84ed4"
+]
+]
+},
+{
+"id": "L222",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 32000000.0,
+"district": "Sơn Trà",
+"property_type": "house",
+"street": "Lê Hữu Trác"
+},
+"photos": [
+[
+"6828259989491a17",
+"85a12ae8d75611db"
+],
+[
+"d0cec8eeae1e1e3c",
+"cabca5032f90ecb4"
+],
+[
+"484c5c74f4b47391",
+"a9889472deb04fe1"
+],
+[
+"d8585c3c5c404ccd",
+"a8e29cf02fad234a"
+],
+[
+"432383232e87b767",
+"97909541a5b63e6a"
+],
+[
+"4ca98d9793b1f1b3",
+"b788e062d6309ddc"
+]
+]
+},
+{
+"id": "L223",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 9000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Hà Kỳ Ngộ"
+},
+"photos": [
+[
+"876f627bdb8e6fe5",
+"f0849b0fae711be0"
+],
+[
+"87e5f37351d48185",
+"b5d21fe9829648a5"
+],
+[
+"7d3bb7dfdba3c70d",
+"d4c7a032ac9b43da"
+],
+[
+"0b0f995b192d6f87",
+"9c8619c906f8e766"
+],
+[
+"5f1e2b2bae8e8d68",
+"d9c22c5ee0951ea9"
+],
+[
+"fee397d7dee6c78b",
+"dead116a6c9a234c"
+]
+]
+},
+{
+"id": "L224",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 8500000.0,
+"district": "Hòa Vang",
+"property_type": "apartment"
+},
+"photos": [
+[
+"f3f9393993db5919",
+"e5d22c929a25d627"
+],
+[
+"1acd7a9373737333",
+"e69999668f66c860"
+],
+[
+"ec66756d3cf642d5",
+"e9e93c620d996b14"
+],
+[
+"036f6f3c9dc6ce47",
+"d8e5983ee718d184"
+],
+[
+"33134969564a0bc7",
+"94e795427830f8c7"
+],
+[
+"4d6d1d0d12f28ca7",
+"d9e85528960db64b"
+]
+]
+},
+{
+"id": "L225",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 15000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Tân Thái 8"
+},
+"photos": [
+[
+"3126946362117878",
+"a69b643658a48fb8"
+],
+[
+"9ab43436b62c0a0a",
+"83f10ccf34c37907"
+],
+[
+"48691cea65a29333",
+"91c80671d9ce6b1d"
+],
+[
+"a485114d19b1b567",
+"e5985b659889664e"
+],
+[
+"3495712876baacac",
+"abd41dc2da05e632"
+],
+[
+"a926aec4b5b03113",
+"87cd0673b92c4e13"
+]
+]
+},
+{
+"id": "L226",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 17000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Phan Huy Thực"
+},
+"photos": [
+[
+"c326c6561607391c",
+"86fa6105ca35dba4"
+],
+[
+"3f17565a5a9e9271",
+"c2c9b14eb0cd6996"
+],
+[
+"ced2c0f333b31f0d",
+"f6b8c966c20db8e0"
+],
+[
+"7994e5ede9691546",
+"b9eb460478d121bd"
+],
+[
+"269a6a6a6a4a0f3f",
+"d8a70758a31570af"
+],
+[
+"c2307cd8d9db2510",
+"9ce3c35c3c835364"
+]
+]
+},
+{
+"id": "L227",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Lý Văn Tố"
+},
+"photos": [
+[
+"af8b3b6b6d133727",
+"d07eab9bb9a082a1"
+],
+[
+"070e3636300c3331",
+"82ea9d8d2252adb5"
+],
+[
+"263f1d0f27619637",
+"83cc6339c03ef18e"
+],
+[
+"e5434303ca0c0cec",
+"88b6d943bf830768"
+]
+]
+},
+{
+"id": "L228",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 25000000.0,
+"district": "Sơn Trà",
+"property_type": "house",
+"area_m2": 85.0,
+"street": "Đường Phạm Vấn"
+},
+"photos": [
+[
+"30d0c2cecc8e46e1",
+"9ae6a14961928f3d"
+],
+[
+"a6a6ac94948cced1",
+"bb33d00ae41cc997"
+],
+[
+"8fe363ae968e8e13",
+"9af5d40e07d8d03a"
+],
+[
+"84a4a113a1898613",
+"9f2bcb2ce68ec420"
+],
+[
+"4d93939b939f1b1b",
+"96b1e8e8e0c8c9f2"
+],
+[
+"92c887848417193b",
+"95bbc4c06bf99214"
+]
+]
+},
+{
+"id": "L229",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 11000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường An Trung 1"
+},
+"photos": [
+[
+"c0e3c633626e6733",
+"b08f7d48a6b39829"
+],
+[
+"9405cd7434166666",
+"a3e51d0ae3318c79"
+],
+[
+"9ccc4cc84bcbcd01",
+"bca88757833fd081"
+],
+[
+"91a384989cb6ba09",
+"afbe34626ca6c940"
+],
+[
+"bb3b6b63331c2c39",
+"c3f64d0f74098c36"
+],
+[
+"8413032d2c2cda76",
+"a196d66921dada2c"
+]
+]
+},
+{
+"id": "L230",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 21000000.0,
+"district": "Sơn Trà",
+"building_name": "The Monarchy",
+"property_type": "apartment",
+"street": "Cầu Rồng"
+},
+"photos": [
+[
+"d3e1616132370d1c",
+"80becd562281db67"
+],
+[
+"57363636060e86ae",
+"cb222c8e2436c7db"
+],
+[
+"636363636363c91e",
+"91b14e318a3dc36d"
+],
+[
+"8f87f47d37372f2f",
+"d3bf9c1268e04369"
+],
+[
+"4d4d4d4d4d4b47c3",
+"dc6d63186d1390c7"
+],
+[
+"0d07070d0b830f0e",
+"95e108b5698d5ab5"
+]
+]
+},
+{
+"id": "L231",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 16000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Nguyễn Sáng"
+},
+"photos": [
+[
+"894949392d2d19d1",
+"856dba83bb84918e"
+],
+[
+"83070703250f13b0",
+"9519720177d63963"
+],
+[
+"0fcb8d8d8d8bcec6",
+"dfa4508d334916d9"
+],
+[
+"383c6606194f4231",
+"80cb610ce79a7cf1"
+],
+[
+"8803a79bc6b2b87e",
+"c79849a798669b19"
+],
+[
+"cca4624b464e7e70",
+"e88fe5c9a54d0a32"
+]
+]
+},
+{
+"id": "L232",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 27000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Dương Đình Nghệ"
+},
+"photos": [
+[
+"ccc8e5ed6178f0d9",
+"f8888f2a5d794392"
+],
+[
+"6a93698e9d865f9f",
+"dea8b1534ec83135"
+],
+[
+"55494359397be181",
+"95c03be00f36ca3b"
+],
+[
+"63979ccdd8898dce",
+"9fb3c02470995ea6"
+],
+[
+"998d870b939b93c5",
+"95cb6a6620b58673"
+],
+[
+"5a8db1d9cecf8f69",
+"9ea38358a82772d3"
+]
+]
+},
+{
+"id": "L233",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 13500000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Phước Trường 11"
+},
+"photos": [
+[
+"0c988434238bdcd9",
+"8f830c40b1687ebf"
+],
+[
+"7f5b6727379cf0f6",
+"d0957caf933985a0"
+],
+[
+"804462e274404000",
+"bad1852f46963839"
+],
+[
+"1fd5d5d7d58f0b19",
+"9cf3054af3920aa7"
+],
+[
+"b03d1256e0f05f0e",
+"e2a3cd7d98c22626"
+],
+[
+"234b55f5cf8bb1d0",
+"95d0229f7183747a"
+]
+]
+},
+{
+"id": "L234",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 75000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment"
+},
+"photos": [
+[
+"e121b129e999c3f3",
+"b5e1768c70186e3a"
+],
+[
+"c113c959cac8c4cc",
+"bcc57b27c09c0d38"
+],
+[
+"497f78630d4b25b2",
+"80c03b1cbfb9264f"
+],
+[
+"0f0f2db7964b4b83",
+"95c33c18e7350739"
+],
+[
+"170f0797164682c6",
+"9a8530c06eb7f54a"
+],
+[
+"271a733373617373",
+"d08f53add2a2b8b0"
+]
+]
+},
+{
+"id": "L235",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 130000000.0,
+"district": "Liên Chiểu",
+"property_type": "studio",
+"street": "Dương Thưởng"
+},
+"photos": [
+[
+"0f0e161696b6c687",
+"ca8535afb42a0b1e"
+],
+[
+"1fc7c9c9d1d1dddd",
+"f4820be6c37c04f9"
+],
+[
+"078f1a1c4c5ccc9e",
+"ccb6132d13ad9269"
+],
+[
+"1edc5dd8f9c4ca3e",
+"ecc15a9943de9161"
+],
+[
+"0f0f1b3b3b2b2900",
+"d4d72b40b308d6ad"
+],
+[
+"0f1e9aea660c4c0e",
+"cae64549b1bcc722"
+]
+]
+},
+{
+"id": "L236",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10500000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Chính Hữu"
+},
+"photos": [
+[
+"520c931653c3a7b7",
+"97a849fc62991c65"
+],
+[
+"0f6e7d1d0b4b0712",
+"90e53a946e59c533"
+],
+[
+"236069929ad9d591",
+"bfe0911e8e54e544"
+],
+[
+"0c44848498980c1a",
+"8eb1002ade738e79"
+],
+[
+"81869eced6968903",
+"daea85d53cac4063"
+],
+[
+"0d890b4f4c48c393",
+"9cad1769cbd16890"
+]
+]
+},
+{
+"id": "L237",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 16000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "house",
+"street": "Đường An Mỹ"
+},
+"photos": [
+[
+"d2c2e66ece4ece1e",
+"9ab5060ac6e7c11f"
+],
+[
+"2d3030b860686c62",
+"a0871739066d6eda"
+],
+[
+"5958ec6def8d9f9d",
+"ccb88616939c159f"
+],
+[
+"54692c0d0d4d0c4c",
+"88f772cc8d0f42c3"
+],
+[
+"cfcd0c3dccc9cddc",
+"cd97133493a53e48"
+],
+[
+"e3a169793f356f8d",
+"d5341ec30ef03dc8"
+]
+]
+},
+{
+"id": "L238",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 8500000.0,
+"district": "Cẩm Lệ",
+"property_type": "apartment",
+"street": "Phó Đức Chính"
+},
+"photos": [
+[
+"c9ebc2df6d5b8385",
+"dca8b34c2916aaad"
+],
+[
+"c333b3b3333338e4",
+"a3d70c847ae11a2f"
+],
+[
+"9599896175cdcfc7",
+"9da21ee8e3d4e188"
+]
+]
+},
+{
+"id": "L239",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 21500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Châu Thị Vĩnh Tế"
+},
+"photos": [
+[
+"e333332399c10b99",
+"95f2eeb86e08d184"
+],
+[
+"023060580524c1c0",
+"a9460699cef65817"
+],
+[
+"83dedad4d4d7cbd7",
+"dea354544b3c9728"
+],
+[
+"68486025346b1d07",
+"81a81c4d63f536ea"
+],
+[
+"978a169202064d21",
+"8e8e3598678f4271"
+],
+[
+"673b1393dc861e5e",
+"daa5409f3cd23c2c"
+]
+]
+},
+{
+"id": "L240",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 13000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Nguyễn Thiện Kế"
+},
+"photos": [
+[
+"3729999591992132",
+"87d8f00ff2b10e23"
+],
+[
+"9684c39d95192d99",
+"ad9b12806fc996b2"
+],
+[
+"3e34303272c29a14",
+"a2e10d5ec31c71e5"
+],
+[
+"7f3e4c4f46464b49",
+"90e7c75bf0147a84"
+],
+[
+"0302161e36302127",
+"93cc3521da25e39a"
+],
+[
+"0302161e36302127",
+"93cc3521da25e39a"
+]
+]
+},
+{
+"id": "L241",
+"fields": {
+"bedrooms": 0.0,
+"price_vnd": 7000000.0,
+"district": "Sơn Trà",
+"property_type": "studio",
+"street": "Dương Đình Nghệ"
+},
+"photos": [
+[
+"cefc83a6a1b23e8c",
+"8bbd48c29d5a364c"
+],
+[
+"530122a3a329c5b6",
+"97904eb456b8a639"
+],
+[
+"1430110111051f27",
+"812f636f28df40c6"
+],
+[
+"93a7efe3e9ec4b4d",
+"f993063ea4644ba5"
+],
+[
+"1fc4319db3891f77",
+"849f904ec3c724f3"
+],
+[
+"3f9fdf1e9fc64ece",
+"dad5da82c6086dd1"
+]
+]
+},
+{
+"id": "L242",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 11000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"area_m2": 45.0,
+"street": "Vũ Ngọc Nha"
+},
+"photos": [
+[
+"714f4f6feecabab6",
+"d898278c33e4396e"
+],
+[
+"7537a3e96dcc8b87",
+"9de2126cb1563a93"
+],
+[
+"91939e5b510c1e1e",
+"80bf4729604f2dd3"
+],
+[
+"4a3a34b1b59c961c",
+"83f08afc75d72803"
+],
+[
+"12323330382c0f0f",
+"83f6580dc13e7097"
+]
+]
+},
+{
+"id": "L243",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Dương Tử Minh"
+},
+"photos": [
+[
+"338f4153e3e29dc5",
+"9ca08de3b4e170b9"
+],
+[
+"2b8636b69a9a8f39",
+"cb6a941cb71360cb"
+],
+[
+"0646424a0b0f734b",
+"800ae107eff09f3c"
+],
+[
+"13191b2b183a1861",
+"8457926a32d69a4f"
+],
+[
+"7c4d33360a032d16",
+"81f0f83e6bc314ac"
+],
+[
+"0b4b41292929176d",
+"8514de07f9d007f4"
+]
+]
+},
+{
+"id": "L244",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 25000000.0,
+"district": "Sơn Trà",
+"property_type": "house",
+"area_m2": 225.0,
+"street": "Đường Nguyễn Văn Thoại"
+},
+"photos": [
+[
+"f2caa293c7d2334d",
+"d629289499e63ad9"
+],
+[
+"c4f43d5b43070f0f",
+"98e7691a3405c3f3"
+],
+[
+"9387c1a3868ba6a7",
+"9f3d83ca4326f488"
+],
+[
+"04849fdc0d99c110",
+"9faeb05100fcd718"
+]
+]
+},
+{
+"id": "L245",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 16500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment"
+},
+"photos": [
+[
+"971e8fcdcf8f4f83",
+"9d8ac2433db88756"
+],
+[
+"6eacec6cc44c8ce5",
+"e96ac3dad0c07436"
+],
+[
+"8f9de56199c98a87",
+"d5c15b24c770345e"
+],
+[
+"4fa53331338f3159",
+"9597985c6487dc62"
+],
+[
+"866c38243518685c",
+"ab9b780613f9c603"
+],
+[
+"4103ccd496b2e2a2",
+"bacd1023c8bd27ca"
+]
+]
+},
+{
+"id": "L246",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 14000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Đinh Đạt"
+},
+"photos": [
+[
+"3f9bc36beb17333d",
+"d5aa674b49d14934"
+],
+[
+"709393c3632a24ff",
+"94b6eb6b51390ec0"
+],
+[
+"44cd653733070707",
+"d0a9fe2f26c22474"
+],
+[
+"01434d4931434c67",
+"91ee1a0623cc5f63"
+],
+[
+"9e8c723673cd253b",
+"c0cf8d5dc2a37426"
+]
+]
+},
+{
+"id": "L247",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 6000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Võ Nguyên Giáp"
+},
+"photos": [
+[
+"b262661ace0e1ccf",
+"ca32e5265ac581f9"
+],
+[
+"3923361834df8b0e",
+"c670957464bef821"
+],
+[
+"a9d9cf6f6d3ca3cd",
+"d844bf638833cd13"
+],
+[
+"e86497c7b83c6c63",
+"e887786d36da2c03"
+],
+[
+"3839111d63668c13",
+"f1248679854f3396"
+],
+[
+"f4fce474e6c61ba7",
+"ebe9056ae1941af0"
+]
+]
+},
+{
+"id": "L248",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 10500000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Lê Ninh"
+},
+"photos": [
+[
+"31072c1c5c5f8f17",
+"8da112f46c9d7329"
+],
+[
+"859b9b9e9bbeb334",
+"c77c307708b6c9a4"
+],
+[
+"8fc7c78f8d1d1f2f",
+"dfbee30e01c24075"
+],
+[
+"c0fa3a30202c2131",
+"a3de1c79138d4893"
+],
+[
+"060be7e6e79dbcb3",
+"fb9044cd32e19f30"
+],
+[
+"0107df4717a7c686",
+"99e426c14ab867cb"
+]
+]
+},
+{
+"id": "L249",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 11000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường An Trung 1"
+},
+"photos": [
+[
+"9405cd7434166666",
+"a3e51d0ae3318c79"
+],
+[
+"9ccc4cc843cbcd01",
+"bca88757833fd081"
+],
+[
+"945936364eced631",
+"da82a53dc35a8b64"
+],
+[
+"b1a384989cbeba09",
+"afbe34626ca6c940"
+],
+[
+"8413032d2c2cda36",
+"a196d66921dada2c"
+],
+[
+"bb3b6b63b31c2c39",
+"c3f64d0f74098c36"
+]
+]
+},
+{
+"id": "L250",
+"fields": {
+"bedrooms": 0.0,
+"price_vnd": 11000000.0,
+"district": "Sơn Trà",
+"property_type": "studio",
+"street": "Đinh Nghệ"
+},
+"photos": [
+[
+"6527a7cfa7274787",
+"91c814e0cce8e37f"
+],
+[
+"2727a6e602262625",
+"9bf31140f4c82f96"
+],
+[
+"3f2f273d9d9f771e",
+"c501fafe25d14a32"
+],
+[
+"4347cb591286ce6d",
+"9886f192a4cc371f"
+],
+[
+"1f7921b371ce9290",
+"9660cf58378f1ce0"
+],
+[
+"1fac3039a4807267",
+"a7cd903cd1e40df0"
+]
+]
+},
+{
+"id": "L251",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 13000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Mỹ Đa Đông 12"
+},
+"photos": [
+[
+"3a3eaa9a5a1e7478",
+"eac2e1cee462cc31"
+],
+[
+"939357978e126939",
+"d6df258a1d6c9288"
+],
+[
+"23271d8999c989bd",
+"95d2d334e134348f"
+],
+[
+"325b2333133f6f07",
+"d0a7b8ea06f0c33a"
+],
+[
+"325b2333133f6f07",
+"d0a7b8ea06f0c33a"
+],
+[
+"3a04111999991d1f",
+"85b1da36c5c43237"
+]
+]
+},
+{
+"id": "L252",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 15500000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đình Nghệ"
+},
+"photos": [
+[
+"a890929a8983d99c",
+"8ea279b94926d265"
+],
+[
+"47cc5b6ba7721a9f",
+"d6b94db391607446"
+],
+[
+"1086c261602494b6",
+"ab84cf01b465f11e"
+],
+[
+"63677b5b5bb1e7cd",
+"d4c289378cb7a519"
+],
+[
+"f4f6f6b4f6b51341",
+"f3ea344d19a69906"
+],
+[
+"08060641e4c4f81e",
+"9a0dc6bd90a4d363"
+]
+]
+},
+{
+"id": "L253",
+"fields": {
+"bedrooms": 6.0,
+"price_vnd": 130000000.0,
+"district": "Sơn Trà",
+"property_type": "villa",
+"street": "Đường Trần Thánh Tông"
+},
+"photos": [
+[
+"6e2f376f2f9e8d59",
+"c9b2ec0b705942e7"
+],
+[
+"438f0363674319bb",
+"9518cee8f384366c"
+],
+[
+"5cbc8c181838495c",
+"add2da45c01c9b9a"
+],
+[
+"48c965f5e56d8518",
+"b5bcacdc2e1a6188"
+],
+[
+"01839610704c3031",
+"ab9fd568f020c896"
+],
+[
+"bf979f9f9fcdfb79",
+"d7d3a01ca155ad70"
+]
+]
+},
+{
+"id": "L254",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 14000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Nguyễn Xuân Khoát"
+},
+"photos": [
+[
+"a61c684c182e0c3c",
+"c8b2ef927e199064"
+],
+[
+"8e8e90b8a3cea7b1",
+"cb6ed8982711a635"
+],
+[
+"c6ccc8f0c5969e79",
+"fe7d809e80969c85"
+],
+[
+"4d71733333f61b18",
+"a631c9fb4c9e6184"
+],
+[
+"0f0c3336368d061b",
+"c22895f84acbb5b2"
+],
+[
+"e424293d1c042d39",
+"81f0f65be0d78c06"
+]
+]
+},
+{
+"id": "L255",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 15000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Trần Duy Chiến"
+},
+"photos": [
+[
+"69a131290d1d1f17",
+"c535364cf86b260e"
+],
+[
+"37c799824a8921cb",
+"9e8ac5e1f2a31d0c"
+]
+]
+},
+{
+"id": "L256",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 32000000.0,
+"district": "Sơn Trà",
+"property_type": "house",
+"street": "Lê Hữu Trác"
+},
+"photos": [
+[
+"4ca98d9793b1f1b3",
+"b788e062d6309ddc"
+],
+[
+"6828259989491a17",
+"85a12ae8d75611db"
+],
+[
+"d860c0c941c7c7c7",
+"bc2eca4aec4cda48"
+],
+[
+"064c4c44c1f1e934",
+"a9dacbb612d68614"
+],
+[
+"2839491a386ad3a7",
+"a6859f62471638b9"
+],
+[
+"231333131b232727",
+"81c43b2f1ef1b1c4"
+]
+]
+},
+{
+"id": "L257",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 13000000.0,
+"district": "Cẩm Lệ",
+"property_type": "apartment",
+"area_m2": 30.0,
+"street": "Cầu Rồng"
+},
+"photos": [
+[
+"a3a7ace3d7af1f9c",
+"dfbb44903ec0cc2a"
+],
+[
+"e3e1e2c266263298",
+"f7b406710e533cc2"
+],
+[
+"c790589a98d0b8e0",
+"ae1851db988778e1"
+],
+[
+"0783cbcb9b9b1b8b",
+"947a61a7d806dc66"
+]
+]
+},
+{
+"id": "L258",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 41600000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"area_m2": 45.0
+},
+"photos": [
+[
+"669098989850f4a4",
+"af9453c090ead06f"
+],
+[
+"23868e82bc868731",
+"9f788071e5946c65"
+],
+[
+"4e689999e1c9952c",
+"8f60c0f8708f9ce3"
+],
+[
+"0fdc535a43932f6f",
+"c02edd9f08c5e670"
+],
+[
+"3c47739c4c6c3c1c",
+"c897a6496f077452"
+],
+[
+"77eb61a5b5776767",
+"f1cc94c63b0df070"
+]
+]
+},
+{
+"id": "L259",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 20000000.0,
+"district": "Hòa Vang",
+"property_type": "apartment",
+"street": "Đường Phạm Vấn"
+},
+"photos": [
+[
+"2f1f1b195936470b",
+"85e31a6ba51e631c"
+],
+[
+"372f1e4b6b3ef7c3",
+"d28d67e11c924f70"
+],
+[
+"3e1e3c9494bc6cce",
+"cb94f0871fe826c1"
+],
+[
+"8ff3e1d9f679e1c6",
+"f4c79ac39835c832"
+],
+[
+"042dd2dad0e2860f",
+"bae681a37c1ac623"
+],
+[
+"4004cb6979e1c687",
+"f1c09f25403ece27"
+]
+]
+},
+{
+"id": "L260",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 18000000.0,
+"district": "Hòa Vang",
+"property_type": "apartment",
+"area_m2": 100.0,
+"street": "Đường Nguyễn Xuân Khoát"
+},
+"photos": [
+[
+"a72e1a9b8e3d6961",
+"c4cf31c91e248c9f"
+],
+[
+"9d686a2a0b79a1d9",
+"a4c8b7570ea7f00a"
+],
+[
+"2f8f8fa5cd9d1d5d",
+"cddbe0240183ff98"
+],
+[
+"5c0999391989480b",
+"c4f31828e2f03dce"
+],
+[
+"ddafceaeaf070d0f",
+"dd79a0c66ea09a4c"
+],
+[
+"babe08b931a38581",
+"8fe2ca03669dc534"
+]
+]
+},
+{
+"id": "L261",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 12000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường An Nhơn 15"
+},
+"photos": [
+[
+"636b6a686ace872d",
+"dcf0039c21afa86b"
+],
+[
+"6741de98b0a7730d",
+"ffd090132ee04b72"
+],
+[
+"959d8ccc6c4c862c",
+"c93db692499e0969"
+],
+[
+"4dd94d74b4c4c993",
+"9de18c7a6318499d"
+],
+[
+"40b493a7acb46666",
+"bbc630ec58308ef8"
+],
+[
+"1e1e3ebc92c71c72",
+"cace648d34ad526a"
+]
+]
+},
+{
+"id": "L262",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 25900000.0,
+"district": "Cẩm Lệ",
+"property_type": "apartment",
+"street": "Võ Nguyên Giáp"
+},
+"photos": [
+[
+"139b171622020347",
+"82cfed3921c2f078"
+],
+[
+"030c3b260ebfa142",
+"c380bc5f593356c8"
+],
+[
+"849c8696cac69ecc",
+"bee78150bc473988"
+],
+[
+"36018686a1301b0c",
+"9a9ac0e5b34e6a31"
+],
+[
+"93dc39b988991727",
+"e5a1da9a2a0735d8"
+],
+[
+"704d69261ed363af",
+"d0a8b56ecb312ec8"
+]
+]
+},
+{
+"id": "L263",
+"fields": {
+"bedrooms": 5.0,
+"price_vnd": 5000000.0,
+"district": "Sơn Trà",
+"property_type": "villa",
+"area_m2": 250.0,
+"street": "Đường Nguyễn Đình Hoàn"
+},
+"photos": [
+[
+"0f078c8cd40c0c0f",
+"8d81d272e62d09de"
+],
+[
+"cb8a87e3839bd9c1",
+"b5ca694671b58a85"
+],
+[
+"5f27981e63a11587",
+"d5e29ab1d84e8742"
+],
+[
+"1c99cb578e2ec5c2",
+"98c43f490ad0cafd"
+],
+[
+"918214d4da131109",
+"aeda2514e9b1c1c6"
+],
+[
+"138bcda1c3878f8b",
+"95adc68aa24b49dc"
+]
+]
+},
+{
+"id": "L264",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 7852000.0,
+"district": "Sơn Trà",
+"property_type": "house",
+"street": "Vu Ngoc Nha"
+},
+"photos": [
+[
+"371f666426363764",
+"91dece8639e32813"
+],
+[
+"13131319587238ce",
+"c295db6698a5526c"
+],
+[
+"1ad25e4c4a4b1430",
+"88fe87b021cdc47a"
+],
+[
+"007f7e3b9d8f6193",
+"d5a8321f2fb0882f"
+],
+[
+"1e4b5b1929cb8e1e",
+"84e18b3de30e70ab"
+],
+[
+"361e189c996ccded",
+"cdc23191973ae1f0"
+]
+]
+},
+{
+"id": "L265",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 18500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Phạm Hữu Kính"
+},
+"photos": [
+[
+"68cbc5395866271f",
+"c1bc125aa4a179be"
+],
+[
+"d9d7371bfa8b1325",
+"97ce956ceca40133"
+],
+[
+"6b331b9b9b071c4c",
+"c4f468837c0ad1fc"
+],
+[
+"6a676b6b282c2c8e",
+"c9b05b28be4c54ad"
+],
+[
+"29535d5125278119",
+"95e48519e63c49ce"
+],
+[
+"23ca6e6e661cc8f0",
+"889276cf336cc370"
+]
+]
+},
+{
+"id": "L266",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 11000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Nguyễn Xuân Khoát"
+},
+"photos": [
+[
+"0f4f2f0b17176bcf",
+"d029d8833f3c07f2"
+],
+[
+"799399d99999c925",
+"b596c19629ac233e"
+],
+[
+"43656566661c1c14",
+"c0b10ec43bd12f67"
+],
+[
+"ed36354d4e16336a",
+"88c971befcb5a300"
+],
+[
+"85c1cdcdcdcd8d6c",
+"bd96c224d9096ae5"
+],
+[
+"39179c949c74c3cc",
+"8fc790e02ff00b8d"
+]
+]
+},
+{
+"id": "L267",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 50000000.0,
+"district": "Sơn Trà",
+"property_type": "villa",
+"area_m2": 300.0
+},
+"photos": [
+[
+"07c3333431f2dcf8",
+"e0959ebe004bd6d4"
+],
+[
+"3b92c8cdcd8ba263",
+"be2ec38370e13ce0"
+],
+[
+"b696c2ccc9a6a793",
+"bfc882c93cd112dc"
+],
+[
+"2db3353531572393",
+"b323cccc69416967"
+]
+]
+},
+{
+"id": "L268",
+"fields": {
+"bedrooms": 5.0,
+"price_vnd": 42000000.0,
+"district": "Sơn Trà",
+"property_type": "house",
+"area_m2": 113.0,
+"street": "Đường Phan Bôi"
+},
+"photos": [
+[
+"b7e666e6c6a686bc",
+"9bf0659fc584870c"
+],
+[
+"add3f5767666634f",
+"f0af5403d3e18d1c"
+],
+[
+"080c0c0206222218",
+"8b8dc7703c307c33"
+],
+[
+"0c168b9b95b9bdbf",
+"cf986869ad8c1663"
+],
+[
+"8f838d9d9dd5e1e1",
+"bdca12826f916ac5"
+],
+[
+"c34b4351d94d239b",
+"d4d0129d6f23e992"
+]
+]
+},
+{
+"id": "L269",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 27000000.0,
+"district": "Liên Chiểu",
+"property_type": "villa",
+"street": "Đường Đinh Đạt"
+},
+"photos": [
+[
+"b1a5cdd9d3e6c707",
+"9de48353741ea136"
+],
+[
+"3313544c0d357f77",
+"c0a696679de8315c"
+],
+[
+"859038ec64bc90c3",
+"afc0b64999cd4632"
+],
+[
+"3ccc9b0602693818",
+"8dc8e9e19a23551e"
+],
+[
+"383245cd4d4f0e3c",
+"8aa4e296e91fd0e1"
+],
+[
+"656766063673c38b",
+"915914666f97e0e2"
+]
+]
+},
+{
+"id": "L270",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 16000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Mỹ Khê 1"
+},
+"photos": [
+[
+"133cbc9cd4f6ba1a",
+"cb859672d4cc72a4"
+],
+[
+"6c391f2d969e8e1e",
+"cbf1222af199185e"
+],
+[
+"16dede4e4e5c4e4e",
+"d8e783a79191f490"
+],
+[
+"e7cfd3d333e5f731",
+"d4dcc9d9a3966406"
+]
+]
+},
+{
+"id": "L271",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 15000000.0,
+"district": "Hải Châu",
+"property_type": "studio",
+"area_m2": 30.0
+},
+"photos": [
+[
+"c790589a98d0b8e0",
+"ae1851db988778e1"
+],
+[
+"a3a7ace3d7af1f9c",
+"dfbb44903ec0cc2a"
+],
+[
+"0783cbcb9b9b1b8b",
+"947a61a7d806dc66"
+],
+[
+"9397c7cbda8de6e1",
+"ff9721ae6c80c548"
+],
+[
+"e3e1e2c266263298",
+"f7b406710e533cc2"
+]
+]
+},
+{
+"id": "L272",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 13500000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Triệu Việt Vương"
+},
+"photos": [
+[
+"6d4c44040c160bcf",
+"80a9f54abdd0926d"
+],
+[
+"2724252313b0be37",
+"e399522e944bb41b"
+],
+[
+"1e0f725231b99432",
+"a6c819fda63ba04a"
+],
+[
+"8583e3899493e3c0",
+"bf803907cd706378"
+],
+[
+"33b0404246a7a7b7",
+"9126e7670c04f1cf"
+],
+[
+"a0250d252533b93c",
+"87192eb65b265a0d"
+]
+]
+},
+{
+"id": "L273",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 18000000.0,
+"district": "Sơn Trà",
+"building_name": "The Monarchy",
+"property_type": "apartment",
+"area_m2": 80.0,
+"street": "Trần Hưng Đạo"
+},
+"photos": [
+[
+"608783939fa31713",
+"97eea071ce2231cc"
+],
+[
+"01219bd9ed9cc8c0",
+"bfc1302fe05c1f60"
+],
+[
+"c2fc1c9e9e8e46d6",
+"caa5915aa718a5cb"
+],
+[
+"1f1832727233129a",
+"a6f509d5a093c762"
+],
+[
+"069ecac8d8d81ee7",
+"ee9a43e4b5d13460"
+],
+[
+"c98596acadccca1f",
+"99e1162de15aaec2"
+]
+]
+},
+{
+"id": "L274",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 15000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Lê Hữu Trác"
+},
+"photos": [
+[
+"57d6e8c824795823",
+"c63b56c1916c1573"
+],
+[
+"9c8e86392931e9d3",
+"adcf1ee14e701318"
+],
+[
+"776c3935216581a1",
+"a5c03e3dd235d216"
+],
+[
+"06166646474f4c4e",
+"d8b64f1cb619109e"
+],
+[
+"248d1d1d848d8dd8",
+"add2328f728d7230"
+],
+[
+"d2cae8cbcbcf9bdb",
+"9cc02ec3758f712c"
+]
+]
+},
+{
+"id": "L275",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 20000000.0,
+"district": "Sơn Trà",
+"property_type": "house",
+"area_m2": 70.0,
+"street": "Đường Nguyễn Văn Thoại"
+},
+"photos": [
+[
+"4371d5fcedacb6a6",
+"fb8492c19c6b1897"
+],
+[
+"b0d20ee4f4d6c489",
+"bac68532e52bc0cb"
+]
+]
+},
+{
+"id": "L276",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 21000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Khuê Mỹ Đông 7"
+},
+"photos": [
+[
+"9e0f73311923c1d1",
+"d5cacb492f68c21c"
+],
+[
+"3f1f0b9716def773",
+"d38db04e639d6886"
+],
+[
+"83166d27a51e1f5d",
+"c1b14ecf3150a83f"
+],
+[
+"2793d33107070e86",
+"d6f63988d129a2d4"
+],
+[
+"0f0b061612868622",
+"82c03ddf621bd925"
+],
+[
+"611b6f393da1c1d0",
+"a5c01a3fc1387f4a"
+]
+]
+},
+{
+"id": "L277",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 14900000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Đinh Đạt"
+},
+"photos": [
+[
+"64d6d6f4c4c4a74d",
+"9abac16b21677981"
+],
+[
+"fd6d353132c7c646",
+"92a55d3ce7591033"
+],
+[
+"9bd7cddd25414939",
+"94df268003bebea1"
+],
+[
+"64616064242424a6",
+"b1f03f847bd80685"
+],
+[
+"3013f2e1d49d3b36",
+"c7bc834d2a915956"
+],
+[
+"d3170f496d2c9ce1",
+"dc9236cb302e913e"
+]
+]
+},
+{
+"id": "L278",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 17000000.0,
+"district": "Sơn Trà",
+"property_type": "house",
+"area_m2": 100.0,
+"street": "Nguyễn Công Trứ"
+},
+"photos": [
+[
+"3793d3d3dc9e9d29",
+"deb2436ab160722d"
+],
+[
+"13133313573313c7",
+"96279f933886b24c"
+],
+[
+"33978b97670f4763",
+"d6efb140b3146439"
+],
+[
+"71131992b2e3c389",
+"9ee49d784219e92a"
+],
+[
+"4bcbcb2bcbcb1b36",
+"d49c631c31c674bc"
+],
+[
+"7737173733303e37",
+"e3b05d64916c3b1c"
+]
+]
+},
+{
+"id": "L279",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 9500000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Lê Văn Thứ"
+},
+"photos": [
+[
+"82e23b13195d1d1d",
+"8432bb381742edd6"
+],
+[
+"030307070f87b5e4",
+"8184231dea379d6e"
+],
+[
+"83a7454b2362c947",
+"99e71c6703fc6007"
+],
+[
+"1b0ac64ee4d61c3e",
+"9b94c437e14cb349"
+],
+[
+"1c3899cdd0bc1e19",
+"ceb9402a3e4877ca"
+],
+[
+"1405b3d494384c12",
+"abf118600ff8965a"
+]
+]
+},
+{
+"id": "L280",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 14000000.0,
+"district": "Liên Chiểu",
+"property_type": "apartment",
+"area_m2": 50.0
+},
+"photos": [
+[
+"4c7b66362f03082e",
+"80f87f144f20ff88"
+],
+[
+"8746464c65632363",
+"90ea17376dcb3064"
+],
+[
+"034d59191b33391b",
+"85f899932685bc2e"
+]
+]
+},
+{
+"id": "L281",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 14000000.0,
+"district": "Sơn Trà",
+"property_type": "studio",
+"street": "Đường Lê Văn Quý"
+},
+"photos": [
+[
+"c8d46c4a7a7bdccf",
+"e8ea9da4908cf169"
+],
+[
+"23dd53d3c9d8b068",
+"bc9e71af10432c55"
+],
+[
+"3f1fb13935f1f9d8",
+"f5c22e902a6d323b"
+],
+[
+"0f182969999d6524",
+"adc49b1693f18e06"
+],
+[
+"7179492c4cac8c1c",
+"a0a4377fc81bb21c"
+]
+]
+},
+{
+"id": "L282",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 9000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Hà Đặc"
+},
+"photos": [
+[
+"52c452535b93931a",
+"96f8ef1560176826"
+],
+[
+"965469696b691c0b",
+"d8bf8638528335d2"
+],
+[
+"0c328a8a8b839333",
+"97a8e055d82bb943"
+],
+[
+"45d783b1b5861f79",
+"97b8c01fa5523ae1"
+],
+[
+"4296969396ce966b",
+"dea78058e4de7882"
+],
+[
+"89cfd8f8e0fb0b4f",
+"f0ef947311c66429"
+]
+]
+},
+{
+"id": "L283",
+"fields": {
+"bedrooms": 5.0,
+"price_vnd": 130000000.0,
+"district": "Sơn Trà",
+"property_type": "villa",
+"street": "Đường Trần Duy Chiến"
+},
+"photos": [
+[
+"2b9a4843d351684c",
+"b8c64b07f0c1e87c"
+],
+[
+"76b65155050159bb",
+"c06a7f4948e0f07d"
+],
+[
+"93b64ecedb9b9b19",
+"de68a7a6bc989811"
+],
+[
+"082e722a221a061c",
+"82f40f1d279d2639"
+],
+[
+"3690c72d59403139",
+"a0db6260cd31da76"
+],
+[
+"71343991939e9e12",
+"8771a29eb52161b5"
+]
+]
+},
+{
+"id": "L284",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 15000000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Tân Thái 8"
+},
+"photos": [
+[
+"8489d1cc6e4c4c2c",
+"c8b784784bc930f6"
+],
+[
+"4c143434d692392d",
+"ebea09fa09e21a70"
+],
+[
+"5a691cea65a29333",
+"91c80671d9ce6b1d"
+],
+[
+"9ab4b436b62c0a0a",
+"83f10ccf34c37907"
+],
+[
+"a926aec4b5b13113",
+"87cd0673b92c4e13"
+]
+]
+},
+{
+"id": "L285",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 21500000.0,
+"district": "Sơn Trà",
+"property_type": "apartment",
+"street": "Đường Mỹ Khê 1"
+},
+"photos": [
+[
+"16dede4e4e5c4e4e",
+"d8e783a79191f490"
+],
+[
+"1b13232327879333",
+"96e4d68d64956964"
+],
+[
+"71070f0f0f13b3a9",
+"84d135321c77cd36"
+]
+]
+},
+{
+"id": "L286",
+"fields": {
+"bedrooms": 4.0,
+"price_vnd": 19000000.0,
+"district": "Thanh Khê",
+"property_type": "house",
+"area_m2": 54.0,
+"street": "Đường Cù Chính Lan"
+},
+"photos": [
+[
+"2b5e6bd4943ec3d0",
+"dfa8c0433f95c0a5"
+],
+[
+"dfc8e1e2e24e63b2",
+"b8fcc68c73c30171"
+],
+[
+"979a9c4c1c980b09",
+"8c4f979369802f2d"
+],
+[
+"36363cbc93c78e2b",
+"caea3392e14df092"
+],
+[
+"9c8d8ccdccce8d8d",
+"dd4b86f221b5884b"
+],
+[
+"7c1d2c0f0d3d1b9a",
+"c568f6b1fa1069b0"
+]
+]
+},
+{
+"id": "L287",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 50000000.0,
+"district": "Thanh Khê",
+"property_type": "villa",
+"area_m2": 170.0,
+"street": "Đường Bàu Năng 3"
+},
+"photos": [
+[
+"b14f93b3cd251999",
+"c592ec59fd02f10c"
+],
+[
+"8362341e0c4ad31b",
+"8233b69c8d970b2b"
+],
+[
+"373393adddd0df9f",
+"c783c660495bc69e"
+],
+[
+"8f73737349cdf19b",
+"d4d20bed2d234da4"
+],
+[
+"a1d34752335f6662",
+"d067b9ad26e94115"
+],
+[
+"1f073b535b4d372b",
+"c07bd38c94d26d25"
+]
+]
+},
+{
+"id": "L288",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 35000000.0,
+"district": "Liên Chiểu",
+"property_type": "house",
+"area_m2": 95.0,
+"street": "Nguyễn Tất Thành"
+},
+"photos": [
+[
+"577923915b890c17",
+"85f2d86d360b9d50"
+],
+[
+"783191d9cec7c34b",
+"9ca3817a6c369c6a"
+],
+[
+"2d0defd7b739bb3b",
+"c578c9817a6fd142"
+],
+[
+"9797a6a777f5c6c6",
+"dac69e74d15ba480"
+],
+[
+"7850f9497837190c",
+"e47c8b72698c5323"
+],
+[
+"4f4fcbcbcb4fcf43",
+"9ce6a1c9b62d360c"
+]
+]
+},
+{
+"id": "L289",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 20000000.0,
+"district": "Thanh Khê",
+"property_type": "house",
+"street": "Đường Trần Xuân Lê"
+},
+"photos": [
+[
+"33abca4263cdd40a",
+"b8478735d0aa31f1"
+],
+[
+"a3b6ded9c89d1f02",
+"de72c34fb0146ce0"
+],
+[
+"be3775b7be37331b",
+"c38b844a9eb38cd9"
+],
+[
+"16160456165b991f",
+"c2ab855cf26c1917"
+],
+[
+"5271331737672333",
+"90ac66384e9a5d73"
+],
+[
+"be3775b7be37331b",
+"c38b844a9eb38cd9"
+]
+]
+},
+{
+"id": "L290",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 18000000.0,
+"district": "Thanh Khê",
+"property_type": "house",
+"area_m2": 50.0,
+"street": "Huỳnh Ngọc Huệ"
+},
+"photos": [
+[
+"4c4b0b0c0dcbcc4e",
+"98c1d8b48b2d7659"
+],
+[
+"0d195bc9e9c71b83",
+"d4edc739388292c3"
+],
+[
+"151f1f1d1c1f5783",
+"8727b8282dfa05e6"
+],
+[
+"4172797e7e73b1a7",
+"e2a09dda483d962d"
+],
+[
+"f071184c460f2e4e",
+"c826b79a19cccec2"
+]
+]
+},
+{
+"id": "L291",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 30000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "house",
+"area_m2": 62.0,
+"street": "Đường Hải Phòng"
+},
+"photos": [
+[
+"ec66469636323273",
+"929df0430f8cb6b4"
+],
+[
+"cf6f2f6e0e2f27a6",
+"991cb7051e978647"
+],
+[
+"ebeb6b9bebeb0b59",
+"d4fb293ab6826950"
+],
+[
+"32969c999c1d9757",
+"cf23f2f222f44078"
+],
+[
+"b3a682a39392cb8c",
+"be2389e6651c86ac"
+],
+[
+"294a46cdcdc51b32",
+"9948e32d3565b315"
+]
+]
+},
+{
+"id": "L292",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 24000000.0,
+"district": "Thanh Khê",
+"property_type": "house",
+"street": "Đường Đặng Đình Vân"
+},
+"photos": [
+[
+"624666663e7e7e46",
+"c0a9966e1ff521b0"
+],
+[
+"969c8eac8c8e2f3b",
+"cfbf805fac135204"
+],
+[
+"64e2c0e98a83c589",
+"bfc0921b4cb1e45a"
+],
+[
+"e363626692322795",
+"d2f00d660e9de616"
+],
+[
+"4d5925370339180c",
+"81b1fd269bc21b19"
+],
+[
+"682d2565373b631b",
+"d0a96ee22d38cc5a"
+]
+]
+},
+{
+"id": "L293",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 8000000.0,
+"district": "Thanh Khê",
+"property_type": "apartment",
+"street": "Đường Tôn Thất Đạm"
+},
+"photos": [
+[
+"c7cd4d4b5b0d098b",
+"9cfa1b03f698113c"
+],
+[
+"0307076d67c6423b",
+"d0a5169ae50e3a73"
+],
+[
+"7f1f256565ce1fed",
+"f163c618f1875e30"
+],
+[
+"c30e3e1ec9731f47",
+"9a1b903534d3f079"
+]
+]
+},
+{
+"id": "L294",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 25000000.0,
+"district": "Thanh Khê",
+"property_type": "house",
+"area_m2": 86.0,
+"street": "Đường Nguyễn Phước Nguyên"
+},
+"photos": [
+[
+"9ecee6a6a68e9f6f",
+"9b3ac44fc3876321"
+],
+[
+"7714a36233c30624",
+"92e6299c62d8f433"
+],
+[
+"732763799427b1d8",
+"a598e6536ce0922f"
+],
+[
+"05a5e1616173034b",
+"b16fcf02088438ff"
+],
+[
+"0181e6b6971f75c6",
+"daaaa5053af3803d"
+],
+[
+"7c6859ded663e727",
+"f8ac91724a3a846f"
+]
+]
+},
+{
+"id": "L295",
+"fields": {
+"bedrooms": 5.0,
+"price_vnd": 25000000.0,
+"district": "Thanh Khê",
+"property_type": "house",
+"area_m2": 50.0,
+"street": "Đường Lê Độ"
+},
+"photos": [
+[
+"cde3dacdc9cbd161",
+"bccbb13c890c992e"
+],
+[
+"070fb58787a42713",
+"9106e4b9bce62754"
+],
+[
+"391414161a1a6603",
+"807f314494f99f92"
+],
+[
+"895998993998e279",
+"ed8c719ac5ba4611"
+],
+[
+"09652121610b0d45",
+"9531ca06e6c62ef4"
+],
+[
+"10e2677652b3781f",
+"e29a4fa74cc9d148"
+]
+]
+},
+{
+"id": "L296",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 10000000.0,
+"district": "Thanh Khê",
+"property_type": "apartment",
+"street": "Điện Biên Phủ"
+},
+"photos": [
+[
+"ac39c774e5e48c97",
+"b9a14c29b1ca7a59"
+],
+[
+"bcaaaaaa4a4e1892",
+"88fd674872657648"
+],
+[
+"3e1a1a1a1a1a2e66",
+"cac6114f12c396f3"
+],
+[
+"3e3213d333a2a5a1",
+"93c0c970f67d0e07"
+],
+[
+"50913567a4b19111",
+"b7d0641f68b43943"
+],
+[
+"a5b56d36160e0c8d",
+"cab3bd0a52ec8c85"
+]
+]
+},
+{
+"id": "L297",
+"fields": {
+"bedrooms": 5.0,
+"price_vnd": 25000000.0,
+"district": "Thanh Khê",
+"property_type": "house",
+"area_m2": 131.0,
+"street": "Đường Lê Độ"
+},
+"photos": [
+[
+"cde3dacdc9cbd161",
+"bccbb13c890c992e"
+],
+[
+"c1931f1f2b2b2f2d",
+"819eb18f3869ed50"
+],
+[
+"cc8e033d93a3a1f2",
+"97ccbb1562697026"
+],
+[
+"ce452b32a5962363",
+"93e9140bf44aaf51"
+],
+[
+"6636d696b71b73e7",
+"d24ab14599863cf3"
+],
+[
+"070fb58787a42713",
+"9106e4b9bce62374"
+]
+]
+},
+{
+"id": "L298",
+"fields": {
+"bedrooms": 5.0,
+"price_vnd": 25000000.0,
+"district": "Thanh Khê",
+"property_type": "house",
+"area_m2": 50.0,
+"street": "Đường Lê Độ"
+},
+"photos": [
+[
+"82319f1d0c36564b",
+"c22db68b3d001f5b"
+],
+[
+"cc8e033593a3a1f2",
+"97ccbb1562697026"
+],
+[
+"cde3dacdc9cbd161",
+"bccbb13c890c992e"
+],
+[
+"1d47435b42839d2f",
+"843c8d1fd06db2c3"
+],
+[
+"895998993998e278",
+"ed8c719ac5ba4611"
+]
+]
+},
+{
+"id": "L299",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 8000000.0,
+"district": "Ngũ Hành Sơn",
+"property_type": "apartment",
+"street": "Đường Nguyễn Đăng Tuyến"
+},
+"photos": [
+[
+"e2d0e52d4cc48e76",
+"d9f52a2ae44531e2"
+],
+[
+"1919191998bc6c2c",
+"ee944924d6689de2"
+],
+[
+"58d05a19d81f2f6f",
+"842e7b4f2c8083fe"
+],
+[
+"1dd99a1a1a3d66cb",
+"ccc679c10ce10ff8"
+],
+[
+"17971e9e939c9819",
+"8f93203b168f6c72"
+],
+[
+"2d697216e6c41676",
+"d0a5693d4dc22973"
+]
+]
+},
+{
+"id": "L300",
+"fields": {
+"bedrooms": 2.0,
+"price_vnd": 11000000.0,
+"district": "Thanh Khê",
+"building_name": "Hoang Anh Gia Lai Lakeview",
+"property_type": "apartment",
+"street": "Đường Hàm Nghi"
+},
+"photos": [
+[
+"705f272a737b2cee",
+"c0b749243ec9707e"
+],
+[
+"011d2793955d1687",
+"d7b1406cbf02b171"
+],
+[
+"a101010d6d27c0d2",
+"b5c53e136cbe1128"
+],
+[
+"072c387c8ce97172",
+"e18c729d5ea08c67"
+],
+[
+"2cd8c8d8d8d8efd3",
+"fcac936383581c96"
+]
+]
+},
+{
+"id": "L301",
+"fields": {
+"bedrooms": 1.0,
+"price_vnd": 13500000.0,
+"district": "Thanh Khê",
+"property_type": "apartment",
+"street": "Điện Biên Phủ"
+},
+"photos": [
+[
+"a438122262999b12",
+"a6a94d7d1b49a44a"
+],
+[
+"90c7c28f15094ccc",
+"8c966a051be8567e"
+],
+[
+"8cf13467c623315c",
+"b3dd651148851b6e"
+],
+[
+"e6694b3c6ee6e6e7",
+"d9ac947b664a941a"
+],
+[
+"342c8cb8bc2a0b19",
+"8f0b10726f56a81f"
+],
+[
+"009323c189659935",
+"d59a66398c66d10e"
+]
+]
+},
+{
+"id": "L302",
+"fields": {
+"bedrooms": 3.0,
+"price_vnd": 20000000.0,
+"district": "Thanh Khê",
+"property_type": "house",
+"area_m2": 150.0,
+"street": "Trần Cao Vân"
+},
+"photos": [
+[
+"3905352c2c110f3e",
+"85b5c42e688ee647"
+],
+[
+"54654d8d2d431b19",
+"85f882558d8efa91"
+],
+[
+"bd5d793f5b3f84c1",
+"e5cd354a560bd628"
+],
+[
+"2e4c2df2988c7e6e",
+"c897490f66721da5"
+],
+[
+"6d6909090907064b",
+"80e4d95aec6b542e"
+],
+[
+"6d295326a40ca727",
+"d1f4b449c996083f"
+]
+]
+}
+],
+"pairs": [
+{
+"new": "L020",
+"old": "L008",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L026",
+"old": "L018",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L027",
+"old": "L024",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L031",
+"old": "L021",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L046",
+"old": "L034",
+"asked_by": "photo",
+"label": "same"
+},
+{
+"new": "L051",
+"old": "L039",
+"asked_by": "fields",
+"label": "unclear"
+},
+{
+"new": "L055",
+"old": "L038",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L062",
+"old": "L032",
+"asked_by": "photo",
+"label": "same"
+},
+{
+"new": "L066",
+"old": "L061",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L067",
+"old": "L058",
+"asked_by": "photo",
+"label": "same"
+},
+{
+"new": "L070",
+"old": "L046",
+"asked_by": "photo",
+"label": "same"
+},
+{
+"new": "L077",
+"old": "L070",
+"asked_by": "fields",
+"label": "unclear"
+},
+{
+"new": "L087",
+"old": "L086",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L093",
+"old": "L056",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L096",
+"old": "L005",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L098",
+"old": "L005",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L099",
+"old": "L029",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L100",
+"old": "L094",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L107",
+"old": "L103",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L112",
+"old": "L094",
+"asked_by": "fields",
+"label": "unclear"
+},
+{
+"new": "L114",
+"old": "L089",
+"asked_by": "photo",
+"label": "unclear"
+},
+{
+"new": "L115",
+"old": "L099",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L118",
+"old": "L111",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L126",
+"old": "L123",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L132",
+"old": "L115",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L137",
+"old": "L116",
+"asked_by": "fields",
+"label": "unclear"
+},
+{
+"new": "L138",
+"old": "L102",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L144",
+"old": "L133",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L146",
+"old": "L144",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L151",
+"old": "L022",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L156",
+"old": "L098",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L158",
+"old": "L115",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L160",
+"old": "L093",
+"asked_by": "photo",
+"label": "same"
+},
+{
+"new": "L161",
+"old": "L146",
+"asked_by": "fields",
+"label": "unclear"
+},
+{
+"new": "L168",
+"old": "L102",
+"asked_by": "photo",
+"label": "unclear"
+},
+{
+"new": "L172",
+"old": "L127",
+"asked_by": "fields",
+"label": "unclear"
+},
+{
+"new": "L173",
+"old": "L150",
+"asked_by": "photo",
+"label": "same"
+},
+{
+"new": "L176",
+"old": "L093",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L181",
+"old": "L136",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L182",
+"old": "L164",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L188",
+"old": "L170",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L189",
+"old": "L125",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L192",
+"old": "L147",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L195",
+"old": "L194",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L199",
+"old": "L195",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L215",
+"old": "L195",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L219",
+"old": "L199",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L220",
+"old": "L191",
+"asked_by": "photo",
+"label": "unclear"
+},
+{
+"new": "L224",
+"old": "L172",
+"asked_by": "photo",
+"label": "same"
+},
+{
+"new": "L226",
+"old": "L004",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L229",
+"old": "L195",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L230",
+"old": "L220",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L233",
+"old": "L219",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L239",
+"old": "L155",
+"asked_by": "photo",
+"label": "same"
+},
+{
+"new": "L240",
+"old": "L219",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L242",
+"old": "L195",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L243",
+"old": "L217",
+"asked_by": "fields",
+"label": "unclear"
+},
+{
+"new": "L245",
+"old": "L192",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L249",
+"old": "L229",
+"asked_by": "photo",
+"label": "building"
+},
+{
+"new": "L252",
+"old": "L202",
+"asked_by": "fields",
+"label": "unclear"
+},
+{
+"new": "L254",
+"old": "L219",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L256",
+"old": "L222",
+"asked_by": "photo",
+"label": "same"
+},
+{
+"new": "L259",
+"old": "L191",
+"asked_by": "photo",
+"label": "building"
+},
+{
+"new": "L261",
+"old": "L195",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L262",
+"old": "L139",
+"asked_by": "photo",
+"label": "same"
+},
+{
+"new": "L263",
+"old": "L089",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L266",
+"old": "L195",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L270",
+"old": "L214",
+"asked_by": "photo",
+"label": "building"
+},
+{
+"new": "L271",
+"old": "L257",
+"asked_by": "photo",
+"label": "unclear"
+},
+{
+"new": "L272",
+"old": "L219",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L275",
+"old": "L230",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L281",
+"old": "L219",
+"asked_by": "fields",
+"label": "different"
+},
+{
+"new": "L284",
+"old": "L225",
+"asked_by": "photo",
+"label": "same"
+},
+{
+"new": "L285",
+"old": "L214",
+"asked_by": "photo",
+"label": "same"
+},
+{
+"new": "L297",
+"old": "L295",
+"asked_by": "photo",
+"label": "unclear"
+},
+{
+"new": "L298",
+"old": "L297",
+"asked_by": "photo",
+"label": "unclear"
+},
+{
+"new": "L077",
+"old": "L046",
+"asked_by": "photo",
+"label": "same",
+"note": "answered hold, not in the 76"
+}
+]
+}
