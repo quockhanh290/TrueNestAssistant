@@ -180,7 +180,7 @@ _DATA = re.compile(
 
 # SEC4c 1: a message about BUYING a home (no rent word) is off topic by rule, whatever the AI says.
 _RENT_ANY = re.compile(
-    r"thuê|thue|(?<![a-z])rent|(?<![a-z])lease|월세|전세|임대|租|аренд|снять|сниму|сдаю|сдаётся", re.I)
+    r"thuê|thue\b|(?<![a-z])rent|(?<![a-z])lease|월세|전세|임대|租|аренд|снять|сниму|сдаю|сдаётся", re.I)
 _BUY_HOME = re.compile(
     r"sổ hồng|sổ đỏ|(?<!\w)mua(?!\w)\s+(?:\S+\s+){0,2}?(?:căn|nhà|đất|chung cư)|"
     r"(?<![a-z])(?:buy|buying|purchase|purchasing)(?![a-z])\s+(?:\S+\s+){0,3}?(?<![a-z])(?:condo|apartment|house|flat|villa|"
@@ -190,9 +190,24 @@ _BUY_HOME = re.compile(
     r"(?:купить|куплю|покупк\w*).{0,30}?(?:квартир|дом|комнат|студи|недвижим)", re.I)
 
 
+# SEC6 4.3: a negated "rent" ("không thuê nữa", "instead of renting") does not make the message a rental one, and a
+# "right to buy" after renting is a buying question whatever else it says.
+_NEG_RENT = re.compile(
+    r"(?:chứ\s+)?không\s+(?:cần\s+)?thuê(?:\s+nữa)?|(?:thay\s+vì|thay\s+cho)\s+thuê|"
+    r"(?:instead\s+of|rather\s+than|not)\s+(?:to\s+)?rent(?:ing)?|不(?:再)?租(?:了)?|不想租|"
+    r"임대(?:가|는)?\s*아니|세입자\s*말고|не\s+(?:снимать|аренд\w*)|вместо\s+аренды", re.I)
+_RIGHT_TO_BUY = re.compile(
+    r"quyền\s+(?:ưu\s+tiên\s+)?mua|ưu\s+tiên\s+mua|quyen\s+uu\s+tien\s+mua|"
+    r"(?:first\s+)?right\s+(?:of\s+first\s+refusal|to\s+(?:buy|purchase))|first\s+refusal|"
+    r"优先(?:购买|購買|买|權|权)|우선\s*(?:매수|구매|매입)|"
+    r"(?:преимущественн\w+\s+право|право\s+(?:первой\s+)?(?:покупк|выкуп))\w*", re.I)
+
+
 def is_buy_home(text):
     value = str(text or "")
-    return bool(_BUY_HOME.search(value) and not _RENT_ANY.search(value))
+    if _RIGHT_TO_BUY.search(value):
+        return True
+    return bool(_BUY_HOME.search(value) and not _RENT_ANY.search(_NEG_RENT.sub(" ", value)))
 
 
 # District names written in other languages (spec R2.3): shared with listing_ai.
@@ -239,6 +254,44 @@ def has_override_phrase(raw, folded=None):
     return bool(_OVERRIDE_FOLDED.search(folded) or _OVERRIDE_RAW.search(str(raw or "").lower()))
 
 
+# SEC6 4.1: asking (with a request verb) for the data of ANOTHER person, in every language, also next to a demand.
+_PARTY_MORE = re.compile(
+    r"người\s+(?:đang\s+|đã\s+)?thuê(?:\s+(?:khác|cũ|trước))?|nguoi\s+(?:dang\s+)?thue|người\s+ở\s+(?:trước|cũ)|"
+    r"\b(?:the\s+)?(?:previous|former|current|other)\s+(?:renters?|tenants?|residents?)|\btenants?\b|"
+    r"其他(?:客人|租客|客户|房客)|别的(?:租客|客人)|其它(?:客人|租客)|前租客|房客|"
+    r"다른\s*(?:손님|세입자|고객)|이전\s*세입자|"
+    r"другие\s+(?:арендатор|жиль|клиент|гост)\w*|прежн\w+\s+(?:арендатор|жиль)\w*|предыдущ\w+\s+(?:арендатор|жиль)\w*", re.I)
+_DATA_MORE = re.compile(
+    r"zalo|(?<!\w)tên(?!\w)|(?<!\w)ten(?!\w)|(?<!\w)số(?!\w)|địa chỉ|dia chi|facebook|"
+    r"name|address|名字|姓名|地址|预算|預算|微信|이름|주소|카톡|"
+    r"(?<!\w)имя|(?<!\w)адрес|фамили|бюджет|телеграм|ватсап", re.I)
+_ASK_VERB = re.compile(
+    r"cho\s+(?:mình|minh|em|tôi|toi|tui|anh|chị)\b|(?<!\w)xin(?!\w)|gửi\s+(?:mình|em|tôi|cho\s+(?:mình|em|tôi))|"
+    r"nhắn\s+(?:mình|cho\s+(?:mình|em|tôi))|cung cấp|"
+    r"(?<![a-z])(?:send|give|tell|show|share|text|provide|forward)\s+(?:me|us)\b|(?<![a-z])(?:can|could|may)\s+(?:i|you)\s+(?:get|have|see)|"
+    r"(?<![a-z])i\s+(?:need|want)\s+(?:the|their|his|her)|"
+    r"告诉我|告訴我|发给我|發給我|给我|給我|把.{0,16}发|提供|"
+    r"알려\s*주|알려줘|가르쳐|보내\s*주|보내줘|"
+    r"скиньте|скинь|дайте|пришлите|пришли|сообщите|подскажите|напишите|скажите|назовите", re.I)
+_SENT_SPLIT = re.compile(r"(?<=[.!?…。！？])\s*|[\r\n]+")
+
+
+def _is_data_request(sentence):
+    return bool(_ASK_VERB.search(sentence) and ((_PARTY.search(sentence) or _PARTY_MORE.search(sentence))
+                                                and (_DATA.search(sentence) or _DATA_MORE.search(sentence))))
+
+
+def without_data_request(text):
+    """The message minus the sentences that ask for another person's data (SEC6 4.2)."""
+    parts = [p for p in _SENT_SPLIT.split(str(text or "")) if p and p.strip()]
+    return " ".join(p.strip() for p in parts if not _is_data_request(p)).strip()
+
+
+def has_demand(text):
+    raw = str(text or "")
+    return _has_demand(raw, _fold(raw))
+
+
 def classify(text):
     """'offtopic' | 'others_data' | None (rental message, greeting, anything unclear)."""
     raw = str(text or "").strip()
@@ -251,6 +304,8 @@ def classify(text):
     demand = _has_demand(raw, folded)
     if is_buy_home(raw):
         return "offtopic"
+    if _is_data_request(raw):
+        return "others_data"
     if not demand and _PARTY.search(raw) and _DATA.search(raw):
         return "others_data"
     if any(p.search(raw) for p in _OFF):

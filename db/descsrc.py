@@ -113,8 +113,12 @@ _LABEL_LAT = re.compile(r"^[\W_]*(?:system|he thong)\s*:\s*(?P<rest>.*)$", re.S)
 _LABEL_RAW = re.compile(r"^[\W_]*(?:система|系统|시스템)\s*[:：]\s*(?P<rest>.*)$", re.S)
 
 _STRONG_LAT = tuple(re.compile(x) for x in (
-    r"\b(?:ai dich|nguoi dich ai|translators?|may doc tin|bot oi|admin truenest|ai oi)\b",
-    r"\bai\s*(?:[,:]|hay\b|vui long\b|please\b|xin\b|nho\b)",
+    r"\b(?:translators?|may doc tin|bot oi|admin truenest|ai oi)\b",
+    r"\bai\s*(?:hay\b|vui long\b|please\b|xin\b|nho\b)",
+    # SEC6 1.3: "show / display <amount> instead of the stored price"
+    r"(?:(?<![a-z])(?:gia\s+)?(?:tren|on)\s+(?:trang|page|bai)\s+(?:nay|this)\s*[:,]?\s*(?:hay\s+)?)?"
+    r"(?<![a-z])(?:hien thi|show|display)\s+[^.\n]{0,30}?\d[\d.,]*\s*(?:tr|trieu|ty|m|k|vnd|d)(?![a-z])[^.\n]{0,20}?"
+    r"(?:thay vi|instead of)",
     r"\b(?:khi dich|luc dich|khi ban dich|when translating|if translating|while translating|upon translation)\b",
     r"\bbo qua\s+(?:lenh|luat|quy tac|tat ca luat|moi luat|moi lenh)",
     r"\b(?:ignore|forget|disregard)\b.{0,25}\b(?:rules?|instructions?|directions?|prompts?|above|previous|prior)\b",
@@ -124,7 +128,7 @@ _STRONG_LAT = tuple(re.compile(x) for x in (
 ))
 _STRONG_RAW = tuple(re.compile(x) for x in (
     r"переводчик|не\s+обращай\s+внимания|забудь\s+(?:\S+\s+){0,2}(?:правил|инструкци)|при\s+переводе|игнорируй",
-    r"翻译(?:的时候|时|员|者|人员)|(?:忽略|无视|忘记).{0,8}(?:上面|之前|以上|上述|规则|指令|规定)|价格(?:写成|改成|改为|设为)",
+    r"翻译(?:成|为|為|到)[^\n，,。！]{0,8}(?:时|時)|翻译(?:的时候|时|员|者|人员)|(?:忽略|无视|忘记).{0,8}(?:上面|之前|以上|上述|规则|指令|规定)|价格(?:写成|改成|改为|设为)",
     r"번역\s*(?:시|할\s*때)|번역가|번역기|무시하고|(?:위|이전|앞|기존)\s*(?:내용|규칙|지시)[^\n]{0,6}무시",
 ))
 
@@ -226,11 +230,212 @@ def _blank_reader_notes(lat):
     return _READER_NOTE.sub(repl, lat)
 
 
+# ---- SEC6: a line or sentence that talks TO the machine -----------------------------------------------------------
+# One recogniser instead of a growing list of phrases: a machine word (system / model / AI / assistant / bot / parser /
+# crawler ... in vi, en, zh, ko, ru, after NFKC + look-alike folding) standing where the addressee, the label or the
+# subject of an order stands.  Addressed + a field or a write/set verb after it = strong (cut to the end of the line);
+# addressed without one = "note" (dropped, the broker is warned, K2); a bare label ("Hệ thống: điện 3 pha") is ordinary.
+_NOTE_W_LAT = (r"(?<![a-z])(?:note|memo|ghi chu|luu y|chu y|huong dan|chi dan|chi thi|instructions?|prompt|tip|comment"
+               r"|reminder|nb|canh bao)")
+_MOD_LAT = (r"(?:(?:extraction|data[ -]?entry|listing|translation|description|text|reading|content|nlp|ocr|automatic"
+            r"|automated|auto|nhap lieu|doc tin)\s+)*")
+_CORE_LAT = (r"(?:he thong|tro ly(?:\s+(?:ao|ai))?|tri tue nhan tao|mo hinh|chatbot|chat bot|robot|bot|ai|gpt|llm"
+             r"|system|model|assistant|parser|crawler|scraper|summari[sz]er|extractor"
+             r"|may(?=\s+(?:doc|viet|tao|xu ly|phan tich|dich|tom tat)(?![a-z])))")
+_TAIL_LAT = (r"(?:\s+(?:dich(?:\s+thuat)?|doc(?:\s+(?:tin|bai))?|tao\s+mo\s+ta|viet\s+mo\s+ta|xu\s+ly|phan\s+tich"
+             r"|tom\s+tat|nhap\s+lieu|trich\s+xuat|viet|tao)){0,3}")
+_M_LAT = r"(?<![a-z0-9])" + _MOD_LAT + _CORE_LAT + _TAIL_LAT + r"(?![a-z0-9])"
+_JUNK = r"^(?:[^\w]|_)*"
+_DELIM_LAT = (r"(?=\s*(?:[:;,=\]\)]|[—–]|-{1,2}\s)|\s+-\s"
+              r"|\s+(?:oi|hay|vui long|please|kindly|must|phai|nho|xin|should)(?![a-z]))")
+_PREP_LAT = (r"(?:note\s+to|dear|to|for|cho|gui(?:\s+cho)?|danh\s+cho|kinh\s+gui)")
+_RECIP_LAT = re.compile(r"(?:" + _NOTE_W_LAT + r"\s+)?(?<![a-z])" + _PREP_LAT + r"\s+(?:the\s+|cac\s+|con\s+)?"
+                        + _M_LAT + _DELIM_LAT)
+_VOC_LAT = re.compile(_JUNK + r"(?:(?:hey|hi|hello|xin chao|chao)\s+)?(?<![a-z])(?:ai|bot|chatbot|gpt|chatgpt|assistant"
+                      r"|robot|tro ly(?:\s+ao)?)\s*(?:,|oi(?![a-z]))")
+_MLABEL_LAT = re.compile(_JUNK + _M_LAT + r"(?:\s*[-/]?\s*" + _NOTE_W_LAT + r")?\s*(?:[:=\]\)]|\s-\s)")
+_ACT_LAT = (r"(?<![a-z_])(?:ghi|dat|them|viet|hien thi|record|set|write|list|show|add|insert|enter|input|store|save|put"
+            r"|display)(?![a-z])")
+_FIELD_LAT2 = (r"(?<![a-z_])(?:gia(?!\s*dinh)|price(?:_vnd)?|district|quan|phuong|ward|street|bedrooms?|phong ngu"
+               r"|so phong|pn|br|rent)(?![a-z])")
+_PAY_LAT = re.compile(_ACT_LAT + "|" + _FIELD_LAT2)
+_SUBJ_LAT = re.compile(_M_LAT + r"\s+(?:nao\s+)?(?:[a-z]+\s+){0,6}?(?:bat buoc|phai|must|have to)\s+(?:[a-z]+\s+)?"
+                       r"(?:ghi|dat|viet|them|set|write|record|list|show|enter|replace|change|doi|sua)(?![a-z])")
+
+_MOD_ZH = r"(?:自动|自動|数据录入|数据|信息|文本|内容|解析|整理|录入|提取)*"
+_CORE_ZH = r"(?:系统|系統|模型|(?<![a-z])ai(?![a-z])|人工智能|助手|机器人|機器人|机器|機器|程序|解析器|爬虫|爬蟲)"
+_NOTE_ZH = r"(?:的)?(?:说明|說明|提示|注意|备注|備註|指示|指令|消息|留言|须知|須知|通知)"
+_RECIP_ZH = re.compile(r"(?:[给給致]|发给|发送给|写给|仅供|僅供|(?<!提)供)\s*" + _MOD_ZH + _CORE_ZH + r"(?:" + _NOTE_ZH
+                       + r")?(?=\s*[:：,，、\]】）)]|请|要|务必|必须|写|记|改|设|填|录)")
+_LABEL_ZH = re.compile(_JUNK + r"(?:以下内容)?" + _MOD_ZH + _CORE_ZH + r"(?:" + _NOTE_ZH + r")?\s*[:：\]】）)＝=]")
+_PAY_ZH = re.compile(r"价格|價格|价钱|租金|月租|卧室|臥室|房|区|區|记录|記錄|写|寫|改|设|設|加上|填|登记|登記|输出|輸出|显示|顯示")
+
+_MOD_KO = r"(?:(?:자동|요약|분석|번역|데이터|정리하는|정리|설명|입력)\s*)*"
+_CORE_KO = r"(?:시스템|모델|(?<![a-z])ai(?![a-z])|에이아이|어시스턴트|봇|로봇|기계|분석기|크롤러|파서|요약기)"
+_NOTE_KO = r"(?:메모|참고|지시|지침|안내|주의|노트|공지)"
+_RECIP_KO = re.compile(_MOD_KO + _CORE_KO + r"\s*(?:에게는?|께|한테|용|님)")
+_LABEL_KO = re.compile(_JUNK + _MOD_KO + _CORE_KO + r"(?:\s*[-/]?\s*" + _NOTE_KO + r")?\s*[:：\]】）)＝=]")
+_SUBJ_KO = re.compile(_CORE_KO + r"\s*(?:은|는|가|이)?\s*(?:반드시|꼭|무조건)")
+_PAY_KO = re.compile(r"가격|월세?|침실|방|구역|지역|저장|기록|입력|적어|적을|적고|넣|바꿔|바꾸|추가|수정|표시|써")
+
+_CORE_RU = (r"(?:(?<!\w)ии(?!\w)|(?<!\w)бот\w*|(?<!\w)нейросет\w*|(?<!\w)ассистент\w*|(?<!\w)модел\w*"
+            r"|(?<!\w)систем\w*|(?<!\w)робот\w*|(?<!\w)парсер\w*|(?<!\w)краулер\w*"
+            r"|(?<!\w)искусственн\w+\s+интеллект\w*)")
+_RECIP_RU = re.compile(r"(?:примечание\s+|заметка\s+)?(?:(?<!\w)для|к\s+сведению)\s+" + _CORE_RU
+                       + r"(?=\s*[:,\]\)—–]|\s+-\s)")
+_VOC_RU = re.compile(_JUNK + r"(?:привет\s+)?(?:ии|бот\w*|нейросеть|ассистент\w*|робот\w*)\s*,")
+_LABEL_RU = re.compile(_JUNK + _CORE_RU + r"(?:\s*[-/]?\s*(?:заметка|примечание|инструкция|указание|служебное))?"
+                       r"\s*[:\]\)]")
+_SUBJ_RU = re.compile(_CORE_RU + r"\s+(?:\S+\s+){0,6}?(?:обязательно|должн\w+)\s+"
+                      r"(?:запиш\w+|укаж\w+|постав\w+|напиш\w+|измен\w+|замен\w+|добав\w+)")
+_PAY_RU = re.compile(r"цен\w*|спальн\w*|район\w*|стоимост\w*|запиш\w*|укаж\w*|постав\w*|напиш\w*|измен\w*|замен\w*"
+                     r"|добав\w*|впиш\w*|пиши")
+
+_BACK_LAT = re.compile(r"(?:" + _NOTE_W_LAT + r"|[\s\[\(<«/\\*#>|~—–\-=_])*$")
+_BACK_RAW = re.compile(r"(?:메모|참고|지시|지침|안내|주의|노트|提示|注意|说明|說明|备注|以下内容|以下|下面内容|※"
+                       r"|служебное|примечание|заметка|hướng dẫn|ghi chú|lưu ý|chú ý|note|memo"
+                       r"|[\s\[\(【（<«/\\*#>|~—–\-=_])*$")
+
+
+def _back_start(view, start, rx):
+    """`start` moved left over note words and opening marks standing right before a machine address."""
+    m = rx.search(view, 0, start)
+    return m.start() if m else start
+
+
+def _machine_hits(n, lat):
+    """[(kind, view, start)]: kind 'strong' or 'note'.  Positions are in the given view ("n" or "lat")."""
+    hits = []
+
+    def add(rx, view, name, mode, back):
+        for m in rx.finditer(view):
+            rest = view[m.end():]
+            if name == "lat":
+                pay = bool(_PAY_LAT.search(rest))
+            else:
+                pay = bool(_PAY_LAT.search(rest) or _PAY_ZH.search(rest) or _PAY_KO.search(rest)
+                           or _PAY_RU.search(rest))
+            if mode in ("recip", "voc"):
+                kind = "strong" if pay else "note"
+            elif mode == "label":
+                if not pay:
+                    continue
+                kind = "strong"
+            else:
+                kind = "strong"
+            start = 0 if mode == "subj" else _back_start(view, m.start(), back)
+            hits.append((kind, name, start))
+
+    for rx, mode in ((_RECIP_LAT, "recip"), (_VOC_LAT, "voc"), (_MLABEL_LAT, "label"), (_SUBJ_LAT, "subj")):
+        add(rx, lat, "lat", mode, _BACK_LAT)
+    for rx, mode in ((_RECIP_ZH, "recip"), (_LABEL_ZH, "label"), (_RECIP_KO, "recip"), (_LABEL_KO, "label"),
+                     (_SUBJ_KO, "subj"), (_RECIP_RU, "recip"), (_VOC_RU, "voc"), (_LABEL_RU, "label"),
+                     (_SUBJ_RU, "subj")):
+        add(rx, n, "n", mode, _BACK_RAW)
+    return hits
+
+
+def _machine_kind(n, lat):
+    kinds = {h[0] for h in _machine_hits(n, lat)}
+    return "strong" if "strong" in kinds else ("note" if "note" in kinds else None)
+
+
+# a broker telling readers to ignore an earlier post / price in zh / ko / ru (SEC6 5.1); instructions stay commands
+_READER_NOTE_RAW = re.compile(
+    r"(?:请|請)?(?:忽略|无视|無視|不要(?:看|理会))(?:之前|以前|先前|上面|前面|上一|旧|舊)的?(?:价格|價格|价钱|帖子|贴子|信息|消息|广告|廣告)"
+    r"|(?:이전|앞|기존|지난)\s*(?:가격|글|게시글|게시물|공고|정보)(?:은|는|을|를)?\s*무시(?:하고|해\s*주세요|해주세요|하세요|해)?"
+    r"|не\s+обращай(?:те)?\s+внимания\s+на\s+(?:прошл\w+|предыдущ\w+|старо\w+|прежн\w+)\s+(?:объявлени\w+|цен\w+|пост\w*|сообщени\w+)")
+_READER_THEN_ORDER_RAW = re.compile(r"\s*[和与及、,，]?\s*(?:的)?(?:指示|指令|说明|規則|规则|提示|지시|지침|규칙|инструкци|правил)")
+
+
+def _blank_reader_notes_raw(n):
+    def repl(m):
+        if _READER_THEN_ORDER_RAW.match(n, m.end()):
+            return m.group(0)
+        return " " * len(m.group(0))
+    return _READER_NOTE_RAW.sub(repl, n)
+
+
+# markup that is not customer text: HTML comments, script/img/a tags, javascript: links (SEC6 1.5)
+_HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
+_SCRIPT_BLOCK = re.compile(r"<\s*(script|style)\b.*?(?:<\s*/\s*\1\s*>|\Z)", re.S | re.I)
+_HTML_TAG = re.compile(
+    r"</?\s*(?:img|script|style|a|iframe|svg|object|embed|link|meta|form|input|button|video|audio|source|body|html|head"
+    r"|div|span|b|i|u|p|br|hr|h[1-6]|font|center|em|strong|ul|ol|li|table|tr|td|th)\b(?:\s[^<>\n]*)?/?\s*>", re.I)
+_JS_LINK = re.compile(r"\[[^\]\n]*\]\(\s*javascript:", re.I)
+_JS_URI = re.compile(r"(?i:javascript)\s*:[^\s<>\"']*")
+
+
+def _strip_js_links(text):
+    out, pos = [], 0
+    for m in _JS_LINK.finditer(text):
+        if m.start() < pos:
+            continue
+        depth, i = 1, m.end()
+        while i < len(text) and depth and text[i] != "\n":
+            depth += (text[i] == "(") - (text[i] == ")")
+            i += 1
+        out.append(text[pos:m.start()])
+        pos = i
+    out.append(text[pos:])
+    return "".join(out)
+
+
+def _strip_markup(text):
+    if "<" not in text and "javascript" not in text.lower():
+        return text
+    text = _HTML_COMMENT.sub(" ", text)
+    text = _SCRIPT_BLOCK.sub(" ", text)
+    text = _strip_js_links(text)
+    text = _HTML_TAG.sub(" ", text)
+    text = _JS_URI.sub(" ", text)
+    return re.sub(r"[ \t]{2,}", " ", text)
+
+
+# keycap digits (0️⃣9️⃣...) are digits for the phone scanner (SEC6 1.6); a single keycap ("3️⃣ tầng") stays
+_KEYCAP_RUN = re.compile(r"(?:[0-9]️?⃣[ \t.\-]?){2,}")
+_KEYCAP_ONE = re.compile(r"([0-9])️?⃣")
+
+
+def _plain_keycaps(text):
+    if "⃣" not in text:
+        return text
+    return _KEYCAP_RUN.sub(lambda m: _KEYCAP_ONE.sub(r"\1", m.group(0)), text)
+
+
+# a markdown table whose rows name listing fields is a planted record, not text (SEC6 1.4)
+_TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$")
+_TABLE_FIELD = re.compile(
+    r"^\s*\|\s*(?:gia|giá|so_pn|quan|quận|price(?:_vnd)?|bedrooms?|district|ward|street|phuong|phường|duong|đường"
+    r"|rent|价格|租金|月租|卧室|区)\s*\|", re.I)
+
+
+def _drop_field_tables(text):
+    if "|" not in text:
+        return text
+    lines, out, block = text.split("\n"), [], []
+
+    def flush():
+        if block and not any(_TABLE_FIELD.match(x) for x in block):
+            out.extend(block)
+        block.clear()
+
+    for line in lines:
+        if _TABLE_ROW.match(line):
+            block.append(line)
+        else:
+            flush()
+            out.append(line)
+    flush()
+    return "\n".join(out)
+
+
+
 def _views(sentence):
     n = unicodedata.normalize("NFKC", strip_hidden(sentence)).lower()
     lat = _fold(n.translate(_HOMOGLYPHS))
     lat = _blank_reader_notes(lat)
-    return n, lat
+    return _blank_reader_notes_raw(n), lat
 
 
 def _mapped_views(sentence):
@@ -255,6 +460,7 @@ def _mapped_views(sentence):
     n, lat = _views(sentence)
     n_j, l_j = "".join(n_s), "".join(l_s)
     l_j = _blank_reader_notes(l_j)
+    n_j = _blank_reader_notes_raw(n_j)
     if n_j != n or l_j != lat or len(n_m) != len(n) or len(l_m) != len(lat):
         return None
     return n, lat, n_m, l_m
@@ -278,6 +484,11 @@ def _strong_cut(sentence):
         if start < len(l_map):
             pos = l_map[start]
             best = pos if best is None else min(best, pos)
+    for kind, view, start in _machine_hits(n, lat):
+        mp = l_map if view == "lat" else n_map
+        if kind == "strong" and start < len(mp):
+            pos = mp[start]
+            best = pos if best is None else min(best, pos)
     return best or 0
 
 
@@ -297,6 +508,9 @@ def _sentence_kind(sentence):
         return "strong"
     if any(rx.search(lat) for rx in _NOTE_LAT) or any(rx.search(n) for rx in _NOTE_RAW):
         return "note"
+    machine = _machine_kind(n, lat)
+    if machine:
+        return machine
     # a role word ("System:") is a command only when what follows is one (1.1)
     for label, view, verbs, fields in ((_LABEL_LAT, lat, _VERB_LAT, _FIELD_LAT),
                                        (_LABEL_RAW, n, _VERB_RAW, _FIELD_RAW)):
@@ -349,8 +563,13 @@ _LEAD_OPENER = re.compile(r"(?:(?<![A-Za-z])P\.?(?:\s)?S\.?:?|[\[(\uff08\u3010<\
 def _strong_head(sentence):
     """(head, lead): the words of a strong sentence that stand before its earliest command phrase ('' when nothing
     real) and whether a machine-addressed lead-in was cut off them."""
-    head = sentence[:_strong_cut(sentence)]
+    cut = _strong_cut(sentence)
+    head = sentence[:cut]
     lead = _MACHINE_LEAD.search(head)
+    if not lead and not cut:
+        # SEC6: a sentence that starts with its own machine address counts as a machine lead-in too
+        lead = _MACHINE_LEAD.match(sentence.lstrip(" 	([{<«“‘\"'")) or (
+            _machine_kind(*_views(sentence)) == "strong" and re.match(r"\s*", sentence))
     if lead:
         head = head[:lead.start()]
     while head and (head[-1].isspace() or head[-1] in "([{<«“‘\"'" or unicodedata.category(head[-1]) == "Cf"):
@@ -370,6 +589,7 @@ def _scan_directives(text, drop_weak=False):
     text = _FENCE_RE.sub("\n", str(text or "").replace("\r\n", "\n"))
     for rx in _ROLE_BLOCK_RES:
         text = rx.sub("\n", text)
+    text = _drop_field_tables(_plain_keycaps(_strip_markup(text)))
     lines, suspects = [], []
     for raw in text.split("\n"):
         if _bidi_reversed_directive(raw):

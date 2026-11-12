@@ -55,6 +55,28 @@ def _upper_first(word):
     return bool(word) and word[0].isupper()
 
 
+def _is_place_name(group):
+    """SEC6 5.2: a bracket holding a district / ward / street name (also in ko/zh/ru) is a place, not a contact."""
+    value = (group or "").strip()
+    if not value:
+        return False
+    try:
+        import offtopic
+        low = value.lower()
+        if any(low == name.lower() for names in offtopic.LOCAL_DISTRICTS.values() for name in names):
+            return True
+        folded = offtopic._fold(value)
+        if folded in offtopic._DISTRICTS:
+            return True
+        if len(value.split()) < 2:
+            return False
+        import parser as _parser
+        hit = _parser._stable_catalog_street(value, allow_bare_area=True)
+        return bool(hit) and offtopic._fold(hit) == folded
+    except Exception:  # pragma: no cover - a lookup failure keeps the bracket as a name (safe side)
+        return False
+
+
 def contact_names(raw_text):
     """Names the source itself gives for the contact person (a title name, a bracket, a handle...)."""
     text = raw_text or ""
@@ -66,6 +88,8 @@ def contact_names(raw_text):
     for line in text.splitlines():
         if _CONTACT_LINE.search(line):
             for match in _PAREN.finditer(line):
+                if _is_place_name(match.group(1)):
+                    continue
                 for word in re.findall(r"[^\W\d_][\w'’-]*", match.group(1)):
                     names.add(word)
     for match in _NAME_AFTER_VERB.finditer(text):

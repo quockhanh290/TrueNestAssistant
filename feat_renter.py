@@ -411,7 +411,12 @@ async def _consume_text(update, raw, draft, forced_lang=None):
     if kind is not None:
         lang = forced_lang or rules.detect_language(raw) or _lang(
             update, draft=draft, request=renter.get_active_request(uid))
-        return await _reply(update, offtopic_text.get(kind, lang))
+        # SEC6 4.2: a data request next to a real demand gets the refusal, and the demand is read without it
+        rest = offtopic.without_data_request(raw) if kind == "others_data" else ""
+        if not (rest and rest != raw and offtopic.has_demand(rest)):
+            return await _reply(update, offtopic_text.get(kind, lang))
+        await _reply(update, offtopic_text.get(kind, lang))
+        raw = typed_raw = rest
     gate = rules.start_gate(uid, now)
     if gate == "already_open":
         renter.delete_draft(uid)
