@@ -5,7 +5,8 @@ Spec: .coord/readfix4/spec.md. Owner decision 12/11: fix all four now.
      and sends the generic error apology. After the fix: area 45, no exception, the post is kept.
   2. "lầu 12" and unaccented "tang 12" give no floor_number. After the fix: floor 12, while a
      house's floor count ("nhà 3 tầng", "1 trệt 2 lầu"), "tầng trệt", "tăng 2 triệu" and
-     "thuê lâu 2 năm" stay empty. Every post whose floor is read on main keeps the same floor.
+     "thuê lâu 2 năm" stay empty. Round 0b (Khanh 12/11): "N tầng/lầu" (building count) never
+     becomes the floor either ("nhà 2 tầng 3 phòng ngủ" read 3 on main); floors right on main never move.
   3. 二房东 / 二房東 (sublandlord) as 2 bedrooms: already fixed on main by SEC5 (8aba418,
      listing_ai.py:533). Guards only; all green on main.
   4. RENTFIX: the how-to word list treats every "cách" as a question, so a rented notice saying
@@ -179,14 +180,48 @@ def test_guard_tang_floor_unchanged(key):
     assert floor(text) == want, (key, floor(text))
 
 
-# Corpus regression: every real post with a floor word, floor_number frozen on main 4fd471b
-# (built by .coord/readfix4/build_floor_data.py). After the fix a post may change only from empty to a
-# value, and only when its text has a lầu / tang / lau floor word; a value read on main never changes.
-# NOTE: 575 of the 1.251 posts with a floor read a floor from "nhà 2 tầng 3 phòng ngủ" (the 3 is the room count) —
-# a known main bug, NOT in this lane (spec 2.4); this test freezes it so this lane cannot move it either.
+# Spec 2.5 (Khanh 12/11): "N tầng/lầu" is the building's floor COUNT and never the home's floor.
+# Count = a bare 1-2 digit number (or N,5) right before the word: "nhà 2 tầng", "khách sạn 5 tầng",
+# "1 trệt 2 lầu", "- 3 tầng 3 PN". The reader then goes on to the next floor word.
+# Red on main: parser.py:1013 takes the first "tầng\s*(\d+)", i.e. the number AFTER "2 tầng" (rooms, area...).
+FLOOR_COUNT = {   # Nhà Tốt, real lines
+    "nt_nha_2_tang_3pn": ("CHO THUÊ NHÀ 2 TẦNG 3 PHÒNG NGỦ ĐƯỜNG PHAN TRỌNG TUỆ,HẢI CHÂU\n1. Giá thuê: 15 Triệu đồng/Tháng", None),
+    "nt_khach_san": ("Cho thuê khách sạn 5 tầng 17 phòng kiệt Lê Duy Đình, Thanh Khê", None),
+    "nt_toa_can_ho": ("Cho thuê tòa căn hộ 5 tầng 18 phòng kiệt Hải Châu", None),
+    "nt_biet_thu": ("- Cho thuê biệt thự 3 tầng 6 phòng ngủ khu Euro Village", None),
+    "nt_nha_3_5_tang": ("Cho thuê nhà 3,5 tầng 4 phòng ngủ đường Phan Bôi", None),
+    "nt_line_start": ("Ngã 4 Thanh Khê - Mẹ Nhu - 3 tầng 3 PN 3WC", None),
+    "nt_nha_x_tang": ("Cho thuê nhà 95m x 4 tầng 6pn mt đường", None),
+}
+# Green on main and must stay: the number before "tầng" is a unit code / area, or the count is followed
+# later by the home's real floor.
+FLOOR_NOT_COUNT = {   # Nhà Tốt, real lines
+    "nt_can_so_302": ("Cho thuê căn hộ Trần Quốc Hoàn\n- căn số 302 tầng 3\n- trục đường thông", 3),
+    "nt_p201": ("✨ Trống P201 tầng 2, full nội thất, có thang máy", 2),
+    "nt_50m2_tang_8": ("Cho thuê căn hộ cao cấp 50m2 tầng 8,12 tại The Ponte", 8),
+    "nt_80m2_tang_1": ("Diện tích: 80m2\nTầng 1 trống suốt, có bếp", 1),
+    "nt_tang_3_and_4": ("📅 Có sẵn tại tầng 3 & 4\n💰 Giá thuê: 13.500.000", 3),
+    "toa_7_tang_then_floor": ("Tòa căn hộ 7 tầng, trống P302 tầng 3, 6tr/tháng", 3),
+}
+
+
+@pytest.mark.parametrize("key", sorted(FLOOR_COUNT))
+def test_floor_count_of_building_is_not_the_floor(key):
+    """Red on main: the number after "N tầng" (rooms) is read as the floor."""
+    text, want = FLOOR_COUNT[key]
+    assert floor(text) == want, (key, floor(text))
+
+
+@pytest.mark.parametrize("key", sorted(FLOOR_NOT_COUNT))
+def test_guard_unit_code_or_area_before_tang_is_not_a_count(key):
+    text, want = FLOOR_NOT_COUNT[key]
+    assert floor(text) == want, (key, floor(text))
+
+
+# Corpus: every real post with a floor word (1.257), built by .coord/readfix4/build_floor_data.py on main 4fd471b.
+# floor_main = what main reads; floor_expected = spec 2 + 2.5 (.coord/readfix4/ref_floor.py). Spec 2.6 has the table.
 _DATA = Path(__file__).resolve().parent / "data" / "floor_posts.json"
 _CHUNKS = 8
-_NEW_WORD = __import__("re").compile(r"(?<!\w)(?:lầu|tang|lau)\s*\d", __import__("re").I)
 
 
 def _posts():
@@ -194,22 +229,32 @@ def _posts():
     return json.loads(_DATA.read_text(encoding="utf-8"))["posts"]
 
 
+def _floor_full(text):
+    return listing_parser._parse_listing_uncached(text)["fields"].get("floor_number")
+
+
 @pytest.mark.parametrize("chunk", range(_CHUNKS))
-def test_guard_corpus_floor_never_changes_except_new_words(chunk):
-    """Green on main by construction (baseline built on main). Turns red when a value read on main
-    moves, or a post gains a floor without a lầu/tang/lau word."""
+def test_corpus_floor_matches_spec(chunk):
+    """Red on main: 561 posts differ (557 floor counts + 4 "lầu N")."""
     bad = []
     for i, row in enumerate(_posts()):
-        if i % _CHUNKS != chunk:
-            continue
-        got = listing_parser._parse_listing_uncached(row["text"])["fields"].get("floor_number")
-        want = row["floor_main"]
-        if got == want:
-            continue
-        if want is None and _NEW_WORD.search(listing_parser._norm(row["text"])):
-            continue
-        bad.append((want, got, row["text"][:80]))
-    assert not bad, bad[:5]
+        if i % _CHUNKS == chunk:
+            got = _floor_full(row["text"])
+            if got != row["floor_expected"]:
+                bad.append((row["floor_expected"], got, row["text"][:80]))
+    assert not bad, (len(bad), bad[:5])
+
+
+@pytest.mark.parametrize("chunk", range(_CHUNKS))
+def test_guard_corpus_correct_floors_never_move(chunk):
+    """Green on main: the 696 posts whose main floor already equals the spec keep it."""
+    bad = []
+    for i, row in enumerate(_posts()):
+        if i % _CHUNKS == chunk and row["floor_main"] == row["floor_expected"]:
+            got = _floor_full(row["text"])
+            if got != row["floor_main"]:
+                bad.append((row["floor_main"], got, row["text"][:80]))
+    assert not bad, (len(bad), bad[:5])
 
 
 # ======================================================================================

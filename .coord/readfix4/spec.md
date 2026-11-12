@@ -55,15 +55,33 @@ gốc viết đúng như vậy — "tăng", "lâu" có dấu không bao giờ l�
 - "lầu 2 view biển" trong câu tả căn ("Cho thuê căn hộ lầu 2 view biển") là **tầng 2**; dạng dễ đọc nhầm là
   "Nhà 1 trệt 2 lầu view biển" → trống (cách hiểu của Opus cho ví dụ trong đề bài; nếu Khanh định nghĩa khác thì sửa test).
 
-**Không được đổi:** mọi tin đọc ra tầng trên main giữ đúng giá trị (test hồi quy trên 1.257 tin thật có chữ
-tầng/lầu, dữ liệu đóng băng ở `tests/acceptance/readfix4/data/floor_posts.json`). Chỉ được thêm tầng cho tin
-trống trên main và có chữ lầu/tang/lau + số.
+### 2.5 Số tầng của toà nhà không phải tầng của căn (Khanh 12/11, vòng 0b: sửa luôn)
+**Đã xác minh (đo):** luật cũ lấy số **sau** "tầng" đầu tiên, nên trong "nhà 2 tầng 3 phòng ngủ" đọc ra tầng 3 (số phòng),
+"khách sạn 5 tầng 17 phòng" → 17, "nhà 3,5 tầng 4 phòng ngủ" → 4. Trên 1.251 tin thật có tầng trên main, **575** tin lấy
+tầng từ dạng này. Tầng sai hiện ở bài đăng, tin nhắn cho khách (`post_template.py:212`, `utils.py:829`) và trang /s/.
 
-### 2.4 Phát hiện ngoài phạm vi (cần Khanh quyết, KHÔNG làm ở lượt này)
-Luật cũ "tầng N" đọc nhầm **số tầng của nhà**: 575/1.251 tin có tầng trên main (bộ 1.257 tin thật có chữ tầng/lầu, đã bỏ trùng) lấy số từ dạng "nhà 2 tầng 3 phòng
-ngủ" (số 3 là số phòng ngủ), "khách sạn 5 tầng 17 phòng" → tầng 17. Tầng này hiện ra ở bài đăng, tin nhắn cho khách
-(`post_template.py:212`, `utils.py:829`) và trang /s/. Test hồi quy ở trên đóng băng cả các giá trị sai này để lượt
-này không đụng; lượt sửa sau phải đóng băng lại dữ liệu bằng `.coord/readfix4/build_floor_data.py`.
+**Luật:** "N tầng" / "N lầu" (cả không dấu) với N là **số trơn 1–2 chữ số (hoặc N,5) đứng ngay trước chữ** là số tầng
+của toà nhà, không bao giờ thành `floor_number`: sau nhà / khách sạn / toà / biệt thự / villa, dạng "1 trệt N lầu", hay
+đầu dòng ("- 3 tầng 3 PN"). Bộ đọc bỏ qua chữ đó và đọc tiếp chữ tầng/lầu kế tiếp trong bài.
+**Không phải số tầng của toà** (giữ như main): số dính chữ/đơn vị hoặc mã căn đứng trước — "căn số 302 tầng 3" = 3,
+"P201 tầng 2" = 2, "50m2 tầng 8,12" = 8, "80m2⏎Tầng 1 trống" = 1; "tầng 3 & 4" = 3 (luật liệt kê `+`/`&` chỉ áp cho lầu/tang/lau).
+Tầng của căn đã lưu trong DB **không tự đổi**, không viết script ghi lại (Khanh 12/11).
+
+### 2.6 Đóng băng lại và số tin đổi tầng
+`tests/acceptance/readfix4/data/floor_posts.json` = 1.257 tin thật có chữ tầng/lầu (đã bỏ trùng), mỗi tin có `floor_main`
+(main đọc) và `floor_expected` (luật 2 + 2.5, tính bằng `.coord/readfix4/ref_floor.py`; dựng bằng `build_floor_data.py`).
+Người code viết luật riêng trong `parse_floor_unit`, phải ra đúng `floor_expected` cho cả 1.257 tin.
+
+| Nhóm | Số tin |
+|---|---|
+| 575 tin đọc sai từ số tầng của toà → **trống** | 530 |
+| → tầng khác đọc ở chữ kế tiếp (vd "mã P302 tầng 3"; hoặc dòng mô tả nhà "tầng 1: phòng khách") | 27 |
+| → giá trị không đổi (chữ kế tiếp tình cờ cùng số, vd "tầng 2 2 phòng ngủ") | 18 |
+| Tin "lầu N" trống trên main → có tầng | 4 |
+| **Tin đang đúng mà đổi tầng** | **0** (678 tin giữ nguyên) |
+
+Tổng tin đổi tầng: 557 + 4 = **561**. Còn lại chưa sửa (ghi lại, ngoài phạm vi): dòng mô tả từng tầng của nhà nguyên căn
+("Tầng 1: sân, phòng khách") vẫn đọc ra tầng 1, như main làm với các bài không có số tầng của toà.
 
 ## 3. 二房东 / 二房東 đọc thành 2 phòng
 
@@ -101,7 +119,9 @@ Ghi chú: "cách biển 200m" trong tin báo vẫn bị `_PRICE` (`\d\s*m`, :23-
 | 1 | `test_area_with_trailing_dots_reads_45`, `test_area_dots_shapes_never_raise[4]`, `test_parse_listing_on_dt45…`, `TestDt45ThroughTheBot` | đỏ |
 | 1 | `test_guard_area_shapes_that_read_today[4]` | xanh |
 | 2 | `test_floor_word_lau_and_unaccented_tang_read[8]` | đỏ |
-| 2 | `test_guard_floor_lookalikes_stay_empty[11]`, `test_guard_tang_floor_unchanged[3]`, `test_guard_corpus_floor…[8]` | xanh |
+| 2 | `test_guard_floor_lookalikes_stay_empty[11]`, `test_guard_tang_floor_unchanged[3]` | xanh |
+| 2.5 | `test_floor_count_of_building_is_not_the_floor[7]`, `test_corpus_floor_matches_spec[8]` | đỏ |
+| 2.5 | `test_guard_unit_code_or_area_before_tang_is_not_a_count[6]`, `test_guard_corpus_correct_floors_never_move[8]` | xanh |
 | 3 | `test_guard_sublandlord…[3]`, `test_guard_two_rooms_alone…[3]`, `test_guard_sublandlord_post_keeps…` | xanh |
 | 4 | `test_cach_notice_is_read[4]`, `TestCachThroughTheBot.test_cach_notice_offers_the_home` | đỏ |
 | 4 | `test_guard_howto_with_cach_stays_a_question[4]`, `test_guard_howto_question_offers_no_home` | xanh |
