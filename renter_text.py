@@ -2129,7 +2129,7 @@ _B8_KINDS = ("review_ask", "review_skip", "review_optional", "review_send", "rev
 DEBRIEF_KINDS = DEBRIEF_KINDS + _B8_KINDS
 KINDS = KINDS + _B8_KINDS
 _B8_TRANSLATIONS = {
-    "en": {"review_ask": "How was {broker} at your {at} viewing? This stays with TrueNest — the broker will not see it.",
+    "en": {"review_ask": "How was {broker} at your {at} viewing? This stays with TrueNest — the agent will not see it.",
            "review_skip": "Skip", "review_optional": "Thanks! Anything that stood out? (optional)",
            "review_send": "Send", "review_thanks": "Thanks — noted for TrueNest only.",
            "review_tag_on_time": "On time", "review_tag_as_described": "Homes matched the listing",

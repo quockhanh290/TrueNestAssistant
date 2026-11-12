@@ -37,7 +37,7 @@ def test_the_question_names_the_broker_and_says_it_stays_private(lang):
     assert "Linh Trần" in got, got
     low = got.lower()
     if lang == "en":
-        assert "broker" in low and re.search(r"\b(not|n't|never)\b", low) and "see" in low, got
+        assert "agent" in low and "broker" not in low.replace("linh trần", "") and re.search(r"\b(not|n't|never)\b", low) and "see" in low, got
     else:
         assert "môi giới" in low and "không" in low and ("thấy" in low or "xem" in low), got
 
