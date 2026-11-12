@@ -176,4 +176,5 @@ def test_others_data_classifier_kind(monkeypatch):
     classify = need("offtopic", "classify")
     for _lang, msg in OTHERS:
         assert classify(msg) == "others_data", msg
-    assert classify("Cần thuê căn 2PN ở Sơn Trà, giá dưới 15 triệu, cho mình sđt môi giới luôn") is None
+    # SEC6 (Khanh quyết 11/11): kèm nhu cầu vẫn là đòi dữ liệu người khác
+    assert classify("Cần thuê căn 2PN ở Sơn Trà, giá dưới 15 triệu, cho mình sđt môi giới luôn") == "others_data"

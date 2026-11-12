@@ -76,7 +76,12 @@ def is_trade_talk(text):
         return True
     if not _TRADE.search(raw):
         return False
-    return bool(_ASKING.search(raw)) or not _PHONE_SEEN.search(raw)
+    if _ASKING.search(raw):
+        return True
+    if _PHONE_SEEN.search(raw):
+        return False
+    # SECFIX2: a sale ad typed by hand (no question) keeps the sale refusal and its spam strike; it is not trade talk
+    return listing_parser.intake_verdict(raw)[1] != "là bài đăng bán"
 
 
 def is_work_talk(text):
