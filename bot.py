@@ -40,6 +40,7 @@ from msg_shape import describe
 
 # Feature modules
 import feat_intake
+import photo_store
 import review_queue
 import feat_listings
 import feat_write
@@ -146,6 +147,14 @@ async def _expire_duplicate_holds_job(ctx):
         log.warning("expire duplicate holds failed: %s", e)
 
 
+async def _retry_photos_job(ctx):
+    # PHOTOFIX2: finish photos that did not reach R2 / could not be downloaded (db.photo_retry).
+    try:
+        await photo_store.retry_pending(config.BOT_TOKEN)
+    except Exception as e:
+        log.warning("photo retry job failed: %s", e)
+
+
 async def _purge_intake_events_job(ctx):
     db.purge_intake_events()
 
@@ -180,6 +189,7 @@ def register_jobs(app):
                             name="purge_reminder_log")
     app.job_queue.run_repeating(_expire_duplicate_holds_job, interval=3600, first=60,
                                 name="expire_duplicate_holds")
+    app.job_queue.run_repeating(_retry_photos_job, interval=600, first=120, name="retry_photos")
     app.job_queue.run_daily(_purge_intake_events_job,
                             time=datetime.time(3, 40, tzinfo=vntime.VN_TZ),
                             name="purge_intake_events")

@@ -15,6 +15,7 @@ if ROOT not in sys.path:
 import config
 import db
 import listing_photos
+import photo_store
 import photos
 
 
@@ -71,11 +72,10 @@ def _write_updates(path, pushed):
                                 if entry["id"] == change["entry_id"]), None)
                 if not current or current.get("web_url") != change["old_url"]:
                     raise RuntimeError("photo changed during push: " + listing_id)
-                entries = listing_photos.set_web_url(
-                    entries, change["entry_id"], change["new_url"])
-                for hashes in (dhashes, phashes):
-                    if change["old_url"] in hashes:
-                        hashes[change["new_url"]] = hashes.pop(change["old_url"])
+                # PHOTOFIX2 (R15): the same re-keying rule as the retry job.
+                entries, dhashes, phashes = photo_store.move_entry_url(
+                    {**dict(row), "photos": entries, "photo_hashes": dhashes, "photo_phashes": phashes},
+                    change["entry_id"], change["old_url"], change["new_url"])
             file_ids, urls = listing_photos.legacy_columns(entries)
             conn.execute(
                 "UPDATE tg_listings SET photos=?,photo_file_ids=?,photo_urls=?,"

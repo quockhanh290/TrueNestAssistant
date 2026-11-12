@@ -849,6 +849,9 @@ def change_listing_status(broker_id, listing_id, new_status, *, source,
                     "missing_fields": result.get("missing_fields", [])}
         return {"ok": bool(result.get("ok")), "kind": result["kind"]}
     db.set_listing_status(listing_id, new_status, changed_by=source, path=path)
+    if new_status == "deleted":
+        from db import listing_dupupdate
+        listing_dupupdate.close_holds_for_gone_listing(listing_id)   # PHOTOFIX2: no question about a gone listing
     updated = db.get_listing(listing_id, path=path)
     if not updated or updated.get("status") != new_status:
         return {"ok": False, "kind": "write_failed"}

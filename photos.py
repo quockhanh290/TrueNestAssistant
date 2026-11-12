@@ -19,6 +19,7 @@ import os
 import re
 import tempfile
 import threading
+import time
 import urllib.request
 import urllib.parse
 import uuid
@@ -262,8 +263,13 @@ def _r2_token():
         return None
 
 
+# PHOTOFIX2: immediate tries inside one save; later tries are db.photo_retry's job.
+R2_PUT_ATTEMPTS = 3
+R2_PUT_DELAYS = (1, 4)   # seconds to wait before try 2 and try 3
+
+
 def _r2_put(key, filepath, timeout=30):
-    """Upload a local file to TrueNest R2 with one retry. Returns True on success."""
+    """Upload a local file to TrueNest R2, R2_PUT_ATTEMPTS tries. Returns True on success."""
     bucket = _r2_bucket()
     if bucket == _LEGACY_R2_BUCKET:
         log.warning("refusing R2 upload: legacy bucket %s is read-only", bucket)
@@ -282,7 +288,9 @@ def _r2_put(key, filepath, timeout=30):
         return False
     endpoint = ("https://api.cloudflare.com/client/v4/accounts/" + account_id +
                 "/r2/buckets/" + bucket + "/objects/" + key)
-    for attempt in range(2):
+    for attempt in range(R2_PUT_ATTEMPTS):
+        if attempt:
+            time.sleep(R2_PUT_DELAYS[min(attempt - 1, len(R2_PUT_DELAYS) - 1)])
         request = urllib.request.Request(
             endpoint, data=data, method="PUT",
             headers={"Authorization": f"Bearer {token}",
@@ -291,8 +299,8 @@ def _r2_put(key, filepath, timeout=30):
             with urllib.request.urlopen(request, timeout=timeout):
                 return True
         except Exception as exc:
-            log.warning("R2 upload failed for object %s (attempt %d/2): %s",
-                        key, attempt + 1, type(exc).__name__)
+            log.warning("R2 upload failed for object %s (attempt %d/%d): %s",
+                        key, attempt + 1, R2_PUT_ATTEMPTS, type(exc).__name__)
     return False
 
 

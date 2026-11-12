@@ -388,6 +388,7 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
         source_row = db.get_listing(source_listing_id)
         if source_row and source_row.get("broker_id") == broker_id:
             db.update_listing(source_listing_id, status="deleted", duplicate_of=old_id)
+            close_holds_for_gone_listing(source_listing_id)
     if paste_draft_id:
         db.delete_paste_draft(paste_draft_id, broker_id=broker_id)
 
@@ -397,3 +398,40 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
             "updated": updated, "conflicts": conflicts,
             "photos_added": len(added_keys), "photos_skipped": skipped,
             "reactivated": reactivated}
+
+
+GONE_NOTE = "Tin đã xoá, em đóng câu hỏi này."
+
+
+def close_holds_for_gone_listing(listing_id):
+    """PHOTOFIX2: a listing became ``deleted``. Open questions about it close ('stale', closed by the
+    machine, same word as DUPFIX2) or, when only one of several old homes is gone, lose that home.
+
+    The bot messages of a closed question lose their buttons through the outbox, whoever deleted
+    the listing. Returns the closed holds."""
+    import db as _db
+    closed = []
+    with closing(connect()) as conn:
+        _migrate_duplicate_holds(conn)
+        rows = conn.execute(
+            "SELECT * FROM listing_duplicate_holds WHERE status='open' AND held_kind='listing'"
+            " AND (draft_id=? OR old_ids LIKE ?)", (listing_id, '%"' + str(listing_id) + '"%')).fetchall()
+        now = time.time()
+        for row in rows:
+            hold = _hold_row(row)
+            left = [o for o in hold["old_ids"] if o != listing_id]
+            if row["draft_id"] == listing_id or not left:
+                done = conn.execute(
+                    "UPDATE listing_duplicate_holds SET status='stale', updated_at=? WHERE token=? AND status='open'",
+                    (now, row["token"]))
+                if done.rowcount:
+                    closed.append(hold)
+            elif left != hold["old_ids"]:
+                conn.execute("UPDATE listing_duplicate_holds SET old_ids=?, updated_at=? WHERE token=?",
+                             (json.dumps(left), now, row["token"]))
+        conn.commit()
+    for hold in closed:
+        if hold.get("messages"):
+            _db.queue_notification("dup_question_closed", payload={
+                "broker_id": hold["broker_id"], "token": hold["token"], "note": GONE_NOTE})
+    return closed

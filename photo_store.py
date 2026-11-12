@@ -37,13 +37,20 @@ def _entry(listing_id, entry_id):
 
 
 async def _upload_entry(listing_id, entry_id, file_id, bot_token):
-    """Upload and persist one canonical entry without replacing its file id."""
+    """Upload and persist one canonical entry without replacing its file id.
+
+    PHOTOFIX2: a photo that could not be fetched, or that only reached the local disk while R2 is on,
+    leaves a durable row in db.photo_retry so retry_pending() finishes it later.
+    """
     try:
         url, dhash, phash = await photos.upload_photo(file_id, bot_token)
     except Exception:
-        return False
+        url = dhash = phash = None
     if not photos.is_public_photo_url(url):
+        record_retry(listing_id, entry_id, "fetch")
         return False
+    if photos.R2_ENABLED and url.startswith("/media/"):
+        record_retry(listing_id, entry_id, "r2")
     listing = db.get_listing(listing_id)
     if not listing:
         return False
@@ -58,6 +65,27 @@ async def _upload_entry(listing_id, entry_id, file_id, bot_token):
         url = current["web_url"]
     db.add_photo_hash(listing_id, url, dhash, phash)
     return True
+
+
+def record_retry(listing_id, entry_id, reason):
+    """Remember a photo that needs a later try. Never lets the bookkeeping break photo storage."""
+    try:
+        from db import photo_retry
+        photo_retry.record(listing_id, entry_id, reason)
+    except Exception:
+        log.warning("could not record photo retry %s/%s", listing_id, entry_id, exc_info=True)
+
+
+def move_entry_url(listing, entry_id, old_url, new_url):
+    """Point one entry at ``new_url`` and re-key its hashes from ``old_url`` (R15: one rule shared by
+    the retry job and scripts/push_photos_r2.py). Returns (entries, photo_hashes, photo_phashes)."""
+    entries = listing_photos.set_web_url(listing_photos.list_entries(listing), entry_id, new_url)
+    dhashes = dict(listing.get("photo_hashes") or {})
+    phashes = dict(listing.get("photo_phashes") or {})
+    for hashes in (dhashes, phashes):
+        if old_url in hashes:
+            hashes[new_url] = hashes.pop(old_url)
+    return entries, dhashes, phashes
 
 
 async def _store_entry(listing_id, entry_id, file_id, bot_token, retry_failed):
@@ -296,3 +324,69 @@ def held_photo_file(payload, now=None):
     if not isinstance(index, int) or not 0 <= index < len(ids):
         return None
     return ids[index] or None
+
+
+def _retry_r2(row):
+    """Push one local /media/ photo to R2 and re-key its hashes. Returns "ok", "gone" or "fail"."""
+    listing = db.get_listing(row["listing_id"])
+    current = _entry(row["listing_id"], row["entry_id"]) if listing and listing.get("status") != "deleted" else None
+    old = (current or {}).get("web_url") or ""
+    if not old:
+        return "gone"
+    if not old.startswith("/media/"):
+        return "ok"
+    new = photos._r2_url_for_local(old)
+    if not new:
+        return "fail"
+    entries, dhashes, phashes = move_entry_url(listing, row["entry_id"], old, new)
+    db.update_listing(row["listing_id"], photos=entries, photo_hashes=dhashes, photo_phashes=phashes)
+    return "ok"
+
+
+async def _retry_fetch(row, bot_token):
+    """Download a Telegram-only photo again and store it like _upload_entry. Returns "ok", "gone" or "fail"."""
+    listing = db.get_listing(row["listing_id"])
+    current = _entry(row["listing_id"], row["entry_id"]) if listing and listing.get("status") != "deleted" else None
+    if not current:
+        return "gone"
+    if current.get("web_url"):
+        return "ok"
+    url, dhash, phash = await photos.upload_photo(current.get("telegram_file_id"), bot_token)
+    if not photos.is_public_photo_url(url):
+        return "fail"
+    listing = db.get_listing(row["listing_id"])
+    again = next((e for e in listing_photos.list_entries(listing or {}) if e["id"] == row["entry_id"]), None)
+    if not again:
+        return "gone"   # removed while we downloaded: write nothing
+    if not again.get("web_url"):
+        db.update_listing(row["listing_id"], photos=listing_photos.set_web_url(
+            listing_photos.list_entries(listing), row["entry_id"], url))
+    else:
+        url = again["web_url"]
+    db.add_photo_hash(row["listing_id"], url, dhash, phash)
+    return "ok"
+
+
+async def retry_pending(bot_token, *, now=None):
+    """PHOTOFIX2: finish photos that did not reach final storage (db.photo_retry rows due at ``now``).
+
+    Each row is claimed first, so two overlapping runs never work on the same photo."""
+    from db import photo_retry
+    now = time.time() if now is None else now
+    if photos.R2_ENABLED:
+        # Photos stored from the web have no entry while they upload; their row is made here.
+        for listing_id, entry_id in await asyncio.to_thread(photo_retry.local_media_entries):
+            await asyncio.to_thread(photo_retry.record, listing_id, entry_id, "r2", now=now)
+    for row in await asyncio.to_thread(photo_retry.claim_due, now):
+        try:
+            if row["reason"] == "r2":
+                outcome = await asyncio.to_thread(_retry_r2, row)
+            else:
+                outcome = await _retry_fetch(row, bot_token)
+        except Exception:
+            log.warning("photo retry failed for %s/%s", row["listing_id"], row["entry_id"], exc_info=True)
+            outcome = "fail"
+        status = await asyncio.to_thread(photo_retry.finish, row, outcome, now)
+        if status == "failed":
+            log.warning("photo %s/%s (%s) used every retry; photo kept as is",
+                        row["listing_id"], row["entry_id"], row["reason"])

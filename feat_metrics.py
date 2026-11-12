@@ -110,6 +110,14 @@ async def cmd_metrics(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     else:
         lines.append("• Không có broker vi phạm")
 
+    try:   # PHOTOFIX2: photos that used every retry (admin only; the photo itself is kept)
+        from db import photo_retry
+        failed = photo_retry.count_failed()
+        if failed:
+            lines += ["", f"🖼 Ảnh chưa lên máy chủ sau mọi lần thử: <b>{failed}</b>"]
+    except Exception:
+        pass
+
     await update.message.reply_text("\n".join(lines), parse_mode="HTML")
 
 

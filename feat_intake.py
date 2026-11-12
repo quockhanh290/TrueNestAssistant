@@ -3061,6 +3061,17 @@ async def close_duplicate_messages(bot, messages, note, skip=None):
 
 DUP_STALE_TEXT = "Câu hỏi không còn đúng vì tin đã được sửa ạ."
 DUP_STALE_NOTE = "Câu hỏi không còn đúng vì tin đã được sửa."
+DUP_GONE_TEXT = "Tin này không còn nữa."
+DUP_GONE_NOTE = "Tin đã xoá, em đóng câu hỏi này."
+
+
+def _stale_text(uid, token):
+    """PHOTOFIX2: a question closed by the machine says why: the listing is gone, or it was edited."""
+    hold = db.get_duplicate_hold(uid, token) or {}
+    draft = db.get_listing(hold.get("draft_id")) if hold.get("draft_id") else None
+    if not draft or draft.get("status") == "deleted":
+        return DUP_GONE_TEXT
+    return DUP_STALE_TEXT
 
 
 def _duplicate_expired_text(uid):
@@ -3127,8 +3138,9 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         if db_status == "stale":
             if dc:
                 _finish_duplicate_decision(ctx, dc)
-            await q.answer(DUP_STALE_TEXT, show_alert=True)
-            await _close_tapped_expired(ctx, q, uid, token, note=DUP_STALE_NOTE)
+            text = _stale_text(uid, token)
+            await q.answer(text, show_alert=True)
+            await _close_tapped_expired(ctx, q, uid, token, note=(DUP_GONE_NOTE if text == DUP_GONE_TEXT else DUP_STALE_NOTE))
             return
         if db_status in ("answered", "kept"):
             dc = {**dc, "answered": True, "status": db_status}
@@ -3296,12 +3308,16 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
         index = _legacy_store.index
         _legacy_store.index += 1
         entry_id = entry_ids[index] if index < len(entry_ids) else None
+        if entry_id and not is_public_photo_url(key):
+            photo_store.record_retry(lid, entry_id, "fetch")   # PHOTOFIX2
         if is_public_photo_url(key) and entry_id:
             listing = db.get_listing(lid)
             if listing:
                 entries = listing_photos.set_web_url(
                     listing_photos.list_entries(listing), entry_id, key)
                 db.update_listing(lid, photos=entries)
+            if getattr(photos_mod, "R2_ENABLED", False) and key.startswith("/media/"):
+                photo_store.record_retry(lid, entry_id, "r2")   # PHOTOFIX2
         db.add_photo_hash(lid, key, dhash, phash)
     _legacy_store.index = 0
 

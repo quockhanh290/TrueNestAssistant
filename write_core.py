@@ -413,16 +413,21 @@ def delete_listing_photos(broker_id, listing_id, entry_ids, *, source="bot"):
     if not listing:
         return {"ok": False, "kind": "not_found", "deleted": 0, "remaining": 0, "hidden": False}
     entries = listing_photos.list_entries(listing)
-    kept, deleted = entries, 0
+    kept, deleted, gone_keys = entries, 0, set()
     for entry_id in entry_ids:
+        before = len(kept)
         kept, dropped = listing_photos.delete_entry(kept, entry_id)
-        if dropped:
+        if len(kept) < before:
             deleted += 1
+            gone_keys |= set(dropped)   # PHOTOFIX2: the hash keys of a deleted photo go with it
     if not deleted:
         return {"ok": False, "kind": "photo_not_found", "deleted": 0,
                 "remaining": listing_photos.photo_count(entries), "hidden": False}
     remaining = listing_photos.photo_count(kept)
-    db.update_listing(listing_id, photos=kept)
+    db.update_listing(
+        listing_id, photos=kept,
+        photo_hashes={k: v for k, v in (listing.get("photo_hashes") or {}).items() if k not in gone_keys},
+        photo_phashes={k: v for k, v in (listing.get("photo_phashes") or {}).items() if k not in gone_keys})
     _status, hidden = photo_rules.after_delete(listing.get("status"), remaining)
     return {"ok": True, "kind": "deleted", "deleted": deleted,
             "remaining": remaining, "hidden": hidden}
