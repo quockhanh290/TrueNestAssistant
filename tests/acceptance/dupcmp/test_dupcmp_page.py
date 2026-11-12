@@ -166,7 +166,6 @@ def test_guard_dup_screen_keeps_its_two_bottom_buttons(h, pages):
 
 
 # =============================================================== 1. photos (D1)
-@XF
 def test_two_photo_rows_with_count_date_and_status(h, pages):
     created = _dt.datetime(2026, 11, 9, 20, 0, tzinfo=_dt.timezone.utc).timestamp()   # 10/11 VN
     old = mk(CASE1_OLDS[0], created=created)
@@ -186,7 +185,6 @@ def test_two_photo_rows_with_count_date_and_status(h, pages):
     assert all("/api/tgphoto/" in s for s in srcs), srcs
 
 
-@XF
 def test_tap_a_photo_zooms_it(h, pages):
     old = mk(CASE1_OLDS[0])
     token = dup(CASE1_NEW, [old])
@@ -202,7 +200,6 @@ def test_tap_a_photo_zooms_it(h, pages):
 
 
 # =============================================================== 2. compare table (D2)
-@XF
 def test_table_draws_the_server_rows_and_groups(h, pages):
     old = mk(CASE1_OLDS[0])
     token = dup(CASE1_NEW, [old])
@@ -221,7 +218,6 @@ def test_table_draws_the_server_rows_and_groups(h, pages):
     assert groups == [["diff", "Khác nhau · 4"], ["same", "Giống nhau hoặc thiếu tin · 7"]], groups
 
 
-@XF
 def test_empty_side_reads_a_dash_and_is_not_coloured(h, pages):
     old = mk(CASE1_OLDS[0])            # area 100, no floor; the new post: floor 4, no area
     token = dup(CASE1_NEW, [old])
@@ -234,7 +230,6 @@ def test_empty_side_reads_a_dash_and_is_not_coloured(h, pages):
     assert not any(c[2] for c in cells), cells
 
 
-@XF
 def test_page_does_not_recompute_the_groups(h, pages):
     """The server says district differs (it does not, really): the page must follow the server."""
     old = mk(CASE1_OLDS[0])
@@ -261,7 +256,6 @@ def test_page_does_not_recompute_the_groups(h, pages):
 
 
 # =============================================================== 3. raw texts (D3)
-@XF
 def test_both_raw_texts_are_folded(h, pages):
     old = mk(CASE1_OLDS[0])
     token = dup(CASE1_NEW, [old])
@@ -274,7 +268,6 @@ def test_both_raw_texts_are_folded(h, pages):
 
 
 # =============================================================== 4. several old homes (D4)
-@XF
 def test_pick_the_second_old_home_and_update_it(h, pages):
     olds = [mk(rec) for rec in CASE2_OLDS]
     token = dup(CASE2_NEW, olds)
@@ -298,7 +291,6 @@ def test_pick_the_second_old_home_and_update_it(h, pages):
     assert after[1] > before[1] and after[0] == before[0] and after[2] == before[2], (before, after)
 
 
-@XF
 def test_one_old_home_shows_no_pick_cards(h, pages):
     old = mk(CASE1_OLDS[0])
     token = dup(CASE1_NEW, [old])
@@ -309,7 +301,6 @@ def test_one_old_home_shows_no_pick_cards(h, pages):
 
 
 # =============================================================== 5. duplicate draft (D5)
-@XF
 def test_duplicate_draft_uses_the_same_compare_block(h, pages):
     old = mk(CASE1_OLDS[0])
     street = db.get_listing(old)["parsed"].get("street")

@@ -145,7 +145,6 @@ def test_guard_update_second_pick_updates_only_that_home(h):
 
 
 # =============================================================== 1. photos of both posts (D1, D6)
-@XF
 def test_new_and_old_photos_both_come_back(h):
     old = mk(h, CASE1_OLDS[0])
     token, _ = dup(h, CASE1_NEW, [old])
@@ -160,7 +159,6 @@ def test_new_and_old_photos_both_come_back(h):
     assert olds[0].get("photo_count") == CASE1_OLDS[0]["photos"], olds[0]
 
 
-@XF
 def test_without_a_photo_token_no_photo_url_is_made(h):
     old = mk(h, CASE1_OLDS[0])
     token, _ = dup(h, CASE1_NEW, [old])
@@ -169,7 +167,6 @@ def test_without_a_photo_token_no_photo_url_is_made(h):
     assert olds[0].get("thumbs") == [] and olds[0].get("photo_count") == CASE1_OLDS[0]["photos"], olds[0]
 
 
-@XF
 def test_old_kept_post_shows_its_held_photos(h):
     kept = h.kept_text(text=CASE1_OLDS[0]["raw"], photos=("k1", "k2", "k3"))
     token, _ = dup(h, CASE1_NEW, [kept])
@@ -179,7 +176,6 @@ def test_old_kept_post_shows_its_held_photos(h):
     assert len(thumbs) == 3 and all(TG_URL.search(u or "") for u in thumbs), thumbs
 
 
-@XF
 def test_another_brokers_old_home_is_left_out_entirely(h):
     foreign = mk(h, CASE2_OLDS[1], uid=OTHER)
     mine = mk(h, CASE2_OLDS[0])
@@ -196,7 +192,6 @@ def test_another_brokers_old_home_is_left_out_entirely(h):
 
 
 # =============================================================== 2. compare table (D2)
-@XF
 def test_case1_rows_pins_then_differences_then_the_rest(h):
     old = mk(h, CASE1_OLDS[0])
     token, _ = dup(h, CASE1_NEW, [old])
@@ -215,7 +210,6 @@ def test_case1_rows_pins_then_differences_then_the_rest(h):
     assert entry.get("diff_count") == 4 and entry.get("same_count") == 7, entry
 
 
-@XF
 def test_one_side_empty_is_never_a_difference(h):
     old = mk(h, CASE1_OLDS[0])                       # area 100 m2, no floor
     token, _ = dup(h, CASE1_NEW, [old])              # floor 4, no area
@@ -226,7 +220,6 @@ def test_one_side_empty_is_never_a_difference(h):
         assert by[key]["differs"] is False and by[key]["group"] == "same", by[key]
 
 
-@XF
 def test_pinned_price_row_marks_a_difference_but_stays_pinned(h):
     old = mk(h, CASE1_OLDS[0])
     token, _ = dup(h, CASE1_NEW, [old])
@@ -239,7 +232,6 @@ def test_pinned_price_row_marks_a_difference_but_stays_pinned(h):
     assert all(by[k]["differs"] is False for k in same), same
 
 
-@XF
 def test_address_contained_in_the_other_is_a_supplement(h):
     old = mk(h, CASE1_OLDS[0])                       # street + ward
     token, _ = dup(h, CASE1_NEW, [old])              # ward only
@@ -249,7 +241,6 @@ def test_address_contained_in_the_other_is_a_supplement(h):
     assert row["differs"] is False and row["group"] == "pin", row
 
 
-@XF
 def test_address_letter_case_does_not_make_a_difference(h):
     old = mk(h, CASE2_NEW)                                       # The Monarchy, An Hải
     token, new_id = dup(h, CASE2_NEW, [old])
@@ -268,7 +259,6 @@ def test_address_letter_case_does_not_make_a_difference(h):
     assert row["differs"] is False, row
 
 
-@XF
 def test_different_addresses_are_a_difference(h):
     old = mk(h, CASE2_OLDS[0])                       # Núi Thành
     token, _ = dup(h, CASE2_NEW, [old])              # The Monarchy, An Hải
@@ -279,7 +269,6 @@ def test_different_addresses_are_a_difference(h):
     assert "address" in (d.get("diff") or []), d.get("diff")
 
 
-@XF
 def test_address_label_is_vietnamese(h):
     old = mk(h, CASE1_OLDS[0])
     token, _ = dup(h, CASE1_NEW, [old])
@@ -290,7 +279,6 @@ def test_address_label_is_vietnamese(h):
 
 
 # =============================================================== 3. status, date, raw texts (D3)
-@XF
 @pytest.mark.parametrize("status,label", [
     ("submitted", "Đang đăng"), ("active", "Đang đăng"), ("rented", "Đã thuê"),
     ("negotiating", "Đang thương lượng"), ("deposited", "Đã cọc"),
@@ -303,7 +291,6 @@ def test_old_status_label(h, status, label):
     assert entry.get("status") == status and entry.get("status_label") == label, entry
 
 
-@XF
 def test_old_date_is_the_vietnam_posting_date(h):
     # 2026-11-10 18:30 UTC = 11/11 01:30 in Vietnam, still 10/11 on a Calgary host (rule R12).
     created = _dt.datetime(2026, 11, 10, 18, 30, tzinfo=_dt.timezone.utc).timestamp()
@@ -327,7 +314,6 @@ def _split_day_moment():
     return now
 
 
-@XF
 def test_new_post_carries_its_vietnam_date(h):
     old = mk(h, CASE1_OLDS[0])
     token, new_id = dup(h, CASE1_NEW, [old])
@@ -339,7 +325,6 @@ def test_new_post_carries_its_vietnam_date(h):
     assert d["new"].get("date_label") == want, (d["new"].get("date_label"), want)
 
 
-@XF
 def test_both_raw_texts_reach_the_owner_unmasked(h):
     old = mk(h, CASE1_OLDS[0])
     token, new_id = dup(h, CASE1_NEW, [old])
@@ -350,7 +335,6 @@ def test_both_raw_texts_reach_the_owner_unmasked(h):
 
 
 # =============================================================== 4. several old homes (D4)
-@XF
 def test_three_old_homes_each_with_its_own_comparison(h):
     olds_ids = [mk(h, rec) for rec in CASE2_OLDS]
     token, _ = dup(h, CASE2_NEW, olds_ids)
@@ -367,7 +351,6 @@ def test_three_old_homes_each_with_its_own_comparison(h):
     assert d["old"]["id"] == olds_ids[0] and d.get("diff") == olds[0].get("diff"), d.get("diff")
 
 
-@XF
 def test_api_passes_the_comparison_through(h):
     olds_ids = [mk(h, rec) for rec in CASE2_OLDS]
     token, _ = dup(h, CASE2_NEW, olds_ids)
@@ -381,7 +364,6 @@ def test_api_passes_the_comparison_through(h):
 
 
 # =============================================================== 5. the duplicate draft (D5)
-@XF
 def test_duplicate_draft_uses_the_same_comparison(h):
     old = mk(h, CASE1_OLDS[0])
     street = db.get_listing(old)["parsed"].get("street")

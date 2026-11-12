@@ -230,6 +230,125 @@ def _readable(parsed):
     return {key: parsed.get(key) for key in keys if parsed.get(key) not in (None, "", [])}
 
 
+# DUPCMP 12/11/2026: the compare table is computed here, once, for bot and web.
+COMPARE_FIELDS = ("price_vnd", "address", "district", "bedrooms", "bathrooms", "property_type",
+                  "area_m2", "floor_number", "furnishing", "available_from", "deposit_months",
+                  "min_lease_months", "pet_policy")
+PINNED_FIELDS = ("price_vnd", "address")
+_STATUS_LABELS = {
+    "submitted": "Đang đăng", "active": "Đang đăng", "rented": "Đã thuê",
+    "negotiating": "Đang thương lượng", "deposited": "Đã cọc", "draft": "Nháp",
+    "pending_info": "Nháp", "expired": "Hết hạn", "uncertain": "Chưa xác nhận",
+}
+_KEPT_POST_LABEL = "Bài chờ ảnh"
+
+
+def _empty(value):
+    return value is None or value == "" or value == []
+
+
+def _fold(text):
+    import unicodedata
+    text = unicodedata.normalize("NFD", str(text or "").lower().replace("đ", "d"))
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "Mn")
+    return " ".join(text.split())
+
+
+def _address_of(parsed):
+    parts = [str(parsed.get("building_name") or "").strip(),
+             ("căn " + str(parsed.get("unit_number")).strip()) if parsed.get("unit_number") else "",
+             str(parsed.get("street") or "").strip(), str(parsed.get("ward") or "").strip()]
+    return ", ".join(part for part in parts if part)
+
+
+def _same_value(key, new, old):
+    if key == "address":
+        a, b = _fold(new), _fold(old)
+        return a in b or b in a
+    if (isinstance(new, (int, float)) and isinstance(old, (int, float))
+            and not isinstance(new, bool) and not isinstance(old, bool)):
+        return float(new) == float(old)
+    return new == old
+
+
+def compare_rows(new_parsed, old_parsed, labels=None):
+    """The compare table for one new post against one old home (spec DUPCMP section 1).
+    Rows: pinned first, then the differences, then the rest, each in COMPARE_FIELDS order."""
+    new_parsed, old_parsed = new_parsed or {}, old_parsed or {}
+    rows = []
+    for key in COMPARE_FIELDS:
+        if key == "address":
+            new, old = _address_of(new_parsed) or None, _address_of(old_parsed) or None
+        else:
+            new, old = new_parsed.get(key), old_parsed.get(key)
+            new = None if _empty(new) else new
+            old = None if _empty(old) else old
+        differs = new is not None and old is not None and not _same_value(key, new, old)
+        group = "pin" if key in PINNED_FIELDS else ("diff" if differs else "same")
+        label = (labels or {}).get(key) or ("Địa chỉ" if key == "address"
+                                            else listing_rules.listing_field_label(key))
+        rows.append({"key": key, "label": label, "new": new, "old": old,
+                     "differs": differs, "group": group})
+    return ([r for r in rows if r["group"] == "pin"] + [r for r in rows if r["group"] == "diff"]
+            + [r for r in rows if r["group"] == "same"])
+
+
+def _date_label(ts):
+    if not ts:
+        return ""
+    from db import vntime
+    return vntime.fmt(ts, "%d/%m")
+
+
+def _compare_fields(parsed):
+    out = _readable(parsed)
+    for key in ("area_m2", "floor_number", "deposit_months", "min_lease_months"):
+        if not _empty(parsed.get(key)):
+            out[key] = parsed.get(key)
+    address = _address_of(parsed)
+    if address:
+        out["address"] = address
+    return out
+
+
+def _olds(broker_id, old_ids, new_parsed, labels, now, token):
+    """One entry per old record this broker owns, in old_ids order (foreign ones left out)."""
+    out = []
+    for old_id in old_ids or []:
+        rec = _old_record(broker_id, old_id, now)
+        if not rec:
+            continue
+        is_hold = str(old_id).startswith("pd:")
+        parsed = _parsed_of(rec)
+        if is_hold:
+            count = len(rec.get("photo_file_ids") or [])
+            thumbs = _held_thumbs("hold", old_id, count, broker_id, token)
+            status, status_label = "hold", _KEPT_POST_LABEL
+        else:
+            count = listing_photos.photo_count(listing_photos.list_entries(rec))
+            thumbs = _listing_thumbs(rec, broker_id, token)
+            status = rec.get("status")
+            status_label = _STATUS_LABELS.get(status, "")
+        rows = compare_rows(new_parsed, parsed, labels)
+        out.append({
+            "id": old_id, "kind": "hold" if is_hold else "listing", "title": _label(rec),
+            "status": status, "status_label": status_label,
+            "date_label": _date_label(rec.get("created_at")),
+            "photo_count": count, "thumbs": thumbs, "raw_text": rec.get("raw_text") or "",
+            "fields": _compare_fields(parsed), "rows": rows,
+            "diff": [r["key"] for r in rows if r["differs"]],
+            "diff_count": sum(1 for r in rows if r["group"] == "diff"),
+            "same_count": sum(1 for r in rows if r["group"] == "same")})
+    return out
+
+
+def _new_block(post, new_parsed, item):
+    return {"title": _label(post), "fields": _readable(new_parsed),
+            "photo_count": item["photo_count"], "thumbs": list(item["thumbs"]),
+            "raw_text": (post or {}).get("raw_text") or "",
+            "date_label": _date_label(item.get("received_at"))}
+
+
 def stray_candidates(broker_id, hold, now=None, limit=3):
     """Where a loose photo could go: the bot's guess first, at most three."""
     now = _now(now)
@@ -283,19 +402,14 @@ def get_item(broker_id, kind, raw_id, now=None, photo_token=None):
     elif kind == "dup":
         hold = dupupdate.get_duplicate_hold(broker_id, raw_id) or {}
         post = _dup_post(hold, broker_id, now) if hold else None
-        old_id = (hold.get("old_ids") or [None])[0]
-        old = _old_record(broker_id, old_id, now)
-        new_parsed, old_parsed = _parsed_of(post), _parsed_of(old)
-        item["new"] = {"title": _label(post), "fields": _readable(new_parsed),
-                       "photo_count": item["photo_count"]}
-        item["old"] = ({"id": old_id, "title": _label(old), "fields": _readable(old_parsed),
-                        "kind": "hold" if str(old_id).startswith("pd:") else "listing"}
-                       if old else {"id": old_id, "title": "", "fields": {}})
+        new_parsed = _parsed_of(post)
+        olds = _olds(broker_id, hold.get("old_ids"), new_parsed, item["labels"], now, photo_token)
+        item["new"] = _new_block(post, new_parsed, item)
+        item["olds"] = olds
+        item["old"] = ({k: olds[0][k] for k in ("id", "title", "fields", "kind", "status")}
+                       if olds else {"id": None, "title": "", "fields": {}})
         item["old_ids"] = list(hold.get("old_ids") or [])
-        item["diff"] = [key for key in DIFF_FIELDS
-                        if new_parsed.get(key) not in (None, "", [])
-                        and old_parsed.get(key) not in (None, "", [])
-                        and new_parsed.get(key) != old_parsed.get(key)]
+        item["diff"] = list(olds[0]["diff"]) if olds else []
     elif kind == "draft":
         row = db.get_listing(raw_id) or {}
         missing = listing_rules.missing_required_fields(row, allow_legacy_pet_friendly=True)
@@ -304,16 +418,18 @@ def get_item(broker_id, kind, raw_id, now=None, photo_token=None):
         match = draft_match(broker_id, row)
         old = _old_record(broker_id, match["old_ids"][0], now) if match else None
         new_parsed, old_parsed = _parsed_of(row), _parsed_of(old)
-        item["new"] = {"title": _label(row), "fields": _readable(new_parsed),
-                       "photo_count": item["photo_count"]}
+        item["new"] = _new_block(row, new_parsed, item)
+        item["olds"] = (_olds(broker_id, match["old_ids"], new_parsed, item["labels"], now, photo_token)
+                        if match else [])
         item["old"] = ({"id": old["id"], "title": _label(old), "fields": _readable(old_parsed),
                         "kind": "listing", "status": old.get("status")} if old else None)
         item["old_ids"] = list(match["old_ids"]) if old else []
         item["match_by"] = match["match_by"] if old else None
-        item["diff"] = [key for key in DIFF_FIELDS
-                        if new_parsed.get(key) not in (None, "", [])
-                        and old_parsed.get(key) not in (None, "", [])
-                        and new_parsed.get(key) != old_parsed.get(key)]
+        item["diff"] = (list(item["olds"][0]["diff"]) if item["olds"] else
+                        [key for key in DIFF_FIELDS
+                         if new_parsed.get(key) not in (None, "", [])
+                         and old_parsed.get(key) not in (None, "", [])
+                         and new_parsed.get(key) != old_parsed.get(key)])
     return item
 
 

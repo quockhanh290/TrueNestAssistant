@@ -41,8 +41,8 @@
     return UI.addressText(vi || ERR[code] || 'Chưa làm được, thử lại giúp em nhé.');
   }
   var VALUE = {
-    furnishing: { full: 'Đầy đủ', basic: 'Cơ bản', none: 'Không nội thất' },
-    pet_policy: { allowed: 'Cho nuôi', not_allowed: 'Không nuôi', negotiable: 'Thương lượng' },
+    furnishing: { full: 'Đầy đủ', basic: 'Cơ bản', partial: 'Cơ bản', none: 'Không nội thất', empty: 'Không nội thất' },
+    pet_policy: { allowed: 'Cho nuôi', not_allowed: 'Không nuôi', negotiable: 'Thương lượng', small_only: 'Thú nhỏ', ask: 'Hỏi chủ' },
     property_type: { apartment: 'Căn hộ', house: 'Nhà nguyên căn', studio: 'Studio', villa: 'Villa', room: 'Phòng' }
   };
   function fmtValue(key, value) {
@@ -128,21 +128,74 @@
       return UI.row({ label: (labels || {})[key] || key, val: fmtValue(key, fields[key]), plain: true });
     }).join('') + '</div>';
   }
-  function compare(item) {
-    var labels = item.labels || {};
-    var oldFields = item.old && item.old.fields || {}, newFields = item.new && item.new.fields || {};
-    var keys = Object.keys(newFields).concat(Object.keys(oldFields).filter(function (k) { return !(k in newFields); }));
-    var head = '<div class="cx-cmp" data-cx-compare><div class="cx-cmp__h"></div><div class="cx-cmp__h">Tin mới</div><div class="cx-cmp__h">Tin cũ</div>';
-    return head + keys.map(function (k) {
-      var diff = String(newFields[k] == null ? '' : newFields[k]) !== String(oldFields[k] == null ? '' : oldFields[k]);
-      return '<div class="cx-cmp__k">' + esc(labels[k] || k) + '</div><div' + (diff ? ' class="is-diff"' : '') + '>' + esc(fmtValue(k, newFields[k])) +
-        '</div><div' + (diff ? ' class="is-diff"' : '') + '>' + esc(fmtValue(k, oldFields[k])) + '</div>';
+  /* DUPCMP 12/11: the server decides which rows differ and how they group; this only draws them. */
+  var UNIT = { area_m2: ' m²', deposit_months: ' tháng', min_lease_months: ' tháng' };
+  function cellText(key, value) {
+    if (value == null || value === '') return '';
+    if (key === 'address') return String(value);
+    return fmtValue(key, value) + (UNIT[key] || '');
+  }
+  function cell(row, who) {
+    var text = cellText(row.key, row[who]);
+    if (!text) return '<div data-cx-cell="' + who + '" class="dc-miss">—</div>';
+    return '<div data-cx-cell="' + who + '" class="' + (row.differs ? 'is-diff ' : '') + (/^(price_vnd|area_m2|floor_number|bedrooms|bathrooms|deposit_months|min_lease_months|available_from)$/.test(row.key) ? 'dc-num' : '') + '">' + esc(text) + '</div>';
+  }
+  function strip(who, label, list, count) {
+    if (!list.length) return '<p class="dc-note">' + (count ? 'Ảnh chưa hiện được.' : 'Chưa có ảnh.') + '</p>';
+    return '<div class="dc-strip">' + list.map(function (u, i) {
+      return '<button type="button" class="dc-th" data-zoom="' + esc(u) + '" data-cap="' + esc(label + ' · ảnh ' + (i + 1) + '/' + list.length) + '" aria-label="Phóng to ảnh ' + (i + 1) + '"><img src="' + esc(u) + '" alt="" loading="lazy"></button>';
     }).join('') + '</div>';
+  }
+  function photoRows(d, od) {
+    var nw = d.new || {};
+    var newCount = nw.photo_count != null ? nw.photo_count : (nw.thumbs || []).length;
+    var oldPill = od.status_label ? '<span class="tn-pill ' + (od.status === 'rented' ? 'tn-s-rented' : (od.status === 'hold' || od.status === 'draft' || od.status === 'pending_info' || od.status === 'expired' || od.status === 'uncertain' ? 'tn-s-soon' : 'tn-s-open')) + '">' + esc(od.status_label) + '</span>' : '';
+    return '<div class="tn-card dc-ph" data-cx-photos>' +
+      '<div class="dc-ph__row" data-cx-photorow="new"><div class="dc-ph__h"><b>Tin mới</b><span class="dc-mut">' + esc(newCount + ' ảnh' + (nw.date_label ? ' · ' + nw.date_label : '')) + '</span></div>' + strip('new', 'Tin mới', nw.thumbs || [], newCount) + '</div>' +
+      '<div class="dc-ph__row" data-cx-photorow="old"><div class="dc-ph__h"><b>Tin cũ</b>' + oldPill + '<span class="dc-mut">' + esc((od.photo_count != null ? od.photo_count : (od.thumbs || []).length) + ' ảnh' + (od.date_label ? ' · đăng ' + od.date_label : '')) + '</span></div>' + strip('old', 'Tin cũ', od.thumbs || [], od.photo_count) + '</div></div>';
+  }
+  function pickCards(olds, pickedId) {
+    return '<div class="dc-pick__h">Tin mới giống ' + olds.length + ' căn cũ, chọn căn để so</div><div class="dc-pick" role="radiogroup" aria-label="Căn cũ để so">' +
+      olds.map(function (o) {
+        var f = o.fields || {}, on = String(o.id) === String(pickedId);
+        return '<button type="button" class="dc-chip' + (on ? ' is-on' : '') + '" role="radio" aria-checked="' + on + '" data-cx-old="' + esc(o.id) + '"><b>' + esc(f.price_vnd != null ? (UI.fmtPrice(f.price_vnd) || f.price_vnd) : 'Chưa có giá') + '</b>' +
+          '<span>' + esc(f.address || f.district || 'Chưa có địa chỉ') + '</span>' +
+          '<span>' + esc([fmtValue('property_type', f.property_type), f.bedrooms != null ? f.bedrooms + 'PN' : '', o.status_label].filter(function (x) { return x && x !== '-'; }).join(' · ')) + '</span></button>';
+      }).join('') + '</div>';
+  }
+  function compareBlock(d, od) {
+    var rows = od.rows || [], html = '', seen = {};
+    html += '<div class="dc-cmp"><div class="cx-cmp" data-cx-compare><div class="cx-cmp__h"></div><div class="cx-cmp__h">Tin mới</div><div class="cx-cmp__h">Tin cũ<span class="dc-cmp__sub">' + esc(od.status_label || '') + '</span></div>';
+    rows.forEach(function (r) {
+      if (r.group === 'diff' && !seen.diff && od.diff_count > 0) { seen.diff = 1; html += '<div class="dc-sec is-diff" data-cx-group="diff"><b>Khác nhau · ' + od.diff_count + '</b></div>'; }
+      if (r.group === 'same' && !seen.same && od.same_count > 0) { seen.same = 1; html += '<div class="dc-sec" data-cx-group="same"><b>Giống nhau hoặc thiếu tin · ' + od.same_count + '</b></div>'; }
+      html += '<div class="cx-cmp__r" data-cx-row="' + esc(r.key) + '"><div class="cx-cmp__k">' + esc(r.label || r.key) + '</div>' + cell(r, 'new') + cell(r, 'old') + '</div>';
+    });
+    html += '</div></div><p class="dc-note">Dấu — là tin đó không ghi mục này. Chỉ mục có ở cả hai tin mà khác nhau mới tô màu.</p>';
+    html += '<details class="dc-raw" data-cx-raw="new"><summary>Chữ gốc của tin mới</summary><p class="cx-quote">' + esc(d.new && d.new.raw_text || '') + '</p></details>';
+    html += '<details class="dc-raw" data-cx-raw="old"><summary>Chữ gốc của tin cũ</summary><p class="cx-quote">' + esc(od.raw_text || '') + '</p></details>';
+    return html;
+  }
+  /* The whole compare section for the duplicate screen and the duplicate draft. */
+  function comparison(d, pickedId) {
+    var olds = d.olds || [];
+    if (!olds.length) return photoGrid(d, 'Ảnh tin mới');
+    var od = olds[0];
+    olds.forEach(function (o) { if (String(o.id) === String(pickedId)) od = o; });
+    return (olds.length > 1 ? pickCards(olds, od.id) : '') + photoRows(d, od) + compareBlock(d, od);
+  }
+  function lightbox(src, cap) {
+    var box = document.createElement('div');
+    box.className = 'dc-lb is-on'; box.setAttribute('data-cx-lightbox', '');
+    box.innerHTML = '<button type="button" class="dc-lb__x" data-lb-close aria-label="Đóng">×</button><img alt="" src="' + esc(src) + '"><p>' + esc(cap || '') + '</p>';
+    box.addEventListener('click', function () { if (box.parentNode) box.parentNode.removeChild(box); });
+    document.body.appendChild(box);
+    return box;
   }
 
   App.route('/canxem/:kind/:id', 'Chi tiết', function (ctx) {
     var kind = ctx.params.kind, id = ctx.params.id;
-    var data = null, picked = '', busy = false, text = '', alive = true;
+    var data = null, picked = '', pickedOld = '', busy = false, text = '', alive = true, zoomed = null;
     watchImages(ctx.el);
     ctx.el.innerHTML = '<main class="cx-page" data-canxem-detail data-kind="' + esc(kind) + '"><div data-cx-body></div></main>';
     var body = ctx.el.querySelector('[data-cx-body]');
@@ -176,6 +229,12 @@
       if (res && res.open) App.replace(res.open); else App.back();
     }
 
+    function pickedOldEntry(d) {
+      var olds = d.olds || [], found = olds[0] || null;
+      olds.forEach(function (o) { if (String(o.id) === String(pickedOld)) found = o; });
+      return found;
+    }
+    function pickedOldId(d) { var o = pickedOldEntry(d); return o ? o.id : (d.old && d.old.id); }
     function view(d) {
       data = d;
       var meta = KIND[kind] || KIND.draft, late = d.expiring_soon;
@@ -199,13 +258,15 @@
           }).join('') + '</div>' : '<p class="tn-hint cx-sum">Chưa có căn hay bài nào để ghép. Chọn Tạo tin mới để giữ ảnh chờ chữ.</p>');
       } else if (kind === 'dup') {
         var oldId = d.old && d.old.id, oldKind = d.old && d.old.kind;
-        inner = '<p class="cx-ask">Tin này giống một tin đã có</p>' + photoGrid(d, 'Ảnh tin mới') + compare(d) +
+        var po = pickedOldEntry(d);
+        if (po) { oldId = po.id; oldKind = po.kind; }
+        inner = '<p class="cx-ask">Tin này giống một tin đã có</p>' + comparison(d, pickedOld) +
           (oldId && oldKind === 'listing' ? '<a class="cx-link" href="/v2/listings/' + esc(oldId) + '" data-go="/listings/' + esc(oldId) + '">Xem tin cũ ›</a>' : '');
       } else if (d.old) {
         var oldDraft = d.old.status === 'draft' || d.old.status === 'pending_info';
         inner = '<p class="cx-ask">' + (oldDraft ? 'Căn nháp này giống một nháp khác' : 'Căn nháp này giống một căn đã có') + '</p>' +
-          photoGrid(d, 'Ảnh căn nháp') + compare(d) +
-          (oldDraft ? '' : '<a class="cx-link" href="/v2/listings/' + esc(d.old.id) + '" data-go="/listings/' + esc(d.old.id) + '">Xem căn cũ ›</a>');
+          comparison(d, pickedOld) +
+          (oldDraft ? '' : '<a class="cx-link" href="/v2/listings/' + esc(pickedOldId(d)) + '" data-go="/listings/' + esc(pickedOldId(d)) + '">Xem căn cũ ›</a>');
       } else {
         var miss = d.missing || [];
         inner = '<div class="tn-card cx-card"><h3>' + esc(d.title) + '</h3><p>' + (miss.length ? 'Còn thiếu ' + miss.length + ' mục trước khi lưu.' : 'Đủ thông tin, mở form để xác nhận.') + '</p></div>' + photoGrid(d, 'Ảnh của căn') +
@@ -216,6 +277,19 @@
     function bind() {
       Array.prototype.forEach.call(body.querySelectorAll('[data-cand]'), function (b) {
         b.addEventListener('click', function () { picked = b.getAttribute('data-cand'); PF.haptic.select(); body.innerHTML = view(data); bind(); App.refreshChrome(); });
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('[data-cx-old]'), function (b) {
+        b.addEventListener('click', function () {
+          pickedOld = b.getAttribute('data-cx-old'); PF.haptic.select();
+          var host = document.scrollingElement || document.documentElement, y = host.scrollTop;
+          body.innerHTML = view(data); bind(); App.refreshChrome(); host.scrollTop = y;
+        });
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('[data-zoom]'), function (b) {
+        b.addEventListener('click', function () {
+          if (zoomed && zoomed.parentNode) zoomed.parentNode.removeChild(zoomed);
+          zoomed = lightbox(b.getAttribute('data-zoom'), b.getAttribute('data-cap'));
+        });
       });
       var box = body.querySelector('[data-cx-text]');
       if (box) box.addEventListener('input', function () { text = box.value; App.refreshChrome(); });
@@ -243,7 +317,7 @@
             onClick: function () { run('keep', {}, '', openListing); } },
           main: { text: intoDraft ? 'Gộp vào nháp kia' : 'Cập nhật căn cũ', loading: busy,
             onClick: function () {
-              run('update', { old_id: data.old.id }, '', function (res) {
+              run('update', { old_id: pickedOldId(data) }, '', function (res) {
                 if (res && res.conflicts) UI.toast('Có ' + res.conflicts + ' mục khác nhau, em để ' + UI.address() + ' chọn Đổi hay Giữ.');
                 openListing(res);
               });
@@ -276,9 +350,9 @@
       }
       return {
         secondary: { text: 'Vẫn tạo tin mới', loading: busy, onClick: function () { ask('Giữ tin này làm tin mới, không gộp vào tin cũ?', 'new', {}, '', openListing); } },
-        main: { text: 'Cập nhật căn cũ', loading: busy, onClick: function () { run('update', { old_id: data.old && data.old.id }, '', openListing); } }
+        main: { text: 'Cập nhật căn cũ', loading: busy, onClick: function () { run('update', { old_id: pickedOldId(data) }, '', openListing); } }
       };
     }
-    return { buttons: buttons, destroy: function () { alive = false; } };
+    return { buttons: buttons, destroy: function () { alive = false; if (zoomed && zoomed.parentNode) zoomed.parentNode.removeChild(zoomed); } };
   });
 })(window);
