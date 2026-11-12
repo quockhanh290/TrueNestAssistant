@@ -63,8 +63,8 @@ Trong `renter_offers.py` thêm một bước sau `_broker_rows`: lấy mọi b�
 - **D4** Đánh dấu/"Xin xem"/đặt lịch trên trang đề xuất đi tới **môi giới của bản đang hiện** (giá thấp nhất); MG kia
   không nhận shortlist. Khác kho (kho gửi tất cả) — xem câu hỏi Q2.
 - **D5** Bản đã nằm trong shortlist hoặc lịch `booked` của khách được **ghim** làm bản hiện của nhóm (không đổi môi giới
-  dưới tay khách khi MG khác gửi rẻ hơn sau). Chưa có test (chờ Q3).
-- **D6** Khoá căn của bản ẩn (link cũ trong tin bot) mở `home_page` của **bản hiện** cùng nhóm; không 404. Chưa có test.
+  dưới tay khách khi MG khác gửi rẻ hơn sau). Test: shortlisted_copy_stays_shown.
+- **D6** Khoá căn của bản ẩn (link cũ trong tin bot) mở `home_page` của **bản hiện** cùng nhóm; không 404. Test: old_link_to_a_hidden_copy.
 - Không đổi khoá căn (`_opaque_code(rid,'home',listing_id)`) của bản hiện; không lộ trường môi giới mới nào.
 
 ### 3.3 Thứ tự làm và phối hợp
@@ -78,7 +78,7 @@ Trong `renter_offers.py` thêm một bước sau `_broker_rows`: lấy mọi b�
 `renter_hub.py` (đọc `offer_stats`/`offers_page`, không cần sửa), `db/same_unit.py`, `renter_notify.py`, `webapp/*`.
 R26: chạy `tests/acceptance/{kho,compare,cb3,cb2b,c2,contactlog,offerdedup}` và mọi test nhắc renter_offers/renter_stock.
 
-## 5. Test chấp nhận (gốc c942794: 8 xanh / 10 đỏ strict xfail, đỏ đúng AssertionError)
+## 5. Test chấp nhận (gốc c942794: 8 xanh / 12 đỏ strict xfail, đỏ đúng AssertionError)
 | Test | Mục | Gốc |
 |---|---|---|
 | test_kho_real_photos: one_real_home…, xin_xem_reaches_both…, two_different…, one_broker…, cooled_down… | K1 | xanh |
@@ -88,6 +88,7 @@ R26: chạy `tests/acceptance/{kho,compare,cb3,cb2b,c2,contactlog,offerdedup}` v
 | …hub_count_and_new_count…, …seen_home_sent_again…not_new | D2 | đỏ |
 | …skipping_the_shown_copy…, …skipped_from_one_broker_stays_hidden… | D3 | đỏ |
 | …shortlisting_the_home_goes_to_the_lowest_price_broker_only | D4 | đỏ |
+| …shortlisted_copy_stays_shown… (Q3), …old_link_to_a_hidden_copy… (D6) | D5, D6 | đỏ |
 | edge_two_different_homes…, edge_one_broker…, edge_a_banned_brokers_cheaper_copy… | canh | xanh |
 Lệnh: TEMP/TMP/BOT_DB_PATH vào thư mục mới, `python -m pytest tests/acceptance/offerdedup -q -p no:cacheprovider`
 (E2E_RID_PHOTOS nếu ảnh không ở `D:\TrueNest\TrueNestAssistant\photos`).
@@ -99,16 +100,19 @@ Lệnh: TEMP/TMP/BOT_DB_PATH vào thư mục mới, `python -m pytest tests/acce
 - M4 "mới" lấy `joined_at` muộn nhất → đỏ seen_home_sent_again_not_new.
 - M5 skip chỉ ẩn đúng bản bị skip → đỏ skipped_from_one_broker_stays_hidden.
 - M6 bỏ ưu tiên bản sống → đỏ gone_cheaper_copy.
+- M8 bỏ ghim bản đã đánh dấu → đỏ shortlisted_copy_stays_shown.
+- M9 home_page trả 404 cho khoá bản ẩn → đỏ old_link_to_a_hidden_copy.
 - M7 gộp cả hai tin của cùng một MG → đỏ edge_one_broker (offers) và one_broker_two_listings (kho).
 
 ## 7. Không được xảy ra
 - Hai căn khác ảnh bị gộp; một môi giới duy nhất thấy trang đổi; bản của MG bị khoá là bản hiện hoặc nhận "Xin xem".
 - Đổi khoá căn đang hiện; lộ tên/SĐT/id môi giới bản ẩn; kho đổi kết quả cho ca không có MG bị khoá.
 
-## 8. Mặc định cần Khanh xác nhận
-- Q1 (D3): khách bỏ qua bản MG A → bản MG B cùng căn cũng ẩn. Mặc định: ẩn.
-- Q2 (D4): trên trang đề xuất "Xin xem"/đánh dấu chỉ tới MG giá thấp nhất; ở kho thì tới mọi MG (quyết 5/11). Hai trang
-  khác nhau — giữ khác, hay trang đề xuất cũng gửi tới mọi MG có căn? Mặc định: chỉ MG đang hiện.
-- Q3 (D5): khách đã đánh dấu/đặt lịch với MG A, sau đó MG B gửi cùng căn rẻ hơn — giữ A (mặc định) hay đổi sang B?
-- Q4 (D2): MG khác gửi lại căn khách đã xem với giá rẻ hơn — không tính "mới" (mặc định), hay báo vì giá giảm?
-- Q5 (K1 mới): MG bị khoá tài khoản vẫn hiện ở kho và nhận "Xin xem" — sửa ở lượt này (mặc định) được không?
+## 8. Đã quyết (Khanh, popup 12/11 — đúng các mặc định)
+- Q1 (D3): khách Bỏ qua bản MG A → bản MG B cùng căn cũng ẩn, kể cả B gửi sau và rẻ hơn.
+- Q2 (D4): trên trang đề xuất, "Xin xem"/đánh dấu chỉ tới MG đang hiện (giá thấp nhất); kho vẫn gửi mọi MG (5/11).
+- Q3 (D5): khách đã đánh dấu/đặt lịch với A → giữ bản A là bản hiện khi B gửi rẻ hơn sau.
+  Test: `test_a_shortlisted_copy_stays_shown_when_a_cheaper_copy_arrives`.
+- Q4 (D2): MG khác gửi lại căn khách đã xem (kể cả rẻ hơn) không tính "mới".
+- Q5 (3.1): sửa luôn MG bị khoá ở kho, cùng định nghĩa với trang đề xuất (`spam_strikes.banned`, db/renter.py:618).
+- D6: khoá cũ của bản bị ẩn mở bản đang hiện, không 404. Test: `test_old_link_to_a_hidden_copy_opens_the_shown_copy`.

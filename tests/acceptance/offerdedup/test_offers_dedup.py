@@ -201,3 +201,46 @@ def test_edge_a_banned_brokers_cheaper_copy_is_never_the_shown_one(app, rw):
     status, body = app.call("POST", OFFERS + rid + "/shortlist", uid=RENTER_TG, body={"keys": [shown[0]["key"]]})
     assert status == 200, (status, body)
     assert [(r["broker_id"], r["listing_id"]) for r in rw.shortlist(rid)] == [(L, a)]
+
+
+# ---- D5 / Q3 (Khanh 12/11): a copy the renter already ticked stays the shown copy ----------------------------------
+
+@ODD
+def test_a_shortlisted_copy_stays_shown_when_a_cheaper_copy_arrives(app, rw):
+    """D5/Q3. The renter ticked L's copy (11.0M); then T proposes the same home at 10.5M: the one row stays L's copy,
+    still ticked, and the shortlist still points at L (no broker swapped under the renter)."""
+    pics = real_photos(2)
+    a, b = same_home(rw, L, 11_000_000, T, 10_500_000, pics)
+    rid = rw.request()
+    mr = rw.mr_of(rid)
+    rw.offer(L, mr, [a])
+    first = live_homes(offers(app, rid))
+    assert len(first) == 1
+    status, body = app.call("POST", OFFERS + rid + "/shortlist", uid=RENTER_TG, body={"keys": [first[0]["key"]]})
+    assert status == 200, (status, body)
+    rw.offer(T, mr, [b])
+    shown = live_homes(offers(app, rid))
+    assert [(h["key"], h["price_vnd"], h["in_shortlist"]) for h in shown] == [(first[0]["key"], 11_000_000, True)], \
+        [(h["key"], h["price_vnd"], h["in_shortlist"]) for h in shown]
+    assert [(r["broker_id"], r["listing_id"]) for r in rw.shortlist(rid)] == [(L, a)]
+
+
+# ---- D6 (Khanh 12/11): an old link to a now-hidden copy opens the shown copy ---------------------------------------
+
+@ODD
+def test_old_link_to_a_hidden_copy_opens_the_shown_copy(app, rw):
+    """D6. The renter got L's key (old bot message / link); T then proposes the same home cheaper, so L's copy is hidden.
+    GET /api/renter/offers/<rid>/home/<old key> (webapp/server.py:362 -> renter_offers.home_page) answers 200 with the
+    shown copy (T, 10.5M, the key on the list), not L's hidden copy and not 404."""
+    pics = real_photos(2)
+    a, b = same_home(rw, L, 11_000_000, T, 10_500_000, pics)
+    rid = rw.request()
+    mr = rw.mr_of(rid)
+    rw.offer(L, mr, [a])
+    old_key = live_homes(offers(app, rid))[0]["key"]
+    rw.offer(T, mr, [b])
+    shown = live_homes(offers(app, rid))
+    assert len(shown) == 1, [h["price_vnd"] for h in shown]
+    status, body = app.call("GET", OFFERS + rid + "/home/" + old_key, uid=RENTER_TG)
+    assert status == 200, (status, body)
+    assert (body["home"]["key"], body["home"]["price_vnd"]) == (shown[0]["key"], 10_500_000), body["home"]["key"]
