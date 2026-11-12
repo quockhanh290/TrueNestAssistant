@@ -223,6 +223,8 @@ def debrief_ask_content(uid, request_id, viewing_id, lang, now):
     at = dt.datetime.fromtimestamp(float(view["slot_at"]), dt.timezone(dt.timedelta(hours=7))).strftime("%H:%M %d/%m")
     body = text.get("debrief_ask", lang, at=at, broker=view["broker_name"])
     body += "\n\n🏠 " + html.escape(home["title"]) + " · " + html.escape(home["price_text"])
+    if home.get("status") in ("available", "rented"):  # same label as the web (renter_debrief.home_status)
+        body += " · " + text.get("debrief_status_" + home["status"], lang)
     tail = _rid_tail(request_id)
     rows = [[InlineKeyboardButton(text.get("debrief_verdict_liked", lang), callback_data=f"rb:dv:{tail}:{home['key']}:l"),
              InlineKeyboardButton(text.get("debrief_verdict_disliked", lang), callback_data=f"rb:dv:{tail}:{home['key']}:d")],
