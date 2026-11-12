@@ -1,4 +1,5 @@
 """Telegram presentation layer for the renter sale bot."""
+import re
 import random
 import asyncio
 import datetime as dt
@@ -408,6 +409,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
     short = rules.answer_typed(parsed, pending, raw) if pending else None
     notice = ""
     budget_check = False
+    ruifix14_check = False
     ai_off_topic = False
     if short is not None:
         merged = short
@@ -423,6 +425,18 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         else:
             incoming = rules.read_request(raw, now)["parsed"]
         incoming = _normalise_read(incoming)
+        # RUIFIX14: a yuan budget, or a bare number typed at the budget step outside 1-200, is never saved;
+        # outside the budget step a bare number (no money unit) is never a budget, even when the AI read one.
+        stripped = raw.strip()
+        yuan_budget = offtopic.has_cny_money(raw)
+        bare_budget_miss = pending == "budget" and bool(re.fullmatch(r"\d+(?:[.,]\d+)?", stripped))
+        if yuan_budget or bare_budget_miss:
+            incoming.pop("max_price", None)
+            ruifix14_check = True
+        elif (pending != "budget" and not offtopic.budget_amounts(raw)
+              and not re.search(r"usd|\$|₫|vnd|đ|dollar", raw, re.I)
+              and re.fullmatch(r"\d+(?:[.,]\d+)?(?:\s+[^\W\d_]+)?", stripped)):
+            incoming.pop("max_price", None)
         read_something = rules.read_anything(incoming)
         if ai_off_topic and not read_something and not demand_ai.has_home_word(raw):
             # SEC4 2: the same AI call said it is not about renting: fixed sentence, nothing changes
@@ -441,6 +455,8 @@ async def _consume_text(update, raw, draft, forced_lang=None):
                 merged["max_price"] = parsed["max_price"]
             else:
                 merged.pop("max_price", None)
+            budget_check = True
+        if ruifix14_check:
             budget_check = True
     if budget_check:
         step = "budget"

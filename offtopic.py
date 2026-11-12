@@ -109,6 +109,28 @@ def budget_amounts(text, exclude_costs=True):
     return found
 
 
+# RUIFIX14: one shared check for a budget written in Chinese yuan (bot and web use this one function).
+_CNY_NUM = "零〇一二两三四五六七八九十百千万"
+_CNY_WORD = re.compile(
+    r"人民币|(?<![a-z])(?:rmb|cny|yuan)(?![a-z])|nhân dân tệ|юан\w*|위안", re.I)
+_CNY_UNIT = re.compile(r"(?:\d|[" + _CNY_NUM + r"])\s*(?:元(?!旦)|块)|\d\s*tệ(?!\w)", re.I)
+_CNY_SIGN = re.compile(r"[¥￥]\s*\d")
+_KANA = re.compile(r"[぀-ヿ]")
+_YEN = re.compile(r"円|jpy|(?<![a-z])yen(?![a-z])", re.I)
+
+
+def has_cny_money(text):
+    """True when the message writes an amount in Chinese yuan (pure, no network)."""
+    text = str(text or "")
+    if _CNY_WORD.search(text) and re.search(r"\d|[" + _CNY_NUM + "]", text):
+        return True
+    if _CNY_UNIT.search(text):
+        return True
+    if _CNY_SIGN.search(text) and not _KANA.search(text) and not _YEN.search(text):
+        return True
+    return False
+
+
 # ---- classification --------------------------------------------------------------------------------------------
 _OFF = [re.compile(p, re.I) for p in (
     r"thời tiết|thoi tiet|weather|погод|天气|날씨",
