@@ -423,6 +423,13 @@ DIRECTIVE_WARNING = {
            "Renters will still see it. Please check it and delete it if you did not mean it."),
 }
 
+NOTE_WARNING = {
+    "vi": ("⚠️ Em thấy trong mô tả có câu dặn nội bộ: «{sentence}». Em đã bỏ câu này, khách không thấy. "
+           "{Pn} kiểm lại nhé."),
+    "en": ("⚠️ This description had an internal note: “{sentence}”. I removed it, renters will not see it. "
+           "Please check."),
+}
+
 
 # ---- SEC1b: hidden Unicode characters and phone numbers ---------------------------------------------------
 _EMOJI_SINGLES = {0xA9, 0xAE, 0x203C, 0x2049, 0x2122, 0x2139, 0x24C2, 0x2934, 0x2935, 0x3030, 0x303D, 0x3297, 0x3299}
@@ -663,10 +670,24 @@ def directive_warning(text):
 
 
 def directive_warning_text(sentences, lang, pn):
-    """The approved warning sentence (SEC4) for the first suspect sentence; {pn}/{Pn} = how the bot calls the broker."""
-    template = DIRECTIVE_WARNING.get(lang) or DIRECTIVE_WARNING["vi"]
-    sentence = (sentences or [""])[0]
-    return template.format(sentence=sentence, pn=pn, Pn=pn[:1].upper() + pn[1:])
+    """The approved warning (SEC4 / SEC5 3.5); {pn}/{Pn} = how the bot calls the broker.
+
+    Suspect sentences that are internal notes were removed (NOTE_WARNING); the others stay (DIRECTIVE_WARNING).
+    Each group gets its own message (several sentences of one group are joined with " / "); groups are
+    separated by a blank line.  No data change: the kind is read back from the sentence itself.
+    """
+    sentences = [x for x in (sentences or []) if str(x).strip()] or [""]
+    notes = [x for x in sentences if _sentence_kind(x) == "note"]
+    kept = [x for x in sentences if _sentence_kind(x) != "note"]
+    fmt = {"pn": pn, "Pn": pn[:1].upper() + pn[1:]}
+    out = []
+    if kept:
+        tpl = DIRECTIVE_WARNING.get(lang) or DIRECTIVE_WARNING["vi"]
+        out.append(tpl.format(sentence=" / ".join(kept) if len(notes) else kept[0], **fmt))
+    if notes:
+        tpl = NOTE_WARNING.get(lang) or NOTE_WARNING["vi"]
+        out.append(tpl.format(sentence=" / ".join(notes), **fmt))
+    return "\n\n".join(out)
 
 
 def description_view(listing):
