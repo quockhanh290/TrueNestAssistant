@@ -252,7 +252,17 @@ def test_address_contained_in_the_other_is_a_supplement(h):
 @XF
 def test_address_letter_case_does_not_make_a_difference(h):
     old = mk(h, CASE2_NEW)                                       # The Monarchy, An Hải
-    token, _ = dup(h, CASE2_NEW, [old], building_name="THE MONARCHY")
+    token, new_id = dup(h, CASE2_NEW, [old])
+    # create_listing canonicalises building names (db/listings._canonicalize_create_location),
+    # so the upper-case spelling is written straight into the stored record (coordinator G2 12/11).
+    from contextlib import closing
+    with closing(db.connect()) as conn:
+        stored = json.loads(conn.execute("SELECT parsed FROM tg_listings WHERE id=?", (new_id,)).fetchone()[0])
+        stored["building_name"] = "THE MONARCHY"
+        if isinstance(stored.get("location"), dict) and stored["location"].get("building_name"):
+            stored["location"]["building_name"] = "THE MONARCHY"
+        conn.execute("UPDATE tg_listings SET parsed=? WHERE id=?", (json.dumps(stored, ensure_ascii=False), new_id))
+        conn.commit()
     row = rows_by_key(olds_of(detail("dup", token))[0])["address"]
     assert "MONARCHY" in (row["new"] or "") and "Monarchy" in (row["old"] or ""), row
     assert row["differs"] is False, row
