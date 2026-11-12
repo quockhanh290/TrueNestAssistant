@@ -66,33 +66,18 @@ def _add_or_refresh_prep_soon(conn, request, payload, now):
     return False
 
 
-def _visible_count(conn, match_ids):
-    if not match_ids:
+def _new_offer_count(conn, request_id, now):
+    """OFFERNEW2: homes new to the renter, by the one function the web uses (renter_offers.offer_stats).
+
+    The cut is the later of the last Offers look (inside offer_stats) and the last proposals notice really sent."""
+    conn.commit()        # offer_stats writes through its own connection (opaque codes); free our write lock first
+    row = renter.get_request(request_id)
+    if not row:
         return 0
-    marks = ",".join("?" for _ in match_ids)
-    rows = conn.execute("SELECT responder_broker_id,listing_ids,struck_listing_ids FROM match_responses"
-                        f" WHERE request_id IN ({marks}) AND listing_ids!='[]'", match_ids).fetchall()
-    seen = set()
-    for row in rows:
-        try:
-            ids = json.loads(row["listing_ids"] or "[]")
-            struck = set(json.loads(row["struck_listing_ids"] or "[]"))
-        except (TypeError, ValueError):
-            continue
-        for listing_id in ids:
-            if listing_id in struck or (row["responder_broker_id"], listing_id) in seen:
-                continue
-            listing = conn.execute("SELECT status,parsed FROM tg_listings WHERE id=?", (listing_id,)).fetchone()
-            if not listing or listing["status"] not in ("submitted", "uncertain", "active"):
-                continue
-            try:
-                parsed = json.loads(listing["parsed"] or "{}")
-            except (TypeError, ValueError):
-                parsed = {}
-            if parsed.get("price_vnd") is None:
-                continue
-            seen.add((row["responder_broker_id"], listing_id))
-    return len(seen)
+    last = conn.execute("SELECT MAX(sent_at) FROM renter_message_queue"
+                        " WHERE request_id=? AND kind='notice:proposals' AND sent_at IS NOT NULL",
+                        (request_id,)).fetchone()[0]
+    return renter_offers.offer_stats(row, now, after=last)["new"]
 
 
 def plan(now, path=None):
@@ -192,7 +177,7 @@ def plan(now, path=None):
             if not offers and status in ("open", "proposed") and now >= request["created_at"] + _minutes_setting("RENTER_NO_OFFER_INVITE_MINUTES", path) * 60:
                 made += _add(conn, request, "notice:no_offer", "1", {}, now)
             if offers:
-                count = _visible_count(conn, match_ids)
+                count = _new_offer_count(conn, request["id"], now)
                 previous = conn.execute("SELECT l.ref,l.created_at,q.payload FROM renter_notice_log l"
                                         " LEFT JOIN renter_message_queue q ON q.request_id=l.request_id AND q.kind=l.kind"
                                         " WHERE l.request_id=? AND l.kind='notice:proposals' ORDER BY CAST(l.ref AS INTEGER)",
@@ -200,15 +185,12 @@ def plan(now, path=None):
                 if status == "chosen" and not previous:
                     previous = []
                     count = 0
-                last_count = 0
-                if previous:
-                    try:
-                        last_count = json.loads(previous[-1]["payload"] or "{}").get("count", 0)
-                    except (ValueError, TypeError):
-                        pass
                 due = (not previous and now >= offers[0]["created_at"] + _minutes_setting("RENTER_FIRST_NOTICE_MINUTES", path) * 60) or (
-                    previous and now >= previous[-1]["created_at"] + _minutes_setting("RENTER_NOTICE_GAP_MINUTES", path) * 60 and count > last_count)
-                if count and due:
+                    previous and now >= previous[-1]["created_at"] + _minutes_setting("RENTER_NOTICE_GAP_MINUTES", path) * 60)
+                unsent = conn.execute("SELECT 1 FROM renter_message_queue WHERE request_id=?"
+                                      " AND kind='notice:proposals' AND sent_at IS NULL AND failed_at IS NULL",
+                                      (request["id"],)).fetchone()
+                if count and due and not unsent:   # a held/queued notice recounts at send time; never stack a second
                     made += _add(conn, request, "notice:proposals", len(previous) + 1, {"count": count}, now)
                 first = conn.execute("SELECT created_at FROM renter_notice_log WHERE request_id=?"
                                      " AND kind='notice:proposals' ORDER BY created_at LIMIT 1", (request["id"],)).fetchone()
@@ -300,7 +282,7 @@ def _still_due(conn, row, request, now):
             (row["request_id"], now + 14400)).fetchone():
         return False
     if kind == "notice:proposals":
-        count = _visible_count(conn, json.loads(request["match_request_ids"] or "[]"))
+        count = _new_offer_count(conn, row["request_id"], now)
         if not count:
             return False
         payload = json.loads(row["payload"] or "{}")

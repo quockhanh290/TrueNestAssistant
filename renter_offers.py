@@ -489,8 +489,10 @@ def _skip_rows(request_id):
             "SELECT listing_id,broker_id FROM renter_offer_skips WHERE request_id=?", (request_id,))}
 
 
-def offer_stats(row, now):
-    """Live, unskipped and new counts used by the renter hub without marking the page seen."""
+def offer_stats(row, now, after=None):
+    """Live, unskipped and new counts used by the renter hub without marking the page seen.
+
+    ``after`` (OFFERNEW2, bot only): homes joined before it are not new; the default keeps the web result."""
     brokers, _lang = _broker_rows(row, now)
     skipped = _skip_rows(row["id"])
     with closing(connect()) as conn:
@@ -502,7 +504,8 @@ def offer_stats(row, now):
             and (str(home["listing"]["id"]), int(broker["id"])) not in skipped]
     return {"count": len(live),
             "new": sum(1 for home, _broker_id in live
-                       if seen_at is None or float(home.get("joined_at") or home.get("proposal_created_at") or 0) >= seen_at)}
+                       if (seen_at is None or float(home.get("joined_at") or home.get("proposal_created_at") or 0) >= seen_at)
+                       and (after is None or float(home.get("joined_at") or home.get("proposal_created_at") or 0) >= after))}
 
 
 def _read_only(row, now, lang):
