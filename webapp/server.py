@@ -56,6 +56,7 @@ from urllib.parse import parse_qsl, urlparse  # noqa: E402
 from urllib.parse import urlencode, quote  # noqa: E402
 
 import ai_budget  # noqa: E402
+import cities  # noqa: E402
 import api  # noqa: E402
 import api_clients_deals as api2  # noqa: E402
 import api_admin  # noqa: E402
@@ -620,6 +621,13 @@ for _kind, _actions in api_canxem.ACTIONS.items():
                 r.broker, _k, r.p["entry"], _a, r.body)))
 
 
+def v2_city_meta(city=cities.DEFAULT_CITY):
+    """<meta> with the city's district list; pages-forms.js reads it as the area fallback."""
+    import html as _html
+    content = _html.escape(json.dumps(list(cities.districts(city)), ensure_ascii=False), quote=True)
+    return '<meta name="tn-districts" content="%s">' % content
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "TrueNestWebApp/0.1"
 
@@ -1028,6 +1036,7 @@ class Handler(BaseHTTPRequestHandler):
         page = re.sub(
             r'(?P<prefix>\b(?:src|href)=["\'])(?P<url>/static/v2/[^"\'?]+)(?P<quote>["\'])',
             version, page)
+        page = page.replace("</head>", v2_city_meta() + "</head>", 1)
         return self._send(200, page.encode("utf-8"), MIME[".html"],
                           {"Cache-Control": "no-cache"})
 

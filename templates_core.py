@@ -1,6 +1,7 @@
 """Shared message-template rules for the bot and mini app."""
 import re
 
+import cities
 import db
 from db.money import format_vnd
 from db.post_lang import fold_place_name
@@ -8,13 +9,13 @@ from db.send_rules import send_language
 from utils import fmt_price
 
 
-BUILTINS = {
+_BUILTIN_SOURCE = {
     "chao": {
         "label": "👋 Chào khách mới", "title": "Chào khách mới",
-        "content": ("Chào {client_name}! Em là {broker_name}, môi giới nhà cho thuê ở Đà Nẵng. "
+        "content": ("Chào {client_name}! Em là {broker_name}, môi giới nhà cho thuê ở @@CITY_VI@@. "
                     "{client_name} đang tìm căn như thế nào ạ? Cho em xin số phòng ngủ, khu vực "
                     "và ngân sách khoảng bao nhiêu để em lọc căn hợp nhé."),
-        "content_en": ("Hi {client_name}! I'm {broker_name}, a rental agent in Da Nang. "
+        "content_en": ("Hi {client_name}! I'm {broker_name}, a rental agent in @@CITY_EN@@. "
                        "What kind of place are you looking for? Could you tell me the number of "
                        "bedrooms, the area and your approximate budget so I can shortlist "
                        "suitable apartments?"),
@@ -79,6 +80,20 @@ BUILTINS = {
                        "options."),
     },
 }
+
+
+def builtin_templates(city=cities.DEFAULT_CITY):
+    """The built-in templates with the city's name (vi / en) filled in."""
+    info = cities.city_info(city)
+    out = {}
+    for key, tpl in _BUILTIN_SOURCE.items():
+        out[key] = dict(tpl)
+        out[key]["content"] = tpl["content"].replace("@@CITY_VI@@", info["name_vi"])
+        out[key]["content_en"] = tpl["content_en"].replace("@@CITY_EN@@", info["name_en"])
+    return out
+
+
+BUILTINS = builtin_templates()
 
 _KNOWN = frozenset(("broker_name", "client_name", "bedrooms", "district",
                     "price", "time", "date"))

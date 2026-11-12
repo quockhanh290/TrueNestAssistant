@@ -8,6 +8,7 @@ import time
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
 from telegram.ext import ContextTypes
 
+import cities
 import config
 import db
 import db.money as money
@@ -1034,7 +1035,7 @@ _EDIT_QUESTION = {
     "description": "{pn} gửi mô tả mới cho em nhé?",
     "bedrooms": "{pn} muốn đổi thành mấy PN? (ghi 0 nếu là studio)",
     "area_m2": "{pn} muốn đổi thành bao nhiêu m²?",
-    "location": "{pn} muốn đổi địa chỉ thành gì? (VD: The Monarchy, Sơn Trà)",
+    "location": "{pn} muốn đổi địa chỉ thành gì? (VD: " + cities.example_address() + ")",
     "furnishing": "{pn} muốn đổi nội thất? (Full / Cơ bản / Trống)",
     "pet_friendly": "{pn} muốn đổi chính sách pet?",
     "property_type": "{pn} muốn đổi loại nhà thành gì?",
@@ -1184,7 +1185,7 @@ def _validate_edit(field, text, broker_id=None):
             loc["building_name"] = b
         if not loc:
             return None, (f"Em chưa nhận ra địa chỉ này, {pn} ghi rõ hơn giúp em "
-                          "VD: The Monarchy, Sơn Trà ạ?")
+                          "VD: " + cities.example_address() + " ạ?")
         return loc, None
     if field == "furnishing":
         v, _ = listing_parser.parse_furnishing(t)

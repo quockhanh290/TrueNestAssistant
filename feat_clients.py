@@ -8,6 +8,7 @@ import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
 from keyboard_policy import cap_rows
+import cities
 from telegram.ext import ContextTypes
 
 import config
@@ -65,6 +66,19 @@ CLIENT_MISSING_TEXT = "Khách này không còn nữa."
 
 
 CLIENT_LANGUAGE_LABELS = {"vi": "Tiếng Việt", "en": "English", "ko": "한국어", "zh": "中文", "ru": "Русский"}
+
+
+def req_area_choices(city=cities.DEFAULT_CITY):
+    """[(label, callback code)] for the area buttons of the add-client flow."""
+    return [(d, cities.district_slug(d)) for d in cities.button_districts(city)]
+
+
+def req_area_label(code, city=cities.DEFAULT_CITY):
+    """District name for an area callback code; None for unknown codes and "any"."""
+    for label, slug in req_area_choices(city):
+        if slug == code:
+            return label
+    return None
 
 
 def client_html(value):
@@ -464,7 +478,7 @@ async def client_add_mode_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         ctx.user_data["adding_client"] = {"step": "paste"}
         await q.edit_message_text(
             f"Ok {pn} gửi thông tin khách vào đây nhé 📋\n"
-            f"(vd: \"Anh Tuấn 0901234567 cần 2PN dưới 15tr ở Sơn Trà, "
+            f"(vd: \"Anh Tuấn 0901234567 cần 2PN dưới 15tr ở {cities.example_district()}, "
             f"cần gấp trong tuần này\")",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton("❌ Hủy",
@@ -631,7 +645,7 @@ async def _handle_add_client(update, ctx, addc, text):
                 [InlineKeyboardButton("Mở form trong app", web_app=WebAppInfo(url=webapp_url("/clients")))]]
         keep_hint = " — gõ “giữ nguyên” để giữ nhu cầu đã bóc" if addc.get("requirements") else ""
         await update.message.reply_text(
-            f"Khách cần tìm gì? (vd: 2PN Sơn Trà dưới 15tr){keep_hint}",
+            f"Khách cần tìm gì? (vd: 2PN {cities.example_district()} dưới 15tr){keep_hint}",
             reply_markup=InlineKeyboardMarkup(rows))
         return
 
@@ -777,9 +791,7 @@ async def client_add_urgency_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             addc["requirements"] = client_rules.read_client_requirements(value)
             addc["bed_from_button"] = True
             addc["step"] = "req_area"
-            areas = [("Hải Châu", "hai_chau"), ("Sơn Trà", "son_tra"),
-                     ("Ngũ Hành Sơn", "ngu_hanh_son"), ("Thanh Khê", "thanh_khe"),
-                     ("Cẩm Lệ", "cam_le")]
+            areas = req_area_choices()
             rows = [[InlineKeyboardButton(label, callback_data=f"clients:reqarea:{code}")]
                     for label, code in areas]
             rows.append([InlineKeyboardButton("Bất kỳ khu nào", callback_data="clients:reqarea:any")])
@@ -790,16 +802,16 @@ async def client_add_urgency_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         if addc.get("step") != "req_area":
             return
         code = data.rsplit(":", 1)[-1]
-        labels = {"hai_chau": "Hải Châu", "son_tra": "Sơn Trà",
-                  "ngu_hanh_son": "Ngũ Hành Sơn", "thanh_khe": "Thanh Khê",
-                  "cam_le": "Cẩm Lệ"}
+        label = req_area_label(code)
+        if code != "any" and label is None:
+            return
         req = dict(addc.get("requirements") or {})
         if code == "any":
             req.pop("district", None)
             req.pop("ward", None)
             req.pop("accepted_areas", None)
         else:
-            req, outside = client_rules.apply_client_area(req, labels[code])
+            req, outside = client_rules.apply_client_area(req, label)
             addc["area_outside"] = outside
         addc["requirements"] = req
         addc["step"] = "req"
@@ -820,7 +832,8 @@ async def client_add_urgency_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if data == "clientadd:skipphone":
         addc["phone"] = ""
         addc["step"] = "req"
-        await q.edit_message_text("Khách cần tìm gì? (vd: 2PN Sơn Trà dưới 15tr)")
+        await q.edit_message_text(
+            f"Khách cần tìm gì? (vd: 2PN {cities.example_district()} dưới 15tr)")
         return
     urg = data.split(":")[-1]
     if urg not in ("urgent", "normal", "low"):
@@ -1050,7 +1063,7 @@ async def client_paste_fix_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if field == "district":
         addc["fix_text"] = True
         await q.edit_message_text(
-            "Khách muốn ở khu vực nào ạ? (vd: Sơn Trà)\n"
+            f"Khách muốn ở khu vực nào ạ? (vd: {cities.example_district()})\n"
             "Gõ vào đây nhé 👇",
             reply_markup=back_kb)
         return
@@ -1454,7 +1467,7 @@ async def client_edit_field(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                   "SĐT mới là gì? (gõ “xóa” để bỏ)"),
         "requirements": ("Nhu cầu hiện tại: "
                          f"{_client_req_summary(c)}. Nhập nhu cầu mới "
-                         "(vd: 2PN Sơn Trà dưới 15tr):"),
+                         f"(vd: 2PN {cities.example_district()} dưới 15tr):"),
         "move_in_date": "Ngày dọn vào mới là ngày nào? (YYYY-MM-DD, hoặc gõ “xóa” để bỏ)",
         "pets": "Khách có yêu cầu gì về thú cưng? (gõ “xóa” để bỏ)",
         "lease_months": "Thời hạn thuê bao nhiêu tháng? (gõ “xóa” để bỏ)",

@@ -23,7 +23,13 @@
   }
 
   /* ---------- hằng và tiện ích ---------- */
-  var DISTRICTS = ['Hải Châu', 'Thanh Khê', 'Sơn Trà', 'Ngũ Hành Sơn', 'Liên Chiểu', 'Cẩm Lệ', 'Hòa Vang'];   // = data/locations.json (7 quận)
+  var DISTRICTS = (function () {   // server meta tn-districts (cities.py); [] when absent
+    try {
+      var meta = window.document.querySelector('meta[name="tn-districts"]');
+      var list = meta ? JSON.parse(meta.getAttribute('content') || '[]') : [];
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+  })();
   var BEDS = [['0', 'Studio'], ['1', '1PN'], ['2', '2PN'], ['3', '3PN'], ['4', '4PN+']];
   var CLIENT_BEDS = [['studio', 'Studio'], ['1', '1PN'], ['2', '2PN'], ['3', '3PN'], ['4+', '4PN+']];
   var BATHS = [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']];

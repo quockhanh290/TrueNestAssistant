@@ -1,5 +1,6 @@
 """Listing intake: collection buffer, parsing, confirmation, missing fields."""
 import asyncio
+import cities
 import html
 import inspect
 import json
@@ -2749,7 +2750,7 @@ async def change_area_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     confirming["awaiting_area"] = True
     await q.edit_message_text(
-        f"{pn.capitalize()} muốn đổi sang quận/khu vực nào ạ? (VD: Hải Châu)")
+        f"{pn.capitalize()} muốn đổi sang quận/khu vực nào ạ? (VD: {cities.example_district(index=1)})")
 
 
 async def confirm_save_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -3712,7 +3713,7 @@ async def _continue_confirm_correction(
         district, _ = listing_parser.parse_district(text)
         if not district:
             await reply(
-                f"Em chưa nhận ra quận/khu vực này, {pn} ghi lại giúp em VD: Hải Châu ạ?")
+                f"Em chưa nhận ra quận/khu vực này, {pn} ghi lại giúp em VD: {cities.example_district(index=1)} ạ?")
             return
         db.update_listing_field(listing_id, "location",
                                 {"district": district, "ward": None},
@@ -5346,7 +5347,7 @@ async def _handle_answer(update, ctx, awaiting, text):
             district, _ = listing_parser.parse_district(text)
         if not district:
             await reply(
-                f"Em chưa nhận ra quận/khu vực này, {get_pronoun(uid)} ghi lại giúp em VD: Sơn Trà ạ?")
+                f"Em chưa nhận ra quận/khu vực này, {get_pronoun(uid)} ghi lại giúp em VD: {cities.example_district()} ạ?")
             return
         error = _try_bot_field_update(listing_id, "district", district)
         if error:
