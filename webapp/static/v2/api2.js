@@ -278,7 +278,8 @@
     generatePost: function (id, lang, key) { return request('POST', '/api/post/' + seg(id) + '/generate', null, { lang: lang || 'vi' }, { 'Idempotency-Key': key || newKey() }); },
     regeneratePost: function (id, confirm) { return request('POST', '/api/post/' + seg(id) + '/regenerate', null, confirm ? { confirm: true } : {}, { 'Idempotency-Key': newKey() }); },
     usePostAsDescription: function (id) { return request('POST', '/api/post/' + seg(id) + '/use-as-description', null, { lang: 'vi' }, { 'Idempotency-Key': newKey() }); },
-    previewPostDescription: function (id) { return request('GET', '/api/post/' + seg(id) + '/description-preview', { lang: 'vi' }); },
+    /** GET /api/post/<id>/description-preview?add=1,4 -> { description, dropped: [{ index, text, reason, warn, can_add }] }. add = chỉ số các dòng đã bỏ muốn thêm lại. */
+    previewPostDescription: function (id, add) { return request('GET', '/api/post/' + seg(id) + '/description-preview', { lang: 'vi', add: (add || []).join(',') }); },
     confirmListingDescription: function (id, text) { return request('POST', '/api/listing/' + seg(id) + '/description/confirm', null, { text: text }, { 'Idempotency-Key': newKey() }); },
     postSettings: function () { return request('GET', '/api/post-settings'); },
     setPostSettings: function (values) { return request('PUT', '/api/post-settings', null, values); },

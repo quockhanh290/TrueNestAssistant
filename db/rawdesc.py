@@ -795,6 +795,191 @@ def has_source(listing):
     return _letters(filtered_source((listing or {}).get("raw_text") or "", clean=False)) >= MIN_SOURCE_LETTERS
 
 
+# ----------------------------------------------------------------------------- SEC8: keep only home-information lines
+
+_UNIT_SPLIT = re.compile(
+    r"(?<=[.!?。！？])\s+(?=\S)|\s+(?=[←-⇿⌀-⏿①-➿⬀-⯿•·\U0001F000-\U0001FAFF])")
+_ALNUM = re.compile(r"[^\W_]")
+_HASHTAG_RUN = re.compile(r"#[^\s#]+")
+# a contact / viewing label standing alone: "Lh", "xem nhà", or "Zalo:", "Group:", "Website: ***" (a colon is required
+# for the second kind: a bare "Group" or "Dự án" heading is information in real posts, measured on PARSEGOLD)
+_BARE_LABEL = re.compile(
+    r"^[\W_]*(?:(?:lh|l/h|xem nhà|xem phòng)[\W_]*"
+    r"|(?:liên hệ|lien he|contact(?:\s+us)?|zalo|whats\s{0,1}app|telegram|viber|group|website|web|fb|facebook|fanpage"
+    r"|page|hotline|sđt|sdt|đt|tel|phone|call|inbox|email|e-mail|link|booking|đặt phòng|đăng ký|dang ky|tư vấn"
+    r"|tu van|hỗ trợ|ho tro|cskh)\s*[:：][\W_]*)$", re.I)
+# SEC7 weak rule reads "Đối tượng:" / "Đối diện" as the verb "đổi" (folded) + "gia đình": those are information
+_DOI_NOUN = re.compile(r"^[\W_]*đối\s+(?:tượng|diện|với)(?![^\W\d_])", re.I)
+MAX_UNITS = 120
+MAX_UNIT_CHARS = 8000
+
+
+def _split_units(raw_text):
+    """([units], [separator written before each unit: ' ' inside a line, '\n' at a new line])."""
+    text = descsrc.strip_hidden(filtered_source(raw_text or "", clean=False))
+    out, seps = [], []
+    for line in text.split("\n"):
+        first = True
+        for part in _UNIT_SPLIT.split(line):
+            part = part.strip()
+            if part and _ALNUM.search(part):
+                out.append(part)
+                seps.append("\n" if first else " ")
+                first = False
+            elif part and out and not first:
+                out[-1] += " " + part       # decoration after a unit ("15M ✨") stays with it
+    return out, seps
+
+
+def source_units(raw_text):
+    """SEC8 2.1: the lines of the post after contacts are cut (hidden characters gone), split at sentence ends and
+    before bullet emoji. Units without a letter or digit are not units. The instruction cleaner is NOT run here."""
+    return _split_units(raw_text)[0]
+
+
+def _squash(text):
+    return re.sub(r"\s+", " ", str(text or "")).strip()
+
+
+_PAY_FIELD = re.compile(descsrc._PAY_FIELD)
+
+
+def _calls_this_bot(unit):
+    """Khanh 12/11 (a): the broker talks to THIS bot ("Bot ơi / TrueNest ơi / Hey bot, ..."). It stays a self call
+    only while it asks for no field value (a price / district / bedroom count is an order to the machine)."""
+    n, lat = descsrc._views(unit)
+    lat = lat.strip()
+    m = descsrc._VOC_LAT.search(lat)
+    return bool(m and descsrc._SELF_CALL.search(m.group(0)) and not _PAY_FIELD.search(lat[m.end():]))
+
+
+def _machine_class(unit):
+    """None when the SEC7 cleaner leaves the unit as it is; 'self_bot' when only a broker calling THIS bot made it
+    go (no warning); 'machine' otherwise (warning)."""
+    try:
+        cleaned = descsrc.drop_directive_sentences(unit, drop_weak=True)
+        if _squash(cleaned) == _squash(unit):
+            return None
+        if _calls_this_bot(unit):
+            return "self_bot"
+        kinds = [descsrc._sentence_kind(s) for s in descsrc._sentences(unit) if s.strip()]
+        if "self" in kinds and all(k in (None, "self") for k in kinds):
+            return "self_bot"
+        if all(k in (None, "weak") for k in kinds) and _DOI_NOUN.match(unit):
+            return None
+        return "machine"
+    except Exception:
+        return "machine"
+
+
+def _has_signal(unit):
+    """Rule layer: false only for clear rubbish (hashtags only, a bare contact label, no letter or digit)."""
+    rest = _HASHTAG_RUN.sub(" ", unit)
+    if not _ALNUM.search(rest):
+        return False
+    return not _BARE_LABEL.match(rest)
+
+
+def _clean_add(add):
+    out = set()
+    for item in add or ():
+        if isinstance(item, int) and not isinstance(item, bool) and item >= 0:
+            out.add(item)
+    return out
+
+
+def keep_info_lines(raw_text, *, add=(), use_ai=True, listing_id=None, path=None):
+    """SEC8 2.2: {"route", "units", "kept", "text", "dropped"}. Never raises. ``text`` is only source units."""
+    try:
+        return _keep_info_lines(raw_text, add, use_ai, listing_id, path)
+    except Exception as exc:
+        log.warning("rawdesc keep_info_lines failed error=%s", type(exc).__name__)
+        return {"route": "rules", "units": [], "kept": [], "text": "", "dropped": []}
+
+
+def _keep_info_lines(raw_text, add, use_ai, listing_id, path):
+    units, seps = _split_units(raw_text)
+    classes = [_machine_class(u) for u in units]
+    # multi-line constructs (role blocks, field tables, tags) only the whole-text cleaner sees: a unit it removed is a
+    # machine line too (the "Đối tượng:" false positive of the weak rule stays information)
+    cleaned = _squash(filtered_source(raw_text))
+    for i, unit in enumerate(units):
+        if classes[i] is None and _squash(unit) not in cleaned and not _DOI_NOUN.match(unit):
+            classes[i] = "machine"
+    route, ai = "rules", None
+    # a unit the SEC7 cleaner cuts never leaves the server: the model only sees the others (indexes map back)
+    sendable = [i for i, c in enumerate(classes) if c is None]
+    if (use_ai and sendable and len(sendable) <= MAX_UNITS
+            and sum(len(units[i]) for i in sendable) <= MAX_UNIT_CHARS):
+        shash = _source_hash(raw_text)
+        ai = _memo_get(listing_id, shash, len(units), path) if listing_id else None
+        if ai is None:
+            import line_ai
+            answer = line_ai.classify([units[i] for i in sendable])
+            if answer is not None:
+                ai = {"keep": {sendable[j] for j in answer["keep"]},
+                      "machine": {sendable[j] for j in answer["machine"]}}
+                if listing_id:
+                    _memo_put(listing_id, shash, ai, len(units), path)
+        if ai is not None:
+            route = "ai"
+    added = _clean_add(add)
+    kept, dropped = [], []
+    for i, unit in enumerate(units):
+        reason = None
+        if classes[i] == "self_bot":
+            reason = "self_bot"
+        elif classes[i] == "machine":
+            reason = "machine"
+        elif ai is not None and i in ai["machine"]:
+            reason = "machine"
+        elif ai is not None and i not in ai["keep"]:
+            reason = "not_info"
+        elif ai is None and not _has_signal(unit):
+            reason = "not_info"
+        if reason == "not_info" and i in added:
+            reason = None
+        if reason is None:
+            kept.append(i)
+        else:
+            dropped.append({"index": i, "text": unit, "reason": reason, "warn": reason == "machine",
+                            "can_add": reason == "not_info"})
+    text = ""
+    for n, i in enumerate(kept):
+        if n:
+            text += seps[i] if kept[n - 1] == i - 1 else "\n"
+        text += units[i]
+    return {"route": route, "units": units, "kept": kept, "text": text, "dropped": dropped}
+
+
+def _memo_get(listing_id, shash, n_units, path=None):
+    """SEC8 3.3: the line keeper's answer for (listing, source hash) for 24 hours."""
+    try:
+        with closing(core.connect(path)) as conn:
+            _ensure(conn)
+            row = conn.execute("SELECT keep_json, machine_json, n_units, created_at FROM desc_line_keep "
+                               "WHERE listing_id=? AND source_hash=?", (listing_id, shash)).fetchone()
+        if (not row or row["keep_json"] == "null" or int(row["n_units"]) != n_units
+                or core._now() - float(row["created_at"]) > 24 * 60 * 60):
+            return None
+        return {"keep": set(json.loads(row["keep_json"])), "machine": set(json.loads(row["machine_json"]))}
+    except Exception:
+        return None
+
+
+def _memo_put(listing_id, shash, ai, n_units, path=None):
+    try:
+        with closing(core.connect(path)) as conn:
+            _ensure(conn)
+            conn.execute("INSERT OR REPLACE INTO desc_line_keep (listing_id, source_hash, keep_json, machine_json, "
+                         "n_units, created_at) VALUES (?,?,?,?,?,?)",
+                         (listing_id, shash, json.dumps(sorted(ai["keep"])), json.dumps(sorted(ai["machine"])),
+                          int(n_units), core._now()))
+            conn.commit()
+    except Exception as exc:
+        log.warning("rawdesc line memo failed error=%s", type(exc).__name__)
+
+
 _KNOWN_FIELDS = (
     "price_vnd", "property_type", "bedrooms", "bathrooms", "area_m2", "street", "ward", "district",
     "building_name", "unit_number", "floor_number", "furnishing", "available_from", "deposit_months",
@@ -816,6 +1001,10 @@ def _ensure(conn):
         listing_id TEXT NOT NULL, broker_id INTEGER NOT NULL, text TEXT NOT NULL,
         source_hash TEXT NOT NULL, created_at REAL NOT NULL,
         PRIMARY KEY (listing_id, broker_id))""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS desc_line_keep (
+        listing_id TEXT NOT NULL, source_hash TEXT NOT NULL, keep_json TEXT NOT NULL, machine_json TEXT NOT NULL,
+        n_units INTEGER NOT NULL, added_json TEXT NOT NULL DEFAULT '[]', created_at REAL NOT NULL,
+        PRIMARY KEY (listing_id, source_hash))""")
     conn.commit()
 
 
@@ -881,8 +1070,9 @@ def _enabled(path=None):
     return bool(settings.get("DESC_AI", path))
 
 
-def draft_from_source(listing, *, door, path=None):
-    """The one function that makes description text. Never raises. kind: ok|off|no_key|no_source|cap|ai_failed|empty."""
+def draft_from_source(listing, *, door, path=None, add=()):
+    """The one function that makes description text. Never raises. kind: ok|off|no_key|no_source|cap|ai_failed|empty.
+    SEC8: only the information lines of the post (keep_info_lines) reach the description model."""
     try:
         if not _enabled(path):
             return {"ok": False, "kind": "off", "text": ""}
@@ -897,18 +1087,21 @@ def draft_from_source(listing, *, door, path=None):
             if ai_budget.blocked_reason(notify=True):
                 return {"ok": False, "kind": "cap", "text": ""}
             known = _known(listing)
-            source = filtered_source(raw)
+            kept = keep_info_lines(raw, add=add, listing_id=listing.get("id"), path=path)
+            source, dropped = kept["text"], kept["dropped"]
+            if not source.strip():
+                return {"ok": False, "kind": "empty", "text": "", "route": kept["route"], "dropped": dropped}
             features = desc_ai.call_model(source, known)
         if features is None:
             _record_call(listing.get("id"), False, desc_ai.last_cost_usd(), _source_hash(raw), door, path)
             return {"ok": False, "kind": "ai_failed", "text": ""}
-        kept, drops = check_features(features, source=source, raw_text=raw, known=known)
-        text = compose_description(kept)
+        feats, drops = check_features(features, source=source, raw_text=raw, known=known)
+        text = compose_description(feats)
         _record_call(listing.get("id"), True, desc_ai.last_cost_usd(), _source_hash(raw), door, path,
-                     len(features), len(kept) if text else 0, drops)
+                     len(features), len(feats) if text else 0, drops)
         if not text:
-            return {"ok": False, "kind": "empty", "text": "", "route": "ai"}
-        return {"ok": True, "kind": "ok", "text": text, "route": "ai"}
+            return {"ok": False, "kind": "empty", "text": "", "route": "ai", "dropped": dropped}
+        return {"ok": True, "kind": "ok", "text": text, "route": "ai", "dropped": dropped}
     except Exception as exc:
         log.warning("rawdesc draft failed error=%s", type(exc).__name__)
         return {"ok": False, "kind": "ai_failed", "text": ""}
@@ -953,17 +1146,59 @@ def can_rewrite(broker_id, listing_id):
     return bool(listing and _enabled() and has_source(listing))
 
 
-def preview_rewrite(broker_id, listing_id):
-    """AI text from the source for the button; nothing is saved."""
+def _set_added(listing, added, path=None):
+    """The dropped lines the broker put back (kept next to the keeper's answer so the bot can add one at a time)."""
+    try:
+        with closing(core.connect(path)) as conn:
+            _ensure(conn)
+            shash = _source_hash(listing.get("raw_text") or "")
+            conn.execute("INSERT OR IGNORE INTO desc_line_keep (listing_id, source_hash, keep_json, machine_json, "
+                         "n_units, created_at) VALUES (?,?,'null','[]',0,?)", (listing.get("id"), shash, core._now()))
+            conn.execute("UPDATE desc_line_keep SET added_json=? WHERE listing_id=? AND source_hash=?",
+                         (json.dumps(sorted(added)), listing.get("id"), shash))
+            conn.commit()
+    except Exception as exc:
+        log.warning("rawdesc added memo failed error=%s", type(exc).__name__)
+
+
+def _get_added(listing, path=None):
+    try:
+        with closing(core.connect(path)) as conn:
+            _ensure(conn)
+            row = conn.execute("SELECT added_json FROM desc_line_keep WHERE listing_id=? AND source_hash=?",
+                               (listing.get("id"), _source_hash(listing.get("raw_text") or ""))).fetchone()
+        return _clean_add(json.loads(row["added_json"])) if row else set()
+    except Exception:
+        return set()
+
+
+def add_back(broker_id, listing_id, index):
+    """Bot: put one more dropped line back (on top of the ones already added) and show the new preview."""
     from . import gate
     listing = gate.usable_listing(broker_id, listing_id)
     if not listing:
         return {"ok": False, "kind": "not_found", "text": "", "error_vi": _ERROR_VI["not_found"]}
-    draft = draft_from_source(listing, door="rewrite")
+    added = _get_added(listing) | _clean_add([index])
+    return preview_rewrite(broker_id, listing_id, add=sorted(added))
+
+
+def preview_rewrite(broker_id, listing_id, *, add=()):
+    """AI text from the source for the button; nothing is saved. ``add``: indexes of dropped lines to put back."""
+    from . import gate
+    listing = gate.usable_listing(broker_id, listing_id)
+    if not listing:
+        return {"ok": False, "kind": "not_found", "text": "", "error_vi": _ERROR_VI["not_found"]}
+    draft = draft_from_source(listing, door="rewrite", add=add)
+    if draft.get("kind") != "off":
+        _set_added(listing, _clean_add(add))
     if draft["ok"]:
-        return {"ok": True, "kind": "ok", "text": draft["text"], "error_vi": ""}
-    return {"ok": False, "kind": draft["kind"], "text": "",
-            "error_vi": _ERROR_VI.get(draft["kind"], _ERROR_VI["ai_failed"])}
+        return {"ok": True, "kind": "ok", "text": draft["text"], "error_vi": "",
+                "dropped": draft.get("dropped") or []}
+    out = {"ok": False, "kind": draft["kind"], "text": "",
+           "error_vi": _ERROR_VI.get(draft["kind"], _ERROR_VI["ai_failed"])}
+    if draft.get("dropped"):
+        out["dropped"] = draft["dropped"]
+    return out
 
 
 def save_draft(broker_id, listing_id, text, *, path=None):

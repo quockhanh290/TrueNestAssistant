@@ -484,30 +484,83 @@
     row.insertAdjacentHTML('beforeend', '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-post-description>Viết lại từ tin gốc</button><div class="tn-card" data-desc-draft hidden></div>');
     var button = row.querySelector('[data-post-description]');
     var draft = row.querySelector('[data-desc-draft]');
-    function loadDescription() {
-      button.disabled = true;
-      API.previewPostDescription(listingId).then(function (preview) {
-        if (!draft) return;
-        draft.textContent = preview.description || '';
-        draft.insertAdjacentHTML('beforeend', '<div><button type="button" class="tn-btn tn-btn--primary tn-btn--sm" data-desc-use>Dùng</button></div>');
-        draft.hidden = false;
-        draft.querySelector('[data-desc-use]').addEventListener('click', function () {
+    var added = [];
+    function el(tag, cls, text) {
+      var n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    }
+    function renderDraft(description, dropped, note) {
+      draft.textContent = '';
+      draft.appendChild(el('div', null, note || description || ''));
+      if (dropped.length) {
+        draft.appendChild(el('div', 'tn-hint', 'Dòng đã bỏ'));
+        dropped.forEach(function (item) {
+          var line = el('div', null);
+          line.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:6px';
+          var text = el('div', item.warn ? 'tn-hint is-bad' : 'tn-hint', item.text || '');
+          text.style.flex = '1 1 auto';
+          line.appendChild(text);
+          if (item.can_add) {
+            var addButton = el('button', 'tn-btn tn-btn--soft tn-btn--sm', 'Thêm lại');
+            addButton.type = 'button';
+            addButton.setAttribute('data-desc-add', String(item.index));
+            addButton.addEventListener('click', function () {
+              if (addButton.disabled) return;
+              PF.haptic.tap();
+              if (added.indexOf(item.index) < 0) added.push(item.index);
+              loadDescription();
+            });
+            line.appendChild(addButton);
+          } else if (item.warn) {
+            line.appendChild(el('div', 'tn-hint is-bad', 'Giống lời ra lệnh cho máy, đã bỏ và không thêm lại được.'));
+          }
+          draft.appendChild(line);
+        });
+      }
+      if (description) {
+        var useRow = el('div', null);
+        var useButton = el('button', 'tn-btn tn-btn--primary tn-btn--sm', 'Dùng');
+        useButton.type = 'button';
+        useButton.setAttribute('data-desc-use', '');
+        useButton.addEventListener('click', function () {
           if (!textarea) return;
-          textarea.value = preview.description || '';
+          textarea.value = description;
           formApi.set('description', textarea.value);
           textarea.dispatchEvent(new Event('input', { bubbles: true }));
           draft.hidden = true;
+          added = [];
           PF.haptic.success();
         });
+        useRow.appendChild(useButton);
+        draft.appendChild(useRow);
+      }
+      draft.hidden = false;
+    }
+    function loadDescription() {
+      button.disabled = true;
+      draft.setAttribute('aria-busy', 'true');
+      API.previewPostDescription(listingId, added).then(function (preview) {
+        if (!draft) return;
+        renderDraft(preview.description || '', preview.dropped || []);
       }, function (e) {
         PF.haptic.error();
         if (e && e.status === 401) formApi.setSessionError(e);
-        else UI.toast(UI.errorText(e));
-      }).then(function () { if (button && button.isConnected) button.disabled = false; });
+        else {
+          var dropped = e && e.data && e.data.dropped;
+          if (dropped && dropped.length && draft) renderDraft('', dropped, UI.errorText(e));
+          else UI.toast(UI.errorText(e));
+        }
+      }).then(function () {
+        draft.removeAttribute('aria-busy');
+        if (button && button.isConnected) button.disabled = false;
+      });
     }
     button.addEventListener('click', function () {
       if (button.disabled) return;
       PF.haptic.tap();
+      added = [];
       loadDescription();
     });
   }

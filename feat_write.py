@@ -520,27 +520,75 @@ async def _show_post_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE, notice
         reply_markup=InlineKeyboardMarkup(kb))
 
 
+_DROPPED_HEADER = "Em bỏ các dòng sau vì không phải thông tin căn — bấm ➕ để thêm lại:"
+_MACHINE_WARNING = "⚠️ Câu này giống lời ra lệnh cho máy, em đã bỏ và không thêm lại được: «{text}»"
+_DROPPED_SHOWN = 10          # dropped lines listed in one message (4096-character limit)
+_DROPPED_CHARS = 240
+
+
+def _clip(text, limit=_DROPPED_CHARS):
+    text = " ".join(str(text or "").split())
+    return text if len(text) <= limit else text[:limit - 1].rstrip() + "…"
+
+
+def _desc_preview_view(listing_id, result):
+    """SEC8 3.4: the preview text plus the dropped lines (machine lines with a warning, the others with ➕)."""
+    text = "Xem trước mô tả:\n\n" + result["text"]
+    rows, adds = [], []
+    dropped = list(result.get("dropped") or [])
+    if dropped:
+        shown = dropped[:_DROPPED_SHOWN]
+        lines = []
+        for item in shown:
+            if item.get("can_add"):
+                adds.append(item)
+                lines.append(f"{len(adds)}. {_clip(item.get('text'))}")
+            elif item.get("warn"):
+                lines.append(_MACHINE_WARNING.format(text=_clip(item.get("text"))))
+            else:
+                lines.append(f"– {_clip(item.get('text'))}")
+        more = len(dropped) - len(shown)
+        text += "\n\n" + _DROPPED_HEADER + "\n" + "\n".join(lines)
+        if more > 0:
+            text += f"\n… và {more} dòng nữa."
+        buttons = [InlineKeyboardButton(f"➕ {n}", callback_data=f"postdescadd:{listing_id}:{int(item['index'])}")
+                   for n, item in enumerate(adds, 1)]
+        rows = [buttons[i:i + 4] for i in range(0, len(buttons), 4)]
+    rows.append([
+        InlineKeyboardButton("✅ Dùng", callback_data=f"postdescok:{listing_id}"),
+        InlineKeyboardButton("❌ Hủy", callback_data=f"editfield:{listing_id}:description:0:s:a"),
+    ])
+    return text, InlineKeyboardMarkup(rows)
+
+
 async def on_post_use_as_description(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """Show a source-derived draft without changing the saved description."""
+    """Show a source-derived draft without changing the saved description.
+    ``postdescadd:<id>:<index>`` (SEC8) puts one dropped line back and shows the new draft."""
     q = update.callback_query
     await q.answer()
-    listing_id = q.data.split(":", 1)[1]
+    adding = q.data.startswith("postdescadd:")
+    rest = q.data.split(":", 1)[1]
+    listing_id, _, index_text = rest.rpartition(":") if adding else (rest, "", "")
     l = db.get_listing(listing_id)
     if not l or l["broker_id"] != q.from_user.id or l.get("status") == "deleted":
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
     from db import rawdesc
-    result = await asyncio.to_thread(rawdesc.preview_rewrite, q.from_user.id, listing_id)
-    back = InlineKeyboardMarkup([[
-        InlineKeyboardButton("✅ Dùng", callback_data=f"postdescok:{listing_id}"),
-        InlineKeyboardButton("❌ Hủy", callback_data=f"editfield:{listing_id}:description:0:s:a"),
-    ]])
+    if adding:
+        try:
+            index = int(index_text)
+        except ValueError:
+            index = -1
+        result = await asyncio.to_thread(rawdesc.add_back, q.from_user.id, listing_id, index)
+    else:
+        result = await asyncio.to_thread(rawdesc.preview_rewrite, q.from_user.id, listing_id)
     if not result["ok"]:
         await q.edit_message_text(result["error_vi"] or "Chưa viết được bản nháp.",
                                   reply_markup=menu_button_keyboard())
         return
     await asyncio.to_thread(rawdesc.save_draft, q.from_user.id, listing_id, result["text"])
-    await q.edit_message_text("Xem trước mô tả:\n\n" + result["text"], reply_markup=back)
+    text, markup = _desc_preview_view(listing_id, result)
+    await q.edit_message_text(text, reply_markup=markup)
 
 
 async def on_post_use_as_description_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

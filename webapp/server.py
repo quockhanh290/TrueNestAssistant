@@ -449,7 +449,7 @@ ROUTES = [
                                  lang=r.q.get("lang", "vi"))),
     Route("GET", "/api/post/{listing}/description-preview",
           lambda r: api.preview_post_description(r.broker, r.p["listing"],
-                                                  lang=r.q.get("lang", "vi"))),
+                                                  lang=r.q.get("lang", "vi"), add=r.q.get("add", ""))),
     Route("GET", "/api/post-settings",
           lambda r: api.get_post_settings(r.broker)),
     Route("PUT", "/api/post-settings",
