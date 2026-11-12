@@ -164,7 +164,6 @@ def test_g1_five_listing_send_returns_fast_and_translates_in_parallel(h, monkeyp
 NEW = pytest.mark.xfail(strict=True, raises=AssertionError, reason="TRANSFIX gate-1 NEW")
 
 
-@NEW
 def test_g1_new_ai_writes_the_amount_instead_of_the_code_is_asked_again(h, monkeypatch):
     """NEW (gate 1). Spec P: 'Ma bi mat/doi -> lan tra loi hong' = that attempt fails and the AI is asked once
     more, like a shape or number failure. Reproduced: when the AI writes the amount itself in place of
@@ -181,7 +180,6 @@ def test_g1_new_ai_writes_the_amount_instead_of_the_code_is_asked_again(h, monke
     assert text is not None and T.compact(T.native(25_000_000, "en")) in T.compact(text)
 
 
-@NEW
 @pytest.mark.parametrize("lang", ["ko", "zh"])
 def test_g1_new_price_range_low_end_in_local_style(h, monkeypatch, lang):
     """NEW (gate 1). Spec P: EVERY amount >= 1,000,000 VND in the description is written in the main price

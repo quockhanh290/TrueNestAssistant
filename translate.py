@@ -280,6 +280,7 @@ def _output_keeps_numbers(source, result):
 _PRICE_CODE = re.compile(r"__PRICE_(\d+)__")
 _PER_MONTH = re.compile(r"\s*/\s*(?:tháng|thang|th|month)(?![A-Za-zÀ-ỹ0-9])")
 _MONTH_UNIT = {"en": "/month", "ko": "/월", "zh": "/月", "ru": "/мес"}
+_RANGE_LOW = re.compile(r"(?<![\d.,])(\d+(?:[.,]\d+)?)\s*[-–~]\s*$")
 _listing_mode = contextvars.ContextVar("translate_listing_mode", default=False)
 
 
@@ -292,19 +293,25 @@ def _money_spans(text):
         for m in rx.finditer(text):
             value = descsrc._decimal(m.group(1))
             if value is not None:
-                found.append((m.start(), m.end(), int(round(value * mult))))
+                start, low = m.start(), None
+                lead = _RANGE_LOW.search(text, 0, start)
+                if lead:
+                    low_value = descsrc._decimal(lead.group(1))
+                    if low_value is not None:
+                        start, low = lead.start(), int(round(low_value * mult))
+                found.append((start, m.end(), int(round(value * mult)), low))
     for rx, floor in ((descsrc._RE_GROUPED, 1000), (descsrc._RE_GROUPED_BARE, 1_000_000)):
         for m in rx.finditer(text):
             value = descsrc._grouped(m.group(1))
             if value is not None and value >= floor:
-                found.append((m.start(), m.end(), value))
+                found.append((m.start(), m.end(), value, None))
     found.sort(key=lambda item: (item[0], -(item[1] - item[0])))
     out, end = [], -1
-    for start, stop, value in found:
+    for start, stop, value, low in found:
         if start < end or value < 1000:
             continue
         per = _PER_MONTH.match(text, stop)
-        out.append((start, per.end() if per else stop, value, bool(per)))
+        out.append((start, per.end() if per else stop, value, bool(per), low))
         end = out[-1][1]
     return out
 
@@ -312,9 +319,9 @@ def _money_spans(text):
 def protect_listing_prices(text):
     """Swap every amount for __PRICE_n__; returns (text, [(code, vnd, per_month)])."""
     parts, last, kept = [], 0, []
-    for start, stop, value, per in _money_spans(text):
+    for start, stop, value, per, low in _money_spans(text):
         code = f"__PRICE_{len(kept)}__"
-        kept.append((code, value, per))
+        kept.append((code, value, per, low))
         parts.append(text[last:start] + code)
         last = stop
     parts.append(text[last:])
@@ -333,8 +340,14 @@ def local_price_text(vnd, lang, per_month=False):
 
 
 def restore_listing_prices(text, kept, lang):
-    for code, value, per in kept:
-        text = text.replace(code, local_price_text(value, lang, per))
+    from webapp import share_text
+    for code, value, per, low in kept:
+        shown = local_price_text(value, lang, per)
+        if low and low < value and value >= 1_000_000 and shown:
+            low_number = share_text.money(low, lang, kind="rent")[0]
+            if low_number:
+                shown = f"{low_number}-{shown}"
+        text = text.replace(code, shown)
     return text
 
 
@@ -454,11 +467,11 @@ def _anthropic(text, target_lang, source_lang="vi"):
                  input_tokens, output_tokens)
         result = re.sub(r"^<source>\s*|\s*</source>$", "", result).strip()
         if shape_ok(safe_text, result):
-            if not _output_adds_nothing(safe_text, result):
-                log.warning("Anthropic translation rejected: adds link, contact or price")
-                return None
             if set(_PRICE_CODE.findall(safe_text)) != set(_PRICE_CODE.findall(result)):
                 log.warning("Anthropic translation rejected: price code lost or changed")
+            elif not _output_adds_nothing(safe_text, result):
+                log.warning("Anthropic translation rejected: adds link, contact or price")
+                return None
             elif not _output_keeps_numbers(safe_text, result):
                 log.warning("Anthropic translation rejected: drops a number of the source")
             elif _listing_mode.get() and _untranslated_lines(safe_text, result):
