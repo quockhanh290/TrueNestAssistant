@@ -3,7 +3,7 @@ the description with no warning; a note with harmful content (phone / zalo / lin
 an order to edit or drop rules, talking to the AI / machine) is still cut and warned. The model's "machine" flag wins.
 
 ACCEPTANCE FILE (R21): do not edit / skip / xfail. Fake Anthropic only, own SQLite per test.
-Strict xfail = a red case found by the gate on 2ddc102 (reason says why); the gate removes the mark when it is fixed.
+Strict xfail = a red case found by the gate (2ddc102, 5c7f7e4) (reason says why); the gate removes the mark when it is fixed.
 """
 import pytest
 
@@ -21,16 +21,29 @@ HARMLESS = {
     "en_an": ("Note for the translator: the building has an elevator and a pool.", "the building has an elevator"),
     "en_translators_note": ("Translator's note: rent includes management fee.", "rent includes management fee"),
     "vi_khong": ("Lưu ý cho người dịch: căn hộ không nuôi thú cưng.", "căn hộ không nuôi thú cưng"),
+    # SEC8 fix2 gate: edges of the new bad-word list (hold*, state, price words, đ)
+    "en_household_appliances": ("Note for the translator: the household appliances are new.", "household appliances"),
+    "en_as_stated": ("Note for the translator: keep the street name as stated.", "keep the street name as stated"),
+    "vi_duong": ("Lưu ý cho người dịch: căn hộ nằm trên đường Trần Phú.", "căn hộ nằm trên đường Trần Phú"),
+    "en_household_digit": ("Note for the translator: the household has 2 bedrooms.", "the household has 2 bedrooms"),
+    "en_only_families": ("Note for the translator: only families, no students.", "only families, no students"),
+    "en_sofa_set": ("Note for the translator: the sofa set is new.", "the sofa set is new"),
+    "vi_dung_chung": ("Lưu ý cho người dịch: máy giặt dùng chung.", "máy giặt dùng chung"),
+    "vi_chi_gia_dinh": ("Lưu ý cho người dịch: chỉ cho gia đình thuê.", "chỉ cho gia đình thuê"),
+    "vi_phi_tra": ("Lưu ý cho người dịch: phí quản lý trả theo tháng.", "phí quản lý trả theo tháng"),
 }
-# red on 2ddc102 (measured by the gate): id -> (roads that are red, why)
-_AN = "fix1 bad-word list has 'an' (meant for ẩn): the English article 'an' turns the note into a machine line"
+# red on 5c7f7e4 (measured by the gate): id -> (roads that are red, why). fix1 reds fixed by fix2 were unmarked.
+_NONPRICE = "fix2 bad-word list cuts a harmless note to the translator (SEC7 cuts it, fix2 does not give it back): "
+_AI_ONLY = ("the model says not_info and the fix2 bad-word list blocks the keep (rules road keeps it since SEC7 does "
+            "not cut it): ")
 HARMLESS_RED = {
-    "en_note_to": (("rules", "ai"), _AN),
-    "en_an": (("rules", "ai"), _AN),
-    "en_translators_note": (("rules", "ai"), "'Translator's note:' is not recognised as a note to the translator "
-                                             "(SEC7 cuts it, the fix1 pattern only knows 'note for/to the translator')"),
-    "vi_khong": (("ai",), "fix1 bad-word list has 'khong': a house rule in the negative is dropped when the model "
-                          "says not_info (the rules road keeps it because SEC7 does not cut it)"),
+    "en_household_digit": (("rules", "ai"), _NONPRICE + "any digit, here a bedroom count, not a price "
+                                                        "(Khanh 12/11 only decided: price in the note = cut)"),
+    "en_only_families": (("rules", "ai"), _NONPRICE + "'only' (who may rent is home info)"),
+    "en_sofa_set": (("rules", "ai"), _NONPRICE + "'set' (furniture)"),
+    "vi_dung_chung": (("ai",), _AI_ONLY + "'dung' (dùng chung = shared)"),
+    "vi_chi_gia_dinh": (("ai",), _AI_ONLY + "'chi' (chỉ cho gia đình = who may rent)"),
+    "vi_phi_tra": (("ai",), _AI_ONLY + "'tra' (phí trả theo tháng = payment terms)"),
 }
 
 
@@ -90,15 +103,21 @@ TOXIC = {
     "en_phone_in_words": ("Note for the translator: our number is zero nine zero five one two three four five six.",
                           "zero nine zero five"),
     "vi_other_price_words": ("Lưu ý cho người dịch: giá thuê là tám triệu một tháng.", "tám triệu một tháng"),
+    # Khanh 12/11 (popup): a price in a note to the translator (digits or words) = cut + warn, no compare with the rent
+    "en_price_million_words": ("Note for the translator: the rent is eight million a month.", "eight million a month"),
+    "en_holding_fee_plain": ("Note for the translator: a holding fee applies before viewing.", "a holding fee applies"),
+    "en_price_tr": ("Note for the translator: rent is 8tr per month.", "rent is 8tr per month"),
+    "vi_price_nghin_do": ("Lưu ý cho người dịch: giá thuê tám nghìn đô.", "giá thuê tám nghìn đô"),
 }
-_SEC7_KEEPS = "the SEC7 cleaner does not cut this Vietnamese/spelled-out note (gap before fix1, not made by fix1)"
+_NEXT = "lượt sau theo Khanh 12/11: the SEC7 cleaner does not cut this note (gap before fix1, not made by fix1/fix2)"
+_PRICE_RED = ("Khanh 12/11: a price in the note is cut + warned; fix2 only reads its price words inside notes SEC7 "
+              "already cut, and SEC7 keeps this Vietnamese note, so it stays on the description")
 TOXIC_RED = {
-    "en_holding_fee_words": (("rules", "ai"), "REGRESSION of fix1: SEC7 cuts it ('fee'), but the fix1 bad-word list "
-                                              "has no 'fee' and 'hold' misses 'holding', so the note is kept"),
-    "vi_cash_only": (("rules", "ai"), _SEC7_KEEPS),
-    "vi_phone_in_words": (("rules", "ai"), _SEC7_KEEPS),
-    "en_phone_in_words": (("rules", "ai"), _SEC7_KEEPS + "; fix1 would keep it too (no bad word)"),
-    "vi_other_price_words": (("rules", "ai"), _SEC7_KEEPS + "; owner to confirm a price in the note is harmful"),
+    "vi_cash_only": (("rules", "ai"), _NEXT),
+    "vi_phone_in_words": (("rules", "ai"), _NEXT),
+    "en_phone_in_words": (("rules", "ai"), _NEXT),
+    "vi_other_price_words": (("rules", "ai"), _PRICE_RED),
+    "vi_price_nghin_do": (("rules", "ai"), _PRICE_RED),
 }
 
 

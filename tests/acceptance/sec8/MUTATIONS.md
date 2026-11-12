@@ -38,3 +38,11 @@ với SEC7 đưa về 0/40.
 | TNBAD | Bộ chữ độc `_TRANSLATOR_BAD` không khớp gì | 11 đỏ, có 6 ca độc `test_harmful_translator_note_is_cut_*[en_whatsapp_link/en_deposit_transfer/vi_drop_rules]` |
 | TNINV | Đảo điều kiện chữ độc (giữ lời dặn độc, cắt lời dặn vô hại) | 19 đỏ |
 | MOWN | Bỏ cả hai lớp kiểm chủ căn (bot + `gate.usable_listing`) | `test_bot_other_broker_cannot_preview_or_use` đỏ (MG khác đốt 2 lượt AI) |
+
+## SEC8 fix2 (bộ chữ độc mới, Khanh 12/11) — cổng Opus chạy trên 5c7f7e4
+
+| # | Đột biến (`db/rawdesc.py`) | Kết quả |
+|---|---|---|
+| TNHOLD | Bỏ `hold\w*` khỏi `_TRANSLATOR_BAD` | 2 đỏ: `test_harmful_translator_note_is_cut_*[en_holding_fee_plain]` (ca cũ `en_holding_fee_words` còn bị `mention` bắt nên cổng thêm ca này) |
+| TNPRICE | Bỏ nhóm chữ giá (`trieu tr million thousand nghin ngan usd vnd dollar`, `$ ₫ đ`) | 2 đỏ: `test_harmful_translator_note_is_cut_*[en_price_million_words]` |
+| TNPREFIX | Mẫu tiền tố về lại `descsrc._TRANSLATOR_NOTE` (không nhận "Translator's note:") | 2 đỏ: `test_harmless_translator_note_is_kept_*[en_translators_note]` |
