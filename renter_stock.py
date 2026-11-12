@@ -16,7 +16,7 @@ from contextlib import closing
 
 import renter_offers
 import renter_text
-from db import listing_rules, match, renter, same_unit
+from db import listing_rules, match, renter, unit_pick
 from db.core import connect
 
 GATE_SCORE = 40
@@ -68,11 +68,9 @@ def stock_units(row):
     """The rows of the stock: [{"listings": [(broker_id, listing)], "rep": listing, "price_vnd", "incomplete"}],
     already in page order."""
     found = [(broker_id, listing) for broker_id, listing in matching_listings(row) if _price(listing) is not None]
-    by_id = {listing["id"]: (broker_id, listing) for broker_id, listing in found}
     units = []
-    for group in same_unit.same_unit_groups(list(by_id)):
-        members = [by_id[listing_id] for listing_id in group]
-        rep = min(members, key=lambda pair: (_price(pair[1]), str(pair[1]["id"])))[1]
+    for item in unit_pick.lowest_price_units(found):
+        members, rep = item["copies"], item["rep"][1]
         incomplete = all(listing_rules.listing_quality(listing) < QUALITY_MIN for _, listing in members)
         units.append({"listings": members, "rep": rep, "price_vnd": _price(rep), "incomplete": incomplete})
     units.sort(key=lambda unit: (1 if unit["incomplete"] else 0, unit["price_vnd"], str(unit["rep"]["id"])))

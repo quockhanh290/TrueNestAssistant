@@ -444,7 +444,37 @@ def _broker_rows(row, now, photo_token=None):
         result.append({**data, "key": broker_key, "name": name, "homes": homes, "live": live,
                        "contacted": data["id"] in contacted,
                        "intent": intents.get(data["id"])})
+    _mark_units(request_id, result)
     return result, lang
+
+
+def _mark_units(request_id, brokers):
+    """OFFERDEDUP: one real home proposed by several brokers is one unit (db.unit_pick.lowest_price_units, the rule of
+    the stock page). Every home gets hidden_copy (not the shown copy), rep (the (broker, home) shown for its unit, or
+    None when only locked brokers hold it), unit_skipped (any copy of the unit was skipped, D3), unit_pairs (every
+    (listing id, broker id) of the unit) and unit_joined_at (the earliest copy to reach the page, D2)."""
+    from db import unit_pick
+    with closing(connect()) as conn:
+        pinned = {item[0] for item in conn.execute(
+            "SELECT listing_id FROM renter_shortlist WHERE request_id=?", (request_id,))}
+    skips = _skip_rows(request_id)
+    where = {}
+    for broker in brokers:
+        for home in broker["homes"]:
+            where[home["listing"]["id"]] = (broker, home)
+    units = unit_pick.lowest_price_units([(broker["id"], home["listing"]) for broker, home in where.values()], pinned)
+    for _broker, home in where.values():
+        home.update(hidden_copy=True, rep=None, unit_skipped=False, unit_pairs=set(),
+                    unit_joined_at=float(home.get("joined_at") or home.get("proposal_created_at") or 0))
+    for unit in units:
+        members = [where[listing["id"]] for _, listing in unit["copies"]]
+        rep_broker, rep_home = where[unit["rep"][1]["id"]]
+        pairs = {(str(home["listing"]["id"]), int(broker["id"])) for broker, home in members}
+        skipped = bool(pairs & skips)
+        joined = min(float(home.get("joined_at") or home.get("proposal_created_at") or 0) for _, home in members)
+        for _broker, home in members:
+            home.update(hidden_copy=home is not rep_home, rep=(rep_broker, rep_home), unit_skipped=skipped,
+                        unit_pairs=pairs, unit_joined_at=joined)
 
 
 def _add_price_positions(row, brokers, lang):
@@ -494,18 +524,17 @@ def offer_stats(row, now, after=None):
 
     ``after`` (OFFERNEW2, bot only): homes joined before it are not new; the default keeps the web result."""
     brokers, _lang = _broker_rows(row, now)
-    skipped = _skip_rows(row["id"])
     with closing(connect()) as conn:
         seen = conn.execute("SELECT seen_at FROM renter_page_seen WHERE request_id=? AND page='offers'",
                             (row["id"],)).fetchone()
     seen_at = float(seen[0]) if seen else None
     live = [(home, broker["id"]) for broker in brokers if not broker["banned"]
-            for home in broker["homes"] if not home["gone"]
-            and (str(home["listing"]["id"]), int(broker["id"])) not in skipped]
+            for home in broker["homes"] if not home["gone"] and not home["hidden_copy"]
+            and not home["unit_skipped"]]
     return {"count": len(live),
             "new": sum(1 for home, _broker_id in live
-                       if (seen_at is None or float(home.get("joined_at") or home.get("proposal_created_at") or 0) >= seen_at)
-                       and (after is None or float(home.get("joined_at") or home.get("proposal_created_at") or 0) >= after))}
+                       if (seen_at is None or home["unit_joined_at"] >= seen_at)
+                       and (after is None or home["unit_joined_at"] >= after))}
 
 
 def _read_only(row, now, lang):
@@ -544,9 +573,13 @@ def offers_page(row, now, photo_token=None, area=None, price_max=None):
     with closing(connect()) as conn:
         shortlisted = {item[0] for item in conn.execute(
             "SELECT listing_id FROM renter_shortlist WHERE request_id=?", (row["id"],))}
-        skipped_rows = {(str(item["listing_id"]), int(item["broker_id"])) for item in conn.execute(
-            "SELECT listing_id,broker_id FROM renter_offer_skips WHERE request_id=?", (row["id"],))}
     reason, reason_text, days = _read_only(row, now, lang)
+    for broker in brokers:
+        # OFFERDEDUP: only the shown copy of each real home is listed; a broker left with none keeps a block only
+        # when the renter already has a viewing or a contact intent with them (that state is not lost).
+        broker["homes"] = [home for home in broker["homes"] if not home["hidden_copy"]]
+        broker["live"] = [home for home in broker["homes"] if not home["gone"]]
+    brokers = [broker for broker in brokers if broker["homes"] or broker.get("intent")]
     for broker in brokers:
         broker["homes"].sort(key=_home_order)
     brokers.sort(key=lambda broker: (
@@ -580,7 +613,7 @@ def offers_page(row, now, photo_token=None, area=None, price_max=None):
             parsed = home["listing"]["parsed"]
             home["public"]["broker_name"] = broker["name"]
             home["public"]["area_key"] = _area_key(parsed.get("district"))
-            home["public"]["skipped"] = ((str(home["listing"]["id"]), int(broker["id"])) in skipped_rows)
+            home["public"]["skipped"] = home["unit_skipped"]
             home["public"]["selectable"] = not home["public"]["gone"] and reason is None
             home["public"]["schedule_allowed"] = state != "booked"
             home["public"]["in_shortlist"] = home["listing"]["id"] in shortlisted and not home["public"]["gone"]
@@ -621,6 +654,7 @@ def offers_page(row, now, photo_token=None, area=None, price_max=None):
 
 
 def _skip_target(row, key, now):
+    """(broker_id, listing_id, pairs) of the shown copy of the home the key names; pairs = every copy of its unit."""
     if not isinstance(key, str) or not key:
         return None
     brokers, _lang = _broker_rows(row, now)
@@ -628,8 +662,8 @@ def _skip_target(row, key, now):
         if broker["banned"]:
             continue
         for home in broker["homes"]:
-            if home["public"]["key"] == key and not home["gone"]:
-                return broker["id"], str(home["listing"]["id"])
+            if home["public"]["key"] == key and not home["gone"] and not home["hidden_copy"]:
+                return broker["id"], str(home["listing"]["id"]), home["unit_pairs"]
     return None
 
 
@@ -641,7 +675,7 @@ def skip_home(row, key, now):
     target = _skip_target(row, key, now)
     if not target:
         return {"error": "not_found"}, 404
-    broker_id, listing_id = target
+    broker_id, listing_id, _pairs = target
     stamp = now.timestamp() if hasattr(now, "timestamp") else float(now)
     with closing(connect()) as conn:
         conn.execute("BEGIN IMMEDIATE")
@@ -666,10 +700,10 @@ def unskip_home(row, key, now):
     target = _skip_target(row, key, now)
     if not target:
         return {"error": "not_found"}, 404
-    broker_id, listing_id = target
+    _broker_id, _listing_id, pairs = target
     with closing(connect()) as conn:
-        conn.execute("DELETE FROM renter_offer_skips WHERE request_id=? AND listing_id=? AND broker_id=?",
-                     (row["id"], listing_id, broker_id))
+        conn.executemany("DELETE FROM renter_offer_skips WHERE request_id=? AND listing_id=? AND broker_id=?",
+                         [(row["id"], listing_id, broker_id) for listing_id, broker_id in pairs])
         conn.commit()
     return {"ok": True, "skipped": False}, 200
 
@@ -688,6 +722,12 @@ def home_page(row, key, now, photo_token=None):
             home = source["public"]
             if home["key"] != key:
                 continue
+            if source["hidden_copy"]:
+                # D6: an old key of a hidden copy opens the shown copy of the same home.
+                if not source["rep"] or source["rep"][0]["banned"]:
+                    return None
+                broker, source = source["rep"]
+                home = source["public"]
             listing, parsed = source["listing"], source["listing"]["parsed"]
             amenities = [_known_label("amenities", code, lang) for code in parsed.get("amenities") or []]
             detail = dict(home)
@@ -722,7 +762,7 @@ def save_shortlist(row, keys, now):
     keys = list(dict.fromkeys(keys))
     brokers, _ = _broker_rows(row, now)
     homes = {home["public"]["key"]: (broker, home)
-             for broker in brokers for home in broker["homes"]}
+             for broker in brokers for home in broker["homes"] if not home["hidden_copy"]}
     if any(key not in homes or homes[key][0]["banned"] for key in keys):
         return {"error": "not_found"}, 404
     if any(homes[key][1]["gone"] for key in keys):

@@ -16,9 +16,6 @@ from offerdedup_harness import (  # noqa: F401
     real_photos, rw, same_home, stock_ok,
 )
 
-ODD = pytest.mark.xfail(strict=True, raises=AssertionError,
-                        reason="OFFERDEDUP: the offers page does not merge one home proposed by two brokers yet")
-
 
 def both_propose(rw, pics, price_l=11_000_000, price_t=10_500_000, first=L):
     """L and T both propose the same real home (L at price_l, T at price_t); `first` sends first."""
@@ -34,7 +31,6 @@ def both_propose(rw, pics, price_l=11_000_000, price_t=10_500_000, first=L):
 
 # ---- D1: one row per real home, the lowest price ------------------------------------------------------------------
 
-@ODD
 def test_one_home_two_brokers_shows_once_at_the_lowest_price(app, rw):
     """D1. The dearer broker sends first, so insertion order cannot pass this. Control: a different home of M stays."""
     pics = real_photos(3)
@@ -47,7 +43,6 @@ def test_one_home_two_brokers_shows_once_at_the_lowest_price(app, rw):
     assert page["summary"]["homes"] == 2, page["summary"]       # renter_offers.py:607 summary.homes = live homes
 
 
-@ODD
 def test_broker_blocks_never_point_at_a_hidden_copy(app, rw):
     """D1. Every key a broker block lists (renter_offers.py:574 home_keys) is a home on the page, and the block counts
     (renter_offers.py:575 count) add up to the merged homes: the dearer copy is in no block."""
@@ -60,7 +55,6 @@ def test_broker_blocks_never_point_at_a_hidden_copy(app, rw):
     assert sum(broker["count"] for broker in page["brokers"]) == 1, [b["count"] for b in page["brokers"]]
 
 
-@ODD
 def test_the_offers_page_and_the_stock_show_the_same_price_for_the_home(app, rw):
     """Owner 12/11 "GIỐNG kho căn": one shared rule, so the stock row and the offers row of one home carry one price."""
     pics = real_photos(2)
@@ -71,7 +65,6 @@ def test_the_offers_page_and_the_stock_show_the_same_price_for_the_home(app, rw)
     assert page == stock, (page, stock)
 
 
-@ODD
 def test_a_gone_cheaper_copy_leaves_the_live_copy_as_the_one_row(app, rw):
     """D1. The cheaper copy was rented out (status 'rented', not live): the home shows once, live, at the other price;
     no second 'gone' row of the same home (renter_offers.py:425 gone rows are otherwise kept)."""
@@ -85,7 +78,6 @@ def test_a_gone_cheaper_copy_leaves_the_live_copy_as_the_one_row(app, rw):
 
 # ---- D2: counts on the hub (offer_stats) follow the merged homes ---------------------------------------------------
 
-@ODD
 def test_hub_count_and_new_count_merged_homes(app, rw):
     """D2. GET /api/renter/me offers row: count and new are homes after merging (renter_offers.py:492 offer_stats)."""
     pics = real_photos(2)
@@ -94,7 +86,6 @@ def test_hub_count_and_new_count_merged_homes(app, rw):
     assert (row["count"], row["new"]) == (1, 1), row
 
 
-@ODD
 def test_a_seen_home_sent_again_by_a_second_broker_is_not_new(app, rw):
     """D2. The renter opened the offers page (seen mark, webapp/api_renter.py:67), then a second broker proposes the
     SAME home cheaper: still one home, and not new (she has seen this home)."""
@@ -118,7 +109,6 @@ def _skip(app, rid, key):
     assert status == 200, (status, body)
 
 
-@ODD
 def test_skipping_the_shown_copy_hides_the_home_from_both_brokers(app, rw):
     """D3. Skip the shown (cheaper, T) copy: the dearer L copy does not take its place."""
     pics = real_photos(2)
@@ -131,7 +121,6 @@ def test_skipping_the_shown_copy_hides_the_home_from_both_brokers(app, rw):
     assert offers_row(me(app))["count"] == 0
 
 
-@ODD
 def test_a_home_skipped_from_one_broker_stays_hidden_when_another_sends_it(app, rw):
     """D3. The renter skipped L's copy; later T proposes the same home, cheaper: it stays hidden (same home)."""
     pics = real_photos(2)
@@ -147,7 +136,6 @@ def test_a_home_skipped_from_one_broker_stays_hidden_when_another_sends_it(app, 
 
 # ---- D4: picking the shown home reaches the shown broker -----------------------------------------------------------
 
-@ODD
 def test_shortlisting_the_home_goes_to_the_lowest_price_broker_only(app, rw):
     """D4 (default, see spec Q2): the tick on the one shown row goes to the broker of the shown copy (T, cheaper);
     the dearer broker gets no shortlist row. Red today only because two rows exist (the first assert)."""
@@ -205,7 +193,6 @@ def test_edge_a_banned_brokers_cheaper_copy_is_never_the_shown_one(app, rw):
 
 # ---- D5 / Q3 (Khanh 12/11): a copy the renter already ticked stays the shown copy ----------------------------------
 
-@ODD
 def test_a_shortlisted_copy_stays_shown_when_a_cheaper_copy_arrives(app, rw):
     """D5/Q3. The renter ticked L's copy (11.0M); then T proposes the same home at 10.5M: the one row stays L's copy,
     still ticked, and the shortlist still points at L (no broker swapped under the renter)."""
@@ -227,7 +214,6 @@ def test_a_shortlisted_copy_stays_shown_when_a_cheaper_copy_arrives(app, rw):
 
 # ---- D6 (Khanh 12/11): an old link to a now-hidden copy opens the shown copy ---------------------------------------
 
-@ODD
 def test_old_link_to_a_hidden_copy_opens_the_shown_copy(app, rw):
     """D6. The renter got L's key (old bot message / link); T then proposes the same home cheaper, so L's copy is hidden.
     GET /api/renter/offers/<rid>/home/<old key> (webapp/server.py:362 -> renter_offers.home_page) answers 200 with the

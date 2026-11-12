@@ -77,9 +77,6 @@ def test_cheaper_copy_of_a_cooled_down_broker_is_never_the_row(app, rw):
     assert responses(rw, mr) == {L: [a]}, responses(rw, mr)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="OFFERDEDUP NEW (round 0): the stock reads only db.match._broker_refusal (debt, 7-day "
-                          "penalty), not spam_strikes.banned, so a locked broker's cheaper copy is the row and gets the ask")
 def test_cheaper_copy_of_a_banned_broker_is_never_the_row(app, rw):
     """Edge: the cheaper broker's account is locked (spam_strikes.banned = 1, the lock the offers page hides,
     renter_offers.py:404/567). The stock must not show that broker's price nor send them the renter's ask."""
