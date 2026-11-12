@@ -3,6 +3,7 @@ from urllib.parse import urlparse
 import re
 
 import post_template
+import ru_plural
 
 LANGS = ("vi", "en", "ko", "zh", "ru")
 VI_MAIN_LABEL = "🔗 Xem ảnh và chi tiết:"
@@ -269,20 +270,12 @@ def _listing_brief(l, lang="vi"):
 
 
 def _ru_variant(n):
-    if n % 10 == 1 and n % 100 != 11:
-        return "вариант"
-    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
-        return "варианта"
-    return "вариантов"
+    return ru_plural.ru_form(n, ("вариант", "варианта", "вариантов"))
 
 
 def _ru_object_clause(n):
     """"объект, который" / "объекта, которые" / "объектов, которые" for a count n."""
-    if n % 10 == 1 and n % 100 != 11:
-        return "объект, который"
-    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
-        return "объекта, которые"
-    return "объектов, которые"
+    return ru_plural.ru_form(n, ("объект, который", "объекта, которые", "объектов, которые"))
 
 
 def build_client_message(c, listings, pn, lang="vi", *, base_url=None, token=None,

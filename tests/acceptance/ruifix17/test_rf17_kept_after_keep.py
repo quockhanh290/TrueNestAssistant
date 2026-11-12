@@ -67,7 +67,6 @@ def test_guard_after_keep_the_settled_page_shows_every_kept_home_and_no_buttons(
     assert p.count("[data-keep-choice]") == 0
 
 
-@pytest.mark.xfail(strict=True, reason="RUIFIX17 item 3: Keep repaints the loading skeleton and wipes the kept list")
 def test_keep_tap_never_takes_the_kept_homes_off_the_screen(app, rw, phone):
     p, homes, watch = _keep_and_settle(app, rw, phone)
     # pages-me.js:180 loadData() -> :161 privacyState('loading') -> :150 skeleton only: min drops to 0 today.

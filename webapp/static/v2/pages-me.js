@@ -156,9 +156,9 @@
       var open = ctx.el.querySelector('[data-open-bot]'); if (open) open.addEventListener('click', function () { PF.close(); });
       App.refreshChrome();
     }
-    function loadData(ignoreChoice) {
+    function loadData(ignoreChoice, quiet) {
       var asked = ignoreChoice === true ? '' : (String((ctx.query || {}).request || '') || remembered());
-      privacyState('loading');
+      if (quiet !== true) privacyState('loading');
       API.renterMe(asked).then(function (data) {
         if (!alive) return;
         var t = (!data.request && texts && texts.hub_empty_body) ? texts : (data.texts || texts), p = data.privacy; texts = t; ctx.setTitle(t.privacy_head || '');
@@ -178,7 +178,10 @@
         ctx.el.querySelectorAll('[data-keep-choice]').forEach(function (button) { button.addEventListener('click', function () {
           if (saving) return; saving = true; button.disabled = true; PF.haptic.tap();
           API.saveRenterKept(data.request.id, button.getAttribute('data-keep-choice')).then(function () {
-            saving = false; PF.haptic.success(); if (alive) loadData();
+            saving = false; PF.haptic.success();
+            if (!alive) return;
+            var choices = ctx.el.querySelector('.keep-choices'); if (choices) choices.remove();
+            loadData(false, true);
           }, function (error) {
             saving = false; PF.haptic.error();
             if (alive && error.status === 401) { privacyState('expired'); return; }

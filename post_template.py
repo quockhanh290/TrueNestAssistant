@@ -4,6 +4,7 @@ import hashlib
 import inspect
 import json
 
+import ru_plural
 from listing_codes import codes as listing_codes, label as code_label
 from listing_address import format_listing_address
 
@@ -138,14 +139,7 @@ def _translated(text, lang, translator):
 
 def _ru_count_form(value, forms):
     """Return the Russian noun form for a validated 0..10 count."""
-    n = int(value)
-    if len(forms) == 2:
-        return forms[0] if n % 10 == 1 and n % 100 != 11 else forms[1]
-    if n % 10 == 1 and n % 100 != 11:
-        return forms[0]
-    if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
-        return forms[1]
-    return forms[2]
+    return ru_plural.ru_form(int(value), forms)
 
 
 def post_label(field, value, lang):

@@ -69,7 +69,6 @@ def test_guard_filled_russian_template_uses_the_right_form(n, word):
 
 
 # ------------------------------------------------------------------ RED today
-@pytest.mark.xfail(strict=True, reason="RUIFIX17 S3: shared ru_plural.ru_form does not exist yet")
 @pytest.mark.parametrize("n", NUMS)
 def test_one_shared_rule_matches_every_count(n):
     ru_plural = _rp()
@@ -77,7 +76,6 @@ def test_one_shared_rule_matches_every_count(n):
     assert ru_plural.ru_form(n, BED_TWO) == BED_TWO[0 if WANT[n] == 0 else 1]
 
 
-@pytest.mark.xfail(strict=True, reason="RUIFIX17 S3: the three helpers do not go through one rule yet")
 def test_all_three_helpers_follow_the_one_rule(monkeypatch):
     """Break the one rule (always the first form): every helper must follow it. Today none does."""
     ru_plural = _rp()
@@ -95,7 +93,6 @@ def _mod_ops(path):
                and isinstance(node.right, ast.Constant) and node.right.value in (10, 100))
 
 
-@pytest.mark.xfail(strict=True, reason="RUIFIX17 S3: the rule is still written in three places")
 def test_structure_only_one_definition_of_the_rule():
     """Brief 12/11: one definition. The two caller files hold no %10 / %100 any more; ru_plural.py holds it."""
     counts = {f: _mod_ops(f) for f in ("db/send_message.py", "post_template.py")}
