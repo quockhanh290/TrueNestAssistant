@@ -354,8 +354,7 @@ def prepare_send(broker_id, listing_ids, client_id=None, *, lang=None, existing_
         token = share.create_share_page(broker_id, ids, title=title, client_id=client_id, lang=lang, path=path)
     if lang != "vi":
         import translate
-        for listing_id in ids:
-            translate.schedule_listing_translation(listing_id, lang, path=path)
+        translate.schedule_listings_translation(ids, lang, path=path)
     if existing_was_dead:
         notice = DEAD_PAGE_NOTICE
     message = build_client_message(client, [gate.usable_listing(broker_id, lid, path=path) for lid in ids], pronoun, lang, base_url=base, token=token, template=template, text=text)

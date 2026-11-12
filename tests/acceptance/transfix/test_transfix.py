@@ -96,7 +96,6 @@ def _drain():
         assert not t.is_alive()
 
 
-@A
 @pytest.mark.parametrize("n", [1, 5])
 def test_a_translation_adds_no_per_listing_db_work_to_the_send(h, monkeypatch, n):
     """Spec A: measured 12/11 on the test DB (cProfile, fake AI): with translation on, the caller thread
@@ -144,7 +143,6 @@ def test_a_guard_one_listing_send_returns_fast_with_slow_ai(h, monkeypatch):
 
 
 # ============================================================ B. local money forms are not refused
-@B
 @pytest.mark.parametrize("lang", ["ko", "zh"])
 def test_b_local_money_form_from_the_ai_is_kept(h, monkeypatch, lang):
     """Spec B: the AI writes 10,500,000 VND as 1,050만 ₫ (ko) / 1050万 ₫ (zh). translate.py:228-240
@@ -155,7 +153,6 @@ def test_b_local_money_form_from_the_ai_is_kept(h, monkeypatch, lang):
     assert T.compact(T.native(10_500_000, lang)) in T.compact(text)
 
 
-@B
 def test_b_ru_space_grouped_amount_is_kept(h, monkeypatch):
     """Spec B: ru writes 10 500 000 ₫ (space / no-break space groups). _NUMBER_TOKEN (translate.py:214)
     splits it into 10, 500, 0 and descsrc._RE_GROUPED reads '000 ₫' as an added amount 0."""
@@ -174,7 +171,6 @@ def test_b_guard_decimal_million_form_is_kept(h, monkeypatch, lang):
     assert len(fake.requests) == 1
 
 
-@B
 def test_b_added_price_in_local_form_is_refused(h, monkeypatch):
     """Spec B / SEC1 1.3 (translate.py:193): a price the source lacks must never be stored. Today the
     added-money check reads only Vietnamese/Latin forms, so an added 1,500만 ₫ slips through."""
@@ -198,7 +194,6 @@ def test_b_guard_changed_number_is_refused(h, monkeypatch):
 
 
 # ============================================================ C. no Vietnamese left
-@C
 @pytest.mark.parametrize("lang", T.FOREIGN)
 def test_c_leftover_name_and_gloss_lose_their_marks(h, monkeypatch, lang):
     """Spec C: the AI kept 'Tấn Thiện' and '(Mặt tiền)' with marks. translate_listing saves after only
@@ -212,7 +207,6 @@ def test_c_leftover_name_and_gloss_lose_their_marks(h, monkeypatch, lang):
     assert "Tan Thien" in text, "the name is written in Latin letters without marks (owner 09/11)"
 
 
-@C
 @pytest.mark.parametrize("lang", ["ko", "ru"])
 def test_c_untranslated_title_line_is_asked_again(h, monkeypatch, lang):
     """Spec C: one ko run kept the title line untranslated (d21c line 34). An output line equal to its
@@ -223,7 +217,6 @@ def test_c_untranslated_title_line_is_asked_again(h, monkeypatch, lang):
     assert text is not None and "thuê" not in text and "thue" not in _folded_lower(text)
 
 
-@C
 def test_c_title_untranslated_twice_stores_nothing(h, monkeypatch):
     lid, fake, text = _translate(monkeypatch, DESC_C_NOPRICE, "ko", mode="native", stale_title={1, 2})
     assert text is None, f"untranslated title stored: {text!r}"
@@ -244,7 +237,6 @@ def test_c_guard_name_only_line_left_as_latin_is_kept(h, monkeypatch):
 
 
 # ============================================================ P. prices in the local style (owner 12/11)
-@P
 @pytest.mark.parametrize("lang", T.FOREIGN)
 def test_p_description_price_written_as_main_price_field(h, monkeypatch, lang):
     """Owner 12/11 popup: '25 triệu/tháng' in the AI-translated description becomes the local style of the

@@ -4,6 +4,7 @@ Used when a broker edits the Vietnamese version of a saved FB post —
 other existing language versions are auto-translated from the edited text.
 """
 import json
+import contextvars
 import inspect
 import logging
 import os
@@ -190,6 +191,34 @@ def _close(value, known):
     return any(abs(value - other) <= max(1, other * 0.001) for other in known)
 
 
+_GROUP_SPACE = re.compile(r"(?<=\d)[ \u00a0\u202f](?=\d{3}(?!\d))")
+_LOCAL_MONEY = re.compile(
+    r"(?<![\d.,])(\d+(?:[.,]\d+)*)\s*(만|万|萬|억|亿|億|млн|тыс)(?![\wА-Яа-яЁё])")
+_LOCAL_SCALE = {"만": 10_000, "万": 10_000, "萬": 10_000, "억": 100_000_000,
+                "亿": 100_000_000, "億": 100_000_000, "млн": 1_000_000, "тыс": 1_000}
+
+
+def _collapse_groups(text):
+    """'10 500 000' (space or no-break-space groups, ru) -> '10500000'."""
+    return _GROUP_SPACE.sub("", str(text or ""))
+
+
+def local_money_values(text):
+    """TRANSFIX B: VND amounts written the local way (1,050만 / 2500万 / 1억 / 10,5 млн), as integers."""
+    values = set()
+    for match in _LOCAL_MONEY.finditer(_collapse_groups(text)):
+        token, unit = match.group(1), match.group(2)
+        if re.fullmatch(r"\d{1,3}(?:,\d{3})+", token):
+            number = float(token.replace(",", ""))
+        else:
+            try:
+                number = float(token.replace(",", "."))
+            except ValueError:
+                continue
+        values.add(int(round(number * _LOCAL_SCALE[unit])))
+    return values
+
+
 def _output_adds_nothing(source, result):
     """SEC1 1.3: the translation must not add a link, @username, phone or amount the source lacks."""
     from db.descsrc import extract_money, find_links, messaging_ids, phone_digits, strip_hidden
@@ -202,8 +231,11 @@ def _output_adds_nothing(source, result):
         return False
     if messaging_ids(result) - messaging_ids(source):
         return False
+    source, result = _collapse_groups(source), _collapse_groups(result)
     source_vnd, source_usd = extract_money(source)
     result_vnd, result_usd = extract_money(result)
+    source_vnd = source_vnd | local_money_values(source)
+    result_vnd = result_vnd | local_money_values(result)
     if any(not _close(value, source_vnd) for value in result_vnd):
         return False
     if any(value not in source_usd for value in result_usd):
@@ -226,18 +258,100 @@ def _number_values(text):
 
 
 def _same_number_in(value, result_values):
-    """A source number may come back scaled (14 triệu = 14,000,000) but never lost."""
+    """A source number may come back scaled (14 triệu = 14,000,000, or 1,400만 / 1400万) but never lost."""
     if value in result_values:
         return True
     if any(value * scale in result_values for scale in (1_000, 1_000_000, 1_000_000_000)):
+        return True
+    if value >= 10_000 and any(value % scale == 0 and value // scale in result_values
+                               for scale in (10_000, 100_000_000)):
         return True
     return value >= 1000 and int(str(value).rstrip("0")) in result_values
 
 
 def _output_keeps_numbers(source, result):
     """SEC4 1.2: every number of the source must appear in the translation (14h must not become 2 PM)."""
-    found = _number_values(result)
+    found = _number_values(result) | _number_values(_collapse_groups(result))
     return all(_same_number_in(value, found) for value in _number_values(source))
+
+
+# TRANSFIX P: amounts of a listing description are swapped for a code before the AI sees them and written
+# back in the local style of the main price field afterwards.
+_PRICE_CODE = re.compile(r"__PRICE_(\d+)__")
+_PER_MONTH = re.compile(r"\s*/\s*(?:tháng|thang|th|month)(?![A-Za-zÀ-ỹ0-9])")
+_MONTH_UNIT = {"en": "/month", "ko": "/월", "zh": "/月", "ru": "/мес"}
+_listing_mode = contextvars.ContextVar("translate_listing_mode", default=False)
+
+
+def _money_spans(text):
+    """[(start, end, vnd, per_month)] of every Vietnamese-style VND amount >= 1000 in text, no overlaps."""
+    from db import descsrc
+    found = []
+    for rx, mult in ((descsrc._RE_BILLION, 1_000_000_000), (descsrc._RE_MILLION, 1_000_000),
+                     (descsrc._RE_THOUSAND, 1_000)):
+        for m in rx.finditer(text):
+            value = descsrc._decimal(m.group(1))
+            if value is not None:
+                found.append((m.start(), m.end(), int(round(value * mult))))
+    for rx, floor in ((descsrc._RE_GROUPED, 1000), (descsrc._RE_GROUPED_BARE, 1_000_000)):
+        for m in rx.finditer(text):
+            value = descsrc._grouped(m.group(1))
+            if value is not None and value >= floor:
+                found.append((m.start(), m.end(), value))
+    found.sort(key=lambda item: (item[0], -(item[1] - item[0])))
+    out, end = [], -1
+    for start, stop, value in found:
+        if start < end or value < 1000:
+            continue
+        per = _PER_MONTH.match(text, stop)
+        out.append((start, per.end() if per else stop, value, bool(per)))
+        end = out[-1][1]
+    return out
+
+
+def protect_listing_prices(text):
+    """Swap every amount for __PRICE_n__; returns (text, [(code, vnd, per_month)])."""
+    parts, last, kept = [], 0, []
+    for start, stop, value, per in _money_spans(text):
+        code = f"__PRICE_{len(kept)}__"
+        kept.append((code, value, per))
+        parts.append(text[last:start] + code)
+        last = stop
+    parts.append(text[last:])
+    return "".join(parts), kept
+
+
+def local_price_text(vnd, lang, per_month=False):
+    """The amount the way the main price field writes it (share_text.money), plus the month unit."""
+    from webapp import share_text
+    kind = "rent" if vnd >= 1_000_000 else "fee"
+    number, unit = share_text.money(vnd, lang, kind=kind)
+    if not number:
+        return ""
+    out = share_text.rent_cluster(number, unit, lang)
+    return out + (_MONTH_UNIT.get(lang, "") if per_month else "")
+
+
+def restore_listing_prices(text, kept, lang):
+    for code, value, per in kept:
+        text = text.replace(code, local_price_text(value, lang, per))
+    return text
+
+
+def _untranslated_lines(source, result):
+    """True when a result line equals its source line after folding and that line has >= 2 lowercase
+    words with Vietnamese marks (a line of capitalised names is a legitimate copy)."""
+    from db import post_lang
+    src = [l for l in str(source).splitlines() if l.strip()]
+    res = [l for l in str(result).splitlines() if l.strip()]
+    for a, b in zip(src, res):
+        if ("".join(post_lang.fold_marked_words(a).split()).casefold() !=
+                "".join(post_lang.fold_marked_words(b).split()).casefold()):
+            continue
+        words = [w for w in post_lang.marked_lowercase_words(a)]
+        if len(words) >= 2:
+            return True
+    return False
 
 
 def _anthropic(text, target_lang, source_lang="vi"):
@@ -250,7 +364,8 @@ def _anthropic(text, target_lang, source_lang="vi"):
         return None
     system = (f"You translate {source_lang} listing text into "
               f"{target_lang}. Return translation only, with no comments. "
-              "Keep numbers, prices, and unit names unchanged. Write proper "
+              "Keep numbers, prices, and unit names unchanged, and copy codes such as "
+              "__PRICE_0__ exactly. Write proper "
               "names, place names, street names, bridges, and markets in Latin "
               "letters without diacritics. Preserve exactly the same number of "
               "non-empty lines: each source line must produce one line. Do not "
@@ -342,9 +457,14 @@ def _anthropic(text, target_lang, source_lang="vi"):
             if not _output_adds_nothing(safe_text, result):
                 log.warning("Anthropic translation rejected: adds link, contact or price")
                 return None
-            if _output_keeps_numbers(safe_text, result):
+            if set(_PRICE_CODE.findall(safe_text)) != set(_PRICE_CODE.findall(result)):
+                log.warning("Anthropic translation rejected: price code lost or changed")
+            elif not _output_keeps_numbers(safe_text, result):
+                log.warning("Anthropic translation rejected: drops a number of the source")
+            elif _listing_mode.get() and _untranslated_lines(safe_text, result):
+                log.warning("Anthropic translation rejected: a line came back untranslated")
+            else:
                 return result
-            log.warning("Anthropic translation rejected: drops a number of the source")
         if attempt == 1:
             return None
     return None
@@ -407,6 +527,11 @@ def translate_post(text, target_lang):
     return result
 
 
+def fold_marked_words(text):
+    from db import post_lang
+    return post_lang.fold_marked_words(text)
+
+
 def translate_listing(listing_id, target_lang, path=None, force=False,
                       include_fallback_label=True, include_extras=False):
     """Get or refresh a stored public listing translation."""
@@ -456,8 +581,14 @@ def translate_listing(listing_id, target_lang, path=None, force=False,
         return saved["text"]
     import ai_budget
     with ai_budget.owner_context(listing.get("broker_id")):
-        result = _call_provider(_anthropic, "\n".join(pieces), target_lang)
+        masked, kept_prices = protect_listing_prices("\n".join(pieces))
+        mode = _listing_mode.set(True)
+        try:
+            result = _call_provider(_anthropic, masked, target_lang)
+        finally:
+            _listing_mode.reset(mode)
     if result:
+        result = fold_marked_words(restore_listing_prices(result, kept_prices, target_lang))
         translated_lines = result.splitlines()
         if len(translated_lines) == len(pieces):
             translated = {"description": "", "highlights": [],
@@ -490,27 +621,59 @@ def translate_listing(listing_id, target_lang, path=None, force=False,
 
 def schedule_listing_translation(listing_id, target_lang, path=None):
     """Queue one best-effort refresh without doing provider I/O in the caller."""
+    return _start_listing_translation(listing_id, target_lang, path) is not None
+
+
+def schedule_listings_translation(listing_ids, target_lang, path=None):
+    """TRANSFIX A: queue the refresh of a whole list from ONE background thread. The caller does no DB work:
+    the per-listing checks run in that thread, which starts one worker per listing (still in parallel) and
+    joins them before it ends."""
+    ids = list(listing_ids or [])
+    if not ids or target_lang == "vi" or target_lang not in SUPPORTED_TRANSLATION_LANGS:
+        return False
+
+    def run():
+        workers = []
+        for listing_id in ids:
+            try:
+                worker = _start_listing_translation(listing_id, target_lang, path)
+            except Exception:
+                log.warning("scheduling translation failed for %s/%s", listing_id, target_lang)
+                continue
+            if worker is not None:
+                workers.append(worker)
+        for worker in workers:
+            worker.join()
+
+    import contextvars
+    context = contextvars.copy_context()
+    Thread(target=context.run, args=(run,), name="listing-translation", daemon=True).start()
+    return True
+
+
+def _start_listing_translation(listing_id, target_lang, path=None):
+    """Start the worker thread for one listing; returns the Thread, or None when nothing is to be done."""
     if (not _translation_enabled(path) or target_lang == "vi" or
             target_lang not in SUPPORTED_TRANSLATION_LANGS):
-        return False
+        return None
     from db import translations
     listing = db.get_listing(listing_id, path=path)
     if not listing or not any(translations.public_source_content(listing).values()):
-        return False
+        return None
     saved = translations.get_content_translation(listing_id, target_lang, path=path)
     if saved and saved["hand_edited"]:
-        return False
+        return None
     if saved and not saved["content_stale"] and saved.get("provider") == "ai":
-        return False
+        return None
     free_saved = (saved and not saved["content_stale"] and
                   saved.get("provider") in ("mymemory", "lingva"))
     if (saved and saved.get("failed_at") and not free_saved and
             time() - saved["failed_at"] < 3600):
-        return False
+        return None
     key = (str(path or os.environ.get("BOT_DB_PATH") or ""), listing_id, target_lang)
     with _background_lock:
         if key in _background_inflight:
-            return False
+            return None
         _background_inflight.add(key)
 
     def run():
@@ -526,8 +689,9 @@ def schedule_listing_translation(listing_id, target_lang, path=None):
 
     import contextvars
     context = contextvars.copy_context()   # the caller's AI-budget identity follows the background thread
-    Thread(target=context.run, args=(run,), name="listing-translation", daemon=True).start()
-    return True
+    worker = Thread(target=context.run, args=(run,), name="listing-translation", daemon=True)
+    worker.start()
+    return worker
 
 
 def clear_cache():

@@ -119,3 +119,9 @@ def post_sync_notice(result):
     if result.get("failed"):
         notes.append(TRANSLATION_ERROR_VI)
     return "\n".join(notes)
+
+
+def marked_lowercase_words(text):
+    """Lowercase words that carry a Vietnamese-only letter (TRANSFIX: untranslated-line check)."""
+    return [word for word in _LETTER_WORD.findall(text or "")
+            if word.islower() and _has_vietnamese_letter(word)]
