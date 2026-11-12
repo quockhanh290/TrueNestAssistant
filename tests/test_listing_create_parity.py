@@ -28,7 +28,7 @@ class TestListingCreateParity(unittest.TestCase):
         config.DB_PATH = self.old_path
 
     def fields(self, **extra):
-        value = {"price_vnd": 12_000_000, "district": "Sơn Trà",
+        value = {"price_vnd": 12_000_000, "district": "Sơn Trà", "street": "Đường Hồ Nghinh",
                  "primary_phone": "0905123456"}
         value.update({"bedrooms": 2, "bathrooms": 1, "property_type": "apartment",
                       "furnishing": "full", "available_from": __import__("datetime").date.today().isoformat(),
@@ -366,7 +366,7 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
     async def test_photo_attachment_duplicate_shows_normal_duplicate_question(self):
         """Mutation red: returning on possible_duplicate without _ask_duplicate_confirm."""
         uid = self.broker(phone="0905123456")
-        complete = {"price_vnd": 12_000_000, "district": "Sơn Trà",
+        complete = {"price_vnd": 12_000_000, "district": "Sơn Trà", "street": "Đường Hồ Nghinh",
                     "primary_phone": "0905123456", "bedrooms": 2, "bathrooms": 1,
                     "property_type": "apartment", "furnishing": "full",
                     "available_from": __import__("datetime").date.today().isoformat(),

@@ -34,7 +34,11 @@ H_A, H_B, H_C = "0f0f0f0f0f0f0f0f", "00ff00ff00ff00ff", "ffffffffffffffff"
 
 @pytest.fixture
 def h(monkeypatch, tmp_path):
-    return Harness(monkeypatch, tmp_path)
+    harness = Harness(monkeypatch, tmp_path)
+    # DUPFIX L2: a fields-only duplicate needs the street on both sides, so the old home gets one.
+    plain_listing = harness.listing
+    harness.listing = lambda *a, **kw: plain_listing(*a, **{"street": STREET, **kw})
+    return harness
 
 
 def _not_done(status, body):
@@ -59,12 +63,13 @@ def _old_of(detail):
 
 
 _SEQ = itertools.count(1)
+STREET = "Đường Hồ Nghinh"
 
 
 def _draft(h, uid=OWNER, photos=1, raw="Nhà mới Sơn Trà 2PN, gửi lại", **over):
     """A draft whose photos have their OWN file ids (h.listing reuses lp0.. which would make the
     old home skip them by file id and hide the hash rule)."""
-    parsed = dict(FULL_PARSED)
+    parsed = dict(FULL_PARSED, street=STREET)
     parsed.update(over)
     parsed = {k: v for k, v in parsed.items() if v is not None}
     n = next(_SEQ)

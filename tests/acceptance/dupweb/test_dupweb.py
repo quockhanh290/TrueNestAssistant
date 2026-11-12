@@ -43,7 +43,7 @@ pytest.importorskip("playwright.sync_api")
 
 OLD = "OLDTOA"                       # building name of the listing already live
 PHOTO = ["https://example.com/a.jpg"]
-BASE = {"district": "Sơn Trà", "building_name": "NEWB", "bedrooms": 2.0, "bathrooms": 1.0, "property_type": "apartment",
+BASE = {"district": "Sơn Trà", "building_name": OLD, "bedrooms": 2.0, "bathrooms": 1.0, "property_type": "apartment",
         "furnishing": "full", "available_from": "2026-11-01", "min_lease_months": 6, "deposit_months": 1,
         "pet_policy": "not_allowed", "primary_phone": "0905123456", "price_vnd": 9_400_000.0}
 DUP_TEXT_KEYS = ("Vẫn tạo",)       # keyword of the button, not the whole sentence
@@ -179,8 +179,8 @@ def test_exact_same_content_is_also_asked(h):
 # ------------------------------------------------ bot = web on the same data
 # (price, bedrooms, district, building) against the live 2PN, 9tr, Sơn Trà, OLDTOA
 DUP_CASES = {
-    "price+5pct": (9_400_000.0, 2.0, "Sơn Trà", "NEWB"),
-    "price+10pct_edge": (9_900_000.0, 2.0, "Sơn Trà", "NEWB"),
+    "price+5pct": (9_400_000.0, 2.0, "Sơn Trà", OLD),
+    "price+10pct_edge": (9_900_000.0, 2.0, "Sơn Trà", OLD),
     "same_building_other_district": (9_000_000.0, 2.0, "Hải Châu", OLD),
     "broad_same_district_other_building": (8_500_000.0, 2.0, "Sơn Trà", "A-COMPLETELY-OTHER-BLOCK"),
 }
@@ -243,7 +243,7 @@ def jpeg():
     return out.getvalue()
 
 
-def fill_form(m, *, price="9400000", beds="2", building="NEWB"):
+def fill_form(m, *, price="9400000", beds="2", building=OLD):
     m.open("/listings/new")
     m.wait('input[name="price_vnd"]', "add-listing form")
     m.page.locator(".tn-photo-picker__input").set_input_files({"name": "a.jpg", "mimeType": "image/jpeg", "buffer": jpeg()})

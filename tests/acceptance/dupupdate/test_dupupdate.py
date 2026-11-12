@@ -260,7 +260,7 @@ class TestBackToAvailable(DupCase):
         """Red on main: find_potential_duplicates reads only submitted/uncertain."""
         uid = self.broker(phone="0905123456")
         old_id = await self.saved_original(uid, status="rented")
-        text = ("Cho thuê căn hộ 2PN Sơn Trà giá 12tr5, nội thất đầy đủ, vào ở ngay. "
+        text = ("Cho thuê căn hộ 2PN đường Hồ Nghinh Sơn Trà giá 12tr5, nội thất đầy đủ, vào ở ngay. "
                 "LH 0905123456")
         mark = await self.resend(uid, photos=("x2",), text=text)
         self.assert_asked_with_update(mark, "rented, other text, 2PN 12.5tr Sơn Trà")
@@ -415,7 +415,7 @@ class TestDraftOldHome(DupCase):
 # U6. Several candidates (owner Q6): photo/text match goes straight to that home;
 #     rooms+price+district only -> up to 3 homes to choose from
 # ======================================================================================
-B_TEXT = "Cho thuê căn hộ 2PN Sơn Trà view biển, giá 12tr5, vào ở ngay. LH 0905123456"
+B_TEXT = "Cho thuê căn hộ 2PN đường Hồ Nghinh Sơn Trà view biển, giá 12tr5, vào ở ngay. LH 0905123456"
 
 
 class TestSeveralCandidates(DupCase):
@@ -509,7 +509,7 @@ class TestImageDupSuggestion(DupCase):
 # ======================================================================================
 class WebFixture:
     def web_fields(self, **extra):
-        value = {"price_vnd": 12_500_000, "district": "Sơn Trà", "primary_phone": "0905123456",
+        value = {"price_vnd": 12_500_000, "district": "Sơn Trà", "street": "Đường Hồ Nghinh", "primary_phone": "0905123456",
                  "bedrooms": 2, "bathrooms": 1, "property_type": "apartment", "furnishing": "full",
                  "available_from": __import__("datetime").date.today().isoformat(),
                  "min_lease_months": 1, "deposit_months": 1, "pet_policy": "ask",

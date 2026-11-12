@@ -321,7 +321,7 @@ class LinhFlowTest(unittest.IsolatedAsyncioTestCase):
              "property_type": "apartment", "furnishing": "full",
              "available_from": "2026-10-20", "min_lease_months": 1,
              "deposit_months": 1, "pet_policy": "ask",
-             "district": "Sơn Trà", "primary_phone": "0905123456"}
+             "district": "Sơn Trà", "street": "Đường Hồ Nghinh", "primary_phone": "0905123456"}
         p.update(parsed)
         lid = db.create_listing(
             uid, raw_text="test", photo_file_ids=["ph1"],
@@ -388,7 +388,7 @@ class TestFreeformIntake(LinhFlowTest):
         self.assertIn("Hết hạn rồi", self.last_text("edit"))
 
 
-DUP_CAPTION = ("Cho thuê 2PN 12tr Sơn Trà full nội thất 1 WC apartment available "
+DUP_CAPTION = ("Cho thuê 2PN 12tr đường Hồ Nghinh Sơn Trà full nội thất 1 WC apartment available "
                "now thuê tối thiểu 1 tháng cọc 1 tháng pet allowed")
 
 
