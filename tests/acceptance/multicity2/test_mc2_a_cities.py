@@ -52,8 +52,25 @@ def test_guard_golden_file_untouched():
     assert digest == mc.GOLDEN_SHA256, "golden_multicity1.json must never be rebuilt"
 
 
+GOLDEN_GATE_LIMIT_S = 1500
+
+
+def _own_hang_limit(seconds):
+    """The child golden run took 187-600 s (598 s on a busy machine, 11/11), over the suite-wide
+    180 s hang guard in tests/conftest.py, which then killed this pytest run with exit 1 and no
+    output. Re-arm the guard for this test only; it is still a hang guard."""
+    import faulthandler
+    import tempfile
+    faulthandler.cancel_dump_traceback_later()
+    dump = open(os.path.join(tempfile.gettempdir(), "truenest_hang_dump.txt"), "a", encoding="utf-8")
+    dump.write(f"HANG > {seconds}s in test_guard_golden_gate_of_multicity1_still_green\n")
+    dump.flush()
+    faulthandler.dump_traceback_later(seconds, exit=True, file=dump)
+
+
 def test_guard_golden_gate_of_multicity1_still_green():
     """Re-runs the golden gate that already exists (same node ids), in its own process."""
+    _own_hang_limit(GOLDEN_GATE_LIMIT_S)
     gate = mc.ROOT / "tests" / "acceptance" / "multicity1" / "test_multicity1.py"
     keys = ("anchor_is_from_main or text_readers_unchanged or areas_match_unchanged or "
             "area_levels_unchanged or every_catalogue_reads_the_same or rentindanang_posts_read_the_same "
@@ -61,9 +78,13 @@ def test_guard_golden_gate_of_multicity1_still_green():
     # A child pytest must not inherit this run's xdist/pytest worker variables or its temp DB.
     env = {k: v for k, v in os.environ.items() if not k.startswith(("PYTEST_", "BOT_DB_PATH"))}
     env["PYTHONIOENCODING"] = "utf-8"
+    # The child has the same 180 s per-test guard; on a busy machine one golden test passed it and
+    # the child died after '..' with rc 1 and no output (11/11). Give it a per-test hang guard
+    # below this test's own; the subprocess timeout still bounds the whole child.
+    env["TEST_HANG_LIMIT"] = str(GOLDEN_GATE_LIMIT_S - 300)
     run = subprocess.run([sys.executable, "-m", "pytest", str(gate), "-q", "-p", "no:cacheprovider",
                           "-k", keys], cwd=str(mc.ROOT), env=env, capture_output=True, text=True,
-                         encoding="utf-8", errors="replace", timeout=900)
+                         encoding="utf-8", errors="replace", timeout=GOLDEN_GATE_LIMIT_S)
     tail = (run.stdout or "")[-1500:] + (run.stderr or "")[-500:]
     assert run.returncode == 0, tail
     assert " passed" in tail and "deselected" in tail, tail   # ran something, not everything skipped
