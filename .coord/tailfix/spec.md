@@ -49,6 +49,57 @@ Gói: `commission` là tính năng gói Free (`db/gate.py:47`) nên mọi môi g
 
 ---
 
+## A3. Màn chi tiết từ kết quả tìm kiếm (`qdetail`) phải kiểm chủ như màn chi tiết ở danh sách (`detail`)
+
+Nguồn: điều phối 11/11 — lỗi lộ thông tin, tính là lỗi chặn của đợt đóng băng. Test:
+`tests/acceptance/tailfix/test_tailfix_owner.py` (người code không sửa, R21).
+
+### A3.1 Đã xác minh trên main 3bb4d1c (đọc code + đo bằng test, bản sạch tách riêng)
+
+- `feat_listings.py:170-175` `show_query_detail` đọc căn bằng `db.get_listing(listing_id)` — **không kiểm chủ, không loại
+  căn đã xoá**. Màn chi tiết ở danh sách (`feat_listings.py:471` `show_detail`) dùng `gate.usable_listing(uid, id)`
+  (`db/gate.py:386`: đúng chủ và chưa xoá), sai thì trả "Tin này không còn nữa."
+- Đo: môi giới A bấm giả `qdetail:<id căn của B>:0`. Bot **hiện cho A** (nguyên văn đo được):
+  `🏠 2PN · Zephyr Hidden Tower, 23,4tr/tháng 🟢 mới` / `📐 87.5m² | 🛋️ Full NT | 👀 0 | ✅ đang trống` /
+  `📸 1 ảnh | 👀 0 lượt xem` / `📅 Đăng vừa xong` / `Trạng thái: ✅ submitted` / `Diện tích` / `Nội thất`.
+  Tức là **lộ**: loại căn + số phòng ngủ, **tên tòa nhà**, **giá**, độ mới, diện tích, nội thất, thú cưng (khi có), lượt
+  xem, số ảnh, ngày đăng, trạng thái. Lộ ở mọi trạng thái đo (nháp, thiếu thông tin, đang thương lượng, đã cọc, đã thuê,
+  hết hạn) và cả căn đã xoá.
+- Theo code (chưa đo riêng): căn **không có tên tòa** thì tên hiển thị là **đường + quận** (`db/listing_rules.py:134`
+  `listing_display_name`), nên lộ cả địa chỉ đường (gồm số nhà nếu môi giới ghi trong trường đường).
+- **Không lộ** (đo): SĐT chủ nhà / SĐT môi giới (`primary_phone` có trong căn thử, không có trong câu trả lời), mô tả.
+- Màn này dựng **một nút mang id**: `qrented:<id>` — bấm thì vẫn bị chặn ở máy chủ (`change_listing_status` →
+  `usable_listing`, đã có test ở `test_tailfix.py`), nhưng câu trả lời hiện nay nói "đã đánh dấu" (việc A). Ngoài nút đó
+  chỉ có `menu:back`. **Không có callback `qedit`** hay nút nào khác dựng từ `show_query_detail` (tìm `callback_data=f"q`
+  trong `feat_listings.py`: chỉ `qdetail` ở dòng 164 và `qrented` ở dòng 195).
+- Điều kiện khai thác: người bấm giả phải biết id căn (`tg:` + 12 ký tự hex). Chưa ai kiểm id có lộ qua đường nào khác
+  (tin chia sẻ, link mini app…) — thiếu bằng chứng, không suy ra "khó khai thác".
+
+### A3.2 Luật
+
+1. `show_query_detail` đọc căn qua **cùng cổng** với `show_detail` (`gate.usable_listing(q.from_user.id, id)`); không có
+   căn thì trả **cùng câu từ chối và cùng bàn phím** như `show_detail`.
+2. Căn của chính môi giới (chưa xoá) mở như hôm nay, vẫn có nút đánh dấu đã thuê (việc A quyết phần theo sau).
+3. Không đổi `usable_listing`, `show_detail`.
+
+### A3.3 Test (so với đường `detail`, không ghim câu — G10)
+
+| Test | Trên main | Kiểm |
+|---|---|---|
+| `test_query_detail_refuses_like_the_list_detail` | đỏ | căn người khác: `qdetail` trả cùng câu với `detail` |
+| `test_no_field_of_the_other_home_reaches_the_reply` | đỏ | tên tòa, diện tích, giá của căn người khác không có trong câu trả lời |
+| `test_no_button_carries_the_other_home_id` | đỏ | không nút nào mang id căn người khác |
+| `test_other_home_stays_hidden_in_every_state` | đỏ (6 subtest) | nháp, thiếu thông tin, thương lượng, đã cọc, đã thuê, hết hạn: cùng câu với `detail` |
+| `test_deleted_own_home_is_refused_like_the_list_detail` | đỏ | căn mình đã xoá: cùng câu với `detail` |
+| `test_guard_own_home_detail_still_shows_and_offers_the_mark` | xanh | căn mình: hiện tên, có nút mang id |
+| `test_guard_own_home_mark_from_query_detail_still_works` | xanh | căn mình: nút trên màn đánh dấu được đã thuê |
+
+Số đo trên main 3bb4d1c (bản sạch tách riêng, vì cây TAIL đang có code dở của Sonnet):
+`LISTING_AI=0 python -m pytest tests/acceptance/tailfix/test_tailfix_owner.py -q` → **5 test đỏ, 2 test xanh**. Pytest in "10 failed, 3 passed" vì đếm riêng 6 subtest đỏ và tính test cha của
+subtest là passed. Mọi đỏ là AssertionError đúng chỗ, không lỗi import.
+
+---
+
 ## B. "Căn Monarchy tầng 12 của mình cho thuê rồi nhé" đọc thành giá 12 triệu
 
 ### B.1 Nguyên nhân (đọc code + đo) — **không phải luật về tầng**
@@ -136,9 +187,8 @@ cả 4 test B xanh.
 
 1. **Parser văng lỗi** trên 1/8.076 tin Nhà Tốt: "Dt 45...m2" → `parser.py:516` `parse_area` → `_parse_number("45...")`
    `ValueError`. Môi giới dán bài có "45...m2" thì bộ đọc luật gãy (chưa đo đường bot xử lý lỗi này ra sao).
-2. **Chi tiết từ kết quả tìm kiếm không kiểm chủ:** `feat_listings.py:170-175` `show_query_detail` đọc
-   `db.get_listing(listing_id)` thay vì `usable_listing(uid, …)` — bấm giả `qdetail:<id căn người khác>` hiện được tên
-   căn, trạng thái, số lượt xem của môi giới khác (chưa đo; đổi trạng thái thì vẫn chặn ở máy chủ).
+2. ~~Chi tiết từ kết quả tìm kiếm không kiểm chủ~~ → đưa vào phạm vi thành **mục A3** (điều phối 11/11: lỗi lộ
+   thông tin, chặn đóng băng).
 3. **Tầng không đọc được** ở "lầu 12" và "tang 12" không dấu (`floor_number` trống) — đo ở B.1, không ảnh hưởng giá.
 4. Nút `qrented` vẫn đổi được căn đang `negotiating`/`deposited` khi bấm giả (nút chỉ ẩn ở màn), giống nút `rented` —
    cùng một hàm `change_listing_status`, không lệch giữa hai nút nên không làm ở đây.
