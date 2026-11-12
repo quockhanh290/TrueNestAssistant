@@ -65,6 +65,8 @@ class Simulation:
         import db
         from scripts.e2e.scenario_support import reset_product_state
         reset_product_state()
+        from scripts.e2e.fake_telegram import install_photo_boundary
+        install_photo_boundary()   # không để bot gọi getFile/tải ảnh qua mạng thật
         self.clock = FakeClock()
         self.bot = BotLayer(self.clock)
         self.renter_bot = RenterBotLayer(self.clock)   # bot khách thuê: hàng gửi riêng, đồng hồ chung

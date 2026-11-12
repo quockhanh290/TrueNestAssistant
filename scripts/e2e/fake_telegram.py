@@ -344,3 +344,20 @@ class RenterBotLayer(BotLayer):
         """Tiến trình mới: mất mọi user_data (ghi chú S9 đang chờ...) nhưng DB giữ nguyên."""
         self.cancel_pending()
         self.contexts.clear()
+
+
+def install_photo_boundary():
+    """Giả ranh mạng Telegram cho ảnh (getFile + tải tệp): không gọi api.telegram.org.
+
+    Ảnh phẳng cố định theo file_id/file_path, nên số tin và băm ảnh ổn định giữa các lần chạy.
+    Gọi lại nhiều lần vẫn an toàn (chỉ gán hai hàm)."""
+    import photos
+    from scripts.e2e.scenarios.r import _jpeg_flat
+
+    def fake_path(file_id, *_a, **_k):
+        return f"photos/{file_id}.jpg"
+
+    def fake_get(file_path, *_a, **_k):
+        return _jpeg_flat(seed=file_path)
+    photos._get_file_path = fake_path
+    photos._download_file = fake_get
