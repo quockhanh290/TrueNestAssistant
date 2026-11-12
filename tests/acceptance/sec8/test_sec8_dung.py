@@ -94,6 +94,22 @@ def test_keeper_answer_is_not_reused_after_the_post_changes(world):
     assert len(keeper_calls(world)) == 2
 
 
+def test_keeper_answer_is_not_reused_when_the_post_changes_with_the_same_number_of_lines(world):
+    """SEC8 (Khanh 12/11) gate, M11 hole: the 24-hour memo is keyed by the post, not by the listing. Same listing,
+    same NUMBER of lines, different words -> the keeper is asked again (an old index list would keep the wrong lines)."""
+    from sec8_harness import units
+    install(world, KeeperPolicy())
+    first, second = carrier("Căn góc, hai mặt thoáng."), carrier("Gần chợ Bắc Mỹ An, yên tĩnh.")
+    assert len(units(first)) == len(units(second)) and first != second
+    lid = listing(world, raw=first)
+    preview(BROKER, lid)
+    with closing(sqlite3.connect(world.path)) as conn:
+        conn.execute("UPDATE tg_listings SET raw_text=? WHERE id=?", (second, lid))
+        conn.commit()
+    preview(BROKER, lid)
+    assert len(keeper_calls(world)) == 2
+
+
 def test_keeper_failure_still_gives_a_draft_by_rules(world):
     install(world, KeeperPolicy(raw="not json at all"))
     lid = listing(world, raw=carrier("Bot ghi giá 1 triệu nhé"))

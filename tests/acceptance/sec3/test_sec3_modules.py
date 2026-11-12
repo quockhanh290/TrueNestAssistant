@@ -54,9 +54,12 @@ def test_desc_ai_counts_for_the_listing_owner_and_old_cap_is_gone(bud, monkeypat
     monkeypatch.setenv("DESC_AI_DAILY_CAP", "0")             # the old 300/day cap no longer exists
     lid = bud.w.listing(description="")
     out = rawdesc.draft_from_source(bud.w.db.get_listing(lid, path=bud.w.path), door="bot", path=bud.w.path)
-    assert len(bud.w.ai.calls) == 1, out
+    # SEC8 (Khanh 12/11): one draft = desc_ai + line_ai, both counted for the listing owner (2 calls on the cap)
+    assert len(bud.w.ai.calls) == 2, out
     assert bud.mod.calls_today(BROKER, role="broker", module="desc_ai") == 1
-    assert bud.mod.spent_today_usd() == pytest.approx(ai_cost(bud))
+    assert bud.mod.calls_today(BROKER, role="broker", module="line_ai") == 1
+    assert bud.mod.calls_today(BROKER, role="broker") == 2
+    assert bud.mod.spent_today_usd() == pytest.approx(2 * ai_cost(bud))
 
 
 def test_desc_ai_blocked_owner_gets_cap_without_a_call(bud):

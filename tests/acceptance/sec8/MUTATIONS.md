@@ -14,7 +14,7 @@ Mỗi dòng: cách phá → test phải đỏ. Cổng chạy từng đột biế
 | M8 | Bỏ giới hạn đầu vào (bài 400 dòng vẫn gửi) | `test_very_long_post_goes_to_rules_without_a_request` |
 | M9 | desc_ai nhận `filtered_source(raw)` như cũ thay vì văn bản đã giữ | `test_desc_ai_only_sees_kept_lines`, `test_feature_quoting_a_dropped_line_never_reaches_the_description` |
 | M10 | Không nhớ quyết định giữ dòng (gọi line_ai mỗi lần thêm lại) | `test_add_back_runs_the_description_again_without_a_second_keeper_call`, `test_bot_add_then_use_saves_the_line`, `test_web_add_back_and_save` |
-| M11 | Nhớ theo listing_id, không theo hash tin gốc | `test_keeper_answer_is_not_reused_after_the_post_changes` |
+| M11 | Nhớ theo listing_id, không theo hash tin gốc | `test_keeper_answer_is_not_reused_after_the_post_changes`, `test_keeper_answer_is_not_reused_when_the_post_changes_with_the_same_number_of_lines` (SEC8 gate 12/11: test cũ đổi số dòng nên lọt qua chốt n_units) |
 | M12 | `can_add` đúng cho cả dòng `machine` (cho thêm lại) | `test_machine_line_cannot_be_added_back`, `test_preview_lists_dropped_lines_with_reason_and_warning` |
 | M13 | Luật self_bot thua cờ `machine` của AI (cảnh báo câu "Bot ơi…") | `test_bot_self_call_is_dropped_without_a_warning` |
 | M14 | Đường luật chỉ giữ dòng có chữ số / từ khoá hẹp (bỏ câu tả căn) | `test_rule_road_keeps_every_gold_line_of_300_real_posts` |
