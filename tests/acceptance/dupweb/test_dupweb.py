@@ -182,9 +182,11 @@ DUP_CASES = {
     "price+5pct": (9_400_000.0, 2.0, "Sơn Trà", OLD),
     "price+10pct_edge": (9_900_000.0, 2.0, "Sơn Trà", OLD),
     "same_building_other_district": (9_000_000.0, 2.0, "Hải Châu", OLD),
-    "broad_same_district_other_building": (8_500_000.0, 2.0, "Sơn Trà", "A-COMPLETELY-OTHER-BLOCK"),
 }
 NON_CASES = {
+    # DUPFIX (owner popup 12/11): district + rooms + price alone is no longer a duplicate;
+    # the field rule needs the same building or a street both sides name.
+    "broad_same_district_other_building": (8_500_000.0, 2.0, "Sơn Trà", "A-COMPLETELY-OTHER-BLOCK"),
     "other_bedrooms": (9_400_000.0, 3.0, "Sơn Trà", "NEWB"),
     "price_far": (12_000_000.0, 2.0, "Sơn Trà", "NEWB"),
     "other_district_other_building": (9_400_000.0, 2.0, "Hải Châu", "NEWB"),
