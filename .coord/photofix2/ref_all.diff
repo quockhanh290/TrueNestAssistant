@@ -1,0 +1,231 @@
+diff --git a/db/listing_dupupdate.py b/db/listing_dupupdate.py
+index b39e712..ee9d256 100644
+--- a/db/listing_dupupdate.py
++++ b/db/listing_dupupdate.py
+@@ -388,6 +388,7 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
+         source_row = db.get_listing(source_listing_id)
+         if source_row and source_row.get("broker_id") == broker_id:
+             db.update_listing(source_listing_id, status="deleted", duplicate_of=old_id)
++            close_holds_for_gone_listing(source_listing_id)
+     if paste_draft_id:
+         db.delete_paste_draft(paste_draft_id, broker_id=broker_id)
+ 
+@@ -397,3 +398,24 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
+             "updated": updated, "conflicts": conflicts,
+             "photos_added": len(added_keys), "photos_skipped": skipped,
+             "reactivated": reactivated}
++
++
++def close_holds_for_gone_listing(listing_id):
++    import db as _db
++    out = []
++    with closing(connect()) as conn:
++        _migrate_duplicate_holds(conn)
++        rows = conn.execute("SELECT * FROM listing_duplicate_holds WHERE status='open' AND held_kind='listing'"
++                            " AND (draft_id=? OR old_ids LIKE ?)", (listing_id, f'%"{listing_id}"%')).fetchall()
++        for row in rows:
++            old = json.loads(row["old_ids"] or "[]")
++            if row["draft_id"] == listing_id or old == [listing_id]:
++                conn.execute("UPDATE listing_duplicate_holds SET status='stale', updated_at=? WHERE token=? AND status='open'", (time.time(), row["token"]))
++                out.append(_hold_row(row))
++            elif listing_id in old:
++                conn.execute("UPDATE listing_duplicate_holds SET old_ids=?, updated_at=? WHERE token=?", (json.dumps([o for o in old if o != listing_id]), time.time(), row["token"]))
++        conn.commit()
++    for hold in out:
++        if hold.get("messages"):
++            _db.queue_notification("dup_question_closed", payload={"broker_id": hold["broker_id"], "token": hold["token"], "note": "Tin đã xoá"})
++    return out
+diff --git a/db/listing_rules.py b/db/listing_rules.py
+index 1f1cb22..5f0aea3 100644
+--- a/db/listing_rules.py
++++ b/db/listing_rules.py
+@@ -849,6 +849,9 @@ def change_listing_status(broker_id, listing_id, new_status, *, source,
+                     "missing_fields": result.get("missing_fields", [])}
+         return {"ok": bool(result.get("ok")), "kind": result["kind"]}
+     db.set_listing_status(listing_id, new_status, changed_by=source, path=path)
++    if new_status == "deleted":
++        from db import listing_dupupdate as _du
++        _du.close_holds_for_gone_listing(listing_id)
+     updated = db.get_listing(listing_id, path=path)
+     if not updated or updated.get("status") != new_status:
+         return {"ok": False, "kind": "write_failed"}
+diff --git a/db/photo_retry.py b/db/photo_retry.py
+new file mode 100644
+index 0000000..2a11e10
+--- /dev/null
++++ b/db/photo_retry.py
+@@ -0,0 +1,48 @@
++import time
++from contextlib import closing
++from .core import connect
++
++RETRY_DELAYS = (300, 1800, 7200)
++
++
++def _m(conn):
++    conn.execute("CREATE TABLE IF NOT EXISTS photo_upload_retries (listing_id TEXT, entry_id TEXT, reason TEXT,"
++                 " attempts INTEGER DEFAULT 0, next_at REAL, status TEXT DEFAULT 'pending', last_error TEXT,"
++                 " created_at REAL, updated_at REAL, PRIMARY KEY(listing_id, entry_id, reason))")
++
++
++def record(listing_id, entry_id, reason, now=None):
++    now = time.time() if now is None else now
++    with closing(connect()) as conn:
++        _m(conn)
++        conn.execute("INSERT OR IGNORE INTO photo_upload_retries (listing_id, entry_id, reason, attempts, next_at,"
++                     " status, created_at, updated_at) VALUES (?,?,?,0,?,'pending',?,?)",
++                     (listing_id, entry_id, reason, now + RETRY_DELAYS[0], now, now))
++        conn.commit()
++
++
++def list_retries(listing_id=None, status=None):
++    with closing(connect()) as conn:
++        _m(conn)
++        rows = conn.execute("SELECT * FROM photo_upload_retries ORDER BY created_at").fetchall()
++    return [dict(r) for r in rows if (listing_id is None or r["listing_id"] == listing_id)
++            and (status is None or r["status"] == status)]
++
++
++def due(now):
++    return [r for r in list_retries(status="pending") if r["next_at"] <= now]
++
++
++def mark(row, ok, now, gone=False):
++    att = row["attempts"] + 1
++    if ok or gone:
++        st, nxt = ("done" if ok else "dropped"), row["next_at"]
++    else:
++        st = "failed" if att >= len(RETRY_DELAYS) else "pending"
++        nxt = now + (RETRY_DELAYS[att] if att < len(RETRY_DELAYS) else 0)
++    with closing(connect()) as conn:
++        _m(conn)
++        conn.execute("UPDATE photo_upload_retries SET status=?, attempts=?, next_at=?, updated_at=?"
++                     " WHERE listing_id=? AND entry_id=? AND reason=?",
++                     (st, att, nxt, now, row["listing_id"], row["entry_id"], row["reason"]))
++        conn.commit()
+diff --git a/photo_store.py b/photo_store.py
+index fa2c27a..d71cabf 100644
+--- a/photo_store.py
++++ b/photo_store.py
+@@ -41,9 +41,13 @@ async def _upload_entry(listing_id, entry_id, file_id, bot_token):
+     try:
+         url, dhash, phash = await photos.upload_photo(file_id, bot_token)
+     except Exception:
+-        return False
++        url = None
++    from db import photo_retry
+     if not photos.is_public_photo_url(url):
++        photo_retry.record(listing_id, entry_id, "fetch")
+         return False
++    if photos.R2_ENABLED and url.startswith("/media/"):
++        photo_retry.record(listing_id, entry_id, "r2")
+     listing = db.get_listing(listing_id)
+     if not listing:
+         return False
+@@ -296,3 +300,44 @@ def held_photo_file(payload, now=None):
+     if not isinstance(index, int) or not 0 <= index < len(ids):
+         return None
+     return ids[index] or None
++
++
++async def retry_pending(bot_token, *, now=None):
++    from db import photo_retry
++    now = time.time() if now is None else now
++    for row in photo_retry.due(now):
++        cur = _entry(row["listing_id"], row["entry_id"])
++        if not cur:
++            photo_retry.mark(row, False, now, gone=True)
++            continue
++        if row["reason"] == "fetch":
++            if cur.get("web_url"):
++                photo_retry.mark(row, True, now)
++                continue
++            url, dh, ph = await photos.upload_photo(cur["telegram_file_id"], bot_token)
++            if photos.is_public_photo_url(url):
++                listing = db.get_listing(row["listing_id"])
++                entries = listing_photos.set_web_url(listing_photos.list_entries(listing), row["entry_id"], url)
++                db.update_listing(row["listing_id"], photos=entries)
++                db.add_photo_hash(row["listing_id"], url, dh, ph)
++                photo_retry.mark(row, True, now)
++            else:
++                photo_retry.mark(row, False, now)
++            continue
++        old = cur.get("web_url") or ""
++        if not old.startswith("/media/"):
++            photo_retry.mark(row, bool(old), now, gone=not old)
++            continue
++        new = photos._r2_url_for_local(old)
++        if not new:
++            photo_retry.mark(row, False, now)
++            continue
++        listing = db.get_listing(row["listing_id"])
++        entries = listing_photos.set_web_url(listing_photos.list_entries(listing), row["entry_id"], new)
++        dh = dict(listing.get("photo_hashes") or {})
++        ph = dict(listing.get("photo_phashes") or {})
++        for d in (dh, ph):
++            if old in d:
++                d[new] = d.pop(old)
++        db.update_listing(row["listing_id"], photos=entries, photo_hashes=dh, photo_phashes=ph)
++        photo_retry.mark(row, True, now)
+diff --git a/photos.py b/photos.py
+index db15b8b..42588b8 100644
+--- a/photos.py
++++ b/photos.py
+@@ -21,6 +21,7 @@ import tempfile
+ import threading
+ import urllib.request
+ import urllib.parse
++import time
+ import uuid
+ from concurrent.futures import ThreadPoolExecutor
+ 
+@@ -262,6 +263,10 @@ def _r2_token():
+         return None
+ 
+ 
++R2_PUT_ATTEMPTS = 3
++R2_PUT_DELAYS = (1, 4)
++
++
+ def _r2_put(key, filepath, timeout=30):
+     """Upload a local file to TrueNest R2 with one retry. Returns True on success."""
+     bucket = _r2_bucket()
+@@ -282,7 +287,9 @@ def _r2_put(key, filepath, timeout=30):
+         return False
+     endpoint = ("https://api.cloudflare.com/client/v4/accounts/" + account_id +
+                 "/r2/buckets/" + bucket + "/objects/" + key)
+-    for attempt in range(2):
++    for attempt in range(R2_PUT_ATTEMPTS):
++        if attempt:
++            time.sleep(R2_PUT_DELAYS[min(attempt - 1, len(R2_PUT_DELAYS) - 1)])
+         request = urllib.request.Request(
+             endpoint, data=data, method="PUT",
+             headers={"Authorization": f"Bearer {token}",
+diff --git a/write_core.py b/write_core.py
+index 6f0fa57..c80762d 100644
+--- a/write_core.py
++++ b/write_core.py
+@@ -414,16 +414,20 @@ def delete_listing_photos(broker_id, listing_id, entry_ids, *, source="bot"):
+     if not listing:
+         return {"ok": False, "kind": "not_found", "deleted": 0, "remaining": 0, "hidden": False}
+     entries = listing_photos.list_entries(listing)
+-    kept, deleted = entries, 0
++    kept, deleted, gone_keys = entries, 0, set()
+     for entry_id in entry_ids:
++        before = len(kept)
+         kept, dropped = listing_photos.delete_entry(kept, entry_id)
+-        if dropped:
++        if len(kept) < before:
+             deleted += 1
++            gone_keys |= dropped
+     if not deleted:
+         return {"ok": False, "kind": "photo_not_found", "deleted": 0,
+                 "remaining": listing_photos.photo_count(entries), "hidden": False}
+     remaining = listing_photos.photo_count(kept)
+-    db.update_listing(listing_id, photos=kept)
++    db.update_listing(listing_id, photos=kept,
++                      photo_hashes={k: v for k, v in (listing.get("photo_hashes") or {}).items() if k not in gone_keys},
++                      photo_phashes={k: v for k, v in (listing.get("photo_phashes") or {}).items() if k not in gone_keys})
+     _status, hidden = photo_rules.after_delete(listing.get("status"), remaining)
+     return {"ok": True, "kind": "deleted", "deleted": deleted,
+             "remaining": remaining, "hidden": hidden}
