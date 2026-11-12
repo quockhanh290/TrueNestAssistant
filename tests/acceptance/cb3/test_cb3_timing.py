@@ -84,10 +84,13 @@ def test_the_next_message_waits_three_hours(rw):
 
 
 def test_the_next_message_at_three_hours_counts_every_home_on_show(rw):
+    """OFFERNEW2 (owner popup 12/11/2026, Q2) flips the N of this CB3 test on purpose: N = homes new since the last
+    message (one home added by Tuan), not every home on show (2). Spec .coord/_spec_offernew2.md section 4.
+    The test name is kept so the history stays traceable; the timing and ref checks are unchanged."""
     rid, bot, sent = _second(rw)
     rw.clock.t = sent + 3 * HOUR
     rw.tick(bot)
-    assert len(rw.told(bot)) == 2 and 2 in ints(rw.told(bot)[1])
+    assert len(rw.told(bot)) == 2 and ints(rw.told(bot)[1]) == [1]
     assert [r["ref"] for r in rw.log(rid, "notice:proposals")] == ["1", "2"]
 
 
