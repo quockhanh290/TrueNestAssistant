@@ -142,7 +142,8 @@ def test_ask_gives_every_broker_with_the_home_a_proposal_and_a_shortlist_row(app
     assert str(answer.get("next", "")).endswith("/offers/" + rid), answer
     offers = app.call("GET", OFFERS + rid, uid=RENTER_TG)[1]
     homes = [d for d in walk_dicts(offers) if "key" in d and "price_vnd" in d]
-    assert len(homes) == 2 and all(h["in_shortlist"] for h in homes), "the asked homes arrive already ticked"
+    # OFFERDEDUP (Khanh 12/11): the offers page shows one real home once, the cheapest ticked copy (both stay shortlisted above)
+    assert len(homes) == 1 and homes[0]["in_shortlist"] and homes[0]["price_vnd"] == 10_500_000, homes
     status, sent = post_times(app, rid)                       # the existing CB3 step works on top of it
     assert status == 200, (status, sent)
     assert {r["broker_id"] for r in rw.intents(rid)} == {L, T}
