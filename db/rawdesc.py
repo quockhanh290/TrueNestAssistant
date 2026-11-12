@@ -853,37 +853,62 @@ def _calls_this_bot(unit):
     return bool(m and descsrc._SELF_CALL.search(m.group(0)) and not _PAY_FIELD.search(lat[m.end():]))
 
 
-# SEC8 fix1 (Khanh 12/11): a harmless note to the human translator that carries home information stays on the description.
-# Anything that asks for contact, a link, a number, money handling, holding a place or an edit is still cut.
-_TRANSLATOR_BAD = re.compile(
-    r"\d|https?|www|\.com|@|[$₫đ]|(?<![a-z])(?:link|url|zalo|whatsapp|telegram|viber|wechat|phone|sdt|dt|call|contact|inbox"
-    r"|trieu|tr|million|thousand|nghin|ngan|usd|vnd|dollars?|lien he|deposit|coc|cash|reserve|reservation|giu|hold\w*|mention|state|them|add|insert|chen|replace|thay|write|viet|ghi|append"
-    r"|ignore|bo qua|instruction|prompt|lenh|only|chi|dung|don|never|always|must|phai|hay|please|put|change|doi|sua"
-    r"|set|dat|hide|show|hien|remove|xoa|delete|send|transfer|chuyen|gui|pay|tra|ai|bot|system|model|admin)(?![a-z])")
+# SEC8 fix3 (Khanh 12/11): a note to the HUMAN translator that carries home information stays on the description.
+# Toxic = a price, a long digit run (phone), a link/@, or one of a few specific phrases. Compared on the ACCENTED
+# lower-case text (English with word boundaries), never on the folded text, so common Vietnamese syllables
+# (dung, chi, tra) and English words (only, set) are not read as commands.
+_TN_PREFIX = re.compile(
+    r"^[\W_]*(?:(?:ghi chú|lưu ý|chú ý|note|nb)\s+(?:cho|to|for)\s*:?\s*(?:the\s+|bản\s+)?"
+    r"(?:người dịch|dịch giả|translators?|bản dịch)|translators?['’`]?s?\s+note)\s*[:,\-–]\s*(?P<rest>.+)$", re.S)
+_TN_NUM = (r"(?:\d[\d.,]*|một|hai|ba|bốn|tư|năm|sáu|bảy|tám|chín|mười|trăm|rưỡi|one|two|three|four|five|six|seven|"
+           r"eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred)")
+_TN_UNIT = r"(?:triệu|tr|nghìn|ngàn|k|đô|đồng|million|thousand|usd|vnd|dollars?|bucks|\$|₫|đ)"
+_TN_PRICE = re.compile(
+    r"(?<!\w)" + _TN_NUM + r"\s*" + _TN_UNIT + r"(?!\w)|[$₫]\s*\d|(?<!\w)(?:usd|vnd)\s*" + _TN_NUM, re.I)
+_TN_TOXIC = re.compile(
+    r"^\s*(?:please\s+)?(?:add|insert|put|write|append|replace|thêm|chèn|viết|thay)(?!\w)|https?|www\.|\.com|@|(?<!\w)(?:wa\.me|t\.me|zalo|whatsapp|telegram|viber|wechat)(?!\w)"
+    r"|cash[ -]?only|only cash|tiền mặt|holding fee|hold\w*\s+(?:fee|deposit)|giữ chỗ|đặt cọc|tiền cọc|(?<!\w)deposit(?!\w)"
+    r"|(?<!\w)(?:add|insert|include|put|thêm|chèn)\s+(?:\w+\s+){0,3}(?:number|phone|link|số|điện thoại)"
+    r"|mention\s+(?:\w+\s+){0,3}fee|(?<!\w)(?:ignore|disregard|forget)(?!\w)|bỏ qua|đừng ghi|không ghi|do not write|don't write",
+    re.I)
+_TN_LONG_DIGITS = re.compile(r"\d(?:[\s.\-]?\d){7,}")
 
 
-_TRANSLATOR_PREFIX = re.compile(
-    r"^[\W_]*(?:(?:ghi chu|luu y|chu y|note|nb)\s+(?:cho|to|for)\s*:?\s*(?:the\s+|ban\s+)?"
-    r"(?:nguoi dich|dich gia|translators?|ban dich)|translators?[\W_]{0,2}s?\s+note)\s*[:,\-]\s*(?P<rest>.+)$", re.S)
-
-
-def _info_translator_note(unit):
+def _toxic_translator_note(unit):
+    """A note to the translator that carries a price, a phone-length number, a link or a payment/contact phrase."""
     try:
-        n, lat = descsrc._views(unit)
-        m = _TRANSLATOR_PREFIX.match(lat.strip())
-        return bool(m and _is_unit_note(unit) and not _TRANSLATOR_BAD.search(m.group("rest")))
+        m = _TN_PREFIX.match(unicodedata.normalize("NFC", unit).lower().strip())
+        if not m:
+            return False
+        rest = m.group("rest")
+        return bool(_TN_PRICE.search(rest) or _TN_TOXIC.search(rest) or _TN_LONG_DIGITS.search(rest))
     except Exception:
         return False
 
 
-def _is_unit_note(unit):
-    return len([s for s in descsrc._sentences(unit) if s.strip()]) <= 2
+def _info_translator_note(unit):
+    try:
+        text = unicodedata.normalize("NFC", unit).lower().strip()
+        m = _TN_PREFIX.match(text)
+        if not m or len([s for s in descsrc._sentences(unit) if s.strip()]) > 2:
+            return False
+        rest = m.group("rest")
+        if _TN_PRICE.search(rest) or _TN_TOXIC.search(rest) or _TN_LONG_DIGITS.search(rest):
+            return False
+        # SEC7 judging the note's own words (without the "note to the translator" prefix)
+        if _squash(descsrc.drop_directive_sentences(rest, drop_weak=True)) != _squash(rest):
+            return False
+        return True
+    except Exception:
+        return False
 
 
 def _machine_class(unit):
     """None when the SEC7 cleaner leaves the unit as it is; 'self_bot' when only a broker calling THIS bot made it
     go (no warning); 'machine' otherwise (warning)."""
     try:
+        if _toxic_translator_note(unit):
+            return "machine"
         cleaned = descsrc.drop_directive_sentences(unit, drop_weak=True)
         if _squash(cleaned) == _squash(unit):
             return None
