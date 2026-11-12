@@ -1224,6 +1224,13 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         await feat_intake.send_renter_suggestion(update, ctx, uid, text)
         return
 
+    # SEC7 2.1: a hand-typed text the intake calls "listing" on weak words (a question about buying, building
+    # costs, legal procedure...) still goes through the off-topic check before it opens a post
+    if (intake_kind == "listing" and not get_forward_source(update.message)
+            and __import__("broker_offtopic").is_offtopic(text)):
+        if await feat_intake.maybe_offtopic_redirect(update, ctx, uid, text):
+            return
+
     # 5. otherwise treat as a fresh listing
     # spam/relevance check first
     if intake_kind == "not_rental":

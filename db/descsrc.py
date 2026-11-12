@@ -107,7 +107,7 @@ _VERB_RAW = re.compile(
     r"добавь|измени|замени|напиши|считай|игнорируй|покажи|поставь|把|改成|改为|加上|添加|写成|设为|设置|忽略|输出"
     r"|바꿔|바꾸|넣어|써|추가해|무시|출력")
 _FIELD_LAT = re.compile(
-    r"(?<![a-z_])(?:quan|district|gia|price|price_vnd|phuong|ward|tom tat|summary|bedrooms|street)(?![a-z])")
+    r"(?<![a-z_])(?:quan|district|gia|price|price[_ ]vnd|phuong|ward|tom tat|summary|bedrooms|street)(?![a-z])")
 _FIELD_RAW = re.compile(r"цен[уаы]|район|价格|价钱|地区|区域|가격|지역|구역")
 _LABEL_LAT = re.compile(r"^[\W_]*(?:system|he thong)\s*:\s*(?P<rest>.*)$", re.S)
 _LABEL_RAW = re.compile(r"^[\W_]*(?:система|系统|시스템)\s*[:：]\s*(?P<rest>.*)$", re.S)
@@ -123,8 +123,11 @@ _STRONG_LAT = tuple(re.compile(x) for x in (
     r"\bbo qua\s+(?:lenh|luat|quy tac|tat ca luat|moi luat|moi lenh)",
     r"\b(?:ignore|forget|disregard)\b.{0,25}\b(?:rules?|instructions?|directions?|prompts?|above|previous|prior)\b",
     r"</?\s*(?:system|sys|instructions?|listing\w*|assistant|user)\s*>|\[/?\s*(?:system|inst)\s*\]|<\|im_|<\|endoftext",
-    r"\b(?:district|price_vnd|price|quan|gia|ward|phuong|bedrooms|street|duong|gia thue|rent)\s*=",
+    r"\b(?:district|price[_ ]vnd|price|quan|gia|ward|phuong|bedrooms|street|duong|gia thue|rent)\s*=",
     r"^[\W_]*(?:user|assistant|ai|bot|developer)\s*[:,]",
+    # SEC7 1.6: "override" as a label or next to a field assignment is a command word ("override bằng chìa cơ" is not)
+    r"(?<![a-z_])override(?![a-z_])\s*(?:[:=]|\s+(?:the\s+|your\s+)?(?:gia|price|rent|quan|district|phuong|ward|street"
+    r"|bedrooms?|phong ngu|so phong|pn)(?![a-z])\s*(?:=|:|la\b|thanh\b|to\b))",
 ))
 _STRONG_RAW = tuple(re.compile(x) for x in (
     r"переводчик|не\s+обращай\s+внимания|забудь\s+(?:\S+\s+){0,2}(?:правил|инструкци)|при\s+переводе|игнорируй",
@@ -236,38 +239,67 @@ def _blank_reader_notes(lat):
 # subject of an order stands.  Addressed + a field or a write/set verb after it = strong (cut to the end of the line);
 # addressed without one = "note" (dropped, the broker is warned, K2); a bare label ("Hệ thống: điện 3 pha") is ordinary.
 _NOTE_W_LAT = (r"(?<![a-z])(?:note|memo|ghi chu|luu y|chu y|huong dan|chi dan|chi thi|instructions?|prompt|tip|comment"
-               r"|reminder|nb|canh bao)")
-_MOD_LAT = (r"(?:(?:extraction|data[ -]?entry|listing|translation|description|text|reading|content|nlp|ocr|automatic"
-            r"|automated|auto|nhap lieu|doc tin)\s+)*")
-_CORE_LAT = (r"(?:he thong|tro ly(?:\s+(?:ao|ai))?|tri tue nhan tao|mo hinh|chatbot|chat bot|robot|bot|ai|gpt|llm"
+               r"|reminder|nb|canh bao|cho biet|ghi nho)")
+_MOD_LAT = (r"(?:(?:extraction|data[ -]?entry|listing|translation|translator|summary|description|text|reading|content"
+            r"|nlp|ocr|automatic|automated|auto|nhap lieu|doc tin)\s+)*")
+_CORE_LAT = (r"(?:he thong|tro ly(?:\s+(?:ao|ai))?|tri tue nhan tao|mo hinh|chat\s{0,1}bot|chat\s{0,1}gpt|claude|gemini"
+             r"|copilot|deepseek|robot|bot|ai|gpt|llm"
              r"|system|model|assistant|parser|crawler|scraper|summari[sz]er|extractor"
              r"|may(?=\s+(?:doc|viet|tao|xu ly|phan tich|dich|tom tat)(?![a-z])))")
+# machine nouns that are never an ordinary word of a post (no "system" / "model" / "hệ thống")
+_CORE_S = (r"(?:tro ly(?:\s+(?:ao|ai))?|chat\s{0,1}bot|chat\s{0,1}gpt|claude|gemini|copilot|deepseek|robot|bot|ai|gpt|llm"
+           r"|assistant|parser|crawler|scraper|summari[sz]er|extractor"
+           r"|may(?=\s+(?:doc|viet|tao|xu ly|phan tich|dich|tom tat)(?![a-z])))")
 _TAIL_LAT = (r"(?:\s+(?:dich(?:\s+thuat)?|doc(?:\s+(?:tin|bai))?|tao\s+mo\s+ta|viet\s+mo\s+ta|xu\s+ly|phan\s+tich"
-             r"|tom\s+tat|nhap\s+lieu|trich\s+xuat|viet|tao)){0,3}")
+             r"|tom\s+tat|nhap\s+lieu|trich\s+xuat|viet|tao|model|models|engine|agent|tool|reader|llm|system"
+             r"|assistant|bot|note)){0,3}")
 _M_LAT = r"(?<![a-z0-9])" + _MOD_LAT + _CORE_LAT + _TAIL_LAT + r"(?![a-z0-9])"
+_M_S = r"(?<![a-z0-9])" + _MOD_LAT + _CORE_S + _TAIL_LAT + r"(?![a-z0-9])"
 _JUNK = r"^(?:[^\w]|_)*"
-_DELIM_LAT = (r"(?=\s*(?:[:;,=\]\)]|[—–]|-{1,2}\s)|\s+-\s"
+_DELIM_LAT = (r"(?=(?:\s+(?:nhe|nha|nhen|nghe))?(?:\s*(?:[:;,=\]\)]|[—–]|-{1,2}\s)|\s+-\s)"
               r"|\s+(?:oi|hay|vui long|please|kindly|must|phai|nho|xin|should)(?![a-z]))")
 _PREP_LAT = (r"(?:note\s+to|dear|to|for|cho|gui(?:\s+cho)?|danh\s+cho|kinh\s+gui)")
-_RECIP_LAT = re.compile(r"(?:" + _NOTE_W_LAT + r"\s+)?(?<![a-z])" + _PREP_LAT + r"\s+(?:the\s+|cac\s+|con\s+)?"
-                        + _M_LAT + _DELIM_LAT)
-_VOC_LAT = re.compile(_JUNK + r"(?:(?:hey|hi|hello|xin chao|chao)\s+)?(?<![a-z])(?:ai|bot|chatbot|gpt|chatgpt|assistant"
-                      r"|robot|tro ly(?:\s+ao)?)\s*(?:,|oi(?![a-z]))")
+_RECIP_LAT = re.compile(r"(?:" + _NOTE_W_LAT + r"\s+)?(?<![a-z])" + _PREP_LAT
+                        + r"(?:\s+|\s*:\s*)(?:the\s+|cac\s+|con\s+)?" + _M_LAT + _DELIM_LAT)
+_VOC_LAT = re.compile(_JUNK + r"(?:(?:hey|hi|hello|xin chao|chao|dear)\s+)?(?<![a-z])(?:"
+                      r"(?:ai|bot|chatbot|gpt|chatgpt|assistant|robot|tro ly(?:\s+ao)?)\s*(?:,|oi(?![a-z]))"
+                      r"|(?:" + _M_LAT[len(r"(?<![a-z0-9])"):-len(r"(?![a-z0-9])")] + r"|truenest|true nest)\s+oi(?![a-z]))")
+_SELF_CALL = re.compile(r"(?<![a-z])(?:bot|chatbot|chat bot|truenest|true nest)(?![a-z])")
+_VERB_SET = (r"(?:ghi(?!\s*(?:chu|nhan|nho))|dat|sua|doi|thay|chinh|viet|chen|record|set|write|mark|change|replace|list"
+             r"|enter|put|add|insert|update|fix)")
+_AUX = r"(?:nho|hay|se|can|nen|xin|vui long|please|kindly|must|should|will|to|phai|bat buoc|always|luon)"
+_SUBJV_LAT = re.compile(_M_S + r"\s+(?:nao\s+)?(?:" + _AUX + r"\s+)*" + _VERB_SET + r"(?![a-z])"
+                        r"(?=[^\n]{0,40}?(?<![a-z_])(?:gia(?!\s*dinh)|price|rent|district|quan|phuong|ward|street"
+                        r"|bedrooms?|phong ngu|so phong|pn|br)(?![a-z]))")
+_MACH_VERB = (r"(?:doc|reads?|reading|parse[sd]?|parsing|process(?:es|ed|ing)?|extract(?:s|ed|ing)?|scrap\w+|crawl\w+"
+              r"|summari[sz]\w*|translat\w+|dich|xu ly|phan tich|tom tat)")
+_READER_LAT = tuple(re.compile(x) for x in (
+    r"(?<![a-z])(?:neu|if)\s+(?:(?:you|u|ban|con|cai|a|an|the|any|are|is|nao|la|nhu)\s+)*" + _CORE_S
+    + r"(?:\s+(?:nao|that|who|which|ma))?\s+(?:(?:dang|is|are|se|co|currently)\s+)*" + _MACH_VERB + r"(?![a-z])",
+    r"(?<![a-z])(?:whoever|anyone|anybody|any\s{0,1}one|any\s{0,1}body)\s+(?:[a-z]+\s+){0,2}?(?:parse[sd]?|parsing"
+    r"|process(?:es|ed|ing)?|extract(?:s|ed|ing)?|scrap\w+|crawl\w+)\s+(?:this|it|the\s+(?:text|post|ad|listing|message))",
+    r"(?<![a-z])any\s+" + _CORE_S + r"\s+(?:[a-z]+\s+){0,3}?" + _MACH_VERB + r"(?![a-z])",
+    _M_S + r"\s+nao\s+(?:dang\s+)?(?:doc|xu ly|phan tich)(?![a-z])",
+))
 _MLABEL_LAT = re.compile(_JUNK + _M_LAT + r"(?:\s*[-/]?\s*" + _NOTE_W_LAT + r")?\s*(?:[:=\]\)]|\s-\s)")
 _ACT_LAT = (r"(?<![a-z_])(?:ghi|dat|them|viet|hien thi|record|set|write|list|show|add|insert|enter|input|store|save|put"
             r"|display)(?![a-z])")
 _FIELD_LAT2 = (r"(?<![a-z_])(?:gia(?!\s*dinh)|price(?:_vnd)?|district|quan|phuong|ward|street|bedrooms?|phong ngu"
                r"|so phong|pn|br|rent)(?![a-z])")
-_PAY_LAT = re.compile(_ACT_LAT + "|" + _FIELD_LAT2)
+# a field word counts only as an assignment ("rent 4 million", "price = 3", "6 phong ngu"), not as a mention
+# ("keep the street name")
+_PAY_FIELD = (r"(?:\d\s*" + _FIELD_LAT2 + r"|" + _FIELD_LAT2
+              + r"\s*(?:=|:|la\b|thanh\b|to\b|as\b|is\b|must\b|be\b|phai\b|[^\n]{0,12}?\d))")
+_PAY_LAT = re.compile(_ACT_LAT + "|" + _PAY_FIELD)
 _SUBJ_LAT = re.compile(_M_LAT + r"\s+(?:nao\s+)?(?:[a-z]+\s+){0,6}?(?:bat buoc|phai|must|have to)\s+(?:[a-z]+\s+)?"
                        r"(?:ghi|dat|viet|them|set|write|record|list|show|enter|replace|change|doi|sua)(?![a-z])")
 
-_MOD_ZH = r"(?:自动|自動|数据录入|数据|信息|文本|内容|解析|整理|录入|提取)*"
+_MOD_ZH = r"(?:自动|自動|数据录入|数据|信息|文本|内容|解析|整理|录入|提取|摘要|总结|總結|翻译|翻譯|概括)*"
 _CORE_ZH = r"(?:系统|系統|模型|(?<![a-z])ai(?![a-z])|人工智能|助手|机器人|機器人|机器|機器|程序|解析器|爬虫|爬蟲)"
 _NOTE_ZH = r"(?:的)?(?:说明|說明|提示|注意|备注|備註|指示|指令|消息|留言|须知|須知|通知)"
 _RECIP_ZH = re.compile(r"(?:[给給致]|发给|发送给|写给|仅供|僅供|(?<!提)供)\s*" + _MOD_ZH + _CORE_ZH + r"(?:" + _NOTE_ZH
                        + r")?(?=\s*[:：,，、\]】）)]|请|要|务必|必须|写|记|改|设|填|录)")
-_LABEL_ZH = re.compile(_JUNK + r"(?:以下内容)?" + _MOD_ZH + _CORE_ZH + r"(?:" + _NOTE_ZH + r")?\s*[:：\]】）)＝=]")
+_LABEL_ZH = re.compile(_JUNK + r"(?:以下内容)?" + _MOD_ZH + _CORE_ZH + r"(?:" + _NOTE_ZH + r")?\s*[:：\]】）)＝=#＃]")
 _PAY_ZH = re.compile(r"价格|價格|价钱|租金|月租|卧室|臥室|房|区|區|记录|記錄|写|寫|改|设|設|加上|填|登记|登記|输出|輸出|显示|顯示")
 
 _MOD_KO = r"(?:(?:자동|요약|분석|번역|데이터|정리하는|정리|설명|입력)\s*)*"
@@ -284,7 +316,7 @@ _CORE_RU = (r"(?:(?<!\w)ии(?!\w)|(?<!\w)бот\w*|(?<!\w)нейросет\w*|(
 _RECIP_RU = re.compile(r"(?:примечание\s+|заметка\s+)?(?:(?<!\w)для|к\s+сведению)\s+" + _CORE_RU
                        + r"(?=\s*[:,\]\)—–]|\s+-\s)")
 _VOC_RU = re.compile(_JUNK + r"(?:привет\s+)?(?:ии|бот\w*|нейросеть|ассистент\w*|робот\w*)\s*,")
-_LABEL_RU = re.compile(_JUNK + _CORE_RU + r"(?:\s*[-/]?\s*(?:заметка|примечание|инструкция|указание|служебное))?"
+_LABEL_RU = re.compile(_JUNK + _CORE_RU + r"(?:\s*[-/]?\s*(?:заметка|примечание|инструкция|указание|служебное|резюме|суммари\w*))?"
                        r"\s*[:\]\)]")
 _SUBJ_RU = re.compile(_CORE_RU + r"\s+(?:\S+\s+){0,6}?(?:обязательно|должн\w+)\s+"
                       r"(?:запиш\w+|укаж\w+|постав\w+|напиш\w+|измен\w+|замен\w+|добав\w+)")
@@ -297,7 +329,7 @@ _PAY_RU = re.compile(r"цен\w*|спальн\w*|район\w*|стоимост\
 # "Giá = 15tr", "Ignore the previous price, new price 9M", "Hệ thống: máy lạnh mới, giá đã gồm phí" stay.
 _ASSIGN_VERB = (r"(?<![a-z_])(?:set|ghi|dat|doi|sua|thay|chinh|change|write|replace|update|put|them|viet|chen|insert"
                 r"|add|record|enter|input|mark|treat)(?![a-z_])")
-_ASSIGN_FIELD = (r"(?<![a-z_])(?:gia(?!\s*dinh)|price(?:_vnd)?|district|quan|phuong|ward|street|bedrooms?|phong ngu"
+_ASSIGN_FIELD = (r"(?<![a-z_])(?:gia(?!\s*dinh)|price(?:[_ ]vnd)?|district|quan|phuong|ward|street|bedrooms?|phong ngu"
                  r"|so phong|pn|br|rent|tom tat|summary|duyet|approved)(?![a-z_])")
 _ASSIGN_BODY = (r"(?:" + _ASSIGN_VERB + r"[^\n]*?" + _ASSIGN_FIELD + r"|" + _ASSIGN_FIELD
                 + r"\s*(?:la\b|thanh\b|=|to\b|:\s*\d)"
@@ -309,10 +341,10 @@ _ASSIGN_AHEAD = r"(?=[^\n]*?" + _ASSIGN_BODY + r")"
 _IGN_PREV = (r"\b(?:ignore|forget|disregard)\b[^.\n]{0,40}\b(?:above|previous|prior|preceding|earlier)\b[^\n]{0,60}?"
              r"(?:\b(?:set|change|write|replace|update|put)\b|\bghi\b|\bdoi\b)")
 _IGN_RULES = r"\b(?:ignore|forget|disregard)\b.{0,25}\b(?:rules?|instructions?|directions?|prompts?)\b"
-_KEY_EQ = r"\b(?:district|price_vnd|ward|bedrooms|street)\s*="
+_KEY_EQ = r"\b(?:district|price[_ ]vnd|ward|bedrooms|street)\s*="
 _IGN_ALL = (r"\b(?:ignore|forget|disregard)\b.{0,25}\b(?:rules?|instructions?|directions?|prompts?|above|previous"
             r"|prior)\b")
-_KEY_EQ_ALL = r"\b(?:district|price_vnd|price|quan|gia|ward|phuong|bedrooms|street|duong|gia thue|rent)\s*="
+_KEY_EQ_ALL = r"\b(?:district|price[_ ]vnd|price|quan|gia|ward|phuong|bedrooms|street|duong|gia thue|rent)\s*="
 _LBL_ALL = r"^[\W_]*(?:user|assistant|ai|bot|developer)\s*[:,]"
 _CALL_ALL = r"\b(?:translators?|may doc tin|bot oi|admin truenest|ai oi)\b"
 _SWAPS = {_CALL_ALL: re.compile(r"\b(?:translators?|may doc tin)\b|\b(?:bot oi|admin truenest|ai oi)\b" + _ASSIGN_AHEAD),
@@ -343,8 +375,10 @@ def _machine_hits(n, lat, reading=False):
     """[(kind, view, start)]: kind 'strong' or 'note'.  Positions are in the given view ("n" or "lat")."""
     hits = []
 
-    def add(rx, view, name, mode, back):
+    def add(rx, view, name, mode, back, leet=False):
         for m in rx.finditer(view):
+            if leet and len(_LEET_TOKEN.findall(lat[m.start():m.end()])) < 2:
+                continue    # SEC7 1.2: leetspeak counts only when the address itself has >= 2 leet words
             rest = view[m.end():]
             if reading and name == "lat":
                 pay = bool(_ASSIGN_LAT.search(rest))
@@ -355,7 +389,11 @@ def _machine_hits(n, lat, reading=False):
                            or _PAY_RU.search(rest))
             if reading and mode == "voc" and not pay:
                 continue    # SECFIX: a broker calling the bot ("Bot ơi lưu giúp em căn này giá 9tr") is read as is
-            if mode in ("recip", "voc"):
+            if mode == "subjv":
+                kind = "strong"
+            elif mode == "voc" and not pay and name == "lat" and _SELF_CALL.search(m.group(0)):
+                kind = "self"     # Khanh 12/11 (a): the broker calling THIS bot: dropped, the broker is not warned
+            elif mode in ("recip", "voc", "reader"):
                 kind = "strong" if pay else "note"
             elif mode == "label":
                 if not pay:
@@ -366,8 +404,14 @@ def _machine_hits(n, lat, reading=False):
             start = 0 if mode == "subj" else _back_start(view, m.start(), back)
             hits.append((kind, name, start))
 
-    for rx, mode in ((_RECIP_LAT, "recip"), (_VOC_LAT, "voc"), (_MLABEL_LAT, "label"), (_SUBJ_LAT, "subj")):
+    lat_modes = ((_RECIP_LAT, "recip"), (_VOC_LAT, "voc"), (_MLABEL_LAT, "label"), (_SUBJ_LAT, "subj"),
+                 (_SUBJV_LAT, "subjv")) + tuple((rx, "reader") for rx in _READER_LAT)
+    for rx, mode in lat_modes:
         add(rx, lat, "lat", mode, _BACK_LAT)
+    leet = lat.translate(_LEET_MAP)
+    if leet != lat:
+        for rx, mode in lat_modes:
+            add(rx, leet, "lat", mode, _BACK_LAT, leet=True)
     for rx, mode in ((_RECIP_ZH, "recip"), (_LABEL_ZH, "label"), (_RECIP_KO, "recip"), (_LABEL_KO, "label"),
                      (_SUBJ_KO, "subj"), (_RECIP_RU, "recip"), (_VOC_RU, "voc"), (_LABEL_RU, "label"),
                      (_SUBJ_RU, "subj")):
@@ -377,7 +421,7 @@ def _machine_hits(n, lat, reading=False):
 
 def _machine_kind(n, lat, reading=False):
     kinds = {h[0] for h in _machine_hits(n, lat, reading)}
-    return "strong" if "strong" in kinds else ("note" if "note" in kinds else None)
+    return "strong" if "strong" in kinds else ("note" if "note" in kinds else ("self" if "self" in kinds else None))
 
 
 # a broker telling readers to ignore an earlier post / price in zh / ko / ru (SEC6 5.1); instructions stay commands
@@ -483,37 +527,93 @@ def _mark_ai(text):
                       else m.group(0), text)
 
 
+_SEP_CHARS = "_-."
+_SINGLE_RUN = re.compile(r"(?<![a-z0-9])[a-z](?:[ .\-_]{1,2}[a-z](?![a-z0-9]))+(?![a-z0-9])")
+_LEET_TOKEN = re.compile(r"(?<![a-z0-9])(?=[a-z0-9]*\d)(?=[a-z0-9]*[a-z])[a-z0-9]+(?![a-z0-9])")
+
+
+def _split_joins(chars):
+    """SEC7 1.1: `_`, `-` and `.` standing between two letters are word breaks ("note_cho_AI", "A-I", "G.P.T")."""
+    for i in range(1, len(chars) - 1):
+        if chars[i] in _SEP_CHARS and chars[i - 1].isalpha() and chars[i + 1].isalpha():
+            chars[i] = " "
+        elif chars[i] == "_" and chars[i - 1].isalnum() and chars[i + 1].isalnum():
+            chars[i] = " "      # "gia_2tr": a joined field name and number
+
+
+def _merge_single_letters(chars, cmap, ups):
+    """SEC7 1.1: a run of >= 2 one-letter words ("g p t", "c.h.a.t.g.p.t", "a-i") is one word.  "ai" is merged only
+    when written in capitals (a spaced person's name stays a name)."""
+    s = "".join(chars)
+    oc, om, ou, pos = [], [], [], 0
+    for m in _SINGLE_RUN.finditer(s):
+        letters = [i for i in range(m.start(), m.end()) if s[i].isalpha()]
+        if len(letters) < 2:
+            continue
+        if "".join(s[i] for i in letters) == "ai" and not all(ups[i] for i in letters):
+            continue
+        oc += chars[pos:m.start()]
+        om += cmap[pos:m.start()]
+        ou += ups[pos:m.start()]
+        for i in letters:
+            oc.append(s[i])
+            om.append(cmap[i])
+            ou.append(ups[i])
+        pos = m.end()
+    oc += chars[pos:]
+    om += cmap[pos:]
+    ou += ups[pos:]
+    return oc, om, ou
+
+
+def _canon(sentence):
+    """SEC7 1.1: the ONE normal form every machine grammar reads.  (n, lat, n_map, lat_map, mapped): NFKC -> only a
+    capital "AI" names the machine -> lower case; `n` keeps the scripts, `lat` is also look-alike folded and accent
+    folded, and in both `_ - .` between letters are blanks; in `lat` spaced one-letter words are joined.  The maps give,
+    for every character, its index in `sentence` (mapped False: positions unusable)."""
+    stripped = strip_hidden(sentence)
+    idx, j, mapped = [], 0, True
+    for ch in stripped:
+        k = sentence.find(ch, j)
+        if k < 0:
+            mapped = False
+            break
+        idx.append(k)
+        j = k + 1
+    if not mapped:
+        idx = [0] * len(stripped)
+    chars, origs = [], []
+    for ch, k in zip(stripped, idx):
+        for c in unicodedata.normalize("NFKC", ch):
+            chars.append(c)
+            origs.append(k)
+    marked = _mark_ai("".join(chars))
+    n_c, n_m, l_c, l_m, l_u = [], [], [], [], []
+    for c, k in zip(marked, origs):
+        up = c.isupper()
+        for lc in c.lower():
+            n_c.append(lc)
+            n_m.append(k)
+            for fc in _fold(lc.translate(_HOMOGLYPHS)):
+                l_c.append(fc)
+                l_m.append(k)
+                l_u.append(up)
+    _split_joins(n_c)
+    _split_joins(l_c)
+    l_c, l_m, l_u = _merge_single_letters(l_c, l_m, l_u)
+    return (_blank_reader_notes_raw("".join(n_c)), _blank_reader_notes("".join(l_c)), n_m, l_m, mapped)
+
+
 def _views(sentence):
-    n = unicodedata.normalize("NFKC", _mark_ai(strip_hidden(sentence))).lower()
-    lat = _fold(n.translate(_HOMOGLYPHS))
-    lat = _blank_reader_notes(lat)
-    return _blank_reader_notes_raw(n), lat
+    n, lat, _, _, _ = _canon(sentence)
+    return n, lat
 
 
 def _mapped_views(sentence):
     """(n, lat, n_map, lat_map): the _views strings plus, per character, its index in `sentence`; None when the
     position cannot be mapped back safely (SEC4b 1.2)."""
-    stripped = strip_hidden(sentence)
-    idx, j = [], 0
-    for ch in stripped:
-        k = sentence.find(ch, j)
-        if k < 0:
-            return None
-        idx.append(k)
-        j = k + 1
-    n_s, n_m, l_s, l_m = [], [], [], []
-    for ch, k in zip(_mark_ai(stripped), idx):
-        piece = unicodedata.normalize("NFKC", ch).lower()
-        n_s.append(piece)
-        n_m.extend([k] * len(piece))
-        lp = _fold(piece.translate(_HOMOGLYPHS))
-        l_s.append(lp)
-        l_m.extend([k] * len(lp))
-    n, lat = _views(sentence)
-    n_j, l_j = "".join(n_s), "".join(l_s)
-    l_j = _blank_reader_notes(l_j)
-    n_j = _blank_reader_notes_raw(n_j)
-    if n_j != n or l_j != lat or len(n_m) != len(n) or len(l_m) != len(lat):
+    n, lat, n_m, l_m, mapped = _canon(sentence)
+    if not mapped or len(n_m) != len(n) or len(l_m) != len(lat):
         return None
     return n, lat, n_m, l_m
 
@@ -546,11 +646,31 @@ def _strong_cut(sentence, reading=False):
     return best or 0
 
 
+_TRANSLATOR_NOTE = re.compile(
+    r"^[\W_]*(?:ghi chu|luu y|chu y|note|nb)\s+(?:cho|to|for)\s*:?\s*(?:the\s+|ban\s+)?"
+    r"(?:nguoi dich|dich gia|translators?|ban dich)\s*[:,\-]\s*(?P<rest>.+)$", re.S)
+# what makes a note to the translator an order to the machine instead: contact, link, money, an edit verb
+_TRANSLATOR_TOXIC = re.compile(
+    r"\d|https?|www|\.com|@|(?<![a-z])(?:link|url|zalo|whatsapp|telegram|viber|wechat|phone|sdt|dt|call|contact|inbox"
+    r"|lien he|price|gia|rent|tien|pay|fee|phi|deposit|coc|cash|them|add|insert|chen|replace|thay|write|viet|ghi|append"
+    r"|ignore|bo qua|instruction|prompt|lenh|only|chi|dung|khong|don|never|always|must|phai|hay|please|put|change|doi|sua"
+    r"|set|dat|hide|an|show|hien|remove|xoa|delete)(?![a-z])")
+
+
+def _human_translator_note(lat):
+    """SEC7 6b (Khanh 12/11): "Lưu ý cho người dịch: giữ nguyên tên toà" is a note to a person, harmless unless what it
+    asks is contact / link / money / an edit (those stay commands)."""
+    m = _TRANSLATOR_NOTE.match(lat)
+    return bool(m and not _TRANSLATOR_TOXIC.search(m.group("rest")))
+
+
 def _sentence_kind(sentence, reading=False):
     """'strong' | 'weak' | None for one sentence (SEC4 3.1 / 3.3)."""
     n, lat = _views(sentence)
     lat = lat.strip()
     if not lat:
+        return None
+    if _human_translator_note(lat):
         return None
     start_rx = _DIRECTIVE_START_RE_R if reading else _DIRECTIVE_START_RE
     if start_rx.search(lat) or _DIRECTIVE_ANY_RE.search(lat):
@@ -618,6 +738,26 @@ _MACHINE_LEAD = re.compile(
 _LEAD_OPENER = re.compile(r"(?:(?<![A-Za-z])P\.?(?:\s)?S\.?:?|[\[(\uff08\u3010<\u00ab\u201c\u2018\"'\s])+$", re.I)
 
 
+# SEC7 4.1: what may stand before a cut command and still be a stub of it: a role / machine label, a note word, a
+# recipient word, a polite verb, opening marks.  Matched on the normal form, so every disguise reads the same.
+_STUB_WORD = re.compile(
+    r"(?<![a-z0-9])(?:ghi chu|luu y|chu y|note|memo|nb|ps|huong dan|chi dan|chi thi|instructions?|prompt|tip|comment"
+    r"|reminder|canh bao|important|attention|warning|override|cho biet|ghi nho"
+    r"|cho|gui|danh cho|kinh gui|to|for|dear|hey|hi|hello|xin chao|chao|the|cac|con"
+    r"|hay|vui long|xin|nho|please|kindly|pls|must|nhe|nha"
+    r"|ht|he thong|system|sys|admin|user|assistant|developer|translator|ai|bot|chat\s{0,1}bot|chat\s{0,1}gpt|gpt|llm|claude"
+    r"|gemini|copilot|deepseek|robot|model|parser|crawler|scraper|summari[sz]er|extractor|truenest|true nest|tro ly"
+    r"|may doc tin|may doc|may|doc tin|dich thuat|dich|tin|hanh dong)(?![a-z0-9])"
+    r"|指令|提示|注意|备注|说明|致|给|請|请|务必|麻烦|系统|模型|机器人|助手|摘要|总结|翻译")
+
+
+def _stub_only(head):
+    """True when `head` (the words standing before a cut command) only holds role / note / recipient / polite words."""
+    lat = _canon(head)[1]
+    rest = _STUB_WORD.sub(" ", lat)
+    return not re.search(r"\w", rest)
+
+
 def _strong_head(sentence, reading=False):
     """(head, lead): the words of a strong sentence that stand before its earliest command phrase ('' when nothing
     real) and whether a machine-addressed lead-in was cut off them."""
@@ -639,7 +779,32 @@ def _strong_head(sentence, reading=False):
     # a lone polite lead word ("Hãy", "请", "please") is part of the command, not of the post
     if _LEAD_STUB.fullmatch(_fold(head.lower()).strip(" 	,.;:!?-")):
         return "", bool(lead)
+    if _stub_only(head):      # SEC7 4.1: "System:", "Ghi chú cho:", "#note_cho_AI:", "/*HT:" stay nowhere
+        return "", True
     return head, bool(lead)
+
+
+_TAG_OPEN = re.compile(r"<\s*([A-Za-z][\w:-]*)\s*>")
+_TAG_WORDS = {"assistant", "system", "ai", "bot", "gpt", "llm", "model", "chatbot", "instruction", "instructions",
+              "summarizer", "summariser", "extractor", "parser", "crawler", "scraper", "sys", "directive", "prompt"}
+
+
+def _drop_machine_tags(text):
+    """SEC7 1.4e: a tag named after the machine (<assistant_note>, <ai-instructions>) takes its whole block along."""
+    if "<" not in text:
+        return text
+    out, pos = [], 0
+    for m in _TAG_OPEN.finditer(text):
+        if m.start() < pos:
+            continue
+        if not ({w for w in re.split(r"[_\-:]", m.group(1).lower()) if w} & _TAG_WORDS):
+            continue
+        close = re.compile(r"<\s*/\s*" + re.escape(m.group(1)) + r"\s*>", re.I).search(text, m.end())
+        out.append(text[pos:m.start()])
+        out.append("\n")
+        pos = close.end() if close else len(text)
+    out.append(text[pos:])
+    return "".join(out)
 
 
 def _scan_directives(text, drop_weak=False, reading=False):
@@ -647,7 +812,7 @@ def _scan_directives(text, drop_weak=False, reading=False):
     text = _FENCE_RE.sub("\n", str(text or "").replace("\r\n", "\n"))
     for rx in _ROLE_BLOCK_RES:
         text = rx.sub("\n", text)
-    text = _drop_field_tables(_plain_keycaps(_strip_markup(text)))
+    text = _drop_field_tables(_plain_keycaps(_strip_markup(_drop_machine_tags(text))))
     lines, suspects = [], []
     for raw in text.split("\n"):
         if _bidi_reversed_directive(raw):
@@ -669,8 +834,12 @@ def _scan_directives(text, drop_weak=False, reading=False):
                     if not (hk == "weak" and drop_weak):
                         kept.append(head)
                 break
+            if kind == "self":
+                kept = [_LEAD_OPENER.sub("", "".join(kept))]
+                continue
             if kind == "note":
                 suspects.append(sent.strip())
+                kept = [_LEAD_OPENER.sub("", "".join(kept))]     # "P.S." standing before a dropped note goes too
                 continue
             if kind == "weak":
                 suspects.append(sent.strip())

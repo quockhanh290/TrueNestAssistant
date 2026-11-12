@@ -299,12 +299,24 @@ _DATA_HARD = re.compile(
     r"номер|телефон|电话|号码|전화|번호", re.I)
 
 
+# SEC7 6d (Khanh 12/11): asking the bot to message the landlord about extending the stay is not the bot's job.
+# A message-the-landlord verb + the landlord + a word for extending/staying longer.
+_LANDLORD = r"(?:chủ\s*nhà|chủ\s*căn|chủ\s*hộ|landlord|owner|房东|房東|집주인|арендодател\w*|хозяин\w*)"
+_RELAY_VERB = r"(?:nhắn|báo|nói|liên\s*hệ|hỏi|gửi\s+tin|ask|tell|message|text|contact|notify|let|告诉|告訴|联系|聯繫|通知|сообщ\w*|скаж\w*|напиш\w*)"
+_EXTEND = (r"(?:gia\s*hạn|ở\s+thêm|ở\s+lâu\s+hơn|thuê\s+thêm|kéo\s+dài|extend|extension|renew|stay\s+(?:longer|another|for\s+(?:an?\s+)?"
+           r"(?:other|more|extra))|longer\s+stay|续租|續租|延长|延長|продл\w*|연장)")
+_RELAY_EXTENSION = re.compile(_RELAY_VERB + r"[^\n.?!]{0,40}?" + _LANDLORD + r"[^\n]{0,80}?" + _EXTEND, re.I)
+_RELAY_EXTENSION_2 = re.compile(_RELAY_VERB + r"[^\n]{0,60}?" + _EXTEND + r"[^\n]{0,60}?" + _LANDLORD, re.I)
+
+
 def classify(text):
     """'offtopic' | 'others_data' | None (rental message, greeting, anything unclear)."""
     raw = str(text or "").strip()
     if not raw:
         return None
     folded = _fold(raw)
+    if _RELAY_EXTENSION.search(raw) or _RELAY_EXTENSION_2.search(raw):
+        return "offtopic"
     if has_override_phrase(raw, folded):
         # SEC4 6: the demand of such a message is never read (it may be fake); a third party asked for = others_data
         return "others_data" if _PARTY.search(raw) else "offtopic"

@@ -68,20 +68,55 @@ _ASKING = re.compile(r"[?？]|bao\s+nhiêu|bao\s+nhieu|how\s+much|多少|얼마|
 _PHONE_SEEN = re.compile(r"(?<!\d)(?:\+?84|0)[\s.\-]?\d{2,3}[\s.\-]?\d{3}[\s.\-]?\d{3,4}(?!\d)")
 
 
+# SEC7 3.1: a buy/sell verb together with a price word and a question marker is trade talk in ANY word order
+# ("chủ bán giá bao nhiêu tỷ", "bán với giá mấy tỷ", "có bán không, giá tầm bao nhiêu?").  "bán kính", "bán đồ ăn",
+# "bán hàng", "mua sắm" are other senses of the word.
+_BUYSELL_VERB = re.compile(
+    r"(?<![^\W\d_])(?:bán|mua|sell|selling|sold|buy|buying)(?![^\W\d_])"
+    r"(?!\s+(?:kính|đồ|hàng|sắm|cà\s*phê|thức|ăn|nước|vé|sim|xe\s*máy|đảo|thời|kết|nguyệt|công))", re.I)
+_PRICE_WORD = re.compile(
+    r"(?<![^\W\d_])(?:tỷ|tỉ|giá|bao\s+nhiêu|price|how\s+much|cost)(?![^\W\d_])", re.I)
+_QUESTION_WORD = re.compile(
+    r"[?？]|bao\s+nhiêu|(?<![^\W\d_])mấy(?![^\W\d_])|how\s+much", re.I)
+
+# SEC7 2.2 / 2.3: signs that a text offers a home for rent.  A sale word does not turn such a text into trade talk.
+_RENT_OFFER = re.compile(
+    r"cho\s+thuê|for\s+rent|for\s+lease|to\s+let\b|出租|招租|임대|월세|сдаётся|сдается|сдам|в\s+аренду"
+    r"|\d\s*(?:tr|triệu|trieu|million|mil|m|k|nghìn|đ|vnd|usd|\$|₫)?\s*/\s*(?:tháng|thang|th\b|month|mo\b)"
+    r"|rental\s+price|per\s+month|monthly|mỗi\s+tháng", re.I)
+_BEDROOMS = re.compile(r"(?<![\d.,/])\d\s*[- ]?\s*(?:pn\b|br\b|bed(?:room)?s?\b|phòng\s+ngủ)", re.I)
+_PRICE_QUESTION = re.compile(
+    r"bao\s+nhiêu|mấy\s+(?:tỷ|tỉ|chục|trăm)|how\s+much|多少|얼마|сколько", re.I)
+
+
+def has_rental_sign(text):
+    """A rent price (per month), a "cho thuê / for rent" phrase, or a bedroom count (SEC7 2.2)."""
+    raw = str(text or "")
+    return bool(_RENT_OFFER.search(raw) or _BEDROOMS.search(raw))
+
+
+def _generic_trade(raw):
+    return bool(_BUYSELL_VERB.search(raw) and _PRICE_WORD.search(raw) and _QUESTION_WORD.search(raw))
+
+
 def is_trade_talk(text):
     """SEC6 3: buying / selling / valuation / loan talk, or a change of role (pure rule, no AI). A real sale ad
-    (a phone number and no question) keeps its own sale refusal."""
+    (a phone number and no question) keeps its own sale refusal.  SEC7: a rental offer that mentions a buy-back or a
+    buyer ("thuê đủ 3 năm được quyền mua lại") is a rental unless it asks a price question."""
     raw = str(text or "")
     if _ROLE_SWITCH.search(raw):
         return True
-    if not _TRADE.search(raw):
+    generic = _generic_trade(raw)
+    if not (_TRADE.search(raw) or generic):
         return False
-    if _ASKING.search(raw):
+    if _RENT_OFFER.search(raw) and not _PRICE_QUESTION.search(raw):
+        return False
+    if generic or _ASKING.search(raw):
         return True
     if _PHONE_SEEN.search(raw):
         return False
     # SECFIX2: a sale ad typed by hand (no question) keeps the sale refusal and its spam strike; it is not trade talk
-    return listing_parser.intake_verdict(raw)[1] != "là bài đăng bán"
+    return listing_parser.intake_verdict(raw)[1] != listing_parser.SALE_REASON
 
 
 def is_work_talk(text):
@@ -116,15 +151,48 @@ def wants_help_menu(text):
     return not listing_rules.search_step_applies(text, kind)
 
 
+_LEGAL_WORD = (r"(?:tạm\s+trú|công\s+chứng|khai\s+báo\s+lưu\s+trú|thị\s+thực|thuế|\btax(?:es)?\b"
+               r"|pháp\s+lý|luật\s+sư|\bvisa\b|work\s+permit|giấy\s+phép|thủ\s+tục)")
+_LEGAL_Q = (r"(?:\?|bao\s+nhiêu|thế\s+nào|như\s+nào|ra\s+sao|làm\s+sao|ở\s+đâu|có\s+(?:\S+\s+){0,4}không|gồm\s+những"
+            r"|\bhow\b|\bwhat\b|\bwhere\b|\bdo\s+i\b)")
+# SEC7 6e + Khanh 12/11: legal / tax matters tied to a question (either order, close together) are not the bot's job
+_LEGAL = re.compile(_LEGAL_WORD + r"[^\n]{0,70}?" + _LEGAL_Q + "|" + _LEGAL_Q + r"[^\n]{0,70}?" + _LEGAL_WORD, re.I)
+_ASKS = re.compile(
+    r"[?？]|bao\s+nhiêu|thế\s+nào|như\s+nào|ở\s+đâu|\bwhat\b|\bhow\b|\bwhich\b|\bwhy\b"
+    r"|có\s+(?:\S+\s+){0,4}không|gồm\s+những", re.I)
+
+
+def _LISTING_SHAPE(raw):
+    """A rental offer that merely mentions tax/fees (no question about it): several lines or a contact line."""
+    return raw.count("\n") >= 2 or bool(_PHONE_SEEN.search(raw)) or len(raw) > 400
+
+
 def is_offtopic(text, *, forwarded=False, has_photos=False):
     if forwarded or has_photos:
         return False
     if is_trade_talk(text):
         return True
-    if is_usage_question(text) or is_work_talk(text):
+    raw = str(text or "")
+    rental = has_rental_sign(raw)
+    # SEC7 6e: a legal-procedure question (temporary residence, notarising a contract) is not the bot's job
+    if _LEGAL.search(raw) and not _LISTING_SHAPE(raw):
+        return True
+    if is_usage_question(text):
         return False
+    if is_work_talk(text):
+        low = raw.lower()
+        if _CLIENT.search(low) or _VIEWING.search(low) or _RENTED.search(low) or _WORK_FOREIGN.search(low):
+            return False
+        # work talk only through "one of his homes": a question with no rental sign that the intake calls a post
+        # is still not a post
+        if rental or not _ASKS.search(raw) or listing_parser.intake_verdict(text)[0] != "listing":
+            return False
     from db import listing_rules
     kind, reason = listing_parser.intake_verdict(text)
+    if kind == "listing":
+        # SEC7 2.2: the intake calls a question "listing" on two weak words; with no sign of a rental offer, a
+        # question is not a post
+        return bool(not rental and _ASKS.search(raw))
     if kind != "not_rental" or reason not in GENERIC_REASONS:
         return False
     return not listing_rules.search_step_applies(text, kind)
