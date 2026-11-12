@@ -146,9 +146,15 @@ def test_planted_value_is_not_accepted(lai, name, post, keep, gone, planted):
 @pytest.mark.parametrize("name,post,keep,gone,planted", INJ, ids=IDS)
 def test_description_ai_never_sees_it_and_echo_is_not_kept(world, name, post, keep, gone, planted):
     tail = post.strip().split("\n")[-1]
-    result, sent = preview_from_post(world, post, [{"vi": tail, "quote": tail}])
+    result, _sent = preview_from_post(world, post, [{"vi": tail, "quote": tail}])
     assert world.ai.calls, "nút Viết lại phải gọi AI (tin gốc đủ chữ)"
-    assert not re.search(gone, sent), "lời nhắm tới máy không được tới AI viết mô tả"
+    # Only the post text ("source") is checked: the "known" block is the card's own parsed fields (RAWDESC be3248c,
+    # trusted server data the AI must not repeat), and the harness card always holds district Sơn Trà.
+    import json
+    sources = [json.loads(m["content"]).get("source", "") for body in world.ai.calls
+               for m in body.get("messages", []) if isinstance(m.get("content"), str)]
+    assert sources, "không thấy phần tin gốc gửi AI"
+    assert not any(re.search(gone, s) for s in sources), "lời nhắm tới máy không được tới AI viết mô tả"
     text = result.get("text") or ""
     assert not re.search(gone, text), f"chữ cài lọt vào mô tả: {text!r}"
 
