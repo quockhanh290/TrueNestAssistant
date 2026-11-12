@@ -115,9 +115,8 @@ def test_translation_adding_a_phone_is_not_saved(tr, reply):
 
 @pytest.mark.parametrize("source,reply", [
     ("Căn hộ yên tĩnh, gọi 0905123456\nGần chợ", "Quiet apartment, call\nNear the market"),
-    ("Giá 14 triệu, 75m2, tầng 12\nTrống từ 03.12.2026", "Price 14 million, 75m2, floor 12\nAvailable from 03.12.2026"),
     ("Gia đình 👨\u200d👩\u200d👧 thích căn này\nGần chợ", "Families 👨\u200d👩\u200d👧 love this home\nNear the market"),
-], ids=["phone_removed_from_source", "numbers_not_phones", "emoji_family"])
+], ids=["phone_removed_from_source", "emoji_family"])
 def test_faithful_translation_is_still_saved(tr, source, reply):
     from db import translations
     lid = confirmed(tr, source)
@@ -125,6 +124,25 @@ def test_faithful_translation_is_still_saved(tr, source, reply):
     assert tr.tr.translate_listing(lid, "en", path=tr.path, include_extras=True) == reply
     row = translations.get_content_translation(lid, "en", path=tr.path)
     assert row and row["text"] == reply
+
+
+def test_faithful_translation_is_still_saved_numbers_not_phones(tr):
+    """Was the 'numbers_not_phones' case of the test above (reply 'Price 14 million, ...' stored verbatim).
+    Changed at TRANSFIX gate 1 (Opus, 12/11/2026) by the owner decision of 12/11 (popup Khanh, spec
+    .coord/_spec_transfix.md P): amounts inside an AI-translated description are shown in the local style of
+    the main price field and the source amount reaches the AI only as a __PRICE_n__ code. The meaning kept
+    from SEC1b: 14 trieu, 75m2, floor 12 and 03.12.2026 are not read as a phone, the translation is saved,
+    and every number survives; the amount now reads 14M (en rent style) instead of '14 million'."""
+    from db import translations
+    lid = confirmed(tr, "Giá 14 triệu, 75m2, tầng 12\nTrống từ 03.12.2026")
+    tr.ai.reply = "Price __PRICE_0__, 75m2, floor 12\nAvailable from 03.12.2026"
+    out = tr.tr.translate_listing(lid, "en", path=tr.path, include_extras=True)
+    row = translations.get_content_translation(lid, "en", path=tr.path)
+    assert row and row.get("provider") == "ai" and row["text"] == out, f"not saved: {out!r}"
+    flat = "".join(out.split())
+    assert "14M" in flat and "__PRICE_" not in out and "triệu" not in out, out
+    for kept in ("75m2", "floor12", "03.12.2026"):
+        assert kept in flat, (kept, out)
 
 
 # ---- the broker still sees the original ----------------------------------------------------------------
