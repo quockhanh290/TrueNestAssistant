@@ -204,8 +204,90 @@ def test_guard_exact_answer_saved_in_one_call(h, monkeypatch, lang):
     assert len(fake.requests) == 1
 
 
-def test_guard_no_phone_reaches_the_ai(h, monkeypatch):
-    lid, fake, row = _translate(monkeypatch, VILLA, "en")
+_FAKE_PHONES = {                                  # fake numbers only (0900000NNN), never a real phone in git
+    "description": "0900000000",                  # already in VILLA["text"]: "Phone/Zalo/WhatsApp: 0900000000"
+    "highlights": "0900000101",
+    "custom_amenities": "0900000102",
+}
+
+
+def _digits_re(number):
     import re
-    for source, _lang in fake.requests:
-        assert not re.search(r"0\s*9\s*0\s*0\s*0\s*0\s*0\s*0\s*0\s*0", source), "phone number sent to the AI"
+    return re.compile(r"[\s.\-]*".join(number))  # also catches "0900 000 101", "0900.000.101"
+
+
+def _phone_listing():
+    """VILLA with a fake phone in each broker-typed field; checks the DB really stores them (no write-time strip)."""
+    import db
+    highlights = list(VILLA["highlights"]) + ["Zalo đặt lịch xem nhà " + _FAKE_PHONES["highlights"]]
+    lid = S.listing("Villa Son Thuy", desc=VILLA["text"], highlights=highlights, price=VILLA["price_vnd"],
+                    **dict(S.FULL, amenities=["pool", "Hỏi chủ nhà " + _FAKE_PHONES["custom_amenities"]]))
+    parsed = db.get_listing(lid)["parsed"]
+    raw = {"description": parsed.get("description") or "",
+           "highlights": list(parsed.get("highlights") or []),
+           "custom_amenities": [a for a in parsed.get("amenities") or [] if isinstance(a, str) and a != "pool"]}
+    for field, number in _FAKE_PHONES.items():
+        assert _digits_re(number).search(_joined(raw[field])), f"harness: {field} lost its phone before translation"
+    return lid, raw
+
+
+def _joined(value):
+    return "\n".join(value) if isinstance(value, list) else str(value or "")
+
+
+def _sent_to_ai(monkeypatch, lid):
+    fake = FakeHTTPAI(mode="native")
+    T.install(monkeypatch, fake)
+    T.run(lid, "en")
+    assert fake.requests, "harness: the real _anthropic made no request (budget or key problem)"
+    sent = "\n".join(source for source, _lang in fake.requests)
+    assert "Khu Sơn Thuỷ" in sent, "harness: the description was not sent"
+    return sent
+
+
+def test_guard_no_phone_reaches_the_ai(h, monkeypatch):
+    """No phone number from any broker-typed field reaches the AI translator (description, highlight, amenity).
+
+    The path has TWO phone filters, each guarded on its own (one test per layer):
+      layer 1  db/translations.public_source_content (translations.py:43, 64, 68) runs
+               db/descsrc.clean_public_text -> descsrc._scan_phones (descsrc.py:862) on the description
+               (through public_source_text -> descsrc.public_description), every highlight, every typed amenity.
+      layer 2  translate._anthropic: safe_text = strip_phone_numbers(text) (translate.py:375), last step
+               before the HTTP request.  Guarded by test_guard_ai_call_strips_phones_itself.
+    The harness stores the texts as typed (no write-time stripping); _phone_listing checks that in the DB.
+
+    Mutations that turn THIS test red (measured 12/11/2026 on fb18cd8, each undone with git checkout):
+      M1 db/translations.py:43 `return public_description(listing)` ->
+         `return (listing.get("parsed") or {}).get("description") or ""`
+      M2 db/translations.py:68 highlights `clean_public_text(value) for value` -> `value for value`
+      M3 db/translations.py:64 custom amenities `clean_public_text(value) for value` -> `value for value`
+    The end-to-end check alone stayed green under M1-M3 (layer 2 still caught the numbers), hence the
+    layer-1 check on public_source_content.  The old version of this test was green under the coordinator's
+    two mutations for another reason: translate.py ~744 (listing_for_public_render) and ~557 (the
+    include_extras=False branch) are not on this path (the send thread calls include_extras=True).
+    """
+    lid, _raw = _phone_listing()
+    content = _source(lid)
+    for field, number in _FAKE_PHONES.items():
+        assert not _digits_re(number).search(_joined(content[field])), (
+            f"phone number from {field} left in the translation source")
+    sent = _sent_to_ai(monkeypatch, lid)
+    for field, number in _FAKE_PHONES.items():
+        assert not _digits_re(number).search(sent), f"phone number from {field} sent to the AI"
+
+
+def test_guard_ai_call_strips_phones_itself(h, monkeypatch):
+    """Layer 2 alone: even when the source content is NOT cleaned, the AI call removes every phone.
+
+    public_source_content is replaced by the raw stored texts (layer 1 switched off), so only
+    translate._anthropic (translate.py:375 safe_text = strip_phone_numbers(text)) stands between the numbers
+    and the HTTP request.
+    Mutation that turns this test red (measured 12/11/2026 on fb18cd8, undone with git checkout):
+      M4 translate.py:375 `safe_text = strip_phone_numbers(text).strip()` -> `safe_text = text.strip()`
+    """
+    from db import translations
+    lid, raw = _phone_listing()
+    monkeypatch.setattr(translations, "public_source_content", lambda listing: dict(raw))
+    sent = _sent_to_ai(monkeypatch, lid)
+    for field, number in _FAKE_PHONES.items():
+        assert not _digits_re(number).search(sent), f"phone number from {field} sent to the AI"
