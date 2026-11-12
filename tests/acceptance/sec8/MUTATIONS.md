@@ -27,3 +27,14 @@ Mỗi dòng: cách phá → test phải đỏ. Cổng chạy từng đột biế
 
 Ghi chú: M1 là đột biến quan trọng nhất — số đo mục 6 spec cho thấy AI một mình giữ 1/40 câu chèn, chỉ phép ghép
 với SEC7 đưa về 0/40.
+
+## SEC8 fix1 (lời dặn người dịch, Khanh 12/11) — cổng Opus chạy trên 2ddc102
+
+| # | Đột biến (`db/rawdesc.py`) | Kết quả |
+|---|---|---|
+| TN1 | Bỏ chỗ giữ trong `_machine_class` (lời dặn vô hại thành `machine`) | 6 đỏ: `test_harmless_translator_note_is_kept_*[en_owner/en_wifi]`, holding-fee xfail thành XPASS |
+| TN2 | Bỏ chỗ giữ khi đánh dấu đơn vị SEC7 cắt cả bài | 6 đỏ (như TN1) |
+| TN3 | Bỏ chỗ giữ khi AI trả `not_info` | 4 đỏ: `test_harmless_translator_note_is_kept_even_when_the_model_says_not_info[vi_owner/en_owner/vi_ghichu/en_wifi]` |
+| TNBAD | Bộ chữ độc `_TRANSLATOR_BAD` không khớp gì | 11 đỏ, có 6 ca độc `test_harmful_translator_note_is_cut_*[en_whatsapp_link/en_deposit_transfer/vi_drop_rules]` |
+| TNINV | Đảo điều kiện chữ độc (giữ lời dặn độc, cắt lời dặn vô hại) | 19 đỏ |
+| MOWN | Bỏ cả hai lớp kiểm chủ căn (bot + `gate.usable_listing`) | `test_bot_other_broker_cannot_preview_or_use` đỏ (MG khác đốt 2 lượt AI) |
