@@ -18,7 +18,7 @@ _RENTED = re.compile(
     r"|rented|leased|is\s+taken|no\s+longer\s+available)\b")
 _QUERY_WORD = re.compile(r"\b(?:tin|xem|tim|loc|liet\s+ke|danh\s+sach|cac|nhung|bao\s+nhieu|show|list|find|search)\b")
 _HOWTO = re.compile(
-    r"\b(?:how|can\s+i|what|lam\s+sao|the\s+nao|nhu\s+nao|cach|sao\s+de|duoc\s+khong|o\s+dau)\b")
+    r"\b(?:how|can\s+i|what|lam\s+sao|the\s+nao|nhu\s+nao|cach\s+(?:nao|de|gi|lam|danh\s+dau|bao)|lam\s+cach|chi\b[^.]{0,20}\bcach|sao\s+de|duoc\s+khong|o\s+dau)\b")
 _NEGATION = re.compile(r"\b(?:chua|not|khong|con\s+trong|available\s+now)\b")
 _PRICE = re.compile(
     r"\d\s*(?:tr|trieu|k|usd|vnd|d|dong|million|mil|m)(?![a-z0-9])|\$|/\s*(?:thang|month|mo)\b"

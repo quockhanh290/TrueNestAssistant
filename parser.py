@@ -58,9 +58,16 @@ def _norm(text):
 
 def _parse_number(num):
     """Read decimal or consistently-grouped thousands separators."""
+    num = str(num).rstrip(".,")  # READFIX4: trailing dots are punctuation ("Dt 45...m2")
     if re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", num):
         return float(num.replace(",", "").replace(".", ""))
-    return float(num.replace(",", "."))
+    try:
+        return float(num.replace(",", "."))
+    except ValueError:
+        first = re.match(r"\d+(?:[.,]\d+)?", num)
+        if not first:
+            raise
+        return float(first.group(0).replace(",", "."))
 
 
 def _ascii_digits(text):
@@ -1007,12 +1014,37 @@ def _unit_candidate_bad(low, start, end):
     return bool(_UNIT_PRICE_BEFORE.search(before))
 
 
+_FLOOR_WORD = re.compile(r"(tầng|lầu|tang|lau)\s*(\d+)")
+_FLOOR_COUNT_BEFORE = re.compile(r"(?<![\w.,/])\d{1,2}(?:[.,]5)?\s*$")
+_FLOOR_MONEY_AFTER = re.compile(r"\s*(?:%|tr\b|trieu|triệu|k\b|lan\b|lần|nghin|ngàn|ngan)")
+_FLOOR_TIME_AFTER = re.compile(r"\s*(?:nam|năm|thang|tháng|ngay|ngày|tuan|tuần)\b")
+_FLOOR_LIST_AFTER = re.compile(r"\s*[+&]\s*\d")
+
+
+def _floor_number(t):
+    """READFIX4: floor of the home from tầng/lầu/tang/lau N; a bare 1-2 digit number right before
+    the word is the building's floor count, not the home's floor."""
+    for m in _FLOOR_WORD.finditer(t):
+        word = m.group(1)
+        if m.start() > 0 and re.match(r"\w", t[m.start() - 1]):
+            continue
+        if _FLOOR_COUNT_BEFORE.search(t[max(0, m.start() - 8):m.start()]):
+            continue
+        rest = t[m.end():m.end() + 12]
+        if word != "tầng" and _FLOOR_LIST_AFTER.match(rest):
+            continue
+        if word == "tang" and _FLOOR_MONEY_AFTER.match(rest):
+            continue
+        if word == "lau" and _FLOOR_TIME_AFTER.match(rest):
+            continue
+        return int(m.group(2))
+    return None
+
+
 def parse_floor_unit(text):
     t = _norm(text)
     floor, unit = None, None
-    m = re.search(r"tầng\s*(\d+)", t)
-    if m:
-        floor = int(m.group(1))
+    floor = _floor_number(t)
     # unit codes like B12.04, P308, 401, A-12-05
     # PARSER5: take the first candidate that is not a piece of a longer number, money, phone or
     # a room-count / price token after "căn/phòng".
