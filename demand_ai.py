@@ -81,6 +81,67 @@ def _validated(raw):
     return result
 
 
+# ---- TAIL4 2: an AI bedroom option must be supported by the renter's words ----------------------------------
+_MORE_SIGNAL = re.compile(
+    r"trở lên|tro len|or more|or above|\d\s*[a-zа-я]{0,4}\s*\+|以上|이상|и больше|и более|не менее|ít nhất|it nhat|at least",
+    re.I)
+_HAN_N = {"一": 1, "两": 2, "兩": 2, "二": 2, "三": 3, "四": 4, "五": 5}
+_STUDIO_RES = re.compile(
+    r"(?<![a-z])studio(?![a-z])|студи|单间|單間|开间|開間|원룸|스튜디오|single\s+room", re.I)
+_RU_RES = ((re.compile(r"однушк|одн\w*\s+спальн|одной\s+спальн"), 1),
+           (re.compile(r"двушк|двумя\s+спальн|двух\s*комнат"), 2),
+           (re.compile(r"трёшк|трешк|тремя\s+спальн"), 3))
+_HAN_ROOM = re.compile(r"([一两兩二三四五])\s*个\s*(?:卧室|臥室|房间|房間|房)")
+_SPAN = re.compile(
+    r"(?<![\d.,])(\d{1,2})\s*(?:-|–|—|~|或|hoặc|hoac|or|или)\s*(\d{1,2})(?![\d.,])", re.I)
+
+
+def bedroom_evidence(text):
+    """Bedroom counts the renter's own words support (shared listing reader + client reader + renter vocabulary)."""
+    import listing_ai
+    raw = unicodedata.normalize("NFC", str(text or ""))
+    found = set(listing_ai._bedrooms_in(raw))
+    try:
+        parsed = parse_client_request(raw)
+    except Exception:
+        parsed = {}
+    for item in (parsed.get("bedroom_options") or []):
+        if isinstance(item, int):
+            found.add(item)
+    if isinstance(parsed.get("bedrooms"), int) and not isinstance(parsed.get("bedrooms"), bool):
+        found.add(parsed["bedrooms"])
+    low = raw.lower()
+    if _STUDIO_RES.search(low):
+        found.add(0)
+    for rx, count in _RU_RES:
+        if rx.search(low):
+            found.add(count)
+    for m in _HAN_ROOM.finditer(raw):
+        found.add(_HAN_N[m.group(1)])
+    for m in _SPAN.finditer(low):
+        found.update((int(m.group(1)), int(m.group(2))))
+    return found
+
+
+def _ground_bedrooms(parsed, text):
+    """Keep only AI bedroom options the text supports; none left -> drop both fields (rules refill)."""
+    options = parsed.get("bedroom_options")
+    if not options:
+        return parsed
+    evidence = bedroom_evidence(text)
+    keep = [n for n in options if n in evidence]
+    if evidence and _MORE_SIGNAL.search(str(text or "")):
+        floor = min(evidence)
+        keep = [n for n in options if n in evidence or n > floor]
+    if keep:
+        parsed["bedroom_options"] = keep
+        parsed["bedrooms"] = keep[0]
+    else:
+        parsed.pop("bedroom_options", None)
+        parsed.pop("bedrooms", None)
+    return parsed
+
+
 def read_demand(text, now):
     return read_demand_ex(text, now)["parsed"]
 
@@ -154,7 +215,7 @@ def _read_demand(text, now, flag):
         model_result = json.loads(answer[start:end + 1])
         if isinstance(model_result, dict):
             flag.append(model_result.get("off_topic"))
-        parsed = _validated(model_result)
+        parsed = _ground_bedrooms(_validated(model_result), raw_text)
         if parsed.get("max_price") is not None and not_budget(parsed["max_price"], raw_text):
             del parsed["max_price"]       # HOLDAI: a deposit / holding fee / listing code is not the budget; the rules refill it
         if not parsed and flag and flag[-1] is True:

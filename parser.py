@@ -1019,11 +1019,23 @@ _FLOOR_COUNT_BEFORE = re.compile(r"(?<![\w.,/])\d{1,2}(?:[.,]5)?\s*$")
 _FLOOR_MONEY_AFTER = re.compile(r"\s*(?:%|tr\b|trieu|triệu|k\b|lan\b|lần|nghin|ngàn|ngan)")
 _FLOOR_TIME_AFTER = re.compile(r"\s*(?:nam|năm|thang|tháng|ngay|ngày|tuan|tuần)\b")
 _FLOOR_LIST_AFTER = re.compile(r"\s*[+&]\s*\d")
+# TAIL4: a whole house described floor by floor ("Tầng 1: phòng khách, bếp / Tầng 2: 2 phòng ngủ")
+_FLOOR_HOUSE_FUNC = re.compile(
+    r"(?:phòng khách|phong khach|p\.?\s*khách|pk\b|bếp|bep|sân|san\b|wc|toilet|vệ sinh|ve sinh|gara|garage|"
+    r"mặt bằng|mat bang|phòng thờ|phong tho|kho\b|để xe|de xe|hồ bơi|ban công|giặt|phơi)")
+_FLOOR_BREAKDOWN = re.compile(
+    r"(?<![\w])(?:tầng|lầu|tang|lau)\s*(?:\d{1,2}(?:\s*[,–\-&]\s*\d{1,2})*|trệt|tret|lửng|lung|thượng|thuong|hầm|ham)"
+    r"\s*(?:[:：]|gồm\b|gom\b)")
+_FLOOR_RANGE_AFTER = re.compile(r"\s*(?:đến|tới|den|toi)\s*(?:tầng|lầu|tang|lau)?\s*\d")
+_FLOOR_COLON_AFTER = re.compile(r"\s*[:：]\s*(?:[-•*]\s*)?(?:\d+\s*)?")
 
 
 def _floor_number(t):
     """READFIX4: floor of the home from tầng/lầu/tang/lau N; a bare 1-2 digit number right before
-    the word is the building's floor count, not the home's floor."""
+    the word is the building's floor count, not the home's floor. TAIL4: a post that describes a
+    house floor by floor has no single floor."""
+    if len(_FLOOR_BREAKDOWN.findall(t)) >= 2:
+        return None
     for m in _FLOOR_WORD.finditer(t):
         word = m.group(1)
         if m.start() > 0 and re.match(r"\w", t[m.start() - 1]):
@@ -1036,6 +1048,12 @@ def _floor_number(t):
         if word == "tang" and _FLOOR_MONEY_AFTER.match(rest):
             continue
         if word == "lau" and _FLOOR_TIME_AFTER.match(rest):
+            continue
+        after = t[m.end():m.end() + 40]
+        mc = _FLOOR_COLON_AFTER.match(after)
+        if mc and _FLOOR_HOUSE_FUNC.match(after[mc.end():]):
+            continue
+        if _FLOOR_RANGE_AFTER.match(after) or re.search(r"(?:từ|tu|đến|den|tới|toi)\s*$", t[max(0, m.start() - 6):m.start()]):
             continue
         return int(m.group(2))
     return None

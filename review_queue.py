@@ -794,6 +794,16 @@ def notice_duplicate(broker_id, listing_id):
             return None
         if _asked_before(broker_id, listing_id, ("open", "expired")):
             return None
+        holds = dupupdate.list_holds_for_draft(broker_id, listing_id)
+        if holds and all(h.get("status") == "stale" for h in holds):
+            # TAIL4: every earlier question was closed by the system (stale, e.g. asked on info before the
+            # photos landed): ask once more, naming only an old home no earlier question named.
+            named = {i for h in holds for i in (h.get("old_ids") or [])}
+            match = _find_match(broker_id, row)
+            fresh = [i for i in (match or {}).get("old_ids", []) if i not in named]
+            if not fresh:
+                return None
+            return dupupdate.create_duplicate_hold(broker_id, listing_id, "listing", fresh)
         covered = _answered_old_ids(broker_id, listing_id)
         if _asked_before(broker_id, listing_id, ("answered", "kept")) and not covered:
             return None

@@ -32,7 +32,6 @@ if _ROOT not in sys.path:
 import ai_budget  # noqa: E402
 import demand_ai  # noqa: E402
 
-RED = pytest.mark.xfail(strict=True, reason="TAIL4 bug 2: demand AI bedrooms not checked against the text")
 NOW = dt.datetime(2026, 11, 12, 10, 0)
 ROWS = json.loads((_HERE / "data" / "demand_rows.json").read_text(encoding="utf-8"))["rows"]
 
@@ -92,7 +91,6 @@ INVENTED = {   # text, model bedrooms, expected bedroom_options after the fix
 }
 
 
-@RED
 @pytest.mark.parametrize("key", sorted(INVENTED))
 def test_ai_bedrooms_without_support_in_text_are_dropped(ai, key):
     text, model_beds, want = INVENTED[key]

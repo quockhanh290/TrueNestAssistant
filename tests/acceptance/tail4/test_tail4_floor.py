@@ -27,7 +27,6 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 listing_parser = __import__("parser")
-RED = pytest.mark.xfail(strict=True, reason="TAIL4 bug 1: per-floor house breakdown read as the home's floor")
 
 
 def floor(text):
@@ -57,7 +56,6 @@ FLOOR_REAL = {
 }
 
 
-@RED
 @pytest.mark.parametrize("key", sorted(BREAKDOWN))
 def test_house_floor_breakdown_is_not_the_floor(key):
     text, want = BREAKDOWN[key]
@@ -83,7 +81,6 @@ def test_data_is_what_the_spec_measured():
     assert all(_RF4[r["idx"]]["text"] == r["text"] for r in _DATA)
 
 
-@RED
 @pytest.mark.parametrize("chunk", range(_CHUNKS))
 def test_corpus_breakdown_posts_have_no_floor(chunk):
     bad = [(r["idx"], floor(r["text"]), r["text"][:70]) for i, r in enumerate(_DATA)

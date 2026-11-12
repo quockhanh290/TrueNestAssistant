@@ -33,7 +33,6 @@ import review_queue  # noqa: E402
 from db import listing_dupupdate  # noqa: E402
 from dupfix_common import BROKER, fresh_db  # noqa: E402
 
-RED = pytest.mark.xfail(strict=True, reason="TAIL4 bug 3 (default of Q2): a stale question blocks the photo question")
 
 _FIX = json.loads((_DUPFIX / "fixture_rid302.json").read_text(encoding="utf-8"))["listings"]
 _BY = {x["id"]: x for x in _FIX}
@@ -99,7 +98,6 @@ def test_guard_save_time_question_names_the_fields_home_then_goes_stale(scene):
     assert db.get_duplicate_hold(BROKER, first["token"])["status"] == "stale"
 
 
-@RED
 def test_photo_question_after_a_stale_question_names_the_photo_home(scene):
     review_queue.notice_duplicate(BROKER, scene["new"])
     _photos(scene["new"], NEW)
@@ -144,7 +142,6 @@ def test_guard_after_a_broker_answer_only_a_different_home_is_asked(scene, statu
     assert scene["other"] not in second["old_ids"]
 
 
-@RED
 def test_after_stale_a_home_already_named_is_not_named_again(scene):
     """Default Q2: the new question names only homes no earlier question of this listing named; here the photo home
     is new, so it asks; asking again right after asks nothing (one open question at a time)."""
