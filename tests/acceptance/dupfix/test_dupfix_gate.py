@@ -107,7 +107,16 @@ def test_g2_control_every_same_home_by_photo_is_still_asked(answers):
     assert len(kept) == 13, (f"spec G2: {len(kept)}/13 same-home pairs still asked by photo", lost)
 
 
+def _bedrooms_differ(new, old):
+    a, b = BY[new]["fields"].get("bedrooms"), BY[old]["fields"].get("bedrooms")
+    return a is not None and b is not None and float(a) != float(b)
+
+
 def test_g3_control_every_pair_with_two_shared_photos_is_still_asked(answers):
-    lost = [(new, old, answers[new]) for new, old in TWO_PHOTO_PAIRS
+    # DUPFIX2 L5 (owner 12/11, spec2.md section 4): the 4 pairs whose bedroom counts are both known and differ are
+    # the same building, not the same home; they are gated by test_dupfix2_rule.py::test_g3b (must NOT be asked).
+    same_home = [(new, old) for new, old in TWO_PHOTO_PAIRS if not _bedrooms_differ(new, old)]
+    assert len(same_home) == 22, len(same_home)
+    lost = [(new, old, answers[new]) for new, old in same_home
             if not (answers[new] and answers[new]["match_by"] == "photo")]
-    assert not lost, (f"spec G3: {26 - len(lost)}/26 pairs with >= 2 shared photos still asked by photo", lost)
+    assert not lost, (f"spec G3: {22 - len(lost)}/22 pairs with >= 2 shared photos still asked by photo", lost)

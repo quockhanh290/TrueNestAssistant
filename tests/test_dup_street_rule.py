@@ -100,7 +100,8 @@ def test_two_shared_photos_still_match_by_photo(tmp_path):
     old = old[0] if isinstance(old, tuple) else old
     db.update_listing(old, path=path, photo_hashes={"u1": "a" * 16, "u2": "b" * 16})
     found = db.find_duplicate_listing(
-        7, parsed={"bedrooms": 1, "price_vnd": 9_000_000, "district": "Hải Châu"},
+        # Same bedrooms (DUPFIX2 L5: other bedrooms = same building); price and district still clash.
+        7, parsed={"bedrooms": 2, "price_vnd": 9_000_000, "district": "Hải Châu"},
         raw_text="y", photo_hashes={"n1": ("a" * 16, None), "n2": ("b" * 16, None)}, path=path)
     assert found and found["id"] == old and found["match_by"] == "photo"
 
