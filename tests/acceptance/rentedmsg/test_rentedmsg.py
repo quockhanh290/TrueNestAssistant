@@ -398,3 +398,90 @@ class TestGuards(RentedCase):
         await self.fire_flush(uid)
         self.assertEqual(db.get_listing(lid)["status"], "submitted")
         self.assertEqual(self.d7, [])
+
+
+# ======================================================================================
+# 5. Gate 1 (Opus, 11/11): behaviours the in-process mutations showed were not pinned
+#    (R3 negation, R4 price, R10 length cap, R9 already-rented homes are looked up).
+# ======================================================================================
+# "Not rented yet" said with a rented phrase inside it (spec 2.1 phrase + a negation):
+# the home is still free, so it is never a rented notice.
+NEGATED = {
+    "chua_duoc_thue": "Căn Monarchy tầng 12 chưa được thuê",
+    "chua_co_nguoi_thue": "Monarchy 1205 còn trống, chưa có người thuê",
+    "khong_phai_da_cho_thue": "Căn Monarchy tầng 12 không phải đã cho thuê đâu",
+    "en_not_rented": "My Monarchy unit on floor 12 is not rented yet",
+}
+# A rented phrase plus a price and nothing else that marks a post (no rooms, area, phone):
+# spec 2.2 says a price with a unit means an offer, so it is a post as today (Q6).
+PRICED = {
+    "tr_thang": "The Monarchy tầng 12, 12tr/tháng, đã cho thuê rồi",
+    "gia_trieu": "Căn Monarchy tầng 12 giá 13 triệu cho thuê rồi nhé",
+}
+# Longer than 160 characters, a rented phrase, no price / rooms / area / phone (spec 2.2):
+# a long text reads as a post, not as a one-line notice.
+LONG = ("Cập nhật giúp mình nha em: căn hộ The Monarchy tầng 12 hướng sông Hàn, nội thất đầy đủ, "
+        "ban công rộng, view pháo hoa rất đẹp, gần cầu Rồng và chợ Hàn, chủ nhà dễ thương, "
+        "đã cho thuê rồi nhé, cảm ơn em nhiều lắm.")
+
+
+class TestGate1(RentedCase):
+    def said_since(self, mark):
+        return "\n".join(str(m.get("text") or "") for m in self.outbox[mark:])
+
+    async def test_negated_rented_phrase_is_not_a_notice(self):
+        """Spec 2.1 + 3: 'chưa/không … thuê', 'not rented' means the home is still free. No button
+        carries the home's id and the home keeps its status (mutation R3 offered it)."""
+        for key, text in NEGATED.items():
+            with self.subTest(key):
+                uid = self.broker()
+                lid = self.home(uid)
+                mark = len(self.outbox)
+                await self.hand_text(uid, text)
+                await self.drain(12)
+                self.assertEqual(self.ids_offered([lid], mark), set(), key)
+                self.assertEqual(db.get_listing(lid)["status"], "submitted", key)
+                self.assertEqual(self.d7, [], key)
+
+    async def test_rented_phrase_with_only_a_price_stays_a_post(self):
+        """Spec 2.2 / Q6: a price with a unit marks an offer, even with 'đã cho thuê' and no rooms,
+        area or phone. It is taken as a post as today; no home is offered (mutation R4)."""
+        for key, text in PRICED.items():
+            with self.subTest(key):
+                uid = self.broker()
+                lid = self.home(uid)
+                mark = len(self.outbox)
+                await self.hand_text(uid, text)
+                self.assertEqual(self.ids_offered([lid], mark), set(), key)
+                self.assertTrue(self.kept(uid) or self.ud(uid).get("confirming") or tf._buffers.get(uid),
+                                f"{key}: not taken as a post: {self.shape(uid)}")
+                await self.drain(12)
+                self.assertEqual(db.get_listing(lid)["status"], "submitted", key)
+
+    async def test_long_text_with_rented_phrase_is_not_a_notice(self):
+        """Spec 2.2: over 160 characters is not a notice even with 'đã cho thuê' and no price,
+        rooms, area or phone. No home is offered and nothing changes (mutation R10)."""
+        self.assertGreater(len(LONG), 160)
+        uid = self.broker()
+        lid = self.home(uid)
+        mark = len(self.outbox)
+        await self.hand_text(uid, LONG)
+        await self.drain(12)
+        self.assertEqual(self.ids_offered([lid], mark), set())
+        self.assertEqual(db.get_listing(lid)["status"], "submitted")
+        self.assertEqual(self.d7, [])
+
+    async def test_already_rented_home_is_named_not_reported_missing(self):
+        """Spec 3.3 'Căn khớp duy nhất đã ở trạng thái thuê': the bot finds that home and says it is
+        already marked; it does not say it found no home (mutation R9 never looked up rented homes).
+        Meaning, not sentence (G10): the answer names the home, carries no mark button for it,
+        and holds no 'found nothing' wording."""
+        uid = self.broker()
+        lid = self.home(uid, status="rented")
+        mark = await self.notice(uid, MAIN)
+        said = self.said_since(mark)
+        self.assertIn("monarchy", said.lower(), f"the rented home is not named: {said!r}")
+        self.assertNotRegex(said.lower(), r"(chưa|không)\s+(thấy|tìm thấy|có)\s+căn",
+                            f"answered as if no home fits: {said!r}")
+        self.assertEqual(self.ids_offered([lid], mark), set(), "a rented home offered to mark again")
+        self.assertEqual(db.get_listing(lid)["status"], "rented")

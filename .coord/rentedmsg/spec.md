@@ -146,3 +146,16 @@ bảo đảm: tìm căn ở `db/rented_notice.find_targets` (nếu sau này mini
 - Xanh và phải giữ xanh (6 canh + 1 control, 5 biến thể canh): bài đăng thật có "cho thuê" + giá/m²/PN vẫn là bài;
   câu lạc đề như cũ; "tin đã cho thuê" vẫn là tìm kiếm; nhu cầu tìm thuê vẫn mời thêm khách; bài bán có người đang thuê
   vẫn bị từ chối; tin chuyển tiếp không đánh dấu gì; bấm giả nút căn người khác không đổi gì.
+
+## 8. Cổng 1 (Opus, 11/11): bốn hành vi đột biến cho thấy chưa có test ghim
+
+Đột biến trong tiến trình trên bfe6a46 (R3, R4, R9, R10) để cả bộ 22 test xanh. Thêm lớp `TestGate1` (4 test):
+- **R3 phủ định:** câu có cụm báo thuê nhưng bị phủ định ("chưa được thuê", "còn trống, chưa có người thuê",
+  "không phải đã cho thuê", "is not rented yet") là căn **còn trống** → không phải tin báo: không nút nào mang mã căn,
+  căn giữ trạng thái, không chạy D7. Bot đi đường cũ (không ghim là bài hay lạc đề).
+- **R4 chỉ có giá:** "The Monarchy tầng 12, 12tr/tháng, đã cho thuê rồi", "… giá 13 triệu cho thuê rồi" (không PN,
+  diện tích, SĐT) → theo 2.2 + Q6, có giá là **bài đăng** như hôm nay (bài giữ lại / thẻ chờ / giỏ bài), không đề nghị căn.
+- **R10 dài > 160 ký tự:** đoạn kể dài có "đã cho thuê", không giá/PN/SĐT/diện tích → không phải tin báo
+  (quyết định an toàn: không đề nghị căn, căn giữ nguyên; đường cũ xử lý tiếp, không ghim là bài).
+- **R9 căn đã thuê:** căn khớp duy nhất đã `rented` → câu trả lời **nêu căn đó** (tên toà) và không nói "chưa thấy /
+  không có căn"; không nút đánh dấu lại. Kiểm ý, không nguyên câu (G10).
