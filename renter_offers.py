@@ -401,6 +401,11 @@ def _broker_rows(row, now, photo_token=None):
         })
         item["banned"] = item["banned"] or bool(broker["banned"])
         struck = set(_json_list(proposal.get("struck_listing_ids")))
+        try:
+            added_at = json.loads(proposal.get("listing_added_at") or "{}")
+        except (TypeError, ValueError):
+            added_at = {}
+        added_at = added_at if isinstance(added_at, dict) else {}
         for listing_index, listing_id in enumerate(_json_list(proposal.get("listing_ids"))):
             if listing_id in struck or listing_id in item["targets"]:
                 continue
@@ -415,6 +420,7 @@ def _broker_rows(row, now, photo_token=None):
             item["homes"].append({"listing": dict(listing, parsed=parsed),
                                   "proposal_index": proposal_index, "listing_index": listing_index,
                                   "proposal_created_at": proposal.get("created_at") or 0,
+                                  "joined_at": added_at.get(listing_id) or proposal.get("created_at") or 0,
                                   "gone": not live})
     result = []
     with closing(connect()) as conn:
@@ -496,7 +502,7 @@ def offer_stats(row, now):
             and (str(home["listing"]["id"]), int(broker["id"])) not in skipped]
     return {"count": len(live),
             "new": sum(1 for home, _broker_id in live
-                       if seen_at is None or float(home.get("proposal_created_at") or 0) >= seen_at)}
+                       if seen_at is None or float(home.get("joined_at") or home.get("proposal_created_at") or 0) >= seen_at)}
 
 
 def _read_only(row, now, lang):

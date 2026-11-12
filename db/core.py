@@ -931,6 +931,10 @@ def _migrate_match_responses(conn):
     # slot. Added only when missing, so a database that has it is never written here.
     if "renter_asked" not in cols:
         conn.execute("ALTER TABLE match_responses ADD COLUMN renter_asked INTEGER NOT NULL DEFAULT 0")
+    # OFFERNEW 12/11: {listing_id: ts}, the moment each home joined this proposal row. Old rows keep '{}' and read
+    # as the proposal created_at (no backfill, no data change).
+    if "listing_added_at" not in cols:
+        conn.execute("ALTER TABLE match_responses ADD COLUMN listing_added_at TEXT NOT NULL DEFAULT '{}'")
 
 
 def _migrate_listings_duplicate_of(conn):

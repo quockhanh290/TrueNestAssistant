@@ -173,7 +173,7 @@ def stock_page(row, now, photo_token=None):
 
 def _merge_response(conn, match_request_id, broker_id, listing_ids, now):
     """Add listing_ids to this broker's proposal on the match request; returns True when anything changed."""
-    found = conn.execute("SELECT id, listing_ids FROM match_responses WHERE request_id=? AND responder_broker_id=?",
+    found = conn.execute("SELECT id, listing_ids, listing_added_at, created_at FROM match_responses WHERE request_id=? AND responder_broker_id=?",
                          (match_request_id, broker_id)).fetchone()
     if found is None:
         return None
@@ -185,8 +185,9 @@ def _merge_response(conn, match_request_id, broker_id, listing_ids, now):
     merged = current + [listing_id for listing_id in listing_ids if listing_id not in current]
     if merged == current:
         return False
-    conn.execute("UPDATE match_responses SET listing_ids=?, updated_at=? WHERE id=?",
-                 (json.dumps(merged), now, found["id"]))
+    added = match.stamp_added(current, found["listing_added_at"], merged, found["created_at"], now)
+    conn.execute("UPDATE match_responses SET listing_ids=?, updated_at=?, listing_added_at=? WHERE id=?",
+                 (json.dumps(merged), now, added, found["id"]))
     return True
 
 

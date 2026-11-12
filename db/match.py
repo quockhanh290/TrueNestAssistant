@@ -933,6 +933,59 @@ def get_propose_request(request_id, path=None):
         return dict(row)
 
 
+def stamp_added(old_ids, old_added, new_ids, created_at, now):
+    """OFFERNEW: per-home join time. Homes already there keep their stamp (or the row created_at when the row is
+    old and has none); homes new to the row get `now`. Returns the JSON text to store."""
+    try:
+        stamps = json.loads(old_added) if isinstance(old_added, str) else dict(old_added or {})
+    except (TypeError, ValueError):
+        stamps = {}
+    stamps = stamps if isinstance(stamps, dict) else {}
+    known = set(old_ids or [])
+    out = {}
+    for lid in new_ids or []:
+        if lid in stamps:
+            out[lid] = stamps[lid]
+        elif lid in known:
+            out[lid] = created_at
+        else:
+            out[lid] = now
+    return json.dumps(out)
+
+
+def _stamps_join_time(save):
+    """OFFERNEW: wrap save_propose_response so each home gets its join time in listing_added_at. The wrapped body
+    stays byte-identical to the base (compare R25 guard)."""
+    import functools
+
+    @functools.wraps(save)
+    def wrapper(request_id, broker_id, listing_ids, match_scores=None, path=None):
+        with closing(connect(path)) as conn:
+            prior = conn.execute(
+                "SELECT listing_ids, listing_added_at, created_at FROM match_responses"
+                " WHERE request_id = ? AND responder_broker_id = ?", (request_id, broker_id)).fetchone()
+            prior = dict(prior) if prior else None
+        result = save(request_id, broker_id, listing_ids, match_scores, path)
+        with closing(connect(path)) as conn:
+            row = conn.execute(
+                "SELECT created_at FROM match_responses WHERE request_id = ? AND responder_broker_id = ?",
+                (request_id, broker_id)).fetchone()
+            if row:
+                try:
+                    old_ids = json.loads(prior["listing_ids"] or "[]") if prior else []
+                except (TypeError, ValueError):
+                    old_ids = []
+                now = _now()
+                added = stamp_added(old_ids, prior["listing_added_at"] if prior else None, listing_ids,
+                                    prior["created_at"] if prior else row["created_at"], now)
+                conn.execute("UPDATE match_responses SET listing_added_at = ?"
+                             " WHERE request_id = ? AND responder_broker_id = ?", (added, request_id, broker_id))
+                conn.commit()
+        return result
+    return wrapper
+
+
+@_stamps_join_time
 def save_propose_response(request_id, broker_id, listing_ids, match_scores=None,
                           path=None):
     """Save/update a broker's proposed listings. Returns True on success."""
