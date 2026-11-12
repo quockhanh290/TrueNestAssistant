@@ -153,10 +153,34 @@ def liked_one(app, rw):
     return sess, t0
 
 
+PRIVATE_WORDS = ("chỉ truenest", "môi giới không thấy")
+
+
+def _text(entry):
+    return (entry.get("text") or (entry.get("kw") or {}).get("text") or "") if entry else ""
+
+
 def bot_done(app, rw):
-    """[Ưng] then [Xong] on the bot: the viewing closed with how=done, the review question is on screen."""
+    """[Ưng] then [Xong] on the bot (Khanh Q6, popup 11/11, gate-1): the tapped message becomes the S9ONE thanks line
+    (or the end message in place) WITHOUT stars; the S9ONE end message + summary leave at the same instant; then ONE
+    NEW message (a send, never an edit) asks 1-5 stars + Skip and says only TrueNest sees it. That message is put on
+    screen. Returns (session, t0)."""
     sess, t0 = liked_one(app, rw)
-    sess.press(DONE)
+    out = sess.press(DONE)
+    tapped = sess.screen
+    assert not is_review_ask(tapped), \
+        f"Q6: the Xong message stays the S9ONE thanks / end line, never the star question: {sorted(sess.buttons())}"
+    seq = [e for e in out if e.get("kind") != "edit"] + sess.tick()   # same instant, no 2-minute wait
+    end_at = -1 if _text(tapped).startswith(END) else next(
+        (i for i, e in enumerate(seq) if _text(e).startswith(END)), None)
+    assert end_at is not None, "harness: the S9ONE end message (summary) leaves right after Xong"
+    asks = [i for i, e in enumerate(seq) if is_review_ask(e)]
+    assert len(asks) == 1, f"Q6: exactly one new star question after Xong, got {len(asks)}"
+    assert asks[0] > end_at, "Q6: the star question comes AFTER the thanks + summary, as its own message"
+    ask = seq[asks[0]]
+    body = _text(ask).lower()
+    assert all(w in body for w in PRIVATE_WORDS), f"the question says only TrueNest sees it: {_text(ask)!r}"
+    sess.screen = ask
     return sess, t0
 
 

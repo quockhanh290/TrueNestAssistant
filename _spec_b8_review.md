@@ -24,7 +24,7 @@ có T2 ngày vào ở, T3 đóng nhu cầu) hoặc chip tuỳ chọn `_debrief_o
 
 ## 1. Hỏi lúc nào
 
-**Mốc:** sau khi buổi xem của MỘT môi giới đã xong phần hỏi căn (sau T1/T2/T3 nếu có), TRƯỚC câu "Cảm ơn" của buổi đó và trước tóm tắt kết buổi
+**Mốc (bản nháp, Q6 đã thay: hỏi SAU "Cảm ơn" + tóm tắt, xem "Cách hỏi" bên dưới):** sau khi buổi xem của MỘT môi giới đã xong phần hỏi căn (sau T1/T2/T3 nếu có), TRƯỚC câu "Cảm ơn" của buổi đó và trước tóm tắt kết buổi
 (`debrief_done` + [Xem thêm căn khác] [Dừng ở đây]). Lý do: khách vừa nhớ rõ buổi xem; hỏi sau tóm tắt thì khách đã đóng tin.
 
 **Điều kiện hỏi** (một hàm chung `broker_review.due(conn, viewing_id, now)`, bot và web cùng gọi):
@@ -36,8 +36,8 @@ có T2 ngày vào ở, T3 đóng nhu cầu) hoặc chip tuỳ chọn `_debrief_o
 Nhu cầu đã đóng / hết hạn VẪN hỏi được (đánh giá là về buổi đã qua).
 
 **Cách hỏi theo từng đường đóng:**
-- Bot, khách bấm "Xong" (`rb:dx`, how=done): sửa ngay tin đó thành câu hỏi đánh giá (thay "Cảm ơn"); trả lời hoặc bỏ qua xong mới hiện "Cảm ơn".
-- Web, căn cuối lưu với `finish:true`: `page()` trả thêm `review_due: [{viewing, broker_name, slot_at}]`; trang hiện bước đánh giá trước `paintSummary`.
+- Bot, khách bấm "Xong" (`rb:dx`, how=done) — THEO Q6 (thay bản nháp "sửa tin thành câu hỏi"): tin khách bấm vẫn thành "Cảm ơn" (hoặc tin kết) KHÔNG kèm nút sao, tóm tắt kết buổi S9ONE gửi như cũ; ngay sau đó gửi MỘT tin MỚI (gửi, không sửa tin cũ) gồm câu hỏi `review_ask` (có câu "chỉ TrueNest xem, môi giới không thấy") + [1★]…[5★] + [Bỏ qua]. Cổng gate-1 kiểm thứ tự này trong `b8_harness.bot_done`.
+- Web, căn cuối lưu với `finish:true`: `page()` trả thêm `review_due: [{viewing, broker_name, slot_at}]`. MẶC ĐỊNH WEB (gate-1 11/11, cùng tinh thần Q6): tóm tắt hiện trước, thẻ đánh giá nằm DƯỚI tóm tắt, nút Gửi / Bỏ qua nằm trong thẻ (không chiếm nút đáy — nút đáy vẫn một hành động chính của màn).
 - Đóng không có chạm của khách (how=auto sau 2 phút / partial sau 2 giờ): xếp MỘT tin `notice:review_ask` (khoá `renter_notice_log` theo `viewing_id`,
   tôn trọng giờ yên lặng như các tin hỏi khác, nằm trong `ENDED_KINDS` để vẫn gửi khi nhu cầu đã đóng). `_still_due` bỏ tin nếu điều kiện 1–5 không còn đúng.
   KHÔNG nhắc lại. (Xem Q2 — có thể bỏ hẳn tin riêng này.)
@@ -56,7 +56,7 @@ Bước 1 — một chạm, bắt buộc chọn sao hoặc bỏ qua (5 nút mộ
 | `review_star_1..5` | 1★ … 5★ | 1★ … 5★ |
 | `review_skip` | Skip | Bỏ qua |
 
-Bước 2 — tuỳ chọn, chip bật/tắt (cùng kiểu chip `_debrief_optional`), rồi [Gửi] (bot) / nút đáy "Gửi đánh giá" (web):
+Bước 2 — tuỳ chọn, chip bật/tắt (cùng kiểu chip `_debrief_optional`), rồi [Gửi] (bot) / nút Gửi + Bỏ qua trong thẻ đánh giá dưới tóm tắt (web, mặc định gate-1 11/11):
 
 | khoá | en | vi | nhóm |
 |---|---|---|---|

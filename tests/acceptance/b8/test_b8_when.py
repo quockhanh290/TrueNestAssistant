@@ -1,9 +1,10 @@
 """B8 spec 1 + Khanh Q2: when the renter is asked to rate the broker of a viewing.
 
 Asked once per viewing (viewing_id), only after the viewing closed with how in done / auto / partial, at least one home
-really seen, not rated yet, at most 7 days after the viewing, profile not deleted. Bot Xong asks in place; a viewing
-that closes by itself sends ONE separate question (notice:review_ask) and never a reminder. Cancelled viewings and
-viewings where every home was "Không xem được" are never asked.
+really seen, not rated yet, at most 7 days after the viewing, profile not deleted. Bot Xong keeps the S9ONE thanks +
+summary and then sends ONE new star message (Khanh Q6, gate-1 11/11); a viewing that closes by itself sends ONE separate
+question (notice:review_ask) and never a reminder. Cancelled viewings and viewings where every home was "Không xem được"
+are never asked.
 """
 import contextlib
 
@@ -14,12 +15,12 @@ from b8_harness import (  # noqa: F401
     booked_two, bot_done, closed_how, due, is_review_ask, liked_one, prod, review_due, rw, Session, ticks, web_done)
 
 
-# ---- bot Xong (how=done): asked in place, no separate message -----------------------------------------------------
+# ---- bot Xong (how=done): thanks + summary as S9ONE, then ONE new star message (Q6) -----------------------------------
 
-def test_bot_done_turns_the_message_into_the_review_question(app, rw):
-    sess, _ = bot_done(app, rw)
+def test_bot_done_keeps_thanks_then_sends_one_review_question(app, rw):
+    sess, _ = bot_done(app, rw)          # the Q6 order is asserted inside bot_done
     assert closed_how(rw, sess.s.viewing_id) == "done"
-    assert is_review_ask(sess.screen), f"after Xong the message asks 1-5 stars; buttons {sorted(sess.buttons())}"
+    assert is_review_ask(sess.screen), f"the new message asks 1-5 stars; buttons {sorted(sess.buttons())}"
     assert any("bỏ qua" in label.lower() for label in sess.buttons()), "the question can be skipped"
     for data in all_callbacks(sess.screen):
         assert len(data.encode()) <= 64, ("Telegram callback limit", data)

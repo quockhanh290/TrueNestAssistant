@@ -512,6 +512,9 @@ class TestOwnershipMatrix(HTTPCase):
             "/api/renter/stock/{request}", "/api/renter/stock/{request}/ask",
             "/api/renter/schedule/{request}", "/api/renter/booked/{request}", "/api/renter/contacts/{request}",
             "/api/renter/debrief/{request}", "/api/renter/kept/{request}",
+            # B8 gate-1: broker_review.record_stars checks request owner + viewing of that request, stranger -> 404
+            # (probe 11/11: B on own request or on A's request with A's viewing -> 404, no row; tests/acceptance/b8)
+            "/api/renter/review/{request}",
             # RENTERUI6: owner checked in the handler (renter_debrief._owned / renter_followup.web_answer), stranger -> 404
             "/api/renter/deal-check/{request}/{home}", "/api/renter/followup/{request}",
             "/api/renter/history/{request}", "/api/renter/offers/{request}/skip",
