@@ -133,6 +133,7 @@
   function cellText(key, value) {
     if (value == null || value === '') return '';
     if (key === 'address') return String(value);
+    if (key === 'available_from' && /^\d{4}-\d{2}-\d{2}$/.test(String(value))) { var q = String(value).split('-'); return q[2] + '/' + q[1]; }
     return fmtValue(key, value) + (UNIT[key] || '');
   }
   function cell(row, who) {
