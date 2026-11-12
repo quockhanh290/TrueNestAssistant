@@ -32,6 +32,21 @@ def _json_list(value):
     return data if isinstance(data, list) else []
 
 
+def home_status(parsed, status):
+    """Shared by bot and web: 'rented', 'available' or None (no label)."""
+    if status in ("rented", "deposited"):
+        return "rented"
+    if isinstance(parsed, str):
+        try:
+            parsed = json.loads(parsed or "{}")
+        except (TypeError, ValueError):
+            parsed = {}
+    from listing_codes import availability
+    if availability(parsed or {}, status)["state"] in ("now", "dated"):
+        return "available"
+    return None
+
+
 def _listing(row, lang):
     listing = dict(row)
     try:
@@ -51,6 +66,7 @@ def _listing(row, lang):
         if isinstance(price, (int, float)) else "—",
         "meta_text": " · ".join(meta),
         "thumb": (renter_offers._photo_urls(listing) or [None])[0],
+        "status": home_status(parsed, listing.get("status")),
     }
 
 

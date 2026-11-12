@@ -2169,3 +2169,23 @@ for _lang, _translations in _B8_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
+# RUIFIX15 4: short question for the web debrief card and a status label on the home (append-only).
+_RUIFIX15_KINDS = ("debrief_ask_short", "debrief_status_available", "debrief_status_rented")
+DEBRIEF_KINDS = DEBRIEF_KINDS + _RUIFIX15_KINDS
+KINDS = KINDS + _RUIFIX15_KINDS
+_RUIFIX15_TRANSLATIONS = {
+    "en": {"debrief_ask_short": "Did you like this home?",
+           "debrief_status_available": "Available", "debrief_status_rented": "Rented"},
+    "vi": {"debrief_ask_short": "Bạn thấy căn này thế nào?",
+           "debrief_status_available": "Còn trống", "debrief_status_rented": "Đã thuê"},
+    "ru": {"debrief_ask_short": "Как вам этот вариант?",
+           "debrief_status_available": "Свободно", "debrief_status_rented": "Сдано"},
+    "zh": {"debrief_ask_short": "这套房您觉得怎么样？",
+           "debrief_status_available": "可租", "debrief_status_rented": "已出租"},
+    "ko": {"debrief_ask_short": "이 집 어떠셨나요?",
+           "debrief_status_available": "입주 가능", "debrief_status_rented": "계약 완료"},
+}
+for _lang, _translations in _RUIFIX15_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)

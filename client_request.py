@@ -168,6 +168,8 @@ def _full_digit_cue(t, start, end):
     """RUIFIX12 B6: a full-digit amount is rent when a currency mark follows, a budget word precedes, or it is a bare x.xxx.xxx."""
     if re.match(r"\s*(?:d|dong|vnd|₫)(?![a-z0-9])", t[end:end + 8]):
         return True
+    if re.search(r"(?:\bma(?:\s+(?:can|so))?|\bcan\s+so|\bcode|\bid)\s*:?\s*$", t[max(0, start - 20):start]):
+        return False  # RUIFIX15 3: a listing code written like a number is not money
     if re.search(r"(?:ngan\s*sach|duoi|tam|khong\s+qua)\s*:?\s*$", t[max(0, start - 20):start]):
         return True
     return bool(re.fullmatch(r"\d{1,3}(?:[.,]\d{3}){2,}", t[start:end]))
@@ -218,7 +220,7 @@ def _price_basis(t, accented, start, end):
 
 # RUIFIX7 A1: a deposit or a service fee is not the rent.  "chi phi" (= rent) stays a budget.
 _DEPOSIT_OR_FEE_BEFORE = re.compile(
-    r"(?:\b(?:dat\s+)?(?:tien\s+)?coc|\bdeposit|(?<!chi\s)\bphi\b(?:\s+[a-z]+){0,2})[\s:=\-–(\[{【]*(?:la\s+|of\s+|is\s+)?$")
+    r"(?:\b(?:dat\s+)?(?:tien\s+)?(?:coc|giu\s+cho)|\bdeposit|(?<!chi\s)\bphi\b(?:\s+[a-z]+){0,2})[\s:=\-–(\[{【]*(?:la\s+|of\s+|is\s+)?$")
 
 
 _DEPOSIT_NEGATED = re.compile(r"(?:\bkhong|\bko|\bmien|\bkhoi|\bno|\bwithout|\bdon'?t|\bdo\s+not|\bwith\s+no)(?:\s+(?:can|phai|yeu|cau|co|dat|tien|need|needed|required)){0,2}\s+$")

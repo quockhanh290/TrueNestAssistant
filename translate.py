@@ -589,15 +589,27 @@ def listing_for_public_render(listing, lang, path=None, schedule_missing=True):
     if not stored and public:
         stored = (public + "\n" +
                   translations.FALLBACK_LABELS.get(lang, translations.FALLBACK_LABEL)).strip()
+    replacements = {}
     if row and not row["content_stale"] and not free_saved:
         localized["parsed"]["highlights"] = clean_items(row["highlights"])
         source_custom = translations.public_source_content(listing)["custom_amenities"]
         translated_custom = list(row["custom_amenities"])
         replacements = {source: translated for source, translated
-                        in zip(source_custom, translated_custom)}
-        localized["parsed"]["amenities"] = clean_amenities([
-            replacements.get(value, value)
-            for value in (localized["parsed"].get("amenities") or [])])
+                        in zip(source_custom, translated_custom)
+                        if isinstance(translated, str) and translated.strip()}
+    # RUIFIX15 1: on a foreign page a broker-typed amenity shows only with a usable translation.
+    from listing_labels import value as _label_value
+    shown = []
+    for value in (localized["parsed"].get("amenities") or []):
+        if not isinstance(value, str):
+            shown.append(value)
+            continue
+        key = value.strip().lower()
+        if key in known_amenities or key in ("seaview", "cityview")                 or _label_value("amenities", value, lang) != value:
+            shown.append(replacements.get(value, value))
+        elif value in replacements:
+            shown.append(replacements[value])
+    localized["parsed"]["amenities"] = clean_amenities(shown)
     if stored:
         stored = clean(stored)
     if schedule_missing and (not row or row["content_stale"] or free_saved):

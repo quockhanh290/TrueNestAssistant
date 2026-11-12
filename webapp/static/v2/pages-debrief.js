@@ -54,11 +54,16 @@
     function answerChip(code, color, icon, label) {
       return label ? '<span class="debrief-pill debrief-pill--' + color + '">' + UI.ICON[icon](15) + UI.esc(label) + '</span>' : '';
     }
+    function statusPill(home) {
+      if (home.status !== 'available' && home.status !== 'rented') return '';
+      var cls = home.status === 'available' ? 'open' : 'rented';
+      return '<span class="debrief-status debrief-status--' + cls + '">' + UI.esc(t('debrief_status_' + home.status)) + '</span>';
+    }
     function heroCard(home, view) {
       var thumb = home.thumb ? '<img src="' + UI.esc(home.thumb) + '" alt="">' : '<span class="debrief-thumb"></span>';
       var chips = (home.meta_text ? '<span class="debrief-pill">' + UI.esc(home.meta_text) + '</span>' : '') +
         (view && view.broker_name ? '<span class="debrief-pill">' + UI.ICON.user(15) + UI.esc(view.broker_name) + '</span>' : '');
-      return '<article class="debrief-hero" data-debrief-hero><div class="debrief-hero__img">' + thumb + '</div>' +
+      return '<article class="debrief-hero" data-debrief-hero><div class="debrief-hero__img">' + thumb + '</div>' + statusPill(home) +
         '<div class="debrief-hero__price">' + UI.esc(home.price_text) + '</div><div class="debrief-hero__body"><strong>' +
         UI.esc(home.title) + '</strong>' + (chips ? '<div class="debrief-chips debrief-chips--hero">' + chips + '</div>' : '') + '</div></article>';
     }
@@ -83,7 +88,7 @@
       }).join('');
       var at = new Date(Number(active.view.slot_at) * 1000).toLocaleString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23' });
       shell('ready', topHtml(active) +
-        '<section data-q="main"><h1 class="debrief-q debrief-q--long">' + UI.esc(t('debrief_ask', { at: at, broker: active.view.broker_name })) + '</h1>' +
+        '<section data-q="main"><h1 class="debrief-q">' + UI.esc(t('debrief_ask_short')) + '</h1>' +
         '<div class="debrief-grid">' + buttons + '</div><p class="debrief-hint">' + UI.esc(t('debrief_hint_one_tap')) + '</p></section>' + upcoming);
       Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-verdict]'), function (button) {
         button.addEventListener('click', function () { choose(button.getAttribute('data-verdict')); });

@@ -96,3 +96,9 @@
 .debrief-page .debrief-q--long{font:var(--t-h2)}
 .debrief-reasons .debrief-reason--tile span.debrief-ic{flex:none;width:30px}
 .debrief-group .debrief-chip:not(.is-on){background:var(--c-surface)}
+
+/* RUIFIX15 4: availability label on the home photo, status tokens only */
+.debrief-hero{position:relative}
+.debrief-status{position:absolute;top:16px;left:16px;padding:2px 10px;border-radius:999px;border:1px solid var(--c-border);font:600 13px/20px var(--f-body,inherit)}
+.debrief-status--open{background:var(--st-open-bg);border-color:var(--st-open-bd);color:var(--st-open-fg)}
+.debrief-status--rented{background:var(--st-rented-bg);border-color:var(--st-rented-bd);color:var(--st-rented-fg)}
