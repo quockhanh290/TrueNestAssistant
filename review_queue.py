@@ -668,6 +668,7 @@ def dup_new(broker_id, token, *, source, now=None):
         return made
     made["kept"] = False
     made["paste_draft_id"] = row["id"]
+    _carry_answer(broker_id, made.get("listing_id"), hold.get("old_ids") or [])
     _queue_dup_closed(hold, broker_id, token, source, "new")
     return made
 
@@ -745,6 +746,28 @@ def _asked_before(broker_id, listing_id, statuses):
                for h in dupupdate.list_holds_for_draft(broker_id, listing_id))
 
 
+def _carry_answer(broker_id, listing_id, old_ids):
+    """The question about (this post, these old homes) was answered while the post was still a
+    paste draft; write it on the new listing as an answered row so the after-save check knows."""
+    if not listing_id or not old_ids:
+        return
+    try:
+        new = dupupdate.create_duplicate_hold(broker_id, listing_id, "listing", old_ids)
+        dupupdate.mark_duplicate_hold(broker_id, new["token"], status="answered")
+    except Exception:
+        log.warning("carry of the answered duplicate question failed for %s", listing_id,
+                    exc_info=True)
+
+
+def _answered_old_ids(broker_id, listing_id):
+    """Old homes already asked about and answered/kept for this listing."""
+    ids = set()
+    for h in dupupdate.list_holds_for_draft(broker_id, listing_id):
+        if h.get("status") in ("answered", "kept"):
+            ids.update(h.get("old_ids") or [])
+    return ids
+
+
 def draft_match(broker_id, row):
     """Does this unsaved draft look like another home of the broker? None or
     ``{"old_ids", "match_by", "into_draft"}``. The only place Cần xem asks."""
@@ -769,11 +792,20 @@ def notice_duplicate(broker_id, listing_id):
         if (not row or row.get("broker_id") != broker_id or row.get("duplicate_of")
                 or row.get("status") not in DRAFT_STATUSES + ("submitted",)):
             return None
-        if _asked_before(broker_id, listing_id, ("open", "answered", "kept", "expired")):
+        if _asked_before(broker_id, listing_id, ("open", "expired")):
+            return None
+        covered = _answered_old_ids(broker_id, listing_id)
+        if _asked_before(broker_id, listing_id, ("answered", "kept")) and not covered:
             return None
         match = _find_match(broker_id, row)
         if not match:
             return None
+        if covered:
+            # Answered already (e.g. on the paste draft): only a DIFFERENT old home asks again.
+            fresh = [i for i in match["old_ids"] if i not in covered]
+            if not fresh:
+                return None
+            return dupupdate.create_duplicate_hold(broker_id, listing_id, "listing", fresh)
         return dupupdate.create_duplicate_hold_once(broker_id, listing_id, match["old_ids"])
     except Exception:
         log.warning("notice_duplicate failed for %s", listing_id, exc_info=True)
