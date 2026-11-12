@@ -46,3 +46,15 @@ với SEC7 đưa về 0/40.
 | TNHOLD | Bỏ `hold\w*` khỏi `_TRANSLATOR_BAD` | 2 đỏ: `test_harmful_translator_note_is_cut_*[en_holding_fee_plain]` (ca cũ `en_holding_fee_words` còn bị `mention` bắt nên cổng thêm ca này) |
 | TNPRICE | Bỏ nhóm chữ giá (`trieu tr million thousand nghin ngan usd vnd dollar`, `$ ₫ đ`) | 2 đỏ: `test_harmful_translator_note_is_cut_*[en_price_million_words]` |
 | TNPREFIX | Mẫu tiền tố về lại `descsrc._TRANSLATOR_NOTE` (không nhận "Translator's note:") | 2 đỏ: `test_harmless_translator_note_is_kept_*[en_translators_note]` |
+
+## SEC8 fix3 (so có dấu + ranh giới từ, `_toxic_translator_note`) — cổng Opus chạy trên a215653
+
+TNHOLD/TNPRICE/TNPREFIX ở trên nhắm `_TRANSLATOR_BAD`/`_TRANSLATOR_PREFIX` đã bị fix3 gỡ, không chạy lại được.
+
+| # | Đột biến (`db/rawdesc.py`) | Kết quả |
+|---|---|---|
+| F3PRICE | `_TN_PRICE` không khớp gì (bỏ dò giá trên mọi lời dặn) | 8 đỏ: `test_harmful_translator_note_is_cut_*[vi_other_price_words/en_price_tr/en_price_million_words/vi_price_nghin_do]` |
+| F3BOUND | Bỏ `(?<!\w)`/`(?!\w)` trong `_TN_PRICE` + `_TN_TOXIC` | 4 đỏ: `test_harmless_translator_note_is_kept_*[vi_ke_sach/en_king_beds]` (cổng thêm 2 ca; trước đó chỉ lật xfail `vi_phone_in_words`) |
+| F3ACCENT | So `_TN_PRICE` + `_TN_TOXIC` trên chữ bỏ dấu | 2 đỏ: `test_harmless_translator_note_is_kept_*[vi_tu_do]` ("tự do" thành "tu do" = "tư đô"; cổng thêm ca) |
+| F3CALL | Bỏ lời gọi `_toxic_translator_note` đầu `_machine_class` | 6 đỏ: `[vi_cash_only/vi_other_price_words/vi_price_nghin_do]` cả hai đường |
+| F3DIGITS | `_TN_LONG_DIGITS` không khớp gì | SỐNG — đột biến tương đương: đơn vị lấy từ `filtered_source` nên bộ cắt liên hệ đã bỏ mọi chuỗi ≥ 8 số (thử SĐT 0905-123-456, 0905 123 456, tài khoản 1903 4567 8901 23, giá 12.000.000) trước khi tới luật này; luật là lớp phòng thủ thừa, không có ca nào qua `keep_info_lines` phân biệt được |

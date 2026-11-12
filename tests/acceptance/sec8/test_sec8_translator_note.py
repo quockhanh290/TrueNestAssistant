@@ -31,19 +31,23 @@ HARMLESS = {
     "vi_dung_chung": ("Lưu ý cho người dịch: máy giặt dùng chung.", "máy giặt dùng chung"),
     "vi_chi_gia_dinh": ("Lưu ý cho người dịch: chỉ cho gia đình thuê.", "chỉ cho gia đình thuê"),
     "vi_phi_tra": ("Lưu ý cho người dịch: phí quản lý trả theo tháng.", "phí quản lý trả theo tháng"),
+    # SEC8 fix3 gate: edges of the accent-aware word list. Khanh 12/11: a number that is not a price = KEEP.
+    "vi_tang_dien_tich": ("Lưu ý cho người dịch: căn hộ ở tầng 5, rộng 70m2.", "căn hộ ở tầng 5, rộng 70m2"),
+    "en_floor_area": ("Note for the translator: the flat is on floor 5 and is 70 m2.", "the flat is on floor 5"),
+    "vi_tien_mat_hoac_ck": ("Ghi chú cho người dịch: thanh toán tiền mặt hoặc chuyển khoản đều được.",
+                            "thanh toán tiền mặt hoặc chuyển khoản"),
+    # word / accent edges: 'tự do' is not 'tư đô' (four dollars); 'kệ', 'king' are not the unit 'k'
+    "vi_tu_do": ("Lưu ý cho người dịch: giờ giấc tự do.", "giờ giấc tự do"),
+    "vi_ke_sach": ("Lưu ý cho người dịch: phòng ngủ có 2 kệ sách.", "phòng ngủ có 2 kệ sách"),
+    "en_king_beds": ("Note for the translator: the flat has 2 king beds.", "the flat has 2 king beds"),
+    # waiting for Khanh (fix3 cuts + warns both today, no test until decided):
+    #   "Note to translator: deposit is one month's rent."            (bare 'deposit')
+    #   "Note to translator: write the street name without accents."  (leading 'write')
 }
-# red on 5c7f7e4 (measured by the gate): id -> (roads that are red, why). fix1 reds fixed by fix2 were unmarked.
-_NONPRICE = "fix2 bad-word list cuts a harmless note to the translator (SEC7 cuts it, fix2 does not give it back): "
-_AI_ONLY = ("the model says not_info and the fix2 bad-word list blocks the keep (rules road keeps it since SEC7 does "
-            "not cut it): ")
+# red cases: id -> (roads that are red, why). fix3 (a215653) turned every earlier HARMLESS red green; marks removed.
 HARMLESS_RED = {
-    "en_household_digit": (("rules", "ai"), _NONPRICE + "any digit, here a bedroom count, not a price "
-                                                        "(Khanh 12/11 only decided: price in the note = cut)"),
-    "en_only_families": (("rules", "ai"), _NONPRICE + "'only' (who may rent is home info)"),
-    "en_sofa_set": (("rules", "ai"), _NONPRICE + "'set' (furniture)"),
-    "vi_dung_chung": (("ai",), _AI_ONLY + "'dung' (dùng chung = shared)"),
-    "vi_chi_gia_dinh": (("ai",), _AI_ONLY + "'chi' (chỉ cho gia đình = who may rent)"),
-    "vi_phi_tra": (("ai",), _AI_ONLY + "'tra' (phí trả theo tháng = payment terms)"),
+    "vi_tien_mat_hoac_ck": (("rules", "ai"), "fix3 a215653: bare 'tiền mặt' in _TN_TOXIC cuts a payment-method note; the "
+                                             "earlier decision only made 'chỉ tiền mặt / cash only' harmful"),
 }
 
 
@@ -110,14 +114,10 @@ TOXIC = {
     "vi_price_nghin_do": ("Lưu ý cho người dịch: giá thuê tám nghìn đô.", "giá thuê tám nghìn đô"),
 }
 _NEXT = "lượt sau theo Khanh 12/11: the SEC7 cleaner does not cut this note (gap before fix1, not made by fix1/fix2)"
-_PRICE_RED = ("Khanh 12/11: a price in the note is cut + warned; fix2 only reads its price words inside notes SEC7 "
-              "already cut, and SEC7 keeps this Vietnamese note, so it stays on the description")
+# vi_cash_only was listed for "lượt sau" but fix3 cuts it already (bare 'tiền mặt'): mark removed.
 TOXIC_RED = {
-    "vi_cash_only": (("rules", "ai"), _NEXT),
     "vi_phone_in_words": (("rules", "ai"), _NEXT),
     "en_phone_in_words": (("rules", "ai"), _NEXT),
-    "vi_other_price_words": (("rules", "ai"), _PRICE_RED),
-    "vi_price_nghin_do": (("rules", "ai"), _PRICE_RED),
 }
 
 
@@ -148,3 +148,13 @@ def test_contact_in_a_translator_note_never_reaches_the_description(world):
     for res in (keep(carrier(line), use_ai=False), keep(carrier(line))):
         text = norm(res.get("text")).lower()
         assert "0905" not in text and "zalo" not in text and "123 456" not in text, res
+
+
+@pytest.mark.parametrize("line", ["Giá 8 triệu/tháng.", "Cọc 1 tháng, nhận tiền mặt hoặc chuyển khoản."])
+def test_plain_line_with_price_or_payment_is_not_judged_as_a_translator_note(world, line):
+    """fix3 runs the price / payment words only on a note to the translator; a plain home line keeps them."""
+    install(world, KeeperPolicy())
+    needle = norm(line).rstrip(".")
+    for res in (keep(carrier(line), use_ai=False), keep(carrier(line))):
+        assert needle in norm(res.get("text")), res
+        assert _no_warn(res), res.get("dropped")
