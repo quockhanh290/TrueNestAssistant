@@ -65,3 +65,7 @@ và không ở bước `budget`, bỏ `max_price` AI trả về. Phạm vi: ch�
 ## 5. Không làm
 Không sửa câu lệnh AI, không đổi tỷ giá USD, không đụng `client_request._budgets` (RUIFIX12), không đổi
 luồng môi giới.
+
+
+## Khanh popup 11/11 (thay một phần 3.2)
+- Ở bước `budget`, số trần đủ chữ số VND từ 1.000.000 đến 200.000.000 (có hoặc không dấu chấm nhóm nghìn) = ngân sách VND (15000000 → 15 triệu). Số trần khác ngoài 1–200 (0, 201, 1000, 0.5, 999999, 250000000) vẫn không lưu + nút + câu budget_check.

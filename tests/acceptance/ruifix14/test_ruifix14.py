@@ -241,7 +241,7 @@ def test_number_with_unit_at_budget_step_still_read(env, typed):
     assert price(env, U1) == 20_000_000
 
 
-@pytest.mark.parametrize("typed", ["0", "201", "1000", "0.5", "200.5", "15000000"])
+@pytest.mark.parametrize("typed", ["0", "201", "1000", "0.5", "200.5", "999999", "250000000"])
 def test_bare_number_outside_1_200_at_budget_step_is_asked_again(env, typed):
     """Default (spec 3.2): like an out-of-range budget - nothing saved, buttons AND the check sentence.
     On 91181d6 nothing is saved and the buttons come back, but the sentence is missing."""
@@ -249,6 +249,15 @@ def test_bare_number_outside_1_200_at_budget_step_is_asked_again(env, typed):
     out = env.say(U1, typed, "vi")
     assert price(env, U1) is None
     asked_again(env, U1, out, "vi")
+
+
+@pytest.mark.parametrize("typed,want", [("15000000", 15_000_000), ("15.000.000", 15_000_000),
+                                        ("8000000", 8_000_000), ("200000000", 200_000_000)])
+def test_full_vnd_number_at_budget_step_is_the_budget(env, typed, want):
+    """Khanh popup 11/11: a bare full VND amount 1,000,000-200,000,000 at the budget step is that budget."""
+    at_budget_step(env)
+    env.say(U1, typed, "vi")
+    assert price(env, U1) == want
 
 
 def test_people_count_at_budget_step_is_not_a_budget(env):
