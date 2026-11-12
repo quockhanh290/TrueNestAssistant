@@ -22,7 +22,7 @@ WORK = [
     "Khách chị Mai muốn xem lại căn 1PN Phước Mỹ",
     "căn 1PN Phước Mỹ khách chốt rồi",
     "Căn studio An Thượng giá bao nhiêu em nhỉ?",
-    "My unit on Ngô Quyền is rented out now",
+    "My client wants to view the Ngô Quyền unit again tomorrow",
     "Has my renter booked a viewing for the Sơn Trà apartment?",
     "Which of my listings did the renter open?",
     "45 Hồ Nghinh",
@@ -66,7 +66,7 @@ def test_bot_does_not_send_the_redirect(monkeypatch, tmp_path, text):
     assert net == [], "không gọi AI / mạng"
 
 
-@pytest.mark.parametrize("text", WORK[:3] + ["My unit on Ngô Quyền is rented out now", "45 Hồ Nghinh", "12 triệu"])
+@pytest.mark.parametrize("text", WORK[:3] + ["My client wants to view the Ngô Quyền unit again tomorrow", "45 Hồ Nghinh", "12 triệu"])
 def test_bot_answers_work_talk_with_the_help_menu(monkeypatch, tmp_path, text):
     """Default (spec 2, Khanh may change): the SEC4 7 help reply = HELP_TEXT + help:topic: buttons, one message."""
     got, *_ = broker_says(monkeypatch, tmp_path, text)

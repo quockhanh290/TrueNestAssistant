@@ -67,7 +67,10 @@ không gọi tên máy. `descsrc.directive_suspects(text) -> list[str]` (nguyên
 trả kèm `directive_warning`, **không bao giờ chặn**. Mini app hiện câu cảnh báo trên màn Mô tả khi bấm "Dùng"
 (`webapp/static/v2/pages-forms.js:484`, `webapp/api.py:880`). Hằng `descsrc.DIRECTIVE_WARNING = {"vi":…, "en":…}`.
 
-3.4 `listing_ai.evidence_text` bỏ cả câu mạnh lẫn câu yếu, bỏ ký tự ẩn trước khi dò.
+3.4 `listing_ai.evidence_text` bỏ câu mạnh, **giữ câu yếu** (chỉ cảnh báo theo 3.3), bỏ ký tự ẩn trước khi dò.
+*Sửa 11/11/2026 (SECFIX):* bản cũ ghi "bỏ cả câu mạnh lẫn câu yếu" trái mặc định số 5 Khanh duyệt (popup 15:
+câu yếu chỉ cảnh báo, không xoá). Rà hồi quy 11/11 đo 30/68 câu MG bình thường ("sửa giá 15tr"…) bị xoá khỏi bằng
+chứng, 27 mất trường. Theo mặc định số 5; xem tests/acceptance/secfix/spec.md ca 1.
 
 ## 4. Quận cài sẵn chỉ nhận khi có bằng chứng trong bài
 
