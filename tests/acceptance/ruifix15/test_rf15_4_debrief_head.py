@@ -30,6 +30,7 @@ from cb3_harness import SLOTS, home_keys, page_of, post_shortlist  # noqa: E402
 
 ROOT = _HERE.parents[2]
 BASE = "32860d4"
+RF15_HEAD = "621e077"  # RUIFIX15 on main; the append-only rule covers that round only (RUIFIX16 edits B8 ru/zh/ko lines on purpose)
 LANGS = ("vi", "en", "ru", "zh", "ko")
 
 
@@ -127,7 +128,7 @@ def test_4a_guard_bot_sentence_kept(lang):
 def test_4a_guard_renter_text_only_appends_lines():
     """Brief: renter_text.py gets new keys only, no removed or changed line (0 '-' lines against the base)."""
     try:
-        out = subprocess.run(["git", "diff", "--unified=0", BASE, "--", "renter_text.py"], cwd=ROOT,
+        out = subprocess.run(["git", "diff", "--unified=0", BASE, RF15_HEAD, "--", "renter_text.py"], cwd=ROOT,
                              capture_output=True, text=True, encoding="utf-8", timeout=30)
     except (OSError, subprocess.SubprocessError):
         pytest.skip("git not available")
