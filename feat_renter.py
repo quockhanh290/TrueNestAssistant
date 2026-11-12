@@ -859,7 +859,7 @@ async def on_callback(update, context):
             if status != 200:
                 return await _stale(query, lang)
             if verdict == "may_close":
-                content = followup_content(uid, rid, home_key, lang, "progress", source="t1", debrief=True)
+                content = followup_content(uid, rid, home_key, lang, "progress", source=renter_followup.WEB_SOURCES["progress"], debrief=True)
                 return await _edit(query, *(content or (text.get("debrief_thanks", lang), None)))
             return await _edit(query, *_debrief_optional(uid, rid, home_key, lang))
         if action == "dr":

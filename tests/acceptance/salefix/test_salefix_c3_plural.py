@@ -1,10 +1,10 @@
-"""C3 — "1 homes from 1 brokers": counts of one read right in the schedule page header pill.
+"""C3 — "1 homes from 1 agents": counts of one read right in the schedule page header pill.
 
 Spec: .coord/clientbot/salefix-spec.md C3 ("số ít/số nhiều đúng ở 5 ngôn ngữ"). The pill is built from the text key
 schedule_summary with {n} homes and {x} brokers. Proposed: a second key schedule_summary_one in the five languages
 (used when n==1 or x==1; may carry {n} and {x}); Codex may instead make the page pick plural forms any other way,
 the tests only read the rendered pill.
-Rules checked: English never "1 homes"/"1 brokers", and "2 homes"/"2 brokers" stay plural; Russian never the
+Rules checked: English never "1 homes"/"1 agents", and "2 homes"/"2 agents" stay plural; Russian never the
 genitive-plural "Объектов: 1" / "риелторов: 1" frame (1 -> "1 объект", "1 риелтор"). vi/zh/ko have no plural.
 """
 import re
@@ -37,14 +37,15 @@ def two_homes_two_brokers(page):
 
 
 def test_english_one_home_one_broker(app, rw, phone):
+    # TEXTFIX4 word rule: English copy says "agent", never "broker".
     text = pill_text(app, rw, phone, "en", one_home)
-    assert not re.search(r"\b1 homes\b|\b1 brokers\b", text), text
-    assert re.search(r"\b1 home\b", text) and re.search(r"\b1 broker\b", text), text
+    assert not re.search(r"\b1 homes\b|\b1 agents\b", text), text
+    assert re.search(r"\b1 home\b", text) and re.search(r"\b1 agent\b", text), text
 
 
 def test_english_two_and_two_stay_plural(app, rw, phone):
     text = pill_text(app, rw, phone, "en", two_homes_two_brokers)
-    assert re.search(r"\b2 homes\b", text) and re.search(r"\b2 brokers\b", text), text
+    assert re.search(r"\b2 homes\b", text) and re.search(r"\b2 agents\b", text), text
 
 
 def test_russian_one_home_one_broker(app, rw, phone):
