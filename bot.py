@@ -150,7 +150,19 @@ async def _purge_intake_events_job(ctx):
     db.purge_intake_events()
 
 
+async def _wal_checkpoint_job(ctx):
+    # SQLITEBLOCK: pooled connections have auto-checkpoint off; do it off the loop.
+    try:
+        r = await asyncio.to_thread(db.core.checkpoint_wal)
+        if r["ms"] > 1000 or r["truncated"]:
+            log.warning("wal_checkpoint slow/truncate: %s", r)
+    except Exception as e:
+        log.warning("wal_checkpoint job failed (WAL will grow): %s", e)
+
+
 def register_jobs(app):
+    app.job_queue.run_repeating(_wal_checkpoint_job, interval=60, first=30,
+                                name="wal_checkpoint")
     app.job_queue.run_repeating(_outbox_poller, interval=30, first=10)
     app.job_queue.run_repeating(feat_renter_dispatch.dispatch_tick, interval=30, first=12,
                                 name="renter_dispatch_tick")

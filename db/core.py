@@ -468,7 +468,13 @@ def enable_connection_pool(on=True, wal=False):
     synchronous=NORMAL. Measured with 100 brokers: loop stall 0.85 s -> 0,
     one commit 1.9 ms -> 0.014 ms. NORMAL in WAL can lose the last few
     transactions on power loss / OS crash (never corrupts); a bot crash loses
-    nothing. Tests and the web app do not pass wal, so they stay as before."""
+    nothing. Tests and the web app do not pass wal, so they stay as before.
+
+    SQLITEBLOCK 12/11: pooled WAL connections also get wal_autocheckpoint=0 and
+    journal_size_limit=64 MiB. Measured (disk under load): 15 of 16 loop stalls
+    > 100 ms coincided with SQLite's automatic checkpoint inside a commit
+    (p50 145 ms, max 193-682 ms). checkpoint_wal() now runs from a bot job in a
+    thread (PASSIVE, TRUNCATE only above the cap)."""
     global _POOL_ON, _POOL_SYNC_NORMAL
     _POOL_ON = bool(on)
     _POOL_SYNC_NORMAL = bool(on and wal)
@@ -485,6 +491,45 @@ def enable_connection_pool(on=True, wal=False):
             except sqlite3.Error:
                 pass
         _POOL.free = {}
+
+
+WAL_CAP_BYTES = 64 * 1024 * 1024
+
+
+def checkpoint_wal(path=None, passes=5, cap_bytes=WAL_CAP_BYTES):
+    """SQLITEBLOCK: checkpoint on a private connection (call from a thread).
+
+    PASSIVE up to `passes` times (stop when everything is copied, short pause
+    so a writer can restart the WAL). Only if the -wal file is still above
+    cap_bytes: one TRUNCATE. Returns a dict of what happened."""
+    import os
+    path = path or config.DB_PATH
+    t0 = time.perf_counter()
+    res = {"busy": 0, "log": 0, "checkpointed": 0, "passes": 0, "ms": 0,
+           "wal_bytes": 0, "truncated": False}
+    conn = sqlite3.connect(path, timeout=5)
+    try:
+        for i in range(max(1, passes)):
+            busy, lg, ck = conn.execute("PRAGMA wal_checkpoint(PASSIVE)").fetchone()
+            res.update(busy=busy, log=lg, checkpointed=ck, passes=i + 1)
+            if lg == ck:
+                break
+            time.sleep(0.05)
+        try:
+            res["wal_bytes"] = os.path.getsize(path + "-wal")
+        except OSError:
+            res["wal_bytes"] = 0
+        if res["wal_bytes"] > cap_bytes:
+            busy, lg, ck = conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+            res.update(busy=busy, log=lg, checkpointed=ck, truncated=True)
+            try:
+                res["wal_bytes"] = os.path.getsize(path + "-wal")
+            except OSError:
+                res["wal_bytes"] = 0
+    finally:
+        conn.close()
+        res["ms"] = int((time.perf_counter() - t0) * 1000)
+    return res
 
 
 def _free_list(path):
@@ -568,6 +613,10 @@ def connect(path=None):
             conn = sqlite3.connect(path)
             if _POOL_SYNC_NORMAL:
                 conn.execute("PRAGMA synchronous=NORMAL")
+                # SQLITEBLOCK: no checkpoint inside a commit on the loop thread;
+                # checkpoint_wal (bot job, own thread) does it. Cap the -wal file.
+                conn.execute("PRAGMA wal_autocheckpoint=0")
+                conn.execute("PRAGMA journal_size_limit=%d" % WAL_CAP_BYTES)
         conn.row_factory = sqlite3.Row
         return _Lease(conn, path)
     conn = sqlite3.connect(path)
