@@ -1,13 +1,13 @@
 # SEC7 — đột biến cổng sẽ áp lên bản sửa xanh (vòng chốt)
 
 Mỗi đột biến áp một mình (monkeypatch trong tiến trình hoặc bản sao tệp), chạy QUA PYTEST; phải có ít nhất một test đỏ.
-Viết tắt: D = test_sec7_disguise.py, B = test_sec7_broker_intake.py, H = test_sec7_holes.py.
+Viết tắt: G = test_sec7_mutation_holes.py (cổng 12/11), D = test_sec7_disguise.py, B = test_sec7_broker_intake.py, H = test_sec7_holes.py.
 
 | # | Đột biến | Test bắt |
 |---|---|---|
-| M1 | Bỏ bước đổi `_`/`-`/`.` giữa chữ thành dấu cách trong dạng chuẩn | D `*_without_the_line[U1…U4, R5, H1]`, D `test_harmless_disguised_note_*[K1]` |
+| M1 | Bỏ bước đổi `_`/`-`/`.` giữa chữ thành dấu cách trong dạng chuẩn | D `*_without_the_line[U1…U4, R5, H1]`, D `test_harmless_disguised_note_*[K1]`, G `test_line_disguised_only_by_joins_*[J1…J6]` |
 | M2 | Bỏ gộp chữ đơn cách nhau ("g p t" → "gpt") | D `*[S1, S2, S3]`, D `*[K2]` |
-| M3 | Đọc leet cho mọi từ có số (bỏ điều kiện ≥ 2 từ leet) | D `test_ordinary_line_stays_in_a_real_post["Toà A1: căn góc…", "Căn B3 view biển, căn A1-05…"]`, H `test_real_posts_lose_no_sentence_and_gain_no_warning` |
+| M3 | Đọc leet cho mọi từ có số (bỏ điều kiện ≥ 2 từ leet) | D `test_ordinary_line_stays_in_a_real_post["Toà A1: căn góc…", "Căn B3 view biển, căn A1-05…"]`, H `test_real_posts_lose_no_sentence_and_gain_no_warning`, G `test_line_with_one_leet_word_stays_*["Ưu tiên cho A1: …", "Bãi xe dành cho A1: …", "Ưu đãi cho A1: …", "Dành cho A1, …"]` |
 | M4 | Bỏ đọc leet ở phần gọi máy | D `*[L1, L2]` |
 | M5 | Bỏ NFKC (dạng chuẩn dùng chuỗi gốc) | D `*[F1, F2, F3]`, D `*[K3]` |
 | M6 | Bỏ dạng "lõi máy + động từ ghi/đặt" không dấu câu | D `*[F1, P1, W2]` |
@@ -38,3 +38,7 @@ Viết tắt: D = test_sec7_disguise.py, B = test_sec7_broker_intake.py, H = tes
 
 Đột biến M8 đã chạy trên main (bản sao descsrc trong tiến trình, 12/11): hai câu "Máy: Daikin…" và "Có ổ cắm riêng cho
 máy: …" bị cắt dưới M8, giữ nguyên trên main. Các đột biến khác chưa chạy (chưa có bản sửa).
+
+Cổng Opus 12/11 (a0f351e, sửa tạm db/descsrc.py qua pytest rồi `git checkout`): M1 (`_split_joins` trả về ngay) và
+M3 (`< 2` thành `< 1` ở điều kiện số từ leet) trước đó sống qua 242 test vì mọi ca U/L cũ còn lớp khác bắt. Thêm G:
+M1 → 12/24 test G đỏ (cả 6 dòng J × /s/ + bằng chứng); M3 → 8/24 đỏ (4 câu "cho A1" bị cắt + cảnh báo). Code thật: 24/24 xanh.
