@@ -213,25 +213,31 @@ class ShareFullInfoCase(unittest.TestCase):
 
     # 4 ---------------------------------------------------------------------
     def test_text_fields_are_escaped(self):
+        """SEC6 1.5: thẻ HTML bị xoá khỏi chữ gửi khách; escape kiểm bằng ký tự đặc biệt không phải thẻ."""
         evil = "<script>alert(1)</script>"
         parsed = dict(FULL, building_name=evil, view=evil,
                       description=evil, amenities=[evil])
         html = self.page([self.listing(parsed)])
         self.assertNotIn(evil, html)
-        escaped = "&lt;script&gt;alert(1)&lt;/script&gt;"
-        # title, view tile, description and the amenity chip carry it escaped
-        self.assertRegex(html, r"<h1\b[^>]*>\s*" + re.escape(escaped))
-        # label, then only tags/whitespace, then the escaped value
-        self.assertRegex(
-            html, r"View(?:<[^>]*>|\s)*" + re.escape(escaped))
-        # the amenity item shows the (decoded) text under its title
-        self.assertTrue(H.shows(H.frame(html, "v-can-1"), "Tiện ích", evil))
-        self.assertGreaterEqual(html.count(escaped), 4)
+        self.assertNotIn("<script>alert", html)
+        # escape: special characters that are not a tag survive and are escaped
+        raw = 'Hồ bơi a < b & "c"'
+        parsed = dict(FULL, building_name=raw, view=raw,
+                      description=raw, amenities=[raw])
+        html = self.page([self.listing(parsed)])
+        self.assertNotIn(raw, html)
+        self.assertNotIn("a < b", html)
+        esc = (r"Hồ bơi a &lt; b &amp; (?:&quot;|&#34;|&#x22;)c"
+               r"(?:&quot;|&#34;|&#x22;)")
+        self.assertRegex(html, r"<h1\b[^>]*>\s*" + esc)
+        self.assertRegex(html, r"View(?:<[^>]*>|\s)*" + esc)
+        self.assertTrue(H.shows(H.frame(html, "v-can-1"), "Tiện ích", raw))
+        self.assertGreaterEqual(len(re.findall(esc, html)), 4)
         # the building tile (shown when it differs from the title) escapes too
         facts = share._facts(db.get_listing(self.listing(parsed)), 1)
         facts["title"] = "Tiêu đề khác"
-        self.assertIn(escaped, share._info_blocks(facts))
-        self.assertNotIn(evil, share._info_blocks(facts))
+        self.assertRegex(share._info_blocks(facts), esc)
+        self.assertNotIn(raw, share._info_blocks(facts))
 
     # 5 ---------------------------------------------------------------------
     def test_comparison_page_has_the_new_rows(self):
