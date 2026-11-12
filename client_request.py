@@ -164,15 +164,21 @@ def _money_context(t, start, end):
                           t[max(0, start - 35):min(len(t), end + 25)]))
 
 
+def _code_before(t, start, accented=None):
+    """RUIFIX15 3: True when the number at ``start`` follows a listing-code word (can so / code / id / mã căn)."""
+    if re.search(r"(?:\bcan\s+so|\bcode|\bid)\s*:?\s*$", t[max(0, start - 20):start]):
+        return True
+    # "mã" is judged on the accented text: mà/má/mạ also fold to "ma" and are not a code word.
+    return bool(accented is not None and len(accented) == len(t)
+                and re.search(r"\bmã(?:\s+(?:căn|số))?\s*:?\s*$", accented[max(0, start - 20):start]))
+
+
 def _full_digit_cue(t, start, end, accented=None):
     """RUIFIX12 B6: a full-digit amount is rent when a currency mark follows, a budget word precedes, or it is a bare x.xxx.xxx."""
     if re.match(r"\s*(?:d|dong|vnd|₫)(?![a-z0-9])", t[end:end + 8]):
         return True
-    if re.search(r"(?:\bcan\s+so|\bcode|\bid)\s*:?\s*$", t[max(0, start - 20):start]):
+    if _code_before(t, start, accented):
         return False  # RUIFIX15 3: a listing code written like a number is not money
-    # "mã" is judged on the accented text: mà/má/mạ also fold to "ma" and are not a code word.
-    if accented is not None and len(accented) == len(t) and re.search(r"\bmã(?:\s+(?:căn|số))?\s*:?\s*$", accented[max(0, start - 20):start]):
-        return False
     if re.search(r"(?:ngan\s*sach|duoi|tam|khong\s+qua)\s*:?\s*$", t[max(0, start - 20):start]):
         return True
     return bool(re.fullmatch(r"\d{1,3}(?:[.,]\d{3}){2,}", t[start:end]))
@@ -248,7 +254,8 @@ def under_ceiling(t):
     return float(m.group(1).replace(",", ".")) * 1_000_000
 
 
-def _budgets(t, accented=None):
+def _budgets(t, accented=None, dropped=None):
+    """``dropped`` (optional list): receives the VND amounts skipped as deposit / holding / fee or listing code (HOLDAI)."""
     t = _strip_phone_numbers(t); accented = _strip_phone_numbers(accented or t); entries = []
     unit = r"(?:trieu\b|tr\b|mil(?:lion)?s?\b|mln\b|m\b|cu\b)"
     amount = r"\d+(?:[.,]\d+)*(?:[ \t]\d{3})*"
@@ -260,7 +267,9 @@ def _budgets(t, accented=None):
         return f"{n}_{label}" if n else label.rstrip("s")
     def record(lo, hi, currency, start, end):
         if lo is None or hi is None: return
-        if _deposit_or_fee_before(t, start): return
+        if _deposit_or_fee_before(t, start):
+            if dropped is not None: dropped.extend((lo, hi))
+            return
         basis = _price_basis(t, accented, start, end)
         if not basis and not period_at(start, end):
             before = t[max(0, start - 24):start]
@@ -310,6 +319,7 @@ def _budgets(t, accented=None):
     for m in re.finditer(r"(?<![\d.,])(\d{1,3}(?:[., \t]\d{3})+|\d{7,})(?!\d|[.,]\d)", t):
         if any(start <= m.start() < end for start,end in range_spans): continue
         value = _quantity(m.group(1))
+        if value is not None and dropped is not None and _code_before(t, m.start(), accented): dropped.append(value)
         if value is not None and (_money_context(t,m.start(),m.end()) or _full_digit_cue(t,m.start(),m.end(),accented)): record(value,value,"vnd",m.start(),m.end())
     for m in re.finditer(r"\$\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s*(?:\$|usd\b|dollars?\b)", t):
         if any(start <= m.start() < end for start,end in range_spans): continue
@@ -361,6 +371,16 @@ def read_budget(text):
     return {"min_price": low, "max_price": high,
             "people": people, "period": period,
             "budget_approx": budget_approx}
+
+
+def not_budget(amount, text):
+    """HOLDAI: True when ``amount`` (VND) is a number the rule reader skips in ``text`` (deposit / holding / fee / listing
+    code) and the rule reader does not also read it as the budget.  Shared by the AI demand reader."""
+    if not isinstance(amount, (int, float)) or isinstance(amount, bool): return False
+    skipped = []
+    low, high, *_ = _budgets(_norm(text), _accented(text), skipped)
+    same = lambda x: x is not None and abs(x - amount) < 1
+    return any(same(x) for x in skipped) and not (same(low) or same(high))
 
 
 VISIT_CUE = r"(?:\bvisited\b|\bwent\s+to\b|\bda\s+(?:di|tham)\b)"

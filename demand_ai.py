@@ -6,7 +6,7 @@ import unicodedata
 import urllib.request
 
 import locations
-from client_request import parse_client_request
+from client_request import not_budget, parse_client_request
 
 _URL = "https://api.anthropic.com/v1/messages"
 _MODEL = "claude-haiku-5-5"
@@ -155,6 +155,8 @@ def _read_demand(text, now, flag):
         if isinstance(model_result, dict):
             flag.append(model_result.get("off_topic"))
         parsed = _validated(model_result)
+        if parsed.get("max_price") is not None and not_budget(parsed["max_price"], raw_text):
+            del parsed["max_price"]       # HOLDAI: a deposit / holding fee / listing code is not the budget; the rules refill it
         if not parsed and flag and flag[-1] is True:
             return {}            # SEC4 2: the model says off topic and read nothing: the rules must not invent a field
         if parsed:
