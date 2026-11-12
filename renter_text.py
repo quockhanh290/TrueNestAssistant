@@ -1,6 +1,5 @@
 """All customer-visible renter-bot sentences, in five languages."""
 import html
-import ru_plural
 from decimal import Decimal, InvalidOperation
 
 KINDS = tuple((
@@ -1173,7 +1172,13 @@ def money(million, lang, short=False):
 def offer_block_meta(count, lang, price):
     """Format the broker home count, including Russian singular and paucal forms."""
     if lang == "ru":
-        noun = ru_plural.ru_form(count, ("объект", "объекта", "объектов"))
+        mod100, mod10 = count % 100, count % 10
+        if mod10 == 1 and mod100 != 11:
+            noun = "объект"
+        elif mod10 in (2, 3, 4) and mod100 not in (12, 13, 14):
+            noun = "объекта"
+        else:
+            noun = "объектов"
         return f"{count} {noun} · от {price}"
     return get("offer_block_meta", lang, n=count, price=price)
 
