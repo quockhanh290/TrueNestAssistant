@@ -286,5 +286,8 @@ def admin_detail(broker_id, days=DEFAULT_DAYS, path=None):
             reviews.append({"slot_at": slot["slot_at"] if slot else None, "stars": row["stars"],
                             "tags": _tags_of(row["tags"]), "homes_seen": int(homes or 0),
                             "source": row["source"], "created_at": row["created_at"]})
+    stars = [r["stars"] for r in reviews if r["stars"] is not None]
     return {"broker_id": broker_id, "name": (info["display_name"] or info["name"]) if info else str(broker_id),
-            "reviews": reviews, "days": days}
+            "reviews": reviews, "days": days,
+            "n": len(stars), "avg": round(sum(stars) / len(stars), 1) if stars else None,
+            "skipped": len(reviews) - len(stars)}

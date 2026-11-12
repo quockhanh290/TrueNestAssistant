@@ -231,6 +231,12 @@
   function tagText(list) {
     return (list || []).map(function (t) { return (REVIEW_TAG[t.tag] || t.tag) + ' ×' + t.n; }).join(', ');
   }
+  /* Lỗi riêng của màn đánh giá (không dùng câu của trang cấu hình). */
+  function reviewErrorHtml(e) {
+    if (e && e.status === 403) return blockMsg('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem đánh giá môi giới.', false);
+    if (e && e.status === 401) return blockMsg('clock', 'Phiên đã hết hạn', UI.sessionExpiredText(e), false);
+    return blockMsg('wifi', 'Không tải được đánh giá', UI.errorText(e), true);
+  }
   function starText(avg) { return avg == null ? '—' : String(avg.toFixed(1)).replace('.', ',') + '★'; }
   function reviewRow(b) {
     var lines = [];
@@ -259,7 +265,7 @@
         return (enough.length ? UI.sec('Từ 3 đánh giá') + UI.rows(enough.map(reviewRow)) : '') +
           (few.length ? UI.sec('Chưa đủ dữ liệu') + UI.rows(few.map(reviewRow)) : '') +
           '<p class="adm-note">Chỉ để Khanh xem. Chưa ảnh hưởng xếp hạng hay ghép căn.</p>';
-      }, { what: 'đánh giá', skeleton: skeleton(), errorHtml: errorHtml });
+      }, { what: 'đánh giá', skeleton: skeleton(), errorHtml: reviewErrorHtml });
     }
     bar.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-days]'); if (!b) return;
@@ -275,14 +281,16 @@
     UI.load(box, function () { return API.adminReview(ctx.params.broker, '90'); }, function (data) {
       if (ctx.setTitle && data.name) ctx.setTitle(data.name);
       var list = data.reviews || [];
-      if (!list.length) return blockMsg('doc', 'Chưa có đánh giá nào', 'Chưa có khách nào chấm môi giới này trong 90 ngày qua.', false);
-      return UI.sec(list.length + ' đánh giá') + UI.rows(list.map(function (r) {
+      var head = UI.rows([UI.row({ avatar: data.name || 'MG', label: data.name || 'Môi giới',
+        sub: (data.n || 0) + ' đánh giá có chấm sao · 90 ngày', val: starText(data.avg) })]);
+      if (!list.length) return head + blockMsg('doc', 'Chưa có đánh giá nào', 'Chưa có khách nào chấm môi giới này trong 90 ngày qua.', false);
+      return head + UI.sec(list.length + ' đánh giá') + UI.rows(list.map(function (r) {
         var tags = (r.tags || []).map(function (t) { return REVIEW_TAG[t] || t; }).join(', ');
         var homes = r.homes_seen ? r.homes_seen + ' căn đã xem' : '';
         return UI.row({ plain: true, label: whenText(r.slot_at || r.created_at),
           sub: [tags, homes].filter(Boolean).join(' · ') || 'Không chọn chip', val: r.stars == null ? 'Bỏ qua' : r.stars + '★' });
       }));
-    }, { what: 'đánh giá', skeleton: skeleton(), errorHtml: errorHtml });
+    }, { what: 'đánh giá', skeleton: skeleton(), errorHtml: reviewErrorHtml });
     return { buttons: function () { return {}; } };
   });
 
