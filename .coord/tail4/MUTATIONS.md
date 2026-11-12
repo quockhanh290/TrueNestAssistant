@@ -30,8 +30,8 @@ Ngoài pytest: `python .coord/tail4/ref_demand.py <demand_holdout2.json>` trên 
 |---|---|---|
 | M3.1 | Bỏ nhánh "mọi câu trước stale thì hỏi thêm" | `test_photo_question_after_a_stale_question_names_the_photo_home`, `test_after_stale_a_home_already_named_is_not_named_again` |
 | M3.2 | Coi `expired` như `stale` | `test_guard_expired_question_is_never_asked_again` |
-| M3.3 | Nhánh stale nêu cả căn đã nêu | `test_after_stale_a_home_already_named_is_not_named_again` |
-| M3.4 | Nhánh stale không kiểm câu đang mở (hỏi lặp) | `test_after_stale_a_home_already_named_is_not_named_again` (lần gọi thứ ba phải None) |
-| M3.5 | Bỏ luật PHOTOFIX2 "answered thì chỉ căn khác" | `test_guard_after_a_broker_answer_only_a_different_home_is_asked` |
+| M3.3 | Nhánh stale nêu cả căn đã nêu | `test_stale_question_that_named_the_photo_home_is_not_asked_again` (cổng vòng 1) |
+| M3.4 | Câu đang mở không chặn / coi như stale | `test_open_question_about_another_home_blocks_the_photo_question` (cổng vòng 1) |
+| M3.5 | Bỏ lọc căn đã trả lời (PHOTOFIX2) | `test_answered_question_about_the_photo_home_is_not_asked_again` (cổng vòng 1) |
 
 ## Lỗi 4 — không có test pytest (spec mục 4). Phép đo script `measure_slow.py`.

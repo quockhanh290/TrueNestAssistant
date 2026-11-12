@@ -842,6 +842,9 @@ def test_reader_gets_the_vietnam_clock_not_the_host_date(env):
 
 # =============================== AI reader (demand_ai), faked at the HTTP layer ===============
 AI_OK = {"max_price_vnd": 12_000_000, "bedrooms": [1, 2], "districts": ["Hải Châu", "Son Tra"], "move_in": None}
+# TAIL4 G2 cb1 (12/11): demand_ai now keeps only AI bedroom options the text supports (.coord/tail4/spec.md 2.2), so the
+# text given with AI_OK names 1-2 bedrooms (SAMPLES["ru"][0] says only "2 спальнями").
+RU_1_2 = "Ищу квартиру с 1-2 спальнями в Хайчау или Шон Тра до 12 миллионов донгов в месяц"
 
 
 def test_ai_request_shape_model_key_timeout_and_length_cap(env):
@@ -858,7 +861,7 @@ def test_ai_request_shape_model_key_timeout_and_length_cap(env):
 def test_ai_values_come_back_in_the_reader_shape_and_catalogue_names(env):
     da = prod("demand_ai")
     env.ai(AI_OK)
-    p = da.read_demand(SAMPLES["ru"][0], T0)
+    p = da.read_demand(RU_1_2, T0)
     assert p["max_price"] == 12_000_000 and p["bedrooms"] == 1 and p["bedroom_options"] == [1, 2]
     assert [a["district"] for a in p["areas"]] == ["Hải Châu", "Sơn Trà"] and p["district"] == "Hải Châu"
 
@@ -915,7 +918,7 @@ def test_the_bot_never_puts_a_phone_or_username_into_the_ai_http_body(env):
 def test_the_bot_reads_with_the_ai_in_a_worker_thread_and_goes_straight_to_the_summary(env):
     prod("feat_renter")
     ai = env.ai(AI_OK)
-    out = env.say(U1, SAMPLES["ru"][0], "ru")
+    out = env.say(U1, RU_1_2, "ru")
     d = env.draft(U1)
     assert d["step"] == "confirm" and d["parsed"]["max_price"] == 12_000_000
     assert set(d["parsed"]["accepted_bedrooms"]) == {1, 2} and len(d["parsed"]["areas"]) == 2
@@ -985,7 +988,8 @@ def test_a_saved_and_closed_request_gives_the_next_request_a_fresh_allowance(env
     prod("feat_renter")
     ai = env.ai({"max_price_vnd": 12_000_000, "bedrooms": [2], "districts": ["Sơn Trà"]})
     for i in range(5):
-        out = env.say(U1, "Ищу квартиру номер %d" % i, "ru")
+        # TAIL4 G2 cb1: the fake AI answers [2] bedrooms, so the text must say 2 bedrooms
+        out = env.say(U1, "Ищу квартиру с 2 спальнями, номер %d" % i, "ru")
     env.tap(U1, data_with(out, "rb:ok:"), "ru")
     rid = env.reqs(U1)[0]["id"]
     env.tap(U1, "rb:closeyes:" + rid, "ru")

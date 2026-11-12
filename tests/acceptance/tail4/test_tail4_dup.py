@@ -150,3 +150,45 @@ def test_after_stale_a_home_already_named_is_not_named_again(scene):
     second = review_queue.notice_duplicate(BROKER, scene["new"])
     assert second is not None and scene["other"] not in second["old_ids"], second
     assert review_queue.notice_duplicate(BROKER, scene["new"]) is None
+
+
+# --- gate round 1 (Opus, 12/11): cases that tell the three rules apart (MUTATIONS.md M3.3-M3.5) ----------------------
+# Each case: new = L176 with its photo codes already stored, old = L167 (6 shared photos), so _find_match returns
+# exactly [old] by photo. The earlier question is written directly in the state the real flow can leave it in.
+
+@pytest.fixture
+def photo_scene(monkeypatch, tmp_path):
+    fresh_db(monkeypatch, tmp_path)
+    old = _add(OLD)
+    other = _add(OTHER)
+    new = _add(NEW)                                  # photo codes stored before any question is written
+    return {"old": old, "other": other, "new": new}
+
+
+def test_stale_question_that_named_the_photo_home_is_not_asked_again(photo_scene):
+    """Spec 3.1: after stale, only an old home no earlier question named is asked. The stale question already named
+    L167 (e.g. it went stale after a price edit), so the photo match L167 asks nothing."""
+    s = photo_scene
+    hold = listing_dupupdate.create_duplicate_hold(BROKER, s["new"], "listing", [s["old"]])
+    db.mark_duplicate_hold(BROKER, hold["token"], status="stale")
+    assert review_queue.notice_duplicate(BROKER, s["new"]) is None
+    assert len(_holds(s["new"])) == 1
+
+
+def test_open_question_about_another_home_blocks_the_photo_question(photo_scene):
+    """Spec 3.2/3.3 (CXDRAFT): an OPEN question (here about 'other', still open) blocks every new question, even
+    when the photos point at a different old home; at most one open question per listing."""
+    s = photo_scene
+    listing_dupupdate.create_duplicate_hold(BROKER, s["new"], "listing", [s["other"]])
+    assert review_queue.notice_duplicate(BROKER, s["new"]) is None
+    assert [h["status"] for h in _holds(s["new"])] == ["open"]
+
+
+def test_answered_question_about_the_photo_home_is_not_asked_again(photo_scene):
+    """Spec 3.2 (PHOTOFIX2 aca2d3b, review_queue.py:813-817): the broker already answered about L167, so the photo
+    match L167 is not asked again."""
+    s = photo_scene
+    hold = listing_dupupdate.create_duplicate_hold(BROKER, s["new"], "listing", [s["old"]])
+    db.mark_duplicate_hold(BROKER, hold["token"], status="answered")
+    assert review_queue.notice_duplicate(BROKER, s["new"]) is None
+    assert len(_holds(s["new"])) == 1
