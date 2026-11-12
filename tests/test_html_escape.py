@@ -109,7 +109,7 @@ class CaptureQuery:
 
 def test_listings_html_sites_escape_listing_line_and_filters(monkeypatch):
     q = CaptureQuery()
-    monkeypatch.setattr(feat_listings.db, "get_listing", lambda _: listing())
+    monkeypatch.setattr(feat_listings, "usable_listing", lambda *_: listing())
     asyncio.run(feat_listings.show_query_detail(type("U", (), {"callback_query": q})(), None))
     assert ESCAPED in q.text
     assert_telegram_html(q.text)
