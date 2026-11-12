@@ -19,21 +19,15 @@ from pathlib import Path
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
+import cities
+
 
 MIN_N = 10
 WINDOW_DAYS = 30
 PRICE_MIN = 1_000_000
 PRICE_MAX_EXCLUSIVE = 100_000_000
 
-DISTRICT_KEYS = {
-    "hai chau": "Hải Châu",
-    "thanh khe": "Thanh Khê",
-    "son tra": "Sơn Trà",
-    "ngu hanh son": "Ngũ Hành Sơn",
-    "lien chieu": "Liên Chiểu",
-    "cam le": "Cẩm Lệ",
-    "hoa vang": "Hòa Vang",
-}
+DISTRICT_KEYS = cities.district_by_fold()
 TYPE_MAP = {
     "facebook": {
         "apartment": "apartment", "penthouse": "apartment", "studio": "apartment",
@@ -52,11 +46,11 @@ def _plain(value):
     return "".join(ch for ch in value if unicodedata.category(ch) != "Mn").replace("đ", "d").replace("Đ", "D").lower()
 
 
-def _district_key(value):
+def _district_key(value, city=cities.DEFAULT_CITY):
     value = re.sub(r"[^a-z0-9]+", " ", _plain(value))
     value = re.sub(r"\b(?:quan|huyen)\b", " ", value)
     value = " ".join(value.split())
-    return value if value in DISTRICT_KEYS else None
+    return value if value in cities.district_by_fold(city) else None
 
 
 def _source_uri(path):

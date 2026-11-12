@@ -9,6 +9,7 @@ import time
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
 from telegram.ext import ContextTypes
 
+import cities
 import config
 import db
 import db.match as xmatch
@@ -42,16 +43,8 @@ from feat_clients import (parse_client_cb, _client_req_summary,
 
 # ---- Phase 1: inventory verification + match scoring ----
 
-# Da Nang district adjacency for match scoring (+10 for neighbours).
-ADJACENT_DISTRICTS = {
-    "Sơn Trà": ["Ngũ Hành Sơn", "Hải Châu"],
-    "Hải Châu": ["Sơn Trà", "Ngũ Hành Sơn", "Cẩm Lệ", "Thanh Khê",
-                 "Liên Chiểu"],
-    "Ngũ Hành Sơn": ["Sơn Trà", "Hải Châu", "Cẩm Lệ"],
-    "Liên Chiểu": ["Thanh Khê", "Hải Châu"],
-    "Cẩm Lệ": ["Hải Châu", "Ngũ Hành Sơn", "Thanh Khê"],
-    "Thanh Khê": ["Hải Châu", "Liên Chiểu", "Cẩm Lệ"],
-}
+# District adjacency for match scoring (+10 for neighbours), read from cities.py.
+ADJACENT_DISTRICTS = cities.district_adjacency()
 
 def _parsed_float(lst, key):
     try:
@@ -107,7 +100,8 @@ def score_match(lst, c):
     if cd and ld:
         if ld == cd:
             score += 20
-        elif ld in ADJACENT_DISTRICTS.get(cd, []):
+        elif ld in cities.district_adjacency(
+                cities.clean_city(lst.get("city") or c.get("city"))).get(cd, ()):
             score += 10
     elif not cd:
         score += 10

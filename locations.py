@@ -17,8 +17,7 @@ import cities
 
 # The seven districts offered by the current client form.  These are the
 # matching level, distinct from the 2025 commune-level administrative units.
-OLD_DISTRICTS = ("Hải Châu", "Thanh Khê", "Sơn Trà", "Ngũ Hành Sơn",
-                 "Liên Chiểu", "Cẩm Lệ", "Hòa Vang")
+OLD_DISTRICTS = cities.districts()
 
 _DATA_BY_CITY = {}
 # Backward-compatible alias for callers/tests that inject the default catalogue.
@@ -271,19 +270,19 @@ def districts(city=cities.DEFAULT_CITY):
     return _load(city)["districts"]
 
 
-def client_area_options():
+def client_area_options(city=cities.DEFAULT_CITY):
     """Return catalog-backed district and current ward choices for clients."""
-    data = _load()
+    data = _load(city)
     wards = []
     for entry in data["unit_map"].values():
-        if entry.get("origin") != "danang_old":
+        if entry.get("origin") != cities.ward_origin(city):
             continue
-        districts = [d for d in OLD_DISTRICTS if d in (entry.get("old_districts") or [])]
+        districts = [d for d in cities.districts(city) if d in (entry.get("old_districts") or [])]
         if districts:
             name = entry["new_unit"]
             wards.append({"name": name, "districts": districts,
                           "type": entry.get("catalog_type", entry.get("type", "ward"))})
-    return {"districts": list(OLD_DISTRICTS), "wards": wards}
+    return {"districts": list(cities.districts(city)), "wards": wards}
 
 
 def client_unit_type(ward_name):
@@ -412,7 +411,8 @@ def _district_name(value, city=cities.DEFAULT_CITY):
     key = _norm(value).strip()
     # User input often says "Quận X, Đà Nẵng".  It is a district, never a ward.
     key = re.sub(r"^(quan|huyen)\s+", "", key)
-    key = re.sub(r",?\s*(da nang|thanh pho da nang)$", "", key).strip()
+    for form in sorted(cities.city_name_forms(city), key=len, reverse=True):
+        key = re.sub(r",?\s*" + re.escape(form) + r"$", "", key).strip()
     for name in districts(city):
         if _norm(name) == key:
             return name
@@ -436,20 +436,18 @@ def _levels_from_names(district=None, ward=None, *, city=cities.DEFAULT_CITY):
         # Owner decisions for former wards affected by a split / minor move.
         # Their old-district value remains useful, but no speculative target
         # ward is stored for Hòa Liên.
-        main_units = {
-            "hoa minh": "Hòa Khánh", "thuan phuoc": "Hải Châu",
-            "tho quang": "Sơn Trà",
-        }
-        if key == "hoa lien":
-            return {"district": old or "Hòa Vang", "ward": None}
+        main_units = cities.ward_history(city)
+        no_target = cities.ward_history_no_target(city)
+        if key in no_target:
+            return {"district": old or no_target[key], "ward": None}
         if key in main_units:
             return _levels_from_names(district=old, ward=main_units[key], city=city)
         # Old unit split: retain its known former district, no new ward.
         # These historical names have one unambiguous former Da Nang home even
         # though the merger catalogue also contains a Quang Nam homonym.
-        danang_old = [e for e in choices if e.get("origin") == "danang_old"]
-        if len(danang_old) == 1:
-            choice = danang_old[0]
+        home_old = [e for e in choices if e.get("origin") == cities.ward_origin(city)]
+        if len(home_old) == 1:
+            choice = home_old[0]
             old = old or (choice.get("old_districts") or [None])[0]
             if choice.get("new_unit"):
                 ward_name = choice["new_unit"]
@@ -638,7 +636,7 @@ def client_street_district(text):
     return street_area["district"] if street_area else None
 
 
-def guess_client_area(text):
+def guess_client_area(text, city=cities.DEFAULT_CITY):
     """Read a client area using client-specific street and merger rules.
 
     ``guess_area`` remains the listing reader.  Client needs also recognize
@@ -648,14 +646,18 @@ def guess_client_area(text):
     original, t = _client_prescrub(text)
     if not t.strip():
         return {"district": None, "ward": None}
-    if re.search(r"\bhoi an\s+(?:hoac|or)\s+da nang\b", t) or re.search(
-            r"\bda nang\s+(?:hoac|or)\s+hoi an\b", t):
-        return {"district": None, "ward": None}
-    if re.search(r"\bhoang sa\b", t):
-        named = [d for d in OLD_DISTRICTS if _whole_phrase(_norm(d), t)]
-        if named:
-            return {"district": named[0], "ward": None}
-        return {"district": "Sơn Trà", "ward": "Sơn Trà"}
+    for place in cities.neighbour_places(city):
+        for alias in cities.city_info(city)["aliases"]:
+            pair = (re.escape(_norm(place)), re.escape(alias))
+            if re.search(r"\b%s\s+(?:hoac|or)\s+%s\b" % pair, t) or re.search(
+                    r"\b%s\s+(?:hoac|or)\s+%s\b" % pair[::-1], t):
+                return {"district": None, "ward": None}
+    for place, target in cities.fixed_places(city).items():
+        if re.search(r"\b" + re.escape(place) + r"\b", t):
+            named = [d for d in cities.districts(city) if _whole_phrase(_norm(d), t)]
+            if named:
+                return {"district": named[0], "ward": None}
+            return {"district": target["district"], "ward": target["ward"]}
     unstripped = t
     t, street_area = _strip_street_places(original, t)
     area = guess_area(t, accent_text=original)
@@ -859,7 +861,7 @@ def guess_area(text, *, city=cities.DEFAULT_CITY, accent_text=None):
                     not re.search(r"(?<![a-z0-9])phuong\s+" + re.escape(key) +
                                   r"(?![a-z0-9])", t)):
                 continue
-            hits.append((entry.get("origin") != "danang_old", -len(key),
+            hits.append((entry.get("origin") != cities.ward_origin(city), -len(key),
                          unit["name"], None))
     if not hits:
         legacy_hits = sorted(
@@ -878,9 +880,9 @@ def guess_area(text, *, city=cities.DEFAULT_CITY, accent_text=None):
                 if is_landmark_only(key) or _shadowed_key(key, t, d, shadowed, city):
                     continue
                 for entry in aliases:
-                    if entry.get("origin") != "danang_old":
+                    if entry.get("origin") != cities.ward_origin(city):
                         continue
-                    hits.append((entry.get("origin") != "danang_old", -len(key),
+                    hits.append((entry.get("origin") != cities.ward_origin(city), -len(key),
                                  entry["new_unit"], key))
         for key, alias in d["alias_by_norm"].items():
             if _shape_ok(key) and _whole_phrase(key, t):

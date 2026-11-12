@@ -11,20 +11,11 @@ from listing_codes import codes, match_field, pet_friendly_from_policy
 
 # ---------------------------------------------------------------- constants
 
-DISTRICTS = [
-    "Sơn Trà", "Hải Châu", "Ngũ Hành Sơn", "Liên Chiểu", "Cẩm Lệ", "Thanh Khê",
-    "Hòa Vang",
-]
+import cities
+
+DISTRICTS = list(cities.district_priority())
 # common short forms brokers use
-DISTRICT_ALIASES = {
-    "son tra": "Sơn Trà",
-    "hai chau": "Hải Châu",
-    "ngu hanh son": "Ngũ Hành Sơn",
-    "lien chieu": "Liên Chiểu",
-    "cam le": "Cẩm Lệ",
-    "thanh khe": "Thanh Khê",
-    "hoa vang": "Hòa Vang",
-}
+DISTRICT_ALIASES = {cities.fold(d): d for d in DISTRICTS}
 
 BUILDINGS = [
     "Monarchy", "Mường Thanh", "Muong Thanh", "Hiyori", "Novotel",
@@ -588,24 +579,33 @@ def parse_area(text):
     return None, None
 
 
-def parse_district(text):
+def _blocked_place_words():
+    words = {"cau", "trung tam"}
+    for alias in cities.all_city_aliases():
+        words.update({alias, "duong " + alias})
+    return words
+
+
+def parse_district(text, city=cities.DEFAULT_CITY):
     # One shared area guesser returns the matching (old-district) level.
     try:
         import locations as _loc
-        hit = _loc.guess_area(text)
+        hit = _loc.guess_area(text, city=city)
         if hit.get("district"):
             return hit["district"], "high"
     except Exception:
         pass
     t = _norm(text)
-    for d in DISTRICTS:
+    names = cities.district_priority(city)
+    for d in names:
         if d.lower() in t:
             return d, "high"
-    for alias, canon in DISTRICT_ALIASES.items():
+    aliases = {cities.fold(d): d for d in names}
+    for alias, canon in aliases.items():
         if alias in t:
             return canon, "medium"
     # English with "District" suffix: "Son Tra District", "Hai Chau District"
-    for alias, canon in DISTRICT_ALIASES.items():
+    for alias, canon in aliases.items():
         if alias + " district" in t or alias + " dist" in t:
             return canon, "high"
     return None, None
@@ -773,7 +773,7 @@ def _stable_area(text):
         for key, unit in d["ward_by_norm"].items():
             if _loc._shape_ok(key) and _loc._whole_phrase(key, folded) and not _loc.is_landmark_only(key):
                 entry = d["unit_map"].get(key, {})
-                wards.append((entry.get("origin") != "danang_old", -len(key), unit["name"], key))
+                wards.append((entry.get("origin") != cities.ward_origin(), -len(key), unit["name"], key))
         if wards:
             wards.sort(key=lambda item: (-int(item[0]), item[1], item[2], item[3]))
             result = _loc._levels_from_names(ward=wards[0][3] or wards[0][2])
@@ -858,7 +858,7 @@ def parse_street(text):
                             continue
                 except Exception:
                     continue
-                if folded_hit not in {"da nang", "duong da nang", "cau", "trung tam"}:
+                if folded_hit not in _blocked_place_words():
                     return hit, "high"
     except Exception:
         pass
@@ -896,7 +896,8 @@ def parse_street(text):
         if hit:
             blocked = {
                 *(_strip_accents(_norm(x)).strip() for x in DISTRICTS),
-                "da nang", "duong da nang", "cau", "trung tam",
+                *cities.all_folded_districts(),
+                *_blocked_place_words(),
             }
             if (folded_hit not in blocked
                     and folded_hit not in {"duong vao", "vao"}

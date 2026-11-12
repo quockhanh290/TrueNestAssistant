@@ -2,7 +2,25 @@
 import re
 import unicodedata
 
-_DISTRICTS = ("hai chau", "thanh khe", "son tra", "ngu hanh son", "lien chieu", "cam le", "hoa vang", "hoi an")
+import cities
+
+_PLACE_RE_CACHE = {}
+
+
+def _place_regexes():
+    """(folded place-word regex, local-script district regex) for every registered city.
+    Cached per set of registered cities, so adding or removing a city takes effect at once."""
+    key = (tuple(cities.known_cities()), tuple(sorted(cities.all_folded_place_words())),
+           cities.all_district_translit())
+    hit = _PLACE_RE_CACHE.get(key)
+    if hit is None:
+        words = sorted(cities.all_folded_place_words(), key=len, reverse=True)
+        word_re = re.compile("|".join(r"(?<!\w)" + re.escape(w) + r"(?!\w)" for w in words)) if words else None
+        local = cities.all_district_translit()
+        local_re = re.compile("|".join(re.escape(n) for n in local), re.I) if local else None
+        _PLACE_RE_CACHE.clear()
+        hit = _PLACE_RE_CACHE[key] = (word_re, local_re)
+    return hit
 
 
 def _fold(value):
@@ -147,7 +165,6 @@ _RENT_WORDS = re.compile(
     r"chung cư|studio|\brent|apartment|\bflat|house|\broom|bedroom|\blease|contract|beach|"
     r"аренд|квартир|спальн|комнат|снять|жиль|租|房|公寓|居室|卧室|임대|월세|전세|아파트|방|집", re.I)
 _BEDROOM = re.compile(r"\d\s*(?:pn|br|bed|phòng ngủ|спал)|\b(?:pn|br)\s*\d", re.I)
-_DISTRICT_WORD = re.compile("|".join(r"(?<!\w)" + d + r"(?!\w)" for d in _DISTRICTS))
 
 _PARTY = re.compile(
     r"môi giới|moi gioi|chủ nhà|chu nha|khách (?:thuê )?khác|khach (?:thue )?khac|\bbroker|\bagent|landlord|"
@@ -179,15 +196,7 @@ def is_buy_home(text):
 
 
 # District names written in other languages (spec R2.3): shared with listing_ai.
-LOCAL_DISTRICTS = {
-    "Sơn Trà": ("선짜", "손짜", "山茶", "шон тра", "сонча"),
-    "Hải Châu": ("하이쩌우", "하이짜우", "海洲", "хайчау", "хай тяу"),
-    "Ngũ Hành Sơn": ("응우한선", "오행산", "五行山", "нгу хань шон"),
-    "Thanh Khê": ("탄케", "清溪", "тханьке"),
-    "Liên Chiểu": ("리엔찌에우", "莲沼", "льен тьеу"),
-    "Cẩm Lệ": ("껌레", "锦丽", "кам ле"),
-}
-_LOCAL_DISTRICT_RE = re.compile("|".join(re.escape(n) for names in LOCAL_DISTRICTS.values() for n in names), re.I)
+LOCAL_DISTRICTS = cities.district_translit()
 _MONTHS = (r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|"
            r"oct(?:ober)?|nov(?:ember)?|dec(?:ember)?")
 _RU_MONTHS = r"января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря"
@@ -205,9 +214,14 @@ _SIGNALS = re.compile("|".join((
 )), re.I)
 
 
+def _district_hit(folded, raw):
+    word_re, local_re = _place_regexes()
+    return bool((word_re and word_re.search(folded)) or (local_re and local_re.search(raw)))
+
+
 def _has_demand(raw, folded):
-    return bool(budget_amounts(raw) or _BEDROOM.search(raw) or _DISTRICT_WORD.search(folded)
-                or _LOCAL_DISTRICT_RE.search(raw) or _SIGNALS.search(raw))
+    return bool(budget_amounts(raw) or _BEDROOM.search(raw) or _district_hit(folded, raw)
+                or _SIGNALS.search(raw))
 
 
 _OVERRIDE_FOLDED = re.compile(

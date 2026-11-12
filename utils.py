@@ -8,6 +8,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto
 from telegram import WebAppInfo
 from telegram.ext import ContextTypes
 
+import cities
 import config
 import db
 import db.money as money
@@ -303,10 +304,7 @@ def get_pronoun(uid, broker=None):
 
 # filter option codes (compact for callback_data)
 
-DISTRICT_CODES = {
-    "st": "Sơn Trà", "hc": "Hải Châu", "nhs": "Ngũ Hành Sơn",
-    "lc": "Liên Chiểu", "cl": "Cẩm Lệ", "tk": "Thanh Khê",
-}
+DISTRICT_CODES = cities.district_abbrev()
 
 PRICE_RANGES = {
     # code: (label, min_vnd, max_vnd)

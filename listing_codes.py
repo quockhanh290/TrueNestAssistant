@@ -5,6 +5,8 @@ import unicodedata
 from datetime import date as date_type
 from pathlib import Path
 
+import cities
+
 CODE_TABLE = json.loads((Path(__file__).with_name("data") / "listing_codes.json").read_text(encoding="utf-8"))
 ALIASES = json.loads((Path(__file__).with_name("data") / "listing_aliases.json").read_text(encoding="utf-8"))
 
@@ -366,7 +368,7 @@ def match_field(field, text):
                         pattern = pattern.replace("panoram", r"panoram(?:ic)?")
                     for match in re.finditer(r"(?<![a-z0-9])(?:" + pattern + r")(?![a-z0-9])", folded[a:b]):
                         value = match.group(0)
-                        if code == "mountain" and value in {"son tra", "ngu hanh son"}:
+                        if code == "mountain" and value in cities.all_folded_districts():
                             continue
                         # A bare street name is not a street view.  ``phố`` is
                         # treated as street only in the explicit view construction.
