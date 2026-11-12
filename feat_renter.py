@@ -365,6 +365,7 @@ def _normalise_read(parsed):
 async def _consume_text(update, raw, draft, forced_lang=None):
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
     # SEC2 R3: typed phone numbers never reach the reader, the AI or storage; one notice a day.
+    typed_raw = raw
     raw, phone_removed, bare_run = offtopic.strip_phones(raw)
     if phone_removed and offtopic.phone_notice_due(renter.get_phone_notice(uid), now.timestamp()):
         renter.set_phone_notice(uid, now.timestamp())
@@ -406,7 +407,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         return await _reply(update, body, markup)
     parsed = dict(draft["parsed_fields"]) if draft else {}
     pending = draft.get("step") if draft else None
-    short = rules.answer_typed(parsed, pending, raw) if pending else None
+    short = rules.answer_typed(parsed, pending, typed_raw) if pending else None
     notice = ""
     budget_check = False
     ruifix14_check = False
@@ -427,7 +428,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         incoming = _normalise_read(incoming)
         # RUIFIX14: a yuan budget, or a bare number typed at the budget step outside 1-200, is never saved;
         # outside the budget step a bare number (no money unit) is never a budget, even when the AI read one.
-        stripped = raw.strip()
+        stripped = typed_raw.strip()
         yuan_budget = offtopic.has_cny_money(raw)
         bare_budget_miss = pending == "budget" and bool(re.fullmatch(r"\d+(?:[.,]\d+)?", stripped))
         if yuan_budget or bare_budget_miss:

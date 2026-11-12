@@ -173,6 +173,9 @@ def apply_answer(parsed, step, value):
 
 def answer_typed(parsed, step, text):
     value = str(text or "").strip()
+    if step == "budget" and re.fullmatch(r"[1-9]\d{6,8}|[1-9]\d{0,2}(?:[.,]\d{3}){2,3}", value):
+        full = int(re.sub(r"[.,]", "", value))      # RUIFIX14 round 0c: a full VND amount is that budget
+        return apply_answer(parsed, step, full / 1_000_000) if 1_000_000 <= full <= 200_000_000 else None
     if step == "budget" and re.fullmatch(r"\d{1,3}(?:[,.]\d+)?", value):
         number = float(value.replace(",", "."))
         return apply_answer(parsed, step, number) if 1 <= number <= 200 else None
