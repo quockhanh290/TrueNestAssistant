@@ -466,7 +466,9 @@ def _anthropic(text, target_lang, source_lang="vi"):
         log.info("Anthropic translation tokens input=%s output=%s",
                  input_tokens, output_tokens)
         result = re.sub(r"^<source>\s*|\s*</source>$", "", result).strip()
-        if shape_ok(safe_text, result):
+        if not shape_ok(safe_text, result):
+            log.warning("Anthropic translation rejected: line layout mismatch")
+        else:
             if set(_PRICE_CODE.findall(safe_text)) != set(_PRICE_CODE.findall(result)):
                 log.warning("Anthropic translation rejected: price code lost or changed")
             elif not _output_adds_nothing(safe_text, result):
@@ -559,13 +561,17 @@ def translate_listing(listing_id, target_lang, path=None, force=False,
     source = source_content["description"]
     pieces = []
     layout = []
+    sent_lines = []          # TRANSFIX2 K: pieces plus one blank line before each extra block (not part of pieces)
     for field in ("description", "highlights", "custom_amenities"):
         values = ([source_content[field]] if field == "description"
                   else source_content[field])
+        if field != "description" and values and sent_lines:
+            sent_lines.append("")
         for index, value in enumerate(values):
             lines = value.splitlines() or [value]
             layout.append((field, index, len(lines)))
             pieces.extend(lines)
+            sent_lines.extend(lines)
     if not any(piece.strip() for piece in pieces):
         return None
     if target_lang == "vi":
@@ -594,7 +600,7 @@ def translate_listing(listing_id, target_lang, path=None, force=False,
         return saved["text"]
     import ai_budget
     with ai_budget.owner_context(listing.get("broker_id")):
-        masked, kept_prices = protect_listing_prices("\n".join(pieces))
+        masked, kept_prices = protect_listing_prices("\n".join(sent_lines))
         mode = _listing_mode.set(True)
         try:
             result = _call_provider(_anthropic, masked, target_lang)
@@ -602,8 +608,16 @@ def translate_listing(listing_id, target_lang, path=None, force=False,
             _listing_mode.reset(mode)
     if result:
         result = fold_marked_words(restore_listing_prices(result, kept_prices, target_lang))
-        translated_lines = result.splitlines()
-        if len(translated_lines) == len(pieces):
+        # TRANSFIX2 L: pair the answer with the source by NON-EMPTY line; the source's blank lines go back where
+        # they were and the answer's blank lines are ignored.
+        answer_lines = [line for line in result.splitlines() if line.strip()]
+        translated_lines = []
+        if len(answer_lines) == sum(1 for piece in pieces if piece.strip()):
+            answer_iter = iter(answer_lines)
+            translated_lines = [next(answer_iter) if piece.strip() else "" for piece in pieces]
+        else:
+            log.warning("Anthropic translation rejected: line layout mismatch")
+        if translated_lines and len(translated_lines) == len(pieces):
             translated = {"description": "", "highlights": [],
                           "custom_amenities": []}
             offset = 0

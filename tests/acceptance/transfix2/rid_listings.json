@@ -1,0 +1,20 @@
+{
+ "_source": "RID listings in broker_bot.db (tg_listings.raw_text and parsed.highlights), as used in the 12/11 S4 re-measure (.coord/slang/d21c-remeasure-2026-11-12.md). Copied verbatim, not edited.",
+ "listings": {
+  "tg:e6d28179b59c": {
+   "text": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: 40 triệu/tháng\n\n📞 Phone/Zalo/WhatsApp: 0900000000 (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla",
+   "highlights": [
+    "Hồ bơi",
+    "Phòng gym",
+    "Khu yên tĩnh",
+    "Gần biển"
+   ],
+   "price_vnd": 40000000
+  },
+  "tg:ba1330ebbef2": {
+   "text": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: 25 triệu/tháng\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/WhatsApp: 0900000003 (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "highlights": [],
+   "price_vnd": 25000000
+  }
+ }
+}
