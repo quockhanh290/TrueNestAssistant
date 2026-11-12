@@ -75,11 +75,11 @@ số tầng ("tầng/lầu/tang/lau N", "floor N", "Nth floor"), mã căn (chữ
 tên đường khi không có toà. Bộ đọc tầng phải đọc được câu không dấu ("tang 12") — `parse_listing` hiện không đọc được.
 
 **3.2 Tìm căn của CHÍNH môi giới đó** (lọc `broker_id` ở máy chủ), trạng thái đang hoạt động: `submitted`, `uncertain`,
-`negotiating`, `deposited`, `expired` (nháp xem Q3). Khớp:
+`negotiating`, `deposited`, `expired`; không nháp (Q3). Khớp:
 - có toà → cùng toà (sau chuẩn hoá);
 - có tầng → loại căn có tầng **khác**; căn chưa ghi tầng vẫn giữ;
 - có mã căn → căn có `unit_number` trùng (bỏ hoa/thường, khoảng trắng) hoặc tin gốc chứa mã đó; mã không khớp → loại;
-- không có gợi ý nào → xem Q2.
+- không có gợi ý nào → 5 căn đang hoạt động mới nhất (Q2).
 
 **3.3 Trả lời theo số căn khớp:**
 - **1 căn:** thẻ ngắn (tên căn như trong danh sách + giá + quận) và **một chạm** "Đánh dấu đã cho thuê". Chạm đi **đúng
@@ -89,7 +89,8 @@ tên đường khi không có toà. Bộ đọc tầng phải đọc được c�
   (một chạm; người code được thêm một bước xác nhận, test cho phép tối đa 2 chạm). Căn kia giữ nguyên.
 - **0 căn:** nói không tìm thấy căn nào của môi giới khớp + nút mở danh sách căn (`menu:list…` hoặc mini app).
 - **Căn khớp duy nhất đã ở trạng thái thuê:** nói căn đó đã được đánh dấu thuê; không đổi gì, không tạo gì.
-- "cọc" → xem Q1 (mặc định đánh dấu **đã cọc** `deposited` qua đường `setstatus`).
+- "cọc" → đánh dấu **đã cọc** `deposited` qua đường `setstatus` (Khanh quyết Q1).
+- **Không nêu căn nào** → tối đa 5 căn đang hoạt động mới nhất, mỗi căn một nút + nút mở cả danh sách (Khanh quyết Q2).
 
 **3.4 Ràng buộc nút (test ghim, mục 4 của file test):** mỗi căn được đề nghị có **đúng một** nút mang mã căn
 (`listing_id`) trong callback; nút huỷ/không/xem danh sách **không** mang mã căn. Mã căn của môi giới khác không bao giờ
@@ -119,29 +120,27 @@ Mini app không có ô gõ chữ tự do cho môi giới, nên **không có đư
 bảo đảm: tìm căn ở `db/rented_notice.find_targets` (nếu sau này mini app có ô "báo đã thuê" phải gọi đúng hàm này),
 đánh dấu qua `change_listing_status` (cùng hàm với `PUT /api/listing/{id}/status`), câu hỏi D7 cùng bộ ứng viên.
 
-## 6. Cần quyết (Khanh) — mặc định người code làm theo nếu chưa có trả lời
+## 6. Quyết định của Khanh (popup 11/11)
 
-- **Q1. "Đã cọc / khách cọc rồi"** đánh dấu **đã cọc** (`deposited`) hay **đã thuê**? Đề xuất mặc định: **đã cọc**
-  (app đã có trạng thái này, cọc chưa chắc thành thuê). Test chấp nhận cả hai.
-- **Q2. Câu không nêu căn nào** ("Cho thuê rồi nhé", "căn đó có khách rồi"): đề xuất mặc định: coi mọi căn đang hoạt
-  động là ứng viên → 1 căn thì hỏi một chạm, nhiều thì cho chọn 5 căn mới nhất. (Chưa có test, chờ quyết.)
-- **Q3. Nháp / thiếu thông tin** (`draft`, `pending_info`) có được đề nghị đánh dấu thuê? Đề xuất: **không** (chưa đăng
-  thì không cần báo thuê).
-- **Q4. Tin chuyển tiếp** có chữ "đã cho thuê": đề xuất **giữ đường cũ** (bài của người khác). Test canh theo mặc định.
-- **Q5. Đang trả lời câu hỏi trường / bước hướng dẫn** mà gõ "căn X cho thuê rồi": đề xuất **giữ đường cũ** ở lượt này.
-- **Q6. Câu trộn** "Căn Monarchy 12 cho thuê rồi, còn căn tầng 15 giá 14tr": có giá nên trượt 2.2 → thành bài đăng như
-  hôm nay. Đề xuất: để nguyên lượt này, ghi danh sách.
-- **Q7. Nút `qrented` ở kết quả tìm kiếm** không mời Ghi deal và không hỏi D7 như nút ở danh sách. Đề xuất: lượt nhỏ
-  riêng cho nó đi chung đường `mark_rented` (không làm ở RENTEDMSG).
+- **Q1. "Đã cọc / khách cọc rồi" → đánh dấu ĐÃ CỌC** (`deposited`, qua đường `setstatus:<id>:deposited:…`), không phải
+  đã thuê. Test chỉ chấp nhận đã cọc.
+- **Q2. Câu không nêu căn nào** ("Cho thuê rồi nhé") → hiện **tối đa 5 căn đang hoạt động MỚI NHẤT** của chính môi giới,
+  mỗi căn một nút, kèm nút mở cả danh sách căn. Có test (đỏ trên main).
+- **Q7. Nút `qrented`** ở kết quả tìm kiếm (không mời Ghi deal, không hỏi D7): **lượt nhỏ riêng sau**, không làm ở RENTEDMSG.
+- **Khanh duyệt mặc định 11/11** cho Q3–Q6:
+  - Q3. Nháp / thiếu thông tin (`draft`, `pending_info`) **không** được đề nghị (test Q2 kiểm nháp không hiện);
+  - Q4. Tin chuyển tiếp có chữ "đã cho thuê": **giữ đường cũ** (test canh);
+  - Q5. Đang trả lời một trường / bước hướng dẫn / giỏ ảnh đang mở: **giữ đường cũ**;
+  - Q6. Câu trộn "căn này thuê rồi, căn kia giá 14tr": có giá → **vẫn là bài đăng** như hôm nay.
 - **Lỗi phụ (không cần quyết, cần chỗ):** "tầng 12 … cho thuê" đọc thành giá 12 triệu (mục 1.4) → ghi cho PRICEFIX /
   sau MULTICITY2.
 
 ## 7. Test chấp nhận và số đo trên main ea26d60
 
 `LISTING_AI=0 python -m pytest tests/acceptance/rentedmsg -q -n 2`
-→ `21 failed, 8 passed, 5 subtests passed`.
-- Đỏ (13 test + 8 biến thể câu, đều AssertionError đúng lý do): câu gốc; 8 cách nói (có/không dấu, en); mã căn A1205;
-  cọc; D7 chạy sau chạm; tầng lọc còn 1 căn; thẻ chờ không bị đụng; nhiều căn cho chọn; không nêu tầng ra mọi căn trong
+→ `22 failed, 8 passed, 5 subtests passed` (vòng 0b, sau quyết định Khanh).
+- Đỏ (14 test + 8 biến thể câu, đều AssertionError đúng lý do): câu gốc; 8 cách nói (có/không dấu, en); mã căn A1205;
+  cọc thành đã cọc; câu không nêu căn ra 5 căn mới nhất (không nháp, không căn người khác); D7 chạy sau chạm; tầng lọc còn 1 căn; thẻ chờ không bị đụng; nhiều căn cho chọn; không nêu tầng ra mọi căn trong
   toà; 0 căn + lối vào danh sách; môi giới chưa có căn; căn đã thuê không tạo gì; căn người khác không bao giờ hiện;
   hai người cùng toà chỉ hiện căn mình.
 - Xanh và phải giữ xanh (6 canh + 1 control, 5 biến thể canh): bài đăng thật có "cho thuê" + giá/m²/PN vẫn là bài;

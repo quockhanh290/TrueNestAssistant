@@ -169,15 +169,15 @@ class TestOneHome(RentedCase):
         self.assert_no_new_post(uid, before)
         self.assertEqual(self.ids_offered([lid, other], mark), {lid})
 
-    async def test_deposit_wording_marks_deposited_or_rented(self):
-        """Red on main (off-topic answer). Which status 'cọc' gives is a decision (spec Cần quyết Q1,
-        default deposited); this test holds either, never a new post."""
+    async def test_deposit_wording_marks_deposited(self):
+        """Red on main (off-topic answer). Khanh 11/11 (Q1): 'cọc' marks the home DEPOSITED, not rented."""
         uid = self.broker()
         lid = self.home(uid)
         before = self.snapshot(uid)
         mark = await self.notice(uid, DEPOSIT)
         self.assert_no_new_post(uid, before)
-        await self.tap_home(uid, lid, mark, want=("deposited", "rented"))
+        await self.tap_home(uid, lid, mark, want=("deposited",), max_taps=2)
+        self.assertEqual(db.get_listing(lid)["status"], "deposited", "cọc must not mean rented")
 
     async def test_rented_tap_runs_the_same_follow_up_as_the_list_button(self):
         """Red on main (no button). After the mark the D7 'is it {renter}?' step runs, as after the
@@ -234,6 +234,32 @@ class TestManyOrNone(RentedCase):
         hiyori = self.home(uid, building="Hiyori Garden Tower", floor=12)
         mark = await self.notice(uid, "Căn Monarchy cho thuê rồi nhé")
         self.assertEqual(self.ids_offered([twelve, fifteen, hiyori], mark), {twelve, fifteen})
+
+    async def test_no_home_named_offers_the_five_newest_live_homes(self):
+        """Red on main ('Cho thuê rồi nhé' reads as a listing / off-topic). Khanh 11/11 (Q2): a notice
+        that names no home shows at most 5 of the broker's NEWEST live homes, one button each, plus
+        a way to the full list. Q3: a draft is never offered. Another broker's home never shows."""
+        uid, other = self.broker(), self.broker()
+        names = ["Hiyori Garden Tower", "The Monarchy", "Azura", "Sơn Trà Ocean View",
+                 "Muong Thanh", "F.Home", "Blooming Tower"]
+        lids = []
+        for i, name in enumerate(names):          # oldest first
+            self.clock.advance(3600)
+            lids.append(self.home(uid, building=name, floor=10 + i))
+        self.clock.advance(3600)
+        draft = self.home(uid, building="Vinpearl", floor=20, status="draft")
+        theirs = self.home(other, building="Azura", floor=12)
+        before = self.snapshot(uid)
+        mark = await self.notice(uid, "Cho thuê rồi nhé")
+        self.assert_no_new_post(uid, before)
+        offered = self.ids_offered(lids + [draft, theirs], mark)
+        newest = [r["id"] for r in db.list_broker_listings(
+            uid, limit=5, statuses=["submitted"])]
+        self.assertEqual(len(newest), 5)
+        self.assertEqual(offered, set(newest), "want exactly the 5 newest live homes")
+        self.assertTrue(self.offers_list(mark), "no way to the full list")
+        await self.tap_home(uid, newest[-1], mark, max_taps=2)
+        self.assertEqual(self.snapshot(uid)[newest[0]], "submitted")
 
     async def test_no_home_fits_says_so_and_offers_the_list(self):
         """Red on main (new-post basket). The broker owns only a Hiyori home: nothing is offered
