@@ -166,7 +166,8 @@ def _photo_boundary():
         return f"photos/{file_id}.jpg"
 
     def fake_get(file_path, *_a, **_k):
-        return _r._jpeg_flat(seed=file_path)
+        from scripts.e2e.fake_telegram import rid_photo_bytes
+        return rid_photo_bytes(file_path)
     with patch.object(photos, "_get_file_path", fake_path), patch.object(photos, "_download_file", fake_get),             patch.object(photos, "R2_ENABLED", False):
         yield
 

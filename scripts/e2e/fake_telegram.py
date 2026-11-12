@@ -3,6 +3,7 @@ import asyncio
 from contextlib import contextmanager
 import datetime
 import heapq
+import os
 import random
 import sys
 import weakref
@@ -346,18 +347,47 @@ class RenterBotLayer(BotLayer):
         self.contexts.clear()
 
 
+_RID = {"photos": None, "taken": {}, "by_key": {}}
+
+
+def _rid_pool():
+    """Danh sách ảnh thật RID (manifest) + thư mục ảnh. Thư mục: E2E_RID_PHOTOS, mặc định photos/ repo chính."""
+    if _RID["photos"] is None:
+        import json
+        man = os.path.join(os.path.dirname(__file__), "fixtures", "rid_photo_manifest.json")
+        _RID["photos"] = json.load(open(man, encoding="utf-8"))["photos"]
+        _RID["dir"] = os.environ.get("E2E_RID_PHOTOS") or r"D:\TrueNest\TrueNestAssistant\photos"
+    return _RID["photos"], _RID["dir"]
+
+
+def rid_photo_bytes(key):
+    """Ảnh THẬT của tin RID cho một file_id/file_path: tất định trong một lần chạy (cùng key -> cùng ảnh),
+    key khác nhau -> ảnh khác nhau (không hai key chung một ảnh, nên băm ảnh phân biệt được như đời thật)."""
+    import hashlib
+    pool, folder = _rid_pool()
+    key = os.path.splitext(os.path.basename(str(key)))[0] if str(key).startswith("photos/") else str(key)
+    if key not in _RID["by_key"]:
+        idx = int(hashlib.sha256(key.encode()).hexdigest(), 16) % len(pool)
+        while idx in _RID["taken"]:
+            idx = (idx + 1) % len(pool)
+        _RID["taken"][idx] = key
+        _RID["by_key"][key] = idx
+    with open(os.path.join(folder, pool[_RID["by_key"][key]]["file"]), "rb") as f:
+        return f.read()
+
+
 def install_photo_boundary():
     """Giả ranh mạng Telegram cho ảnh (getFile + tải tệp): không gọi api.telegram.org.
 
-    Ảnh phẳng cố định theo file_id/file_path, nên số tin và băm ảnh ổn định giữa các lần chạy.
+    Ảnh trả về là ảnh thật của tin RID (xem rid_photo_bytes), không phải ảnh phẳng: ảnh phẳng có dhash
+    toàn 0 nên bot coi mọi ảnh là một (db/listing_dupupdate.py:332 hamming<=5) và Q6 Q7 Q35 Q41 F5 hỏng.
     Gọi lại nhiều lần vẫn an toàn (chỉ gán hai hàm)."""
     import photos
-    from scripts.e2e.scenarios.r import _jpeg_flat
 
     def fake_path(file_id, *_a, **_k):
         return f"photos/{file_id}.jpg"
 
     def fake_get(file_path, *_a, **_k):
-        return _jpeg_flat(seed=file_path)
+        return rid_photo_bytes(file_path)
     photos._get_file_path = fake_path
     photos._download_file = fake_get
