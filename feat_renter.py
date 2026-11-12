@@ -12,6 +12,7 @@ from telegram.ext import (Application, CallbackQueryHandler, CommandHandler,
                           MessageHandler, filters)
 
 from db import get_listing, renter, vntime
+import broker_review
 import demand_ai
 import market_cells
 import offtopic
@@ -228,6 +229,38 @@ def debrief_ask_content(uid, request_id, viewing_id, lang, now):
             [InlineKeyboardButton(text.get("debrief_verdict_may_close", lang), callback_data=f"rb:dv:{tail}:{home['key']}:m"),
              InlineKeyboardButton(text.get("debrief_verdict_not_viewed", lang), callback_data=f"rb:dv:{tail}:{home['key']}:n")]]
     return body, InlineKeyboardMarkup(rows)
+
+
+def review_ask_content(uid, request_id, viewing_id, lang, now):
+    """B8: the 1-5 star question for the broker of one viewing, or None when it is not due (broker_review.due)."""
+    stamp = now.timestamp() if hasattr(now, "timestamp") else float(now)
+    if not viewing_id or not broker_review.is_due(viewing_id, stamp):
+        return None
+    info = broker_review.info(viewing_id)
+    if not info or info["request_id"] != request_id:
+        return None
+    at = dt.datetime.fromtimestamp(float(info["slot_at"]), dt.timezone(dt.timedelta(hours=7))).strftime("%H:%M %d/%m")
+    tail = _rid_tail(request_id)
+    base = f"rb:rv:{tail}:{viewing_id}:"
+    rows = [[InlineKeyboardButton(f"{n}★", callback_data=base + str(n)) for n in range(1, 6)],
+            [InlineKeyboardButton(text.get("review_skip", lang), callback_data=base + "s")]]
+    return text.get("review_ask", lang, broker=info["broker_name"], at=at), InlineKeyboardMarkup(rows)
+
+
+def review_chip_content(uid, request_id, viewing_id, lang):
+    """B8 step 2: the eight optional chips (a tap switches one on or off) and [Send]."""
+    saved = broker_review.get(uid, request_id, viewing_id)
+    if not saved or saved["stars"] is None:
+        return None
+    tail = _rid_tail(request_id)
+    labels = []
+    for index, code in enumerate(broker_review.REVIEW_TAGS):
+        label = text.get("review_tag_" + code, lang)
+        labels.append(InlineKeyboardButton(("✓ " if code in saved["tags"] else "") + label,
+                                           callback_data=f"rb:rt:{tail}:{viewing_id}:{index}"))
+    rows = [labels[index:index + 2] for index in range(0, len(labels), 2)]
+    rows.append([InlineKeyboardButton(text.get("review_send", lang), callback_data=f"rb:rx:{tail}:{viewing_id}")])
+    return text.get("review_optional", lang), InlineKeyboardMarkup(rows)
 
 
 def _debrief_optional(uid, request_id, home_key, lang):
@@ -736,6 +769,42 @@ async def on_callback(update, context):
         await query.answer()
         content = renter_prep.build_texts(lang, "callback:prep_questions")
         return await _reply(update, content["body"])
+    if action in ("rv", "rt", "rx"):
+        # B8: rate the broker of a viewing. Every rule is in broker_review (bot = web); this only draws the buttons.
+        tail, _sep, remainder = rest.partition(":")
+        rid = "rr:" + tail
+        request = renter.get_request(rid)
+        lang = _lang(update, request=request)
+        if not request or request["renter_telegram_id"] != uid or not remainder:
+            return await _stale(query, lang)
+        viewing_id, _sep, value = remainder.rpartition(":")
+        if action == "rv":
+            if value != "s" and value not in ("1", "2", "3", "4", "5"):
+                return await _stale(query, lang)
+            body, status = broker_review.record_stars(
+                uid, rid, viewing_id, None if value == "s" else int(value), "bot", now.timestamp())
+            if status == 409 and body.get("already"):
+                await query.answer()
+                return await _edit(query, text.get("review_thanks", lang), None)
+            if status != 200:
+                return await _stale(query, lang)
+            await query.answer()
+            content = None if value == "s" else review_chip_content(uid, rid, viewing_id, lang)
+            return await _edit(query, *(content or (text.get("review_thanks", lang), None)))
+        if action == "rt":
+            codes = broker_review.REVIEW_TAGS
+            if not value.isdigit() or int(value) >= len(codes):
+                return await _stale(query, lang)
+            _body, status = broker_review.toggle_tag(uid, rid, viewing_id, codes[int(value)], now.timestamp())
+            content = review_chip_content(uid, rid, viewing_id, lang) if status == 200 else None
+            if not content:
+                return await _stale(query, lang)
+            await query.answer()
+            return await _edit(query, *content)
+        if not broker_review.get(uid, rid, remainder):
+            return await _stale(query, lang)
+        await query.answer()
+        return await _edit(query, text.get("review_thanks", lang), None)
     if action in ("dv", "dr", "dt", "dn", "ds", "dx", "dm"):
         parts = rest.split(":")
         if not parts:
@@ -765,7 +834,9 @@ async def on_callback(update, context):
             if status != 200:
                 return await _stale(query, lang)
             await query.answer()
-            return await _edit(query, text.get("debrief_thanks", lang))
+            saved = renter_debrief.answer(uid, rid, parts[1])
+            ask = review_ask_content(uid, rid, saved["viewing_id"], lang, now) if saved else None
+            return await _edit(query, text.get("debrief_thanks", lang), ask[1] if ask else None)
         if action == "dn":
             viewing_id = ":".join(parts[1:])
             content = debrief_ask_content(uid, rid, viewing_id, lang, now)

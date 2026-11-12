@@ -26,6 +26,43 @@ def get_settings_api(broker_id, signed=True):
     return {"groups": groups, "audit": settings.history(20), "cache_seconds": settings.CACHE_SECONDS}, 200
 
 
+def _days(value):
+    """?days=N (default 90; "all" or 0 = no limit)."""
+    if value in (None, ""):
+        return 90
+    if str(value).lower() == "all":
+        return None
+    try:
+        days = int(value)
+    except (TypeError, ValueError):
+        return 90
+    return days if days > 0 else None
+
+
+def get_reviews_api(broker_id, days=None, signed=True):
+    """GET /api/admin/reviews[?days=N] -> {"brokers": [one row per broker]} (B8; internal, admin only)."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    import broker_review
+    return broker_review.admin_summary(_days(days)), 200
+
+
+def get_review_detail_api(broker_id, target, days=None, signed=True):
+    """GET /api/admin/reviews/{broker}[?days=N] -> {"reviews": [...]} without the renter's identity."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    try:
+        target = int(target)
+    except (TypeError, ValueError):
+        return {"error": "not_found"}, 404
+    import broker_review
+    return broker_review.admin_detail(target, _days(days)), 200
+
+
 def put_setting_api(broker_id, body, signed=True):
     """PUT /api/admin/settings {"key", "value"} or {"key", "reset": true}."""
     if not signed:                      # the ?demo=1 shortcut never reaches the admin settings

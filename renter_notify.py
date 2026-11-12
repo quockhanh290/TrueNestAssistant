@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from db.core import connect, _now
 from db import renter
 import renter_offers
+import broker_review
 import renter_kept
 import renter_prep
 
@@ -240,7 +241,7 @@ def plan(now, path=None):
     return made
 
 
-NOTICE_PRIORITY = {"notice:viewing_changed": 0, "notice:debrief_ask": 0, "notice:debrief_done": 0,
+NOTICE_PRIORITY = {"notice:viewing_changed": 0, "notice:debrief_ask": 0, "notice:debrief_done": 0, broker_review.ASK_KIND: 1,
                    "notice:deal_check": 0, "notice:followup_remind": 0, "notice:followup_movein": 0,
                    renter_prep.EVENING_KIND: 0, renter_prep.SOON_KIND: 0,
                    "notice:booked": 1,
@@ -249,8 +250,9 @@ NOTICE_PRIORITY = {"notice:viewing_changed": 0, "notice:debrief_ask": 0, "notice
 
 DEAL_CHECK_KIND = "notice:deal_check"      # DEAL30 D8
 DEAL_CHECK_GAP_S = 3 * 3600                # DEAL30 D9: not within 3 hours after a message sent to the same renter
+REVIEW_ASK_KIND = broker_review.ASK_KIND      # B8
 ENDED_KINDS = ("notice:expired", renter_kept.KEEP_ASK_KIND, DEAL_CHECK_KIND,
-               "notice:followup_movein")
+               "notice:followup_movein", broker_review.ASK_KIND)
 
 
 def queue_deal_check(request_id, listing_id, path=None):
@@ -364,6 +366,9 @@ def _still_due(conn, row, request, now):
         if kind == "notice:debrief_remind" and conn.execute(
                 "SELECT 1 FROM renter_debrief WHERE viewing_id=? LIMIT 1",
                 (payload.get("viewing_id"),)).fetchone():
+            return False
+    if kind == broker_review.ASK_KIND:   # B8
+        if not broker_review.due(conn, json.loads(row["payload"] or "{}").get("viewing_id"), now):
             return False
     if kind == "notice:debrief_done":
         import renter_debrief

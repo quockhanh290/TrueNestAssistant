@@ -384,6 +384,8 @@ ROUTES = [
           lambda r: api_renter.get_debrief(r.broker, r.p["request"]), role="renter"),
     Route("POST", "/api/renter/debrief/{request}",
           lambda r: api_renter.post_debrief(r.broker, r.p["request"], r.body), role="renter"),
+    Route("POST", "/api/renter/review/{request}",
+          lambda r: api_renter.post_review(r.broker, r.p["request"], r.body), role="renter"),
     Route("GET", "/api/renter/deal-check/{request}/{home}",
           lambda r: api_renter.get_deal_check(r.broker, r.p["request"], r.p["home"]), role="renter"),
     Route("POST", "/api/renter/deal-check/{request}/{home}",
@@ -572,6 +574,10 @@ ROUTES = [
           r.broker, r.body.get("tier"))),
     Route("PUT", "/api/admin/pilot-mode", lambda r: api2.set_pilot_mode_api(
           r.broker, r.body.get("enabled"))),
+    Route("GET", "/api/admin/reviews", lambda r: api_admin.get_reviews_api(
+          r.broker, r.q.get("days"), bool(r.auth_user))),
+    Route("GET", "/api/admin/reviews/{entry}", lambda r: api_admin.get_review_detail_api(
+          r.broker, r.p["entry"], r.q.get("days"), bool(r.auth_user))),
     Route("GET", "/api/admin/settings", lambda r: api_admin.get_settings_api(r.broker, bool(r.auth_user))),
     Route("PUT", "/api/admin/settings", lambda r: api_admin.put_setting_api(r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/premium/status", lambda r: api2.premium_status_api(r.broker)),

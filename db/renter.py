@@ -167,6 +167,20 @@ def migrate(path=None):
             how TEXT NOT NULL CHECK(how IN ('done','reason','auto','partial','none'))
         );
 
+        CREATE TABLE IF NOT EXISTS renter_broker_review (
+            viewing_id TEXT PRIMARY KEY,
+            request_id TEXT NOT NULL REFERENCES renter_requests(id),
+            broker_id INTEGER NOT NULL,
+            stars INTEGER CHECK(stars IS NULL OR stars BETWEEN 1 AND 5),
+            tags TEXT NOT NULL DEFAULT '[]',
+            source TEXT NOT NULL CHECK(source IN ('bot','web')),
+            created_at REAL NOT NULL,
+            updated_at REAL NOT NULL,
+            CHECK(stars IS NOT NULL OR tags = '[]')
+        );
+        CREATE INDEX IF NOT EXISTS idx_renter_broker_review_broker
+            ON renter_broker_review(broker_id, created_at);
+
         CREATE TABLE IF NOT EXISTS renter_home_states (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             request_id TEXT NOT NULL,

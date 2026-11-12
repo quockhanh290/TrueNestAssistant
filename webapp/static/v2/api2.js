@@ -177,6 +177,9 @@
     setPilotMode: function (enabled) { return request('PUT', '/api/admin/pilot-mode', null, { enabled: !!enabled }); },
     /** GET /api/admin/settings -> { groups:[{id,label_vi,items[]}], audit[], cache_seconds } (chỉ admin; người khác 403). */
     adminSettings: function () { return request('GET', '/api/admin/settings'); },
+    /** B8: GET /api/admin/reviews?days=N -> { brokers[] }; GET /api/admin/reviews/<broker>?days=N -> { reviews[] } (admin only). */
+    adminReviews: function (days) { return request('GET', '/api/admin/reviews', days ? { days: days } : null); },
+    adminReview: function (broker, days) { return request('GET', '/api/admin/reviews/' + seg(broker), days ? { days: days } : null); },
     /** PUT /api/admin/settings { key, value } -> { key, old, new, changed }. */
     putAdminSetting: function (key, value) { return request('PUT', '/api/admin/settings', null, { key: key, value: value }); },
     /** PUT /api/admin/settings { key, reset:true } -> về mặc định. */
@@ -361,6 +364,8 @@
     saveRenterKept: function (id, choice) { return request('POST', '/api/renter/kept/' + seg(id), null, { choice: choice }); },
     renterDebrief: function (id) { return request('GET', '/api/renter/debrief/' + seg(id)); },
     saveRenterDebrief: function (id, body) { return request('POST', '/api/renter/debrief/' + seg(id), null, body); },
+    /** B8: POST /api/renter/review/<id> { viewing, stars: 1..5 | null, tags[] } (internal rating of the broker). */
+    saveRenterReview: function (id, body) { return request('POST', '/api/renter/review/' + seg(id), null, body); },
     renterDealCheck: function (id, home) { return request('GET', '/api/renter/deal-check/' + seg(id) + '/' + seg(home)); },
     saveRenterDealCheck: function (id, home, answer) { return request('POST', '/api/renter/deal-check/' + seg(id) + '/' + seg(home), null, { answer: answer }); },
     saveRenterFollowup: function (id, body) { return request('POST', '/api/renter/followup/' + seg(id), null, body); },

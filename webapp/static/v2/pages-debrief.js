@@ -197,7 +197,57 @@
           UI.esc(home.title || line.text) + '</strong><span class="debrief-meta">' + UI.esc(detail || '') + '</span></span><span class="debrief-srow__side"><span class="debrief-srow__price">' +
           UI.esc(home.price_text || '') + '</span>' + verdictChip(line.verdict) + '</span></div>';
       }).join('');
-      shell('ready', '<div class="debrief-pagehead"><h1>' + UI.esc(t('debrief_done')) + '</h1><p>' + UI.esc(t('debrief_done_count', { n: allHomes().length })) + '</p></div><div class="debrief-summary">' + rowsHtml + '</div>');
+      shell('ready', '<div class="debrief-pagehead"><h1>' + UI.esc(t('debrief_done')) + '</h1><p>' + UI.esc(t('debrief_done_count', { n: allHomes().length })) + '</p></div><div class="debrief-summary">' + rowsHtml + '</div>' + reviewCard());
+      bindReview();
+    }
+    /* B8: rate the broker of a viewing (internal only), a card under the summary. Rules and the one-answer lock are server side (broker_review). */
+    var reviewDraft = null, reviewGone = {}, REVIEW_CODES = ['on_time', 'as_described', 'helpful', 'no_pressure', 'late', 'not_as_described', 'pushy_deposit', 'extra_fees'];
+    function reviewList() { return (data && data.review_due || []).filter(function (item) { return !reviewGone[item.viewing]; }); }
+    function reviewCard() {
+      var item = reviewList()[0]; if (!item) return '';
+      if (!reviewDraft || reviewDraft.viewing !== item.viewing) reviewDraft = { viewing: item.viewing, stars: null, tags: [] };
+      var at = new Date(Number(item.slot_at) * 1000).toLocaleString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23' });
+      var stars = [1, 2, 3, 4, 5].map(function (n) {
+        return '<button type="button" class="debrief-chip' + (reviewDraft.stars === n ? ' is-on' : '') + '" data-star="' + n + '" aria-label="' + n + '★">' + n + '★</button>';
+      }).join('');
+      var chips = REVIEW_CODES.map(function (code) {
+        return '<button type="button" class="debrief-chip' + (reviewDraft.tags.indexOf(code) >= 0 ? ' is-on' : '') + '" data-rtag="' + code + '">' + UI.esc(t('review_tag_' + code)) + '</button>';
+      }).join('');
+      return '<section class="debrief-group" data-review-step><h2>' + UI.esc(t('review_ask', { broker: item.broker_name, at: at })) + '</h2>' +
+        '<div class="debrief-chips" data-review-stars>' + stars + '</div><p class="debrief-hint">' + UI.esc(t('review_optional')) + '</p>' +
+        '<div class="debrief-chips" data-review-chips>' + chips + '</div>' +
+        '<div class="debrief-chips"><button type="button" class="btn btn--primary" data-review-send>' + UI.esc(t('review_send')) + '</button>' +
+        '<button type="button" class="debrief-chip" data-review-skip>' + UI.esc(t('review_skip')) + '</button></div></section>';
+    }
+    function bindReview() {
+      var q = function (sel) { return Array.prototype.slice.call(ctx.el.querySelectorAll(sel)); };
+      q('[data-star]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          reviewDraft.stars = Number(button.getAttribute('data-star')); PF.haptic.select();
+          q('[data-star]').forEach(function (other) { other.classList.toggle('is-on', other === button); });
+        });
+      });
+      q('[data-rtag]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          var code = button.getAttribute('data-rtag'), at2 = reviewDraft.tags.indexOf(code);
+          if (at2 >= 0) reviewDraft.tags.splice(at2, 1); else reviewDraft.tags.push(code);
+          PF.haptic.select(); button.classList.toggle('is-on', at2 < 0);
+        });
+      });
+      q('[data-review-send]').forEach(function (button) { button.addEventListener('click', function () { sendReview(false); }); });
+      q('[data-review-skip]').forEach(function (button) { button.addEventListener('click', function () { sendReview(true); }); });
+    }
+    function sendReview(skip) {
+      if (!reviewDraft || saving || (!skip && !reviewDraft.stars)) { PF.haptic.error(); return; }
+      var viewing = reviewDraft.viewing;
+      saving = true;
+      API.saveRenterReview(ctx.params.id, { viewing: viewing, stars: skip ? null : reviewDraft.stars, tags: skip ? [] : reviewDraft.tags }).then(function () {
+        if (!alive) return; reviewGone[viewing] = true; saving = false; reviewDraft = null; if (!skip) UI.toast(t('review_thanks')); paintSummary();
+      }, function (error) {
+        if (!alive) return;
+        if (error && error.status === 409) { reviewGone[viewing] = true; saving = false; reviewDraft = null; paintSummary(); return; }   /* already rated or expired: nothing to ask */
+        failSave(error);
+      });
     }
     function paint() {
       if (!data || !(data.viewings || []).length) { mode = 'empty'; shell('empty', center(t('debrief_empty'), t('debrief_empty_body'), false, 'eye')); return; }

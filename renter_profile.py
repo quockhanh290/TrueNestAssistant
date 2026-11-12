@@ -3,6 +3,7 @@ from contextlib import closing
 
 from db import renter, renter_ended
 from db.core import connect, _now
+import broker_review
 import renter_hub
 import renter_kept
 import renter_rules
@@ -126,6 +127,7 @@ def delete(tg_id, now=None, path=None):
         conn.execute(f"DELETE FROM renter_suggestion_pages WHERE request_id IN ({marks})", request_ids)
         conn.execute(f"UPDATE renter_debrief SET tags='[]',reason=NULL,note=NULL WHERE request_id IN ({marks})",
                      request_ids)
+        broker_review.clear_tags_for(conn, request_ids)  # B8 Q3: keep stars + broker + date, drop the chips
         conn.execute(f"UPDATE renter_contact_intents SET confirmed_contact=NULL WHERE request_id IN ({marks})",
                      request_ids)
         conn.execute("DELETE FROM renter_message_queue WHERE renter_telegram_id=?", (tg_id,))

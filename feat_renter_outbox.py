@@ -60,6 +60,10 @@ def _content(row, request):
         from feat_renter import debrief_ask_content
         return debrief_ask_content(
             request["renter_telegram_id"], request["id"], payload.get("viewing_id"), lang, _now())
+    if kind == renter_notify.REVIEW_ASK_KIND:
+        from feat_renter import review_ask_content
+        return review_ask_content(
+            request["renter_telegram_id"], request["id"], payload.get("viewing_id"), lang, _now())
     if kind in ("notice:followup_remind", "notice:followup_movein"):
         from db import renter
         from feat_renter import followup_content

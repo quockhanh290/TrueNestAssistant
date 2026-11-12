@@ -199,7 +199,9 @@
       });
       return UI.sec('Tổng quan') + sum + UI.sec('Cấu hình') + UI.rows(groupRows) +
         '<p class="adm-note">Bot và mini app dùng giá trị mới trong vài giây, không cần khởi động lại. Token, khoá API và ID chat vẫn ở tệp .env.</p>' +
-        UI.sec('Nhật ký') + UI.rows([UI.row({ to: '/admin/log', icon: 'clock', label: 'Nhật ký thay đổi', sub: 'Ai đổi gì, khi nào' })]);
+        UI.sec('Nhật ký') + UI.rows([UI.row({ to: '/admin/log', icon: 'clock', label: 'Nhật ký thay đổi', sub: 'Ai đổi gì, khi nào' })]) +
+        UI.sec('Đánh giá') + UI.rows(['<a class="tn-row tn-row--icon" href="/v2/admin/reviews" data-go="/admin/reviews"><span class="tn-row__icon" aria-hidden="true">' + ic('users') +
+          '</span><span class="tn-row__lb">Đánh giá môi giới<span class="tn-row__sub">Khách chấm sau buổi xem, chỉ nội bộ</span></span><span class="tn-row__chev">' + UI.ICON.chevron(16) + '</span></a>']);
     }, { what: 'cấu hình', skeleton: skeleton(), errorHtml: errorHtml });
     return { buttons: function () { return {}; } };
   });
@@ -219,6 +221,68 @@
           '<span class="tn-row__val adm-row-value">' + esc(l.change) + '</span></div>';
       }));
     }, { what: 'nhật ký', skeleton: skeleton(), errorHtml: errorHtml });
+    return { buttons: function () { return {}; } };
+  });
+
+  /* ---------- B8: /admin/reviews (khách đánh giá môi giới sau buổi xem; chỉ admin, môi giới không thấy) ---------- */
+  var REVIEW_TAG = { on_time: 'Đúng giờ', as_described: 'Căn đúng như mô tả', helpful: 'Nhiệt tình, trả lời rõ', no_pressure: 'Không ép',
+    late: 'Đến muộn / vội', not_as_described: 'Căn khác mô tả', pushy_deposit: 'Ép đặt cọc', extra_fees: 'Đòi thêm phí' };
+  var REVIEW_DAYS = [['30', '30 ngày'], ['90', '90 ngày'], ['all', 'Tất cả']];
+  function tagText(list) {
+    return (list || []).map(function (t) { return (REVIEW_TAG[t.tag] || t.tag) + ' ×' + t.n; }).join(', ');
+  }
+  function starText(avg) { return avg == null ? '—' : String(avg.toFixed(1)).replace('.', ',') + '★'; }
+  function reviewRow(b) {
+    var lines = [];
+    if (b.bad_tags && b.bad_tags.length) lines.push('Chưa tốt: ' + tagText(b.bad_tags));
+    if (b.good_tags && b.good_tags.length) lines.push('Tốt: ' + tagText(b.good_tags));
+    if (b.moved) lines.push('MG huỷ/dời: ' + b.moved);
+    if (b.skipped) lines.push('Bỏ qua: ' + b.skipped);
+    return UI.row({ to: '/admin/reviews/' + b.broker_id, avatar: b.name || 'MG', label: (b.name || 'Môi giới') + (b.test_account ? ' · tài khoản thử' : ''),
+      sub: lines.join(' · ') || 'Chưa có chip', val: starText(b.avg) + ' · ' + b.n });
+  }
+  App.route('/admin/reviews', 'Đánh giá môi giới', function (ctx) {
+    var days = '90';
+    ctx.el.innerHTML = UI.tnPage('Đánh giá môi giới', '<div class="seg adm-seg" role="radiogroup" data-review-days></div><div data-admin-reviews></div>');
+    var box = ctx.el.querySelector('[data-admin-reviews]'), bar = ctx.el.querySelector('[data-review-days]');
+    function paintBar() {
+      bar.innerHTML = REVIEW_DAYS.map(function (d) {
+        return '<button type="button" role="radio" data-days="' + d[0] + '" aria-pressed="' + (d[0] === days) + '">' + esc(d[1]) + '</button>';
+      }).join('');
+    }
+    function load() {
+      paintBar();
+      UI.load(box, function () { return API.adminReviews(days); }, function (data) {
+        var list = data.brokers || [];
+        if (!list.length) return blockMsg('doc', 'Chưa có đánh giá nào', 'Khách chấm sau buổi xem sẽ hiện ở đây. Môi giới không thấy.', false);
+        var enough = list.filter(function (b) { return b.enough; }), few = list.filter(function (b) { return !b.enough; });
+        return (enough.length ? UI.sec('Từ 3 đánh giá') + UI.rows(enough.map(reviewRow)) : '') +
+          (few.length ? UI.sec('Chưa đủ dữ liệu') + UI.rows(few.map(reviewRow)) : '') +
+          '<p class="adm-note">Chỉ để Khanh xem. Chưa ảnh hưởng xếp hạng hay ghép căn.</p>';
+      }, { what: 'đánh giá', skeleton: skeleton(), errorHtml: errorHtml });
+    }
+    bar.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-days]'); if (!b) return;
+      PF.haptic.select(); days = b.getAttribute('data-days'); load();
+    });
+    load();
+    return { buttons: function () { return {}; } };
+  });
+
+  App.route('/admin/reviews/:broker', 'Đánh giá môi giới', function (ctx) {
+    ctx.el.innerHTML = UI.tnPage('Đánh giá môi giới', '<div data-admin-review-one></div>');
+    var box = ctx.el.querySelector('[data-admin-review-one]');
+    UI.load(box, function () { return API.adminReview(ctx.params.broker, '90'); }, function (data) {
+      if (ctx.setTitle && data.name) ctx.setTitle(data.name);
+      var list = data.reviews || [];
+      if (!list.length) return blockMsg('doc', 'Chưa có đánh giá nào', 'Chưa có khách nào chấm môi giới này trong 90 ngày qua.', false);
+      return UI.sec(list.length + ' đánh giá') + UI.rows(list.map(function (r) {
+        var tags = (r.tags || []).map(function (t) { return REVIEW_TAG[t] || t; }).join(', ');
+        var homes = r.homes_seen ? r.homes_seen + ' căn đã xem' : '';
+        return UI.row({ plain: true, label: whenText(r.slot_at || r.created_at),
+          sub: [tags, homes].filter(Boolean).join(' · ') || 'Không chọn chip', val: r.stars == null ? 'Bỏ qua' : r.stars + '★' });
+      }));
+    }, { what: 'đánh giá', skeleton: skeleton(), errorHtml: errorHtml });
     return { buttons: function () { return {}; } };
   });
 

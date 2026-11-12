@@ -3,6 +3,7 @@
 import renter_rules
 import renter_offers
 import renter_schedule
+import broker_review
 import renter_debrief
 import renter_deal_screen
 import renter_kept
@@ -190,6 +191,15 @@ def post_debrief(tg_id, request_id, body, now=None):
         tg_id, request_id, body.get("home"), body.get("verdict"),
         tags=body.get("tags", ()), reason=body.get("reason"), note=body.get("note"),
         now=_now() if now is None else now, finish=finish)
+
+
+def post_review(tg_id, request_id, body, now=None):
+    """B8: POST /api/renter/review/{request} {"viewing", "stars": 1..5 | null, "tags": [codes]}. Free text is ignored."""
+    if not isinstance(body, dict):
+        return {"error": "bad_field", "reason": "Dữ liệu đánh giá không hợp lệ"}, 400
+    return broker_review.record_stars(
+        tg_id, request_id, body.get("viewing"), body.get("stars"), "web", _now() if now is None else now,
+        tags=body.get("tags", ()))
 
 
 def get_deal_check(tg_id, request_id, home_key, now=None):

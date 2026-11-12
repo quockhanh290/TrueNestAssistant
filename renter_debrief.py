@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from db.core import connect, _now
 from db import renter
 import offtopic
+import broker_review
 import renter_offers
 import renter_rules
 import renter_text
@@ -216,12 +217,14 @@ def page(tg_id, request_id, now=None, path=None):
                     for view in grouped for home in view["homes"] if not home["verdict"]), None)
         public_texts = {kind: renter_text._TEXT[lang][kind] for kind in renter_text.DEBRIEF_KINDS}
         public_texts.update(_labels(lang))
+        public_texts.update(broker_review.texts(lang))
         return {"lang": lang,
                 "viewings": [{**{key: value for key, value in view.items() if key != "viewing_id"},
                                "closed": view["viewing_id"] in closed_ids}
                               for view in grouped], "next": nxt, "done": done,
                 "finished": finished(conn, request_id, now),
-                "summary": summary_lines(flat, lang), "texts": public_texts}
+                "summary": summary_lines(flat, lang), "texts": public_texts,
+                "review_due": broker_review.pending(conn, request_id, now)}
 
 
 def _resolve_home(conn, request_id, home_key):
@@ -288,6 +291,10 @@ def _close(conn, request, viewing_id, broker_id, slot_at, now, how):
         queue_now = min(float(now), float(_now()))
         renter_notify._add(conn, request, "notice:debrief_done", request["id"],
                            {"tap": how in ("done", "reason", "auto")}, queue_now)
+    if how in ("auto", "partial") and broker_review.due(conn, viewing_id, now):
+        import renter_notify  # B8 Q2: ONE separate question when nobody tapped Xong, never repeated
+        renter_notify._add(conn, request, broker_review.ASK_KIND, viewing_id, {"viewing_id": viewing_id},
+                           min(float(now), float(_now())))
     return True
 
 
