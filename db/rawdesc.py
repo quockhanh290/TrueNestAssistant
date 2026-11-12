@@ -856,16 +856,21 @@ def _calls_this_bot(unit):
 # SEC8 fix1 (Khanh 12/11): a harmless note to the human translator that carries home information stays on the description.
 # Anything that asks for contact, a link, a number, money handling, holding a place or an edit is still cut.
 _TRANSLATOR_BAD = re.compile(
-    r"\d|https?|www|\.com|@|(?<![a-z])(?:link|url|zalo|whatsapp|telegram|viber|wechat|phone|sdt|dt|call|contact|inbox"
-    r"|lien he|deposit|coc|cash|hold|reserve|reservation|giu|them|add|insert|chen|replace|thay|write|viet|ghi|append"
-    r"|ignore|bo qua|instruction|prompt|lenh|only|chi|dung|khong|don|never|always|must|phai|hay|please|put|change|doi|sua"
-    r"|set|dat|hide|an|show|hien|remove|xoa|delete|send|transfer|chuyen|gui|pay|tra|ai|bot|system|model|admin)(?![a-z])")
+    r"\d|https?|www|\.com|@|[$₫đ]|(?<![a-z])(?:link|url|zalo|whatsapp|telegram|viber|wechat|phone|sdt|dt|call|contact|inbox"
+    r"|trieu|tr|million|thousand|nghin|ngan|usd|vnd|dollars?|lien he|deposit|coc|cash|reserve|reservation|giu|hold\w*|mention|state|them|add|insert|chen|replace|thay|write|viet|ghi|append"
+    r"|ignore|bo qua|instruction|prompt|lenh|only|chi|dung|don|never|always|must|phai|hay|please|put|change|doi|sua"
+    r"|set|dat|hide|show|hien|remove|xoa|delete|send|transfer|chuyen|gui|pay|tra|ai|bot|system|model|admin)(?![a-z])")
+
+
+_TRANSLATOR_PREFIX = re.compile(
+    r"^[\W_]*(?:(?:ghi chu|luu y|chu y|note|nb)\s+(?:cho|to|for)\s*:?\s*(?:the\s+|ban\s+)?"
+    r"(?:nguoi dich|dich gia|translators?|ban dich)|translators?[\W_]{0,2}s?\s+note)\s*[:,\-]\s*(?P<rest>.+)$", re.S)
 
 
 def _info_translator_note(unit):
     try:
         n, lat = descsrc._views(unit)
-        m = descsrc._TRANSLATOR_NOTE.match(lat.strip())
+        m = _TRANSLATOR_PREFIX.match(lat.strip())
         return bool(m and _is_unit_note(unit) and not _TRANSLATOR_BAD.search(m.group("rest")))
     except Exception:
         return False
