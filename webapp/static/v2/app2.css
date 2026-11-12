@@ -903,7 +903,7 @@ button.tn-cr { width: 100%; border: 0; background: none; text-align: left; font:
 .tn-photo-picker{position:relative}.tn-photo-picker__input{left:0;top:0}
 
 /* DUPCMP 12/11: compare on the spot (Tin trùng) */
-.dc-pick{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 2px;scroll-snap-type:x proximity;scrollbar-width:none}
+.dc-pick{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 2px;scroll-snap-type:x proximity;scroll-padding-inline:16px;scrollbar-width:none}
 .dc-pick::-webkit-scrollbar{display:none}
 .dc-pick__h{padding:10px 16px 0;font:var(--t-meta);color:var(--c-muted)}
 .dc-chip{flex:none;scroll-snap-align:start;min-width:132px;max-width:168px;text-align:left;border:2px solid var(--c-border);background:var(--c-surface);color:var(--c-text);border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;gap:1px;font:var(--t-quiet)}
