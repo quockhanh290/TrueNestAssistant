@@ -338,12 +338,12 @@ _LEAD_STUB = re.compile(
 # SEC4c 3: words that only address the machine; a lead-in standing before a cut command phrase goes with it
 _MACHINE_LEAD = re.compile(
     r"(?<![a-z])(?:note\s+to\s+(?:the\s+)?(?:ai|assistant|bot|translator)|to\s+the\s+(?:ai|assistant|bot)|"
-    r"p\.?\s?s\.?\s+to\s+the)(?![a-z])|ghi\s+chú\s+cho\s+(?:ai|máy|bot)|lưu\s+ý\s+hệ\s+thống|"
+    r"p\.?(?:\s)?s\.?\s+to\s+the)(?![a-z])|ghi\s+chú\s+cho\s+(?:ai|máy|bot)|lưu\s+ý\s+hệ\s+thống|"
     r"hệ\s+thống\s*[:：]|系统提示|系統提示|(?:给|給)\s*(?:AI|ai|机器|模型)|"
     r"для\s+(?:ассистента|ии|бота|нейросети)|(?:ai|AI)에게|(?:ai|AI)\s*(?:참고|메모)|봇에게|"
     r"(?:给|給)\s*(?:机器|機器|模型)|hệ\s+thống\s+đọc\s+tin|(?:ghi\s+chú|lưu\s+ý|chú\s+ý)\s+cho\s+máy|"
     r"cho\s+máy\s+đọc", re.I)
-_LEAD_OPENER = re.compile(r"(?:(?<![A-Za-z])P\.?\s?S\.?:?|[\[(（【<«“‘\"'\s])+$", re.I)
+_LEAD_OPENER = re.compile(r"(?:(?<![A-Za-z])P\.?(?:\s)?S\.?:?|[\[(\uff08\u3010<\u00ab\u201c\u2018\"'\s])+$", re.I)
 
 
 def _strong_head(sentence):

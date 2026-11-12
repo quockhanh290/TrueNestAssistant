@@ -63,14 +63,23 @@ def is_work_talk(text):
 
 
 def wants_help_menu(text):
-    """A how-to question (SEC4 7) or work talk (SEC5 2.2) gets the help menu instead of the redirect."""
-    return is_usage_question(text) or is_work_talk(text)
+    """A how-to question (SEC4 7), or work talk (SEC5 2.2) that the intake would otherwise call generic
+    not-rental (a sale ad, a job ad or a search request keeps its own answer), gets the help menu."""
+    if is_usage_question(text):
+        return True
+    if not is_work_talk(text):
+        return False
+    from db import listing_rules
+    kind, reason = listing_parser.intake_verdict(text)
+    if kind != "not_rental" or reason not in GENERIC_REASONS:
+        return False
+    return not listing_rules.search_step_applies(text, kind)
 
 
 def is_offtopic(text, *, forwarded=False, has_photos=False):
     if forwarded or has_photos:
         return False
-    if wants_help_menu(text):
+    if is_usage_question(text) or is_work_talk(text):
         return False
     from db import listing_rules
     kind, reason = listing_parser.intake_verdict(text)
