@@ -13,14 +13,16 @@ from unittest.mock import patch
 
 import db
 from scripts.e2e.fake_telegram import FakeCtx
+from scripts.e2e import rid_data
 from scripts.e2e.scenarios.q import Rig
 
-POST_F = ("Cho thuê căn hộ 2 phòng ngủ 2 WC tại Hải Châu, giá 9.500.000đ/tháng, 65m2, full nội thất. "
-          "Trống ngay. Cho nuôi thú cưng. Cọc 1 tháng. Thuê tối thiểu 6 tháng. Liên hệ 0905111222.")
-POST_F2 = ("Cho thuê căn hộ 3 phòng ngủ 2 WC tại Sơn Trà, giá 14.000.000đ/tháng, 90m2, full nội thất. "
-           "Trống ngay. Cho nuôi thú cưng. Cọc 1 tháng. Thuê tối thiểu 6 tháng. Liên hệ 0905333444.")
-POST_NEW = ("Cho thuê căn hộ 3 phòng ngủ 2 WC tại Sơn Trà, giá 15.000.000đ/tháng, 90m2, full nội thất cao cấp, "
-            "view biển, tầng cao. Trống ngay. Cho nuôi thú cưng. Cọc 1 tháng. Thuê tối thiểu 6 tháng. Liên hệ 0905333444.")
+# Ba bài là tin RID thật (m300 chỉ số 61 / 43 / 58; quận Hải Châu do đoạn bổ sung ghi) + đoạn bổ sung các mục bài #25 còn thiếu
+# (ngày trống, thú cưng, cọc, thuê tối thiểu) để căn đủ thông tin; ba tin khác nhau (SĐT, giá, diện tích).
+_ADD = "\nQuận Hải Châu. 2 WC. Trống ngay. Cho nuôi thú cưng. Cọc 1 tháng. Thuê tối thiểu 6 tháng."
+F_PRICE = 10_000_000   # giá bot đọc được từ POST_F (tin RID ghi 9.999.999 ở đầu, 10.000.000 trong thân)
+POST_F = rid_data.text(61) + _ADD      # căn hộ 2PN Tôn Thất Đạm, 10 triệu (RID: 9.999.999), SĐT giả +84900000183 (đã che)
+POST_F2 = rid_data.text(43) + _ADD     # nhà 3PN Hải Châu 13 triệu
+POST_NEW = rid_data.text(58) + _ADD    # nhà 3PN Hải Châu 20 triệu
 SAVE = "✅ Đúng rồi, lưu tin"
 
 
@@ -277,12 +279,12 @@ def F1(sim):
                 row1 = db.get_listing(l1) if l1 else {}
                 ph = (row1 or {}).get("photos") or []
                 ck.hard(l1 is not None and row1.get("status") == "submitted"
-                        and (row1.get("parsed") or {}).get("price_vnd") == 9_500_000
+                        and (row1.get("parsed") or {}).get("price_vnd") == F_PRICE
                         and (row1.get("parsed") or {}).get("district") == district
                         and len([x for x in ph if x.get("telegram_file_id")]) == 3
                         and len([x for x in ph if x.get("web_url")]) == 3,
-                        f"F1 tiền điều kiện: forward phải ra đúng 1 căn đang đăng 9,5tr, 3 ảnh có web_url; có {l1} {(row1 or {}).get('status')} ảnh={len(ph)}")
-                l2 = mk(sim, building_name="SIM-F-L2", price_vnd=9_500_000, bedrooms=2.0, pet_policy="allowed",
+                        f"F1 tiền điều kiện: forward phải ra đúng 1 căn đang đăng 10tr, 3 ảnh có web_url; có {l1} {(row1 or {}).get('status')} ảnh={len(ph)}")
+                l2 = mk(sim, building_name="SIM-F-L2", price_vnd=F_PRICE, bedrooms=2.0, pet_policy="allowed",
                         available_from="2027-01-15", photos=4)
                 cid = _client_by_bot(r, REQ_VI.format(d=district))
                 cl = db.get_client(cid) if cid else {}
@@ -299,7 +301,7 @@ def F1(sim):
             web_ids, st = _match_ids_web(e, cid)
             ck.hard(st == 200 and l1 in web_ids and l2 in web_ids and web_ids.index(l1) < web_ids.index(l2),
                     f"F1 web gợi ý phải có L1 trước L2: {web_ids}")
-            ck.hard("SIM-F-L2" in card and "9,5tr" in card, f"F1 bot gợi ý phải thấy L2 và giá 9,5tr: {card[:200]!r}")
+            ck.hard("SIM-F-L2" in card and "10tr" in card, f"F1 bot gợi ý phải thấy L2 và giá 10tr: {card[:200]!r}")
             # 2. danh sách gửi web
             st, _, opts = e.api("GET", f"/api/send/listings?client_id={cid}")
             opts = opts if isinstance(opts, dict) else {}
@@ -314,8 +316,8 @@ def F1(sim):
                                 if not x.startswith(("🔗", "<i>👆"))).strip()
             web_clean = URL_RE.sub("", web_msg).strip()
             ck.hard(not asked, "F1 khách đã có tiếng Việt: bot không được hỏi chọn ngôn ngữ")
-            ck.hard(st == 200 and "Chào" in bot_msg and "Chào" in web_clean and "9,5" in bot_msg and "9,5" in web_clean,
-                    f"F1 bot và web phải cùng lời chào và dòng giá 9,5: bot={bot_msg[:120]!r} web={web_clean[:120]!r}")
+            ck.hard(st == 200 and "Chào" in bot_msg and "Chào" in web_clean and "10tr" in bot_msg and "10tr" in web_clean,
+                    f"F1 bot và web phải cùng lời chào và dòng giá 10tr: bot={bot_msg[:120]!r} web={web_clean[:120]!r}")
             ck.soft(re.sub(r"\s+", "", bot_msg) == re.sub(r"\s+", "", web_clean), f"F1 chữ soạn bot khác xem trước web: {bot_msg!r} || {web_clean!r}")
             # 4. gửi
             before_sent = _sent_ids(cid)
@@ -335,9 +337,9 @@ def F1(sim):
             imgs = _r._gallery_imgs(raw)
             web_urls = [x["web_url"] for x in db.get_listing(l1)["photos"] if x.get("web_url")]
             srcs = [_r._src(i) for i in imgs]
-            ck.hard(st == 200 and "9,5" in txt and "triệu" in txt and f'href="tel:{_r.PHONE_MG}"' in raw
+            ck.hard(st == 200 and "10 triệu" in txt and f'href="tel:{_r.PHONE_MG}"' in raw
                     and len(imgs) == 3 and all(any(u in s_ for u in web_urls) for s_ in srcs),
-                    f"F1 trang /s/: {st} giá={'9,5' in txt} tel={('tel:' + _r.PHONE_MG) in raw} ảnh={len(imgs)} khớp web_url={[any(u in s_ for u in web_urls) for s_ in srcs]}")
+                    f"F1 trang /s/: {st} giá={'10 triệu' in txt} tel={('tel:' + _r.PHONE_MG) in raw} ảnh={len(imgs)} khớp web_url={[any(u in s_ for u in web_urls) for s_ in srcs]}")
             # 6. khách đặt buổi chiều 27/10
             snap_b = e.snap()
             st, body = _band_booking(e, token, l1, "SIM-RENTER-F1")
@@ -427,7 +429,7 @@ def F4(sim):
         ck.hard(_units(r) == 1, f"F4a phải đúng 1 đơn vị sau khi khởi lại + 3 ảnh sau; có {_units(r)} (căn={len(r.ls())}, bài giữ={len(r.drafts())})")
         ck.hard(sorted(photos_a) == ["f4-b1", "f4-b2", "f4-b3", "f4-b4", "f4-b5"], f"F4a tập ảnh phải đúng b1..b5 không trùng; có {sorted(photos_a)}")
         raws = [(x.get("raw_text") or "") for x in r.ls()] + [(x.get("raw_text") or "") for x in r.drafts()]
-        ck.hard(any("9.500.000" in t for t in raws), f"F4a chú thích POST_F mất sau khởi lại: {[t[:40] for t in raws]}")
+        ck.hard(any("900000183" in t for t in raws), f"F4a chú thích POST_F mất sau khởi lại: {[t[:40] for t in raws]}")
         ck.hard(len(r.texts(mark)) >= 1, "F4a môi giới không được báo gì sau khi khởi lại")
         ck.hard(len(_pending_rows(r)) == 0, f"F4a pending_album_photos phải rỗng sau khi gom xong; còn {len(_pending_rows(r))}")
         # b) bản ghi cũ hơn 24 giờ: bỏ, không tạo bài ma, khởi lại lần hai vẫn 0
@@ -577,7 +579,7 @@ def F6(sim):
         ck.hard(lid_a is not None and _price_of(lid_a) is None, f"F6a giá căn đang hỏi phải còn None; có {_price_of(lid_a) if lid_a else None}")
         ck.hard((r.bot.ctx(r.uid).user_data.get("awaiting") or {}).get("field") != "price_vnd", "F6a awaiting vẫn trỏ price_vnd")
         ck.hard(_units(r) == n_a + 1, f"F6a đơn vị phải tăng đúng 1; {n_a} -> {_units(r)}")
-        newest = [x for x in (r.ls() + r.drafts()) if x.get("id") != lid_a and "15.000.000" in (x.get("raw_text") or "")]
+        newest = [x for x in (r.ls() + r.drafts()) if x.get("id") != lid_a and "20 milion" in (x.get("raw_text") or "")]
         ck.hard(len(newest) >= 1, "F6a đơn vị mới phải mang chữ của POST_NEW")
         # b) đang sửa giá
         lid_b = _fresh_listing(r, 9_000_000)
@@ -642,10 +644,10 @@ def F2(sim):
                 row1 = db.get_listing(l1) if l1 else {}
                 ph = (row1 or {}).get("photos") or []
                 ck.hard(l1 is not None and row1.get("status") == "submitted"
-                        and (row1.get("parsed") or {}).get("price_vnd") == 9_500_000
+                        and (row1.get("parsed") or {}).get("price_vnd") == F_PRICE
                         and len([x for x in ph if x.get("web_url")]) == 3,
-                        f"F2 tiền điều kiện: căn forward 9,5tr đang đăng, 3 ảnh có web_url; có {l1} {(row1 or {}).get('status')} ảnh={len(ph)}")
-            l2 = mk(sim, building_name="SIM-F-L2", price_vnd=9_500_000, bedrooms=2.0, pet_policy="allowed",
+                        f"F2 tiền điều kiện: căn forward 10tr đang đăng, 3 ảnh có web_url; có {l1} {(row1 or {}).get('status')} ảnh={len(ph)}")
+            l2 = mk(sim, building_name="SIM-F-L2", price_vnd=F_PRICE, bedrooms=2.0, pet_policy="allowed",
                     available_from="2027-01-15", photos=4)
             snap0 = e.snap()
             cid, st_c, made = _client_by_web(e, REQ_VI.format(d=district))
@@ -665,9 +667,9 @@ def F2(sim):
             card = r.bot.texts()[-1]
             title = {x["id"]: str(x.get("title") or "") for x in items}
             ck.qs("tiêu đề web L1/L2", (title.get(l1), title.get(l2)))
-            ck.hard("SIM-F-L2" in card and "9,5tr" in card
-                    and card.index("9,5tr") < card.index("SIM-F-L2"),
-                    f"F2 bot cho khách tạo từ web phải xếp L1 (dòng 9,5tr không tên) trước L2: {card[:300]!r}")
+            ck.hard("SIM-F-L2" in card and "10tr" in card
+                    and card.index("10tr") < card.index("SIM-F-L2"),
+                    f"F2 bot cho khách tạo từ web phải xếp L1 (dòng 10tr không tên) trước L2: {card[:300]!r}")
             # 3-4. gửi bằng web
             before_sent = _sent_ids(cid)
             st, _, sh = e.api("POST", "/api/share", {"listing_ids": [l1], "client_id": cid})
@@ -676,10 +678,10 @@ def F2(sim):
             tok = TOKEN_RE.search(msg)
             page = db.share.get_share_page(tok.group(1), bump_view=False) if tok else None
             after_sent = _sent_ids(cid)
-            ck.hard(st == 200 and "Chào" in msg and "9,5" in msg and tok is not None and page is not None
+            ck.hard(st == 200 and "Chào" in msg and "10tr" in msg and tok is not None and page is not None
                     and list(page["listing_ids"]) == [l1] and page.get("client_id") == cid
                     and len(after_sent) == len(before_sent) + 1 and after_sent[-1] == l1,
-                    f"F2 POST /api/share: {st} lời chào={'Chào' in msg} giá={'9,5' in msg} link={bool(tok)} sent {before_sent}->{after_sent}")
+                    f"F2 POST /api/share: {st} lời chào={'Chào' in msg} giá={'10tr' in msg} link={bool(tok)} sent {before_sent}->{after_sent}")
             if not page:
                 return ck.finish("F2", ["gửi"], sim, r.start)
             token = tok.group(1)
@@ -688,7 +690,7 @@ def F2(sim):
             imgs = _r._gallery_imgs(raw)
             urls = {x["web_url"] for x in db.get_listing(l1)["photos"] if x.get("web_url")}
             got = {_r._src(i) for i in imgs}
-            ck.hard(st == 200 and "9,5" in visible(raw) and "triệu" in visible(raw)
+            ck.hard(st == 200 and "10 triệu" in visible(raw)
                     and f'href="tel:{_r.PHONE_MG}"' in raw and len(imgs) == 3
                     and all(any(u in g for g in got) for u in urls),
                     f"F2 trang /s/: {st} ảnh={len(imgs)} tel={('tel:' + _r.PHONE_MG) in raw}")
@@ -878,9 +880,9 @@ def F3(sim):
         txt = visible(raw)
         ck.qs("trang en", txt[:160])
         html_en = '<html lang="en"' in raw
-        ck.hard(st == 200 and html_en and "9.5M ₫" in txt and "/ month" in txt and "Book a viewing" in txt
+        ck.hard(st == 200 and html_en and "10M ₫" in txt and "/ month" in txt and "Book a viewing" in txt
                 and f'href="tel:{_r.PHONE_MG}"' in raw and "Hai Chau" in txt and "Hải Châu" not in txt,
-                f"F3 trang /s/ en: {st} lang={html_en} giá={'9.5M ₫' in txt} month={'/ month' in txt} đặt={'Book a viewing' in txt} quận không dấu={'Hai Chau' in txt}")
+                f"F3 trang /s/ en: {st} lang={html_en} giá={'10M ₫' in txt} month={'/ month' in txt} đặt={'Book a viewing' in txt} quận không dấu={'Hai Chau' in txt}")
         # 6. đặt lịch: SĐT sai bị từ chối bằng tiếng Anh, SĐT đúng được; tin báo môi giới vẫn tiếng Việt
         snap_b = e.snap()
         st_bad, bad = _band_booking(e, token, l1, "SIM-RENTER-F3", lang="en", phone="12")

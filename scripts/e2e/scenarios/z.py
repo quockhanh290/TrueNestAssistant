@@ -24,7 +24,8 @@ from urllib.request import Request, urlopen
 import db
 from scripts.e2e.api_client import signed_init_data
 from scripts.e2e.scenario_support import counters, truenest_debt_deal
-from scripts.e2e.scenarios.r import Checks, Env, _jpeg_flat, hget
+from scripts.e2e import rid_data
+from scripts.e2e.scenarios.r import Checks, Env, hget
 
 TOKEN = "123456:SIMULATION-ONLY"
 ROOT = Path(__file__).resolve().parents[3]
@@ -483,8 +484,8 @@ def Z9(sim):
 
 
 # ============================================================================ Z10
-LONG_POST = ("Cho thuê căn hộ 2PN Hải Châu full nội thất, giá 15tr/tháng, 60m2, gần cầu Rồng. "
-             "Liên hệ chính chủ 0907654321. Hợp đồng 12 tháng, cọc 1 tháng.")
+# Bài dán mới là tin RID thật (m300 chỉ số 43: nhà 3PN Hải Châu, 13 triệu, 52m2), khác tin cũ (12 triệu, 60m2, 2PN).
+LONG_POST = rid_data.text(43)
 
 
 def Z10(sim):
@@ -548,7 +549,7 @@ def Z12(sim):
     c = Checks()
     import photos as photo_store
     with Env(sim) as e:
-        jpeg = _jpeg_flat("z12")
+        jpeg = rid_data.photo("z12")   # ảnh thật RID, không phải ảnh phẳng
 
         def upload(content_type="image/jpeg", data=jpeg):
             req = Request(e.base + "/api/photos", data=data, method="POST",

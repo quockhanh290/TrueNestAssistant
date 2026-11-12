@@ -1,7 +1,7 @@
-"""Synthetic-only seed data. No RentInDanang post text is stored here."""
+"""Seed data: số liệu căn là hằng số của kịch bản, còn chữ tin và ảnh của từng căn là tin + ảnh RID thật
+(rid_data: chỉ số cố định, ảnh có dhash khác nhau, không còn một ảnh phẳng dùng chung)."""
 import os
 import sqlite3
-from io import BytesIO
 
 import locations
 
@@ -23,14 +23,18 @@ def load_seed(db, broker_id=880001, *, tier="pro", tier_expires_at=None,
                      pronoun=bytes((97, 110, 104)).decode())
     db.set_broker_phone(broker_id, "0900000000")
     import photos
-    try:
-        from PIL import Image
-        image = Image.new("RGB", (1080, 1440), (220, 230, 240))
-        buf = BytesIO(); image.save(buf, format="JPEG", quality=92)
-        stored = photos.store_photo_bytes(buf.getvalue(), "image/jpeg")
-        photo = stored[0] if stored else None
-    except Exception:
-        photo = None
+    from scripts.e2e import rid_data
+    photo_cache = {}
+
+    def seed_photo(i):
+        """Ảnh thật RID thứ i, lưu vào kho ảnh (mỗi căn một ảnh khác nhau); lỗi lưu thì bỏ ảnh như trước."""
+        if i not in photo_cache:
+            try:
+                stored = photos.store_photo_bytes(rid_data.photo(f"seed-{i}"), "image/jpeg")
+                photo_cache[i] = stored[0] if stored else None
+            except Exception:
+                photo_cache[i] = None
+        return photo_cache[i]
     listings = []
     expanded = os.environ.get("E2E_FAMILY") in {"E", "S", "R", "V"}
     legacy_statuses = (["submitted"] * 10 + ["uncertain"] * 2
@@ -51,10 +55,11 @@ def load_seed(db, broker_id=880001, *, tier="pro", tier_expires_at=None,
     for i, (price, status) in enumerate(zip(prices, statuses), 1):
         listing_id = db.create_listing(
             broker_id, status=status, photo_file_ids=[f"sim-photo-{i}"],
-            raw_text=f"Synthetic listing {i}",
+            raw_text=rid_data.text(i),
             parsed={"district": district, "bedrooms": 2.0,
                     "price_vnd": price, "building_name": f"SIM-TOWER-{i if i <= 3 else (i % 5) or 5}",
                     "area_m2": 60.0, "furnishing": "full", "primary_phone": "0900000000"}, missing_fields=[])
+        photo = seed_photo(i)
         if photo:
             db.add_photo_url(listing_id, photo)
         listings.append(listing_id)

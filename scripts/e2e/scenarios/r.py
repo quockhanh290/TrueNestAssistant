@@ -22,6 +22,7 @@ import re
 import sqlite3
 import time
 import uuid
+from scripts.e2e import rid_data
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from unittest.mock import patch
@@ -220,10 +221,11 @@ class Env:
                   "primary_phone": OWNER_PHONE, "street": "Duong SIM-PHO", "alley_info": "hem SIM-HEM"}
         parsed.update(extra)
         lid = db.create_listing(uid, status=status, photo_file_ids=[f"sim-{name}-{i}" for i in range(photos)],
-                                raw_text=f"Synthetic {name}", parsed=parsed, missing_fields=[])
+                                raw_text=rid_data.text(sum(map(ord, name)) % 300), parsed=parsed, missing_fields=[])
         for i in range(photos):
-            seed = f"{name}-{i}-{uuid.uuid4().hex[:6]}"
-            data = _jpeg_big(seed) if big else _jpeg_flat(seed)
+            # Ảnh thật RID (khoá cố định, mỗi ảnh một dhash khác nhau). big=True (chỉ R10, đo trọng lượng trang) giữ ảnh
+            # nhiễu 160-250 KB vì kho ảnh nén lại ảnh RID xuống 20-65 KB, không đủ ngưỡng >=150 KB của phép đo.
+            data = _jpeg_big(f"{name}-{i}") if big else rid_data.photo(f"{name}-{i}")
             stored = photo_store.store_photo_bytes(data, "image/jpeg")
             db.add_photo_url(lid, stored[0])
         return lid

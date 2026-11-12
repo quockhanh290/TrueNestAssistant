@@ -12,15 +12,18 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
+from scripts.e2e import rid_data
 from scripts.e2e.scenario_support import (api_json, button_labels, check, counters,
                                           expect_button, expect_reply, result, run_server,
                                           send_listing, stop_server)
 
 ROOT = Path(__file__).resolve().parents[3]
 V2 = ROOT / "webapp" / "static" / "v2"
-FULL = ("Cho thuê căn SIM-TOWER-E2E, Sơn Trà, 2 phòng ngủ, 2 WC, 60m2, "
-        "full nội thất, cọc 1 tháng, thuê tối thiểu 3 tháng, 12 triệu/tháng, "
-        "trống 01/11, liên hệ 0901234567")
+# Tin đầy đủ = tin RID thật (m300 chỉ số 207: căn hộ 2PN Sơn Trà, 13 triệu) + đoạn bổ sung các mục tin gốc thiếu
+# (quận, WC, diện tích, cọc, thuê tối thiểu, ngày trống, SĐT) ghi cùng kiểu một dòng.
+FULL = (rid_data.text(207) + "\nQuận Sơn Trà, 2 phòng ngủ, 2 WC, 60m2, full nội thất, cọc 1 tháng, "
+        "thuê tối thiểu 3 tháng, trống 01/11, liên hệ 0901234567")
+FULL_PRICE = int(rid_data.item(207)["price"])   # 13.000.000
 CASES = {f"L{i}": "listing intake" for i in range(1, 16)}
 PROCESS = "✅ Đủ rồi, xử lý đi"
 
@@ -118,7 +121,7 @@ def L1(sim):
     parsed = new[0].get("parsed") or {}
     check(parsed.get("district") == "Sơn Trà" and parsed.get("bedrooms") == 2.0,
           "L1 trường đã đọc", repr(parsed))  # parser.py:district,bedrooms; plan §2.2 L1
-    check(parsed.get("price_vnd") == 12000000, "L1 giá", repr(parsed))
+    check(parsed.get("price_vnd") == FULL_PRICE, "L1 giá", repr(parsed))
     check(len(new[0].get("photo_file_ids") or []) == 3, "L1 đủ 3 ảnh", repr(new[0].get("photo_file_ids")))
     msgs = len(sim.bot.outbox) - start["messages"]
     taps = len(sim.bot.taps) - start["taps"]
@@ -143,8 +146,8 @@ def L2(sim):
     questions = [t for t in _replies(sim, start["messages"]) if "cọc" in t.lower()]
     check(len(questions) == 1, "L2 hỏi đúng một tin về cọc", repr(_replies(sim, start["messages"])))  # feat_intake.py:1533; plan §2.2 L2
     check(not _new(db, uid, before) or _new(db, uid, before)[0].get("status") != "active", "L2 chưa lưu khi còn thiếu", repr(_new(db, uid, before)))
-    gap(gaps, "SIM-TOWER-E2E" in questions[0] and "12" in questions[0], "L2 câu hỏi có tên toà và giá",
-        f"câu hỏi không nêu tên toà/giá: {questions[0][:160]!r}")  # feat_intake.py:1480
+    gap(gaps, "Chu Huy Mân" in questions[0] and "13tr" in questions[0], "L2 câu hỏi có tên đường/toà và giá",
+        f"câu hỏi không nêu tên đường (tin RID #207 không có tên toà) và giá 13tr: {questions[0][:160]!r}")  # feat_intake.py:1480
     before_taps = len(sim.bot.taps)
     sim.bot.text(uid, "cọc 1 tháng")
     new = _new(db, uid, before)

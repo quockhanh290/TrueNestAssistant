@@ -11,6 +11,7 @@ import sqlite3
 from pathlib import Path
 
 import db
+from scripts.e2e import rid_data
 from scripts.e2e.scenario_support import (api_json, button_labels, check, counters,
                                            message_texts, result, run_server,
                                            stop_server, with_local_post_translator)
@@ -56,7 +57,7 @@ def mk(sim, uid=None, photos=1, status="submitted", **overrides):
             parsed[key] = value
     return db.create_listing(uid or sim.seed["broker_id"], status=status,
                              photo_file_ids=[f"sim-e-{i}" for i in range(photos)],
-                             raw_text="Synthetic", parsed=parsed, missing_fields=[])
+                             raw_text=rid_data.text(150), parsed=parsed, missing_fields=[])
 
 
 def api(sim, method, path, body=None, uid=None):

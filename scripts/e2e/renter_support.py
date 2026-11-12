@@ -7,6 +7,7 @@ from contextlib import closing, contextmanager
 
 import config
 import db
+from scripts.e2e import rid_data
 from scripts.e2e.fake_telegram import RENTER_TOKEN, FakeCtx
 
 RENTER_A = 9100001           # khách chính của kịch bản
@@ -56,7 +57,7 @@ def setup(sim):
     for uid, plist in prices.items():
         for price in plist:
             homes[uid].append(db.create_listing(
-                uid, status="submitted", raw_text="x" * 80, photo_file_ids=["1", "2", "3"],
+                uid, status="submitted", raw_text=rid_data.text(160 + len(homes[uid]) + 3 * (uid % 77000100)), photo_file_ids=["1", "2", "3"],
                 parsed={"price_vnd": price, "bedrooms": 2, "district": "Sơn Trà", "property_type": "apartment",
                         "area_m2": 60, "bathrooms": 2, "min_lease_months": 6, "deposit_months": 1,
                         "electricity_price": 3500, "water_price": 100000, "furnishing": "full",

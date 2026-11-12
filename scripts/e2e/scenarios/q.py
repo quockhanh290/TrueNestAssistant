@@ -16,6 +16,7 @@ import uuid
 
 import config
 import db
+from scripts.e2e import rid_data
 from db import gate
 from scripts.e2e.fake_telegram import (MessageUpdate, origin_channel,
                                        origin_chat, origin_hidden, origin_user)
@@ -289,14 +290,10 @@ def Q6(sim):
     with r.bot.session():
         r.watch_loop()
         # Kho mẫu chỉ có 24 bài <600 ký tự; lặp lại bài cũ bị lớp kiểm trùng chặn trước trần 30 tin/giờ.
-        # Bổ sung bài tổng hợp khác hẳn nhau (toà, đường, giá, diện tích, tầng, SĐT đều khác) cho đủ 31 bài riêng biệt.
+        # Bổ sung tin RID thật khác nhau cho đủ 31 bài riêng biệt.
         pool_posts = [r.C[n] for n in sorted(r.C) if n != NOT_RENTAL and len(r.C[n]) < 600]
-        towers = ["Alpha", "Bravo", "Cosmo", "Delta", "Echo", "Fuji", "Gamma", "Helio", "Iris", "Jade", "Kobe", "Luna"]
-        streets = ["Võ Nguyên Giáp", "Trần Hưng Đạo", "Nguyễn Văn Thoại", "Ngô Quyền", "Lê Duẩn", "Phạm Văn Đồng",
-                   "Hoàng Sa", "Nguyễn Tri Phương", "Điện Biên Phủ", "Núi Thành", "Bạch Đằng", "Hải Phòng"]
-        synth = [f"Cho thuê căn hộ {towers[k % 12]} Tower {k}, đường {streets[(k * 5) % 12]}, Sơn Trà, {1 + k % 3} phòng ngủ, "
-                 f"{8 + k}tr/tháng, diện tích {40 + 3 * k}m2, tầng {2 + k}, nội thất đầy đủ, liên hệ 09{k:02d}7{k:02d}5{k:02d}1"
-                 for k in range(12)]
+        # Bài bổ sung là 12 tin RID thật (chỉ số cố định 100..111 trong m300), không phải tin bịa.
+        synth = [rid_data.text(100 + k) for k in range(12)]
         posts = pool_posts + synth
         r.ck.hard(len(set(posts)) >= 31, f"kho mẫu chỉ có {len(set(posts))} bài khác nhau, cần >= 31")
         for i in range(30):
@@ -798,7 +795,7 @@ def Q31(sim):
     r = _rig(sim, 880531)
     r.broker("free")
     import bot as botmod
-    lid = db.create_listing(r.uid, status="submitted", photo_file_ids=["w2-old"], raw_text="Căn thiếu ảnh",
+    lid = db.create_listing(r.uid, status="submitted", photo_file_ids=["w2-old"], raw_text=rid_data.text(120),
                             parsed={"price_vnd": 9_000_000, "district": "Hải Châu", "primary_phone": "0900000001"},
                             missing_fields=["photos"])
     with r.bot.session():
@@ -826,7 +823,7 @@ def Q32(sim):
     r = _rig(sim, 880532)
     r.broker("free")
     import bot as botmod
-    lid = db.create_listing(r.uid, status="submitted", photo_file_ids=["w3-old"], raw_text="Căn thiếu ảnh",
+    lid = db.create_listing(r.uid, status="submitted", photo_file_ids=["w3-old"], raw_text=rid_data.text(120),
                             parsed={"price_vnd": 9_000_000, "district": "Hải Châu", "primary_phone": "0900000001"},
                             missing_fields=["photos"])
     with r.bot.session():
@@ -854,7 +851,7 @@ def Q33(sim):
     r = _rig(sim, 880533)
     r.broker("free", trial_ends_at=time.time() - 3600)
     for i in range(12):
-        db.create_listing(r.uid, status="submitted", photo_file_ids=[f"e1-old{i}"], raw_text=f"Căn cũ {i}",
+        db.create_listing(r.uid, status="submitted", photo_file_ids=[f"e1-old{i}"], raw_text=rid_data.text(130 + i),
                           parsed={"price_vnd": 8_000_000 + i, "district": "Hải Châu", "primary_phone": "0900000001"},
                           missing_fields=[])
     with sqlite3.connect(os.environ["BOT_DB_PATH"]) as conn:

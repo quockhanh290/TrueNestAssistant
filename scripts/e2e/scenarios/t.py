@@ -18,6 +18,7 @@ import feat_match
 import feat_notify
 import feat_reminders
 from db import today as today_db
+from scripts.e2e import rid_data
 from scripts.e2e.fake_clock import VN
 from scripts.e2e.scenario_support import (check, counters, periodic_messages, pub, result,
                                            run_server, stop_server)
@@ -510,7 +511,7 @@ def T8(sim):
     set_clock(sim, 7, 0)
     busy = make_broker(sim, 880022, "pro")
     db.create_client(busy, name="Khách Thử 22", status="new", requirements_raw="x", requirements={"bedrooms": 2.0})
-    db.create_listing(busy, status="submitted", photo_file_ids=["sim-t8"], raw_text="Synthetic",
+    db.create_listing(busy, status="submitted", photo_file_ids=["sim-t8"], raw_text=rid_data.text(151),
                       parsed={"district": sim.seed["district"], "bedrooms": 2.0, "price_vnd": 9_000_000, "building_name": "SIM-T8"}, missing_fields=[])
     age_rows(sim, uid, 31)
     age_rows(sim, busy, 28)
