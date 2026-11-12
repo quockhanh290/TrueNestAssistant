@@ -927,7 +927,7 @@ button.tn-cr { width: 100%; border: 0; background: none; text-align: left; font:
 .cx-cmp > .dc-sec.is-diff{color:var(--st-attn-fg);background:var(--st-attn-bg)}
 .cx-cmp > .dc-sec b{color:inherit}
 .cx-cmp .dc-miss{color:var(--c-muted)}
-.cx-cmp .dc-num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.cx-cmp .dc-num{font-family:var(--f-num);font-weight:700;font-variant-numeric:tabular-nums}
 .dc-raw{margin:10px 16px 0;background:var(--c-surface);border-radius:12px;overflow:hidden}
 .dc-raw summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 14px;font:var(--t-chip);cursor:pointer}
 .dc-raw summary::-webkit-details-marker{display:none}
