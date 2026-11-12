@@ -23,6 +23,7 @@ import re
 import subprocess
 from pathlib import Path
 
+import cities
 import config
 import db
 
@@ -162,7 +163,10 @@ let currentPath=args.path;
 global.window={
   TrueNestApp:{route:(p,t,f)=>{routes[p]=f||t;},refreshChrome:noop,current:()=>currentPath,replace:noop,back:noop,go:noop},
   TrueNestPlatform:{haptic:{tap:noop,select:noop,success:noop,error:noop},setClosingConfirm:noop,confirm:(m,cb)=>cb&&cb(true),openBotLink:noop,openTelegramShare:()=>false,authMode:()=>'telegram',inTelegram:()=>false},
-  TrueNestAPI:api, navigator:{}, scrollTo:noop, scrollBy:noop, setTimeout:setTimeout};
+  TrueNestAPI:api, navigator:{}, scrollTo:noop, scrollBy:noop, setTimeout:setTimeout,
+  // the <meta name="tn-districts"> the server puts on /v2/ (webapp.server.v2_city_meta); no body, so the cover node is skipped
+  document:{querySelector:(sel)=>sel==='meta[name="tn-districts"]'
+    ?{getAttribute:(n)=>n==='content'?JSON.stringify(args.districts):null}:null}};
 function target(name,value,tag){ return {name:name,value:value,tagName:tag.toUpperCase(),
   matches:(sel)=>sel.split(',').map(s=>s.trim()).indexOf(tag)>=0,
   classList:{contains:()=>false,toggle:noop,add:noop,remove:noop}}; }
@@ -195,7 +199,8 @@ def run_form(tmp_path, route, path, api, steps, params=None):
     """Run a pages-forms.js route in node with the real ui2.js and forms.js."""
     spec = {"ui": str(V2 / "ui2.js"), "forms": str(V2 / "forms.js"),
             "page": str(V2 / "pages-forms.js"), "route": route, "path": path,
-            "params": params or {}, "api": api, "steps": steps}
+            "params": params or {}, "api": api, "steps": steps,
+            "districts": list(cities.districts(cities.DEFAULT_CITY))}
     arg = Path(tmp_path) / ("node_form_%d.json" % abs(hash(json.dumps(steps))))
     arg.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
     proc = subprocess.run(["node", "-e", FORM_DRIVER, str(arg)], capture_output=True,
