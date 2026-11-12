@@ -34,8 +34,13 @@ class R2Case(PhotoInvCase):
         self._r2env.start()
         self._r2flag = patch.object(photos, "R2_ENABLED", True)
         self._r2flag.start()
+        # PHOTOFIX2 (Khanh 12/11): R2 retries wait 1 s + 4 s; the harness waits WAIT_S = 4 s.
+        # The pause length is not what these tests check, so they run without it.
+        self._r2delays = patch.object(photos, "R2_PUT_DELAYS", (0, 0), create=True)
+        self._r2delays.start()
 
     async def asyncTearDown(self):
+        self._r2delays.stop()
         self._r2flag.stop()
         self._r2env.stop()
         await super().asyncTearDown()
