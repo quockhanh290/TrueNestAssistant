@@ -169,6 +169,28 @@ class TestOwnership(RentedPaths):
                          "qrented answers differently from rented on another broker's home")
         self.assertEqual(db.get_listing(theirs)["status"], "submitted")
 
+    async def test_other_brokers_home_never_gets_the_marked_reply(self):
+        """Gate (mutation T3: the shared mark function ignores a failed change). For another
+        broker's home, neither button may answer with what the broker sees when a mark of his
+        own home succeeds: not the reply of a fresh mark, not the reply of a home that was
+        already rented (a success with no deal offer), and no 'deal:' button."""
+        a, b = self.broker(), self.broker()
+        theirs = self.home(b)
+        fresh = self.home(a)
+        already = self.home(a, status="rented")
+        for name, button in (("rented", self.list_button), ("qrented", self.query_button)):
+            with self.subTest(name):
+                ok_fresh = await self.tap(a, button(fresh))
+                ok_again = await self.tap(a, button(already))
+                db.set_listing_status(fresh, "submitted")
+                self.assertEqual(db.get_listing(fresh)["status"], "submitted")
+                forged = await self.tap(a, button(theirs))
+                self.assertNotEqual(forged["texts"], ok_fresh["texts"], "told the home was marked")
+                self.assertNotEqual(forged["texts"], ok_again["texts"], "told the home was marked")
+                self.assertFalse(any(d.startswith("deal:") for d in forged["offers"]),
+                                 f"deal invitation for another broker's home: {forged['offers']}")
+                self.assertEqual(db.get_listing(theirs)["status"], "submitted")
+
 
 class TestGuards(RentedPaths):
     async def test_guard_already_rented_home_gets_no_invitation(self):
