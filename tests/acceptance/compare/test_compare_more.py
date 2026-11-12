@@ -362,7 +362,8 @@ def test_the_old_read_functions_are_byte_for_byte_the_same_as_the_base():
         allowed_later = {"db/listings.py": {"create_listing", "update_listing", "update_listing_field",
                                             "_check_parsed_fields", "find_potential_duplicates"},
                          # ADMINCFG 07/11: BROADCAST_* đọc từ settings (spec ADMINCFG), so can_broadcast changes.
-                         "db/match.py": {"can_broadcast"}}
+                         # OFFERNEW 12/11: save_propose_response ghi mốc vào đề xuất từng căn (listing_added_at), spec _spec_offernew.md
+                         "db/match.py": {"can_broadcast", "save_propose_response"}}
         changed = [k for k, v in old_fns.items()
                    if new_fns.get(k) != v and not (k in allowed_later.get(name, set()) and k in new_fns)]
         # CB3 spec section 11: db/match.py may change `_close_notice_rows` and nothing else (spec 8 and 13b: the notice

@@ -953,60 +953,36 @@ def stamp_added(old_ids, old_added, new_ids, created_at, now):
     return json.dumps(out)
 
 
-def _stamps_join_time(save):
-    """OFFERNEW: wrap save_propose_response so each home gets its join time in listing_added_at. The wrapped body
-    stays byte-identical to the base (compare R25 guard)."""
-    import functools
-
-    @functools.wraps(save)
-    def wrapper(request_id, broker_id, listing_ids, match_scores=None, path=None):
-        with closing(connect(path)) as conn:
-            prior = conn.execute(
-                "SELECT listing_ids, listing_added_at, created_at FROM match_responses"
-                " WHERE request_id = ? AND responder_broker_id = ?", (request_id, broker_id)).fetchone()
-            prior = dict(prior) if prior else None
-        result = save(request_id, broker_id, listing_ids, match_scores, path)
-        with closing(connect(path)) as conn:
-            row = conn.execute(
-                "SELECT created_at FROM match_responses WHERE request_id = ? AND responder_broker_id = ?",
-                (request_id, broker_id)).fetchone()
-            if row:
-                try:
-                    old_ids = json.loads(prior["listing_ids"] or "[]") if prior else []
-                except (TypeError, ValueError):
-                    old_ids = []
-                now = _now()
-                added = stamp_added(old_ids, prior["listing_added_at"] if prior else None, listing_ids,
-                                    prior["created_at"] if prior else row["created_at"], now)
-                conn.execute("UPDATE match_responses SET listing_added_at = ?"
-                             " WHERE request_id = ? AND responder_broker_id = ?", (added, request_id, broker_id))
-                conn.commit()
-        return result
-    return wrapper
-
-
-@_stamps_join_time
 def save_propose_response(request_id, broker_id, listing_ids, match_scores=None,
                           path=None):
     """Save/update a broker's proposed listings. Returns True on success."""
     with closing(connect(path)) as conn:
         now = _now()
+        prior = conn.execute(
+            "SELECT listing_ids, listing_added_at, created_at FROM match_responses"
+            " WHERE request_id = ? AND responder_broker_id = ?", (request_id, broker_id)).fetchone()
+        try:
+            old_ids = json.loads(prior["listing_ids"] or "[]") if prior else []
+        except (TypeError, ValueError):
+            old_ids = []
+        added = stamp_added(old_ids, prior["listing_added_at"] if prior else None, listing_ids,
+                            prior["created_at"] if prior else now, now)
         cur = conn.execute(
             "UPDATE match_responses SET listing_ids = ?, match_scores = ?,"
-            " updated_at = ?"
+            " updated_at = ?, listing_added_at = ?"
             " WHERE request_id = ? AND responder_broker_id = ?",
             (json.dumps(listing_ids), json.dumps(match_scores or {}),
-             now, request_id, broker_id),
+             now, added, request_id, broker_id),
         )
         if cur.rowcount == 0:
             import uuid as _uuid
             conn.execute(
                 "INSERT INTO match_responses (id, request_id, responder_broker_id,"
-                " listing_ids, match_scores, created_at, updated_at)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                " listing_ids, match_scores, created_at, updated_at, listing_added_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (f"mresp:{_uuid.uuid4().hex[:12]}", request_id, broker_id,
                  json.dumps(listing_ids), json.dumps(match_scores or {}),
-                 now, now),
+                 now, now, added),
             )
         conn.commit()
         conn.close()
