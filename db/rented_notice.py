@@ -17,6 +17,8 @@ _RENTED = re.compile(
     r"|da\s+chot|chot(?:\s+khach)?\s+roi|khach\s+chot\s+roi|khach\s+lay\s+roi"
     r"|rented|leased|is\s+taken|no\s+longer\s+available)\b")
 _QUERY_WORD = re.compile(r"\b(?:tin|xem|tim|loc|liet\s+ke|danh\s+sach|cac|nhung|bao\s+nhieu|show|list|find|search)\b")
+_HOWTO = re.compile(
+    r"\b(?:how|can\s+i|what|lam\s+sao|the\s+nao|nhu\s+nao|cach|sao\s+de|duoc\s+khong|o\s+dau)\b")
 _NEGATION = re.compile(r"\b(?:chua|not|khong|con\s+trong|available\s+now)\b")
 _PRICE = re.compile(
     r"\d\s*(?:tr|trieu|k|usd|vnd|d|dong|million|mil|m)(?![a-z0-9])|\$|/\s*(?:thang|month|mo)\b"
@@ -44,6 +46,8 @@ def read_notice(text):
     if not raw or len(raw) > MAX_LEN:
         return None
     t = _fold(raw)
+    if "?" in raw or _HOWTO.search(t):
+        return None  # a question about how to mark rented, not a notice
     if _NEGATION.search(t) or _QUERY_WORD.search(t):
         return None
     deposit = bool(_DEPOSIT.search(t))
