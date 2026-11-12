@@ -461,8 +461,8 @@ def _wrap_post(text):
 def evidence_text(text):
     """The post without injected instructions: JSON blocks, tag look-alikes, role / override lines."""
     from db import descsrc
-    # SEC4 3.4: hidden characters out first, then every strong and weak instruction sentence
-    value = descsrc.drop_directive_sentences(descsrc.strip_hidden(str(text or "")), drop_weak=True)
+    # SEC5F: weak (MG-to-reader) sentences are only warned about, never dropped; strong ones go
+    value = descsrc.drop_directive_sentences(descsrc.strip_hidden(str(text or "")), drop_weak=False)
     value = _TAG.sub("", value)
     value = _JSON_BLOCK.sub(lambda m: "" if _JSON_KEY.search(m.group(0)) else m.group(0), value)
     kept = []
