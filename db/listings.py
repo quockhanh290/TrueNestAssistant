@@ -1165,16 +1165,15 @@ def _fields_contradict(new, old):
 
 def find_potential_duplicates(broker_id, parsed, exclude_id=None, path=None,
                               skip_statuses=()):
-    """Find existing listings that look like duplicates of a new one.
+    """BROAD filter of old homes with similar fields (same broker, not deleted).
 
-    Match criteria (all must hold):
-      - same broker, status in (submitted, uncertain), not deleted
-      - bedrooms equal (both known)
-      - price within ±10% (both known)
-      - district equal (both known), OR building_name equal (both known)
-
-    Returns list of listing dicts (newest first). Never auto-merges —
-    caller must ask the broker to confirm.
+    Match criteria: bedrooms equal and price within +-10% when both are known,
+    and same building or same district; two different streets never match.
+    This is deliberately loose and is NOT a duplicate question: DUPFIX
+    (12/11/2026) -- every question put to a broker goes through
+    ``find_duplicate_listing`` (photos, text, then the strict fields rule
+    ``_strict_fields_match``). Use this only to decide whether it is worth
+    hashing photos. Returns listing dicts, newest first; never auto-merges.
     """
     with closing(connect(path)) as conn:
         rows = conn.execute(
@@ -1271,6 +1270,12 @@ def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
                            exclude_id=None, path=None, skip_statuses=()):
     """Find an old home by photo, normalized text, then listing fields.
 
+    DUPFIX (12/11/2026): the ONE rule behind every duplicate question (Cần xem,
+    web 409, bot, drafts, pasted posts). Photos that are all different mean
+    "not a duplicate"; the fields rule needs bedrooms, price and building or
+    street on both sides and only runs when a side has no photo codes; photos
+    on >= 3 other homes or one-colour photos are not evidence.
+
     Photo/text matches select one home.  A fields-only result carries up to
     three candidates so the Telegram layer can let the broker choose.
     ``skip_statuses`` only narrows the candidate set (CXDRAFT: published homes
@@ -1296,6 +1301,9 @@ def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
             "SELECT * FROM tg_listings WHERE broker_id = ? AND status != 'deleted'"
             " AND (duplicate_of IS NULL OR duplicate_of = '')"
             " ORDER BY created_at DESC", (broker_id,)).fetchall()
+        all_rows = conn.execute(
+            "SELECT * FROM tg_listings WHERE broker_id = ? AND status != 'deleted'",
+            (broker_id,)).fetchall()
     candidates = []
     for row in rows:
         if exclude_id and row["id"] == exclude_id:
@@ -1310,13 +1318,46 @@ def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
     else:
         photo_groups = [incoming_hashes([v]) for v in (photo_hashes or ())]
     photo_groups = [g for g in photo_groups if g]
-    if photo_groups:
+
+    def stored_codes(d):
+        return [v for v in list((d.get("photo_hashes") or {}).values())
+                + list((d.get("photo_phashes") or {}).values()) if v]
+
+    # DUPFIX L1/L3: the stored hashes of the new listing count as "has photo
+    # codes" too, and a photo shared by >= 3 other homes is not evidence.
+    stored_by_owner = {r["id"]: stored_codes(_listing_dict(r)) for r in all_rows}
+    new_has_codes = bool(photo_groups or (exclude_id and stored_by_owner.get(exclude_id)))
+
+    flat_codes = [(oid, int(c, 16)) for oid, codes in stored_by_owner.items()
+                  for c in codes if _is_hex(c)]
+    common_cache = {}
+
+    def is_common(code, owner_id):
+        key = (code, owner_id)
+        if key in common_cache:
+            return common_cache[key]
+        result = _flat_hash(code)
+        if not result and _is_hex(code):
+            x = int(code, 16)
+            owners = {oid for oid, y in flat_codes
+                      if oid != owner_id and (x ^ y).bit_count() <= 5}
+            result = len(owners) >= 3
+        common_cache[key] = result
+        return result
+
+    usable_groups = []
+    for group in photo_groups:
+        kept = tuple(c for c in group if not is_common(c, exclude_id))
+        if kept:
+            usable_groups.append(kept)
+
+    if usable_groups:
         best, best_count = None, 0
         for old in candidates:
-            stored = list((old.get("photo_hashes") or {}).values())
-            stored += list((old.get("photo_phashes") or {}).values())
-            count = sum(1 for group in photo_groups
+            stored = stored_codes(old)
+            count = sum(1 for group in usable_groups
                         if any(_hamming_hex(new, previous) <= 5
+                               and not is_common(previous, old["id"])
                                for new in group for previous in stored))
             if not count:
                 continue
@@ -1339,9 +1380,16 @@ def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
                 old["match_by"] = "text"
                 return old
 
-    matches = find_potential_duplicates(
-        broker_id, parsed or {}, exclude_id=exclude_id, path=path,
-        skip_statuses=skip_statuses)[:3]
+    matches = []
+    for old in candidates:  # newest first
+        # L1: both sides have photo codes and no photo is near -> the fields
+        # rule is not used. L2: it only runs when a side has no codes.
+        if new_has_codes and stored_codes(old):
+            continue
+        if _strict_fields_match(parsed or {}, old):
+            matches.append(old)
+        if len(matches) >= 3:
+            break
     if not matches:
         return None
     for old in matches:
@@ -1350,6 +1398,60 @@ def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
     result["match_by"] = "fields"
     result["candidates"] = matches
     return result
+
+
+def listing_hash_groups(listing):
+    """One (dHash, pHash) tuple per stored photo of a listing, the shape
+    ``find_duplicate_listing`` counts photos in (DUPFIX: every caller uses it)."""
+    dhashes = dict(listing.get("photo_hashes") or {})
+    phashes = dict(listing.get("photo_phashes") or {})
+    groups = []
+    for key in dict.fromkeys(list(dhashes) + list(phashes)):
+        group = tuple(v for v in (dhashes.get(key), phashes.get(key)) if v)
+        if group:
+            groups.append(group)
+    return groups
+
+
+def _is_hex(code):
+    try:
+        int(code, 16)
+        return True
+    except (TypeError, ValueError):
+        return False
+
+
+def _flat_hash(code):
+    """DUPFIX L3b: a one-colour picture hashes to <= 8 or >= 56 one-bits."""
+    try:
+        ones = bin(int(code, 16)).count("1")
+    except (TypeError, ValueError):
+        return False
+    return ones <= 8 or ones >= 56
+
+
+def _strict_fields_match(parsed, old):
+    """DUPFIX L2: bedrooms, price and (building or street) known on BOTH sides."""
+    op = _old_parsed(old)
+    br, obr = parsed.get("bedrooms"), op.get("bedrooms")
+    if br is None or obr is None:
+        return False
+    try:
+        if float(br) != float(obr):
+            return False
+        price, oprice = parsed.get("price_vnd"), op.get("price_vnd")
+        if not price or not oprice:
+            return False
+        if abs(float(price) - float(oprice)) / float(oprice) > 0.10:
+            return False
+    except (TypeError, ValueError):
+        return False
+    b = (parsed.get("building_name") or "").strip().lower()
+    ob = (op.get("building_name") or "").strip().lower()
+    if b and ob and b == ob:
+        return True
+    return bool(_street_key(parsed.get("street")) and _street_key(op.get("street"))
+                and not _streets_differ(parsed.get("street"), op.get("street")))
 
 
 def detect_amenity_gaming(broker_id, path=None):

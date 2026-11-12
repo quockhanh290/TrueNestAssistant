@@ -2267,7 +2267,7 @@ def _queued_duplicate(uid, listing, queued):
     try:
         return db.find_duplicate_listing(
             uid, parsed=listing.get("parsed") or {}, raw_text=raw,
-            photo_hashes=list((listing.get("photo_hashes") or {}).values()),
+            photo_hashes=db.listing_hash_groups(listing),
             exclude_id=listing["id"])
     except Exception:
         log.warning("queued duplicate check failed", exc_info=True)
@@ -2546,8 +2546,10 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
             dup_old = db.find_exact_duplicate_by_hash(
                 uid, chash, exclude_id=listing_id)
         if not dup_old:
-            dups = db.find_potential_duplicates(uid, p, exclude_id=listing_id)
-            dup_old = dups[0] if dups else None
+            # DUPFIX: the one rule (photos, text, strict fields), same as web/Cần xem.
+            dup_old = db.find_duplicate_listing(
+                uid, parsed=p, raw_text=l.get("raw_text") or "",
+                photo_hashes=db.listing_hash_groups(l), exclude_id=listing_id)
         if dup_old:
             await _ask_duplicate_confirm(_say, ctx, listing_id, dup_old, pn,
                                          chat_id, uid,

@@ -702,14 +702,7 @@ def listing_photo_hashes(row):
 
 
 def _hash_groups(row):
-    dhashes = dict(row.get("photo_hashes") or {})
-    phashes = dict(row.get("photo_phashes") or {})
-    groups = []
-    for key in dict.fromkeys(list(dhashes) + list(phashes)):
-        group = tuple(v for v in (dhashes.get(key), phashes.get(key)) if v)
-        if group:
-            groups.append(group)
-    return groups
+    return db.listing_hash_groups(row)
 
 
 def _age_key(row):

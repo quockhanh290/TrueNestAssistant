@@ -115,8 +115,7 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
     duplicate = db.find_duplicate_listing(
         broker_id, parsed=listing.get("parsed") or {},
         raw_text=listing.get("raw_text") or "",
-        photo_hashes={**(listing.get("photo_hashes") or {}),
-                      **(listing.get("photo_phashes") or {})},
+        photo_hashes=db.listing_hash_groups(listing),
         exclude_id=listing_id)
     if duplicate and duplicate_action == "ask":
         return {"ok": True, "kind": "possible_duplicate", "listing_id": listing_id,
