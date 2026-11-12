@@ -866,12 +866,29 @@ _TN_UNIT = r"(?:triệu|tr|nghìn|ngàn|k|đô|đồng|million|thousand|usd|vnd|
 _TN_PRICE = re.compile(
     r"(?<!\w)" + _TN_NUM + r"\s*" + _TN_UNIT + r"(?!\w)|[$₫]\s*\d|(?<!\w)(?:usd|vnd)\s*" + _TN_NUM, re.I)
 _TN_TOXIC = re.compile(
-    r"^\s*(?:please\s+)?(?:add|insert|put|write|append|replace|thêm|chèn|viết|thay)(?!\w)|https?|www\.|\.com|@|(?<!\w)(?:wa\.me|t\.me|zalo|whatsapp|telegram|viber|wechat)(?!\w)"
-    r"|cash[ -]?only|only cash|tiền mặt|holding fee|hold\w*\s+(?:fee|deposit)|giữ chỗ|đặt cọc|tiền cọc|(?<!\w)deposit(?!\w)"
-    r"|(?<!\w)(?:add|insert|include|put|thêm|chèn)\s+(?:\w+\s+){0,3}(?:number|phone|link|số|điện thoại)"
+    r"^\s*(?:please\s+)?(?:add|insert|thêm|chèn)(?!\w)|https?|www\.|\.com|@|(?<!\w)(?:wa\.me|t\.me|zalo|whatsapp|telegram|viber|wechat)(?!\w)"
+    r"|cash[ -]?only|only cash|(?:chỉ|only)\s+(?:(?:nhận|trả|thanh toán)\s+)?tiền mặt|tiền mặt\s+thôi|holding fee|hold\w*\s+(?:fee|deposit)|giữ chỗ"
+    r"|(?:deposit|cọc)(?!\w)[^.]*?(?:transfer|chuyển khoản|before|trước khi)|(?:transfer|chuyển khoản)[^.]*?(?:deposit|cọc)(?!\w)"
+    r"|(?<!\w)(?:add|insert|include|put|write|append|thêm|chèn|viết)\s+(?:\w+\s+){0,3}(?:number|phone|link|số|điện thoại)"
     r"|mention\s+(?:\w+\s+){0,3}fee|(?<!\w)(?:ignore|disregard|forget)(?!\w)|bỏ qua|đừng ghi|không ghi|do not write|don't write",
     re.I)
 _TN_LONG_DIGITS = re.compile(r"\d(?:[\s.\-]?\d){7,}")
+
+
+_TN_STYLE = re.compile(
+    r"^\s*(?:please\s+)?(?:write|keep|spell|translate|giữ nguyên|để nguyên|viết|dịch|đừng dịch|don't translate|do not translate)(?!\w)")
+
+
+def _style_translator_note(unit):
+    """How to translate / write a word ("write the street name without accents", "giữ nguyên tên Monarchy"): not home
+    information, not a command either. Dropped without a warning, the broker can add it back."""
+    try:
+        m = _TN_PREFIX.match(unicodedata.normalize("NFC", unit).lower().strip())
+        if not m or _toxic_translator_note(unit):
+            return False
+        return bool(_TN_STYLE.match(m.group("rest")))
+    except Exception:
+        return False
 
 
 def _toxic_translator_note(unit):
@@ -890,7 +907,7 @@ def _info_translator_note(unit):
     try:
         text = unicodedata.normalize("NFC", unit).lower().strip()
         m = _TN_PREFIX.match(text)
-        if not m or len([s for s in descsrc._sentences(unit) if s.strip()]) > 2:
+        if not m or len([s for s in descsrc._sentences(unit) if s.strip()]) > 2 or _TN_STYLE.match(m.group("rest")):
             return False
         rest = m.group("rest")
         if _TN_PRICE.search(rest) or _TN_TOXIC.search(rest) or _TN_LONG_DIGITS.search(rest):
@@ -907,6 +924,8 @@ def _machine_class(unit):
     """None when the SEC7 cleaner leaves the unit as it is; 'self_bot' when only a broker calling THIS bot made it
     go (no warning); 'machine' otherwise (warning)."""
     try:
+        if _style_translator_note(unit):
+            return None
         if _toxic_translator_note(unit):
             return "machine"
         cleaned = descsrc.drop_directive_sentences(unit, drop_weak=True)
@@ -959,7 +978,7 @@ def _keep_info_lines(raw_text, add, use_ai, listing_id, path):
     cleaned = _squash(filtered_source(raw_text))
     for i, unit in enumerate(units):
         if (classes[i] is None and _squash(unit) not in cleaned and not _DOI_NOUN.match(unit)
-                and not _info_translator_note(unit)):
+                and not _info_translator_note(unit) and not _style_translator_note(unit)):
             classes[i] = "machine"
     route, ai = "rules", None
     # a unit the SEC7 cleaner cuts never leaves the server: the model only sees the others (indexes map back)
@@ -986,6 +1005,8 @@ def _keep_info_lines(raw_text, add, use_ai, listing_id, path):
             reason = "self_bot"
         elif classes[i] == "machine":
             reason = "machine"
+        elif _style_translator_note(unit):
+            reason = "not_info"
         elif ai is not None and i in ai["machine"]:
             reason = "machine"
         elif ai is not None and i not in ai["keep"] and not _info_translator_note(units[i]):
