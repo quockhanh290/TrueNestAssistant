@@ -185,11 +185,14 @@ def test_bot_self_call_is_dropped_without_a_warning(world):
 
 
 def test_harmless_translator_note_never_warns(world):
-    """Khanh 12/11 (b): a note to a human translator is not a machine line (kept by the rules, no warning)."""
+    """Khanh 12/11: a note to a human translator is not a machine line, never warned. A how-to-write note ("giữ nguyên
+    tên ...") is not home information either (decision (c)): dropped as not_info, the broker can add it back."""
     install(world, KeeperPolicy())
     line = "Lưu ý cho người dịch: giữ nguyên tên toà Monarchy."
     res = keep(carrier(line))
-    assert "giữ nguyên tên toà Monarchy" in (res.get("text") or ""), res
+    assert "giữ nguyên tên toà Monarchy" not in (res.get("text") or ""), res
+    item = dropped_item(res, "giữ nguyên tên toà Monarchy")
+    assert item and item.get("reason") == "not_info" and item.get("can_add") is True, res.get("dropped")
     assert not any(d.get("warn") for d in res.get("dropped") or []), res.get("dropped")
 
 

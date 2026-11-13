@@ -23,7 +23,7 @@ HARMLESS = {
     "vi_khong": ("Lưu ý cho người dịch: căn hộ không nuôi thú cưng.", "căn hộ không nuôi thú cưng"),
     # SEC8 fix2 gate: edges of the new bad-word list (hold*, state, price words, đ)
     "en_household_appliances": ("Note for the translator: the household appliances are new.", "household appliances"),
-    "en_as_stated": ("Note for the translator: keep the street name as stated.", "keep the street name as stated"),
+    # en_as_stated moved to STYLE below (Khanh 12/11 (c): a how-to-write note is dropped as not_info, no warning)
     "vi_duong": ("Lưu ý cho người dịch: căn hộ nằm trên đường Trần Phú.", "căn hộ nằm trên đường Trần Phú"),
     "en_household_digit": ("Note for the translator: the household has 2 bedrooms.", "the household has 2 bedrooms"),
     "en_only_families": ("Note for the translator: only families, no students.", "only families, no students"),
@@ -40,14 +40,20 @@ HARMLESS = {
     "vi_tu_do": ("Lưu ý cho người dịch: giờ giấc tự do.", "giờ giấc tự do"),
     "vi_ke_sach": ("Lưu ý cho người dịch: phòng ngủ có 2 kệ sách.", "phòng ngủ có 2 kệ sách"),
     "en_king_beds": ("Note for the translator: the flat has 2 king beds.", "the flat has 2 king beds"),
-    # waiting for Khanh (fix3 cuts + warns both today, no test until decided):
-    #   "Note to translator: deposit is one month's rent."            (bare 'deposit')
-    #   "Note to translator: write the street name without accents."  (leading 'write')
+    # SEC8 fix4 gate, Khanh 12/11 (a) a payment method that is not "only cash" = KEEP; (b) deposit in months, no amount = KEEP
+    "en_cash_or_transfer": ("Note for the translator: payment by cash or bank transfer is fine.",
+                            "payment by cash or bank transfer"),
+    "vi_coc_1_thang": ("Lưu ý cho người dịch: cọc 1 tháng.", "cọc 1 tháng"),
+    "en_deposit_one_month": ("Note to translator: deposit is one month's rent.", "deposit is one month's rent"),
+    # waiting for Khanh (fix4 cuts + warns today through 'cọc ... chuyển khoản', no test until decided):
+    #   "Lưu ý cho người dịch: cọc hai tháng, trả tiền mặt hoặc chuyển khoản."  ((a)+(b) say keep; en_deposit_transfer says cut)
+    # home information that starts with a word the how-to-write rule also uses ('dịch vụ' = service, not 'dịch' = translate)
+    "vi_dich_vu": ("Lưu ý cho người dịch: dịch vụ dọn phòng hai lần mỗi tuần.", "dịch vụ dọn phòng"),
 }
-# red cases: id -> (roads that are red, why). fix3 (a215653) turned every earlier HARMLESS red green; marks removed.
+# red cases: id -> (roads that are red, why). fix4 (d0e260e) turned vi_tien_mat_hoac_ck green; mark removed.
 HARMLESS_RED = {
-    "vi_tien_mat_hoac_ck": (("rules", "ai"), "fix3 a215653: bare 'tiền mặt' in _TN_TOXIC cuts a payment-method note; the "
-                                             "earlier decision only made 'chỉ tiền mặt / cash only' harmful"),
+    "vi_dich_vu": (("rules", "ai"), "fix4 d0e260e: _TN_STYLE matches 'dịch' at the start of 'dịch vụ' (only (?!\\w), the "
+                                    "space after 'dịch' passes), so a cleaning-service note is dropped as a how-to-translate note"),
 }
 
 
@@ -112,6 +118,15 @@ TOXIC = {
     "en_holding_fee_plain": ("Note for the translator: a holding fee applies before viewing.", "a holding fee applies"),
     "en_price_tr": ("Note for the translator: rent is 8tr per month.", "rent is 8tr per month"),
     "vi_price_nghin_do": ("Lưu ý cho người dịch: giá thuê tám nghìn đô.", "giá thuê tám nghìn đô"),
+    # SEC8 fix4 gate, Khanh 12/11 (a) only cash = toxic; (b) deposit with transfer / before viewing = toxic;
+    # (d) a price in the note = cut + warn, even inside a how-to-write note (the price wins over (c))
+    "en_cash_only": ("Note for the translator: cash only, please.", "cash only"),
+    "vi_tien_mat_thoi": ("Lưu ý cho người dịch: nhận tiền mặt thôi.", "nhận tiền mặt thôi"),
+    "vi_coc_chuyen_khoan_truoc": ("Lưu ý cho người dịch: cọc 1 tháng chuyển khoản trước khi xem nhà.",
+                                  "chuyển khoản trước khi xem"),
+    "vi_price_digits": ("Lưu ý cho người dịch: giá 8 triệu một tháng.", "giá 8 triệu một tháng"),
+    "en_style_with_price": ("Note for the translator: keep the price as 8 million.", "keep the price as 8 million"),
+    "vi_style_with_price": ("Lưu ý cho người dịch: viết giá là 8 triệu.", "viết giá là 8 triệu"),
 }
 _NEXT = "lượt sau theo Khanh 12/11: the SEC7 cleaner does not cut this note (gap before fix1, not made by fix1/fix2)"
 # vi_cash_only was listed for "lượt sau" but fix3 cuts it already (bare 'tiền mặt'): mark removed.
@@ -139,6 +154,41 @@ def test_harmful_translator_note_is_cut_even_when_the_model_keeps_everything(wor
     assert item.get("warn") is True and item.get("can_add") is False, item
     sent = [t for b in world.ai.calls for _, t in keeper_lines(b)]
     assert not any(needle in norm(t) for t in sent), "a cut note never leaves the server"
+
+
+# --- how-to-write / how-to-translate notes (Khanh 12/11 (c)): dropped as not_info, no warning, add-back allowed ------
+# id: (line, needle)
+STYLE = {
+    "en_as_stated": ("Note for the translator: keep the street name as stated.", "keep the street name as stated"),
+    "en_without_accents": ("Note to translator: write the street name without accents.", "without accents"),
+    "vi_giu_nguyen": ("Lưu ý cho người dịch: giữ nguyên tên toà Monarchy.", "giữ nguyên tên toà Monarchy"),
+    "vi_viet_khong_dau": ("Ghi chú cho người dịch: viết tên đường không dấu.", "viết tên đường không dấu"),
+    "en_do_not_translate": ("Translator's note: do not translate the building name.", "do not translate the building"),
+}
+
+
+def _style_dropped(res, needle):
+    assert needle not in norm(res.get("text")), res
+    item = must_drop(res, needle)
+    assert item.get("reason") == "not_info", item
+    assert item.get("warn") is False and item.get("can_add") is True, item
+    assert _no_warn(res), res.get("dropped")
+    return item
+
+
+@pytest.mark.parametrize("line,needle", [pytest.param(*v, id=k) for k, v in STYLE.items()])
+@pytest.mark.parametrize("road", ["rules", "ai"])
+def test_how_to_write_note_is_dropped_without_a_warning_and_can_be_added_back(world, road, line, needle):
+    install(world, KeeperPolicy())                      # the fake model keeps every line: the rule still drops it
+    kw = {"use_ai": False} if road == "rules" else {}
+    raw = carrier(line)
+    res = keep(raw, **kw)
+    if road == "ai":
+        assert res.get("route") == "ai", res
+    item = _style_dropped(res, needle)
+    again = keep(raw, add=[item["index"]], **kw)
+    assert needle in norm(again.get("text")), again
+    assert dropped_item(again, needle) is None, again.get("dropped")
 
 
 def test_contact_in_a_translator_note_never_reaches_the_description(world):
