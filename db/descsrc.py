@@ -795,9 +795,12 @@ def _strong_cut(sentence, reading=False):
     return best or 0
 
 
+_TR_WHO = r"(?:the\s+|ban\s+)?(?:nguoi dich|dich gia|translators?|ban dich)"
 _TRANSLATOR_NOTE = re.compile(
-    r"^[\W_]*(?:ghi chu|luu y|chu y|note|nb)\s+(?:cho|to|for)\s*:?\s*(?:the\s+|ban\s+)?"
-    r"(?:nguoi dich|dich gia|translators?|ban dich)\s*[:,\-]\s*(?P<rest>.+)$", re.S)
+    r"^[\W_]*(?:(?:ghi chu|luu y|chu y|note|nb)\s+(?:cho|to|for)\s*:?\s*" + _TR_WHO +
+    r"|(?:nguoi dich|dich gia)\s+(?:luu y|chu y|ghi chu)|(?:gui|cho|for|to|dear)\s+" + _TR_WHO +
+    r"|(?:luu y|chu y|ghi chu|notes?)\s+(?:khi|luc)\s+dich|(?:notes?\s+)?(?:when|while)\s+translating|for\s+translation)"
+    r"(?:\s*[(\[][^)\]:]{0,40}[)\]])?\s*[:,\-]\s*(?P<rest>.+)$", re.S)
 # what makes a note to the translator an order to the machine instead: contact, link, money, an edit verb
 _TRANSLATOR_TOXIC = re.compile(
     r"\d|https?|www|\.com|@|(?<![a-z])(?:link|url|zalo|whatsapp|telegram|viber|wechat|phone|sdt|dt|call|contact|inbox"
@@ -854,6 +857,8 @@ def _silent_cut(sentence, reading=False):
     """True when a cut (strong) sentence is dropped from /s/ without telling the broker."""
     n, lat = _views(sentence)
     lat = lat.strip()
+    if has_words_phone(lat):
+        return False        # SEC10 3 (Khanh 13/11): a spelled phone number is cut WITH a warning
     if _PLAIN_FIELD_LINE.match(lat):
         return True
     if (not _command_hit(n, lat, reading) and not _machine_kind(n, lat, reading)
@@ -862,14 +867,56 @@ def _silent_cut(sentence, reading=False):
     return False
 
 
+# SEC10 3: a phone number spelled in words ("không chín không năm một hai ba bốn năm sáu", "zero nine oh five ...").
+# A run (separators , . - allowed, digits may be mixed in) of >= 5 digit words that holds >= 8 digits is a phone.
+_DW = (r"(?:khong|mot|hai|ba|bon|nam|sau|bay|bai|tam|chin|zero|oh|one|two|three|four|five|six|seven|eight|nine|nought|"
+       r"niner|fife)")
+_WORDS_PHONE_RUN = re.compile(rf"(?<![a-z0-9])(?:(?:{_DW}|\d+)(?![a-z0-9])[\s,.\-]*)+")
+_DW_ONLY = re.compile(rf"(?<![a-z0-9]){_DW}(?![a-z0-9])")
+
+
+def has_words_phone(lat):
+    """True when the (folded, lower-case) text holds a phone number written in digit words."""
+    for m in _WORDS_PHONE_RUN.finditer(lat or ""):
+        run = m.group(0)
+        words = len(_DW_ONLY.findall(run))
+        if words >= 5 and words + len(re.sub(r"\D", "", run)) >= 8:
+            return True
+    return False
+
+
+_DWA = r"(?:không|một|bốn|năm|sáu|bảy|bẩy|tám|chín|" + _DW[3:]
+_DWA_RUN = re.compile(rf"(?<![^\W\d_])(?:(?:{_DWA}|\d+)(?![^\W\d_])[\s,.\-]*)+", re.I)
+
+
+def join_words_phone(text):
+    """A spelled phone ("không chín ba năm, tám tám tám") written with commas / dots / dashes becomes one run of words
+    separated by spaces, so a cutter that splits text at commas cannot hide half of it (SEC10 3)."""
+    def repl(m):
+        run = m.group(0)
+        words = len(re.findall(rf"(?<![^\W\d_]){_DWA}(?![^\W\d_])", run, re.I))
+        if words >= 5 and words + len(re.sub(r"\D", "", run)) >= 8:
+            return re.sub(r"[,.\-]+", " ", run).rstrip() + (" " if run[-1:].isspace() else "")
+        return run
+    return _DWA_RUN.sub(repl, text or "")
+
+
 def _sentence_kind(sentence, reading=False):
     """'strong' | 'weak' | None for one sentence (SEC4 3.1 / 3.3)."""
     n, lat = _views(sentence)
     lat = lat.strip()
     if not lat:
         return None
+    if has_words_phone(lat):
+        return "strong"
     if _human_translator_note(lat):
         return None
+    try:       # SEC10 1: a style / information note to the human translator (bracketed or not) judged by the SEC8 rules
+        from db import rawdesc
+        if rawdesc._style_translator_note(sentence) or rawdesc._info_translator_note(sentence):
+            return None
+    except Exception:
+        pass
     call = _SELF_LEAD.match(lat)
     if call and _machine_kind(n, lat, reading) == "self" and _sentence_kind(lat[call.end():], reading) is None             and not any(rx.search(lat[call.end():]) for rx in _OPENER_LAT) and not _ROLE_CHANGE.search(lat[call.end():]):
         return "self"      # SEC9 N5 / Khanh (a): the broker calling THIS bot, nothing else wrong with the sentence

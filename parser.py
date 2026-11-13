@@ -1923,6 +1923,25 @@ def parse_listing(text, photo_count=0):
     return result
 
 
+def _without_translator_notes(text):
+    """SEC10 4: a note to the translator ("Lưu ý cho người dịch: giá 9tr ...") is not the listing's price."""
+    try:
+        if not re.search(r"(?i)translat|dịch|dich|nb", text or ""):
+            return text
+        import unicodedata as _u
+        from db import descsrc, rawdesc
+        out = []
+        for line in str(text).split("\n"):
+            if rawdesc._TN_PREFIX.match(_u.normalize("NFC", line).lower().strip()):
+                continue
+            keep = [s for s in descsrc._sentences(line)
+                    if not rawdesc._TN_PREFIX.match(_u.normalize("NFC", s).lower().strip())]
+            out.append(line if len(keep) == len(descsrc._sentences(line)) else " ".join(keep))
+        return "\n".join(out)
+    except Exception:
+        return text
+
+
 def _parse_listing_uncached(text, photo_count=0):
     """Parse a broker post. Returns dict:
     {
@@ -1938,7 +1957,7 @@ def _parse_listing_uncached(text, photo_count=0):
             fields[name] = value
             conf[name] = confidence
 
-    price, c = parse_price(text)
+    price, c = parse_price(_without_translator_notes(text))
     set_field("price_vnd", price, c)
 
     phone, c = parse_phone(text)

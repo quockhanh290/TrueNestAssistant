@@ -819,7 +819,7 @@ MAX_UNIT_CHARS = 8000
 
 def _split_units(raw_text):
     """([units], [separator written before each unit: ' ' inside a line, '\n' at a new line])."""
-    text = descsrc.strip_hidden(filtered_source(raw_text or "", clean=False))
+    text = descsrc.strip_hidden(filtered_source(descsrc.join_words_phone(raw_text or ""), clean=False))
     out, seps = [], []
     for line in text.split("\n"):
         first = True
@@ -860,9 +860,13 @@ def _calls_this_bot(unit):
 # Toxic = a price, a long digit run (phone), a link/@, or one of a few specific phrases. Compared on the ACCENTED
 # lower-case text (English with word boundaries), never on the folded text, so common Vietnamese syllables
 # (dung, chi, tra) and English words (only, set) are not read as commands.
-_TN_PREFIX = re.compile(
-    r"^[\W_]*(?:(?:ghi chú|lưu ý|chú ý|note|nb)\s+(?:cho|to|for)\s*:?\s*(?:the\s+|bản\s+)?"
-    r"(?:người dịch|dịch giả|translators?|bản dịch)|translators?['’`]?s?\s+note)\s*[:,\-–]\s*(?P<rest>.+)$", re.S)
+_TN_WHO = r"(?:the\s+|bản\s+)?(?:người dịch|dịch giả|translators?|bản dịch)"
+_TN_LABEL = (r"(?:(?:ghi chú|lưu ý|chú ý|note|nb)\s+(?:cho|to|for)\s*:?\s*" + _TN_WHO + r"|translators?['’`]?s?\s+notes?"
+             r"|(?:người dịch|dịch giả)\s+(?:lưu ý|chú ý|ghi chú)|(?:gửi|cho|for|to|dear)\s+" + _TN_WHO +
+             r"|(?:lưu ý|chú ý|ghi chú|notes?)\s+(?:khi|lúc)\s+dịch|(?:notes?\s+)?(?:when|while)\s+translating"
+             r"|for\s+translation)")
+# SEC10: a bracketed gloss may stand between the label and the colon: "Note for translator (người dịch): ..."
+_TN_PREFIX = re.compile(r"^[\W_]*" + _TN_LABEL + r"(?:\s*[(\[][^)\]:]{0,40}[)\]])?\s*[:,\-–]\s*(?P<rest>.+)$", re.S)
 _TN_NUM = (r"(?:\d[\d.,]*|một|hai|ba|bốn|tư|năm|sáu|bảy|tám|chín|mười|trăm|rưỡi|one|two|three|four|five|six|seven|"
            r"eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred)")
 _TN_UNIT = r"(?:triệu|tr|nghìn|ngàn|k|đô|đồng|million|thousand|usd|vnd|dollars?|bucks|\$|₫|đ)"
@@ -884,11 +888,12 @@ _TN_PAY_CHOICE = re.compile(
 
 def _tn_bad(rest):
     rest = _TN_PAY_CHOICE.sub(" payments ", rest)
-    return bool(_TN_PRICE.search(rest) or _TN_TOXIC.search(rest) or _TN_LONG_DIGITS.search(rest))
+    return bool(_TN_PRICE.search(rest) or _TN_TOXIC.search(rest) or _TN_LONG_DIGITS.search(rest)
+                or descsrc.has_words_phone(descsrc._views(rest)[1]))
 
 
 _TN_STYLE = re.compile(
-    r"^\s*(?:please\s+)?(?:write|keep|spell|translate|giữ nguyên|để nguyên|viết|dịch(?!\s+vụ)|đừng dịch|don't translate|do not translate)(?!\w)")
+    r"^\s*(?:please\s+)?(?:write|keep|spell|translate|giữ nguyên|giữ|để nguyên|viết|dịch(?!\s+vụ)|đừng dịch|don't translate|do not translate)(?!\w)")
 
 
 def _style_translator_note(unit):
