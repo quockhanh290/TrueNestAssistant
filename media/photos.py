@@ -10,6 +10,9 @@ Public URL: https://pub-78af535002834bdab20a530e0a35cf9d.r2.dev/broker/<uuid>.jp
 Uploads run in the background (asyncio.create_task) so the bot responds
 fast. Failures are logged but never break the intake flow.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import asyncio
 import collections
 import json
@@ -35,7 +38,7 @@ R2_PUBLIC_BASE = os.environ.get(
     "R2_PUBLIC_BASE", "https://pub-78af535002834bdab20a530e0a35cf9d.r2.dev")
 R2_TOKEN_FILE = os.path.expanduser(
     os.environ.get("R2_TOKEN_FILE", "~/.config/truenest/cloudflare_token"))
-_R2_ACCOUNT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+_R2_ACCOUNT_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                 "r2_account.txt")
 _LEGACY_R2_BUCKET = "rental" + "-images"
 
