@@ -364,6 +364,10 @@ MANUAL = [
     ('core/hints.py', r'from hints import should_show_hint', 'from core.hints import should_show_hint', 'vi du dung trong docstring'),
     ('intake/followup.py', r'python3 followup\.py \[--db PATH\]', 'python -m intake.followup [--db PATH]   (tu goc repo)',
      'tep chay truc tiep trong thu muc chu de khong con thay goi core/..., phai chay bang -m tu goc'),
+    ('db/settings.py', r'legacy=\("config", ', 'legacy=("core.config", ',
+     'sys.modules.get(spec.legacy[0]): khoa sys.modules phai la core.config'),
+    ('tests/test_config_imports.py', r'for module in \("db", "config"\):', 'for module in ("db", "core.config"):',
+     'f"import {module}" di qua bien'),
 ]
 
 
