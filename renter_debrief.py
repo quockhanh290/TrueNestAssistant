@@ -453,6 +453,26 @@ def record(tg_id, request_id, home_key, verdict, tags=(), reason=None, note=None
     return {"ok": True, **body}, 200
 
 
+def clear_note(tg_id, request_id, home_key, now=None, path=None):
+    """B3: delete the saved note of one home (a separate button; an empty box in ``record`` still keeps the note).
+    Touches only ``note`` and ``updated_at``; bot and web both come through here."""
+    renter.migrate(path)
+    now = _stamp(_now() if now is None else now)
+    with closing(connect(path)) as conn:
+        if not _owned(conn, tg_id, request_id):
+            return {"error": "not_found"}, 404
+        home = _resolve_home(conn, request_id, home_key)
+        if not home:
+            return {"error": "not_found"}, 404
+        cursor = conn.execute(
+            "UPDATE renter_debrief SET note=NULL,updated_at=? WHERE viewing_id=? AND listing_id=? AND note IS NOT NULL",
+            (now, home["viewing_id"], home["listing_id"]))
+        cleared = cursor.rowcount > 0
+        conn.commit()
+    body = page(tg_id, request_id, now, path=path)
+    return {"ok": True, "cleared": cleared, **body}, 200
+
+
 def finish(tg_id, request_id, home_key, now=None, path=None):
     """Close the owned viewing containing ``home_key`` when all homes are answered."""
     renter.migrate(path)

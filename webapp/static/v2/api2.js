@@ -365,6 +365,7 @@
     saveRenterKept: function (id, choice) { return request('POST', '/api/renter/kept/' + seg(id), null, { choice: choice }); },
     renterDebrief: function (id) { return request('GET', '/api/renter/debrief/' + seg(id)); },
     saveRenterDebrief: function (id, body) { return request('POST', '/api/renter/debrief/' + seg(id), null, body); },
+    clearRenterDebriefNote: function (id, body) { return request('POST', '/api/renter/debrief/' + seg(id) + '/clear-note', null, body); },
     /** B8: POST /api/renter/review/<id> { viewing, stars: 1..5 | null, tags[] } (internal rating of the broker). */
     saveRenterReview: function (id, body) { return request('POST', '/api/renter/review/' + seg(id), null, body); },
     renterDealCheck: function (id, home) { return request('GET', '/api/renter/deal-check/' + seg(id) + '/' + seg(home)); },

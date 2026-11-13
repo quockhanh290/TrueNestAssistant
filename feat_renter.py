@@ -822,7 +822,7 @@ async def on_callback(update, context):
             return await _stale(query, lang)
         await query.answer()
         return await _edit(query, text.get("review_thanks", lang), None)
-    if action in ("dv", "dr", "dt", "dn", "ds", "dx", "dm"):
+    if action in ("dv", "dr", "dt", "dn", "ds", "dx", "dm", "dd", "dy", "dk"):
         parts = rest.split(":")
         if not parts:
             return await _stale(query, lang)
@@ -841,10 +841,36 @@ async def on_callback(update, context):
                 return await _stale(query, lang)
             context.user_data["debrief_note"] = {"rid": rid, "home": parts[1], "until": now.timestamp() + 600}
             await query.answer()
-            asked = await _reply(update, text.get("debrief_note_ask", lang))
+            body, markup = text.get("debrief_note_ask", lang), None
+            saved = renter_debrief.answer(uid, rid, parts[1]) or {}
+            current = renter_debrief._clean_note(saved["note"]) if saved.get("note") else None   # B3: phones never shown again
+            if current:
+                body += "\n\n" + text.get("debrief_note_current", lang, note=current)
+                markup = InlineKeyboardMarkup([[InlineKeyboardButton(
+                    text.get("debrief_note_clear", lang), callback_data=f"rb:dd:{parts[0]}:{parts[1]}")]])
+            asked = await _reply(update, body, markup)
             context.user_data["debrief_note"]["ask_id"] = getattr(asked, "message_id", None)
             renter_debrief.set_note_wait(uid, context.user_data["debrief_note"])  # K22FIX
             return asked
+        if action in ("dd", "dy", "dk"):
+            # B3: delete the saved note. dd only asks (nothing is stored: the state lives in callback_data), dy deletes
+            # through the shared renter_debrief.clear_note, dk keeps. _end_note_wait above already ended any note wait.
+            if len(parts) != 2:
+                return await _stale(query, lang)
+            tail = parts[0]
+            if action == "dd":
+                await query.answer()
+                return await _reply(update, text.get("debrief_note_clear_ask", lang), InlineKeyboardMarkup([[
+                    InlineKeyboardButton(text.get("debrief_note_clear_yes", lang), callback_data=f"rb:dy:{tail}:{parts[1]}"),
+                    InlineKeyboardButton(text.get("debrief_note_clear_no", lang), callback_data=f"rb:dk:{tail}:{parts[1]}")]]))
+            if action == "dk":
+                await query.answer()
+                return await _edit(query, text.get("debrief_note_kept", lang), None)
+            _body, status = renter_debrief.clear_note(uid, rid, parts[1], now=now.timestamp())
+            if status != 200:
+                return await _stale(query, lang)
+            await query.answer()
+            return await _edit(query, text.get("debrief_note_cleared", lang), None)
         if action == "dx":
             if len(parts) != 2:
                 return await _stale(query, lang)
