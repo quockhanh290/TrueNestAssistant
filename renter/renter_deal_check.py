@@ -2,6 +2,9 @@
 
 Domain layer (no telegram): content and storage. The answer only goes to the renter's own record; the deal and its
 fee never change from it (owner 07/11 point 8)."""
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 from contextlib import closing
 import sqlite3
 

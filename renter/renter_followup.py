@@ -3,6 +3,9 @@
 This module owns persistence, transitions, dates and reminder eligibility.  It
 has no Telegram or web imports; the bot modules only render its decisions.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import calendar
 import datetime as dt
 import json

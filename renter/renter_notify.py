@@ -1,4 +1,7 @@
 """Pure planning of renter-bound notifications; no transport imports."""
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import datetime as dt
 import json
 import uuid

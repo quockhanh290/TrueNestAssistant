@@ -4,6 +4,9 @@ One shared module: the bot buttons, the mini app and the admin screen all go thr
 The broker never sees a review and no ranking, matching, plan or fee reads it. Only the renter and admin files may
 import this module or read the table (see ALLOWED_IMPORTERS in tests/acceptance/b8/b8_harness.py).
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import json
 from contextlib import closing
 

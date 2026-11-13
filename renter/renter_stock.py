@@ -10,6 +10,9 @@ Spec: .coord/clientbot/kho-spec.md. Rules, all here so the bot and the web call 
 - ask(): every broker with a listing in an asked row gets that listing in match_responses (merged, never overwritten;
   marked renter_asked so it does not take a lead-round slot) and in renter_shortlist; no 30 minute window, no cap.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import json
 import uuid
 from contextlib import closing
