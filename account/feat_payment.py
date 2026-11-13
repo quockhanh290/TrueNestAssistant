@@ -56,6 +56,9 @@ FLOW C — DEAL PLATFORM FEE (20% commission)
 All callbacks registered in bot.py on_callback_query router.
 All DB functions verified in db/ package (brokers.py, deals.py, notify.py).
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import html
 import logging
 import time

@@ -4,6 +4,9 @@ Khanh 2026-10-16: invite 3 brokers (each creates 5 quality listings:
 AI score >= 50, has photos, active >= 7 days) -> 1 month Pro free,
 max 3 months stacked. Anti-fraud: phone/photo/behavior checks.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import logging
 import time
 
