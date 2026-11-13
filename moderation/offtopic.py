@@ -1,4 +1,7 @@
 """SEC2: rule-only detection of off-topic / others'-data messages and of money amounts (pure, no network)."""
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import re
 import unicodedata
 
