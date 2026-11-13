@@ -24,6 +24,13 @@ Thiết kế: `.coord/vps/structure-and-scale-2026-11-13.md` (mục 3, 4, 5). B�
 - Trước khi bật bản mới: `python -m db.migrate` (tự sao lưu DB vào `<thư mục DB>/backups/`); `deploy.sh` làm bước này.
 - Ảnh: không đặt `PHOTO_DIR`; mã mặc định `<thư mục của BOT_DB_PATH>/photos` = `/var/lib/truenest/<env>/photos`.
 
+## Sơ đồ thư mục trên VPS (13/11, quy ước tổ chức)
+- `/opt/truenest/app/` chỉ chứa con trỏ `current/<env>`; `releases/` chỉ chứa bản có tên 12 ký tự hash (deploy.sh tự dọn, giữ 5).
+- `/var/lib/truenest/<env>/` chỉ chứa dữ liệu thật của môi trường (DB, ảnh, nhật ký, sao lưu). Không để tệp thử ở đây.
+- `/opt/truenest/scratch/` và `/var/lib/truenest/scratch/`: chỗ tạm cho bộ test, khảo sát; mỗi việc một thư mục đặt tên `<việc>-<dd-mm>` kèm README ghi lý do; xoá được bất cứ lúc nào.
+- `/etc/truenest/`: env, registry, khoá sao lưu. Không để tệp nào khác.
+- Đã dọn 13/11: `testrun-13-11` chuyển từ `releases/` sang `scratch/`; xoá 3 thư mục rỗng `staging/one*`.
+
 ## Thứ tự cài (root, bằng tay)
 1. `bash install.sh --dry-run` rồi `bash install.sh` (chép unit, script, registry, sinh sudoers từ registry, `daemon-reload`; không bật gì).
 2. Tạo `/etc/truenest/prod.env` từ `env.example` (`sed s/ENVNAME/prod/g`), điền token, `chown root:truenest`, `chmod 640`. Staging: cổng web 18081, khóa 47841/47842.
