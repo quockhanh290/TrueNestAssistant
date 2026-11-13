@@ -230,7 +230,11 @@ def test_deleted_after_tick(h, mini):
     m.press_main("Gửi cho khách", expect=r"Gửi cho khách")
     m.wait_text(GONE_TEXT, "refusal sentence")
     assert m.share_texts() == [], "a refused send hands nothing to Telegram"
-    rows = m.page.eval_on_selector_all(m_view("[data-review]"), "els => els.map(e => e.getAttribute('data-review'))")
+    def _rows():
+        return m.page.eval_on_selector_all(m_view("[data-review]"), "els => els.map(e => e.getAttribute('data-review'))")
+    # the review is redrawn only when /api/send/preview answers: wait (bounded) instead of reading at once
+    wait_until(lambda: _rows() == [str(ids[1])], timeout=8.0)
+    rows = _rows()
     assert rows == [str(ids[1])], f"the deleted listing must be dropped from the review: {rows}"
     m.press_main("Gửi cho khách again", expect=r"Gửi cho khách")
     assert wait_until(lambda: m.share_texts()), "sending the rest must work"
