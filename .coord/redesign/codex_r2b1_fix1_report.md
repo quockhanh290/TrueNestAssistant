@@ -1,0 +1,4 @@
+- FIX-1 — [app2.css:744](D:\TrueNest\TrueNestR2B\webapp\static\v2\app2.css:744): chuẩn hoá `button.tn-r`, làm nội dung thiếu mờ và thêm nền `:active`.
+- Giữ nguyên JS; không thêm chevron/“Thêm” vì markup liên hệ hiện tại không có mẫu đó.
+- Kiểm tra: `61 passed, 2 skipped` trong `100.76s`.
+- `git diff --check`: đạt.

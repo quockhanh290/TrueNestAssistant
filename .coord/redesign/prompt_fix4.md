@@ -1,0 +1,11 @@
+Đọc và tuân thủ D:\TrueNest\codex_rules.md trước khi làm. Cây làm việc: D:\TrueNest\TrueNestFX4 (tách từ main f3770f4). Chỉ sửa trong cây này.
+
+VIỆC: REDESIGN FIX4 — làm xanh tests/acceptance/redesign/test_redesign_fix4.py (Opus viết, KHÔNG được sửa tệp test này; đọc docstring đầu tệp để hiểu 4 lỗi).
+F1 Form sửa/thêm căn, ô thẻ (Tiện ích, Điểm nổi bật) ở webapp/static/v2/forms.js:~220 (khối .tn-fr__btns chứa input [data-tag-input] + nút Thêm): nút Thêm cùng hàng, bên phải ô nhập; chỉ hiện khi ô nhập có chữ (bỏ khoảng trắng), ẩn lại sau khi thêm/xoá hết. Enter vẫn thêm như cũ. Ô nhập co giãn (flex:1; min-width:0), nút không co.
+F2 db/client_rules.py client_area_label: accepted_areas có thể là chuỗi JSON ('[]', '["Sơn Trà","Hải Châu"]') hoặc list → luôn đọc thành list trước khi join. Dùng lại hàm đọc JSON list có sẵn trong repo (ví dụ db/clients.py _json_list) nếu import được mà không vòng; không viết hàm trùng thân (lint chặn). Bot và web dùng chung hàm này — không sửa chỗ khác.
+F3 Dòng căn (UI.listingRow trong webapp/static/v2/ui2.js): khi API trả photo_badge (webapp/api.py:142, "Nháp · thiếu ảnh") thì hiện nhãn đó ở hàng trạng thái của dòng, thay chấm trạng thái; dùng màu bộ trạng thái có sẵn (vd --st-attn-fg), không hex. Sửa tests/test_web_wiring_19_10.py:96 cho kiểm nhãn mới (bỏ assert lớp cũ "tn-lc__photo-badge"), giữ các assert khác.
+F4 Form deal /deals/new: nút "Không gắn căn" (forms.js:~236, .tn-fr__btns) lệch 12px do luật chung app2.css:~361. Vá cục bộ: `.tn-fr__btns > .tn-btn { margin-top: 0 !important; }` hoặc tương đương. KHÔNG sửa/gỡ luật chung.
+
+RÀNG BUỘC: chỉ đụng forms.js, ui2.js, app2.css, db/client_rules.py, tests/test_web_wiring_19_10.py. Không hex màu ngoài tokens.css. Luật B4 không được lan sang dòng khách trang chính (.tn-cr ở pages-hub.js) — test tests/acceptance/redesign/test_redesign_r1_guards.py phải xanh.
+TRƯỚC KHI NỘP (R26): chạy test_redesign_fix4.py + toàn bộ tests/acceptance/redesign/ + mọi tệp trong tests/ có nhắc client_req_summary|client_area_label|photo_badge|tag-input|tn-fr__btns (grep -l) — báo số đạt/trượt từng tệp. Nếu trình duyệt không mở được trong sandbox thì ghi rõ "không chạy được", KHÔNG gọi là lỗi cũ.
+BÁO CÁO: danh sách tệp sửa, diff tóm tắt từng mục F1–F4, số test. Không commit.

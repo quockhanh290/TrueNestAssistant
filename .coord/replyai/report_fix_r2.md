@@ -1,0 +1,12 @@
+- Q2 hoàn tất trong diff dở: callback `paste:fix` truyền cờ riêng tại `feat_intake.py:545-547`.
+- Domain `understand_reply` tại `db/listing_supplements.py:221-240` ép ghi trước phân loại xung đột khi có cờ.
+- Đường môi giới gõ không truyền cờ, vẫn hỏi Đổi/Giữ.
+- Test khóa lỗi: `trialfix_r6` — `2 passed`; B01/B21 chạy riêng — `3 passed`.
+- `replyai` — `47 passed`; `trialfix2` — `51 passed`; `trialfix` — `17 passed`.
+- `intake_matrix` chạy riêng đến 74% rồi timeout 10 phút, không ghi nhận test đỏ.
+- Lệnh tổng: `1562 passed`; lỗi SQLite do quyền `C:\tmp` được xác nhận xanh khi chạy riêng.
+- Trượt còn lại `fwdfix_r5`: `1 failed, 22 passed`; node này đỏ y hệt trên main do chỉ có 2/4 lead.
+- Kết luận: không có trượt mới.
+- Lưu ý đường `tests/acceptance/trialfix2` trong lệnh không tồn tại; suite thực nằm trong `trialfix`.
+- Pregate: in `PASS C1 changed files`, sau đó timeout 10 phút; không có dòng `FAIL`.
+- `git diff --check` sạch; không sửa test, không commit.

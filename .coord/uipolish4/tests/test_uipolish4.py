@@ -1,0 +1,419 @@
+"""UIPOLISH4 acceptance, public client page /s/<token> (UI review 30/10, item 7).
+
+Written by Claude (rule R21: Codex must not edit it). Base: main a4992b1.
+Real path: share.render_share_page on a temp DB, then the returned HTML is opened
+in headless Chromium at 390 px and measured (layout, computed style, DOM).
+No source grep, no whole-sentence checks (G10). Pages are rendered in vi and en.
+
+Cases that depend on open questions (see questions.md) are NOT here (G11).
+Items covered, all independent of the questions:
+  1. test_langbar_*      language bar has side margin like the cards, lists all 5 languages
+                         with exactly one marked current (aria-current), links keep ?lang=
+  2. test_meta_*         the card's sub line is never cut with an ellipsis
+  3. test_rented_*       a rented card has no filled grey block; status still readable
+  4. test_photo_count_*  the broker-side photo count is not on the client card
+
+Guard tests (green on main on purpose): test_langbar_links_switch_language,
+test_rented_status_still_shown, test_detail_gallery_counter_kept, test_card_still_shows_first_photo,
+test_meta_keeps_availability_info.
+"""
+import os
+import pathlib
+import re
+import sys
+import tempfile
+
+os.environ.setdefault("BOT_DB_PATH", os.path.join(tempfile.mkdtemp(prefix="uipolish4_"), "t.db"))
+
+import pytest  # noqa: E402
+
+
+def _find_root():
+    for parent in pathlib.Path(__file__).resolve().parents:
+        if (parent / "bot.py").exists() and (parent / "locations.py").exists():
+            return parent
+    raise RuntimeError("repo root not found")
+
+
+ROOT = _find_root()
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "webapp"))
+
+import config  # noqa: E402
+import db  # noqa: E402
+import share  # noqa: E402
+import share_text  # noqa: E402
+
+pytest.importorskip("playwright.sync_api")
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+BROKER = 994401
+CARD_GUTTER = 12  # cards use 16 px; anything >= 12 counts as "has a side margin"
+
+
+@pytest.fixture
+def env(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "t.db"))
+    db.init_db()
+    share._rate_hits.clear()
+    db.get_or_create_broker(BROKER, "broker", "Broker UP4")
+    db.update_broker(BROKER, display_name="Tran Nam", phone="0905123456", zalo="0905123456")
+    return None
+
+
+def listing(name, *, status="submitted", photos=2, **extra):
+    parsed = {"bedrooms": 2, "bathrooms": 2, "area_m2": 72, "district": "Sơn Trà",
+              "building_name": name, "price_vnd": 15_500_000,
+              "property_type": "apartment", "floor_number": 12, "furnishing": "full",
+              "description": "Căn góc tầng cao, nội thất mới."}
+    parsed.update(extra)
+    lid = db.create_listing(BROKER, raw_text=name, status=status, parsed=parsed)
+    if photos:
+        db.update_listing(lid, photo_urls=[f"/media/{lid}-{i}.jpg" for i in range(photos)])
+    return lid
+
+
+def render(ids, lang=None):
+    token = db.create_share_page(BROKER, ids)
+    html, status = share.render_share_page(token, lang)
+    assert status == 200
+    return token, html
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(headless=True)
+        yield b
+        b.close()
+
+
+def open_page(browser, html, scheme="light"):
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme=scheme)
+    page = ctx.new_page()
+    page.route("**/*", lambda r: r.abort())  # no network, fonts fall back
+    page.set_content(html)
+    return ctx, page
+
+
+def two_listings(**extra_second):
+    return [listing("Azura", photos=3), listing("Monarchy", **extra_second)]
+
+
+# ---------------------------------------------------------------- 1. language bar
+
+# The bar is found by what it shows (the five native names), not by a class or a tag, so a rebuilt bar
+# (links, buttons, a span for the current one) is measured the same way. Items are the outermost element
+# whose whole text is one native name, interactive elements first.
+LANG_BOX = """(names) => {
+  const all = Array.from(document.body.querySelectorAll('*'));
+  const norm = (e) => (e.textContent || '').replace(/\\s+/g, ' ').trim();
+  const holders = all.filter((e) => names.filter((n) => norm(e).includes(n)).length >= 3);
+  const nav = holders.find((e) => !Array.from(e.children).some((c) => holders.includes(c)));
+  if (!nav) return null;
+  const items = names.map((n) => {
+    const hit = Array.from(nav.querySelectorAll('*')).filter((e) => norm(e) === n);
+    if (!hit.length) return null;
+    const interactive = hit.find((e) => ['A', 'BUTTON'].includes(e.tagName) || /^(tab|option|button|link)$/.test(e.getAttribute('role') || ''));
+    return interactive || hit[0];
+  });
+  if (items.some((e) => !e)) return {missing: names.filter((n, i) => !items[i]), links: []};
+  const weightOf = (e) => { let leaf = e; while (leaf.firstElementChild && norm(leaf.firstElementChild) === norm(e)) leaf = leaf.firstElementChild; return parseInt(getComputedStyle(leaf).fontWeight); };
+  const underlined = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) { if ((getComputedStyle(x).textDecorationLine || '').includes('underline')) return true; if (x === nav) break; }
+    return Array.from(e.querySelectorAll('*')).some((d) => (getComputedStyle(d).textDecorationLine || '').includes('underline')); };
+  const curOf = (e) => { for (let x = e; x; x = x.parentElement) { const v = x.getAttribute('aria-current') || x.getAttribute('aria-selected') || ''; if (v) return v; if (x === nav) break; }
+    const d = e.querySelector('[aria-current],[aria-selected]'); return d ? (d.getAttribute('aria-current') || d.getAttribute('aria-selected')) : ''; };
+  const r = nav.getBoundingClientRect();
+  return {x: r.x, right: r.right, top: r.top, links: items.map((e, i) => { const b = e.getBoundingClientRect();
+    return {text: names[i], tag: e.tagName, href: e.getAttribute('href') || '', current: curOf(e), x: b.x, right: b.right, top: b.top, h: b.height,
+            weight: weightOf(e), underline: underlined(e)}; })};
+}"""
+NAMES = list(share_text.NATIVE.values())
+IS_CURRENT = ("true", "page")
+
+
+@pytest.mark.parametrize("lang", ["vi", "en"])
+def test_langbar_has_side_margin(env, browser, lang):
+    """Review: the bar sticks to the top-left corner. Its first item must start
+    at least a card gutter from the left edge, and nothing may run past the right edge."""
+    _, html = render(two_listings(), lang)
+    ctx, page = open_page(browser, html)
+    try:
+        box = page.evaluate(LANG_BOX, NAMES)
+        assert box and box["links"], "language bar missing"
+        assert not box.get("missing"), box
+        assert min(l["x"] for l in box["links"]) >= CARD_GUTTER, box
+        assert max(l["right"] for l in box["links"]) <= 390 - CARD_GUTTER + 1, box
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("lang", ["vi", "en", "ko"])
+def test_langbar_lists_all_languages_one_current(env, browser, lang):
+    """Review: no Tieng Viet in the bar. All five languages are offered in the fixed order; exactly one is
+    marked current (by role, not by colour only) and it is the page language; the other four lead to
+    the same page in their language."""
+    token, html = render(two_listings(), lang)
+    ctx, page = open_page(browser, html)
+    try:
+        box = page.evaluate(LANG_BOX, NAMES)
+        assert box and not box.get("missing"), box
+        links = box["links"]
+        assert [l["text"] for l in sorted(links, key=lambda l: l["x"])] == NAMES, f"order or set of languages is wrong: {box}"
+        current = [l for l in links if l["current"] in IS_CURRENT]
+        assert len(current) == 1, box
+        assert current[0]["text"] == share_text.NATIVE[lang]
+        for code, name in share_text.NATIVE.items():
+            if code == lang:
+                continue
+            item = next(l for l in links if l["text"] == name)
+            assert item["tag"] == "A" and f"lang={code}" in item["href"] and token in item["href"], f"{name} must link to this page in {code}: {item}"
+    finally:
+        ctx.close()
+
+
+def test_langbar_links_switch_language(env):
+    """Guard: every non-current language links to the same page with ?lang=<code>."""
+    token, html = render(two_listings(), "en")
+    for code in share_text.LANGS:
+        if code != "en":
+            assert f"/s/{token}?lang={code}" in html
+
+
+def test_langbar_present_on_single_listing_page(env, browser):
+    """The bar also shows on a one-listing (detail) page, with the same margin and all five languages."""
+    _, html = render([listing("Azura")], "vi")
+    ctx, page = open_page(browser, html)
+    try:
+        box = page.evaluate(LANG_BOX, NAMES)
+        assert box and not box.get("missing"), box
+        assert min(l["x"] for l in box["links"]) >= CARD_GUTTER, box
+        assert max(l["right"] for l in box["links"]) <= 390 - CARD_GUTTER + 1, box
+    finally:
+        ctx.close()
+
+
+# ---------------------------------------------------------------- 2. sub line cut
+
+# Reads what the user sees: is any of the text hidden (horizontally or vertically), is there an ellipsis
+# or a line clamp, and how many lines does it take (distinct line tops of the text itself).
+META_CUT = """() => [...document.querySelectorAll('.mc')].map(c => {
+  const m = c.querySelector('.m');
+  if (!m) return {none: true};
+  const cs = getComputedStyle(m);
+  const rng = document.createRange(); rng.selectNodeContents(m);
+  const tops = []; [...rng.getClientRects()].forEach(r => { if (r.width > 0 && !tops.some(t => Math.abs(t - r.top) < 3)) tops.push(r.top); });
+  const clip = m.scrollWidth > m.clientWidth + 1 || m.scrollHeight > m.clientHeight + 1;
+  const clamp = cs.webkitLineClamp && cs.webkitLineClamp !== 'none';
+  return {text: m.textContent.trim(), lines: tops.length, clipped: clip && cs.overflow !== 'visible',
+          ellipsis: cs.textOverflow === 'ellipsis', clamp: !!clamp, nowrapOver: cs.whiteSpace === 'nowrap' && m.scrollWidth > m.clientWidth + 1};
+})"""
+
+
+def meta_rows(page):
+    rows = page.evaluate(META_CUT)
+    assert len(rows) >= 2, "expected two listing cards"
+    real = [r for r in rows if not r.get("none")]
+    assert real, "no sub line found in any card (the card must still have its sub line element)"
+    return real
+
+
+@pytest.mark.parametrize("lang", ["vi", "en"])
+def test_meta_line_not_cut(env, browser, lang):
+    """Review: the sub line shows 'Trong ng...'. With a long area name the line must wrap or
+    shrink, never hide text: no ellipsis, no clamp, nothing clipped sideways or at the bottom."""
+    ids = [listing("Azura", ward="Hòa Hải", district="Ngũ Hành Sơn", bedrooms=3,
+                   available_from="2027-01-15", photos=3),
+           listing("Monarchy", ward="An Hải Bắc", district="Sơn Trà", bedrooms=3,
+                   available_from="2027-01-15")]
+    _, html = render(ids, lang)
+    ctx, page = open_page(browser, html)
+    try:
+        bad = [r for r in meta_rows(page) if r["ellipsis"] or r["clamp"] or r["clipped"] or r["nowrapOver"]]
+        assert not bad, bad
+    finally:
+        ctx.close()
+
+
+def test_meta_keeps_availability_info(env, browser):
+    """Guard: the fix must not drop data: bedrooms, area and the availability word stay."""
+    _, html = render(two_listings(ward="An Hải Bắc", district="Sơn Trà"), "vi")
+    ctx, page = open_page(browser, html)
+    try:
+        txt = page.evaluate("document.querySelector('.mc .m').textContent")
+        assert "72" in txt and "Sơn Trà" in txt
+        assert re.search(r"2\s*PN", txt)
+        assert re.search(r"(?i)tr[oố]ng", txt)
+    finally:
+        ctx.close()
+
+
+# ---------------------------------------------------------------- 3. rented block
+
+RENTED = """() => {
+  const c = document.querySelector('.mc[data-rented="1"]');
+  if (!c) return null;
+  const filled = [];
+  c.querySelectorAll('*').forEach(e => {
+    if (e.closest('.th') || e.closest('.pill')) return;
+    const bg = getComputedStyle(e).backgroundColor;
+    const m = bg.match(/rgba?\\(([^)]+)\\)/);
+    if (!m) return;
+    const p = m[1].split(',').map(Number);
+    const a = p.length > 3 ? p[3] : 1;
+    if (a > 0.05) filled.push({tag: e.tagName, cls: String(e.getAttribute('class')), bg});
+    else if (getComputedStyle(e).backgroundImage !== 'none') filled.push({tag: e.tagName, cls: String(e.getAttribute('class')), bg: getComputedStyle(e).backgroundImage});
+  });
+  return {filled, text: c.textContent};
+}"""
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_rented_has_no_filled_grey_block(env, browser, scheme):
+    """Review: 'Đã cho thuê...' sits in a grey (light) / black (dark) filled block.
+    Inside a rented card nothing but the thumbnail and the small status pill may carry a fill."""
+    ids = [listing("Azura"), listing("Monarchy", status="rented")]
+    _, html = render(ids, "vi")
+    ctx, page = open_page(browser, html, scheme)
+    try:
+        info = page.evaluate(RENTED)
+        assert info is not None, "rented card missing"
+        assert not info["filled"], info["filled"]
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("lang", ["vi", "en", "ru"])
+def test_rented_status_still_shown(env, browser, lang):
+    """Guard: the rented fact stays readable in the page language."""
+    ids = [listing("Azura"), listing("Monarchy", status="rented")]
+    _, html = render(ids, lang)
+    ctx, page = open_page(browser, html)
+    try:
+        info = page.evaluate(RENTED)
+        assert share_text.text(lang, "rented_status") in info["text"]
+    finally:
+        ctx.close()
+
+
+# ---------------------------------------------------------------- 4. photo count
+
+@pytest.mark.parametrize("lang", ["vi", "en"])
+def test_photo_count_not_on_client_card(env, browser, lang):
+    """Review: '1 anh' is a broker thing. A client card with 3 photos must not print the
+    count next to the home number (in any language)."""
+    _, html = render([listing("Azura", photos=3), listing("Monarchy", photos=1)], lang)
+    ctx, page = open_page(browser, html)
+    try:
+        heads = page.evaluate("[...document.querySelectorAll('.mc .nn')].map(e => e.textContent)")
+        assert len(heads) == 2
+        for h in heads:
+            assert not re.search(r"\d+\s*(ảnh|photo|image|사진|照片|图|фото)", h, re.I), h
+    finally:
+        ctx.close()
+
+
+CARD_TEXTS = """() => [...document.querySelectorAll('.mc')].map(c => {
+  const t = c.cloneNode(true); t.querySelectorAll('.th').forEach(e => e.remove());
+  return t.textContent.replace(/\\s+/g, ' ').trim(); })"""
+
+
+@pytest.mark.parametrize("lang", list(share_text.LANGS))
+def test_photo_count_does_not_change_card_text(env, browser, lang):
+    """Language-independent check: the same two homes with 3 and 1 photos, then 1 and 3 photos, must read
+    exactly the same on the cards (thumbnail aside). Any wording of a photo count, anywhere on the card,
+    in any of the five languages, would show up as a difference."""
+    texts = []
+    for first, second in ((3, 1), (1, 3)):
+        _, html = render([listing("Azura", photos=first), listing("Monarchy", photos=second)], lang)
+        ctx, page = open_page(browser, html)
+        try:
+            texts.append(page.evaluate(CARD_TEXTS))
+        finally:
+            ctx.close()
+    assert len(texts[0]) == len(texts[1]) == 2, texts
+    assert texts[0] == texts[1], f"photo count leaks into the card text: {texts}"
+
+
+def test_card_still_shows_first_photo(env, browser):
+    """Guard: dropping the count must keep the thumbnail itself (the first photo of each home is in the page)."""
+    ids = [listing("Azura", photos=3), listing("Monarchy", photos=2)]
+    _, html = render(ids, "vi")
+    for lid in ids:
+        assert re.search(r"<img[^>]+" + re.escape(f"{lid}-0.jpg"), html), f"first photo of {lid} is not in the page"
+
+
+def test_detail_gallery_counter_kept(env):
+    """Guard: the swipe counter 1/N inside the detail gallery is for the client and stays."""
+    _, html = render([listing("Azura", photos=3)], "vi")
+    assert ">1/3<" in html
+
+
+# ---------------------------------------------------------------- owner answers (30/10): Q1 A, Q2 A, Q3 A
+
+@pytest.mark.parametrize("lang", ["vi", "en"])
+def test_meta_wraps_to_at_most_two_lines_without_ellipsis(env, browser, lang):
+    """Q3 A: a long sub line takes at most two lines and is never cut (a fix that makes it fit on one line is fine too)."""
+    ids = [listing("Azura", ward="Hòa Hải", district="Ngũ Hành Sơn", bedrooms=3,
+                   available_from="2027-01-15", photos=3), listing("Monarchy")]
+    _, html = render(ids, lang)
+    ctx, page = open_page(browser, html)
+    try:
+        r = meta_rows(page)[0]
+        assert not (r["ellipsis"] or r["clamp"] or r["clipped"] or r["nowrapOver"]), r
+        assert 1 <= r["lines"] <= 2, r
+        assert "2027" in r["text"] or "15" in r["text"], r   # the availability date is still there
+    finally:
+        ctx.close()
+
+
+def test_meta_short_line_stays_one_line(env, browser):
+    _, html = render(two_listings(), "vi")
+    ctx, page = open_page(browser, html)
+    try:
+        r = meta_rows(page)[0]
+        assert r["lines"] == 1, r
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_rented_keeps_contact_hint_transparent_and_card_dimmed(env, browser, scheme):
+    """Q1 A: the hint about another home stays as text, with a transparent background; the card is slightly dim."""
+    ids = [listing("Azura"), listing("Monarchy", status="rented")]
+    _, html = render(ids, "en")
+    ctx, page = open_page(browser, html, scheme)
+    try:
+        r = page.evaluate("""() => { const c = document.querySelector('.mc[data-rented="1"]');
+          const note = c.querySelector('.rented-note');
+          return {hasNote: !!note, text: note ? note.textContent : '', bg: note ? getComputedStyle(note).backgroundColor : '',
+                  op: parseFloat(getComputedStyle(c).opacity)}; }""")
+        assert r["hasNote"]
+        assert r["bg"] in ("rgba(0, 0, 0, 0)", "transparent"), r
+        assert "another" in r["text"].lower() or share_text.text("en", "rented_contact") in r["text"], r
+        assert 0.3 < r["op"] < 1, r
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("lang", ["vi", "en", "zh"])
+def test_langbar_current_is_bold_underlined_and_tappable(env, browser, lang):
+    """Q2 A: five chips in one row below the TrueNest header line; the current one bold + underlined and
+    the only one that is; every chip at least 32 px high; all on a single row."""
+    _, html = render(two_listings(), lang)
+    ctx, page = open_page(browser, html)
+    try:
+        box = page.evaluate(LANG_BOX, NAMES)
+        head_bottom = page.evaluate("() => document.querySelector('header').getBoundingClientRect().bottom")
+        assert box and not box.get("missing"), box
+        links = box["links"]
+        cur = [l for l in links if l["current"] in IS_CURRENT]
+        assert len(cur) == 1, box
+        assert cur[0]["weight"] >= 600 and cur[0]["underline"], box
+        styled = [l["text"] for l in links if l["weight"] >= 600 and l["underline"]]
+        assert styled == [cur[0]["text"]], f"only the current language may be bold and underlined: {styled}"
+        assert min(l["h"] for l in links) >= 32, box
+        assert max(l["top"] for l in links) - min(l["top"] for l in links) <= 3, f"the five chips are not on one row: {box}"
+        assert box["top"] >= head_bottom - 1, f"the bar must sit under the TrueNest header line: {box['top']} vs {head_bottom}"
+    finally:
+        ctx.close()

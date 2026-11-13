@@ -1,0 +1,8 @@
+Đọc D:\TrueNest\codex_rules.md. Cây D:\TrueNest\TrueNestTG (= main 0d4d511). Lượt TGTRIAL: sửa script thử Telegram thật scripts/dev/tgtrial/ (run_trial.py, common.py, test_expectations.py...). Chỉ sửa trong scripts/dev/tgtrial/. Không chạy script với Telegram thật (không có phiên đăng nhập ở cây này; tuyệt đối không đọc/in D:\TrueNest\secrets).
+
+Sửa:
+1. Độ trễ đo bằng giờ Telegram: với mỗi bước, ghi message.date của tin người thử gửi và message.date của tin trả lời ĐẦU TIÊN của bot sau đó; first_reply_s = hiệu hai giá trị. Ghi thêm card_s = tới thẻ tóm tắt (tin có nút lưu cfm:save / nút tương đương), và ack_s cho tin "Đã nhận ảnh". Bỏ latency_ms cũ (đang tính theo lúc chờ yên lặng + thời gian chờ giữa bước, sai). sent_at lấy SAU khi call() trả về.
+2. TelegramClient(..., flood_sleep_threshold=0); FloodWait thì ghi lại vào jsonl rồi chờ đúng số giây Telegram yêu cầu, không tự đoán.
+3. Cập nhật kỳ vọng theo bot hiện tại (đọc feat_intake.py/bot_text để lấy chữ nút thật, không đoán): nút trùng nay là "Vẫn tạo tin mới" / "Gộp"; số phòng hiển thị "2PN"; TEXTFIRST dùng lại bài trùng; sau bài dán + ảnh có câu "Đã nhận ảnh…"; ảnh gửi trước chữ có câu chờ chữ.
+4. Tổng kết cuối mỗi lần chạy: bảng mỗi kịch bản × (first_reply_s, ack_s, card_s, đạt/không theo chuẩn: mọi tin có trả lời ≤ 5 s, câu ảnh ≤ 2 s), số lỗi "Em gặp trục trặc"/không trả lời.
+Unit test của script (test_expectations.py, test_images.py, test_rid_pick.py + test mới cho phép tính độ trễ từ message.date bằng tin giả) phải xanh: `python -m pytest scripts/dev/tgtrial -q -p no:cacheprovider`. Không commit. Báo cáo tiếng Việt ≤ 12 dòng.

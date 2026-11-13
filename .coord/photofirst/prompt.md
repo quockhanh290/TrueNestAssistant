@@ -1,0 +1,6 @@
+Đọc D:\TrueNest\codex_rules.md. Cây D:\TrueNest\TrueNestQF (HEAD 0d4d511 = main). Lượt PHOTOFIRST, nhỏ.
+
+Lỗi do PHOTOACK (3787661): khi môi giới gửi ẢNH TRƯỚC (giỏ chưa có chữ, không có bài dán/nháp chờ ảnh), bot giờ trả "Đã nhận ảnh, em đang đọc tin của anh…" thay cho câu chờ chữ cũ ("Đang đợi text…"). Sai: chưa có tin để đọc. Quyết định Khanh 5/11: câu PHOTOACK chỉ cho ảnh tới SAU khi đã có chữ (bài dán trong giỏ hoặc bài giữ lại chờ ảnh). Test đỏ đang khoá hành vi đúng: tests/acceptance/pronoun/test_pron_photo_wait.py::test_photo_first_wait_line_and_kept_notice (không sửa test).
+Sửa: ảnh tới khi chưa có chữ → gửi lại câu chờ chữ như trước PHOTOACK (xem git show 3787661 -- feat_intake.py để lấy hành vi cũ), không gửi PHOTOACK; ảnh sau chữ giữ PHOTOACK như hiện tại. Áp cho cả ảnh lẻ và album.
+
+Kiểm: một lệnh `python -m pytest tests/acceptance/pronoun tests/acceptance/netfail tests/acceptance/photoack tests/acceptance/trialfix tests/acceptance/intake2 tests/acceptance/textfirst tests/acceptance/fwdfix tests/test_flows.py -n 12 -q -p no:cacheprovider`. Lưu ý: sandbox của bạn có thể làm test dùng C:\tmp đỏ giả — đỏ thì chạy riêng ở main (D:\TrueNest\TrueNestAssistant, chỉ đọc), chỉ báo trượt mới. fwdfix_r5:225 đỏ sẵn. Không sửa test, không commit. Báo cáo tiếng Việt ≤ 10 dòng.

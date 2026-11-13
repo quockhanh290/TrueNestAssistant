@@ -1,0 +1,4 @@
+Đọc D:\TrueNest\codex_rules.md. TIẾP TỤC CONCUR vòng 5 ở D:\TrueNest\TrueNestCC — lần trước bị cắt vì hết hạn mức, không có báo cáo. Đề bài: D:\TrueNest\TrueNestAssistant\.coord\concur\prompt_r5.md (đọc, làm đúng). Log lần trước: .coord\concur\codex_r5.log (đọc đuôi để biết đã tới đâu; đừng làm lại bước đã xong).
+Trạng thái đã biết: tệp main f8cceb4 đã chép vào cây + diff CONCUR áp lên; HEAD git vẫn 2b8a6c3 (metadata chỉ đọc) — giữ nguyên, điều phối sẽ chỉnh git lúc commit. Main giờ là 5bf41fe (thêm PHOTOINV-1 fe5b758 + QUOTEFIX: feat_intake.py, webapp/api.py, webapp/server.py, photo_store.py) — không trùng tệp CONCUR; đo trên bản sao main f8cceb4 hay 5bf41fe đều được, ghi rõ bản nào.
+Máy đang có một Codex khác chạy test ở D:\TrueNest\TrueNestQF: bước ĐO chỉ chạy khi không có pytest nặng nào khác (như đề), chờ tối đa 20 phút mỗi lần, quá thì ghi "máy bận".
+Không pregate, không commit. Báo cáo tiếng Việt ≤ 40 dòng.

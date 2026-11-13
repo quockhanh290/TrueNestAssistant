@@ -1,0 +1,1 @@
+- REPLYLOG (4/11, Khanh duyệt): bảng riêng lưu câu ngắn + thẻ + bot hiểu + nút môi giới bấm, che SĐT, xoá sau 180 ngày; làm cùng/sau TRIALFIX (đụng feat_intake).

@@ -1,0 +1,688 @@
+# Bài giả lập môi giới toàn luồng — cây `D:\TrueNest\TrueNestIG`
+
+Mọi số dưới đây do máy đo trên DB tạm (C:\tmp\brokersim), bot giả, máy chủ mini app thật và Chromium thật. AI đọc bài TẮT. Không gọi Telegram/API thật.
+
+## Phần C. AI đọc bài
+- **production_ai**: BẬT (theo cấu hình: start-all nạp khoá từ tệp, không có công tắc tắt)
+- **verified_level**: cấu hình đã xác minh; tiến trình đang chạy thật chưa kiểm (không đọc được biến môi trường của tiến trình khác)
+- **code_gate**: gọi API khi LISTING_AI != '0' VÀ biến môi trường ANTHROPIC_API_KEY không rỗng; thiếu một trong hai thì trả None và rơi về bộ đọc luật
+- **sim_ai**: TẮT (LISTING_AI=0 và ANTHROPIC_API_KEY bị xoá khỏi môi trường của sim); không gọi API
+- **gap**: Khoảng cách: production dùng AI Haiku đọc giá/quận/phường/đường/cọc/thuê tối thiểu/điện nước trước rồi mới tới bộ luật; sim chỉ đo bộ luật. Số trường giá, quận, cọc, thuê tối thiểu trong bảng A là CẬN DƯỚI của chất lượng production.
+- chi tiết kiểm: start-all nạp tệp khoá=True, tệp khoá không rỗng=True, start-all đặt LISTING_AI=False
+
+## Phần A1. Mỗi tin một dòng
+Cột: căn = số căn tạo ra; tt = trạng thái ngay sau Lưu; hỏi = bot hỏi tiếp (nút nhanh/form); đăng = số căn `submitted` sau khi trả lời hết câu hỏi (trả lời tổng hợp: 2PN, 1 WC, full, trống ngay, 6 tháng, cọc 1, thú cưng 'allowed'); gold = so với PARSEGOLD (area/nội thất/cọc/thuê tối thiểu; giá, phòng ngủ, quận KHÔNG có đáp án gold).
+
+| bài | cách | căn | tt | giá | PN | quận | m² | thiếu | hỏi | đăng | gold | bot trả lời đầu tiên |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| #1 | dán tay chữ+ảnh | 1 | draft | 6000000 | 0 | Ngũ Hành Sơn | – | 5 | có | 1 | không có đáp án | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #1 | forward chữ rồi ảnh | 1 | draft | 6000000 | 0 | Ngũ Hành Sơn | – | 5 | có | 1 | không có đáp án | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #1 | forward album+chú thích | 1 | draft | 6000000 | 0 | Ngũ Hành Sơn | – | 5 | có | 1 | không có đáp án | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #1 | ảnh trước chữ sau | 1 | draft | 6000000 | 0 | Ngũ Hành Sơn | – | 5 | có | 1 | không có đáp án | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #2 | dán tay chữ+ảnh | 1 | draft | – | – | Sơn Trà | – | 7 | có | 1 | nt:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #2 | forward chữ rồi ảnh | 1 | draft | – | – | Sơn Trà | – | 7 | có | 1 | nt:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #2 | forward album+chú thích | 1 | draft | – | – | Sơn Trà | – | 7 | có | 1 | nt:đúng | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #2 | ảnh trước chữ sau | 1 | draft | – | – | Sơn Trà | – | 7 | có | 1 | nt:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #3 | dán tay chữ+ảnh | 1 | draft | 7000000 | 0 | Ngũ Hành Sơn | – | 4 | có | 1 | nt:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #3 | forward chữ rồi ảnh | 1 | draft | 7000000 | 0 | Ngũ Hành Sơn | – | 4 | có | 1 | nt:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #3 | forward album+chú thích | 1 | draft | 7000000 | 0 | Ngũ Hành Sơn | – | 4 | có | 1 | nt:đúng | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #3 | ảnh trước chữ sau | 1 | draft | 7000000 | 0 | Ngũ Hành Sơn | – | 4 | có | 1 | nt:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #4 | dán tay chữ+ảnh | 1 | draft | 9500000 | 1 | Ngũ Hành Sơn | – | 4 | có | 1 | nt:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #4 | forward chữ rồi ảnh | 1 | draft | 9500000 | 1 | Ngũ Hành Sơn | – | 4 | có | 1 | nt:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #4 | forward album+chú thích | 1 | draft | 9500000 | 1 | Ngũ Hành Sơn | – | 4 | có | 1 | nt:đúng | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #4 | ảnh trước chữ sau | 1 | draft | 9500000 | 1 | Ngũ Hành Sơn | – | 4 | có | 1 | nt:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #5 | dán tay chữ+ảnh | 1 | draft | 15000000 | 1 | Ngũ Hành Sơn | – | 5 | có | 1 | nt:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #5 | forward chữ rồi ảnh | 1 | draft | 15000000 | 1 | Ngũ Hành Sơn | – | 5 | có | 1 | nt:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #5 | forward album+chú thích | 1 | draft | 15000000 | 1 | Ngũ Hành Sơn | – | 5 | có | 1 | nt:đúng | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #5 | ảnh trước chữ sau | 1 | draft | 15000000 | 1 | Ngũ Hành Sơn | – | 5 | có | 1 | nt:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #6 | dán tay chữ+ảnh | 1 | draft | 9300000 | 0 | Ngũ Hành Sơn | – | 4 | có | 1 | nt:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #6 | forward chữ rồi ảnh | 1 | draft | 9300000 | 0 | Ngũ Hành Sơn | – | 4 | có | 1 | nt:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #6 | forward album+chú thích | 1 | draft | 9300000 | 0 | Ngũ Hành Sơn | – | 4 | có | 1 | nt:đúng | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #6 | ảnh trước chữ sau | 1 | draft | 9300000 | 0 | Ngũ Hành Sơn | – | 4 | có | 1 | nt:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #7 | dán tay chữ+ảnh | 1 | draft | 10500000 | – | – | – | 4 | có | 1 | cọc:đúng, thuê:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #7 | forward chữ rồi ảnh | 1 | draft | 10500000 | – | – | – | 4 | có | 1 | cọc:đúng, thuê:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #7 | forward album+chú thích | 1 | draft | 10500000 | – | – | – | 4 | có | 1 | cọc:đúng, thuê:đúng | Anh đợi em 1 xíu nhé, em đang xử lý... ⏳ |
+| #7 | ảnh trước chữ sau | 1 | draft | 10500000 | – | – | – | 4 | có | 1 | cọc:đúng, thuê:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #8 | dán tay chữ+ảnh | 1 | draft | 11778000 | 1 | Hải Châu | – | 6 | có | 1 | không có đáp án | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #8 | forward chữ rồi ảnh | 1 | draft | 11778000 | 1 | Hải Châu | – | 6 | có | 1 | không có đáp án | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #8 | forward album+chú thích | 1 | draft | 11778000 | 1 | Hải Châu | – | 6 | có | 1 | không có đáp án | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #8 | ảnh trước chữ sau | 1 | draft | 11778000 | 1 | Hải Châu | – | 6 | có | 1 | không có đáp án | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #9 | dán tay chữ+ảnh | 0 | – | – | – | – | – | – | không | – | – | Tin này em thấy là nội dung xe máy, nên chưa thể nhận 😅 Anh gửi bài ch |
+| #9 | forward chữ rồi ảnh | 0 | – | – | – | – | – | – | không | – | – | Tin này em thấy là nội dung xe máy, nên chưa thể nhận 😅 Anh gửi bài ch |
+| #9 | forward album+chú thích | 0 | – | – | – | – | – | – | không | – | – | Tin này em thấy là nội dung xe máy, nên chưa thể nhận 😅 Anh gửi bài ch |
+| #9 | ảnh trước chữ sau | 0 | – | – | – | – | – | – | không | – | – | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #10 | dán tay chữ+ảnh | 1 | draft | 21000000 | 2 | Ngũ Hành Sơn | 60 | 5 | có | 1 | m2:đúng, nt:trống | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #10 | forward chữ rồi ảnh | 1 | draft | 21000000 | 2 | Ngũ Hành Sơn | 60 | 5 | có | 1 | m2:đúng, nt:trống | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #10 | forward album+chú thích | 1 | draft | 21000000 | 2 | Ngũ Hành Sơn | 60 | 5 | có | 1 | m2:đúng, nt:trống | Sắp xong rồi ạ! ✨ |
+| #10 | ảnh trước chữ sau | 1 | draft | 21000000 | 2 | Ngũ Hành Sơn | 60 | 5 | có | 1 | m2:đúng, nt:trống | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #11 | dán tay chữ+ảnh | 1 | draft | 98800000 | 6 | Sơn Trà | – | 5 | có | 1 | thuê:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #11 | forward chữ rồi ảnh | 1 | draft | 98800000 | 6 | Sơn Trà | – | 5 | có | 1 | thuê:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #11 | forward album+chú thích | 1 | draft | 98800000 | 6 | Sơn Trà | – | 5 | có | 1 | thuê:đúng | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #11 | ảnh trước chữ sau | 1 | draft | 98800000 | 6 | Sơn Trà | – | 5 | có | 1 | thuê:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #12 | dán tay chữ+ảnh | 1 | draft | 37000000 | 2 | – | 92 | 5 | có | 1 | m2:đúng, nt:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #12 | forward chữ rồi ảnh | 1 | draft | 37000000 | 2 | – | 92 | 5 | có | 1 | m2:đúng, nt:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #12 | forward album+chú thích | 1 | draft | 37000000 | 2 | – | 92 | 5 | có | 1 | m2:đúng, nt:đúng | Sắp xong rồi ạ! ✨ |
+| #12 | ảnh trước chữ sau | 1 | draft | 37000000 | 2 | – | 92 | 5 | có | 1 | m2:đúng, nt:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #13 | dán tay chữ+ảnh | 1 | draft | 22000000 | 2 | Hải Châu | – | 5 | có | 1 | không có đáp án | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #13 | forward chữ rồi ảnh | 1 | draft | 22000000 | 2 | Hải Châu | – | 5 | có | 1 | không có đáp án | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #13 | forward album+chú thích | 1 | draft | 22000000 | 2 | Hải Châu | – | 5 | có | 1 | không có đáp án | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #13 | ảnh trước chữ sau | 1 | draft | 22000000 | 2 | Hải Châu | – | 5 | có | 1 | không có đáp án | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #14 | dán tay chữ+ảnh | 1 | draft | – | 3 | – | – | 7 | có | 1 | không có đáp án | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #14 | forward chữ rồi ảnh | 1 | draft | – | 3 | – | – | 7 | có | 1 | không có đáp án | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #14 | forward album+chú thích | 1 | draft | – | 3 | – | – | 7 | có | 1 | không có đáp án | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #14 | ảnh trước chữ sau | 1 | draft | – | 3 | – | – | 7 | có | 1 | không có đáp án | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #15 | dán tay chữ+ảnh | 1 | draft | – | 1 | – | 80 | 8 | có | 1 | m2:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #15 | forward chữ rồi ảnh | 1 | draft | – | 1 | – | 80 | 8 | có | 1 | m2:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #15 | forward album+chú thích | 1 | draft | – | 1 | – | 80 | 8 | có | 1 | m2:đúng | Để em xem nào... 🔍 |
+| #15 | ảnh trước chữ sau | 1 | draft | – | 1 | – | 80 | 8 | có | 1 | m2:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #16 | dán tay chữ+ảnh | 1 | draft | – | 3 | – | – | 5 | có | 1 | nt:trống, thuê:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #16 | forward chữ rồi ảnh | 1 | draft | – | 3 | – | – | 5 | có | 1 | nt:trống, thuê:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #16 | forward album+chú thích | 1 | draft | – | 3 | – | – | 5 | có | 1 | nt:trống, thuê:đúng | Để em xem nào... 🔍 |
+| #16 | ảnh trước chữ sau | 1 | draft | – | 3 | – | – | 5 | có | 1 | nt:trống, thuê:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #17 | dán tay chữ+ảnh | 1 | draft | 200000000 | 8 | – | 700 | 7 | có | 1 | m2:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #17 | forward chữ rồi ảnh | 1 | draft | 200000000 | 8 | – | 700 | 7 | có | 1 | m2:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #17 | forward album+chú thích | 1 | draft | 200000000 | 8 | – | 700 | 7 | có | 1 | m2:đúng | Phường/xã chưa hợp lệ. Anh kiểm tra và nhập lại giúp em nhé. Em vẫn lư |
+| #17 | ảnh trước chữ sau | 1 | draft | 200000000 | 8 | – | 700 | 7 | có | 1 | m2:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #18 | dán tay chữ+ảnh | 1 | draft | 25000000 | 4 | – | 100 | 6 | có | 1 | m2:đúng, nt:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #18 | forward chữ rồi ảnh | 1 | draft | 25000000 | 4 | – | 100 | 6 | có | 1 | m2:đúng, nt:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #18 | forward album+chú thích | 1 | draft | 25000000 | 4 | – | 100 | 6 | có | 1 | m2:đúng, nt:đúng | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #18 | ảnh trước chữ sau | 1 | draft | 25000000 | 4 | – | 100 | 6 | có | 1 | m2:đúng, nt:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #19 | dán tay chữ+ảnh | 1 | draft | 14000000 | – | Cẩm Lệ | 75 | 6 | có | 1 | m2:đúng, nt:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #19 | forward chữ rồi ảnh | 1 | draft | 14000000 | – | Cẩm Lệ | 75 | 6 | có | 1 | m2:đúng, nt:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #19 | forward album+chú thích | 1 | draft | 14000000 | – | Cẩm Lệ | 75 | 6 | có | 1 | m2:đúng, nt:đúng | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #19 | ảnh trước chữ sau | 1 | draft | 14000000 | – | Cẩm Lệ | 75 | 6 | có | 1 | m2:đúng, nt:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #20 | dán tay chữ+ảnh | 1 | draft | 11000000 | 2 | Thanh Khê | 110 | 4 | có | 1 | m2:đúng, nt:trống, cọc:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #20 | forward chữ rồi ảnh | 1 | draft | 11000000 | 2 | Thanh Khê | 110 | 4 | có | 1 | m2:đúng, nt:trống, cọc:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #20 | forward album+chú thích | 1 | draft | 11000000 | 2 | Thanh Khê | 110 | 4 | có | 1 | m2:đúng, nt:trống, cọc:đúng | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #20 | ảnh trước chữ sau | 1 | draft | 11000000 | 2 | Thanh Khê | 110 | 4 | có | 1 | m2:đúng, nt:trống, cọc:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #21 | dán tay chữ+ảnh | 1 | draft | – | – | – | 70 | 8 | có | 1 | m2:thừa(–→70), nt:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #21 | forward chữ rồi ảnh | 1 | draft | – | – | – | 70 | 8 | có | 1 | m2:thừa(–→70), nt:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #21 | forward album+chú thích | 1 | draft | – | – | – | 70 | 8 | có | 1 | m2:thừa(–→70), nt:đúng | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #21 | ảnh trước chữ sau | 1 | draft | – | – | – | 70 | 8 | có | 1 | m2:thừa(–→70), nt:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #22 | dán tay chữ+ảnh | 1 | draft | 5900000 | – | – | – | 8 | có | 1 | không có đáp án | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #22 | forward chữ rồi ảnh | 1 | draft | 5900000 | – | – | – | 8 | có | 1 | không có đáp án | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #22 | forward album+chú thích | 1 | draft | 5900000 | – | – | – | 8 | có | 1 | không có đáp án | Để em xem nào... 🔍 |
+| #22 | ảnh trước chữ sau | 1 | draft | 5900000 | – | – | – | 8 | có | 1 | không có đáp án | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #23 | dán tay chữ+ảnh | 1 | draft | 200000000 | 7 | Hải Châu | 289 | 5 | có | 1 | m2:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #23 | forward chữ rồi ảnh | 1 | draft | 200000000 | 7 | Hải Châu | 289 | 5 | có | 1 | m2:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #23 | forward album+chú thích | 1 | draft | 200000000 | 7 | Hải Châu | 289 | 5 | có | 1 | m2:đúng | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #23 | ảnh trước chữ sau | 1 | draft | 200000000 | 7 | Hải Châu | 289 | 5 | có | 1 | m2:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #24 | dán tay chữ+ảnh | 1 | draft | 4800000 | 0 | – | – | 5 | có | 1 | nt:đúng, thuê:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #24 | forward chữ rồi ảnh | 1 | draft | 4800000 | 0 | – | – | 5 | có | 1 | nt:đúng, thuê:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #24 | forward album+chú thích | 1 | draft | 4800000 | 0 | – | – | 5 | có | 1 | nt:đúng, thuê:đúng | Anh đợi em 1 xíu nhé, em đang xử lý... ⏳ |
+| #24 | ảnh trước chữ sau | 1 | draft | 4800000 | 0 | – | – | 5 | có | 1 | nt:đúng, thuê:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #25 | dán tay chữ+ảnh | 1 | draft | 12000000 | 2 | Liên Chiểu | – | 3 | có | 1 | nt:đúng, cọc:đúng, thuê:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #25 | forward chữ rồi ảnh | 1 | draft | 12000000 | 2 | Liên Chiểu | – | 3 | có | 1 | nt:đúng, cọc:đúng, thuê:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #25 | forward album+chú thích | 1 | draft | 12000000 | 2 | Liên Chiểu | – | 3 | có | 1 | nt:đúng, cọc:đúng, thuê:đúng | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #25 | ảnh trước chữ sau | 1 | draft | 12000000 | 2 | Liên Chiểu | – | 3 | có | 1 | nt:đúng, cọc:đúng, thuê:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #26 | dán tay chữ+ảnh | 1 | draft | 6700000 | 0 | – | – | 6 | có | 1 | nt:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #26 | forward chữ rồi ảnh | 1 | draft | 6700000 | 0 | – | – | 6 | có | 1 | nt:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #26 | forward album+chú thích | 1 | draft | 6700000 | 0 | – | – | 6 | có | 1 | nt:đúng | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #26 | ảnh trước chữ sau | 1 | draft | 6700000 | 0 | – | – | 6 | có | 1 | nt:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #27 | dán tay chữ+ảnh | 1 | draft | 15000000 | 2 | Sơn Trà | 118 | 5 | có | 1 | m2:đúng, nt:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #27 | forward chữ rồi ảnh | 1 | draft | 15000000 | 2 | Sơn Trà | 118 | 5 | có | 1 | m2:đúng, nt:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #27 | forward album+chú thích | 1 | draft | 15000000 | 2 | Sơn Trà | 118 | 5 | có | 1 | m2:đúng, nt:đúng | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #27 | ảnh trước chữ sau | 1 | draft | 15000000 | 2 | Sơn Trà | 118 | 5 | có | 1 | m2:đúng, nt:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #28 | dán tay chữ+ảnh | 1 | draft | 28000000 | 3 | Hải Châu | – | 3 | có | 1 | nt:đúng, cọc:đúng, thuê:thừa(–→3) | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #28 | forward chữ rồi ảnh | 1 | draft | 28000000 | 3 | Hải Châu | – | 3 | có | 1 | nt:đúng, cọc:đúng, thuê:thừa(–→3) | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #28 | forward album+chú thích | 1 | draft | 28000000 | 3 | Hải Châu | – | 3 | có | 1 | nt:đúng, cọc:đúng, thuê:thừa(–→3) | Em đang làm đây, anh đợi xíu nhé 💪 |
+| #28 | ảnh trước chữ sau | 1 | draft | 28000000 | 3 | Hải Châu | – | 3 | có | 1 | nt:đúng, cọc:đúng, thuê:thừa(–→3) | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #29 | dán tay chữ+ảnh | 1 | draft | 20000000 | 3 | Hải Châu | 105 | 3 | có | 1 | m2:thừa(–→105), nt:thừa(–→full) | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #29 | forward chữ rồi ảnh | 1 | draft | 20000000 | 3 | Hải Châu | 105 | 3 | có | 1 | m2:thừa(–→105), nt:thừa(–→full) | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #29 | forward album+chú thích | 1 | draft | 20000000 | 3 | Hải Châu | 105 | 3 | có | 1 | m2:thừa(–→105), nt:thừa(–→full) | Em đọc bài này là một tin nhưng bài có nhiều giá; kiểm tra lại giá giú |
+| #29 | ảnh trước chữ sau | 1 | draft | 20000000 | 3 | Hải Châu | 105 | 3 | có | 1 | m2:thừa(–→105), nt:thừa(–→full) | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| #30 | dán tay chữ+ảnh | 1 | draft | 6500000 | – | Ngũ Hành Sơn | 38 | 5 | có | 1 | m2:thừa(–→38), nt:đúng | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| #30 | forward chữ rồi ảnh | 1 | draft | 6500000 | – | Ngũ Hành Sơn | 38 | 5 | có | 1 | m2:thừa(–→38), nt:đúng | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn này, |
+| #30 | forward album+chú thích | 1 | draft | 6500000 | – | Ngũ Hành Sơn | 38 | 5 | có | 1 | m2:thừa(–→38), nt:đúng | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Cho Thuê Đà Nẵng) 🏠 Lo |
+| #30 | ảnh trước chữ sau | 1 | draft | 6500000 | – | Ngũ Hành Sơn | 38 | 5 | có | 1 | m2:thừa(–→38), nt:đúng | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| bài bán xe | dán tay chữ+ảnh | 0 | – | – | – | – | – | – | không | – | – | Tin này em thấy là nội dung xe máy, nên chưa thể nhận 😅 Anh gửi bài ch |
+| bài bán xe | forward chữ rồi ảnh | 0 | – | – | – | – | – | – | không | – | – | Tin này em thấy là nội dung xe máy, nên chưa thể nhận 😅 Anh gửi bài ch |
+| chữ rác | dán tay chữ+ảnh | 0 | – | – | – | – | – | – | không | – | – | Tin này em thấy chưa đủ dấu hiệu bất động sản, nên chưa thể nhận 😅 Anh |
+| chữ rác | forward chữ rồi ảnh | 0 | – | – | – | – | – | – | không | – | – | Tin này em thấy chưa đủ dấu hiệu bất động sản, nên chưa thể nhận 😅 Anh |
+| hai căn một tin | dán tay chữ+ảnh | 1 | draft | 22000000 | 2 | Hải Châu | – | 5 | có | 1 | – | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| hai căn một tin | forward album+chú thích | 1 | draft | 22000000 | 2 | Hải Châu | – | 5 | có | 1 | – | Em đọc bài này là một tin nhưng bài có nhiều giá; kiểm tra lại giá giú |
+| tin cầu thuê | dán tay chữ+ảnh | 0 | – | – | – | – | – | – | không | – | – | Tin này có vẻ là nhu cầu tìm nhà. Anh muốn thêm khách từ nội dung này  |
+| tin cầu thuê | forward chữ rồi ảnh | 0 | – | – | – | – | – | – | không | – | – | Tin này có vẻ là nhu cầu tìm nhà. Anh muốn thêm khách từ nội dung này  |
+| giá usd | dán tay chữ+ảnh | 1 | draft | 13000000 | 2 | Sơn Trà | – | 5 | có | 1 | – | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| giá 6mlm | dán tay chữ+ảnh | 1 | draft | – | 0 | Hải Châu | – | 6 | có | 1 | – | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| giá 6tr5 | dán tay chữ+ảnh | 1 | draft | 6500000 | 1 | Ngũ Hành Sơn | – | 7 | có | 1 | – | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| giá 6.500k | dán tay chữ+ảnh | 1 | draft | 6500000 | 1 | Sơn Trà | – | 6 | có | 1 | – | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| giá $450 | dán tay chữ+ảnh | 1 | draft | 11700000 | 2 | Ngũ Hành Sơn | – | 5 | có | 1 | – | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nhất 1 ảnh trong 5s nh |
+| chỉ ảnh | chỉ ảnh | 0 | – | – | – | – | – | – | không | – | – | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh gửi trong 5s nhé, em  |
+| ảnh có chú thích | ảnh có chú thích | 1 | draft | 9000000 | 2 | Sơn Trà | – | 6 | có | 1 | – | Em tóm tắt lại tin này nhé: 🏠 Loại: Căn 2PN 📍 Địa chỉ: Sơn Trà, căn 2P |
+| ảnh có chú thích | forward ảnh có chú thích | 1 | draft | 9000000 | 2 | Sơn Trà | – | 6 | có | 1 | – | Anh đợi em 1 xíu nhé, em đang xử lý... ⏳ |
+
+### Gold theo cách gửi (30 bài, trường có đáp án)
+| cách | trường | có đáp án | đúng | trống | sai | thừa (đáp án trống mà máy đọc ra) |
+|---|---|---|---|---|---|---|
+| hand | area_m2 | 9 | 9 | 0 | 0 | 3 |
+| hand | furnishing | 18 | 15 | 3 | 0 | 1 |
+| hand | deposit_months | 4 | 4 | 0 | 0 | 0 |
+| hand | min_lease_months | 5 | 5 | 0 | 0 | 1 |
+| fwd2 | area_m2 | 9 | 9 | 0 | 0 | 3 |
+| fwd2 | furnishing | 18 | 15 | 3 | 0 | 1 |
+| fwd2 | deposit_months | 4 | 4 | 0 | 0 | 0 |
+| fwd2 | min_lease_months | 5 | 5 | 0 | 0 | 1 |
+| album | area_m2 | 9 | 9 | 0 | 0 | 3 |
+| album | furnishing | 18 | 15 | 3 | 0 | 1 |
+| album | deposit_months | 4 | 4 | 0 | 0 | 0 |
+| album | min_lease_months | 5 | 5 | 0 | 0 | 1 |
+| photo_first | area_m2 | 9 | 9 | 0 | 0 | 3 |
+| photo_first | furnishing | 18 | 15 | 3 | 0 | 1 |
+| photo_first | deposit_months | 4 | 4 | 0 | 0 | 0 |
+| photo_first | min_lease_months | 5 | 5 | 0 | 0 | 1 |
+
+## Phần A2. Mức trễ giữa các tin (GIẢ ĐỊNH, chưa đo trên Telegram thật)
+Đồng hồ giả tăng tốc 25.0 lần; cửa sổ ảo: album 2 giây, gom 5 giây, thêm ảnh 3 giây. 'ghép đúng' = đúng 1 căn mang đúng chữ và đủ ảnh của nó; 'ảnh về đúng' = mọi ảnh đã nằm trong căn nào đó, không ảnh lạ.
+
+| tình huống | căn | nháp chờ ảnh | ghép đúng | ảnh về đúng | số ảnh mỗi căn | bot trả lời đầu |
+|---|---|---|---|---|---|---|
+| S1 #13 cách 0.2s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #13 cách 0.2s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #13 cách 1s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #13 cách 1s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #13 cách 3s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #13 cách 3s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #13 cách 4.9s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #13 cách 4.9s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #13 cách 5.1s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #13 cách 5.1s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #13 cách 8s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #13 cách 8s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #13 cách 30s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #13 cách 30s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #13 cách 120s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #13 cách 120s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #22 cách 0.2s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #22 cách 0.2s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #22 cách 1s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #22 cách 1s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #22 cách 3s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #22 cách 3s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #22 cách 4.9s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #22 cách 4.9s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #22 cách 5.1s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #22 cách 5.1s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #22 cách 8s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #22 cách 8s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #22 cách 30s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #22 cách 30s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #22 cách 120s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #22 cách 120s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #3 cách 0.2s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #3 cách 0.2s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #3 cách 1s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #3 cách 1s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #3 cách 3s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #3 cách 3s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #3 cách 4.9s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #3 cách 4.9s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #3 cách 5.1s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #3 cách 5.1s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #3 cách 8s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #3 cách 8s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #3 cách 30s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #3 cách 30s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #3 cách 120s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #3 cách 120s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #1 cách 0.2s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #1 cách 0.2s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #1 cách 1s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #1 cách 1s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #1 cách 3s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #1 cách 3s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #1 cách 4.9s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #1 cách 4.9s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #1 cách 5.1s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #1 cách 5.1s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #1 cách 8s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #1 cách 8s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #1 cách 30s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #1 cách 30s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #1 cách 120s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #1 cách 120s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #25 cách 0.2s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #25 cách 0.2s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #25 cách 1s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #25 cách 1s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #25 cách 3s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #25 cách 3s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #25 cách 4.9s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #25 cách 4.9s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #25 cách 5.1s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #25 cách 5.1s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #25 cách 8s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #25 cách 8s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #25 cách 30s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #25 cách 30s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #25 cách 120s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #25 cách 120s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #12 cách 0.2s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #12 cách 0.2s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #12 cách 1s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #12 cách 1s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #12 cách 3s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #12 cách 3s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #12 cách 4.9s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #12 cách 4.9s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #12 cách 5.1s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #12 cách 5.1s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #12 cách 8s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #12 cách 8s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #12 cách 30s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #12 cách 30s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S1 #12 cách 120s | 1 | 0 | có | có | [1] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S2 #12 cách 120s | 1 | 0 | có | có | [1] | Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝 (anh g |
+| S3 #3 album 3 ảnh cách 0.1s có media_group_id | 1 | 0 | có | có | [3] | (im lặng) |
+| S3 #3 album 3 ảnh cách 0.1s không media_group_id | 1 | 0 | có | có | [3] | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Ch |
+| S3 #3 album 3 ảnh cách 0.5s có media_group_id | 1 | 0 | có | có | [3] | (im lặng) |
+| S3 #3 album 3 ảnh cách 0.5s không media_group_id | 1 | 0 | có | có | [3] | Em đang làm đây, anh đợi xíu nhé 💪 |
+| S3 #3 album 3 ảnh cách 1.9s có media_group_id | 1 | 0 | có | có | [3] | Em đang làm đây, anh đợi xíu nhé 💪 |
+| S3 #3 album 3 ảnh cách 1.9s không media_group_id | 1 | 0 | có | có | [3] | Em đang làm đây, anh đợi xíu nhé 💪 |
+| S3 #3 album 3 ảnh cách 2.1s có media_group_id | 1 | 0 | có | có | [3] | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Ch |
+| S3 #3 album 3 ảnh cách 2.1s không media_group_id | 1 | 0 | có | có | [3] | Anh đợi em 1 xíu nhé, em đang xử lý... ⏳ |
+| S3 #3 album 3 ảnh cách 4s có media_group_id | 1 | 0 | có | có | [3] | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Ch |
+| S3 #3 album 3 ảnh cách 4s không media_group_id | 1 | 0 | có | có | [3] | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Ch |
+| S4 #3 chữ tới giữa album | 1 | 0 | có | có | [3] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S3 #13 album 3 ảnh cách 0.1s có media_group_id | 1 | 0 | có | có | [3] | (im lặng) |
+| S3 #13 album 3 ảnh cách 0.1s không media_group_id | 1 | 0 | có | có | [3] | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Ch |
+| S3 #13 album 3 ảnh cách 0.5s có media_group_id | 1 | 0 | có | có | [3] | (im lặng) |
+| S3 #13 album 3 ảnh cách 0.5s không media_group_id | 1 | 0 | có | có | [3] | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Ch |
+| S3 #13 album 3 ảnh cách 1.9s có media_group_id | 1 | 0 | có | có | [3] | Để em xem nào... 🔍 |
+| S3 #13 album 3 ảnh cách 1.9s không media_group_id | 1 | 0 | có | có | [3] | Để em xem nào... 🔍 |
+| S3 #13 album 3 ảnh cách 2.1s có media_group_id | 1 | 0 | có | có | [3] | Em đang làm đây, anh đợi xíu nhé 💪 |
+| S3 #13 album 3 ảnh cách 2.1s không media_group_id | 1 | 0 | có | có | [3] | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Ch |
+| S3 #13 album 3 ảnh cách 4s có media_group_id | 1 | 0 | có | có | [3] | Em tóm tắt lại tin này nhé: ↗️ (forward từ Kênh Ch |
+| S3 #13 album 3 ảnh cách 4s không media_group_id | 1 | 0 | có | có | [3] | Em đang làm đây, anh đợi xíu nhé 💪 |
+| S4 #13 chữ tới giữa album | 1 | 0 | có | có | [3] | Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhấ |
+| S5 #13 rồi #22 cách 1s | 2 | 0 | có | có | [1, 1] | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nh |
+| S5 #13 rồi #22 cách 3s | 2 | 0 | có | có | [1, 1] | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nh |
+| S5 #13 rồi #22 cách 6s | 2 | 0 | có | có | [1, 1] | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nh |
+| S5 #3 rồi #25 cách 1s | 2 | 0 | có | có | [1, 1] | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nh |
+| S5 #3 rồi #25 cách 3s | 2 | 0 | có | có | [1, 1] | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nh |
+| S5 #3 rồi #25 cách 6s | 2 | 0 | có | có | [1, 1] | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nh |
+| S5 #12 rồi #1 cách 1s | 2 | 0 | có | có | [1, 1] | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nh |
+| S5 #12 rồi #1 cách 3s | 2 | 0 | có | có | [1, 1] | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nh |
+| S5 #12 rồi #1 cách 6s | 2 | 0 | có | có | [1, 1] | Em nhận text rồi! Đang đợi ảnh... 📥 (anh gửi ít nh |
+
+## Phần B. Phủ tính năng
+### Gói Free (thiết lập: tier=free; gói thật lúc chạy web=free, sau khi duyệt nút bot=premium)
+| loại | đã đi | chặn theo gói | lỗi | chưa đi | tổng dòng |
+|---|---|---|---|---|---|
+| lệnh bot | 23 | 0 | 0 | 0 | 23 |
+| nút bot | 177 | 0 | 0 | 0 | 177 |
+| web API | 30 | 1 | 3 | 1 | 35 |
+| trang khách /s/ | 3 | 0 | 1 | 0 | 4 |
+| trang mini app | 35 | 0 | 5 | 2 | 42 |
+| thao tác Chromium | 5 | 0 | 1 | 0 | 6 |
+- Lệnh bot đăng ký: 23; tiền tố nút (callback) trong on_callback: 173, đã bấm ít nhất một nút thuộc 59; tuyến mini app khai báo: 42 (đi 35).
+
+| loại | mục | kết quả | chi tiết / lỗi |
+|---|---|---|---|
+| bot | Thêm căn (dán chữ+ảnh, trả lời câu hỏi) | đã đi | căn tg:701d7a02f55c status=submitted |
+| web API | GET hôm nay | đã đi | 200 {"registered": true, "date": "2026-10-26", "viewings": [], "followups": [], "today_items": [{"kind": "missing_info", "label": "2 căn thiếu thông t |
+| web API | GET danh sách căn | đã đi | 200 {"items": [{"id": "tg:701d7a02f55c", "title": "2PN · Hải Châu", "price": "22tr", "price_vnd": 22000000.0, "bedrooms": 2.0, "bedroom_label": "2PN", |
+| web API | GET chi tiết căn | đã đi | 200 {"id": "tg:701d7a02f55c", "title": "2PN · Hải Châu", "price": "22tr", "price_vnd": 22000000.0, "bedrooms": 2.0, "bedroom_label": "2PN", "area_m2": |
+| web API | GET mã trường (listing-codes) | đã đi | 200 {"fields": {"amenities": {"pool": {"vi": "Hồ bơi", "en": "Pool", "ko": "수영장", "zh": "游泳池", "ru": "бассейн"}, "gym": {"vi": "Gym", "en": "Gym", "ko |
+| web API | GET tuỳ chọn khu vực | đã đi | 200 {"districts": ["Hải Châu", "Thanh Khê", "Sơn Trà", "Ngũ Hành Sơn", "Liên Chiểu", "Cẩm Lệ", "Hòa Vang"], "wards": [{"name": "Hải Châu", "districts" |
+| web API | THÊM ẢNH qua web (POST /api/photos, PNG 1x1) | đã đi | 201 {"url": "/media/123dae8955d04fb9a54760f688fa8074.png", "thumbnail_url": "/media/123dae8955d04fb9a54760f688fa8074.png.thumb.jpg", "dhash": "0000000 |
+| web API | THÊM căn (POST /api/listings) | lỗi | 409 {"error": "duplicate_listing", "error_vi": "Căn này có vẻ giống một căn đã đăng. Anh xem căn cũ, hoặc bấm Vẫn tạo mới nếu đây là căn khác.", "cand |
+| web API | SỬA/trạng thái/xoá căn | chưa đi | không tạo được căn mới ở bước trên |
+| web API | THÊM khách | đã đi | 201 {"id": "cli:c60d5bf23c11", "client": {"id": "cli:c60d5bf23c11", "name": "Minh", "phone": "0902222222", "phone_text": "0902222222", "status": "new" |
+| web API | GET danh sách khách | đã đi | 200 {"clients": [{"id": "cli:a120694240a6", "name": "Lan", "phone": "0901111111", "phone_text": "0901111111", "status": "new", "status_vi": "Mới", "ur |
+| web API | GET chi tiết khách | đã đi | 200 {"id": "cli:a120694240a6", "name": "Lan", "phone": "0901111111", "phone_text": "0901111111", "status": "new", "status_vi": "Mới", "urgency": "norm |
+| web API | SỬA khách | đã đi | 200 {"updated": ["budget_max"], "ask_commission": false, "client": {"id": "cli:a120694240a6", "name": "Lan", "phone": "0901111111", "phone_text": "090 |
+| web API | ghi chú khách | đã đi | 200 {"ok": true} |
+| web API | GET căn hợp với khách | đã đi | 200 {"client": {"id": "cli:a120694240a6", "name": "Lan", "budget_min": null, "budget_max": 14000000.0, "bedrooms": 2.0, "accepted_bedrooms": [2], "dis |
+| web API | ĐẶT lịch xem | đã đi | 201 {"id": "vw:b11c2efd5579", "scheduled_at": 1795143600.0, "warnings": []} |
+| web API | GET lịch xem | đã đi | 200 {"viewings": [{"id": "vw:b11c2efd5579", "client_id": "cli:a120694240a6", "client_name": "Lan", "listing_ids": ["tg:701d7a02f55c"], "scheduled_at": |
+| web API | GHI hoa hồng (deal) | đã đi | 201 {"id": "deal:acd7fa7d2642", "commission_vnd": 5000000.0, "fee": {"platform_fee_vnd": 1000000, "paid": false, "bank": "", "momo": "", "transfer_not |
+| web API | GET deal | đã đi | 200 {"month_total": 5000000, "fee_paid_vnd": 0, "fee_owed_vnd": 1000000, "month": "2026-10", "closed": [], "negotiating": [{"id": "deal:acd7fa7d2642", |
+| web API | SỬA deal | đã đi | 200 {"id": "deal:acd7fa7d2642", "commission_vnd": 6000000.0, "platform_fee_vnd": 1200000, "closed_at": 1792972800.0, "notes": "", "fee_paid": false, " |
+| web API | xem trước gửi khách | đã đi | 200 {"text": "Chào Lan! Em có 2 căn hợp với nhu cầu của anh/chị đây ạ:\n\n1. 🏠 2PN SEED0, Sơn Trà, 9tr/tháng\n 📐 60m², nội thất đầy đủ\n2. 🏠 2PN SEED1 |
+| web API | GỬI khách → tạo trang chia sẻ | đã đi | 200 {"token": "I9zuzLmY_9qn", "url": "https://share.example.test/s/I9zuzLmY_9qn", "listing_count": 2, "message": "Chào Lan! Em có 2 căn hợp với nhu cầ |
+| web API | GET trang đã chia sẻ | đã đi | 200 {"shares": [{"token": "I9zuzLmY_9qn", "title": "Căn cho Lan", "client_id": "cli:a120694240a6", "listing_count": 2, "view_count": 0, "booking_count |
+| trang khách /s/ | mở trang chia sẻ công khai | đã đi | 200 42001 byte; có giá=True |
+| trang khách /s/ | đổi 4 ngôn ngữ | đã đi | en:200 ko:200 zh:200 ru:200 |
+| trang khách /s/ | khách đặt lịch xem trên trang | đã đi | 200 {"ok": true, "booking_id": "sb:144f6306ffe0", "viewing_id": "vw:38df16416737", "message": "Yêu cầu đã được gửi."} |
+| trang khách /s/ | khách báo tin sai | lỗi | 400 {"error": "invalid_reason", "error_vi": "Lý do không hợp lệ.", "message": "Lý do không hợp lệ."} |
+| web API | GET đặt lịch từ trang chia sẻ | đã đi | 200 {"items": [{"id": "sb:144f6306ffe0", "token": "I9zuzLmY_9qn", "link": "https://share.example.test/s/I9zuzLmY_9qn", "listing_id": "tg:a738682d56b2" |
+| web API | GET hồ sơ | đã đi | 200 {"name": "Sim 551001", "phone": "0905123456", "zalo": "", "facebook": "", "pronoun": "anh", "address": "anh", "tier": "free", "tier_expires_at": n |
+| web API | SỬA hồ sơ | đã đi | 200 {"ok": true} |
+| web API | GET gói (premium/status) | đã đi | 200 {"tier": "free", "tier_expires_at": null, "trial_available": true, "pending": null, "trials": {"xbroker_match": {"remaining": 3, "limit": 3}}, "pl |
+| web API | GET giới thiệu | đã đi | 200 {"link": "", "invited": 0, "qualified": 0, "needed": 3, "reward_months_active": 0, "max_stack": 3} |
+| web API | GET tuỳ chọn thông báo | đã đi | 200 {"prefs": [{"key": "notify_match", "label": "🎯 Lead phù hợp", "enabled": true}, {"key": "notify_quality", "label": "📉 Chất lượng tin", "enabled":  |
+| web API | GET mẫu tin nhắn | đã đi | 200 {"items": [{"key": "chao", "id": null, "builtin": true, "name": "👋 Chào khách mới", "title": "Chào khách mới", "content": "Chào {client_name}! Em  |
+| web API | THÊM mẫu tin | chặn theo gói | 402 tier_required cần premium |
+| web API | GET cài đặt bài đăng | đã đi | 200 {"settings": {"location_level": "full", "show_deposit": true, "show_costs": true, "show_terms": true, "show_phone": true}} |
+| web API | GET tin lưu (posts) | đã đi | 200 {"items": [{"listing_id": "tg:9c5d4cc04276", "title": "2PN · SEED1", "price": "12tr", "price_vnd": 12000000.0, "district": "Hải Châu", "cover": nu |
+| web API | GET liên kết môi giới (xbroker) | đã đi | 200 {"requests": [], "trial": {"allowed": true, "remaining": 3, "required_tier": "premium", "upgrade_text": "Nâng gói Premium"}} |
+| trang mini app | /listings/new | đã đi | →/v2/listings/new «Thêm căn Thêm căn Ảnh (bắt buộc) Ảnh căn 0/20 Mỗi ảnh tối đa 10 MB. Thêm ảnh Cần có ít nhất 1 ảnh để lưu tin.…» |
+| trang mini app | /listings/:id/edit | đã đi | →/v2/listings/tg:701d7a02f55c/edit «Sửa căn Sửa căn 2PN · Hải Châu Ảnh (bắt buộc) Ảnh căn 1/20 Mỗi ảnh tối đa 10 MB. Thêm ảnh Ảnh Telegram chưa c…» |
+| trang mini app | /clients/new | đã đi | →/v2/clients/new «Thêm khách Thêm khách Dán tin khách Đọc tin Liên hệ Tên khách bắt buộc Số điện thoại không bắt buộc Giới tính…» |
+| trang mini app | /clients/:id/edit | đã đi | →/v2/clients/cli:a120694240a6/edit «Sửa khách Sửa khách Lan Liên hệ Tên khách bắt buộc Số điện thoại không bắt buộc Giới tính không bắt buộc Nam …» |
+| trang mini app | /viewings/new | đã đi | →/v2/viewings/new «Đặt lịch xem Đặt lịch xem Khách Chọn khách Chọn khách… Lan · 0901111111 Minh · 0902222222 + Thêm khách mới Ho…» |
+| trang mini app | /deals/new | đã đi | →/v2/deals/new «Ghi nhận hoa hồng Ghi nhận hoa hồng Khách Chọn khách Chọn khách… Lan · 0901111111 Minh · 0902222222 + Thêm kh…» |
+| trang mini app | /profile/edit | đã đi | →/v2/profile/edit «Sửa hồ sơ Sửa hồ sơ Tên, số điện thoại và Zalo hiện trên trang chia sẻ cho khách. Tên và cách xưng hô Tên hiể…» |
+| trang mini app | / | đã đi | →/v2/ «TrueNest S Chào 551001 Thứ Hai, 26/10 · Gói Miễn phí Hôm nay 2 căn thiếu thông tin Xem tất cả Điều hướng Dash…» |
+| trang mini app | /welcome | đã đi | →/v2/welcome «Chào mừng Chào mừng Không tìm thấy mục này Mục này có thể đã bị xoá hoặc không thuộc tài khoản đang đăng nhập…» |
+| trang mini app | /dashboard | đã đi | →/v2/dashboard «Dashboard Dashboard Hôm nay Hôm nay chưa có buổi xem nào. Lịch xem 2 sắp tới Tin cũ 0 cần làm mới Theo dõi 0 …» |
+| trang mini app | /listings | đã đi | →/v2/listings «Căn hộ Căn hộ Quản lý căn Trang đã chia sẻ Bài đăng sẵn Chọn để gửi Còn trống Nuôi thú cưng Đã thuê 3 căn Thê…» |
+| trang mini app | /listings/:id/clients | đã đi | →/v2/listings/tg:701d7a02f55c/clients «Khách hợp với căn Chưa có khách phù hợp Căn có giá, diện tích và số phòng ngủ đầy đủ sẽ khớp với nhiều khách …» |
+| trang mini app | /listings/:id | đã đi | →/v2/listings/tg:701d7a02f55c «2PN · Hải Châu 46 1 Điểm AI 46 22tr/tháng Đã thuê Gọi Sửa Bài đăng Thông số Phòng ngủ 2PN Phòng tắm 2 WC Diện…» |
+| trang mini app | /clients | đã đi | →/v2/clients «Khách Khách Quản lý khách Lịch xem Deal và hoa hồng Khách 2 đang theo dõi Khách gấp 0 không có khách gấp Có l…» |
+| trang mini app | /clients/:id | đã đi | →/v2/clients/cli:a120694240a6 «Lan Khách L Đã thuê Ngân sách thuê / tháng ≤ 14 tr Hải Châu 0901111111 Gọi Ngôn ngữ: Tiếng Việt Lịch xem 2 đã…» |
+| trang mini app | /viewings | đã đi | →/v2/viewings «Lịch xem Lịch xem Chờ xác nhận 1 khách đặt, chờ anh Hôm nay 0 chưa có lịch 7 ngày tới 0 buổi sắp tới 2 lịch s…» |
+| trang mini app | /deals | đã đi | →/v2/deals «Hoa hồng Hoa hồng Ghi nhận hoa hồng Tổng hoa hồng mọi deal · tháng 10/2026 6tr Phí sàn đã trả 0tr 0 deal · ho…» |
+| trang mini app | /deals/:id | đã đi | →/v2/deals/deal:acd7fa7d2642 «Sửa hoa hồng Sửa hoa hồng L Lan 2PN · Hải Châu · 26/10 Thông tin deal Hoa hồng nhận được (đồng) Ngày chốt Ghi…» |
+| trang mini app | /shares | đã đi | →/v2/shares «Trang đã chia sẻ Trang đã chia sẻ Trang 1 đang mở Lượt xem 5 tất cả trang Đặt lịch 1 từ khách xem trang 1 tra…» |
+| trang mini app | /xbroker | đã đi | →/v2/xbroker «Liên kết broker Liên kết broker Chưa có yêu cầu nào Bot sẽ nhắn khi có yêu cầu khớp với căn đang có, nếu bật …» |
+| trang mini app | /profile | đã đi | →/v2/profile «Hồ sơ Hồ sơ S Sim 551001 Gói Miễn phí 0905123456 Điểm uy tín 82 /100 Tin đầy đủ (60%) 70% Độ mới của tin (40%…» |
+| trang mini app | /send/clients | đã đi | →/v2/send/clients «Chọn khách Chọn khách Chưa chọn căn nào Chọn căn trước khi gửi cho khách. Mở danh sách căn» |
+| trang mini app | /send/review | đã đi | →/v2/send/review «Xem lại Xem lại Chưa chọn căn nào Chọn căn trước khi gửi cho khách. Mở danh sách căn» |
+| trang mini app | /clients/:id/matches | đã đi | →/v2/clients/cli:a120694240a6/matches «Căn hợp với khách Căn hợp với khách L Lan 2PN 0 căn khớp 0 đã chọn — khớp cao nhất Chưa có căn khớp Thử nới t…» |
+| trang mini app | /listings/:id/post | đã đi | →/v2/listings/tg:701d7a02f55c/post «Bài đăng Bài đăng 2PN · Hải Châu 22tr/tháng · Hải Châu Tiếng Việt English chưa có 한국어 chưa có 中文 chưa có Русс…» |
+| trang mini app | /settings | đã đi (có chặn gói) | →/v2/settings «Cài đặt Cài đặt Cài đặt Cài đặt thông báo Bài đăng hiện gì Nâng cấp gói» |
+| trang mini app | /settings/post | đã đi | →/v2/settings/post «Bài đăng hiện gì Bài đăng hiện gì Địa chỉ Chỉ quận Quận + phường Thêm tên đường Đầy đủ Hiển thị Cọc và thuê t…» |
+| trang mini app | /profile/notifications | đã đi | →/v2/profile/notifications «Thông báo Thông báo 7/7 đang bật Đang bật 7 Đã tắt 0 Loại thông báo Khách khớp căn đang có Khi có khách của b…» |
+| trang mini app | /profile/upgrade | đã đi (có chặn gói) | →/v2/profile/upgrade «Nâng cấp gói Nâng cấp gói Gói hiện tại Miễn phí Dùng thử Premium 14 ngày Các gói Miễn phí Gói hiện tại Miễn p…» |
+| trang mini app | /xbroker/:id | chưa đi | thiếu dữ liệu mẫu để điền tham số (không có yêu cầu liên môi giới / deal / mẫu tuỳ chỉnh) |
+| trang mini app | /offers/:id | lỗi | →/v2/offers/tg:701d7a02f55c «The network is unavailable. Please try again. Try again» console: Failed to load resource: the server responded with a st |
+| trang mini app | /offers/:id/home/:key | lỗi | →/v2/offers/tg:701d7a02f55c/home/tg:701d7a02f55c «The network is unavailable. Please try again. Try again» console: Failed to load resource: the serve |
+| trang mini app | /request/:id | lỗi | →/v2/request/tg:701d7a02f55c «The network is unavailable. Please try again. Try again» console: Failed to load resource: the server responded with a s |
+| trang mini app | /schedule/:id | lỗi | →/v2/schedule/tg:701d7a02f55c «Could not load. Try again» console: Failed to load resource: the server responded with a status of 503 (Service Unavail |
+| trang mini app | /pick/:id | lỗi | →/v2/pick/tg:701d7a02f55c «Not found. Decline» 404 /api/renter-viewing/tg:701d7a02f55c |
+| trang mini app | /help | đã đi | →/v2/help «Hướng dẫn Hướng dẫn Bốn việc thường làm 1 Thêm căn Gửi tin đăng và ảnh cho bot; bot tách thông tin và báo phầ…» |
+| trang mini app | /tools | đã đi | →/v2/tools «Công cụ Công cụ Mẫu tin nhắn 4 mẫu có sẵn · 0 mẫu riêng Bài đăng sẵn Bài đăng của các căn đang cho thuê, sao …» |
+| trang mini app | /tools/marketing | đã đi | →/v2/tools/marketing «Bài đăng sẵn Bài đăng sẵn 2 căn · 0 đã có bài tiếng Việt 12tr /tháng 2PN · SEED1 Hải Châu Chưa có bài Tạo bài…» |
+| trang mini app | /tools/templates | đã đi | →/v2/tools/templates «Mẫu tin nhắn Mẫu tin nhắn Chưa chọn khách Chỗ cần điền sẽ để [ ]. Bấm để chọn khách hoặc căn. Mẫu có sẵn 4 Ch…» |
+| trang mini app | /tools/templates/new | đã đi | →/v2/tools/templates/new «Thêm mẫu Thêm mẫu Tên mẫu bắt buộc 0/60 Nội dung bắt buộc 0/2.000 Chèn chỗ trống Tên khách Tên bạn Số phòng K…» |
+| trang mini app | /tools/templates/:id/edit | chưa đi | thiếu dữ liệu mẫu để điền tham số (không có yêu cầu liên môi giới / deal / mẫu tuỳ chỉnh) |
+| trang mini app | /tools/templates/:key | đã đi | →/v2/tools/templates/greet «Chi tiết mẫu Chi tiết mẫu Không tìm thấy mẫu này Mục này có thể đã bị xoá hoặc không thuộc tài khoản đang đăn…» |
+| thao tác Chromium | danh sách căn → mở chi tiết | đã đi | 3 thẻ; bấm thẻ đầu → /v2/listings/tg%3A701d7a02f55c |
+| thao tác Chromium | chọn nhiều căn → chọn khách → xem lại → gửi | lỗi | AssertionError("xem lại → gửi: could not tap '.actionbar__btn--main' on /v2/send/review") @ File "D:\TrueNest\TrueNestIG\tests\acceptance\multi\mt_har |
+| thao tác Chromium | form THÊM khách → lưu | đã đi | 5 ô nhập; khách đã vào DB; sau lưu → /v2/clients/new |
+| thao tác Chromium | form SỬA căn → lưu | đã đi | 17 ô; giá mới đã vào DB; sau lưu → /v2/listings/tg:a738682d56b2/edit |
+| thao tác Chromium | form THÊM căn (mở, đếm ô) | đã đi | 13 ô nhập; nút đáy={'text': 'Lưu căn', 'disabled': True} |
+| thao tác Chromium | mở trang chia sẻ /s/ trong Chromium | đã đi | «TrueNest Thuê nhà Đà Nẵng tin cậy Tiếng Việt English 한국어 中文 Русский Căn cho Lan 2 căn chọn riêng ch…» |
+| lệnh bot | /start | đã đi | 1 tin: Chào anh! Hôm nay • 2 căn thiếu thông tin Gửi chữ + ảnh để … |
+| lệnh bot | /menu | đã đi | 1 tin: Hôm nay • 2 căn thiếu thông tin |
+| lệnh bot | /help | đã đi | 1 tin: 📖 <b>HƯỚNG DẪN</b> 1. Gửi chữ + ảnh để thêm căn mới 2. Xem,… |
+| lệnh bot | /contacts | đã đi | 1 tin: 📇 <b>THÔNG TIN CỦA ANH</b> 👤 Tên: — 📱 SĐT: 0905123456 💬 Zal… |
+| lệnh bot | /phone | đã đi | 1 tin: SĐT hiện tại của anh là 0905123456. Anh muốn đổi thành số n… |
+| lệnh bot | /edit | đã đi | 1 tin: Anh muốn sửa tin nào? |
+| lệnh bot | /clients | đã đi | 1 tin: <b>Khách hàng (3):</b> 1. 👤 Lan 🟡 📱 0901111111 💰 2PN Hải Ch… |
+| lệnh bot | /viewings | đã đi | 1 tin: <b>Lịch xem (2):</b> 1. Thứ 7, 21/11 lúc 10:00 — Lan — Chờ … |
+| lệnh bot | /templates | đã đi | 1 tin: 💬 <b>Mẫu tin nhắn:</b> Chọn mẫu để điền thông tin và copy n… |
+| lệnh bot | /commission | đã đi | 1 tin: <b>THÁNG 10/2026 — Hoa hồng (1):</b> Tổng hoa hồng: 6.000.0… |
+| lệnh bot | /premium | đã đi | 1 tin: 💎 <b>NÂNG CẤP PREMIUM</b> <b>Free — Miễn phí</b> ✅ <i>(đang… |
+| lệnh bot | /approve | đã đi | 1 tin: Lệnh này chỉ dành cho admin ạ 😊 |
+| lệnh bot | /testtier | đã đi | 1 tin: Lệnh này chỉ dành cho admin ạ 😊 |
+| lệnh bot | /pilotmode | đã đi | 1 tin: Lệnh này chỉ dành cho admin ạ 😊 |
+| lệnh bot | /matchstats | đã đi | 1 tin: 📊 <b>Thống kê match của anh</b> 📢 Broadcast đã gửi: 0 ⏳ Đan… |
+| lệnh bot | /metrics | đã đi | 1 tin: Chưa cấu hình admin (ADMIN_TELEGRAM_ID). |
+| lệnh bot | /deallog | đã đi | 1 tin: Lệnh này chỉ dành cho admin ạ 😊 |
+| lệnh bot | /baocao | đã đi | 1 tin: Lệnh này chỉ dành cho admin ạ 😊 |
+| lệnh bot | /shares | đã đi | 1 tin: Các link đã chia sẻ: |
+| lệnh bot | /skip | đã đi (không phản hồi) | 0 tin: |
+| lệnh bot | /huy | đã đi | 1 tin: Hiện không có bước nào đang chờ để hủy ạ. |
+| lệnh bot | /thongbao | đã đi | 1 tin: 🔔 <b>Thông báo của anh:</b> • Lead phù hợp: ✅ Bật • Chất lư… |
+| lệnh bot | /moi | đã đi | 1 tin: 🎁 <b>Mời bạn dùng TrueNest</b> Mỗi người bạn mời nhập <b>5 … |
+| web API | xin nâng gói (premium/request) | lỗi | 409 {"error": "pending_exists", "error_vi": "Yêu cầu nâng cấp đang chờ duyệt."} |
+| web API | bắt đầu thử cá nhân (premium/trial) | lỗi | 409 {"error": "trial_used", "error_vi": "Anh đã dùng lượt thử cá nhân rồi."} |
+
+Tiền tố nút CHƯA bấm được (114): amt:, batch:done, batch:more, buf:done, buf:more, cfm:add_hl:, cfm:area:, cfm:edit:, cfm:hl_done:, cfm:save:, client:broadcast:, client:manual:, client:send:, client:setgender:, client:seturg:, clientadd:skipphone, clientadd:urg:, clients:bedpick:, clients:extrareq:skip:, clients:fix:, clients:fixchoice:, clients:fixpage:, clients:fixval:, clients:frompost, clients:reqarea:, clients:reqbed:, del:, delok:, drafts:resume, dup:, ed:, editval:, enrich:back, enrich:done, enrich:later, enrich:more, enrich:next, enrich:page:, enrich:skip, enrich:start, enrich:t:, eve:, guided:amen:, guided:badd, guided:bback, guided:bset:, guided:nophoto, guided:sback, guided:skip, guided:sset:, guided:sset:custom, guided:wback, guided:wset:, imgdup:, mc:, menu:deals, menu:match, menu:premium, menu:profile, menu:templates, menu:viewings, menu:write, ml:, mreq:close:, mresp:accept:, mresp:back:, mresp:cancel, mresp:connect:, mresp:decline:, mresp:msg:, mresp:view:, onboard2:pronoun:, onboard2:skip_phone, onboard:dname:, onboard:pronoun:, onboard:skip_phone, paste:, pay:confirm:, pay:receipt_no, pay:receipt_yes, pay:reject:, pick:, postdesc:, postdescok:, postregen:, postregenok:, postset:lvl:, postset:open, postset:sw:, qdetail:, qrented:, referral:, refresh:, rented:, rf:, rpt:dismiss:, rpt:page:, rpt:pen:, rpt:unpen:, st:, stale:, stray:new, stray:new:, stray:yes, stray:yes:, write:, write:new, writeaddlang:, writecopy:, writeedit:, writegenlang:, writelang:, writelpage:, writeview:
+
+### Gói Premium (thiết lập: tier=premium; gói thật lúc chạy web=premium, sau khi duyệt nút bot=premium)
+| loại | đã đi | chặn theo gói | lỗi | chưa đi | tổng dòng |
+|---|---|---|---|---|---|
+| lệnh bot | 23 | 0 | 0 | 0 | 23 |
+| nút bot | 173 | 0 | 0 | 0 | 173 |
+| web API | 31 | 0 | 3 | 1 | 35 |
+| trang khách /s/ | 3 | 0 | 1 | 0 | 4 |
+| trang mini app | 36 | 0 | 5 | 1 | 42 |
+| thao tác Chromium | 6 | 0 | 0 | 0 | 6 |
+- Lệnh bot đăng ký: 23; tiền tố nút (callback) trong on_callback: 173, đã bấm ít nhất một nút thuộc 54; tuyến mini app khai báo: 42 (đi 36).
+
+| loại | mục | kết quả | chi tiết / lỗi |
+|---|---|---|---|
+| bot | Thêm căn (dán chữ+ảnh, trả lời câu hỏi) | đã đi | căn tg:b20a62f40e9a status=submitted |
+| web API | GET hôm nay | đã đi | 200 {"registered": true, "date": "2026-10-26", "viewings": [], "followups": [], "today_items": [{"kind": "missing_info", "label": "2 căn thiếu thông t |
+| web API | GET danh sách căn | đã đi | 200 {"items": [{"id": "tg:b20a62f40e9a", "title": "2PN · Hải Châu", "price": "22tr", "price_vnd": 22000000.0, "bedrooms": 2.0, "bedroom_label": "2PN", |
+| web API | GET chi tiết căn | đã đi | 200 {"id": "tg:b20a62f40e9a", "title": "2PN · Hải Châu", "price": "22tr", "price_vnd": 22000000.0, "bedrooms": 2.0, "bedroom_label": "2PN", "area_m2": |
+| web API | GET mã trường (listing-codes) | đã đi | 200 {"fields": {"amenities": {"pool": {"vi": "Hồ bơi", "en": "Pool", "ko": "수영장", "zh": "游泳池", "ru": "бассейн"}, "gym": {"vi": "Gym", "en": "Gym", "ko |
+| web API | GET tuỳ chọn khu vực | đã đi | 200 {"districts": ["Hải Châu", "Thanh Khê", "Sơn Trà", "Ngũ Hành Sơn", "Liên Chiểu", "Cẩm Lệ", "Hòa Vang"], "wards": [{"name": "Hải Châu", "districts" |
+| web API | THÊM ẢNH qua web (POST /api/photos, PNG 1x1) | đã đi | 201 {"url": "/media/a191dad16a2f4e77b3b7f326bef649c3.png", "thumbnail_url": "/media/a191dad16a2f4e77b3b7f326bef649c3.png.thumb.jpg", "dhash": "0000000 |
+| web API | THÊM căn (POST /api/listings) | lỗi | 409 {"error": "duplicate_listing", "error_vi": "Căn này có vẻ giống một căn đã đăng. Anh xem căn cũ, hoặc bấm Vẫn tạo mới nếu đây là căn khác.", "cand |
+| web API | SỬA/trạng thái/xoá căn | chưa đi | không tạo được căn mới ở bước trên |
+| web API | THÊM khách | đã đi | 201 {"id": "cli:f741d3080f4c", "client": {"id": "cli:f741d3080f4c", "name": "Minh", "phone": "0902222222", "phone_text": "0902222222", "status": "new" |
+| web API | GET danh sách khách | đã đi | 200 {"clients": [{"id": "cli:0cd01fe1cdbf", "name": "Lan", "phone": "0901111111", "phone_text": "0901111111", "status": "new", "status_vi": "Mới", "ur |
+| web API | GET chi tiết khách | đã đi | 200 {"id": "cli:0cd01fe1cdbf", "name": "Lan", "phone": "0901111111", "phone_text": "0901111111", "status": "new", "status_vi": "Mới", "urgency": "norm |
+| web API | SỬA khách | đã đi | 200 {"updated": ["budget_max"], "ask_commission": false, "client": {"id": "cli:0cd01fe1cdbf", "name": "Lan", "phone": "0901111111", "phone_text": "090 |
+| web API | ghi chú khách | đã đi | 200 {"ok": true} |
+| web API | GET căn hợp với khách | đã đi | 200 {"client": {"id": "cli:0cd01fe1cdbf", "name": "Lan", "budget_min": null, "budget_max": 14000000.0, "bedrooms": 2.0, "accepted_bedrooms": [2], "dis |
+| web API | ĐẶT lịch xem | đã đi | 201 {"id": "vw:571551ff4e99", "scheduled_at": 1795143600.0, "warnings": []} |
+| web API | GET lịch xem | đã đi | 200 {"viewings": [{"id": "vw:571551ff4e99", "client_id": "cli:0cd01fe1cdbf", "client_name": "Lan", "listing_ids": ["tg:b20a62f40e9a"], "scheduled_at": |
+| web API | GHI hoa hồng (deal) | đã đi | 201 {"id": "deal:63fd69ad1150", "commission_vnd": 5000000.0, "fee": {"platform_fee_vnd": 1000000, "paid": false, "bank": "", "momo": "", "transfer_not |
+| web API | GET deal | đã đi | 200 {"month_total": 5000000, "fee_paid_vnd": 0, "fee_owed_vnd": 1000000, "month": "2026-10", "closed": [], "negotiating": [{"id": "deal:63fd69ad1150", |
+| web API | SỬA deal | đã đi | 200 {"id": "deal:63fd69ad1150", "commission_vnd": 6000000.0, "platform_fee_vnd": 1200000, "closed_at": 1792972800.0, "notes": "", "fee_paid": false, " |
+| web API | xem trước gửi khách | đã đi | 200 {"text": "Chào Lan! Em có 2 căn hợp với nhu cầu của anh/chị đây ạ:\n\n1. 🏠 2PN SEED0, Sơn Trà, 9tr/tháng\n 📐 60m², nội thất đầy đủ\n2. 🏠 2PN SEED1 |
+| web API | GỬI khách → tạo trang chia sẻ | đã đi | 200 {"token": "il3KXUFXS4kw", "url": "https://share.example.test/s/il3KXUFXS4kw", "listing_count": 2, "message": "Chào Lan! Em có 2 căn hợp với nhu cầ |
+| web API | GET trang đã chia sẻ | đã đi | 200 {"shares": [{"token": "il3KXUFXS4kw", "title": "Căn cho Lan", "client_id": "cli:0cd01fe1cdbf", "listing_count": 2, "view_count": 0, "booking_count |
+| trang khách /s/ | mở trang chia sẻ công khai | đã đi | 200 42001 byte; có giá=True |
+| trang khách /s/ | đổi 4 ngôn ngữ | đã đi | en:200 ko:200 zh:200 ru:200 |
+| trang khách /s/ | khách đặt lịch xem trên trang | đã đi | 200 {"ok": true, "booking_id": "sb:eebd3343339b", "viewing_id": "vw:23390506df5c", "message": "Yêu cầu đã được gửi."} |
+| trang khách /s/ | khách báo tin sai | lỗi | 400 {"error": "invalid_reason", "error_vi": "Lý do không hợp lệ.", "message": "Lý do không hợp lệ."} |
+| web API | GET đặt lịch từ trang chia sẻ | đã đi | 200 {"items": [{"id": "sb:eebd3343339b", "token": "il3KXUFXS4kw", "link": "https://share.example.test/s/il3KXUFXS4kw", "listing_id": "tg:0474c50977c0" |
+| web API | GET hồ sơ | đã đi | 200 {"name": "Sim 551002", "phone": "0905123456", "zalo": "", "facebook": "", "pronoun": "anh", "address": "anh", "tier": "premium", "tier_expires_at" |
+| web API | SỬA hồ sơ | đã đi | 200 {"ok": true} |
+| web API | GET gói (premium/status) | đã đi | 200 {"tier": "premium", "tier_expires_at": null, "trial_available": false, "pending": null, "trials": {"xbroker_match": {"remaining": -1, "limit": 3}} |
+| web API | GET giới thiệu | đã đi | 200 {"link": "", "invited": 0, "qualified": 0, "needed": 3, "reward_months_active": 0, "max_stack": 3} |
+| web API | GET tuỳ chọn thông báo | đã đi | 200 {"prefs": [{"key": "notify_match", "label": "🎯 Lead phù hợp", "enabled": true}, {"key": "notify_quality", "label": "📉 Chất lượng tin", "enabled":  |
+| web API | GET mẫu tin nhắn | đã đi | 200 {"items": [{"key": "chao", "id": null, "builtin": true, "name": "👋 Chào khách mới", "title": "Chào khách mới", "content": "Chào {client_name}! Em  |
+| web API | THÊM mẫu tin | đã đi | 201 {"item": {"key": "tpl:067ce5a7db30", "id": "tpl:067ce5a7db30", "builtin": false, "name": "Mẫu thử", "title": "Mẫu thử", "content": "Chào {client_n |
+| web API | GET cài đặt bài đăng | đã đi | 200 {"settings": {"location_level": "full", "show_deposit": true, "show_costs": true, "show_terms": true, "show_phone": true}} |
+| web API | GET tin lưu (posts) | đã đi | 200 {"items": [{"listing_id": "tg:6e10cf34013b", "title": "2PN · SEED1", "price": "12tr", "price_vnd": 12000000.0, "district": "Hải Châu", "cover": nu |
+| web API | GET liên kết môi giới (xbroker) | đã đi | 200 {"requests": [], "trial": {"allowed": true, "remaining": -1, "required_tier": "premium", "upgrade_text": "Nâng gói Premium"}} |
+| trang mini app | /listings/new | đã đi | →/v2/listings/new «Thêm căn Thêm căn Ảnh (bắt buộc) Ảnh căn 0/20 Mỗi ảnh tối đa 10 MB. Thêm ảnh Cần có ít nhất 1 ảnh để lưu tin.…» |
+| trang mini app | /listings/:id/edit | đã đi | →/v2/listings/tg:b20a62f40e9a/edit «Sửa căn Sửa căn 2PN · Hải Châu Ảnh (bắt buộc) Ảnh căn 1/20 Mỗi ảnh tối đa 10 MB. Thêm ảnh Ảnh Telegram chưa c…» |
+| trang mini app | /clients/new | đã đi | →/v2/clients/new «Thêm khách Thêm khách Dán tin khách Đọc tin Liên hệ Tên khách bắt buộc Số điện thoại không bắt buộc Giới tính…» |
+| trang mini app | /clients/:id/edit | đã đi | →/v2/clients/cli:0cd01fe1cdbf/edit «Sửa khách Sửa khách Lan Liên hệ Tên khách bắt buộc Số điện thoại không bắt buộc Giới tính không bắt buộc Nam …» |
+| trang mini app | /viewings/new | đã đi | →/v2/viewings/new «Đặt lịch xem Đặt lịch xem Khách Chọn khách Chọn khách… Lan · 0901111111 Minh · 0902222222 + Thêm khách mới Ho…» |
+| trang mini app | /deals/new | đã đi | →/v2/deals/new «Ghi nhận hoa hồng Ghi nhận hoa hồng Khách Chọn khách Chọn khách… Lan · 0901111111 Minh · 0902222222 + Thêm kh…» |
+| trang mini app | /profile/edit | đã đi | →/v2/profile/edit «Sửa hồ sơ Sửa hồ sơ Tên, số điện thoại và Zalo hiện trên trang chia sẻ cho khách. Tên và cách xưng hô Tên hiể…» |
+| trang mini app | / | đã đi | →/v2/ «TrueNest S Chào 551002 Thứ Hai, 26/10 · Gói Premium Hôm nay 2 căn thiếu thông tin Xem tất cả Điều hướng Dashb…» |
+| trang mini app | /welcome | đã đi | →/v2/welcome «Chào mừng Chào mừng Không tìm thấy mục này Mục này có thể đã bị xoá hoặc không thuộc tài khoản đang đăng nhập…» |
+| trang mini app | /dashboard | đã đi | →/v2/dashboard «Dashboard Dashboard Hôm nay Hôm nay chưa có buổi xem nào. Lịch xem 2 sắp tới Tin cũ 0 cần làm mới Theo dõi 0 …» |
+| trang mini app | /listings | đã đi | →/v2/listings «Căn hộ Căn hộ Quản lý căn Trang đã chia sẻ Bài đăng sẵn Chọn để gửi Còn trống Nuôi thú cưng Đã thuê 3 căn Thê…» |
+| trang mini app | /listings/:id/clients | đã đi | →/v2/listings/tg:b20a62f40e9a/clients «Khách hợp với căn Chưa có khách phù hợp Căn có giá, diện tích và số phòng ngủ đầy đủ sẽ khớp với nhiều khách …» |
+| trang mini app | /listings/:id | đã đi | →/v2/listings/tg:b20a62f40e9a «2PN · Hải Châu 46 1 Điểm AI 46 22tr/tháng Đã thuê Gọi Sửa Bài đăng Thông số Phòng ngủ 2PN Phòng tắm 2 WC Diện…» |
+| trang mini app | /clients | đã đi | →/v2/clients «Khách Khách Quản lý khách Lịch xem Deal và hoa hồng Khách 2 đang theo dõi Khách gấp 0 không có khách gấp Có l…» |
+| trang mini app | /clients/:id | đã đi | →/v2/clients/cli:0cd01fe1cdbf «Lan Khách L Đã thuê Ngân sách thuê / tháng ≤ 14 tr Hải Châu 0901111111 Gọi Ngôn ngữ: Tiếng Việt Lịch xem 2 đã…» |
+| trang mini app | /viewings | đã đi | →/v2/viewings «Lịch xem Lịch xem Chờ xác nhận 1 khách đặt, chờ anh Hôm nay 0 chưa có lịch 7 ngày tới 0 buổi sắp tới 2 lịch s…» |
+| trang mini app | /deals | đã đi | →/v2/deals «Hoa hồng Hoa hồng Ghi nhận hoa hồng Tổng hoa hồng mọi deal · tháng 10/2026 6tr Phí sàn đã trả 0tr 0 deal · ho…» |
+| trang mini app | /deals/:id | đã đi | →/v2/deals/deal:63fd69ad1150 «Sửa hoa hồng Sửa hoa hồng L Lan 2PN · Hải Châu · 26/10 Thông tin deal Hoa hồng nhận được (đồng) Ngày chốt Ghi…» |
+| trang mini app | /shares | đã đi | →/v2/shares «Trang đã chia sẻ Trang đã chia sẻ Trang 1 đang mở Lượt xem 5 tất cả trang Đặt lịch 1 từ khách xem trang 1 tra…» |
+| trang mini app | /xbroker | đã đi | →/v2/xbroker «Liên kết broker Liên kết broker Chưa có yêu cầu nào Bot sẽ nhắn khi có yêu cầu khớp với căn đang có, nếu bật …» |
+| trang mini app | /profile | đã đi | →/v2/profile «Hồ sơ Hồ sơ S Sim 551002 Gói Premium 0905123456 Điểm uy tín 82 /100 Tin đầy đủ (60%) 70% Độ mới của tin (40%)…» |
+| trang mini app | /send/clients | đã đi | →/v2/send/clients «Chọn khách Chọn khách Chưa chọn căn nào Chọn căn trước khi gửi cho khách. Mở danh sách căn» |
+| trang mini app | /send/review | đã đi | →/v2/send/review «Xem lại Xem lại Chưa chọn căn nào Chọn căn trước khi gửi cho khách. Mở danh sách căn» |
+| trang mini app | /clients/:id/matches | đã đi | →/v2/clients/cli:0cd01fe1cdbf/matches «Căn hợp với khách Căn hợp với khách L Lan 2PN 0 căn khớp 0 đã chọn — khớp cao nhất Chưa có căn khớp Thử nới t…» |
+| trang mini app | /listings/:id/post | đã đi | →/v2/listings/tg:b20a62f40e9a/post «Bài đăng Bài đăng 2PN · Hải Châu 22tr/tháng · Hải Châu Tiếng Việt English chưa có 한국어 chưa có 中文 chưa có Русс…» |
+| trang mini app | /settings | đã đi (có chặn gói) | →/v2/settings «Cài đặt Cài đặt Cài đặt Cài đặt thông báo Bài đăng hiện gì Nâng cấp gói» |
+| trang mini app | /settings/post | đã đi | →/v2/settings/post «Bài đăng hiện gì Bài đăng hiện gì Địa chỉ Chỉ quận Quận + phường Thêm tên đường Đầy đủ Hiển thị Cọc và thuê t…» |
+| trang mini app | /profile/notifications | đã đi | →/v2/profile/notifications «Thông báo Thông báo 7/7 đang bật Đang bật 7 Đã tắt 0 Loại thông báo Khách khớp căn đang có Khi có khách của b…» |
+| trang mini app | /profile/upgrade | đã đi (có chặn gói) | →/v2/profile/upgrade «Nâng cấp gói Nâng cấp gói Gói hiện tại Premium Các gói Miễn phí Miễn phí Không giới hạn số tin Quản lý tin/kh…» |
+| trang mini app | /xbroker/:id | chưa đi | thiếu dữ liệu mẫu để điền tham số (không có yêu cầu liên môi giới / deal / mẫu tuỳ chỉnh) |
+| trang mini app | /offers/:id | lỗi | →/v2/offers/tg:b20a62f40e9a «The network is unavailable. Please try again. Try again» console: Failed to load resource: the server responded with a st |
+| trang mini app | /offers/:id/home/:key | lỗi | →/v2/offers/tg:b20a62f40e9a/home/tg:b20a62f40e9a «The network is unavailable. Please try again. Try again» console: Failed to load resource: the serve |
+| trang mini app | /request/:id | lỗi | →/v2/request/tg:b20a62f40e9a «The network is unavailable. Please try again. Try again» console: Failed to load resource: the server responded with a s |
+| trang mini app | /schedule/:id | lỗi | →/v2/schedule/tg:b20a62f40e9a «Could not load. Try again» console: Failed to load resource: the server responded with a status of 503 (Service Unavail |
+| trang mini app | /pick/:id | lỗi | →/v2/pick/tg:b20a62f40e9a «Not found. Decline» 404 /api/renter-viewing/tg:b20a62f40e9a |
+| trang mini app | /help | đã đi | →/v2/help «Hướng dẫn Hướng dẫn Bốn việc thường làm 1 Thêm căn Gửi tin đăng và ảnh cho bot; bot tách thông tin và báo phầ…» |
+| trang mini app | /tools | đã đi | →/v2/tools «Công cụ Công cụ Mẫu tin nhắn 4 mẫu có sẵn · 1 mẫu riêng Bài đăng sẵn Bài đăng của các căn đang cho thuê, sao …» |
+| trang mini app | /tools/marketing | đã đi | →/v2/tools/marketing «Bài đăng sẵn Bài đăng sẵn 2 căn · 0 đã có bài tiếng Việt 12tr /tháng 2PN · SEED1 Hải Châu Chưa có bài Tạo bài…» |
+| trang mini app | /tools/templates | đã đi | →/v2/tools/templates «Mẫu tin nhắn Mẫu tin nhắn Chưa chọn khách Chỗ cần điền sẽ để [ ]. Bấm để chọn khách hoặc căn. Mẫu có sẵn 4 Ch…» |
+| trang mini app | /tools/templates/new | đã đi | →/v2/tools/templates/new «Thêm mẫu Thêm mẫu Tên mẫu bắt buộc 0/60 Nội dung bắt buộc 0/2.000 Chèn chỗ trống Tên khách Tên bạn Số phòng K…» |
+| trang mini app | /tools/templates/:id/edit | đã đi | →/v2/tools/templates/tpl:067ce5a7db30/edit «Sửa mẫu Sửa mẫu Mẫu thử Tên mẫu bắt buộc 7/60 Nội dung bắt buộc 55/2.000 Chèn chỗ trống Tên khách Tên bạn  |
+| trang mini app | /tools/templates/:key | đã đi | →/v2/tools/templates/greet «Chi tiết mẫu Chi tiết mẫu Không tìm thấy mẫu này Mục này có thể đã bị xoá hoặc không thuộc tài khoản đang đăn…» |
+| thao tác Chromium | danh sách căn → mở chi tiết | đã đi | 3 thẻ; bấm thẻ đầu → /v2/listings/tg%3Ab20a62f40e9a |
+| thao tác Chromium | chọn nhiều căn → chọn khách → xem lại → gửi | đã đi | đi hết 3 chạm; trang xem lại /v2/send/review; chữ trao ra=1 đoạn, 1 share API |
+| thao tác Chromium | form THÊM khách → lưu | đã đi | 5 ô nhập; khách đã vào DB; sau lưu → /v2/clients/new |
+| thao tác Chromium | form SỬA căn → lưu | đã đi | 17 ô; giá mới đã vào DB; sau lưu → /v2/listings/tg:0474c50977c0/edit |
+| thao tác Chromium | form THÊM căn (mở, đếm ô) | đã đi | 13 ô nhập; nút đáy={'text': 'Lưu căn', 'disabled': True} |
+| thao tác Chromium | mở trang chia sẻ /s/ trong Chromium | đã đi | «TrueNest Thuê nhà Đà Nẵng tin cậy Tiếng Việt English 한국어 中文 Русский Căn cho Lan 2 căn chọn riêng ch…» |
+| lệnh bot | /start | đã đi | 1 tin: Chào anh! Hôm nay • 2 căn thiếu thông tin Gửi chữ + ảnh để … |
+| lệnh bot | /menu | đã đi | 1 tin: Hôm nay • 2 căn thiếu thông tin |
+| lệnh bot | /help | đã đi | 1 tin: 📖 <b>HƯỚNG DẪN</b> 1. Gửi chữ + ảnh để thêm căn mới 2. Xem,… |
+| lệnh bot | /contacts | đã đi | 1 tin: 📇 <b>THÔNG TIN CỦA ANH</b> 👤 Tên: — 📱 SĐT: 0905123456 💬 Zal… |
+| lệnh bot | /phone | đã đi | 1 tin: SĐT hiện tại của anh là 0905123456. Anh muốn đổi thành số n… |
+| lệnh bot | /edit | đã đi | 1 tin: Anh muốn sửa tin nào? |
+| lệnh bot | /clients | đã đi | 1 tin: <b>Khách hàng (3):</b> 1. 👤 Lan 🟡 📱 0901111111 💰 2PN Hải Ch… |
+| lệnh bot | /viewings | đã đi | 1 tin: <b>Lịch xem (2):</b> 1. Thứ 7, 21/11 lúc 10:00 — Lan — Chờ … |
+| lệnh bot | /templates | đã đi | 1 tin: 💬 <b>Mẫu tin nhắn:</b> Chọn mẫu để điền thông tin và copy n… |
+| lệnh bot | /commission | đã đi | 1 tin: <b>THÁNG 10/2026 — Hoa hồng (1):</b> Tổng hoa hồng: 6.000.0… |
+| lệnh bot | /premium | đã đi | 1 tin: 💎 <b>NÂNG CẤP PREMIUM</b> <b>Free — Miễn phí</b> • Không gi… |
+| lệnh bot | /approve | đã đi | 1 tin: Lệnh này chỉ dành cho admin ạ 😊 |
+| lệnh bot | /testtier | đã đi | 1 tin: Lệnh này chỉ dành cho admin ạ 😊 |
+| lệnh bot | /pilotmode | đã đi | 1 tin: Lệnh này chỉ dành cho admin ạ 😊 |
+| lệnh bot | /matchstats | đã đi | 1 tin: 📊 <b>Thống kê match của anh</b> 📢 Broadcast đã gửi: 0 ⏳ Đan… |
+| lệnh bot | /metrics | đã đi | 1 tin: Chưa cấu hình admin (ADMIN_TELEGRAM_ID). |
+| lệnh bot | /deallog | đã đi | 1 tin: Lệnh này chỉ dành cho admin ạ 😊 |
+| lệnh bot | /baocao | đã đi | 1 tin: Lệnh này chỉ dành cho admin ạ 😊 |
+| lệnh bot | /shares | đã đi | 1 tin: Các link đã chia sẻ: |
+| lệnh bot | /skip | đã đi (không phản hồi) | 0 tin: |
+| lệnh bot | /huy | đã đi | 1 tin: Hiện không có bước nào đang chờ để hủy ạ. |
+| lệnh bot | /thongbao | đã đi | 1 tin: 🔔 <b>Thông báo của anh:</b> • Lead phù hợp: ✅ Bật • Chất lư… |
+| lệnh bot | /moi | đã đi | 1 tin: 🎁 <b>Mời bạn dùng TrueNest</b> Mỗi người bạn mời nhập <b>5 … |
+| web API | xin nâng gói (premium/request) | lỗi | 409 {"error": "already_premium", "error_vi": "Anh đang dùng Premium rồi."} |
+| web API | bắt đầu thử cá nhân (premium/trial) | lỗi | 409 {"error": "already_premium", "error_vi": "Anh đang dùng Premium rồi."} |
+
+Tiền tố nút CHƯA bấm được (119): amt:, batch:done, batch:more, buf:done, buf:more, cfm:add_hl:, cfm:area:, cfm:edit:, cfm:hl_done:, cfm:save:, client:broadcast:, client:manual:, client:send:, client:setgender:, client:seturg:, clientadd:skipphone, clientadd:urg:, clients:bedpick:, clients:extrareq:skip:, clients:fix:, clients:fixchoice:, clients:fixpage:, clients:fixval:, clients:frompost, clients:reqarea:, clients:reqbed:, del:, delok:, drafts:resume, dup:, ed:, editval:, enrich:back, enrich:done, enrich:later, enrich:more, enrich:next, enrich:page:, enrich:skip, enrich:start, enrich:t:, eve:, guided:amen:, guided:badd, guided:bback, guided:bset:, guided:nophoto, guided:sback, guided:skip, guided:sset:, guided:sset:custom, guided:wback, guided:wset:, imgdup:, mc:, menu:deals, menu:match, menu:premium, menu:profile, menu:templates, menu:viewings, menu:write, ml:, mreq:close:, mresp:accept:, mresp:back:, mresp:cancel, mresp:connect:, mresp:decline:, mresp:msg:, mresp:view:, onboard2:pronoun:, onboard2:skip_phone, onboard:dname:, onboard:pronoun:, onboard:skip_phone, paste:, pay:confirm:, pay:receipt_no, pay:receipt_yes, pay:reject:, pick:, postdesc:, postdescok:, postregen:, postregenok:, postset:lvl:, postset:open, postset:sw:, premium:paid, premium:paid:, premium:plans, premium:trial, premium:want:, qdetail:, qrented:, referral:, refresh:, rented:, rf:, rpt:dismiss:, rpt:page:, rpt:pen:, rpt:unpen:, st:, stale:, stray:new, stray:new:, stray:yes, stray:yes:, write:, write:new, writeaddlang:, writecopy:, writeedit:, writegenlang:, writelang:, writelpage:, writeview:
+
+### Gói Đang dùng thử (thiết lập: start_personal_trial -> {'kind': 'started', 'trial_ends_at': 1794182400.0}; gói thật lúc chạy web=premium, sau khi duyệt nút bot=premium)
+| loại | đã đi | chặn theo gói | lỗi | chưa đi | tổng dòng |
+|---|---|---|---|---|---|
+| lệnh bot | 23 | 0 | 0 | 0 | 23 |
+| nút bot | 173 | 0 | 0 | 0 | 173 |
+| web API | 32 | 0 | 2 | 1 | 35 |
+| trang khách /s/ | 3 | 0 | 1 | 0 | 4 |
+| trang mini app | 36 | 0 | 5 | 1 | 42 |
+| thao tác Chromium | 6 | 0 | 0 | 0 | 6 |
+- Lệnh bot đăng ký: 23; tiền tố nút (callback) trong on_callback: 173, đã bấm ít nhất một nút thuộc 54; tuyến mini app khai báo: 42 (đi 36).
+
+| loại | mục | kết quả | chi tiết / lỗi |
+|---|---|---|---|
+| bot | Thêm căn (dán chữ+ảnh, trả lời câu hỏi) | đã đi | căn tg:130aca218a45 status=submitted |
+| web API | GET hôm nay | đã đi | 200 {"registered": true, "date": "2026-10-26", "viewings": [], "followups": [], "today_items": [{"kind": "missing_info", "label": "2 căn thiếu thông t |
+| web API | GET danh sách căn | đã đi | 200 {"items": [{"id": "tg:130aca218a45", "title": "2PN · Hải Châu", "price": "22tr", "price_vnd": 22000000.0, "bedrooms": 2.0, "bedroom_label": "2PN", |
+| web API | GET chi tiết căn | đã đi | 200 {"id": "tg:130aca218a45", "title": "2PN · Hải Châu", "price": "22tr", "price_vnd": 22000000.0, "bedrooms": 2.0, "bedroom_label": "2PN", "area_m2": |
+| web API | GET mã trường (listing-codes) | đã đi | 200 {"fields": {"amenities": {"pool": {"vi": "Hồ bơi", "en": "Pool", "ko": "수영장", "zh": "游泳池", "ru": "бассейн"}, "gym": {"vi": "Gym", "en": "Gym", "ko |
+| web API | GET tuỳ chọn khu vực | đã đi | 200 {"districts": ["Hải Châu", "Thanh Khê", "Sơn Trà", "Ngũ Hành Sơn", "Liên Chiểu", "Cẩm Lệ", "Hòa Vang"], "wards": [{"name": "Hải Châu", "districts" |
+| web API | THÊM ẢNH qua web (POST /api/photos, PNG 1x1) | đã đi | 201 {"url": "/media/f67a127d37e94d6a93ab268a02e049c5.png", "thumbnail_url": "/media/f67a127d37e94d6a93ab268a02e049c5.png.thumb.jpg", "dhash": "0000000 |
+| web API | THÊM căn (POST /api/listings) | lỗi | 409 {"error": "duplicate_listing", "error_vi": "Căn này có vẻ giống một căn đã đăng. Anh xem căn cũ, hoặc bấm Vẫn tạo mới nếu đây là căn khác.", "cand |
+| web API | SỬA/trạng thái/xoá căn | chưa đi | không tạo được căn mới ở bước trên |
+| web API | THÊM khách | đã đi | 201 {"id": "cli:f827f8563ab2", "client": {"id": "cli:f827f8563ab2", "name": "Minh", "phone": "0902222222", "phone_text": "0902222222", "status": "new" |
+| web API | GET danh sách khách | đã đi | 200 {"clients": [{"id": "cli:0de2ad78bffd", "name": "Lan", "phone": "0901111111", "phone_text": "0901111111", "status": "new", "status_vi": "Mới", "ur |
+| web API | GET chi tiết khách | đã đi | 200 {"id": "cli:0de2ad78bffd", "name": "Lan", "phone": "0901111111", "phone_text": "0901111111", "status": "new", "status_vi": "Mới", "urgency": "norm |
+| web API | SỬA khách | đã đi | 200 {"updated": ["budget_max"], "ask_commission": false, "client": {"id": "cli:0de2ad78bffd", "name": "Lan", "phone": "0901111111", "phone_text": "090 |
+| web API | ghi chú khách | đã đi | 200 {"ok": true} |
+| web API | GET căn hợp với khách | đã đi | 200 {"client": {"id": "cli:0de2ad78bffd", "name": "Lan", "budget_min": null, "budget_max": 14000000.0, "bedrooms": 2.0, "accepted_bedrooms": [2], "dis |
+| web API | ĐẶT lịch xem | đã đi | 201 {"id": "vw:d6cc23ddda84", "scheduled_at": 1795143600.0, "warnings": []} |
+| web API | GET lịch xem | đã đi | 200 {"viewings": [{"id": "vw:d6cc23ddda84", "client_id": "cli:0de2ad78bffd", "client_name": "Lan", "listing_ids": ["tg:130aca218a45"], "scheduled_at": |
+| web API | GHI hoa hồng (deal) | đã đi | 201 {"id": "deal:f9f75efbdfab", "commission_vnd": 5000000.0, "fee": {"platform_fee_vnd": 1000000, "paid": false, "bank": "", "momo": "", "transfer_not |
+| web API | GET deal | đã đi | 200 {"month_total": 5000000, "fee_paid_vnd": 0, "fee_owed_vnd": 1000000, "month": "2026-10", "closed": [], "negotiating": [{"id": "deal:f9f75efbdfab", |
+| web API | SỬA deal | đã đi | 200 {"id": "deal:f9f75efbdfab", "commission_vnd": 6000000.0, "platform_fee_vnd": 1200000, "closed_at": 1792972800.0, "notes": "", "fee_paid": false, " |
+| web API | xem trước gửi khách | đã đi | 200 {"text": "Chào Lan! Em có 2 căn hợp với nhu cầu của anh/chị đây ạ:\n\n1. 🏠 2PN SEED0, Sơn Trà, 9tr/tháng\n 📐 60m², nội thất đầy đủ\n2. 🏠 2PN SEED1 |
+| web API | GỬI khách → tạo trang chia sẻ | đã đi | 200 {"token": "ghG8OQe0hRtU", "url": "https://share.example.test/s/ghG8OQe0hRtU", "listing_count": 2, "message": "Chào Lan! Em có 2 căn hợp với nhu cầ |
+| web API | GET trang đã chia sẻ | đã đi | 200 {"shares": [{"token": "ghG8OQe0hRtU", "title": "Căn cho Lan", "client_id": "cli:0de2ad78bffd", "listing_count": 2, "view_count": 0, "booking_count |
+| trang khách /s/ | mở trang chia sẻ công khai | đã đi | 200 42001 byte; có giá=True |
+| trang khách /s/ | đổi 4 ngôn ngữ | đã đi | en:200 ko:200 zh:200 ru:200 |
+| trang khách /s/ | khách đặt lịch xem trên trang | đã đi | 200 {"ok": true, "booking_id": "sb:d79018532245", "viewing_id": "vw:07fe9f2788dc", "message": "Yêu cầu đã được gửi."} |
+| trang khách /s/ | khách báo tin sai | lỗi | 400 {"error": "invalid_reason", "error_vi": "Lý do không hợp lệ.", "message": "Lý do không hợp lệ."} |
+| web API | GET đặt lịch từ trang chia sẻ | đã đi | 200 {"items": [{"id": "sb:d79018532245", "token": "ghG8OQe0hRtU", "link": "https://share.example.test/s/ghG8OQe0hRtU", "listing_id": "tg:b09e22cc04fc" |
+| web API | GET hồ sơ | đã đi | 200 {"name": "Sim 551003", "phone": "0905123456", "zalo": "", "facebook": "", "pronoun": "anh", "address": "anh", "tier": "premium", "tier_expires_at" |
+| web API | SỬA hồ sơ | đã đi | 200 {"ok": true} |
+| web API | GET gói (premium/status) | đã đi | 200 {"tier": "premium", "tier_expires_at": null, "trial_available": false, "pending": null, "trials": {"xbroker_match": {"remaining": -1, "limit": 3}} |
+| web API | GET giới thiệu | đã đi | 200 {"link": "", "invited": 0, "qualified": 0, "needed": 3, "reward_months_active": 0, "max_stack": 3} |
+| web API | GET tuỳ chọn thông báo | đã đi | 200 {"prefs": [{"key": "notify_match", "label": "🎯 Lead phù hợp", "enabled": true}, {"key": "notify_quality", "label": "📉 Chất lượng tin", "enabled":  |
+| web API | GET mẫu tin nhắn | đã đi | 200 {"items": [{"key": "chao", "id": null, "builtin": true, "name": "👋 Chào khách mới", "title": "Chào khách mới", "content": "Chào {client_name}! Em  |
+| web API | THÊM mẫu tin | đã đi | 201 {"item": {"key": "tpl:207cfe46d321", "id": "tpl:207cfe46d321", "builtin": false, "name": "Mẫu thử", "title": "Mẫu thử", "content": "Chào {client_n |
+| web API | GET cài đặt bài đăng | đã đi | 200 {"settings": {"location_level": "full", "show_deposit": true, "show_costs": true, "show_terms": true, "show_phone": true}} |
+| web API | GET tin lưu (posts) | đã đi | 200 {"items": [{"listing_id": "tg:fabdd5e3d1c4", "title": "2PN · SEED1", "price": "12tr", "price_vnd": 12000000.0, "district": "Hải Châu", "cover": nu |
+| web API | GET liên kết môi giới (xbroker) | đã đi | 200 {"requests": [], "trial": {"allowed": true, "remaining": -1, "required_tier": "premium", "upgrade_text": "Nâng gói Premium"}} |
+| trang mini app | /listings/new | đã đi | →/v2/listings/new «Thêm căn Thêm căn Ảnh (bắt buộc) Ảnh căn 0/20 Mỗi ảnh tối đa 10 MB. Thêm ảnh Cần có ít nhất 1 ảnh để lưu tin.…» |
+| trang mini app | /listings/:id/edit | đã đi | →/v2/listings/tg:130aca218a45/edit «Sửa căn Sửa căn 2PN · Hải Châu Ảnh (bắt buộc) Ảnh căn 1/20 Mỗi ảnh tối đa 10 MB. Thêm ảnh Ảnh Telegram chưa c…» |
+| trang mini app | /clients/new | đã đi | →/v2/clients/new «Thêm khách Thêm khách Dán tin khách Đọc tin Liên hệ Tên khách bắt buộc Số điện thoại không bắt buộc Giới tính…» |
+| trang mini app | /clients/:id/edit | đã đi | →/v2/clients/cli:0de2ad78bffd/edit «Sửa khách Sửa khách Lan Liên hệ Tên khách bắt buộc Số điện thoại không bắt buộc Giới tính không bắt buộc Nam …» |
+| trang mini app | /viewings/new | đã đi | →/v2/viewings/new «Đặt lịch xem Đặt lịch xem Khách Chọn khách Chọn khách… Lan · 0901111111 Minh · 0902222222 + Thêm khách mới Ho…» |
+| trang mini app | /deals/new | đã đi | →/v2/deals/new «Ghi nhận hoa hồng Ghi nhận hoa hồng Khách Chọn khách Chọn khách… Lan · 0901111111 Minh · 0902222222 + Thêm kh…» |
+| trang mini app | /profile/edit | đã đi | →/v2/profile/edit «Sửa hồ sơ Sửa hồ sơ Tên, số điện thoại và Zalo hiện trên trang chia sẻ cho khách. Tên và cách xưng hô Tên hiể…» |
+| trang mini app | / | đã đi | →/v2/ «TrueNest S Chào 551003 Thứ Hai, 26/10 · Gói Premium Hôm nay 2 căn thiếu thông tin Xem tất cả Điều hướng Dashb…» |
+| trang mini app | /welcome | đã đi | →/v2/welcome «Chào mừng Chào mừng Không tìm thấy mục này Mục này có thể đã bị xoá hoặc không thuộc tài khoản đang đăng nhập…» |
+| trang mini app | /dashboard | đã đi | →/v2/dashboard «Dashboard Dashboard Hôm nay Hôm nay chưa có buổi xem nào. Lịch xem 2 sắp tới Tin cũ 0 cần làm mới Theo dõi 0 …» |
+| trang mini app | /listings | đã đi | →/v2/listings «Căn hộ Căn hộ Quản lý căn Trang đã chia sẻ Bài đăng sẵn Chọn để gửi Còn trống Nuôi thú cưng Đã thuê 3 căn Thê…» |
+| trang mini app | /listings/:id/clients | đã đi | →/v2/listings/tg:130aca218a45/clients «Khách hợp với căn Chưa có khách phù hợp Căn có giá, diện tích và số phòng ngủ đầy đủ sẽ khớp với nhiều khách …» |
+| trang mini app | /listings/:id | đã đi | →/v2/listings/tg:130aca218a45 «2PN · Hải Châu 46 1 Điểm AI 46 22tr/tháng Đã thuê Gọi Sửa Bài đăng Thông số Phòng ngủ 2PN Phòng tắm 2 WC Diện…» |
+| trang mini app | /clients | đã đi | →/v2/clients «Khách Khách Quản lý khách Lịch xem Deal và hoa hồng Khách 2 đang theo dõi Khách gấp 0 không có khách gấp Có l…» |
+| trang mini app | /clients/:id | đã đi | →/v2/clients/cli:0de2ad78bffd «Lan Khách L Đã thuê Ngân sách thuê / tháng ≤ 14 tr Hải Châu 0901111111 Gọi Ngôn ngữ: Tiếng Việt Lịch xem 2 đã…» |
+| trang mini app | /viewings | đã đi | →/v2/viewings «Lịch xem Lịch xem Chờ xác nhận 1 khách đặt, chờ anh Hôm nay 0 chưa có lịch 7 ngày tới 0 buổi sắp tới 2 lịch s…» |
+| trang mini app | /deals | đã đi | →/v2/deals «Hoa hồng Hoa hồng Ghi nhận hoa hồng Tổng hoa hồng mọi deal · tháng 10/2026 6tr Phí sàn đã trả 0tr 0 deal · ho…» |
+| trang mini app | /deals/:id | đã đi | →/v2/deals/deal:f9f75efbdfab «Sửa hoa hồng Sửa hoa hồng L Lan 2PN · Hải Châu · 26/10 Thông tin deal Hoa hồng nhận được (đồng) Ngày chốt Ghi…» |
+| trang mini app | /shares | đã đi | →/v2/shares «Trang đã chia sẻ Trang đã chia sẻ Trang 1 đang mở Lượt xem 5 tất cả trang Đặt lịch 1 từ khách xem trang 1 tra…» |
+| trang mini app | /xbroker | đã đi | →/v2/xbroker «Liên kết broker Liên kết broker Chưa có yêu cầu nào Bot sẽ nhắn khi có yêu cầu khớp với căn đang có, nếu bật …» |
+| trang mini app | /profile | đã đi | →/v2/profile «Hồ sơ Hồ sơ S Sim 551003 Gói Premium 0905123456 Điểm uy tín 82 /100 Tin đầy đủ (60%) 70% Độ mới của tin (40%)…» |
+| trang mini app | /send/clients | đã đi | →/v2/send/clients «Chọn khách Chọn khách Chưa chọn căn nào Chọn căn trước khi gửi cho khách. Mở danh sách căn» |
+| trang mini app | /send/review | đã đi | →/v2/send/review «Xem lại Xem lại Chưa chọn căn nào Chọn căn trước khi gửi cho khách. Mở danh sách căn» |
+| trang mini app | /clients/:id/matches | đã đi | →/v2/clients/cli:0de2ad78bffd/matches «Căn hợp với khách Căn hợp với khách L Lan 2PN 0 căn khớp 0 đã chọn — khớp cao nhất Chưa có căn khớp Thử nới t…» |
+| trang mini app | /listings/:id/post | đã đi | →/v2/listings/tg:130aca218a45/post «Bài đăng Bài đăng 2PN · Hải Châu 22tr/tháng · Hải Châu Tiếng Việt English chưa có 한국어 chưa có 中文 chưa có Русс…» |
+| trang mini app | /settings | đã đi (có chặn gói) | →/v2/settings «Cài đặt Cài đặt Cài đặt Cài đặt thông báo Bài đăng hiện gì Nâng cấp gói» |
+| trang mini app | /settings/post | đã đi | →/v2/settings/post «Bài đăng hiện gì Bài đăng hiện gì Địa chỉ Chỉ quận Quận + phường Thêm tên đường Đầy đủ Hiển thị Cọc và thuê t…» |
+| trang mini app | /profile/notifications | đã đi | →/v2/profile/notifications «Thông báo Thông báo 7/7 đang bật Đang bật 7 Đã tắt 0 Loại thông báo Khách khớp căn đang có Khi có khách của b…» |
+| trang mini app | /profile/upgrade | đã đi (có chặn gói) | →/v2/profile/upgrade «Nâng cấp gói Nâng cấp gói Gói hiện tại Premium Các gói Miễn phí Miễn phí Không giới hạn số tin Quản lý tin/kh…» |
+| trang mini app | /xbroker/:id | chưa đi | thiếu dữ liệu mẫu để điền tham số (không có yêu cầu liên môi giới / deal / mẫu tuỳ chỉnh) |
+| trang mini app | /offers/:id | lỗi | →/v2/offers/tg:130aca218a45 «The network is unavailable. Please try again. Try again» console: Failed to load resource: the server responded with a st |
+| trang mini app | /offers/:id/home/:key | lỗi | →/v2/offers/tg:130aca218a45/home/tg:130aca218a45 «The network is unavailable. Please try again. Try again» console: Failed to load resource: the serve |
+| trang mini app | /request/:id | lỗi | →/v2/request/tg:130aca218a45 «The network is unavailable. Please try again. Try again» console: Failed to load resource: the server responded with a s |
+| trang mini app | /schedule/:id | lỗi | →/v2/schedule/tg:130aca218a45 «Could not load. Try again» console: Failed to load resource: the server responded with a status of 503 (Service Unavail |
+| trang mini app | /pick/:id | lỗi | →/v2/pick/tg:130aca218a45 «Not found. Decline» 404 /api/renter-viewing/tg:130aca218a45 |
+| trang mini app | /help | đã đi | →/v2/help «Hướng dẫn Hướng dẫn Bốn việc thường làm 1 Thêm căn Gửi tin đăng và ảnh cho bot; bot tách thông tin và báo phầ…» |
+| trang mini app | /tools | đã đi | →/v2/tools «Công cụ Công cụ Mẫu tin nhắn 4 mẫu có sẵn · 1 mẫu riêng Bài đăng sẵn Bài đăng của các căn đang cho thuê, sao …» |
+| trang mini app | /tools/marketing | đã đi | →/v2/tools/marketing «Bài đăng sẵn Bài đăng sẵn 2 căn · 0 đã có bài tiếng Việt 12tr /tháng 2PN · SEED1 Hải Châu Chưa có bài Tạo bài…» |
+| trang mini app | /tools/templates | đã đi | →/v2/tools/templates «Mẫu tin nhắn Mẫu tin nhắn Chưa chọn khách Chỗ cần điền sẽ để [ ]. Bấm để chọn khách hoặc căn. Mẫu có sẵn 4 Ch…» |
+| trang mini app | /tools/templates/new | đã đi | →/v2/tools/templates/new «Thêm mẫu Thêm mẫu Tên mẫu bắt buộc 0/60 Nội dung bắt buộc 0/2.000 Chèn chỗ trống Tên khách Tên bạn Số phòng K…» |
+| trang mini app | /tools/templates/:id/edit | đã đi | →/v2/tools/templates/tpl:207cfe46d321/edit «Sửa mẫu Sửa mẫu Mẫu thử Tên mẫu bắt buộc 7/60 Nội dung bắt buộc 55/2.000 Chèn chỗ trống Tên khách Tên bạn  |
+| trang mini app | /tools/templates/:key | đã đi | →/v2/tools/templates/greet «Chi tiết mẫu Chi tiết mẫu Không tìm thấy mẫu này Mục này có thể đã bị xoá hoặc không thuộc tài khoản đang đăn…» |
+| thao tác Chromium | danh sách căn → mở chi tiết | đã đi | 3 thẻ; bấm thẻ đầu → /v2/listings/tg%3A130aca218a45 |
+| thao tác Chromium | chọn nhiều căn → chọn khách → xem lại → gửi | đã đi | đi hết 3 chạm; trang xem lại /v2/send/review; chữ trao ra=1 đoạn, 1 share API |
+| thao tác Chromium | form THÊM khách → lưu | đã đi | 5 ô nhập; khách đã vào DB; sau lưu → /v2/clients/new |
+| thao tác Chromium | form SỬA căn → lưu | đã đi | 17 ô; giá mới đã vào DB; sau lưu → /v2/listings/tg:b09e22cc04fc/edit |
+| thao tác Chromium | form THÊM căn (mở, đếm ô) | đã đi | 13 ô nhập; nút đáy={'text': 'Lưu căn', 'disabled': True} |
+| thao tác Chromium | mở trang chia sẻ /s/ trong Chromium | đã đi | «TrueNest Thuê nhà Đà Nẵng tin cậy Tiếng Việt English 한국어 中文 Русский Căn cho Lan 2 căn chọn riêng ch…» |
+| lệnh bot | /start | đã đi | 1 tin: Chào anh! Hôm nay • 2 căn thiếu thông tin Gửi chữ + ảnh để … |
+| lệnh bot | /menu | đã đi | 1 tin: Hôm nay • 2 căn thiếu thông tin |
+| lệnh bot | /help | đã đi | 1 tin: 📖 <b>HƯỚNG DẪN</b> 1. Gửi chữ + ảnh để thêm căn mới 2. Xem,… |
+| lệnh bot | /contacts | đã đi | 1 tin: 📇 <b>THÔNG TIN CỦA ANH</b> 👤 Tên: — 📱 SĐT: 0905123456 💬 Zal… |
+| lệnh bot | /phone | đã đi | 1 tin: SĐT hiện tại của anh là 0905123456. Anh muốn đổi thành số n… |
+| lệnh bot | /edit | đã đi | 1 tin: Anh muốn sửa tin nào? |
+| lệnh bot | /clients | đã đi | 1 tin: <b>Khách hàng (3):</b> 1. 👤 Lan 🟡 📱 0901111111 💰 2PN Hải Ch… |
+| lệnh bot | /viewings | đã đi | 1 tin: <b>Lịch xem (2):</b> 1. Thứ 7, 21/11 lúc 10:00 — Lan — Chờ … |
+| lệnh bot | /templates | đã đi | 1 tin: 💬 <b>Mẫu tin nhắn:</b> Chọn mẫu để điền thông tin và copy n… |
+| lệnh bot | /commission | đã đi | 1 tin: <b>THÁNG 10/2026 — Hoa hồng (1):</b> Tổng hoa hồng: 6.000.0… |
+| lệnh bot | /premium | đã đi | 1 tin: 💎 <b>NÂNG CẤP PREMIUM</b> <b>Free — Miễn phí</b> • Không gi… |
+| lệnh bot | /approve | đã đi | 1 tin: Lệnh này chỉ dành cho admin ạ 😊 |
+| lệnh bot | /testtier | đã đi | 1 tin: Lệnh này chỉ dành cho admin ạ 😊 |
+| lệnh bot | /pilotmode | đã đi | 1 tin: Lệnh này chỉ dành cho admin ạ 😊 |
+| lệnh bot | /matchstats | đã đi | 1 tin: 📊 <b>Thống kê match của anh</b> 📢 Broadcast đã gửi: 0 ⏳ Đan… |
+| lệnh bot | /metrics | đã đi | 1 tin: Chưa cấu hình admin (ADMIN_TELEGRAM_ID). |
+| lệnh bot | /deallog | đã đi | 1 tin: Lệnh này chỉ dành cho admin ạ 😊 |
+| lệnh bot | /baocao | đã đi | 1 tin: Lệnh này chỉ dành cho admin ạ 😊 |
+| lệnh bot | /shares | đã đi | 1 tin: Các link đã chia sẻ: |
+| lệnh bot | /skip | đã đi (không phản hồi) | 0 tin: |
+| lệnh bot | /huy | đã đi | 1 tin: Hiện không có bước nào đang chờ để hủy ạ. |
+| lệnh bot | /thongbao | đã đi | 1 tin: 🔔 <b>Thông báo của anh:</b> • Lead phù hợp: ✅ Bật • Chất lư… |
+| lệnh bot | /moi | đã đi | 1 tin: 🎁 <b>Mời bạn dùng TrueNest</b> Mỗi người bạn mời nhập <b>5 … |
+| web API | xin nâng gói (premium/request) | đã đi | 200 {"id": "pr:1b664c17fd76", "tier": "premium"} |
+| web API | bắt đầu thử cá nhân (premium/trial) | lỗi | 409 {"error": "trial_used", "error_vi": "Anh đã dùng lượt thử cá nhân rồi."} |
+
+Tiền tố nút CHƯA bấm được (119): amt:, batch:done, batch:more, buf:done, buf:more, cfm:add_hl:, cfm:area:, cfm:edit:, cfm:hl_done:, cfm:save:, client:broadcast:, client:manual:, client:send:, client:setgender:, client:seturg:, clientadd:skipphone, clientadd:urg:, clients:bedpick:, clients:extrareq:skip:, clients:fix:, clients:fixchoice:, clients:fixpage:, clients:fixval:, clients:frompost, clients:reqarea:, clients:reqbed:, del:, delok:, drafts:resume, dup:, ed:, editval:, enrich:back, enrich:done, enrich:later, enrich:more, enrich:next, enrich:page:, enrich:skip, enrich:start, enrich:t:, eve:, guided:amen:, guided:badd, guided:bback, guided:bset:, guided:nophoto, guided:sback, guided:skip, guided:sset:, guided:sset:custom, guided:wback, guided:wset:, imgdup:, mc:, menu:deals, menu:match, menu:premium, menu:profile, menu:templates, menu:viewings, menu:write, ml:, mreq:close:, mresp:accept:, mresp:back:, mresp:cancel, mresp:connect:, mresp:decline:, mresp:msg:, mresp:view:, onboard2:pronoun:, onboard2:skip_phone, onboard:dname:, onboard:pronoun:, onboard:skip_phone, paste:, pay:confirm:, pay:receipt_no, pay:receipt_yes, pay:reject:, pick:, postdesc:, postdescok:, postregen:, postregenok:, postset:lvl:, postset:open, postset:sw:, premium:paid, premium:paid:, premium:plans, premium:trial, premium:want:, qdetail:, qrented:, referral:, refresh:, rented:, rf:, rpt:dismiss:, rpt:page:, rpt:pen:, rpt:unpen:, st:, stale:, stray:new, stray:new:, stray:yes, stray:yes:, write:, write:new, writeaddlang:, writecopy:, writeedit:, writegenlang:, writelang:, writelpage:, writeview:

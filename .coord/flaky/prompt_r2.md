@@ -1,0 +1,3 @@
+Đọc D:\TrueNest\codex_rules.md. Cây D:\TrueNest\TrueNestFLK (giữ nguyên sửa tests/test_send_parity.py của bạn). Không commit.
+Điều phối CHO PHÉP (ngoại lệ R21, ghi rõ): sửa tests/reminder_helpers.py — fixture dựng lịch ở ngày cố định phải đặt cả created_at (không chỉ updated_at) theo cùng mốc giờ cố định, sao cho luật sản phẩm "bỏ lịch tạo dưới 20 phút trước giờ xem" (db/remind_viewings.py:25) KHÔNG lọc nhầm. Không sửa file test_*.py của decide25, không đổi assert, không sửa sản phẩm.
+Kiểm: tests/acceptance/decide25 phải 13/13 xanh ở giờ thật VÀ ở các mốc cố định 31/10, 3/11, 4/11, 10/11 12:00 VN, và 4/11 06:30 VN; mọi test khác dùng reminder_helpers (grep) vẫn xanh; tests/test_send_parity.py + tests/test_flows.py xanh. Báo ngắn tiếng Việt kèm số.

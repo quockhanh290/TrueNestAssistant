@@ -1,0 +1,13 @@
+Đọc D:\TrueNest\codex_rules.md. Cây D:\TrueNest\TrueNestQF, PHOTOACK vòng 2 (diff vòng 1 còn trong feat_intake.py). Sonnet đã phân loại 17 test cũ đỏ (đã chạy thật):
+
+SỬA CODE (lỗi thật, mất ảnh im lặng):
+C1. _handle_single_photo nhánh buf = _buffers.get(uid) (~4140): `await _ack_photo_batch(...)` đứng TRƯỚC `buf["photos"].append(file_id)` + cập nhật deadline + _wake_flush → trong lúc await, _flush_after có thể xử lý và gỡ giỏ, ảnh gắn vào giỏ đã chết. Sửa: đổi trạng thái trước (append, deadline, wake), gửi câu báo SAU. Rà ~4177: create_task(_flush_after) phải đứng TRƯỚC await câu báo. Rà _handle_album_photo (~4048): mọi thay đổi trạng thái (entry, create_task flush album) xong rồi mới await câu báo. Nguyên tắc chung: không có await nào giữa lấy giỏ/mục và ghi ảnh vào đó.
+
+SỬA TEST (đã duyệt — chỉ đúng các chỗ này, giữ nguyên khẳng định nghiệp vụ; ghi comment "# đổi theo PHOTOACK 5/11"):
+B (11 test: test_intake2_r3.py e4 album_with_caption/photo_with_caption/text + 8 TP_S04__* trong intake matrix): chúng chèn hook vào asyncio.sleep đã bị bỏ trong _process_buffer. Đổi điểm chèn sang await đầu tiên của _process_buffer sau khi giỏ đã lấy ra (send_chat_action) — ở TimerDuringProcessing.__enter__ (test_intake2_r3.py ~70-77) và Matrix.during_processing (~976). Không đổi assert nghiệp vụ.
+A (fwdfix_r5 test_captioned_album_that_fails_releases_the_entry_and_tells_the_broker_once, _check_cleanup ~349): khi đếm tin trả lời, loại tin bắt đầu "Đã nhận ảnh" rồi đếm đúng 1 tin còn lại; thêm khẳng định có đúng 1 câu PHOTOACK.
+B-yếu (TW_S07__a_none, TW_S08__a_none, TW_S05__a_full, TW_S03__p_none, TW_S07__p_none): hook "tin gửi đầu tiên" của matrix → bỏ qua tin PHOTOACK (tin bắt đầu "Đã nhận ảnh") khi chọn điểm thức giỏ. Ý kiểm giữ nguyên.
+MỚI: thêm vào tests/acceptance/photoack/test_photoack.py một test C1: giỏ đang mở (đã có chữ + 1 ảnh), ảnh thứ 2 tới, hook thức/xử lý giỏ NGAY trong lúc gửi câu báo PHOTOACK (patch bot.send_message: khi text bắt đầu "Đã nhận ảnh" thì chạy flush giỏ trước khi trả về) → khẳng định bản ghi có đủ 2 ảnh, không ảnh nào mất. Test này phải ĐỎ với code vòng 1 (kiểm bằng git stash tạm hoặc chạy trước khi sửa C1, ghi lại) và XANH sau khi sửa.
+Không sửa test nào khác. test_real_posts_from_the_lead_databases_are_rentals (fwdfix_r5:225) đỏ cả ở main → bỏ qua.
+
+Kiểm: một lệnh `python -m pytest tests/acceptance/photoack tests/acceptance/trialfix tests/acceptance/intake2 tests/acceptance/replyjoin tests/acceptance/photoinv tests/acceptance/paste_no_photo tests/acceptance/fwdfix tests/test_flows.py -n 12 -q -p no:cacheprovider`; đỏ thì chạy riêng ở đây và ở main (D:\TrueNest\TrueNestAssistant, chỉ đọc), chỉ báo trượt mới. Không pregate, không commit. Báo cáo tiếng Việt ≤ 20 dòng (kèm kết quả test C1 trước/sau).

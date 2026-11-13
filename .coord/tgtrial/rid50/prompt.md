@@ -1,0 +1,9 @@
+Đọc D:\TrueNest\codex_rules.md trước và làm đúng theo. Cây làm việc: D:\TrueNest\TrueNestTGT (đã ở main d2201bd). Chỉ thêm tệp mới trong scripts/dev/tgtrial/; không sửa code sản phẩm. Không commit.
+
+Việc: viết scripts/dev/tgtrial/rid_pick.py — chọn 50 bài thật từ D:/RentInDanang/rental-leads/rental.db (mở chỉ đọc: file:...?mode=ro) để thử bot môi giới trên Telegram thật bằng run_trial.py.
+- Đọc run_trial.py + common.py + README.md để biết định dạng ca thử hiện có; xuất D:/TrueNest/TrueNestAssistant/.coord/tgtrial/rid50/cases.jsonl đúng định dạng đó (thêm trường nếu cần, ghi rõ trong README), mỗi ca: id bài RID (post_url băm ngắn, không in URL Facebook), chữ, danh sách ảnh cục bộ, kiểu gửi (album rồi chữ / chữ rồi album / chữ không ảnh / album kèm chú thích), nhãn loại.
+- Chọn theo hạn ngạch (đếm được, tất định với --seed): 8 album+chữ thường; 6 chữ rồi album; 4 chỉ chữ; 6 bài có ≥2 giá; 5 studio; 4 giá USD hoặc kèm USD; 5 có "phường" tên cũ (dùng data/danang_ward_map.json của repo để biết tên cũ); 4 giá theo đêm/ngày; 4 cặp bài trùng (cùng ảnh theo bảng image_phashes hoặc gần cùng chữ) gửi cả hai; 4 bài không phải cho thuê (bán / cần thuê) để thử bộ lọc. Thiếu loại nào thì ghi số thiếu, không bịa.
+- Ảnh: images trong DB là URL R2 công khai (pub-...r2.dev). Tải tối đa 6 ảnh/bài về D:/TrueNest/TrueNestAssistant/.coord/tgtrial/rid50/photos/<id>/, bỏ qua ảnh lỗi, kiểm là JPEG/PNG thật. Có --dry-run (không tải).
+- Che: không ghi số điện thoại vào log/stdout (số trong chữ bài giữ nguyên vì bot cần đọc như bài thật).
+- Thêm test nhỏ scripts/dev/tgtrial/test_rid_pick.py (DB giả tạm, không mạng): hạn ngạch, tất định theo seed, không in số điện thoại.
+- Chạy thật: python scripts/dev/tgtrial/rid_pick.py --seed 1 (tải ảnh). Báo cáo tiếng Việt ≤ 30 dòng: số ca từng loại, số ảnh tải được/lỗi, loại nào thiếu, test đạt/trượt, cách gọi run_trial.py với cases.jsonl (giãn nhịp bao nhiêu giây giữa các bài).

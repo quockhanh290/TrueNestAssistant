@@ -1,0 +1,17 @@
+Báo cáo deadacts:
+- Grep `webapp/static/**/*.{js,css,html}` và `tests/`: không có producer `data-act="share"`/`"book"`.
+- Trước sửa, consumer duy nhất: `pages-listings.js:336-347`; nhánh share `:340`, book `:343`, status cũ `:344`.
+- `refreshRow` chỉ có caller tại `:346`; đã xóa sau khi grep. `bookSheet` còn caller sống tại `:497` nên giữ.
+- Đã xóa 25 dòng tại [pages-listings.js](D:/TrueNest/TrueNestDA/webapp/static/v2/pages-listings.js:332): dispatcher thẻ `.tn-lc` cũ và `refreshRow`.
+- Giữ nguyên `data-act="quality"`/`"status"` tại dòng mới 571/586, `bookSheet`, action “Hẹn xem” và mọi `data-call`.
+- Test cũ không sửa: `tests/acceptance/redesign/test_redesign_r1.py:37,90` xác nhận nút cũ không được render; `:425` kiểm tra `bookSheet` sống.
+- `node --check webapp/static/v2/pages-listings.js`: PASS. `git diff --check`: PASS.
+- Mẫu lệnh từng file: `BOT_DB_PATH=<DB tạm> python -m pytest <file> -q --no-header -p no:cacheprovider`.
+- Tổng 36 file đã chạy: 357 passed, 64 failed, 66 errors, 8 xfailed.
+- Redesign không-browser: 51 passed. Không chạy `test_redesign_r1.py` vì dùng Playwright/Chromium, bị đề bài cấm.
+- ERR1 clean: 74 passed, 64 failed; related còn lại: 232 passed, 66 errors, 8 xfailed.
+- Pre-existing trực tiếp: `no_source_grep` 1 failed; `multi_gate_r7` 6 errors; `test_err1_clean_sites` 60 errors—baseline giống hệt.
+- `sites_guarded`: 63 failed do chính baseline `test_err1_clean_sites` nói trên; chạy cả file trên baseline hết timeout 300 giây.
+- Failure mới xác nhận: 0.
+- Pregate bắt buộc: `python scripts/dev/pregate.py --base bdd9c96` → timeout sau 301.4 giây, không xuất output.
+- Không commit; không chạm test, DB hay các file/cây bị cấm.

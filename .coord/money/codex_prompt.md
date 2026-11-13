@@ -1,0 +1,9 @@
+You work in D:\TrueNest\TrueNestMNY (detached at main 21604db, built by the coordinator). Do not commit.
+Read D:\TrueNest\codex_rules.md first; rules R1 to R26 apply.
+Task: D:\TrueNest\TrueNestAssistant\.coord\money\spec.md, sections 1 to 4 and 8. Sections 6 and 7 are for the coordinator: do not decide them.
+Fix the mini app money box so "10tr", "9,5tr", "12tr5", "500k" keep their letters while typing and become 10.000.000 / 9.500.000 / 12.500.000 / 500.000 when the box loses focus (new TrueNestForms.moneyCommit, called from the 'change' path). moneyParse(raw).value must already be the full amount for readable unit text. Do not add a second reader in Python; db/money.py stays as is.
+Files you may edit: webapp/static/v2/forms.js and webapp/static/v2/pages-forms.js (management_fee must go through money(), not num()). Anything else: stop and report first. Never touch feat_intake.py, bot.py, db/paste_drafts.py, utils.py, feat_listings.py, feat_payment.py, parser.py.
+Acceptance test: copy D:\TrueNest\TrueNestAssistant\.coord\money\test_money.py to tests/acceptance/money/test_money.py and do not edit it. Do not change inputmode="decimal", the pattern attribute, or the moneyHint threshold line (older tests pin them).
+Your sandbox blocks Node and the browser, so test_money.py cannot run here: the coordinator runs it afterwards. Read it closely and trace each case by hand (watch caret position while typing, spaces typed before a unit, accented letters: use \p{L} with the u flag, "7.500.000đ" alone).
+Run every Python test that mentions forms.js or money that your sandbox allows (R26). If your usage limit is reached, stop and say so. If a test seems wrong, stop and report it, do not edit it.
+Submit in English: files changed, anything you could not run. After your last edit, paste this line verbatim: `git status --short` output followed by `git diff --stat`.

@@ -1,0 +1,1 @@
+Blocked by the execution environment: every tool call fails during the code-mode host handshake, even a no-op, before any command executes. No files were changed and no tests ran. I cannot safely continue without reading `D:\TrueNest\codex_rules.md` first as required.

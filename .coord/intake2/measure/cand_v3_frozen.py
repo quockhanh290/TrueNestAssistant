@@ -1,0 +1,136 @@
+﻿"""Candidate rules for INTAKE2. Tuned on DEV only (gold 300, sim corpus 30, hand variants).
+Codex ports the three functions into parser.py as they stand; measure.md holds their numbers.
+parser.py is imported read-only from the tree on sys.path."""
+import re
+import parser as lp
+
+
+def _low(s):
+    return lp._norm(lp._ascii_digits(s))
+
+
+def _fold(s):
+    return lp._strip_accents(_low(s))
+
+
+def _fold_keep_breve(s):
+    """Fold accents but keep "căn" apart from "cần": "can" stays only for cần or plain can."""
+    return lp._strip_accents(_low(s).replace("ă", "@"))
+
+
+GREETING = re.compile(r"^\W*(?:hi+|hello+|hey+|xin\s+chao|chao|good\s+(?:morning|afternoon|evening))(?:\s+(?:everyone|everybody|all|guys|there|moi\s+nguoi|ca\s+nha|anh\s+chi|cac\s+ban))?(?![a-z@])\W*")
+OFFER_BODY = re.compile(r"cho\s+thue|for\s+rent|vacancy|available|c[a@]n\s+nay|nha\s+nay|lien\s+he\s+xem")
+NOT_HOME = re.compile(r"(?:thue|tim|looking\s+for|need)\s+(?:\S+\s+){0,2}?(?:xe|o\s*to|oto|mat\s+bang|mat\s+tien|kiot|van\s+phong|nhan\s+vien|restaurant|office|shop(?:house)?)(?![a-z@])|(?:cat|dog|kitten|puppy|meo|cun)\b[^\n]{0,20}looking")
+HEAD = 110
+PREFIX_VETO = re.compile(r"(?<![a-z@])(?:phu\s+hop|danh\s+cho|perfect|ideal|great|neu|ban\s+nao|khach\s+nao|lien\s+he|chuyen|nhan)(?![a-z@])")
+SUPPLY = re.compile(r"cho\s+thue|cho\s+muon|for\s+rent|available|for\s+lease|sublet|sublease|sang\s+nhuong|pass\s+lai")
+WANT_DWELLING = r"(?:c[a@]n\s+ho|chung\s+cu|nha|phong|studio|villa|biet\s+thu|c[a@]n|\d\s*pn|\d\s*phong\s+ngu)"
+SEEK_VI = re.compile(
+    r"(?<![a-z@])(?:(?:can|muon|dang|hien|tim|kiem)\s+){1,3}thue(?![a-z@])"
+    r"|(?<![a-z@])(?:tim|kiem)\s+(?:(?:cho|giup|ho|gap)\s+)?(?:\S+\s+){0,3}?" + WANT_DWELLING + r"(?![a-z@])"
+    r"|(?<![a-z@])can\s+(?:(?:gap|1|mot)\s+)*(?:c[a@]n\s+ho|chung\s+cu|nha\s+nguyen\s+c[a@]n|phong\s+tro|\d\s*pn)(?![a-z@])"
+    r"|(?<![a-z@])(?:(?:anh\s+chi|anh\s+em|ban|ae|ac)\s+nao\s+co|co\s+ai\s+(?:co|cho\s+thue)|ai\s+co)\s+[^\n]{0,60}?" + WANT_DWELLING + r"(?![a-z@])")
+SEEK_EN = re.compile(
+    r"(?<![a-z])(?:looking\s+(?:for|to\s+rent)|searching\s+for|seeking|in\s+search\s+of|"
+    r"(?:i|we)\s+(?:need|want)|needs?|wanted|want\s+to\s+rent|"
+    r"anyone\s+(?:has|have|got|know)|does\s+anyone|do\s+you\s+have|is\s+there\s+any)"
+    r"(?![a-z])[^\n]{0,70}?(?<![a-z])(?:apartments?|flats?|condos?|studios?|villas?|houses?|rooms?|homes?|place|rentals?|accommodation|(?:\d|one|two|three)[\s-]*(?:br|bed(?:room)?s?))(?![a-z])")
+NOT_SEEK = re.compile(r"(?:tim|kiem|can|looking\s+for|seeking|need)\s+(?:\S+\s+){0,2}?(?:khach\s+thue|tenants?|nguoi\s+thue|renters?|occupants?|roommates?|flatmates?|housemates?|professionals?)(?![a-z])|rent\s+out(?![a-z])")
+SECOND_PERSON_OPEN = re.compile(r"^\W*(?:ban|anh\s+chi|you|are\s+you)?\s*(?:dang\s+|dang\s+can\s+)?")
+AD_REST_NEED = re.compile(r"ngan\s+sach|budget|tai\s+chinh|up\s+to|around|tam\s+\d|duoi\s+\d|toi\s+da|khach\s+(?:em|minh)|\bminh\s+can|\bem\s+can|\b(?:i|we)(?:\s+am|'m|\s+are)?\s+(?:need|look|want)|please|giup")
+
+
+def looks_like_renter_request(text):
+    """The opening sentence of the post asks for a home. Offers never reach True."""
+    head = GREETING.sub("", _fold_keep_breve(text).lstrip())[:HEAD]
+    head = re.split(r"\n|[.!?](?:\s|$)", head, maxsplit=1)[0]
+    m = SEEK_VI.search(head) or SEEK_EN.search(head)
+    if not m or NOT_SEEK.search(head) or NOT_HOME.search(head):
+        return False
+    before = head[:m.start()]
+    first_line = _fold_keep_breve(text).lstrip().split("\n", 1)[0]
+    q = first_line.find("?")
+    if q >= 0 and q < HEAD:               # a question used as an advert headline: the rest answers it with an offer
+        whole = _fold_keep_breve(text)
+        rest = whole[whole.find("?") + 1:]
+        if OFFER_BODY.search(whole) or (len(rest.strip()) > 8 and lp._rental_price_evidence(rest) and not AD_REST_NEED.search(whole)):
+            return False
+    return not (SUPPLY.search(before) or PREFIX_VETO.search(before) or len(before.split()) > 8)
+
+
+SALE_OPEN = re.compile(r"^\W*(?:(?:cần|chính\s+chủ|gia\s+đình|nhà\s+em|em|mình|tôi|chủ\s+nhà)\s+)*bán(?![^\W\d_])", re.I)
+SALE_ANY = re.compile(r"(?:^|[^\w])(?:cần\s+bán|bán\s+(?:gấp\s+)?(?:nhà|đất|căn|lô|xe|ô\s*tô|oto|chung\s+cư|biệt\s+thự|villa)|for\s+sale|house\s+sale)(?!\w)", re.I)
+SALE_EARLY = re.compile(r"(?:^|[^\w])bán(?!\s+(?:kính|đảo|hàng|thời|kết|nguyệt|công))(?![^\W\d_])", re.I)
+BILLION = re.compile(r"\d\s*(?:ty|ti|billion)(?![a-z])")
+RENT_OFFER = re.compile(r"cho\s+thue|cho\s+muon|for\s+rent|for\s+lease|\bthue\b|\brent(?:al)?\b|/\s*thang|/\s*month|\bmonthly\b")
+
+
+def looks_like_sale(text):
+    """A post that sells: opens with bán, or says for sale, and offers no rent early on.
+    A sale post with a sitting tenant still opens with bán and quotes billions."""
+    low, fold = _low(text), _fold(text)
+    billion, rent = BILLION.search(fold), RENT_OFFER.search(fold)
+    if billion and (not rent or billion.start() < rent.start()):
+        return True                       # a home priced in billions before any rent word, even with a sitting tenant
+    if RENT_OFFER.search(fold[:60]):
+        return False
+    opens = bool(SALE_OPEN.search(low) or SALE_EARLY.search(low[:60]))
+    if opens and BILLION.search(fold):
+        return True
+    if RENT_OFFER.search(fold):
+        return False
+    return opens or bool(SALE_ANY.search(low))
+
+
+# ---- several rent prices ----------------------------------------------------
+_UNIT = r"(?:tr|trieu|million|mil|mln)(?![a-z])"
+_NUM = r"\d{1,3}(?:[.,]\d{1,3})?"
+_FULL = r"\d{1,3}(?:[.,]\d{3}){2}"
+_BADGE = re.compile(r"₫\s*[\d.,]+(?:\s*-\s*\d+)?")
+_RANGES = (re.compile(rf"(?<![\d.,]){_NUM}\s*(?:{_UNIT})?\s*(?:-|–|—|~|den|to)\s*{_NUM}\s*{_UNIT}"),
+           re.compile(rf"(?<![\d.,]){_FULL}\s*(?:vnd|d|dong)?\s*(?:-|–|—|~|den|to)\s*{_FULL}"))
+_PAIR = re.compile(rf"(?<![\d.,])({_NUM})\s*(?:&|va|and|/)\s*({_NUM})\s*{_UNIT}")
+_AMT = re.compile(
+    rf"(?<![\d.,])({_NUM})\s*tr(\d{{1,3}})(?![\d])"          # 5tr5
+    rf"|(?<![\d.,])({_FULL})(?![\d.,])"                      # 12.000.000
+    rf"|(?<![\d.,])({_NUM})\s*{_UNIT}"                       # 12tr, 12,5 trieu
+    rf"|(?<![\d.,])({_NUM})\s*m(?![a-z0-9²])(?=\s*(?:/\s*(?:month|mo|thang)|vnd))")  # 12m/month
+_SKIP_BEFORE = re.compile(
+    r"(?:\b(?:coc|deposit)\b[^\n]{0,14}|\b(?:dien|nuoc|electric|water|phi|fee|quan\s+ly|management|cu|old|giam|discount|sale|"
+    r"internet|wifi|tiet\s+kiem|save|chi\s+phi|doanh\s+thu|dong\s+tien|hon|revenue|income)\b[^\n\d]{0,14})$")
+_LIST_M = re.compile(r"(?:studio|\d\s*(?:br|pn)|phong|room|small|medium|large)\s*[:\-]?\s*(\d{1,3}(?:[.,]\d)?)\s*m(?![a-z0-9²])")
+_SKIP_AFTER = re.compile(r"\s*(?:coc|deposit|dien|nuoc|phi|/\s*(?:nguoi|person|m2|m²|ngay|day|night|dem|kwh|so|khoi|m3))")
+
+
+def _to_millions(m):
+    if m.group(1):
+        return float(m.group(1).replace(",", ".")) + float("0." + m.group(2))
+    if m.group(3):
+        return float(re.sub(r"[.,]", "", m.group(3))) / 1e6
+    return float((m.group(4) or m.group(5)).replace(",", "."))
+
+
+def rent_amounts(text):
+    """Distinct amounts that read as a monthly rent, in millions of dong, in order of first appearance."""
+    t = _BADGE.sub(" ", re.sub(r"#\S+", " ", _fold(text)))
+    out = []
+    def keep(value):
+        if 1.5 <= value <= 300 and value not in out:
+            out.append(value)
+    for m in _PAIR.finditer(t):
+        keep(float(m.group(1).replace(",", "."))); keep(float(m.group(2).replace(",", ".")))
+    for m in _LIST_M.finditer(t):
+        keep(float(m.group(1).replace(",", ".")))
+    t = _PAIR.sub(" ", t)
+    for pattern in _RANGES:             # a range is one advertised price, parser.parse_price reads its minimum
+        t = pattern.sub(" ", t)
+    for m in _AMT.finditer(t):
+        if not _SKIP_BEFORE.search(t[max(0, m.start() - 26):m.start()]) and not _SKIP_AFTER.match(t[m.end():m.end() + 14]):
+            keep(_to_millions(m))
+    return out
+
+
+def has_several_prices(text):
+    return len(rent_amounts(text)) >= 2
+
+

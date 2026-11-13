@@ -1,0 +1,8 @@
+Đọc D:\TrueNest\codex_rules.md trước và tuân thủ.
+CONCUR vòng 5 trong D:\TrueNest\TrueNestCC. Cây đang ở 2b8a6c3 với 12 tệp sửa chưa commit (kết nối DB dùng lại _CachedConnection + xử lý song song theo người). Vòng r4b bị cắt vì hết hạn mức, không có báo cáo. Đề bài cũ: D:\TrueNest\TrueNestAssistant\.coord\concur\prompt_r4.md (đọc để biết cổng đo).
+
+1. ĐƯA LÊN MAIN MỚI: `git stash` hoặc commit tạm, rồi đặt lên main hiện tại f8cceb4 (`git -C D:\TrueNest\TrueNestCC fetch`/dùng chung repo; main của D:\TrueNest\TrueNestAssistant). Xung đột (dự kiến bot.py, db/__init__.py, tests/test_flows.py do TRIALFIX/PHOTOINV-2) thì giữ nguyên hành vi của main và chỉ thêm phần CONCUR. Không làm mất code main (R25). Cuối bước: cây ở f8cceb4 + diff CONCUR chưa commit.
+2. KIỂM: một lệnh `python -m pytest <mọi test nhắc tệp đã sửa> tests/acceptance/trialfix tests/acceptance/photoinv -n 12 -q -p no:cacheprovider`. Test đỏ thì chạy riêng lại ở cây này và ở bản sao main f8cceb4 trong C:\tmp; chỉ coi là trượt mới khi đỏ ở đây mà xanh ở main. Sửa trượt mới.
+3. ĐO (cổng prompt_r4 mục 2–3, dùng mb_harness_v2.py có sẵn): bản cũ = bản sao main f8cceb4 trong C:\tmp (MB_CONCURRENT=256), bản mới = TrueNestCC. Trước mỗi lần đo kiểm không có tiến trình pytest/python nặng nào khác đang chạy trên máy (Get-CimInstance Win32_Process); có thì chờ tối đa 20 phút rồi ghi chú "máy bận" cạnh số. Xen kẽ cũ-mới-mới-cũ, burst 20/50 × AI off/on. Ghi JSON + bảng vào D:\TrueNest\TrueNestCC\_mb_gate_v5\.
+Đạt khi như prompt_r4. Không đạt thì báo số, không tự đổi ngưỡng. Không chạy pregate. Không commit.
+Báo cáo tiếng Việt ≤ 40 dòng: xung đột đã giải thế nào, tệp đã sửa, số test, bảng đo.

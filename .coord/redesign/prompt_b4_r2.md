@@ -1,0 +1,18 @@
+Read D:\TrueNest\codex_rules.md first and follow it exactly. Work tree: D:\TrueNest\TrueNestB4 (branch b4row). It already holds your round-1 B4 work (uncommitted) plus a coordinator fix (the '+N' weight is 700, the only Space Grotesk weight shipped; keep it) and the updated tests/acceptance/redesign/test_redesign_r1.py (do NOT edit). Work only in this tree. Do not commit, do not run start-all or bot.py, do not touch broker_bot.db, db/__init__.py or any other D:\TrueNest\ tree. No git stash. UI rules as in this tree's CLAUDE.md.
+
+Round 1 status (the coordinator ran it on both trees): test_redesign_b4 4/4, r2fix 8/8, the 25 related files match main except for these 3 new failures. Fix exactly these two items:
+
+1. Owner decision 07/11 (popup): on the two pick screens (Căn hợp với khách, and Quản lý căn in "Chọn để gửi" mode) the listing name stays WHOLE: up to two lines, no '…', never cut (the UIPOLISH5 rule, kept so two homes with the same name and different prices can be told apart). Only that row grows (about 140 px) when the name needs two lines; short names keep the 120 px B4 row. The plain Quản lý căn list keeps the one-line title that may ellipsize (mock B4). Your rule `.tn-cr[data-b4].tn-cr--pick .tn-ln1>:first-child{...ellipsis}` breaks it; line 1's fixed 20 px height must not clip the second line in pick rows either.
+   Must turn green: tests/acceptance/uipolish5/test_uipolish5.py::test_same_name_other_price_card_title_is_plain_and_whole and ::test_long_real_name_takes_at_most_two_lines_without_cut (all 33 in that file green).
+
+2. Every caller of UI.listingRow now passes {b4: true}, so the old three-line branch is dead code. Make B4 the only row: drop opts.b4, the data-b4 attribute switch and the old branch (CSS selectors follow, no duplicate rules left behind). Fix the outdated doc comment on listingRow.
+   Must turn green: tests/test_listing_card_fields.py::ListingCardFields::test_card_renders_full_rows_and_omits_bare_rows (its mutation proof removes the first 'tn-ln3' in ui2.js; with two branches it hits the wrong one). Do not edit that test.
+
+Stay green: tests/acceptance/redesign (all, including test_redesign_b4.py 4, test_redesign_r2fix.py 8, test_redesign_r1.py), tests/test_miniapp_font.py, and every file in the list below. These are Playwright tests; if Chromium cannot start in your sandbox say so plainly and do NOT count them as passing.
+Related files (run each, quiet: -q --no-header -p no:cacheprovider, temp BOT_DB_PATH, one process at a time, timeout 300 s per file): tests/acceptance/uipolish5/test_uipolish5.py tests/acceptance/uipolish5/test_uipolish5_fg.py tests/test_listing_card_fields.py tests/acceptance/uifix/test_uifix.py tests/acceptance/uipolish1/test_uipolish1.py tests/acceptance/uipolish3/test_uipolish3.py tests/acceptance/multi/test_multi_ui.py tests/acceptance/b4pick/test_b4pick.py tests/test_listing_detail_layout.py tests/test_miniapp_gallery.py tests/acceptance/redesign
+Count only failures that do not also happen in D:\TrueNest\TrueNestAssistant (read-only, same file). If an older test blocks you, do not edit it: list it with file:line and what it asserts.
+Self-check: grep changed files for #[0-9a-fA-F]{3,6} (none outside tokens.css), window.Telegram, location.search, fetch( (none new). No !important.
+FORBIDDEN: browser scripts you write yourself, dumping or printing HTML, ad-hoc probe scripts.
+If your usage limit runs out: STOP and write how far you got.
+
+Report (write to the -o file, max 25 lines): files changed + one line each, exact test counts per file, new-vs-preexisting failures, old tests blocked.
