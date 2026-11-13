@@ -216,7 +216,7 @@ def test_missing_repo_reader_is_red_even_with_sibling_copy(tmp_path):
     sibling = tmp_path / "sibling"
     fake_tests.mkdir(parents=True)
     sibling.mkdir()
-    (sibling / "broker_clients/client_request.py").write_text("# sibling only\n", encoding="utf-8")
+    (sibling / "broker_clients").mkdir() or (sibling / "broker_clients/client_request.py").write_text("# sibling only\n", encoding="utf-8")
     probe = fake_tests / "test_renter_db.py"
     probe.write_text("", encoding="utf-8")
     with pytest.raises(AssertionError, match="Thiếu reader bắt buộc trong repo root"):

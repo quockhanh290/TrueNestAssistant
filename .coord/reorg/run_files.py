@@ -16,7 +16,7 @@ def run(rel):
     try:
         p = subprocess.run([sys.executable, '-m', 'pytest', rel, '-q', '--no-header', '-p', 'no:cacheprovider',
                             '--maxfail=20', '--tb=line'],
-                           cwd=tree, env=env, capture_output=True, text=True, timeout=420,
+                           cwd=tree, env=env, capture_output=True, text=True, timeout=120,
                            creationflags=0x00004000)  # BELOW_NORMAL
         tail = (p.stdout or '').strip().splitlines()[-1:] or ['']
         counts = {k: int(v) for v, k in summ.findall(tail[0])}
@@ -27,7 +27,7 @@ def run(rel):
 
 res = {}
 with cf.ThreadPoolExecutor(par) as ex:
-    for rel, r in ex.map(run, files):
+    for rel, r in (f.result() for f in cf.as_completed([ex.submit(run, x) for x in files])):
         res[rel] = r
         json.dump(res, open(out, 'w', encoding='utf-8'), indent=0)
 print('done', len(res))

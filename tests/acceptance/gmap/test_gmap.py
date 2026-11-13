@@ -337,13 +337,13 @@ def test_d2_no_map_jobs_are_registered():
 
 
 def test_d3_google_static_url_built_only_in_map_google():
-    hits = [str(f.relative_to(ROOT)) for f in _runtime_files()
+    hits = [f.relative_to(ROOT).as_posix() for f in _runtime_files()
             if "maps.googleapis.com" in f.read_text(encoding="utf-8", errors="ignore")]
     assert hits == ["geo/map_google.py"], hits
 
 
 def test_d4_q7_the_bot_never_sends_a_map():
-    own = {"geo/map_geo.py", "geo/map_service.py", "geo/map_google.py"}
+    own = {"map_geo.py", "map_service.py", "map_google.py"}
     for f in sorted(_layout.root_py(ROOT, "*.py")):
         if f.name in own or f.name.startswith("test"):
             continue

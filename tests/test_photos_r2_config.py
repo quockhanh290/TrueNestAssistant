@@ -96,7 +96,7 @@ def test_successful_upload_uses_put_bearer_and_truenest_public_url(
 
 def test_start_script_loads_account_file_and_gitignores_it():
     """Red before: startup neither loaded nor ignored r2_account.txt."""
-    root = Path(photos.__file__).parent
+    root = Path(photos.__file__).parent.parent
     start_script = (root / "start-all.ps1").read_text(encoding="utf-8")
     gitignore = (root / ".gitignore").read_text(encoding="utf-8")
     assert 'Join-Path $PSScriptRoot "r2_account.txt"' in start_script

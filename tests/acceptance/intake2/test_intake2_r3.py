@@ -38,7 +38,7 @@ config = base.config
 listing_parser = t2.listing_parser
 MAX_PHOTOS = base.MAX_PHOTOS
 _buffers = feat_intake._buffers
-REPO = Path(feat_intake.__file__).resolve().parent
+REPO = Path(feat_intake.__file__).resolve().parent.parent
 
 SHORT_CAPTIONS = ("giá 13tr", "view biển đẹp nha")
 

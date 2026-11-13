@@ -35,7 +35,7 @@ def is_frontend(path: str) -> bool:
 def is_ui(path: str) -> bool:
     name = Path(path).name
     return name == "bot.py" or name.startswith("feat_") or name in {
-        "core/utils.py", "tgkit/keyboard_policy.py"
+        "utils.py", "keyboard_policy.py"
     }
 
 
@@ -48,7 +48,7 @@ def is_core(path: str, text: str = "") -> bool:
         return False
     if path.startswith("db/") and path.endswith(".py"):
         return True
-    if "/" not in path and path.endswith(".py"):
+    if path.endswith(".py") and ("/" not in path or path.split("/")[0] in __import__("_layout").TOPIC_DIRS):
         return True
     return False
 
