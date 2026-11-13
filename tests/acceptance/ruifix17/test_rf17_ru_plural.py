@@ -95,10 +95,10 @@ def _mod_ops(path):
 
 def test_structure_only_one_definition_of_the_rule():
     """Brief 12/11: one definition. The two caller files hold no %10 / %100 any more; ru_plural.py holds it."""
-    counts = {f: _mod_ops(f) for f in ("db/send_message.py", "post_template.py")}
-    assert counts == {"db/send_message.py": 0, "post_template.py": 0}, counts
-    assert (ROOT / "ru_plural.py").exists(), "ru_plural.py missing"
-    src = ast.parse((ROOT / "ru_plural.py").read_text(encoding="utf-8"))
+    counts = {f: _mod_ops(f) for f in ("db/send_message.py", "listings/post_template.py")}
+    assert counts == {"db/send_message.py": 0, "listings/post_template.py": 0}, counts
+    assert (ROOT / "core/ru_plural.py").exists(), "ru_plural.py missing"
+    src = ast.parse((ROOT / "core/ru_plural.py").read_text(encoding="utf-8"))
     imports = [n for n in ast.walk(src) if isinstance(n, (ast.Import, ast.ImportFrom))]
     assert imports == [], "ru_plural.py is pure (R24): no imports"
 

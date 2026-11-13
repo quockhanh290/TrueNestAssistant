@@ -4,6 +4,9 @@ Every code has its own body: build the state, act through the real bot handlers 
 mini-app server, assert concrete values.  A known product gap is asserted per the plan and its
 message starts with "THIẾU SẢN PHẨM:".
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
+import _layout  # noqa: E402,F401
 import re
 import time
 from pathlib import Path

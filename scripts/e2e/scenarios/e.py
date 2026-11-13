@@ -6,6 +6,9 @@ below only BUILD state or CALL an entry point; no helper asserts a code result.
 A check written to the plan that the product does not meet is collected in
 ``gaps`` and reported as "THIẾU SẢN PHẨM: ..." after every real check passed.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
+import _layout  # noqa: E402,F401
 import re
 import sqlite3
 from pathlib import Path

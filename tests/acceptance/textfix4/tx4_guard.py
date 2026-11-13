@@ -37,7 +37,7 @@ def table_keys():
         if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "TABLE" for t in node.targets):
             table = node.value
             for k, v in zip(table.keys, table.values):
-                if isinstance(k, ast.Constant) and k.value == "renter_text.py":
+                if isinstance(k, ast.Constant) and k.value == "renter/renter_text.py":
                     return {e.value for e in v.keys if isinstance(e, ast.Constant)}
     raise AssertionError("TABLE['renter_text.py'] not found in test_textfix4.py")
 
@@ -59,7 +59,7 @@ def _lang_at(old_lines, lineno):
     return None
 
 
-def bad_removed_lines(root, ref, rel="renter_text.py"):
+def bad_removed_lines(root, ref, rel="renter/renter_text.py"):
     """Removed lines of `git diff -U0 ref -- rel` (ref vs working tree) that the TEXTFIX4 exception does not cover."""
     diff = subprocess.run(["git", "diff", "-U0", ref, "--", rel], cwd=str(root), capture_output=True, check=True
                           ).stdout.decode("utf-8")

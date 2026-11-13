@@ -10,6 +10,7 @@ Bot and web go through the real handlers (planrules harness: bot.on_callback wit
 objects, webapp/server.py Handler on 127.0.0.1 port 0).  Each test runs on a temporary SQLite file;
 never touches broker_bot.db, port 8765 or Telegram.  Meaning, not whole sentences (G10).
 """
+import _layout  # reorg: topic dirs on sys.path
 import pathlib
 import re
 import sys
@@ -186,7 +187,7 @@ def test_4_bot_equals_web_at_every_count(h, already):
 
 # =========================================================================== 5. no trace left in the code
 def _product_files():
-    files = [p for p in ROOT.glob("*.py")]
+    files = [p for p in _layout.root_py(ROOT, "*.py")]
     files += list((ROOT / "db").glob("*.py"))
     files += list((ROOT / "webapp").glob("*.py"))
     files += list((ROOT / "webapp" / "static" / "v2").glob("*.js"))

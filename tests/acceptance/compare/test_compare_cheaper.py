@@ -46,7 +46,7 @@ def test_the_function_answers_none_in_this_lane_even_for_a_perfect_twin(app, rw)
 def test_there_is_one_function_with_one_argument_and_no_comparison_logic():
     fn = need("renter_offers", "cheaper_by_vnd")
     assert list(inspect.signature(fn).parameters)[:1] == ["listing"]
-    src = (pathlib.Path(ROOT) / "renter_offers.py").read_text(encoding="utf-8")
+    src = (pathlib.Path(ROOT) / "renter/renter_offers.py").read_text(encoding="utf-8")
     assert len(re.findall(r"^def cheaper_by_vnd\b", src, re.M)) == 1
     for word in ("find_potential_duplicates", "photo_hashes", "photo_phashes", "find_photos_by_hash", "duplicate_of"):
         assert word not in src, f"{word}: no logic comparing two brokers' homes in this lane"

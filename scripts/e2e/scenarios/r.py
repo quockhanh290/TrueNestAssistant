@@ -14,6 +14,9 @@ Not checked here (needs Chromium, not driven in this offline runner): layout
 at 390 px, naturalWidth, DOM focus/disabled state after a form error, the click
 count of the comparison button.  Those are listed in each docstring.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
+import _layout  # noqa: E402,F401
 import html as _html
 import json
 import os

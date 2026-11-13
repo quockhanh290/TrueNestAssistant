@@ -159,11 +159,11 @@ def test_bot_and_renter_flow_wiring():
     root = HERE.parents[2]
     bot_src = (root / "bot.py").read_text(encoding="utf-8")
     assert "ai_budget" in bot_src and "acting_as" in bot_src  # spec 3.6: group -1 handler sets the broker
-    renter_src = (root / "feat_renter.py").read_text(encoding="utf-8")
+    renter_src = (root / "renter/feat_renter.py").read_text(encoding="utf-8")
     assert "acting_as" in renter_src and "ai_allowed" not in renter_src
-    rules_src = (root / "renter_rules.py").read_text(encoding="utf-8")
+    rules_src = (root / "renter/renter_rules.py").read_text(encoding="utf-8")
     assert "def ai_allowed" not in rules_src
-    for name in ("listing_ai.py", "desc_ai.py", "reply_ai.py", "demand_ai.py", "translate.py"):
+    for name in ("ai/listing_ai.py", "ai/desc_ai.py", "ai/reply_ai.py", "ai/demand_ai.py", "ai/translate.py"):
         src = (root / name).read_text(encoding="utf-8")
         assert "ai_budget" in src, name
 

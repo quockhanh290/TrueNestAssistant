@@ -10,6 +10,9 @@ Chromium rule: bot calls (asyncio.run) are finished BEFORE the browser starts.
 Chưa kiểm: bàn phím thật của iOS/Android (Z13 dùng khung nhìn thấp thay bàn phím),
 mạng đứt thật (Z5 dùng Chromium huỷ yêu cầu), vuốt cạnh quay lại.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
+import _layout  # noqa: E402,F401
 import ast
 import json
 import re

@@ -1,4 +1,7 @@
 """Assertions and local HTTP bridge used only by the smoke scenarios."""
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..")))
+import _layout  # noqa: E402,F401
 import asyncio
 from contextlib import contextmanager
 from functools import wraps

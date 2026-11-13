@@ -162,7 +162,7 @@ def test_edit_and_close_stay_where_they_were(rw):
 
 def test_the_broker_bot_files_are_not_touched():
     need("renter_offers", "offers_page")
-    for name in ("bot.py", "feat_match.py", "feat_intake.py"):
+    for name in ("bot.py", "broker_clients/feat_match.py", "intake/feat_intake.py"):
         src = (pathlib.Path(ROOT) / name).read_text(encoding="utf-8")
         assert "renter_offers" not in src and "/offers/" not in src, name
 

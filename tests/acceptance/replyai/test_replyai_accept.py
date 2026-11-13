@@ -625,7 +625,7 @@ def _func_src(tree, src, name):
 
 
 def test_a12_both_bot_doors_go_through_the_shared_understand_reply():
-    path = os.path.join(ROOT, "feat_intake.py")
+    path = os.path.join(ROOT, "intake/feat_intake.py")
     with open(path, encoding="utf-8") as fh:
         src = fh.read()
     tree = ast.parse(src)

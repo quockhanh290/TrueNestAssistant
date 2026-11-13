@@ -31,7 +31,7 @@ import pytest
 
 # --- find the repo root whether this file sits in .coord/b7aud1 or tests/acceptance/b7aud1
 _HERE = pathlib.Path(__file__).resolve().parent
-ROOT = next(p for p in [_HERE, *_HERE.parents] if (p / "bot.py").exists() and (p / "schema.py").exists())
+ROOT = next(p for p in [_HERE, *_HERE.parents] if (p / "bot.py").exists() and (p / "core/schema.py").exists())
 if not os.environ.get("BOT_DB_PATH"):          # tests/conftest.py sets it in the real suite
     os.environ["BOT_DB_PATH"] = os.path.join(tempfile.mkdtemp(prefix="b7aud1_"), "t.db")
 for extra in (str(ROOT), str(ROOT / "webapp"), str(ROOT / "tests" / "acceptance" / "groupb")):

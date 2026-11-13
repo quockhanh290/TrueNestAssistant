@@ -14,6 +14,7 @@ Interface the lane must provide (fixed here so the tests can name it):
 
 Meaning, not exact sentences (G10).  Browser checks: 390x844 Chromium, Google image requests answered locally.
 """
+import _layout  # reorg: topic dirs on sys.path
 import base64
 import hashlib
 import hmac
@@ -30,7 +31,7 @@ import pytest
 
 def _root():
     for p in pathlib.Path(__file__).resolve().parents:
-        if (p / "bot.py").exists() and (p / "locations.py").exists():
+        if (p / "bot.py").exists() and (p / "geo/locations.py").exists():
             return p
     raise RuntimeError("repo root not found")
 
@@ -189,7 +190,7 @@ def test_a5_missing_key_or_secret_gives_no_url(keys, monkeypatch, missing):
 
 
 def test_a6_map_google_never_downloads():
-    p = ROOT / "map_google.py"
+    p = ROOT / "geo/map_google.py"
     assert p.exists(), "map_google.py does not exist on main yet"
     src = p.read_text(encoding="utf-8")
     assert not re.search(r"^\s*(import|from)\s+(requests|httpx|aiohttp|urllib\.request|http\.client|telegram|webapp)",
@@ -315,7 +316,7 @@ def test_c2_public_page_without_keys_has_no_map_block(h, monkeypatch):
 
 # ============================================================ D. no OSM left, no jobs, Q7 still holds
 def _runtime_files():
-    for f in ROOT.glob("*.py"):
+    for f in _layout.root_py(ROOT, "*.py"):
         yield f
     for pat in ("webapp/**/*.py", "webapp/static/**/*.js", "webapp/static/**/*.css", "webapp/static/**/*.html"):
         yield from ROOT.glob(pat)
@@ -338,12 +339,12 @@ def test_d2_no_map_jobs_are_registered():
 def test_d3_google_static_url_built_only_in_map_google():
     hits = [str(f.relative_to(ROOT)) for f in _runtime_files()
             if "maps.googleapis.com" in f.read_text(encoding="utf-8", errors="ignore")]
-    assert hits == ["map_google.py"], hits
+    assert hits == ["geo/map_google.py"], hits
 
 
 def test_d4_q7_the_bot_never_sends_a_map():
-    own = {"map_geo.py", "map_service.py", "map_google.py"}
-    for f in sorted(ROOT.glob("*.py")):
+    own = {"geo/map_geo.py", "geo/map_service.py", "geo/map_google.py"}
+    for f in sorted(_layout.root_py(ROOT, "*.py")):
         if f.name in own or f.name.startswith("test"):
             continue
         src = f.read_text(encoding="utf-8", errors="ignore")

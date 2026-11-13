@@ -5,6 +5,9 @@ webapp server, assert the values docs/e2e-checks/R_V.md names.  Findings use
 hard() / missing() ("THIẾU SẢN PHẨM:") / soft() / qs() of r.Checks.
 Chưa kiểm (cần Chromium): chạm bấm trong /v2/, sheet đổi giờ, danh sách hiển thị trên trình duyệt.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
+import _layout  # noqa: E402,F401
 import json
 import time
 import uuid

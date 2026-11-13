@@ -35,7 +35,7 @@ def test_line_rules_have_real_findings() -> None:
     assert CHECKER.check_line("webapp/static/v2/app.js", "const n = price * 1e6;")[0][0] == "S4"
     assert CHECKER.check_line("webapp/static/v2/app.js", "rows.slice(0, 10)")[0][0] == "S4"
     assert CHECKER.check_line("bot.py", "if len(buttons) > 6:")[0][0] == "S5"
-    assert CHECKER.check_line("parser.py", "from telegram import Bot")[0][0] == "S1"
+    assert CHECKER.check_line("intake/parser.py", "from telegram import Bot")[0][0] == "S1"
 
 
 def test_display_only_marker_covers_each_s4_rule() -> None:
@@ -156,4 +156,4 @@ def test_ui_to_ui_imports_are_not_s1() -> None:
     """Gate-added (SEP0 round 4): round 1 item 2 had no test after the suite shrank."""
     assert CHECKER.check_line("bot.py", "import feat_clients") == []
     assert CHECKER.check_line("feat_a.py", "from feat_b import x") == []
-    assert CHECKER.check_line("utils.py", "import bot") == []
+    assert CHECKER.check_line("core/utils.py", "import bot") == []

@@ -150,9 +150,9 @@ def _mutate(monkeypatch):
         edits = {
             "column_read_back": [("bot.py", "pn = db.brokers.broker_pronoun(uid)",
                                   'pn = (db.get_broker(uid) or {}).get("pronoun") or "bạn"')],
-            "literal_back": [("feat_intake.py", "⟨P⟩ trả lời tin nhắn trên giúp em trước nhé",
+            "literal_back": [("intake/feat_intake.py", "⟨P⟩ trả lời tin nhắn trên giúp em trước nhé",
                               "Anh trả lời tin nhắn trên giúp em trước nhé")],
-            "second_rule_back": [("hints.py", "pronoun=db.brokers.P_MARK", 'pronoun="anh"')],
+            "second_rule_back": [("core/hints.py", "pronoun=db.brokers.P_MARK", 'pronoun="anh"')],
         }[MUT]
         dst = _tree_copy(edits)
         monkeypatch.setattr(pron_scan, "ROOT", dst)

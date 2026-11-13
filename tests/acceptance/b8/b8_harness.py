@@ -277,8 +277,8 @@ def broker_views(app, rid, uid=L):
     return out
 
 
-ALLOWED_IMPORTERS = {"broker_review.py", "feat_renter.py", "renter_debrief.py", "webapp/api_renter.py",
-                     "renter_notify.py", "webapp/api_admin.py", "renter_profile.py"}
+ALLOWED_IMPORTERS = {"renter/broker_review.py", "renter/feat_renter.py", "renter/renter_debrief.py", "webapp/api_renter.py",
+                     "renter/renter_notify.py", "webapp/api_admin.py", "renter/renter_profile.py"}
 ALLOWED_TABLE = ALLOWED_IMPORTERS | {"db/renter.py"}
 _SKIP_DIRS = {"tests", ".coord", ".git", "__pycache__", "node_modules", ".venv", "venv", "UI", "stitch_ui", "docs"}
 _MODULE = re.compile(r"(?<![\w.])broker_review(?!\w)")

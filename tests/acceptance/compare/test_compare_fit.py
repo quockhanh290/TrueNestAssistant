@@ -129,14 +129,14 @@ def test_the_broker_score_is_never_called(monkeypatch):
 
 def test_the_source_has_no_way_to_reach_the_score():
     need("renter_offers", "fit_score")
-    src = (pathlib.Path(ROOT) / "renter_offers.py").read_text(encoding="utf-8")
+    src = (pathlib.Path(ROOT) / "renter/renter_offers.py").read_text(encoding="utf-8")
     assert not re.search(r"\b(raw_score|score_match|match_scores|completeness_score|freshness)\b", src)
     assert not re.search(r"matching\.score\b|import\s+score\b", src)
 
 
 def test_fit_is_pure_and_imports_no_interface_code():
     need("renter_offers", "fit_score")
-    src = (pathlib.Path(ROOT) / "renter_offers.py").read_text(encoding="utf-8")
+    src = (pathlib.Path(ROOT) / "renter/renter_offers.py").read_text(encoding="utf-8")
     assert not re.search(r"^\s*(from|import)\s+(telegram|webapp|api|api_renter|server|share)\b", src, re.M)
 
 

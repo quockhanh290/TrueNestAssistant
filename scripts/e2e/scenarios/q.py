@@ -9,6 +9,9 @@ trong thân từng mã. Nhãn đỏ:
   còn lại              lệch đặc tả/lỗi sản phẩm. Ca chưa có quyết định chỉ ghi hiện trạng (qs).
 Chưa kiểm được: xem mục C của plan.md (độ trễ album thật, Update thật, AI đọc bài...).
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
+import _layout  # noqa: E402,F401
 import os
 import sqlite3
 import time

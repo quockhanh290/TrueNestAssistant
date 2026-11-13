@@ -1,5 +1,8 @@
 """K family ROUND 2, nhóm 2: K23 huỷ lịch, K24 MG báo căn đã thuê, K14 đóng yêu cầu còn lịch, K13 hỏi 'đã cọc/đàm phán'.
 Quy ước như k2.py (mỗi kịch bản một đột biến trong tiến trình, câu khách ghi nhãn)."""
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
+import _layout  # noqa: E402,F401
 import datetime as dt
 import json
 import time

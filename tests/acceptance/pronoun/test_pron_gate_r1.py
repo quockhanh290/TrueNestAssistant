@@ -16,6 +16,7 @@ webapp/): no broken Vietnamese encoding in a string literal, no undefined
 name, and the word is never looked up from a word. Each one is 0 on main
 d8ef632 (measured by the gate on 24/10).
 """
+import _layout  # reorg: topic dirs on sys.path
 import ast
 import asyncio
 import re
@@ -59,7 +60,7 @@ def C(p):
 
 
 def product_files():
-    files = sorted([*ROOT.glob("*.py"), *ROOT.glob("db/*.py"), *ROOT.glob("webapp/*.py")])
+    files = sorted([*_layout.root_py(ROOT, "*.py"), *ROOT.glob("db/*.py"), *ROOT.glob("webapp/*.py")])
     assert len(files) > 50, files  # never pass on an empty tree
     return files
 

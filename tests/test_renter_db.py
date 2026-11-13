@@ -179,7 +179,7 @@ def test_real_reminder_jobs_at_10_and_2130_skip_negative_owner_and_probe_red(mon
 
 def _reader_path(test_file):
     root = Path(test_file).resolve().parents[1]
-    path = root / "client_request.py"
+    path = root / "broker_clients/client_request.py"
     assert path.exists(), f"Thiếu reader bắt buộc trong repo root: {path}"
     return path
 
@@ -216,7 +216,7 @@ def test_missing_repo_reader_is_red_even_with_sibling_copy(tmp_path):
     sibling = tmp_path / "sibling"
     fake_tests.mkdir(parents=True)
     sibling.mkdir()
-    (sibling / "client_request.py").write_text("# sibling only\n", encoding="utf-8")
+    (sibling / "broker_clients/client_request.py").write_text("# sibling only\n", encoding="utf-8")
     probe = fake_tests / "test_renter_db.py"
     probe.write_text("", encoding="utf-8")
     with pytest.raises(AssertionError, match="Thiếu reader bắt buộc trong repo root"):

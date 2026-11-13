@@ -10,6 +10,9 @@ Luật của file này (kế hoạch .coord/e2e-round23-plan-2026-11-12.md, Khan
 - Câu của khách: LẤY từ bài tìm nhà thật trong RID (fixtures/rid_renter_leads.json, SĐT đã che); chỗ nào dùng câu
   tự viết thì ghi observation 'CÂU TỰ VIẾT'. Kịch bản đỏ vì sản phẩm sai thì để đỏ và ghi 'ĐỎ THẬT'.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
+import _layout  # noqa: E402,F401
 import datetime as dt
 import json
 import re

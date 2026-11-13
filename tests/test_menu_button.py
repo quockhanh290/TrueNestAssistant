@@ -1,4 +1,5 @@
 """MENU-KB-1: legacy result screens use one route back to the v2 hub."""
+import _layout  # reorg: topic dirs on sys.path
 import asyncio
 from pathlib import Path
 import re
@@ -46,7 +47,7 @@ def test_menu_button_opens_the_same_menu_as_menu_renderer(monkeypatch):
 
 def test_root_python_modules_do_not_use_legacy_menu_keyboard():
     root = Path(__file__).resolve().parents[1]
-    sources = sorted(root.glob("*.py"))
+    sources = sorted(_layout.root_py(root, "*.py"))
     assert sources
     violations = [
         path.relative_to(root).as_posix() for path in sources

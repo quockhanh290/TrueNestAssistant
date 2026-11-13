@@ -4,6 +4,9 @@ F6 dán bài mới lúc đang hỏi giá/sửa giá. Đặc tả: .coord/e2egap/
 Phần hạ tầng (dựng trạng thái, giả khởi động lại) nằm ở hàm phụ; mọi phép kiểm nằm trong thân F<n>.
 Ca chưa có quyết định chỉ ghi hiện trạng (qs).
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
+import _layout  # noqa: E402,F401
 import json
 import os
 import sqlite3

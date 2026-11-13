@@ -128,7 +128,7 @@ def test_4a_guard_bot_sentence_kept(lang):
 def test_4a_guard_renter_text_only_appends_lines():
     """Brief: renter_text.py gets new keys only, no removed or changed line (0 '-' lines against the base)."""
     try:
-        out = subprocess.run(["git", "diff", "--unified=0", BASE, RF15_HEAD, "--", "renter_text.py"], cwd=ROOT,
+        out = subprocess.run(["git", "diff", "--unified=0", BASE, RF15_HEAD, "--", "renter/renter_text.py"], cwd=ROOT,
                              capture_output=True, text=True, encoding="utf-8", timeout=30)
     except (OSError, subprocess.SubprocessError):
         pytest.skip("git not available")

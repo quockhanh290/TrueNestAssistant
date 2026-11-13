@@ -4,6 +4,9 @@ Dry-run is the default.  Pass ``--apply`` to create missing ``.thumb.jpg``
 files.  The command only touches the configured local photo directory and
 does not inspect or modify the database.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..")))
+import _layout  # noqa: E402,F401
 import argparse
 import os
 import sys

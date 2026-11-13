@@ -9,8 +9,8 @@ from utils import _confirm_summary
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY_FILES = (
-    "photo_rules.py", "db/listing_rules.py", "db/matching.py",
-    "db/send_rules.py", "write_core.py", "feat_match.py", "utils.py",
+    "media/photo_rules.py", "db/listing_rules.py", "db/matching.py",
+    "db/send_rules.py", "listings/write_core.py", "broker_clients/feat_match.py", "core/utils.py",
 )
 
 

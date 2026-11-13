@@ -84,8 +84,8 @@ def main_versions(monkeypatch):
     old_rules.__file__ = str(ROOT / "db/listing_rules.py")
     exec(compile(_main_source("db/listing_rules.py"), old_rules.__file__, "exec"), old_rules.__dict__)
     old_feat = types.ModuleType("main_feat_listings")
-    old_feat.__file__ = str(ROOT / "feat_listings.py")
-    exec(compile(_main_source("feat_listings.py"), old_feat.__file__, "exec"), old_feat.__dict__)
+    old_feat.__file__ = str(ROOT / "listings/feat_listings.py")
+    exec(compile(_main_source("listings/feat_listings.py"), old_feat.__file__, "exec"), old_feat.__dict__)
     old_feat.listing_rules = old_rules
 
     webapp = str(ROOT / "webapp")

@@ -154,7 +154,7 @@ def test_client_form_has_no_hidden_single_bedrooms_path():
 # ---------------------------------------------------------------- R4 (round 1 N7)
 # CLIENTBR-WEB gate r4: strict xfail mark removed, the test passes on the lane.
 def test_bot_ui_holds_no_bedroom_rule_of_its_own():
-    src = _src("feat_clients.py")
+    src = _src("broker_clients/feat_clients.py")
     # G8 / R24: the scalar-to-list rule lives in db.client_rules only
     assert not re.search(r"\[\"accepted_bedrooms\"\]\s*=\s*\[int\(", src)
     # spec 3.3: the db layer computes the scalar; no private db helper in the bot
@@ -162,7 +162,7 @@ def test_bot_ui_holds_no_bedroom_rule_of_its_own():
 
 
 # CLIENTBR-WEB gate r4: strict xfail mark removed, the test passes on the lane.
-@pytest.mark.parametrize("rel", ["db/client_rules.py", "db/matching.py", "parser.py"])
+@pytest.mark.parametrize("rel", ["db/client_rules.py", "db/matching.py", "intake/parser.py"])
 def test_or_more_choice_is_read_by_the_one_helper(rel):
     # spec 3.7: one helper reads "n+" (db.clients.bedroom_or_more)
     assert 'endswith("+")' not in _src(rel) and "endswith('+')" not in _src(rel)

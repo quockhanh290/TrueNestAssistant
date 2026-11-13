@@ -6,6 +6,9 @@ attribution for commission tracking. One listing opens its detail view; two or
 more open a compact list, a detail view per listing and a comparison table,
 all inside the same page (views switch with history.pushState). Stdlib only.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import html
 import json
 import os

@@ -1,5 +1,8 @@
 """Seed data: số liệu căn là hằng số của kịch bản, còn chữ tin và ảnh của từng căn là tin + ảnh RID thật
 (rid_data: chỉ số cố định, ảnh có dhash khác nhau, không còn một ảnh phẳng dùng chung)."""
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..")))
+import _layout  # noqa: E402,F401
 import os
 import sqlite3
 

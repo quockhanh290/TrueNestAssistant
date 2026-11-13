@@ -561,7 +561,7 @@ def _load_map():
 def _load_buildings():
     # buildings._CATALOG_PATH is set once at import and is also the write path. A private copy
     # of the module runs that import under the spy and leaves the real module and its cache alone.
-    spec = importlib.util.spec_from_file_location("_buildings_probe", _ROOT / "buildings.py")
+    spec = importlib.util.spec_from_file_location("_buildings_probe", _ROOT / "geo/buildings.py")
     probe = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(probe)
     probe.load_catalog()

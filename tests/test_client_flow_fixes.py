@@ -308,7 +308,7 @@ class TestClientFlowFixes(LinhFlowTest):
     def test_a8_no_unimplemented_reminder_promise(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         promises = ("nhắc trước 1 tiếng", "2 ngày nữa em sẽ nhắc")
-        for filename in ("bot.py", "feat_sendclient.py", "feat_viewings.py"):
+        for filename in ("bot.py", "broker_clients/feat_sendclient.py", "broker_clients/feat_viewings.py"):
             with open(os.path.join(root, filename), encoding="utf-8") as fh:
                 source = fh.read().lower()
             for promise in promises:

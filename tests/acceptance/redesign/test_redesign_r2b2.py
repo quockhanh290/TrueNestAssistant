@@ -35,7 +35,7 @@ os.environ.setdefault("BOT_DB_PATH", os.path.join(tempfile.mkdtemp(prefix="redes
 
 def _root():
     for p in pathlib.Path(__file__).resolve().parents:
-        if (p / "bot.py").exists() and (p / "locations.py").exists():
+        if (p / "bot.py").exists() and (p / "geo/locations.py").exists():
             return p
     raise RuntimeError("repo root not found")
 

@@ -92,7 +92,7 @@ def test_scanner_flags_new_text_and_keeps_the_exemptions():
     # section 0 and A6); a broker line in the same file still counts.
     rows = pc.scan_source("db/send_message.py", PLANTED_MULTI)
     assert [(r[2], r[3]) for r in rows] == [("address", "Anh gửi lại link giúp em nhé")], rows
-    for rel in ("webapp/share.py", "templates_core.py"):
+    for rel in ("webapp/share.py", "listings/templates_core.py"):
         assert pc.scan_source(rel, 'X = "Anh/chị xem căn này nhé"\n') == [], rel
     # db/brokers.py owns the words and the column
     assert pc.scan_source("db/brokers.py", 'def f(b):\n    return b.get("pronoun") or "bạn"\n') == []

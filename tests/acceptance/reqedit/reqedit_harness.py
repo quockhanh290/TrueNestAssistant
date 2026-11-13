@@ -33,7 +33,7 @@ def _root():
     if forced and (pathlib.Path(forced) / "bot.py").exists():
         return pathlib.Path(forced)
     for p in [_HERE, *_HERE.parents]:
-        if (p / "bot.py").exists() and (p / "schema.py").exists():
+        if (p / "bot.py").exists() and (p / "core/schema.py").exists():
             return p
     return pathlib.Path(r"D:\TrueNest\TrueNestCB1")
 

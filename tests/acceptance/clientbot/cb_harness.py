@@ -26,7 +26,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 _HERE = pathlib.Path(__file__).resolve().parent
-ROOT = next(p for p in [_HERE, *_HERE.parents] if (p / "bot.py").exists() and (p / "schema.py").exists())
+ROOT = next(p for p in [_HERE, *_HERE.parents] if (p / "bot.py").exists() and (p / "core/schema.py").exists())
 if not os.environ.get("BOT_DB_PATH"):
     os.environ["BOT_DB_PATH"] = os.path.join(tempfile.mkdtemp(prefix="cb1_"), "t.db")
 if str(ROOT) not in sys.path:

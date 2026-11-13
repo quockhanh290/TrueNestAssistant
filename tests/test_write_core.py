@@ -558,7 +558,7 @@ class TestWriteFlowEquivalence(unittest.TestCase):
             # Overlay only the pre-write API bot callers.  Keeping the current
             # DB implementation makes the schema identical on both sides, so
             # comparing the union of columns is meaningful.
-            for rel in ("feat_deals.py", "feat_intake.py", "feat_viewings.py", "feat_match.py", "write_core.py", "parser.py", "db/listing_rules.py"):
+            for rel in ("broker_clients/feat_deals.py", "intake/feat_intake.py", "broker_clients/feat_viewings.py", "broker_clients/feat_match.py", "listings/write_core.py", "intake/parser.py", "db/listing_rules.py"):
                 target = head / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(subprocess.check_output(["git", "show", "9bac7bc:" + rel], cwd=root))
@@ -713,7 +713,7 @@ class TestSameInputBotWeb(unittest.TestCase):
         root = pathlib.Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory(prefix="tn_same_input_") as work:
             baseline = pathlib.Path(work, "baseline")
-            for rel in ("feat_intake.py", "webapp/api.py", "write_core.py", "parser.py", "db/listing_rules.py"):
+            for rel in ("intake/feat_intake.py", "webapp/api.py", "listings/write_core.py", "intake/parser.py", "db/listing_rules.py"):
                 target = baseline / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(subprocess.check_output(

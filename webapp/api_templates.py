@@ -3,6 +3,9 @@
 Template interpretation stays in :mod:`templates_core` so the mini app and
 the bot always produce the same text.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import db
 import templates_core
 from db.send_rules import send_language

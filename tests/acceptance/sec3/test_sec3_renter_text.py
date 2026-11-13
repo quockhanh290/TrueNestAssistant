@@ -71,9 +71,9 @@ def test_notice_texts_exist_in_five_languages_and_admin_texts_in_vietnamese():
 
 def test_notice_texts_pass_the_pronoun_gate():
     root = HERE.parents[2]
-    src = (root / "ai_budget_text.py").read_text(encoding="utf-8")
+    src = (root / "ai/ai_budget_text.py").read_text(encoding="utf-8")
     import importlib.util
     spec = importlib.util.spec_from_file_location("pron_check_sec3", root / "scripts" / "dev" / "pron_check.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    assert mod.scan_source("ai_budget_text.py", src) == []
+    assert mod.scan_source("ai/ai_budget_text.py", src) == []

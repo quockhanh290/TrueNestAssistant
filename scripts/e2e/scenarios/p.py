@@ -5,6 +5,9 @@ server, moves the fake clock where the plan needs it, and asserts concrete
 values.  Plan expectations the product does not meet are collected and raised
 last as "THIẾU SẢN PHẨM: ...".
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
+import _layout  # noqa: E402,F401
 import json
 import re
 import shutil

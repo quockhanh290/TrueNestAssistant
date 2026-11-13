@@ -181,8 +181,8 @@ def test_active_brokers_include_viewing_change_and_exclude_idle(tmp_path):
 
 
 def test_no_hardcoded_host_clock_in_reminder_files():
-    files = ["feat_reminders.py", "feat_remind_viewings.py", "feat_remind_digests.py",
-             "feat_remind_backlog.py", "db/remindlog.py"]
+    files = ["reminders/feat_reminders.py", "reminders/feat_remind_viewings.py", "reminders/feat_remind_digests.py",
+             "reminders/feat_remind_backlog.py", "db/remindlog.py"]
     assert files
     for name in files:
         tree = ast.parse(open(name, encoding="utf-8").read(), filename=name)

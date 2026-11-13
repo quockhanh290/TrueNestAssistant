@@ -31,7 +31,7 @@ _FALLBACK = pathlib.Path(os.environ.get("CB2A_ROOT", r"D:\TrueNest\TrueNestCB1")
 
 def _find_root():
     for p in [_HERE, *_HERE.parents]:
-        if (p / "bot.py").exists() and (p / "schema.py").exists():
+        if (p / "bot.py").exists() and (p / "core/schema.py").exists():
             return p
     return _FALLBACK
 

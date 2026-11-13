@@ -35,7 +35,7 @@ def is_frontend(path: str) -> bool:
 def is_ui(path: str) -> bool:
     name = Path(path).name
     return name == "bot.py" or name.startswith("feat_") or name in {
-        "utils.py", "keyboard_policy.py"
+        "core/utils.py", "tgkit/keyboard_policy.py"
     }
 
 
@@ -123,7 +123,7 @@ def check_line(
             findings.append(("S2", "move database writes/connections into the core layer"))
         if re.search(r"\btime\.time\s*\(\)|\bdatetime\.now\b|\bdatetime\.utcnow\b|\bdate\.today\s*\(\)|\bvntime\.now\b", line) and not marker(line, "ui-timer"):
             findings.append(("S3", "read the shared clock in the core layer or mark a message timeout/debounce"))
-        if is_ui(path) and path != "keyboard_policy.py" and re.search(r"(?:len\s*\([^)]*\)|\bcount\b)\s*(?:==|!=|<=|>=|<|>)\s*\d+|\d+\s*(?:==|!=|<=|>=|<|>)\s*(?:len\s*\([^)]*\)|\bcount\b)", line):
+        if is_ui(path) and path != "tgkit/keyboard_policy.py" and re.search(r"(?:len\s*\([^)]*\)|\bcount\b)\s*(?:==|!=|<=|>=|<|>)\s*\d+|\d+\s*(?:==|!=|<=|>=|<|>)\s*(?:len\s*\([^)]*\)|\bcount\b)", line):
             findings.append(("S5", "use keyboard_policy.py for button-limit policy"))
     if is_frontend(path) and not marker(line, "display-only"):
         if re.search(r"\bDate\.now\s*\(|\bnew\s+Date\s*\(\s*\)", line):

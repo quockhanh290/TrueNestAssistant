@@ -46,7 +46,7 @@ def test_broker_cannot_open_the_admin_review_api(app, rw):
 
 
 def test_only_the_allowed_files_name_the_module_or_the_table(app, rw):
-    assert (ROOT / "broker_review.py").exists(), "the shared module broker_review.py exists"
+    assert (ROOT / "renter/broker_review.py").exists(), "the shared module broker_review.py exists"
     mod, table = outsiders(ROOT)
     assert mod == [], f"spec 3: broker_review is imported only by the renter / admin files, found in {mod}"
     assert table == [], f"spec 3: renter_broker_review is read only by the renter / admin files, found in {table}"

@@ -87,7 +87,7 @@ def test_the_broker_bot_never_messages_a_renter(rw):
 
 
 def test_the_job_is_registered_on_the_sale_bot_only():
-    sale = pathlib.Path(ROOT, "renter_bot.py").read_text("utf-8") + pathlib.Path(ROOT, "feat_renter.py").read_text("utf-8")
+    sale = pathlib.Path(ROOT, "renter_bot.py").read_text("utf-8") + pathlib.Path(ROOT, "renter/feat_renter.py").read_text("utf-8")
     assert "renter_tick" in sale and "run_repeating" in sale
     assert "renter_tick" not in pathlib.Path(ROOT, "bot.py").read_text("utf-8")
 

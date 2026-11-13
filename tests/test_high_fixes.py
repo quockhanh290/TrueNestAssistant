@@ -7,6 +7,7 @@ test; BOT_DB_PATH is pointed at a temp dir before anything imports config).
 
 Run:  python -m pytest tests/test_high_fixes.py -q
 """
+import _layout  # reorg: topic dirs on sys.path
 import asyncio
 import datetime as _dt
 import os
@@ -714,7 +715,7 @@ class TestNoMissingNames(LinhFlowTest):
             self.skipTest("pyflakes not installed")
         import glob
         import io
-        files = (glob.glob(os.path.join(ROOT, "*.py"))
+        files = ([str(_p) for _p in _layout.root_py(ROOT)]
                  + glob.glob(os.path.join(ROOT, "db", "*.py"))
                  + glob.glob(os.path.join(ROOT, "webapp", "*.py")))
         self.assertGreater(len(files), 30)

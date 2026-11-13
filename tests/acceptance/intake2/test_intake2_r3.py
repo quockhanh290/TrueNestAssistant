@@ -15,6 +15,7 @@ The ordinary frame turns the window timer off (feat_intake._flush_after is a no-
 TimerDuringProcessing below runs the real timer function at the moment it can really wake: while the
 one or two second pause inside _process_buffer is running. When it wakes is simulated, not measured on a phone.
 """
+import _layout  # reorg: topic dirs on sys.path
 import ast
 import re
 import sys
@@ -498,10 +499,10 @@ def _display_string_compares(path):
 class TestE7_OneRule(R3):
 
     def test_e7_no_code_decides_on_a_display_sentence(self):
-        files = [p for pattern in ("*.py", "db/*.py", "webapp/*.py") for p in REPO.glob(pattern)
+        files = [p for pattern in ("*.py", "db/*.py", "webapp/*.py") for p in (_layout.root_py(REPO) if pattern == "*.py" else REPO.glob(pattern))
                  if not p.name.startswith(("test_", "_"))]
         self.assertGreater(len(files), 20, "the scan found no source")
-        self.assertIn("feat_intake.py", {p.name for p in files})
+        self.assertIn("intake/feat_intake.py", {p.name for p in files})
         found = [hit for p in files for hit in _display_string_compares(p)]
         self.assertEqual(found, [])
 
@@ -509,7 +510,7 @@ class TestE7_OneRule(R3):
         """A function that asks both the verdict and the length is deciding the three ways itself.
         bot.py step 4 also reads both, for the search question the owner still has to decide,
         so this scan covers feat_intake.py, where all five copies but that one live."""
-        fns = _functions(REPO / "feat_intake.py")
+        fns = _functions(REPO / "intake/feat_intake.py")
         self.assertGreater(len(fns), 50, "the scan found no functions")
         self.assertIn("_handle_confirm_correction", {f.name for f in fns})
         both = [f.name for f in fns

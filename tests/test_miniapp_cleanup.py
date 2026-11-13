@@ -1,4 +1,5 @@
 """Regression gates for the v1-to-v2 Mini App cleanup."""
+import _layout  # reorg: topic dirs on sys.path
 import http.client
 import json
 import re
@@ -62,7 +63,7 @@ class TestMiniAppCleanup(HTTPCase):
             self.assertEqual(utils.webapp_url(), "https://mini.example/v2/")
             self.assertEqual(utils.webapp_url("/listings/tg:abc", ids="x,y"),
                              "https://mini.example/v2/listings/tg:abc?ids=x%2Cy")
-        calls = "\n".join(p.read_text(encoding="utf-8") for p in ROOT.glob("feat_*.py"))
+        calls = "\n".join(p.read_text(encoding="utf-8") for p in _layout.root_py(ROOT, "feat_*.py"))
         self.assertNotRegex(calls, r"webapp_url\(\s*view\s*=")
         self.assertNotIn('"/v2/"', calls)
 

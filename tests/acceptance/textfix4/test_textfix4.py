@@ -37,7 +37,7 @@ LANGS = ("vi", "en", "ru", "zh", "ko")
 
 # file -> key -> recommended new English (spec table "en mới").
 TABLE = {
-    "renter_text.py": {
+    "renter/renter_text.py": {
         # Heavy (meaning missing)
         "contacts_empty_body": "An agent sees your contact only after confirming a viewing time with you. "
                                "Once that happens, their name and the time will show here.",
@@ -146,11 +146,11 @@ TABLE = {
         "r_state_nf_body": "The link may have expired or be mistyped. Ask the agent who sent it for a new link.",
         "r_state_empty_body": "The agent updated the list. Contact the agent directly for new suggestions.",
     },
-    "offtopic_text.py": {
+    "moderation/offtopic_text.py": {
         "others_data": "I can't share other people's contact details. Your agent's contact will appear once your "
                        "viewing is confirmed.",
     },
-    "ai_budget_text.py": {
+    "ai/ai_budget_text.py": {
         "renter_cap": "Today's smart reading limit is used up. Until midnight (Vietnam time) I use the standard reader.",
     },
 }
@@ -276,7 +276,7 @@ COUNT_PLURAL = re.compile(r"(?<![\d.,])1 (?!is\b|was\b|has\b)[A-Za-z]+s\b")
 
 
 def _load_base(rel, name):
-    src = subprocess.run(["git", "-C", ROOT, "show", f"{BASE}:{rel}"], capture_output=True, check=True).stdout
+    src = subprocess.run(["git", "-C", ROOT, "show", f"{BASE}:{rel.split(chr(47), 1)[1] if rel.split(chr(47), 1)[0] in __import__('_layout').TOPIC_DIRS else rel}"], capture_output=True, check=True).stdout
     mod = types.ModuleType(name)
     mod.__file__ = os.path.join(ROOT, rel)
     exec(compile(src.decode("utf-8"), f"{BASE}:{rel}", "exec"), mod.__dict__)
@@ -286,7 +286,7 @@ def _load_base(rel, name):
 def _flat(rel, mod):
     """(lang, key) -> text for every customer-visible table the file holds."""
     out = {}
-    if rel == "renter_text.py":
+    if rel == "renter/renter_text.py":
         for lang, table in mod._TEXT.items():
             for key, value in table.items():
                 out[(lang, key)] = value
@@ -304,10 +304,10 @@ def _flat(rel, mod):
 
 
 CURRENT = {
-    "renter_text.py": renter_text,
+    "renter/renter_text.py": renter_text,
     "webapp/share_text.py": share_text,
-    "offtopic_text.py": offtopic_text,
-    "ai_budget_text.py": ai_budget_text,
+    "moderation/offtopic_text.py": offtopic_text,
+    "ai/ai_budget_text.py": ai_budget_text,
 }
 BASE_MODS = {rel: _load_base(rel, "tx4_base_" + re.sub(r"\W", "_", rel)) for rel in CURRENT}
 NOW = {rel: _flat(rel, mod) for rel, mod in CURRENT.items()}
@@ -408,10 +408,10 @@ def test_non_english_languages_untouched_for_table_keys():
 # ---------- (3) whole renter-side English: no broker / proposal / stock ----------
 
 def _renter_side_en():
-    yield from (("renter_text.py", k, v) for k, v in renter_text._TEXT["en"].items())
+    yield from (("renter/renter_text.py", k, v) for k, v in renter_text._TEXT["en"].items())
     yield from (("webapp/share_text.py", k, v) for k, v in share_text.TEXT["en"].items())
-    yield from (("offtopic_text.py", k, t["en"]) for k, t in offtopic_text._TEXTS.items() if "en" in t)
-    yield ("ai_budget_text.py", "renter_cap", ai_budget_text._TEXTS["renter_cap"]["en"])
+    yield from (("moderation/offtopic_text.py", k, t["en"]) for k, t in offtopic_text._TEXTS.items() if "en" in t)
+    yield ("ai/ai_budget_text.py", "renter_cap", ai_budget_text._TEXTS["renter_cap"]["en"])
 
 
 def test_renter_side_english_has_no_broker_proposal_stock():

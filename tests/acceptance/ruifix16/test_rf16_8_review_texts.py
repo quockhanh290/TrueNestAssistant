@@ -110,7 +110,7 @@ def test_8_guard_only_b8_ru_zh_ko_lines_change():
     try:
         base = subprocess.run(["git", "show", BASE + ":renter_text.py"], cwd=ROOT, capture_output=True,
                               text=True, encoding="utf-8", timeout=30)
-        diff = subprocess.run(["git", "diff", "--unified=0", BASE, "--", "renter_text.py"], cwd=ROOT,
+        diff = subprocess.run(["git", "diff", "--unified=0", BASE, "--", "renter/renter_text.py"], cwd=ROOT,
                               capture_output=True, text=True, encoding="utf-8", timeout=30)
     except (OSError, subprocess.SubprocessError):
         pytest.skip("git not available")

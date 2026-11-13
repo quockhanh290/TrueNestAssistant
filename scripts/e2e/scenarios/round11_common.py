@@ -1,4 +1,7 @@
 """Small, real-path helpers for round-11 scenario families."""
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
+import _layout  # noqa: E402,F401
 from scripts.e2e.scenario_support import api_json, check, counters, result, run_server, stop_server
 
 

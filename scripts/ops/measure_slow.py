@@ -13,6 +13,9 @@ before (the auto-checkpoint runs inside the commit that pushed the WAL past 1000
 
 Usage: python .coord/sqliteblock/measure_ckpt.py --dir <scratch> --seconds 40 --stress 2 --out r.json
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..")))
+import _layout  # noqa: E402,F401
 import argparse
 import asyncio
 import json

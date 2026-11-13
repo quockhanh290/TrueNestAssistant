@@ -78,7 +78,7 @@ def _guarded(call, function, parents):
 
 
 def test_every_connect_call_is_closed_on_exception():
-    paths = sorted((ROOT / "db").glob("*.py")) + [ROOT / "followup.py"]
+    paths = sorted((ROOT / "db").glob("*.py")) + [ROOT / "intake/followup.py"]
     scanned = []
     offenders = []
     for path in paths:

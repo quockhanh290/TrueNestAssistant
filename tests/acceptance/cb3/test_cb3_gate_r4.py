@@ -254,7 +254,7 @@ NIGHT_SCENES = [name for name in SCENES if not name.startswith("prep_") and name
 
 def test_every_notice_kind_in_the_code_has_a_scene_here():
     found = set()
-    for name in ("renter_notify.py", "renter_schedule.py", "write_core.py", "feat_renter_outbox.py", "renter_rules.py"):
+    for name in ("renter/renter_notify.py", "renter/renter_schedule.py", "listings/write_core.py", "renter/feat_renter_outbox.py", "renter/renter_rules.py"):
         found |= set(re.findall(r"notice:([a-z_]+)", pathlib.Path(ROOT, name).read_text("utf-8")))
     # DEAL30: notice:deal_check has its own scenes in all five languages in deal30/test_deal30_renter_check.py.
     found -= {"deal_check"}

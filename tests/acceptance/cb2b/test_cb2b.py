@@ -203,7 +203,7 @@ def test_masking_leaves_ordinary_text_alone(text):
 
 
 def test_renter_post_is_a_pure_layer():
-    bad = _imports("renter_post.py") & {"telegram", "webapp", "sqlite3", "feat_match", "utils"}
+    bad = _imports("renter/renter_post.py") & {"telegram", "webapp", "sqlite3", "feat_match", "utils"}
     assert not bad, bad
 
 
@@ -564,7 +564,7 @@ def test_the_ranking_runs_off_the_event_loop_thread(w):
 def test_layers_hold_no_rule_in_the_telegram_file_and_no_telegram_in_the_domain():
     assert "telegram" not in _imports("db/renter_scan.py")
     assert "telegram" not in _imports("db/send_queue.py")
-    src = _src("feat_renter_dispatch.py")
+    src = _src("renter/feat_renter_dispatch.py")
     # The off button's callback data "notify:off:notify_match" is button layout and belongs here; reading
     # the setting or any other eligibility fact does not.
     for rule in ("SELECT ", "json_extract", "responder_candidates", "_passes_hard", "get_notify_prefs",
@@ -581,7 +581,7 @@ def test_bot_registers_both_jobs_and_keeps_the_outbox_job():
 
 
 def test_config_reads_board_channel_from_the_environment():
-    assert re.search(r"BOARD_CHANNEL_ID\s*=\s*os\.getenv\(\s*[\"']BOARD_CHANNEL_ID", _src("config.py"))
+    assert re.search(r"BOARD_CHANNEL_ID\s*=\s*os\.getenv\(\s*[\"']BOARD_CHANNEL_ID", _src("core/config.py"))
 
 
 # =====================================================================================================

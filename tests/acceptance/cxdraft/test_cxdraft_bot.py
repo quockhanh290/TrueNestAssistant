@@ -201,7 +201,7 @@ def test_control_one_shared_photo_with_clashing_fields_is_not_a_duplicate_at_sav
     result = write_core.submit_listing(OWNER, lid, source="bot")
     assert result.get("kind") == "pending_info" and not result.get("duplicate_notice"), result
     assert _holds(h, lid) == []
-    assert "find_duplicate_listing" in (ROOT / "write_core.py").read_text(encoding="utf-8")
+    assert "find_duplicate_listing" in (ROOT / "listings/write_core.py").read_text(encoding="utf-8")
 
 
 def test_late_path_goes_through_the_shared_function(h, monkeypatch):
@@ -217,7 +217,7 @@ def test_late_path_goes_through_the_shared_function(h, monkeypatch):
     lid = _home(status="submitted", photos=2, raw="Tin mới")
     _late_task(h, lid, (H_A, H_B))
     assert lid in calls, ("(c) the late check must call db.find_duplicate_listing", calls)
-    src = (ROOT / "feat_intake.py").read_text(encoding="utf-8")
+    src = (ROOT / "intake/feat_intake.py").read_text(encoding="utf-8")
     assert "find_photos_by_hash(" not in src, "(c) second photo rule still in feat_intake"
 
 

@@ -8,6 +8,7 @@ Only 34% of 583 real posts name a building, so the name must work without one:
 No unit number (owner: "Không ghi"). Every place a broker sees in bot and web uses
 db.listing_rules.listing_display_name; /s/ and messages to clients keep their own titles.
 """
+import _layout  # reorg: topic dirs on sys.path
 import pathlib
 import re
 import sys
@@ -74,13 +75,13 @@ def test_blank_building_falls_back_to_street():
 # --- one rule, no hand-built names left -----------------------------------------
 
 # Client-facing titles (/s/, the marketing post) and duplicate checks keep their own logic.
-EXEMPT = {"db/listing_rules.py", "db/share.py", "webapp/share.py", "feat_write.py",
+EXEMPT = {"db/listing_rules.py", "db/share.py", "webapp/share.py", "listings/feat_write.py",
           "db/listings.py"}
 HAND_BUILT = re.compile(r"""building_name["']\)\s*or\s*\w+\.get\(\s*["'](district|street|id)""")
 
 
 def _prod_py():
-    for p in list(ROOT.glob("*.py")) + list((ROOT / "db").glob("*.py")) + list((ROOT / "webapp").glob("*.py")):
+    for p in list(_layout.root_py(ROOT, "*.py")) + list((ROOT / "db").glob("*.py")) + list((ROOT / "webapp").glob("*.py")):
         rel = p.relative_to(ROOT).as_posix()
         if rel not in EXEMPT:
             yield rel, p.read_text(encoding="utf-8")

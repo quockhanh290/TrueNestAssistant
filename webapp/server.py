@@ -27,6 +27,9 @@ Error contract (17/10/2026, for every /api and /s route):
                                            another broker or does not exist
     500 {"error": "server_error"}          anything else; traceback -> log only
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import hashlib
 import hmac
 import ipaddress
