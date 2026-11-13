@@ -123,7 +123,7 @@ async def _outbox_poller(ctx):
 
 async def _expire_duplicate_holds_job(ctx):
     try:
-        # CANXEM 08/11: loose-photo and duplicate questions close after 3 days; each broker is
+        # CANXEM 08/11: loose-photo holds close after 5 days, duplicate questions after 3; each broker is
         # told once, in one message (the rows are deleted/closed here, so no second message).
         told = await asyncio.to_thread(review_queue.expire_due)
         per_broker = {}

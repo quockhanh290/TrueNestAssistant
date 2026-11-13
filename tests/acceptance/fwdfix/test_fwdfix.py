@@ -545,7 +545,7 @@ class TestWindowEnded(FwdCase):
     async def test_cancelled_post_takes_no_photo(self):
         uid = self.broker()
         await self.fwd_text(uid, TEXT_A)
-        await self.cb(uid, f"paste:cancel:{self.kept(uid)[0]['id']}")
+        await self.cb(uid, f"paste:cancelyes:{self.kept(uid)[0]['id']}")
         await self.fwd_photo(uid, "p1")
         self.assert_no_listing_without_text(uid)
         self.assertEqual([r["photo_file_ids"] for r in self.kept(uid)], [["p1"]])

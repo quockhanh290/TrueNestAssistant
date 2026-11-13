@@ -247,7 +247,7 @@ def test_expired_posts_do_not_count_toward_the_cap_of_five(h):
         first = {(m["text"] or "").replace(markers[0], "<M>")
                  for m in h.outbox[first_cursor:first_cursor_end] if m["chat_id"] == uid}
         assert first, "guard: nothing was said for an ordinary paste"
-        h.move_clock(3 * DAY + HOUR)
+        h.move_clock(5 * DAY + HOUR)
         cursor = len(h.outbox)
         await h.text(uid, fake_post("PNPR1EXPNEW"))
         await h.settle(uid)
@@ -262,7 +262,7 @@ def test_expired_posts_do_not_count_toward_the_cap_of_five(h):
 def test_post_expiring_after_the_morning_brief_is_told_next_morning(h):
     # F6 / P9; owner 23/10: expiry told once by one line in the morning
     # digest, then the row is gone. Kept at 09:30 VN on 18/10, so it expires
-    # at 09:30 on 21/10, after that morning's digest (sent 08:00). Broker C
+    # at 09:30 on 23/10 (5 days), after that morning's digest (sent 08:00). Broker C
     # has the same data without a kept post (same method as
     # test_paste_no_photo_bot.py:403-462).
     import feat_reminders
@@ -294,13 +294,13 @@ def test_post_expiring_after_the_morning_brief_is_told_next_morning(h):
                     [x[1] for x in sent if x[0] == c])
 
         times = ((8, 0), (8, 5), (9, 0), (9, 35), (10, 0), (12, 30), (21, 30))
-        for day in (19, 20):
+        for day in (19, 20, 21, 22):
             for hour, minute in times:
                 await tick(day, hour, minute)
-        assert h.is_kept("PNPR1LATE"), "guard: dropped before 3 days"
+        assert h.is_kept("PNPR1LATE"), "guard: dropped before 5 days"
 
         extra_lines = []
-        for day in (21, 22, 23):
+        for day in (23, 24, 25):
             for hour, minute in times:
                 to_a, to_c = await tick(day, hour, minute)
                 assert len(to_a) == len(to_c), "guard: separate message to the broker"
@@ -313,7 +313,7 @@ def test_post_expiring_after_the_morning_brief_is_told_next_morning(h):
         assert len(extra_lines) == 1, \
             f"expiry after the morning brief told {len(extra_lines)} times: {extra_lines}"
         (when, extra), = extra_lines
-        assert when == (22, 8, 0) and len(extra) == 1, extra_lines
+        assert when == (24, 8, 0) and len(extra) == 1, extra_lines
         assert not h.is_kept("PNPR1LATE")
     run(go())
 
@@ -330,6 +330,7 @@ def test_cancel_confirmation_is_readable_vietnamese(h):
         assert cancel, "guard: no cancel button"
         cursor = len(h.outbox)
         await h.tap(uid, cancel[-1])
+        await h.tap(uid, cancel[-1].replace("paste:cancel:", "paste:cancelyes:"))
         assert not h.is_kept("PNPR1CANTXT"), "guard: cancel did not delete"
         said = h.texts_to(uid, cursor)
         assert said, "guard: nothing said after cancel"
