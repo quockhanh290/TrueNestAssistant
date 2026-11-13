@@ -1335,10 +1335,25 @@ def _toxic_term(sentence):
     return bool(_DEPOSIT_WORD.search(lat) and _BEFORE_VIEWING.search(lat) and re.search(r"\d", lat))
 
 
+_ABBREV_END = re.compile(r"(?<![^\W\d_])(?:no|nr|num|tel|acct|a/c|st|ph)\.\s*$", re.I)
+
+
+def _toxic_units(raw):
+    """Sentences of a line for the toxic-term judgement: a break after an abbreviation ("Account no. 001...") or before a
+    digit-led fragment is no sentence end, or the account number would split the deposit word from "before viewing"."""
+    units = []
+    for s in _sentences(raw):
+        if units and _ABBREV_END.search(units[-1]):
+            units[-1] += s
+        else:
+            units.append(s)
+    return units
+
+
 def _drop_toxic_terms(text):
     out = []
     for raw in text.split("\n"):
-        kept = [s for s in _sentences(raw) if not _toxic_term(s)]
+        kept = [s for s in _toxic_units(raw) if not _toxic_term(s)]
         line = "".join(kept)
         if raw.strip() and not line.strip():
             continue
