@@ -269,7 +269,7 @@ def test_migration_twice_has_final_trigger_count_on_first_run(tmp_path):
 def _whole_broker_read_violations(paths):
     violations = []
     for path in paths:
-        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
 
         class Scanner(ast.NodeVisitor):
             def __init__(self):

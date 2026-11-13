@@ -39,7 +39,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const [base, broker, routePattern, paramsJson, planJson, v2dir] = process.argv.slice(2);
 const params = JSON.parse(paramsJson), plan = JSON.parse(planJson);
 const out = { ok: false, error: '', snapshots: [], requests: [], confirms: [], toasts: [], loadErrors: [], clicked: [] };
-function finish() { process.stdout.write('\n' + JSON.stringify(out) + '\n'); process.exit(0); }
+function finish() { process.stdout.write('\n' + JSON.stringify(out) + '\n', function () { process.exit(0); }); }
 process.on('uncaughtException', function (e) { out.error = 'uncaught: ' + (e && e.stack || e); finish(); });
 process.on('unhandledRejection', function () { /* pages swallow their own load errors */ });
 
