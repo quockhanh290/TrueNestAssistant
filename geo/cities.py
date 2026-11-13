@@ -16,7 +16,7 @@ def fold(value):
 _fold = fold
 
 
-_DATA_DIR = Path(__file__).resolve().parent / "data"
+_DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 CITIES = {
     DEFAULT_CITY: {
         "code": DEFAULT_CITY,

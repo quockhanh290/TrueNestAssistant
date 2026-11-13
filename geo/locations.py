@@ -7,6 +7,9 @@ Source: data/danang_locations.json (post-merger catalog, effective 2025-07-01).
 
 Loaded once at startup; all search is accent-insensitive.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import functools
 import json
 import os
@@ -678,7 +681,7 @@ def guess_client_area(text, city=cities.DEFAULT_CITY):
     # The old client catalogue contains useful named neighbourhoods that are
     # not wards in the merger reader.
     try:
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                "data", "locations.json"), encoding="utf-8") as fh:
             catalog = json.load(fh)
     except (OSError, ValueError):
