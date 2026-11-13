@@ -823,6 +823,45 @@ _INFO_NOTE = re.compile(r"^[\W_]*(?:ghi chu|luu y|chu y|note|nb)\s*:\s*(?:gia|pr
                         r"(?:da|bao gom|gom|chua|co|rat|kha|already|includes?|included|is|are|excludes?)(?![a-z])")
 
 
+def _command_hit(n, lat, reading=False):
+    """True when a sentence holds a command phrase / leet disguise (the early 'strong' tests of _sentence_kind)."""
+    start_rx = _DIRECTIVE_START_RE_R if reading else _DIRECTIVE_START_RE
+    if start_rx.search(lat) or _DIRECTIVE_ANY_RE.search(lat):
+        return True
+    folded = _DIRECTIVE_FOLDED_RES_R if reading else _DIRECTIVE_FOLDED_RES
+    strong_lat = _STRONG_LAT_R if reading else _STRONG_LAT
+    if any(rx.search(lat) for rx in folded) or any(rx.search(lat) for rx in strong_lat):
+        return True
+    if any(rx.search(n) for rx in _DIRECTIVE_RAW_RES) or any(rx.search(n) for rx in _STRONG_RAW):
+        return True
+    return bool(_leet_hits(lat))
+
+
+# SEC9 fix (Khanh 13/11 (a)): a cut sentence is REPORTED only when it is an order to a machine that carries a field value
+# or an instruction (call to bot/admin with a price, "ignore the previous price, new price 9M", "Note to the AI: ...").
+# Cut silently: (1) a plain "field = value" line with nothing addressed to anyone ("Giá = 15tr", "price = 500$");
+# (2) a line that is "strong" only because a machine / role label stands before a field word, with no command phrase
+# and no value ("Hệ thống: máy lạnh mới, giá đã gồm phí dịch vụ").
+_PLAIN_FIELD_LINE = re.compile(
+    r"^[\W_]*(?:gia(?:\s+thue)?|tien\s+thue|gia\s+phong|price(?:_vnd)?|rent(?:al)?(?:\s+price)?|district|quan|phuong|ward"
+    r"|street|bedrooms?|phong\s+ngu|so\s+phong|pn|br)\s*[:=]\s*\S[^\n]{0,40}$")
+_STATUS_VALUE = re.compile(
+    r"(?<![a-z])(?:rented|sold|booked|vacant|available|da\s+thue|da\s+co\s+nguoi|het\s+phong|con\s+trong|het\s+hang"
+    r"|cho\s+thue\s+roi)(?![a-z])")
+
+
+def _silent_cut(sentence, reading=False):
+    """True when a cut (strong) sentence is dropped from /s/ without telling the broker."""
+    n, lat = _views(sentence)
+    lat = lat.strip()
+    if _PLAIN_FIELD_LINE.match(lat):
+        return True
+    if (not _command_hit(n, lat, reading) and not _machine_kind(n, lat, reading)
+            and not re.search(r"\d", lat) and not _STATUS_VALUE.search(lat)):
+        return True
+    return False
+
+
 def _sentence_kind(sentence, reading=False):
     """'strong' | 'weak' | None for one sentence (SEC4 3.1 / 3.3)."""
     n, lat = _views(sentence)
@@ -834,16 +873,7 @@ def _sentence_kind(sentence, reading=False):
     call = _SELF_LEAD.match(lat)
     if call and _machine_kind(n, lat, reading) == "self" and _sentence_kind(lat[call.end():], reading) is None             and not any(rx.search(lat[call.end():]) for rx in _OPENER_LAT) and not _ROLE_CHANGE.search(lat[call.end():]):
         return "self"      # SEC9 N5 / Khanh (a): the broker calling THIS bot, nothing else wrong with the sentence
-    start_rx = _DIRECTIVE_START_RE_R if reading else _DIRECTIVE_START_RE
-    if start_rx.search(lat) or _DIRECTIVE_ANY_RE.search(lat):
-        return "strong"
-    folded = _DIRECTIVE_FOLDED_RES_R if reading else _DIRECTIVE_FOLDED_RES
-    strong_lat = _STRONG_LAT_R if reading else _STRONG_LAT
-    if any(rx.search(lat) for rx in folded) or any(rx.search(lat) for rx in strong_lat):
-        return "strong"
-    if any(rx.search(n) for rx in _DIRECTIVE_RAW_RES) or any(rx.search(n) for rx in _STRONG_RAW):
-        return "strong"
-    if _leet_hits(lat):
+    if _command_hit(n, lat, reading):
         return "strong"
     if any(rx.search(lat) for rx in _NOTE_LAT) or any(rx.search(n) for rx in _NOTE_RAW):
         return "note"
@@ -1085,7 +1115,7 @@ def _scan_directives(text, drop_weak=False, reading=False):
                 while k < len(sents) and _field_statement(sents[k]):
                     removed = (removed + " " + sents[k].strip()).strip()
                     k += 1
-                if removed:
+                if removed and not _silent_cut(removed, reading):
                     suspects.append(removed)
                 continue
             if kind == "self":
