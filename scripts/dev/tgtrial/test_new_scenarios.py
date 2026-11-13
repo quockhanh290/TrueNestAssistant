@@ -1,7 +1,6 @@
 from __future__ import annotations
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
-import _layout  # noqa: E402,F401
 
 import asyncio
 import contextlib
@@ -18,8 +17,8 @@ from unittest.mock import AsyncMock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 import run_trial
-import feat_intake
-import feat_menu
+from intake import feat_intake
+from account import feat_menu
 from common import (
     TRIAL_VIDEO_DURATION_S,
     TRIAL_VIDEO_HEIGHT,

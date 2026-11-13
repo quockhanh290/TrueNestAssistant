@@ -1,7 +1,4 @@
 """Shared helpers, constants, and state for TrueNest bot modules."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import asyncio
 import logging
 import random
@@ -11,13 +8,13 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto
 from telegram import WebAppInfo
 from telegram.ext import ContextTypes
 
-import cities
-import config
+from geo import cities
+from core import config
 import db
 import db.money as money
 import db.listing_rules as listing_rules
-import parser as listing_parser
-from normalize import normalize_phone
+from intake import parser as listing_parser
+from intake.normalize import normalize_phone
 
 log = logging.getLogger("linh")
 
@@ -803,7 +800,7 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
     pn = pn or get_pronoun(l.get("broker_id"))
     p = l.get("parsed") or {}
     guessed = set(p.get("guessed_fields") or [])
-    from listing_photos import photo_count
+    from media.listing_photos import photo_count
     photos = photo_count(l)
     lines = ["Em tóm tắt lại tin này nhé:", ""]
     if forward_source:
@@ -823,7 +820,7 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
         lines.append(f"🏠 Loại: {_PTYPE_SHORT.get(ptype, ptype)}")
         has = True
 
-    from listing_address import format_listing_address
+    from geo.listing_address import format_listing_address
     address = format_listing_address(
         p, ("building_name", "street", "district", "ward"),
         guessed_fields=guessed)

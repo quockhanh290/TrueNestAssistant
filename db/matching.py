@@ -17,8 +17,8 @@ import time
 import unicodedata
 from functools import cmp_to_key
 
-import locations
-from cities import DEFAULT_CITY
+from geo import locations
+from geo.cities import DEFAULT_CITY
 
 from . import gate
 from . import listing_rules
@@ -402,7 +402,7 @@ def is_sendable(listing):
     # photo count rule.
     if set(listing).issubset({"status"}):
         return status_ok
-    from listing_photos import photo_count
+    from media.listing_photos import photo_count
     has_price = bool((listing.get("parsed") or {}).get("price_vnd"))
     return status_ok and has_price and photo_count(listing) > 0
 
@@ -412,7 +412,7 @@ def warning_label(listing, lang="vi"):
     if (listing or {}).get("status") == UNCERTAIN_STATUS:
         if lang == "vi":
             return UNCERTAIN_WARNING_LABEL
-        from listing_codes import public_text
+        from listings.listing_codes import public_text
         return public_text("uncertain_warning", lang)
     return None
 
@@ -448,7 +448,7 @@ def _fit_move_in(listing, client, today=None):
     wanted = _iso_day(client.get("move_in_date"))
     if wanted is None:
         return None
-    import listing_codes
+    from listings import listing_codes
     from . import vntime
     today = (_iso_day(today) if today else None) or vntime.today()
     wanted = max(wanted, today)
@@ -552,7 +552,7 @@ def fit_note_text(matched, lang="vi", words=None):
 
     ``words`` lets a surface that has more languages (the public /s/ page) supply its own translated
     fixed words; the assembly stays here, so there is one rule."""
-    import listing_codes
+    from listings import listing_codes
     if words is None:
         lang = lang if lang in _FIT_NOTE_LABELS else "en"
         words = _FIT_NOTE_LABELS[lang]
@@ -609,7 +609,7 @@ def raw_score(listing, client, *, now=None):
     value += soft_fit(listing, client)[1]
 
     # Completeness is a ranking incentive (complete data ranks higher).
-    from utils import completeness_score
+    from core.utils import completeness_score
     try:
         completeness, _missing = completeness_score(listing)
     except Exception:

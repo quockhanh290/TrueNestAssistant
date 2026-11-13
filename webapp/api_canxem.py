@@ -3,10 +3,9 @@
 Parses the request and calls ``review_queue``, the same functions the bot buttons call (R24).
 Codes: 200 ok; 400 bad input; 404 not found or not yours; 409 already settled or expired.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
-import review_queue
+from intake import review_queue
 
 KINDS = review_queue.KINDS
 # kind -> actions the screen may call on it (a wrong pair is a 404, never a guess)

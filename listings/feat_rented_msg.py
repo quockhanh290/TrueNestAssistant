@@ -3,16 +3,13 @@
 Never opens a new post. The tap goes through the existing buttons (rented:<id> -> feat_listings.mark_rented,
 setstatus:<id>:deposited -> set_status_cb), so ownership is checked at the server by change_listing_status.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import html
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 from db import rented_notice
 from db import listing_rules
-from utils import get_pronoun, fmt_price
+from core.utils import get_pronoun, fmt_price
 
 _FILT = "s:a"
 
@@ -37,7 +34,7 @@ def _card(listing):
 
 
 def _mark_data(listing, status):
-    from feat_listings import _filter_callback
+    from listings.feat_listings import _filter_callback
     filt = _filter_callback(_FILT)
     if status == "deposited":
         return f"setstatus:{listing['id']}:deposited:0:{filt}"
@@ -45,7 +42,7 @@ def _mark_data(listing, status):
 
 
 def _list_button(text="📋 Xem danh sách căn"):
-    from feat_listings import _filter_callback
+    from listings.feat_listings import _filter_callback
     return InlineKeyboardButton(text, callback_data=f"menu:list:0:{_filter_callback(_FILT)}")
 
 

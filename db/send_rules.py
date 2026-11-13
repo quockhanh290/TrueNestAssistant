@@ -2,8 +2,8 @@
 from . import gate, clients, client_rules, matching, share, vntime, settings, listings as listings_db
 from .send_message import public_base_url as _public_base_url, normalize_lang, REMINDER_LINE, build_client_message
 from .send_message import TEMPLATE_KEYS
-import config
-import photo_rules
+from core import config
+from media import photo_rules
 import re
 import json
 
@@ -172,7 +172,7 @@ def _send_listing_item(listing, *, matched=False, score=None, candidate=None,
     }
     item.update(shared)
     if include_amenities:
-        from listing_labels import fields as listing_labels
+        from listings.listing_labels import fields as listing_labels
         item["amenity_codes"] = list(parsed.get("amenities") or [])
         item["amenities"] = listing_labels(parsed, listing.get("status"))["amenities"]
     return item
@@ -353,7 +353,7 @@ def prepare_send(broker_id, listing_ids, client_id=None, *, lang=None, existing_
         title = f"Căn cho {client.get('name')}" if client and client.get("name") else "Gợi ý nhà cho thuê"
         token = share.create_share_page(broker_id, ids, title=title, client_id=client_id, lang=lang, path=path)
     if lang != "vi":
-        import translate
+        from ai import translate
         translate.schedule_listings_translation(ids, lang, path=path)
     if existing_was_dead:
         notice = DEAD_PAGE_NOTICE
@@ -376,7 +376,7 @@ def preview_send(broker_id, listing_ids, client_id=None, *, lang=None, template=
     lang = normalize_lang(_effective_send_language(client, lang))
     rows = [gate.usable_listing(broker_id, lid, path=path) for lid in dict.fromkeys(listing_ids or [])]
     from .send_message import fill_template, TEMPLATES
-    import utils
+    from core import utils
     text = fill_template(template or "greet", lang, client, rows,
                          utils.get_pronoun(broker_id), {})
     text_limit = 1000 - __import__(

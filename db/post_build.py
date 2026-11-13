@@ -49,7 +49,7 @@ def extract_free_text(post_text, builds):
 def build_post_for_listing(listing, lang, settings=None, *, use_translation=True):
     """Build a post through the one translation-aware domain path."""
     import db
-    from post_template import build_post
+    from listings.post_template import build_post
 
     if settings is None and listing.get("broker_id") is not None:
         settings = db.get_post_settings(listing.get("broker_id"))
@@ -62,7 +62,7 @@ def build_post_for_listing(listing, lang, settings=None, *, use_translation=True
         if (stored and not stored.get("stale")
                 and text == translations.public_source_text(listing)):
             return stored["text"]
-        import translate
+        from ai import translate
         return translate.translate(text, target_lang, source_lang=source_lang)
 
     from db.descsrc import public_description

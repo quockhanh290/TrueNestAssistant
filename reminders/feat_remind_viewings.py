@@ -1,7 +1,4 @@
 """R1 pre-viewing reminders and R2 feedback nudges."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import html
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -10,9 +7,9 @@ import db.remind_viewings as remind_viewings
 from db import deal_outcome
 from db import remind_budget
 from db import vntime
-import feat_reminders
-from followup import _short_desc
-from utils import get_pronoun
+from reminders import feat_reminders
+from intake.followup import _short_desc
+from core.utils import get_pronoun
 
 
 def _listings(viewing):
@@ -154,7 +151,7 @@ def _feedback_markup(viewing_id):
 
 
 def _off_button():
-    from feat_reminders import off_button
+    from reminders.feat_reminders import off_button
     return off_button("notify_viewing")
 
 

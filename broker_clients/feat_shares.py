@@ -1,12 +1,9 @@
 """Broker controls and retention job for public share links."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import datetime
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
-from keyboard_policy import cap_rows
-from utils import webapp_url, get_pronoun
+from tgkit.keyboard_policy import cap_rows
+from core.utils import webapp_url, get_pronoun
 from telegram.ext import ContextTypes
 
 from db import share as share_db

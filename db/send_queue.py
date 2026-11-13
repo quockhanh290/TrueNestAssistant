@@ -70,7 +70,7 @@ async def send_due(send, *, now=None, path=None):
             continue
         row = dict(fresh)
         if row["kind"] in ("renter_viewing_nudge", "renter_request_ended"):
-            import renter_notify
+            from renter import renter_notify
             due = renter_notify.quiet_until(now)
             if due > now:
                 with closing(connect(path)) as conn:

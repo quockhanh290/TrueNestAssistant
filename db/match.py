@@ -1,7 +1,7 @@
 """Broadcast matching, responses, propose flow."""
 from contextlib import closing, contextmanager
 from .core import connect, _now
-import config
+from core import config
 from . import settings
 from .listings import count_broker_listings
 from .brokers import bump_match_stats, get_broker

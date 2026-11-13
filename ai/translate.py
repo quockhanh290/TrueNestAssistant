@@ -3,9 +3,6 @@
 Used when a broker edits the Vietnamese version of a saved FB post —
 other existing language versions are auto-translated from the edited text.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import json
 import contextvars
 import inspect
@@ -19,7 +16,7 @@ import time as time_module
 from threading import Lock, Thread
 from time import time
 
-import config
+from core import config
 import db
 
 log = logging.getLogger("linh")
@@ -409,7 +406,7 @@ def _anthropic(text, target_lang, source_lang="vi"):
     if workspace_id:
         headers["anthropic-workspace-id"] = workspace_id
     from db.post_lang import shape_ok
-    import ai_budget
+    from ai import ai_budget
 
     for attempt in range(2):
         req = urllib.request.Request(
@@ -601,7 +598,7 @@ def translate_listing(listing_id, target_lang, path=None, force=False,
         return saved["text"]
     if saved and not saved[stale_key] and saved.get("provider") == "ai" and not force:
         return saved["text"]
-    import ai_budget
+    from ai import ai_budget
     with ai_budget.owner_context(listing.get("broker_id")):
         masked, kept_prices = protect_listing_prices("\n".join(sent_lines))
         mode = _listing_mode.set(True)
@@ -748,7 +745,7 @@ def listing_for_public_render(listing, lang, path=None, schedule_missing=True):
     localized = dict(listing)
     localized["parsed"] = dict(listing.get("parsed") or {})
     localized["parsed"]["description"] = public
-    from listing_codes import CODE_TABLE
+    from listings.listing_codes import CODE_TABLE
     known_amenities = CODE_TABLE.get("amenities", {})
 
     def clean_items(values):
@@ -792,7 +789,7 @@ def listing_for_public_render(listing, lang, path=None, schedule_missing=True):
                         in zip(source_custom, translated_custom)
                         if isinstance(translated, str) and translated.strip()}
     # RUIFIX15 1: on a foreign page a broker-typed amenity shows only with a usable translation.
-    from listing_labels import value as _label_value
+    from listings.listing_labels import value as _label_value
     shown = []
     for value in (localized["parsed"].get("amenities") or []):
         if not isinstance(value, str):

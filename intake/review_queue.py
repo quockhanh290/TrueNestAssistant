@@ -10,9 +10,6 @@ Every action returns ``{"ok": True, ...}`` or ``{"ok": False, "reason": ..., "te
 with reason one of: gone, not_found, bad_target, empty_text, rate_limited, photo_cap,
 not_rental, field_error.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import asyncio
 import logging
 import time
@@ -21,9 +18,9 @@ import db
 import db.listing_dupupdate as dupupdate
 import db.listing_rules as listing_rules
 import db.paste_drafts as paste_drafts
-import listing_photos
-import parser as listing_parser
-import photo_rules
+from media import listing_photos
+from intake import parser as listing_parser
+from media import photo_rules
 
 log = logging.getLogger("linh")
 
@@ -73,7 +70,7 @@ def _held_thumbs(kind, raw_id, count, broker_id, token):
     """Signed temporary URLs for the photos of a held record (no token: none)."""
     if not token:
         return []
-    import photo_store
+    from media import photo_store
     return [photo_store.held_photo_url(kind, raw_id, i, broker_id, token)
             for i in range(count)]
 
@@ -82,8 +79,8 @@ def _listing_thumbs(row, broker_id, token):
     """Same rule as listing_summary_fields: stored photo thumbnail, else a signed URL."""
     if not token:
         return []
-    import photo_store
-    import photos
+    from media import photo_store
+    from media import photos
     out = []
     for entry in listing_photos.list_entries(row):
         url = listing_photos.web_url(entry)
@@ -439,7 +436,7 @@ def get_item(broker_id, kind, raw_id, now=None, photo_token=None):
 # ------------------------------------------------------------------ the shared create core
 def read_intake(raw, photo_count):
     """Parse one post. Synchronous: the bot runs it in a thread, the web calls it directly."""
-    import listing_ai
+    from ai import listing_ai
     if not db.settings.get("LISTING_AI"):
         return listing_parser.parse_listing(raw, photo_count=photo_count)
     return listing_ai.read_listing(raw, photo_count=photo_count)
@@ -454,7 +451,7 @@ def create_draft_listing(uid, texts, photos, result, *, paste_draft_id=None,
     ``result`` is the parser/AI answer (``fields``, ``missing``, ``confidence``).
     """
     from db.listings import _check_parsed_value
-    from utils import content_hash_for_listing
+    from core.utils import content_hash_for_listing
     texts = [t for t in (texts or [])]
     raw = "\n".join(texts)
     photos = list(photos or [])
@@ -706,7 +703,7 @@ def dup_update(broker_id, token, old_id=None, *, source, photo_hashes=None, now=
     if hold.get("held_kind") == "paste_draft":
         raw_text = post.get("raw_text") or ""
         file_ids = list(post.get("photo_file_ids") or [])
-        import listing_ai
+        from ai import listing_ai
         parsed = listing_ai.read_listing(raw_text, photo_count=len(file_ids)).get("fields") or {}
         photos, source_listing_id, paste_draft_id = file_ids, None, hold["draft_id"]
     else:

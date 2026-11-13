@@ -1,7 +1,4 @@
 """Client/lead management (CRUD, notes, matching, urgency)."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import asyncio
 import html
 import logging
@@ -10,19 +7,19 @@ import re
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
-from keyboard_policy import cap_rows
-import cities
+from tgkit.keyboard_policy import cap_rows
+from geo import cities
 from telegram.ext import ContextTypes
 
-import config
+from core import config
 import db
 import db.matching as matching
 import db.client_rules as client_rules
 import db.listing_rules as listing_rules
-import parser as listing_parser
-from normalize import normalize_phone
+from intake import parser as listing_parser
+from intake.normalize import normalize_phone
 
-from utils import (
+from core.utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
@@ -35,7 +32,7 @@ from utils import (
     maybe_send_hint, maybe_send_hint_to_chat,
     fmt_price, listing_line, _confirm_summary,
 )
-from utils import webapp_url
+from core.utils import webapp_url
 
 log = logging.getLogger("linh")
 
@@ -184,8 +181,8 @@ async def cmd_clients(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     u = update.effective_user
     # /clients explicitly starts a client flow.  Do not leave an earlier
     # listing question ahead of its next pasted client message in on_text.
-    from utils import clear_pending_steps
-    from feat_intake import release_pending_steps
+    from core.utils import clear_pending_steps
+    from intake.feat_intake import release_pending_steps
     await release_pending_steps(ctx, u.id, u.id)
     ctx.user_data["active_text_flow"] = "clients"
     db.get_or_create_broker(u.id, u.username, u.full_name)
@@ -453,8 +450,8 @@ async def client_add_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     pn = get_pronoun(q.from_user.id)
     # Explicit flow switch: stale listing prompts must not take a pasted lead.
-    from utils import clear_pending_steps
-    from feat_intake import release_pending_steps
+    from core.utils import clear_pending_steps
+    from intake.feat_intake import release_pending_steps
     await release_pending_steps(ctx, q.from_user.id, q.from_user.id)
     ctx.user_data["active_text_flow"] = "clients"
     await q.edit_message_text(
@@ -545,7 +542,7 @@ async def _handle_add_client(update, ctx, addc, text):
             req, outside = client_rules.apply_client_area(req, text, parsed_area)
             parsed["area_outside"] = outside
         elif field == "move_in":
-            from client_request import read_move_in_answer
+            from broker_clients.client_request import read_move_in_answer
             answer = read_move_in_answer(text)
             if answer == "__clear__":
                 req.pop("move_in_date", None)
@@ -761,7 +758,7 @@ async def _finish_add_client(update_or_msg, ctx, uid, addc, urgency, pn):
     await send(text, parse_mode="HTML", reply_markup=kb)
     # proactive tip: 1st client milestone (exact count only)
     try:
-        import hints as _hints  # lazy: avoid cycle
+        from core import hints as _hints  # lazy: avoid cycle
         n = db.count_clients(uid)
         tip = _hints.tip_after_client(n, pronoun=pn)
         if tip:
@@ -1299,8 +1296,8 @@ async def client_note_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     c = await require_owned_client(q, ctx, uid, client_id, "adding_note")
     if not c:
         return
-    from utils import clear_pending_steps
-    from feat_intake import release_pending_steps
+    from core.utils import clear_pending_steps
+    from intake.feat_intake import release_pending_steps
     await release_pending_steps(ctx, uid, uid)
     ctx.user_data["active_text_flow"] = "clients"
     ctx.user_data["adding_note"] = {"client_id": client_id}
@@ -1399,7 +1396,7 @@ async def client_set_status(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # Auto-prompt for commission on contracted/rented.
     if result["ask_commission"]:
         try:
-            import feat_deals
+            from broker_clients import feat_deals
             await feat_deals.prompt_commission_for_client(
                 uid, client_id, ctx, new_status)
         except Exception:
@@ -1475,8 +1472,8 @@ async def client_edit_field(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         "pets": "Khách có yêu cầu gì về thú cưng? (gõ “xóa” để bỏ)",
         "lease_months": "Thời hạn thuê bao nhiêu tháng? (gõ “xóa” để bỏ)",
     }
-    from utils import clear_pending_steps
-    from feat_intake import release_pending_steps
+    from core.utils import clear_pending_steps
+    from intake.feat_intake import release_pending_steps
     await release_pending_steps(ctx, uid, uid)
     ctx.user_data["active_text_flow"] = "clients"
     ctx.user_data["editing_client"] = {"client_id": client_id, "field": field}
@@ -1753,7 +1750,7 @@ def _match_hidden_lines_kb(uid, client_id, result, pn=None):
         lines.append(
             f"🛠 Có <b>{drafts}</b> căn nháp/chờ bổ sung hợp với khách nhưng "
             "chưa gửi được. Hoàn thiện để gửi khách nhé.")
-        import feat_intake
+        from intake import feat_intake
         if feat_intake._unsaved_drafts(uid):
             rows.append([InlineKeyboardButton(
                 "📝 Hoàn thiện tin nháp", callback_data="drafts:resume")])
@@ -2084,7 +2081,7 @@ async def _enrich_advance(q, ctx, uid, save):
                 try:
                     db.update_listing(lid, parsed=p)
                 except db.FieldError as exc:
-                    from feat_intake import bot_field_error_message
+                    from intake.feat_intake import bot_field_error_message
                     await q.edit_message_text(
                         bot_field_error_message(exc, p.get(exc.field)))
                     return
@@ -2224,7 +2221,7 @@ async def client_send_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     if not l:
         return
-    import feat_sendclient
+    from broker_clients import feat_sendclient
     ctx.user_data["send2client"] = {"client_id": client_id, "selected": [listing_id],
                                      "cands": [listing_id], "page": 0, "auto": False}
     await feat_sendclient._render_picker(q, ctx, uid, c, [l], False)

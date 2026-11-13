@@ -1,19 +1,16 @@
 """Telegram transport for renter leads and the public board."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import asyncio
 import datetime as dt
 import logging
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
-import config
-import renter_post
+from core import config
+from renter import renter_post
 from db import renter, renter_scan, send_queue
 from db.core import _now
-import renter_text
-from utils import webapp_url
+from renter import renter_text
+from core.utils import webapp_url
 
 
 log = logging.getLogger(__name__)

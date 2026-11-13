@@ -1,7 +1,4 @@
 """Commission tracking."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import asyncio
 import datetime
 import html
@@ -12,22 +9,22 @@ import re
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
-from keyboard_policy import cap_rows
-from utils import webapp_url
+from tgkit.keyboard_policy import cap_rows
+from core.utils import webapp_url
 from telegram.ext import ContextTypes
 
-import config
+from core import config
 import db
 import db.deals as deal_rules
-import write_core
+from listings import write_core
 from db.deal_source import deal_fee_vnd
-from feat_clients import client_html, require_owned_client
+from broker_clients.feat_clients import client_html, require_owned_client
 from db import listing_rules, money, vntime
 import db.send_rules as send_rules
-import parser as listing_parser
-from normalize import normalize_phone
+from intake import parser as listing_parser
+from intake.normalize import normalize_phone
 
-from utils import (
+from core.utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
@@ -80,7 +77,7 @@ def _deal_line(broker_id, d):
 async def cmd_commission(update, ctx):
     """/commission command AND the menu:deals button (no update.message
     on a button tap — answer by editing the menu message instead)."""
-    import feat_premium
+    from account import feat_premium
     uid = update.effective_user.id
     q = update.callback_query
     if q is not None:
@@ -116,7 +113,7 @@ async def cms_more(update, ctx):
 async def cms_nav(update, ctx):
     q = update.callback_query
     await q.answer()
-    import feat_premium
+    from account import feat_premium
     uid = update.effective_user.id
     if not feat_premium.requires_tier_readonly(uid, "commission"):
         await feat_premium.send_gate(q, "commission", uid, edit=True)
@@ -175,7 +172,7 @@ async def deal_edit_card(update, ctx):
         await _edit_or_reply(q, _deal_refusal(preview["kind"]), menu_button_keyboard())
         return
     deal = preview["deal"]
-    import feat_payment
+    from account import feat_payment
     fee = deal_fee_vnd(deal)       # DEAL30: the fee stored on the deal; an own client has none
     fee_line = (f"Phí sàn: {fmt_price(fee)}\n"
                 if fee > 0 and feat_payment.fee_is_shown_for_deal(deal) else "")
@@ -231,7 +228,7 @@ async def _handle_edit_deal(update, ctx, state, text):
     deal, value, field = result["deal"], result["value"], result["field"]
     ctx.user_data["editing_deal"] = {"deal_id": deal["id"], "field": field, "value": value}
     if field == "commission_vnd":
-        import feat_payment
+        from account import feat_payment
         body = (f"Hoa hồng: {fmt_price(deal['commission_vnd'])} → {fmt_price(value)}")
         if deal_fee_vnd(deal) > 0 and feat_payment.fee_is_shown_for_deal(deal):
             body += (f"\nPhí sàn: {fmt_price(deal_fee_vnd(deal))} → "
@@ -288,7 +285,7 @@ async def deal_delete_ask(update, ctx):
         await _edit_or_reply(q, _deal_refusal(result["kind"]), menu_button_keyboard())
         return
     deal = result["deal"]
-    import feat_payment
+    from account import feat_payment
     fee_text = (f"\nPhí sàn {fmt_price(deal_fee_vnd(deal))}"
                 " sẽ không còn phải trả, admin sẽ được báo."
                 if deal_fee_vnd(deal) > 0 and feat_payment.fee_is_shown_for_deal(deal) else "")
@@ -620,7 +617,7 @@ async def _handle_add_deal(update, ctx, ad, text):
     if result.get("listing_rented"):
         await update.message.reply_text("Đã chuyển căn sang Đã cho thuê.")
     # Ask for the platform fee transfer + receipt photo.
-    import feat_payment  # lazy: avoid cycle
+    from account import feat_payment  # lazy: avoid cycle
     deal_id = result.get("deal_id")
     deal = db.get_deal(deal_id) or result.get("deal")
     if deal and feat_payment.fee_is_shown_for_deal(deal):
@@ -736,7 +733,7 @@ async def deal_skip_auto(update, ctx):
 
 
 async def _send_commission(msg_or_q, uid, yyyymm, edit, page=0):
-    import feat_payment
+    from account import feat_payment
     summary = deal_rules.month_summary(uid, f"{yyyymm[:4]}-{yyyymm[4:]}")
     deals = summary.get("deals") or []
     visible = deals[page * 4:(page + 1) * 4]

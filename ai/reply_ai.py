@@ -1,9 +1,6 @@
 """Opt-in Claude classifier for ambiguous short broker replies."""
 
 from __future__ import annotations
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 
 import json
 import logging
@@ -79,7 +76,7 @@ def call_model(context, text, *, timeout=TIMEOUT):
     workspace = os.environ.get("ANTHROPIC_WORKSPACE_ID", "").strip()
     if workspace:
         headers["anthropic-workspace-id"] = workspace
-    import ai_budget
+    from ai import ai_budget
     ticket = ai_budget.reserve("reply_ai")
     if ticket is None:
         return None

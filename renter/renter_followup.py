@@ -3,9 +3,6 @@
 This module owns persistence, transitions, dates and reminder eligibility.  It
 has no Telegram or web imports; the bot modules only render its decisions.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import calendar
 import datetime as dt
 import json
@@ -151,7 +148,7 @@ def record(tg_id, request_id, home_key, kind, value, seen, source, now=None, pat
         body = {"ok": True, **home, "kind": kind, "value": value, "source": source,
                 "seen": seen + 1, "move_in_date": date}
     if close_after:
-        import renter_rules
+        from renter import renter_rules
         body["close_status"] = renter_rules.close_request_for(tg_id, request_id, stamp)
     return body, 200
 
@@ -271,7 +268,7 @@ def _at_nine(date):
 
 def plan_followups(conn, request, now):
     """Persist due T4/T5 notices; called for open and ended requests alike."""
-    import renter_notify
+    from renter import renter_notify
     made = 0
     rid = request["id"]
     viewed = conn.execute(

@@ -4,9 +4,8 @@ Every code has its own body: build the state, act through the real bot handlers 
 mini-app server, assert concrete values.  A known product gap is asserted per the plan and its
 message starts with "THIẾU SẢN PHẨM:".
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
-import _layout  # noqa: E402,F401
 import re
 import time
 from pathlib import Path
@@ -158,7 +157,9 @@ def O4(sim):
 
 def O5(sim):
     """A stranger with valid initData opens the mini app before any /start."""
-    import db, config, os
+    import db
+    from core import config
+    import os
     uid = sim.seed["broker_id"] + 1000
     start = counters(sim)
     check(db.get_broker(uid) is None, "O5 tiền điều kiện", "đã có môi giới")
@@ -268,9 +269,9 @@ def O8(sim):
 
 def O9(sim):
     """MG-A /moi builds a real invite link; a new broker arriving by it makes the inviter get one message."""
-    import config
+    from core import config
     import db
-    import feat_referral
+    from account import feat_referral
     uid = sim.seed["broker_id"]
     newbie = uid + 200
     start = counters(sim)

@@ -7,9 +7,8 @@ BUILD state, MOVE the clock or CALL an entry point.  Plan expectations the
 product does not meet are collected as "THIẾU SẢN PHẨM: ..." after every real
 check passed.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
-import _layout  # noqa: E402,F401
 import datetime
 import re
 import sqlite3
@@ -17,9 +16,9 @@ from pathlib import Path
 
 import bot as bot_module
 import db
-import feat_match
-import feat_notify
-import feat_reminders
+from broker_clients import feat_match
+from reminders import feat_notify
+from reminders import feat_reminders
 from db import today as today_db
 from scripts.e2e import rid_data
 from scripts.e2e.fake_clock import VN
@@ -229,7 +228,7 @@ def T2(sim):
         "price_vnd": 11_000_000, "primary_phone": "0900000002", "property_type": "apartment", "furnishing": "full",
         "available_from": "2026-11-01", "min_lease_months": 3, "deposit_months": 1, "pet_policy": "not_allowed",
         "photo_add_urls": ["https://example.com/e2e-t2.jpg"]}}
-    import write_core
+    from listings import write_core
     submit_returns = []
     submit_original = write_core.submit_listing
 

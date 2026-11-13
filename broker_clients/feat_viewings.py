@@ -1,7 +1,4 @@
 """Viewing schedule + reminders."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import asyncio
 import datetime
 import json
@@ -10,23 +7,23 @@ import random
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
-from keyboard_policy import cap_rows
+from tgkit.keyboard_policy import cap_rows
 from telegram.ext import ContextTypes
 
-import config
+from core import config
 import db
 import db.gate as gate
 import db.viewings as viewing_rules
 import db.listing_rules as listing_rules
-import write_core
+from listings import write_core
 from db import vntime
 from db.vntime import now as shared_now
-import parser as listing_parser
-from normalize import normalize_phone
-from feat_clients import client_html, require_owned_client
-from utils import webapp_url
+from intake import parser as listing_parser
+from intake.normalize import normalize_phone
+from broker_clients.feat_clients import client_html, require_owned_client
+from core.utils import webapp_url
 
-from utils import (
+from core.utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
@@ -527,7 +524,7 @@ async def _viewings_gate(update_or_q, uid, edit):
     """Q10: one shared gate for the viewing list, bot and web."""
     if gate.feature_refusal(uid, "viewings", readonly=True) is None:
         return True
-    import feat_premium
+    from account import feat_premium
     await feat_premium.send_gate(update_or_q, "viewings", uid, edit=edit)
     return False
 
@@ -723,7 +720,7 @@ async def vw_noshow(update, ctx):
                                           reply_markup=menu_button_keyboard())
             return
         if parts[2] == "n":
-            import feat_remind_viewings
+            from reminders import feat_remind_viewings
             v = db.get_viewing(vid)
             await q.edit_message_text(feat_remind_viewings._feedback_text(v, shared_now()), parse_mode="HTML", reply_markup=feat_remind_viewings._feedback_markup(vid))
             return
@@ -771,7 +768,7 @@ async def vw_cancelrem(update, ctx):
             await q.edit_message_text("Đã huỷ lịch xem ạ." if result.get("ok") else (result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT), reply_markup=menu_button_keyboard())
             return
         if parts[2] == "n":
-            import feat_remind_viewings
+            from reminders import feat_remind_viewings
             v = db.get_viewing(vid)
             await q.edit_message_text(feat_remind_viewings._feedback_text(v, shared_now()), parse_mode="HTML", reply_markup=feat_remind_viewings._feedback_markup(vid))
             return
@@ -1048,7 +1045,7 @@ async def vw_more(update, ctx):
 # ---------------------------------------------------------------- DEAL30 D6: TrueNest viewing outcomes
 async def vw_outcome_happened(update, ctx):
     """dov:y:<viewing id> - "yes, the viewing took place": ask one question per unanswered home."""
-    import feat_remind_viewings
+    from reminders import feat_remind_viewings
     from db import deal_outcome
     q = update.callback_query
     await q.answer()
@@ -1070,7 +1067,7 @@ async def vw_outcome_happened(update, ctx):
 
 async def vw_outcome_home(update, ctx):
     """dol:<outcome>:<viewing id>:<home index> - the broker's word on one home."""
-    import feat_remind_viewings
+    from reminders import feat_remind_viewings
     from db import deal_outcome
     q = update.callback_query
     await q.answer()

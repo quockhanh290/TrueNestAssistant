@@ -3,16 +3,13 @@
 Simple text dashboard proving the MVP works. Admin-only — Khanh uses it
 to track brokers, matches, revenue and debts (công nợ cross-check).
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import html
 import time
 
 from telegram import Update
 from telegram.ext import ContextTypes
 
-import config
+from core import config
 import db
 import db.listing_rules as listing_rules
 

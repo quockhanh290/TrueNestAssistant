@@ -6,9 +6,8 @@ module's existing eight-thread executor.
 """
 
 from __future__ import annotations
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
-import _layout  # noqa: E402,F401
 
 import argparse
 import asyncio
@@ -491,9 +490,9 @@ def main(argv: list[str] | None = None) -> int:
         configure_like_bot()
         if str(ROOT) not in sys.path:
             sys.path.insert(0, str(ROOT))
-        import config  # imported only after production-style environment loading
-        import photo_store
-        import photos
+        from core import config  # imported only after production-style environment loading
+        from media import photo_store
+        from media import photos
 
         # Product warnings can contain Telegram file paths.  Keep stdout as one safe JSON document.
         logging.getLogger("photos").setLevel(logging.CRITICAL)

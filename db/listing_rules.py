@@ -5,11 +5,11 @@ import hashlib
 import json
 import re
 from contextlib import closing
-import config
+from core import config
 import db
 from db import vntime
 from db.gate import feature_refusal, usable_listing
-from listing_codes import pet_friendly_from_policy, pet_policy
+from listings.listing_codes import pet_friendly_from_policy, pet_policy
 from db.post_build import build_post_for_listing
 from db.brokers import broker_pronoun, with_pronoun as _address_text
 import db.money as money
@@ -29,10 +29,10 @@ def status_group_counts(status_counts):
 
 def listing_summary_fields(row, *, photo_token=None, viewer_id=None):
     """Fields shared by API listing summaries and bot/web send inventory."""
-    from listing_labels import fields as listing_labels
-    from listing_photos import list_entries, web_url
-    import photo_store
-    import photos
+    from listings.listing_labels import fields as listing_labels
+    from media.listing_photos import list_entries, web_url
+    from media import photo_store
+    from media import photos
 
     parsed = row.get("parsed") or {}
     entries = []
@@ -64,7 +64,7 @@ def listing_matches_summary_filters(row, *, q=None, min_price=None,
                                     furnishing=None, pet_friendly=None,
                                     min_area=None):
     """Apply list filters that are not handled by search_listings SQL."""
-    import schema as master_schema
+    from core import schema as master_schema
 
     parsed = master_schema.normalize_parsed(row.get("parsed") or {})
     price = parsed.get("price_vnd")
@@ -197,7 +197,7 @@ def picker_labels(listings):
     duplicate = duplicate_ids()
     for row in rows:
         if row["id"] in duplicate:
-            from utils import fmt_price
+            from core.utils import fmt_price
             price = (row.get("parsed") or {}).get("price_vnd")
             labels[row["id"]] += f" · {fmt_price(price)}"
     duplicate = duplicate_ids()
@@ -274,7 +274,7 @@ def price_answer_is_new_post(text):
     """Whether text is a pasted listing rather than an amount answer."""
     if money.looks_like_amount(text):
         return False
-    import parser as listing_parser
+    from intake import parser as listing_parser
     fields = (listing_parser.parse_listing(str(text)).get("fields") or {})
     post_fields = {"bedrooms", "area_m2", "primary_phone", "district",
                    "street", "building_name"}
@@ -298,7 +298,7 @@ def price_step_new_post(text):
     full post AND the intake verdict is not plain junk (sale posts and renter requests
     still go the new-post way and get their usual refusal); long junk keeps the
     re-ask path (BF2 Q5: not_rental from 120 chars while a listing waits is no strike)."""
-    import parser as listing_parser
+    from intake import parser as listing_parser
     if not post_is_full_post(text):
         return False
     kind, reason = listing_parser.intake_verdict(text)
@@ -307,7 +307,7 @@ def price_step_new_post(text):
 
 def search_step_applies(text, kind):
     """Whether natural-language search owns this text before intake."""
-    import parser as listing_parser
+    from intake import parser as listing_parser
     clean = str(text or "").strip()
     return (listing_parser.looks_like_query(clean)
             and not post_is_full_post(clean)
@@ -343,7 +343,7 @@ def _rent_to_millions(match):
 
 def rent_amounts(text):
     """Distinct monthly rents in millions, in order of first appearance."""
-    import parser as listing_parser
+    from intake import parser as listing_parser
     folded = listing_parser._strip_accents(
         listing_parser._norm(listing_parser._ascii_digits(str(text or ""))))
     folded = _RENT_BADGE.sub(" ", re.sub(r"#\S+", " ", folded))
@@ -457,7 +457,7 @@ def missing_required_fields(listing, *, allow_legacy_pet_friendly=False):
 def listing_recommended(listing):
     """MISSFIX 08/11: "Nen them" - quality rows short of full score whose field is not a missing
     required field of this very listing.  Never counted in "Thieu N"."""
-    import schema
+    from core import schema
     listing = listing or {}
     parsed = dict(schema.normalize_parsed(listing.get("parsed") or {}))
     parsed.setdefault("status", listing.get("status"))
@@ -772,7 +772,7 @@ def listing_error_text(field, reason, suggested=None, broker_id=None, *, broker=
 
 def listing_quality(listing):
     """Return the one quality score shown by bot and web."""
-    import schema
+    from core import schema
     listing = listing or {}
     parsed = dict(listing.get("parsed") or {})
     # availability() is the single rule for this row too; status lives beside
@@ -783,7 +783,7 @@ def listing_quality(listing):
 
 def listing_quality_missing(listing):
     """Return the schema-ordered labels missing from the shared quality score."""
-    import schema
+    from core import schema
     listing = listing or {}
     parsed = dict(listing.get("parsed") or {})
     parsed.setdefault("status", listing.get("status"))
@@ -792,7 +792,7 @@ def listing_quality_missing(listing):
 
 def phone_is_own(broker_id, parsed):
     """Whether the listing's post number is the broker's saved number."""
-    from normalize import normalize_phone
+    from intake.normalize import normalize_phone
     from db.brokers import get_broker_phone
     parsed = parsed if isinstance(parsed, dict) else {}
     listing_numbers = normalize_phone(str(parsed.get("primary_phone") or ""))
@@ -823,7 +823,7 @@ def is_studio(parsed):
 
 def listing_photo_count(listing):
     """Count canonical photo entries through the shared photo boundary."""
-    from listing_photos import photo_count
+    from media.listing_photos import photo_count
     return photo_count(listing or {})
 
 
@@ -841,7 +841,7 @@ def change_listing_status(broker_id, listing_id, new_status, *, source,
         return {"ok": True, "kind": "unchanged"}
     # Pending/draft publication must take the same final submit path as create.
     if new_status == "submitted" and listing["status"] in ("draft", "pending_info"):
-        import write_core
+        from listings import write_core
         result = write_core.submit_listing(broker_id, listing_id, source=source,
                                            duplicate_action="new", check_missing=True)
         if result["kind"] == "pending_info":
@@ -884,13 +884,13 @@ def refresh_listing(broker_id, listing_id, claimed_status=None, *, source):
 
 def district_code(name):
     """Callback-safe code of an old district: "Ngũ Hành Sơn" -> "ngu_hanh_son"."""
-    import locations
+    from geo import locations
     return locations._norm(name).strip().replace(" ", "_")
 
 
 def district_from_code(value):
     """The old district a district_code (or a plain name) stands for, else None."""
-    import locations
+    from geo import locations
     wanted = locations._norm(str(value or "")).strip().replace(" ", "_")
     return next((d for d in locations.OLD_DISTRICTS if district_code(d) == wanted), None)
 
@@ -903,7 +903,7 @@ def district_options(fields):
     """Districts to offer as quick buttons when the district of a listing is empty.  One list for the bot
     and the mini app.  Street known by data/street_district_counts.json with >= 3 listings in total: its
     districts, most listings first (ties in OLD_DISTRICTS order); otherwise the 7 old districts."""
-    import locations
+    from geo import locations
     fields = fields or {}
     district = fields.get("district")
     if isinstance(district, dict):
@@ -958,7 +958,7 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source, publish=T
     if field in REQUIRED_LISTING_FIELDS and field != "photos" and value in (None, "", []):
         return {"ok": False, "kind": "missing_info", "missing_fields": [field]}
     # LOCFORM: street/building/alley canonical forms and the ward-in-district rule (shared by bot + web).
-    import location_fields
+    from geo import location_fields
     value = location_fields.normalize_edit(field, value)
     ward_value = (value.get("ward") if field == "location" and isinstance(value, dict)
                   else value if field == "ward" else None)
@@ -975,7 +975,7 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source, publish=T
     # Legacy posts acquire a baseline immediately before the first edit of a
     # field the template reads.  They are intentionally not treated as hand
     # edited until a later generated post has a template-text hash.
-    template_fields = set(__import__("post_template").TEMPLATE_FIELDS)
+    template_fields = set(__import__("listings.post_template", fromlist=["x"]).TEMPLATE_FIELDS)
     if field == "location" or field in template_fields:
         current = db.get_listing(listing_id)
         if current:
@@ -1000,7 +1000,7 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source, publish=T
     # however, is the normal bot/web completion path and publishes as soon as
     # the last required value is supplied.
     if fresh and fresh.get("status") == "pending_info":
-        import write_core
+        from listings import write_core
         missing = write_core._critical_missing(fresh)
         db.update_listing(listing_id, missing_fields=missing)
         fresh = db.get_listing(listing_id)
@@ -1011,7 +1011,7 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source, publish=T
     result = {"ok": True, "kind": "changed",
               "missing_fields": (fresh or {}).get("missing_fields", [])}
     if field == "description":
-        import translate
+        from ai import translate
         langs = [lang for lang in db.get_saved_post_langs(listing_id) if lang != "vi"]
         result["post_sync"] = translate.retranslate_posts(
             listing_id, langs, from_listing=True) if langs else {
@@ -1049,7 +1049,7 @@ def highlight_repeats_field(text):
 @functools.lru_cache(maxsize=4096)
 def _highlight_repeats_field(text):
     # Pure function of the text (no clock, no DB): safe to remember.
-    import parser as listing_parser
+    from intake import parser as listing_parser
     readers = (
         ("bedrooms", listing_parser.parse_bedrooms),
         ("price_vnd", listing_parser.parse_price),
@@ -1119,7 +1119,7 @@ def read_post(broker_id, listing_id, lang):
         return {"ok": False, "kind": "not_found", "error_vi": POST_ERROR_TEXT["not_found"]}
     if lang not in POST_LANGUAGES:
         return {"ok": False, "kind": "bad_lang", "error_vi": POST_ERROR_TEXT["bad_lang"]}
-    from post_template import template_fingerprint
+    from listings.post_template import template_fingerprint
     settings = db.get_post_settings(broker_id)
     meta = db.get_saved_post_meta(listing_id, lang)
     outdated = bool((lang != "vi" and not meta) or
@@ -1146,7 +1146,7 @@ def can_use_post_as_description(broker_id, listing_id, lang):
 
 def _description_builds(listing, broker_id, lang):
     """Build empty-description templates from saved provenance and current data."""
-    from post_template import build_post
+    from listings.post_template import build_post
     settings = db.get_post_settings(broker_id)
     meta = db.get_saved_post_meta(listing["id"], lang) or {}
     builds = []
@@ -1210,7 +1210,7 @@ def generate_post_for(broker_id, listing_id, lang):
                 "langs": db.get_saved_post_langs(listing_id)}
     # The presentation formatter remains in feat_write; policy and storage do
     # not.  Lazy import avoids a db -> Telegram import cycle during startup.
-    from feat_write import generate_post
+    from listings.feat_write import generate_post
     try:
         text = generate_post(listing, lang)
     except __import__("db.post_lang", fromlist=["TranslationFailed"]).TranslationFailed:
@@ -1271,7 +1271,7 @@ def regenerate_posts(broker_id, listing_id, *, confirm=False):
 
 def post_meta(parsed, settings, built_text=None):
     """Return the canonical saved-post provenance record for every write path."""
-    from post_template import template_fingerprint, template_snapshot
+    from listings.post_template import template_fingerprint, template_snapshot
     return {
         "fp": template_fingerprint(parsed, settings),
         "inputs": template_snapshot(parsed, settings),

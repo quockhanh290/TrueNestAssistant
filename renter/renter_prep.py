@@ -1,13 +1,10 @@
 """Shared domain text and booked-viewing data for S8 renter preparation."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import datetime as dt
 import json
 from zoneinfo import ZoneInfo
 
-import renter_offers
-import renter_text
+from renter import renter_offers
+from renter import renter_text
 from db import post_lang
 
 

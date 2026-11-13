@@ -1,15 +1,12 @@
 """Shared message-template rules for the bot and mini app."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import re
 
-import cities
+from geo import cities
 import db
 from db.money import format_vnd
 from db.post_lang import fold_place_name
 from db.send_rules import send_language
-from utils import fmt_price
+from core.utils import fmt_price
 
 
 _BUILTIN_SOURCE = {

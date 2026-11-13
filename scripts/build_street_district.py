@@ -3,9 +3,8 @@
 The input databases are opened read-only.  Run manually from the project root:
     python scripts/build_street_district.py
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 from collections import Counter, defaultdict
 import json
 import os
@@ -16,7 +15,7 @@ import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-import locations  # noqa: E402
+from geo import locations  # noqa: E402
 
 NHATOT_DB = r"D:\RentInDanang\DanangRental\sale-leads\hidden_files\nhatot-evidence.db"
 RENTAL_DB = r"D:\RentInDanang\rental-leads\rental.db"

@@ -4,14 +4,11 @@ Honest stats computed from real tg_listings data — never fabricated.
 Comparables: same district + same bedrooms, active statuses, all brokers
 (anonymized aggregate). Fewer than MIN_COMPARABLES -> insufficient_data.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import json
 
 import db
-import schema as master_schema
-from listing_codes import public_text
+from core import schema as master_schema
+from listings.listing_codes import public_text
 
 MIN_COMPARABLES = 5
 ACTIVE_STATUSES = ("submitted", "uncertain")

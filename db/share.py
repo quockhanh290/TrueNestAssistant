@@ -279,7 +279,7 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
                             preferred_band=None):
     """Create the pending viewing for one accepted public booking."""
     from . import client_rules, clients, vntime
-    import write_core
+    from listings import write_core
     broker_id = page["broker_id"]
     clock_now = now or vntime.now()
     from . import viewing_bands

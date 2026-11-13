@@ -9,15 +9,14 @@ trong thân từng mã. Nhãn đỏ:
   còn lại              lệch đặc tả/lỗi sản phẩm. Ca chưa có quyết định chỉ ghi hiện trạng (qs).
 Chưa kiểm được: xem mục C của plan.md (độ trễ album thật, Update thật, AI đọc bài...).
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
-import _layout  # noqa: E402,F401
 import os
 import sqlite3
 import time
 import uuid
 
-import config
+from core import config
 import db
 from scripts.e2e import rid_data
 from db import gate
@@ -685,7 +684,7 @@ def Q26(sim):
     """C1  Forward album, trong cửa sổ gom bấm /huy: không căn nào, không ngoại lệ ở tác vụ nền."""
     r = _rig(sim, 880526)
     r.broker("free")
-    import feat_listings
+    from listings import feat_listings
     with r.bot.session():
         r.watch_loop()
         r.album(["c1-p1", "c1-p2"], r.C[13], mg="c1-mg")
@@ -913,7 +912,7 @@ def Q35(sim):
                                     (str(r.uid),)).fetchall()
             r.ck.hard(len(rows) == 1, f"phải có đúng 1 tin pilot_ended; có {len(rows)}")
             r.ck.hard(gate.effective_tier(r.uid) == "free", f"tắt đợt thử mà tier={gate.effective_tier(r.uid)!r}")
-            import feat_match
+            from broker_clients import feat_match
             mark = len(r.bot.outbox)
             r.bot.run(feat_match.process_outbox_notifications(r.bot.ctx(r.uid)))
             ended = [t for t in r.texts(mark) if "Chế độ dùng thử đã kết thúc" in t]

@@ -3,23 +3,20 @@
 This module deliberately has no Telegram imports and performs no I/O other
 than the database writes that make up the workflows.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import datetime
 import html
 import json
 import logging
 import re
 
-import config
+from core import config
 import db
 import db.client_rules as client_rules
 import db.gate as gate
 import db.listing_rules as listing_rules
 from db.validate import commission_money
-from listing_photos import add_entry, list_entries, photo_count
-from utils import fmt_price
+from media.listing_photos import add_entry, list_entries, photo_count
+from core.utils import fmt_price
 from db.brokers import broker_pronoun as get_pronoun
 
 
@@ -99,7 +96,7 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
             # CXDRAFT: an incomplete draft is compared too; saving never waits for it
             # and a failing check only means no question.
             try:
-                import review_queue
+                from intake import review_queue
                 notice = review_queue.notice_duplicate(broker_id, listing_id)
                 if notice:
                     out["duplicate_notice"] = notice
@@ -137,7 +134,7 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
     db.set_listing_status(listing_id, "submitted", changed_by=changed_by or source)
     post_saved = False
     try:
-        from feat_write import generate_post
+        from listings.feat_write import generate_post
         post = generate_post(db.get_listing(listing_id), "vi")
         if post and post.strip():
             from db.listing_rules import post_meta
@@ -410,8 +407,8 @@ def close_viewing_liked(broker_id, viewing_id):
 
 def delete_listing_photos(broker_id, listing_id, entry_ids, *, source="bot"):
     from db.gate import usable_listing
-    import photo_rules
-    import listing_photos
+    from media import photo_rules
+    from media import listing_photos
     listing = usable_listing(broker_id, listing_id)
     if not listing:
         return {"ok": False, "kind": "not_found", "deleted": 0, "remaining": 0, "hidden": False}

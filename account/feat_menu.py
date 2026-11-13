@@ -1,15 +1,12 @@
 """The compact bot landing menu, aligned with the v2 hub."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import logging
 
 from telegram import (BotCommand, InlineKeyboardButton, InlineKeyboardMarkup,
                       MenuButtonWebApp, WebAppInfo)
 
-import config
+from core import config
 from db import today
-from utils import webapp_url
+from core.utils import webapp_url
 
 
 log = logging.getLogger("linh")

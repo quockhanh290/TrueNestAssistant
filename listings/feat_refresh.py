@@ -1,7 +1,4 @@
 """Old-listing refresh suggestions."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import asyncio
 import logging
 import random
@@ -10,14 +7,14 @@ import time
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
 from telegram.ext import ContextTypes
 
-import config
+from core import config
 import db
 import db.money as money
 import db.listing_rules as listing_rules
-import parser as listing_parser
-from normalize import normalize_phone
+from intake import parser as listing_parser
+from intake.normalize import normalize_phone
 
-from utils import (
+from core.utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
@@ -61,7 +58,7 @@ async def rf_action(update, ctx):
         await q.edit_message_text(
             f"Đã đánh dấu đã cho thuê ✓ Chúc mừng {pn}!",
             reply_markup=menu_button_keyboard())
-        import feat_rented_by      # DEAL30 D7
+        from listings import feat_rented_by      # DEAL30 D7
         await feat_rented_by.ask_after_rented(getattr(ctx, "bot", None), uid, listing_id, rented.get("kind"))
     elif act == "discount":
         ctx.user_data["refresh_discount"] = {"listing_id": listing_id}
@@ -92,7 +89,7 @@ async def _handle_refresh_discount(update, ctx, rd, text):
         if not result["ok"]:
             raise db.FieldError("price_vnd", "required")
     except db.FieldError as exc:
-        from feat_intake import bot_field_error_message
+        from intake.feat_intake import bot_field_error_message
         await update.message.reply_text(bot_field_error_message(exc, val))
         return
     ctx.user_data.pop("refresh_discount", None)

@@ -7,7 +7,7 @@ phone normalization, behavioral flags, photo dhash comparison.
 """
 import re
 
-import schema
+from core import schema
 from .listing_rules import listing_photo_count
 from .core import _migrate_referrals, connect, _now
 from .listings import _hamming_hex, list_broker_listings

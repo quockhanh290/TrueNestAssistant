@@ -6,9 +6,9 @@ exports to the busy package facade in ``db.__init__``.
 import json
 import re
 from datetime import date
-import parser as listing_parser
+from intake import parser as listing_parser
 
-from normalize import normalize_phone
+from intake.normalize import normalize_phone
 from . import clients
 from .money import format_vnd
 from .validate import FieldError, choice
@@ -261,7 +261,7 @@ def client_error_text(field, reason, broker_id=None, *, broker=None):
 
 def client_area(text, parsed_area=None):
     """Return the client area and an optional recognized outside-catalog place."""
-    import locations
+    from geo import locations
     from .validate import catalog_location
     area = locations.guess_client_area(text)
     parsed_area = parsed_area or {}
@@ -326,7 +326,7 @@ def client_area(text, parsed_area=None):
             area = {"district": None, "ward": None}
             break
     if not outside and not area.get("district") and not area.get("ward"):
-        from client_request import read_client_area
+        from broker_clients.client_request import read_client_area
         area.update(read_client_area(area_text))
     return area, outside
 
@@ -352,7 +352,7 @@ def apply_client_area(requirements, text, parsed_area=None):
 
 def client_area_label(client_or_area):
     """Return the single public area label shared by bot and web."""
-    import locations
+    from geo import locations
     area = client_or_area or {}
     district, ward = area.get("district"), area.get("ward")
     if not district and not ward:
@@ -407,7 +407,7 @@ def _fold_text(text):
 
 def _read_iso_move_in(text):
     """"dọn vào 2026-12-01" is an explicit date; the rule lives in client_request (shared with the renter path)."""
-    from client_request import read_iso_move_in
+    from broker_clients.client_request import read_iso_move_in
     return read_iso_move_in(text)
 
 
@@ -447,7 +447,7 @@ def read_client_wants(text):
     Returns only keys that have a value: want_amenities, want_views
     (codes), want_lease_type (only from explicit words), needs_foreigner_ok,
     needs_ev (True).  A negated mention ("không cần hồ bơi") is not a want."""
-    import listing_codes
+    from listings import listing_codes
     text = str(text or "")
     out = {}
     for key, field in (("want_amenities", "amenities"), ("want_views", "view")):
@@ -472,7 +472,7 @@ def read_client_wants(text):
 
 def client_wants_labels(client, lang="vi"):
     """Display labels of the coded wants, e.g. ["Hồ bơi", "View biển", ...]."""
-    import listing_codes
+    from listings import listing_codes
     client = client or {}
     labels = [listing_codes.label("amenities", code, lang)
               for code in client.get("want_amenities") or []]
@@ -491,7 +491,7 @@ def client_wants_labels(client, lang="vi"):
 
 def read_client_requirements(text):
     """Parse typed client needs once, including both area levels."""
-    import parser as listing_parser
+    from intake import parser as listing_parser
     parsed = listing_parser.parse_query(text, read_budget=True)
     parsed["language"] = read_client_language(text)
     gender = read_client_gender(text)
@@ -510,7 +510,7 @@ def read_client_requirements(text):
         parsed["accepted_areas"] = area["accepted_areas"]
         parsed.pop("district", None)
         parsed.pop("ward", None)
-    from client_request import read_move_in
+    from broker_clients.client_request import read_move_in
     move_in = read_move_in(text)
     if move_in:
         parsed["move_in_date"] = move_in
@@ -579,7 +579,7 @@ def merge_typed_requirements(existing, text, *, preserve_bedroom=False):
 
 def outside_area_place(fields):
     """Recognize a structured client area rejected by the write catalogue."""
-    import locations
+    from geo import locations
     from .validate import catalog_location
     for field in ("ward", "district"):
         value = (fields or {}).get(field)

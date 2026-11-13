@@ -1,7 +1,4 @@
 """Cross-broker matching/broadcast."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import asyncio
 import html
 import json
@@ -12,18 +9,18 @@ import time
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
 from telegram.ext import ContextTypes
 
-import cities
-import config
+from geo import cities
+from core import config
 import db
 import db.match as xmatch
 import db.matching as matching
 import db.listing_rules as listing_rules
-import parser as listing_parser
-from listing_photos import photo_count
-from normalize import normalize_phone
+from intake import parser as listing_parser
+from media.listing_photos import photo_count
+from intake.normalize import normalize_phone
 
-from keyboard_policy import cap_rows
-from utils import (
+from tgkit.keyboard_policy import cap_rows
+from core.utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
@@ -40,7 +37,7 @@ from utils import (
 
 log = logging.getLogger("linh")
 
-from feat_clients import (parse_client_cb, _client_req_summary,
+from broker_clients.feat_clients import (parse_client_cb, _client_req_summary,
                           CLIENT_URGENCY_EMOJI, CLIENT_URGENCY_LABEL,
                           client_html, require_owned_client)
 
@@ -902,7 +899,7 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                 broker_id = payload.get("broker_id")
                 if broker_id:
                     try:
-                        import feat_notify
+                        from reminders import feat_notify
                         await feat_notify.notify_new_booking(ctx, broker_id, payload)
                     except Exception as e2:
                         log.warning("booking push failed: %s", e2)
@@ -932,22 +929,22 @@ async def process_outbox_notifications(ctx, _release_expired=True):
             elif n["ntype"] == "listing_match":
                 payload = n.get("payload") or {}
                 if payload.get("broker_id"):
-                    import feat_notify
+                    from reminders import feat_notify
                     await feat_notify.send_listing_match_notice(ctx, payload)
             elif n["ntype"] == "dup_question_closed":
                 # FIXPACK (c2): a duplicate question answered on the mini app.
                 payload = n.get("payload") or {}
                 hold = db.get_duplicate_hold(payload.get("broker_id"), payload.get("token")) or {}
-                await __import__("feat_intake").close_duplicate_messages(
+                await __import__("intake.feat_intake", fromlist=["x"]).close_duplicate_messages(
                     ctx.bot, hold.get("messages"), payload.get("note") or "")
             elif n["ntype"] == "web_draft_saved":
-                await __import__("feat_intake").handle_web_draft_saved(ctx, n.get("payload") or {})
+                await __import__("intake.feat_intake", fromlist=["x"]).handle_web_draft_saved(ctx, n.get("payload") or {})
             elif n["ntype"] == "trial_expiring":
                 payload = n.get("payload") or {}
                 broker_id = payload.get("broker_id")
                 if broker_id:
                     try:
-                        import feat_notify
+                        from reminders import feat_notify
                         await feat_notify.notify_trial_expiring(
                             ctx, broker_id, payload.get("feature"),
                             payload.get("remaining", 1))
@@ -959,7 +956,7 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                 broker_id = payload.get("broker_id")
                 if broker_id:
                     try:
-                        import feat_notify
+                        from reminders import feat_notify
                         await feat_notify.notify_velocity_warning(
                             ctx, broker_id, payload.get("count", 0),
                             payload.get("window_min", 10))
@@ -972,7 +969,7 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                 listing_id = payload.get("listing_id")
                 if listing_id:
                     try:
-                        import feat_notify
+                        from reminders import feat_notify
                         result = await feat_notify.penalize_false_refresh(
                             ctx, listing_id)
                         if result:
@@ -990,7 +987,7 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                 listing_id = payload.get("listing_id")
                 if listing_id:
                     try:
-                        import feat_notify
+                        from reminders import feat_notify
                         result = await feat_notify.penalize_false_amenity(
                             ctx, listing_id)
                         if result:
@@ -1025,14 +1022,14 @@ async def process_outbox_notifications(ctx, _release_expired=True):
             elif n["ntype"] == "referral_check":
                 broker_id = (n.get("payload") or {}).get("broker_id")
                 if broker_id:
-                    import feat_referral
+                    from account import feat_referral
                     await feat_referral.on_listing_submitted(ctx, broker_id)
             elif n["ntype"] == "deal_fee_instructions":
                 payload = n.get("payload") or {}
                 broker_id, deal_id = payload.get("broker_id"), payload.get("deal_id")
                 deal = db.get_deal(deal_id) if deal_id else None
                 if broker_id and deal and deal.get("broker_id") == broker_id:
-                    import feat_payment
+                    from account import feat_payment
                     await ctx.bot.send_message(
                         chat_id=broker_id,
                         text=feat_payment.payment_instructions_text(deal),
@@ -1041,7 +1038,7 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                     log.warning("outbox %s dropped: deal %s belongs to another broker",
                                 n.get("id"), deal_id)
             elif n["ntype"] == "pilot_ended":
-                import feat_payment
+                from account import feat_payment
                 payload = n.get("payload") or {}
                 broker_id = payload.get("broker_id")
                 if broker_id:
@@ -1059,7 +1056,7 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                 rows = db.audit_for_admin(0)
                 row = next((item for item in rows if item["id"] == audit_id), None)
                 if row and config.ADMIN_TELEGRAM_ID:
-                    import write_core
+                    from listings import write_core
                     message = write_core.deal_admin_message(row)
                     await ctx.bot.send_message(config.ADMIN_TELEGRAM_ID,
                                                message["text"],

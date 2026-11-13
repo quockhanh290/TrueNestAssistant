@@ -1,8 +1,7 @@
 """K family ROUND 2, nhóm 2: K23 huỷ lịch, K24 MG báo căn đã thuê, K14 đóng yêu cầu còn lịch, K13 hỏi 'đã cọc/đàm phán'.
 Quy ước như k2.py (mỗi kịch bản một đột biến trong tiến trình, câu khách ghi nhãn)."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
-import _layout  # noqa: E402,F401
 import datetime as dt
 import json
 import time
@@ -34,7 +33,7 @@ def K23(sim):
     """K23  Huỷ lịch: (a) khách huỷ -> lịch xem 'cancelled', giờ trả lại (Tuấn thấy 'free'), Linh nhận đúng 1 tin huỷ không có SĐT khách,
     khách MẤT SỐ Linh NGAY (quyết S5 04/11); (b) MG Tuấn từ chối ý muốn xem -> khách nhận đúng 1 tin 'MG không nhận', không có số Tuấn.
     Đã phủ một phần bởi tests/acceptance/s5s12/test_s5.py (số trên thẻ MG); E2E này phủ chuỗi web + hàng gửi + tin."""
-    import write_core
+    from listings import write_core
     ck, start = Checks(), counters(sim)
     rs.setup(sim)
     rb = sim.renter_bot
@@ -99,7 +98,7 @@ def K24(sim):
     """K24  MG báo căn đã thuê khi khách đang shortlist: trang đề xuất đánh dấu 'gone' + không chọn được, shortlist căn đó bị chặn (409),
     số căn còn lại giảm 1. Khách có nhận tin báo hay không: ghi nhận hiện trạng (soft)."""
     import db
-    import renter_offers
+    from renter import renter_offers
     ck, start = Checks(), counters(sim)
     rs.setup(sim)
     rb = sim.renter_bot
@@ -203,9 +202,9 @@ def K14(sim):
 def K13(sim):
     """K13  Hỏi 'đã cọc / đang đàm phán / không thuê': MG báo căn đã chốt -> khách nhận đúng 1 câu hỏi trung tính (sau 07:00, không có
     tên/SĐT MG); bấm 2 lần ở bot = 1 dòng; web POST cùng kết quả (bot=web); câu trả lời không đổi phí 30% của MG."""
-    import renter_deal_check
+    from renter import renter_deal_check
     from db.deals import get_deal
-    import write_core
+    from listings import write_core
     from db import deal_outcome
     ck, start = Checks(), counters(sim)
     rs.setup(sim)
@@ -328,7 +327,7 @@ def K15(sim):
     """K15  Yêu cầu hết hạn 7 ngày khi khách đã shortlist: đúng MỘT tin gộp 'đã hết hạn + hỏi giữ căn' (2 nút rb:kp), không có tin
     'hết hạn' riêng; bấm 'giữ' -> keep_choice=keep và màn /kept liệt kê căn; chạy tick thêm hai lần không gửi tin thứ hai.
     Khách A hết hạn trước -> chạy dưới đột biến (ask_due luôn sai); khách B (tạo muộn 4 ngày) hết hạn sau -> đường thật."""
-    import renter_kept
+    from renter import renter_kept
     ck, start = Checks(), counters(sim)
     rs.setup(sim)
     rb = sim.renter_bot
@@ -394,9 +393,9 @@ def K17(sim):
     """K17  Trần 3 yêu cầu / 7 ngày: tạo + đóng 3 yêu cầu, yêu cầu thứ 4 bị tin 'limit_7d' và DB vẫn 3 dòng; sau 7 ngày tạo lại được;
     tài khoản không giới hạn (Kevin 9119079238, nạp qua config.UNLIMITED_TELEGRAM_IDS) tạo 4 yêu cầu được. Đột biến: hằng 3 -> 4.
     Lưu ý: Kevin/ADMIN lấy từ biến môi trường máy thật, sim nạp thủ công trong tiến trình (THIẾU BẰNG CHỨNG cho env production)."""
-    import config
-    import renter_rules
-    import renter_text
+    from core import config
+    from renter import renter_rules
+    from renter import renter_text
     ck, start = Checks(), counters(sim)
     rs.setup(sim)
     rb = sim.renter_bot
@@ -463,9 +462,9 @@ def K18(sim):
     ngôn ngữ đó, KHÔNG gọi AI, DB không đổi; lặp cùng câu 5 lần vẫn cùng câu cố định (hành vi lần thứ 6 ghi nhận, không khẳng định).
     Đột biến: bỏ lớp offtopic.classify -> câu rơi xuống luồng thường (không còn là câu cố định). Câu khách: TỰ VIẾT (RID không có
     câu lạc đề)."""
-    import demand_ai
-    import offtopic
-    import offtopic_text
+    from ai import demand_ai
+    from moderation import offtopic
+    from moderation import offtopic_text
     ck, start = Checks(), counters(sim)
     rs.setup(sim)
     rb = sim.renter_bot
@@ -529,7 +528,7 @@ def K38(sim):
     """K38  OFFERNEW: Linh gửi 1 căn, tin 'đề xuất' lần 1 báo 1 căn; Linh gửi LẠI đề xuất cũ thêm 1 căn (tổng 2) -> tin lần 2 báo đúng
     1 căn mới (không phải 2). bot = web: số căn mới của hàm offer_stats (cửa web) bằng số trong tin bot. Đột biến: đếm theo thời điểm
     đề xuất (mọi căn của đề xuất vừa sửa đều là mới) -> tin phải báo 2 và kịch bản đỏ."""
-    import renter_offers
+    from renter import renter_offers
     ck, start = Checks(), counters(sim)
     rs.setup(sim)
     rb = sim.renter_bot

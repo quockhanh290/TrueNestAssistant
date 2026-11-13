@@ -1,15 +1,12 @@
 """Pure REGEN-A post assembler and post-setting validation."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import datetime as _dt
 import hashlib
 import inspect
 import json
 
-import ru_plural
-from listing_codes import codes as listing_codes, label as code_label
-from listing_address import format_listing_address
+from core import ru_plural
+from listings.listing_codes import codes as listing_codes, label as code_label
+from geo.listing_address import format_listing_address
 
 DEFAULT_POST_SETTINGS = {
     "location_level": "full",

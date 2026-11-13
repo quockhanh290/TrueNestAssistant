@@ -4,8 +4,8 @@ import json
 import time
 import uuid
 
-from listing_photos import add_entry, list_entries
-from photo_rules import MAX_PHOTOS
+from media.listing_photos import add_entry, list_entries
+from media.photo_rules import MAX_PHOTOS
 
 from .core import connect
 from .listings import _hamming_hex

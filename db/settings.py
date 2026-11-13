@@ -17,7 +17,7 @@ import time
 from contextlib import closing
 from dataclasses import dataclass
 
-import config
+from core import config
 from .core import connect, _now
 
 log = logging.getLogger(__name__)

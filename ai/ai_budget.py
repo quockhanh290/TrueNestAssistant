@@ -4,9 +4,6 @@ Every module that talks to the Anthropic API calls ``reserve`` right before the 
 be sent) and ``settle`` right after it.  Caps: per account per Vietnam day, and one system-wide USD budget.
 A failure of the ledger never raises out of this file: reserve fails closed, settle is silent.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import contextlib
 import contextvars
 import datetime as dt
@@ -17,7 +14,7 @@ import threading
 import time
 import urllib.request
 
-import config
+from core import config
 
 log = logging.getLogger(__name__)
 
@@ -192,7 +189,7 @@ def _send(role, chat_id, text):
 
 
 def _notices(items):
-    from ai_budget_text import text
+    from ai.ai_budget_text import text
     for role, chat_id, key, lang, slots in items:
         try:
             _send(role, chat_id, text(key, lang, **slots))

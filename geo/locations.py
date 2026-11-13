@@ -7,16 +7,13 @@ Source: data/danang_locations.json (post-merger catalog, effective 2025-07-01).
 
 Loaded once at startup; all search is accent-insensitive.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import functools
 import json
 import os
 import re
 import unicodedata
 
-import cities
+from geo import cities
 
 # The seven districts offered by the current client form.  These are the
 # matching level, distinct from the 2025 commune-level administrative units.
@@ -757,7 +754,7 @@ def _street_shadows_unit(key, t, d, city=cities.DEFAULT_CITY):
     if not numbers:
         return False
     try:
-        import map_geo
+        from geo import map_geo
         catalog = map_geo.load_catalog()
         wanted = {_norm(n) for n in _unit_ward_names(key, d)}
         refs = [map_geo._point(u) for u in catalog.get("admin_units", [])

@@ -1,12 +1,9 @@
 """Pure, shared rules for listing photos and their publication state."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 
 import hashlib
 
 from db.matching import is_sendable as _matching_is_sendable
-from listing_photos import photo_count as _entry_photo_count
+from media.listing_photos import photo_count as _entry_photo_count
 
 MAX_PHOTOS = 20
 

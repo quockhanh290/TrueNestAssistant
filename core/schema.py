@@ -1,14 +1,11 @@
 """Canonical master schema and listing-quality score for TrueNest."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 
 # Field metadata: (type, required, weight, Vietnamese label).
 # v5 has a 75-point common block and a 25-point property-type block.
 QUALITY_TOTAL = 100
 
 from db.listing_rules import REQUIRED_LISTING_FIELDS
-from listing_codes import availability, codes, label, pet_policy
+from listings.listing_codes import availability, codes, label, pet_policy
 
 
 def _common_field_required(field):

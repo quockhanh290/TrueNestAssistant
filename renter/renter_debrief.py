@@ -1,7 +1,4 @@
 """Shared domain rules for renter feedback after booked viewings."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import datetime as dt
 import json
 from contextlib import closing
@@ -9,11 +6,11 @@ from zoneinfo import ZoneInfo
 
 from db.core import connect, _now
 from db import renter
-import offtopic
-import broker_review
-import renter_offers
-import renter_rules
-import renter_text
+from moderation import offtopic
+from renter import broker_review
+from renter import renter_offers
+from renter import renter_rules
+from renter import renter_text
 
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 VERDICTS = ("liked", "disliked", "may_close", "not_viewed")
@@ -44,7 +41,7 @@ def home_status(parsed, status):
             parsed = json.loads(parsed or "{}")
         except (TypeError, ValueError):
             parsed = {}
-    from listing_codes import availability
+    from listings.listing_codes import availability
     if availability(parsed or {}, status)["state"] in ("now", "dated"):
         return "available"
     return None
@@ -190,7 +187,7 @@ def finished(conn, request_id, now):
 def _followup_state(conn, request_id, listing_id, now):
     """RENTERUI6 hook: the S9b step of one home (t1/t2/t3/None), asked from the shared domain module once it exists."""
     try:
-        import renter_followup
+        from renter import renter_followup
     except ImportError:
         return None
     hook = getattr(renter_followup, "web_state", None)
@@ -306,12 +303,12 @@ def _close(conn, request, viewing_id, broker_id, slot_at, now, how):
     if how != "none":
         _broker_summary(conn, request, viewing_id, broker_id, slot_at, now=now)
     if request.get("status") not in ("closed", "expired") and finished(conn, request["id"], now):
-        import renter_notify
+        from renter import renter_notify
         queue_now = min(float(now), float(_now()))
         renter_notify._add(conn, request, "notice:debrief_done", request["id"],
                            {"tap": how in ("done", "reason", "auto")}, queue_now)
     if how in ("auto", "partial") and broker_review.due(conn, viewing_id, now):
-        import renter_notify  # B8 Q2: ONE separate question when nobody tapped Xong, never repeated
+        from renter import renter_notify  # B8 Q2: ONE separate question when nobody tapped Xong, never repeated
         renter_notify._add(conn, request, broker_review.ASK_KIND, viewing_id, {"viewing_id": viewing_id},
                            min(float(now), float(_now())) + 0.001, next_try_at=min(float(now), float(_now())))
     return True

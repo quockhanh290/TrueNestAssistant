@@ -3,9 +3,8 @@
 Dry run is read-only.  Applying requires explicit owner approval and a
 verified snapshot immediately before the one write transaction.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import argparse
 import contextlib
 import json
@@ -18,8 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from listing_photos import legacy_columns, list_entries, normalize_entries
-import photos
+from media.listing_photos import legacy_columns, list_entries, normalize_entries
+from media import photos
 from scripts.backup_db import backup_database
 
 

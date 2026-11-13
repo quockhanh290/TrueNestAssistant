@@ -4,9 +4,8 @@ All data access goes through the parent package's db.py — no duplicated
 SQL or schema knowledge here. Functions take plain arguments and return
 (JSON-serializable dict, http_status) tuples.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import json
 import os
 import sys
@@ -23,26 +22,26 @@ import db.gate as gate  # noqa: E402
 import db.today as today  # noqa: E402
 import db.money as money  # noqa: E402
 from db import vntime  # noqa: E402
-import utils  # noqa: E402
-import schema as master_schema  # noqa: E402
-import config  # noqa: E402
-import market  # noqa: E402
+from core import utils  # noqa: E402
+from core import schema as master_schema  # noqa: E402
+from core import config  # noqa: E402
+from geo import market  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
-import location_fields  # noqa: E402
+from geo import location_fields  # noqa: E402
 import db.client_rules as client_rules  # noqa: E402
 import db.viewings as viewing_rules  # noqa: E402
-import write_core  # noqa: E402
-import photo_rules  # noqa: E402
-import photos  # noqa: E402
-import photo_store  # noqa: E402
-import map_geo  # noqa: E402
-import map_service  # noqa: E402
+from listings import write_core  # noqa: E402
+from media import photo_rules  # noqa: E402
+from media import photos  # noqa: E402
+from media import photo_store  # noqa: E402
+from geo import map_geo  # noqa: E402
+from geo import map_service  # noqa: E402
 from db.brokers import broker_pronoun  # noqa: E402
 from db.listings import discard_unsubmitted_draft  # noqa: E402
-from listing_photos import add_entry, delete_entry, list_entries, web_url  # noqa: E402
-import listing_codes  # noqa: E402
-from listing_codes import CODE_TABLE, availability, pet_policy  # noqa: E402
-from listing_labels import fields as listing_labels  # noqa: E402
+from media.listing_photos import add_entry, delete_entry, list_entries, web_url  # noqa: E402
+from listings import listing_codes  # noqa: E402
+from listings.listing_codes import CODE_TABLE, availability, pet_policy  # noqa: E402
+from listings.listing_labels import fields as listing_labels  # noqa: E402
 
 _listing_update_locks = {}
 _listing_update_locks_guard = threading.Lock()
@@ -151,7 +150,7 @@ def location_suggest(kind, query):
 
 
 def get_client_area_options():
-    import locations
+    from geo import locations
     options = locations.client_area_options()
     for ward in options["wards"]:
         ward["label"] = client_rules.client_area_label({"ward": ward["name"]})
@@ -677,7 +676,7 @@ def update_listing(broker_id, listing_id, fields, expected=None):
     # never publish a draft; once the complete draft is saved, use the same
     # writer as the bot to finish it.
     if fresh and fresh.get("status") in ("draft", "pending_info"):
-        import write_core
+        from listings import write_core
         missing = write_core._critical_missing(fresh)
         db.update_listing(listing_id, missing_fields=missing)
         if not missing:
@@ -891,7 +890,7 @@ def confirm_listing_description(broker_id, listing_id, body):
         out = {"ok": True, "description_view": result["description_view"]}
         warning = result.get("directive_warning")
         if warning:
-            from utils import get_pronoun
+            from core.utils import get_pronoun
             out["directive_warning"] = dict(warning, text=descsrc.directive_warning_text(
                 warning.get("sentences"), "vi", get_pronoun(broker_id)))
         return out, 200
@@ -903,7 +902,7 @@ def get_post_settings(broker_id):
     return {"settings": db.get_post_settings(broker_id)}, 200
 
 def put_post_settings(broker_id, values):
-    from post_template import FieldError
+    from listings.post_template import FieldError
     try:
         return {"settings": db.update_post_settings(broker_id, values)}, 200
     except FieldError as exc:
@@ -917,7 +916,7 @@ def put_post(broker_id, listing_id, lang, text):
         return {"error": result["kind"], "error_vi": result["error_vi"]}, (404 if result["kind"] == "not_found" else 400)
     sync = {"translated": [], "kept": [], "failed": [], "notice_vi": ""}
     if result["retranslate"]:
-        import translate
+        from ai import translate
         sync = translate.retranslate_posts(listing_id, result["retranslate"])
     return {"lang": lang, "langs": db.get_saved_post_langs(listing_id), **sync}, 200
 
@@ -1074,7 +1073,7 @@ def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
     result = send_rules.prepare_send(broker_id, valid, client_id, lang=lang,
                                      existing_token=session_token,
                                      template=template or "greet", text=text,
-                                     pronoun=__import__("utils").get_pronoun(broker_id))
+                                     pronoun=__import__("core.utils", fromlist=["x"]).get_pronoun(broker_id))
     if not result.get("ok"):
         refusal = result["refusal"]
         out = {"error": refusal["kind"], "error_vi": refusal["text_vi"],
@@ -1292,7 +1291,7 @@ def get_propose(broker_id, request_id):
     if hold_on_submit or not (is_owner or has_slot):
         raw_text = ""
     elif not is_owner:
-        import translate
+        from ai import translate
         from db.descsrc import clean_public_text
         raw_text = clean_public_text(translate.strip_phone_numbers(raw_text))
     result = xmatch.request_matching_listings(

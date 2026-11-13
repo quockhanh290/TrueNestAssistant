@@ -1,7 +1,4 @@
 """Domain rules for the renter proposal comparison screen."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import datetime as dt
 import base64
 import hashlib
@@ -10,15 +7,15 @@ import json
 import math
 import re
 
-import buildings
-import listing_codes
-import listing_photos
-import photos
-import renter_rules
-import renter_text
+from geo import buildings
+from listings import listing_codes
+from media import listing_photos
+from media import photos
+from renter import renter_rules
+from renter import renter_text
 from db.core import connect
 from contextlib import closing
-import schema
+from core import schema
 from db import match, matching, post_lang, renter, vntime
 from db.listings import get_listing
 
@@ -482,7 +479,7 @@ def _mark_units(request_id, brokers):
 
 def _add_price_positions(row, brokers, lang):
     """S6 (KHO 05/11): every home gets its position against the typical price of its area cell."""
-    import market_cells
+    from geo import market_cells
     cells = market_cells.area_cells(row.get("parsed_fields") or {})
     for broker in brokers:
         for home in broker["homes"]:
@@ -503,7 +500,7 @@ def _home_order(home):
 
 def _area_key(value):
     """Use the market-cell district key so filters and market comparisons agree."""
-    import market_cells
+    from geo import market_cells
     key = market_cells._district_key(value)
     return key.replace(" ", "") if key else None
 

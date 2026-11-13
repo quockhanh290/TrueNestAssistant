@@ -4,9 +4,8 @@ Helpers only BUILD state or CALL an entry point. Plan expectations the product d
 not meet are collected in ``gaps`` and reported as "THIẾU SẢN PHẨM: ..." after the
 real checks passed.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
-import _layout  # noqa: E402,F401
 import base64
 import json
 import os
@@ -269,7 +268,9 @@ def L7(sim):
 
 def L8(sim):
     """Same post + photo of an existing listing: duplicate recognised by photo hash."""
-    import db, photos as photo_mod, feat_intake
+    import db
+    from media import photos as photo_mod
+    from intake import feat_intake
     uid = sim.seed["broker_id"]
     start = counters(sim)
     before = _ids(db, uid)

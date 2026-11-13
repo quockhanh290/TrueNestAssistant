@@ -1,10 +1,7 @@
 """All customer-visible renter-bot sentences, in five languages."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import html
 from decimal import Decimal, InvalidOperation
-from ru_plural import ru_form
+from core.ru_plural import ru_form
 
 KINDS = tuple((
     "greeting choose_lang mode_prompt ask_text ask_budget ask_bedrooms ask_area "
@@ -2009,7 +2006,7 @@ def notice_proposals_text(n, lang):
             count = int(n)
         except (TypeError, ValueError):
             return get("notice_proposals", lang, n=n)
-        from post_template import _ru_count_form
+        from listings.post_template import _ru_count_form
         return _ru_count_form(count, _RU_NOTICE_PROPOSALS).format(n=count)
     return get("notice_proposals", lang, n=n)
 
@@ -2058,7 +2055,7 @@ def pick_title_text(n, lang):
             count = int(n)
         except (TypeError, ValueError):
             return get("pick_title", lang, n=n)
-        from post_template import _ru_count_form
+        from listings.post_template import _ru_count_form
         return _ru_count_form(count, _RU_PICK_TITLE).format(n=count)
     return get("pick_title", lang, n=n)
 

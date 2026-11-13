@@ -5,14 +5,13 @@ set (``POST_TARGET_STATUSES``) that the bot picker and the post endpoints use.
 The saved posts live in a column of the listing row, so a single listing query
 answers the whole screen: no per-listing lookups.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import db
 import db.listing_rules as listing_rules
-import photos
-from listing_photos import list_entries, web_url
-import schema as master_schema
+from media import photos
+from media.listing_photos import list_entries, web_url
+from core import schema as master_schema
 
 import api
 

@@ -1,7 +1,6 @@
 """Offline E2E runner."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..")))
-import _layout  # noqa: E402,F401
 import argparse, importlib, json, os, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
@@ -62,8 +61,8 @@ class Simulation:
         global _SCENARIO_NO
         _SCENARIO_NO += 1
         os.environ["BOT_DB_PATH"] = str(RUN_ROOT / f"run_{os.getpid()}_{_SCENARIO_NO}.sqlite")
-        if "config" in sys.modules:
-            sys.modules["config"].DB_PATH = os.environ["BOT_DB_PATH"]
+        if "core.config" in sys.modules:
+            sys.modules["core.config"].DB_PATH = os.environ["BOT_DB_PATH"]
         reset_scenario_database()
         import db
         from scripts.e2e.scenario_support import reset_product_state

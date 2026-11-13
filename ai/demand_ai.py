@@ -1,15 +1,12 @@
 """Optional demand reader for renter text; networking is isolated here."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import json
 import os
 import re
 import unicodedata
 import urllib.request
 
-import locations
-from client_request import not_budget, parse_client_request
+from geo import locations
+from broker_clients.client_request import not_budget, parse_client_request
 
 _URL = "https://api.anthropic.com/v1/messages"
 _MODEL = "claude-haiku-5-5"
@@ -101,7 +98,7 @@ _SPAN = re.compile(
 
 def bedroom_evidence(text):
     """Bedroom counts the renter's own words support (shared listing reader + client reader + renter vocabulary)."""
-    import listing_ai
+    from ai import listing_ai
     raw = unicodedata.normalize("NFC", str(text or ""))
     found = set(listing_ai._bedrooms_in(raw))
     try:
@@ -196,7 +193,7 @@ def _read_demand(text, now, flag):
     req = urllib.request.Request(
         _URL, data=payload, method="POST",
         headers=headers)
-    import ai_budget
+    from ai import ai_budget
     ticket = ai_budget.reserve("demand_ai")
     if ticket is None:
         return _fallback(raw_text, now)

@@ -1,9 +1,8 @@
 """Admin settings API (ADMINCFG, spec section 3). Only config.ADMIN_TELEGRAM_ID may read or write; the check is here
 and again in db.settings.set, so a bot command or a script cannot get around it."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
-import config
+from core import config
 import db
 from db import settings
 
@@ -48,7 +47,7 @@ def get_reviews_api(broker_id, days=None, signed=True):
         return _NO_DEMO
     if not _is_admin(broker_id):
         return _NOT_ADMIN
-    import broker_review
+    from renter import broker_review
     return broker_review.admin_summary(_days(days)), 200
 
 
@@ -62,7 +61,7 @@ def get_review_detail_api(broker_id, target, days=None, signed=True):
         target = int(target)
     except (TypeError, ValueError):
         return {"error": "not_found"}, 404
-    import broker_review
+    from renter import broker_review
     return broker_review.admin_detail(target, _days(days)), 200
 
 

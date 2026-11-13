@@ -140,7 +140,7 @@ def round_state(match_request_id, now=None, *, path=None):
 def prospective_round_state(match_request_id, now=None, *, path=None):
     """Calculate the once-only window decision for an imminent first send."""
     from . import match
-    import renter_notify
+    from renter import renter_notify
     now = _now() if now is None else float(now)
     state = round_state(match_request_id, now, path=path)
     request = match.get_match_request(match_request_id, path=path)
@@ -171,7 +171,7 @@ def mark_first_sent(match_request_id, sent_at, *, path=None, conn=None,
             request, now=sent_at, path=path))
     else:
         has_window = bool(has_window)
-    import renter_notify
+    from renter import renter_notify
     start = renter_notify.quiet_until(sent_at)
     window_ends = start + window_seconds(path) if has_window else None
     row = _latest_round(match_request_id, conn=conn)
@@ -211,7 +211,7 @@ def priority_note(broker_id, request, now=None, *, path=None, state=None):
     if priority["qualifying_ids"]:
         return ""
     if state.get("window_ends_at") is None:
-        import renter_notify
+        from renter import renter_notify
         quiet_start = renter_notify.quiet_until(now)
         if quiet_start > now:
             state = dict(state, window_ends_at=quiet_start + window_seconds(path))

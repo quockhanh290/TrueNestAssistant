@@ -1,7 +1,4 @@
 """Telegram presentation layer for the renter sale bot."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import re
 import random
 import asyncio
@@ -15,20 +12,20 @@ from telegram.ext import (Application, CallbackQueryHandler, CommandHandler,
                           MessageHandler, filters)
 
 from db import get_listing, renter, vntime
-import broker_review
-import demand_ai
-import market_cells
-import offtopic
-import offtopic_text
-import renter_rules as rules
-import renter_text as text
-import renter_debrief
-import renter_followup
-import renter_kept
-import renter_offers
-import renter_prep
-import renter_hub
-from utils import webapp_url
+from renter import broker_review
+from ai import demand_ai
+from geo import market_cells
+from moderation import offtopic
+from moderation import offtopic_text
+from renter import renter_rules as rules
+from renter import renter_text as text
+from renter import renter_debrief
+from renter import renter_followup
+from renter import renter_kept
+from renter import renter_offers
+from renter import renter_prep
+from renter import renter_hub
+from core.utils import webapp_url
 
 _LANG_LABELS = {"vi": "Tiếng Việt", "en": "English", "ru": "Русский",
                 "zh": "中文", "ko": "한국어"}
@@ -426,7 +423,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         request = renter.get_active_request(uid)
         lang = _lang(update, request=request)
         if os.environ.get("ANTHROPIC_API_KEY", "").strip() and raw.strip():
-            import ai_budget
+            from ai import ai_budget
             with ai_budget.acting_as(uid, "renter", lang=lang):
                 answer = await asyncio.to_thread(demand_ai.read_demand_ex, raw, now)
             if answer["off_topic"] and not demand_ai.has_home_word(raw) and not rules.read_anything(_normalise_read(answer["parsed"])):
@@ -461,7 +458,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
     else:
         if os.environ.get("ANTHROPIC_API_KEY", "").strip() and raw.strip():
             # SEC3a: the 10-a-day cap and its one-a-day notice live in ai_budget; a blocked call falls back inside
-            import ai_budget
+            from ai import ai_budget
             with ai_budget.acting_as(uid, "renter", lang=lang):
                 answer = await asyncio.to_thread(demand_ai.read_demand_ex, raw, now)
             incoming, ai_off_topic = answer["parsed"], answer["off_topic"]
@@ -755,7 +752,7 @@ async def on_callback(update, context):
             content = followup_content(uid, rid, home_key, lang, "end", debrief=debrief_flow)
         return await _edit(query, *(content or (text.get("deal_check_thanks", lang), None)))
     if action == "dc":
-        import renter_deal_check
+        from renter import renter_deal_check
         parts = rest.split(":", 2)
         answer = renter_deal_check.CODES.get(parts[1]) if len(parts) == 3 else None
         request = renter.get_request("rr:" + parts[0])
@@ -1027,6 +1024,6 @@ def build_application(token):
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
     app.add_handler(MessageHandler(filters.CONTACT, on_contact))
     app.add_handler(MessageHandler(~filters.TEXT & ~filters.COMMAND, on_media))
-    from feat_renter_outbox import renter_tick
+    from renter.feat_renter_outbox import renter_tick
     app.job_queue.run_repeating(renter_tick, interval=30, first=0)
     return app

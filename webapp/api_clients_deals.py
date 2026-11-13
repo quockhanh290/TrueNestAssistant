@@ -3,14 +3,13 @@
 Thin wrappers over db/ — no SQL here. UI calls these via webapp/server.py.
 All functions return (dict, http_status) tuples.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import os
 import time
 import datetime as _dt
-import write_core
-from normalize import normalize_phone
+from listings import write_core
+from intake.normalize import normalize_phone
 
 import db
 import db.deals as deal_rules
@@ -18,8 +17,8 @@ from db.deal_source import deal_fee_vnd
 import db.gate as gate
 import db.listing_rules as listing_rules
 from db import vntime
-import utils
-import config
+from core import utils
+from core import config
 from db.validate import choice
 from db import client_rules
 from db.client_rules import CLIENT_STATUS_LABEL
@@ -30,9 +29,9 @@ def parse_text_api(kind, text, broker_id=None):
     if not isinstance(text, str) or len(text) > 5000:
         return {"error": "bad_text"}, 400
     if kind == "listing":
-        import listing_ai
-        import parser as listing_parser
-        import schema
+        from ai import listing_ai
+        from intake import parser as listing_parser
+        from core import schema
         parsed = listing_ai.read_listing(text)
         fields, notice_vi = listing_rules.listing_area_notice(
             parsed["fields"], broker_id)
@@ -55,7 +54,7 @@ def parse_text_api(kind, text, broker_id=None):
             out["notice_vi"] = "\n".join(notices)
         return out, 200
     if kind == "client":
-        from feat_clients import parse_client_freetext
+        from broker_clients.feat_clients import parse_client_freetext
         parsed = parse_client_freetext(text)
         out = {"fields": parsed, "urgency": parsed["urgency"]}
         if parsed.get("area_outside"):
@@ -236,7 +235,7 @@ def get_client_api(broker_id, client_id):
     out["statuses"] = _client_statuses()
     # viewings for this client
     try:
-        from feat_viewings import parse_feedback_map
+        from broker_clients.feat_viewings import parse_feedback_map
         vws = db.client_viewings(client_id, broker_id=broker_id)
         now = vntime.now()
         out["viewings"] = []
@@ -591,7 +590,7 @@ def _band_hours(v):
 
 
 def _viewing_item(v, listings):
-    from feat_viewings import parse_feedback_map
+    from broker_clients.feat_viewings import parse_feedback_map
     from db.viewings import is_no_show, status_label, viewing_state
     state = viewing_state(v)
     band = v.get("preferred_band") or None

@@ -1,7 +1,4 @@
 """FB post writer (5 languages)."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import asyncio
 import html
 import logging
@@ -9,18 +6,18 @@ import random
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
-from keyboard_policy import cap_rows
+from tgkit.keyboard_policy import cap_rows
 from telegram.ext import ContextTypes
 
-import config
+from core import config
 import db
-import parser as listing_parser
-import translate
-from normalize import normalize_phone
-from listing_labels import amenities as display_amenities, fields as listing_labels
-from post_template import PTYPE_VI, PTYPE_EN, PTYPE_KO, PTYPE_ZH, PTYPE_RU, FURN_VI, FURN_EN, FURN_KO, FURN_ZH, FURN_RU
+from intake import parser as listing_parser
+from ai import translate
+from intake.normalize import normalize_phone
+from listings.listing_labels import amenities as display_amenities, fields as listing_labels
+from listings.post_template import PTYPE_VI, PTYPE_EN, PTYPE_KO, PTYPE_ZH, PTYPE_RU, FURN_VI, FURN_EN, FURN_KO, FURN_ZH, FURN_RU
 
-from utils import (
+from core.utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
@@ -33,7 +30,7 @@ from utils import (
     maybe_send_hint, maybe_send_hint_to_chat,
     fmt_price, listing_line, _confirm_summary,
 )
-from utils import webapp_url, send_soft_signal
+from core.utils import webapp_url, send_soft_signal
 
 log = logging.getLogger("linh")
 
@@ -791,7 +788,7 @@ async def on_write_new(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         f"Ok {get_pronoun(uid)}, {get_pronoun(uid)} gửi thông tin căn hộ cho em — text + ảnh, "
         "em chờ 30 giây rồi viết tin luôn 📥"
     )
-    from feat_intake import _flush_after  # lazy: avoid cycle
+    from intake.feat_intake import _flush_after  # lazy: avoid cycle
     asyncio.create_task(_flush_after(uid, ctx))
 
 
@@ -844,7 +841,7 @@ async def on_write_generate(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     listing_id, lang = rest.rsplit(":", 1)
     # ko/zh/ru/all are Pro features; vi/en are free
     if lang in ("ko", "zh", "ru", "all"):
-        import feat_premium
+        from account import feat_premium
         if not feat_premium.requires_tier(q.from_user.id, "fb_multilang"):
             await feat_premium.send_gate(q, "fb_multilang",
                                          q.from_user.id, edit=True)

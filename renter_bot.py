@@ -1,5 +1,4 @@
 """Standalone process for the renter sale bot."""
-import _layout  # noqa: F401  reorg: topic dirs on sys.path
 import logging
 from logging.handlers import RotatingFileHandler
 import os
@@ -51,10 +50,10 @@ def main(environ=None, base_dir=None):
         log.warning("RENTER_BOT_TOKEN or renter_token.txt is missing (or equals TELEGRAM_BOT_TOKEN)")
         return 0
     import importlib
-    feat_renter = importlib.import_module("feat_renter")
+    feat_renter = importlib.import_module("renter.feat_renter")
     _configure_logging(environ, base_dir)
     lock = _single_instance_lock(environ)
-    import tg_safe
+    from tgkit import tg_safe
     tg_safe.install()  # STALEQ: late button presses must not drop the action
     try:
         feat_renter.build_application(token).run_polling()

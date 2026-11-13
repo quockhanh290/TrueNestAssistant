@@ -914,7 +914,7 @@ def _fill_soft_wants(conn, row):
         return
     keys = ("want_amenities", "want_views", "want_lease_type", "needs_foreigner_ok", "needs_ev", "lease_months")
     if not any(fields.get(k) for k in keys) and not (fields.get("move_in") or fields.get("move_in_date")):
-        import client_request
+        from broker_clients import client_request
         fields = {**fields, **client_request.parse_client_request(row[2] or "")}
     move_in = fields.get("move_in") or fields.get("move_in_date")
     # RUIFIX10 1: the values written straight into the row must be storable; check them, do not catch sqlite errors.

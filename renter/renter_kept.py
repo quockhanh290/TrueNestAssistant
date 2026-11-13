@@ -4,19 +4,16 @@ The list is computed when read, never copied: every home the renter ticked for t
 the homes she marked "not liked" after a viewing (S9). Homes no longer for rent are kept and marked gone. The bot
 buttons, the /my block and the mini app page all call the functions below.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import json
 from contextlib import closing
 
 from db.core import connect, _now
 from db import renter
-import listing_photos
-import photos
-import renter_offers
-import renter_rules
-import renter_text
+from media import listing_photos
+from media import photos
+from renter import renter_offers
+from renter import renter_rules
+from renter import renter_text
 
 ENDED = ("closed", "expired")
 CHOICES = ("keep", "drop")

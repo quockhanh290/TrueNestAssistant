@@ -2,7 +2,7 @@
 import json
 from contextlib import closing
 from .core import connect, _now
-from post_template import DEFAULT_POST_SETTINGS, validate_post_settings
+from listings.post_template import DEFAULT_POST_SETTINGS, validate_post_settings
 
 def get_post_settings(broker_id, path=None):
     with closing(connect(path)) as conn:

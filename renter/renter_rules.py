@@ -1,7 +1,4 @@
 """Pure domain rules for the renter sale bot."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import datetime as dt
 import hashlib
 import json
@@ -9,12 +6,12 @@ import re
 from contextlib import closing
 from zoneinfo import ZoneInfo
 
-from client_request import parse_client_request
+from broker_clients.client_request import parse_client_request
 from db import client_rules, gate, matching, renter, settings
-import demand_ai
-import locations
-import schema
-from normalize import normalize_phone
+from ai import demand_ai
+from geo import locations
+from core import schema
+from intake.normalize import normalize_phone
 
 MINIAPP_EDIT_READY = True
 LANGS = ("vi", "en", "ru", "zh", "ko")
@@ -238,7 +235,7 @@ REQUIREMENT_FIELDS = EDIT_FIELDS
 
 
 def _edit_text(kind, lang, **slots):
-    import renter_text
+    from renter import renter_text
     return renter_text.get(kind, lang if lang in LANGS else "en", **slots)
 
 
@@ -453,7 +450,7 @@ def edit_page(row, now):
         kind: _edit_text(kind, language, n=0, min=0,
                          left=status["edits_left"], used=status["edits_used"],
                          days=days_left, field="")
-        for kind in __import__("renter_text").EDIT_KINDS
+        for kind in __import__("renter.renter_text", fromlist=["x"]).EDIT_KINDS
     }
     if status.get("unlimited"):
         texts["edit_edits_left"] = texts["edit_unlimited"]
@@ -689,7 +686,7 @@ def close_request_for(tg_id, rid, now):
         visits = conn.execute("SELECT broker_id,viewing_id,slot_at FROM renter_contact_intents"
                               " WHERE request_id=? AND status='booked' AND viewing_id IS NOT NULL AND slot_at>?",
                               (rid, stamp)).fetchall()
-    import write_core
+    from listings import write_core
     for visit in visits:
         write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin="renter")
         from db import send_queue

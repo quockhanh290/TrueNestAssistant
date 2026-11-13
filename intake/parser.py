@@ -3,18 +3,15 @@
 Extracts structured fields from free-form broker posts.
 Returns: {field: value} plus per-field confidence and missing critical fields.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import re
 import unicodedata
 
-import listing_codes
-from listing_codes import codes, match_field, pet_friendly_from_policy
+from listings import listing_codes
+from listings.listing_codes import codes, match_field, pet_friendly_from_policy
 
 # ---------------------------------------------------------------- constants
 
-import cities
+from geo import cities
 
 DISTRICTS = list(cities.district_priority())
 # common short forms brokers use
@@ -600,7 +597,7 @@ def _blocked_place_words():
 def parse_district(text, city=cities.DEFAULT_CITY):
     # One shared area guesser returns the matching (old-district) level.
     try:
-        import locations as _loc
+        from geo import locations as _loc
         hit = _loc.guess_area(text, city=city)
         if hit.get("district"):
             return hit["district"], "high"
@@ -665,7 +662,7 @@ def _stable_catalog_street(text, *, allow_bare_area=False, ambiguous_out=None):
     answered (DOANFIX R2); ``ambiguous_out`` (a list) receives (names, phrase as written).
     """
     try:
-        import locations as _loc
+        from geo import locations as _loc
         d = _loc._load()
         original = str(text or "")
         folded = _strip_accents(_norm(original))
@@ -767,7 +764,7 @@ def _stable_catalog_street(text, *, allow_bare_area=False, ambiguous_out=None):
 def _stable_area(text):
     """Resolve catalog areas without depending on Python hash iteration."""
     try:
-        import locations as _loc
+        from geo import locations as _loc
         # The catalog's normal ward ranking is deterministic; its only
         # unstable branch is the fallback that chooses one item from a set.
         guessed = _loc.guess_area(text)
@@ -809,7 +806,7 @@ def _pick_ambiguous_street(text, ambiguous):
     wards of its district) picks the nearest one within 6 km; otherwise the words as written, low."""
     names, phrase = ambiguous[0]
     try:
-        import map_geo
+        from geo import map_geo
         levels = _stable_area(text)
         catalog = map_geo.load_catalog()
         district = levels.get("district")
@@ -854,7 +851,7 @@ def parse_street(text):
             if hit:
                 folded_hit = _strip_accents(_norm(hit)).strip()
                 try:
-                    import locations as _loc
+                    from geo import locations as _loc
                     data = _loc._load()
                     hit_key = _loc._strip_road_prefix(_loc._norm(hit))
                     area_name = (hit_key in data.get("ward_by_norm", {})
@@ -893,7 +890,7 @@ def parse_street(text):
     # Searching every capitalized phrase in the whole post turns ordinary
     # phrases such as ``Bath House`` into a street.
     try:
-        import locations as _loc
+        from geo import locations as _loc
         hit = _stable_catalog_street(text, ambiguous_out=ambiguous)
         if not hit and ambiguous:
             return _pick_ambiguous_street(text, ambiguous)
@@ -955,7 +952,7 @@ def parse_building(text):
         return m.group(1), "high"
     # catalog first: names + aliases, accent-insensitive (Khanh's curated list)
     try:
-        import buildings as _bld
+        from geo import buildings as _bld
         entry = _bld.find_home_building(text)
         if entry:
             return entry["name"], "high"
@@ -989,7 +986,7 @@ def parse_building(text):
 def parse_building_entry(text):
     """Catalog entry for a building mention (for location auto-fill)."""
     try:
-        import buildings as _bld
+        from geo import buildings as _bld
         return _bld.find_home_building(text)
     except Exception:
         return None
@@ -1960,7 +1957,7 @@ def _parse_listing_uncached(text, photo_count=0):
     set_field("area_m2", area, c)
 
     try:
-        import locations as _loc
+        from geo import locations as _loc
         area_levels = _stable_area(text)
     except Exception:
         area_levels = {"district": None, "ward": None}
@@ -2610,7 +2607,7 @@ def parse_query(text, *, read_budget=False):
         f.pop("max_price", None)
         f.pop("budget_approx", None)
     if read_budget and f.get("min_price") is None and f.get("max_price") is None:
-        from client_request import read_budget as read_free_text_budget
+        from broker_clients.client_request import read_budget as read_free_text_budget
         budget = read_free_text_budget(text)
         if budget["min_price"] is not None:
             f["min_price"] = budget["min_price"]
@@ -2621,7 +2618,7 @@ def parse_query(text, *, read_budget=False):
 
     # RUIFIX7 A2: the "under 15m" ceiling lives in client_request (one rule for the renter and the broker).
     if f.get("max_price") is None:
-        from client_request import under_ceiling
+        from broker_clients.client_request import under_ceiling
         ceiling = under_ceiling(t)
         if ceiling is not None:
             f["max_price"] = ceiling

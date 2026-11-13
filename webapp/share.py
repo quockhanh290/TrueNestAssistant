@@ -6,9 +6,8 @@ attribution for commission tracking. One listing opens its detail view; two or
 more open a compact list, a detail view per listing and a comparison table,
 all inside the same page (views switch with history.pushState). Stdlib only.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import html
 import json
 import os
@@ -21,12 +20,12 @@ from collections import defaultdict, deque
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import db  # noqa: E402
-import market  # noqa: E402
-import locations  # noqa: E402
-import schema as master_schema  # noqa: E402
-from listing_address import format_listing_address  # noqa: E402
-from listing_labels import fields as listing_labels, value as listing_label  # noqa: E402
-from listing_codes import availability  # noqa: E402
+from geo import market  # noqa: E402
+from geo import locations  # noqa: E402
+from core import schema as master_schema  # noqa: E402
+from geo.listing_address import format_listing_address  # noqa: E402
+from listings.listing_labels import fields as listing_labels, value as listing_label  # noqa: E402
+from listings.listing_codes import availability  # noqa: E402
 from db import share as share_db  # noqa: E402
 from db import vntime  # noqa: E402
 from db import viewings as viewings_db  # noqa: E402
@@ -35,9 +34,9 @@ from db import deals as deals_db  # noqa: E402
 from db import viewing_bands  # noqa: E402
 from db.post_lang import fold_place_name  # noqa: E402
 from db.viewings import format_share_booking_lines, _share_date_text  # noqa: E402
-from listing_photos import list_entries, web_url  # noqa: E402
-import photos  # noqa: E402
-import map_service  # noqa: E402
+from media.listing_photos import list_entries, web_url  # noqa: E402
+from media import photos  # noqa: E402
+from geo import map_service  # noqa: E402
 from webapp import share_text
 NATIVE = share_text.NATIVE
 
@@ -1068,7 +1067,7 @@ def render_share_page(token, requested_lang=None):
         # so the page can offer the tenant another home.
         if row.get("status") not in ("submitted", "uncertain", "rented"):
             continue
-        import translate
+        from ai import translate
         localized = translate.listing_for_public_render(row, lang)
         facts.append(_facts(localized, len(facts) + 1, lang))
         facts[-1].update(_client_notes(row, client, lang))

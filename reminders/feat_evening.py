@@ -4,9 +4,6 @@ The 21h summary offers [Lam luon] / [De mai]. "Lam luon" lists each
 pending item as a button; tapping one marks it done and jumps straight
 into the relevant flow (feedback / price edit / client detail).
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import logging
 import html
 
@@ -14,10 +11,10 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
 import db
-import feat_clients
-import feat_listings
-import feat_viewings
-from utils import menu_button_keyboard, get_pronoun, webapp_url
+from broker_clients import feat_clients
+from listings import feat_listings
+from broker_clients import feat_viewings
+from core.utils import menu_button_keyboard, get_pronoun, webapp_url
 
 log = logging.getLogger("linh")
 

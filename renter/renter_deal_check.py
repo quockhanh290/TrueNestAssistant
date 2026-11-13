@@ -2,9 +2,6 @@
 
 Domain layer (no telegram): content and storage. The answer only goes to the renter's own record; the deal and its
 fee never change from it (owner 07/11 point 8)."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 from contextlib import closing
 import sqlite3
 
@@ -31,7 +28,7 @@ def record_answer(renter_tg, request_id, listing_id, answer, path=None):
                      " ON CONFLICT(request_id, listing_id) DO UPDATE SET answer=excluded.answer,"
                      " answered_at=excluded.answered_at", (request_id, listing_id, answer, answered_at))
         conn.commit()
-    import renter_followup
+    from renter import renter_followup
     renter_followup.append_deal_check(
         request_id, listing_id, answer, answered_at=answered_at, path=path)
     return {"request_id": request_id, "listing_id": listing_id, "answer": answer}

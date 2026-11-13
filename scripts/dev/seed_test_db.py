@@ -5,9 +5,8 @@ The source database is always opened read-only.
 """
 
 from __future__ import annotations
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..")))
-import _layout  # noqa: E402,F401
 
 import argparse
 from collections import Counter
@@ -159,10 +158,10 @@ def main(argv: list[str] | None = None) -> int:
     import db
     from db import listing_rules
     from db import migrate
-    import listing_ai
-    import parser as listing_parser
-    import write_core
-    from utils import content_hash_for_listing
+    from ai import listing_ai
+    from intake import parser as listing_parser
+    from listings import write_core
+    from core.utils import content_hash_for_listing
 
     rows = _read_sample(args.limit, args.seed)
     accepted, refused = _partition_posts(rows, listing_parser)

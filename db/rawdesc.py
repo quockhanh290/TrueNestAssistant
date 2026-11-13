@@ -61,8 +61,8 @@ def _is_place_name(group):
     if not value:
         return False
     try:
-        import offtopic
-        import cities
+        from moderation import offtopic
+        from geo import cities
         low = value.lower()
         for key, names in offtopic.LOCAL_DISTRICTS.items():
             if low == key.lower() or any(low == name.lower() for name in names):
@@ -72,7 +72,7 @@ def _is_place_name(group):
             return True
         if len(value.split()) < 2:
             return False
-        import parser as _parser
+        from intake import parser as _parser
         hit = _parser._stable_catalog_street(value, allow_bare_area=True)
         return bool(hit) and offtopic._fold(hit) == folded
     except Exception:  # pragma: no cover - a lookup failure keeps the bracket as a name (safe side)
@@ -624,7 +624,7 @@ _MACHINE_RX = {}
 def _machine_regex(code):
     rx = _MACHINE_RX.get(code)
     if rx is None:
-        import listing_codes
+        from listings import listing_codes
         rx = _MACHINE_RX[code] = [re.compile(r"(?<![a-z0-9])(?:" + p + r")(?![a-z0-9])")
                                   for p in listing_codes.ALIASES["amenities"][code]]
     return rx
@@ -648,7 +648,7 @@ def _machine_hit_ok(folded, start, end, code):
 
 def machine_features(source):
     """Fixed-label features read by the shared alias table. No AI, no translation, no free text."""
-    import listing_codes
+    from listings import listing_codes
     text = unicodedata.normalize("NFKC", source or "")
     folded = listing_codes._fold(text)
     found = {}
@@ -692,7 +692,7 @@ def machine_features(source):
 
 def source_text(raw_text):
     """The only text that goes to the AI: the post without phones, handles, links and emails."""
-    import translate
+    from ai import translate
     text = translate.strip_phone_numbers(raw_text or "")
     text = _EMAIL.sub("", text)
     text = _URL.sub("", text)
@@ -891,8 +891,8 @@ def draft_from_source(listing, *, door, path=None):
         raw = listing.get("raw_text") or ""
         if not os.environ.get("ANTHROPIC_API_KEY", "").strip():
             return {"ok": False, "kind": "no_key", "text": ""}
-        import ai_budget
-        import desc_ai
+        from ai import ai_budget
+        from ai import desc_ai
         with ai_budget.owner_context(listing.get("broker_id")):
             if ai_budget.blocked_reason(notify=True):
                 return {"ok": False, "kind": "cap", "text": ""}

@@ -1,17 +1,14 @@
 """Renter profile aggregation and erasure rules; no HTTP or Telegram imports."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 from contextlib import closing
 
 from db import renter, renter_ended
 from db.core import connect, _now
-import broker_review
-import renter_hub
-import renter_kept
-import renter_rules
-import renter_stock
-import renter_text
+from renter import broker_review
+from renter import renter_hub
+from renter import renter_kept
+from renter import renter_rules
+from renter import renter_stock
+from renter import renter_text
 
 
 def _stamp(value):

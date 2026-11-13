@@ -4,9 +4,8 @@ F6 dán bài mới lúc đang hỏi giá/sửa giá. Đặc tả: .coord/e2egap/
 Phần hạ tầng (dựng trạng thái, giả khởi động lại) nằm ở hàm phụ; mọi phép kiểm nằm trong thân F<n>.
 Ca chưa có quyết định chỉ ghi hiện trạng (qs).
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
-import _layout  # noqa: E402,F401
 import json
 import os
 import sqlite3
@@ -72,8 +71,8 @@ def _pending_rows(r):
 
 def _reborn(r, uid, clear_albums):
     """Khởi lại: tác vụ chết, (tuỳ chọn) RAM album trống, user_data qua vòng lưu/đọc, ctx mới."""
-    import state_persistence
-    import utils
+    from core import state_persistence
+    from core import utils
     r.bot.cancel_pending()
     if clear_albums:
         utils._media_groups.clear()
@@ -89,7 +88,7 @@ def _reborn(r, uid, clear_albums):
 
 
 def _restore_albums(r):
-    import feat_intake
+    from intake import feat_intake
     r.bot.run(feat_intake.restore_pending_albums(r.bot.ctx(0).bot, r.bot.ctx))
     r.bot.advance(5)
     r.bot.drain()
@@ -165,7 +164,7 @@ URL_RE = re.compile(r"https?://\S+")
 @contextmanager
 def _photo_boundary():
     """Giả đúng một ranh: getFile + tải ảnh Telegram; ảnh khác nhau theo file_id."""
-    import photos
+    from media import photos
 
     def fake_path(file_id, *_a, **_k):
         return f"photos/{file_id}.jpg"
@@ -412,7 +411,7 @@ def F1(sim):
 # ------------------------------------------------------------------ F4
 def F4(sim):
     """F4  Khởi động lại khi album đang gom: crash giữa album, bản ghi quá 24 giờ, tắt mềm."""
-    import feat_intake
+    from intake import feat_intake
     import graceful_stop
     r = _rig(sim, 880604)
     ck = r.ck

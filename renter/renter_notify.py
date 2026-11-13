@@ -1,7 +1,4 @@
 """Pure planning of renter-bound notifications; no transport imports."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import datetime as dt
 import json
 import uuid
@@ -10,10 +7,10 @@ from zoneinfo import ZoneInfo
 
 from db.core import connect, _now
 from db import renter
-import renter_offers
-import broker_review
-import renter_kept
-import renter_prep
+from renter import renter_offers
+from renter import broker_review
+from renter import renter_kept
+from renter import renter_prep
 
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 
@@ -109,8 +106,8 @@ def plan(now, path=None):
                                  {"expired": bool(expired_now)}, now, next_try_at=quiet_until(now))
                 elif status == "expired":
                     made += _add(conn, request, "notice:expired", "1", {}, now)
-                import renter_debrief
-                import renter_followup
+                from renter import renter_debrief
+                from renter import renter_followup
                 renter_debrief.close_due(conn, request["id"], now)
                 made += renter_followup.plan_followups(conn, request, now)
                 continue
@@ -146,7 +143,7 @@ def plan(now, path=None):
                 if sent and not answered and now >= float(sent["sent_at"]) + 86400:
                     made += _add(conn, request, "notice:debrief_remind", intent["viewing_id"], payload, now)
             if booked:
-                import renter_debrief
+                from renter import renter_debrief
                 had_done = conn.execute(
                     "SELECT 1 FROM renter_notice_log WHERE request_id=? AND kind='notice:debrief_done'",
                     (request["id"],)).fetchone()
@@ -156,7 +153,7 @@ def plan(now, path=None):
                     made += int(bool(added or (not had_done and conn.execute(
                         "SELECT 1 FROM renter_notice_log WHERE request_id=? AND kind='notice:debrief_done'",
                          (request["id"],)).fetchone())))
-            import renter_followup
+            from renter import renter_followup
             made += renter_followup.plan_followups(conn, request, now)
             match_ids = json.loads(request["match_request_ids"] or "[]")
             if status in ("open", "proposed") and match_ids:
@@ -261,7 +258,7 @@ def _still_due(conn, row, request, now):
     if request["status"] in ("closed", "expired") and kind not in ENDED_KINDS:
         return False
     if kind in ("notice:followup_remind", "notice:followup_movein", DEAL_CHECK_KIND):
-        import renter_followup
+        from renter import renter_followup
         if not renter_followup.notice_still_due(conn, row, request):
             return False
     if kind == "notice:no_offer":
@@ -356,7 +353,7 @@ def _still_due(conn, row, request, now):
         if not broker_review.due(conn, json.loads(row["payload"] or "{}").get("viewing_id"), now):
             return False
     if kind == "notice:debrief_done":
-        import renter_debrief
+        from renter import renter_debrief
         if not renter_debrief.finished(conn, row["request_id"], now):
             return False
     return True
@@ -412,7 +409,7 @@ def outbox_batch(now, path=None):
                              (now, row["id"]))
                 continue
             if row["kind"] in ("notice:followup_remind", "notice:followup_movein", DEAL_CHECK_KIND):
-                import renter_followup
+                from renter import renter_followup
                 listing_id = json.loads(row["payload"] or "{}").get("listing_id")
                 key = (row["request_id"], str(listing_id))
                 if listing_id and (key in progress_sent or renter_followup.asked_today(

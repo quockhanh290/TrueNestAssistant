@@ -5,9 +5,6 @@ small aggregate store written by the builder; no listing identity or text is
 copied into that store.
 """
 from __future__ import annotations
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 
 import datetime as dt
 import json
@@ -22,7 +19,7 @@ from pathlib import Path
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
-import cities
+from geo import cities
 
 
 MIN_N = 10
@@ -467,7 +464,7 @@ def area_price_line(parsed_fields, lang, kind="market_line", path=None):
     cell = area_cell(parsed_fields, path=path)
     if not cell:
         return None
-    import renter_text
+    from renter import renter_text
 
     def money(value):
         return renter_text.money(round(value / 100_000) / 10, lang, short=True)
@@ -483,13 +480,13 @@ def card_line(parsed_fields, lang, path=None):
     line = area_price_line(parsed_fields, lang, path=path)
     if line:
         return line
-    import renter_text
+    from renter import renter_text
     return renter_text.get("market_none", lang)
 
 
 def home_position(cells, price_vnd, district, bedrooms, lang, property_type=None):
     """S6: {"state", "pct", "text"} for one home against its cell; unknown + "not enough price data" without a cell."""
-    import renter_text
+    from renter import renter_text
     cell = cell_for_home(cells, district, bedrooms, property_type)
     position = price_position(price_vnd, cell["median"] if cell else None)
     if position["state"] == "unknown":

@@ -1,7 +1,4 @@
 """Listing management: list, detail, filters, edit, delete, photos, query."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import asyncio
 import html
 import logging
@@ -11,21 +8,21 @@ import time
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
 from telegram.ext import ContextTypes
 
-import cities
-import config
+from geo import cities
+from core import config
 import db
 import db.money as money
 import db.listing_rules as listing_rules
 import db.deals as deals
 from db.gate import usable_listing
-import write_core
-import photo_rules
-import listing_photos
-import parser as listing_parser
-from normalize import normalize_phone
-from listing_labels import fields as listing_labels
+from listings import write_core
+from media import photo_rules
+from media import listing_photos
+from intake import parser as listing_parser
+from intake.normalize import normalize_phone
+from listings.listing_labels import fields as listing_labels
 
-from utils import (
+from core.utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
@@ -154,7 +151,7 @@ async def _handle_query(update, ctx, uid, text):
     lines = [f"<b>🔍 Kết quả ({html.escape(desc)}):</b>"]
     kb = []
     from telegram import WebAppInfo
-    from utils import webapp_url
+    from core.utils import webapp_url
     for i, l in enumerate(items, start=1):
         lines.append(f"{i}. {html.escape(listing_line(l))}")
         kb.append([
@@ -229,7 +226,7 @@ async def _apply_rented(update: Update, ctx: ContextTypes.DEFAULT_TYPE, listing_
     if offer:
         text += "\n\n📝 Ghi deal để tính hoa hồng nhé?"
     await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup(buttons))
-    import feat_rented_by      # DEAL30 D7
+    from listings import feat_rented_by      # DEAL30 D7
     await feat_rented_by.ask_after_rented(getattr(ctx, "bot", None), q.from_user.id, listing_id, result.get("kind"))
 
 
@@ -528,7 +525,7 @@ async def set_status_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await natural_delay(update)
     await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
     if new_status == "rented":
-        import feat_rented_by      # DEAL30 D7: "is it {renter}?" when a TrueNest renter had this home
+        from listings import feat_rented_by      # DEAL30 D7: "is it {renter}?" when a TrueNest renter had this home
         await feat_rented_by.ask_after_rented(getattr(ctx, "bot", None), q.from_user.id, listing_id, result.get("kind"))
 
 
@@ -835,8 +832,8 @@ async def _commit_addphotos(uid, chat_id, ctx):
     if result["kind"] == "not_found":
         return
     try:
-        import feat_intake  # lazy: avoid cycle
-        import photos as _photos  # lazy: avoid cycle
+        from intake import feat_intake  # lazy: avoid cycle
+        from media import photos as _photos  # lazy: avoid cycle
         token = getattr(config, "BOT_TOKEN", "")
         if token:
             added_entries = listing_photos.list_entries(
@@ -868,7 +865,7 @@ async def _commit_addphotos(uid, chat_id, ctx):
 
 async def cmd_cancel_addphoto(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """/huy — cancel whatever step is waiting for this user's input."""
-    import feat_intake  # lazy: avoid cycle
+    from intake import feat_intake  # lazy: avoid cycle
     uid = update.effective_user.id
     cancelled_collection = False
     for key, entry in list(_media_groups.items()):
@@ -1017,7 +1014,7 @@ def _edit_current_text(l, field):
         label = {"full": "Full", "basic": "Cơ bản", "empty": "Trống"}.get(v, v)
         return f"Nội thất hiện tại: {label}." if v else "Hiện chưa ghi nội thất."
     if field in CODE_EDIT_FIELDS:
-        from listing_codes import label
+        from listings.listing_codes import label
         value = p.get(field)
         return (f"Hiện tại: {label(field, value)}."
                 if value else "Hiện chưa ghi thông tin này.")
@@ -1094,7 +1091,7 @@ async def _prompt_edit_field(q, listing_id, field, page, filt, ctx):
                 callback_data=f"editval:{listing_id}:furnishing:empty:{page}:{filt}"),
         ])
     elif field in CODE_EDIT_FIELDS:
-        from listing_codes import options
+        from listings.listing_codes import options
         chips = [InlineKeyboardButton(
             item["label"],
             callback_data=(f"editval:{listing_id}:{field}:{item['code']}:{page}:{filt}"),
@@ -1234,7 +1231,7 @@ def _validate_edit(field, text, broker_id=None):
             return None, f"{Pn} chọn loại nhà giúp em nhé?"
         return t, None
     if field == "pet_policy":
-        from listing_codes import codes
+        from listings.listing_codes import codes
         import unicodedata
         folded = "".join(c for c in unicodedata.normalize("NFD", t)
                          if unicodedata.category(c) != "Mn")
@@ -1298,7 +1295,7 @@ def _edit_confirm_text(field, value, old_value=None):
         return ("Em cập nhật: cho nuôi pet rồi nhé ✓"
                 if value else "Em cập nhật: không nuôi pet rồi nhé ✓")
     if field in CODE_EDIT_FIELDS:
-        from listing_codes import label
+        from listings.listing_codes import label
         return f"Em cập nhật: {label(field, value)} rồi nhé ✓"
     return "Em cập nhật rồi nhé ✓"
 
@@ -1326,7 +1323,7 @@ async def _finish_edit(update_or_q, ctx, listing_id, field, value, page, filt,
         if not result["ok"]:
             raise db.FieldError(field, "required" if result["kind"] == "missing_info" else "unknown_field")
     except db.FieldError as exc:
-        from feat_intake import bot_field_error_message
+        from intake.feat_intake import bot_field_error_message
         message = bot_field_error_message(exc, value)
         if via_callback:
             await update_or_q.edit_message_text(message,
@@ -1471,12 +1468,12 @@ async def edit_value_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         (awaiting or {}).get("field")]
     if (awaiting and awaiting.get("listing_id") == c["lid"] and
             c["field"] in (set(prompt_fields) | planned | set(answered_for_listing))):
-        import feat_intake
+        from intake import feat_intake
         # A stale tap from an already completed question is harmless.  It must
         # still be consumed as an intake callback, never fall through to the
         # listing-management card.
         current = db.get_listing(c["lid"]) or {}
-        from write_core import _critical_missing
+        from listings.write_core import _critical_missing
         if c["field"] not in _critical_missing(current):
             await q.answer("Trường này đã được trả lời rồi ạ.")
             return

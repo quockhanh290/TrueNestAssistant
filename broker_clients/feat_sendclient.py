@@ -6,9 +6,6 @@ Flow:
   Step 3: follow-up — which unit did the client pick?
   Step 4: broker types viewing datetime (VN natural) -> viewing created
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import asyncio
 import contextvars
 import datetime
@@ -20,15 +17,15 @@ import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.error import TelegramError
-from keyboard_policy import cap_rows
+from tgkit.keyboard_policy import cap_rows
 from telegram.ext import ContextTypes
 
-import config
+from core import config
 import db
-import photo_rules
+from media import photo_rules
 import db.send_rules as send_rules
 import db.send_message as send_message
-import feat_premium
+from account import feat_premium
 from db.send_message import (
     _fmt_price_lang as _send_fmt_price_lang,
     _br_label as _send_br_label,
@@ -40,17 +37,17 @@ from db.send_message import (
 import db.matching as matching
 from db import vntime
 
-from utils import (
+from core.utils import (
     menu_button_keyboard, CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     get_pronoun, natural_delay, fmt_price, listing_line,
 )
 
-from feat_write import (
+from listings.feat_write import (
     PTYPE_VI, PTYPE_EN, PTYPE_KO, PTYPE_ZH, PTYPE_RU,
     FURN_VI, FURN_EN, FURN_KO, FURN_ZH, FURN_RU,
 )
-from feat_clients import client_html, require_owned_client
-from utils import webapp_url
+from broker_clients.feat_clients import client_html, require_owned_client
+from core.utils import webapp_url
 
 log = logging.getLogger("linh")
 
@@ -862,7 +859,7 @@ async def handle_s2c_datetime(update, ctx, s2c, text):
             f"Giờ này đã qua rồi ạ 😅 {get_pronoun(uid).capitalize()} chọn giờ khác nhé!")
         return True
     ctx.user_data.pop("send2client", None)
-    import write_core
+    from listings import write_core
     booked = write_core.schedule_viewing(uid, client_id=client_id,
                                          client_name=c.get("name") or "",
                                          listing_ids=[listing_id], scheduled_at=ts)

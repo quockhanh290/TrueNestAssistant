@@ -56,9 +56,6 @@ FLOW C — DEAL PLATFORM FEE (20% commission)
 All callbacks registered in bot.py on_callback_query router.
 All DB functions verified in db/ package (brokers.py, deals.py, notify.py).
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import html
 import logging
 import time
@@ -66,12 +63,12 @@ import time
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
-import config
+from core import config
 import db
 import db.listing_rules as listing_rules
 from db import vntime
 from db.deal_source import deal_fee_vnd, fee_rate_of
-from utils import menu_button_keyboard, fmt_price, get_pronoun
+from core.utils import menu_button_keyboard, fmt_price, get_pronoun
 
 log = logging.getLogger("linh")
 
@@ -183,7 +180,7 @@ async def receipt_no_cb(update, ctx):
         await q.edit_message_text("Ok ạ.", reply_markup=menu_button_keyboard())
         return
     # Re-run the normal single-photo path with the stashed file_id.
-    from feat_intake import _handle_single_photo  # lazy: avoid cycle
+    from intake.feat_intake import _handle_single_photo  # lazy: avoid cycle
     fake_msg = q.message  # has .chat for chat_id
     await q.edit_message_text("Ok, em xử lý như ảnh tin đăng nhé 📸")
     # Callback updates have no ``message``.  Re-entry needs the callback's

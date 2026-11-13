@@ -1,7 +1,4 @@
 """Transport and final eligibility checks for renter notices."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import datetime as dt
 import json
 from zoneinfo import ZoneInfo
@@ -9,11 +6,11 @@ from zoneinfo import ZoneInfo
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 from db.core import _now
-import renter_notify
-import renter_kept
-import renter_prep
-import renter_text
-from utils import webapp_url
+from renter import renter_notify
+from renter import renter_kept
+from renter import renter_prep
+from renter import renter_text
+from core.utils import webapp_url
 
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 def _at(value):
@@ -54,22 +51,22 @@ def _content(row, request):
         return content["body"], _prep_buttons(
             request["id"], lang, questions=kind == renter_prep.EVENING_KIND)
     if kind == renter_kept.KEEP_ASK_KIND:
-        from feat_renter import keep_ask_content
+        from renter.feat_renter import keep_ask_content
         body, markup = keep_ask_content(request["id"], lang)
         if payload.get("expired"):
             body = renter_text.get("notice_expired", lang) + "\n\n" + body
         return body, markup
     if kind == "notice:debrief_ask":
-        from feat_renter import debrief_ask_content
+        from renter.feat_renter import debrief_ask_content
         return debrief_ask_content(
             request["renter_telegram_id"], request["id"], payload.get("viewing_id"), lang, _now())
     if kind == renter_notify.REVIEW_ASK_KIND:
-        from feat_renter import review_ask_content
+        from renter.feat_renter import review_ask_content
         return review_ask_content(
             request["renter_telegram_id"], request["id"], payload.get("viewing_id"), lang, _now())
     if kind in ("notice:followup_remind", "notice:followup_movein"):
         from db import renter
-        from feat_renter import followup_content
+        from renter.feat_renter import followup_content
         listing_id = str(payload.get("listing_id") or "")
         home_key = renter.offer_code(request["id"], "home", listing_id)
         stage = "progress" if kind == "notice:followup_remind" else "moved"
@@ -78,7 +75,7 @@ def _content(row, request):
             source="t4" if stage == "progress" else "t5", debrief=False)
     if kind == "notice:deal_check":
         # DEAL30 D8: one neutral question; the buttons carry only the home and the renter's own answer
-        import renter_deal_check
+        from renter import renter_deal_check
         from db import renter
         listing_id = payload.get("listing_id") or ""
         tail = request["id"][3:] if request["id"].startswith("rr:") else request["id"]
@@ -99,7 +96,7 @@ def _content(row, request):
         return renter_text.get("debrief_remind", lang, broker=broker_name, date=date), _button(
             renter_text.get("debrief_reply", lang), "/debrief/" + request["id"])
     if kind == "notice:debrief_done":
-        import renter_debrief
+        from renter import renter_debrief
         state = renter_debrief.page(request["renter_telegram_id"], request["id"], _now())
         lines = [item["text"] for item in ((state or {}).get("summary") or [])]
         body = renter_text.get("debrief_done", lang) + (("\n" + "\n".join(lines)) if lines else "")
@@ -117,7 +114,7 @@ def _content(row, request):
                 _round_full_buttons(request["id"], lang))
     if kind == "notice:no_offer":
         # KHO 05/11: one message; with matching homes in the stock it carries the area price line and the stock button.
-        import renter_stock
+        from renter import renter_stock
         from db import renter as renter_db
         body, label, path = renter_stock.no_offer_message(renter_db.get_request(request["id"]) or request, lang)
         return body, _button(renter_text.get(label, lang), path)

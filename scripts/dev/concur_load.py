@@ -20,9 +20,8 @@ T_done = tin cuoi cua buoc (tin dich: S1 hoi gia, S2 the cfm, S3 danh sach, S4 b
 Dung:  python scripts/dev/concur_load.py --n 10 --rep 1          (mot lan do, ghi JSON)
        python scripts/dev/concur_load.py --all                    (10/50/100 x 2 lan, kiem may ranh, bang)
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..")))
-import _layout  # noqa: E402,F401
 import argparse, asyncio, collections, json, logging, os, random, re, socket, sqlite3, statistics, subprocess, sys, threading, time, urllib.request
 from pathlib import Path
 
@@ -127,7 +126,12 @@ logging.getLogger().addHandler(H()); logging.getLogger().setLevel(logging.INFO)
 from telegram import Update
 from telegram.ext import Application
 from telegram.request import BaseRequest
-import config, db, bot, utils, listing_ai, photos
+from core import config
+import db
+import bot
+from core import utils
+from ai import listing_ai
+from media import photos
 
 assert os.path.abspath(config.DB_PATH) == os.path.abspath(DBP), (config.DB_PATH, DBP)
 

@@ -1,7 +1,4 @@
 """Shared storage and signed-proxy rules for Telegram listing photos."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import asyncio
 import base64
 import hashlib
@@ -12,8 +9,8 @@ import os
 import time
 
 import db
-import listing_photos
-import photos
+from media import listing_photos
+from media import photos
 
 
 log = logging.getLogger("linh")
@@ -129,7 +126,7 @@ async def store_new_photos(listing_id, bot_token, *, entry_ids=None,
 
 async def _notice_duplicate_after_hashes(listing_id):
     try:
-        import review_queue
+        from intake import review_queue
         listing = db.get_listing(listing_id)
         if listing:
             await review_queue.notice_and_notify(listing["broker_id"], listing_id)

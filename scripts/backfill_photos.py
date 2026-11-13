@@ -2,9 +2,8 @@
 
 Runs in dry-run mode unless ``--apply`` is explicitly supplied.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import argparse
 import os
 import sys
@@ -13,10 +12,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-import config
+from core import config
 import db
-import photos
-from listing_photos import list_entries, set_web_url
+from media import photos
+from media.listing_photos import list_entries, set_web_url
 
 
 def listings_needing_backfill(path=None):

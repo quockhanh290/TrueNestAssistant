@@ -56,7 +56,7 @@ def _clean_strings(values):
 
 def public_source_content(listing):
     """Return all broker-authored public text translated in one AI call."""
-    from listing_codes import CODE_TABLE
+    from listings.listing_codes import CODE_TABLE
     parsed = (listing or {}).get("parsed") or {}
     known_amenities = CODE_TABLE.get("amenities", {})
     from .descsrc import clean_public_text

@@ -3,9 +3,6 @@
 Khanh 2026-10-16: bot must proactively notify brokers when needed —
 matching leads, quality drops, trial expiry, new bookings.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import logging
 import html
 import sqlite3
@@ -16,7 +13,7 @@ from telegram.ext import ContextTypes
 import db
 import db.listing_rules as listing_rules
 from db.viewings import format_share_booking_lines
-from utils import get_pronoun, webapp_url
+from core.utils import get_pronoun, webapp_url
 
 log = logging.getLogger("linh")
 
@@ -239,7 +236,7 @@ async def notify_new_booking(ctx, broker_id, booking):
     try:
         import datetime as _dt
         from db import viewing_bands, vntime
-        from feat_viewings import band_hour_rows
+        from broker_clients.feat_viewings import band_hour_rows
         pending = db.get_viewing(vid) if vid else None
         band = (pending or {}).get("preferred_band")
         if band in viewing_bands.BANDS:
@@ -338,7 +335,7 @@ async def notify_false_refresh(ctx, broker_id, listing_title, old_score,
     7-day propose cooldown.
     """
     import html
-    from utils import broker_profile_score  # noqa: E402
+    from core.utils import broker_profile_score  # noqa: E402
     _ = broker_profile_score  # referenced for clarity; scores passed in
     if false_count >= db.FALSE_REFRESH_BAN_COUNT:
         tail = (f"🚫 {get_pronoun(broker_id).capitalize()} đã bị hạn chế quyền đề xuất trong 7 ngày.")
@@ -366,7 +363,7 @@ async def penalize_false_refresh(ctx, listing_id):
     Returns the penalty dict from db.flag_false_refresh, or None.
     Intended callers: dedup flow, client feedback handler, admin check.
     """
-    from utils import broker_profile_score  # noqa: E402
+    from core.utils import broker_profile_score  # noqa: E402
     lst = db.get_listing(listing_id)
     if not lst:
         return None
@@ -389,7 +386,7 @@ async def penalize_false_amenity(ctx, listing_id):
     Same penalty track as false refresh: -10đ per incident, 7-day propose
     ban at 3 strikes. (Khanh 2026-10-16: punish score gaming.)
     """
-    from utils import broker_profile_score  # noqa: E402
+    from core.utils import broker_profile_score  # noqa: E402
     lst = db.get_listing(listing_id)
     if not lst:
         return None

@@ -1,7 +1,4 @@
 """Shared reminder sender and five-minute dispatcher."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import argparse
 import asyncio
 import datetime as dt
@@ -17,10 +14,10 @@ from db import remind_budget
 from db import viewings
 from db import premium
 
-import feat_remind_viewings
-import feat_remind_digests
-import feat_remind_backlog
-from utils import get_pronoun
+from reminders import feat_remind_viewings
+from reminders import feat_remind_digests
+from reminders import feat_remind_backlog
+from core.utils import get_pronoun
 
 log = logging.getLogger("linh")
 

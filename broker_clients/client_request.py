@@ -1,7 +1,4 @@
 """Read free-form renter requests without changing the broker query parser."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import json
 import re
 import unicodedata
@@ -9,9 +6,9 @@ import calendar
 import datetime as dt
 from pathlib import Path
 
-import locations
-import cities
-import config
+from geo import locations
+from geo import cities
+from core import config
 from db import vntime
 
 MIN_MONTHLY_BUDGET = 1_000_000
@@ -136,7 +133,7 @@ def _bedrooms(t):
     # avoids letting incidental "studio photos" lower an explicit requirement.
     studio_alt = re.search(r"\bstudio\b(?:\s*(?:or|hoac|hay|/|,|-|is also fine|cung duoc|deu duoc)\s*(?:a|an|one|can ho|apartment|the)?\s*){1,3}(" + NUMBER_WORD + r")\s*" + BED_UNIT +
                           r"|(" + NUMBER_WORD + r")\s*" + BED_UNIT + r"(?:\s*(?:or|hoac|hay|/|,|-|is also fine|cung duoc|deu duoc)\s*(?:a|an|one|can ho|apartment|the)?\s*){1,3}\bstudio\b", t)
-    from parser import studio_negated
+    from intake.parser import studio_negated
     studio_is_negated = studio_negated(t)
     if studio_alt and not studio_is_negated:
         options.append(0)
@@ -847,7 +844,7 @@ def _property_types(t):
             if name=="room" and (re.search(ROOM_COMPOUNDS,window) or re.search(r"(?:living|bath)\s+$|(?:\d+|one|two|three|four|five)\s*-?\s+$",t[max(0,m.start()-16):m.start()]) or re.match(r"\s*(?:apartment|flat|place|with|and)\b|\s+ngu\b",t[m.end():])): continue
             before=t[max(0,m.start()-32):m.start()]
             negated=_negated(t,m.start()) or bool(re.search(r"(?:do\s+not\s+(?:take|want)|not\s+looking\s+for|do\s+not\s+send)\s+(?:(?:a|an|the)\s+)?$",before))
-            if name == "studio" and __import__("parser").studio_negated(t):
+            if name == "studio" and __import__("intake.parser", fromlist=["x"]).studio_negated(t):
                 negated = True
             subkind = name == "apartment" and bool(re.search(r"\b(?:hotel|serviced)\s+apartments?\b|\bcan ho\s+khach san\b", t[max(0, m.start()-24):m.end()+24]))
             if negated and subkind: continue

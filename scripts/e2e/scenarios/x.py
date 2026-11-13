@@ -9,9 +9,8 @@ lives inside the code's own function.
 Chưa kiểm (cần Chromium): hiển thị trang /v2/xbroker/<id>, nút "Đề xuất ngay" mở
 đúng trang trong Telegram thật.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
-import _layout  # noqa: E402,F401
 import json
 import re
 import sqlite3
@@ -19,9 +18,9 @@ from contextlib import ExitStack
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import config
+from core import config
 import db
-import locations
+from geo import locations
 from scripts.e2e.scenario_support import call, counters, truenest_debt_deal
 from scripts.e2e.scenarios.r import Checks, Env
 
@@ -93,7 +92,7 @@ def post_request(w, cid=None):
 def group_reply(w, uid, mr):
     from scripts.e2e.fake_telegram import FakeMessage, MessageUpdate
     from mt_harness import FakeChat, FakeUser
-    import feat_match
+    from broker_clients import feat_match
     msg = FakeMessage(w.sim.bot, FakeChat(GROUP), FakeUser(uid), text="Em có căn phù hợp")
     msg.reply_to_message = SimpleNamespace(message_id=mr["group_message_id"])
     return call(feat_match.on_group_reply(MessageUpdate(msg), w.sim.bot.ctx(uid)))
@@ -101,7 +100,7 @@ def group_reply(w, uid, mr):
 
 def tick(w, minutes=0):
     """Advance the fake clock then run the real bot job: expiry release + outbox push."""
-    import feat_match
+    from broker_clients import feat_match
     if minutes:
         w.sim.clock.advance(minutes=minutes)
     start = len(w.sim.bot.outbox)

@@ -114,6 +114,13 @@ def strip_header(path, text):
                 log('HEADER', path, 'go import _layout')
             i += 1
             continue
+        if RX_L1.match(l) and i + 1 < len(lines) and RX_L2.match(lines[i + 1]):
+            # header chi con 2 dong (da go import _layout): chi doi chu thich cho dung ban chat
+            out.append(re.sub(r'#.*?(\r?)$', r'# repo root on sys.path when run as a script\1', l))
+            changed = True
+            log('HEADER', path, 'doi chu thich 2 dong root-path')
+            i += 1
+            continue
         out.append(l)
         i += 1
     return '\n'.join(out), changed
@@ -339,6 +346,37 @@ def process(path, text):
     return out
 
 
+# Sua tay co ly do (ten module nam trong bien/tuple nen khong the doi theo ngu canh AST):
+#   (tep, regex, thay, ly do). Chay sau khi sua tu dong; idempotent (neu da sua thi khong con khop).
+MANUAL = [
+    ('tests/acceptance/clientbot/test_cb1.py',
+     r'(for name in \("renter_text", "renter_rules", "demand_ai"\):\s+)prod\(name\)',
+     r'\1prod(("ai." if name == "demand_ai" else "renter.") + name)',
+     'ten module di qua bien name vao prod() -> importlib.import_module'),
+    ('tests/acceptance/clientbot/test_cb1.py',
+     r'for name in \("renter_text", "renter_rules", "feat_renter"\):',
+     'for name in ("renter.renter_text", "renter.renter_rules", "renter.feat_renter"):',
+     'khoa sys.modules[name] phai la ten co goi package'),
+    ('tests/acceptance/clientbot/test_cb1.py',
+     r'for name in \("renter_rules", "feat_renter"\):',
+     'for name in ("renter.renter_rules", "renter.feat_renter"):',
+     'khoa sys.modules[name] phai la ten co goi package'),
+]
+
+
+def do_manual():
+    for path, rx, rep, why in MANUAL:
+        if not os.path.exists(path):
+            continue
+        t = read(path)
+        n, k = re.subn(rx, rep, t)
+        if k:
+            write(path, n)
+            if path not in TOUCHED:
+                TOUCHED.append(path)
+            log('MANUAL', path, f'{k} cho: {why}')
+
+
 def do_files(tests):
     for p in walk_py(tests):
         t = read(p)
@@ -389,6 +427,7 @@ if __name__ == '__main__':
         do_files(False)
     if PHASE in ('tests', 'all'):
         do_files(True)
+        do_manual()
     if PHASE in ('layout', 'all'):
         do_layout()
     from collections import Counter
@@ -404,4 +443,5 @@ if __name__ == '__main__':
         if AMBIG:
             open(f'.coord/reorg/ambiguous{sfx}.txt', 'w', encoding='utf-8').write('\n'.join(AMBIG) + '\n')
         if PHASE in ('tests', 'all'):
-            open('.coord/reorg/tests_touched.txt', 'w', encoding='utf-8').write('\n'.join(sorted(t for t in TOUCHED if t.startswith('tests/'))) + '\n')
+            prev = set(l.strip() for l in open('.coord/reorg/tests_touched.txt', encoding='utf-8')) if os.path.exists('.coord/reorg/tests_touched.txt') else set()
+            open('.coord/reorg/tests_touched.txt', 'w', encoding='utf-8').write('\n'.join(sorted((prev | {t for t in TOUCHED if t.startswith('tests/')}) - {''})) + '\n')

@@ -1,7 +1,4 @@
 """Daily R3 morning, R4 midday and R5 evening digest reminders."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import datetime as dt
 import html
 import json
@@ -12,9 +9,9 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 import db
 from db import remind_digests, remindlog, remind_budget, vntime
 import db.today as today
-import feat_remind_backlog
-from utils import get_pronoun
-from utils import webapp_url
+from reminders import feat_remind_backlog
+from core.utils import get_pronoun
+from core.utils import webapp_url
 
 
 def _bounds(now):
@@ -54,7 +51,7 @@ def _feedback(viewing):
 
 
 def _with_off(rows):
-    from feat_reminders import off_button
+    from reminders.feat_reminders import off_button
     rows.append([off_button("notify_digest")])
     return InlineKeyboardMarkup(rows)
 

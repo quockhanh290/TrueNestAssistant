@@ -2,8 +2,8 @@
 from urllib.parse import urlparse
 import re
 
-import post_template
-import ru_plural
+from listings import post_template
+from core import ru_plural
 
 LANGS = ("vi", "en", "ko", "zh", "ru")
 VI_MAIN_LABEL = "🔗 Xem ảnh và chi tiết:"
@@ -260,7 +260,7 @@ def _listing_brief(l, lang="vi"):
         lines.append("   " + ", ".join(det))
     hls = p.get("highlights") or []
     if hls:
-        from highlight_i18n import translate_highlight
+        from core.highlight_i18n import translate_highlight
         stored = {}
         if l.get("id"):
             from .translations import stored_highlight_map

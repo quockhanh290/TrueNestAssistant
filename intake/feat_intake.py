@@ -1,9 +1,6 @@
 """Listing intake: collection buffer, parsing, confirmation, missing fields."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import asyncio
-import cities
+from geo import cities
 import html
 import inspect
 import json
@@ -21,28 +18,28 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto
 from telegram.error import NetworkError, TimedOut
 from telegram.ext import ContextTypes
 
-import config
+from core import config
 import db
 import db.money as money
 import db.listing_rules as listing_rules
 import db.paste_drafts as paste_drafts
 import db.pending_albums as pending_albums
 from db.paste_drafts import buffer_ready
-import feat_premium
-import write_core
-import parser as listing_parser
-import photo_budget
-import ai_budget
-import listing_ai
-import photo_rules
-import listing_photos
-import photo_store
-import review_queue
-from amenities import AMENITY_LABELS
-from normalize import normalize_phone
-from msg_shape import describe
+from account import feat_premium
+from listings import write_core
+from intake import parser as listing_parser
+from media import photo_budget
+from ai import ai_budget
+from ai import listing_ai
+from media import photo_rules
+from media import listing_photos
+from media import photo_store
+from intake import review_queue
+from listings.amenities import AMENITY_LABELS
+from intake.normalize import normalize_phone
+from tgkit.msg_shape import describe
 
-from utils import (
+from core.utils import (
     ChatRef,
     send_soft_signal,
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
@@ -1160,14 +1157,14 @@ async def send_intake_refusal(update, ctx, uid, text, reason, *, strike):
 async def maybe_offtopic_redirect(update, ctx, uid, text):
     """SEC3b: an off-topic text gets one fixed redirect (no AI), a strike only when it repeats.
     Returns True when the text was handled here."""
-    import broker_offtopic
-    from renter_rules import language_from_code
+    from moderation import broker_offtopic
+    from renter.renter_rules import language_from_code
     if not broker_offtopic.is_offtopic(text):
         if broker_offtopic.wants_help_menu(text):
             # SEC4 7 / SEC5 2.2: a how-to question gets the help menu: no strike, no off-topic event, no AI
             import bot
-            from utils import get_pronoun
-            import feat_menu
+            from core.utils import get_pronoun
+            from account import feat_menu
             await natural_delay(update)
             await ctx.bot.send_message(
                 update.message.chat.id,
@@ -1910,7 +1907,7 @@ async def stray_confirm_new(update, ctx, listing_id=None):
         await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(uid)} gửi lại giúp em nhé 😅")
         return
     sp = taken["hold"]
-    from utils import _buffers, COLLECT_WINDOW
+    from core.utils import _buffers, COLLECT_WINDOW
     old_buf = _buffers.pop(uid, None)
     buf = {"texts": [sp["caption"]] if sp.get("caption") else [],
            "photos": list(sp.get("photo_file_ids") or []),
@@ -2408,7 +2405,7 @@ async def release_pending_steps(ctx, uid, chat_id, keep_guided=False):
     dropped a draft confirmation or its queue, tell the broker how many
     drafts are still unsaved with a button to reopen them -- the drafts are
     still in the DB, only the in-memory step pointing at them is gone."""
-    from utils import clear_pending_steps, DRAFT_STEP_KEYS
+    from core.utils import clear_pending_steps, DRAFT_STEP_KEYS
     cleared = clear_pending_steps(ctx, uid, keep_guided=keep_guided)
     kept_notice = ctx.user_data.pop("_paste_keep_notice", None)
     if kept_notice and chat_id is not None:
@@ -2585,7 +2582,7 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
     # After upload, dhash image-duplicate check runs; matches from the
     # broker's other listings trigger a suggestion (never auto-merge).
     try:
-        import photos as _photos  # lazy: avoid cycle
+        from media import photos as _photos  # lazy: avoid cycle
         _entries = listing_photos.list_entries(l)
         _fids = [entry["telegram_file_id"] for entry in _entries
                  if entry.get("telegram_file_id")]
@@ -2599,7 +2596,7 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
     except Exception:
         log.warning("R2 photo upload task failed to start for %s",
                     listing_id, exc_info=True)
-    from feat_write import _maybe_write_post_finish  # lazy: avoid cycle
+    from listings.feat_write import _maybe_write_post_finish  # lazy: avoid cycle
     if await _maybe_write_post_finish(chat_id, uid, listing_id, ctx):
         await _promote_next_confirming(ctx, chat_id, uid)
         return True
@@ -2624,7 +2621,7 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
         optional_missing.append("phí quản lý")
     # Batch import flow: track saved IDs, offer to continue or finish.
     # "Xong" shows summary + web app deep link filtered to this batch.
-    from utils import webapp_url  # lazy: avoid cycle
+    from core.utils import webapp_url  # lazy: avoid cycle
     from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
     batch = ctx.user_data.setdefault("batch_import", [])
     if listing_id not in batch:
@@ -2656,7 +2653,7 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
                       + ", ".join(optional_missing) + ".")
     # proactive tip: 1st and 5th listing milestones (exact count only).
     try:
-        import hints as _hints  # lazy: avoid cycle
+        from core import hints as _hints  # lazy: avoid cycle
         n = db.count_broker_listings(uid)
         tip = _hints.tip_after_listing(n, pronoun=pn)
         if tip:
@@ -2722,7 +2719,7 @@ async def batch_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     ctx.user_data.pop("awaiting", None)
     ctx.user_data.pop("optional_followup", None)
-    from utils import webapp_url  # lazy: avoid cycle
+    from core.utils import webapp_url  # lazy: avoid cycle
     from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
     batch = ctx.user_data.pop("batch_import", [])
     n = len(batch)
@@ -2835,7 +2832,7 @@ async def _ask_duplicate_confirm(say, ctx, draft_id, old, pn, chat_id, uid,
     No response within 60s → default to creating a new listing.
     Replies to the original forwarded message when available.
     """
-    from utils import listing_line
+    from core.utils import listing_line
     op = old.get("parsed") or listing_parser.parse_listing(
         old.get("raw_text") or "").get("fields") or {}
     label = listing_rules.listing_display_name(op)
@@ -2970,7 +2967,7 @@ async def _duplicate_photo_hashes(file_ids):
     # Concurrent, at most 6 at a time: one by one took ~2 s per photo, so a
     # 10-photo forwarded album waited ~20 s before the AI read the post
     # (real channel run 6/11: cards at 14-19 s, three posts >25 s).
-    import photos as photos_mod
+    from media import photos as photos_mod
     gate = asyncio.Semaphore(6)
 
     async def one(file_id):
@@ -2993,7 +2990,7 @@ async def _send_duplicate_update_result(ctx, uid, chat_id, result, *, edit=None)
     """One result message for "Cập nhật căn cũ" (B2, Khanh 11/11): what changed + a view button,
     never the old listing's save card. `edit` is the callback query whose question message
     becomes that single result message."""
-    from utils import webapp_url  # lazy: avoid cycle
+    from core.utils import webapp_url  # lazy: avoid cycle
     added = int(result.get("photos_added") or 0)
     done_text = ("Đã cập nhật căn cũ"
                  + (f" (thêm {added} ảnh)" if added else "") + " ✓")
@@ -3177,7 +3174,7 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                     f"📷 {len(photos)} ảnh")
             rows = []
         else:
-            from feat_listings import _detail_content
+            from listings.feat_listings import _detail_content
             text, kb = _detail_content(old, page=0, filt="a")
             rows = [list(row) for row in kb.inline_keyboard] if kb else []
         # keep a way back to the dup decision
@@ -3286,7 +3283,7 @@ async def _upload_photos_and_check_dups(photos_mod, listing_id, file_ids,
     3. If matches found, suggests the first one: broker chooses view /
        keep / link-as-duplicate. Never auto-merges.
     """
-    from photos import is_public_photo_url  # lazy: avoid cycle
+    from media.photos import is_public_photo_url  # lazy: avoid cycle
 
     if entry_ids is None:
         entries = listing_photos.list_entries(db.get_listing(listing_id))
@@ -3542,7 +3539,7 @@ async def imgdup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
 
     if act == "view" and old_id:
-        from feat_listings import _detail_content
+        from listings.feat_listings import _detail_content
         old = db.get_listing(old_id)
         if not old or old["broker_id"] != uid:
             await q.edit_message_text("Tin cũ không còn nữa 😅",
@@ -3899,7 +3896,7 @@ def _question_text(pn):
 
 def _missing_choices():
     """Return the single canonical option map for required intake questions."""
-    from listing_codes import options
+    from listings.listing_codes import options
     return {
         "bedrooms": [("0", "Studio"), ("1", "1PN"), ("2", "2PN"),
                      ("3", "3PN"), ("4", "4PN+")],
@@ -3984,7 +3981,7 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
     ask_lead = ctx.user_data.pop("ask_lead", None)
     if not groups:
         from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
-        from utils import webapp_url
+        from core.utils import webapp_url
         try:
             handoff_listing = db.get_listing(listing_id) or {}
         except Exception:
@@ -4119,7 +4116,7 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
         if not entry.get("caption"):
             addp = ctx.user_data.get("adding_photos")
             if addp:
-                from feat_listings import _handle_add_photo
+                from listings.feat_listings import _handle_add_photo
                 for photo_id in entry["photos"][:initial_count]:
                     await _handle_add_photo(
                         entry["update"], ctx, addp, photo_id, "")
@@ -4309,7 +4306,7 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
         recent = []
     addp = ctx.user_data.get("adding_photos")
     if addp:
-        from feat_listings import _handle_add_photo
+        from listings.feat_listings import _handle_add_photo
         for index, photo_id in enumerate(entry["photos"]):
             await _handle_add_photo(
                 entry["update"], ctx, addp, photo_id,
@@ -4556,7 +4553,7 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
         if result.get("kind") != "submitted":
             return
         try:
-            import photos as _photos
+            from media import photos as _photos
             token = getattr(config, "BOT_TOKEN", "")
             if token:
                 upload_entries = listing_photos.list_entries(
@@ -4571,7 +4568,7 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
         await reply(f"Đã nhận {len(file_ids)} ảnh ✓ (tổng {len(photos)} ảnh)")
         if refused:
             await reply(photo_rules.REASON_MESSAGES[refused])
-        from feat_write import _maybe_write_post_finish  # lazy: avoid cycle
+        from listings.feat_write import _maybe_write_post_finish  # lazy: avoid cycle
         if await _maybe_write_post_finish(chat_id, uid, listing_id, ctx):
             return
         await asyncio.sleep(0.5)
@@ -4675,7 +4672,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # SEC3b: one photo cap per broker per Vietnam day; a photo over it is dropped before anything else.
     if not photo_budget.take(uid, "bot"):
         if photo_budget.notice_due(uid):
-            from renter_rules import language_from_code
+            from renter.renter_rules import language_from_code
             lang = language_from_code(getattr(update.effective_user, "language_code", None)) or "vi"
             await update.message.reply_text(photo_budget.notice_text(lang))
         return
@@ -4790,7 +4787,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                     await _handle_album_photo(
                         update, ctx, uid, msg, file_id, "", mg_id, fwd_src)
                     return
-                from feat_listings import _handle_add_photo
+                from listings.feat_listings import _handle_add_photo
                 await _handle_add_photo(update, ctx, addp, file_id, "")
                 return
             awaiting = ctx.user_data.get("awaiting")
@@ -4873,7 +4870,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         if caption and not mg_id and await route_photo_intake(
                 update, ctx, uid, caption, [file_id]):
             return
-        from feat_listings import _handle_add_photo  # lazy: avoid cycle
+        from listings.feat_listings import _handle_add_photo  # lazy: avoid cycle
         await _handle_add_photo(update, ctx, addp, file_id, caption)
         return
 
@@ -4886,7 +4883,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         and not receipt_basket.get("guided"))
     if (not mg_id and not ctx.user_data.get("receipt_pending")
             and not summary_basket_owns and db.unpaid_deals(uid)):
-        import feat_payment  # lazy: avoid cycle
+        from account import feat_payment  # lazy: avoid cycle
         await feat_payment.ask_is_receipt(
             update, ctx, uid, file_id, caption=caption)
         return
@@ -5407,7 +5404,7 @@ async def _handle_answer(update, ctx, awaiting, text):
             parsed["property_type"] = "studio"
         success_message = "Đã nhận thông tin ✓"
     elif field == "property_type":
-        from listing_codes import codes
+        from listings.listing_codes import codes
         value = str(text).strip().lower()
         if value not in codes("property_type"):
             value, _ = listing_parser.parse_property_type(str(text))
@@ -5450,7 +5447,7 @@ async def _handle_answer(update, ctx, awaiting, text):
         parsed[field] = value
         success_message = "Đã nhận thời hạn/cọc ✓"
     elif field == "pet_policy":
-        from listing_codes import pet_friendly_from_policy
+        from listings.listing_codes import pet_friendly_from_policy
         value = listing_parser.parse_pet_answer(text)
         if value is None:
             await reply(f"{get_pronoun(uid).capitalize()} chọn chính sách thú cưng giúp em nhé?")
@@ -5461,7 +5458,7 @@ async def _handle_answer(update, ctx, awaiting, text):
 
     elif field in ("electricity_price", "water_price", "management_fee",
                    "electricity_unit", "water_unit"):
-        from feat_listings import _validate_edit
+        from listings.feat_listings import _validate_edit
         value, error = _validate_edit(field, str(text), uid)
         if error:
             if awaiting.get("optional_followup"):
@@ -5549,7 +5546,7 @@ GUIDED_STEPS = ["bedrooms", "bathrooms", "ptype", "price", "area",
 _GUIDED_CANCEL_WORDS = {"huy", "/huy", "huỷ", "hủy", "cancel"}
 _GUIDED_SKIP_WORDS = {"bỏ qua", "bo qua", "skip", "ko", "không", "k"}
 
-from listing_codes import options as _options, label as _code_label
+from listings.listing_codes import options as _options, label as _code_label
 
 # UI options deliberately derive from data/listing_codes.json; no bot-only list.
 GUIDED_AMENITIES = [(item["code"], item["label"]) for item in _options("amenities")]
@@ -5568,7 +5565,7 @@ _LOC = None
 def _loc():
     global _LOC
     if _LOC is None:
-        import locations as _l
+        from geo import locations as _l
         _LOC = _l
     return _LOC
 
@@ -5582,7 +5579,7 @@ def _unaccent(s):
 def _landmark_suggestions(ward_name, limit=6):
     """Suggest catalog landmarks, preferring entries near the ward name."""
     try:
-        import buildings as _bld
+        from geo import buildings as _bld
         entries = _bld.buildings_in_district(ward_name or "")
         if not entries:
             entries = _bld.load_catalog()[:limit]
@@ -5964,7 +5961,7 @@ async def guided_bset(update, ctx):
     answers["landmark"] = name
     # bonus: auto-fill street/ward from the catalog entry
     try:
-        import buildings as _bld
+        from geo import buildings as _bld
         entry = _bld.find_building(name)
         if entry:
             if not answers.get("street") and entry.get("street"):
@@ -6070,7 +6067,7 @@ async def guided_badd(update, ctx):
         await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(q.from_user.id)} gõ lại giúp em nhé 😅")
         return
     try:
-        import buildings as _bld
+        from geo import buildings as _bld
         entry = _bld.add_building(query)
         name = entry["name"]
     except Exception:
@@ -6297,7 +6294,7 @@ async def handle_guided_text(update, ctx, gd, text):
                 f"{get_pronoun(uid).capitalize()} gõ thêm vài chữ nữa giúp em nhé (tối thiểu 3 chữ) 🔍")
             gd["awaiting_free"] = awaiting
             return True
-        import buildings as _bld
+        from geo import buildings as _bld
         results = _bld.search_buildings(t, limit=5)
         gd["bsearch"] = {"query": t,
                          "names": [r["name"] for r in results]}

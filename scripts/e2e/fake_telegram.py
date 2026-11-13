@@ -1,7 +1,6 @@
 """Fake Telegram transport; bot handlers remain the real product handlers."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..")))
-import _layout  # noqa: E402,F401
 import asyncio
 from contextlib import contextmanager
 import datetime
@@ -144,7 +143,7 @@ class BotLayer:
             caption=caption, forward_origin=forward_origin)
         if forward_from is not None:
             msg.forward_from = forward_from
-        return self.run(__import__("feat_intake").on_photo(
+        return self.run(__import__("intake.feat_intake", fromlist=["x"]).on_photo(
             MessageUpdate(msg), self.ctx(uid)))
 
     def reply_text_msg(self, uid, value, reply_to_text="(tin của bot)"):
@@ -167,8 +166,8 @@ class BotLayer:
 
     def flush_buffers(self, uid):
         """Flush the product's 5-second buffer without real sleeping."""
-        import feat_intake
-        import utils
+        from intake import feat_intake
+        from core import utils
         buf = utils._buffers.get(uid)
         if buf:
             buf["deadline"] = 0
@@ -311,7 +310,7 @@ class RenterBotLayer(BotLayer):
         return FakeUpdate(FakeQuery(self, data, self.user(uid), message))
 
     def _feat(self):
-        return __import__("feat_renter")
+        return __import__("renter.feat_renter", fromlist=["x"])
 
     def start(self, uid, code=None):
         if code is not None:
@@ -385,7 +384,7 @@ def install_photo_boundary():
     Ảnh trả về là ảnh thật của tin RID (xem rid_photo_bytes), không phải ảnh phẳng: ảnh phẳng có dhash
     toàn 0 nên bot coi mọi ảnh là một (db/listing_dupupdate.py:332 hamming<=5) và Q6 Q7 Q35 Q41 F5 hỏng.
     Gọi lại nhiều lần vẫn an toàn (chỉ gán hai hàm)."""
-    import photos
+    from media import photos
 
     def fake_path(file_id, *_a, **_k):
         return f"photos/{file_id}.jpg"

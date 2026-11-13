@@ -1,7 +1,4 @@
 """Message templates."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import asyncio
 import html
 import logging
@@ -11,13 +8,13 @@ import time
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
 from telegram.ext import ContextTypes
 
-import config
+from core import config
 import db
-import templates_core
-import parser as listing_parser
-from normalize import normalize_phone
+from listings import templates_core
+from intake import parser as listing_parser
+from intake.normalize import normalize_phone
 
-from utils import (
+from core.utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
@@ -151,7 +148,7 @@ async def tpl_new(update, ctx):
     q = update.callback_query
     await q.answer()
     if db.gate.feature_refusal(q.from_user.id, "templates"):
-        import feat_premium
+        from account import feat_premium
         await feat_premium.send_gate(q, "templates", q.from_user.id, edit=True)
         return
     ctx.user_data["adding_template"] = {"step": "name"}
@@ -188,7 +185,7 @@ async def _handle_add_template(update, ctx, at, text):
         return
     if db.gate.feature_refusal(uid, "templates"):
         ctx.user_data.pop("adding_template", None)
-        import feat_premium
+        from account import feat_premium
         await feat_premium.send_gate(update, "templates", uid)
         return
     db.create_template(uid, at["name"], t)
@@ -202,7 +199,7 @@ async def tpl_delete(update, ctx):
     await q.answer()
     uid = q.from_user.id
     if db.gate.feature_refusal(uid, "templates"):
-        import feat_premium
+        from account import feat_premium
         await feat_premium.send_gate(q, "templates", uid, edit=True)
         return
     _, tpl_id = _parse_tpl_cb(q.data)

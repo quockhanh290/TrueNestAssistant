@@ -1,15 +1,12 @@
 """Các phần nhắc việc và tin cũ được ghép vào bản tin buổi sáng."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 from html import escape
 from telegram import InlineKeyboardButton, WebAppInfo
 
 import db
 from db import remind_backlog, remind_budget, remindlog, vntime
 import db.today as today
-import feat_premium
-from utils import webapp_url
+from account import feat_premium
+from core.utils import webapp_url
 
 
 def _client_button(client_id, name):
@@ -55,7 +52,7 @@ def _line(kind, row, broker_id):
 
 def morning_parts(broker_id, now):
     """Trả về các mục backlog/tin cũ, cùng khóa ledger và nút nhanh."""
-    from feat_reminders import three_day_bucket
+    from reminders.feat_reminders import three_day_bucket
     now_ts = vntime.to_ts(now)
     bucket = str(three_day_bucket(now.astimezone(vntime.VN_TZ).date()))
     response_rows = remind_backlog.unseen_match_responses(broker_id, now_ts)

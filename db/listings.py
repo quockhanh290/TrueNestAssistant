@@ -4,14 +4,14 @@ import json
 
 from .core import connect, _now, broker_default_city
 from . import vntime
-import config
-import photos
+from core import config
+from media import photos
 from .refresh import log_refresh_claim
 import uuid
-from listing_photos import add_entry, legacy_columns, list_entries, set_web_url
+from media.listing_photos import add_entry, legacy_columns, list_entries, set_web_url
 
 from .validate import FieldError, to_bool, choice, listing_value
-from listing_address import ward_written_for_storage
+from geo.listing_address import ward_written_for_storage
 
 
 # Every status a listing row may hold. "active" is a filter alias in
@@ -44,7 +44,7 @@ ADDRESS_FIELDS = ("ward", "district", "building_name", "street")
 def _follow_address_edit(conn, listing_id, old, new):
     if all(old.get(key) == new.get(key) for key in ADDRESS_FIELDS):
         return
-    import locations
+    from geo import locations
     row = conn.execute("SELECT city FROM tg_listings WHERE id = ?", (listing_id,)).fetchone()
     place = locations.infer_city(new, "", default_city=row["city"])
     if place["source"] in ("default", "ambiguous"):
@@ -128,7 +128,7 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
     listing_id = "tg:" + uuid.uuid4().hex[:12]
     now = _now()
     with closing(connect(path)) as conn:
-        import locations
+        from geo import locations
         place = locations.infer_city(
             parsed, raw_text, default_city=broker_default_city(conn, broker_id))
         conn.execute(
@@ -170,7 +170,7 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
 
 def _canonicalize_create_location(parsed):
     """Apply the shared location gate to a validated create payload."""
-    import location_fields
+    from geo import location_fields
 
     out = dict(parsed)
     for field, canonicalize in (
@@ -462,7 +462,7 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
             conn.execute("UPDATE tg_listings SET private_note = ?, updated_at = ? WHERE id = ?", (value, now, listing_id))
             conn.commit()
             return True
-    import schema as master_schema
+    from core import schema as master_schema
     if field != "location" and field not in master_schema.ALLOWED_PARSED_FIELDS:
         raise FieldError(field, "unknown_field")
     value = _check_parsed_value(field, value)
@@ -499,8 +499,8 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
                     _log_field_edit(conn, listing_id, k, parsed.get(k),
                                     value[k], changed_by, now)
                     parsed[k] = value[k]
-            import locations
-            import location_fields
+            from geo import locations
+            from geo import location_fields
             if ("district" in value and "ward" not in value and parsed.get("ward")
                     and not location_fields.ward_fits(parsed.get("district"), parsed.get("ward"))):
                 # LOCFORM: a ward of the old district does not follow the listing to the new one.
@@ -523,7 +523,7 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
                 (json.dumps(parsed, ensure_ascii=False), now, listing_id),
             )
         elif field == "ward":
-            import locations
+            from geo import locations
             levels = locations.area_levels(parsed.get("district"), value)
             stored_ward = levels.get("ward")
             ward_written = ward_written_for_storage(value, stored_ward, edited=True)
@@ -572,7 +572,7 @@ def _check_parsed_value(field, value):
     if field in {"amenities", "highlights"}:
         from db.listing_rules import clean_listing_text_list
         return clean_listing_text_list(field, value)
-    import schema as master_schema   # root module; lazy keeps db importable
+    from core import schema as master_schema   # root module; lazy keeps db importable
     if field == "location":
         if not isinstance(value, dict):
             return value
@@ -594,7 +594,7 @@ def _check_parsed_fields(parsed, *, lenient=False):
     """Validate a parsed payload, optionally returning omitted bad fields."""
     if not isinstance(parsed, dict):
         raise FieldError("parsed", "not_an_object")
-    import schema as master_schema
+    from core import schema as master_schema
     checked = {}
     dropped = []
     for field, value in parsed.items():
@@ -610,7 +610,7 @@ def _check_parsed_fields(parsed, *, lenient=False):
                 raise
             dropped.append(exc.field or canonical)
     if "district" in checked or "ward" in checked:
-        import locations
+        from geo import locations
         written_ward = checked.get("ward")
         levels = locations.area_levels(checked.get("district"), written_ward)
         checked.update(levels)
@@ -1145,7 +1145,7 @@ def _old_parsed(old):
     if old.get("raw_text") and (not stored or not any(ch.isdigit() for ch in stored)):
         # Missing, or saved without its number ('An Thượng' for 'An Thượng 4').
         try:
-            import parser as listing_parser
+            from intake import parser as listing_parser
             fields = listing_parser.parse_listing(old["raw_text"]).get("fields") or {}
         except Exception:
             fields = {}

@@ -1,7 +1,6 @@
 from __future__ import annotations
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
-import _layout  # noqa: E402,F401
 
 import re
 import sys
@@ -11,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 import mask_phones as mp  # noqa: E402
-from normalize import normalize_phone  # noqa: E402
+from intake.normalize import normalize_phone  # noqa: E402
 
 
 class MaskTests(unittest.TestCase):

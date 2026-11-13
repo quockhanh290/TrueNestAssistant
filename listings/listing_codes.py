@@ -1,14 +1,11 @@
 """Single-source listing code table reader (data/listing_codes.json)."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import json
 import re
 import unicodedata
 from datetime import date as date_type
 from pathlib import Path
 
-import cities
+from geo import cities
 
 CODE_TABLE = json.loads((Path(__file__).resolve().parent.parent.joinpath("data") / "listing_codes.json").read_text(encoding="utf-8"))
 ALIASES = json.loads((Path(__file__).resolve().parent.parent.joinpath("data") / "listing_aliases.json").read_text(encoding="utf-8"))

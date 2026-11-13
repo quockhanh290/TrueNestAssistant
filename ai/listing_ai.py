@@ -1,7 +1,4 @@
 """AI-assisted listing reader with a deterministic parser fallback."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 from collections import OrderedDict
 import datetime as dt
 import hashlib
@@ -15,12 +12,12 @@ import unicodedata
 import urllib.error
 import urllib.request
 
-import locations
-import location_fields
-from listing_address import ward_written_for_storage
-import cities
-import offtopic
-import parser
+from geo import locations
+from geo import location_fields
+from geo.listing_address import ward_written_for_storage
+from geo import cities
+from moderation import offtopic
+from intake import parser
 from db import vntime
 from db.listing_rules import REQUIRED_LISTING_FIELDS
 
@@ -75,7 +72,7 @@ def _call_model(text, *, timeout=8):
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
         return None
-    import ai_budget
+    from ai import ai_budget
     _STATE.blocked = False
     ticket = ai_budget.reserve("listing_ai")
     if ticket is None:

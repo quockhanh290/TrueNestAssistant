@@ -1,7 +1,4 @@
 """Shared renter availability and viewing-booking rules."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import datetime as dt
 import json
 import uuid
@@ -11,12 +8,12 @@ from zoneinfo import ZoneInfo
 from db.core import connect, _now
 from db import clients, renter, deals, refresh
 from db.viewings import viewing_state
-import listing_photos
-import photos
-import renter_rules
-import renter_offers
-import renter_text
-import renter_prep
+from media import listing_photos
+from media import photos
+from renter import renter_rules
+from renter import renter_offers
+from renter import renter_text
+from renter import renter_prep
 
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 from db.viewing_bands import VIEW_HOURS as HOURS, MIN_NOTICE_S as MIN_NOTICE  # one shared rule with /s/
@@ -554,7 +551,7 @@ def confirm(broker_id, request_id, slot_at, now=None, path=None):
             listing_ids = [row[0] for row in conn.execute(
                 "SELECT listing_id FROM renter_shortlist WHERE request_id=? AND broker_id=?",
                 (request_id, broker_id))]
-            import write_core
+            from listings import write_core
             made = write_core.schedule_viewing(
                 broker_id, client_id=client_id, listing_ids=listing_ids,
                 scheduled_at=slot_at, max_listings=5, connection=conn)
@@ -611,7 +608,7 @@ def cancel_booking(tg_id, request_id, key, now=None, path=None):
                               " AND status='booked'", (request_id, broker_id)).fetchone()
         if not intent or not intent[0]:
             return {"error": "not_booked"}, 409
-    import write_core
+    from listings import write_core
     result = write_core.close_viewing(broker_id, intent[0], "cancelled", origin="renter")
     if not result.get("ok"):
         return {"error": "cancel_failed"}, 409

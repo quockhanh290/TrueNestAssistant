@@ -6,7 +6,7 @@ import sqlite3
 import threading
 import time
 
-import config
+from core import config
 
 log = logging.getLogger(__name__)
 
@@ -782,7 +782,7 @@ def _migrate_area_levels(conn):
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(clients)")}
     if "ward" not in cols:
         conn.execute("ALTER TABLE clients ADD COLUMN ward TEXT")
-    import locations
+    from geo import locations
     client_updates = listing_updates = 0
     for row in conn.execute("SELECT id, district, ward FROM clients"):
         if row["ward"]:
@@ -819,7 +819,7 @@ def _migrate_city(conn):
 
 def broker_default_city(conn, broker_id):
     """Return a broker's registered default, including for legacy callers."""
-    from cities import DEFAULT_CITY
+    from geo.cities import DEFAULT_CITY
     row = conn.execute("SELECT default_city FROM brokers WHERE user_id = ?",
                        (broker_id,)).fetchone()
     return (row["default_city"] if row and row["default_city"] else DEFAULT_CITY)

@@ -19,9 +19,6 @@ Callbacks (all stateless — re-query on each tap):
   stale:skip:<id>     -> skip this listing and show the next one
   stale:rewrite:<id>  -> Pro: regenerate fresh FB post for reposting
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 
 import json
 import logging
@@ -35,10 +32,10 @@ import db
 from db import vntime
 from db import stale_review
 import db.today as today
-import feat_premium
-import feat_write
+from account import feat_premium
+from listings import feat_write
 from db import deals
-from utils import menu_button_keyboard, get_pronoun, natural_delay, fmt_price, listing_line
+from core.utils import menu_button_keyboard, get_pronoun, natural_delay, fmt_price, listing_line
 
 STALE_DAYS = today.REFRESH_AFTER_DAYS
 STALE_STATUSES = today.PUBLISHED_LISTING_STATUSES
@@ -481,5 +478,5 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         ] + list(kb.inline_keyboard))
     await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
     if act == "rented":
-        import feat_rented_by      # DEAL30 D7
+        from listings import feat_rented_by      # DEAL30 D7
         await feat_rented_by.ask_after_rented(getattr(ctx, "bot", None), uid, listing_id, result.get("kind"))

@@ -2,13 +2,10 @@
 
 Spec: tests/acceptance/sec3b/spec.md section 2.  ``take`` is one SQLite transaction.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import datetime as dt
 import time
 
-import config
+from core import config
 
 _VN = dt.timezone(dt.timedelta(hours=7))
 

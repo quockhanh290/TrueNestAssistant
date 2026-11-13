@@ -7,14 +7,11 @@ Pipeline order:  Telegram message -> normalize_all() -> parser.parse_listing()
 
 Pure Python stdlib only (unicodedata, re). No external dependencies.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import json
 import re
 import unicodedata
 from pathlib import Path
-import cities
+from geo import cities
 
 
 def _strip_accents(text):

@@ -10,15 +10,12 @@ Spec: .coord/clientbot/kho-spec.md. Rules, all here so the bot and the web call 
 - ask(): every broker with a listing in an asked row gets that listing in match_responses (merged, never overwritten;
   marked renter_asked so it does not take a lead-round slot) and in renter_shortlist; no 30 minute window, no cap.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import json
 import uuid
 from contextlib import closing
 
-import renter_offers
-import renter_text
+from renter import renter_offers
+from renter import renter_text
 from db import listing_rules, match, renter, unit_pick
 from db.core import connect
 
@@ -123,7 +120,7 @@ def _summary(row, lang):
 
 
 def _plain(value):
-    from market_cells import _plain as plain
+    from geo.market_cells import _plain as plain
     return " ".join(plain(value).title().split())
 
 
@@ -132,7 +129,7 @@ def stock_page(row, now, photo_token=None):
     lang = renter_offers._language(row)
     reason, reason_text, _ = renter_offers._read_only(row, now, lang)
     items = []
-    import market_cells
+    from geo import market_cells
     cells = market_cells.area_cells(row.get("parsed_fields") or {})
     known = _known_codes(row)
     for unit in stock_units(row):
@@ -249,7 +246,7 @@ def no_offer_message(row, lang):
     Without: the old message and the edit button (owner 05/11)."""
     if not has_stock(row):
         return renter_text.get("notice_no_offer", lang), "btn_edit_request", "/request/" + row["id"]
-    import market_cells
+    from geo import market_cells
     lines = [renter_text.get("notice_no_offer_stock", lang)]
     line = market_cells.area_price_line(row.get("parsed_fields"), lang, kind="market_line_noffers")
     if line:

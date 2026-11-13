@@ -13,9 +13,8 @@ Notes:
 - Idempotent: skips URLs that already have a pHash.
 - Requires Pillow; skips gracefully when PIL is unavailable.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import argparse
 import os
 import sys
@@ -25,8 +24,8 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import db  # noqa: E402
-from listing_photos import list_entries  # noqa: E402
-from photos import compute_phash  # noqa: E402
+from media.listing_photos import list_entries  # noqa: E402
+from media.photos import compute_phash  # noqa: E402
 
 
 def _download(url, timeout=30):
@@ -116,7 +115,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     try:
-        from photos import _pil_ok
+        from media.photos import _pil_ok
         pil = _pil_ok()
     except Exception:
         pil = False

@@ -2,16 +2,13 @@
 
 The candidates and the effect of the answer live in db.deal_outcome (shared with webapp/api.py set_status and the
 rented-by route); this module only lays out the message and reads the tap (R24)."""
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import html
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 import db
 from db import deal_outcome
-from utils import get_pronoun
+from core.utils import get_pronoun
 
 
 def _label(candidate):

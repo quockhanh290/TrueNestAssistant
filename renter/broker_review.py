@@ -4,9 +4,6 @@ One shared module: the bot buttons, the mini app and the admin screen all go thr
 The broker never sees a review and no ranking, matching, plan or fee reads it. Only the renter and admin files may
 import this module or read the table (see ALLOWED_IMPORTERS in tests/acceptance/b8/b8_harness.py).
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import json
 from contextlib import closing
 
@@ -157,7 +154,7 @@ def record_stars(tg_id, request_id, viewing_id, stars, source, now=None, tags=()
 def queue_ask(tg_id, request_id, viewing_id, now=None, path=None):
     """Queue the ONE separate star question (notice:review_ask) of a viewing, right after the thanks + summary notice.
     Does nothing when it is not due; the notice log keeps it to one per viewing."""
-    import renter_notify
+    from renter import renter_notify
     renter.migrate(path)
     now = _stamp(_now() if now is None else now)
     with closing(connect(path)) as conn:
@@ -204,7 +201,7 @@ def clear_tags_for(conn, request_ids):
 
 def texts(lang):
     """The review wording for the mini app step (raw templates; the page fills {broker} and {at})."""
-    import renter_text
+    from renter import renter_text
     keys = ("review_ask", "review_skip", "review_optional", "review_send", "review_thanks") + tuple(
         "review_tag_" + code for code in REVIEW_TAGS)
     return {key: renter_text._TEXT[lang][key] for key in keys}
@@ -238,7 +235,7 @@ def _top(counter, codes):
 def admin_summary(days=DEFAULT_DAYS, path=None):
     """One row per broker with reviews in the last ``days`` days (None = all)."""
     renter.migrate(path)
-    import config
+    from core import config
     from db.gate import is_unlimited
     with closing(connect(path)) as conn:
         since = _since(days)

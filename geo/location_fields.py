@@ -5,14 +5,11 @@ the ward must belong to the district; the alley is a code (frontage / car_alley 
 Callers must go through this module's attributes (e.g. ``location_fields.canonical_street``)
 so both the bot path (listing_rules.edit_listing_field) and the web path decide the same way.
 """
-import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
-_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-import _layout  # noqa: E402,F401
 import re
 
 import db
-import listing_codes
-import locations
+from listings import listing_codes
+from geo import locations
 
 _PREFIX_WORDS = {"so", "kiet", "k", "hem", "ngo"}
 _STREET_KINDS = ("street", "building")
@@ -93,7 +90,7 @@ def canonical_street(text):
 
 
 def _building_match(text):
-    import buildings
+    from geo import buildings
     key = buildings._norm(_clean(text)).strip()
     if not key:
         return None
@@ -192,7 +189,7 @@ def suggest(kind, query):
         names = locations.search_streets(rest, SUGGEST_LIMIT)
         return [{"name": n, "value": (prefix + " " + n) if prefix else n}
                 for n in names[:SUGGEST_LIMIT]]
-    import buildings
+    from geo import buildings
     if len(query) < 2:
         return []
     return [{"name": e["name"], "value": e["name"]}

@@ -5,7 +5,6 @@ Thin orchestrator: menu/start/help, onboarding, contacts, central routers
 
 Run:  TELEGRAM_BOT_TOKEN=... python bot.py
 """
-import _layout  # noqa: F401  reorg: topic dirs on sys.path
 if __name__ == "__main__":
     # First, before the heavier imports: under pythonw (start-all.ps1) stdout
     # and stderr are None, so a failing import or a traceback was invisible.
@@ -30,43 +29,43 @@ from telegram.ext import (
     filters,
 )
 
-import ai_budget
-import config
+from ai import ai_budget
+from core import config
 import db
 import db.paste_drafts as paste_drafts
 import db.listing_rules as listing_rules
-import parser as listing_parser
-from normalize import normalize_phone
-from msg_shape import describe
+from intake import parser as listing_parser
+from intake.normalize import normalize_phone
+from tgkit.msg_shape import describe
 
 # Feature modules
-import feat_intake
-import photo_store
-import review_queue
-import feat_listings
-import feat_write
-import feat_clients
-import feat_match
-import feat_renter_dispatch
-import feat_metrics
-import feat_viewings
-import feat_templates
-import feat_refresh
-import feat_stale
-import feat_deals
-import feat_evening
-import feat_payment
-import feat_notify
-import feat_premium
-import feat_referral
-import feat_sendclient
-import feat_shares
-import feat_reminders
-import feat_backup
-import feat_menu
+from intake import feat_intake
+from media import photo_store
+from intake import review_queue
+from listings import feat_listings
+from listings import feat_write
+from broker_clients import feat_clients
+from broker_clients import feat_match
+from renter import feat_renter_dispatch
+from account import feat_metrics
+from broker_clients import feat_viewings
+from listings import feat_templates
+from listings import feat_refresh
+from listings import feat_stale
+from broker_clients import feat_deals
+from reminders import feat_evening
+from account import feat_payment
+from reminders import feat_notify
+from account import feat_premium
+from account import feat_referral
+from broker_clients import feat_sendclient
+from broker_clients import feat_shares
+from reminders import feat_reminders
+from account import feat_backup
+from account import feat_menu
 from db import vntime
-import hints
-from utils import (
+from core import hints
+from core.utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
     completeness_score, freshness_badge, get_pronoun,
@@ -961,7 +960,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         # while a field question, guided step, basket or photo is open.
         if (text_override is None and not (awaiting or guided or buf or field_answer)
                 and photo_first.get("kind") == "none"):
-            import feat_rented_msg
+            from listings import feat_rented_msg
             if await feat_rented_msg.handle_notice(update, uid, text):
                 return
         route_action, route_reason = paste_drafts.route_intake(
@@ -1004,7 +1003,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         if route_action == "renter_request":
             # SEC7 fix1: a hand-typed question that reads as a renter request but is off topic (tax, law) is redirected
             if (not get_forward_source(update.message)
-                    and __import__("broker_offtopic").is_offtopic(text)):
+                    and __import__("moderation.broker_offtopic", fromlist=["x"]).is_offtopic(text)):
                 if await feat_intake.maybe_offtopic_redirect(update, ctx, uid, text):
                     return
             if guided:
@@ -1229,7 +1228,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     # SEC7 2.1: a hand-typed text the intake calls "listing" or "renter request" on weak words (a question about buying, building
     # costs, legal procedure...) still goes through the off-topic check before it opens a post
     if (intake_kind in ("listing", "renter_request") and not get_forward_source(update.message)
-            and __import__("broker_offtopic").is_offtopic(text)):
+            and __import__("moderation.broker_offtopic", fromlist=["x"]).is_offtopic(text)):
         if await feat_intake.maybe_offtopic_redirect(update, ctx, uid, text):
             return
 
@@ -1575,7 +1574,7 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     elif data.startswith("dol:"):
         await feat_viewings.vw_outcome_home(update, ctx)
     elif data.startswith("dlr:"):
-        import feat_rented_by
+        from listings import feat_rented_by
         await feat_rented_by.rented_by_cb(update, ctx)
     elif data.startswith("vw:"):
         act, payload = feat_viewings._parse_vw_cb(data)
@@ -2048,19 +2047,19 @@ def main():
     # CONCUR 6/11: different brokers at once, each broker's updates in order.
     add_concurrency = getattr(builder, "concurrent_updates", None)
     if add_concurrency:
-        import concurrency
+        from core import concurrency
         builder = add_concurrency(concurrency.PerUserUpdateProcessor())
     # 07/11: pace Bot API calls at Telegram's ~30/s; hearts are dropped
     # first, real messages wait and retry instead of ending in "trục trặc".
     add_rate_limiter = getattr(builder, "rate_limiter", None)
     if add_rate_limiter:
-        import tg_rate_limit
+        from tgkit import tg_rate_limit
         builder = add_rate_limiter(tg_rate_limit.IntakeRateLimiter())
     add_persistence = getattr(builder, "persistence", None)
     if add_persistence:
-        import state_persistence
+        from core import state_persistence
         builder = add_persistence(state_persistence.IntakeStatePersistence())
-    import tg_safe
+    from tgkit import tg_safe
     tg_safe.install()  # STALEQ: late button presses must not drop the action
     app = builder.build()
     app.add_handler(TypeHandler(Update, record_last_seen), group=-1)
