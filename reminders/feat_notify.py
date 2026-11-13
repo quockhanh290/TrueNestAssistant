@@ -3,6 +3,9 @@
 Khanh 2026-10-16: bot must proactively notify brokers when needed —
 matching leads, quality drops, trial expiry, new bookings.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import logging
 import html
 import sqlite3
