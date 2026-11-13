@@ -1,0 +1,499 @@
+MOVE	config.py	core/config.py
+MOVE	schema.py	core/schema.py
+MOVE	utils.py	core/utils.py
+MOVE	concurrency.py	core/concurrency.py
+MOVE	state_persistence.py	core/state_persistence.py
+MOVE	ru_plural.py	core/ru_plural.py
+MOVE	hints.py	core/hints.py
+MOVE	highlight_i18n.py	core/highlight_i18n.py
+MOVE	tg_safe.py	tgkit/tg_safe.py
+MOVE	tg_rate_limit.py	tgkit/tg_rate_limit.py
+MOVE	keyboard_policy.py	tgkit/keyboard_policy.py
+MOVE	msg_shape.py	tgkit/msg_shape.py
+MOVE	ai_budget.py	ai/ai_budget.py
+MOVE	ai_budget_text.py	ai/ai_budget_text.py
+MOVE	reply_ai.py	ai/reply_ai.py
+MOVE	demand_ai.py	ai/demand_ai.py
+MOVE	desc_ai.py	ai/desc_ai.py
+MOVE	listing_ai.py	ai/listing_ai.py
+MOVE	translate.py	ai/translate.py
+MOVE	buildings.py	geo/buildings.py
+MOVE	cities.py	geo/cities.py
+MOVE	locations.py	geo/locations.py
+MOVE	location_fields.py	geo/location_fields.py
+MOVE	listing_address.py	geo/listing_address.py
+MOVE	map_geo.py	geo/map_geo.py
+MOVE	map_google.py	geo/map_google.py
+MOVE	map_service.py	geo/map_service.py
+MOVE	market.py	geo/market.py
+MOVE	market_cells.py	geo/market_cells.py
+MOVE	photos.py	media/photos.py
+MOVE	photo_budget.py	media/photo_budget.py
+MOVE	photo_rules.py	media/photo_rules.py
+MOVE	photo_store.py	media/photo_store.py
+MOVE	listing_photos.py	media/listing_photos.py
+MOVE	feat_intake.py	intake/feat_intake.py
+MOVE	parser.py	intake/parser.py
+MOVE	normalize.py	intake/normalize.py
+MOVE	followup.py	intake/followup.py
+MOVE	review_queue.py	intake/review_queue.py
+MOVE	broker_offtopic.py	moderation/broker_offtopic.py
+MOVE	offtopic.py	moderation/offtopic.py
+MOVE	offtopic_text.py	moderation/offtopic_text.py
+MOVE	feat_listings.py	listings/feat_listings.py
+MOVE	feat_write.py	listings/feat_write.py
+MOVE	write_core.py	listings/write_core.py
+MOVE	listing_codes.py	listings/listing_codes.py
+MOVE	listing_labels.py	listings/listing_labels.py
+MOVE	amenities.py	listings/amenities.py
+MOVE	post_template.py	listings/post_template.py
+MOVE	feat_templates.py	listings/feat_templates.py
+MOVE	templates_core.py	listings/templates_core.py
+MOVE	feat_stale.py	listings/feat_stale.py
+MOVE	feat_refresh.py	listings/feat_refresh.py
+MOVE	feat_rented_by.py	listings/feat_rented_by.py
+MOVE	feat_rented_msg.py	listings/feat_rented_msg.py
+MOVE	feat_clients.py	broker_clients/feat_clients.py
+MOVE	feat_deals.py	broker_clients/feat_deals.py
+MOVE	feat_match.py	broker_clients/feat_match.py
+MOVE	feat_sendclient.py	broker_clients/feat_sendclient.py
+MOVE	feat_shares.py	broker_clients/feat_shares.py
+MOVE	feat_viewings.py	broker_clients/feat_viewings.py
+MOVE	client_request.py	broker_clients/client_request.py
+MOVE	feat_reminders.py	reminders/feat_reminders.py
+MOVE	feat_remind_backlog.py	reminders/feat_remind_backlog.py
+MOVE	feat_remind_digests.py	reminders/feat_remind_digests.py
+MOVE	feat_remind_viewings.py	reminders/feat_remind_viewings.py
+MOVE	feat_evening.py	reminders/feat_evening.py
+MOVE	feat_notify.py	reminders/feat_notify.py
+MOVE	feat_premium.py	account/feat_premium.py
+MOVE	feat_payment.py	account/feat_payment.py
+MOVE	feat_referral.py	account/feat_referral.py
+MOVE	feat_backup.py	account/feat_backup.py
+MOVE	feat_metrics.py	account/feat_metrics.py
+MOVE	feat_menu.py	account/feat_menu.py
+MOVE	feat_renter.py	renter/feat_renter.py
+MOVE	feat_renter_dispatch.py	renter/feat_renter_dispatch.py
+MOVE	feat_renter_outbox.py	renter/feat_renter_outbox.py
+MOVE	broker_review.py	renter/broker_review.py
+MOVE	renter_deal_check.py	renter/renter_deal_check.py
+MOVE	renter_deal_screen.py	renter/renter_deal_screen.py
+MOVE	renter_debrief.py	renter/renter_debrief.py
+MOVE	renter_followup.py	renter/renter_followup.py
+MOVE	renter_hub.py	renter/renter_hub.py
+MOVE	renter_kept.py	renter/renter_kept.py
+MOVE	renter_notify.py	renter/renter_notify.py
+MOVE	renter_offers.py	renter/renter_offers.py
+MOVE	renter_post.py	renter/renter_post.py
+MOVE	renter_prep.py	renter/renter_prep.py
+MOVE	renter_profile.py	renter/renter_profile.py
+MOVE	renter_rules.py	renter/renter_rules.py
+MOVE	renter_schedule.py	renter/renter_schedule.py
+MOVE	renter_stock.py	renter/renter_stock.py
+MOVE	renter_text.py	renter/renter_text.py
+WRITE	_layout.py	
+FILEPATCH	ai/ai_budget.py	os.path.dirname(os.path.abspath(__file__))  ->  os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FILEPATCH	geo/locations.py	os.path.dirname(os.path.abspath(__file__))  ->  os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FILEPATCH	media/photos.py	os.path.dirname(os.path.abspath(__file__))  ->  os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FILEPATCH	ai/listing_ai.py	os.path.dirname(__file__), "data"  ->  os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data"
+FILEPATCH	ai/desc_ai.py	Path(__file__).with_name("data")  ->  Path(__file__).resolve().parent.parent.joinpath("data")
+FILEPATCH	ai/reply_ai.py	Path(__file__).with_name("data")  ->  Path(__file__).resolve().parent.parent.joinpath("data")
+FILEPATCH	listings/listing_codes.py	Path(__file__).with_name("data")  ->  Path(__file__).resolve().parent.parent.joinpath("data")
+FILEPATCH	geo/cities.py	Path(__file__).resolve().parent / "data"  ->  Path(__file__).resolve().parent.parent / "data"
+FILEPATCH	scripts/dev/pron_check.py	PY_DIRS = (Path("."), Path("db"), Path("webapp"))  ->  PY_DIRS = (Path("."), *map(Path, __import__("_layout").TOPIC_DIRS), Path("db"), Path("webapp"))
+FILEPATCH	tests/acceptance/intake2/test_intake2_r3.py	for pattern in ("*.py", "db/*.py", "webapp/*.py") for p in REPO.glob(pattern)  ->  for pattern in ("*.py", "db/*.py", "webapp/*.py") for p in (_layout.root_py(REPO) if pattern == "*.py" else REPO.glob(pattern))
+HEADER	tests/acceptance/intake2/test_intake2_r3.py	import _layout (test)
+LITERAL	scripts/dev/pron_check.py:26	"offtopic_text.py" -> "moderation/offtopic_text.py"
+LITERAL	scripts/dev/pron_check.py:26	"renter_text.py" -> "renter/renter_text.py"
+LITERAL	scripts/dev/pron_check.py:26	"templates_core.py" -> "listings/templates_core.py"
+LITERAL	scripts/dev/pron_check.py:30	"feat_sendclient.py" -> "broker_clients/feat_sendclient.py"
+LITERAL	scripts/dev/pron_check.py:36	"feat_premium.py" -> "account/feat_premium.py"
+LITERAL	scripts/dev/pron_check.py:37	"feat_clients.py" -> "broker_clients/feat_clients.py"
+LITERAL	scripts/dev/pron_check.py:37	"config.py" -> "core/config.py"
+LITERAL	scripts/dev/pron_check.py:37	"client_request.py" -> "broker_clients/client_request.py"
+LITERAL	scripts/dev/pron_check.py:37	"parser.py" -> "intake/parser.py"
+LITERAL	scripts/dev/sep_check.py:38	"keyboard_policy.py" -> "tgkit/keyboard_policy.py"
+LITERAL	scripts/dev/sep_check.py:38	"utils.py" -> "core/utils.py"
+GLOB	tests/test_bot_callback_limits.py	for path in root.glob("*.py"):  ->  for path in _layout.root_py(root, "*.py"):
+HEADER	tests/test_bot_callback_limits.py	import _layout (test)
+LITERAL	tests/test_client_flow_fixes.py:311	"feat_viewings.py" -> "broker_clients/feat_viewings.py"
+LITERAL	tests/test_client_flow_fixes.py:311	"feat_sendclient.py" -> "broker_clients/feat_sendclient.py"
+LITERAL	tests/test_db_connections.py:81	"followup.py" -> "intake/followup.py"
+LITERAL	tests/test_filter14_client_request.py:23	"client_request.py" -> "broker_clients/client_request.py"
+LITERAL	tests/test_filter15_client_request.py:23	"client_request.py" -> "broker_clients/client_request.py"
+LITERAL	tests/test_filter16_client_request.py:23	"client_request.py" -> "broker_clients/client_request.py"
+LITERAL	tests/test_filter17_client_request.py:23	"client_request.py" -> "broker_clients/client_request.py"
+LITERAL	tests/test_filter18_client_request.py:23	"client_request.py" -> "broker_clients/client_request.py"
+GLOB	tests/test_freesend.py	files = [p for p in ROOT.glob("*.py")]  ->  files = [p for p in _layout.root_py(ROOT, "*.py")]
+HEADER	tests/test_freesend.py	import _layout (test)
+GLOB	tests/test_high_fixes.py	files = (glob.glob(os.path.join(ROOT, "*.py"))  ->  files = ([str(_p) for _p in _layout.root_py(ROOT)]
+HEADER	tests/test_high_fixes.py	import _layout (test)
+LITERAL	tests/test_listing_edit_all_form_fields.py:87	"feat_listings.py" -> "listings/feat_listings.py"
+LITERAL	tests/test_listing_edit_all_form_fields.py:88	"feat_listings.py" -> "listings/feat_listings.py"
+GLOB	tests/test_menu_button.py	sources = sorted(root.glob("*.py"))  ->  sources = sorted(_layout.root_py(root, "*.py"))
+HEADER	tests/test_menu_button.py	import _layout (test)
+GLOB	tests/test_miniapp_cleanup.py	calls = "\n".join(p.read_text(encoding="utf-8") for p in ROOT.glob("feat_*.py"))  ->  calls = "\n".join(p.read_text(encoding="utf-8") for p in _layout.root_py(ROOT, "feat_*.py"))
+HEADER	tests/test_miniapp_cleanup.py	import _layout (test)
+LITERAL	tests/test_photosync_rules.py:12	"photo_rules.py" -> "media/photo_rules.py"
+LITERAL	tests/test_photosync_rules.py:13	"utils.py" -> "core/utils.py"
+LITERAL	tests/test_photosync_rules.py:13	"feat_match.py" -> "broker_clients/feat_match.py"
+LITERAL	tests/test_photosync_rules.py:13	"write_core.py" -> "listings/write_core.py"
+LITERAL	tests/test_reminder_foundation.py:184	"feat_remind_digests.py" -> "reminders/feat_remind_digests.py"
+LITERAL	tests/test_reminder_foundation.py:184	"feat_remind_viewings.py" -> "reminders/feat_remind_viewings.py"
+LITERAL	tests/test_reminder_foundation.py:184	"feat_reminders.py" -> "reminders/feat_reminders.py"
+LITERAL	tests/test_reminder_foundation.py:185	"feat_remind_backlog.py" -> "reminders/feat_remind_backlog.py"
+LITERAL	tests/test_reminder_promises.py:56	"feat_remind_viewings.py" -> "reminders/feat_remind_viewings.py"
+LITERAL	tests/test_reminder_promises.py:57	"feat_remind_digests.py" -> "reminders/feat_remind_digests.py"
+LITERAL	tests/test_reminder_promises.py:58	"feat_remind_backlog.py" -> "reminders/feat_remind_backlog.py"
+GLOB	tests/test_reminder_promises.py	path for path in ROOT.glob("*.py")  ->  path for path in _layout.root_py(ROOT, "*.py")
+HEADER	tests/test_reminder_promises.py	import _layout (test)
+LITERAL	tests/test_renter_db.py:182	"client_request.py" -> "broker_clients/client_request.py"
+LITERAL	tests/test_renter_db.py:219	"client_request.py" -> "broker_clients/client_request.py"
+LITERAL	tests/test_sep_check.py:38	"parser.py" -> "intake/parser.py"
+LITERAL	tests/test_sep_check.py:159	"utils.py" -> "core/utils.py"
+LITERAL	tests/test_tg_rate_limit.py:166	"utils.py" -> "core/utils.py"
+LITERAL	tests/test_uipolish7.py:25	"locations.py" -> "geo/locations.py"
+LITERAL	tests/test_write_core.py:561	"parser.py" -> "intake/parser.py"
+LITERAL	tests/test_write_core.py:561	"write_core.py" -> "listings/write_core.py"
+LITERAL	tests/test_write_core.py:561	"feat_match.py" -> "broker_clients/feat_match.py"
+LITERAL	tests/test_write_core.py:561	"feat_viewings.py" -> "broker_clients/feat_viewings.py"
+LITERAL	tests/test_write_core.py:561	"feat_intake.py" -> "intake/feat_intake.py"
+LITERAL	tests/test_write_core.py:561	"feat_deals.py" -> "broker_clients/feat_deals.py"
+LITERAL	tests/test_write_core.py:716	"parser.py" -> "intake/parser.py"
+LITERAL	tests/test_write_core.py:716	"write_core.py" -> "listings/write_core.py"
+LITERAL	tests/test_write_core.py:716	"feat_intake.py" -> "intake/feat_intake.py"
+LITERAL	tests/acceptance/b12map/test_b12map.py:32	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/b7aud1/test_b7aud1.py:34	"schema.py" -> "core/schema.py"
+LITERAL	tests/acceptance/b8/b8_harness.py:280	"renter_debrief.py" -> "renter/renter_debrief.py"
+LITERAL	tests/acceptance/b8/b8_harness.py:280	"feat_renter.py" -> "renter/feat_renter.py"
+LITERAL	tests/acceptance/b8/b8_harness.py:280	"broker_review.py" -> "renter/broker_review.py"
+LITERAL	tests/acceptance/b8/b8_harness.py:281	"renter_profile.py" -> "renter/renter_profile.py"
+LITERAL	tests/acceptance/b8/b8_harness.py:281	"renter_notify.py" -> "renter/renter_notify.py"
+LITERAL	tests/acceptance/b8/test_b8_private.py:49	"broker_review.py" -> "renter/broker_review.py"
+GLOB	tests/acceptance/bf2/test_bf2.py	files = [p for p in ROOT.glob("*.py") if not p.name.startswith(("test_", "_"))]  ->  files = [p for p in _layout.root_py(ROOT, "*.py") if not p.name.startswith(("test_", "_"))]
+HEADER	tests/acceptance/bf2/test_bf2.py	import _layout (test)
+LITERAL	tests/acceptance/canxem/test_canxem.py:433	"feat_intake.py" -> "intake/feat_intake.py"
+LITERAL	tests/acceptance/cb2a/cb2a_harness.py:34	"schema.py" -> "core/schema.py"
+LITERAL	tests/acceptance/cb2b/test_cb2b.py:206	"renter_post.py" -> "renter/renter_post.py"
+LITERAL	tests/acceptance/cb2b/test_cb2b.py:567	"feat_renter_dispatch.py" -> "renter/feat_renter_dispatch.py"
+LITERAL	tests/acceptance/cb2b/test_cb2b.py:584	"config.py" -> "core/config.py"
+LITERAL	tests/acceptance/cb3/test_cb3_gate_r4.py:257	"renter_rules.py" -> "renter/renter_rules.py"
+LITERAL	tests/acceptance/cb3/test_cb3_gate_r4.py:257	"feat_renter_outbox.py" -> "renter/feat_renter_outbox.py"
+LITERAL	tests/acceptance/cb3/test_cb3_gate_r4.py:257	"write_core.py" -> "listings/write_core.py"
+LITERAL	tests/acceptance/cb3/test_cb3_gate_r4.py:257	"renter_schedule.py" -> "renter/renter_schedule.py"
+LITERAL	tests/acceptance/cb3/test_cb3_gate_r4.py:257	"renter_notify.py" -> "renter/renter_notify.py"
+LITERAL	tests/acceptance/cb3/test_cb3_outbox.py:90	"feat_renter.py" -> "renter/feat_renter.py"
+LITERAL	tests/acceptance/clientbot/cb_harness.py:29	"schema.py" -> "core/schema.py"
+LITERAL	tests/acceptance/clientbr_web/test_cbw_gate_r2.py:157	"feat_clients.py" -> "broker_clients/feat_clients.py"
+LITERAL	tests/acceptance/clientbr_web/test_cbw_gate_r2.py:165	"parser.py" -> "intake/parser.py"
+LITERAL	tests/acceptance/compare/test_compare_cheaper.py:49	"renter_offers.py" -> "renter/renter_offers.py"
+LITERAL	tests/acceptance/compare/test_compare_fit.py:132	"renter_offers.py" -> "renter/renter_offers.py"
+LITERAL	tests/acceptance/compare/test_compare_fit.py:139	"renter_offers.py" -> "renter/renter_offers.py"
+LITERAL	tests/acceptance/compare/test_compare_text_bot.py:165	"feat_intake.py" -> "intake/feat_intake.py"
+LITERAL	tests/acceptance/compare/test_compare_text_bot.py:165	"feat_match.py" -> "broker_clients/feat_match.py"
+LITERAL	tests/acceptance/cxdraft/test_cxdraft.py:268	"write_core.py" -> "listings/write_core.py"
+LITERAL	tests/acceptance/cxdraft/test_cxdraft.py:268	"feat_intake.py" -> "intake/feat_intake.py"
+LITERAL	tests/acceptance/cxdraft/test_cxdraft_bot.py:204	"write_core.py" -> "listings/write_core.py"
+LITERAL	tests/acceptance/cxdraft/test_cxdraft_bot.py:220	"feat_intake.py" -> "intake/feat_intake.py"
+LITERAL	tests/acceptance/dupweb/test_dupweb.py:28	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/gmap/test_gmap.py:33	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/gmap/test_gmap.py:192	"map_google.py" -> "geo/map_google.py"
+LITERAL	tests/acceptance/gmap/test_gmap.py:341	"map_google.py" -> "geo/map_google.py"
+LITERAL	tests/acceptance/gmap/test_gmap.py:345	"map_google.py" -> "geo/map_google.py"
+LITERAL	tests/acceptance/gmap/test_gmap.py:345	"map_service.py" -> "geo/map_service.py"
+LITERAL	tests/acceptance/gmap/test_gmap.py:345	"map_geo.py" -> "geo/map_geo.py"
+GLOB	tests/acceptance/gmap/test_gmap.py	for f in ROOT.glob("*.py"):  ->  for f in _layout.root_py(ROOT, "*.py"):
+GLOB	tests/acceptance/gmap/test_gmap.py	for f in sorted(ROOT.glob("*.py")):  ->  for f in sorted(_layout.root_py(ROOT, "*.py")):
+HEADER	tests/acceptance/gmap/test_gmap.py	import _layout (test)
+LITERAL	tests/acceptance/intake2/test_intake2_r3.py:505	"feat_intake.py" -> "intake/feat_intake.py"
+LITERAL	tests/acceptance/intake2/test_intake2_r3.py:513	"feat_intake.py" -> "intake/feat_intake.py"
+LITERAL	tests/acceptance/listname/test_listname.py:77	"feat_write.py" -> "listings/feat_write.py"
+GLOB	tests/acceptance/listname/test_listname.py	for p in list(ROOT.glob("*.py")) + list((ROOT / "db").glob("*.py")) + list((ROOT / "webapp").glob("*.py")):  ->  for p in list(_layout.root_py(ROOT, "*.py")) + list((ROOT / "db").glob("*.py")) + list((ROOT / "webapp").glob("*.py")):
+HEADER	tests/acceptance/listname/test_listname.py	import _layout (test)
+LITERAL	tests/acceptance/mapfix1/test_mapfix1.py:40	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/mapfix2/test_mapfix2.py:42	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/missfix/test_missfix.py:34	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:33	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:35	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:37	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:39	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:43	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:57	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:60	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:63	"cities.py" -> "geo/cities.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:66	"normalize.py" -> "intake/normalize.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:69	"client_request.py" -> "broker_clients/client_request.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:72	"cities.py" -> "geo/cities.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:74	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:76	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:79	"cities.py" -> "geo/cities.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:113	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:120	"cities.py" -> "geo/cities.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:123	"cities.py" -> "geo/cities.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:126	"cities.py" -> "geo/cities.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:130	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/multicity1/run_mutations.py:134	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/multicity1/test_multicity1.py:564	"buildings.py" -> "geo/buildings.py"
+LITERAL	tests/acceptance/multicity2/mc2_common.py:67	"feat_match.py" -> "broker_clients/feat_match.py"
+LITERAL	tests/acceptance/multicity2/mc2_common.py:67	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/multicity2/mc2_common.py:67	"utils.py" -> "core/utils.py"
+LITERAL	tests/acceptance/multicity2/mc2_common.py:67	"market_cells.py" -> "geo/market_cells.py"
+LITERAL	tests/acceptance/multicity2/mc2_common.py:67	"parser.py" -> "intake/parser.py"
+LITERAL	tests/acceptance/multicity2/mc2_common.py:68	"listing_codes.py" -> "listings/listing_codes.py"
+LITERAL	tests/acceptance/multicity2/mc2_common.py:68	"offtopic.py" -> "moderation/offtopic.py"
+LITERAL	tests/acceptance/multicity2/mc2_common.py:69	"templates_core.py" -> "listings/templates_core.py"
+LITERAL	tests/acceptance/multicity2/mc2_common.py:69	"feat_listings.py" -> "listings/feat_listings.py"
+LITERAL	tests/acceptance/multicity2/mc2_common.py:69	"feat_intake.py" -> "intake/feat_intake.py"
+LITERAL	tests/acceptance/multicity2/mc2_common.py:69	"feat_clients.py" -> "broker_clients/feat_clients.py"
+LITERAL	tests/acceptance/multicity2/test_mc2_b_lookup.py:205	"parser.py" -> "intake/parser.py"
+LITERAL	tests/acceptance/multicity2/test_mc2_b_lookup.py:206	"market_cells.py" -> "geo/market_cells.py"
+LITERAL	tests/acceptance/multicity2/test_mc2_b_lookup.py:207	"utils.py" -> "core/utils.py"
+LITERAL	tests/acceptance/multicity2/test_mc2_b_lookup.py:208	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/multicity2/test_mc2_b_lookup.py:210	"feat_match.py" -> "broker_clients/feat_match.py"
+LITERAL	tests/acceptance/multicity2/test_mc2_b_lookup.py:211	"offtopic.py" -> "moderation/offtopic.py"
+LITERAL	tests/acceptance/multicity2/test_mc2_b_lookup.py:212	"listing_codes.py" -> "listings/listing_codes.py"
+LITERAL	tests/acceptance/multicity2/test_mc2_c_text.py:109	"feat_clients.py" -> "broker_clients/feat_clients.py"
+LITERAL	tests/acceptance/multicity2/test_mc2_c_text.py:119	"feat_clients.py" -> "broker_clients/feat_clients.py"
+LITERAL	tests/acceptance/multicity2/test_mc2_c_text.py:120	"feat_intake.py" -> "intake/feat_intake.py"
+LITERAL	tests/acceptance/multicity2/test_mc2_c_text.py:121	"feat_listings.py" -> "listings/feat_listings.py"
+LITERAL	tests/acceptance/multicity2/test_mc2_c_text.py:133	"feat_intake.py" -> "intake/feat_intake.py"
+LITERAL	tests/acceptance/multicity2/test_mc2_c_text.py:133	"feat_clients.py" -> "broker_clients/feat_clients.py"
+LITERAL	tests/acceptance/planrules/test_planrules.py:36	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/planrules/test_planrules.py:700	"feat_match.py" -> "broker_clients/feat_match.py"
+LITERAL	tests/acceptance/planrules/test_planrules.py:700	"feat_premium.py" -> "account/feat_premium.py"
+LITERAL	tests/acceptance/planrules/test_planrules.py:701	"feat_clients.py" -> "broker_clients/feat_clients.py"
+LITERAL	tests/acceptance/planrules/test_planrules.py:702	"feat_payment.py" -> "account/feat_payment.py"
+LITERAL	tests/acceptance/planrules/test_planrules.py:702	"utils.py" -> "core/utils.py"
+LITERAL	tests/acceptance/planrules/test_planrules.py:702	"feat_referral.py" -> "account/feat_referral.py"
+LITERAL	tests/acceptance/planrules/test_planrules.py:702	"feat_stale.py" -> "listings/feat_stale.py"
+LITERAL	tests/acceptance/planrules/test_planrules.py:703	"write_core.py" -> "listings/write_core.py"
+LITERAL	tests/acceptance/planrules/test_planrules.py:704	"feat_notify.py" -> "reminders/feat_notify.py"
+LITERAL	tests/acceptance/planrules/test_planrules.py:705	"hints.py" -> "core/hints.py"
+LITERAL	tests/acceptance/planrules/test_planrules.py:705	"feat_reminders.py" -> "reminders/feat_reminders.py"
+LITERAL	tests/acceptance/pronoun/pron_mut_plugin.py:153	"feat_intake.py" -> "intake/feat_intake.py"
+LITERAL	tests/acceptance/pronoun/pron_mut_plugin.py:155	"hints.py" -> "core/hints.py"
+LITERAL	tests/acceptance/pronoun/pron_scan.py:110	"feat_sendclient.py" -> "broker_clients/feat_sendclient.py"
+LITERAL	tests/acceptance/pronoun/pron_scan.py:133	"templates_core.py" -> "listings/templates_core.py"
+LITERAL	tests/acceptance/pronoun/pron_scan.py:134	"renter_text.py" -> "renter/renter_text.py"
+LITERAL	tests/acceptance/pronoun/pron_scan.py:137	"offtopic_text.py" -> "moderation/offtopic_text.py"
+LITERAL	tests/acceptance/pronoun/test_pron_gate.py:95	"templates_core.py" -> "listings/templates_core.py"
+GLOB	tests/acceptance/pronoun/test_pron_gate_r1.py	files = sorted([*ROOT.glob("*.py"), *ROOT.glob("db/*.py"), *ROOT.glob("webapp/*.py")])  ->  files = sorted([*_layout.root_py(ROOT, "*.py"), *ROOT.glob("db/*.py"), *ROOT.glob("webapp/*.py")])
+HEADER	tests/acceptance/pronoun/test_pron_gate_r1.py	import _layout (test)
+LITERAL	tests/acceptance/pronoun/test_pron_gate_r2.py:35	"feat_clients.py" -> "broker_clients/feat_clients.py"
+LITERAL	tests/acceptance/pronoun/test_pron_gate_r2.py:35	"config.py" -> "core/config.py"
+LITERAL	tests/acceptance/pronoun/test_pron_gate_r2.py:35	"client_request.py" -> "broker_clients/client_request.py"
+LITERAL	tests/acceptance/pronoun/test_pron_gate_r2.py:35	"parser.py" -> "intake/parser.py"
+GLOB	tests/acceptance/pronoun/test_pron_gate_r2.py	files = sorted([*ROOT.glob("*.py"), *ROOT.glob("db/*.py"), *ROOT.glob("webapp/*.py")])  ->  files = sorted([*_layout.root_py(ROOT, "*.py"), *ROOT.glob("db/*.py"), *ROOT.glob("webapp/*.py")])
+HEADER	tests/acceptance/pronoun/test_pron_gate_r2.py	import _layout (test)
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:35	"feat_clients.py" -> "broker_clients/feat_clients.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:36	"feat_match.py" -> "broker_clients/feat_match.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:36	"feat_listings.py" -> "listings/feat_listings.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:36	"feat_intake.py" -> "intake/feat_intake.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:36	"feat_deals.py" -> "broker_clients/feat_deals.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:37	"feat_referral.py" -> "account/feat_referral.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:37	"feat_premium.py" -> "account/feat_premium.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:37	"feat_payment.py" -> "account/feat_payment.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:37	"feat_notify.py" -> "reminders/feat_notify.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:38	"feat_stale.py" -> "listings/feat_stale.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:38	"feat_shares.py" -> "broker_clients/feat_shares.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:38	"feat_sendclient.py" -> "broker_clients/feat_sendclient.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:38	"feat_refresh.py" -> "listings/feat_refresh.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:39	"hints.py" -> "core/hints.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:39	"followup.py" -> "intake/followup.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:39	"feat_write.py" -> "listings/feat_write.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:39	"feat_viewings.py" -> "broker_clients/feat_viewings.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:40	"write_core.py" -> "listings/write_core.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:40	"utils.py" -> "core/utils.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:40	"parser.py" -> "intake/parser.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:122	"feat_clients.py" -> "broker_clients/feat_clients.py"
+LITERAL	tests/acceptance/pronoun/test_pron_inventory.py:122	"parser.py" -> "intake/parser.py"
+LITERAL	tests/acceptance/redesign/test_redesign_b4.py:23	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/redesign/test_redesign_fix4.py:24	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/redesign/test_redesign_hubmap.py:29	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/redesign/test_redesign_r1.py:21	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/redesign/test_redesign_r2a.py:30	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/redesign/test_redesign_r2b1.py:31	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/redesign/test_redesign_r2b2.py:38	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/redesign/test_redesign_r2fix.py:19	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/renterui3/test_renterui3_guards.py:17	"renter_text.py" -> "renter/renter_text.py"
+LITERAL	tests/acceptance/renterui5/test_renterui5_guards.py:23	"renter_offers.py" -> "renter/renter_offers.py"
+LITERAL	tests/acceptance/renterui5/test_renterui5_guards.py:24	"renter_rules.py" -> "renter/renter_rules.py"
+LITERAL	tests/acceptance/renterui5/test_renterui5_guards.py:89	"renter_schedule.py" -> "renter/renter_schedule.py"
+LITERAL	tests/acceptance/renterui5/test_renterui5_guards.py:90	"renter_schedule.py" -> "renter/renter_schedule.py"
+LITERAL	tests/acceptance/renterui5/test_renterui5_guards.py:98	"renter_text.py" -> "renter/renter_text.py"
+LITERAL	tests/acceptance/renterui5/test_renterui5_guards.py:99	"renter_text.py" -> "renter/renter_text.py"
+LITERAL	tests/acceptance/replyai/test_replyai_accept.py:628	"feat_intake.py" -> "intake/feat_intake.py"
+LITERAL	tests/acceptance/reqedit/reqedit_harness.py:36	"schema.py" -> "core/schema.py"
+LITERAL	tests/acceptance/ruifix15/test_rf15_4_debrief_head.py:131	"renter_text.py" -> "renter/renter_text.py"
+LITERAL	tests/acceptance/ruifix16/test_rf16_8_review_texts.py:113	"renter_text.py" -> "renter/renter_text.py"
+LITERAL	tests/acceptance/ruifix17/test_rf17_ru_plural.py:98	"post_template.py" -> "listings/post_template.py"
+LITERAL	tests/acceptance/ruifix17/test_rf17_ru_plural.py:99	"post_template.py" -> "listings/post_template.py"
+LITERAL	tests/acceptance/ruifix17/test_rf17_ru_plural.py:100	"ru_plural.py" -> "core/ru_plural.py"
+LITERAL	tests/acceptance/ruifix17/test_rf17_ru_plural.py:101	"ru_plural.py" -> "core/ru_plural.py"
+LITERAL	tests/acceptance/ruifix7/test_rf7_b_ru_plural.py:48	"renter_text.py" -> "renter/renter_text.py"
+LITERAL	tests/acceptance/sec3/test_sec3_modules.py:162	"feat_renter.py" -> "renter/feat_renter.py"
+LITERAL	tests/acceptance/sec3/test_sec3_modules.py:164	"renter_rules.py" -> "renter/renter_rules.py"
+LITERAL	tests/acceptance/sec3/test_sec3_modules.py:166	"translate.py" -> "ai/translate.py"
+LITERAL	tests/acceptance/sec3/test_sec3_modules.py:166	"demand_ai.py" -> "ai/demand_ai.py"
+LITERAL	tests/acceptance/sec3/test_sec3_modules.py:166	"reply_ai.py" -> "ai/reply_ai.py"
+LITERAL	tests/acceptance/sec3/test_sec3_modules.py:166	"desc_ai.py" -> "ai/desc_ai.py"
+LITERAL	tests/acceptance/sec3/test_sec3_modules.py:166	"listing_ai.py" -> "ai/listing_ai.py"
+LITERAL	tests/acceptance/sec3/test_sec3_renter_text.py:74	"ai_budget_text.py" -> "ai/ai_budget_text.py"
+LITERAL	tests/acceptance/sec3/test_sec3_renter_text.py:79	"ai_budget_text.py" -> "ai/ai_budget_text.py"
+LITERAL	tests/acceptance/textfix4/test_textfix4.py:40	"renter_text.py" -> "renter/renter_text.py"
+LITERAL	tests/acceptance/textfix4/test_textfix4.py:149	"offtopic_text.py" -> "moderation/offtopic_text.py"
+LITERAL	tests/acceptance/textfix4/test_textfix4.py:153	"ai_budget_text.py" -> "ai/ai_budget_text.py"
+LITERAL	tests/acceptance/textfix4/test_textfix4.py:307	"renter_text.py" -> "renter/renter_text.py"
+LITERAL	tests/acceptance/textfix4/test_textfix4.py:309	"offtopic_text.py" -> "moderation/offtopic_text.py"
+LITERAL	tests/acceptance/textfix4/test_textfix4.py:310	"ai_budget_text.py" -> "ai/ai_budget_text.py"
+LITERAL	tests/acceptance/textfix4/test_textfix4.py:411	"renter_text.py" -> "renter/renter_text.py"
+LITERAL	tests/acceptance/textfix4/test_textfix4.py:413	"offtopic_text.py" -> "moderation/offtopic_text.py"
+LITERAL	tests/acceptance/textfix4/test_textfix4.py:414	"ai_budget_text.py" -> "ai/ai_budget_text.py"
+LITERAL	tests/acceptance/textfix4/tx4_guard.py:62	"renter_text.py" -> "renter/renter_text.py"
+LITERAL	tests/acceptance/tplen2/test_tplen2_ui.py:34	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/uifix/test_uifix.py:22	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/uipolish1/test_uipolish1.py:36	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/uipolish2/test_uipolish2.py:34	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/uipolish3/test_uipolish3.py:33	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/uipolish4/test_uipolish4.py:34	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/uipolish5/test_uipolish5.py:36	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/uipolish5/test_uipolish5_fg.py:34	"locations.py" -> "geo/locations.py"
+LITERAL	tests/acceptance/uipolish6/test_uipolish6.py:20	"locations.py" -> "geo/locations.py"
+HEADER	bot.py	import _layout (entry point)
+HEADER	renter_bot.py	import _layout (entry point)
+HEADER	tests/conftest.py	sys.path + import _layout
+HEADER	account/feat_backup.py	sys.path + import _layout
+HEADER	account/feat_menu.py	sys.path + import _layout
+HEADER	account/feat_metrics.py	sys.path + import _layout
+HEADER	account/feat_payment.py	sys.path + import _layout
+HEADER	account/feat_premium.py	sys.path + import _layout
+HEADER	account/feat_referral.py	sys.path + import _layout
+HEADER	ai/ai_budget.py	sys.path + import _layout
+HEADER	ai/demand_ai.py	sys.path + import _layout
+HEADER	ai/desc_ai.py	sys.path + import _layout
+HEADER	ai/listing_ai.py	sys.path + import _layout
+HEADER	ai/reply_ai.py	sys.path + import _layout
+HEADER	ai/translate.py	sys.path + import _layout
+HEADER	broker_clients/client_request.py	sys.path + import _layout
+HEADER	broker_clients/feat_clients.py	sys.path + import _layout
+HEADER	broker_clients/feat_deals.py	sys.path + import _layout
+HEADER	broker_clients/feat_match.py	sys.path + import _layout
+HEADER	broker_clients/feat_sendclient.py	sys.path + import _layout
+HEADER	broker_clients/feat_shares.py	sys.path + import _layout
+HEADER	broker_clients/feat_viewings.py	sys.path + import _layout
+HEADER	core/schema.py	sys.path + import _layout
+HEADER	core/utils.py	sys.path + import _layout
+HEADER	geo/buildings.py	sys.path + import _layout
+HEADER	geo/location_fields.py	sys.path + import _layout
+HEADER	geo/locations.py	sys.path + import _layout
+HEADER	geo/map_geo.py	sys.path + import _layout
+HEADER	geo/map_service.py	sys.path + import _layout
+HEADER	geo/market.py	sys.path + import _layout
+HEADER	geo/market_cells.py	sys.path + import _layout
+HEADER	intake/feat_intake.py	sys.path + import _layout
+HEADER	intake/followup.py	sys.path + import _layout
+HEADER	intake/normalize.py	sys.path + import _layout
+HEADER	intake/parser.py	sys.path + import _layout
+HEADER	intake/review_queue.py	sys.path + import _layout
+HEADER	listings/amenities.py	sys.path + import _layout
+HEADER	listings/feat_listings.py	sys.path + import _layout
+HEADER	listings/feat_refresh.py	sys.path + import _layout
+HEADER	listings/feat_rented_by.py	sys.path + import _layout
+HEADER	listings/feat_rented_msg.py	sys.path + import _layout
+HEADER	listings/feat_stale.py	sys.path + import _layout
+HEADER	listings/feat_templates.py	sys.path + import _layout
+HEADER	listings/feat_write.py	sys.path + import _layout
+HEADER	listings/listing_codes.py	sys.path + import _layout
+HEADER	listings/listing_labels.py	sys.path + import _layout
+HEADER	listings/post_template.py	sys.path + import _layout
+HEADER	listings/templates_core.py	sys.path + import _layout
+HEADER	listings/write_core.py	sys.path + import _layout
+HEADER	media/listing_photos.py	sys.path + import _layout
+HEADER	media/photo_budget.py	sys.path + import _layout
+HEADER	media/photo_rules.py	sys.path + import _layout
+HEADER	media/photo_store.py	sys.path + import _layout
+HEADER	media/photos.py	sys.path + import _layout
+HEADER	moderation/broker_offtopic.py	sys.path + import _layout
+HEADER	moderation/offtopic.py	sys.path + import _layout
+HEADER	reminders/feat_evening.py	sys.path + import _layout
+HEADER	reminders/feat_notify.py	sys.path + import _layout
+HEADER	reminders/feat_remind_backlog.py	sys.path + import _layout
+HEADER	reminders/feat_remind_digests.py	sys.path + import _layout
+HEADER	reminders/feat_remind_viewings.py	sys.path + import _layout
+HEADER	reminders/feat_reminders.py	sys.path + import _layout
+HEADER	renter/broker_review.py	sys.path + import _layout
+HEADER	renter/feat_renter.py	sys.path + import _layout
+HEADER	renter/feat_renter_dispatch.py	sys.path + import _layout
+HEADER	renter/feat_renter_outbox.py	sys.path + import _layout
+HEADER	renter/renter_deal_check.py	sys.path + import _layout
+HEADER	renter/renter_deal_screen.py	sys.path + import _layout
+HEADER	renter/renter_debrief.py	sys.path + import _layout
+HEADER	renter/renter_followup.py	sys.path + import _layout
+HEADER	renter/renter_hub.py	sys.path + import _layout
+HEADER	renter/renter_kept.py	sys.path + import _layout
+HEADER	renter/renter_notify.py	sys.path + import _layout
+HEADER	renter/renter_offers.py	sys.path + import _layout
+HEADER	renter/renter_prep.py	sys.path + import _layout
+HEADER	renter/renter_profile.py	sys.path + import _layout
+HEADER	renter/renter_rules.py	sys.path + import _layout
+HEADER	renter/renter_schedule.py	sys.path + import _layout
+HEADER	renter/renter_stock.py	sys.path + import _layout
+HEADER	renter/renter_text.py	sys.path + import _layout
+HEADER	scripts/backfill_phash.py	sys.path + import _layout
+HEADER	scripts/backfill_photos.py	sys.path + import _layout
+HEADER	scripts/backfill_thumbs.py	sys.path + import _layout
+HEADER	scripts/backup_db.py	sys.path + import _layout
+HEADER	scripts/build_market_cells.py	sys.path + import _layout
+HEADER	scripts/build_street_district.py	sys.path + import _layout
+HEADER	scripts/build_street_spread.py	sys.path + import _layout
+HEADER	scripts/migrate_listing_codes.py	sys.path + import _layout
+HEADER	scripts/migrate_listing_photos.py	sys.path + import _layout
+HEADER	scripts/push_photos_r2.py	sys.path + import _layout
+HEADER	scripts/dev/concur_load.py	sys.path + import _layout
+HEADER	scripts/dev/rid_import_broker.py	sys.path + import _layout
+HEADER	scripts/dev/seed_test_db.py	sys.path + import _layout
+HEADER	scripts/dev/photo_measure/measure.py	sys.path + import _layout
+HEADER	scripts/dev/photo_measure/test_measure.py	sys.path + import _layout
+HEADER	scripts/dev/rid_testdb/build.py	sys.path + import _layout
+HEADER	scripts/dev/tgtrial/cleanup_trial.py	sys.path + import _layout
+HEADER	scripts/dev/tgtrial/test_mask_phones.py	sys.path + import _layout
+HEADER	scripts/dev/tgtrial/test_new_scenarios.py	sys.path + import _layout
+HEADER	scripts/e2e/fake_telegram.py	sys.path + import _layout
+HEADER	scripts/e2e/renter_support.py	sys.path + import _layout
+HEADER	scripts/e2e/runner.py	sys.path + import _layout
+HEADER	scripts/e2e/scenario_support.py	sys.path + import _layout
+HEADER	scripts/e2e/seed_data.py	sys.path + import _layout
+HEADER	scripts/e2e/scenarios/e.py	sys.path + import _layout
+HEADER	scripts/e2e/scenarios/f.py	sys.path + import _layout
+HEADER	scripts/e2e/scenarios/k.py	sys.path + import _layout
+HEADER	scripts/e2e/scenarios/k2.py	sys.path + import _layout
+HEADER	scripts/e2e/scenarios/k2b.py	sys.path + import _layout
+HEADER	scripts/e2e/scenarios/l.py	sys.path + import _layout
+HEADER	scripts/e2e/scenarios/o.py	sys.path + import _layout
+HEADER	scripts/e2e/scenarios/p.py	sys.path + import _layout
+HEADER	scripts/e2e/scenarios/q.py	sys.path + import _layout
+HEADER	scripts/e2e/scenarios/r.py	sys.path + import _layout
+HEADER	scripts/e2e/scenarios/round11_common.py	sys.path + import _layout
+HEADER	scripts/e2e/scenarios/s.py	sys.path + import _layout
+HEADER	scripts/e2e/scenarios/t.py	sys.path + import _layout
+HEADER	scripts/e2e/scenarios/v.py	sys.path + import _layout
+HEADER	scripts/e2e/scenarios/x.py	sys.path + import _layout
+HEADER	scripts/e2e/scenarios/z.py	sys.path + import _layout
+HEADER	scripts/ops/backfill_photo_thumbnails.py	sys.path + import _layout
+HEADER	scripts/ops/measure_slow.py	sys.path + import _layout
+HEADER	webapp/api.py	sys.path + import _layout
+HEADER	webapp/api_admin.py	sys.path + import _layout
+HEADER	webapp/api_canxem.py	sys.path + import _layout
+HEADER	webapp/api_clients_deals.py	sys.path + import _layout
+HEADER	webapp/api_posts.py	sys.path + import _layout
+HEADER	webapp/api_renter.py	sys.path + import _layout
+HEADER	webapp/api_templates.py	sys.path + import _layout
+HEADER	webapp/server.py	sys.path + import _layout
+HEADER	webapp/share.py	sys.path + import _layout
+HEADER	webapp/share_text.py	sys.path + import _layout
+
+MANUAL
+scripts/dev/sep_check.py:126 so sanh voi "keyboard_policy.py" (giu nguyen)
+tests/test_menu_button.py:53 so sanh voi "utils.py" (giu nguyen)
+tests/acceptance/textfix4/test_textfix4.py:289 so sanh voi "renter_text.py" (giu nguyen)
+tests/acceptance/textfix4/tx4_guard.py:40 so sanh voi "renter_text.py" (giu nguyen)

@@ -1,0 +1,59 @@
+{
+  "_note": "Ten tep cu -> thu muc chu de. Chi doi thu muc, giu ten tep. Cac thu muc nay duoc them vao sys.path (sau goc repo) boi _layout.py, nen ten module khong doi. db.py (shim cu bi goi db/ che) o lai goc.",
+  "keep_at_root": {
+    "bot.py": "diem vao (start-all.ps1, dich vu)",
+    "renter_bot.py": "diem vao bot khach thue",
+    "graceful_stop.py": "bot goi truc tiep, tinh ROOT bang __file__",
+    "db.py": "shim cu, bi goi db/ che; dat vao thu muc phu truoc goc se pha goi db/"
+  },
+  "folders": {
+    "core": {
+      "why": "cau hinh, schema, trang thai, tien ich dung chung moi luong",
+      "files": ["config", "schema", "utils", "concurrency", "state_persistence", "ru_plural", "hints", "highlight_i18n"]
+    },
+    "tgkit": {
+      "why": "lop mong quanh Telegram: gui an toan, gioi han toc do, ban phim, hinh dang tin",
+      "files": ["tg_safe", "tg_rate_limit", "keyboard_policy", "msg_shape"]
+    },
+    "ai": {
+      "why": "moi thu goi AI: ngan sach, dich, doc cau tra loi, doc mo ta/nhu cau/tin dang",
+      "files": ["ai_budget", "ai_budget_text", "reply_ai", "demand_ai", "desc_ai", "listing_ai", "translate"]
+    },
+    "geo": {
+      "why": "dia ly va thi truong: toa nha, thanh pho, vi tri, ban do, so lieu thi truong",
+      "files": ["buildings", "cities", "locations", "location_fields", "listing_address", "map_geo", "map_google", "map_service", "market", "market_cells"]
+    },
+    "media": {
+      "why": "anh tin dang: luu tru, ngan sach, luat, ban in thu",
+      "files": ["photos", "photo_budget", "photo_rules", "photo_store", "listing_photos"]
+    },
+    "intake": {
+      "why": "cua nhan tin cua moi gioi: doc bai dan, chuan hoa, hang cho giu, nhac bo sung",
+      "files": ["feat_intake", "parser", "normalize", "followup", "review_queue"]
+    },
+    "moderation": {
+      "why": "loc lac de / spam cho bot moi gioi",
+      "files": ["broker_offtopic", "offtopic", "offtopic_text"]
+    },
+    "listings": {
+      "why": "vong doi tin dang: tao, sua, viet bai, mau tin, ma tien ich, lam moi, da thue",
+      "files": ["feat_listings", "feat_write", "write_core", "listing_codes", "listing_labels", "amenities", "post_template", "feat_templates", "templates_core", "feat_stale", "feat_refresh", "feat_rented_by", "feat_rented_msg"]
+    },
+    "broker_clients": {
+      "why": "moi gioi lam viec voi khach: khach, deal, ghep can, gui khach, link chia se, lich xem",
+      "files": ["feat_clients", "feat_deals", "feat_match", "feat_sendclient", "feat_shares", "feat_viewings", "client_request"]
+    },
+    "reminders": {
+      "why": "nhac va thong bao chu dong cho moi gioi",
+      "files": ["feat_reminders", "feat_remind_backlog", "feat_remind_digests", "feat_remind_viewings", "feat_evening", "feat_notify"]
+    },
+    "account": {
+      "why": "goi, thanh toan, gioi thieu, sao luu, so lieu admin, menu",
+      "files": ["feat_premium", "feat_payment", "feat_referral", "feat_backup", "feat_metrics", "feat_menu"]
+    },
+    "renter": {
+      "why": "luong khach thue (bot khach + man mini app khach) va danh gia moi gioi",
+      "files": ["feat_renter", "feat_renter_dispatch", "feat_renter_outbox", "broker_review", "renter_deal_check", "renter_deal_screen", "renter_debrief", "renter_followup", "renter_hub", "renter_kept", "renter_notify", "renter_offers", "renter_post", "renter_prep", "renter_profile", "renter_rules", "renter_schedule", "renter_stock", "renter_text"]
+    }
+  }
+}
