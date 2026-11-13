@@ -1,0 +1,104 @@
+{
+ "me-light": {
+  "hscroll": 0,
+  "tapSmall": [],
+  "fixed": [],
+  "height": 844
+ },
+ "me-empty-light": {
+  "hscroll": 0,
+  "tapSmall": [],
+  "fixed": [],
+  "height": 844
+ },
+ "me-loading-light": {
+  "hscroll": 0,
+  "tapSmall": [],
+  "fixed": [],
+  "height": 844
+ },
+ "offers-light": {
+  "hscroll": 0,
+  "tapSmall": [
+   "Khu vực: Sơn Trà 178x36",
+   "Giá tới 18tr 140x36"
+  ],
+  "fixed": [
+   "bar"
+  ],
+  "height": 844
+ },
+ "offers-filter-light": {
+  "hscroll": 0,
+  "tapSmall": [
+   "Khu vực: Sơn Trà 178x36",
+   "Giá tới 18tr 140x36",
+   "Tất cả 70x36",
+   "Sơn Trà 76x36",
+   "Ngũ Hành Sơn 120x36",
+   "Hải Châu 87x36"
+  ],
+  "fixed": [
+   "dim",
+   "sheet"
+  ],
+  "height": 844
+ },
+ "privacy-light": {
+  "hscroll": 0,
+  "tapSmall": [],
+  "fixed": [],
+  "height": 844
+ },
+ "me-dark": {
+  "hscroll": 0,
+  "tapSmall": [],
+  "fixed": [],
+  "height": 844
+ },
+ "me-empty-dark": {
+  "hscroll": 0,
+  "tapSmall": [],
+  "fixed": [],
+  "height": 844
+ },
+ "me-loading-dark": {
+  "hscroll": 0,
+  "tapSmall": [],
+  "fixed": [],
+  "height": 844
+ },
+ "offers-dark": {
+  "hscroll": 0,
+  "tapSmall": [
+   "Khu vực: Sơn Trà 178x36",
+   "Giá tới 18tr 140x36"
+  ],
+  "fixed": [
+   "bar"
+  ],
+  "height": 844
+ },
+ "offers-filter-dark": {
+  "hscroll": 0,
+  "tapSmall": [
+   "Khu vực: Sơn Trà 178x36",
+   "Giá tới 18tr 140x36",
+   "Tất cả 70x36",
+   "Sơn Trà 76x36",
+   "Ngũ Hành Sơn 120x36",
+   "Hải Châu 87x36"
+  ],
+  "fixed": [
+   "dim",
+   "sheet"
+  ],
+  "height": 844
+ },
+ "privacy-dark": {
+  "hscroll": 0,
+  "tapSmall": [],
+  "fixed": [],
+  "height": 844
+ }
+}

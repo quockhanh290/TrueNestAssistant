@@ -1,0 +1,94 @@
+{
+ "meas": {
+  "detail-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "bodyH": 1266,
+   "small_lt12": 0
+  },
+  "detail-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "bodyH": 1266,
+   "small_lt12": 0
+  },
+  "list-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "bodyH": 924,
+   "small_lt12": 0
+  },
+  "list-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "bodyH": 924,
+   "small_lt12": 0
+  },
+  "home-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "bodyH": 844,
+   "small_lt12": 0
+  },
+  "home-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "bodyH": 844,
+   "small_lt12": 0
+  }
+ },
+ "hashes": {
+  "detail-light-first": "ea2ba340fd698026e9a2256da9ee9df55ca8a5d21231584bd0615cbf2630afbb",
+  "detail-light-full": "aca5154018e2a67fcf5c7ccadc4ec26f55b6e753736d52cf5e7c8dfce0c8bfd6",
+  "detail-dark-first": "36821d6c2fe78f8244a558557f91a089448e9f6fb34ba7f4ea48de3a6ed46f60",
+  "detail-dark-full": "74a604963db4fb0968db6429b906ba69ee9d4e0cfd7945e69c3a4a4061ac3497",
+  "list-light-first": "f0c9dec5199e20b204c6b40e186518b0e862914c8a38f5256d51d26878d9568a",
+  "list-light-full": "3c3d3b32a1c09302c80ff40d3881e2138cc6bf66a65eec0707eddbe76186da4d",
+  "list-dark-first": "836c491a3905398a2106da00cb75b8478b7f80dbd3d36f032e445c88c451860b",
+  "list-dark-full": "ab0ba8904a053db9097373a601cb31fdc430b48dd3750d7324bbd107cedbed16",
+  "home-light-first": "7daa0f87b681b3c39676caa4611ad60c0e7f2973a61d096cdb4f2e762be11ff5",
+  "home-light-full": "7daa0f87b681b3c39676caa4611ad60c0e7f2973a61d096cdb4f2e762be11ff5",
+  "home-dark-first": "a10991f227818a4f6d16c74380b254257042e7773f7e8a7796a8b4e563fdfe0e",
+  "home-dark-full": "a10991f227818a4f6d16c74380b254257042e7773f7e8a7796a8b4e563fdfe0e"
+ },
+ "do_them": {
+  "detail_price_bottom": 158,
+  "detail_contact_bottom": 230,
+  "list_card_h": [
+   96,
+   96,
+   96,
+   96,
+   96,
+   96
+  ],
+  "list_cards_in_first": 6,
+  "home_content_bottom": 635,
+  "home_empty_pct": 24.8,
+  "home_scroll": false
+ }
+}

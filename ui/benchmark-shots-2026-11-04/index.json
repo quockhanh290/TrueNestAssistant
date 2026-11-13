@@ -1,0 +1,194 @@
+{
+ "lofty": {
+  "name": "Lofty Real Estate Platform",
+  "id": 1066013148,
+  "store": "https://apps.apple.com/app/id1066013148",
+  "shots": 4,
+  "version": "4.50.3",
+  "updated": "2026-11-03T18:19:38Z"
+ },
+ "followupboss": {
+  "name": "Follow Up Boss",
+  "id": 966131499,
+  "store": "https://apps.apple.com/app/id966131499",
+  "shots": 6,
+  "version": "6.10.1900",
+  "updated": "2026-10-29T00:03:16Z"
+ },
+ "meeycrm": {
+  "name": "Meey CRM - Plus",
+  "id": 6469034524,
+  "store": "https://apps.apple.com/app/id6469034524",
+  "shots": 10,
+  "version": "1.5.11",
+  "updated": "2026-11-03T02:36:09Z"
+ },
+ "batdongsan": {
+  "name": "Batdongsan: Mua Bán & Cho Thuê",
+  "id": 866492094,
+  "store": "https://apps.apple.com/app/id866492094",
+  "shots": 5,
+  "version": "3.165.0",
+  "updated": "2026-10-31T01:09:30Z"
+ },
+ "agentnet": {
+  "name": "AgentNet Singapore",
+  "id": 406066172,
+  "store": "https://apps.apple.com/app/id406066172",
+  "shots": 5,
+  "version": "2026.10.30",
+  "updated": "2026-11-02T06:16:43Z"
+ },
+ "zillowrentalmanager": {
+  "name": "Zillow Rental Manager",
+  "id": 759202892,
+  "store": "https://apps.apple.com/app/id759202892",
+  "shots": 7,
+  "version": "8.10.7",
+  "updated": "2026-10-21T18:50:29Z"
+ },
+ "realscout": {
+  "name": "RealScout Home Search",
+  "id": 1281304485,
+  "store": "https://apps.apple.com/app/id1281304485",
+  "shots": 6,
+  "version": "17.5.1",
+  "updated": "2026-09-03T04:55:49Z"
+ },
+ "chototnha": {
+  "name": "Chợ Tốt: Chuyên mua bán Online",
+  "id": 790034666,
+  "store": "https://apps.apple.com/app/id790034666",
+  "shots": 7,
+  "version": "5.54.1",
+  "updated": "2026-11-04T06:41:00Z"
+ },
+ "zumper": {
+  "name": "Zumper - Apartment Finder",
+  "id": 678683201,
+  "store": "https://apps.apple.com/app/id678683201",
+  "shots": 7,
+  "version": "4.3.24",
+  "updated": "2026-11-04T23:53:37Z"
+ },
+ "premieragent": {
+  "name": "Premier Agent",
+  "id": 489692273,
+  "store": "https://apps.apple.com/app/id489692273",
+  "shots": 5,
+  "version": "6.38.0",
+  "updated": "2026-06-29T23:46:43Z"
+ },
+ "realtorpro": {
+  "name": "Realtor.com PRO",
+  "id": 1382372941,
+  "store": "https://apps.apple.com/app/id1382372941",
+  "shots": 6,
+  "version": "3.4.6",
+  "updated": "2026-10-29T15:12:24Z"
+ },
+ "boldtrail": {
+  "name": "BoldTrail",
+  "id": 6502782766,
+  "store": "https://apps.apple.com/app/id6502782766",
+  "shots": 5,
+  "version": "3.0.14",
+  "updated": "2026-09-30T08:12:30Z"
+ },
+ "compass": {
+  "name": "Compass: Real Estate & Homes",
+  "id": 692766504,
+  "store": "https://apps.apple.com/app/id692766504",
+  "shots": 8,
+  "version": "26.44.0",
+  "updated": "2026-11-03T15:40:21Z"
+ },
+ "redfin": {
+  "name": "Redfin: Buy, Sell & Rent Homes",
+  "id": 327962480,
+  "store": "https://apps.apple.com/app/id327962480",
+  "shots": 7,
+  "version": "651.0.0.44007",
+  "updated": "2026-10-29T21:06:47Z"
+ },
+ "apartmentscom": {
+  "name": "Apartments.com Rental Finder",
+  "id": 319836632,
+  "store": "https://apps.apple.com/app/id319836632",
+  "shots": 6,
+  "version": "16.4.0",
+  "updated": "2026-10-29T16:37:19Z"
+ },
+ "99co": {
+  "name": "99.co Singapore Property, HDBs",
+  "id": 935675660,
+  "store": "https://apps.apple.com/app/id935675660",
+  "shots": 7,
+  "version": "6.78.1",
+  "updated": "2026-11-05T06:18:26Z"
+ },
+ "homedy": {
+  "name": "Bất động sản Homedy",
+  "id": 1438315559,
+  "store": "https://apps.apple.com/app/id1438315559",
+  "shots": 5,
+  "version": "3.25.0616",
+  "updated": "2025-06-16T01:46:43Z"
+ },
+ "meeyland": {
+  "name": "Meeyland.com: Bất động sản 4.0",
+  "id": 1520155172,
+  "store": "https://apps.apple.com/app/id1520155172",
+  "shots": 6,
+  "version": "5.5.0",
+  "updated": "2026-11-03T19:59:00Z"
+ },
+ "rever": {
+  "name": "Rever",
+  "id": 1101768201,
+  "store": "https://apps.apple.com/app/id1101768201",
+  "shots": 6,
+  "version": "3.4.16",
+  "updated": "2023-12-05T18:01:02Z"
+ },
+ "onehousing": {
+  "name": "OneHousing App for Agent",
+  "id": 6443656348,
+  "store": "https://apps.apple.com/app/id6443656348",
+  "shots": 5,
+  "version": "1.50.6",
+  "updated": "2026-03-23T00:58:20Z"
+ },
+ "showingtime": {
+  "name": "ShowingTime",
+  "id": 686156346,
+  "store": "https://apps.apple.com/app/id686156346",
+  "shots": 4,
+  "version": "3.5.0",
+  "updated": "2026-06-04T09:41:25Z"
+ },
+ "turbotenant": {
+  "name": "TurboTenant for Landlords",
+  "id": 1632249196,
+  "store": "https://apps.apple.com/app/id1632249196",
+  "shots": 8,
+  "version": "5.0.7",
+  "updated": "2026-10-22T07:52:52Z"
+ },
+ "rentredi": {
+  "name": "RentRedi: Landlord & Rent App",
+  "id": 1187683543,
+  "store": "https://apps.apple.com/app/id1187683543",
+  "shots": 5,
+  "version": "6.680",
+  "updated": "2026-10-26T11:25:59Z"
+ },
+ "landlordstudio": {
+  "name": "Landlord Studio Rental Manager",
+  "id": 1109898840,
+  "store": "https://apps.apple.com/app/id1109898840",
+  "shots": 8,
+  "version": "3.6.23",
+  "updated": "2026-10-29T21:38:48Z"
+ }
+}

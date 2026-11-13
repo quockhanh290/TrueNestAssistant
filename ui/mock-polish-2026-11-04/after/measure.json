@@ -1,0 +1,126 @@
+{
+ "meas": {
+  "detail-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "bodyH": 1216,
+   "small_lt12": 0
+  },
+  "detail-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "bodyH": 1216,
+   "small_lt12": 0
+  },
+  "list-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "bodyH": 1208,
+   "small_lt12": 0
+  },
+  "list-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "bodyH": 1208,
+   "small_lt12": 0
+  },
+  "home-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "bodyH": 844,
+   "small_lt12": 0
+  },
+  "home-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "bodyH": 844,
+   "small_lt12": 0
+  },
+  "home-quiet-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "bodyH": 844,
+   "small_lt12": 0
+  },
+  "home-quiet-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "bodyH": 844,
+   "small_lt12": 0
+  },
+  "home-b-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "bodyH": 844,
+   "small_lt12": 0
+  },
+  "home-b-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "bodyH": 844,
+   "small_lt12": 0
+  }
+ },
+ "hashes": {
+  "detail-light-first": "2e05375baae6bb7d6eae9048398d176b2ef56395e1875ddb69af26288d0631df",
+  "detail-light-full": "171117c437cbaa3a9f49555e8d6dc9b7dcb32dd41bba7a1d4d2ea89874996823",
+  "detail-dark-first": "6fcde1732e19b25410e6bc7c2546e7119758556ec9fcf49e04290c19a0d35460",
+  "detail-dark-full": "3a2fe3afd157926fe771e9d07626a5fd18bf4b68fe6815840a2fcc35e3439ed3",
+  "list-light-first": "bcad4fb2f72d30cef0909d5c0b3816774ec74ee21f1e4f5e75597790d6b2dce2",
+  "list-light-full": "a3dd72a3a264887e434d512750f17af20862a13e7a35a60611f128602148400c",
+  "list-dark-first": "621fac26a1ae26cf330561125e3e1357366b43a71f0c849cabf0f7cf5067bc1a",
+  "list-dark-full": "fbf00fb45978e572769020307def26fe0d43d7c30bb2512017dc9303fe129b88",
+  "home-light-first": "c09127bac717f8ea70f4b9f9706f77dcdad536766668097faf6a519b527c72ad",
+  "home-light-full": "c09127bac717f8ea70f4b9f9706f77dcdad536766668097faf6a519b527c72ad",
+  "home-dark-first": "8762265834554709b50c345e90db07c88677510d9750d1d3f87e8f4df1e2e166",
+  "home-dark-full": "8762265834554709b50c345e90db07c88677510d9750d1d3f87e8f4df1e2e166",
+  "home-quiet-light-first": "58668aa7902ac09c48c20cc15464190eb23f0dd4abd24ae18dec49335dfc001d",
+  "home-quiet-light-full": "58668aa7902ac09c48c20cc15464190eb23f0dd4abd24ae18dec49335dfc001d",
+  "home-quiet-dark-first": "f579b260008c983f207d051bfdf5c39e42bcd4cd6912046d4f4160f460bf644d",
+  "home-quiet-dark-full": "f579b260008c983f207d051bfdf5c39e42bcd4cd6912046d4f4160f460bf644d",
+  "home-b-light-first": "c0cd19f8416e28c7529b0f057129f70a168d850f14f235fa22fe214d1cedc5e4",
+  "home-b-light-full": "c0cd19f8416e28c7529b0f057129f70a168d850f14f235fa22fe214d1cedc5e4",
+  "home-b-dark-first": "822d7283515e15958d6543ab4b0689704f10024442f0469ce3ab0d9edf8e0326",
+  "home-b-dark-full": "822d7283515e15958d6543ab4b0689704f10024442f0469ce3ab0d9edf8e0326"
+ }
+}

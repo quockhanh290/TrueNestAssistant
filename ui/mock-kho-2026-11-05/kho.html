@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="vi" data-scheme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mẫu trang kho 05/11</title>
+<link rel="stylesheet" href="../../webapp/static/v2/tokens.css">
+<link rel="stylesheet" href="common.css">
+<style>
+.head{padding:var(--s-2) 0 var(--s-2)}
+.head h1{margin:0 0 var(--s-1);font:600 21px/28px var(--f-body)}
+.head .req{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s-2)}
+.head .req span{padding:3px 10px;border:1px solid var(--c-chip-border);border-radius:var(--r-pill);background:var(--c-chip-bg);font:var(--t-badge)}
+.sub{color:var(--c-text-3);font:var(--t-quiet)}
+.sort{display:flex;justify-content:space-between;margin:var(--s-2) 0;color:var(--c-text-3);font:var(--t-badge)}
+.row{display:grid;grid-template-columns:92px minmax(0,1fr) 44px;align-items:center;gap:var(--s-2);width:100%;padding:0 var(--s-2) 0 0;margin-bottom:var(--s-2);text-align:left;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-card);overflow:hidden;color:var(--c-text)}
+.row .ph{width:92px;height:92px;background:var(--c-surface-thumb)}
+.row .body{display:grid;gap:2px;min-width:0;padding:var(--s-2) 0}
+.row .t{font:var(--t-meta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .m{font:var(--t-badge);color:var(--c-text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .p{font:700 17px/22px var(--f-num);font-variant-numeric:tabular-nums;color:var(--c-accent-text)}
+.row .p small{font:var(--t-badge);color:var(--c-text-3)}
+.row .pick{width:28px;height:28px;border-radius:var(--r-pill);border:2px solid var(--c-chevron);display:grid;place-content:center;justify-self:center;color:var(--c-on-primary)}
+.row .pick .ic{width:16px;height:16px;stroke-width:3;opacity:0}
+.row[aria-pressed="true"]{border-color:var(--c-primary)}
+.row[aria-pressed="true"] .pick{background:var(--c-primary);border-color:var(--c-primary)}
+.row[aria-pressed="true"] .pick .ic{opacity:1}
+.divider{margin:var(--s-4) 0 var(--s-2);color:var(--c-text-3);font:var(--t-section)}
+.row.low{opacity:.78}
+.vt{display:inline-flex;gap:2px;padding:2px;border-radius:var(--r-field);background:var(--c-field)}
+.vt button{width:36px;height:32px;border:0;border-radius:var(--r-tag);background:transparent;color:var(--c-text-3);display:grid;place-content:center}
+.vt button[aria-pressed="true"]{background:var(--c-surface);color:var(--c-text)}
+.sort{align-items:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2)}
+.cell{position:relative;display:block;padding:0;text-align:left;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-card);overflow:hidden;color:var(--c-text)}
+.cell .ph{display:block;width:100%;height:128px;background:var(--c-surface-thumb)}
+.cell .ph svg{width:100%;height:100%}
+.cell .pick{position:absolute;top:var(--s-2);right:var(--s-2);width:28px;height:28px;border-radius:var(--r-pill);border:2px solid var(--c-text);background:var(--c-scrim);display:grid;place-content:center;color:var(--c-on-primary)}
+.cell .pick .ic{width:16px;height:16px;stroke-width:3;opacity:0}
+.cell[aria-pressed="true"]{border-color:var(--c-primary)}
+.cell[aria-pressed="true"] .pick{background:var(--c-primary);border-color:var(--c-primary)}
+.cell[aria-pressed="true"] .pick .ic{opacity:1}
+.cell .cb{display:grid;gap:1px;padding:var(--s-2)}
+.cell .p{font:700 16px/20px var(--f-num);font-variant-numeric:tabular-nums;color:var(--c-accent-text)}
+.cell .p small{font:var(--t-badge);color:var(--c-text-3)}
+.cell .m{font:var(--t-badge);color:var(--c-text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell.low{opacity:.78}
+.dv{grid-column:1/-1}
+</style>
+</head>
+<body>
+<nav class="switcher" id="sw"></nav>
+<div class="app" id="app"></div>
+<script>
+const Q=new URLSearchParams(location.search);
+let view=Q.get('view');try{if(!view)view=localStorage.getItem('kho_view');}catch(e){}view=view==='grid'?'grid':'list';
+const state=Q.get('state')||'data', scheme=Q.get('scheme')||'dark', sel=+(Q.get('sel')||0);
+document.documentElement.dataset.scheme=scheme;
+const sw=document.getElementById('sw');
+[['data',0,'Có dữ liệu'],['data',2,'Đã chọn 2'],['loading',0,'Đang tải'],['empty',0,'Rỗng'],['error',0,'Lỗi mạng'],['expired',0,'Hết phiên']].forEach(([s,n,l])=>{
+  const a=document.createElement('a');a.textContent=l;a.href='?state='+s+(n?'&sel='+n:'')+'&scheme='+scheme+'&view='+view;
+  if(s===state&&n===sel) a.className='on'; sw.appendChild(a);});
+['dark','light'].forEach(c=>{const a=document.createElement('a');a.textContent=c==='dark'?'Tối':'Sáng';a.href='?state='+state+(sel?'&sel='+sel:'')+'&scheme='+c+'&view='+view;if(c===scheme)a.className='on';sw.appendChild(a);});
+const ic={
+ chk:'<svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+ home:'<svg class="ic big" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6"/></svg>',
+ wifi:'<svg class="ic big" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0M12 19.5h.01M3 3l18 18"/></svg>',
+ lock:'<svg class="ic big" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>'};
+const photo=(v)=>`<svg class="photo ${v}" viewBox="0 0 92 92" aria-hidden="true"><rect class="sky" width="92" height="46" opacity=".35"/><rect class="wall" x="14" y="30" width="64" height="52"/><rect class="glass" x="22" y="38" width="22" height="20"/><rect class="glass" x="50" y="38" width="20" height="20"/><rect class="wood" x="38" y="62" width="16" height="20"/><circle class="plant" cx="12" cy="76" r="8"/><path class="line" d="M14 30l32-18 32 18"/></svg>`;
+const homes=[
+ ['Căn hộ 2PN view sông Hàn','2PN · 2WC · 68 m² · Mỹ An, Ngũ Hành Sơn','10,5','t1',92],
+ ['Căn 2PN full nội thất gần biển','2PN · 1WC · 60 m² · Mỹ An, Ngũ Hành Sơn','11','t2',88],
+ ['2PN Monarchy tầng cao','2PN · 2WC · 72 m² · An Hải, Sơn Trà','12,5','t3',81],
+ ['Nhà nguyên căn 2PN có sân','2PN · 2WC · 90 m² · Mỹ An, Ngũ Hành Sơn','13','t4',76],
+ ['2PN mới nhận, chưa đủ ảnh','2PN · 1WC · 55 m² · Mỹ An, Ngũ Hành Sơn','9,8','t1',42],
+ ['Căn 2PN thông tin sơ sài','2PN · Mỹ An, Ngũ Hành Sơn','10','t2',31]];
+const bar=(t)=>`<div class="tgbar"><span class="back">‹</span><span>${t}</span><span></span></div>`;
+function row(h,i,on){return `<button class="row${h[4]<50?' low':''}" aria-pressed="${on}"><span class="ph">${photo(h[3])}</span><span class="body"><span class="t">${h[0]}</span><span class="m">${h[1]}</span><span class="p"><small>từ </small>${h[2]} tr<small>/tháng</small></span></span><span class="pick">${ic.chk}</span></button>`;}
+function cell(h,on){const short=h[1].split(' · ').slice(0,3).join(' · ');return `<button class="cell${h[4]<50?' low':''}" aria-pressed="${on}"><span class="ph">${photo(h[3])}</span><span class="pick">${ic.chk}</span><span class="cb"><span class="p"><small>từ </small>${h[2]} tr<small>/tháng</small></span><span class="m">${short}</span></span></button>`;}
+const gridIc='<svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>';
+const listIc='<svg class="ic" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>';
+const app=document.getElementById('app');
+function data(){
+  const good=homes.filter(h=>h[4]>=50), low=homes.filter(h=>h[4]<50);
+  app.innerHTML=bar('Kho TrueNest')+`<div class="scroll"><div class="head"><h1>Căn khớp yêu cầu của bạn</h1><p class="sub">Tích căn muốn xem. Môi giới có căn đó sẽ nhận yêu cầu.</p><div class="req"><span>Mỹ An</span><span>2PN</span><span>đến 13 tr</span><span>vào 15/11</span></div></div>
+  <div class="sort"><span>6 căn · giá thấp trước, giá thấp nhất mỗi căn</span><span class="vt"><button data-v="list" aria-label="Danh sách" aria-pressed="${view==='list'}">${listIc}</button><button data-v="grid" aria-label="Lưới" aria-pressed="${view==='grid'}">${gridIc}</button></span></div><div id="list"></div></div>
+  <div class="bottom"><button id="go"></button></div>`;
+  const list=document.getElementById('list');
+  const f=view==='grid'?cell:row;
+  list.className=view==='grid'?'grid':'';
+  list.innerHTML=good.map((h,i)=>f(h,i<sel)).join('')+`<div class="divider${view==='grid'?' dv':''}">Tin chưa đầy đủ thông tin</div>`+low.map(h=>f(h,false)).join('');
+  document.querySelectorAll('.vt button').forEach(b=>b.onclick=()=>{try{localStorage.setItem('kho_view',b.dataset.v)}catch(e){}Q.set('view',b.dataset.v);location.search=Q.toString();});
+  const upd=()=>{const n=document.querySelectorAll('.row[aria-pressed="true"],.cell[aria-pressed="true"]').length;const b=document.getElementById('go');b.disabled=!n;b.textContent=n?`Xin xem ${n} căn`:'Chọn căn để xin xem';};
+  list.addEventListener('click',e=>{const r=e.target.closest('.row,.cell');if(!r)return;r.setAttribute('aria-pressed',r.getAttribute('aria-pressed')!=='true');upd();});
+  upd();
+}
+function st(icon,h,p,btns){app.innerHTML=bar('Kho TrueNest')+`<div class="state">${icon}<h2>${h}</h2><p>${p}</p>${btns}</div>`;}
+if(state==='loading'){app.innerHTML=bar('Kho TrueNest')+`<div class="scroll"><div class="head"><h1>Căn khớp yêu cầu của bạn</h1><p class="sub">Đang tìm trong kho TrueNest…</p></div>${'<div class="skel"></div>'.repeat(6)}</div><div class="bottom"><button disabled>Chọn căn để xin xem</button></div>`;}
+else if(state==='empty'){st(ic.home,'Chưa có căn nào khớp','Kho TrueNest chưa có căn hợp ngân sách, khu vực và số phòng ngủ của bạn. Nới ngân sách hoặc thêm khu vực thường cho nhiều căn hơn.','<button class="btn">Sửa yêu cầu</button><button class="btn ghost">Quay lại tin nhắn</button>');}
+else if(state==='error'){st(ic.wifi,'Không tải được kho','Kết nối đang chập chờn. Yêu cầu của bạn vẫn còn nguyên.','<button class="btn">Thử lại</button>');}
+else if(state==='expired'){st(ic.lock,'Phiên đã hết hạn','Hãy đóng rồi mở lại trang này từ tin nhắn của bot.','<button class="btn">Mở lại</button>');}
+else data();
+</script>
+</body></html>

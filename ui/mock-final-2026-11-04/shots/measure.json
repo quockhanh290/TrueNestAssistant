@@ -1,0 +1,270 @@
+{
+ "meas": {
+  "home-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "fam": {
+    "price": [
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    ],
+    "mono": []
+   },
+   "bodyH": 844,
+   "small_lt12": 0
+  },
+  "home-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "fam": {
+    "price": [
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    ],
+    "mono": []
+   },
+   "bodyH": 844,
+   "small_lt12": 0
+  },
+  "matches-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "fam": {
+    "price": [
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    ],
+    "mono": []
+   },
+   "bodyH": 1192,
+   "small_lt12": 0
+  },
+  "matches-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "fam": {
+    "price": [
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    ],
+    "mono": []
+   },
+   "bodyH": 1192,
+   "small_lt12": 0
+  },
+  "matches-selected-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "fam": {
+    "price": [
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    ],
+    "mono": []
+   },
+   "bodyH": 1192,
+   "small_lt12": 0
+  },
+  "matches-selected-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "fam": {
+    "price": [
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    ],
+    "mono": []
+   },
+   "bodyH": 1192,
+   "small_lt12": 0
+  },
+  "detail-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "fam": {
+    "price": [
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    ],
+    "mono": [
+     "0912 345 678",
+     "0905 123 456"
+    ]
+   },
+   "bodyH": 1251,
+   "small_lt12": 0
+  },
+  "detail-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "fam": {
+    "price": [
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    ],
+    "mono": [
+     "0912 345 678",
+     "0905 123 456"
+    ]
+   },
+   "bodyH": 1251,
+   "small_lt12": 0
+  },
+  "detail-free-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "fam": {
+    "price": [
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    ],
+    "mono": [
+     "0912 345 678",
+     "0905 123 456"
+    ]
+   },
+   "bodyH": 1251,
+   "small_lt12": 0
+  },
+  "detail-free-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "fam": {
+    "price": [
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    ],
+    "mono": [
+     "0912 345 678",
+     "0905 123 456"
+    ]
+   },
+   "bodyH": 1251,
+   "small_lt12": 0
+  },
+  "list-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "fam": {
+    "price": [
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    ],
+    "mono": []
+   },
+   "bodyH": 1230,
+   "small_lt12": 0
+  },
+  "list-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "fam": {
+    "price": [
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif",
+     "\"Be Vietnam Pro\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    ],
+    "mono": []
+   },
+   "bodyH": 1230,
+   "small_lt12": 0
+  }
+ },
+ "hashes": {
+  "home-light-first": "dde4cc249a18273374403fc97b94e25b05e9dbd204e44ab525d22f5c683ed29a",
+  "home-light-full": "dde4cc249a18273374403fc97b94e25b05e9dbd204e44ab525d22f5c683ed29a",
+  "home-dark-first": "064bfe0bd98a7586192699380b80328c062c88be3bcd22110b0499762993dbd6",
+  "home-dark-full": "064bfe0bd98a7586192699380b80328c062c88be3bcd22110b0499762993dbd6",
+  "matches-light-first": "c23ca99743d625f44c5c2412f3cf2faec4d906a9d4102b5590bef2c58fc14303",
+  "matches-light-full": "3b967f97a6294ec7fd95c893fd938103542d4a0c4194133a4043bbb5b0f4a9dd",
+  "matches-dark-first": "d35a9f6700f6da688734a256ab9969f2ef8532b3cc71059bd54fc656f78b2c2c",
+  "matches-dark-full": "c26871051a97d7d9fdf63ad70eb6973fb639dba751fb137c7ff8d0a035fb17c4",
+  "matches-selected-light-first": "fbbabe797f2d135f269e77d75b45bfacd3b428f65a3f4aa4162b02006174f600",
+  "matches-selected-light-full": "0b74c461c62080979d4fca9311e71a9cf295b0c1881dfce4ac7ff8f1fd79a399",
+  "matches-selected-dark-first": "e5bee9e921de2b07993561d115b7b18c848d5d4e7e76aa84d10c9568d14fbcf4",
+  "matches-selected-dark-full": "f7790032002c9a6c5798ee724ba49768c483629391a3abc7e950194b0d955bec",
+  "detail-light-first": "623cfc33e06ead709a52a1a7f8c505c9c33b5dfe54ad42343a51b38b0ec09997",
+  "detail-light-full": "758b2363b615e65066b1d0b5894ce42f259a945b3db8fbe4b05153d535aa420d",
+  "detail-dark-first": "770b6d083520944064853214fef2ead7cd3890c71963de6b41edd8b0f2defd09",
+  "detail-dark-full": "f5e22c14d4ef12e6ddefe1103673ccc4d8b4556a8db65394f09ba8bd3418e250",
+  "detail-free-light-first": "ebbec2b7631abbb42a9c19edf69b619b518748c3e77b45d1ef247c5eefd17573",
+  "detail-free-light-full": "a84c64bb713fe81ed5b0be5591a245c78493004dc0df1c22e6f1fac0222f32a8",
+  "detail-free-dark-first": "0d96fac7ae90f20a59bbb597b4cacf77643e08d11dc5741e34eb5a3ab1b84ecb",
+  "detail-free-dark-full": "2443b2e8c8c0ef344965b7cb69f9dec6cc971226b92fbbd0b7044bf398f03e14",
+  "list-light-first": "bbca917984285deb6d23a7ce22f8fba6ba1f5f51bdb12006aca25a5aadbc79ca",
+  "list-light-full": "b49064c1d8131fdaf2f8773e3ea9dd99f32117053a5134a3dd70b648c4680110",
+  "list-dark-first": "b433f5f152b75684c79832c710c650c00d0bf133e99dde69be42f25f1f822d75",
+  "list-dark-full": "c355899ca54f6407cb53591d54725509618fcf4388d38af117aaef42b617f6ac"
+ }
+}

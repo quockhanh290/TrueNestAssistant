@@ -1,0 +1,67 @@
+{
+ "detail": {
+  "fix": [
+   {
+    "cls": "bar",
+    "pos": "fixed",
+    "bottom": 844,
+    "h": 72
+   }
+  ],
+  "m": {
+   "bodyH": 1306,
+   "contentBottom": 1210,
+   "price": 352,
+   "contact": 530,
+   "bar": 72,
+   "miss": 582,
+   "missClipped": false,
+   "hero": 352,
+   "hasScroll": true,
+   "cardsPartial": 0,
+   "cardH": [],
+   "cardsIn": 0
+  }
+ },
+ "list": {
+  "fix": [],
+  "m": {
+   "bodyH": 1071,
+   "contentBottom": 1047,
+   "price": null,
+   "contact": null,
+   "bar": null,
+   "miss": null,
+   "missClipped": null,
+   "hero": null,
+   "hasScroll": true,
+   "cardsPartial": 2,
+   "cardH": [
+    261,
+    261,
+    261,
+    261,
+    261,
+    261
+   ],
+   "cardsIn": 4
+  }
+ },
+ "home": {
+  "fix": [],
+  "m": {
+   "bodyH": 844,
+   "contentBottom": 762,
+   "price": null,
+   "contact": null,
+   "bar": null,
+   "miss": null,
+   "missClipped": null,
+   "hero": null,
+   "hasScroll": false,
+   "cardsPartial": 0,
+   "cardH": [],
+   "cardsIn": 0
+  }
+ }
+}
