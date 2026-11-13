@@ -640,5 +640,16 @@ RUNNERS = {"K1": K1, "K2": K2, "K3": K3, "K6": K6, "K7": K7, "K8": K8, "K9": K9,
            "K16": K16, "K20": K20, "K21": K21}
 
 
+def _load_round2():
+    """Vòng 2 (E2E R2) nằm ở k2.py; gộp vào RUNNERS để runner thấy K19.. cùng họ K."""
+    from scripts.e2e.scenarios import k2
+    RUNNERS.update(k2.RUNNERS)
+    from scripts.e2e.scenarios import k2b
+    RUNNERS.update(k2b.RUNNERS)
+
+
+_load_round2()
+
+
 def run_one(sim, code):
     return RUNNERS[code](sim)
