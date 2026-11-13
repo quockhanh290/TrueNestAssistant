@@ -3,6 +3,9 @@
 Never opens a new post. The tap goes through the existing buttons (rented:<id> -> feat_listings.mark_rented,
 setstatus:<id>:deposited -> set_status_cb), so ownership is checked at the server by change_listing_status.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import html
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup

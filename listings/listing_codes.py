@@ -1,4 +1,7 @@
 """Single-source listing code table reader (data/listing_codes.json)."""
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import json
 import re
 import unicodedata
@@ -7,8 +10,8 @@ from pathlib import Path
 
 import cities
 
-CODE_TABLE = json.loads((Path(__file__).with_name("data") / "listing_codes.json").read_text(encoding="utf-8"))
-ALIASES = json.loads((Path(__file__).with_name("data") / "listing_aliases.json").read_text(encoding="utf-8"))
+CODE_TABLE = json.loads((Path(__file__).resolve().parent.parent.joinpath("data") / "listing_codes.json").read_text(encoding="utf-8"))
+ALIASES = json.loads((Path(__file__).resolve().parent.parent.joinpath("data") / "listing_aliases.json").read_text(encoding="utf-8"))
 
 # Older catalogue data contains only the four cardinal balcony directions.
 # Public pages also store these four diagonal codes, so keep them in the same
