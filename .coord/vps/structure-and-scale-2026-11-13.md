@@ -71,12 +71,54 @@ Yêu cầu của chủ dự án 13/11: sau này chỉ giao tiếp với một bo
 | `/backup` / `/restore_test` | sao lưu ngay / khôi phục thử vào thư mục tạm |
 | `/usage` | chi phí AI hôm nay so trần, số người dùng |
 | `/bots` | liệt kê registry; thêm bot theo hướng dẫn trong tài liệu, không thêm qua chat |
+| `/radar ...` | trạng thái và điều khiển Radar, xem đoạn "Radar" bên dưới |
 
 **Cảnh báo chủ động** (bot nhắn bạn không cần hỏi): dịch vụ failed, health lỗi 2 lần liên tiếp, ổ trống dưới 10 GB, RAM nhóm TrueNest vượt trần, thiếu bản R2 đêm qua, lỗi 409, chạm trần chi phí AI.
 
 **Đã có sẵn trong code [ĐỌC]:** bot môi giới đã có `ADMIN_TELEGRAM_ID`, trần AI (`ai_budget.py`), sao lưu 03:00. Bot điều hành chỉ đọc kết quả các thứ này, không viết lại.
 
-**Radar:** `radar-watchdog.service --alert` và `radar-deadman` đã có kênh báo riêng của Radar [CHƯA BIẾT kênh nào]. Đề xuất giai đoạn đầu bot điều hành chỉ **đọc** `systemctl is-active radar-*` và nhắc trong `/status`, không điều khiển Radar.
+**Radar: bot điều hành điều khiển được cả Radar (Khanh quyết 13/11, thay quyết định "chỉ đọc" cùng ngày).** Phạm vi và rào chắn [ĐỀ XUẤT]:
+| Lệnh | Việc | Rào chắn |
+|---|---|---|
+| `/radar` | trạng thái 8 timer `radar-*`, `gap-fwd`, RAM Chrome, lần chạy cuối của từng tier, kết quả watchdog | chỉ đọc |
+| `/radar run <tier15\|tier30\|tier120\|backup>` | chạy một lượt ngay | xác nhận; từ chối nếu lượt trước đang chạy (tránh hai lượt cùng quét) |
+| `/radar pause <timer>` / `/radar resume <timer>` | tạm dừng / bật lại một timer | xác nhận; ghi giờ; tự nhắc lại sau 2 giờ nếu chưa resume |
+| `/radar restart gap-fwd` | khởi động lại cầu chuyển tiếp | xác nhận |
+| Chrome của Radar | **không điều khiển** (không nằm trong systemd; `kill` mù có thể làm mất phiên đăng nhập trong `profile/`); chỉ báo RAM | — |
+- Quyền: `opsctl` chạy bằng quyền đủ hẹp (sudoers/polkit cho đúng các lệnh `systemctl start|stop|restart` lên **danh sách tên cố định** `radar-*.service|timer` và `gap-fwd.service`), không cho shell root. Bot điều hành vẫn là user `truenest`.
+- Không cho dừng `radar-watchdog` và `radar-deadman` (hai lưới an toàn của Radar); không sửa tệp trong `/root/workspace/fb-scan-chromium`, không sửa unit của Radar.
+- Mọi lệnh Radar ghi nhật ký riêng (ai, lệnh, giờ, kết quả).
+- **Cần phiên Radar đồng ý trước** khi bật các lệnh này, vì `/root/workspace/fb-scan-chromium/VPS_PATCHES.md` cho thấy có phiên khác đang bảo trì Radar. Hai bên cùng restart một unit có thể đạp nhau. [CHƯA HỎI]
+- Hiện `radar-watchdog.service` đang failed (status 5, `session_age` 13,7 giờ) từ 07:57 13/11. `/radar` sẽ hiện đúng lỗi này; không để bot tự sửa.
+
+### Danh sách bot Telegram (13/11, Khanh xác nhận hai bot của Radar)
+| Bot | Hệ | Người nhận | Trạng thái | Token (tên biến) |
+|---|---|---|---|---|
+| Bot môi giới | TrueNest | môi giới | đang chạy (Windows) | `TELEGRAM_BOT_TOKEN` |
+| Bot khách thuê | TrueNest | khách thuê | đang chạy (Windows) | `RENTER_BOT_TOKEN` |
+| Bot điều hành | TrueNest + Radar | chỉ Khanh | chưa code | token mới |
+| Bot leads | Radar | [CHƯA BIẾT: chỉ Khanh hay có người khác] | đang chạy trên VPS | `SWEEP_TG_BOT_TOKEN` (`sweep/notify.py`, `telegram.env`) |
+| Bot insights | Radar | [CHƯA BIẾT] | đang chạy trên VPS | `SWEEP_TG_INSIGHTS_BOT_TOKEN` (`sweep/insights.py`) |
+| Bản thử: bot môi giới thử, bot khách thử | TrueNest | Khanh | chưa dựng | 2 token mới |
+
+Tổng: 5 bot thật + 2 bản thử = 7 token.
+**Quyết 13/11: bot leads và insights của Radar có người khác nhận tin → giữ riêng, không gộp vào bot điều hành.** Bot điều hành chỉ đọc trạng thái hai bot này (qua unit Radar), không đụng token hay `notify.py`/`insights.py`.
+
+### Hai hệ ngoài bot (Khanh nêu và quyết 13/11; chưa tìm thấy mã nguồn trong repo)
+| Hệ | Loại trong registry | Quyết định | Hệ quả [ĐỀ XUẤT] |
+|---|---|---|---|
+| Bridge Zalo/WhatsApp → bot môi giới | `connector` | **dùng tài khoản cá nhân (không chính thức)**; chạy **trên VPS này** | Giữ phiên đăng nhập trên đĩa: `/var/lib/truenest/<env>/bridge/` quyền 700, chủ `truenest`; phiên = thông tin đăng nhập nên **sao lưu R2 phải mã hoá** hoặc loại trừ. Rủi ro tài khoản bị khoá [chưa kiểm cho Zalo/WhatsApp hiện hành]: dùng số riêng cho bridge, không dùng số chính. Cần đường đẩy tin vào bot môi giới (chưa kiểm repo có cổng nhận tin từ hệ ngoài). Không cần webhook công khai, nên không mở cổng mới |
+| AI calling (gọi môi giới và chủ nhà) | `worker` | **không ghi âm**; chạy **trên VPS này** | Chỉ lưu kết quả cuộc gọi (đã nghe máy, còn trống hay không…). Có trần chi phí riêng kiểu `ai_budget.py`. Nhà cung cấp điện thoại và số cuộc/ngày: [CHƯA BIẾT] |
+
+**Ngân sách RAM khi cả hai lên VPS này** (7.936 MB; trần = giới hạn đặt trong slice, không phải số đo):
+| Thành phần | MB | Nhãn |
+|---|---|---|
+| Radar đỉnh 13/11 (đang tăng) | ~2.100 | ĐO |
+| TrueNest prod (trần slice) | 2.000 | trần; RSS đo ~270 |
+| TrueNest staging (trần slice) | 1.000 | trần; chỉ bật khi cần |
+| Bridge | 1.000? | GIẢ ĐỊNH, chưa đo |
+| AI calling | 500–1.000? | GIẢ ĐỊNH, chưa đo |
+Cộng trần: ~6.600–7.100 MB trên 7.936: sát. Dùng thực tế sẽ thấp hơn nhiều (TrueNest), nhưng bridge và AI calling chưa có số. Quy tắc: **staging mặc định tắt, bật khi thử**; đo bridge và AI calling ngay khi dựng; nấc 1 (tách VPS) có khả năng đến sớm.
 
 ## 5. Đường scale: nấc nào, khi nào [ĐỀ XUẤT; ngưỡng có nhãn]
 | Nấc | Khi nào chuyển | Làm gì |
@@ -105,5 +147,5 @@ Lý do cấu trúc ở mục 3 chịu được nấc 1–2: không có đường
 - Python: dùng bản nào cho PTB 21.6 (3.14 chưa thử, 3.12 phải cài bằng uv hoặc nguồn ngoài apt). [CHƯA BIẾT]
 - Hai chỗ `datetime.now()` không múi giờ sẽ lệch từ giờ Calgary sang giờ VN. [CHƯA ĐỌC từng chỗ]
 - Xu hướng RAM của Radar tăng đều: 9 điểm, chưa rõ nguyên nhân. Cần theo dõi tiếp.
-- Kênh báo động hiện tại của Radar. [CHƯA BIẾT]
+- Kênh báo của Radar: có 2 bot Telegram (leads, insights) [ĐỌC tên biến trên VPS, Khanh xác nhận]. Chưa biết hai token có khác nhau và ai nhận. Cảnh báo `radar-watchdog` đi qua bot nào cũng chưa kiểm.
 - Bộ test chạy trên Linux. [CHƯA CHẠY]
