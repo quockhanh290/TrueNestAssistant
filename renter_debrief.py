@@ -360,6 +360,37 @@ def note_is_meant(waiting, reply_to_id, now_ts):
     return reply_to_id is None or reply_to_id == waiting.get("ask_id")
 
 
+def set_note_wait(tg_id, wait, path=None):
+    """K22FIX: the 'waiting for the note' state outlives a bot restart (same 10 minute life as before)."""
+    renter.migrate(path)
+    with closing(connect(path)) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO renter_note_wait(renter_telegram_id,request_id,home_key,ask_id,until) VALUES(?,?,?,?,?)",
+            (tg_id, wait["rid"], wait["home"], wait.get("ask_id"), wait["until"]))
+        conn.commit()
+
+
+def get_note_wait(tg_id, now_ts, path=None):
+    """K22FIX: the stored wait in the shape the bot keeps in memory, or None (missing or past ``until``)."""
+    renter.migrate(path)
+    with closing(connect(path)) as conn:
+        row = conn.execute("SELECT * FROM renter_note_wait WHERE renter_telegram_id=?", (tg_id,)).fetchone()
+        if not row:
+            return None
+        if row["until"] < now_ts:
+            conn.execute("DELETE FROM renter_note_wait WHERE renter_telegram_id=?", (tg_id,))
+            conn.commit()
+            return None
+        return {"rid": row["request_id"], "home": row["home_key"], "ask_id": row["ask_id"], "until": row["until"]}
+
+
+def clear_note_wait(tg_id, path=None):
+    renter.migrate(path)
+    with closing(connect(path)) as conn:
+        conn.execute("DELETE FROM renter_note_wait WHERE renter_telegram_id=?", (tg_id,))
+        conn.commit()
+
+
 def _clean_note(note):
     """RUIFIX10 2: phones out, each line trimmed with inner whitespace collapsed, no blank lines at the ends and
     at most one blank line in a row; None when nothing is left."""

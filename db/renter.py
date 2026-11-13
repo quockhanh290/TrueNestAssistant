@@ -90,6 +90,14 @@ def migrate(path=None):
             expires_at REAL NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS renter_note_wait (
+            renter_telegram_id INTEGER PRIMARY KEY,
+            request_id TEXT NOT NULL,
+            home_key TEXT NOT NULL,
+            ask_id INTEGER,
+            until REAL NOT NULL
+        );
+
         CREATE TABLE IF NOT EXISTS renter_ai_calls (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             renter_telegram_id INTEGER NOT NULL,
