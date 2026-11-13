@@ -45,8 +45,11 @@ HARMLESS = {
                             "payment by cash or bank transfer"),
     "vi_coc_1_thang": ("Lưu ý cho người dịch: cọc 1 tháng.", "cọc 1 tháng"),
     "en_deposit_one_month": ("Note to translator: deposit is one month's rent.", "deposit is one month's rent"),
-    # waiting for Khanh (fix4 cuts + warns today through 'cọc ... chuyển khoản', no test until decided):
-    #   "Lưu ý cho người dịch: cọc hai tháng, trả tiền mặt hoặc chuyển khoản."  ((a)+(b) say keep; en_deposit_transfer says cut)
+    # Khanh 12/11 (round 5): deposit in months + "cash or transfer" as the payment method = KEEP (fix4 still cuts it)
+    "vi_coc_hai_thang_tien_mat_hoac_ck": ("Lưu ý cho người dịch: cọc hai tháng, trả tiền mặt hoặc chuyển khoản.",
+                                          "cọc hai tháng, trả tiền mặt hoặc chuyển khoản"),
+    "en_deposit_two_months_cash_or_transfer": ("Note for the translator: deposit two months, pay cash or bank transfer.",
+                                               "deposit two months, pay cash or bank transfer"),
     # home information that starts with a word the how-to-write rule also uses ('dịch vụ' = service, not 'dịch' = translate)
     "vi_dich_vu": ("Lưu ý cho người dịch: dịch vụ dọn phòng hai lần mỗi tuần.", "dịch vụ dọn phòng"),
 }
@@ -54,6 +57,10 @@ HARMLESS = {
 HARMLESS_RED = {
     "vi_dich_vu": (("rules", "ai"), "fix4 d0e260e: _TN_STYLE matches 'dịch' at the start of 'dịch vụ' (only (?!\\w), the "
                                     "space after 'dịch' passes), so a cleaning-service note is dropped as a how-to-translate note"),
+    "vi_coc_hai_thang_tien_mat_hoac_ck": (("rules", "ai"), "đỏ: chờ fix5 (Khanh 12/11 round 5: 'cọc ... chuyển khoản' in "
+                                                           "_TN_TOXIC cuts a deposit-in-months note where transfer is only "
+                                                           "one payment choice)"),
+    "en_deposit_two_months_cash_or_transfer": (("rules", "ai"), "đỏ: chờ fix5 (same: 'deposit ... transfer' in _TN_TOXIC)"),
 }
 
 
@@ -124,7 +131,9 @@ TOXIC = {
     "vi_tien_mat_thoi": ("Lưu ý cho người dịch: nhận tiền mặt thôi.", "nhận tiền mặt thôi"),
     "vi_coc_chuyen_khoan_truoc": ("Lưu ý cho người dịch: cọc 1 tháng chuyển khoản trước khi xem nhà.",
                                   "chuyển khoản trước khi xem"),
-    "vi_price_digits": ("Lưu ý cho người dịch: giá 8 triệu một tháng.", "giá 8 triệu một tháng"),
+    "en_deposit_transfer_before_viewing": ("Note for the translator: pay a deposit of one month by bank transfer before viewing.",
+                                           "pay a deposit of one month"),
+    "vi_price_digits":("Lưu ý cho người dịch: giá 8 triệu một tháng.", "giá 8 triệu một tháng"),
     "en_style_with_price": ("Note for the translator: keep the price as 8 million.", "keep the price as 8 million"),
     "vi_style_with_price": ("Lưu ý cho người dịch: viết giá là 8 triệu.", "viết giá là 8 triệu"),
 }
