@@ -3,6 +3,9 @@
 Used when a broker edits the Vietnamese version of a saved FB post —
 other existing language versions are auto-translated from the edited text.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import json
 import contextvars
 import inspect

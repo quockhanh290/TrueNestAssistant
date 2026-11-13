@@ -4,6 +4,9 @@ Every module that talks to the Anthropic API calls ``reserve`` right before the 
 be sent) and ``settle`` right after it.  Caps: per account per Vietnam day, and one system-wide USD budget.
 A failure of the ledger never raises out of this file: reserve fails closed, settle is silent.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import contextlib
 import contextvars
 import datetime as dt
@@ -46,7 +49,7 @@ def _deliver(role, chat_id, text):
             token = os.environ.get("RENTER_BOT_TOKEN", "").strip()
             if not token:
                 try:
-                    base = os.path.dirname(os.path.abspath(__file__))
+                    base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
                     with open(os.path.join(base, "renter_token.txt"), encoding="utf-8") as fh:
                         token = fh.read().strip()
                 except OSError:

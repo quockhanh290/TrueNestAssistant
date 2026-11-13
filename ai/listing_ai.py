@@ -1,4 +1,7 @@
 """AI-assisted listing reader with a deterministic parser fallback."""
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 from collections import OrderedDict
 import datetime as dt
 import hashlib
@@ -59,7 +62,7 @@ def _fold(value):
 
 
 def _prompt():
-    path = os.path.join(os.path.dirname(__file__), "data", "listing_ai_prompt.txt")
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "listing_ai_prompt.txt")
     with open(path, encoding="utf-8") as fh:
         return fh.read().replace("2026-11-01", vntime.today().isoformat())
 

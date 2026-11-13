@@ -1,6 +1,9 @@
 """Opt-in Claude classifier for ambiguous short broker replies."""
 
 from __future__ import annotations
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 
 import json
 import logging
@@ -57,7 +60,7 @@ def call_model(context, text, *, timeout=TIMEOUT):
     if not key:
         return None
     from db import vntime
-    template = (Path(__file__).with_name("data") / "reply_ai_prompt.txt").read_text(
+    template = (Path(__file__).resolve().parent.parent.joinpath("data") / "reply_ai_prompt.txt").read_text(
         encoding="utf-8")
     system = template.replace("{today}", vntime.today().isoformat())
     body = json.dumps({
