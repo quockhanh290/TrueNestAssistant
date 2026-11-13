@@ -10,6 +10,9 @@ NEVER "Có khách đang hỏi" (a client is asking) unless actually true.
 Run:  python3 followup.py [--db PATH]
 Prints candidates as JSON for bot.py to send later.
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 from contextlib import closing
 import argparse
 import json
