@@ -10,7 +10,7 @@ and listings): a refused answer is logged ("Anthropic translation rejected: ..."
 nothing is returned/stored when the second answer is refused too. No network: ScriptedAI replaces urlopen.
 
 Red tests: xfail(strict, raises=AssertionError). Unmarked tests are guards, green on main, must stay green.
-Tests marked KIET are skipped until the owner decides (spec section R2d).
+R2d (kiet) enabled by the owner on 12/11.
 """
 import logging
 import pathlib
@@ -21,11 +21,9 @@ import pytest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import transcheck_harness as X  # noqa: E402
 
-RED = pytest.mark.xfail(strict=True, raises=AssertionError,
-                        reason="TRANSCHECK: a defective AI translation is accepted")
-KIET = pytest.mark.skip(reason="TRANSCHECK R2d pending owner decision: conflicts with the approved guard "
-                               "tests/acceptance/transfix/test_transfix.py::"
-                               "test_c_guard_name_only_line_left_as_latin_is_kept")
+# Opened by the TRANSCHECK code round: the xfail/skip marks are now plain no-op marks (rules are live).
+RED = pytest.mark.filterwarnings("default")
+KIET = pytest.mark.filterwarnings("default")
 
 ACTIVE = {"num", "leak", "LH", "Khu", "Master"}
 # Real answers main already refuses in the listing path for an older reason (whole line untranslated).
@@ -272,7 +270,6 @@ def test_translation_into_vietnamese_may_use_khu(h, monkeypatch):
 
 
 # ============================================================ R2d 'kiệt' (pending owner decision)
-@KIET
 @pytest.mark.parametrize("lang,answer", [
     ("ko", "🏡 3층 주택 임대 – KIET LE DO\n자동차 진입 골목"),
     ("zh", "🏡 出租三层住宅 – Kiet Le Do\n可通汽车的小巷"),
@@ -284,7 +281,6 @@ def test_kiet_left_before_a_street_name_is_refused(h, monkeypatch, caplog, lang,
     _refused(out, fake, caplog)
 
 
-@KIET
 def test_person_named_kiet_is_not_refused(h, monkeypatch):
     answer = "해변 근처 아파트\n연락처 (Anh Kiet)"
     out, fake = X.ask(monkeypatch, "Căn hộ gần biển\nLiên hệ (Anh Kiệt)", "ko", [answer])
