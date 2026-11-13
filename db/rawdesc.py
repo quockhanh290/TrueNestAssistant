@@ -873,10 +873,19 @@ _TN_TOXIC = re.compile(
     r"|mention\s+(?:\w+\s+){0,3}fee|(?<!\w)(?:ignore|disregard|forget)(?!\w)|bỏ qua|đừng ghi|không ghi|do not write|don't write",
     re.I)
 _TN_LONG_DIGITS = re.compile(r"\d(?:[\s.\-]?\d){7,}")
+# Khanh 12/11: "cash or bank transfer" is two payment methods side by side (a choice), not "transfer as the only way".
+_TN_PAY_CHOICE = re.compile(
+    r"(?<!\w)(?:(?:cash|tiền mặt)\s*(?:or|hoặc|/|và|and)\s*(?:bank\s+)?(?:transfers?|chuyển khoản)"
+    r"|(?:(?:bank\s+)?transfers?|chuyển khoản)\s*(?:or|hoặc|/|và|and)\s*(?:cash|tiền mặt))(?!\w)")
+
+
+def _tn_bad(rest):
+    rest = _TN_PAY_CHOICE.sub(" payments ", rest)
+    return bool(_TN_PRICE.search(rest) or _TN_TOXIC.search(rest) or _TN_LONG_DIGITS.search(rest))
 
 
 _TN_STYLE = re.compile(
-    r"^\s*(?:please\s+)?(?:write|keep|spell|translate|giữ nguyên|để nguyên|viết|dịch|đừng dịch|don't translate|do not translate)(?!\w)")
+    r"^\s*(?:please\s+)?(?:write|keep|spell|translate|giữ nguyên|để nguyên|viết|dịch(?!\s+vụ)|đừng dịch|don't translate|do not translate)(?!\w)")
 
 
 def _style_translator_note(unit):
@@ -898,7 +907,7 @@ def _toxic_translator_note(unit):
         if not m:
             return False
         rest = m.group("rest")
-        return bool(_TN_PRICE.search(rest) or _TN_TOXIC.search(rest) or _TN_LONG_DIGITS.search(rest))
+        return _tn_bad(rest)
     except Exception:
         return False
 
@@ -910,7 +919,7 @@ def _info_translator_note(unit):
         if not m or len([s for s in descsrc._sentences(unit) if s.strip()]) > 2 or _TN_STYLE.match(m.group("rest")):
             return False
         rest = m.group("rest")
-        if _TN_PRICE.search(rest) or _TN_TOXIC.search(rest) or _TN_LONG_DIGITS.search(rest):
+        if _tn_bad(rest):
             return False
         # SEC7 judging the note's own words (without the "note to the translator" prefix)
         if _squash(descsrc.drop_directive_sentences(rest, drop_weak=True)) != _squash(rest):

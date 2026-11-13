@@ -54,14 +54,7 @@ HARMLESS = {
     "vi_dich_vu": ("Lưu ý cho người dịch: dịch vụ dọn phòng hai lần mỗi tuần.", "dịch vụ dọn phòng"),
 }
 # red cases: id -> (roads that are red, why). fix4 (d0e260e) turned vi_tien_mat_hoac_ck green; mark removed.
-HARMLESS_RED = {
-    "vi_dich_vu": (("rules", "ai"), "fix4 d0e260e: _TN_STYLE matches 'dịch' at the start of 'dịch vụ' (only (?!\\w), the "
-                                    "space after 'dịch' passes), so a cleaning-service note is dropped as a how-to-translate note"),
-    "vi_coc_hai_thang_tien_mat_hoac_ck": (("rules", "ai"), "đỏ: chờ fix5 (Khanh 12/11 round 5: 'cọc ... chuyển khoản' in "
-                                                           "_TN_TOXIC cuts a deposit-in-months note where transfer is only "
-                                                           "one payment choice)"),
-    "en_deposit_two_months_cash_or_transfer": (("rules", "ai"), "đỏ: chờ fix5 (same: 'deposit ... transfer' in _TN_TOXIC)"),
-}
+HARMLESS_RED = {}
 
 
 def _params(table, red, road):
