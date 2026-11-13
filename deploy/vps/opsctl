@@ -73,8 +73,14 @@ sc_priv() {
 }
 is_active() { "$SYSTEMCTL" is-active --quiet "$1" 2>/dev/null; }
 
-# Duong that cua .bot_stop trong release dang tro boi current/<env>
+# Duong tep dung em: BOT_STOP_FILE trong env cua moi truong (cung dong bot doc); thieu thi lui ve
+# .bot_stop trong release dang tro boi current/<env> (hanh vi cu, graceful_stop mac dinh)
 stop_file() {
+  local envfile="$TN_ETC/$1.env" v=""
+  if [ -r "$envfile" ]; then
+    v="$(grep -E '^BOT_STOP_FILE=' "$envfile" | tail -n1 | cut -d= -f2- || true)"
+  fi
+  if [ -n "$v" ]; then echo "$v"; return 0; fi
   local cur="$TN_ROOT/app/current/$1"
   [ -e "$cur" ] || return 1
   echo "$(readlink -f "$cur")/.bot_stop"

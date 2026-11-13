@@ -1,12 +1,12 @@
-# KHUNG sao luu R2 cho moi truong prod. TODO R2: /opt/truenest/bin/backup_r2.sh CHUA co.
-# ConditionFileNotEmpty giup unit bi bo qua (khong failed) cho den khi script ton tai.
-# Luu y khi viet script: sao luu SQLite bang `sqlite3 .backup` / API backup (khong cp khi dang ghi);
-# neu sau nay co thu muc bridge/ (phien dang nhap Zalo/WhatsApp) thi ma hoa hoac loai tru.
-# Bot da co sao luu rieng luc 03:00 (feat_backup.py) — script nay la ban sao ra ngoai VPS.
+# Sao luu prod len R2 (backup_r2.sh: snapshot da verify -> nen -> ma hoa -> R2, giu 30 ban, anh tang dan).
+# Bi bo qua (khong failed) cho den khi co script, khoa R2 (/etc/truenest/r2.env) va khoa ma hoa (backup.key).
+# Bot da co sao luu cuc bo luc 03:00 (feat_backup.py) — day la ban sao ra ngoai VPS. Thu muc bridge/ KHONG bao gio duoc dua vao.
 [Unit]
 Description=TrueNest backup to R2 (prod)
 ConditionFileNotEmpty=/opt/truenest/bin/backup_r2.sh
 ConditionPathExists=/etc/truenest/prod.env
+ConditionPathExists=/etc/truenest/r2.env
+ConditionPathExists=/etc/truenest/backup.key
 
 [Service]
 Type=oneshot

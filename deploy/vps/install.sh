@@ -37,7 +37,8 @@ done
 for e in prod staging; do run install -d -o truenest -g truenest -m 0750 "$TN_VAR/$e/photos" "$TN_VAR/$e/backups"; done
 
 echo "== 2. script"
-for f in deploy.sh opsctl; do run install -o truenest -g truenest -m 0755 "$SRC/$f" "$TN_ROOT/bin/$f"; done
+for f in deploy.sh opsctl backup_r2.sh restore_r2.sh r2_tool.py; do run install -o truenest -g truenest -m 0755 "$SRC/$f" "$TN_ROOT/bin/$f"; done
+run install -o truenest -g truenest -m 0644 "$SRC/r2_lib.sh" "$TN_ROOT/bin/r2_lib.sh"
 
 echo "== 3. registry + mau env"
 if [ -e "$TN_ETC/registry.toml" ] && [ "$FORCE_REG" != 1 ]; then
@@ -46,6 +47,7 @@ else
   run install -o root -g truenest -m 0640 "$SRC/registry.toml" "$TN_ETC/registry.toml"
 fi
 run install -o root -g truenest -m 0640 "$SRC/env.example" "$TN_ETC/env.example"
+run install -o root -g truenest -m 0640 "$SRC/r2.env.example" "$TN_ETC/r2.env.example"
 echo "   (tao prod.env/staging.env tu env.example, chmod 640, dien token — KHONG nam trong repo)"
 
 echo "== 4. unit + slice"
