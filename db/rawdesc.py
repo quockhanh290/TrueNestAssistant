@@ -768,6 +768,9 @@ def _clean_segment(segment, names):
     return ""
 
 
+_AREA_ONLY = re.compile(r"\d\s*(?:㎡|m²|m2|㎥)")
+
+
 def filtered_source(raw_text, *, clean=True):
     """DESCFIX D1: the post with every contact piece cut out, by sentence/segment (not by whole line).
     clean=True (SEC5 3.1) also runs the description's instruction cleaner: hidden characters, strong and weak
@@ -781,7 +784,7 @@ def filtered_source(raw_text, *, clean=True):
     out = []
     for i in range(0, len(parts), 2):
         seg = _clean_segment(parts[i], names)
-        if not _letters(seg):
+        if not _letters(seg) and not _AREA_ONLY.search(seg):      # a lone "66㎡" is information
             continue
         out.append(seg)
         if i + 1 < len(parts):

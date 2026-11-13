@@ -2314,11 +2314,23 @@ def _looks_like_sale(text):
     return opens or bool(_SALE_ANY.search(low))
 
 
+def _without_machine_orders(text):
+    """The text minus the sentences the description cleaner reads as orders to a machine (SEC9 N8a): "ghi giá bán 3 tỷ"
+    planted in a rental must not make it a sale post.  Never raises; the original text on any failure."""
+    try:
+        from db import descsrc
+        cut = descsrc.drop_directive_sentences(text, reading=True)
+        return cut if cut.strip() else text
+    except Exception:
+        return text
+
+
 def _is_sale_post(text):
     """Apply the rental-shaped nearby-shop exception to the frozen sale rule."""
+    text = _without_machine_orders(text)
     folded = _strip_accents(_norm(_ascii_digits(text)))
     rental_bedroom_hint = bool(_rental_price_evidence(folded)) and bool(
-        re.search(r"\d+\s*[- ]?\s*(?:pn|phong ngu|bed(?:room)?)\b", folded))
+        re.search(r"\d+\s*[- ]?\s*(?:pn|phong ngu|bed(?:room)?s?)\b", folded))
     return (_looks_like_sale(text)
             and not (rental_bedroom_hint and not _SALE_BILLION.search(folded)))
 
@@ -2400,6 +2412,7 @@ def looks_like_renter_request(text):
 
 def intake_verdict(text, *, photo_context=False):
     """Classify intake text without changing the legacy relevance verdict."""
+    text = _without_machine_orders(text)     # SEC9 N8a: a sentence addressed to a machine is not part of the post
     if _is_sale_post(text):
         return "not_rental", SALE_REASON
     if looks_like_job_post(text):
@@ -2433,7 +2446,7 @@ def is_rental_relevant(text, *, photo_context=False):
     strong_rental_hint = bool(_rental_price_evidence(folded)) and (
         _has_any_keyword(t, RENTAL_PROPERTY_KEYWORDS) or
         _has_any_keyword(folded, unambiguous_property_keywords) or
-        bool(re.search(r"\d+\s*[- ]?\s*(?:pn|phong ngu|bed(?:room)?)\b", folded)))
+        bool(re.search(r"\d+\s*[- ]?\s*(?:pn|phong ngu|bed(?:room)?s?)\b", folded)))
     # A described, rental-priced home stays a rental when "bán" only
     # describes a nearby shop or activity. Ownership-priced sale posts do not
     # satisfy this rental-price shape and still go through the frozen rule.
@@ -2464,10 +2477,11 @@ def is_rental_relevant(text, *, photo_context=False):
     # (covers broker shorthand like "2PN 12tr")
     has_price = bool(re.search(r"\d+\s*(?:tr|triệu|k|vnd|m)\d*\b", t)) or _rental_price_evidence(folded)
     has_price = has_price or bool(_MILLION_CU.search(t))
-    has_bedrooms = bool(re.search(r"\d+\s*[- ]?\s*(?:pn|phòng ngủ|phong ngu|br|bed(?:room)?)\b", t))
+    has_bedrooms = bool(re.search(r"\d+\s*[- ]?\s*(?:pn|phòng ngủ|phong ngu|br|bed(?:room)?s?)\b", t))
     has_property = _has_any_keyword(t, ("căn hộ", "can ho", "chung cư", "chung cu",
                                         "nhà", "phòng", "phong", "villa",
-                                        "studio", "penthouse", "mặt bằng", "mat bang",
+                                        "studio", "penthouse", "townhouse", "shophouse",
+                                        "duplex", "condo", "mặt bằng", "mat bang",
                                         "nguyên căn", "nguyen can"))
     has_foreign_property = (_has_any_keyword(t, RENTAL_PROPERTY_KEYWORDS)
                             or _has_any_keyword(
