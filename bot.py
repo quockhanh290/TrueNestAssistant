@@ -5,6 +5,7 @@ Thin orchestrator: menu/start/help, onboarding, contacts, central routers
 
 Run:  TELEGRAM_BOT_TOKEN=... python bot.py
 """
+import _layout  # noqa: F401  reorg: topic dirs on sys.path
 if __name__ == "__main__":
     # First, before the heavier imports: under pythonw (start-all.ps1) stdout
     # and stderr are None, so a failing import or a traceback was invisible.

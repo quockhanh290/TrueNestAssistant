@@ -1,4 +1,5 @@
 """Standalone process for the renter sale bot."""
+import _layout  # noqa: F401  reorg: topic dirs on sys.path
 import logging
 from logging.handlers import RotatingFileHandler
 import os
