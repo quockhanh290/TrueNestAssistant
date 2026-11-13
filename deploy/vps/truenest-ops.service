@@ -1,0 +1,46 @@
+# KHUNG. Bot dieu hanh (mot bot duy nhat Khanh noi chuyen) CHUA VIET.
+# Thiet ke: structure-and-scale muc 4. Token rieng (OPS_BOT_TOKEN), chi nhan ADMIN_TELEGRAM_ID,
+# khong shell, chi goi /opt/truenest/bin/opsctl.
+# ConditionPathExists lam unit tu bo qua (khong failed) cho den khi ops_bot.py ton tai.
+# TODO: lenh /radar can phien Radar dong y truoc (xem muc 4 "Radar").
+[Unit]
+Description=TrueNest ops bot
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+ConditionPathExists=/etc/truenest/ops.env
+ConditionPathExists=/opt/truenest/app/current/prod/ops_bot.py
+
+[Service]
+Type=simple
+User=truenest
+Group=truenest
+Slice=truenest.slice
+EnvironmentFile=/etc/truenest/ops.env
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+WorkingDirectory=/opt/truenest/app/current/prod
+ExecStart=/opt/truenest/venv/bin/python /opt/truenest/app/current/prod/ops_bot.py
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=20
+
+MemoryMax=200M
+TasksMax=100
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+# Nhat ky lenh cua ops. Khong ghi vao /var/lib/truenest/<env>.
+ReadWritePaths=/var/lib/truenest/ops
+
+[Install]
+WantedBy=multi-user.target

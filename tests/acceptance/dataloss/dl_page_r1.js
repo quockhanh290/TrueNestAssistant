@@ -187,7 +187,7 @@ global.window = global;
 global.document = documentStub;
 global.TrueNestPlatform = platform;
 global.TrueNestApp = app;
-global.navigator = { clipboard: { writeText: (t) => { out.copied = t; return Promise.resolve(); } }, userAgent: 'node' };
+Object.defineProperty(globalThis, 'navigator', { value: { clipboard: { writeText: (t) => { out.copied = t; return Promise.resolve(); } }, userAgent: 'node' }, configurable: true, writable: true }); // Node >=21: navigator is a getter-only global
 global.location = { search: '', pathname: '/v2/', href: base + '/v2/', hash: '' };
 global.pageYOffset = 0; global.scrollTo = noop; global.matchMedia = () => ({ matches: false, addEventListener: noop, addListener: noop });
 global.addEventListener = noop; global.removeEventListener = noop; global.requestAnimationFrame = (f) => setTimeout(f, 0);

@@ -1,0 +1,12 @@
+# Moi dem 03:30 gio Viet Nam (bot sao luu 03:00 truoc, xem truenest-backup.service).
+[Unit]
+Description=TrueNest backup nightly
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 Asia/Ho_Chi_Minh
+RandomizedDelaySec=300
+Persistent=true
+Unit=truenest-backup.service
+
+[Install]
+WantedBy=timers.target

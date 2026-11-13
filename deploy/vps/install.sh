@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# install.sh [--dry-run] [--force-registry]
+# Chep unit/slice/bin/registry vao dung cho. Chay BANG TAY bang root, KHONG tu chay.
+# Khong enable, khong start gi; chi daemon-reload. Khong dung toi radar-* hay Caddy.
+# Co san tren VPS (khong lam lai): user truenest, /opt/truenest/{app,releases,bin,python,venv}, /etc/truenest, /var/lib/truenest/{prod,staging}.
+set -euo pipefail
+
+DRY=0; FORCE_REG=0
+for a in "$@"; do
+  case "$a" in
+    --dry-run) DRY=1 ;;
+    --force-registry) FORCE_REG=1 ;;
+    *) echo "dung: install.sh [--dry-run] [--force-registry]" >&2; exit 2 ;;
+  esac
+done
+
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TN_ROOT="${TN_ROOT:-/opt/truenest}"
+TN_ETC="${TN_ETC:-/etc/truenest}"
+TN_VAR="${TN_VAR:-/var/lib/truenest}"
+UNIT_DIR="${TN_UNIT_DIR:-/etc/systemd/system}"
+SUDOERS="${TN_SUDOERS:-/etc/sudoers.d/truenest-ops}"
+PY="${TN_PYTHON:-$TN_ROOT/venv/bin/python}"
+[ -x "$PY" ] || PY="$(command -v python3)"
+
+run() { if [ "$DRY" = 1 ]; then printf '[dry-run] %s\n' "$*"; else "$@"; fi; }
+if [ "$DRY" != 1 ] && [ "$(id -u)" -ne 0 ]; then echo "can quyen root (hoac --dry-run)" >&2; exit 1; fi
+id truenest >/dev/null 2>&1 || { [ "$DRY" = 1 ] && echo "canh bao: chua co user truenest" || { echo "thieu user truenest" >&2; exit 1; }; }
+
+echo "== 1. thu muc"
+for d in "$TN_ROOT/app/current" "$TN_ROOT/releases" "$TN_ROOT/bin"; do
+  run install -d -o truenest -g truenest -m 0750 "$d"
+done
+for e in prod staging ops; do
+  run install -d -o truenest -g truenest -m 0750 "$TN_VAR/$e" "$TN_VAR/$e/logs"
+done
+for e in prod staging; do run install -d -o truenest -g truenest -m 0750 "$TN_VAR/$e/photos" "$TN_VAR/$e/backups"; done
+
+echo "== 2. script"
+for f in deploy.sh opsctl; do run install -o truenest -g truenest -m 0755 "$SRC/$f" "$TN_ROOT/bin/$f"; done
+
+echo "== 3. registry + mau env"
+if [ -e "$TN_ETC/registry.toml" ] && [ "$FORCE_REG" != 1 ]; then
+  echo "giu $TN_ETC/registry.toml hien co (them --force-registry de ghi de)"
+else
+  run install -o root -g truenest -m 0640 "$SRC/registry.toml" "$TN_ETC/registry.toml"
+fi
+run install -o root -g truenest -m 0640 "$SRC/env.example" "$TN_ETC/env.example"
+echo "   (tao prod.env/staging.env tu env.example, chmod 640, dien token — KHONG nam trong repo)"
+
+echo "== 4. unit + slice"
+for f in "$SRC"/truenest*.service "$SRC"/truenest*.timer "$SRC"/truenest*.slice; do
+  run install -o root -g root -m 0644 "$f" "$UNIT_DIR/$(basename "$f")"
+done
+
+echo "== 5. sudoers (danh sach cho phep sinh tu registry, moi unit mot dong, khong ky tu thay the)"
+REG="$SRC/registry.toml"
+[ -e "$TN_ETC/registry.toml" ] && [ "$FORCE_REG" != 1 ] && REG="$TN_ETC/registry.toml"
+TMP="$(mktemp)"; trap 'rm -f "$TMP"' EXIT
+{
+  echo "# Sinh boi install.sh tu registry.toml. KHONG sua tay."
+  echo "# truenest chi duoc start/stop dung cac unit truenest-* liet ke ben duoi, khong cho root shell."
+  TN_REGISTRY="$REG" TN_PYTHON="$PY" "$SRC/opsctl" _registry | cut -f3 | while read -r u; do
+    printf 'truenest ALL=(root) NOPASSWD: /usr/bin/systemctl start %s, /usr/bin/systemctl stop %s\n' "$u" "$u"
+  done
+} >"$TMP"
+cat "$TMP"
+if command -v visudo >/dev/null; then visudo -cf "$TMP" >/dev/null && echo "visudo: cu phap OK" || { echo "visudo: LOI cu phap" >&2; exit 1; }; fi
+run install -o root -g root -m 0440 "$TMP" "$SUDOERS"
+
+echo "== 6. daemon-reload"
+run systemctl daemon-reload
+
+cat <<'MSG'
+
+Xong buoc cai. Chua bat gi. Tiep theo (bang tay):
+  1. Tao /etc/truenest/prod.env tu env.example (thay ENVNAME, dien token), chmod 640, chown root:truenest.
+  2. cd /opt/truenest/app && git clone/pull ma nguon; sudo -u truenest /opt/truenest/bin/deploy.sh main prod  (se bao loi neu chua enable don vi nao: enable truoc, xem README)
+  3. systemctl enable --now truenest-web@prod truenest-bot@prod  (renter khi co token)
+  4. Caddy: xem README, chi khi co ten mien.
+MSG
