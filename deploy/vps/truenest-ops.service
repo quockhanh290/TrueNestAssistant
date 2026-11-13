@@ -1,7 +1,9 @@
-# KHUNG. Bot dieu hanh (mot bot duy nhat Khanh noi chuyen) CHUA VIET.
+# Bot dieu hanh (mot bot duy nhat Khanh noi chuyen): deploy/vps/ops_bot/ops_bot.py.
 # Thiet ke: structure-and-scale muc 4. Token rieng (OPS_BOT_TOKEN), chi nhan ADMIN_TELEGRAM_ID,
-# khong shell, chi goi /opt/truenest/bin/opsctl.
-# ConditionPathExists lam unit tu bo qua (khong failed) cho den khi ops_bot.py ton tai.
+# khong shell, goi /opt/truenest/bin/{opsctl,deploy.sh,backup_r2.sh,restore_r2.sh}.
+# ConditionPathExists lam unit tu bo qua (khong failed) cho den khi release co thu muc deploy/.
+# NoNewPrivileges=no: opsctl/deploy.sh goi sudo systemctl (chi dung cac dong trong sudoers truenest-ops).
+# ReadWritePaths mo /opt/truenest (deploy ghi releases) va /var/lib/truenest (sao luu, nhat ky).
 # TODO: lenh /radar can phien Radar dong y truoc (xem muc 4 "Radar").
 [Unit]
 Description=TrueNest ops bot
@@ -10,7 +12,7 @@ Wants=network-online.target
 StartLimitIntervalSec=300
 StartLimitBurst=5
 ConditionPathExists=/etc/truenest/ops.env
-ConditionPathExists=/opt/truenest/app/current/prod/ops_bot.py
+ConditionPathExists=/opt/truenest/app/current/prod/deploy/vps/ops_bot/ops_bot.py
 
 [Service]
 Type=simple
@@ -20,7 +22,7 @@ Slice=truenest.slice
 EnvironmentFile=/etc/truenest/ops.env
 Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WorkingDirectory=/opt/truenest/app/current/prod
-ExecStart=/opt/truenest/venv/bin/python /opt/truenest/app/current/prod/ops_bot.py
+ExecStart=/opt/truenest/venv/bin/python /opt/truenest/app/current/prod/deploy/vps/ops_bot/ops_bot.py
 Restart=on-failure
 RestartSec=10
 TimeoutStopSec=20
@@ -28,7 +30,7 @@ TimeoutStopSec=20
 MemoryMax=200M
 TasksMax=100
 
-NoNewPrivileges=yes
+NoNewPrivileges=no
 PrivateTmp=yes
 PrivateDevices=yes
 ProtectSystem=strict
@@ -39,8 +41,7 @@ ProtectControlGroups=yes
 RestrictSUIDSGID=yes
 RestrictRealtime=yes
 LockPersonality=yes
-# Nhat ky lenh cua ops. Khong ghi vao /var/lib/truenest/<env>.
-ReadWritePaths=/var/lib/truenest/ops
+ReadWritePaths=/opt/truenest /var/lib/truenest
 
 [Install]
 WantedBy=multi-user.target
