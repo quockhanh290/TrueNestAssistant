@@ -39,11 +39,29 @@ def _load(name):
         return {}
 
 
+def _legacy_street_districts():
+    """The street->district table as it was BEFORE GEOSEG applied the segment table in locations._load
+    (the guard defect noted in .coord/geoseg/golden-diff.md: reading _load() back sees the boundaries'
+    district already, so legacy[key] == only and the change looked unexplained)."""
+    saved = dict(locations._DATA_BY_CITY), locations._DATA
+    original = locations._segment_table
+    try:
+        locations._DATA_BY_CITY.clear()
+        locations._DATA = None
+        locations._segment_table = lambda city=cities.DEFAULT_CITY: {}
+        return dict(locations._load().get("street_districts", {}))
+    finally:
+        locations._segment_table = original
+        locations._DATA_BY_CITY.clear()
+        locations._DATA_BY_CITY.update(saved[0])
+        locations._DATA = saved[1]
+
+
 def _changeable_keys():
     """Street keys whose reading GEOSEG may change (empty before the table exists)."""
     table = _load("street_segments").get("entries") or {}
     counts = _load("street_district_counts")
-    legacy = locations._load().get("street_districts", {})
+    legacy = _legacy_street_districts()
     keys = set()
     min_points = getattr(locations, "STREET_GEO_MIN_POINTS", 2)
     for key, entry in table.items():
@@ -60,8 +78,9 @@ def _changeable_keys():
             keys.add(key)
         elif key in legacy and legacy[key] != only:
             keys.add(key)
-        elif not (isinstance(c, dict) and c) and legacy.get(key) != only:
-            keys.add(key)          # r3: no counts, today empty -> boundaries fill it (An Xuân 1, An Mỹ 3)
+        elif legacy.get(key) != only:
+            keys.add(key)          # r3: today empty (no counts, or thin counts of the same district that
+                                   # the old tables did not pass) -> boundaries fill it (An Xuân 1, Đặng Dung)
     # A changed numbered key can unblock or block the root fallback of its siblings (HOASON2c:
     # "my an 7" decides every "Mỹ An N" without its own key), so the root explains them too.
     for key in list(keys):

@@ -268,9 +268,14 @@ def test_two_points_in_one_district_overrule_the_counts():
 
 
 @pytest.mark.parametrize("key", ["tran bach dang", "ha huy giap"])
-def test_full_geometry_makes_these_two_district_and_thin_counts_leave_them_empty(key):
+def test_full_geometry_makes_these_two_district_and_thin_counts_leave_them_empty(key, monkeypatch):
     # r2 (one point per way) saw one district; the full geometry sees two:
     # Trần Bạch Đằng ST 7 + NHS 23 (Nhà Tốt 1 post), Hà Huy Giáp HC 7 + Cẩm Lệ 9 (Nhà Tốt HC 6 < 10).
+    # Rebase on main (12/11): GEOLITE rebuilt the count table keeping "Đ", so main now counts 51 posts
+    # for Trần Bạch Đằng (NHS 46 = 90.2%, which Q2 keeps as dominant).  The thin counts this test is about
+    # are pinned here instead of read from the moving table.
+    monkeypatch.setattr(locations, "_STREET_EVIDENCE", {locations.cities.DEFAULT_CITY: (
+        {"tran bach dang": {NHS: 1}, "ha huy giap": {HC: 6}}, {}, {})})
     hit = locations.street_segment_area(key)
     assert hit["status"] == "ambiguous", hit
     assert locations.street_table_area(key) is None

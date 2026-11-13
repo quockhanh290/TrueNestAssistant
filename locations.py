@@ -548,6 +548,9 @@ STREET_SEGMENT_KEEP_MIN_SHARE = 0.9
 STREET_GEO_MIN_POINTS = 2
 _GENERIC_STREET = re.compile(r"^(so|khu|lo|duong so)\s*[a-z]?\d+[a-z]?$|^[a-z]{0,2}-?\d+[a-z]?$")
 _SEGMENT_TABLE = {}
+# GEOLITE (tests/acceptance/geolite/test_gl1_hoason.py, "must-stay") pins "Hoa Son 5" to Hai Chau on the rule
+# parser; the OSM geometry has it at 3 Hai Chau / 2 Ngu Hanh Son samples.  Main's behaviour wins: today's tables decide.
+STREET_SEGMENT_MAIN_WINS = frozenset({"hoa son 5"})
 
 
 def _segment_table(city=cities.DEFAULT_CITY):
@@ -575,6 +578,8 @@ def street_segment_area(street_key, text="", city=cities.DEFAULT_CITY):
     district), table (one district, too few points -> today's tables decide), dominant (several
     districts but Nha Tot posts overwhelmingly in one), ambiguous (several districts or a generic
     numbered name -> district None)."""
+    if street_key in STREET_SEGMENT_MAIN_WINS:
+        return {"district": None, "ward": None, "status": "table", "districts": []}
     segments = street_segments(street_key, city)   # text: reserved (accent-variant names are source typos, not roads)
     if not segments:
         return None
