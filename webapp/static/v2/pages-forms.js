@@ -497,10 +497,8 @@
       if (dropped.length) {
         draft.appendChild(el('div', 'tn-hint', 'Dòng đã bỏ'));
         dropped.forEach(function (item) {
-          var line = el('div', null);
-          line.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:6px';
+          var line = el('div', item.can_add ? 'desc-dropped desc-dropped--add' : 'desc-dropped');
           var text = el('div', item.warn ? 'tn-hint is-bad' : 'tn-hint', item.text || '');
-          text.style.flex = '1 1 auto';
           line.appendChild(text);
           if (item.can_add) {
             var addButton = el('button', 'tn-btn tn-btn--soft tn-btn--sm', 'Thêm lại');
@@ -520,7 +518,7 @@
         });
       }
       if (description) {
-        var useRow = el('div', null);
+        var useRow = el('div', 'desc-use');
         var useButton = el('button', 'tn-btn tn-btn--primary tn-btn--sm', 'Dùng');
         useButton.type = 'button';
         useButton.setAttribute('data-desc-use', '');
@@ -541,6 +539,12 @@
     function loadDescription() {
       button.disabled = true;
       draft.setAttribute('aria-busy', 'true');
+      draft.textContent = '';
+      var busy = el('div', 'desc-busy', 'Đang soạn mô tả…');
+      busy.setAttribute('role', 'status');
+      busy.insertBefore(el('span', 'desc-busy__spin'), busy.firstChild);
+      draft.appendChild(busy);
+      draft.hidden = false;
       API.previewPostDescription(listingId, added).then(function (preview) {
         if (!draft) return;
         renderDraft(preview.description || '', preview.dropped || []);
@@ -554,6 +558,7 @@
         }
       }).then(function () {
         draft.removeAttribute('aria-busy');
+        if (draft.querySelector('.desc-busy')) { draft.textContent = ''; draft.hidden = true; }
         if (button && button.isConnected) button.disabled = false;
       });
     }
