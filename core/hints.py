@@ -4,7 +4,7 @@ First-time feature explanations + proactive tips after key events.
 Hints are dismissible and never blocking — no locks, no gates.
 
 Usage:
-    from hints import should_show_hint, get_hint_text, mark_seen
+    from core.hints import should_show_hint, get_hint_text, mark_seen
     if should_show_hint(uid, "clients"):
         # show hint with [Bắt đầu →] button
         ...

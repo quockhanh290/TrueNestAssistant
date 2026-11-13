@@ -1,28 +1,13 @@
-"""Dua cac thu muc chu de (xem .coord/reorg/mapping.json) vao sys.path.
+"""Tien ich bo cuc (KHONG con dung sys.path / PYTHONPATH).
 
-Cac module van import bang ten cu (`import feat_intake`); chi vi tri tep thay doi.
-Thu muc chu de dat SAU goc repo de db/ (package) van che db.py (shim cu) nhu truoc.
-Dat them PYTHONPATH de tien trinh con (subprocess) cung thay.
+Cac thu muc chu de (xem .coord/reorg/mapping.json) la package that: `from intake import feat_intake`.
+File nay chi con giu TOPIC_DIRS + root_py() cho test/script can quet toan bo *.py cua ma nguon
+(thay cho `root.glob("*.py")` vi tep da nam trong thu muc chu de).
 """
-import os
-import sys
 from pathlib import Path
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+ROOT = str(Path(__file__).resolve().parent)
 TOPIC_DIRS = ('core', 'tgkit', 'ai', 'geo', 'media', 'intake', 'moderation', 'listings', 'broker_clients', 'reminders', 'account', 'renter')
-PATHS = [os.path.join(ROOT, d) for d in TOPIC_DIRS]
-
-
-def _install():
-    if ROOT not in sys.path:
-        sys.path.insert(0, ROOT)
-    for p in PATHS:
-        if p not in sys.path:
-            sys.path.append(p)
-    env = [p for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p]
-    want = [ROOT] + PATHS
-    if env[:len(want)] != want:
-        os.environ["PYTHONPATH"] = os.pathsep.join(want + [p for p in env if p not in want])
 
 
 def root_py(root=None, pattern="*.py"):
@@ -32,6 +17,3 @@ def root_py(root=None, pattern="*.py"):
     for d in TOPIC_DIRS:
         out.extend(sorted((base / d).glob(pattern)))
     return out
-
-
-_install()

@@ -98,7 +98,7 @@ def strip_header(path, text):
                 body_uses = bool(re.search(r'(?<![\w"\'])_layout\.', rest))
             keep3 = body_uses
             if not topic:
-                out += [l, lines[i + 1]]
+                out += [re.sub(r'#.*?(\r?)$', r'# repo root on sys.path when run as a script\1', l), lines[i + 1]]
             if keep3:
                 out.append(lines[i + 2])
             log('HEADER', path, 'go header sys.path' + (' (giu root, ' if not topic else ' (') + ('giu import _layout)' if keep3 else 'bo import _layout)'))
@@ -361,6 +361,9 @@ MANUAL = [
      r'for name in \("renter_rules", "feat_renter"\):',
      'for name in ("renter.renter_rules", "renter.feat_renter"):',
      'khoa sys.modules[name] phai la ten co goi package'),
+    ('core/hints.py', r'from hints import should_show_hint', 'from core.hints import should_show_hint', 'vi du dung trong docstring'),
+    ('intake/followup.py', r'python3 followup\.py \[--db PATH\]', 'python -m intake.followup [--db PATH]   (tu goc repo)',
+     'tep chay truc tiep trong thu muc chu de khong con thay goi core/..., phai chay bang -m tu goc'),
 ]
 
 
@@ -425,6 +428,7 @@ if __name__ == '__main__':
         do_init()
     if PHASE in ('code', 'all'):
         do_files(False)
+        do_manual()
     if PHASE in ('tests', 'all'):
         do_files(True)
         do_manual()

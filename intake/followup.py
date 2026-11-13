@@ -7,7 +7,7 @@ broker answer common client questions — NOT as data collection.
 Honesty rule: use "Khách hay hỏi về..." (clients often ask about...),
 NEVER "Có khách đang hỏi" (a client is asking) unless actually true.
 
-Run:  python3 followup.py [--db PATH]
+Run:  python -m intake.followup [--db PATH]   (tu goc repo)
 Prints candidates as JSON for bot.py to send later.
 """
 from contextlib import closing
