@@ -6,6 +6,9 @@ Flow:
   Step 3: follow-up — which unit did the client pick?
   Step 4: broker types viewing datetime (VN natural) -> viewing created
 """
+import os as _lo, sys as _ls  # reorg: topic dirs on sys.path (see _layout.py)
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
+import _layout  # noqa: E402,F401
 import asyncio
 import contextvars
 import datetime
