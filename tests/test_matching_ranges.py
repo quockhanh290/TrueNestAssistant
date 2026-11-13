@@ -1,13 +1,13 @@
 import time
-import locations
+from geo import locations
 
 import pytest
 
 import db
 import db.client_rules as client_rules
 import db.matching as matching
-import feat_clients
-import feat_sendclient
+from broker_clients import feat_clients
+from broker_clients import feat_sendclient
 from webapp import api
 
 
@@ -166,7 +166,7 @@ def test_bot_and_web_edits_preserve_or_replace_lists_consistently(tmp_path, monk
     monkeypatch.setattr(client_rules.clients, "get_client",
                         lambda client_id, broker_id=None, path=None: db.get_client(
                             client_id, path=db_path, broker_id=broker_id))
-    import parser
+    from intake import parser
     monkeypatch.setattr(parser, "parse_query", lambda text, **_kw: {"max_price": 12_000_000})
     merged = client_rules.merge_requirements(BROKER, cid, "ngân sách 12tr")
     db.update_client(cid, path=path, requirements=merged)

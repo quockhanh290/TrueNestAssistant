@@ -16,7 +16,7 @@ LANGS5 = ("vi", "en", "ru", "zh", "ko")
 
 
 def key_text(lang):
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     try:
         return rt.get("open_need_first", lang)
     except KeyError:

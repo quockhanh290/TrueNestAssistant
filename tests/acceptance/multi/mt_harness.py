@@ -42,7 +42,7 @@ import uuid
 from urllib.parse import parse_qs, urlparse
 
 import bot
-import config
+from core import config
 import db
 from db import share as share_db
 
@@ -239,9 +239,9 @@ class Harness:
         monkeypatch.setattr(
             vntime, "now",
             lambda: _dt.datetime.fromtimestamp(time.time(), vntime.VN_TZ))
-        import utils
-        import feat_clients
-        import feat_sendclient
+        from core import utils
+        from broker_clients import feat_clients
+        from broker_clients import feat_sendclient
         for mod in (utils, bot, feat_clients, feat_sendclient):
             for name in ("maybe_send_hint_to_chat", "maybe_send_hint"):
                 if hasattr(mod, name):
@@ -266,7 +266,7 @@ class Harness:
         db.get_or_create_broker(uid, f"user{uid}", f"User {uid}")
         db.update_broker(uid, tier=tier, pronoun=pronoun)
         db.set_broker_phone(uid, BROKER_PHONE)
-        import hints as _hints
+        from core import hints as _hints
         for key in _hints.HINTS:
             db.mark_hint_seen(uid, key)
         return uid

@@ -161,8 +161,8 @@ def app(rw, monkeypatch):
 
 def say(kind, lang, **slots):
     """A text of this screen. Missing = AssertionError, not the KeyError of renter_text.get."""
-    need("renter_text", "OFFER_KINDS")
-    return prod("renter_text").get(kind, lang, **slots)
+    need("renter.renter_text", "OFFER_KINDS")
+    return prod("renter.renter_text").get(kind, lang, **slots)
 
 
 def page_of(app, rid, uid=RENTER_TG):

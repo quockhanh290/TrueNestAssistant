@@ -33,7 +33,7 @@ import pytest
 
 import bot
 import db
-import feat_intake
+from intake import feat_intake
 import e1c_pron_harness as P
 from test_e1c_strike import TYPED, _photo, album, assert_photo_line, photo_ctx
 

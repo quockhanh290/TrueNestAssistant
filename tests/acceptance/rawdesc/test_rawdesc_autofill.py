@@ -14,7 +14,7 @@ from rawdesc_harness import (BROKER, FAKE_KEY, GOOD, GOOD_FEATURES, PARSED_FULL,
 
 
 def submit(w, lid):
-    import write_core
+    from listings import write_core
     return write_core.submit_listing(BROKER, lid, source="bot", duplicate_action="new")
 
 

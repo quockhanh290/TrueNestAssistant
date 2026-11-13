@@ -14,7 +14,7 @@ RentInDanang posts have a "no pet(s) fee/deposit/charge" phrase):
 """
 import pytest
 
-import parser
+from intake import parser
 
 
 def _pet(text):

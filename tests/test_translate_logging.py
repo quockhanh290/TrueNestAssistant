@@ -5,7 +5,7 @@ import urllib.error
 
 import pytest
 
-import translate
+from ai import translate
 
 
 ERROR_BODY = {

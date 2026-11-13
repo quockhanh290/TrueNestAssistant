@@ -8,9 +8,9 @@ import re
 from pathlib import Path
 from unittest.mock import patch
 
-import config
+from core import config
 import db
-import schema
+from core import schema
 from parity_helpers import web_call
 
 

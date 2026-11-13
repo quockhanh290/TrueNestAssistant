@@ -13,7 +13,7 @@ import json
 from datetime import datetime, timedelta
 from unittest.mock import patch
 
-import config
+from core import config
 import db
 from db import vntime
 from test_backend_hardening import A, HTTPCase, snapshot

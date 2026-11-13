@@ -1,6 +1,6 @@
 """Round 3 lease-reader regressions."""
 
-import parser
+from intake import parser
 
 
 def test_bare_cho_thue_years_are_lease_length():

@@ -429,7 +429,7 @@ def test_the_ask_to_a_broker_goes_out_at_night_and_is_stamped_when_made(app, rw)
 
 
 def test_a_message_is_due_at_the_moment_it_is_made_outside_quiet_hours():
-    quiet = need("renter_notify", "_quiet_until")
+    quiet = need("renter.renter_notify", "_quiet_until")
     for hour, minute in ((7, 0), (7, 30), (12, 0), (21, 59)):
         t = vn_ts(0, hour, minute)
         assert quiet(t) == t, (hour, minute)

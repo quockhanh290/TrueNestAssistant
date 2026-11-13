@@ -1,7 +1,7 @@
 """Shared matching coverage for legacy and current excluded area names."""
 
-import locations
-import config
+from geo import locations
+from core import config
 import db
 import pytest
 import importlib.util

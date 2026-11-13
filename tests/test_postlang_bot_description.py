@@ -9,7 +9,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent / "acceptance" / "regen"))
 
 import db  # noqa: E402
-import feat_listings  # noqa: E402
+from listings import feat_listings  # noqa: E402
 from regen_harness import (FakeChat, FakeMessage, FakeUpdate, FakeUser, Harness)  # noqa: E402
 
 

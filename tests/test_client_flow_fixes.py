@@ -15,9 +15,9 @@ from test_flows import LinhFlowTest  # noqa: E402
 
 import bot  # noqa: E402
 import db  # noqa: E402
-import feat_clients  # noqa: E402
-import feat_deals  # noqa: E402
-import feat_match  # noqa: E402
+from broker_clients import feat_clients  # noqa: E402
+from broker_clients import feat_deals  # noqa: E402
+from broker_clients import feat_match  # noqa: E402
 
 
 MISSING_CLIENT = "Khách này không còn nữa."
@@ -190,7 +190,7 @@ class TestClientFlowFixes(LinhFlowTest):
             db.create_deal(
                 intruder, client_id=cid, client_name="Khách A",
                 listing_id=listing["id"], commission_vnd=15_000_000)
-        import write_core
+        from listings import write_core
         self.assertEqual(write_core.record_deal(
             intruder, client_id=cid, client_name="Khách A",
             listing_id=listing["id"], commission_vnd=15_000_000)["kind"], "not_found")

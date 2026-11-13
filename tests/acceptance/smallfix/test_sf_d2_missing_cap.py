@@ -21,8 +21,8 @@ import asyncio
 
 import pytest
 
-import config
-import feat_intake
+from core import config
+from intake import feat_intake
 from sf_harness import OWNER, Harness
 
 

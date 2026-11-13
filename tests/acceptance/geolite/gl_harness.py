@@ -44,7 +44,7 @@ class Harness(gd_harness.Harness):
 
     def ask(self, lid, fields, uid=OWNER):
         """feat_intake._ask_missing: the one entry every intake path uses to ask missing fields."""
-        import feat_intake
+        from intake import feat_intake
         ctx = self.ctx(uid)
         ctx.user_data.pop("awaiting", None)
         cursor = len(self.outbox)

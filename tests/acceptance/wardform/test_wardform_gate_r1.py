@@ -186,7 +186,7 @@ def test_after_ab_requirement_edit_to_hoi_an_says_the_area_filter_is_dropped(h):
 @pytest.mark.xfail(strict=True, raises=AssertionError,
                    reason="after A+B: paste confirm area line is built without the shared area label")
 def test_after_ab_paste_confirm_shows_the_shared_area_label(h):
-    import feat_clients
+    from broker_clients import feat_clients
     parsed = feat_clients.parse_client_freetext("Chị Lan 0905123456 cần 2PN An Hải dưới 15tr")
     assert (parsed["requirements"].get("district"), parsed["requirements"].get("ward")) == ("Sơn Trà", "An Hải")
     text = feat_clients._paste_confirm_text(parsed, "anh")

@@ -7,10 +7,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
-import config
+from core import config
 import db
-import feat_listings
-import feat_match
+from listings import feat_listings
+from broker_clients import feat_match
 import pytest
 
 

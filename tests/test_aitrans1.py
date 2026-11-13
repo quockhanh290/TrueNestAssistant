@@ -9,12 +9,12 @@ import urllib.error
 
 import pytest
 
-import config
+from core import config
 import db
-import feat_write
-import translate
+from listings import feat_write
+from ai import translate
 from db import listing_rules, translations
-from translate import listing_for_public_render
+from ai.translate import listing_for_public_render
 from parity_helpers import web_call
 
 

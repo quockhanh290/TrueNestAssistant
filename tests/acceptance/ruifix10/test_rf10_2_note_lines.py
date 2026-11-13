@@ -13,7 +13,7 @@ from s9one_harness import post
 
 
 def _record(w, note):
-    import renter_debrief
+    from renter import renter_debrief
     from db import vntime
     saved = renter_debrief.answer(RENTER_TG, w.rid, w.home)
     assert saved, ("harness: the note button names this renter's home", w.note_data)

@@ -1,6 +1,6 @@
 import datetime as dt
 
-import feat_remind_digests
+from reminders import feat_remind_digests
 
 
 def test_midday_and_evening_escape_client_names(monkeypatch):

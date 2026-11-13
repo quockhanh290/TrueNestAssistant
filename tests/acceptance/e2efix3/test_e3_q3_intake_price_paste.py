@@ -20,7 +20,7 @@ import asyncio
 import pytest
 
 import db
-import feat_intake
+from intake import feat_intake
 from e3_harness import (LONG_POST, OWNER, Harness, count_listings, paste_reached_new_listing_flow,
                         stored, to_user)
 

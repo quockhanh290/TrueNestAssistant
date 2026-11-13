@@ -231,14 +231,14 @@ def tags_of(row):
 
 def due(rw, viewing_id, now=None):
     rw.bind()
-    fn = need("broker_review", "due")
+    fn = need("renter.broker_review", "due")
     with contextlib.closing(prod("db.core").connect(rw.path)) as conn:
         return bool(fn(conn, viewing_id, rw.clock.t if now is None else now))
 
 
 def record_stars(rw, s, stars, source="web", now=None, tg=RENTER_TG, viewing_id=None):
     rw.bind()
-    fn = need("broker_review", "record_stars")
+    fn = need("renter.broker_review", "record_stars")
     return fn(tg, s.rid, viewing_id or s.viewing_id, stars, source, rw.clock.t if now is None else now)
 
 
@@ -254,7 +254,7 @@ def post_review(app, rid, viewing, stars, tags=(), uid=RENTER_TG):
 
 def admin_call(app, path, uid=None, signed=True):
     if uid is None:
-        uid = prod("config").ADMIN_TELEGRAM_ID
+        uid = prod("core.config").ADMIN_TELEGRAM_ID
         assert uid, "harness: the world sets config.ADMIN_TELEGRAM_ID"
     if not signed:
         return app.call("GET", path)

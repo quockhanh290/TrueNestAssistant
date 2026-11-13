@@ -296,12 +296,12 @@ def answer_viewing(sess, rw, rid, broker):
 
 def thanks():
     from s9one_harness import prod
-    return prod("renter_text").get("debrief_thanks", "vi")
+    return prod("renter.renter_text").get("debrief_thanks", "vi")
 
 
 def in_quiet_hours(ts):
     from s9one_harness import prod
-    return prod("renter_notify").quiet_until(ts) > ts
+    return prod("renter.renter_notify").quiet_until(ts) > ts
 
 
 def button_rows(entry):
@@ -540,7 +540,7 @@ def test_half_answered_close_late_at_night_sends_the_broker_now_and_the_renter_a
     sess.at(close).run()
     assert len(sess.broker_summaries()) == 1, "the broker message has no quiet hours"
     assert sess.ends() == [], "Tự áp 13: the renter's end message after a half-answered close waits for 07:00"
-    seven = prod("renter_notify").quiet_until(close)
+    seven = prod("renter.renter_notify").quiet_until(close)
     sess.at(seven - 60).run()
     assert sess.ends() == []
     sess.at(seven + 1).run()

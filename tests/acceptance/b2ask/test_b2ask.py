@@ -20,7 +20,7 @@ import db  # noqa: E402
 @pytest.fixture
 def h(monkeypatch, tmp_path):
     harness = Harness(monkeypatch, tmp_path)
-    import feat_intake
+    from intake import feat_intake
 
     async def _no_sleep(*_a, **_k):
         return None
@@ -31,13 +31,13 @@ def h(monkeypatch, tmp_path):
 
 def _context(lid):
     from db import listing_rules
-    from utils import fmt_price
+    from core.utils import fmt_price
     parsed = db.get_listing(lid)["parsed"]
     return listing_rules.listing_display_name(parsed), fmt_price(parsed["price_vnd"])
 
 
 def _ask(h, lid, field, remaining):
-    import feat_intake
+    from intake import feat_intake
     n = len(h.outbox)
     asyncio.run(feat_intake._ask_missing(OWNER, OWNER, lid, field, h.ctx(OWNER), remaining))
     return [m["text"] for m in h.outbox[n:] if m["kind"] == "send"]

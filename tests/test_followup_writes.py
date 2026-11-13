@@ -4,8 +4,8 @@ from unittest.mock import patch
 
 import test_flows as tf
 import db
-import feat_clients
-import feat_deals
+from broker_clients import feat_clients
+from broker_clients import feat_deals
 
 
 class TestFollowupWrites(tf.LinhFlowTest):

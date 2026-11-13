@@ -24,8 +24,8 @@ if not DUMP:
     if str(_HERE) not in sys.path:
         sys.path.insert(0, str(_HERE))
     from test_intake2_r3 import R3, db, feat_intake, tf, MAX_PHOTOS, _buffers  # noqa: E402
-    import feat_listings  # noqa: E402
-    import feat_premium  # noqa: E402
+    from listings import feat_listings  # noqa: E402
+    from account import feat_premium  # noqa: E402
 
 TEXT_A = "Cho thuê 2PN 12tr/tháng An Thượng liên hệ 0905123456"
 TEXT_B = "Cho thuê 3PN 18tr/tháng Sơn Trà liên hệ 0905123457"

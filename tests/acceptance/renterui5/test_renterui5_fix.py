@@ -295,7 +295,7 @@ def test_f8_privacy_four_states(app, rw, phone, state):
     if want:
         assert p.visible(page + " [data-state-block] " + want), ("F8", want)
     if state == "empty":
-        t = prod("renter_text").hub_texts("vi")   # POL1: the empty page speaks the renter's language (phone = vi), not the server fallback en
+        t = prod("renter.renter_text").hub_texts("vi")   # POL1: the empty page speaks the renter's language (phone = vi), not the server fallback en
         assert st["h2"].strip() == t["hub_empty_title"].strip() and st["p"].strip() == t["hub_empty_body"].strip()
 
 

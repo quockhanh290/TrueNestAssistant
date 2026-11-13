@@ -10,7 +10,7 @@ import threading
 from unittest.mock import patch
 
 os.environ.setdefault("BOT_DB_PATH", os.path.join(tempfile.gettempdir(), "tn_write_groundwork.db"))
-import config
+from core import config
 import db
 from db.validate import FieldError
 import sys

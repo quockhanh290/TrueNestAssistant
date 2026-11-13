@@ -10,7 +10,7 @@ import pytest
 
 import db
 import db.brokers as brokers
-import utils
+from core import utils
 from parity_helpers import web_call
 from pron_harness import Harness, KINDS, word_for
 

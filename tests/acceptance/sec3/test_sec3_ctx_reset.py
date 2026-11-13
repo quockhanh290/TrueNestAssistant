@@ -2,7 +2,7 @@
 import asyncio
 from types import SimpleNamespace
 
-import ai_budget
+from ai import ai_budget
 
 
 def test_bot_second_update_in_same_context_sees_none(monkeypatch):

@@ -490,7 +490,7 @@ def test_build_does_not_write_the_sources_and_basis_matches(src, out):
     src.write()
     digest = lambda p: hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()  # noqa: E731
     before = (digest(src.rid_path), digest(src.nt_path))
-    basis = need("market_cells", "build_cells")(src.rid_path, src.nt_path, str(out))
+    basis = need("geo.market_cells", "build_cells")(src.rid_path, src.nt_path, str(out))
     assert (digest(src.rid_path), digest(src.nt_path)) == before, "a source database was written"
     assert basis["facebook"] == {"as_of": FB_ASOF, "rows_read": 13, "rows_used": 10}
     assert basis["nhatot"] == {"as_of": NT_ASOF, "rows_read": 12, "rows_used": 10}
@@ -511,7 +511,7 @@ def test_runtime_reads_only_the_store(src, out):
 
 def test_missing_store_is_a_safe_default(tmp_path):
     """M12/R14: no file, or an empty file -> no rows, a reason, no exception."""
-    func = need("market_cells", "market_for_request")
+    func = need("geo.market_cells", "market_for_request")
     empty = tmp_path / "empty.db"
     empty.write_bytes(b"")
     for path in (tmp_path / "does-not-exist.db", empty):
@@ -521,7 +521,7 @@ def test_missing_store_is_a_safe_default(tmp_path):
 
 def test_constant_for_the_minimum_is_one_named_value():
     """M4: MIN_N lives in market_cells (the behaviour at 9 and 10 is tested above)."""
-    assert need("market_cells", "MIN_N") == 10
+    assert need("geo.market_cells", "MIN_N") == 10
 
 
 # ------------------------------------------------------------------ harness guard
@@ -588,7 +588,7 @@ def test_bot_sentence_and_web_field_are_the_same_function(w, monkeypatch, src, o
     rid, body = _api_request(w, monkeypatch, out, dict(FIELDS_HC2, budget_max=11_000_000))
     stored = w.renter.get_request(rid)["parsed_fields"]
     direct = answer(out, stored)
-    text = need("market_cells", "market_text_vi")(direct)
+    text = need("geo.market_cells", "market_text_vi")(direct)
     assert isinstance(text, str) and text
     assert body["market"]["pairs"] == direct["pairs"]
     assert body["market"]["text_vi"] == text == direct["text_vi"]
@@ -598,7 +598,7 @@ def test_text_vi_shows_both_dates_and_says_asking_price(src, out):
     """M13: the block shows both sources, both dates, and that Nhà Tốt is an asking price."""
     build(src, out)
     res = answer(out, FIELDS_HC2)
-    text = need("market_cells", "market_text_vi")(res)
+    text = need("geo.market_cells", "market_text_vi")(res)
     assert "15/06/2026" in text and "01/06/2026" in text
     assert "Facebook" in text and "Nhà Tốt" in text
     assert "giá chào" in text.lower()

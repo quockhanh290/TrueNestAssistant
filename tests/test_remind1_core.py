@@ -4,13 +4,13 @@ import sqlite3
 import asyncio
 import pytest
 
-import config
+from core import config
 import db
 import db.remind_digests as remind_digests
 import db.today as today
-import feat_remind_backlog
-import feat_remind_digests
-import feat_remind_viewings
+from reminders import feat_remind_backlog
+from reminders import feat_remind_digests
+from reminders import feat_remind_viewings
 from db import vntime
 from parity_helpers import web_call
 
@@ -187,7 +187,7 @@ def test_evening_run_counts_only_done_viewings(monkeypatch, tmp_path):
     with sqlite3.connect(path) as conn:
         conn.execute("UPDATE brokers SET last_seen_at = ? WHERE user_id = ?",
                      (vntime.to_ts(now), BROKER))
-    from feat_reminders import ReminderSender
+    from reminders.feat_reminders import ReminderSender
     from reminder_helpers import FakeBot
     bot = FakeBot()
     asyncio.run(feat_remind_digests.run(ReminderSender(bot), now))

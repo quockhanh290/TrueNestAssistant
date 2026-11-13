@@ -53,10 +53,10 @@ def _scan_os_walk_queue_kinds(root):
 os.environ.setdefault("BOT_DB_PATH", os.path.join(tempfile.gettempdir(), "tn_write_core.db"))
 
 import db
-import parser
+from intake import parser
 import db.listing_rules as listing_rules
-import config
-import write_core
+from core import config
+from listings import write_core
 
 
 class TestWriteCore(unittest.TestCase):
@@ -140,7 +140,7 @@ class TestWriteCore(unittest.TestCase):
         def fails(*args, **kwargs):
             raise RuntimeError("post failed")
 
-        with patch.dict(sys.modules, {"feat_write": types.SimpleNamespace(generate_post=fails)}), \
+        with patch.dict(sys.modules, {"listings.feat_write": types.SimpleNamespace(generate_post=fails)}), \
              self.assertLogs("write_core", level="WARNING") as logs:
             result = write_core.submit_listing(self.uid, listing_id)
         self.assertTrue(result["submitted"])
@@ -149,7 +149,7 @@ class TestWriteCore(unittest.TestCase):
 
     def test_required_values_are_stored_through_real_typed_answer_handler(self):
         import datetime as dt
-        import feat_intake
+        from intake import feat_intake
         class Bot:
             async def send_message(self, *args, **kwargs):
                 return types.SimpleNamespace()
@@ -187,9 +187,9 @@ class TestWriteCore(unittest.TestCase):
 _FLOW_RUNNER = r'''
 import asyncio, json, os, random, re, sqlite3
 import db
-import feat_deals
-import feat_intake
-import feat_viewings
+from broker_clients import feat_deals
+from intake import feat_intake
+from broker_clients import feat_viewings
 
 OUT = []
 class User:
@@ -569,7 +569,7 @@ class TestWriteFlowEquivalence(unittest.TestCase):
             with rules_target.open("a", encoding="utf-8") as stream:
                 # B7AUD1: the current utils/api also read these two helpers.
                 stream.write("\nimport re\n"
-                             "from listing_codes import pet_friendly_from_policy, pet_policy\n" +
+                             "from listings.listing_codes import pet_friendly_from_policy, pet_policy\n" +
                              "\n".join(inspect.getsource(fn) for fn in (
                                  listing_rules.listing_display_name,
                                  listing_rules.listing_pet_policy,
@@ -630,7 +630,7 @@ _SAME_INPUT_RUNNER = r'''
 import asyncio, json, os
 import db
 from webapp import api
-import feat_intake
+from intake import feat_intake
 
 class Bot:
     async def send_message(self, *args, **kwargs): pass
@@ -724,7 +724,7 @@ class TestSameInputBotWeb(unittest.TestCase):
             with rules_target.open("a", encoding="utf-8") as stream:
                 # B7AUD1: the current utils/api also read these two helpers.
                 stream.write("\nimport re\n"
-                             "from listing_codes import pet_friendly_from_policy, pet_policy\n" +
+                             "from listings.listing_codes import pet_friendly_from_policy, pet_policy\n" +
                              "\n".join(inspect.getsource(fn) for fn in (
                                  listing_rules.listing_display_name,
                                  listing_rules.listing_pet_policy,
@@ -794,7 +794,7 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
             os.environ["BOT_DB_PATH"] = self.old_bot_db_path
 
     async def test_unknown_kinds_are_dropped_so_the_next_page_is_sent(self):
-        import feat_match
+        from broker_clients import feat_match
         sent = []
 
         class Bot:
@@ -807,7 +807,7 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
             db.queue_notification("unknown_for_test", payload={})
         known_id = db.queue_notification(
             "deal_fee_instructions", payload={"broker_id": self.uid, "deal_id": deal_id})
-        with patch.dict(sys.modules, {"feat_payment": types.SimpleNamespace(
+        with patch.dict(sys.modules, {"account.feat_payment": types.SimpleNamespace(
                 payment_instructions_text=lambda deal: "fee:" + deal["id"])}):
             await feat_match.process_outbox_notifications(type("Ctx", (), {"bot": Bot()})())
         self.assertEqual([message["chat_id"] for message in sent], [self.uid])
@@ -815,7 +815,7 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(known_id, [n["id"] for n in db.pop_unsent_notifications()])
 
     async def test_referral_check_dispatches_and_marks_sent(self):
-        import feat_match
+        from broker_clients import feat_match
         calls = []
 
         async def on_listing_submitted(ctx, broker_id):
@@ -823,14 +823,14 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
 
         nid = db.queue_notification("referral_check", payload={"broker_id": 991001})
         ctx = type("Ctx", (), {"bot": type("Bot", (), {})()})()
-        with patch.dict(sys.modules, {"feat_referral": types.SimpleNamespace(
+        with patch.dict(sys.modules, {"account.feat_referral": types.SimpleNamespace(
                 on_listing_submitted=on_listing_submitted)}):
             await feat_match.process_outbox_notifications(ctx)
         self.assertEqual(calls, [(ctx, 991001)])
         self.assertNotIn(nid, [n["id"] for n in db.pop_unsent_notifications()])
 
     async def test_deal_fee_instructions_only_goes_to_its_owner(self):
-        import feat_match
+        from broker_clients import feat_match
         other = self.uid + 1
         db.get_or_create_broker(other, "other", "Other")
         deal_id = db.create_deal(self.uid, client_name="A", listing_id="tg:x",
@@ -841,7 +841,7 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
             async def send_message(self, **kwargs):
                 sent.append(kwargs)
 
-        with patch.dict(sys.modules, {"feat_payment": types.SimpleNamespace(
+        with patch.dict(sys.modules, {"account.feat_payment": types.SimpleNamespace(
                 payment_instructions_text=lambda deal: "payment:" + deal["id"])}):
             right = db.queue_notification(
                 "deal_fee_instructions", payload={"broker_id": self.uid, "deal_id": deal_id})
@@ -880,7 +880,7 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn("fake_untracked_kind", copied_kinds)
         kinds.update({"referral_check", "deal_fee_instructions"})
         self.assertTrue(kinds)
-        import feat_match
+        from broker_clients import feat_match
         calls, errors = [], []
 
         class Bot:
@@ -912,9 +912,9 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
             penalize_false_amenity=noted, send_listing_match_notice=noted)
         with patch.object(feat_match.log, "error", side_effect=lambda *a: errors.append(a)), \
              patch.dict(sys.modules, {
-                 "feat_notify": fake_notify,
-                 "feat_referral": types.SimpleNamespace(on_listing_submitted=noted),
-                 "feat_payment": types.SimpleNamespace(payment_instructions_text=lambda deal: "fee"),
+                 "reminders.feat_notify": fake_notify,
+                 "account.feat_referral": types.SimpleNamespace(on_listing_submitted=noted),
+                 "account.feat_payment": types.SimpleNamespace(payment_instructions_text=lambda deal: "fee"),
              }):
             await feat_match.process_outbox_notifications(type("Ctx", (), {"bot": Bot()})())
         self.assertEqual(errors, [])

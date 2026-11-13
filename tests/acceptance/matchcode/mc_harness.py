@@ -24,7 +24,7 @@ import datetime as dt
 import pytest
 
 import bot
-import config
+from core import config
 import db
 import db.matching as matching
 from parity_helpers import web_call

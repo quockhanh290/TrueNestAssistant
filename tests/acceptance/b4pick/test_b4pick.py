@@ -109,7 +109,7 @@ def test_viewing_picker_web(h, world):
 
 
 def test_viewing_picker_bot(h, world):
-    import feat_viewings
+    from broker_clients import feat_viewings
     cid, want = world
     got = [l["id"] for l in feat_viewings._picker_candidates(OWNER, {"client_id": cid})]
     assert got and got == _keep(want, got) and got[0] == want[0]
@@ -124,7 +124,7 @@ def test_deal_picker_bot(h, world):
 
 
 def test_send_picker_bot_puts_seen_first(h, world):
-    import feat_sendclient
+    from broker_clients import feat_sendclient
     cid, want = world
     rows, _suggested = feat_sendclient._candidates(OWNER, cid)
     got = [l["id"] for l in rows]

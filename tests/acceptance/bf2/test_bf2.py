@@ -37,9 +37,9 @@ import pytest  # noqa: E402
 
 from test_intake2_r3 import R3, config, db, feat_intake  # noqa: E402
 from db import listing_rules, paste_drafts  # noqa: E402
-import listing_ai  # noqa: E402
-import parser as listing_parser  # noqa: E402
-import schema  # noqa: E402
+from ai import listing_ai  # noqa: E402
+from intake import parser as listing_parser  # noqa: E402
+from core import schema  # noqa: E402
 from webapp import api as web  # noqa: E402
 
 PHOTO = ["https://example.com/a.jpg"]

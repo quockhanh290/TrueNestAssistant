@@ -2,7 +2,7 @@
 
 import pytest
 
-import locations
+from geo import locations
 
 
 @pytest.mark.parametrize("text", [

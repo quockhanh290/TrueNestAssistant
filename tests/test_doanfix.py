@@ -27,9 +27,9 @@ import pytest
 
 os.environ.setdefault("LISTING_AI", "0")
 
-import locations  # noqa: E402
-import location_fields  # noqa: E402
-import parser as listing_parser  # noqa: E402
+from geo import locations  # noqa: E402
+from geo import location_fields  # noqa: E402
+from intake import parser as listing_parser  # noqa: E402
 
 _TONES = {"̀", "́", "̃", "̉", "̣"}
 

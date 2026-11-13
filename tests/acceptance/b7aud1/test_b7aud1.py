@@ -39,7 +39,7 @@ for extra in (str(ROOT), str(ROOT / "webapp"), str(ROOT / "tests" / "acceptance"
         sys.path.insert(0, extra)
 
 import db  # noqa: E402
-import schema  # noqa: E402
+from core import schema  # noqa: E402
 from gb_harness import OWNER, Harness, buttons, to_user  # noqa: E402
 
 
@@ -65,7 +65,7 @@ def mk(h, parsed=None, status="submitted", photos=3, raw="Cho thuê căn hộ " 
 
 
 def bot_detail(lid):
-    import feat_listings
+    from listings import feat_listings
     text, _kb = feat_listings._detail_content(db.get_listing(lid), 0, "s:a")
     return html.unescape(text)
 
@@ -137,7 +137,7 @@ def _pets(h):
 
 
 def test_listing_line_reads_pet_policy(h):
-    import utils
+    from core import utils
     a = utils.listing_line(db.get_listing(mk(h, {"pet_policy": "allowed"})))
     n = utils.listing_line(db.get_listing(mk(h, {"pet_policy": "not_allowed"})))
     s = utils.listing_line(db.get_listing(mk(h, {"pet_policy": "small_only"})))
@@ -147,13 +147,13 @@ def test_listing_line_reads_pet_policy(h):
 
 def test_listing_line_legacy_pet_friendly_still_reads(h):
     """Control (green on main): rows made before pet_policy keep their paw."""
-    import utils
+    from core import utils
     assert "🐾" in utils.listing_line(db.get_listing(mk(h, {"pet_friendly": True})))
 
 
 def test_listing_line_unknown_pet_policy_has_no_paw(h):
     """'ask' is not an answer; main draws nothing for it and so must the fix (green on main)."""
-    import utils
+    from core import utils
     assert "🐾" not in utils.listing_line(db.get_listing(mk(h, {"pet_policy": "ask"})))
 
 
@@ -202,7 +202,7 @@ def test_bot_pet_policy_edit_is_still_offered(h):
 
 def test_studio_is_studio_type_or_zero_bedrooms_on_both_paths(h):
     import api
-    import utils
+    from core import utils
     typed = mk(h, {"property_type": "studio", "bedrooms": None})
     zero = mk(h, {"property_type": "apartment", "bedrooms": 0})
     both = mk(h, {"property_type": "studio", "bedrooms": 0})
@@ -216,7 +216,7 @@ def test_studio_is_studio_type_or_zero_bedrooms_on_both_paths(h):
 
 
 def test_studio_count_matches_the_list(h):
-    import utils
+    from core import utils
     mk(h, {"property_type": "studio", "bedrooms": None})
     mk(h, {"bedrooms": 0})
     mk(h, {"bedrooms": 2})
@@ -227,7 +227,7 @@ def test_studio_count_matches_the_list(h):
 def test_numbered_bedroom_filters_are_unchanged(h):
     """Control (green on main): 1PN does not pick up studios."""
     import api
-    import utils
+    from core import utils
     one = mk(h, {"bedrooms": 1})
     mk(h, {"bedrooms": 2})
     mk(h, {"property_type": "studio", "bedrooms": None})
@@ -245,7 +245,7 @@ PRICES = [(12_500_000, "12,5tr"), (7_000_000, "7tr"), (1_000_000, "1tr"), (12_34
 @pytest.mark.parametrize("vnd,want", PRICES)
 def test_python_price_text_is_one_format(h, vnd, want):
     import api
-    import utils
+    from core import utils
     from db import send_message
     assert utils.fmt_price(vnd) == want
     assert api._fmt_price(vnd) == want
@@ -258,7 +258,7 @@ def test_python_price_text_is_one_format(h, vnd, want):
 def test_price_text_of_a_missing_or_invalid_amount(h, bad):
     """Spec 4: format_vnd gives an empty string; the bot wrapper keeps its '?' (spec 8c, approved)."""
     import api
-    import utils
+    from core import utils
     assert api._fmt_price(bad) == ""
     assert utils.fmt_price(bad) == "?"
 
@@ -271,7 +271,7 @@ def test_python_empty_price_is_an_empty_string_for_the_web(h, empty):
 
 def test_listing_summary_price_matches_the_bot_line(h):
     import api
-    import utils
+    from core import utils
     for vnd, want in PRICES:
         # 500k is below the validator floor, so the amount is set on the read row.
         row = db.get_listing(mk(h, {"price_vnd": 9_000_000}))
@@ -308,7 +308,7 @@ def test_mini_app_missing_price_stays_empty():
 
 def test_prepare_share_without_a_price_is_rejected_without_calling_telegram(h, monkeypatch):
     import api
-    import config
+    from core import config
     monkeypatch.setattr(config, "WEBAPP_URL", "https://share.example.test")
     monkeypatch.setattr(api, "_telegram_api",
                         lambda *args: pytest.fail("Telegram must not be called"))
@@ -320,7 +320,7 @@ def test_prepare_share_without_a_price_is_rejected_without_calling_telegram(h, m
 
 def test_share_with_a_price_shows_it(h, monkeypatch):
     import api
-    import config
+    from core import config
     monkeypatch.setattr(config, "WEBAPP_URL", "https://share.example.test")
     seen = {}
     monkeypatch.setattr(api, "_telegram_api",
@@ -337,7 +337,7 @@ def _client(h, name="Khách Hợp", phone="0905111222", req=None, **kw):
 
 
 def bot_client_line(cid):
-    import feat_clients
+    from broker_clients import feat_clients
     return html.unescape(feat_clients._client_line(db.get_client(cid)))
 
 

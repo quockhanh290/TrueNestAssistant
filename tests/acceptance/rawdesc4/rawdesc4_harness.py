@@ -129,7 +129,7 @@ class FakeAnthropic:
 
 class World:
     def __init__(self, monkeypatch, path):
-        import config
+        from core import config
         import db
         self.mp, self.path, self.db = monkeypatch, path, db
         monkeypatch.setattr(config, "DB_PATH", path)

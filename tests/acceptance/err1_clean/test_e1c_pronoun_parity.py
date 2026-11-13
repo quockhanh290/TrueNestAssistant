@@ -17,7 +17,7 @@ real bot function utils.get_pronoun for the same broker row.
 """
 import pytest
 
-import utils
+from core import utils
 import e1c_pron_harness as P
 from parity_helpers import web_call
 

@@ -20,7 +20,7 @@ STEP = {"move_in": "t2", "close": "t3", "end": None}
 
 
 def need(name):
-    import renter_followup
+    from renter import renter_followup
     fn = getattr(renter_followup, name, None)
     assert fn is not None, "renter_followup.%s is missing (RENTERUI6 spec section 2)" % name
     return fn
@@ -45,7 +45,7 @@ def state(rw, s, lid):
 
 
 def answer(rw, s, key, lid, kind, value, source):
-    import renter_followup
+    from renter import renter_followup
     seen = renter_followup.seen_count(s.rid, lid)
     body, status = renter_followup.record(RENTER_TG, s.rid, key, kind, value, seen, source, now=rw.clock.t)
     assert status == 200, (status, body)
@@ -55,7 +55,7 @@ def answer(rw, s, key, lid, kind, value, source):
 
 def bot_step(s, lid, kind, value):
     """What feat_renter's rb:f* branch draws next, computed exactly the way the bot does."""
-    import renter_followup
+    from renter import renter_followup
     from db import renter
     progress = (renter_followup.current(s.rid, lid).get("progress") or {}).get("value")
     status = (renter.get_request(s.rid) or {}).get("status", "open")
@@ -129,7 +129,7 @@ def test_no_t3_after_negotiating(app, rw, move_in):
 
 
 def test_no_t3_when_the_request_is_already_closed(app, rw):
-    import renter_rules
+    from renter import renter_rules
     s, key, lid = world(app, rw)
     answer(rw, s, key, lid, "progress", "deposited", "t1")
     renter_rules.close_request_for(RENTER_TG, s.rid, rw.clock.t)
@@ -155,7 +155,7 @@ def test_no_step_after_t3(app, rw, close):
 def test_a_deal_check_row_asks_nothing_on_the_web(app, rw, deal, progress):
     """S9B 9.3: the bot only thanks after a deal_check answer (no T2); the web shows no step either, even after
     may_close (the deal_check row replaces the open T1)."""
-    import renter_followup
+    from renter import renter_followup
     s, key, lid = world(app, rw)
     renter_followup.append_deal_check(s.rid, lid, deal, answered_at=rw.clock.t)
     assert state(rw, s, lid) == {"step": None, "n": 1, "progress": progress}
@@ -164,7 +164,7 @@ def test_a_deal_check_row_asks_nothing_on_the_web(app, rw, deal, progress):
 # ---- n and one rule -------------------------------------------------------------------------------------------------
 
 def test_n_is_the_seen_count_after_every_answer(app, rw):
-    import renter_followup
+    from renter import renter_followup
     s, key, lid = world(app, rw)
     for kind, value, source in (("progress", "negotiating", "t1"), ("move_in", "next_week", "t2"),
                                 ("progress", "deposited", "t4"), ("move_in", "this_month", "t2")):
@@ -189,7 +189,7 @@ def test_bot_and_web_choose_the_same_step_after_every_answer(app, rw, chain):
 @pytest.mark.parametrize("forced,expected", (("end", None), ("close", "t3"), ("move_in", "t2")))
 def test_web_state_asks_the_shared_next_step(app, rw, monkeypatch, forced, expected):
     """No second rule: whatever renter_followup.next_step says after the latest row is what the web shows."""
-    import renter_followup
+    from renter import renter_followup
     s, key, lid = world(app, rw)
     answer(rw, s, key, lid, "progress", "deposited", "t1")
     monkeypatch.setattr(renter_followup, "next_step", lambda *a, **k: forced)

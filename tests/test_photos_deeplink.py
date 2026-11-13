@@ -1,7 +1,7 @@
 """Deep-link handoff from W1 to the bot photo intake (no Telegram I/O)."""
 import db
-import feat_intake
-import write_core
+from intake import feat_intake
+from listings import write_core
 from test_flows import LinhFlowTest, MockUpdate
 import bot
 

@@ -111,7 +111,7 @@ def buttons(call):
 class World(_World):
     def __init__(self, mp, path):
         super().__init__(mp, path)
-        import config
+        from core import config
         self.config = config
         mp.setattr(config, "BOARD_CHANNEL_ID", "", raising=False)
         mp.setattr(config, "BOT_USERNAME", BOT_NAME, raising=False)
@@ -160,13 +160,13 @@ class World(_World):
         return sorted(r["broker_id"] for r in self.queue_rows(mr))
 
     def dispatch(self, bot=None):
-        tick = need("feat_renter_dispatch", "dispatch_tick")
+        tick = need("renter.feat_renter_dispatch", "dispatch_tick")
         ctx = make_ctx(bot or self.bot())
         run(tick(ctx))
         return ctx.bot
 
     def send_ticks(self, bot, n=3, step=1.1):
-        tick = need("feat_renter_dispatch", "send_tick")
+        tick = need("renter.feat_renter_dispatch", "send_tick")
         ctx = make_ctx(bot)
         for _ in range(n):
             self.clock.advance(step)
@@ -269,7 +269,7 @@ def seed_bulk(world, n, per=20, first_uid=1002, seed=1):
 
 def wards_of(district):
     """Real current wards whose former district is `district` (they match by ward, not by the name)."""
-    import locations
+    from geo import locations
     out = []
     for key, entry in locations._load()["unit_map"].items():
         if district in (entry.get("old_districts") or ()):

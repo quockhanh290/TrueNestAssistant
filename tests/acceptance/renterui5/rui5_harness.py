@@ -69,7 +69,7 @@ def delete_profile(app, uid=RENTER_TG):
 
 
 def contact_logs(rw, uid=RENTER_TG):
-    hub = prod("renter_hub")
+    hub = prod("renter.renter_hub")
     assert hasattr(hub, "contact_logs"), "D3: renter_hub.contact_logs(tg_id, now) is the one list bot and web read"
     rw.bind()
     return hub.contact_logs(uid, rw.clock.t)

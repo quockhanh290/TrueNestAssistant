@@ -43,7 +43,7 @@ def need(module, attr=None):
 class Budget:
     def __init__(self, mp, w):
         self.w = w
-        self.mod = need("ai_budget")
+        self.mod = need("ai.ai_budget")
         for name in ("_now", "_spawn", "_deliver", "_db", "reserve", "settle", "acting_as",
                      "calls_today", "spent_today_usd", "cost_usd", "PRICES"):
             if not hasattr(self.mod, name):
@@ -90,7 +90,7 @@ def sbud(sec, monkeypatch):
 
 
 def text(key, lang, **slots):
-    return need("ai_budget_text", "text")(key, lang, **slots)
+    return need("ai.ai_budget_text", "text")(key, lang, **slots)
 
 
 def reply(fake, raw):

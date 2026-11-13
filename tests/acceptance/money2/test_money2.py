@@ -142,7 +142,7 @@ def test_the_form_snapshot_reader_still_reads_a_stored_price():
 
 def test_the_free_text_post_reader_itself_keeps_reading_inside_a_sentence():
     """parser.parse_price is the post reader. The strict rule is for answers only."""
-    import parser
+    from intake import parser
     assert parser.parse_price("12tr abc")[0] == 12_000_000
     assert parser.parse_price("Cho thuê căn 2PN giá 10tr/tháng")[0] == 10_000_000
 
@@ -172,7 +172,7 @@ def _posts():
 
 def test_no_post_changes_on_the_post_reading_path():
     """Owner: pass = 0 posts change. Baseline is main cc51e76 (spec section 5)."""
-    import parser
+    from intake import parser
     from db import listing_rules
     base = json.loads((HERE / "post_path_baseline.json").read_text(encoding="utf-8"))
     posts = _posts()
@@ -214,7 +214,7 @@ def _bot_edit(h, typed):
 
 
 def _bot_intake(h, typed):
-    import feat_intake
+    from intake import feat_intake
     from sf_harness import OWNER
     lid = h.listing(status="pending_info", drop=("price_vnd",))
     ctx = h.ctx(OWNER)
@@ -231,7 +231,7 @@ def _bot_refresh(h, typed):
 
 
 def _bot_guided(h, typed):
-    import feat_intake
+    from intake import feat_intake
     from sf_harness import OWNER
     gd = {"step": feat_intake.GUIDED_STEPS.index("price"), "answers": {}}
     ctx = h.ctx(OWNER)
@@ -532,7 +532,7 @@ def test_a_foreign_text_map_has_no_unit_buttons(browser):
 
 @pytest.mark.parametrize("lang,has", [("vi", True), ("en", False), ("ru", False), ("zh", False), ("ko", False)])
 def test_only_the_vietnamese_renter_texts_carry_the_unit_labels(lang, has):
-    import renter_text
+    from renter import renter_text
     texts = renter_text._TEXT[lang]
     assert (("money_unit_tr" in texts) and ("money_unit_k" in texts)) == has
     if has:

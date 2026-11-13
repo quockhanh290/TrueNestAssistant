@@ -3,7 +3,7 @@
 Added by the coder: the spec's mutation 4 (add soft AFTER the multipliers)
 was not caught by the gate's ranking tests, so this checks the factor directly."""
 import db.matching as matching
-from utils import completeness_score
+from core.utils import completeness_score
 from mc_harness import UID, client, fresh_db, listing  # noqa: F401
 import db
 

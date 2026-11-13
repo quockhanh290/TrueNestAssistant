@@ -25,10 +25,10 @@ from test_flows import (  # noqa: E402
 )
 
 import bot  # noqa: E402
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 from db import share as share_db  # noqa: E402
-import feat_premium  # noqa: E402
+from account import feat_premium  # noqa: E402
 
 DAY = 86400
 ADMIN = 999001
@@ -139,21 +139,21 @@ class TestVietnamTime(LinhFlowTest):
                          vn_epoch(day.year, day.month, day.day, 15, 0))
 
     async def test_typed_viewing_time_is_read_as_vietnam_time(self):
-        import feat_sendclient
+        from broker_clients import feat_sendclient
         from db import vntime
         with patch.object(vntime, "now", frozen_vn_now(2026, 10, 20, 8, 0)):
             ts = feat_sendclient.parse_vn_datetime("mai 9h sáng")
         self.assertEqual(ts, vn_epoch(2026, 10, 21, 9, 0))
 
     async def test_viewing_time_is_shown_in_vietnam_time(self):
-        import feat_sendclient
-        import feat_viewings
+        from broker_clients import feat_sendclient
+        from broker_clients import feat_viewings
         ts = vn_epoch(2026, 10, 20, 15, 0)   # a Tuesday
         self.assertEqual(feat_sendclient.fmt_sched(ts), "Thứ 3, 20/10 lúc 15:00")
         self.assertEqual(feat_viewings._fmt_sched(ts), "Thứ 3, 20/10 lúc 15:00")
 
     async def test_date_picker_today_follows_the_vietnam_date(self):
-        import feat_viewings
+        from broker_clients import feat_viewings
         from db import vntime
         # 06:30 on 21/10 in Vietnam = still 20/10 in Calgary
         with patch.object(vntime, "now", frozen_vn_now(2026, 10, 21, 6, 30)):
@@ -164,7 +164,7 @@ class TestVietnamTime(LinhFlowTest):
         self.assertTrue(label.startswith("Hôm nay"), label)
 
     async def test_commission_month_starts_at_vietnam_midnight(self):
-        import feat_deals
+        from broker_clients import feat_deals
         from db import vntime
         start, end = feat_deals._month_bounds("202610")
         self.assertEqual(start, vn_epoch(2026, 10, 1))
@@ -231,7 +231,7 @@ class TestShareReportPenalty(LinhFlowTest):
 # ======================================================== 6. outbox queue
 class TestOutboxQueue(LinhFlowTest):
     async def test_undeliverable_rows_do_not_block_the_queue(self):
-        import feat_match
+        from broker_clients import feat_match
         uid = self.broker()
         # 20 'slot reopened' rows that can never be delivered (no request,
         # no broker group configured) sit at the head of the queue
@@ -251,7 +251,7 @@ class TestOutboxQueue(LinhFlowTest):
         self.assertEqual(db.pop_unsent_notifications(), [])
 
     async def test_a_group_send_failure_does_not_wedge_the_row_forever(self):
-        import feat_match
+        from broker_clients import feat_match
         uid = self.broker()
         cid = db.create_client(uid, name="K")
         mr = db.create_match_request(uid, cid, "2PN Sơn Trà")
@@ -324,7 +324,7 @@ class TestMenuButtonsAnswer(FrozenMixin, LinhFlowTest):
                                    f"{data} ({tier or 'free'}) said nothing")
 
     async def test_every_first_time_hint_start_button_answers(self):
-        import hints
+        from core import hints
         for data in hints.MENU_HINT_MAP:
             uid = self._next_uid()
             db.get_or_create_broker(uid, "u", "U")
@@ -459,7 +459,7 @@ class PendingMixin:
 
 class TestPendingStepsAreReleased(PendingMixin, LinhFlowTest):
     async def test_huy_command_releases_every_pending_step(self):
-        import feat_listings
+        from listings import feat_listings
         uid = self.broker()
         self.arm_everything(uid)
         upd = MockUpdate(message=self._msg(uid, text="/huy"))
@@ -649,7 +649,7 @@ class TestStaleSaveButton(LinhFlowTest):
 # ================================================ 8. guided photo step
 class TestGuidedPhotoStep(LinhFlowTest):
     async def to_photo_step(self, uid):
-        import feat_intake
+        from intake import feat_intake
         await self.cb(uid, "menu:new")
         await self.cb(uid, "guided:mode:guided")
         gd = self.ctx(uid).user_data["guided"]
@@ -660,7 +660,7 @@ class TestGuidedPhotoStep(LinhFlowTest):
         return gd
 
     async def test_photo_step_waits_longer_than_five_seconds(self):
-        import feat_intake
+        from intake import feat_intake
         uid = self.broker(phone="0905123456")
         gd = await self.to_photo_step(uid)
         await self.fire_flush(uid)          # 5 s pass, no photo yet
@@ -674,7 +674,7 @@ class TestGuidedPhotoStep(LinhFlowTest):
         self.assertEqual(feat_intake.GUIDED_STEPS[gd["step"]], "description")
 
     async def test_first_late_photo_restarts_the_wait_timer(self):
-        import feat_intake
+        from intake import feat_intake
         uid = self.broker(phone="0905123456")
         await self.to_photo_step(uid)
         await self.fire_flush(uid)
@@ -691,7 +691,7 @@ class TestGuidedPhotoStep(LinhFlowTest):
                          "nobody would ever ask 'đủ chưa?' for late photos")
 
     async def test_photo_step_requires_a_photo(self):
-        import feat_intake
+        from intake import feat_intake
         uid = self.broker(phone="0905123456")
         gd = await self.to_photo_step(uid)
         btn = [d for t, d in self.buttons("edit") if "Không có ảnh" in t]
@@ -727,7 +727,7 @@ class TestNoMissingNames(LinhFlowTest):
         self.assertEqual(undefined, [])
 
     async def test_group_broadcast_text_renders(self):
-        import feat_match
+        from broker_clients import feat_match
         text = feat_match._broadcast_text("2PN Sơn Trà", "urgent", "Anh A")
         self.assertIn("2PN Sơn Trà", text)
 
@@ -741,7 +741,7 @@ class TestNoMissingNames(LinhFlowTest):
     async def test_every_accepted_commission_unit_is_readable(self):
         # the "is this an amount?" filter must not accept a unit that the
         # commission reader (db.money, since 17/10) cannot turn into money
-        import feat_deals
+        from broker_clients import feat_deals
         from db import money
         self.assertGreater(len(feat_deals._AMOUNT_UNITS), 0)
         for unit in feat_deals._AMOUNT_UNITS:
@@ -846,7 +846,7 @@ class TestLeavingStepsKeepsWork(PendingMixin, LinhFlowTest):
                 self.assertEqual(gd["answers"].get("bedrooms"), "2")
 
     async def test_new_listing_and_huy_still_drop_guided_intake(self):
-        import feat_listings
+        from listings import feat_listings
         uid = self.broker(phone="0905123456")
         await self.cb(uid, "menu:new")
         await self.cb(uid, "guided:mode:guided")
@@ -910,7 +910,7 @@ class TestGuidedPhotoStepText(LinhFlowTest):
                          "the photo of the stopped flow is lost or doubled")
 
     async def test_legacy_no_photo_callback_keeps_required_photo_answer(self):
-        import feat_intake
+        from intake import feat_intake
         uid = self.broker(phone="0905123456")
         gd = await self.to_photo_step(uid)
         await self.photo(uid, "p1")

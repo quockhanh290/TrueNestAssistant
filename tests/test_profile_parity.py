@@ -6,12 +6,12 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-import config
+from core import config
 import db
 import db.brokers as brokers
-import feat_premium
+from account import feat_premium
 import bot
-import utils
+from core import utils
 from parity_helpers import bot_call, snapshot, web_call
 from webapp.api_clients_deals import (premium_status_api, request_premium_api,
                                       update_profile_api)
@@ -154,8 +154,8 @@ def test_paying_max_attaches_max_not_pro():
 
 def test_menu_back_buttons_are_dispatched():
     import bot
-    import feat_notify
-    import feat_referral
+    from reminders import feat_notify
+    from account import feat_referral
     assert feat_notify._prefs_kb(71001).inline_keyboard[-1][0].callback_data == "menu:back"
     assert feat_referral._moi_kb(71001).inline_keyboard[-1][0].callback_data == "menu:back"
     assert 'data == "menu:back"' in open(bot.__file__, encoding="utf-8").read()

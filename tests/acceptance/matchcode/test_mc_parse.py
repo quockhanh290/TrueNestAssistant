@@ -144,7 +144,7 @@ def test_old_client_reads_empty_new_fields(fresh_db):
 
 def test_migration_adds_columns_and_is_idempotent(fresh_db):
     import sqlite3
-    import config
+    from core import config
     db.init_db()            # second run must not fail
     conn = sqlite3.connect(config.DB_PATH)
     try:

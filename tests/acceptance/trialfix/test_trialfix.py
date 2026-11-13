@@ -29,7 +29,7 @@ os.environ["LISTING_AI"] = "0"
 from scripts.e2e import runner
 runner.safety_check()
 runner.load_corpus = lambda *a, **k: {}
-import db, feat_intake, bot as botmod
+import db; from intake import feat_intake; import bot as botmod
 from scripts.e2e import fake_telegram as ft
 from scripts.e2e.scenarios import q
 sim = runner.Simulation()
@@ -174,7 +174,7 @@ def parser_mod():
     mp = pytest.MonkeyPatch()
     if "LISTING_AI" not in os.environ:
         mp.setenv("LISTING_AI", "0")
-    import parser as listing_parser
+    from intake import parser as listing_parser
     yield listing_parser
     mp.undo()
 

@@ -27,9 +27,9 @@ sys.path.insert(0, str(ROOT / "tests" / "acceptance" / "canxem"))
 
 import db  # noqa: E402
 import db.listings  # noqa: E402
-import feat_intake  # noqa: E402
-import listing_photos  # noqa: E402
-import write_core  # noqa: E402
+from intake import feat_intake  # noqa: E402
+from media import listing_photos  # noqa: E402
+from listings import write_core  # noqa: E402
 from cx_harness import FULL_PARSED, OWNER, Harness  # noqa: E402
 
 H_A, H_B, H_C, H_D = "0f0f0f0f0f0f0f0f", "00ff00ff00ff00ff", "ffffffffffffffff", "f0f0f0f0f0f0f0f0"
@@ -153,9 +153,9 @@ def test_hashes_arriving_after_save_ask_exactly_once_and_durably(h):
 def test_draft_hash_completion_event_asks_once(h, monkeypatch):
     """(d) Receipt-time hashing (photo_store) is the event for drafts: when it ends the shared check
     runs and the registered notifier is called once; a second run asks nothing."""
-    import photo_store
-    import photos
-    import review_queue
+    from media import photo_store
+    from media import photos
+    from intake import review_queue
     pub = _published_with_photos()
     lid = _home(status="draft", photos=3, raw="Nháp nhận ảnh", price_vnd=12_500_000)
     values = iter((H_A, H_B, H_C))

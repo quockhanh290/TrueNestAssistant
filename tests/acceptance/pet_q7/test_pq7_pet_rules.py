@@ -16,7 +16,7 @@ reference (it reads the must-reads empty, see _spec_reqspecs_clean.md Q7).
 """
 import pytest
 
-import parser
+from intake import parser
 
 CODES = {"allowed", "not_allowed", "small_only", "ask"}
 

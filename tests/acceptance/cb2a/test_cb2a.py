@@ -204,7 +204,7 @@ def test_g1_virtual_owner_stats_never_move_on_any_path(w, path_name):
         w.tick()
     elif path_name == "reveal_contacts":
         w.match.add_match_response(mr, B1, "u")
-        asyncio.run(prod("feat_match")._reveal_contacts(make_ctx(), mr, B1))
+        asyncio.run(prod("broker_clients.feat_match")._reveal_contacts(make_ctx(), mr, B1))
     elif path_name == "outbox_tick":
         w.clock.advance(days=8)
         w.tick()
@@ -307,7 +307,7 @@ def test_g1_requirement_change_still_reaches_holders_and_proposers_but_never_the
 
 def test_g1_outbox_tick_sends_nothing_to_the_virtual_owner_or_the_old_group(w, monkeypatch):
     """Rows 4, 10: expiry and requirement sync of a renter request post nothing to the owner or the group."""
-    import config
+    from core import config
     monkeypatch.setattr(config, "BROKER_GROUP_ID", str(GROUP_ID))
     w.broker(REQ_OWNER, tier="premium"); w.broker(B1)
     rid, mr = w.renter_request()
@@ -325,7 +325,7 @@ def test_g1_outbox_tick_sends_nothing_to_the_virtual_owner_or_the_old_group(w, m
 
 
 def test_g1_new_response_and_full_summary_send_nothing_for_a_virtual_owner(w):
-    feat = prod("feat_match")
+    feat = prod("broker_clients.feat_match")
     w.broker(REQ_OWNER, tier="premium"); w.broker(B1)
     rid, mr = w.renter_request()
     w.propose(B1, mr)
@@ -337,7 +337,7 @@ def test_g1_new_response_and_full_summary_send_nothing_for_a_virtual_owner(w):
 
 
 def test_g1_connect_decline_sends_nothing_for_a_virtual_owner(w):
-    feat = prod("feat_match")
+    feat = prod("broker_clients.feat_match")
     w.broker(B1)
     rid, mr = w.renter_request()
     w.match.add_match_response(mr, B1, "u")
@@ -348,7 +348,7 @@ def test_g1_connect_decline_sends_nothing_for_a_virtual_owner(w):
 
 def test_g1_reveal_contacts_returns_before_any_send_or_stat(w):
     """D5: CB2 blocks contact opening for the virtual owner (CB3 replaces it). Nothing sent, nothing counted."""
-    feat = prod("feat_match")
+    feat = prod("broker_clients.feat_match")
     w.broker(B1)
     rid, mr = w.renter_request()
     w.match.add_match_response(mr, B1, "u")
@@ -362,7 +362,7 @@ def test_g1_reveal_contacts_returns_before_any_send_or_stat(w):
 
 
 def test_pin_real_owner_still_gets_heads_up_summary_decline_and_contact_cards(w):
-    feat = prod("feat_match")
+    feat = prod("broker_clients.feat_match")
     w.broker(REQ_OWNER, tier="premium"); w.broker(B1)
     mr = w.real_request()
     w.match.add_match_response(mr, B1, "u")
@@ -380,7 +380,7 @@ def test_pin_real_owner_still_gets_heads_up_summary_decline_and_contact_cards(w)
 
 
 def test_g1_notify_new_response_with_missing_renter_row_is_silent(w):
-    feat = prod("feat_match")
+    feat = prod("broker_clients.feat_match")
     w.broker(B1)
     cid = w.renter.VIRTUAL_CLIENT_PREFIX + "rr:doesnotexist"
     mr = w.match.create_match_request(w.PH, cid, "2PN Hải Châu")
@@ -456,7 +456,7 @@ def test_g2_renter_row_decides_even_when_the_match_request_is_a_little_younger(w
 
 
 def test_g2_customer_close_closes_the_broker_side_at_once(w):
-    rules = prod("renter_rules")
+    rules = prod("renter.renter_rules")
     rid, mr = w.renter_request()
     assert rules.close_request_for(RENTER_TG, rid, w.clock.t) == "closed"
     status, mstatus, reason = _both(w, rid, mr)
@@ -529,7 +529,7 @@ def test_g2_expiry_message_counts_one_for_proposers_none_for_holders_none_for_ow
 
 
 def test_g2_customer_close_message_counts_are_the_same(w):
-    rules = prod("renter_rules")
+    rules = prod("renter.renter_rules")
     rid, mr, proposers, holds = _proposed_scenario(w, n_proposers=2, holders=1)
     rules.close_request_for(RENTER_TG, rid, w.clock.t)
     bot = w.tick()
@@ -580,7 +580,7 @@ def test_g2_a_chosen_request_without_a_viewing_expires_by_age(w):
 
 def test_g2_two_close_paths_racing_still_send_one_message_each(w):
     sync = need("db.renter_owner", "sync_closed")
-    rules = prod("renter_rules")
+    rules = prod("renter.renter_rules")
     rid, mr, proposers, holds = _proposed_scenario(w, n_proposers=2, holders=1)
     w.clock.advance(days=8)
     rules.close_request_for(RENTER_TG, rid, w.clock.t) if w.rr(rid)["status"] in ("open", "proposed") else None
@@ -596,7 +596,7 @@ def test_g2_two_close_paths_racing_still_send_one_message_each(w):
 
 
 def test_g2_expiry_first_then_customer_close_does_not_double_notify(w):
-    rules = prod("renter_rules")
+    rules = prod("renter.renter_rules")
     rid, mr, proposers, holds = _proposed_scenario(w, n_proposers=2, holders=0)
     w.clock.advance(days=8)
     bot = w.tick()
@@ -607,7 +607,7 @@ def test_g2_expiry_first_then_customer_close_does_not_double_notify(w):
 
 
 def test_g2_holding_a_slot_on_an_already_closed_renter_request_is_refused_and_silent(w):
-    rules = prod("renter_rules")
+    rules = prod("renter.renter_rules")
     w.broker(B1); w.broker(B2)
     rid, mr = w.renter_request()
     rules.close_request_for(RENTER_TG, rid, w.clock.t)
@@ -712,7 +712,7 @@ def test_g3_receiver_rule_given_the_request(w, bkind, rkind):
 @pytest.mark.parametrize("rkind", REQ_KINDS)
 @pytest.mark.parametrize("bkind", BROKER_KINDS)
 def test_g3_bot_lead_goes_by_the_receiver_rule(w, bkind, rkind):
-    feat = prod("feat_match")
+    feat = prod("broker_clients.feat_match")
     b = _receiver_world(w, bkind)
     mr = _new_request(w, rkind)
     expect_lead = TABLE[(bkind, rkind)][0]
@@ -777,7 +777,7 @@ def test_g3_requester_rule_for_real_requesters_follows_plan_and_trial_period(w):
 
 
 def test_pin_a_free_requester_still_cannot_push_a_broker_to_broker_lead(w):
-    feat = prod("feat_match")
+    feat = prod("broker_clients.feat_match")
     w.broker(REQ_OWNER, listing=False); w.broker(B1)                # requester is Free, pilot off
     mr = w.real_request()
     bot = FakeBot()
@@ -786,7 +786,7 @@ def test_pin_a_free_requester_still_cannot_push_a_broker_to_broker_lead(w):
 
 
 def test_g3_renter_lead_respects_the_lead_notification_off_switch(w):
-    feat = prod("feat_match")
+    feat = prod("broker_clients.feat_match")
     w.broker(B1, notify_match=False); w.broker(B2)
     mr = w.renter_request()[1]
     bot = FakeBot()
@@ -797,7 +797,7 @@ def test_g3_renter_lead_respects_the_lead_notification_off_switch(w):
 
 
 def test_pin_broker_lead_respects_the_off_switch_too(w):
-    feat = prod("feat_match")
+    feat = prod("broker_clients.feat_match")
     w.broker(REQ_OWNER, tier="premium", listing=False)
     w.broker(B1, notify_match=False); w.broker(B2)
     mr = w.real_request()
@@ -807,7 +807,7 @@ def test_pin_broker_lead_respects_the_off_switch_too(w):
 
 
 def test_g3_renter_lead_goes_once_only_to_brokers_with_a_matching_listing_who_have_not_engaged(w):
-    feat = prod("feat_match")
+    feat = prod("broker_clients.feat_match")
     w.broker(B1); w.broker(B2); w.broker(B3)
     w.broker(B4, listing=False)
     w.db.create_listing(B4, status="submitted", parsed={"price_vnd": 40_000_000, "bedrooms": 5, "district": "Sơn Trà"},
@@ -866,7 +866,7 @@ def test_g4_cap_decides_who_gets_a_slot_and_who_waits(w, value, cap, path_name):
 
 @pytest.mark.parametrize("value,cap", CAP_CASES, ids=CAP_IDS)
 def test_g4_request_flips_to_matched_exactly_at_the_cap(w, value, cap):
-    feat = prod("feat_match")
+    feat = prod("broker_clients.feat_match")
     rid, mr, brokers = _cap_request(w, value, n=1)
     bot = FakeBot()
     for n in range(1, cap):
@@ -901,7 +901,7 @@ def test_g4_end_to_end_three_proposals_flip_a_cap_of_three_but_not_the_default(w
 
 
 def test_pin_broker_to_broker_requests_keep_the_fixed_cap_of_three(w):
-    feat = prod("feat_match")
+    feat = prod("broker_clients.feat_match")
     w.broker(REQ_OWNER, tier="premium", listing=False)
     brokers = [6100 + i for i in range(5)]
     for b in brokers:
@@ -1139,7 +1139,7 @@ def test_g6_whole_cb2a_flow_adds_no_renter_queue_row_and_no_customer_message(w, 
         raise AssertionError("CB2a must not enqueue a renter message")
     monkeypatch.setattr(w.renter, "queue_message", _forbidden)
 
-    feat = prod("feat_match")
+    feat = prod("broker_clients.feat_match")
     bots = []
     bot = FakeBot()
     asyncio.run(feat.notify_matching_brokers(make_ctx(bot), mr))
@@ -1150,7 +1150,7 @@ def test_g6_whole_cb2a_flow_adds_no_renter_queue_row_and_no_customer_message(w, 
     w.match.mark_requirement_changed(w.renter.VIRTUAL_CLIENT_PREFIX + rid, {"budget_max"})
     w.clock.advance(seconds=400)
     bots.append(w.tick())
-    prod("renter_rules").close_request_for(RENTER_TG, rid, w.clock.t)
+    prod("renter.renter_rules").close_request_for(RENTER_TG, rid, w.clock.t)
     bots.append(w.tick())
     w.clock.advance(days=8)
     bots.append(w.tick())
@@ -1203,7 +1203,7 @@ def test_g2_request_closes_exactly_at_expires_at(w):
 
 
 def test_g1_slot_reopened_for_a_renter_request_posts_nothing_to_the_old_group(w, monkeypatch):
-    import config
+    from core import config
     monkeypatch.setattr(config, "BROKER_GROUP_ID", str(GROUP_ID))
     w.broker(REQ_OWNER, tier="premium"); w.broker(B1); w.broker(B2)
     rid, mr = w.renter_request()

@@ -20,8 +20,8 @@ import re
 import pytest
 
 import db
-import feat_match
-import feat_referral
+from broker_clients import feat_match
+from account import feat_referral
 from pron_harness import Harness, KINDS, address_problems, plain, run, word_for
 
 

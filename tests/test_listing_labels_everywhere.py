@@ -1,5 +1,5 @@
-import schema
-from listing_labels import amenities, fields
+from core import schema
+from listings.listing_labels import amenities, fields
 
 
 def test_legacy_values_use_the_code_table_labels():

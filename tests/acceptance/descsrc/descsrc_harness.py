@@ -101,7 +101,7 @@ def set_desc_raw(w, lid, text):
 
 # --- bot ------------------------------------------------------------------------------------------------
 def bot_prompt(lid, uid=BROKER):
-    import feat_listings
+    from listings import feat_listings
     q = Query(uid, f"editfield:{lid}:description:0:s:a")
     asyncio.run(feat_listings._prompt_edit_field(q, lid, "description", "0", "s:a", SimpleNamespace(user_data={})))
     return q
@@ -109,7 +109,7 @@ def bot_prompt(lid, uid=BROKER):
 
 def bot_press(data, uid=BROKER, ctx=None):
     """postdesc:<id> = the 'Lấy từ tin gốc' button; postdescok:<id> = 'Dùng'.  Same handlers bot.py routes to."""
-    import feat_write
+    from listings import feat_write
     q = Query(uid, data)
     ctx = ctx if ctx is not None else SimpleNamespace(user_data={})
     handler = (feat_write.on_post_use_as_description_confirm if data.startswith("postdescok:")
@@ -120,7 +120,7 @@ def bot_press(data, uid=BROKER, ctx=None):
 
 def bot_confirm(data, uid=BROKER):
     """descok:<id>:<hash> = the bot 'Cho khách thấy' button (spec L9).  Same handler bot.py routes to."""
-    import feat_listings
+    from listings import feat_listings
     q = Query(uid, data)
     asyncio.run(feat_listings.on_description_confirm(
         SimpleNamespace(callback_query=q, effective_user=q.from_user), SimpleNamespace(user_data={})))

@@ -7,7 +7,7 @@ Every test gets a fresh temporary SQLite file (never broker_bot.db). Never impor
 import itertools
 import os
 
-import config
+from core import config
 import db
 
 BROKER = 7401

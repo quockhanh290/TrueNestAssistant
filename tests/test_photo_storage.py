@@ -9,9 +9,9 @@ from http.client import HTTPConnection
 
 from PIL import Image
 
-import config
+from core import config
 import db
-import photos
+from media import photos
 from scripts import backup_db, backfill_photos
 from webapp import server
 

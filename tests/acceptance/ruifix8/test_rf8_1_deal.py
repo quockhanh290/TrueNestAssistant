@@ -8,7 +8,7 @@ from rf8_harness import need
 
 def _content(rid, lid, lang="en"):
     import json
-    import feat_renter_outbox
+    from renter import feat_renter_outbox
     row = {"kind": "notice:deal_check", "payload": json.dumps({"listing_id": lid})}
     return feat_renter_outbox._content(row, {"id": rid, "language": lang, "renter_telegram_id": RENTER_TG})
 
@@ -31,7 +31,7 @@ def test_1a_deal_check_message_has_a_button_to_the_deal_screen_of_this_home(h):
 
 def test_1b_deal_screen_opens_for_a_home_whose_viewing_has_not_happened_yet(h):
     """The broker marks the home rented before the viewing: the renter is asked, the screen must open."""
-    import renter_deal_screen
+    from renter import renter_deal_screen
     lid = h.listing(building_name="Toà Chưa Xem")
     tn = truenest_renter(h, [lid], viewing_at=at(18, 0, plus_days=2))
     rid = tn["request_id"]
@@ -39,11 +39,11 @@ def test_1b_deal_screen_opens_for_a_home_whose_viewing_has_not_happened_yet(h):
     assert status == 200, ("deal screen 404 for a home the renter is asked about", body)
     body, status = renter_deal_screen.answer(RENTER_TG, rid, _key(rid, lid), {"answer": "negotiating"})
     assert status == 200, body
-    assert need("renter_deal_check", "answers")(rid) == {lid: "negotiating"}
+    assert need("renter.renter_deal_check", "answers")(rid) == {lid: "negotiating"}
 
 
 def test_1c_guard_viewed_home_opens(h):
-    import renter_deal_screen
+    from renter import renter_deal_screen
     lid = h.listing(building_name="Toà Đã Xem")
     tn = truenest_renter(h, [lid])
     _body, status = renter_deal_screen.page(RENTER_TG, tn["request_id"], _key(tn["request_id"], lid))
@@ -51,7 +51,7 @@ def test_1c_guard_viewed_home_opens(h):
 
 
 def test_1d_guard_home_outside_the_shortlist_and_other_renter_get_404(h):
-    import renter_deal_screen
+    from renter import renter_deal_screen
     lid, other = h.listing(building_name="Toà Của Khách"), h.listing(building_name="Toà Ngoài")
     tn = truenest_renter(h, [lid], viewing_at=at(18, 0, plus_days=2))
     rid = tn["request_id"]
@@ -61,8 +61,8 @@ def test_1d_guard_home_outside_the_shortlist_and_other_renter_get_404(h):
 
 def test_1e_guard_no_released_contact_no_screen(h):
     import sqlite3
-    import config
-    import renter_deal_screen
+    from core import config
+    from renter import renter_deal_screen
     lid = h.listing(building_name="Toà Chưa Mở Số")
     tn = truenest_renter(h, [lid], viewing_at=at(18, 0, plus_days=2))
     conn = sqlite3.connect(config.DB_PATH)

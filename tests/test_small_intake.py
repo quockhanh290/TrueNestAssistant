@@ -6,9 +6,9 @@ from unittest.mock import patch
 
 import pytest
 
-import config
+from core import config
 import db
-import parser
+from intake import parser
 from webapp import api
 
 

@@ -338,8 +338,8 @@ def test_a_bad_telegram_name_is_a_field_error(app, rw, typed):
 
 
 def test_web_and_bot_share_one_contact_rule(app, rw, monkeypatch):
-    rules = prod("renter_rules")
-    real = need("renter_rules", "clean_contact")
+    rules = prod("renter.renter_rules")
+    real = need("renter.renter_rules", "clean_contact")
     seen = []
 
     def spy(channel, value, *a, **k):
@@ -375,7 +375,7 @@ def real_contact_update():
 
 
 def contact_handler():
-    feat = prod("feat_renter")
+    feat = prod("renter.feat_renter")
     app_ = feat.build_application("123456:TESTTOKEN")
     update = real_contact_update()
     matched = [h for group in sorted(app_.handlers) for h in app_.handlers[group] if h.check_update(update)]
@@ -384,7 +384,7 @@ def contact_handler():
 
 
 def test_the_contact_handler_comes_before_on_media():
-    feat = prod("feat_renter")
+    feat = prod("renter.feat_renter")
     assert contact_handler().callback is not feat.on_media, "on_media swallowed the contact"
 
 

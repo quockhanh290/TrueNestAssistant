@@ -15,7 +15,7 @@ Measured on main 33184bf: the district question has no buttons (feat_intake.py:3
 """
 import pytest
 
-import locations
+from geo import locations
 from gl_harness import OTHER, OWNER, Harness, district_buttons, parsed_of
 
 SEVEN = list(locations.OLD_DISTRICTS)          # locations.py:20-21, order = the client form order
@@ -74,7 +74,7 @@ THRESHOLD_ROWS = {
 
 @pytest.fixture
 def rows(h, monkeypatch):
-    import cities
+    from geo import cities
     counts, conflicts, wards = locations._street_evidence()
     merged = dict(counts)
     merged.update(THRESHOLD_ROWS)

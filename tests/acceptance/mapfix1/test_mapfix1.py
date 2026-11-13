@@ -96,7 +96,7 @@ def keys(monkeypatch):
 
 
 def entry(name):
-    cat = need("map_geo").load_catalog()
+    cat = need("geo.map_geo").load_catalog()
     found = [e for e in cat["streets"] if e.get("name") == name]
     assert len(found) == 1, (name, found)
     return found[0]
@@ -104,7 +104,7 @@ def entry(name):
 
 def cat_with(spread):
     """Real catalog (streets, wards, buildings) with a small fake spread table instead of the real file."""
-    g = need("map_geo")
+    g = need("geo.map_geo")
     cat = dict(g.load_catalog())
     cat["street_spread"] = spread                      # explicit table wins over load_street_spread()
     return cat
@@ -129,11 +129,11 @@ def query_of(url):
 
 # ============================================================ A. no street ring for a spread-out street name
 def test_a0_threshold_constant_is_the_decided_one():
-    assert need("map_geo").STREET_SPREAD_MAX_M == DECIDED_MAX_M
+    assert need("geo.map_geo").STREET_SPREAD_MAX_M == DECIDED_MAX_M
 
 
 def test_a1_spread_street_with_a_ward_falls_back_to_the_ward_ring():
-    g = need("map_geo")
+    g = need("geo.map_geo")
     t = g.resolve_map_target({"street": "45 An Dương Vương", "ward": "Ngũ Hành Sơn"}, catalog=cat_with(FAKE_SPREAD))
     assert t is not None
     assert t["level"] == "ward" and t["radius_m"] == 1000, t
@@ -142,7 +142,7 @@ def test_a1_spread_street_with_a_ward_falls_back_to_the_ward_ring():
 
 
 def test_a2_spread_street_without_a_ward_gets_no_map_and_a_hint_to_add_the_ward():
-    g = need("map_geo")
+    g = need("geo.map_geo")
     cat = cat_with(FAKE_SPREAD)
     parsed = {"street": "45 An Dương Vương", "district": "Ngũ Hành Sơn", "property_type": "house"}
     assert g.resolve_map_target(parsed, catalog=cat) is None
@@ -157,7 +157,7 @@ def test_a2_spread_street_without_a_ward_gets_no_map_and_a_hint_to_add_the_ward(
 
 
 def test_a3_compact_streets_keep_their_street_ring_at_the_catalog_point():
-    g = need("map_geo")
+    g = need("geo.map_geo")
     cat = cat_with(FAKE_SPREAD)
     for name, typed in ((LE_QUANG_DAO, "12 Lê Quang Đạo"), (LE_QUANG_DAO, "K5/2 Lê Quang Đạo")):
         e = entry(name)
@@ -185,7 +185,7 @@ def _toy_catalog(spread_m, ids=("way/1", "way/2"), record=True):
 @pytest.mark.parametrize("spread_m,level", [(0.0, "street"), (DECIDED_MAX_M, "street"),
                                             (DECIDED_MAX_M + 1, "ward"), (50000.0, "ward")])
 def test_a4_boundary_is_strictly_greater_than_the_threshold(spread_m, level):
-    g = need("map_geo")
+    g = need("geo.map_geo")
     t = g.resolve_map_target({"street": "3 Thử Tản", "ward": "Mỹ An"}, catalog=_toy_catalog(spread_m))
     assert t["level"] == level, (spread_m, t)
     assert ll(t) == ((16.05, 108.24) if level == "street" else (16.04, 108.245))
@@ -193,7 +193,7 @@ def test_a4_boundary_is_strictly_greater_than_the_threshold(spread_m, level):
 
 def test_a5_multi_way_street_never_measured_is_treated_as_spread():
     # DECISION (spec "Cần Khanh quyết" Q2, recommended option): unknown = not safe to draw a 300 m ring.
-    g = need("map_geo")
+    g = need("geo.map_geo")
     for cat in (_toy_catalog(None), _toy_catalog(None, record=False)):
         t = g.resolve_map_target({"street": "3 Thử Tản", "ward": "Mỹ An"}, catalog=cat)
         assert t["level"] == "ward", t
@@ -201,22 +201,22 @@ def test_a5_multi_way_street_never_measured_is_treated_as_spread():
 
 
 def test_a6_single_way_street_needs_no_measurement():
-    g = need("map_geo")
+    g = need("geo.map_geo")
     for ids in (("way/1",), ()):
         t = g.resolve_map_target({"street": "3 Thử Tản"}, catalog=_toy_catalog(None, ids=ids, record=False))
         assert t and t["level"] == "street", (ids, t)
 
 
 def test_a7_building_ring_is_untouched_by_street_spread():
-    g = need("map_geo")
+    g = need("geo.map_geo")
     t = g.resolve_map_target({"building_name": "Adina Hotel", "street": "45 An Dương Vương",
                               "ward": "Ngũ Hành Sơn"}, catalog=cat_with(FAKE_SPREAD))
     assert t["level"] == "building" and ll(t) == (16.071, 108.237), t
 
 
 def test_a8_catalog_loads_the_spread_file_through_cities(monkeypatch, tmp_path):
-    cities = need("cities")
-    g = need("map_geo")
+    cities = need("geo.cities")
+    g = need("geo.map_geo")
     assert pathlib.Path(cities.catalog_path("street_spread")).name == "street_spread.json"
     fake = tmp_path / "street_spread.json"
     fake.write_text(json.dumps({"generated_at": "2026-11-08T00:00:00Z", "source": "test",
@@ -246,7 +246,7 @@ def test_a8_catalog_loads_the_spread_file_through_cities(monkeypatch, tmp_path):
 
 # ============================================================ B. the "Mở Google Maps" link searches by name
 def _payload(parsed, cat, lang="vi"):
-    ms = need("map_service")
+    ms = need("geo.map_service")
     return ms.public_map_payload({"parsed": parsed}, lang, catalog=cat) if lang != "vi" else \
         ms.broker_map_payload({"parsed": parsed}, catalog=cat)
 
@@ -279,7 +279,7 @@ def test_b2_compact_street_link_is_a_name_search_too(keys):
 
 
 def test_b3_house_number_and_alley_never_reach_google():
-    g = need("map_geo")
+    g = need("geo.map_geo")
     cat = cat_with(FAKE_SPREAD)
     for typed in ("45 An Dương Vương", "K12/3 An Dương Vương", "12A/5 an duong vuong"):
         parsed = {"street": typed, "ward": "Ngũ Hành Sơn"}
@@ -290,14 +290,14 @@ def test_b3_house_number_and_alley_never_reach_google():
 
 
 def test_b4_unaccented_typing_uses_the_catalog_spelling():
-    g = need("map_geo")
+    g = need("geo.map_geo")
     parsed = {"street": "12 le quang dao"}
     t = g.resolve_map_target(parsed, catalog=cat_with(FAKE_SPREAD))
     _assert_search(g.maps_search_url(parsed, t), must=("Lê Quang Đạo", "Đà Nẵng"))
 
 
 def test_b5_building_level_link_searches_the_building_name():
-    g = need("map_geo")
+    g = need("geo.map_geo")
     parsed = {"building_name": "Adina Hotel", "street": "45 An Dương Vương", "ward": "Ngũ Hành Sơn"}
     t = g.resolve_map_target(parsed, catalog=cat_with(FAKE_SPREAD))
     assert t["level"] == "building"
@@ -305,7 +305,7 @@ def test_b5_building_level_link_searches_the_building_name():
 
 
 def test_b6_no_street_and_no_building_keeps_the_coordinate_link():
-    g = need("map_geo")
+    g = need("geo.map_geo")
     parsed = {"ward": "Hòa Cường"}
     t = g.resolve_map_target(parsed)
     assert t["level"] == "ward"
@@ -318,8 +318,8 @@ def test_b6_no_street_and_no_building_keeps_the_coordinate_link():
 
 
 def test_b7_city_comes_from_the_listing_and_defaults_to_da_nang(monkeypatch):
-    g = need("map_geo")
-    cities = need("cities")
+    g = need("geo.map_geo")
+    cities = need("geo.cities")
     parsed = {"street": "12 Lê Quang Đạo"}
     t = g.resolve_map_target(parsed, catalog=cat_with(FAKE_SPREAD))
     _assert_search(g.maps_search_url(parsed, t), must=("Đà Nẵng",))
@@ -337,7 +337,7 @@ def test_b8_same_link_in_every_page_language_and_the_api_uses_it(keys):
     parsed = {"street": "45 An Dương Vương", "ward": "Ngũ Hành Sơn"}
     urls = {_payload(parsed, cat, lang)["maps_url"] for lang in ("vi", "en", "ko", "zh", "ru")}
     assert len(urls) == 1, urls
-    g = need("map_geo")
+    g = need("geo.map_geo")
     assert urls == {g.maps_search_url(parsed, g.resolve_map_target(parsed, catalog=cat))}
 
 
@@ -427,8 +427,8 @@ def test_c4_rerun_is_identical_and_the_file_round_trips_into_map_geo(tmp_path, m
     raw = json.loads(out.read_text(encoding="utf-8"))
     assert raw["generated_at"] == "T" and set(raw["entries"]) == {ADV}
     assert "An Dương Vương" in out.read_text(encoding="utf-8"), "keep Vietnamese readable (ensure_ascii=False)"
-    cities = need("cities")
-    g = need("map_geo")
+    cities = need("geo.cities")
+    g = need("geo.map_geo")
     real = cities.catalog_path
     monkeypatch.setattr(cities, "catalog_path",
                         lambda name, city=cities.DEFAULT_CITY: str(out) if name == "street_spread" else real(name, city))
@@ -467,13 +467,13 @@ def test_c5_default_fetch_calls_nominatim_lookup_with_a_shared_user_agent(monkey
 
 # ============================================================ D. the committed data file (built by the lane)
 def test_d1_real_spread_file_exists_and_covers_the_multi_way_streets():
-    cities = need("cities")
+    cities = need("geo.cities")
     path = pathlib.Path(cities.catalog_path("street_spread"))
     assert path.exists(), "the lane must run scripts/build_street_spread.py and commit data/street_spread.json"
     raw = json.loads(path.read_text(encoding="utf-8"))
     assert raw.get("generated_at") and raw.get("source")
     entries = raw["entries"]
-    g = need("map_geo")
+    g = need("geo.map_geo")
     multi = [e for e in g.load_catalog()["streets"] if len(e.get("osm_ids") or []) >= 2]
     measured = [e for e in multi if (entries.get(e["name"]) or {}).get("spread_m") is not None]
     assert len(measured) >= 0.95 * len(multi), (len(measured), len(multi))
@@ -482,7 +482,7 @@ def test_d1_real_spread_file_exists_and_covers_the_multi_way_streets():
 
 
 def test_d2_real_data_the_reported_listing_no_longer_rings_hoi_an():
-    g = need("map_geo")
+    g = need("geo.map_geo")
     # MAPFIX2 08/11: with a ward or district the Đà Nẵng part of the street now gets the street ring
     # (tests/acceptance/mapfix2 test_e2); what stays from MAPFIX1: never the Hội An mean, no area -> no map.
     t = g.resolve_map_target({"street": "45 An Dương Vương", "ward": "Ngũ Hành Sơn"})

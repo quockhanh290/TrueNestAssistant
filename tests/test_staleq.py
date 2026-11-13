@@ -19,7 +19,7 @@ sys.path.insert(0, ROOT)
 from telegram import CallbackQuery  # noqa: E402
 from telegram.error import BadRequest  # noqa: E402
 
-import tg_safe  # noqa: E402
+from tgkit import tg_safe  # noqa: E402
 
 OLD = "Query is too old and response timeout expired or query id is invalid"
 
@@ -77,7 +77,7 @@ class SafeAnswerTests(unittest.TestCase):
 
 class DebriefPathTests(unittest.TestCase):
     def test_c_rating_recorded_when_answer_is_too_old(self):
-        import feat_renter
+        from renter import feat_renter
         orig = CallbackQuery.answer
         try:
             while getattr(CallbackQuery.answer, "__wrapped__", None):
@@ -113,7 +113,7 @@ class InstalledAtStartupTests(unittest.TestCase):
         self.assertLess(src.index("tg_safe.install()"), src.index("builder.build()"))
 
     def test_d_renter_main_installs(self):
-        import feat_renter
+        from renter import feat_renter
         import renter_bot
         orig = CallbackQuery.answer
         try:

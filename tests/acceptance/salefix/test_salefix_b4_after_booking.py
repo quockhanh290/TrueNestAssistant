@@ -32,7 +32,7 @@ def test_confirmation_button_is_not_the_ask_for_times(app, rw, lang):
     s, call = confirmed_call(app, rw, lang)
     rows = call["kw"]["reply_markup"].inline_keyboard
     buttons = [b for row in rows for b in row]
-    ask = prod("renter_text").get("schedule_title", lang)
+    ask = prod("renter.renter_text").get("schedule_title", lang)
     assert buttons, "the confirmation message has no button"
     assert all(b.text != ask for b in buttons), f"button still says {ask!r}: {[b.text for b in buttons]}"
     urls = [b.web_app.url for b in buttons if getattr(b, "web_app", None)]
@@ -46,7 +46,7 @@ def test_offers_has_no_book_button_when_all_picked_homes_are_confirmed(app, rw, 
     p = phone()
     p.open(s.rid)
     p.page.wait_for_timeout(500)
-    template = prod("renter_text").get("btn_schedule_n", "vi", n="@@")
+    template = prod("renter.renter_text").get("btn_schedule_n", "vi", n="@@")
     pattern = re.escape(template).replace("@@", r"\d+")
     shown = [p.page.locator(MAIN).nth(i).inner_text() for i in p.visible(MAIN)]
     assert not any(re.search(pattern, t) for t in shown), f"offers still offers to book: {shown}"

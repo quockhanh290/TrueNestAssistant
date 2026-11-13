@@ -228,7 +228,7 @@ def test_full_notice_goes_once_to_brokers_who_got_the_lead_but_did_not_send(w):
 
 
 def test_bot_offers_no_3_5_10_choice(w):
-    feat = prod("feat_renter")
+    feat = prod("renter.feat_renter")
     _body, markup = feat._saved_view("rr:x", "vi")
     datas = [b.callback_data for row in markup.inline_keyboard for b in row if b.callback_data]
     assert not [d for d in datas if d.startswith("rb:nb:")], "the bot must not ask 3/5/10"
@@ -313,7 +313,7 @@ def test_request_more_on_the_bot_opens_five_more_slots(w):
 
 
 def test_request_more_is_refused_before_full_and_after_close(w):
-    request_more = need("renter_rules", "request_more")
+    request_more = need("renter.renter_rules", "request_more")
     for uid in SIX[:2]:
         w.broker_with(uid, 50)
     rid, mr, _bot = w.start()
@@ -327,7 +327,7 @@ def test_request_more_is_refused_before_full_and_after_close(w):
 
 
 def test_request_more_starts_a_new_window_for_brokers_who_have_not_sent(w):
-    request_more = need("renter_rules", "request_more")
+    request_more = need("renter.renter_rules", "request_more")
     rid, mr, bot = _fill_five(w, extra=[(LOW, 36), (HIGH, 50)])
     w.at(w.first_sent_at(mr) + 2 * WINDOW)            # round 1 window long over
     assert request_more(RENTER_TG, rid, w.clock.t).get("ok")
@@ -339,7 +339,7 @@ def test_request_more_starts_a_new_window_for_brokers_who_have_not_sent(w):
 
 # ---------------------------------------------------------------- L8 the renter pays nothing
 def test_request_more_and_round_two_touch_no_money(w):
-    request_more = need("renter_rules", "request_more")
+    request_more = need("renter.renter_rules", "request_more")
     rid, mr, _bot = _fill_five(w, extra=[(SIX[5], 50)])
     trials_before = {uid: w.trial_used(uid) for uid in SIX}
     deals_before = w.q("SELECT COUNT(*) c FROM deals")[0]["c"]

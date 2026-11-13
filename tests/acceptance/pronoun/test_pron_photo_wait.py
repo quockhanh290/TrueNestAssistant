@@ -9,8 +9,8 @@ submit refusal that says photos are still missing.
 import pytest
 
 import db
-import feat_intake
-import write_core
+from intake import feat_intake
+from listings import write_core
 from pron_harness import (
     FakeChat, FakeMessage, FakeUpdate, FakeUser, Harness, address_problems,
     fake_post, plain, run, word_for)

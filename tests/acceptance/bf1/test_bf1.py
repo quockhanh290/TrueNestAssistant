@@ -32,13 +32,13 @@ def _py(code, *args, seed=None):
 
 # ---------------------------------------------------------------- 1. photos
 def _photos_row(count):
-    import schema
+    from core import schema
     rows = schema.quality_rows({}, count)
     return next(r for r in rows if r["label"] == schema.COMMON_SCHEMA["photos"][3])
 
 
 def test_photo_label_says_should_have_three_not_minimum():
-    import schema
+    from core import schema
     label = schema.COMMON_SCHEMA["photos"][3].lower()
     assert "tối thiểu" not in label and "ít nhất" not in label
     assert "3" in label and "ảnh" in label and "nên" in label
@@ -51,7 +51,7 @@ def test_missing_photo_reason_does_not_demand_three():
 
 
 def test_one_photo_still_loses_the_quality_points_three_earn():
-    import schema
+    from core import schema
     one, three = _photos_row(1), _photos_row(3)
     assert one["ok"] is False and one["earned"] == 0
     assert three["ok"] is True and three["earned"] == schema.COMMON_SCHEMA["photos"][2] == 7
@@ -60,7 +60,7 @@ def test_one_photo_still_loses_the_quality_points_three_earn():
 
 def test_completeness_label_in_utils_does_not_call_three_a_minimum():
     # utils.py shows the same wording in the completeness list.
-    import utils
+    from core import utils
     label = utils.COMPLETENESS_FIELDS["photos"][1].lower()
     assert "tối thiểu" not in label and "ít nhất" not in label
 
@@ -72,7 +72,7 @@ EXPECTED_REQUIRED = {"price_vnd", "primary_phone", "district", "photos", "bedroo
 
 
 def test_required_flags_cover_exactly_the_twelve_publication_fields():
-    import schema
+    from core import schema
     from db.listing_rules import REQUIRED_LISTING_FIELDS
     flagged = {k for k, v in schema.COMMON_SCHEMA.items() if v[1]}
     assert len(REQUIRED_LISTING_FIELDS) == 12
@@ -82,7 +82,7 @@ def test_required_flags_cover_exactly_the_twelve_publication_fields():
 
 
 def test_schema_rows_keep_their_shape_and_weights():
-    import schema
+    from core import schema
     assert sum(v[2] for v in schema.COMMON_SCHEMA.values()) == 75
     for k, v in schema.COMMON_SCHEMA.items():
         assert len(v) == 4 and isinstance(v[1], bool), k
@@ -93,7 +93,7 @@ def test_required_flags_follow_the_rule_not_a_copy():
     code = (
         "import sys, importlib; sys.path.insert(0, sys.argv[1])\n"
         "from db import listing_rules as lr\n"
-        "import schema\n"
+        "from core import schema\n"
         "lr.REQUIRED_LISTING_FIELDS = tuple(f for f in lr.REQUIRED_LISTING_FIELDS if f != 'bathrooms')\n"
         "importlib.reload(schema)\n"
         "print(schema.COMMON_SCHEMA['bathrooms'][1], schema.COMMON_SCHEMA['district'][1])\n")
@@ -104,7 +104,7 @@ def test_required_flags_follow_the_rule_not_a_copy():
                                    "webapp.api", "db.listings"])
 def test_no_import_cycle_whatever_loads_first(first):
     code = ("import sys, importlib; sys.path.insert(0, sys.argv[1])\n"
-            f"importlib.import_module({first!r}); import schema\n"
+            f"importlib.import_module({first!r}); from core import schema\n"
             "print(len(schema.COMMON_SCHEMA))\n")
     assert int(_py(code).strip()) == 18
 
@@ -112,7 +112,7 @@ def test_no_import_cycle_whatever_loads_first(first):
 # ---------------------------------------------------- 3. street determinism
 def _tie_texts():
     """Texts naming two catalog streets whose normalised names have equal length."""
-    import locations
+    from geo import locations
     by = collections.defaultdict(list)
     for key, shown in sorted(locations._load()["street_by_norm"].items()):
         by[len(key)].append(shown)
@@ -127,7 +127,7 @@ def _tie_texts():
 
 STREET_CHILD = (
     "import sys, json; sys.path.insert(0, sys.argv[1])\n"
-    "import locations\n"
+    "from geo import locations\n"
     "texts = json.load(open(sys.argv[2], encoding='utf-8'))\n"
     "print(json.dumps([locations.find_street_in_text(t) for t in texts], ensure_ascii=False))\n")
 

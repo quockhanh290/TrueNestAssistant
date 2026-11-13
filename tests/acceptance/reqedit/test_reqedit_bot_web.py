@@ -52,10 +52,10 @@ def test_web_and_direct_call_give_the_same_answer_and_the_same_data(app, rw, nam
 
 
 def test_the_web_route_goes_through_the_shared_function(app, rw, monkeypatch):
-    rules = prod("renter_rules")
+    rules = prod("renter.renter_rules")
     rid = rw.request(bridge=False)
     seen = []
-    real = need("renter_rules", "edit_request")
+    real = need("renter.renter_rules", "edit_request")
 
     def spy(tg_id, request_id, changes, now, *a, **k):          # parameter names as in spec section 4
         seen.append((tg_id, request_id, dict(changes)))
@@ -158,13 +158,13 @@ def _cb_buttons(markup):
 
 
 def test_flag_is_on_in_the_commit_that_ships_the_screen():
-    assert prod("renter_rules").MINIAPP_EDIT_READY is True
+    assert prod("renter.renter_rules").MINIAPP_EDIT_READY is True
 
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_open_request_view_has_edit_next_to_close(rw, lang):
-    feat = prod("feat_renter")
-    text = prod("renter_text")
+    feat = prod("renter.feat_renter")
+    text = prod("renter.renter_text")
     rid = rw.request(lang=lang, bridge=False)
     for mine in (False, True):
         body, markup = feat._open_view(rw.rr(rid), lang, mine=mine)
@@ -178,7 +178,7 @@ def test_open_request_view_has_edit_next_to_close(rw, lang):
 
 
 def test_open_request_view_has_no_edit_when_the_request_is_locked(rw):
-    feat = prod("feat_renter")
+    feat = prod("renter.feat_renter")
     rid = rw.request(bridge=False)
     assert len(_web_buttons(feat._open_view(rw.rr(rid), "vi", mine=True)[1])) == 1, "control: open request has Edit"
     row = dict(rw.rr(rid), status="chosen")
@@ -188,9 +188,9 @@ def test_open_request_view_has_no_edit_when_the_request_is_locked(rw):
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_saved_message_keeps_the_count_buttons_and_adds_edit(rw, lang):
-    feat = prod("feat_renter")
-    build = need("feat_renter", "_saved_view")
-    text = prod("renter_text")
+    feat = prod("renter.feat_renter")
+    build = need("renter.feat_renter", "_saved_view")
+    text = prod("renter.renter_text")
     rid = rw.request(lang=lang, bridge=False)
     body, markup = build(rid, lang)
     # LEADPRIO L6 (owner 2/11): the 3/5/10 count buttons are gone from the saved message; Edit stays.
@@ -203,8 +203,8 @@ def test_saved_message_keeps_the_count_buttons_and_adds_edit(rw, lang):
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_the_temporary_close_and_recreate_sentence_is_gone_from_every_screen(rw, lang):
-    feat = prod("feat_renter")
-    text = prod("renter_text")
+    feat = prod("renter.feat_renter")
+    text = prod("renter.renter_text")
     draft = {"language": lang, "token": "tok", "step": "text", "parsed_fields": {}, "original_text": ""}
     body, _ = feat._step_view(draft)
     assert text.get("edit_note_temp", lang) not in body

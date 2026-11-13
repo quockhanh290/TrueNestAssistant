@@ -201,8 +201,8 @@ def test_skip_with_chips_keeps_no_chips(app, rw):
 
 
 def test_review_chip_codes_are_the_eight_of_the_spec(app, rw):
-    assert tuple(need("broker_review", "REVIEW_TAGS")) == REVIEW_TAGS
-    assert "broker_helpful" in prod("renter_debrief").TAGS, "Q5: the home chip stays"
+    assert tuple(need("renter.broker_review", "REVIEW_TAGS")) == REVIEW_TAGS
+    assert "broker_helpful" in prod("renter.renter_debrief").TAGS, "Q5: the home chip stays"
 
 
 # ---- ownership ---------------------------------------------------------------------------------------------------------
@@ -234,8 +234,8 @@ def test_someone_else_tapping_the_bot_star_writes_nothing(app, rw):
 # ---- bot = web: one shared function ------------------------------------------------------------------------------------
 
 def _spy(monkeypatch):
-    mod = prod("broker_review")
-    real = need("broker_review", "record_stars")
+    mod = prod("renter.broker_review")
+    real = need("renter.broker_review", "record_stars")
     seen = []
 
     def spy(*args, **kw):

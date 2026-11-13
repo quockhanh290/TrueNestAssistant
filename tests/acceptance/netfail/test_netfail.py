@@ -17,8 +17,8 @@ import telegram.error
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "tests", "acceptance", "photoack"))
 
-import feat_intake  # noqa: E402
-import listing_ai  # noqa: E402
+from intake import feat_intake  # noqa: E402
+from ai import listing_ai  # noqa: E402
 from photoack_harness import AckHarness, P, fake_post  # noqa: E402
 
 ACK = "Đã nhận ảnh"

@@ -34,11 +34,11 @@ import test_fwdfix_r3 as r3  # noqa: E402  (module object only; its tests are no
 from test_fwdfix import FwdCase, CORPUS, tf  # noqa: E402
 import db  # noqa: E402
 from db import paste_drafts as pd  # noqa: E402
-from photo_rules import MAX_PHOTOS, REASON_MESSAGES  # noqa: E402
-from utils import _media_groups, _buffers  # noqa: E402
+from media.photo_rules import MAX_PHOTOS, REASON_MESSAGES  # noqa: E402
+from core.utils import _media_groups, _buffers  # noqa: E402
 
 feat_intake = tf.feat_intake
-listing_parser = __import__("parser")
+listing_parser = __import__("intake.parser", fromlist=["x"])
 TA = base.TEXT_A
 TB = base.TEXT_B
 CH = base.CHANNEL

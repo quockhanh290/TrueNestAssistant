@@ -1,7 +1,7 @@
 import asyncio
 from types import SimpleNamespace
 
-import feat_stale
+from listings import feat_stale
 from db import remind_digests
 
 

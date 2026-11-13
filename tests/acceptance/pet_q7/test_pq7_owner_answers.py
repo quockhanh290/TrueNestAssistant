@@ -14,7 +14,7 @@ Owner answers (Khanh, 23/10):
 """
 import pytest
 
-import parser
+from intake import parser
 
 
 def _wrong(table):

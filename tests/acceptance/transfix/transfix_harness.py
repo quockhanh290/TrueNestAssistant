@@ -31,7 +31,7 @@ if str(_SLANG) not in sys.path:
 import slang_harness as S  # noqa: E402
 from slang_harness import Harness, set_vn_clock, setup_broker  # noqa: E402,F401
 
-import translate  # noqa: E402
+from ai import translate  # noqa: E402
 
 REAL_ANTHROPIC = translate._anthropic          # captured before any test patches it
 FOREIGN = ("en", "ko", "zh", "ru")

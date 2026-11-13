@@ -37,7 +37,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "canxem"))
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 from cx_harness import FULL_PARSED, OTHER, OWNER, POST, Harness  # noqa: E402
 
@@ -74,8 +74,8 @@ class Thumbs:
         self.missing = set()
         self.store_calls = []
         server = _server()
-        import photo_store
-        import photos
+        from media import photo_store
+        from media import photos
         monkeypatch.setattr(server, "BOT_TOKEN", SECRET)
         monkeypatch.setattr(config, "BOT_TOKEN", SECRET, raising=False)
 
@@ -191,10 +191,10 @@ def test_guard_fake_telegram_serves_distinct_photos(t):
 
 def test_control_listing_temporary_url_still_served(t):
     """CONTROL (green on main): the PHOTOINV listing URL keeps working after the token is widened."""
-    import photo_store
+    from media import photo_store
     lid = t.draft_listing(photos=("ctl1",))
     entry = db.get_listing(lid)
-    import listing_photos
+    from media import listing_photos
     eid = listing_photos.list_entries(entry)[0]["id"]
     url = photo_store.broker_photo_url(lid, eid, OWNER, SECRET)
     _ok_image(t, url, "ctl1")
@@ -417,7 +417,7 @@ def test_api_never_exposes_the_bot_token_or_raw_file_ids(t):
 
 def test_bot_side_list_needs_no_token(t):
     """The bot's Today line counts items through review_queue without a photo token."""
-    import review_queue
+    from intake import review_queue
     pid = t.h.kept_photos(photos=("b1",))
     items = review_queue.list_items(OWNER)
     assert any(i.get("id") == pid for i in items), items

@@ -14,9 +14,9 @@ from types import SimpleNamespace
 
 import pytest
 
-import config
+from core import config
 import db
-import feat_intake
+from intake import feat_intake
 from parity_helpers import web_call
 
 UID = 4823021

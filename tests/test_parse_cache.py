@@ -1,6 +1,6 @@
 """CONCUR2 07/11: the bot parses one post ~3 times on its way in; a short
 cache (bot only) answers the repeats."""
-import parser as listing_parser
+from intake import parser as listing_parser
 
 POST = "Cho thuê căn hộ 2 phòng ngủ đường Võ Nguyên Giáp, giá 12tr/tháng, trống từ 15/11"
 

@@ -191,7 +191,7 @@ def test_the_page_marks_a_removed_contact_on_the_row(app, rw, phone):
 # ---- owner answer 05/11: the broker cancelling takes the number too -----------------------------------------------------
 
 def _broker_cancel(rw, uid, vid):
-    assert prod("write_core").close_viewing(uid, vid, "cancelled")["ok"]
+    assert prod("listings.write_core").close_viewing(uid, vid, "cancelled")["ok"]
 
 
 def test_the_broker_cancelling_a_confirmed_visit_also_loses_the_number(app, rw):

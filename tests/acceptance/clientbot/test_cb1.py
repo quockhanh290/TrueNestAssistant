@@ -91,7 +91,7 @@ def test_main_without_token_exits_clean(tmp_path, monkeypatch, caplog):
 
 
 def test_build_application_registers_the_flow():
-    feat = prod("feat_renter")
+    feat = prod("renter.feat_renter")
     from telegram.ext import CallbackQueryHandler, CommandHandler, MessageHandler
     app = feat.build_application(TOKEN)
     handlers = [h for group in app.handlers.values() for h in group]
@@ -138,14 +138,14 @@ def test_start_all_counts_two_bots_with_token_and_one_without():
 # =============================== layering (R24) ==============================================
 def test_pure_modules_import_nothing_from_telegram():
     for name in ("renter_text", "renter_rules", "demand_ai"):
-        prod(name)
+        prod(("ai." if name == "demand_ai" else "renter.") + name)
         src = (ROOT / (name + ".py")).read_text(encoding="utf-8")
         assert not re.search(r"^\s*(?:import|from)\s+telegram", src, re.M), name
 
 
 # =============================== text map (renter_text) ======================================
 def test_text_map_has_every_kind_in_five_languages():
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     assert set(KINDS) <= set(rt.KINDS)
     for kind in KINDS:
         for lang in LANGS:
@@ -154,7 +154,7 @@ def test_text_map_has_every_kind_in_five_languages():
 
 
 def test_text_map_languages_are_real_and_not_vietnamese():
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     for kind in KINDS:
         vi = rt.get(kind, "vi", **rt.SLOTS_EXAMPLE)
         for lang in ("en", "ru", "zh", "ko"):
@@ -169,7 +169,7 @@ def test_text_map_languages_are_real_and_not_vietnamese():
 
 
 def test_text_map_fallback_is_english_and_unknown_kind_raises():
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     for kind in KINDS:
         en = rt.get(kind, "en", **rt.SLOTS_EXAMPLE)
         assert rt.get(kind, "xx", **rt.SLOTS_EXAMPLE) == en
@@ -179,7 +179,7 @@ def test_text_map_fallback_is_english_and_unknown_kind_raises():
 
 
 def test_text_map_slots_appear_and_html_is_escaped():
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     for lang in LANGS:
         s = rt.get("summary", lang, **rt.SLOTS_EXAMPLE)
         assert str(rt.SLOTS_EXAMPLE["budget"]) in s and str(rt.SLOTS_EXAMPLE["area"]) in s
@@ -191,7 +191,7 @@ def test_text_map_slots_appear_and_html_is_escaped():
 # step texts (ask_brokers, brokers_updated) are gone; the "max / no guarantee / disturbance" wording is no longer
 # a screen of its own.
 def test_broker_count_texts_are_gone_in_every_language():
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     assert "ask_brokers" not in rt.KINDS and "brokers_updated" not in rt.KINDS
     for kind in ("ask_brokers", "brokers_updated"):
         with pytest.raises(KeyError):
@@ -200,7 +200,7 @@ def test_broker_count_texts_are_gone_in_every_language():
 
 # =============================== pure rules (renter_rules) ===================================
 def test_language_from_code_returns_none_when_unsupported():
-    rr = prod("renter_rules")
+    rr = prod("renter.renter_rules")
     table = {"vi": "vi", "en": "en", "en-US": "en", "ru": "ru", "zh-hans": "zh", "zh-hant": "zh", "zh": "zh",
              "ko": "ko", "fr": None, "ja": None, "": None, None: None}
     for code, want in table.items():
@@ -208,7 +208,7 @@ def test_language_from_code_returns_none_when_unsupported():
 
 
 def test_detect_language_uses_scripts_only():
-    rr = prod("renter_rules")
+    rr = prod("renter.renter_rules")
     table = [("안녕하세요 2룸 찾아요", "ko"), ("我想租房", "zh"), ("我想租 apartment", "zh"),
              ("Привет, ищу квартиру", "ru"), ("Cần thuê căn hộ ở Sơn Trà", "vi"),
              ("Looking for a two bedroom apartment near the beach", None),
@@ -219,7 +219,7 @@ def test_detect_language_uses_scripts_only():
 
 
 def test_mask_contacts_removes_phones_zalo_usernames_but_keeps_money():
-    rr, da = prod("renter_rules"), prod("demand_ai")
+    rr, da = prod("renter.renter_rules"), prod("ai.demand_ai")
     for phone in ("0905123456", "0905 123 456", "0905.123.456", "0905-123-456", "+84 905 123 456", "+84905123456"):
         out = da.mask_contacts(f"gọi {phone} nhé")
         assert "905" not in out and "123" not in out, (phone, out)
@@ -232,7 +232,7 @@ def test_mask_contacts_removes_phones_zalo_usernames_but_keeps_money():
 
 
 def test_read_request_vi_en_samples_and_phone_does_not_hide_budget(env):
-    rr = prod("renter_rules")
+    rr = prod("renter.renter_rules")
     now = T0
     for lang in ("vi", "en"):
         p = rr.read_request(SAMPLES[lang][0], now)["parsed"]
@@ -246,7 +246,7 @@ def test_read_request_vi_en_samples_and_phone_does_not_hide_budget(env):
 
 
 def test_missing_steps_order_multi_choice_and_falsy_zero():
-    rr = prod("renter_rules")
+    rr = prod("renter.renter_rules")
     area = {"district": "Sơn Trà"}
     assert rr.missing_steps({}) == ["budget", "bedrooms", "area"]
     assert rr.missing_steps(dict(area)) == ["budget", "bedrooms"]
@@ -261,7 +261,7 @@ def test_missing_steps_order_multi_choice_and_falsy_zero():
 
 
 def test_apply_answer_toggles_choices_and_rejects_bad_values():
-    rr = prod("renter_rules")
+    rr = prod("renter.renter_rules")
     base = {"district": "Sơn Trà"}
     p = rr.apply_answer(base, "budget", 15)
     assert p["max_price"] == 15_000_000 and base == {"district": "Sơn Trà"}       # input not mutated
@@ -283,7 +283,7 @@ def test_apply_answer_toggles_choices_and_rejects_bad_values():
 
 
 def test_answer_typed_short_numbers_only():
-    rr = prod("renter_rules")
+    rr = prod("renter.renter_rules")
     assert rr.answer_typed({}, "budget", "15")["max_price"] == 15_000_000
     assert rr.answer_typed({}, "budget", "12,5")["max_price"] == 12_500_000
     assert rr.answer_typed({}, "budget", "15 triệu") is None and rr.answer_typed({}, "budget", "abc") is None
@@ -299,7 +299,7 @@ def test_answer_typed_short_numbers_only():
 # =============================== language and the first screens ==============================
 @pytest.mark.parametrize("code,lang", [("vi", "vi"), ("en-US", "en"), ("ru", "ru"), ("zh-hans", "zh"), ("ko", "ko")])
 def test_start_with_a_supported_code_greets_with_language_and_mode_buttons(env, code, lang):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     out = env.cmd(U1, "start", code)
     assert len(out) == 1 and lang_ok(out[0]["text"], lang) and labels_ok(out, lang)
     assert code_set(out, "rb:lang:") == set(LANGS)
@@ -312,7 +312,7 @@ def test_start_with_a_supported_code_greets_with_language_and_mode_buttons(env, 
 
 @pytest.mark.parametrize("code", ["fr", None, ""])
 def test_start_with_an_unsupported_code_asks_the_language_first(env, code):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     out = env.cmd(U1, "start", code)
     assert len(out) == 1 and code_set(out, "rb:lang:") == set(LANGS)
     assert not datas(out, "rb:mode:") and not datas(out, "rb:bud:")
@@ -325,7 +325,7 @@ def test_start_with_an_unsupported_code_asks_the_language_first(env, code):
 
 
 def test_text_typed_before_the_language_is_known_is_kept_and_read_after_the_choice(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     out = env.say(U1, FULL_EN, "fr")
     d = env.draft(U1)
     assert d["step"] == "lang" and code_set(out, "rb:lang:") == set(LANGS) and env.reqs(U1) == []
@@ -337,7 +337,7 @@ def test_text_typed_before_the_language_is_known_is_kept_and_read_after_the_choi
 
 
 def test_language_button_then_scripts_decide_and_undetectable_text_keeps_it(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.cmd(U1, "start", "vi")
     out = env.tap(U1, "rb:lang:%s:en" % tok(env, U1), "vi")
     assert lang_ok(out[-1]["text"], "en") and env.draft(U1)["language"] == "en"
@@ -353,7 +353,7 @@ def test_language_button_then_scripts_decide_and_undetectable_text_keeps_it(env)
 
 @pytest.mark.parametrize("lang", ["ru", "zh", "ko"])
 def test_sentences_nothing_can_read_get_the_two_choices_not_the_questions(env, lang):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     out = env.say(U1, SAMPLES[lang][0], TG_CODE[lang])           # no AI key: the rules read nothing (measured 0/5)
     d = env.draft(U1)
     assert len(out) == 1 and lang_ok(out[0]["text"], lang) and labels_ok(out, lang)
@@ -362,7 +362,7 @@ def test_sentences_nothing_can_read_get_the_two_choices_not_the_questions(env, l
 
 
 def test_mode_text_waits_for_free_text_and_mode_ask_starts_the_questions(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.cmd(U1, "start", "vi")
     out = mode_tap(env, U1, "text")
     assert env.draft(U1)["step"] == "text" and out and not datas(out, "rb:bud:")
@@ -374,7 +374,7 @@ def test_mode_text_waits_for_free_text_and_mode_ask_starts_the_questions(env):
 
 
 def test_typing_without_choosing_counts_as_the_write_it_yourself_choice(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.cmd(U1, "start", "vi")
     out = env.say(U1, FULL_VI)
     assert env.draft(U1)["step"] == "confirm" and data_with(out, "rb:ok:")
@@ -383,7 +383,7 @@ def test_typing_without_choosing_counts_as_the_write_it_yourself_choice(env):
 
 # =============================== the flow ====================================================
 def test_fully_readable_text_needs_one_confirm_tap_and_saves_everything(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     out = env.say(U1, FULL_VI)
     assert len(out) == 1
     assert not datas(out, "rb:bud:") and not datas(out, "rb:bed:") and not datas(out, "rb:area:")
@@ -411,7 +411,7 @@ def test_fully_readable_text_needs_one_confirm_tap_and_saves_everything(env):
 
 
 def test_saved_request_has_virtual_owner_with_all_choices_and_nothing_goes_to_brokers(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.say(U1, AREA_ONLY_VI)
     t = tok(env, U1)
     env.tap(U1, "rb:bud:%s:15" % t)
@@ -430,7 +430,7 @@ def test_saved_request_has_virtual_owner_with_all_choices_and_nothing_goes_to_br
 
 
 def test_questions_follow_budget_bedrooms_area_order_and_progress_lives_in_the_db(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     out = env.say(U1, AREA_ONLY_VI)
     d = env.draft(U1)
     assert d["step"] == "budget" and d["parsed"].get("district") == "Sơn Trà"
@@ -450,7 +450,7 @@ def test_questions_follow_budget_bedrooms_area_order_and_progress_lives_in_the_d
 
 
 def test_bedrooms_and_areas_take_many_choices_a_toggle_and_a_done_button(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     ask_flow(env, U1, "en")
     t = tok(env, U1)
     env.tap(U1, "rb:bud:%s:10" % t, "en")
@@ -472,7 +472,7 @@ def test_bedrooms_and_areas_take_many_choices_a_toggle_and_a_done_button(env):
 
 
 def test_done_with_nothing_chosen_is_refused(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     ask_flow(env, U1, "en")
     t = tok(env, U1)
     env.tap(U1, "rb:bud:%s:10" % t, "en")
@@ -484,7 +484,7 @@ def test_done_with_nothing_chosen_is_refused(env):
 
 @pytest.mark.parametrize("lang", ["en", "ru", "zh", "ko"])
 def test_button_only_flow_in_every_language_never_falls_back_to_vietnamese(env, lang):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     code = TG_CODE[lang]
     seen = ask_flow(env, U1, lang)                          # text + mode tap
     steps = [("rb:bud:", ["10"], None), ("rb:bed:", ["2", "3"], "done"), ("rb:area:", ["sontra"], "done")]
@@ -511,7 +511,7 @@ def test_button_only_flow_in_every_language_never_falls_back_to_vietnamese(env, 
 
 
 def test_short_number_answers_the_pending_question(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.say(U1, AREA_ONLY_VI)
     env.say(U1, "15")
     d = env.draft(U1)
@@ -522,7 +522,7 @@ def test_short_number_answers_the_pending_question(env):
 
 
 def test_longer_text_is_merged_and_only_read_fields_overwrite(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.say(U1, AREA_ONLY_VI)
     env.say(U1, "Cần 2 phòng ngủ, giá dưới 12 triệu")
     d = env.draft(U1)
@@ -536,7 +536,7 @@ def test_longer_text_is_merged_and_only_read_fields_overwrite(env):
 
 
 def test_a_boarding_room_text_still_asks_for_the_bedroom_count(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     out = env.say(U1, SAMPLES["vi"][4])                    # "phòng trọ ... Thanh Khê dưới 4 triệu": price + area, no bedrooms
     d = env.draft(U1)
     assert d["step"] == "bedrooms" and d["parsed"]["max_price"] == 4_000_000 and d["parsed"]["district"] == "Thanh Khê"
@@ -544,7 +544,7 @@ def test_a_boarding_room_text_still_asks_for_the_bedroom_count(env):
 
 
 def test_text_that_reads_nothing_mid_flow_changes_nothing_and_asks_again(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.say(U1, AREA_ONLY_VI)
     before = env.draft(U1)
     out = env.say(U1, "Xin chào bạn")
@@ -553,7 +553,7 @@ def test_text_that_reads_nothing_mid_flow_changes_nothing_and_asks_again(env):
 
 
 def test_edit_clears_fields_and_makes_the_old_ok_button_stale(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.say(U1, FULL_VI)
     d = env.draft(U1)
     env.tap(U1, "rb:edit:" + d["token"])
@@ -572,7 +572,7 @@ def _posted(env, uid=U1):
 
 def test_broker_count_choice_is_gone_and_a_stale_tap_changes_nothing(env):
     # Owner 2/11: cap fixed at 5. Full absence is pinned in tests/acceptance/leadprio; minimal checks kept here.
-    prod("feat_renter")
+    prod("renter.feat_renter")
     rid, after = _posted(env)
     assert len(env.queue()) == 1
     assert not datas(after, "rb:nb:")
@@ -590,7 +590,7 @@ def test_broker_count_choice_is_gone_and_a_stale_tap_changes_nothing(env):
 
 # =============================== button edge cases (R11) =====================================
 def test_old_message_button_after_a_new_text_is_stale_and_changes_nothing(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.say(U1, AREA_ONLY_VI)
     old = tok(env, U1)
     env.say(U1, AREA_ONLY_VI)
@@ -604,7 +604,7 @@ def test_old_message_button_after_a_new_text_is_stale_and_changes_nothing(env):
 
 
 def test_tapping_the_same_answer_twice_advances_only_once(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.say(U1, AREA_ONLY_VI)
     t = tok(env, U1)
     env.tap(U1, "rb:bud:" + t + ":15")
@@ -616,7 +616,7 @@ def test_tapping_the_same_answer_twice_advances_only_once(env):
 
 
 def test_a_mode_button_tapped_after_the_flow_moved_on_is_stale(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.cmd(U1, "start", "vi")
     t = tok(env, U1)
     mode_tap(env, U1, "ask")
@@ -627,7 +627,7 @@ def test_a_mode_button_tapped_after_the_flow_moved_on_is_stale(env):
 
 
 def test_confirm_twice_makes_one_request_and_one_queue_row(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     ok = data_with(env.say(U1, FULL_VI), "rb:ok:")
     env.tap(U1, ok)
     env.tap(U1, ok)
@@ -635,16 +635,16 @@ def test_confirm_twice_makes_one_request_and_one_queue_row(env):
 
 
 def test_confirm_still_works_after_the_modules_are_reloaded(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     ok = data_with(env.say(U1, FULL_VI), "rb:ok:")
-    for name in ("renter_text", "renter_rules", "feat_renter"):
+    for name in ("renter.renter_text", "renter.renter_rules", "renter.feat_renter"):
         importlib.reload(sys.modules[name])
     env.tap(U1, ok)
     assert len(env.reqs(U1)) == 1
 
 
 def test_another_accounts_button_changes_nothing(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     ok = data_with(env.say(U1, FULL_VI), "rb:ok:")
     t = tok(env, U1)
     env.tap(U2, ok)                                   # U2 has no draft
@@ -658,7 +658,7 @@ def test_another_accounts_button_changes_nothing(env):
 
 
 def test_malformed_callbacks_never_crash_or_change_state(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.say(U1, AREA_ONLY_VI)
     d = env.draft(U1)
     t = d["token"]
@@ -680,7 +680,7 @@ def test_malformed_callbacks_never_crash_or_change_state(env):
 
 # =============================== 24 hour draft ===============================================
 def test_draft_still_valid_just_inside_24_hours(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     ok = data_with(env.say(U1, FULL_VI), "rb:ok:")
     env.clock.advance(hours=23, minutes=59)
     env.tap(U1, ok)
@@ -688,7 +688,7 @@ def test_draft_still_valid_just_inside_24_hours(env):
 
 
 def test_expired_draft_creates_nothing_and_is_removed(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     ok = data_with(env.say(U1, FULL_VI), "rb:ok:")
     env.clock.advance(hours=24, seconds=1)
     out = env.tap(U1, ok)
@@ -697,7 +697,7 @@ def test_expired_draft_creates_nothing_and_is_removed(env):
 
 
 def test_new_text_after_expiry_starts_a_fresh_draft_without_merging_old_fields(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.say(U1, FULL_VI)
     old = tok(env, U1)
     env.clock.advance(hours=25)
@@ -709,7 +709,7 @@ def test_new_text_after_expiry_starts_a_fresh_draft_without_merging_old_fields(e
 
 # =============================== caps, view, close ===========================================
 def test_open_request_blocks_a_second_one_and_offers_close(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     rid, _ = _posted(env)
     out = env.say(U1, FULL_VI)
     assert data_with(out, "rb:close:" + rid) and not datas(out, "rb:ok:")
@@ -719,7 +719,7 @@ def test_open_request_blocks_a_second_one_and_offers_close(env):
 
 
 def test_close_needs_two_taps_and_a_second_close_says_already_closed(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     rid, _ = _posted(env)
     out = env.tap(U1, "rb:close:" + rid)
     assert data_with(out, "rb:closeyes:" + rid) and data_with(out, "rb:closeno:" + rid)
@@ -735,7 +735,7 @@ def test_close_needs_two_taps_and_a_second_close_says_already_closed(env):
 
 
 def test_another_account_cannot_close_my_request(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     rid, _ = _posted(env)
     env.tap(U2, "rb:closeyes:" + rid)
     assert env.reqs(U1)[0]["status"] == "open" and env.last_answers
@@ -744,7 +744,7 @@ def test_another_account_cannot_close_my_request(env):
 
 
 def test_three_requests_in_seven_days_then_allowed_again(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     for _ in range(3):
         rid, _out = _posted(env)
         env.clock.advance(hours=1)
@@ -761,7 +761,7 @@ def test_three_requests_in_seven_days_then_allowed_again(env):
 
 @pytest.mark.parametrize("case", ["open", "limit"])
 def test_value_errors_at_confirm_become_customer_messages(env, case):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     from db import renter
     ok = data_with(env.say(U1, FULL_VI), "rb:ok:")
     pf = {"max_price": 1e7, "bedrooms": 1, "district": "Hải Châu"}
@@ -781,7 +781,7 @@ def test_value_errors_at_confirm_become_customer_messages(env, case):
 
 
 def test_my_and_cancel_commands(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     out = env.cmd(U1, "my")
     assert len(out) == 1 and not datas(out, "rb:close:")
     out = env.cmd(U1, "cancel")
@@ -797,7 +797,7 @@ def test_my_and_cancel_commands(env):
 # =============================== bad input, privacy, clock ===================================
 @pytest.mark.parametrize("what", ["blank", "photo", "sticker"])
 def test_non_text_input_gets_one_reply_in_the_users_language_and_no_state(env, what):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     if what == "blank":
         out = env.say(U1, "   ", "ko")
     else:
@@ -807,13 +807,13 @@ def test_non_text_input_gets_one_reply_in_the_users_language_and_no_state(env, w
 
 
 def test_group_chat_messages_are_ignored(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     assert env.say(U1, FULL_VI, chat="group") == []
     assert env.draft(U1) is None
 
 
 def test_contacts_are_never_stored_echoed_or_asked(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     text = FULL_VI + ", zalo 0905 123 456 hoặc +84 905.123.456, @minhthu_90"
     out = env.say(U1, text)
     d = env.draft(U1)
@@ -833,7 +833,7 @@ def test_contacts_are_never_stored_echoed_or_asked(env):
 
 
 def test_reader_gets_the_vietnam_clock_not_the_host_date(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     import datetime as dt
     env.clock.now = dt.datetime(2026, 12, 31, 18, 0, tzinfo=dt.timezone.utc).astimezone(VN)   # 01:00 on 1 Jan in Vietnam
     env.say(U1, FULL_VI + ", dọn vào ngày 31/12")
@@ -848,7 +848,7 @@ RU_1_2 = "Ищу квартиру с 1-2 спальнями в Хайчау ил
 
 
 def test_ai_request_shape_model_key_timeout_and_length_cap(env):
-    da = prod("demand_ai")
+    da = prod("ai.demand_ai")
     ai = env.ai(AI_OK)
     out = da.read_demand("x " * 5000, T0)
     assert len(ai.calls) == 1
@@ -859,7 +859,7 @@ def test_ai_request_shape_model_key_timeout_and_length_cap(env):
 
 
 def test_ai_values_come_back_in_the_reader_shape_and_catalogue_names(env):
-    da = prod("demand_ai")
+    da = prod("ai.demand_ai")
     env.ai(AI_OK)
     p = da.read_demand(RU_1_2, T0)
     assert p["max_price"] == 12_000_000 and p["bedrooms"] == 1 and p["bedroom_options"] == [1, 2]
@@ -867,7 +867,7 @@ def test_ai_values_come_back_in_the_reader_shape_and_catalogue_names(env):
 
 
 def test_ai_values_that_fail_the_checks_are_left_empty(env):
-    da = prod("demand_ai")
+    da = prod("ai.demand_ai")
     env.ai({"max_price_vnd": 5, "bedrooms": [99, -1], "districts": ["Atlantis"]})
     assert da.read_demand("xin chào", T0) == {}
     env.ai({"max_price_vnd": 9_000_000_000, "bedrooms": ["x"], "districts": []})
@@ -879,7 +879,7 @@ def test_ai_values_that_fail_the_checks_are_left_empty(env):
 
 @pytest.mark.parametrize("failure", ["timeout", "urlerror", "not_json", "broken_json", "no_key"])
 def test_ai_failures_fall_back_to_the_rules(env, failure):
-    da = prod("demand_ai")
+    da = prod("ai.demand_ai")
     import urllib.error
     if failure == "no_key":
         ai = env.ai(AI_OK)
@@ -894,7 +894,7 @@ def test_ai_failures_fall_back_to_the_rules(env, failure):
 
 
 def test_ai_gets_no_phone_zalo_or_username_but_keeps_the_budget(env):
-    da = prod("demand_ai")
+    da = prod("ai.demand_ai")
     ai = env.ai(AI_OK)
     da.read_demand("Cần 2PN Sơn Trà dưới 15.000.000, zalo 0905 123 456, +84 905.123.456, @minhthu_90, "
                    "ngân sách 12000000-15000000", T0)
@@ -906,7 +906,7 @@ def test_ai_gets_no_phone_zalo_or_username_but_keeps_the_budget(env):
 
 
 def test_the_bot_never_puts_a_phone_or_username_into_the_ai_http_body(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     ai = env.ai(AI_OK)
     env.say(U1, SAMPLES["ru"][0] + " Zalo 0905 123 456, +84 905.123.456, @minhthu_90", "ru")
     assert len(ai.calls) == 1
@@ -916,7 +916,7 @@ def test_the_bot_never_puts_a_phone_or_username_into_the_ai_http_body(env):
 
 
 def test_the_bot_reads_with_the_ai_in_a_worker_thread_and_goes_straight_to_the_summary(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     ai = env.ai(AI_OK)
     out = env.say(U1, RU_1_2, "ru")
     d = env.draft(U1)
@@ -927,7 +927,7 @@ def test_the_bot_reads_with_the_ai_in_a_worker_thread_and_goes_straight_to_the_s
 
 
 def test_a_partly_read_ai_answer_asks_only_the_missing_field(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.ai({"max_price_vnd": 8_000_000, "bedrooms": None, "districts": ["Sơn Trà"]})
     out = env.say(U1, SAMPLES["zh"][1], "zh-hans")
     d = env.draft(U1)
@@ -935,7 +935,7 @@ def test_a_partly_read_ai_answer_asks_only_the_missing_field(env):
 
 
 def test_ai_that_reads_nothing_gives_the_two_choices(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.ai({"max_price_vnd": None, "bedrooms": None, "districts": None})
     out = env.say(U1, SAMPLES["ko"][4], "ko")
     assert env.draft(U1)["step"] == "mode" and code_set(out, "rb:mode:") == {"text", "ask"}
@@ -943,7 +943,7 @@ def test_ai_that_reads_nothing_gives_the_two_choices(env):
 
 def _budget_world(env, monkeypatch):
     """SEC3a: the allowance now lives in ai_budget (10 a day, notice through _deliver); same clock as the env."""
-    import ai_budget
+    from ai import ai_budget
     sent = []
     monkeypatch.setattr(ai_budget, "_now", env.clock.ts)
     monkeypatch.setattr(ai_budget, "_spawn", lambda fn, *a, **k: fn(*a, **k))
@@ -952,10 +952,10 @@ def _budget_world(env, monkeypatch):
 
 
 def test_ai_allowance_is_10_calls_a_day_and_the_customer_is_told(env, monkeypatch):
-    rt = prod("renter_text")
-    prod("feat_renter")
+    rt = prod("renter.renter_text")
+    prod("renter.feat_renter")
     sent = _budget_world(env, monkeypatch)
-    import ai_budget_text
+    from ai import ai_budget_text
     ai = env.ai({"max_price_vnd": 12_000_000})
     for i in range(10):
         env.say(U1, "Ищу квартиру номер %d" % i, "ru")
@@ -969,13 +969,13 @@ def test_ai_allowance_is_10_calls_a_day_and_the_customer_is_told(env, monkeypatc
 
 
 def test_cancelling_the_draft_does_not_reset_the_ai_count_and_it_survives_a_reload(env, monkeypatch):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     _budget_world(env, monkeypatch)
     ai = env.ai({"max_price_vnd": 12_000_000})
     for i in range(10):
         env.say(U1, "Ищу квартиру номер %d" % i, "ru")
         env.cmd(U1, "cancel", "ru")                             # cancel + a new draft within the day
-    for name in ("renter_rules", "feat_renter"):
+    for name in ("renter.renter_rules", "renter.feat_renter"):
         importlib.reload(sys.modules[name])                     # the count lives in the DB, not in memory
     env.say(U1, "Ищу квартиру снова", "ru")
     assert len(ai.calls) == 10
@@ -985,7 +985,7 @@ def test_cancelling_the_draft_does_not_reset_the_ai_count_and_it_survives_a_relo
 
 
 def test_a_saved_and_closed_request_gives_the_next_request_a_fresh_allowance(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     ai = env.ai({"max_price_vnd": 12_000_000, "bedrooms": [2], "districts": ["Sơn Trà"]})
     for i in range(5):
         # TAIL4 G2 cb1: the fake AI answers [2] bedrooms, so the text must say 2 bedrooms
@@ -999,7 +999,7 @@ def test_a_saved_and_closed_request_gives_the_next_request_a_fresh_allowance(env
 
 # ---- owner decision 30/10: say that the request is finalised in the first message ----------
 def test_note_kind_is_a_pure_flagged_function_defaulting_to_the_temporary_wording():
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     assert rt.edit_note_kind() == "edit_note_temp"
     assert rt.edit_note_kind(miniapp_edit=False) == "edit_note_temp"
     assert rt.edit_note_kind(miniapp_edit=True) == "edit_note_miniapp"
@@ -1009,9 +1009,9 @@ def test_note_kind_is_a_pure_flagged_function_defaulting_to_the_temporary_wordin
 
 @pytest.mark.parametrize("ready", [False, True])
 def test_the_note_is_in_the_write_invitation_and_before_the_confirmation(env, monkeypatch, ready):
-    rt = prod("renter_text")
-    prod("feat_renter")
-    rr = prod("renter_rules")
+    rt = prod("renter.renter_text")
+    prod("renter.feat_renter")
+    rr = prod("renter.renter_rules")
     monkeypatch.setattr(rr, "MINIAPP_EDIT_READY", ready, raising=False)
     note = rt.get(rt.edit_note_kind(miniapp_edit=ready), "vi")
     other = rt.get(rt.edit_note_kind(miniapp_edit=not ready), "vi")
@@ -1023,7 +1023,7 @@ def test_the_note_is_in_the_write_invitation_and_before_the_confirmation(env, mo
 
 
 def test_a_confirmed_request_leaves_no_draft_behind(env):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     ok = data_with(env.say(U1, FULL_VI), "rb:ok:")
     assert env.draft(U1) is not None
     env.tap(U1, ok)
@@ -1032,8 +1032,8 @@ def test_a_confirmed_request_leaves_no_draft_behind(env):
 
 
 def test_an_unlisted_create_error_reads_as_the_stale_message_not_a_raw_code(env, monkeypatch):
-    prod("feat_renter")
-    rules, txt, renter = prod("renter_rules"), prod("renter_text"), prod("db.renter")
+    prod("renter.feat_renter")
+    rules, txt, renter = prod("renter.renter_rules"), prod("renter.renter_text"), prod("db.renter")
     ok = data_with(env.say(U1, FULL_VI), "rb:ok:")
 
     def boom(*a, **k):
@@ -1052,7 +1052,7 @@ def test_an_unlisted_create_error_reads_as_the_stale_message_not_a_raw_code(env,
 
 # ---- budget unit must be readable (owner request 30/10): summary line and budget buttons carry the currency unit ----
 def _summary_for(env, uid, lang, vnd):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.ai({"max_price_vnd": vnd, "bedrooms": [2], "districts": ["Son Tra"]})
     out = env.say(uid, SAMPLES[lang][0], TG_CODE[lang])
     assert data_with(out, "rb:ok:"), "the sentence must reach the confirm step"
@@ -1060,7 +1060,7 @@ def _summary_for(env, uid, lang, vnd):
 
 
 def _budget_labels(env, uid, lang):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     env.cmd(uid, "start", TG_CODE[lang])
     out = mode_tap(env, uid, "ask", TG_CODE[lang])
     return [label for label, data in all_buttons(out) if data and data.startswith("rb:bud:")]
@@ -1098,7 +1098,7 @@ def test_ko_budget_buttons_read_in_man_not_in_millions(env):
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_no_budget_prints_no_currency_unit(env, lang):
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     shown = rt.money(None, lang)
     assert not re.search(r"\d", shown)
     for unit in ("VND", "triệu", "million", "млн", "万", "만", "越南盾", "동"):
@@ -1107,10 +1107,10 @@ def test_no_budget_prints_no_currency_unit(env, lang):
 
 @pytest.mark.parametrize("lang,shown", [("vi", "12,5 triệu"), ("ru", "12,5 млн"), ("en", "12.5 million")])
 def test_a_decimal_budget_uses_the_decimal_mark_of_the_customers_language(env, lang, shown):
-    assert shown in prod("renter_text").money(12.5, lang)
+    assert shown in prod("renter.renter_text").money(12.5, lang)
 
 
 @pytest.mark.parametrize("lang,place", [("vi", "Đà Nẵng"), ("en", "Da Nang"), ("ru", "Дананг"),
                                         ("zh", "岘港"), ("ko", "다낭")])
 def test_the_area_step_tells_the_customer_listings_are_only_in_da_nang(env, lang, place):
-    assert place in prod("renter_text").get("ask_area", lang)
+    assert place in prod("renter.renter_text").get("ask_area", lang)

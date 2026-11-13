@@ -5,15 +5,15 @@ import sqlite3
 from pathlib import Path
 from urllib.parse import urlparse
 
-import config
+from core import config
 import db
-import feat_remind_backlog
-import feat_remind_digests
-import feat_remind_viewings
-import feat_reminders
+from reminders import feat_remind_backlog
+from reminders import feat_remind_digests
+from reminders import feat_remind_viewings
+from reminders import feat_reminders
 import db.today as today
 from db import vntime
-from feat_reminders import ReminderSender
+from reminders.feat_reminders import ReminderSender
 from reminder_helpers import FakeBot, create_broker, create_client, create_viewing, make_now
 
 

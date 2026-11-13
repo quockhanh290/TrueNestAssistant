@@ -16,9 +16,9 @@ import re
 
 import pytest
 
-import listing_ai
-import locations
-import utils
+from ai import listing_ai
+from geo import locations
+from core import utils
 
 POST = ("Cho thuê căn hộ 2 phòng ngủ đường Võ Nguyên Giáp, phường Mỹ An, "
         "quận Ngũ Hành Sơn. Giá 12tr/tháng")
@@ -110,7 +110,7 @@ def test_design_guess_area_from_post_text():
 # Matching still uses `ward` only.
 # =====================================================================
 import db  # noqa: E402
-import post_template  # noqa: E402
+from listings import post_template  # noqa: E402
 
 
 def test_reader_keeps_the_written_old_ward(monkeypatch):
@@ -135,7 +135,7 @@ def test_reader_without_old_ward_has_no_written_field(monkeypatch):
 
 @pytest.fixture
 def tdb(tmp_path, monkeypatch):
-    import config
+    from core import config
     path = str(tmp_path / "addrfix.db")
     for mod in (config, db):
         for attr in ("DB_PATH", "DATABASE_PATH"):

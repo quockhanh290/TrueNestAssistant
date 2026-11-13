@@ -3,10 +3,10 @@ import asyncio
 import os
 import time
 
-import config
+from core import config
 import db
 import db.brokers as brokers
-import feat_premium
+from account import feat_premium
 from parity_helpers import bot_call, snapshot, web_call
 
 

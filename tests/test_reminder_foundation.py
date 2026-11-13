@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import db
 from db import remindlog, vntime
 import bot
-import feat_reminders
-from feat_reminders import ReminderSender, in_quiet_hours, off_button
+from reminders import feat_reminders
+from reminders.feat_reminders import ReminderSender, in_quiet_hours, off_button
 from telegram.error import Forbidden
 from telegram.ext import Application
 from reminder_helpers import FakeBot, create_broker, create_viewing, make_now

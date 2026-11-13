@@ -26,16 +26,16 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 ".."))
 
 import bot  # noqa: E402
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
-import feat_intake  # noqa: E402
-import feat_clients  # noqa: E402
-import feat_listings  # noqa: E402
-import feat_premium  # noqa: E402
-import feat_sendclient  # noqa: E402
-import feat_write  # noqa: E402
-import utils  # noqa: E402
-from utils import _buffers, _media_groups  # noqa: E402
+from intake import feat_intake  # noqa: E402
+from broker_clients import feat_clients  # noqa: E402
+from listings import feat_listings  # noqa: E402
+from account import feat_premium  # noqa: E402
+from broker_clients import feat_sendclient  # noqa: E402
+from listings import feat_write  # noqa: E402
+from core import utils  # noqa: E402
+from core.utils import _buffers, _media_groups  # noqa: E402
 
 
 # ---------------------------------------------------------------- mocks
@@ -311,7 +311,7 @@ class LinhFlowTest(unittest.IsolatedAsyncioTestCase):
             db.set_tier(uid, tier, days=30)
         # mark all hints seen so existing tests hit handlers directly
         # (hint flow is tested separately in TestHints)
-        import hints as _hints
+        from core import hints as _hints
         for _k in _hints.HINTS:
             db.mark_hint_seen(uid, _k)
         return uid
@@ -887,7 +887,7 @@ class TestHints(LinhFlowTest):
         return uid
 
     async def test_first_tap_shows_hint(self):
-        import hints as _hints
+        from core import hints as _hints
         uid = self._fresh_broker()
         self.assertTrue(_hints.should_show_hint(uid, "clients"))
         await self.cb(uid, "menu:clients")
@@ -899,7 +899,7 @@ class TestHints(LinhFlowTest):
         self.assertTrue(any("hint:go:menu:clients" in d for d in datas))
 
     async def test_hint_go_proceeds_and_marks_seen(self):
-        import hints as _hints
+        from core import hints as _hints
         uid = self._fresh_broker()
         await self.cb(uid, "menu:clients")
         await self.cb(uid, "hint:go:menu:clients")
@@ -910,14 +910,14 @@ class TestHints(LinhFlowTest):
         self.assertNotIn("Đây là nơi quản lý khách thuê", txt)
 
     async def test_hint_skip_marks_seen_and_goes_to_menu(self):
-        import hints as _hints
+        from core import hints as _hints
         uid = self._fresh_broker()
         await self.cb(uid, "menu:clients")
         await self.cb(uid, "hint:skip")
         self.assertFalse(_hints.should_show_hint(uid, "clients"))
 
     async def test_second_tap_skips_hint(self):
-        import hints as _hints
+        from core import hints as _hints
         uid = self._fresh_broker()
         db.mark_hint_seen(uid, "clients")
         await self.cb(uid, "menu:clients")
@@ -926,7 +926,7 @@ class TestHints(LinhFlowTest):
         self.assertNotIn("Đây là nơi quản lý khách thuê", txt)
 
     async def test_proactive_tips(self):
-        import hints as _hints
+        from core import hints as _hints
         # 1st listing tip
         self.assertIsNotNone(_hints.tip_after_listing(1))
         # 5th listing tip
@@ -941,7 +941,7 @@ class TestHints(LinhFlowTest):
 
 class TestSendClientLanguages(LinhFlowTest):
     async def test_all_languages_generate(self):
-        import feat_sendclient as s2c
+        from broker_clients import feat_sendclient as s2c
         c = {"name": "David", "id": "cli:x"}
         listings = [{
             "parsed": {
@@ -1055,7 +1055,7 @@ class TestReferral(LinhFlowTest):
         self.assertFalse(ok)
 
     def test_reward_grant_and_cap(self):
-        import feat_referral  # noqa
+        from account import feat_referral  # noqa
         inviter = self.broker()
         for _ in range(3):
             ie = self.broker()
@@ -1098,7 +1098,7 @@ class TestReferral(LinhFlowTest):
         self.assertIn("suspicious", w)
 
     async def test_moi_command(self):
-        import feat_referral  # noqa
+        from account import feat_referral  # noqa
         uid = self.broker()
         upd = MockUpdate(message=self._msg(uid, text="/moi"))
         await feat_referral.cmd_moi(upd, self.ctx(uid))
@@ -1106,7 +1106,7 @@ class TestReferral(LinhFlowTest):
         self.assertIn("0/3", self.last_text())
 
     async def test_start_referral_hook(self):
-        import feat_referral  # noqa
+        from account import feat_referral  # noqa
         inviter = self.broker()
         new_uid = 777001
         db.get_or_create_broker(new_uid, "newbie", "Newbie")

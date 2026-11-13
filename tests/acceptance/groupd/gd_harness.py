@@ -32,9 +32,9 @@ from contextlib import closing
 from pathlib import Path
 
 import bot
-import config
+from core import config
 import db
-import utils
+from core import utils
 
 ROOT = Path(__file__).resolve().parents[3]
 V2 = ROOT / "webapp" / "static" / "v2"
@@ -208,11 +208,11 @@ class Harness:
         self.photo_dir = os.path.join(str(tmp_path), "photos")
         self.db_path = path
         db.init_db()
-        import feat_clients
-        import feat_intake
-        import feat_listings
-        import feat_stale
-        import feat_viewings
+        from broker_clients import feat_clients
+        from intake import feat_intake
+        from listings import feat_listings
+        from listings import feat_stale
+        from broker_clients import feat_viewings
         for mod in (utils, bot, feat_clients, feat_intake, feat_listings, feat_stale, feat_viewings):
             for name in ("maybe_send_hint_to_chat", "maybe_send_hint", "natural_delay"):
                 if hasattr(mod, name):
@@ -228,7 +228,7 @@ class Harness:
         self._thread = None
         monkeypatch.setattr(config, "WEBAPP_URL", PUBLIC)
         monkeypatch.setenv("WEBAPP_URL", PUBLIC)
-        import translate
+        from ai import translate
         monkeypatch.setattr(translate, "schedule_listing_translation", lambda *a, **k: None)
         self.broker(OWNER)
 
@@ -245,7 +245,7 @@ class Harness:
         db.get_or_create_broker(uid, f"user{uid}", f"User {uid}")
         db.update_broker(uid, pronoun=pronoun, phone="0905123456")
         db.set_tier(uid, tier)
-        import hints as _hints
+        from core import hints as _hints
         for key in _hints.HINTS:
             db.mark_hint_seen(uid, key)
         return uid
@@ -294,7 +294,7 @@ class Harness:
 
     # -- bot outbox poller (feat_match.py:758) ----------------------------
     def flush_outbox(self):
-        import feat_match
+        from broker_clients import feat_match
         cursor = len(self.outbox)
 
         async def go():
@@ -316,7 +316,7 @@ class Harness:
 
     # -- morning brief (feat_remind_digests.py, the 07:30 job's builder) ----
     def morning_brief(self, uid, now):
-        import feat_remind_digests
+        from reminders import feat_remind_digests
         start_ts, noon_ts, end_ts = feat_remind_digests._bounds(now)
         return feat_remind_digests._morning(uid, now, start_ts, noon_ts, end_ts)
 
@@ -356,7 +356,7 @@ class Harness:
         """The bot's own listing path: paste flush (feat_intake._process_buffer),
         "➡️ Bỏ qua, tiếp tục" (cfm:hl_done:<id>), "✅ Đúng rồi, lưu tin"
         (cfm:save:<id>), measured on main dce9b81. Returns (listing_id, entries)."""
-        import feat_intake
+        from intake import feat_intake
         before = {l["id"] for l in db.list_broker_listings(uid, limit=1000, statuses=None)}
         cursor = len(self.outbox)
         buf = {"chat_id": uid, "texts": [text], "photos": list(photos)}
@@ -450,7 +450,7 @@ def find_button(entries, *words):
 
 
 def photo_total(lid):
-    import listing_photos
+    from media import listing_photos
     return listing_photos.photo_count(db.get_listing(lid))
 
 

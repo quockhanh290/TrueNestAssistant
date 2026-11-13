@@ -44,9 +44,9 @@ import api  # noqa: E402
 import api_clients_deals as api_clients  # noqa: E402
 import db  # noqa: E402
 import golden_common as gc  # noqa: E402
-import locations  # noqa: E402
-import parser as post_reader  # noqa: E402
-import schema  # noqa: E402
+from geo import locations  # noqa: E402
+from intake import parser as post_reader  # noqa: E402
+from core import schema  # noqa: E402
 from db import gate, listings as db_listings, match, matching, renter, renter_scan  # noqa: E402
 from db import migrate as db_migrate  # noqa: E402
 
@@ -66,7 +66,7 @@ NEED = {"min_price": 5_000_000, "max_price": 12_000_000, "bedrooms": 2, "distric
 
 def cities_module():
     try:
-        import cities
+        from geo import cities
     except ImportError as exc:
         raise AssertionError("cities.py is missing (spec section 2)") from exc
     return cities
@@ -547,13 +547,13 @@ def test_second_city_leaves_the_default_alone(fake_city):
 
 
 def _load_street_files():
-    import listing_ai
+    from ai import listing_ai
     listing_ai._LEARNED_STREET_DISTRICTS = None
     listing_ai._load_learned_streets()
 
 
 def _load_map():
-    import map_geo
+    from geo import map_geo
     map_geo._CATALOG = None
     map_geo.load_catalog()
 
@@ -568,13 +568,13 @@ def _load_buildings():
 
 
 def _load_landmarks():
-    import client_request
+    from broker_clients import client_request
     client_request._load_landmark_areas()
     client_request._load_building_areas()
 
 
 def _load_normalize():
-    import normalize
+    from intake import normalize
     normalize._load_buildings()
 
 

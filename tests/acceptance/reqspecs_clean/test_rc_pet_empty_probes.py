@@ -8,7 +8,7 @@ letters, but no pet policy, so it must read empty. All read empty on 4c61fa0.
 """
 import pytest
 
-import parser
+from intake import parser
 
 MUST_STAY_EMPTY = [
     "carpet floor", "trumpet lessons nearby", "competitive price", "petite studio",

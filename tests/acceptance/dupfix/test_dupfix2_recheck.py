@@ -22,8 +22,8 @@ sys.path.insert(0, str(ROOT / "tests" / "acceptance" / "canxem"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import db  # noqa: E402
-import feat_listings  # noqa: E402
-import photos  # noqa: E402
+from listings import feat_listings  # noqa: E402
+from media import photos  # noqa: E402
 from cx_harness import OWNER, FakeChat, FakeMessage, FakeUpdate, FakeUser, Harness  # noqa: E402
 from dupfix_common import H  # noqa: E402
 

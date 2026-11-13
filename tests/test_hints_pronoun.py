@@ -6,10 +6,10 @@ from unittest.mock import patch
 
 import bot
 import db
-import feat_clients
-import feat_intake
-import hints
-from utils import get_pronoun
+from broker_clients import feat_clients
+from intake import feat_intake
+from core import hints
+from core.utils import get_pronoun
 
 
 LOWER_SENTENCE_START = re.compile(
@@ -148,7 +148,7 @@ def test_listing_tip_call_site_passes_chi_for_chi_broker():
     with patch.object(feat_intake.db, "get_listing", return_value=listing), \
          patch.object(feat_intake.write_core, "submit_listing",
                       return_value={"submitted": True}), \
-         patch("feat_write._maybe_write_post_finish", no_write_post), \
+         patch("listings.feat_write._maybe_write_post_finish", no_write_post), \
          patch.object(feat_intake, "listing_line", return_value="Căn A"), \
          patch.object(feat_intake.db, "count_broker_listings", return_value=1), \
          patch.object(feat_intake, "_promote_next_confirming", no_promote), \

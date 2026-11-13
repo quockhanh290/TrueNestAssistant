@@ -67,7 +67,7 @@ class PhotoAfterText(unittest.TestCase):
 
 class StateCarriesSendTime(unittest.TestCase):
     def test_forward_state_records_message_date(self):
-        import feat_intake
+        from intake import feat_intake
         msg = SimpleNamespace(date=datetime.fromtimestamp(T0, tz=timezone.utc),
                               forward_origin=None, forward_from=None,
                               forward_sender_name=None, forward_from_chat=None,
@@ -78,7 +78,7 @@ class StateCarriesSendTime(unittest.TestCase):
         self.assertIs(ctx.user_data["forward_join"], state)
 
     def test_missing_date_gives_none(self):
-        import feat_intake
+        from intake import feat_intake
         self.assertIsNone(feat_intake._sent_ts(SimpleNamespace()))
 
 

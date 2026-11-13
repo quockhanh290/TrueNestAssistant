@@ -21,8 +21,8 @@ from contextlib import redirect_stdout
 from unittest.mock import patch
 
 from pi_harness import R2_BASE, ROOT_DIR, TEXT_A, PhotoInvCase, config, db  # first: sets sys.path
-import listing_photos  # noqa: E402
-import photos  # noqa: E402
+from media import listing_photos  # noqa: E402
+from media import photos  # noqa: E402
 
 SCRIPT = os.path.join(ROOT_DIR, "scripts", "push_photos_r2.py")
 

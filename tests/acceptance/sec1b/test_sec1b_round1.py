@@ -77,7 +77,7 @@ def _db_parsed(w, lid):
 
 
 def test_customer_paths_leave_the_stored_text_and_the_listing_object_unchanged(sec, monkeypatch):
-    import translate
+    from ai import translate
     from db import descsrc, translations
     monkeypatch.setattr(translate, "_translation_enabled", lambda path=None: True)
     lid = confirmed(sec, STORED, parsed=dict(PARSED_FULL, highlights=list(HIGHLIGHTS)))

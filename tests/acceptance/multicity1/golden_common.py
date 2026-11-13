@@ -46,12 +46,12 @@ def level_outputs(locations, payloads):
 
 def catalogue_digests():
     """One digest per loader the lane reroutes."""
-    import buildings
-    import client_request
-    import listing_ai
-    import locations
-    import map_geo
-    import normalize
+    from geo import buildings
+    from broker_clients import client_request
+    from ai import listing_ai
+    from geo import locations
+    from geo import map_geo
+    from intake import normalize
     from db import validate
     listing_ai._load_learned_streets()
     out = {

@@ -6,12 +6,12 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import bot
-import config
+from core import config
 import db
-import feat_deals
-import feat_payment
-import utils
-import write_core
+from broker_clients import feat_deals
+from account import feat_payment
+from core import utils
+from listings import write_core
 
 
 class User:

@@ -11,12 +11,12 @@ NOW = dt.datetime(2026, 11, 12, 10, 0)
 
 
 def renter_budget(text):
-    import renter_rules
+    from renter import renter_rules
     return (renter_rules.read_request(text, NOW).get("parsed") or {}).get("max_price")
 
 
 def broker_query_budget(text):
-    import parser
+    from intake import parser
     return parser.parse_query(text, read_budget=True).get("max_price")
 
 

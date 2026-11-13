@@ -22,7 +22,7 @@ LOW, HIGH = 1_000_000, 200_000_000
 
 
 def _get(kind, lang):
-    return need("offtopic_text", "get")(kind, lang)
+    return need("moderation.offtopic_text", "get")(kind, lang)
 
 
 def _max_price(env, uid):
@@ -110,7 +110,7 @@ def test_bare_nine_digits_never_replaces_a_good_budget(env):
 
 
 def test_budget_amounts_never_counts_a_bare_digit_run():
-    amounts = need("offtopic", "budget_amounts")
+    amounts = need("moderation.offtopic", "budget_amounts")
     for msg in ("905123456", "120000000", "ngân sách 120000000", "0905123456", "84905123456"):
         assert amounts(msg) == [], msg
 
@@ -266,7 +266,7 @@ DISTRICT_ONLY = [
 
 @pytest.mark.parametrize("lang,msg,without", DISTRICT_ONLY)
 def test_non_latin_district_alone_is_not_offtopic(lang, msg, without):
-    classify = need("offtopic", "classify")
+    classify = need("moderation.offtopic", "classify")
     assert classify(without) == "offtopic", f"premise: without the district this is off-topic: {without}"
     assert classify(msg) is None, f"the district name is a rental signal: {msg}"
 

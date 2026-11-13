@@ -17,7 +17,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-import config
+from core import config
 import db
 import db.brokers as brokers
 import db.client_rules as client_rules
@@ -67,7 +67,7 @@ def test_bot_contact_refusal_uses_the_broker_pronoun(fresh, pronoun, uid):
                    reason="ERR1-CLEAN2: feat_intake.bot_field_error_message passes no broker, the bot says bạn")
 @pytest.mark.parametrize("pronoun,uid", CASES, ids=["chi", "anh"])
 def test_bot_listing_field_error_uses_the_broker_pronoun(fresh, pronoun, uid):
-    import feat_refresh
+    from listings import feat_refresh
     _broker(uid, pronoun)
     msg = _message()
     update = SimpleNamespace(effective_user=SimpleNamespace(id=uid), message=msg)
@@ -83,7 +83,7 @@ def test_bot_listing_field_error_uses_the_broker_pronoun(fresh, pronoun, uid):
                    reason="ERR1-CLEAN2: feat_clients._client_field_error_message passes no broker, the bot says bạn")
 @pytest.mark.parametrize("pronoun,uid", CASES, ids=["chi", "anh"])
 def test_bot_client_field_error_uses_the_broker_pronoun(fresh, pronoun, uid):
-    import feat_clients
+    from broker_clients import feat_clients
     _broker(uid, pronoun)
     msg = _message()
     addc = {"name": "", "requirements_raw": "", "step": "urg"}

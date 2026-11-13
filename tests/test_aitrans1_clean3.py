@@ -2,8 +2,8 @@
 import unicodedata
 
 import pytest
-import config
-import translate
+from core import config
+from ai import translate
 
 
 def _round_trip(source, monkeypatch):

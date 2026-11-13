@@ -22,11 +22,11 @@ sys.path.insert(0, WEBAPP)
 
 import test_flows  # noqa: E402,F401  (sets the test DB before bot imports)
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 from db.validate import FieldError  # noqa: E402
 import server  # noqa: E402
-import utils  # noqa: E402
+from core import utils  # noqa: E402
 
 
 BROKER = 73001

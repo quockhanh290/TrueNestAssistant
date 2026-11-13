@@ -53,7 +53,7 @@ for p in (os.path.join(ROOT, "tests"), ROOT):
 
 import test_flows as tf  # noqa: E402
 import db  # noqa: E402
-import review_queue  # noqa: E402
+from intake import review_queue  # noqa: E402
 from db import paste_drafts  # noqa: E402
 
 CAPTION = tf.DUP_CAPTION
@@ -161,7 +161,7 @@ class OtherBrokerSameAlbum(_Base):
     async def test_interleaved_albums_with_one_group_id_stay_apart(self):
         a_uid = self.broker(phone="0905123456")
         b_uid = self.broker(phone="0905999888")
-        from feat_intake import on_photo
+        from intake.feat_intake import on_photo
         for i in range(3):
             for uid, prefix in ((a_uid, "a"), (b_uid, "b")):
                 cap = CAPTION if i == 0 else None
@@ -197,7 +197,7 @@ class TextThenAlbum(_Base):
     async def _text_then_album(self, origin, gap, album_origin=None):
         uid = self.broker(phone="0905123456")
         import bot
-        from feat_intake import on_photo
+        from intake.feat_intake import on_photo
         await bot.on_text(tf.MockUpdate(message=self._msg_from(uid, origin, text=CAPTION)),
                           self.ctx(uid))
         await self.drain(30)

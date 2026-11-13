@@ -1,4 +1,4 @@
-import parser
+from intake import parser
 
 
 def test_owner_q1_split_not_before_cutoff_is_not_allowed():

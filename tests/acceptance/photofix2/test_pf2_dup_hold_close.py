@@ -45,7 +45,7 @@ def _web_delete(web, lid):
 
 
 def _bot_delete(lid):
-    import feat_listings
+    from listings import feat_listings
     q = c.tap(feat_listings.delete_confirm_cb, c.BROKER, f"delconfirm:{lid}:0:all")   # feat_listings.py:577
     assert db.get_listing(lid)["status"] == "deleted", q.edits
 

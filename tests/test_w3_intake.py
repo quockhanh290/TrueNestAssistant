@@ -5,11 +5,11 @@ import tempfile
 from unittest.mock import patch
 
 import pytest
-import config
+from core import config
 import db
-import locations
-import parser
-import write_core
+from geo import locations
+from intake import parser
+from listings import write_core
 from db import listing_rules
 
 

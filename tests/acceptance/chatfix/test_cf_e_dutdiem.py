@@ -9,7 +9,7 @@ E2  Từ khoá rác chặn nhầm tin cho thuê thật. Đo 8.076 tin Nhà Tốt
     một chữ quảng cáo; tin rác thật và tin tuyển dụng vẫn bị chặn.
 Kiểm ý, không kiểm nguyên câu.
 """
-import parser as P
+from intake import parser as P
 
 from cf_harness import bot_after, buttons, scenario
 

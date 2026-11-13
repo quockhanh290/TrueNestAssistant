@@ -159,13 +159,13 @@ class Cb3World(CWorld):
     # ---- running the jobs -------------------------------------------------------------------------------------
     def plan(self, now=None):
         self.bind()
-        fn = need("renter_notify", "plan")
+        fn = need("renter.renter_notify", "plan")
         return fn(self.clock.t if now is None else now)
 
     def tick(self, bot=None):
         self.bind()
         bot = bot or self.bot()
-        run(need("feat_renter_outbox", "renter_tick")(make_ctx(bot)))
+        run(need("renter.feat_renter_outbox", "renter_tick")(make_ctx(bot)))
         return bot
 
     def told(self, bot, tg=RENTER_TG):

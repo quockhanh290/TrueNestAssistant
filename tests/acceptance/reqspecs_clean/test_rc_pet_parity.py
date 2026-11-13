@@ -9,7 +9,7 @@ import asyncio
 
 import pytest
 
-import config
+from core import config
 import db
 from parity_helpers import bot_call, web_call
 
@@ -35,7 +35,7 @@ def fresh_db(tmp_path, monkeypatch):
 
 
 def _bot_intake(text, monkeypatch):
-    import feat_intake
+    from intake import feat_intake
     real_sleep = asyncio.sleep
     monkeypatch.setattr(feat_intake.asyncio, "sleep", lambda *_: real_sleep(0))
 
@@ -60,7 +60,7 @@ def _web_parse(text):
 
 def _bot_edit(text):
     # feat_listings.py:1080-1084: the bot edit field pet_friendly reads parse_pet.
-    import feat_listings
+    from listings import feat_listings
     value, _error = feat_listings._validate_edit("pet_friendly", text)
     return value
 

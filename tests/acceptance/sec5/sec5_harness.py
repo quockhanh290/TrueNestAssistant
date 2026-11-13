@@ -35,7 +35,7 @@ def fields_of(lai, text, **answer):
 
 
 def redirects():
-    import broker_offtopic
+    from moderation import broker_offtopic
     return list(broker_offtopic.REDIRECT.values())
 
 

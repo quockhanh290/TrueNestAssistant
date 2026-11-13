@@ -72,7 +72,7 @@ def _folded_lower(text):
 # ============================================================ A. send returns at once
 def _caller_connects(monkeypatch, ids, enabled):
     """DB connections opened on the CALLER thread by one send in ko (translation on/off)."""
-    import config
+    from core import config
     from db import send_rules
     monkeypatch.setattr(config, "TRANSLATION_ENABLED", enabled, raising=False)
     caller = threading.current_thread()

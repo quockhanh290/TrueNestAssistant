@@ -46,7 +46,7 @@ REAL_OFF = [
 
 
 def _redirect(lang):
-    return need("offtopic_text", "get")("offtopic", lang)
+    return need("moderation.offtopic_text", "get")("offtopic", lang)
 
 
 def _any_redirect(out):

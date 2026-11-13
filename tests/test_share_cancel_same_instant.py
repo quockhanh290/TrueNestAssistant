@@ -1,7 +1,7 @@
 """Cancelled and boundary-expired public share links are never usable."""
 from unittest.mock import patch
 
-import config
+from core import config
 import db
 import db.share as share_db
 from webapp import api, share as public_share

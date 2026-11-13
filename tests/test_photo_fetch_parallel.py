@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-import photos  # noqa: E402
+from media import photos  # noqa: E402
 
 
 def _jpeg():
@@ -118,7 +118,7 @@ class GetFileRetry(unittest.TestCase):
 
 class ParallelStore(unittest.IsolatedAsyncioTestCase):
     async def test_store_runs_several_at_once_and_keeps_order(self):
-        import photo_store
+        from media import photo_store
         live = {"now": 0, "peak": 0}
         entries = [{"id": "e%d" % i, "telegram_file_id": "t%d" % i} for i in range(10)]
 

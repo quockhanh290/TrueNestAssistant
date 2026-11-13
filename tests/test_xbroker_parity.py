@@ -23,12 +23,12 @@ from types import SimpleNamespace
 
 import pytest
 
-import config
+from core import config
 import db
 import db.match as xmatch
 import db.matching as matching
-import feat_clients
-import feat_match
+from broker_clients import feat_clients
+from broker_clients import feat_match
 from db.core import connect
 from parity_helpers import bot_call, snapshot, web_call
 from test_flows import MockChat, MockContext, MockMessage, MockUpdate, MockUser

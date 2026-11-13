@@ -45,8 +45,8 @@ sys.path.insert(0, str(ROOT / "webapp"))
 
 import db  # noqa: E402
 import api  # noqa: E402
-import utils  # noqa: E402
-import feat_notify  # noqa: E402
+from core import utils  # noqa: E402
+from reminders import feat_notify  # noqa: E402
 from db import listing_rules, send_rules, vntime  # noqa: E402
 from mt_harness import Harness, Mini, VIEW, buttons  # noqa: E402
 

@@ -177,11 +177,11 @@ def on_screen(sess, call):
 
 
 def stale_text():
-    return prod("renter_text").get("stale", "vi")
+    return prod("renter.renter_text").get("stale", "vi")
 
 
 def set_quiet(start, end):
-    settings, admin = prod("db.settings"), prod("config").ADMIN_TELEGRAM_ID
+    settings, admin = prod("db.settings"), prod("core.config").ADMIN_TELEGRAM_ID
     assert admin, "control: settings.set needs ADMIN_TELEGRAM_ID (db/settings.py _check_admin)"
     settings.set("RENTER_QUIET_START", start, admin)
     settings.set("RENTER_QUIET_END", end, admin)

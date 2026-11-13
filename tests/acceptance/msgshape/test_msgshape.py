@@ -68,7 +68,7 @@ CAPTION = "Cho thue 2PN My Khe lien he %s" % PHONE
 
 
 def _describe():
-    import msg_shape
+    from tgkit import msg_shape
     return msg_shape.describe
 
 
@@ -229,7 +229,7 @@ class LogTests(tf.LinhFlowTest):
             self.assertNotIn(sec, alltxt, "log leaks %r" % sec)
 
     async def test_18_on_photo_logs_shape_not_content(self):
-        import feat_intake
+        from intake import feat_intake
         uid = self.broker()
         upd = self._with_real_origin(uid, photo_ids=[FILE_ID], caption=CAPTION, media_group_id="mg-77")
         with self.assertLogs(level=logging.INFO) as cm:

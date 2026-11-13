@@ -8,8 +8,8 @@ C. An old district name in the text is not copied into the new ward when that ol
 """
 import pytest
 
-import listing_ai
-import locations
+from ai import listing_ai
+from geo import locations
 
 
 def _read(monkeypatch, text, ai):

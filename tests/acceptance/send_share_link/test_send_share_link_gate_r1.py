@@ -192,6 +192,6 @@ def test_web_share_without_client_or_title_makes_no_page_without_address(h):
 # ---------------------------------------------- B6: old single-listing message
 def test_single_listing_old_message_is_removed():
     import inspect
-    import feat_clients
+    from broker_clients import feat_clients
     src = inspect.getsource(feat_clients.client_send_listing)
     assert "Liên hệ" not in src and "record_sent_to_client" not in src

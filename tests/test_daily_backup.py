@@ -4,8 +4,8 @@ import datetime
 import sqlite3
 
 import bot
-import config
-import feat_backup
+from core import config
+from account import feat_backup
 from db import vntime
 from scripts import backup_db
 

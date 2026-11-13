@@ -38,7 +38,7 @@ from pathlib import Path
 import pytest
 
 import db
-import parser as listing_parser
+from intake import parser as listing_parser
 from cbw_harness import OWNER, ROOT, Harness
 
 R2 = "CLIENTBR-WEB gate r2: "

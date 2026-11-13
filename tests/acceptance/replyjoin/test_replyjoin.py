@@ -25,9 +25,9 @@ for p in (os.path.join(ROOT, "tests"), ROOT):
 
 import test_flows as tf  # noqa: E402
 import db  # noqa: E402
-import feat_intake  # noqa: E402
+from intake import feat_intake  # noqa: E402
 import bot  # noqa: E402
-from utils import _buffers  # noqa: E402
+from core.utils import _buffers  # noqa: E402
 
 LISTING_STATUSES = ["draft", "submitted", "pending_info"]
 CARD_MARK = "Em tóm tắt lại tin này"

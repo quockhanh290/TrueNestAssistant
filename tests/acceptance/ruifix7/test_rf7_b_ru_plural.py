@@ -15,7 +15,7 @@ COUNTS = (1, 2, 3, 4, 5, 11, 12, 14, 21, 22, 25, 101, 111)
 
 
 def _notice(n, lang="ru"):
-    import feat_renter_outbox
+    from renter import feat_renter_outbox
     row = {"kind": "notice:proposals", "payload": json.dumps({"count": n})}
     request = {"id": "rr:rf7plural0001", "language": lang, "renter_telegram_id": 1}
     body, _markup = feat_renter_outbox._content(row, request)
@@ -37,7 +37,7 @@ def test_b_other_languages_still_carry_the_number(lang):
 
 @pytest.mark.parametrize("n", COUNTS)
 def test_b_offer_block_meta_guard(n):
-    import renter_text
+    from renter import renter_text
     text = renter_text.offer_block_meta(n, "ru", "10 млн")
     assert re.match(r"%d %s\b" % (n, ru_form(n, "объект", "объекта", "объектов")), text), text
 

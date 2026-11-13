@@ -43,7 +43,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests" / "acceptance" / "groupb"))
 from gb_harness import Harness  # noqa: E402
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 
 FREE, PREM, LEG_PRO, LEG_MAX, EXP_MAX = 8801, 8802, 8803, 8804, 8805
@@ -678,7 +678,7 @@ def test_g1_no_pro_or_max_word_in_any_text_a_free_broker_can_read(h):
 
 
 def test_g3_expiry_notice_goes_to_expired_premium_pro_and_max_alike_without_old_names(h):
-    import feat_reminders
+    from reminders import feat_reminders
     from db import vntime
 
     class RS:

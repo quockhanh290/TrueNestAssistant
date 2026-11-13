@@ -1,5 +1,5 @@
 import pytest
-import parser as P
+from intake import parser as P
 
 SEEK = [
     "Нужна 2-комнатная квартира, бюджет $500 в месяц",

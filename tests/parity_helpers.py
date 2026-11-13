@@ -9,7 +9,7 @@ import threading
 import uuid
 from unittest.mock import patch
 
-import config
+from core import config
 
 
 async def bot_call(handler, user_id, text=None, callback=None):

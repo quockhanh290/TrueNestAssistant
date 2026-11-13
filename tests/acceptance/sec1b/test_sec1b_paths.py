@@ -39,7 +39,7 @@ def test_public_description_has_no_phone_or_hidden_character(sec):
 
 
 def test_share_page_vi_description_highlights_and_amenities_are_safe(sec, monkeypatch):
-    import translate
+    from ai import translate
     monkeypatch.setattr(translate, "_translation_enabled", lambda path=None: True)
     lid = extras_listing(sec)
     page = translate.listing_for_public_render(sec.db.get_listing(lid), "vi", path=sec.path, schedule_missing=False)
@@ -56,7 +56,7 @@ def test_share_page_vi_description_highlights_and_amenities_are_safe(sec, monkey
 
 def test_share_page_cleans_a_stored_translation_with_a_phone_or_hidden_character(sec, monkeypatch):
     """An old or hand-edited stored translation (written before SEC1b) must not leak either."""
-    import translate
+    from ai import translate
     from db import translations
     monkeypatch.setattr(translate, "_translation_enabled", lambda path=None: True)
     lid = confirmed(sec, "Căn hộ yên tĩnh\nGần chợ, gần biển")

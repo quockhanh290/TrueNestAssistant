@@ -36,7 +36,7 @@ os.environ.setdefault("LISTING_AI", "0")
 import test_intake2 as t2  # noqa: E402  (FWDFIX frame, repo paths, temp DB)
 from test_intake2 import IntakeCase  # noqa: E402
 
-import parser as P  # noqa: E402
+from intake import parser as P  # noqa: E402
 
 db = t2.db
 M = 1_000_000
@@ -54,7 +54,7 @@ class RentedPaths(IntakeCase):
             self.d7.append((uid, listing_id, result_kind))
             return False
 
-        import feat_rented_by
+        from listings import feat_rented_by
         self._p_d7 = patch.object(feat_rented_by, "ask_after_rented", _record_d7)
         self._p_d7.start()
 

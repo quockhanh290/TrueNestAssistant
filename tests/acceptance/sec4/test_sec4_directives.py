@@ -194,7 +194,7 @@ def test_abbreviations_are_not_links(text):
 
 
 def test_amenity_with_a_short_link_is_dropped_and_real_amenities_stay(world):
-    import translate
+    from ai import translate
     listing = {"id": 0, "parsed": {"description": "", "amenities": ["Wifi", "Máy giặt", "Tour video: youtu.be/Qw12"],
                                    "highlights": []}}
     try:

@@ -17,8 +17,8 @@ import importlib
 
 import pytest
 
-import listing_codes
-import post_template
+from listings import listing_codes
+from listings import post_template
 from kzr_harness import (FIXTURES, KZR, Harness, allowed_text, ascii_words,
                          english_words, file_label, line_starting)
 

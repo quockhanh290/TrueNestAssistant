@@ -126,7 +126,7 @@ def register_fake(cities, tmp_path, with_extras=True):
 def unregister_fake(cities):
     cities.CITIES.pop(FAKE, None)
     try:
-        import locations
+        from geo import locations
         locations.reload()
     except Exception:
         pass

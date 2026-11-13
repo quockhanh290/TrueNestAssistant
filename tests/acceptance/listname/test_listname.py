@@ -138,6 +138,6 @@ def test_deal_label_same_name(h):
 
 
 def test_bot_listing_line_same_name(h):
-    import utils
+    from core import utils
     lid = h.listing(**NAMELESS)
     assert WANT in utils.listing_line(db.get_listing(lid))

@@ -3,7 +3,7 @@ của parser (thử Telegram thật 5/11, kịch bản 4; 224 nhóm đường "<
 
 import pytest
 
-import listing_ai
+from ai import listing_ai
 
 
 def _read(monkeypatch, text, ai_street):

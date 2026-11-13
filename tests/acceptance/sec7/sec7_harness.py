@@ -62,22 +62,22 @@ def warning(text):
 
 
 def is_offtopic(text):
-    import broker_offtopic
+    from moderation import broker_offtopic
     return broker_offtopic.is_offtopic(text)
 
 
 def is_trade_talk(text):
-    import broker_offtopic
+    from moderation import broker_offtopic
     return broker_offtopic.is_trade_talk(text)
 
 
 def intake_kind(text):
-    import parser as listing_parser
+    from intake import parser as listing_parser
     return listing_parser.intake_verdict(text)
 
 
 def renter_kind(text):
-    import offtopic
+    from moderation import offtopic
     clean, _, _ = offtopic.strip_phones(text)
     return offtopic.classify(clean)
 

@@ -10,7 +10,7 @@ ROOT = Path(__file__).parents[1]
 
 def test_equal_length_streets_choose_first_textual_match_for_multiple_hash_seeds():
     script = (
-        "import json, locations\n"
+        "import json; from geo import locations\n"
         "locations._DATA = {'street_by_norm': "
         "{'alpha road': 'Alpha Road', 'bravo lane': 'Bravo Lane'}}\n"
         "print(json.dumps([locations.find_street_in_text(text) for text in "

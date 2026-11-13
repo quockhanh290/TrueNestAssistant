@@ -11,7 +11,7 @@ HC = "Hải Châu"
 
 
 def fit(parsed=None, fields=None, status="submitted", **extra):
-    fn = need("renter_offers", "fit_score")
+    fn = need("renter.renter_offers", "fit_score")
     row = {"parsed": parsed if parsed is not None else {}, "status": status}
     row.update(extra)
     return fn(row, fields if fields is not None else bot_fields(), TODAY)
@@ -74,7 +74,7 @@ def test_a_request_that_stated_nothing_gives_no_number():
 
 
 def test_weights_are_the_published_table():
-    fn = need("renter_offers", "fit_criteria")
+    fn = need("renter.renter_offers", "fit_criteria")
     rows = fn({"parsed": good(pet_policy="ask"), "status": "submitted"},
               bot_fields(property_type="apartment", move_in="2026-11-10", pets="allowed"), TODAY)
     assert {r["key"]: r["weight"] for r in rows} == {"price": 3, "bedrooms": 3, "area": 2, "property_type": 1,
@@ -84,7 +84,7 @@ def test_weights_are_the_published_table():
 
 
 def test_a_criterion_the_renter_did_not_state_is_left_out_not_given_for_free():
-    fn = need("renter_offers", "fit_criteria")
+    fn = need("renter.renter_offers", "fit_criteria")
     rows = fn({"parsed": good(), "status": "submitted"}, bot_fields(), TODAY)
     assert {r["key"] for r in rows} == {"price", "bedrooms", "area"}
 
@@ -128,21 +128,21 @@ def test_the_broker_score_is_never_called(monkeypatch):
 
 
 def test_the_source_has_no_way_to_reach_the_score():
-    need("renter_offers", "fit_score")
+    need("renter.renter_offers", "fit_score")
     src = (pathlib.Path(ROOT) / "renter/renter_offers.py").read_text(encoding="utf-8")
     assert not re.search(r"\b(raw_score|score_match|match_scores|completeness_score|freshness)\b", src)
     assert not re.search(r"matching\.score\b|import\s+score\b", src)
 
 
 def test_fit_is_pure_and_imports_no_interface_code():
-    need("renter_offers", "fit_score")
+    need("renter.renter_offers", "fit_score")
     src = (pathlib.Path(ROOT) / "renter/renter_offers.py").read_text(encoding="utf-8")
     assert not re.search(r"^\s*(from|import)\s+(telegram|webapp|api|api_renter|server|share)\b", src, re.M)
 
 
 def test_a_listing_with_no_date_and_an_uncertain_status_is_half_on_move_in():
     """listing_codes.availability says "unknown" here: not free now, not dated."""
-    fn = need("renter_offers", "fit_criteria")
+    fn = need("renter.renter_offers", "fit_criteria")
     row = {"parsed": good(), "status": "uncertain"}
     fields = bot_fields(move_in="2026-11-10")
     rows = {r["key"]: r["fit"] for r in fn(row, fields, TODAY)}

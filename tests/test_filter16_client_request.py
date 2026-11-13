@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT))
 def _load():
     path = os.environ.get("F16_IMPL")
     if not path:
-        import client_request
+        from broker_clients import client_request
         return client_request
     module = types.ModuleType("client_request_under_test")
     module.__file__ = str(ROOT / "broker_clients/client_request.py")  # data files sit next to the real module

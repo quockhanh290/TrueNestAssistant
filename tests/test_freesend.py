@@ -151,7 +151,7 @@ def test_3b_bot_send_from_the_client_listing_button_after_fifty_sends(h):
 
 def test_3c_no_premium_hint_on_the_send_button_or_in_the_send_flow(h):
     """'📤 Gửi tin cho khách 💎' (feat_clients._client_detail_kb) ties a Premium sign to sending: gone."""
-    import feat_clients
+    from broker_clients import feat_clients
     lid, cid = setup_sender(h, FREE, "free")
     client = db_client(h, cid)
     kb = feat_clients._client_detail_kb(client, 0, "a", "a")

@@ -6,8 +6,8 @@ Measured on 0ab7a90: feat_payment.py:75 charges config.PLATFORM_FEE_RATE (20%) o
 returns enqueue_deal_fee_instructions True. Pilot is off in every test here (no pilot_mode row), so the pilot row of
 the spec table (open question Q1) is not encoded yet.
 """
-import feat_payment
-import utils
+from account import feat_payment
+from core import utils
 
 import db
 from deal30_harness import (ADMIN, BANK, COMMISSION, MOMO, OWNER, fee_on, h, need, record, setting,  # noqa: F401

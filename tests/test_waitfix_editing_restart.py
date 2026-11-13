@@ -13,8 +13,8 @@ if p not in sys.path:
     sys.path.insert(0, p)
 
 import db  # noqa: E402
-import feat_intake  # noqa: E402
-import state_persistence  # noqa: E402
+from intake import feat_intake  # noqa: E402
+from core import state_persistence  # noqa: E402
 from e3_harness import FULL_PARSED, FakeCtx, OWNER, Harness, stored, to_user  # noqa: E402
 
 NEW_POST = ("Cho thuê căn hộ 3 phòng ngủ 2 WC tại Sơn Trà, giá 15.000.000đ/tháng, 90m2, full nội thất cao cấp, "

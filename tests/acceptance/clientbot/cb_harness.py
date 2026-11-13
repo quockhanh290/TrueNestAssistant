@@ -261,7 +261,7 @@ class FakeUpdate:
 
 class Env:
     def __init__(self, mp, path):
-        import config
+        from core import config
         from db import core, renter, vntime
         self.mp, self.path = mp, path
         mp.setattr(config, "DB_PATH", path)
@@ -311,7 +311,7 @@ class Env:
 
     # ---- telegram ----
     def _run(self, fn_name, update):
-        feat = prod("feat_renter")
+        feat = prod("renter.feat_renter")
         ctx = types.SimpleNamespace(bot=FakeBot(self), user_data={}, chat_data={}, application=None, args=[])
         start = len(self.out)
         asyncio.run(getattr(feat, fn_name)(update, ctx))

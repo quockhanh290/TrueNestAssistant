@@ -41,7 +41,7 @@ class Waiting:
     """A renter who just chose a verdict and tapped "Gõ thêm ghi chú" (same world as RUIFIX9 item 2)."""
 
     def __init__(self, app, rw):
-        import renter_text
+        from renter import renter_text
         from rui6_harness import RENTER_TG, booked_two
         from s9one_harness import Session
         self.s = booked_two(app, rw)

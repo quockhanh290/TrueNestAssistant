@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "tests" / "acceptance" / "canxem"))
 import db  # noqa: E402
 import db.listing_dupupdate as dupupdate  # noqa: E402
 import db.listings  # noqa: E402
-import listing_photos  # noqa: E402
+from media import listing_photos  # noqa: E402
 from cx_harness import FULL_PARSED, OTHER, OWNER, Harness  # noqa: E402
 import itertools  # noqa: E402
 

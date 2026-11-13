@@ -19,10 +19,10 @@ import mc2_common as mc
 os.environ["LISTING_AI"] = "0"
 sys.path.insert(0, str(mc.ROOT / "webapp"))
 
-import cities  # noqa: E402
-import feat_clients  # noqa: E402
-import feat_listings  # noqa: E402
-import templates_core  # noqa: E402
+from geo import cities  # noqa: E402
+from broker_clients import feat_clients  # noqa: E402
+from listings import feat_listings  # noqa: E402
+from listings import templates_core  # noqa: E402
 
 PAGES_FORMS = mc.ROOT / "webapp" / "static" / "v2" / "pages-forms.js"
 

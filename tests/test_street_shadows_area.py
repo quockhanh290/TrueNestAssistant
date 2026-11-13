@@ -1,8 +1,8 @@
 """HOASON2: a numbered street whose name equals an old unit ("Hóa Sơn 2" vs "Hòa Sơn") is not
 that unit when every known point of the street lies far from the unit's ward point."""
-import locations
-import map_geo
-import parser as parser_mod
+from geo import locations
+from geo import map_geo
+from intake import parser as parser_mod
 
 
 def area(text):

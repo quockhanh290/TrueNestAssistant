@@ -26,7 +26,7 @@ import asyncio
 import os
 
 import bot
-import config
+from core import config
 import db
 from parity_helpers import web_call
 
@@ -166,10 +166,10 @@ class Harness:
         monkeypatch.setenv("BOT_DB_PATH", path)
         self.db_path = path
         db.init_db()
-        import feat_clients
-        import feat_intake
-        import feat_listings
-        import utils
+        from broker_clients import feat_clients
+        from intake import feat_intake
+        from listings import feat_listings
+        from core import utils
         for mod in (utils, bot, feat_clients, feat_intake, feat_listings):
             for name in ("maybe_send_hint_to_chat", "maybe_send_hint", "natural_delay"):
                 if hasattr(mod, name):
@@ -184,7 +184,7 @@ class Harness:
         db.get_or_create_broker(uid, f"user{uid}", f"User {uid}")
         db.update_broker(uid, pronoun="anh", phone="0905123456")
         db.set_tier(uid, tier)
-        import hints as _hints
+        from core import hints as _hints
         for key in _hints.HINTS:
             db.mark_hint_seen(uid, key)
         return uid
@@ -225,7 +225,7 @@ class Harness:
         """Bot listing paste: the buffer the paste window hands over, with one
         photo (a listing needs a photo, owner 19/10). Returns the parsed
         fields of the draft row that feat_intake.py:508 writes."""
-        import feat_intake
+        from intake import feat_intake
         ctx = self.ctx(uid)
         ctx.user_data.pop("confirming", None)
         ctx.user_data.pop("confirming_queue", None)

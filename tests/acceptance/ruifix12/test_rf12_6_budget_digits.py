@@ -17,12 +17,12 @@ FORMS = ["12.000.000", "12,000,000", "12.000.000đ", "12.000.000 VND", "12tr", "
 
 
 def renter_budget(text):
-    import renter_rules
+    from renter import renter_rules
     return (renter_rules.read_request(text, NOW).get("parsed") or {}).get("max_price")
 
 
 def broker_budget(text):
-    import parser
+    from intake import parser
     return parser.parse_query(text, read_budget=True).get("max_price")
 
 

@@ -204,7 +204,7 @@ def test_the_empty_state_leads_back_to_the_offers(app, rw, phone):
     rid, _, _ = rw.scene()
     p = phone()
     p.schedule(rid, '[data-schedule-state="empty"]')
-    assert prod("renter_text").get("schedule_empty", "vi") in p.text('[data-schedule-state="empty"]')
+    assert prod("renter.renter_text").get("schedule_empty", "vi") in p.text('[data-schedule-state="empty"]')
     assert p.count("[data-band]") == 0 and p.count("[data-contact-input]") == 0     # nothing to fill in
     p.tap("[data-back-offers]")
     p.wait("[data-offers-page]")
@@ -217,7 +217,7 @@ def test_the_closed_state(app, rw, phone):
     rw.rules.close_request_for(9100001, s.rid, rw.clock.t)
     p = phone()
     p.schedule(s.rid, '[data-schedule-state="locked"]')
-    assert prod("renter_text").get("schedule_locked", "vi") in p.text('[data-schedule-state="locked"]')
+    assert prod("renter.renter_text").get("schedule_locked", "vi") in p.text('[data-schedule-state="locked"]')
     assert p.count("[data-band]") == 0 and p.count("[data-contact-input]") == 0      # a closed request can't be filled in
 
 

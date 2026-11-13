@@ -32,10 +32,10 @@ sys.path.insert(0, str(ROOT / "tests" / "acceptance" / "multi"))
 sys.path.insert(0, str(ROOT / "webapp"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
-import listing_photos  # noqa: E402
-import photos  # noqa: E402
+from media import listing_photos  # noqa: E402
+from media import photos  # noqa: E402
 from cases import CASE1_NEW, CASE1_OLDS, CASE2_NEW, CASE2_OLDS  # noqa: E402
 from mt_harness import Harness, Mini  # noqa: E402
 

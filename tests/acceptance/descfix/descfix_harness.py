@@ -147,7 +147,7 @@ PARSED = {"price_vnd": 12_000_000, "bedrooms": 2, "property_type": "apartment", 
 
 class World:
     def __init__(self, monkeypatch, path):
-        import config
+        from core import config
         import db
         self.mp, self.path, self.db = monkeypatch, path, db
         monkeypatch.setattr(config, "DB_PATH", path)
@@ -167,7 +167,7 @@ class World:
         def _no_network(*a, **k):
             raise AssertionError("DESCFIX tests must never open a real HTTPS connection")
         monkeypatch.setattr(http.client.HTTPSConnection, "connect", _no_network)
-        import desc_ai
+        from ai import desc_ai
         self.calls = []
         self.reply = []
 

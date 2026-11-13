@@ -135,7 +135,7 @@ class World(_CB2bWorld):
         return renter_owner.request_cap(self.match.get_match_request(mr))
 
     def tap_renter(self, data, uid=RENTER_TG):
-        feat = prod("feat_renter")
+        feat = prod("renter.feat_renter")
         update = callback_update(data, uid)
         run(feat.on_callback(update, make_ctx()))
         return update

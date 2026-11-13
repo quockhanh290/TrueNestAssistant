@@ -12,10 +12,10 @@ import time
 
 import pytest
 
-import config
+from core import config
 import db
-import feat_write
-import translate
+from listings import feat_write
+from ai import translate
 from db import translations
 from db import listing_rules
 from parity_helpers import bot_call, web_call

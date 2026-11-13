@@ -7,8 +7,8 @@ import time
 
 import pytest
 
-import feat_intake
-import listing_ai
+from intake import feat_intake
+from ai import listing_ai
 
 POST = "Cho thuê căn hộ 2PN đường Võ Nguyên Giáp, giá 12tr/tháng, trống từ 15/11. LH 0900000000"
 

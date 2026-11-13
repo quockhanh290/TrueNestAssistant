@@ -59,7 +59,7 @@ def _message(lid, lang):
 
 
 def _table(key, lang):
-    from highlight_i18n import HIGHLIGHT_I18N
+    from core.highlight_i18n import HIGHLIGHT_I18N
     return HIGHLIGHT_I18N[key][lang]
 
 
@@ -161,7 +161,7 @@ def test_mf3_catalog_lookup_ignores_case(h):
 def test_mf3_no_ai_call_while_building_the_message(h, monkeypatch):
     # owner: "Không gọi AI lúc gửi (chỉ đọc bản đã lưu)". blocks: M3.8 translate on the fly when a row is
     # missing or stale (translate_listing / schedule / provider call inside the message path).
-    import translate
+    from ai import translate
 
     def forbid(*a, **k):
         raise AssertionError("AI/translation called while building the client message")

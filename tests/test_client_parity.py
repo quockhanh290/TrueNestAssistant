@@ -5,7 +5,7 @@ from unittest.mock import patch
 import bot
 import db
 import db.client_rules as rules
-import feat_clients
+from broker_clients import feat_clients
 from parity_helpers import bot_call
 
 
@@ -269,7 +269,7 @@ def test_red_delete_bot_uses_cancel_rule_and_keeps_row(monkeypatch):
 # view of the shared rules (web create skipping the duplicate lookup, web update
 # touching contact directly, web cancel deleting the row) and the named test fails.
 
-import config
+from core import config
 from parity_helpers import web_call
 
 # client_choice holds the per-broker setup listing id, not a status effect.
@@ -506,7 +506,7 @@ def test_red_rc2_cancelled_viewing_and_deal_refused_without_rows(monkeypatch):
     before_viewings = db.list_viewings(uid, limit=100)
     before_deals = db.list_deals(uid, limit=100)
     scheduled_at = __import__("time").time() + 600
-    result = __import__("write_core").schedule_viewing(
+    result = __import__("listings.write_core", fromlist=["x"]).schedule_viewing(
         uid, client_id=cid, scheduled_at=scheduled_at)
     status, body = web_call("POST", "/api/deals",
                             {"client_id": cid, "commission_amount": "1tr"}, uid)

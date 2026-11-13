@@ -49,7 +49,7 @@ def h(monkeypatch, tmp_path):
 
 
 def _tick(h, when):
-    import feat_reminders
+    from reminders import feat_reminders
     cursor = len(h.outbox)
     asyncio.run(feat_reminders.reminder_tick(h.ctx(0), now=when))
     return [e for e in to_user(h.outbox[cursor:]) if "Khách phản ứng thế nào" in (e.get("text") or "")]

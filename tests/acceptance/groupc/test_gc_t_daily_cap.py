@@ -220,7 +220,7 @@ def test_week_with_half_the_work_done_stays_within_the_targets(h):
     broker answers the result question every other day. Per day <= 3 counted,
     week <= 21 counted, no client named in more than 2 automatic messages in a row,
     and folded tasks are still announced as one "việc cũ" line."""
-    import write_core
+    from listings import write_core
     lid = h.listing(building_name="SIM-TOWER-1")
     first = next_vn_day()
     old = h.client(name="Khách Im Lặng")

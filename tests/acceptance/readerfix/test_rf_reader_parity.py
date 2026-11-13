@@ -31,7 +31,7 @@ All texts are written for these tests (no real post, no real phone).
 """
 import pytest
 
-import client_request as cr
+from broker_clients import client_request as cr
 from rf_harness import Harness, is_studio_choice
 
 

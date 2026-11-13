@@ -22,7 +22,7 @@ if ROOT not in sys.path:
 import telegram  # noqa: E402
 from telegram import Bot, Chat, Message, Update, User  # noqa: E402
 
-import feat_intake  # noqa: E402
+from intake import feat_intake  # noqa: E402
 
 
 def _run(coro):

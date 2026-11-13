@@ -8,7 +8,7 @@ from unittest.mock import patch
 import pytest
 
 import test_flows  # noqa: F401,E402  (sets BOT_DB_PATH before config import)
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 from db import listings  # noqa: E402
 

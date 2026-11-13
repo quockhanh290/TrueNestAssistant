@@ -3,21 +3,21 @@ import asyncio
 import html
 from html.parser import HTMLParser
 
-import config
+from core import config
 import db
 import pytest
 
-import feat_deals
-import feat_intake
-import feat_listings
-import feat_match
-import feat_notify
-import feat_payment
-import feat_premium
-import feat_templates
-import feat_viewings
-import feat_write
-from utils import _confirm_summary, listing_line
+from broker_clients import feat_deals
+from intake import feat_intake
+from listings import feat_listings
+from broker_clients import feat_match
+from reminders import feat_notify
+from account import feat_payment
+from account import feat_premium
+from listings import feat_templates
+from broker_clients import feat_viewings
+from listings import feat_write
+from core.utils import _confirm_summary, listing_line
 
 
 PAYLOAD = "Sun & Moon D'Lux <b>X</b>"
@@ -85,7 +85,7 @@ def test_delete_confirmation_keeps_listing_line_raw(monkeypatch):
 
 
 def test_client_html_listing_site_has_exactly_one_escape_layer():
-    from feat_clients import client_html
+    from broker_clients.feat_clients import client_html
     text = f"<b>{client_html(listing_line(listing()).splitlines()[0])}</b>"
     assert html.escape(PAYLOAD, quote=False) in text
     assert "&amp;amp;" not in text
@@ -169,7 +169,7 @@ def test_notify_html_title_escapes(monkeypatch):
     ctx = type("C", (), {"bot": Bot()})()
     monkeypatch.setattr(feat_notify.db, "get_listing", lambda _: listing())
     monkeypatch.setattr(feat_notify.db, "flag_false_refresh", lambda _: {"false_count": 1})
-    import utils
+    from core import utils
     monkeypatch.setattr(utils, "broker_profile_score", lambda _: {"score": 10})
     monkeypatch.setattr(utils, "get_pronoun", lambda _: "anh")
     asyncio.run(feat_notify.penalize_false_amenity(ctx, "x"))

@@ -13,12 +13,12 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 import db
-import config
+from core import config
 import db.listing_rules as rules
-import feat_intake
-import feat_listings
-import write_core
-import parser
+from intake import feat_intake
+from listings import feat_listings
+from listings import write_core
+from intake import parser
 from db.listings import _check_parsed_value
 from webapp import api
 
@@ -377,7 +377,7 @@ def test_optional_soft_message_has_skip_button_after_listing_is_saved():
         db.init_db(); uid = 990105; db.get_or_create_broker(uid, "req", "Req")
         lid = db.create_listing(uid, parsed=_fields(), photo_file_ids=["p"])
         ctx = SimpleNamespace(user_data={}, bot=_Bot())
-        with patch("feat_write._maybe_write_post_finish", new=AsyncMock(return_value=False)), \
+        with patch("listings.feat_write._maybe_write_post_finish", new=AsyncMock(return_value=False)), \
              patch.object(feat_intake.asyncio, "sleep", new=AsyncMock()):
             asyncio.run(feat_intake._try_final_submit(_update(uid, ctx.bot.sent), ctx, uid, lid, uid, "anh", False))
         assert db.get_listing(lid)["status"] == "submitted"
@@ -397,7 +397,7 @@ def test_optional_followup_accepts_typed_fee_and_saved_listing_is_not_replaced()
         db.init_db(); uid = 990107; db.get_or_create_broker(uid, "req", "Req")
         lid = db.create_listing(uid, parsed=_fields(), photo_file_ids=["p"])
         ctx = SimpleNamespace(user_data={}, bot=_Bot())
-        with patch("feat_write._maybe_write_post_finish", new=AsyncMock(return_value=False)), \
+        with patch("listings.feat_write._maybe_write_post_finish", new=AsyncMock(return_value=False)), \
              patch.object(feat_intake.asyncio, "sleep", new=AsyncMock()):
             asyncio.run(feat_intake._try_final_submit(_update(uid), ctx, uid, lid, uid, "anh", False))
         asyncio.run(feat_intake._handle_answer(

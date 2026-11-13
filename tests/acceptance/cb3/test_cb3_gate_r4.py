@@ -51,7 +51,7 @@ TOMORROW = '[data-day="2026-11-04"]'
 
 
 def rt():
-    return prod("renter_text")
+    return prod("renter.renter_text")
 
 
 def words(key, lang):
@@ -97,11 +97,11 @@ def renter_cancel(app, rid, key):
 
 
 def wc():
-    return prod("write_core")
+    return prod("listings.write_core")
 
 
 def close(rw, rid):
-    assert prod("renter_rules").close_request_for(RENTER_TG, rid, rw.clock.t) == "closed"
+    assert prod("renter.renter_rules").close_request_for(RENTER_TG, rid, rw.clock.t) == "closed"
 
 
 # ---- one way to reach every notice, by day or by night --------------------------------------------------------------

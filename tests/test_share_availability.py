@@ -1,9 +1,9 @@
 """Public share availability uses the same canonical label as the Mini App."""
 from datetime import date, timedelta
 
-import config
+from core import config
 import db
-from listing_codes import availability
+from listings.listing_codes import availability
 from webapp import api, share
 
 

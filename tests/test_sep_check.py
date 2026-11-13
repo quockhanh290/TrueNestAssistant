@@ -25,7 +25,7 @@ def test_line_rules_have_real_findings() -> None:
     assert CHECKER.check_line("webapp/api.py", "import bot.helpers")[0][0] == "S6"
     assert CHECKER.check_line("db/rules.py", "import os, sys, telegram") [0][0] == "S1"
     assert CHECKER.check_line("db/rules.py", "# from telegram import Bot") == []
-    assert CHECKER.check_line("webapp/api.py", "import os, feat_payment") [0][0] == "S6"
+    assert CHECKER.check_line("webapp/api.py", "import os; from account import feat_payment") [0][0] == "S6"
     assert CHECKER.check_line("bot.py", "cursor.execute('SELECT 1')")[0][0] == "S2"
     assert CHECKER.check_line("bot.py", "stamp = datetime.now()")[0][0] == "S3"
     assert CHECKER.check_line("bot.py", "stamp = datetime.now()  # ui-timer") == []
@@ -89,7 +89,7 @@ def test_end_to_end_diff_inventory_and_untracked_file(tmp_path: Path) -> None:
     )
     (tmp_path / "webapp").mkdir()
     (tmp_path / "webapp/api.py").write_text(
-        "try: import feat_payment\nexcept ImportError: pass\n", encoding="utf-8"
+        "try: from account import feat_payment\nexcept ImportError: pass\n", encoding="utf-8"
     )
     (tmp_path / "bot.py").write_text("if len(buttons) > 6:\n", encoding="utf-8")
     (tmp_path / "feat_new.py").write_text("conn = sqlite3.connect('x')\n", encoding="utf-8")
@@ -154,6 +154,6 @@ def test_inventory_base_not_ancestor_is_reported(tmp_path: Path) -> None:
 
 def test_ui_to_ui_imports_are_not_s1() -> None:
     """Gate-added (SEP0 round 4): round 1 item 2 had no test after the suite shrank."""
-    assert CHECKER.check_line("bot.py", "import feat_clients") == []
+    assert CHECKER.check_line("bot.py", "from broker_clients import feat_clients") == []
     assert CHECKER.check_line("feat_a.py", "from feat_b import x") == []
     assert CHECKER.check_line("core/utils.py", "import bot") == []

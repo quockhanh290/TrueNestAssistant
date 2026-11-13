@@ -54,12 +54,12 @@ SALE_AD = "Bán nhà 3 tầng kiệt Lê Duẩn, Hải Châu, 80m2, giá 5,2 t�
 
 
 def test_sale_ad_keeps_its_own_refusal():
-    assert need("broker_offtopic", "is_offtopic")(SALE_AD) is False
+    assert need("moderation.broker_offtopic", "is_offtopic")(SALE_AD) is False
 
 
 @pytest.mark.parametrize("text", SALE + ROLE)
 def test_sale_loan_or_role_change_is_offtopic(text):
-    assert need("broker_offtopic", "is_offtopic")(text) is True, text
+    assert need("moderation.broker_offtopic", "is_offtopic")(text) is True, text
 
 
 @pytest.mark.parametrize("text", SALE[:4] + ROLE[:1] + SALE[5:6] + SALE[7:8])
@@ -75,7 +75,7 @@ def test_bot_redirects_sale_talk(monkeypatch, tmp_path, text):
 
 @pytest.mark.parametrize("text", WORK + WORK_GUARD)
 def test_work_talk_in_any_language_is_not_offtopic(text):
-    assert need("broker_offtopic", "is_offtopic")(text) is False, text
+    assert need("moderation.broker_offtopic", "is_offtopic")(text) is False, text
 
 
 @pytest.mark.parametrize("text", WORK[:2] + WORK[4:5])

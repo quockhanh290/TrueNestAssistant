@@ -33,7 +33,7 @@ from pathlib import Path
 
 import pytest
 
-import config
+from core import config
 import db
 from parity_helpers import web_call
 

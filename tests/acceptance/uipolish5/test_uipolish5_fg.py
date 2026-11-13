@@ -462,7 +462,7 @@ def _focused_row(m, field):
 
 
 def test_photo_chip_keeps_the_bot_link(h, mini, monkeypatch):
-    import config
+    from core import config
     monkeypatch.setattr(config, "BOT_USERNAME", "TrueNestTestBot")
     me = h.broker(8708)
     lid = _make(me, "PHOTOTOA", photos=0)

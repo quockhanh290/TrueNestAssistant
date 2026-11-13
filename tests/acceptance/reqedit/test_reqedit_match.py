@@ -10,7 +10,7 @@ SON_TRA = {"district": "Sơn Trà"}
 
 
 def ward_name():
-    import locations
+    from geo import locations
     ward = locations.area_levels(None, "an hai")["ward"]
     assert ward, "fixture: the catalog has no ward 'An Hải'"
     return ward
@@ -167,7 +167,7 @@ def test_PROTECTION_broker_holder_text_for_a_broker_request_is_unchanged(rw):
 
 def test_broker_post_says_pets_only_when_the_renter_has_pets():
     """pets 'none' is truthy: the post used to print 'Có thú cưng' for a renter with no pets."""
-    import renter_post
+    from renter import renter_post
     for value in ("none", "not_allowed", None, ""):
         text = renter_post.build_broker_post({"parsed_fields": {"pets": value, "max_price": 9_000_000}})
         assert "thú cưng" not in text, value

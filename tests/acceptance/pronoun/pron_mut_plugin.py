@@ -48,7 +48,7 @@ def _mutate(monkeypatch):
                                 lambda broker_id=None, broker=None: orig(broker_id, broker) or "anh",
                                 raising=False)
     elif MUT == "utils_own_rule":
-        import utils
+        from core import utils
         monkeypatch.setattr(utils, "get_pronoun",
                             lambda uid, broker=None: ((broker if broker is not None else db.get_broker(uid)) or {}).get("pronoun") or "bạn")
     elif MUT == "profile_no_address":
@@ -72,7 +72,7 @@ def _mutate(monkeypatch):
         monkeypatch.setattr(share, "pending_viewing_no_time_note",
                             lambda broker_id: "Khách chưa chọn giờ, anh gọi khách để chốt giờ.")
     elif MUT == "pilot_end_fixed":
-        import feat_payment
+        from account import feat_payment
         orig = feat_payment.pilot_ended_text
         monkeypatch.setattr(feat_payment, "pilot_ended_text",
                             lambda plan, broker_id: orig(plan, broker_id).replace(
@@ -88,7 +88,7 @@ def _mutate(monkeypatch):
     elif MUT == "group_back":
         import inspect
         import textwrap
-        import feat_match
+        from broker_clients import feat_match
         fn = inspect.unwrap(feat_match._reveal_contacts)
         src = textwrap.dedent(inspect.getsource(fn))
         assert "2 bạn" in src

@@ -9,7 +9,7 @@ Source (R8): _spec_smallfix.md section 2 (B): a line break always ends a
 number, so "$700" + line break + "000" is 700 dollars followed by an
 unrelated "000", and the range $500 - $700 stays.
 """
-import client_request as cr
+from broker_clients import client_request as cr
 
 
 def test_a_line_break_ends_the_upper_dollar_amount_and_keeps_the_range():

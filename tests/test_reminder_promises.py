@@ -2,7 +2,7 @@ import _layout  # reorg: topic dirs on sys.path
 from pathlib import Path
 
 import bot
-import feat_reminders
+from reminders import feat_reminders
 
 
 ROOT = Path(__file__).resolve().parents[1]

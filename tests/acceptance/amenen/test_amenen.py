@@ -43,7 +43,7 @@ def test_t1_en():
 
 @pytest.mark.parametrize("lang", ["ko", "zh", "ru"])
 def test_t2_other_langs(lang):
-    from highlight_i18n import HIGHLIGHT_I18N
+    from core.highlight_i18n import HIGHLIGHT_I18N
     s = line(lang)
     assert not has_vi(s)
     assert HIGHLIGHT_I18N["View bi\u1ec3n"][lang] in s
@@ -71,7 +71,7 @@ def test_t3b_vi_equals_main():
 
 
 def test_t4_bot_equals_api():
-    import feat_sendclient
+    from broker_clients import feat_sendclient
     from db import send_rules
     assert feat_sendclient._listing_brief is send_message._listing_brief
     assert feat_sendclient._build_client_message is send_message.build_client_message
@@ -82,9 +82,9 @@ def test_t4_bot_equals_api():
 
 
 def test_t5_coverage():
-    import parser
-    import feat_clients
-    from highlight_i18n import HIGHLIGHT_I18N
+    from intake import parser
+    from broker_clients import feat_clients
+    from core.highlight_i18n import HIGHLIGHT_I18N
     labels = {lab for _, lab in parser._HIGHLIGHT_PATTERNS} | set(feat_clients.ENRICH_ALL)
     assert labels <= set(HIGHLIGHT_I18N)
     for key, tr in HIGHLIGHT_I18N.items():

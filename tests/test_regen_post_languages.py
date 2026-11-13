@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import db
 from db import translations
-import feat_write
-import post_template
+from listings import feat_write
+from listings import post_template
 
 
 FIXTURE = {

@@ -112,7 +112,7 @@ def test_rendered_main_button_uses_primary_in_both_schemes():
 
 def test_rendered_swipe_is_layered_and_form_clears_measured_bar(tmp_path, monkeypatch):
     """Exercise the actual SPA rather than its source text."""
-    import config
+    from core import config
     import db
     import server
 

@@ -10,7 +10,7 @@ os.environ.setdefault("LISTING_AI", "0")
 
 import pytest  # noqa: E402
 
-import parser as listing_parser  # noqa: E402
+from intake import parser as listing_parser  # noqa: E402
 
 
 def street(text):

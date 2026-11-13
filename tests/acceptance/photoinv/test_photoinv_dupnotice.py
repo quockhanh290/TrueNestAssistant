@@ -11,8 +11,8 @@ import os
 import tempfile
 
 from pi_harness import TEXT_A, PhotoInvCase, db, jpeg_bytes  # first: sets sys.path
-import listing_photos  # noqa: E402
-import photos  # noqa: E402
+from media import listing_photos  # noqa: E402
+from media import photos  # noqa: E402
 
 DUP_WORDS = "Ảnh trong tin mới giống"
 

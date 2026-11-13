@@ -45,7 +45,7 @@ def test_a_limit_written_by_the_other_process_reaches_the_bot_check(world, busy_
 
 @pytest.fixture
 def fake_claude(monkeypatch):
-    import translate
+    from ai import translate
     calls = []
 
     def provider(fn, text, target_lang, source_lang="vi"):
@@ -81,7 +81,7 @@ def _baseline_2230():
     """22:30 in Vietnam is quiet by the code default (22:00-07:00); moving the start to 23:00 opens it."""
     import datetime as dt
     from zoneinfo import ZoneInfo
-    import renter_notify
+    from renter import renter_notify
     vn = ZoneInfo("Asia/Ho_Chi_Minh")
     at_2230 = dt.datetime(2026, 11, 7, 22, 30, tzinfo=vn).timestamp()
     next_7 = dt.datetime(2026, 11, 8, 7, 0, tzinfo=vn).timestamp()
@@ -97,7 +97,7 @@ def test_quiet_hours_start_moved_on_the_dashboard_lets_a_2230_message_out(world)
     s = settings_mod()
     at_2230, next_7 = _baseline_2230()
     s.set("RENTER_QUIET_START", "23:00", ADMIN, path=world.path)
-    import renter_notify
+    from renter import renter_notify
     assert renter_notify.quiet_until(at_2230) == at_2230, "23:00 start: 22:30 is not quiet any more"
     s.set("RENTER_QUIET_END", "06:00", ADMIN, path=world.path)
     import datetime as dt

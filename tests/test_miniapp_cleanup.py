@@ -8,10 +8,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from test_backend_hardening import A, HTTPCase
-import config
+from core import config
 import db
 import server
-import utils
+from core import utils
 
 
 ROOT = Path(__file__).resolve().parents[1]

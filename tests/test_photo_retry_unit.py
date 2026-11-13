@@ -4,7 +4,7 @@ import tempfile
 
 os.environ.setdefault("BOT_DB_PATH", os.path.join(tempfile.mkdtemp(prefix="pf2unit_"), "import.db"))
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 from db import photo_retry  # noqa: E402
 

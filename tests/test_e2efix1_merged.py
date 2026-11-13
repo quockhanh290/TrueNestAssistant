@@ -5,9 +5,9 @@ import textwrap
 import pytest
 
 import db
-import feat_deals
-import feat_match
-import write_core
+from broker_clients import feat_deals
+from broker_clients import feat_match
+from listings import write_core
 from db import share as share_db
 from webapp import api_clients_deals
 

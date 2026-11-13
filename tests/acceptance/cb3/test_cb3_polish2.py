@@ -81,5 +81,5 @@ def test_the_401_state_does_not_say_the_session_ended_twice(app, rw, phone, whic
         state = '[data-pick-state="session"]'
     text = p.text(state)
     assert "Phiên đã hết hạn" in text, "set-up: the shared errorState is shown"
-    own = prod("renter_text").get(which + "_session", "vi")
+    own = prod("renter.renter_text").get(which + "_session", "vi")
     assert own not in text, (own, text)

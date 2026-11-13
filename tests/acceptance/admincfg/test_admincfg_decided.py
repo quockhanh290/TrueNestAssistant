@@ -109,7 +109,7 @@ def test_fee_window_days_in_range_is_saved(app, good):
 # ---------------------------------------------------------------- (3) premium price only for new purchases
 def test_premium_price_change_applies_to_later_purchases_only(world):
     import db
-    import feat_premium
+    from account import feat_premium
     path = world.path
     s = settings_mod()
     before_card = [c for c in db.brokers.plan_cards() if c["tier"] == "premium"][0]   # already built before the change
@@ -125,7 +125,7 @@ def test_premium_price_change_applies_to_later_purchases_only(world):
 
 
 def test_premium_price_is_not_frozen_into_module_constants():
-    import feat_premium
+    from account import feat_premium
     for name in ("TIER_PRICE_K", "TIER_PRICE"):
         assert not isinstance(getattr(feat_premium, name, None), (dict, str, int)), name
     assert callable(feat_premium.tier_price_k) and callable(feat_premium.tier_price)
@@ -183,7 +183,7 @@ def _update(uid, args):
 
 def test_bot_pilotmode_command_still_works_and_writes_the_same_audit_log(world):
     import db
-    import feat_premium
+    from account import feat_premium
     upd, ctx, sent = _update(ADMIN, ["on"])
     asyncio.run(feat_premium.cmd_pilot_mode(upd, ctx))
     assert db.gate.pilot_mode_status(world.path)["enabled"] is True and sent
@@ -197,7 +197,7 @@ def test_bot_pilotmode_command_still_works_and_writes_the_same_audit_log(world):
 
 def test_bot_testtier_command_still_works_for_admin_and_refuses_others(world):
     import db
-    import feat_premium
+    from account import feat_premium
     upd, ctx, sent = _update(ADMIN, ["premium"])
     asyncio.run(feat_premium.cmd_test_tier(upd, ctx))
     assert db.get_broker(ADMIN, path=world.path)["tier"] == "premium" and sent

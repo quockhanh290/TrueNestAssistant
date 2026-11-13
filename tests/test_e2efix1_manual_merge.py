@@ -6,10 +6,10 @@ import pytest
 from unittest.mock import patch
 
 import db
-import feat_match
-import feat_deals
-import feat_sendclient
-import feat_clients
+from broker_clients import feat_match
+from broker_clients import feat_deals
+from broker_clients import feat_sendclient
+from broker_clients import feat_clients
 from webapp import api_clients_deals
 from db import share as share_db
 from webapp import share as public_share
@@ -162,7 +162,7 @@ def test_sendclient_status_snippets_are_monotonic():
             pass
     update = type("Update", (), {"effective_user": Query.from_user,
                                   "message": Message()})()
-    import write_core
+    from listings import write_core
     with pytest.MonkeyPatch.context() as changed:
         changed.setattr(write_core, "schedule_viewing",
                         lambda *args, **kwargs: {"ok": True, "viewing_id": "v"})
@@ -269,7 +269,7 @@ def test_sendclient_status_snippets_apply_and_run_real_handlers():
     update = type("Update", (), {
         "effective_user": type("User", (), {"id": BROKER})(),
         "message": Message()})()
-    import write_core
+    from listings import write_core
     def fake_schedule(*args, **kwargs):
         return {"ok": True, "viewing_id": "v"}
 

@@ -15,8 +15,8 @@ import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "paste_no_photo"))
 
-import feat_intake  # noqa: E402
-import listing_ai  # noqa: E402
+from intake import feat_intake  # noqa: E402
+from ai import listing_ai  # noqa: E402
 import pnp_harness as P  # noqa: E402
 from pnp_harness import Harness, fake_post  # noqa: E402,F401
 

@@ -22,13 +22,13 @@ from test_cb2b import EXTRA, _api, _d10, _send  # noqa: E402
     "Zalo0905123456", "tel+84905123456",
 ])
 def test_a_phone_glued_to_a_word_is_masked(text):
-    out = need("renter_post", "mask_contacts")(text)
+    out = need("renter.renter_post", "mask_contacts")(text)
     assert not re.search(r"\d{3}", re.sub(r"[ .,-]", "", out)), out
 
 
 @pytest.mark.parametrize("text", ["12.000.000đ", "15,000,000đ", "2PN 15tr", "Q1 2PN", "Vincom2 15tr", "123456789k"])
 def test_masking_a_glued_phone_keeps_what_was_not_a_phone(text):
-    assert need("renter_post", "mask_contacts")(text) == text
+    assert need("renter.renter_post", "mask_contacts")(text) == text
 
 
 def test_the_rerun_of_a_bridge_still_mirrors_the_renter_expiry(w):
@@ -61,13 +61,13 @@ def test_a_closed_request_drops_the_lead_even_for_a_broker_who_proposed(w):
 ])
 def test_the_fallback_summary_does_not_round_a_budget_down(fields, shown):
     """The broker must read the renter's real budget; owner's 12,5tr case of 29/10."""
-    text = need("renter_post", "build_broker_post")({"parsed_fields": fields, "requirements_summary": ""})
+    text = need("renter.renter_post", "build_broker_post")({"parsed_fields": fields, "requirements_summary": ""})
     assert re.search(shown, text), text
 
 
 def test_loading_the_pure_post_module_loads_no_telegram_and_no_database():
     """Measured, not read from import lines: the money format may be fetched only inside the fallback that needs it."""
-    code = ("import sys; import renter_post; "
+    code = ("import sys; from renter import renter_post; "
             "print(sorted(m for m in ('telegram', 'sqlite3', 'db', 'utils', 'webapp') if m in sys.modules))")
     out = subprocess.run([sys.executable, "-c", code], cwd=str(HERE.parents[2]), capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
@@ -77,7 +77,7 @@ def test_loading_the_pure_post_module_loads_no_telegram_and_no_database():
 @pytest.mark.parametrize("text", ["+84.905.123.000", "090.512.000"])
 def test_a_phone_ending_in_000_is_still_a_phone(text):
     """Owner's rule on 30/10: money needs all three of no leading +, no leading 0, a last group of 000."""
-    out = need("renter_post", "mask_contacts")("goi " + text + " nhe")
+    out = need("renter.renter_post", "mask_contacts")("goi " + text + " nhe")
     assert "905" not in out and "512" not in out, out
 
 

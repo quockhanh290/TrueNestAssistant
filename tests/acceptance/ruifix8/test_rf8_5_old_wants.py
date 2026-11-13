@@ -13,8 +13,8 @@ TEXT = "Need 2 bedrooms in Son Tra under 15m, with a swimming pool, sea view, mo
 
 
 def _old_request(text=TEXT, tg=70081):
-    import config
-    import renter_rules
+    from core import config
+    from renter import renter_rules
     from db import renter
     rid = renter.create_request(tg, "Lan", renter_rules.read_request(text, NOW)["parsed"], text,
                                 language="en", now=NOW)
@@ -74,8 +74,8 @@ def test_5c_guard_twice_is_the_same_and_no_wants_stays_empty(fresh_db):
 # ---- gate 1 (11/11): the fill runs once, not on every screen; "chosen" requests are open too -----------------------
 
 def _count_reader(monkeypatch):
-    import client_request
-    import renter_rules
+    from broker_clients import client_request
+    from renter import renter_rules
     calls = {"n": 0}
     for mod, name in ((client_request, "parse_client_request"), (renter_rules, "read_request")):
         real = getattr(mod, name)
@@ -100,7 +100,7 @@ def test_5d_second_migrate_reads_no_request_text_again(fresh_db, monkeypatch):
 
 
 def test_5e_chosen_request_is_filled_too(fresh_db):
-    import config
+    from core import config
     from db import renter
     rid = _old_request()
     conn = sqlite3.connect(config.DB_PATH)

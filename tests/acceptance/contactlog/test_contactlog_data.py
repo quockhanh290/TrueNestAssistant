@@ -45,7 +45,7 @@ def test_a_broker_who_has_not_confirmed_or_said_no_has_no_release_time(app, rw):
 def test_a_confirm_that_fails_in_the_transaction_leaves_no_release_time(app, rw, monkeypatch):
     """Same transaction as the booking: when the viewing cannot be made, the confirm rolls back, stamp included."""
     s = stage(app, rw)
-    import write_core
+    from listings import write_core
     monkeypatch.setattr(write_core, "schedule_viewing", lambda *a, **k: {"ok": False})
     status, _ = confirm(app, s.rid, L, s.slots[0])
     assert status >= 400

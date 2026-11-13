@@ -4,9 +4,9 @@ open after their drafts were deleted). Owner popup 06/11: fix the base now."""
 import asyncio
 import time
 
-import config
+from core import config
 import db
-import state_persistence as sp
+from core import state_persistence as sp
 
 
 def _db(tmp_path, monkeypatch):

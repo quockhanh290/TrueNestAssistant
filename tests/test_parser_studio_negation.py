@@ -1,4 +1,4 @@
-from parser import parse_listing
+from intake.parser import parse_listing
 
 
 def test_listing_negated_studio_keeps_explicit_bedroom_count():

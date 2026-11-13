@@ -48,7 +48,7 @@ class TestWebUpdate(base.WebFixture, base.DupCase):
         res, st = api.resolve_listing_conflict(uid, token, {"change": True})
         self.assertEqual(st, 200, res)
         self.assertEqual(db.get_listing(old_id)["parsed"]["price_vnd"], 12_500_000)
-        from listing_photos import photo_count
+        from media.listing_photos import photo_count
         self.assertEqual(photo_count(db.get_listing(old_id)), 2, "web photo not added")
         self.assert_no_new_home(uid, old_id, "web update")
 

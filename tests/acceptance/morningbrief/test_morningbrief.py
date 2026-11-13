@@ -25,11 +25,11 @@ for p in (os.path.join(ROOT, "tests"), ROOT):
 import pytest  # noqa: E402
 from telegram.error import BadRequest  # noqa: E402
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
-import feat_remind_digests  # noqa: E402
+from reminders import feat_remind_digests  # noqa: E402
 from db import remind_budget, vntime  # noqa: E402
-from feat_reminders import ReminderSender  # noqa: E402
+from reminders.feat_reminders import ReminderSender  # noqa: E402
 from reminder_helpers import make_now  # noqa: E402
 
 # Exactly one of these must be set on every inline button (Bot API InlineKeyboardButton).

@@ -18,7 +18,7 @@ Sources (rule R8):
 """
 import pytest
 
-import config
+from core import config
 import db
 import db.matching as matching
 from db import client_rules  # noqa: F401  (makes db.client_rules reachable)

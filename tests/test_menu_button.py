@@ -5,8 +5,8 @@ from pathlib import Path
 import re
 
 import bot
-import feat_menu
-import utils
+from account import feat_menu
+from core import utils
 
 
 class _Query:

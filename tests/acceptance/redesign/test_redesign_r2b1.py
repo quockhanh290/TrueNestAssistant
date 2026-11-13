@@ -289,8 +289,8 @@ def test_intake_parser_and_ai_never_fill_landlord_phone(h, monkeypatch):
     """GUARD (green on 77b9089 on purpose; owner 05/11): a post's number is the poster's. The parser, the AI
     reader (even when the model returns a landlord_phone) and the web paste reader never set landlord_phone;
     the post's number lands in primary_phone."""
-    import listing_ai
-    import parser as listing_parser
+    from ai import listing_ai
+    from intake import parser as listing_parser
     import api_clients_deals as api2
     me = h.broker(9504)
     text = ("Cho thuê căn hộ 2PN Sơn Trà, 65m2, full nội thất, giá 12tr/tháng. "
@@ -317,9 +317,9 @@ def test_forward_to_save_and_ai_supplement_never_store_landlord_phone(h, monkeyp
     once landlord_phone is an editable field (spec-r2b1.md 1.3: listing_supplements drops it)."""
     import datetime
     from types import SimpleNamespace
-    import feat_intake
-    import listing_ai
-    import reply_ai
+    from intake import feat_intake
+    from ai import listing_ai
+    from ai import reply_ai
     from db import listing_supplements
     me = h.broker(9506)
     monkeypatch.setenv("LISTING_AI", "1")
@@ -368,10 +368,10 @@ def test_landlord_phone_absent_from_every_client_text_surface(h):
     show_phone on, the text cards in utils.py, the renter offer and debrief cards, and the reply log never
     contain it."""
     import sqlite3
-    import post_template
-    import renter_offers
-    import renter_debrief
-    import utils
+    from listings import post_template
+    from renter import renter_offers
+    from renter import renter_debrief
+    from core import utils
     from db import reply_log
     me = h.broker(9507)
     lid = h.listing(me, "LLSURF")

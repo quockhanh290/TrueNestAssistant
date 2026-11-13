@@ -1,10 +1,10 @@
 import asyncio
 import html
 
-import config
+from core import config
 import db
-import feat_templates
-import templates_core
+from listings import feat_templates
+from listings import templates_core
 from test_flows import MockCallbackQuery, MockUpdate, MockUser
 
 

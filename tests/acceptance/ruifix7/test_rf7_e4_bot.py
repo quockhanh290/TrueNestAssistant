@@ -17,10 +17,10 @@ LID = "tg:rf7e4listing"
 
 @pytest.fixture
 def builders(monkeypatch):
-    import feat_renter
-    import feat_renter_outbox
-    import renter_deal_check
-    import renter_followup
+    from renter import feat_renter
+    from renter import feat_renter_outbox
+    from renter import renter_deal_check
+    from renter import renter_followup
     monkeypatch.setattr(renter_followup, "home_context", lambda uid, rid, key: {"listing_id": LID})
     monkeypatch.setattr(renter_followup, "seen_count", lambda rid, lid: 0)
     monkeypatch.setattr(feat_renter, "_followup_title", lambda lid, lang: "Home A")

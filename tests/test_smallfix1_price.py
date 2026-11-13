@@ -2,7 +2,7 @@
 
 import pytest
 
-import parser
+from intake import parser
 
 
 def _mutation_remove_uncertainty_signals():

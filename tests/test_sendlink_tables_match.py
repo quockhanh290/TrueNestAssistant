@@ -1,7 +1,7 @@
 """The send-message domain tables must stay aligned with the post writer."""
 
 import db.send_message as send_message
-import feat_write
+from listings import feat_write
 
 
 def _writer_tables():

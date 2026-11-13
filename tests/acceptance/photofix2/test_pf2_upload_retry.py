@@ -18,7 +18,7 @@ import pytest
 
 import pf2_common as c
 import db
-import photo_store
+from media import photo_store
 
 
 @pytest.fixture
@@ -153,7 +153,7 @@ def test_retry_of_a_photo_deleted_meanwhile_writes_nothing(net):
     net.r2_down = True
     _store(lid)
     gone = c.entries(lid)[0]
-    import write_core
+    from listings import write_core
     assert write_core.delete_listing_photos(c.BROKER, lid, [gone["id"]], source="bot")["ok"]
     net.r2_down = False
     _retry(time.time() + max(_delays()) + 60)

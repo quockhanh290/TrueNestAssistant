@@ -67,7 +67,7 @@ def _live(page):
 # ---------------------------------------------------------------- Q1 detail bottom button
 
 def test_q1_choose_this_home_text_exists_in_five_languages():
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
 
     def get(lang):
         try:
@@ -223,7 +223,7 @@ def test_q4_hub_api_offers_card_is_built_from_the_live_offers(app, rw):
     assert card["count"] == len(live) == offers_row["count"]
     prices = [h["price_vnd"] for h in live if h.get("price_vnd")]
     assert (card["price_min_vnd"], card["price_max_vnd"]) == (min(prices), max(prices))
-    money = prod("renter_text").money
+    money = prod("renter.renter_text").money
     for value in (min(prices), max(prices)):
         assert money(value / 1_000_000, me["lang"], short=True) in card["price_text"], ("R15 helper", card)
     assert card["thumb"] and card["thumb"] == live[0]["thumb"], "Q4: the photo of the first home in offers order"
@@ -271,7 +271,7 @@ def test_q4_one_price_and_all_skipped(app, rw):
     me = me_ok(app)
     card = me.get("offers_card")
     assert card and card["price_min_vnd"] == card["price_max_vnd"] == 11_000_000, card
-    money = prod("renter_text").money(11, me["lang"], short=True)
+    money = prod("renter.renter_text").money(11, me["lang"], short=True)
     assert card["price_text"] == money, ("Q4: one value when min = max", card["price_text"], money)
     key = page_of(app, rid)["homes"][0]["key"]
     assert app.call("POST", f"/api/renter/offers/{rid}/skip", uid=RENTER_TG, body={"key": key})[0] == 200

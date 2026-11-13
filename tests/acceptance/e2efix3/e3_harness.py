@@ -17,9 +17,9 @@ import os
 import re
 
 import bot
-import config
+from core import config
 import db
-import utils
+from core import utils
 
 OWNER = 7401
 
@@ -186,10 +186,10 @@ class Harness:
         monkeypatch.setenv("BOT_DB_PATH", path)
         self.db_path = path
         db.init_db()
-        import feat_clients
-        import feat_intake
-        import feat_listings
-        import feat_match
+        from broker_clients import feat_clients
+        from intake import feat_intake
+        from listings import feat_listings
+        from broker_clients import feat_match
         for mod in (utils, bot, feat_clients, feat_intake, feat_listings, feat_match):
             for name in ("maybe_send_hint_to_chat", "maybe_send_hint", "natural_delay"):
                 if hasattr(mod, name):
@@ -204,7 +204,7 @@ class Harness:
         db.get_or_create_broker(uid, f"user{uid}", f"User {uid}")
         db.update_broker(uid, pronoun=pronoun, phone="0905123456")
         db.set_tier(uid, tier)
-        import hints as _hints
+        from core import hints as _hints
         for key in _hints.HINTS:
             db.mark_hint_seen(uid, key)
         return uid

@@ -30,8 +30,8 @@ from unittest.mock import AsyncMock
 import pytest
 
 import bot
-import feat_intake
-import feat_write
+from intake import feat_intake
+from listings import feat_write
 import e1c_pron_harness as P
 from parity_helpers import web_call
 

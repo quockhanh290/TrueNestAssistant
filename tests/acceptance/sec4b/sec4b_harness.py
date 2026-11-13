@@ -36,5 +36,5 @@ def suspects(text):
 
 
 def evidence(text):
-    import listing_ai
+    from ai import listing_ai
     return listing_ai.evidence_text(text)

@@ -1,10 +1,10 @@
 """Batch contract for mini-app listing photos (all Telegram I/O is fake)."""
 from unittest.mock import AsyncMock, patch
 
-import config
+from core import config
 import db
-import feat_intake
-import write_core
+from intake import feat_intake
+from listings import write_core
 import bot
 from test_flows import LinhFlowTest, MockUpdate
 

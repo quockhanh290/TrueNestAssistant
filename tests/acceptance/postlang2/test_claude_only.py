@@ -1,5 +1,5 @@
 """Owner decision 30/10: posts are translated by Claude only."""
-import translate
+from ai import translate
 
 
 def _forbid(*_args, **_kwargs):
@@ -35,7 +35,7 @@ def test_claude_success_is_used(monkeypatch):
 
 # Owner decision 30/10: the public share page drops the free fallback too.
 def _share_listing(tmp_path, monkeypatch):
-    import config
+    from core import config
     import db
     from db import translations
     path = str(tmp_path / "t.db")

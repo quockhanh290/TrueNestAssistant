@@ -1,8 +1,8 @@
 """Regression tests for Vietnamese listing-parser false positives."""
 import test_flows  # noqa: F401  (selects a temp DB before app imports)
 
-from normalize import normalize_phone
-from parser import parse_listing
+from intake.normalize import normalize_phone
+from intake.parser import parse_listing
 
 
 def test_million_unit_does_not_match_tret():

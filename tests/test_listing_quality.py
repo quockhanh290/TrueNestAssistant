@@ -12,13 +12,13 @@ sys.path.insert(0, ROOT)
 
 import test_flows  # noqa: E402,F401  (selects a temp DB before app imports)
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 from db.listings import _check_parsed_value  # noqa: E402
 from db.validate import FieldError  # noqa: E402
-from listing_codes import codes  # noqa: E402
-import parser  # noqa: E402
-import schema  # noqa: E402
+from listings.listing_codes import codes  # noqa: E402
+from intake import parser  # noqa: E402
+from core import schema  # noqa: E402
 from webapp import api  # noqa: E402
 
 

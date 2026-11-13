@@ -25,8 +25,8 @@ import asyncio
 import pytest
 
 import db
-import feat_intake
-from feat_intake import on_photo
+from intake import feat_intake
+from intake.feat_intake import on_photo
 from photoack_harness import AckHarness, P, fake_post
 
 STRAY_QUESTION = "phải không anh"

@@ -110,7 +110,7 @@ def test_d1_translation_keeps_every_item(world, lang, state):
 @pytest.mark.parametrize("lang", S.FOREIGN)
 def test_d1_coded_values_use_the_shared_code_table(world, lang):
     """Owner D1: amenities, view and pets come from listing_codes in the page language."""
-    import listing_codes as lc
+    from listings import listing_codes as lc
     _, html = _page(world, "multi", lang)
     text = {s for _, s in S.tenant_strings(html)}
     joined = " | ".join(text)
@@ -218,14 +218,14 @@ def _drain(threads=()):
 def _render_quiet(monkeypatch, token, lang=None):
     """Render without starting the on-open background refresh (it would call the fake later,
     from another thread, and blur the per-send call count)."""
-    import translate
+    from ai import translate
     with monkeypatch.context() as m:
         m.setattr(translate, "schedule_listing_translation", lambda *a, **k: False)
         return S.get(token, lang)
 
 
 def _fake(monkeypatch, fail=False, delay=0.0):
-    import translate
+    from ai import translate
     fake = FakeAI(fail=fail, delay=delay)
     monkeypatch.setattr(translate, "_anthropic", fake)
     return fake
@@ -270,7 +270,7 @@ def test_d2_open_before_translation_done_shows_original_with_note(h, monkeypatch
 
 
 def test_d2_next_link_reuses_storage_not_ai(h, monkeypatch):
-    import translate
+    from ai import translate
     a, b = _two(h)
     fake = _fake(monkeypatch)
     _, _, started = _send([a, b], "ko")
@@ -286,7 +286,7 @@ def test_d2_next_link_reuses_storage_not_ai(h, monkeypatch):
 
 
 def test_d2_failed_translation_is_not_stored(h, monkeypatch):
-    import translate
+    from ai import translate
     from db import translations
     a, b = _two(h)
     fake = _fake(monkeypatch, fail=True)

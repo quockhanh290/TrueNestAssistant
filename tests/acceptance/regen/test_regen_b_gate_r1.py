@@ -149,7 +149,7 @@ CODE_FIELDS = ("property_type", "furnishing", "view", "balcony_direction", "amen
 def _codes(parsed):
     """Codes whose English label does not contain the code as a word (so a
     hit is the raw code, not an English label such as "EV allowed")."""
-    from listing_codes import label
+    from listings.listing_codes import label
     out = set()
     for field in CODE_FIELDS:
         value = parsed.get(field)
@@ -168,7 +168,7 @@ def test_ko_zh_ru_posts_never_carry_the_english_bedroom_code_or_raw_codes(h, bed
     design (test_regen_template.py:73); ko, zh and ru never do. Green today;
     guards the gap left by REGEN-A (gate checked it turns red when 2BR or a raw
     furnishing code is put back into a ko/zh/ru line)."""
-    from post_template import build_post
+    from listings.post_template import build_post
     uid = h.broker(56010 + bedrooms, tier="pro")
     _assert_leftover_rejected(h, uid)
     h.translator = lambda _text, lang: f"Translated {lang}"

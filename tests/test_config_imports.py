@@ -3,7 +3,7 @@ import pathlib
 import subprocess
 import sys
 
-import config
+from core import config
 from db.listing_rules import REQUIRED_LISTING_FIELDS
 
 

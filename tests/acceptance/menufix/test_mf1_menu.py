@@ -18,8 +18,8 @@ from telegram import MenuButtonWebApp
 from telegram.ext import CommandHandler
 
 import bot
-import config
-import feat_menu
+from core import config
+from account import feat_menu
 from mf_harness import OWNER, Harness
 
 # Khanh 10/11 item 1: exactly these six, this order.

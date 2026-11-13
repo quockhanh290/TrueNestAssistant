@@ -20,7 +20,7 @@ os.environ["LISTING_AI"] = "0"
 os.environ["BOT_DB_PATH"] = os.path.join(tempfile.mkdtemp(prefix="mc1_golden_"), "x.db")
 
 import golden_common as gc  # noqa: E402
-import locations  # noqa: E402
+from geo import locations  # noqa: E402
 
 TEMPLATES = ("{}", "phường {}", "quận {}", "căn hộ 2PN {} giá 10tr", "cho thuê nhà ở {}, Đà Nẵng",
              "gần {}", "apartment in {}", "{} hoặc Sơn Trà", "đường {} Hải Châu")

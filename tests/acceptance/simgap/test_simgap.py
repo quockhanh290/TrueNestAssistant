@@ -17,7 +17,7 @@ sys.path.insert(0, str(HERE.parent / "groupb"))
 from gb_harness import OWNER, Harness, buttons  # noqa: E402
 
 import db  # noqa: E402
-import listing_ai  # noqa: E402
+from ai import listing_ai  # noqa: E402
 
 ROOT = HERE.parents[2]
 
@@ -64,7 +64,7 @@ def test_real_unit_number_still_read():
 # --- V5 ----------------------------------------------------------------------
 
 def test_after_viewing_question_names_the_client(h):
-    import feat_remind_viewings
+    from reminders import feat_remind_viewings
     lid = h.listing()
     cid = h.client(name="Chị Lan Test")
     vid = h.viewing(cid, lid, client_name="Chị Lan Test")
@@ -74,7 +74,7 @@ def test_after_viewing_question_names_the_client(h):
 
 
 def test_after_viewing_question_without_name_says_khach(h):
-    import feat_remind_viewings
+    from reminders import feat_remind_viewings
     lid = h.listing()
     cid = h.client(name="Khách Thử 01")
     vid = h.viewing(cid, lid, client_name="")

@@ -13,14 +13,14 @@ import pytest
 
 import bot
 import db
-import feat_clients
-import feat_deals
-import feat_listings
-import feat_notify
-import feat_premium
-import feat_referral
-import feat_shares
-import feat_viewings
+from broker_clients import feat_clients
+from broker_clients import feat_deals
+from listings import feat_listings
+from reminders import feat_notify
+from account import feat_premium
+from account import feat_referral
+from broker_clients import feat_shares
+from broker_clients import feat_viewings
 from pron_harness import (
     Harness, KINDS, assert_no_wrong_address, bare, fake_post, plain, run, word_for,
     _NOT_ADDRESS_RE)

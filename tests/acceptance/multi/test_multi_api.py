@@ -176,7 +176,7 @@ def test_refusal_names_the_unusable_listing(h, what):
 
 # ---------------------------------------------------------------- A10 single source of the cap
 def test_cap_single_source(h, monkeypatch):
-    import feat_sendclient
+    from broker_clients import feat_sendclient
     from db import send_rules
     assert not hasattr(feat_sendclient, "MAX_PICK"), \
         "feat_sendclient.MAX_PICK duplicates the cap; read send_rules.SEND_MAX_LISTINGS"

@@ -14,13 +14,13 @@ SIDES = ["bot", "web"]
 
 def cancel_viewing(app, rw, side, vid):
     if side == "bot":
-        return prod("write_core").close_viewing(L, vid, "cancelled")["ok"]
+        return prod("listings.write_core").close_viewing(L, vid, "cancelled")["ok"]
     return app.call("POST", f"/api/viewing/{vid}/cancel", uid=L, token=BROKER_TOKEN, body={})[0] == 200
 
 
 def move_viewing(app, rw, side, vid, ts):
     if side == "bot":
-        return prod("write_core").reschedule_viewing(L, vid, ts, source="bot")["ok"]
+        return prod("listings.write_core").reschedule_viewing(L, vid, ts, source="bot")["ok"]
     return app.call("POST", f"/api/viewing/{vid}/reschedule", uid=L, token=BROKER_TOKEN, body={"scheduled_at": ts})[0] == 200
 
 
@@ -58,7 +58,7 @@ def test_a_move_ignores_the_one_hour_gap(app, rw):
     s = stage(app, rw)
     assert confirm(app, s.rid, L, SLOTS[0])[0] == 200
     assert confirm(app, s.rid, T, SLOTS[1])[0] == 200
-    moved = prod("write_core").reschedule_viewing(L, rw.intent(s.rid, L)["viewing_id"], SLOTS[1], source="bot")
+    moved = prod("listings.write_core").reschedule_viewing(L, rw.intent(s.rid, L)["viewing_id"], SLOTS[1], source="bot")
     assert moved["ok"] and rw.intent(s.rid, L)["slot_at"] == SLOTS[1]
 
 
@@ -79,13 +79,13 @@ def test_a_move_to_the_same_time_tells_nobody(app, rw):
 def test_a_viewing_closed_as_held_or_missed_changes_nothing_for_the_renter(app, rw, outcome):
     s = booked(app, rw)
     rw.at(1, 12)
-    assert prod("write_core").close_viewing(L, s.viewing_id, outcome)["ok"]
+    assert prod("listings.write_core").close_viewing(L, s.viewing_id, outcome)["ok"]
     assert rw.notices(s.rid, "notice:viewing_changed") == []
     assert rw.intent(s.rid, L)["status"] == "booked"
 
 
 def test_an_ordinary_viewing_behaves_as_before(app, rw):
-    wc = prod("write_core")
+    wc = prod("listings.write_core")
     rw.named_broker(L)
     lid = rw.home(L)
     client = rw.db.create_client(L, name="K", phone="0905000111")

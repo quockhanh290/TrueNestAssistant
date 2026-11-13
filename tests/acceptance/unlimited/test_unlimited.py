@@ -21,7 +21,7 @@ def path(tmp_path, monkeypatch):
     p = str(tmp_path / "unl.db")
     core.init_db(p)
     renter.migrate(p)
-    cfg = prod("config")
+    cfg = prod("core.config")
     monkeypatch.setattr(cfg, "DB_PATH", p)
     monkeypatch.setattr(cfg, "UNLIMITED_TELEGRAM_IDS", frozenset({ME}), raising=False)
     return p
@@ -51,29 +51,29 @@ def test_is_unlimited_reads_the_configured_list(path):
 def test_config_list_is_admin_plus_env(monkeypatch):
     monkeypatch.setenv("ADMIN_TELEGRAM_ID", "111")
     monkeypatch.setenv("UNLIMITED_TELEGRAM_IDS", " 222,333 ,")
-    cfg = importlib.reload(prod("config"))
+    cfg = importlib.reload(prod("core.config"))
     try:
         assert set(cfg.UNLIMITED_TELEGRAM_IDS) == {111, 222, 333}
     finally:
         monkeypatch.undo()
-        importlib.reload(prod("config"))
+        importlib.reload(prod("core.config"))
 
 
 def test_no_admin_means_no_zero_in_the_list(monkeypatch):
     monkeypatch.setenv("ADMIN_TELEGRAM_ID", "0")
     monkeypatch.setenv("UNLIMITED_TELEGRAM_IDS", "")
-    cfg = importlib.reload(prod("config"))
+    cfg = importlib.reload(prod("core.config"))
     try:
         assert 0 not in set(cfg.UNLIMITED_TELEGRAM_IDS)
     finally:
         monkeypatch.undo()
-        importlib.reload(prod("config"))
+        importlib.reload(prod("core.config"))
 
 
 # ---- 1. three requests in seven days -------------------------------------------------------------------------------
 
 def test_fourth_request_in_seven_days(path):
-    rules = prod("renter_rules")
+    rules = prod("renter.renter_rules")
     for uid in (ME, OTHER):
         for i in range(3):
             make(uid, path, now=NOW - 3600 * (i + 1), close=True)
@@ -87,7 +87,7 @@ def test_fourth_request_in_seven_days(path):
 # ---- 3. one open request at a time ---------------------------------------------------------------------------------
 
 def test_two_open_requests_at_once(path):
-    rules = prod("renter_rules")
+    rules = prod("renter.renter_rules")
     make(ME, path)
     make(OTHER, path)
     assert rules.start_gate(ME, NOW) == "ok"
@@ -115,7 +115,7 @@ def test_ordinary_renter_still_blocked_by_the_database(path):
 # ---- 2. three edits ------------------------------------------------------------------------------------------------
 
 def test_edits_never_run_out(path, monkeypatch):
-    rules = prod("renter_rules")
+    rules = prod("renter.renter_rules")
     monkeypatch.setattr(rules, "_match_state", lambda row, *a, **k: (3, 0, 0))
     base = {"status": "open", "expires_at": NOW + 86400}
     mine = rules.edit_status({**base, "renter_telegram_id": ME}, NOW)
@@ -127,7 +127,7 @@ def test_edits_never_run_out(path, monkeypatch):
 
 def test_edit_limit_text_says_unlimited(path, monkeypatch):
     """The edit screen must not tell the owner 'N edits left'."""
-    rules, text = prod("renter_rules"), prod("renter_text")
+    rules, text = prod("renter.renter_rules"), prod("renter.renter_text")
     monkeypatch.setattr(rules, "_match_state", lambda row, *a, **k: (2, 0, 0))
     mine = rules.edit_status({"status": "open", "expires_at": NOW + 86400, "renter_telegram_id": ME}, NOW)
     assert mine.get("unlimited") is True, "edit_status must say the account is unlimited so screens drop the count"
@@ -187,7 +187,7 @@ def test_broadcast_qualification_skipped(path, monkeypatch):
 @pytest.fixture
 def env(monkeypatch, tmp_path):
     e = Env(monkeypatch, str(tmp_path / "unlbot.db"))
-    monkeypatch.setattr(prod("config"), "UNLIMITED_TELEGRAM_IDS", frozenset({ME}), raising=False)
+    monkeypatch.setattr(prod("core.config"), "UNLIMITED_TELEGRAM_IDS", frozenset({ME}), raising=False)
     return e
 
 

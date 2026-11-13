@@ -114,7 +114,7 @@ class Http:
 class RWorld(_BWorld):
     def __init__(self, mp, path):
         super().__init__(mp, path)
-        self.rules = prod("renter_rules")
+        self.rules = prod("renter.renter_rules")
 
     # ---- requests -------------------------------------------------------------------------------------
     def request(self, fields=None, tg=RENTER_TG, lang="vi", bridge=True, raw_fields=None, bot=None):
@@ -132,11 +132,11 @@ class RWorld(_BWorld):
         return rid
 
     def edit(self, tg, rid, changes):
-        fn = need("renter_rules", "edit_request")
+        fn = need("renter.renter_rules", "edit_request")
         return fn(tg, rid, changes, self.clock.t)
 
     def status(self, rid):
-        fn = need("renter_rules", "edit_status")
+        fn = need("renter.renter_rules", "edit_status")
         return fn(self.rr(rid), self.clock.t)
 
     def window(self, mr, seconds=301):

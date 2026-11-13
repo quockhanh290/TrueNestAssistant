@@ -3,15 +3,15 @@ import asyncio
 
 import pytest
 
-import config
+from core import config
 import db
 import db.matching as matching
 import db.send_rules as send_rules
-import feat_intake
-import feat_listings
-import listing_photos
-import photo_rules
-from utils import _addphoto_pending
+from intake import feat_intake
+from listings import feat_listings
+from media import listing_photos
+from media import photo_rules
+from core.utils import _addphoto_pending
 
 
 class _Bot:

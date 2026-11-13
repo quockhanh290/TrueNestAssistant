@@ -41,7 +41,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "webapp"))
 sys.path.insert(0, str(ROOT / "tests"))
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 import share  # noqa: E402
 import share_text  # noqa: E402

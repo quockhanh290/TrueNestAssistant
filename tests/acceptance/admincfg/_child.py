@@ -14,7 +14,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 assert "broker_bot.db" not in os.environ.get("BOT_DB_PATH", "broker_bot.db"), "refusing to run without a temp DB"
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 
 action, key, raw = sys.argv[1], sys.argv[2], sys.argv[3]
 from db import settings  # noqa: E402

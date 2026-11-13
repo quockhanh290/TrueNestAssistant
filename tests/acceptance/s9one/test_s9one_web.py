@@ -142,7 +142,7 @@ def test_a_stranger_cannot_finish(app, rw):
 # ---- texts ----------------------------------------------------------------------------------------------------------
 
 def test_the_done_label_exists_in_five_languages():
-    import renter_text
+    from renter import renter_text
     assert "debrief_finish" in renter_text.DEBRIEF_KINDS
     for lang in ("vi", "en", "ru", "zh", "ko"):
         value = renter_text._TEXT[lang].get("debrief_finish")

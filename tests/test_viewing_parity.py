@@ -13,13 +13,13 @@ import time
 import pytest
 
 import bot
-import config
+from core import config
 import db
 import db.brokers
 import db.viewings as viewing_rules
-import feat_viewings
-import hints
-import write_core
+from broker_clients import feat_viewings
+from core import hints
+from listings import write_core
 from db import vntime
 from parity_helpers import bot_call, snapshot, web_call
 

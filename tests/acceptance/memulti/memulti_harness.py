@@ -46,7 +46,7 @@ NHS = [{"name": "Ngũ Hành Sơn", "district": "Ngũ Hành Sơn", "ward": None}]
 @pytest.fixture(autouse=True)
 def unlimited(monkeypatch):
     """The two test accounts may hold several live requests (owner 04/11); everyone else still holds one."""
-    import config
+    from core import config
     monkeypatch.setattr(config, "UNLIMITED_TELEGRAM_IDS",
                         frozenset(set(config.UNLIMITED_TELEGRAM_IDS) | {RENTER_TG, OTHER_TG}), raising=False)
 

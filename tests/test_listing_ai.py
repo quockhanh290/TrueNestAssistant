@@ -1,4 +1,4 @@
-import listing_ai
+from ai import listing_ai
 
 
 def test_ai_fields_are_limited_to_round_two_fields(monkeypatch):

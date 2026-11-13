@@ -9,7 +9,7 @@ import sqlite3
 import uuid
 from contextlib import closing
 
-import config
+from core import config
 import db
 from deal30_harness import (OWNER, RENTER_NAME, RENTER_TG, at, fee_on, h, need, prod, record,  # noqa: F401
                             renter_rows, set_clock, truenest_renter)
@@ -33,7 +33,7 @@ def _report_closed(h, tn, lid, outcome="closed"):
 
 def _due(h, now):
     set_clock(h, now)
-    return need("renter_notify", "outbox_batch")(now.timestamp())
+    return need("renter.renter_notify", "outbox_batch")(now.timestamp())
 
 
 def _due_kinds(h, now):
@@ -42,7 +42,7 @@ def _due_kinds(h, now):
 
 
 def test_question_is_neutral_in_all_languages():
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     for kind in ("deal_check_ask", "deal_check_deposited", "deal_check_negotiating", "deal_check_not_renting",
                  "deal_check_thanks"):
         assert kind in rt.KINDS, f"renter_text kind {kind} missing"
@@ -124,14 +124,14 @@ def test_renter_is_asked_once_and_the_answer_never_changes_the_deal(h):
     _report_closed(h, tn, lid, outcome="closing")              # broker changes the answer: no second question
     assert len(renter_rows(KIND)) == 1
     _r, deal = record(h, client_id=tn["client_id"], listing_id=lid)
-    need("renter_deal_check", "record_answer")(RENTER_TG, tn["request_id"], lid, "not_renting")
-    assert need("renter_deal_check", "answers")(tn["request_id"]) == {lid: "not_renting"}
+    need("renter.renter_deal_check", "record_answer")(RENTER_TG, tn["request_id"], lid, "not_renting")
+    assert need("renter.renter_deal_check", "answers")(tn["request_id"]) == {lid: "not_renting"}
     after = db.get_deal(deal["id"])
     assert (after.get("source"), int(after.get("fee_vnd") or 0)) == ("truenest", 3_000_000), after
     assert db.has_unpaid_debt(OWNER) is True
     # another renter cannot answer for this request
     try:
-        need("renter_deal_check", "record_answer")(88009999, tn["request_id"], lid, "deposited")
+        need("renter.renter_deal_check", "record_answer")(88009999, tn["request_id"], lid, "deposited")
     except (LookupError, PermissionError, ValueError):
         pass
-    assert need("renter_deal_check", "answers")(tn["request_id"]) == {lid: "not_renting"}
+    assert need("renter.renter_deal_check", "answers")(tn["request_id"]) == {lid: "not_renting"}

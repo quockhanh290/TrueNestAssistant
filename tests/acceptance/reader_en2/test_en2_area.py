@@ -37,7 +37,7 @@ import os
 
 import pytest
 
-import locations
+from geo import locations
 from en2_harness import OWNER, Harness, row_areas
 
 

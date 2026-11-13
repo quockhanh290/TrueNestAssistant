@@ -25,7 +25,7 @@ FRAME = 844
 def _say(key, lang):
     """renter_text.get, a missing key is a red assertion (G1), not a KeyError."""
     try:
-        return prod("renter_text").get(key, lang)
+        return prod("renter.renter_text").get(key, lang)
     except KeyError:
         raise AssertionError(f"renter_text has no {key} ({lang})") from None
 
@@ -176,7 +176,7 @@ def test_c4_glance_and_the_first_price_are_in_the_first_frame_above_the_bar(app,
 
 
 def test_c4_glance_labels_exist_in_five_languages():
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     assert _say("offer_glance_cheapest", "en") == "Cheapest" and _say("offer_glance_best_fit", "en") == "Best fit"
     assert _say("offer_glance_cheapest", "vi") == "Rẻ nhất" and _say("offer_glance_best_fit", "vi") == "Hợp nhất"
     for key in ("offer_glance_cheapest", "offer_glance_best_fit"):
@@ -378,7 +378,7 @@ def test_qb_skipping_down_to_one_home_shows_the_state_two_homes_show_the_cards(a
 def test_qb_texts_exist_in_five_languages():
     assert _say("offer_compare_empty_title", "en") == "Nothing to compare yet"
     assert _say("offer_compare_empty_title", "vi") == "Chưa có gì để so sánh"
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     for key in ("offer_compare_empty_title", "offer_compare_empty_body", "offer_compare_back"):
         values = {lang: _say(key, lang) for lang in ("en", "vi", "ru", "zh", "ko")}
         assert all(v and v != key for v in values.values()), values

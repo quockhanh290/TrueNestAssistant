@@ -3,7 +3,7 @@ import time
 from unittest.mock import patch
 
 import db
-import config
+from core import config
 from test_backend_hardening import A, B, HTTPCase, snapshot
 
 

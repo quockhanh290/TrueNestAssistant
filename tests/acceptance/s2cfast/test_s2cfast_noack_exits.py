@@ -19,7 +19,7 @@ only, no literal texts.
 import pytest
 
 import db
-import feat_sendclient
+from broker_clients import feat_sendclient
 from s2c_harness import Harness
 
 A, B = 83111, 83112

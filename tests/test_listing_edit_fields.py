@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import config
+from core import config
 import db
 import db.listing_rules as rules
 from parity_helpers import web_call

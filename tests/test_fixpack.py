@@ -77,7 +77,7 @@ def test_today_canxem_line_unchosen_address_is_ban(h):
 def test_today_canxem_line_bot_equals_web(h):
     """RED on 355b811 (address part): the bot /menu 'Hôm nay' and GET /api/today show the same
     canxem line, and with 'anh' chosen both say 'anh'."""
-    import feat_menu
+    from account import feat_menu
     db.update_broker(OWNER, pronoun="anh")
     _hold_one(h)
     status, body = h.web("GET", "/api/today")
@@ -142,7 +142,7 @@ def _buttons(markup):
 
 def _ask(h, ctx, old_id, draft_id):
     """The bot's real duplicate question (feat_intake._ask_duplicate_confirm), no timers."""
-    import feat_intake
+    from intake import feat_intake
     old = dict(db.get_listing(old_id))
     old["record_kind"] = "listing"
 
@@ -170,7 +170,7 @@ def _status(token):
 def test_keyboard_save_button_carries_the_token():
     """RED on 355b811: feat_intake._duplicate_keyboard sends 'dup:save' without the token
     (feat_intake.py:2751), unlike the update buttons and send_duplicate_notice (dup:save:<token>)."""
-    import feat_intake
+    from intake import feat_intake
     kb = feat_intake._duplicate_keyboard({"token": "tok123abc456"}, [{"id": "L1"}])
     save = [b for b in _buttons(kb) if "tao tin moi" in fold(b.text)]
     assert save, [b.text for b in _buttons(kb)]
@@ -214,7 +214,7 @@ def test_saved_listing_notice_records_its_message(h):
     """RED on 355b811: the after-save duplicate notice (feat_intake.send_duplicate_notice, the
     durable successor of imgdup, same table) keeps no message id. chat_id stays NULL
     (is_notice_hold depends on it); the notice goes to the broker's own chat."""
-    import feat_intake
+    from intake import feat_intake
     bot = EditBot()
     old = h.listing()
     new = h.listing(price_vnd=12_500_000)
@@ -235,7 +235,7 @@ def _web_then_outbox(h, action, body=None):
                         ({"old_id": old} if action == "update" else {}))
     assert status == 200 and out.get("ok") is True, (status, out)
     assert _status(token) != "open"
-    import feat_match
+    from broker_clients import feat_match
     asyncio.run(feat_match.process_outbox_notifications(_ctx(bot), _release_expired=False))
     return bot, sent
 
@@ -277,7 +277,7 @@ def test_bot_answer_adds_no_outbox_edit(h):
     token, sent = _ask(h, ctx, old, h.listing(status="draft", price_vnd=12_500_000))
     h.tap(OWNER, f"dup:update:{token}:{old}")
     assert _status(token) != "open"
-    import feat_match
+    from broker_clients import feat_match
     asyncio.run(feat_match.process_outbox_notifications(_ctx(bot), _release_expired=False))
     key = (sent["chat_id"], sent["message_id"])
     assert [e for e in bot.edits if (e["chat_id"], e["message_id"]) == key] == []
@@ -337,7 +337,7 @@ NHA_N = re.compile(r"^\s*nha\s+\d+\s*$")
 
 
 def _parse(text, photos=0):
-    import parser
+    from intake import parser
     return parser.parse_listing(text, photo_count=photos)["fields"]
 
 
@@ -389,7 +389,7 @@ def test_rid_other_posts_unchanged(h, case):
 # =============================================================== owner decisions 09/11 (spec "Quyết định")
 def _ask_and_remind(h, bot):
     """The first question plus the bot's own 10-minute reminder (feat_intake._dup_check_timeout)."""
-    import feat_intake
+    from intake import feat_intake
     ctx = _ctx(bot)
     old = h.listing()
     draft = h.listing(status="draft", price_vnd=12_500_000)
@@ -409,7 +409,7 @@ def test_decision1_web_answer_closes_question_and_reminder(h):
     token, _old, first, reminder = _ask_and_remind(h, bot)
     status, out = h.act("dup", token, "new")
     assert status == 200 and out.get("ok") is True, (status, out)
-    import feat_match
+    from broker_clients import feat_match
     asyncio.run(feat_match.process_outbox_notifications(_ctx(bot), _release_expired=False))
     for sent in (first, reminder):
         key = (sent["chat_id"], sent["message_id"])
@@ -451,7 +451,7 @@ def test_decision2_tap_on_overdue_question_edits_that_message(h):
 
 
 def _notice_on_draft(h):
-    import feat_intake
+    from intake import feat_intake
     bot = EditBot()
     old = h.listing(status="draft")
     new = h.listing(price_vnd=12_500_000)
@@ -471,6 +471,6 @@ def test_decision3_notice_line_uses_the_chosen_button_words(h, action, needle):
     bot, token, old, sent = _notice_on_draft(h)
     status, out = h.act("dup", token, action, {"old_id": old} if action == "update" else {})
     assert status == 200 and out.get("ok") is True, (status, out)
-    import feat_match
+    from broker_clients import feat_match
     asyncio.run(feat_match.process_outbox_notifications(_ctx(bot), _release_expired=False))
     _assert_closed_message(bot, sent, "app", needle)

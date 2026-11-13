@@ -34,7 +34,7 @@ def test_the_names_come_from_one_shared_server_function(app, rw):
     """The page and any bot step read the same function (R24); the web answer must equal it."""
     rid, _, _ = rw.scene()
     pick_homes(app, rid, L, T)
-    fn = need("renter_schedule", "share_brokers")
+    fn = need("renter.renter_schedule", "share_brokers")
     names = fn(rid)
     assert names == sorted([NAMES[L], NAMES[T]])
     assert app.call("GET", SCHED + rid, uid=RENTER_TG)[1]["share_with"] == names
@@ -47,7 +47,7 @@ def test_the_names_do_not_change_after_hours_are_sent(app, rw):
 
 def test_the_bot_has_no_send_hours_step_so_it_needs_no_sentence(app, rw):
     """Bot = web check: the bot only opens the web page (a web_app button), it never collects hours itself."""
-    outbox = prod("feat_renter_outbox")
+    outbox = prod("renter.feat_renter_outbox")
     kinds = [name for name in dir(outbox) if "availab" in name.lower() or "send_hours" in name.lower()]
     assert kinds == [], f"the bot grew a send-hours step ({kinds}): it then needs the same sentence from share_brokers"
 
@@ -86,7 +86,7 @@ def _my(tg=RENTER_TG):
     msg = _Msg()
     upd = types.SimpleNamespace(effective_chat=types.SimpleNamespace(type="private"),
                                 effective_user=types.SimpleNamespace(id=tg, language_code="vi"), effective_message=msg)
-    run(prod("feat_renter").on_my(upd, types.SimpleNamespace(user_data={}, bot=None)))
+    run(prod("renter.feat_renter").on_my(upd, types.SimpleNamespace(user_data={}, bot=None)))
     assert len(msg.sent) == 1
     return [b for row in msg.sent[0][1].inline_keyboard for b in row]
 
@@ -98,11 +98,11 @@ def test_my_and_start_open_the_list_once_hours_were_sent(app, rw, handler):
     upd = types.SimpleNamespace(effective_chat=types.SimpleNamespace(type="private"),
                                 effective_user=types.SimpleNamespace(id=RENTER_TG, language_code="vi"),
                                 effective_message=msg)
-    run(getattr(prod("feat_renter"), handler)(upd, types.SimpleNamespace(user_data={}, bot=None)))
+    run(getattr(prod("renter.feat_renter"), handler)(upd, types.SimpleNamespace(user_data={}, bot=None)))
     buttons = [b for row in msg.sent[0][1].inline_keyboard for b in row]
     ours = [b for b in buttons if getattr(b, "web_app", None) and "/v2/contacts/" in b.web_app.url]
     assert len(ours) == 1 and s.rid in ours[0].web_app.url
-    assert ours[0].text == prod("renter_text").get("btn_contacts", "vi")
+    assert ours[0].text == prod("renter.renter_text").get("btn_contacts", "vi")
 
 
 def test_my_has_no_list_button_before_hours_are_sent(app, rw):

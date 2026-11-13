@@ -2,7 +2,7 @@
 import logging
 from pathlib import Path
 
-import photos
+from media import photos
 
 
 PUBLIC_BASE = "https://pub-78af535002834bdab20a530e0a35cf9d.r2.dev"

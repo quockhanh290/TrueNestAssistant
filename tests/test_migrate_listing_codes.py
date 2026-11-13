@@ -160,7 +160,7 @@ def test_apply_only_approved_text_rows_and_idempotent(tmp_path):
 def test_text_hits_are_never_silently_skipped(monkeypatch):
     """Every ordinary match_field hit for an empty field becomes a proposal."""
     sys.path.insert(0, str(ROOT / "scripts")); import migrate_listing_codes
-    from listing_codes import match_field
+    from listings.listing_codes import match_field
     fixture = {
         "amenities": "pool and gym", "furnishing": "Fully furnished",
         "pet_policy": "pets allowed", "lease_type": "short-term rental",

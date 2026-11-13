@@ -39,13 +39,13 @@ GOLDEN = Path(__file__).resolve().parent / "golden_vi_en_main_d6936a2.json"
 if str(WEBAPP) not in sys.path:
     sys.path.insert(0, str(WEBAPP))
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 import bot  # noqa: E402
-import feat_intake  # noqa: E402
-import feat_write  # noqa: E402
-import translate  # noqa: E402
-import utils  # noqa: E402
+from intake import feat_intake  # noqa: E402
+from listings import feat_write  # noqa: E402
+from ai import translate  # noqa: E402
+from core import utils  # noqa: E402
 
 KZR = ("ko", "zh", "ru")
 # Groups whose labels a post prints (post_template.build_post, the lab()
@@ -328,7 +328,7 @@ class Harness:
     def broker(self, uid):
         db.get_or_create_broker(uid, f"user{uid}", f"User {uid}")
         db.update_broker(uid, pronoun="anh")
-        import hints as _hints
+        from core import hints as _hints
         for key in _hints.HINTS:
             db.mark_hint_seen(uid, key)
         db.set_tier(uid, "pro", days=30)

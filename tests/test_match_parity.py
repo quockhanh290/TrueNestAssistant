@@ -15,12 +15,12 @@ from contextlib import closing
 
 import pytest
 
-import config
+from core import config
 import db
 import db.matching as matching
-import feat_clients
-import feat_match
-import feat_sendclient
+from broker_clients import feat_clients
+from broker_clients import feat_match
+from broker_clients import feat_sendclient
 from db.core import connect
 from parity_helpers import web_call
 

@@ -64,7 +64,7 @@ def test_english_post_over_the_daily_cap_is_cap(world, monkeypatch):
 
 
 def test_english_post_ai_failure_is_ai_failed_and_recorded(world, monkeypatch):
-    import desc_ai
+    from ai import desc_ai
     monkeypatch.setattr(desc_ai, "call_model", lambda source, known, *a, **k: None)
     out = world.draft(RAW_EN)
     assert out["ok"] is False and out["kind"] == "ai_failed", out

@@ -77,7 +77,7 @@ def test_an_old_row_that_stored_3_or_10_brokers_still_holds_exactly_five(w, stor
 
 # ---------------------------------------------------------------- L7 only the owner, also when full
 def test_only_the_owner_can_ask_for_more_even_when_the_round_is_full(w):
-    request_more = need("renter_rules", "request_more")
+    request_more = need("renter.renter_rules", "request_more")
     post_more = need("webapp.api_renter", "post_more")
     rid, mr, _bot = _fill_five(w, extra=[(SIX[5], 50)])
     stranger = RENTER_TG + 1

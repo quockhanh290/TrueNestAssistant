@@ -5,7 +5,7 @@ import sqlite3
 import pytest
 
 import db
-from listing_photos import (add_entry, delete_entry, legacy_columns, list_entries,
+from media.listing_photos import (add_entry, delete_entry, legacy_columns, list_entries,
                             normalize_entries, photo_count, set_web_url,
                             telegram_media, web_url)
 

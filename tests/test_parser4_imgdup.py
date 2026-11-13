@@ -26,7 +26,7 @@ def h(monkeypatch, tmp_path):
 
 def _question(h):
     """The bot's real old-style question, backed by a durable hold; returns (bot, hold, sent)."""
-    import feat_intake
+    from intake import feat_intake
     old = h.listing()
     new = h.listing(price_vnd=12_500_000)
     hold = db.create_duplicate_hold(OWNER, new, "listing", [old])
@@ -54,7 +54,7 @@ def test_b1_answered_question_loses_buttons_and_says_what_was_chosen(h):
 
 
 def test_b1_update_answer_uses_the_button_words(h, monkeypatch):
-    import feat_intake
+    from intake import feat_intake
 
     async def no_hashes(_ids):
         return {}
@@ -82,7 +82,7 @@ def test_b2_question_is_recorded_and_closed_on_expiry(h):
 
 def test_b2_question_closed_elsewhere_is_closed_in_chat(h):
     """Mini app answered it: the outbox note takes the buttons off the old-style message too."""
-    import feat_match
+    from broker_clients import feat_match
     bot, hold, sent = _question(h)
     db.queue_notification("dup_question_closed", payload={
         "broker_id": OWNER, "token": hold["token"], "note": "Đã xử lý trên app: Vẫn giữ tin mới"})

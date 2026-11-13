@@ -109,7 +109,7 @@ class Tapper:
         msg = FakeMessage(self, chat, user, text="old")
         ctx = types.SimpleNamespace(bot=FakeBot(self), user_data={}, chat_data={}, application=None, args=[])
         start = len(self.out)
-        asyncio.run(prod("feat_renter").on_callback(FakeUpdate(user, chat, query=FakeQuery(self, data, user, msg)), ctx))
+        asyncio.run(prod("renter.feat_renter").on_callback(FakeUpdate(user, chat, query=FakeQuery(self, data, user, msg)), ctx))
         return self.out[start:]
 
     def my(self, uid=RENTER_TG, code="vi"):
@@ -117,7 +117,7 @@ class Tapper:
         user, chat = FakeUser(uid, code), FakeChat(uid)
         ctx = types.SimpleNamespace(bot=FakeBot(self), user_data={}, chat_data={}, application=None, args=[])
         start = len(self.out)
-        asyncio.run(prod("feat_renter").on_my(FakeUpdate(user, chat, message=FakeMessage(self, chat, user, text="/my")), ctx))
+        asyncio.run(prod("renter.feat_renter").on_my(FakeUpdate(user, chat, message=FakeMessage(self, chat, user, text="/my")), ctx))
         return self.out[start:]
 
 

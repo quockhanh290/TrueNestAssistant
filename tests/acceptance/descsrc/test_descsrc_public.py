@@ -42,7 +42,7 @@ def test_regenerated_post_follows_the_rule(world):
 
 def test_auto_post_at_submit_leaves_out_unconfirmed(world):
     """write_core.submit_listing saves a vi post on submit (write_core.py:141-146)."""
-    import write_core
+    from listings import write_core
     lid = world.listing(description=LEGACY, status="draft")
     res = write_core.submit_listing(BROKER, lid, source="bot", duplicate_action="new")
     assert res["kind"] == "submitted", res
@@ -71,7 +71,7 @@ def test_unconfirmed_text_is_never_a_translation_source(world):
 
 @pytest.mark.parametrize("lang", ["vi", "en", "ko"])
 def test_public_render_drops_unconfirmed_for_every_language(world, lang):
-    import translate
+    from ai import translate
     lid = legacy(world)
     out = translate.listing_for_public_render(get(world, lid), lang, schedule_missing=False)
     assert LEGACY not in str((out.get("parsed") or {}).get("description") or "")

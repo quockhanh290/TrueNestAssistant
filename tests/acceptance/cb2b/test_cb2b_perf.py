@@ -44,7 +44,7 @@ def _scan_busy(pw, mp):
     """G1: one real tick with no heartbeat, so only the tick's own callbacks are timed."""
     from db import matching
     if "busy" not in _result:
-        tick = need("feat_renter_dispatch", "dispatch_tick")
+        tick = need("renter.feat_renter_dispatch", "dispatch_tick")
         rid = pw.queue_renter(FIELDS, tg=RENTER_TG + 900)
         ctx = make_ctx(pw.bot())
         real, threads, loop_thread = matching.responder_candidates, [], []
@@ -69,7 +69,7 @@ def _scan_busy(pw, mp):
 def _scan_stall(pw):
     """G2: a second request scanned with the heartbeat running."""
     if "stall" not in _result:
-        tick = need("feat_renter_dispatch", "dispatch_tick")
+        tick = need("renter.feat_renter_dispatch", "dispatch_tick")
         rid = pw.queue_renter(FIELDS, tg=RENTER_TG + 901)
         ctx = make_ctx(pw.bot())
         _result.update(measure_loop(lambda: tick(ctx)))

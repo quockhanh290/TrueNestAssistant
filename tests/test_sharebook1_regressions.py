@@ -25,7 +25,7 @@ def _body(date=_BOOKING_DATE, note="s\u00e1ng th\u1ee9 6, chi\u1ec1u 3h", listin
 
 @pytest.fixture(autouse=True)
 def fresh_share_db(monkeypatch, tmp_path):
-    import config
+    from core import config
     import db
     path = str(tmp_path / "sharebook1.db")
     monkeypatch.setattr(config, "DB_PATH", path)
@@ -227,8 +227,8 @@ def test_legacy_viewing_note_is_sanitized_only_when_read(monkeypatch, tmp_path):
 
 def test_legacy_label_without_listing_table_falls_back_to_canonical_name_and_notifies(
         monkeypatch, tmp_path):
-    import config
-    import feat_notify
+    from core import config
+    from reminders import feat_notify
     path = str(tmp_path / "empty-label.db")
     sqlite3.connect(path).close()
     monkeypatch.setattr(config, "DB_PATH", path)
@@ -300,7 +300,7 @@ def test_legacy_outbox_payload_gets_short_listing_label(monkeypatch):
 
 
 def test_manual_notify_merge_handles_new_and_legacy_payloads(monkeypatch):
-    import feat_notify
+    from reminders import feat_notify
     from db import viewings
     sent = AsyncMock()
     ctx = SimpleNamespace(bot=SimpleNamespace(send_message=sent))

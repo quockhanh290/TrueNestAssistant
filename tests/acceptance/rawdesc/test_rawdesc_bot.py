@@ -16,7 +16,7 @@ LABEL = "Viết lại từ tin gốc"
 
 
 def prompt(w, lid, uid=BROKER):
-    import feat_listings
+    from listings import feat_listings
     q = Query(uid, f"editfield:{lid}:description:0:s:a")
     ctx = SimpleNamespace(user_data={})
     asyncio.run(feat_listings._prompt_edit_field(q, lid, "description", "0", "s:a", ctx))
@@ -24,7 +24,7 @@ def prompt(w, lid, uid=BROKER):
 
 
 def press(w, data, uid=BROKER):
-    import feat_write
+    from listings import feat_write
     q = Query(uid, data)
     ctx = SimpleNamespace(user_data={})
     handler = (feat_write.on_post_use_as_description_confirm if data.startswith("postdescok:")
@@ -125,7 +125,7 @@ def test_tap_confirm_twice_never_duplicates_text(world):
 
 def test_post_edit_screen_has_no_use_as_description_button(world):
     """Owner 08/11: remove "Dùng làm mô tả căn" (feat_write.py:639-644 on main)."""
-    import feat_write
+    from listings import feat_write
     from db import listing_rules
     lid = world.listing(description="")
     assert listing_rules.generate_post_for(BROKER, lid, "vi")["ok"]

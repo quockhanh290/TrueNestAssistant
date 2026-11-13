@@ -13,7 +13,7 @@ NOW = dt.datetime(2026, 11, 10, 9, 0).timestamp()
 
 
 def renter(text):
-    import renter_rules
+    from renter import renter_rules
     return renter_rules.read_request(text, NOW)["parsed"].get("max_price")
 
 

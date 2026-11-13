@@ -24,7 +24,7 @@ KINDS = ("debrief_note_or_request_ask", "debrief_note_or_request_save", "debrief
 
 
 def _label(kind):
-    import renter_text
+    from renter import renter_text
     return renter_text.get(kind, "vi")
 
 
@@ -50,14 +50,14 @@ def _no_ai(monkeypatch):
     ("", False),
 ])
 def test_4a_shared_rule(text, expected):
-    import renter_debrief
+    from renter import renter_debrief
     assert renter_debrief.looks_like_new_request(text, NOW) is expected, (text, expected)
 
 
 def test_4a_rule_uses_the_request_reader(monkeypatch):
     """Same reader as the request flow: change what renter_rules.read_request finds and the verdict follows."""
-    import renter_debrief
-    import renter_rules
+    from renter import renter_debrief
+    from renter import renter_rules
     monkeypatch.setattr(renter_rules, "read_request",
                         lambda text, now: {"parsed": {"max_price": 9e6, "district": "Hải Châu"}, "clean_text": text})
     assert renter_debrief.looks_like_new_request(NOTE, NOW) is True
@@ -95,7 +95,7 @@ def test_4d_new_request_goes_the_request_way(app, rw):
 
 
 def test_4e_no_ai_call_to_decide(app, rw, monkeypatch):
-    import demand_ai
+    from ai import demand_ai
     calls = []
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
     monkeypatch.setattr(demand_ai, "read_demand", lambda *a, **k: calls.append(a) or {})
@@ -106,7 +106,7 @@ def test_4e_no_ai_call_to_decide(app, rw, monkeypatch):
 
 
 def test_4f_texts_in_five_languages():
-    import renter_text
+    from renter import renter_text
     for kind in KINDS:
         en = renter_text.get(kind, "en")
         assert en.strip(), kind

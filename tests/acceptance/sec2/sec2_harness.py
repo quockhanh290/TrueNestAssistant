@@ -50,7 +50,7 @@ def need(module, attr=None):
 # ---- section A world ---------------------------------------------------------------------------------------
 @pytest.fixture
 def lai(world, monkeypatch):
-    import listing_ai
+    from ai import listing_ai
     from db import settings
     monkeypatch.setenv("LISTING_AI", "1")
     settings._invalidate(world.path)
@@ -64,7 +64,7 @@ def lai(world, monkeypatch):
 
     def no_parser():
         """The rule parser reads nothing, so a field in the result can only come from the AI."""
-        import parser as rule_parser
+        from intake import parser as rule_parser
         monkeypatch.setattr(rule_parser, "parse_listing",
                             lambda text, photo_count=0, **k: {"fields": {}, "confidence": {}, "missing": []})
     world.no_parser = no_parser

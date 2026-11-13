@@ -152,7 +152,7 @@ def test_cleaner_with_messaging_ids_is_idempotent(sec):
 
 # ---- customer paths ---------------------------------------------------------------------------------------
 def test_share_page_vi_drops_messaging_ids_and_keeps_codes(sec, monkeypatch):
-    import translate
+    from ai import translate
     from sec1b_harness import PARSED_FULL
     monkeypatch.setattr(translate, "_translation_enabled", lambda path=None: True)
     parsed = dict(PARSED_FULL, highlights=["Ban công rộng", "WeChat: lisa_dn88", "Mã căn 123456789"],
@@ -168,7 +168,7 @@ def test_share_page_vi_drops_messaging_ids_and_keeps_codes(sec, monkeypatch):
 
 
 def test_share_page_cleans_a_stored_translation_with_a_messaging_id(sec, monkeypatch):
-    import translate
+    from ai import translate
     from db import translations
     monkeypatch.setattr(translate, "_translation_enabled", lambda path=None: True)
     lid = confirmed(sec, f"{HEAD}\n{TAIL}")

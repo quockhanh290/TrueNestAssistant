@@ -15,7 +15,7 @@ if ROOT not in sys.path:
 
 from telegram.error import RetryAfter  # noqa: E402
 
-import tg_rate_limit  # noqa: E402
+from tgkit import tg_rate_limit  # noqa: E402
 
 
 class Pacing(unittest.IsolatedAsyncioTestCase):

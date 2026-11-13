@@ -28,7 +28,7 @@ class Waiting:
     """A renter who just chose a verdict and tapped "Gõ thêm ghi chú"."""
 
     def __init__(self, app, rw):
-        import renter_text
+        from renter import renter_text
         self.s = booked_two(app, rw)
         sess = Session(app, rw, self.s)
         sess.open_ask()
@@ -51,7 +51,7 @@ class Waiting:
 
 
 def _saved_text():
-    import renter_text
+    from renter import renter_text
     return renter_text.get("debrief_note_saved", "vi")
 
 
@@ -177,7 +177,7 @@ def test_2h_phone_only_is_not_a_note(app, rw):
 
 def test_2i_shared_record_strips_phones_for_the_web_too(app, rw):
     """bot = web: the phone rule lives in renter_debrief.record, which the web note endpoint also calls."""
-    import renter_debrief
+    from renter import renter_debrief
     from db import vntime
     w = Waiting(app, rw)
     parts = w.note_data.split(":")                     # rb:dm:<request tail>:<home>

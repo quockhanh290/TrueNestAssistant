@@ -5,10 +5,10 @@ from types import SimpleNamespace
 import pytest
 
 import db
-import feat_intake
-import feat_listings
-import parser
-import write_core
+from intake import feat_intake
+from listings import feat_listings
+from intake import parser
+from listings import write_core
 
 
 def _update(uid):

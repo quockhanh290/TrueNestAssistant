@@ -5,11 +5,11 @@ import tempfile
 from unittest.mock import patch
 
 import pytest
-import config
+from core import config
 import db
 import db.listing_rules as listing_rules
-import feat_intake
-import write_core
+from intake import feat_intake
+from listings import write_core
 from test_flows import LinhFlowTest
 from webapp import api
 

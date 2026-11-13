@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from listing_codes import CODE_TABLE, match_field
-from listing_codes import landmark_of
+from listings.listing_codes import CODE_TABLE, match_field
+from listings.listing_codes import landmark_of
 
 
 def _codes(field, text):
@@ -247,13 +247,13 @@ def test_combined_water_and_service_fee_is_per_person(text):
 
 
 def test_availability_uncertain_is_not_vacant_now():
-    from listing_codes import availability
+    from listings.listing_codes import availability
     assert availability({}, "uncertain", today="2026-10-19") == {
         "state": "unknown", "label": "Chưa rõ ngày trống", "ok": False}
 
 
 def test_availability_labels_are_human_dates_and_follow_status_rules():
-    from listing_codes import availability
+    from listings.listing_codes import availability
     today = "2026-10-19"
     assert availability({}, "submitted", today=today) == {
         "state": "now", "label": "Trống ngay", "ok": True}

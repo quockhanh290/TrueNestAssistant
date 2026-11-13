@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import parser as listing_parser
+from intake import parser as listing_parser
 from db import money
 
 
@@ -25,7 +25,7 @@ def test_dash_that_is_not_a_minus_is_not_negative(text):
 
 
 def _run_refusal(monkeypatch, reason):
-    import feat_intake
+    from intake import feat_intake
     calls, sent = [], []
 
     def strike(uid, event):

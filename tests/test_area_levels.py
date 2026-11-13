@@ -5,9 +5,9 @@ import asyncio
 
 import pytest
 
-import config
+from core import config
 import db
-import locations
+from geo import locations
 from db import matching
 from parity_helpers import bot_call, web_call
 
@@ -99,7 +99,7 @@ def test_bot_and_web_store_the_same_area_for_the_same_text(monkeypatch):
     """Real bot intake and HTTP API both route their fields through db writes."""
     # Red before WARD1: the bot parser stored an area guess in district while
     # the web endpoint had no shared two-level normalisation.
-    import feat_intake
+    from intake import feat_intake
     text = "can ho dong giang street, son tra, gia 10tr, 0905123456"
     real_sleep = asyncio.sleep
     monkeypatch.setattr(feat_intake.asyncio, "sleep", lambda *_: real_sleep(0))

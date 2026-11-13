@@ -63,7 +63,7 @@ def _set_status(lid, status):
 
 
 def _text(kind, lang):
-    import renter_text
+    from renter import renter_text
     return renter_text._TEXT[lang][kind]               # the same map renter_debrief.page ships (renter_debrief.py:221)
 
 
@@ -71,7 +71,7 @@ def _text(kind, lang):
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_4a_short_question_exists_in_every_language(lang):
-    import renter_text
+    from renter import renter_text
     short = renter_text._TEXT[lang].get("debrief_ask_short") or ""
     assert short.strip(), (lang, "no debrief_ask_short text")
     assert len(short) <= 40 and len(short) < len(_text("debrief_ask", lang)) // 2, (lang, short)
@@ -155,7 +155,7 @@ def test_4b_api_gives_rented_after_the_broker_marks_it_rented(app, rw):
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_4b_status_labels_in_every_language(lang):
-    import renter_text
+    from renter import renter_text
     got = [renter_text._TEXT[lang].get(k) or "" for k in ("debrief_status_available", "debrief_status_rented")]
     assert all(x.strip() for x in got) and got[0] != got[1], (lang, got)
     if lang == "vi":
@@ -166,18 +166,18 @@ def test_4b_status_labels_in_every_language(lang):
                                          ("rented", "rented"), ("deposited", "rented"),
                                          ("expired", None), ("deleted", None)])
 def test_4b_shared_rule(status, want):
-    import renter_debrief
+    from renter import renter_debrief
     assert renter_debrief.home_status({}, status) == want, (status, want)
 
 
 def test_4b_shared_rule_future_date_still_available():
-    import renter_debrief
+    from renter import renter_debrief
     assert renter_debrief.home_status({"available_from": "2099-01-01"}, "available") == "available"
 
 
 def test_4b_api_equals_the_shared_rule(app, rw):
     import db
-    import renter_debrief
+    from renter import renter_debrief
     s = _booked(app, rw)
     _set_status(s.listing_id, "deposited")
     row = db.get_listing(s.listing_id)

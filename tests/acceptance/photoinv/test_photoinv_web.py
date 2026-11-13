@@ -19,8 +19,8 @@ import time
 from unittest.mock import patch
 
 from pi_harness import BOT_TOKEN, PhotoInvCase, db  # first: sets sys.path
-import listing_photos  # noqa: E402
-import photos  # noqa: E402
+from media import listing_photos  # noqa: E402
+from media import photos  # noqa: E402
 
 FULL = {"price_vnd": 12_000_000.0, "bedrooms": 2.0, "bathrooms": 1.0,
         "property_type": "apartment", "furnishing": "full",

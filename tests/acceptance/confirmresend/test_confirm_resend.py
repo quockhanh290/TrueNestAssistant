@@ -18,7 +18,7 @@ Run: PYTHONUTF8=1 python -m pytest -q -p no:cacheprovider tests/acceptance/confi
 from contextlib import closing
 
 import db
-import feat_listings
+from listings import feat_listings
 from db.core import connect
 from test_flows import LinhFlowTest, MockUpdate
 import test_probe_restart_mid_confirm as _probe

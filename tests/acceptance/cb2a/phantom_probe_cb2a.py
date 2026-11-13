@@ -20,7 +20,7 @@ DB = os.path.join(TMP, "probe.db")
 os.environ["BOT_DB_PATH"] = DB
 sys.path.insert(0, os.getcwd())
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 config.DB_PATH = DB
 import db  # noqa: E402
 from db import renter, match  # noqa: E402
@@ -129,7 +129,7 @@ class _Ctx:
 
 
 try:
-    import feat_match
+    from broker_clients import feat_match
     feat_match.db = db
     asyncio.run(feat_match._reveal_contacts(_Ctx(), mr3, REAL_A))
     to_real = [t for (c, t) in sent if c == REAL_A]

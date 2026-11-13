@@ -135,7 +135,7 @@ def test_real_broker_db_guard_never_copies_missing_or_empty_target(
     fake_real = tmp_path / "repo-copy" / "broker_bot.db"
     fake_real.parent.mkdir()
     monkeypatch.setattr(conftest, "_REAL_DB", fake_real)
-    monkeypatch.setattr(__import__("config"), "DB_PATH", str(fake_real))
+    monkeypatch.setattr(__import__("core.config", fromlist=["x"]), "DB_PATH", str(fake_real))
     if not use_none:
         target = fake_real
         call = lambda: db.init_db(str(target))

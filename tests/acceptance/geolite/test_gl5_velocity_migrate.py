@@ -11,7 +11,7 @@ from contextlib import closing
 
 import pytest
 
-import config
+from core import config
 import db
 from db import core
 

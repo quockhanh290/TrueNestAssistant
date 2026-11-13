@@ -39,7 +39,7 @@ from pathlib import Path
 import pytest
 
 import db
-import feat_intake
+from intake import feat_intake
 from sf_harness import FORMS_JS, OWNER, Harness, js_money
 
 

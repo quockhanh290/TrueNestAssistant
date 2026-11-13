@@ -127,7 +127,7 @@ def http_error(code):
 
 class World:
     def __init__(self, monkeypatch, path):
-        import config
+        from core import config
         import db
         self.mp, self.path, self.config, self.db = monkeypatch, path, config, db
         monkeypatch.setattr(config, "DB_PATH", path)

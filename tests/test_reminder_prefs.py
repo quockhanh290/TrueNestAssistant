@@ -3,7 +3,7 @@ import asyncio
 import sqlite3
 
 import db
-from feat_reminders import ReminderSender
+from reminders.feat_reminders import ReminderSender
 from reminder_helpers import FakeBot, create_broker, make_now
 
 

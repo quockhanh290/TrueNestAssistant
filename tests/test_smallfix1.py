@@ -5,11 +5,11 @@ import asyncio
 import pytest
 
 import bot
-import config
+from core import config
 import db
 import db.clients as clients
-import feat_clients
-import locations
+from broker_clients import feat_clients
+from geo import locations
 from parity_helpers import web_call
 from test_flows import MockCallbackQuery, MockChat, MockContext, MockMessage, MockUpdate, MockUser
 

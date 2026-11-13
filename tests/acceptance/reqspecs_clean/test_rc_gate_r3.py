@@ -7,7 +7,7 @@ strict xfail pins it for REQSPECS-CLEAN2. Synthetic phrases only.
 """
 import pytest
 
-import parser
+from intake import parser
 
 
 @pytest.mark.parametrize("text,months", [("HĐ1 năm", 12), ("Giá 9tr, HĐ2 năm", 24)])

@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-import locations
+from geo import locations
 
 ROOT = Path(__file__).resolve().parents[3]
 DATA = ROOT / "data"

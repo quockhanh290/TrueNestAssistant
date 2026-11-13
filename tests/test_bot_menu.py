@@ -5,13 +5,13 @@ import re
 import sqlite3
 import time
 
-import config
+from core import config
 import db
 import db.today as today
 from db import vntime
 from telegram import MenuButtonWebApp
 import bot
-import feat_menu
+from account import feat_menu
 
 
 BROKER = 720001

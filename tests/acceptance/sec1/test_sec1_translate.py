@@ -19,7 +19,7 @@ GOOD_EN = "2BR apartment with river view\nPrice 14 million/month"
 
 @pytest.fixture
 def tr(sec, monkeypatch):
-    import translate
+    from ai import translate
     translate.clear_cache()
     monkeypatch.setattr(translate, "_translation_enabled", lambda path=None: True)
     monkeypatch.setattr(translate, "_sleep", lambda *_: None)

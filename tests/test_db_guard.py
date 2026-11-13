@@ -28,7 +28,7 @@ def test_subprocess_importing_db_before_test_flows_never_uses_real_database():
         module.write(
             "import db\n"
             "import test_flows\n"
-            "import config\n\n"
+            "from core import config\n\n"
             "def test_import_order_is_safe():\n"
             "    print('SUBPROCESS_DB_PATH=' + config.DB_PATH)\n"
             "    db.init_db()\n"

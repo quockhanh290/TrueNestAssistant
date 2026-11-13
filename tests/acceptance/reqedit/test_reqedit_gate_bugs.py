@@ -111,7 +111,7 @@ def test_the_count_button_tells_the_renter_the_smallest_allowed_number(rw, monke
     async def answer(*a, **k):
         seen.append(a[0] if a else k.get("text"))
     update.callback_query.answer = answer
-    feat = prod("feat_renter")
+    feat = prod("renter.feat_renter")
     run(feat.on_callback(update, make_ctx(rw.bot())))
     assert len(seen) == 1, seen
     assert need("db.renter_owner", "request_cap")(rw.match.get_match_request(mr)) == 5

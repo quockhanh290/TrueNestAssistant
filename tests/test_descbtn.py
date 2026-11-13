@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 @pytest.fixture(scope="module")
 def world(tmp_path_factory):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "webapp"))
-    import config
+    from core import config
     import db
     import server
     from db import listing_rules
@@ -110,8 +110,8 @@ def _buttons(markup):
 
 @pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
 def test_bot_prompt_button_follows_rule_and_reuses_preview_flow(world):
-    import feat_listings
-    import feat_write
+    from listings import feat_listings
+    from listings import feat_write
 
     ctx = SimpleNamespace(user_data={})
     shown_q = Query(world.broker, f"editfield:{world.shown}:description:0:s:a")

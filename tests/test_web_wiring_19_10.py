@@ -4,12 +4,12 @@ import sqlite3
 import threading
 import time
 
-import config
+from core import config
 import db
 import db.today as today
 from db import vntime
-import photo_rules
-import photos
+from media import photo_rules
+from media import photos
 from webapp import api, server
 
 

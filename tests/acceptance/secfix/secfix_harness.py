@@ -35,8 +35,8 @@ def _f(result):
 @pytest.fixture
 def rules(monkeypatch):
     """(raw_fields(text), read_fields(text)): rule parser on the raw text vs read_listing (evidence path)."""
-    import listing_ai
-    import parser as rule_parser
+    from ai import listing_ai
+    from intake import parser as rule_parser
     monkeypatch.setattr(listing_ai, "_model_answer", lambda text: None)
 
     class R:
@@ -57,7 +57,7 @@ def rules(monkeypatch):
 
 
 def evidence(text):
-    import listing_ai
+    from ai import listing_ai
     return listing_ai.evidence_text(text)
 
 

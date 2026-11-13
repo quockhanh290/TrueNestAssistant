@@ -21,7 +21,7 @@ TAGS = ("on_time", "as_described", "helpful", "no_pressure", "late", "not_as_des
 
 
 def _t(lang, kind):
-    import renter_text
+    from renter import renter_text
     return renter_text._TEXT[lang]["review_" + kind]
 
 

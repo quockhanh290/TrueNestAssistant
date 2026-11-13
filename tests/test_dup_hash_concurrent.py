@@ -4,8 +4,8 @@ the post. Hashing must run concurrently and keep every photo's hash."""
 import asyncio
 import time
 
-import feat_intake
-import photos
+from intake import feat_intake
+from media import photos
 
 
 def test_ten_photos_hash_concurrently_and_all_are_kept(monkeypatch):

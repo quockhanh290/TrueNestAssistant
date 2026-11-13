@@ -7,12 +7,12 @@ import unittest
 
 from unittest.mock import AsyncMock, Mock, patch
 
-import config
+from core import config
 import db
 import db.listing_rules as rules
-import feat_intake
-import photos
-import write_core
+from intake import feat_intake
+from media import photos
+from listings import write_core
 from webapp import api
 
 
@@ -162,7 +162,7 @@ class TestPhotoStoreWithoutUpload(unittest.TestCase):
         config.DB_PATH = self.old_path
 
     def run_bot_upload(self, r2_enabled, r2_put_ok, local_ok=True):
-        import feat_intake
+        from intake import feat_intake
         r2_put = Mock(return_value=r2_put_ok)
         ctx = _FakeCtx()
         local_store = (lambda _data, _ext: "/media/" + "a" * 32 + _ext) \
@@ -393,8 +393,8 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
 
     async def test_referral_check_notifies_referrer_once_via_outbox(self):
         """Mutation red: restoring the direct intake hook sends this twice."""
-        import feat_match
-        import feat_referral
+        from broker_clients import feat_match
+        from account import feat_referral
 
         uid = self.broker(phone="0905123456")
         notices = []

@@ -84,7 +84,7 @@ def test_the_initial_colour_comes_from_the_six_accents_and_does_not_move(app, rw
 
 
 def test_the_colour_is_a_hash_not_the_position_in_the_list():
-    fn = need("renter_offers", "broker_color")
+    fn = need("renter.renter_offers", "broker_color")
     keys = [f"key{i}" for i in range(60)]
     colours = [fn(k) for k in keys]
     assert set(colours) == ACCENTS, "all six are reachable"
@@ -158,7 +158,7 @@ def test_a_home_that_lost_its_price_is_not_shown(app, rw):
 
 
 def test_fit_handles_the_same_home_without_error_when_called_directly():
-    fn = need("renter_offers", "fit_score")
+    fn = need("renter.renter_offers", "fit_score")
     assert fn({"parsed": {}, "status": "submitted"}, {"max_price": 1}, "2026-11-01") == 3
 
 
@@ -295,7 +295,7 @@ def test_detail_gives_the_filtered_facts_in_the_request_language(app, rw):
     assert status == 200, body
     home = body["home"]
     assert home["key"] == key and home["price_vnd"] == 11_000_000 and home["fit"] == 5
-    labels = prod("listing_codes").label
+    labels = prod("listings.listing_codes").label
     assert labels("amenities", "pool", "en") in home["amenities"] and labels("amenities", "gym", "en") in home["amenities"]
     assert home["furnishing_text"] == labels("furnishing", "full", "en")
     assert home["pet_text"] == labels("pet_policy", "allowed", "en")

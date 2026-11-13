@@ -27,7 +27,7 @@ KEYS = {"available": "debrief_status_available", "rented": "debrief_status_rente
 
 
 def _label(kind, lang):
-    import renter_text
+    from renter import renter_text
     return renter_text._TEXT[lang][kind]
 
 
@@ -97,7 +97,7 @@ def test_7_no_status_no_label_on_either_side(app, rw):
 def test_7_bot_follows_the_shared_function(app, rw, monkeypatch):
     """Same function, not a copy: when renter_debrief.home_status answers 'rented' for an open home, the web AND the bot
     both say rented. A bot rule written beside the web one would still say available."""
-    import renter_debrief
+    from renter import renter_debrief
     s = _booked(app, rw, "vi")
     monkeypatch.setattr(renter_debrief, "home_status", lambda parsed, status: "rented")
     at_ask(s, L)

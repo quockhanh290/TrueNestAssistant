@@ -34,10 +34,10 @@ for _p in (str(ROOT), str(ROOT / "webapp")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
-import listing_photos  # noqa: E402
-import photos  # noqa: E402
+from media import listing_photos  # noqa: E402
+from media import photos  # noqa: E402
 
 BROKER = 7801
 BROKER_B = 7802

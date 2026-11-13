@@ -9,7 +9,7 @@ ACCEPTANCE FILE: Codex must not edit, rename, skip or xfail these tests.
 """
 import pytest
 
-import templates_core
+from listings import templates_core
 from webapp import api_templates
 
 from test_tplen import EXPECTED_EN, EXPECTED_VI, KEYS, _bot_use, _seed

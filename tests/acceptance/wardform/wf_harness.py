@@ -23,8 +23,8 @@ import re
 import subprocess
 from pathlib import Path
 
-import cities
-import config
+from geo import cities
+from core import config
 import db
 
 from parity_helpers import bot_call, web_call

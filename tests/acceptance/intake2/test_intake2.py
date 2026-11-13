@@ -34,7 +34,7 @@ from test_fwdfix_r3 import R3Case  # noqa: E402
 tf = base.tf
 db = base.db
 feat_intake = tf.feat_intake
-listing_parser = __import__("parser")
+listing_parser = __import__("intake.parser", fromlist=["x"])
 GOLD = Path(r"D:\TrueNest\TrueNestPARSEGOLD\gold_posts.json")
 
 A_PRICE, B_PRICE = 12_000_000.0, 18_000_000.0
@@ -844,7 +844,7 @@ class TestF_SharedRules(IntakeCase):
 
     def test_f5_is_renter_request_is_not_the_gate(self):
         """is_renter_request flags 91 of the 300 gold posts; the verdict must not depend on it."""
-        import client_request
+        from broker_clients import client_request
         with patch.object(client_request, "is_renter_request", return_value=True):
             self.assertEqual(listing_parser.intake_verdict(TEXT_A)[0], "listing")
 

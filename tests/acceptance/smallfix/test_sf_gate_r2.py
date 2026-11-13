@@ -28,7 +28,7 @@ Sources (rule R8), measured 24/10 by the gate:
 import pytest
 
 import db
-import feat_intake
+from intake import feat_intake
 from sf_harness import OWNER, Harness
 
 
@@ -113,7 +113,7 @@ def test_client_range_written_without_accents_in_trieu_keeps_both_ends(h):
 
 def test_parser_source_has_no_mojibake():
     import pathlib
-    import parser as listing_parser
+    from intake import parser as listing_parser
     text = pathlib.Path(listing_parser.__file__).read_text(encoding="utf-8")
     # "tri\u00e1\u00bb\u2021u" is "tri\u1ec7u" saved as UTF-8 and read back as cp1252
     assert "\u00e1\u00bb" not in text and "\u00c4\u2018" not in text, "mojibake in parser.py"

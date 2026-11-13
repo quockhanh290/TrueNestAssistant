@@ -29,8 +29,8 @@ from contextlib import closing
 import pytest
 
 import db
-import listing_photos
-import write_core
+from media import listing_photos
+from listings import write_core
 from dl_harness import OWNER, FULL_PARSED, Harness, buttons, photo_total, stored, to_user
 from test_dl_gate_r1 import last_html, puts_of, run_page
 

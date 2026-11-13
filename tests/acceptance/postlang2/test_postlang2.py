@@ -11,9 +11,9 @@ import unicodedata
 
 import pytest
 
-import config
-import translate
-import post_template
+from core import config
+from ai import translate
+from listings import post_template
 from db import post_lang
 from db.post_lang import TranslationFailed, vietnamese_word_count
 

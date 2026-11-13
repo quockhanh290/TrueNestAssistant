@@ -30,12 +30,12 @@ import time
 from pathlib import Path
 
 import bot
-import config
+from core import config
 import db
-import feat_intake
-import utils
+from intake import feat_intake
+from core import utils
 from db import vntime
-from utils import _buffers, _media_groups
+from core.utils import _buffers, _media_groups
 
 ROOT = Path(__file__).resolve().parents[3]
 V2 = ROOT / "webapp" / "static" / "v2"
@@ -289,7 +289,7 @@ class Harness:
         if phone:
             db.set_broker_phone(uid, phone)
         if hints_seen:
-            import hints as _hints
+            from core import hints as _hints
             for key in _hints.HINTS:
                 db.mark_hint_seen(uid, key)
         got = (db.get_broker(uid) or {}).get("pronoun")

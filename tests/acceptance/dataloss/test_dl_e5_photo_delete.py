@@ -25,7 +25,7 @@ check that wants the bot to refuse the last photo is wrong on that point
 import pytest
 
 import db
-import photo_rules
+from media import photo_rules
 from dl_harness import (OWNER, Harness, buttons, find_button, photo_total,
                         to_user)
 
@@ -129,7 +129,7 @@ def test_bot_last_photo_question_warns_more_than_a_normal_one(h):
 def test_web_last_photo_delete_matches_the_bot(h):
     lid = h.listing(photos=1)
     entry = db.get_listing(lid)
-    import listing_photos
+    from media import listing_photos
     eid = listing_photos.list_entries(entry)[0]["id"]
     status, body = h.web("DELETE", f"/api/listing/{lid}/photo/{eid}")
     assert status == 200, f"web refuses the last photo ({status} {body}); the bot deletes it (owner 19/10: allowed)"
@@ -150,7 +150,7 @@ def test_control_skip_keeps_every_photo(h):
 
 def test_control_web_delete_one_of_three(h):
     lid = h.listing(photos=3)
-    import listing_photos
+    from media import listing_photos
     eid = listing_photos.list_entries(db.get_listing(lid))[1]["id"]
     status, _body = h.web("DELETE", f"/api/listing/{lid}/photo/{eid}")
     assert status == 200

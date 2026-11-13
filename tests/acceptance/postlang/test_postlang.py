@@ -25,7 +25,7 @@ if str(_REGEN) not in sys.path:
     sys.path.insert(0, str(_REGEN))
 
 import db  # noqa: E402
-import translate  # noqa: E402
+from ai import translate  # noqa: E402
 from regen_harness import Harness, fold  # noqa: E402
 
 VI_DESC = "Căn góc, thoáng, nội thất mới."
@@ -350,7 +350,7 @@ def test_vietnamese_post_keeps_place_names_with_diacritics(pl):
 
 
 def test_pure_template_function_applies_the_place_rule_without_a_translator():
-    from post_template import build_post
+    from listings.post_template import build_post
     parsed = {"price_vnd": 6_000_000, "primary_phone": "0905123456", "bedrooms": 1,
               "property_type": "apartment", **PLACES}
     text = build_post(parsed, "en", None, None)

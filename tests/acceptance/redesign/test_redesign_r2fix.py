@@ -231,8 +231,8 @@ def _jpg(color, w=1200, hgt=900):
 
 def photo_listing(uid, tag, n=3):
     """A sendable listing with n real landscape JPEGs stored the way the bot stores them."""
-    import photos
-    import listing_photos
+    from media import photos
+    from media import listing_photos
     entries = []
     for i in range(n):
         stored = photos.store_photo_bytes(_jpg(((60 * i) % 255, 120, 180)), "image/jpeg")

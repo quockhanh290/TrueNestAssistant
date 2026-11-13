@@ -21,7 +21,7 @@ import subprocess
 import unicodedata
 from pathlib import Path
 
-import config
+from core import config
 import db
 from parity_helpers import web_call
 
@@ -64,7 +64,7 @@ def fold(text):
 def location_fields():
     """The one shared module of spec section 2 (imported lazily: red per test, not at collection)."""
     try:
-        return importlib.import_module("location_fields")
+        return importlib.import_module("geo.location_fields")
     except ImportError as exc:
         raise AssertionError("location_fields.py does not exist yet (LOCFORM spec section 2): "
                              + str(exc)) from None

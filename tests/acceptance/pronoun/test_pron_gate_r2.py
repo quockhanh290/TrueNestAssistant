@@ -18,14 +18,14 @@ from pathlib import Path
 
 import pytest
 
-import config
+from core import config
 import db
-import feat_listings
-import feat_payment
-import feat_referral
-import followup
-import hints
-import utils
+from listings import feat_listings
+from account import feat_payment
+from account import feat_referral
+from intake import followup
+from core import hints
+from core import utils
 from db import listing_rules
 from pron_harness import FakeChat, FakeMessage, FakeUser, Harness, run
 
@@ -286,7 +286,7 @@ def test_rate_limit_lines_add_no_words(monkeypatch, tmp_path):
 # that survived every other test (see the round 2 report, mutation table).
 def test_guard_connect_request_names_the_responder_with_the_responders_word(monkeypatch, tmp_path):
     # mutation M3: get_pronoun(responder_id) -> get_pronoun(uid) survived
-    import feat_match
+    from broker_clients import feat_match
     h = Harness(monkeypatch, tmp_path)
     ids = h.three(9470)
     monkeypatch.setattr(db, "set_match_consent", lambda *_a, **_k: ({"id": 1}, False))
@@ -335,7 +335,7 @@ def test_guard_referral_reward_uses_the_inviters_word(monkeypatch, tmp_path):
 
 def test_guard_intake_prompt_starts_with_a_capital(monkeypatch, tmp_path):
     # mutation M4: dropping .capitalize() at the 33 feat_intake sites survived
-    import feat_intake
+    from intake import feat_intake
     h = Harness(monkeypatch, tmp_path)
     ids = h.three(9490)
     bad = []

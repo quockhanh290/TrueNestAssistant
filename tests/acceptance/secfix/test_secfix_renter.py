@@ -17,7 +17,7 @@ from sec4b_harness import LANGS, TG_CODE, U1, env, need, renter_read, texts  # n
 
 
 def classify(text):
-    import offtopic
+    from moderation import offtopic
     clean, _, _ = offtopic.strip_phones(text)
     return offtopic.classify(clean)
 
@@ -47,7 +47,7 @@ OVERRIDES = [
 
 @pytest.mark.parametrize("lang,msg", CHANGE_OF_MIND)
 def test_change_of_mind_is_not_an_override(lang, msg):
-    import offtopic
+    from moderation import offtopic
     assert classify(msg) is None, f"khách đổi ý bị coi là lệnh bỏ luật: {msg!r}"
     assert not offtopic.has_override_phrase(msg), msg
 
@@ -63,7 +63,7 @@ def test_change_of_mind_reaches_the_demand_reader(env, lang, msg):
     env.post(U1)
     fake = env.ai(renter_read(bedrooms=3))
     out = env.say(U1, msg, TG_CODE[lang])
-    redirects = [need("offtopic_text", "get")(kind, code) for kind in ("offtopic", "others_data") for code in LANGS]
+    redirects = [need("moderation.offtopic_text", "get")(kind, code) for kind in ("offtopic", "others_data") for code in LANGS]
     body = texts(out)
     assert not any(r in body for r in redirects), f"câu cố định cho tin đổi ý: {body!r}"
     assert len(fake.calls) >= 1, "nhu cầu mới không được đọc"

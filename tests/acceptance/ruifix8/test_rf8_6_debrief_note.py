@@ -24,7 +24,7 @@ class Renter:
         self.ctx = types.SimpleNamespace(bot=FakeBot(sess.tapper), user_data={}, chat_data={}, application=None, args=[])
 
     def tap(self, data):
-        import feat_renter
+        from renter import feat_renter
         self.sess.rw.bind()
         user, chat = FakeUser(self.uid, "vi"), FakeChat(self.uid)
         msg = FakeMessage(self.sess.tapper, chat, user, text="old")
@@ -34,7 +34,7 @@ class Renter:
         return self.out[start:]
 
     def say(self, text):
-        import feat_renter
+        from renter import feat_renter
         self.sess.rw.bind()
         user, chat = FakeUser(self.uid, "vi"), FakeChat(self.uid)
         start = len(self.out)
@@ -44,7 +44,7 @@ class Renter:
 
 
     def cancel(self):
-        import feat_renter
+        from renter import feat_renter
         self.sess.rw.bind()
         user, chat = FakeUser(self.uid, "vi"), FakeChat(self.uid)
         start = len(self.out)
@@ -58,7 +58,7 @@ def _notes(rw, rid):
 
 
 def _after_verdict(app, rw):
-    import renter_text
+    from renter import renter_text
     s = booked_two(app, rw)
     sess = Session(app, rw, s)
     sess.open_ask()

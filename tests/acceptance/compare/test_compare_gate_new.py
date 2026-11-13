@@ -18,11 +18,11 @@ PHOTO = "https://photos.invalid/listing/0123456789abcdef.jpg"
 
 
 def _say(kind, lang="vi"):
-    return prod("renter_text").get(kind, lang)
+    return prod("renter.renter_text").get(kind, lang)
 
 
 def _web_photo(rw, listing_id):
-    entries = prod("listing_photos").add_entry([], web_url=PHOTO)
+    entries = prod("media.listing_photos").add_entry([], web_url=PHOTO)
     with closing(sqlite3.connect(rw.path)) as conn:
         conn.execute("UPDATE tg_listings SET photos=? WHERE id=?", (json.dumps(entries), listing_id))
         conn.commit()
@@ -55,7 +55,7 @@ def test_a_home_card_shows_its_photo(app, rw, phone):
 
 
 def test_the_detail_page_shows_the_photos_and_the_facts_the_server_sends(app, rw, phone):
-    code = sorted(prod("listing_codes").codes("amenities"))[0]
+    code = sorted(prod("listings.listing_codes").codes("amenities"))[0]
     rid, _, lid = rw.one_home_request(L, building_name="Monarchy", amenities=[code], management_fee=500_000)
     _web_photo(rw, lid)
     key = page_of(app, rid)["homes"][0]["key"]
@@ -63,7 +63,7 @@ def test_the_detail_page_shows_the_photos_and_the_facts_the_server_sends(app, rw
     p.open(rid, tail="/home/" + key, wait=False)
     p.wait("[data-home-page]")
     assert p.count("[data-home-page] img") >= 1, "the renter must see the home before choosing a broker"
-    assert prod("listing_codes").label("amenities", code, "vi") in p.text("[data-home-page]")
+    assert prod("listings.listing_codes").label("amenities", code, "vi") in p.text("[data-home-page]")
 
 
 # ---- spec 1.1: the table has one column per home ------------------------------------------------------------------

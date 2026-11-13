@@ -15,7 +15,7 @@ import pytest
 
 import mc2_common as mc
 
-import cities  # noqa: E402  (cities.py has no side effect: no DB, no bot)
+from geo import cities  # noqa: E402  (cities.py has no side effect: no DB, no bot)
 
 
 def need(name):

@@ -27,9 +27,9 @@ sys.path.insert(0, ROOT)
 
 import pytest  # noqa: E402
 
-import ai_budget_text  # noqa: E402
-import offtopic_text  # noqa: E402
-import renter_text  # noqa: E402
+from ai import ai_budget_text  # noqa: E402
+from moderation import offtopic_text  # noqa: E402
+from renter import renter_text  # noqa: E402
 from webapp import share_text  # noqa: E402
 
 BASE = "12ecd0a"

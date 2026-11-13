@@ -6,10 +6,10 @@ from unittest.mock import patch
 
 import pytest
 
-import config
+from core import config
 import db
 import db.gate as gate
-import feat_premium
+from account import feat_premium
 from parity_helpers import bot_call, snapshot, web_call
 
 

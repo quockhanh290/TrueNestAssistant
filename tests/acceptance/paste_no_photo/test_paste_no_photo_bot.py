@@ -18,7 +18,7 @@ import asyncio
 
 import pytest
 
-import config
+from core import config
 import db
 from db.paste_drafts import LATE_PHOTO_AUTO_WINDOW
 from pnp_harness import (DAY, HOUR, OLD_NO_PHOTO_TEXT, OLD_PROMISE,
@@ -410,7 +410,7 @@ def test_expiry_is_told_once_in_the_morning_digest_and_the_row_is_dropped(h):
     # message to A must equal the one to C, except one extra line in A's
     # morning digest on the expiry morning. Drives the real reminder tick
     # (feat_reminders.reminder_tick -> feat_remind_digests.run).
-    import feat_reminders
+    from reminders import feat_reminders
     from db import vntime
     from reminder_helpers import FakeBot, make_now
 

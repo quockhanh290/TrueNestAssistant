@@ -15,14 +15,14 @@ import mc2_common as mc
 
 os.environ["LISTING_AI"] = "0"
 
-import cities  # noqa: E402
-import feat_match  # noqa: E402
-import listing_codes  # noqa: E402
-import locations  # noqa: E402
-import market_cells  # noqa: E402
-import offtopic  # noqa: E402
-import parser as post_reader  # noqa: E402
-import utils  # noqa: E402
+from geo import cities  # noqa: E402
+from broker_clients import feat_match  # noqa: E402
+from listings import listing_codes  # noqa: E402
+from geo import locations  # noqa: E402
+from geo import market_cells  # noqa: E402
+from moderation import offtopic  # noqa: E402
+from intake import parser as post_reader  # noqa: E402
+from core import utils  # noqa: E402
 
 
 @pytest.fixture

@@ -13,12 +13,12 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-import config
+from core import config
 import db
 import db.listing_rules as rules
-import feat_listings
-import parser as listing_parser
-from listing_codes import label
+from listings import feat_listings
+from intake import parser as listing_parser
+from listings.listing_codes import label
 from parity_helpers import bot_call, web_call
 
 

@@ -21,7 +21,7 @@ Rule R17: must-read and must-stay-empty texts are paired.
 """
 import pytest
 
-import config
+from core import config
 from re_harness import Harness, row_budget, same
 
 
@@ -88,7 +88,7 @@ def test_renter_reader_uses_the_same_rate(h, monkeypatch):
     """client_request.py:12 USD_TO_VND = 26,000 today; the renter reader must
     use the one config rate (read at call time) so a tenant and a broker read
     the same VND."""
-    import client_request
+    from broker_clients import client_request
     monkeypatch.setattr(config, "USD_TO_VND", 20_000, raising=False)
     assert client_request.parse_client_request(
         "Looking for 2PN in Son Tra, budget $500").get("max_price") == pytest.approx(500 * 20_000)

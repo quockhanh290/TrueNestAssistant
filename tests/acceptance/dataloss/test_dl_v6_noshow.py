@@ -22,7 +22,7 @@ Measured on main f030ddc:
 import pytest
 
 import db
-import write_core
+from listings import write_core
 from dl_harness import OWNER, Harness, buttons, followup_ids, to_user, viewing_row
 
 BACK = ("quay lại", "giữ")

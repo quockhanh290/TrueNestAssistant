@@ -12,10 +12,10 @@ import pytest
 import db
 import db.matching as matching
 from db import client_rules
-import parser as listing_parser
+from intake import parser as listing_parser
 
 import bot
-import feat_menu
+from account import feat_menu
 from mf2_harness import (OWNER, FakeChat, FakeMessage, FakeUpdate, FakeUser, Harness,
                          fold)
 

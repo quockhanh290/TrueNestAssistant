@@ -62,7 +62,7 @@ os.environ["LISTING_AI"] = "0"
 from scripts.e2e import runner
 runner.safety_check()
 runner.load_corpus = lambda *a, **k: {}
-import db, feat_intake, bot as botmod, config
+import db; from intake import feat_intake; import bot as botmod; from core import config
 from scripts.e2e import fake_telegram as ft
 from scripts.e2e.scenarios import q
 import mt_harness as mh
@@ -522,7 +522,7 @@ ROOT = sys.argv[1]; sys.path.insert(0, ROOT); os.chdir(ROOT)
 os.environ["LISTING_AI"] = "0"
 from scripts.e2e import runner
 runner.safety_check(); runner.load_corpus = lambda *a, **k: {}
-import db, translate
+import db; from ai import translate
 from db.post_build import build_post_for_listing
 from db.listing_rules import post_meta
 from scripts.e2e.scenarios import q

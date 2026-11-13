@@ -1,8 +1,8 @@
 """Web boundary contracts for canonical listing photo entries."""
 import db
-import config
-import photos
-from listing_photos import telegram_media
+from core import config
+from media import photos
+from media.listing_photos import telegram_media
 from webapp import api
 
 

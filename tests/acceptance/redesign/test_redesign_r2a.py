@@ -417,7 +417,7 @@ def _comparables(h, n, *, uid=9490, district="Sơn Trà"):
 def test_detail_market_null_when_insufficient(h):
     """Too few comparables: the key exists and is null (domain says insufficient_data); the front draws no .tn-mk."""
     import api
-    import market
+    from geo import market
     me = h.broker(9421)
     lid = h.listing(me, "MKLOW", price=9_000_000.0)
     _comparables(h, 2)
@@ -435,8 +435,8 @@ def test_detail_market_equals_get_market_insight(h):
     """Enough comparables: domain helper == API (in process and over HTTP) == get_market_insight + insight_badge_text
     for the same listing, the listing itself excluded; the front draws one .tn-mk line with that percentage."""
     import api
-    import market
-    summary = need("market", "listing_market_summary")
+    from geo import market
+    summary = need("geo.market", "listing_market_summary")
     me = h.broker(9422)
     lid = h.listing(me, "MKOK", price=9_000_000.0)
     _comparables(h, 6)                                   # 8..13 tr, median 10.5 tr
@@ -472,7 +472,7 @@ def test_market_key_on_every_listing_detail_response(h):
     """G12 S4: every API response that returns listing_detail carries the same 'market' (the front re-renders
     from them): PUT /api/listing/<id> (update_listing) and DELETE .../photo/<entry> (delete_listing_photo)."""
     import api
-    summary = need("market", "listing_market_summary")
+    summary = need("geo.market", "listing_market_summary")
     me = h.broker(9423)
     lid = h.listing(me, "MKMUT", price=9_000_000.0)
     _comparables(h, 6)

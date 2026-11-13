@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import sync_playwright
-import config
+from core import config
 import db
-import photo_rules
-import photos
+from media import photo_rules
+from media import photos
 from webapp import api, server
 
 

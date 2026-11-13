@@ -41,7 +41,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests" / "acceptance" / "multi"))
 
 import db  # noqa: E402
-import templates_core  # noqa: E402
+from listings import templates_core  # noqa: E402
 from mt_harness import EXPIRED_TITLE, Harness, Mini, VIEW  # noqa: E402
 
 pytest.importorskip("playwright.sync_api")

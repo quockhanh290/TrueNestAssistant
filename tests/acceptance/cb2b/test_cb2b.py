@@ -149,19 +149,19 @@ LINKS = ["https://zalo.me/0905123456", "http://nha.example.vn/a", "t.me/hoa_thue
 
 @pytest.mark.parametrize("text", BUDGETS)
 def test_a_budget_string_survives_masking(text):
-    assert text in need("renter_post", "mask_contacts")(f"can {text} nhe")
+    assert text in need("renter.renter_post", "mask_contacts")(f"can {text} nhe")
 
 
 @pytest.mark.parametrize("text", PHONES)
 def test_a_phone_or_handle_is_removed(text):
-    out = need("renter_post", "mask_contacts")(f"can nha {text} nhe")
+    out = need("renter.renter_post", "mask_contacts")(f"can nha {text} nhe")
     assert "905123" not in digits(out) and "512345" not in digits(out), out
     assert "@" not in out and "zalo" not in out.lower() and "_thue" not in out, out
 
 
 @pytest.mark.parametrize("text", LINKS)
 def test_a_link_email_or_app_handle_is_removed(text):
-    out = need("renter_post", "mask_contacts")(f"can nha {text} nhe")
+    out = need("renter.renter_post", "mask_contacts")(f"can nha {text} nhe")
     low = out.lower()
     for piece in ("0905123456", "hoa_thue", "hoa.thue", "example", "http", "t.me", "wa.me", "zalo", "viber",
                   "whatsapp", "telegram", "tele", "facebook"):
@@ -176,30 +176,30 @@ def test_a_link_email_or_app_handle_is_removed(text):
     ("15tr 0905123456 zalo @hoa_thue", "15tr", "0905123456"),
 ])
 def test_money_next_to_a_phone_keeps_the_money_and_loses_the_phone(text, keep, gone):
-    out = need("renter_post", "mask_contacts")(text)
+    out = need("renter.renter_post", "mask_contacts")(text)
     assert keep in out and gone not in digits(out), out
 
 
 def test_a_dotted_international_phone_is_not_read_as_grouped_money():
     # Owner decision: the money exception needs no leading +, no leading 0 and a last group of 000.
-    out = need("renter_post", "mask_contacts")("goi +84.905.123.456 nhe")
+    out = need("renter.renter_post", "mask_contacts")("goi +84.905.123.456 nhe")
     assert "905123456" not in digits(out), out
 
 
 @pytest.mark.parametrize("text", ["905.123.456", "090.512.300", "337.123.142"])
 def test_a_dotted_run_that_is_not_round_money_is_a_phone(text):
-    out = need("renter_post", "mask_contacts")(f"goi {text} nhe")
+    out = need("renter.renter_post", "mask_contacts")(f"goi {text} nhe")
     assert text not in out and digits(text) not in digits(out), out
 
 
 @pytest.mark.parametrize("text", ["100.000.000", "12,500,000", "1.250.000.000", "905.123.000"])
 def test_round_grouped_money_is_kept(text):
-    assert text in need("renter_post", "mask_contacts")(f"gia {text} nhe")
+    assert text in need("renter.renter_post", "mask_contacts")(f"gia {text} nhe")
 
 
 @pytest.mark.parametrize("text", ["2PN · Hải Châu · dưới 15tr", "cần chuyển vào 15/11", "@abc", "nhà 3 tầng"])
 def test_masking_leaves_ordinary_text_alone(text):
-    assert need("renter_post", "mask_contacts")(text).strip() == text
+    assert need("renter.renter_post", "mask_contacts")(text).strip() == text
 
 
 def test_renter_post_is_a_pure_layer():
@@ -208,13 +208,13 @@ def test_renter_post_is_a_pure_layer():
 
 
 def test_broker_post_states_the_stored_needs(w):
-    text = need("renter_post", "build_broker_post")(w.rr(w.queue_renter()))
+    text = need("renter.renter_post", "build_broker_post")(w.rr(w.queue_renter()))
     for word in ("2", "Hải Châu", "15"):
         assert word in text, (word, text)
 
 
 def test_broker_post_adds_move_in_and_pets_only_when_stored(w):
-    build = need("renter_post", "build_broker_post")
+    build = need("renter.renter_post", "build_broker_post")
     day = today_plus(w, 30)
     plain = build(w.rr(w.queue_renter()))
     assert "thú cưng" not in plain.lower()
@@ -225,7 +225,7 @@ def test_broker_post_adds_move_in_and_pets_only_when_stored(w):
 
 def test_broker_post_never_carries_who_the_renter_is(w):
     rid = w.queue_renter({"note": LEAK_NOTE, "areas": ["Hải Châu 0905123456"]})
-    text = need("renter_post", "build_broker_post")(w.rr(rid))
+    text = need("renter.renter_post", "build_broker_post")(w.rr(rid))
     for leak in (RENTER_NAME, "Hoa", RENTER_PHONE, ORIGINAL, "rr:", rid, str(RENTER_TG), "@", "http"):
         assert leak not in text, (leak, text)
 
@@ -236,7 +236,7 @@ def test_stored_summary_is_the_broker_flow_summary_line(w):
     row = w.mr(mr)
     assert row["requirements_summary"]
     assert row["requirements_summary"] == w.match.request_summary_line(row)
-    assert row["requirements_summary"] in need("renter_post", "build_broker_post")(w.rr(rid))
+    assert row["requirements_summary"] in need("renter.renter_post", "build_broker_post")(w.rr(rid))
 
 
 # =====================================================================================================
@@ -530,7 +530,7 @@ def test_the_scan_runs_off_the_event_loop_thread(w):
         return real(*a, **k)
     w.mp.setattr(scan, "dispatch_once", spy)
     w.queue_renter()
-    tick = need("feat_renter_dispatch", "dispatch_tick")
+    tick = need("renter.feat_renter_dispatch", "dispatch_tick")
 
     async def main():
         loop_thread = threading.get_ident()
@@ -542,7 +542,7 @@ def test_the_scan_runs_off_the_event_loop_thread(w):
 
 def test_the_ranking_runs_off_the_event_loop_thread(w):
     from db import matching
-    tick = need("feat_renter_dispatch", "dispatch_tick")
+    tick = need("renter.feat_renter_dispatch", "dispatch_tick")
     w.broker(B1)
     w.queue_renter()
     seen = []
@@ -646,7 +646,7 @@ def test_send_tick_goes_through_send_due(w):
         calls.append(1)
         return await real(*a, **k)
     w.mp.setattr(sq, "send_due", spy)
-    tick = need("feat_renter_dispatch", "send_tick")
+    tick = need("renter.feat_renter_dispatch", "send_tick")
     run(tick(make_ctx(w.bot())))
     assert len(calls) >= 1
 
@@ -862,8 +862,8 @@ def test_channel_text_hides_a_phone_that_sits_in_a_printed_field(w):
 
 def test_channel_text_is_masked_whatever_the_post_builder_returns(w):
     # Makes mutation 33 able to fail: this phone can only be stopped by mask_contacts on the channel path.
-    need("renter_post", "build_broker_post")
-    w.mp.setattr(prod("renter_post"), "build_broker_post", lambda *a, **k: "2PN Hải Châu goi 0905123456")
+    need("renter.renter_post", "build_broker_post")
+    w.mp.setattr(prod("renter.renter_post"), "build_broker_post", lambda *a, **k: "2PN Hải Châu goi 0905123456")
     w.board()
     w.queue_renter()
     bot = w.dispatch()
@@ -1409,7 +1409,7 @@ def test_a_429_attempt_counts_against_the_limit_in_send_due(w):
 
 
 def test_500_messages_go_out_paced_through_429s_without_a_duplicate(w):
-    tick = need("feat_renter_dispatch", "send_tick")
+    tick = need("renter.feat_renter_dispatch", "send_tick")
     kind = need("db.renter_scan", "LEAD_KIND")
     uids = _fill_queue(w, 500, kind)
     bot = w.bot()
@@ -1421,7 +1421,7 @@ def test_500_messages_go_out_paced_through_429s_without_a_duplicate(w):
 
 
 def test_many_messages_for_one_chat_go_one_per_second(w):
-    tick = need("feat_renter_dispatch", "send_tick")
+    tick = need("renter.feat_renter_dispatch", "send_tick")
     chats = _fill_one_chat(w, need("db.renter_scan", "LEAD_KIND"))
     bot = w.bot()
     ctx = make_ctx(bot)

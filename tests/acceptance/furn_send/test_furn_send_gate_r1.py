@@ -23,9 +23,9 @@ import os
 
 import pytest
 
-import listing_codes
-import post_template
-import utils
+from listings import listing_codes
+from listings import post_template
+from core import utils
 from db import send_message
 from webapp import share
 

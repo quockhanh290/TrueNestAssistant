@@ -22,7 +22,7 @@ sys.path.insert(0, WEBAPP)
 import test_flows  # noqa: E402,F401
 import share_html_helpers as H  # noqa: E402
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 import share  # noqa: E402
 

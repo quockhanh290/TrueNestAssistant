@@ -108,13 +108,13 @@ def test_kho_row_is_hidden_when_the_stock_has_no_matching_home(app, rw):
     assert body["request"]["id"] == rid, "control: the hub found the request"
     assert "kho" not in kinds(body["rows"]), kinds(body["rows"])
     assert today(body, "kho") is None
-    assert prod("renter_stock").has_stock(rw.rr(rid)) is False, "control: same answer as the two-hour message"
+    assert prod("renter.renter_stock").has_stock(rw.rr(rid)) is False, "control: same answer as the two-hour message"
 
 
 def test_kho_row_shows_the_matching_count(app, rw):
     rid = rw.request()
     good(rw, L, 11_000_000)
-    assert prod("renter_stock").has_stock(rw.rr(rid)) is True, "control: the stock matches"
+    assert prod("renter.renter_stock").has_stock(rw.rr(rid)) is True, "control: the stock matches"
     body = me_ok(app)
     assert row(body, "kho")["path"] == "/kho/" + rid
     assert row(body, "kho")["count"] == len(stock_ok(app, rid)["items"]) == 1
@@ -164,7 +164,7 @@ def test_contacts_door_opens_and_counts_released_brokers(app, rw):
 def test_privacy_note_follows_s5_not_the_mock(app, rw, lang):
     rw.scene(lang=lang)
     note = me_ok(app)["privacy"]["note"]
-    assert note == prod("renter_text").get("contacts_hint", lang), "the S5 sentence of the contacts page"
+    assert note == prod("renter.renter_text").get("contacts_hint", lang), "the S5 sentence of the contacts page"
     for wrong in ("không thu hồi", "does not revoke"):
         assert wrong not in note, note
 
@@ -237,7 +237,7 @@ def test_debrief_door_is_the_same_on_bot_and_hub(app, rw):
 
 
 def test_bot_my_and_hub_read_one_shared_door_function(app, rw, monkeypatch):
-    hub = prod("renter_hub")
+    hub = prod("renter.renter_hub")
     assert hasattr(hub, "doors"), "renter_hub.doors(request, now) is the one rule bot and web call"
     rid, _, _ = rw.scene()
     assert "/offers/" + rid in bot_paths(rw), "control"

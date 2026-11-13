@@ -12,8 +12,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import db
-import feat_intake
-import state_persistence
+from intake import feat_intake
+from core import state_persistence
 from test_flows import LinhFlowTest, MockContext, MockUpdate, _buffers, _media_groups
 
 LIVE = ["draft", "submitted", "pending_info", "active"]
