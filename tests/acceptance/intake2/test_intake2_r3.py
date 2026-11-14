@@ -502,7 +502,7 @@ class TestE7_OneRule(R3):
         files = [p for pattern in ("*.py", "db/*.py", "webapp/*.py") for p in (_layout.root_py(REPO) if pattern == "*.py" else REPO.glob(pattern))
                  if not p.name.startswith(("test_", "_"))]
         self.assertGreater(len(files), 20, "the scan found no source")
-        self.assertIn("intake/feat_intake.py", {p.name for p in files})
+        self.assertIn("intake/feat_intake.py", {p.relative_to(REPO).as_posix() for p in files})
         found = [hit for p in files for hit in _display_string_compares(p)]
         self.assertEqual(found, [])
 

@@ -141,7 +141,7 @@ class TestWriteCore(unittest.TestCase):
             raise RuntimeError("post failed")
 
         with patch.dict(sys.modules, {"listings.feat_write": types.SimpleNamespace(generate_post=fails)}), \
-             self.assertLogs("write_core", level="WARNING") as logs:
+             self.assertLogs("listings.write_core", level="WARNING") as logs:
             result = write_core.submit_listing(self.uid, listing_id)
         self.assertTrue(result["submitted"])
         self.assertIn("auto-generate vi post failed", "\n".join(logs.output))

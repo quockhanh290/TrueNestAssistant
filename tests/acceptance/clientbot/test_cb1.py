@@ -10,6 +10,7 @@ import importlib
 import json
 import logging
 import pathlib
+from pathlib import Path
 import re
 import sys
 import threading
@@ -138,8 +139,8 @@ def test_start_all_counts_two_bots_with_token_and_one_without():
 # =============================== layering (R24) ==============================================
 def test_pure_modules_import_nothing_from_telegram():
     for name in ("renter_text", "renter_rules", "demand_ai"):
-        prod(("ai." if name == "demand_ai" else "renter.") + name)
-        src = (ROOT / (name + ".py")).read_text(encoding="utf-8")
+        mod = prod(("ai." if name == "demand_ai" else "renter.") + name)
+        src = Path(mod.__file__).read_text(encoding="utf-8")
         assert not re.search(r"^\s*(?:import|from)\s+telegram", src, re.M), name
 
 

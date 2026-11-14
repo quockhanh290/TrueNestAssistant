@@ -50,7 +50,7 @@ class SafeAnswerTests(unittest.TestCase):
 
     def test_a_old_query_swallowed_with_warning(self):
         self._install_with(BadRequest(OLD))
-        with self.assertLogs("tg_safe", level="WARNING") as logs:
+        with self.assertLogs("tgkit.tg_safe", level="WARNING") as logs:
             self.assertIsNone(_run(_query(None).answer()))
         self.assertIn("rb:dv:1:h:l", logs.output[0])
 

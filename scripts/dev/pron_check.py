@@ -4,7 +4,15 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PY_DIRS = (Path("."), *map(Path, __import__("_layout").TOPIC_DIRS), Path("db"), Path("webapp"))
+def _load_topic_dirs():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_layout_pron", ROOT / "_layout.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return tuple(mod.TOPIC_DIRS)
+
+
+PY_DIRS = (Path("."), *map(Path, _load_topic_dirs()), Path("db"), Path("webapp"))
 OWNER = "db/brokers.py"
 SCHEMA = {"db/core.py"}
 WORD = re.compile(r"(?<![\w/])(anh|chị|bạn)(?![\w/])|anh\s*/\s*chị", re.I)

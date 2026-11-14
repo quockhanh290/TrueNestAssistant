@@ -100,7 +100,7 @@ def test_required_flags_follow_the_rule_not_a_copy():
     assert _py(code).split() == ["False", "True"]
 
 
-@pytest.mark.parametrize("first", ["schema", "db", "db.listing_rules", "db.referral",
+@pytest.mark.parametrize("first", ["core.schema", "db", "db.listing_rules", "db.referral",
                                    "webapp.api", "db.listings"])
 def test_no_import_cycle_whatever_loads_first(first):
     code = ("import sys, importlib; sys.path.insert(0, sys.argv[1])\n"
