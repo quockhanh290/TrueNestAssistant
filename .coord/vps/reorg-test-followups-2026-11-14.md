@@ -24,6 +24,33 @@ Giả thuyết cho test_cb1 (chưa kiểm): đọc mã theo ROOT/(name+".py"), d
 test_cb3_gate_r4, test_compare_cheaper, test_contactlog_notice_entry, test_intake_matrix, test_rf_after_ab, test_renterui2_guards, test_photos_batch.
 Lý do khả dĩ: timeout 900 s khi hai lượt chạy đè nhau hoặc log dài; test_cb3_gate_r4 lượt gốc xanh ở results2.txt.
 
+## Cập nhật 14/11 17:40 giờ VN
+- Bản package xong 921/921. Phân loại theo dòng kết quả (gốc/sys.path/package): 836 xanh cả ba, 51 đỏ cả ba, 34 tệp lệch.
+- Gốc chung của hai nhánh sắp xếp là `4894b6b5`, KHÔNG phải `68a2f5a2` như ghi ở trên. Lượt gốc cũ chạy trên cây khác (có đặt PHOTO_DIR), nên không so thẳng được.
+- Đang chạy lại 34 tệp lệch trên cả ba cây, cùng script, máy rảnh: `/opt/truenest/scratch/rerun3.sh`, cây gốc `/opt/truenest/scratch/base-4894b6b5/src`, kết quả `/var/lib/truenest/scratch/rerun3-14-11/res_{goc,sys,pkg}.txt`.
+- Tệp chỉ đỏ ở package (so với sys.path): test_bf1, test_compare_privacy, test_pregate, test_sep_check, test_staleq, test_swipefix.
+
+## Kết quả chạy lại 34 tệp (14/11 18:09–21:42 giờ VN, máy rảnh, cùng script)
+Lỗi THẬT do dời tệp (xanh ở gốc cả hai lần, đỏ ở bản dời cả hai lần):
+| Tệp | Bản | Dòng lỗi |
+|---|---|---|
+| test_cb1 | sys.path + package | FileNotFoundError `src/renter_text.py` (đọc mã theo đường dẫn gốc) |
+| test_intake2_r3 | sys.path + package | gốc 104 s xanh; bản dời quá 900 s (lần đầu đỏ). Chưa đọc vì sao treo |
+| test_bf1 | package | `test_no_import_cycle_whatever_loads_first[schema]` AssertionError |
+| test_pregate | package | `test_c8_utf8_pipe_is_verified_in_subprocess` assert 1 == 0 |
+| test_sep_check | package | `test_line_rules_have_real_findings` IndexError + `test_end_to_end_diff_inventory_and_untracked_file` |
+| test_staleq | package | không thấy WARNING trên logger `tg_safe` (nghi tên logger đổi theo package) |
+
+Không do dời tệp:
+- Đỏ ngay trên gốc khi chạy lại: test_multi_parity, test_compare_gate_new, test_swipefix, test_c2_decided.
+- Quá 900 s cả trên gốc: test_cb3_gate_r4, test_intake_matrix, test_rf_after_ab, test_compare_cheaper, test_compare_ui.
+- Lúc đỏ lúc xanh: test_swipefix2 (đo thời gian vuốt 207 ms > 160 ms), test_contactlog_notice_entry, test_multi_templates, test_web_photo_upload, test_renterui3.
+- 11 tệp đỏ ở lượt gốc cũ nay xanh: lượt gốc cũ nhiễu, không dùng làm mốc.
+
+Chưa rõ: test_s8 ở sys.path (không có dòng tổng kết, chỉ thấy lỗi định dạng log của photos.py); gốc và package xanh.
+
+Lỗi công cụ đếm: mẫu `" (failed|error)"` khớp cả dòng log `getFile failed for ...`, nên vài tệp xanh bị đếm đỏ (5 dòng ở lượt gốc, 7 ở sys.path, 3 ở package). Các số 69/63/62 dòng đỏ ở trên vì vậy lệch. Phải đếm theo dòng tổng kết `N failed`.
+
 ## Cách tách nguyên nhân (làm sau khi bản package xong, máy rảnh)
 1. Chạy 12 tệp trên (5 + 7) từng tệp trên bản gốc 68a2f5a2. Đỏ cả ở bản gốc = không do dời tệp.
 2. Tệp chỉ đỏ ở bản dời: đọc dòng lỗi, phân loại vào một trong các dạng dưới.
