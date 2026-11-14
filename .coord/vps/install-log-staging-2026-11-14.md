@@ -23,6 +23,14 @@
 - sec9b gộp main, mốc readfix3 bỏ 5 tin "Duplex … cho thuê" (691, 977, 1746, 3413, 7256 — đều là tin cho thuê thật, 4–5,5tr/tháng); readfix3 82/82. main ff → 4f31cdef, push.
 - Deploy 4f31cdef lên staging: 4 unit active, health 200, 0 lỗi log.
 
+## 15/11 — gộp GEOSEG, deploy 228dfdc6
+- Sonnet đối chiếu 369 thay đổi mốc (seed 20261112): phần lớn đúng theo OSM + số đếm Nhà Tốt; 2 lỗi thật (toà nhà rõ bị cầu/đường nhiều quận ghi đè; khoá hẻm một quận không được tra).
+- Khanh quyết: sửa 2 lỗi trước; ngưỡng tự gán = ≥90% tin, hoặc 85–90% khi quận đó cũng nhiều điểm OSM nhất (chỉ Trần Hưng Đạo đổi → Sơn Trà); chấp nhận ~99 ca OSM mỏng và hẻm K18 Lý Thường Kiệt, B1 Hồng Phước; cập nhật mốc 13 ca test cũ.
+- Commit 00856bcb, b9deba7c, 228dfdc6. Bảng thay đổi cuối 383 ca (.coord/geoseg/golden-diff-final-2026-11-15.md); số học 383 + 26 − 6 = 403, rồi −20 (Trần Hưng Đạo về như main) = 383. 11 tệp test liên quan xanh.
+- main ff → 228dfdc6, push; deploy staging: health 200, 0 lỗi log.
+- Dọn: xoá worktree SEC9B, GEOSEG2, agent-a3f518 và 4 nhánh tạm (_secm7 đã có bản sao trong backups/git-cleanup-2026-11-14).
+- Còn mở (chưa quyết): phía khách không lấy quận từ tên đường trơn (có sẵn từ trước, vd Ông Ích Khiêm: bot ra Hải Châu, khách None); "gần cầu Trần Thị Lý" không kèm toà nhà: bot Ngũ Hành Sơn, khách None.
+
 ## Lưu ý
 - Tunnel quick không tự sống lại; URL đổi mỗi lần chạy lại → phải sửa `WEBAPP_URL` rồi restart bot. Thay bằng Caddy + tên miền khi Khanh có tên miền.
 - Chưa thử trên Telegram máy thật.
