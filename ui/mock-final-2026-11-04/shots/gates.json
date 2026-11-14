@@ -1,0 +1,788 @@
+{
+ "home": {
+  "fix": [],
+  "m": {
+   "bodyH": 844,
+   "contentBottom": 760,
+   "price": null,
+   "contact": null,
+   "matchBottom": 296,
+   "dact": null,
+   "fRows": 3,
+   "sendMin": 36,
+   "bar": null,
+   "barTop": null,
+   "miss": null,
+   "missClipped": null,
+   "cardH": [],
+   "cardsIn": 0
+  },
+  "gap": [],
+  "lab": [],
+  "g11": [],
+  "g10": [],
+  "g13": [],
+  "call": [],
+  "g14": [],
+  "g15": [],
+  "btn": [
+   36,
+   36,
+   36
+  ]
+ },
+ "matches": {
+  "fix": [],
+  "m": {
+   "bodyH": 1192,
+   "contentBottom": 1160,
+   "price": null,
+   "contact": null,
+   "matchBottom": null,
+   "dact": null,
+   "fRows": 0,
+   "sendMin": 36,
+   "bar": null,
+   "barTop": null,
+   "miss": null,
+   "missClipped": null,
+   "cardH": [
+    156,
+    156,
+    156,
+    156,
+    156,
+    156
+   ],
+   "cardsIn": 4
+  },
+  "gap": [],
+  "lab": [],
+  "g11": [
+   {
+    "card": 0,
+    "rows": 4,
+    "gaps": [
+     3,
+     3,
+     3
+    ],
+    "steps": [
+     25,
+     29,
+     21
+    ],
+    "overflow": -2,
+    "cardH": 156
+   },
+   {
+    "card": 1,
+    "rows": 4,
+    "gaps": [
+     3,
+     3,
+     3
+    ],
+    "steps": [
+     25,
+     29,
+     21
+    ],
+    "overflow": -2,
+    "cardH": 156
+   },
+   {
+    "card": 2,
+    "rows": 4,
+    "gaps": [
+     3,
+     3,
+     3
+    ],
+    "steps": [
+     25,
+     29,
+     21
+    ],
+    "overflow": -2,
+    "cardH": 156
+   },
+   {
+    "card": 3,
+    "rows": 4,
+    "gaps": [
+     3,
+     3,
+     3
+    ],
+    "steps": [
+     25,
+     29,
+     21
+    ],
+    "overflow": -2,
+    "cardH": 156
+   },
+   {
+    "card": 4,
+    "rows": 4,
+    "gaps": [
+     3,
+     3,
+     3
+    ],
+    "steps": [
+     25,
+     29,
+     21
+    ],
+    "overflow": -2,
+    "cardH": 156
+   },
+   {
+    "card": 5,
+    "rows": 4,
+    "gaps": [
+     3,
+     3,
+     3
+    ],
+    "steps": [
+     25,
+     29,
+     21
+    ],
+    "overflow": -2,
+    "cardH": 156
+   }
+  ],
+  "g10": [
+   {
+    "card": 0,
+    "empty": 0,
+    "col": 232,
+    "clipped": false
+   },
+   {
+    "card": 1,
+    "empty": 0,
+    "col": 232,
+    "clipped": false
+   },
+   {
+    "card": 2,
+    "empty": 0,
+    "col": 232,
+    "clipped": false
+   },
+   {
+    "card": 3,
+    "empty": 0,
+    "col": 232,
+    "clipped": false
+   },
+   {
+    "card": 4,
+    "empty": 0,
+    "col": 232,
+    "clipped": false
+   },
+   {
+    "card": 5,
+    "empty": 0,
+    "col": 232,
+    "clipped": false
+   }
+  ],
+  "g13": [],
+  "call": [
+   {
+    "card": 0,
+    "n": 2,
+    "spread": 0,
+    "minH": 44
+   },
+   {
+    "card": 1,
+    "n": 2,
+    "spread": 0,
+    "minH": 44
+   },
+   {
+    "card": 2,
+    "n": 2,
+    "spread": 0,
+    "minH": 44
+   },
+   {
+    "card": 3,
+    "n": 2,
+    "spread": 0,
+    "minH": 44
+   },
+   {
+    "card": 4,
+    "n": 2,
+    "spread": 0,
+    "minH": 44
+   },
+   {
+    "card": 5,
+    "n": 2,
+    "spread": 0,
+    "minH": 44
+   }
+  ],
+  "g14": [],
+  "g15": [],
+  "btn": [
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36
+  ]
+ },
+ "matches-selected": {
+  "fix": [],
+  "m": {
+   "bodyH": 1192,
+   "contentBottom": 1160,
+   "price": null,
+   "contact": null,
+   "matchBottom": null,
+   "dact": null,
+   "fRows": 0,
+   "sendMin": 36,
+   "bar": null,
+   "barTop": null,
+   "miss": null,
+   "missClipped": null,
+   "cardH": [
+    156,
+    156,
+    156,
+    156,
+    156,
+    156
+   ],
+   "cardsIn": 4
+  },
+  "gap": [],
+  "lab": [],
+  "g11": [
+   {
+    "card": 0,
+    "rows": 4,
+    "gaps": [
+     3,
+     3,
+     3
+    ],
+    "steps": [
+     25,
+     29,
+     21
+    ],
+    "overflow": -2,
+    "cardH": 156
+   },
+   {
+    "card": 1,
+    "rows": 4,
+    "gaps": [
+     3,
+     3,
+     3
+    ],
+    "steps": [
+     25,
+     29,
+     21
+    ],
+    "overflow": -2,
+    "cardH": 156
+   },
+   {
+    "card": 2,
+    "rows": 4,
+    "gaps": [
+     3,
+     3,
+     3
+    ],
+    "steps": [
+     25,
+     29,
+     21
+    ],
+    "overflow": -2,
+    "cardH": 156
+   },
+   {
+    "card": 3,
+    "rows": 4,
+    "gaps": [
+     3,
+     3,
+     3
+    ],
+    "steps": [
+     25,
+     29,
+     21
+    ],
+    "overflow": -2,
+    "cardH": 156
+   },
+   {
+    "card": 4,
+    "rows": 4,
+    "gaps": [
+     3,
+     3,
+     3
+    ],
+    "steps": [
+     25,
+     29,
+     21
+    ],
+    "overflow": -2,
+    "cardH": 156
+   },
+   {
+    "card": 5,
+    "rows": 4,
+    "gaps": [
+     3,
+     3,
+     3
+    ],
+    "steps": [
+     25,
+     29,
+     21
+    ],
+    "overflow": -2,
+    "cardH": 156
+   }
+  ],
+  "g10": [
+   {
+    "card": 0,
+    "empty": 0,
+    "col": 232,
+    "clipped": false
+   },
+   {
+    "card": 1,
+    "empty": 0,
+    "col": 232,
+    "clipped": false
+   },
+   {
+    "card": 2,
+    "empty": 0,
+    "col": 232,
+    "clipped": false
+   },
+   {
+    "card": 3,
+    "empty": 0,
+    "col": 232,
+    "clipped": false
+   },
+   {
+    "card": 4,
+    "empty": 0,
+    "col": 232,
+    "clipped": false
+   },
+   {
+    "card": 5,
+    "empty": 0,
+    "col": 232,
+    "clipped": false
+   }
+  ],
+  "g13": [],
+  "call": [
+   {
+    "card": 0,
+    "n": 2,
+    "spread": 0,
+    "minH": 44
+   },
+   {
+    "card": 1,
+    "n": 2,
+    "spread": 0,
+    "minH": 44
+   },
+   {
+    "card": 2,
+    "n": 2,
+    "spread": 0,
+    "minH": 44
+   },
+   {
+    "card": 3,
+    "n": 2,
+    "spread": 0,
+    "minH": 44
+   },
+   {
+    "card": 4,
+    "n": 2,
+    "spread": 0,
+    "minH": 44
+   },
+   {
+    "card": 5,
+    "n": 2,
+    "spread": 0,
+    "minH": 44
+   }
+  ],
+  "g14": [],
+  "g15": [],
+  "btn": [
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36
+  ]
+ },
+ "detail": {
+  "fix": [
+   {
+    "cls": "bar",
+    "pos": "fixed",
+    "bottom": 844,
+    "h": 68
+   }
+  ],
+  "m": {
+   "bodyH": 1251,
+   "contentBottom": 1159,
+   "price": 292,
+   "contact": 447,
+   "matchBottom": 751,
+   "dact": 491,
+   "fRows": 0,
+   "sendMin": 36,
+   "bar": 68,
+   "barTop": 776,
+   "miss": 535,
+   "missClipped": false,
+   "cardH": [],
+   "cardsIn": 0
+  },
+  "gap": [],
+  "lab": [],
+  "g11": [],
+  "g10": [],
+  "g13": [],
+  "call": [],
+  "g14": [],
+  "g15": [],
+  "btn": [
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   48
+  ]
+ },
+ "detail-free": {
+  "fix": [
+   {
+    "cls": "bar",
+    "pos": "fixed",
+    "bottom": 844,
+    "h": 68
+   }
+  ],
+  "m": {
+   "bodyH": 1251,
+   "contentBottom": 1159,
+   "price": 292,
+   "contact": 447,
+   "matchBottom": 751,
+   "dact": 491,
+   "fRows": 0,
+   "sendMin": 36,
+   "bar": 68,
+   "barTop": 776,
+   "miss": 535,
+   "missClipped": false,
+   "cardH": [],
+   "cardsIn": 0
+  },
+  "gap": [],
+  "lab": [],
+  "g11": [],
+  "g10": [],
+  "g13": [],
+  "call": [],
+  "g14": [],
+  "g15": [],
+  "btn": [
+   36,
+   36,
+   36,
+   36,
+   36,
+   48
+  ]
+ },
+ "list": {
+  "fix": [],
+  "m": {
+   "bodyH": 1230,
+   "contentBottom": 1198,
+   "price": null,
+   "contact": null,
+   "matchBottom": null,
+   "dact": null,
+   "fRows": 0,
+   "sendMin": 99,
+   "bar": null,
+   "barTop": null,
+   "miss": null,
+   "missClipped": null,
+   "cardH": [
+    153,
+    153,
+    153,
+    153,
+    153,
+    153
+   ],
+   "cardsIn": 3
+  },
+  "gap": [],
+  "lab": [],
+  "g11": [
+   {
+    "card": 0,
+    "rows": 4,
+    "gaps": [
+     2,
+     2,
+     2
+    ],
+    "steps": [
+     24,
+     28,
+     20
+    ],
+    "overflow": -6,
+    "cardH": 153
+   },
+   {
+    "card": 1,
+    "rows": 4,
+    "gaps": [
+     2,
+     2,
+     2
+    ],
+    "steps": [
+     24,
+     28,
+     20
+    ],
+    "overflow": -6,
+    "cardH": 153
+   },
+   {
+    "card": 2,
+    "rows": 4,
+    "gaps": [
+     2,
+     2,
+     2
+    ],
+    "steps": [
+     24,
+     28,
+     20
+    ],
+    "overflow": -6,
+    "cardH": 153
+   },
+   {
+    "card": 3,
+    "rows": 4,
+    "gaps": [
+     2,
+     2,
+     2
+    ],
+    "steps": [
+     24,
+     28,
+     20
+    ],
+    "overflow": -6,
+    "cardH": 153
+   },
+   {
+    "card": 4,
+    "rows": 4,
+    "gaps": [
+     2,
+     2,
+     2
+    ],
+    "steps": [
+     24,
+     28,
+     20
+    ],
+    "overflow": -6,
+    "cardH": 153
+   },
+   {
+    "card": 5,
+    "rows": 4,
+    "gaps": [
+     2,
+     2,
+     2
+    ],
+    "steps": [
+     24,
+     28,
+     20
+    ],
+    "overflow": -6,
+    "cardH": 153
+   }
+  ],
+  "g10": [
+   {
+    "card": 0,
+    "empty": 0,
+    "col": 236,
+    "clipped": false
+   },
+   {
+    "card": 1,
+    "empty": 0,
+    "col": 236,
+    "clipped": false
+   },
+   {
+    "card": 2,
+    "empty": 0,
+    "col": 236,
+    "clipped": false
+   },
+   {
+    "card": 3,
+    "empty": 0,
+    "col": 236,
+    "clipped": false
+   },
+   {
+    "card": 4,
+    "empty": 0,
+    "col": 236,
+    "clipped": false
+   },
+   {
+    "card": 5,
+    "empty": 0,
+    "col": 236,
+    "clipped": false
+   }
+  ],
+  "g13": [],
+  "call": [
+   {
+    "card": 0,
+    "n": 3,
+    "spread": 0,
+    "minH": 44
+   },
+   {
+    "card": 1,
+    "n": 3,
+    "spread": 0,
+    "minH": 44
+   },
+   {
+    "card": 2,
+    "n": 3,
+    "spread": 0,
+    "minH": 44
+   },
+   {
+    "card": 3,
+    "n": 3,
+    "spread": 0,
+    "minH": 44
+   },
+   {
+    "card": 4,
+    "n": 3,
+    "spread": 0,
+    "minH": 44
+   },
+   {
+    "card": 5,
+    "n": 2,
+    "spread": 0,
+    "minH": 44
+   }
+  ],
+  "g14": [],
+  "g15": [],
+  "btn": [
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36,
+   36
+  ]
+ }
+}

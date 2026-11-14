@@ -229,10 +229,10 @@ def test_c_guard_name_only_line_left_as_latin_is_kept(h, monkeypatch):
 
     def names_latin(out, lang):
         lines = out.split("\n")
-        lines[1] = "Kiet Le Do, Son Tra"
+        lines[1] = "Le Do, Son Tra"
         return "\n".join(lines)
     lid, fake, text = _translate(monkeypatch, desc, "ko", mode="native", edit=names_latin)
-    assert text is not None and "Kiet Le Do, Son Tra" in text
+    assert text is not None and "Le Do, Son Tra" in text
     assert len(fake.requests) == 1
 
 

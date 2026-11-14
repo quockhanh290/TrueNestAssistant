@@ -38,7 +38,7 @@ def test_cleanup_path_keeps_and_reports_the_dropped_oldest_post(h, path):
         expected = re.compile(
             r"Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 "
             r"ảnh của căn [^,\n]+, em sẽ ghép vào và lưu tin ngay\. Bài được "
-            r"giữ trong 3 ngày\. Nếu không đăng nữa anh bấm Huỷ bài này nhé\.\n"
+            r"giữ trong 5 ngày\. Nếu không đăng nữa anh bấm Huỷ bài này nhé\.\n"
             r"Em đã bỏ bài cũ nhất vì anh đang có quá 5 bài chờ ảnh\.")
         assert any(expected.match(m["text"] or "") for m in messages), messages
         assert any(m["chat_id"] == uid and expected.match(m["text"] or "")

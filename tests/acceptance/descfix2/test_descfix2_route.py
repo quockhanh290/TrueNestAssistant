@@ -115,7 +115,8 @@ def test_every_seen_post_with_a_source_reaches_the_ai_once(world, which):
                 wrong.append((n, made, out["kind"], out.get("route")))
                 continue
             sent = world.calls[-1]["source"]
-            if sent != rawdesc.filtered_source(raw) or leaks(sent, raw):
+            # SEC8 (Khanh 12/11): desc_ai now gets only the kept information lines (rules road here: no real API)
+            if sent != rawdesc.keep_info_lines(raw, use_ai=False)["text"] or leaks(sent, raw):
                 dirty.append((n, leaks(sent, raw)))
         elif made != 0 or out["kind"] != "no_source":
             wrong.append((n, made, out["kind"], "no_source expected"))

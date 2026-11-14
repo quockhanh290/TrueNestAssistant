@@ -289,6 +289,16 @@ return h.text('[data-paste-message]');""", "zz_raw_paste", exact=S["server_error
 h.mount('/listings/L1/edit'); await h.settle();
 h.click('[data-post-description]'); await h.settle();
 return h.toast();""", "zz_raw_preview", exact=S["server_error"]),
+    # SEC8: a failed preview that still carries dropped lines shows the sentence in the draft box, not the raw code.
+    case("pforms_552_description_preview_error_with_dropped", "pages-forms.js:552", "server_error",
+         {"GET /api/listing-codes": [200, {"fields": CODES}], "GET /api/profile": [200, PROFILE],
+          "GET /api/listing/L1": [200, dict(LISTING_DETAIL, can_rewrite_description=True)],
+          "GET /api/post/L1/description-preview": [500, {"error": "zz_raw_dropped",
+                                                          "dropped": [{"index": 0, "text": "Dòng đã bỏ 1", "can_add": True}]}]},
+         """
+h.mount('/listings/L1/edit'); await h.settle();
+h.click('[data-post-description]'); await h.settle();
+return h.text('[data-desc-draft] > div');""", "zz_raw_dropped", exact=S["server_error"]),
     # COPYLINK (8/11): "Sao chép link" on the listing detail; a failed link request is a toast sentence.
     case("plistings_615_copy_link_error", "pages-listings.js:615", "server_error",
          {"GET /api/listing/L1": [200, LISTING_DETAIL], "GET /api/profile": [200, PROFILE],

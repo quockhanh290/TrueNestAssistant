@@ -1,0 +1,69 @@
+/* Mẫu trang chính + thẻ bản đồ 07/11/2026. Màu chỉ qua token (tokens.css). Thang khoảng cách: 4/8/16/24. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--c-bg); }
+body { background: var(--c-bg); color: var(--c-text); font: var(--t-body); width: 390px; margin: 0 auto; -webkit-text-size-adjust: 100%; }
+a { color: inherit; text-decoration: none; }
+.hdr { height: var(--header-h); display: flex; align-items: center; justify-content: center; font: var(--t-title); }
+/* Icon: luôn 24x24 css px, viewBox 24 (tỉ lệ 1:1), nét 2 css px (6 px máy DPR3, 4 px DPR2), đặt trên toạ độ nguyên */
+.ic { width: 24px; height: 24px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ic16 { width: 16px; height: 16px; }
+.hub { padding: 8px 16px 24px; }
+.sec { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; height: 20px; margin: 24px 0 8px; padding: 0 14px; white-space: nowrap; }
+.hub > .sec:first-child { margin-top: 0; }
+.sec b { font: 600 16px/20px var(--f-body); color: var(--c-section-title); }
+.sec span { font: 400 13px/20px var(--f-body); color: var(--c-muted); }
+.sec a { font: 500 13px/20px var(--f-body); color: var(--c-accent-text); }
+.grp { background: var(--c-surface); border-radius: 12px; overflow: hidden; }
+.r { position: relative; display: flex; align-items: center; gap: 12px; height: var(--h, 56px); padding: 0 14px; }
+.r + .r::before { content: ""; position: absolute; top: 0; right: 0; left: 66px; border-top: 1px solid var(--c-border); }
+/* cột đầu 40px: icon 24 hoặc avatar 40 cùng tâm */
+.lead { width: 40px; height: 40px; display: grid; place-items: center; flex: none; color: var(--c-muted); }
+.av { width: 40px; height: 40px; border-radius: var(--r-pill); display: grid; place-items: center; color: var(--c-on-primary); font: 600 17px/1 var(--f-body); }
+.av-purple { background: var(--acc-purple); }
+.t { flex: 1; min-width: 0; }
+.t b { display: block; font: 500 16px/22px var(--f-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t small { display: block; font: 400 13px/18px var(--f-body); color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v { flex: none; font: 400 16px/22px var(--f-num); color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.v.txt { font-family: var(--f-body); font-size: 15px; }
+.v.late { color: var(--st-attn-fg); font-family: var(--f-body); font-size: 13px; font-weight: 500; }
+.bd { color: var(--c-accent-text); font-weight: 500; }
+.chev { color: var(--c-chevron); flex: none; }
+.nav .t b { font-weight: 500; }
+/* B */
+.vb .sec { height: 18px; margin: 24px 0 6px; }
+.vb .sec b { font: 500 13px/18px var(--f-body); color: var(--c-muted); }
+.vb .r { --h: 52px; }
+.vb .r + .r::before { left: 66px; }
+/* ---------- bản đồ ---------- */
+.det { padding: 0 16px 24px; }
+.dgrp { background: var(--c-surface); border-radius: 12px; overflow: hidden; }
+.dsec { margin: 24px 14px 8px; font: 600 16px/20px var(--f-body); color: var(--c-section-title); }
+.mapcard { background: var(--c-surface); border-radius: 12px; overflow: hidden; margin-top: 16px; position: relative; }
+.mapimg { position: relative; aspect-ratio: 8 / 5; background: var(--c-surface-thumb); overflow: hidden; }
+.mapimg img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mapimg svg.ov { position: absolute; inset: 0; width: 100%; height: 100%; }
+.attr { position: absolute; right: 6px; bottom: 6px; font: 400 10px/14px var(--f-body); padding: 0 5px; border-radius: 4px; color: var(--c-text); background: color-mix(in srgb, var(--c-bg) 72%, transparent); }
+.chipm { position: absolute; left: 10px; top: 10px; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 8px; border-radius: var(--r-pill); font: 500 13px/18px var(--f-body); color: var(--c-text); background: color-mix(in srgb, var(--c-bg) 82%, transparent); }
+.chipm .ic { width: 16px; height: 16px; color: var(--acc-blue); }
+.cap { padding: 10px 14px 10px; }
+.cap b { display: block; font: 500 15px/20px var(--f-body); }
+.cap small { display: block; font: 400 13px/18px var(--f-body); color: var(--c-muted); }
+.mapcard .r { --h: 48px; }
+.mapcard .r::before { left: 14px !important; }
+.mapcard .r + .r::before, .mapcard .cap + .r::before { content: ""; position: absolute; top: 0; right: 0; left: 14px; border-top: 1px solid var(--c-border); }
+.r .lk { color: var(--c-accent-text); }
+.r .t b { }
+.dim img { filter: brightness(.74) saturate(.8) contrast(1.05); }
+.vb .dark-map img { }
+:root[data-scheme="dark"] .m-a img { filter: brightness(.74) saturate(.8) contrast(1.05); }
+:root[data-scheme="dark"] .m-b img { filter: invert(.92) hue-rotate(180deg) brightness(.9) saturate(.7) contrast(.95); }
+.disc { position: absolute; left: 50%; top: 50%; width: 31.5%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--acc-blue) 34%, transparent), color-mix(in srgb, var(--acc-blue) 14%, transparent) 70%, color-mix(in srgb, var(--acc-blue) 0%, transparent)); }
+.dot { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--acc-blue); border: 2px solid var(--c-on-primary); }
+/* hiện trạng (bản sao markup pages-listings.js:454) */
+.cur .tn-card { background: var(--c-surface); border-radius: var(--r-card); overflow: hidden; display: grid; gap: 6px; margin-top: 14px; padding-bottom: 12px; }
+.cur .tn-card img { display: block; width: 100%; height: auto; }
+.cur .tn-card b { padding: 0 12px; } .cur .tn-card small { padding: 0 12px; } .cur .tn-card a { padding: 0 12px; color: var(--c-accent); }
+
+.t small.sm { display: flex; gap: 6px; }
+.t small.sm > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.t small.sm > .bd { flex: none; }

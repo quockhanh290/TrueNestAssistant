@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="vi" data-scheme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>S9MOCK · Phản hồi buổi xem</title>
+  <link rel="stylesheet" href="../../webapp/static/v2/tokens.css">
+  <style>
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;background:var(--c-bg);color:var(--c-text);font:var(--t-body)}
+    body{min-width:390px}
+    button,input,textarea{font-family:var(--f-body)}
+    button{user-select:none}
+    .app{width:390px;min-height:844px;margin:0 auto;background:var(--c-bg);position:relative;overflow:hidden}
+    .tgbar{height:52px;padding:15px var(--gutter) 0;text-align:center;background:var(--c-header-bg);font:var(--t-card)}
+    .page{padding:var(--s-3) var(--gutter) 112px}
+    h1{font:600 21px/28px var(--f-body);margin:0 0 var(--s-1)}
+    h2{font:var(--t-title);margin:0}
+    p{margin:0}.lead,.sub{color:var(--c-text-3)}
+    .lead{font:var(--t-quiet);margin-bottom:var(--s-3)}
+    .eyebrow{color:var(--c-accent-text);font:var(--t-badge);letter-spacing:.04em;text-transform:uppercase;margin-bottom:var(--s-1)}
+    .counter{float:right;color:var(--c-text-3);font:var(--t-mono-sm)}
+    .home{background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--r-card);overflow:hidden}
+    .home-main{display:grid;grid-template-columns:92px 1fr;min-height:92px}
+    .photo{width:92px;height:92px;background:var(--c-surface-thumb);display:block}
+    .photo .sky{fill:var(--acc-blue)}.photo .wall{fill:var(--c-surface)}.photo .glass{fill:var(--c-accent-soft)}.photo .plant{fill:var(--acc-green)}.photo .wood{fill:var(--acc-orange)}.photo .line{stroke:var(--c-border);fill:none;stroke-width:2}
+    .home-copy{padding:var(--s-3);min-width:0}.home-name{font:var(--t-card)}.home-meta{font:var(--t-badge);color:var(--c-text-3);margin-top:3px}.price{font:700 19px/24px var(--f-num);font-variant-numeric:tabular-nums;color:var(--c-accent-text);margin-top:7px}
+    .tap-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-2);padding:var(--s-2);border-top:1px solid var(--c-border)}
+    .tap,.chip,.reason,.inline-btn,.bottom-btn,.retry{min-height:var(--tap);border-radius:var(--r-btn);border:1px solid var(--c-border);background:var(--c-field);color:var(--c-text);font:var(--t-meta);padding:8px 10px}
+    .tap.primary,.bottom-btn.primary,.retry{background:var(--c-primary);color:var(--c-on-primary);border-color:var(--c-primary)}
+    .tap.selected{background:var(--c-chip-bg);border-color:var(--c-chip-border);color:var(--c-accent-text)}
+    .waiting-title{font:var(--t-section);color:var(--c-text-3);margin:var(--s-4) 0 var(--s-2)}
+    .waiting{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:var(--s-3);background:var(--c-surface);border-radius:var(--r-card);padding:var(--s-2);margin-top:6px;opacity:.72}
+    .waiting .photo{width:52px;height:52px;border-radius:var(--r-thumb)}.waiting b{font:var(--t-meta)}.waiting small{display:block;color:var(--c-text-3);font:var(--t-badge)}.wait-pill{font:var(--t-badge);color:var(--c-text-3)}
+    .recorded{display:flex;align-items:center;gap:var(--s-2);padding:10px 12px;margin-bottom:var(--s-3);border-radius:var(--r-card);background:var(--c-good-soft);color:var(--c-good);font:var(--t-meta)}
+    .section-label{font:var(--t-section);margin:var(--s-4) 0 var(--s-2)}
+    .chips{display:flex;flex-wrap:wrap;gap:var(--s-2)}.chip{min-height:36px;border-radius:var(--r-pill);font:var(--t-chip)}.chip.plus.on{border-color:var(--st-open-bd);background:var(--st-open-bg);color:var(--st-open-fg)}.chip.minus.on{border-color:var(--st-attn-bd);background:var(--st-attn-bg);color:var(--st-attn-fg)}
+    .note{width:100%;height:76px;resize:none;margin-top:var(--s-3);padding:12px;border:1px solid var(--c-border);border-radius:var(--r-field);background:var(--c-field);color:var(--c-text);font:var(--t-body)}.note::placeholder{color:var(--c-placeholder)}
+    .reason-list{display:grid;gap:var(--s-2);margin-top:var(--s-3)}.reason{text-align:left;background:var(--c-surface);padding:11px 14px}.reason.on{border-color:var(--c-primary-ring);background:var(--c-chip-bg);color:var(--c-accent-text)}
+    .quiet-note{font:var(--t-badge);color:var(--c-text-3);margin-top:var(--s-3)}
+    .bottom{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr;gap:var(--s-2);padding:var(--s-2) var(--gutter) calc(var(--s-2) + var(--safe-bottom));background:var(--c-bg);border-top:1px solid var(--c-border)}
+    .bottom.two{grid-template-columns:1fr 1fr}.bottom-btn{width:100%;font:600 13px/18px var(--f-body)}
+    .summary{display:grid;gap:var(--s-2);margin-top:var(--s-3)}.summary-group{background:var(--c-surface);border-radius:var(--r-card);padding:11px 12px}.summary-group strong{display:block;font:var(--t-meta);margin-bottom:3px}.summary-group p{font:var(--t-quiet);color:var(--c-text-3)}
+    .chat{min-height:792px;padding:18px 12px 88px;background:var(--c-bg)}.chat-day{text-align:center;color:var(--c-text-3);font:var(--t-badge);margin-bottom:20px}.bubble{max-width:340px;background:var(--c-surface);border-radius:14px 14px 14px 4px;padding:10px 11px;box-shadow:0 1px 0 var(--c-border)}.botline{display:flex;gap:8px;align-items:flex-end}.avatar{width:32px;height:32px;flex:none;border-radius:var(--r-pill);display:grid;place-items:center;background:var(--acc-blue);color:var(--c-on-primary);font:600 14px/1 var(--f-body)}.bubble p+p{margin-top:10px}.house-line{font:var(--t-meta)}.time{float:right;margin:4px 0 0 12px;color:var(--c-text-3);font:var(--t-score)}
+    .inline{width:calc(100% - 40px);max-width:340px;margin:5px 0 0 40px;display:grid;grid-template-columns:1fr 1fr;gap:4px}.inline.one{grid-template-columns:1fr}.inline-btn{min-height:38px;border-color:var(--c-chip-border);background:var(--c-accent-soft);color:var(--c-accent-text);border-radius:8px;padding:6px;font:var(--t-badge)}
+    .broker .bubble{max-width:350px}.broker .avatar{background:var(--acc-purple)}.broker-list{margin-top:9px;display:grid;gap:7px}.broker-item{padding-top:7px;border-top:1px solid var(--c-border)}
+    .state-center{min-height:650px;display:grid;place-items:center;text-align:center;padding:var(--s-5)}.state-center>div{max-width:300px}.state-icon{width:56px;height:56px;margin:0 auto var(--s-3);border-radius:var(--r-pill);display:grid;place-items:center;background:var(--c-surface-thumb);color:var(--c-thumb-fg);font:600 22px/1 var(--f-body)}.state-center h2{margin-bottom:var(--s-2)}.state-center .sub{margin-bottom:var(--s-4)}.retry{padding:0 24px}.skeleton{height:92px;border-radius:var(--r-card);background:linear-gradient(90deg,var(--c-surface),var(--c-skel-hi),var(--c-surface));margin-top:var(--s-3)}.skeleton.small{height:54px;margin-top:8px}
+    .overview{min-width:840px;padding:24px}.overview h1{margin:0 0 18px}.pair{display:grid;grid-template-columns:390px 390px;gap:18px;margin-bottom:28px;align-items:start}.pair-title{grid-column:1/-1;font:var(--t-title)}iframe{width:390px;height:844px;border:1px solid var(--c-border);border-radius:12px;background:var(--c-bg)}
+    body.shot .app{margin-left:0;margin-right:0}
+    body.shot .tgbar{padding-top:15px}
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    (function(){
+      var q=new URLSearchParams(location.search),view=q.get('view'),scheme=q.get('scheme')||'dark';
+      document.documentElement.setAttribute('data-scheme',scheme);
+      if(q.get('shot'))document.body.classList.add('shot');
+      var photo='<svg class="photo" viewBox="0 0 92 92" role="img" aria-label="Ảnh căn hộ"><rect class="sky" width="92" height="92"/><rect class="wall" x="7" y="23" width="78" height="60" rx="3"/><rect class="glass" x="15" y="31" width="28" height="27"/><path class="line" d="M29 31v27M15 44h28"/><rect class="wood" x="51" y="33" width="26" height="50"/><circle class="plant" cx="17" cy="73" r="9"/><path class="line" d="M17 65v18"/></svg>';
+      function shell(title,body,bottom){return '<div class="app"><div class="tgbar">'+title+'</div><main class="page">'+body+'</main>'+(bottom||'')+'</div>'}
+      function home(actions){return '<div class="home"><div class="home-main">'+photo+'<div class="home-copy"><div class="home-name">2PN Hải Châu</div><div class="home-meta">76 m² · 2 phòng ngủ</div><div class="price">12,5 tr/tháng</div></div></div>'+actions+'</div>'}
+      function waiting(name,price){return '<div class="waiting">'+photo+'<div><b>'+name+'</b><small>'+price+'</small></div><span class="wait-pill">Chờ trả lời</span></div>'}
+      function bottom(one,two,firstPrimary){return '<div class="bottom '+(two?'two':'')+'"><button class="bottom-btn '+(!two||firstPrimary?'primary':'')+'">'+one+'</button>'+(two?'<button class="bottom-btn '+(firstPrimary?'':'primary')+'">'+two+'</button>':'')+'</div>'}
+      var views={
+        ask:function(){return shell('Phản hồi buổi xem','<div class="eyebrow">Căn 1 <span class="counter">1/3</span></div><h1>Bạn thấy căn này thế nào?</h1><p class="lead">Mỗi căn một chạm. Bạn có thể thêm chi tiết ở bước sau.</p>'+home('<div class="tap-grid"><button class="tap">Ưng</button><button class="tap">Không ưng</button><button class="tap">Có thể chốt</button><button class="tap">Không xem được</button></div>')+'<div class="waiting-title">Tiếp theo</div>'+waiting('1PN An Thượng','11 tr/tháng')+waiting('Studio Sơn Trà','9 tr/tháng'))},
+        detail:function(){return shell('Phản hồi buổi xem','<div class="recorded">✓ Đã ghi: Ưng</div>'+home('')+'<div class="section-label">Đã ghi: Ưng. Thêm vài điểm nếu muốn (bỏ qua cũng được):</div><div class="chips"><button class="chip plus on">Đúng như ảnh</button><button class="chip plus">Sáng</button><button class="chip plus">Yên tĩnh</button><button class="chip minus on">Ồn</button><button class="chip minus">Mùi/ẩm</button><button class="chip minus">Giá chưa xứng</button><button class="chip plus">Môi giới nhiệt tình</button></div><textarea class="note" placeholder="Gõ thêm ghi chú"></textarea>',bottom('Căn tiếp ›'))},
+        missed:function(){return shell('Phản hồi buổi xem','<div class="eyebrow">Căn 1 <span class="counter">1/3</span></div><h1>Vì sao chưa xem được căn này?</h1><p class="lead">Chỉ ghi lại, không trừ điểm môi giới.</p>'+home('')+'<div class="reason-list"><button class="reason on">Môi giới huỷ/đổi giờ</button><button class="reason">Tới nơi căn đã cho thuê</button><button class="reason">Mình bận</button><button class="reason">Lý do khác</button></div>',bottom('Căn tiếp ›'))},
+        summary:function(){return shell('Phản hồi buổi xem','<h1>Tóm tắt các căn bạn đã xem:</h1><p class="lead">Bạn đã phản hồi đủ 4 căn.</p><div class="summary"><div class="summary-group"><strong>⭐ Có thể chốt</strong><p>2PN Hải Châu · 12,5 tr · điểm trừ: Ồn</p></div><div class="summary-group"><strong>👍 Ưng</strong><p>1PN An Thượng · 11 tr</p></div><div class="summary-group"><strong>👎 Không ưng</strong><p>Studio Sơn Trà · 9 tr · Mùi/ẩm</p></div><div class="summary-group"><strong>⛔ Không xem được</strong><p>2PN Mỹ An (Tới nơi căn đã cho thuê)</p></div></div>',bottom('Xem thêm căn khác','Dừng ở đây',true))},
+        chatask:function(){return '<div class="app"><div class="tgbar">TrueNest Assistant</div><div class="chat"><div class="chat-day">Hôm nay</div><div class="botline"><div class="avatar">T</div><div class="bubble"><p>Buổi xem lúc 14:00 04/11 với Lan Anh xong chưa bạn? Cho mình biết cảm nhận từng căn nhé, mỗi căn một chạm.</p><p class="house-line">🏠 Căn 2PN Hải Châu · 12,5 tr</p><span class="time">15:00</span></div></div><div class="inline"><button class="inline-btn">Ưng</button><button class="inline-btn">Không ưng</button><button class="inline-btn">Có thể chốt</button><button class="inline-btn">Không xem được</button></div></div></div>'},
+        reminder:function(){return '<div class="app"><div class="tgbar">TrueNest Assistant</div><div class="chat"><div class="chat-day">Thứ Năm, 05/11</div><div class="botline"><div class="avatar">T</div><div class="bubble"><p>Bạn còn nhớ buổi xem với Lan Anh hôm 04/11? Một chạm cho mỗi căn giúp mình lọc căn sát ý bạn hơn.</p><span class="time">15:00</span></div></div><div class="inline one"><button class="inline-btn">Trả lời ngay</button></div></div></div>'},
+        broker:function(){return '<div class="app"><div class="tgbar">TrueNest Broker</div><div class="chat broker"><div class="chat-day">Hôm nay</div><div class="botline"><div class="avatar">T</div><div class="bubble"><p>Khách Minh đã xem 2 căn của bạn lúc 14:00 04/11:</p><div class="broker-list"><div class="broker-item">• Căn 2PN Hải Châu: Có thể chốt · Đúng như ảnh, Sáng</div><div class="broker-item">• Căn 1PN An Thượng: Không ưng · Giá chưa xứng</div></div><span class="time">15:08</span></div></div></div></div>'},
+        loading:function(){return shell('Phản hồi buổi xem','<h1>Phản hồi buổi xem</h1><div class="skeleton"></div><div class="skeleton small"></div><div class="skeleton small"></div>')},
+        empty:function(){return shell('Phản hồi buổi xem','<div class="state-center"><div><div class="state-icon">✓</div><h2>Chưa có căn cần phản hồi</h2><p class="sub">Sau buổi xem, các căn cần bạn cho biết cảm nhận sẽ hiện ở đây.</p></div></div>')},
+        error:function(){return shell('Phản hồi buổi xem','<div class="state-center"><div><div class="state-icon">!</div><h2>Không tải được buổi xem</h2><p class="sub">Kiểm tra mạng rồi thử lại. Phản hồi của bạn không bị mất.</p><button class="retry">Thử lại</button></div></div>')},
+        expired:function(){return shell('Phản hồi buổi xem','<div class="state-center"><div><div class="state-icon">⌛</div><h2>Phiên đã hết hạn</h2><p class="sub">Đóng rồi mở lại từ bot để tiếp tục phản hồi.</p><button class="retry">Đóng</button></div></div>')}
+      };
+      if(view&&views[view]){document.getElementById('root').innerHTML=views[view]();return}
+      var order=[['ask','1. Mini app · hỏi căn đầu'],['detail','2. Mini app · sau một chạm'],['missed','3. Mini app · không xem được'],['summary','4. Mini app · tổng kết'],['chatask','5a. Telegram · tin hỏi'],['reminder','5b. Telegram · nhắc'],['broker','5c. Telegram · gửi môi giới'],['loading','6a. Trạng thái · đang tải'],['empty','6b. Trạng thái · rỗng'],['error','6c. Trạng thái · lỗi mạng'],['expired','6d. Trạng thái · hết phiên 401']];
+      document.body.className='overview';document.getElementById('root').innerHTML='<h1>S9MOCK · Phản hồi buổi xem</h1>'+order.map(function(x){return '<section class="pair"><div class="pair-title">'+x[1]+'</div><iframe title="'+x[1]+' sáng" src="?view='+x[0]+'&scheme=light"></iframe><iframe title="'+x[1]+' tối" src="?view='+x[0]+'&scheme=dark"></iframe></section>'}).join('');
+    }());
+  </script>
+</body>
+</html>

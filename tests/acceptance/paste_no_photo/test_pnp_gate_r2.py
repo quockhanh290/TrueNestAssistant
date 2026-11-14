@@ -126,7 +126,7 @@ def test_choice_tap_on_a_cancelled_post_keeps_the_photo_for_the_other_choice(h):
                 "raw_text") or ""
         first, second = sorted(picks, key=lambda d: "PNPR2PA" not in raw(d))
         first_id = first[len("paste:pick:"):].split(":ph:")[0]
-        await h.tap(uid, "paste:cancel:" + first_id)
+        await h.tap(uid, "paste:cancelyes:" + first_id)
         assert not h.is_kept("PNPR2PA")                          # guard
         await h.tap(uid, first)
         await h.tap(uid, second)

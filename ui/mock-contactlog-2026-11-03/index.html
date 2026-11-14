@@ -1,0 +1,61 @@
+<!doctype html><html lang="vi" data-scheme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CONTACTLOG nhật ký liên hệ</title>
+<link rel="stylesheet" href="../../webapp/static/v2/tokens.css"><link rel="stylesheet" href="../mock-cb3-2026-11-01/cb3.css">
+<style>
+.who{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:var(--s-3);align-items:start;padding:var(--s-3);background:var(--c-surface);border-radius:var(--r-card)}
+.who+.who{margin-top:6px}
+.av{width:40px;height:40px;border-radius:var(--r-pill);display:grid;place-content:center;color:var(--c-on-primary);font:600 16px/1 var(--f-body)}
+.who__n{font:var(--t-card)}.who__m{color:var(--c-text-3);font:var(--t-badge);margin-top:2px}.who__t{font-variant-numeric:tabular-nums;color:var(--c-text)}
+.who__r{display:grid;gap:6px;justify-items:end}
+.stt{font:var(--t-badge);white-space:nowrap;padding:2px 8px;border-radius:var(--r-tag);border:1px solid}
+.stt--ok{background:var(--st-open-bg);border-color:var(--st-open-bd);color:var(--st-open-fg)}
+.stt--warn{background:var(--st-attn-bg);border-color:var(--st-attn-bd);color:var(--st-attn-fg)}
+.who--cancel .who__n::after{content:" · vẫn giữ liên hệ";color:var(--st-attn-fg);font:var(--t-badge)}
+.big{display:flex;align-items:center;gap:var(--s-3);background:var(--c-surface);border-radius:var(--r-card);padding:var(--s-3);margin:var(--s-2) 0 var(--s-3)}
+.big b{font:700 32px/36px var(--f-num);color:var(--c-accent-text)}.big span{font:var(--t-meta)}.big small{display:block;color:var(--c-text-3);font:var(--t-badge)}
+.state{display:none}[data-view=data] .s-data,[data-view=empty] .s-empty,[data-view=error] .s-error,[data-view=expired] .s-expired,[data-view=loading] .s-loading,[data-view=send] .s-send{display:block}
+.center{text-align:center;padding:var(--s-5) var(--s-4)}.center h2{font:var(--t-title);margin:var(--s-3) 0 var(--s-1)}.center .ic{width:48px;height:48px;margin:0 auto;border-radius:var(--r-pill);display:grid;place-content:center;background:var(--c-surface-thumb);color:var(--c-thumb-fg)}
+.center .btn{margin-top:var(--s-4);padding:0 var(--s-5)}
+.sk{height:76px;border-radius:var(--r-card);background:linear-gradient(90deg,var(--c-surface),var(--c-skel-hi),var(--c-surface));margin-bottom:6px}
+.bottombar .tell{margin:0;color:var(--c-text-2);font:var(--t-badge);display:flex;gap:6px;align-items:flex-start}.bottombar .tell svg{flex:none;color:var(--c-accent-text);margin-top:1px}
+.bottombar .tell b{font-weight:600}
+.hint{margin:var(--s-3) 0 0;color:var(--c-text-3);font:var(--t-badge)}
+.nav{position:fixed;top:0;right:0;font:11px var(--f-body);background:var(--c-surface);padding:4px 8px;border-radius:0 0 0 8px;z-index:999}.nav a{margin:0 4px;color:var(--c-accent-text)}
+body.shot .nav{display:none}
+[data-view=send] .bottombar.s-send{display:grid}
+</style><script>try{var q=new URLSearchParams(location.search);var s=q.get("scheme");if(!s&&window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches)s="light";if(s)document.documentElement.setAttribute("data-scheme",s);document.documentElement.setAttribute("data-view",q.get("view")||"data");if(q.get("view")=="send")document.addEventListener("DOMContentLoaded",function(){document.querySelector(".tgbar").textContent="Lịch xem nhà"});if(q.get("shot"))document.addEventListener("DOMContentLoaded",function(){document.body.classList.add("shot")})}catch(e){}</script></head>
+<body><div class="nav">mẫu: <a href="?view=data">có dữ liệu</a><a href="?view=empty">rỗng</a><a href="?view=error">lỗi mạng</a><a href="?view=expired">401</a><a href="?view=loading">tải</a><a href="?view=send">màn gửi giờ (B)</a><a href="?scheme=light">sáng</a></div>
+<div class="app"><div class="tgbar">Ai đã nhận liên hệ</div><main class="page">
+
+<section class="state s-data">
+<h1>Ai có số của bạn</h1>
+<div class="big"><b>3</b><span>môi giới đã nhận liên hệ<small>Số điện thoại 0900 000 000 · mở khi môi giới chốt giờ</small></span></div>
+<div class="sec" style="margin-top:0">Mới nhất trước</div>
+<div class="who "><div class="av" style="background:var(--acc-blue)">L</div><div class="who__b"><div class="who__n">Lan Anh</div><div class="who__m">2PN Mỹ An · xem T4 04/11 lúc 10:00</div><div class="who__m who__t">Nhận lúc 14:32, 02/11</div></div><div class="who__r"><span class="pill">SĐT</span><span class="stt stt--ok">Lịch còn hiệu lực</span></div></div><div class="who "><div class="av" style="background:var(--acc-orange)">M</div><div class="who__b"><div class="who__n">Minh Quân</div><div class="who__m">Studio Sơn Trà · xem T3 03/11 lúc 15:00</div><div class="who__m who__t">Nhận lúc 09:05, 01/11</div></div><div class="who__r"><span class="pill">SĐT</span><span class="stt stt--ok">Lịch còn hiệu lực</span></div></div><div class="who who--cancel"><div class="av" style="background:var(--acc-purple)">H</div><div class="who__b"><div class="who__n">Hải Yến</div><div class="who__m">1PN An Thượng · hẹn T7 01/11 lúc 09:00</div><div class="who__m who__t">Nhận lúc 20:48, 30/10</div></div><div class="who__r"><span class="pill">SĐT</span><span class="stt stt--warn">Lịch đã huỷ</span></div></div>
+<p class="hint">Huỷ lịch hẹn không thu hồi liên hệ đã mở. Danh sách này chỉ để bạn xem, không cần làm gì.</p>
+</section>
+
+<section class="state s-empty"><div class="center"><div class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><rect x="3" y="7" width="10" height="6.5" rx="1.5"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7"/></svg></div><h2>Chưa ai có số của bạn</h2><p class="sub">Môi giới chỉ thấy liên hệ sau khi chốt giờ xem nhà với bạn. Khi có, tên và thời điểm hiện ở đây.</p></div></section>
+
+<section class="state s-error"><div class="center"><div class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><path d="M2 6a9 9 0 0 1 12 0M4.5 8.8a5.5 5.5 0 0 1 7 0M8 12h.01"/><path d="M3 3l10 10"/></svg></div><h2>Không tải được danh sách</h2><p class="sub">Kiểm tra mạng rồi thử lại. Liên hệ của bạn không bị ảnh hưởng.</p><button class="btn btn--primary" data-retry>Thử lại</button></div></section>
+
+<section class="state s-expired"><div class="center"><div class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.2 1.5"/></svg></div><h2>Phiên đã hết hạn</h2><p class="sub">Đóng rồi mở lại từ bot để xem danh sách.</p><button class="btn btn--primary">Đóng</button></div></section>
+
+<section class="state s-loading"><h1>Ai có số của bạn</h1><div class="sk" style="height:84px"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></section>
+
+<section class="state s-send">
+<h1>Bạn rảnh lúc nào?</h1>
+<p class="sub">Chọn buổi trong 7 ngày tới.</p>
+<div class="sumrow"><span class="pill">4 căn của 2 môi giới</span></div>
+<div class="days"><div class="day"><div class="day__row"><div class="day__name"><b>Hôm nay</b><span>CN 01/11</span></div><button class="part part--lock" disabled><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="5.5" width="8" height="5.5" rx="1.2"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg> Sáng</button><button class="part part--lock" disabled><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="5.5" width="8" height="5.5" rx="1.2"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg> Chiều</button><button class="part ">Tối</button><button class="chev" aria-label="Giờ lẻ">›</button></div></div><div class="day"><div class="day__row"><div class="day__name"><b>T2</b><span>02/11</span></div><button class="part ">Sáng</button><button class="part ">Chiều</button><button class="part ">Tối</button><button class="chev" aria-label="Giờ lẻ">›</button></div></div><div class="day"><div class="day__row"><div class="day__name"><b>T3</b><span>03/11</span></div><button class="part part--full">Sáng</button><button class="part ">Chiều</button><button class="part ">Tối</button><button class="chev" aria-label="Giờ lẻ">›</button></div></div><div class="day day--open"><div class="day__row"><div class="day__name"><b>T4</b><span>04/11</span></div><button class="part part--full">Sáng</button><button class="part part--some">Chiều <small>2/4</small></button><button class="part ">Tối</button><button class="chev" aria-label="Giờ lẻ">›</button></div><div class="chips"><button class="chip chip--on">9:00</button><button class="chip chip--on">10:00</button><button class="chip chip--on">11:00</button><button class="chip ">13:00</button><button class="chip chip--on">14:00</button><button class="chip chip--on">15:00</button><button class="chip ">16:00</button><button class="chip ">18:00</button><button class="chip ">19:00</button></div><p class="legend"><span><i class="i-full"></i>Chọn cả buổi</span><span><i class="i-some"></i>Chọn một phần</span><span><i class="i-lock"></i>Khoá: dưới 4 giờ</span></p></div><div class="day"><div class="day__row"><div class="day__name"><b>T5</b><span>05/11</span></div><button class="part ">Sáng</button><button class="part ">Chiều</button><button class="part part--some">Tối <small>1/2</small></button><button class="chev" aria-label="Giờ lẻ">›</button></div></div><div class="day"><div class="day__row"><div class="day__name"><b>T6</b><span>06/11</span></div><button class="part ">Sáng</button><button class="part ">Chiều</button><button class="part ">Tối</button><button class="chev" aria-label="Giờ lẻ">›</button></div></div><div class="day"><div class="day__row"><div class="day__name"><b>T7</b><span>07/11</span></div><button class="part ">Sáng</button><button class="part part--full">Chiều</button><button class="part part--full">Tối</button><button class="chev" aria-label="Giờ lẻ">›</button></div></div></div>
+
+<div class="sec">Cách liên hệ lại với bạn</div>
+<div class="card">
+<div class="chan"><button class="on">Số điện thoại</button><button>Zalo</button><button>WhatsApp</button><button>Telegram</button></div>
+<div class="field"><input class="input" inputmode="tel" placeholder="09xx xxx xxx" value="0900 000 000"><button class="btn--tg">Dùng số Telegram</button></div>
+</div>
+<div style="height:40px"></div>
+</section>
+</main>
+<div class="bottombar state s-send"><p class="tell"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><circle cx="8" cy="8" r="6"/><path d="M8 7.2V11M8 5v.1"/></svg><span>Khi môi giới chốt giờ, số <b>0900 000 000</b> của bạn mở cho đúng người đó: <b>Lan Anh</b>, <b>Minh Quân</b>. Chưa chốt thì họ không thấy.</span></p><button class="btn btn--primary">Gửi lịch rảnh</button></div>
+</div>
+</body></html>

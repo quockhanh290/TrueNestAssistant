@@ -1,0 +1,102 @@
+{
+ "detail": {
+  "fix": [
+   {
+    "cls": "bar",
+    "pos": "fixed",
+    "bottom": 844,
+    "h": 72
+   }
+  ],
+  "m": {
+   "bodyH": 1224,
+   "contentBottom": 1128,
+   "price": 298,
+   "contact": 370,
+   "matchBottom": 588,
+   "fRows": 0,
+   "sendMin": 44,
+   "bar": 72,
+   "miss": null,
+   "missClipped": null,
+   "cardH": [],
+   "cardsIn": 0
+  }
+ },
+ "list": {
+  "fix": [],
+  "m": {
+   "bodyH": 968,
+   "contentBottom": 938,
+   "price": null,
+   "contact": null,
+   "matchBottom": null,
+   "fRows": 0,
+   "sendMin": 44,
+   "bar": null,
+   "miss": null,
+   "missClipped": null,
+   "cardH": [
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80
+   ],
+   "cardsIn": 6
+  }
+ },
+ "home": {
+  "fix": [],
+  "m": {
+   "bodyH": 844,
+   "contentBottom": 734,
+   "price": null,
+   "contact": null,
+   "matchBottom": null,
+   "fRows": 3,
+   "sendMin": 44,
+   "bar": null,
+   "miss": null,
+   "missClipped": null,
+   "cardH": [],
+   "cardsIn": 0
+  }
+ },
+ "list-select-bar": {
+  "fix": [
+   {
+    "cls": "bar",
+    "pos": "fixed",
+    "bottom": 844,
+    "h": 72
+   }
+  ],
+  "m": {
+   "bodyH": 1040,
+   "contentBottom": 938,
+   "price": null,
+   "contact": null,
+   "matchBottom": null,
+   "fRows": 0,
+   "sendMin": 44,
+   "bar": 72,
+   "miss": null,
+   "missClipped": null,
+   "cardH": [
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80,
+    80
+   ],
+   "cardsIn": 6
+  }
+ }
+}

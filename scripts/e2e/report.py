@@ -9,4 +9,4 @@ def write_report(path, results, metadata=None):
 def line(result):
     return (f"{result['code']}  {result['status']}    chạm {result.get('taps', 0)} · "
             f"tin {result.get('messages', 0)} · nút_max {result.get('max_buttons', 0)} · "
-            f"lỗi {result.get('errors', 0)} · dữ_liệu {result.get('data', 'không đổi')}")
+            f"lỗi {result.get('errors', 0)} · dữ_liệu {result.get('data', 'không đổi')} · {result.get('seconds', 0)} s")
