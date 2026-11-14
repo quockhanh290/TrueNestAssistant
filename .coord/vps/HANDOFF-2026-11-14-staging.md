@@ -8,7 +8,7 @@
 - Token nằm ở `D:\TrueNest\staging_tokens.txt` (2 dòng `BOT_TOKEN=`, `RENTER_BOT_TOKEN=`). KHÔNG đọc/in ra chat; chép thẳng bằng scp/ssh vào staging.env, quyền `root:truenest 640`.
 
 ## Việc kế tiếp
-1. Dựng `/etc/truenest/staging.env` từ `env.example`: ghép token từ tệp trên (không qua chat), `BOT_DB_PATH`/`PHOTO_DIR` tuyệt đối dưới `/var/lib/truenest/staging`, `BOT_STOP_FILE`, cổng khóa khác prod. Hỏi Khanh (popup) có dùng ADMIN_TELEGRAM_ID và khoá Google Maps cho bản thử không.
+1. Dựng `/etc/truenest/staging.env` từ `env.example`: ghép token từ tệp trên (không qua chat), `BOT_DB_PATH`/`PHOTO_DIR` tuyệt đối dưới `/var/lib/truenest/staging`, `BOT_STOP_FILE`, cổng khóa khác prod. Khanh ĐÃ TRẢ LỜI 14/11: CÓ dùng ADMIN_TELEGRAM_ID và khoá Google Maps cho bản thử (khoá ở `D:\TrueNest\google_maps_key.txt`, chép thẳng, không in ra chat; ADMIN_TELEGRAM_ID lấy từ cấu hình Windows hiện chạy).
 2. Chưa có tên miền → mini app dùng tunnel tạm (cloudflared quick trên VPS) đặt vào `WEBAPP_URL`; ghi rõ là tạm.
 3. Deploy bố cục PHẲNG từ nhánh `claude/youthful-villani-88a3ef` (chưa gộp main; hỏi Khanh trước khi gộp) bằng `deploy.sh`, bật `truenest-web@staging`, `truenest-bot@staging`, `truenest-renter@staging`.
 4. Kiểm: health, log khởi động, RAM; Khanh thử trên Telegram máy thật.
