@@ -545,6 +545,9 @@ def _street_evidence(city=cities.DEFAULT_CITY):
 # at run time the readers only look it up, through street_segments / street_segment_area.
 STREET_SEGMENT_KEEP_MIN_LISTINGS = 10
 STREET_SEGMENT_KEEP_MIN_SHARE = 0.9
+# GEOSEG 15/11 (Khanh): from this share up to KEEP_MIN_SHARE the district is kept too, but only when it
+# is also the district with the most OSM samples of the street.
+STREET_SEGMENT_KEEP_MIN_SHARE_OSM_TOP = 0.85
 STREET_GEO_MIN_POINTS = 2
 _GENERIC_STREET = re.compile(r"^(so|khu|lo|duong so)\s*[a-z]?\d+[a-z]?$|^[a-z]{0,2}-?\d+[a-z]?$")
 _SEGMENT_TABLE = {}
@@ -596,7 +599,10 @@ def street_segment_area(street_key, text="", city=cities.DEFAULT_CITY):
     total = sum(v for v in counts.values() if isinstance(v, int))
     if not generic and total >= STREET_SEGMENT_KEEP_MIN_LISTINGS:
         top = max(counts, key=lambda k: counts[k] if isinstance(counts[k], int) else 0)
-        if top in districts and counts[top] / total >= STREET_SEGMENT_KEEP_MIN_SHARE:
+        share = counts[top] / total if top in districts else 0
+        osm_top = max(firm, key=lambda s: int(s.get("points", 0)))["district"]
+        if share >= STREET_SEGMENT_KEEP_MIN_SHARE or (
+                share >= STREET_SEGMENT_KEEP_MIN_SHARE_OSM_TOP and top == osm_top):
             return {"district": top, "ward": None, "status": "dominant", "districts": districts}
     return {"district": None, "ward": None, "status": "ambiguous", "districts": districts}
 

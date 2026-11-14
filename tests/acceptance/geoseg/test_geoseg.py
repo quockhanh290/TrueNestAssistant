@@ -647,3 +647,58 @@ def test_bridge_named_like_a_one_district_street_is_not_an_address(text, street_
 def test_street_and_bridge_of_the_same_name_is_still_a_street_mention():
     # CONTROL: written once as a road and once as a bridge, the road mention stays a street address.
     assert locations.guess_area("An Trung, đường Trần Quý Cáp, gần cầu Trần Quý Cáp")["district"] is None
+
+
+# --- 7. GEOSEG 15/11 (Khanh): 85% band needs the OSM-largest district --------------------------
+# >= 10 Nhà Tốt posts and >= 90% in one district keep it (unchanged). New: from 85% up to 90% the
+# district is kept too, but only when it is also the district with the most OSM samples of the street.
+
+def _band(monkeypatch, counts, segments):
+    monkeypatch.setattr(locations, "street_segments", lambda key, city=None: segments)
+    monkeypatch.setattr(locations, "_street_evidence", lambda city=None: ({"fake road": counts}, {}, {}))
+    return locations.street_segment_area("fake road")
+
+
+def test_band_85_to_90_needs_the_osm_largest_district(monkeypatch):
+    segs = [{"district": ST, "wards": [], "points": 50}, {"district": NHS, "wards": [], "points": 10}]
+    hit = _band(monkeypatch, {ST: 87, NHS: 13}, segs)            # 87%, Sơn Trà is also OSM-largest
+    assert hit["status"] == "dominant" and hit["district"] == ST
+    hit = _band(monkeypatch, {NHS: 87, ST: 13}, segs)            # 87% but NHS has fewer OSM samples
+    assert hit["status"] == "ambiguous" and hit["district"] is None
+    hit = _band(monkeypatch, {ST: 84, NHS: 16}, segs)            # below 85%
+    assert hit["status"] == "ambiguous"
+    hit = _band(monkeypatch, {NHS: 92, ST: 8}, segs)             # >= 90% keeps as before, OSM size irrelevant
+    assert hit["status"] == "dominant" and hit["district"] == NHS
+    hit = _band(monkeypatch, {ST: 8}, segs)                      # fewer than 10 posts
+    assert hit["status"] == "ambiguous"
+
+
+def test_tran_hung_dao_reads_son_tra():
+    # Nhà Tốt 149/167 = 89.2% Sơn Trà, and OSM has more samples in Sơn Trà (192) than Ngũ Hành Sơn (40).
+    for text in ("Cho thuê căn hộ 2PN đường Trần Hưng Đạo, giá 9 triệu/tháng", "nhà đường Trần Hưng Đạo"):
+        assert locations.guess_area(text)["district"] == ST, text
+    assert locations.street_segment_area("tran hung dao")["status"] == "dominant"
+
+
+def test_client_reader_treats_tran_hung_dao_like_every_other_dominant_street():
+    # CONTROL (measured 15/11): guess_client_area reads folded lower-case text, so it never takes a
+    # district from a plain street name, dominant or one-district (Ông Ích Khiêm, Lê Đình Dương -> None
+    # there while the listing reader says Hải Châu). Not part of this rule; Trần Hưng Đạo follows suit.
+    for road in ("Trần Hưng Đạo", "Ông Ích Khiêm", "Lê Đình Dương"):
+        assert locations.guess_client_area("Tìm nhà đường " + road)["district"] is None, road
+
+
+@pytest.mark.parametrize("road", ["Nguyễn Hữu Thọ", "Xô Viết Nghệ Tĩnh", "Hà Bổng"])
+def test_roads_below_the_rule_still_ask(road):
+    # Nguyễn Hữu Thọ 88.6% but Nhà Tốt's district (Hải Châu) has fewer OSM samples than Cẩm Lệ;
+    # Xô Viết Nghệ Tĩnh 84.4%; Hà Bổng 80%.
+    text = "Cho thuê nhà đường %s, 3PN, giá 12 triệu/tháng" % road
+    assert locations.guess_area(text)["district"] is None, text
+    assert locations.guess_client_area(text)["district"] is None, text
+
+
+def test_roads_kept_at_90_percent_stay_kept():
+    # GUARD: Kinh Dương Vương and Nguyễn Xí are >= 90% Liên Chiểu in Nhà Tốt; the 90% rule is unchanged.
+    for key in ("kinh duong vuong", "nguyen xi"):
+        hit = locations.street_segment_area(key)
+        assert hit["status"] == "dominant" and hit["district"] == "Liên Chiểu", key

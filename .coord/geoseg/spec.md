@@ -18,6 +18,13 @@ Test chấp nhận: `tests/acceptance/geoseg/`.
    và >= 90% cùng một quận (quận đó phải là một đoạn của đường) -> giữ quận đó. Chỉ để trống + hỏi lại khi
    không áp đảo (như Hóa Sơn 1-5). Hằng số: `STREET_SEGMENT_KEEP_MIN_LISTINGS = 10`,
    `STREET_SEGMENT_KEEP_MIN_SHARE = 0.9` (trong `locations.py`). Tên chung ("Số N"...) không bao giờ áp đảo.
+   **(Khanh 15/11) Thêm dải 85-90%**: đường >= 10 tin, tỉ lệ tin của một quận trong [85%, 90%) cũng được giữ,
+   NHƯNG chỉ khi quận đó đồng thời là quận có nhiều điểm đo nhất trong `data/street_segments.json`
+   (`STREET_SEGMENT_KEEP_MIN_SHARE_OSM_TOP = 0.85`). Từ 90% trở lên luật cũ giữ nguyên (không xét OSM). Đo 15/11:
+   chỉ Trần Hưng Đạo đổi (hỏi quận -> Sơn Trà; 149/167 = 89,2%; OSM Sơn Trà 192 / Ngũ Hành Sơn 40). Nguyễn Hữu Thọ
+   (88,6% Hải Châu nhưng OSM Cẩm Lệ 181 > Hải Châu 177), Xô Viết Nghệ Tĩnh (84,4%), Hà Bổng (80%) vẫn hỏi quận.
+   Nếu áp luật "OSM nhiều nhất" cho cả >= 90% thì Kinh Dương Vương và Nguyễn Xí mất quận (OSM Thanh Khê nhiều hơn);
+   Khanh chưa quyết điều đó nên không áp.
 6. (Khanh 10/11, Q1) **Ranh giới thắng khi >= 2 điểm đo cùng một quận**: đường một quận có >= 2 điểm đo
    (`STREET_GEO_MIN_POINTS = 2`) -> quận theo ranh giới, thắng bảng đếm/bảng cũ. Đường chỉ 1 điểm đo ->
    giữ nguyên luật hôm nay (bảng đếm, HOASON2...), kể cả khi lệch ranh giới. (r3, Khanh 10/11) điểm đo = mẫu
@@ -138,7 +145,7 @@ Tệp `data/street_segments.json`, khai báo trong `cities.py` (`files["street_s
 
 ## 3. Luật (một hàm chung trong `locations.py`)
 Hằng số có tên: `STREET_SEGMENT_KEEP_MIN_LISTINGS = 10`, `STREET_SEGMENT_KEEP_MIN_SHARE = 0.9`,
-`STREET_GEO_MIN_POINTS = 2`. Hàm mới, tên cố định (test gọi đúng tên):
+`STREET_SEGMENT_KEEP_MIN_SHARE_OSM_TOP = 0.85` (mục 0.5), `STREET_GEO_MIN_POINTS = 2`. Hàm mới, tên cố định (test gọi đúng tên):
 - `street_segments(street_key, city=DEFAULT_CITY) -> list[dict] | None` - đọc bảng; None khi đường không có.
   Mọi chỗ khác đọc bảng qua hàm này, gọi qua tên module để test thay được.
 - `street_segment_area(street_key, text="", city=DEFAULT_CITY) -> dict | None` - trả
