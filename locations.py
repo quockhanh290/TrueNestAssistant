@@ -909,6 +909,64 @@ def _street_shadows_unit(key, t, d, city=cities.DEFAULT_CITY):
 
 
 
+_BRIDGE_MARK = {"cau", "bridge"}
+_ALLEY_TOKEN = re.compile(r"^(?:\d+[a-z]?(?:/\d+[a-z]?)+|[a-z]\d{1,4}[a-z]?)$")
+_ROAD_WORD = {"duong", "street", "st"}
+
+
+def _text_without_bridge(text, street):
+    """GEOFIX: text with every "cau <street>" / "<street> bridge" removed when each written mention of the
+    street is a bridge; None when the street is also written as a road (or not as a bridge at all)."""
+    words = re.findall(r"\S+", text or "")
+    folded = [re.sub(r"[^\w/-]", "", _norm(w)) for w in words]
+    key = _strip_road_prefix(_norm(street)).split()
+    if not key:
+        return None
+    size, mentions, drop = len(key), 0, set()
+    for i in range(len(folded) - size + 1):
+        if folded[i:i + size] != key:
+            continue
+        mentions += 1
+        if i > 0 and folded[i - 1] in _BRIDGE_MARK:
+            drop.update(range(i - 1, i + size))
+        elif i + size < len(folded) and folded[i + size] in _BRIDGE_MARK:
+            drop.update(range(i, i + size + 1))
+    if not mentions or len(drop) != mentions * (size + 1):
+        return None
+    return " ".join(w for i, w in enumerate(words) if i not in drop)
+
+
+def _building_beats_street(street_key, building_districts, city=cities.DEFAULT_CITY):
+    """GEOFIX: a known building naming one district beats a street that spans districts and was settled
+    only by Nha Tot's counts (status dominant)."""
+    if len(building_districts) != 1:
+        return False
+    hit = street_segment_area(street_key, city=city)
+    return bool(hit and hit["status"] == "dominant")
+
+
+def alley_segment_district(t, city=cities.DEFAULT_CITY):
+    """GEOFIX: district of an alley written as "<number/number> [duong] <road>" or "K391 <road>" when the
+    segment table has that exact alley key with one firm district (folded text t).  None otherwise."""
+    tokens = re.findall(r"[a-z0-9/-]+", t)
+    found = set()
+    for i, token in enumerate(tokens):
+        if not _ALLEY_TOKEN.match(token):
+            continue
+        rest = tokens[i + 1:i + 8]
+        if rest and rest[0] in _ROAD_WORD:
+            rest = rest[1:]
+        for n in range(min(len(rest), 6), 0, -1):
+            name = " ".join(rest[:n])
+            hits = [street_segment_area(key, city=city)
+                    for key in (token + " " + name, token + " duong " + name)]
+            districts = {h["district"] for h in hits if h and h["status"] == "single"}
+            if len(districts) == 1:
+                found |= districts
+                break
+    return next(iter(found)) if len(found) == 1 else None
+
+
 def guess_area(text, *, city=cities.DEFAULT_CITY, accent_text=None):
     """Guess both area levels from free text.
 
@@ -1012,17 +1070,32 @@ def guess_area(text, *, city=cities.DEFAULT_CITY, accent_text=None):
         # Roads can cross old district boundaries.  Keep only catalog roads
         # that are unique and not known to be ambiguous in source records.
         d = _load(city)
+        # GEOFIX: an alley key of the segment table (one district) beats the multi-district road it leaves.
+        alley = alley_segment_district(t, city)
+        if alley:
+            return {"district": alley, "ward": None}
         candidates = set()
         street = find_street_in_text(text, city=city)
+        # GEOFIX: "cau X" is a landmark, not the address "duong X": a bridge-only street counts last.
+        bridge_street = None
+        if street:
+            rest = _text_without_bridge(text, street)
+            if rest is not None:
+                bridge_street, street = street, find_street_in_text(rest, city=city)
         street_key = _strip_road_prefix(_norm(street)) if street else ""
+        street_district = None
         if street_key and street_key not in AMBIGUOUS_STREET_DISTRICTS:
-            district = d["street_districts"].get(street_key)
-            if district:
-                candidates.add(district)
+            street_district = d["street_districts"].get(street_key)
         folded = _norm(text)
-        for key, district in d["building_districts"].items():
-            if _whole_phrase(key, folded):
-                candidates.add(district)
+        building_districts = {district for key, district in d["building_districts"].items()
+                              if _whole_phrase(key, folded)}
+        if street_district and not _building_beats_street(street_key, building_districts, city):
+            candidates.add(street_district)
+        candidates |= building_districts
+        if not candidates and bridge_street:
+            bridge_key = _strip_road_prefix(_norm(bridge_street))
+            if bridge_key not in AMBIGUOUS_STREET_DISTRICTS and d["street_districts"].get(bridge_key):
+                candidates.add(d["street_districts"][bridge_key])
         if not candidates:
             table = street_table_district(t, shadowed, city)
             if table:

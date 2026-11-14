@@ -556,3 +556,94 @@ def test_table_agrees_with_raw_boundaries_on_full_way_geometry():
         assert strong <= table, (key, count, table)
         checked += 1
     assert checked >= 60, checked
+
+
+# --- 6. GEOFIX (owner approved 14/11/2026): a stated building beats a bridge; alley keys -------
+# A written building / ward that names one district wins over a street name that spans districts, and
+# "cầu X" is a landmark, not the address "đường X". Bot (guess_area) and client (guess_client_area)
+# must read the same text the same way.
+
+BRIDGE_TEXTS = [
+    "An Trung, Da Nang next to Tran Thi Ly Bridge",
+    "An Trung, Đà Nẵng gần cầu Trần Thị Lý",
+    "An Trung Da Nang gan cau Tran Thi Ly",
+    "Cho thuê nhà An Trung, gần cầu Trần Thị Lý, 3PN, giá 9 triệu",
+]
+
+
+def test_an_trung_alone_reads_son_tra():
+    # GUARD (green today): the building "An Trung" is the only signal.
+    assert locations.guess_area("An Trung, Da Nang")["district"] == ST
+    assert locations.guess_client_area("An Trung, Da Nang")["district"] == ST
+
+
+@pytest.mark.parametrize("text", BRIDGE_TEXTS)
+def test_building_beats_bridge_in_bot_and_client(text):
+    assert locations.guess_area(text)["district"] == ST, text
+    assert locations.guess_client_area(text)["district"] == ST, text
+
+
+def test_bridge_alone_keeps_todays_reading():
+    # CONTROL (value measured 14/11 before the fix): a bridge with no ward/building still reads as
+    # today. Listing reader -> Ngũ Hành Sơn (street table: Trần Thị Lý is dominant there); client
+    # reader -> empty. Not a decision about those values; the fix must not move them.
+    for text in ("gần cầu Trần Thị Lý", "near Tran Thi Ly Bridge, Da Nang"):
+        assert locations.guess_area(text)["district"] == NHS, text
+        assert locations.guess_client_area(text)["district"] is None, text
+
+
+def test_street_written_as_street_keeps_its_reading():
+    # CONTROL: "đường Trần Thị Lý" is a real address, not a bridge; the one-signal reading is today's.
+    assert locations.guess_area("nhà đường Trần Thị Lý")["district"] == NHS
+
+
+ALLEY_TRUTH = [
+    ("138/97/40 Hoàng Văn Thái", "Liên Chiểu"),
+    ("202/75/14 Hoàng Văn Thái", "Liên Chiểu"),
+    ("K391 Nguyễn Văn Linh", "Thanh Khê"),
+    ("Cho thuê nhà kiệt 138/97/40 đường Hoàng Văn Thái, 3PN, giá 7 triệu", "Liên Chiểu"),
+    ("138/97/40 Hoang Van Thai, Da Nang", "Liên Chiểu"),
+    ("k391 nguyen van linh", "Thanh Khê"),
+]
+
+
+@pytest.mark.parametrize("text,district", ALLEY_TRUTH)
+def test_alley_key_of_one_district_beats_the_multi_district_road(text, district):
+    # The table has its own key for the alley (one district, many samples); OSM truth, not the road's.
+    assert [s["district"] for s in locations.street_segments(
+        "138/97/40 duong hoang van thai")] == ["Liên Chiểu"]
+    assert locations.guess_area(text)["district"] == district, text
+    assert locations.guess_client_area(text)["district"] == district, text
+
+
+@pytest.mark.parametrize("text", ["Hoàng Văn Thái", "nhà đường Hoàng Văn Thái", "Nguyễn Văn Linh",
+                                  "123 Hoàng Văn Thái", "K392 Nguyễn Văn Linh"])
+def test_road_alone_or_unknown_alley_stays_empty(text):
+    # CONTROL: today's reading (empty: the road lies in several districts / the alley is not in the table).
+    assert locations.guess_area(text)["district"] is None, text
+    assert locations.guess_client_area(text)["district"] is None, text
+
+
+@pytest.mark.parametrize("text", ["An Trung, đường Trần Thị Lý", "An Trung, Trần Thị Lý, Đà Nẵng"])
+def test_building_beats_dominant_multi_district_street(text):
+    # Trần Thị Lý lies in three old districts and is settled only by Nhà Tốt's counts; the written
+    # building An Trung (Sơn Trà) is the clearer signal. Bot = client.
+    assert locations.guess_area(text)["district"] == ST, text
+    assert locations.guess_client_area(text)["district"] == ST, text
+
+
+@pytest.mark.parametrize("text,street_district", [
+    ("An Trung, gần cầu Trần Quý Cáp", "Hải Châu"),
+    ("An Trung, next to Phan Thanh Bridge", "Thanh Khê"),
+])
+def test_bridge_named_like_a_one_district_street_is_not_an_address(text, street_district):
+    # Rule test with a street settled to ONE district (not dominant): "cầu X" must not count as the
+    # road X beside the building. Alone, the same bridge text keeps today's street reading (control).
+    assert locations.guess_area(text)["district"] == ST, text
+    assert locations.guess_client_area(text)["district"] == ST, text
+    assert locations.guess_area(text.split(", ", 1)[1])["district"] == street_district
+
+
+def test_street_and_bridge_of_the_same_name_is_still_a_street_mention():
+    # CONTROL: written once as a road and once as a bridge, the road mention stays a street address.
+    assert locations.guess_area("An Trung, đường Trần Quý Cáp, gần cầu Trần Quý Cáp")["district"] is None
