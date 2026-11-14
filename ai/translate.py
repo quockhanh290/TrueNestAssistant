@@ -367,6 +367,88 @@ def _untranslated_lines(source, result):
     return False
 
 
+_BRACKETED = re.compile(r"\([^)]*\)|（[^）]*）")
+_LINE_NUMBER = re.compile(r"^\s*\d{1,3}[.)](?:\s|$)")
+_NOT_LATIN_BEFORE = r"(?<![#A-Za-zÀ-ɏ])"
+_NOT_LATIN_AFTER = r"(?![A-Za-zÀ-ɏ])"
+_LH_LABEL = re.compile(_NOT_LATIN_BEFORE + r"LH" + _NOT_LATIN_AFTER + r"(?=\s*(?:[/:.(（]|$))",
+                       re.IGNORECASE | re.MULTILINE)
+_LH_WORD = re.compile(_NOT_LATIN_BEFORE + r"LH" + _NOT_LATIN_AFTER, re.IGNORECASE)
+_KHU_PLACE = re.compile(_NOT_LATIN_BEFORE + r"khu\s+[A-Za-z]", re.IGNORECASE)
+_MASTER_WORD = re.compile(_NOT_LATIN_BEFORE + r"master" + _NOT_LATIN_AFTER, re.IGNORECASE)
+_KIET_SOURCE = re.compile(r"(?<!\w)kiệt(?!\w)", re.IGNORECASE)
+_KIET_PERSON = re.compile(r"(?<!\w)(?:anh|chị|em|a\.|c\.|bạn|cô|chú|mr|ms)\s*\.?\s*kiệt(?!\w)",
+                          re.IGNORECASE)
+_KIET_LEFT = re.compile(_NOT_LATIN_BEFORE + r"ki[eệ]t" + _NOT_LATIN_AFTER + r"|кьет|кйет|киет", re.IGNORECASE)
+_TRANSLATION_TALK_SOURCE = ("phiên dịch", "biên dịch", "bản dịch", "dịch thuật", "translat")
+_TRANSLATOR_PHRASES = (
+    "우리 말로", "한국어로 번역", "번역하면", "번역문", "번역본",
+    "翻译如下", "以下是翻译", "译文", "翻译成", "用我们的话",
+    "вот перевод", "на нашем языке",
+    "here is the translation", "translated text", "translation:",
+    "<source", "</source",
+)
+
+
+def _outside_brackets(text):
+    return _BRACKETED.sub(" ", str(text))
+
+
+def _added_line_numbers(source, result):
+    """True when the answer numbers >= 2 lines that the source did not number."""
+    src = [l for l in str(source).splitlines() if l.strip()]
+    res = [l for l in str(result).splitlines() if l.strip()]
+    added = sum(1 for a, b in zip(src, res) if _LINE_NUMBER.match(b) and not _LINE_NUMBER.match(a))
+    return added >= 2
+
+
+def _translator_phrase_leaked(source, result):
+    """True when the answer carries translator/prompt wording the source does not have."""
+    src = str(source).casefold()
+    if any(word in src for word in _TRANSLATION_TALK_SOURCE):
+        return False
+    low = str(result).casefold()
+    return any(p in low and p not in src for p in _TRANSLATOR_PHRASES)
+
+
+def _contact_label_left_as_lh(source, result):
+    """Source has the label LH and the answer still ends it as a bare 'LH/', 'LH:' ..."""
+    return bool(_LH_WORD.search(source)) and bool(_LH_LABEL.search(_outside_brackets(result)))
+
+
+def _khu_left_before_place(result):
+    return bool(_KHU_PLACE.search(_outside_brackets(result)))
+
+
+def _master_room_left_latin(source, result):
+    return ("phòng master" in str(source).casefold() and
+            bool(_MASTER_WORD.search(_outside_brackets(result))))
+
+
+def _kiet_alley_left_untranslated(source, result):
+    """Owner 12/11: 'kiệt' (alley) must be translated; not when a person is called Kiệt."""
+    if _KIET_PERSON.search(str(source)) or not _KIET_SOURCE.search(_outside_brackets(source)):
+        return False
+    return bool(_KIET_LEFT.search(_outside_brackets(result)))
+
+
+def _translation_flaw(source, result, target_lang):
+    """Reason why a translation must be refused, or None (TRANSCHECK R1-R3)."""
+    if _added_line_numbers(source, result):
+        return "added line numbers"
+    if _translator_phrase_leaked(source, result):
+        return "prompt text in the answer"
+    if target_lang == "vi":
+        return None
+    foreign_script = target_lang in ("ko", "zh", "ru")
+    if (_contact_label_left_as_lh(source, result) or
+            _kiet_alley_left_untranslated(source, result) or
+            (foreign_script and (_khu_left_before_place(result) or
+                                 _master_room_left_latin(source, result)))):
+        return "untranslated Vietnamese word"
+    return None
+
+
 def _anthropic(text, target_lang, source_lang="vi"):
     """Translate with Claude, returning None for any unavailable AI result."""
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
@@ -478,6 +560,9 @@ def _anthropic(text, target_lang, source_lang="vi"):
                 log.warning("Anthropic translation rejected: drops a number of the source")
             elif _listing_mode.get() and _untranslated_lines(safe_text, result):
                 log.warning("Anthropic translation rejected: a line came back untranslated")
+            elif _translation_flaw(safe_text, result, target_lang):
+                log.warning("Anthropic translation rejected: %s",
+                            _translation_flaw(safe_text, result, target_lang))
             else:
                 return result
         if attempt == 1:

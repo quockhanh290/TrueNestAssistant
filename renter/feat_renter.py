@@ -516,7 +516,7 @@ async def on_start(update, context):
     if not _private(update):
         return
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
-    _end_note_wait(context)  # RUIFIX9 + RUIFIX11
+    _end_note_wait(context, uid=uid)  # RUIFIX9 + RUIFIX11
     active = renter.get_active_request(uid)
     if active:
         renter.delete_draft(uid)
@@ -536,7 +536,7 @@ async def on_start(update, context):
 async def on_my(update, context):
     if not _private(update):
         return
-    _end_note_wait(context)  # RUIFIX9 + RUIFIX11
+    _end_note_wait(context, uid=update.effective_user.id)  # RUIFIX9 + RUIFIX11
     requests = renter.list_active_requests(update.effective_user.id)
     kept = renter_kept.my_blocks(update.effective_user.id, vntime.now().timestamp())  # ui-timer
     logs = renter_hub.contact_logs(update.effective_user.id, vntime.now().timestamp())  # ui-timer
@@ -572,7 +572,7 @@ async def on_cancel(update, context):
     draft = renter.get_draft(uid, vntime.now().timestamp())  # ui-timer
     lang = _lang(update, draft=draft)
     deleted = renter.delete_draft(uid)
-    _end_note_wait(context)  # RUIFIX8 6 + RUIFIX11: /cancel ends the note wait
+    _end_note_wait(context, uid=uid)  # RUIFIX8 6 + RUIFIX11: /cancel ends the note wait
     return await _reply(update, text.get("cancelled_draft" if deleted else "nothing_to_cancel", lang))
 
 
@@ -601,6 +601,9 @@ async def on_text(update, context):
         return await _reply(update, text.get("not_text", _lang(update)))
     (getattr(context, "user_data", None) or {}).pop("debrief_note_or_request", None)  # RUIFIX12 B2: any text drops the held question
     waiting = (getattr(context, "user_data", None) or {}).pop("debrief_note", None)
+    stored = _stored_wait(update.effective_user.id)  # K22FIX: the wait survives a restart
+    renter_debrief.clear_note_wait(update.effective_user.id)
+    waiting = waiting or stored
     reply_to = getattr(update.effective_message, "reply_to_message", None)
     if renter_debrief.note_is_meant(waiting, getattr(reply_to, "message_id", None) if reply_to else None,
                                     vntime.now().timestamp()):  # ui-timer
@@ -638,7 +641,7 @@ async def on_contact(update, context):
     renter.save_contact_share(user.id, cleaned)
 
 
-def _end_note_wait(context, action=None, rest=""):
+def _end_note_wait(context, action=None, rest="", uid=None):
     """RUIFIX9 + RUIFIX11: one rule for both keys (the note wait and the held note-or-request text). A command
     (action None) ends both; a button keeps both only if it is the note button, a tag of the same home, or the
     note-or-request question itself."""
@@ -646,12 +649,19 @@ def _end_note_wait(context, action=None, rest=""):
     if ud is None:
         return
     held = ud.get("debrief_note_or_request")
-    wait = ud.get("debrief_note") or (held or {}).get("waiting")
+    # K22FIX: after a restart the wait lives only in the DB, so it is read from there when memory has none.
+    wait = ud.get("debrief_note") or (held or {}).get("waiting") or _stored_wait(uid)
     if action == "nq" or (wait and (action == "dm" or (action == "dt" and rest.startswith(
             wait["rid"][3:] + ":" + wait["home"] + ":")))):
         return
     ud.pop("debrief_note", None)
     ud.pop("debrief_note_or_request", None)
+    if uid is not None:
+        renter_debrief.clear_note_wait(uid)
+
+
+def _stored_wait(uid):
+    return renter_debrief.get_note_wait(uid, vntime.now().timestamp()) if uid is not None else None  # ui-timer
 
 
 async def _stale(query, lang):
@@ -676,7 +686,7 @@ async def on_callback(update, context):
         return await _stale(query, lang)
     if action == "nb":
         return await _stale(query, lang)
-    _end_note_wait(context, action, rest)
+    _end_note_wait(context, action, rest, uid=uid)
     if action == "nq":
         # RUIFIX10 4: the renter chose what a request-like message typed during the note wait should become.
         ud = getattr(context, "user_data", None) or {}
@@ -812,7 +822,7 @@ async def on_callback(update, context):
             return await _stale(query, lang)
         await query.answer()
         return await _edit(query, text.get("review_thanks", lang), None)
-    if action in ("dv", "dr", "dt", "dn", "ds", "dx", "dm"):
+    if action in ("dv", "dr", "dt", "dn", "ds", "dx", "dm", "dd", "dy", "dk"):
         parts = rest.split(":")
         if not parts:
             return await _stale(query, lang)
@@ -831,9 +841,36 @@ async def on_callback(update, context):
                 return await _stale(query, lang)
             context.user_data["debrief_note"] = {"rid": rid, "home": parts[1], "until": now.timestamp() + 600}
             await query.answer()
-            asked = await _reply(update, text.get("debrief_note_ask", lang))
+            body, markup = text.get("debrief_note_ask", lang), None
+            saved = renter_debrief.answer(uid, rid, parts[1]) or {}
+            current = renter_debrief._clean_note(saved["note"]) if saved.get("note") else None   # B3: phones never shown again
+            if current:
+                body += "\n\n" + text.get("debrief_note_current", lang, note=current)
+                markup = InlineKeyboardMarkup([[InlineKeyboardButton(
+                    text.get("debrief_note_clear", lang), callback_data=f"rb:dd:{parts[0]}:{parts[1]}")]])
+            asked = await _reply(update, body, markup)
             context.user_data["debrief_note"]["ask_id"] = getattr(asked, "message_id", None)
+            renter_debrief.set_note_wait(uid, context.user_data["debrief_note"])  # K22FIX
             return asked
+        if action in ("dd", "dy", "dk"):
+            # B3: delete the saved note. dd only asks (nothing is stored: the state lives in callback_data), dy deletes
+            # through the shared renter_debrief.clear_note, dk keeps. _end_note_wait above already ended any note wait.
+            if len(parts) != 2:
+                return await _stale(query, lang)
+            tail = parts[0]
+            if action == "dd":
+                await query.answer()
+                return await _reply(update, text.get("debrief_note_clear_ask", lang), InlineKeyboardMarkup([[
+                    InlineKeyboardButton(text.get("debrief_note_clear_yes", lang), callback_data=f"rb:dy:{tail}:{parts[1]}"),
+                    InlineKeyboardButton(text.get("debrief_note_clear_no", lang), callback_data=f"rb:dk:{tail}:{parts[1]}")]]))
+            if action == "dk":
+                await query.answer()
+                return await _edit(query, text.get("debrief_note_kept", lang), None)
+            _body, status = renter_debrief.clear_note(uid, rid, parts[1], now=now.timestamp())
+            if status != 200:
+                return await _stale(query, lang)
+            await query.answer()
+            return await _edit(query, text.get("debrief_note_cleared", lang), None)
         if action == "dx":
             if len(parts) != 2:
                 return await _stale(query, lang)

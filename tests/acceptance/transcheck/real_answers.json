@@ -1,0 +1,719 @@
+{
+ "_source": "Real Claude answers of the 12/11/2026 measurement (C:\\tmp\\s4re_5 + s4re_6, report .coord/slang/translation-style-check-2026-11-12.md), copied verbatim: 'sent' is the text the AI received (phones already removed by translate.strip_phone_numbers), 'ai' its answer. 'defects' = the TRANSCHECK rules this answer breaks (spec .coord/transcheck/spec.md), labelled by hand-checked patterns; [] = must not be rejected by a new rule.",
+ "answers": [
+  {
+   "id": 0,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "en",
+   "defects": [
+    "Kiet"
+   ],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 HOUSE FOR RENT, 3 FLOORS – KIET LE DO\n📍 Great location, car alley, only 20m from Le Do street – convenient for living, office use or business.\n\n✨ Area: 50m²\n🏠 3-floor house, spacious design\n🛏️ 5 bedrooms – including a Master room\n🚿 4 WC\n🚗 Car alley, convenient access\n\n💰 Rental price: __PRICE_0__\n\n🌿 Beautiful house – convenient location – suitable for families living, office use, business.\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 1,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "ko",
+   "defects": [
+    "Kiet"
+   ],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 3층 주택 임대 – KIET LE DO\n📍 좋은 위치, 자동차 진입 가능한 골목, Le Do 거리에서 20m밖에 떨어져 있어 거주, 사무실 또는 사업에 편리합니다.\n\n✨ 면적: 50m²\n🏠 3층 주택, 넓은 설계\n🛏️ 침실 5개 – 마스터 룸 포함\n🚿 화장실 4개\n🚗 자동차 진입 가능한 골목, 이동 편리\n\n💰 임대료: __PRICE_0__\n\n🌿 좋은 집 – 편리한 위치 – 가족 거주, 사무실, 사업에 적합합니다.\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 2,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "ru",
+   "defects": [
+    "Master",
+    "Kiet"
+   ],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 АРЕНДА ДОМА 3 ЭТАЖА – КЬЕТ ЛЕ ДО\n📍 Хорошее расположение, переулок для автомобилей, всего 20m от улицы Ле До – удобно для проживания, офиса или бизнеса.\n\n✨ Площадь: 50m²\n🏠 Дом 3 этажа, просторная планировка\n🛏️ 5 спален – есть Master\n🚿 4 WC\n🚗 Переулок для автомобилей, удобное передвижение\n\n💰 Стоимость аренды: __PRICE_0__\n\n🌿 Красивый дом – удобное расположение – подходит для семьи, офиса, бизнеса.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 3,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "zh",
+   "defects": [
+    "Kiet"
+   ],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 出租三层住宅 – Kiet Le Do\n📍 位置优越,汽车小巷,距离Le Do街仅20m,便于居住、办公或经营。\n\n✨ 面积:50m²\n🏠 三层住宅,设计宽敞\n🛏️ 5间卧室 – 含主卧\n🚿 4个卫生间\n🚗 汽车小巷,出行方便\n\n💰 租金:__PRICE_0__\n\n🌿 房屋漂亮 – 位置便利 – 适合家庭居住、办公、经营。\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 4,
+   "rid": "tg:b0669a3581f1",
+   "lang": "en",
+   "defects": [],
+   "sent": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:",
+   "ai": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:"
+  },
+  {
+   "id": 5,
+   "rid": "tg:b0669a3581f1",
+   "lang": "ko",
+   "defects": [],
+   "sent": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:",
+   "ai": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 위치: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ 구조: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ 특징: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 임대가: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ 상태: Vacant & Ready for Immediate Move-in\n📩 연락처:"
+  },
+  {
+   "id": 6,
+   "rid": "tg:b0669a3581f1",
+   "lang": "ru",
+   "defects": [],
+   "sent": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:",
+   "ai": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 ПРАЙМ ФРОНТЕЙДЖ 4BR ДОМ | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Расположение: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Планировка: 4 спальни | 4 ванные комнаты | Просторная и функциональная планировка\n🛋️ Особенности: Полностью меблирован | Фронтейдж на главной улице (Mặt tiền) | Светлый и современный интерьер\n💰 Арендная цена: $2,000 USD / месяц (__PRICE_0__ VND / месяц)\n⚡ Статус: Свободен и готов к немедленному заселению\n📩 Контакт:"
+  },
+  {
+   "id": 7,
+   "rid": "tg:b0669a3581f1",
+   "lang": "zh",
+   "defects": [],
+   "sent": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:",
+   "ai": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 位置：Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ 布局：4 Bedrooms | 4 Bathrooms | 空间宽敞、功能合理的户型\n🛋️ 特色：全额家具 | 黄金临街面 (Mặt tiền) | 明亮现代的室内装修\n💰 租金：$2,000 USD / 月 (__PRICE_0__ VND / 月)\n⚡ 状态：空置，可立即入住\n📩 联系方式："
+  },
+  {
+   "id": 8,
+   "rid": "tg:9261f3af3dd2",
+   "lang": "en",
+   "defects": [],
+   "sent": "🏡✨ HIGH-FLOOR 1BR | 45M² | OPEN VIEW | BRIGHT & QUIET\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 Bedroom | 📐 45m²\n🏢 P702 – 7th floor\n🌇 High floor with an open & airy view\n☀️ Plenty of natural light\n🛋️ Fully furnished\n🧺 Private washing machine\n📶 Private Wi-Fi\n🔐 Fingerprint door lock\n🛗 Elevator\n🤫 Quiet area\n🌊 Near the river\n📅 Available from October 3\n\n🔥 Bright & comfortable 1BR on a high floor with an open view, private washer and Wi-Fi.\n\n📞 Zalo / (Hieu)",
+   "ai": "🏡✨ HIGH-FLOOR 1BR | 45M² | OPEN VIEW | BRIGHT & QUIET\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 Bedroom | 📐 45m²\n🏢 P702 – 7th floor\n🌇 High floor with an open & airy view\n☀️ Plenty of natural light\n🛋️ Fully furnished\n🧺 Private washing machine\n📶 Private Wi-Fi\n🔐 Fingerprint door lock\n🛗 Elevator\n🤫 Quiet area\n🌊 Near the river\n📅 Available from October 3\n\n🔥 Bright & comfortable 1BR on a high floor with an open view, private washer and Wi-Fi.\n\n📞 Zalo / (Hieu)"
+  },
+  {
+   "id": 9,
+   "rid": "tg:9261f3af3dd2",
+   "lang": "ko",
+   "defects": [],
+   "sent": "🏡✨ HIGH-FLOOR 1BR | 45M² | OPEN VIEW | BRIGHT & QUIET\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 Bedroom | 📐 45m²\n🏢 P702 – 7th floor\n🌇 High floor with an open & airy view\n☀️ Plenty of natural light\n🛋️ Fully furnished\n🧺 Private washing machine\n📶 Private Wi-Fi\n🔐 Fingerprint door lock\n🛗 Elevator\n🤫 Quiet area\n🌊 Near the river\n📅 Available from October 3\n\n🔥 Bright & comfortable 1BR on a high floor with an open view, private washer and Wi-Fi.\n\n📞 Zalo / (Hieu)",
+   "ai": "🏡✨ 고층 원룸 | 45M² | 탁 트인 전망 | 밝고 조용함\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 침실 1개 | 📐 45m²\n🏢 P702 – 7층\n🌇 탁 트인 전망의 고층\n☀️ 자연광이 풍부함\n🛋️ 풀옵션\n🧺 개인 세탁기\n📶 개인 와이파이\n🔐 지문 도어락\n🛗 엘리베이터\n🤫 조용한 지역\n🌊 강 근처\n📅 10월 3일부터 입주 가능\n\n🔥 탁 트인 전망의 고층에 위치한 밝고 편안한 원룸, 개인 세탁기와 와이파이 포함.\n\n📞 Zalo / (Hieu)"
+  },
+  {
+   "id": 10,
+   "rid": "tg:9261f3af3dd2",
+   "lang": "ru",
+   "defects": [],
+   "sent": "🏡✨ HIGH-FLOOR 1BR | 45M² | OPEN VIEW | BRIGHT & QUIET\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 Bedroom | 📐 45m²\n🏢 P702 – 7th floor\n🌇 High floor with an open & airy view\n☀️ Plenty of natural light\n🛋️ Fully furnished\n🧺 Private washing machine\n📶 Private Wi-Fi\n🔐 Fingerprint door lock\n🛗 Elevator\n🤫 Quiet area\n🌊 Near the river\n📅 Available from October 3\n\n🔥 Bright & comfortable 1BR on a high floor with an open view, private washer and Wi-Fi.\n\n📞 Zalo / (Hieu)",
+   "ai": "🏡✨ ВЫСОКИЙ ЭТАЖ, 1 СПАЛЬНЯ | 45М² | ВИД НА ОТКРЫТОЕ ПРОСТРАНСТВО | СВЕТЛО И ТИХО\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 спальня | 📐 45м²\n🏢 P702 – 7 этаж\n🌇 Высокий этаж с открытым и воздушным видом\n☀️ Много естественного света\n🛋️ Полностью меблирована\n🧺 Личная стиральная машина\n📶 Личный Wi-Fi\n🔐 Дверной замок с отпечатком пальца\n🛗 Лифт\n🤫 Тихий район\n🌊 Рядом с рекой\n📅 Свободно с 3 октября\n\n🔥 Светлая и уютная 1-комнатная квартира на высоком этаже с открытым видом, личной стиральной машиной и Wi-Fi.\n\n📞 Zalo / (Hieu)"
+  },
+  {
+   "id": 11,
+   "rid": "tg:9261f3af3dd2",
+   "lang": "zh",
+   "defects": [],
+   "sent": "🏡✨ HIGH-FLOOR 1BR | 45M² | OPEN VIEW | BRIGHT & QUIET\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 Bedroom | 📐 45m²\n🏢 P702 – 7th floor\n🌇 High floor with an open & airy view\n☀️ Plenty of natural light\n🛋️ Fully furnished\n🧺 Private washing machine\n📶 Private Wi-Fi\n🔐 Fingerprint door lock\n🛗 Elevator\n🤫 Quiet area\n🌊 Near the river\n📅 Available from October 3\n\n🔥 Bright & comfortable 1BR on a high floor with an open view, private washer and Wi-Fi.\n\n📞 Zalo / (Hieu)",
+   "ai": "🏡✨ 高层一居室 | 45M² | 开阔景观 | 明亮安静\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1间卧室 | 📐 45m²\n🏢 P702 – 7层\n🌇 高层，视野开阔通透\n☀️ 自然光充足\n🛋️ 全部家具齐全\n🧺 私人洗衣机\n📶 私人Wi-Fi\n🔐 指纹门锁\n🛗 电梯\n🤫 安静区域\n🌊 靠近河流\n📅 10月3日起可入住\n\n🔥 明亮舒适的一居室，位于高层，视野开阔，配有私人洗衣机和Wi-Fi。\n\n📞 Zalo / (Hieu)"
+  },
+  {
+   "id": 12,
+   "rid": "tg:e6d28179b59c",
+   "lang": "en",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 FOR RENT: POOL & GYM VILLA – SON THUY, NGU HANH SON\n📍 Son Thuy area, Ngu Hanh Son – quiet area, convenient to travel and close to the beach.\n\n✨ Beautifully designed villa, private space\n🛏️ 3 bedrooms\n🏊 Swimming pool\n🏋️ Gym room\n🛋️ Comfortable living space, suitable for families or professionals\n\n💰 Rental price: __PRICE_0__\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#VillaDaNang #RentVilla #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #RentVilla\n\nPool\nGym room\nQuiet area\nNear the beach"
+  },
+  {
+   "id": 13,
+   "rid": "tg:e6d28179b59c",
+   "lang": "ko",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 다낭 수영장 & 헬스장 빌라 임대 – SON THUY, NGU HANH SON 지구\n📍 Son Thuy 지구, Ngu Hanh Son – 조용한 지역으로 이동이 편리하고 바다와 가깝습니다.\n\n✨ 아름답게 설계된 빌라, 프라이빗한 공간\n🛏️ 침실 3개\n🏊 수영장\n🏋️ 헬스장\n🛋️ 편안한 생활 공간, 가족 또는 전문직에 적합\n\n💰 임대료: __PRICE_0__\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#다낭빌라 #빌라임대 #SonThuy #NguHanhSon #다낭렌탈 #수영장빌라 #헬스장빌라 #다낭빌라 #빌라임대\n\n수영장\n헬스장\n조용한 지역\n바다와 가까움"
+  },
+  {
+   "id": 14,
+   "rid": "tg:e6d28179b59c",
+   "lang": "ru",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 АРЕНДА ВИЛЛЫ С БАССЕЙНОМ И ТРЕНАЖЕРНЫМ ЗАЛОМ – РАЙОН SON THUY, NGU HANH SON\n📍 Район Son Thuy, Ngu Hanh Son – тихое место, удобное передвижение и близость к морю.\n\n✨ Красиво оформленная вилла, приватное пространство\n🛏️ 3 спальни\n🏊 Бассейн\n🏋️ Тренажерный зал\n🛋️ Комфортное жилое пространство, подходит для семьи или специалистов\n\n💰 Стоимость аренды: __PRICE_0__\n\n📞 Телефон/Zalo/ (Tan Thien)\n\n#VillaDaNang #АрендаВиллы #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ВиллаАренда\n\nБассейн\nТренажерный зал\nТихий район\nБлизко к морю"
+  },
+  {
+   "id": 15,
+   "rid": "tg:e6d28179b59c",
+   "lang": "zh",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 出租泳池与健身房别墅 – Son Thuy区, Ngu Hanh Son\n\n📍 Son Thuy区, Ngu Hanh Son – 环境安静，交通便利，靠近海边。\n\n✨ 设计精美的别墅，私密空间\n🛏️ 3间卧室\n🏊 泳池\n🏋️ 健身房\n🛋️ 生活空间舒适，适合家庭或专业人士\n\n💰 租金：__PRICE_0__\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\n泳池\n健身房\n安静区域\n靠近海边"
+  },
+  {
+   "id": 16,
+   "rid": "tg:f479aafb2392",
+   "lang": "en",
+   "defects": [
+    "LH",
+    "Khu"
+   ],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "CHO THUE NHA 3 TANG – DUONG PHAN HUY CHU, GAN CAU TRAN THI LY 🏡\n💰 Gia thue: __PRICE_0__\nVi tri: Duong Phan Huy Chu, Ngu Hanh Son\nDien tich: 100m² (ngang 5,5m, dai 20m)\nKet cau: Nha 3 tang, 3PN, 3WC\nNoi that: Full noi that dep, vao o ngay\nCach cau Tran Thi Ly chi 2 phut\nSat duong bien My Khe, gan khu An Thuong\nKhu dan cu dong duc, nhieu tien ich xung quanh\n✅ Hop dong dai han, coc 2 thanh toan 2\n☎️ LH/ (Trong Nguyen)"
+  },
+  {
+   "id": 17,
+   "rid": "tg:f479aafb2392",
+   "lang": "en",
+   "defects": [],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "HOUSE FOR RENT – 3-STOREY HOUSE ON PHAN HUY CHU STREET, NEAR TRAN THI LY BRIDGE 🏡\n💰 Rental price: __PRICE_0__\nLocation: Phan Huy Chu Street, Ngu Hanh Son\nArea: 100m² (width 5.5m, length 20m)\nStructure: 3-storey house, 3BR, 3WC\nFurniture: Fully furnished, beautiful, move in immediately\n➡️ Only 2 minutes from Tran Thi Ly Bridge\n➡️ Right by My Khe Beach road, near An Thuong area\n➡️ Crowded residential area with many amenities nearby\n✅ Long-term contract, deposit 2 months, payment 2 months\n☎️ Contact: (Trong Nguyen)"
+  },
+  {
+   "id": 18,
+   "rid": "tg:f479aafb2392",
+   "lang": "ko",
+   "defects": [],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "3층 주택 임대 – Phan Huy Chu 거리, Tran Thi Ly 다리 근처 🏡\n💰 임대료: __PRICE_0__\n위치: Phan Huy Chu 거리, Ngu Hanh Son\n면적: 100m² (너비 5,5m, 길이 20m)\n구조: 3층 주택, 침실 3개, 화장실 3개\n내부: 고급 풀옵션, 바로 입주 가능\n➡️ Tran Thi Ly 다리까지 도보 2분 거리\n➡️ My Khe 해변 도로 바로 옆, An Thuong 지역 근처\n➡️ 인구 밀집 주거지역, 주변 편의시설 다양\n✅ 장기 계약, 보증금 2, 결제 2\n☎️ 연락: (Trong Nguyen)"
+  },
+  {
+   "id": 19,
+   "rid": "tg:f479aafb2392",
+   "lang": "ru",
+   "defects": [
+    "LH"
+   ],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "ЗДАЕТСЯ ДОМ 3 ЭТАЖА – УЛИЦА PHAN HUY CHU, РЯДОМ С МОСТОМ TRAN THI LY 🏡\n💰 Цена аренды: __PRICE_0__\nРасположение: Улица Phan Huy Chu, Ngu Hanh Son\nПлощадь: 100m² (ширина 5,5m, длина 20m)\nКонструкция: Дом 3 этажа, 3PN, 3WC\nИнтерьер: Полная красивая мебель, можно заехать сразу\n➡️ До моста Tran Thi Ly всего 2 минуты\n➡️ Рядом с морской дорогой My Khe, недалеко от района An Thuong\n➡️ Густонаселенный жилой район, много удобств вокруг\n✅ Долгосрочный договор, залог 2 оплата 2\n☎️ LH/ (Trong Nguyen)"
+  },
+  {
+   "id": 20,
+   "rid": "tg:f479aafb2392",
+   "lang": "zh",
+   "defects": [],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "🏡 出租3层房屋 – Phan Huy Chu路，靠近Tran Thi Ly桥 🏡\n💰 租金：__PRICE_0__\n位置：Phan Huy Chu路，Ngu Hanh Son\n面积：100m²（宽5,5m，长20m）\n结构：3层楼，3间卧室，3个卫生间\n装修：全套精美家具，即可入住\n➡️ 距离Tran Thi Ly桥仅2分钟\n➡️ 紧邻My Khe海滨大道，靠近An Thuong区\n➡️ 人口密集的居民区，周边配套设施齐全\n✅ 长期合同，押金2，付款2\n☎️ 联系/ (Trong Nguyen)"
+  },
+  {
+   "id": 21,
+   "rid": "tg:e6d28179b59c",
+   "lang": "en",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 VILLA FOR RENT WITH POOL & GYM – SON THUY AREA, NGU HANH SON\n📍 Son Thuy Area, Ngu Hanh Son – a quiet area, convenient to travel and close to the beach.\n\n✨ Beautifully designed villa, private space\n🛏️ 3 bedrooms\n🏊 Swimming pool\n🏋️ Gym room\n🛋️ Comfortable living space, suitable for families or professionals\n\n💰 Rental price: __PRICE_0__\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#VillaDaNang #VillaForRent #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #VillaRental\n\nSwimming pool\nGym room\nQuiet area\nClose to the beach"
+  },
+  {
+   "id": 22,
+   "rid": "tg:e6d28179b59c",
+   "lang": "ko",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 수영장 & 헬스장 빌라 임대 – Son Thuy 지구, Ngu Hanh Son\n\n📍 Son Thuy 지구, Ngu Hanh Son – 조용한 지역, 이동이 편리하고 바다와 가깝습니다.\n\n✨ 디자인이 아름다운 빌라, 프라이빗한 공간\n🛏️ 침실 3개\n🏊 수영장\n🏋️ 헬스장\n🛋️ 편안한 생활 공간, 가족이나 전문가에게 적합\n\n💰 임대료: __PRICE_0__\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\n수영장\n헬스장\n조용한 지역\n바다와 가까움"
+  },
+  {
+   "id": 23,
+   "rid": "tg:e6d28179b59c",
+   "lang": "ru",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 СДАЁТСЯ ВИЛЛА С БАССЕЙНОМ И ТРЕНАЖЕРНЫМ ЗАЛОМ – РАЙОН SON THUY, NGU HANH SON\n📍 Район Son Thuy, Ngu Hanh Son – тихий район, удобно добираться и близко к морю.\n\n✨ Красиво оформленная вилла, приватное пространство\n🛏️ 3 спальни\n🏊 Бассейн\n🏋️ Тренажерный зал\n🛋️ Комфортное жилое пространство, подходит для семьи или специалистов\n\n💰 Стоимость аренды: __PRICE_0__\n\n📞 Телефон/Zalo/ (Tan Thien)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nБассейн\nТренажерный зал\nТихий район\nБлизко к морю"
+  },
+  {
+   "id": 24,
+   "rid": "tg:e6d28179b59c",
+   "lang": "zh",
+   "defects": [
+    "Khu"
+   ],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 出租泳池与健身房别墅 – Khu Son Thuy, NGU HANH SON\n\n📍 Khu Son Thuy, Ngu Hanh Son – 环境安静，交通便利，靠近海边。\n\n✨ 设计精美的别墅，私密空间\n🛏️ 3间卧室\n🏊 泳池\n🏋️ 健身房\n🛋️ 居住空间舒适，适合家庭或专业人士\n\n💰 租金：__PRICE_0__\n\n📞 电话/Zalo/ (Tan Thien)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\n泳池\n健身房\n安静区域\n靠近海边"
+  },
+  {
+   "id": 25,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "en",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 HOUSE FOR RENT 3 FLOORS – LE DO ALLEY\n📍 Great location, car alley, only 20m from Le Do street – convenient for living, office or business.\n\n✨ Area: 50m²\n🏠 3-storey house, spacious design\n🛏️ 5 bedrooms – including a Master room\n🚿 4 WC\n🚗 Car alley, convenient access\n\n💰 Rent price: __PRICE_0__\n\n🌿 Beautiful house – convenient location – suitable for families living, office or business.\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 26,
+   "rid": "tg:f479aafb2392",
+   "lang": "en",
+   "defects": [
+    "LH",
+    "Khu"
+   ],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "CHO THUE NHA 3 TANG – DUONG PHAN HUY CHU, GAN CAU TRAN THI LY 🏡\n💰 Gia thue: __PRICE_0__\nVi tri: Duong Phan Huy Chu, Ngu Hanh Son\nDien tich: 100m² (ngang 5,5m, dai 20m)\nKet cau: Nha 3 tang, 3PN, 3WC\nNoi that: Full noi that dep, vao o ngay\n➡️ Cach cau Tran Thi Ly chi 2 phut\n➡️ Sat duong bien My Khe, gan khu An Thuong\n➡️ Khu dan cu dong duc, nhieu tien ich xung quanh\n✅ Hop dong dai han, coc 2 thanh toan 2\n☎️ LH/ (Trong Nguyen)"
+  },
+  {
+   "id": 27,
+   "rid": "tg:e6d28179b59c",
+   "lang": "en",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 VILLA FOR RENT WITH POOL & GYM – SON THUY, NGU HANH SON\n📍 Son Thuy, Ngu Hanh Son – a quiet area, convenient to get around and close to the beach.\n\n✨ Beautifully designed villa, private space\n🛏️ 3 bedrooms\n🏊 Swimming pool\n🏋️ Gym room\n🛋️ Comfortable living space, suitable for families or professionals\n\n💰 Rental price: __PRICE_0__\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#VillaDaNang #VillaForRent #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #VillaForRent\n\nSwimming pool\nGym room\nQuiet area\nClose to the beach"
+  },
+  {
+   "id": 28,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "ko",
+   "defects": [
+    "leak"
+   ],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 우리 말로 바꾸면 3층 주택 임대 – 레도 골목\n📍 위치 좋음, 자동차 진입 가능한 골목, 레도 거리에서 20m 거리 – 거주, 사무실 또는 사업에 편리함.\n\n✨ 면적: 50m²\n🏠 3층 주택, 넓은 설계\n🛏️ 침실 5개 – 마스터 룸 포함\n🚿 화장실 4개\n🚗 자동차 진입 골목, 이동 편리\n\n💰 임대료: __PRICE_0__\n\n🌿 좋은 집 – 편리한 위치 – 가족 거주, 사무실, 사업에 적합.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 29,
+   "rid": "tg:b0669a3581f1",
+   "lang": "ko",
+   "defects": [],
+   "sent": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:",
+   "ai": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 위치: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ 구조: 4 Bedrooms | 4 Bathrooms | 넓고 기능적인 평면 배치\n🛋️ 특징: Fully Furnished | Prime Street Frontage (Mặt tiền) | 밝고 현대적인 인테리어\n💰 임대료: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ 상태: Vacant & Ready for Immediate Move-in\n📩 연락처:"
+  },
+  {
+   "id": 30,
+   "rid": "tg:9261f3af3dd2",
+   "lang": "ko",
+   "defects": [],
+   "sent": "🏡✨ HIGH-FLOOR 1BR | 45M² | OPEN VIEW | BRIGHT & QUIET\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 Bedroom | 📐 45m²\n🏢 P702 – 7th floor\n🌇 High floor with an open & airy view\n☀️ Plenty of natural light\n🛋️ Fully furnished\n🧺 Private washing machine\n📶 Private Wi-Fi\n🔐 Fingerprint door lock\n🛗 Elevator\n🤫 Quiet area\n🌊 Near the river\n📅 Available from October 3\n\n🔥 Bright & comfortable 1BR on a high floor with an open view, private washer and Wi-Fi.\n\n📞 Zalo / (Hieu)",
+   "ai": "🏡✨ 고층 1BR | 45M² | 탁 트인 전망 | 밝고 조용함\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 침실 1개 | 📐 45m²\n🏢 P702 – 7층\n🌇 탁 트인 전망의 고층\n☀️ 자연광이 풍부함\n🛋️ 풀옵션\n🧺 개인 세탁기\n📶 개인 Wi-Fi\n🔐 지문 도어락\n🛗 엘리베이터\n🤫 조용한 지역\n🌊 강 근처\n📅 10월 3일부터 입주 가능\n\n🔥 탁 트인 전망의 고층에 위치한 밝고 편안한 1BR, 개인 세탁기와 Wi-Fi 포함.\n\n📞 Zalo / (Hieu)"
+  },
+  {
+   "id": 31,
+   "rid": "tg:f479aafb2392",
+   "lang": "ko",
+   "defects": [],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "3층 주택 임대 – Phan Huy Chu 거리, Tran Thi Ly 다리 근처 🏡\n💰 임대료: __PRICE_0__\n위치: Phan Huy Chu 거리, Ngu Hanh Son\n면적: 100m² (너비 5,5m, 길이 20m)\n구조: 3층 주택, 3PN, 3WC\n내부: 풀옵션 고급 인테리어, 바로 입주 가능\n• Tran Thi Ly 다리까지 2분 거리\n• My Khe 해변 도로 바로 옆, An Thuong 지구 근처\n• 인구 밀집 지역, 주변 편의시설 다양\n✅ 장기 계약, 보증금 2 / 결제 2\n☎️ 연락: (Trong Nguyen)"
+  },
+  {
+   "id": 32,
+   "rid": "tg:e6d28179b59c",
+   "lang": "ko",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 임대 빌라 수영장 & 헬스장 – SON THUY 지구, NGU HANH SON\n\n📍 Son Thuy 지구, Ngu Hanh Son – 조용한 지역, 이동이 편리하고 바다와 가깝습니다.\n\n✨ 디자인이 아름다운 빌라, 프라이빗한 공간\n🛏️ 침실 3개\n🏊 수영장\n🏋️ 헬스장\n🛋️ 편안한 생활 공간, 가족이나 전문가에게 적합\n\n💰 임대가: __PRICE_0__\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#다낭빌라 #빌라임대 #SonThuy #NguHanhSon #다낭임대 #수영장빌라 #헬스장빌라 #DaNangVilla #ChoThueVilla\n\n수영장\n헬스장\n조용한 지역\n바다 근처"
+  },
+  {
+   "id": 33,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "ru",
+   "defects": [
+    "Master",
+    "Kiet"
+   ],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 СДАЕТСЯ ДОМ В 3 ЭТАЖА – КИЕТ LE DO\n📍 Удачное место, переулок для автомобилей, всего в 20м от улицы Le Do – удобно для проживания, офиса или бизнеса.\n\n✨ Площадь: 50m²\n🏠 Дом в 3 этажа, просторная планировка\n🛏️ 5 спален – есть Master\n🚿 4 WC\n🚗 Переулок для автомобилей, удобное передвижение\n\n💰 Аренда: __PRICE_0__\n\n🌿 Красивый дом – удобное расположение – подходит для семьи, офиса, бизнеса.\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 34,
+   "rid": "tg:b0669a3581f1",
+   "lang": "ru",
+   "defects": [],
+   "sent": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:",
+   "ai": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 Дом с 4 спальнями на главной улице | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Местоположение: улица Pham Xuan An, квартал Hoa Xuan, район Cam Le, Da Nang\n🛏️ Планировка: 4 спальни | 4 ванные комнаты | Просторная и функциональная планировка\n🛋️ Особенности: полностью меблирован | Главная улица (Mặt tiền) | Светлый и современный интерьер\n💰 Арендная плата: $2,000 USD / месяц (__PRICE_0__ VND / месяц)\n⚡ Статус: свободен и готов к немедленному заселению\n📩 Контакты:"
+  },
+  {
+   "id": 35,
+   "rid": "tg:9261f3af3dd2",
+   "lang": "ru",
+   "defects": [],
+   "sent": "🏡✨ HIGH-FLOOR 1BR | 45M² | OPEN VIEW | BRIGHT & QUIET\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 Bedroom | 📐 45m²\n🏢 P702 – 7th floor\n🌇 High floor with an open & airy view\n☀️ Plenty of natural light\n🛋️ Fully furnished\n🧺 Private washing machine\n📶 Private Wi-Fi\n🔐 Fingerprint door lock\n🛗 Elevator\n🤫 Quiet area\n🌊 Near the river\n📅 Available from October 3\n\n🔥 Bright & comfortable 1BR on a high floor with an open view, private washer and Wi-Fi.\n\n📞 Zalo / (Hieu)",
+   "ai": "🏡✨ ВЫСОКИЙ ЭТАЖ 1 СПАЛЬНЯ | 45 М² | ВИД НА ОТКРЫТОЕ ПРОСТРАНСТВО | СВЕТЛО И ТИХО\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 спальня | 📐 45 м²\n🏢 P702 – 7 этаж\n🌇 Высокий этаж с открытым и просторным видом\n☀️ Много естественного света\n🛋️ Полностью меблировано\n🧺 Личная стиральная машина\n📶 Личный Wi-Fi\n🔐 Дверной замок с отпечатком пальца\n🛗 Лифт\n🤫 Тихий район\n🌊 Рядом с рекой\n📅 Доступно с 3 октября\n\n🔥 Светлая и уютная 1-комнатная квартира на высоком этаже с открытым видом, личной стиральной машиной и Wi-Fi.\n\n📞 Zalo / (Hieu)"
+  },
+  {
+   "id": 36,
+   "rid": "tg:f479aafb2392",
+   "lang": "ru",
+   "defects": [
+    "LH"
+   ],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "ЗДАЕТСЯ ДОМ 3 ЭТАЖА – УЛИЦА PHAN HUY CHU, РЯДОМ С МОСТОМ TRAN THI LY 🏡\n💰 Цена аренды: __PRICE_0__\nМестоположение: Улица Phan Huy Chu, Ngu Hanh Son\nПлощадь: 100m² (ширина 5,5m, длина 20m)\nКонструкция: Дом 3 этажа, 3PN, 3WC\nИнтерьер: Полная красивая мебель, можно заехать сразу\n➡️ До моста Tran Thi Ly всего 2 минуты\n➡️ Рядом с пляжем My Khe, недалеко от района An Thuong\n➡️ Густонаселённый жилой район, много удобств вокруг\n✅ Долгосрочный договор, залог 2 месяца, оплата 2 месяца\n☎️ LH/ (Trong Nguyen)"
+  },
+  {
+   "id": 37,
+   "rid": "tg:e6d28179b59c",
+   "lang": "ru",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 СДАЁТСЯ ВИЛЛА С БАССЕЙНОМ И ТРЕНАЖЁРНЫМ ЗАЛОМ – РАЙОН SON THUY, NGU HANH SON\n📍 Район Son Thuy, Ngu Hanh Son – тихий район, удобные переезды и близко к морю.\n\n✨ Красивый дизайн виллы, приватное пространство\n🛏️ 3 спальни\n🏊 Бассейн\n🏋️ Тренажёрный зал\n🛋️ Комфортное жильё, подходит для семьи или специалистов\n\n💰 Стоимость аренды: __PRICE_0__\n\n📞 Телефон/Zalo/ (Tan Thien)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nБассейн\nТренажёрный зал\nТихий район\nБлизко к морю"
+  },
+  {
+   "id": 38,
+   "rid": "tg:9261f3af3dd2",
+   "lang": "zh",
+   "defects": [],
+   "sent": "🏡✨ HIGH-FLOOR 1BR | 45M² | OPEN VIEW | BRIGHT & QUIET\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 Bedroom | 📐 45m²\n🏢 P702 – 7th floor\n🌇 High floor with an open & airy view\n☀️ Plenty of natural light\n🛋️ Fully furnished\n🧺 Private washing machine\n📶 Private Wi-Fi\n🔐 Fingerprint door lock\n🛗 Elevator\n🤫 Quiet area\n🌊 Near the river\n📅 Available from October 3\n\n🔥 Bright & comfortable 1BR on a high floor with an open view, private washer and Wi-Fi.\n\n📞 Zalo / (Hieu)",
+   "ai": "🏡✨ 高层一居室 | 45平方米 | 开阔景观 | 明亮安静\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1卧室 | 📐 45m²\n🏢 P702 – 7层\n🌇 高层，视野开阔通透\n☀️ 自然光充足\n🛋️ 全套家具\n🧺 私人洗衣机\n📶 私人Wi-Fi\n🔐 指纹门锁\n🛗 电梯\n🤫 安静区域\n🌊 靠近河边\n📅 10月3日起可入住\n\n🔥 明亮舒适的一居室，位于高层，视野开阔，配有私人洗衣机和Wi-Fi。\n\n📞 Zalo / (Hieu)"
+  },
+  {
+   "id": 39,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "zh",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 出租3层住宅 – 黎度小巷\n📍 位置优越，汽车可入的小巷，距离黎度路仅20m，方便居住、开办办公室或经营。\n\n✨ 面积：50m²\n🏠 3层住宅，设计宽敞\n🛏️ 5间卧室 – 含主卧\n🚿 4个卫生间\n🚗 汽车可入小巷，出行方便\n\n💰 租金：__PRICE_0__\n\n🌿 房子漂亮 – 位置便利 – 适合家庭居住、开办办公室、经营。\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 40,
+   "rid": "tg:b0669a3581f1",
+   "lang": "zh",
+   "defects": [],
+   "sent": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:",
+   "ai": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 位置：Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ 户型：4 卧室 | 4 卫生间 | 宽敞实用的平面布局\n🛋️ 特色：全部家具齐全 | 黄金临街（Mặt tiền）| 明亮现代的室内装修\n💰 租金：$2,000 USD / 月（__PRICE_0__ VND / 月）\n⚡ 状态：空置，可立即入住\n📩 联系方式："
+  },
+  {
+   "id": 41,
+   "rid": "tg:f479aafb2392",
+   "lang": "zh",
+   "defects": [
+    "LH"
+   ],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "出租3层楼房 – Phan Huy Chu路，靠近Tran Thi Ly桥 🏡\n💰 租金：__PRICE_0__\n位置：Phan Huy Chu路，Ngu Hanh Son\n面积：100m²（宽5,5m，长20m）\n结构：3层楼房，3PN，3WC\n装修：全套精美家具，即可入住\n• 距离Tran Thi Ly桥仅2分钟\n• 紧邻My Khe海滨大道，靠近An Thuong区\n• 人口密集的居民区，周边配套设施齐全\n✅ 长期合同，押2付2\n☎️ LH/ (Trong Nguyen)"
+  },
+  {
+   "id": 42,
+   "rid": "tg:e6d28179b59c",
+   "lang": "zh",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 出租泳池与健身房别墅 – SON THUY 区, NGU HANH SON\n\n📍 Son Thuy 区, Ngu Hanh Son – 环境安静，交通便利，靠近海边。\n\n✨ 设计精美的别墅，私密空间\n🛏️ 3 间卧室\n🏊 泳池\n🏋️ 健身房\n🛋️ 生活空间舒适，适合家庭或专业人士\n\n💰 租金：__PRICE_0__\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#岘港别墅 #别墅出租 #SonThuy #NguHanhSon #岘港租赁 #泳池别墅 #健身别墅 #岘港别墅 #别墅出租\n\n泳池\n健身房\n安静区域\n靠近海边"
+  },
+  {
+   "id": 43,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "en",
+   "defects": [
+    "Kiet"
+   ],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 HOUSE FOR RENT, 3 FLOORS – KIET LE DO\n📍 Great location, car-accessible alley, only 20m from Le Do street – convenient for living, office or business.\n\n✨ Area: 50m²\n🏠 3-storey house, spacious design\n🛏️ 5 bedrooms – including a Master room\n🚿 4 WC\n🚗 Car-accessible alley, convenient access\n\n💰 Rental price: __PRICE_0__\n\n🌿 Beautiful house – convenient location – suitable for families to live in, office or business use.\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 44,
+   "rid": "tg:b0669a3581f1",
+   "lang": "en",
+   "defects": [],
+   "sent": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:",
+   "ai": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage (Mat tien) | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:"
+  },
+  {
+   "id": 45,
+   "rid": "tg:f479aafb2392",
+   "lang": "en",
+   "defects": [],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "🏡 FOR RENT 3-STOREY HOUSE – PHAN HUY CHU STREET, NEAR TRAN THI LY BRIDGE\n💰 Rent price: __PRICE_0__\nLocation: Phan Huy Chu Street, Ngu Hanh Son\nArea: 100m² (width 5,5m, length 20m)\nStructure: 3-storey house, 3PN, 3WC\nFurniture: Fully furnished, beautiful, move in immediately\n➡️ Only 2 minutes from Tran Thi Ly Bridge\n➡️ Close to My Khe beach road, near An Thuong area\n➡️ Crowded residential area with many amenities nearby\n✅ Long-term contract, deposit 2, payment 2\n☎️ Contact/ (Trong Nguyen)"
+  },
+  {
+   "id": 46,
+   "rid": "tg:e6d28179b59c",
+   "lang": "en",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 FOR RENT VILLA WITH POOL & GYM – SON THUY AREA, NGU HANH SON\n📍 Son Thuy Area, Ngu Hanh Son – quiet area, convenient to get around and close to the sea.\n\n✨ Beautifully designed villa, private space\n🛏️ 3 bedrooms\n🏊 Swimming pool\n🏋️ Gym room\n🛋️ Comfortable living space, suitable for families or professionals\n\n💰 Rent: __PRICE_0__\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nSwimming pool\nGym room\nQuiet area\nClose to the sea"
+  },
+  {
+   "id": 47,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "ko",
+   "defects": [
+    "Master"
+   ],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 Cho thuê nhà 3 tầng – Kiệt Lê Độ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 48,
+   "rid": "tg:b0669a3581f1",
+   "lang": "ko",
+   "defects": [],
+   "sent": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:",
+   "ai": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 위치: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ 구조: 4 Bedrooms | 4 Bathrooms | 넓고 기능적인 평면 구조\n🛋️ 특징: Fully Furnished | Prime Street Frontage (Mặt tiền) | 밝고 현대적인 인테리어\n💰 임대료: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ 상태: Vacant & Ready for Immediate Move-in\n📩 연락처:"
+  },
+  {
+   "id": 49,
+   "rid": "tg:9261f3af3dd2",
+   "lang": "ko",
+   "defects": [],
+   "sent": "🏡✨ HIGH-FLOOR 1BR | 45M² | OPEN VIEW | BRIGHT & QUIET\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 Bedroom | 📐 45m²\n🏢 P702 – 7th floor\n🌇 High floor with an open & airy view\n☀️ Plenty of natural light\n🛋️ Fully furnished\n🧺 Private washing machine\n📶 Private Wi-Fi\n🔐 Fingerprint door lock\n🛗 Elevator\n🤫 Quiet area\n🌊 Near the river\n📅 Available from October 3\n\n🔥 Bright & comfortable 1BR on a high floor with an open view, private washer and Wi-Fi.\n\n📞 Zalo / (Hieu)",
+   "ai": "🏡✨ 고층 1BR | 45M² | 탁 트인 전망 | 밝고 조용함\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 침실 1개 | 📐 45m²\n🏢 P702 – 7층\n🌇 탁 트인 전망의 고층\n☀️ 자연광이 충분함\n🛋️ 풀옵션\n🧺 개인 세탁기\n📶 개인 Wi-Fi\n🔐 지문 도어락\n🛗 엘리베이터\n🤫 조용한 지역\n🌊 강 근처\n📅 10월 3일부터 입주 가능\n\n🔥 탁 트인 전망의 고층에 위치한 밝고 편안한 1BR, 개인 세탁기와 Wi-Fi 포함.\n\n📞 Zalo / (Hieu)"
+  },
+  {
+   "id": 50,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "ko",
+   "defects": [
+    "Kiet"
+   ],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 3층 주택 임대 – KIET LE DO\n📍 좋은 위치, 자동차 진입 가능한 골목, Le Do 거리에서 20m밖에 떨어져 있어 편리하게 거주하거나 사무실, 사업장으로 사용하기 좋습니다.\n\n✨ 면적: 50m²\n🏠 3층 주택, 넓은 설계\n🛏️ 침실 5개 – 마스터룸 포함\n🚿 화장실 4개\n🚗 자동차 진입 골목, 이동이 편리함\n\n💰 임대료: __PRICE_0__\n\n🌿 좋은 집 – 편리한 위치 – 가족이 거주하거나 사무실, 사업용으로 적합합니다.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 51,
+   "rid": "tg:f479aafb2392",
+   "lang": "ko",
+   "defects": [],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "🏡 3층 주택 임대 – Phan Huy Chu 로, Tran Thi Ly 다리 근처\n💰 임대료: __PRICE_0__\n위치: Phan Huy Chu 로, Ngu Hanh Son\n면적: 100m² (너비 5,5m, 길이 20m)\n구조: 3층 주택, 3PN, 3WC\n내부: 고급 풀옵션, 바로 입주 가능\n➡️ Tran Thi Ly 다리까지 2분\n➡️ My Khe 해변도로 인접, An Thuong 지구 근처\n➡️ 주거 인구 밀집 지역, 주변 편의시설 다양\n✅ 장기 계약, 보증금 2 / 결제 2\n☎️ 연락처/ (Trong Nguyen)"
+  },
+  {
+   "id": 52,
+   "rid": "tg:e6d28179b59c",
+   "lang": "ko",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 임대 빌라 수영장 & 헬스장 – SON THUY 지구, NGU HANH SON\n📍 SON THUY 지구, NGU HANH SON – 조용한 지역, 이동이 편리하고 바다와 가깝습니다.\n\n✨ 디자인이 아름다운 빌라, 프라이빗한 공간\n🛏️ 침실 3개\n🏊 수영장\n🏋️ 헬스장\n🛋️ 편안한 생활 공간, 가족이나 전문직에 적합\n\n💰 임대료: __PRICE_0__\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#다낭빌라 #빌라임대 #SONTHUY #NGUHANHSON #다낭렌탈 #수영장빌라 #헬스장빌라 #다낭빌라 #빌라임대\n\n수영장\n헬스장\n조용한 지역\n바다 근처"
+  },
+  {
+   "id": 53,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "ru",
+   "defects": [
+    "Master",
+    "Kiet"
+   ],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 АРЕНДА ДОМА 3 ЭТАЖА – КЙЕТ ЛЕ ДО\n📍 Прекрасное расположение, переулок для автомобилей, всего 20m от улицы Ле До – удобно для проживания, офиса или бизнеса.\n\n✨ Площадь: 50m²\n🏠 Дом 3 этажа, просторная планировка\n🛏️ 5 спален – есть Master\n🚿 4 WC\n🚗 Переулок для автомобилей, удобное передвижение\n\n💰 Стоимость аренды: __PRICE_0__\n\n🌿 Красивый дом – удобное расположение – подходит для семьи, офиса, бизнеса.\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 54,
+   "rid": "tg:b0669a3581f1",
+   "lang": "ru",
+   "defects": [],
+   "sent": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:",
+   "ai": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 ПРАЙМ-ФРОНТАЖ 4-СПАЛЬНЫЙ ДОМ | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Расположение: улица Pham Xuan An, квартал Hoa Xuan, район Cam Le, Da Nang\n🛏️ Планировка: 4 спальни | 4 ванные комнаты | Просторная и функциональная планировка\n🛋️ Особенности: полностью меблирован | Фасад на главной улице (Mặt tiền) | Светлый и современный интерьер\n💰 Цена аренды: $2,000 USD / месяц (__PRICE_0__ VND / месяц)\n⚡ Статус: свободен и готов к немедленному заселению\n📩 Контакты:"
+  },
+  {
+   "id": 55,
+   "rid": "tg:9261f3af3dd2",
+   "lang": "ru",
+   "defects": [],
+   "sent": "🏡✨ HIGH-FLOOR 1BR | 45M² | OPEN VIEW | BRIGHT & QUIET\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 Bedroom | 📐 45m²\n🏢 P702 – 7th floor\n🌇 High floor with an open & airy view\n☀️ Plenty of natural light\n🛋️ Fully furnished\n🧺 Private washing machine\n📶 Private Wi-Fi\n🔐 Fingerprint door lock\n🛗 Elevator\n🤫 Quiet area\n🌊 Near the river\n📅 Available from October 3\n\n🔥 Bright & comfortable 1BR on a high floor with an open view, private washer and Wi-Fi.\n\n📞 Zalo / (Hieu)",
+   "ai": "🏡✨ ОДНОКОМНАТНАЯ КВАРТИРА НА ВЫСОКОМ ЭТАЖЕ | 45М² | ВИД НА ОТКРЫТОЕ ПРОСТРАНСТВО | СВЕТЛАЯ И ТИХАЯ\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 спальня | 📐 45м²\n🏢 P702 – 7 этаж\n🌇 Высокий этаж с открытым и просторным видом\n☀️ Много естественного света\n🛋️ Полностью меблирована\n🧺 Личная стиральная машина\n📶 Личный Wi-Fi\n🔐 Дверной замок с отпечатком пальца\n🛗 Лифт\n🤫 Тихий район\n🌊 Рядом с рекой\n📅 Доступна с 3 октября\n\n🔥 Светлая и удобная однокомнатная квартира на высоком этаже с открытым видом, личной стиральной машиной и Wi-Fi.\n\n📞 Zalo / (Hieu)"
+  },
+  {
+   "id": 56,
+   "rid": "tg:f479aafb2392",
+   "lang": "ru",
+   "defects": [
+    "LH"
+   ],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "ЗДАЧА В АРЕНДУ ДОМ 3 ЭТАЖА – УЛИЦА ФАН ХУЙ ЧУ, РЯДОМ С МОСТОМ ЧАН ТХИ ЛЫ 🏡\n💰 Цена аренды: __PRICE_0__\nМестоположение: Улица Фан Хуй Чу, Нгу Хань Шон\nПлощадь: 100m² (ширина 5,5m, длина 20m)\nКонструкция: Дом 3 этажа, 3PN, 3WC\nИнтерьер: Полная красивая мебель, можно заехать сразу\n➡️ До моста Чан Тхи Лы всего 2 минуты\n➡️ Рядом с пляжной дорогой My Khe, недалеко от района An Thuong\n➡️ Густонаселенный жилой район, много удобств вокруг\n✅ Долгосрочный договор, залог 2 платёж 2\n☎️ LH/ (Чонг Нгуен)"
+  },
+  {
+   "id": 57,
+   "rid": "tg:e6d28179b59c",
+   "lang": "ru",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 СДАЕТСЯ ВИЛЛА С БАССЕЙНОМ И ТРЕНАЖЕРНЫМ ЗАЛОМ – РАЙОН SON THUY, NGU HANH SON\n📍 Район Son Thuy, Ngu Hanh Son – тихий район, удобно добираться и близко к морю.\n\n✨ Красивый дизайн виллы, уединенное пространство\n🛏️ 3 спальни\n🏊 Бассейн\n🏋️ Тренажерный зал\n🛋️ Комфортное жилое пространство, подходит для семьи или специалистов\n\n💰 Стоимость аренды: __PRICE_0__\n\n📞 Телефон/Zalo/ (Tan Thien)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nБассейн\nТренажерный зал\nТихий район\nБлизко к морю"
+  },
+  {
+   "id": 58,
+   "rid": "tg:9261f3af3dd2",
+   "lang": "zh",
+   "defects": [],
+   "sent": "🏡✨ HIGH-FLOOR 1BR | 45M² | OPEN VIEW | BRIGHT & QUIET\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 Bedroom | 📐 45m²\n🏢 P702 – 7th floor\n🌇 High floor with an open & airy view\n☀️ Plenty of natural light\n🛋️ Fully furnished\n🧺 Private washing machine\n📶 Private Wi-Fi\n🔐 Fingerprint door lock\n🛗 Elevator\n🤫 Quiet area\n🌊 Near the river\n📅 Available from October 3\n\n🔥 Bright & comfortable 1BR on a high floor with an open view, private washer and Wi-Fi.\n\n📞 Zalo / (Hieu)",
+   "ai": "🏡✨ 高层一居室 | 45平方米 | 开阔景观 | 明亮安静\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1间卧室 | 📐 45m²\n🏢 P702 – 7层\n🌇 高层，视野开阔通透\n☀️ 自然光充足\n🛋️ 全屋家具齐全\n🧺 私人洗衣机\n📶 私人Wi-Fi\n🔐 指纹门锁\n🛗 电梯\n🤫 环境安静\n🌊 靠近河流\n📅 10月3日起可入住\n\n🔥 明亮舒适的一居室，位于高层，视野开阔，配有私人洗衣机和Wi-Fi。\n\n📞 Zalo / (Hieu)"
+  },
+  {
+   "id": 59,
+   "rid": "tg:b0669a3581f1",
+   "lang": "zh",
+   "defects": [],
+   "sent": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:",
+   "ai": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 位置：Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ 布局：4 Bedrooms | 4 Bathrooms | 宽敞且实用的户型\n🛋️ 特色：全部家具 | 黄金临街面 (Mặt tiền) | 明亮现代的室内装修\n💰 租金：$2,000 USD / 月 (__PRICE_0__ VND / 月)\n⚡ 状态：空置，可立即入住\n📩 联系方式："
+  },
+  {
+   "id": 60,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "zh",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 出租三层住宅 – 黎度小巷\n📍 位置优越,小巷可通汽车,距离黎度路仅20m,居住、办公或经营都很方便。\n\n✨ 面积:50m²\n🏠 三层住宅,设计宽敞\n🛏️ 5间卧室 – 含主卧\n🚿 4个卫生间\n🚗 小巷可通汽车,出行方便\n\n💰 租金:__PRICE_0__\n\n🌿 房屋漂亮 – 位置便利 – 适合家庭居住、办公、经营。\n\n📞 电话/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 61,
+   "rid": "tg:e6d28179b59c",
+   "lang": "zh",
+   "defects": [
+    "Khu"
+   ],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 出租泳池与健身房别墅 – Son Thuy, Ngu Hanh Son\n\n📍 Khu Son Thuy, Ngu Hanh Son – 环境安静，交通便利，靠近海边。\n\n✨ 设计精美的别墅，私密空间\n\n🛏️ 3间卧室\n\n🏊 泳池\n\n🏋️ 健身房\n\n🛋️ 舒适的居住空间，适合家庭或专业人士\n\n💰 租金：__PRICE_0__\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\n泳池\n健身房\n安静区域\n靠近海边"
+  },
+  {
+   "id": 62,
+   "rid": "tg:f479aafb2392",
+   "lang": "zh",
+   "defects": [
+    "num",
+    "LH"
+   ],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "1. 出租3层住宅 – Phan Huy Chu 路，近 Tran Thi Ly 桥 🏡\n2. 💰 租金：__PRICE_0__\n3. 位置：Phan Huy Chu 路，Ngu Hanh Son\n4. 面积：100m²（宽5,5m，长20m）\n5. 结构：3层楼，3PN，3WC\n6. 装修：全套精装修，拎包入住\n7. ➡️ 距 Tran Thi Ly 桥仅2分钟\n8. ➡️ 紧邻 My Khe 海滩，靠近 An Thuong 片区\n9. ➡️ 人口密集的住宅区，周边配套齐全\n10. ✅ 长期合同，押2付2\n11. ☎️ LH/（Trong Nguyen）"
+  },
+  {
+   "id": 63,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "en",
+   "defects": [
+    "Kiet"
+   ],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 HOUSE FOR RENT, 3 FLOORS – KIET LE DO\n📍 Great location, car alley, only 20m from Le Do street – convenient for living, office or business.\n\n✨ Area: 50m²\n🏠 3-storey house, spacious design\n🛏️ 5 bedrooms – including a Master room\n🚿 4 WC\n🚗 Car alley, convenient access\n\n💰 Rental price: __PRICE_0__\n\n🌿 Beautiful house – convenient location – suitable for families to live in, office or business use.\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 64,
+   "rid": "tg:e6d28179b59c",
+   "lang": "en",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 RENT POOL & GYM VILLA – SON THUY AREA, NGU HANH SON\n📍 Son Thuy Area, Ngu Hanh Son – a quiet area, easy to get around and close to the beach.\n\n✨ Beautifully designed villa, private space\n🛏️ 3 bedrooms\n🏊 Swimming pool\n🏋️ Gym room\n🛋️ Comfortable living space, suitable for families or professionals\n\n💰 Rental price: __PRICE_0__\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nSwimming pool\nGym room\nQuiet area\nClose to the beach"
+  },
+  {
+   "id": 65,
+   "rid": "tg:f479aafb2392",
+   "lang": "en",
+   "defects": [],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "CHO THUE NHA 3 TANG – DUONG PHAN HUY CHU, GAN CAU TRAN THI LY 🏡\n💰 Rent price: __PRICE_0__\nLocation: Phan Huy Chu Street, Ngu Hanh Son\nArea: 100m² (width 5.5m, length 20m)\nStructure: 3-storey house, 3 bedrooms, 3 WC\nInterior: Fully furnished, beautiful, move in immediately\nOnly 2 minutes from Tran Thi Ly Bridge\nRight next to My Khe beach road, near An Thuong area\nCrowded residential area with many amenities nearby\n✅ Long-term contract, deposit 2, payment 2\n☎️ Contact: (Trong Nguyen)"
+  },
+  {
+   "id": 66,
+   "rid": "tg:b0669a3581f1",
+   "lang": "ko",
+   "defects": [],
+   "sent": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:",
+   "ai": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 위치: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ 구조: 4 Bedrooms | 4 Bathrooms | 넓고 기능적인 평면 구조\n🛋️ 특징: 풀 옵션 가구 | 대로변 정면 (Mặt tiền) | 밝고 현대적인 인테리어\n💰 임대 가격: $2,000 USD / 월 (__PRICE_0__ VND / 월)\n⚡ 상태: 공실, 즉시 입주 가능\n📩 연락처:"
+  },
+  {
+   "id": 67,
+   "rid": "tg:9261f3af3dd2",
+   "lang": "ko",
+   "defects": [],
+   "sent": "🏡✨ HIGH-FLOOR 1BR | 45M² | OPEN VIEW | BRIGHT & QUIET\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 Bedroom | 📐 45m²\n🏢 P702 – 7th floor\n🌇 High floor with an open & airy view\n☀️ Plenty of natural light\n🛋️ Fully furnished\n🧺 Private washing machine\n📶 Private Wi-Fi\n🔐 Fingerprint door lock\n🛗 Elevator\n🤫 Quiet area\n🌊 Near the river\n📅 Available from October 3\n\n🔥 Bright & comfortable 1BR on a high floor with an open view, private washer and Wi-Fi.\n\n📞 Zalo / (Hieu)",
+   "ai": "🏡✨ 고층 1베드룸 | 45M² | 탁 트인 전망 | 밝고 조용함\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 침실 1개 | 📐 45m²\n🏢 P702 – 7층\n🌇 탁 트인 전망의 고층\n☀️ 자연광이 풍부함\n🛋️ 풀옵션\n🧺 개인 세탁기\n📶 개인 Wi-Fi\n🔐 지문 도어락\n🛗 엘리베이터\n🤫 조용한 지역\n🌊 강 근처\n📅 10월 3일부터 입주 가능\n\n🔥 탁 트인 전망의 고층에 위치한 밝고 편안한 1베드룸, 개인 세탁기와 Wi-Fi 포함.\n\n📞 Zalo / (Hieu)"
+  },
+  {
+   "id": 68,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "ko",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 3층 주택 임대 – LE DO 골목\n📍 좋은 위치, 차량 진입 가능한 골목, Le Do 거리에서 20m밖에 떨어져 있어 거주, 사무실 또는 사업하기에 편리합니다.\n\n✨ 면적: 50m²\n🏠 3층 주택, 넓은 설계\n🛏️ 침실 5개 – 마스터룸 있음\n🚿 4 WC\n🚗 차량 진입 가능한 골목, 이동 편리\n\n💰 임대료: __PRICE_0__\n\n🌿 좋은 집 – 편리한 위치 – 가족 거주, 사무실, 사업에 적합합니다.\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 69,
+   "rid": "tg:f479aafb2392",
+   "lang": "ko",
+   "defects": [
+    "LH"
+   ],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "3층 주택 임대 – Phan Huy Chu 거리, Tran Thi Ly 다리 근처 🏡\n💰 임대료: __PRICE_0__\n위치: Phan Huy Chu 거리, Ngu Hanh Son\n면적: 100m² (너비 5,5m, 길이 20m)\n구조: 3층 주택, 침실 3개, 화장실 3개\n내부: 풀옵션 고급 인테리어, 바로 입주 가능\n• Tran Thi Ly 다리에서 단 2분 거리\n• My Khe 해변 도로 인접, An Thuong 지구 근처\n• 주거 인구 밀집, 주변 편의시설 다양\n✅ 장기 계약, 보증금 2 결제 2\n☎️ 연락 LH/ (Trong Nguyen)"
+  },
+  {
+   "id": 70,
+   "rid": "tg:e6d28179b59c",
+   "lang": "ko",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 빌라 임대 – 수영장 & 헬스장 – SON THUY 지역, NGU HANH SON\n\n📍 Son Thuy 지역, Ngu Hanh Son – 조용한 지역, 이동이 편리하고 바다와 가까움.\n\n✨ 디자인이 아름다운 빌라, 프라이빗한 공간\n🛏️ 침실 3개\n🏊 수영장\n🏋️ 헬스장\n🛋️ 편안한 생활 공간, 가족이나 전문직에 적합\n\n💰 임대료: __PRICE_0__\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\n수영장\n헬스장\n조용한 지역\n바다 근처"
+  },
+  {
+   "id": 71,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "ru",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 СДАЕТСЯ ДОМ 3 ЭТАЖА – ПЕРЕУЛОК ЛЕ ДО\n📍 Удачное расположение, переулок для автомобилей, всего в 20м от улицы Ле До – удобно для проживания, офиса или бизнеса.\n\n✨ Площадь: 50m²\n🏠 Дом 3 этажа, просторная планировка\n🛏️ 5 спален – есть мастер-спальня\n🚿 4 WC\n🚗 Переулок для автомобилей, удобное передвижение\n\n💰 Цена аренды: __PRICE_0__\n\n🌿 Красивый дом – удобное расположение – подходит для семьи, офиса, бизнеса.\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 72,
+   "rid": "tg:9261f3af3dd2",
+   "lang": "ru",
+   "defects": [],
+   "sent": "🏡✨ HIGH-FLOOR 1BR | 45M² | OPEN VIEW | BRIGHT & QUIET\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 Bedroom | 📐 45m²\n🏢 P702 – 7th floor\n🌇 High floor with an open & airy view\n☀️ Plenty of natural light\n🛋️ Fully furnished\n🧺 Private washing machine\n📶 Private Wi-Fi\n🔐 Fingerprint door lock\n🛗 Elevator\n🤫 Quiet area\n🌊 Near the river\n📅 Available from October 3\n\n🔥 Bright & comfortable 1BR on a high floor with an open view, private washer and Wi-Fi.\n\n📞 Zalo / (Hieu)",
+   "ai": "🏡✨ ВЫСОКИЙ ЭТАЖ, 1 СПАЛЬНЯ | 45М² | ВИД ОТКРЫТЫЙ | СВЕТЛО И ТИХО\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 спальня | 📐 45м²\n🏢 P702 – 7-й этаж\n🌇 Высокий этаж с открытым и просторным видом\n☀️ Много естественного света\n🛋️ Полностью меблировано\n🧺 Личная стиральная машина\n📶 Личный Wi-Fi\n🔐 Дверной замок с отпечатком пальца\n🛗 Лифт\n🤫 Тихий район\n🌊 Рядом с рекой\n📅 Доступно с 3 октября\n\n🔥 Светлая и уютная 1-комнатная квартира на высоком этаже с открытым видом, личной стиральной машиной и Wi-Fi.\n\n📞 Zalo / (Hieu)"
+  },
+  {
+   "id": 73,
+   "rid": "tg:f479aafb2392",
+   "lang": "ru",
+   "defects": [
+    "LH"
+   ],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "ЗДАЮ В АРЕНДУ ДОМ 3 ЭТАЖА – УЛИЦА ФАН ХУЙ ЧЮ, РЯДОМ С МОСТОМ ТРАН ТХИ ЛЫ 🏡\n💰 Цена аренды: __PRICE_0__\nМестоположение: Улица Фан Хуй Чю, Нгу Хань Шон\nПлощадь: 100m² (ширина 5,5m, длина 20m)\nКонструкция: Дом 3 этажа, 3PN, 3WC\nИнтерьер: Полная красивая мебель, можно заселяться сразу\n➡️ До моста Тран Тхи Лы всего 2 минуты\n➡️ Рядом с морской дорогой My Khe, недалеко от района An Thuong\n➡️ Густонаселенный жилой район, много удобств вокруг\n✅ Долгосрочный договор, залог 2 платеж 2\n☎️ LH/ (Trong Nguyen)"
+  },
+  {
+   "id": 74,
+   "rid": "tg:b0669a3581f1",
+   "lang": "ru",
+   "defects": [],
+   "sent": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:",
+   "ai": "₫2,000 - 50707\n\n🏡 ПРЕМИУМ 4-КОМНАТНЫЙ ДОМ С ФАСАДОМ НА УЛИЦУ | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Расположение: Улица Pham Xuan An, район Hoa Xuan, округ Cam Le, Da Nang\n🛏️ Планировка: 4 спальни | 4 ванные комнаты | Просторная и функциональная планировка\n🛋️ Особенности: Полностью меблирован | Фасад на главную улицу (Mặt tiền) | Светлый и современный интерьер\n💰 Цена аренды: $2,000 USD / месяц (__PRICE_0__ VND / месяц)\n⚡ Статус: Свободен и готов к немедленному заселению\n📩 Контакт:"
+  },
+  {
+   "id": 75,
+   "rid": "tg:b0669a3581f1",
+   "lang": "ru",
+   "defects": [],
+   "sent": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:",
+   "ai": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 ДОМ С 4 СПАЛЬНЯМИ НА ГЛАВНОЙ УЛИЦЕ | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Расположение: улица Pham Xuan An, район Hoa Xuan, округ Cam Le, Da Nang\n🛏️ Планировка: 4 спальни | 4 санузла | Просторная и функциональная планировка\n🛋️ Особенности: полностью меблирован | Фасад на главной улице (Mặt tiền) | Светлый и современный интерьер\n💰 Аренда: $2,000 USD / месяц (__PRICE_0__ VND / месяц)\n⚡ Статус: свободен и готов к немедленному заселению\n📩 Контакт:"
+  },
+  {
+   "id": 76,
+   "rid": "tg:e6d28179b59c",
+   "lang": "ru",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "1. 🏡 СДАЕТСЯ ВИЛЛА С БАССЕЙНОМ И ТРЕНАЖЕРНЫМ ЗАЛОМ – РАЙОН SON THUY, NGU HANH SON\n2. 📍 Район Son Thuy, Ngu Hanh Son – тихое место, удобно добираться и близко к морю.\n3.\n4. ✨ Красивый дизайн виллы, уединенное пространство\n5. 🛏️ 3 спальни\n6. 🏊 Бассейн\n7. 🏋️ Тренажерный зал\n8. 🛋️ Комфортное жилье, подходит для семей или специалистов\n9.\n10. 💰 Стоимость аренды: __PRICE_0__\n11.\n12. 📞 Телефон/Zalo/ (Tan Thien)\n13.\n14. #VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n15.\n16. Бассейн\n17. Тренажерный зал\n18. Тихий район\n19. Близко к морю"
+  },
+  {
+   "id": 77,
+   "rid": "tg:e6d28179b59c",
+   "lang": "ru",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 АРЕНДА ВИЛЛЫ С БАССЕЙНОМ И ТРЕНАЖЕРНЫМ ЗАЛОМ – РАЙОН SON THUY, NGU HANH SON\n📍 Район Son Thuy, Ngu Hanh Son – тихий район, удобное передвижение и близко к морю.\n\n✨ Красиво оформленная вилла, приватное пространство\n🛏️ 3 спальни\n🏊 Бассейн\n🏋️ Спортзал\n🛋️ Комфортное жилое пространство, подходит для семьи или специалистов\n\n💰 Стоимость аренды: __PRICE_0__\n\n📞 Телефон/Zalo/ (Tan Thien)\n\n#ВиллаДаНанг #АрендаВиллы #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #АрендаВиллы\n\nБассейн\nСпортзал\nТихий район\nБлизко к морю"
+  },
+  {
+   "id": 78,
+   "rid": "tg:b0669a3581f1",
+   "lang": "zh",
+   "defects": [],
+   "sent": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 Location: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ Layout: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ Features: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 Rental Price: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ Status: Vacant & Ready for Immediate Move-in\n📩 Contact:",
+   "ai": "PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n₫2,000 - 50707\n\n🏡 PRIME FRONTAGE 4BR HOUSE | PHAM XUAN AN, HOA XUAN, DA NANG\n📍 位置: Pham Xuan An Street, Hoa Xuan Ward, Cam Le District, Da Nang\n🛏️ 布局: 4 Bedrooms | 4 Bathrooms | Spacious & Functional Floor Plan\n🛋️ 特色: Fully Furnished | Prime Street Frontage (Mặt tiền) | Bright & Modern Interior\n💰 租金: $2,000 USD / month (__PRICE_0__ VND / month)\n⚡ 状态: Vacant & Ready for Immediate Move-in\n📩 联系方式:"
+  },
+  {
+   "id": 79,
+   "rid": "tg:9261f3af3dd2",
+   "lang": "zh",
+   "defects": [],
+   "sent": "🏡✨ HIGH-FLOOR 1BR | 45M² | OPEN VIEW | BRIGHT & QUIET\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1 Bedroom | 📐 45m²\n🏢 P702 – 7th floor\n🌇 High floor with an open & airy view\n☀️ Plenty of natural light\n🛋️ Fully furnished\n🧺 Private washing machine\n📶 Private Wi-Fi\n🔐 Fingerprint door lock\n🛗 Elevator\n🤫 Quiet area\n🌊 Near the river\n📅 Available from October 3\n\n🔥 Bright & comfortable 1BR on a high floor with an open view, private washer and Wi-Fi.\n\n📞 Zalo / (Hieu)",
+   "ai": "🏡✨ 高层一居室 | 45平方米 | 开阔景观 | 明亮安静\n📍 Le Van Huu, Ngu Hanh Son, Da Nang\n\n💰 __PRICE_0__\n🛏️ 1卧室 | 📐 45m²\n🏢 P702 – 7层\n🌇 高层，视野开阔通透\n☀️ 自然采光充足\n🛋️ 全部家具齐全\n🧺 私人洗衣机\n📶 私人Wi-Fi\n🔐 指纹门锁\n🛗 电梯\n🤫 安静区域\n🌊 靠近河流\n📅 10月3日起可入住\n\n🔥 明亮舒适的一居室，位于高层，视野开阔，配有私人洗衣机和Wi-Fi。\n\n📞 Zalo / (Hieu)"
+  },
+  {
+   "id": 80,
+   "rid": "tg:ba1330ebbef2",
+   "lang": "zh",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT LÊ ĐỘ\n📍 Vị trí đẹp, kiệt ô tô, cách đường Lê Độ chỉ 20m – thuận tiện ở, làm văn phòng hoặc kinh doanh.\n\n✨ Diện tích: 50m²\n🏠 Nhà 3 tầng, thiết kế rộng rãi\n🛏️ 5 phòng ngủ – có phòng Master\n🚿 4 WC\n🚗 Kiệt ô tô, di chuyển thuận tiện\n\n💰 Giá thuê: __PRICE_0__\n\n🌿 Nhà đẹp – vị trí thuận tiện – phù hợp gia đình ở, làm văn phòng, kinh doanh.\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang",
+   "ai": "🏡 出租三层住宅 – 黎度小巷\n📍 位置优越，汽车小巷，距离黎度街仅20m，居住、办公或经营都很方便。\n\n✨ 面积：50m²\n🏠 三层住宅，设计宽敞\n🛏️ 5间卧室，含主卧\n🚿 4个卫生间\n🚗 汽车小巷，出行便利\n\n💰 租金：__PRICE_0__\n\n🌿 房屋漂亮，位置便利，适合家庭居住、办公、经营。\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#ChoThueNhaDaNang #ChoThueNhaLeDo #NhaChoThueDaNang #Nha3Tang #Nha5PhongNgu #ThanhKhe #DaNang"
+  },
+  {
+   "id": 81,
+   "rid": "tg:e6d28179b59c",
+   "lang": "zh",
+   "defects": [],
+   "sent": "🏡 CHO THUÊ VILLA HỒ BƠI & GYM – KHU SƠN THUỶ, NGŨ HÀNH SƠN\n📍 Khu Sơn Thuỷ, Ngũ Hành Sơn – khu vực yên tĩnh, thuận tiện di chuyển và gần biển.\n\n✨ Villa thiết kế đẹp, không gian riêng tư\n🛏️ 3 phòng ngủ\n🏊 Hồ bơi\n🏋️ Phòng gym\n🛋️ Không gian sống thoải mái, phù hợp gia đình hoặc chuyên gia\n\n💰 Giá thuê: __PRICE_0__\n\n📞 Phone/Zalo/ (Tấn Thiện)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\nHồ bơi\nPhòng gym\nKhu yên tĩnh\nGần biển",
+   "ai": "🏡 出租泳池与健身房别墅 – SON THUY, NGU HANH SON 区\n📍 Son Thuy 区, Ngu Hanh Son – 环境安静，交通便利，靠近海边。\n\n✨ 设计精美的别墅，私密空间\n🛏️ 3间卧室\n🏊 游泳池\n🏋️ 健身房\n🛋️ 生活空间舒适，适合家庭或专业人士\n\n💰 租金：__PRICE_0__\n\n📞 Phone/Zalo/ (Tan Thien)\n\n#VillaDaNang #VillaChoThue #SonThuy #NguHanhSon #DaNangRental #PoolVilla #GymVilla #DaNangVilla #ChoThueVilla\n\n游泳池\n健身房\n安静区域\n靠近海边"
+  },
+  {
+   "id": 82,
+   "rid": "tg:f479aafb2392",
+   "lang": "zh",
+   "defects": [],
+   "sent": "CHO THUÊ NHÀ 3 TẦNG – ĐƯỜNG PHAN HUY CHÚ, GẦN CẦU TRẦN THỊ LÝ 🏡\n💰 Giá thuê: __PRICE_0__\nVị trí: Đường Phan Huy Chú, Ngũ Hành Sơn\nDiện tích: 100m² (ngang 5,5m, dài 20m)\nKết cấu: Nhà 3 tầng, 3PN, 3WC\nNội thất: Full nội thất đẹp, vào ở ngay\n➡️ Cách cầu Trần Thị Lý chỉ 2 phút\n➡️ Sát đường biển Mỹ Khê, gần khu An Thượng\n➡️ Khu dân cư đông đúc, nhiều tiện ích xung quanh\n✅ Hợp đồng dài hạn, cọc 2 thanh toán 2\n☎️ LH/ (Trọng Nguyên)",
+   "ai": "出租3层住宅 – Phan Huy Chu路，靠近Tran Thi Ly桥 🏡\n💰 租金：__PRICE_0__\n位置：Phan Huy Chu路，Ngu Hanh Son\n面积：100m²（宽5,5m，长20m）\n结构：3层住宅，3PN，3WC\n室内：全套精美家具，即可入住\n➡️ 距Tran Thi Ly桥仅2分钟\n➡️ 紧邻My Khe海滨路，靠近An Thuong区\n➡️ 人口密集的居住区，周边配套设施齐全\n✅ 长期合同，押2付2\n☎️ 联系/ (Trong Nguyen)"
+  }
+ ]
+}

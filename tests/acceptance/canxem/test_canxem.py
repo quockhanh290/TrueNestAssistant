@@ -175,25 +175,25 @@ def test_duplicate_question_older_than_three_days_is_gone(h):
     assert [i for i in h.items() if i.get("kind") == "dup"] == []
 
 
-def test_stray_question_keeps_its_time_and_lives_three_days(h):
+def test_stray_question_keeps_its_time_and_lives_five_days(h):
     lid = h.listing()
     h.stray_question(lid)
     stray = [i for i in h.items() if i.get("kind") == "stray"][0]
     assert stray.get("received_at") and abs(stray["received_at"] - now()) < 120, stray
-    assert abs(stray["expires_at"] - stray["received_at"] - 3 * DAY) < 5, stray
+    assert abs(stray["expires_at"] - stray["received_at"] - 5 * DAY) < 5, stray
     rq = core()
-    later = [i for i in rq.list_items(OWNER, now=now() + 2 * DAY + 60) if i.get("kind") == "stray"]
+    later = [i for i in rq.list_items(OWNER, now=now() + 4 * DAY + 60) if i.get("kind") == "stray"]
     assert later and later[0].get("expiring_soon") is True, later
-    assert [i for i in rq.list_items(OWNER, now=now() + 3 * DAY + 60) if i.get("kind") == "stray"] == []
+    assert [i for i in rq.list_items(OWNER, now=now() + 5 * DAY + 60) if i.get("kind") == "stray"] == []
 
 
 def test_expired_stray_is_told_once(h):
     lid = h.listing()
     h.stray_question(lid)
     rq = core()
-    told = rq.expire_due(now=now() + 3 * DAY + 60)
+    told = rq.expire_due(now=now() + 5 * DAY + 60)
     assert any(e.get("broker_id") == OWNER and e.get("kind") == "stray" for e in told), told
-    again = rq.expire_due(now=now() + 3 * DAY + 120)
+    again = rq.expire_due(now=now() + 5 * DAY + 120)
     assert not any(e.get("kind") == "stray" for e in again), again
 
 
@@ -212,7 +212,72 @@ def test_bot_cancel_kept_post_removes_it_from_the_screen(h):
     pid = h.kept_text()
     assert h.item("hold", pid)
     h.tap(OWNER, f"paste:cancel:{pid}")
+    h.tap(OWNER, f"paste:cancelyes:{pid}")
     assert h.item("hold", pid) is None
+
+
+def _buttons(entries):
+    out = []
+    for e in entries:
+        markup = e.get("markup")
+        for row in (getattr(markup, "inline_keyboard", None) or []):
+            out.extend((b.text, b.callback_data) for b in row)
+    return out
+
+
+# TTL5 (13/11): "Huỷ bài này" on a kept post / kept photos asks first, in the bot as in the mini app.
+@pytest.mark.parametrize("make", ["kept_text", "kept_photos"])
+def test_bot_cancel_button_only_asks_then_yes_deletes(h, make):
+    pid = getattr(h, make)()
+    out = h.tap(OWNER, f"paste:cancel:{pid}")
+    assert db.get_paste_draft(pid, broker_id=OWNER) is not None, "deleted before the broker said yes"
+    assert h.item("hold" if make == "kept_text" else "photohold", pid)
+    buttons = _buttons(out)
+    assert ("Có, bỏ", f"paste:cancelyes:{pid}") in buttons, buttons
+    assert ("Giữ lại", f"paste:cancelno:{pid}") in buttons, buttons
+    assert all(len(d.encode()) <= 64 for _t, d in buttons)
+    assert "không lấy lại được" in h.texts(out).lower()
+    h.tap(OWNER, f"paste:cancelyes:{pid}")
+    assert db.get_paste_draft(pid, broker_id=OWNER) is None
+
+
+def test_bot_cancel_then_keep_leaves_the_post_untouched(h):
+    pid = h.kept_text()
+    h.tap(OWNER, f"paste:cancel:{pid}")
+    out = h.tap(OWNER, f"paste:cancelno:{pid}")
+    assert db.get_paste_draft(pid, broker_id=OWNER) is not None
+    assert h.item("hold", pid)
+    assert ("Huỷ bài này", f"paste:cancel:{pid}") in _buttons(out), _buttons(out)
+
+
+def test_bot_cancel_confirm_of_someone_elses_post_deletes_nothing(h):
+    pid = h.kept_text()
+    h.broker(OWNER + 1)
+    h.tap(OWNER + 1, f"paste:cancelyes:{pid}")
+    h.tap(OWNER + 1, f"paste:cancel:{pid}")
+    assert db.get_paste_draft(pid, broker_id=OWNER) is not None
+
+
+def test_expiry_never_asks_the_broker(h):
+    pid = h.kept_text()
+    rq = core()
+    rq.expire_due(now=now() + 5 * DAY + 60)       # machine expiry: no question, no confirm step
+    assert rq.expiry_notice(2) == "2 tin chờ đã hết hạn, em đã bỏ rồi ạ."
+    assert db.get_paste_draft(pid, broker_id=OWNER, now=now() + 5 * DAY + 60) is None
+
+
+def test_kept_post_and_photos_live_five_days(h):
+    pid = h.kept_text()
+    row = db.get_paste_draft(pid, broker_id=OWNER)
+    assert abs(row["expires_at"] - row["created_at"] - 5 * DAY) < 5, row
+    assert db.PASTE_DRAFT_TTL == 5 * DAY
+    assert core().DUP_TTL == 3 * DAY, "duplicate questions keep 3 days"
+
+
+def test_mini_app_cancel_buttons_ask_through_confirm():
+    src = (V2 / "pages-canxem.js").read_text(encoding="utf-8")
+    for needle in ("ask('Huỷ bài này?", "ask('Huỷ các ảnh đang chờ?"):
+        assert needle in src, needle
 
 
 def test_web_merge_kept_post_with_photos_makes_one_unsaved_listing(h):

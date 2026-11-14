@@ -7,7 +7,7 @@ import uuid
 
 from .core import _now, connect
 
-PASTE_DRAFT_TTL = 3 * 86400
+PASTE_DRAFT_TTL = 5 * 86400
 PASTE_DRAFT_MAX = 5
 FORWARD_JOIN_WINDOW = 5
 FORWARD_ORIGIN_GAP = 120
@@ -882,7 +882,7 @@ def store_stray_photos(broker_id, listing_id, photo_file_ids, *, caption="",
                        chat_id=None, now=None):
     """Append to this listing's open question or open a new one.
 
-    Returns ``(hold_row, created)``. The hold lives 3 days like every kept item.
+    Returns ``(hold_row, created)``. The hold lives 5 days like every kept item.
     """
     now = time.time() if now is None else now
     photo_file_ids = list(photo_file_ids or [])

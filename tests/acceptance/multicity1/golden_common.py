@@ -8,9 +8,10 @@ hash of the outputs.
 """
 import hashlib
 import json
+import os
 import sqlite3
 
-RID_DB = "D:/RentInDanang/rental-leads/rental.db"   # read-only, last written 11/10
+RID_DB = os.environ.get("RID_DB_PATH") or "D:/RentInDanang/rental-leads/rental.db"   # read-only, last written 11/10
 
 
 def digest(value):

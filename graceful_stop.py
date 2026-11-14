@@ -22,7 +22,9 @@ from pathlib import Path
 log = logging.getLogger("linh")
 
 ROOT = os.path.normcase(os.path.dirname(os.path.abspath(__file__)))
-STOP_FILE = Path(__file__).with_name(".bot_stop")
+# BOT_STOP_FILE (absolute path) overrides the default next to this file; the VPS sets it to a
+# writable dir because the release dir is read-only for the service (ProtectSystem=strict).
+STOP_FILE = Path(os.environ.get("BOT_STOP_FILE") or Path(__file__).with_name(".bot_stop"))
 STOP_WAIT = 20          # seconds for the intake's own tasks
 CHECK_EVERY = 1
 

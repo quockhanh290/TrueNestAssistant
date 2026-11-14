@@ -195,6 +195,13 @@ def post_debrief(tg_id, request_id, body, now=None):
         now=_now() if now is None else now, finish=finish)
 
 
+def post_debrief_clear_note(tg_id, request_id, body, now=None):
+    """B3: POST /api/renter/debrief/{request}/clear-note {"home"}: delete the saved note of one home."""
+    if not isinstance(body, dict):
+        return {"error": "bad_field", "reason": "Dữ liệu không hợp lệ"}, 400
+    return renter_debrief.clear_note(tg_id, request_id, body.get("home"), now=_now() if now is None else now)
+
+
 def post_review(tg_id, request_id, body, now=None):
     """B8: POST /api/renter/review/{request} {"viewing", "stars": 1..5 | null, "tags": [codes]}. Free text is ignored."""
     if not isinstance(body, dict):

@@ -93,7 +93,10 @@ def test_english_autofill_writes_the_machine_text(world):
 # --- §2.3 the Vietnamese road is RAWDESC3 unchanged ------------------------------------------------------------
 def test_vietnamese_post_still_goes_to_the_ai(world):
     out = world.draft(raw=RAW_VI, reply=[VI_POOL])
-    assert len(world.ai.calls) == 1, "Vietnamese posts keep the AI road"
+    # SEC8 (Khanh 12/11): count only the description-writing call; the line keeper ({"lines": ...}) is one more
+    desc = [c for c in world.ai.calls if not str((c.get("messages") or [{}])[0].get("content", "")).startswith('{"lines":')]
+    assert len(desc) == 1, "Vietnamese posts keep the AI road"
+    assert len(world.ai.calls) == 2, "plus exactly one line_ai call"
     assert out["ok"] is True and out["text"] == "Tiện ích: hồ bơi vô cực.", out
     assert out.get("route") == "ai", out
     assert world.call_rows() == 1

@@ -113,13 +113,13 @@ def test_post_is_kept_when_collection_window_ends_without_tapping_done(h):
     run(go())
 
 
-def test_kept_post_still_completes_just_inside_three_days(h):
-    # owner 21/10 question 1: kept 3 days.
+def test_kept_post_still_completes_just_inside_five_days(h):
+    # owner 21/10 question 1: kept 3 days; 13/11 (TTL5) raised to 5.
     async def go():
         uid = h.broker(7106)
         await h.text(uid, fake_post("PNPINSIDE"))
         await h.settle(uid)
-        h.move_clock(3 * DAY - HOUR)
+        h.move_clock(5 * DAY - HOUR)
         h.restart()
         await h.photo(uid, "pnp-inside-photo")
         await h.settle(uid)
@@ -127,14 +127,14 @@ def test_kept_post_still_completes_just_inside_three_days(h):
     run(go())
 
 
-def test_kept_post_older_than_three_days_is_never_completed(h):
+def test_kept_post_older_than_five_days_is_never_completed(h):
     # owner 21/10 question 1; spec T8 (no photo attached to an expired post).
     async def go():
         uid = h.broker(7107)
         await h.text(uid, fake_post("PNPEXPIRED"))
         await h.settle(uid)
         assert h.is_kept("PNPEXPIRED")
-        h.move_clock(3 * DAY + HOUR)
+        h.move_clock(5 * DAY + HOUR)
         h.restart()
         await h.photo(uid, "pnp-expired-photo")
         await h.settle(uid)
@@ -302,12 +302,17 @@ def test_cancel_button_deletes_only_own_post_even_after_restart(h):
         data = cancel[-1]
         await h.tap(b, data)                      # another broker's tap
         assert h.is_kept("PNPCANA") and h.is_kept("PNPCANB")
+        await h.tap(b, data.replace("paste:cancel:", "paste:cancelyes:"))   # even the confirm
+        assert h.is_kept("PNPCANA") and h.is_kept("PNPCANB")
         h.restart()
-        await h.tap(a, data)                      # old message, after restart
+        await h.tap(a, data)                      # old message, after restart: only asks (TTL5)
+        assert h.is_kept("PNPCANA")
+        await h.tap(a, data.replace("paste:cancel:", "paste:cancelyes:"))
         assert not h.is_kept("PNPCANA")
         assert h.is_kept("PNPCANB")
         assert db.get_listing(saved)["status"] == "submitted"
         await h.tap(a, data)                      # second tap must not raise
+        await h.tap(a, data.replace("paste:cancel:", "paste:cancelyes:"))
         await h.photo(a, "pnp-cancel-photo")
         await h.settle(a)
         assert h.listings_with(a, "PNPCANA") == []
@@ -404,7 +409,7 @@ def _lines(text):
 
 
 def test_expiry_is_told_once_in_the_morning_digest_and_the_row_is_dropped(h):
-    # owner 23/10: after 3 days the post is dropped and the broker is told by
+    # owner 23/10: after the hold time (5 days since TTL5) the post is dropped and the broker is told by
     # one line in the existing morning digest, no separate message, not again
     # the next morning. Broker C has the same data without a kept post; every
     # message to A must equal the one to C, except one extra line in A's
@@ -439,13 +444,13 @@ def test_expiry_is_told_once_in_the_morning_digest_and_the_row_is_dropped(h):
                     [x[1] for x in sent if x[0] == c])
 
         times = ((7, 5), (7, 30), (8, 0), (8, 5), (9, 0), (12, 30), (21, 30))
-        for day in (19, 20):
+        for day in (19, 20, 21, 22):
             for hour, minute in times:
                 await tick(day, hour, minute)
-        assert h.is_kept("PNPDIGEST"), "dropped before 3 days"
+        assert h.is_kept("PNPDIGEST"), "dropped before 5 days"
 
         extra_lines = []
-        for day in (21, 22):                      # expiry at 07:00 on 21/10
+        for day in (23, 24):                      # expiry at 07:00 on 23/10 (5 days)
             for hour, minute in times:
                 to_a, to_c = await tick(day, hour, minute)
                 assert len(to_a) == len(to_c), \
@@ -459,7 +464,7 @@ def test_expiry_is_told_once_in_the_morning_digest_and_the_row_is_dropped(h):
                         extra_lines.append(((day, hour, minute), extra))
         assert len(extra_lines) == 1, f"expiry line count over two days: {extra_lines}"
         (when, extra), = extra_lines
-        assert when == (21, 8, 0) and len(extra) == 1, extra_lines
+        assert when == (23, 8, 0) and len(extra) == 1, extra_lines
         assert not h.is_kept("PNPDIGEST"), "expired post still stored"
         assert h.to(a, telegram_cursor) == [], "a standalone message reached the broker"
     run(go())

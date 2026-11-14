@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+# opsctl - dieu khien dich vu TrueNest. KHONG co shell tu do.
+# Dung:  opsctl list
+#        opsctl status [ten|all]
+#        opsctl start|stop|restart <ten>
+#        opsctl logs <ten> [so_dong]      (toi da 500, mac dinh 50; da che token)
+# <ten> phai nam trong danh sach cho phep = cac khoi [[service]] cua registry.toml
+# co unit bat dau bang "truenest-". Moi ten khac (ke ca radar-*) bi tu choi.
+# TODO (can phien Radar dong y): lenh cho radar-*, gap-fwd; khong lam o day.
+set -euo pipefail
+
+TN_ROOT="${TN_ROOT:-/opt/truenest}"
+TN_ETC="${TN_ETC:-/etc/truenest}"
+TN_VAR="${TN_VAR:-/var/lib/truenest}"
+REGISTRY="${TN_REGISTRY:-$TN_ETC/registry.toml}"
+PY="${TN_PYTHON:-$TN_ROOT/venv/bin/python}"
+SYSTEMCTL="${TN_SYSTEMCTL:-/usr/bin/systemctl}"
+if [ -n "${TN_SUDO+x}" ]; then SUDO="$TN_SUDO"; elif [ "$(id -u)" -eq 0 ]; then SUDO=""; else SUDO="sudo -n"; fi
+GRACE_WAIT="${TN_GRACE_WAIT:-35}"
+
+die() { echo "opsctl: $*" >&2; exit 2; }
+
+# In ra: name<TAB>kind<TAB>unit<TAB>env<TAB>health<TAB>log_file (truong rong = "-"; chi muc hop le, unit truenest-*)
+registry_tsv() {
+  [ -r "$REGISTRY" ] || die "khong doc duoc $REGISTRY"
+  "$PY" - "$REGISTRY" <<'PYEOF'
+import re, sys, tomllib
+with open(sys.argv[1], "rb") as f:
+    data = tomllib.load(f)
+NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
+UNIT = re.compile(r"^truenest-[a-z0-9]+(@[a-z0-9]+)?\.(service|timer)$")
+ENV = re.compile(r"^[a-z][a-z0-9]{0,20}$")
+seen = set()
+for s in data.get("service", []):
+    n, u, e = s.get("name", ""), s.get("unit", ""), s.get("env", "")
+    if not (NAME.match(n) and UNIT.match(u) and ENV.match(e)) or n in seen:
+        print(f"registry: bo qua muc khong hop le: {n!r} {u!r}", file=sys.stderr)
+        continue
+    seen.add(n)
+    # truong rong -> "-" (read voi IFS=tab nuot cac truong rong lien tiep)
+    clean = lambda v: re.sub(r"[\t\r\n]", " ", str(v)) or "-"
+    logf = re.sub(r"[^A-Za-z0-9._-]", "", str(s.get("log_file", ""))) or "-"
+    print("\t".join([n, clean(s.get("kind", "")), u, e, clean(s.get("health", "")), logf]))
+PYEOF
+}
+
+# Nap muc cua <ten> vao S_KIND S_UNIT S_ENV S_HEALTH S_LOG; chi nhan ten co trong danh sach cho phep
+lookup() {
+  local want="$1" line
+  [[ "$want" =~ ^[a-z0-9][a-z0-9-]{0,40}$ ]] || die "ten khong hop le: $want"
+  case "$want" in
+    radar*|gap-fwd*) die "'$want' khong thuoc TrueNest; dieu khien Radar chua duoc bat (TODO, can phien Radar dong y)";;
+  esac
+  line="$(registry_tsv | awk -F'\t' -v n="$want" '$1==n {print; exit}')"
+  [ -n "$line" ] || die "'$want' khong co trong registry (xem: opsctl list)"
+  IFS=$'\t' read -r _ S_KIND S_UNIT S_ENV S_HEALTH S_LOG <<<"$line"
+  if [ "$S_HEALTH" = "-" ]; then S_HEALTH=""; fi
+  if [ "$S_LOG" = "-" ]; then S_LOG=""; fi
+}
+
+redact() {
+  sed -E \
+    -e 's/[0-9]{8,}:[A-Za-z0-9_-]{30,}/***/g' \
+    -e 's/(bot)[0-9]{6,}:[^\/[:space:]"]+/\1***/Ig' \
+    -e "s/((token|key|secret|password|passwd)[A-Za-z0-9_]*[\"']?[[:space:]]*[=:][[:space:]]*[\"']?)[^[:space:]\"',;&]+/\1***/Ig" \
+    -e 's/(Bearer[[:space:]]+)[A-Za-z0-9._~+\/=-]{8,}/\1***/Ig'
+}
+
+# systemctl co quyen (start/stop): sudoers chi cho dung tung unit cua registry
+sc_priv() {
+  # shellcheck disable=SC2086
+  $SUDO "$SYSTEMCTL" "$@"
+}
+is_active() { "$SYSTEMCTL" is-active --quiet "$1" 2>/dev/null; }
+
+# Duong tep dung em: BOT_STOP_FILE trong env cua moi truong (cung dong bot doc); thieu thi lui ve
+# .bot_stop trong release dang tro boi current/<env> (hanh vi cu, graceful_stop mac dinh)
+stop_file() {
+  local envfile="$TN_ETC/$1.env" v=""
+  if [ -r "$envfile" ]; then
+    v="$(grep -E '^BOT_STOP_FILE=' "$envfile" | tail -n1 | cut -d= -f2- || true)"
+  fi
+  if [ -n "$v" ]; then echo "$v"; return 0; fi
+  local cur="$TN_ROOT/app/current/$1"
+  [ -e "$cur" ] || return 1
+  echo "$(readlink -f "$cur")/.bot_stop"
+}
+
+do_stop() {
+  local unit="$1" kind="$2" env="$3" sf="" i
+  if ! is_active "$unit"; then
+    echo "$unit: da dung"
+    if [ "$kind" = broker ]; then
+      sf="$(stop_file "$env" || true)"
+      if [ -n "$sf" ]; then rm -f "$sf" 2>/dev/null || true; fi
+    fi
+    return 0
+  fi
+  if [ "$kind" = broker ] && sf="$(stop_file "$env")"; then
+    # Tat em (graceful_stop.py): ghi .bot_stop, bot thoat ma 0; Restart=on-failure khong bat lai.
+    echo "$unit: ghi $(basename "$sf"), cho toi da ${GRACE_WAIT}s..."
+    : >"$sf" 2>/dev/null || echo "canh bao: khong ghi duoc tep dung em, dung SIGTERM"
+    for ((i = 0; i < GRACE_WAIT; i++)); do is_active "$unit" || break; sleep 1; done
+    if is_active "$unit"; then echo "$unit: chua tu dung, gui stop (SIGTERM)"; sc_priv stop "$unit"; fi
+    rm -f "$sf" 2>/dev/null || true
+  else
+    sc_priv stop "$unit"
+  fi
+  echo "$unit: da dung"
+}
+
+do_start() { sc_priv start "$1"; echo "$1: da start"; }
+
+show_status() {
+  local name="$1" st mem since pid hc="-"
+  lookup "$name"
+  st="$("$SYSTEMCTL" is-active "$S_UNIT" 2>/dev/null || true)"
+  pid="$("$SYSTEMCTL" show -p MainPID --value "$S_UNIT" 2>/dev/null || echo 0)"
+  mem="$("$SYSTEMCTL" show -p MemoryCurrent --value "$S_UNIT" 2>/dev/null || echo "")"
+  since="$("$SYSTEMCTL" show -p ActiveEnterTimestamp --value "$S_UNIT" 2>/dev/null || echo "")"
+  if [[ "$mem" =~ ^[0-9]+$ ]]; then mem="$((mem / 1048576)) MB"; else mem="-"; fi
+  if [ -n "$S_HEALTH" ] && [ "$st" = active ]; then
+    hc="$(curl -s -o /dev/null -m 3 -w '%{http_code}' "$S_HEALTH" 2>/dev/null || true)"
+    hc="${hc:-000}"
+  fi
+  printf '%-16s %-9s kind=%-7s pid=%-7s ram=%-8s health=%-4s since=%s\n' \
+    "$name" "${st:-unknown}" "$S_KIND" "${pid:-0}" "$mem" "$hc" "${since:--}"
+}
+
+cmd="${1:-}"
+if [ $# -gt 0 ]; then shift; fi
+case "$cmd" in
+  list)
+    registry_tsv | awk -F'\t' '{printf "%-16s %-8s %-30s env=%s\n", $1, $2, $3, $4}' ;;
+  _registry) registry_tsv ;;   # cho deploy.sh
+  status)
+    target="${1:-all}"
+    if [ "$target" = all ]; then
+      registry_tsv | cut -f1 | while read -r n; do show_status "$n"; done
+    else
+      show_status "$target"
+    fi ;;
+  start)   [ $# -eq 1 ] || die "dung: opsctl start <ten>"; lookup "$1"; do_start "$S_UNIT" ;;
+  stop)    [ $# -eq 1 ] || die "dung: opsctl stop <ten>"; lookup "$1"; do_stop "$S_UNIT" "$S_KIND" "$S_ENV" ;;
+  restart) [ $# -eq 1 ] || die "dung: opsctl restart <ten>"; lookup "$1"
+           do_stop "$S_UNIT" "$S_KIND" "$S_ENV"; do_start "$S_UNIT" ;;
+  logs)
+    { [ $# -ge 1 ] && [ $# -le 2 ]; } || die "dung: opsctl logs <ten> [so_dong]"
+    lookup "$1"; n="${2:-50}"
+    { [[ "$n" =~ ^[0-9]{1,3}$ ]] && [ "$n" -ge 1 ] && [ "$n" -le 500 ]; } || die "so_dong phai tu 1 den 500"
+    [ -n "$S_LOG" ] || die "$1 khong khai bao log_file"
+    f="$TN_VAR/$S_ENV/logs/$S_LOG"
+    [ -r "$f" ] || die "chua co nhat ky: $f"
+    tail -n "$n" -- "$f" | redact ;;
+  _redact) redact ;;   # chi de kiem thu
+  *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac

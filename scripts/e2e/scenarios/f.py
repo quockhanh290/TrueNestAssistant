@@ -980,7 +980,7 @@ def F7(sim):
 # ------------------------------------------------------------------ F8
 def F8(sim):
     """F8  Màn Cần xem (mục 72): bot giữ 3 loại (nháp, ảnh lạc, bài giữ) -> GET /api/canxem liệt kê đúng 3 và dòng
-    Hôm nay ghi đúng số đó; xoá nháp thì cả hai cùng giảm đúng 1; quá 3 ngày (đồng hồ giả) ảnh lạc và bài giữ biến mất."""
+    Hôm nay ghi đúng số đó; xoá nháp thì cả hai cùng giảm đúng 1; quá 5 ngày (đồng hồ giả) ảnh lạc và bài giữ biến mất."""
     with Env(sim) as e:
         clear_seed(sim)
         r = Rig(sim, sim.seed["broker_id"])
@@ -1016,16 +1016,16 @@ def F8(sim):
         ck.hard(st == 200 and listed2.get("count") == 2 and line2.get("count") == 2 and kinds2 == ["hold", "stray"]
                 and (db.get_listing(draft) or {}).get("status") == "deleted",
                 f"F8 xoá nháp phải đưa danh sách và Hôm nay từ 3 xuống đúng 2, căn đã xoá: {st} {gone} count={listed2.get('count') if isinstance(listed2, dict) else listed2} hôm nay={line2.get('count')} kinds={kinds2}")
-        # quá 3 ngày: ảnh lạc (và bài giữ) hết hạn, Hôm nay không còn dòng canxem
-        sim.clock.advance(hours=73)
+        # quá 5 ngày: ảnh lạc (và bài giữ) hết hạn, Hôm nay không còn dòng canxem
+        sim.clock.advance(hours=121)
         st, _, listed3 = e.api("GET", "/api/canxem")
         st3, _, today3 = e.api("GET", "/api/today")
         kinds3 = [x.get("kind") for x in (listed3.get("items") if isinstance(listed3, dict) else None) or []]
         first3 = ((today3.get("today_items") if isinstance(today3, dict) else None) or [{}])[0]
         ck.hard(st == 200 and "stray" not in kinds3 and listed3.get("count") == 0 and first3.get("kind") != "canxem",
-                f"F8 sau 73 giờ ảnh lạc phải biến mất, count 0, Hôm nay hết dòng canxem: kinds={kinds3} đầu Hôm nay={first3.get('kind')}")
+                f"F8 sau 121 giờ ảnh lạc phải biến mất, count 0, Hôm nay hết dòng canxem: kinds={kinds3} đầu Hôm nay={first3.get('kind')}")
     ck.hard(not r.bg_errors, f"F8 tác vụ nền văng ngoại lệ: {r.bg_errors[:2]}")
-    return ck.finish("F8", ["F8a đếm 3 loại", "F8b xoá một", "F8c quá 3 ngày"], sim, r.start)
+    return ck.finish("F8", ["F8a đếm 3 loại", "F8b xoá một", "F8c quá 5 ngày"], sim, r.start)
 
 
 # ------------------------------------------------------------------ F9

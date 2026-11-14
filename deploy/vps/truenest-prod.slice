@@ -1,0 +1,8 @@
+# Moi truong prod. Tran 2000 MB (xem truenest.slice).
+[Unit]
+Description=TrueNest prod
+
+[Slice]
+MemoryHigh=1800M
+MemoryMax=2000M
+CPUWeight=100

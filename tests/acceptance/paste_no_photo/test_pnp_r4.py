@@ -38,7 +38,7 @@ def test_tap_on_a_cancelled_choice_reads_plain_vietnamese(h):
                  if d and d.startswith("paste:pick:")]
         assert len(picks) == 2
         first_id = picks[0][len("paste:pick:"):].split(":ph:")[0]
-        await h.tap(uid, "paste:cancel:" + first_id)
+        await h.tap(uid, "paste:cancelyes:" + first_id)
         await h.tap(uid, picks[0])
         # feat_intake.py:120 is the client-visible expired/deleted-choice reply.
         assert h.to(uid)[-1]["text"] == \
@@ -81,7 +81,7 @@ def test_photo_only_kept_notice_asks_for_the_description(h):
         assert len([t for t in texts if "Em đã nhận ảnh rồi" in t]) == 1
         assert texts[-1] == (
             "Em đã nhận ảnh rồi 📝 Anh gửi giúp em text mô tả căn này, "
-            "em sẽ ghép vào và lưu tin ngay. Bài được giữ trong 3 ngày. "
+            "em sẽ ghép vào và lưu tin ngay. Bài được giữ trong 5 ngày. "
             "Nếu không đăng nữa anh bấm Huỷ bài này nhé.")
     run(go())
 

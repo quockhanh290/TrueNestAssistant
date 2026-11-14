@@ -148,11 +148,18 @@ def test_the_free_text_post_reader_itself_keeps_reading_inside_a_sentence():
 
 
 # ------------------------------------------------------------ post path
+def _first_existing(*paths):
+    """The first path that exists (the main-checkout D: path on Windows, else the same file in this tree)."""
+    return next((p for p in paths if p.exists()), paths[0])
+
+
 def _posts():
     out = []
     for name, path, field in (
-            ("fwdfix_corpus", Path(r"D:\TrueNest\TrueNestAssistant\.coord\fwdfix\sim\corpus.json"), "text"),
-            ("gold_posts", Path(r"D:\TrueNest\TrueNestPARSEGOLD\gold_posts.json"), None)):
+            ("fwdfix_corpus", _first_existing(Path(r"D:\TrueNest\TrueNestAssistant\.coord\fwdfix\sim\corpus.json"),
+                                              ROOT / ".coord" / "fwdfix" / "sim" / "corpus.json"), "text"),
+            ("gold_posts", Path(os.environ.get("GOLD_POSTS_JSON") or r"D:\TrueNest\TrueNestPARSEGOLD\gold_posts.json"),
+             None)):
         if not path.exists():
             continue
         data = json.loads(path.read_text(encoding="utf-8"))

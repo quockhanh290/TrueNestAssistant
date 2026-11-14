@@ -13,6 +13,20 @@ def _cb(markup):
     return [data for _, data in buttons(markup)]
 
 
+def _is_line_call(body):
+    """SEC8 (Khanh 12/11): the line keeper (line_ai) request sends {"lines": [...]}; every other call is desc_ai."""
+    msgs = body.get("messages") or [{}]
+    return str(msgs[0].get("content", "")).startswith('{"lines":')
+
+
+def _desc_calls(world):
+    return [c for c in world.ai.calls if not _is_line_call(c)]
+
+
+def _line_calls(world):
+    return [c for c in world.ai.calls if _is_line_call(c)]
+
+
 # --- bot -------------------------------------------------------------------------------------------------------
 def test_bot_button_is_still_offered_on_the_description_prompt(world):
     lid = world.listing(description="")
@@ -38,10 +52,12 @@ def test_bot_tap_on_existing_text_keeps_it_until_use(world):
 def test_bot_use_saves_the_previewed_text_without_a_second_ai_call(world):
     lid = world.listing(description="")
     preview = bot_press(f"postdesc:{lid}")
-    assert len(world.ai.calls) == 1
+    # SEC8 (Khanh 12/11): the preview is one desc_ai call + one line_ai call (2 counted calls); Dùng adds none
+    assert len(_desc_calls(world)) == 1 and len(_line_calls(world)) == 1
     bot_press(f"postdescok:{lid}")
     assert GOOD[0] in world.desc(lid) and GOOD[0] in (preview.text or "")
-    assert len(world.ai.calls) == 1, "Dùng must save the draft the broker saw, not ask the AI again"
+    assert len(_desc_calls(world)) == 1, "Dùng must save the draft the broker saw, not ask the AI again"
+    assert len(world.ai.calls) == 2, "Dùng must not call the line keeper either"
     assert source_of(world, lid) == "broker"
     assert GOOD[0] in descsrc().public_description(get(world, lid))
 
@@ -55,10 +71,13 @@ def test_bot_use_without_a_draft_writes_nothing(world):
 def test_bot_other_broker_cannot_preview_or_use(world):
     lid = world.listing(description="")
     bot_press(f"postdesc:{lid}")
+    # SEC8 (Khanh 12/11): the owner's preview is desc_ai + line_ai; another broker's taps add NO call of any kind
+    assert len(_desc_calls(world)) == 1 and len(_line_calls(world)) == 1
+    owner_calls = len(world.ai.calls)
     bot_press(f"postdescok:{lid}", uid=OTHER)
     bot_press(f"postdesc:{lid}", uid=OTHER)
     assert world.desc(lid) == ""
-    assert len(world.ai.calls) == 1
+    assert len(world.ai.calls) == owner_calls, "another broker must not spend AI (desc_ai or line_ai) on this listing"
 
 
 def test_bot_flag_off_hides_the_button(world, monkeypatch):

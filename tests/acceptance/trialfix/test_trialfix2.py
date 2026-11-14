@@ -501,7 +501,7 @@ def test_n4_text_only_post_gets_one_consistent_message():
     res = run_sim(kind="n4")
     all_text = texts(res["msgs"])
     wait5 = [t for t in all_text if re.search(r"\b5\s*(s|giây)\b", t)]
-    keep3 = [t for t in all_text if "3 ngày" in t]
+    keep3 = [t for t in all_text if "5 ngày" in t]
     assert keep3, ("điều kiện thử sai: không có tin giữ bài", all_text)
     assert not (wait5 and keep3), ("hai tin mâu thuẫn cho một bài", all_text)
 

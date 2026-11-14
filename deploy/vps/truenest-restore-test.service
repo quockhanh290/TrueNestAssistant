@@ -1,0 +1,27 @@
+# Thu khoi phuc HANG THANG: tai ban R2 moi nhat, giai ma, giai nen vao thu muc tam, so hang tung bang voi
+# manifest luc sao luu. KHONG ghi de DB dang chay (restore_r2.sh tu choi). Ghi logs/restore_r2.last_ok khi dat.
+[Unit]
+Description=TrueNest monthly restore test from R2 (prod)
+ConditionFileNotEmpty=/opt/truenest/bin/restore_r2.sh
+ConditionPathExists=/etc/truenest/prod.env
+ConditionPathExists=/etc/truenest/r2.env
+ConditionPathExists=/etc/truenest/backup.key
+
+[Service]
+Type=oneshot
+User=truenest
+Group=truenest
+Slice=truenest.slice
+EnvironmentFile=/etc/truenest/prod.env
+Environment=TRUENEST_ENV=prod
+ExecStart=/bin/bash /opt/truenest/bin/restore_r2.sh prod --latest
+TimeoutStartSec=1800
+MemoryMax=300M
+Nice=10
+IOSchedulingClass=idle
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/truenest/prod

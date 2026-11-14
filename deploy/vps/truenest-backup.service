@@ -1,0 +1,28 @@
+# Sao luu prod len R2 (backup_r2.sh: snapshot da verify -> nen -> ma hoa -> R2, giu 30 ban, anh tang dan).
+# Bi bo qua (khong failed) cho den khi co script, khoa R2 (/etc/truenest/r2.env) va khoa ma hoa (backup.key).
+# Bot da co sao luu cuc bo luc 03:00 (feat_backup.py) — day la ban sao ra ngoai VPS. Thu muc bridge/ KHONG bao gio duoc dua vao.
+[Unit]
+Description=TrueNest backup to R2 (prod)
+ConditionFileNotEmpty=/opt/truenest/bin/backup_r2.sh
+ConditionPathExists=/etc/truenest/prod.env
+ConditionPathExists=/etc/truenest/r2.env
+ConditionPathExists=/etc/truenest/backup.key
+
+[Service]
+Type=oneshot
+User=truenest
+Group=truenest
+Slice=truenest.slice
+EnvironmentFile=/etc/truenest/prod.env
+Environment=TRUENEST_ENV=prod
+ExecStart=/bin/bash /opt/truenest/bin/backup_r2.sh prod
+TimeoutStartSec=1800
+MemoryMax=300M
+Nice=10
+IOSchedulingClass=idle
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/truenest/prod

@@ -110,13 +110,36 @@
       return '<section class="debrief-group" data-tag-group="' + group + '"><h2>' + UI.esc(t(group === 'good' ? 'debrief_group_good' : 'debrief_group_bad')) +
         '</h2><div class="debrief-chips">' + chips + '</div></section>';
     }
+    /* B3: a secondary text button that deletes the saved note of one home (never in the bottom bar). The server does the work. */
+    function noteClearBtn(home) {
+      return home && home.note ? '<button type="button" class="debrief-note-clear" data-note-clear="' + UI.esc(home.key) + '">' + UI.esc(t('debrief_note_clear')) + '</button>' : '';
+    }
+    function bindNoteClear() {
+      Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-note-clear]'), function (button) {
+        button.addEventListener('click', function () {
+          if (saving) return;
+          var key = button.getAttribute('data-note-clear'); PF.haptic.tap();
+          PF.confirm(t('debrief_note_clear_ask'), function (ok) {
+            if (!ok || !alive || saving) return;
+            saving = true; App.refreshChrome();
+            API.clearRenterDebriefNote(ctx.params.id, { home: key }).then(function (result) {
+              if (!alive) return; data = result; saving = false;
+              if (draft && draft.home === key) draft.note = '';
+              if (active && active.home.key === key) active = current() || active;
+              PF.haptic.success(); UI.toast(t('debrief_note_cleared')); App.refreshChrome(); paint();
+            }, failSave);
+          });
+        });
+      });
+    }
     function paintDetail() {
       var labels = data.texts.tags, groups = data.texts.tag_groups || { good: Object.keys(labels), bad: [] };
       var look = VERDICT_LOOK[draft.verdict] || VERDICT_LOOK.liked;
       shell('ready', topHtml(active) + '<div class="debrief-recorded" data-debrief-recorded>' + badge(look[0], look[1], true, 20) + '<span>' +
         UI.esc(t('debrief_optional', { verdict: data.texts.verdicts[draft.verdict] })) + '</span></div>' +
         tagGroup('good', groups.good, labels) + tagGroup('bad', groups.bad, labels) + '<textarea class="debrief-note" data-note maxlength="500" placeholder="' +
-        UI.esc(t('debrief_note')) + '">' + UI.esc(draft.note || '') + '</textarea><p class="debrief-hint">' + UI.esc(t('debrief_hint_autoclose')) + '</p>');
+        UI.esc(t('debrief_note')) + '">' + UI.esc(draft.note || '') + '</textarea>' + noteClearBtn(active.home) + '<p class="debrief-hint">' + UI.esc(t('debrief_hint_autoclose')) + '</p>');
+      bindNoteClear();
       Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-tag]'), function (button) {
         button.addEventListener('click', function () {
           var code = button.getAttribute('data-tag'), at = draft.tags.indexOf(code);
@@ -199,11 +222,11 @@
         var detail = line.verdict === 'not_viewed' ? (data.texts.reasons || {})[home.reason] : code && labels[code];
         var thumb = home.thumb ? '<img src="' + UI.esc(home.thumb) + '" alt="">' : '<span class="debrief-thumb"></span>';
         return '<div class="debrief-srow" data-summary-line><span class="debrief-srow__img">' + thumb + '</span><span class="debrief-srow__body"><strong>' +
-          UI.esc(home.title || line.text) + '</strong><span class="debrief-meta">' + UI.esc(detail || '') + '</span></span><span class="debrief-srow__side"><span class="debrief-srow__price">' +
+          UI.esc(home.title || line.text) + '</strong><span class="debrief-meta">' + UI.esc(detail || '') + '</span>' + (home.note ? '<span class="debrief-srow__note">' + UI.esc(t('debrief_note_current', { note: home.note })) + '</span>' + noteClearBtn(home) : '') + '</span><span class="debrief-srow__side"><span class="debrief-srow__price">' +
           UI.esc(home.price_text || '') + '</span>' + verdictChip(line.verdict) + '</span></div>';
       }).join('');
       shell('ready', '<div class="debrief-pagehead"><h1>' + UI.esc(t('debrief_done')) + '</h1><p>' + UI.esc(t('debrief_done_count', { n: allHomes().length })) + '</p></div><div class="debrief-summary">' + rowsHtml + '</div>' + reviewCard());
-      bindReview();
+      bindReview(); bindNoteClear();
     }
     /* B8: rate the broker of a viewing (internal only), a card under the summary. Rules and the one-answer lock are server side (broker_review). */
     var reviewDraft = null, reviewGone = {}, REVIEW_CODES = ['on_time', 'as_described', 'helpful', 'no_pressure', 'late', 'not_as_described', 'pushy_deposit', 'extra_fees'];

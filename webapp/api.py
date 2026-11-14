@@ -869,15 +869,27 @@ def get_post(broker_id, listing_id, lang="vi"):
             "can_use_as_description": result["can_use_as_description"]}, 200
 
 
-def preview_post_description(broker_id, listing_id, lang="vi"):
-    """GET /api/post/<id>/description-preview — RAWDESC: the AI rewrite from the source post, not saved."""
+def _parse_add(value):
+    """"1,4" -> [1, 4]; anything that is not a plain non-negative number is ignored (SEC8 3.5)."""
+    out = []
+    for part in str(value or "")[:200].split(","):
+        part = part.strip()
+        if part.isascii() and part.isdigit() and len(part) <= 4 and int(part) not in out:
+            out.append(int(part))
+    return out[:100]
+
+
+def preview_post_description(broker_id, listing_id, lang="vi", add=""):
+    """GET /api/post/<id>/description-preview?add=1,4 — RAWDESC/SEC8: the AI rewrite from the information lines of
+    the source post, not saved. ``dropped`` lists the lines left out (reason, warn, can_add); ``add`` puts some back."""
     from db import rawdesc
-    result = rawdesc.preview_rewrite(broker_id, listing_id)
+    result = rawdesc.preview_rewrite(broker_id, listing_id, add=_parse_add(add))
     if result["ok"]:
-        return {"description": result["text"]}, 200
+        return {"description": result["text"], "dropped": result.get("dropped") or []}, 200
     if result["kind"] == "not_found":
         return {"error": result["kind"], "error_vi": result["error_vi"]}, 404
-    return {"error": result["kind"], "error_vi": result["error_vi"]}, 400
+    return {"error": result["kind"], "error_vi": result["error_vi"],
+            "dropped": result.get("dropped") or []}, 400
 
 
 def confirm_listing_description(broker_id, listing_id, body):
