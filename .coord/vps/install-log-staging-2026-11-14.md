@@ -18,6 +18,11 @@
 - Gộp main vào nhánh VPS (349d0849, không xung đột), main fast-forward lên 349d0849. Phần code khác main cũ chỉ `graceful_stop.py` (BOT_STOP_FILE, không đổi hành vi Windows khi không đặt biến) + requirements (Pillow, tzdata); test_graceful_stop_path 4/4. Bot Windows không cần khởi động lại.
 - Deploy 349d0849 lên staging: migrate 296 trigger (sao lưu trước migrate trong backups/), health OK, 0 lỗi log.
 
+## 15/11 00:50 — gộp SEC9B, deploy lại
+- Khanh quyết (popup): gộp sec9b + cập nhật mốc; geoseg gộp nhưng đối chiếu 383 thay đổi mốc trước (Sonnet đang làm).
+- sec9b gộp main, mốc readfix3 bỏ 5 tin "Duplex … cho thuê" (691, 977, 1746, 3413, 7256 — đều là tin cho thuê thật, 4–5,5tr/tháng); readfix3 82/82. main ff → 4f31cdef, push.
+- Deploy 4f31cdef lên staging: 4 unit active, health 200, 0 lỗi log.
+
 ## Lưu ý
 - Tunnel quick không tự sống lại; URL đổi mỗi lần chạy lại → phải sửa `WEBAPP_URL` rồi restart bot. Thay bằng Caddy + tên miền khi Khanh có tên miền.
 - Chưa thử trên Telegram máy thật.
