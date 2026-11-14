@@ -1,0 +1,5420 @@
+{
+ "home-prop-light": {
+  "rows": [
+   {
+    "sel": "div.greet.greet--s",
+    "y": 0,
+    "h": 52,
+    "W": 358,
+    "n": 1,
+    "maxGapPx": 172,
+    "maxGapPct": 48,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 52,
+    "kids": "div[Chào RIDThứ Năm, 0]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.sec.sec--tight",
+    "y": 52,
+    "h": 36,
+    "W": 334,
+    "n": 1,
+    "maxGapPx": 222,
+    "maxGapPct": 66,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 34,
+    "kids": "span[Khách cần căn · 7]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.frow",
+    "y": 88,
+    "h": 60,
+    "W": 338,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "span.avatar.av-orange[L] | span.frow__t[Chị Lan2 ngày chưa] | a.send.send--p[Gửi căn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.frow",
+    "y": 148,
+    "h": 61,
+    "W": 338,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "span.avatar.av-blue[M] | span.frow__t[Anh Minh4 ngày chư] | a.send[Gửi căn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.frow",
+    "y": 209,
+    "h": 61,
+    "W": 338,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "span.avatar.av-purple[H] | span.frow__t[Chị Hoa5 ngày chưa] | a.send[Gửi căn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.sec.sec--tight",
+    "y": 270,
+    "h": 36,
+    "W": 334,
+    "n": 1,
+    "maxGapPx": 278,
+    "maxGapPct": 83,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 17,
+    "kids": "span[Hôm nay]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "a.row",
+    "y": 306,
+    "h": 56,
+    "W": 330,
+    "n": 3,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "svg | span.row__t[Xem căn Hiyori · 1] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "a.row",
+    "y": 362,
+    "h": 56,
+    "W": 330,
+    "n": 4,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 89,
+    "kids": "svg | span.row__t[3 căn đăng quá 14 ] | span.row__val.num[3] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.sec.sec--tight",
+    "y": 418,
+    "h": 36,
+    "W": 334,
+    "n": 1,
+    "maxGapPx": 262,
+    "maxGapPct": 78,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 22,
+    "kids": "span[Điều hướng]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "a.row",
+    "y": 454,
+    "h": 56,
+    "W": 330,
+    "n": 3,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "svg | span.row__t[Dashboard] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "a.row",
+    "y": 510,
+    "h": 56,
+    "W": 330,
+    "n": 4,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 89,
+    "kids": "svg | span.row__t[Quản lý căn] | span.row__val[291] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "a.row",
+    "y": 566,
+    "h": 56,
+    "W": 330,
+    "n": 4,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 89,
+    "kids": "svg | span.row__t[Quản lý khách] | span.row__val[12 khách] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "a.row",
+    "y": 622,
+    "h": 56,
+    "W": 330,
+    "n": 4,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 89,
+    "kids": "svg | span.row__t[Hồ sơ] | span.row__val[Premium] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "a.row",
+    "y": 678,
+    "h": 56,
+    "W": 330,
+    "n": 3,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "svg | span.row__t[Cài đặt] | svg",
+    "nearEmpty": false
+   }
+  ],
+  "vgaps": [],
+  "repeats": [
+   {
+    "scope": "KHUNG-DAU(page)",
+    "strings": [
+     "ngày chưa liên hệ",
+     "Gửi căn",
+     "Anh Minh"
+    ]
+   }
+  ],
+  "dupctl": [
+   {
+    "scope": "div.frow#0",
+    "controls": [
+     "a.send.send--p[Gửi căn]81x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.frow#1",
+    "controls": [
+     "a.send[Gửi căn]81x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.frow#2",
+    "controls": [
+     "a.send[Gửi căn]81x44"
+    ],
+    "dupSameKey": []
+   }
+  ],
+  "pagectl": {
+   "first": {
+    "gui": 3
+   },
+   "full": {
+    "gui": 3
+   }
+  },
+  "cards": {
+   "n": 0,
+   "heights": [],
+   "startedInFirstView": 0,
+   "fullyInFirstView": 0
+  },
+  "docH": 844
+ },
+ "home-prop-dark": {
+  "rows": [
+   {
+    "sel": "div.greet.greet--s",
+    "y": 0,
+    "h": 52,
+    "W": 358,
+    "n": 1,
+    "maxGapPx": 172,
+    "maxGapPct": 48,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 52,
+    "kids": "div[Chào RIDThứ Năm, 0]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.sec.sec--tight",
+    "y": 52,
+    "h": 36,
+    "W": 334,
+    "n": 1,
+    "maxGapPx": 222,
+    "maxGapPct": 66,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 34,
+    "kids": "span[Khách cần căn · 7]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.frow",
+    "y": 88,
+    "h": 60,
+    "W": 338,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "span.avatar.av-orange[L] | span.frow__t[Chị Lan2 ngày chưa] | a.send.send--p[Gửi căn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.frow",
+    "y": 148,
+    "h": 61,
+    "W": 338,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "span.avatar.av-blue[M] | span.frow__t[Anh Minh4 ngày chư] | a.send[Gửi căn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.frow",
+    "y": 209,
+    "h": 61,
+    "W": 338,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "span.avatar.av-purple[H] | span.frow__t[Chị Hoa5 ngày chưa] | a.send[Gửi căn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.sec.sec--tight",
+    "y": 270,
+    "h": 36,
+    "W": 334,
+    "n": 1,
+    "maxGapPx": 278,
+    "maxGapPct": 83,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 17,
+    "kids": "span[Hôm nay]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "a.row",
+    "y": 306,
+    "h": 56,
+    "W": 330,
+    "n": 3,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "svg | span.row__t[Xem căn Hiyori · 1] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "a.row",
+    "y": 362,
+    "h": 56,
+    "W": 330,
+    "n": 4,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 89,
+    "kids": "svg | span.row__t[3 căn đăng quá 14 ] | span.row__val.num[3] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.sec.sec--tight",
+    "y": 418,
+    "h": 36,
+    "W": 334,
+    "n": 1,
+    "maxGapPx": 262,
+    "maxGapPct": 78,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 22,
+    "kids": "span[Điều hướng]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "a.row",
+    "y": 454,
+    "h": 56,
+    "W": 330,
+    "n": 3,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "svg | span.row__t[Dashboard] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "a.row",
+    "y": 510,
+    "h": 56,
+    "W": 330,
+    "n": 4,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 89,
+    "kids": "svg | span.row__t[Quản lý căn] | span.row__val[291] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "a.row",
+    "y": 566,
+    "h": 56,
+    "W": 330,
+    "n": 4,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 89,
+    "kids": "svg | span.row__t[Quản lý khách] | span.row__val[12 khách] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "a.row",
+    "y": 622,
+    "h": 56,
+    "W": 330,
+    "n": 4,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 89,
+    "kids": "svg | span.row__t[Hồ sơ] | span.row__val[Premium] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "a.row",
+    "y": 678,
+    "h": 56,
+    "W": 330,
+    "n": 3,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "svg | span.row__t[Cài đặt] | svg",
+    "nearEmpty": false
+   }
+  ],
+  "vgaps": [],
+  "repeats": [
+   {
+    "scope": "KHUNG-DAU(page)",
+    "strings": [
+     "ngày chưa liên hệ",
+     "Gửi căn",
+     "Anh Minh"
+    ]
+   }
+  ],
+  "dupctl": [
+   {
+    "scope": "div.frow#0",
+    "controls": [
+     "a.send.send--p[Gửi căn]81x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.frow#1",
+    "controls": [
+     "a.send[Gửi căn]81x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.frow#2",
+    "controls": [
+     "a.send[Gửi căn]81x44"
+    ],
+    "dupSameKey": []
+   }
+  ],
+  "pagectl": {
+   "first": {
+    "gui": 3
+   },
+   "full": {
+    "gui": 3
+   }
+  },
+  "cards": {
+   "n": 0,
+   "heights": [],
+   "startedInFirstView": 0,
+   "fullyInFirstView": 0
+  },
+  "docH": 844
+ },
+ "list-light": {
+  "rows": [
+   {
+    "sel": "header.hdr",
+    "y": 0,
+    "h": 52,
+    "W": 358,
+    "n": 1,
+    "maxGapPx": 149,
+    "maxGapPct": 42,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 17,
+    "kids": "span[Căn hộ]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "div.l-top",
+    "y": 60,
+    "h": 44,
+    "W": 358,
+    "n": 2,
+    "maxGapPx": 8,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 98,
+    "kids": "button.sc[Trang đã chia sẻ] | button.sc[Bài đăng sẵn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.sc",
+    "y": 60,
+    "h": 44,
+    "W": 175,
+    "n": 2,
+    "maxGapPx": 16,
+    "maxGapPct": 9,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 78,
+    "kids": "txt[Trang đã chia sẻ] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.sc",
+    "y": 60,
+    "h": 44,
+    "W": 175,
+    "n": 2,
+    "maxGapPx": 28,
+    "maxGapPct": 16,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 64,
+    "kids": "txt[Bài đăng sẵn] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.l-top",
+    "y": 112,
+    "h": 44,
+    "W": 358,
+    "n": 3,
+    "maxGapPx": 8,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 96,
+    "kids": "div.search[Tìm theo tên, khu] | button.sqr[Lọc] | button.pick[Chọn để gửi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.search",
+    "y": 112,
+    "h": 44,
+    "W": 168,
+    "n": 2,
+    "maxGapPx": 13,
+    "maxGapPct": 8,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 88,
+    "kids": "txt[Tìm theo tên, khu] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.chips",
+    "y": 164,
+    "h": 36,
+    "W": 358,
+    "n": 3,
+    "maxGapPx": 40,
+    "maxGapPct": 11,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 84,
+    "kids": "span.chip[Còn trống] | span.chip[Nuôi thú cưng] | span.chip[Đã thuê]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.chip",
+    "y": 164,
+    "h": 36,
+    "W": 94,
+    "n": 1,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 100,
+    "kids": "txt[Nuôi thú cưng]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.l-count",
+    "y": 204,
+    "h": 44,
+    "W": 346,
+    "n": 2,
+    "maxGapPx": 168,
+    "maxGapPct": 49,
+    "where": "giua 1-2",
+    "usedPct": 51,
+    "kids": "span.num[291 căn] | button.add[Thêm căn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.add",
+    "y": 204,
+    "h": 44,
+    "W": 96,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 6,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "txt[Thêm căn] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 256,
+    "h": 96,
+    "W": 342,
+    "n": 2,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 97,
+    "kids": "img.card__img | div.card__body[2PN · Hiyori Garde]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 282,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 111,
+    "maxGapPct": 47,
+    "where": "giua 1-2",
+    "usedPct": 53,
+    "kids": "span.card__price[21tr] | span.st[Trống ngay]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.st",
+    "y": 286,
+    "h": 18,
+    "W": 86,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 7,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "txt[Trống ngay] | i.dot",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 311,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 89,
+    "maxGapPct": 38,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 49,
+    "kids": "span.sp[2] | span.sp[2] | span.sp[65 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot",
+    "y": 352,
+    "h": 44,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 152,
+    "maxGapPct": 44,
+    "where": "giua 1-2",
+    "usedPct": 56,
+    "kids": "span.lack.lack--f[Thiếu 3] | span.card__acts",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.card__acts",
+    "y": 352,
+    "h": 44,
+    "W": 132,
+    "n": 3,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 100,
+    "kids": "button.tap[Gọi] | button.tap[Chia sẻ] | button.tap[Đặt lịch]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 412,
+    "h": 96,
+    "W": 342,
+    "n": 2,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 97,
+    "kids": "img.card__img | div.card__body[Studio · Nguyễn Xu]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 438,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 83,
+    "maxGapPct": 35,
+    "where": "giua 1-2",
+    "usedPct": 65,
+    "kids": "span.card__price[6,5tr] | span.st.st--soon[Trống từ 15/11]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.st.st--soon",
+    "y": 442,
+    "h": 18,
+    "W": 102,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 6,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "txt[Trống từ 15/11] | i.dot.dot--soon",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 467,
+    "h": 18,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 154,
+    "maxGapPct": 65,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 28,
+    "kids": "span.sp[Studio] | span.sp[1]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "div.card__foot",
+    "y": 508,
+    "h": 44,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 152,
+    "maxGapPct": 44,
+    "where": "giua 1-2",
+    "usedPct": 56,
+    "kids": "span.lack.lack--f[Thiếu 4] | span.card__acts",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.card__acts",
+    "y": 508,
+    "h": 44,
+    "W": 132,
+    "n": 3,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 100,
+    "kids": "button.tap[Gọi] | button.tap[Chia sẻ] | button.tap[Đặt lịch]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 568,
+    "h": 96,
+    "W": 342,
+    "n": 2,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 97,
+    "kids": "img.card__img | div.card__body[1PN · Khuê Mỹ Đông]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 594,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 91,
+    "maxGapPct": 39,
+    "where": "giua 1-2",
+    "usedPct": 61,
+    "kids": "span.card__price[12,5tr] | span.st[Trống ngay]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.st",
+    "y": 598,
+    "h": 18,
+    "W": 86,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 7,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "txt[Trống ngay] | i.dot",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 623,
+    "h": 18,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 137,
+    "maxGapPct": 58,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 35,
+    "kids": "span.sp[1] | span.sp[45 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot",
+    "y": 664,
+    "h": 44,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 155,
+    "maxGapPct": 45,
+    "where": "giua 1-2",
+    "usedPct": 55,
+    "kids": "span.lack.lack--f[Thiếu 1] | span.card__acts",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.card__acts",
+    "y": 664,
+    "h": 44,
+    "W": 132,
+    "n": 3,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 100,
+    "kids": "button.tap[Gọi] | button.tap[Chia sẻ] | button.tap[Đặt lịch]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 724,
+    "h": 96,
+    "W": 342,
+    "n": 2,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 97,
+    "kids": "div.card__img.card__none[Ảnh] | div.card__body[Villa 4PN60trTrống]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 750,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 105,
+    "maxGapPct": 45,
+    "where": "giua 1-2",
+    "usedPct": 55,
+    "kids": "span.card__price[60tr] | span.st[Trống ngay]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.st",
+    "y": 754,
+    "h": 18,
+    "W": 86,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 7,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "txt[Trống ngay] | i.dot",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 779,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 80,
+    "maxGapPct": 34,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 53,
+    "kids": "span.sp[4] | span.sp[4] | span.sp[220 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot",
+    "y": 820,
+    "h": 44,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 152,
+    "maxGapPct": 44,
+    "where": "giua 1-2",
+    "usedPct": 56,
+    "kids": "span.lack.lack--f[Thiếu 6] | span.card__acts",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.card__acts",
+    "y": 820,
+    "h": 44,
+    "W": 132,
+    "n": 3,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 100,
+    "kids": "button.tap[Gọi] | button.tap[Chia sẻ] | button.tap[Đặt lịch]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 880,
+    "h": 96,
+    "W": 342,
+    "n": 2,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 97,
+    "kids": "img.card__img | div.card__body[1PN · An Thượng 49]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 906,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 140,
+    "maxGapPct": 59,
+    "where": "giua 1-2",
+    "usedPct": 41,
+    "kids": "span.card__price[9tr] | span.st.st--rented[Đã thuê]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 935,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 97,
+    "maxGapPct": 41,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 46,
+    "kids": "span.sp[1] | span.sp[1] | span.sp[35 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot",
+    "y": 976,
+    "h": 44,
+    "W": 344,
+    "n": 1,
+    "maxGapPx": 212,
+    "maxGapPct": 62,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 38,
+    "kids": "span.card__acts",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.card__acts",
+    "y": 976,
+    "h": 44,
+    "W": 132,
+    "n": 3,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 100,
+    "kids": "button.tap[Gọi] | button.tap[Chia sẻ] | button.tap[Đặt lịch]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 1036,
+    "h": 96,
+    "W": 342,
+    "n": 2,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 97,
+    "kids": "img.card__img | div.card__body[2PN · Mỹ Khê River]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 1062,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 92,
+    "maxGapPct": 39,
+    "where": "giua 1-2",
+    "usedPct": 61,
+    "kids": "span.card__price[15tr] | span.st.st--soon[Trống từ 01/12]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.st.st--soon",
+    "y": 1066,
+    "h": 18,
+    "W": 105,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 6,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "txt[Trống từ 01/12] | i.dot.dot--soon",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 1091,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 90,
+    "maxGapPct": 38,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 48,
+    "kids": "span.sp[2] | span.sp[2] | span.sp[55 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot",
+    "y": 1132,
+    "h": 44,
+    "W": 344,
+    "n": 1,
+    "maxGapPx": 212,
+    "maxGapPct": 62,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 38,
+    "kids": "span.card__acts",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.card__acts",
+    "y": 1132,
+    "h": 44,
+    "W": 132,
+    "n": 3,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 100,
+    "kids": "button.tap[Gọi] | button.tap[Chia sẻ] | button.tap[Đặt lịch]",
+    "nearEmpty": false
+   }
+  ],
+  "vgaps": [],
+  "repeats": [
+   {
+    "scope": "the#2",
+    "strings": [
+     "Studio",
+     "Nguyễn Xuân Khoát"
+    ]
+   },
+   {
+    "scope": "the#3",
+    "strings": [
+     "Khuê Mỹ Đông 3"
+    ]
+   },
+   {
+    "scope": "the#5",
+    "strings": [
+     "An Thượng 4"
+    ]
+   },
+   {
+    "scope": "KHUNG-DAU(page)",
+    "strings": [
+     "Trống ngay",
+     "Ngũ Hành Sơn",
+     "Thiếu",
+     "Studio",
+     "Nguyễn Xuân Khoát",
+     "5tr",
+     "Khuê Mỹ Đông 3"
+    ]
+   }
+  ],
+  "dupctl": [
+   {
+    "scope": "article.card#0",
+    "controls": [
+     "button.tap[Gọi]44x44",
+     "button.tap[Chia sẻ]44x44",
+     "button.tap[Đặt lịch]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card#1",
+    "controls": [
+     "button.tap[Gọi]44x44",
+     "button.tap[Chia sẻ]44x44",
+     "button.tap[Đặt lịch]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card#2",
+    "controls": [
+     "button.tap[Gọi]44x44",
+     "button.tap[Chia sẻ]44x44",
+     "button.tap[Đặt lịch]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card#3",
+    "controls": [
+     "button.tap[Gọi]44x44",
+     "button.tap[Chia sẻ]44x44",
+     "button.tap[Đặt lịch]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card.card--rented#4",
+    "controls": [
+     "button.tap[Gọi]44x44",
+     "button.tap[Chia sẻ]44x44",
+     "button.tap[Đặt lịch]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card#5",
+    "controls": [
+     "button.tap[Gọi]44x44",
+     "button.tap[Chia sẻ]44x44",
+     "button.tap[Đặt lịch]44x44"
+    ],
+    "dupSameKey": []
+   }
+  ],
+  "pagectl": {
+   "first": {
+    "chia-se": 5,
+    "chon": 1,
+    "goi": 4,
+    "dat-lich": 4
+   },
+   "full": {
+    "chia-se": 7,
+    "chon": 1,
+    "goi": 6,
+    "dat-lich": 6
+   }
+  },
+  "cards": {
+   "n": 6,
+   "heights": [
+    148,
+    148,
+    148,
+    148,
+    148,
+    148
+   ],
+   "startedInFirstView": 4,
+   "fullyInFirstView": 3
+  },
+  "docH": 1208
+ },
+ "list-dark": {
+  "rows": [
+   {
+    "sel": "header.hdr",
+    "y": 0,
+    "h": 52,
+    "W": 358,
+    "n": 1,
+    "maxGapPx": 149,
+    "maxGapPct": 42,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 17,
+    "kids": "span[Căn hộ]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "div.l-top",
+    "y": 60,
+    "h": 44,
+    "W": 358,
+    "n": 2,
+    "maxGapPx": 8,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 98,
+    "kids": "button.sc[Trang đã chia sẻ] | button.sc[Bài đăng sẵn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.sc",
+    "y": 60,
+    "h": 44,
+    "W": 175,
+    "n": 2,
+    "maxGapPx": 16,
+    "maxGapPct": 9,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 78,
+    "kids": "txt[Trang đã chia sẻ] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.sc",
+    "y": 60,
+    "h": 44,
+    "W": 175,
+    "n": 2,
+    "maxGapPx": 28,
+    "maxGapPct": 16,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 64,
+    "kids": "txt[Bài đăng sẵn] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.l-top",
+    "y": 112,
+    "h": 44,
+    "W": 358,
+    "n": 3,
+    "maxGapPx": 8,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 96,
+    "kids": "div.search[Tìm theo tên, khu] | button.sqr[Lọc] | button.pick[Chọn để gửi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.search",
+    "y": 112,
+    "h": 44,
+    "W": 168,
+    "n": 2,
+    "maxGapPx": 13,
+    "maxGapPct": 8,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 88,
+    "kids": "txt[Tìm theo tên, khu] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.chips",
+    "y": 164,
+    "h": 36,
+    "W": 358,
+    "n": 3,
+    "maxGapPx": 40,
+    "maxGapPct": 11,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 84,
+    "kids": "span.chip[Còn trống] | span.chip[Nuôi thú cưng] | span.chip[Đã thuê]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.chip",
+    "y": 164,
+    "h": 36,
+    "W": 94,
+    "n": 1,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 100,
+    "kids": "txt[Nuôi thú cưng]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.l-count",
+    "y": 204,
+    "h": 44,
+    "W": 346,
+    "n": 2,
+    "maxGapPx": 168,
+    "maxGapPct": 49,
+    "where": "giua 1-2",
+    "usedPct": 51,
+    "kids": "span.num[291 căn] | button.add[Thêm căn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.add",
+    "y": 204,
+    "h": 44,
+    "W": 96,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 6,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "txt[Thêm căn] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 256,
+    "h": 96,
+    "W": 342,
+    "n": 2,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 97,
+    "kids": "img.card__img | div.card__body[2PN · Hiyori Garde]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 282,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 111,
+    "maxGapPct": 47,
+    "where": "giua 1-2",
+    "usedPct": 53,
+    "kids": "span.card__price[21tr] | span.st[Trống ngay]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.st",
+    "y": 286,
+    "h": 18,
+    "W": 86,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 7,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "txt[Trống ngay] | i.dot",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 311,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 89,
+    "maxGapPct": 38,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 49,
+    "kids": "span.sp[2] | span.sp[2] | span.sp[65 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot",
+    "y": 352,
+    "h": 44,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 152,
+    "maxGapPct": 44,
+    "where": "giua 1-2",
+    "usedPct": 56,
+    "kids": "span.lack.lack--f[Thiếu 3] | span.card__acts",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.card__acts",
+    "y": 352,
+    "h": 44,
+    "W": 132,
+    "n": 3,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 100,
+    "kids": "button.tap[Gọi] | button.tap[Chia sẻ] | button.tap[Đặt lịch]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 412,
+    "h": 96,
+    "W": 342,
+    "n": 2,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 97,
+    "kids": "img.card__img | div.card__body[Studio · Nguyễn Xu]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 438,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 83,
+    "maxGapPct": 35,
+    "where": "giua 1-2",
+    "usedPct": 65,
+    "kids": "span.card__price[6,5tr] | span.st.st--soon[Trống từ 15/11]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.st.st--soon",
+    "y": 442,
+    "h": 18,
+    "W": 102,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 6,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "txt[Trống từ 15/11] | i.dot.dot--soon",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 467,
+    "h": 18,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 154,
+    "maxGapPct": 65,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 28,
+    "kids": "span.sp[Studio] | span.sp[1]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "div.card__foot",
+    "y": 508,
+    "h": 44,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 152,
+    "maxGapPct": 44,
+    "where": "giua 1-2",
+    "usedPct": 56,
+    "kids": "span.lack.lack--f[Thiếu 4] | span.card__acts",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.card__acts",
+    "y": 508,
+    "h": 44,
+    "W": 132,
+    "n": 3,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 100,
+    "kids": "button.tap[Gọi] | button.tap[Chia sẻ] | button.tap[Đặt lịch]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 568,
+    "h": 96,
+    "W": 342,
+    "n": 2,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 97,
+    "kids": "img.card__img | div.card__body[1PN · Khuê Mỹ Đông]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 594,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 91,
+    "maxGapPct": 39,
+    "where": "giua 1-2",
+    "usedPct": 61,
+    "kids": "span.card__price[12,5tr] | span.st[Trống ngay]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.st",
+    "y": 598,
+    "h": 18,
+    "W": 86,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 7,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "txt[Trống ngay] | i.dot",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 623,
+    "h": 18,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 137,
+    "maxGapPct": 58,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 35,
+    "kids": "span.sp[1] | span.sp[45 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot",
+    "y": 664,
+    "h": 44,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 155,
+    "maxGapPct": 45,
+    "where": "giua 1-2",
+    "usedPct": 55,
+    "kids": "span.lack.lack--f[Thiếu 1] | span.card__acts",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.card__acts",
+    "y": 664,
+    "h": 44,
+    "W": 132,
+    "n": 3,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 100,
+    "kids": "button.tap[Gọi] | button.tap[Chia sẻ] | button.tap[Đặt lịch]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 724,
+    "h": 96,
+    "W": 342,
+    "n": 2,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 97,
+    "kids": "div.card__img.card__none[Ảnh] | div.card__body[Villa 4PN60trTrống]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 750,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 105,
+    "maxGapPct": 45,
+    "where": "giua 1-2",
+    "usedPct": 55,
+    "kids": "span.card__price[60tr] | span.st[Trống ngay]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.st",
+    "y": 754,
+    "h": 18,
+    "W": 86,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 7,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "txt[Trống ngay] | i.dot",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 779,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 80,
+    "maxGapPct": 34,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 53,
+    "kids": "span.sp[4] | span.sp[4] | span.sp[220 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot",
+    "y": 820,
+    "h": 44,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 152,
+    "maxGapPct": 44,
+    "where": "giua 1-2",
+    "usedPct": 56,
+    "kids": "span.lack.lack--f[Thiếu 6] | span.card__acts",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.card__acts",
+    "y": 820,
+    "h": 44,
+    "W": 132,
+    "n": 3,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 100,
+    "kids": "button.tap[Gọi] | button.tap[Chia sẻ] | button.tap[Đặt lịch]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 880,
+    "h": 96,
+    "W": 342,
+    "n": 2,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 97,
+    "kids": "img.card__img | div.card__body[1PN · An Thượng 49]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 906,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 140,
+    "maxGapPct": 59,
+    "where": "giua 1-2",
+    "usedPct": 41,
+    "kids": "span.card__price[9tr] | span.st.st--rented[Đã thuê]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 935,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 97,
+    "maxGapPct": 41,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 46,
+    "kids": "span.sp[1] | span.sp[1] | span.sp[35 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot",
+    "y": 976,
+    "h": 44,
+    "W": 344,
+    "n": 1,
+    "maxGapPx": 212,
+    "maxGapPct": 62,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 38,
+    "kids": "span.card__acts",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.card__acts",
+    "y": 976,
+    "h": 44,
+    "W": 132,
+    "n": 3,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 100,
+    "kids": "button.tap[Gọi] | button.tap[Chia sẻ] | button.tap[Đặt lịch]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 1036,
+    "h": 96,
+    "W": 342,
+    "n": 2,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 97,
+    "kids": "img.card__img | div.card__body[2PN · Mỹ Khê River]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 1062,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 92,
+    "maxGapPct": 39,
+    "where": "giua 1-2",
+    "usedPct": 61,
+    "kids": "span.card__price[15tr] | span.st.st--soon[Trống từ 01/12]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.st.st--soon",
+    "y": 1066,
+    "h": 18,
+    "W": 105,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 6,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "txt[Trống từ 01/12] | i.dot.dot--soon",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 1091,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 90,
+    "maxGapPct": 38,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 48,
+    "kids": "span.sp[2] | span.sp[2] | span.sp[55 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot",
+    "y": 1132,
+    "h": 44,
+    "W": 344,
+    "n": 1,
+    "maxGapPx": 212,
+    "maxGapPct": 62,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 38,
+    "kids": "span.card__acts",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.card__acts",
+    "y": 1132,
+    "h": 44,
+    "W": 132,
+    "n": 3,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 100,
+    "kids": "button.tap[Gọi] | button.tap[Chia sẻ] | button.tap[Đặt lịch]",
+    "nearEmpty": false
+   }
+  ],
+  "vgaps": [],
+  "repeats": [
+   {
+    "scope": "the#2",
+    "strings": [
+     "Studio",
+     "Nguyễn Xuân Khoát"
+    ]
+   },
+   {
+    "scope": "the#3",
+    "strings": [
+     "Khuê Mỹ Đông 3"
+    ]
+   },
+   {
+    "scope": "the#5",
+    "strings": [
+     "An Thượng 4"
+    ]
+   },
+   {
+    "scope": "KHUNG-DAU(page)",
+    "strings": [
+     "Trống ngay",
+     "Ngũ Hành Sơn",
+     "Thiếu",
+     "Studio",
+     "Nguyễn Xuân Khoát",
+     "5tr",
+     "Khuê Mỹ Đông 3"
+    ]
+   }
+  ],
+  "dupctl": [
+   {
+    "scope": "article.card#0",
+    "controls": [
+     "button.tap[Gọi]44x44",
+     "button.tap[Chia sẻ]44x44",
+     "button.tap[Đặt lịch]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card#1",
+    "controls": [
+     "button.tap[Gọi]44x44",
+     "button.tap[Chia sẻ]44x44",
+     "button.tap[Đặt lịch]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card#2",
+    "controls": [
+     "button.tap[Gọi]44x44",
+     "button.tap[Chia sẻ]44x44",
+     "button.tap[Đặt lịch]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card#3",
+    "controls": [
+     "button.tap[Gọi]44x44",
+     "button.tap[Chia sẻ]44x44",
+     "button.tap[Đặt lịch]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card.card--rented#4",
+    "controls": [
+     "button.tap[Gọi]44x44",
+     "button.tap[Chia sẻ]44x44",
+     "button.tap[Đặt lịch]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card#5",
+    "controls": [
+     "button.tap[Gọi]44x44",
+     "button.tap[Chia sẻ]44x44",
+     "button.tap[Đặt lịch]44x44"
+    ],
+    "dupSameKey": []
+   }
+  ],
+  "pagectl": {
+   "first": {
+    "chia-se": 5,
+    "chon": 1,
+    "goi": 4,
+    "dat-lich": 4
+   },
+   "full": {
+    "chia-se": 7,
+    "chon": 1,
+    "goi": 6,
+    "dat-lich": 6
+   }
+  },
+  "cards": {
+   "n": 6,
+   "heights": [
+    148,
+    148,
+    148,
+    148,
+    148,
+    148
+   ],
+   "startedInFirstView": 4,
+   "fullyInFirstView": 3
+  },
+  "docH": 1208
+ },
+ "matches-light": {
+  "rows": [
+   {
+    "sel": "header.hdr",
+    "y": 0,
+    "h": 52,
+    "W": 358,
+    "n": 1,
+    "maxGapPx": 95,
+    "maxGapPct": 26,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 47,
+    "kids": "span[Căn hợp với Chị La]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.m-head",
+    "y": 60,
+    "h": 72,
+    "W": 334,
+    "n": 3,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "span.avatar.av-orange[L] | div.m-head__t[Chị Lan2PN · Mỹ An] | div.m-head__n[6căn hợp]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 148,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[Trống ngay] | div.card__body[2PN · Phạm Văn Đồn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 174,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 142,
+    "maxGapPct": 60,
+    "where": "giua 1-2",
+    "usedPct": 40,
+    "kids": "span.card__price[18tr] | span.mscore[Hợp 92]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 203,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 89,
+    "maxGapPct": 38,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 49,
+    "kids": "span.sp[2] | span.sp[2] | span.sp[60 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 224,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 80,
+    "maxGapPct": 34,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 66,
+    "kids": "span[Phạm Văn Đồng, Sơn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 252,
+    "h": 36,
+    "W": 344,
+    "n": 3,
+    "maxGapPx": 83,
+    "maxGapPct": 24,
+    "where": "giua 1-2",
+    "usedPct": 75,
+    "kids": "span.sentl[Đã gửi ngày 02/11] | button.sendm.sendm--s[Gửi lại] | button.tap[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 312,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[Trống từ 01/12] | div.card__body[2PN · Mỹ Khê River]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.phchip.st--soon",
+    "y": 384,
+    "h": 20,
+    "W": 80,
+    "n": 1,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 105,
+    "kids": "txt[Trống từ 01/12]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 338,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 142,
+    "maxGapPct": 60,
+    "where": "giua 1-2",
+    "usedPct": 40,
+    "kids": "span.card__price[15tr] | span.mscore[Hợp 88]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 367,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 90,
+    "maxGapPct": 38,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 48,
+    "kids": "span.sp[2] | span.sp[2] | span.sp[55 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 388,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 117,
+    "maxGapPct": 50,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 50,
+    "kids": "span[Hồ Nghinh, Sơn Trà]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 416,
+    "h": 36,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 139,
+    "maxGapPct": 41,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 59,
+    "kids": "button.sendm[Gửi cho Chị Lan] | button.tap[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.sendm",
+    "y": 416,
+    "h": 36,
+    "W": 131,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 5,
+    "where": "giua 1-2",
+    "usedPct": 95,
+    "kids": "txt[Gửi cho Chị Lan] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 476,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[Trống ngay] | div.card__body[2PN · Khuê Mỹ Đông]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 502,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 122,
+    "maxGapPct": 52,
+    "where": "giua 1-2",
+    "usedPct": 48,
+    "kids": "span.card__price[12,5tr] | span.mscore[Hợp 84]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 531,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 93,
+    "maxGapPct": 39,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 47,
+    "kids": "span.sp[2] | span.sp[1] | span.sp[50 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 552,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 38,
+    "maxGapPct": 16,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 84,
+    "kids": "span[Khuê Mỹ Đông 3, Ng]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 580,
+    "h": 36,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 139,
+    "maxGapPct": 41,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 59,
+    "kids": "button.sendm[Gửi cho Chị Lan] | button.tap[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.sendm",
+    "y": 580,
+    "h": 36,
+    "W": 131,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 5,
+    "where": "giua 1-2",
+    "usedPct": 95,
+    "kids": "txt[Gửi cho Chị Lan] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 640,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[Trống ngay] | div.card__body[2PN · Hiyori Garde]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 666,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 143,
+    "maxGapPct": 61,
+    "where": "giua 1-2",
+    "usedPct": 39,
+    "kids": "span.card__price[21tr] | span.mscore[Hợp 78]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 695,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 89,
+    "maxGapPct": 38,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 49,
+    "kids": "span.sp[2] | span.sp[2] | span.sp[65 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 716,
+    "h": 18,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 97,
+    "kids": "span[Võ Nguyên Giáp, Ng] | span.lack[Vượt 3tr]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 744,
+    "h": 36,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 139,
+    "maxGapPct": 41,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 59,
+    "kids": "button.sendm[Gửi cho Chị Lan] | button.tap[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.sendm",
+    "y": 744,
+    "h": 36,
+    "W": 131,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 5,
+    "where": "giua 1-2",
+    "usedPct": 95,
+    "kids": "txt[Gửi cho Chị Lan] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 804,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[ẢnhTrống ngay] | div.card__body[2PN · Hồ Nghinh16,]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 830,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 123,
+    "maxGapPct": 52,
+    "where": "giua 1-2",
+    "usedPct": 48,
+    "kids": "span.card__price[16,5tr] | span.mscore[Hợp 74]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 859,
+    "h": 18,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 163,
+    "maxGapPct": 69,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 24,
+    "kids": "span.sp[2] | span.sp[2]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 880,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 117,
+    "maxGapPct": 50,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 50,
+    "kids": "span[Hồ Nghinh, Sơn Trà]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 908,
+    "h": 36,
+    "W": 344,
+    "n": 3,
+    "maxGapPx": 83,
+    "maxGapPct": 24,
+    "where": "giua 1-2",
+    "usedPct": 75,
+    "kids": "span.sentl[Đã gửi ngày 03/11] | button.sendm.sendm--s[Gửi lại] | button.tap[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 968,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[Trống từ 15/11] | div.card__body[2PN · An Thượng 41]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.phchip.st--soon",
+    "y": 1040,
+    "h": 20,
+    "W": 80,
+    "n": 1,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 101,
+    "kids": "txt[Trống từ 15/11]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 994,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 142,
+    "maxGapPct": 60,
+    "where": "giua 1-2",
+    "usedPct": 40,
+    "kids": "span.card__price[14tr] | span.mscore[Hợp 70]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 1023,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 93,
+    "maxGapPct": 40,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 47,
+    "kids": "span.sp[2] | span.sp[1] | span.sp[58 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 1044,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 61,
+    "maxGapPct": 26,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 74,
+    "kids": "span[An Thượng 4, Ngũ H]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 1072,
+    "h": 36,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 139,
+    "maxGapPct": 41,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 59,
+    "kids": "button.sendm[Gửi cho Chị Lan] | button.tap[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.sendm",
+    "y": 1072,
+    "h": 36,
+    "W": 131,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 5,
+    "where": "giua 1-2",
+    "usedPct": 95,
+    "kids": "txt[Gửi cho Chị Lan] | svg",
+    "nearEmpty": false
+   }
+  ],
+  "vgaps": [],
+  "repeats": [
+   {
+    "scope": "the#1",
+    "strings": [
+     "Phạm Văn Đồng"
+    ]
+   },
+   {
+    "scope": "the#3",
+    "strings": [
+     "Khuê Mỹ Đông 3"
+    ]
+   },
+   {
+    "scope": "the#5",
+    "strings": [
+     "Hồ Nghinh"
+    ]
+   },
+   {
+    "scope": "the#6",
+    "strings": [
+     "An Thượng 4"
+    ]
+   },
+   {
+    "scope": "KHUNG-DAU(page)",
+    "strings": [
+     "2PN",
+     "Trống ngay",
+     "Phạm Văn Đồng",
+     "Sơn Trà",
+     "Hồ Nghinh",
+     "Gửi cho Chị Lan",
+     "Khuê Mỹ Đông 3",
+     "5tr",
+     "Ngũ Hành Sơn"
+    ]
+   }
+  ],
+  "dupctl": [
+   {
+    "scope": "article.card.card--m#0",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "span.sentl[Đã gửi ngày 02/11]121x18",
+     "button.sendm.sendm--s[Gửi lại]94x36",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": [
+     "gui: span.sentl[Đã gửi ngày 02/11] + button.sendm.sendm--s[Gửi lại]"
+    ]
+   },
+   {
+    "scope": "article.card.card--m#1",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "button.sendm[Gửi cho Chị Lan]159x36",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card.card--m#2",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "button.sendm[Gửi cho Chị Lan]159x36",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card.card--m#3",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "button.sendm[Gửi cho Chị Lan]159x36",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card.card--m#4",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "span.sentl[Đã gửi ngày 03/11]121x18",
+     "button.sendm.sendm--s[Gửi lại]94x36",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": [
+     "gui: span.sentl[Đã gửi ngày 03/11] + button.sendm.sendm--s[Gửi lại]"
+    ]
+   },
+   {
+    "scope": "article.card.card--m#5",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "button.sendm[Gửi cho Chị Lan]159x36",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   }
+  ],
+  "pagectl": {
+   "first": {
+    "chon": 5,
+    "gui": 5,
+    "goi": 4
+   },
+   "full": {
+    "chon": 6,
+    "gui": 8,
+    "goi": 6
+   }
+  },
+  "cards": {
+   "n": 6,
+   "heights": [
+    156,
+    156,
+    156,
+    156,
+    156,
+    156
+   ],
+   "startedInFirstView": 5,
+   "fullyInFirstView": 4
+  },
+  "docH": 1148
+ },
+ "matches-dark": {
+  "rows": [
+   {
+    "sel": "header.hdr",
+    "y": 0,
+    "h": 52,
+    "W": 358,
+    "n": 1,
+    "maxGapPx": 95,
+    "maxGapPct": 26,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 47,
+    "kids": "span[Căn hợp với Chị La]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.m-head",
+    "y": 60,
+    "h": 72,
+    "W": 334,
+    "n": 3,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "span.avatar.av-orange[L] | div.m-head__t[Chị Lan2PN · Mỹ An] | div.m-head__n[6căn hợp]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 148,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[Trống ngay] | div.card__body[2PN · Phạm Văn Đồn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 174,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 142,
+    "maxGapPct": 60,
+    "where": "giua 1-2",
+    "usedPct": 40,
+    "kids": "span.card__price[18tr] | span.mscore[Hợp 92]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 203,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 89,
+    "maxGapPct": 38,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 49,
+    "kids": "span.sp[2] | span.sp[2] | span.sp[60 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 224,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 80,
+    "maxGapPct": 34,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 66,
+    "kids": "span[Phạm Văn Đồng, Sơn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 252,
+    "h": 36,
+    "W": 344,
+    "n": 3,
+    "maxGapPx": 83,
+    "maxGapPct": 24,
+    "where": "giua 1-2",
+    "usedPct": 75,
+    "kids": "span.sentl[Đã gửi ngày 02/11] | button.sendm.sendm--s[Gửi lại] | button.tap[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 312,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[Trống từ 01/12] | div.card__body[2PN · Mỹ Khê River]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.phchip.st--soon",
+    "y": 384,
+    "h": 20,
+    "W": 80,
+    "n": 1,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 105,
+    "kids": "txt[Trống từ 01/12]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 338,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 142,
+    "maxGapPct": 60,
+    "where": "giua 1-2",
+    "usedPct": 40,
+    "kids": "span.card__price[15tr] | span.mscore[Hợp 88]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 367,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 90,
+    "maxGapPct": 38,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 48,
+    "kids": "span.sp[2] | span.sp[2] | span.sp[55 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 388,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 117,
+    "maxGapPct": 50,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 50,
+    "kids": "span[Hồ Nghinh, Sơn Trà]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 416,
+    "h": 36,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 139,
+    "maxGapPct": 41,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 59,
+    "kids": "button.sendm[Gửi cho Chị Lan] | button.tap[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.sendm",
+    "y": 416,
+    "h": 36,
+    "W": 131,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 5,
+    "where": "giua 1-2",
+    "usedPct": 95,
+    "kids": "txt[Gửi cho Chị Lan] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 476,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[Trống ngay] | div.card__body[2PN · Khuê Mỹ Đông]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 502,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 122,
+    "maxGapPct": 52,
+    "where": "giua 1-2",
+    "usedPct": 48,
+    "kids": "span.card__price[12,5tr] | span.mscore[Hợp 84]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 531,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 93,
+    "maxGapPct": 39,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 47,
+    "kids": "span.sp[2] | span.sp[1] | span.sp[50 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 552,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 38,
+    "maxGapPct": 16,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 84,
+    "kids": "span[Khuê Mỹ Đông 3, Ng]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 580,
+    "h": 36,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 139,
+    "maxGapPct": 41,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 59,
+    "kids": "button.sendm[Gửi cho Chị Lan] | button.tap[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.sendm",
+    "y": 580,
+    "h": 36,
+    "W": 131,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 5,
+    "where": "giua 1-2",
+    "usedPct": 95,
+    "kids": "txt[Gửi cho Chị Lan] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 640,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[Trống ngay] | div.card__body[2PN · Hiyori Garde]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 666,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 143,
+    "maxGapPct": 61,
+    "where": "giua 1-2",
+    "usedPct": 39,
+    "kids": "span.card__price[21tr] | span.mscore[Hợp 78]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 695,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 89,
+    "maxGapPct": 38,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 49,
+    "kids": "span.sp[2] | span.sp[2] | span.sp[65 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 716,
+    "h": 18,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 97,
+    "kids": "span[Võ Nguyên Giáp, Ng] | span.lack[Vượt 3tr]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 744,
+    "h": 36,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 139,
+    "maxGapPct": 41,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 59,
+    "kids": "button.sendm[Gửi cho Chị Lan] | button.tap[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.sendm",
+    "y": 744,
+    "h": 36,
+    "W": 131,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 5,
+    "where": "giua 1-2",
+    "usedPct": 95,
+    "kids": "txt[Gửi cho Chị Lan] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 804,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[ẢnhTrống ngay] | div.card__body[2PN · Hồ Nghinh16,]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 830,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 123,
+    "maxGapPct": 52,
+    "where": "giua 1-2",
+    "usedPct": 48,
+    "kids": "span.card__price[16,5tr] | span.mscore[Hợp 74]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 859,
+    "h": 18,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 163,
+    "maxGapPct": 69,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 24,
+    "kids": "span.sp[2] | span.sp[2]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 880,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 117,
+    "maxGapPct": 50,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 50,
+    "kids": "span[Hồ Nghinh, Sơn Trà]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 908,
+    "h": 36,
+    "W": 344,
+    "n": 3,
+    "maxGapPx": 83,
+    "maxGapPct": 24,
+    "where": "giua 1-2",
+    "usedPct": 75,
+    "kids": "span.sentl[Đã gửi ngày 03/11] | button.sendm.sendm--s[Gửi lại] | button.tap[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 968,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[Trống từ 15/11] | div.card__body[2PN · An Thượng 41]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.phchip.st--soon",
+    "y": 1040,
+    "h": 20,
+    "W": 80,
+    "n": 1,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 101,
+    "kids": "txt[Trống từ 15/11]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 994,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 142,
+    "maxGapPct": 60,
+    "where": "giua 1-2",
+    "usedPct": 40,
+    "kids": "span.card__price[14tr] | span.mscore[Hợp 70]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 1023,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 93,
+    "maxGapPct": 40,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 47,
+    "kids": "span.sp[2] | span.sp[1] | span.sp[58 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 1044,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 61,
+    "maxGapPct": 26,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 74,
+    "kids": "span[An Thượng 4, Ngũ H]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 1072,
+    "h": 36,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 139,
+    "maxGapPct": 41,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 59,
+    "kids": "button.sendm[Gửi cho Chị Lan] | button.tap[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.sendm",
+    "y": 1072,
+    "h": 36,
+    "W": 131,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 5,
+    "where": "giua 1-2",
+    "usedPct": 95,
+    "kids": "txt[Gửi cho Chị Lan] | svg",
+    "nearEmpty": false
+   }
+  ],
+  "vgaps": [],
+  "repeats": [
+   {
+    "scope": "the#1",
+    "strings": [
+     "Phạm Văn Đồng"
+    ]
+   },
+   {
+    "scope": "the#3",
+    "strings": [
+     "Khuê Mỹ Đông 3"
+    ]
+   },
+   {
+    "scope": "the#5",
+    "strings": [
+     "Hồ Nghinh"
+    ]
+   },
+   {
+    "scope": "the#6",
+    "strings": [
+     "An Thượng 4"
+    ]
+   },
+   {
+    "scope": "KHUNG-DAU(page)",
+    "strings": [
+     "2PN",
+     "Trống ngay",
+     "Phạm Văn Đồng",
+     "Sơn Trà",
+     "Hồ Nghinh",
+     "Gửi cho Chị Lan",
+     "Khuê Mỹ Đông 3",
+     "5tr",
+     "Ngũ Hành Sơn"
+    ]
+   }
+  ],
+  "dupctl": [
+   {
+    "scope": "article.card.card--m#0",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "span.sentl[Đã gửi ngày 02/11]121x18",
+     "button.sendm.sendm--s[Gửi lại]94x36",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": [
+     "gui: span.sentl[Đã gửi ngày 02/11] + button.sendm.sendm--s[Gửi lại]"
+    ]
+   },
+   {
+    "scope": "article.card.card--m#1",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "button.sendm[Gửi cho Chị Lan]159x36",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card.card--m#2",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "button.sendm[Gửi cho Chị Lan]159x36",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card.card--m#3",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "button.sendm[Gửi cho Chị Lan]159x36",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card.card--m#4",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "span.sentl[Đã gửi ngày 03/11]121x18",
+     "button.sendm.sendm--s[Gửi lại]94x36",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": [
+     "gui: span.sentl[Đã gửi ngày 03/11] + button.sendm.sendm--s[Gửi lại]"
+    ]
+   },
+   {
+    "scope": "article.card.card--m#5",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "button.sendm[Gửi cho Chị Lan]159x36",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   }
+  ],
+  "pagectl": {
+   "first": {
+    "chon": 5,
+    "gui": 5,
+    "goi": 4
+   },
+   "full": {
+    "chon": 6,
+    "gui": 8,
+    "goi": 6
+   }
+  },
+  "cards": {
+   "n": 6,
+   "heights": [
+    156,
+    156,
+    156,
+    156,
+    156,
+    156
+   ],
+   "startedInFirstView": 5,
+   "fullyInFirstView": 4
+  },
+  "docH": 1148
+ },
+ "matches-selected-light": {
+  "rows": [
+   {
+    "sel": "header.hdr",
+    "y": 0,
+    "h": 52,
+    "W": 358,
+    "n": 1,
+    "maxGapPx": 95,
+    "maxGapPct": 26,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 47,
+    "kids": "span[Căn hợp với Chị La]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.m-head",
+    "y": 60,
+    "h": 72,
+    "W": 334,
+    "n": 3,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "span.avatar.av-orange[L] | div.m-head__t[Chị Lan2PN · Mỹ An] | div.m-head__n[6căn hợp]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.btn.btn--p",
+    "y": 148,
+    "h": 44,
+    "W": 342,
+    "n": 2,
+    "maxGapPx": 70,
+    "maxGapPct": 20,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 57,
+    "kids": "txt[Gửi 2 căn cho Chị ] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 216,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m.chk--on[Chọn căn] | div.ph[Trống ngay] | div.card__body[2PN · Phạm Văn Đồn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 242,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 142,
+    "maxGapPct": 60,
+    "where": "giua 1-2",
+    "usedPct": 40,
+    "kids": "span.card__price[18tr] | span.mscore[Hợp 92]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 271,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 89,
+    "maxGapPct": 38,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 49,
+    "kids": "span.sp[2] | span.sp[2] | span.sp[60 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 292,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 80,
+    "maxGapPct": 34,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 66,
+    "kids": "span[Phạm Văn Đồng, Sơn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 320,
+    "h": 36,
+    "W": 344,
+    "n": 3,
+    "maxGapPx": 119,
+    "maxGapPct": 35,
+    "where": "giua 1-2",
+    "usedPct": 65,
+    "kids": "span.sentl[Đã gửi ngày 02/11] | span.chosen[Đã chọn] | button.tap[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 380,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[Trống từ 01/12] | div.card__body[2PN · Mỹ Khê River]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.phchip.st--soon",
+    "y": 452,
+    "h": 20,
+    "W": 80,
+    "n": 1,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 105,
+    "kids": "txt[Trống từ 01/12]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 406,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 142,
+    "maxGapPct": 60,
+    "where": "giua 1-2",
+    "usedPct": 40,
+    "kids": "span.card__price[15tr] | span.mscore[Hợp 88]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 435,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 90,
+    "maxGapPct": 38,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 48,
+    "kids": "span.sp[2] | span.sp[2] | span.sp[55 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 456,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 117,
+    "maxGapPct": 50,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 50,
+    "kids": "span[Hồ Nghinh, Sơn Trà]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 484,
+    "h": 36,
+    "W": 344,
+    "n": 1,
+    "maxGapPx": 300,
+    "maxGapPct": 87,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 13,
+    "kids": "button.tap[Gọi]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "div.card__main",
+    "y": 544,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m.chk--on[Chọn căn] | div.ph[Trống ngay] | div.card__body[2PN · Khuê Mỹ Đông]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 570,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 122,
+    "maxGapPct": 52,
+    "where": "giua 1-2",
+    "usedPct": 48,
+    "kids": "span.card__price[12,5tr] | span.mscore[Hợp 84]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 599,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 93,
+    "maxGapPct": 39,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 47,
+    "kids": "span.sp[2] | span.sp[1] | span.sp[50 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 620,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 38,
+    "maxGapPct": 16,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 84,
+    "kids": "span[Khuê Mỹ Đông 3, Ng]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 648,
+    "h": 36,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 240,
+    "maxGapPct": 70,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 30,
+    "kids": "span.chosen[Đã chọn] | button.tap[Gọi]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "div.card__main",
+    "y": 708,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[Trống ngay] | div.card__body[2PN · Hiyori Garde]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 734,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 143,
+    "maxGapPct": 61,
+    "where": "giua 1-2",
+    "usedPct": 39,
+    "kids": "span.card__price[21tr] | span.mscore[Hợp 78]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 763,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 89,
+    "maxGapPct": 38,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 49,
+    "kids": "span.sp[2] | span.sp[2] | span.sp[65 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 784,
+    "h": 18,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 97,
+    "kids": "span[Võ Nguyên Giáp, Ng] | span.lack[Vượt 3tr]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 812,
+    "h": 36,
+    "W": 344,
+    "n": 1,
+    "maxGapPx": 300,
+    "maxGapPct": 87,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 13,
+    "kids": "button.tap[Gọi]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "div.card__main",
+    "y": 872,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[ẢnhTrống ngay] | div.card__body[2PN · Hồ Nghinh16,]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 898,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 123,
+    "maxGapPct": 52,
+    "where": "giua 1-2",
+    "usedPct": 48,
+    "kids": "span.card__price[16,5tr] | span.mscore[Hợp 74]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 927,
+    "h": 18,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 163,
+    "maxGapPct": 69,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 24,
+    "kids": "span.sp[2] | span.sp[2]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 948,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 117,
+    "maxGapPct": 50,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 50,
+    "kids": "span[Hồ Nghinh, Sơn Trà]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 976,
+    "h": 36,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 179,
+    "maxGapPct": 52,
+    "where": "giua 1-2",
+    "usedPct": 48,
+    "kids": "span.sentl[Đã gửi ngày 03/11] | button.tap[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 1036,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[Trống từ 15/11] | div.card__body[2PN · An Thượng 41]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.phchip.st--soon",
+    "y": 1108,
+    "h": 20,
+    "W": 80,
+    "n": 1,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 101,
+    "kids": "txt[Trống từ 15/11]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 1062,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 142,
+    "maxGapPct": 60,
+    "where": "giua 1-2",
+    "usedPct": 40,
+    "kids": "span.card__price[14tr] | span.mscore[Hợp 70]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 1091,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 93,
+    "maxGapPct": 40,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 47,
+    "kids": "span.sp[2] | span.sp[1] | span.sp[58 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 1112,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 61,
+    "maxGapPct": 26,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 74,
+    "kids": "span[An Thượng 4, Ngũ H]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 1140,
+    "h": 36,
+    "W": 344,
+    "n": 1,
+    "maxGapPx": 300,
+    "maxGapPct": 87,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 13,
+    "kids": "button.tap[Gọi]",
+    "nearEmpty": true
+   }
+  ],
+  "vgaps": [],
+  "repeats": [
+   {
+    "scope": "the#1",
+    "strings": [
+     "Phạm Văn Đồng"
+    ]
+   },
+   {
+    "scope": "the#3",
+    "strings": [
+     "Khuê Mỹ Đông 3"
+    ]
+   },
+   {
+    "scope": "the#5",
+    "strings": [
+     "Hồ Nghinh"
+    ]
+   },
+   {
+    "scope": "the#6",
+    "strings": [
+     "An Thượng 4"
+    ]
+   },
+   {
+    "scope": "KHUNG-DAU(page)",
+    "strings": [
+     "2PN",
+     "Trống ngay",
+     "Phạm Văn Đồng",
+     "Sơn Trà",
+     "Đã chọn",
+     "Khuê Mỹ Đông 3",
+     "Ngũ Hành Sơn"
+    ]
+   }
+  ],
+  "dupctl": [
+   {
+    "scope": "div.selbar#0",
+    "controls": [
+     "button.btn.btn--p[Gửi 2 căn cho Chị Lan]342x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card.card--m.card--sel#1",
+    "controls": [
+     "button.chk.chk--m.chk--on[Chọn căn]44x44",
+     "span.sentl[Đã gửi ngày 02/11]121x18",
+     "span.chosen[Đã chọn]58x20",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": [
+     "chon: button.chk.chk--m.chk--on[Chọn căn] + span.chosen[Đã chọn]"
+    ]
+   },
+   {
+    "scope": "article.card.card--m#2",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card.card--m.card--sel#3",
+    "controls": [
+     "button.chk.chk--m.chk--on[Chọn căn]44x44",
+     "span.chosen[Đã chọn]58x20",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": [
+     "chon: button.chk.chk--m.chk--on[Chọn căn] + span.chosen[Đã chọn]"
+    ]
+   },
+   {
+    "scope": "article.card.card--m#4",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card.card--m#5",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "span.sentl[Đã gửi ngày 03/11]121x18",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card.card--m#6",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   }
+  ],
+  "pagectl": {
+   "first": {
+    "gui": 2,
+    "chon": 6,
+    "goi": 4
+   },
+   "full": {
+    "gui": 3,
+    "chon": 8,
+    "goi": 6
+   }
+  },
+  "cards": {
+   "n": 6,
+   "heights": [
+    156,
+    156,
+    156,
+    156,
+    156,
+    156
+   ],
+   "startedInFirstView": 4,
+   "fullyInFirstView": 3
+  },
+  "docH": 1216,
+  "bar": {
+   "top": 140,
+   "h": 60,
+   "pos": "static"
+  }
+ },
+ "matches-selected-dark": {
+  "rows": [
+   {
+    "sel": "header.hdr",
+    "y": 0,
+    "h": 52,
+    "W": 358,
+    "n": 1,
+    "maxGapPx": 95,
+    "maxGapPct": 26,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 47,
+    "kids": "span[Căn hợp với Chị La]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.m-head",
+    "y": 60,
+    "h": 72,
+    "W": 334,
+    "n": 3,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "span.avatar.av-orange[L] | div.m-head__t[Chị Lan2PN · Mỹ An] | div.m-head__n[6căn hợp]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.btn.btn--p",
+    "y": 148,
+    "h": 44,
+    "W": 342,
+    "n": 2,
+    "maxGapPx": 70,
+    "maxGapPct": 20,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 57,
+    "kids": "txt[Gửi 2 căn cho Chị ] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 216,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m.chk--on[Chọn căn] | div.ph[Trống ngay] | div.card__body[2PN · Phạm Văn Đồn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 242,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 142,
+    "maxGapPct": 60,
+    "where": "giua 1-2",
+    "usedPct": 40,
+    "kids": "span.card__price[18tr] | span.mscore[Hợp 92]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 271,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 89,
+    "maxGapPct": 38,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 49,
+    "kids": "span.sp[2] | span.sp[2] | span.sp[60 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 292,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 80,
+    "maxGapPct": 34,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 66,
+    "kids": "span[Phạm Văn Đồng, Sơn]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 320,
+    "h": 36,
+    "W": 344,
+    "n": 3,
+    "maxGapPx": 119,
+    "maxGapPct": 35,
+    "where": "giua 1-2",
+    "usedPct": 65,
+    "kids": "span.sentl[Đã gửi ngày 02/11] | span.chosen[Đã chọn] | button.tap[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 380,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[Trống từ 01/12] | div.card__body[2PN · Mỹ Khê River]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.phchip.st--soon",
+    "y": 452,
+    "h": 20,
+    "W": 80,
+    "n": 1,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 105,
+    "kids": "txt[Trống từ 01/12]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 406,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 142,
+    "maxGapPct": 60,
+    "where": "giua 1-2",
+    "usedPct": 40,
+    "kids": "span.card__price[15tr] | span.mscore[Hợp 88]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 435,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 90,
+    "maxGapPct": 38,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 48,
+    "kids": "span.sp[2] | span.sp[2] | span.sp[55 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 456,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 117,
+    "maxGapPct": 50,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 50,
+    "kids": "span[Hồ Nghinh, Sơn Trà]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 484,
+    "h": 36,
+    "W": 344,
+    "n": 1,
+    "maxGapPx": 300,
+    "maxGapPct": 87,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 13,
+    "kids": "button.tap[Gọi]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "div.card__main",
+    "y": 544,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m.chk--on[Chọn căn] | div.ph[Trống ngay] | div.card__body[2PN · Khuê Mỹ Đông]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 570,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 122,
+    "maxGapPct": 52,
+    "where": "giua 1-2",
+    "usedPct": 48,
+    "kids": "span.card__price[12,5tr] | span.mscore[Hợp 84]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 599,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 93,
+    "maxGapPct": 39,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 47,
+    "kids": "span.sp[2] | span.sp[1] | span.sp[50 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 620,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 38,
+    "maxGapPct": 16,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 84,
+    "kids": "span[Khuê Mỹ Đông 3, Ng]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 648,
+    "h": 36,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 240,
+    "maxGapPct": 70,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 30,
+    "kids": "span.chosen[Đã chọn] | button.tap[Gọi]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "div.card__main",
+    "y": 708,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[Trống ngay] | div.card__body[2PN · Hiyori Garde]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 734,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 143,
+    "maxGapPct": 61,
+    "where": "giua 1-2",
+    "usedPct": 39,
+    "kids": "span.card__price[21tr] | span.mscore[Hợp 78]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 763,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 89,
+    "maxGapPct": 38,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 49,
+    "kids": "span.sp[2] | span.sp[2] | span.sp[65 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 784,
+    "h": 18,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 97,
+    "kids": "span[Võ Nguyên Giáp, Ng] | span.lack[Vượt 3tr]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 812,
+    "h": 36,
+    "W": 344,
+    "n": 1,
+    "maxGapPx": 300,
+    "maxGapPct": 87,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 13,
+    "kids": "button.tap[Gọi]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "div.card__main",
+    "y": 872,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[ẢnhTrống ngay] | div.card__body[2PN · Hồ Nghinh16,]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 898,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 123,
+    "maxGapPct": 52,
+    "where": "giua 1-2",
+    "usedPct": 48,
+    "kids": "span.card__price[16,5tr] | span.mscore[Hợp 74]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 927,
+    "h": 18,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 163,
+    "maxGapPct": 69,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 24,
+    "kids": "span.sp[2] | span.sp[2]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 948,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 117,
+    "maxGapPct": 50,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 50,
+    "kids": "span[Hồ Nghinh, Sơn Trà]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 976,
+    "h": 36,
+    "W": 344,
+    "n": 2,
+    "maxGapPx": 179,
+    "maxGapPct": 52,
+    "where": "giua 1-2",
+    "usedPct": 48,
+    "kids": "span.sentl[Đã gửi ngày 03/11] | button.tap[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__main",
+    "y": 1036,
+    "h": 96,
+    "W": 342,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 2-3",
+    "usedPct": 110,
+    "kids": "button.chk.chk--m[Chọn căn] | div.ph[Trống từ 15/11] | div.card__body[2PN · An Thượng 41]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.phchip.st--soon",
+    "y": 1108,
+    "h": 20,
+    "W": 80,
+    "n": 1,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 101,
+    "kids": "txt[Trống từ 15/11]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__pr",
+    "y": 1062,
+    "h": 26,
+    "W": 236,
+    "n": 2,
+    "maxGapPx": 142,
+    "maxGapPct": 60,
+    "where": "giua 1-2",
+    "usedPct": 40,
+    "kids": "span.card__price[14tr] | span.mscore[Hợp 70]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__spec",
+    "y": 1091,
+    "h": 18,
+    "W": 236,
+    "n": 3,
+    "maxGapPx": 93,
+    "maxGapPct": 40,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 47,
+    "kids": "span.sp[2] | span.sp[1] | span.sp[58 m²]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__addr.card__addr--m",
+    "y": 1112,
+    "h": 18,
+    "W": 236,
+    "n": 1,
+    "maxGapPx": 61,
+    "maxGapPct": 26,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 74,
+    "kids": "span[An Thượng 4, Ngũ H]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.card__foot.card__foot--m",
+    "y": 1140,
+    "h": 36,
+    "W": 344,
+    "n": 1,
+    "maxGapPx": 300,
+    "maxGapPct": 87,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 13,
+    "kids": "button.tap[Gọi]",
+    "nearEmpty": true
+   }
+  ],
+  "vgaps": [],
+  "repeats": [
+   {
+    "scope": "the#1",
+    "strings": [
+     "Phạm Văn Đồng"
+    ]
+   },
+   {
+    "scope": "the#3",
+    "strings": [
+     "Khuê Mỹ Đông 3"
+    ]
+   },
+   {
+    "scope": "the#5",
+    "strings": [
+     "Hồ Nghinh"
+    ]
+   },
+   {
+    "scope": "the#6",
+    "strings": [
+     "An Thượng 4"
+    ]
+   },
+   {
+    "scope": "KHUNG-DAU(page)",
+    "strings": [
+     "2PN",
+     "Trống ngay",
+     "Phạm Văn Đồng",
+     "Sơn Trà",
+     "Đã chọn",
+     "Khuê Mỹ Đông 3",
+     "Ngũ Hành Sơn"
+    ]
+   }
+  ],
+  "dupctl": [
+   {
+    "scope": "div.selbar#0",
+    "controls": [
+     "button.btn.btn--p[Gửi 2 căn cho Chị Lan]342x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card.card--m.card--sel#1",
+    "controls": [
+     "button.chk.chk--m.chk--on[Chọn căn]44x44",
+     "span.sentl[Đã gửi ngày 02/11]121x18",
+     "span.chosen[Đã chọn]58x20",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": [
+     "chon: button.chk.chk--m.chk--on[Chọn căn] + span.chosen[Đã chọn]"
+    ]
+   },
+   {
+    "scope": "article.card.card--m#2",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card.card--m.card--sel#3",
+    "controls": [
+     "button.chk.chk--m.chk--on[Chọn căn]44x44",
+     "span.chosen[Đã chọn]58x20",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": [
+     "chon: button.chk.chk--m.chk--on[Chọn căn] + span.chosen[Đã chọn]"
+    ]
+   },
+   {
+    "scope": "article.card.card--m#4",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card.card--m#5",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "span.sentl[Đã gửi ngày 03/11]121x18",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "article.card.card--m#6",
+    "controls": [
+     "button.chk.chk--m[Chọn căn]44x44",
+     "button.tap[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   }
+  ],
+  "pagectl": {
+   "first": {
+    "gui": 2,
+    "chon": 6,
+    "goi": 4
+   },
+   "full": {
+    "gui": 3,
+    "chon": 8,
+    "goi": 6
+   }
+  },
+  "cards": {
+   "n": 6,
+   "heights": [
+    156,
+    156,
+    156,
+    156,
+    156,
+    156
+   ],
+   "startedInFirstView": 4,
+   "fullyInFirstView": 3
+  },
+  "docH": 1216,
+  "bar": {
+   "top": 140,
+   "h": 60,
+   "pos": "static"
+  }
+ },
+ "detail-prop-light": {
+  "rows": [
+   {
+    "sel": "header.hdr",
+    "y": 0,
+    "h": 52,
+    "W": 358,
+    "n": 1,
+    "maxGapPx": 69,
+    "maxGapPct": 19,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 62,
+    "kids": "span[2PN · Hiyori Garde]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.d-price",
+    "y": 264,
+    "h": 34,
+    "W": 334,
+    "n": 3,
+    "maxGapPx": 134,
+    "maxGapPct": 40,
+    "where": "giua 2-3",
+    "usedPct": 59,
+    "kids": "span.num[21tr] | small[/tháng] | span.avail[Trống từ 15/11]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.mk-chip",
+    "y": 304,
+    "h": 24,
+    "W": 271,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 98,
+    "kids": "txt[Thấp hơn 12% so vớ] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "section.contact",
+    "y": 356,
+    "h": 64,
+    "W": 336,
+    "n": 3,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "span.avatar.av-teal | div.contact__t[Số liên hệ chủ nhà] | button.call[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.dact",
+    "y": 428,
+    "h": 44,
+    "W": 358,
+    "n": 2,
+    "maxGapPx": 8,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 98,
+    "kids": "button[Sửa] | button[Bài đăng]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button",
+    "y": 428,
+    "h": 44,
+    "W": 175,
+    "n": 2,
+    "maxGapPx": 61,
+    "maxGapPct": 35,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 25,
+    "kids": "txt[Sửa] | svg",
+    "nearEmpty": true
+   },
+   {
+    "sel": "button",
+    "y": 428,
+    "h": 44,
+    "W": 175,
+    "n": 2,
+    "maxGapPx": 44,
+    "maxGapPct": 25,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 46,
+    "kids": "txt[Bài đăng] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "a.miss",
+    "y": 480,
+    "h": 44,
+    "W": 334,
+    "n": 2,
+    "maxGapPx": 8,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 98,
+    "kids": "span[Thiếu 3 mục: Tầng,] | b.more[Bổ sung ›]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.sec.sec--tight",
+    "y": 550,
+    "h": 36,
+    "W": 334,
+    "n": 2,
+    "maxGapPx": 139,
+    "maxGapPct": 42,
+    "where": "giua 1-2",
+    "usedPct": 58,
+    "kids": "span[Khách hợp với căn ] | span.sec__n[7 khách]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.mrow",
+    "y": 586,
+    "h": 60,
+    "W": 338,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "span.avatar.av-orange[L] | span.mrow__t[Chị LanHợp 92] | button.send[Gửi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.mrow",
+    "y": 646,
+    "h": 61,
+    "W": 338,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "span.avatar.av-blue[M] | span.mrow__t[Anh MinhHợp 85 · v] | button.send[Gửi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.mrow",
+    "y": 707,
+    "h": 61,
+    "W": 338,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "span.avatar.av-purple[H] | span.mrow__t[Chị HoaHợp 78 · có] | button.send[Gửi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.kv",
+    "y": 1044,
+    "h": 44,
+    "W": 330,
+    "n": 2,
+    "maxGapPx": 220,
+    "maxGapPct": 67,
+    "where": "giua 1-2",
+    "usedPct": 33,
+    "kids": "span[Loại hình] | b[Căn hộ]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.kv",
+    "y": 1088,
+    "h": 44,
+    "W": 330,
+    "n": 2,
+    "maxGapPx": 151,
+    "maxGapPct": 46,
+    "where": "giua 1-2",
+    "usedPct": 54,
+    "kids": "span[Tiền nước] | b[100.000đ/người]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.kv",
+    "y": 1132,
+    "h": 44,
+    "W": 330,
+    "n": 2,
+    "maxGapPx": 160,
+    "maxGapPct": 48,
+    "where": "giua 1-2",
+    "usedPct": 52,
+    "kids": "span[14 mục chưa có] | a[Bổ sung ›]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.bar",
+    "y": 772,
+    "h": 72,
+    "W": 358,
+    "n": 2,
+    "maxGapPx": 8,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 98,
+    "kids": "button.btn.btn--p[Gửi cho khách] | button.btn.btn--s[Đặt lịch xem]",
+    "nearEmpty": false
+   }
+  ],
+  "vgaps": [],
+  "repeats": [
+   {
+    "scope": "div.d-head",
+    "strings": [
+     "tháng"
+    ]
+   },
+   {
+    "scope": "KHUNG-DAU(page)",
+    "strings": [
+     "2PN · Hiyori Garden Tower",
+     "tháng",
+     "Gửi"
+    ]
+   }
+  ],
+  "dupctl": [
+   {
+    "scope": "section.contact#0",
+    "controls": [
+     "button.call[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.dact#1",
+    "controls": [
+     "button[Sửa]175x44",
+     "button[Bài đăng]175x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.mrow#2",
+    "controls": [
+     "button.send[Gửi]76x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.mrow#3",
+    "controls": [
+     "button.send[Gửi]76x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.mrow#4",
+    "controls": [
+     "button.send[Gửi]76x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.bar#5",
+    "controls": [
+     "button.btn.btn--p[Gửi cho khách]175x48",
+     "button.btn.btn--s[Đặt lịch xem]175x48"
+    ],
+    "dupSameKey": []
+   }
+  ],
+  "pagectl": {
+   "first": {
+    "goi": 1,
+    "sua": 1,
+    "bo-sung": 2,
+    "gui": 4,
+    "dat-lich": 1
+   },
+   "full": {
+    "goi": 1,
+    "sua": 1,
+    "bo-sung": 3,
+    "gui": 4,
+    "dat-lich": 1
+   }
+  },
+  "cards": {
+   "n": 0,
+   "heights": [],
+   "startedInFirstView": 0,
+   "fullyInFirstView": 0
+  },
+  "docH": 1272,
+  "bar": {
+   "top": 772,
+   "h": 72,
+   "pos": "fixed"
+  }
+ },
+ "detail-prop-dark": {
+  "rows": [
+   {
+    "sel": "header.hdr",
+    "y": 0,
+    "h": 52,
+    "W": 358,
+    "n": 1,
+    "maxGapPx": 69,
+    "maxGapPct": 19,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 62,
+    "kids": "span[2PN · Hiyori Garde]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.d-price",
+    "y": 264,
+    "h": 34,
+    "W": 334,
+    "n": 3,
+    "maxGapPx": 134,
+    "maxGapPct": 40,
+    "where": "giua 2-3",
+    "usedPct": 59,
+    "kids": "span.num[21tr] | small[/tháng] | span.avail[Trống từ 15/11]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "span.mk-chip",
+    "y": 304,
+    "h": 24,
+    "W": 271,
+    "n": 2,
+    "maxGapPx": 6,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 98,
+    "kids": "txt[Thấp hơn 12% so vớ] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "section.contact",
+    "y": 356,
+    "h": 64,
+    "W": 336,
+    "n": 3,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "span.avatar.av-teal | div.contact__t[Số liên hệ chủ nhà] | button.call[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.dact",
+    "y": 428,
+    "h": 44,
+    "W": 358,
+    "n": 2,
+    "maxGapPx": 8,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 98,
+    "kids": "button[Sửa] | button[Bài đăng]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button",
+    "y": 428,
+    "h": 44,
+    "W": 175,
+    "n": 2,
+    "maxGapPx": 61,
+    "maxGapPct": 35,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 25,
+    "kids": "txt[Sửa] | svg",
+    "nearEmpty": true
+   },
+   {
+    "sel": "button",
+    "y": 428,
+    "h": 44,
+    "W": 175,
+    "n": 2,
+    "maxGapPx": 44,
+    "maxGapPct": 25,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 46,
+    "kids": "txt[Bài đăng] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "a.miss",
+    "y": 480,
+    "h": 44,
+    "W": 334,
+    "n": 2,
+    "maxGapPx": 8,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 98,
+    "kids": "span[Thiếu 3 mục: Tầng,] | b.more[Bổ sung ›]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.sec.sec--tight",
+    "y": 550,
+    "h": 36,
+    "W": 334,
+    "n": 2,
+    "maxGapPx": 139,
+    "maxGapPct": 42,
+    "where": "giua 1-2",
+    "usedPct": 58,
+    "kids": "span[Khách hợp với căn ] | span.sec__n[7 khách]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.mrow",
+    "y": 586,
+    "h": 60,
+    "W": 338,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "span.avatar.av-orange[L] | span.mrow__t[Chị LanHợp 92] | button.send[Gửi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.mrow",
+    "y": 646,
+    "h": 61,
+    "W": 338,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "span.avatar.av-blue[M] | span.mrow__t[Anh MinhHợp 85 · v] | button.send[Gửi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.mrow",
+    "y": 707,
+    "h": 61,
+    "W": 338,
+    "n": 3,
+    "maxGapPx": 10,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 94,
+    "kids": "span.avatar.av-purple[H] | span.mrow__t[Chị HoaHợp 78 · có] | button.send[Gửi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.kv",
+    "y": 1044,
+    "h": 44,
+    "W": 330,
+    "n": 2,
+    "maxGapPx": 220,
+    "maxGapPct": 67,
+    "where": "giua 1-2",
+    "usedPct": 33,
+    "kids": "span[Loại hình] | b[Căn hộ]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.kv",
+    "y": 1088,
+    "h": 44,
+    "W": 330,
+    "n": 2,
+    "maxGapPx": 151,
+    "maxGapPct": 46,
+    "where": "giua 1-2",
+    "usedPct": 54,
+    "kids": "span[Tiền nước] | b[100.000đ/người]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.kv",
+    "y": 1132,
+    "h": 44,
+    "W": 330,
+    "n": 2,
+    "maxGapPx": 160,
+    "maxGapPct": 48,
+    "where": "giua 1-2",
+    "usedPct": 52,
+    "kids": "span[14 mục chưa có] | a[Bổ sung ›]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.bar",
+    "y": 772,
+    "h": 72,
+    "W": 358,
+    "n": 2,
+    "maxGapPx": 8,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 98,
+    "kids": "button.btn.btn--p[Gửi cho khách] | button.btn.btn--s[Đặt lịch xem]",
+    "nearEmpty": false
+   }
+  ],
+  "vgaps": [],
+  "repeats": [
+   {
+    "scope": "div.d-head",
+    "strings": [
+     "tháng"
+    ]
+   },
+   {
+    "scope": "KHUNG-DAU(page)",
+    "strings": [
+     "2PN · Hiyori Garden Tower",
+     "tháng",
+     "Gửi"
+    ]
+   }
+  ],
+  "dupctl": [
+   {
+    "scope": "section.contact#0",
+    "controls": [
+     "button.call[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.dact#1",
+    "controls": [
+     "button[Sửa]175x44",
+     "button[Bài đăng]175x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.mrow#2",
+    "controls": [
+     "button.send[Gửi]76x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.mrow#3",
+    "controls": [
+     "button.send[Gửi]76x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.mrow#4",
+    "controls": [
+     "button.send[Gửi]76x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.bar#5",
+    "controls": [
+     "button.btn.btn--p[Gửi cho khách]175x48",
+     "button.btn.btn--s[Đặt lịch xem]175x48"
+    ],
+    "dupSameKey": []
+   }
+  ],
+  "pagectl": {
+   "first": {
+    "goi": 1,
+    "sua": 1,
+    "bo-sung": 2,
+    "gui": 4,
+    "dat-lich": 1
+   },
+   "full": {
+    "goi": 1,
+    "sua": 1,
+    "bo-sung": 3,
+    "gui": 4,
+    "dat-lich": 1
+   }
+  },
+  "cards": {
+   "n": 0,
+   "heights": [],
+   "startedInFirstView": 0,
+   "fullyInFirstView": 0
+  },
+  "docH": 1272,
+  "bar": {
+   "top": 772,
+   "h": 72,
+   "pos": "fixed"
+  }
+ },
+ "detail-free-light": {
+  "rows": [
+   {
+    "sel": "header.hdr",
+    "y": 0,
+    "h": 52,
+    "W": 358,
+    "n": 1,
+    "maxGapPx": 69,
+    "maxGapPct": 19,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 62,
+    "kids": "span[2PN · Hiyori Garde]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.d-price",
+    "y": 264,
+    "h": 34,
+    "W": 334,
+    "n": 3,
+    "maxGapPx": 134,
+    "maxGapPct": 40,
+    "where": "giua 2-3",
+    "usedPct": 59,
+    "kids": "span.num[21tr] | small[/tháng] | span.avail[Trống từ 15/11]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "section.contact",
+    "y": 326,
+    "h": 64,
+    "W": 336,
+    "n": 3,
+    "maxGapPx": 12,
+    "maxGapPct": 4,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "span.avatar.av-teal | div.contact__t[Số liên hệ chủ nhà] | button.call[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.dact",
+    "y": 398,
+    "h": 44,
+    "W": 358,
+    "n": 2,
+    "maxGapPx": 8,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 98,
+    "kids": "button[Sửa] | button[Bài đăng]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button",
+    "y": 398,
+    "h": 44,
+    "W": 175,
+    "n": 2,
+    "maxGapPx": 61,
+    "maxGapPct": 35,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 25,
+    "kids": "txt[Sửa] | svg",
+    "nearEmpty": true
+   },
+   {
+    "sel": "button",
+    "y": 398,
+    "h": 44,
+    "W": 175,
+    "n": 2,
+    "maxGapPx": 44,
+    "maxGapPct": 25,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 46,
+    "kids": "txt[Bài đăng] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "a.miss",
+    "y": 450,
+    "h": 44,
+    "W": 334,
+    "n": 2,
+    "maxGapPx": 8,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 98,
+    "kids": "span[Thiếu 3 mục: Tầng,] | b.more[Bổ sung ›]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.sec.sec--tight",
+    "y": 520,
+    "h": 36,
+    "W": 334,
+    "n": 1,
+    "maxGapPx": 189,
+    "maxGapPct": 57,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 43,
+    "kids": "span[Khách hợp với căn ]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.send",
+    "y": 681,
+    "h": 44,
+    "W": 120,
+    "n": 1,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 100,
+    "kids": "txt[Xem gói Premium]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.kv",
+    "y": 1014,
+    "h": 44,
+    "W": 330,
+    "n": 2,
+    "maxGapPx": 220,
+    "maxGapPct": 67,
+    "where": "giua 1-2",
+    "usedPct": 33,
+    "kids": "span[Loại hình] | b[Căn hộ]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.kv",
+    "y": 1058,
+    "h": 44,
+    "W": 330,
+    "n": 2,
+    "maxGapPx": 151,
+    "maxGapPct": 46,
+    "where": "giua 1-2",
+    "usedPct": 54,
+    "kids": "span[Tiền nước] | b[100.000đ/người]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.kv",
+    "y": 1102,
+    "h": 44,
+    "W": 330,
+    "n": 2,
+    "maxGapPx": 160,
+    "maxGapPct": 48,
+    "where": "giua 1-2",
+    "usedPct": 52,
+    "kids": "span[14 mục chưa có] | a[Bổ sung ›]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.bar",
+    "y": 772,
+    "h": 72,
+    "W": 358,
+    "n": 2,
+    "maxGapPx": 8,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 98,
+    "kids": "button.btn.btn--p[Gửi cho khách] | button.btn.btn--s[Đặt lịch xem]",
+    "nearEmpty": false
+   }
+  ],
+  "vgaps": [],
+  "repeats": [
+   {
+    "scope": "div.d-head",
+    "strings": [
+     "tháng"
+    ]
+   },
+   {
+    "scope": "KHUNG-DAU(page)",
+    "strings": [
+     "2PN · Hiyori Garden Tower",
+     "2PN",
+     "tháng"
+    ]
+   }
+  ],
+  "dupctl": [
+   {
+    "scope": "section.contact#0",
+    "controls": [
+     "button.call[Gọi]44x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.dact#1",
+    "controls": [
+     "button[Sửa]175x44",
+     "button[Bài đăng]175x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.bar#2",
+    "controls": [
+     "button.btn.btn--p[Gửi cho khách]175x48",
+     "button.btn.btn--s[Đặt lịch xem]175x48"
+    ],
+    "dupSameKey": []
+   }
+  ],
+  "pagectl": {
+   "first": {
+    "goi": 1,
+    "sua": 1,
+    "bo-sung": 2,
+    "gui": 2,
+    "dat-lich": 1
+   },
+   "full": {
+    "goi": 1,
+    "sua": 1,
+    "bo-sung": 3,
+    "gui": 2,
+    "dat-lich": 1
+   }
+  },
+  "cards": {
+   "n": 0,
+   "heights": [],
+   "startedInFirstView": 0,
+   "fullyInFirstView": 0
+  },
+  "docH": 1242,
+  "bar": {
+   "top": 772,
+   "h": 72,
+   "pos": "fixed"
+  }
+ },
+ "detail-free-dark": {
+  "rows": [
+   {
+    "sel": "header.hdr",
+    "y": 0,
+    "h": 18,
+    "W": 390,
+    "n": 1,
+    "maxGapPx": 106,
+    "maxGapPct": 27,
+    "where": "mep-trai->phan-tu-1",
+    "usedPct": 46,
+    "kids": "span[2PN · Hiyori Garde]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.d-price",
+    "y": 224,
+    "h": 34,
+    "W": 334,
+    "n": 3,
+    "maxGapPx": 154,
+    "maxGapPct": 46,
+    "where": "giua 2-3",
+    "usedPct": 53,
+    "kids": "span.num[21tr] | small[/tháng] | span.avail[Trống từ 15/11]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "section.contact",
+    "y": 278,
+    "h": 64,
+    "W": 368,
+    "n": 3,
+    "maxGapPx": 12,
+    "maxGapPct": 3,
+    "where": "giua 1-2",
+    "usedPct": 93,
+    "kids": "span.avatar.av-teal | div.contact__t[Số liên hệ chủ nhà] | button.call[Gọi]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.dact",
+    "y": 342,
+    "h": 44,
+    "W": 390,
+    "n": 2,
+    "maxGapPx": 8,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 98,
+    "kids": "button[Sửa] | button[Bài đăng]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button",
+    "y": 342,
+    "h": 44,
+    "W": 191,
+    "n": 2,
+    "maxGapPx": 70,
+    "maxGapPct": 37,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 22,
+    "kids": "txt[Sửa] | svg",
+    "nearEmpty": true
+   },
+   {
+    "sel": "button",
+    "y": 342,
+    "h": 44,
+    "W": 191,
+    "n": 2,
+    "maxGapPx": 54,
+    "maxGapPct": 28,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 39,
+    "kids": "txt[Bài đăng] | svg",
+    "nearEmpty": false
+   },
+   {
+    "sel": "a.miss",
+    "y": 386,
+    "h": 44,
+    "W": 366,
+    "n": 2,
+    "maxGapPx": 8,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 98,
+    "kids": "span[Thiếu 3 mục: Tầng,] | b.more[Bổ sung ›]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.sec.sec--tight",
+    "y": 448,
+    "h": 36,
+    "W": 334,
+    "n": 1,
+    "maxGapPx": 186,
+    "maxGapPct": 56,
+    "where": "phan-tu-cuoi->mep-phai",
+    "usedPct": 44,
+    "kids": "span[Khách hợp với căn ]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "button.send",
+    "y": 599,
+    "h": 44,
+    "W": 118,
+    "n": 1,
+    "maxGapPx": 0,
+    "maxGapPct": 0,
+    "where": "",
+    "usedPct": 100,
+    "kids": "txt[Xem gói Premium]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.kv",
+    "y": 930,
+    "h": 44,
+    "W": 362,
+    "n": 2,
+    "maxGapPx": 268,
+    "maxGapPct": 74,
+    "where": "giua 1-2",
+    "usedPct": 26,
+    "kids": "span[Loại hình] | b[Căn hộ]",
+    "nearEmpty": true
+   },
+   {
+    "sel": "div.kv",
+    "y": 974,
+    "h": 44,
+    "W": 362,
+    "n": 2,
+    "maxGapPx": 216,
+    "maxGapPct": 60,
+    "where": "giua 1-2",
+    "usedPct": 40,
+    "kids": "span[Tiền nước] | b[100.000đ/người]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.kv",
+    "y": 1018,
+    "h": 44,
+    "W": 362,
+    "n": 2,
+    "maxGapPx": 217,
+    "maxGapPct": 60,
+    "where": "giua 1-2",
+    "usedPct": 40,
+    "kids": "span[14 mục chưa có] | a[Bổ sung ›]",
+    "nearEmpty": false
+   },
+   {
+    "sel": "div.bar",
+    "y": 796,
+    "h": 48,
+    "W": 390,
+    "n": 2,
+    "maxGapPx": 8,
+    "maxGapPct": 2,
+    "where": "giua 1-2",
+    "usedPct": 98,
+    "kids": "button.btn.btn--p[Gửi cho khách] | button.btn.btn--s[Đặt lịch xem]",
+    "nearEmpty": false
+   }
+  ],
+  "vgaps": [],
+  "repeats": [
+   {
+    "scope": "div.d-head",
+    "strings": [
+     "tháng"
+    ]
+   },
+   {
+    "scope": "KHUNG-DAU(page)",
+    "strings": [
+     "2PN · Hiyori Garden Tower",
+     "2PN",
+     "tháng"
+    ]
+   }
+  ],
+  "dupctl": [
+   {
+    "scope": "section.contact#0",
+    "controls": [
+     "button.call[Gọi]22x22"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.dact#1",
+    "controls": [
+     "button[Sửa]191x44",
+     "button[Bài đăng]191x44"
+    ],
+    "dupSameKey": []
+   },
+   {
+    "scope": "div.bar#2",
+    "controls": [
+     "button.btn.btn--p[Gửi cho khách]191x48",
+     "button.btn.btn--s[Đặt lịch xem]191x48"
+    ],
+    "dupSameKey": []
+   }
+  ],
+  "pagectl": {
+   "first": {
+    "goi": 1,
+    "sua": 1,
+    "bo-sung": 2,
+    "gui": 2,
+    "dat-lich": 1
+   },
+   "full": {
+    "goi": 1,
+    "sua": 1,
+    "bo-sung": 3,
+    "gui": 2,
+    "dat-lich": 1
+   }
+  },
+  "cards": {
+   "n": 0,
+   "heights": [],
+   "startedInFirstView": 0,
+   "fullyInFirstView": 0
+  },
+  "docH": 1062,
+  "bar": {
+   "top": 796,
+   "h": 48,
+   "pos": "fixed"
+  }
+ }
+}

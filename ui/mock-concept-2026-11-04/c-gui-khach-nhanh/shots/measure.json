@@ -1,0 +1,102 @@
+{
+ "meas": {
+  "detail-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "bodyH": 1224,
+   "small_lt12": 0
+  },
+  "detail-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "bodyH": 1224,
+   "small_lt12": 0
+  },
+  "list-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "bodyH": 968,
+   "small_lt12": 0
+  },
+  "list-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "bodyH": 968,
+   "small_lt12": 0
+  },
+  "home-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "bodyH": 844,
+   "small_lt12": 0
+  },
+  "home-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "bodyH": 844,
+   "small_lt12": 0
+  },
+  "list-select-bar-light": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "light",
+   "bodyH": 1040,
+   "small_lt12": 0
+  },
+  "list-select-bar-dark": {
+   "fonts": [
+    true,
+    true,
+    true
+   ],
+   "scheme": "dark",
+   "bodyH": 1040,
+   "small_lt12": 0
+  }
+ },
+ "hashes": {
+  "detail-light-first": "c78748c3486ce547e71c0d7af607d082161f3d5a0bdc26854ee493fa64df43a3",
+  "detail-light-full": "b1c5de3bcadc646cffbea88c091c46c1434c08e3dfe1d78194fdea80e5c2be99",
+  "detail-dark-first": "d9338a0b61a1c5b4c0f92504d77f1336553157a2bca385955127f35417d1da8f",
+  "detail-dark-full": "659451cb4f12599969f1817ec61e2c367d3ae6091d7d6185d59aaa664ccc10d9",
+  "list-light-first": "9f4cfe02e3fee39e3587d154c4f898980a4de1b9c65c03cbdfa5b0b2dd86338f",
+  "list-light-full": "e61e0c3e123affb248f8b99e29ecc9a9ca02cb10769263df5aece5a357ce52ac",
+  "list-dark-first": "d012a72768b2124bbf1775af3cd7ffa576f42f634079a7c20ee6c5c7edd7c365",
+  "list-dark-full": "87b98000363124b9f71da74977168340ec6e034caec22a02dea5b9a38d455196",
+  "home-light-first": "3fa31160c00b4ef0b0d48bfbb03fbe8eba2411a4808689261e4908cc5629fc3e",
+  "home-light-full": "3fa31160c00b4ef0b0d48bfbb03fbe8eba2411a4808689261e4908cc5629fc3e",
+  "home-dark-first": "0f5f8a1664635d22788b6da0bb0d6e96dc5168af3a34d827f59afedc22511b9f",
+  "home-dark-full": "0f5f8a1664635d22788b6da0bb0d6e96dc5168af3a34d827f59afedc22511b9f",
+  "list-select-bar-light-first": "cc622148ee0393e3136014faa403ebf57cf4b97612e927f9ca035d53b2ccad44",
+  "list-select-bar-light-full": "390201156e502157fbaefd7236016456462ddeff53960acfc896219f709362cc",
+  "list-select-bar-dark-first": "8c78c4b561a4965fde548b313a1464ebb590b385d22ffb7924d87e362a6c7d17",
+  "list-select-bar-dark-full": "1fcd5a4ba7841e9145f81bb1d4bae1f5e104160359db6114d75d6c31df7f9531"
+ }
+}

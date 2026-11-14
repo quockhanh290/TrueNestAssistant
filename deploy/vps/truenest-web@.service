@@ -1,0 +1,43 @@
+# Unit mau: web mini app cua mot moi truong. %i = ten moi truong (prod, staging, ...).
+# Bat: systemctl enable --now truenest-web@prod
+[Unit]
+Description=TrueNest webapp (%i)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/truenest/%i.env
+ConditionPathExists=/opt/truenest/app/current/%i/webapp/server.py
+
+[Service]
+Type=simple
+User=truenest
+Group=truenest
+Slice=truenest-%i.slice
+EnvironmentFile=/etc/truenest/%i.env
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+WorkingDirectory=/opt/truenest/app/current/%i
+ExecStart=/opt/truenest/venv/bin/python /opt/truenest/app/current/%i/webapp/server.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+# Web khong giu trang thai tren bo nho: khong can tat em.
+
+# Gioi han: tran cua slice la tran that; day chi chan mot tien trinh an het phan cua nguoi khac.
+MemoryMax=500M
+TasksMax=200
+
+# Cung co vua phai
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/truenest/%i
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,61 @@
+{
+ "detail": {
+  "fix": [
+   {
+    "cls": "bar",
+    "pos": "fixed",
+    "bottom": 844,
+    "h": 72
+   }
+  ],
+  "m": {
+   "bodyH": 1266,
+   "contentBottom": 1170,
+   "tiles": null,
+   "price": 158,
+   "contact": 230,
+   "bar": 72,
+   "miss": null,
+   "missClipped": null,
+   "cardH": [],
+   "cardsIn": 0
+  }
+ },
+ "list": {
+  "fix": [],
+  "m": {
+   "bodyH": 924,
+   "contentBottom": 900,
+   "tiles": null,
+   "price": null,
+   "contact": null,
+   "bar": null,
+   "miss": null,
+   "missClipped": null,
+   "cardH": [
+    96,
+    96,
+    96,
+    96,
+    96,
+    96
+   ],
+   "cardsIn": 6
+  }
+ },
+ "home": {
+  "fix": [],
+  "m": {
+   "bodyH": 844,
+   "contentBottom": 635,
+   "tiles": 635,
+   "price": null,
+   "contact": null,
+   "bar": null,
+   "miss": null,
+   "missClipped": null,
+   "cardH": [],
+   "cardsIn": 0
+  }
+ }
+}

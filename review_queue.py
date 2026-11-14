@@ -25,7 +25,7 @@ import photo_rules
 log = logging.getLogger("linh")
 
 DAY = 86400.0
-HOLD_TTL = paste_drafts.PASTE_DRAFT_TTL          # 3 days, kept posts and photo holds
+HOLD_TTL = paste_drafts.PASTE_DRAFT_TTL          # 5 days, kept posts and photo holds
 DUP_TTL = dupupdate.DUPLICATE_HOLD_TTL           # 3 days, duplicate questions
 SOON = DAY                                       # "Còn 1 ngày" from day 2
 DRAFT_STATUSES = ("draft", "pending_info")
@@ -1021,7 +1021,7 @@ def delete_draft(broker_id, listing_id, *, source):
 
 # ------------------------------------------------------------------ expiry
 def expire_due(now=None):
-    """Close what passed 3 days; every item is returned exactly once (the bot tells the broker).
+    """Close what passed its time limit (5 days kept photos, 3 days duplicate questions); every item is returned exactly once (the bot tells the broker).
 
     Kept posts are closed by the older digest path (``expired_for_digest``), drafts never expire.
     """
@@ -1036,7 +1036,7 @@ def expire_due(now=None):
 
 
 def expiry_notice(count):
-    return f"{count} tin chờ đã quá 3 ngày, em đã bỏ rồi ạ."
+    return f"{count} tin chờ đã hết hạn, em đã bỏ rồi ạ."
 
 
 # ------------------------------------------------------------------ restart migration

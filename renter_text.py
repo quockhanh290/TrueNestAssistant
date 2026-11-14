@@ -1,6 +1,7 @@
 """All customer-visible renter-bot sentences, in five languages."""
 import html
 from decimal import Decimal, InvalidOperation
+from ru_plural import ru_form
 
 KINDS = tuple((
     "greeting choose_lang mode_prompt ask_text ask_budget ask_bedrooms ask_area "
@@ -1172,13 +1173,7 @@ def money(million, lang, short=False):
 def offer_block_meta(count, lang, price):
     """Format the broker home count, including Russian singular and paucal forms."""
     if lang == "ru":
-        mod100, mod10 = count % 100, count % 10
-        if mod10 == 1 and mod100 != 11:
-            noun = "объект"
-        elif mod10 in (2, 3, 4) and mod100 not in (12, 13, 14):
-            noun = "объекта"
-        else:
-            noun = "объектов"
+        noun = ru_form(count, ("объект", "объекта", "объектов"))
         return f"{count} {noun} · от {price}"
     return get("offer_block_meta", lang, n=count, price=price)
 
@@ -2188,4 +2183,38 @@ _RUIFIX15_TRANSLATIONS = {
            "debrief_status_available": "입주 가능", "debrief_status_rented": "계약 완료"},
 }
 for _lang, _translations in _RUIFIX15_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
+# B3: a separate "delete note" button after a viewing (bot = web).  Append-only, five real translations.
+_B3_KINDS = ("debrief_note_current", "debrief_note_clear", "debrief_note_clear_ask", "debrief_note_clear_yes",
+             "debrief_note_clear_no", "debrief_note_cleared", "debrief_note_kept")
+SLOTS_EXAMPLE.update({"note": "x"})
+DEBRIEF_KINDS = DEBRIEF_KINDS + _B3_KINDS
+KINDS = KINDS + _B3_KINDS
+_B3_TRANSLATIONS = {
+    "en": {"debrief_note_current": "Your current note: {note}", "debrief_note_clear": "Delete note",
+           "debrief_note_clear_ask": "Delete your note for this home? This cannot be undone.",
+           "debrief_note_clear_yes": "Delete", "debrief_note_clear_no": "Keep",
+           "debrief_note_cleared": "Note deleted.", "debrief_note_kept": "Note kept."},
+    "vi": {"debrief_note_current": "Ghi chú hiện tại: {note}", "debrief_note_clear": "Xóa ghi chú",
+           "debrief_note_clear_ask": "Xóa ghi chú của căn này? Không khôi phục được.",
+           "debrief_note_clear_yes": "Xóa", "debrief_note_clear_no": "Giữ lại",
+           "debrief_note_cleared": "Đã xóa ghi chú.", "debrief_note_kept": "Đã giữ ghi chú."},
+    "ru": {"debrief_note_current": "Ваша текущая заметка: {note}", "debrief_note_clear": "Удалить заметку",
+           "debrief_note_clear_ask": "Удалить заметку об этом объекте? Это нельзя отменить.",
+           "debrief_note_clear_yes": "Удалить", "debrief_note_clear_no": "Оставить",
+           "debrief_note_cleared": "Заметка удалена.", "debrief_note_kept": "Заметка сохранена без изменений."},
+    "zh": {"debrief_note_current": "当前备注：{note}", "debrief_note_clear": "删除备注",
+           "debrief_note_clear_ask": "要删除这套房的备注吗？删除后无法恢复。",
+           "debrief_note_clear_yes": "删除", "debrief_note_clear_no": "保留",
+           "debrief_note_cleared": "备注已删除。", "debrief_note_kept": "备注已保留。"},
+    "ko": {"debrief_note_current": "현재 메모: {note}", "debrief_note_clear": "메모 삭제",
+           "debrief_note_clear_ask": "이 매물의 메모를 삭제할까요? 되돌릴 수 없습니다.",
+           "debrief_note_clear_yes": "삭제", "debrief_note_clear_no": "유지",
+           "debrief_note_cleared": "메모를 삭제했습니다.", "debrief_note_kept": "메모를 유지했습니다."},
+}
+for _lang, _translations in _B3_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)

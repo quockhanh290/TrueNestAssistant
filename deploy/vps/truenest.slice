@@ -1,0 +1,15 @@
+# Tran chung cho moi thu cua TrueNest tren VPS chung voi Radar.
+# Ten truenest-prod.slice / truenest-staging.slice la con cua slice nay (quy uoc dau gach noi cua systemd),
+# nen MemoryMax o day la tran tong: prod 2000 + staging 1000 + ops ~200.
+# Tran, khong phai so do (RSS prod do ~270 MB). Ngan sach RAM: structure-and-scale muc 4.
+[Unit]
+Description=TrueNest (tran RAM/CPU chung)
+Documentation=file:///opt/truenest/app/deploy/vps/README.md
+
+[Slice]
+MemoryAccounting=yes
+TasksAccounting=yes
+MemoryHigh=3000M
+MemoryMax=3300M
+CPUWeight=80
+TasksMax=1500

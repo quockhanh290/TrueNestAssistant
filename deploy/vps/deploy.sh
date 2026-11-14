@@ -1,0 +1,197 @@
+#!/usr/bin/env bash
+# deploy.sh <hash|main> <env>
+# Chay bang user truenest (sudoers cho phep start/stop dung cac unit truenest-* cua registry).
+#   1. doi chieu ma nguon -> /opt/truenest/releases/<12 ky tu hash> (git archive tu /opt/truenest/app)
+#   2. cai requirements vao venv NEU requirements.txt doi
+#   3. kiem khoi (compileall + import cac module chinh) TRUOC khi doi symlink
+#   4. dung dich vu cua env (bot tat em) -> db.migrate (tu sao luu) -> doi symlink nguyen tu -> start
+#   5. cho health toi da 60 s; hong thi quay symlink ve ban truoc, start lai, exit 1
+#   6. giu 5 release gan nhat (khong xoa ban dang duoc env nao tro toi)
+# Con tro moi truong: /opt/truenest/app/current/<env> -> ../../releases/<hash>
+# Bien dung cho kiem thu: TN_ROOT TN_ETC TN_VAR TN_SKIP_FETCH=1 TN_SKIP_DEPS=1 TN_HEALTH_WAIT TN_KEEP
+# KHONG BAO GIO in noi dung tep env (chi doc ra BOT_DB_PATH).
+set -euo pipefail
+
+REF="${1:-}"; ENVN="${2:-}"
+[ -n "$REF" ] && [ -n "$ENVN" ] || { echo "dung: deploy.sh <hash|main> <env>" >&2; exit 2; }
+[[ "$ENVN" =~ ^[a-z][a-z0-9]{0,20}$ ]] || { echo "ten env khong hop le: $ENVN" >&2; exit 2; }
+[[ "$REF" =~ ^[A-Za-z0-9._/-]{1,100}$ ]] || { echo "ref khong hop le" >&2; exit 2; }
+
+TN_ROOT="${TN_ROOT:-/opt/truenest}"
+TN_ETC="${TN_ETC:-/etc/truenest}"
+TN_VAR="${TN_VAR:-/var/lib/truenest}"
+APP="$TN_ROOT/app"
+REL="$TN_ROOT/releases"
+CUR="$APP/current"
+VENV="${TN_VENV:-$TN_ROOT/venv}"
+PY="$VENV/bin/python"
+UV="${TN_UV:-$TN_ROOT/bin/toolvenv/bin/uv}"
+OPSCTL="${TN_OPSCTL:-$TN_ROOT/bin/opsctl}"
+KEEP="${TN_KEEP:-5}"
+HEALTH_WAIT="${TN_HEALTH_WAIT:-60}"
+ENVFILE="$TN_ETC/$ENVN.env"
+
+step() { printf '\n==> [%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
+fail() { echo "LOI: $*" >&2; exit 1; }
+
+[ -f "$ENVFILE" ] || fail "thieu $ENVFILE"
+[ -d "$APP/.git" ] || fail "$APP khong phai git checkout"
+mkdir -p "$REL" "$CUR"
+
+exec 9>"$REL/.deploy.lock"
+flock -n 9 || fail "dang co mot lan deploy khac chay"
+
+# ---- 1. ma nguon ----
+step "Doi chieu '$REF'"
+if [ "${TN_SKIP_FETCH:-0}" != 1 ]; then git -C "$APP" fetch --quiet origin || echo "canh bao: fetch loi, dung ban dia phuong"; fi
+if [ "$REF" = main ] && git -C "$APP" rev-parse --verify -q origin/main >/dev/null; then REF=origin/main; fi
+FULL="$(git -C "$APP" rev-parse --verify -q "$REF^{commit}")" || fail "khong tim thay commit '$REF'"
+SHORT="${FULL:0:12}"
+echo "commit $FULL"
+DEST="$REL/$SHORT"
+if [ -f "$DEST/.release-ok" ]; then
+  echo "release $SHORT da co, dung lai"
+else
+  rm -rf "${DEST:?}.partial"
+  mkdir -p "$DEST.partial"
+  git -C "$APP" archive "$FULL" | tar -x -C "$DEST.partial"
+  echo "$FULL" >"$DEST.partial/.release-commit"
+  rm -rf "$DEST"
+  mv -T "$DEST.partial" "$DEST"
+  echo "da giai nen vao $DEST"
+fi
+
+# ---- 2. requirements ----
+step "Requirements"
+REQ="$DEST/requirements.txt"
+[ -f "$REQ" ] || fail "release thieu requirements.txt"
+WANT="$(sha256sum "$REQ" | cut -d' ' -f1)"
+HAVE="$(cat "$TN_ROOT/.requirements.sha256" 2>/dev/null || true)"
+if [ "${TN_SKIP_DEPS:-0}" = 1 ]; then
+  echo "bo qua (TN_SKIP_DEPS=1)"
+elif [ "$WANT" = "$HAVE" ]; then
+  echo "requirements khong doi"
+else
+  [ -x "$UV" ] || fail "khong co uv o $UV"
+  "$UV" pip install --quiet --python "$PY" -r "$REQ"
+  echo "$WANT" >"$TN_ROOT/.requirements.sha256"
+  echo "da cai requirements"
+fi
+
+# ---- 3. kiem khoi TRUOC khi doi symlink ----
+step "Kiem khoi"
+SMOKE_TMP="$(mktemp -d)"
+trap 'rm -rf "$SMOKE_TMP"' EXIT
+"$PY" -m compileall -q -j 0 -x '(/|^)(tests|\.coord|ui|stitch_ui|scripts|docs|deploy)(/|$)' "$DEST" \
+  || fail "compileall loi, KHONG doi symlink"
+(
+  cd "$DEST"
+  # DB va nhat ky tam: kiem khoi khong duoc cham du lieu that
+  env -i PATH="$PATH" PYTHONPATH="$DEST" PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1 \
+      BOT_DB_PATH="$SMOKE_TMP/smoke.db" TRUENEST_LOG_DIR="$SMOKE_TMP/logs" \
+      TELEGRAM_BOT_TOKEN="0:smoke" WEBAPP_DEV=0 \
+      "$PY" -c "
+import importlib
+for m in ('config','schema','db.core','db.migrate','photos','ai_budget','feat_renter','renter_bot','bot','webapp.api','webapp.server'):
+    importlib.import_module(m)
+print('import ok')
+"
+) || fail "import loi, KHONG doi symlink"
+touch "$DEST/.release-ok"
+
+# ---- 4. danh sach don vi cua env ----
+declare -a NAMES=() UNITS=() KINDS=()
+while IFS=$'\t' read -r n k u e _h _l; do
+  [ "$e" = "$ENVN" ] || continue
+  case "$k" in web|broker|renter) ;; *) continue;; esac
+  # chi dong den don vi dang chay hoac da enable (staging/renter co the tat chu y)
+  if systemctl is-active --quiet "$u" 2>/dev/null || systemctl is-enabled --quiet "$u" 2>/dev/null; then
+    NAMES+=("$n"); UNITS+=("$u"); KINDS+=("$k")
+  else
+    echo "bo qua $n ($u dang tat va khong enable)"
+  fi
+done < <("$OPSCTL" _registry)
+[ "${#NAMES[@]}" -gt 0 ] || echo "canh bao: env $ENVN khong co don vi nao dang bat; chi doi symlink, khong start gi"
+
+WEB_HEALTH=""
+while IFS=$'\t' read -r n k _u e h _l; do
+  if [ "$e" = "$ENVN" ] && [ "$k" = web ] && [ "$h" != "-" ]; then WEB_HEALTH="$h"; fi
+done < <("$OPSCTL" _registry)
+
+PREV=""
+if [ -L "$CUR/$ENVN" ]; then PREV="$(readlink "$CUR/$ENVN")"; fi
+echo "ban truoc: ${PREV:-(chua co)}"
+
+flip() { # flip <muc tieu tuong doi> : doi symlink nguyen tu
+  ln -sfn "$1" "$CUR/.$ENVN.new"
+  mv -T "$CUR/.$ENVN.new" "$CUR/$ENVN"
+}
+stop_all() {
+  local i
+  for ((i = ${#NAMES[@]} - 1; i >= 0; i--)); do "$OPSCTL" stop "${NAMES[$i]}" || true; done
+}
+start_all() {
+  local i rc=0
+  # web truoc, roi bot
+  for i in "${!NAMES[@]}"; do [ "${KINDS[$i]}" = web ] && { "$OPSCTL" start "${NAMES[$i]}" || rc=1; }; done
+  for i in "${!NAMES[@]}"; do [ "${KINDS[$i]}" != web ] && { "$OPSCTL" start "${NAMES[$i]}" || rc=1; }; done
+  return "$rc"
+}
+wait_healthy() {
+  local deadline=$((SECONDS + HEALTH_WAIT)) i
+  if [ -n "$WEB_HEALTH" ]; then
+    until curl -fsS -o /dev/null -m 3 "$WEB_HEALTH" 2>/dev/null; do
+      [ "$SECONDS" -lt "$deadline" ] || { echo "health khong len trong ${HEALTH_WAIT}s ($WEB_HEALTH)"; return 1; }
+      sleep 2
+    done
+    echo "health OK"
+  fi
+  sleep "${TN_SETTLE:-5}"
+  for i in "${!UNITS[@]}"; do
+    systemctl is-active --quiet "${UNITS[$i]}" || { echo "${UNITS[$i]} khong con active sau khi start"; return 1; }
+  done
+  return 0
+}
+
+# ---- 5. dung, migrate, doi, start ----
+step "Dung dich vu cua $ENVN"
+stop_all
+
+step "Migrate DB (tu sao luu vao <thu muc DB>/backups)"
+DBPATH="$(grep -E '^BOT_DB_PATH=' "$ENVFILE" | tail -n1 | cut -d= -f2- || true)"
+[ -n "$DBPATH" ] || fail "BOT_DB_PATH khong co trong $ENVFILE (da dung dich vu; start lai bang: opsctl start <ten>)"
+if ! (cd "$DEST" && env -i PATH="$PATH" PYTHONPATH="$DEST" PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1 \
+        BOT_DB_PATH="$DBPATH" "$PY" -m db.migrate); then
+  echo "Migrate loi: khong doi symlink, start lai ban cu" >&2
+  start_all || true
+  exit 1
+fi
+
+step "Doi symlink current/$ENVN -> $SHORT"
+flip "../../releases/$SHORT"
+
+step "Start"
+if start_all && wait_healthy; then
+  echo "Deploy $SHORT -> $ENVN: OK"
+else
+  echo "HONG: quay lai" >&2
+  stop_all
+  if [ -n "$PREV" ]; then
+    flip "$PREV"
+    echo "da quay symlink ve $PREV (luu y: schema DB da migrate toi; ban sao luu truoc migrate nam trong backups/)" >&2
+    start_all || true
+  else
+    echo "khong co ban truoc de quay lai; dich vu dang dung" >&2
+  fi
+  exit 1
+fi
+
+# ---- 6. don dep ----
+step "Giu $KEEP release gan nhat"
+IN_USE="$(for l in "$CUR"/*; do [ -L "$l" ] && basename "$(readlink -f "$l")"; done || true)"
+mapfile -t OLD < <(cd "$REL" && ls -1dt -- */ 2>/dev/null | sed 's#/$##' | grep -E '^[0-9a-f]{12}$' | tail -n +"$((KEEP + 1))" || true)
+for d in "${OLD[@]}"; do
+  if grep -qx -- "$d" <<<"$IN_USE"; then echo "giu $d (dang duoc tro toi)"; continue; fi
+  rm -rf -- "${REL:?}/$d"; echo "xoa release cu $d"
+done
+echo "Xong."

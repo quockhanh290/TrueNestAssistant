@@ -1,0 +1,543 @@
+"""Bot dieu hanh TrueNest (dich vu systemd `truenest-ops`).
+
+Mot bot Telegram rieng, chi nhan lenh tu ADMIN_TELEGRAM_ID. KHONG co shell:
+moi viec la mot subprocess voi DANH SACH tham so (khong shell=True, khong ghep chuoi),
+goi `opsctl` (allow-list tu registry.toml) hoac script deploy/backup/restore co dinh.
+
+Bien moi truong:
+  OPS_BOT_TOKEN       token bot dieu hanh (bat buoc, KHONG bao gio in ra)
+  ADMIN_TELEGRAM_ID   so nguyen, nguoi duy nhat duoc dieu khien (bat buoc, thieu -> tu choi khoi dong)
+  OPSCTL_PATH         mac dinh /opt/truenest/bin/opsctl
+  OPS_BIN_DIR         mac dinh /opt/truenest/bin  (deploy.sh, backup_r2.sh, restore_r2.sh)
+  TN_ROOT / TN_VAR    mac dinh /opt/truenest, /var/lib/truenest
+  OPS_CGROUP_ROOT     mac dinh /sys/fs/cgroup (doc RAM theo slice)
+  OPS_LOG_FILE        tep nhat ky tuy chon (mac dinh <TN_VAR>/ops/logs/ops_bot.log neu ghi duoc)
+
+TODO (can phien Radar dong y, CHUA lam): /radar ... (radar-*, gap-fwd). Bot nay khong dung toi
+radar-*, gap-fwd, watchdog/deadman, Chrome; opsctl cung tu choi cac ten do.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+log = logging.getLogger("ops_bot")
+
+MAX_REPLY = 3500
+CONFIRM_TTL = 60.0
+NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
+ENV_RE = re.compile(r"^[a-z][a-z0-9]{0,20}$")
+REF_RE = re.compile(r"^[A-Za-z0-9._/][A-Za-z0-9._/-]{0,99}$")
+HEX_RE = re.compile(r"^[0-9a-f]{7,40}$")
+FORBIDDEN_PREFIXES = ("radar", "gap-fwd", "watchdog", "deadman", "chrome")
+
+# Cac bot Telegram cua he thong (thong tin tinh; trang thai bot TrueNest lay tu opsctl).
+# Bot cua Radar chi duoc LIET KE, khong dieu khien, khong doc token (TODO: cho phien Radar dong y).
+KNOWN_BOTS = (
+    ("Bot moi gioi", "TrueNest", "kind=broker"),
+    ("Bot khach thue", "TrueNest", "kind=renter"),
+    ("Bot dieu hanh", "TrueNest", "kind=ops"),
+    ("Bot leads", "Radar", None),
+    ("Bot insights", "Radar", None),
+)
+
+# ---------------------------------------------------------------- che token
+
+_REDACT = [
+    (re.compile(r"[0-9]{8,}:[A-Za-z0-9_-]{30,}"), "***"),
+    (re.compile(r"(?i)(bot)[0-9]{6,}:[^/\s\"]+"), r"\1***"),
+    (re.compile(r"(?i)((?:token|key|secret|password|passwd)[A-Za-z0-9_]*[\"']?\s*[=:]\s*[\"']?)[^\s\"',;&]+"), r"\1***"),
+    (re.compile(r"(?i)(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}"), r"\1***"),
+]
+
+
+def redact(text: str) -> str:
+    for rx, rep in _REDACT:
+        text = rx.sub(rep, text)
+    return text
+
+
+def clip(text: str, limit: int = MAX_REPLY) -> str:
+    if len(text) <= limit:
+        return text
+    return text[:limit] + f"\n... (cat bot, {len(text) - limit} ky tu nua)"
+
+
+def clean(text: str) -> str:
+    # che truoc khi cat de khong cat doi mot token roi lot ra
+    return clip(redact(text.strip() or "(khong co dau ra)"))
+
+
+class _RedactFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        record.msg = redact(record.getMessage())
+        record.args = ()
+        return True
+
+
+# ---------------------------------------------------------------- cau hinh
+
+
+@dataclass
+class Config:
+    admin_id: int
+    opsctl: list
+    deploy: list
+    backup: list
+    restore: list
+    tn_root: str = "/opt/truenest"
+    tn_var: str = "/var/lib/truenest"
+    cgroup_root: str = "/sys/fs/cgroup"
+    proc_dir: str = "/proc"
+    timeout: float = 60.0
+    long_timeout: float = 900.0
+    ttl: float = CONFIRM_TTL
+    slices: tuple = ("truenest.slice", "truenest-prod.slice", "truenest-staging.slice")
+
+
+class ConfigError(RuntimeError):
+    pass
+
+
+def load_config(environ=None) -> Config:
+    env = os.environ if environ is None else environ
+    raw = (env.get("ADMIN_TELEGRAM_ID") or "").strip()
+    if not raw:
+        raise ConfigError("thieu ADMIN_TELEGRAM_ID: bot dieu hanh tu choi khoi dong")
+    try:
+        admin = int(raw)
+    except ValueError:
+        raise ConfigError("ADMIN_TELEGRAM_ID phai la so nguyen") from None
+    if admin <= 0:
+        raise ConfigError("ADMIN_TELEGRAM_ID phai la so nguyen duong")
+    root = env.get("TN_ROOT", "/opt/truenest")
+    bindir = env.get("OPS_BIN_DIR", f"{root}/bin")
+    return Config(
+        admin_id=admin,
+        opsctl=[env.get("OPSCTL_PATH", f"{bindir}/opsctl")],
+        deploy=[f"{bindir}/deploy.sh"],
+        backup=[f"{bindir}/backup_r2.sh"],
+        restore=[f"{bindir}/restore_r2.sh"],
+        tn_root=root,
+        tn_var=env.get("TN_VAR", "/var/lib/truenest"),
+        cgroup_root=env.get("OPS_CGROUP_ROOT", "/sys/fs/cgroup"),
+    )
+
+
+CFG: Config | None = None
+
+
+def cfg() -> Config:
+    if CFG is None:
+        raise ConfigError("chua cau hinh")
+    return CFG
+
+
+# ---------------------------------------------------------------- chay lenh
+
+
+def run_cmd(argv: list, timeout: float | None = None) -> tuple[int, str]:
+    """Chay mot lenh bang danh sach tham so. Khong shell. Tra ve (ma thoat, dau ra da che + cat)."""
+    assert isinstance(argv, list) and all(isinstance(a, str) for a in argv)
+    t = cfg().timeout if timeout is None else timeout
+    try:
+        p = subprocess.run(
+            argv, capture_output=True, text=True, timeout=t,
+            stdin=subprocess.DEVNULL, errors="replace",
+        )
+    except subprocess.TimeoutExpired:
+        return 124, f"het gio sau {int(t)}s"
+    except OSError as e:
+        return 127, f"khong chay duoc: {type(e).__name__}"
+    out = (p.stdout or "") + (("\n" + p.stderr) if p.stderr else "")
+    return p.returncode, clean(out)
+
+
+def opsctl(*args: str, timeout: float | None = None) -> tuple[int, str]:
+    return run_cmd(cfg().opsctl + list(args), timeout)
+
+
+def registry_services() -> dict:
+    """{name: {'kind':..., 'unit':..., 'env':...}} tu `opsctl list`; rong neu loi."""
+    rc, out = opsctl("list")
+    res = {}
+    if rc != 0:
+        return res
+    for line in out.splitlines():
+        m = re.match(r"^(\S+)\s+(\S+)\s+(\S+)\s+env=(\S+)", line)
+        if m:
+            res[m.group(1)] = {"kind": m.group(2), "unit": m.group(3), "env": m.group(4)}
+    return res
+
+
+def valid_unit(name: str) -> str | None:
+    """Tra ve ten hop le (co trong registry, khong phai radar...) hoac None."""
+    if not NAME_RE.match(name or ""):
+        return None
+    if name.startswith(FORBIDDEN_PREFIXES):
+        return None
+    return name if name in registry_services() else None
+
+
+def valid_env(name: str) -> str | None:
+    if not ENV_RE.match(name or "") or name == "ops":
+        return None
+    envs = {s["env"] for s in registry_services().values()}
+    return name if name in envs else None
+
+
+# ---------------------------------------------------------------- xac thuc
+
+
+def is_admin(update) -> bool:
+    u = getattr(update, "effective_user", None)
+    return u is not None and getattr(u, "id", None) == cfg().admin_id
+
+
+def admin_only(fn):
+    async def wrapper(update, context):
+        if not is_admin(update):
+            u = getattr(update, "effective_user", None)
+            log.warning("bo qua nguoi la id=%s", getattr(u, "id", None))
+            return None
+        return await fn(update, context)
+    wrapper.__name__ = fn.__name__
+    return wrapper
+
+
+def audit(update, text: str) -> None:
+    u = getattr(update, "effective_user", None)
+    log.info("admin=%s %s", getattr(u, "id", "?"), text)
+
+
+# ---------------------------------------------------------------- xac nhan
+
+PENDING: dict = {}   # nonce -> {"uid", "label", "argv", "timeout", "exp"}
+
+
+def _now() -> float:
+    return time.monotonic()
+
+
+def _sweep() -> None:
+    now = _now()
+    for k in [k for k, v in PENDING.items() if v["exp"] <= now]:
+        PENDING.pop(k, None)
+
+
+def make_pending(uid: int, label: str, argv: list, timeout: float) -> str:
+    _sweep()
+    nonce = secrets.token_hex(6)
+    PENDING[nonce] = {"uid": uid, "label": label, "argv": argv, "timeout": timeout, "exp": _now() + cfg().ttl}
+    return nonce
+
+
+def take_pending(nonce: str, uid: int) -> dict | None:
+    """Lay va xoa mot yeu cau cho xac nhan; None neu het han / sai nguoi / khong co."""
+    _sweep()
+    item = PENDING.pop(nonce, None)
+    if item is None or item["uid"] != uid:
+        return None
+    return item
+
+
+async def ask_confirm(update, label: str, argv: list, timeout: float):
+    from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+    nonce = make_pending(update.effective_user.id, label, argv, timeout)
+    kb = InlineKeyboardMarkup([[
+        InlineKeyboardButton("Xac nhan", callback_data=f"ok:{nonce}"),
+        InlineKeyboardButton("Huy", callback_data=f"no:{nonce}"),
+    ]])
+    audit(update, f"hoi xac nhan: {label}")
+    await update.message.reply_text(
+        f"Xac nhan chay: {label}\n(het han sau {int(cfg().ttl)} giay)", reply_markup=kb)
+
+
+@admin_only
+async def on_callback(update, context):
+    q = update.callback_query
+    action, _, nonce = (q.data or "").partition(":")
+    item = take_pending(nonce, update.effective_user.id) if action in ("ok", "no") else None
+    if item is None:
+        await q.answer("Het han hoac khong hop le")
+        await q.edit_message_text("Het han hoac khong hop le, gui lai lenh.")
+        return
+    if action == "no":
+        await q.answer("Da huy")
+        await q.edit_message_text(f"Da huy: {item['label']}")
+        return
+    await q.answer("Dang chay")
+    audit(update, f"xac nhan, chay: {item['label']}")
+    await q.edit_message_text(f"Dang chay: {item['label']} ...")
+    rc, out = await asyncio.to_thread(run_cmd, item["argv"], item["timeout"])
+    audit(update, f"ket qua {item['label']}: ma={rc}")
+    await q.edit_message_text(clip(f"{item['label']} -> ma {rc}\n{out}"))
+
+
+# ---------------------------------------------------------------- doc he thong
+
+
+def _read(path: str) -> str | None:
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+
+def system_summary() -> str:
+    c = cfg()
+    parts = []
+    la = _read(f"{c.proc_dir}/loadavg")
+    parts.append("tai: " + (" ".join(la.split()[:3]) if la else "n/a"))
+    mi = _read(f"{c.proc_dir}/meminfo")
+    if mi:
+        kv = dict(re.findall(r"^(\w+):\s+(\d+)", mi, re.M))
+        tot, av = int(kv.get("MemTotal", 0)), int(kv.get("MemAvailable", 0))
+        parts.append(f"RAM: {(tot - av) // 1024} / {tot // 1024} MB")
+    else:
+        parts.append("RAM: n/a")
+    try:
+        du = shutil.disk_usage(c.tn_var if os.path.isdir(c.tn_var) else os.path.abspath(os.sep))
+        parts.append(f"dia: con {du.free // 2**30} GB / {du.total // 2**30} GB")
+    except OSError:
+        parts.append("dia: n/a")
+    return "\n".join(parts)
+
+
+def last_backup() -> str:
+    c = cfg()
+    lines = []
+    for env in sorted({s["env"] for s in registry_services().values() if s["kind"] != "ops"}):
+        txt = _read(f"{c.tn_var}/{env}/logs/backup_r2.last_ok")
+        first = txt.splitlines()[0].strip() if txt and txt.strip() else "chua co"
+        lines.append(f"sao luu {env}: {first}")
+    return "\n".join(lines) or "sao luu: n/a"
+
+
+def slice_usage() -> str:
+    c = cfg()
+    lines = []
+    for sl in c.slices:
+        cand = [f"{c.cgroup_root}/{sl}/memory.current"]
+        if sl != "truenest.slice":
+            cand.insert(0, f"{c.cgroup_root}/truenest.slice/{sl}/memory.current")
+        val = None
+        for p in cand:
+            t = _read(p)
+            if t and t.strip().isdigit():
+                val = int(t.strip()) // 1048576
+                break
+        lines.append(f"{sl}: {val} MB" if val is not None else f"{sl}: n/a")
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- lenh doc
+
+
+async def _reply(update, text: str):
+    await update.message.reply_text(clean(text))
+
+
+@admin_only
+async def cmd_status(update, context):
+    audit(update, "/status")
+    rc, out = await asyncio.to_thread(opsctl, "status", "all")
+    text = f"{out}\n\n{system_summary()}\n{last_backup()}"
+    await _reply(update, text)
+
+
+@admin_only
+async def cmd_logs(update, context):
+    args = list(context.args or [])
+    audit(update, "/logs " + " ".join(a[:30] for a in args[:2]))
+    if not 1 <= len(args) <= 2:
+        return await _reply(update, "Dung: /logs <don vi> [so dong 1-500]")
+    unit = await asyncio.to_thread(valid_unit, args[0])
+    if unit is None:
+        return await _reply(update, "Don vi khong hop le hoac khong co trong registry (xem /bots).")
+    n = "50"
+    if len(args) == 2:
+        if not (args[1].isdigit() and 1 <= int(args[1]) <= 500):
+            return await _reply(update, "So dong phai tu 1 den 500.")
+        n = str(int(args[1]))
+    rc, out = await asyncio.to_thread(opsctl, "logs", unit, n)
+    await _reply(update, out)
+
+
+@admin_only
+async def cmd_usage(update, context):
+    audit(update, "/usage")
+    await _reply(update, "RAM theo slice:\n" + slice_usage())
+
+
+@admin_only
+async def cmd_bots(update, context):
+    audit(update, "/bots")
+    rc, out = await asyncio.to_thread(opsctl, "status", "all")
+    lines = ["Bot Telegram cua he thong:"]
+    status_lines = out.splitlines() if rc == 0 else []
+    for name, system, kind in KNOWN_BOTS:
+        if kind is None:
+            lines.append(f"- {name} ({system}): chi liet ke, khong dieu khien tu day")
+            continue
+        found = [ln for ln in status_lines if kind in ln]
+        lines.append(f"- {name} ({system}):" + ("" if found else " khong co trong registry"))
+        lines.extend("    " + ln for ln in found)
+    await _reply(update, "\n".join(lines))
+
+
+# ---------------------------------------------------------------- lenh co hau qua
+
+
+@admin_only
+async def cmd_restart(update, context):
+    args = list(context.args or [])
+    audit(update, "/restart " + " ".join(a[:30] for a in args[:1]))
+    if len(args) != 1:
+        return await _reply(update, "Dung: /restart <don vi>")
+    unit = await asyncio.to_thread(valid_unit, args[0])
+    if unit is None:
+        return await _reply(update, "Don vi khong hop le hoac khong co trong registry (xem /bots).")
+    await ask_confirm(update, f"restart {unit}", cfg().opsctl + ["restart", unit], 120.0)
+
+
+@admin_only
+async def cmd_deploy(update, context):
+    args = list(context.args or [])
+    audit(update, "/deploy " + " ".join(a[:30] for a in args[:2]))
+    if not 1 <= len(args) <= 2:
+        return await _reply(update, "Dung: /deploy <env> [ref]  (ref mac dinh main; nen thu staging truoc)")
+    env = await asyncio.to_thread(valid_env, args[0])
+    ref = args[1] if len(args) == 2 else "main"
+    if env is None or not REF_RE.match(ref):
+        return await _reply(update, "Env hoac ref khong hop le.")
+    await ask_confirm(update, f"deploy {env} <- {ref}", cfg().deploy + [ref, env], cfg().long_timeout)
+
+
+def previous_release(env: str) -> str | None:
+    """Ban phat hanh ngay truoc ban dang tro boi current/<env> (theo mtime). Chi doc thu muc."""
+    c = cfg()
+    cur = Path(c.tn_root) / "app" / "current" / env
+    rel = Path(c.tn_root) / "releases"
+    try:
+        now_name = os.path.basename(os.path.realpath(cur))
+        items = sorted((p for p in rel.iterdir() if p.is_dir() and HEX_RE.match(p.name)),
+                       key=lambda p: p.stat().st_mtime, reverse=True)
+    except OSError:
+        return None
+    names = [p.name for p in items]
+    if now_name not in names:
+        return None
+    i = names.index(now_name)
+    return names[i + 1] if i + 1 < len(names) else None
+
+
+@admin_only
+async def cmd_rollback(update, context):
+    args = list(context.args or [])
+    audit(update, "/rollback " + " ".join(a[:30] for a in args[:1]))
+    if len(args) != 1:
+        return await _reply(update, "Dung: /rollback <env>")
+    env = await asyncio.to_thread(valid_env, args[0])
+    if env is None:
+        return await _reply(update, "Env khong hop le.")
+    prev = await asyncio.to_thread(previous_release, env)
+    if prev is None:
+        return await _reply(update, f"Khong tim thay ban truoc cua {env}.")
+    await ask_confirm(update, f"rollback {env} -> {prev}", cfg().deploy + [prev, env], cfg().long_timeout)
+
+
+@admin_only
+async def cmd_backup(update, context):
+    args = list(context.args or [])
+    audit(update, "/backup")
+    env = await asyncio.to_thread(valid_env, args[0] if args else "prod")
+    if env is None:
+        return await _reply(update, "Dung: /backup [env] (mac dinh prod)")
+    await _reply(update, f"Dang sao luu {env} ...")
+    rc, out = await asyncio.to_thread(run_cmd, cfg().backup + [env], cfg().long_timeout)
+    audit(update, f"backup {env} ma={rc}")
+    await _reply(update, f"sao luu {env} -> ma {rc}\n{out}")
+
+
+@admin_only
+async def cmd_restore_test(update, context):
+    args = list(context.args or [])
+    audit(update, "/restore_test")
+    env = await asyncio.to_thread(valid_env, args[0] if args else "prod")
+    if env is None:
+        return await _reply(update, "Dung: /restore_test [env] (mac dinh prod)")
+    # restore_r2.sh mac dinh giai vao thu muc TAM, khong ghi de DB dang chay.
+    await ask_confirm(update, f"restore_test {env} (giai vao thu muc tam)",
+                      cfg().restore + [env, "--latest"], cfg().long_timeout)
+
+
+@admin_only
+async def cmd_help(update, context):
+    await _reply(update, "/status /logs <don vi> [n] /restart <don vi> /deploy <env> [ref] /rollback <env> "
+                         "/backup [env] /restore_test [env] /usage /bots")
+
+# TODO (can phien Radar dong y): /radar ... -- chua lam, khong dua vao day.
+
+
+# ---------------------------------------------------------------- khoi dong
+
+
+def build_app(token: str):
+    from telegram.ext import Application, CallbackQueryHandler, CommandHandler
+    app = Application.builder().token(token).build()
+    for name, fn in (("status", cmd_status), ("logs", cmd_logs), ("restart", cmd_restart),
+                     ("deploy", cmd_deploy), ("rollback", cmd_rollback), ("backup", cmd_backup),
+                     ("restore_test", cmd_restore_test), ("usage", cmd_usage), ("bots", cmd_bots),
+                     ("help", cmd_help), ("start", cmd_help)):
+        app.add_handler(CommandHandler(name, fn))
+    app.add_handler(CallbackQueryHandler(on_callback))
+    return app
+
+
+def setup_logging(tn_var: str) -> None:
+    handlers: list = [logging.StreamHandler(sys.stdout)]
+    path = os.environ.get("OPS_LOG_FILE") or f"{tn_var}/ops/logs/ops_bot.log"
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        handlers.append(logging.FileHandler(path, encoding="utf-8"))
+    except OSError:
+        pass
+    logging.basicConfig(level=logging.INFO, handlers=handlers,
+                        format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    flt = _RedactFilter()
+    for h in logging.getLogger().handlers:
+        h.addFilter(flt)
+    # httpx ghi URL co token Telegram: ha muc.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("telegram").setLevel(logging.WARNING)
+
+
+def main() -> int:
+    global CFG
+    try:
+        CFG = load_config()
+    except ConfigError as e:
+        print(f"ops_bot: {e}", file=sys.stderr)
+        return 2
+    token = (os.environ.get("OPS_BOT_TOKEN") or "").strip()
+    if not token:
+        print("ops_bot: thieu OPS_BOT_TOKEN", file=sys.stderr)
+        return 2
+    setup_logging(CFG.tn_var)
+    log.info("khoi dong bot dieu hanh, admin=%s", CFG.admin_id)
+    build_app(token).run_polling(allowed_updates=["message", "callback_query"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

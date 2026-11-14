@@ -39,7 +39,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const [base, broker, routePattern, paramsJson, planJson, v2dir] = process.argv.slice(2);
 const params = JSON.parse(paramsJson), plan = JSON.parse(planJson);
 const out = { ok: false, error: '', snapshots: [], requests: [], confirms: [], toasts: [], loadErrors: [], clicked: [] };
-function finish() { process.stdout.write('\n' + JSON.stringify(out) + '\n'); process.exit(0); }
+function finish() { process.stdout.write('\n' + JSON.stringify(out) + '\n', function () { process.exit(0); }); }
 process.on('uncaughtException', function (e) { out.error = 'uncaught: ' + (e && e.stack || e); finish(); });
 process.on('unhandledRejection', function () { /* pages swallow their own load errors */ });
 
@@ -187,7 +187,7 @@ global.window = global;
 global.document = documentStub;
 global.TrueNestPlatform = platform;
 global.TrueNestApp = app;
-global.navigator = { clipboard: { writeText: (t) => { out.copied = t; return Promise.resolve(); } }, userAgent: 'node' };
+Object.defineProperty(globalThis, 'navigator', { value: { clipboard: { writeText: (t) => { out.copied = t; return Promise.resolve(); } }, userAgent: 'node' }, configurable: true, writable: true }); // Node >=21: navigator is a getter-only global
 global.location = { search: '', pathname: '/v2/', href: base + '/v2/', hash: '' };
 global.pageYOffset = 0; global.scrollTo = noop; global.matchMedia = () => ({ matches: false, addEventListener: noop, addListener: noop });
 global.addEventListener = noop; global.removeEventListener = noop; global.requestAnimationFrame = (f) => setTimeout(f, 0);

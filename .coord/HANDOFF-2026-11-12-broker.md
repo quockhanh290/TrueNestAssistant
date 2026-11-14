@@ -14,8 +14,8 @@ Main và Prod: c5002f5 (SEC7 của phiên bảo mật nằm trên d47fb9e; start
 ## Còn mở (không phải code)
 1. Khanh thử Telegram thật: màn Tin trùng (76 câu trùng mở, tự hết hạn ~15:35 VN 13/11), nút gửi căn cho khách không báo 2 lần, RENTEDMSG, qrented.
 2. ĐÃ XONG: SEC7 lên main c5002f5, e7 xanh (intake2_r3 + font: 68 passed). Phiên bảo mật lượt sau sẽ sửa db/paste_drafts.py:437-466 (tin lạc đề gõ tay sau ảnh bị gộp vào bài) — họ hỏi trước khi đụng; đóng băng: chỉ nhận nếu là lỗi chặn.
-3. VPS: Khanh chạy .coord/vps/probe.sh (thay <ACCOUNT>); chấm RAM ≥3 GB, đĩa ≥20 GB, p95 <500 ms 0 lỗi, Telegram token giả 401.
-4. Trên VPS: .coord/tail4/measure_slow.py (DB chậm, Khanh Q3) + scripts/dev/concur_load.py --all có thêm bộ đếm chờ giới hạn 30 tin/s (Khanh: để sau).
+3. VPS: Khanh chạy scripts/ops/probe_vps.sh (thay <ACCOUNT>); chấm RAM ≥3 GB, đĩa ≥20 GB, p95 <500 ms 0 lỗi, Telegram token giả 401.
+4. Trên VPS: scripts/ops/measure_slow.py (DB chậm, Khanh Q3) + scripts/dev/concur_load.py --all có thêm bộ đếm chờ giới hạn 30 tin/s (Khanh: để sau).
 
 ## Lệnh
 - Deploy: git -C D:\TrueNest\TrueNestProd checkout -q --detach main; .\start-all.ps1; GET http://127.0.0.1:8080/api/health

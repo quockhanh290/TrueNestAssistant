@@ -412,7 +412,7 @@ def _keep_paste_buffer(uid, buf, *, reply_to_message_id=None,
 def _kept_notice(row, *, dropped=False, broker_id=None):
     if row and not (row.get("raw_text") or "").strip():
         text = (f"Em đã nhận ảnh rồi 📝 {get_pronoun(broker_id).capitalize()} gửi giúp em text mô tả căn này, "
-                "em sẽ ghép vào và lưu tin ngay. Bài được giữ trong 3 ngày. "
+                "em sẽ ghép vào và lưu tin ngay. Bài được giữ trong 5 ngày. "
                 f"Nếu không đăng nữa {get_pronoun(broker_id)} bấm Huỷ bài này nhé.")
     else:
         # Name the kept post (owner popup 06/11), e.g. "ảnh của căn 3PN · ... · 18tr".
@@ -421,7 +421,7 @@ def _kept_notice(row, *, dropped=False, broker_id=None):
                   if label else "căn này")
         text = (f"Em đã giữ bài của {get_pronoun(broker_id)} rồi 📝 {get_pronoun(broker_id).capitalize()} gửi giúp em ít nhất 1 "
                 f"ảnh của {target}, em sẽ ghép vào và lưu tin ngay. Bài được "
-                f"giữ trong 3 ngày. Nếu không đăng nữa {get_pronoun(broker_id)} bấm Huỷ bài này nhé.")
+                f"giữ trong 5 ngày. Nếu không đăng nữa {get_pronoun(broker_id)} bấm Huỷ bài này nhé.")
     if dropped:
         dropped_label = paste_drafts.photo_target_label(dropped) if isinstance(dropped, dict) else ""
         text += (f"\nEm đã bỏ bài cũ nhất vì {get_pronoun(broker_id)} đang có quá 5 bài "
@@ -566,7 +566,7 @@ def _stray_for_listing(ctx, listing_id):
 def _store_stray(ctx, listing_id, file_ids, *, caption, chat_id, uid=None):
     """Append to one listing's question, or create a new latest question.
 
-    CANXEM 08/11: the question also lives in ``paste_photo_holds`` (3 days, shown on the
+    CANXEM 08/11: the question also lives in ``paste_photo_holds`` (5 days, shown on the
     Cần xem screen, survives a restart). That row decides whether the question is new; the
     copy in ``ctx.user_data`` is kept for the in-chat flow.
     """
@@ -650,6 +650,11 @@ def _take_stray(ctx, listing_id=None):
     return selected
 
 
+def _cancel_question(uid):
+    return (f"{get_pronoun(uid).capitalize()} chắc muốn bỏ bài đang giữ này không ạ? "
+            "Em xoá luôn, không lấy lại được.")
+
+
 async def kept_paste_callback(update, ctx):
     """Handle durable kept-post choice/cancel callbacks by id and owner."""
     q = update.callback_query
@@ -697,10 +702,37 @@ async def kept_paste_callback(update, ctx):
         await _undo_recent_attach(q, ctx, uid, payload)
         return
     if action == "cancel":
+        # TTL5: the button only asks; nothing is deleted until "Có, bỏ" (same rule as the
+        # mini app, which asks through PF.confirm).
+        if not paste_drafts.get_paste_draft(payload, broker_id=uid):
+            await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
+            return
+        ctx.user_data.setdefault("_cancel_kb", {})[payload] = getattr(q.message, "reply_markup", None)
+        base = getattr(q.message, "text", None) or ""
+        await q.edit_message_text(
+            base + "\n\n" + _cancel_question(uid),
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton("Có, bỏ", callback_data=f"paste:cancelyes:{payload}"),
+                InlineKeyboardButton("Giữ lại", callback_data=f"paste:cancelno:{payload}")]]))
+        return
+    if action == "cancelyes":
+        ctx.user_data.get("_cancel_kb", {}).pop(payload, None)
         done = review_queue.cancel(uid, "hold", payload, source="bot")
         await q.edit_message_text(
             "Đã huỷ bài này rồi nhé." if done.get("ok")
             else "Bài này đã hết hạn hoặc đã được xử lý.")
+        return
+    if action == "cancelno":
+        row = paste_drafts.get_paste_draft(payload, broker_id=uid)
+        if not row:
+            await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
+            return
+        saved = ctx.user_data.get("_cancel_kb", {}).pop(payload, None)
+        text = getattr(q.message, "text", None) or ""
+        marker = "\n\n" + _cancel_question(uid)
+        if text.endswith(marker):
+            text = text[:-len(marker)]
+        await q.edit_message_text(text, reply_markup=saved or _kept_markup(row))
         return
     if action == "new":
         made = review_queue.make_new(

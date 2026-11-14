@@ -1,0 +1,662 @@
+{
+ "home": [
+  {
+   "cls": "send send--p",
+   "txt": "G\u1eedi c\u0103n",
+   "w": 76.9,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "send",
+   "txt": "G\u1eedi c\u0103n",
+   "w": 76.9,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "send",
+   "txt": "G\u1eedi c\u0103n",
+   "w": 76.9,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "row",
+   "txt": "Xem c\u0103n Hiyori",
+   "w": 358,
+   "h": 56,
+   "tapH": 56,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "row",
+   "txt": "3 c\u0103n \u0111\u0103ng qu\u00e1",
+   "w": 358,
+   "h": 56,
+   "tapH": 56,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "row",
+   "txt": "Dashboard",
+   "w": 358,
+   "h": 56,
+   "tapH": 56,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "row",
+   "txt": "Qu\u1ea3n l\u00fd c\u0103n291",
+   "w": 358,
+   "h": 56,
+   "tapH": 56,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "row",
+   "txt": "Qu\u1ea3n l\u00fd kh\u00e1ch1",
+   "w": 358,
+   "h": 56,
+   "tapH": 56,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "row",
+   "txt": "H\u1ed3 s\u01a1Premium",
+   "w": 358,
+   "h": 56,
+   "tapH": 56,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "row",
+   "txt": "C\u00e0i \u0111\u1eb7t",
+   "w": 358,
+   "h": 56,
+   "tapH": 56,
+   "fs": "14px",
+   "filled": false
+  }
+ ],
+ "list": [
+  {
+   "cls": "sc",
+   "txt": "Trang \u0111\u00e3 chia ",
+   "w": 175,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "sc",
+   "txt": "B\u00e0i \u0111\u0103ng s\u1eb5n",
+   "w": 175,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "sqr",
+   "txt": "",
+   "w": 44,
+   "h": 44,
+   "tapH": 44,
+   "fs": "13.3333px",
+   "filled": true
+  },
+  {
+   "cls": "pick",
+   "txt": "Ch\u1ecdn \u0111\u1ec3 g\u1eedi",
+   "w": 106.1,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "add",
+   "txt": "Th\u00eam c\u0103n",
+   "w": 123.8,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "G\u1ecdi",
+   "w": 119.3,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "G\u1eedi",
+   "w": 119.3,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "H\u1eb9n xem",
+   "w": 119.3,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "G\u1ecdi",
+   "w": 119.3,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "G\u1eedi",
+   "w": 119.3,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "H\u1eb9n xem",
+   "w": 119.3,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "G\u1ecdi",
+   "w": 119.3,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "G\u1eedi",
+   "w": 119.3,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "H\u1eb9n xem",
+   "w": 119.3,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "G\u1ecdi",
+   "w": 119.3,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "G\u1eedi",
+   "w": 119.3,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "H\u1eb9n xem",
+   "w": 119.3,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "G\u1ecdi",
+   "w": 119.3,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "G\u1eedi",
+   "w": 119.3,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "H\u1eb9n xem",
+   "w": 119.3,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "G\u1eedi",
+   "w": 179,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--t",
+   "txt": "H\u1eb9n xem",
+   "w": 179,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  }
+ ],
+ "matches": [
+  {
+   "cls": "btn btn--l",
+   "txt": "Ch\u1ecdn nhi\u1ec1u",
+   "w": 358,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "fbtn fbtn--p",
+   "txt": "G\u1eedi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "fbtn fbtn--g",
+   "txt": "G\u1ecdi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--p",
+   "txt": "G\u1eedi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "fbtn fbtn--g",
+   "txt": "G\u1ecdi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--p",
+   "txt": "G\u1eedi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "fbtn fbtn--g",
+   "txt": "G\u1ecdi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--p",
+   "txt": "G\u1eedi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "fbtn fbtn--g",
+   "txt": "G\u1ecdi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--p",
+   "txt": "G\u1eedi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "fbtn fbtn--g",
+   "txt": "G\u1ecdi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--p",
+   "txt": "G\u1eedi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "fbtn fbtn--g",
+   "txt": "G\u1ecdi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  }
+ ],
+ "matches-selected": [
+  {
+   "cls": "btn btn--p",
+   "txt": "G\u1eedi 2 c\u0103n cho ",
+   "w": 278,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "btn btn--t",
+   "txt": "Hu\u1ef7",
+   "w": 72,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "fbtn fbtn--p",
+   "txt": "\u0110\u00e3 ch\u1ecdn",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "fbtn fbtn--g",
+   "txt": "G\u1ecdi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--o",
+   "txt": "Ch\u1ecdn",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--g",
+   "txt": "G\u1ecdi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--p",
+   "txt": "\u0110\u00e3 ch\u1ecdn",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "fbtn fbtn--g",
+   "txt": "G\u1ecdi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--o",
+   "txt": "Ch\u1ecdn",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--g",
+   "txt": "G\u1ecdi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--o",
+   "txt": "Ch\u1ecdn",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--g",
+   "txt": "G\u1ecdi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--o",
+   "txt": "Ch\u1ecdn",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  },
+  {
+   "cls": "fbtn fbtn--g",
+   "txt": "G\u1ecdi",
+   "w": 167,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": false
+  }
+ ],
+ "detail": [
+  {
+   "cls": "call",
+   "txt": "",
+   "w": 36,
+   "h": 36,
+   "tapH": 44,
+   "fs": "13.3333px",
+   "filled": true
+  },
+  {
+   "cls": "call call--l",
+   "txt": "",
+   "w": 36,
+   "h": 36,
+   "tapH": 44,
+   "fs": "13.3333px",
+   "filled": true
+  },
+  {
+   "cls": "",
+   "txt": "S\u1eeda",
+   "w": 175,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "",
+   "txt": "B\u00e0i \u0111\u0103ng",
+   "w": 175,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "send",
+   "txt": "G\u1eedi",
+   "w": 76,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "send",
+   "txt": "G\u1eedi",
+   "w": 76,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "btn btn--p",
+   "txt": "\u0110\u1eb7t l\u1ecbch xem",
+   "w": 358,
+   "h": 48,
+   "tapH": 48,
+   "fs": "16px",
+   "filled": true
+  }
+ ],
+ "detail-free": [
+  {
+   "cls": "call",
+   "txt": "",
+   "w": 36,
+   "h": 36,
+   "tapH": 44,
+   "fs": "13.3333px",
+   "filled": true
+  },
+  {
+   "cls": "call call--l",
+   "txt": "",
+   "w": 36,
+   "h": 36,
+   "tapH": 44,
+   "fs": "13.3333px",
+   "filled": true
+  },
+  {
+   "cls": "",
+   "txt": "S\u1eeda",
+   "w": 175,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "",
+   "txt": "B\u00e0i \u0111\u0103ng",
+   "w": 175,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "send",
+   "txt": "Xem g\u00f3i Premiu",
+   "w": 144.1,
+   "h": 36,
+   "tapH": 44,
+   "fs": "14px",
+   "filled": true
+  },
+  {
+   "cls": "btn btn--p",
+   "txt": "G\u1eedi cho kh\u00e1ch",
+   "w": 358,
+   "h": 48,
+   "tapH": 48,
+   "fs": "16px",
+   "filled": true
+  }
+ ]
+}

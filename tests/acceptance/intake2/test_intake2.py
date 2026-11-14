@@ -35,7 +35,7 @@ tf = base.tf
 db = base.db
 feat_intake = tf.feat_intake
 listing_parser = __import__("parser")
-GOLD = Path(r"D:\TrueNest\TrueNestPARSEGOLD\gold_posts.json")
+GOLD = Path(os.environ.get("GOLD_POSTS_JSON") or r"D:\TrueNest\TrueNestPARSEGOLD\gold_posts.json")
 
 A_PRICE, B_PRICE = 12_000_000.0, 18_000_000.0
 

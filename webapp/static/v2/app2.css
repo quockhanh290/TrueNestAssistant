@@ -946,3 +946,12 @@ button.tn-cr { width: 100%; border: 0; background: none; text-align: left; font:
 .cx-cmp__r > .cx-cmp__k{color:var(--c-muted);font-size:13px}
 .cx-cmp__r > .is-diff{color:var(--st-attn-fg);font-weight:600;background:var(--st-attn-bg)}
 .cx-cmp > .dc-sec{border-top:0}
+
+/* SEC8: khối nháp mô tả (đang tải, dòng đã bỏ, nút Dùng) */
+.desc-busy{display:flex;align-items:center;gap:var(--s-2);color:var(--c-muted);font:400 14px/19px var(--f-body)}
+.desc-busy__spin{flex:none;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:tn-spin 700ms linear infinite}
+@media(prefers-reduced-motion:reduce){.desc-busy__spin{animation:none}}
+.desc-dropped{margin-top:6px}
+.desc-dropped--add{display:flex;align-items:center;gap:var(--s-2)}
+.desc-dropped--add > .tn-hint{flex:1 1 auto}
+.desc-use{margin-top:var(--s-3)}

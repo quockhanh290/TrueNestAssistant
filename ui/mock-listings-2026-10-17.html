@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="vi" data-theme="dark" data-scheme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Danh sách căn hộ</title>
+<link rel="stylesheet" href="../webapp/static/v2/tokens.css">
+
+<style>
+/* ĐỀ XUẤT màu nhấn: tokens.css CHƯA có bộ 6 màu nhấn. Khối này dùng hsl() (không hex) để duyệt giao diện;
+   nếu chủ dự án duyệt, chuyển nguyên khối vào tokens.css. */
+:root{--acc-blue:hsl(211 92% 50%);--acc-orange:hsl(28 94% 48%);--acc-purple:hsl(268 62% 54%);--acc-red:hsl(2 78% 52%);--acc-green:hsl(135 50% 36%);--acc-teal:hsl(176 66% 33%)}
+:root[data-scheme="dark"]{--acc-blue:hsl(211 95% 56%);--acc-orange:hsl(30 95% 50%);--acc-purple:hsl(270 70% 62%);--acc-red:hsl(3 82% 56%);--acc-green:hsl(135 52% 40%);--acc-teal:hsl(176 62% 36%)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--c-bg);color:var(--c-text);font:var(--t-body);font-variant-numeric:tabular-nums}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:var(--c-surface);border-bottom:1px solid var(--c-border);font:var(--t-meta);color:var(--c-text-3)}
+.bar b{color:var(--c-text);font-weight:600}
+.seg{display:flex;border:1px solid var(--c-border);border-radius:var(--r-pill);overflow:hidden;flex:none}
+.seg button{font:var(--t-meta);padding:6px 12px;border:0;background:none;color:var(--c-text-3);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--c-primary);color:var(--c-on-primary)}
+.frame{width:min(390px,100%);margin:0 auto;background:var(--c-bg);position:relative}
+.tgbar{height:44px;border:1px dashed var(--c-border);display:flex;align-items:center;justify-content:center;color:var(--c-muted);font:var(--t-quiet);background:var(--c-header-bg)}
+.pad{padding:0 var(--gutter)}
+.sec{font:var(--t-section);color:var(--c-section-title);text-transform:uppercase;letter-spacing:.02em;margin:18px 4px 8px;display:flex;justify-content:space-between;align-items:baseline}
+.sec a{text-transform:none;color:var(--c-accent);letter-spacing:0}
+.card{background:var(--c-surface);border-radius:var(--r-card);border:1px solid var(--c-border)}
+.ic{flex:none;display:block}
+.tile{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:var(--acc);color:var(--c-on-primary);flex:none}
+.rows{background:var(--c-surface);border-radius:var(--r-card);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:48px;padding:7px 12px;position:relative;color:var(--c-text);text-decoration:none}
+.row+.row::before{content:"";position:absolute;left:54px;right:0;top:0;border-top:1px solid var(--c-border)}
+.row .lb{flex:1;min-width:0;font:var(--t-input)}
+.row .sub{display:block;font:var(--t-quiet);color:var(--c-muted)}
+.row .val{color:var(--c-muted);font:var(--t-body)}
+.row .chev{color:var(--c-muted);display:flex}
+.badge{min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-pill);background:var(--c-bad);color:var(--c-on-primary);font:var(--t-badge);display:inline-flex;align-items:center;justify-content:center}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:var(--r-pill);font:var(--t-badge);border:1px solid;white-space:nowrap}
+.p-open{background:var(--st-open-bg);border-color:var(--st-open-bd);color:var(--st-open-fg)}
+.p-soon{background:var(--st-soon-bg);border-color:var(--st-soon-bd);color:var(--st-soon-fg)}
+.p-rented{background:var(--st-rented-bg);border-color:var(--st-rented-bd);color:var(--st-rented-fg)}
+.p-attn{background:var(--st-attn-bg);border-color:var(--st-attn-bd);color:var(--st-attn-fg)}
+.avatar{border-radius:50%;background:var(--acc);color:var(--c-on-primary);display:flex;align-items:center;justify-content:center;font-weight:600;flex:none}
+.num{font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--tap);padding:0 16px;border-radius:var(--r-btn);border:0;background:var(--c-primary);color:var(--c-on-primary);font:var(--t-chip);font-weight:600;text-decoration:none}
+.btn.soft{background:var(--c-chip-bg);color:var(--c-primary)}
+.ibtn{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--c-muted);border:0;background:none;padding:0}
+.photo{position:relative;overflow:hidden;border-radius:10px;background:var(--c-surface-thumb)}
+.photo svg.ph{position:absolute;inset:0;width:100%;height:100%}
+.photo .sky{fill:color-mix(in srgb,var(--a) 20%,var(--c-surface))}
+.photo .sun{fill:color-mix(in srgb,var(--c-warn) 70%,var(--c-surface))}
+.photo .b1{fill:color-mix(in srgb,var(--a) 78%,var(--c-text) 8%)}
+.photo .b2{fill:color-mix(in srgb,var(--b) 70%,var(--c-text) 12%)}
+.photo .b3{fill:color-mix(in srgb,var(--a) 45%,var(--c-surface))}
+.photo .w{fill:color-mix(in srgb,var(--c-surface) 75%,transparent)}
+.photo .gr{fill:color-mix(in srgb,var(--b) 35%,var(--c-surface))}
+.ov{position:absolute;padding:2px 6px;border-radius:var(--r-tag);font:var(--t-badge);background:var(--c-surface)}
+.mb{border:2px dashed var(--c-primary);border-radius:var(--r-btn);color:var(--c-primary);text-align:center;font:var(--t-chip);padding:12px 8px;background:color-mix(in srgb,var(--c-primary) 8%,var(--c-bg))}
+.mb.sec2{border-color:var(--c-muted);color:var(--c-muted);padding:8px;background:var(--c-bg)}
+.foot{text-align:center;color:var(--c-muted);font:var(--t-quiet);padding:20px 0 28px}
+.hs{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:0 var(--gutter);margin:0 calc(-1*var(--gutter))}
+.hs::-webkit-scrollbar{display:none}
+.per{font:var(--t-quiet);color:var(--c-muted);font-weight:400}
+</style>
+<style>
+.srch{display:flex;align-items:center;gap:8px;height:var(--field-h);padding:0 12px;background:var(--c-surface);border-radius:var(--r-field);color:var(--c-muted);font:var(--t-input)}
+.chips{margin-top:10px;padding-bottom:2px}
+.ch{flex:none;height:var(--chip-h);display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:var(--r-pill);background:var(--c-surface);font:var(--t-chip);color:var(--c-text)}
+.ch b{color:var(--c-muted);font-weight:500}
+.ch.on{background:var(--c-primary);color:var(--c-on-primary)}.ch.on b{color:var(--c-on-primary)}
+.list{display:grid;gap:12px;margin-top:14px}
+.lc{overflow:hidden}.lc.dim{background:var(--c-surface-quiet)}.lc.dim h2,.lc.dim .pr{opacity:.7}
+.lt{display:flex;gap:12px;padding:12px 12px 10px}
+.lc h2{margin:0;font:var(--t-card);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad{display:flex;align-items:center;gap:4px;color:var(--c-muted);font:var(--t-quiet);min-width:0}.ad span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr{display:flex;align-items:baseline;gap:5px;margin-top:2px}.pr .num{font-size:26px;line-height:32px;color:var(--c-text)}
+.tg{display:flex;gap:6px;margin-top:auto;flex-wrap:wrap}.tg span{padding:2px 8px;border-radius:var(--r-tag);background:var(--c-chip-bg);color:var(--c-primary);font:var(--t-badge)}
+.sg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:0 8px 10px}
+.sg div{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;min-width:0}
+.sg b{font:600 13px/18px var(--f-body);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.sg i{font-style:normal;font:var(--t-badge);font-weight:500;color:var(--c-muted)}
+.lf{min-height:44px;padding-left:12px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--c-border)}
+.fr{display:flex;align-items:center;gap:6px;font:var(--t-quiet)}.fr.good{color:var(--c-good)}.fr.warn{color:var(--c-warn)}.fr.muted{color:var(--c-muted)}
+</style></head>
+<body>
+<div class="bar"><span><b>Mockup</b> · Danh sách căn hộ</span><div class="seg" role="group" aria-label="Giao diện"><button type="button" data-t="light" aria-pressed="false">Sáng</button><button type="button" data-t="dark" aria-pressed="true">Tối</button></div></div>
+<div class="frame">
+<div class="tgbar">Thanh đầu (Telegram vẽ)</div>
+
+<div class="pad">
+ <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 4px 10px">
+  <div><div style="font:600 22px/28px var(--f-body)">Căn hộ</div><div style="font:var(--t-quiet);color:var(--c-muted)">48 căn · 31 còn trống</div></div>
+  <a class="btn"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Thêm căn</a>
+ </div>
+ <div class="srch"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Tìm theo tên, khu vực, giá...</span></div>
+ <div class="hs chips">
+  <span class="ch on">Tất cả <b>48</b></span><span class="ch">Còn trống <b>31</b></span><span class="ch">Sắp trống <b>6</b></span><span class="ch">Đã thuê <b>11</b></span><span class="ch">Cần làm mới <b>5</b></span>
+ </div>
+ <div class="list">
+<article class="card lc">
+ <div class="lt">
+  <div class="photo" style="width:124px;min-height:112px;align-self:stretch"><svg class="ph" viewBox="0 0 128 108" preserveAspectRatio="xMidYMid slice" style="--a:var(--acc-blue);--b:var(--acc-teal)" aria-hidden="true"><rect class="sky" width="128" height="108"/><circle class="sun" cx="104" cy="20" r="9"/><rect class="b2" x="8" y="56" width="38" height="44"/><rect class="b1" x="40" y="26" width="46" height="74"/><rect class="b3" x="86" y="46" width="34" height="54"/><rect class="w" x="52" y="34" width="6" height="7" rx="1"/><rect class="w" x="52" y="48" width="6" height="7" rx="1"/><rect class="w" x="52" y="62" width="6" height="7" rx="1"/><rect class="w" x="52" y="76" width="6" height="7" rx="1"/><rect class="w" x="64" y="34" width="6" height="7" rx="1"/><rect class="w" x="64" y="48" width="6" height="7" rx="1"/><rect class="w" x="64" y="62" width="6" height="7" rx="1"/><rect class="w" x="64" y="76" width="6" height="7" rx="1"/><rect class="w" x="76" y="34" width="6" height="7" rx="1"/><rect class="w" x="76" y="48" width="6" height="7" rx="1"/><rect class="w" x="76" y="62" width="6" height="7" rx="1"/><rect class="w" x="76" y="76" width="6" height="7" rx="1"/><rect class="w" x="92" y="52" width="5" height="6" rx="1"/><rect class="w" x="92" y="64" width="5" height="6" rx="1"/><rect class="w" x="92" y="76" width="5" height="6" rx="1"/><rect class="w" x="102" y="52" width="5" height="6" rx="1"/><rect class="w" x="102" y="64" width="5" height="6" rx="1"/><rect class="w" x="102" y="76" width="5" height="6" rx="1"/><rect class="gr" x="0" y="96" width="128" height="12"/></svg>
+   <span class="ov" style="top:6px;right:6px;color:var(--c-good)">★ 85</span>
+   <span class="ov pill p-open" style="left:6px;bottom:6px;padding:2px 6px">Còn trống</span></div>
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+   <h2>2PN An Thượng, view biển</h2>
+   <div class="ad"><svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Mỹ An, Ngũ Hành Sơn</span></div>
+   <div class="pr"><span class="num">8,5</span><span class="per">triệu/tháng</span></div>
+   <div class="tg"><span>Sát biển</span><span>Ban công</span></div>
+  </div>
+ </div>
+ <div class="sg">
+  <div><span class="tile" style="--acc:var(--acc-blue);width:26px;height:26px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/></svg></span><b>2 PN</b><i>Phòng ngủ</i></div>
+  <div><span class="tile" style="--acc:var(--acc-orange);width:26px;height:26px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9h4M4 14h3M9 4v4M14 4v3"/></svg></span><b>65 m²</b><i>Diện tích</i></div>
+  <div><span class="tile" style="--acc:var(--acc-purple);width:26px;height:26px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><b>Mỹ An</b><i>Khu vực</i></div>
+  <div><span class="tile" style="--acc:var(--acc-teal);width:26px;height:26px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2"/></svg></span><b>Đầy đủ</b><i>Nội thất</i></div>
+ </div>
+ <div class="lf">
+  <span class="fr good"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Làm mới 2 ngày trước</span>
+  <span style="display:flex"><button class="ibtn" aria-label="Gọi chủ nhà" style="color:var(--c-primary)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button><button class="ibtn" aria-label="Chia sẻ"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></svg></button><button class="ibtn" aria-label="Đặt lịch xem"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button></span>
+ </div>
+</article>
+<article class="card lc">
+ <div class="lt">
+  <div class="photo" style="width:124px;min-height:112px;align-self:stretch"><svg class="ph" viewBox="0 0 128 108" preserveAspectRatio="xMidYMid slice" style="--a:var(--acc-orange);--b:var(--acc-purple)" aria-hidden="true"><rect class="sky" width="128" height="108"/><circle class="sun" cx="104" cy="20" r="9"/><rect class="b3" x="10" y="48" width="40" height="52"/><rect class="b1" x="44" y="22" width="52" height="78"/><rect class="w" x="52" y="34" width="6" height="7" rx="1"/><rect class="w" x="52" y="48" width="6" height="7" rx="1"/><rect class="w" x="52" y="62" width="6" height="7" rx="1"/><rect class="w" x="52" y="76" width="6" height="7" rx="1"/><rect class="w" x="64" y="34" width="6" height="7" rx="1"/><rect class="w" x="64" y="48" width="6" height="7" rx="1"/><rect class="w" x="64" y="62" width="6" height="7" rx="1"/><rect class="w" x="64" y="76" width="6" height="7" rx="1"/><rect class="w" x="76" y="34" width="6" height="7" rx="1"/><rect class="w" x="76" y="48" width="6" height="7" rx="1"/><rect class="w" x="76" y="62" width="6" height="7" rx="1"/><rect class="w" x="76" y="76" width="6" height="7" rx="1"/><rect class="w" x="92" y="52" width="5" height="6" rx="1"/><rect class="w" x="92" y="64" width="5" height="6" rx="1"/><rect class="w" x="92" y="76" width="5" height="6" rx="1"/><rect class="w" x="102" y="52" width="5" height="6" rx="1"/><rect class="w" x="102" y="64" width="5" height="6" rx="1"/><rect class="w" x="102" y="76" width="5" height="6" rx="1"/><rect class="gr" x="0" y="96" width="128" height="12"/></svg>
+   <span class="ov" style="top:6px;right:6px;color:var(--c-good)">★ 78</span>
+   <span class="ov pill p-soon" style="left:6px;bottom:6px;padding:2px 6px">Sắp trống</span></div>
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+   <h2>Studio Mỹ Khê gần biển</h2>
+   <div class="ad"><svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Phước Mỹ, Sơn Trà</span></div>
+   <div class="pr"><span class="num">6</span><span class="per">triệu/tháng</span></div>
+   <div class="tg"><span>Thang máy</span><span>Có bếp</span></div>
+  </div>
+ </div>
+ <div class="sg">
+  <div><span class="tile" style="--acc:var(--acc-blue);width:26px;height:26px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/></svg></span><b>Studio</b><i>Phòng ngủ</i></div>
+  <div><span class="tile" style="--acc:var(--acc-orange);width:26px;height:26px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9h4M4 14h3M9 4v4M14 4v3"/></svg></span><b>32 m²</b><i>Diện tích</i></div>
+  <div><span class="tile" style="--acc:var(--acc-purple);width:26px;height:26px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><b>Phước Mỹ</b><i>Khu vực</i></div>
+  <div><span class="tile" style="--acc:var(--acc-teal);width:26px;height:26px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2"/></svg></span><b>Cơ bản</b><i>Nội thất</i></div>
+ </div>
+ <div class="lf">
+  <span class="fr good"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Làm mới 6 ngày trước</span>
+  <span style="display:flex"><button class="ibtn" aria-label="Gọi chủ nhà" style="color:var(--c-primary)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button><button class="ibtn" aria-label="Chia sẻ"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></svg></button><button class="ibtn" aria-label="Đặt lịch xem"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button></span>
+ </div>
+</article>
+<article class="card lc">
+ <div class="lt">
+  <div class="photo" style="width:124px;min-height:112px;align-self:stretch"><svg class="ph" viewBox="0 0 128 108" preserveAspectRatio="xMidYMid slice" style="--a:var(--acc-purple);--b:var(--acc-blue)" aria-hidden="true"><rect class="sky" width="128" height="108"/><circle class="sun" cx="104" cy="20" r="9"/><rect class="b2" x="8" y="56" width="38" height="44"/><rect class="b1" x="40" y="26" width="46" height="74"/><rect class="b3" x="86" y="46" width="34" height="54"/><rect class="w" x="52" y="34" width="6" height="7" rx="1"/><rect class="w" x="52" y="48" width="6" height="7" rx="1"/><rect class="w" x="52" y="62" width="6" height="7" rx="1"/><rect class="w" x="52" y="76" width="6" height="7" rx="1"/><rect class="w" x="64" y="34" width="6" height="7" rx="1"/><rect class="w" x="64" y="48" width="6" height="7" rx="1"/><rect class="w" x="64" y="62" width="6" height="7" rx="1"/><rect class="w" x="64" y="76" width="6" height="7" rx="1"/><rect class="w" x="76" y="34" width="6" height="7" rx="1"/><rect class="w" x="76" y="48" width="6" height="7" rx="1"/><rect class="w" x="76" y="62" width="6" height="7" rx="1"/><rect class="w" x="76" y="76" width="6" height="7" rx="1"/><rect class="w" x="92" y="52" width="5" height="6" rx="1"/><rect class="w" x="92" y="64" width="5" height="6" rx="1"/><rect class="w" x="92" y="76" width="5" height="6" rx="1"/><rect class="w" x="102" y="52" width="5" height="6" rx="1"/><rect class="w" x="102" y="64" width="5" height="6" rx="1"/><rect class="w" x="102" y="76" width="5" height="6" rx="1"/><rect class="gr" x="0" y="96" width="128" height="12"/></svg>
+   <span class="ov" style="top:6px;right:6px;color:var(--c-good)">★ 64</span>
+   <span class="ov pill p-attn" style="left:6px;bottom:6px;padding:2px 6px">Còn trống</span></div>
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+   <h2>1PN Hải Châu gần cầu Rồng</h2>
+   <div class="ad"><svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Thuận Phước, Hải Châu</span></div>
+   <div class="pr"><span class="num">7,2</span><span class="per">triệu/tháng</span></div>
+   <div class="tg"><span>Gần cầu Rồng</span></div>
+  </div>
+ </div>
+ <div class="sg">
+  <div><span class="tile" style="--acc:var(--acc-blue);width:26px;height:26px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/></svg></span><b>1 PN</b><i>Phòng ngủ</i></div>
+  <div><span class="tile" style="--acc:var(--acc-orange);width:26px;height:26px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9h4M4 14h3M9 4v4M14 4v3"/></svg></span><b>45 m²</b><i>Diện tích</i></div>
+  <div><span class="tile" style="--acc:var(--acc-purple);width:26px;height:26px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><b>Hải Châu</b><i>Khu vực</i></div>
+  <div><span class="tile" style="--acc:var(--acc-teal);width:26px;height:26px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2"/></svg></span><b>Đầy đủ</b><i>Nội thất</i></div>
+ </div>
+ <div class="lf">
+  <span class="fr warn"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Cần làm mới: 21 ngày</span>
+  <span style="display:flex"><button class="ibtn" aria-label="Gọi chủ nhà" style="color:var(--c-primary)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button><button class="ibtn" aria-label="Chia sẻ"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></svg></button><button class="ibtn" aria-label="Đặt lịch xem"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button></span>
+ </div>
+</article>
+<article class="card lc dim">
+ <div class="lt">
+  <div class="photo" style="width:124px;min-height:112px;align-self:stretch"><svg class="ph" viewBox="0 0 128 108" preserveAspectRatio="xMidYMid slice" style="--a:var(--acc-teal);--b:var(--acc-green)" aria-hidden="true"><rect class="sky" width="128" height="108"/><circle class="sun" cx="104" cy="20" r="9"/><rect class="b3" x="10" y="48" width="40" height="52"/><rect class="b1" x="44" y="22" width="52" height="78"/><rect class="w" x="52" y="34" width="6" height="7" rx="1"/><rect class="w" x="52" y="48" width="6" height="7" rx="1"/><rect class="w" x="52" y="62" width="6" height="7" rx="1"/><rect class="w" x="52" y="76" width="6" height="7" rx="1"/><rect class="w" x="64" y="34" width="6" height="7" rx="1"/><rect class="w" x="64" y="48" width="6" height="7" rx="1"/><rect class="w" x="64" y="62" width="6" height="7" rx="1"/><rect class="w" x="64" y="76" width="6" height="7" rx="1"/><rect class="w" x="76" y="34" width="6" height="7" rx="1"/><rect class="w" x="76" y="48" width="6" height="7" rx="1"/><rect class="w" x="76" y="62" width="6" height="7" rx="1"/><rect class="w" x="76" y="76" width="6" height="7" rx="1"/><rect class="w" x="92" y="52" width="5" height="6" rx="1"/><rect class="w" x="92" y="64" width="5" height="6" rx="1"/><rect class="w" x="92" y="76" width="5" height="6" rx="1"/><rect class="w" x="102" y="52" width="5" height="6" rx="1"/><rect class="w" x="102" y="64" width="5" height="6" rx="1"/><rect class="w" x="102" y="76" width="5" height="6" rx="1"/><rect class="gr" x="0" y="96" width="128" height="12"/></svg>
+   <span class="ov" style="top:6px;right:6px;color:var(--c-good)">★ 91</span>
+   <span class="ov pill p-rented" style="left:6px;bottom:6px;padding:2px 6px">Đã thuê</span></div>
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+   <h2>3PN Sơn Trà Residence</h2>
+   <div class="ad"><svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>An Hải Bắc, Sơn Trà</span></div>
+   <div class="pr"><span class="num">14</span><span class="per">triệu/tháng</span></div>
+   <div class="tg"><span>Hồ bơi</span><span>Gym</span></div>
+  </div>
+ </div>
+ <div class="sg">
+  <div><span class="tile" style="--acc:var(--acc-blue);width:26px;height:26px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.5"/></svg></span><b>3 PN</b><i>Phòng ngủ</i></div>
+  <div><span class="tile" style="--acc:var(--acc-orange);width:26px;height:26px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9h4M4 14h3M9 4v4M14 4v3"/></svg></span><b>98 m²</b><i>Diện tích</i></div>
+  <div><span class="tile" style="--acc:var(--acc-purple);width:26px;height:26px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><b>Sơn Trà</b><i>Khu vực</i></div>
+  <div><span class="tile" style="--acc:var(--acc-teal);width:26px;height:26px"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v5H3zM6 18v2M18 18v2"/></svg></span><b>Cao cấp</b><i>Nội thất</i></div>
+ </div>
+ <div class="lf">
+  <span class="fr muted"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Đã thuê 3 ngày trước</span>
+  <span style="display:flex"><button class="ibtn" aria-label="Gọi chủ nhà" style="color:var(--c-primary)"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button><button class="ibtn" aria-label="Chia sẻ"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></svg></button><button class="ibtn" aria-label="Đặt lịch xem"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button></span>
+ </div>
+</article></div>
+ <div class="foot">Hết danh sách · 4/48 căn</div>
+</div>
+</div>
+<script>
+(function(){var h=document.documentElement;function set(t){h.setAttribute('data-theme',t);h.setAttribute('data-scheme',t);
+document.querySelectorAll('.seg button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.t===t)})}
+window.setTheme=set;document.addEventListener('click',function(e){var b=e.target.closest('.seg button');if(b)set(b.dataset.t)});set('dark')})();
+</script>
+</body></html>

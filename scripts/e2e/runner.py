@@ -11,7 +11,7 @@ _SCENARIO_NO = 0
 LEGACY_FAMILIES = "OLCSERVXZTP"
 CODE_FAMILIES = LEGACY_FAMILIES + "QFK"   # Q = broker-style intake family; K = bot khách thuê; handler takes (sim, code)
 SCENARIO_COUNTS = {"O":9,"L":15,"E":10,"C":10,"S":12,"R":11,
-                   "V":11,"T":9,"P":7,"X":8,"Z":13,"Q":41,"F":9,"K":36}
+                   "V":11,"T":9,"P":7,"X":8,"Z":13,"Q":41,"F":9,"K":39}
 
 
 def load_corpus(path=CORPUS_PATH):
@@ -78,12 +78,13 @@ def main(argv=None):
     results=[]
     selected_lanes = lanes()
     if args.scenario:
-        selected_lanes = [(code, fn) for code, fn in selected_lanes if code == args.scenario]
+        selected_lanes = [(code, fn) for code, fn in selected_lanes if code in args.scenario.split(",")]
     if args.family:
         selected_lanes = [(code, fn) for code, fn in selected_lanes if code[0] == args.family]
     for code, fn in selected_lanes:
         os.environ["E2E_FAMILY"] = code[0]
-        sim=Simulation()
+        import time as _time
+        sim=Simulation(); began=_time.perf_counter()
         try:
             raw = fn(sim, code) if code[0] in CODE_FAMILIES else fn(sim)
             value=dict(raw, status=raw.get("status", "ĐẠT"), family=code[0])
@@ -92,6 +93,7 @@ def main(argv=None):
             if code[0] == "K":
                 from scripts.e2e import renter_support
                 renter_support.restore_env()   # trả lại LISTING_AI / ANTHROPIC_API_KEY sau kịch bản K
+        value["seconds"] = round(_time.perf_counter() - began, 1)
         results.append(value); print(line(value))
     if args.all: print(f"catalogue={len(build_catalogue())} (các họ khác CHƯA DỰNG)")
     report_name = "latest-report.json" if args.all else "single-report.json"

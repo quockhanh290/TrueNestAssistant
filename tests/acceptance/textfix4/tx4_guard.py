@@ -18,6 +18,18 @@ HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@")
 LANG_OPEN = re.compile(r'^\s*"(vi|en|ru|zh|ko)"\s*:\s*\{')
 TOP_DICT = re.compile(r"^([A-Z_][A-Z0-9_]*)\s*(?::[^=]*)?=\s*\{")
 
+# REDFIX S3 (12/11): offer_block_meta's own copy of the Russian plural rule moves into ru_plural.ru_form.
+# This exact 7-line block (one hunk) may disappear from renter_text.py; nothing else is allowed by this list.
+RU_PLURAL_MOVED = (
+    "        mod100, mod10 = count % 100, count % 10",
+    "        if mod10 == 1 and mod100 != 11:",
+    '            noun = "объект"',
+    "        elif mod10 in (2, 3, 4) and mod100 not in (12, 13, 14):",
+    '            noun = "объекта"',
+    "        else:",
+    '            noun = "объектов"',
+)
+
 
 def table_keys():
     tree = ast.parse((HERE / "test_textfix4.py").read_text(encoding="utf-8"))
@@ -64,6 +76,8 @@ def bad_removed_lines(root, ref, rel="renter_text.py"):
         elif hunks and line.startswith("+") and not line.startswith("+++"):
             hunks[-1][2].append(line[1:])
     for start, removed, added in hunks:
+        if tuple(removed) == RU_PLURAL_MOVED:   # the whole 7-line block, as one hunk, nothing else
+            continue
         free = list(added)
         for offset, old in enumerate(removed):
             skel, old_pairs = _skeleton(old)

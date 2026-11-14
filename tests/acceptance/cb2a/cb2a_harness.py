@@ -166,7 +166,8 @@ class World:
         self.PH = renter.PLATFORM_BROKER_ID
         self.clock = Clock()
         for name, mod in list(sys.modules.items()):
-            if (name == "db" or name.startswith("db.")) and hasattr(mod, "_now"):
+            # webapp.api_renter does `from db.core import _now`, so it holds its own copy: patch it too
+            if (name == "db" or name.startswith("db.") or name.endswith("api_renter")) and hasattr(mod, "_now"):
                 mp.setattr(mod, "_now", self.clock.ts)
         import datetime as dt
         from zoneinfo import ZoneInfo

@@ -1,0 +1,46 @@
+# Unit mau: bot khach thue (renter_bot.py) cua mot moi truong. %i = ten moi truong.
+# Bat: systemctl enable --now truenest-renter@prod   (can RENTER_BOT_TOKEN trong env, khac token bot moi gioi;
+# thieu thi renter_bot.main() ghi canh bao va thoat ma 0 => khong bi bat lai, dung nhu thiet ke)
+#
+# Khoa chong chay trung: cong RENTER_LOCK_PORT (renter_bot.py), bind that bai => OSError (ma 1) => on-failure thu lai.
+# renter_bot.py KHONG dung graceful_stop/.bot_stop (da grep): dung SIGTERM cua PTB la du.
+[Unit]
+Description=TrueNest renter bot (%i)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+ConditionPathExists=/etc/truenest/%i.env
+ConditionPathExists=/opt/truenest/app/current/%i/renter_bot.py
+
+[Service]
+Type=simple
+User=truenest
+Group=truenest
+Slice=truenest-%i.slice
+EnvironmentFile=/etc/truenest/%i.env
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+WorkingDirectory=/opt/truenest/app/current/%i
+ExecStart=/opt/truenest/venv/bin/python /opt/truenest/app/current/%i/renter_bot.py
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=30
+
+MemoryMax=500M
+TasksMax=200
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/truenest/%i
+
+[Install]
+WantedBy=multi-user.target

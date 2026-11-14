@@ -123,7 +123,7 @@ async def _outbox_poller(ctx):
 
 async def _expire_duplicate_holds_job(ctx):
     try:
-        # CANXEM 08/11: loose-photo and duplicate questions close after 3 days; each broker is
+        # CANXEM 08/11: loose-photo holds close after 5 days, duplicate questions after 3; each broker is
         # told once, in one message (the rows are deleted/closed here, so no second message).
         told = await asyncio.to_thread(review_queue.expire_due)
         per_broker = {}
@@ -1357,7 +1357,7 @@ _LEAVE_STEP_PREFIXES = (
     "menu:", "cms:", "editcancel:", "tpl:list:",
     "clients:list:", "vw:fbcancel:", "writeview:",
     "postregen:", "postregenok:",
-    "postdesc:", "postdescok:", "descok:",
+    "postdesc:", "postdescok:", "postdescadd:", "descok:",
 )
 
 
@@ -1457,7 +1457,7 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_write.on_post_regenerate(update, ctx)
     elif data.startswith("postdescok:"):
         await feat_write.on_post_use_as_description_confirm(update, ctx)
-    elif data.startswith("postdesc:"):
+    elif data.startswith("postdesc:") or data.startswith("postdescadd:"):
         await feat_write.on_post_use_as_description(update, ctx)
     elif data.startswith("descok:"):
         await feat_listings.on_description_confirm(update, ctx)

@@ -18,3 +18,26 @@ photos/
 renter_token.txt
 scripts/dev/tgtrial/logs/
 .bot_stop
+
+# Vệ sinh repo 13/11: .coord là chỗ làm việc tạm, chỉ md/py/sh theo dõi (chính sách commit 636a492)
+.coord/**
+!.coord/**/
+!.coord/**/*.md
+!.coord/**/*.py
+!.coord/**/*.sh
+# bộ giữ riêng (holdout) không bao giờ vào git
+.coord/**/*holdout*
+.coord/**/*holdout*/
+.wrangler/
+_norm/
+# ảnh chụp mẫu thiết kế trong ui/ nằm trên đĩa, không vào git
+ui/**/*.png
+ui/**/*.jpg
+ui/**/*.jpeg
+# sidecar và bản sao lưu của DB
+*.db-wal
+*.db-shm
+broker_bot.db.bak*
+tests/_tmp_db_guard_*.py
+.coord/reqspecs/
+data/danang_location_catalog_summary.json

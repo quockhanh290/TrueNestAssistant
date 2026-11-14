@@ -1,0 +1,8 @@
+# Moi truong staging: mac dinh TAT, bat khi thu. Tran 1000 MB, uu tien CPU thap hon prod.
+[Unit]
+Description=TrueNest staging
+
+[Slice]
+MemoryHigh=900M
+MemoryMax=1000M
+CPUWeight=50

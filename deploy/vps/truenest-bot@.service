@@ -1,0 +1,56 @@
+# Unit mau: bot moi gioi (bot.py) cua mot moi truong. %i = ten moi truong.
+# Bat: systemctl enable --now truenest-bot@prod
+#
+# GHI CHU TAT EM / KHOA CHONG CHAY TRUNG (doc tu code 13/11):
+#  - bot.py giu mot cong localhost (BOT_LOCK_PORT) suot doi tien trinh; HDH tha khi chet. Neu hai ban
+#    cung chay, ban sau thoat bang SystemExit (ma 1) => voi Restart=on-failure se bi bat lai moi RestartSec
+#    cho den khi ban kia chet. StartLimit duoi day chan vong lap vo tan.
+#  - Tat em: graceful_stop.py thay tep .bot_stop CANH graceful_stop.py (tuc trong thu muc release), dung polling,
+#    cho tac vu noi bo <= 20 s roi thoat ma 0. Ma 0 => on-failure KHONG bat lai, nen systemd khong
+#    cai nhau voi opsctl/deploy: ho ghi tep, cho unit inactive, roi tu `start`.
+#  - PTB tu bat SIGTERM va dung em (stop_running), nen `systemctl stop` cung an toan; TimeoutStopSec=45 > 20+20.
+#  - Tep dung em do BOT_STOP_FILE (env, duoi /var/lib/truenest/<env>, ghi duoc) chi dinh; graceful_stop
+#    xoa duoc no va tu xoa tep cu luc khoi dong. ExecStartPre=+ duoi day chi con la duong lui cho tep env
+#    CU chua co BOT_STOP_FILE (khi do tep nam trong release chi-doc); bo di khi moi env da co bien nay.
+[Unit]
+Description=TrueNest broker bot (%i)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+ConditionPathExists=/etc/truenest/%i.env
+ConditionPathExists=/opt/truenest/app/current/%i/bot.py
+
+[Service]
+Type=simple
+User=truenest
+Group=truenest
+Slice=truenest-%i.slice
+EnvironmentFile=/etc/truenest/%i.env
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+WorkingDirectory=/opt/truenest/app/current/%i
+ExecStartPre=+/bin/rm -f /opt/truenest/app/current/%i/.bot_stop
+ExecStart=/opt/truenest/venv/bin/python /opt/truenest/app/current/%i/bot.py
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=45
+KillSignal=SIGTERM
+
+MemoryMax=1000M
+TasksMax=300
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/truenest/%i
+
+[Install]
+WantedBy=multi-user.target

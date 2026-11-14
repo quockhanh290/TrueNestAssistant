@@ -96,6 +96,15 @@ def test_8_guard_tags_distinct_and_short(lang):
     assert len(set(got)) == len(TAGS) and all(0 < len(x) <= 40 for x in got), (lang, got)   # button labels
 
 
+def _ru_plural_moved():
+    import importlib.util
+    path = pathlib.Path(__file__).resolve().parents[1] / "textfix4" / "tx4_guard.py"
+    spec = importlib.util.spec_from_file_location("tx4_guard_for_rf16_8", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.RU_PLURAL_MOVED
+
+
 def test_8_guard_only_b8_ru_zh_ko_lines_change():
     """The exception covers the ru/zh/ko B8 lines only: no removed line outside them (en/vi B8 and every other key stay)."""
     try:
@@ -119,5 +128,10 @@ def test_8_guard_only_b8_ru_zh_ko_lines_change():
         if lang in ("ru", "zh", "ko"):
             allowed.add(x)
     removed = [x[1:] for x in diff.stdout.splitlines() if x.startswith("-") and not x.startswith("---")]
+    moved = _ru_plural_moved()   # REDFIX S3: the 7-line block that moved into ru_plural.ru_form (one contiguous run)
+    for i in range(len(removed) - len(moved) + 1):
+        if tuple(removed[i:i + len(moved)]) == moved:
+            removed = removed[:i] + removed[i + len(moved):]
+            break
     outside = [x for x in removed if x not in allowed]
     assert outside == [], outside[:5]

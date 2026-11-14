@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="vi" data-theme="dark" data-scheme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chi tiết căn đủ trường - mẫu 19/10</title>
+<!-- Khung = ui/botfather/03-chi-tiet-can.html. Mở với ?theme=dark|light&bare=1 ; thêm &state=bare (căn trống dữ liệu) hoặc &sheet=1 (bảng điểm AI) -->
+<link rel="stylesheet" href="file:///D:/TrueNest/TrueNestAssistant/webapp/static/v2/tokens.css">
+<link rel="stylesheet" href="file:///D:/TrueNest/TrueNestAssistant/webapp/static/v2/app2.css">
+<link rel="stylesheet" href="file:///D:/TrueNest/TrueNestAssistant/ui/botfather/screens.css">
+<link rel="stylesheet" href="file:///D:/TrueNest/TrueNestAssistant/ui/botfather/mock.css">
+<script>
+(function(){var q=new URLSearchParams(location.search),d=document.documentElement;
+d.setAttribute('data-mode',q.get('mode')==='client'?'client':(q.get('state')==='bare'?'bare':'pop'));
+if(q.get('sheet')==='1'||q.get('sheet')==='status')d.setAttribute('data-sheet',q.get('sheet'));})();
+</script>
+<style>
+/* Phông: tokens.css trỏ /static/..., mẫu mở bằng file:/// nên khai lại đường dẫn tuyệt đối */
+@font-face{font-family:'Be Vietnam Pro';font-weight:400;src:url(file:///D:/TrueNest/TrueNestAssistant/webapp/static/v2/fonts/be-vietnam-pro-400-vietnamese.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Be Vietnam Pro';font-weight:400;src:url(file:///D:/TrueNest/TrueNestAssistant/webapp/static/v2/fonts/be-vietnam-pro-400-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+2000-206F,U+20AC}
+@font-face{font-family:'Be Vietnam Pro';font-weight:500;src:url(file:///D:/TrueNest/TrueNestAssistant/webapp/static/v2/fonts/be-vietnam-pro-500-vietnamese.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Be Vietnam Pro';font-weight:500;src:url(file:///D:/TrueNest/TrueNestAssistant/webapp/static/v2/fonts/be-vietnam-pro-500-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+2000-206F,U+20AC}
+@font-face{font-family:'Be Vietnam Pro';font-weight:600;src:url(file:///D:/TrueNest/TrueNestAssistant/webapp/static/v2/fonts/be-vietnam-pro-600-vietnamese.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
+@font-face{font-family:'Be Vietnam Pro';font-weight:600;src:url(file:///D:/TrueNest/TrueNestAssistant/webapp/static/v2/fonts/be-vietnam-pro-600-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+2000-206F,U+20AC}
+@font-face{font-family:'Space Grotesk';font-weight:700;src:url(file:///D:/TrueNest/TrueNestAssistant/webapp/static/v2/fonts/space-grotesk-700-latin.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:500;src:url(file:///D:/TrueNest/TrueNestAssistant/webapp/static/v2/fonts/jetbrains-mono-500-latin.woff2) format('woff2')}
+
+/* Phần thêm so với 03 (chỉ dùng token) */
+html[data-mode="client"] .s-pop,html[data-mode="client"] .tg-top,html[data-mode="client"] .tg-bottom,html[data-mode="client"] .sc-sheet,html[data-mode="client"] .sc-scrim{display:none !important}
+html:not([data-mode="client"]) .s-client,html:not([data-mode="client"]) .cl-bar{display:none !important}
+/* chế độ khách: thẻ broker, dòng quay lại so sánh, thanh đáy vẽ trong trang */
+.cl-broker{display:flex;align-items:center;gap:12px;padding:6px 4px 0}
+.cl-broker b{display:block;font:600 15px/20px var(--f-body)}
+.cl-broker small{display:block;color:var(--c-muted);font:var(--t-quiet)}
+.cl-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--acc-teal) 22%,transparent);color:var(--acc-teal);font:600 17px/1 var(--f-body);flex:none}
+.cl-back{display:block;margin:0 0 4px;color:var(--c-accent);font:500 13px/18px var(--f-body);text-decoration:none}
+.cl-bar{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:var(--app-max);margin:0 auto;display:flex;gap:8px;padding:10px 16px calc(10px + var(--safe-bottom));background:var(--c-bg);border-top:1px solid var(--c-border)}
+.cl-sec,.cl-main{display:flex;align-items:center;justify-content:center;gap:6px;height:48px;border-radius:var(--r-btn);font:600 15px/20px var(--f-body);text-decoration:none}
+.cl-sec{flex:0 0 84px;background:var(--c-surface);color:var(--c-accent)}
+.cl-sec .i{width:18px;height:18px}
+.cl-main{flex:1;background:var(--c-primary);color:var(--c-on-primary)}
+html[data-mode="client"] .tgframe .content{padding-top:12px;padding-bottom:88px}
+html[data-mode="bare"] .s-pop{display:none !important}
+html:not([data-mode="bare"]) .s-bare{display:none !important}
+.tgframe{position:relative}
+
+.row--plain{justify-content:space-between}
+.row--plain .val{margin-left:auto;max-width:60%;text-align:right}
+.row--plain .val.num{font-variant-numeric:tabular-nums}
+.row--plain .lb{flex:1 1 auto;min-width:0}
+.unk{color:var(--c-muted) !important;font-weight:400 !important}
+.spec b.unk{font:400 12px/18px var(--f-body)}
+
+/* Nhãn Điểm AI trên ảnh bìa, góc trên trái */
+.score-tag{position:absolute;left:10px;top:10px;z-index:2;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:0;border-radius:var(--r-pill);background:color-mix(in srgb,var(--c-surface) 88%,transparent);color:var(--c-text);font:600 12px/16px var(--f-body)}
+.score-tag .dot{width:8px;height:8px;border-radius:50%;background:var(--st-open)}
+.score-tag .dot.mid{background:var(--st-soon)}
+.score-tag .dot.low{background:var(--st-urgent)}
+.hero--empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--c-muted);font:var(--t-meta)}
+.hero--empty > .i{position:static}
+
+/* Nhãn trạng thái là nút */
+button.tag{border:0;display:inline-flex;align-items:center;gap:2px;font-family:var(--f-body)}
+button.tag .i{width:14px;height:14px;transform:rotate(90deg)}
+
+.tile[disabled]{opacity:.45}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.hint--urgent{color:var(--st-urgent)}
+/* dải ảnh nhỏ: 5 ảnh, ảnh thứ 5 phủ tối + chữ +N khi còn ảnh */
+.strip{grid-template-columns:repeat(5,minmax(0,1fr))}
+.strip__i.over{position:relative;overflow:hidden}
+.strip__i.over .overlay{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--c-bg) 62%,transparent);color:var(--c-text);font:700 16px/20px var(--f-num)}
+.chipline .tagc .i{width:14px;height:14px;margin-right:5px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.s-bare .specs{margin-bottom:48px}
+
+/* Mục gập trong Thông tin thêm */
+details.fold > summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding-right:16px}
+details.fold > summary::-webkit-details-marker{display:none}
+.fold .cnt{display:inline-flex;align-items:center;gap:4px;color:var(--c-muted);font:var(--t-quiet);padding-top:14px}
+.fold .cnt .i{width:16px;height:16px;transform:rotate(90deg)}
+details.fold[open] .cnt .i{transform:rotate(-90deg)}
+
+/* Mô tả */
+.clamp{margin:0;padding:12px 16px 4px;font:var(--t-body);display:-webkit-box;-webkit-line-clamp:4;line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.clamp.open{display:block}
+.more{margin:0;padding:6px 16px 12px;border:0;background:none;color:var(--c-accent);font:500 14px/20px var(--f-body);text-align:left;display:block}
+
+/* Ghi chú riêng */
+.private{display:flex;align-items:center;gap:6px;padding:12px 16px 0;color:var(--c-warn);font:600 12px/16px var(--f-body)}
+.private svg{width:14px;height:14px}
+.private + p{margin:0;padding:4px 16px 14px;font:var(--t-body)}
+.group--private{background:var(--c-warn-soft);box-shadow:inset 0 0 0 1px var(--c-warn-line)}
+
+/* Tooltip cạnh ô Tầng (ảnh bare) */
+.spec{position:relative}
+.tip{position:absolute;z-index:5;top:calc(100% + 10px);/* nằm trong chỗ chừa sẵn dưới lưới, không che dòng nào */left:50%;transform:translateX(-50%);width:232px;padding:10px 12px;border-radius:var(--r-card);background:var(--c-text);color:var(--c-bg);font:500 13px/18px var(--f-body);box-shadow:var(--sh-sheet)}
+.tip::before{content:"";position:absolute;top:-12px;left:50%;margin-left:-6px;border:6px solid transparent;border-bottom-color:var(--c-text)}
+.spec--hint{box-shadow:inset 0 0 0 1.5px var(--c-accent)}
+
+/* Bảng điểm AI (bottom sheet, chỉ minh hoạ trạng thái mở) */
+.sc-scrim,.sc-sheet{display:none}
+html[data-sheet] .sc-scrim{display:block;position:fixed;inset:0;background:var(--c-scrim);z-index:100}
+html[data-sheet="1"] #sc-score,html[data-sheet="status"] #sc-status{display:block;position:fixed;left:0;right:0;bottom:0;z-index:101;max-height:92vh;max-width:var(--app-max);margin:0 auto;overflow:auto;background:var(--c-surface);border-radius:16px 16px 0 0;box-shadow:var(--sh-sheet);padding:8px 16px 20px}
+.st-list{background:var(--c-surface-thumb-quiet);border-radius:var(--r-card);overflow:hidden}
+.st-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 14px;border:0;border-top:1px solid var(--c-border);background:none;color:var(--c-text);text-align:left;font:var(--t-body)}
+.st-row:first-child{border-top:0}
+.st-row b{display:block;font:600 15px/20px var(--f-body)}
+.st-row small{display:block;color:var(--c-muted);font:var(--t-quiet)}
+.st-row > .i{width:22px;height:22px;flex:none;color:var(--c-accent)}
+.st-row .sdot{width:12px;height:12px;border-radius:50%;flex:none;margin:0 5px}
+.st-row--bad,.st-row--bad > .i{color:var(--c-bad)}
+.sc-grab{width:36px;height:4px;border-radius:2px;background:var(--c-muted);opacity:.5;margin:0 auto 10px}
+.sc-sheet h3{margin:0 0 2px;font:var(--t-title)}
+.sc-sheet .sub2{margin:0 0 10px;color:var(--c-muted);font:var(--t-quiet)}
+.sc-h{margin:12px 0 6px;font:600 12px/16px var(--f-body);letter-spacing:.03em;text-transform:uppercase;color:var(--c-section-title)}
+.sc-miss{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:var(--r-card);background:var(--c-warn-soft);margin-bottom:6px}
+.sc-miss b{display:block;font:600 14px/20px var(--f-body)}
+.sc-miss small{display:block;color:var(--c-muted);font:var(--t-quiet)}
+.sc-miss .pt{margin-left:auto;white-space:nowrap;color:var(--c-warn);font:700 15px/20px var(--f-num);font-variant-numeric:tabular-nums}
+.sc-done{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}
+.sc-done div{display:flex;align-items:center;gap:6px;min-height:28px;font:var(--t-quiet);font-size:12.5px;line-height:16px}
+.sc-done .i{width:14px;height:14px;color:var(--c-good);flex:none}
+.sc-done span{flex:1;min-width:0}
+.sc-done em{font-style:normal;color:var(--c-muted);font:500 12px/16px var(--f-mono);font-variant-numeric:tabular-nums}
+.sc-total{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--c-border);font:600 15px/20px var(--f-body)}
+.sc-total .num{font:700 20px/24px var(--f-num);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-chev-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c0-3.2 2.7-5.5 6-5.5s6 2.3 6 5.5"/><path d="M16 5.6a3.2 3.2 0 010 5.8M18 14.3c1.8.7 3 2.4 3 5.2"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol><symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol><symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13.5" r="3.5"/><path d="M8.5 7L10 4h4l1.5 3"/></symbol><symbol id="i-bed" viewBox="0 0 24 24"><path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 00-3-3h-7v5"/></symbol><symbol id="i-bath" viewBox="0 0 24 24"><path d="M4 12h16v3a4 4 0 01-4 4H8a4 4 0 01-4-4zM6 12V6a2 2 0 014 0M7 19l-1 2M17 19l1 2"/></symbol><symbol id="i-area" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 9h5M9 4v5M15 20v-5h5"/></symbol><symbol id="i-sofa" viewBox="0 0 24 24"><path d="M5 11V8a2 2 0 012-2h10a2 2 0 012 2v3M3 13a2 2 0 014 0v2h10v-2a2 2 0 014 0v4H3zM6 17v2M18 17v2"/></symbol><symbol id="i-floor" viewBox="0 0 24 24"><path d="M4 20h16M6 20V9l6-5 6 5v11M10 20v-5h4v5"/></symbol><symbol id="i-paw" viewBox="0 0 24 24"><circle cx="7" cy="10" r="1.6"/><circle cx="11" cy="6.5" r="1.6"/><circle cx="15.5" cy="7" r="1.6"/><circle cx="18" cy="11.5" r="1.6"/><path d="M8 17c0-3 2.5-5 4.5-5s4.5 2 4.5 5c0 2-2 2.5-4.5 2.5S8 19 8 17z"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol><symbol id="i-trash"viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+<!-- icon tiện ích: wifi lấy từ ui2.js ICON, còn lại vẽ cùng kiểu nét -->
+<symbol id="a-wifi" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><path d="M12 20h.01"/></symbol>
+<symbol id="a-pool" viewBox="0 0 24 24"><path d="M3 18c1.5 0 1.5 1 3 1s1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1M8 15V6a2 2 0 014 0M14 15V6a2 2 0 014 0M8 10h6"/></symbol>
+<symbol id="a-gym" viewBox="0 0 24 24"><path d="M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"/></symbol>
+<symbol id="a-lift" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9.5 9L12 6.5 14.5 9M9.5 15L12 17.5 14.5 15"/></symbol>
+<symbol id="a-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.5 8-8 9-4.5-1-8-4.5-8-9V6z"/></symbol>
+<symbol id="a-park" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M10 16V8h3a2 2 0 010 4h-3"/></symbol>
+<symbol id="a-wash" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 6.5h.01M11 6.5h.01"/></symbol>
+<symbol id="a-ac" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="8" rx="2"/><path d="M7 17c0 1.5-1 1.5-1 3M12 17c0 1.5-1 1.5-1 3M17 17c0 1.5-1 1.5-1 3"/></symbol>
+<symbol id="a-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/></symbol></defs></svg>
+<div class="mock-wrap">
+<div class="mock-bar" id="mockbar"></div>
+<div class="tgframe">
+<div class="tg-top"><span class="tg-top__btn"><svg class="i" width="26" height="26" aria-hidden="true"><use href="#i-chev-left"/></svg></span><div class="tg-top__mid"><span>TrueNest</span><small>Telegram vẽ · BackButton</small></div><span class="tg-top__btn"><svg class="i" width="22" height="22" aria-hidden="true"><use href="#i-dots"/></svg></span></div>
+<main class="app">
+<div class="content has-bottom">
+
+<!-- ================= TRẠNG THÁI ĐẦY ĐỦ DỮ LIỆU ================= -->
+<div data-v="data" class="s-pop">
+
+<!-- Ảnh bìa: nhãn Điểm AI trái, bộ đếm ảnh phải -->
+<div class="hero"><span class="ph"><i style="left:8%;height:34%"></i><i style="left:34%;height:52%"></i><i style="left:60%;height:40%"></i></span><button class="score-tag" type="button"><span class="dot"></span><span>Điểm AI <span class="num">98</span></span></button><span class="pcount pcount--lg"><svg class="i" width="14" height="14" aria-hidden="true"><use href="#i-camera"/></svg><span class="num">1/8</span></span><span class="dots"><i class="on"></i><i></i><i></i><i></i></span></div>
+<div class="strip"><span class="strip__i on"><span class="ph"><i style="left:10%;height:30%"></i><i style="left:50%;height:44%"></i></span></span><span class="strip__i"><span class="ph"><i style="left:16%;height:37%"></i><i style="left:45%;height:40%"></i></span></span><span class="strip__i"><span class="ph"><i style="left:22%;height:44%"></i><i style="left:40%;height:36%"></i></span></span><span class="strip__i"><span class="ph"><i style="left:28%;height:51%"></i><i style="left:35%;height:32%"></i></span></span><span class="strip__i over"><span class="ph"><i style="left:12%;height:41%"></i><i style="left:48%;height:35%"></i></span><span class="overlay num">+3</span></span></div>
+
+<div class="info"><h2 class="name-xl" style="font-size:22px;line-height:28px">2PN TrueNest Riverside (mẫu)</h2></div>
+
+<!-- Giá + Cập nhật + nhãn trạng thái (nút, bấm mở bảng đổi trạng thái; chỉ hiện một lần) -->
+<div class="group "><div class="pricebox"><div><div class="price-lg">15,5 tr/tháng</div><span class="hint">Xác nhận hôm nay</span></div><button class="tag tag--open" type="button">Còn trống<svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button></div></div>
+
+<div class="tiles"><button class="tile" type="button"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-phone"/></svg><span>Gọi</span></button><a class="tile" href="#"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-edit"/></svg><span>Sửa</span></a><a class="tile" href="#"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-doc"/></svg><span>Bài đăng</span></a></div>
+
+<!-- Lưới 6 ô: 4 cố định + 2 theo loại (căn hộ: Tầng, Thú cưng) -->
+<div class="specs"><div class="spec"><span class="spec__ic" data-t="blue"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-bed"/></svg></span><small>Phòng ngủ</small><b class="num">2PN</b></div><div class="spec"><span class="spec__ic" data-t="teal"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-bath"/></svg></span><small>Phòng tắm</small><b class="num">2</b></div><div class="spec"><span class="spec__ic" data-t="green"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-area"/></svg></span><small>Diện tích</small><b class="num">72 m²</b></div><div class="spec"><span class="spec__ic" data-t="purple"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-sofa"/></svg></span><small>Nội thất</small><b class="num">Đầy đủ</b></div><div class="spec"><span class="spec__ic" data-t="orange"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-floor"/></svg></span><small>Tầng</small><b class="num">12</b></div><div class="spec"><span class="spec__ic" data-t="red"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-paw"/></svg></span><small>Thú cưng</small><b class="num">Được</b></div></div>
+
+<div class="group "><a class="row " href="#"><span class="ic" data-t="green"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-users"/></svg></span><div class="lb">Khách hợp với căn này</div><span class="val">3</span><span class="chev"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg></span></a></div>
+
+<div class="fgroup"><span class="sec">Tiện ích</span><div class="group "><div class="chipline"><span class="tagc"><svg class="i"><use href="#a-wifi"/></svg>Wifi</span><span class="tagc"><svg class="i"><use href="#a-pool"/></svg>Hồ bơi</span><span class="tagc"><svg class="i"><use href="#a-gym"/></svg>Gym</span><span class="tagc"><svg class="i"><use href="#a-lift"/></svg>Thang máy</span><span class="tagc"><svg class="i"><use href="#a-shield"/></svg>Bảo vệ 24/7</span><span class="tagc"><svg class="i"><use href="#a-park"/></svg>Chỗ đậu xe</span><span class="tagc"><svg class="i"><use href="#a-wash"/></svg>Máy giặt riêng</span><span class="tagc"><svg class="i"><use href="#a-ac"/></svg>Điều hoà</span></div></div></div>
+<div class="fgroup"><span class="sec">Điểm nổi bật</span><div class="group "><div class="chipline"><span class="tagc">Trống ngay đầu tháng 11</span><span class="tagc">View sông Hàn</span><span class="tagc">Nội thất mới 100%</span><span class="tagc">Cho nuôi thú cưng</span></div></div></div>
+
+<!-- THÔNG TIN THÊM: Vị trí + Điều kiện thuê mở; Chi phí + Liên hệ gập -->
+<div class="fgroup"><span class="sec">Thông tin thêm</span><div class="group ">
+<div class="sub sub--first"><b>Vị trí</b></div>
+<div class="row row--plain"><div class="lb">Địa chỉ</div><span class="val">Đường Trần Hưng Đạo (mẫu)</span></div>
+<div class="row row--plain"><div class="lb">Khu vực</div><span class="val">An Hải Bắc</span></div>
+<div class="row row--plain"><div class="lb">Toà nhà</div><span class="val">TrueNest Riverside (mẫu)</span></div>
+<div class="row row--plain"><div class="lb">Căn số</div><span class="val num">B1208</span></div>
+<div class="row row--plain"><div class="lb">Loại hình</div><span class="val">Căn hộ</span></div>
+<div class="row row--plain"><div class="lb">Hướng ban công</div><span class="val">Đông Nam</span></div>
+<div class="row row--plain"><div class="lb">View</div><span class="val">Sông Hàn và cầu Rồng</span></div>
+<div class="sub"><b>Điều kiện thuê</b></div>
+<div class="row row--plain"><div class="lb">Giá thuê</div><span class="val num">15.500.000đ/tháng</span></div>
+<div class="row row--plain"><div class="lb">Có thể vào ở từ</div><span class="val num">01/11/2026</span></div>
+<div class="row row--plain"><div class="lb">Tiền cọc</div><span class="val num">2 tháng</span></div>
+<div class="row row--plain"><div class="lb">Thuê tối thiểu</div><span class="val num">6 tháng</span></div>
+<details class="fold"><summary class="sub"><b>Chi phí hằng tháng</b><span class="cnt"><span class="num">3</span> dòng<svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></span></summary>
+<div class="row row--plain"><div class="lb">Điện</div><span class="val num">3.500đ/kWh</span></div>
+<div class="row row--plain"><div class="lb">Nước</div><span class="val num">15.000đ/m³</span></div>
+<div class="row row--plain"><div class="lb">Phí quản lý</div><span class="val num">450.000đ/tháng</span></div></details>
+<details class="fold"><summary class="sub"><b>Liên hệ và khách</b><span class="cnt"><span class="num">1</span> dòng<svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></span></summary>
+<div class="row row--plain"><div class="lb">Khách đặt xem qua trang chia sẻ</div><span class="val">Chưa có</span></div></details>
+</div></div>
+
+<div class="fgroup"><span class="sec">Mô tả</span><div class="group "><p class="clamp" id="desc">Căn 2 phòng ngủ tầng 12, ban công hướng Đông Nam nhìn sông Hàn và cầu Rồng. Nội thất mới 100%, bếp đủ đồ, máy giặt riêng. Toà có hồ bơi, gym, bảo vệ 24/7, chỗ đậu xe máy miễn phí.</p><button class="more" type="button" id="more">Xem thêm</button></div></div>
+
+<div class="fgroup"><span class="sec">Ghi chú riêng</span><div class="group group--private"><div class="private"><svg class="i" aria-hidden="true"><use href="#i-lock"/></svg>Chỉ môi giới thấy, khách không thấy</div><p>Chủ nhà dễ tính, cho giảm 500k nếu thuê 1 năm</p></div></div>
+
+</div>
+
+<!-- ================= TRẠNG THÁI CĂN TRỐNG DỮ LIỆU (chỉ tiêu đề + giá, loại căn hộ) ================= -->
+<div data-v="data" class="s-bare">
+
+<div class="hero hero--empty"><button class="score-tag" type="button"><span class="dot low"></span><span>Điểm AI <span class="num">12</span></span></button><svg class="i" width="48" height="48" aria-hidden="true"><use href="#i-camera"/></svg><span>Chưa có ảnh</span></div>
+
+<div class="info"><h2 class="name-xl" style="font-size:22px;line-height:28px">2PN TrueNest Riverside (mẫu)</h2></div>
+<div class="group "><div class="pricebox"><div><div class="price-lg">15,5 tr/tháng</div><span class="hint hint--urgent">Chưa xác nhận 20 ngày</span></div><button class="tag tag--open" type="button">Còn trống<svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button></div></div>
+
+<div class="tiles"><button class="tile" type="button" disabled><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-phone"/></svg><span>Gọi</span></button><a class="tile" href="#"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-edit"/></svg><span>Sửa</span></a><a class="tile" href="#"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-doc"/></svg><span>Bài đăng</span></a></div>
+
+<div class="specs"><div class="spec"><span class="spec__ic" data-t="blue"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-bed"/></svg></span><small>Phòng ngủ</small><b class="unk">Không xác định</b></div><div class="spec"><span class="spec__ic" data-t="teal"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-bath"/></svg></span><small>Phòng tắm</small><b class="unk">Không xác định</b></div><div class="spec"><span class="spec__ic" data-t="green"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-area"/></svg></span><small>Diện tích</small><b class="unk">Không xác định</b></div><div class="spec"><span class="spec__ic" data-t="purple"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-sofa"/></svg></span><small>Nội thất</small><b class="unk">Không xác định</b></div><div class="spec spec--hint"><span class="spec__ic" data-t="orange"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-floor"/></svg></span><small>Tầng</small><b class="unk">Không xác định</b><div class="tip" role="tooltip">Thêm Số tầng để tăng điểm chất lượng tin (+4 điểm)</div></div><div class="spec"><span class="spec__ic" data-t="red"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-paw"/></svg></span><small>Thú cưng</small><b class="unk">Không xác định</b></div></div>
+
+<div class="group "><a class="row " href="#"><span class="ic" data-t="green"><svg class="i" width="24" height="24" aria-hidden="true"><use href="#i-users"/></svg></span><div class="lb">Khách hợp với căn này</div><span class="val">0</span><span class="chev"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-chev"/></svg></span></a></div>
+
+<div class="fgroup"><span class="sec">Tiện ích</span><div class="group "><div class="row row--plain"><div class="lb">Tiện ích</div><span class="val unk">Không xác định</span></div></div></div>
+<div class="fgroup"><span class="sec">Điểm nổi bật</span><div class="group "><div class="row row--plain"><div class="lb">Điểm nổi bật</div><span class="val unk">Không xác định</span></div></div></div>
+
+<div class="fgroup"><span class="sec">Thông tin thêm</span><div class="group ">
+<div class="sub sub--first"><b>Vị trí</b></div>
+<div class="row row--plain"><div class="lb">Khu vực</div><span class="val unk">Không xác định</span></div>
+<div class="row row--plain"><div class="lb">Toà nhà</div><span class="val unk">Không xác định</span></div>
+<div class="row row--plain"><div class="lb">Căn số</div><span class="val unk">Không xác định</span></div>
+<div class="row row--plain"><div class="lb">Loại hình</div><span class="val">Căn hộ</span></div>
+<div class="row row--plain"><div class="lb">Hướng ban công</div><span class="val unk">Không xác định</span></div>
+<div class="row row--plain"><div class="lb">View</div><span class="val unk">Không xác định</span></div>
+<div class="sub"><b>Điều kiện thuê</b></div>
+<div class="row row--plain"><div class="lb">Giá thuê</div><span class="val num">15.500.000đ/tháng</span></div>
+<div class="row row--plain"><div class="lb">Có thể vào ở từ</div><span class="val unk">Không xác định</span></div>
+<div class="row row--plain"><div class="lb">Tiền cọc</div><span class="val unk">Không xác định</span></div>
+<div class="row row--plain"><div class="lb">Thuê tối thiểu</div><span class="val unk">Không xác định</span></div>
+<details class="fold"><summary class="sub"><b>Chi phí hằng tháng</b><span class="cnt"><span class="num">3</span> dòng<svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></span></summary>
+<div class="row row--plain"><div class="lb">Điện</div><span class="val unk">Không xác định</span></div>
+<div class="row row--plain"><div class="lb">Nước</div><span class="val unk">Không xác định</span></div>
+<div class="row row--plain"><div class="lb">Phí quản lý</div><span class="val unk">Không xác định</span></div></details>
+<details class="fold"><summary class="sub"><b>Liên hệ và khách</b><span class="cnt"><span class="num">1</span> dòng<svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></span></summary>
+<div class="row row--plain"><div class="lb">Khách đặt xem qua trang chia sẻ</div><span class="val">Chưa có</span></div></details>
+</div></div>
+
+<div class="fgroup"><span class="sec">Mô tả</span><div class="group "><div class="row row--plain"><div class="lb">Mô tả</div><span class="val unk">Không xác định</span></div></div></div>
+<!-- Ghi chú riêng không tính điểm: trống thì ẩn -->
+
+</div>
+
+<!-- ================= CHẾ ĐỘ KHÁCH (?mode=client): trang chia sẻ /s/, mở ngoài Telegram ================= -->
+<div data-v="data" class="s-client">
+
+<div class="cl-broker"><span class="cl-av">K</span><div><b>Kevin Do</b><small>Môi giới TrueNest</small></div></div>
+
+<div class="hero"><span class="ph"><i style="left:8%;height:34%"></i><i style="left:34%;height:52%"></i><i style="left:60%;height:40%"></i></span><span class="pcount pcount--lg"><svg class="i" width="14" height="14" aria-hidden="true"><use href="#i-camera"/></svg><span class="num">1/8</span></span><span class="dots"><i class="on"></i><i></i><i></i><i></i></span></div>
+<div class="strip"><span class="strip__i on"><span class="ph"><i style="left:10%;height:30%"></i><i style="left:50%;height:44%"></i></span></span><span class="strip__i"><span class="ph"><i style="left:16%;height:37%"></i><i style="left:45%;height:40%"></i></span></span><span class="strip__i"><span class="ph"><i style="left:22%;height:44%"></i><i style="left:40%;height:36%"></i></span></span><span class="strip__i"><span class="ph"><i style="left:28%;height:51%"></i><i style="left:35%;height:32%"></i></span></span><span class="strip__i over"><span class="ph"><i style="left:12%;height:41%"></i><i style="left:48%;height:35%"></i></span><span class="overlay num">+3</span></span></div>
+
+<div class="info"><a class="cl-back" href="#">‹ Căn <span class="num">1/3</span> · Xem so sánh</a><h2 class="name-xl" style="font-size:22px;line-height:28px">2PN TrueNest Riverside (mẫu)</h2></div>
+
+<div class="group "><div class="pricebox"><div><div class="price-lg">15,5 tr/tháng</div></div></div></div>
+
+<div class="specs"><div class="spec"><span class="spec__ic" data-t="blue"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-bed"/></svg></span><small>Phòng ngủ</small><b class="num">2PN</b></div><div class="spec"><span class="spec__ic" data-t="teal"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-bath"/></svg></span><small>Phòng tắm</small><b class="num">2</b></div><div class="spec"><span class="spec__ic" data-t="green"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-area"/></svg></span><small>Diện tích</small><b class="num">72 m²</b></div><div class="spec"><span class="spec__ic" data-t="purple"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-sofa"/></svg></span><small>Nội thất</small><b class="num">Đầy đủ</b></div><div class="spec"><span class="spec__ic" data-t="orange"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-floor"/></svg></span><small>Tầng</small><b class="num">12</b></div><div class="spec"><span class="spec__ic" data-t="red"><svg class="i" width="18" height="18" aria-hidden="true"><use href="#i-paw"/></svg></span><small>Thú cưng</small><b class="num">Được</b></div></div>
+
+<div class="fgroup"><span class="sec">Tiện ích</span><div class="group "><div class="chipline"><span class="tagc"><svg class="i"><use href="#a-wifi"/></svg>Wifi</span><span class="tagc"><svg class="i"><use href="#a-pool"/></svg>Hồ bơi</span><span class="tagc"><svg class="i"><use href="#a-gym"/></svg>Gym</span><span class="tagc"><svg class="i"><use href="#a-lift"/></svg>Thang máy</span><span class="tagc"><svg class="i"><use href="#a-shield"/></svg>Bảo vệ 24/7</span><span class="tagc"><svg class="i"><use href="#a-park"/></svg>Chỗ đậu xe</span><span class="tagc"><svg class="i"><use href="#a-wash"/></svg>Máy giặt riêng</span><span class="tagc"><svg class="i"><use href="#a-ac"/></svg>Điều hoà</span></div></div></div>
+<div class="fgroup"><span class="sec">Điểm nổi bật</span><div class="group "><div class="chipline"><span class="tagc">Trống ngay đầu tháng 11</span><span class="tagc">View sông Hàn</span><span class="tagc">Nội thất mới 100%</span><span class="tagc">Cho nuôi thú cưng</span></div></div></div>
+
+<div class="fgroup"><span class="sec">Thông tin thêm</span><div class="group ">
+<div class="sub sub--first"><b>Vị trí</b></div>
+<div class="row row--plain"><div class="lb">Khu vực</div><span class="val">An Hải Bắc</span></div>
+<div class="row row--plain"><div class="lb">Toà nhà</div><span class="val">TrueNest Riverside (mẫu)</span></div>
+<div class="row row--plain"><div class="lb">Loại hình</div><span class="val">Căn hộ</span></div>
+<div class="row row--plain"><div class="lb">Hướng ban công</div><span class="val">Đông Nam</span></div>
+<div class="row row--plain"><div class="lb">View</div><span class="val">Sông Hàn và cầu Rồng</span></div>
+<div class="sub"><b>Điều kiện thuê</b></div>
+<div class="row row--plain"><div class="lb">Giá thuê</div><span class="val num">15.500.000đ/tháng</span></div>
+<div class="row row--plain"><div class="lb">Có thể vào ở từ</div><span class="val num">01/11/2026</span></div>
+<div class="row row--plain"><div class="lb">Tiền cọc</div><span class="val num">2 tháng</span></div>
+<div class="row row--plain"><div class="lb">Thuê tối thiểu</div><span class="val num">6 tháng</span></div>
+<div class="sub"><b>Chi phí hằng tháng</b></div>
+<div class="row row--plain"><div class="lb">Điện</div><span class="val num">3.500đ/kWh</span></div>
+<div class="row row--plain"><div class="lb">Nước</div><span class="val num">15.000đ/m³</span></div>
+<div class="row row--plain"><div class="lb">Phí quản lý</div><span class="val num">450.000đ/tháng</span></div>
+</div></div>
+
+<div class="fgroup"><span class="sec">Mô tả</span><div class="group "><p class="clamp" id="desc2">Căn 2 phòng ngủ tầng 12, ban công hướng Đông Nam nhìn sông Hàn và cầu Rồng. Nội thất mới 100%, bếp đủ đồ, máy giặt riêng. Toà có hồ bơi, gym, bảo vệ 24/7, chỗ đậu xe máy miễn phí.</p><button class="more" type="button">Xem thêm</button></div></div>
+
+</div>
+
+<div class="cl-bar"><a class="cl-sec" href="#"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>Gọi</a><a class="cl-sec" href="#"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Zalo</a><a class="cl-main" href="#">Đặt lịch xem</a></div>
+
+</div>
+</main>
+<div class="tg-bottom" data-v="data"><span class="tg-bottom__tag">Telegram vẽ: SecondaryButton + MainButton</span><span class="tg-btn tg-btn--secondary">Đặt lịch xem</span><span class="tg-btn">Gửi cho khách</span></div>
+
+<!-- Bảng "Vì sao 98/100": mở khi bấm nhãn Điểm AI (điểm theo schema.py: COMMON_SCHEMA + apartment) -->
+<div class="sc-scrim"></div>
+<div class="sc-sheet" id="sc-status" role="dialog" aria-label="Trạng thái tin">
+<div class="sc-grab"></div>
+<h3>Trạng thái tin</h3>
+<p class="sub2">Hiện tại: Còn trống, xác nhận hôm nay</p>
+<div class="st-list">
+<button class="st-row" type="button"><svg class="i"><use href="#i-refresh"/></svg><span><b>Xác nhận còn trống</b><small>Đặt lại ngày xác nhận về hôm nay</small></span></button>
+<button class="st-row" type="button"><i class="sdot" style="background:var(--st-rented)"></i><span><b>Đã thuê</b></span></button>
+<button class="st-row" type="button"><i class="sdot" style="background:var(--st-soon)"></i><span><b>Sắp trống</b></span></button>
+<button class="st-row" type="button"><i class="sdot" style="background:var(--c-muted)"></i><span><b>Tạm ẩn</b><small>Không gửi cho khách, vẫn giữ trong danh sách</small></span></button>
+<button class="st-row st-row--bad" type="button"><svg class="i"><use href="#i-trash"/></svg><span><b>Xoá tin</b><small>Không hoàn tác được, sẽ hỏi lại</small></span></button>
+</div>
+</div>
+<div class="sc-sheet" id="sc-score" role="dialog" aria-label="Vì sao 98/100">
+<div class="sc-grab"></div>
+<h3>Vì sao <span class="num">98/100</span></h3>
+<p class="sub2">Điểm chất lượng tin cho căn hộ: 75 điểm chung + 25 điểm theo loại nhà</p>
+<div class="sc-h">Còn thiếu</div>
+<div class="sc-miss"><div><b>Tiện ích</b><small>Mỗi tiện ích 0,5 điểm, cần 10 tiện ích để đủ 5 (đang có 8)</small></div><span class="pt">4/5</span></div>
+<div class="sc-miss"><div><b>Điểm nổi bật</b><small>Mỗi điểm nổi bật 0,5 điểm, cần 6 mục để đủ 3 (đang có 4)</small></div><span class="pt">2/3</span></div>
+<div class="sc-h">Đã đủ · 23 mục, 92 điểm</div>
+<div class="sc-done">
+<div><svg class="i"><use href="#i-check"/></svg><span>Giá thuê</span><em>8/8</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Ảnh (từ 3)</span><em>7/7</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Số phòng ngủ</span><em>7/7</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Tên tòa nhà</span><em>7/7</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Diện tích</span><em>6/6</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Khu vực</span><em>6/6</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Ngày trống</span><em>5/5</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Loại hình</span><em>4/4</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Số WC</span><em>4/4</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>SĐT liên hệ</span><em>4/4</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Số căn</span><em>4/4</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Số tầng</span><em>4/4</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Phí quản lý</span><em>4/4</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Phường</span><em>3/3</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Nội thất</span><em>3/3</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Hướng ban công</span><em>3/3</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>View</span><em>3/3</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Chính sách pet</span><em>2/2</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Hợp đồng tối thiểu</span><em>2/2</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Đặt cọc</span><em>2/2</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Mô tả chi tiết</span><em>2/2</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Giá điện</span><em>1/1</em></div>
+<div><svg class="i"><use href="#i-check"/></svg><span>Giá nước</span><em>1/1</em></div>
+</div>
+<div class="sc-total"><span>Tổng: 92 + 4 + 2</span><span class="num">98/100</span></div>
+</div>
+</div>
+</div>
+<script src="file:///D:/TrueNest/TrueNestAssistant/ui/botfather/mock.js"></script>
+<script>
+(function(){var m=document.getElementById('more'),d=document.getElementById('desc');
+if(m&&d)m.addEventListener('click',function(){var o=d.classList.toggle('open');m.textContent=o?'Thu gọn':'Xem thêm';});})();
+</script>
+</body>
+</html>
