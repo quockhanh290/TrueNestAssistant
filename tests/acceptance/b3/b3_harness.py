@@ -50,7 +50,7 @@ def buttons(out):
 
 
 def stale_answers(sess):
-    import renter_text
+    from renter import renter_text
     words = {renter_text.get("stale", lang) for lang in ("vi", "en")}
     return [a for a in sess.tapper.answers if a.get("text") in words]
 
@@ -58,7 +58,7 @@ def stale_answers(sess):
 def with_note(app, rw, note=NOTE):
     """Verdict 'liked' on the first home, then the bot note flow saves ``note``.
     Returns (world, session, renter, request tail, home key)."""
-    import renter_text
+    from renter import renter_text
     s = booked_two(app, rw)
     sess = Session(app, rw, s)
     sess.open_ask()

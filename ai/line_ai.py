@@ -70,14 +70,14 @@ def classify(units, *, timeout=TIMEOUT):
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
         return None
-    import ai_budget
+    from ai import ai_budget
     ticket = ai_budget.reserve("line_ai")
     if ticket is None:
         return None
     started = time.monotonic()
     input_tokens = output_tokens = 0
     try:
-        system = (Path(__file__).with_name("data") / "line_keep_prompt.txt").read_text(encoding="utf-8")
+        system = (Path(__file__).resolve().parent.parent.joinpath("data") / "line_keep_prompt.txt").read_text(encoding="utf-8")
         body = json.dumps({
             "model": MODEL,
             "max_tokens": MAX_TOKENS,

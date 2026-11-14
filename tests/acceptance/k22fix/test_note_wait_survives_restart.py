@@ -1,5 +1,5 @@
 """K22FIX: the 'waiting for the note' state is stored in the DB, so a bot restart does not lose the note."""
-import renter_debrief as rd
+from renter import renter_debrief as rd
 
 WAIT = {"rid": "rq_abc", "home": "h1", "ask_id": 77, "until": 1000.0}
 

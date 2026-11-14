@@ -120,7 +120,7 @@ def test_no_key_and_use_ai_false_send_nothing(world, monkeypatch):
 
 def test_keeper_budget_blocked_falls_back_without_sending(world, monkeypatch):
     """Over the AI cap the keeper never sends; the rule layer answers (spec 2.6)."""
-    import ai_budget
+    from ai import ai_budget
     real = ai_budget.reserve
     monkeypatch.setattr(ai_budget, "reserve", lambda module, **kw: None if module == "line_ai" else real(module, **kw))
     install(world)

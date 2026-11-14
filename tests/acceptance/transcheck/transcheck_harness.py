@@ -20,7 +20,7 @@ import transfix_harness as T  # noqa: E402
 import slang_harness as S  # noqa: E402
 from transfix_harness import Harness, set_vn_clock, setup_broker, _Resp  # noqa: E402,F401
 
-import translate  # noqa: E402
+from ai import translate  # noqa: E402
 
 REAL = json.loads((_HERE / "real_answers.json").read_text(encoding="utf-8"))["answers"]
 

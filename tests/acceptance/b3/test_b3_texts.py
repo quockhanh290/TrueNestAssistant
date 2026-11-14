@@ -1,5 +1,5 @@
 """B3 spec section 5: the new keys exist in all five languages, reach the web page texts, and are real translations."""
-import renter_text
+from renter import renter_text
 
 KEYS = ("debrief_note_current", "debrief_note_clear", "debrief_note_clear_ask", "debrief_note_clear_yes",
         "debrief_note_clear_no", "debrief_note_cleared", "debrief_note_kept")

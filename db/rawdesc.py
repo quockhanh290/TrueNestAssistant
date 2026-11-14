@@ -997,7 +997,7 @@ def _keep_info_lines(raw_text, add, use_ai, listing_id, path):
         shash = _source_hash(raw_text)
         ai = _memo_get(listing_id, shash, len(units), path) if listing_id else None
         if ai is None:
-            import line_ai
+            from ai import line_ai
             answer = line_ai.classify([units[i] for i in sendable])
             if answer is not None:
                 ai = {"keep": {sendable[j] for j in answer["keep"]},
