@@ -1,0 +1,77 @@
+# /etc/truenest/registry.toml — NGUON SU THAT DUY NHAT ve cac dich vu cua TrueNest tren VPS.
+# Doc boi: opsctl (danh sach cho phep), deploy.sh (biet unit nao thuoc moi truong nao),
+# bot dieu hanh (sau nay). Them bot/moi truong moi = them mot khoi [[service]] + mot tep /etc/truenest/<env>.env,
+# khong sua unit, khong sua script.
+#
+# Truong:
+#   name      ten ngan, chi [a-z0-9-]; la thu duy nhat ma opsctl chap nhan
+#   kind      web | broker | renter | ops | connector | worker
+#   unit      PHAI bat dau bang "truenest-" (opsctl tu choi moi ten khac, ke ca radar-*)
+#   env       ten moi truong (khop /etc/truenest/<env>.env, /var/lib/truenest/<env>)
+#   health    URL kiem song (de trong neu khong co)
+#   log_file  tep nhat ky trong /var/lib/truenest/<env>/logs/ (db/logsetup.py: bot.log, webapp.log; renter_bot.log)
+#   lock_port cong khoa chong chay trung (chi de tham khao; dat trong env bang BOT_LOCK_PORT / RENTER_LOCK_PORT)
+# Cong: web 18080+n; khoa bot 47831+10n; khoa renter 47832+10n  (prod n=0, staging n=1, ...)
+#
+# TODO (can phien Radar dong y): dieu khien radar-*.service/timer va gap-fwd.service. KHONG dua vao file nay;
+# se co danh sach rieng, quyen sudoers rieng. Hien opsctl tu choi moi ten radar-*.
+
+# ---------------- prod ----------------
+[[service]]
+name = "web-prod"
+kind = "web"
+unit = "truenest-web@prod.service"
+env = "prod"
+health = "http://127.0.0.1:18080/api/health"
+log_file = "webapp.log"
+
+[[service]]
+name = "broker-prod"
+kind = "broker"
+unit = "truenest-bot@prod.service"
+env = "prod"
+lock_port = 47831
+log_file = "bot.log"
+
+[[service]]
+name = "renter-prod"
+kind = "renter"
+unit = "truenest-renter@prod.service"
+env = "prod"
+lock_port = 47832
+log_file = "renter_bot.log"
+
+# ---------------- staging (mac dinh TAT, bat khi thu) ----------------
+[[service]]
+name = "web-staging"
+kind = "web"
+unit = "truenest-web@staging.service"
+env = "staging"
+health = "http://127.0.0.1:18081/api/health"
+log_file = "webapp.log"
+
+[[service]]
+name = "broker-staging"
+kind = "broker"
+unit = "truenest-bot@staging.service"
+env = "staging"
+lock_port = 47841
+log_file = "bot.log"
+
+[[service]]
+name = "renter-staging"
+kind = "renter"
+unit = "truenest-renter@staging.service"
+env = "staging"
+lock_port = 47842
+log_file = "renter_bot.log"
+
+# ---------------- dieu hanh (CHUA VIET) ----------------
+[[service]]
+name = "ops"
+kind = "ops"
+unit = "truenest-ops.service"
+env = "ops"
+log_file = "ops_bot.log"
+
+# Bridge Zalo/WhatsApp va AI calling: them khi da dung (kind = "connector" / "worker").

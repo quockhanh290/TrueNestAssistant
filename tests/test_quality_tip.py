@@ -26,7 +26,7 @@ const window={innerWidth:390,innerHeight:844,addEventListener:(t,f)=>winEvents[t
   TrueNestAPI:{listing:()=>new Promise(()=>{}),listingClients:()=>new Promise(()=>{})},
   TrueNestPlatform:{},TrueNestUI:{ICON:{},esc:x=>x,cleanLabel:x=>x,listingTitle:x=>x,sb:()=>'',bindCalls:()=>{},
     load:()=>({reload:()=>{}})}};
-global.window=window;global.document=document;global.navigator={};
+global.window=window;global.document=document;Object.defineProperty(globalThis,"navigator",{value:{},configurable:true,writable:true});
 vm.runInThisContext(fs.readFileSync(process.argv[1],'utf8'));
 const controller=routes['/listings/:id']({params:{id:'tg:demo'},el:host,setTitle:()=>{}});
 const click=body.listeners.click;

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hạ tầng VPS TrueNest</title>
+<style>
+:root{--bg:#fff;--p:#2c2c2a;--s:#5f5e5a;--b:#888780;--surf:#f1efe8;--tf:#e1f5ee;--ts:#0f6e56;--tt:#085041;--gf:#f1efe8;--gs:#5f5e5a;--gt:#444441}
+@media(prefers-color-scheme:dark){:root{--bg:#1e1e1c;--p:#f1efe8;--s:#b4b2a9;--b:#888780;--surf:#2c2c2a;--tf:#085041;--ts:#9fe1cb;--tt:#e1f5ee;--gf:#444441;--gs:#b4b2a9;--gt:#f1efe8}}
+body{margin:0;background:var(--bg);font-family:system-ui,"Segoe UI",sans-serif;display:flex;justify-content:center}
+svg{width:100%;max-width:760px;height:auto}
+.t{font-size:14px;fill:var(--p)}.ts{font-size:12px;fill:var(--s)}.th{font-size:14px;font-weight:500;fill:var(--p)}
+.box rect{fill:var(--surf);stroke:var(--b)}
+.c-teal>rect{fill:var(--tf);stroke:var(--ts)}.c-teal>text{fill:var(--tt)}
+.c-gray>rect{fill:var(--gf);stroke:var(--gs)}.c-gray>text{fill:var(--gt)}
+.arr{stroke:var(--b);stroke-width:1.5;fill:none}
+rect.box{fill:var(--surf);stroke:var(--b)}
+</style></head><body>
+<svg viewBox="0 0 680 610" role="img"><title>Hạ tầng VPS CloudFly chạy chung TrueNest và Radar</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+
+<g class="box"><rect x="40" y="16" width="170" height="44" rx="8" stroke-width="0.5"/><text class="th" x="125" y="38" text-anchor="middle" dominant-baseline="central">Telegram</text></g>
+<g class="box"><rect x="470" y="16" width="170" height="44" rx="8" stroke-width="0.5"/><text class="th" x="555" y="38" text-anchor="middle" dominant-baseline="central">Người dùng web</text></g>
+
+<rect x="30" y="100" width="620" height="385" rx="20" fill="none" stroke="var(--b)" stroke-width="0.5" stroke-dasharray="6 4"/>
+<text class="ts" x="636" y="473" text-anchor="end">VPS CloudFly · 4 core · 8 GB · ufw 22/80/443</text>
+
+<rect x="190" y="138" width="170" height="48" rx="8" fill="none" stroke="var(--b)" stroke-width="0.5" stroke-dasharray="4 3"/>
+<text class="th" x="275" y="156" text-anchor="middle" dominant-baseline="central">Caddy 80/443</text>
+<text class="ts" x="275" y="174" text-anchor="middle" dominant-baseline="central">chờ tên miền</text>
+
+<g class="c-teal"><rect x="50" y="205" width="370" height="250" rx="16" stroke-width="0.5"/><text class="th" x="408" y="228" text-anchor="end">TrueNest</text></g>
+<g class="c-gray"><rect x="440" y="205" width="190" height="250" rx="16" stroke-width="0.5"/><text class="th" x="618" y="228" text-anchor="end">Radar · root</text></g>
+
+<text class="ts" x="62" y="254">prod</text>
+<g class="box"><rect x="60" y="262" width="110" height="48" rx="8" stroke-width="0.5" stroke-dasharray="4 3"/><text class="th" x="115" y="280" text-anchor="middle" dominant-baseline="central">Bot môi giới</text><text class="ts" x="115" y="298" text-anchor="middle" dominant-baseline="central">chờ token</text></g>
+<g class="box"><rect x="178" y="262" width="110" height="48" rx="8" stroke-width="0.5" stroke-dasharray="4 3"/><text class="th" x="233" y="280" text-anchor="middle" dominant-baseline="central">Web :18080</text><text class="ts" x="233" y="298" text-anchor="middle" dominant-baseline="central">mini app</text></g>
+<g class="box"><rect x="296" y="262" width="110" height="48" rx="8" stroke-width="0.5" stroke-dasharray="4 3"/><text class="th" x="351" y="280" text-anchor="middle" dominant-baseline="central">Bot khách</text><text class="ts" x="351" y="298" text-anchor="middle" dominant-baseline="central">chờ token</text></g>
+
+<text class="ts" x="62" y="314">staging</text>
+<g class="box"><rect x="60" y="322" width="110" height="48" rx="8" stroke-width="0.5" stroke-dasharray="4 3"/><text class="th" x="115" y="340" text-anchor="middle" dominant-baseline="central">Bot môi giới</text><text class="ts" x="115" y="358" text-anchor="middle" dominant-baseline="central">chờ token</text></g>
+<g class="box"><rect x="178" y="322" width="110" height="48" rx="8" stroke-width="0.5" stroke-dasharray="4 3"/><text class="th" x="233" y="340" text-anchor="middle" dominant-baseline="central">Web :18081</text><text class="ts" x="233" y="358" text-anchor="middle" dominant-baseline="central">bản thử</text></g>
+<g class="box"><rect x="296" y="322" width="110" height="48" rx="8" stroke-width="0.5" stroke-dasharray="4 3"/><text class="th" x="351" y="340" text-anchor="middle" dominant-baseline="central">Bot khách</text><text class="ts" x="351" y="358" text-anchor="middle" dominant-baseline="central">chờ token</text></g>
+
+<g class="box"><rect x="60" y="382" width="110" height="56" rx="8" stroke-width="0.5" stroke-dasharray="4 3"/><text class="th" x="115" y="402" text-anchor="middle" dominant-baseline="central">Ops bot</text><text class="ts" x="115" y="421" text-anchor="middle" dominant-baseline="central">chờ token</text></g>
+<g class="box"><rect x="178" y="382" width="228" height="56" rx="8" stroke-width="0.5"/><text class="th" x="292" y="402" text-anchor="middle" dominant-baseline="central">Dữ liệu</text><text class="ts" x="292" y="421" text-anchor="middle" dominant-baseline="central">DB, ảnh, sao lưu</text></g>
+
+<g class="box"><rect x="452" y="245" width="166" height="48" rx="8" stroke-width="0.5"/><text class="th" x="535" y="263" text-anchor="middle" dominant-baseline="central">Timer radar-*</text><text class="ts" x="535" y="281" text-anchor="middle" dominant-baseline="central">8 timer quét</text></g>
+<g class="box"><rect x="452" y="303" width="166" height="48" rx="8" stroke-width="0.5"/><text class="th" x="535" y="321" text-anchor="middle" dominant-baseline="central">Chrome :9222</text><text class="ts" x="535" y="339" text-anchor="middle" dominant-baseline="central">chỉ cục bộ</text></g>
+<g class="box"><rect x="452" y="361" width="166" height="48" rx="8" stroke-width="0.5"/><text class="th" x="535" y="379" text-anchor="middle" dominant-baseline="central">gap-fwd</text><text class="ts" x="535" y="397" text-anchor="middle" dominant-baseline="central">cầu chuyển tiếp</text></g>
+
+<rect x="177" y="512" width="230" height="44" rx="8" fill="none" stroke="var(--b)" stroke-width="0.5" stroke-dasharray="4 3"/>
+<text class="th" x="292" y="528" text-anchor="middle" dominant-baseline="central">R2</text>
+<text class="ts" x="292" y="545" text-anchor="middle" dominant-baseline="central">giữ 30 bản, chờ khoá</text>
+
+<line x1="115" y1="62" x2="115" y2="260" class="arr" marker-end="url(#arrow)"/>
+<path d="M115 196 H351 V260" class="arr" marker-end="url(#arrow)"/>
+<path d="M555 62 V162 H362" class="arr" marker-end="url(#arrow)"/>
+<line x1="233" y1="188" x2="233" y2="260" class="arr" marker-end="url(#arrow)"/>
+<line x1="292" y1="440" x2="292" y2="510" class="arr" marker-end="url(#arrow)"/>
+
+<rect x="40" y="580" width="22" height="14" rx="3" class="box" stroke-width="0.5"/>
+<text class="ts" x="70" y="588" dominant-baseline="central">đã có</text>
+<rect x="140" y="580" width="22" height="14" rx="3" fill="none" stroke="var(--b)" stroke-width="0.5" stroke-dasharray="4 3"/>
+<text class="ts" x="170" y="588" dominant-baseline="central">chưa dựng, chờ tên miền, token hoặc khoá R2</text>
+</svg></body></html>

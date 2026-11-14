@@ -1,0 +1,12 @@
+# Ngay 1 hang thang 05:00 gio Viet Nam (sau backup 03:30). Chay ban R2 moi nhat, khong dong vao DB that.
+[Unit]
+Description=TrueNest monthly restore test
+
+[Timer]
+OnCalendar=*-*-01 05:00:00 Asia/Ho_Chi_Minh
+RandomizedDelaySec=600
+Persistent=true
+Unit=truenest-restore-test.service
+
+[Install]
+WantedBy=timers.target

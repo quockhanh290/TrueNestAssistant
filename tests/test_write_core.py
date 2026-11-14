@@ -25,7 +25,7 @@ def _scan_tracked_queue_kinds(root):
     for rel in tracked:
         if rel.replace("\\", "/").startswith("tests/"):
             continue
-        tree = ast.parse(pathlib.Path(root, rel).read_text(encoding="utf-8"))
+        tree = ast.parse(pathlib.Path(root, rel).read_text(encoding="utf-8-sig"))
         for node in ast.walk(tree):
             if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                     and node.func.attr == "queue_notification" and node.args
@@ -42,7 +42,7 @@ def _scan_os_walk_queue_kinds(root):
             if not name.endswith(".py") or os.path.join("tests", "") in current:
                 continue
             path = pathlib.Path(current, name)
-            tree = ast.parse(path.read_text(encoding="utf-8"))
+            tree = ast.parse(path.read_text(encoding="utf-8-sig"))
             for node in ast.walk(tree):
                 if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                         and node.func.attr == "queue_notification" and node.args

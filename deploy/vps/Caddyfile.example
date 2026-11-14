@@ -1,0 +1,17 @@
+# Caddyfile mau cho TrueNest. CHUA CAI, CHUA DUNG: can ten mien (DOMAIN) co ban ghi A tro ve IP VPS.
+# Chay Caddy rieng cua TrueNest o 80/443 (ufw da mo). Radar khong dung 80/443 (da do 13/11).
+# Dat DOMAIN bang bien moi truong cua dich vu Caddy (vd: DOMAIN=truenest.example.com), khong ghi cung o day.
+# Ops bot KHONG mo ra ngoai: khong co dong nao tro toi no.
+{
+	email {$ACME_EMAIL}
+}
+
+prod.{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:18080
+}
+
+staging.{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:18081
+}
