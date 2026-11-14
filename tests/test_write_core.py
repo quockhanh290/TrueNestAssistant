@@ -59,6 +59,14 @@ from core import config
 from listings import write_core
 
 
+
+def _old_rel(rel):
+    """9bac7bc predates the package layout: topic-folder files lived at the repo root."""
+    head, _, tail = rel.partition("/")
+    return tail if head in ("core", "tgkit", "ai", "geo", "media", "intake", "moderation", "listings",
+                            "broker_clients", "reminders", "account", "renter") else rel
+
+
 class TestWriteCore(unittest.TestCase):
     def setUp(self):
         self.path = os.path.join(tempfile.mkdtemp(), "db.sqlite")
@@ -561,7 +569,7 @@ class TestWriteFlowEquivalence(unittest.TestCase):
             for rel in ("broker_clients/feat_deals.py", "intake/feat_intake.py", "broker_clients/feat_viewings.py", "broker_clients/feat_match.py", "listings/write_core.py", "intake/parser.py", "db/listing_rules.py"):
                 target = head / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(subprocess.check_output(["git", "show", "9bac7bc:" + rel], cwd=root))
+                target.write_bytes(subprocess.check_output(["git", "show", "9bac7bc:" + _old_rel(rel)], cwd=root))
             # LISTNAME G2/G10: retain the historical write policy but render
             # names through the current shared helper; punctuation is not a
             # persisted-write difference owned by this equivalence test.
@@ -717,7 +725,7 @@ class TestSameInputBotWeb(unittest.TestCase):
                 target = baseline / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(subprocess.check_output(
-                    ["git", "show", "9bac7bc:" + rel], cwd=root))
+                    ["git", "show", "9bac7bc:" + _old_rel(rel)], cwd=root))
             # LISTNAME G2/G10: preserve the old required-field rules while
             # allowing the canonical current name in incidental output.
             rules_target = baseline / "db" / "listing_rules.py"
@@ -807,8 +815,8 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
             db.queue_notification("unknown_for_test", payload={})
         known_id = db.queue_notification(
             "deal_fee_instructions", payload={"broker_id": self.uid, "deal_id": deal_id})
-        with patch.dict(sys.modules, {"account.feat_payment": types.SimpleNamespace(
-                payment_instructions_text=lambda deal: "fee:" + deal["id"])}):
+        with patch("account.feat_payment", types.SimpleNamespace(
+                payment_instructions_text=lambda deal: "fee:" + deal["id"])):
             await feat_match.process_outbox_notifications(type("Ctx", (), {"bot": Bot()})())
         self.assertEqual([message["chat_id"] for message in sent], [self.uid])
         self.assertEqual(db.pop_unsent_notifications(), [])
@@ -823,8 +831,8 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
 
         nid = db.queue_notification("referral_check", payload={"broker_id": 991001})
         ctx = type("Ctx", (), {"bot": type("Bot", (), {})()})()
-        with patch.dict(sys.modules, {"account.feat_referral": types.SimpleNamespace(
-                on_listing_submitted=on_listing_submitted)}):
+        with patch("account.feat_referral", types.SimpleNamespace(
+                on_listing_submitted=on_listing_submitted)):
             await feat_match.process_outbox_notifications(ctx)
         self.assertEqual(calls, [(ctx, 991001)])
         self.assertNotIn(nid, [n["id"] for n in db.pop_unsent_notifications()])
@@ -841,8 +849,8 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
             async def send_message(self, **kwargs):
                 sent.append(kwargs)
 
-        with patch.dict(sys.modules, {"account.feat_payment": types.SimpleNamespace(
-                payment_instructions_text=lambda deal: "payment:" + deal["id"])}):
+        with patch("account.feat_payment", types.SimpleNamespace(
+                payment_instructions_text=lambda deal: "payment:" + deal["id"])):
             right = db.queue_notification(
                 "deal_fee_instructions", payload={"broker_id": self.uid, "deal_id": deal_id})
             wrong = db.queue_notification(
