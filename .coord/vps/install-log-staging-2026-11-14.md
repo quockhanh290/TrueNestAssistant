@@ -12,6 +12,12 @@
 - bot.log, renter_bot.log: "Application started", 0 dòng error/traceback. webapp.log 0 lỗi.
 - RAM: web 38 MB, bot 54 MB, renter 44 MB. Máy còn ~3,1 GB available.
 
+## 23:32 — deploy lại bằng main mới nhất
+- Khanh thử lần 1: bot môi giới ổn, bot khách chậm/giật/UI xấu. Đo: máy chủ 2–17 ms/yêu cầu; tunnel quick qua Cloudflare HKG thêm 0,17–0,97 s/yêu cầu; mỗi màn tải lại trang + 2–3 lời gọi API nối tiếp; lần đầu ~40 tệp, 900 KB không nén, không header cache; phông về trễ 1,5–3,5 s (đổi phông giữa chừng → giật). Bot khách không ghi log xử lý tin nên chưa đo được độ trễ trả lời; VPS → api.telegram.org ~0,65–0,7 s/lần gọi.
+- Phát hiện bản thử lần 1 THIẾU 28 commit của main (SEC8, B3, TTL5, K22FIX, TRANSCHECK...). Khanh quyết (popup): gom main → gộp package → mới sửa; dọn rác theo cách soát rồi duyệt.
+- Gộp main vào nhánh VPS (349d0849, không xung đột), main fast-forward lên 349d0849. Phần code khác main cũ chỉ `graceful_stop.py` (BOT_STOP_FILE, không đổi hành vi Windows khi không đặt biến) + requirements (Pillow, tzdata); test_graceful_stop_path 4/4. Bot Windows không cần khởi động lại.
+- Deploy 349d0849 lên staging: migrate 296 trigger (sao lưu trước migrate trong backups/), health OK, 0 lỗi log.
+
 ## Lưu ý
 - Tunnel quick không tự sống lại; URL đổi mỗi lần chạy lại → phải sửa `WEBAPP_URL` rồi restart bot. Thay bằng Caddy + tên miền khi Khanh có tên miền.
 - Chưa thử trên Telegram máy thật.
