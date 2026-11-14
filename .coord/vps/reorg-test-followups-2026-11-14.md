@@ -65,6 +65,11 @@ Lỗi công cụ đếm: mẫu `" (failed|error)"` khớp cả dòng log `getFil
 - intake2_r3 "treo 900 s": chạy riêng 55 bài còn lại xong 99 s, E7 hỏng ngay. CHƯA tái hiện được treo; sau khi sửa E7 chạy lại cả tệp một lần.
 - Chưa kiểm: mọi logger `getLogger(__name__)` khác cũng đổi tên (thấy `media.photos`); script nào đọc log theo tên cũ (ví dụ `photos:`) sẽ lệch.
 
+## Đã sửa (14/11, subagent Sonnet, chạy trên Windows, chưa push, chưa gộp)
+- Nhánh `reorg-pkg-fix` c775ad50 (nền 25d33d78): pron_check + sep_check (nạp _layout theo đường dẫn; S1/S6 bắt `from pkg import feat_x`), cb1, intake2_r3 E7, bf1, staleq, write_core (assertLogs `listings.write_core`). 6 tệp xanh; đột biến is_feature → test_sep_check đỏ 2.
+- Nhánh `reorg-sys-fix` 90722978 (nền aa658726): cb1, intake2_r3 E7. Xanh.
+- Còn: test_write_core 5 đỏ vì `git show 9bac7bc:broker_clients/feat_deals.py` (hash cũ + đường dẫn mới). sep_check --all báo S6:2, chưa so với trước khi sửa. Chưa chạy lại toàn bộ 921 tệp sau sửa.
+
 ## Cách tách nguyên nhân (làm sau khi bản package xong, máy rảnh)
 1. Chạy 12 tệp trên (5 + 7) từng tệp trên bản gốc 68a2f5a2. Đỏ cả ở bản gốc = không do dời tệp.
 2. Tệp chỉ đỏ ở bản dời: đọc dòng lỗi, phân loại vào một trong các dạng dưới.
