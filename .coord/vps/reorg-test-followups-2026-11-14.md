@@ -51,6 +51,20 @@ Chưa rõ: test_s8 ở sys.path (không có dòng tổng kết, chỉ thấy l�
 
 Lỗi công cụ đếm: mẫu `" (failed|error)"` khớp cả dòng log `getFile failed for ...`, nên vài tệp xanh bị đếm đỏ (5 dòng ở lượt gốc, 7 ở sys.path, 3 ở package). Các số 69/63/62 dòng đỏ ở trên vì vậy lệch. Phải đếm theo dòng tổng kết `N failed`.
 
+## Review 6 tệp hỏng (14/11 22:30 giờ VN, đọc code nhánh package + chạy riêng trên VPS)
+| Tệp | Nguyên nhân (đã xác minh) | Loại | Sửa ở đâu |
+|---|---|---|---|
+| test_cb1 | đọc `ROOT/renter_text.py`, tệp đã dời sang `renter/` | test | test: đọc qua `module.__file__` |
+| test_intake2_r3 E7 | so `p.name` (tên trần) với chuỗi `"intake/feat_intake.py"` do script dời tệp đổi máy móc → cả phép kiểm E7 tắt | test | test: so đường dẫn tương đối |
+| test_bf1 `[schema]` | tham số `"schema"` không còn là module gốc, giờ là `core.schema` | test | test: đổi tham số |
+| test_staleq | logger `getLogger(__name__)` đổi tên `tg_safe` → `tgkit.tg_safe` | test + log | test: đổi tên; soát script đọc log theo tên logger cũ |
+| test_sep_check | luật S6 chỉ bắt `module.startswith("feat_")`, không bắt `from account import feat_payment` → web import module bot lọt qua | CÔNG CỤ (lỗ chốt) | `scripts/dev/sep_check.py` |
+| test_pregate c8 | C9 nạp `pron_check.py`, tệp này gọi `__import__("_layout")`; bản package bỏ dòng thêm gốc vào sys.path → C9 crash, MỌI lần chạy pregate đều FAIL | CÔNG CỤ (cổng gãy) | `scripts/dev/pron_check.py` |
+
+- Không tệp nào chạm hành vi bot khi chạy thật (đọc 6 chỗ lỗi đều nằm ở test hoặc công cụ kiểm).
+- intake2_r3 "treo 900 s": chạy riêng 55 bài còn lại xong 99 s, E7 hỏng ngay. CHƯA tái hiện được treo; sau khi sửa E7 chạy lại cả tệp một lần.
+- Chưa kiểm: mọi logger `getLogger(__name__)` khác cũng đổi tên (thấy `media.photos`); script nào đọc log theo tên cũ (ví dụ `photos:`) sẽ lệch.
+
 ## Cách tách nguyên nhân (làm sau khi bản package xong, máy rảnh)
 1. Chạy 12 tệp trên (5 + 7) từng tệp trên bản gốc 68a2f5a2. Đỏ cả ở bản gốc = không do dời tệp.
 2. Tệp chỉ đỏ ở bản dời: đọc dòng lỗi, phân loại vào một trong các dạng dưới.
