@@ -42,8 +42,9 @@ HOLD = _load("parsea_holdout.json")["items"]
 TRAPS = _load("parsea_traps.json")["items"]
 CASES = _load("parsea_cases.json")["items"]
 DEV2 = _load("parsea_dev2.json")["items"]
+DEV3 = _load("parsea_dev3.json")["items"]
 FROZEN = _load("parsea_frozen.json")
-TEXT = {x["id"]: x["text"] for x in HOLD + TRAPS + CASES + DEV2}
+TEXT = {x["id"]: x["text"] for x in HOLD + TRAPS + CASES + DEV2 + DEV3}
 
 BIG8 = ("balcony", "washing_machine", "elevator", "wifi", "parking", "cleaning", "pool", "kitchen")
 MIN_COVERAGE = 0.90
@@ -214,6 +215,21 @@ class TestA6b_Dev2(unittest.TestCase):
 
     def test_a6b_dev2_cases(self):
         for item in DEV2:
+            got = set(auto_of(item["id"]))
+            for code, present in item["expect"].items():
+                with self.subTest(post=item["id"], code=code):
+                    self.assertEqual(code in got, present, got)
+
+
+# ============================================================================================
+# A6c. Bộ phát triển 3: an ninh khu vực "close to ... security", gym là không gian dùng làm gym,
+#      "utensils for cooking" không phải bếp, liệt kê phòng "phòng khách và bếp hiện đại",
+#      washing & drying machine, "cleanings", "up phòng", "A/Cs"
+# ============================================================================================
+class TestA6c_Dev3(unittest.TestCase):
+
+    def test_a6c_dev3_cases(self):
+        for item in DEV3:
             got = set(auto_of(item["id"]))
             for code, present in item["expect"].items():
                 with self.subTest(post=item["id"], code=code):
