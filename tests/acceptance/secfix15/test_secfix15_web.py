@@ -86,6 +86,33 @@ def test_h1_unread_body_closes_the_connection(web):
     assert b"connection: close" in resp.lower(), resp[:300]
 
 
+def test_h1_expired_session_with_a_normal_body_always_reads_a_clean_401(web):
+    """A real mini-app call whose initData expired sends a small JSON body. Leaving it unread must not
+    reset the socket before the client reads the 401 (the app would show a network error, not 'het phien')."""
+    import json as _json
+    body = _json.dumps({"notes": "x" * 3000}).encode()
+    bad = []
+    # http.client sends the headers and the body in two writes. When the body lands after the server
+    # has closed, the OS resets the socket and the client loses the 401 (about 1 in 150 fast calls,
+    # measured 15/11). Sending the body 0.2 s later makes that order certain.
+    for i in range(5):
+        s = socket.create_connection(("127.0.0.1", web.port), timeout=5)
+        try:
+            s.sendall(b"PUT /api/deal/d%d HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n"
+                      b"Content-Length: %d\r\n\r\n" % (i, len(body)))
+            time.sleep(0.2)
+            s.sendall(body)
+            time.sleep(0.2)
+            got = s.recv(65536)
+            if status_of(got) != 401:
+                bad.append(got[:60])
+        except OSError as exc:
+            bad.append(type(exc).__name__)
+        finally:
+            s.close()
+    assert bad == [], bad[:5]
+
+
 def test_h1_signed_negative_length_is_400(web):
     resp, took = raw(web.port, b"POST /api/clients HTTP/1.1\r\nHost: x\r\n" + auth_header()
                      + b"Content-Length: -1\r\n\r\n")

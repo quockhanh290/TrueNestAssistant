@@ -112,6 +112,7 @@ INIT_DATA_MAX_AGE = int(os.environ.get("INIT_DATA_MAX_AGE", "86400"))
 # Security review 15/11 H1: no request body above this, whatever the method, and
 # a socket that sends nothing for REQUEST_TIMEOUT seconds is dropped.
 MAX_BODY_BYTES = 64 * 1024
+LINGER_SECONDS = 2.0   # drain an unread body this long after answering (see Handler.finish)
 REQUEST_TIMEOUT = float(os.environ.get("WEBAPP_REQUEST_TIMEOUT", "15") or 15)
 
 
@@ -692,6 +693,32 @@ class Handler(BaseHTTPRequestHandler):
             return False
         value = (self.headers.get("Content-Length") or "").strip() if self.headers else ""
         return bool(value) and value != "0"
+
+    def finish(self):
+        """Lingering close (H1): when the answer left a body unread, closing at
+        once makes the OS reset the socket, and the client can lose the answer
+        (an expired session would read as a network error, not 401). Stop
+        sending, then drain briefly; bounded by LINGER_SECONDS and 1 MB."""
+        try:
+            pending = self._body_pending() if hasattr(self, "headers") else False
+        except Exception:
+            pending = False
+        super().finish()
+        if not pending:
+            return
+        import socket as _socket
+        sock = self.connection
+        try:
+            sock.shutdown(_socket.SHUT_WR)
+            sock.settimeout(0.5)
+            deadline, total = time.monotonic() + LINGER_SECONDS, 0
+            while time.monotonic() < deadline and total < (1 << 20):
+                chunk = sock.recv(65536)
+                if not chunk:
+                    break
+                total += len(chunk)
+        except OSError:
+            pass
 
     def _send(self, status, body, ctype="application/json; charset=utf-8",
               headers=None):
