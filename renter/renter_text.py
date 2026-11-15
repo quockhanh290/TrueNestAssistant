@@ -1864,7 +1864,8 @@ for _lang, _translations in _OFFER_HEAD_TRANSLATIONS.items():
 def hub_texts(lang, preserve_profile_slots=False):
     """Every hub phrase; profile callers may keep their activity slots for the page."""
     language = lang if lang in ("vi", "en", "ru", "zh", "ko") else "en"
-    slots = {"n": "{n}", "time": "{time}", "date": "{date}", "name": "{name}"}
+    slots = {"n": "{n}", "time": "{time}", "date": "{date}"}
+    slots["name"] = "{name}"
     if preserve_profile_slots:
         slots.update({"open": "{open}", "closed": "{closed}",
                       "viewings": "{viewings}", "answers": "{answers}"})
