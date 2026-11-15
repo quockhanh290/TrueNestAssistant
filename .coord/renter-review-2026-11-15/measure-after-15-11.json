@@ -1,0 +1,1957 @@
+{
+ "hub|nhanh|cpu1": [
+  {
+   "so_request": 41,
+   "kb_truyen": 327,
+   "kb_giai_nen": 748,
+   "kb_static": 316,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/hub-vi",
+     160,
+     185
+    ],
+    [
+     "/api/renter/me",
+     161,
+     425
+    ]
+   ],
+   "fcp": 464,
+   "lcp": 956,
+   "thay_noi_dung_ms": 496,
+   "api_cuoi_xong_ms": 425,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 207,
+   "cham_nhat": [
+    [
+     "/api/renter/me",
+     264
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     101
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     101
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 41,
+   "kb_truyen": 327,
+   "kb_giai_nen": 748,
+   "kb_static": 316,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/hub-vi",
+     142,
+     165
+    ],
+    [
+     "/api/renter/me",
+     143,
+     215
+    ]
+   ],
+   "fcp": 136,
+   "lcp": 612,
+   "thay_noi_dung_ms": 252,
+   "api_cuoi_xong_ms": 215,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 185,
+   "cham_nhat": [
+    [
+     "/api/renter/me",
+     72
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     69
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     68
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  }
+ ],
+ "hub|4g|cpu1": [
+  {
+   "so_request": 41,
+   "kb_truyen": 327,
+   "kb_giai_nen": 748,
+   "kb_static": 316,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/hub-vi",
+     747,
+     1723
+    ],
+    [
+     "/api/renter/me",
+     747,
+     1739
+    ]
+   ],
+   "fcp": 660,
+   "lcp": 2464,
+   "thay_noi_dung_ms": 1779,
+   "api_cuoi_xong_ms": 1739,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 1229,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1462
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1461
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1446
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 41,
+   "kb_truyen": 327,
+   "kb_giai_nen": 748,
+   "kb_static": 316,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/hub-vi",
+     752,
+     1648
+    ],
+    [
+     "/api/renter/me",
+     752,
+     1725
+    ]
+   ],
+   "fcp": 664,
+   "lcp": 2532,
+   "thay_noi_dung_ms": 1810,
+   "api_cuoi_xong_ms": 1725,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 1246,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1450
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1404
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1389
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 41,
+   "kb_truyen": 327,
+   "kb_giai_nen": 748,
+   "kb_static": 316,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/hub-vi",
+     778,
+     1656
+    ],
+    [
+     "/api/renter/me",
+     778,
+     1720
+    ]
+   ],
+   "fcp": 652,
+   "lcp": 2500,
+   "thay_noi_dung_ms": 1781,
+   "api_cuoi_xong_ms": 1720,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 1224,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1453
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1437
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1407
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  }
+ ],
+ "hub|4g|cpu4": [
+  {
+   "so_request": 41,
+   "kb_truyen": 327,
+   "kb_giai_nen": 748,
+   "kb_static": 316,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/hub-vi",
+     781,
+     1739
+    ],
+    [
+     "/api/renter/me",
+     782,
+     1766
+    ]
+   ],
+   "fcp": 744,
+   "lcp": 2716,
+   "thay_noi_dung_ms": 1923,
+   "api_cuoi_xong_ms": 1766,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 185,
+   "load": 1533,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1512
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1433
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1433
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 41,
+   "kb_truyen": 327,
+   "kb_giai_nen": 748,
+   "kb_static": 316,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/hub-vi",
+     798,
+     1739
+    ],
+    [
+     "/api/renter/me",
+     800,
+     1785
+    ]
+   ],
+   "fcp": 720,
+   "lcp": 2628,
+   "thay_noi_dung_ms": 1913,
+   "api_cuoi_xong_ms": 1785,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 104,
+   "load": 1268,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1510
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1492
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1478
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 41,
+   "kb_truyen": 327,
+   "kb_giai_nen": 748,
+   "kb_static": 316,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/hub-vi",
+     813,
+     1801
+    ],
+    [
+     "/api/renter/me",
+     815,
+     1826
+    ]
+   ],
+   "fcp": 736,
+   "lcp": 2668,
+   "thay_noi_dung_ms": 1956,
+   "api_cuoi_xong_ms": 1826,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 117,
+   "load": 1298,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1510
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1509
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1478
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  }
+ ],
+ "hub|4g-lan2|cpu1": [
+  {
+   "so_request": 41,
+   "kb_truyen": 18,
+   "kb_giai_nen": 748,
+   "kb_static": 6,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/hub-vi",
+     225,
+     456
+    ],
+    [
+     "/api/renter/me",
+     225,
+     488
+    ]
+   ],
+   "fcp": 220,
+   "lcp": 528,
+   "thay_noi_dung_ms": 597,
+   "api_cuoi_xong_ms": 488,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 489,
+   "cham_nhat": [
+    [
+     "/api/renter/me",
+     263
+    ],
+    [
+     "/static/v2/renter.css",
+     259
+    ],
+    [
+     "/api/renter/texts/hub-vi",
+     231
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  }
+ ],
+ "offers|nhanh|cpu1": [
+  {
+   "so_request": 38,
+   "kb_truyen": 277,
+   "kb_giai_nen": 698,
+   "kb_static": 268,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/vi",
+     133,
+     154
+    ],
+    [
+     "/api/renter/offers/rr:4cad0e30ee10",
+     134,
+     377
+    ]
+   ],
+   "fcp": 128,
+   "lcp": 776,
+   "thay_noi_dung_ms": 480,
+   "api_cuoi_xong_ms": 377,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 173,
+   "cham_nhat": [
+    [
+     "/api/renter/offers/rr:4cad0e30ee10",
+     243
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     74
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     73
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 38,
+   "kb_truyen": 277,
+   "kb_giai_nen": 698,
+   "kb_static": 268,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/vi",
+     128,
+     150
+    ],
+    [
+     "/api/renter/offers/rr:4cad0e30ee10",
+     128,
+     339
+    ]
+   ],
+   "fcp": 124,
+   "lcp": 724,
+   "thay_noi_dung_ms": 364,
+   "api_cuoi_xong_ms": 339,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 162,
+   "cham_nhat": [
+    [
+     "/api/renter/offers/rr:4cad0e30ee10",
+     211
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     67
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     65
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  }
+ ],
+ "offers|4g|cpu1": [
+  {
+   "so_request": 38,
+   "kb_truyen": 277,
+   "kb_giai_nen": 698,
+   "kb_static": 268,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/vi",
+     780,
+     1658
+    ],
+    [
+     "/api/renter/offers/rr:4cad0e30ee10",
+     780,
+     1718
+    ]
+   ],
+   "fcp": 640,
+   "lcp": 2544,
+   "thay_noi_dung_ms": 1782,
+   "api_cuoi_xong_ms": 1718,
+   "cls": 0.0,
+   "cls_chi_tiet": [
+    {
+     "t": 2249,
+     "v": 0.0001763523328662533,
+     "n": [
+      "#t",
+      "B"
+     ]
+    }
+   ],
+   "longtask_ms": 0,
+   "load": 1283,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1474
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1474
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1442
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 38,
+   "kb_truyen": 277,
+   "kb_giai_nen": 698,
+   "kb_static": 268,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/vi",
+     737,
+     1643
+    ],
+    [
+     "/api/renter/offers/rr:4cad0e30ee10",
+     738,
+     1734
+    ]
+   ],
+   "fcp": 648,
+   "lcp": 2556,
+   "thay_noi_dung_ms": 1760,
+   "api_cuoi_xong_ms": 1734,
+   "cls": 0.0,
+   "cls_chi_tiet": [
+    {
+     "t": 2269,
+     "v": 0.0001763523328662533,
+     "n": [
+      "#t",
+      "B"
+     ]
+    }
+   ],
+   "longtask_ms": 0,
+   "load": 1235,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1472
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1471
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1441
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 38,
+   "kb_truyen": 277,
+   "kb_giai_nen": 698,
+   "kb_static": 268,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/vi",
+     729,
+     1646
+    ],
+    [
+     "/api/renter/offers/rr:4cad0e30ee10",
+     729,
+     1738
+    ]
+   ],
+   "fcp": 624,
+   "lcp": 2644,
+   "thay_noi_dung_ms": 1785,
+   "api_cuoi_xong_ms": 1738,
+   "cls": 0.0,
+   "cls_chi_tiet": [
+    {
+     "t": 2284,
+     "v": 0.0001763523328662533,
+     "n": [
+      "#t",
+      "B"
+     ]
+    }
+   ],
+   "longtask_ms": 0,
+   "load": 1257,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1478
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1462
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1415
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  }
+ ],
+ "offers|4g|cpu4": [
+  {
+   "so_request": 38,
+   "kb_truyen": 277,
+   "kb_giai_nen": 698,
+   "kb_static": 268,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/vi",
+     781,
+     1656
+    ],
+    [
+     "/api/renter/offers/rr:4cad0e30ee10",
+     784,
+     1780
+    ]
+   ],
+   "fcp": 720,
+   "lcp": 2832,
+   "thay_noi_dung_ms": 1923,
+   "api_cuoi_xong_ms": 1780,
+   "cls": 0.0,
+   "cls_chi_tiet": [
+    {
+     "t": 2458,
+     "v": 0.0001763523328662533,
+     "n": [
+      "#t",
+      "B"
+     ]
+    }
+   ],
+   "longtask_ms": 133,
+   "load": 1508,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1442
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1382
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1381
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 38,
+   "kb_truyen": 277,
+   "kb_giai_nen": 698,
+   "kb_static": 268,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/vi",
+     776,
+     1668
+    ],
+    [
+     "/api/renter/offers/rr:4cad0e30ee10",
+     777,
+     1793
+    ]
+   ],
+   "fcp": 704,
+   "lcp": 2756,
+   "thay_noi_dung_ms": 1933,
+   "api_cuoi_xong_ms": 1793,
+   "cls": 0.0,
+   "cls_chi_tiet": [
+    {
+     "t": 2456,
+     "v": 0.0001763523328662533,
+     "n": [
+      "#t",
+      "B"
+     ]
+    }
+   ],
+   "longtask_ms": 129,
+   "load": 1265,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1472
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1472
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1440
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 38,
+   "kb_truyen": 277,
+   "kb_giai_nen": 698,
+   "kb_static": 268,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/vi",
+     759,
+     1674
+    ],
+    [
+     "/api/renter/offers/rr:4cad0e30ee10",
+     760,
+     1736
+    ]
+   ],
+   "fcp": 708,
+   "lcp": 2568,
+   "thay_noi_dung_ms": 1871,
+   "api_cuoi_xong_ms": 1736,
+   "cls": 0.0,
+   "cls_chi_tiet": [
+    {
+     "t": 2046,
+     "v": 0.00017679766704015794,
+     "n": [
+      "#t",
+      "B"
+     ]
+    }
+   ],
+   "longtask_ms": 117,
+   "load": 1507,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1459
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1445
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1413
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  }
+ ],
+ "offers|4g-lan2|cpu1": [
+  {
+   "so_request": 38,
+   "kb_truyen": 14,
+   "kb_giai_nen": 698,
+   "kb_static": 6,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/texts/vi",
+     226,
+     395
+    ],
+    [
+     "/api/renter/offers/rr:4cad0e30ee10",
+     227,
+     475
+    ]
+   ],
+   "fcp": 220,
+   "lcp": 512,
+   "thay_noi_dung_ms": 504,
+   "api_cuoi_xong_ms": 475,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 460,
+   "cham_nhat": [
+    [
+     "/api/renter/offers/rr:4cad0e30ee10",
+     248
+    ],
+    [
+     "/static/v2/renter.css",
+     227
+    ],
+    [
+     "/api/renter/texts/vi",
+     169
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  }
+ ],
+ "schedule|nhanh|cpu1": [
+  {
+   "so_request": 41,
+   "kb_truyen": 337,
+   "kb_giai_nen": 758,
+   "kb_static": 316,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/schedule-texts/vi",
+     123,
+     132
+    ],
+    [
+     "/api/renter/schedule/rr:4cad0e30ee10",
+     124,
+     312
+    ]
+   ],
+   "fcp": 120,
+   "lcp": 392,
+   "thay_noi_dung_ms": 388,
+   "api_cuoi_xong_ms": 312,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 71,
+   "load": 148,
+   "cham_nhat": [
+    [
+     "/api/renter/schedule/rr:4cad0e30ee10",
+     188
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     75
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     74
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 41,
+   "kb_truyen": 337,
+   "kb_giai_nen": 758,
+   "kb_static": 316,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/schedule-texts/vi",
+     116,
+     133
+    ],
+    [
+     "/api/renter/schedule/rr:4cad0e30ee10",
+     117,
+     284
+    ]
+   ],
+   "fcp": 112,
+   "lcp": 372,
+   "thay_noi_dung_ms": 365,
+   "api_cuoi_xong_ms": 284,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 74,
+   "load": 153,
+   "cham_nhat": [
+    [
+     "/api/renter/schedule/rr:4cad0e30ee10",
+     167
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     57
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     57
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  }
+ ],
+ "schedule|4g|cpu1": [
+  {
+   "so_request": 41,
+   "kb_truyen": 337,
+   "kb_giai_nen": 758,
+   "kb_static": 316,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/schedule-texts/vi",
+     776,
+     1739
+    ],
+    [
+     "/api/renter/schedule/rr:4cad0e30ee10",
+     776,
+     1785
+    ]
+   ],
+   "fcp": 656,
+   "lcp": 1884,
+   "thay_noi_dung_ms": 1885,
+   "api_cuoi_xong_ms": 1785,
+   "cls": 0.0,
+   "cls_chi_tiet": [
+    {
+     "t": 1971,
+     "v": 2.0877781260960687e-05,
+     "n": [
+      "#t"
+     ]
+    }
+   ],
+   "longtask_ms": 86,
+   "load": 1227,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1493
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1488
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1461
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 41,
+   "kb_truyen": 337,
+   "kb_giai_nen": 758,
+   "kb_static": 316,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/schedule-texts/vi",
+     812,
+     1806
+    ],
+    [
+     "/api/renter/schedule/rr:4cad0e30ee10",
+     812,
+     1853
+    ]
+   ],
+   "fcp": 664,
+   "lcp": 1936,
+   "thay_noi_dung_ms": 1931,
+   "api_cuoi_xong_ms": 1853,
+   "cls": 0.0,
+   "cls_chi_tiet": [
+    {
+     "t": 2033,
+     "v": 2.0877781260960687e-05,
+     "n": [
+      "#t"
+     ]
+    }
+   ],
+   "longtask_ms": 74,
+   "load": 1231,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1526
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1526
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1496
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 41,
+   "kb_truyen": 337,
+   "kb_giai_nen": 758,
+   "kb_static": 316,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/schedule-texts/vi",
+     744,
+     1751
+    ],
+    [
+     "/api/renter/schedule/rr:4cad0e30ee10",
+     744,
+     1798
+    ]
+   ],
+   "fcp": 652,
+   "lcp": 1880,
+   "thay_noi_dung_ms": 1898,
+   "api_cuoi_xong_ms": 1798,
+   "cls": 0.0,
+   "cls_chi_tiet": [
+    {
+     "t": 1996,
+     "v": 2.0877781260960687e-05,
+     "n": [
+      "#t"
+     ]
+    }
+   ],
+   "longtask_ms": 71,
+   "load": 1255,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1511
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1481
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1450
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  }
+ ],
+ "schedule|4g|cpu4": [
+  {
+   "so_request": 41,
+   "kb_truyen": 337,
+   "kb_giai_nen": 758,
+   "kb_static": 316,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/schedule-texts/vi",
+     784,
+     1741
+    ],
+    [
+     "/api/renter/schedule/rr:4cad0e30ee10",
+     786,
+     1787
+    ]
+   ],
+   "fcp": 732,
+   "lcp": 2244,
+   "thay_noi_dung_ms": 2244,
+   "api_cuoi_xong_ms": 1787,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 446,
+   "load": 1497,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1475
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1415
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1398
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 41,
+   "kb_truyen": 337,
+   "kb_giai_nen": 758,
+   "kb_static": 316,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/schedule-texts/vi",
+     780,
+     1729
+    ],
+    [
+     "/api/renter/schedule/rr:4cad0e30ee10",
+     783,
+     1776
+    ]
+   ],
+   "fcp": 748,
+   "lcp": 2324,
+   "thay_noi_dung_ms": 2322,
+   "api_cuoi_xong_ms": 1776,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 585,
+   "load": 1516,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1436
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1391
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1391
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 41,
+   "kb_truyen": 337,
+   "kb_giai_nen": 758,
+   "kb_static": 316,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/schedule-texts/vi",
+     805,
+     1728
+    ],
+    [
+     "/api/renter/schedule/rr:4cad0e30ee10",
+     806,
+     1791
+    ]
+   ],
+   "fcp": 744,
+   "lcp": 2356,
+   "thay_noi_dung_ms": 2354,
+   "api_cuoi_xong_ms": 1791,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 595,
+   "load": 1533,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1446
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1432
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1401
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  }
+ ],
+ "schedule|4g-lan2|cpu1": [
+  {
+   "so_request": 41,
+   "kb_truyen": 28,
+   "kb_giai_nen": 758,
+   "kb_static": 6,
+   "n_api": 2,
+   "api_ms": [
+    [
+     "/api/renter/schedule-texts/vi",
+     243,
+     489
+    ],
+    [
+     "/api/renter/schedule/rr:4cad0e30ee10",
+     243,
+     597
+    ]
+   ],
+   "fcp": 232,
+   "lcp": 700,
+   "thay_noi_dung_ms": 703,
+   "api_cuoi_xong_ms": 597,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 79,
+   "load": 491,
+   "cham_nhat": [
+    [
+     "/api/renter/schedule/rr:4cad0e30ee10",
+     354
+    ],
+    [
+     "/api/renter/schedule-texts/vi",
+     246
+    ],
+    [
+     "/static/v2/renter.css",
+     239
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 500",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Be Vietnam Pro 600",
+    "Space Grotesk 700",
+    "Space Grotesk 700"
+   ],
+   "errs": []
+  }
+ ],
+ "history|nhanh|cpu1": [
+  {
+   "so_request": 33,
+   "kb_truyen": 231,
+   "kb_giai_nen": 654,
+   "kb_static": 225,
+   "n_api": 1,
+   "api_ms": [
+    [
+     "/api/renter/history/rr:4cad0e30ee10",
+     158,
+     234
+    ]
+   ],
+   "fcp": 156,
+   "lcp": 256,
+   "thay_noi_dung_ms": null,
+   "api_cuoi_xong_ms": 234,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 184,
+   "cham_nhat": [
+    [
+     "/api/renter/history/rr:4cad0e30ee10",
+     76
+    ],
+    [
+     "/static/v2/pages-profile.js?v=1d536393d333",
+     75
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     75
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 33,
+   "kb_truyen": 231,
+   "kb_giai_nen": 654,
+   "kb_static": 225,
+   "n_api": 1,
+   "api_ms": [
+    [
+     "/api/renter/history/rr:4cad0e30ee10",
+     143,
+     210
+    ]
+   ],
+   "fcp": 140,
+   "lcp": 216,
+   "thay_noi_dung_ms": null,
+   "api_cuoi_xong_ms": 210,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 183,
+   "cham_nhat": [
+    [
+     "/api/renter/history/rr:4cad0e30ee10",
+     67
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     63
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     62
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600"
+   ],
+   "errs": []
+  }
+ ],
+ "history|4g|cpu1": [
+  {
+   "so_request": 33,
+   "kb_truyen": 231,
+   "kb_giai_nen": 654,
+   "kb_static": 225,
+   "n_api": 1,
+   "api_ms": [
+    [
+     "/api/renter/history/rr:4cad0e30ee10",
+     748,
+     1670
+    ]
+   ],
+   "fcp": 648,
+   "lcp": 1684,
+   "thay_noi_dung_ms": null,
+   "api_cuoi_xong_ms": 1670,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 1212,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1466
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1451
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1436
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 33,
+   "kb_truyen": 231,
+   "kb_giai_nen": 654,
+   "kb_static": 225,
+   "n_api": 1,
+   "api_ms": [
+    [
+     "/api/renter/history/rr:4cad0e30ee10",
+     765,
+     1729
+    ]
+   ],
+   "fcp": 636,
+   "lcp": 1736,
+   "thay_noi_dung_ms": null,
+   "api_cuoi_xong_ms": 1729,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 1263,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1492
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1491
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1461
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 33,
+   "kb_truyen": 231,
+   "kb_giai_nen": 654,
+   "kb_static": 225,
+   "n_api": 1,
+   "api_ms": [
+    [
+     "/api/renter/history/rr:4cad0e30ee10",
+     741,
+     1701
+    ]
+   ],
+   "fcp": 684,
+   "lcp": 1720,
+   "thay_noi_dung_ms": null,
+   "api_cuoi_xong_ms": 1701,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 1235,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1503
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1471
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1440
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600"
+   ],
+   "errs": []
+  }
+ ],
+ "history|4g|cpu4": [
+  {
+   "so_request": 33,
+   "kb_truyen": 231,
+   "kb_giai_nen": 654,
+   "kb_static": 225,
+   "n_api": 1,
+   "api_ms": [
+    [
+     "/api/renter/history/rr:4cad0e30ee10",
+     800,
+     1714
+    ]
+   ],
+   "fcp": 740,
+   "lcp": 1800,
+   "thay_noi_dung_ms": null,
+   "api_cuoi_xong_ms": 1714,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 50,
+   "load": 1521,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1465
+    ],
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1463
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1419
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 33,
+   "kb_truyen": 231,
+   "kb_giai_nen": 654,
+   "kb_static": 225,
+   "n_api": 1,
+   "api_ms": [
+    [
+     "/api/renter/history/rr:4cad0e30ee10",
+     779,
+     1694
+    ]
+   ],
+   "fcp": 736,
+   "lcp": 1768,
+   "thay_noi_dung_ms": null,
+   "api_cuoi_xong_ms": 1694,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 1517,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1442
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1415
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1413
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600"
+   ],
+   "errs": []
+  },
+  {
+   "so_request": 33,
+   "kb_truyen": 231,
+   "kb_giai_nen": 654,
+   "kb_static": 225,
+   "n_api": 1,
+   "api_ms": [
+    [
+     "/api/renter/history/rr:4cad0e30ee10",
+     761,
+     1681
+    ]
+   ],
+   "fcp": 728,
+   "lcp": 1752,
+   "thay_noi_dung_ms": null,
+   "api_cuoi_xong_ms": 1681,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 1520,
+   "cham_nhat": [
+    [
+     "/static/v2/pages-kho.js?v=34f71ddd1961",
+     1440
+    ],
+    [
+     "/static/v2/pages-dealcheck.js?v=9b194f4df11a",
+     1426
+    ],
+    [
+     "/static/v2/pages-debrief.js?v=1639ef011ee7",
+     1410
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600"
+   ],
+   "errs": []
+  }
+ ],
+ "history|4g-lan2|cpu1": [
+  {
+   "so_request": 33,
+   "kb_truyen": 11,
+   "kb_giai_nen": 654,
+   "kb_static": 6,
+   "n_api": 1,
+   "api_ms": [
+    [
+     "/api/renter/history/rr:4cad0e30ee10",
+     225,
+     428
+    ]
+   ],
+   "fcp": 220,
+   "lcp": 432,
+   "thay_noi_dung_ms": null,
+   "api_cuoi_xong_ms": 428,
+   "cls": 0,
+   "cls_chi_tiet": [],
+   "longtask_ms": 0,
+   "load": 459,
+   "cham_nhat": [
+    [
+     "/static/v2/renter.css",
+     228
+    ],
+    [
+     "/api/renter/history/rr:4cad0e30ee10",
+     203
+    ],
+    [
+     "/static/v2/ui2.js?v=60c1c7a9958a",
+     11
+    ]
+   ],
+   "fonts": [
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 400",
+    "Be Vietnam Pro 600"
+   ],
+   "errs": []
+  }
+ ]
+}
