@@ -1861,6 +1861,27 @@ for _lang, _translations in _OFFER_HEAD_TRANSLATIONS.items():
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
 
+# MOCKB2 15/11: Offers heading names the broker(s) (owner decision 15/11). English is the source copy.
+_OFFER_HEAD2_KINDS = ("offer_head_sub_one", "offer_head_sub_many")
+OFFER_KINDS = OFFER_KINDS + _OFFER_HEAD2_KINDS
+KINDS = KINDS + _OFFER_HEAD2_KINDS
+SLOTS_EXAMPLE.update({"more": "1"})
+_OFFER_HEAD2_TRANSLATIONS = {
+    "en": {"offer_head_sub_one": "Picked by {name} · {n} of {total}",
+           "offer_head_sub_many": "Picked by {name} + {more} more · {n} of {total}"},
+    "vi": {"offer_head_sub_one": "{name} chọn · {n}/{total}",
+           "offer_head_sub_many": "{name} + {more} môi giới chọn · {n}/{total}"},
+    "ru": {"offer_head_sub_one": "Выбрал(а) {name} · {n} из {total}",
+           "offer_head_sub_many": "Выбрали {name} + ещё {more} · {n} из {total}"},
+    "zh": {"offer_head_sub_one": "{name} 精选 · {n}/{total}",
+           "offer_head_sub_many": "{name} 等 {more}+ 位经纪人精选 · {n}/{total}"},
+    "ko": {"offer_head_sub_one": "{name} 추천 · {n}/{total}",
+           "offer_head_sub_many": "{name} 외 {more}명 추천 · {n}/{total}"},
+}
+for _lang, _translations in _OFFER_HEAD2_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
 def hub_texts(lang, preserve_profile_slots=False):
     """Every hub phrase; profile callers may keep their activity slots for the page."""
     language = lang if lang in ("vi", "en", "ru", "zh", "ko") else "en"
