@@ -230,5 +230,5 @@ Theo bảng giá trong code (`ai_budget.py:18-22`: 0,10 USD/triệu token vào, 
 2. **Chỉ gọi AI cho môi giới đã đăng ký** (người lạ đi parser) hoặc trần riêng thấp cho tài khoản mới (vd 10 lần/ngày trong 7 ngày đầu). Kiểm: test 101 tài khoản lạ mỗi người gửi 1 tin → số dòng `ai_calls` = 0 (hoặc ≤ trần mới).
 3. **Đếm trần mỗi người theo tiền** (ví dụ 0,10 USD/ngày môi giới) thay vì số lần, hoặc giữ cả hai. Kiểm: test 100 tin 6000 ký tự bị chặn sớm hơn 100 tin ngắn.
 4. **Trần tổng tính cả lời gọi đang chạy** (đặt trước giá xấu nhất lúc `reserve`, chốt lại giá thật lúc `settle`). Kiểm: 200 lời gọi song song không làm tổng vượt trần.
-5. **Tài khoản miễn trừ vẫn chịu trần tổng** (miễn trừ trần cá nhân, không miễn trừ trần hệ thống) — cần Khanh quyết vì đi ngược quyết định 4/11 "bỏ mọi giới hạn". Kiểm: test tài khoản miễn trừ bị chặn khi tổng ≥ 5 USD.
+5. ~~Tài khoản miễn trừ chịu trần tổng~~ — **Khanh quyết 15/11: giữ miễn trừ hoàn toàn cho admin và Kevin** (cả trần tổng). AI4 đóng theo quyết định; bù lại bằng mục 1 (trần phía Anthropic là lưới duy nhất cho hai tài khoản này).
 6. Bot khách: chặn tin lặp/rác bằng luật rẻ trước khi gọi `demand_ai`. Kiểm: 10 tin rác giống nhau → 1 lời gọi.
