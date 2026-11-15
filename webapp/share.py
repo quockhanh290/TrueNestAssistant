@@ -533,9 +533,17 @@ def _feature_card(f, lang="vi"):
     title = f["title"]
     if f["area_label"] and f["area_label"] not in title:
         title += f' · {f["area_label"]}'
+    notes = []
+    if f["available"]:
+        notes.append(f["available"])
+    if f["rented"]:
+        notes.append(share_text.text(lang, "rented_note"))
+    elif f.get("distinguishing_line"):
+        notes.append(f["distinguishing_line"])
+    note = f'<div class="feat-b__n" data-fnote>{_esc(" · ".join(notes))}</div>' if notes else ""
     return (f'<article class="card-b feat-b" data-feature data-q="main">{hero}'
             f'<div class="pstrip">{price}</div>'
-            f'<div class="feat-b__body"><div class="feat-b__t">{_esc(title)}</div>{specs}</div></article>')
+            f'<div class="feat-b__body"><div class="feat-b__t">{_esc(title)}</div>{note}{specs}</div></article>')
 
 
 def _compact_card(f, lang="vi"):
@@ -1220,6 +1228,7 @@ PAGE_CSS = """[data-renter] .hd-b{padding:var(--s-4) var(--gutter) 0}
 [data-renter] .langsw .lang{flex:none;font-weight:600}
 [data-renter] .spec-grid--3{grid-template-columns:repeat(3,1fr)}
 [data-renter] .feat-b__t{font:var(--t-card);margin-bottom:10px}
+[data-renter] .feat-b__n{font:var(--t-meta);color:var(--c-muted);margin:-6px 0 10px}
 [data-renter] .sec{padding:var(--s-4) var(--gutter) 0}
 [data-renter] .sec .sec__h{margin-bottom:0}"""
 
