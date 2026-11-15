@@ -1068,6 +1068,15 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source, publish=T
             return {"ok": False, "kind": "bad_value", "missing_fields": [],
                     "field": field, "reason": exc.reason,
                     "error_vi": listing_error_text(field, exc.reason)}
+    notice_vi = ""
+    if field == "highlights":
+        # PARSEB 4.6: a label for an amenity the listing already has is not stored; the broker is told why.
+        kept = drop_amenity_highlights(value, (listing.get("parsed") or {}).get("amenities"))
+        if kept != value:
+            gone = [v for v in value if v not in kept]
+            notice_vi = ("Mục " + ", ".join(f"'{v}'" for v in gone)
+                         + " đã có ở Tiện ích nên không lưu lại ở Điểm nổi bật.")
+            value = kept
     if field in REQUIRED_LISTING_FIELDS and field != "photos" and value in (None, "", []):
         return {"ok": False, "kind": "missing_info", "missing_fields": [field]}
     # LOCFORM: street/building/alley canonical forms and the ward-in-district rule (shared by bot + web).
@@ -1099,6 +1108,13 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source, publish=T
                     db.save_post_meta(listing_id, lang,
                                       post_meta(current.get("parsed"), settings))
     db.update_listing_field(listing_id, field, value, changed_by=source)
+    if field == "amenities":
+        # PARSEB 4.6: an amenity added by hand prunes the highlight label that said the same thing.
+        stored = (db.get_listing(listing_id) or {}).get("parsed") or {}
+        old_hl = stored.get("highlights") or []
+        pruned = drop_amenity_highlights(old_hl, stored.get("amenities"))
+        if pruned != old_hl:
+            db.update_listing_field(listing_id, "highlights", pruned, changed_by=source)
     if field == "description":
         # RAWDESC: a description the broker saved (even an empty one) is never written over by the AI.
         from . import rawdesc
@@ -1123,6 +1139,8 @@ def edit_listing_field(broker_id, listing_id, field, value, *, source, publish=T
             fresh = db.get_listing(listing_id)
     result = {"ok": True, "kind": "changed",
               "missing_fields": (fresh or {}).get("missing_fields", [])}
+    if notice_vi:
+        result["notice_vi"] = notice_vi
     if field == "description":
         from ai import translate
         langs = [lang for lang in db.get_saved_post_langs(listing_id) if lang != "vi"]
@@ -1251,6 +1269,205 @@ def auto_amenities_notice(fields):
         return ""
     names = ", ".join(str(listing_codes.label("amenities", c, "vi")).lower() for c in codes)
     return f"Em tự đọc từ bài và điền tiện ích: {names}. Mục nào không đúng thì gỡ ở Sửa › Tiện ích."
+
+
+# ----------------------------------------------------------------------------- PARSEB: highlights are not amenities
+MACHINE_HIGHLIGHT_CAP = 6          # full points (0.5 per item, 3 points)
+HIGHLIGHT_MAX_LENGTH = 40
+# label -> catalog amenity code (decided 15/11/2026). "Sân tennis" has no code and stays a highlight.
+HIGHLIGHT_AMENITY_CODES = {
+    "Hồ bơi vô cực": "pool", "Hồ bơi": "pool", "Phòng gym": "gym", "Spa": "spa_sauna", "Khu BBQ": "bbq",
+    "Có thang máy": "elevator", "Chỗ đậu ô tô": "parking", "An ninh 24/7": "security",
+    "Sân thượng": "rooftop_terrace", "Ban công rộng": "balcony",
+}
+_HL_FILLER = frozenset("trong toa nha cua tai chung cu rieng co the in building of at a an on site ngay "
+                       "day 24 7 h".split())
+_HL_KEY_CODES = None
+
+
+def _hl_fold(text):
+    import unicodedata
+    from listings import listing_codes
+    return listing_codes._fold(unicodedata.normalize("NFKC", str(text or "")))
+
+
+def _hl_key(text):
+    return " ".join(str(text or "").casefold().split())
+
+
+def _hl_key_codes():
+    global _HL_KEY_CODES
+    if _HL_KEY_CODES is None:
+        from listings import listing_codes
+        table = {_hl_key(label): code for label, code in HIGHLIGHT_AMENITY_CODES.items()}
+        for code, names in listing_codes.CODE_TABLE.get("amenities", {}).items():
+            for name in (names or {}).values():
+                if isinstance(name, str) and name.strip():
+                    table.setdefault(_hl_key(name), code)
+        _HL_KEY_CODES = table
+    return _HL_KEY_CODES
+
+
+def _pure_alias_code(label):
+    """Catalog code when the label is only an amenity word plus filler ("Hồ bơi trong toà nhà")."""
+    from db import rawdesc
+    from listings import listing_codes
+    folded = _hl_fold(label)
+    for code in listing_codes.codes("amenities"):
+        rest, hit = folded, False
+        for rx in rawdesc._machine_regex(code):
+            rest, n = rx.subn(" ", rest)
+            hit = hit or n > 0
+        if hit and all(tok in _HL_FILLER for tok in re.findall(r"[a-z0-9]+", rest)):
+            return code
+    return None
+
+
+def highlight_amenity_code(item):
+    """Catalog amenity code a highlight label only repeats (table, catalog labels, pure alias), else None."""
+    if not isinstance(item, str) or not item.strip():
+        return None
+    code = _hl_key_codes().get(_hl_key(item))
+    return code or _pure_alias_code(item)
+
+
+def _amenity_code_set(amenities):
+    from listings import listing_codes
+    known = set(listing_codes.codes("amenities"))
+    out = set()
+    for value in amenities or []:
+        if not isinstance(value, str):
+            continue
+        key = value.strip().casefold()
+        if key in known:
+            out.add(key)
+        else:
+            code = highlight_amenity_code(value)
+            if code:
+                out.add(code)
+    return out
+
+
+def drop_amenity_highlights(highlights, amenities):
+    """Pure: highlights without the labels whose amenity code is already in ``amenities`` (order kept)."""
+    items = list(highlights or [])
+    have = _amenity_code_set(amenities)
+    if not have:
+        return items
+    return [h for h in items if highlight_amenity_code(h) not in have]
+
+
+def amenity_keyword_hit(keyword, amenities):
+    """True when a folded client keyword ("ho boi", "phong gym") names an amenity code the listing has."""
+    have = _amenity_code_set(amenities)
+    key = _hl_key(_hl_fold(keyword))
+    if not have or not key:
+        return False
+    from listings import listing_codes
+    names = [label for label, code in HIGHLIGHT_AMENITY_CODES.items() if code in have]
+    for code in have:
+        names += [n for n in (listing_codes.CODE_TABLE.get("amenities", {}).get(code) or {}).values()
+                  if isinstance(n, str)]
+    for name in names:
+        nk = _hl_key(_hl_fold(name))
+        if nk and (key in nk or nk in key):
+            return True
+    return highlight_amenity_code(keyword) in have
+
+
+_HL_NEG_AFTER = re.compile(r"^\s*(?:is |are |was |were )?(?:not|no|non|khong|chua|ko)(?![a-z0-9])")
+
+
+def merge_ai_highlights(rule_highlights, ai_items, text, amenities=None):
+    """PARSEB 4: rule labels first, then the AI's free-text items that the post itself proves.
+
+    ``ai_items`` is the model's list of {"vi", "quote"}; bad shapes are ignored item by item. ``text`` is the
+    evidence text the answer was read from. Pure: no AI, DB or clock.
+    """
+    from db import rawdesc
+    merged, seen = [], set()
+    for label in rule_highlights or []:
+        if isinstance(label, str) and label.strip() and _hl_key(_hl_fold(label)) not in seen:
+            seen.add(_hl_key(_hl_fold(label)))
+            merged.append(label)
+    if not isinstance(ai_items, list):
+        return merged
+    folded = _hl_fold(text)
+    have = _amenity_code_set(amenities)
+    for item in ai_items:
+        if len(merged) >= MACHINE_HIGHLIGHT_CAP:
+            break
+        if not isinstance(item, dict):
+            continue
+        vi, quote = item.get("vi"), item.get("quote")
+        if not isinstance(vi, str) or not isinstance(quote, str):
+            continue
+        vi, quote = vi.strip(), quote.strip()
+        if not vi or len(vi) > HIGHLIGHT_MAX_LENGTH or not 3 <= len(quote) <= 200:
+            continue
+        key = _hl_key(_hl_fold(vi))
+        # a place name that the district reader happens to know ("cầu Trần Thị Lý") is a selling point, not a repeat
+        if key in seen or re.search(r"\d{6,}", vi) or highlight_repeats_field(vi) not in (None, "district"):
+            continue
+        tokens = _hl_fold(quote).split()
+        m = re.search(r"\s+".join(re.escape(t) for t in tokens), folded) if tokens else None
+        if not m:
+            continue                                    # 4.1: no evidence in the post
+        start, end = m.span()
+        cs, ce = rawdesc._clause(folded, start, end)
+        before, after = folded[cs:start].replace("khong gian", "kgian"), folded[end:ce]
+        if (rawdesc._NEG_BEFORE.search(before[-40:]) or rawdesc._NEG_AFTER.match(after)
+                or _HL_NEG_AFTER.match(after)):
+            continue                                    # 4.2: negated
+        code = highlight_amenity_code(vi)
+        if code:                                        # 4.3: an amenity word must be a real claim, and new
+            if code in have or not any(
+                    rawdesc._machine_hit_ok(folded, h.start(), h.end(), code)
+                    for rx in rawdesc._machine_regex(code) for h in rx.finditer(folded, start, end)):
+                continue
+        seen.add(key)
+        merged.append(vi)
+    return merged
+
+
+def dedupe_stored_highlights(dry_run=False):
+    """One-time migration: drop highlight labels whose amenity code the listing already has.
+
+    Changes only parsed.highlights (status and every timestamp stay), keeps stored translations usable,
+    skips hand-edited translation rows. Returns {"checked", "changed", "removed"}.
+    """
+    from contextlib import closing as _closing
+    from db import translations
+    from db.core import connect
+    checked = changed = removed = 0
+    with _closing(connect()) as conn:
+        rows = [(r["id"], r["parsed"]) for r in conn.execute("SELECT id, parsed FROM tg_listings")]
+    for lid, raw in rows:
+        try:
+            parsed = json.loads(raw or "{}")
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(parsed, dict):
+            continue
+        checked += 1
+        old = parsed.get("highlights")
+        if not isinstance(old, list) or not old or not parsed.get("amenities"):
+            continue
+        new = drop_amenity_highlights(old, parsed.get("amenities"))
+        if new == old:
+            continue
+        changed += 1
+        removed += len(old) - len(new)
+        if dry_run:
+            continue
+        before = translations.public_source_content(db.get_listing(lid))
+        parsed["highlights"] = new
+        with _closing(connect()) as conn:
+            conn.execute("UPDATE tg_listings SET parsed = ? WHERE id = ?",
+                         (json.dumps(parsed, ensure_ascii=False), lid))
+            conn.commit()
+        translations.rehash_after_highlight_drop(lid, before)
+    return {"checked": checked, "changed": changed, "removed": removed}
 
 
 def highlight_repeats_field(text):

@@ -19,6 +19,7 @@ from geo import cities
 from moderation import offtopic
 from intake import parser
 from db import vntime
+from db import listing_rules
 from db.listing_rules import REQUIRED_LISTING_FIELDS
 
 log = logging.getLogger(__name__)
@@ -83,7 +84,7 @@ def _call_model(text, *, timeout=8):
     try:
         payload = json.dumps({
             "model": _MODEL,
-            "max_tokens": 1500,
+            "max_tokens": 2200,
             "system": _prompt(),
             "messages": [{"role": "user", "content": _wrap_post(text)}],
         }).encode("utf-8")
@@ -868,6 +869,14 @@ def read_listing(text, photo_count=0):
         elif "district" in filled:
             fields.pop("district", None)
             confidence.pop("district", None)
+    if isinstance(ai.get("highlights"), list):
+        # PARSEB: free-text highlights in the same call; only what the post itself proves survives
+        merged = listing_rules.merge_ai_highlights(
+            fields.get("highlights"), ai["highlights"], text, fields.get("amenities"))
+        merged = listing_rules.drop_amenity_highlights(merged, fields.get("amenities"))
+        if merged:
+            fields["highlights"] = merged
+            confidence["highlights"] = "medium"
     result = dict(rule_result)
     result["fields"] = fields
     result["confidence"] = confidence

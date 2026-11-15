@@ -1730,8 +1730,10 @@ def _enrichment_warnings(uid, c, extra_keywords):
             continue
         has = 0
         for l in listings:
-            hls = (l.get("parsed") or {}).get("highlights") or []
-            if any(kw_n in _strip_acc(h) for h in hls):
+            parsed_l = l.get("parsed") or {}
+            hls = parsed_l.get("highlights") or []
+            if (any(kw_n in _strip_acc(h) for h in hls)
+                    or listing_rules.amenity_keyword_hit(kw, parsed_l.get("amenities"))):   # PARSEB
                 has += 1
         missing = total - has
         if missing / total > 0.3:
@@ -1903,8 +1905,10 @@ async def _show_match_results(q, ctx, uid, client_id, c, pn, limit=8,
 
 def _enrich_missing(l):
     """Highlight options from ENRICH_ALL not yet on this listing."""
-    hls = set((l.get("parsed") or {}).get("highlights") or [])
-    return [o for o in ENRICH_ALL if o not in hls]
+    parsed_l = l.get("parsed") or {}
+    hls = set(parsed_l.get("highlights") or [])
+    have = listing_rules._amenity_code_set(parsed_l.get("amenities"))     # PARSEB: no label for a held amenity
+    return [o for o in ENRICH_ALL if o not in hls and listing_rules.highlight_amenity_code(o) not in have]
 
 
 async def _enrich_finish(q, ctx, uid):
@@ -2074,8 +2078,8 @@ async def _enrich_advance(q, ctx, uid, save):
         if l and l.get("broker_id") == uid:
             p = l.get("parsed") or {}
             hls = list(p.get("highlights") or [])
-            added = [o for o in (en.get("pending") or [])
-                     if o not in hls]
+            added = listing_rules.drop_amenity_highlights(
+                [o for o in (en.get("pending") or []) if o not in hls], p.get("amenities"))
             if added:
                 p["highlights"] = hls + added
                 try:

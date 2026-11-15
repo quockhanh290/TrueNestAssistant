@@ -1896,7 +1896,18 @@ def parse_highlights(text):
     # "Cách biển X phút" supersedes plain "Gần biển"
     if any(l.startswith("Cách biển") for l in labels):
         labels = [l for l in labels if l != "Gần biển"]
-    return labels
+    return _drop_unstated_amenity_labels(labels, text)
+
+
+def _drop_unstated_amenity_labels(labels, text):
+    """PARSEB 4.7: a label that names an amenity code stays only when the shared amenity reader accepts
+    the post for that code (negated / "gần X" / surroundings lists / business type are not claims)."""
+    from db import listing_rules as _rules
+    coded = [(lab, _rules.highlight_amenity_code(lab)) for lab in labels]
+    if not any(code for _, code in coded):
+        return labels
+    stated = set(_rules.auto_amenities(_without_translator_notes(text)))
+    return [lab for lab, code in coded if not code or code in stated]
 
 
 # ---------------------------------------------------------------- main
@@ -2080,13 +2091,13 @@ def _parse_listing_uncached(text, photo_count=0):
         if unit is not None:
             set_field(field, unit, "high")
 
-    hl = parse_highlights(text)
+    from db import listing_rules as _rules   # PARSEA: one shared amenity reader for bot and web
+    auto_amenities = _rules.auto_amenities(_without_translator_notes(text))
+    # PARSEB: a label whose amenity is already in `amenities` is not a highlight; machine cap 6 (= full points)
+    hl = _rules.drop_amenity_highlights(parse_highlights(text), auto_amenities)[:_rules.MACHINE_HIGHLIGHT_CAP]
     if hl:
         fields["highlights"] = hl
         conf["highlights"] = "medium"
-
-    from db import listing_rules as _rules   # PARSEA: one shared amenity reader for bot and web
-    auto_amenities = _rules.auto_amenities(_without_translator_notes(text))
     if auto_amenities:
         fields["amenities"] = list(auto_amenities)
         fields["amenities_auto"] = list(auto_amenities)

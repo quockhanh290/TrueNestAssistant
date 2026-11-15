@@ -217,6 +217,45 @@ def save_content_translation(listing_id, lang, source_content, translated_conten
     return True
 
 
+def rehash_after_highlight_drop(listing_id, old_content, path=None):
+    """After highlights were removed from a listing, keep its current stored translations usable.
+
+    ``old_content`` is public_source_content() taken BEFORE the change. For each row that was current
+    and not hand edited: drop the translated items that match removed source items, store the new content
+    hash. Other rows are left alone (they stay stale and are retranslated once). Returns rows updated.
+    """
+    from db.listings import get_listing
+    new_content = public_source_content(get_listing(listing_id, path=path))
+    old_items, new_items = list(old_content.get("highlights") or []), list(new_content.get("highlights") or [])
+    if old_items == new_items:
+        return 0
+    old_hash = _content_hash(old_content)
+    done = 0
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        rows = conn.execute("SELECT lang, content_source_hash, highlights_json, hand_edited "
+                            "FROM listing_translations WHERE listing_id=?", (listing_id,)).fetchall()
+        for row in rows:
+            if row["hand_edited"] or row["content_source_hash"] != old_hash:
+                continue
+            try:
+                stored = _clean_strings(json.loads(row["highlights_json"] or "[]"))
+            except (TypeError, ValueError):
+                continue
+            if len(stored) != len(old_items):
+                continue
+            by_source = dict(zip(old_items, stored))
+            if not all(item in by_source for item in new_items):
+                continue
+            conn.execute("UPDATE listing_translations SET highlights_json=?, content_source_hash=? "
+                         "WHERE listing_id=? AND lang=?",
+                         (json.dumps([by_source[i] for i in new_items], ensure_ascii=False),
+                          _content_hash(new_content), listing_id, row["lang"]))
+            done += 1
+        conn.commit()
+    return done
+
+
 def hand_edit_translation(listing_id, lang, text, path=None):
     from db.listings import get_listing
     listing = get_listing(listing_id, path=path)
