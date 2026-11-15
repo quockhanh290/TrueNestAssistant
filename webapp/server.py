@@ -84,8 +84,56 @@ HOST = os.environ.get("WEBAPP_HOST", "127.0.0.1")
 BOT_TOKEN = (os.environ.get("TELEGRAM_BOT_TOKEN")
              or os.environ.get("BOT_TOKEN", ""))
 RENTER_BOT_TOKEN = os.environ.get("RENTER_BOT_TOKEN", "").strip()
-DEV_MODE = os.environ.get("WEBAPP_DEV") == "1"
+
+
+def _on_vps(env=None, here=None):
+    """M8 (review 15/11): True when this copy runs as a VPS release
+    (/opt/truenest/app/...) or a VPS unit set TRUENEST_ENV."""
+    env = os.environ if env is None else env
+    if (env.get("TRUENEST_ENV") or "").strip():
+        return True
+    here = os.path.realpath(__file__) if here is None else here
+    return here.replace("\\", "/").startswith("/opt/truenest/app/")
+
+
+def _dev_mode(raw, on_vps):
+    """WEBAPP_DEV=1 turns on ?demo=1 (no login). On the VPS it is ignored with a warning."""
+    if raw != "1":
+        return False
+    if on_vps:
+        log.warning("WEBAPP_DEV=1 bi bo qua tren VPS: che do demo khong bao gio bat o day")
+        return False
+    return True
+
+
+DEV_MODE = _dev_mode(os.environ.get("WEBAPP_DEV"), _on_vps())
 INIT_DATA_MAX_AGE = int(os.environ.get("INIT_DATA_MAX_AGE", "86400"))
+
+# Security review 15/11 H1: no request body above this, whatever the method, and
+# a socket that sends nothing for REQUEST_TIMEOUT seconds is dropped.
+MAX_BODY_BYTES = 64 * 1024
+REQUEST_TIMEOUT = float(os.environ.get("WEBAPP_REQUEST_TIMEOUT", "15") or 15)
+
+
+def _parse_trusted_proxies(raw):
+    """'127.0.0.1, ::1, 10.0.0.0/8' -> ip networks; bad entries are skipped."""
+    nets = []
+    for part in str(raw or "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            nets.append(ipaddress.ip_network(part, strict=False))
+        except ValueError:
+            logging.getLogger("webapp").warning("WEBAPP_TRUSTED_PROXIES: bo qua muc khong hop le")
+    return tuple(nets)
+
+
+# Security review 15/11 H2: CF-Connecting-IP is believed only from these peers.
+# Default = loopback (the Windows cloudflared tunnel, which overwrites the header).
+# Behind Caddy the header is only safe because Caddy overwrites it with the IP it
+# computed itself (deploy/vps/Caddyfile.example); an empty value ignores it.
+TRUSTED_PROXIES = _parse_trusted_proxies(os.environ.get("WEBAPP_TRUSTED_PROXIES", "127.0.0.1,::1"))
 
 MIME = {
     ".html": "text/html; charset=utf-8",
@@ -634,8 +682,17 @@ def v2_city_meta(city=cities.DEFAULT_CITY):
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "TrueNestWebApp/0.1"
+    # H1 (review 15/11): socket timeout for every read, including headers and body.
+    timeout = REQUEST_TIMEOUT
 
     # -- helpers ------------------------------------------------------
+    def _body_pending(self):
+        """True while the request declared a body that has not been read."""
+        if getattr(self, "_body_read", False):
+            return False
+        value = (self.headers.get("Content-Length") or "").strip() if self.headers else ""
+        return bool(value) and value != "0"
+
     def _send(self, status, body, ctype="application/json; charset=utf-8",
               headers=None):
         if isinstance(body, (dict, list)):
@@ -651,6 +708,18 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods",
                          "GET, PUT, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Telegram-Init-Data, Idempotency-Key")
+        # M1 (review 15/11): no MIME sniffing; never send a path (/s/<token>) to
+        # another site; the public share pages cannot be framed. /v2 is not
+        # framed-denied: web.telegram.org shows mini apps in an iframe.
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "strict-origin")
+        if urlparse(self.path or "").path.startswith("/s/"):
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+        if self._body_pending():
+            # H1: the declared body was not read; its bytes must never be parsed
+            # as a next keep-alive request. send_header sets close_connection.
+            self.send_header("Connection", "close")
         for name, value in (headers or {}).items():
             self.send_header(name, value)
         self.end_headers()
@@ -669,15 +738,28 @@ class Handler(BaseHTTPRequestHandler):
         """The request body as a dict. Empty body -> {}. Not JSON, or JSON
         that is not an object -> BadRequest (400). Before 17/10 a bad body
         became {} silently and an array crashed the handler."""
-        try:
-            n = int(self.headers.get("Content-Length", 0))
-        except ValueError:
-            n = 0
-        if not n:
+        # H1 (review 15/11): a negative or non-number length is 400 (rfile.read(-1)
+        # used to wait until the client closed); the size cap holds for every
+        # method; a body that stops arriving ends in 408 by the socket timeout.
+        declared = (self.headers.get("Content-Length") or "").strip()
+        if not declared:
+            self._body_read = True
             return {}
-        if self.command in ("POST", "PUT") and n > 64 * 1024:
+        try:
+            n = int(declared)
+        except ValueError:
+            raise BadRequest({"error": "bad_content_length"}) from None
+        if n < 0:
+            raise BadRequest({"error": "bad_content_length"})
+        if n == 0:
+            self._body_read = True
+            return {}
+        if n > MAX_BODY_BYTES:
             raise BadRequest({"error": "too_large"}, status=413)
         raw = self.rfile.read(n)
+        self._body_read = True
+        if len(raw) != n:
+            raise BadRequest({"error": "incomplete_body"})
         try:
             data = json.loads(raw.decode() or "{}")
         except (ValueError, UnicodeDecodeError):
@@ -716,6 +798,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(429, {"error": "photo_daily_cap",
                                     "error_vi": photo_budget.notice_text("vi")})
         raw = self.rfile.read(length)
+        self._body_read = True
         if len(raw) != length:
             raise BadRequest({"error": "incomplete_body"})
         stored = photos.store_photo_bytes(raw, ctype)
@@ -775,15 +858,21 @@ class Handler(BaseHTTPRequestHandler):
                           {"Cache-Control": "private, max-age=3600"})
 
     def _client_ip(self):
-        """Return the tunnel-provided visitor IP only for loopback peers."""
+        """Visitor IP. CF-Connecting-IP counts only when the peer is a configured
+        trusted proxy (TRUSTED_PROXIES) and the value is exactly one IP address
+        (review 15/11 H2: anyone can type the header)."""
         peer = self.client_address[0]
         try:
-            is_loopback = ipaddress.ip_address(peer).is_loopback
+            peer_ip = ipaddress.ip_address(peer)
         except ValueError:
-            is_loopback = False
-        if is_loopback:
-            return self.headers.get("CF-Connecting-IP") or peer
-        return peer
+            return peer
+        if not any(net.version == peer_ip.version and peer_ip in net for net in TRUSTED_PROXIES):
+            return peer
+        claimed = str(self.headers.get("CF-Connecting-IP") or "").strip()
+        try:
+            return str(ipaddress.ip_address(claimed))
+        except ValueError:
+            return peer
 
     def _auth(self, query, role="broker"):
         """Return broker_id or None. Demo mode (WEBAPP_DEV=1 only) bypasses
@@ -835,11 +924,21 @@ class Handler(BaseHTTPRequestHandler):
         """Every request goes through here: one place turns an exception
         into JSON 500 (traceback to the log, never to the client)."""
         self._headers_sent = False
+        self._body_read = False
         ai_budget.set_actor(None)   # SEC3a: never inherit the previous request's caller (keep-alive / reused thread)
         try:
             self._handle(method)
         except BadRequest as e:
             self._json(e.status, e.payload)
+        except TimeoutError:
+            # H1: the client stopped sending the body it declared. socket.timeout
+            # is TimeoutError since 3.10. The connection is unusable: close it.
+            self.close_connection = True
+            if not self._headers_sent:
+                try:
+                    self._json(408, {"error": "request_timeout"})
+                except OSError:
+                    pass
         except db.DealConflictError as e:
             self._json(409, {"error": e.code})
         except db.FieldError as e:
@@ -891,8 +990,10 @@ class Handler(BaseHTTPRequestHandler):
             params = route.match(method, path)
             if params is None:
                 continue
-            body = self._body() if method in ("PUT", "POST", "DELETE") else {}
+            # H1 (review 15/11): a signed-in route checks who is calling BEFORE
+            # reading the body, so a stranger cannot make the server wait on it.
             if route.public:
+                body = self._body() if method in ("PUT", "POST", "DELETE") else {}
                 broker_id = None
             else:
                 broker_id = self._auth(query, route.role)
@@ -900,6 +1001,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(503, {"error": "renter_auth_not_configured"})
                 if not broker_id:
                     return self._unauthorized()
+                # Signed caller: read the body now, so a malformed body still
+                # answers 400 before the registration check (old order).
+                body = self._body() if method in ("PUT", "POST", "DELETE") else {}
                 ai_budget.set_actor(broker_id, route.role)   # SEC3a: AI calls in this request count for this user
                 if route.role == "broker":
                     refusal = broker_write_refusal(broker_id, method, route.pattern)
