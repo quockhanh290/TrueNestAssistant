@@ -200,7 +200,7 @@
   });
 
   App.route('/history/:id', '', function (ctx) {
-    var alive = true, texts = {};
+    var alive = true, texts = API.fallbackTexts();   /* du chu cho dang tai / rong / loi mang / het phien truoc khi du lieu ve */
     function show(kind, message, retry) {
       ctx.el.innerHTML = '<main class="me-page" data-history-page data-history-state="' + kind + '">' +
         stateBlock(kind, message, retry ? texts.history_retry : '') + '</main>';

@@ -15,7 +15,7 @@
 
   /* A real fixed node (rather than a pseudo-element) keeps scrolled content
    * behind the Telegram top controls on every route, including the hub. */
-  if (window.document && window.document.body && window.document.createElement) {
+  if (window.document && window.document.body && window.document.createElement && !window.document.querySelector('.tn-safe-top-cover')) {
     var safeTopCover = window.document.createElement('div');
     safeTopCover.className = 'tn-safe-top-cover';
     safeTopCover.setAttribute('aria-hidden', 'true');

@@ -1,4 +1,5 @@
 """DB core: connection, schema, migrations, metrics."""
+import contextlib
 from contextlib import closing
 import json
 import logging
@@ -493,6 +494,31 @@ def enable_connection_pool(on=True, wal=False):
         _POOL.free = {}
 
 
+def _pooling():
+    return _POOL_ON or getattr(_POOL, "scope", 0) > 0
+
+
+@contextlib.contextmanager
+def reuse_connections():
+    """HUBPERF 15/11: the same pool as the bot, for this thread only, while the block runs (one web request).
+
+    Every connect() inside borrows a pooled connection (close() gives it back after a rollback of uncommitted work, as
+    close did); at the end of the outermost block this thread's idle connections are closed again, unless the
+    process-wide pool is on. Measured: GET /api/renter/me opened 56 connections per call."""
+    _POOL.scope = getattr(_POOL, "scope", 0) + 1
+    try:
+        yield
+    finally:
+        _POOL.scope -= 1
+        if not _POOL.scope and not _POOL_ON:
+            for conn in [c for free in getattr(_POOL, "free", {}).values() for c in free]:
+                try:
+                    conn.close()
+                except sqlite3.Error:
+                    pass
+            _POOL.free = {}
+
+
 WAL_CAP_BYTES = 64 * 1024 * 1024
 
 
@@ -551,7 +577,7 @@ def _release(path, conn):
         conn.close()
         return
     free = _free_list(path)
-    if _POOL_ON and len(free) < POOL_MAX_PER_THREAD:
+    if _pooling() and len(free) < POOL_MAX_PER_THREAD:
         free.append(conn)
     else:
         conn.close()
@@ -605,7 +631,7 @@ class _Lease:
 
 def connect(path=None):
     path = path or config.DB_PATH
-    if _POOL_ON:
+    if _pooling():
         free = _free_list(path)
         if free:
             conn = free.pop()

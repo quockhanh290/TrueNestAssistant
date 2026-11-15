@@ -4,7 +4,7 @@ import json
 from contextlib import closing
 
 from db import renter, vntime
-from db.core import connect, _now
+from db.core import connect, _now, reuse_connections
 from renter import renter_debrief
 from renter import renter_kept
 from renter import renter_offers
@@ -154,7 +154,12 @@ def _viewing_items(conn, request, now, texts):
 
 
 def hub_state(tg_id, now=None, request_id=None, first_name=None, photo_token=None):
-    """Complete JSON-ready contract for GET /api/renter/me."""
+    """Complete JSON-ready contract for GET /api/renter/me (HUBPERF: one pooled set of connections per call)."""
+    with reuse_connections():
+        return _hub_state(tg_id, now, request_id, first_name, photo_token)
+
+
+def _hub_state(tg_id, now, request_id, first_name, photo_token):
     stamp = _stamp(_now() if now is None else now)
     renter_name = renter_rules.redact_phones(str(first_name or "").strip())[:40].strip() or None
     choices = live_requests(tg_id)
@@ -174,12 +179,10 @@ def hub_state(tg_id, now=None, request_id=None, first_name=None, photo_token=Non
     gate = doors(request, stamp)
     rid = request["id"]
     ended = request.get("status") in ("closed", "expired")
-    offer_stats = renter_offers.offer_stats(request, stamp)
+    # HUBPERF: one offer-list build gives both the counts (offer_stats) and the card's live homes (offers_page).
+    offer_stats, live_offers = renter_offers.hub_offers(request, stamp, photo_token)
     offers_card = None
     if not ended and gate["offers"] and offer_stats["count"]:
-        offer_page = renter_offers.offers_page(request, stamp, photo_token)
-        live_offers = [home for home in offer_page["homes"]
-                       if not home["gone"] and not home["skipped"]]
         if live_offers:
             prices = [home["price_vnd"] for home in live_offers if home["price_vnd"] is not None]
             price_min, price_max = min(prices), max(prices)

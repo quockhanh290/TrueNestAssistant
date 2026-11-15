@@ -1,0 +1,52 @@
+{
+ "01-hub": {
+  "neterr": "Không tải được trang chính.\n\nKhông tải được trang chính.\n\nThử lại",
+  "dataerr": "Không tải được trang chính.\n\nKhông tải được trang chính.\n\nThử lại",
+  "401": "Phiên đã hết hạn.\n\nHãy mở lại trang này từ bot khách thuê.\n\nMở bot khách thuê"
+ },
+ "02-offers": {
+  "neterr": "Mạng đang gián đoạn. Vui lòng thử lại.\n\nHãy mở lại trang này từ bot khách thuê.\n\nThử lại",
+  "dataerr": "Mạng đang gián đoạn. Vui lòng thử lại.\n\nHãy mở lại trang này từ bot khách thuê.\n\nThử lại",
+  "401": "Phiên đã hết hạn. Hãy mở lại ứng dụng nhỏ từ bot.\n\nHãy mở lại trang này từ bot khách thuê.\n\nMở bot khách thuê"
+ },
+ "03-home": {
+  "neterr": "Mạng đang gián đoạn. Vui lòng thử lại.\n\nHãy mở lại trang này từ bot khách thuê.\n\nThử lại",
+  "dataerr": "Mạng đang gián đoạn. Vui lòng thử lại.\n\nHãy mở lại trang này từ bot khách thuê.\n\nThử lại",
+  "401": "Phiên đã hết hạn. Hãy mở lại ứng dụng nhỏ từ bot.\n\nHãy mở lại trang này từ bot khách thuê.\n\nMở bot khách thuê"
+ },
+ "05-schedule": {
+  "neterr": "Không tải được.\n\nThử lại",
+  "dataerr": "Không tải được.\n\nThử lại",
+  "401": "Phiên đã hết hạn\n\nPhiên đã hết hạn, bạn đóng ứng dụng rồi mở lại từ bot @truenest_bot."
+ },
+ "06-booked": {
+  "neterr": "Không tải được.\n\nThử lại",
+  "dataerr": "Không tải được.\n\nThử lại",
+  "401": "Phiên đã hết\n\nVui lòng mở lại mini app."
+ },
+ "07-history": {
+  "neterr": "Không tải được lịch sử căn đã xem.\n\nThử lại",
+  "dataerr": "Không tải được lịch sử căn đã xem.\n\nThử lại",
+  "401": "Phiên đã hết hạn."
+ },
+ "08-privacy": {
+  "neterr": "Không tải được trang chính.\n\nKiểm tra kết nối mạng rồi thử lại.\n\nThử lại",
+  "dataerr": "Không tải được trang chính.\n\nKiểm tra kết nối mạng rồi thử lại.\n\nThử lại",
+  "401": "Phiên đã hết hạn.\n\nĐóng trang này rồi mở lại từ bot khách thuê.\n\nMở bot khách thuê"
+ },
+ "09-kept": {
+  "neterr": "Không tải được danh sách\n\nKiểm tra kết nối mạng rồi tải lại danh sách căn đã giữ.\n\nThử lại",
+  "dataerr": "Không tải được danh sách\n\nKiểm tra kết nối mạng rồi tải lại danh sách căn đã giữ.\n\nThử lại",
+  "401": "Phiên đã hết hạn\n\nĐóng rồi mở lại từ bot để xem danh sách."
+ },
+ "10-contacts": {
+  "neterr": "Không tải được danh sách\n\nKiểm tra mạng rồi thử lại. Liên hệ của bạn không bị ảnh hưởng.\n\nThử lại",
+  "dataerr": "Không tải được danh sách\n\nKiểm tra mạng rồi thử lại. Liên hệ của bạn không bị ảnh hưởng.\n\nThử lại",
+  "401": "Phiên đã hết hạn\n\nĐóng rồi mở lại từ bot để xem danh sách."
+ },
+ "11-debrief": {
+  "neterr": "Không tải được buổi xem\n\nKiểm tra mạng rồi thử lại. Phản hồi đã gửi không bị mất.",
+  "dataerr": "Không tải được buổi xem\n\nKiểm tra mạng rồi thử lại. Phản hồi đã gửi không bị mất.\n\nTrả lời ngay",
+  "401": "Phiên đã hết hạn\n\nĐóng rồi mở lại từ bot để tiếp tục phản hồi."
+ }
+}

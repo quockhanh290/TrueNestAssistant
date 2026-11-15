@@ -5,8 +5,10 @@ Chủ ảo là dữ liệu nội bộ: PLATFORM_BROKER_ID và client có tiền 
 Việc lọc chủ ảo khỏi các API cũ cần được thực hiện ở các module liệt kê
 được ghi trong ``_r3/hide_owner.md``; lane R3 không sửa các module đó.
 """
+import hashlib
 import json
 import logging
+import pathlib
 import secrets
 import sqlite3
 import uuid
@@ -26,9 +28,39 @@ def is_virtual_owner(broker_id):
     return broker_id == PLATFORM_BROKER_ID
 
 
+try:
+    _MIGRATE_TAG = hashlib.sha1(pathlib.Path(__file__).read_bytes()).hexdigest()
+except OSError:                                   # no source to hash: never trust a stored mark from another build
+    _MIGRATE_TAG = uuid.uuid4().hex
+
+
+def _schema_current(conn):
+    """HUBPERF 15/11: the DDL below already ran on this file, by this code, and nothing changed the schema since.
+
+    One mark row stores the code tag and SQLite's schema cookie (PRAGMA schema_version, bumped by every CREATE / ALTER /
+    DROP from any module). Measured: the DDL is ~8 ms per call and the renter hub ran it 10 times per request."""
+    try:
+        mark = conn.execute("SELECT tag, schema_version FROM renter_migrate_mark WHERE id=1").fetchone()
+    except sqlite3.OperationalError:
+        return False
+    return bool(mark) and mark[0] == _MIGRATE_TAG and mark[1] == conn.execute("PRAGMA schema_version").fetchone()[0]
+
+
+def _mark_schema(conn):
+    conn.execute("CREATE TABLE IF NOT EXISTS renter_migrate_mark (id INTEGER PRIMARY KEY CHECK (id = 1),"
+                 " tag TEXT NOT NULL, schema_version INTEGER NOT NULL)")
+    conn.execute("INSERT OR REPLACE INTO renter_migrate_mark(id, tag, schema_version) VALUES (1, ?, ?)",
+                 (_MIGRATE_TAG, conn.execute("PRAGMA schema_version").fetchone()[0]))
+
+
 def migrate(path=None):
-    """Create only R3 objects; safe to call repeatedly."""
+    """Create only R3 objects; safe to call repeatedly. The DDL is skipped while _schema_current (the soft-wants
+    backfill still runs on every call, as before)."""
     with closing(connect(path)) as conn:
+        if _schema_current(conn):
+            _backfill_soft_wants(conn)
+            conn.commit()
+            return
         conn.executescript("""
         CREATE TABLE IF NOT EXISTS renter_requests (
             id TEXT PRIMARY KEY,
@@ -318,6 +350,7 @@ def migrate(path=None):
             if name not in intent_cols:
                 conn.execute(f"ALTER TABLE renter_contact_intents ADD COLUMN {name} {definition}")
         _backfill_soft_wants(conn)
+        _mark_schema(conn)
         conn.commit()
 
 
