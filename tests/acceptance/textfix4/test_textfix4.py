@@ -13,6 +13,7 @@ TABLE values are the recommended wording; the tests do not demand them word for 
 Run from the tree root:
     python -m pytest -q -p no:cacheprovider tests/acceptance/textfix4
 """
+import glob
 import os
 import re
 import string
@@ -275,11 +276,32 @@ SLOT = re.compile(r"\{[^{}]*\}")
 COUNT_PLURAL = re.compile(r"(?<![\d.,])1 (?!is\b|was\b|has\b)[A-Za-z]+s\b")
 
 
+def _package_imports(text):
+    """The base commit predates the package layout (import post_template, from utils import ...):
+    rewrite only those import lines to their package home so the old tables still load."""
+    home = {}
+    for pkg in __import__('_layout').TOPIC_DIRS:
+        for f in glob.glob(os.path.join(ROOT, pkg, "*.py")):
+            stem = os.path.splitext(os.path.basename(f))[0]
+            if stem != "__init__" and not os.path.exists(os.path.join(ROOT, stem + ".py")):
+                home.setdefault(stem, pkg)
+
+    def fix(m):
+        indent, kind, mod, rest = m.groups()
+        if mod not in home or (kind == "import" and "," in rest):
+            return m.group(0)
+        if kind == "import":
+            return "%sfrom %s import %s%s" % (indent, home[mod], mod, rest)
+        return "%sfrom %s.%s%s" % (indent, home[mod], mod, rest)
+
+    return re.sub(r"(?m)^([ \t]*)(import|from)[ \t]+(\w+)(?![\w.])(.*)$", fix, text)
+
+
 def _load_base(rel, name):
     src = subprocess.run(["git", "-C", ROOT, "show", f"{BASE}:{rel.split(chr(47), 1)[1] if rel.split(chr(47), 1)[0] in __import__('_layout').TOPIC_DIRS else rel}"], capture_output=True, check=True).stdout
     mod = types.ModuleType(name)
     mod.__file__ = os.path.join(ROOT, rel)
-    exec(compile(src.decode("utf-8"), f"{BASE}:{rel}", "exec"), mod.__dict__)
+    exec(compile(_package_imports(src.decode("utf-8")), f"{BASE}:{rel}", "exec"), mod.__dict__)
     return mod
 
 
