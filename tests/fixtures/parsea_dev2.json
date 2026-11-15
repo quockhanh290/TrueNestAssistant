@@ -1,0 +1,259 @@
+{
+ "note": "Bộ phát triển 2 (mẫu mù cũ 15/11, nhãn tay + câu ngắn); dùng chỉnh luật nhận tiện ích. KHÔNG phải bộ giữ riêng.",
+ "items": [
+  {
+   "id": "dev2:E13",
+   "expect": {
+    "spa_sauna": false
+   },
+   "text": "4BR Jacuzzi Villa For Rent\n₫45 - 50409\n\n🏡 4BR Jacuzzi Villa For Rent | Pham Tu, Son Tra, Da Nang\n📍 Location: Pham Tu Frontage, Son Tra (Near My Khe Beach)\n🛏️ Layout: 4BR | 5WC | Jacuzzi | Brand New & Fully Furnished\n💰 Price: $1,800 USD / month (45 Million VND)\n📄 Terms: Pay 3 months + Deposit 2 months\n📩 Contact: 0xxxxxxxxx"
+  },
+  {
+   "id": "dev2:E14",
+   "expect": {
+    "garden": false,
+    "parking": true
+   },
+   "text": "✨ BRAND-NEW 3BR HOUSE | 60M² | 18M/MONTH | THANH KHE ₫18,0xxx ✨ BRAND-NEW 3BR HOUSE | 60M² | 18M/MONTH | THANH KHE 📍 Nguyen Phuoc Nguyen Alley, Thanh Khe, Da Nang – Near Ha Huy Tap Intersection | 2.5m-Wide Alley | Approx. 30m from Main Road 💰 Rental Price: 18 million VND/Month ✅ 60m² Land Area | 3-Storey House ✅ 3 Bedrooms | 3 Bathrooms ✅ Ground-Floor Bedroom 🚗 Private Parking Yard ✅ Worship Room ✨ 100% Brand-New Furniture | Fully Furnished | Move-In Ready 📲 Zalo: | WhatsApp: 𝙐𝙮𝙚̂𝙣 𝙋𝙝𝙪̛𝙤̛𝙣𝙜 | 𝙋𝙧𝙤𝙥𝙚𝙧𝙩𝙮 𝘿𝙖𝙣𝙖𝙣𝙜 | Access to 10,000+ properties across Da Nang."
+  },
+  {
+   "id": "dev2:E18",
+   "expect": {
+    "garden": false,
+    "kitchen": true
+   },
+   "text": "✨ NEW 4BR HOUSE | 71M² | 28M/MONTH | THANH KHE\n₫28,0xxx\n\n✨ NEW 4BR HOUSE | 71M² | 28M/MONTH | THANH KHE\n\n📍 Pham Nhu Tang Alley, Thanh Khe, Da Nang – 20m from Main Road, Near Co.opmart, Thanh Khe Market, Schools & Amenities\n\n💰 Rental Price: 28 million VND/Month\n\n✅ 71m² Land Area | 210m² Usable Area\n✅ 3-Storey House | 100% Brand-New | Northeast-Facing\n✅ 4 Bedrooms | Ground-Floor Bedroom | 4 Bathrooms\n✅ Spacious Living Room | Modern Kitchen | Common Living Area\n✅ Approximately 3m-Wide Alley\n\n✨ Fully Furnished with High-End Furniture | Just Bring Your Suitcase\n🚗 Parking Yard Over 50m²\n🌏 Foreign Tenants Accepted\n\n📲 Zalo: 0xxxxxxxxx | WhatsApp: 0xxxxxxxxx 𝙐𝙮𝙚̂𝙣 𝙋𝙝𝙪̛𝙤̛𝙣𝙜 | 𝙋𝙧𝙤𝙥𝙚𝙧𝙩𝙮 𝘿𝙖𝙣𝙖𝙣𝙜 | Access to 10,000+ properties across Da Nang."
+  },
+  {
+   "id": "dev2:E26",
+   "expect": {
+    "washing_machine": true,
+    "dryer": true
+   },
+   "text": "Cozy Modern Studio near My Khe & An Thuong | F167\n\n0️⃣ Type: #apartment\n1️⃣ District: #NguHanhSon\n2️⃣ Rooms: Studio\n3️⃣ Square meters: 40m²\n4️⃣ Address: My Khe - An Thuong\n5️⃣ Distance to the sea: Near My Khe Beach\n6️⃣ Price for 1 month: 13.5 - 14  million VND/month (520 - 540USD/month)\n7️⃣ Minimum rental period: —\n8️⃣ Free dates: —\n9️⃣ Other conditions: cozy modern design, fully furnished, washing machine & dryer, many amenities nearby\n\n🔟 Contact: 0xxxxxxxxx (Whatsapp, Viber, Zalo, Telegram…)\n🌐 Website: dananglandlord.com\n🔥🔥🔥 TELEGRAM: @thuba0802"
+  },
+  {
+   "id": "dev2:V0",
+   "expect": {
+    "kitchen": false
+   },
+   "text": "Ncc🏡 (English below) CHO THUÊ NHÀ NGUYÊN CĂN 2 TẦNG – THẠCH LAM, GẦN NGUYỄN VĂN THOẠI\n📍 Chỉ 150m ra biển Mỹ Khê\n💰 Giá thuê: 28 triệu/tháng\n• Diện tích: 89m²\n• 2 phòng ngủ, 2 phòng vệ sinh\n• Phòng khách, bếp\n• Full nội thất hiện đại\n• Gần khu phố trung tâm, ăn uống sầm uất\n• Nhận khách nước ngoài\n⸻\n🏡 2-STOREY WHOLE HOUSE FOR RENT – THACH LAM, NEAR NGUYEN VAN THOAI\n📍 Only 150m from My Khe Beach\n💰 Rental price: 28 mil/month\n• Area: 89 m²\n• 2 bedrooms, 2 bathrooms\n• Living room and kitchen\n• Fully furnished with modern furniture\n• Close to the vibrant central dining area\n• Foreign tenants welcome\n⸻\n📞 Ms Quí: 0xxxxxxxxx (Tel/Zalo/WhatsApp)"
+  },
+  {
+   "id": "dev2:V2",
+   "expect": {
+    "security": true
+   },
+   "text": "🏡 1-BEDROOM FULLY FURNISHED APARTMENT | AN THƯỢNG – NEAR THE BEACH\n📍 Khuê Mỹ Đông 6, Da Nang – quiet & peaceful area\n\n💰 Rent: 16,000,000 VND/month\n\n✨ Features:\n\n• Fully furnished, comfortable for 2 people\n\n• Private & comfortable living space\n\n• Washing machine & laundry facilities\n\n• Elevator, clean & secure building\n\n• 🐾 Pets allowed\n\n📌 Location: An Thượng area, close to the beach, local markets, restaurants & cafés. Easy access to the city center and other areas.\n\n💳 Payment: Deposit 1 month – Monthly payment\n\n🗓 Contract: 3–6 months\n\n📞 View the apartment: Zalo / WhatsApp: 0xxxxxxxxx\n\n📱 Telegram: @daoletuyen_agent"
+  },
+  {
+   "id": "dev2:V15",
+   "expect": {
+    "elevator": false
+   },
+   "text": "Cho thuê #cănhộ  trống  từ ngày 4/10/2026\nGiá 8 triệu \nĐịa chỉ 06 Đỗ Thế Chấp \nChính sách chung: Không nhận pet \nNgười nước ngoài có giấy tờ đầy đủ.\n*****\nĐiện 4k/số \nPhí Dịch vụ ( nước, rác, điện thang máy, dọn vệ sinh 1 tuần 1 lần thay chăn ga  ....)150k/ 1người \nCác phòng đều có máy giặt, phòng thoáng đẹp tầng 5, khách  xem chốt liền, \nMọi thông tin liên hệ: 0xxxxxxxxx"
+  },
+  {
+   "id": "dev2:V19",
+   "expect": {
+    "security": true
+   },
+   "text": "1 phòng ngủ 1 phòng tắm Căn hộ/Chung cư cao cấp\n₫13,000,000\n\n🏡✨ Brand-New 1-Bedroom Apartment – Hoa Xuan, Cam Le, Da Nang ✨\n📍 Location: Nguyen Suy Street, Hoa Xuan – quiet area, convenient access, close to amenities.\n✨ Highlights:\n• Spacious 1-bedroom with modern interior 🛏️\n• Fully furnished with high-end furniture 🛋️🍳\n• Private balcony with natural light 🌿☀️\n• Brand-new building, clean & secure 🏢\n• No pets allowed 🚫🐾\n• Long-term contract available 📅\n• Vacant & ready for immediate move-in ✨\n💵 Rent: 13M VND/month (~USD 494)  \n📲 Contact: 0xxxxxxxxx (WhatsApp / Zalo / Viber)\n✈️ Telegram: @Tuanrealty"
+  },
+  {
+   "id": "dev2:V30",
+   "expect": {
+    "security": true
+   },
+   "text": "✨ STUDIO APARTMENT | BỜ QUAN 12 🏡\n₫8,000,000 - 55\n\n✨ STUDIO APARTMENT | BỜ QUAN 12 🏡\n📍 Location: Bờ Quan 12, Hòa Quý, Ngũ Hành Sơn – convenient location near Bờ Quan Bridge.\n🗺️ https://maps.app.goo.gl/rhr9mgQaZGdSbjWe8?g_st=ic\n🗓️ Available September 6th – Unit P502\n🏡 Studio Apartment \n 🛋️ Brand-new 100% modern furniture \n🌿 Private balcony & large windows \n🛗 Elevator \n🔑 24/7 access with secure building\n💰 Rental Price: 8,000,000 VND/month\n📅 Lease term: 6 months\n🌍 Foreign tenants are welcome.\n🚫 No pets \n🚫 No electric bikes\n✨ Bright, comfortable, and move-in ready.\n📩 Contact us today for more details or to schedule a viewing!\n------------\n☎️Contact: 0xxxxxxxxx \n📲 Zalo | WhatsApp | Telegram\n🔗 Group Telegram: (https://t.me/VT_apartment)\n🔗 Group Zalo: https://zalo.me/g/uqpozd817"
+  },
+  {
+   "id": "dev2:V33",
+   "expect": {
+    "security": false
+   },
+   "text": "Cho Thuê Nhà 2 mặt kiệt ôtô đường Núi Thành, Hải Châu\n- Đường rộng rãi, an ninh tốt\n- Diện tích 74m2 x Nhà 3 tầng, 4 phòng ngủ, 3 toilet. Nội thất đầy đủ \n💵 Việt 22 triệu/ tháng\n💵 Nước Ngoài 24 triệu/ tháng\n\nLiên hệ: 0xxxxxxxxx - Zalo/WhatsApp"
+  },
+  {
+   "id": "dev2:V37",
+   "expect": {
+    "ac": true
+   },
+   "text": "🏡 LARGE HOUSE FOR RENT – PHU GIA COMPOUND, DA NANG\n📍 Location: Ông Ích Khiêm, Phu Gia Compound\n🌿 Safe, quiet & secure residential area\n\n✨ Property Details:\n• Modern design with high-end furnishings\n• 3 floors | 4 spacious bedrooms | 4 bathrooms\n• Large living room & fully equipped kitchen\n• Large air conditioners in the living room and all bedrooms\n• Massage chair\n• Big sofa & 3 Smart TVs\n• Refrigerator & washing machine\n• Private parking\n🏊 Shared swimming pool\n🌸 Suitable for long-term living\n\n💰 Rent: 29 million VND/month\n\n📞 Phone/Zalo/WhatsApp: 0xxxxxxxxx (Tấn Thiện)\n\n❤️Group tele: https://t.me/+uwZMXm21_uQzMDJl\n\n#DaNangHouseForRent #PhuGiaCompound #HouseForRentDaNang #DaNangRental #OngIchKhiem #LuxuryHouse #FullyFurnished #LongTermRental #DaNangLiving"
+  },
+  {
+   "id": "dev2:V43",
+   "expect": {
+    "kitchen": false,
+    "washing_machine": true,
+    "dryer": true
+   },
+   "text": "CHO THUÊ NHÀ KIỆT 3,5m NGUYỄN CHÍ THANH – HẢI CHÂU\n- Công năng: Phòng khách, bếp, 2PN | 2WC \n\nFull nội thất: máy giặt, máy sấy, tủ lạnh, 2 điều hòa, toilet tự động…\n\n💰Giá thuê: 12 triệu/tháng \n\nLiên hệ: 0xxxxxxxxx zalo/Wa\n\nNhận khách Nước Ngoài"
+  },
+  {
+   "id": "dev2:s00",
+   "expect": {
+    "garden": false,
+    "parking": true
+   },
+   "text": "Sân để xe rộng, có chỗ đậu ô tô"
+  },
+  {
+   "id": "dev2:s01",
+   "expect": {
+    "garden": false,
+    "parking": true
+   },
+   "text": "Private Parking Yard for 2 cars"
+  },
+  {
+   "id": "dev2:s02",
+   "expect": {
+    "garden": false,
+    "parking": true
+   },
+   "text": "Có sân đậu xe riêng"
+  },
+  {
+   "id": "dev2:s03",
+   "expect": {
+    "garden": false
+   },
+   "text": "Spacious yard in front of the house"
+  },
+  {
+   "id": "dev2:s04",
+   "expect": {
+    "garden": true
+   },
+   "text": "Không gian sân vườn thoáng mát"
+  },
+  {
+   "id": "dev2:s05",
+   "expect": {
+    "garden": true
+   },
+   "text": "Nhà có sân vườn rộng"
+  },
+  {
+   "id": "dev2:s06",
+   "expect": {
+    "elevator": true
+   },
+   "text": "Có thang máy, hầm xe"
+  },
+  {
+   "id": "dev2:s07",
+   "expect": {
+    "elevator": false
+   },
+   "text": "Phí dịch vụ (nước, rác, điện thang máy) 150k"
+  },
+  {
+   "id": "dev2:s08",
+   "expect": {
+    "elevator": false
+   },
+   "text": "Phí thang máy 200k/tháng"
+  },
+  {
+   "id": "dev2:s09",
+   "expect": {
+    "ac": true
+   },
+   "text": "Air-conditioning in all rooms"
+  },
+  {
+   "id": "dev2:s10",
+   "expect": {
+    "ac": true
+   },
+   "text": "Two air conditioners in the living room and bedrooms"
+  },
+  {
+   "id": "dev2:s11",
+   "expect": {
+    "ac": true
+   },
+   "text": "Điều hoà, máy lạnh các phòng"
+  },
+  {
+   "id": "dev2:s12",
+   "expect": {
+    "washing_machine": true,
+    "dryer": true
+   },
+   "text": "Conditions: washer and dryer, fully furnished"
+  },
+  {
+   "id": "dev2:s13",
+   "expect": {
+    "kitchen": true
+   },
+   "text": "Bếp riêng, đầy đủ dụng cụ bếp"
+  },
+  {
+   "id": "dev2:s14",
+   "expect": {
+    "kitchen": true
+   },
+   "text": "Full kitchen with kitchenware"
+  },
+  {
+   "id": "dev2:s15",
+   "expect": {
+    "kitchen": false
+   },
+   "text": "Công năng: Phòng khách, bếp, 2PN"
+  },
+  {
+   "id": "dev2:s16",
+   "expect": {
+    "security": true
+   },
+   "text": "Bảo vệ 24/7, camera toàn tòa nhà"
+  },
+  {
+   "id": "dev2:s17",
+   "expect": {
+    "security": true
+   },
+   "text": "Toà nhà an toàn, có cổng bảo mật"
+  },
+  {
+   "id": "dev2:s18",
+   "expect": {
+    "security": true
+   },
+   "text": "Clean & secure building"
+  },
+  {
+   "id": "dev2:s19",
+   "expect": {
+    "security": false
+   },
+   "text": "Khu dân cư an ninh, đường rộng"
+  },
+  {
+   "id": "dev2:s20",
+   "expect": {
+    "security": false
+   },
+   "text": "Đường rộng rãi, an ninh tốt"
+  },
+  {
+   "id": "dev2:s21",
+   "expect": {
+    "spa_sauna": false
+   },
+   "text": "4BR Jacuzzi Villa"
+  },
+  {
+   "id": "dev2:s22",
+   "expect": {
+    "spa_sauna": true
+   },
+   "text": "Jacuzzi and sauna on the rooftop"
+  }
+ ]
+}

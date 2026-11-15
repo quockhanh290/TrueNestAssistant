@@ -41,8 +41,9 @@ def _load(name):
 HOLD = _load("parsea_holdout.json")["items"]
 TRAPS = _load("parsea_traps.json")["items"]
 CASES = _load("parsea_cases.json")["items"]
+DEV2 = _load("parsea_dev2.json")["items"]
 FROZEN = _load("parsea_frozen.json")
-TEXT = {x["id"]: x["text"] for x in HOLD + TRAPS + CASES}
+TEXT = {x["id"]: x["text"] for x in HOLD + TRAPS + CASES + DEV2}
 
 BIG8 = ("balcony", "washing_machine", "elevator", "wifi", "parking", "cleaning", "pool", "kitchen")
 MIN_COVERAGE = 0.90
@@ -204,6 +205,19 @@ class TestA6_Decisions(unittest.TestCase):
         for pid in NHA_XE:
             with self.subTest(post=pid):
                 self.assertIn("parking", auto_of(pid))
+
+
+# ============================================================================================
+# A6b. Bộ phát triển 2: luật chung (sân đậu xe, an ninh khu vực, điều hoà số nhiều, ...)
+# ============================================================================================
+class TestA6b_Dev2(unittest.TestCase):
+
+    def test_a6b_dev2_cases(self):
+        for item in DEV2:
+            got = set(auto_of(item["id"]))
+            for code, present in item["expect"].items():
+                with self.subTest(post=item["id"], code=code):
+                    self.assertEqual(code in got, present, got)
 
 
 # ============================================================================================
