@@ -92,8 +92,9 @@
     }
     function plain(value) { return value && value !== '\u2014' ? value : ''; }
     function homeChips(home) {
-      /* Chips come only from fields the API already sends (pets, furnishing); amenities are not in the offers JSON. */
-      var items = [['paw', plain(home.pet_text)], ['sofa', plain(home.furnishing_text)]].filter(function (it) { return it[1]; });
+      /* Chips: up to 3 amenity labels (home.amenity_chips, same labels as the detail page), then pets and furnishing. */
+      var items = (home.amenity_chips || []).map(function (label) { return ['check', label]; })
+        .concat([['paw', plain(home.pet_text)], ['sofa', plain(home.furnishing_text)]]).filter(function (it) { return it[1]; });
       return items.length ? '<span class="offer-card__chips" data-offer-chips>' + items.map(function (it) {
         return '<span class="offers-chip offers-chip--blue">' + UI.ICON[it[0]](14) + '<span>' + UI.esc(it[1]) + '</span></span>';
       }).join('') + '</span>' : '';
@@ -204,7 +205,9 @@
     function listHead() {
       var shown = data.summary.shown;
       var title = text('offer_head_title') || text('offer_pill_homes');
-      var sub = text('offer_head_sub') ? fill(text('offer_head_sub'), { n: shown, total: data.summary.homes }) :
+      var names = (data.brokers || []).map(function (b) { return b && b.name; }).filter(Boolean);
+      var key = names.length > 1 ? 'offer_head_sub_many' : (names.length === 1 ? 'offer_head_sub_one' : 'offer_head_sub');
+      var sub = text(key) ? fill(text(key), { n: shown, total: data.summary.homes, name: names[0] || '', more: Math.max(names.length - 1, 0) }) :
         text('offer_best_first') + ' \u00b7 ' + shown + '/' + data.summary.homes;
       return head(title, sub);
     }

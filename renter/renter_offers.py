@@ -167,6 +167,12 @@ def _known_label(field, value, lang):
     return listing_codes.label(field, code, lang) if code in listing_codes.codes(field) else ""
 
 
+def _amenity_labels(parsed, lang):
+    """The one label list of a home's amenities (detail page and card chips share it)."""
+    labels = [_known_label("amenities", code, lang) for code in (parsed or {}).get("amenities") or []]
+    return [label for label in labels if label]
+
+
 def _number(value):
     if value is None or value == "":
         return "—"
@@ -374,6 +380,7 @@ def _public_home(listing, request_fields, request_id, broker_key, lang, today, g
         "area_label": " · ".join(value for value in (parsed.get("ward"), parsed.get("district")) if value) or "—",
         "furnishing_text": _known_label("furnishing", parsed.get("furnishing"), lang) or "—",
         "pet_text": _known_label("pet_policy", parsed.get("pet_policy"), lang) or "—",
+        "amenity_chips": _amenity_labels(parsed, lang)[:3],
         "available_text": _availability_text(listing, lang, today),
         "gone": gone,
         "status_text": renter_text.get("offer_gone_label", lang) if gone else "",
@@ -573,7 +580,7 @@ def _page_texts(lang, with_cheaper):
     kinds = renter_text.OFFER_KINDS + offer_controls + ("btn_schedule_n", "offer_viewing_pending",
                                                         "offer_viewing_booked", "offer_viewing_declined")
     return {kind: renter_text.get(kind, lang, n="{n}", x="{x}", gap="{gap}", date="{date}", at="{at}",
-                                  beds="{beds}", baths="{baths}", name="{name}", price="{price}", total="{total}")
+                                  beds="{beds}", baths="{baths}", name="{name}", price="{price}", total="{total}", more="{more}")
             for kind in kinds if kind not in omitted}
 
 
@@ -747,12 +754,11 @@ def home_page(row, key, now, photo_token=None):
                 broker, source = source["rep"]
                 home = source["public"]
             listing, parsed = source["listing"], source["listing"]["parsed"]
-            amenities = [_known_label("amenities", code, lang) for code in parsed.get("amenities") or []]
             detail = dict(home)
             detail.update({
                 "photos": _photo_urls(listing, row["id"], row.get("renter_telegram_id"),
                                         photo_token, now),
-                "amenities": [label for label in amenities if label],
+                "amenities": _amenity_labels(parsed, lang),
                 "floor_text": _number(parsed.get("floor_number")),
                 "direction_text": _known_label("balcony_direction", parsed.get("balcony_direction"), lang) or "—",
                 "baths_text": _number(parsed.get("bathrooms")),

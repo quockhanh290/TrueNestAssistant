@@ -164,7 +164,7 @@ def test_heading_uses_the_exact_mock_b_words(app, rw, phone):
     _ready(p, rid)
     assert p.text("[data-offers-head] h1").strip().startswith("Căn dành cho"), p.text("[data-offers-head] h1")
     sub = p.text("[data-offers-head] p").strip()
-    assert sub.startswith("Môi giới chọn · ") and "{" not in sub and "—" not in sub, sub
+    assert sub.endswith(" môi giới chọn · 5/5") and "{" not in sub and "—" not in sub, sub   # MOCKB2 15/11: names the broker now
 
 
 def test_heading_keys_exist_in_five_languages_with_english_source():
