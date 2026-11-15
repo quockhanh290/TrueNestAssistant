@@ -92,7 +92,7 @@ trap 'rm -rf "$SMOKE_TMP"' EXIT
       TELEGRAM_BOT_TOKEN="0:smoke" WEBAPP_DEV=0 \
       "$PY" -c "
 import importlib
-for m in ('config','schema','db.core','db.migrate','photos','ai_budget','feat_renter','renter_bot','bot','webapp.api','webapp.server'):
+for m in ('core.config','core.schema','db.core','db.migrate','media.photos','ai.ai_budget','renter.feat_renter','renter_bot','bot','webapp.api','webapp.server'):
     importlib.import_module(m)
 print('import ok')
 "
