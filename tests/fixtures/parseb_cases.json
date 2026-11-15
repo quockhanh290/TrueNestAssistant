@@ -1,0 +1,175 @@
+{
+ "note": "PARSEB 15/11 (Opus): ca theo quyết định 15/11. Văn bản tin ở parsea_holdout.json/parsea_traps.json theo id (SĐT đã che). fake_items là câu trả lời AI GIẢ cho trường highlights mới (hợp đồng SPEC-B mục 4), không phải đầu ra AI thật.",
+ "legacy_duplicates": 49,
+ "not_asserted_labels": [
+  "Vị trí trung tâm"
+ ],
+ "surroundings": [
+  {
+   "id": "grp:28675846058735596",
+   "label": "Phòng gym",
+   "why": "Surrounded by a gym, restaurants...: xung quanh, không phải gym của toà nhà"
+  },
+  {
+   "id": "grp:28735160089470859",
+   "label": "Phòng gym",
+   "why": "Xung quanh đầy đủ nhà hàng, café, ... phòng gym"
+  },
+  {
+   "id": "grp:28663029410017261",
+   "label": "Spa",
+   "why": "Phù hợp ở kết hợp văn phòng, spa: loại hình kinh doanh"
+  }
+ ],
+ "tennis": {
+  "id": "grp:28768819866104881",
+  "why": "Sân tennis không có mã tiện ích: giữ ở điểm nổi bật (quyết định 15/11)"
+ },
+ "translation": {
+  "highlights": [
+   "Phòng gym",
+   "Ban công rộng",
+   "View sông",
+   "Hồ bơi"
+  ],
+  "amenities": [
+   "balcony",
+   "pool",
+   "gym"
+  ],
+  "en": [
+   "Gym room",
+   "Wide balcony",
+   "River view",
+   "Pool"
+  ],
+  "after_en_map": {
+   "View sông": "River view"
+  },
+  "why": "tin grp:28568677669452436 ở main; di cư bỏ 3 nhãn trùng thì bản dịch đã lưu vẫn dùng được cho mục còn lại"
+ },
+ "ai": {
+  "grounding": {
+   "id": "rentapartmentDaNang:14332273588484821",
+   "precondition_present": [
+    "Quiet residential area",
+    "Bright living space",
+    "Swimming pool in the building",
+    "1 Bedroom"
+   ],
+   "precondition_absent": [
+    "stunning ocean view"
+   ],
+   "precondition_amenities": [
+    "pool"
+   ],
+   "fake_items": [
+    {
+     "vi": "Khu dân cư yên tĩnh",
+     "quote": "Quiet residential area"
+    },
+    {
+     "vi": "Không gian sáng sủa",
+     "quote": "Bright living space"
+    },
+    {
+     "vi": "Hồ bơi trong toà nhà",
+     "quote": "Swimming pool in the building"
+    },
+    {
+     "vi": "View biển tuyệt đẹp",
+     "quote": "stunning ocean view"
+    },
+    {
+     "vi": "Căn hộ yên tĩnh với không gian sống sáng sủa và thoáng đãng",
+     "quote": "Quiet residential area"
+    },
+    {
+     "vi": "1 phòng ngủ",
+     "quote": "1 Bedroom"
+    }
+   ],
+   "kept": [
+    "Khu dân cư yên tĩnh",
+    "Không gian sáng sủa"
+   ],
+   "dropped": [
+    "Hồ bơi trong toà nhà",
+    "View biển tuyệt đẹp",
+    "Căn hộ yên tĩnh với không gian sống sáng sủa và thoáng đãng",
+    "1 phòng ngủ"
+   ],
+   "why": {
+    "Hồ bơi trong toà nhà": "chỉ là tiện ích pool đã có trong amenities",
+    "View biển tuyệt đẹp": "câu chứng cứ không có trong bài",
+    "Căn hộ yên tĩnh với không gian sống sáng sủa và thoáng đãng": "dài hơn 40 ký tự: bỏ, không cắt",
+    "1 phòng ngủ": "lặp ô số phòng ngủ (highlight_repeats_field)"
+   }
+  },
+  "negated": {
+   "id": "grp:28654171824236353",
+   "precondition_present": [
+    "Management fee not included"
+   ],
+   "fake_items": [
+    {
+     "vi": "Đã gồm phí quản lý",
+     "quote": "Management fee"
+    }
+   ],
+   "kept": [],
+   "dropped": [
+    "Đã gồm phí quản lý"
+   ],
+   "why": {
+    "Đã gồm phí quản lý": "ngay sau câu chứng cứ là 'not included': phủ định"
+   }
+  },
+  "fees_included": {
+   "id": "grp:28670304675956401",
+   "precondition_present": [
+    "Internet + management fees included",
+    "Ultimate privacy & greenery"
+   ],
+   "fake_items": [
+    {
+     "vi": "Đã gồm internet + phí quản lý",
+     "quote": "Internet + management fees included"
+    },
+    {
+     "vi": "Riêng tư, nhiều cây xanh",
+     "quote": "Ultimate privacy & greenery"
+    }
+   ],
+   "kept": [
+    "Đã gồm internet + phí quản lý",
+    "Riêng tư, nhiều cây xanh"
+   ],
+   "dropped": [],
+   "why": {
+    "Đã gồm internet + phí quản lý": "phí đã gồm là điểm bán hàng (ví dụ trong định nghĩa), dù chữ internet trùng alias wifi"
+   }
+  },
+  "dragon_bridge": {
+   "id": "DaNangRentAFlat:14324171898454237",
+   "precondition_present": [
+    "between Dragon Bridge and Tran Thi Ly Bridge"
+   ],
+   "fake_items": [
+    {
+     "vi": "Giữa cầu Rồng và cầu Trần Thị Lý",
+     "quote": "between Dragon Bridge and Tran Thi Ly Bridge"
+    }
+   ],
+   "kept": [
+    "Giữa cầu Rồng và cầu Trần Thị Lý"
+   ],
+   "dropped": [],
+   "why": {}
+  },
+  "cap": {
+   "id": "grp:28511872495132954",
+   "why": "tin vi có 3 nhãn bảng đúng nghĩa + AI thêm 'Gần biển' trùng và 5 câu thật: trần 6, nhãn bảng trước"
+  }
+ }
+}
