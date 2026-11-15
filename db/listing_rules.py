@@ -314,7 +314,7 @@ def search_step_applies(text, kind):
             and (kind != "listing" or len(clean) < 40))
 
 
-_RENT_UNIT = r"(?:tr|trieu|million|mil|mln)(?![a-z])"
+_RENT_UNIT = r"(?:tr|trieu|mill?ions?|mil|mln)(?![a-z])"
 _RENT_NUM = r"\d{1,3}(?:[.,]\d{1,3})?"
 _RENT_FULL = r"\d{1,3}(?:[.,]\d{3}){2}"
 _RENT_BADGE = re.compile(r"₫\s*[\d.,]+(?:\s*-\s*\d+)?")
@@ -341,30 +341,53 @@ def _rent_to_millions(match):
     return float((match.group(4) or match.group(5)).replace(",", "."))
 
 
-def rent_amounts(text):
-    """Distinct monthly rents in millions, in order of first appearance."""
+def _rent_hits(text):
+    """Every monthly rent read from the text as (millions, segment), in order.
+
+    The segment is the text between two field breaks around the amount, used by
+    several_prices_kind to see what each price is attached to."""
     from intake import parser as listing_parser
     folded = listing_parser._strip_accents(
         listing_parser._norm(listing_parser._ascii_digits(str(text or ""))))
     folded = _RENT_BADGE.sub(" ", re.sub(r"#\S+", " ", folded))
-    out = []
-
-    def keep(value):
-        if 1.5 <= value <= 300 and value not in out:
-            out.append(value)
-
+    hits = []
     for match in _RENT_PAIR.finditer(folded):
-        keep(float(match.group(1).replace(",", ".")))
-        keep(float(match.group(2).replace(",", ".")))
+        seg = _price_segment(folded, match.start(), match.end())
+        hits.append((float(match.group(1).replace(",", ".")), seg))
+        hits.append((float(match.group(2).replace(",", ".")), seg))
     for match in _RENT_LIST_M.finditer(folded):
-        keep(float(match.group(1).replace(",", ".")))
+        hits.append((float(match.group(1).replace(",", ".")),
+                     _price_segment(folded, match.start(), match.end())))
     folded = _RENT_PAIR.sub(" ", folded)
     for pattern in _RENT_RANGES:
         folded = pattern.sub(" ", folded)
     for match in _RENT_AMT.finditer(folded):
         if (not _RENT_SKIP_BEFORE.search(folded[max(0, match.start() - 26):match.start()])
                 and not _RENT_SKIP_AFTER.match(folded[match.end():match.end() + 14])):
-            keep(_rent_to_millions(match))
+            hits.append((_rent_to_millions(match),
+                         _price_segment(folded, match.start(), match.end())))
+    return hits
+
+
+_FIELD_BREAK = re.compile("[\n•▪‣◦|]|[\U00010000-\U0010ffff]|[☀-➿]")
+
+
+def _price_segment(folded, start, end):
+    low = max(0, start - 160)
+    left = low
+    for brk in _FIELD_BREAK.finditer(folded, low, start):
+        left = brk.end()
+    brk = _FIELD_BREAK.search(folded, end, end + 160)
+    right = brk.start() if brk else min(len(folded), end + 160)
+    return re.sub(r"[*_]", "", folded[left:right])
+
+
+def rent_amounts(text):
+    """Distinct monthly rents in millions, in order of first appearance."""
+    out = []
+    for value, _seg in _rent_hits(text):
+        if 1.5 <= value <= 300 and value not in out:
+            out.append(value)
     return out
 
 
@@ -372,11 +395,98 @@ def has_several_prices(text):
     return len(rent_amounts(text)) >= 2
 
 
-def several_prices_notice(text):
-    """Return the shared warning for a post with several advertised rents."""
+_MONEY_U = r"(?:vnd|vnđ|d|dong|tr|trieu|million|mil|m|k)"
+_KIND_NIGHT = re.compile(
+    rf"\d\s*{_MONEY_U}?\s*(?:/\s*|per\s+|a\s+)(?:night|day)\b"
+    rf"|\b(?:nightly|daily)\b[^\n\d]{{0,25}}\d[\d.,]*\s*(?:{_MONEY_U}|\$)"
+    r"|theo\s+(?:ngay|dem)\b|/\s*dem\b|gia\s+(?:ngay|dem)\b")
+_KIND_NATIONALITY = re.compile(
+    r"nuoc\s*ngoai|\bkhach\s*nn\b|\bnguoi\s*nn\b|expat|foreign"
+    r"|\b(?:chinese|korean|russian|japanese|western|vietnamese)\b"
+    r"|\b(?:khach|nguoi)\s*viet\b|\blocals?\b|nguoi\s*dia\s*phuong")
+_KIND_TERM = re.compile(
+    r"ngan\s*han|dai\s*han|short[\s-]*term|long[\s-]*term|hop\s*dong|\bcontract\b|\blease\b|\bterms?\b"
+    r"|\d\s*(?:thang|months?|nam|years?)\b|\b(?:over|longer|tren)\s*\d|(?:1|one)[\s-]*year")
+_KIND_TERM_NOISE = re.compile(r"(?:coc|deposit|thanh\s*toan|payment|pay)\b[^.;\n|]{0,25}")
+_KIND_UNIT = re.compile(
+    r"\bp\s?\d{3}\b|\bunit\s*\w{1,3}\b|\broom\s*\d+\b|\bphong\s*\d+\b"
+    r"|\btang\s*\d|\btang\s+(?:tret|lung|tum|mai)\b|\d(?:st|nd|rd|th)\s*floor|\bfloor\s*\d"
+    r"|gac\s*lung|mezzanine"
+    r"|\bcan\s+(?:mat\s*tien|phia\s*sau|phia\s*truoc|sau|truoc|goc|p?\d+\w*)|\b(?:rear|front|back)\b"
+    r"|\b(?:studio|[1-9]\s*(?:br|pn|bed(?:room)?s?|phong\s*ngu))\b")
+
+
+def several_prices_kind(text):
+    """Why a post carries several rents: gia_dem, quoc_tich, ky_han, nhieu_can or khong_ro.
+
+    "" when the post has no several-price warning.  Signals must sit in the same
+    field/line as one of the prices, so words elsewhere in the post do not count."""
     if not has_several_prices(text):
         return ""
-    return "Em đọc bài này là một tin nhưng bài có nhiều giá; kiểm tra lại giá giúp em nhé."
+    from intake import parser as listing_parser
+    folded = listing_parser._strip_accents(listing_parser._norm(
+        listing_parser._ascii_digits(str(text or "")))).replace("*", "")
+    if _KIND_NIGHT.search(folded):
+        return "gia_dem"
+    segments = [seg for value, seg in _rent_hits(text) if 1.5 <= value <= 300]
+    if any(_KIND_NATIONALITY.search(seg) for seg in segments):
+        return "quoc_tich"
+    if any(_KIND_TERM.search(_KIND_TERM_NOISE.sub(" ", seg)) for seg in segments):
+        return "ky_han"
+    signals = [m.group(0).strip() for seg in segments if (m := _KIND_UNIT.search(seg))]
+    if len(signals) >= 2 and len(set(signals)) >= 2:
+        return "nhieu_can"
+    return "khong_ro"
+
+
+SEVERAL_PRICES_NOTICE = {
+    "nhieu_can": ("Em đọc bài này có nhiều giá vì có vẻ gồm nhiều căn. Em lưu thành MỘT tin; "
+                  "kiểm tra giúp em giá đã lưu là của căn này nhé, căn khác nên đăng riêng từng căn."),
+    "ky_han": ("Em đọc bài này là một tin nhưng có nhiều giá, giá khác nhau theo kỳ hạn thuê; "
+               "kiểm tra giúp em giá đã lưu là của kỳ hạn nào nhé."),
+    "quoc_tich": ("Em đọc bài này là một tin nhưng có nhiều giá, giá khác nhau giữa khách Việt "
+                  "và khách nước ngoài (quốc tịch); kiểm tra lại giá đã lưu giúp em nhé."),
+    "gia_dem": ("Em đọc bài này là một tin nhưng có nhiều giá, trong đó có giá theo đêm/theo ngày; "
+                "giá lưu phải là giá thuê theo tháng, kiểm tra lại giúp em nhé."),
+    "khong_ro": ("Em đọc bài này là một tin nhưng có nhiều giá. Các giá này khác nhau theo kỳ hạn, "
+                 "theo loại căn hay theo quốc tịch khách ạ? Kiểm tra lại giá giúp em nhé."),
+}
+
+
+def several_prices_notice(text):
+    """Return the shared warning for a post with several advertised rents."""
+    return SEVERAL_PRICES_NOTICE.get(several_prices_kind(text), "")
+
+
+_TABLE_ROW = re.compile(
+    r"(studio|\b[1-9]\s*(?:br|pn|bed(?:room)?s?|phong\s*ngu))\s*[:\-–]?\s*[<>≤≥]?\s*"
+    r"(?:(?:under|below|up\s*to|duoi|tren|from|over)\s*)?"
+    r"\d{1,3}(?:[.,]\d)?\s*(?:[-–—~]\s*\d{1,3}(?:[.,]\d)?\s*)?(?:m|tr|trieu|million|mil)\b")
+
+
+def price_table_question(text):
+    """Question to ask when a per-type price table left the rent empty, else ""."""
+    from intake import parser as listing_parser
+    if listing_parser.parse_price(text)[0]:
+        return ""
+    folded = listing_parser._strip_accents(
+        listing_parser._ascii_digits(str(text or "")).lower())
+    types = []
+    for match in _TABLE_ROW.finditer(folded):
+        word = match.group(1)
+        label = "Studio" if word == "studio" else re.sub(r"\D", "", word) + "PN"
+        if label not in types:
+            types.append(label)
+    if len(types) < 2:
+        return ""
+    return (f"Bài có bảng giá theo loại căn ({', '.join(types)}), em không lấy bảng đó làm giá căn này. "
+            "Giá thuê một tháng của căn này là bao nhiêu ạ?")
+
+
+def price_read_warning(text):
+    """Bot-side line(s) about a price the parser could not take at face value."""
+    return "\n".join(x for x in (several_prices_notice(text), price_table_question(text)) if x)
+
 
 POST_ERROR_TEXT = {
     "not_found": "Tin này không còn nữa.",

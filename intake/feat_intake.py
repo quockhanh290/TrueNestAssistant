@@ -426,7 +426,7 @@ def _kept_notice(row, *, dropped=False, broker_id=None):
         dropped_label = paste_drafts.photo_target_label(dropped) if isinstance(dropped, dict) else ""
         text += (f"\nEm đã bỏ bài cũ nhất vì {get_pronoun(broker_id)} đang có quá 5 bài "
                  "chờ ảnh." + (f" Bài đã bỏ: {dropped_label}." if dropped_label else ""))
-    notice = listing_rules.several_prices_notice(
+    notice = listing_rules.price_read_warning(
         (row or {}).get("raw_text") or "")
     if notice:
         text += "\n" + notice
@@ -2216,7 +2216,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
                        "field_errors": _dropped_field_messages(
                            dropped, source_fields, broker_id=uid),
                        "area_notice": area_notice,
-                       "several_prices_notice": listing_rules.several_prices_notice(raw),
+                       "several_prices_notice": listing_rules.price_read_warning(raw),
                        "awaiting_highlights": False,
                        "reply_to_message_id": reply_to_message_id}
     if suppress_confirmation:
@@ -4050,8 +4050,11 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
                                  "plan_groups": groups}
     await asyncio.sleep(1)
     pn = get_pronoun(uid)
-    text = "\n".join(_question_text(pn)[f] for f in fields)
     listing = db.get_listing(listing_id) or {}
+    table_question = (listing_rules.price_table_question(listing.get("raw_text") or "")
+                      if "price_vnd" in fields else "")
+    text = "\n".join((table_question if f == "price_vnd" and table_question
+                      else _question_text(pn)[f]) for f in fields)
     parsed = listing.get("parsed") or {}
     building = listing_rules.listing_display_name(parsed)
     price = fmt_price(parsed.get("price_vnd")) if parsed.get("price_vnd") else None
