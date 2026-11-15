@@ -87,6 +87,15 @@ log = logging.getLogger("linh")
 _last_seen_writes = {}
 
 
+async def _offtopic_beside_photos(update, ctx, uid, text):
+    """SECFIX15b M5 (Khanh 15/11): a hand-typed text the rules (no AI) call off topic, typed while only photos
+    wait, is NOT joined to those photos: the fixed off-topic reply (strike only on repeats), photos keep waiting."""
+    from moderation import broker_offtopic
+    if not broker_offtopic.is_sure_offtopic_beside_photos(text):
+        return False
+    return await feat_intake.maybe_offtopic_redirect(update, ctx, uid, text)
+
+
 async def record_last_seen(update, context):
     """Persist a message activity marker at most once per ten minutes."""
     try:
@@ -1168,6 +1177,9 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
             _buffers.pop(uid, None)
         await feat_intake._keep_and_tell(uid, buf, ctx)
         buf = None
+    if (buf and buf.get("photos") and not buf.get("texts")
+            and await _offtopic_beside_photos(update, ctx, uid, text)):
+        return
     if buf:
         action, reason = paste_drafts.next_post_action(
             buf.get("texts"), buf.get("photos"), text,
@@ -1200,6 +1212,9 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
 
     if photo_first is None:
         photo_first = db.photo_first_text_route(uid)
+    if (photo_first.get("kind") in ("attach", "ask")
+            and await _offtopic_beside_photos(update, ctx, uid, text)):
+        return
     if photo_first.get("kind") == "attach":
         await feat_intake.complete_photo_first_text(
             uid, photo_first["row"], text, ctx)

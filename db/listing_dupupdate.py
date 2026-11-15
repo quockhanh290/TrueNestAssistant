@@ -354,6 +354,8 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
     for field, value in dict(parsed or {}).items():
         if field not in listing_rules.EDITABLE_LISTING_FIELDS or _missing(value):
             continue
+        if field == "amenities":      # PARSEA: machine-read amenities merge below, never conflict / overwrite
+            continue
         previous = current_parsed.get(field)
         if previous == value:
             continue
@@ -368,6 +370,10 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
         if result.get("ok") and result.get("kind") != "unchanged":
             updated.append(field)
             current_parsed[field] = value
+
+    if (parsed or {}).get("amenities_auto") and listing_rules.apply_reread_amenities(
+            old_id, parsed.get("amenities_auto")):
+        updated.append("amenities")
 
     fresh = db.get_listing(old_id)
     if raw_text and raw_text.strip() and raw_text.strip() not in (fresh.get("raw_text") or ""):

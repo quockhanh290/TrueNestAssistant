@@ -1,0 +1,35 @@
+WARNING: collection-time BOT_DB_PATH change detected; restoring config.DB_PATH.
+........................................................................ [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 18%]
+........................................................................ [ 24%]
+........................................................................ [ 30%]
+........................................................................ [ 36%]
+................................................................................................ [ 44%]
+........................................................................ [ 50%]
+........................................................................ [ 56%]
+........................................................................ [ 62%]
+........................................................................ [ 68%]
+........................................................................ [ 75%]
+........................................................................ [ 81%]
+........................................................................ [ 87%]
+..................ssss.s................................................ [ 93%]
+........................................................................ [ 99%]
+........                                                                 [100%]
+============================ slowest 15 durations =============================
+2.29s call     tests/test_reminder_foundation.py::test_init_db_twice_keeps_schema_and_row_counts_unchanged
+2.14s call     tests/test_client_request_movein.py::test_dates_without_a_clear_move_in_intent_are_left_empty
+2.07s call     tests/test_reminder_foundation.py::test_migration_adds_new_preferences_enabled_for_existing_broker
+1.77s call     tests/test_w2_share.py::test_r2_duplicate_cards_have_one_translated_distinguishing_line
+1.75s call     tests/acceptance/sec4/test_sec4_broker_help.py::test_repeated_usage_questions_never_make_a_strike
+1.73s call     tests/test_client_request_movein.py::test_move_in_phrases_are_iso_and_use_vietnam_date
+1.53s call     tests/test_listing_quality.py::TestBotLenientListingWrites::test_bot_intake_drops_bad_price_and_saves_draft
+1.44s call     tests/test_listing_quality.py::TestBotLenientListingWrites::test_bot_intake_drops_bad_bedrooms_and_saves_draft
+1.43s call     tests/test_viewing_feedback_parity.py::test_bot_and_web_store_the_same_feedback_map_and_close_effects
+1.42s call     tests/test_remind_viewings.py::test_viewing_feedback_nudge_obeys_window_once_and_limits_each_broker
+1.30s call     tests/test_viewing_feedback_parity.py::test_no_body_keeps_done_without_feedback_and_monkeypatch_proves_shared_call
+1.19s call     tests/test_client_request_movein.py::test_reader_still_covers_obvious_lease_and_pet_variants
+1.17s call     tests/test_share_page_layout.py::SharePageLayoutCase::test_street_address_never_appears
+1.06s call     tests/test_reminder_foundation.py::test_register_jobs_adds_reminder_and_existing_jobs
+1.05s call     tests/test_remind_viewings.py::test_viewing_reminder_goes_out_once_in_the_hour_before
+1179 passed, 5 skipped, 48 subtests passed in 209.59s (0:03:29)

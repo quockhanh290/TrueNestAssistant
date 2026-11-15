@@ -7,6 +7,7 @@ Place next to test_intake2_r3.py, then:
 Per rules G10-G12 no sentence is pinned: a cell checks records, photos, buttons and strike counts.
 Since 1/11 every cell carries a result from the owner's seven rules, spec in .coord/intake2/matrix/spec_r4.md.
 """
+import asyncio
 import json
 import logging
 import os
@@ -655,8 +656,32 @@ class Hook:
 
 
 class Matrix(R3):
+    def _setupAsyncioRunner(self):
+        # The stdlib default is asyncio debug mode: every coroutine records its call stack and stat()s each
+        # source file on it (linecache.checkcache), ~25% of a cell on this disk. The matrix verdict reads
+        # records, buttons and messages, never asyncio's debug warnings.
+        assert self._asyncioRunner is None, 'asyncio runner is already initialized'
+        self._asyncioRunner = asyncio.Runner(debug=False)
+
     async def asyncSetUp(self):
         await super().asyncSetUp()
+        # ~1.150 cells each open hundreds of short SQLite connections and commit with an fsync. The cells check
+        # what the bot sends and stores, not durability: run each one inside the product's own connection pool
+        # (db.core.reuse_connections, as the bot does) and with synchronous=OFF on the few connections it opens.
+        import sqlite3
+        from db import core as _core
+        _real_connect = sqlite3.connect
+
+        def _fast_connect(*a, **k):
+            conn = _real_connect(*a, **k)
+            conn.execute("PRAGMA synchronous=OFF")
+            return conn
+        _p = patch.object(sqlite3, "connect", _fast_connect)
+        _p.start()
+        self.addCleanup(_p.stop)
+        _scope = _core.reuse_connections()
+        _scope.__enter__()
+        self.addCleanup(_scope.__exit__, None, None, None)
         # Proof the table can go red: in-process mutations, chosen by env, never on disk.
         self.searches = []
         for mod, name in ((feat_premium, "send_gate"), (feat_listings, "_handle_query")):

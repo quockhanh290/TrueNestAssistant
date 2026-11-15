@@ -40,6 +40,20 @@ from test_intake2 import IntakeCase  # noqa: E402
 listing_parser = __import__("intake.parser", fromlist=["x"])
 db = rm.db
 
+@pytest.fixture(scope="module", autouse=True)
+def _memo_generic_osm():
+    """The corpus tests parse ~1.950 posts; each parse scans the whole building catalog and calls
+    geo.buildings._is_generic_osm(name) ~870 times, ~75% of the 160 s. That function only reads its argument
+    and module constants, so the same name always gives the same answer: cache it for this module.
+    The parser, the catalog and every verdict are unchanged."""
+    import functools
+    from geo import buildings
+    mp = pytest.MonkeyPatch()
+    mp.setattr(buildings, "_is_generic_osm", functools.lru_cache(maxsize=None)(buildings._is_generic_osm))
+    yield
+    mp.undo()
+
+
 # ======================================================================================
 # 1. "Dt 45...m2" — Nhà Tốt post, word for word (the only one of 8.076 that raises)
 # ======================================================================================
@@ -229,8 +243,16 @@ def _posts():
     return json.loads(_DATA.read_text(encoding="utf-8"))["posts"]
 
 
+_FLOOR_READ = {}
+
+
 def _floor_full(text):
-    return listing_parser._parse_listing_uncached(text)["fields"].get("floor_number")
+    """One real parse per post text for the whole module: the spec test and the guard test both read the
+    same corpus (the guard rows are a subset), so the second one reuses the first one's reading.
+    The parse itself is still the uncached production path; only the repeat of an identical call is skipped."""
+    if text not in _FLOOR_READ:
+        _FLOOR_READ[text] = listing_parser._parse_listing_uncached(text)["fields"].get("floor_number")
+    return _FLOOR_READ[text]
 
 
 @pytest.mark.parametrize("chunk", range(_CHUNKS))

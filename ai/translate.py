@@ -131,6 +131,55 @@ _failed_until = {}
 _background_inflight = set()
 _background_lock = Lock()
 
+# SECFIX15b M7 (Khanh 15/11): a visitor of a public /s/ page starts at most VISITOR_TRANSLATIONS_PER_HOUR new
+# translations per IP per hour; past that the page shows the Vietnamese original. The work is charged to the
+# /s/ ledger (ai_budget.share_context), never to the listing owner.
+VISITOR_TRANSLATIONS_PER_HOUR = 30
+_VISITOR_IP = contextvars.ContextVar("translate_visitor_ip", default=None)
+_visitor_hits = {}
+_visitor_lock = Lock()
+
+
+class _public_visitor:
+    def __init__(self, client_ip):
+        self.ip = str(client_ip or "unknown")
+
+    def __enter__(self):
+        from ai import ai_budget
+        self._share = ai_budget.share_context()
+        self._share.__enter__()
+        self._token = _VISITOR_IP.set(self.ip)
+        return self
+
+    def __exit__(self, *exc):
+        _VISITOR_IP.reset(self._token)
+        return self._share.__exit__(*exc)
+
+
+def public_visitor(client_ip):
+    """Wrap a public /s/ render: translations it starts go to the /s/ ledger and count for this IP."""
+    return _public_visitor(client_ip)
+
+
+def _visitor_allows():
+    """True when the current call is not from a /s/ visitor, or that visitor's IP is under its hourly limit
+    (the call is then counted)."""
+    ip = _VISITOR_IP.get()
+    if ip is None:
+        return True
+    now = time()
+    with _visitor_lock:
+        hits = [t for t in _visitor_hits.get(ip, ()) if t > now - 3600]
+        if len(hits) >= VISITOR_TRANSLATIONS_PER_HOUR:
+            _visitor_hits[ip] = hits
+            return False
+        hits.append(now)
+        _visitor_hits[ip] = hits
+        if len(_visitor_hits) > 10000:          # bound memory: drop IPs with nothing in the last hour
+            for key in [k for k, v in _visitor_hits.items() if not v or v[-1] <= now - 3600]:
+                _visitor_hits.pop(key, None)
+        return True
+
 
 def strip_phone_numbers(text):
     """Remove phone-like numbers before any text is sent to a provider."""
@@ -786,6 +835,8 @@ def _start_listing_translation(listing_id, target_lang, path=None):
     with _background_lock:
         if key in _background_inflight:
             return None
+        if not _visitor_allows():
+            return None
         _background_inflight.add(key)
 
     def run():
@@ -810,6 +861,8 @@ def clear_cache():
     """Clear the in-memory translation cache (for tests)."""
     _cache.clear()
     _failed_until.clear()
+    with _visitor_lock:
+        _visitor_hits.clear()
 
 
 def merge_stored_translation(public_fields, lang, stored_translation):

@@ -148,6 +148,8 @@ def apply_listing_supplement(broker_id, listing_id, text, *, source="bot",
         current_parsed = (current or {}).get("parsed") or {}
         if field not in listing_rules.EDITABLE_LISTING_FIELDS or _is_missing(value):
             continue
+        if field == "amenities":      # PARSEA: machine-read amenities merge below, never conflict / overwrite
+            continue
         current_value = current_parsed.get(field)
         if not _is_missing(current_value) and current_value != value and not is_explicit:
             conflicts.append({"field": field, "current": current_value,
@@ -167,6 +169,10 @@ def apply_listing_supplement(broker_id, listing_id, text, *, source="bot",
                 updated.append(field)
         else:
             errors.append(edit)
+
+    if candidates.get("amenities_auto") and listing_rules.apply_reread_amenities(
+            listing_id, candidates.get("amenities_auto")):
+        updated.append("amenities")
 
     if "available_from" in updated:
         fresh = db.get_listing(listing_id) or listing

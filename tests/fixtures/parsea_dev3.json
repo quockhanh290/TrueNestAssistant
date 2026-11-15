@@ -1,0 +1,185 @@
+{
+ "note": "Bộ phát triển 3 (mẫu mù lần 2 + câu ngắn); chỉnh luật PARSEA2. KHÔNG phải bộ giữ riêng.",
+ "items": [
+  {
+   "id": "dev3:E35",
+   "expect": {
+    "security": false
+   },
+   "text": "🔥 MODERN STUDIO APARTMENT WITH BALCONY – LE VAN HUAN STREET, SON TRA 🔥\n₫10 - 55\n\n🔥 MODERN STUDIO APARTMENT WITH BALCONY – LE VAN HUAN STREET, SON TRA 🔥\n 📍 Location: Le Van Huan Street, Son Tra District (Prime location in Son Tra district, close to the beach and local amenities with excellent security; available starting October 20th)\n ✨ Apartment Features & Amenities:\n Studio apartment with a 30m² area, featuring an optimized, smart, and neat layout.\n 🌿 Features an airy private balcony, welcoming plenty of natural light and fresh breezes.\n 🧺 Equipped with a private washer and dryer\n Fully furnished with high-end furniture\n 💰 Rent: 10,500,000 VND/month 🔥\n 📲 Contact: Zalo/WhatsApp 0xxxxxxxxx | Telegram @beprynee"
+  },
+  {
+   "id": "dev3:E49",
+   "expect": {
+    "gym": false
+   },
+   "text": "CHO THUÊ VILA NGUYÊN CĂN HỘI AN\n₫1 - 55\n\nMUNMON HOUSE | LONG-TERM RENTAL\n(Available)\n Location: Cam Kim, Hoi An (4-6’ ride a bike to Ancient Town)\n Rent: 20,000,000 VND/mo\nHIGHLIGHTS & FEATURES:\n- Multipurpose Ground Floor: Spacious & versatile layout with separate bedrooms — perfect for a Home Office, Creative Studio, Yoga Corner, Home Gym (customizable space for fitness equipment ), Kids' Play Area, or a Pet-Friendly Lounge.\n- 2 Bedrooms & 🚿 4 Bathrooms (2 bathtubs 🛁).\n- Peaceful countryside & green vegetable field views.\n- High-speed Wi-Fi & Water free\n- Separate Laundry Area (Washer & Dryer).\n- Backup Power Generator for total peace of mind.\nCONTACT & VIEWING: Zalo / WhatsApp / Hotline:  0xxxxxxxxx"
+  },
+  {
+   "id": "dev3:V15",
+   "expect": {
+    "kitchen": false
+   },
+   "text": "1 phòng ngủ 1 phòng tắm Căn hộ/Chung cư cao cấp\n₫1\n\n🌟 CĂN HỘ 1 PHÒNG NGỦ ĐẲNG CẤP – ĐƯỜNG BÀ HUYỆN THANH QUAN 🌟Cần cho thuê gấp căn hộ dịch vụ cao cấp, đầy đủ tiện nghi ngay trung tâm.\n📍 Vị trí: Đường Bà Huyện Thanh Quan🏢 Tầng: Tầng 4 (View thoáng mát, di chuyển thuận tiện)\n🛌 Thiết kế: 1 Phòng ngủ riêng biệt, phòng khách và bếp hiện đại. Nội thất đầy đủ chỉ việc xách vali vào ở.\n🏊 Tiện ích nổi bật: Có hồ bơi sang chảnh trong tòa nhà – không gian thư giãn lý tưởng sau ngày làm việc.\n💰 Giá thuê: 15.5 Triệu/tháng\n📞 Liên hệ 0xxxxxxxxx mr Trưởng"
+  },
+  {
+   "id": "dev3:V46",
+   "expect": {
+    "kitchen": false,
+    "washing_machine": true
+   },
+   "text": "📍For Rent - Studio apartment at Mỹ Đa Đông 12 street, Mỹ An Area, quiet place, near the beach, Đà Nẵng City\n———————————————\n📍Location: Mỹ Đa Đông 12 street, Mỹ An Area, quiet place, near the beach, Đà Nẵng City\n💰Rent: 14,000,000 VND/month (available now)\n✨Fully furnished, some utensils for cooking, swimming pool\n🧺Private washing machine\n🌿Balcony and big window, a lot of light\n🚫No pet, no electronic bike\n💳Deposit 1 month - Pay 1 month\n———————————————\n🇻🇳Get more options: https://t.me/propertyforrentinDanang\n🇻🇳Get more options: https://chat.whatsapp.com/GVzyPz2ZS7XKbytFNFY32j\n🔥WhatsApp/Zalo: 0xxxxxxxxx\n🌝Telegram: @tnganaptdnc"
+  },
+  {
+   "id": "dev3:V51",
+   "expect": {
+    "kitchen": false
+   },
+   "text": "📍For rent - 1-bedroom apartment Khuê Mỹ Đông 3 street, Khuê Mỹ Area, quiet place, near the beach, Đà Nẵng City\n———————————————\n📍Location: Khuê Mỹ Đông 3 street, Khuê Mỹ Area, quiet place, near the beach, Đà Nẵng City\n💰Rent: 15,500,000 VND/month (available now)\n✨Fully furnished, some utensils for cooking\n🌿Window and balcony, a lot of light\n🧺Private washing machine\n🧹Cleaning room every week\n🚫No pet, no electronic bike\n💳Deposit 1 month - Pay 1 month\n———————————————\n🇻🇳Get more options: https://t.me/propertyforrentinDanang\n🇻🇳Get more options: https://chat.whatsapp.com/GVzyPz2ZS7XKbytFNFY32j\n🔥WhatsApp/Zalo: 0xxxxxxxxx\n🌝Telegram: @tnganaptdnc"
+  },
+  {
+   "id": "dev3:E45",
+   "expect": {
+    "washing_machine": true,
+    "dryer": true
+   },
+   "text": "🏡✨ LUXURY 3-BEDROOM HOUSE FOR RENT – AN TRUNG 6\n📍 An Trung 6, Da Nang\n\n💰 Rent: 35,000,000 VND/month\n\n✨ Property Features:\n• 🛏️ 3 spacious bedrooms\n• 🚿 4 bathrooms\n• 🏡 Entire private house\n• 🌿 Private swimming pool\n• ☀️ Lots of natural light\n• 🌤️ Private balconies\n• 🛋️ Fully furnished with elegant, modern interiors\n• 🧺 Private washing & drying machine\n• 🍽️ Dishwasher\n• 📐 Spacious and comfortable layout\n• 🤫 Quiet and peaceful neighborhood\n• 🌊 Close to the Han River\n• ✨ High-end, luxurious and fully equipped\n\nPerfect for a family or group looking for a spacious, private and comfortable home in Da Nang.\n\n📲 Zalo / WhatsApp: Hieu — 0xxxxxxxxx"
+  },
+  {
+   "id": "dev3:V36",
+   "expect": {
+    "cleaning": true
+   },
+   "text": "✨ MODERN APARTMENT FOR RENT – SPECIAL LONG-TERM PRICE ₫10,000,000 - Đà Nẵng 📍 Address: Trần Sâm, Quận Sơn Trà, Đà Nẵng 💰 Rent: 10.5M VND/month 🔥 Special offer for a 6-month lease: 10M VND/month 🏠 Room P301 💡 Electricity: 4,000 VND/kWh 💧 Water: 100,000 VND/person 🧹 Cleaning fee: 150,000 VND/month – 2 cleanings per month 📞 Zalo/WhatsApp: 📩 Inbox us for more details or to arrange a viewing!"
+  },
+  {
+   "id": "dev3:V47",
+   "expect": {
+    "cleaning": true
+   },
+   "text": "Studio - Hà Kỳ Ngộ\n₫9 - 55\n\n🔥 CĂN HỘ VIEW PHỐ + BIỂN – HÀ KỲ NGỘ\n\n🏠 Studio – 35m2 | Căn 803\n💰 Chỉ 9.000.000 VNĐ/tháng\n🌊 View phố + biển, không gian thoáng mát\n🛋️ Toàn bộ nội dung\n🧹Miễn phí up phòng 1 lần/tuần\n📶Miễn phí WiFi\n🛗 Sản xuất để mở rộng, ô tô ra vào thuận tiện\n🔐 An ninh cao, bảo vệ 24/7\n\n💡 Chi phí:\n⚡ Điện: 4.200đ/kWh\n💧 Nước: 100.000đ/tháng (1 người) | 160.000đ/tháng (2 người)\n🧾 Phí quản lý: 100.000đ/tháng/phòng\n🐶 Nhận thú y: 300.000đ/thú em/tháng\n\n⚠️ Lưu ý: Không nhận được khách sử dụng xe điện, bao gồm xe đạp điện và xe máy.\n\n📲 Zalo/WhatsApp: 0xxxxxxxxx"
+  },
+  {
+   "id": "dev3:V58",
+   "expect": {
+    "washing_machine": true,
+    "ac": true,
+    "kitchen": true
+   },
+   "text": "✨ SPACIOUS HIGH-FLOOR 2BR W/ BREEZY BALCONY NEAR RIVER & BEACH | TUY LY VUONG ST ($760/MO) 🌉🏖️⚡\n₫19,0xxx\n\n✨ SPACIOUS HIGH-FLOOR 2BR W/ BREEZY BALCONY NEAR RIVER & BEACH | TUY LY VUONG ST 🌉🏖️⚡\n\n📍 Location: Tuy Lý Vương St, Ngũ Hành Sơn Dist. (Prime location between the Han River & My Khe Beach, close to markets, schools & city center)\n\n✨ Highlights:\n\n🏙️ High-Floor & Ultra-Spacious 2BR: Generous 2-bedroom floor plan on a high floor with excellent ventilation, daylight & open views\n\n🌿 Airy Private Balcony: Wide open balcony catching fresh breezes from both the river & ocean\n\n🌉 Prime Location Near River & Beach: Minutes to Han River bridges & My Khe Beach—enjoy the best of central convenience & coastal living\n\n🛋️ Fully Furnished & Equipped: Complete modern kitchen setup, large fridge, inverter A/Cs, plush sofa & quality bedding in both bedrooms\n\n⚡ Work-Ready Wi-Fi: High-speed internet setup optimized for seamless remote work & video calls\n\n🧺 In-Unit Laundry: Private washing facilities on-site for complete independence\n\n🛵 Secure Building: High-speed elevator, indoor parking area & 24/7 CCTV security surveillance\n\n📅 Status: Available now | Deposit: 1 month\n💵 Price: 19,000,000 VND/month (~$760 USD) — Premium high-floor 2BR near river & sea!\n📲 Contact (Mr. Vinh): Call/Zalo: 0xxxxxxxxx | Telegram: @XuanVinh01"
+  },
+  {
+   "id": "dev3:s1",
+   "expect": {
+    "security": false
+   },
+   "text": "Studio gần biển, khu vực an ninh tốt, yên tĩnh."
+  },
+  {
+   "id": "dev3:s2",
+   "expect": {
+    "security": true
+   },
+   "text": "Tòa nhà có bảo vệ 24/7 và camera."
+  },
+  {
+   "id": "dev3:s3",
+   "expect": {
+    "security": true
+   },
+   "text": "Secure building with 24-7 security."
+  },
+  {
+   "id": "dev3:s4",
+   "expect": {
+    "security": false
+   },
+   "text": "Near the beach and shops with great security."
+  },
+  {
+   "id": "dev3:s5",
+   "expect": {
+    "gym": true
+   },
+   "text": "Tầng 5 có phòng gym và hồ bơi."
+  },
+  {
+   "id": "dev3:s6",
+   "expect": {
+    "gym": false
+   },
+   "text": "Có không gian có thể dùng làm gym nhỏ."
+  },
+  {
+   "id": "dev3:s7",
+   "expect": {
+    "gym": true
+   },
+   "text": "Fitness center on the 3rd floor."
+  },
+  {
+   "id": "dev3:s8",
+   "expect": {
+    "kitchen": true
+   },
+   "text": "Có bếp riêng, đầy đủ dụng cụ bếp."
+  },
+  {
+   "id": "dev3:s10",
+   "expect": {
+    "kitchen": false
+   },
+   "text": "1 phòng ngủ, phòng khách và bếp hiện đại. Nội thất đầy đủ."
+  },
+  {
+   "id": "dev3:s11",
+   "expect": {
+    "kitchen": true
+   },
+   "text": "Modern Kitchen with oven, full kitchenware provided."
+  },
+  {
+   "id": "dev3:s12",
+   "expect": {
+    "kitchen": false
+   },
+   "text": "Some utensils for cooking are provided."
+  },
+  {
+   "id": "dev3:s13",
+   "expect": {
+    "washing_machine": true,
+    "dryer": true
+   },
+   "text": "Private washing & drying machine in each unit."
+  },
+  {
+   "id": "dev3:s14",
+   "expect": {
+    "cleaning": true
+   },
+   "text": "Free cleaning twice a week, 2 cleanings per month."
+  },
+  {
+   "id": "dev3:s15",
+   "expect": {
+    "cleaning": true
+   },
+   "text": "Miễn phí up phòng 1 lần/tuần."
+  },
+  {
+   "id": "dev3:s16",
+   "expect": {
+    "ac": true
+   },
+   "text": "Brand new inverter A/Cs in all rooms."
+  },
+  {
+   "id": "dev3:s17",
+   "expect": {
+    "ac": true
+   },
+   "text": "Two AC units, fridge, smart TV."
+  }
+ ]
+}

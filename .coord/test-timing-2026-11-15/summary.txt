@@ -1,0 +1,14 @@
+tep do: 112  tong wall: 1.44 gio  tong test-row: 6146
+nhom | so tep | wall h | % | startup h | setup h | call h | teardown h
+plain | 76 | 0.82 | 56.6 | 0.19 | 0.05 | 0.52 | 0.02
+browser | 8 | 0.47 | 32.3 | 0.02 | 0.02 | 0.40 | 0.02
+subproc | 22 | 0.11 | 7.4 | 0.05 | 0.01 | 0.03 | 0.01
+parser+corpus | 6 | 0.05 | 3.7 | 0.01 | 0.00 | 0.04 | 0.00
+TONG: startup 0.27h (19.0%), setup 0.09h (6.0%), call 0.99h (68.4%), teardown 0.05h (3.3%)
+khac (wall - startup - setup/call/teardown; thu thap + ngoai test): 0.05h (3.2%)
+30 test-row cham nhat: 0.40h = 27.6% wall
+test-row >= 1s: 534 cai, tong 0.94h (65.1%)
+test-row >= 5s: 167 cai, tong 0.71h (49.4%)
+test-row >= 10s: 51 cai, tong 0.46h (32.0%)
+test-row >= 30s: 14 cai, tong 0.31h (21.8%)
+test-row >= 60s: 11 cai, tong 0.28h (19.4%)

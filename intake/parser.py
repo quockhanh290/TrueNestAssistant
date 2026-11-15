@@ -2085,6 +2085,13 @@ def _parse_listing_uncached(text, photo_count=0):
         fields["highlights"] = hl
         conf["highlights"] = "medium"
 
+    from db import listing_rules as _rules   # PARSEA: one shared amenity reader for bot and web
+    auto_amenities = _rules.auto_amenities(_without_translator_notes(text))
+    if auto_amenities:
+        fields["amenities"] = list(auto_amenities)
+        fields["amenities_auto"] = list(auto_amenities)
+        conf["amenities"] = "medium"
+
     if photo_count:
         fields["photo_count"] = photo_count
         conf["photo_count"] = "high"

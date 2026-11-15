@@ -1098,7 +1098,7 @@ function submitReport(form){
 """
 
 
-def render_share_page(token, requested_lang=None):
+def render_share_page(token, requested_lang=None, client_ip=None):
     """(html, status). Public — no auth."""
     page = db.get_share_page(token, bump_view=True)
     lang = share_db.page_language(page, requested_lang) if page else "vi"
@@ -1127,7 +1127,8 @@ def render_share_page(token, requested_lang=None):
         if row.get("status") not in ("submitted", "uncertain", "rented"):
             continue
         from ai import translate
-        localized = translate.listing_for_public_render(row, lang)
+        with translate.public_visitor(client_ip):    # SECFIX15b M7: /s/ ledger + per-IP limit
+            localized = translate.listing_for_public_render(row, lang)
         facts.append(_facts(localized, len(facts) + 1, lang))
         facts[-1].update(_client_notes(row, client, lang))
     if not facts:

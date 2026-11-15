@@ -1,4 +1,4 @@
-# TrueNest Assistant — quy tắc cho mọi phiên làm việc
+﻿# TrueNest Assistant — quy tắc cho mọi phiên làm việc
 
 ## Thiết kế giao diện: BẮT BUỘC tuân thủ nghiên cứu Telegram Mini App
 
@@ -131,8 +131,8 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
   không cuộn; màu ngoài theme chỉ thuộc bộ trạng thái hoặc bộ 6 màu nhấn.
 
 ## Quy trình sửa code → bản thử VPS (chủ dự án quyết 15/11/2026) — mọi phiên làm theo, không cần hỏi lại
-1. **Sửa ở Windows trong worktree + nhánh riêng**, không sửa thẳng main. Chạy test liên quan tệp đã sửa;
-   đổi lớn (nhiều tệp, sắp xếp lại) thì chạy cả bộ trên VPS bằng script nền và so với main.
+1. **Sửa ở Windows trong worktree + nhánh riêng**, không sửa thẳng main. Chạy test theo mục "Chạy test" dưới đây
+   (không chạy cả bộ mỗi lần sửa, không chạy test trên VPS chung Radar).
 2. **Gộp vào main, push GitHub**, rồi xoá ngay worktree + nhánh tạm (không để rác).
 3. **Bot Windows** (còn chạy song song tới khi chuyển hẳn VPS): `git pull --ff-only` ở `D:\TrueNest\TrueNestAssistant`
    rồi `.\start-all.ps1` (luật deploy sau mỗi commit, không hỏi).
@@ -147,6 +147,17 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
 - **Không bao giờ sửa code trực tiếp trên VPS.** GitHub main là bản chuẩn; VPS chỉ nhận từ đó.
   Chỉ cấu hình/bí mật (`/etc/truenest/*.env`) và dữ liệu (DB, log) sống riêng trên VPS.
 - Bản thật (prod) dùng cùng `deploy.sh` đích `prod`, chỉ commit Khanh đã duyệt trên bản thử; chưa cắt chuyển.
+
+## Chạy test (chủ dự án quyết 15/11/2026) — mọi phiên làm theo
+Số đo 15/11 (`.coord/test-timing-2026-11-15/`): cả bộ ~8,5 giờ một luồng; 30 test chậm nhất chiếm 28%;
+test trình duyệt ≤26%. Chạy cả bộ mỗi lần sửa làm mất cả buổi, nên chia tầng:
+1. **Mỗi lần sửa:** test của chính lượt + **tầng nhanh** (57 tệp, ~1.180 test, ~3,5 phút):
+   `python -m pytest (Get-Content .coord/test-timing-2026-11-15/fast_tier_files.txt | % { ($_ -split '#')[0].Trim() } | ? { $_ })`.
+2. **Trước khi gộp mà sửa tệp dùng chung** (db.py, server.py, api2.js, ui2.js, conftest...): thêm
+   `python -m pytest tests --ignore=tests/acceptance -n 4` (~7 phút).
+3. **Cả bộ chạy đêm trên Windows, 2–3 luồng**, trong worktree riêng (không đụng `D:\TrueNest\TrueNestAssistant`);
+   sáng đọc tóm tắt, đỏ thì sửa trong ngày. Không ai phải ngồi chờ cả bộ trước khi gộp.
+- Test mới mà chạy > 30 giây thì phải chia nhỏ hoặc đánh dấu để chỉ chạy đêm.
 
 ## Vận hành
 - Khởi động/restart: `.\start-all.ps1`. Script tự tắt bản cũ; luôn chỉ có 1 bot + 1 webapp.
