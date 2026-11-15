@@ -58,7 +58,8 @@ def test_new_chip_on_the_photo_only_when_there_are_new_offers(app, rw, phone):
     p = phone()
     _enrich(p, today=False, requests=False, fresh=3)
     go(p, "/v2/me", ME_STATE.format("ready"))
-    assert p.text(CARD + " [data-offers-new]").strip() == "3"
+    assert p.text(CARD + " [data-offers-new]").strip() == "Mới"   # MOCKB 15/11: mau ghi chu "Moi", so luong nam o data-count
+    assert p.page.get_attribute(CARD + " [data-offers-new]", "data-count") == "3"
 
 
 def test_no_new_chip_when_nothing_is_new(app, rw, phone):
@@ -120,3 +121,30 @@ def test_content_starts_below_the_telegram_top_inset(app, rw, phone):
     p.page.wait_for_timeout(100)
     top = p.page.evaluate("document.querySelector('[data-greeting]').getBoundingClientRect().top")
     assert top >= 103, ("greeting must sit below the 103 px Telegram header", top)
+
+
+# MOCKB 15/11 (Khanh quyet): ba chu cua mau B phai co dung nguyen van tren trang chinh khach.
+def test_three_mock_texts_are_exact_in_the_hub(app, rw, phone):
+    rw.scene()
+    p = phone()
+    _enrich(p, today=False, requests=False, fresh=2)
+    go(p, "/v2/me", ME_STATE.format("ready"))
+    name = p.text("[data-greeting] [data-avatar]").strip()      # chu cai dau cua ten
+    greeting = p.text("[data-greeting-text]").strip()
+    assert greeting.startswith("Chào ") and len(greeting) > len("Chào "), greeting
+    assert "{name}" not in greeting and name
+    assert p.text(CARD + " [data-offers-new]").strip() == "Mới"
+    assert p.text(CARD + " [data-offers-unit]").strip() == "VND / tháng"
+
+
+def test_three_mock_texts_exist_in_all_five_languages_with_english_as_source():
+    from renter import renter_text
+    en = renter_text.hub_texts("en")
+    assert (en["hub_new_badge"], en["hub_price_unit"], en["hub_greeting"]) == ("New", "VND / month", "Hi, {name}")
+    vi = renter_text.hub_texts("vi")
+    assert (vi["hub_new_badge"], vi["hub_price_unit"], vi["hub_greeting"]) == ("Mới", "VND / tháng", "Chào {name}")
+    for lang in ("ru", "zh", "ko"):
+        t = renter_text.hub_texts(lang)
+        for key in ("hub_new_badge", "hub_price_unit", "hub_greeting"):
+            assert t[key] and t[key] != en[key], (lang, key)
+        assert "{name}" in t["hub_greeting"] and "VND" in t["hub_price_unit"]

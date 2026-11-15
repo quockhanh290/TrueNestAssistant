@@ -1828,10 +1828,26 @@ for _lang, _translations in _RUI5_FIX_TRANSLATIONS.items():
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
 
+# MOCKB 15/11: three exact mock-B phrases on the renter hub (owner decision 15/11). English is the source copy.
+_HUB_MOCKB_KINDS = ("hub_new_badge", "hub_price_unit", "hub_greeting", "hub_new_homes")
+HUB_KINDS = HUB_KINDS + _HUB_MOCKB_KINDS
+KINDS = KINDS + _HUB_MOCKB_KINDS
+SLOTS_EXAMPLE.update({"name": "An"})
+_HUB_MOCKB_TRANSLATIONS = {
+    "en": {"hub_new_badge": "New", "hub_price_unit": "VND / month", "hub_greeting": "Hi, {name}", "hub_new_homes": "{n} new homes"},
+    "vi": {"hub_new_badge": "Mới", "hub_price_unit": "VND / tháng", "hub_greeting": "Chào {name}", "hub_new_homes": "{n} căn mới"},
+    "ru": {"hub_new_badge": "Новое", "hub_price_unit": "VND / мес.", "hub_greeting": "Здравствуйте, {name}", "hub_new_homes": "Новых вариантов: {n}"},
+    "zh": {"hub_new_badge": "新", "hub_price_unit": "VND / 月", "hub_greeting": "你好，{name}", "hub_new_homes": "{n} 套新房源"},
+    "ko": {"hub_new_badge": "신규", "hub_price_unit": "VND / 월", "hub_greeting": "안녕하세요, {name}님", "hub_new_homes": "새 매물 {n}개"},
+}
+for _lang, _translations in _HUB_MOCKB_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
 def hub_texts(lang, preserve_profile_slots=False):
     """Every hub phrase; profile callers may keep their activity slots for the page."""
     language = lang if lang in ("vi", "en", "ru", "zh", "ko") else "en"
-    slots = {"n": "{n}", "time": "{time}", "date": "{date}"}
+    slots = {"n": "{n}", "time": "{time}", "date": "{date}", "name": "{name}"}
     if preserve_profile_slots:
         slots.update({"open": "{open}", "closed": "{closed}",
                       "viewings": "{viewings}", "answers": "{answers}"})

@@ -84,14 +84,14 @@
       } else head = '<p class="me-summary">' + UI.esc(data.request.summary) + '</p>';
       var renterInitial = data.renter_name ? data.renter_name.slice(0, 1).toUpperCase() : ''; // display-only
       var greeting = data.renter_name ? '<header class="me-greeting" data-greeting><span data-avatar>' + UI.esc(renterInitial) +
-        '</span><strong>' + UI.esc(data.renter_name) + '</strong></header>' : '';
+        '</span><strong data-greeting-text>' + UI.esc((t.hub_greeting || '').replace('{name}', data.renter_name)) + '</strong></header>' : '';
       var offerRow = (data.rows || []).filter(function (item) { return item.kind === 'offers'; })[0];
       var freshOffers = offerRow && offerRow.new > 0 ? offerRow.new : 0;
       var offerCard = data.offers_card ? '<button type="button" class="me-offers-card" data-offers-card data-go="' + UI.esc(data.offers_card.path) + '">' +
         '<span class="me-offers-card__ph"><img src="' + UI.esc(data.offers_card.thumb) + '" alt="">' +
-        (freshOffers ? '<span class="hub-chip hub-chip--sel hub-new" data-offers-new><i></i>' + UI.esc(freshOffers) + '</span>' : '') + '</span>' +
+        (freshOffers ? '<span class="hub-chip hub-chip--sel hub-new" data-offers-new data-count="' + UI.esc(freshOffers) + '"><i></i>' + UI.esc(t.hub_new_badge || '') + '</span>' : '') + '</span>' +
         '<span class="me-offers-card__band"><span><strong data-offers-range>' + UI.esc(data.offers_card.price_text) +
-        '</strong></span><span class="me-offers-card__go"><span data-offers-count>' +
+        '</strong> <small data-offers-unit>' + UI.esc(t.hub_price_unit || '') + '</small></span><span class="me-offers-card__go"><span data-offers-count>' +
         UI.esc(data.offers_card.count) + ' ' + UI.esc(t.hub_row_offers || '') + '</span><b aria-hidden="true">›</b></span></span></button>' : '';
       var html = '<main class="me-page" data-renter data-me-page data-me-state="ready" data-request-id="' + UI.esc(data.request.id) + '">' +
         greeting + head + offerCard + today + '<div class="me-group" data-me-nav' + (data.today.length ? '' : ' data-q="main"') + '>' +

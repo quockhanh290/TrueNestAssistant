@@ -263,3 +263,15 @@ def test_hub_texts_exist_in_five_languages(app, rw):
                            + [t["title"] for t in body["today"]])
         assert lang_ok(visible, lang), (lang, visible[:200])
     assert all(keysets[lang] == keysets["en"] for lang in LANGS), {k: len(v) for k, v in keysets.items()}
+
+
+def test_today_new_offers_and_offers_row_chip_are_one_number(app, rw):
+    """Khanh 15/11: dong Hom nay '2 can moi' va chip dong De xuat phai cung mot so (cung nguon offer_stats['new'])."""
+    rid, mr, _ = rw.scene()
+    for _ in range(2):
+        body = me_ok(app)
+        n = row(body, "offers")["new"]
+        assert n and today(body, "new_offers")["sub"] == f"{n} căn mới", (n, today(body, "new_offers"))
+        if _ == 0:
+            page_of(app, rid)
+            rw.offer(N1, mr, [rw.home(N1, 11_800_000)])
