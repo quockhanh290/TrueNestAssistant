@@ -64,11 +64,21 @@ def _queue_notice(conn, request, kind, ref, payload, now):
                       kind, json.dumps(payload, ensure_ascii=False), now, now))
 
 
-def share_brokers(request_id, path=None):
+def _public_name(row, lang):
+    """Broker name a renter sees before the viewing is fixed: no phone, Zalo or link
+    (security review 15/11 H3; same rule as the Offers page)."""
+    raw = (row["display_name"] or row["name"] or "").strip()
+    return renter_offers.public_broker_name(raw, lang) if raw else ""
+
+
+def share_brokers(request_id, path=None, lang=None):
     """Names of shortlisted brokers who may still receive new availability."""
     renter.migrate(path)
     with closing(connect(path)) as conn:
-        return sorted({(row["display_name"] or row["name"] or "").strip()
+        if lang is None:
+            request = conn.execute("SELECT * FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+            lang = renter_rules.preferred_language(request=request, fallback="vi") if request else "vi"
+        return sorted({_public_name(row, lang)
                        for row in conn.execute(
                             "SELECT b.display_name,b.name FROM renter_shortlist s"
                             " JOIN brokers b ON b.user_id=s.broker_id"
@@ -129,7 +139,7 @@ def _public_shortlist_homes(conn, request_id, lang, broker_id=None, renter_id=No
             "price_text": renter_text.money(
                 float(price) / 1_000_000 if price is not None else None, lang, short=True),
             "thumb": (renter_offers.photos.thumb_url(urls[0]) or urls[0]) if urls else None,
-            "broker_name": row["display_name"] or row["name"] or "",
+            "broker_name": _public_name(row, lang),
             "broker_id": row["broker_id"],
         })
     order = {}
@@ -188,7 +198,7 @@ def booked_page(tg_id, request_id, now=None, path=None, photo_token=None):
             broker = broker_page(row["broker_id"], request_id, now=now, path=path)
             homes = homes_by_broker.get(row["broker_id"], [])
             waiting.append({
-                "key": row["code"], "broker_name": row["display_name"] or row["name"] or "",
+                "key": row["code"], "broker_name": _public_name(row, lang),
                 "homes_count": len(homes),
                 "sent_count": sum(1 for slot in (broker or {}).get("slots", []) if slot["state"] == "free"),
                 "thumb": homes[0]["thumb"] if homes else None,
@@ -256,7 +266,8 @@ def contacts_page(tg_id, request_id, now=None, path=None):
                 latest.setdefault(str(verdict["listing_id"]), verdict["verdict"])
             items.append({
                 "key": row["code"],
-                "broker_name": row["display_name"] or row["name"] or "",
+                "broker_name": ((row["display_name"] or row["name"] or "") if row["status"] == "booked"
+                                else _public_name(row, lang)),
                 "homes": _contact_home_titles(conn, request_id, row["broker_id"], lang),
                 "liked": sum(1 for value in latest.values() if value in ("liked", "may_close")),
                 "slot_at": row["viewing_slot"] if row["viewing_id"] else row["slot_at"],
@@ -335,7 +346,7 @@ def schedule_page(tg_id, request_id, now=None, path=None, username=None, photo_t
                 "SELECT 1 FROM renter_contact_intents WHERE request_id=? AND status='pending' LIMIT 1",
                 (request_id,)).fetchone()),
             "viewing_tips": renter_prep.build_texts(lang, "schedule:tips"),
-            "share_with": share_brokers(request_id, path=path),
+            "share_with": share_brokers(request_id, path=path, lang=lang),
         }
 
 
