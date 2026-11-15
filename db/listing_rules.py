@@ -1407,7 +1407,13 @@ def merge_ai_highlights(rule_highlights, ai_items, text, amenities=None):
             continue
         key = _hl_key(_hl_fold(vi))
         # a place name that the district reader happens to know ("cầu Trần Thị Lý") is a selling point, not a repeat
-        if key in seen or re.search(r"\d{6,}", vi) or highlight_repeats_field(vi) not in (None, "district"):
+        if key in seen or re.search(r"\d{6,}", vi):
+            continue
+        repeated = highlight_repeats_field(vi)
+        # move-in readiness, pets allowed and luxury furniture are selling points even though the listing has
+        # fields for them (the label says more than the value); a plain "Nội thất đầy đủ" is still a repeat
+        if repeated not in (None, "district", "available_from", "pet_policy") and not (
+                repeated == "furnishing" and re.search(r"cao cap|luxury|sang trong|premium|high.?end", _hl_fold(vi))):
             continue
         tokens = _hl_fold(quote).split()
         m = re.search(r"\s+".join(re.escape(t) for t in tokens), folded) if tokens else None
