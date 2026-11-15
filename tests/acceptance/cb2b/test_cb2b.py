@@ -1318,6 +1318,27 @@ def test_same_summary_in_private_message_channel_and_page(w):
     assert summary in bot.posts()[0]["text"]
 
 
+@pytest.fixture
+def fast_disk(w, monkeypatch):
+    """The 500-message pacing runs open ~6.000 short connections and commit ~2.500 times. On this disk each
+    commit waits for an fsync (SQLite synchronous=FULL) and each new connection pays a first-touch cost of
+    ~4 ms: together ~75% of the 80 s. The tests measure send timing on the fake clock, not durability, so the
+    test runs (1) inside the product's own connection pool (db.core.reuse_connections, the one the bot runs
+    with) and (2) with synchronous=OFF on the few connections that pool opens. Nothing in the product is
+    touched and no assertion depends on either setting."""
+    import sqlite3
+    from db import core
+    real = sqlite3.connect
+
+    def connect(*a, **k):
+        conn = real(*a, **k)
+        conn.execute("PRAGMA synchronous=OFF")
+        return conn
+    monkeypatch.setattr(sqlite3, "connect", connect)
+    with core.reuse_connections():
+        yield
+
+
 def _pace_run(w, tick, ticks=900):
     """Tick on the fake clock until the queue is empty."""
     for _ in range(ticks):
@@ -1381,7 +1402,7 @@ def _send_due_tick(w, bot):
     return lambda: send_queue.send_due(send)
 
 
-def test_pin_pacing_harness_on_the_cb2a_sender(w):
+def test_pin_pacing_harness_on_the_cb2a_sender(w, fast_disk):
     """Proves the G3 measure on today's send_due, no 429."""
     uids = _fill_queue(w, 500)
     bot = w.bot()
@@ -1398,7 +1419,7 @@ def test_pin_one_message_per_chat_per_second_on_the_cb2a_sender(w):
     _assert_one_per_chat_per_second(bot)
 
 
-def test_a_429_attempt_counts_against_the_limit_in_send_due(w):
+def test_a_429_attempt_counts_against_the_limit_in_send_due(w, fast_disk):
     # Red today: send_due counts only rows it marked sent, so a 429 frees a place in the same second.
     uids = _fill_queue(w, 500)
     bot = w.bot()
@@ -1408,7 +1429,7 @@ def test_a_429_attempt_counts_against_the_limit_in_send_due(w):
     assert len(bot.calls) == 525
 
 
-def test_500_messages_go_out_paced_through_429s_without_a_duplicate(w):
+def test_500_messages_go_out_paced_through_429s_without_a_duplicate(w, fast_disk):
     tick = need("renter.feat_renter_dispatch", "send_tick")
     kind = need("db.renter_scan", "LEAD_KIND")
     uids = _fill_queue(w, 500, kind)
