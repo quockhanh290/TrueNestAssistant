@@ -1844,6 +1844,23 @@ for _lang, _translations in _HUB_MOCKB_TRANSLATIONS.items():
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
 
+# MOCKB 15/11: Offers heading, exact mock-B phrases (owner decision 15/11). Offers page only; English is the source copy.
+_OFFER_HEAD_KINDS = ("offer_head_title", "offer_head_sub")
+OFFER_KINDS = OFFER_KINDS + _OFFER_HEAD_KINDS
+KINDS = KINDS + _OFFER_HEAD_KINDS
+_OFFER_HEAD_TRANSLATIONS = {
+    "en": {"offer_head_title": "Homes for you", "offer_head_sub": "Picked by agents · {n} of {total}"},
+    "vi": {"offer_head_title": "Căn dành cho [[you]]", "offer_head_sub": "Môi giới chọn · {n}/{total}"},
+    "ru": {"offer_head_title": "Подборка для вас", "offer_head_sub": "Выбрали агенты · {n} из {total}"},
+    "zh": {"offer_head_title": "为您精选的房源", "offer_head_sub": "经纪人精选 · {n}/{total}"},
+    "ko": {"offer_head_title": "회원님을 위한 매물", "offer_head_sub": "중개인 추천 · {n}/{total}"},
+}
+for _lang, _translations in _OFFER_HEAD_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
 def hub_texts(lang, preserve_profile_slots=False):
     """Every hub phrase; profile callers may keep their activity slots for the page."""
     language = lang if lang in ("vi", "en", "ru", "zh", "ko") else "en"

@@ -156,3 +156,23 @@ def test_single_home_has_no_compare_button(app, rw, phone):
     p = phone()
     _ready(p, rid)
     assert p.count(BTN + "--secondary") == 0, "one home: nothing to compare"
+
+
+def test_heading_uses_the_exact_mock_b_words(app, rw, phone):
+    rid, _, _ = rw.scene()
+    p = phone()
+    _ready(p, rid)
+    assert p.text("[data-offers-head] h1").strip().startswith("Căn dành cho"), p.text("[data-offers-head] h1")
+    sub = p.text("[data-offers-head] p").strip()
+    assert sub.startswith("Môi giới chọn · ") and "{" not in sub and "—" not in sub, sub
+
+
+def test_heading_keys_exist_in_five_languages_with_english_source():
+    from renter import renter_text
+    for lang, title in (("en", "Homes for you"), ("vi", "Căn dành cho"), ("ru", "Подборка для вас"),
+                        ("zh", "为您精选的房源"), ("ko", "회원님을 위한 매물")):
+        got = renter_text.get("offer_head_title", lang)
+        assert got.startswith(title), (lang, got)
+        sub = renter_text.get("offer_head_sub", lang, n="2", total="5")
+        assert "2" in sub and "5" in sub, (lang, sub)
+    assert renter_text.get("offer_head_sub", "en", n="2", total="5") == "Picked by agents · 2 of 5"
