@@ -12,6 +12,7 @@ Thiết kế: `.coord/vps/structure-and-scale-2026-11-13.md` (mục 3, 4, 5). B�
 | `truenest-restore-test.service/.timer` | thử khôi phục từ R2, ngày 1 hàng tháng 05:00 giờ VN (khung, tự bỏ qua tới khi có khoá) |
 | `r2.env.example` | khung `/etc/truenest/r2.env` (khoá R2 riêng cho sao lưu) |
 | `deploy.sh <hash\|main> <env>` | triển khai, kiểm khói, tự quay lại nếu health hỏng |
+| `disk_guard.sh` + `truenest-disk-guard.service/.timer` | chống rác phình: 04:15 giờ VN mỗi đêm xoá scratch > 3 ngày, tệp của truenest trong /tmp > 24 giờ, `uv cache prune`; `report` in dung lượng + cảnh báo (scratch > 2 GB, tổng TrueNest > 6 GB, đĩa trống < 15 GB), chạy sau mỗi deploy. Cài ở `/usr/local/sbin/truenest-disk-guard` (root chạy nên không đặt trong /opt/truenest/bin mà truenest ghi được) |
 | `opsctl` | `list`, `status`, `start/stop/restart <tên>`, `logs <tên> [n]`; chỉ tên trong registry |
 | `registry.toml` | NGUỒN SỰ THẬT DUY NHẤT về dịch vụ (opsctl, deploy.sh, bot điều hành đọc) |
 | `env.example` | khung `/etc/truenest/<env>.env` (không có bí mật) |
@@ -31,6 +32,13 @@ Các bước lệnh tự làm:
    migrate, đổi symlink, restart, health; hỏng thì giữ bản cũ).
 5. Sau 20 giây `staging_check.sh check`: 4 unit, health, số dòng lỗi chỉ trong phần log ghi thêm sau deploy.
    Thoát 1 = có lỗi mới (in kèm vài dòng), 0 = sạch.
+
+Sau bước 5 lệnh in bảng dung lượng (`truenest-disk-guard report`); có dòng CANH BAO thì báo Khanh.
+
+## Rác trên VPS không được phình (Khanh yêu cầu 15/11)
+- Phần của bot đã tự giới hạn trong code: sao lưu trước migrate 10 bản, sao lưu hằng ngày 14 bản, log 5 MB × 6 tệp, release 5 bản.
+- Rác của lượt chạy test KHÔNG tự giới hạn: chạy bộ test trên VPS thì đặt cây chép + kết quả trong `/opt/truenest/scratch` hoặc `/var/lib/truenest/scratch`, và cuối script tự xoá cây chép + `find /tmp -maxdepth 1 -user truenest -newer <mốc bắt đầu> -exec rm -rf {} +` (nhiều test ghi /tmp dù đặt TMPDIR). Kết quả cần giữ thì chép về Windows `backups/`.
+- Lưới an toàn: `truenest-disk-guard.timer` mỗi đêm; báo cáo gần nhất ở `/var/lib/truenest/ops/disk-report.txt`.
 
 Bẫy PowerShell 5.1 đã dính khi viết lệnh này (sửa script thì giữ):
 - Tên hàm không phân biệt hoa thường: hàm `Git` gọi `git` = gọi lại chính nó (treo). `R` là alias sẵn của

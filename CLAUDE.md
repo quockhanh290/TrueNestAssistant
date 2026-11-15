@@ -141,6 +141,9 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
    health, số dòng lỗi CHỈ trong log ghi thêm sau deploy. Thoát khác 0 = có vấn đề, đọc các dòng in ra.
    Lùi bản: chạy lại với hash cũ (VPS giữ 5 bản). Chi tiết: `deploy/vps/README.md` mục "Deploy bản thử".
 5. **Khanh thử** trên @truenest_assistant_stagingbot (môi giới) và @truenest_sale_stagingbot (khách).
+- **Rác VPS không được phình:** chạy test trên VPS thì script tự dọn cây chép + /tmp khi xong; bảng dung lượng
+  in sau mỗi deploy, có CANH BAO thì báo Khanh. Lưới an toàn: `truenest-disk-guard.timer` 04:15 mỗi đêm
+  (`deploy/vps/README.md` mục "Rác trên VPS").
 - **Không bao giờ sửa code trực tiếp trên VPS.** GitHub main là bản chuẩn; VPS chỉ nhận từ đó.
   Chỉ cấu hình/bí mật (`/etc/truenest/*.env`) và dữ liệu (DB, log) sống riêng trên VPS.
 - Bản thật (prod) dùng cùng `deploy.sh` đích `prod`, chỉ commit Khanh đã duyệt trên bản thử; chưa cắt chuyển.

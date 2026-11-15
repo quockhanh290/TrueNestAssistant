@@ -1,0 +1,12 @@
+# Don rac TrueNest tu sinh (scratch cu, /tmp cua user truenest, cache uv) va ghi bao cao dung luong.
+# Chay bang root vi mot so thu muc test do root tao; disk_guard.sh chi dong duong dan TrueNest.
+[Unit]
+Description=TrueNest disk guard (don rac test, bao dung luong)
+ConditionFileNotEmpty=/usr/local/sbin/truenest-disk-guard
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /usr/local/sbin/truenest-disk-guard clean
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=900

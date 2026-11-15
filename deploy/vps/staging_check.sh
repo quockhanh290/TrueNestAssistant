@@ -25,6 +25,9 @@ case "$1" in
       if [ "$c" -gt 0 ]; then bad=1; printf '%s\n' "$new" | grep -iE -A2 'error|traceback' | head -12 | cut -c1-200 | sed 's/^/        /'; fi
     done
     echo "    dang chay: $(readlink /opt/truenest/app/current/staging)"
+    # Bao dung luong (rac test, cache) moi lan deploy; vuot nguong chi canh bao, khong lam hong deploy
+    if [ -x /usr/local/sbin/truenest-disk-guard ]; then /usr/local/sbin/truenest-disk-guard report | sed 's/^/  /'
+    else echo "    CANH BAO: chua cai /usr/local/sbin/truenest-disk-guard (deploy/vps/disk_guard.sh)"; fi
     rm -f "$M"
     exit $bad
     ;;

@@ -45,6 +45,8 @@
 - Giữ: 5 release gần nhất (deploy.sh tự giữ), /root/backup-staging, gap-scanner, workspace (của Radar, không đụng).
 - LƯU Ý lần chạy bộ test sau trên VPS: nhiều test tạo thư mục trong /tmp dù đặt TMPDIR → script chạy test phải tự xoá `find /tmp -maxdepth 1 -user truenest -newer <mốc bắt đầu>` khi xong.
 
+- 15/11 13:58: cài chống rác phình: `/usr/local/sbin/truenest-disk-guard` (root:root 755) + `truenest-disk-guard.timer` (enable, 04:15 giờ VN). Thử: tạo /tmp 2 ngày + scratch 5 ngày → xoá đúng 2 mục, giữ thư mục mới. Báo cáo: tổng TrueNest 1.043 MB, đĩa trống 65 GB, trong ngưỡng.
+
 ## Lưu ý
 - Tunnel quick không tự sống lại; URL đổi mỗi lần chạy lại → phải sửa `WEBAPP_URL` rồi restart bot. Thay bằng Caddy + tên miền khi Khanh có tên miền.
 - Chưa thử trên Telegram máy thật.

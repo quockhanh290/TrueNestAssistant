@@ -1,0 +1,12 @@
+# Moi dem 04:15 gio Viet Nam (sau sao luu 03:00/03:30).
+[Unit]
+Description=TrueNest disk guard nightly
+
+[Timer]
+OnCalendar=*-*-* 04:15:00 Asia/Ho_Chi_Minh
+RandomizedDelaySec=300
+Persistent=true
+Unit=truenest-disk-guard.service
+
+[Install]
+WantedBy=timers.target
