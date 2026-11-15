@@ -39,7 +39,7 @@ Say "HEAD = $head"
 $out = Join-Path $ResultsDir "$stamp.pytest.out"
 $err = Join-Path $ResultsDir "$stamp.pytest.err"
 $argList = @('-m','pytest',$TestPath,'-p','no:cacheprovider','--durations=30','-q')
-if ($Workers -gt 1) { $argList += @('-n',"$Workers") }
+if ($Workers -gt 1) { $argList += @('-n',"$Workers",'--dist','loadgroup') }   # loadgroup: module uirow giu 8 sweep trong mot worker
 Say ("chay: python " + ($argList -join ' '))
 $p = Start-Process -FilePath python -ArgumentList $argList -WorkingDirectory $Worktree -NoNewWindow -PassThru `
         -RedirectStandardOutput $out -RedirectStandardError $err
