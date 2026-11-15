@@ -519,6 +519,8 @@ class TestOwnershipMatrix(HTTPCase):
             "/api/renter/deal-check/{request}/{home}", "/api/renter/followup/{request}",
             "/api/renter/history/{request}", "/api/renter/offers/{request}/skip",
             "/api/renter/offers/{request}/unskip",
+            # B3: owner checked in the handler (renter_debrief.clear_note -> _owned), stranger -> 404
+            "/api/renter/debrief/{request}/clear-note",
             "/api/renter/schedule/{request}/cancel", "/api/renter-viewing/{request}",
             "/api/renter-viewing/{request}/confirm", "/api/renter-viewing/{request}/decline"})
         self.assertEqual(self.REQUEST_ACCESS_ROWS,

@@ -29,6 +29,7 @@ EXEMPTIONS = [
     {"what": "bạn bè", "reason": "bạn means friend"},
     {"what": "2 bạn", "reason": "the cross-broker group address is intentional"},
     {"what": "regular expressions", "reason": "the word is regex syntax"},
+    {"what": "SEC9 filter word lists", "reason": "db/descsrc.py _HUMAN_NAME and _SEG_LEX: keyword lists of the SEC9 filter, not sentences sent to a person"},
     {"what": "mini app first paint", "reason": "placeholder until /api/profile answers; must equal db.brokers.broker_pronoun for an unchosen broker"},
 ]
 RENTER_FILES = {"webapp/share.py", "webapp/share_text.py", "listings/templates_core.py", "renter/renter_text.py", "moderation/offtopic_text.py"}
@@ -41,6 +42,7 @@ RENTER_MODULES = {("db/send_message.py", "<module:TEMPLATES>"),
 CHOICE_FUNCS = {("bot.py", "_pronoun_kb"), ("bot.py", "_onboard2_start"),
                 ("bot.py", "onboard2_pronoun_cb"), ("bot.py", "onboard_pronoun_cb"),
                 ("bot.py", "_handle_onboarding")}
+FILTER_LEX = {("db/descsrc.py", "<module:_HUMAN_NAME>"), ("db/descsrc.py", "<module:_SEG_LEX>")}
 DEFAULT_FUNCS = {("account/feat_premium.py", "premium_gate_text")}
 HELD_BACK = {"intake/parser.py", "broker_clients/client_request.py", "core/config.py", "broker_clients/feat_clients.py",
              "db/client_rules.py", "db/clients.py", "db/match.py",
@@ -67,6 +69,7 @@ def _mask(text):
 
 def _skip(rel, fn, text, bare=False):
     if rel in RENTER_FILES or (rel, fn) in RENTER_FUNCS or (rel, fn) in RENTER_MODULES: return True
+    if (rel, fn) in FILTER_LEX: return True
     if (rel, fn) in DEFAULT_FUNCS and text.strip().lower() == "bạn": return True
     if bare and (rel == OWNER or (rel, fn) in CHOICE_FUNCS): return True
     return REGEX.search(text) is not None or not WORD.search(_mask(text))

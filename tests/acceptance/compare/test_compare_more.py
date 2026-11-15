@@ -342,6 +342,8 @@ def test_the_old_read_functions_are_byte_for_byte_the_same_as_the_base():
         old = subprocess.run(["git", "-C", str(ROOT), "show", "df45526:" + name], capture_output=True, check=False)
         assert old.returncode == 0, "git show df45526 did not work: " + old.stderr.decode("utf-8", "replace")[:120]
         old_src = old.stdout.decode("utf-8").replace("\r\n", "\n")
+        # package move (13/11): the same import line now reads from core; normalise before comparing
+        old_src = old_src.replace("import schema as master_schema", "from core import schema as master_schema")
         new_src = (ROOT / name).read_text(encoding="utf-8").replace("\r\n", "\n")
         if name == "db/match.py":
             # KHO (owner 05/11, kho-spec answered item 2): a stock-page ask is a stored response but not a lead-round

@@ -67,6 +67,32 @@ def _old_rel(rel):
                             "broker_clients", "reminders", "account", "renter") else rel
 
 
+_PKG_DIRS = ("core", "tgkit", "ai", "geo", "media", "intake", "moderation", "listings",
+             "broker_clients", "reminders", "account", "renter")
+
+
+def _old_source(rel, ref="9bac7bc"):
+    """Old source of ``rel`` with its flat imports (import config, import write_core, from utils import ...) rewritten
+    to the package layout; only the import lines change, so the comparison keeps its meaning."""
+    root = pathlib.Path(__file__).resolve().parents[1]
+    raw = subprocess.check_output(["git", "show", ref + ":" + _old_rel(rel)], cwd=root).decode("utf-8")
+    home = {}
+    for pkg in _PKG_DIRS:
+        for f in (root / pkg).glob("*.py"):
+            if f.stem != "__init__" and not (root / (f.stem + ".py")).exists():
+                home.setdefault(f.stem, pkg)
+
+    def fix(m):
+        indent, kind, mod, rest = m.groups()
+        if mod not in home or (kind == "import" and "," in rest):
+            return m.group(0)
+        if kind == "import":   # import X [as Y]  ->  from pkg import X [as Y]
+            return "%sfrom %s import %s%s" % (indent, home[mod], mod, rest)
+        return "%sfrom %s.%s%s" % (indent, home[mod], mod, rest)   # from X import ...  ->  from pkg.X import ...
+
+    return re.sub(r"(?m)^([ 	]*)(import|from)[ 	]+(\w+)(?![\w.])(.*)$", fix, raw).encode("utf-8")
+
+
 class TestWriteCore(unittest.TestCase):
     def setUp(self):
         self.path = os.path.join(tempfile.mkdtemp(), "db.sqlite")
@@ -528,7 +554,10 @@ class TestWriteFlowEquivalence(unittest.TestCase):
                     elif table == "tg_listings" and key == "saved_post_meta":
                         old_meta = json.loads(old[key] or "{}")
                         new_meta = json.loads(new[key] or "{}")
-                        self.assertEqual(old_meta, {})
+                        # 82cea2b1: the (current) db layer stamps a post's fingerprint just before the first edit of a
+                        # field the post shows, for the old callers too; so the old side may carry meta, but only for
+                        # languages it saved.
+                        self.assertLessEqual(set(old_meta), set(json.loads(old["saved_post"] or "{}")))
                         saved_langs = set(json.loads(new["saved_post"] or "{}"))
                         self.assertEqual(set(new_meta), saved_langs)
                         for lang, meta in new_meta.items():
@@ -569,7 +598,7 @@ class TestWriteFlowEquivalence(unittest.TestCase):
             for rel in ("broker_clients/feat_deals.py", "intake/feat_intake.py", "broker_clients/feat_viewings.py", "broker_clients/feat_match.py", "listings/write_core.py", "intake/parser.py", "db/listing_rules.py"):
                 target = head / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(subprocess.check_output(["git", "show", "9bac7bc:" + _old_rel(rel)], cwd=root))
+                target.write_bytes(_old_source(rel))
             # LISTNAME G2/G10: retain the historical write policy but render
             # names through the current shared helper; punctuation is not a
             # persisted-write difference owned by this equivalence test.
@@ -583,6 +612,15 @@ class TestWriteFlowEquivalence(unittest.TestCase):
                                  listing_rules.listing_pet_policy,
                                  listing_rules.is_studio,
                                  listing_rules.listing_quality_missing)))
+                # Names added to db.listing_rules after the old tree (LISTING_FIELD_LABELS_VI,
+                # normalize_available_from, ...) come from the current module; the old policy functions stay old.
+                stream.write("\n\ndef __getattr__(name):\n"
+                             "    import importlib.util as _u, sys as _y\n"
+                             "    _m = _y.modules.get('db._tn_current_listing_rules')\n"
+                             "    if _m is None:\n"
+                             "        _s = _u.spec_from_file_location('db._tn_current_listing_rules', " + repr(str(root / "db" / "listing_rules.py")) + ")\n"
+                             "        _m = _u.module_from_spec(_s); _y.modules[_s.name] = _m; _s.loader.exec_module(_m)\n"
+                             "    return getattr(_m, name)\n")
             package = head / "db" / "__init__.py"
             package.write_text(
                 "__path__.append(" + repr(str(root / "db")) + ")\n"
@@ -724,8 +762,7 @@ class TestSameInputBotWeb(unittest.TestCase):
             for rel in ("intake/feat_intake.py", "webapp/api.py", "listings/write_core.py", "intake/parser.py", "db/listing_rules.py"):
                 target = baseline / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(subprocess.check_output(
-                    ["git", "show", "9bac7bc:" + _old_rel(rel)], cwd=root))
+                target.write_bytes(_old_source(rel))
             # LISTNAME G2/G10: preserve the old required-field rules while
             # allowing the canonical current name in incidental output.
             rules_target = baseline / "db" / "listing_rules.py"
@@ -738,6 +775,15 @@ class TestSameInputBotWeb(unittest.TestCase):
                                  listing_rules.listing_pet_policy,
                                  listing_rules.is_studio,
                                  listing_rules.listing_quality_missing)))
+                # Names added to db.listing_rules after the old tree (LISTING_FIELD_LABELS_VI,
+                # normalize_available_from, ...) come from the current module; the old policy functions stay old.
+                stream.write("\n\ndef __getattr__(name):\n"
+                             "    import importlib.util as _u, sys as _y\n"
+                             "    _m = _y.modules.get('db._tn_current_listing_rules')\n"
+                             "    if _m is None:\n"
+                             "        _s = _u.spec_from_file_location('db._tn_current_listing_rules', " + repr(str(root / "db" / "listing_rules.py")) + ")\n"
+                             "        _m = _u.module_from_spec(_s); _y.modules[_s.name] = _m; _s.loader.exec_module(_m)\n"
+                             "    return getattr(_m, name)\n")
             package = baseline / "db" / "__init__.py"
             package.write_text(
                 "__path__.append(" + repr(str(root / "db")) + ")\n"

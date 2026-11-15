@@ -61,10 +61,23 @@ def _lang_at(old_lines, lineno):
 
 def bad_removed_lines(root, ref, rel="renter/renter_text.py"):
     """Removed lines of `git diff -U0 ref -- rel` (ref vs working tree) that the TEXTFIX4 exception does not cover."""
-    diff = subprocess.run(["git", "diff", "-U0", ref, "--", rel], cwd=str(root), capture_output=True, check=True
-                          ).stdout.decode("utf-8")
-    old_lines = subprocess.run(["git", "show", "%s:%s" % (ref, rel)], cwd=str(root), capture_output=True, check=True
-                               ).stdout.decode("utf-8").splitlines()
+    # Commits before the package move (13/11) hold the file at the repo root (renter_text.py), not renter/.
+    old_rel = rel
+    if subprocess.run(["git", "cat-file", "-e", "%s:%s" % (ref, rel)], cwd=str(root), capture_output=True).returncode != 0:
+        old_rel = rel.partition("/")[2] or rel
+    old_bytes = subprocess.run(["git", "show", "%s:%s" % (ref, old_rel)], cwd=str(root), capture_output=True, check=True
+                               ).stdout
+    if old_rel == rel:
+        diff = subprocess.run(["git", "diff", "-U0", ref, "--", rel], cwd=str(root), capture_output=True, check=True
+                              ).stdout.decode("utf-8")
+    else:   # same hunks as a diff against the old path: compare the old blob with the working file
+        import os, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            old_file = os.path.join(tmp, "old.py")
+            Path(old_file).write_bytes(old_bytes)
+            diff = subprocess.run(["git", "diff", "--no-index", "-U0", old_file, str(Path(root) / rel)], cwd=str(root),
+                                  capture_output=True).stdout.decode("utf-8")   # exit 1 = differences, not an error
+    old_lines = old_bytes.decode("utf-8").splitlines()
     keys = table_keys()
     bad, hunks = [], []
     for line in diff.splitlines():
