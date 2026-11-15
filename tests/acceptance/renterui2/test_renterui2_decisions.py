@@ -259,7 +259,8 @@ def test_q4_hub_draws_the_offers_card_and_opens_offers_in_one_tap(app, rw, phone
     assert p.text(sel + " [data-offers-count]").strip().startswith(str(card["count"])), "count in its own element"
     today, first_row = rect(p, "[data-today]"), rect(p, "[data-me-row]")
     box = rect(p, sel)
-    assert today["bottom"] <= box["top"] and box["bottom"] <= first_row["top"], "Q4: under Today, above the rows"
+    # 15/11/2026: mau B (s6-hub-B) puts the card ABOVE Today (was: under Today); still above the rows.
+    assert box["bottom"] <= today["top"] and today["bottom"] <= first_row["top"], "Q4: above Today, Today above the rows"
     assert p.page.get_attribute(sel, "data-go") == card["path"]
     p.tap(sel)
     p.wait("[data-offers-page]")

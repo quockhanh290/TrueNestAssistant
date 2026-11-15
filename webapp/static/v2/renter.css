@@ -199,7 +199,8 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter].me-page,[data-renter].offers-page{background:var(--c-bg)}
 [data-renter] .me-group,[data-renter] .offer-card,[data-renter] .offer-detail__main,[data-renter] .offer-contact,[data-renter] .offer-info-list{border:0;border-radius:var(--r-sheet);background:var(--c-surface);box-shadow:none;overflow:hidden}
 [data-renter] .me-greeting{display:flex;align-items:center;gap:10px;margin-bottom:var(--s-3)}
-[data-renter] .me-greeting [data-avatar],[data-renter] .offer-contact [data-avatar]{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--acc-blue-soft);color:var(--acc-blue);font:600 17px/1 var(--f-body)}
+[data-renter] .me-greeting [data-avatar]{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--acc-blue-soft);color:var(--acc-blue);font:600 20px/1 var(--f-body)}
+[data-renter] .offer-contact [data-avatar]{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--acc-blue-soft);color:var(--acc-blue);font:600 17px/1 var(--f-body)}
 [data-renter] .me-greeting strong{font:var(--t-h1)}
 [data-renter] [data-me-nav] .me-row,[data-renter] [data-today] .me-row{min-height:56px;padding:9px 12px}
 [data-renter] .me-icon[data-row-icon]{width:32px;height:32px;flex-basis:32px;border-radius:9px}
@@ -208,12 +209,6 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter] .me-icon--request{background:var(--acc-orange-soft);color:var(--acc-orange)}
 [data-renter] .me-icon--kho{background:var(--acc-purple-soft);color:var(--acc-purple)}
 [data-renter] .me-icon--privacy{background:var(--acc-red-soft);color:var(--acc-red)}
-[data-renter] .me-offers-card{display:grid;grid-template-columns:88px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:88px;margin:0 0 var(--s-4);padding:8px;border-radius:var(--r-sheet);background:var(--c-surface);box-shadow:var(--sh-card);text-align:left}
-[data-renter] .me-offers-card img{width:88px;height:72px;border-radius:var(--r-photo);object-fit:cover;background:var(--c-photo-fallback)}
-[data-renter] .me-offers-card span{min-width:0;display:grid;gap:4px}
-[data-renter] .me-offers-card strong{font:var(--t-price-m);color:var(--acc-blue)}
-[data-renter] .me-offers-card small{font:var(--t-quiet);color:var(--c-muted)}
-[data-renter] .me-offers-card b{color:var(--c-chevron);font:var(--t-h1)}
 [data-renter] .renter-skeleton{height:76px;margin-bottom:12px;border-radius:var(--r-sheet);background:var(--c-surface);box-shadow:var(--sh-card)}
 [data-renter] .renter-skeleton--short{width:72%}
 [data-renter] .renter-skeleton--photo{height:220px}
@@ -302,3 +297,39 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter] .contacts-phone-card strong{font:var(--t-meta)}
 /* POL1: Offers loading skeleton (pill row, photo card, two rows) */
 [data-renter] .renter-skeleton--pills{height:28px;width:64%;margin-bottom:var(--s-3)}
+
+
+/* Hub /v2/me, mau B (15/11): chon yeu cau bang chip, the anh lon + dai gia, Hom nay co icon va huy hieu */
+[data-renter] .hub-chip{display:inline-flex;align-items:center;gap:5px;height:28px;max-width:100%;padding:0 10px;border-radius:var(--r-chip);border:1px solid var(--c-border);background:var(--c-surface);color:var(--c-text);font:var(--t-meta);white-space:nowrap}
+[data-renter] .hub-chip>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+[data-renter] .hub-chip--sel{background:var(--c-primary);border-color:transparent;color:var(--c-on-primary)}
+[data-renter] .hub-chip--open{background:var(--st-open-bg);border-color:var(--st-open-bd);color:var(--st-open-fg)}
+[data-renter] .hub-chip--attn{background:var(--st-attn-bg);border-color:var(--st-attn-bd);color:var(--st-attn-fg)}
+[data-renter] .hub-chip i{width:7px;height:7px;border-radius:50%;background:currentColor}
+[data-renter] .hub-pick{display:grid;gap:6px;margin:0 0 var(--s-3)}
+[data-renter] .hub-pick__l{padding:0 var(--s-1);color:var(--c-muted);font:var(--t-section)}
+[data-renter] .hub-chips{display:flex;flex-wrap:wrap;gap:6px}
+[data-renter] .hub-chip--pick{height:32px}
+[data-renter] .me-offers-card{display:block;width:100%;margin:0 0 var(--s-4);padding:0;border-radius:var(--r-sheet);background:var(--c-surface);box-shadow:var(--sh-card);text-align:left;overflow:hidden}
+[data-renter] .me-offers-card__ph{position:relative;display:block;margin:10px 10px 0;border-radius:var(--r-photo);overflow:hidden;aspect-ratio:16/6.4;background:var(--c-photo-fallback)}
+[data-renter] .me-offers-card__ph>img{width:100%;height:100%;object-fit:cover;display:block}
+[data-renter] .me-offers-card .hub-new{position:absolute;left:12px;top:12px;background:var(--c-overlay);color:var(--c-text);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+[data-renter] .me-offers-card__band{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px;padding:10px 14px;border-radius:12px;background:var(--c-primary);color:var(--c-on-primary)}
+[data-renter] .me-offers-card__band strong{font:var(--t-price-m);color:var(--c-on-primary)}
+[data-renter] .me-offers-card__go{display:inline-flex;align-items:center;gap:4px;font:var(--t-meta);white-space:nowrap}
+[data-renter] .me-offers-card__go b{font:var(--t-h1);color:var(--c-on-primary)}
+[data-renter] .me-icon--today-viewing{background:var(--acc-green-soft);color:var(--acc-green)}
+[data-renter] .me-icon--today-debrief{background:var(--acc-orange-soft);color:var(--acc-orange)}
+[data-renter] .me-icon--today-keep{background:var(--acc-red-soft);color:var(--acc-red)}
+[data-renter] .me-icon--today-new_offers{background:var(--acc-blue-soft);color:var(--acc-blue)}
+[data-renter] .me-icon--today-kho{background:var(--acc-purple-soft);color:var(--acc-purple)}
+[data-renter] [data-me-row="offers"] .me-count{padding:3px 9px;border-radius:var(--r-chip);background:var(--acc-blue-soft);color:var(--acc-blue)}
+[data-renter] [data-me-row="schedule"] .me-count{padding:3px 9px;border-radius:var(--r-chip);background:var(--acc-green-soft);color:var(--acc-green)}
+[data-renter] [data-me-row="kho"] .me-count{padding:3px 9px;border-radius:var(--r-chip);background:var(--acc-purple-soft);color:var(--acc-purple)}
+[data-renter].me-page h2{margin-top:var(--s-3)}
+/* Hub vua mot man 390x844 ke ca khi du 3 dong Hom nay + 2 yeu cau */
+[data-renter].me-page[data-me-state="ready"]{padding-bottom:var(--s-3)}
+[data-renter][data-me-state="ready"] [data-me-nav]{margin-bottom:0}
+[data-renter][data-me-state="ready"] [data-today]{margin-bottom:var(--s-3)}
+[data-renter][data-me-state="ready"] [data-me-nav] .me-row,[data-renter][data-me-state="ready"] [data-today] .me-row{min-height:52px;padding-top:6px;padding-bottom:6px}
+[data-renter][data-me-state="ready"] .me-offers-card{margin-bottom:var(--s-3)}

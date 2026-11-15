@@ -59,34 +59,42 @@
     function paint() {
       var t = data.texts || {}; ctx.setTitle(t.hub_title || '');
       if (!data.request) { paintState('empty'); return; }
-      var today = data.today.length ? '<h2>' + UI.esc(t.hub_today) + '</h2><div class="me-group me-today" data-today data-q="main">' + data.today.map(function (item) {
+      var TODAY_ICON = { viewing: 'calendar', debrief: 'messageCircle', keep: 'heart', new_offers: 'home', kho: 'building' };
+      function todayBadge(item) {   /* only what the JSON carries: a clock time from the viewing line, else a "new" dot */
+        var time = item.kind === 'viewing' ? /\b\d{1,2}:\d{2}\b/.exec(String(item.sub || '')) : null;
+        return time ? '<span class="hub-chip hub-chip--open" data-today-badge="time">' + UI.esc(time[0]) + '</span>' :
+          item.kind === 'viewing' ? '' : '<span class="hub-chip hub-chip--attn" data-today-badge="new" aria-hidden="true"><i></i></span>';
+      }
+      var today = data.today.length ? '<h2>' + UI.esc(t.hub_today) + '</h2><div class="me-group me-today" data-today data-q="main">' + data.today.slice(0, 3).map(function (item) {
         return '<button type="button" class="me-row" data-today-row data-kind="' + UI.esc(item.kind) + '" data-go="' + UI.esc(item.path) +
-          '"><span class="me-row__text"><strong>' + UI.esc(item.title) + '</strong><small>' + UI.esc(item.sub) +
-          '</small></span><span class="me-chevron" aria-hidden="true">›</span></button>';
+          '"><span class="me-icon me-icon--today-' + UI.esc(item.kind) + '" data-row-icon aria-hidden="true">' + (UI.ICON[TODAY_ICON[item.kind]] || UI.ICON.chevron)(20) +
+          '</span><span class="me-row__text"><strong>' + UI.esc(item.title) + '</strong><small>' + UI.esc(item.sub) +
+          '</small></span>' + todayBadge(item) + '<span class="me-chevron" aria-hidden="true">›</span></button>';
       }).join('') + '</div>' : '';
       var labels = { offers: t.hub_row_offers, schedule: t.hub_row_schedule, request: t.hub_row_request,
         kho: t.hub_row_kho, privacy: t.hub_row_privacy };
       var choices = data.requests || [], head;
       if (choices.length >= 2) {
-        head = '<div class="me-group me-pick"><button type="button" class="me-row" data-request-picker aria-expanded="' + pickOpen +
-          '"><span class="me-icon" aria-hidden="true">' + UI.ICON.doc(20) + '</span><span class="me-row__text"><strong>' +
-          UI.esc(t.hub_pick_title) + '</strong><small>' + UI.esc(data.request.summary) + '</small></span>' +
-          count(String(t.hub_pick_count || '{n}').replace('{n}', choices.length)) + '<span class="me-chevron" aria-hidden="true">›</span></button>' +
-          '<div class="me-pick__list" data-request-list' + (pickOpen ? '' : ' hidden') + '>' + choices.map(function (item) {
+        head = '<div class="hub-pick me-pick" data-request-picker role="group" aria-label="' + UI.esc(t.hub_pick_title) + '"><div class="hub-pick__l">' +
+          UI.esc(t.hub_pick_title) + '</div><div class="hub-chips" data-request-list>' + choices.map(function (item) {
             var on = item.id === data.request.id;
-            return '<button type="button" class="me-row me-pick__option" data-request-option="' + UI.esc(item.id) + '"' +
-              (on ? ' aria-current="true"' : '') + '><span class="me-row__text"><strong>' + UI.esc(item.summary) +
-              '</strong></span>' + (on ? '<span class="me-check" aria-hidden="true">' + UI.ICON.check(18) + '</span>' : '') + '</button>';
+            return '<button type="button" class="hub-chip hub-chip--pick' + (on ? ' hub-chip--sel' : '') + '" data-request-option="' + UI.esc(item.id) + '"' +
+              (on ? ' aria-current="true"' : '') + '>' + (on ? UI.ICON.check(15) : '') + '<span>' + UI.esc(item.summary) + '</span></button>';
           }).join('') + '</div></div>';
       } else head = '<p class="me-summary">' + UI.esc(data.request.summary) + '</p>';
       var renterInitial = data.renter_name ? data.renter_name.slice(0, 1).toUpperCase() : ''; // display-only
       var greeting = data.renter_name ? '<header class="me-greeting" data-greeting><span data-avatar>' + UI.esc(renterInitial) +
         '</span><strong>' + UI.esc(data.renter_name) + '</strong></header>' : '';
+      var offerRow = (data.rows || []).filter(function (item) { return item.kind === 'offers'; })[0];
+      var freshOffers = offerRow && offerRow.new > 0 ? offerRow.new : 0;
       var offerCard = data.offers_card ? '<button type="button" class="me-offers-card" data-offers-card data-go="' + UI.esc(data.offers_card.path) + '">' +
-        '<img src="' + UI.esc(data.offers_card.thumb) + '" alt=""><span><strong data-offers-range>' + UI.esc(data.offers_card.price_text) +
-        '</strong><small data-offers-count>' + UI.esc(data.offers_card.count) + ' ' + UI.esc(t.hub_row_offers || '') + '</small></span><b aria-hidden="true">›</b></button>' : '';
+        '<span class="me-offers-card__ph"><img src="' + UI.esc(data.offers_card.thumb) + '" alt="">' +
+        (freshOffers ? '<span class="hub-chip hub-chip--sel hub-new" data-offers-new><i></i>' + UI.esc(freshOffers) + '</span>' : '') + '</span>' +
+        '<span class="me-offers-card__band"><span><strong data-offers-range>' + UI.esc(data.offers_card.price_text) +
+        '</strong></span><span class="me-offers-card__go"><span data-offers-count>' +
+        UI.esc(data.offers_card.count) + ' ' + UI.esc(t.hub_row_offers || '') + '</span><b aria-hidden="true">›</b></span></span></button>' : '';
       var html = '<main class="me-page" data-renter data-me-page data-me-state="ready" data-request-id="' + UI.esc(data.request.id) + '">' +
-        greeting + head + today + offerCard + '<div class="me-group" data-me-nav' + (data.today.length ? '' : ' data-q="main"') + '>' +
+        greeting + head + offerCard + today + '<div class="me-group" data-me-nav' + (data.today.length ? '' : ' data-q="main"') + '>' +
         data.rows.map(function (item) { return row(item.kind, labels[item.kind], item.sub, item.path, item.count,
           item.new > 0); }).join('') + '</div></main>';
       /* Back from a sub page: same data gives same html, so keep the DOM (no image flash, listeners stay) */
