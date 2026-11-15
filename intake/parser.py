@@ -175,10 +175,24 @@ def parse_price(text):
             start = brk.end()
         return start
 
+    def _vehicle_intro_above(position):
+        """A "Price: ..." line whose nearest non-empty line above is a vehicle
+        heading without any amount (``Motorbikes available for rent`` then
+        ``Price: Only 1,000,000 - 1,500,000 VND/month``) quotes the vehicle."""
+        line_start = t.rfind("\n", 0, position) + 1
+        line_end = t.find("\n", position)
+        line = t[line_start:(line_end if line_end >= 0 else len(t))]
+        if not re.match(r"[^\w\n]*(?:only\s+)?(?:price|rent|gia)\b", line, re.I):
+            return False
+        above = t[:max(0, line_start - 1)].rstrip().rsplit("\n", 1)[-1]
+        return bool(re.search(vehicle_word, above, re.I) and not re.search(r"\d", above))
+
     def _range_is_noise(found):
         line_start = t.rfind("\n", 0, found.start()) + 1
         line_end = t.find("\n", found.end())
         if "₽" in t[line_start:(line_end if line_end >= 0 else len(t))]:
+            return True
+        if _vehicle_intro_above(found.start()):
             return True
         return bool(re.search(vehicle_word, t[_seg_start(found.start()):found.end()], re.I))
 
@@ -193,7 +207,8 @@ def parse_price(text):
 
     utility_or_fee = r"\b(?:điện|dien|nước|nuoc|wifi|internet|phí|phi|fee|electricity|water|quản\s*lý|quan\s*ly)\b"
     def _vehicle_before_on_line(position):
-        return re.search(vehicle_word, t[_seg_start(position):position], re.I)
+        return (_vehicle_intro_above(position)
+                or re.search(vehicle_word, t[_seg_start(position):position], re.I))
 
     explicit = None
     for match in re.finditer(

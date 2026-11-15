@@ -46,6 +46,9 @@ def parse_text_api(kind, text, broker_id=None):
         price_notice = listing_rules.several_prices_notice(text)
         if price_notice:
             notices.append(price_notice)
+        table_question = listing_rules.price_table_question(text)
+        if table_question:
+            notices.append(table_question)
         if intake_kind == "renter_request":
             notices.append("Nội dung này có vẻ là nhu cầu tìm thuê nhà.")
         elif intake_kind == "not_rental":
