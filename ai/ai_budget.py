@@ -21,6 +21,16 @@ log = logging.getLogger(__name__)
 # model -> (USD per million input tokens, USD per million output tokens).  Haiku 5.5 list price, unchanged.
 PRICES = {"claude-haiku-5-5": (0.10, 0.50)}
 
+# AI3 (review bao mat 15/11): reserve giu cho gia xau nhat cua mot lan goi de cac loi goi dang chay cung
+# tinh vao tran tong; settle ghi de bang gia that (tra lai phan thua). Xau nhat: dau vao cat 8000 ky tu
+# (line_ai) + prompt he thong, dau ra max_tokens 2048 -> ~0,0018 USD o gia Haiku; lam tron len.
+# Dong khong bao gio settle (tien trinh chet giua chung) giu nguyen gia nay: an toan ve phia chan.
+RESERVE_USD = 0.002
+
+
+def _reserve_usd():
+    return RESERVE_USD
+
 _VN = dt.timezone(dt.timedelta(hours=7))
 _ACTOR = contextvars.ContextVar("ai_budget_actor", default=None)
 
@@ -242,8 +252,8 @@ def reserve(module, *, actor=None):
             _notices(out)
             return None
         cur = conn.execute(
-            "INSERT INTO ai_calls (actor_id, role, module, called_at, vn_day) VALUES (?,?,?,?,?)",
-            (tid, role, module, ts, day))
+            "INSERT INTO ai_calls (actor_id, role, module, called_at, vn_day, cost_usd) VALUES (?,?,?,?,?,?)",
+            (tid, role, module, ts, day, float(_reserve_usd())))
         conn.commit()
         return (cur.lastrowid, day)
     except Exception as exc:
