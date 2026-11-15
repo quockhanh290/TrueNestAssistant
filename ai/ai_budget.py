@@ -136,6 +136,21 @@ def owner_context(owner_id):
         yield
 
 
+SHARE_ROLE = "share"
+
+
+@contextlib.contextmanager
+def share_context():
+    """SECFIX15b M7 (Khanh 15/11): AI work started by a visitor of a public /s/ page goes to its own ledger
+    (role 'share', no person): never charged to the listing owner (owner_context keeps an actor already set),
+    capped at AI_SHARE_DAILY_USD a day inside the AI_DAILY_BUDGET_USD total."""
+    token = _ACTOR.set((None, SHARE_ROLE, None))
+    try:
+        yield
+    finally:
+        _ACTOR.reset(token)
+
+
 def _exempt(telegram_id):
     if not isinstance(telegram_id, int) or isinstance(telegram_id, bool) or telegram_id <= 0:
         return False
@@ -231,6 +246,12 @@ def _check(conn, tid, role, day):
         budget = float(_setting("AI_DAILY_BUDGET_USD", 5.0))
         if _spent(conn, day) >= budget:
             return "system"
+    if role == SHARE_ROLE:
+        share_cap = float(_setting("AI_SHARE_DAILY_USD", 1.0))
+        row = conn.execute("SELECT COALESCE(SUM(cost_usd), 0) FROM ai_calls WHERE vn_day=? AND role=?",
+                           (day, SHARE_ROLE)).fetchone()
+        if float(row[0] or 0) >= share_cap:
+            return "share"
     if tid is not None and not exempt:
         n = conn.execute("SELECT COUNT(*) FROM ai_calls WHERE actor_id=? AND role=? AND vn_day=?",
                          (tid, role, day)).fetchone()[0]
@@ -253,6 +274,9 @@ def _block_notices(conn, reason, tid, role, lang, day):
     if reason == "muted":
         _MUTED_HIT.set(True)
         return out          # the broker was already told about the mute; no "AI cap" notice on top
+    if reason == "share":
+        log.info("ai_budget: /s/ visitor ledger reached its daily cap; pages show the Vietnamese original")
+        return out
     if tid is not None and role in ("broker", "renter"):
         if _claim(conn, "user", tid, day):
             out.append((role, tid, "renter_cap" if role == "renter" else "broker_cap",

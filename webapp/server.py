@@ -465,7 +465,7 @@ ROUTES = [
     Route("POST", "/api/renter-viewing/{request}/decline",
           lambda r: api_renter.post_decline(r.broker, r.p["request"]), role="broker"),
     Route("GET", "/s/{token}", lambda r: share.render_share_page(
-        r.p["token"], r.q.get("lang")),
+        r.p["token"], r.q.get("lang"), client_ip=r.client_ip),
           public=True, html=True),
     Route("POST", "/s/{token}/book",
           lambda r: share.handle_booking(r.p["token"], r.body, r.client_ip), public=True),
