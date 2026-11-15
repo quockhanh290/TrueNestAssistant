@@ -903,10 +903,15 @@ def confirm_listing_description(broker_id, listing_id, body):
     if result.get("ok"):
         out = {"ok": True, "description_view": result["description_view"]}
         warning = result.get("directive_warning")
-        if warning:
+        price = result.get("price_warning")
+        if warning or price:
             from core.utils import get_pronoun
-            out["directive_warning"] = dict(warning, text=descsrc.confirm_warning_text(
-                result, "vi", get_pronoun(broker_id)))
+            # M3: the mini app shows directive_warning.text; it now carries the price line too.
+            out["directive_warning"] = dict(warning or {"kind": "none", "sentences": []},
+                                            text=descsrc.confirm_warning_text(
+                                                result, "vi", get_pronoun(broker_id)))
+        if price:
+            out["price_warning"] = price
         return out, 200
     if result.get("kind") == "not_found":
         return {"error": "not_found"}, 404

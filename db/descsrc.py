@@ -1538,10 +1538,36 @@ def confirm_warning_text(result, lang, pn):
 
     One function for both doors: the mini app (webapp/api.py) and the bot (listings/feat_listings.py) show the
     same sentence for the same confirm result."""
-    warning = (result or {}).get("directive_warning")
+    result = result or {}
+    out = []
+    warning = result.get("directive_warning")
+    if warning:
+        out.append(directive_warning_text(warning.get("sentences"), lang, pn))
+    price = result.get("price_warning")
+    if price:
+        out.append(price_warning_text(price, lang, pn))
+    return "\n\n".join(x for x in out if x)
+
+
+# M3 (security review 15/11, Khanh 15/11): told to the broker at "Cho khách thấy"; the text is not changed.
+PRICE_WARNING = {
+    "vi": "⚠️ Giá trong mô tả ({found}) khác giá đã lưu ({saved}). Khách sẽ thấy cả hai. {Pn} sửa cho khớp nhé.",
+    "en": ("⚠️ The price in the description ({found}) differs from the saved price ({saved}). "
+           "Renters will see both. Please make them match."),
+}
+
+
+def price_warning_text(warning, lang, pn):
+    """One line for a {"kind": "price_mismatch"} warning (description_price_warning), or ""."""
+    from .money import format_vnd
     if not warning:
         return ""
-    return directive_warning_text(warning.get("sentences"), lang, pn)
+    saved = warning.get("saved_vnd")
+    found = [v for v in (warning.get("found_vnd") or [])
+             if saved and abs(v - saved) / saved > 0.05] or list(warning.get("found_vnd") or [])
+    tpl = PRICE_WARNING.get(lang) or PRICE_WARNING["vi"]
+    return tpl.format(found=", ".join(format_vnd(v) for v in found), saved=format_vnd(saved),
+                      pn=pn, Pn=pn[:1].upper() + pn[1:])
 
 
 def chip_suspects(listing):
@@ -1605,4 +1631,5 @@ def confirm_description(broker_id, listing_id, expected_hash, *, source):
     fresh = listings.get_listing(listing_id)
     return {"ok": True, "kind": "already" if already else "confirmed",
             "description": current, "description_view": description_view(fresh),
-            "directive_warning": _with_chips(directive_warning(current), fresh)}
+            "directive_warning": _with_chips(directive_warning(current), fresh),
+            "price_warning": description_price_warning(fresh)}
