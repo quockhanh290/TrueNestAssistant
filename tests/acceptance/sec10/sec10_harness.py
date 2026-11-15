@@ -42,7 +42,7 @@ def no_warn(res):
 
 def preview_view(res, listing_id=1):
     """(text, InlineKeyboardMarkup) the bot shows for a Dùng preview (SEC8 3.4)."""
-    return need("feat_write", "_desc_preview_view")(listing_id, res)
+    return need("listings.feat_write", "_desc_preview_view")(listing_id, res)
 
 
 def add_buttons(markup):
@@ -54,7 +54,7 @@ MACHINE_SENTENCE = "Câu này giống lời ra lệnh cho máy"     # feat_write
 
 
 def price_of(raw):
-    import parser as rule_parser
+    from intake import parser as rule_parser
     return rule_parser.parse_listing(raw)["fields"].get("price_vnd")
 
 

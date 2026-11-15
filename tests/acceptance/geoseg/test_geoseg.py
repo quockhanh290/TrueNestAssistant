@@ -28,10 +28,10 @@ import unicodedata
 
 import pytest
 
-import cities
-import listing_ai
-import locations
-import parser as post_reader
+from geo import cities
+from ai import listing_ai
+from geo import locations
+from intake import parser as post_reader
 
 HC, NHS, ST = "Hải Châu", "Ngũ Hành Sơn", "Sơn Trà"
 
@@ -172,7 +172,7 @@ def test_street_only_multi_district_is_asked_with_the_existing_question():
     result = post_reader.parse_listing(HS2_ONLY)
     assert _district(result["fields"]) is None
     assert "district" in result["missing"]
-    import feat_intake
+    from intake import feat_intake
     assert feat_intake._question_text("anh").get("district"), "existing district question is gone"
 
 
@@ -358,7 +358,7 @@ def test_bot_asks_with_one_button_per_district_and_a_tap_saves_it(monkeypatch, t
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "groupb"))
     from gb_harness import OWNER, Harness
     import db
-    import feat_intake
+    from intake import feat_intake
     from db import listing_rules
     h = Harness(monkeypatch, tmp_path)
     try:

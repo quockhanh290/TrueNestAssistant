@@ -116,6 +116,8 @@ tests/acceptance/geolite/test_gl1_hoason.py
 tests/acceptance/geolite/test_gl2_district_options.py
 tests/acceptance/geolite/test_gl5_velocity_migrate.py
 tests/acceptance/geolite/test_gl6_street_counts_d.py
+tests/acceptance/geoseg/test_geoseg.py
+tests/acceptance/geoseg/test_geoseg_golden.py
 tests/acceptance/gmap/test_gmap.py
 tests/acceptance/groupb/gb_harness.py
 tests/acceptance/groupb/test_gb_v5_viewing_result.py
@@ -347,6 +349,7 @@ tests/acceptance/sec1/sec1_harness.py
 tests/acceptance/sec1/test_sec1_auth.py
 tests/acceptance/sec1/test_sec1_publicdesc.py
 tests/acceptance/sec1/test_sec1_translate.py
+tests/acceptance/sec10/sec10_harness.py
 tests/acceptance/sec1b/sec1b_harness.py
 tests/acceptance/sec1b/test_sec1b_d19.py
 tests/acceptance/sec1b/test_sec1b_directives.py

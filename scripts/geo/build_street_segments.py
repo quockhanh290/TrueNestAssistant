@@ -25,7 +25,7 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 
-import locations  # noqa: E402
+from geo import locations  # noqa: E402
 
 DATE = "2025-05-01T00:00:00Z"
 BBOX = "15.90,107.80,16.22,108.35"

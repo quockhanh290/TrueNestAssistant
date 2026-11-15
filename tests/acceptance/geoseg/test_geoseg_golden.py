@@ -23,9 +23,9 @@ _MC1 = _HERE.parent / "multicity1"
 if str(_MC1) not in sys.path:
     sys.path.insert(0, str(_MC1))
 
-import cities  # noqa: E402
+from geo import cities  # noqa: E402
 import golden_common as gc  # noqa: E402
-import locations  # noqa: E402
+from geo import locations  # noqa: E402
 
 GOLDEN = json.loads((_MC1 / "golden_multicity1.json").read_text(encoding="utf-8"))
 
