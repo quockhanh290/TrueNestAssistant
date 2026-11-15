@@ -33,6 +33,11 @@ def _reserve_usd():
 
 _VN = dt.timezone(dt.timedelta(hours=7))
 _ACTOR = contextvars.ContextVar("ai_budget_actor", default=None)
+# SECFIX15b M4: True while a call is counted for the OWNER of the thing (owner_context), not made by that person.
+_ON_BEHALF = contextvars.ContextVar("ai_budget_on_behalf", default=False)
+# SECFIX15b M4: set when a call was refused because the caller is muted/banned, so the web layer can answer with
+# the account-blocked message instead of a misleading "AI cap reached" one. Cleared per request by set_actor.
+_MUTED_HIT = contextvars.ContextVar("ai_budget_muted_hit", default=False)
 
 
 # --- seams for tests ---------------------------------------------------------------------------------------
@@ -105,6 +110,12 @@ def set_actor(telegram_id, role=None, lang=None):
     """Set the caller for the rest of this task/thread (one update handler task, one HTTP request thread).
     set_actor(None) clears it (no caller)."""
     _ACTOR.set(None if telegram_id is None else (telegram_id, role, lang))
+    _MUTED_HIT.set(False)
+
+
+def muted_hit():
+    """True if an AI call in this request/task was refused because the caller is muted or banned (M4)."""
+    return _MUTED_HIT.get()
 
 
 def current_actor():
@@ -115,8 +126,12 @@ def current_actor():
 def owner_context(owner_id):
     """Count calls made without a caller for the owner of the thing being worked on (spec 3.1)."""
     if current_actor() is None and isinstance(owner_id, int) and owner_id > 0:
-        with acting_as(owner_id, "broker"):
-            yield
+        token = _ON_BEHALF.set(True)
+        try:
+            with acting_as(owner_id, "broker"):
+                yield
+        finally:
+            _ON_BEHALF.reset(token)
     else:
         yield
 
@@ -208,8 +223,10 @@ def _notices(items):
 
 
 def _check(conn, tid, role, day):
-    """None | 'user' | 'system' (no writes)."""
+    """None | 'muted' | 'user' | 'system' (no writes)."""
     exempt = _exempt(tid)
+    if role == "broker" and not exempt and not _ON_BEHALF.get() and _broker_blocked(tid):
+        return "muted"
     if not exempt:
         budget = float(_setting("AI_DAILY_BUDGET_USD", 5.0))
         if _spent(conn, day) >= budget:
@@ -222,8 +239,20 @@ def _check(conn, tid, role, day):
     return None
 
 
+def _broker_blocked(tid):
+    """SECFIX15b M4 (decision 10/11 #9): a muted or banned broker gets no AI anywhere (bot = mini app).
+    Same check the bot uses (db.spam.is_muted_or_banned); an error here propagates and the caller blocks."""
+    if not isinstance(tid, int) or isinstance(tid, bool) or tid <= 0:
+        return False
+    from db import spam
+    return bool(spam.is_muted_or_banned(tid)[0])
+
+
 def _block_notices(conn, reason, tid, role, lang, day):
     out = []
+    if reason == "muted":
+        _MUTED_HIT.set(True)
+        return out          # the broker was already told about the mute; no "AI cap" notice on top
     if tid is not None and role in ("broker", "renter"):
         if _claim(conn, "user", tid, day):
             out.append((role, tid, "renter_cap" if role == "renter" else "broker_cap",

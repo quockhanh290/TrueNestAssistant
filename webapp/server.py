@@ -194,6 +194,11 @@ INIT_DATA_FUTURE_SKEW = 60  # SEC1 4.1: a client clock may run this many seconds
 _MUTED_BLOCKED = {("POST", "/api/listings"), ("POST", "/api/listings/parse"), ("POST", "/api/photos")}
 
 
+ACCOUNT_BLOCKED = {"error": "account_blocked",
+                   "error_vi": "Tài khoản đang bị khoá hoặc tạm khoá, chưa thao tác này được. "
+                               "Liên hệ admin để được hỗ trợ."}
+
+
 def broker_write_refusal(broker_id, method, pattern):
     """SEC1 3: None, or (403, payload) for a write by an unregistered, banned or (some routes) muted broker.
 
@@ -209,9 +214,7 @@ def broker_write_refusal(broker_id, method, pattern):
     if not blocked:
         return None
     if db.get_spam_status(broker_id).get("banned") or (method, pattern) in _MUTED_BLOCKED:
-        return 403, {"error": "account_blocked",
-                     "error_vi": "Tài khoản đang bị khoá hoặc tạm khoá, chưa thao tác này được. "
-                                 "Liên hệ admin để được hỗ trợ."}
+        return 403, dict(ACCOUNT_BLOCKED)
     return None
 
 
@@ -1095,6 +1098,9 @@ class Handler(BaseHTTPRequestHandler):
                         conn.execute("DELETE FROM write_keys WHERE broker_id = ? AND key = ? AND status_code IS NULL", (broker_id, key))
                         conn.commit()
                 raise
+            if code >= 400 and ai_budget.muted_hit():
+                # SECFIX15b M4: the AI refused a muted/banned broker (any route, GET included): say so plainly.
+                data, code = dict(ACCOUNT_BLOCKED), 403
             if claimed_key and code >= 400:
                 with closing(db.connect()) as conn:
                     conn.execute("DELETE FROM write_keys WHERE broker_id = ? AND key = ? AND status_code IS NULL", (broker_id, key))
