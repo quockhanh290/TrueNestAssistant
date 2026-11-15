@@ -383,6 +383,57 @@ def _limit(query, default):
     return min(value, 100) if value > 0 else default
 
 
+# SECFIX15b M11 (Khanh 15/11): /api/renter/* at most 120 requests a minute per person (429 past that);
+# /api/renter/tgphoto keeps fetched photos in memory and downloads at most 4 at once from Telegram.
+from core.rate_window import SlidingWindow  # noqa: E402
+import threading as _threading  # noqa: E402
+from collections import OrderedDict as _OrderedDict  # noqa: E402
+
+RENTER_API_PER_MINUTE = 120
+
+
+class _PhotoCache:
+    """file_id -> (bytes, content type); at most MAX_BYTES in all, each entry kept TTL seconds."""
+    MAX_BYTES = 64 * 1024 * 1024
+    TTL = 3600
+
+    def __init__(self):
+        self._items, self._bytes, self._lock = _OrderedDict(), 0, _threading.Lock()
+
+    def get(self, key):
+        with self._lock:
+            item = self._items.get(key)
+            if item is None:
+                return None
+            if item[0] < time.monotonic():
+                self._drop(key)
+                return None
+            self._items.move_to_end(key)
+            return item[1]
+
+    def put(self, key, value):
+        size = len(value[0])
+        if size > self.MAX_BYTES // 4:
+            return
+        with self._lock:
+            if key in self._items:
+                self._drop(key)
+            self._items[key] = (time.monotonic() + self.TTL, value)
+            self._bytes += size
+            while self._bytes > self.MAX_BYTES and self._items:
+                self._drop(next(iter(self._items)))
+
+    def _drop(self, key):
+        item = self._items.pop(key)
+        self._bytes -= len(item[1][0])
+
+    def clear(self):
+        with self._lock:
+            self._items.clear()
+            self._bytes = 0
+
+
+
 ROUTES = [
     # ---- public
     Route("GET", "/api/health", lambda r: ({"ok": True}, 200), public=True),
@@ -845,7 +896,9 @@ class Handler(BaseHTTPRequestHandler):
                                 "dhash": dhash, "phash": phash})
 
     def _renter_tgphoto(self, value):
-        """Serve one signed, still-authorized renter offer photo."""
+        """Serve one signed, still-authorized renter offer photo. SECFIX15b M11: the bytes come from a small
+        in-memory cache once fetched (the token and the offer are still checked on every request), and at most
+        4 downloads from Telegram run at once (Server.tgphoto_slots)."""
         payload, reason = renter_offers.verify_photo_token(value, BOT_TOKEN, time.time())
         if reason:
             return self._json(410 if reason == "expired" else 404,
@@ -854,17 +907,29 @@ class Handler(BaseHTTPRequestHandler):
         if reason:
             return self._json(410 if reason == "expired" else 404,
                               {"error": reason})
-        file_path = photos._get_file_path(file_id, BOT_TOKEN)
-        if not file_path:
-            return self._json(404, {"error": "not_found"})
-        data = photos._download_file(file_path, BOT_TOKEN)
-        if not data:
-            return self._json(502, {"error": "telegram_unavailable"})
-        if len(data) > 20 * 1024 * 1024:
-            return self._json(502, {"error": "too_large"})
-        ext = os.path.splitext(file_path)[1].lower()
-        return self._send(200, data, MIME.get(ext, "image/jpeg"),
-                          {"Cache-Control": "private, max-age=3600"})
+        cache, slots = self.server.tgphoto_cache, self.server.tgphoto_slots
+        cached = cache.get(file_id)
+        if cached is None:
+            if not slots.acquire(timeout=20):
+                return self._json(503, {"error": "busy"})
+            try:
+                cached = cache.get(file_id)      # filled while this request waited
+                if cached is None:
+                    file_path = photos._get_file_path(file_id, BOT_TOKEN)
+                    if not file_path:
+                        return self._json(404, {"error": "not_found"})
+                    data = photos._download_file(file_path, BOT_TOKEN)
+                    if not data:
+                        return self._json(502, {"error": "telegram_unavailable"})
+                    if len(data) > 20 * 1024 * 1024:
+                        return self._json(502, {"error": "too_large"})
+                    ext = os.path.splitext(file_path)[1].lower()
+                    cached = (data, MIME.get(ext, "image/jpeg"))
+                    cache.put(file_id, cached)
+            finally:
+                slots.release()
+        data, ctype = cached
+        return self._send(200, data, ctype, {"Cache-Control": "private, max-age=3600"})
 
     def _broker_tgphoto(self, value):
         """Serve a signed Telegram photo after re-checking listing ownership."""
@@ -1039,6 +1104,8 @@ class Handler(BaseHTTPRequestHandler):
                 # answers 400 before the registration check (old order).
                 body = self._body() if method in ("PUT", "POST", "DELETE") else {}
                 ai_budget.set_actor(broker_id, route.role)   # SEC3a: AI calls in this request count for this user
+                if route.role == "renter" and not self.server.renter_api_rate.hit(broker_id, time.monotonic()):
+                    return self._json(429, {"error": "rate_limited"})   # SECFIX15b M11
                 if route.role == "broker":
                     refusal = broker_write_refusal(broker_id, method, route.pattern)
                     if refusal:
@@ -1281,6 +1348,13 @@ class Server(ThreadingHTTPServer):
     # is how two webapp copies ended up sharing 8080. Without it the second
     # copy fails to bind, so only one instance can run.
     allow_reuse_address = os.name != "nt"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # SECFIX15b M11: limits and photo cache live with the server (one per process in production)
+        self.renter_api_rate = SlidingWindow(RENTER_API_PER_MINUTE, 60)
+        self.tgphoto_slots = _threading.BoundedSemaphore(4)
+        self.tgphoto_cache = _PhotoCache()
 
     def handle_error(self, request, client_address):
         # socketserver would print to sys.stderr (None under pythonw)
