@@ -59,6 +59,11 @@
 ## 15/11 15:42 — sửa M10 (review bảo mật), Khanh duyệt
 - `/usr/local/sbin/truenest-disk-guard` cài lại (root:root 755, sha256 3d93ec65f333 khớp repo): báo cáo ghi `/var/log/truenest-disk-report.txt` (root:root 644) thay vì `/var/lib/truenest/ops` (thư mục truenest sở hữu, nguy cơ symlink). Xoá tệp báo cáo cũ. Chạy thử: 1.043 MB, đĩa trống 65 GB, trong ngưỡng.
 
+## 15/11 17:40 — SECFIX15 lên staging (95bd77bb, 0619bfb6), cài lại 3 unit (Khanh duyệt)
+- `truenest-{web,bot,renter}@.service` cài lại từ repo (root:root 644, sha256 11d9375afacc / c2acddac3a4a / 6d7169099245 khớp): thêm `TRUENEST_ENV=%i`; daemon-reload, restart staging; cả 3 tiến trình có `TRUENEST_ENV=staging`, health 200.
+- Máy chủ coi là VPS khi đường thật bắt đầu `/opt/truenest/` (trừ scratch) → WEBAPP_DEV=1 bị bỏ qua; `deploy.sh` từ chối env bật WEBAPP_DEV. Lỗi bắt được lúc kiểm: bản đầu chỉ nhận `/opt/truenest/app/` trong khi realpath là `/opt/truenest/releases/<hash>`.
+- Trước bản thật: so dải IP Cloudflare trong Caddyfile với cloudflare.com/ips, chạy `caddy validate`; lệnh cấm vĩnh viễn cũ trong DB phải gỡ tay (chưa có lệnh admin).
+
 ## Lưu ý
 - Tunnel quick không tự sống lại; URL đổi mỗi lần chạy lại → phải sửa `WEBAPP_URL` rồi restart bot. Thay bằng Caddy + tên miền khi Khanh có tên miền.
 - Chưa thử trên Telegram máy thật.
