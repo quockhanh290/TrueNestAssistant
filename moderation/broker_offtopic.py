@@ -201,3 +201,15 @@ def is_offtopic(text, *, forwarded=False, has_photos=False):
     if kind != "not_rental" or reason not in GENERIC_REASONS:
         return False
     return not listing_rules.search_step_applies(text, kind)
+
+
+def is_sure_offtopic_beside_photos(text):
+    """SECFIX15b M5 (Khanh 15/11): beside photos that wait for their text, only a text the rules are SURE is off
+    topic stays out of the post. Short corrections and chit-chat still join (INTAKE2 matrix): here off topic also
+    needs a question, trade talk or a legal matter, and no number or rental sign (a number may correct a price)."""
+    raw = str(text or "")
+    if not raw.strip() or has_rental_sign(raw) or re.search(r"\d", raw):
+        return False
+    if not (is_trade_talk(raw) or _LEGAL.search(raw) or _ASKS.search(raw)):
+        return False
+    return is_offtopic(raw)
