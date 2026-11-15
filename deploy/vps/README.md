@@ -17,6 +17,29 @@ Thiết kế: `.coord/vps/structure-and-scale-2026-11-13.md` (mục 3, 4, 5). B�
 | `env.example` | khung `/etc/truenest/<env>.env` (không có bí mật) |
 | `Caddyfile.example`, `install.sh` | proxy mẫu (chưa cài); cài tệp vào đúng chỗ |
 
+## Deploy bản thử (staging) từ Windows — một lệnh (15/11/2026)
+```
+.\deploy\vps\deploy-staging.ps1            # commit mới nhất của origin/main
+.\deploy\vps\deploy-staging.ps1 b4a40c8a   # commit chỉ định (phải nằm trong origin/main); dùng để lùi bản
+```
+Các bước lệnh tự làm:
+1. Kiểm commit đã push lên GitHub main (chưa push thì dừng).
+2. Hỏi VPS đang có commit nào (nhánh `main-vps` trong `/opt/truenest/app`), đóng gói phần còn thiếu bằng
+   `git bundle`, scp sang, `git fetch` vào `main-vps`. (Chưa có deploy key GitHub; có key thì thay bằng `git fetch`.)
+3. So `deploy.sh` trong commit với `/opt/truenest/bin/deploy.sh`; khác thì cài lại (root:truenest 755).
+4. `staging_check.sh mark` ghi độ dài log, rồi `deploy.sh <hash> staging` (kiểm biên dịch + import, sao lưu DB,
+   migrate, đổi symlink, restart, health; hỏng thì giữ bản cũ).
+5. Sau 20 giây `staging_check.sh check`: 4 unit, health, số dòng lỗi chỉ trong phần log ghi thêm sau deploy.
+   Thoát 1 = có lỗi mới (in kèm vài dòng), 0 = sạch.
+
+Bẫy PowerShell 5.1 đã dính khi viết lệnh này (sửa script thì giữ):
+- Tên hàm không phân biệt hoa thường: hàm `Git` gọi `git` = gọi lại chính nó (treo). `R` là alias sẵn của
+  Invoke-History. Đặt tên dạng `Invoke-Xxx` và gọi `git.exe`/`ssh.exe`.
+- `$ErrorActionPreference="Stop"` làm stderr của git/ssh dừng script dù lệnh thành công: dùng `Continue` + kiểm `$LASTEXITCODE`.
+- Lệnh bash nhiều dấu nháy qua chuỗi `ssh` bị méo: viết thành tệp `.sh`, gửi qua stdin (`bash -s`) và `tr -d '\r'`.
+- Hàm trả về MỌI dòng output: in kết quả bằng `| Out-Host` rồi mới `return $LASTEXITCODE`.
+- `... | tail` nuốt mã lỗi: thêm `set -o pipefail`.
+
 ## Cách chạy ứng dụng (đọc từ code)
 - Web: `python webapp/server.py`, nghe `WEBAPP_HOST:WEBAPP_PORT`, health `GET /api/health` (công khai, trả `{"ok":true}`).
 - Bot môi giới: `python bot.py` (khóa chống chạy trùng `BOT_LOCK_PORT`, mặc định 47831).

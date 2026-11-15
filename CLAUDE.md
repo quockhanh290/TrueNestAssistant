@@ -130,6 +130,21 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
 - Ảnh 390px khung đầu tiên của mỗi màn: thấy được câu trả lời cho câu hỏi chính của màn mà
   không cuộn; màu ngoài theme chỉ thuộc bộ trạng thái hoặc bộ 6 màu nhấn.
 
+## Quy trình sửa code → bản thử VPS (chủ dự án quyết 15/11/2026) — mọi phiên làm theo, không cần hỏi lại
+1. **Sửa ở Windows trong worktree + nhánh riêng**, không sửa thẳng main. Chạy test liên quan tệp đã sửa;
+   đổi lớn (nhiều tệp, sắp xếp lại) thì chạy cả bộ trên VPS bằng script nền và so với main.
+2. **Gộp vào main, push GitHub**, rồi xoá ngay worktree + nhánh tạm (không để rác).
+3. **Bot Windows** (còn chạy song song tới khi chuyển hẳn VPS): `git pull --ff-only` ở `D:\TrueNest\TrueNestAssistant`
+   rồi `.\start-all.ps1` (luật deploy sau mỗi commit, không hỏi).
+4. **Bản thử VPS: một lệnh** `.\deploy\vps\deploy-staging.ps1` (mặc định commit mới nhất của origin/main;
+   hoặc truyền hash). Lệnh tự chép code sang VPS, cài lại `deploy.sh` nếu repo đổi, deploy, rồi in 4 dịch vụ,
+   health, số dòng lỗi CHỈ trong log ghi thêm sau deploy. Thoát khác 0 = có vấn đề, đọc các dòng in ra.
+   Lùi bản: chạy lại với hash cũ (VPS giữ 5 bản). Chi tiết: `deploy/vps/README.md` mục "Deploy bản thử".
+5. **Khanh thử** trên @truenest_assistant_stagingbot (môi giới) và @truenest_sale_stagingbot (khách).
+- **Không bao giờ sửa code trực tiếp trên VPS.** GitHub main là bản chuẩn; VPS chỉ nhận từ đó.
+  Chỉ cấu hình/bí mật (`/etc/truenest/*.env`) và dữ liệu (DB, log) sống riêng trên VPS.
+- Bản thật (prod) dùng cùng `deploy.sh` đích `prod`, chỉ commit Khanh đã duyệt trên bản thử; chưa cắt chuyển.
+
 ## Vận hành
 - Khởi động/restart: `.\start-all.ps1`. Script tự tắt bản cũ; luôn chỉ có 1 bot + 1 webapp.
 - Không chạy thẳng `python bot.py` song song với bản đang chạy (bot có khoá, bản thứ hai sẽ tự thoát).
