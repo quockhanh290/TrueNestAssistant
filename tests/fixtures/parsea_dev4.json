@@ -1,0 +1,129 @@
+{
+ "note": "Bộ phát triển 4 (mẫu mù lần 3 + câu ngắn); chỉnh luật PARSEA vòng 3. KHÔNG phải bộ giữ riêng.",
+ "items": [
+  {
+   "id": "dev4:V24",
+   "expect": {
+    "kitchen": false
+   },
+   "text": "House for rent! 25 milion\n₫25 - 55\n\n✌️Cho thuê nhà 2 tầng MT Nguyễn Thiện Kế -  Sơn Trà\n\n📐DT: 70m2 - DTSD: 140m2 \n🏡CN :  Phòng khách, bếp, 3PN | 2WC | Full nội thất cơ bản \n📍Vị trí gần biển Mỹ Khê( cách biển 300 mét), cầu Rồng, khu du lịch sầm uất, tiện ích xung quanh ...\n\n💵Giá : 20 triu / tháng \n(  nước ngoài 25 triệu ) \n✌️2-story house for rent, Nguyen Thien Ke Street frontage – Son Tra District\n\n📐Area: 70m² – Usable area: 140m²\n🏡Layout: Living room, kitchen, 3 bedrooms, 2 bathrooms | Fully furnished with essentials\n📍Location: Near My Khe Beach, Dragon Bridge, and a bustling tourist area; close to various amenities...\n\n💵Price: 20 million VND/month\n(25 million VND/month for foreigners)\n\n☎️0xxxxxxxxx Phương"
+  },
+  {
+   "id": "dev4:V63",
+   "expect": {
+    "kitchen": false,
+    "parking": true
+   },
+   "text": "🏡 CHO THUÊ NHÀ 3 TẦNG MẶT TIỀN AN HẢI – 3PN, FULL NỘI THẤT | 25TR/THÁNG 📍 Mặt tiền An Hải, Đà Nẵng 🚗 Sân để xe 🛋️ Phòng khách | Bếp 🛏️ 3 phòng ngủ | 🚿 3 WC ✨ Full nội thất tiện nghi 🌿 Khu dân cư yên tĩnh, văn minh 🛍️ Xung quanh đa dạng tiện ích 👨‍👩‍👧 Phù hợp gia đình ở lâu dài, chuyên gia nước ngoài sinh sống & làm việc 💰 Giá thuê: 25 triệu/tháng 📞 LIÊN HỆ: Zalo | WhatsApp | Messenger"
+  },
+  {
+   "id": "dev4:E24",
+   "expect": {
+    "rooftop_terrace": false,
+    "parking": true
+   },
+   "text": "Modern 4BR House Da Phuoc Urban Area Fully Furnished | D654\n\n0️⃣ Type: #house\n1️⃣ District: #HaiChau\n2️⃣ Rooms: 4 bedrooms\n3️⃣ Square meters: 180\n4️⃣ Address: Da Phuoc Urban Area, Nguyen Tat Thanh Street\n5️⃣ Distance to the sea: Near Nguyen Tat Thanh Beach\n6️⃣ Price for 1 month: 25 million VND/month (950 USD/month)\n7️⃣ Minimum rental period:\n8️⃣ Free dates:\n9️⃣ Other conditions: 3-storey House, 4 en-suite bedrooms, private office, family room, front yard for car parking, separate laundry terrace, fully furnished, suitable for long-term living\n\n🔟 Contact: 0xxxxxxxxx (Whatsapp, Viber, Zalo, Telegram…)\n🌐 Website: dananglandlord.com\n🔥🔥🔥 TELEGRAM: @hieunx12"
+  },
+  {
+   "id": "dev4:V61",
+   "expect": {
+    "rooftop_terrace": false,
+    "washing_machine": true
+   },
+   "text": "🏡 𝐅𝐔𝐋𝐋𝐘 𝐅𝐔𝐑𝐍𝐈𝐒𝐇𝐄𝐃 𝐒𝐓𝐔𝐃𝐈𝐎 | 𝐒𝐎𝐍 𝐓𝐑𝐀\n📍 An Trung Đông 7, Sơn Trà, Da Nang\n✨ Studio - bright and airy with plenty of natural light\n🛋️ Fully furnished, including a projector\n🌿 Private balcony\n🧺 Private washing machine in the apartment; shared dryer on the rooftop\n🐾 Pet-friendly\n🧹 4 complimentary cleaning sessions per month\n🔑 Available from 03/10/2026\n💰 𝐑𝐞𝐧𝐭: 9,000,000 VND/month\n📞 Zalo / WhatsApp: 0xxxxxxxxx\n📱 Telegram: @daoletuyen_agent\n🔎 𝐅𝐑𝐄𝐄 𝐏𝐑𝐎𝐏𝐄𝐑𝐓𝐘 𝐒𝐄𝐀𝐑𝐂𝐇 𝐒𝐄𝐑𝐕𝐈𝐂𝐄 𝐈𝐍 𝐃𝐀 𝐍𝐀𝐍𝐆"
+  },
+  {
+   "id": "dev4:V17",
+   "expect": {
+    "washing_machine": true,
+    "dryer": true,
+    "laundry_service": false
+   },
+   "text": "⭐️NCC-CHO THUÊ TOÀ KHÁCH SẠN + CĂN HỘ\n• Vị trí:        Nguyễn Tất Thành\n\n• Diện tích đất:      125M² \n• Tổng:      8 Tầng Nổi + 1 Tầng Hầm\n• Công năng:     21 Phòng\n• Chi tiết:\n16 Phòng khách sạn\n5 phòng căn hộ có bếp và giặt sấy riêng\n• Tiện ích:\nĐầy đủ nội thất \nĐầy đủ PCCC\n\n• Giá thuê:        145 Triệu/ 1 tháng\n☎️LH 0xxxxxxxxx zalo ( Xuân Khánh Land )"
+  },
+  {
+   "id": "dev4:V70",
+   "expect": {
+    "washing_machine": true,
+    "dryer": true,
+    "laundry_service": false
+   },
+   "text": "CĂN HỘ 1PN NỘI THẤT ĐẸP TRUNG TÂM HẢI CHÂU\n------\n- Vị trí: Đường Nguyễn Lộ Trạch gần lotte mart, ĐH Đông Á.\n- Nội thất cao cấp, tone trắng xinh.\n- Máy giặt sấy riêng.\n- Cửa sổ lớn thoáng.\n- Cọc 1 tháng, thanh toán 1 tháng\n------\nGiá thuê: 9.0xxx0.000\nLiên hệ Sang: 0xxxxxxxxx (WhatsApp/FB/Zalo)"
+  },
+  {
+   "id": "dev4:V30",
+   "expect": {
+    "parking": true,
+    "garden": true
+   },
+   "text": "🔥 CHO THUÊ BIỆT THỰ HỒ BƠI RIÊNG – EURO VILLAGE 1 🔥 🏡 Biệt thự đẹp, không gian sống đẳng cấp giữa lòng Đà Nẵng 📍 Vị trí: Khu biệt thự Euro Village 1 📐 Diện tích: 250m² (10 × 25m) ✨ Tiện ích nổi bật: * 🚗 Gara ô tô riêng * 🌿 Sân vườn xanh mát, rộng rãi * 🏊 Hồ bơi riêng biệt * 🛋️ Phòng khách rộng, thiết kế sang trọng * 🛏️ 4 phòng ngủ, có ban công view hồ bơi * 🚿 4 WC * 🍽️ Bếp tiện nghi, khu vực sân BBQ ngoài trời 💎 Không gian riêng tư, thoáng đãng, phù hợp cho gia đình hoặc khách hàng tìm kiếm nơi ở cao cấp, lâu dài. 💰 Giá thuê: 80 triệu/tháng 📌 Ưu tiên khách thuê lâu dài. ☎️ Liên hệ xem nhà:"
+  },
+  {
+   "id": "dev4:V29",
+   "expect": {
+    "laundry_service": false
+   },
+   "text": "🔴 CHO THUÊ #VILLA 4 TẦNG VIEW SÔNG HOÀ XUÂN, GẦN EURO VILLAGE 2\n\n»» Diện tích: 300m² sàn, 4 tầng, 4 phòng ngủ, WC riêng từng phòng, bồn tắm riêng, phòng master view sông\n»» Có hồ bơi, khu BBQ, khu giặt sấy, không gian riêng tư\n»» Full nội thất, cửa sổ thoáng mát, view sông đẹp\n✅ Nhận khách nước ngoài, có nhận TQ\n\n💰 Giá thuê: 65 triệu/tháng. \n☎️Liên hệ: 0xxxxxxxxx"
+  },
+  {
+   "id": "dev4:S1",
+   "expect": {
+    "kitchen": false
+   },
+   "text": "CN : Phòng khách, bếp, 3PN | 2WC"
+  },
+  {
+   "id": "dev4:S2",
+   "expect": {
+    "kitchen": false
+   },
+   "text": "🛋️ Phòng khách | Bếp 🛏️ 3 phòng ngủ"
+  },
+  {
+   "id": "dev4:S3",
+   "expect": {
+    "kitchen": true
+   },
+   "text": "Căn hộ có bếp riêng, full kitchen, kitchenware"
+  },
+  {
+   "id": "dev4:S4",
+   "expect": {
+    "rooftop_terrace": false
+   },
+   "text": "Separate laundry terrace"
+  },
+  {
+   "id": "dev4:S5",
+   "expect": {
+    "rooftop_terrace": true
+   },
+   "text": "Rooftop terrace with BBQ, sân thượng rộng"
+  },
+  {
+   "id": "dev4:S6",
+   "expect": {
+    "washing_machine": true,
+    "dryer": true,
+    "laundry_service": false
+   },
+   "text": "Giặt sấy riêng"
+  },
+  {
+   "id": "dev4:S7",
+   "expect": {
+    "laundry_service": true,
+    "washing_machine": false
+   },
+   "text": "Dịch vụ giặt ủi 50k/kg"
+  },
+  {
+   "id": "dev4:S8",
+   "expect": {
+    "parking": true,
+    "garden": false
+   },
+   "text": "Gara ô tô riêng"
+  }
+ ]
+}

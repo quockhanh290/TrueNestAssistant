@@ -184,6 +184,9 @@ def listing_detail(row, *, photo_token=None, viewer_id=None):
         "furnishing": p.get("furnishing"),
         "pet_friendly": p.get("pet_friendly"),
         "amenities": d["amenities"],
+        # PARSEA: labels of the items the machine read from the post (broker detail only, never the renter pages)
+        "amenities_auto": [str(listing_codes.label("amenities", c, "vi"))
+                           for c in (p.get("amenities_auto") or []) if isinstance(c, str)],
         "highlights": p.get("highlights"),
         "phone": p.get("primary_phone"),
         "landlord_phone": p.get("landlord_phone"),

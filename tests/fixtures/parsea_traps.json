@@ -1,0 +1,1138 @@
+{
+ "note": "75 tin gây nhầm (phủ định, gần, with or without, security deposit, chữ \"không\" nằm trong \"không gian\"). Mỗi bẫy: mã + có/không. other_codes_auto_positive_unverified CHƯA ai kiểm, không dùng để chấm.",
+ "items": [
+  {
+   "id": "grp:28701586296161572",
+   "text": "🏡 HOUSE FOR RENT – TRAN VAN THANH | 4 BEDROOMS\n\n📍 Location: Tran Van Thanh, Da Nang\n💰 Rent: 55,00\n₫55 - 55\n\n🏡 HOUSE FOR RENT – TRAN VAN THANH | 4 BEDROOMS\n\n📍 Location: Tran Van Thanh, Da Nang\n💰 Rent: 55,000,000 VND/month\n📐 Land size: 60m² | Frontage: 6m\n🛏️ 4 bedrooms | 🚿 Private bathroom for each bedroom\n🚗 Car can access the house, but there is no parking space at the house\n\n📅 Lease term: 3–6 months\n💵 Deposit: 2 months\n💳 Payment: 3 months in advance\n🌍 Foreign tenants welcome\n\n📲 Contact: 0xxxxxxxxx (Zalo/WhatsApp)\n\n📩 Please contact me for more details or to arrange a viewing.",
+   "traps": [
+    {
+     "code": "parking",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "r can access the house, but there is no parking space at the house  📅 le"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28701024736217728",
+   "text": "🏡 CẦN CHO THUÊ NHÀ NGUYÊN CĂN 3 TẦNG – THANH LƯƠNG 31, HOÀ XUÂN\n3PN – 3WC | Có phòng khách, phòng\n₫3,500 - 55\n\n🏡 CẦN CHO THUÊ NHÀ NGUYÊN CĂN 3 TẦNG – THANH LƯƠNG 31, HOÀ XUÂN\n3PN – 3WC | Có phòng khách, phòng thờ, bếp, sân xe, sân phơi, sân thượng | Full nội thất\n\nVị trí gần sông, cạnh phòng gym, không gian thoáng mát. Nhà full nội thất, phù hợp gia đình, chuyên gia và khách nước ngoài thuê ở lâu dài.\n\n💰 32 triệu/tháng\n\n📞 Liên hệ/Zalo: 0777,459,579.",
+   "traps": [
+    {
+     "code": "gym",
+     "expected_present": false,
+     "type": "near",
+     "cue": "l noi that  vi tri gan song, canh phong gym, khong gian thoang mat. "
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "kitchen",
+    "rooftop_terrace"
+   ]
+  },
+  {
+   "id": "grp:28700507999602735",
+   "text": "CHO THUÊ NHÀ – TRẦN VĂN THÀNH GẦN BIỂN MỸ KHÊ(english below)\nFREE - 55\n\n🏠 CHO THUÊ NHÀ – TRẦN VĂN THÀNH GẦN BIỂN MỸ KHÊ(english below)\n\n📍 Vị trí: Đường Trần Văn Thành\n\n📐 Diện tích: 60m², ngang 6m\n\n🛏️ 4 phòng ngủ, mỗi phòng có WC khép kín\n\n🚗 Ô tô đi tận nơi, không đậu được trong nhà\n\n💰 Giá thuê: 55 triệu/tháng\n\n🔐 Cọc: 2 tháng\n\n💳 Thanh toán: 3 tháng/lần\n\n📄 Hợp đồng: 3–6 tháng\n\nNhận khách Trung\n\n📞 Liên hệ để xem nhà và trao đổi thêm.\n\n🏠 HOUSE FOR RENT – TRAN VAN THANH STREET\n\n📍 Location: Tran Van Thanh Street\n\n📐 Size: 60m², frontage 6m\n\n🛏️ 4 bedrooms, each with a private bathroom\n\n🚗 Car access to the property, but no parking inside the house\n\n💰 Rental price: VND 55 million/month\n\n🔐 Deposit: 2 months\n\n💳 Payment: Every 3 months\n\n📄 Lease term: 3–6 months\n\nContact: 0xxxxxxxxx",
+   "traps": [
+    {
+     "code": "parking",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "m  🚗 car access to the property, but no parking inside the house  💰 rent"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28695499093436959",
+   "text": "HOUSE FOR RENT IN TRAN VAN THANH STREET – DA NANG\n📍 Tran Van Thanh Street\n\n🚗 Car access to the property, no parking inside the house\n\n📐 60m² – 6m frontage\n\n🛏️ 4 bedrooms | 4 en-suite bathrooms\n\n💰 55 million VND/month\n\n🔸 2 months deposit – 3 months payment in advance\n\n🔸 3-6 month contract\n\n🔸 Accepting Chinese tenants\n\n☎️ 0xxxxxxxxx (Zalo/WhatsApp)",
+   "traps": [
+    {
+     "code": "parking",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "treet  🚗 car access to the property, no parking inside the house  📐 60m²"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28694912360162299",
+   "text": "🌊 4-BEDROOM HOUSE FOR RENT – TRẦN VĂN THÀNH, DA NANG\n📍 Prime location near the beach – easy access by car, with the car able to reach the property.\n⚠️ Please note: no private car parking available at the house.\n\n🏡 60m² | 6m wide frontage\n🛏️ 4 bedrooms – each with a private bathroom\n🛋️ Fully furnished & fully equipped\n🌊 Just a short distance from the beach – ideal for foreign professionals, families, or long-stay tenants\n\n💰 Rent: 55,000,000 VND/month\n🔑 Deposit: 2 months | Payment: 3 months\n📋 Lease term: 3–6 months\n\n📞 Phone/Zalo/WhatsApp: 0xxxxxxxxx (Tấn Thiện)\n\n#DaNangRental #DaNangHouseForRent #BeachHouseDaNang #TrầnVănThành #DaNangLiving #ForeignersWelcome #HouseForRentDaNang #BeachsideLiving",
+   "traps": [
+    {
+     "code": "parking",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "the property. ⚠ please note: no private car parking available at the hous"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28674623055524563",
+   "text": "🔥 LÊ ẤM – HÒA XUÂN | 1BR | 10M VND\n₫10 - 50707\n\n🔥 LÊ ẤM – HÒA XUÂN | 1BR | 10M VND\n\n📍 Quiet area with easy access to the city center\n💰 1BR – 10M VND/month | 6–12 month lease\n🛋️ Fully furnished | 🛗 Elevator | 🧺 Private laundry\n🌿 Airy balcony | 🌇 Rooftop | 🧹 Common-area cleaning\n\n🏡 P101: available 19/10 | rear unit | Pets considered\n🏙️ P303: available 3/10 | front unit | City view\n\n☕ Near gym, cafés, local market & supermarkets\n📞 Zalo/WhatsApp: 0xxxxxxxxx\n💬 Telegram: @VanAn_SGD",
+   "traps": [
+    {
+     "code": "gym",
+     "expected_present": false,
+     "type": "near",
+     "cue": "e 3/10 | front unit | city view  ☕ near gym, cafes, local market & s"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony",
+    "cleaning",
+    "elevator",
+    "rooftop_terrace"
+   ]
+  },
+  {
+   "id": "grp:28670629709257231",
+   "text": "1 BEDROOM AT HOA XUAN\n₫10,000 - 55\n\n1 BEDROOM AT HOA XUAN \n📍 Le Am, Hoa Xuan, Da Nang\n\nFully furnished\nPrivate washing machine\nBalcony – airy & cool\nElevator & rooftop\nCommon housekeeping\nNear gym, cafes, markets & supermarkets\nPrice 10M/month (~$380)\nContact: 0xxxxxxxxx Thương (Zalo/ WhatsApp)\nTelegram: @KhanhThuong_1",
+   "traps": [
+    {
+     "code": "gym",
+     "expected_present": false,
+     "type": "near",
+     "cue": "ator & rooftop common housekeeping near gym, cafes, markets & superm"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony",
+    "cleaning",
+    "elevator",
+    "rooftop_terrace",
+    "washing_machine"
+   ]
+  },
+  {
+   "id": "grp:28668920146094854",
+   "text": "🔥 AVAILABLE NOW – STUDIO P102 | NGUYEN DUY HIEU 🔥\n₫7,500,000 - 55\n\n🔥 AVAILABLE NOW – STUDIO P102 | NGUYEN DUY HIEU 🔥\n📍 Nguyen Duy Hieu – right in the city center & close to the beach\n🛍️ Near restaurants, cafés & convenient amenities\n🏠 P102 – Studio | 30m²\n✨ Fully furnished\n☀️ Bright with plenty of natural light\n💻 Dedicated workspace\n🐶🐱 Pets welcome\n🪜 Stairs only – no elevator\n📅 Ready to move in now\n💰 3-month lease: 7,500,000 VND/month\n💰 6-month lease: 7,000,000 VND/month\n🔥 Bright studio – fully furnished – pet-friendly – great price!\n📩 DM now for photos & viewing schedule!\n------------\n☎️Contact: 0xxxxxxxxx \n📲 Zalo | WhatsApp | Telegram\n🔗 Group Telegram: (https://t.me/VT_apartment)\n🔗 Group Zalo: https://zalo.me/g/uqpozd817",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "pace 🐶🐱 pets welcome 🪜 stairs only – no elevator 📅 ready to move in now 💰"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28664617756525093",
+   "text": "𝗚𝗢𝗟𝗗𝗘𝗡 𝗕𝗔𝗬 | 𝗦𝗧𝗨𝗗𝗜𝗢 𝗔𝗣𝗔𝗥𝗧𝗠𝗘𝗡𝗧 𝗙𝗢𝗥 𝗥𝗘𝗡𝗧 | 𝗗𝗔 𝗡𝗔𝗡𝗚\n₫14,900 - 55\n\n🏖️ 𝗚𝗢𝗟𝗗𝗘𝗡 𝗕𝗔𝗬 𝗕𝗨𝗜𝗟𝗗𝗜𝗡𝗚 | 𝗦𝗧𝗨𝗗𝗜𝗢 𝗔𝗣𝗔𝗥𝗧𝗠𝗘𝗡𝗧 𝗙𝗢𝗥 𝗥𝗘𝗡𝗧 | 𝗗𝗔 𝗡𝗔𝗡𝗚\n\n📍 𝗟𝗼𝗰𝗮𝘁𝗶𝗼𝗻: Golden Bay Building, Da Nang\n🌊 𝗩𝗶𝗲𝘄: Sea View – 14th Floor\n🛏️ 𝗧𝘆𝗽𝗲: Studio Apartment\n💰 𝗡𝗲𝘁 𝗥𝗲𝗻𝘁𝗮𝗹 𝗣𝗿𝗶𝗰𝗲: 15,000,000 VND/month\n\n✨ 𝗔𝗽𝗮𝗿𝘁𝗺𝗲𝗻𝘁 𝗛𝗶𝗴𝗵𝗹𝗶𝗴𝗵𝘁𝘀\n• 14th-floor sea view\n• Comfortable studio apartment\n• Suitable for expats, couples and long-term living\n• Free swimming pool & parking\n\n📋 𝗟𝗲𝗮𝘀𝗲 𝗧𝗲𝗿𝗺𝘀\n• Minimum lease: 3 months\n• Deposit: 1 month\n• Payment: 1 month\n\n💡 𝗔𝗱𝗱𝗶𝘁𝗶𝗼𝗻𝗮𝗹 𝗙𝗲𝗲𝘀\n🔆 Electricity: 4,000 VND/kWh\n🚿 Water: 100,000 VND/person/month\n📋 Management fee: 340,000 VND/month\n🧹 Cleaning + bed linen laundry: 250,000 VND/time\n🛜 VNPT WiFi: 300,000 VND/month\n• Free WiFi: 7 Mbps – slower speed\n\n🏊 Free: Swimming pool & parking\n🏋️‍♂️ No gym\n🐾 No pets\n\n📞 𝗖𝗼𝗻𝘁𝗮𝗰𝘁 | Phone / WhatsApp / Messenger: 0xxxxxxxxx\n\n#GoldenBay #GoldenBayDaNang #StudioForRent #DaNangApartment #DaNangRental #SeaViewApartment #DaNangProperty #ExpatsDaNang\n\n🇻🇳 𝗚𝗢𝗟𝗗𝗘𝗡 𝗕𝗔𝗬 𝗕𝗨𝗜𝗟𝗗𝗜𝗡𝗚 | 𝗖𝗔̆𝗡 𝗛𝗢̣̂ 𝗦𝗧𝗨𝗗𝗜𝗢 𝗖𝗛𝗢 𝗧𝗛𝗨𝗘̂ | Đ𝗔̀ 𝗡𝗔̆𝗡𝗚\n\n📍 𝗩𝗶̣ 𝘁𝗿𝗶́: Golden Bay Building, Đà Nẵng\n🌊 𝗩𝗶𝗲𝘄: View biển – tầng 14\n🛏️ 𝗟𝗼𝗮̣𝗶 𝗰𝗮̆𝗻: Studio\n💰 𝗚𝗶𝗮́ 𝘁𝗵𝘂𝗲̂ 𝘁𝗵𝘂 𝘃𝗲̂̀: 15.000.000 VNĐ/tháng\n\n✨ 𝗧𝗵𝗼̂𝗻𝗴 𝘁𝗶𝗻 𝗰𝗮̆𝗻 𝗵𝗼̣̂\n• View biển tầng 14\n• Căn hộ studio đầy đủ tiện nghi\n• Phù hợp cho khách nước ngoài, cặp đôi và khách thuê dài hạn\n• Miễn phí hồ bơi & chỗ đậu xe\n\n📋 𝗗𝗶𝗲̂̀𝘂 𝗸𝗵𝗼𝗮̉𝗻 𝘁𝗵𝘂𝗲̂\n• Hợp đồng tối thiểu: 3 tháng\n• Tiền cọc: 1 tháng\n• Thanh toán: 1 tháng/lần\n\n💡 𝗖𝗮́𝗰 𝗸𝗵𝗼𝗮̉𝗻 𝗽𝗵𝗶́\n🔆 Điện: 4.000 VNĐ/kWh\n🚿 Nước: 100.000 VNĐ/người/tháng\n📋 Phí quản lý: 340.000 VNĐ/tháng\n🧹 Vệ sinh + giặt chăn ga: 250.000 VNĐ/lần\n🛜 Wifi VNPT: 300.000 VNĐ/tháng\n• Wifi miễn phí: 7 Mbps – tốc độ chậm hơn\n\n🏊 Miễn phí: Hồ bơi & chỗ đậu xe\n🏋️‍♂️ Không có gym\n🐾 Không nuôi thú cưng\n\n📞 𝗟𝗶𝗲̂𝗻 𝗵𝗲̣̂ | Phone / WhatsApp / Messenger: 0xxxxxxxxx\n\n#ChoThueCanHoDaNang #GoldenBay #GoldenBayDaNang #CanHoStudio #CanHoViewBien #ChoThueStudio #DaNangRental #DaNangProperty",
+   "traps": [
+    {
+     "code": "gym",
+     "expected_present": false,
+     "type": "neg",
+     "cue": " 🏊 free: swimming pool & parking 🏋‍♂ no gym 🐾 no pets  📞 𝗖𝗼𝗻𝘁𝗮𝗰𝘁 | p"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "cleaning",
+    "parking",
+    "pool",
+    "wifi"
+   ]
+  },
+  {
+   "id": "grp:28654049050915297",
+   "text": "✨ SPACIOUS 2-BEDROOM APARTMENT FOR RENT – 80M² ✨🏡\n₫18 - 55\n\n🏡✨ SPACIOUS 2-BEDROOM APARTMENT FOR RENT – 80M² ✨🏡\n\n📍 Address: 06 Tran Van Du Street, Da Nang\n\n🛏️ 2 Bedrooms\n📐 Spacious 80m²\n🍳 Large kitchen – perfect for daily cooking\n🌿 Private balcony with plenty of fresh air\n\n🏢 Floor: 2nd floor\n🚶 Walk-up building – no elevator\n\n✨ Ideal for: Families, couples, or long-term tenants\n\n💰 Rent: 18,000,000 VND/month\n\n📞 Contact: 0xxxxxxxxx (Zalo / WhatsApp) to schedule a viewing.",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "loor: 2nd floor 🚶 walk-up building – no elevator  ✨ ideal for: families, "
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony",
+    "kitchen"
+   ]
+  },
+  {
+   "id": "grp:28649849044668631",
+   "text": "1 phòng ngủ 1 phòng tắm Căn hộ/Chung cư cao cấp\n₫10,000,000\n\n🏡✨ 1-Bedroom Apartment – Hoa Xuan, Da Nang ✨\n📍 Location: Central Hoa Xuan – convenient access to city center, near gym, cafes, market & supermarket.\n✨ Highlights:\n• Fully furnished with modern interior 🛋️🍳\n• Elevator access 🛗\n• Private washing machine 🧺\n• Airy balcony 🌿\n• Rooftop terrace ☀️\n• Foreign tenants welcome 🌍\n• Available – front unit vacant from Oct 3rd, city view 🌆\n💵 Rent: 10M VND/month (~USD 400)  \n📲 Contact: 0xxxxxxxxx (WhatsApp / Zalo / Viber)\n✈️ Telegram: @Tuanrealty",
+   "traps": [
+    {
+     "code": "gym",
+     "expected_present": false,
+     "type": "near",
+     "cue": " convenient access to city center, near gym, cafes, market & superma"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony",
+    "elevator",
+    "rooftop_terrace",
+    "washing_machine"
+   ]
+  },
+  {
+   "id": "grp:28639388762381326",
+   "text": "1-Bedroom Apartment\n\nAddress: Tran Bich San Street, Thanh Khe – near the beach\n\n🗺Location: https://maps.app.goo.gl/z7Ag5gj5dhLqRHVKA\n\n- 4th floor\n\n- Balcony included\n\n- Beautiful view from the window\n\n- Bedroom separated from the kitchen area\n\n- No elevator\n\n- New, clean unit; no mold\n\n📆Move-in ready today\n\n🛍Price: 7 million VND\n\n📝Note: Minimum 3-month contract\n\n😁Contact: 0xxxxxxxxx (Zalo/WhatsApp)",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "m separated from the kitchen area  - no elevator  - new, clean unit; no m"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony"
+   ]
+  },
+  {
+   "id": "grp:28639101945743341",
+   "text": "𝗚𝗢𝗟𝗗𝗘𝗡 𝗕𝗔𝗬 𝗕𝗨𝗜𝗟𝗗𝗜𝗡𝗚 | 𝗦𝗧𝗨𝗗𝗜𝗢 𝗔𝗣𝗔𝗥𝗧𝗠𝗘𝗡𝗧 𝗙𝗢𝗥 𝗥𝗘𝗡𝗧 | DA NANG\n₫10,900 - 55\n\n🏙️ 𝗚𝗢𝗟𝗗𝗘𝗡 𝗕𝗔𝗬 𝗕𝗨𝗜𝗟𝗗𝗜𝗡𝗚 | 𝗦𝗧𝗨𝗗𝗜𝗢 𝗔𝗣𝗔𝗥𝗧𝗠𝗘𝗡𝗧 𝗙𝗢𝗥 𝗥𝗘𝗡𝗧\n\n📍 𝗙𝗹𝗼𝗼𝗿 𝟭𝟱 | 𝗖𝗶𝘁𝘆 𝗩𝗶𝗲𝘄\n🛏️ 𝗦𝘁𝘂𝗱𝗶𝗼 𝗔𝗽𝗮𝗿𝘁𝗺𝗲𝗻𝘁\n🍳 𝗡𝗼 𝗞𝗶𝘁𝗰𝗵𝗲𝗻\n💰 𝗥𝗲𝗻𝘁: 𝟭𝟭,𝟬𝟬𝟬,𝟬𝟬𝟬 𝗩𝗡𝗗/𝗺𝗼𝗻𝘁𝗵\n\n𝗟𝗘𝗔𝗦𝗘 𝗧𝗘𝗥𝗠𝗦\n🔗 Minimum lease: 𝟯 𝗺𝗼𝗻𝘁𝗵𝘀\n🔐 Deposit: 𝟭 𝗺𝗼𝗻𝘁𝗵\n💳 Payment: 𝟭 𝗺𝗼𝗻𝘁𝗵\n\n𝗙𝗘𝗘𝗦 & 𝗦𝗘𝗥𝗩𝗜𝗖𝗘𝗦\n💡 Electricity: 𝟰,𝟬𝟬𝟬 VND/kWh\n🚿 Water: 𝟭𝟬𝟬,𝟬𝟬𝟬 VND/month/person\n📋 Management fee: 𝟯𝟰𝟬,𝟬𝟬𝟬 VND/month\n🧹 Cleaning + bed linen laundry: 𝟮𝟱𝟬,𝟬𝟬𝟬 VND/time\n🛜 VNPT Wi-Fi: 𝟯𝟬𝟬,𝟬𝟬𝟬 VND/month\n🆓 Free Wi-Fi option available, but speed is limited to approximately 𝟳 Mbps\n\n𝗙𝗥𝗘𝗘 𝗙𝗔𝗖𝗜𝗟𝗜𝗧𝗜𝗘𝗦\n🏊 𝗦𝘄𝗶𝗺𝗺𝗶𝗻𝗴 𝗽𝗼𝗼𝗹\n🅿️ 𝗣𝗮𝗿𝗸𝗶𝗻𝗴\n\n⚠️ 𝗡𝗢𝗧𝗘\n🏋️ No gym\n🐾 No pets\n\n📞 𝗖𝗼𝗻𝘁𝗮𝗰𝘁 | 𝗣𝗵𝗼𝗻𝗲 / 𝗪𝗵𝗮𝘁𝘀𝗔𝗽𝗽 / 𝗠𝗲𝘀𝘀𝗲𝗻𝗴𝗲𝗿: 0xxxxxxxxx\n\n━━━━━━━━━━━━━━━━━━\n\n🇻🇳 𝗖𝗛𝗢 𝗧𝗛𝗨Ê 𝗖Ă𝗡 𝗛Ộ 𝗦𝗧𝗨𝗗𝗜𝗢 𝗚𝗢𝗟𝗗𝗘𝗡 𝗕𝗔𝗬\n\n📍 𝗧ầ𝗻𝗴 𝟭𝟱 | 𝗩𝗶𝗲𝘄 𝘁𝗵à𝗻𝗵 𝗽𝗵ố\n🛏️ Căn hộ studio\n🍳 𝗖ă𝗻 𝗸𝗵ô𝗻𝗴 𝗯ế𝗽\n💰 𝗚𝗶á 𝘁𝗵𝘂ê: 𝟭𝟭 𝘁𝗿𝗶ệ𝘂/𝘁𝗵á𝗻𝗴\n\n𝗧𝗛Ờ𝗜 𝗛Ạ𝗡 𝗧𝗛𝗨Ê\n🔗 Hợp đồng tối thiểu: 𝟯 𝘁𝗵á𝗻𝗴\n🔐 Cọc: 𝟭 𝘁𝗵á𝗻𝗴\n💳 Thanh toán: 𝟭 𝘁𝗵á𝗻𝗴\n\n𝗖Á𝗖 𝗞𝗛𝗢Ả𝗡 𝗣𝗛Í\n💡 Điện: 𝟰.𝟬𝟬𝟬 VND/kWh\n🚿 Nước: 𝟭𝟬𝟬.𝟬𝟬𝟬 VND/người/tháng\n📋 Phí quản lý: 𝟯𝟰𝟬.𝟬𝟬𝟬 VND/tháng\n🧹 Vệ sinh + giặt chăn ga: 𝟮𝟱𝟬.𝟬𝟬𝟬 VND/lần\n🛜 Wi-Fi VNPT: 𝟯𝟬𝟬.𝟬𝟬𝟬 VND/tháng\n🆓 Có thể sử dụng Wi-Fi miễn phí nhưng tốc độ chậm, khoảng 𝟳 Mbps\n\n𝗧𝗜Ệ𝗡 𝗜́𝗖𝗛 𝗠𝗜Ễ𝗡 𝗣𝗛Í\n🏊 𝗛ồ 𝗯ơ𝗶\n🅿️ 𝗖𝗵ỗ 𝗽𝗵í𝗮 𝗴ử𝗶 𝘅𝗲\n\n⚠️ 𝗟Ư𝗨 𝗬́\n🏋️ Không có phòng gym\n🐾 Không nhận thú cưng\n\n📞 𝗟𝗶ê𝗻 𝗵ệ | 𝗣𝗵𝗼𝗻𝗲 / 𝗪𝗵𝗮𝘁𝘀𝗔𝗽𝗽 / 𝗠𝗲𝘀𝘀𝗲𝗻𝗴𝗲𝗿: 0xxxxxxxxx\n\n#GoldenBay #GoldenBayDaNang #StudioForRent #DaNangApartment #ApartmentForRent #DaNangRental #StudioApartment #DaNang",
+   "traps": [
+    {
+     "code": "gym",
+     "expected_present": false,
+     "type": "neg",
+     "cue": " 🏊 𝗦𝘄𝗶𝗺𝗺𝗶𝗻𝗴 𝗽𝗼𝗼𝗹 🅿 𝗣𝗮𝗿𝗸𝗶𝗻𝗴  ⚠ 𝗡𝗢𝗧𝗘 🏋 no gym 🐾 no pets  📞 𝗖𝗼𝗻𝘁𝗮𝗰𝘁 | 𝗣"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "cleaning",
+    "wifi"
+   ]
+  },
+  {
+   "id": "grp:28628146783505524",
+   "text": "1 phòng ngủ 1 phòng tắm Căn hộ/Chung cư cao cấp\n₫8,000,000\n\n🏡✨ SPACIOUS 1-BEDROOM APARTMENT FOR RENT – KHUE MY DONG 3, DA NANG | ONLY 8M VND 🌿🌊\n\n📍 Location: Khuê Mỹ Đông 3, Da Nang — only around 5 minutes by motorbike to My Khe Beach, An Thuong area, Da Nang city center and major supermarkets 🏖️🛒🏙️\n\n🛏️ 1 Bedroom | Spacious Layout | 3rd Floor\n🛋️ Fully Furnished\n🧺 Private Washing Machine\n🌿 Private Balcony + Large Window\n🤫 Quiet & Peaceful\n📶 High-Speed Wi-Fi\n🚶 Stair Access – No Elevator\n\n💰 Rent: ONLY 8,000,000 VND/month 💵🔥\n\n⭐️ Highlights:\n🔥 Only 1 unit left – excellent price!\n🌿 Spacious, airy & quiet apartment\n🏖️ Just 5 minutes to My Khe Beach, An Thuong & city center\n🧺 Private laundry + balcony + large window\n\n📅 Status: Available now – Move in immediately 🔑\n\n📞 Contact: 0xxxxxxxxx\n💬 Zalo / WhatsApp\n📲 Telegram: @Nah_NHS\n🧺 Private Washing Machine\n🌿 Private Balcony + Large Window\n🤫 Quiet & Peaceful\n📶 High-Speed Wi-Fi\n🚶 Stair Access – No Elevator\n\n💰 Rent: ONLY 8,000,000 VND/month 💵🔥\n\n⭐️ Highlights:\n🔥 Only 1 unit left – excellent price!\n🌿 Spacious, airy & quiet apartment\n🏖️ Just 5 minutes to My Khe Beach, An Thuong & city center\n🧺 Private laundry + balcony + large window\n\n📅 Status: Available now – Move in immediately 🔑\n\n📞 Contact: 0xxxxxxxxx\n💬 Zalo / WhatsApp\n📲 Telegram: @Nah_NHS",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": " 📶 high-speed wi-fi 🚶 stair access – no elevator  💰 rent: only 8,000,000 "
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony",
+    "washing_machine",
+    "wifi"
+   ]
+  },
+  {
+   "id": "grp:28628056946847841",
+   "text": "🧺 **Private Washing Machine**\n🌿 **Private Balcony + Large Window**\n🤫 **Quiet & Peaceful**\n📶 **High-Speed Wi-Fi**\n🚶 **Stair Access – No Elevator**\n\n💰 **Rent: ONLY 8,000,000 VND/month** 💵🔥\n\n⭐️ **Highlights:**\n🔥 **Only 1 unit left – excellent price!**\n🌿 Spacious, airy & quiet apartment\n🏖️ Just 5 minutes to My Khe Beach, An Thuong & city center\n🧺 Private laundry + balcony + large window\n\n📅 **Status: Available now – Move in immediately** 🔑\n\n📞 **Contact:** 0xxxxxxxxx\n💬 **Zalo / WhatsApp**\n📲 **Telegram:** @Nah_NHS",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "igh-speed wi-fi** 🚶 **stair access – no elevator**  💰 **rent: only 8,000,"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony",
+    "washing_machine",
+    "wifi"
+   ]
+  },
+  {
+   "id": "grp:28627865130200356",
+   "text": "1 phòng ngủ 1 phòng tắm Căn hộ/Chung cư cao cấp\n₫6,200,000\n\n🏡✨ BEAUTIFUL FULLY FURNISHED APARTMENT FOR RENT – AN THUONG 24, DA NANG 🌊🌴\n\n📍 Location: An Thuong 24 Street, Da Nang — close to the An Thuong Walking Street, with plenty of restaurants, cafés, minimarts and just a short distance to the beach 🏖️🍜☕️🛒\n\n🏠 Apartment | 2nd Floor\n🛋️ Fully Furnished\n🚶 Stair Access – No Elevator\n✨ Clean, comfortable & ready to move in\n\n💰 Rent: ONLY 6,200,000 VND/month 💵\n\n⭐️ Highlights:\n🏖️ Close to the beach & An Thuong Walking Street\n🍜 Surrounded by restaurants, cafés & minimarts\n✨ Beautiful, fully furnished apartment\n💰 Excellent price in a highly desirable expat area\n\n📅 Status: Available – Ready for Move-in 🔑\n\n📞 Contact: 0xxxxxxxxx\n💬 Zalo / WhatsApp\n📲 Telegram: @Nah_NHS\n\n📩 Message now to arrange a viewing!",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "r 🛋 fully furnished 🚶 stair access – no elevator ✨ clean, comfortable & r"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28626418613678341",
+   "text": "🏡 3-STORY HOUSE FOR RENT – MAIN ROAD, HOA MINH, DA NANG\n₫3,000,000 - 55\n\n🏡 NHÀ 3 TẦNG CHO THUÊ – ĐƯỜNG CHÍNH, HOA MINH, DA NANG\n\n✨ Nhà 3 tầng rộng rãi, phù hợp cho gia đình hoặc văn phòng.\n\n✅ Diện tích đất: 90m2\n✅ 3 phòng ngủ – bao gồm 1 phòng ngủ ở tầng trệt\n✅ 4 phòng tắm\n✅ Không gian đỗ xe\n✅ Phòng thờ với điều hòa không khí\n✅ Đường rộng 7,5m – diện tích đẹp với lối vào thuận tiện\n\n💰 Giá thuê: 30,000,000 VND/tháng\nLiên hệ 0xxxxxxxxx Đức\n\n🏡 3-STORY HOUSE FOR RENT – MAIN ROAD, HOA MINH, DA NANG\n\n✨ Spacious 3-story house, suitable for families or office use.\n\n✅ Land area: 90m²\n✅ 3 bedrooms – including 1 bedroom on the ground floor\n✅ 4 bathrooms\n✅ Parking space available\n✅ Worship room with air conditioning\n✅ 7.5m-wide main road – convenient access\n\n💰 Rent: 30,000,000 VND/mont\nLiên hệ 0xxxxxxxxx Đức",
+   "traps": [
+    {
+     "code": "parking",
+     "expected_present": true,
+     "type": "false_neg_cue:khong gian do xe=space for parking",
+     "cue": " o tang tret ✅ 4 phong tam ✅ khong gian do xe ✅ phong tho voi dieu hoa"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "ac"
+   ]
+  },
+  {
+   "id": "grp:28626152533704949",
+   "text": "🏡 **Studio Apartment for Rent – Near Dragon Bridge, Da Nang**\n\n📍 Prime location on **2/9 Street**, just a few minutes from Dragon Bridge and right near **APEC Park**.\n\n✨ Fully furnished studio with:\n* 🌊 **Balcony with an open view toward the sea** – cool and breezy\n* 🌳 Beautiful, unobstructed view of **APEC Park**\n* 🛋️ Fully furnished and ready to move in\n* 📍 Convenient location with plenty of cafés, restaurants, shops, and other amenities nearby\n* 🌆 Located in a lively and vibrant area\n\n💰 **Monthly rent:**\n* **6.5 million VND/month** – 2nd floor\n* **7 million VND/month** – 3rd floor\n\n⚠️ **No elevator**\n\n📞 Contact: **0xxxxxxxxx**\n💬 **Zalo / WhatsApp**\n\n📩 Feel free to message or contact me for more details or to arrange a viewing!",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "million vnd/month** – 3rd floor  ⚠ **no elevator**  📞 contact: **0xxxxxxx"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony"
+   ]
+  },
+  {
+   "id": "grp:28625130833807119",
+   "text": "1 phòng ngủ 1 phòng tắm Căn hộ/Chung cư cao cấp\n₫7,000,000\n\nSTUDIO NEAR HAN RIVER_7mil\n• Available from 9th October - 3rd floor, no elevator\n• ADDRESS: Phan Boi Chau Street\n• DESCRIPTION: 30m2 space, fully furnished, located in the city center, suitable for 2 people\n• PRICE: 7,000,000 - includes all cooking utensils\n• Electricity: 4,000 per unit. \n• Water + Utilities (common cleaning + trash): 150,000 per person. Free Wifi\nDm or contact 0xxxxxxxxx (Zalo/Whatsapp) for support.",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "ilable from 9th october - 3rd floor, no elevator • address: phan boi chau"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "cleaning",
+    "kitchen",
+    "wifi"
+   ]
+  },
+  {
+   "id": "grp:28623183084001894",
+   "text": "🔥 ONLY 2 UNITS LEFT – 1-BEDROOM APARTMENTS | HAN THUYEN, HAI CHAU 🔥\n₫8,000,000 - 55\n\n🔥 ONLY 2 UNITS LEFT – 1-BEDROOM APARTMENTS | HAN THUYEN, HAI CHAU 🔥\n📍 Han Thuyen, Hai Chau – right in the city center\n🗺️ https://maps.app.goo.gl/RkvZnL4Gm4yBZwdj9?g_st=ic\n🛍️ Close to restaurants, cafés & convenient amenities\n🌿 Quiet & peaceful area\n🌿 Private balcony\n✨ Fully furnished\n🏠 1 Bedroom – 2nd & 3rd Floors\n🪜 Stairs only – no elevator\n💰 ONLY 8,000,000 VND/month\n🐶 Small pets only\n🚫🛵 No electric vehicles\n📄 6-month – 1-year lease\n🔥 ONLY 2 UNITS LEFT – DM now to schedule a viewing!\n📩 DM now for photos & viewing schedule!\n------------\n☎️Contact: 0xxxxxxxxx \n📲 Zalo | WhatsApp | Telegram\n🔗 Group Telegram: (https://t.me/VT_apartment)\n🔗 Group Zalo: https://zalo.me/g/uqpozd817",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "m – 2nd & 3rd floors 🪜 stairs only – no elevator 💰 only 8,000,000 vnd/mon"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony"
+   ]
+  },
+  {
+   "id": "grp:28619587007694835",
+   "text": "🏡 (English below) CHO THUÊ NHÀ SÂN VƯỜN – PHẠM VĂN ĐỒNG, SƠN TRÀ\n💰 Giá thuê: 25 triệu/tháng\n• Diện tích: 85m²\n• 2 phòng ngủ, 2 phòng vệ sinh\n• Đầy đủ nội thất\n• Không gian sân vườn thoáng mát\n⸻\n🏡 GARDEN HOUSE FOR RENT – PHAM VAN DONG, SON TRA\n💰 Rental price: 25 mil/month\n• Area: 85 m²\n• 2 bedrooms, 2 bathrooms\n• Fully furnished\n• Spacious and airy garden\n⸻\n📞 Ms Quí: 0xxxxxxxxx (Tel/Zalo/WhatsApp)",
+   "traps": [
+    {
+     "code": "garden",
+     "expected_present": true,
+     "type": "false_neg_cue:khong gian san vuon=garden space",
+     "cue": " ve sinh • day du noi that • khong gian san vuon thoang mat ⸻ 🏡 garden ho"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28604505799202956",
+   "text": "🏠2 Bedroom Apartment \n\nStreet: An Thuong 8 street, My An\n\n- High floor 4\n- Large size apartment\n- Private internet, each floor one room only\n- Have sofa bed, washer and dryer, working desk\n- Fully furnished \n\n📆Available now\n\n🛍Price: 15 mil\n\n📝Note: No pet, Walking stair no elevator, Bar noisy abit \n\n📞 0xxxxxxxxx (Zalo,WhatsApp)\n\n💬Telegram: @sangvo6868",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "15 mil  📝note: no pet, walking stair no elevator, bar noisy abit   📞 0xxx"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "dryer",
+    "washing_machine",
+    "wifi"
+   ]
+  },
+  {
+   "id": "grp:28578968238423379",
+   "text": "🏠Studio Apartment\n\nStreet: An Thuong 16 street, My An\n\n- High floor 4\n- full furnished\n- Close to sea 700 meter\n\n📆Available now\n🛍Price: 6 mil\n📝Note: No Elevator\n\n📞0xxxxxxxxx (Zalo,WhatsApp)\n\n💬Telegram @Sangvo6868",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": " 📆available now 🛍price: 6 mil 📝note: no elevator  📞0xxxxxxxxx (zalo,whats"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28575073068812896",
+   "text": "🏡🌊 STUDIO NEAR THE BEACH – VO NGUYEN GIAP, NGU HANH SON\n₫7,700,000 - 50506\n\n🏡🌊 STUDIO NEAR THE BEACH – VO NGUYEN GIAP, NGU HANH SON\n\n📍 Vo Nguyen Giap, Ngu Hanh Son, Da Nang\n🏖️ Near the beach & Crown area\n🗓️ Available now\n\n💰 Rent: 7.7 million VND/month\n\n🛏️ Studio\n🚫 No kitchen\n✨ Comfortable & convenient living space\n📍 Great location near the beach\n✔️ Ready to move in\n\n🔥 Studio + near the beach + near Crown – only 7.7M/month!\n\n📞 Contact Zalo/WhatsApp: 0xxxxxxxxx (Huy Nam) to schedule a viewing!",
+   "traps": [
+    {
+     "code": "kitchen",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "t: 7.7 million vnd/month  🛏 studio 🚫 no kitchen ✨ comfortable & convenie"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28564993913154145",
+   "text": "CĂN HỘ 1PN HÒA XUÂN – ĐƯỜNG PHAN HOAN\n₫8,500,000 - 55\n\n🏡 CĂN HỘ 1PN HÒA XUÂN – ĐƯỜNG PHAN HOAN\n\n📍 Vị trí thuận tiện, gần ĐH Công nghiệp FPT & Khu phức hợp  \n🏖️ Chỉ 5 phút đến biển Sơn Thủy  \n🛍️ Gần chợ, cửa hàng, nhà hàng & quán cà phê  \n🌿 Gần sông & Công viên Đầm Sen  \n💪 Gần gym & sân bóng\n\n💰 Mã 1 – 1PN mặt trước: 8,5 triệu/tháng  \n🌿 Có ban công\n\n✨ Full nội thất  \n🧺 Máy giặt riêng  \n☀️ Ban công thoáng mát  \n🏠 Sẵn sàng để ở\n\n📩 Inbox để nhận thêm thông tin & đặt lịch xem phòng!\n📞 Zalo / WhatsApp / Telegram: 0xxxxxxxxx",
+   "traps": [
+    {
+     "code": "gym",
+     "expected_present": false,
+     "type": "near",
+     "cue": " 🌿 gan song & cong vien dam sen   💪 gan gym & san bong  💰 ma 1 – 1pn"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony",
+    "washing_machine"
+   ]
+  },
+  {
+   "id": "grp:28564298043223732",
+   "text": "2-bedroom apartment for rent – ​​Sea view, fully furnished\n₫1,300,000 - 55\n\n🌟 Căn hộ 2 phòng ngủ , View biển đầy đủ nội thất – MIA CENTER POINT 🌟\n📍 Địa chỉ: 61 Ngô Thì Nhậm, Quận Liên Chiểu, Đà Nẵng\n\n✨ Thông tin căn hộ:\n\n✅ Diện tích: 64 m²\n✅ 2 phòng ngủ | 2 phòng tắm\n✅ Thiết kế hiện đại, bố trí thoáng đãng, tầm nhìn hướng biển và ngập tràn ánh sáng tự nhiên.\n\n💫 Điểm nổi bật:\n\n🏊 Hồ bơi vô cực tại tầng 25 với tầm nhìn toàn cảnh thành phố\n🚗 Chỉ mất 5 phút di chuyển đến bãi biển Nguyễn Tất Thành\n🛒 3 phút đến Mega Market, 15 phút đến Aeon Mall\n☕ Xung quanh có phòng gym, nhà hàng, quán cà phê, cửa hàng tiện lợi và nhiều tiện ích khác\n\n💰 Giá thuê: 13.000.000 VNĐ/tháng\n\n📞 Liên hệ xem căn hộ:\n☎️ : 0xxxxxxxxx (Zalo/WhatsApp)",
+   "traps": [
+    {
+     "code": "gym",
+     "expected_present": false,
+     "type": "near",
+     "cue": "hut den aeon mall ☕ xung quanh co phong gym, nha hang, quan ca phe, "
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "pool"
+   ]
+  },
+  {
+   "id": "grp:28561333163520220",
+   "text": "📍 Location: Me Thu Street – quiet area, close to gym, parks & mall\n• Brand new apartment\n• Fully furnished\n• Airy windows & logia\n• Quiet and convenient neighborhood\n• Easy access to daily amenities\n• Ready to move in\n💰 Price: 9.5 mil/month\n☎️ Contact (WhatsApp/Telegram/Zalo): 0xxxxxxxxx for more information",
+   "traps": [
+    {
+     "code": "gym",
+     "expected_present": false,
+     "type": "near",
+     "cue": "n: me thu street – quiet area, close to gym, parks & mall • brand ne"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony"
+   ]
+  },
+  {
+   "id": "grp:28556118410708362",
+   "text": "🏡 AVAILABLE NOW – 1-BEDROOM APARTMENT | LE VAN HUU\n📍 Le Van Huu – central location\n🛍️ Close to restaurants, cafés & convenient amenities\n🏠 P302 – 1 Bedroom | Available now\n✨ Fully furnished\n🚶 Stairs only – no elevator\n💰 ONLY 8,000,000 VND/month\n🔥\n📩 DM now for photos & viewing schedule!\n☎️ Contact: 0xxxxxxxxx\n📲 Zalo | WhatsApp | Telegram\n🔗 Group Telegram: ( https://t.me/VT_apartment )\n🔗 Group Zalo: https://zalo.me/g/uqpozd817",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "ow ✨ fully furnished 🚶 stairs only – no elevator 💰 only 8,000,000 vnd/mon"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28547828428204027",
+   "text": "🏠Studio Apartment \n\nStreet: My An 7 street,My An\n\n- High floor 3\n- Fully furnished, have working space\n- Near the river and quiet\n\n📆Available 30th Sep\n🛍Price: 8 mil\n📝Note: No elevator\n\n📞0xxxxxxxxx (Zalo,WhatsApp)\n\n💬Telegram @Sangvo6868",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "ilable 30th sep 🛍price: 8 mil 📝note: no elevator  📞0xxxxxxxxx (zalo,whats"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28539233769063493",
+   "text": "🏡 1 & 2-BEDROOM APARTMENTS – HAN THUYEN\n\n📍 Location: Han Thuyen Street, Hai Chau, Da Nang\n\n🏠 Apartment Features:\n• Fully furnished\n• Sofa & TV\n• Refrigerator\n• Private washing machine\n• Equipped kitchen\n• Spacious balcony\n• Large windows with natural light\n• Pet-friendly\n\n🏢 Building:\n• No elevator – stairs only\n\n💰 Rent:\n• 1BR: 10,000,000 – 12,000,000 VND/month\n• 2BR: 15,000,000 VND/month\n\n🗓 Available from around September 25\n\n📲 Zalo / WhatsApp: 0xxxxxxxxx\n💬 Telegram: @Harrymanthai",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": " light • pet-friendly  🏢 building: • no elevator – stairs only  💰 rent: •"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony",
+    "kitchen",
+    "washing_machine"
+   ]
+  },
+  {
+   "id": "grp:28526609433659260",
+   "text": "🌊 STUDIO FOR RENT – LE QUANG DAO | MY KHE BEACH AREA\n\n📍 Prime location near My Khe Beach\n🛏️ Spacious studio with private balcony\n☀️ Lots of natural light\n🛋️ Fully furnished\n🏢 No elevator\n📍 Convenient area with plenty of amenities nearby\n\n💰 Rent: 10,000,000 VND/month\n\n📞 Contact: 0xxxxxxxxx (Zalo/WhatsApp)\n\n✨ Suitable for anyone looking for a bright, comfortable studio close to the beach.",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "of natural light 🛋 fully furnished 🏢 no elevator 📍 convenient area with p"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony"
+   ]
+  },
+  {
+   "id": "grp:28526529563667247",
+   "text": "🏡✨ STUDIO APARTMENT – DIEN BIEN PHU, THANH KHE\n₫7,500,000 - 50309\n\n🏡✨ STUDIO APARTMENT – DIEN BIEN PHU, THANH KHE\n\n📍 Dien Bien Phu, Thanh Khe, Da Nang\n🏢 3rd Floor\n📅 Available from September 26\n\n💰 Rent: 7.5 million VND/month\n\n🛏️ Studio\n✨ Comfortable & cozy living space\n🪜 Stairs only – no elevator\n✔️ Ready to move in from 26/09\n\n📌 Viewing by appointment in advance.\n\n🔥 Studio 3rd floor + affordable price – only 7.5M/month!\n\n📞 Contact Zalo/WhatsApp: 0xxxxxxxxx (Huy Nam) to schedule a viewing!",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": " & cozy living space 🪜 stairs only – no elevator ✔ ready to move in from "
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28526421047011432",
+   "text": "1 phòng ngủ 1 phòng tắm Căn hộ/Chung cư cao cấp\n₫7,500,000\n\n🔥 **BRIGHT & AIRY STUDIO FOR RENT | DIEN BIEN PHU – THANH KHE** 🔥\n\n📍 **Dien Bien Phu, Thanh Khe, Da Nang**\n🛍️ Convenient location near **Aeon Mall**\n\n✨ **Apartment Highlights:**\n🏡 Studio apartment – spacious and airy\n🏢 3rd Floor | Stair access (no elevator)\n🌿 Bright and comfortable living space\n📅 **Available from September 26**\n👀 **Room viewing by appointment only – please schedule in advance**\n\n💰 **Rental price: 7,500,000 VND/month**\n\n📲 Contact via Zalo / WhatsApp: **0xxxxxxxxx**",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "and airy 🏢 3rd floor | stair access (no elevator) 🌿 bright and comfortabl"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28526230887030448",
+   "text": "🏡✨ FULLY FURNISHED APARTMENTS – HAN THUYEN, HAI CHAU\n₫12,000 - 50217\n\n🏡✨ FULLY FURNISHED APARTMENTS – HAN THUYEN, HAI CHAU\n\n📍 Han Thuyen, Hai Chau, Da Nang\n📅 Foreign tenants welcome from around September 25\n\n💰 1 Bedroom: 10.5–12 million VND/month\n💰 2 Bedrooms: 15 million VND/month\n\n✨ Fully furnished:\n📺 TV\n🧊 Refrigerator\n🛋️ Sofa\n🧺 Private washing machine\n🌿 Airy balcony\n🪟 Large windows\n🐾 Pet-friendly\n\n📋 Utilities:\n⚡ Electricity: 4,000 VND/kWh\n💧 Water: 100K/person/month\n🏢 Common service fee: 100K/room/month\n🚫 No housekeeping service\n🪜 Stairs only – no elevator\n\n🔥 Affordable 1PN & 2PN + full furniture + private laundry + balcony + PETS WELCOME!\n\n📞 Contact Zalo/WhatsApp: 0xxxxxxxxx (Huy Nam) to schedule a viewing!",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "housekeeping service 🪜 stairs only – no elevator  🔥 affordable 1pn & 2pn "
+    },
+    {
+     "code": "cleaning",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "ommon service fee: 100k/room/month 🚫 no housekeeping service 🪜 stairs only – "
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony",
+    "washing_machine"
+   ]
+  },
+  {
+   "id": "grp:28508530052133865",
+   "text": "🏡 APARTMENTS FOR RENT – CHU HUY MAN, SON TRA\n\n📍 Location: Chu Huy Man Street, Nai Hien Dong, Son T\n₫10,500 - 50411\n\n🏡 APARTMENTS FOR RENT – CHU HUY MAN, SON TRA\n\n📍 Location: Chu Huy Man Street, Nai Hien Dong, Son Tra\n🌿 Quiet neighborhood near the Han River with convenient access to the city center\n\n🏠 Apartment features:\n• Newly completed apartments\n• Fully furnished\n• Private kitchen\n• Modern fixtures\n• Elevator\n• Secure building\n• Units with or without balcony\n\n💰 Rent:\n• With balcony: 11,500,000 VND/month\n• Without balcony: 10,500,000 VND/month\n\n🗓 Available now\n\n📲 Zalo / WhatsApp: 0xxxxxxxxx\n💬 Telegram: @Harrymanthai",
+   "traps": [
+    {
+     "code": "balcony",
+     "expected_present": false,
+     "type": "with_or_without",
+     "cue": "secure building • units with or without balcony  💰 rent: • with balcony:"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "elevator",
+    "kitchen"
+   ]
+  },
+  {
+   "id": "grp:28713710988282436",
+   "text": "(English below)\n🌟 CHO THUÊ VILLA 3PN THE POINT DÀI HẠN - KHÔNG GIAN NGHỈ DƯỠNG ĐẲNG CẤP TẠI ĐÀ NẴNG 🌟\n\nBạn khao khát một chốn an cư đẳng cấp, an ninh và riêng tư tuyệt đối? Villa tại The Point chính là 'chân ái' cho gia đình hoặc chuyên gia nước ngoài đang tìm nơi lưu trú dài hạn tại Đà Nẵng!\n🔹 Diện tích: 350m² – Không gian sân vườn bao quanh, ngập tràn ánh sáng tự nhiên.\n🔹 Thiết kế: 3PN - 4WC, Phòng khách + Bếp siêu rộng, thiết kế hiện đại, thông thoáng.\n🔹 Điểm nhấn: Hồ bơi riêng cực chill, thích hợp cho những buổi tiệc BBQ gia đình cuối tuần.\n🔹 Tiện ích: Hưởng trọn hệ sinh thái tiện ích chung đẳng cấp 5 sao của Grand Sheraton Resort (bãi biển riêng, cảnh quan, nhà hàng...).\n🔹 Tình trạng: Nhà đang trống, full nội thất xịn xò, chỉ cần xách vali vào ở ngay.\n💰 Giá thuê: 60 triệu/tháng (chưa bao gồm phí quản lý).\nChi tiết: https://thuenhanhanh.danang.vn/cho-thue/cho-thue-biet-thu-villa-3pn-ngu-hanh-son-8\n———————————————\n🌟 [FOR RENT] LUXURY 3-BEDROOM VILLA AT THE POINT – GRAND SHERATON RESORT ACCESS 🌟\n\nLooking for a peaceful, high-end living space? This 3-bedroom villa at The Point perfectly balances absolute privacy with world-class resort amenities, ideal for families or expats.\n🔹 Land Area: 350 sq.m – Open layout with a beautiful garden.\n🔹 Layout: 3 Bedrooms | 4 Bathrooms | Spacious Living Room & Kitchen, fully furnished with modern standards.\n🔹 Features: Private swimming pool, perfect for weekend relaxation.\n🔹 Amenities: Exclusive access to Grand Sheraton Resort facilities (private beach, landscaping, restaurants...).\n🔹 Status: Vacant and ready to move in immediately.\n💰 Rental Price: 60 Million VND / month (Excluding management fee).\n___________________________\n📞 Liên hệ xem nhà thực tế 24/7 / Contact for viewing 24/7:\n☎️ Hotline/Zalo/WhatsApp: 0xxxxxxxxx - Mr. Nam\n#rent #Villa #ThePoint #ChoThueVilla #3PN",
+   "traps": [
+    {
+     "code": "garden",
+     "expected_present": true,
+     "type": "false_neg_cue:khong gian san vuon=garden space",
+     "cue": "a nang! 🔹 dien tich: 350m² – khong gian san vuon bao quanh, ngap tran anh"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "bbq",
+    "kitchen",
+    "pool",
+    "security"
+   ]
+  },
+  {
+   "id": "grp:28719572894362912",
+   "text": "**[CHO THUÊ] VILLA SÂN VƯỜN 1000M² CÓ HỒ BƠI – ĐƯỜNG CHẾ LAN VIÊN – LÝ TƯỞNG LÀM CAFE SÂN VƯỜN / KINH DOANH BOOKING**\n\nChính chủ cần cho thuê căn Villa sở hữu diện tích cực khủng cùng không gian xanh mát, tọa lạc tại khu vực sầm uất trên trục đường **Chế Lan Viên**. Với thiết kế mở và khuôn viên rộng rãi, bất động sản này cực kỳ thích hợp để khai thác đa dạng mô hình kinh doanh.\n\n**Vị trí:** Đường Chế Lan Viên, khu vực giao thông thuận tiện, an ninh tốt, gần biển và các tiện ích công cộng, thu hút lượng lớn khách du lịch và cư dân địa phương.\n\n**Thông tin chi tiết:**\n* **Diện tích đất:** **1000m²** (Khuôn viên siêu rộng, thoáng đãng).\n* **Tiện ích nổi bật:** Có **hồ bơi lớn** hiện đại, sạch sẽ – điểm nhấn đắt giá cho mọi mô hình dịch vụ.\n* **Hiện trạng:** Cấu trúc villa kiên cố, không gian sân vườn rộng rãi, nhiều cây xanh mát mẻ.\n\n**Mô hình khai thác lý tưởng:**\n1. **Mô hình Cafe Sân Vườn / Nhà Hàng:** Diện tích 1000m² cho phép thoải mái **cải tạo, decor** thành các không gian check-in triệu view, cafe cá koi, hoặc nhà hàng sân vườn sang trọng.\n2. **Kinh doanh Booking / Homestay / Villa Du Lịch:** Tận dụng tối đa hồ bơi và các phòng ngủ cao cấp để đón đoàn khách đông, tổ chức pool party, tiệc BBQ ngoài trời, mang lại dòng tiền khai thác cực tốt.\n3. **Làm Văn Phòng Công Ty / Spa Làm Đẹp / Studio:** Không gian yên tĩnh, đẳng cấp, khẳng định vị thế thương hiệu.\n\n**Giá thuê:** 60tr/tháng\n**Phương thức thanh toán:** cọc 2 thanh toán 6\n\n**LIÊN HỆ XEM VILLA VÀ THƯƠNG LƯỢNG CHÍNH CHỦ: 0xxxxxxxxx**",
+   "traps": [
+    {
+     "code": "garden",
+     "expected_present": true,
+     "type": "false_neg_cue:khong gian san vuon=garden space",
+     "cue": "g:** cau truc villa kien co, khong gian san vuon rong rai, nhieu cay xanh"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "bbq",
+    "pool",
+    "security",
+    "spa_sauna"
+   ]
+  },
+  {
+   "id": "grp:28715373388116196",
+   "text": "Apartment\n₫18,500 - 55\n\n⚡ LUXURY 1BR APARTMENT W/ WEEKLY CLEANING | ANDY APARTMENT (SON TRA / MY KHE AREA) 🏢✨\n📍 Location: Andy Apartment, Son Tra District (Prime location close to My Khe Beach & local amenities)\n🏠 Type: 1-Bedroom Apartment (2nd Floor)\n✨ Highlights & Services:\n Lighting & Design: No balcony, but features large windows with abundant natural light (Nhiều ánh sáng tự nhiên)\n Cleaning Service: Cleaning service included 1 time per week (Dọn phòng 1 lần/tuần)\n Furnishing: 100% fully furnished with premium decor, equipped kitchen, AC & high-speed Wi-Fi\n🗓️ Availability: Available from October 7, 2026! (Trống từ ngày 7/10) | Viewings available now!\n💰 PRICE: 18,500,000 VND/month (~$698 USD)\n☎️ Contact: 0xxxxxxxxx (Zalo/WhatsApp)\n💬 WhatsApp: https://chat.whatsapp.com/LuNlxwcc6ob8O1gQpxLvRT?s=sh&p=i&mlu=0\n✈️ Telegram: https://t.me/+ODAb_K9Jax4yM2M1",
+   "traps": [
+    {
+     "code": "balcony",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "ghts & services:  lighting & design: no balcony, but features large wind"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "ac",
+    "cleaning",
+    "kitchen",
+    "wifi"
+   ]
+  },
+  {
+   "id": "grp:28677957141857821",
+   "text": "Cho thuê căn hộ 2PN 60m² full nội thất Hòa Xuân – 15tr/tháng  Cho thuê căn hộ 2 phòng ngủ, diện tích 60m² tại đường Thanh Lương 17, Hòa Xuân, Đà Nẵng. Khu dân cư yên tĩnh, 2 phút đi bộ tới gym và công",
+   "traps": [
+    {
+     "code": "gym",
+     "expected_present": false,
+     "type": "near",
+     "cue": ". khu dan cu yen tinh, 2 phut di bo toi gym va cong"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28548362584817278",
+   "text": "🏡 DƯƠNG ĐÌNH NGHỆ – SƠN TRÀ, ĐÀ NẴNG | P202 ✨ Trống sẵn – nhận khách vào ở ngay 🛏️ Nội thất như ảnh 🌤️ Cửa sổ thoáng, nhiều ánh sáng tự nhiên 🌊 Gần biển ❌ Không có bếp  📞 Em Tú Anh – [phone] 👉 Tư vấn",
+   "traps": [
+    {
+     "code": "kitchen",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "anh sang tu nhien 🌊 gan bien ❌ khong co bep  📞 em tu anh – [phone] 👉"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28714150961571772",
+   "text": "✅ Car-accessible alley in Son Tra district (loading/unloading access only; no street parking) Newly ₫35 - 55 ✅ Car-accessible alley in Son Tra district (loading/unloading access only; no street parkin",
+   "traps": [
+    {
+     "code": "parking",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "oading/unloading access only; no street parking) newly ₫35 - 55 ✅ car-ac"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28735144689472399",
+   "text": "🏡 AN THƯỢNG 33 – DA NANG ✨ P201 | 1BR | No balcony — 11M | Available now ⚡ Electricity: 4,000 VND/kWh 💧 Water: 100K/person/month 🛜 Service: 200K/month 🧹 Cleaning 2×/week | Bedsheets 1×/week 🚫 No pets 📞 Contact before viewing:",
+   "traps": [
+    {
+     "code": "balcony",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "n thuong 33 – da nang ✨ p201 | 1br | no balcony — 11m | available now ⚡ "
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "cleaning"
+   ]
+  },
+  {
+   "id": "grp:28735451489441719",
+   "text": "🏡 AVAILABLE NOW – STUDIO APARTMENTS | NGUYEN THIEN KE ₫10,500 - 55 🏡 AVAILABLE NOW – STUDIO APARTMENTS | NGUYEN THIEN KE 📍 Nguyen Thien Ke – right in the city center & close to the beach 🌊 🛍️ Near restaurants, cafés & convenient amenities 🏠 Studio – 3rd & 4th Floor, Rear Units 🔥 ONLY 2 UNITS AVAILABLE NOW ✨ Comfortable living space 🪜 Stairs only – no elevator 💰 ONLY 10,500,000 VND/month 🚫 No pets 🚫 No electric vehicles 🔥 Great price – close to the beach – central location – only 2 units left! 📩 DM NOW for photos & viewing schedule! ------------ ☎️Contact: 📲 Zalo | WhatsApp | Telegram 🔗 Group Telegram: (https://t.me/VT_apartment) 🔗 Group Zalo: https://zalo.me/g/uqpozd817",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "ortable living space 🪜 stairs only – no elevator 💰 only 10,500,000 vnd/mo"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28738938679093000",
+   "text": "✨ 𝐂𝐎𝐌𝐅𝐎𝐑𝐓𝐀𝐁𝐋𝐄 𝐒𝐓𝐔𝐃𝐈𝐎 𝐀𝐏𝐀𝐑𝐓𝐌𝐄𝐍𝐓 | 𝐇𝐀𝐈 𝐂𝐇𝐀𝐔 🏡 📍 𝐋𝐨𝐜𝐚𝐭𝐢𝐨𝐧: Tien Son 8 Street, Hai Chau, Da Nang ✨ 𝐅𝐞𝐚𝐭𝐮𝐫𝐞𝐬: 🛋️ Comfortable & practical studio layout 🌿 Suitable for single tenants or couples 📍 Convenient Hai Chau location 🏙️ Easy access to the city center and surrounding areas 🛍️ Close to restaurants, cafés, shops & daily amenities ⬆️ 4th floor 🚶 Stair access – no elevator 🔑 𝐀𝐯𝐚𝐢𝐥𝐚𝐛𝐥𝐞: Now – move in immediately 💰 𝐑𝐞𝐧𝐭: 6,500,000 VND/month 📞 𝐂𝐨𝐧𝐭𝐚𝐜𝐭 𝐌𝐢𝐬𝐬 𝐓𝐮𝐲𝐞̂𝐧: ✈️ 𝐓𝐞𝐥𝐞𝐠𝐫𝐚𝐦: @daoletuyen_agent",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "enities ⬆ 4th floor 🚶 stair access – no elevator 🔑 𝐀𝐯𝐚𝐢𝐥𝐚𝐛𝐥𝐞: now – move "
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28746946608292207",
+   "text": "🔥 SIÊU PHẨM DUPLEX GIÁ SIÊU TIẾT KIỆM – PHAN THANH, ĐÀ NẴNG 🏡✨ ₫5,500,000 - 55 🔥 SIÊU PHẨM DUPLEX GIÁ SIÊU TIẾT KIỆM – PHAN THANH, ĐÀ NẴNG 🏡✨ 📍 Vị trí: Đường Phan Thanh – khu vực thuận tiện, dễ dàng di chuyển đến các tiện ích xung quanh 🏠 Loại phòng: Duplex mới, thiết kế không gian ấm cúng 👫 Sức chứa: Phù hợp ở 1–2 người 🛗 Đặc biệt: Có thang máy ✨ Phòng mới, sạch đẹp, không gian thoải mái 💰 Giá thuê: Chỉ 5.500.000 VNĐ/tháng 🔥 ⭐ Điểm nổi bật: 🏡 Duplex thiết kế đẹp, ấm cúng 💰 Giá cực kỳ tiết kiệm 🛗 Có thang máy 👫 Phù hợp cho 1–2 người 📍 Vị trí thuận tiện trên đường Phan Thanh ❌ Không nhận pet ❌ Không có máy giặt 📞 Liên hệ: 💬 Zalo / WhatsApp 📲 Telegram: @Nah_NHS",
+   "traps": [
+    {
+     "code": "washing_machine",
+     "expected_present": false,
+     "type": "neg",
+     "cue": " phan thanh ❌ khong nhan pet ❌ khong co may giat 📞 lien he: 💬 zalo / what"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "elevator"
+   ]
+  },
+  {
+   "id": "grp:28759144203739114",
+   "text": "Studio for rent ₫6,500,000 - 55 🔥 STUDIO FOR RENT ON NGO QUYEN – BETWEEN DRAGON BRIDGE & HAN RIVER BRIDGE – NEAR VINCOM – 1KM TO THE BEACH 🔥 📍 Prime Location: Ngo Quyen Street (between Dragon Bridge and Han River Bridge). A popular, safe neighborhood with many expats and locals. 🏢 Property: 4-story building 🛏 Studio Size: 30m², floor 4 💰 Rent: – 6,5 M VND/month 📆 Lease Term: Minimum 3 months 💵 Deposit: 1 month 🗓 Move-in Date: available now ✨ Fully Furnished: King bed (1.8m) Large wardrobe Refrigerator 200L Air conditioner (1.5HP) Kitchenette space (tenant brings own stove/cooker) Shared washing machine 💡 Utilities & Fees: Electricity: 4,000 VND/kWh Water: 60,000 VND/person/month Internet: 50,000 VND/room/month Common service fee: 50,000 VND/room/month NO management fee 🚫 House Rules & Notes: No elevator (stairs only) No receptionist/security guard No pets allowed No smoking Temporary residence registration supported (Dang ky tam tru) 24/7 access (no curfew) 📍 Walking distance to local markets, supermarkets, and Vincom Plaza. Only 1km to the beach. Ideal for expats, digital nomads, and working professionals. 📩 PM or call directly to schedule a viewing. Central locations at this price go fast! Chau (Zalo/WhatsApp):",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "anagement fee 🚫 house rules & notes: no elevator (stairs only) no recepti"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "ac",
+    "kitchen",
+    "security",
+    "washing_machine",
+    "wifi"
+   ]
+  },
+  {
+   "id": "grp:28763362299983971",
+   "text": "🏡 AVAILABLE NOW – 1-BEDROOM APARTMENT | TRAN NHAN TONG 🔥 ₫7,000,000 - 55 🏡 AVAILABLE NOW – 1-BEDROOM APARTMENT | TRAN NHAN TONG 🔥 📍 Tran Nhan Tong – right in the city center, just a few minutes from the beach 🌊 🌿 Quiet & peaceful area 🛍️ Near restaurants, cafés & convenient amenities 🛏️ 1 Bedroom - Room 202-203 🐶 Pet-Friendly (Commitment to ensure hygiene and property in the room) ✨ Fully furnished - There is no kitchen ✨ Suitable for people who don't cook 💰 ONLY 7,000,000 VND/month 📄 Long-term lease – strongly negotiable (Minimum 4 months more) 💳 1-month deposit – 1-month payment 🔥 1 Bedroom – fully furnished – quiet area – close to the beach – great long-term option! 📩 DM NOW for photos & viewing schedule! ------------ ☎️Contact: 📲 Zalo | WhatsApp | Telegram 🔗 Group Telegram: (https://t.me/VT_apartment) 🔗 Group Zalo: https://zalo.me/g/uqpozd817",
+   "traps": [
+    {
+     "code": "kitchen",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "e room) ✨ fully furnished - there is no kitchen ✨ suitable for people wh"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28763424246644443",
+   "text": "🏡 AVAILABLE NOW – 1-BEDROOM APARTMENTS | AN THUONG 11 ₫12,000 - 55 🏡 AVAILABLE NOW – 1-BEDROOM APARTMENTS | AN THUONG 11 📍 An Thuong 11 – right by the beach & city center 🌊 🗺️ https://maps.app.goo.gl/BNPSYN4MsLHuGVh59?g_st=ic 🌿 Quiet area – no construction nearby 🛍️ Near restaurants, cafés & convenient amenities 🚗 Easy access to everywhere 🏠 P301 – 13,000,000 VND/month 🐶 Pet-Friendly (Commitment to ensure hygiene and property in the room) 🌿 Front-facing view 🏠 P302 – 12,000,000 VND/month 🌿 Rear-facing view ✨ Fully furnished 🪜 Stairs only – no elevator 🔥 2 units available – fully furnished – quiet – right by the beach! 📩 DM NOW for photos & viewing schedule! ------------ ☎️Contact: 📲 Zalo | WhatsApp | Telegram 🔗 Group Telegram: (https://t.me/VT_apartment) 🔗 Group Zalo: https://zalo.me/g/uqpozd817",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "ew ✨ fully furnished 🪜 stairs only – no elevator 🔥 2 units available – fu"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28740305672289634",
+   "text": "🏡✨ 4-BEDROOM HOUSE FOR RENT ₫55 - 50506 🏡✨ 4-BEDROOM HOUSE FOR RENT – TRAN VAN THANH, DA NANG ✨🏡 💰 Rental Price: • 55,000,000 VND / month 📍 Location: Tran Van Thanh Street, Da Nang 🚗 Car access directly to the house, but no private parking space 🏠 Property Details: 📐 Land area: 60m² 📏 Frontage: 6m 🏢 Private house 🛏 4 bedrooms 🚿 4 ensuite bathrooms 🛋 Comfortable living space 🧳 Fully furnished – move-in ready ✨ Highlights: 🚗 Easy car access directly to the property 🏡 All bedrooms have private bathrooms 🌿 Comfortable and convenient living environment 🇨🇳 Chinese tenants are welcome 🏡 Suitable for families, professionals, or short-term tenants 📄 Lease Terms: 📅 Contract: 3–6 months 🔒 Deposit: 2 months 💳 Payment: Every 3 months 📞 Contact Information: 📱 Zalo / WhatsApp: 📧 Email: danang4homes@gmail.com 🌐 Website: www.danang.homes 🔍 More listings: 👉 danangMLS.com ✨ Contact now for more details, photos, or to arrange a viewing!",
+   "traps": [
+    {
+     "code": "parking",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "s directly to the house, but no private parking space 🏠 property details"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28742193412100860",
+   "text": "🏡 HOUSE FOR RENT – TRAN VAN THANH AREA, NEAR FURAMA & MY KHE BEACH 📍 Location: Near Furama Resort, approximately 200m from My Khe Beach 📐 Land size: 60m² | Frontage: 6m 🛏️ 4 bedrooms – each with a private en-suite bathroom 🚗 Car-accessible all the way to the house, but no car parking at the property 🌏 Chinese tenants are welcome 💰 Rent: 55 million VND/month 🔑 Deposit: 2 months 💳 Payment: Every 3 months 📄 Lease term: 3–6 months 📞 Contact: (Zalo / WhatsApp)",
+   "traps": [
+    {
+     "code": "parking",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "ssible all the way to the house, but no car parking at the property 🌏 chi"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28768294736157394",
+   "text": "🏡 COMING SOON – STUDIO P403 | PHAN HUY THUC, SON TRA 🔥 ₫7,500,000 - 55 🏡 COMING SOON – STUDIO P403 | PHAN HUY THUC, SON TRA 🔥 📅 Available from October 14 📍 Phan Huy Thuc, Son Tra 🌿 Spacious, airy balcony ✨ Fully furnished with quality interiors 🤎 Quiet & peaceful area ☕ Spacious café on the ground floor 🏠 P403 – Studio 🪜 Stairs only – no elevator 💰 ONLY 7,500,000 VND/month 📄 Minimum 3-month lease 💳 1-month deposit – 1-month payment 🚫🐶 No pets allowed 🚫🛵 No electric vehicles 🔥 Bright & airy studio – quality furnishings – cozy café downstairs! 📩 DM now for photos & viewing schedule! ------------ ☎️Contact: 📲 Zalo | WhatsApp | Telegram 🔗 Group Telegram: (https://t.me/VT_apartment) 🔗 Group Zalo: https://zalo.me/g/uqpozd817",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "loor 🏠 p403 – studio 🪜 stairs only – no elevator 💰 only 7,500,000 vnd/mon"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony"
+   ]
+  },
+  {
+   "id": "grp:28768819866104881",
+   "text": "Fusion resort & villa for rent 2br/ 3400$ ₫3,400 - 55 ❌❌❌VILLA 2 PHÒNG NGỦ FUSION ĐÀ NẴNG CHO THUÊ – KHÔNG GIAN NGHỈ DƯỠNG ĐẲNG CẤP 🌊 ✨ Diện tích rộng trên 300 m² | Hồ bơi riêng | Khu vườn xanh mát ✨ Không gian bếp & phòng khách rộng rãi, tràn ngập ánh sáng tự nhiên, nội thất tinh tế và đầy đủ tiện nghi 🌴 Tận hưởng kỳ nghỉ trọn vẹn với: 🏊 Free hồ bơi siêu rộng | 🎾 Sân tennis | 🧸 Khu vui chơi trẻ em 🌊 Chỉ 1 phút đi bộ ra bãi biển riêng của resort 📍 15 phút đến phố cổ Hội An | 20 phút đến trung tâm Đà Nẵng, biển Mỹ Khê và sân bay Địa chỉ: Fusion Resort & Villas Da Nang, đường Trường Sa, phường Ngũ Hành Sơn, Đà Nẵng 💰 Giá thuê 34000$ —— ❌❌❌VILLA 2 BEDROOM FUSION DA NANG FOR RENT – CLASSY RESORT SPACE 🌊 ✨ Large area over 300 m² | Private swimming pool | Green garden ✨ Spacious kitchen & living room space, full of natural light, exquisite interior and full facilities 🌴 Enjoy a full vacation with: 🏊 Free super large swimming pool | 🎾 Tennis court | 🧸 Children's play area 🌊 Just 1 minute walk to the resort's private beach 📍 15 minutes to Hoi An ancient town | 20 minutes to Da Nang center, My Khe beach and airport Address: Fusion Resort & Villas Da Nang, Truong Sa Street, Ngu Hanh Son Ward, Da Nang 💰 Rental price 34000$ Contact",
+   "traps": [
+    {
+     "code": "kitchen",
+     "expected_present": true,
+     "type": "false_neg_cue:khong gian bep=kitchen space",
+     "cue": " rieng | khu vuon xanh mat ✨ khong gian bep & phong khach rong rai, "
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "garden",
+    "pool"
+   ]
+  },
+  {
+   "id": "grp:28769142822739252",
+   "text": "1 phòng ngủ 1 phòng tắm Căn hộ/Chung cư cao cấp ₫9,500,000 🏠1 Bedroom Apartment Street: Pham Huu Kinh street, My An - High floor - Brand new 100% Apartment - Large size 40 sqm, full furnished - Modern style furniture - Near the river and quiet 📆Available now 🛍Price: 9,5 mil 📝Note: No pet, no elevator 📞 (Zalo,WhatsApp) 💬Telegram: @Trucnguyenne",
+   "traps": [
+    {
+     "code": "elevator",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "e now 🛍price: 9,5 mil 📝note: no pet, no elevator 📞 (zalo,whatsapp) 💬teleg"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "DanangHomesRentals:14322591943234685",
+   "text": "🏝 1BR apartments – Le Huu Trac, Phuoc My, Son Tra\n💸 12 mil/month (without bathtub) | 13.5 mil/month (with bathtub) | Fully furnished\n✨ Balcony with natural light\n🛁 Bathtub available in selected units\n\n📍 Next to An Thuong area (My An)\n🚶 10 mins walk to My Khe Beach\n🌿 Quiet & secure area with many nearby amenities\n\n⚡ Electricity: 4,000 VND/kWh\n💧 Water: 100,000 VND/person/month\n🧾 Service fee: 200,000 VND/month\n🧹 Room cleaning: 2 times/month\n🛏 Bed linen change: once/week\n\n🗓 Available now\n\n📲 Zalo/WhatsApp: 0xxxxxxxxx | Telegram: @DanangHomes",
+   "traps": [
+    {
+     "code": "bathtub",
+     "expected_present": false,
+     "type": "with_or_without",
+     "cue": "uoc my, son tra 💸 12 mil/month (without bathtub) | 13.5 mil/month (with "
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony",
+    "cleaning"
+   ]
+  },
+  {
+   "id": "rentapartmentDaNang:14329479378412741",
+   "text": "🔝 MODERN 1-BEDROOM APARTMENT – ANDY APARTMENT, SUN COSMO RESIDENCE\n📍 Location: Andy Apartment (Sun Cosmo Residence area), Tran Thi Ly Bridge area, Ngu Hanh Son District, Da Nang\n🛏️ Type: 1 Bedroom (2nd Floor)\n✨ Feature: No balcony, but flooded with abundant natural light & large windows\n🛋️ Interior: Fully furnished with high-end, luxury modern interior\n🧹 Service: Free weekly room cleaning included (1 time/week)\n🍳 Amenities: Fully equipped kitchen, AC, refrigerator, washing machine, elevator, 24/7 security\n💰 Rent: 18,500,000 VND/month\n📅 Status: Available October 7 (Accepting viewings & early booking now)\n—————\n📲 WhatsApp: 0xxxxxxxxx \n| Telegram: @haunii_apartment\n🔗 More options: https://t.me/rentapartmentDaNang",
+   "traps": [
+    {
+     "code": "balcony",
+     "expected_present": false,
+     "type": "neg",
+     "cue": "pe: 1 bedroom (2nd floor) ✨ feature: no balcony, but flooded with abunda"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "ac",
+    "cleaning",
+    "elevator",
+    "kitchen",
+    "security",
+    "washing_machine"
+   ]
+  },
+  {
+   "id": "grp:28688475027472699",
+   "text": "🔥 2-BEDROOM OCEAN-VIEW APARTMENT AT MIA PLAZA – NGO THI NHAM STREET, HOA KHANH 🔥\n₫15 - 55\n\n🔥 2-BEDROOM OCEAN-VIEW APARTMENT AT MIA PLAZA – NGO THI NHAM STREET, HOA KHANH 🔥\n 📍 Location: Ngo Thi Nham Street, Hoa Khanh Area (Mia Plaza building, 15th floor with a direct ocean view, exceptionally airy and scenic; available now for immediate move-in)\n Generous area of 68m², featuring a well-designed 2-bedroom, 2-bathroom layout with a convenient loggia.\n Equipped with 3 modern air conditioners.\n Premium building amenities: Features a stunning rooftop swimming pool.\n 💰 Rent: 14,000,000 - 17,000,000 VND/month (Excluding management fee; Payment terms: 2-month security deposit, 3-month advance payment)\n 📲 Contact: Zalo/WhatsApp 0xxxxxxxxx | Telegram @beprynee",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "ac",
+    "balcony",
+    "pool",
+    "rooftop_terrace"
+   ]
+  },
+  {
+   "id": "grp:28670304675956401",
+   "text": "⛳️ 4-BEDROOM VILLA FOR RENT – THE DUNE RESIDENCES, DA NANG\nThe Dune Residences is an ultra-exclusive gated collection of just 15 villas, nestled within the lush greens of BRG Danang Golf Resort.\n\n \n\n📐 Land Area: 623 m²\n\n📐 Living Area: ~377 m²\n\n🛏 4 Bedrooms – Spacious, thoughtfully designed living space\n\n🛋 Fully furnished with premium, modern interiors\n\n🏊 Private swimming pool included\n\n⛳️ Overlooking the golf course | Serene, private & green surroundings\n\n🏖 Steps to the beach – easy walk to Da Nang coastline\n\n \n\nIdeal for golfers, business professionals, expatriates, or families seeking a prestigious, private, and distinctive lifestyle in Da Nang.\n\n \n\n \n\n \n\n💰 Rental Terms\n\n \n\n- Price: 3700 USD / month – Direct from owner\n\n- ✅ FREE high-speed internet & management fees\n\n- ✅ Security deposit: 2 months’ rent\n\n- ✅ Payment terms: Every 3–6 months\n\n \n\n📲 Contact to View\n\n \n\nZalo / WhatsApp: 0xxxxxxxxx\n\n \n\n \n\nFOR RENT ⛳️ THE DUNE RESIDENCES – DA NANG\n\nExclusive 4-bedroom villa in limited 15-unit golf community\n\n✅ 623m² land | 377m² living area\n\n✅ Private pool | Premium furnished | Steps to beach\n\n✅ BRG Golf Resort frontage | Ultimate privacy & greenery\n\n \n\n💰 $3700 USD/month – Direct owner\n\n✅ Internet + management fees included\n\n✅ Deposit: 2 months | Payment: 3–6 months\n\n \n\n📞 Zalo / WhatsApp 0xxxxxxxxx",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "pool",
+    "wifi"
+   ]
+  },
+  {
+   "id": "grp:28654680967518772",
+   "text": "🔥 CHO THUÊ NHÀ 3 TẤM – 4 TẦNG MẶT TIỀN HAI BÀ TRƯNG, HỘI AN\n🏡 7 phòng ngủ + 1 gian thờ + 1 bếp, nhà rộng đẹp, sân trước đậu ô tô thoải mái. \n📍 Mặt tiền Hai Bà Trưng – đường 13,5m, vị trí kinh doanh cực sầm uất. \n🚗 Chỉ 1 phút vào Phố cổ – 5 phút ra biển An \n✨ Xung quanh nhà hàng, spa, villa, khách san, thẩm mỹ viện cao cấp , ngân hàng. \n💼 Thích hợp villa/homestay, lưu trú, nhà hàng, café, spa, văn phòng, showroom, shop…\n📐 Đất 127,83m² | Ngang 6m, nở hậu 6,9m | Tổng sàn332,4 m2 \n💰 Giá thuê liên hệ trực tiếp\n\n📞 0xxxxxxxxx\n\nP/s - cho thuê lâu dài , thanh toán 1 năm , cọc 3 tháng .\n\n🔥 4-STORY PRIME FRONTAGE PROPERTY FOR RENT – HAI BA TRUNG ST, HOI AN 🔥\n(Strategic Location – Perfect for Commercial & Accommodation Businesses)\n✨ Property Details & Layout\nLand Area: 127.8 sq m (6m frontage, widening to 6.9m at the rear)\n• Total Floor Area: 332.4 sq m (Spacious 4-story building)\n• Layout: 7 Bedrooms + 1 Altar room + 1 Kitchen + Large front yard with comfortable car parking\n📍 Prime Location Advantages\n• Located directly on Hai Ba Trung Street (13.5m wide road)—a bustling high-traffic commercial corridor.\n🚗Unbeatable connectivity: 1 minute to Hoi An Ancient Town | 5 minutes to An Bang Beach.\n💫Surrounded by high-end restaurants, spas, villas, boutique hotels, beauty clinics, and banks.\n🎯 Ideal For: Villa/Homestay, boutique hotel, restaurant, cafe, spa, office, showroom, or retail shop.\n📝 Lease Terms\nLong-term contract\n❗️ Payment: 1 year in advance\n❗️Security deposit: 3 months\n💰 Rental Price: Contact directly for pricing\n📞 CONTACT NOW:\nHotline / Zalo: 0xxxxxxxxx",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "garden",
+    "kitchen",
+    "parking",
+    "spa_sauna"
+   ]
+  },
+  {
+   "id": "grp:28638359932484209",
+   "text": "Villa for rent! 80milion/1 month\n₫80 - 55\n\n❌❌Cho thuê Villa hồ bơi 6 phòng ngủ – gần Vincom Sơn Trà\n• Diện tích: 200m²\n• Villa 6 phòng ngủ, tất cả phòng đều có WC khép kín\n• Hồ bơi riêng , bàn bida , full nội thất\n• Không gian rộng rãi, tiện nghi\n• Thanh toán: 3 tháng/lần, cọc 2 tháng\n• Giá thuê: 80 Triệu / Tháng\n_____\n☎️ LH : 0xxxxxxxxx Phương\n❌❌ 6-Bedroom Pool Villa for Rent – ​​Near Vincom Son Tra\n• Area: 200m²\n• 6 bedrooms, all with en-suite bathrooms\n• Private pool, billiard table, fully furnished\n• Spacious and well-appointed living space\n• Payment terms: Every 3 months; 2-month security deposit\n• Rental price: 80 million VND/month\n_____\n☎️ Contact:0xxxxxxxxx ( zalo/whatapp/ tele)",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "pool"
+   ]
+  },
+  {
+   "id": "grp:28628015713518631",
+   "text": "1-BEDROOM APARTMENT FOR RENT AT FPT PLAZA 3 – FULLY FURNISHED – 12 MILLION VND\nContact: 0xxxxxxxxx\n📍 Address: Hoang Minh Thang Street, Ngu Hanh Son District, Da Nang\n\n*   Apartment features 1 bedrooms and 1 bathrooms; airy layout with a balcony\n*   Fully furnished (including a microwave)—100% move-in ready; just bring your suitcase\n*   Rental price: 12 million VND/month\n*   New condition, no mold issues, high-speed internet included\n*   Contract term: 6 months\n*   Security deposit: 1 month's rent\n*   Payment schedule: Every 3 months\n\nIf interested, please contact 0xxxxxxxxx (Zalo/WhatsApp/ telegram) to view the apartment and finalize the deposit.",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony",
+    "wifi"
+   ]
+  },
+  {
+   "id": "grp:28628005843519618",
+   "text": "Cho thuê căn hộ Mia 13triệu\n₫13,000 - 55\n\n🏡 2-Bedroom Apartment for Rent – ​​2 Bathrooms | MIA PLAZA, DA NANG\n\n✨ 2-bedroom, 2-bathroom apartment; ideal for families, professionals, or long-term tenants.\n\n📍 Convenient location:\n🌊 Just ~500m from the beach\n🛒 Close to local markets, schools, and Mega Market\n📍 Easy access to the city center with many nearby amenities\n🏊 Rooftop infinity pool – perfect for relaxing and enjoying the view\n\n💰 Rent: 13 million VND/month\n📕 Contract: 12 months\n💵 Payment: 3 months in advance + 1-month security deposit\n⚠️ Rent excludes management fees, electricity, water, and Wi-Fi\n🚫 No pets allowed\n\n📲 Zalo/WhatsApp: 0xxxxxxxxx\n\n🏡 Căn hộ 2 phòng ngủ cho thuê – 2 phòng tắm | MIA PLAZA, DA NANG\n\n✨ Căn hộ 2 phòng ngủ, 2 phòng tắm, lý tưởng cho gia đình, chuyên gia hoặc người thuê dài hạn.\n\n📍 Vị trí thuận tiện:\n🌊 Chỉ cách bãi biển khoảng 500m\n🛒 Gần các chợ địa phương, trường học và Mega Market\n📍 Dễ dàng tiếp cận trung tâm thành phố với nhiều tiện ích gần đó\n🏊 Hồ bơi vô cực trên mái – lý tưởng để thư giãn và tận hưởng tầm nhìn\n\n💰 Thuê: 13 triệu VND/tháng\n📕 Hợp đồng: 12 tháng\n💵 Thanh toán: 3 tháng trước – 1 tháng cọc\n⚠️ Thuê không bao gồm phí quản lý, điện, nước hoặc Wi-Fi\n🚫 Không nuôi thú cưng\n\n📲 Zalo/WhatsApp: 0xxxxxxxxx",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "pool",
+    "rooftop_terrace",
+    "wifi"
+   ]
+  },
+  {
+   "id": "grp:28615195281467341",
+   "text": "I have an apartment for rent. This unit is 70 square meters, with a very high and spacious ceiling, and a large, open balcony.\n\nWhat’s special about this place is that you don’t need to pay a security deposit. You only need to put down a 1.5 million VND deposit, which will be used to cover the electricity bill at the end of the month. \nMy whatapp 0xxxxxxxxx\nOne apartment 9.500.000\n\nAdress: 150 Lê Như Hổ, Ngũ Hành Sơn, Đà Nẵng 550000",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "balcony"
+   ]
+  },
+  {
+   "id": "grp:28592726050380931",
+   "text": "🌊 Brand-new, high-end 1-bedroom apartment in Thanh Khe – near Nguyen Tat Thanh Beach\n------------\n\n🚩 Location: Dung Si Thanh Khe Street, Thanh Khe\n📍 1 bedroom\n🔎 Area: 45m²\n🎯 Close to the beach; airy and cool atmosphere year-round with sea and mountain view\n👉 Fully furnished\n💰 1-month security deposit required.\n💸💸 PRICE: 7,000,000 VND\n\n \n\n**UNITS ARE SELLING FAST! CONTACT NOW TO RESERVE YOUR PLACE**\n\n📞 **Contact Information:**\n* **Name:** Mr. Vi\n* **Directly through Facebook or Zalo / WhatsApp / Telegram:** 0xxxxxxxxx",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28590187590634777",
+   "text": "🏡✨ 4-STORY HOUSE FOR RENT – NEAR NGUYEN TAT THANH BEACH ✨🏡\n💰 Rental Price:\n• 30,000,000 VND / month\n\n📍 Location: Near Nguyen Tat Thanh Beach, Da Nang\n🌊 Convenient location close to the beach\n🚗 5.5m-wide road\n\n🏠 Property Details:\n📐 Land area: 85m²\n🧭 Northeast-facing\n🏢 4-story house\n🚗 Private car garage\n🛏 4 bedrooms\n🚿 4 bathrooms\n🛋 Fully furnished – move-in ready\n\n✨ Highlights:\n🌿 Spacious and functional 4-story layout\n🌊 Near Nguyen Tat Thanh Beach\n🚗 Private garage for convenient parking\n🏡 Suitable for families, professionals, or long-term tenants\n🧳 Fully furnished and ready to move in\n\n📄 Lease Terms:\n📅 Long-term contract preferred\n💳 Payment: Every 3–6 months\n🔒 Security deposit: 2 months' rent\n\n📅 Availability:\n🗓 Please contact for availability and viewing schedule\n\n📞 Contact Information:\n📱 Zalo / WhatsApp: 0xxxxxxxxx\n📧 Email: danang4homes@gmail.com\n🌐 Website: www.danang.homes\n\n🔍 More listings:\n👉 danangMLS.com\n\n✨ Contact now for more details, photos, or to arrange a viewing!",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "parking"
+   ]
+  },
+  {
+   "id": "grp:28566811786305691",
+   "text": "🔥 MẶT BẰNG CỰC HIẾM – TRUNG TÂM PHỐ CỔ HỘI AN 🔥\n📍 Tuyến phố khách du lịch tấp nập cả ngày\n\n📐 Gần 216 m2 ( 8m*27m) \n\n💰 Giá thuê: 280 tr / tháng \n☘️Có thể share phân nữa ạ ! \n💎 Căn duy nhất đang cho thuê trên tuyến phố này! Vị trí cực đẹp, hiệu quả kinh doanh cao, phù hợp: \n🌱Nhà hàng \n\n🌱Quán bar/ pub\n\n🌱Cafe Tây \n\n🌱Shop vải / shop giày da túi xách .\n\n🌱Minimart \n 🎁 Hàng lưu niệm & nhiều mô hình dịch vụ khác. \n🔥 Mặt bằng đẹp có thể tìm, nhưng vị trí tạo giá trị kinh doanh như thế này thì cực hiếm! \n✨Ký hợp đồng lâu dài - cọc 2 tháng - thanh toán 2 năm \n☎️ HOTLINE: 0xxxxxxxxx\n\n🌿Anh chị quan tâm liên hệ em xem mặt bằng ạ!\n\n🔥RARE PREMISES FOR LEASE – HEART OF HOI AN ANCIENT TOWN🔥\n 📌Location: Prime tourist street with vibrant foot traffic all day and night\n 📐Area: Approx. 216 m² (8m × 27m wide frontage)\n 💰Rental Price: 280 million VND / month (Option to split and sublease half the space)\n ✨Availability: The ONLY available property for lease on this street!\n💫Exceptional location with maximum business exposure, perfectly suited for:\n 👉Fine Dining Restaurants\n 👉 Bars / Pubs\n 👉 Western-style Cafes\n 👉Tailor Shops / Leather Goods & Handbag Boutiques\n 👉Mini-marts & Convenience Stores\n Souvenir Shops & Premium Retail Services\n💠A spacious layout is easy to find, but a location that generates this level of business value is exceptionally rare.\n 💫Lease Terms: Long-term contract | 2-month security deposit | 2-year payment terms\n☎️HOTLINE: (0xxxxxxxxx, WhatsApp . \n🌿Contact us today to schedule a viewing and secure this prime spot!\n\n#ChoThueMatBangHoiAn\n#ChoThueNhaPhoCoHoiAn\n#ChoThueMatBangPhoCoHoiAn\n#ChoThueMatBangĐepHoiAn\n#ChoThueMatBangKinhDoanhHoiAn\n#NhaHangHoiAn #BarHoiAn #SpaHoiAn",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28530954986558038",
+   "text": "🏡 FULLY FURNISHED 2-BEDROOM APARTMENT FOR RENT – MIA PLAZA\n✨ 2 bedrooms, 2 bathrooms, fully furnished\n\n✨ High floor, airy, and filled with natural light\n\n✨ Brand new, clean, and beautiful; ready for immediate move-in\n\n✨ Mia Plaza – 61 Ngo Thi Nham, Lien Chieu\n\n✨ Close to the beach, supermarkets, markets, cafes, restaurants, and various local amenities\n\n💰 Rent: 13 million VND/month\n\n1-month security deposit\n\nPayment: Quarterly (every 3 months)\n\nLease term: 6–12 months\n\n📲 Photos and videos available; viewings can be arranged.\n\nZalo: 0xxxxxxxxx (Trinh)\n\n🍏🍏🍏🍏🍏🍏\n\n🏡 Сдается полностью меблированная квартира с 2 спальнями — MIA PLAZA\n\n✨ 2 спальни, 2 ванные комнаты, полная меблировка\n\n✨ Высокий этаж, отличная вентиляция и много естественного света\n\n✨ Совершенно новая, чистая и красивая квартира; готова к заселению\n\n✨ Mia Plaza — ул. Нго Тхи Ням (Ngo Thi Nham), 61, район Льентьеу (Lien Chieu)\n\n✨ Рядом с пляжем, супермаркетами, рынками, кафе, ресторанами и всей необходимой инфраструктурой\n\n💰 Аренда: 13 млн донгов/мес.\n\nДепозит: за 1 месяц\n\nОплата: поквартально (каждые 3 месяца)\n\nСрок аренды: 6–12 месяцев\n\n📲 Доступны фото и видео; возможна организация просмотра.\n\nZalo: 0xxxxxxxxx (Trinh)",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  },
+  {
+   "id": "grp:28513745748278962",
+   "text": "🛏️ Property: Brand-New 2-Bedroom Penthouse Apartment (75m²)\n📍 Location: Da Man 14 St, My An, Da Nang (City center, near the beach, super peaceful)\n✨ Highlights: Brand-new building near the river, cool & airy atmosphere, swimming pool, gym, 2 private bedrooms, full luxury furnishings\n🔑 Status: Available NOW (1-month security deposit)\n💰 Rent: 16,000,000 VND/month\n📞 Contact directly: 0xxxxxxxxx (Zalo/WA) | Tele: @HiSpring12 📢 Group: https://t.me/c/0xxxxxxxxx/1\n📲 Check out the location and other apartments in the app: @renthomeappbot",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "gym",
+    "pool"
+   ]
+  },
+  {
+   "id": "grp:28496339243352946",
+   "text": "🔝 1-bedroom apartment at 03 Nguyen Thong\n🛏️ Spacious 45m² layout with a separate bedroom\n💯 Fully furnished\n🪟 Large windows; located on the 2nd floor—private and quiet\n🥳 Private washing machine included – No children or pets allowed\n💵 1-month security deposit; monthly rent payment\n💰 Rent: 10.000.000 VND/month\nElectricity: 4.500 VND/kWh\nWater: 100,000 VND/person\n📣 Direct rental from owner: 📲 Zalo: 0xxxxxxxxx\n- [ ] 📱 WhatsApp: 0xxxxxxxxx",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "washing_machine"
+   ]
+  },
+  {
+   "id": "grp:28729778283342373",
+   "text": "🔥🌴 PREMIUM 1-BEDROOM APARTMENT | MY AN AREA – WALK TO MY KHE BEACH 🌊 📍 An Thuong 31 Street – Da Nang's most vibrant expat neighborhood 🏡 60m² | 🛏️ 1 Bedroom ✨ Premium modern interior ☀️ Bright, spacious, and airy 🌊 Just a short walk to My Khe Beach 🧺 Private washer & dryer 🧹 Weekly cleaning included 📶 High-speed internet ☕ Surrounded by cafés, restaurants, supermarkets, and everyday conveniences 💰 20,000,000 - 22,000,000 VND/month 🔒 Security Deposit: 1 Month 💳 Payment: Monthly ✅ Available 10th Oct | Viewing ready ✨ 📞 Contact me now for viewing: Zalo / WhatsApp / Telegram: (PT) Telegram: @PTproperty",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "cleaning",
+    "dryer",
+    "washing_machine",
+    "wifi"
+   ]
+  },
+  {
+   "id": "grp:28739967628990105",
+   "text": "🌇PREMIUM 1-BEDROOM APARTMENT | MY AN AREA – 60SQM UNIT 🏙️ 📍 An Thuong 31 Street – Da Nang's most vibrant expat neighborhood 🏡 60m² | 🛏️ 1 Bedroom ✨ Premium modern interior ☀️ Bright, spacious, and airy 🌊 Just a short walk to My Khe Beach 🧺 Private washer & dryer 🧹 Weekly cleaning included 📶 High-speed internet ☕ Surrounded by cafés, restaurants, supermarkets, and everyday conveniences 💰 20,000,000 - 22,000,000 VND/month 🔒 Security Deposit: 1 Month 💳 Payment: Monthly ✅ Available 10th Oct | Viewing ready ✨ 📞 Contact me now for viewing: Zalo / WhatsApp / Telegram: Telegram: @nhankuu04",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "cleaning",
+    "dryer",
+    "washing_machine",
+    "wifi"
+   ]
+  },
+  {
+   "id": "grp:28754774847509383",
+   "text": "🏡 1-BEDROOM APARTMENT ON LE QUANG DAO – WITH POOL & GYM ✨ 📍 Le Quang Dao – Da Nang 🛏️ 1 bedroom – fully furnished 🪟 Large windows, plenty of natural light 🧺 Private washing machine 🏊 Swimming pool 🏋️ Gym 🛗 Elevator 💰 11,500,000 VND/month 🔐 1-month security deposit ✨ Available now – view and move in immediately! 📇 Contact to view the property and get a list of available apartments: 📱 Zalo/WhatsApp: – Van 📲 Telegram: @sara_apartment",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "elevator",
+    "gym",
+    "pool",
+    "washing_machine"
+   ]
+  },
+  {
+   "id": "grp:28768993522754182",
+   "text": "🔥 FOR RENT: MIA CENTRAL POINT APARTMENT – NGÔ THÌ NHẬM, DA NANG 📍 Location: MIA Central Point, Ngo Thi Nham Street 📐 Size: 67m² | 2 Bedrooms | Fully furnished as shown in the photos 💰 Rental Price: VND 15 million/month * Lease term: 6–12 months * Payment: 3–6 months in advance * Security deposit: 1 month’s rent ⚠️ Management fee of VND 14,000/m², cleaning, electricity, water, and other expenses are excluded. 🐶 Pets are not allowed. 📞 Contact to arrange a viewing: Quang Tri –",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "cleaning"
+   ]
+  },
+  {
+   "id": "grp:28776312038688997",
+   "text": "3-Story House for Rent in Nam Viet A Area - Area: 70 m² - Features: 4 bedrooms, 5 bathrooms, fully furnished, rooftop BBQ area - Fully furnished, including living room air conditioning - Price: 45 million VND/month; payment every 3 months, 2-month security deposit ☎️ Zalo/WhatsApp:",
+   "traps": [
+    {
+     "code": "security",
+     "expected_present": false,
+     "type": "security_deposit",
+     "cue": "security deposit"
+    }
+   ],
+   "other_codes_auto_positive_unverified": [
+    "ac",
+    "bbq",
+    "rooftop_terrace"
+   ]
+  },
+  {
+   "id": "grp:28747288001591401",
+   "text": "✅CHO THU.E NHÀ 3 tầng 3 mê, xây mới 100%, Full nội thất, MT Đường 7m5 THANH LƯƠNG 31, sát Khu Biệt Thự Ven Sông NGUYỄN ĐÌNH THI, Hoà Xuân, Đà Nẵng GI.Á CHO THU.E: 30 triệu/tháng Thanh toán 6th - 12th, cọc 2th, HĐ lâu dài Có nhận khácch nước ngoài - Nhà mới 100%, mẫu nhà mới Năm 2026 - Full nội thất cao cấp mới 100% y hình - Cách phòng Gym lớn đúng 5m - Đường: 7m5 (vỉa hè: 4m) - Diện tích đất: 100m² (5m x 20m) vuông đẹp - Diện tích sử dụng: 224m² (3 tầng 3 mê) - Hướng: Đông Bắc - Công năng: 3 phòng ngủ (có phòng ngủ tầng trệt, có không gian nhỏ Chill đọc sách trong phòng), 3 wc, phòng thờ, phòng shc & học tập, phòng giặt phơi, 2 giếng trời, ban công, sân thượng Chill & BBQ, sân Ô tới lh: ( zalo/ whatsapp)",
+   "traps": [
+    {
+     "code": "gym",
+     "expected_present": false,
+     "type": "near",
+     "cue": "cach phong gym lon"
+    }
+   ],
+   "other_codes_auto_positive_unverified": []
+  }
+ ]
+}

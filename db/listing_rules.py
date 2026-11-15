@@ -1154,6 +1154,105 @@ def clean_listing_text_list(field, value):
     return cleaned
 
 
+# ----------------------------------------------------------------------------- PARSEA: amenities read from the post
+# amenities_auto = codes in `amenities` that the machine read from the post and the broker has not touched;
+# amenities_rejected = codes the machine read and the broker removed.  Both are internal (not editable, not sent
+# to renters).  Bot and web both reach these through parse_listing / update_listing_field.
+
+def auto_amenities(text):
+    """Catalog amenity codes the post states, unique, in order of first appearance. Pure: no DB, clock or AI."""
+    if not isinstance(text, str) or not text.strip():
+        return []
+    from db import rawdesc
+    return rawdesc.machine_amenity_codes(text)
+
+
+def _code_list(value):
+    return [v for v in (value or []) if isinstance(v, str)]
+
+
+def merge_auto_amenities(old_parsed, new_auto):
+    """Fold a fresh machine read into a listing that may already carry broker choices.
+
+    Keeps what the broker added, never re-adds what the broker removed, replaces the machine part.
+    """
+    old = old_parsed or {}
+    old_auto = {c.casefold() for c in _code_list(old.get("amenities_auto"))}
+    rejected = _code_list(old.get("amenities_rejected"))
+    blocked = {c.casefold() for c in rejected}
+    manual = [c for c in _code_list(old.get("amenities")) if c.casefold() not in old_auto]
+    have = {c.casefold() for c in manual}
+    auto = []
+    for code in _code_list(new_auto):
+        key = code.casefold()
+        if key in blocked or key in have:
+            continue
+        have.add(key)
+        auto.append(code)
+    return {"amenities": manual + auto, "amenities_auto": auto, "amenities_rejected": rejected}
+
+
+def apply_amenity_edit(parsed, new_amenities):
+    """Update the internal marks when a broker sets the amenity list (single writer: update_listing_field).
+
+    A removed machine-read item moves to amenities_rejected; items the broker adds carry no auto mark;
+    re-adding a removed item clears its rejected mark. Mutates and returns ``parsed``.
+    """
+    new_keys = {c.casefold() for c in _code_list(new_amenities)}
+    auto = _code_list(parsed.get("amenities_auto"))
+    rejected = _code_list(parsed.get("amenities_rejected"))
+    kept = [c for c in auto if c.casefold() in new_keys]
+    rejected = [c for c in rejected if c.casefold() not in new_keys]
+    for c in auto:
+        if c.casefold() not in new_keys and c.casefold() not in {r.casefold() for r in rejected}:
+            rejected.append(c)
+    for key, items in (("amenities_auto", kept), ("amenities_rejected", rejected)):
+        if items:
+            parsed[key] = items
+        else:
+            parsed.pop(key, None)
+    return parsed
+
+
+def apply_reread_amenities(listing_id, new_auto):
+    """Write a fresh machine read of more text (supplement reply, repost) into an existing listing.
+
+    Adds the new machine-read items through merge_auto_amenities (broker choices and removals are kept)
+    and never drops an earlier machine-read item, because the new text may be only part of the post.
+    Returns True when the listing changed.
+    """
+    new_auto = _code_list(new_auto)
+    if not new_auto:
+        return False
+    listing = db.get_listing(listing_id)
+    if not listing:
+        return False
+    parsed = dict(listing.get("parsed") or {})
+    old_auto = _code_list(parsed.get("amenities_auto"))
+    merged = merge_auto_amenities(parsed, old_auto + [c for c in new_auto if c not in old_auto])
+    changed = False
+    for key, items in merged.items():
+        if items != (parsed.get(key) or []):
+            changed = True
+        if items:
+            parsed[key] = items
+        else:
+            parsed.pop(key, None)
+    if changed:
+        db.update_listing(listing_id, parsed=parsed)
+    return changed
+
+
+def auto_amenities_notice(fields):
+    """One Vietnamese sentence telling the broker which amenities were read from the post (empty if none)."""
+    from listings import listing_codes
+    codes = _code_list((fields or {}).get("amenities_auto"))
+    if not codes:
+        return ""
+    names = ", ".join(str(listing_codes.label("amenities", c, "vi")).lower() for c in codes)
+    return f"Em tự đọc từ bài và điền tiện ích: {names}. Mục nào không đúng thì gỡ ở Sửa › Tiện ích."
+
+
 def highlight_repeats_field(text):
     """Return the canonical field repeated by a typed highlight, if any."""
     return _highlight_repeats_field(str(text or ""))

@@ -545,6 +545,9 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
             _log_field_edit(conn, listing_id, field, parsed.get(field),
                             value, changed_by, now)
             parsed[field] = value
+            if field == "amenities":
+                from db.listing_rules import apply_amenity_edit   # PARSEA: removed machine-read item -> rejected mark
+                apply_amenity_edit(parsed, value)
             _follow_address_edit(conn, listing_id, before, parsed)
             conn.execute(
                 "UPDATE tg_listings SET parsed = ?, updated_at = ? WHERE id = ?",

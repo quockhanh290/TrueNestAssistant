@@ -481,6 +481,8 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
 .tn-tagbox { padding: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
 .tn-tagbox .tn-am,.tn-tagbox .tn-tg--hl { display:inline-flex; align-items:center; box-sizing:border-box; min-height:26px; gap:5px; padding:0 10px; border-radius:var(--r-pill); background:color-mix(in srgb,var(--c-text) 7%,var(--c-surface)); color:var(--c-text); font:var(--t-meta); }
 .tn-tagbox .tn-am svg { flex:none; color:var(--c-muted); }
+.tn-tagbox .tn-am[data-auto] { outline: 1px dashed var(--c-muted); outline-offset: -1px; background: transparent; }
+.tn-am-note { margin: 6px 4px 0; }
 .tn-viewer { position: fixed; inset: 0; z-index: var(--z-toast); background: var(--c-bg); padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); }
 .tn-viewer__gallery { width: 100%; height: 100%; }
 .tn-viewer__gallery .tn-gallery__track { touch-action: pan-x; }

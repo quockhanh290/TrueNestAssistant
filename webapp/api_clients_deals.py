@@ -43,6 +43,9 @@ def parse_text_api(kind, text, broker_id=None):
         if district_options:
             out["district_options"] = district_options
         notices = [notice_vi] if notice_vi else []
+        amenity_notice = listing_rules.auto_amenities_notice(fields)
+        if amenity_notice:
+            notices.append(amenity_notice)
         price_notice = listing_rules.several_prices_notice(text)
         if price_notice:
             notices.append(price_notice)

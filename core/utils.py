@@ -904,6 +904,11 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
             lines.append(f"• {h}")
         has = True
 
+    from db.listing_rules import auto_amenities_notice   # PARSEA: same sentence on bot and web
+    amen_note = auto_amenities_notice(p)
+    if amen_note and has:
+        lines += ["", amen_note]
+
     if not has:
         return ("Em chưa bóc được thông tin gì từ tin này 😅 "
                 f"{pn} gửi thêm giúp em nhé? (giá, số phòng ngủ, địa chỉ...)",
