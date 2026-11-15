@@ -227,7 +227,7 @@ Theo bảng giá trong code (`ai_budget.py:18-22`: 0,10 USD/triệu token vào, 
 
 ### 7.4 Cách sửa đề xuất (kèm cách kiểm)
 1. **Đặt trần chi tiêu ở phía Anthropic** cho workspace của khoá bot (vài USD/ngày hoặc ~30 USD/tháng). Lưới cuối, không phụ thuộc code. Kiểm: xem trang giới hạn của workspace. — làm trước bản thật.
-2. **Chỉ gọi AI cho môi giới đã đăng ký** (người lạ đi parser) hoặc trần riêng thấp cho tài khoản mới (vd 10 lần/ngày trong 7 ngày đầu). Kiểm: test 101 tài khoản lạ mỗi người gửi 1 tin → số dòng `ai_calls` = 0 (hoặc ≤ trần mới).
+2. ~~Cổng cho người lạ trước khi gọi AI~~ — **Khanh quyết 15/11: để nguyên** (code chưa có bước đăng ký thật; Telegram không cho bot biết tuổi tài khoản). AI1 chấp nhận rủi ro: tệ nhất AI tắt tới hết ngày VN, không mất quá trần 5 USD + phần vượt AI3. Mục 1 (trần phía Anthropic) càng phải làm.
 3. **Đếm trần mỗi người theo tiền** (ví dụ 0,10 USD/ngày môi giới) thay vì số lần, hoặc giữ cả hai. Kiểm: test 100 tin 6000 ký tự bị chặn sớm hơn 100 tin ngắn.
 4. **Trần tổng tính cả lời gọi đang chạy** (đặt trước giá xấu nhất lúc `reserve`, chốt lại giá thật lúc `settle`). Kiểm: 200 lời gọi song song không làm tổng vượt trần.
 5. ~~Tài khoản miễn trừ chịu trần tổng~~ — **Khanh quyết 15/11: giữ miễn trừ hoàn toàn cho admin và Kevin** (cả trần tổng). AI4 đóng theo quyết định; bù lại bằng mục 1 (trần phía Anthropic là lưới duy nhất cho hai tài khoản này).
