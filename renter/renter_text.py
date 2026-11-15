@@ -2218,3 +2218,17 @@ for _lang, _translations in _B3_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# SECFIX15b M11 (Khanh 15/11): more than 20 messages a minute -> the extras are dropped, this notice once a minute.
+KINDS = KINDS + ("too_fast",)
+_FLOOD_TRANSLATIONS = {
+    "en": {"too_fast": "You're sending messages too fast — please wait a minute."},
+    "vi": {"too_fast": "[[You]] đang gửi tin quá nhanh — vui lòng chờ một phút."},
+    "ru": {"too_fast": "Вы отправляете сообщения слишком быстро — пожалуйста, подождите минуту."},
+    "zh": {"too_fast": "您发送消息太快了，请稍等一分钟。"},
+    "ko": {"too_fast": "메시지를 너무 빠르게 보내고 있습니다. 1분만 기다려 주세요."},
+}
+for _lang, _translations in _FLOOD_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)

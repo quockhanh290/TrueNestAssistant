@@ -38,6 +38,11 @@ RestrictSUIDSGID=yes
 RestrictRealtime=yes
 LockPersonality=yes
 ReadWritePaths=/var/lib/truenest/%i
+# Soat bao mat 15/11 M9: moi truong nay khong doc duoc bi mat (/etc/truenest: env khac, r2.env, backup.key) va
+# du lieu cua moi truong khac. EnvironmentFile van nap duoc (systemd doc bang root truoc khi dung namespace).
+InaccessiblePaths=/etc/truenest
+TemporaryFileSystem=/var/lib/truenest:ro
+BindPaths=/var/lib/truenest/%i
 
 [Install]
 WantedBy=multi-user.target
