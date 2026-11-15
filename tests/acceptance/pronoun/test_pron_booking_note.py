@@ -8,7 +8,7 @@ page), then the note as stored and as the mini app client detail returns it.
 """
 import pytest
 
-import config
+from core import config
 import db
 import webapp.server as public_server
 from parity_helpers import web_call

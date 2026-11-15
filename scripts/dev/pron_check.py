@@ -4,7 +4,15 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PY_DIRS = (Path("."), Path("db"), Path("webapp"))
+def _load_topic_dirs():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_layout_pron", ROOT / "_layout.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return tuple(mod.TOPIC_DIRS)
+
+
+PY_DIRS = (Path("."), *map(Path, _load_topic_dirs()), Path("db"), Path("webapp"))
 OWNER = "db/brokers.py"
 SCHEMA = {"db/core.py"}
 WORD = re.compile(r"(?<![\w/])(anh|chị|bạn)(?![\w/])|anh\s*/\s*chị", re.I)
@@ -23,18 +31,18 @@ EXEMPTIONS = [
     {"what": "regular expressions", "reason": "the word is regex syntax"},
     {"what": "mini app first paint", "reason": "placeholder until /api/profile answers; must equal db.brokers.broker_pronoun for an unchosen broker"},
 ]
-RENTER_FILES = {"webapp/share.py", "webapp/share_text.py", "templates_core.py", "renter_text.py", "offtopic_text.py"}
+RENTER_FILES = {"webapp/share.py", "webapp/share_text.py", "listings/templates_core.py", "renter/renter_text.py", "moderation/offtopic_text.py"}
 RENTER_FUNCS = {("db/send_message.py", "build_client_message"),
                 ("db/send_message.py", "fill_template"),
                 ("db/send_message.py", "client_pronoun"),
-                ("feat_sendclient.py", "_build_client_message")}
+                ("broker_clients/feat_sendclient.py", "_build_client_message")}
 RENTER_MODULES = {("db/send_message.py", "<module:TEMPLATES>"),
                   ("db/send_message.py", "<module:NO_NAME_TEMPLATES>")}
 CHOICE_FUNCS = {("bot.py", "_pronoun_kb"), ("bot.py", "_onboard2_start"),
                 ("bot.py", "onboard2_pronoun_cb"), ("bot.py", "onboard_pronoun_cb"),
                 ("bot.py", "_handle_onboarding")}
-DEFAULT_FUNCS = {("feat_premium.py", "premium_gate_text")}
-HELD_BACK = {"parser.py", "client_request.py", "config.py", "feat_clients.py",
+DEFAULT_FUNCS = {("account/feat_premium.py", "premium_gate_text")}
+HELD_BACK = {"intake/parser.py", "broker_clients/client_request.py", "core/config.py", "broker_clients/feat_clients.py",
              "db/client_rules.py", "db/clients.py", "db/match.py",
              "db/matching.py", "webapp/api.py"}
 

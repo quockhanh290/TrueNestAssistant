@@ -14,7 +14,7 @@ NOW = dt.datetime(2026, 11, 10, 9, 0).timestamp()
 
 
 def renter(text):
-    import renter_rules
+    from renter import renter_rules
     return renter_rules.read_request(text, NOW)["parsed"]
 
 
@@ -126,7 +126,7 @@ def test_a_impossible_iso_date_is_not_a_move_in():
 
 def test_a_iso_move_in_reaches_the_matcher_row(tmp_path, monkeypatch):
     """The parsed day lands in the hidden client row the shared matcher reads (db/renter.py sync_virtual_client)."""
-    import config
+    from core import config
     import db
     from db import match, renter as rdb
     monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "rf7a.db"))

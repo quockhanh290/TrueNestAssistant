@@ -107,7 +107,7 @@ CHOICE_SITES = {
     ("bot.py", "_handle_onboarding"),
 }
 RENTER_SITES = {
-    ("feat_sendclient.py", "_build_client_message"): "message the broker sends to the renter",
+    ("broker_clients/feat_sendclient.py", "_build_client_message"): "message the broker sends to the renter",
     # the same composer after SENDLINK (6e4173b) moved it to db/send_message; when
     # the broker never chose, the renter is addressed "anh/chị" (owner, REQSPECS
     # gate 23/10): renter text, out of PRONOUN scope
@@ -130,11 +130,11 @@ RENTER_FILES = {
     # Refreshed 09/11 (RENTERUI1, 6186e29): the /s/ page strings moved into webapp/share_text.py
     # (the _R_TEXT table "bạn" = the renter, "Thông tin của bạn"): same renter page, out of scope
     "webapp/share_text.py": "renter /s/ page texts, addresses the renter",
-    "templates_core.py": "message templates the broker sends to the renter",
-    "renter_text.py": "sale-bot messages and templates sent to the renter",
+    "listings/templates_core.py": "message templates the broker sends to the renter",
+    "renter/renter_text.py": "sale-bot messages and templates sent to the renter",
     # SEC2 (owner 10/11 decision 16): the renter bot's off-topic / others' data / budget check / typed phone
     # replies, worded "Mình/bạn" like renter_text.py; listed in scripts/dev/pron_check.py RENTER_FILES too
-    "offtopic_text.py": "renter sale-bot fixed replies (SEC2), addresses the renter",
+    "moderation/offtopic_text.py": "renter sale-bot fixed replies (SEC2), addresses the renter",
 }
 OWNER_FILE = "db/brokers.py"     # the one place that knows the words
 

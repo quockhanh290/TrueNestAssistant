@@ -33,7 +33,7 @@ import pytest  # noqa: E402
 def _find_root():
     here = pathlib.Path(__file__).resolve()
     for parent in here.parents:
-        if (parent / "bot.py").exists() and (parent / "locations.py").exists():
+        if (parent / "bot.py").exists() and (parent / "geo/locations.py").exists():
             return parent
     raise RuntimeError("repo root not found")
 
@@ -45,8 +45,8 @@ sys.path.insert(0, str(ROOT / "webapp"))
 
 import db  # noqa: E402
 import api  # noqa: E402
-import utils  # noqa: E402
-import feat_notify  # noqa: E402
+from core import utils  # noqa: E402
+from reminders import feat_notify  # noqa: E402
 from db import listing_rules, send_rules, vntime  # noqa: E402
 from mt_harness import Harness, Mini, VIEW, buttons  # noqa: E402
 

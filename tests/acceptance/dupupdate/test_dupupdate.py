@@ -69,7 +69,7 @@ async def _fake_upload_photo(file_id, bot_token):
 class DupCase(IntakeCase):
     async def asyncSetUp(self):
         await super().asyncSetUp()
-        self._p_up = patch("photos.upload_photo", _fake_upload_photo)
+        self._p_up = patch("media.photos.upload_photo", _fake_upload_photo)
         self._p_up.start()
         self._p_tok = patch.object(config, "BOT_TOKEN", "test-token", create=True)
         self._p_tok.start()
@@ -420,8 +420,8 @@ B_TEXT = "Cho thuê căn hộ 2PN đường Hồ Nghinh Sơn Trà view biển, g
 
 class TestSeveralCandidates(DupCase):
     def second_home(self, uid, price, photo, text):
-        import write_core
-        from listing_photos import add_entry
+        from listings import write_core
+        from media.listing_photos import add_entry
         parsed = dict(t2.listing_parser.parse_listing(POST)["fields"])  # complete fields
         parsed["price_vnd"] = price
         parsed["primary_phone"] = "0905123456"
@@ -476,8 +476,8 @@ class TestSeveralCandidates(DupCase):
 class TestImageDupSuggestion(DupCase):
     async def test_i1_image_suggestion_updates_the_old_home(self):
         """Red on main: imgdup keyboard has 'Gộp vào tin cũ' (imgdup:merge) that only links."""
-        import write_core
-        from listing_photos import add_entry
+        from listings import write_core
+        from media.listing_photos import add_entry
         uid = self.broker(phone="0905123456")
         old_id = await self.saved_original(uid)
         new = write_core.submit_listing(
@@ -518,8 +518,8 @@ class WebFixture:
         return value
 
     def web_old(self, uid, status="rented"):
-        import write_core
-        from listing_photos import add_entry
+        from listings import write_core
+        from media.listing_photos import add_entry
         parsed = dict(self.web_fields())
         parsed.pop("photo_add_urls")
         parsed["price_vnd"] = 12_000_000

@@ -6,6 +6,8 @@ below only BUILD state or CALL an entry point; no helper asserts a code result.
 A check written to the plan that the product does not meet is collected in
 ``gaps`` and reported as "THIẾU SẢN PHẨM: ..." after every real check passed.
 """
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
 import re
 import sqlite3
 from pathlib import Path
@@ -181,7 +183,7 @@ def E3(sim):
 def E4(sim):
     start = counters(sim); uid = sim.seed["broker_id"]; gaps = []
     from db import today, vntime
-    import feat_remind_digests as digests
+    from reminders import feat_remind_digests as digests
     clear_seed(sim)
     now = sim.clock.epoch()
     stale = [mk(sim, building_name=f"SIM-E4-{i}") for i in range(3)]
@@ -215,7 +217,8 @@ def E4(sim):
 
 def E5(sim):
     start = counters(sim); uid = sim.seed["broker_id"]; gaps = []
-    import feat_listings, listing_photos
+    from listings import feat_listings
+    from media import listing_photos
     clear_seed(sim)
     lid = mk(sim, photos=3, building_name="SIM-E5-3"); one = mk(sim, photos=1, building_name="SIM-E5-1")
     count = lambda x: listing_photos.photo_count(db.get_listing(x))
@@ -260,7 +263,7 @@ def E5(sim):
 
 def E6(sim):
     start = counters(sim); uid = sim.seed["broker_id"]; gaps = []
-    import write_core
+    from listings import write_core
     from db import matching
     clear_seed(sim); k1 = sim.seed["clients"]["K1"]
     lid, lid2 = mk(sim, building_name="SIM-E6-BOT"), mk(sim, building_name="SIM-E6-APP")
@@ -365,7 +368,7 @@ def E8(sim):
 def E9(sim):
     start = counters(sim); uid = sim.seed["broker_id"]; gaps = []
     from db import today
-    import feat_menu
+    from account import feat_menu
     clear_seed(sim)
     answers = {"bathrooms": ("text", "1"), "property_type": ("text", "apartment"), "furnishing": ("button", "Full"),
                "available_from": ("text", "15/11"), "min_lease_months": ("text", "6"), "deposit_months": ("text", "1"),

@@ -39,7 +39,7 @@ os.environ["LISTING_AI"] = "0"
 from scripts.e2e import runner
 runner.safety_check()
 runner.load_corpus = lambda *a, **k: {}
-import utils, feat_intake
+from core import utils; from intake import feat_intake
 BEFORE = (utils.MEDIA_GROUP_WINDOW, feat_intake.MEDIA_GROUP_WINDOW)
 sim = runner.Simulation()
 from scripts.e2e.scenarios import q

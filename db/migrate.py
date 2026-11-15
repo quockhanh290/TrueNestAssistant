@@ -62,7 +62,7 @@ def backup(path):
 
 
 def main(path=None):
-    import config
+    from core import config
     path = path or config.DB_PATH
     copy = backup(path)
     print(f"backup: {copy or '(no DB yet)'}")

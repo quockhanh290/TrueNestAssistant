@@ -62,7 +62,7 @@ def test_all_listings_step_opens_the_picker_with_the_free_listing(h):
 
 
 def test_screen_stays_within_six_buttons_when_the_group_is_set(h, monkeypatch):
-    import config
+    from core import config
     monkeypatch.setattr(config, "BROKER_GROUP_ID", -100123)
     screen = _screen(h)
     d = _datas(screen)
@@ -73,7 +73,7 @@ def test_screen_stays_within_six_buttons_when_the_group_is_set(h, monkeypatch):
 
 def test_group_post_step_is_kept_today(h, monkeypatch):
     """Control (green on main): with a group set the screen still offers the group post."""
-    import config
+    from core import config
     monkeypatch.setattr(config, "BROKER_GROUP_ID", -100123)
     assert any(x.startswith(f"client:broadcast:{h.cid}") for x in _datas(_screen(h)))
 

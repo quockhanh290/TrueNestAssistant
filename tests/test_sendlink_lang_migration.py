@@ -1,6 +1,6 @@
 import os
 
-import config
+from core import config
 import db
 from db import share
 from webapp import share as public_share

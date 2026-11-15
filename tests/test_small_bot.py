@@ -5,12 +5,12 @@ import sqlite3
 from types import SimpleNamespace
 import pytest
 
-import config
+from core import config
 import db
 import bot
-import feat_listings
-import feat_match
-import feat_reminders
+from listings import feat_listings
+from broker_clients import feat_match
+from reminders import feat_reminders
 from db import match, vntime
 from telegram import InlineKeyboardMarkup
 

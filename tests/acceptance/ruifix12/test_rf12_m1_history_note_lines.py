@@ -154,7 +154,7 @@ def test_m1_guard_title_and_date_keep_one_line():
 
 def test_m1_guard_history_api_keeps_line_breaks(app, rw):
     from db import vntime
-    import renter_hub
+    from renter import renter_hub
     from s9one_harness import post
     w = Waiting(app, rw)
     status, body = post(app, w.s.rid, w.home, "liked", note="Bếp nhỏ\nTầng cao gió mạnh")

@@ -6,6 +6,8 @@ helpers used by listing writes.  It never replaces a value already accepted as
 a current code and leaves unmatched legacy text in place.
 """
 from __future__ import annotations
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
 
 import argparse
 import json
@@ -20,9 +22,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from listing_codes import availability, codes, match_field, pet_policy  # noqa: E402
-from parser import parse_deposit_lease, parse_furnishing  # noqa: E402
-from feat_write import FURN_VI  # noqa: E402
+from listings.listing_codes import availability, codes, match_field, pet_policy  # noqa: E402
+from intake.parser import parse_deposit_lease, parse_furnishing  # noqa: E402
+from listings.feat_write import FURN_VI  # noqa: E402
 
 
 CODED_FIELDS = ("amenities", "furnishing", "pet_policy", "lease_type",
@@ -287,9 +289,9 @@ def render_review(source, review):
              "|---|---|---|---|---|"]
     for item in review:
         code_values = list(_code_items(item["code"]))
-        label = ", ".join(str(FURN_VI.get(code, __import__("listing_codes").label(item["field"], code, "vi")))
+        label = ", ".join(str(FURN_VI.get(code, __import__("listings.listing_codes", fromlist=["x"]).label(item["field"], code, "vi")))
                           if item["field"] == "furnishing"
-                          else str(__import__("listing_codes").label(item["field"], code, "vi"))
+                          else str(__import__("listings.listing_codes", fromlist=["x"]).label(item["field"], code, "vi"))
                           for code in code_values)
         snippet = item["snippet"].replace("|", "\\|")
         lines.append(f"| {item['listing_id']} | {item['field']} | `{snippet}` | {_show_code(item['code'])} | {label} |")

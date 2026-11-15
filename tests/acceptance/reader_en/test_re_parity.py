@@ -50,7 +50,7 @@ def test_bot_paste_and_web_parse_give_the_same_budget(h):
 def test_renter_reader_reads_the_same_budget_as_the_broker_reader(h):
     """client_request.parse_client_request and POST /api/clients/parse agree on
     every text (one budget reader, spec section 3.1)."""
-    import client_request
+    from broker_clients import client_request
     for text, expected in TEXTS:
         renter = req_budget(client_request.parse_client_request(text))
         web = req_budget(h.web_requirements(text))

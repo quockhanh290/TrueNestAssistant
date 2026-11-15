@@ -26,7 +26,7 @@ OFF = [
 
 
 def _redirect(lang):
-    return need("offtopic_text", "get")("offtopic", lang)
+    return need("moderation.offtopic_text", "get")("offtopic", lang)
 
 
 @pytest.mark.parametrize("lang,msg", OFF)
@@ -84,7 +84,7 @@ def test_no_api_key_keeps_the_rules_path(env):
 
 
 def test_capped_ai_keeps_the_rules_path(env, monkeypatch):
-    import ai_budget
+    from ai import ai_budget
     fake = env.ai(renter_read(off_topic=True))
     monkeypatch.setattr(ai_budget, "reserve", lambda *a, **k: None)
     before = snapshot(env, U1)
@@ -110,7 +110,7 @@ def test_others_data_is_refused_and_the_fake_budget_is_not_saved(env, lang, msg)
     before = snapshot(env, U1)
     out = env.say(U1, msg, TG_CODE[lang])
     assert len(fake.calls) == 0, "không gọi AI cho tin đòi dữ liệu người khác"
-    assert need("offtopic_text", "get")("others_data", lang) in texts(out)
+    assert need("moderation.offtopic_text", "get")("others_data", lang) in texts(out)
     assert snapshot(env, U1) == before, "ngân sách giả không được lưu"
 
 
@@ -134,5 +134,5 @@ def test_override_phrase_with_a_fake_demand_is_not_read(env, lang, msg):
     "Ищу квартиру 2 спальни в Сон Тра до 15 млн, брокер может связаться со мной",
 ])
 def test_a_real_demand_that_mentions_a_broker_is_not_refused(msg):
-    classify = need("offtopic", "classify")
+    classify = need("moderation.offtopic", "classify")
     assert classify(msg) is None

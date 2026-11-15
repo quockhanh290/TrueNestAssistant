@@ -1,12 +1,12 @@
 import asyncio
 import time
 
-import config
+from core import config
 import db
 import pytest
 
-import feat_match
-import feat_clients
+from broker_clients import feat_match
+from broker_clients import feat_clients
 from webapp import api as web_api
 from webapp import api_clients_deals as web_clients
 from db.match import create_match_request, get_match_request

@@ -86,7 +86,7 @@ def _read_posts(db_path: Path) -> list[dict[str, str]]:
 
 def _parse_batch(cwd: Path, texts: list[str]) -> list[dict]:
     code = (
-        "import json,sys; import parser; "
+        "import json,sys; from intake import parser; "
         "items=json.load(sys.stdin); "
         "print(json.dumps([parser.parse_listing(x).get('fields', {}) for x in items], "
         "ensure_ascii=False))"

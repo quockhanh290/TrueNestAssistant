@@ -61,7 +61,7 @@ class RentedCase(IntakeCase):
         async def _record_d7(bot, uid, listing_id, result_kind="changed"):
             self.d7.append((uid, listing_id, result_kind))
 
-        import feat_rented_by
+        from listings import feat_rented_by
         self._p_d7 = patch.object(feat_rented_by, "ask_after_rented", _record_d7)
         self._p_d7.start()
 

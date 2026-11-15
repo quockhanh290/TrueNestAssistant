@@ -49,7 +49,7 @@ def net(monkeypatch, tmp_path):
     monkeypatch.setenv("BOT_TOKEN", BROKER_TOKEN)
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", BROKER_TOKEN)
     monkeypatch.setenv("R2_PUBLIC_BASE", R2_BASE)
-    import config
+    from core import config
     monkeypatch.setattr(config, "BOT_TOKEN", BROKER_TOKEN, raising=False)
     n.photo_dir = str(photo_dir)
     return n
@@ -60,7 +60,7 @@ def offered_home(rw, net, photos_spec, tg=RENTER_TG):
 
     photos_spec: list of ("tg", file_id) | ("media", name) | ("r2", key).
     """
-    import listing_photos
+    from media import listing_photos
     lid = rw.home(L)
     entries = []
     for kind, value in photos_spec:
@@ -134,7 +134,7 @@ def test_renter_sees_telegram_photo_through_the_server(rw, app, net):
     with Image.open(io.BytesIO(body)) as img:
         assert img.size == (64, 64)
     assert ("download", "rt1") in net.tg_calls[before:], "server must fetch from Telegram itself"
-    import listing_photos
+    from media import listing_photos
     for e in listing_photos.list_entries(rw.db.get_listing(lid)):
         assert e.get("web_url") is None, "temporary URL must never be stored"
 

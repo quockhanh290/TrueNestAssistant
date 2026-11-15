@@ -179,12 +179,12 @@ def test_the_page_and_the_bot_read_one_shared_function(app, rw):
     s = booked_at(app, rw)
     at_ask(s)
     answer_all(app, s, "liked")
-    fn = need("renter_debrief", "page")
+    fn = need("renter.renter_debrief", "page")
     shared = fn(RENTER_TG, s.rid, rw.clock.t)
     web = page_ok(app, s.rid)
     assert shared["summary"] == web["summary"] and shared["done"] == web["done"]
     assert [h["verdict"] for h in homes(shared)] == [h["verdict"] for h in homes(web)]
-    assert need("renter_debrief", "record") and need("renter_debrief", "summary_lines")
+    assert need("renter.renter_debrief", "record") and need("renter.renter_debrief", "summary_lines")
 
 
 def test_a_cancelled_viewing_is_not_asked_about(app, rw):
@@ -198,7 +198,7 @@ def test_a_cancelled_viewing_is_not_asked_about(app, rw):
 
 def test_every_debrief_text_exists_in_five_languages_with_the_same_placeholders():
     import re
-    rt = __import__("s9_harness").prod("renter_text")
+    rt = __import__("s9_harness").prod("renter.renter_text")
     keys = [k for k in rt.KINDS if k.startswith("debrief_")]
     assert len(keys) >= 15, f"S9 texts must be keys starting with debrief_ in renter_text.KINDS, found {keys}"
     for key in keys:
@@ -211,7 +211,7 @@ def test_every_debrief_text_exists_in_five_languages_with_the_same_placeholders(
 
 
 def test_the_approved_vietnamese_words_are_used():
-    rt = __import__("s9_harness").prod("renter_text")
+    rt = __import__("s9_harness").prod("renter.renter_text")
     vi = " ".join(str(rt._TEXT["vi"][k]) for k in rt.KINDS if k.startswith("debrief_"))
     for words in ("Ưng", "Không ưng", "Có thể chốt", "Không xem được", "Đúng như ảnh", "Giá chưa xứng",
                   "Môi giới nhiệt tình", "Tới nơi căn đã cho thuê", "Xem thêm căn khác", "Dừng ở đây",

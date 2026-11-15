@@ -33,11 +33,11 @@ import test_fwdfix as base  # noqa: E402  (sets up the repo paths and the temp D
 from test_fwdfix import FwdCase, tf  # noqa: E402
 import db  # noqa: E402
 from db import paste_drafts as pd  # noqa: E402
-from photo_rules import MAX_PHOTOS, REASON_MESSAGES  # noqa: E402
-from utils import _media_groups  # noqa: E402
+from media.photo_rules import MAX_PHOTOS, REASON_MESSAGES  # noqa: E402
+from core.utils import _media_groups  # noqa: E402
 
 feat_intake = tf.feat_intake
-listing_parser = __import__("parser")
+listing_parser = __import__("intake.parser", fromlist=["x"])
 TA = base.TEXT_A
 TB = base.TEXT_B
 CH = base.CHANNEL

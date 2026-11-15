@@ -42,9 +42,9 @@ PARSED = {
 
 class World:
     def __init__(self, monkeypatch, path):
-        import config
+        from core import config
         import db
-        import listing_photos
+        from media import listing_photos
         self.db, self.path = db, path
         monkeypatch.setattr(config, "DB_PATH", path)
         assert str(pathlib.Path(config.DB_PATH).resolve()).lower() != REAL_DB

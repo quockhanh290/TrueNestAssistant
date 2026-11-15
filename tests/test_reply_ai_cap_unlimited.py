@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 from db import listing_supplements, reply_ai_budget  # noqa: E402
 

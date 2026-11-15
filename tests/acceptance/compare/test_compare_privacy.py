@@ -70,7 +70,7 @@ def test_detail_answer_is_clean(app, rw):
     page = page_of(app, rid)
     status, body = app.call("GET", ROUTE + rid + "/home/" + page["homes"][0]["key"], uid=RENTER_TG)
     assert status == 200, body
-    assert body["home"]["title"] == prod("buildings").find_building("Monarchy")["name"] and body["home"]["area_label"], "control: the safe facts are there"
+    assert body["home"]["title"] == prod("geo.buildings").find_building("Monarchy")["name"] and body["home"]["area_label"], "control: the safe facts are there"
     _scan(body, rid, mr, lid)
 
 
@@ -86,7 +86,7 @@ def test_the_list_and_the_detail_agree_only_on_what_is_public(app, rw):
     rid, mr, lid = _secret_home(rw)
     page = page_of(app, rid)
     assert page["brokers"][0]["name"], "the name is shown on purpose"
-    assert page["homes"][0]["title"] == prod("buildings").find_building("Monarchy")["name"]
+    assert page["homes"][0]["title"] == prod("geo.buildings").find_building("Monarchy")["name"]
 
 
 def test_a_free_text_amenity_is_dropped_not_printed(app, rw):
@@ -95,7 +95,7 @@ def test_a_free_text_amenity_is_dropped_not_printed(app, rw):
     page = page_of(app, rid)
     _, body = app.call("GET", ROUTE + rid + "/home/" + page["homes"][0]["key"], uid=RENTER_TG)
     assert len(body["home"]["amenities"]) == 1 and body["home"]["amenities"][0] == \
-        prod("listing_codes").label("amenities", "pool", "vi")
+        prod("listings.listing_codes").label("amenities", "pool", "vi")
 
 
 def test_a_contact_typed_into_the_broker_name_is_masked(app, rw):
@@ -118,7 +118,7 @@ def test_a_broker_with_no_name_gets_a_neutral_label_never_an_id(app, rw):
 
 
 def test_the_share_page_is_not_reused_for_this_screen():
-    need("renter_offers", "offers_page")
-    src = open(prod("renter_offers").__file__, encoding="utf-8").read()
+    need("renter.renter_offers", "offers_page")
+    src = open(prod("renter.renter_offers").__file__, encoding="utf-8").read()
     assert "_contact_bar" not in src and "render_share_page" not in src
     assert "reveal" not in src.lower()

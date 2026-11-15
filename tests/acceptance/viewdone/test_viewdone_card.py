@@ -96,7 +96,7 @@ def test_inside_the_hour_the_card_still_says_booked(app, rw):
 def test_cancelled_viewing_stays_cancelled(app, rw):
     s = booked(app, rw)
     rw.at(0, 12)
-    assert prod("write_core").close_viewing(L, s.viewing_id, "cancelled")["ok"]
+    assert prod("listings.write_core").close_viewing(L, s.viewing_id, "cancelled")["ok"]
     after(s, 2 * HOUR)
     card, v = card_state(app, rw, s)
     assert v.get("state") == "cancelled" and v["status_label"] not in (BOOKED, DONE)
@@ -126,7 +126,7 @@ def test_the_broker_can_still_mark_the_viewing_done(app, rw):
     s = booked(app, rw)
     after(s, HOUR + 60)
     assert card_state(app, rw, s)[1].get("state") == "past", "control"
-    out = prod("write_core").close_viewing(L, s.viewing_id, "done")
+    out = prod("listings.write_core").close_viewing(L, s.viewing_id, "done")
     assert out["ok"] and out["kind"] == "done", out
     _, v = card_state(app, rw, s)
     assert v["status"] == "done" and v.get("state") == "done" and v["status_label"] == DONE
@@ -135,7 +135,7 @@ def test_the_broker_can_still_mark_the_viewing_done(app, rw):
 def test_the_broker_marks_done_after_the_renter_answered(app, rw):
     s = booked(app, rw)
     answer(app, s, ["liked", "liked"])
-    out = prod("write_core").close_viewing(L, s.viewing_id, "done")
+    out = prod("listings.write_core").close_viewing(L, s.viewing_id, "done")
     assert out["ok"] and out["kind"] == "done", "the stored status was still scheduled, the broker flow is unchanged"
     card, v = card_state(app, rw, s)
     assert v.get("state") == "done" and len(seen_ids(card)) == 2
@@ -246,7 +246,7 @@ def test_two_answered_viewings_count_each_home_once(app, rw):
     b = broker_viewing(rw, s, SLOTS[2], listing_ids=list(answered_homes_all(rw, s)))
     answer(app, s, ["liked", "disliked"])
     rw.clock.t = SLOTS[2] + 2 * HOUR
-    assert prod("write_core").close_viewing(L, b, "done")["ok"], "the broker marks B done by hand"
+    assert prod("listings.write_core").close_viewing(L, b, "done")["ok"], "the broker marks B done by hand"
     card = web_card(app, rw, s)
     ids = list(map(str, seen_ids(card)))
     assert len(ids) == len(set(ids)) == 2, f"union of the viewings, each home once: {ids}"

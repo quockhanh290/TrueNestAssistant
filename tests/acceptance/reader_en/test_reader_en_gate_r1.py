@@ -14,7 +14,7 @@ every phone number is a made-up 0905 111 xxx test number.
 """
 import pytest
 
-import client_request
+from broker_clients import client_request
 from re_harness import Harness, req_budget, row_budget, same
 
 
@@ -111,7 +111,7 @@ def test_exact_or_capped_english_amount_is_not_approximate(
 def test_parse_query_without_the_flag_reads_no_english_budget():
     # Guard, spec 3.1 and 8 (Q4): the listing search keeps the old reading.
     # Passes on round 1; a default of True (gate mutation G-M1) turns it red.
-    import parser as listing_parser
+    from intake import parser as listing_parser
     for text in ("budget 15 million", "around $600 a month", "between 10 and 12 million",
                  "from 10 million, max 15 million"):
         q = listing_parser.parse_query(text)
@@ -123,14 +123,14 @@ def test_parse_query_without_the_flag_reads_no_english_budget():
 def test_usd_range_and_usd_word_read_the_rate_at_call_time(monkeypatch):
     # Guard, spec 3.4 (gate mutation G-M2: the "$A-B" and "A-B usd" ranges keep
     # an import-time copy of the rate while "$500" reads config). Passes on round 1.
-    import config
+    from core import config
     monkeypatch.setattr(config, "USD_TO_VND", 20_000)
     for tail, expected in (("budget $500-700", (500 * 20_000, 700 * 20_000)),
                            ("budget 500-700 usd", (500 * 20_000, 700 * 20_000)),
                            ("max 700 USD", (None, 700 * 20_000))):
         text = _text(55, tail)
         assert same(req_budget(client_request.parse_client_request(text)), expected), tail
-        import parser as listing_parser
+        from intake import parser as listing_parser
         assert same(req_budget(listing_parser.parse_query(text, read_budget=True)), expected), tail
 
 

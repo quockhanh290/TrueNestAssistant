@@ -40,3 +40,4 @@ ui/**/*.jpeg
 broker_bot.db.bak*
 tests/_tmp_db_guard_*.py
 .coord/reqspecs/
+data/danang_location_catalog_summary.json

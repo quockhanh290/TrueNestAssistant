@@ -6,7 +6,7 @@ these shapes. Synthetic phrases only. Written by the gate (R21).
 """
 import pytest
 
-import parser
+from intake import parser
 
 
 def _pet(text):

@@ -15,9 +15,9 @@ from test_flows import LinhFlowTest  # noqa: E402
 
 import bot  # noqa: E402
 import db  # noqa: E402
-import feat_clients  # noqa: E402
-import feat_deals  # noqa: E402
-import feat_match  # noqa: E402
+from broker_clients import feat_clients  # noqa: E402
+from broker_clients import feat_deals  # noqa: E402
+from broker_clients import feat_match  # noqa: E402
 
 
 MISSING_CLIENT = "Khách này không còn nữa."
@@ -190,7 +190,7 @@ class TestClientFlowFixes(LinhFlowTest):
             db.create_deal(
                 intruder, client_id=cid, client_name="Khách A",
                 listing_id=listing["id"], commission_vnd=15_000_000)
-        import write_core
+        from listings import write_core
         self.assertEqual(write_core.record_deal(
             intruder, client_id=cid, client_name="Khách A",
             listing_id=listing["id"], commission_vnd=15_000_000)["kind"], "not_found")
@@ -308,7 +308,7 @@ class TestClientFlowFixes(LinhFlowTest):
     def test_a8_no_unimplemented_reminder_promise(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         promises = ("nhắc trước 1 tiếng", "2 ngày nữa em sẽ nhắc")
-        for filename in ("bot.py", "feat_sendclient.py", "feat_viewings.py"):
+        for filename in ("bot.py", "broker_clients/feat_sendclient.py", "broker_clients/feat_viewings.py"):
             with open(os.path.join(root, filename), encoding="utf-8") as fh:
                 source = fh.read().lower()
             for promise in promises:

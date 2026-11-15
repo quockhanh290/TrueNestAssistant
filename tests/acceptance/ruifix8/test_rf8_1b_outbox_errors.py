@@ -12,8 +12,8 @@ LID = "tg:rf8oblisting"
 
 
 def test_1f_offer_code_error_is_not_swallowed(monkeypatch):
-    import feat_renter_outbox
-    import renter_deal_check
+    from renter import feat_renter_outbox
+    from renter import renter_deal_check
     from db import renter
     monkeypatch.setattr(renter_deal_check, "home_label", lambda lid, path=None: "Home A")
 

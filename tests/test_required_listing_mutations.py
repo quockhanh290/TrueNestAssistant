@@ -13,13 +13,13 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-import config
+from core import config
 import db
 import db.listing_rules as rules
-import feat_intake
-import feat_listings
-import write_core
-import parser
+from intake import feat_intake
+from listings import feat_listings
+from listings import write_core
+from intake import parser
 from webapp import api
 
 
@@ -62,7 +62,7 @@ def test_web_draft_saved_handler_clears_waiting_and_dispatches_next_draft():
 
 
 def test_web_draft_saved_outbox_dispatches_the_real_bot_handler():
-    import feat_match
+    from broker_clients import feat_match
     sent = []
     state = {"awaiting": {"listing_id": "tg:one"}, "confirming_queue": []}
     class Bot:
@@ -141,7 +141,7 @@ def test_after_saved_soft_prompt_new_post_creates_new_draft_not_fee_value():
         update = SimpleNamespace(effective_user=SimpleNamespace(id=uid),
                                  effective_chat=SimpleNamespace(id=uid),
                                  message=_Message(sent))
-        with patch("feat_write._maybe_write_post_finish", new=AsyncMock(return_value=False)), \
+        with patch("listings.feat_write._maybe_write_post_finish", new=AsyncMock(return_value=False)), \
              patch.object(feat_intake.asyncio, "sleep", new=AsyncMock()):
             asyncio.run(feat_intake._try_final_submit(update, ctx, uid, lid, uid, "anh", False))
         before = {row["id"] for row in db.list_broker_listings(uid)}

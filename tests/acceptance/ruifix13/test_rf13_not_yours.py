@@ -51,7 +51,7 @@ def _callbacks(tail):
 
 
 def _world(env, pair):
-    prod("feat_renter")
+    prod("renter.feat_renter")
     a_text, a_code, b_text, b_code, b_lang = PAIRS[pair]
     rid = env.post(A, a_text, a_code)
     if b_text:

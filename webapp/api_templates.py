@@ -3,8 +3,10 @@
 Template interpretation stays in :mod:`templates_core` so the mini app and
 the bot always produce the same text.
 """
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
 import db
-import templates_core
+from listings import templates_core
 from db.send_rules import send_language
 
 
@@ -29,7 +31,7 @@ def _listing_label(listing):
     if parsed.get("district"):
         parts.append(str(parsed["district"]))
     if parsed.get("price_vnd"):
-        from utils import fmt_price
+        from core.utils import fmt_price
         parts.append(fmt_price(parsed["price_vnd"]))
     return " ".join(parts) or listing.get("raw_text") or listing["id"]
 

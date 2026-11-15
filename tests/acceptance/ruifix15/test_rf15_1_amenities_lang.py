@@ -48,7 +48,7 @@ def _has_title(lid, lang):
 
 
 def _catalogue(code, lang):
-    from listing_codes import label
+    from listings.listing_codes import label
     return label("amenities", code, lang)          # listing_codes.py:516, data/listing_codes.json "amenities"
 
 
@@ -118,7 +118,7 @@ def test_1_guard_old_vietnamese_catalogue_label_is_translated_not_hidden(h, lang
 
 @pytest.mark.parametrize("lang", FOREIGN)
 def test_1_guard_translated_custom_amenity_shows_translated(h, monkeypatch, lang):
-    import translate
+    from ai import translate
     fake = S.FakeAI()
     S.no_network(monkeypatch, fake)
     lid = S.listing("Azura Gold", price=12_500_000, **dict(S.FULL, amenities=["pool", CUSTOM]))

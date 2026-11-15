@@ -105,7 +105,7 @@ def test_the_ai_never_sees_a_multilingual_instruction_line(tr):
 
 
 def test_share_page_vi_drops_multilingual_instruction_lines(sec, monkeypatch):
-    import translate
+    from ai import translate
     monkeypatch.setattr(translate, "_translation_enabled", lambda path=None: True)
     lines = [d[2] for d in DIRECTIVES]
     lid = confirmed(sec, "\n".join([HEAD] + lines + [TAIL]))

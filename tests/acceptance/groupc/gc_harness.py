@@ -66,8 +66,8 @@ def texts(entries, uid=OWNER):
 class GCHarness(Harness):
     def __init__(self, monkeypatch, tmp_path):
         super().__init__(monkeypatch, tmp_path)
-        import feat_intake
-        import utils
+        from intake import feat_intake
+        from core import utils
         monkeypatch.setattr(feat_intake, "COLLECT_WINDOW", 0.4)
         monkeypatch.setattr(feat_intake, "MEDIA_GROUP_WINDOW", 0.3)
         monkeypatch.setattr(utils, "COLLECT_WINDOW", 0.4)
@@ -102,7 +102,7 @@ class GCHarness(Harness):
                     msg.photo = [PhotoSize(step[1])]
                     msg.media_group_id = step[2] if len(step) > 2 else None
                     msg.caption = step[3] if len(step) > 3 else None
-                    import feat_intake
+                    from intake import feat_intake
                     await feat_intake.on_photo(FakeUpdate(message=msg), self.ctx(uid))
                 elif kind == "tap":
                     await self._tap_in_loop(uid, step[1])
@@ -139,7 +139,7 @@ class GCHarness(Harness):
     # -- reminder days ----------------------------------------------------
     def tick(self, when):
         """One reminder tick at the aware datetime ``when`` (Vietnam clock pinned)."""
-        import feat_reminders
+        from reminders import feat_reminders
         self.pin_clock(when)
         cursor = len(self.outbox)
         asyncio.run(feat_reminders.reminder_tick(self.ctx(0), now=when))

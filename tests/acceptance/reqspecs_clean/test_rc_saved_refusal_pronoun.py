@@ -16,7 +16,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import config
+from core import config
 import db
 
 UID_CHI, UID_ANH, UID_UNSET = 4823011, 4823012, 4823013
@@ -46,7 +46,7 @@ def fresh_db(tmp_path, monkeypatch):
 
 
 def _tap_saved(uid, pronoun=None):
-    import feat_listings
+    from listings import feat_listings
     db.get_or_create_broker(uid, "rc", "RC")
     if pronoun:
         db.update_broker(uid, pronoun=pronoun)
@@ -68,7 +68,7 @@ def test_rc_saved_listing_refusal_follows_broker_pronoun():
 
 
 def test_rc_shared_pronoun_default_is_ban():
-    import utils
+    from core import utils
     db.get_or_create_broker(UID_UNSET, "rc", "RC")
     db.get_or_create_broker(UID_CHI, "rc", "RC")
     db.update_broker(UID_CHI, pronoun="chị")

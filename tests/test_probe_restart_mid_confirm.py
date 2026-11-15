@@ -10,9 +10,9 @@ import json
 
 import bot
 import db
-import feat_intake
-import feat_listings
-import state_persistence
+from intake import feat_intake
+from listings import feat_listings
+from core import state_persistence
 from test_flows import LinhFlowTest, MockChat, MockContext, MockUpdate
 
 POST1 = "Cho thuê 2PN 12tr/tháng An Thượng"

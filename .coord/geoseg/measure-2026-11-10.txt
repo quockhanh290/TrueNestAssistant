@@ -1,0 +1,146 @@
+streets with DN points 3000 multi-district 105
+   10b {'Hòa Vang': ['Hòa Liên'], 'Liên Chiểu': ['Hòa Khánh Bắc']} | counts: None
+   ac-03 {'Hòa Vang': ['Hòa Liên'], 'Liên Chiểu': ['Hòa Hiệp Nam']} | counts: None
+   ac-05 {'Liên Chiểu': ['Hòa Hiệp Nam'], 'Hòa Vang': ['Hòa Liên']} | counts: None
+   ac-10 {'Liên Chiểu': ['Hòa Hiệp Nam'], 'Hòa Vang': ['Hòa Liên']} | counts: None
+   au co {'Liên Chiểu': ['Hòa Khánh Bắc'], 'Hòa Vang': ['Hòa Sơn']} | counts: {'Liên Chiểu': 3}
+   cach mang thang tam {'Cẩm Lệ': ['Hòa Thọ Đông', 'Khuê Trung'], 'Hải Châu': ['Hòa Cường Nam']} | counts: {'Cẩm Lệ': 22, 'Hải Châu': 1}
+   cam nam 6 {'Cẩm Lệ': ['Hòa Xuân'], 'Hòa Vang': ['Hòa Châu']} | counts: None
+   cao son phao {'Liên Chiểu': ['Hòa Minh'], 'Cẩm Lệ': ['Hòa An']} | counts: {'Cẩm Lệ': 2, 'Liên Chiểu': 1, 'Thanh Khê': 1}
+   cau do - tuy loan {'Hòa Vang': ['Hòa Nhơn'], 'Cẩm Lệ': ['Hòa Thọ Tây']} | counts: None
+   cau rong {'Sơn Trà': ['An Hải Nam'], 'Hải Châu': ['Phước Ninh']} | counts: {'Ngũ Hành Sơn': 1}
+   cau song han {'Sơn Trà': ['An Hải Bắc'], 'Hải Châu': ['Hải Châu']} | counts: None
+   cau thuan phuoc {'Hải Châu': ['Thuận Phước'], 'Sơn Trà': ['Nại Hiên Đông']} | counts: None
+   cau vuot nga ba hue {'Cẩm Lệ': ['Hòa An'], 'Thanh Khê': ['An Khê', 'Thanh Khê Tây'], 'Liên Chiểu': ['Hòa Minh']} | counts: {'Liên Chiểu': 1}
+   dam van le {'Cẩm Lệ': ['Hòa An'], 'Liên Chiểu': ['Hòa Minh']} | counts: None
+   dang hoa {'Cẩm Lệ': ['Hòa Xuân'], 'Hòa Vang': ['Hòa Châu']} | counts: None
+   dinh tien hoang {'Thanh Khê': ['Xuân Hà'], 'Hải Châu': ['Thanh Bình']} | counts: None
+   doan dich {'Cẩm Lệ': ['Hòa An'], 'Liên Chiểu': ['Hòa Minh']} | counts: None
+   doan khue {'Hải Châu': ['Hòa Cường Bắc'], 'Ngũ Hành Sơn': ['Khuê Mỹ']} | counts: {'Hải Châu': 1}
+   dong da {'Hải Châu': ['Thuận Phước', 'Thạch Thang'], 'Thanh Khê': ['Chính Gián']} | counts: None
+   ha bong {'Sơn Trà': ['Phước Mỹ'], 'Cẩm Lệ': ['Hòa Xuân']} | counts: {'Cẩm Lệ': 3, 'Sơn Trà': 12}
+   ha duy phien {'Cẩm Lệ': ['Hòa Xuân'], 'Hòa Vang': ['Hòa Châu']} | counts: None
+   ha hoi {'Thanh Khê': ['Thanh Khê Tây'], 'Liên Chiểu': ['Hòa Minh']} | counts: None
+   hai phong {'Thanh Khê': ['Chính Gián'], 'Hải Châu': ['Hải Châu', 'Thạch Thang']} | counts: {'Thanh Khê': 16}
+   ho nguyen trung {'Cẩm Lệ': ['Khuê Trung'], 'Hải Châu': ['Hòa Cường Nam']} | counts: None
+   hoa nam 5 {'Cẩm Lệ': ['Hòa An'], 'Liên Chiểu': ['Hòa Minh']} | counts: None
+   hoa son 1 {'Ngũ Hành Sơn': ['Hòa Hải'], 'Hải Châu': ['Hòa Cường Nam']} | counts: None
+   hoa son 2 {'Ngũ Hành Sơn': ['Hòa Hải'], 'Hải Châu': ['Hòa Cường Nam']} | counts: None
+   hoa son 3 {'Ngũ Hành Sơn': ['Hòa Hải'], 'Hải Châu': ['Hòa Cường Nam']} | counts: {'Hải Châu': 5}
+   hoa son 4 {'Ngũ Hành Sơn': ['Hòa Hải'], 'Hải Châu': ['Hòa Cường Nam']} | counts: {'Hải Châu': 1}
+   hoa son 5 {'Ngũ Hành Sơn': ['Hòa Hải'], 'Hải Châu': ['Hòa Cường Nam']} | counts: None
+   hoang thi loan {'Liên Chiểu': ['Hòa Minh'], 'Thanh Khê': ['Thanh Khê Tây']} | counts: {'Liên Chiểu': 5, 'Thanh Khê': 1}
+   hoang van thai {'Hòa Vang': ['Hòa Sơn'], 'Liên Chiểu': ['Hòa Khánh Nam', 'Hòa Minh']} | counts: {'Hòa Vang': 1, 'Liên Chiểu': 4}
+   hung vuong {'Thanh Khê': ['Thạc Gián'], 'Hải Châu': ['Hải Châu']} | counts: {'Hải Châu': 7, 'Thanh Khê': 4}
+   huynh tan phat {'Hải Châu': ['Hòa Cường Nam'], 'Cẩm Lệ': ['Khuê Trung']} | counts: {'Hải Châu': 1}
+   khu a2 {'Hòa Vang': ['Hòa Liên'], 'Liên Chiểu': ['Hòa Hiệp Nam']} | counts: None
+   khu a3 {'Hòa Vang': ['Hòa Liên'], 'Liên Chiểu': ['Hòa Hiệp Nam']} | counts: None
+   kinh duong vuong {'Thanh Khê': ['Thanh Khê Tây'], 'Liên Chiểu': ['Hòa Minh']} | counts: {'Liên Chiểu': 24, 'Thanh Khê': 2}
+   le dinh ly {'Thanh Khê': ['Thạc Gián'], 'Hải Châu': ['Bình Thuận', 'Hòa Thuận Tây']} | counts: None
+   le duan {'Hải Châu': ['Hải Châu', 'Thạch Thang'], 'Thanh Khê': ['Chính Gián', 'Thạc Gián']} | counts: {'Hải Châu': 12, 'Thanh Khê': 17}
+   le hien mai {'Liên Chiểu': ['Hòa Minh'], 'Cẩm Lệ': ['Hòa An']} | counts: {'Cẩm Lệ': 1, 'Sơn Trà': 1}
+   le minh trung {'Sơn Trà': ['An Hải Bắc'], 'Cẩm Lệ': ['Hòa Xuân']} | counts: None
+   le thach {'Liên Chiểu': ['Hòa Minh'], 'Cẩm Lệ': ['Hòa An']} | counts: {'Cẩm Lệ': 2, 'Hải Châu': 1, 'Thanh Khê': 1}
+   le trong tan {'Cẩm Lệ': ['Hòa Phát'], 'Thanh Khê': ['An Khê'], 'Liên Chiểu': ['Hòa Minh']} | counts: {'Cẩm Lệ': 1}
+   le van thu {'Sơn Trà': ['Mân Thái'], 'Ngũ Hành Sơn': ['Khuê Mỹ']} | counts: {'Ngũ Hành Sơn': 5, 'Sơn Trà': 4}
+   luong nhu hoc {'Hải Châu': ['Hòa Cường Bắc'], 'Cẩm Lệ': ['Khuê Trung']} | counts: {'Cẩm Lệ': 3, 'Hải Châu': 5}
+   me linh {'Liên Chiểu': ['Hòa Hiệp Nam', 'Hòa Khánh Bắc'], 'Hòa Vang': ['Hòa Sơn']} | counts: {'Liên Chiểu': 6}
+   me thu {'Cẩm Lệ': ['Hòa Xuân'], 'Hòa Vang': ['Hòa Châu']} | counts: {'Cẩm Lệ': 18}
+   nam ky khoi nghia {'Ngũ Hành Sơn': ['Hòa Hải', 'Hòa Quý'], 'Hòa Vang': ['Hòa Phước']} | counts: {'Hòa Vang': 2, 'Ngũ Hành Sơn': 25}
+   nam tran {'Liên Chiểu': ['Hòa Minh'], 'Thanh Khê': ['Thanh Khê Tây']} | counts: {'Liên Chiểu': 3}
+   ngo xuan thu {'Liên Chiểu': ['Hòa Hiệp Bắc'], 'Hòa Vang': ['Hòa Liên']} | counts: None
+   nguyen an {'Cẩm Lệ': ['Hòa Xuân'], 'Hòa Vang': ['Hòa Phước']} | counts: {'Cẩm Lệ': 6}
+   nguyen ba phat {'Liên Chiểu': ['Hòa Hiệp Nam'], 'Hòa Vang': ['Hòa Liên']} | counts: None
+   nguyen binh {'Hải Châu': ['Hòa Cường Nam'], 'Liên Chiểu': ['Hòa Minh']} | counts: None
+   nguyen dang dao {'Cẩm Lệ': ['Khuê Trung'], 'Hải Châu': ['Hòa Thuận Tây']} | counts: None
+   nguyen dinh tu {'Liên Chiểu': ['Hòa Minh'], 'Cẩm Lệ': ['Hòa An']} | counts: None
+   nguyen du {'Cẩm Lệ': ['Khuê Trung'], 'Hải Châu': ['Thạch Thang']} | counts: {'Cẩm Lệ': 2, 'Hải Châu': 1, 'Thanh Khê': 1}
+   nguyen hanh {'Hải Châu': ['Hòa Cường Nam'], 'Cẩm Lệ': ['Khuê Trung']} | counts: {'Hải Châu': 1}
+   nguyen hoang {'Thanh Khê': ['Thạc Gián'], 'Hải Châu': ['Bình Thuận']} | counts: {'Hải Châu': 9, 'Ngũ Hành Sơn': 1, 'Thanh Khê': 4}
+   nguyen huu tho {'Cẩm Lệ': ['Khuê Trung'], 'Hải Châu': ['Hòa Cường Bắc', 'Hòa Thuận Tây']} | counts: {'Cẩm Lệ': 4, 'Hòa Vang': 1, 'Hải Châu': 39}
+   nguyen nghiem {'Ngũ Hành Sơn': ['Hòa Hải'], 'Thanh Khê': ['Thanh Khê Đông']} | counts: {'Thanh Khê': 1}
+   nguyen tat thanh {'Liên Chiểu': ['Hòa Hiệp Nam', 'Hòa Khánh Bắc', 'Hòa Minh'], 'Hòa Vang': ['Hòa Liên'], 'Thanh Khê': ['Thanh Khê Tây', 'Thanh Khê Đông', 'Xuân Hà'], 'Hải Châu': ['Thanh Bình']} | counts: {'Hải Châu': 23, 'Liên Chiểu': 5, 'Thanh Khê': 29}
+   nguyen tri phuong {'Thanh Khê': ['Chính Gián', 'Thạc Gián'], 'Hải Châu': ['Hòa Thuận Tây']} | counts: None
+   nguyen tuong pho {'Liên Chiểu': ['Hòa Minh'], 'Thanh Khê': ['Thanh Khê Tây']} | counts: None
+   nguyen van linh {'Thanh Khê': ['Chính Gián', 'Thạc Gián'], 'Hải Châu': ['Hòa Thuận Tây', 'Phước Ninh']} | counts: {'Hải Châu': 19, 'Ngũ Hành Sơn': 3, 'Sơn Trà': 1, 'Thanh Khê': 7}
+   nguyen van tao {'Liên Chiểu': ['Hòa Minh'], 'Cẩm Lệ': ['Hòa An']} | counts: {'Cẩm Lệ': 1}
+   nguyen van thoai {'Ngũ Hành Sơn': ['Mỹ An'], 'Sơn Trà': ['An Hải Nam']} | counts: {'Ngũ Hành Sơn': 23, 'Sơn Trà': 25}
+   nguyen xi {'Thanh Khê': ['Thanh Khê Tây'], 'Liên Chiểu': ['Hòa Minh']} | counts: {'Liên Chiểu': 10}
+   ong ich khiem {'Hải Châu': ['Hải Châu', 'Thanh Bình'], 'Thanh Khê': ['Chính Gián', 'Thạc Gián', 'Xuân Hà']} | counts: {'Hải Châu': 39, 'Thanh Khê': 2}
+   pham hung {'Hòa Vang': ['Hòa Châu', 'Hòa Phước'], 'Cẩm Lệ': ['Hòa Xuân']} | counts: {'Cẩm Lệ': 4}
+   pham nhu xuong {'Hòa Vang': ['Hòa Phước'], 'Liên Chiểu': ['Hòa Khánh Bắc', 'Hòa Khánh Nam']} | counts: {'Liên Chiểu': 2}
+   pham tu {'Sơn Trà': ['Phước Mỹ'], 'Cẩm Lệ': ['Khuê Trung']} | counts: {'Cẩm Lệ': 2, 'Sơn Trà': 4}
+   phan dang luu {'Hải Châu': ['Hòa Cường Bắc', 'Hòa Cường Nam'], 'Cẩm Lệ': ['Khuê Trung']} | counts: None
+   phung hung {'Thanh Khê': ['Thanh Khê Tây'], 'Liên Chiểu': ['Hòa Minh']} | counts: {'Thanh Khê': 1}
+   quoc lo 1 {'Liên Chiểu': ['Hòa Hiệp Bắc'], 'Hòa Vang': ['Hòa Châu', 'Hòa Phước']} | counts: {'Cẩm Lệ': 1}
+   so 1 {'Sơn Trà': ['An Hải Bắc'], 'Hòa Vang': ['Hòa Liên', 'Hòa Sơn']} | counts: None
+   so 10 {'Liên Chiểu': ['Hòa Khánh Bắc'], 'Hòa Vang': ['Hòa Liên', 'Hòa Sơn']} | counts: None
+   so 12 {'Hòa Vang': ['Hòa Liên', 'Hòa Sơn'], 'Liên Chiểu': ['Hòa Khánh Bắc']} | counts: None
+   so 2 {'Sơn Trà': ['An Hải Bắc'], 'Liên Chiểu': ['Hòa Khánh Bắc'], 'Cẩm Lệ': ['Hòa Thọ Tây'], 'Hòa Vang': ['Hòa Liên', 'Hòa Sơn'], 'Hải Châu': ['Thanh Bình']} | counts: None
+   so 3 {'Sơn Trà': ['An Hải Bắc'], 'Cẩm Lệ': ['Hòa Thọ Tây'], 'Hòa Vang': ['Hòa Liên', 'Hòa Sơn'], 'Hải Châu': ['Thanh Bình'], 'Liên Chiểu': ['Hòa Khánh Bắc']} | counts: None
+   so 4 {'Sơn Trà': ['An Hải Bắc'], 'Liên Chiểu': ['Hòa Hiệp Bắc', 'Hòa Khánh Bắc'], 'Hòa Vang': ['Hòa Liên', 'Hòa Sơn'], 'Thanh Khê': ['Xuân Hà']} | counts: None
+   so 5 {'Sơn Trà': ['An Hải Bắc'], 'Hòa Vang': ['Hòa Liên', 'Hòa Sơn']} | counts: {'Liên Chiểu': 1}
+   so 6 {'Liên Chiểu': ['Hòa Hiệp Nam', 'Hòa Khánh Bắc'], 'Sơn Trà': ['An Hải Bắc'], 'Hòa Vang': ['Hòa Sơn']} | counts: None
+   so 7 {'Hòa Vang': ['Hòa Liên', 'Hòa Sơn'], 'Liên Chiểu': ['Hòa Hiệp Bắc', 'Hòa Hiệp Nam'], 'Sơn Trà': ['An Hải Bắc'], 'Hải Châu': ['Thanh Bình']} | counts: None
+   so 8 {'Liên Chiểu': ['Hòa Khánh Bắc'], 'Hòa Vang': ['Hòa Liên', 'Hòa Sơn'], 'Hải Châu': ['Thanh Bình']} | counts: None
+   so 9 {'Hòa Vang': ['Hòa Liên', 'Hòa Sơn'], 'Liên Chiểu': ['Hòa Khánh Bắc']} | counts: None
+   thang long {'Cẩm Lệ': ['Hòa Thọ Tây', 'Hòa Thọ Đông', 'Khuê Trung'], 'Hòa Vang': ['Hòa Nhơn'], 'Hải Châu': ['Hòa Cường Nam']} | counts: {'Hải Châu': 5}
+   thanh vinh 1 {'Sơn Trà': ['Thọ Quang'], 'Liên Chiểu': ['Hòa Khánh Bắc']} | counts: {'Sơn Trà': 1}
+   thanh vinh 2 {'Sơn Trà': ['Thọ Quang'], 'Liên Chiểu': ['Hòa Khánh Bắc']} | counts: None
+   thanh vinh 3 {'Sơn Trà': ['Thọ Quang'], 'Liên Chiểu': ['Hòa Khánh Bắc']} | counts: None
+   thanh vinh 4 {'Sơn Trà': ['Thọ Quang'], 'Liên Chiểu': ['Hòa Khánh Bắc']} | counts: {'Liên Chiểu': 7}
+   thanh vinh 5 {'Sơn Trà': ['Thọ Quang'], 'Liên Chiểu': ['Hòa Khánh Bắc']} | counts: None
+   ton duc thang {'Liên Chiểu': ['Hòa Khánh Bắc', 'Hòa Khánh Nam', 'Hòa Minh'], 'Cẩm Lệ': ['Hòa An']} | counts: None
+   tran hung dao {'Sơn Trà': ['An Hải Bắc', 'An Hải Nam', 'Nại Hiên Đông'], 'Ngũ Hành Sơn': ['Hòa Hải', 'Mỹ An']} | counts: None
+   tran quoc thao {'Cẩm Lệ': ['Hòa Xuân'], 'Hòa Vang': ['Hòa Phước']} | counts: None
+   tran thi ly {'Hải Châu': ['Bình Thuận', 'Hòa Cường Bắc'], 'Ngũ Hành Sơn': ['Mỹ An']} | counts: {'Ngũ Hành Sơn': 56, 'Sơn Trà': 3}
+   tranh nam hai van-tuy loan {'Hòa Vang': ['Hòa Liên', 'Hòa Nhơn'], 'Liên Chiểu': ['Hòa Hiệp Bắc']} | counts: None
+   trung nghia 4 {'Liên Chiểu': ['Hòa Minh'], 'Thanh Khê': ['Thanh Khê Tây']} | counts: {'Liên Chiểu': 5, 'Sơn Trà': 1}
+   truong chinh {'Cẩm Lệ': ['Hòa An', 'Hòa Phát', 'Hòa Thọ Tây', 'Hòa Thọ Đông'], 'Hải Châu': ['Hòa Thuận Tây'], 'Thanh Khê': ['An Khê']} | counts: {'Cẩm Lệ': 4, 'Thanh Khê': 7}
+   truong cong huan {'Hòa Vang': ['Hòa Liên'], 'Liên Chiểu': ['Hòa Hiệp Nam']} | counts: {'Liên Chiểu': 2}
+   truong son {'Hòa Vang': ['Hòa Khương', 'Hòa Nhơn', 'Hòa Phong'], 'Cẩm Lệ': ['Hòa Thọ Tây']} | counts: {'Cẩm Lệ': 3}
+   truong thi 7 {'Thanh Khê': ['Thạc Gián'], 'Hải Châu': ['Hòa Thuận Tây']} | counts: None
+   vanh dai phia tay 2 {'Liên Chiểu': ['Hòa Khánh Bắc'], 'Hòa Vang': ['Hòa Liên']} | counts: None
+   vo chi cong {'Ngũ Hành Sơn': ['Hòa Hải', 'Hòa Quý'], 'Cẩm Lệ': ['Hòa Xuân']} | counts: {'Cẩm Lệ': 9, 'Ngũ Hành Sơn': 27}
+   vo nguyen giap {'Ngũ Hành Sơn': ['Khuê Mỹ', 'Mỹ An'], 'Sơn Trà': ['Mân Thái', 'Phước Mỹ']} | counts: {'Ngũ Hành Sơn': 37, 'Sơn Trà': 33}
+   xo viet nghe tinh {'Cẩm Lệ': ['Khuê Trung'], 'Hải Châu': ['Hòa Cường Bắc', 'Hòa Cường Nam']} | counts: {'Cẩm Lệ': 3, 'Hải Châu': 27, 'Sơn Trà': 2}
+single-district geo vs counts-top disagree 39
+   ('an my 2', 'Sơn Trà', {'Hải Châu': 3, 'Sơn Trà': 1})
+   ('an thuong 4', 'Ngũ Hành Sơn', {'Sơn Trà': 1})
+   ('an trung 3', 'Sơn Trà', {'Ngũ Hành Sơn': 1})
+   ('an tu cong chua', 'Ngũ Hành Sơn', {'Sơn Trà': 2})
+   ('au duong lan', 'Hòa Vang', {'Cẩm Lệ': 6})
+   ('bau cau 11', 'Hòa Vang', {'Cẩm Lệ': 1})
+   ('bau cau 12', 'Hòa Vang', {'Cẩm Lệ': 1})
+   ('bau cau 15', 'Hòa Vang', {'Cẩm Lệ': 1})
+   ('bau cau 27', 'Hòa Vang', {'Cẩm Lệ': 2})
+   ('bau cau 3', 'Hòa Vang', {'Cẩm Lệ': 8, 'Hòa Vang': 1})
+   ('bau cau 5', 'Hòa Vang', {'Cẩm Lệ': 1})
+   ('bau cau 6', 'Hòa Vang', {'Cẩm Lệ': 4})
+   ('bau nang 2', 'Thanh Khê', {'Liên Chiểu': 1})
+   ('bau nang 9', 'Thanh Khê', {'Liên Chiểu': 1})
+   ('bui hien', 'Cẩm Lệ', {'Thanh Khê': 1})
+   ('bui ky', 'Cẩm Lệ', {'Cẩm Lệ': 1, 'Hải Châu': 2})
+   ('ha huy giap', 'Cẩm Lệ', {'Hải Châu': 6})
+   ('ho bieu chanh', 'Hải Châu', {'Cẩm Lệ': 1, 'Hải Châu': 1})
+   ('ho quy ly', 'Thanh Khê', {'Liên Chiểu': 1})
+   ('ho tuong', 'Thanh Khê', {'Liên Chiểu': 1})
+   ('huynh tinh cua', 'Hòa Vang', {'Cẩm Lệ': 1})
+   ('le van thinh', 'Thanh Khê', {'Liên Chiểu': 5})
+   ('ly nhan tong', 'Cẩm Lệ', {'Cẩm Lệ': 1, 'Hải Châu': 4})
+   ('my an 7', 'Ngũ Hành Sơn', {'Ngũ Hành Sơn': 3, 'Sơn Trà': 5})
+   ('nguyen bao', 'Hòa Vang', {'Cẩm Lệ': 1})
+   ('nguyen chich', 'Thanh Khê', {'Liên Chiểu': 4})
+   ('nguyen hong anh', 'Hòa Vang', {'Cẩm Lệ': 2})
+   ('nguyen mong tuan', 'Liên Chiểu', {'Hải Châu': 1, 'Liên Chiểu': 1})
+   ('nguyen nhuoc phap', 'Liên Chiểu', {'Ngũ Hành Sơn': 1})
+   ('nguyen si co', 'Sơn Trà', {'Hải Châu': 3, 'Sơn Trà': 3})
+   ('nguyen van ty', 'Hòa Vang', {'Cẩm Lệ': 2})
+   ('pham khiem ich', 'Ngũ Hành Sơn', {'Ngũ Hành Sơn': 1, 'Sơn Trà': 4})
+   ('phan khoang', 'Cẩm Lệ', {'Thanh Khê': 1})
+   ('phan lang 7', 'Thanh Khê', {'Liên Chiểu': 1})
+   ('phu loc 7', 'Thanh Khê', {'Liên Chiểu': 2})
+   ('phuoc tuong 8', 'Cẩm Lệ', {'Sơn Trà': 1})
+   ('tran bach dang', 'Ngũ Hành Sơn', {'Sơn Trà': 1})
+   ('tran cu', 'Thanh Khê', {'Sơn Trà': 1, 'Thanh Khê': 1})
+   ('vu lang', 'Cẩm Lệ', {'Thanh Khê': 2})

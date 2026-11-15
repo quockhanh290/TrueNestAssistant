@@ -32,12 +32,12 @@ import pron_scan
 
 BASE_COUNTS = {
     "bot.py": 23, "db/brokers.py": 14, "db/client_rules.py": 8, "db/listing_rules.py": 11,
-    "db/match.py": 5, "db/share.py": 1, "db/spam.py": 10, "feat_clients.py": 14,
-    "feat_deals.py": 9, "feat_intake.py": 72, "feat_listings.py": 55, "feat_match.py": 18,
-    "feat_notify.py": 7, "feat_payment.py": 10, "feat_premium.py": 1, "feat_referral.py": 9,
-    "feat_refresh.py": 1, "feat_sendclient.py": 14, "feat_shares.py": 1, "feat_stale.py": 1,
-    "feat_viewings.py": 6, "feat_write.py": 8, "followup.py": 6, "hints.py": 5,
-    "parser.py": 3, "utils.py": 3, "write_core.py": 10,
+    "db/match.py": 5, "db/share.py": 1, "db/spam.py": 10, "broker_clients/feat_clients.py": 14,
+    "broker_clients/feat_deals.py": 9, "intake/feat_intake.py": 72, "listings/feat_listings.py": 55, "broker_clients/feat_match.py": 18,
+    "reminders/feat_notify.py": 7, "account/feat_payment.py": 10, "account/feat_premium.py": 1, "account/feat_referral.py": 9,
+    "listings/feat_refresh.py": 1, "broker_clients/feat_sendclient.py": 14, "broker_clients/feat_shares.py": 1, "listings/feat_stale.py": 1,
+    "broker_clients/feat_viewings.py": 6, "listings/feat_write.py": 8, "intake/followup.py": 6, "core/hints.py": 5,
+    "intake/parser.py": 3, "core/utils.py": 3, "listings/write_core.py": 10,
 }
 XFAIL = pytest.mark.xfail(strict=True, raises=AssertionError,
                           reason="PRONOUN-1 not built yet (gate round 0)")
@@ -119,7 +119,7 @@ def test_python_files_clean_at_base_stay_clean():
 
 # gate round 3 (G2): part a is done, so only the four part b files (deferred
 # to PRONOUN-1b, owner 23/10) keep the strict xfail; every other file must be clean.
-PART_B_FILES = {"parser.py", "feat_clients.py", "db/client_rules.py", "db/match.py"}
+PART_B_FILES = {"intake/parser.py", "broker_clients/feat_clients.py", "db/client_rules.py", "db/match.py"}
 
 
 # PRONOUN-1b gate: the four part b files are clean now, so no file keeps the mark.

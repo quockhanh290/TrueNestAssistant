@@ -30,7 +30,7 @@ import test_fwdfix as base  # noqa: E402  (sets up the repo paths and the temp D
 from test_fwdfix import FwdCase, CORPUS, tf  # noqa: E402
 
 feat_intake = tf.feat_intake
-listing_parser = __import__("parser")
+listing_parser = __import__("intake.parser", fromlist=["x"])
 
 # --------------------------------------------------------------------------------------
 # Posts that are NOT rentals: someone selling a thing and saying "nha" to be friendly.

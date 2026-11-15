@@ -172,8 +172,8 @@ def test_each_home_shows_where_it_stands(app, rw):
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_the_bot_keeps_offers_and_hides_edit_at_chosen(rw, lang):
-    feat = prod("feat_renter")
-    text = prod("renter_text")
+    feat = prod("renter.feat_renter")
+    text = prod("renter.renter_text")
     rid = rw.request(lang=lang, bridge=False)
     _, markup = feat._open_view(dict(rw.rr(rid), status="chosen"), lang, mine=True)
     flat = [b for row in markup.inline_keyboard for b in row]
@@ -185,7 +185,7 @@ def test_the_bot_keeps_offers_and_hides_edit_at_chosen(rw, lang):
 
 @pytest.mark.parametrize("status", ["closed", "expired"])
 def test_the_bot_shows_neither_button_on_a_finished_request(rw, status):
-    feat = prod("feat_renter")
+    feat = prod("renter.feat_renter")
     rid = rw.request(bridge=False)
     _, markup = feat._open_view(dict(rw.rr(rid), status=status), "vi", mine=True)
     assert not [b for row in markup.inline_keyboard for b in row

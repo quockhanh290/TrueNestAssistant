@@ -7,9 +7,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import bot
-import config
+from core import config
 import db
-import feat_intake
+from intake import feat_intake
 
 
 class _Bot:
@@ -92,7 +92,7 @@ def test_missing_pet_is_not_inferred_as_ask_after_another_answer():
 def test_help_is_one_screen_and_lists_only_registered_commands():
     commands = {"/menu", "/clients", "/viewings", "/premium"}
     # bot.py:123-135 is the public help contract.
-    import feat_menu
+    from account import feat_menu
     rendered = bot.HELP_TEXT.format(pn="", cmds=feat_menu.help_command_line())
     assert all(command in rendered for command in commands)
     assert "/edit" not in rendered

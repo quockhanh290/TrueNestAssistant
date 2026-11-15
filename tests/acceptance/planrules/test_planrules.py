@@ -33,7 +33,7 @@ import pytest  # noqa: E402
 def _find_root():
     here = pathlib.Path(__file__).resolve()
     for parent in here.parents:
-        if (parent / "bot.py").exists() and (parent / "locations.py").exists():
+        if (parent / "bot.py").exists() and (parent / "geo/locations.py").exists():
             return parent
     raise RuntimeError("repo root not found")
 
@@ -43,7 +43,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests" / "acceptance" / "groupb"))
 from gb_harness import Harness  # noqa: E402
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 
 FREE, PREM, LEG_PRO, LEG_MAX, EXP_MAX = 8801, 8802, 8803, 8804, 8805
@@ -678,7 +678,7 @@ def test_g1_no_pro_or_max_word_in_any_text_a_free_broker_can_read(h):
 
 
 def test_g3_expiry_notice_goes_to_expired_premium_pro_and_max_alike_without_old_names(h):
-    import feat_reminders
+    from reminders import feat_reminders
     from db import vntime
 
     class RS:
@@ -697,12 +697,12 @@ def test_g3_expiry_notice_goes_to_expired_premium_pro_and_max_alike_without_old_
     assert not any(PRO_MAX.search(t) for _k, _b, t in rs.sent), rs.sent
 
 
-SOURCE_FILES = ["webapp/share.py", "feat_premium.py", "db/brokers.py", "webapp/api.py", "feat_match.py",
-                "feat_clients.py", "webapp/static/v2/pages-more.js", "webapp/static/v2/pages-lists.js",
-                "feat_stale.py", "feat_referral.py", "db/referral.py", "utils.py", "feat_payment.py",
-                "db/premium.py", "bot.py", "write_core.py", "webapp/static/v2/pages-hub.js",
-                "webapp/static/v2/ui2.js", "webapp/static/v2/pages-listings.js", "feat_notify.py",
-                "db/gate.py", "db/match.py", "webapp/api_clients_deals.py", "feat_reminders.py", "hints.py"]
+SOURCE_FILES = ["webapp/share.py", "account/feat_premium.py", "db/brokers.py", "webapp/api.py", "broker_clients/feat_match.py",
+                "broker_clients/feat_clients.py", "webapp/static/v2/pages-more.js", "webapp/static/v2/pages-lists.js",
+                "listings/feat_stale.py", "account/feat_referral.py", "db/referral.py", "core/utils.py", "account/feat_payment.py",
+                "db/premium.py", "bot.py", "listings/write_core.py", "webapp/static/v2/pages-hub.js",
+                "webapp/static/v2/ui2.js", "webapp/static/v2/pages-listings.js", "reminders/feat_notify.py",
+                "db/gate.py", "db/match.py", "webapp/api_clients_deals.py", "reminders/feat_reminders.py", "core/hints.py"]
 _LIT = re.compile(r"""(["'`])((?:(?!\1).)*)\1""")
 
 

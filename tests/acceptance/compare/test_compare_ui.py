@@ -10,7 +10,7 @@ pytest.importorskip("playwright.sync_api")
 
 
 def _money11():
-    return prod("renter_text").money(11, "vi", short=True)
+    return prod("renter.renter_text").money(11, "vi", short=True)
 
 
 def seen(p, selector):
@@ -164,7 +164,7 @@ def test_rented_home_is_dim_with_its_label(app, rw, phone):
     p = phone()
     p.open(rid)
     p.wait(f'[data-home="{home}"][data-gone]')
-    assert prod("renter_text").get("offer_gone_label", "vi") in p.text(f'[data-home="{home}"]')
+    assert prod("renter.renter_text").get("offer_gone_label", "vi") in p.text(f'[data-home="{home}"]')
     assert float(p.page.locator(f'[data-home="{home}"]').evaluate("el => getComputedStyle(el).opacity")) < 1
 
 
@@ -230,7 +230,7 @@ def test_the_table_scrolls_inside_its_own_box_with_the_label_column_pinned(app, 
     seen = box.evaluate("""el => { const b = el.getBoundingClientRect();
         return [...el.querySelectorAll('[data-row-label]')].filter(l => { const r = l.getBoundingClientRect();
           return r.width > 0 && r.left >= b.left - 1 && r.right <= b.right + 1; }).map(l => l.innerText.trim()); }""")
-    price = prod("renter_text").get("offer_row_price", "vi")
+    price = prod("renter.renter_text").get("offer_row_price", "vi")
     assert price in seen, ("after scrolling, a price value on screen still has its label in view", seen[:6])
 
 
@@ -266,7 +266,7 @@ def test_loading_state(app, rw, phone):
     p = phone(hook=slow)
     p.open(rid, wait=False)
     p.wait('[data-offers-state="loading"]')
-    assert prod("renter_text").get("offer_loading", "vi") in p.text()
+    assert prod("renter.renter_text").get("offer_loading", "vi") in p.text()
     p.wait("[data-broker]")
 
 
@@ -275,7 +275,7 @@ def test_empty_state(app, rw, phone):
     p = phone()
     p.open(rid, wait=False)
     p.wait('[data-offers-state="empty"]')
-    assert prod("renter_text").get("offer_empty", "vi") in p.text()
+    assert prod("renter.renter_text").get("offer_empty", "vi") in p.text()
     assert p.main_button() is None
 
 
@@ -291,7 +291,7 @@ def test_network_error_state_retries(app, rw, phone):
     p = phone(hook=cut)
     p.open(rid, wait=False)
     p.wait('[data-offers-state="network"]')
-    assert prod("renter_text").get("offer_error_network", "vi") in p.text()
+    assert prod("renter.renter_text").get("offer_error_network", "vi") in p.text()
     broken["on"] = False
     p.tap("[data-retry]")
     p.wait("[data-broker]")
@@ -302,7 +302,7 @@ def test_session_expired_state_has_no_retry(app, rw, phone):
     p = phone(token=BROKER_TOKEN)                  # a ticket the renter route refuses: 401
     p.open(rid, wait=False)
     p.wait('[data-offers-state="session"]')
-    assert prod("renter_text").get("offer_session_expired", "vi") in p.text()
+    assert prod("renter.renter_text").get("offer_session_expired", "vi") in p.text()
     assert p.count("[data-retry]") == 0
 
 
@@ -320,7 +320,7 @@ def test_closed_request_is_view_only_on_screen(app, rw, phone):
     p = phone()
     p.open(rid)
     p.wait("[data-read-only]")
-    assert prod("renter_text").get("offer_locked_closed", "vi") in p.text("[data-read-only]")
+    assert prod("renter.renter_text").get("offer_locked_closed", "vi") in p.text("[data-read-only]")
     assert p.count("[data-select-home]") == 0 and p.main_button() is None
     p.wait("[data-broker]")
 
@@ -331,7 +331,7 @@ def test_expired_request_is_view_only_on_screen(app, rw, phone):
     p = phone()
     p.open(rid)
     p.wait("[data-read-only]")
-    assert prod("renter_text").get("offer_locked_expired", "vi") in p.text("[data-read-only]")
+    assert prod("renter.renter_text").get("offer_locked_expired", "vi") in p.text("[data-read-only]")
     assert p.count("[data-select-home]") == 0
 
 
@@ -340,5 +340,5 @@ def test_a_russian_request_shows_no_vietnamese_chrome(app, rw, phone):
     p = phone(lang="ru")
     p.open(rid)
     p.wait("[data-broker]")
-    assert prod("renter_text").get("offer_view_compare", "ru") in p.text()
-    assert prod("renter_text").get("offer_view_compare", "vi") not in p.text()
+    assert prod("renter.renter_text").get("offer_view_compare", "ru") in p.text()
+    assert prod("renter.renter_text").get("offer_view_compare", "vi") not in p.text()

@@ -10,7 +10,7 @@ import pytest
 import db
 from pnp_harness import Harness, fake_post
 from db.paste_drafts import LATE_PHOTO_AUTO_WINDOW
-from utils import _buffers
+from core.utils import _buffers
 
 
 @pytest.fixture

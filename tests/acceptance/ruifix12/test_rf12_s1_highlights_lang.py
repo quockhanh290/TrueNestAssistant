@@ -64,7 +64,7 @@ def test_s1_no_vietnamese_leak_besides_the_description_fallback(h, lang):
 
 @pytest.mark.parametrize("lang", FOREIGN)
 def test_s1_guard_translated_highlights_show_translated(h, monkeypatch, lang):
-    import translate
+    from ai import translate
     fake = S.FakeAI()
     S.no_network(monkeypatch, fake)
     lid = S.listing("Azura Gold", price=12_500_000, **S.FULL)

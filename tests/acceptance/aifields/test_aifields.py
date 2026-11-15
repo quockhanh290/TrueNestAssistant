@@ -17,8 +17,8 @@ sys.path.insert(0, ROOT)
 
 import pytest  # noqa: E402
 
-import listing_ai  # noqa: E402
-import parser as P  # noqa: E402
+from ai import listing_ai  # noqa: E402
+from intake import parser as P  # noqa: E402
 from db import vntime  # noqa: E402
 
 TODAY = dt.date(2026, 11, 1)

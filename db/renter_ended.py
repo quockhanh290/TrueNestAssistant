@@ -89,7 +89,7 @@ def _cancel_future_visits(request_id, now, path):
             " AND status='booked' AND viewing_id IS NOT NULL AND slot_at>?", (request_id, now)).fetchall()
     if not visits:
         return
-    import write_core
+    from listings import write_core
     from . import send_queue
     for visit in visits:
         write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin="renter")

@@ -122,7 +122,7 @@ class Rec:
         ctx = self.bot.ctx(self.uid); ctx.args = []
         fn = {"start": botmod.cmd_start, "menu": botmod.cmd_menu, "help": botmod.cmd_help}.get(name)
         if fn is None:
-            import feat_clients, feat_viewings, feat_premium, feat_notify
+            from broker_clients import feat_clients; from broker_clients import feat_viewings; from account import feat_premium; from reminders import feat_notify
             fn = {"clients": feat_clients.cmd_clients, "viewings": feat_viewings.cmd_viewings,
                   "premium": feat_premium.cmd_premium, "thongbao": feat_notify.cmd_thongbao}[name]
         self.bot.run(fn(MessageUpdate(self.bot.message(self.uid, text="/" + name)), ctx)); self._collect()
@@ -237,7 +237,7 @@ def c_menus():
 @sc
 def d1_chat():
     r = Rec(); r.say(CHAT)
-    import parser as P
+    from intake import parser as P
     verdicts = {k: list(P.intake_verdict(v)) for k, v in
                 (("chat", CHAT), ("sale", SALE), ("job", JOB), ("job2", JOB2), ("full", FULLPOST))}
     return r, {"verdicts": verdicts}

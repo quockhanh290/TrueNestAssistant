@@ -5,8 +5,8 @@ import datetime as dt
 
 import pytest
 
-import photos
-import utils
+from media import photos
+from core import utils
 from sec3b_harness import (PHOTO_CAP_EN, PHOTO_CAP_VI, PHOTO_DAILY_CAP, VN, bot_world, events, need, setting, strikes)
 from pron_harness import FakeUpdate, run
 from sec1_harness import app, sec, world  # noqa: F401  (web fixtures)
@@ -16,7 +16,7 @@ T0 = dt.datetime(2026, 11, 11, 10, 0, tzinfo=VN)     # 10:00 Vietnam time
 
 def budget(monkeypatch, t):
     """photo_budget with its clock on a box: t[0] is the current timestamp."""
-    mod = need("photo_budget")
+    mod = need("media.photo_budget")
     for name in ("take", "used_today", "_now"):
         if not hasattr(mod, name):
             pytest.fail(f"photo_budget.{name} chưa có (SEC3b spec 2.1)")
@@ -72,7 +72,7 @@ def test_counter_stops_at_the_cap_and_resets_at_vietnam_midnight(monkeypatch, tm
 
 
 def test_unlimited_accounts_are_never_refused(monkeypatch, tmp_path):
-    import config
+    from core import config
     h = bot_world(monkeypatch, tmp_path)
     kevin = h.broker(9119079238, "anh")
     monkeypatch.setattr(config, "UNLIMITED_TELEGRAM_IDS", frozenset({kevin}), raising=False)
@@ -147,7 +147,7 @@ def test_album_crossing_the_cap_keeps_the_photos_inside_it(monkeypatch, tmp_path
     mod = budget(monkeypatch, t)
     no_download(monkeypatch)
     fill(mod, uid, PHOTO_DAILY_CAP - 3)
-    import feat_intake
+    from intake import feat_intake
     ids = [f"SEC3B_ALB_{i}" for i in range(5)]
 
     async def go():
@@ -172,7 +172,7 @@ def test_restored_album_is_not_counted_again(monkeypatch, tmp_path):
     t = [T0.timestamp()]
     mod = budget(monkeypatch, t)
     no_download(monkeypatch)
-    import feat_intake
+    from intake import feat_intake
     rows = [{"file_id": f"SEC3B_RS_{i}", "caption": "", "media_group_id": "SEC3B_RMG", "forward_source": None,
              "message_id": 100 + i, "chat_id": uid, "sent_at": t[0]} for i in range(3)]
     monkeypatch.setattr(feat_intake.pending_albums, "take_pending_albums",

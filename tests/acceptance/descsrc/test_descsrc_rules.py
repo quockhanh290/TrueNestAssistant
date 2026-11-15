@@ -55,8 +55,8 @@ def test_saving_the_same_text_again_confirms_it(world):
 
 # --- L3(b): the web "Thêm căn" form carries a typed description into submit_listing -----------------------
 def test_web_create_form_description_is_confirmed(world):
-    import write_core
-    from listing_photos import add_entry
+    from listings import write_core
+    from media.listing_photos import add_entry
     parsed = dict(PARSED_FULL, description=TYPED)
     res = write_core.submit_listing(BROKER, raw_text="", photos=add_entry([], telegram_file_id="AgADdescsrc1"),
                                     parsed=parsed, source="webapp", duplicate_action="new")
@@ -68,20 +68,20 @@ def test_web_create_form_description_is_confirmed(world):
 
 # --- 1.2: the readers never invent a description (measured 08/11; pinned so a change must pass a gate) -----
 def test_parser_never_returns_a_description():
-    import parser as listing_parser
+    from intake import parser as listing_parser
     out = listing_parser.parse_listing(RAW_EN, photo_count=1)
     parsed = out.get("parsed", out) if isinstance(out, dict) else {}
     assert not (parsed or {}).get("description"), parsed
 
 
 def test_listing_ai_never_fills_description():
-    import listing_ai
+    from ai import listing_ai
     assert "description" not in listing_ai._AI_FIELDS
 
 
 # --- L4: no auto-fill on create / update --------------------------------------------------------------------
 def test_submit_does_not_fill_description_even_with_ai_on(world):
-    import write_core
+    from listings import write_core
     world.inline_spawn()
     lid = world.draft()
     res = write_core.submit_listing(BROKER, lid, source="bot", duplicate_action="new")
@@ -91,7 +91,7 @@ def test_submit_does_not_fill_description_even_with_ai_on(world):
 
 
 def test_pending_info_submit_does_not_fill_either(world):
-    import write_core
+    from listings import write_core
     world.inline_spawn()
     parsed = dict(PARSED_FULL)
     parsed.pop("deposit_months")

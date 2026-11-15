@@ -4,7 +4,7 @@ import sqlite3
 import tempfile
 import time
 
-import config
+from core import config
 import db
 import db.today as today
 from db import vntime

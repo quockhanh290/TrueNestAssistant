@@ -18,7 +18,7 @@ sys.path.insert(0, str(HERE.parent / "groupb"))
 from gb_harness import OWNER, Harness, buttons  # noqa: E402
 
 import db  # noqa: E402
-import listing_ai  # noqa: E402
+from ai import listing_ai  # noqa: E402
 
 ROOT = HERE.parents[2]
 PHOTOS = ["ga-p1", "ga-p2", "ga-p3"]
@@ -55,7 +55,7 @@ def _ai(monkeypatch, fields):
 def _paste(h, text):
     """Paste flush, then "Bỏ qua, tiếp tục": returns (listing_id, all entries)."""
     import asyncio
-    import feat_intake
+    from intake import feat_intake
     before = {l["id"] for l in db.list_broker_listings(OWNER, limit=1000, statuses=None)}
     cursor = len(h.outbox)
     buf = {"chat_id": OWNER, "texts": [text], "photos": list(PHOTOS)}

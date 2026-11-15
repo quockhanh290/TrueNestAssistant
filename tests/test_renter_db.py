@@ -121,7 +121,7 @@ def test_real_broker_listing_is_unchanged_by_guard(db_path):
 def test_cross_broker_matching_score_is_unchanged_by_broker_guard(monkeypatch, db_path):
     import db
     import db.matching as matching
-    import config
+    from core import config
     monkeypatch.setattr(config, "DB_PATH", db_path)
     db.get_or_create_broker(201, "owner", "Owner", path=db_path)
     db.get_or_create_broker(202, "receiver", "Receiver", path=db_path)
@@ -150,9 +150,9 @@ def test_cross_broker_matching_score_is_unchanged_by_broker_guard(monkeypatch, d
 
 
 def test_real_reminder_jobs_at_10_and_2130_skip_negative_owner_and_probe_red(monkeypatch, db_path):
-    import feat_reminders
-    import feat_remind_backlog
-    import feat_remind_digests
+    from reminders import feat_reminders
+    from reminders import feat_remind_backlog
+    from reminders import feat_remind_digests
     import db.remindlog as remindlog
     fixed_vn = dt.datetime(2026, 10, 20, 20, 15,
                            tzinfo=feat_reminders.vntime.VN_TZ)
@@ -160,7 +160,7 @@ def test_real_reminder_jobs_at_10_and_2130_skip_negative_owner_and_probe_red(mon
     monkeypatch.setattr(time, "time", lambda: fixed_ts)
     monkeypatch.setattr(feat_reminders.vntime, "now", lambda: fixed_vn)
     now = fixed_ts - 3 * 86400
-    import config
+    from core import config
     monkeypatch.setattr(config, "DB_PATH", db_path)
     db.get_or_create_broker(501, "real-broker", "Real broker", path=db_path)
     db.create_listing(501, raw_text="Synthetic evening listing", status="submitted",
@@ -179,7 +179,7 @@ def test_real_reminder_jobs_at_10_and_2130_skip_negative_owner_and_probe_red(mon
 
 def _reader_path(test_file):
     root = Path(test_file).resolve().parents[1]
-    path = root / "client_request.py"
+    path = root / "broker_clients/client_request.py"
     assert path.exists(), f"Thiếu reader bắt buộc trong repo root: {path}"
     return path
 
@@ -216,7 +216,7 @@ def test_missing_repo_reader_is_red_even_with_sibling_copy(tmp_path):
     sibling = tmp_path / "sibling"
     fake_tests.mkdir(parents=True)
     sibling.mkdir()
-    (sibling / "client_request.py").write_text("# sibling only\n", encoding="utf-8")
+    (sibling / "broker_clients").mkdir() or (sibling / "broker_clients/client_request.py").write_text("# sibling only\n", encoding="utf-8")
     probe = fake_tests / "test_renter_db.py"
     probe.write_text("", encoding="utf-8")
     with pytest.raises(AssertionError, match="Thiếu reader bắt buộc trong repo root"):

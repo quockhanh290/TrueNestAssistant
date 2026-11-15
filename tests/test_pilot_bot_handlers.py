@@ -8,16 +8,16 @@ from types import SimpleNamespace
 
 import pytest
 
-import config
+from core import config
 import db
 import db.gate as gate
-import feat_deals
-import feat_premium
-import feat_viewings
+from broker_clients import feat_deals
+from account import feat_premium
+from broker_clients import feat_viewings
 import bot
-import feat_match
+from broker_clients import feat_match
 from parity_helpers import bot_call, web_call
-from utils import get_pronoun
+from core.utils import get_pronoun
 
 
 ADMIN, BROKER = 91001, 91002
@@ -143,7 +143,7 @@ def test_pilot_ended_outbox_sends_once_per_broker_round():
         SimpleNamespace(bot=fake), _release_expired=False))
     asyncio.run(feat_match.process_outbox_notifications(
         SimpleNamespace(bot=fake), _release_expired=False))
-    import feat_payment
+    from account import feat_payment
     assert len(fake.sent) == 1
     # feat_match.py: pilot_ended dispatch recipient and exact shared template.
     assert fake.sent[0]["chat_id"] == BROKER

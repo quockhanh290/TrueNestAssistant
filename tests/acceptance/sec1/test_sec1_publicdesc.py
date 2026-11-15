@@ -98,7 +98,7 @@ def test_unconfirmed_description_still_never_public(sec):
 
 def test_share_page_renderer_gets_the_clean_text(sec, monkeypatch):
     """translate.listing_for_public_render is what /s/ calls (share.py); vi path."""
-    import translate
+    from ai import translate
     monkeypatch.setattr(translate, "_translation_enabled", lambda path=None: True)
     lid = confirmed(sec, DIRTY)
     page = translate.listing_for_public_render(sec.db.get_listing(lid), "vi", path=sec.path, schedule_missing=False)
@@ -107,7 +107,7 @@ def test_share_page_renderer_gets_the_clean_text(sec, monkeypatch):
 
 def test_share_page_cleans_a_stored_foreign_translation(sec, monkeypatch):
     """An old or hand-edited stored translation carrying a handle must not reach the customer either."""
-    import translate
+    from ai import translate
     from db import translations
     monkeypatch.setattr(translate, "_translation_enabled", lambda path=None: True)
     lid = confirmed(sec, "Căn hộ yên tĩnh\nGần chợ, gần biển")
@@ -122,7 +122,7 @@ def test_share_page_cleans_a_stored_foreign_translation(sec, monkeypatch):
 
 def test_translation_input_is_the_clean_text(sec, monkeypatch):
     """The AI never sees the junk lines (cleaned before translation, spec 2.2)."""
-    import translate
+    from ai import translate
     translate.clear_cache()
     monkeypatch.setattr(translate, "_translation_enabled", lambda path=None: True)
     monkeypatch.setattr(translate, "_sleep", lambda *_: None)
@@ -236,7 +236,7 @@ def assert_extras_clean(highlights, amenities):
 
 
 def test_share_page_gets_clean_highlights_and_amenities(sec, monkeypatch):
-    import translate
+    from ai import translate
     monkeypatch.setattr(translate, "_translation_enabled", lambda path=None: True)
     lid = extras_listing(sec)
     page = translate.listing_for_public_render(sec.db.get_listing(lid), "vi", path=sec.path, schedule_missing=False)

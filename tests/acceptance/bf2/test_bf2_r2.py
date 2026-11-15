@@ -38,7 +38,7 @@ def route(tmp_path_factory):
     db_path = tmp_path_factory.mktemp("bf2r2") / "t.db"
     old = os.environ.get("BOT_DB_PATH")
     os.environ["BOT_DB_PATH"] = str(db_path)
-    import config
+    from core import config
     old_cfg = getattr(config, "DB_PATH", None)
     config.DB_PATH = str(db_path)
     import db

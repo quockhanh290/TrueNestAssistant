@@ -1,9 +1,9 @@
 import asyncio
 import time
 
-import config
+from core import config
 import db
-import feat_match
+from broker_clients import feat_match
 
 from db.match import create_match_request, get_match_request, request_summary_line
 

@@ -5,6 +5,8 @@ points, clusters}}} (MAPFIX2 adds the way points and the single-linkage clusters
 Nominatim policy: one request per second, identifying User-Agent (no personal e-mail).
 Run: python scripts/build_street_spread.py   (about 150 lookups, a few minutes)
 """
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
 import itertools
 import json
 import math
@@ -116,7 +118,7 @@ def write_spread(result, path):
 
 def main():
     sys.path.insert(0, str(ROOT))
-    import cities
+    from geo import cities
     with open(cities.catalog_path("locations"), encoding="utf-8") as f:
         streets = json.load(f).get("streets", [])
     result = build(streets, fetch=nominatim_fetch, pause_s=1.1)

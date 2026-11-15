@@ -27,8 +27,8 @@ BASE = {"max_price": 15_000_000, "accepted_bedrooms": [2], "bedrooms": 2, "areas
 
 
 def say(kind, lang):
-    need("renter_text", "OFFER_KINDS")
-    return prod("renter_text").get(kind, lang)
+    need("renter.renter_text", "OFFER_KINDS")
+    return prod("renter.renter_text").get(kind, lang)
 
 
 def gaps(home):
@@ -51,7 +51,7 @@ def single(rw, fields, lang="vi", **changes):
 def expected_gaps(rw, rid, lid):
     listing = prod("db.listings").get_listing(lid)
     fields = rw.rr(rid)["parsed_fields"]
-    rows = [r for r in prod("renter_offers").fit_criteria(listing, fields, vn_date(rw, 0)) if r["fit"] < 1]
+    rows = [r for r in prod("renter.renter_offers").fit_criteria(listing, fields, vn_date(rw, 0)) if r["fit"] < 1]
     order = {k: i for i, k in enumerate(CRITS)}
     rows.sort(key=lambda r: (r["fit"], -r["weight"], order[r["key"]]))
     return [(r["key"], "miss" if r["fit"] == 0 else "ask") for r in rows[:2]]
@@ -93,7 +93,7 @@ def test_the_server_does_not_recompute_the_reason_elsewhere(app, rw, monkeypatch
     rid, lid = single(rw, BASE)
     forced = [{"key": "area", "weight": 2, "fit": 0}, {"key": "pets", "weight": 1, "fit": 0.5},
               {"key": "price", "weight": 3, "fit": 0.5}]
-    monkeypatch.setattr(prod("renter_offers"), "fit_criteria", lambda listing, fields, today: forced)
+    monkeypatch.setattr(prod("renter.renter_offers"), "fit_criteria", lambda listing, fields, today: forced)
     home = page_of(app, rid)["homes"][0]
     assert [(g["key"], g["state"]) for g in gaps(home)] == [("area", "miss"), ("price", "ask")], \
         "worst first, then heavier weight; at most 2"
@@ -151,10 +151,10 @@ def test_a_gone_home_has_no_reason(app, rw):
 # ---- five languages --------------------------------------------------------------------------------------------------
 
 def test_every_criterion_and_state_has_text_in_all_five_languages():
-    kinds = need("renter_text", "OFFER_KINDS")
+    kinds = need("renter.renter_text", "OFFER_KINDS")
     names = [f"offer_crit_{c}" for c in CRITS] + [f"offer_state_{s}" for s in STATES]
     assert not [n for n in names if n not in kinds], "new kinds missing from OFFER_KINDS"
-    text = prod("renter_text")
+    text = prod("renter.renter_text")
     for name in names:
         values = {lang: text.get(name, lang) for lang in LANGS}
         assert all(v.strip() and "{" not in v for v in values.values()), name
@@ -165,7 +165,7 @@ def test_every_criterion_and_state_has_text_in_all_five_languages():
 
 
 def test_the_public_text_list_stays_at_twelve_keys():
-    text = prod("renter_text")
+    text = prod("renter.renter_text")
     assert len(text.PUBLIC_MINIAPP_TEXT_KINDS) == 12
     assert not [k for k in text.PUBLIC_MINIAPP_TEXT_KINDS if k.startswith(("offer_crit_", "offer_state_"))]
 

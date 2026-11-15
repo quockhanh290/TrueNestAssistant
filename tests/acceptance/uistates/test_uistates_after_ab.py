@@ -28,7 +28,7 @@ import re
 
 import pytest
 
-import config
+from core import config
 import db
 from parity_helpers import web_call
 from uis_harness import BROKER, empty_match_replies, render, scan  # noqa: F401

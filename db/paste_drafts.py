@@ -254,11 +254,11 @@ def route_photo(broker_id, photo_file_ids, caption="", now=None, draft=None):
 def photo_target_label(target):
     """Return a named listing/draft label for Telegram photo choices."""
     from .listing_rules import listing_display_name
-    from utils import fmt_price
+    from core.utils import fmt_price
     if target.get("parsed") is not None:
         parsed = target.get("parsed") or {}
     else:
-        import parser as listing_parser
+        from intake import parser as listing_parser
         parsed = (listing_parser.parse_listing(
             target.get("raw_text") or "").get("fields") or {})
     name = listing_display_name(parsed)
@@ -402,7 +402,7 @@ def photo_belongs_to_refusal(refused_at, now, caption):
 
 def refusal_opens_photo_window(text, reason):
     """Return whether this refusal kind owns subsequent captionless photos."""
-    import parser as listing_parser
+    from intake import parser as listing_parser
 
     if reason in (
         listing_parser.SALE_REASON,
@@ -436,7 +436,7 @@ def should_keep_text_buffer_before_next_text(texts, photos, *, guided=False):
 
 def intake_route(text, *, photo_context=False):
     """Choose the intake action without exposing verdict display text as logic."""
-    import parser as listing_parser
+    from intake import parser as listing_parser
     from . import listing_rules
     kind, reason = listing_parser.intake_verdict(
         text, photo_context=photo_context)
@@ -533,7 +533,7 @@ def route_intake(text, broker_id, context=None, forwarded=False,
     the ordering between verdict, repeat, search, full-post and open-flow
     handling.  It intentionally returns action data, never Telegram objects.
     """
-    import parser as listing_parser
+    from intake import parser as listing_parser
     from . import listing_rules
 
     context = context or {}

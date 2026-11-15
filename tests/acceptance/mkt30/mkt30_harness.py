@@ -177,11 +177,11 @@ def base_sources(folder, fb=True, nt=True):
 def build(src, out):
     """Write the sources and run the real builder; returns the basis dict."""
     src.write()
-    return need("market_cells", "build_cells")(src.rid_path, src.nt_path, str(out))
+    return need("geo.market_cells", "build_cells")(src.rid_path, src.nt_path, str(out))
 
 
 def answer(out, fields):
-    return need("market_cells", "market_for_request")(fields, path=str(out))
+    return need("geo.market_cells", "market_for_request")(fields, path=str(out))
 
 
 def rows(result):

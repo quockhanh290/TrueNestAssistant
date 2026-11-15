@@ -2,7 +2,7 @@ import asyncio
 from types import SimpleNamespace
 
 import pytest
-import feat_stale
+from listings import feat_stale
 
 
 @pytest.fixture(autouse=True)

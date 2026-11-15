@@ -14,7 +14,7 @@ import os
 import re
 from pathlib import Path
 
-import config
+from core import config
 import db
 import e1c_harness as H
 from parity_helpers import web_call

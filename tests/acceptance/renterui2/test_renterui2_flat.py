@@ -129,7 +129,7 @@ def _homes(rw, n=1):
     for i in range(n):
         lid = rw.home(L, 12_500_000 + i * 1_000_000, bedrooms=2, bathrooms=3, area_m2=68, floor_number=37,
                       building_name=("Monarchy", "Azura")[i % 2], furnishing="full", balcony_direction="southeast",
-                      deposit_months=2, pet_policy="allowed", amenities=sorted(prod("listing_codes").codes("amenities"))[:2],
+                      deposit_months=2, pet_policy="allowed", amenities=sorted(prod("listings.listing_codes").codes("amenities"))[:2],
                       description="Căn hộ sáng, gần biển, view sông.")
         rw.db.update_listing(lid, photo_urls=[f"/media/{lid}-{k}.jpg" for k in range(3)])
         ids.append(lid)

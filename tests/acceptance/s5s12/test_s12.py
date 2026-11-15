@@ -282,7 +282,7 @@ KEEP_KEYS = ("keep_ask", "keep_yes", "keep_no", "keep_title", "keep_gone", "keep
 
 def test_every_new_word_exists_in_five_languages_with_the_same_blanks(app, rw):
     import re
-    text = prod("renter_text")
+    text = prod("renter.renter_text")
     for key in KEEP_KEYS:
         shapes = set()
         for lang in ("vi", "en", "ru", "zh", "ko"):
@@ -297,7 +297,7 @@ def test_every_new_word_exists_in_five_languages_with_the_same_blanks(app, rw):
 
 
 def test_the_broker_words_exist_in_vietnamese():
-    table = prod("renter_text").BROKER_VIEWING_TEXT
+    table = prod("renter.renter_text").BROKER_VIEWING_TEXT
     for key in ("closed", "expired"):
         assert key in table and "{name}" in table[key], key
     assert "đóng" in table["closed"] and "hết hạn" in table["expired"]

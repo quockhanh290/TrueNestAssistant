@@ -9,11 +9,11 @@ import asyncio
 
 import pytest
 
-import config
+from core import config
 import db
 import db.gate as gate
-import feat_deals
-import feat_match
+from broker_clients import feat_deals
+from broker_clients import feat_match
 from parity_helpers import bot_call, web_call
 
 ADMIN, BROKER = 93001, 93002
@@ -152,7 +152,7 @@ def test_bot_month_navigation_reads_old_deals_after_off_for_pilot_user():
 
 
 def test_premium_plans_mark_pro_as_current_during_pilot():
-    import feat_premium
+    from account import feat_premium
     gate.set_pilot_mode(ADMIN, True)
     text = feat_premium._plans_text(BROKER, "anh")
     # feat_premium.py:_plans_text: "<b>{TIER_LABEL[tier]} — {price}</b>{mark}".

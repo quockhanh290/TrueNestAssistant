@@ -118,7 +118,7 @@ def test_bot_and_web_give_the_same_text(app):
     """Bot = web (feedback-bot-web-parity): one shared function writes the candidate."""
     import asyncio
     from types import SimpleNamespace
-    import feat_write
+    from listings import feat_write
     from rawdesc_harness import Query
     need("db.rawdesc")
     lid = app.listing(description="")

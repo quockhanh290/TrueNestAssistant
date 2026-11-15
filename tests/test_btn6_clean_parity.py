@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 import bot
-import config
+from core import config
 import db
 from db import vntime
 from parity_helpers import web_call

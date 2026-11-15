@@ -1,7 +1,7 @@
 """Parity of web and public views with the canonical photo entry list."""
 import db
-import config
-from listing_photos import list_entries
+from core import config
+from media.listing_photos import list_entries
 from webapp import api, share
 
 

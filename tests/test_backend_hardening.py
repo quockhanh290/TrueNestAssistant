@@ -46,7 +46,7 @@ sys.path.insert(0, WEBAPP)
 # so a whole-suite run shares one temp DB that every suite's setUp resets.
 import test_flows  # noqa: E402,F401  (sets BOT_DB_PATH, imports bot)
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 import server  # noqa: E402  (webapp/server.py)
 import api  # noqa: E402  (webapp/api.py)
@@ -947,7 +947,7 @@ class TestConfirmedAtReaders(ConfirmedCase):
         self.assertEqual(data["stale_listings"]["count"], 2)
 
     def test_profile_score_freshness(self):
-        import utils
+        from core import utils
         self.listing(confirmed_days_ago=40)
         self.assertEqual(utils.broker_profile_score(A)["fresh_listings"], 0)
 
@@ -959,12 +959,12 @@ class TestConfirmedAtReaders(ConfirmedCase):
         self.assertNotIn(new, ids)
 
     def test_stale_batch_line_days(self):
-        import feat_stale
+        from listings import feat_stale
         lid = self.listing(confirmed_days_ago=40)
         self.assertIn("40 ngày", feat_stale._listing_brief(db.get_listing(lid)))
 
     def test_weekly_sweep(self):
-        import feat_notify
+        from reminders import feat_notify
         self.listing(confirmed_days_ago=40, updated_days_ago=0)
         self.listing(confirmed_days_ago=40, updated_days_ago=0)
         self.listing(confirmed_days_ago=1, updated_days_ago=30)
@@ -977,12 +977,12 @@ class TestConfirmedAtReaders(ConfirmedCase):
         self.assertEqual(sent, [(A, 2)])
 
     def test_listing_line_badge(self):
-        import utils
+        from core import utils
         lid = self.listing(confirmed_days_ago=40)
         self.assertIn("🔴", utils.listing_line(db.get_listing(lid)))
 
     def test_detail_refresh_prompt(self):
-        import feat_listings
+        from listings import feat_listings
         old = self.listing(confirmed_days_ago=40, updated_days_ago=0)
         text, _kb = feat_listings._detail_content(db.get_listing(old), 0, "all")
         self.assertIn("làm mới", text)

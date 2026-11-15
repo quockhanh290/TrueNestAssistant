@@ -12,7 +12,7 @@ import re
 
 import pytest
 
-import listing_ai
+from ai import listing_ai
 from db import client_rules
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]

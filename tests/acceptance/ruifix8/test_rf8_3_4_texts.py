@@ -18,15 +18,15 @@ RU = {1: "объект", 2: "объекта", 3: "объекта", 4: "объе�
 
 @pytest.mark.parametrize("n,form", sorted(RU.items()))
 def test_3_pick_title_russian_plural(n, form):
-    text = need("renter_text", "pick_title_text")(n, "ru")
+    text = need("renter.renter_text", "pick_title_text")(n, "ru")
     words = re.findall(r"объект\w*", text)
     assert str(n) in text and words == [form], (n, text)
 
 
 @pytest.mark.parametrize("lang", ["en", "vi", "zh", "ko"])
 def test_3_guard_other_languages_keep_their_title(lang):
-    import renter_text
-    assert need("renter_text", "pick_title_text")(3, lang) == renter_text.get("pick_title", lang, n=3)
+    from renter import renter_text
+    assert need("renter.renter_text", "pick_title_text")(3, lang) == renter_text.get("pick_title", lang, n=3)
 
 
 def test_3_pick_screen_draws_the_server_title():
@@ -35,7 +35,7 @@ def test_3_pick_screen_draws_the_server_title():
 
 
 def renter(text):
-    import renter_rules
+    from renter import renter_rules
     return renter_rules.read_request(text, NOW)["parsed"].get("max_price")
 
 

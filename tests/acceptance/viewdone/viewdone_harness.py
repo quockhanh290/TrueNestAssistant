@@ -113,7 +113,7 @@ def seen_ids(card):
 def bot_card(rw, s, uid=L):
     """The bot's client card text, read through the same function the bot screens use."""
     rw.bind()
-    fc = prod("feat_clients")
+    fc = prod("broker_clients.feat_clients")
     c = prod("db").get_client(card_id(rw, s, uid), broker_id=uid)
     assert c, "control: the card exists"
     return fc._client_detail_text(c, fc.get_pronoun(uid))
@@ -146,7 +146,7 @@ def broker_viewing(rw, s, slot, uid=L, status="scheduled", listing_ids=None):
     """The broker books a viewing on the same client card by hand (clock must be before slot)."""
     rw.bind()
     assert rw.clock.t < slot, "harness: book before the hour"
-    out = prod("write_core").schedule_viewing(uid, client_id=card_id(rw, s, uid), scheduled_at=slot,
+    out = prod("listings.write_core").schedule_viewing(uid, client_id=card_id(rw, s, uid), scheduled_at=slot,
                                               listing_ids=listing_ids or [], status=status)
     assert out.get("ok") and out.get("viewing_id"), out
     return out["viewing_id"]
@@ -174,7 +174,7 @@ def web_list_item(app, vid, uid=L):
 
 def bot_viewings_text(rw, uid=L):
     rw.bind()
-    text, _kb = prod("feat_viewings")._viewings_list(uid)
+    text, _kb = prod("broker_clients.feat_viewings")._viewings_list(uid)
     return text
 
 
@@ -191,7 +191,7 @@ def today_items(rw, uid=L):
 
 def bot_hub_text(rw, uid=L):
     rw.bind()
-    return prod("feat_menu").menu_text(uid)
+    return prod("account.feat_menu").menu_text(uid)
 
 
 def label_of(state):

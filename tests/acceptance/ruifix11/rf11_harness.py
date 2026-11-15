@@ -18,12 +18,12 @@ OTHER_REQUEST = "studio Hải Châu 8tr"
 
 
 def label(kind):
-    import renter_text
+    from renter import renter_text
     return renter_text.get(kind, "vi")
 
 
 def stale_text():
-    import renter_text
+    from renter import renter_text
     return renter_text.get("stale", "vi")
 
 

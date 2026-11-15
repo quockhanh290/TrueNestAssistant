@@ -1,0 +1,649 @@
+# GEOSEG - ca đổi kết quả (golden multicity1 + RentInDanang)
+
+Nguồn: `golden_dump.py` chạy trên main (cũ) và nhánh geoseg (mới); mọi ca đổi ở listing reader (`guess_area`) hoặc client reader (`guess_client_area`). KHÔNG sửa `golden_multicity1.json` trước khi Khanh duyệt.
+
+- RID / client / trống -> có quận: **1**
+- RID / listing / có quận -> trống: **24**
+- RID / listing / quận A -> quận B: **3**
+- RID / listing / trống -> có quận: **39**
+- golden / client / có quận -> trống: **16**
+- golden / client / cùng quận, đổi phường: **6**
+- golden / client / quận A -> quận B: **30**
+- golden / client / trống -> có quận: **120**
+- golden / listing / có quận -> trống: **60**
+- golden / listing / quận A -> quận B: **14**
+- golden / listing / trống -> có quận: **70**
+
+
+## RID / client / trống -> có quận (1)
+
+- khoá `an my 7`: 1 ca
+
+- `an my 7` | An Mỹ 7 ₫1,55[phone] | (trống)/- -> Sơn Trà/-
+
+## RID / listing / có quận -> trống (24)
+
+- khoá `tran hung dao`: 13 ca
+- khoá `nguyen van linh`: 3 ca
+- khoá `hung vuong`: 2 ca
+- khoá `tran thi ly`: 2 ca
+- khoá `kiet hung vuong`: 1 ca
+- khoá `?`: 1 ca
+- khoá `nguyen hoang`: 1 ca
+- khoá `le dinh ly`: 1 ca
+
+- `tran hung dao` | ✨ GRAND OPENING – BRAND-NEW 1-BEDROOM NEAR HAN RIVER✨ 📍 Tran Hung Dao Street ✨ 100% brand-new furniture 🧺 Priv | Sơn Trà/- -> (trống)/-
+- `tran hung dao` | 🔥✨ 1-BEDROOM APARTMENT FOR RENT | TRAN HUNG DAO – HAN RIVER ✨🔥 💰 15,000,000 VND/MONTH 📍 Tran Hung Dao, Da Nang | Sơn Trà/- -> (trống)/-
+- `hung vuong` | 🏠 STUDIO HÙNG VƯƠNG – 8TR/THÁNG ₫8,000,000 - 55 🏠 STUDIO HÙNG VƯƠNG – 8TR/THÁNG 📍 Hùng Vương – ngay trung tâm  | Hải Châu/- -> (trống)/-
+- `tran hung dao` | 🔥✨ **1-BEDROOM APARTMENT FOR RENT | TRAN HUNG DAO – HAN RIVER** ✨🔥 💰 **15,000,000 VND/MONTH** 📍 **Tran Hung Da | Sơn Trà/- -> (trống)/-
+- `tran hung dao` | CHO THUÊ CĂN HỘ PONTE – TRẦN HƯNG ĐẠO, ĐÀ NẴNG ✨ 70m² | 2PN | 2WC | Full nội thất mới 🌉 View trực diện Sông Hà | Sơn Trà/- -> (trống)/-
+- `tran hung dao` | APARTMENT FOR RENT @ TRAN HUNG DAO 📍 Location: Tran Hung Dao 💰 Rent: 13.5M VND / month 🔑 Status: Available now | Sơn Trà/- -> (trống)/-
+- `tran hung dao` | 1 phòng ngủ 1 phòng tắm Căn hộ/Chung cư cao cấp ₫15,000,000 🏡 TRAN HUNG DAO – SPACIOUS 50M² 1BR – NEAR HAN RIV | Sơn Trà/- -> (trống)/-
+- `tran hung dao` | Studio for Rent at SYMPHONY RESIDENCE | Near Tran Hung Dao Boulevard ₫18,000 - 55 Studio for Rent at SYMPHONY  | Sơn Trà/- -> (trống)/-
+- `tran hung dao` | 🔝🏙️ NEW PANORAMIC STUDIO WITH RIVER VIEW FOR RENT | NEAR VINCOM ₫15,000,000 - 50409 🔝🏙️ NEW PANORAMIC STUDIO W | Sơn Trà/- -> (trống)/-
+- `kiet hung vuong` | 🌸🏡 CHO THUÊ NHÀ 3 TẦNG – KIỆT HÙNG VƯƠNG, ĐÀ NẴNG 📍 Vị trí: Kiệt Hùng Vương, cách đường chính chỉ 5 căn nhà 📐  | Hải Châu/- -> (trống)/-
+- `hung vuong` | 🔥 STUDIO HÙNG VƯƠNG – TÒA MỚI | GIÁ 7TR 🔥 📍 Hùng Vương – Đà Nẵng 🏠 Studio – tòa mới, nội thất mới keng ✨ 💰 Giá | Hải Châu/- -> (trống)/-
+- `tran hung dao` | Cho thuê căn hộ MT trần Hưng đạo ₫13,500 - 55 🎉 KHAI TRƯƠNG HAN HORIZON APARTMENT 🎉 📍 291–293 Trần Hưng Đạo –  | Sơn Trà/- -> (trống)/-
+- `nguyen van linh` | 1 phòng ngủ 1 phòng tắm Căn hộ/Chung cư cao cấp ₫13,000,000 📍 Nguyễn Văn Linh, Da Nang 🛏️ 1 Bedroom 💰 13,000,0 | Hải Châu/- -> (trống)/-
+- `nguyen van linh` | STUDIO NEAR AIRPORT ₫5,500,000 - 55 🏡✨ COZY STUDIO FOR RENT – NGUYEN VAN LINH, DA NANG | 5-MIN WALK TO THE AIR | Hải Châu/- -> (trống)/-
+- `tran hung dao` | ‼️Office space for rent, 200m2 in a 7-story building on Tran Hung Dao Street ₫3,500,000 - 55 ‼️Office space fo | Sơn Trà/- -> (trống)/-
+- `tran hung dao` | LUXURY 1-BEDROOM APARTMENT – SEA & MOUNTAIN VIEW ₫12,000 - 55 🏡✨ LUXURY 1-BEDROOM APARTMENT – SEA & MOUNTAIN V | Sơn Trà/- -> (trống)/-
+- `?` | 🏡✨ **LUXURY 1-BEDROOM APARTMENT | SEA & MOUNTAIN VIEW** 📍 **Tran Hung Dao Street, Da Nang** 💰 **12 – 12.8M VND | Sơn Trà/- -> (trống)/-
+- `tran thi ly` | LVCC_✨ MODERN 4-STOREY APARTMENT BUILDING FOR RENT | AN TRUNG, DA NANG 📍 An Trung, Da Nang – Next to Tran Thi  | Sơn Trà/- -> (trống)/-
+- `nguyen hoang` | 🏠 CHO THUÊ NHÀ NGUYÊN CĂN 2 TẦNG – NGUYỄN HOÀNG, 3PN, NHÀ MỚI ĐẸP 💰 Giá thuê chỉ 13 triệu/tháng 📍 Kiệt 3m đườn | Hải Châu/- -> (trống)/-
+- `tran hung dao` | 🔥 AVAILABLE NOW – STUDIO APARTMENTS | TRAN HUNG DAO 🔥 ₫10,000 - 55 🔥 AVAILABLE NOW – STUDIO APARTMENTS | TRAN  | Sơn Trà/- -> (trống)/-
+- `le dinh ly` | Cho thuê nhà nguyên căn mặt tiền kinh doanh Lê Đình Lý, 25 triệu ₫1 Cho thuê nhà nguyên căn mặt tiền kinh doan | Hải Châu/- -> (trống)/-
+- `nguyen van linh` | 📣 1-BEDROOM APARTMENT FOR RENT – IMMEDIATELY AVAILABLE 🏡 Located on Phan Thanh Street (accessible by car; para | Hải Châu/- -> (trống)/-
+- `tran thi ly` | 🏡 17 MILLION VND/MONTH – 2BR MONARCHY A | 96M² | TRAN THI LY BRIDGE VIEW 📍 Monarchy A – Da Nang • 96m² • 2 bed | Sơn Trà/- -> (trống)/-
+- `tran hung dao` | 🌷 1-BEDROOM APARTMENT WITH HAN RIVER VIEW 🌆 ₫20 - 55 🌷 1-BEDROOM APARTMENT WITH HAN RIVER VIEW 🌆 ⸻ * 📍 Located | Sơn Trà/- -> (trống)/-
+
+## RID / listing / quận A -> quận B (3)
+
+- khoá `an cu 3`: 2 ca
+- khoá `tran tan moi`: 1 ca
+
+- `an cu 3` | 2 phòng ngủ 1 phòng tắm Căn hộ/Chung cư cao cấp ₫20,000,000 🏡 AN CƯ 3 – NHÀ NGUYÊN CĂN 2PN – FULL NỘI THẤT 📍 Đ | Ngũ Hành Sơn/- -> Sơn Trà/-
+- `an cu 3` | 🏡 **HOUSE FOR RENT – AN CƯ 3 STREET | NEAR MY KHE BEACH** 📍 **An Cu 3** | 🌊 Near My Khe Beach 🛏️ **2BR | 1 bat | Ngũ Hành Sơn/- -> Sơn Trà/-
+- `tran tan moi` | ✨ SPACIOUS 2-BEDROOM APARTMENT – SPECIAL PRICE ₫9,000,000 - 50214 📍 Address: Trần Tấn Mới, Đà Nẵng 💰 Special r | Thanh Khê/- -> Hải Châu/-
+
+## RID / listing / trống -> có quận (39)
+
+- khoá `doan khue`: 11 ca
+- khoá `tran thi ly`: 10 ca
+- khoá `tran bach dang`: 6 ca
+- khoá `cau tran thi ly`: 3 ca
+- khoá `kinh duong vuong`: 2 ca
+- khoá `phan huy ich`: 2 ca
+- khoá `me thu`: 1 ca
+- khoá `hai phong`: 1 ca
+- khoá `tran minh tong`: 1 ca
+- khoá `an my 7`: 1 ca
+- khoá `thanh huy 1`: 1 ca
+
+- `doan khue` | 🔥 1-BEDROOM APARTMENT FOR RENT | ĐOÀN KHUÊ | 11.5M 🔥 ₫11,500 - 55 🔥 1-BEDROOM APARTMENT FOR RENT | ĐOÀN KHUÊ 🔥 | (trống)/- -> Ngũ Hành Sơn/-
+- `tran bach dang` | ✨ **HIGH-FLOOR 1-BEDROOM APARTMENT – DRAGON BRIDGE VIEW** ✨ Looking for a comfortable place to **live and work | (trống)/- -> Ngũ Hành Sơn/-
+- `me thu` | 📍 Location: Me Thu Street – quiet area, close to gym, parks & mall • Brand new apartment • Fully furnished • A | (trống)/- -> Cẩm Lệ/-
+- `doan khue` | Cho thuê nguyên căn 3 tầng Đoàn Khuê, KĐT Nam Việt Á -5PN - 27 triệu/ tháng - Diện tích: 100m2 x 3 tầng - Công | (trống)/- -> Ngũ Hành Sơn/-
+- `hai phong` | 4 Beds 4 Baths House ₫22 🏡 MODERN 4BR HOUSE FOR RENT – HAI PHONG STREET, DA NANG ✨ 📍 Hai Phong Street, Da Nang | (trống)/- -> Thanh Khê/-
+- `kinh duong vuong` | 🏠 PHÒNG TRỐNG SẴN – KINH DƯƠNG VƯƠNG 📍 Kinh Dương Vương 🛏️ Phòng 301 💰 Giá: 6.500.000đ/tháng ✨ Trống sẵn – vào | (trống)/- -> Liên Chiểu/-
+- `cau tran thi ly` | Cho thuê nhà đẹp ₫55,000 - 55 ⭐️CHO THUÊ NHÀ KHU EURO VILLAGE – GẦN CẦU TRẦN THỊ LÝ 📍 Vị trí đẹp, khu dân cư c | (trống)/- -> Ngũ Hành Sơn/-
+- `tran thi ly` | 🍃FOR RENT | LUXURY 4-BEDROOM HOUSE IN EURO VILLAGE – NEAR TRAN THI LY BRIDGE __________ “A premium fully furni | (trống)/- -> Ngũ Hành Sơn/-
+- `cau tran thi ly` | 💥💥CHO THUÊ NHÀ KHU EURO VILLAGE 1 – GẦN CẦU TRẦN THỊ LÝ 📍 Vị trí đẹp, khu dân cư cao cấp Euro Village, thuận t | (trống)/- -> Ngũ Hành Sơn/-
+- `tran thi ly` | 4 Beds 3 Baths House ₫55 🏡 4BR HOUSE FOR RENT – EURO VILLAGE, NEAR TRAN THI LY BRIDGE ✨ 📍 Euro Village, Da Nan | (trống)/- -> Ngũ Hành Sơn/-
+- `tran thi ly` | 🏡 4-BEDROOM HOUSE FOR RENT – EURO VILLAGE 📍 Location: Euro Village, near Tran Thi Ly Bridge 🛏️ B ₫55 - 55 🏡 4- | (trống)/- -> Ngũ Hành Sơn/-
+- `tran thi ly` | 🏡 𝟒-𝑩𝑬𝑫𝑹𝑶𝑶𝑴 𝑯𝑰𝑮𝑯-𝑬𝑵𝑫 𝑯𝑶𝑼𝑺𝑬 𝑭𝑶𝑹 𝑹𝑬𝑵𝑻 – 𝑬𝑼𝑹𝑶 𝑽𝑰𝑳𝑳𝑨𝑮𝑬, 𝑫𝑨 𝑵𝑨𝑵𝑮 📍 Euro Village – Near Tran Thi Ly Bridge 🛏️ 4 Bedr | (trống)/- -> Ngũ Hành Sơn/-
+- `cau tran thi ly` | 𝗛𝗢𝗨𝗦𝗘 𝗙𝗢𝗥 𝗥𝗘𝗡𝗧 | 𝗘𝗨𝗥𝗢 𝗩𝗜𝗟𝗟𝗔𝗚𝗘 – DA NANG ₫55,000 - 55 🏡 𝗛𝗢𝗨𝗦𝗘 𝗙𝗢𝗥 𝗥𝗘𝗡𝗧 | 𝗘𝗨𝗥𝗢 𝗩𝗜𝗟𝗟𝗔𝗚𝗘 – 𝗡𝗘𝗔𝗥 𝗧𝗥𝗔𝗡 𝗧𝗛𝗜 𝗟𝗬 𝗕𝗥𝗜𝗗𝗚𝗘 | (trống)/- -> Ngũ Hành Sơn/-
+- `tran thi ly` | 🌷HOUSE FOR RENT IN EURO VILLAGE – NEAR TRAN THI LY BRIDGE ☎️Contact : +84 799 856568 ( Zalo/Whatsapp/Wechat/Te | (trống)/- -> Ngũ Hành Sơn/-
+- `doan khue` | 2 phòng ngủ 1 phòng tắm Căn hộ/Chung cư cao cấp ₫13,500,000 🔥 2BR APARTMENT FOR RENT | ĐOÀN KHUÊ 📍 399 Đoàn Kh | (trống)/- -> Ngũ Hành Sơn/-
+- `tran bach dang` | 🏡 STUDIO 4TR5 | FULL NỘI THẤT | CÓ BẾP | TRẦN BẠCH ĐẰNG | TRỐNG sẵn🔥 📌Địa chỉ: 2xx Trần Bạch Đằng - P2C, P2D,  | (trống)/- -> Ngũ Hành Sơn/-
+- `kinh duong vuong` | 2 phòng ngủ 1 phòng tắm Căn hộ/Chung cư cao cấp ₫7,000,000 🏡🔥 AFFORDABLE 2-BEDROOM FULLY FURNISHED APARTMENT W | (trống)/- -> Liên Chiểu/-
+- `doan khue` | 2 phòng ngủ 1 phòng tắm Căn hộ/Chung cư cao cấp ₫21,000,000 🌟 PREMIUM 2BR APARTMENT FOR RENT | CAMELLIA APARTM | (trống)/- -> Ngũ Hành Sơn/-
+- `doan khue` | 🌟 PREMIUM 2BR APARTMENT FOR RENT | CAMELLIA APARTMENT 📍 Đoàn Khuê, Da Nang 🏠 2 Bedrooms 💰 21,000,000 VND/month | (trống)/- -> Ngũ Hành Sơn/-
+- `doan khue` | 2 phòng ngủ 1 phòng tắm Căn hộ/Chung cư cao cấp ₫21,000,000 🏡 **CĂN HỘ 2PN ĐOÀN KHUÊ – NAM VIỆT Á | 21TR/THÁNG | (trống)/- -> Ngũ Hành Sơn/-
+- `phan huy ich` | 🏡 SANDY HOUSE 3 APARTMENT (OWNER) – 45 PHAN HUY ICH STREET - Available on October 16 (Or a few days earlier if | (trống)/- -> Ngũ Hành Sơn/-
+- `tran minh tong` | 1 phòng ngủ 1 phòng tắm Căn hộ/Chung cư cao cấp ₫5,500,000 🏡 CĂN HỘ HIỆN ĐẠI, ĐẦY ĐỦ NỘI THẤT – TRẦN MINH TÔNG | (trống)/- -> Liên Chiểu/-
+- `doan khue` | 🔥🏡 CĂN HỘ 2PN CÓ BAN CÔNG – ĐOÀN KHUÊ 🏡🔥 📍 Địa chỉ: Đoàn Khuê 🛏 Loại căn hộ: 2 phòng ngủ 🌿 Có ban công thoáng  | (trống)/- -> Ngũ Hành Sơn/-
+- `an my 7` | An Mỹ 7 ₫1,55[phone] | (trống)/- -> Sơn Trà/-
+- `tran thi ly` | 1-Bedroom Apartment – Suncosmo, Under Tran Thi Ly Bridge 📍 Location: Suncosmo Building, Tran Thi Ly Bridge are | (trống)/- -> Ngũ Hành Sơn/-
+
+## golden / client / có quận -> trống (16)
+
+- khoá `hoa son 1`: 4 ca
+- khoá `hoa son 2`: 4 ca
+- khoá `hoa son 3`: 4 ca
+- khoá `hoa son 4`: 4 ca
+
+- `hoa son 1` | đường Hỏa Sơn 1 | Hải Châu/- -> (trống)/-
+- `hoa son 2` | đường Hỏa Sơn 2 | Hải Châu/- -> (trống)/-
+- `hoa son 3` | đường Hỏa Sơn 3 | Hải Châu/- -> (trống)/-
+- `hoa son 4` | đường Hỏa Sơn 4 | Hải Châu/- -> (trống)/-
+- `hoa son 1` | đường Đường Hóa Sơn 1 | Hải Châu/- -> (trống)/-
+- `hoa son 2` | đường Đường Hóa Sơn 2 | Hải Châu/- -> (trống)/-
+- `hoa son 3` | đường Đường Hóa Sơn 3 | Hải Châu/- -> (trống)/-
+- `hoa son 4` | đường Đường Hóa Sơn 4 | Hải Châu/- -> (trống)/-
+- `hoa son 1` | Hỏa Sơn 1 | Hải Châu/- -> (trống)/-
+- `hoa son 2` | Hỏa Sơn 2 | Hải Châu/- -> (trống)/-
+- `hoa son 3` | Hỏa Sơn 3 | Hải Châu/- -> (trống)/-
+- `hoa son 4` | Hỏa Sơn 4 | Hải Châu/- -> (trống)/-
+- `hoa son 1` | Đường Hóa Sơn 1 | Hải Châu/- -> (trống)/-
+- `hoa son 2` | Đường Hóa Sơn 2 | Hải Châu/- -> (trống)/-
+- `hoa son 3` | Đường Hóa Sơn 3 | Hải Châu/- -> (trống)/-
+- `hoa son 4` | Đường Hóa Sơn 4 | Hải Châu/- -> (trống)/-
+
+## golden / client / cùng quận, đổi phường (6)
+
+- khoá `an my 3`: 1 ca
+- khoá `an my 4`: 1 ca
+- khoá `an my 5`: 1 ca
+- khoá `an my 6`: 1 ca
+- khoá `an my 7`: 1 ca
+- khoá `an my 8`: 1 ca
+
+- `an my 3` | Đường An Mỹ 3 | Sơn Trà/An Hải -> Sơn Trà/-
+- `an my 4` | Đường An Mỹ 4 | Sơn Trà/An Hải -> Sơn Trà/-
+- `an my 5` | Đường An Mỹ 5 | Sơn Trà/An Hải -> Sơn Trà/-
+- `an my 6` | Đường An Mỹ 6 | Sơn Trà/An Hải -> Sơn Trà/-
+- `an my 7` | Đường An Mỹ 7 | Sơn Trà/An Hải -> Sơn Trà/-
+- `an my 8` | Đường An Mỹ 8 | Sơn Trà/An Hải -> Sơn Trà/-
+
+## golden / client / quận A -> quận B (30)
+
+- khoá `hoa phu 11`: 1 ca
+- khoá `hoa phu 10`: 1 ca
+- khoá `hoa phu 12`: 1 ca
+- khoá `hoa phu 14`: 1 ca
+- khoá `hoa phu 15`: 1 ca
+- khoá `hoa phu 16`: 1 ca
+- khoá `hoa phu 17`: 1 ca
+- khoá `hoa phu 18`: 1 ca
+- khoá `hoa phu 19`: 1 ca
+- khoá `hoa phu 20`: 1 ca
+- khoá `hoa phu 21`: 1 ca
+- khoá `hoa phu 22`: 1 ca
+- khoá `hoa phu 23`: 1 ca
+- khoá `hoa phu 24`: 1 ca
+- khoá `hoa phu 25`: 1 ca
+- khoá `hoa phu 26`: 1 ca
+- khoá `hoa phu 27`: 1 ca
+- khoá `hoa phu 28`: 1 ca
+- khoá `hoa phu 29`: 1 ca
+- khoá `hoa phu 31`: 1 ca
+- khoá `hoa phu 32`: 1 ca
+- khoá `hoa phu 6`: 1 ca
+- khoá `hoa phu 7`: 1 ca
+- khoá `hoa phu 8`: 1 ca
+- khoá `hoa phu 9`: 1 ca
+- khoá `hoa phu 1`: 1 ca
+- khoá `hoa phu 2`: 1 ca
+- khoá `hoa phu 3`: 1 ca
+- khoá `hoa phu 4`: 1 ca
+- khoá `hoa phu 5`: 1 ca
+
+- `hoa phu 11` | đường Hoà Phú 11 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 10` | Đường Hoà Phú 10 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 12` | Đường Hoà Phú 12 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 14` | Đường Hoà Phú 14 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 15` | Đường Hoà Phú 15 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 16` | Đường Hoà Phú 16 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 17` | Đường Hoà Phú 17 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 18` | Đường Hoà Phú 18 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 19` | Đường Hoà Phú 19 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 20` | Đường Hoà Phú 20 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 21` | Đường Hoà Phú 21 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 22` | Đường Hoà Phú 22 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 23` | Đường Hoà Phú 23 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 24` | Đường Hoà Phú 24 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 25` | Đường Hoà Phú 25 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 26` | Đường Hoà Phú 26 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 27` | Đường Hoà Phú 27 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 28` | Đường Hoà Phú 28 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 29` | Đường Hoà Phú 29 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 31` | Đường Hoà Phú 31 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 32` | Đường Hoà Phú 32 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 6` | Đường Hoà Phú 6 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 7` | Đường Hoà Phú 7 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 8` | Đường Hoà Phú 8 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 9` | Đường Hoà Phú 9 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 1` | Đường Hòa Phú 1 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 2` | Đường Hòa Phú 2 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 3` | Đường Hòa Phú 3 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 4` | Đường Hòa Phú 4 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+- `hoa phu 5` | Đường Hòa Phú 5 | Hòa Vang/Hòa Vang -> Liên Chiểu/-
+
+## golden / client / trống -> có quận (120)
+
+- khoá `tien son 20`: 2 ca
+- khoá `an my 2`: 2 ca
+- khoá `cam nam 1`: 2 ca
+- khoá `cam nam 2`: 2 ca
+- khoá `cam nam 3`: 2 ca
+- khoá `cam nam 4`: 2 ca
+- khoá `cam nam 5`: 2 ca
+- khoá `cam nam 7`: 2 ca
+- khoá `cam nam 8`: 2 ca
+- khoá `cam nam 9`: 2 ca
+- khoá `tan an 1`: 2 ca
+- khoá `tan an 2`: 2 ca
+- khoá `tan an 3`: 2 ca
+- khoá `tan an 4`: 2 ca
+- khoá `dang tran con`: 2 ca
+- khoá `dang van ngu`: 2 ca
+- khoá `ba na - suoi mo`: 1 ca
+- khoá `duong thuong`: 1 ca
+- khoá `dang que`: 1 ca
+- khoá `an my 3`: 1 ca
+- khoá `an my 4`: 1 ca
+- khoá `an my 5`: 1 ca
+- khoá `an my 6`: 1 ca
+- khoá `an my 7`: 1 ca
+- khoá `an my 8`: 1 ca
+- khoá `an xuan 1`: 1 ca
+- khoá `an xuan 2`: 1 ca
+- khoá `dang dung`: 1 ca
+- khoá `dang phuc thong`: 1 ca
+- khoá `an hai bac 4`: 1 ca
+- khoá `ba bang nhan`: 1 ca
+- khoá `ba giang 1`: 1 ca
+- khoá `ba giang 10`: 1 ca
+- khoá `ba giang 11`: 1 ca
+- khoá `ba giang 12`: 1 ca
+- khoá `ba giang 14`: 1 ca
+- khoá `ba giang 2`: 1 ca
+- khoá `ba giang 3`: 1 ca
+- khoá `ba giang 4`: 1 ca
+- khoá `ba giang 5`: 1 ca
+- khoá `ba giang 6`: 1 ca
+- khoá `ba giang 7`: 1 ca
+- khoá `ba giang 8`: 1 ca
+- khoá `ba giang 9`: 1 ca
+- khoá `binh an 1`: 1 ca
+- khoá `binh an 2`: 1 ca
+- khoá `binh an 3`: 1 ca
+- khoá `binh an 4`: 1 ca
+- khoá `binh an 5`: 1 ca
+- khoá `binh an 6`: 1 ca
+- khoá `binh minh 10`: 1 ca
+- khoá `binh minh 2`: 1 ca
+- khoá `binh minh 3`: 1 ca
+- khoá `binh minh 4`: 1 ca
+- khoá `binh minh 5`: 1 ca
+- khoá `binh minh 6`: 1 ca
+- khoá `binh minh 7`: 1 ca
+- khoá `binh minh 8`: 1 ca
+- khoá `binh minh 9`: 1 ca
+- khoá `phuoc hoa 1`: 1 ca
+- khoá `phuoc hoa 2`: 1 ca
+- khoá `phuoc hoa 3`: 1 ca
+- khoá `phuoc hoa 5`: 1 ca
+- khoá `thanh khe 6`: 1 ca
+- khoá `tien son 1`: 1 ca
+- khoá `tien son 10`: 1 ca
+- khoá `tien son 11`: 1 ca
+- khoá `tien son 12`: 1 ca
+- khoá `tien son 14`: 1 ca
+- khoá `tien son 15`: 1 ca
+- khoá `tien son 16`: 1 ca
+- khoá `tien son 17`: 1 ca
+- khoá `tien son 18`: 1 ca
+- khoá `tien son 19`: 1 ca
+- khoá `tien son 2`: 1 ca
+- khoá `tien son 3`: 1 ca
+- khoá `tien son 4`: 1 ca
+- khoá `tien son 5`: 1 ca
+- khoá `tien son 6`: 1 ca
+- khoá `tien son 8`: 1 ca
+- khoá `tien son 9`: 1 ca
+- khoá `truong xuan nam`: 1 ca
+- khoá `tu giay`: 1 ca
+- khoá `dong giang`: 1 ca
+- khoá `dai an 1`: 1 ca
+- khoá `dai an 2`: 1 ca
+- khoá `dai an 3`: 1 ca
+- khoá `dai an 4`: 1 ca
+- khoá `dang chiem`: 1 ca
+- khoá `dang chat`: 1 ca
+- khoá `dang huy tru`: 1 ca
+- khoá `dang huy ta`: 1 ca
+- khoá `dang hoi xuan`: 1 ca
+- khoá `dang nguyen can`: 1 ca
+- khoá `dang nhon`: 1 ca
+- khoá `dang nhu lam`: 1 ca
+- khoá `dang thai mai`: 1 ca
+- khoá `dang thuy tram`: 1 ca
+- khoá `dang tat`: 1 ca
+- khoá `dang tu kinh`: 1 ca
+- khoá `dang van chung`: 1 ca
+- khoá `dang van kieu`: 1 ca
+- khoá `dang vu hy`: 1 ca
+- khoá `dang xuan bang`: 1 ca
+
+- `ba na - suoi mo` | đường Bà Nà - Suối Mơ | (trống)/- -> Hòa Vang/Bà Nà
+- `duong thuong` | đường Thượng Đức | (trống)/- -> Ngũ Hành Sơn/-
+- `tien son 20` | đường Tiên Sơn 20 | (trống)/- -> Hải Châu/-
+- `dang que` | đường Đăng Quế | (trống)/- -> Ngũ Hành Sơn/-
+- `an my 2` | đường Đường An Mỹ 2 | (trống)/- -> Sơn Trà/-
+- `an my 3` | đường Đường An Mỹ 3 | (trống)/- -> Sơn Trà/-
+- `an my 4` | đường Đường An Mỹ 4 | (trống)/- -> Sơn Trà/-
+- `an my 5` | đường Đường An Mỹ 5 | (trống)/- -> Sơn Trà/-
+- `an my 6` | đường Đường An Mỹ 6 | (trống)/- -> Sơn Trà/-
+- `an my 7` | đường Đường An Mỹ 7 | (trống)/- -> Sơn Trà/-
+- `an my 8` | đường Đường An Mỹ 8 | (trống)/- -> Sơn Trà/-
+- `an xuan 1` | đường Đường An Xuân 1 | (trống)/- -> Thanh Khê/-
+- `an xuan 2` | đường Đường An Xuân 2 | (trống)/- -> Thanh Khê/-
+- `cam nam 1` | đường Đường Cẩm Nam 1 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 2` | đường Đường Cẩm Nam 2 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 3` | đường Đường Cẩm Nam 3 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 4` | đường Đường Cẩm Nam 4 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 5` | đường Đường Cẩm Nam 5 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 7` | đường Đường Cẩm Nam 7 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 8` | đường Đường Cẩm Nam 8 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 9` | đường Đường Cẩm Nam 9 | (trống)/- -> Cẩm Lệ/-
+- `tan an 1` | đường Đường Tân An 1 | (trống)/- -> Hải Châu/-
+- `tan an 2` | đường Đường Tân An 2 | (trống)/- -> Hải Châu/-
+- `tan an 3` | đường Đường Tân An 3 | (trống)/- -> Hải Châu/-
+- `tan an 4` | đường Đường Tân An 4 | (trống)/- -> Hải Châu/-
+- `dang dung` | đường Đặng Dung | (trống)/- -> Liên Chiểu/-
+- `dang phuc thong` | đường Đặng Phúc Thông | (trống)/- -> Thanh Khê/-
+- `dang tran con` | đường Đặng Trần Côn | (trống)/- -> Sơn Trà/-
+- `dang van ngu` | đường Đặng Văn Ngữ | (trống)/- -> Cẩm Lệ/-
+- `an hai bac 4` | Đường An Hải Bắc 4 | (trống)/- -> Sơn Trà/An Hải
+- `an my 2` | Đường An Mỹ 2 | (trống)/- -> Sơn Trà/-
+- `ba bang nhan` | Đường Bà Bang Nhãn | (trống)/- -> Ngũ Hành Sơn/-
+- `ba giang 1` | Đường Bá Giáng 1 | (trống)/- -> Ngũ Hành Sơn/-
+- `ba giang 10` | Đường Bá Giáng 10 | (trống)/- -> Ngũ Hành Sơn/-
+- `ba giang 11` | Đường Bá Giáng 11 | (trống)/- -> Ngũ Hành Sơn/-
+- `ba giang 12` | Đường Bá Giáng 12 | (trống)/- -> Ngũ Hành Sơn/-
+- `ba giang 14` | Đường Bá Giáng 14 | (trống)/- -> Ngũ Hành Sơn/-
+- `ba giang 2` | Đường Bá Giáng 2 | (trống)/- -> Ngũ Hành Sơn/-
+- `ba giang 3` | Đường Bá Giáng 3 | (trống)/- -> Ngũ Hành Sơn/-
+- `ba giang 4` | Đường Bá Giáng 4 | (trống)/- -> Ngũ Hành Sơn/-
+- `ba giang 5` | Đường Bá Giáng 5 | (trống)/- -> Ngũ Hành Sơn/-
+- `ba giang 6` | Đường Bá Giáng 6 | (trống)/- -> Ngũ Hành Sơn/-
+- `ba giang 7` | Đường Bá Giáng 7 | (trống)/- -> Ngũ Hành Sơn/-
+- `ba giang 8` | Đường Bá Giáng 8 | (trống)/- -> Ngũ Hành Sơn/-
+- `ba giang 9` | Đường Bá Giáng 9 | (trống)/- -> Ngũ Hành Sơn/-
+- `binh an 1` | Đường Bình An 1 | (trống)/- -> Hải Châu/-
+- `binh an 2` | Đường Bình An 2 | (trống)/- -> Hải Châu/-
+- `binh an 3` | Đường Bình An 3 | (trống)/- -> Hải Châu/-
+- `binh an 4` | Đường Bình An 4 | (trống)/- -> Hải Châu/-
+- `binh an 5` | Đường Bình An 5 | (trống)/- -> Hải Châu/-
+- `binh an 6` | Đường Bình An 6 | (trống)/- -> Hải Châu/-
+- `binh minh 10` | Đường Bình Minh 10 | (trống)/- -> Hải Châu/-
+- `binh minh 2` | Đường Bình Minh 2 | (trống)/- -> Hải Châu/-
+- `binh minh 3` | Đường Bình Minh 3 | (trống)/- -> Hải Châu/-
+- `binh minh 4` | Đường Bình Minh 4 | (trống)/- -> Hải Châu/-
+- `binh minh 5` | Đường Bình Minh 5 | (trống)/- -> Hải Châu/-
+- `binh minh 6` | Đường Bình Minh 6 | (trống)/- -> Hải Châu/-
+- `binh minh 7` | Đường Bình Minh 7 | (trống)/- -> Hải Châu/-
+- `binh minh 8` | Đường Bình Minh 8 | (trống)/- -> Hải Châu/-
+- `binh minh 9` | Đường Bình Minh 9 | (trống)/- -> Hải Châu/-
+- `cam nam 1` | Đường Cẩm Nam 1 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 2` | Đường Cẩm Nam 2 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 3` | Đường Cẩm Nam 3 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 4` | Đường Cẩm Nam 4 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 5` | Đường Cẩm Nam 5 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 7` | Đường Cẩm Nam 7 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 8` | Đường Cẩm Nam 8 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 9` | Đường Cẩm Nam 9 | (trống)/- -> Cẩm Lệ/-
+- `phuoc hoa 1` | Đường Phước Hòa 1 | (trống)/- -> Cẩm Lệ/-
+- `phuoc hoa 2` | Đường Phước Hòa 2 | (trống)/- -> Cẩm Lệ/-
+- `phuoc hoa 3` | Đường Phước Hòa 3 | (trống)/- -> Cẩm Lệ/-
+- `phuoc hoa 5` | Đường Phước Hòa 5 | (trống)/- -> Cẩm Lệ/-
+- `thanh khe 6` | Đường Thanh Khê 6 | (trống)/- -> Thanh Khê/-
+- `tien son 1` | Đường Tiên Sơn 1 | (trống)/- -> Hải Châu/-
+- `tien son 10` | Đường Tiên Sơn 10 | (trống)/- -> Hải Châu/-
+- `tien son 11` | Đường Tiên Sơn 11 | (trống)/- -> Hải Châu/-
+- `tien son 12` | Đường Tiên Sơn 12 | (trống)/- -> Hải Châu/-
+- `tien son 14` | Đường Tiên Sơn 14 | (trống)/- -> Hải Châu/-
+- `tien son 15` | Đường Tiên Sơn 15 | (trống)/- -> Hải Châu/-
+- `tien son 16` | Đường Tiên Sơn 16 | (trống)/- -> Hải Châu/-
+- `tien son 17` | Đường Tiên Sơn 17 | (trống)/- -> Hải Châu/-
+- `tien son 18` | Đường Tiên Sơn 18 | (trống)/- -> Hải Châu/-
+- `tien son 19` | Đường Tiên Sơn 19 | (trống)/- -> Hải Châu/-
+- `tien son 2` | Đường Tiên Sơn 2 | (trống)/- -> Hải Châu/-
+- `tien son 20` | Đường Tiên Sơn 20 | (trống)/- -> Hải Châu/-
+- `tien son 3` | Đường Tiên Sơn 3 | (trống)/- -> Hải Châu/-
+- `tien son 4` | Đường Tiên Sơn 4 | (trống)/- -> Hải Châu/-
+- `tien son 5` | Đường Tiên Sơn 5 | (trống)/- -> Hải Châu/-
+- `tien son 6` | Đường Tiên Sơn 6 | (trống)/- -> Hải Châu/-
+- `tien son 8` | Đường Tiên Sơn 8 | (trống)/- -> Hải Châu/-
+- `tien son 9` | Đường Tiên Sơn 9 | (trống)/- -> Hải Châu/-
+- `truong xuan nam` | Đường Trương Xuân Nam | (trống)/- -> Ngũ Hành Sơn/-
+- `tan an 1` | Đường Tân An 1 | (trống)/- -> Hải Châu/-
+- `tan an 2` | Đường Tân An 2 | (trống)/- -> Hải Châu/-
+- `tan an 3` | Đường Tân An 3 | (trống)/- -> Hải Châu/-
+- `tan an 4` | Đường Tân An 4 | (trống)/- -> Hải Châu/-
+- `tu giay` | Đường Từ Giấy | (trống)/- -> Ngũ Hành Sơn/-
+- `dong giang` | Đường Đông Giang | (trống)/- -> Sơn Trà/-
+- `dai an 1` | Đường Đại An 1 | (trống)/- -> Ngũ Hành Sơn/-
+- `dai an 2` | Đường Đại An 2 | (trống)/- -> Ngũ Hành Sơn/-
+- `dai an 3` | Đường Đại An 3 | (trống)/- -> Ngũ Hành Sơn/-
+- `dai an 4` | Đường Đại An 4 | (trống)/- -> Ngũ Hành Sơn/-
+- `dang chiem` | Đường Đặng Chiêm | (trống)/- -> Liên Chiểu/-
+- `dang chat` | Đường Đặng Chất | (trống)/- -> Liên Chiểu/-
+- `dang huy tru` | Đường Đặng Huy Trứ | (trống)/- -> Liên Chiểu/-
+- `dang huy ta` | Đường Đặng Huy Tá | (trống)/- -> Thanh Khê/-
+- `dang hoi xuan` | Đường Đặng Hồi Xuân | (trống)/- -> Ngũ Hành Sơn/-
+- `dang nguyen can` | Đường Đặng Nguyên Cẩn | (trống)/- -> Hải Châu/-
+- `dang nhon` | Đường Đặng Nhơn | (trống)/- -> Cẩm Lệ/-
+- `dang nhu lam` | Đường Đặng Nhữ Lâm | (trống)/- -> Sơn Trà/-
+- `dang thai mai` | Đường Đặng Thai Mai | (trống)/- -> Thanh Khê/-
+- `dang thuy tram` | Đường Đặng Thùy Trâm | (trống)/- -> Hải Châu/-
+- `dang tran con` | Đường Đặng Trần Côn | (trống)/- -> Sơn Trà/-
+- `dang tat` | Đường Đặng Tất | (trống)/- -> Liên Chiểu/-
+- `dang tu kinh` | Đường Đặng Tử Kính | (trống)/- -> Hải Châu/-
+- `dang van chung` | Đường Đặng Văn Chung | (trống)/- -> Ngũ Hành Sơn/-
+- `dang van kieu` | Đường Đặng Văn Kiều | (trống)/- -> Hòa Vang/-
+- `dang van ngu` | Đường Đặng Văn Ngữ | (trống)/- -> Cẩm Lệ/-
+- `dang vu hy` | Đường Đặng Vũ Hỷ | (trống)/- -> Sơn Trà/An Hải
+- `dang xuan bang` | Đường Đặng Xuân Bảng | (trống)/- -> Cẩm Lệ/-
+
+## golden / listing / có quận -> trống (60)
+
+- khoá `hoang van thai`: 8 ca
+- khoá `tran hung dao`: 6 ca
+- khoá `hung vuong`: 4 ca
+- khoá `hoa son 1`: 4 ca
+- khoá `hoa son 2`: 4 ca
+- khoá `hoa son 3`: 4 ca
+- khoá `hoa son 4`: 4 ca
+- khoá `nguyen hoang`: 4 ca
+- khoá `nguyen van linh`: 4 ca
+- khoá `au co`: 4 ca
+- khoá `138/97/40 duong hoang van thai`: 2 ca
+- khoá `202/75/14 duong hoang van thai`: 2 ca
+- khoá `k391 nguyen van linh`: 2 ca
+- khoá `hoang thi loan`: 2 ca
+- khoá `le trong tan`: 2 ca
+- khoá `le dinh ly`: 2 ca
+- khoá `nguyen dinh tu`: 2 ca
+
+- `tran hung dao` | Tran Hung Dao High School | Sơn Trà/- -> (trống)/-
+- `tran hung dao` | phường Tran Hung Dao High School | Sơn Trà/- -> (trống)/-
+- `138/97/40 duong hoang van thai` | đường 138/97/40 Đường Hoàng Văn Thái | Liên Chiểu/- -> (trống)/-
+- `202/75/14 duong hoang van thai` | đường 202/75/14 Đường Hoàng Văn Thái | Liên Chiểu/- -> (trống)/-
+- `hoang van thai` | đường Cầu vượt Hoàng Văn Thái | Liên Chiểu/- -> (trống)/-
+- `hoang van thai` | đường Hoàng Văn Thái | Liên Chiểu/- -> (trống)/-
+- `hung vuong` | đường Hùng Vương | Hải Châu/- -> (trống)/-
+- `hoa son 1` | đường Hỏa Sơn 1 | Hải Châu/- -> (trống)/-
+- `hoa son 2` | đường Hỏa Sơn 2 | Hải Châu/- -> (trống)/-
+- `hoa son 3` | đường Hỏa Sơn 3 | Hải Châu/- -> (trống)/-
+- `hoa son 4` | đường Hỏa Sơn 4 | Hải Châu/- -> (trống)/-
+- `k391 nguyen van linh` | đường K391 Nguyễn Văn Linh | Hải Châu/- -> (trống)/-
+- `nguyen hoang` | đường Nguyễn Hoàng | Hải Châu/- -> (trống)/-
+- `nguyen van linh` | đường Nguyễn Văn Linh | Hải Châu/- -> (trống)/-
+- `tran hung dao` | đường Trần Hưng Đạo | Sơn Trà/- -> (trống)/-
+- `hoang van thai` | đường Vòng Xoay Hoàng Văn Thái | Liên Chiểu/- -> (trống)/-
+- `au co` | đường Âu Cơ | Liên Chiểu/- -> (trống)/-
+- `hoang thi loan` | đường Đường Hoàng Thị Loan | Liên Chiểu/- -> (trống)/-
+- `hoang van thai` | đường Đường Hoàng Văn Thái | Liên Chiểu/- -> (trống)/-
+- `hoa son 1` | đường Đường Hóa Sơn 1 | Hải Châu/- -> (trống)/-
+- `hoa son 2` | đường Đường Hóa Sơn 2 | Hải Châu/- -> (trống)/-
+- `hoa son 3` | đường Đường Hóa Sơn 3 | Hải Châu/- -> (trống)/-
+- `hoa son 4` | đường Đường Hóa Sơn 4 | Hải Châu/- -> (trống)/-
+- `hung vuong` | đường Đường Hùng Vương | Hải Châu/- -> (trống)/-
+- `le trong tan` | đường Đường Lê Trọng Tấn | Thanh Khê/- -> (trống)/-
+- `le dinh ly` | đường Đường Lê Đình Lý | Hải Châu/- -> (trống)/-
+- `nguyen hoang` | đường Đường Nguyễn Hoàng | Hải Châu/- -> (trống)/-
+- `nguyen van linh` | đường Đường Nguyễn Văn Linh | Hải Châu/- -> (trống)/-
+- `nguyen dinh tu` | đường Đường Nguyễn Đình Tứ | Liên Chiểu/- -> (trống)/-
+- `tran hung dao` | đường Đường Trần Hưng Đạo | Sơn Trà/- -> (trống)/-
+- `au co` | đường Đường Âu Cơ | Liên Chiểu/- -> (trống)/-
+- `138/97/40 duong hoang van thai` | 138/97/40 Đường Hoàng Văn Thái | Liên Chiểu/- -> (trống)/-
+- `202/75/14 duong hoang van thai` | 202/75/14 Đường Hoàng Văn Thái | Liên Chiểu/- -> (trống)/-
+- `hoang van thai` | Cầu vượt Hoàng Văn Thái | Liên Chiểu/- -> (trống)/-
+- `hoang van thai` | Hoàng Văn Thái | Liên Chiểu/- -> (trống)/-
+- `hung vuong` | Hùng Vương | Hải Châu/- -> (trống)/-
+- `hoa son 1` | Hỏa Sơn 1 | Hải Châu/- -> (trống)/-
+- `hoa son 2` | Hỏa Sơn 2 | Hải Châu/- -> (trống)/-
+- `hoa son 3` | Hỏa Sơn 3 | Hải Châu/- -> (trống)/-
+- `hoa son 4` | Hỏa Sơn 4 | Hải Châu/- -> (trống)/-
+- `k391 nguyen van linh` | K391 Nguyễn Văn Linh | Hải Châu/- -> (trống)/-
+- `nguyen hoang` | Nguyễn Hoàng | Hải Châu/- -> (trống)/-
+- `nguyen van linh` | Nguyễn Văn Linh | Hải Châu/- -> (trống)/-
+- `tran hung dao` | Trần Hưng Đạo | Sơn Trà/- -> (trống)/-
+- `hoang van thai` | Vòng Xoay Hoàng Văn Thái | Liên Chiểu/- -> (trống)/-
+- `au co` | Âu Cơ | Liên Chiểu/- -> (trống)/-
+- `hoang thi loan` | Đường Hoàng Thị Loan | Liên Chiểu/- -> (trống)/-
+- `hoang van thai` | Đường Hoàng Văn Thái | Liên Chiểu/- -> (trống)/-
+- `hoa son 1` | Đường Hóa Sơn 1 | Hải Châu/- -> (trống)/-
+- `hoa son 2` | Đường Hóa Sơn 2 | Hải Châu/- -> (trống)/-
+- `hoa son 3` | Đường Hóa Sơn 3 | Hải Châu/- -> (trống)/-
+- `hoa son 4` | Đường Hóa Sơn 4 | Hải Châu/- -> (trống)/-
+- `hung vuong` | Đường Hùng Vương | Hải Châu/- -> (trống)/-
+- `le trong tan` | Đường Lê Trọng Tấn | Thanh Khê/- -> (trống)/-
+- `le dinh ly` | Đường Lê Đình Lý | Hải Châu/- -> (trống)/-
+- `nguyen hoang` | Đường Nguyễn Hoàng | Hải Châu/- -> (trống)/-
+- `nguyen van linh` | Đường Nguyễn Văn Linh | Hải Châu/- -> (trống)/-
+- `nguyen dinh tu` | Đường Nguyễn Đình Tứ | Liên Chiểu/- -> (trống)/-
+- `tran hung dao` | Đường Trần Hưng Đạo | Sơn Trà/- -> (trống)/-
+- `au co` | Đường Âu Cơ | Liên Chiểu/- -> (trống)/-
+
+## golden / listing / quận A -> quận B (14)
+
+- khoá `tran ngoc suong`: 4 ca
+- khoá `do dang tuyen`: 4 ca
+- khoá `an cu 3`: 2 ca
+- khoá `nguyen nhuoc phap`: 2 ca
+- khoá `tran tan moi`: 2 ca
+
+- `tran ngoc suong` | đường Trần Ngọc Sương | Hòa Vang/- -> Cẩm Lệ/-
+- `an cu 3` | đường Đường An Cư 3 | Ngũ Hành Sơn/- -> Sơn Trà/-
+- `nguyen nhuoc phap` | đường Đường Nguyễn Nhược Pháp | Cẩm Lệ/- -> Liên Chiểu/-
+- `tran ngoc suong` | đường Đường Trần Ngọc Sương | Hòa Vang/- -> Cẩm Lệ/-
+- `tran tan moi` | đường Đường Trần Tấn Mới | Thanh Khê/- -> Hải Châu/-
+- `do dang tuyen` | đường Đường Đỗ Đăng Tuyển | Ngũ Hành Sơn/- -> Cẩm Lệ/-
+- `do dang tuyen` | đường Đỗ Đăng Tuyển | Ngũ Hành Sơn/- -> Cẩm Lệ/-
+- `tran ngoc suong` | Trần Ngọc Sương | Hòa Vang/- -> Cẩm Lệ/-
+- `an cu 3` | Đường An Cư 3 | Ngũ Hành Sơn/- -> Sơn Trà/-
+- `nguyen nhuoc phap` | Đường Nguyễn Nhược Pháp | Cẩm Lệ/- -> Liên Chiểu/-
+- `tran ngoc suong` | Đường Trần Ngọc Sương | Hòa Vang/- -> Cẩm Lệ/-
+- `tran tan moi` | Đường Trần Tấn Mới | Thanh Khê/- -> Hải Châu/-
+- `do dang tuyen` | Đường Đỗ Đăng Tuyển | Ngũ Hành Sơn/- -> Cẩm Lệ/-
+- `do dang tuyen` | Đỗ Đăng Tuyển | Ngũ Hành Sơn/- -> Cẩm Lệ/-
+
+## golden / listing / trống -> có quận (70)
+
+- khoá `tran thi ly`: 4 ca
+- khoá `ton duc thang`: 4 ca
+- khoá `doan khue`: 4 ca
+- khoá `cau hoa xuan`: 2 ca
+- khoá `cau tran thi ly`: 2 ca
+- khoá `an my 2`: 2 ca
+- khoá `an my 3`: 2 ca
+- khoá `an my 4`: 2 ca
+- khoá `an my 5`: 2 ca
+- khoá `an my 6`: 2 ca
+- khoá `an my 7`: 2 ca
+- khoá `an my 8`: 2 ca
+- khoá `an xuan 1`: 2 ca
+- khoá `an xuan 2`: 2 ca
+- khoá `cam nam 1`: 2 ca
+- khoá `cam nam 2`: 2 ca
+- khoá `cam nam 3`: 2 ca
+- khoá `cam nam 4`: 2 ca
+- khoá `cam nam 5`: 2 ca
+- khoá `cam nam 7`: 2 ca
+- khoá `cam nam 8`: 2 ca
+- khoá `cam nam 9`: 2 ca
+- khoá `hai phong`: 2 ca
+- khoá `kinh duong vuong`: 2 ca
+- khoá `me thu`: 2 ca
+- khoá `nguyen luong bang`: 2 ca
+- khoá `nguyen xi`: 2 ca
+- khoá `tran bach dang`: 2 ca
+- khoá `tan an 1`: 2 ca
+- khoá `tan an 2`: 2 ca
+- khoá `tan an 3`: 2 ca
+- khoá `tan an 4`: 2 ca
+
+- `cau hoa xuan` | đường Cầu Hòa Xuân | (trống)/Hòa Xuân -> Cẩm Lệ/Hòa Xuân
+- `cau tran thi ly` | đường Hầm chui đầu cầu Trần Thị Lý | (trống)/- -> Ngũ Hành Sơn/-
+- `tran thi ly` | đường Trần Thị Lý | (trống)/- -> Ngũ Hành Sơn/-
+- `ton duc thang` | đường Tôn Đức Thắng | (trống)/- -> Liên Chiểu/-
+- `an my 2` | đường Đường An Mỹ 2 | (trống)/- -> Sơn Trà/-
+- `an my 3` | đường Đường An Mỹ 3 | (trống)/- -> Sơn Trà/-
+- `an my 4` | đường Đường An Mỹ 4 | (trống)/- -> Sơn Trà/-
+- `an my 5` | đường Đường An Mỹ 5 | (trống)/- -> Sơn Trà/-
+- `an my 6` | đường Đường An Mỹ 6 | (trống)/- -> Sơn Trà/-
+- `an my 7` | đường Đường An Mỹ 7 | (trống)/- -> Sơn Trà/-
+- `an my 8` | đường Đường An Mỹ 8 | (trống)/- -> Sơn Trà/-
+- `an xuan 1` | đường Đường An Xuân 1 | (trống)/- -> Thanh Khê/-
+- `an xuan 2` | đường Đường An Xuân 2 | (trống)/- -> Thanh Khê/-
+- `cam nam 1` | đường Đường Cẩm Nam 1 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 2` | đường Đường Cẩm Nam 2 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 3` | đường Đường Cẩm Nam 3 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 4` | đường Đường Cẩm Nam 4 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 5` | đường Đường Cẩm Nam 5 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 7` | đường Đường Cẩm Nam 7 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 8` | đường Đường Cẩm Nam 8 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 9` | đường Đường Cẩm Nam 9 | (trống)/- -> Cẩm Lệ/-
+- `doan khue` | đường Đường Doãn Khuê | (trống)/- -> Ngũ Hành Sơn/-
+- `hai phong` | đường Đường Hải Phòng | (trống)/- -> Thanh Khê/-
+- `kinh duong vuong` | đường Đường Kinh Dương Vương | (trống)/- -> Liên Chiểu/-
+- `me thu` | đường Đường Mẹ Thứ | (trống)/- -> Cẩm Lệ/-
+- `nguyen luong bang` | đường Đường Nguyễn Lương Bằng | (trống)/- -> Liên Chiểu/-
+- `nguyen xi` | đường Đường Nguyễn Xí | (trống)/- -> Liên Chiểu/-
+- `tran bach dang` | đường Đường Trần Bạch Đằng | (trống)/- -> Ngũ Hành Sơn/-
+- `tran thi ly` | đường Đường Trần Thị Lý | (trống)/- -> Ngũ Hành Sơn/-
+- `tan an 1` | đường Đường Tân An 1 | (trống)/- -> Hải Châu/-
+- `tan an 2` | đường Đường Tân An 2 | (trống)/- -> Hải Châu/-
+- `tan an 3` | đường Đường Tân An 3 | (trống)/- -> Hải Châu/-
+- `tan an 4` | đường Đường Tân An 4 | (trống)/- -> Hải Châu/-
+- `ton duc thang` | đường Đường Tôn Đức Thắng | (trống)/- -> Liên Chiểu/-
+- `doan khue` | đường Đường Đoàn Khuê | (trống)/- -> Ngũ Hành Sơn/-
+- `cau hoa xuan` | Cầu Hòa Xuân | (trống)/Hòa Xuân -> Cẩm Lệ/Hòa Xuân
+- `cau tran thi ly` | Hầm chui đầu cầu Trần Thị Lý | (trống)/- -> Ngũ Hành Sơn/-
+- `tran thi ly` | Trần Thị Lý | (trống)/- -> Ngũ Hành Sơn/-
+- `ton duc thang` | Tôn Đức Thắng | (trống)/- -> Liên Chiểu/-
+- `an my 2` | Đường An Mỹ 2 | (trống)/- -> Sơn Trà/-
+- `an my 3` | Đường An Mỹ 3 | (trống)/- -> Sơn Trà/-
+- `an my 4` | Đường An Mỹ 4 | (trống)/- -> Sơn Trà/-
+- `an my 5` | Đường An Mỹ 5 | (trống)/- -> Sơn Trà/-
+- `an my 6` | Đường An Mỹ 6 | (trống)/- -> Sơn Trà/-
+- `an my 7` | Đường An Mỹ 7 | (trống)/- -> Sơn Trà/-
+- `an my 8` | Đường An Mỹ 8 | (trống)/- -> Sơn Trà/-
+- `an xuan 1` | Đường An Xuân 1 | (trống)/- -> Thanh Khê/-
+- `an xuan 2` | Đường An Xuân 2 | (trống)/- -> Thanh Khê/-
+- `cam nam 1` | Đường Cẩm Nam 1 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 2` | Đường Cẩm Nam 2 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 3` | Đường Cẩm Nam 3 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 4` | Đường Cẩm Nam 4 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 5` | Đường Cẩm Nam 5 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 7` | Đường Cẩm Nam 7 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 8` | Đường Cẩm Nam 8 | (trống)/- -> Cẩm Lệ/-
+- `cam nam 9` | Đường Cẩm Nam 9 | (trống)/- -> Cẩm Lệ/-
+- `doan khue` | Đường Doãn Khuê | (trống)/- -> Ngũ Hành Sơn/-
+- `hai phong` | Đường Hải Phòng | (trống)/- -> Thanh Khê/-
+- `kinh duong vuong` | Đường Kinh Dương Vương | (trống)/- -> Liên Chiểu/-
+- `me thu` | Đường Mẹ Thứ | (trống)/- -> Cẩm Lệ/-
+- `nguyen luong bang` | Đường Nguyễn Lương Bằng | (trống)/- -> Liên Chiểu/-
+- `nguyen xi` | Đường Nguyễn Xí | (trống)/- -> Liên Chiểu/-
+- `tran bach dang` | Đường Trần Bạch Đằng | (trống)/- -> Ngũ Hành Sơn/-
+- `tran thi ly` | Đường Trần Thị Lý | (trống)/- -> Ngũ Hành Sơn/-
+- `tan an 1` | Đường Tân An 1 | (trống)/- -> Hải Châu/-
+- `tan an 2` | Đường Tân An 2 | (trống)/- -> Hải Châu/-
+- `tan an 3` | Đường Tân An 3 | (trống)/- -> Hải Châu/-
+- `tan an 4` | Đường Tân An 4 | (trống)/- -> Hải Châu/-
+- `ton duc thang` | Đường Tôn Đức Thắng | (trống)/- -> Liên Chiểu/-
+- `doan khue` | Đường Đoàn Khuê | (trống)/- -> Ngũ Hành Sơn/-

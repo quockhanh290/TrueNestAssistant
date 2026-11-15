@@ -87,7 +87,7 @@ def test_the_broker_bot_never_messages_a_renter(rw):
 
 
 def test_the_job_is_registered_on_the_sale_bot_only():
-    sale = pathlib.Path(ROOT, "renter_bot.py").read_text("utf-8") + pathlib.Path(ROOT, "feat_renter.py").read_text("utf-8")
+    sale = pathlib.Path(ROOT, "renter_bot.py").read_text("utf-8") + pathlib.Path(ROOT, "renter/feat_renter.py").read_text("utf-8")
     assert "renter_tick" in sale and "run_repeating" in sale
     assert "renter_tick" not in pathlib.Path(ROOT, "bot.py").read_text("utf-8")
 
@@ -95,9 +95,9 @@ def test_the_job_is_registered_on_the_sale_bot_only():
 # ---- plan is pure ------------------------------------------------------------------------------------------------
 
 def test_plan_has_the_agreed_shape_and_never_imports_telegram():
-    plan = need("renter_notify", "plan")
+    plan = need("renter.renter_notify", "plan")
     assert list(inspect.signature(plan).parameters)[:2] == ["now", "path"]
-    assert "telegram" not in inspect.getsource(prod("renter_notify")).lower().replace("renter_telegram_id", "")
+    assert "telegram" not in inspect.getsource(prod("renter.renter_notify")).lower().replace("renter_telegram_id", "")
 
 
 def test_plan_decides_from_the_time_it_is_given_not_from_a_clock(rw):
@@ -251,6 +251,6 @@ def test_each_language_gets_its_own_words(rw):
 
 def test_the_application_really_schedules_the_tick_every_thirty_seconds():
     """Behaviour, not source text: the built bot holds a repeating job that runs renter_tick."""
-    app = prod("feat_renter").build_application("123456:TESTTOKEN")
+    app = prod("renter.feat_renter").build_application("123456:TESTTOKEN")
     jobs = [j for j in app.job_queue.jobs() if getattr(j.callback, "__name__", "") == "renter_tick"]
     assert len(jobs) == 1 and jobs[0].trigger.interval.total_seconds() == 30

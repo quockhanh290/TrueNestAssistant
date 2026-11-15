@@ -5,7 +5,7 @@ is treated as empty, so a bad name or phone answers 400 with the Vietnamese mess
 """
 import pytest
 
-import config
+from core import config
 import db
 import webapp.server as public_server
 from webapp import share as public_share

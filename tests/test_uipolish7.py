@@ -22,7 +22,7 @@ def _root():
     if os.environ.get("TN_ROOT"):
         return pathlib.Path(os.environ["TN_ROOT"])
     for p in pathlib.Path(__file__).resolve().parents:
-        if (p / "bot.py").exists() and (p / "locations.py").exists():
+        if (p / "bot.py").exists() and (p / "geo/locations.py").exists():
             return p
     raise RuntimeError("repo root not found")
 

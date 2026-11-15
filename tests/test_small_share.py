@@ -1,7 +1,7 @@
 """SMALL-SHARE: rented listings, R7 validation/rate limits, and R10 thumbs."""
 import datetime as dt
 
-import config
+from core import config
 import db
 from db import vntime
 from webapp import share

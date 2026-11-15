@@ -11,20 +11,21 @@ starts a sentence is capitalised and a word inside a sentence is not. Each
 strict xfail below is red on the lane at round 2 (measured by the gate on
 24/10) and turns green when the item is fixed.
 """
+import _layout  # reorg: topic dirs on sys.path
 import ast
 import re
 from pathlib import Path
 
 import pytest
 
-import config
+from core import config
 import db
-import feat_listings
-import feat_payment
-import feat_referral
-import followup
-import hints
-import utils
+from listings import feat_listings
+from account import feat_payment
+from account import feat_referral
+from intake import followup
+from core import hints
+from core import utils
 from db import listing_rules
 from pron_harness import FakeChat, FakeMessage, FakeUser, Harness, run
 
@@ -32,7 +33,7 @@ XFAIL = pytest.mark.xfail(strict=True, raises=AssertionError,
                           reason="PRONOUN-1a gate round 2 item")
 
 ROOT = Path(__file__).resolve().parents[3]
-PART_B = {"parser.py", "client_request.py", "config.py", "feat_clients.py",
+PART_B = {"intake/parser.py", "broker_clients/client_request.py", "core/config.py", "broker_clients/feat_clients.py",
           "db/client_rules.py", "db/clients.py", "db/match.py", "db/matching.py",
           "webapp/api.py"}
 
@@ -50,7 +51,7 @@ def C(p):
 
 
 def product_files():
-    files = sorted([*ROOT.glob("*.py"), *ROOT.glob("db/*.py"), *ROOT.glob("webapp/*.py")])
+    files = sorted([*_layout.root_py(ROOT, "*.py"), *ROOT.glob("db/*.py"), *ROOT.glob("webapp/*.py")])
     assert len(files) > 50, files
     return [f for f in files if f.relative_to(ROOT).as_posix() not in PART_B]
 
@@ -285,7 +286,7 @@ def test_rate_limit_lines_add_no_words(monkeypatch, tmp_path):
 # that survived every other test (see the round 2 report, mutation table).
 def test_guard_connect_request_names_the_responder_with_the_responders_word(monkeypatch, tmp_path):
     # mutation M3: get_pronoun(responder_id) -> get_pronoun(uid) survived
-    import feat_match
+    from broker_clients import feat_match
     h = Harness(monkeypatch, tmp_path)
     ids = h.three(9470)
     monkeypatch.setattr(db, "set_match_consent", lambda *_a, **_k: ({"id": 1}, False))
@@ -334,7 +335,7 @@ def test_guard_referral_reward_uses_the_inviters_word(monkeypatch, tmp_path):
 
 def test_guard_intake_prompt_starts_with_a_capital(monkeypatch, tmp_path):
     # mutation M4: dropping .capitalize() at the 33 feat_intake sites survived
-    import feat_intake
+    from intake import feat_intake
     h = Harness(monkeypatch, tmp_path)
     ids = h.three(9490)
     bad = []

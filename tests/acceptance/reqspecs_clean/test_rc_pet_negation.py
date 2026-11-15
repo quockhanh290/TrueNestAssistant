@@ -12,7 +12,7 @@ over-broad fix (for example: any "no"/"không" in the text means not_allowed).
 """
 import pytest
 
-import parser
+from intake import parser
 
 REASON = "REQSPECS-CLEAN: negated pet phrases read as allowed (parse_pet)"
 

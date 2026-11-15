@@ -3,8 +3,8 @@ preludes, the renter-lane rules and the broker trade-talk rule.  The acceptance 
 import pytest
 
 from db import descsrc, rawdesc
-import broker_offtopic
-import offtopic
+from moderation import broker_offtopic
+from moderation import offtopic
 
 
 def kind(sentence):

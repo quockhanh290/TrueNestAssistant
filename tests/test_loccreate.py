@@ -16,7 +16,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-import config
+from core import config
 import db
 
 DATA = Path(__file__).resolve().parent / "data" / "loccreate_rid50.json"
@@ -136,7 +136,7 @@ def test_create_keeps_old_alley_text(fresh, old_value):
 def test_location_fields_has_listing_ai_rules(fresh, typed, want):
     """Rule 1. RED: location_fields.canonical_street has neither the y/i match nor the 2/9 alias
     (both live only in listing_ai._canonical_street on a7eb968)."""
-    import location_fields
+    from geo import location_fields
     assert location_fields.canonical_street(typed) == want
     assert location_fields.street_match(typed) == want
 
@@ -144,7 +144,7 @@ def test_location_fields_has_listing_ai_rules(fresh, typed, want):
 def test_street_match_is_none_outside_catalog(fresh):
     """Rule 1 (spec 2.1). RED: street_match does not exist yet. It must say "no match" with None
     (listing_ai uses it as its catalog test), unlike canonical_street, which falls back to the text."""
-    import location_fields
+    from geo import location_fields
     assert location_fields.street_match("Đường Hoàn Toàn Không Có 999x") is None
     assert location_fields.street_match("") is None
     assert location_fields.street_match("12 le duan") == "12 Lê Duẩn"
@@ -159,15 +159,15 @@ def test_create_applies_yi_and_29_rules(fresh):
 
 def test_listing_ai_has_no_private_street_rule(fresh):
     """Rule 1. RED: listing_ai still defines its own _canonical_street."""
-    import listing_ai
+    from ai import listing_ai
     assert not hasattr(listing_ai, "_canonical_street")
 
 
 def test_listing_ai_street_goes_through_location_fields(fresh, monkeypatch):
     """Rule 1. RED: listing_ai never calls location_fields, so a changed shared rule does not
     reach the AI reading."""
-    import listing_ai
-    import location_fields
+    from ai import listing_ai
+    from geo import location_fields
     listing_ai._CACHE.clear()
     monkeypatch.setattr(listing_ai, "_call_model", lambda _t: {"street": "Lí Tự Trọng"})
     monkeypatch.setattr(location_fields, "street_match",
@@ -183,7 +183,7 @@ def test_listing_ai_street_goes_through_location_fields(fresh, monkeypatch):
 ])
 def test_listing_ai_keeps_its_cases(fresh, monkeypatch, text, ai_street, want):
     """Rule 1. GUARD: moving the rules must not lose an AI case (y/i, 2/9, numbered street)."""
-    import listing_ai
+    from ai import listing_ai
     listing_ai._CACHE.clear()
     monkeypatch.setattr(listing_ai, "_call_model", lambda _t: {"street": ai_street})
     assert listing_ai.read_listing(text)["fields"].get("street") == want
@@ -191,7 +191,7 @@ def test_listing_ai_keeps_its_cases(fresh, monkeypatch, text, ai_street, want):
 
 def test_edit_path_unchanged(fresh):
     """Rule 1 (normalize_edit keeps its behaviour). GUARD for the existing cases."""
-    import location_fields
+    from geo import location_fields
     assert location_fields.normalize_edit("street", "hai phong") == "Đường Hải Phòng"
     assert location_fields.normalize_edit("alley_info", "Hẻm 3m") == "Hẻm 3m"
     assert location_fields.normalize_edit("building_name", "golden bay") == "Danang Golden Bay"
@@ -290,7 +290,7 @@ ALLEY_NEGATIVE = [
 @pytest.mark.parametrize("text, want", ALLEY_POSITIVE)
 def test_parser_reads_clear_alley(fresh, text, want):
     """Rule 3. RED: parse_listing never sets alley_info on a7eb968. Every text reads as house/villa."""
-    import parser
+    from intake import parser
     fields = parser.parse_listing(text)["fields"]
     assert fields.get("property_type") in ("house", "villa")
     assert fields.get("alley_info") == want
@@ -301,7 +301,7 @@ def test_parser_no_alley_outside_house_villa(fresh, text, ptype):
     """Rule 3 + owner 08/11 (house/villa only). GUARD now (parser never sets alley_info); after the
     fix it pins that clear alley words on an apartment / studio / room / unknown type stay empty.
     The first assert pins the parser's type reading so the case keeps testing the type rule."""
-    import parser
+    from intake import parser
     fields = parser.parse_listing(text)["fields"]
     assert fields.get("property_type") == ptype
     assert fields.get("alley_info") is None
@@ -310,13 +310,13 @@ def test_parser_no_alley_outside_house_villa(fresh, text, ptype):
 @pytest.mark.parametrize("text", ALLEY_NEGATIVE)
 def test_parser_leaves_unclear_alley_empty(fresh, text):
     """Rule 3. GUARD (green now because the parser never sets it): traps must stay empty."""
-    import parser
+    from intake import parser
     assert parser.parse_listing(text)["fields"].get("alley_info") is None
 
 
 def test_parser_alley_does_not_disturb_price(fresh):
     """Rule 3. GUARD: reading 'mặt tiền 5m' as a facade width must not turn 5m into a price."""
-    import parser
+    from intake import parser
     fields = parser.parse_listing("Nhà nguyên căn mặt tiền 5m, 3PN, giá 15tr/tháng")["fields"]
     assert fields.get("price_vnd") == 15_000_000
 
@@ -364,7 +364,7 @@ class _Ctx:
 
 def _bot_create(loc):
     """Paste path: feat_intake._process_buffer with the reader's output fixed to `loc`."""
-    import feat_intake
+    from intake import feat_intake
     fields = dict(BASE)
     fields.update(loc)
     result = {"fields": fields, "confidence": {k: "high" for k in fields}, "missing": []}
@@ -430,7 +430,7 @@ RID = json.loads(DATA.read_text(encoding="utf-8"))
 @pytest.mark.parametrize("case", RID, ids=[c["id"] for c in RID])
 def test_rid_street_building_unchanged(fresh, case):
     """GUARD: parser street/building on real RID50 posts equal the values measured on a7eb968."""
-    import parser
+    from intake import parser
     fields = parser.parse_listing(case["text"], photo_count=case["photo_count"])["fields"]
     assert (fields.get("street"), fields.get("building_name")) == (case["street"], case["building_name"])
 
@@ -439,6 +439,6 @@ def test_rid_street_building_unchanged(fresh, case):
 def test_rid_alley(fresh, case):
     """Rule 3 on real posts. RED only for RID-3d1ac9176c ('car alley off Tieu La street');
     the others (bare 'kiệt <street>', 'car parking', 'xe máy cũ') are guards that stay empty."""
-    import parser
+    from intake import parser
     fields = parser.parse_listing(case["text"], photo_count=case["photo_count"])["fields"]
     assert fields.get("alley_info") == case["alley_info"]

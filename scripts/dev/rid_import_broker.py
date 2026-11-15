@@ -11,6 +11,8 @@ previous run wrote to its manifest, through the same status function the bot's
 """
 
 from __future__ import annotations
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..")))
 
 import argparse
 from collections import Counter, defaultdict
@@ -174,7 +176,7 @@ def _fetch_image(url):
 
 
 def _fetch_and_store(url):
-    import photos
+    from media import photos
     got = _fetch_image(url)
     if not got:
         return None
@@ -209,8 +211,8 @@ def attach_and_submit(listing_id, broker_id, urls, db, listing_photos, write_cor
 def _random_value(field, rng, listing, broker_phone):
     """A value inside the field's valid domain; None when no honest value exists."""
     import datetime
-    import listing_codes
-    import locations
+    from listings import listing_codes
+    from geo import locations
     parsed = listing.get("parsed") or {}
     if field == "pet_policy":
         return rng.choice(listing_codes.codes("pet_policy"))
@@ -313,7 +315,7 @@ def _bootstrap(db_path):
     os.environ["BOT_DB_PATH"] = str(db_path)
     if str(REPO_ROOT) not in sys.path:
         sys.path.insert(0, str(REPO_ROOT))
-    import config
+    from core import config
     config.DB_PATH = str(db_path)          # config reads the env once at import
 
 
@@ -363,11 +365,11 @@ def run_import(args):
     _bootstrap(db_path)
     import db
     from db import listing_rules
-    import listing_ai
-    import listing_photos
-    import parser as listing_parser
-    import write_core
-    from utils import content_hash_for_listing
+    from ai import listing_ai
+    from media import listing_photos
+    from intake import parser as listing_parser
+    from listings import write_core
+    from core.utils import content_hash_for_listing
 
     if not _require_broker(args.broker, db):
         return 2

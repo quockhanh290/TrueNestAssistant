@@ -26,7 +26,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 _HERE = pathlib.Path(__file__).resolve().parent
-ROOT = next(p for p in [_HERE, *_HERE.parents] if (p / "bot.py").exists() and (p / "schema.py").exists())
+ROOT = next(p for p in [_HERE, *_HERE.parents] if (p / "bot.py").exists() and (p / "core/schema.py").exists())
 if not os.environ.get("BOT_DB_PATH"):
     os.environ["BOT_DB_PATH"] = os.path.join(tempfile.mkdtemp(prefix="cb1_"), "t.db")
 if str(ROOT) not in sys.path:
@@ -261,7 +261,7 @@ class FakeUpdate:
 
 class Env:
     def __init__(self, mp, path):
-        import config
+        from core import config
         from db import core, renter, vntime
         self.mp, self.path = mp, path
         mp.setattr(config, "DB_PATH", path)
@@ -311,7 +311,7 @@ class Env:
 
     # ---- telegram ----
     def _run(self, fn_name, update):
-        feat = prod("feat_renter")
+        feat = prod("renter.feat_renter")
         ctx = types.SimpleNamespace(bot=FakeBot(self), user_data={}, chat_data={}, application=None, args=[])
         start = len(self.out)
         asyncio.run(getattr(feat, fn_name)(update, ctx))

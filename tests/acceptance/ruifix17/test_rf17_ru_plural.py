@@ -26,14 +26,14 @@ def _sm():
 
 
 def _pt():
-    import post_template
+    from listings import post_template
     return post_template
 
 
 def _rp():
     """The shared rule module; missing today -> an AssertionError, not an import error (G1)."""
     try:
-        import ru_plural
+        from core import ru_plural
     except ImportError:
         raise AssertionError("ru_plural.py missing (RUIFIX17 S3)")
     return ru_plural
@@ -56,7 +56,7 @@ def test_guard_two_form_table_keeps_its_rule(n):
 
 def test_guard_bot_module_still_exports_ru_variant():
     """feat_sendclient.py:34 and :436 import _ru_variant from db.send_message (R25: name stays)."""
-    import feat_sendclient
+    from broker_clients import feat_sendclient
     assert feat_sendclient._ru_variant(5) == "вариантов"
 
 
@@ -95,10 +95,10 @@ def _mod_ops(path):
 
 def test_structure_only_one_definition_of_the_rule():
     """Brief 12/11: one definition. The two caller files hold no %10 / %100 any more; ru_plural.py holds it."""
-    counts = {f: _mod_ops(f) for f in ("db/send_message.py", "post_template.py")}
-    assert counts == {"db/send_message.py": 0, "post_template.py": 0}, counts
-    assert (ROOT / "ru_plural.py").exists(), "ru_plural.py missing"
-    src = ast.parse((ROOT / "ru_plural.py").read_text(encoding="utf-8"))
+    counts = {f: _mod_ops(f) for f in ("db/send_message.py", "listings/post_template.py")}
+    assert counts == {"db/send_message.py": 0, "listings/post_template.py": 0}, counts
+    assert (ROOT / "core/ru_plural.py").exists(), "ru_plural.py missing"
+    src = ast.parse((ROOT / "core/ru_plural.py").read_text(encoding="utf-8"))
     imports = [n for n in ast.walk(src) if isinstance(n, (ast.Import, ast.ImportFrom))]
     assert imports == [], "ru_plural.py is pure (R24): no imports"
 

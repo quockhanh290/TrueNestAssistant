@@ -7,7 +7,7 @@ Written by the gate; Codex does not edit this file (R21).
 """
 import pytest
 
-import parser
+from intake import parser
 
 
 # NEW 5 (round 1 item 1 class, Must not happen 1 and 8, spec item H "provided no amount

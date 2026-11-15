@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-import config
+from core import config
 import db
 from mf2_harness import OWNER, Harness, fold, render_page
 

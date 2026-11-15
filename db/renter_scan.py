@@ -5,7 +5,7 @@ from contextlib import closing
 
 from .core import connect, _now
 from . import lead_priority, match, matching, notify, renter, renter_owner, send_queue
-import renter_post
+from renter import renter_post
 
 
 LEAD_KIND = "renter_lead"
@@ -94,7 +94,7 @@ def prefilter_broker_ids(match_request_id, *, path=None):
 
 def _listing_lines(items):
     from .listing_rules import listing_display_name
-    from utils import fmt_price
+    from core.utils import fmt_price
     lines = []
     for item in items[:3]:
         listing = item["listing"]
@@ -125,7 +125,7 @@ def _lead_refusal(broker_id, request, *, now=None, path=None):
 def _lead_payload(request, renter_request, post, items, refusal=None,
                   broker_id=None, now=None, path=None, priority_state=None):
     """One policy path for first queueing, rewrites and requeues."""
-    import renter_rules
+    from renter import renter_rules
     fingerprint = renter_rules.edit_fingerprint(renter_request)
     if refusal:
         return _limited_payload(request["id"], refusal, fingerprint)
@@ -140,7 +140,7 @@ def _lead_payload(request, renter_request, post, items, refusal=None,
 
 
 def _lead_post(renter_request):
-    import renter_rules
+    from renter import renter_rules
     shown = dict(renter_request or {})
     shown["requirements_summary"] = renter_rules.edit_summary(shown)
     return renter_post.build_broker_post(shown)
@@ -386,7 +386,7 @@ def lead_payload_current(match_request_id, payload, *, path=None):
     renter_request = renter.get_request(renter_id, path=path)
     if not renter_request:
         return False
-    import renter_rules
+    from renter import renter_rules
     return fingerprint == renter_rules.edit_fingerprint(renter_request)
 
 

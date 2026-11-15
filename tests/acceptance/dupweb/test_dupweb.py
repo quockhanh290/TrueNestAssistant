@@ -25,7 +25,7 @@ import pytest  # noqa: E402
 
 def _root():
     for p in pathlib.Path(__file__).resolve().parents:
-        if (p / "bot.py").exists() and (p / "locations.py").exists():
+        if (p / "bot.py").exists() and (p / "geo/locations.py").exists():
             return p
     raise RuntimeError("repo root not found")
 
@@ -35,8 +35,8 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests" / "acceptance" / "multi"))
 sys.path.insert(0, str(ROOT / "webapp"))
 import db  # noqa: E402
-import photos  # noqa: E402
-import write_core  # noqa: E402
+from media import photos  # noqa: E402
+from listings import write_core  # noqa: E402
 from mt_harness import Harness, Mini, EXPIRED_TITLE  # noqa: E402
 
 pytest.importorskip("playwright.sync_api")

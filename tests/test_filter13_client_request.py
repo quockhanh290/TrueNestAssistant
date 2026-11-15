@@ -1,5 +1,5 @@
 """FILTER13 synthetic regressions; these examples are authored, not corpus text."""
-from client_request import is_renter_request, parse_client_request
+from broker_clients.client_request import is_renter_request, parse_client_request
 
 
 def test_filter13_exclusion_clause_can_be_followed_by_a_wanted_area():

@@ -15,14 +15,14 @@ import mc2_common as mc
 
 os.environ["LISTING_AI"] = "0"
 
-import cities  # noqa: E402
-import feat_match  # noqa: E402
-import listing_codes  # noqa: E402
-import locations  # noqa: E402
-import market_cells  # noqa: E402
-import offtopic  # noqa: E402
-import parser as post_reader  # noqa: E402
-import utils  # noqa: E402
+from geo import cities  # noqa: E402
+from broker_clients import feat_match  # noqa: E402
+from listings import listing_codes  # noqa: E402
+from geo import locations  # noqa: E402
+from geo import market_cells  # noqa: E402
+from moderation import offtopic  # noqa: E402
+from intake import parser as post_reader  # noqa: E402
+from core import utils  # noqa: E402
 
 
 @pytest.fixture
@@ -202,14 +202,14 @@ def test_call_sites_read_cities():
     """The constants are derived, not retyped: each 2b file names the cities API it needs."""
     import ast
     expected = {
-        "parser.py": {"district_priority", "all_city_aliases"},
-        "market_cells.py": {"district_by_fold"},
-        "utils.py": {"district_abbrev"},
-        "locations.py": {"ward_origin", "ward_history", "ward_history_no_target",
+        "intake/parser.py": {"district_priority", "all_city_aliases"},
+        "geo/market_cells.py": {"district_by_fold"},
+        "core/utils.py": {"district_abbrev"},
+        "geo/locations.py": {"ward_origin", "ward_history", "ward_history_no_target",
                          "neighbour_places", "fixed_places", "city_name_forms"},
-        "feat_match.py": {"district_adjacency"},
-        "offtopic.py": {"district_translit", "all_folded_place_words", "all_district_translit"},
-        "listing_codes.py": {"all_folded_districts"},
+        "broker_clients/feat_match.py": {"district_adjacency"},
+        "moderation/offtopic.py": {"district_translit", "all_folded_place_words", "all_district_translit"},
+        "listings/listing_codes.py": {"all_folded_districts"},
     }
     for name, attrs in expected.items():
         tree = ast.parse((mc.ROOT / name).read_text(encoding="utf-8"))

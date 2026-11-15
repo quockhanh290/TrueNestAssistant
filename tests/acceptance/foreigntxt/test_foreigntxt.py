@@ -11,7 +11,7 @@ Hàm dùng chung (bot = mini app): sửa trong parser, không vá riêng ở bot
 """
 import pytest
 
-import parser as P
+from intake import parser as P
 
 ACCEPT = {
     "H2-E13": "Студия на улице Phan Tu, 8 млн/мес, депозит 1 месяц, есть стиральная машина.",

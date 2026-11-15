@@ -59,7 +59,7 @@ def test_listing_picker_does_not_guess_sendable_by_status():
 
 
 def test_bot_candidates_have_no_own_query():
-    import feat_sendclient
+    from broker_clients import feat_sendclient
     body = inspect.getsource(feat_sendclient._candidates)
     assert "list_broker_listings" not in body, "the bot fallback queries listings itself"
 

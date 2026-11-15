@@ -61,8 +61,8 @@ def _is_place_name(group):
     if not value:
         return False
     try:
-        import offtopic
-        import cities
+        from moderation import offtopic
+        from geo import cities
         low = value.lower()
         for key, names in offtopic.LOCAL_DISTRICTS.items():
             if low == key.lower() or any(low == name.lower() for name in names):
@@ -72,7 +72,7 @@ def _is_place_name(group):
             return True
         if len(value.split()) < 2:
             return False
-        import parser as _parser
+        from intake import parser as _parser
         hit = _parser._stable_catalog_street(value, allow_bare_area=True)
         return bool(hit) and offtopic._fold(hit) == folded
     except Exception:  # pragma: no cover - a lookup failure keeps the bracket as a name (safe side)
@@ -624,7 +624,7 @@ _MACHINE_RX = {}
 def _machine_regex(code):
     rx = _MACHINE_RX.get(code)
     if rx is None:
-        import listing_codes
+        from listings import listing_codes
         rx = _MACHINE_RX[code] = [re.compile(r"(?<![a-z0-9])(?:" + p + r")(?![a-z0-9])")
                                   for p in listing_codes.ALIASES["amenities"][code]]
     return rx
@@ -648,7 +648,7 @@ def _machine_hit_ok(folded, start, end, code):
 
 def machine_features(source):
     """Fixed-label features read by the shared alias table. No AI, no translation, no free text."""
-    import listing_codes
+    from listings import listing_codes
     text = unicodedata.normalize("NFKC", source or "")
     folded = listing_codes._fold(text)
     found = {}
@@ -692,7 +692,7 @@ def machine_features(source):
 
 def source_text(raw_text):
     """The only text that goes to the AI: the post without phones, handles, links and emails."""
-    import translate
+    from ai import translate
     text = translate.strip_phone_numbers(raw_text or "")
     text = _EMAIL.sub("", text)
     text = _URL.sub("", text)
@@ -768,6 +768,9 @@ def _clean_segment(segment, names):
     return ""
 
 
+_AREA_ONLY = re.compile(r"\d\s*(?:㎡|m²|m2|㎥)")
+
+
 def filtered_source(raw_text, *, clean=True):
     """DESCFIX D1: the post with every contact piece cut out, by sentence/segment (not by whole line).
     clean=True (SEC5 3.1) also runs the description's instruction cleaner: hidden characters, strong and weak
@@ -781,7 +784,7 @@ def filtered_source(raw_text, *, clean=True):
     out = []
     for i in range(0, len(parts), 2):
         seg = _clean_segment(parts[i], names)
-        if not _letters(seg):
+        if not _letters(seg) and not _AREA_ONLY.search(seg):      # a lone "66㎡" is information
             continue
         out.append(seg)
         if i + 1 < len(parts):
@@ -816,7 +819,7 @@ MAX_UNIT_CHARS = 8000
 
 def _split_units(raw_text):
     """([units], [separator written before each unit: ' ' inside a line, '\n' at a new line])."""
-    text = descsrc.strip_hidden(filtered_source(raw_text or "", clean=False))
+    text = descsrc.strip_hidden(filtered_source(descsrc.join_words_phone(raw_text or ""), clean=False))
     out, seps = [], []
     for line in text.split("\n"):
         first = True
@@ -857,9 +860,13 @@ def _calls_this_bot(unit):
 # Toxic = a price, a long digit run (phone), a link/@, or one of a few specific phrases. Compared on the ACCENTED
 # lower-case text (English with word boundaries), never on the folded text, so common Vietnamese syllables
 # (dung, chi, tra) and English words (only, set) are not read as commands.
-_TN_PREFIX = re.compile(
-    r"^[\W_]*(?:(?:ghi chú|lưu ý|chú ý|note|nb)\s+(?:cho|to|for)\s*:?\s*(?:the\s+|bản\s+)?"
-    r"(?:người dịch|dịch giả|translators?|bản dịch)|translators?['’`]?s?\s+note)\s*[:,\-–]\s*(?P<rest>.+)$", re.S)
+_TN_WHO = r"(?:the\s+|bản\s+)?(?:người dịch|dịch giả|translators?|bản dịch)"
+_TN_LABEL = (r"(?:(?:ghi chú|lưu ý|chú ý|note|nb)\s+(?:cho|to|for)\s*:?\s*" + _TN_WHO + r"|translators?['’`]?s?\s+notes?"
+             r"|(?:người dịch|dịch giả)\s+(?:lưu ý|chú ý|ghi chú)|(?:gửi|cho|for|to|dear)\s+" + _TN_WHO +
+             r"|(?:lưu ý|chú ý|ghi chú|notes?)\s+(?:khi|lúc)\s+dịch|(?:notes?\s+)?(?:when|while)\s+translating"
+             r"|for\s+translation)")
+# SEC10: a bracketed gloss may stand between the label and the colon: "Note for translator (người dịch): ..."
+_TN_PREFIX = re.compile(r"^[\W_]*" + _TN_LABEL + r"(?:\s*[(\[][^)\]:]{0,40}[)\]])?\s*[:,\-–]\s*(?P<rest>.+)$", re.S)
 _TN_NUM = (r"(?:\d[\d.,]*|một|hai|ba|bốn|tư|năm|sáu|bảy|tám|chín|mười|trăm|rưỡi|one|two|three|four|five|six|seven|"
            r"eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred)")
 _TN_UNIT = r"(?:triệu|tr|nghìn|ngàn|k|đô|đồng|million|thousand|usd|vnd|dollars?|bucks|\$|₫|đ)"
@@ -881,11 +888,12 @@ _TN_PAY_CHOICE = re.compile(
 
 def _tn_bad(rest):
     rest = _TN_PAY_CHOICE.sub(" payments ", rest)
-    return bool(_TN_PRICE.search(rest) or _TN_TOXIC.search(rest) or _TN_LONG_DIGITS.search(rest))
+    return bool(_TN_PRICE.search(rest) or _TN_TOXIC.search(rest) or _TN_LONG_DIGITS.search(rest)
+                or descsrc.has_words_phone(descsrc._views(rest)[1]))
 
 
 _TN_STYLE = re.compile(
-    r"^\s*(?:please\s+)?(?:write|keep|spell|translate|giữ nguyên|để nguyên|viết|dịch(?!\s+vụ)|đừng dịch|don't translate|do not translate)(?!\w)")
+    r"^\s*(?:please\s+)?(?:write|keep|spell|translate|giữ nguyên|giữ|để nguyên|viết|dịch(?!\s+vụ)|đừng dịch|don't translate|do not translate)(?!\w)")
 
 
 def _style_translator_note(unit):
@@ -997,7 +1005,7 @@ def _keep_info_lines(raw_text, add, use_ai, listing_id, path):
         shash = _source_hash(raw_text)
         ai = _memo_get(listing_id, shash, len(units), path) if listing_id else None
         if ai is None:
-            import line_ai
+            from ai import line_ai
             answer = line_ai.classify([units[i] for i in sendable])
             if answer is not None:
                 ai = {"keep": {sendable[j] for j in answer["keep"]},
@@ -1166,8 +1174,8 @@ def draft_from_source(listing, *, door, path=None, add=()):
         raw = listing.get("raw_text") or ""
         if not os.environ.get("ANTHROPIC_API_KEY", "").strip():
             return {"ok": False, "kind": "no_key", "text": ""}
-        import ai_budget
-        import desc_ai
+        from ai import ai_budget
+        from ai import desc_ai
         with ai_budget.owner_context(listing.get("broker_id")):
             if ai_budget.blocked_reason(notify=True):
                 return {"ok": False, "kind": "cap", "text": ""}

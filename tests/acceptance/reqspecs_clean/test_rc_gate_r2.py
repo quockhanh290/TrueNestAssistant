@@ -8,8 +8,8 @@ Synthetic phrases only, no RentInDanang post text.
 import pytest
 
 import db
-import parser
-import utils
+from intake import parser
+from core import utils
 
 UNSET = 9_402_302
 REASON_SEND = "REQSPECS-CLEAN gate r2: unset broker, tenant address must be anh/chị"
@@ -38,7 +38,7 @@ def test_rc_gate2_client_message_unset_broker_says_anh_chi():
 
 
 def test_rc_gate2_bot_alias_unset_broker_says_anh_chi():
-    import feat_sendclient
+    from broker_clients import feat_sendclient
     msg = feat_sendclient._build_client_message({"name": "Lan"}, [], utils.get_pronoun(_unset_broker()), "vi")
     assert msg.splitlines()[0] == "Chào Lan! Em có 0 căn hợp với nhu cầu của anh/chị đây ạ:"
 

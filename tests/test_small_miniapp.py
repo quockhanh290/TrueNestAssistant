@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-import config
+from core import config
 import db
 from parity_helpers import web_call
 from webapp import api
@@ -69,7 +69,7 @@ def test_o4_deleted_listings_do_not_count_as_inventory_for_hub_empty_action():
 
 
 def test_s7_bot_and_web_show_the_same_two_no_match_actions():
-    import feat_clients
+    from broker_clients import feat_clients
 
     client = {"name": "Lan", "requirements": {}}
     _, markup = feat_clients._nomatch_content(BROKER, 77, client, "Bạn")

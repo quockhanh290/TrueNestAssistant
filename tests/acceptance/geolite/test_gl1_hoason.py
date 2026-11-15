@@ -9,7 +9,7 @@ the rule parser alone reads Hải Châu for all of them (street table, locations
 """
 import pytest
 
-import listing_ai
+from ai import listing_ai
 
 PHONE = "0905000301"
 HOA_VANG = "Hòa Vang"

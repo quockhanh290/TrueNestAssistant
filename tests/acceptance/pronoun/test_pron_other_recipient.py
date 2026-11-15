@@ -13,10 +13,10 @@ from types import SimpleNamespace
 import pytest
 
 import bot
-import config
+from core import config
 import db
 import db.gate as gate
-import feat_match
+from broker_clients import feat_match
 from pron_harness import Harness, KINDS, address_problems, plain, run, word_for
 
 XFAIL = pytest.mark.xfail(strict=True, raises=AssertionError,

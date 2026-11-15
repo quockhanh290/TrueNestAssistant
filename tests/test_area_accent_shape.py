@@ -7,7 +7,7 @@ posts typed without accents still match.
 """
 import pytest
 
-import locations
+from geo import locations
 
 
 def ward(text):

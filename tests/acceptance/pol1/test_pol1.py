@@ -221,6 +221,6 @@ def test_p4_empty_privacy_for_a_renter_without_request_speaks_the_renter_languag
     p = phone(lang=lang)
     r5.go(p, "/v2/me/privacy", "[data-privacy-page][data-privacy-state='empty']")
     got = p.page.locator("[data-privacy-page] [data-state-block]").first.inner_text()
-    want = prod("renter_text").hub_texts(lang)
+    want = prod("renter.renter_text").hub_texts(lang)
     assert want["hub_empty_body"].strip() in got and want["hub_empty_title"].strip() in got, (lang, got)
-    assert prod("renter_text").hub_texts("en")["hub_empty_body"].strip() not in got
+    assert prod("renter.renter_text").hub_texts("en")["hub_empty_body"].strip() not in got

@@ -32,7 +32,7 @@ _UNIT_NUM = re.compile(r"\b(?:can|phong|room|unit|apt)\s*(?:so\s*)?(\d{3,4})\b")
 
 
 def _fold(text):
-    import parser as listing_parser
+    from intake import parser as listing_parser
     return listing_parser._strip_accents(listing_parser._norm(text or "")).lower()
 
 
@@ -56,7 +56,7 @@ def read_notice(text):
     digits = re.sub(r"[\s.\-]", "", t)
     if _PRICE.search(t) or _AREA.search(t) or _ROOMS.search(t) or _PHONE.search(digits):
         return None
-    import parser as listing_parser
+    from intake import parser as listing_parser
     from db import listing_rules
     if listing_parser._is_sale_post(raw) or listing_parser.looks_like_renter_request(raw):
         return None
@@ -76,7 +76,7 @@ def read_notice(text):
             unit = m.group(1)
     building = None
     try:
-        import buildings
+        from geo import buildings
         entry = buildings.find_home_building(raw)
         building = (entry or {}).get("name")
     except Exception:
@@ -99,7 +99,7 @@ def _building_ok(parsed, notice):
         if not have:
             return False
         try:
-            from location_fields import canonical_building
+            from geo.location_fields import canonical_building
             if canonical_building(have) == wanted:
                 return True
         except Exception:

@@ -29,9 +29,9 @@ from contextlib import closing
 from pathlib import Path
 
 import bot
-import config
+from core import config
 import db
-import utils
+from core import utils
 
 ROOT = Path(__file__).resolve().parents[3]
 V2 = ROOT / "webapp" / "static" / "v2"
@@ -199,9 +199,9 @@ class Harness:
         self.photo_dir = os.path.join(str(tmp_path), "photos")
         self.db_path = path
         db.init_db()
-        import feat_intake
-        import feat_listings
-        import feat_viewings
+        from intake import feat_intake
+        from listings import feat_listings
+        from broker_clients import feat_viewings
         for mod in (utils, bot, feat_intake, feat_listings, feat_viewings):
             for name in ("maybe_send_hint_to_chat", "maybe_send_hint", "natural_delay"):
                 if hasattr(mod, name):
@@ -230,7 +230,7 @@ class Harness:
         db.get_or_create_broker(uid, f"user{uid}", f"User {uid}")
         db.update_broker(uid, pronoun=pronoun, phone="0905123456")
         db.set_tier(uid, tier)
-        import hints as _hints
+        from core import hints as _hints
         for key in _hints.HINTS:
             db.mark_hint_seen(uid, key)
         return uid
@@ -362,7 +362,7 @@ def find_button(entries, *words):
 
 
 def photo_total(lid):
-    import listing_photos
+    from media import listing_photos
     return listing_photos.photo_count(db.get_listing(lid))
 
 

@@ -18,7 +18,7 @@ def test_note_button_offers_delete_only_when_a_note_exists(app, rw):
     assert any(NOTE in (e.get("text") or "") for e in out), "the renter should see which note would be deleted"
     # the second home has no note: its note question has no delete button
     other = [h["key"] for h in homes(page_ok(app, s.rid)) if h["key"] != home][0]
-    import renter_debrief
+    from renter import renter_debrief
     from db import vntime
     renter_debrief.record(RENTER_TG, s.rid, other, "disliked", now=vntime.now().timestamp())
     assert "dd" not in _actions(r.tap(cb("dm", tail, other))), "a home without a note must not offer delete"
@@ -83,7 +83,7 @@ def test_restart_between_ask_and_confirm_still_deletes(app, rw):
 
 
 def test_delete_ends_the_note_wait_and_a_later_text_is_not_a_note(app, rw):
-    import renter_debrief
+    from renter import renter_debrief
     from db import vntime
     s, sess, r, tail, home = with_note(app, rw)
     r.tap(cb("dm", tail, home))                              # waiting for a note again

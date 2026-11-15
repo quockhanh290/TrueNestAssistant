@@ -1,0 +1,626 @@
+"""Shared renter availability and viewing-booking rules."""
+import datetime as dt
+import json
+import uuid
+from contextlib import closing
+from zoneinfo import ZoneInfo
+
+from db.core import connect, _now
+from db import clients, renter, deals, refresh
+from db.viewings import viewing_state
+from media import listing_photos
+from media import photos
+from renter import renter_rules
+from renter import renter_offers
+from renter import renter_text
+from renter import renter_prep
+
+VN = ZoneInfo("Asia/Ho_Chi_Minh")
+from db.viewing_bands import VIEW_HOURS as HOURS, MIN_NOTICE_S as MIN_NOTICE  # one shared rule with /s/
+
+
+def _stamp(now):
+    return now.timestamp() if hasattr(now, "timestamp") else float(now)
+
+
+def _grid(now):
+    now = _stamp(now)
+    first = dt.datetime.fromtimestamp(now, VN).date()
+    return [dt.datetime.combine(first + dt.timedelta(days=day), dt.time(hour), VN).timestamp()
+            for day in range(7) for hour in HOURS]
+
+
+def _valid_slots(values, now):
+    if not isinstance(values, list) or not values:
+        return None
+    allowed = set(_grid(now))
+    slots = []
+    for value in values:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return None
+        value = float(value)
+        if value not in allowed or value < _stamp(now) + MIN_NOTICE:
+            return None
+        if value not in slots:
+            slots.append(value)
+    return sorted(slots)
+
+
+def _mask(value):
+    value = str(value or "")
+    return ("•" * max(0, len(value) - 3) + value[-3:]) if value else None
+
+
+def _queue_notice(conn, request, kind, ref, payload, now):
+    ref = str(ref)
+    cur = conn.execute(
+        "INSERT OR IGNORE INTO renter_notice_log(request_id,kind,ref,created_at) VALUES (?,?,?,?)",
+        (request["id"], kind, ref, now))
+    if cur.rowcount:
+        conn.execute("INSERT INTO renter_message_queue"
+                     " (id,renter_telegram_id,request_id,kind,payload,created_at,next_try_at)"
+                     " VALUES (?,?,?,?,?,?,?)",
+                     ("rmq:" + uuid.uuid4().hex[:12], request["renter_telegram_id"], request["id"],
+                      kind, json.dumps(payload, ensure_ascii=False), now, now))
+
+
+def share_brokers(request_id, path=None):
+    """Names of shortlisted brokers who may still receive new availability."""
+    renter.migrate(path)
+    with closing(connect(path)) as conn:
+        return sorted({(row["display_name"] or row["name"] or "").strip()
+                       for row in conn.execute(
+                            "SELECT b.display_name,b.name FROM renter_shortlist s"
+                            " JOIN brokers b ON b.user_id=s.broker_id"
+                            " LEFT JOIN renter_contact_intents i ON i.request_id=s.request_id"
+                            "  AND i.broker_id=s.broker_id"
+                            " WHERE s.request_id=? AND COALESCE(i.status,'')!='booked'",
+                           (request_id,))
+                       if (row["display_name"] or row["name"] or "").strip()})
+
+
+def _contact_home_titles(conn, request_id, broker_id, lang):
+    homes = []
+    for row in conn.execute(
+            "SELECT l.* FROM renter_shortlist s JOIN tg_listings l ON l.id=s.listing_id"
+            " WHERE s.request_id=? AND s.broker_id=? ORDER BY s.created_at,s.listing_id",
+            (request_id, broker_id)):
+        try:
+            parsed = json.loads(row["parsed"] or "{}")
+        except ValueError:
+            parsed = {}
+        urls = [listing_photos.web_url(entry) for entry in listing_photos.list_entries(dict(row))]
+        urls = [url for url in urls if url]
+        homes.append({"title": renter_offers.safe_title(parsed, lang),
+                      "thumb": (photos.thumb_url(urls[0]) or urls[0]) if urls else None})
+    return homes
+
+
+def _public_shortlist_homes(conn, request_id, lang, broker_id=None, renter_id=None,
+                            photo_token=None, now=None):
+    """Small offer-compatible home rows, in shortlist order."""
+    args = [request_id]
+    broker_filter = ""
+    if broker_id is not None:
+        broker_filter = " AND s.broker_id=?"
+        args.append(broker_id)
+    query = (
+        "SELECT s.broker_id,l.*,b.display_name,b.name,c.code FROM renter_shortlist s"
+        " JOIN tg_listings l ON l.id=s.listing_id"
+        " JOIN brokers b ON b.user_id=s.broker_id"
+        " JOIN renter_offer_codes c ON c.request_id=s.request_id AND c.kind='home'"
+        "  AND c.target=CAST(s.listing_id AS TEXT)"
+        " WHERE s.request_id=?" + broker_filter +
+        " ORDER BY s.created_at,s.listing_id"
+    )
+    homes = []
+    for row in conn.execute(query, args):
+        listing = dict(row)
+        try:
+            parsed = json.loads(row["parsed"] or "{}")
+        except ValueError:
+            parsed = {}
+        urls = renter_offers._photo_urls(
+            listing, request_id, renter_id, photo_token, now)
+        price = parsed.get("price_vnd")
+        homes.append({
+            "key": row["code"],
+            "title": renter_offers.safe_title(parsed, lang),
+            "price_text": renter_text.money(
+                float(price) / 1_000_000 if price is not None else None, lang, short=True),
+            "thumb": (renter_offers.photos.thumb_url(urls[0]) or urls[0]) if urls else None,
+            "broker_name": row["display_name"] or row["name"] or "",
+            "broker_id": row["broker_id"],
+        })
+    order = {}
+    owned = renter_rules.owned_request(renter_id, request_id) if renter_id is not None else None
+    if owned:
+        try:
+            page = renter_offers.offers_page(owned, now if now is not None else _now(), photo_token)
+            order = {home["key"]: i for i, home in enumerate(page["homes"])}
+        except Exception:
+            order = {}
+    homes.sort(key=lambda home: order.get(home["key"], len(order)))  # stable: same order as Offers
+    return homes
+
+
+def booked_page(tg_id, request_id, now=None, path=None, photo_token=None):
+    """Booked and still-waiting viewings for one renter-owned request."""
+    renter.migrate(path)
+    now = _stamp(_now() if now is None else now)
+    with closing(connect(path)) as conn:
+        request = conn.execute(
+            "SELECT * FROM renter_requests WHERE id=? AND renter_telegram_id=?",
+            (request_id, tg_id)).fetchone()
+        if not request:
+            return None
+        lang = renter_rules.preferred_language(request=request, fallback="vi")
+        ended = request["status"] in ("closed", "expired")
+        all_homes = _public_shortlist_homes(
+            conn, request_id, lang, renter_id=tg_id, photo_token=photo_token, now=now)
+        homes_by_broker = {}
+        for home in all_homes:
+            public = {key: home[key] for key in ("key", "title", "price_text", "thumb")}
+            homes_by_broker.setdefault(home["broker_id"], []).append(public)
+        bookings = []
+        for row in conn.execute(
+                "SELECT i.broker_id,i.slot_at,b.display_name,b.name,b.phone,c.code"
+                " FROM renter_contact_intents i"
+                " JOIN brokers b ON b.user_id=i.broker_id"
+                " JOIN renter_offer_codes c ON c.request_id=i.request_id AND c.kind='broker'"
+                "  AND CAST(c.target AS INTEGER)=i.broker_id"
+                " WHERE i.request_id=? AND i.status='booked' AND i.slot_at>=?"
+                " ORDER BY i.slot_at,i.broker_id", (request_id, now)):
+            bookings.append({
+                "key": row["code"], "broker_name": row["display_name"] or row["name"] or "",
+                "broker_phone": row["phone"] or "", "slot_at": row["slot_at"],
+                "homes": homes_by_broker.get(row["broker_id"], []),
+            })
+        waiting = []
+        pending = conn.execute(
+            "SELECT i.broker_id,b.display_name,b.name,c.code FROM renter_contact_intents i"
+            " JOIN brokers b ON b.user_id=i.broker_id"
+            " JOIN renter_offer_codes c ON c.request_id=i.request_id AND c.kind='broker'"
+            "  AND CAST(c.target AS INTEGER)=i.broker_id"
+            " WHERE i.request_id=? AND i.status='pending' ORDER BY i.created_at,i.broker_id",
+            (request_id,)).fetchall()
+        for row in pending:
+            broker = broker_page(row["broker_id"], request_id, now=now, path=path)
+            homes = homes_by_broker.get(row["broker_id"], [])
+            waiting.append({
+                "key": row["code"], "broker_name": row["display_name"] or row["name"] or "",
+                "homes_count": len(homes),
+                "sent_count": sum(1 for slot in (broker or {}).get("slots", []) if slot["state"] == "free"),
+                "thumb": homes[0]["thumb"] if homes else None,
+            })
+        return {
+            "lang": lang, "texts": renter_text.public_schedule_texts(lang),
+            "request": request_id, "ended": ended, "bookings": bookings,
+            "waiting": waiting, "viewing_tips": renter_prep.build_texts(lang, "schedule:tips"),
+        }
+
+
+def contacts_page(tg_id, request_id, now=None, path=None):
+    """Read-only per-request log of brokers whose contact was released."""
+    renter.migrate(path)
+    with closing(connect(path)) as conn:
+        request = conn.execute(
+            "SELECT * FROM renter_requests WHERE id=? AND renter_telegram_id=?",
+            (request_id, tg_id)).fetchone()
+        if not request:
+            return None
+        now = _stamp(_now() if now is None else now)
+        ended = request["status"] in ("closed", "expired")
+        lang = renter_rules.preferred_language(request=request, fallback="vi")
+        items = []
+        query = (
+            "SELECT i.broker_id,i.status,i.cancelled_by,i.contact_released_at,i.confirmed_contact,"
+            " i.reopen_count,i.slot_at,i.viewing_id,b.display_name,b.name,c.code,"
+            " v.status AS viewing_status,v.scheduled_at AS viewing_slot FROM renter_contact_intents i"
+            " JOIN brokers b ON b.user_id=i.broker_id"
+            " JOIN renter_offer_codes c ON c.request_id=i.request_id AND c.kind='broker'"
+            "  AND CAST(c.target AS INTEGER)=i.broker_id"
+            " LEFT JOIN viewings v ON v.id=i.viewing_id"
+            " WHERE i.request_id=? AND (i.contact_released_at IS NOT NULL OR i.confirmed_contact IS NOT NULL)"
+            " ORDER BY i.contact_released_at IS NULL, i.contact_released_at DESC, i.broker_id"
+        )
+        for row in conn.execute(query, (request_id,)):
+            # Contact history gives renter answers precedence over a later
+            # cancellation, while the shared helper still owns the seen/past rules.
+            candidate_status = ("done" if row["viewing_status"] == "done" else
+                                "scheduled" if row["viewing_id"] else row["viewing_status"])
+            worked_state = viewing_state({
+                "id": row["viewing_id"], "status": candidate_status,
+                "scheduled_at": row["viewing_slot"] if row["viewing_id"] else row["slot_at"],
+            }, now=now, conn=conn)
+            broker_cancelled = (row["status"] == "cancelled"
+                                and row["cancelled_by"] != "renter")
+            if worked_state == "done":
+                state = "viewed"
+            elif ended and not broker_cancelled:
+                state = "closed"
+            elif row["status"] == "cancelled":
+                state = "cancelled"
+            elif row["status"] == "booked" and worked_state == "past":
+                state = "past"
+            elif row["status"] == "booked":
+                state = "active"
+            else:
+                state = "pending"
+            held = state in ("active", "past", "viewed") and not ended
+            verdicts = conn.execute(
+                "SELECT listing_id,verdict FROM renter_debrief WHERE request_id=? AND broker_id=?"
+                " ORDER BY updated_at DESC", (request_id, row["broker_id"])).fetchall()
+            latest = {}
+            for verdict in verdicts:
+                latest.setdefault(str(verdict["listing_id"]), verdict["verdict"])
+            items.append({
+                "key": row["code"],
+                "broker_name": row["display_name"] or row["name"] or "",
+                "homes": _contact_home_titles(conn, request_id, row["broker_id"], lang),
+                "liked": sum(1 for value in latest.values() if value in ("liked", "may_close")),
+                "slot_at": row["viewing_slot"] if row["viewing_id"] else row["slot_at"],
+                "released_at": row["contact_released_at"],
+                "channel": request["contact_channel"],
+                "state": state,
+                "held": held,
+                "reopen_count": int(row["reopen_count"] or 0),
+            })
+        sent = request["availability_sent_at"] is not None
+        return {"lang": lang, "texts": renter_text.public_schedule_texts(lang),
+                "request": request_id, "count": len(items),
+                "ended": ended,
+                "contact": request["phone"] if sent else None,
+                "channel": request["contact_channel"] if sent else None,
+                "items": items}
+
+
+def schedule_page(tg_id, request_id, now=None, path=None, username=None, photo_token=None):
+    renter.migrate(path)
+    now = _stamp(_now() if now is None else now)
+    with closing(connect(path)) as conn:
+        request = conn.execute(
+            "SELECT * FROM renter_requests WHERE id=? AND renter_telegram_id=?", (request_id, tg_id)).fetchone()
+        if not request:
+            return None
+        lang = renter_rules.preferred_language(request=request, fallback="vi")
+        shortlist = conn.execute("SELECT * FROM renter_shortlist WHERE request_id=?", (request_id,)).fetchall()
+        homes = _public_shortlist_homes(
+            conn, request_id, lang, renter_id=tg_id, photo_token=photo_token, now=now)
+        schedule_homes = [{key: home[key] for key in
+                           ("key", "title", "price_text", "thumb", "broker_name")}
+                          for home in homes]
+        booked = {row[0] for row in conn.execute(
+            "SELECT slot_at FROM renter_contact_intents WHERE request_id=? AND status='booked'", (request_id,))}
+        bookings = []
+        for item in conn.execute(
+                "SELECT i.broker_id,i.slot_at,b.display_name,b.name,b.phone,c.code FROM renter_contact_intents i"
+                " JOIN brokers b ON b.user_id=i.broker_id JOIN renter_offer_codes c"
+                " ON c.request_id=i.request_id AND c.kind='broker' AND CAST(c.target AS INTEGER)=i.broker_id"
+                " WHERE i.request_id=? AND i.status='booked' AND i.slot_at>=? ORDER BY i.slot_at",
+                (request_id, now)):
+            titles = [home["title"] for home in _contact_home_titles(
+                conn, request_id, item["broker_id"], lang)]
+            bookings.append({"key": item["code"], "broker_name": item["display_name"] or item["name"] or "",
+                             "broker_phone": item["phone"] or "", "slot_at": item["slot_at"],
+                             "titles": titles})
+        selected = {row[0] for row in conn.execute(
+            "SELECT slot_at FROM renter_availability WHERE request_id=?", (request_id,))}
+        shared = conn.execute(
+            "SELECT phone,created_at FROM renter_contact_share WHERE renter_telegram_id=?", (tg_id,)).fetchone()
+        if shared and shared["created_at"] < now - 3600:
+            conn.execute("DELETE FROM renter_contact_share WHERE renter_telegram_id=?", (tg_id,))
+            conn.commit()
+            shared = None
+        slots = []
+        for value in _grid(now):
+            state = "booked" if value in booked else ("past" if value < now else
+                    "too_soon" if value < now + MIN_NOTICE else "free")
+            slots.append({"slot_at": value, "state": state, "selected": value in selected})
+        return {
+            "lang": lang,
+            "texts": renter_text.public_schedule_texts(lang),
+            "request": request_id,
+            "summary": {"homes": len(shortlist), "brokers": len({r["broker_id"] for r in shortlist})},
+            "homes": schedule_homes,
+            "slots": slots,
+            "contact": _mask(request["phone"]) if request["availability_sent_at"] else None,
+            "contact_channel": request["contact_channel"],
+            "shared_phone": shared["phone"] if shared else None,
+            "telegram_contact": renter_rules.clean_contact("telegram", "", username=username),
+            "locked": request["status"] if request["status"] in ("closed", "expired") else None,
+            "status": request["status"],
+            "bookings": bookings,
+            "has_waiting": bool(conn.execute(
+                "SELECT 1 FROM renter_contact_intents WHERE request_id=? AND status='pending' LIMIT 1",
+                (request_id,)).fetchone()),
+            "viewing_tips": renter_prep.build_texts(lang, "schedule:tips"),
+            "share_with": share_brokers(request_id, path=path),
+        }
+
+
+def save_schedule(tg_id, request_id, body, now=None, path=None, username=None):
+    renter.migrate(path)
+    now = _stamp(_now() if now is None else now)
+    body = body if isinstance(body, dict) else {}
+    slots = _valid_slots(body.get("slots"), now)
+    if slots is None:
+        return {"error": "bad_field", "fields": [{"field": "slots"}]}, 400
+    try:
+        with closing(connect(path)) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            request = conn.execute(
+                "SELECT * FROM renter_requests WHERE id=? AND renter_telegram_id=?", (request_id, tg_id)).fetchone()
+            if not request:
+                return {"error": "not_found"}, 404
+            if request["status"] not in ("open", "proposed", "chosen"):
+                return {"error": "read_only"}, 409
+            chosen = conn.execute(
+                "SELECT broker_id,listing_id FROM renter_shortlist WHERE request_id=?", (request_id,)).fetchall()
+            if not chosen:
+                return {"error": "no_shortlist"}, 400
+            channel = body.get("channel")
+            contact = body.get("contact")
+            if channel is None and contact is None and request["availability_sent_at"]:
+                channel, contact = request["contact_channel"], request["phone"]
+            cleaned = renter_rules.clean_contact(channel, contact, username=username)
+            if not cleaned:
+                return {"error": "bad_field", "fields": [{"field": "contact"}]}, 400
+            grouped = {}
+            for row in chosen:
+                grouped.setdefault(row["broker_id"], []).append(row["listing_id"])
+            eligible = {}
+            for broker_id, listing_ids in grouped.items():
+                cooldown = refresh.get_refresh_cooldown(broker_id, path=path)
+                locked = deals.has_unpaid_debt(broker_id, path=path) or (cooldown and float(cooldown) > now)
+                if not locked:
+                    eligible[broker_id] = listing_ids
+            if not eligible:
+                return {"error": "no_broker"}, 409
+            booked_slots = [row[0] for row in conn.execute(
+                "SELECT slot_at FROM renter_contact_intents WHERE request_id=? AND status='booked'", (request_id,))]
+            conn.execute("DELETE FROM renter_availability WHERE request_id=?", (request_id,))
+            conn.executemany("INSERT INTO renter_availability(request_id,slot_at) VALUES (?,?)",
+                             [(request_id, slot) for slot in sorted(set(slots + booked_slots))])
+            shared = conn.execute("SELECT phone,created_at FROM renter_contact_share WHERE renter_telegram_id=?",
+                                  (tg_id,)).fetchone()
+            verified = int(bool(shared and shared["created_at"] >= now - 3600 and shared["phone"] == cleaned))
+            conn.execute("UPDATE renter_requests SET status='chosen',chosen_broker_id=NULL,phone=?,"
+                         " contact_channel=?,phone_verified=?,availability_sent_at=? WHERE id=?",
+                         (cleaned, channel, verified, now, request_id))
+            match_ids = json.loads(request["match_request_ids"] or "[]")
+            if match_ids:
+                marks = ",".join("?" for _ in match_ids)
+                conn.execute("UPDATE send_queue SET status='failed' WHERE kind='renter_lead'"
+                             f" AND status='queued' AND request_id IN ({marks})", match_ids)
+            rebook_refused = 0
+            for broker_id, listing_ids in eligible.items():
+                existing = conn.execute("SELECT status,viewing_id,cancelled_by,reopen_count FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
+                                        (request_id, broker_id)).fetchone()
+                if existing:
+                    if (existing["status"] == "cancelled" and existing["cancelled_by"] == "renter"
+                            and int(existing["reopen_count"] or 0) < 1):
+                        conn.execute("UPDATE renter_contact_intents SET status='pending',listing_count=?,notified_at=?,"
+                                     " reminded_at=NULL,renter_told_at=NULL,slot_at=NULL,viewing_id=NULL,cancelled_by=NULL,"
+                                     " reopen_count=reopen_count+1,updated_at=? WHERE request_id=? AND broker_id=?",
+                                     (len(listing_ids), now, now, request_id, broker_id))
+                    elif existing["status"] == "cancelled":
+                        rebook_refused += 1
+                        continue
+                    else:
+                        if existing["status"] == "pending":
+                            conn.execute("UPDATE renter_contact_intents SET listing_count=?,notified_at=?,"
+                                         " reminded_at=NULL,updated_at=? WHERE request_id=? AND broker_id=?",
+                                         (len(listing_ids), now, now, request_id, broker_id))
+                        continue
+                else:
+                    conn.execute("INSERT INTO renter_contact_intents"
+                                 " (request_id,broker_id,status,created_at,listing_count,notified_at,updated_at)"
+                                 " VALUES (?,?,'pending',?,?,?,?)",
+                                 (request_id, broker_id, now, len(listing_ids), now, now))
+                payload = {"request_id": request_id, "listing_count": len(listing_ids)}
+                conn.execute("INSERT INTO send_queue(kind,request_id,broker_id,payload,status,attempts,next_try_at)"
+                             " VALUES ('renter_viewing_ask',?,?,?,'queued',0,?)"
+                             " ON CONFLICT(request_id,broker_id,kind) DO UPDATE SET payload=excluded.payload,"
+                             " status='queued',attempts=0,next_try_at=excluded.next_try_at,sent_at=NULL,attempted_at=NULL",
+                             (request_id, broker_id, json.dumps(payload), now))
+            conn.commit()
+    except Exception:
+        return {"error": "write_failed"}, 500
+    return {"ok": True, "rebook_refused": rebook_refused}, 200
+
+
+def broker_page(broker_id, request_id, now=None, path=None):
+    renter.migrate(path)
+    now = _stamp(_now() if now is None else now)
+    with closing(connect(path)) as conn:
+        intent = conn.execute("SELECT * FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
+                              (request_id, broker_id)).fetchone()
+        request = conn.execute("SELECT status FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+        if not intent or not request:
+            return None
+        closed = request["status"] != "chosen" or intent["status"] != "pending"
+        homes = []
+        for row in conn.execute("SELECT l.* FROM renter_shortlist s JOIN tg_listings l ON l.id=s.listing_id"
+                                " WHERE s.request_id=? AND s.broker_id=?", (request_id, broker_id)):
+            listing = dict(row)
+            try:
+                parsed = json.loads(row["parsed"] or "{}")
+            except ValueError:
+                parsed = {}
+            urls = renter_offers._photo_urls(listing)
+            price = parsed.get("price_vnd")
+            try:
+                price_text = renter_text.money(float(price) / 1_000_000, "vi", short=True)
+            except (TypeError, ValueError):
+                price_text = "—"
+            meta = []
+            if parsed.get("bedrooms") is not None:
+                meta.append(renter_offers._number(parsed["bedrooms"]) + " PN")
+            if parsed.get("area_m2") is not None:
+                area_text = renter_offers._number(parsed["area_m2"]).replace(".", ",")
+                meta.append(area_text + " m²")
+            homes.append({"title": parsed.get("building_name") or renter_offers.safe_title(parsed, "vi"),
+                          "thumb": urls[0] if urls else None, "price_vnd": price, "price_text": price_text,
+                          "meta_text": " · ".join(meta)})
+        booked = [row[0] for row in conn.execute(
+            "SELECT slot_at FROM renter_contact_intents WHERE request_id=? AND status='booked' AND broker_id!=?",
+            (request_id, broker_id))]
+        slots = []
+        for row in conn.execute("SELECT slot_at FROM renter_availability WHERE request_id=? ORDER BY slot_at", (request_id,)):
+            value = row[0]
+            state = "too_soon" if value < now + MIN_NOTICE else (
+                "taken" if any(abs(value - other) < 3600 for other in booked) else "free")
+            slots.append({"slot_at": value, "state": state})
+        return {"request": request_id, "homes": homes, "slots": slots,
+                "title": renter_text.pick_title_text(len(homes), "vi"),
+                "status": "closed" if closed else intent["status"]}
+
+
+def _find_client_by_phone(conn, broker_id, phone):
+    if not phone:
+        return None
+    for row in conn.execute("SELECT id,phone FROM clients WHERE broker_id=?", (broker_id,)):
+        if str(row["phone"] or "").replace(" ", "") == phone.replace(" ", ""):
+            return row["id"]
+    return None
+
+
+def _append_client_note(conn, broker_id, client_id, line, now):
+    """Append one contact line without replacing broker-written notes."""
+    row = conn.execute("SELECT notes FROM clients WHERE id=? AND broker_id=?",
+                       (client_id, broker_id)).fetchone()
+    if not row:
+        return
+    notes = str(row["notes"] or "")
+    if line in notes.splitlines():
+        return
+    combined = notes.rstrip() + ("\n" if notes.rstrip() else "") + line
+    conn.execute("UPDATE clients SET notes=?,updated_at=? WHERE id=? AND broker_id=?",
+                 (combined, now, client_id, broker_id))
+
+
+def confirm(broker_id, request_id, slot_at, now=None, path=None):
+    renter.migrate(path)
+    now = _stamp(_now() if now is None else now)
+    if isinstance(slot_at, bool) or not isinstance(slot_at, (int, float)):
+        return {"error": "bad_field"}, 400
+    slot_at = float(slot_at)
+    try:
+        with closing(connect(path)) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            request = conn.execute("SELECT * FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+            intent = conn.execute("SELECT * FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
+                                  (request_id, broker_id)).fetchone()
+            if not request or not intent:
+                return {"error": "not_found"}, 404
+            if request["status"] != "chosen" or intent["status"] != "pending":
+                return {"error": "not_available"}, 409
+            if slot_at < now + MIN_NOTICE or not conn.execute(
+                    "SELECT 1 FROM renter_availability WHERE request_id=? AND slot_at=?",
+                    (request_id, slot_at)).fetchone():
+                return {"error": "bad_slot"}, 400
+            clash = conn.execute("SELECT 1 FROM renter_contact_intents WHERE request_id=? AND status='booked'"
+                                 " AND ABS(slot_at-?)<3600", (request_id, slot_at)).fetchone()
+            if clash:
+                return {"error": "slot_taken"}, 409
+            cur = conn.execute("UPDATE renter_contact_intents SET status='booked',slot_at=?,updated_at=?,"
+                               " contact_released_at=COALESCE(contact_released_at,?)"
+                               " WHERE request_id=? AND broker_id=? AND status='pending'",
+                               (slot_at, now, now, request_id, broker_id))
+            if not cur.rowcount:
+                return {"error": "slot_taken"}, 409
+
+            phone = request["phone"] if request["contact_channel"] != "telegram" else ""
+            stored = intent["client_id"]
+            client_id = (stored if stored and conn.execute(
+                "SELECT 1 FROM clients WHERE id=? AND broker_id=?", (stored, broker_id)).fetchone()
+                else _find_client_by_phone(conn, broker_id, phone))
+            if not client_id:
+                client_id = clients.create_client(
+                    broker_id, name=request["name"], phone=phone, status="new",
+                    language=request["language"], connection=conn)
+            elif (request["contact_channel"] != "telegram"
+                  and (not stored or request["phone"] != intent["confirmed_contact"])):
+                conn.execute("UPDATE clients SET phone=?,updated_at=? WHERE id=? AND broker_id=?",
+                             (phone, now, client_id, broker_id))
+            if request["contact_channel"] == "telegram":
+                _append_client_note(conn, broker_id, client_id,
+                                    f"Telegram: {request['phone']}", now)
+
+            listing_ids = [row[0] for row in conn.execute(
+                "SELECT listing_id FROM renter_shortlist WHERE request_id=? AND broker_id=?",
+                (request_id, broker_id))]
+            from listings import write_core
+            made = write_core.schedule_viewing(
+                broker_id, client_id=client_id, listing_ids=listing_ids,
+                scheduled_at=slot_at, max_listings=5, connection=conn)
+            if not made.get("ok"):
+                raise RuntimeError("viewing refused")
+            viewing_id = made["viewing_id"]
+            conn.execute("UPDATE renter_contact_intents SET viewing_id=?,client_id=?,confirmed_contact=?"
+                         " WHERE request_id=? AND broker_id=?",
+                         (viewing_id, client_id, request["phone"], request_id, broker_id))
+            ref = str(broker_id) if not intent["reopen_count"] else f"{broker_id}:{intent['reopen_count']}"
+            _queue_notice(conn, request, "notice:booked", ref,
+                          {"broker_id": broker_id, "slot_at": slot_at, "listing_ids": listing_ids}, now)
+            broker = conn.execute("SELECT display_name,name,phone,zalo FROM brokers WHERE user_id=?", (broker_id,)).fetchone()
+            conn.commit()
+            return {"ok": True, "name": request["name"], "contact": request["phone"],
+                    "channel": request["contact_channel"], "broker": dict(broker) if broker else {}}, 200
+    except Exception:
+        return {"error": "booking_failed"}, 500
+
+
+def decline(broker_id, request_id, now=None, path=None):
+    renter.migrate(path)
+    now = _stamp(_now() if now is None else now)
+    with closing(connect(path)) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        request = conn.execute("SELECT * FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+        if not request or not conn.execute("SELECT 1 FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
+                                           (request_id, broker_id)).fetchone():
+            return {"error": "not_found"}, 404
+        intent = conn.execute("SELECT reopen_count FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
+                              (request_id, broker_id)).fetchone()
+        cur = conn.execute("UPDATE renter_contact_intents SET status='declined',updated_at=?"
+                           " WHERE request_id=? AND broker_id=? AND status='pending'", (now, request_id, broker_id))
+        if not cur.rowcount:
+            return {"error": "not_available"}, 409
+        ref = str(broker_id) if not intent["reopen_count"] else f"{broker_id}:{intent['reopen_count']}"
+        _queue_notice(conn, request, "notice:declined", ref, {"broker_id": broker_id}, now)
+        conn.commit()
+    return {"ok": True}, 200
+
+
+def cancel_booking(tg_id, request_id, key, now=None, path=None):
+    renter.migrate(path)
+    now = _stamp(_now() if now is None else now)
+    with closing(connect(path)) as conn:
+        request = conn.execute("SELECT 1 FROM renter_requests WHERE id=? AND renter_telegram_id=?",
+                               (request_id, tg_id)).fetchone()
+        code = conn.execute("SELECT target FROM renter_offer_codes WHERE request_id=? AND kind='broker' AND code=?",
+                            (request_id, key)).fetchone()
+        if not request or not code:
+            return {"error": "not_found"}, 404
+        broker_id = int(code[0])
+        intent = conn.execute("SELECT viewing_id,slot_at FROM renter_contact_intents WHERE request_id=? AND broker_id=?"
+                              " AND status='booked'", (request_id, broker_id)).fetchone()
+        if not intent or not intent[0]:
+            return {"error": "not_booked"}, 409
+    from listings import write_core
+    result = write_core.close_viewing(broker_id, intent[0], "cancelled", origin="renter")
+    if not result.get("ok"):
+        return {"error": "cancel_failed"}, 409
+    with closing(connect(path)) as conn:
+        conn.execute("UPDATE renter_message_queue SET failed_at=? WHERE request_id=?"
+                     " AND kind='notice:viewing_changed' AND sent_at IS NULL AND payload LIKE ?",
+                     (now, request_id, '%"viewing_id": "' + intent[0] + '"%'))
+        conn.execute("INSERT INTO send_queue(kind,request_id,broker_id,payload,status,attempts,next_try_at)"
+                     " VALUES ('renter_viewing_cancelled',?,?,?,'queued',0,?)"
+                     " ON CONFLICT(request_id,broker_id,kind) DO UPDATE SET payload=excluded.payload,"
+                     " status='queued',attempts=0,next_try_at=excluded.next_try_at,sent_at=NULL,attempted_at=NULL",
+                     (request_id, broker_id, json.dumps({"request_id": request_id,
+                                                        "slot_at": intent["slot_at"]}), now))
+        conn.commit()
+    return {"ok": True}, 200

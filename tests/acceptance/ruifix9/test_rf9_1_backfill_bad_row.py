@@ -17,14 +17,14 @@ BARE = "Need 1 bedroom in Hai Chau under 9m"
 
 
 def _request(text, tg):
-    import renter_rules
+    from renter import renter_rules
     from db import renter
     return renter.create_request(tg, "Lan", renter_rules.read_request(text, NOW)["parsed"], text, language="en", now=NOW)
 
 
 def _make_old(*rids, parsed=None):
     """Turn rows back into pre-RUIFIX7 rows: empty soft wants, and nothing marked as backfilled yet."""
-    import config
+    from core import config
     from db import renter
     conn = sqlite3.connect(config.DB_PATH)
     for rid in rids:
@@ -39,7 +39,7 @@ def _make_old(*rids, parsed=None):
 
 
 def _marked(rid):
-    import config
+    from core import config
     conn = sqlite3.connect(config.DB_PATH)
     try:
         return conn.execute("SELECT 1 FROM renter_wants_backfilled WHERE request_id=?", (rid,)).fetchone() is not None
@@ -54,7 +54,7 @@ def _criteria(rid):
 
 def _reader_raises(monkeypatch, exc, on_text=BARE):
     """The text reader fails on one request text only; counts every call."""
-    import client_request
+    from broker_clients import client_request
     real = client_request.parse_client_request
     calls = []
 

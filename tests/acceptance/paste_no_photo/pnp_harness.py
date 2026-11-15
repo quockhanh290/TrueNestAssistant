@@ -32,14 +32,14 @@ import time
 import unicodedata
 
 import bot
-import config
+from core import config
 import db
-import feat_intake
-import feat_listings
-import photo_rules
-import utils
+from intake import feat_intake
+from listings import feat_listings
+from media import photo_rules
+from core import utils
 from db import vntime
-from utils import _buffers, _media_groups
+from core.utils import _buffers, _media_groups
 
 _REAL_TIME = time.time
 _REAL_SLEEP = asyncio.sleep
@@ -257,7 +257,7 @@ class Harness:
         db.update_broker(uid, pronoun="anh")
         if phone:
             db.set_broker_phone(uid, phone)
-        import hints as _hints
+        from core import hints as _hints
         for key in _hints.HINTS:
             db.mark_hint_seen(uid, key)
         return uid

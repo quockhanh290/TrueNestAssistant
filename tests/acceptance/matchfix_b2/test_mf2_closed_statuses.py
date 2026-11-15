@@ -85,7 +85,7 @@ def test_closed_status_client_gets_no_cross_broker_listings_and_no_lead_dm(h, st
 
     def dm_count(cid):
         rid = db.create_match_request(OWNER, cid, "khách 2PN Sơn Trà")
-        import feat_match
+        from broker_clients import feat_match
         cursor = len(h.outbox)
         asyncio.run(feat_match.notify_matching_brokers(ctx, rid))
         sent = [e for e in h.outbox[cursor:] if e.get("chat_id") == OTHER]

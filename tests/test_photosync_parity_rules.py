@@ -6,7 +6,7 @@ implementation.  They cover the legacy states that existed before PHOTOSYNC.
 """
 import pytest
 
-import photo_rules
+from media import photo_rules
 from db import listing_rules, matching
 
 

@@ -138,7 +138,7 @@ def test_build_output_guard_accepts_only_scratch_db():
 
 
 def test_build_includes_every_answer_key_case(monkeypatch, tmp_path):
-    import config
+    from core import config
 
     case_texts = [
         "Cho thuê căn hộ 2 phòng ngủ giá 10 triệu/tháng tại Sơn Trà, "

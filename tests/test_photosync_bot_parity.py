@@ -2,8 +2,8 @@
 import unittest
 
 import db
-import feat_intake
-import listing_photos
+from intake import feat_intake
+from media import listing_photos
 from test_flows import LinhFlowTest
 
 

@@ -4,20 +4,20 @@ import asyncio
 import pytest
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
-import feat_clients
-import feat_deals
-import feat_evening
-import feat_match
-import feat_menu
-import feat_metrics
-import feat_notify
-import feat_premium
-import feat_remind_digests
-import feat_sendclient
-import feat_shares
-import feat_templates
-import feat_viewings
-from keyboard_policy import assert_capped
+from broker_clients import feat_clients
+from broker_clients import feat_deals
+from reminders import feat_evening
+from broker_clients import feat_match
+from account import feat_menu
+from account import feat_metrics
+from reminders import feat_notify
+from account import feat_premium
+from reminders import feat_remind_digests
+from broker_clients import feat_sendclient
+from broker_clients import feat_shares
+from listings import feat_templates
+from broker_clients import feat_viewings
+from tgkit.keyboard_policy import assert_capped
 
 
 class Capture:
@@ -205,7 +205,7 @@ def test_reachability_across_pages_for_realistic_lists(monkeypatch):
 
 def test_real_builders_go_red_when_the_btn6_policy_is_mutated(monkeypatch):
     """Mutation proof uses real builders; it never swaps a builder for a fake."""
-    import keyboard_policy
+    from tgkit import keyboard_policy
     monkeypatch.setattr(keyboard_policy, "MAX_BUTTONS", 0)
     monkeypatch.setattr(feat_viewings.viewing_rules, "viewings_overview",
                         lambda _uid: {"upcoming": [], "awaiting_feedback": []})

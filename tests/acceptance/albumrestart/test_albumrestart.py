@@ -26,7 +26,7 @@ import test_intake2gap as t2  # noqa: E402
 import test_flows as tf  # noqa: E402
 import db  # noqa: E402
 from db import paste_drafts as pd  # noqa: E402
-from utils import _media_groups  # noqa: E402
+from core.utils import _media_groups  # noqa: E402
 
 feat_intake = tf.feat_intake
 TA = t2.TA

@@ -23,7 +23,7 @@ Sources (rule R8), measured 23/10 on f01dfb2:
 """
 import pytest
 
-import client_request as cr
+from broker_clients import client_request as cr
 
 
 

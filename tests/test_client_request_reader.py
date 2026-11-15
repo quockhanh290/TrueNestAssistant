@@ -3,9 +3,9 @@ import datetime as dt
 import pytest
 from zoneinfo import ZoneInfo
 
-import client_request
-from client_request import is_renter_request, parse_client_request
-from parser import parse_query
+from broker_clients import client_request
+from broker_clients.client_request import is_renter_request, parse_client_request
+from intake.parser import parse_query
 
 
 @pytest.mark.parametrize(("query", "expected"), [

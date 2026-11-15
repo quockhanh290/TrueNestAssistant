@@ -88,7 +88,7 @@ class Recorder:
 @pytest.fixture
 def sec(world, monkeypatch):
     """World with real owner-account settings: ADMIN and Kevin are the unlimited accounts (config does this)."""
-    import config
+    from core import config
     monkeypatch.setattr(config, "UNLIMITED_TELEGRAM_IDS", frozenset({ADMIN, KEVIN}), raising=False)
     world.db.get_or_create_broker(THIRD, username="third", display_name="Third", path=world.path)
     return world

@@ -9,7 +9,7 @@ READY = '[data-debrief-state="ready"]'
 
 
 def test_2_stale_followup_on_a_finished_home_reloads_onto_the_next_home(app, rw, phone):
-    import renter_followup
+    from renter import renter_followup
     s = booked_two(app, rw)
     at_ask(s, L)
     first, second = homes(page_ok(app, s.rid))[:2]

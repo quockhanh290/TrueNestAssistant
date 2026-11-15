@@ -56,7 +56,7 @@ def test_control_broker_marked_done_is_unchanged(app, rw):
     s = booked(app, rw)
     after(s, HOUR + 60)
     rw.bind()
-    assert prod("write_core").close_viewing(L, s.viewing_id, "done")["ok"]
+    assert prod("listings.write_core").close_viewing(L, s.viewing_id, "done")["ok"]
     viewings, awaiting = past_scope(app)
     assert s.viewing_id not in ids(awaiting)
     v = one(viewings, s.viewing_id)
@@ -68,7 +68,7 @@ def test_control_broker_can_still_mark_an_answered_viewing_done(app, rw):
     s = booked(app, rw)
     answer(app, s, ["liked", "liked"])
     rw.bind()
-    assert prod("write_core").close_viewing(L, s.viewing_id, "done")["ok"]
+    assert prod("listings.write_core").close_viewing(L, s.viewing_id, "done")["ok"]
     viewings, awaiting = past_scope(app)
     v = one(viewings, s.viewing_id)
     assert v["status"] == "done" and v["status_label"] == DONE

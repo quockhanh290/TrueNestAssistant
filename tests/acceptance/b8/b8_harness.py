@@ -231,14 +231,14 @@ def tags_of(row):
 
 def due(rw, viewing_id, now=None):
     rw.bind()
-    fn = need("broker_review", "due")
+    fn = need("renter.broker_review", "due")
     with contextlib.closing(prod("db.core").connect(rw.path)) as conn:
         return bool(fn(conn, viewing_id, rw.clock.t if now is None else now))
 
 
 def record_stars(rw, s, stars, source="web", now=None, tg=RENTER_TG, viewing_id=None):
     rw.bind()
-    fn = need("broker_review", "record_stars")
+    fn = need("renter.broker_review", "record_stars")
     return fn(tg, s.rid, viewing_id or s.viewing_id, stars, source, rw.clock.t if now is None else now)
 
 
@@ -254,7 +254,7 @@ def post_review(app, rid, viewing, stars, tags=(), uid=RENTER_TG):
 
 def admin_call(app, path, uid=None, signed=True):
     if uid is None:
-        uid = prod("config").ADMIN_TELEGRAM_ID
+        uid = prod("core.config").ADMIN_TELEGRAM_ID
         assert uid, "harness: the world sets config.ADMIN_TELEGRAM_ID"
     if not signed:
         return app.call("GET", path)
@@ -277,8 +277,8 @@ def broker_views(app, rid, uid=L):
     return out
 
 
-ALLOWED_IMPORTERS = {"broker_review.py", "feat_renter.py", "renter_debrief.py", "webapp/api_renter.py",
-                     "renter_notify.py", "webapp/api_admin.py", "renter_profile.py"}
+ALLOWED_IMPORTERS = {"renter/broker_review.py", "renter/feat_renter.py", "renter/renter_debrief.py", "webapp/api_renter.py",
+                     "renter/renter_notify.py", "webapp/api_admin.py", "renter/renter_profile.py"}
 ALLOWED_TABLE = ALLOWED_IMPORTERS | {"db/renter.py"}
 _SKIP_DIRS = {"tests", ".coord", ".git", "__pycache__", "node_modules", ".venv", "venv", "UI", "stitch_ui", "docs"}
 _MODULE = re.compile(r"(?<![\w.])broker_review(?!\w)")

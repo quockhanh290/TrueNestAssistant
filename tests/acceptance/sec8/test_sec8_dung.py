@@ -125,7 +125,7 @@ def test_each_call_is_in_the_ai_ledger_with_its_cost(world):
     rows = _ledger(world, "line_ai")
     assert len(rows) == 1, _ledger(world)
     module, cost, model = rows[0]
-    import ai_budget
+    from ai import ai_budget
     assert model in ai_budget.PRICES, model
     assert 0 < float(cost) <= 0.001, cost       # fake usage 1500 in / 90 out = 0.000195 USD on Haiku 5.5
     assert len(_ledger(world, "desc_ai")) == 1
@@ -137,7 +137,7 @@ def test_keeper_request_is_small(world):
     preview(BROKER, lid)
     assert keeper_calls(world), "no keeper request was sent"
     body = keeper_calls(world)[0]
-    import ai_budget
+    from ai import ai_budget
     assert body.get("model") in ai_budget.PRICES, body.get("model")
     assert 0 < int(body.get("max_tokens") or 0) <= 600, body.get("max_tokens")
     system = body.get("system")

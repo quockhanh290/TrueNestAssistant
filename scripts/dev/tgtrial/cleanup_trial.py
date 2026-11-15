@@ -17,6 +17,8 @@ status='deleted'), so this script does the hard delete itself; the R2 DELETE
 mirrors photos._r2_put (same endpoint, bucket, token).
 """
 from __future__ import annotations
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
 
 import argparse
 import json
@@ -130,7 +132,7 @@ def plan(conn, broker, since, public_base):
 
 def r2_delete(key: str) -> bool:
     """Delete one R2 object (a missing object counts as done)."""
-    import photos
+    from media import photos
     if not os.environ.get("R2_ACCOUNT_ID"):
         # photos.py here is TrueNestTGT's copy; r2_account.txt lives only in the
         # production repo (6/11: run 1 and run 2 lost every R2 delete to this).
@@ -189,7 +191,7 @@ def main(argv=None, r2_delete_fn=None, now=None) -> int:
     r2_delete_fn = r2_delete_fn or r2_delete
     path = db_path(a.db)
     since = parse_since(a.since)
-    import photos
+    from media import photos
     base = photos._r2_public_base()
     stamp = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
     dest = Path(a.backup_dir) / f"tgtrial-{stamp}.db"

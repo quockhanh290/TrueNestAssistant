@@ -10,6 +10,8 @@ Luật của file này (kế hoạch .coord/e2e-round23-plan-2026-11-12.md, Khan
 - Câu của khách: LẤY từ bài tìm nhà thật trong RID (fixtures/rid_renter_leads.json, SĐT đã che); chỗ nào dùng câu
   tự viết thì ghi observation 'CÂU TỰ VIẾT'. Kịch bản đỏ vì sản phẩm sai thì để đỏ và ghi 'ĐỎ THẬT'.
 """
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
 import datetime as dt
 import json
 import re
@@ -175,9 +177,9 @@ def K19(sim):
     """K19  SĐT khách gõ vào câu tìm nhà (bài thật L1 có Zalo): SĐT không nằm trong nháp, original_text, tin gửi môi giới
     hay trang web; dãy 9 chữ số trần không thành ngân sách; tin 'đã bỏ số' tối đa 1 lần/ngày.
     Câu khách: bài thật L1 (RID, SĐT che 0900000111)."""
-    import offtopic
-    import offtopic_text
-    import renter_rules
+    from moderation import offtopic
+    from moderation import offtopic_text
+    from renter import renter_rules
     ck, start = Checks(), counters(sim)
     rs.setup(sim)
     rb = sim.renter_bot
@@ -268,7 +270,7 @@ def K19(sim):
 def K29(sim):
     """K29  Xác thực web: initData hết hạn, chữ ký sai, thiếu header, token môi giới gọi cửa khách, token khách gọi cửa môi giới,
     khách B gọi id yêu cầu của khách A trên 14 route -> 401/403/404, thân không chứa dữ liệu của A, DB không đổi."""
-    import renter_rules
+    from renter import renter_rules
     from db import renter as renter_db
     ck, start = Checks(), counters(sim)
     rs.setup(sim)
@@ -342,7 +344,7 @@ def K29(sim):
 def K30(sim):
     """K30  Xoá hồ sơ khi có yêu cầu mở + lịch + ghi chú sau xem: SĐT và ghi chú khách biến khỏi mọi bảng, thẻ khách của môi giới
     bị ẩn danh, yêu cầu đóng và hết chủ; /start sau đó như mới. Đột biến: quên xoá ghi chú sau xem."""
-    import renter_profile
+    from renter import renter_profile
     ck, start = Checks(), counters(sim)
     rs.setup(sim)
     rb = sim.renter_bot

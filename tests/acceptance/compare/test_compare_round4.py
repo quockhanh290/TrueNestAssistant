@@ -56,7 +56,7 @@ def test_a_retry_that_saves_removes_the_error_strip(app, rw, phone):
 # ---- 2. broker display name -------------------------------------------------------------------------------------
 
 def _name(value, lang="vi"):
-    return prod("renter_offers").public_broker_name(value, lang)
+    return prod("renter.renter_offers").public_broker_name(value, lang)
 
 
 def _digits(text):

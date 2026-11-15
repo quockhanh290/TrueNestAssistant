@@ -1,11 +1,13 @@
 """Hạ tầng e2e cho họ K (bot khách thuê): thế giới môi giới, tick giờ giả, cửa web khách. Chỉ DỰNG và GỌI, không kiểm."""
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..")))
 import json
 import os
 import sqlite3
 import threading
 from contextlib import closing, contextmanager
 
-import config
+from core import config
 import db
 from scripts.e2e import rid_data
 from scripts.e2e.fake_telegram import RENTER_TOKEN, FakeCtx
@@ -83,8 +85,8 @@ def renter_ctx(sim):
 
 def run_ticks(sim, *, dispatch=True, send=True, renter=True):
     """Một vòng của ba job định kỳ: dispatch (khách -> MG), send (hàng gửi MG), renter_tick (tin tới khách)."""
-    import feat_renter_dispatch as dispatch_mod
-    import feat_renter_outbox as outbox_mod
+    from renter import feat_renter_dispatch as dispatch_mod
+    from renter import feat_renter_outbox as outbox_mod
     if dispatch:
         sim.bot.run(dispatch_mod.dispatch_tick(broker_ctx(sim)))
     if send:

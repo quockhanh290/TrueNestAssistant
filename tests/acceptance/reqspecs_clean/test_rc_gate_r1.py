@@ -7,8 +7,8 @@ the markers at merge. Synthetic phrases only, no RentInDanang post text.
 import pytest
 
 import db
-import parser
-import utils
+from intake import parser
+from core import utils
 from parity_helpers import web_call
 
 
@@ -85,7 +85,7 @@ def _unset_broker():
 #    outside anh / chị / anh/chị to "anh" (feat_payment.py:93), so the new "bạn"
 #    default becomes "anh" again.
 def test_rc_gate_pilot_end_text_uses_ban_for_unset_broker():
-    import feat_payment
+    from account import feat_payment
     text = feat_payment.pilot_ended_text("Free", utils.get_pronoun(_unset_broker()))
     # feat_payment.py:94 "Chế độ dùng thử đã kết thúc, {pronoun} nhé."
     assert text.startswith("Chế độ dùng thử đã kết thúc, bạn nhé.")

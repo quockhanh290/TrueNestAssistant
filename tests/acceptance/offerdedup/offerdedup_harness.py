@@ -65,7 +65,7 @@ def real_photos(n):
     near photo). Returns [{"file", "dhash", "copy"}]; dhash/copy are photos.compute_dhash outputs."""
     if n in _PICKED:
         return _PICKED[n]
-    photos_mod = __import__("photos")
+    photos_mod = __import__("media.photos", fromlist=["x"])
     folder = _folder()
     data = json.loads(MANIFEST.read_text(encoding="utf-8"))["photos"]
     out, seen_posts = [], set()

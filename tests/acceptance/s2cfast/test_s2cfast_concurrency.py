@@ -12,7 +12,7 @@ Driven through process_update, exactly as Application calls it.
 import asyncio
 from types import SimpleNamespace
 
-import concurrency
+from core import concurrency
 
 
 def _upd(uid):

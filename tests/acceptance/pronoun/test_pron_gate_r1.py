@@ -16,6 +16,7 @@ webapp/): no broken Vietnamese encoding in a string literal, no undefined
 name, and the word is never looked up from a word. Each one is 0 on main
 d8ef632 (measured by the gate on 24/10).
 """
+import _layout  # reorg: topic dirs on sys.path
 import ast
 import asyncio
 import re
@@ -25,20 +26,20 @@ from pathlib import Path
 import pytest
 
 import bot
-import config
+from core import config
 import db
-import feat_notify
-import feat_payment
-import feat_premium
-import feat_referral
-import feat_sendclient
-import feat_shares
-import feat_viewings
-import feat_write
-import followup
-import hints
-import utils
-import write_core
+from reminders import feat_notify
+from account import feat_payment
+from account import feat_premium
+from account import feat_referral
+from broker_clients import feat_sendclient
+from broker_clients import feat_shares
+from broker_clients import feat_viewings
+from listings import feat_write
+from intake import followup
+from core import hints
+from core import utils
+from listings import write_core
 from db import listing_rules
 from pron_harness import (FakeChat, FakeMessage, FakeQuery, FakeUpdate, FakeUser,
                           Harness, KINDS, plain, run)
@@ -59,7 +60,7 @@ def C(p):
 
 
 def product_files():
-    files = sorted([*ROOT.glob("*.py"), *ROOT.glob("db/*.py"), *ROOT.glob("webapp/*.py")])
+    files = sorted([*_layout.root_py(ROOT, "*.py"), *ROOT.glob("db/*.py"), *ROOT.glob("webapp/*.py")])
     assert len(files) > 50, files  # never pass on an empty tree
     return files
 

@@ -1,6 +1,8 @@
 """Offline tests for the photo measurement harness."""
 
 from __future__ import annotations
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
 
 import asyncio
 import io
@@ -102,9 +104,9 @@ def test_all_brokers_flag_reports_distinct_ids_from_every_row(
         GETFILE_TIMEOUT=10,
         GETFILE_ATTEMPTS=3,
     )
-    monkeypatch.setitem(sys.modules, "config", types.SimpleNamespace(BOT_TOKEN="fake-token"))
-    monkeypatch.setitem(sys.modules, "photo_store", types.SimpleNamespace(STORE_PARALLEL=4))
-    monkeypatch.setitem(sys.modules, "photos", photos)
+    monkeypatch.setitem(sys.modules, "core.config", types.SimpleNamespace(BOT_TOKEN="fake-token"))
+    monkeypatch.setitem(sys.modules, "media.photo_store", types.SimpleNamespace(STORE_PARALLEL=4))
+    monkeypatch.setitem(sys.modules, "media.photos", photos)
     monkeypatch.setattr(measure, "PRODUCTION_DB", db_path)
     monkeypatch.setattr(measure, "configure_like_bot", lambda: None)
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "fake-token")
@@ -140,7 +142,7 @@ def test_selection_reuses_ids_and_reports_real_percentiles():
 
 
 def test_product_path_counts_required_failure_kinds(monkeypatch, tmp_path):
-    import photos
+    from media import photos
 
     original_photo_dir = os.environ.get("PHOTO_DIR")
     os.environ["PHOTO_DIR"] = str(tmp_path)

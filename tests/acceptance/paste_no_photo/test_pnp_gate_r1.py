@@ -20,7 +20,7 @@ import unicodedata
 
 import pytest
 
-import feat_intake
+from intake import feat_intake
 from db.paste_drafts import LATE_PHOTO_AUTO_WINDOW
 from pnp_harness import DAY, HOUR, FakeUpdate, Harness, fake_post
 
@@ -265,7 +265,7 @@ def test_post_expiring_after_the_morning_brief_is_told_next_morning(h):
     # at 09:30 on 23/10 (5 days), after that morning's digest (sent 08:00). Broker C
     # has the same data without a kept post (same method as
     # test_paste_no_photo_bot.py:403-462).
-    import feat_reminders
+    from reminders import feat_reminders
     from db import vntime
     from reminder_helpers import FakeBot, make_now
     from test_paste_no_photo_bot import _lines, _stale_listing

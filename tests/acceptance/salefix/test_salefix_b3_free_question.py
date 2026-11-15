@@ -24,7 +24,7 @@ FIRST = {"vi": FULL_VI, "en": FULL_EN}
 
 def sentence(lang):
     try:
-        return prod("renter_text").get("cannot_answer", lang)
+        return prod("renter.renter_text").get("cannot_answer", lang)
     except KeyError:
         raise AssertionError("text key cannot_answer does not exist yet (B3)") from None
 

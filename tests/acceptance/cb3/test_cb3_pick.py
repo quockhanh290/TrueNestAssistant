@@ -172,7 +172,7 @@ def test_the_same_broker_tapping_twice_at_once_books_once(app, rw):
 def test_fifty_nine_minutes_apart_is_refused_sixty_is_allowed(app, rw):
     """Hours are whole on the grid; a broker's reschedule is the real way two bookings get closer than that."""
     s = booked(app, rw, slots=(vn_ts(1, 9), vn_ts(1, 10), vn_ts(1, 14)), slot=vn_ts(1, 14))
-    wc = prod("write_core")
+    wc = prod("listings.write_core")
     moved = wc.reschedule_viewing(L, s.viewing_id, vn_ts(1, 9, 1), source="bot")
     assert moved["ok"], moved
     status, body = confirm(app, s.rid, T, vn_ts(1, 10))
@@ -211,7 +211,7 @@ def test_the_client_failing_returns_the_intent_and_leaks_nothing(app, rw, monkey
 @pytest.mark.parametrize("failure", ["refused", "raised"])
 def test_the_viewing_failing_returns_the_intent_and_the_hour_is_open_again(app, rw, monkeypatch, failure):
     s = stage(app, rw)
-    wc = prod("write_core")
+    wc = prod("listings.write_core")
     real = wc.schedule_viewing
     answer = (lambda *a, **k: {"ok": False, "kind": "not_found", "viewing_id": None}) if failure == "refused" else _boom
     monkeypatch.setattr(wc, "schedule_viewing", answer)
@@ -310,7 +310,7 @@ def test_a_visit_takes_five_homes(app, rw):
 
 
 def test_schedule_viewing_default_stays_three_and_five_needs_the_argument(rw):
-    wc = prod("write_core")
+    wc = prod("listings.write_core")
     assert __import__("inspect").signature(wc.schedule_viewing).parameters.get("max_listings"), "no max_listings"
     ids = [rw.home(L, 9_000_000 + i * 100_000) for i in range(6)]
     client = rw.db.create_client(L, name="K", phone="0905000111")
@@ -374,7 +374,7 @@ def test_the_broker_page_and_startapp_code_are_served(app, rw):
 def test_the_clash_check_and_the_booking_are_one_locked_step(app, rw, monkeypatch):
     """Slow the write that follows the clash check: two brokers for the same hour must still give one winner."""
     s = stage(app, rw)
-    mod = prod("renter_schedule")
+    mod = prod("renter.renter_schedule")
     real = mod.connect
 
     class Slow:

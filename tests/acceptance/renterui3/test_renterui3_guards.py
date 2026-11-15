@@ -14,7 +14,7 @@ from rui3_harness import app, phone, rw  # noqa: F401  (fixtures)
 
 # Lane 3 may change only these files (spec section 2). Tests and the spec are round-0 files.
 LANE3 = {"webapp/static/v2/pages-offers.js", "webapp/static/v2/offers.css", "webapp/static/v2/renter.css",
-         "webapp/static/v2/ui2.js", "renter_text.py", "_spec_renterui3.md"}
+         "webapp/static/v2/ui2.js", "renter/renter_text.py", "_spec_renterui3.md"}
 
 
 def test_owner_compare_keeps_one_bottom_button_book_n_that_sends_the_picks(app, rw, phone):

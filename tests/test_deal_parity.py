@@ -6,11 +6,11 @@ import time
 
 import pytest
 
-import config
+from core import config
 import db
 import db.deals as deal_rules
-import feat_deals
-import write_core
+from broker_clients import feat_deals
+from listings import write_core
 from db import vntime
 from parity_helpers import bot_call, snapshot, web_call
 

@@ -1,0 +1,193 @@
+"""Transport and final eligibility checks for renter notices."""
+import datetime as dt
+import json
+from zoneinfo import ZoneInfo
+
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+
+from db.core import _now
+from renter import renter_notify
+from renter import renter_kept
+from renter import renter_prep
+from renter import renter_text
+from core.utils import webapp_url
+
+VN = ZoneInfo("Asia/Ho_Chi_Minh")
+def _at(value):
+    return dt.datetime.fromtimestamp(float(value or 0), VN).strftime("%H:%M %d/%m")
+
+
+def _button(label, path):
+    return InlineKeyboardMarkup([[InlineKeyboardButton(label, web_app=WebAppInfo(url=webapp_url(path)))]] )
+
+
+def _round_full_buttons(request_id, lang):
+    return InlineKeyboardMarkup([
+        [InlineKeyboardButton(renter_text.get("btn_request_more", lang),
+                              callback_data="rb:more:" + request_id)],
+        [InlineKeyboardButton(renter_text.get("btn_offers", lang),
+                              web_app=WebAppInfo(url=webapp_url("/offers/" + request_id)))],
+    ])
+
+
+def _prep_buttons(request_id, lang, *, questions=False):
+    rows = [[InlineKeyboardButton(
+        renter_text.get("prep_view_schedule", lang),
+        web_app=WebAppInfo(url=webapp_url("/booked/" + request_id)))]]
+    if questions:
+        tail = request_id[3:] if request_id.startswith("rr:") else request_id
+        rows.append([InlineKeyboardButton(
+            renter_text.get("prep_show_questions", lang), callback_data="rb:pq:" + tail)])
+    return InlineKeyboardMarkup(rows)
+
+
+def _content(row, request):
+    lang = request["language"] if request["language"] in ("vi", "en", "ru", "zh", "ko") else "vi"
+    payload = json.loads(row["payload"] or "{}")
+    kind = row["kind"]
+    if kind in (renter_prep.EVENING_KIND, renter_prep.SOON_KIND):
+        content = renter_notify.prep_content(
+            request["id"], lang, kind, payload, now=_now())
+        return content["body"], _prep_buttons(
+            request["id"], lang, questions=kind == renter_prep.EVENING_KIND)
+    if kind == renter_kept.KEEP_ASK_KIND:
+        from renter.feat_renter import keep_ask_content
+        body, markup = keep_ask_content(request["id"], lang)
+        if payload.get("expired"):
+            body = renter_text.get("notice_expired", lang) + "\n\n" + body
+        return body, markup
+    if kind == "notice:debrief_ask":
+        from renter.feat_renter import debrief_ask_content
+        return debrief_ask_content(
+            request["renter_telegram_id"], request["id"], payload.get("viewing_id"), lang, _now())
+    if kind == renter_notify.REVIEW_ASK_KIND:
+        from renter.feat_renter import review_ask_content
+        return review_ask_content(
+            request["renter_telegram_id"], request["id"], payload.get("viewing_id"), lang, _now())
+    if kind in ("notice:followup_remind", "notice:followup_movein"):
+        from db import renter
+        from renter.feat_renter import followup_content
+        listing_id = str(payload.get("listing_id") or "")
+        home_key = renter.offer_code(request["id"], "home", listing_id)
+        stage = "progress" if kind == "notice:followup_remind" else "moved"
+        return followup_content(
+            request["renter_telegram_id"], request["id"], home_key, lang, stage,
+            source="t4" if stage == "progress" else "t5", debrief=False)
+    if kind == "notice:deal_check":
+        # DEAL30 D8: one neutral question; the buttons carry only the home and the renter's own answer
+        from renter import renter_deal_check
+        from db import renter
+        listing_id = payload.get("listing_id") or ""
+        tail = request["id"][3:] if request["id"].startswith("rr:") else request["id"]
+        rows = [[InlineKeyboardButton(renter_text.get("answer_deposited_signed" if name == "deposited" else "deal_check_" + name, lang),
+                                      callback_data=f"rb:dc:{tail}:{code}:{listing_id}")]
+                for code, name in (("d", "deposited"), ("n", "negotiating"), ("x", "not_renting"))]
+        # RUIFIX8 1: one more button opens the web screen of this very home (the same one startapp dc_ opens).
+        home_key = renter.offer_code(request["id"], "home", str(listing_id))
+        rows.append([InlineKeyboardButton(
+            renter_text.get("deal_check_open", lang),
+            web_app=WebAppInfo(url=webapp_url("/deal/" + request["id"] + "/" + home_key)))])
+        return (renter_text.get("deal_check_ask", lang, home=renter_deal_check.home_label(listing_id)),
+                InlineKeyboardMarkup(rows))
+    if kind == "notice:debrief_remind":
+        broker, _titles = renter_notify.booking_details(request["id"], payload.get("broker_id"))
+        broker_name = ((broker or {}).get("display_name") or (broker or {}).get("name") or "")
+        date = dt.datetime.fromtimestamp(float(payload.get("slot_at") or 0), VN).strftime("%d/%m")
+        return renter_text.get("debrief_remind", lang, broker=broker_name, date=date), _button(
+            renter_text.get("debrief_reply", lang), "/debrief/" + request["id"])
+    if kind == "notice:debrief_done":
+        from renter import renter_debrief
+        state = renter_debrief.page(request["renter_telegram_id"], request["id"], _now())
+        lines = [item["text"] for item in ((state or {}).get("summary") or [])]
+        body = renter_text.get("debrief_done", lang) + (("\n" + "\n".join(lines)) if lines else "")
+        tail = request["id"][3:] if request["id"].startswith("rr:") else request["id"]
+        markup = InlineKeyboardMarkup([
+            [InlineKeyboardButton(renter_text.get("debrief_more", lang),
+                                  web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"])))],
+            [InlineKeyboardButton(renter_text.get("debrief_stop", lang), callback_data="rb:ds:" + tail)]])
+        return body, markup
+    if kind == "notice:proposals":
+        return renter_text.notice_proposals_text(payload.get("count", 0), lang), _button(
+            renter_text.get("btn_offers", lang), "/offers/" + request["id"])
+    if kind == "notice:round_full":
+        return (renter_text.get("notice_round_full", lang),
+                _round_full_buttons(request["id"], lang))
+    if kind == "notice:no_offer":
+        # KHO 05/11: one message; with matching homes in the stock it carries the area price line and the stock button.
+        from renter import renter_stock
+        from db import renter as renter_db
+        body, label, path = renter_stock.no_offer_message(renter_db.get_request(request["id"]) or request, lang)
+        return body, _button(renter_text.get(label, lang), path)
+    if kind == "notice:nudge":
+        return renter_text.get("notice_nudge", lang), _button(
+            renter_text.get("btn_offers", lang), "/offers/" + request["id"])
+    if kind == "notice:expired":
+        return renter_text.get("notice_expired", lang), None
+    if kind in ("notice:declined", "notice:broker_silent"):
+        return renter_text.get(kind.replace(":", "_"), lang), _button(
+            renter_text.get("btn_offers", lang), "/offers/" + request["id"])
+    if kind == "notice:slots_gone":
+        return renter_text.get("notice_slots_gone", lang), _button(
+            renter_text.get("schedule_title", lang), "/schedule/" + request["id"])
+    if kind == "notice:booked":
+        broker, titles = renter_notify.booking_details(
+            request["id"], payload.get("broker_id"))
+        details = [_at(payload.get("slot_at"))]
+        if broker:
+            details.append(broker["display_name"] or broker["name"] or "")
+            if broker["phone"]:
+                details.append(broker["phone"])
+        details.extend(x for x in titles if x)
+        return renter_text.get("notice_booked", lang, details=" · ".join(details)), _button(
+            renter_text.get("prep_view_schedule", lang), "/booked/" + request["id"])
+    if kind == "notice:viewing_changed":
+        key = "notice_viewing_cancelled" if payload.get("cancelled") else "notice_viewing_changed"
+        return renter_text.get(key, lang, at=_at(payload.get("slot_at"))), _button(
+            renter_text.get("schedule_title", lang), "/schedule/" + request["id"])
+    return "", None
+
+
+async def _renter_tick(ctx):
+    now = _now()
+    for item in renter_notify.outbox_batch(now):
+        row, request = item["row"], item["request"]
+        try:
+            text, markup = _content(row, request)
+            kwargs = {"chat_id": row["renter_telegram_id"], "text": text, "reply_markup": markup}
+            if row["kind"] in (renter_prep.EVENING_KIND, renter_prep.SOON_KIND):
+                kwargs["parse_mode"] = "HTML"
+            await ctx.bot.send_message(**kwargs)
+        except Exception as exc:
+            name = type(exc).__name__
+            retry = getattr(exc, "retry_after", 0)
+            retry = retry.total_seconds() if hasattr(retry, "total_seconds") else float(retry or 0)
+            renter_notify.mark_failed(row["id"], now, name, retry)
+        else:
+            renter_notify.mark_sent(row["id"], now)
+
+
+def renter_tick(ctx):
+    """Return the job coroutine, also tolerating sync greenlet event-loop bridges."""
+    import asyncio
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+    if loop is not None and asyncio.current_task(loop=loop) is None:
+        # A synchronous greenlet bridge may own this thread's loop marker even
+        # though no task is executing. Run the job on an isolated loop without
+        # disturbing the bridge's loop, which it still needs for later calls.
+        import threading
+        outcome = []
+        def run_isolated():
+            try:
+                outcome.append((True, asyncio.run(_renter_tick(ctx))))
+            except BaseException as exc:
+                outcome.append((False, exc))
+        worker = threading.Thread(target=run_isolated)
+        worker.start()
+        worker.join()
+        if not outcome[0][0]:
+            raise outcome[0][1]
+        return outcome[0][1]
+    return _renter_tick(ctx)

@@ -131,7 +131,7 @@ def record_listing_outcome(broker_id, viewing_id, listing_id, outcome, source, p
         _write_outcome(conn, broker_id, viewing_id, listing_id, outcome, source)
         conn.commit()
     if outcome in RENTER_ASKING:
-        import renter_notify
+        from renter import renter_notify
         renter_notify.queue_deal_check(intent["request_id"], listing_id, path=path)
     return {"viewing_id": viewing_id, "listing_id": listing_id, "outcome": outcome,
             "offer_deal": outcome == "closed", "client_id": intent["client_id"]}
@@ -207,7 +207,7 @@ def answer_rented_by(broker_id, listing_id, request_id, source, path=None):
         record_listing_outcome(broker_id, match[0]["viewing_id"], listing_id, "closed", source, path=path,
                                strict=False)
         return {"closed": True, "request_id": request_id, "viewing_id": match[0]["viewing_id"]}
-    import renter_notify
+    from renter import renter_notify
     with closing(connect(path)) as conn:
         for cand in candidates:
             _flag(conn, broker_id, cand["request_id"], listing_id, "other_client")
@@ -233,7 +233,7 @@ def flag_other_card(broker_id, client_id, listing_id, path=None):
                 continue
             _flag(conn, broker_id, it["request_id"], listing_id, "other_card")
             conn.commit()
-        import renter_notify      # lazy: it pulls in the renter modules, only needed when something is flagged
+        from renter import renter_notify      # lazy: it pulls in the renter modules, only needed when something is flagged
         renter_notify.queue_deal_check(it["request_id"], listing_id, path=path)
         flagged += 1
     return flagged

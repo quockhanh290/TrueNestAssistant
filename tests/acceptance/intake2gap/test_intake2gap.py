@@ -27,7 +27,7 @@ from unittest.mock import patch  # noqa: E402
 import test_flows as tf  # noqa: E402  (sets a temp BOT_DB_PATH before config is read)
 import db  # noqa: E402
 from db import paste_drafts as pd  # noqa: E402
-from utils import _media_groups  # noqa: E402
+from core.utils import _media_groups  # noqa: E402
 
 feat_intake = tf.feat_intake
 TA = "Cho thuê 2PN 12tr/tháng An Thượng liên hệ 0905123456"

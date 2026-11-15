@@ -27,6 +27,8 @@ Error contract (17/10/2026, for every /api and /s route):
                                            another broker or does not exist
     500 {"error": "server_error"}          anything else; traceback -> log only
 """
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
 import hashlib
 import hmac
 import ipaddress
@@ -55,8 +57,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E40
 from urllib.parse import parse_qsl, urlparse  # noqa: E402
 from urllib.parse import urlencode, quote  # noqa: E402
 
-import ai_budget  # noqa: E402
-import cities  # noqa: E402
+from ai import ai_budget  # noqa: E402
+from geo import cities  # noqa: E402
 import api  # noqa: E402
 import api_clients_deals as api2  # noqa: E402
 import api_admin  # noqa: E402
@@ -67,11 +69,11 @@ import api_canxem  # noqa: E402
 import share  # noqa: E402
 import db  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
-import photos  # noqa: E402
-import photo_budget  # noqa: E402
-import photo_store  # noqa: E402
-import renter_offers  # noqa: E402
-import renter_text  # noqa: E402
+from media import photos  # noqa: E402
+from media import photo_budget  # noqa: E402
+from media import photo_store  # noqa: E402
+from renter import renter_offers  # noqa: E402
+from renter import renter_text  # noqa: E402
 
 log = logging.getLogger("webapp")
 

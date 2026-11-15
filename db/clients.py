@@ -4,7 +4,7 @@ from .core import connect, _now, broker_default_city
 import json
 import time
 import uuid
-import cities
+from geo import cities
 
 from .validate import (to_number, client_money, iso_date, catalog_location, FieldError, choice,
                        combined_field_error)
@@ -116,7 +116,7 @@ def _validated_wants(fields):
 
     Lists hold only codes from data/listing_codes.json (deduplicated, order
     kept); anything else is ``not_allowed``."""
-    import listing_codes
+    from listings import listing_codes
     out, errors = {}, []
     for key, code_field in WANT_LIST_FIELDS.items():
         if key not in fields:
@@ -287,11 +287,11 @@ def _typed_requirements(r):
         except FieldError as e:
             errors.append(e)
     if not errors and ("district" in r or "ward" in r):
-        import locations
+        from geo import locations
         r.update(locations.area_levels(r.get("district"), r.get("ward")))
     if "property_type" in r and r["property_type"] not in (None, ""):
         try:
-            import schema
+            from core import schema
             r["property_type"] = choice(str(r["property_type"]).strip().lower(),
                                          "property_type", schema.PROPERTY_TYPES)
         except FieldError as e:
@@ -330,7 +330,7 @@ def _drop_outside_area(fields):
         fields["accepted_areas"] = []
         fields["excluded_areas"] = []
     elif fields.get("ward") and not fields.get("district"):
-        import locations
+        from geo import locations
         area = locations.guess_client_area(fields["ward"])
         if area.get("district"):
             fields["district"] = area["district"]
@@ -538,7 +538,7 @@ def update_client(client_id, path=None, broker_id=None, **fields):
             errors.append(e)
     if "property_type" in fields and fields["property_type"] not in (None, ""):
         try:
-            import schema
+            from core import schema
             fields["property_type"] = choice(str(fields["property_type"]).strip().lower(),
                                               "property_type", schema.PROPERTY_TYPES)
         except FieldError as e:
@@ -598,7 +598,7 @@ def update_client(client_id, path=None, broker_id=None, **fields):
         if key in fields:
             fields[key] = json.dumps(fields[key], ensure_ascii=False)
     if "district" in fields or "ward" in fields:
-        import locations
+        from geo import locations
         fields.update(locations.area_levels(fields.get("district", current.get("district")),
                                             fields.get("ward", current.get("ward"))))
     # A partial update must still respect the other bound already in storage.

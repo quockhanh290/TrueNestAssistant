@@ -5,7 +5,7 @@ import sqlite3
 from PIL import Image
 import pytest
 
-import photos
+from media import photos
 from scripts import backfill_thumbs
 
 

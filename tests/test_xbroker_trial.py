@@ -1,10 +1,10 @@
 import asyncio
 
-import config
+from core import config
 import db
 import pytest
 
-import feat_match
+from broker_clients import feat_match
 from db import trial
 from db import renter
 from db.match import create_match_request

@@ -24,10 +24,10 @@ sys.path.insert(0, WEBAPP)
 # the other integration suites so no test can accidentally use the real DB.
 import test_flows  # noqa: E402,F401
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 from db import vntime  # noqa: E402
-import feat_notify  # noqa: E402
+from reminders import feat_notify  # noqa: E402
 import server  # noqa: E402
 
 

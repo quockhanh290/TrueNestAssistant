@@ -15,7 +15,7 @@ if ROOT not in sys.path:
 
 from telegram.error import RetryAfter  # noqa: E402
 
-import tg_rate_limit  # noqa: E402
+from tgkit import tg_rate_limit  # noqa: E402
 
 
 class Pacing(unittest.IsolatedAsyncioTestCase):
@@ -163,9 +163,10 @@ class SoftSignalReserve(unittest.IsolatedAsyncioTestCase):
     def test_no_soft_call_bypasses_common_function(self):
         import re
         pat = re.compile(r"\.set_reaction\(|\.send_action\(|send_chat_action\(|set_message_reaction\(")
-        allowed = {"utils.py"}
+        allowed = {"core/utils.py"}
         bad = []
-        for fn in os.listdir(ROOT):
+        import _layout
+        for fn in [os.path.relpath(str(p), ROOT).replace(os.sep, "/") for p in _layout.root_py(ROOT)]:
             if fn.endswith(".py") and fn not in allowed:
                 for i, line in enumerate(open(os.path.join(ROOT, fn), encoding="utf-8"), 1):
                     if pat.search(line) and not line.lstrip().startswith("#"):

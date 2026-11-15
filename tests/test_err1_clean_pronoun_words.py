@@ -11,7 +11,7 @@ import os
 
 import pytest
 
-import config
+from core import config
 import db
 
 

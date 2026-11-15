@@ -20,8 +20,8 @@ assert BASE, "no merge-base with main"
 LANE5_SCHEDULE = {"contacts_page", "_contact_home_titles"}
 OTHER_LANES = ["webapp/static/v2/pages-offers.js", "webapp/static/v2/pages-schedule.js", "webapp/static/v2/schedule.css",
                "webapp/static/v2/tokens.css", "webapp/static/v2/app2.css", "webapp/static/v2/pages-kho.js",
-               "webapp/static/v2/pages-request.js", "webapp/api.py", "share.py", "renter_offers.py",
-               "renter_rules.py", "renter_ended.py"]
+               "webapp/static/v2/pages-request.js", "webapp/api.py", "share.py", "renter/renter_offers.py",
+               "renter/renter_rules.py", "renter_ended.py"]
 SCREEN_FILES = ("pages-contacts.js", "pages-kept.js", "pages-me.js")
 
 
@@ -86,8 +86,8 @@ def test_r25_schedule_functions_of_other_lanes_unchanged():
     """renter_schedule.py is shared with lane 4 (booked_page, schedule_page): lane 5 edits contacts_page and
     _contact_home_titles only (spec section 2)."""
     _only_on_lane5()
-    old =_functions(_show("renter_schedule.py"))
-    new = _functions((ROOT / "renter_schedule.py").read_text(encoding="utf-8"))
+    old =_functions(_show("renter/renter_schedule.py"))
+    new = _functions((ROOT / "renter/renter_schedule.py").read_text(encoding="utf-8"))
     changed = sorted(n for n in old if n not in LANE5_SCHEDULE and new.get(n) != old[n])
     assert changed == [], changed
 
@@ -95,8 +95,8 @@ def test_r25_schedule_functions_of_other_lanes_unchanged():
 def test_renter_text_only_gains_lines():
     """Spec section 5: new keys only; no existing line of renter_text.py changes or disappears."""
     _only_on_lane5()
-    old = _show("renter_text.py").splitlines()
-    new = (ROOT / "renter_text.py").read_text(encoding="utf-8").splitlines()
+    old = _show("renter/renter_text.py").splitlines()
+    new = (ROOT / "renter/renter_text.py").read_text(encoding="utf-8").splitlines()
     pos, missing = 0, []
     for line in old:
         try:

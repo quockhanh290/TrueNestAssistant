@@ -8,12 +8,12 @@ import time
 import pytest
 
 import bot
-import config
+from core import config
 import db
 import db.deals as deals
 import db.send_rules as send_rules
-import feat_notify
-import feat_sendclient
+from reminders import feat_notify
+from broker_clients import feat_sendclient
 from db import share as share_db
 from db.viewings import VIEWING_STATUS_LABEL
 from parity_helpers import bot_call, snapshot, web_call

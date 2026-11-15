@@ -3,13 +3,13 @@ import os
 
 import pytest
 
-import config
+from core import config
 import db
 import db.listing_rules as rules
 import db.today as today
-import feat_listings
+from listings import feat_listings
 from parity_helpers import web_call
-import write_core
+from listings import write_core
 
 
 BROKER = 991701

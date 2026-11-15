@@ -13,7 +13,7 @@ import re
 
 import pytest
 
-import feat_listings
+from listings import feat_listings
 from pron_harness import Harness
 
 # field -> (bad input, main 1206258 error line)

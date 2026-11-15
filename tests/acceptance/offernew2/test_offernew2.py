@@ -240,5 +240,5 @@ def test_the_second_message_uses_the_plural_rule_for_the_new_count(rw, lang):
     texts = _calls_for(rw, bot, rid)
     assert len(texts) == 2, texts
     # renter_text.py:2007 notice_proposals_text: the shared text rule (Russian 1 / 2-4 / 5+ forms)
-    want = prod("renter_text").notice_proposals_text(1, lang)
+    want = prod("renter.renter_text").notice_proposals_text(1, lang)
     assert want in texts[1], (lang, texts[1], want)

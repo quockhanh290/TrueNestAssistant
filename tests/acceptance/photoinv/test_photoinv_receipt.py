@@ -12,8 +12,8 @@ stay green.
 import os
 
 from pi_harness import TEXT_A, TEXT_B, PhotoInvCase, db  # first: sets sys.path
-import photos  # noqa: E402
-import renter_offers  # noqa: E402
+from media import photos  # noqa: E402
+from renter import renter_offers  # noqa: E402
 
 
 class TestStoredOnReceipt(PhotoInvCase):

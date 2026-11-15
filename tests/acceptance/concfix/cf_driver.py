@@ -84,8 +84,8 @@ from telegram.ext import Application  # noqa: E402
 from telegram.request import BaseRequest  # noqa: E402
 
 import bot  # noqa: E402
-import concurrency  # noqa: E402
-import config  # noqa: E402
+from core import concurrency  # noqa: E402
+from core import config  # noqa: E402
 
 assert os.path.abspath(config.DB_PATH) == os.path.abspath(DBP)
 START = time.monotonic()

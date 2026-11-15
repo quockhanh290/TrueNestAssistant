@@ -26,14 +26,14 @@ IDS = [c[0][-18:] for c in CASES]
 
 @pytest.mark.parametrize("text,want,_card", CASES, ids=IDS)
 def test_rule_parser_reads_the_day(text, want, _card):
-    got = prod("renter_rules").read_request(text, T0)["parsed"].get("move_in")
+    got = prod("renter.renter_rules").read_request(text, T0)["parsed"].get("move_in")
     assert got == want, f"{text!r}: {got!r} != {want!r}"
 
 
 @pytest.mark.parametrize("text,want,_card", CASES, ids=IDS)
 def test_ai_reader_that_leaves_the_date_empty_still_gets_it(env, text, want, _card):
     env.ai(dict(AI_NO_DATE))
-    got = prod("demand_ai").read_demand(text, T0)
+    got = prod("ai.demand_ai").read_demand(text, T0)
     assert got.get("move_in") == want, f"AI path lost the date: {got}"
 
 

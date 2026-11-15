@@ -8,6 +8,8 @@ hàm phụ ở đây chỉ DỰNG hoặc GỌI. Mọi phép kiểm nằm trong t
 nút có/không), không đo nguyên câu. Cột "chạm/tin" của họ K KHÔNG dùng để đối chiếu (counters chỉ đọc bot môi giới); phép kiểm tin khách đọc rb.outbox trong thân kịch bản.
 Kịch bản đỏ vì sản phẩm sai thì để đỏ và ghi lại; không vá sản phẩm ở đây.
 """
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
 import datetime as dt
 import json
 import os
@@ -425,7 +427,7 @@ def K16(sim):
 def K20(sim):
     """K20  Ngân sách vô lý (500 triệu, 1 tỷ, dãy 9 chữ số, 5 USD): không lưu ngân sách, hỏi lại bằng nút, không tạo yêu cầu; ngân sách hợp lệ dùng được.
     Chạm lớp chặn SEC2 thật: AI giả (đã đổi demand_ai.read_demand) trả số vô lý; gõ '500' ở bước hỏi; nút rb:bud:<mã>:500; PUT sửa yêu cầu."""
-    import demand_ai
+    from ai import demand_ai
     ck, start = Checks(), counters(sim)
     rs.setup(sim)
     rb = sim.renter_bot

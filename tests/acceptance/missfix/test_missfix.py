@@ -31,7 +31,7 @@ import pytest  # noqa: E402
 
 def _root():
     for p in pathlib.Path(__file__).resolve().parents:
-        if (p / "bot.py").exists() and (p / "locations.py").exists():
+        if (p / "bot.py").exists() and (p / "geo/locations.py").exists():
             return p
     raise RuntimeError("repo root not found")
 
@@ -197,7 +197,7 @@ def test_detail_recommended_holds_quality_only_gaps(h):
 
 def test_bot_detail_names_the_same_fields(h):
     """bot = web: the bot listing detail 'Thiếu thông tin' line lists exactly the API fields."""
-    import feat_listings
+    from listings import feat_listings
     me = h.broker(9806)
     lid = make_listing(me, "MSF", drop=("deposit_months", "pet_policy"))
     text, _kb = feat_listings._detail_content(db.get_listing(lid), 0, None)

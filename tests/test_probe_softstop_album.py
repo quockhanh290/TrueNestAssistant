@@ -15,9 +15,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import db
-import feat_intake
+from intake import feat_intake
 import graceful_stop
-import state_persistence
+from core import state_persistence
 from test_flows import LinhFlowTest, MockContext, MockUpdate, _buffers, _media_groups
 
 

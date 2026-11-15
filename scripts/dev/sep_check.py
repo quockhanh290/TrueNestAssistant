@@ -12,6 +12,23 @@ from pathlib import Path
 
 
 ROOT = Path.cwd()
+
+
+def _load_topic_dirs():
+    import importlib.util
+    path = Path(__file__).resolve().parents[2] / "_layout.py"
+    spec = importlib.util.spec_from_file_location("_layout_sep", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return tuple(mod.TOPIC_DIRS)
+
+
+TOPIC_DIRS = _load_topic_dirs()
+
+
+def is_feature(module: str) -> bool:
+    return any(part.startswith("feat_") for part in module.split("."))
+
 INVENTORY = ROOT / "scripts" / "dev" / "sep_inventory.json"
 STATUS_WORDS = "deleted draft active submitted uncertain cancelled rented pending_info"
 
@@ -48,7 +65,7 @@ def is_core(path: str, text: str = "") -> bool:
         return False
     if path.startswith("db/") and path.endswith(".py"):
         return True
-    if "/" not in path and path.endswith(".py"):
+    if path.endswith(".py") and ("/" not in path or path.split("/")[0] in TOPIC_DIRS):
         return True
     return False
 
@@ -69,6 +86,7 @@ def imported_modules(line: str) -> set[str]:
             modules.update(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             modules.add(node.module)
+            modules.update(f"{node.module}.{a.name}" for a in node.names if a.name != "*")
     return modules
 
 
@@ -80,7 +98,7 @@ def imports_layer(line: str, layer: str) -> bool:
             or module.startswith("telegram.")
             or module == "webapp"
             or module.startswith("webapp.")
-            or module.startswith("feat_")
+            or is_feature(module)
             or module == "bot"
             or module.startswith("bot.")
             for module in modules
@@ -88,7 +106,7 @@ def imports_layer(line: str, layer: str) -> bool:
     return any(
         module == "bot"
         or module.startswith("bot.")
-        or module.startswith("feat_")
+        or is_feature(module)
         for module in modules
     )
 
@@ -105,13 +123,13 @@ def check_line(
         or module.startswith("telegram.")
         or module == "webapp"
         or module.startswith("webapp.")
-        or module.startswith("feat_")
+        or is_feature(module)
         or module == "bot"
         or module.startswith("bot.")
         for module in import_modules
     )
     web_import = imports_layer(line, "web") if import_modules is None else any(
-        module == "bot" or module.startswith("bot.") or module.startswith("feat_")
+        module == "bot" or module.startswith("bot.") or is_feature(module)
         for module in import_modules
     )
     if is_core(path) and core_import:
@@ -123,7 +141,7 @@ def check_line(
             findings.append(("S2", "move database writes/connections into the core layer"))
         if re.search(r"\btime\.time\s*\(\)|\bdatetime\.now\b|\bdatetime\.utcnow\b|\bdate\.today\s*\(\)|\bvntime\.now\b", line) and not marker(line, "ui-timer"):
             findings.append(("S3", "read the shared clock in the core layer or mark a message timeout/debounce"))
-        if is_ui(path) and path != "keyboard_policy.py" and re.search(r"(?:len\s*\([^)]*\)|\bcount\b)\s*(?:==|!=|<=|>=|<|>)\s*\d+|\d+\s*(?:==|!=|<=|>=|<|>)\s*(?:len\s*\([^)]*\)|\bcount\b)", line):
+        if is_ui(path) and path != "tgkit/keyboard_policy.py" and re.search(r"(?:len\s*\([^)]*\)|\bcount\b)\s*(?:==|!=|<=|>=|<|>)\s*\d+|\d+\s*(?:==|!=|<=|>=|<|>)\s*(?:len\s*\([^)]*\)|\bcount\b)", line):
             findings.append(("S5", "use keyboard_policy.py for button-limit policy"))
     if is_frontend(path) and not marker(line, "display-only"):
         if re.search(r"\bDate\.now\s*\(|\bnew\s+Date\s*\(\s*\)", line):
@@ -151,7 +169,10 @@ def import_ranges(text: str) -> list[tuple[int, int, set[str]]] | None:
         modules = (
             {alias.name for alias in node.names}
             if isinstance(node, ast.Import)
-            else ({node.module} if node.module else set())
+            else (
+                ({node.module} | {f"{node.module}.{a.name}" for a in node.names if a.name != "*"})
+                if node.module else set()
+            )
         )
         ranges.append((node.lineno, getattr(node, "end_lineno", node.lineno), modules))
     return ranges

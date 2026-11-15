@@ -14,6 +14,8 @@ Not checked here (needs Chromium, not driven in this offline runner): layout
 at 390 px, naturalWidth, DOM focus/disabled state after a form error, the click
 count of the comparison button.  Those are listed in each docstring.
 """
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
 import html as _html
 import json
 import os
@@ -143,7 +145,7 @@ class Env:
 
     def __enter__(self):
         import sys
-        import config
+        from core import config
         self.srv, self.thread, self.base = run_server()
         # webapp/server.py does `import share` (top-level name), so the live module is sys.modules["share"]
         ws = sys.modules.get("share") or __import__("webapp.share", fromlist=["x"])
@@ -213,8 +215,8 @@ class Env:
 
     def listing(self, name, price=12_000_000, beds=2, area=60, status="submitted", photos=4,
                 uid=None, big=False, **extra):
-        import locations
-        import photos as photo_store
+        from geo import locations
+        from media import photos as photo_store
         uid = uid or self.uid
         parsed = {"district": locations.OLD_DISTRICTS[0], "bedrooms": float(beds), "price_vnd": price,
                   "building_name": name, "area_m2": float(area), "furnishing": "full",
@@ -267,7 +269,7 @@ class Env:
 
     def drain(self):
         """Run the real outbox push; return (pending rows before, new bot messages)."""
-        import feat_match
+        from broker_clients import feat_match
         pend = self.rows("SELECT ntype FROM outbox_notifications WHERE sent_at IS NULL")
         start = len(self.sim.bot.outbox)
         call(feat_match.process_outbox_notifications(self.sim.bot.ctx(self.uid), _release_expired=False))
@@ -921,7 +923,7 @@ def R11(sim):
     nguồn gửi AI không có SĐT; bản xem trước và mô tả lưu (nút bot, PUT web) không có SĐT, không có tiện ích bịa;
     chỉ đặc tính thật còn lại; /s/ không hiện mô tả khi MG chưa xác nhận, chỉ hiện sau khi MG lưu.
     Không kiểm: chất lượng chữ AI thật (cần khoá API, đã có bộ holdout riêng)."""
-    import config
+    from core import config
     from db import rawdesc, settings
     from unittest.mock import patch
     start = counters(sim)
@@ -935,7 +937,7 @@ def R11(sim):
                 {"vi": "Có hồ bơi vô cực", "quote": "hồ bơi vô cực"},
                 {"vi": "Có phòng gym và sauna", "quote": "phòng gym và sauna"}]
     with Env(sim) as e, patch.object(config, "ADMIN_TELEGRAM_ID", e.uid), \
-            patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-e2e-fake"}), patch("desc_ai.call_model", fake_ai):
+            patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-e2e-fake"}), patch("ai.desc_ai.call_model", fake_ai):
         settings.set("DESC_AI", True, e.uid, source="e2e")
         lid_bot = e.listing("SIM-R11-BOT", 9_500_000, beds=2, area=65)
         lid_web = e.listing("SIM-R11-WEB", 9_500_000, beds=2, area=65)

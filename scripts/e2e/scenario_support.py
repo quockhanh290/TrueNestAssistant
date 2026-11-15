@@ -1,4 +1,6 @@
 """Assertions and local HTTP bridge used only by the smoke scenarios."""
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..")))
 import asyncio
 from contextlib import contextmanager
 from functools import wraps
@@ -141,7 +143,9 @@ def send_forward_album(sim, uid, files, caption, origin):
 
 def reset_product_state():
     """Clear process-local product state between isolated scenarios."""
-    import bot, feat_intake, utils
+    import bot
+    from intake import feat_intake
+    from core import utils
     from scripts.e2e.fake_telegram import cancel_background_tasks
     cancel_background_tasks()
     for module, names in ((utils, ("_buffers", "_media_groups", "_addphoto_pending")),
@@ -161,7 +165,7 @@ def local_post_translator():
     def fake_translate(text, target_lang, source_lang="vi", force=False):
         return "Near the beach, quiet" if target_lang == "en" else text
 
-    with patch("translate.translate", side_effect=fake_translate):
+    with patch("ai.translate.translate", side_effect=fake_translate):
         yield
 
 
@@ -181,7 +185,7 @@ def truenest_debt_deal(uid, client_id, name, commission_vnd, closed_at):
     import sqlite3
     import time
     from contextlib import closing
-    import config
+    from core import config
     import db.renter as renter_db
     os.environ["TRUENEST_FEE_ENABLED"] = "true"
     path = os.environ.get("BOT_DB_PATH") or config.DB_PATH

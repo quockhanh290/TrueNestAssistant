@@ -20,7 +20,7 @@ from contextlib import closing
 
 import pytest
 
-import config
+from core import config
 import db
 from db import share as share_db
 from parity_helpers import web_call

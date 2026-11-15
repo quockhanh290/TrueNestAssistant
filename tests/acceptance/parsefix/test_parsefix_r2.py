@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import pytest  # noqa: E402
 
-import listing_ai  # noqa: E402
+from ai import listing_ai  # noqa: E402
 from db import vntime  # noqa: E402
 from r2_cases import C  # noqa: E402
 

@@ -3,7 +3,7 @@ import datetime as dt
 import json
 from pathlib import Path
 
-import config
+from core import config
 import db
 from db import translations
 from webapp import api, share

@@ -5,14 +5,14 @@ import os
 import sqlite3
 import tempfile
 
-import config
+from core import config
 import db
 import db.today as today
-import feat_remind_backlog
-import feat_remind_digests
-import feat_stale
+from reminders import feat_remind_backlog
+from reminders import feat_remind_digests
+from listings import feat_stale
 from db import vntime
-from feat_reminders import ReminderSender
+from reminders.feat_reminders import ReminderSender
 from parity_helpers import snapshot, web_call
 from reminder_helpers import FakeBot
 

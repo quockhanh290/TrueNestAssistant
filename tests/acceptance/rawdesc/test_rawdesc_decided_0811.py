@@ -20,7 +20,7 @@ NEW_GOOD = [f["vi"] for f in NEW_FEATURES]
 
 
 def submit(lid):
-    import write_core
+    from listings import write_core
     return write_core.submit_listing(BROKER, lid, source="bot", duplicate_action="new")
 
 

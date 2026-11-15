@@ -10,6 +10,8 @@ Chromium rule: bot calls (asyncio.run) are finished BEFORE the browser starts.
 Chưa kiểm: bàn phím thật của iOS/Android (Z13 dùng khung nhìn thấp thay bàn phím),
 mạng đứt thật (Z5 dùng Chromium huỷ yêu cầu), vuốt cạnh quay lại.
 """
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
 import ast
 import json
 import re
@@ -547,7 +549,7 @@ def Z12(sim):
     """Photo store fails: the upload says so, no half-saved listing, and the app has a Vietnamese sentence."""
     start = counters(sim)
     c = Checks()
-    import photos as photo_store
+    from media import photos as photo_store
     with Env(sim) as e:
         jpeg = rid_data.photo("z12")   # ảnh thật RID, không phải ảnh phẳng
 

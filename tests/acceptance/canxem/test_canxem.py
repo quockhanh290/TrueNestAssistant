@@ -495,7 +495,7 @@ def test_shared_functions_are_what_bot_and_web_call():
                  "dup_update", "dup_new", "delete_draft", "expire_due"):
         assert callable(getattr(rq, name, None)), name
     api_src = "\n".join(p.read_text(encoding="utf-8") for p in (ROOT / "webapp").glob("*.py"))
-    bot_src = (ROOT / "feat_intake.py").read_text(encoding="utf-8")
+    bot_src = (ROOT / "intake/feat_intake.py").read_text(encoding="utf-8")
     assert "review_queue" in api_src and "review_queue" in bot_src
 
 

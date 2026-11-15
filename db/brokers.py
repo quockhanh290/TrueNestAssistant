@@ -1,10 +1,10 @@
 """Broker accounts, tiers, premium, checklist."""
 from contextlib import closing
 from .core import connect, _now
-import config
+from core import config
 import json
 import uuid
-from normalize import normalize_phone
+from intake.normalize import normalize_phone
 from .validate import FieldError
 import logging
 
@@ -432,7 +432,7 @@ def broker_display_name(broker):
 def profile_listing_counts(broker_id, path=None):
     """Profile counts based on the same non-deleted listing set everywhere."""
     from .listings import LISTING_STATUSES, list_broker_listings
-    from utils import PROFILE_ACTIVE_STATUSES
+    from core.utils import PROFILE_ACTIVE_STATUSES
     active = list_broker_listings(broker_id, limit=10000, offset=0,
                                   statuses=PROFILE_ACTIVE_STATUSES, path=path)
     total = list_broker_listings(broker_id, limit=10000, offset=0,

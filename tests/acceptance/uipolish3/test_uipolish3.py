@@ -30,7 +30,7 @@ import pytest  # noqa: E402
 def _find_root():
     here = pathlib.Path(__file__).resolve()
     for parent in here.parents:
-        if (parent / "bot.py").exists() and (parent / "locations.py").exists():
+        if (parent / "bot.py").exists() and (parent / "geo/locations.py").exists():
             return parent
     raise RuntimeError("repo root not found")
 

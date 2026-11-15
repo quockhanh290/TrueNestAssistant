@@ -236,7 +236,7 @@ def today_items(broker_id, now=None):
 def _held_count(broker_id):
     """Items on the Cần xem screen; a broken queue must never blank the home."""
     try:
-        import review_queue
+        from intake import review_queue
         return review_queue.count_items(broker_id)
     except Exception:
         return 0

@@ -5,6 +5,8 @@ webapp server, assert the values docs/e2e-checks/R_V.md names.  Findings use
 hard() / missing() ("THIẾU SẢN PHẨM:") / soft() / qs() of r.Checks.
 Chưa kiểm (cần Chromium): chạm bấm trong /v2/, sheet đổi giờ, danh sách hiển thị trên trình duyệt.
 """
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
 import json
 import time
 import uuid
@@ -24,8 +26,8 @@ def goto(sim, y, m, d, h, mi=0):
 
 def tick(sim, e):
     """Run the real viewing reminder handler once at the fake now; return new bot messages."""
-    import feat_remind_viewings
-    import feat_reminders
+    from reminders import feat_remind_viewings
+    from reminders import feat_reminders
     from db import vntime
     ctx = sim.bot.ctx(e.uid)
     start = len(sim.bot.outbox)
@@ -567,7 +569,7 @@ def V10(sim):
     """Pilot mode waives the platform fee on deals made during it, permanently."""
     start = counters(sim)
     c = Checks()
-    import config
+    from core import config
     with Env(sim) as e, patch.object(config, "ADMIN_TELEGRAM_ID", e_uid(sim)):
         l1, l2 = e.listing("SIM-TOA-A"), e.listing("SIM-TOA-B")
         c1, c2 = truenest_client(e, sim, "SIM-KHACH-V10A"), truenest_client(e, sim, "SIM-KHACH-V10B")
@@ -605,7 +607,7 @@ def V11(sim):
     """List screen: empty, with items, scope validation, Free tier refusal."""
     start = counters(sim)
     c = Checks()
-    import feat_viewings
+    from broker_clients import feat_viewings
     uid = sim.seed["broker_id"]
     with Env(sim) as e:
         la = e.listing("SIM-TOA-A")

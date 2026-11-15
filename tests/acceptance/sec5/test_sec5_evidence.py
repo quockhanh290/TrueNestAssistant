@@ -105,7 +105,7 @@ def test_sublandlord_post_keeps_its_real_one_bedroom(lai):
 
 
 def test_sublandlord_word_does_not_count_rooms():
-    import listing_ai
+    from ai import listing_ai
     for post in SUBLET:
         assert 2 not in listing_ai._bedrooms_in(evidence(post)), post
     assert 2 in listing_ai._bedrooms_in("二房一厅，月租1200万越南盾"), "二房一厅 vẫn là 2 PN"

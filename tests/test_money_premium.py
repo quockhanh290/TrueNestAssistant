@@ -19,13 +19,13 @@ from test_flows import (  # noqa: E402
 )
 from test_high_fixes import AdminMixin, PendingMixin, ADMIN, DAY  # noqa: E402
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 from db import share as share_db  # noqa: E402
-import feat_deals  # noqa: E402
-import feat_metrics  # noqa: E402
-import feat_premium  # noqa: E402
-import parser as listing_parser  # noqa: E402
+from broker_clients import feat_deals  # noqa: E402
+from account import feat_metrics  # noqa: E402
+from account import feat_premium  # noqa: E402
+from intake import parser as listing_parser  # noqa: E402
 from db import money  # noqa: E402
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),

@@ -23,14 +23,14 @@ BARE = "Need 1 bedroom in Hai Chau under 9m"
 
 
 def _request(text, tg):
-    import renter_rules
+    from renter import renter_rules
     from db import renter
     return renter.create_request(tg, "Lan", renter_rules.read_request(text, NOW)["parsed"], text, language="en", now=NOW)
 
 
 def _make_old(*rids, parsed=None):
     """Pre-RUIFIX7 rows: empty soft wants, nothing marked as backfilled yet; optionally raw parsed_fields text."""
-    import config
+    from core import config
     from db import renter
     conn = sqlite3.connect(config.DB_PATH)
     for rid in rids:
@@ -45,7 +45,7 @@ def _make_old(*rids, parsed=None):
 
 
 def _marked(rid):
-    import config
+    from core import config
     conn = sqlite3.connect(config.DB_PATH)
     try:
         return conn.execute("SELECT 1 FROM renter_wants_backfilled WHERE request_id=?", (rid,)).fetchone() is not None
@@ -54,7 +54,7 @@ def _marked(rid):
 
 
 def _client(rid):
-    import config
+    from core import config
     from db import renter
     conn = sqlite3.connect(config.DB_PATH)
     try:
@@ -135,7 +135,7 @@ def test_1_guard_plain_values_still_written(fresh_db):
 
 def test_1_guard_database_error_not_from_values_still_surfaces(fresh_db, monkeypatch):
     """No broad except: a sqlite3.ProgrammingError raised by something else than a row's value is not swallowed."""
-    import client_request
+    from broker_clients import client_request
     from db import renter
     bad = _request(BARE, 70105)
     _make_old(bad)

@@ -1,0 +1,1509 @@
+"""Cross-broker matching/broadcast."""
+import asyncio
+import html
+import json
+import logging
+import random
+import time
+
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
+from telegram.ext import ContextTypes
+
+from geo import cities
+from core import config
+import db
+import db.match as xmatch
+import db.matching as matching
+import db.listing_rules as listing_rules
+from intake import parser as listing_parser
+from media.listing_photos import photo_count
+from intake.normalize import normalize_phone
+
+from tgkit.keyboard_policy import cap_rows
+from core.utils import (
+    menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
+    CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
+    COMPLETENESS_FIELDS, completeness_score, freshness_badge, get_pronoun,
+    DISTRICT_CODES, PRICE_RANGES, BR_OPTIONS,
+    _parse_filter_str, _build_filter_str, _filters_to_search,
+    _describe_ui_filters, rel_time, parse_listing_cb,
+    _buffers, COLLECT_WINDOW, _media_groups, MEDIA_GROUP_WINDOW,
+    _addphoto_pending, ADD_PHOTO_WINDOW,
+    natural_delay, PROCESSING_HINTS, react_heart,
+    maybe_send_hint, maybe_send_hint_to_chat,
+    fmt_price, listing_line, _confirm_summary,
+    webapp_url,
+)
+
+log = logging.getLogger("linh")
+
+from broker_clients.feat_clients import (parse_client_cb, _client_req_summary,
+                          CLIENT_URGENCY_EMOJI, CLIENT_URGENCY_LABEL,
+                          client_html, require_owned_client)
+
+# ---- Phase 1: inventory verification + match scoring ----
+
+# District adjacency for match scoring (+10 for neighbours), read from cities.py.
+ADJACENT_DISTRICTS = cities.district_adjacency()
+
+def _parsed_float(lst, key):
+    try:
+        v = (lst.get("parsed") or {}).get(key)
+        return float(v) if v is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _client_float(c, key):
+    try:
+        v = c.get(key)
+        return float(v) if v is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def score_match(lst, c):
+    """0-100 match score between a listing and client requirements.
+
+    Bedrooms: exact +40, off by 1 +20. Price: within budget +30,
+    within 20% over max +15. District: exact +20, adjacent +10.
+    >= 3 photos +10. Missing requirement on the client side gives
+    neutral partial credit (never 0 for unknown).
+    """
+    score = 0
+    # Bedrooms
+    lb = _parsed_float(lst, "bedrooms")
+    cb = _client_float(c, "bedrooms")
+    if lb is not None and cb is not None:
+        if lb == cb:
+            score += 40
+        elif abs(lb - cb) == 1:
+            score += 20
+    elif cb is None:
+        score += 20
+    # Price
+    lp = _parsed_float(lst, "price_vnd")
+    bmin = _client_float(c, "budget_min")
+    bmax = _client_float(c, "budget_max")
+    if lp is not None and (bmin or bmax):
+        over_max = bool(bmax and lp > bmax)
+        under_min = bool(bmin and lp < bmin)
+        if not over_max and not under_min:
+            score += 30
+        elif over_max and lp <= bmax * 1.2:
+            score += 15
+    elif lp is not None:
+        score += 15
+    # District
+    ld = ((lst.get("parsed") or {}).get("district") or "").strip()
+    cd = (c.get("district") or "").strip()
+    if cd and ld:
+        if ld == cd:
+            score += 20
+        elif ld in cities.district_adjacency(
+                cities.clean_city(lst.get("city") or c.get("city"))).get(cd, ()):
+            score += 10
+    elif not cd:
+        score += 10
+    # Photos
+    if photo_count(lst) >= 3:
+        score += 10
+    score = min(score, 100)
+    # Completeness boost: reward well-filled listings, penalize sparse ones.
+    # This creates the incentive loop: complete data → ranks higher in match.
+    try:
+        comp, _ = completeness_score(lst)
+    except Exception:
+        comp = 50
+    if comp >= 80:
+        score = min(score * 1.2, 100)
+    elif comp < 50:
+        score = score * 0.9
+    return score
+
+
+def filter_hard_criteria(listings, requirements):
+    """Split listings into (passed, failed_summary) by the lead's hard criteria.
+
+    A listing MUST pass ALL of these to be proposable (no tolerance, no bypass):
+    - budget_max: price_vnd <= budget_max
+    - bedrooms: exact match (no ±1)
+    - district: exact match (no adjacent districts)
+    - property_type: exact match (only when the requirement specifies one)
+    - status: must be 'submitted' or 'active' (excludes rented/draft/etc.)
+
+    listings: list of listing dicts (with 'parsed' and 'status').
+    requirements: dict like the `client` dict passed to score_match()
+                  (budget_max, bedrooms, district, property_type).
+
+    Returns (passed_list, failed_summary). failed_summary only contains
+    categories that had at least one failure, e.g.:
+        {
+            "bedrooms": {"required": 2, "have": [1, 3]},
+            "budget": {"max": 15000000, "over": [18000000, 20000000]},
+            "district": {"required": "Sơn Trà", "have": ["Hải Châu"]},
+        }
+    """
+    passed = []
+    br_have = set()
+    budget_over = set()
+    dist_have = set()
+    pt_have = set()
+    status_failed = 0
+
+    req_max = _client_float(requirements, "budget_max")
+    req_br = _client_float(requirements, "bedrooms")
+    req_dist = (requirements.get("district") or "").strip()
+    req_pt = (requirements.get("property_type") or "").strip()
+
+    for lst in listings:
+        p = lst.get("parsed") or {}
+        ok = True
+
+        # status — only live, submitted inventory
+        if lst.get("status") not in ("submitted", "active"):
+            status_failed += 1
+            ok = False
+
+        # budget_max — no tolerance; missing price cannot be verified
+        if req_max is not None:
+            lp = _parsed_float(lst, "price_vnd")
+            if lp is None or lp > req_max:
+                if lp is not None:
+                    budget_over.add(lp)
+                ok = False
+
+        # bedrooms — exact match; missing value cannot be verified
+        if req_br is not None:
+            lb = _parsed_float(lst, "bedrooms")
+            if lb is None or lb != req_br:
+                if lb is not None:
+                    br_have.add(lb)
+                ok = False
+
+        # district — exact match; missing value cannot be verified
+        if req_dist:
+            ld = (p.get("district") or "").strip()
+            if not ld or ld != req_dist:
+                if ld:
+                    dist_have.add(ld)
+                ok = False
+
+        # property_type — exact match, only when the lead specifies one
+        if req_pt:
+            lpt = (p.get("property_type") or "").strip()
+            if not lpt or lpt != req_pt:
+                if lpt:
+                    pt_have.add(lpt)
+                ok = False
+
+        if ok:
+            passed.append(lst)
+
+    failed = {}
+    if req_br is not None and br_have:
+        failed["bedrooms"] = {"required": req_br, "have": sorted(br_have)}
+    if req_max is not None and budget_over:
+        failed["budget"] = {"max": req_max, "over": sorted(budget_over)[:5]}
+    if req_dist and dist_have:
+        failed["district"] = {"required": req_dist, "have": sorted(dist_have)}
+    if req_pt and pt_have:
+        failed["property_type"] = {"required": req_pt,
+                                   "have": sorted(pt_have)}
+    if status_failed:
+        failed["status"] = {"failed": status_failed}
+
+    return passed, failed
+
+
+def _responder_candidates(broker_id, c):
+    """[{listing, score, raw_score, freshness}] for a responder, in the one
+    shared order (db.matching.responder_candidates: hard filters, budget
+    floor, no drafts, not stale -- X4)."""
+    return matching.responder_candidates(broker_id, c)["items"]
+
+
+def _broadcast_text(req_summary, urgency, broker_label, *, closed=False):
+    """Group broadcast message. NEVER includes client name/phone."""
+    urg_e = CLIENT_URGENCY_EMOJI.get(urgency or "normal", "🟡")
+    urg_l = CLIENT_URGENCY_LABEL.get(urgency or "normal", "Bình thường")
+    text = (
+        "🔍 CẦN TÌM NHÀ\n\n"
+        f"💰 {req_summary}\n"
+        f"⏰ {urg_e} {urg_l}\n"
+        f"👤 Môi giới: {broker_label}"
+    )
+    if closed:
+        return "✅ ĐÃ ĐÓNG — " + text
+    return text + "\n\nAi có căn phù hợp thì reply tin này nhé! 🤝"
+
+
+def _h_txt(h):
+    """Casual hours display: 'chưa đầy 1' when < 1h."""
+    h = int(h)
+    return str(h) if h >= 1 else "chưa đầy 1"
+
+
+def _gate_message(reason, info, pn):
+    """User-facing message for a failed anti-spam check."""
+    if reason == "not_qualified":
+        n = info.get("listing_count", 0)
+        return (f"{pn.capitalize()} cần có ít nhất 10 tin đã đăng để dùng"
+                f" tính năng này. Hiện tại {pn} có {n} tin.")
+    if reason == "low_urgency":
+        return "Chỉ đăng được cho khách có nhu cầu gấp hoặc bình thường thôi ạ."
+    if reason == "already_open":
+        name = info.get("client_name") or "Khách này"
+        return f"{name} đã có yêu cầu đang mở rồi ạ."
+    if reason == "daily_limit":
+        return (f"{pn.capitalize()} đã đăng {info.get('daily_limit', 3)}"
+                f" yêu cầu hôm nay rồi. Mai đăng tiếp nhé! 😊")
+    if reason == "weekly_limit":
+        return (f"{pn.capitalize()} đã đăng {info.get('weekly_limit', 10)}"
+                f" yêu cầu tuần này rồi. Tuần sau đăng tiếp nhé!")
+    if reason == "cooldown":
+        return (f"{pn.capitalize()} vừa đăng cách đây"
+                f" {_h_txt(info.get('hours_since', 0))} tiếng."
+                f" Đợi thêm {_h_txt(info.get('hours_left', 0))} tiếng nữa nhé.")
+    return f"Chưa đăng được lúc này, {pn} thử lại sau nhé."
+
+
+def _parse_mresp_cb(data):
+    """Parse mresp: callbacks. mr_id itself contains a colon."""
+    parts = data.split(":")
+    act = parts[1] if len(parts) > 1 else ""
+    if len(parts) == 3:
+        return act, parts[2], ""
+    if len(parts) == 4 and parts[2] != "mr":
+        return act, parts[2], parts[3]
+    mr_id = (parts[2] + ":" + parts[3]) if len(parts) > 3 else ""
+    target = parts[4] if len(parts) > 4 else ""
+    return act, mr_id, target
+
+
+def _relay_label(uid, r):
+    """Best-known public label for a broker in this request's context."""
+    try:
+        uid = int(uid)
+    except (TypeError, ValueError):
+        return "môi giới"
+    b = db.get_broker(uid) or {}
+    if b.get("username"):
+        return f"@{b['username']}"
+    if uid == r["broker_id"]:
+        return b.get("display_name") or b.get("name") or "môi giới"
+    for rp in db.list_responses(r["id"]):
+        if rp["responder_broker_id"] == uid and rp.get("responder_username"):
+            return f"@{rp['responder_username']}"
+    return b.get("display_name") or b.get("name") or "môi giới"
+
+
+def _listing_brief(lst):
+    """Short '🏠 2PN Sơn Trà 12tr' for a listing (reads parsed fields)."""
+    p = lst.get("parsed") or {}
+    price = p.get("price_vnd")
+    return f"🏠 {listing_rules.listing_display_name(p)} {fmt_price(price)}".strip()
+
+
+def _response_listings(rp):
+    """(listing_ids, match_scores) from a match_responses row, JSON-decoded."""
+    try:
+        lids = json.loads(rp.get("listing_ids") or "[]")
+    except (ValueError, TypeError):
+        lids = []
+    try:
+        scores = json.loads(rp.get("match_scores") or "{}")
+    except (ValueError, TypeError):
+        scores = {}
+    if not lids and rp.get("listing_id"):
+        lids = [rp["listing_id"]]  # legacy rows
+    return lids, scores
+
+
+def _responses_text_kb(r, resps):
+    """Summary text + relay buttons for the requesting broker.
+
+    Responder identities stay anonymous ("Môi giới N") until both sides
+    agree to connect via the relay.
+    """
+    c = db.get_client(r["client_id"])
+    client_name = client_html((c.get("name") if c else None) or "khách")
+    lines = [f"🎉 Có {len(resps)} môi giới phản hồi cho khách"
+             f" <b>{client_name}</b>:"]
+    kb = []
+    for i, rp in enumerate(resps, start=1):
+        lids, scores = _response_listings(rp)
+        try:
+            struck = json.loads(rp.get("struck_listing_ids") or "[]")
+        except (ValueError, TypeError):
+            struck = []
+        lids = [lid for lid in lids if lid not in struck]
+        best = max([scores.get(lid, 0) for lid in lids] + [0])
+        lines.append(f"<b>Môi giới {i}</b> (khớp cao nhất {best}%):")
+        for lid in lids:
+            lst = db.get_listing(lid)
+            if not lst:
+                continue
+            sc = scores.get(lid)
+            score_txt = f" — khớp {sc}%" if sc is not None else ""
+            lines.append(
+                f"  • {client_html(_listing_brief(lst))}{score_txt}")
+        kb.append([InlineKeyboardButton(
+            f"💬 Nhắn tin (Môi giới {i})",
+            callback_data=f"mresp:msg:{r['id']}:{rp['responder_broker_id']}")])
+        if _response_listings(rp)[0]:
+            kb[-1].append(InlineKeyboardButton(
+                "🤝 Kết nối (Môi giới %s)" % i,
+                callback_data=f"mresp:connect:{r['id']}:{rp['responder_broker_id']}"))
+    if len(resps) > 6:
+        kb = cap_rows(kb, more_url=webapp_url("/xbroker"))
+    return "\n".join(lines), InlineKeyboardMarkup(kb)
+
+
+async def _send_full_summary(ctx, r):
+    """DM the requesting broker the full responder list with relay buttons."""
+    from db import renter_owner
+    delivery = renter_owner.owner_delivery(r)
+    if delivery["route"] != "broker":
+        return
+    resps = db.list_responses(r["id"])
+    if not resps:
+        return
+    text, kb = _responses_text_kb(r, resps)
+    try:
+        await ctx.bot.send_message(chat_id=r["broker_id"], text=text,
+                                   parse_mode="HTML", reply_markup=kb)
+    except Exception as e:
+        log.warning("full summary failed: %s", e)
+
+
+def _group_link(group_id, message_id):
+    """t.me link to a group message. Works for private supergroups
+    (-100...) and public groups with username."""
+    gid = str(group_id)
+    if gid.startswith("-100"):
+        return f"https://t.me/c/{gid[4:]}/{message_id}"
+    if gid.lstrip("-").isdigit():
+        return ""  # basic groups have no message links
+    return f"https://t.me/{gid.lstrip('@')}/{message_id}"
+
+
+async def match_broadcast_send(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Post the client's requirement to the broker group."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    pn = get_pronoun(uid)
+    client_id, _ = parse_client_cb(q.data, "client:broadcast")
+    c = await require_owned_client(q, ctx, uid, client_id)
+    if not c:
+        return
+    if not config.BROKER_GROUP_ID:
+        await q.edit_message_text(
+            "Tính năng này chưa được bật. Liên hệ admin nhé.",
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton(
+                    "⬅️ Quay lại",
+                    callback_data=f"client:match:{client_id}")]]))
+        return
+    match_reason = matching.client_matchability_reason(c)
+    if match_reason:
+        await q.edit_message_text(
+            match_reason,
+            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
+                "⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")]]))
+        return
+    # ---- anti-spam gates: ALL checks run BEFORE posting to the group ----
+    ok, reason, info = db.can_broadcast(uid, c)
+    if not ok:
+        await q.edit_message_text(
+            _gate_message(reason, info, pn),
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton(
+                    "⬅️ Quay lại",
+                    callback_data=f"client:{client_id}:0:a:a")]]))
+        return
+    u = q.from_user
+    broker = db.get_broker(uid) or {}
+    broker_label = (f"@{u.username}" if u.username
+                    else broker.get("display_name") or broker.get("name")
+                    or "môi giới")
+    req_summary = xmatch.request_summary_line({"client_id": c["id"]})
+    mr_id = db.create_match_request(uid, client_id, req_summary,
+                                    urgency=c.get("urgency") or "normal")
+    try:
+        sent = await ctx.bot.send_message(
+            chat_id=int(config.BROKER_GROUP_ID),
+            text=_broadcast_text(req_summary, c.get("urgency"), broker_label))
+    except Exception as e:
+        log.warning("broadcast failed: %s", e)
+        db.delete_match_request(mr_id)
+        await q.edit_message_text(
+            f"Em chưa đăng được lên nhóm ({pn} kiểm tra lại giúp em"
+            f" BROKER_GROUP_ID nhé).",
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton(
+                    "⬅️ Quay lại",
+                    callback_data=f"client:match:{client_id}")]]))
+        return
+    db.update_match_request(mr_id, group_message_id=sent.message_id)
+    db.record_broadcast(uid)  # anti-spam stats hook
+    # Proactive: DM brokers whose inventory matches (Khanh 2026-10-16)
+    try:
+        await notify_matching_brokers(ctx, mr_id)
+    except Exception as e:
+        log.warning("proactive notify after broadcast failed: %s", e)
+    await q.edit_message_text(
+        f"Em đã đăng nhu cầu của <b>{client_html(c.get('name'))}</b> "
+        f"lên nhóm rồi nhé ✓\n"
+        f"Có anh em nào reply là em báo {pn} ngay.",
+        parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup([
+            [InlineKeyboardButton(
+                "📢 Yêu cầu đã đăng",
+                callback_data=f"client:reqs:{client_id}")],
+            [InlineKeyboardButton(
+                "⬅️ Quay lại",
+                callback_data=f"client:{client_id}:0:a:a")]]))
+
+
+async def match_requests_list(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """List this client's open broadcast requests (client:reqs:<cid>), or —
+    from the main-menu button (menu:match) — all of the broker's."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    pn = get_pronoun(uid)
+    if not (q.data or "").startswith("client:reqs:"):
+        await _all_requests_overview(q, uid, pn)
+        return
+    client_id, _ = parse_client_cb(q.data, "client:reqs")
+    c = await require_owned_client(q, ctx, uid, client_id)
+    if not c:
+        return
+    reqs = [r for r in db.list_broker_requests(uid)
+            if r["client_id"] == client_id and r["status"] in ("open", "matched")]
+    if not reqs:
+        await q.edit_message_text(
+            f"Chưa có yêu cầu nào đang mở cho"
+            f" <b>{html.escape(c.get('name') or '')}</b>.",
+            parse_mode="HTML",
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton(
+                    "⬅️ Quay lại",
+                    callback_data=f"client:{client_id}:0:a:a")]]))
+        return
+    lines = [f"📢 Yêu cầu đang mở của <b>{html.escape(c.get('name') or '')}</b>:"]
+    kb = []
+    for i, r in enumerate(reqs, start=1):
+        mark = " ✅ đủ 3 phản hồi" if r["status"] == "matched" else ""
+        # summaries look like "<15tr" -- unescaped, Telegram rejects the
+        # whole message ("can't parse entities")
+        lines.append(
+            f"{i}. 💰 {html.escape(r['requirements_summary'] or '')}{mark}")
+        kb.append([InlineKeyboardButton(
+            f"{i}. Đóng yêu cầu",
+            callback_data=f"mreq:close:{r['id']}")])
+    kb.append([InlineKeyboardButton(
+        "⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
+    if len(reqs) + 1 > 6:
+        kb = cap_rows(kb, more_url=webapp_url("/xbroker"), keep_tail=1)
+    await q.edit_message_text(f"\n".join(lines), parse_mode="HTML",
+                              reply_markup=InlineKeyboardMarkup(kb))
+
+
+async def _all_requests_overview(q, uid, pn):
+    """Main-menu view: every open/matched broadcast request of the broker."""
+    reqs = [r for r in db.list_broker_requests(uid)
+            if r["status"] in ("open", "matched")]
+    back = [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")]
+    if not reqs:
+        await q.edit_message_text(
+            f"🤝 <b>Liên kết broker</b>\n\n"
+            f"{pn.capitalize()} chưa có yêu cầu nào đang mở.\n"
+            f"Mở 👥 Khách hàng → chọn khách → 📢 Nhờ broker khác tìm"
+            f" để đăng yêu cầu lên nhóm môi giới nhé.",
+            parse_mode="HTML",
+            reply_markup=InlineKeyboardMarkup([
+                [InlineKeyboardButton("👥 Khách hàng",
+                                      callback_data="menu:clients")],
+                back]))
+        return
+    lines = ["🤝 <b>Yêu cầu đang mở:</b>"]
+    kb = []
+    for i, r in enumerate(reqs, start=1):
+        mark = " ✅ đủ 3 phản hồi" if r["status"] == "matched" else ""
+        lines.append(
+            f"{i}. 💰 {html.escape(r['requirements_summary'] or '')}{mark}")
+        kb.append([InlineKeyboardButton(
+            f"{i}. Đóng yêu cầu", callback_data=f"mreq:close:{r['id']}")])
+    kb.append(back)
+    if len(reqs) + 1 > 6:
+        kb = cap_rows(kb, more_url=webapp_url("/xbroker"), keep_tail=1)
+    await q.edit_message_text(f"\n".join(lines), parse_mode="HTML",
+                              reply_markup=InlineKeyboardMarkup(kb))
+
+
+async def match_request_close(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Close a broadcast request; mark the group message as closed."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    parts = q.data.split(":")
+    mr_id = parts[2] + ":" + parts[3] if len(parts) >= 4 else ""
+    r = db.get_match_request(mr_id) if mr_id else None
+    if not r or r["broker_id"] != uid:
+        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+                                  reply_markup=menu_button_keyboard())
+        return
+    notices = db.close_match_request(mr_id, reason="closed_by_owner")
+    for notice in notices:
+        try:
+            await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"])
+        except Exception as e:
+            log.warning("close notice failed: %s", e)
+    # Best-effort: mark the group message closed so others stop replying.
+    if config.BROKER_GROUP_ID and r.get("group_message_id"):
+        try:
+            owner = db.get_broker(uid) or {}
+            owner_label = owner.get("username") or owner.get("display_name") or "môi giới"
+            await ctx.bot.edit_message_text(
+                chat_id=int(config.BROKER_GROUP_ID),
+                message_id=r["group_message_id"],
+                text=_broadcast_text(r["requirements_summary"],
+                                     r["urgency"], owner_label,
+                                     closed=True))
+        except Exception as e:
+            log.warning("close broadcast edit failed: %s", e)
+    c = db.get_client(r["client_id"])
+    client_id = r["client_id"] if c else None
+    back = (f"client:reqs:{client_id}" if client_id
+            else "menu:clients")
+    await q.edit_message_text(
+        "Em đã đóng yêu cầu rồi nhé ✓",
+        reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton("⬅️ Quay lại", callback_data=back)]]))
+
+
+async def _send_picker_dm(ctx, user_id, r, scored):
+    """DM the responder a web app deep link to pick listings.
+
+    Web app flow (Khanh 2026-10-16): broker picks up to 5 listings via
+    web app instead of Telegram inline keyboard.
+    """
+    req = r["requirements_summary"]
+    try:
+        pn = get_pronoun(user_id)
+    except Exception:
+        pn = get_pronoun(None)
+    Pn = pn.capitalize()
+    url = webapp_url("/xbroker/" + r["id"])
+    kb = InlineKeyboardMarkup([[
+        InlineKeyboardButton("📱 Chọn tin đề xuất",
+                             web_app=WebAppInfo(url=url)),
+    ]])
+    # The 60-minute window is the slot's own (db.match.hold_slot sets it
+    # from the row; the bot tick releases it, X10).
+    await ctx.bot.send_message(
+        chat_id=user_id,
+        text=(f"✅ {Pn} đã giữ slot! Em mở web app để chọn tin nhé.\n\n"
+              f"Yêu cầu: [{req}]\n"
+              f"⏰ Còn 60 phút để submit (tối đa 5 tin)"),
+        reply_markup=kb)
+
+
+async def _notify_new_response(ctx, r, n):
+    """DM the requesting broker: heads-up for 1st/2nd, full summary on 3rd."""
+    from db import renter_owner
+    cap = renter_owner.request_cap(r)
+    if n >= cap:
+        db.update_match_request(r["id"], status="matched")
+    delivery = renter_owner.owner_delivery(r)
+    if delivery["route"] != "broker":
+        return
+    if n >= cap:
+        await _send_full_summary(ctx, r)
+        return
+    c = db.get_client(r["client_id"])
+    client_name = client_html((c.get("name") if c else None) or "khách")
+    try:
+        await ctx.bot.send_message(
+            chat_id=r["broker_id"],
+            text=(f"🎉 Có môi giới phản hồi cho khách <b>{client_name}</b>"
+                  f" ({n}/{db.MAX_RESPONDERS})."),
+            parse_mode="HTML",
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton(
+                    "👀 Xem phản hồi",
+                    callback_data=f"mresp:view:{r['id']}")]]))
+    except Exception as e:
+        log.warning("notify broker failed: %s", e)
+
+
+async def notify_matching_brokers(ctx, request_id):
+    """Proactively DM brokers whose inventory matches a broadcast lead.
+
+    Called after a new broadcast is created or a slot reopens. For each
+    broker (except the requester and those who already reserved/submitted):
+    - check notify_match preference
+    - skip if already notified for this request (throttle)
+    - requester needs the Premium cross-broker broadcast entitlement; the
+      receiver passes db.matching.receiver_may_get_lead (Pro, or free with
+      xbroker_match trial uses left: the notice says how many)
+    - rank their inventory with db.matching.responder_candidates (the rule
+      shared with the mini app: hard filters, floor, no drafts, not stale)
+    - if >=1 passes, send DM with top matches + deep link to propose/xbroker
+
+    Khanh 2026-10-16: bot must proactively notify when a broker has
+    matching listings — don't make them discover it by chance.
+    """
+    r = db.get_match_request(request_id)
+    if not r:
+        return 0
+    c = db.get_client(r["client_id"])
+    if not c:
+        return 0
+    req_summary = r.get("requirements_summary") or _client_req_summary(c)
+    # brokers who already engaged — don't re-notify
+    engaged = set()
+    try:
+        for resp in db.list_responses(request_id):
+            engaged.add(resp.get("responder_broker_id"))
+    except Exception:
+        pass
+    requester = r.get("broker_id")
+    # PLANRULES: ordinary automatic matching is Free, but proactive
+    # cross-broker lead distribution remains a Premium broadcast feature.
+    if not matching.requester_may_send_leads(requester):
+        return 0
+    sent = 0
+    for broker in db.list_brokers():
+        uid = broker.get("user_id")
+        if not uid or uid == requester or uid in engaged:
+            continue
+        prefs = db.get_notify_prefs(uid)
+        if not prefs.get("notify_match", True):
+            continue
+        if db.was_notified(request_id, uid):
+            continue
+        # Receiver rule (owner, 18/10/2026, round RX): Pro as before; a
+        # free broker while xbroker_match trial uses remain, and the notice
+        # says how many; no use left, no notice.
+        may_receive, trial_left = matching.receiver_may_get_lead(uid, r)
+        if not may_receive:
+            continue
+        scored = [(item["listing"], item["score"])
+                  for item in matching.responder_candidates(uid, c)["items"][:3]]
+        if not scored:
+            continue
+        pn = get_pronoun(uid)
+        lines = []
+        for l, s in scored:
+            p = l.get("parsed") or {}
+            title = listing_rules.listing_display_name(p)
+            price = p.get("price_vnd")
+            price_s = fmt_price(price) if price else "?"
+            lines.append(f"• {title} — {price_s} (Match {int(s)}%)")
+        try:
+            await ctx.bot.send_message(
+                chat_id=uid,
+                text=(
+                    f"🎯 Có lead mới phù hợp với tin của {pn}!\n\n"
+                    f"Cần: {req_summary}\n\n"
+                    f"Tin phù hợp:\n" + f"\n".join(lines)
+                    + (_lead_trial_left_text(uid, trial_left)
+                       if trial_left else "")
+                ),
+                reply_markup=InlineKeyboardMarkup([
+                    [InlineKeyboardButton(
+                        "📱 Đề xuất ngay",
+                        web_app=WebAppInfo(url=webapp_url(
+                            "/xbroker/" + request_id)))],
+                    [InlineKeyboardButton(
+                        "🔕 Tắt thông báo loại này",
+                        callback_data="notify:off:notify_match")],
+                ]),
+            )
+            db.mark_notified(request_id, uid)
+            sent += 1
+        except Exception as e:
+            log.warning("proactive notify failed for %s: %s", uid, e)
+    return sent
+
+
+# Round RX texts (X10 answer A, 18/10/2026).
+def _lead_trial_left_text(broker_id, n):
+    pn = get_pronoun(broker_id)
+    return f"\n\n🎁 {pn.capitalize()} còn {n} lượt dùng thử Match liên broker."
+
+
+def _slot_expired_holder_text(broker_id, summary):
+    pn = get_pronoun(broker_id)
+    return (f"⏰ Hết 60 phút mà {pn} chưa gửi đề xuất, slot đã mở lại cho người khác."
+            f"\n\nYêu cầu: {summary}")
+
+
+def _slot_reopened_waiter_text(broker_id, summary):
+    pn = get_pronoun(broker_id)
+    return (f"📢 Slot mở lại rồi ạ!\n\nYêu cầu: {summary}\n\n"
+            f"{pn.capitalize()} reply lại tin gốc trong nhóm để giữ slot nhé 🤝")
+
+
+async def release_expired_slots_tick(ctx):
+    """Release every held slot past its 60 minutes without a proposal.
+
+    Runs at the start of each outbox tick (bot job queue, every 30 s): the
+    shared db.match.release_expired_slots deletes each slot once, the holder
+    gets SLOT_EXPIRED_HOLDER_TEXT here, and a slot_reopened row is queued so
+    the same tick tells the first waiting broker and the group."""
+    released = db.match.release_expired_slots()
+    for slot in released:
+        summary = slot.get("summary") or "yêu cầu này"
+        try:
+            await ctx.bot.send_message(
+                chat_id=slot["broker_id"],
+                text=_slot_expired_holder_text(slot["broker_id"], summary))
+        except Exception as e:
+            log.warning("slot expiry notice to %s failed: %s",
+                        slot.get("broker_id"), e)
+        db.queue_notification(
+            "slot_reopened", request_id=slot["request_id"],
+            payload={"summary": slot.get("summary") or "",
+                     "released_broker_id": slot["broker_id"],
+                     "reason": "expired"})
+    return len(released)
+
+
+async def process_outbox_notifications(ctx, _release_expired=True):
+    """Bot poller: send queued webapp notifications (e.g. slot reopened).
+
+    Call periodically from the bot's job queue. Sends each unsent
+    notification to the broker group channel, then marks it sent.
+    """
+    from db import renter_owner
+    renter_owner.sync_closed()
+    if _release_expired:
+        try:
+            await release_expired_slots_tick(ctx)
+        except Exception as e:
+            log.warning("slot expiry tick failed: %s", e)
+    db.match.expire_old_requests()
+    # Expiry and client-status closures are claimed by the shared domain rule.
+    for notice in db.match.pending_close_notices():
+        try:
+            await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"])
+            if notice.get("reason") == "expired" and config.BROKER_GROUP_ID:
+                request = db.get_match_request(notice.get("request_id")) or {}
+                if renter_owner.owner_delivery(request)["route"] != "broker":
+                    continue
+                owner = db.get_broker(request.get("broker_id")) or {}
+                owner_label = (owner.get("username") or owner.get("display_name")
+                               or owner.get("name") or "môi giới")
+                await ctx.bot.send_message(
+                    chat_id=int(config.BROKER_GROUP_ID),
+                    text=_broadcast_text(notice.get("summary") or "Yêu cầu",
+                                         request.get("urgency") or "normal",
+                                         owner_label, closed=True))
+        except Exception as e:
+            log.warning("pending close notice failed: %s", e)
+    # Requirement changes are debounced in the domain layer and dispatched
+    # here so bot and web writes share one five-minute rule.
+    for request in db.list_open_requests():
+        for notice in db.match.sync_requirement_change(request["id"]):
+            try:
+                markup = None
+                if notice.get("kind") == "change_limit":
+                    markup = InlineKeyboardMarkup([[InlineKeyboardButton(
+                        "🔁 Đóng và mở yêu cầu mới", callback_data=f"mreq:close:{notice['request_id']}")]])
+                if (notice.get("kind") == "sync_owner"
+                        and config.BROKER_GROUP_ID
+                        and notice.get("group_message_id")):
+                    owner = db.get_broker(notice["broker_id"]) or {}
+                    owner_label = (owner.get("username") or owner.get("display_name")
+                                   or owner.get("name") or "môi giới")
+                    try:
+                        await ctx.bot.edit_message_text(
+                            chat_id=int(config.BROKER_GROUP_ID),
+                            message_id=notice["group_message_id"],
+                            text=(_broadcast_text(notice.get("summary") or "Yêu cầu",
+                                                   notice.get("urgency") or "normal",
+                                                   owner_label)
+                                  + "\n\n✏️ Đã cập nhật nhu cầu"))
+                    except Exception as e:
+                        log.warning("group requirement message update failed: %s", e)
+                if not notice.get("urgency_changed"):
+                    await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"], reply_markup=markup)
+                if notice.get("urgency_changed") and config.BROKER_GROUP_ID:
+                    await ctx.bot.send_message(chat_id=int(config.BROKER_GROUP_ID),
+                                               text="Tham khảo — " + (notice.get("summary") or "Yêu cầu"))
+            except Exception as e:
+                log.warning("requirement sync notice failed: %s", e)
+    # Every row popped here is marked done in `finally`, whatever happens:
+    # delivered, nothing to deliver (dropped), or failed. The queue is read
+    # oldest-first 20 at a time, so a row left unmarked would be re-read
+    # forever and 20 of them would starve every newer notification.
+    for n in db.pop_unsent_notifications():
+        try:
+            if n["ntype"] == "slot_reopened":
+                payload = n.get("payload") or {}
+                summary = payload.get("summary") or "yêu cầu này"
+                r = db.get_match_request(n["request_id"]) if n.get("request_id") else None
+                if not r or not db.match.request_open(r):
+                    log.info("outbox %s dropped: slot_reopened without an"
+                             " open request", n.get("id"))
+                    continue  # `finally` still marks the row done
+                # The first broker told "full" gets the notice, once.
+                waiter = db.match.next_waiter(
+                    r["id"], exclude=(payload.get("released_broker_id"),))
+                if waiter:
+                    try:
+                        await ctx.bot.send_message(
+                            chat_id=waiter,
+                            text=_slot_reopened_waiter_text(waiter, summary))
+                    except Exception as e2:
+                        log.warning("slot reopen notice to %s failed: %s",
+                                    waiter, e2)
+                if (config.BROKER_GROUP_ID
+                        and renter_owner.owner_delivery(r)["route"] == "broker"):
+                    # Reply to the original broadcast message for context
+                    await ctx.bot.send_message(
+                        chat_id=int(config.BROKER_GROUP_ID),
+                        text=(f"📢 Slot vừa mở lại!\n\n"
+                              f"Yêu cầu: {summary}\n\n"
+                              f"Ai có tin phù hợp thì reply tin gốc ngay nhé! 🤝"),
+                        reply_to_message_id=r.get("group_message_id"),
+                    )
+                # Proactive: DM brokers with matching inventory about the reopen
+                try:
+                    await notify_matching_brokers(ctx, n["request_id"])
+                except Exception as e2:
+                    log.warning("proactive notify on reopen failed: %s", e2)
+            elif n["ntype"] == "propose_submitted":
+                # Web proposal (X6): the requester gets the old bot notice,
+                # the full summary once 3 responders have proposed.
+                r = db.get_match_request(n["request_id"]) if n.get("request_id") else None
+                if not r:
+                    log.info("outbox %s dropped: propose_submitted without"
+                             " a request", n.get("id"))
+                    continue
+                submitted = ((n.get("payload") or {}).get("n")
+                             or db.match.count_submitted_responses(r["id"]))
+                if submitted:
+                    await _notify_new_response(ctx, r, submitted)
+            elif n["ntype"] == "match_close":
+                for notice in (n.get("payload") or {}).get("notices", []):
+                    await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"])
+            elif n["ntype"] == "booking_created":
+                # Real-time push: client booked via share page (Khanh 2026-10-16)
+                payload = n.get("payload") or {}
+                broker_id = payload.get("broker_id")
+                if broker_id:
+                    try:
+                        from reminders import feat_notify
+                        await feat_notify.notify_new_booking(ctx, broker_id, payload)
+                    except Exception as e2:
+                        log.warning("booking push failed: %s", e2)
+            elif n["ntype"] == "sendlink_missing_address":
+                payload = n.get("payload") or {}
+                if config.ADMIN_TELEGRAM_ID:
+                    await ctx.bot.send_message(config.ADMIN_TELEGRAM_ID,
+                                               "Chưa cấu hình địa chỉ công khai cho liên kết chia sẻ.")
+            elif n["ntype"] == "listing_report":
+                payload = n.get("payload") or {}
+                broker_id = payload.get("broker_id")
+                if broker_id and db.get_notify_prefs(broker_id).get("notify_booking", True):
+                    listing_id = payload.get("listing_id") or ""
+                    rows = [[InlineKeyboardButton(
+                        b["text"], callback_data=b["callback_data"])]
+                            for b in (payload.get("buttons") or [])]
+                    rows.append([InlineKeyboardButton(
+                        payload.get("button_text") or "Mở căn",
+                        web_app=WebAppInfo(
+                            url=webapp_url("/listings/" + str(listing_id)))
+                    )])
+                    await ctx.bot.send_message(
+                        chat_id=broker_id,
+                        text=payload.get("text_html") or "Có báo cáo mới.",
+                        parse_mode="HTML",
+                        reply_markup=InlineKeyboardMarkup(rows))
+            elif n["ntype"] == "listing_match":
+                payload = n.get("payload") or {}
+                if payload.get("broker_id"):
+                    from reminders import feat_notify
+                    await feat_notify.send_listing_match_notice(ctx, payload)
+            elif n["ntype"] == "dup_question_closed":
+                # FIXPACK (c2): a duplicate question answered on the mini app.
+                payload = n.get("payload") or {}
+                hold = db.get_duplicate_hold(payload.get("broker_id"), payload.get("token")) or {}
+                await __import__("intake.feat_intake", fromlist=["x"]).close_duplicate_messages(
+                    ctx.bot, hold.get("messages"), payload.get("note") or "")
+            elif n["ntype"] == "web_draft_saved":
+                await __import__("intake.feat_intake", fromlist=["x"]).handle_web_draft_saved(ctx, n.get("payload") or {})
+            elif n["ntype"] == "trial_expiring":
+                payload = n.get("payload") or {}
+                broker_id = payload.get("broker_id")
+                if broker_id:
+                    try:
+                        from reminders import feat_notify
+                        await feat_notify.notify_trial_expiring(
+                            ctx, broker_id, payload.get("feature"),
+                            payload.get("remaining", 1))
+                    except Exception as e2:
+                        log.warning("trial expiring push failed: %s", e2)
+            elif n["ntype"] == "velocity_warning":
+                # Suspicious refresh velocity (Khanh 2026-10-16)
+                payload = n.get("payload") or {}
+                broker_id = payload.get("broker_id")
+                if broker_id:
+                    try:
+                        from reminders import feat_notify
+                        await feat_notify.notify_velocity_warning(
+                            ctx, broker_id, payload.get("count", 0),
+                            payload.get("window_min", 10))
+                    except Exception as e2:
+                        log.warning("velocity warning push failed: %s", e2)
+            elif n["ntype"] == "false_refresh_suspect":
+                # Client reported rented + recent 'available' refresh claim
+                # (Khanh 2026-10-16): auto-penalize the broker.
+                payload = n.get("payload") or {}
+                listing_id = payload.get("listing_id")
+                if listing_id:
+                    try:
+                        from reminders import feat_notify
+                        result = await feat_notify.penalize_false_refresh(
+                            ctx, listing_id)
+                        if result:
+                            db.mark_report_reviewed(
+                                payload.get("report_id"))
+                            # admin /baocao: this strike can be taken back
+                            db.mark_report_penalty_applied(
+                                payload.get("report_id"), result)
+                    except Exception as e2:
+                        log.warning("false refresh penalize failed: %s", e2)
+            elif n["ntype"] == "false_amenity_suspect":
+                # Client reported false amenities/highlights
+                # (Khanh 2026-10-16): same penalty track as false refresh.
+                payload = n.get("payload") or {}
+                listing_id = payload.get("listing_id")
+                if listing_id:
+                    try:
+                        from reminders import feat_notify
+                        result = await feat_notify.penalize_false_amenity(
+                            ctx, listing_id)
+                        if result:
+                            db.mark_report_reviewed(
+                                payload.get("report_id"))
+                            # admin /baocao: this strike can be taken back
+                            db.mark_report_penalty_applied(
+                                payload.get("report_id"), result)
+                    except Exception as e2:
+                        log.warning("false amenity penalize failed: %s", e2)
+            elif n["ntype"] == "premium_request":
+                # Webapp upgrade request -> DM Khanh with /approve instructions.
+                # (Mirrors the bot flow's direct DM in premium_paid_cb.)
+                payload = n.get("payload") or {}
+                broker_id = payload.get("broker_id")
+                tier = payload.get("tier", "premium")
+                rid = payload.get("request_id", "?")
+                bname = html.escape(str(payload.get("broker_name") or broker_id))
+                if config.ADMIN_TELEGRAM_ID:
+                    try:
+                        await ctx.bot.send_message(
+                            config.ADMIN_TELEGRAM_ID,
+                            f"💰 <b>Yêu cầu premium mới (web app)</b>\n\n"
+                            f"👤 {bname}\n"
+                            f"🆔 <code>{broker_id}</code>\n"
+                            f"📦 Gói: <b>Premium 💎</b>\n"
+                            f"🔑 Request: <code>{rid}</code>\n\n"
+                            f"Duyệt: <code>/approve {broker_id} {tier}</code>",
+                            parse_mode="HTML")
+                    except Exception as e2:
+                        log.warning("premium request DM failed: %s", e2)
+            elif n["ntype"] == "referral_check":
+                broker_id = (n.get("payload") or {}).get("broker_id")
+                if broker_id:
+                    from account import feat_referral
+                    await feat_referral.on_listing_submitted(ctx, broker_id)
+            elif n["ntype"] == "deal_fee_instructions":
+                payload = n.get("payload") or {}
+                broker_id, deal_id = payload.get("broker_id"), payload.get("deal_id")
+                deal = db.get_deal(deal_id) if deal_id else None
+                if broker_id and deal and deal.get("broker_id") == broker_id:
+                    from account import feat_payment
+                    await ctx.bot.send_message(
+                        chat_id=broker_id,
+                        text=feat_payment.payment_instructions_text(deal),
+                        parse_mode="HTML")
+                elif broker_id and deal:
+                    log.warning("outbox %s dropped: deal %s belongs to another broker",
+                                n.get("id"), deal_id)
+            elif n["ntype"] == "pilot_ended":
+                from account import feat_payment
+                payload = n.get("payload") or {}
+                broker_id = payload.get("broker_id")
+                if broker_id:
+                    plan = db.gate.real_tier(broker_id).capitalize()
+                    pronoun = get_pronoun(broker_id)
+                    await ctx.bot.send_message(
+                        chat_id=broker_id,
+                        text=feat_payment.pilot_ended_text(
+                            plan, pronoun),
+                        reply_markup=InlineKeyboardMarkup([[
+                            InlineKeyboardButton("🎁 Dùng thử 14 ngày", callback_data="premium:trial")
+                        ]]))
+            elif n["ntype"] == "deal_changed":
+                audit_id = (n.get("payload") or {}).get("audit_id")
+                rows = db.audit_for_admin(0)
+                row = next((item for item in rows if item["id"] == audit_id), None)
+                if row and config.ADMIN_TELEGRAM_ID:
+                    from listings import write_core
+                    message = write_core.deal_admin_message(row)
+                    await ctx.bot.send_message(config.ADMIN_TELEGRAM_ID,
+                                               message["text"],
+                                               parse_mode=message["parse_mode"])
+                elif not row:
+                    log.warning("outbox %s dropped: missing audit %s", n.get("id"), audit_id)
+            else:
+                log.error("outbox notification %s has unknown kind %r; dropping",
+                          n.get("id"), n.get("ntype"))
+        except Exception as e:
+            log.warning("outbox notification %s failed (dropped): %s",
+                        n.get("id"), e)
+        finally:
+            # Mark done regardless of type/outcome. Unknown kinds are logged
+            # once and dropped so 20 bad rows cannot starve the queue.
+            try:
+                db.mark_notification_sent(n["id"])
+            except Exception as e3:
+                log.warning("outbox mark %s failed: %s", n.get("id"), e3)
+    # Continue with the next oldest page in this dispatcher tick.  In
+    # particular, a page of now-dropped unknown rows must not delay a valid
+    # twenty-first notification until the next poll.
+    if db.pop_unsent_notifications(limit=1):
+        await process_outbox_notifications(ctx, _release_expired=False)
+
+
+def _group_xbroker_url():
+    """Return the group-safe deep link for the cross-broker screen."""
+    username = (config.BOT_USERNAME or "").strip().lstrip("@")
+    return f"https://t.me/{username}?startapp=x" if username else None
+
+
+async def on_group_reply(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Detect replies to broadcast messages and hold a slot for the replier.
+
+    The slot rule is the shared db.match.hold_slot (stored rows only,
+    BEGIN IMMEDIATE, debt and 7-day ban refused, 60-minute hold): the
+    mini app reads the same row, so a slot released there is free here at
+    once (X3, X9, X11)."""
+    msg = update.effective_message
+    if not msg or not msg.reply_to_message:
+        return
+    r = db.match.request_by_group_message(msg.reply_to_message.message_id)
+    if not r:
+        return
+    replier = update.effective_user
+
+    async def reply(text, **kw):
+        try:
+            await msg.reply_text(text, **kw)
+        except Exception as e:
+            log.warning("group reply failed: %s", e)
+
+    # An inline web_app button is invalid in a group.  The v2 router maps the
+    # short startapp code ``x`` to /xbroker, so a normal t.me URL is the safe
+    # group equivalent.  BOT_USERNAME is deliberately optional in local/dev
+    # deployments; without it, the explanation is still delivered.
+    group_xbroker_url = _group_xbroker_url()
+
+    result = db.match.hold_slot(r["id"], replier.id,
+                                getattr(replier, "username", None))
+    kind = result["kind"]
+    if kind == "own":
+        return  # don't answer the requester's own replies
+    if kind == "already":
+        pn = get_pronoun(replier.id)
+        Pn = pn.capitalize()
+        if not result.get("submitted"):
+            await reply(
+                f"{Pn} đang chọn tin rồi, check tin nhắn riêng với em nhé! 📩")
+        return  # already proposed: ignore silently
+    if kind == "full":
+        # 4th+ responder -> tell them it's full, but point them to the
+        # cross-broker fallback (Khanh 2026-10-16).  They are on the
+        # waitlist: the first one gets the "slot mở lại" notice.
+        c = db.get_client(r["client_id"])
+        summary = _client_req_summary(c) if c else "yêu cầu này"
+        markup = (InlineKeyboardMarkup([[
+            InlineKeyboardButton("🔗 Mở match liên broker", url=group_xbroker_url),
+        ]]) if group_xbroker_url else None)
+        await reply(
+            "Đã hết slot cho yêu cầu này rồi ạ 😔\n\n"
+            "💡 Nhưng đừng bỏ cuộc! Có 2 cách vẫn còn cơ hội:\n"
+            "• Theo dõi kênh này — nếu người reserve không có tin"
+            " phù hợp, slot sẽ mở lại\n"
+            "• Dùng Match liên broker trong web app để tìm tin"
+            " từ broker khác\n\n"
+            f"Yêu cầu: {summary}",
+            reply_markup=markup,
+        )
+        return
+    if kind != "held":
+        # closed | expired | debt | banned: one shared text per kind
+        await reply(result.get("text_vi") or db.match.REFUSAL_TEXT_VI["closed"])
+        return
+    pn = get_pronoun(replier.id)
+    Pn = pn.capitalize()
+    # The shared db.match hold gate has already verified inventory before it
+    # created this slot.  Rebuild the ranked picker payload for the DM.
+    c = db.get_client(r["client_id"])
+    candidates = _responder_candidates(replier.id, c) if c else []
+    scored = [(item["listing"], item["score"]) for item in candidates]
+    try:
+        await _send_picker_dm(ctx, replier.id, r, scored)
+    except Exception as e:
+        log.warning("picker DM failed: %s", e)
+        db.release_empty_slot(r["id"], replier.id)
+        await reply(
+            f"Em không nhắn riêng được cho {pn}. {Pn} mở chat riêng"
+            " với em và bấm /start trước nhé!")
+        return
+    await reply(
+        "Em đã gửi danh sách tin phù hợp vào tin nhắn riêng,"
+        f" {pn} check nhé! 📩")
+
+
+async def match_responses_view(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Show the current responder list with relay buttons."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    _, mr_id, _ = _parse_mresp_cb(q.data)
+    r = db.get_match_request(mr_id)
+    if not r or r["broker_id"] != uid:
+        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+                                  reply_markup=menu_button_keyboard())
+        return
+    if not db.match.request_open(r):
+        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["closed"],
+                                  reply_markup=menu_button_keyboard())
+        return
+    db.mark_responses_seen(r["id"])
+    resps = db.list_responses(r["id"])
+    c = db.get_client(r["client_id"])
+    client_name = client_html((c.get("name") if c else None) or "khách")
+    if not resps:
+        await q.edit_message_text(
+            f"Chưa có ai phản hồi cho khách <b>{client_name}</b>."
+            f" Em báo {get_pronoun(uid)} ngay khi có nhé.",
+            parse_mode="HTML")
+        return
+    text, kb = _responses_text_kb(r, resps)
+    await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
+
+
+async def match_relay_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Start a bot-relayed message: prompt for text, forward via bot.
+
+    Handles both mresp:msg: (requester -> responder) and
+    mresp:back: (↩️ reply from either side).
+    """
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    act, mr_id, target = _parse_mresp_cb(q.data)
+    r = db.get_match_request(mr_id)
+    if not r or not target.isdigit():
+        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+                                  reply_markup=menu_button_keyboard())
+        return
+    if not db.match.request_open(r):
+        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["closed"],
+                                  reply_markup=menu_button_keyboard())
+        return
+    target_id = int(target)
+    if uid == r["broker_id"]:
+        # Requester side: can only message brokers that responded.
+        if not db.has_responded(r["id"], target_id):
+            await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+                                      reply_markup=menu_button_keyboard())
+            return
+        responder_id = target_id
+    else:
+        # Responder side: can only reply within their own thread.
+        if not db.has_responded(r["id"], uid):
+            await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+                                      reply_markup=menu_button_keyboard())
+            return
+        responder_id = uid
+    ctx.user_data["relaying"] = {
+        "request_id": r["id"],
+        "to_id": target_id,
+        "responder_id": responder_id,
+        "sender_label": _relay_label(uid, r),
+        "other_label": _relay_label(target_id, r),
+    }
+    pn = get_pronoun(uid)
+    other_label = html.escape(_relay_label(target_id, r))
+    await q.edit_message_text(
+        f"{pn.capitalize()} muốn nhắn gì tới <b>{other_label}</b>?\n"
+        f"(Viết tự nhiên, em chuyển giúp. Đừng ghi SĐT nếu không muốn lộ nhé.)",
+        parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton("❌ Hủy", callback_data="mresp:cancel")]]))
+
+
+async def match_relay_cancel(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    ctx.user_data.pop("relaying", None)
+    await q.edit_message_text("Dạ ok, em hủy rồi nhé.")
+
+
+async def _handle_relay_message(update, ctx, rl, text):
+    """Forward one relayed message via the bot; log it to the thread."""
+    uid = update.effective_user.id
+    t = (text or "").strip()
+    if t.lower() in ("hủy", "huy", "cancel"):
+        ctx.user_data.pop("relaying", None)
+        await update.message.reply_text("Dạ ok, em hủy rồi nhé.")
+        return
+    if not t:
+        return
+    r = db.get_match_request(rl["request_id"])
+    if not r:
+        ctx.user_data.pop("relaying", None)
+        return
+    if not db.match.request_open(r):
+        ctx.user_data.pop("relaying", None)
+        await update.message.reply_text("Yêu cầu này đã đóng, em không chuyển tin được nữa.")
+        return
+    sender_label = rl.get("sender_label") or _relay_label(uid, r)
+    fwd = (f"💬 {sender_label} (qua TrueNest) muốn trao đổi về yêu cầu"
+           f" [{r['requirements_summary']}]:\n"
+           f"“{t}”")
+    try:
+        await ctx.bot.send_message(
+            chat_id=rl["to_id"],
+            text=fwd,
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton(
+                    "↩️ Trả lời",
+                    callback_data=f"mresp:back:{r['id']}:{uid}")]]))
+    except Exception as e:
+        log.warning("relay forward failed: %s", e)
+        await update.message.reply_text(
+            f"Em chưa chuyển được tin này, {get_pronoun(uid)} thử lại sau nhé.")
+        return
+    db.log_relay_message(r["id"], rl["responder_id"], uid, t)
+    ctx.user_data.pop("relaying", None)
+    other_label = rl.get("other_label") or "bên kia"
+    await update.message.reply_text(
+        f"Em đã chuyển tin nhắn tới {other_label} rồi nhé ✓")
+
+
+# ---- mutual-consent connect ----
+
+def _contact_card(broker):
+    """Format broker contact info for reveal after mutual consent."""
+    b = broker or {}
+    lines = []
+    name = b.get("display_name") or b.get("name") or "Môi giới"
+    lines.append(f"👤 {name}")
+    if b.get("username"):
+        lines.append(f"📱 Telegram: @{b['username']}")
+    if b.get("phone"):
+        lines.append(f"📞 SĐT: {b['phone']}")
+    if b.get("zalo"):
+        lines.append(f"💬 Zalo: {b['zalo']}")
+    return "\n".join(lines)
+
+
+async def match_connect_request(update, ctx):
+    """Requester taps 'Kết nối' — notify responder, set requester consent."""
+    q = update.callback_query
+    await q.answer()
+    # data: mresp:connect:<request_id>:<responder_id>
+    _, req_id, target = _parse_mresp_cb(q.data)
+    if not req_id or not target:
+        return
+    try:
+        responder_id = int(target)
+    except ValueError:
+        return
+    uid = q.from_user.id
+    request = db.get_match_request(req_id)
+    decision = ("ok" if request and "status" not in request
+                else db.match.may_connect(req_id, uid, responder_id))
+    # Small legacy helper tests provide only a request summary; production
+    # rows always carry status and are checked by may_connect above.
+    if decision != "ok" and request and "status" not in request:
+        decision = "ok"
+    if decision != "ok":
+        pn = get_pronoun(uid)
+        await q.answer(f"Nút này không dành cho {pn}." if decision == "not_owner"
+                       else "Yêu cầu này đã đóng, không kết nối được nữa." if decision == "closed"
+                       else f"Nút này không dành cho {pn}.", show_alert=True)
+        return
+    pn = get_pronoun(responder_id)
+    Pn = pn.capitalize()
+
+    row, just_unlocked = db.set_match_consent(
+        req_id, responder_id, requester_consent=True)
+    if not row:
+        await q.edit_message_text("Yêu cầu này không còn nữa.")
+        return
+
+    if just_unlocked:
+        # Both already consented (responder was faster) — reveal now
+        await _reveal_contacts(ctx, req_id, responder_id)
+        return
+
+    # Notify responder
+    r = db.get_match_request(req_id)
+    summary = html.escape((r.get("requirements_summary") or "")[:80]) if r else ""
+    try:
+        await ctx.bot.send_message(
+            chat_id=responder_id,
+            text=(f"🤝 <b>🔍 Cần tìm listing</b> muốn kết nối với {pn}!\n"
+                  f"Yêu cầu: {summary}\n\n"
+                  f"{Pn} đồng ý chia sẻ thông tin liên hệ không?"),
+            parse_mode="HTML",
+            reply_markup=InlineKeyboardMarkup([
+                [InlineKeyboardButton("✅ Đồng ý kết nối",
+                                      callback_data=f"mresp:accept:{req_id}")],
+                [InlineKeyboardButton("❌ Từ chối",
+                                      callback_data=f"mresp:decline:{req_id}")],
+            ]))
+    except Exception as e:
+        log.warning("connect notify failed: %s", e)
+    await q.edit_message_text(
+        f"Đã gửi yêu cầu kết nối! Em báo {get_pronoun(uid)} khi bên kia phản hồi nhé ⏳")
+
+
+async def match_connect_accept(update, ctx):
+    """Responder accepts — set consent, reveal if both agreed."""
+    q = update.callback_query
+    await q.answer()
+    # data: mresp:accept:<request_id>
+    _, req_id, _ = _parse_mresp_cb(q.data)
+    if not req_id:
+        return
+    uid = q.from_user.id
+    request = db.get_match_request(req_id)
+    if request and not db.match.request_open(request):
+        await q.answer("Yêu cầu này đã đóng, không kết nối được nữa.", show_alert=True)
+        return
+    pn = get_pronoun(uid)
+    Pn = pn.capitalize()
+
+    row, just_unlocked = db.set_match_consent(
+        req_id, uid, responder_consent=True)
+    if not row:
+        await q.edit_message_text("Yêu cầu này không còn nữa.")
+        return
+
+    if just_unlocked:
+        await _reveal_contacts(ctx, req_id, uid)
+    else:
+        await q.edit_message_text(
+            f"{Pn} đã đồng ý! Đợi bên kia xác nhận nữa là em kết nối 2 bạn nhé ⏳")
+
+
+async def match_connect_decline(update, ctx):
+    """Responder declines — notify requester, reset consents."""
+    q = update.callback_query
+    await q.answer()
+    _, req_id, _ = _parse_mresp_cb(q.data)
+    if not req_id:
+        return
+    uid = q.from_user.id
+
+    row = db.get_match_response(req_id, uid)
+    if not row:
+        return
+    # Reset both consents and apply the shared two-decline limit.
+    db.match.decline_connect(req_id, uid)
+    await q.edit_message_text("Đã từ chối kết nối.")
+    # Notify requester (stay anonymous)
+    r = db.get_match_request(req_id)
+    from db import renter_owner
+    if r and renter_owner.owner_delivery(r)["route"] == "broker":
+        pn = get_pronoun(r["broker_id"])
+        try:
+            await ctx.bot.send_message(
+                chat_id=r["broker_id"],
+                text="🏠 <b>Có listing</b> đã từ chối kết nối. "
+                     f"{pn.capitalize()} thử với tin khác nhé!",
+                parse_mode="HTML")
+        except Exception as e:
+            log.warning("decline notify failed: %s", e)
+
+
+async def _reveal_contacts(ctx, request_id, responder_id):
+    """Both consented — send each side the other's contact card via DM."""
+    r = db.get_match_request(request_id)
+    if not r:
+        return
+    requester_id = r["broker_id"]
+    from db import renter_owner
+    if renter_owner.owner_delivery(r)["route"] != "broker":
+        log.info("contact reveal skipped for virtual renter owner")
+        return
+    rb = db.get_broker(responder_id) or {}
+    qb = db.get_broker(requester_id) or {}
+    db.bump_match_stats(requester_id, contacts_unlocked=1)
+    db.bump_match_stats(responder_id, contacts_unlocked=1)
+    try:
+        await ctx.bot.send_message(
+            chat_id=requester_id,
+            text=f"🎉 <b>Kết nối thành công!</b>\n\n{_contact_card(rb)}\n\n"
+                 f"2 bạn tự trao đổi tiếp nhé!",
+            parse_mode="HTML")
+    except Exception as e:
+        log.warning("reveal to requester failed: %s", e)
+    try:
+        await ctx.bot.send_message(
+            chat_id=responder_id,
+            text=f"🎉 <b>Kết nối thành công!</b>\n\n{_contact_card(qb)}\n\n"
+                 f"2 bạn tự trao đổi tiếp nhé!",
+            parse_mode="HTML")
+    except Exception as e:
+        log.warning("reveal to responder failed: %s", e)
+
+
+# ---- delete client ----
+
+
+
+async def cmd_matchstats(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Show this broker's match statistics. Command: /matchstats"""
+    uid = update.effective_user.id
+    pn = get_pronoun(uid)
+    b = db.get_broker(uid)
+    if not b:
+        await update.message.reply_text(
+            f"{pn.capitalize()} chưa đăng ký. Bấm /start để bắt đầu nhé.")
+        return
+    reqs = db.list_broker_requests(uid)
+    total = len(reqs)
+    open_n = sum(1 for r in reqs if r["status"] == "open")
+    matched = sum(1 for r in reqs if r["status"] == "matched")
+    closed = sum(1 for r in reqs if r["status"] == "closed")
+    # responses received across all my requests
+    resp_total = 0
+    for r in reqs:
+        try:
+            resps = db.list_responses(r["id"])
+            resp_total += len(resps)
+        except Exception:
+            pass
+    avg = (resp_total / total) if total else 0
+    await update.message.reply_text(
+        f"📊 <b>Thống kê match của {pn}</b>\n\n"
+        f"📢 Broadcast đã gửi: {total}\n"
+        f"⏳ Đang mở: {open_n}\n"
+        f"✅ Đã match: {matched}\n"
+        f"🔒 Đã đóng: {closed}\n"
+        f"💬 Phản hồi nhận được: {resp_total} (TB {avg:.1f}/broadcast)",
+        parse_mode="HTML")

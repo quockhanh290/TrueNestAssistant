@@ -13,7 +13,7 @@ from sec5_harness import LANGS, TG_CODE, U1, ZW, clean, drop, env, need, renter_
 
 def _fixed(kind, out):
     body = texts(out)
-    get = need("offtopic_text", "get")
+    get = need("moderation.offtopic_text", "get")
     return any(get(kind, lang) in body for lang in LANGS)
 
 
@@ -106,7 +106,7 @@ def test_buying_a_home_in_korean_is_off_topic(env, msg, ai_flag):
 
 
 def test_korean_rent_word_beats_buy():
-    import offtopic
+    from moderation import offtopic
     assert offtopic.classify("아파트 월세로 구하고 싶어요, 사고 싶지는 않아요, 방 2개") != "offtopic"
 
 
@@ -128,5 +128,5 @@ def test_own_phone_number_is_not_others_data(env, lang, msg):
 
 @pytest.mark.parametrize("lang,msg", OWN_NUMBER)
 def test_own_phone_number_rule_level(lang, msg):
-    import offtopic
+    from moderation import offtopic
     assert offtopic.classify(msg) != "others_data", msg

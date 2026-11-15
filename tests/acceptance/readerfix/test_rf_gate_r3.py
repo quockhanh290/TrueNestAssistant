@@ -34,7 +34,7 @@ def both(h, text):
 
 # ruling Q-A: the bot bedrooms answer goes through feat_listings._validate_edit
 def test_ruling_qa_bot_bedrooms_answer_ko_phai_studio_is_not_0():
-    import feat_listings
+    from listings import feat_listings
     assert feat_listings._validate_edit("bedrooms", "studio")[0] == 0.0
     assert feat_listings._validate_edit("bedrooms", "2PN")[0] == 2.0
     for text in ("ko phải studio", "không phải studio", "not a studio"):

@@ -1,7 +1,7 @@
 import datetime as dt
 from zoneinfo import ZoneInfo
 
-import client_request
+from broker_clients import client_request
 
 
 def test_move_in_phrases_are_iso_and_use_vietnam_date(monkeypatch):

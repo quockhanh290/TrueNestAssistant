@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import db
 from db import remindlog, vntime
 import bot
-import feat_reminders
-from feat_reminders import ReminderSender, in_quiet_hours, off_button
+from reminders import feat_reminders
+from reminders.feat_reminders import ReminderSender, in_quiet_hours, off_button
 from telegram.error import Forbidden
 from telegram.ext import Application
 from reminder_helpers import FakeBot, create_broker, create_viewing, make_now
@@ -181,8 +181,8 @@ def test_active_brokers_include_viewing_change_and_exclude_idle(tmp_path):
 
 
 def test_no_hardcoded_host_clock_in_reminder_files():
-    files = ["feat_reminders.py", "feat_remind_viewings.py", "feat_remind_digests.py",
-             "feat_remind_backlog.py", "db/remindlog.py"]
+    files = ["reminders/feat_reminders.py", "reminders/feat_remind_viewings.py", "reminders/feat_remind_digests.py",
+             "reminders/feat_remind_backlog.py", "db/remindlog.py"]
     assert files
     for name in files:
         tree = ast.parse(open(name, encoding="utf-8").read(), filename=name)

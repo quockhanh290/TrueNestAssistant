@@ -146,7 +146,7 @@ def test_due_stops_after_seven_days_from_the_viewing(app, rw):
 
 def test_due_is_false_once_the_profile_is_deleted(app, rw):
     s = web_done(app, rw)
-    _, status = prod("renter_profile").delete(RENTER_TG)
+    _, status = prod("renter.renter_profile").delete(RENTER_TG)
     assert status == 200
     assert due(rw, s.viewing_id) is False, "spec 1.5: no question after the profile is deleted"
 

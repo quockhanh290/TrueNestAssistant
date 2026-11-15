@@ -29,7 +29,7 @@ sys.path.insert(0, str(_DUPFIX))
 sys.path.insert(0, str(_HERE.parents[2]))
 
 import db  # noqa: E402
-import review_queue  # noqa: E402
+from intake import review_queue  # noqa: E402
 from db import listing_dupupdate  # noqa: E402
 from dupfix_common import BROKER, fresh_db  # noqa: E402
 

@@ -259,7 +259,7 @@ def test_q6_same_rule_as_cb3_mini_app(h, hour, minute):
     renter_schedule._valid_slots (renter_schedule.py:32) is the CB3 mini app authority (POST
     /api/renter/schedule). 05:30 and 14:30 straddle a band (some hours of it free, its start not).
     """
-    import renter_schedule
+    from renter import renter_schedule
     now = set_vn_clock(h, 2026, 11, 10, hour, minute)
     lid = listing("Azura")
     token = share_page([lid])

@@ -11,8 +11,8 @@ import pytest
 
 import pf2_common as c
 import db
-import listing_photos
-import photo_rules
+from media import listing_photos
+from media import photo_rules
 
 
 @pytest.fixture
@@ -31,7 +31,7 @@ def _delete_web(web, lid, entry_ids, uid=c.BROKER):
 
 def _delete_bot(lid, numbers, uid=c.BROKER):
     """numbers are what the broker types: 1-based (feat_listings.py:700-710)."""
-    import feat_listings
+    from listings import feat_listings
     shown = [e["id"] for e in c.entries(lid) if listing_photos.telegram_media(e)]   # feat_listings.py:739
     mask, sig = photo_rules.delete_choice_token(shown, numbers)                       # feat_listings.py:710
     q = c.tap(feat_listings.photo_delete_confirm_cb, uid, f"photos:del:{lid}:{mask}:{sig}")

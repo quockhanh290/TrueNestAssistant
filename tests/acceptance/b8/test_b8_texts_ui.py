@@ -19,14 +19,14 @@ VI_WORD = {"on_time": "giờ", "as_described": "mô tả", "helpful": "nhiệt t
 
 
 def _text(kind, lang, **slots):
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     assert kind in rt._TEXT[lang], f"renter_text {lang} has no {kind}"
     return rt.get(kind, lang, **slots)
 
 
 @pytest.mark.parametrize("lang", ["en", "vi", "ru", "zh", "ko"])
 def test_every_review_key_exists_in_every_language(lang):
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     missing = [k for k in KEYS if k not in rt._TEXT[lang] or not str(rt._TEXT[lang][k]).strip()]
     assert not missing, f"{lang} misses {missing}"
 

@@ -3,8 +3,8 @@ import json
 import sqlite3
 
 import db
-import photos
-from listing_photos import add_entry
+from media import photos
+from media.listing_photos import add_entry
 from scripts import backfill_phash, backfill_photos, backfill_thumbs
 
 

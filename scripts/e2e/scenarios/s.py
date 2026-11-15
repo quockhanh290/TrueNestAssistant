@@ -5,12 +5,14 @@ local web server, and has its own assertions.  Helpers only BUILD state or CALL
 an entry point.  Plan expectations the product does not meet are collected as
 "THIẾU SẢN PHẨM: ..." after every real check passed.
 """
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
 import contextlib
 import re
 import sqlite3
 from pathlib import Path
 
-import config
+from core import config
 import db
 from scripts.e2e.scenario_support import (button_labels, check, counters, message_texts,
                                            pub, result, run_server, stop_server,
@@ -262,7 +264,7 @@ def S8(sim):
     lid = body["id"]
     check(lid in match_ids(uid, k1) and lid in match_ids(uid, k2), "S8 căn mới khớp K1 và K2", "không khớp cả hai")
     new_notes = [t for t in notices()[len(before_notes):] if "match" in t.casefold()]
-    import feat_match
+    from broker_clients import feat_match
     sim.bot.run(feat_match.process_outbox_notifications(sim.bot.ctx(uid)))
     told = [t for t in message_texts(sim, n) if "Khách Thử 01" in t and "Khách Thử 02" in t]
     gap(gaps, len(new_notes) == 1 and len(told) == 1, "S8 một tin gom 2 khách",
@@ -314,7 +316,7 @@ def S10(sim):
     gap(gaps, all(i["title"] for i in nameless), "S10 căn thiếu tên tòa vẫn có tên hiển thị", f"title rỗng: {[i['title'] for i in nameless]}")
     pair = [i for i in options["items"] if i["id"] in groups["submitted"][:3]]
     gap(gaps, all("toà" in str(i).casefold() or "tòa" in str(i).casefold() for i in pair), "S10 gợi ý cùng toà", "payload không có gợi ý 'cùng toà'")
-    import feat_viewings
+    from broker_clients import feat_viewings
     picker = [l["id"] for l in feat_viewings._picker_candidates(uid, {"client_id": k1})][:3]
     gap(gaps, len(picker) == 3 and picker == [i for i in ids if i in picker], "S10 thứ tự chọn lịch = thứ tự chọn gửi",
         f"bộ chọn căn đặt lịch cho khách trả {len(picker)} căn theo thứ tự riêng, khác thứ tự chọn gửi")

@@ -1,6 +1,8 @@
 """Build the isolated RID load/device-trial database."""
 
 from __future__ import annotations
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
 
 import argparse
 import hashlib
@@ -151,10 +153,10 @@ def main(argv: list[str] | None = None) -> int:
 
     import db
     from db import listing_rules, migrate
-    import listing_ai
-    import parser as listing_parser
-    import write_core
-    from utils import content_hash_for_listing
+    from ai import listing_ai
+    from intake import parser as listing_parser
+    from listings import write_core
+    from core.utils import content_hash_for_listing
 
     estimated = args.limit * ESTIMATED_COST_PER_POST
     if estimated > MAX_COST_USD:

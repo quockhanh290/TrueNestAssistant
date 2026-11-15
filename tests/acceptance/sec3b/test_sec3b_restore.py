@@ -16,11 +16,11 @@ def _rows(uid, mg, n):
 
 
 def _setup(monkeypatch, tmp_path, *, fail_uid=None):
-    ai_budget = need("ai_budget")
+    ai_budget = need("ai.ai_budget")
     for name in ("acting_as", "current_actor"):
         if not hasattr(ai_budget, name):
-            need("ai_budget", name)
-    import feat_intake
+            need("ai.ai_budget", name)
+    from intake import feat_intake
     h = bot_world(monkeypatch, tmp_path)
     h.broker(A, "anh")
     h.broker(B, "chị")

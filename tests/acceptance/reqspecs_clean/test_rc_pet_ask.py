@@ -11,7 +11,7 @@ Owner answer Q2 (23/10): these phrases read ask. Precedents in the code:
 """
 import pytest
 
-import parser
+from intake import parser
 
 PAIRS = [
     ("thú cưng hỏi chủ nhà", "ask", "hỏi chủ nhà", None),

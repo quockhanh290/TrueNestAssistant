@@ -37,7 +37,7 @@ import os
 
 import pytest
 
-import locations
+from geo import locations
 from en2_harness import OWNER, Harness, row_areas
 
 
@@ -145,7 +145,7 @@ def test_every_sourced_landmark_lands_on_catalog_units(h):
     either one old district with a catalog ward (or none), or (owner Q1,
     23/10) two or more old districts with no district and no ward
     (measured: the "fpt" entry names Hòa Hải, which is not a catalog unit)."""
-    path = os.path.join(os.path.dirname(locations.__file__), "data", "client_landmarks.json")
+    path = os.path.join(os.path.dirname(os.path.dirname(locations.__file__)), "data", "client_landmarks.json")
     keys = sorted(json.load(open(path, encoding="utf-8")))
     assert len(keys) >= 10, keys
     units = {u if isinstance(u, str) else u.get("name")

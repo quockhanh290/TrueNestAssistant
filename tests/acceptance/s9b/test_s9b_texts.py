@@ -41,13 +41,13 @@ NO_WORDS = {"en": ("broker", "agent", "price", "$"), "vi": ("môi giới", "giá
 
 
 def _get(kind, lang):
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     assert kind in rt.KINDS, f"renter_text kind {kind} missing"
     return rt.get(kind, lang, home=HOME) if kind in ASKS else rt.get(kind, lang)
 
 
 def test_every_key_is_a_renter_text_kind_in_all_languages():
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     missing = [k for k in KEYS if k not in rt.KINDS]
     assert not missing, f"missing renter_text kinds {missing}"
     for lang in LANGS:

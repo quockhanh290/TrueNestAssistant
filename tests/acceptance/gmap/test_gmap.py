@@ -14,6 +14,7 @@ Interface the lane must provide (fixed here so the tests can name it):
 
 Meaning, not exact sentences (G10).  Browser checks: 390x844 Chromium, Google image requests answered locally.
 """
+import _layout  # reorg: topic dirs on sys.path
 import base64
 import hashlib
 import hmac
@@ -30,7 +31,7 @@ import pytest
 
 def _root():
     for p in pathlib.Path(__file__).resolve().parents:
-        if (p / "bot.py").exists() and (p / "locations.py").exists():
+        if (p / "bot.py").exists() and (p / "geo/locations.py").exists():
             return p
     raise RuntimeError("repo root not found")
 
@@ -124,7 +125,7 @@ def target(level):
 # ============================================================ A. the signed URL (pure)
 @pytest.mark.parametrize("level", ["building", "street", "ward"])
 def test_a1_url_has_zoom_size_region_and_language(keys, level):
-    mg = need("map_google")
+    mg = need("geo.map_google")
     url = mg.static_url(target(level), lang="vi")
     assert url and url.startswith(STATIC), url
     assert q1(url, "center") == "16.055,108.242"
@@ -137,7 +138,7 @@ def test_a1_url_has_zoom_size_region_and_language(keys, level):
 
 
 def test_a2_signature_verifies_with_the_secret_and_the_secret_never_leaves(keys):
-    mg = need("map_google")
+    mg = need("geo.map_google")
     for dark in (False, True):
         url = mg.static_url(target("street"), lang="vi", dark=dark)
         assert "&signature=" in url and url.rindex("&signature=") > url.index("?")
@@ -153,7 +154,7 @@ def test_a2_signature_verifies_with_the_secret_and_the_secret_never_leaves(keys)
 
 @pytest.mark.parametrize("level", ["building", "street", "ward"])
 def test_a3_ring_is_a_filled_path_circle_of_radius_m(keys, level):
-    mg = need("map_google")
+    mg = need("geo.map_google")
     url = mg.static_url(target(level), lang="vi")
     path = q1(url, "path")
     assert "fillcolor:" in path and "enc:" in path, path
@@ -168,7 +169,7 @@ def test_a3_ring_is_a_filled_path_circle_of_radius_m(keys, level):
 
 
 def test_a4_noisy_icons_off_and_dark_is_its_own_style(keys):
-    mg = need("map_google")
+    mg = need("geo.map_google")
     light = mg.static_url(target("street"), lang="vi")
     darkurl = mg.static_url(target("street"), lang="vi", dark=True)
     styles = [v for k, v in qs(light) if k == "style"]
@@ -181,7 +182,7 @@ def test_a4_noisy_icons_off_and_dark_is_its_own_style(keys):
 
 @pytest.mark.parametrize("missing", ["GOOGLE_MAPS_KEY", "GOOGLE_MAPS_SIGNING_SECRET"])
 def test_a5_missing_key_or_secret_gives_no_url(keys, monkeypatch, missing):
-    mg = need("map_google")
+    mg = need("geo.map_google")
     monkeypatch.delenv(missing)
     assert mg.static_url(target("street"), lang="vi") is None
     monkeypatch.setenv(missing, "")
@@ -189,7 +190,7 @@ def test_a5_missing_key_or_secret_gives_no_url(keys, monkeypatch, missing):
 
 
 def test_a6_map_google_never_downloads():
-    p = ROOT / "map_google.py"
+    p = ROOT / "geo/map_google.py"
     assert p.exists(), "map_google.py does not exist on main yet"
     src = p.read_text(encoding="utf-8")
     assert not re.search(r"^\s*(import|from)\s+(requests|httpx|aiohttp|urllib\.request|http\.client|telegram|webapp)",
@@ -198,7 +199,7 @@ def test_a6_map_google_never_downloads():
 
 # ============================================================ B. payloads and the detail API
 def test_b1_broker_payload_and_api(h, keys):
-    ms = need("map_service")
+    ms = need("geo.map_service")
     me = h.broker(9801)
     lid = listing(me)
     p = ms.broker_map_payload(db.get_listing(lid))
@@ -215,7 +216,7 @@ def test_b1_broker_payload_and_api(h, keys):
 
 
 def test_b2_stored_osm_map_is_ignored(h, keys):
-    ms = need("map_service")
+    ms = need("geo.map_service")
     me = h.broker(9802)
     lid = listing(me)
     parsed = dict(db.get_listing(lid)["parsed"])
@@ -227,7 +228,7 @@ def test_b2_stored_osm_map_is_ignored(h, keys):
 
 
 def test_b3_without_keys_no_card_no_error_and_hint_unchanged(h, monkeypatch):
-    ms = need("map_service")
+    ms = need("geo.map_service")
     monkeypatch.delenv("GOOGLE_MAPS_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_MAPS_SIGNING_SECRET", raising=False)
     me = h.broker(9803)
@@ -262,7 +263,7 @@ def test_b5_map_is_not_a_photo_and_changes_no_score(h, keys, monkeypatch):
 
 
 def test_b6_public_payload_follows_the_page_language(h, keys):
-    ms = need("map_service")
+    ms = need("geo.map_service")
     me = h.broker(9806)
     row = db.get_listing(listing(me))
     labels = set()
@@ -279,7 +280,7 @@ def test_b6_public_payload_follows_the_page_language(h, keys):
 # ============================================================ C. /s/ public page
 def _page(owner, lid, lang="vi", monkeypatch=None):
     import share
-    import translate
+    from ai import translate
     if monkeypatch:
         monkeypatch.setattr(translate, "schedule_listing_translation", lambda *a, **k: None)
     token = db.create_share_page(owner, [lid], lang=lang)
@@ -289,7 +290,7 @@ def _page(owner, lid, lang="vi", monkeypatch=None):
 
 
 def test_c1_public_page_uses_google_with_a_dark_source_and_no_osm(h, keys, monkeypatch):
-    ms = need("map_service")
+    ms = need("geo.map_service")
     me = h.broker(9807)
     lid = listing(me)
     html = _page(me, lid, "en", monkeypatch)
@@ -315,7 +316,7 @@ def test_c2_public_page_without_keys_has_no_map_block(h, monkeypatch):
 
 # ============================================================ D. no OSM left, no jobs, Q7 still holds
 def _runtime_files():
-    for f in ROOT.glob("*.py"):
+    for f in _layout.root_py(ROOT, "*.py"):
         yield f
     for pat in ("webapp/**/*.py", "webapp/static/**/*.js", "webapp/static/**/*.css", "webapp/static/**/*.html"):
         yield from ROOT.glob(pat)
@@ -336,14 +337,14 @@ def test_d2_no_map_jobs_are_registered():
 
 
 def test_d3_google_static_url_built_only_in_map_google():
-    hits = [str(f.relative_to(ROOT)) for f in _runtime_files()
+    hits = [f.relative_to(ROOT).as_posix() for f in _runtime_files()
             if "maps.googleapis.com" in f.read_text(encoding="utf-8", errors="ignore")]
-    assert hits == ["map_google.py"], hits
+    assert hits == ["geo/map_google.py"], hits
 
 
 def test_d4_q7_the_bot_never_sends_a_map():
     own = {"map_geo.py", "map_service.py", "map_google.py"}
-    for f in sorted(ROOT.glob("*.py")):
+    for f in sorted(_layout.root_py(ROOT, "*.py")):
         if f.name in own or f.name.startswith("test"):
             continue
         src = f.read_text(encoding="utf-8", errors="ignore")
@@ -414,7 +415,7 @@ _CARD_JS = """() => {
 
 
 def _expected(lid):
-    return need("map_service").broker_map_payload(db.get_listing(lid))
+    return need("geo.map_service").broker_map_payload(db.get_listing(lid))
 
 
 def test_e1_light_card_is_google_2_to_1_with_nothing_over_the_bottom_corners(card):

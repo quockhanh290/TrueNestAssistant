@@ -8,7 +8,7 @@ only "fee" and "extra fee"). Synthetic phrases only; 0 of the 9,960 RentInDanang
 """
 import pytest
 
-import parser
+from intake import parser
 
 
 def _pet(text):

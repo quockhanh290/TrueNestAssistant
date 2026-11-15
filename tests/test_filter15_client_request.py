@@ -17,10 +17,10 @@ sys.path.insert(0, str(ROOT))
 def _load():
     path = os.environ.get("F15_IMPL")
     if not path:
-        import client_request
+        from broker_clients import client_request
         return client_request
     module = types.ModuleType("client_request_under_test")
-    module.__file__ = str(ROOT / "client_request.py")  # data files sit next to the real module
+    module.__file__ = str(ROOT / "broker_clients/client_request.py")  # data files sit next to the real module
     exec(compile(Path(path).read_text(encoding="utf-8"), path, "exec"), module.__dict__)
     return module
 

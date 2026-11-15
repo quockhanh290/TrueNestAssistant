@@ -35,7 +35,7 @@ os.environ.setdefault("BOT_DB_PATH", os.path.join(tempfile.mkdtemp(prefix="redes
 
 def _root():
     for p in pathlib.Path(__file__).resolve().parents:
-        if (p / "bot.py").exists() and (p / "locations.py").exists():
+        if (p / "bot.py").exists() and (p / "geo/locations.py").exists():
             return p
     raise RuntimeError("repo root not found")
 
@@ -507,7 +507,7 @@ def test_bot_open_clients_read_the_domain_functions_by_module(h, monkeypatch):
 
 def test_bot_clients_menu_opens_the_open_clients_list(h):
     """<= 2 taps: the bot 'Quản lý khách' menu has a button to the open-clients list."""
-    import feat_menu
+    from account import feat_menu
     kb = [(b.text, b.callback_data or "") for row in feat_menu.clients_menu_keyboard().inline_keyboard for b in row]
     assert any(d == "openclients:0" for _t, d in kb), kb
     assert len(kb) <= BOT_BUTTON_LIMIT, kb

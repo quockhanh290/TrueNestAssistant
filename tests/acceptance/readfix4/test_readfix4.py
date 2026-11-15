@@ -37,7 +37,7 @@ for sub in ("rentedmsg", "intake2"):
 import test_rentedmsg as rm  # noqa: E402  (FWDFIX/INTAKE2 harness: repo paths + temp DB first)
 from test_intake2 import IntakeCase  # noqa: E402
 
-listing_parser = __import__("parser")
+listing_parser = __import__("intake.parser", fromlist=["x"])
 db = rm.db
 
 # ======================================================================================
@@ -261,7 +261,7 @@ def test_guard_corpus_correct_floors_never_move(chunk):
 # 3. 二房东 / 二房東 — sublandlord, not 2 bedrooms (fixed by SEC5 8aba418; guards only)
 # ======================================================================================
 def _beds(text):
-    import listing_ai
+    from ai import listing_ai
     return listing_ai._bedrooms_in(listing_ai.evidence_text(text))
 
 

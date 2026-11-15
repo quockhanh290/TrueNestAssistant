@@ -4,9 +4,9 @@ import asyncio
 
 import pytest
 
-import config
+from core import config
 import db
-import feat_match
+from broker_clients import feat_match
 from db.match import create_match_request
 
 INVITE = "reply tin này"

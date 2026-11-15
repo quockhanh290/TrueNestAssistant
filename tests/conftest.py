@@ -4,6 +4,8 @@ This module is imported by pytest before test collection.  Keep the database
 selection here so no test module can import ``config`` with its production
 default database path.
 """
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
 import datetime as dt
 import os
 import shutil
@@ -75,7 +77,7 @@ def _unsafe_db_path(path):
 
 
 def _abort_if_unsafe_config_path(stage):
-    import config
+    from core import config
 
     if _unsafe_db_path(config.DB_PATH):
         pytest.exit(
@@ -87,7 +89,7 @@ def _abort_if_unsafe_config_path(stage):
 
 
 def _testfast_target_path(path):
-    import config
+    from core import config
 
     return os.fspath(config.DB_PATH if path is None else path)
 
@@ -149,7 +151,7 @@ def _no_connection_pool_leak():
     from db import core
     if core._POOL_ON:
         core.enable_connection_pool(False)
-    import parser as listing_parser
+    from intake import parser as listing_parser
     if listing_parser._PARSE_CACHE_ON:
         listing_parser.enable_parse_cache(False)
 
@@ -163,11 +165,11 @@ def _photo_fetch_cache_isolation():
     same file_id on the same xdist worker got a .png key instead of .jpg.
     """
     import sys
-    cache = getattr(sys.modules.get("photos"), "_fetch_cache", None)
+    cache = getattr(sys.modules.get("media.photos"), "_fetch_cache", None)
     if cache is not None:
         cache.clear()
     yield
-    cache = getattr(sys.modules.get("photos"), "_fetch_cache", None)
+    cache = getattr(sys.modules.get("media.photos"), "_fetch_cache", None)
     if cache is not None:
         cache.clear()
 
@@ -255,7 +257,7 @@ def pytest_sessionstart(session):
     original_connect = core.connect
 
     def guarded_connect(path=None):
-        import config
+        from core import config
 
         candidate = config.DB_PATH if path is None else path
         if _realpath(candidate) == _realpath(_REAL_DB):
@@ -278,7 +280,7 @@ def pytest_sessionstart(session):
 def pytest_collection_finish(session):
     """Catch any collection-time import that replaced config.DB_PATH."""
     install_collected_browser_wait_timeouts()
-    import config
+    from core import config
 
     if _LISTING_AI_ORIGINAL is None:
         os.environ.pop("LISTING_AI", None)

@@ -53,7 +53,7 @@ def _cooldown(rw, uid):
 # ---- owner decision 1: the title -------------------------------------------------------------------------------
 
 def test_a_building_in_the_catalogue_is_shown_by_its_catalogue_name(app, rw):
-    entry = prod("buildings").find_building("Monarchy")
+    entry = prod("geo.buildings").find_building("Monarchy")
     assert entry, "control: the catalogue knows Monarchy"
     rid, _ = _one(rw, "Monarchy")
     page = page_of(app, rid)
@@ -62,7 +62,7 @@ def test_a_building_in_the_catalogue_is_shown_by_its_catalogue_name(app, rw):
 
 @pytest.mark.parametrize("name", ["A1502", "B12", "Sơn Thuỷ Không Có Trong Danh Mục"])
 def test_a_name_outside_the_catalogue_is_never_printed(app, rw, name):
-    assert not prod("buildings").find_building(name), "control: not a catalogue building"
+    assert not prod("geo.buildings").find_building(name), "control: not a catalogue building"
     rid, _ = _one(rw, name)
     raw, page = _everything(app, rid)
     assert name not in raw and name.lower() not in raw.lower()
@@ -72,11 +72,11 @@ def test_a_name_outside_the_catalogue_is_never_printed(app, rw, name):
 
 def test_junk_next_to_a_catalogue_name_is_dropped(app, rw):
     """find_building matches inside a longer text, so the raw text must never be echoed."""
-    assert prod("buildings").find_building("Monarchy A1502")
+    assert prod("geo.buildings").find_building("Monarchy A1502")
     rid, _ = _one(rw, "Monarchy A1502")
     raw, page = _everything(app, rid)
     assert "A1502" not in raw
-    assert page["homes"][0]["title"] == prod("buildings").find_building("Monarchy")["name"]
+    assert page["homes"][0]["title"] == prod("geo.buildings").find_building("Monarchy")["name"]
 
 
 @pytest.mark.parametrize("empty", [None, "", "   "])
@@ -302,7 +302,7 @@ def test_unknown_codes_of_furnishing_pets_and_direction_are_dropped(app, rw):
 def test_texts_of_the_page_are_the_screen_kinds_and_keep_the_number_slot(app, rw):
     rid, _, _ = rw.scene()
     texts = page_of(app, rid)["texts"]
-    kinds = tuple(need("renter_text", "OFFER_KINDS")) + tuple(need("renter_text", "SCHEDULE_KINDS"))
+    kinds = tuple(need("renter.renter_text", "OFFER_KINDS")) + tuple(need("renter.renter_text", "SCHEDULE_KINDS"))
     assert set(texts) <= set(kinds) and "{n}" in texts["btn_schedule_n"]
     for absent in ("offer_row_negotiate", "offer_cheaper", "offer_cheaper_short"):
         assert absent not in texts, "no value anywhere: the sentence group is not sent"
@@ -310,8 +310,8 @@ def test_texts_of_the_page_are_the_screen_kinds_and_keep_the_number_slot(app, rw
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_each_slot_of_the_new_kinds_carries_its_value(lang):
-    text = prod("renter_text")
-    need("renter_text", "OFFER_KINDS")
+    text = prod("renter.renter_text")
+    need("renter.renter_text", "OFFER_KINDS")
     assert "ZQ7" in text.get("btn_unselect", lang, name="ZQ7")
     rooms = text.get("offer_rooms", lang, beds="71", baths="93")
     assert "71" in rooms and "93" in rooms
@@ -324,7 +324,7 @@ def test_each_slot_of_the_new_kinds_carries_its_value(lang):
 
 @pytest.mark.parametrize("which", ["open", "saved"])
 def test_the_offers_button_is_alone_on_its_row(rw, which):
-    feat = prod("feat_renter")
+    feat = prod("renter.feat_renter")
     rid = rw.request(bridge=False)
     markup = feat._open_view(rw.rr(rid), "vi", mine=True)[1] if which == "open" else feat._saved_view(rid, "vi")[1]
     rows = [r for r in markup.inline_keyboard
@@ -389,7 +389,7 @@ def test_the_old_read_functions_are_byte_for_byte_the_same_as_the_base():
 def _fragments(kind, lang, **slots):
     """The fixed words of a text around a slot."""
     marker = "\x00"
-    value = prod("renter_text").get(kind, lang, **{k: marker for k in slots})
+    value = prod("renter.renter_text").get(kind, lang, **{k: marker for k in slots})
     return [p.strip() for p in value.split(marker) if len(p.strip()) >= 2]
 
 
@@ -421,7 +421,7 @@ def test_the_table_has_a_row_for_each_criterion(app, rw, phone):
     table = p.text("[data-compare-table]")
     for kind in ("offer_row_price", "offer_row_fit", "offer_row_size", "offer_row_rooms",
                  "offer_row_deposit", "offer_row_furnishing", "offer_row_pets", "offer_row_available"):
-        assert prod("renter_text").get(kind, "vi") in table, kind
+        assert prod("renter.renter_text").get(kind, "vi") in table, kind
     for home in page["homes"]:
         assert home["area_label"] in table and home["broker_name"] in table, home["key"]
     assert p.count("[data-row-label]") >= 8
@@ -444,7 +444,7 @@ def test_the_sheet_names_the_broker_in_unselect_and_shows_the_cheaper_line(app, 
     rid, _, _ = rw.scene()
     page = page_of(app, rid)
     home = key_for(page, 11_000_000)
-    monkeypatch.setattr(prod("renter_offers"), "cheaper_by_vnd",
+    monkeypatch.setattr(prod("renter.renter_offers"), "cheaper_by_vnd",
                         lambda listing, *a, **k: 500_000 if (listing.get("parsed") or {}).get("price_vnd") == 11_000_000
                         else None)
     p = phone()
@@ -464,6 +464,6 @@ def test_the_first_screen_shows_who_proposed_and_the_first_price(app, rw, phone)
     p.open(rid)
     p.wait("[data-broker]")
     block = p.page.locator("[data-broker]").first
-    assert prod("renter_text").money(11, "vi", short=True) in block.inner_text() and NAMES[L] in block.inner_text()
+    assert prod("renter.renter_text").money(11, "vi", short=True) in block.inner_text() and NAMES[L] in block.inner_text()
     first_home = block.locator("[data-home]").first
     assert first_home.evaluate("el => el.getBoundingClientRect().bottom") <= 844

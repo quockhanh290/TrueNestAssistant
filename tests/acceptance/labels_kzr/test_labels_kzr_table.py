@@ -15,7 +15,7 @@ data is what is checked.
 import pytest
 
 import db.send_message as send_message
-import post_template
+from listings import post_template
 from kzr_harness import KZR, SAME_AS_EN_ALLOWED, codes_file
 
 

@@ -4,11 +4,11 @@ import os
 
 import pytest
 
-import config
+from core import config
 import db
-import feat_deals
-import feat_match
-import write_core
+from broker_clients import feat_deals
+from broker_clients import feat_match
+from listings import write_core
 from parity_helpers import web_call
 
 

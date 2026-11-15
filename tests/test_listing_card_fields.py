@@ -9,15 +9,15 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import config
+from core import config
 import db
 import db.listing_rules as rules
 import db.today as today
-import feat_listings
-import feat_intake
+from listings import feat_listings
+from intake import feat_intake
 import webapp.api as webapi
-from amenities import AMENITY_LABELS
-from listing_codes import availability
+from listings.amenities import AMENITY_LABELS
+from listings.listing_codes import availability
 from parity_helpers import web_call
 
 

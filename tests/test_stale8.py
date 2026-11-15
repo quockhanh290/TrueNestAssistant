@@ -7,9 +7,9 @@ from types import SimpleNamespace
 import pytest
 
 import bot
-import config
+from core import config
 import db
-import feat_stale
+from listings import feat_stale
 
 
 class Query:

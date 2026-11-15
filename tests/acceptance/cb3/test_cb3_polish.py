@@ -115,7 +115,7 @@ def broker_pick(app, rw, phone, **kw):
 def test_the_cannot_choose_legend_has_a_visible_box(app, rw, phone, scheme):
     _, p = broker_pick(app, rw, phone)
     p.page.evaluate("s => document.documentElement.setAttribute('data-scheme', s)", scheme)
-    word = prod("renter_text").get("pick_legend_busy", "vi")
+    word = prod("renter.renter_text").get("pick_legend_busy", "vi")
     swatch = p.page.locator(".schedule-legend span", has_text=word).first.locator(":scope > *").first
     box = swatch.bounding_box()
     assert box and box["width"] > 4 and box["height"] > 4, box

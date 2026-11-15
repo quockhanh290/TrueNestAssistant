@@ -47,12 +47,12 @@ REAL_OFFTOPIC = [
 
 @pytest.mark.parametrize("text", WORK)
 def test_work_message_is_not_offtopic(text):
-    assert need("broker_offtopic", "is_offtopic")(text) is False, text
+    assert need("moderation.broker_offtopic", "is_offtopic")(text) is False, text
 
 
 @pytest.mark.parametrize("text", REAL_OFFTOPIC)
 def test_real_offtopic_still_is(text):
-    assert need("broker_offtopic", "is_offtopic")(text) is True, text
+    assert need("moderation.broker_offtopic", "is_offtopic")(text) is True, text
 
 
 @pytest.mark.parametrize("text", WORK)

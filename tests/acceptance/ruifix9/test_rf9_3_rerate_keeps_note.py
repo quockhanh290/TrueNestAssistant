@@ -19,7 +19,7 @@ def _rows(rw, rid):
 
 def _with_note(app, rw):
     """Verdict 'liked', then the bot note flow saves NOTE. Returns (world, renter, note button data, home key)."""
-    import renter_text
+    from renter import renter_text
     s = booked_two(app, rw)
     sess = Session(app, rw, s)
     sess.open_ask()
@@ -60,7 +60,7 @@ def test_3c_web_rerate_without_note_field_keeps_the_note(app, rw):
 
 
 def test_3d_shared_record_none_and_blank_keep_the_note(app, rw):
-    import renter_debrief
+    from renter import renter_debrief
     from db import vntime
     s, _r, _parts, home = _with_note(app, rw)
     for note in (None, "", "   "):

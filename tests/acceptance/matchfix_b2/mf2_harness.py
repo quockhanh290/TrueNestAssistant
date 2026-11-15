@@ -24,7 +24,7 @@ import unicodedata
 from pathlib import Path
 
 import bot
-import config
+from core import config
 import db
 import db.matching as matching
 from parity_helpers import web_call
@@ -201,8 +201,8 @@ class Harness:
         monkeypatch.setenv("BOT_DB_PATH", path)
         self.db_path = path
         db.init_db()
-        import feat_clients
-        import utils
+        from broker_clients import feat_clients
+        from core import utils
         for mod in (utils, bot, feat_clients):
             for name in ("maybe_send_hint_to_chat", "maybe_send_hint"):
                 if hasattr(mod, name):
@@ -215,7 +215,7 @@ class Harness:
         db.get_or_create_broker(uid, f"user{uid}", f"User {uid}")
         db.update_broker(uid, pronoun="anh")
         db.set_tier(uid, tier)
-        import hints as _hints
+        from core import hints as _hints
         for key in _hints.HINTS:
             db.mark_hint_seen(uid, key)
         return uid

@@ -137,7 +137,7 @@ def test_bottom_button_after_reload_into_a_step_has_no_script_error(app, rw, pho
 def test_closed_request_ends_after_t2_because_the_server_says_so(app, rw, phone):
     """deposit -> T2 normally leads to T3; with the request already closed the shared next_step says end. A screen that
     draws its own "deposit -> T2 -> T3" rule shows T3 here."""
-    import renter_rules
+    from renter import renter_rules
     s, p = _web_to_t2(app, rw, phone)
     renter_rules.close_request_for(RENTER_TG, s.rid, rw.clock.t)
     assert rw.q("SELECT status FROM renter_requests WHERE id=?", s.rid)[0]["status"] in ("closed", "expired"), \

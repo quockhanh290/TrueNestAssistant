@@ -27,9 +27,9 @@ sys.path.insert(0, str(ROOT / "tests" / "acceptance" / "canxem"))
 
 import db  # noqa: E402
 import db.listings  # noqa: E402
-import feat_intake  # noqa: E402
-import listing_photos  # noqa: E402
-import write_core  # noqa: E402
+from intake import feat_intake  # noqa: E402
+from media import listing_photos  # noqa: E402
+from listings import write_core  # noqa: E402
 from cx_harness import FULL_PARSED, OWNER, Harness  # noqa: E402
 
 H_A, H_B, H_C, H_D = "0f0f0f0f0f0f0f0f", "00ff00ff00ff00ff", "ffffffffffffffff", "f0f0f0f0f0f0f0f0"
@@ -153,9 +153,9 @@ def test_hashes_arriving_after_save_ask_exactly_once_and_durably(h):
 def test_draft_hash_completion_event_asks_once(h, monkeypatch):
     """(d) Receipt-time hashing (photo_store) is the event for drafts: when it ends the shared check
     runs and the registered notifier is called once; a second run asks nothing."""
-    import photo_store
-    import photos
-    import review_queue
+    from media import photo_store
+    from media import photos
+    from intake import review_queue
     pub = _published_with_photos()
     lid = _home(status="draft", photos=3, raw="Nháp nhận ảnh", price_vnd=12_500_000)
     values = iter((H_A, H_B, H_C))
@@ -201,7 +201,7 @@ def test_control_one_shared_photo_with_clashing_fields_is_not_a_duplicate_at_sav
     result = write_core.submit_listing(OWNER, lid, source="bot")
     assert result.get("kind") == "pending_info" and not result.get("duplicate_notice"), result
     assert _holds(h, lid) == []
-    assert "find_duplicate_listing" in (ROOT / "write_core.py").read_text(encoding="utf-8")
+    assert "find_duplicate_listing" in (ROOT / "listings/write_core.py").read_text(encoding="utf-8")
 
 
 def test_late_path_goes_through_the_shared_function(h, monkeypatch):
@@ -217,7 +217,7 @@ def test_late_path_goes_through_the_shared_function(h, monkeypatch):
     lid = _home(status="submitted", photos=2, raw="Tin mới")
     _late_task(h, lid, (H_A, H_B))
     assert lid in calls, ("(c) the late check must call db.find_duplicate_listing", calls)
-    src = (ROOT / "feat_intake.py").read_text(encoding="utf-8")
+    src = (ROOT / "intake/feat_intake.py").read_text(encoding="utf-8")
     assert "find_photos_by_hash(" not in src, "(c) second photo rule still in feat_intake"
 
 

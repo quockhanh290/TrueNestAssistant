@@ -1,7 +1,7 @@
 """SEC3b section 1: off-topic text in the BROKER bot gets one fixed redirect (5 languages, no AI); a strike only when
 it repeats.  Spec: tests/acceptance/sec3b/spec.md section 1.  ACCEPTANCE FILE (R21): do not edit/skip/xfail.
 """
-import parser as listing_parser
+from intake import parser as listing_parser
 import pytest
 
 from sec3b_harness import (OFFTOPIC_REPEAT, OFFTOPIC_WINDOW_MIN, PRONOUN_WORDS, REDIRECT_EN, REDIRECT_VI, SCRIPTS,
@@ -23,26 +23,26 @@ OLD_REFUSAL = "Tin này em thấy"
 # ---- 1.1 one definition -----------------------------------------------------------------------------------------
 @pytest.mark.parametrize("text", OFF_SAMPLES + [ESSAY])
 def test_offtopic_samples_are_offtopic(text):
-    is_offtopic = need("broker_offtopic", "is_offtopic")
+    is_offtopic = need("moderation.broker_offtopic", "is_offtopic")
     assert is_offtopic(text) is True, text
 
 
 @pytest.mark.parametrize("text", [SPAM_WORD, SALE, LISTING, "Bán nhà mặt tiền Hải Châu 5 tỷ",
                                   "Mình cần thuê căn hộ 2PN Sơn Trà dưới 10 triệu"])
 def test_posts_spam_and_sale_are_not_offtopic(text):
-    is_offtopic = need("broker_offtopic", "is_offtopic")
+    is_offtopic = need("moderation.broker_offtopic", "is_offtopic")
     assert is_offtopic(text) is False, (text, listing_parser.intake_verdict(text))
 
 
 def test_forwarded_or_with_photo_is_never_offtopic():
-    is_offtopic = need("broker_offtopic", "is_offtopic")
+    is_offtopic = need("moderation.broker_offtopic", "is_offtopic")
     assert is_offtopic(WEATHER, forwarded=True) is False
     assert is_offtopic(WEATHER, has_photos=True) is False
 
 
 # ---- 1.4 the sentence -------------------------------------------------------------------------------------------
 def test_redirect_sentences():
-    mod = need("broker_offtopic")
+    mod = need("moderation.broker_offtopic")
     for name in ("REDIRECT", "redirect_text"):
         if not hasattr(mod, name):
             pytest.fail(f"broker_offtopic.{name} chưa có")
@@ -87,7 +87,7 @@ def test_offtopic_text_gets_the_redirect_without_ai_or_strike(monkeypatch, tmp_p
 @pytest.mark.parametrize("code,lang", [("en", "en"), ("en-US", "en"), ("ru", "ru"), ("ko", "ko"),
                                        ("zh-hans", "zh"), ("vi", "vi"), ("fr", "vi"), (None, "vi")])
 def test_redirect_follows_the_brokers_telegram_language(monkeypatch, tmp_path, code, lang):
-    redirect_text = need("broker_offtopic", "redirect_text")
+    redirect_text = need("moderation.broker_offtopic", "redirect_text")
     uid = 7802
     h = bot_world(monkeypatch, tmp_path, langs={uid: code})
     h.broker(uid, "chị")

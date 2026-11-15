@@ -1,9 +1,9 @@
-import config
+from core import config
 import db
 import pytest
 import asyncio
 
-import feat_match
+from broker_clients import feat_match
 import db.matching as matching
 from db.match import (create_match_request, get_match_request,
                       request_criteria, request_has_matching_listing,

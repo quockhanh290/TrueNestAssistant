@@ -4,6 +4,8 @@ The database is always opened read-only.  ``--apply`` writes local thumbnails
 beside ``/media/`` originals and R2 thumbnails to the configured non-legacy
 bucket; dry-run is the default.
 """
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
 import argparse
 import os
 import sqlite3
@@ -16,9 +18,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-import config
-import photos
-from listing_photos import list_entries
+from core import config
+from media import photos
+from media.listing_photos import list_entries
 
 
 def _read_listing_photos(path):

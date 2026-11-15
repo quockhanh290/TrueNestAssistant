@@ -16,7 +16,7 @@ LOW, HIGH = 1_000_000, 200_000_000          # renter_rules / demand_ai current r
 
 
 def _get(kind, lang):
-    return need("offtopic_text", "get")(kind, lang)
+    return need("moderation.offtopic_text", "get")(kind, lang)
 
 
 def _max_price(env, uid):
@@ -173,7 +173,7 @@ def test_renter_giving_their_own_number_with_a_demand_is_not_refused(env, msg):
 
 
 def test_others_data_classifier_kind(monkeypatch):
-    classify = need("offtopic", "classify")
+    classify = need("moderation.offtopic", "classify")
     for _lang, msg in OTHERS:
         assert classify(msg) == "others_data", msg
     # SEC6 (Khanh quyết 11/11): kèm nhu cầu vẫn là đòi dữ liệu người khác

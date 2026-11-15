@@ -1,16 +1,18 @@
 """Thin HTTP adapters for renter request editing."""
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
 
-import renter_rules
-import renter_offers
-import renter_schedule
-import broker_review
-import renter_debrief
-import renter_deal_screen
-import renter_kept
-import renter_profile
-import renter_stock
-import renter_hub
-from market_cells import market_for_request
+from renter import renter_rules
+from renter import renter_offers
+from renter import renter_schedule
+from renter import broker_review
+from renter import renter_debrief
+from renter import renter_deal_screen
+from renter import renter_kept
+from renter import renter_profile
+from renter import renter_stock
+from renter import renter_hub
+from geo.market_cells import market_for_request
 from db.core import _now
 
 
@@ -166,7 +168,7 @@ def get_kept(tg_id, request_id, now=None):
     result = renter_kept.page(tg_id, request_id, _now() if now is None else now)
     if result is None:
         return {"error": "not_found"}, 404
-    import renter_text
+    from renter import renter_text
     return {**result, "texts": renter_text.public_schedule_texts(result["lang"])}, 200
 
 
@@ -220,7 +222,7 @@ def post_deal_check(tg_id, request_id, home_key, body, now=None):
 def post_followup(tg_id, request_id, body):
     """RENTERUI6: the web door of S9b T1/T2/T3; the rule is renter_followup.record (shared with the bot)."""
     try:
-        import renter_followup
+        from renter import renter_followup
     except ImportError:
         return {"error": "not_implemented"}, 501
     web_answer = getattr(renter_followup, "web_answer", None)

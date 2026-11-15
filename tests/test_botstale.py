@@ -8,7 +8,7 @@ from contextlib import closing
 import pytest
 
 import bot
-import config
+from core import config
 import db
 import db.send_rules as send_rules
 from parity_helpers import bot_call

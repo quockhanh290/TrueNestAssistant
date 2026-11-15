@@ -20,9 +20,9 @@ from types import SimpleNamespace
 
 import pytest
 
-import config
+from core import config
 import db
-import feat_intake
+from intake import feat_intake
 from parity_helpers import bot_call, web_call
 
 UID = 4823072
@@ -75,7 +75,7 @@ def _web_parse(text, field):
 
 
 def _bot_edit(text, field):
-    import feat_listings
+    from listings import feat_listings
     value, _error = feat_listings._validate_edit(field, text)
     return value
 

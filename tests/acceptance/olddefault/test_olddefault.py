@@ -29,7 +29,7 @@ from pathlib import Path
 import pytest
 
 import bot
-import config
+from core import config
 import db
 from db import send_rules
 from parity_helpers import bot_call, web_call

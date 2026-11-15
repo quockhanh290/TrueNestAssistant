@@ -4,11 +4,11 @@ import os
 import tempfile
 from unittest.mock import AsyncMock, patch
 
-import config
+from core import config
 import db
 import db.listing_rules as rules
-import feat_intake
-import feat_write
+from intake import feat_intake
+from listings import feat_write
 from webapp import api
 
 

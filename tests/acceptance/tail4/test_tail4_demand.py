@@ -29,8 +29,8 @@ _ROOT = str(_HERE.parents[2])
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
-import ai_budget  # noqa: E402
-import demand_ai  # noqa: E402
+from ai import ai_budget  # noqa: E402
+from ai import demand_ai  # noqa: E402
 
 NOW = dt.datetime(2026, 11, 12, 10, 0)
 ROWS = json.loads((_HERE / "data" / "demand_rows.json").read_text(encoding="utf-8"))["rows"]

@@ -15,7 +15,7 @@ import re
 import json
 import os
 import unicodedata
-import cities
+from geo import cities
 from db import vntime
 
 # epoch seconds between 2000-01-01 and 2100-01-01: a millisecond timestamp
@@ -324,7 +324,7 @@ def listing_value(field, value, *, property_types, furnishing_values,
         return amount
 
     if field in ("primary_phone", "landlord_phone"):
-        from normalize import normalize_phone
+        from intake.normalize import normalize_phone
         phones = normalize_phone(str(value))
         if not phones:
             raise FieldError(field, "bad_phone")
@@ -338,7 +338,7 @@ def listing_value(field, value, *, property_types, furnishing_values,
     enum_fields = {"property_subtype", "pet_policy", "lease_type", "electricity_unit",
                    "water_unit", "foreigner_ok", "ev_policy", "area_landmark"}
     if field in enum_fields:
-        from listing_codes import codes
+        from listings.listing_codes import codes
         if not isinstance(value, str) or value.strip().lower() not in codes(field):
             raise FieldError(field, "not_allowed")
         return value.strip().lower()
@@ -348,7 +348,7 @@ def listing_value(field, value, *, property_types, furnishing_values,
             raise FieldError(field, "out_of_range")
         return int(amount)
     if field == "view":
-        from listing_codes import codes
+        from listings.listing_codes import codes
         # Old rows carry human-readable view text; NORM2 migrates them.
         if isinstance(value, str):
             return value

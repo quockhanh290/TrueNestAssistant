@@ -239,7 +239,7 @@ def test_b13_offers_states_in_b_frame(app, rw, phone, state):
 
 def _detail(app, rw, phone, **extra):
     from rui2_harness import L, prod
-    code = sorted(prod("listing_codes").codes("amenities"))[0]
+    code = sorted(prod("listings.listing_codes").codes("amenities"))[0]
     rid, _, lid = rw.one_home_request(L, building_name="Monarchy", amenities=[code], area_m2=68, bedrooms=2,
                                       bathrooms=3, floor_number=37, furnishing="full", pet_policy="allowed",
                                       deposit_months=1, **extra)

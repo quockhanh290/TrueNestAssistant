@@ -35,7 +35,7 @@ if _SL not in sys.path:
 
 from sl_harness import Harness  # noqa: E402
 
-import post_template  # noqa: E402
+from listings import post_template  # noqa: E402
 from db import send_message  # noqa: E402
 
 LANGS = ("vi", "en", "ko", "zh", "ru")      # db/send_message.py:4
@@ -126,7 +126,7 @@ def test_one_table_changes_post_and_send_message_together(monkeypatch, lang):
         monkeypatch.setitem(post_template.LANG_TABLES[lang]["furnishing"],
                             "full", sentinel)
     else:
-        import listing_codes
+        from listings import listing_codes
         monkeypatch.setitem(listing_codes.CODE_TABLE["furnishing"]["full"],
                             lang, sentinel)
     post = post_template.build_post(_parsed("full"), lang)
@@ -136,8 +136,8 @@ def test_one_table_changes_post_and_send_message_together(monkeypatch, lang):
 
 
 def test_writer_and_send_aliases_are_the_post_table():
-    import feat_write
-    import feat_sendclient
+    from listings import feat_write
+    from broker_clients import feat_sendclient
     for lang in LANGS:
         table = post_template.LANG_TABLES[lang]["furnishing"]
         assert send_message.FURN_MAP[lang] is table, lang
@@ -209,7 +209,7 @@ def test_guard_bot_message_other_languages_unchanged(h, lang):
 @pytest.mark.parametrize("cb", ["detail:{lid}:0:s:a", "qdetail:{lid}:0"])
 def test_bot_listing_detail_shows_the_summary_label(h, cb):
     import db
-    import utils
+    from core import utils
     h.broker(A, pronoun="chị")
     lids = _three_listings(A)
     for lid, code in zip(lids, CODES):

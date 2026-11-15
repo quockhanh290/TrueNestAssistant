@@ -10,6 +10,7 @@ Owner answers of 2/11 VN are in spec.md. Q1 to Q5 have tests here; Q6 keeps its 
 The frame reads .coord/fwdfix/sim/corpus.json from the tree root at import. A tree built without .coord
 gets a copy from next to this file, so the import does not fail on a missing fixture.
 """
+import _layout  # reorg: topic dirs on sys.path
 import hashlib
 import inspect
 import os
@@ -36,9 +37,9 @@ import pytest  # noqa: E402
 
 from test_intake2_r3 import R3, config, db, feat_intake  # noqa: E402
 from db import listing_rules, paste_drafts  # noqa: E402
-import listing_ai  # noqa: E402
-import parser as listing_parser  # noqa: E402
-import schema  # noqa: E402
+from ai import listing_ai  # noqa: E402
+from intake import parser as listing_parser  # noqa: E402
+from core import schema  # noqa: E402
 from webapp import api as web  # noqa: E402
 
 PHOTO = ["https://example.com/a.jpg"]
@@ -532,7 +533,7 @@ class TestT4_Tiers(Frame):
         self.assertEqual(db.active_listing_count(uid), before)
 
     def test_q3_the_word_enterprise_is_gone_from_product_code_and_living_docs(self):
-        files = [p for p in ROOT.glob("*.py") if not p.name.startswith(("test_", "_"))]
+        files = [p for p in _layout.root_py(ROOT, "*.py") if not p.name.startswith(("test_", "_"))]
         for folder in ("db", "webapp"):
             files += list((ROOT / folder).rglob("*.py"))
         files += [p for p in (ROOT / "webapp" / "static" / "v2").rglob("*.js") if "vendor" not in p.parts]

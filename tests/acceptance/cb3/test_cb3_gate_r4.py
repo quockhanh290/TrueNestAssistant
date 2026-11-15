@@ -51,7 +51,7 @@ TOMORROW = '[data-day="2026-11-04"]'
 
 
 def rt():
-    return prod("renter_text")
+    return prod("renter.renter_text")
 
 
 def words(key, lang):
@@ -97,11 +97,11 @@ def renter_cancel(app, rid, key):
 
 
 def wc():
-    return prod("write_core")
+    return prod("listings.write_core")
 
 
 def close(rw, rid):
-    assert prod("renter_rules").close_request_for(RENTER_TG, rid, rw.clock.t) == "closed"
+    assert prod("renter.renter_rules").close_request_for(RENTER_TG, rid, rw.clock.t) == "closed"
 
 
 # ---- one way to reach every notice, by day or by night --------------------------------------------------------------
@@ -254,7 +254,7 @@ NIGHT_SCENES = [name for name in SCENES if not name.startswith("prep_") and name
 
 def test_every_notice_kind_in_the_code_has_a_scene_here():
     found = set()
-    for name in ("renter_notify.py", "renter_schedule.py", "write_core.py", "feat_renter_outbox.py", "renter_rules.py"):
+    for name in ("renter/renter_notify.py", "renter/renter_schedule.py", "listings/write_core.py", "renter/feat_renter_outbox.py", "renter/renter_rules.py"):
         found |= set(re.findall(r"notice:([a-z_]+)", pathlib.Path(ROOT, name).read_text("utf-8")))
     # DEAL30: notice:deal_check has its own scenes in all five languages in deal30/test_deal30_renter_check.py.
     found -= {"deal_check"}

@@ -5,7 +5,7 @@ import unicodedata
 
 import pytest
 
-import parser as P
+from intake import parser as P
 
 TEXTS = json.loads((pathlib.Path(__file__).parent / "data" / "parser4_ward_street.json")
                    .read_text(encoding="utf-8"))

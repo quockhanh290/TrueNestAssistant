@@ -8,7 +8,7 @@ import inspect
 
 import pytest
 
-import feat_listings
+from listings import feat_listings
 from lf_harness import BOT_BROKER, WEB_BROKER, Harness, location_fields
 
 

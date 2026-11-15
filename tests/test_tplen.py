@@ -12,10 +12,10 @@ import unicodedata
 
 import pytest
 
-import config
+from core import config
 import db
-import feat_templates
-import templates_core
+from listings import feat_templates
+from listings import templates_core
 from webapp import api_templates
 
 

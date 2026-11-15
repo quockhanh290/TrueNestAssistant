@@ -205,7 +205,7 @@ def test_missing_public_address_broker_sees_one_reminder_line(h):
 
 
 def test_missing_public_address_tells_the_admin_once_per_vietnam_day(h, monkeypatch):
-    import config
+    from core import config
     from db import vntime
     monkeypatch.setattr(config, "ADMIN_TELEGRAM_ID", ADMIN)
     h.broker(A)

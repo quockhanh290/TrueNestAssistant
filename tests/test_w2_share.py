@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-import config
+from core import config
 import db
 from webapp import api, share
 import share_html_helpers as H

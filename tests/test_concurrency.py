@@ -4,7 +4,7 @@ import asyncio
 import time
 from types import SimpleNamespace
 
-import concurrency
+from core import concurrency
 
 
 def _upd(uid):
@@ -52,7 +52,7 @@ def test_locks_are_released_when_idle():
 
 def test_bot_builds_with_per_user_concurrency(monkeypatch):
     import bot
-    import config
+    from core import config
     seen = {}
 
     class _Builder:

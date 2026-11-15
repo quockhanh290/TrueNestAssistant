@@ -6,10 +6,10 @@ import time
 import unittest
 from unittest.mock import AsyncMock, patch
 
-import config
+from core import config
 import db
 import db.listing_rules as rules
-import feat_listings
+from listings import feat_listings
 from parity_helpers import bot_call, snapshot, web_call
 
 

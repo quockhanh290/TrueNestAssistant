@@ -40,7 +40,7 @@ import subprocess
 import pytest
 
 import db
-import feat_intake
+from intake import feat_intake
 from sf_harness import FORMS_JS, OWNER, Harness, js_money
 
 M145 = 14_500_000
@@ -170,7 +170,7 @@ def test_money_hint_does_not_promise_a_server_question_for_a_decimal():
 
 
 def test_studio_negation_needs_a_whole_word():
-    import client_request as cr
+    from broker_clients import client_request as cr
 
     def beds(text):
         r = cr.parse_client_request(text)

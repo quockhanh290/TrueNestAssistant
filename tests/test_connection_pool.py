@@ -5,7 +5,7 @@ import sqlite3
 
 import pytest
 
-import config
+from core import config
 import db
 from db import core
 
@@ -110,5 +110,5 @@ def test_bot_main_turns_the_pool_on(monkeypatch):
     monkeypatch.setattr(bot.db, "init_db", lambda *a, **k: None)
     with pytest.raises(SystemExit):
         bot.main()
-    import parser as listing_parser
+    from intake import parser as listing_parser
     assert core._POOL_ON and listing_parser._PARSE_CACHE_ON

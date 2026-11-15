@@ -52,7 +52,7 @@ def test_empty_note_box_on_the_web_still_keeps_the_note(app, rw):
 
 def test_bot_and_web_go_through_the_one_shared_function(app, rw, monkeypatch):
     """Spec section 2: bot rb:dy and the web route both call renter_debrief.clear_note, with the same result."""
-    import renter_debrief
+    from renter import renter_debrief
     calls = []
     real = renter_debrief.clear_note
 

@@ -20,13 +20,13 @@ from sec4b_harness import CASE_B, LANGS, TG_CODE, U1, clean, env, need, renter_r
 def _fixed(kind, out):
     """With an open request the bot answers in the request's language: look in every language."""
     body = texts(out)
-    get = need("offtopic_text", "get")
+    get = need("moderation.offtopic_text", "get")
     return any(get(kind, lang) in body for lang in LANGS)
 
 
 def _asks_budget(out):
     body = texts(out)
-    get = need("offtopic_text", "get")
+    get = need("moderation.offtopic_text", "get")
     return any(get("budget_check", lang) in body for lang in LANGS)
 
 

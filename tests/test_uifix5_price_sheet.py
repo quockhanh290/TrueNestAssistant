@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 @pytest.fixture(scope="module")
 def world(tmp_path_factory):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "webapp"))
-    import config
+    from core import config
     import db
     import server
 

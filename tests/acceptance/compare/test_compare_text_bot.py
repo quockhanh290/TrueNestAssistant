@@ -27,8 +27,8 @@ VI_LETTERS = re.compile("[ăâđêôơưĂÂĐÊÔƠƯáàảãạấầẩẫ�
 
 
 def test_every_kind_exists_in_all_five_languages():
-    text = prod("renter_text")
-    kinds = need("renter_text", "OFFER_KINDS")
+    text = prod("renter.renter_text")
+    kinds = need("renter.renter_text", "OFFER_KINDS")
     missing = [k for k in REQUIRED if k not in kinds]
     assert not missing, missing
     for kind in kinds:
@@ -43,9 +43,9 @@ def test_every_kind_exists_in_all_five_languages():
 @pytest.mark.parametrize("kind,slot", [("offer_fit", "x"), ("offer_cheaper", "gap"), ("offer_cheaper_short", "gap"),
                                        ("btn_schedule_n", "n"), ("offer_avail_from", "date")])
 def test_the_slots_carry_the_value_in_every_language(kind, slot):
-    text = prod("renter_text")
-    need("renter_text", "OFFER_KINDS")
-    need("renter_text", "SCHEDULE_KINDS")
+    text = prod("renter.renter_text")
+    need("renter.renter_text", "OFFER_KINDS")
+    need("renter.renter_text", "SCHEDULE_KINDS")
     for lang in LANGS:
         assert "98765" in text.get(kind, lang, **{**SLOTS, slot: "98765"}), (kind, lang)
 
@@ -67,25 +67,25 @@ def test_the_vietnamese_chips_and_button_say_what_the_sample_says():
 def test_the_screen_comes_in_the_language_of_the_request_not_of_telegram(app, rw, lang):
     rid, _, ids = rw.scene(lang=lang)
     page = page_of(app, rid)
-    text = prod("renter_text")
+    text = prod("renter.renter_text")
     assert page["request"]["language"] == lang
     assert page["texts"]["offer_title"] == text.get("offer_title", lang)
     home = page["homes"][0]
     assert home["price_vnd"] == 11_000_000
     assert home["price_text"] == text.money(11, lang, short=True)
     assert home["fit_text"] == text.get("offer_fit", lang, x=5)
-    assert home["furnishing_text"] == prod("listing_codes").label("furnishing", "full", lang)
+    assert home["furnishing_text"] == prod("listings.listing_codes").label("furnishing", "full", lang)
     assert home["deposit_text"] == text.get("offer_deposit_months", lang, n=2)
-    assert page["homes"][1]["pet_text"] == prod("listing_codes").label("pet_policy", "allowed", lang)
+    assert page["homes"][1]["pet_text"] == prod("listings.listing_codes").label("pet_policy", "allowed", lang)
 
 
 def test_half_a_million_and_the_block_line_use_money(app, rw):
     rid, _, _ = rw.scene(lang="zh")
     page = page_of(app, rid)
     home = next(h for h in page["homes"] if h["price_vnd"] == 12_500_000)
-    assert home["price_text"] == prod("renter_text").money(12.5, "zh", short=True)
+    assert home["price_text"] == prod("renter.renter_text").money(12.5, "zh", short=True)
     linh = next(b for b in page["brokers"] if b["from_price_vnd"] == 11_000_000)
-    assert prod("renter_text").money(11, "zh", short=True) in linh["meta_text"]
+    assert prod("renter.renter_text").money(11, "zh", short=True) in linh["meta_text"]
 
 
 def test_a_request_in_an_unknown_language_falls_back_to_english(app, rw):
@@ -95,7 +95,7 @@ def test_a_request_in_an_unknown_language_falls_back_to_english(app, rw):
     with closing(sqlite3.connect(rw.path)) as conn:
         conn.execute("UPDATE renter_requests SET language='de' WHERE id=?", (rid,))
         conn.commit()
-    assert page_of(app, rid)["texts"]["offer_title"] == prod("renter_text").get("offer_title", "en")
+    assert page_of(app, rid)["texts"]["offer_title"] == prod("renter.renter_text").get("offer_title", "en")
 
 
 @pytest.mark.parametrize("lang", LANGS)
@@ -103,7 +103,7 @@ def test_public_bootstrap_keeps_the_six_old_keys_and_adds_the_screen(app, rw, la
     status, body = app.call("GET", "/api/renter/texts/" + lang)
     assert status == 200
     texts = body["texts"]
-    text = prod("renter_text")
+    text = prod("renter.renter_text")
     for key in OLD_PUBLIC:
         assert texts[key] == text.get(key, lang), "the edit screen depends on it"
     for key in PUBLIC_NEW:
@@ -130,8 +130,8 @@ def _offers(markup):
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_my_and_start_have_the_offers_button_of_the_sale_bot(rw, lang):
-    feat = prod("feat_renter")
-    text = prod("renter_text")
+    feat = prod("renter.feat_renter")
+    text = prod("renter.renter_text")
     rid = rw.request(lang=lang, bridge=False)
     for mine in (False, True):
         _, markup = feat._open_view(rw.rr(rid), lang, mine=mine)
@@ -141,7 +141,7 @@ def test_my_and_start_have_the_offers_button_of_the_sale_bot(rw, lang):
 
 
 def test_the_just_saved_message_has_it_too(rw):
-    feat = prod("feat_renter")
+    feat = prod("renter.feat_renter")
     rid = rw.request(bridge=False)
     _, markup = feat._saved_view(rid, "vi")
     assert len(_offers(markup)) == 1
@@ -151,7 +151,7 @@ def test_the_just_saved_message_has_it_too(rw):
 
 
 def test_edit_and_close_stay_where_they_were(rw):
-    feat = prod("feat_renter")
+    feat = prod("renter.feat_renter")
     rid = rw.request(bridge=False)
     _, markup = feat._open_view(rw.rr(rid), "vi", mine=True)
     first = markup.inline_keyboard[0]
@@ -161,8 +161,8 @@ def test_edit_and_close_stay_where_they_were(rw):
 
 
 def test_the_broker_bot_files_are_not_touched():
-    need("renter_offers", "offers_page")
-    for name in ("bot.py", "feat_match.py", "feat_intake.py"):
+    need("renter.renter_offers", "offers_page")
+    for name in ("bot.py", "broker_clients/feat_match.py", "intake/feat_intake.py"):
         src = (pathlib.Path(ROOT) / name).read_text(encoding="utf-8")
         assert "renter_offers" not in src and "/offers/" not in src, name
 

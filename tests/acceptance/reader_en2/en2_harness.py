@@ -31,7 +31,7 @@ import asyncio
 import os
 
 import bot
-import config
+from core import config
 import db
 from parity_helpers import web_call
 
@@ -168,8 +168,8 @@ class Harness:
         monkeypatch.setenv("BOT_DB_PATH", path)
         self.db_path = path
         db.init_db()
-        import feat_clients
-        import utils
+        from broker_clients import feat_clients
+        from core import utils
         for mod in (utils, bot, feat_clients):
             for name in ("maybe_send_hint_to_chat", "maybe_send_hint", "natural_delay"):
                 if hasattr(mod, name):
@@ -177,7 +177,7 @@ class Harness:
         db.get_or_create_broker(OWNER, f"user{OWNER}", f"User {OWNER}")
         db.update_broker(OWNER, pronoun="anh", phone="0905123456")
         db.set_tier(OWNER, "pro")
-        import hints as _hints
+        from core import hints as _hints
         for key in _hints.HINTS:
             db.mark_hint_seen(OWNER, key)
 

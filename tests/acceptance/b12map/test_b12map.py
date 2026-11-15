@@ -29,7 +29,7 @@ import pytest  # noqa: E402
 def _find_root():
     here = pathlib.Path(__file__).resolve()
     for parent in here.parents:
-        if (parent / "bot.py").exists() and (parent / "locations.py").exists():
+        if (parent / "bot.py").exists() and (parent / "geo/locations.py").exists():
             return parent
     raise RuntimeError("repo root not found")
 
@@ -40,7 +40,7 @@ sys.path.insert(0, str(ROOT / "tests" / "acceptance" / "groupb"))
 from gb_harness import OWNER, Harness  # noqa: E402
 
 import db  # noqa: E402
-import schema  # noqa: E402
+from core import schema  # noqa: E402
 
 OSM = "© OpenStreetMap contributors"
 
@@ -94,7 +94,7 @@ for _b in CAT["projects_buildings"]:
 
 
 def target(parsed, catalog=CAT):
-    return need("map_geo").resolve_map_target(parsed, catalog=catalog)
+    return need("geo.map_geo").resolve_map_target(parsed, catalog=catalog)
 
 
 def ll(t):
@@ -186,7 +186,7 @@ def test_a10_location_the_bot_only_guessed_waits_for_the_broker():
 
 
 def test_a11_center_is_rounded_to_3_decimals_and_key_follows_it():
-    g = need("map_geo")
+    g = need("geo.map_geo")
     a = target({"street": "1 Đường Duy Nhất"})
     b = target({"street": "1 Đường Gần Nhau"})                              # 0.0002 deg apart
     for t in (a, b):
@@ -200,7 +200,7 @@ def test_a11_center_is_rounded_to_3_decimals_and_key_follows_it():
 
 
 def test_a12_google_maps_url_uses_the_rounded_center():
-    g = need("map_geo")
+    g = need("geo.map_geo")
     t = {"level": "ward", "lat": 16.042, "lon": 108.218, "radius_m": 1000}
     assert g.google_maps_url(t) == "https://www.google.com/maps/search/?api=1&query=16.042,108.218"
 
@@ -210,7 +210,7 @@ def _row_max(rows, field):
 
 
 def test_a13_hint_asks_the_building_for_apartments_and_the_street_for_houses():
-    g = need("map_geo")
+    g = need("geo.map_geo")
     # Owner popup 29/10: apartment asks the BUILDING NAME, house/villa asks the STREET.
     # Points are the existing quality_rows values (measured on 52859c8: building_name 7 for
     # apartment/studio, street 10 for house/villa); nothing is invented.
@@ -235,7 +235,7 @@ def test_a13_hint_asks_the_building_for_apartments_and_the_street_for_houses():
 
 
 def test_a13a_hint_only_when_the_asked_field_is_empty_and_no_ring_exists():
-    g = need("map_geo")
+    g = need("geo.map_geo")
     rows_a = schema.quality_rows({"property_type": "apartment", "status": "submitted"}, 0)
     rows_h = schema.quality_rows({"property_type": "house", "status": "submitted"}, 0)
     # a ring exists -> no hint
@@ -261,7 +261,7 @@ def test_a13a_hint_only_when_the_asked_field_is_empty_and_no_ring_exists():
 
 
 def test_a13b_guessed_area_hint_asks_to_confirm_not_to_type_a_street():
-    g = need("map_geo")
+    g = need("geo.map_geo")
     hint = g.map_hint({"district": "Sơn Trà", "street": "45 Đường Duy Nhất", "guessed_fields": ["district"]},
                       catalog=CAT, quality_rows=[])
     assert hint["kind"] == "confirm_area" and "xác nhận" in hint["text"].lower()
@@ -274,23 +274,23 @@ def test_a13b_guessed_area_hint_asks_to_confirm_not_to_type_a_street():
 
 # --------------------------------------------------------------- A14. real catalog smoke
 def test_a14_ward_with_coordinates_from_the_real_catalog():
-    t = need("map_geo").resolve_map_target({"ward": "Hòa Cường"})
+    t = need("geo.map_geo").resolve_map_target({"ward": "Hòa Cường"})
     assert t["level"] == "ward" and ll(t) == (16.042, 108.218)               # data: 16.0416286, 108.2175304
 
 
 def test_a14_building_from_the_real_catalog():
-    t = need("map_geo").resolve_map_target({"building_name": "Adina Hotel"})
+    t = need("geo.map_geo").resolve_map_target({"building_name": "Adina Hotel"})
     assert t["level"] == "building" and ll(t) == (16.071, 108.237)           # data: 16.0709841, 108.2367545
 
 
 def test_a14_single_street_from_the_real_catalog():
     # MAPFIX1 08/11: Nguyễn Văn Thoại (ways 1 083 m apart) lost its street ring; Lê Quang Đạo (610 m) keeps one
-    t = need("map_geo").resolve_map_target({"street": "45 Lê Quang Đạo", "district": "Ngũ Hành Sơn"})
+    t = need("geo.map_geo").resolve_map_target({"street": "45 Lê Quang Đạo", "district": "Ngũ Hành Sơn"})
     assert t["level"] == "street" and ll(t) == (16.049, 108.246)             # data: 16.0494679, 108.2457452
 
 
 def test_a14_duplicate_street_name_uses_the_ward_in_the_real_catalog():
-    g = need("map_geo")
+    g = need("geo.map_geo")
     # MAPFIX1 08/11: the Lê Duẩn ways lie 62 km apart (same name in other towns).  MAPFIX2 08/11 picks the
     # Đà Nẵng part near the ward/district (exact point: tests/acceptance/mapfix2 test_e5); no area -> no map.
     for area in ({"ward": "Hòa Cường"}, {"district": "Hải Châu"}):

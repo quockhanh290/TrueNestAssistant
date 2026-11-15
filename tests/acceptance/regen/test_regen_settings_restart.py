@@ -25,7 +25,7 @@ def h(monkeypatch, tmp_path):
 
 
 def _read_in_new_process(db_path, uid):
-    code = ("import json, sys, config; config.DB_PATH = sys.argv[1]; import db; "
+    code = ("import json; import sys; from core import config; config.DB_PATH = sys.argv[1]; import db; "
             "print(json.dumps(db.get_post_settings(int(sys.argv[2]))))")
     env = dict(os.environ, BOT_DB_PATH=db_path, PYTHONIOENCODING="utf-8")
     for key in list(env):

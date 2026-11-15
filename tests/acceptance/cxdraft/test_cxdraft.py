@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "tests" / "acceptance" / "canxem"))
 import db  # noqa: E402
 import db.listing_dupupdate as dupupdate  # noqa: E402
 import db.listings  # noqa: E402
-import listing_photos  # noqa: E402
+from media import listing_photos  # noqa: E402
 from cx_harness import FULL_PARSED, OTHER, OWNER, Harness  # noqa: E402
 import itertools  # noqa: E402
 
@@ -265,7 +265,7 @@ def test_no_second_rule_when_the_function_says_no_match(h, monkeypatch):
 
 def test_control_bot_paths_call_the_same_function():
     """Green on main: the bot forward path and the save path use db.find_duplicate_listing."""
-    for rel in ("feat_intake.py", "write_core.py", "db/paste_drafts.py"):
+    for rel in ("intake/feat_intake.py", "listings/write_core.py", "db/paste_drafts.py"):
         assert "find_duplicate_listing(" in (ROOT / rel).read_text(encoding="utf-8"), rel
 
 

@@ -51,14 +51,14 @@ def test_public_words_need_no_signature_and_carry_only_the_loading_words(app):
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_public_words_follow_the_language_asked_for(app, lang):
-    text = prod("renter_text")
+    text = prod("renter.renter_text")
     code, body = app.call("GET", f"/api/renter/texts/{lang}")
     assert code == 200
     assert body["texts"]["edit_title"] == text.get("edit_title", lang)
 
 
 def test_public_words_for_an_unknown_language_are_english(app):
-    text = prod("renter_text")
+    text = prod("renter.renter_text")
     code, body = app.call("GET", "/api/renter/texts/xx")
     assert code == 200 and body["texts"]["edit_empty"] == text.get("edit_empty", "en")
 

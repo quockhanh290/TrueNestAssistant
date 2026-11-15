@@ -54,7 +54,7 @@ def _audit_value(field, value):
 
 def _audit(conn, *, deal_id, broker_id, action, field, old_value, new_value,
            fee_old, fee_new, actor_id, source, snapshot, at, fee_rate=None):
-    import config
+    from core import config
     conn.execute(
         "INSERT INTO deal_audit (id, deal_id, broker_id, action, field, "
         "old_value, new_value, fee_old, fee_new, fee_rate, actor_id, source, "

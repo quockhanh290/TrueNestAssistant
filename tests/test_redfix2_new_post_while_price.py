@@ -16,7 +16,7 @@ for sub in ("acceptance/e2efix3", "acceptance/money2"):
         sys.path.insert(0, p)
 
 import db  # noqa: E402
-import feat_intake  # noqa: E402
+from intake import feat_intake  # noqa: E402
 from e3_harness import (FULL_PARSED, FakeChat, FakeMessage, FakeUpdate, FakeUser, OWNER, Harness, 
                         stored, to_user)  # noqa: E402
 

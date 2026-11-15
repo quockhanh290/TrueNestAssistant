@@ -4,9 +4,9 @@ from unittest.mock import patch
 
 import bot
 import db
-import feat_intake
-import feat_listings
-import write_core
+from intake import feat_intake
+from listings import feat_listings
+from listings import write_core
 from test_flows import LinhFlowTest, MockUpdate
 
 
@@ -27,7 +27,7 @@ class TestAddPhotoUpload(LinhFlowTest):
                 done.append((url, HASH, HASH))
             return done
 
-        self._upload_patch = patch("photos.upload_listing_photos", fake_upload)
+        self._upload_patch = patch("media.photos.upload_listing_photos", fake_upload)
         self._token_patch = patch.object(feat_listings.config, "BOT_TOKEN", "fake-token")
         self._upload_patch.start()
         self._token_patch.start()

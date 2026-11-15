@@ -1,9 +1,11 @@
 """Seed data: số liệu căn là hằng số của kịch bản, còn chữ tin và ảnh của từng căn là tin + ảnh RID thật
 (rid_data: chỉ số cố định, ảnh có dhash khác nhau, không còn một ảnh phẳng dùng chung)."""
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..")))
 import os
 import sqlite3
 
-import locations
+from geo import locations
 
 
 def load_seed(db, broker_id=880001, *, tier="pro", tier_expires_at=None,
@@ -22,7 +24,7 @@ def load_seed(db, broker_id=880001, *, tier="pro", tier_expires_at=None,
                      trial_ends_at=trial_ends_at,
                      pronoun=bytes((97, 110, 104)).decode())
     db.set_broker_phone(broker_id, "0900000000")
-    import photos
+    from media import photos
     from scripts.e2e import rid_data
     photo_cache = {}
 

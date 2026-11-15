@@ -62,11 +62,12 @@ DN_NAME_FORMS = ("da nang", "thanh pho da nang")   # locations.py:415
 DN_TEMPLATE_VI, DN_TEMPLATE_EN = "Đà Nẵng", "Da Nang"   # templates_core.py:14,17
 
 GOLDEN = ROOT / "tests" / "acceptance" / "multicity1" / "golden_multicity1.json"
-GOLDEN_SHA256 = "dee6d23003d1f88d05af6aa0018c03cbb6201a03792e474bacadc531e4e9bba4"   # main 91181d6
+# GEOSEG 15/11: golden patched for the street segment table (264 texts, 50 RID, 1 catalogue; see its "note"); was dee6d230... (main 91181d6)
+GOLDEN_SHA256 = "f2eeeadf84c9a293aaa181b67c3f54c83ca96f1004d4a5958eab60224059aaff"   # geoseg 15/11
 
-FILES_2B = ("parser.py", "market_cells.py", "utils.py", "locations.py", "feat_match.py",
-            "offtopic.py", "listing_codes.py")
-FILES_2C = ("feat_clients.py", "feat_intake.py", "feat_listings.py", "templates_core.py",
+FILES_2B = ("intake/parser.py", "geo/market_cells.py", "core/utils.py", "geo/locations.py", "broker_clients/feat_match.py",
+            "moderation/offtopic.py", "listings/listing_codes.py")
+FILES_2C = ("broker_clients/feat_clients.py", "intake/feat_intake.py", "listings/feat_listings.py", "listings/templates_core.py",
             "webapp/static/v2/pages-forms.js")
 
 # ---------------------------------------------------------------- the made-up city
@@ -126,7 +127,7 @@ def register_fake(cities, tmp_path, with_extras=True):
 def unregister_fake(cities):
     cities.CITIES.pop(FAKE, None)
     try:
-        import locations
+        from geo import locations
         locations.reload()
     except Exception:
         pass

@@ -7,7 +7,7 @@ the first assert is red on 4c61fa0, the second guards against an over-broad fix 
 """
 import pytest
 
-import parser
+from intake import parser
 
 # Q1 (owner 23/10): "cats ok", "dogs allowed" read allowed; "small dog ok" reads
 # small_only. On 4c61fa0 all read empty: plural or unqualified English animal

@@ -23,14 +23,14 @@ AI_NO_DATE = {"max_price_vnd": 15000000, "bedrooms": [2], "districts": ["Sơn Tr
 
 @pytest.mark.parametrize("phrase,want", CASES)
 def test_rule_parser_reads_the_phrase(phrase, want):
-    got = prod("renter_rules").read_request(BASE + phrase, T0)["parsed"].get("move_in")
+    got = prod("renter.renter_rules").read_request(BASE + phrase, T0)["parsed"].get("move_in")
     assert got == want, f"{phrase!r}: {got!r} != {want!r}"
 
 
 @pytest.mark.parametrize("phrase,want", CASES)
 def test_ai_reader_that_leaves_the_date_empty_still_gets_it(env, phrase, want):
     env.ai(dict(AI_NO_DATE))
-    got = prod("demand_ai").read_demand(BASE + phrase, T0)
+    got = prod("ai.demand_ai").read_demand(BASE + phrase, T0)
     assert got.get("move_in") == want, f"AI path lost the date for {phrase!r}: {got}"
 
 
@@ -45,5 +45,5 @@ def test_the_bot_draft_keeps_the_date_through_the_ai_path(env):
 
 def test_a_date_the_ai_did_give_is_kept(env):
     env.ai(dict(AI_NO_DATE, move_in="2026-11-20"))
-    got = prod("demand_ai").read_demand(BASE + "dọn vào giữa tháng 11", T0)
+    got = prod("ai.demand_ai").read_demand(BASE + "dọn vào giữa tháng 11", T0)
     assert got.get("move_in") == "2026-11-20", "the AI's own date must win over the rule parser"

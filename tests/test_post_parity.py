@@ -5,10 +5,10 @@ import tempfile
 import unittest
 from unittest.mock import AsyncMock, patch
 
-import config
+from core import config
 import db
 import db.listing_rules as rules
-import feat_write
+from listings import feat_write
 from parity_helpers import bot_call, snapshot, web_call
 
 
@@ -68,7 +68,7 @@ class PostParity(unittest.TestCase):
             db.save_post(listing_id, "new-en", "en")
             return {"translated": ["en"], "generated": []}
         with patch.object(feat_write.translate, "retranslate_posts", fake_retranslate), \
-             patch("translate.retranslate_posts", fake_retranslate):
+             patch("ai.translate.retranslate_posts", fake_retranslate):
             self.bot_edit(bot_lid, "vi", "mới")
             status, body = web_call("PUT", f"/api/post/{web_lid}",
                                     {"lang": "vi", "text": "mới"}, self.a)
@@ -117,7 +117,7 @@ class PostParity(unittest.TestCase):
         lid = self.listing()
         db.save_post(lid, "cũ", "vi")
         db.save_post(lid, "old", "en")
-        with patch("translate.retranslate_posts",
+        with patch("ai.translate.retranslate_posts",
                    return_value={"translated": [], "generated": []}):
             with self.assertRaises(AssertionError):
                 status, body = web_call("PUT", f"/api/post/{lid}",

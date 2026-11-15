@@ -21,7 +21,7 @@ VI = "Cần 2PN Sơn Trà dưới 15tr, có hồ bơi, view biển, thuê dài h
 
 
 def _request(text, lang="en", tg=70011):
-    import renter_rules
+    from renter import renter_rules
     from db import renter
     parsed = renter_rules.read_request(text, NOW)["parsed"]
     return renter.create_request(tg, "Lan", parsed, text, language=lang, now=NOW), parsed
@@ -55,7 +55,7 @@ def test_c1_negated_want_is_not_a_want(fresh_db):
 
 
 def test_c1_editing_the_request_rewrites_the_wants(fresh_db):
-    import renter_rules
+    from renter import renter_rules
     from db import renter
     rid, _ = _request(EN)
     text = "Need 2 bedrooms in Son Tra under 15m"
@@ -142,12 +142,12 @@ def _home(**parsed):
 
 
 def _fields(text):
-    import renter_rules
+    from renter import renter_rules
     return renter_rules.read_request(text, NOW)["parsed"]
 
 
 def test_c3_pool_home_scores_higher_for_a_pool_want(fresh_db):
-    import renter_offers
+    from renter import renter_offers
     from db import vntime
     f = _fields("Need 2 bedrooms in Son Tra under 15m, with a swimming pool")
     today = vntime.today()
@@ -165,7 +165,7 @@ def test_c3_pool_home_scores_higher_for_a_pool_want(fresh_db):
 def test_c3_renter_fit_equals_the_shared_soft_fit(fresh_db, home, key):
     """One rule: for every soft criterion the renter row fit equals matching.soft_fit for the same request."""
     import db.matching as matching
-    import renter_offers
+    from renter import renter_offers
     from db import vntime
     rid, parsed = _request(EN + ", move in 2026-12-01")
     h = _home(**home)
@@ -177,7 +177,7 @@ def test_c3_renter_fit_equals_the_shared_soft_fit(fresh_db, home, key):
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_c3_new_gap_labels_exist_in_five_languages(lang):
-    import renter_text
+    from renter import renter_text
     seen = {}
     for key in ("amenity", "view", "foreigner_ok", "ev", "lease"):
         label = renter_text.get("offer_crit_" + key, lang)

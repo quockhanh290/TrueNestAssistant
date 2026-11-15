@@ -19,10 +19,10 @@ import mc2_common as mc
 os.environ["LISTING_AI"] = "0"
 sys.path.insert(0, str(mc.ROOT / "webapp"))
 
-import cities  # noqa: E402
-import feat_clients  # noqa: E402
-import feat_listings  # noqa: E402
-import templates_core  # noqa: E402
+from geo import cities  # noqa: E402
+from broker_clients import feat_clients  # noqa: E402
+from listings import feat_listings  # noqa: E402
+from listings import templates_core  # noqa: E402
 
 PAGES_FORMS = mc.ROOT / "webapp" / "static" / "v2" / "pages-forms.js"
 
@@ -106,7 +106,7 @@ def _names(node):
 
 
 def test_area_button_handler_uses_the_helpers():
-    tree = ast.parse((mc.ROOT / "feat_clients.py").read_text(encoding="utf-8"))
+    tree = ast.parse((mc.ROOT / "broker_clients/feat_clients.py").read_text(encoding="utf-8"))
     handlers = list(_function_using(tree, "clients:reqarea:"))
     assert handlers, "handler of clients:reqarea: not found"
     used = set().union(*(_names(h) for h in handlers))
@@ -116,9 +116,9 @@ def test_area_button_handler_uses_the_helpers():
 # ================================================================ example texts read cities
 
 @pytest.mark.parametrize("name,api", [
-    ("feat_clients.py", {"example_district"}),
-    ("feat_intake.py", {"example_district"}),
-    ("feat_listings.py", {"example_address"}),
+    ("broker_clients/feat_clients.py", {"example_district"}),
+    ("intake/feat_intake.py", {"example_district"}),
+    ("listings/feat_listings.py", {"example_address"}),
 ])
 def test_example_texts_call_cities(name, api):
     tree = ast.parse((mc.ROOT / name).read_text(encoding="utf-8"))
@@ -130,7 +130,7 @@ def test_example_texts_call_cities(name, api):
 def test_example_district_is_read_when_the_text_is_built():
     """feat_clients / feat_intake ask cities at call time (inside functions), so a city chosen
     later is not frozen at import."""
-    for name in ("feat_clients.py", "feat_intake.py"):
+    for name in ("broker_clients/feat_clients.py", "intake/feat_intake.py"):
         tree = ast.parse((mc.ROOT / name).read_text(encoding="utf-8"))
         inside = [n for f in ast.walk(tree) if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))
                   for n in ast.walk(f) if isinstance(n, ast.Attribute) and n.attr == "example_district"]

@@ -31,7 +31,7 @@ _FALLBACK = pathlib.Path(os.environ.get("CB2A_ROOT", r"D:\TrueNest\TrueNestCB1")
 
 def _find_root():
     for p in [_HERE, *_HERE.parents]:
-        if (p / "bot.py").exists() and (p / "schema.py").exists():
+        if (p / "bot.py").exists() and (p / "core/schema.py").exists():
             return p
     return _FALLBACK
 
@@ -147,7 +147,7 @@ def callback_update(data, uid):
 # ---- the world --------------------------------------------------------------------------------
 class World:
     def __init__(self, mp, path):
-        import config
+        from core import config
         self.mp, self.path = mp, path
         mp.setattr(config, "DB_PATH", path)
         mp.setattr(config, "ADMIN_TELEGRAM_ID", ADMIN)
@@ -256,7 +256,7 @@ class World:
         return self.q("SELECT * FROM match_responses WHERE request_id=?", mr_id)
 
     def tick(self, bot=None, release=True):
-        feat = prod("feat_match")
+        feat = prod("broker_clients.feat_match")
         ctx = make_ctx(bot)
         asyncio.run(feat.process_outbox_notifications(ctx, _release_expired=release))
         return ctx.bot

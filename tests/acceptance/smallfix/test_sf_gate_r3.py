@@ -15,7 +15,7 @@ TypeError when record() gets None from scaled()).
 """
 import pytest
 
-import client_request as cr
+from broker_clients import client_request as cr
 
 
 RATE = cr.USD_TO_VND

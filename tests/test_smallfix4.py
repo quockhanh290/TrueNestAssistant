@@ -99,7 +99,7 @@ def test_en_listing_price_matches_tplen_form(vnd, want):
     listing = {"id": 3, "parsed": dict(LISTING["parsed"], price_vnd=vnd)}
     out = _brief(listing, "en")
     assert want in out and "₫" not in out, out
-    import templates_core
+    from listings import templates_core
     assert templates_core._english_price(vnd) + "/month" == want, "one English price rule"
 
 
@@ -112,7 +112,7 @@ def test_vi_listing_line_unchanged():
 def test_bot_and_web_use_the_same_message_builder():
     """Bot = web (xanh): bot Gửi khách và web compose cùng gọi một hàm, sửa một chỗ là đủ."""
     from db import send_message, send_rules
-    import feat_sendclient
+    from broker_clients import feat_sendclient
     assert feat_sendclient._build_client_message is send_message.build_client_message
     assert feat_sendclient._listing_brief is send_message._listing_brief
     assert send_rules.build_client_message is send_message.build_client_message

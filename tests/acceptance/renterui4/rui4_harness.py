@@ -76,7 +76,7 @@ CARDS_JS = """(root) => {
 
 
 def rt():
-    return prod("renter_text")
+    return prod("renter.renter_text")
 
 
 def get_booked(app, rid, uid=RENTER_TG, token=None):

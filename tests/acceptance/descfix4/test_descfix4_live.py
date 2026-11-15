@@ -57,7 +57,7 @@ def _fold(text):
 def texts():
     if not os.environ.get("ANTHROPIC_API_KEY"):
         os.environ["ANTHROPIC_API_KEY"] = open("D:/TrueNest/TrueNestAssistant/anthropic_key.txt").read().strip()
-    rawdesc, desc_ai, parser = need("db.rawdesc"), need("desc_ai"), need("parser")
+    rawdesc, desc_ai, parser = need("db.rawdesc"), need("ai.desc_ai"), need("intake.parser")
     items = load_holdout7()
     out = {}
     for n in sorted(set(WANT) | set(NEVER)):

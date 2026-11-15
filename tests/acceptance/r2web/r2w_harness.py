@@ -23,7 +23,7 @@ import os
 import subprocess
 from pathlib import Path
 
-import config
+from core import config
 import db
 from parity_helpers import web_call
 

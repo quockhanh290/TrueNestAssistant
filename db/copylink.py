@@ -2,7 +2,7 @@
 from . import gate, matching, share
 from .core import _now
 from . import send_rules
-import photo_rules
+from media import photo_rules
 
 
 MIN_REUSE_DAYS = 7

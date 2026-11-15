@@ -94,7 +94,7 @@ def settings_rows(path):
 
 class World:
     def __init__(self, monkeypatch, path):
-        import config
+        from core import config
         import db
         self.path, self.mp, self.config, self.db = path, monkeypatch, config, db
         monkeypatch.setattr(config, "DB_PATH", path)

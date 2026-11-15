@@ -1,7 +1,8 @@
+import _layout  # reorg: topic dirs on sys.path
 from pathlib import Path
 
 import bot
-import feat_reminders
+from reminders import feat_reminders
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,15 +54,15 @@ LIVE_KINDS = frozenset({
     "digest_evening",
 })
 HANDLER_MODULES = (
-    ROOT / "feat_remind_viewings.py",
-    ROOT / "feat_remind_digests.py",
-    ROOT / "feat_remind_backlog.py",
+    ROOT / "reminders/feat_remind_viewings.py",
+    ROOT / "reminders/feat_remind_digests.py",
+    ROOT / "reminders/feat_remind_backlog.py",
 )
 
 
 def user_facing_sources():
     return [
-        path for path in ROOT.glob("*.py")
+        path for path in _layout.root_py(ROOT, "*.py")
         if path.name not in OLD_SCRIPTS
     ]
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 from contextlib import closing
 import json
 
-import config
+from core import config
 from .core import connect, _now
 from .brokers import TIER_ALIASES, TIER_ORDER, broker_pronoun, get_broker
 from .clients import get_client

@@ -35,7 +35,7 @@ os.environ["LISTING_AI"] = "0"
 from scripts.e2e import runner
 runner.safety_check()
 runner.load_corpus = lambda *a, **k: {}
-import utils, feat_intake
+from core import utils; from intake import feat_intake
 sim = runner.Simulation()
 from scripts.e2e.scenarios import q
 from scripts.e2e import fake_telegram as ft

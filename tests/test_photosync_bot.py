@@ -2,9 +2,9 @@
 import asyncio
 
 import db
-import feat_listings
-import listing_photos
-import photo_rules
+from listings import feat_listings
+from media import listing_photos
+from media import photo_rules
 from test_flows import LinhFlowTest, MockCallbackQuery, MockUpdate, MockUser
 
 

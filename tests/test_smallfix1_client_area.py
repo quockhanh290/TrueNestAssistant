@@ -1,6 +1,6 @@
 """SMALLFIX1: client-area reading follows AREAACCENT (owner 05/11)."""
 
-import locations
+from geo import locations
 
 
 def _mutation_accept_every_shape():

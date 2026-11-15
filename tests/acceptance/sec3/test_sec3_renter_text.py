@@ -17,7 +17,7 @@ LANGS = ("vi", "en", "ru", "zh", "ko")
 
 @pytest.fixture
 def renv(env, monkeypatch):
-    b = need("ai_budget")
+    b = need("ai.ai_budget")
     sent = []
     monkeypatch.setattr(b, "_now", env.clock.ts)
     monkeypatch.setattr(b, "_spawn", lambda fn, *a, **k: fn(*a, **k))
@@ -36,7 +36,7 @@ def test_renter_gets_10_ai_reads_a_day_then_rules_and_one_notice(renv):
     renv.say(U1, "Ищу квартиру двенадцатый раз", "ru")
     assert len(ai.calls) == 10                                  # the 11th and 12th are read by the rules only
     mine = [s for s in renv.sent if s[1] == U1]
-    assert mine == [("renter", U1, need("ai_budget_text", "text")("renter_cap", "ru"))]
+    assert mine == [("renter", U1, need("ai.ai_budget_text", "text")("renter_cap", "ru"))]
     assert renv.budget.calls_today(U1, role="renter", module="demand_ai") == 10
     renv.say(U2, "Ищу квартиру", "ru")
     assert len(ai.calls) == 11                                  # another account has its own allowance
@@ -54,7 +54,7 @@ def test_renter_allowance_reopens_at_vietnam_midnight(renv):
 
 
 def test_notice_texts_exist_in_five_languages_and_admin_texts_in_vietnamese():
-    t = need("ai_budget_text", "text")
+    t = need("ai.ai_budget_text", "text")
     for key in ("broker_cap", "renter_cap"):
         seen = set()
         for lang in LANGS:
@@ -71,9 +71,9 @@ def test_notice_texts_exist_in_five_languages_and_admin_texts_in_vietnamese():
 
 def test_notice_texts_pass_the_pronoun_gate():
     root = HERE.parents[2]
-    src = (root / "ai_budget_text.py").read_text(encoding="utf-8")
+    src = (root / "ai/ai_budget_text.py").read_text(encoding="utf-8")
     import importlib.util
     spec = importlib.util.spec_from_file_location("pron_check_sec3", root / "scripts" / "dev" / "pron_check.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    assert mod.scan_source("ai_budget_text.py", src) == []
+    assert mod.scan_source("ai/ai_budget_text.py", src) == []

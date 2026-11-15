@@ -16,12 +16,12 @@ FEW = POINTS[:9]                                           # 9 < 10: not enough
 
 
 def money(vnd, lang="vi"):
-    from renter_text import money as fmt
+    from renter.renter_text import money as fmt
     return fmt(vnd / 1_000_000, lang, short=True)
 
 
 def saved_card(rid, lang="vi"):
-    feat = need("feat_renter", "_saved_view")
+    feat = need("renter.feat_renter", "_saved_view")
     body, _ = feat(rid, lang)
     return body
 
@@ -29,7 +29,7 @@ def saved_card(rid, lang="vi"):
 def step_card(lang="vi"):
     """The confirmation card of the question flow, built from a draft at the summary step."""
     from kho_harness import prod
-    feat = prod("feat_renter")
+    feat = prod("renter.feat_renter")
     from reqedit_harness import bot_fields
     draft = {"language": lang, "token": "tok", "step": "summary", "parsed_fields": bot_fields()}
     body, _ = feat._step_view(draft)
@@ -46,7 +46,7 @@ NOT_ENOUGH = {"vi": "chưa đủ dữ liệu", "en": "not enough price data"}
     (12_700_000, "above", 6), (13_000_000, "above", 8), (11_300_000, "below", 6), (10_800_000, "below", 10),
 ])
 def test_price_position_thresholds(price, state, pct):
-    fn = need("market_cells", "price_position")
+    fn = need("geo.market_cells", "price_position")
     got = fn(price, 12_000_000)
     assert got["state"] == state, got
     if pct is not None:
@@ -54,7 +54,7 @@ def test_price_position_thresholds(price, state, pct):
 
 
 def test_price_position_unknown_without_a_median():
-    fn = need("market_cells", "price_position")
+    fn = need("geo.market_cells", "price_position")
     for median in (None, 0):
         assert fn(12_000_000, median)["state"] == "unknown"
     assert fn(None, 12_000_000)["state"] == "unknown"

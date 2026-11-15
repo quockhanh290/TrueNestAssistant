@@ -261,7 +261,7 @@ def test_edit_status_shape_and_counts(rw):
 def test_edit_status_reasons(rw):
     rid = rw.request()
     row = dict(rw.rr(rid))
-    fn = need("renter_rules", "edit_status")
+    fn = need("renter.renter_rules", "edit_status")
     assert fn(dict(row, status="closed"), rw.clock.t)["reason"] == "closed"
     assert fn(dict(row, status="expired"), rw.clock.t)["reason"] == "expired"
     assert fn(dict(row, status="chosen"), rw.clock.t)["reason"] == "chosen"
@@ -368,8 +368,8 @@ def test_refusal_texts_follow_the_request_language(rw):
 
 
 def test_every_edit_text_kind_exists_in_all_five_languages(rw):
-    text = prod("renter_text")
-    kinds = need("renter_text", "EDIT_KINDS")
+    text = prod("renter.renter_text")
+    kinds = need("renter.renter_text", "EDIT_KINDS")
     assert len(kinds) >= 25, "the spec lists the screen and refusal texts; too few kinds"
     for kind in kinds:
         assert kind in text.KINDS, kind
@@ -382,7 +382,7 @@ def test_every_edit_text_kind_exists_in_all_five_languages(rw):
 # ---- no AI, no tokens spent -----------------------------------------------------------------------------------------
 
 def test_editing_never_calls_ai_and_never_counts_an_ai_use(rw, monkeypatch):
-    import demand_ai
+    from ai import demand_ai
     def boom(*a, **k):
         raise AssertionError("the edit form must not call the AI reader")
     for name in ("read_demand", "read", "parse", "extract", "analyze"):

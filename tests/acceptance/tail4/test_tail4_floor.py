@@ -26,7 +26,7 @@ _ROOT = str(_HERE.parents[2])
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
-listing_parser = __import__("parser")
+listing_parser = __import__("intake.parser", fromlist=["x"])
 
 
 def floor(text):

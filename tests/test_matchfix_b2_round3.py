@@ -1,6 +1,6 @@
 import sqlite3
 
-import config
+from core import config
 import db
 
 

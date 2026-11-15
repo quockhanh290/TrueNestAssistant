@@ -13,6 +13,8 @@ before (the auto-checkpoint runs inside the commit that pushed the WAL past 1000
 
 Usage: python .coord/sqliteblock/measure_ckpt.py --dir <scratch> --seconds 40 --stress 2 --out r.json
 """
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..")))
 import argparse
 import asyncio
 import json
@@ -64,7 +66,7 @@ for suf in ("", "-wal", "-shm"):
 os.environ["BOT_DB_PATH"] = DB
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 import psutil  # noqa: E402
-import config  # noqa: E402
+from core import config  # noqa: E402
 config.DB_PATH = DB
 import db  # noqa: E402
 from db import core  # noqa: E402

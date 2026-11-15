@@ -23,7 +23,7 @@ def _listing(uid, status="submitted", price=10_000_000, posts=None, photos=(),
     for url in photos:
         db.add_photo_url(lid, url)
     if confirmed_at is not None:
-        import config
+        from core import config
         with sqlite3.connect(config.DB_PATH) as conn:
             conn.execute("UPDATE tg_listings SET confirmed_at = ? WHERE id = ?",
                          (confirmed_at, lid))

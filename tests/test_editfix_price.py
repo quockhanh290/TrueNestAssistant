@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 import bot
-import config
+from core import config
 import db
 from test_deal_edit_bot import Ctx, Update
 

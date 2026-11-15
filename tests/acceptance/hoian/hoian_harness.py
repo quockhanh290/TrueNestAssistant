@@ -18,7 +18,7 @@ import unicodedata
 import pytest
 
 import bot
-import config
+from core import config
 import db
 from parity_helpers import web_call
 from test_flows import (MockCallbackQuery, MockChat, MockContext, MockMessage,

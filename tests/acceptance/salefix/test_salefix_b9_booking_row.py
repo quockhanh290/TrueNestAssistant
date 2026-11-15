@@ -17,7 +17,7 @@ from salefix_harness import L, app, booked, phone, prod, rw  # noqa: F401
 
 
 def titles_of(rw, uid):
-    safe = prod("renter_offers").safe_title
+    safe = prod("renter.renter_offers").safe_title
     with closing(sqlite3.connect(rw.path)) as conn:
         rows = conn.execute("SELECT parsed FROM tg_listings WHERE broker_id=?", (uid,)).fetchall()
     return [safe(json.loads(r[0] or "{}"), "vi") for r in rows]

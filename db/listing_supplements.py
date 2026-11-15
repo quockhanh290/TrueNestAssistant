@@ -42,7 +42,7 @@ def _same_value(left, right):
 
 
 def _rule_candidates(text):
-    import parser as listing_parser
+    from intake import parser as listing_parser
     fields = (listing_parser.parse_listing(str(text or "")).get("fields") or {})
     return {key: value for key, value in fields.items()
             if key not in ("description", "photo_count") and value is not None}
@@ -132,7 +132,7 @@ def apply_listing_supplement(broker_id, listing_id, text, *, source="bot",
         return {"ok": False, "kind": "not_found", "updated": []}
 
     if candidates is None:
-        import listing_ai
+        from ai import listing_ai
         result = listing_ai.read_listing(
             text, photo_count=len(listing.get("photo_file_ids") or []))
         candidates = result.get("fields") or {}
@@ -221,7 +221,7 @@ def _masked_ai_context(listing, reply_to):
 def reply_ai_fallback_reason(broker_id, *, now=None):
     """Why this reply skips the AI (None = call it): off, no_key, cap, global_cap."""
     import os
-    import reply_ai
+    from ai import reply_ai
     from . import reply_ai_budget
     from .gate import is_unlimited
     if not reply_ai.enabled():
@@ -246,7 +246,7 @@ def understand_reply(broker_id, listing_id, text, *, source="bot",
     """Understand one existing-card reply through rules, AI, or fallback."""
     import os
     import db
-    import reply_ai
+    from ai import reply_ai
     from . import reply_ai_budget
     from .gate import usable_listing
 

@@ -1,11 +1,14 @@
 """Small, real-path helpers for round-11 scenario families."""
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
 from scripts.e2e.scenario_support import api_json, check, counters, result, run_server, stop_server
 
 
 def api(sim, method, path, body=None, *, public=False):
     srv, thread, base = run_server()
     try:
-        import config, os
+        from core import config
+        import os
         # The product intentionally suppresses public links for localhost; use
         # a synthetic HTTPS origin while still driving the local HTTP server.
         config.WEBAPP_URL = "https://e2e.local"

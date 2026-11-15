@@ -21,7 +21,7 @@ import os
 
 import pytest
 
-import config
+from core import config
 import db
 import e1c_harness as H
 from parity_helpers import web_call

@@ -21,7 +21,7 @@ Synthetic phrases only.
 """
 import pytest
 
-import parser
+from intake import parser
 
 NBSP = " "
 

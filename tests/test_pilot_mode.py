@@ -8,7 +8,7 @@ import time
 
 import pytest
 
-import config
+from core import config
 import db
 import db.gate as gate
 from webapp import api_clients_deals as api
@@ -187,7 +187,7 @@ def test_verified_web_auth_records_usage_only_while_on(monkeypatch):
 
 
 def test_fee_is_hidden_during_pilot_but_commission_is_stored():
-    import feat_payment
+    from account import feat_payment
     gate.set_pilot_mode(ADMIN, True)
     gate.note_bot_use(FREE)
     body, status = api.create_deal_api(FREE, {"commission_amount": 10_000_000})
@@ -227,7 +227,7 @@ def test_off_keeps_existing_viewing_readable_and_viewing_writes_free():
 
 
 def test_round4_deal_waiver_survives_off_and_new_off_deal_is_chargeable(monkeypatch):
-    import feat_payment
+    from account import feat_payment
     gate.set_pilot_mode(ADMIN, True)
     pilot_body, status = api.create_deal_api(FREE, {"commission_amount": 10_000_000})
     assert status == 200
@@ -285,7 +285,7 @@ def test_pilot_listing_hourly_limit_is_pro_then_free(monkeypatch):
 
 def test_plans_and_cross_broker_trial_use_pilot_entitlement():
     import db.trial as trial
-    import feat_premium
+    from account import feat_premium
     gate.set_pilot_mode(ADMIN, True)
     assert "đang dùng" in feat_premium._plans_text(FREE, "anh")
     allowed, remaining = trial.check_trial(FREE, "xbroker_match")
@@ -295,7 +295,7 @@ def test_plans_and_cross_broker_trial_use_pilot_entitlement():
 
 
 def test_pilot_ended_text_is_exact_and_plan_aware():
-    import feat_payment
+    from account import feat_payment
     text = feat_payment.pilot_ended_text("Max")
     # feat_payment.py: pilot_ended_text is the importable notification template.
     assert text == ("Chế độ dùng thử đã kết thúc, bạn nhé. Bạn đang dùng gói Max. "

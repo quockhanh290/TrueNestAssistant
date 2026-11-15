@@ -11,9 +11,9 @@ import tempfile
 import time
 from unittest.mock import patch
 
-import config
+from core import config
 import db
-import write_core
+from listings import write_core
 from db import vntime
 from webapp import api, api_clients_deals as api2
 

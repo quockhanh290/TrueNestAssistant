@@ -16,8 +16,8 @@ import os
 import pytest
 
 import db
-import feat_clients
-import locations
+from broker_clients import feat_clients
+from geo import locations
 from hoian_harness import UID, PHONE, fold, fresh_db
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))

@@ -26,7 +26,7 @@ Lane REGEN-B (outdated mark + regenerate), see _spec_regen.md "Lanes".
 import pytest
 
 import db
-from post_template import build_post
+from listings.post_template import build_post
 from regen_harness import (HAND_EDITED_ERROR, OUTDATED_TEXT, REGEN_CONFIRM_LABEL,
                            REGEN_LABEL, Harness, fake_translation, fold, lines_of)
 

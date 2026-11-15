@@ -132,10 +132,8 @@ TOXIC = {
 }
 _NEXT = "lượt sau theo Khanh 12/11: the SEC7 cleaner does not cut this note (gap before fix1, not made by fix1/fix2)"
 # vi_cash_only was listed for "lượt sau" but fix3 cuts it already (bare 'tiền mặt'): mark removed.
-TOXIC_RED = {
-    "vi_phone_in_words": (("rules", "ai"), _NEXT),
-    "en_phone_in_words": (("rules", "ai"), _NEXT),
-}
+# SEC10 (13/11): phone numbers written in words are now cut and warned, so the two xfail entries are gone.
+TOXIC_RED = {}
 
 
 @pytest.mark.parametrize("line,needle", _params(TOXIC, TOXIC_RED, "rules"))

@@ -40,7 +40,7 @@ import pytest
 _HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(_HERE.parent / "groupb"))
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 from db import vntime  # noqa: E402
 from gb_harness import (OTHER, OWNER, Harness, buttons, labels, to_user)  # noqa: E402,F401
@@ -154,7 +154,7 @@ def truenest_renter(h, listing_ids, *, broker=OWNER, released_at=None, viewing_a
 
 
 def record(h, broker=OWNER, **kw):
-    import write_core
+    from listings import write_core
     kw.setdefault("commission_vnd", COMMISSION)
     result = write_core.record_deal(broker, **kw)
     assert result.get("ok"), f"setup: record_deal refused: {result!r}"
@@ -164,7 +164,7 @@ def record(h, broker=OWNER, **kw):
 def tick(h, when):
     """One reminder tick at Vietnam time `when`; returns the messages sent to OWNER."""
     import asyncio
-    import feat_reminders
+    from reminders import feat_reminders
     h.clock.set(when)
     cursor = len(h.outbox)
     asyncio.run(feat_reminders.reminder_tick(h.ctx(0), now=when))

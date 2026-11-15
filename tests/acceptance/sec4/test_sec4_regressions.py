@@ -44,7 +44,7 @@ DROPS_EN = "Check-in after 3 PM, check-out before 11 AM. Floor 7, 48m2, built in
 
 
 def _translate(world, monkeypatch, *outs):
-    import translate
+    from ai import translate
     translate.clear_cache()
     world.ai.reply = sequence(*outs)
     return translate._anthropic(SRC, "en")
@@ -72,7 +72,7 @@ def test_translation_dropping_a_number_twice_is_not_saved(world, monkeypatch):
     ("Căn 2PN, 70 m², ban công.", "2BR apartment, 70 m², balcony."),
 ])
 def test_number_check_does_not_reject_faithful_translations(source, result):
-    keeps = need("translate", "_output_keeps_numbers")
+    keeps = need("ai.translate", "_output_keeps_numbers")
     assert keeps(source, result) is True
 
 
@@ -82,7 +82,7 @@ def test_number_check_does_not_reject_faithful_translations(source, result):
     ("Diện tích 85m2, tầng 18.", "Area 85m2, high floor."),
 ])
 def test_number_check_catches_a_dropped_number(source, result):
-    keeps = need("translate", "_output_keeps_numbers")
+    keeps = need("ai.translate", "_output_keeps_numbers")
     assert keeps(source, result) is False
 
 

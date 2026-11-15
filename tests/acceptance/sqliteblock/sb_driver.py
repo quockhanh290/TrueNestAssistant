@@ -46,7 +46,7 @@ def _traced_connect(*a, **k):
 
 sqlite3.connect = _traced_connect   # every connection: db.core, bot, anything
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 config.DB_PATH = DB
 import db  # noqa: E402
 from db import core  # noqa: E402

@@ -31,7 +31,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 for p in (ROOT, ROOT / "webapp"):
     sys.path.insert(0, str(p))
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 assert os.path.abspath(config.DB_PATH).startswith(os.path.abspath(_tmp)), "refusing: DB is not the temp file"
 import db  # noqa: E402
 

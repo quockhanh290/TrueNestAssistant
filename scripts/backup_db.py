@@ -1,4 +1,6 @@
 """Create a verified daily SQLite backup for the broker bot database."""
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
 import argparse
 import contextlib
 import glob
@@ -14,9 +16,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if __name__ == "__main__" and ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-import config
+from core import config
 from db import vntime
-import photos
+from media import photos
 
 
 DEFAULT_KEEP = 14

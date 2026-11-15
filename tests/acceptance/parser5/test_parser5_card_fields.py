@@ -12,7 +12,7 @@ import unicodedata
 
 import pytest
 
-import parser as P
+from intake import parser as P
 
 DATA = json.loads((pathlib.Path(__file__).parent / "data" / "parser5_cases.json")
                   .read_text(encoding="utf-8"))
@@ -193,7 +193,7 @@ def test_c1_lock_khue_my_is_new_ward_ngu_hanh_son(case):
 
 
 def test_c1_lock_address_shows_the_name_once():
-    import listing_address
+    from geo import listing_address
     out = listing_address.format_listing_address(
         {"ward": "Ngũ Hành Sơn", "district": "Ngũ Hành Sơn"}, ("ward", "district"))
     assert _fold(out).count("ngu hanh son") == 1

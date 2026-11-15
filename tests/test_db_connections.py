@@ -8,7 +8,7 @@ from unittest.mock import patch
 import pytest
 
 import test_flows  # noqa: F401,E402  (sets BOT_DB_PATH before config import)
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 from db import listings  # noqa: E402
 
@@ -78,7 +78,7 @@ def _guarded(call, function, parents):
 
 
 def test_every_connect_call_is_closed_on_exception():
-    paths = sorted((ROOT / "db").glob("*.py")) + [ROOT / "followup.py"]
+    paths = sorted((ROOT / "db").glob("*.py")) + [ROOT / "intake/followup.py"]
     scanned = []
     offenders = []
     for path in paths:

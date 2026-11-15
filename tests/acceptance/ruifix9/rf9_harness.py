@@ -58,18 +58,18 @@ class Renter:
         return self.out[start:]
 
     def tap(self, data):
-        import feat_renter
+        from renter import feat_renter
         user, chat = FakeUser(self.uid, "vi"), FakeChat(self.uid)
         return self._run(feat_renter.on_callback,
                          FakeUpdate(user, chat, query=FakeQuery(self.sess.tapper, data, user, self.screen)))
 
     def say(self, text, reply_to=None):
-        import feat_renter
+        from renter import feat_renter
         user, chat = FakeUser(self.uid, "vi"), FakeChat(self.uid)
         return self._run(feat_renter.on_text, FakeUpdate(user, chat, message=self._msg(text, reply_to)))
 
     def command(self, name):
-        import feat_renter
+        from renter import feat_renter
         user, chat = FakeUser(self.uid, "vi"), FakeChat(self.uid)
         return self._run(getattr(feat_renter, "on_" + name),
                          FakeUpdate(user, chat, message=self._msg("/" + name)))

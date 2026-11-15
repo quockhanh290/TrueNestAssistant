@@ -32,7 +32,7 @@ sys.path.insert(0, str(HERE.parent / "uirow"))
 from uirow_harness import STUB, TOKEN, signed_init_data  # noqa: E402
 from mt_harness import Harness  # noqa: E402
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 from db import send_rules, viewing_bands  # noqa: E402
 
@@ -213,7 +213,7 @@ def test_band_confirm_refusal_shows_vietnamese_error_and_refreshes_hours(site, p
     assert "Đã xác nhận" not in msg, msg
     assert msg.strip() and not msg.strip().lower().startswith(("hour_", "http")), msg
     assert any(ch in msg for ch in "ăâêôơưđáàảãạéèíìóòúùý"), msg   # a Vietnamese sentence, not a code
-    import write_core
+    from listings import write_core
     assert msg.strip() == write_core.HOUR_REFUSAL_VI["hour_too_soon"], msg
     assert db.get_viewing(vid)["status"] == "pending"          # nothing was confirmed
     pg.locator(f'[data-card="{vid}"] [data-vw="confirm"]').click()   # page reloaded: only 16:00 left

@@ -21,8 +21,8 @@ def only_for(price):
 
 def fragments(lang):
     """The fixed words of the sentence, without its slot, in this language."""
-    text = prod("renter_text")
-    need("renter_text", "OFFER_KINDS")
+    text = prod("renter.renter_text")
+    need("renter.renter_text", "OFFER_KINDS")
     out = []
     for kind in ("offer_cheaper", "offer_cheaper_short"):
         out += [p.strip() for p in text.get(kind, lang, gap="\x00").split("\x00") if len(p.strip()) >= 4]
@@ -32,7 +32,7 @@ def fragments(lang):
 
 def test_the_function_answers_none_in_this_lane_even_for_a_perfect_twin(app, rw):
     """Same building, rooms, size: cheaper at another broker. Nothing in this lane may notice."""
-    fn = need("renter_offers", "cheaper_by_vnd")
+    fn = need("renter.renter_offers", "cheaper_by_vnd")
     a = rw.home(L, 11_000_000, building_name="Monarchy", area_m2=68)
     b = rw.home(M, 10_500_000, building_name="Monarchy", area_m2=68)
     assert fn(rw.db.get_listing(a)) is None
@@ -44,9 +44,9 @@ def test_the_function_answers_none_in_this_lane_even_for_a_perfect_twin(app, rw)
 
 
 def test_there_is_one_function_with_one_argument_and_no_comparison_logic():
-    fn = need("renter_offers", "cheaper_by_vnd")
+    fn = need("renter.renter_offers", "cheaper_by_vnd")
     assert list(inspect.signature(fn).parameters)[:1] == ["listing"]
-    src = (pathlib.Path(ROOT) / "renter_offers.py").read_text(encoding="utf-8")
+    src = (pathlib.Path(ROOT) / "renter/renter_offers.py").read_text(encoding="utf-8")
     assert len(re.findall(r"^def cheaper_by_vnd\b", src, re.M)) == 1
     for word in ("find_potential_duplicates", "photo_hashes", "photo_phashes", "find_photos_by_hash", "duplicate_of"):
         assert word not in src, f"{word}: no logic comparing two brokers' homes in this lane"
@@ -59,11 +59,11 @@ def test_there_is_one_function_with_one_argument_and_no_comparison_logic():
 
 def test_with_a_value_the_home_shows_the_gap_and_nothing_about_the_other_broker(app, rw, monkeypatch):
     rid, _, ids = rw.scene()
-    monkeypatch.setattr(prod("renter_offers"), "cheaper_by_vnd", only_for(11_000_000))
+    monkeypatch.setattr(prod("renter.renter_offers"), "cheaper_by_vnd", only_for(11_000_000))
     page = page_of(app, rid)
     home = home_of(page, key_for(page, 11_000_000))
     assert home["cheaper_by_vnd"] == GAP
-    gap = prod("renter_text").money(0.5, "vi", short=True)
+    gap = prod("renter.renter_text").money(0.5, "vi", short=True)
     assert gap in home["cheaper_text"]
     assert "thương lượng" in home["cheaper_text"].lower()
     for other in (NAMES[M], NAMES[T], NAMES[H], "10,5"):
@@ -77,16 +77,16 @@ def test_with_a_value_the_home_shows_the_gap_and_nothing_about_the_other_broker(
 @pytest.mark.parametrize("lang", LANGS)
 def test_each_language_prints_the_gap_with_money(app, rw, monkeypatch, lang):
     rid, _, _ = rw.scene(lang=lang)
-    monkeypatch.setattr(prod("renter_offers"), "cheaper_by_vnd", lambda listing, *a, **k: GAP)
+    monkeypatch.setattr(prod("renter.renter_offers"), "cheaper_by_vnd", lambda listing, *a, **k: GAP)
     page = page_of(app, rid)
-    want = prod("renter_text").money(0.5, lang, short=True)
+    want = prod("renter.renter_text").money(0.5, lang, short=True)
     assert page["homes"]
     assert all(want in h["cheaper_text"] for h in page["homes"])
 
 
 def test_the_detail_shows_it_too(app, rw, monkeypatch):
     rid, _, _ = rw.scene()
-    monkeypatch.setattr(prod("renter_offers"), "cheaper_by_vnd", only_for(11_000_000))
+    monkeypatch.setattr(prod("renter.renter_offers"), "cheaper_by_vnd", only_for(11_000_000))
     key = key_for(page_of(app, rid), 11_000_000)
     _, body = app.call("GET", ROUTE + rid + "/home/" + key, uid=RENTER_TG)
     assert body["home"]["cheaper_by_vnd"] == GAP and body["home"]["cheaper_text"]
@@ -94,7 +94,7 @@ def test_the_detail_shows_it_too(app, rw, monkeypatch):
 
 def test_a_gone_home_never_carries_the_sentence(app, rw, monkeypatch):
     rid, _, ids = rw.scene()
-    monkeypatch.setattr(prod("renter_offers"), "cheaper_by_vnd", lambda listing, *a, **k: GAP)
+    monkeypatch.setattr(prod("renter.renter_offers"), "cheaper_by_vnd", lambda listing, *a, **k: GAP)
     key = key_for(page_of(app, rid), 11_000_000)
     rw.set_status(ids["a"], "rented")
     home = home_of(page_of(app, rid), key)
@@ -125,7 +125,7 @@ def test_on_the_screen_the_sentence_and_the_row_appear_only_with_a_value(app, rw
     for piece in fragments("vi"):
         assert piece not in p.text()
     p.close()                                      # one Playwright per thread
-    monkeypatch.setattr(prod("renter_offers"), "cheaper_by_vnd", only_for(11_000_000))
+    monkeypatch.setattr(prod("renter.renter_offers"), "cheaper_by_vnd", only_for(11_000_000))
     p2 = phone()
     p2.open(rid)
     p2.wait("[data-cheaper]")

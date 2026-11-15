@@ -2,14 +2,14 @@ import asyncio
 import datetime as dt
 import sqlite3
 
-import config
+from core import config
 import db
-import feat_premium
-import feat_remind_backlog
-import feat_remind_digests
-import feat_reminders
+from account import feat_premium
+from reminders import feat_remind_backlog
+from reminders import feat_remind_digests
+from reminders import feat_reminders
 from db import remindlog, vntime
-from feat_reminders import ReminderSender, three_day_bucket
+from reminders.feat_reminders import ReminderSender, three_day_bucket
 from reminder_helpers import FakeBot, create_broker, make_now
 
 

@@ -41,7 +41,7 @@ def need(module, attr):
 
 
 def check_text(lang):
-    import offtopic_text
+    from moderation import offtopic_text
     return offtopic_text.get("budget_check", lang)
 
 
@@ -99,12 +99,12 @@ NOT_CNY_TEXTS = [
 
 @pytest.mark.parametrize("msg", CNY_TEXTS)
 def test_shared_check_sees_yuan(msg):
-    assert need("offtopic", "has_cny_money")(msg) is True
+    assert need("moderation.offtopic", "has_cny_money")(msg) is True
 
 
 @pytest.mark.parametrize("msg", NOT_CNY_TEXTS)
 def test_shared_check_leaves_vnd_usd_won_wan_and_yen_alone(msg):
-    assert need("offtopic", "has_cny_money")(msg) is False
+    assert need("moderation.offtopic", "has_cny_money")(msg) is False
 
 
 # ==== L1: bot, rule reader (AI off) ==========================================================================

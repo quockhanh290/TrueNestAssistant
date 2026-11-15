@@ -76,8 +76,8 @@ def listing(name, desc=DESC_A, highlights=HL_A, confirmed=True, **over):
 
 def no_network(monkeypatch, fake=None):
     """Replace the AI call below listing translation; translation switched on; caches empty."""
-    import config
-    import translate
+    from core import config
+    from ai import translate
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_MAPS_KEY", raising=False)
     monkeypatch.setattr(config, "TRANSLATION_ENABLED", True, raising=False)

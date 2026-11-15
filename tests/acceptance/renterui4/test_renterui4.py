@@ -114,7 +114,7 @@ def test_b1_only_the_renter_who_owns_the_request_reads_it(app, rw):
 def test_b1_the_pack_is_the_s8_function_in_the_request_language(app, rw, lang):
     s = booked(app, rw, lang=lang)
     body = booked_ok(app, s.rid)
-    want = prod("renter_prep").build_texts(lang, "schedule:tips")
+    want = prod("renter.renter_prep").build_texts(lang, "schedule:tips")
     tips = body.get("viewing_tips") or {}
     assert tips.get("questions") == want["questions"] and len(want["questions"]) == 7
     assert tips.get("checks") == want["checks"] and len(want["checks"]) == 4
@@ -260,7 +260,7 @@ def test_b2_nothing_fixed_yet_shows_the_waiting_list_not_the_empty_state(app, rw
 
 def test_b2_the_s8_lists_are_open_on_the_nearest_card_questions_folded_to_three(app, rw, phone):
     s = two_bookings(app, rw)
-    tips = prod("renter_prep").build_texts("vi", "schedule:tips")
+    tips = prod("renter.renter_prep").build_texts("vi", "schedule:tips")
     p = phone()
     wait_ready(p, s.rid)
     assert p.count("[data-pack]") == 1, "one pack, not repeated on every card"

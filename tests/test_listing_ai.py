@@ -1,4 +1,4 @@
-import listing_ai
+from ai import listing_ai
 
 
 def test_ai_fields_are_limited_to_round_two_fields(monkeypatch):
@@ -63,16 +63,18 @@ def test_unverified_ai_street_is_removed_instead_of_falling_back(monkeypatch):
 
 
 def test_ai_street_fills_missing_district_from_single_catalog_district(monkeypatch):
-    text = "Cho thuê phòng đường Nguyễn Văn Linh, 10tr/tháng"
+    # GEOSEG 15/11: Nguyễn Văn Linh lies in Hải Châu AND Thanh Khê (street segment table), so it no longer
+    # fills a district; the test keeps its intent with Lê Đình Dương (one district, Hải Châu).
+    text = "Cho thuê phòng đường Lê Đình Dương, 10tr/tháng"
     monkeypatch.setattr(listing_ai.parser, "parse_listing", lambda text, photo_count=0: {
         "fields": {}, "missing": [], "confidence": {},
     })
     monkeypatch.setattr(listing_ai, "_call_model", lambda text: {
-        "street": "Nguyễn Văn Linh",
+        "street": "Lê Đình Dương",
     })
     listing_ai._CACHE.clear()
     result = listing_ai.read_listing(text)
-    # locations.py:street_districts contains Nguyễn Văn Linh only for Hải Châu.
+    # locations.py:street_districts contains Lê Đình Dương only for Hải Châu.
     assert result["fields"]["district"] == "Hải Châu"
     # listing_ai.py:district fill is deliberately lower confidence than AI fields.
     assert result["confidence"]["district"] == "low"
@@ -196,12 +198,14 @@ def test_derived_district_is_dropped_when_it_conflicts_with_existing_ward(monkey
 
 
 def test_strong_street_table_replaces_ai_inferred_district(monkeypatch):
-    text = "Cho thue phong duong Nguyen Van Linh, 10tr/thang"
+    # GEOSEG 15/11: Nguyen Van Linh now spans two districts (no district from the street); Le Dinh Duong
+    # (one district, Hải Châu) keeps the intent of this test.
+    text = "Cho thue phong duong Le Dinh Duong, 10tr/thang"
     monkeypatch.setattr(listing_ai.parser, "parse_listing", lambda text, photo_count=0: {
         "fields": {}, "missing": [], "confidence": {},
     })
     monkeypatch.setattr(listing_ai, "_call_model", lambda text: {
-        "street": "Nguyen Van Linh", "district": "Son Tra",
+        "street": "Le Dinh Duong", "district": "Son Tra",
     })
     listing_ai._CACHE.clear()
     result = listing_ai.read_listing(text)

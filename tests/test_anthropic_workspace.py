@@ -1,7 +1,7 @@
 import json
 
-import listing_ai
-import translate
+from ai import listing_ai
+from ai import translate
 
 
 class _Response:

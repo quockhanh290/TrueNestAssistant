@@ -32,7 +32,7 @@ U = 881501
 
 @pytest.fixture
 def renv(env, monkeypatch):
-    import ai_budget
+    from ai import ai_budget
     monkeypatch.setattr(ai_budget, "_now", env.clock.ts)
     monkeypatch.setattr(ai_budget, "_spawn", lambda fn, *a, **k: fn(*a, **k))
     monkeypatch.setattr(ai_budget, "_deliver", lambda *a, **k: True)
@@ -52,7 +52,7 @@ def _saved_budget(env, uid):
 
 def _rule_budget(text):
     # the rule path the bot uses without a key (feat_renter.py:467) - renter_rules.read_request
-    import renter_rules
+    from renter import renter_rules
     return (renter_rules.read_request(text, dt.datetime(2026, 11, 12, 10, 0))["parsed"] or {}).get("max_price")
 
 

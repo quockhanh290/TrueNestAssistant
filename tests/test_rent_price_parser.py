@@ -1,6 +1,6 @@
 import unittest
 
-from parser import parse_price
+from intake.parser import parse_price
 
 
 class TestRentPriceParserGolden(unittest.TestCase):

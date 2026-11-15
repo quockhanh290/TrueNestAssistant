@@ -48,9 +48,9 @@ os.environ["LISTING_AI"] = "0"
 os.environ.pop("R2_PHOTOS_ENABLED", None)
 
 import test_flows as tf  # noqa: E402  (sets a temp BOT_DB_PATH before config is read)
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
-import listing_photos  # noqa: E402
+from media import listing_photos  # noqa: E402
 
 BOT_TOKEN = "777000:PHOTOINV-SECRET-TOKEN-do-not-leak"
 CHANNEL = "Kênh BĐS"

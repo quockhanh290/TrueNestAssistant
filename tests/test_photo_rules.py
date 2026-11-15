@@ -3,8 +3,8 @@ from io import BytesIO
 
 from PIL import Image
 
-import photo_rules
-import photos
+from media import photo_rules
+from media import photos
 from db.listings import LISTING_STATUSES
 from db.matching import is_sendable
 

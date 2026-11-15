@@ -106,7 +106,7 @@ def test_a_broker_who_is_not_admin_gets_403(app, rw, seeded, path):
 def test_unsigned_or_demo_gets_401(app, rw, seeded, path):
     booked_one(app, rw)
     assert admin_call(app, path)[0] == 200, "control: the admin opens it"
-    admin = prod("config").ADMIN_TELEGRAM_ID
+    admin = prod("core.config").ADMIN_TELEGRAM_ID
     status, body = app.call("GET", path)
     assert status == 401, (status, body)
     status, body = app.call("GET", f"{path}?demo=1&broker_id={admin}")
@@ -117,7 +117,7 @@ def test_unsigned_or_demo_gets_401(app, rw, seeded, path):
 def test_the_renter_bot_signature_does_not_open_it(app, rw, seeded):
     booked_one(app, rw)
     assert admin_call(app, ADMIN_URL)[0] == 200, "control: the admin opens it"
-    admin = prod("config").ADMIN_TELEGRAM_ID
+    admin = prod("core.config").ADMIN_TELEGRAM_ID
     status, body = app.call("GET", ADMIN_URL, uid=admin)          # signed by the renter (sale) bot token
     assert status in (401, 403), (status, body)
     assert "brokers" not in body

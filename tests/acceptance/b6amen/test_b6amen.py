@@ -20,7 +20,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "groupb"))
 from gb_harness import OWNER, Harness  # noqa: E402
 
-import schema  # noqa: E402
+from core import schema  # noqa: E402
 
 BASE = {"property_type": "apartment", "price_vnd": 9_500_000, "bedrooms": 2,
         "district": "Sơn Trà", "furnishing": "full", "area_m2": 70}
@@ -55,7 +55,7 @@ def test_mixed_amenities_count_only_codes_but_keep_typed():
 
 def test_amenity_label_counts_like_its_code():
     """A broker who types the list label ("Hồ bơi") gets the same point as the code."""
-    import listing_codes
+    from listings import listing_codes
     vi = listing_codes.label("amenities", "pool", "vi")
     assert vi and vi != "pool"
     assert _row(dict(BASE, amenities=[vi]), "amenities")["earned"] == 0.5

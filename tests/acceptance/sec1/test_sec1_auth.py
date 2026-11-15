@@ -17,7 +17,7 @@ POST_TEXT = "Cho thuê căn hộ 2PN Sơn Trà, full nội thất, giá 12 tri�
 @pytest.fixture
 def spies(app, monkeypatch):
     """Record the AI parser and the photo store; neither may run for a refused caller."""
-    import listing_ai
+    from ai import listing_ai
     orig = listing_ai.read_listing
     ai_calls = []
 

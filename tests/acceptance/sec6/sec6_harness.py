@@ -39,9 +39,9 @@ def digits(text):
 
 
 def renter_kind(text):
-    import offtopic
+    from moderation import offtopic
     return offtopic.classify(text)
 
 
 def renter_sentence(kind, lang):
-    return need("offtopic_text", "get")(kind, lang)
+    return need("moderation.offtopic_text", "get")(kind, lang)

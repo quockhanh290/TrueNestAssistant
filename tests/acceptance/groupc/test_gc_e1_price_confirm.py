@@ -18,7 +18,7 @@ Plan E1 (e2e-sim-plan-2026-10-25.md:115), review 6.3 ("mọi giá lẻ hiện b�
 import pytest
 
 import db
-import utils
+from core import utils
 from gc_harness import OWNER, XF, GCHarness, buttons, labels, to_user
 
 
@@ -78,6 +78,6 @@ def test_price_edit_saves_in_two_taps_and_one_text(h):
 def test_price_edit_from_the_pre_save_summary_still_shows_the_summary(h):
     """Control: while confirming a new listing, an edit re-renders the summary
     (feat_listings.py:1275), which E1 must not drop."""
-    import feat_listings
+    from listings import feat_listings
     src = open(feat_listings.__file__, encoding="utf-8").read()
     assert "_confirm_summary(l, pn, phone_note)" in src

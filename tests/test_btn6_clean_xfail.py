@@ -5,7 +5,7 @@ import datetime
 import pytest
 
 import bot
-import config
+from core import config
 import db
 from db import vntime
 from parity_helpers import bot_call

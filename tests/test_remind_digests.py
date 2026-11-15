@@ -7,17 +7,17 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import db
-import feat_remind_digests
+from reminders import feat_remind_digests
 import pytest
 from db import remindlog, vntime
-from feat_reminders import ReminderSender
+from reminders.feat_reminders import ReminderSender
 from reminder_helpers import FakeBot, create_broker, create_client, create_viewing, make_now
 
 
 @pytest.fixture(autouse=True)
 def fresh_database(monkeypatch, tmp_path):
     path = str(tmp_path / "digest.db")
-    monkeypatch.setattr(__import__("config"), "DB_PATH", path)
+    monkeypatch.setattr(__import__("core.config", fromlist=["x"]), "DB_PATH", path)
     db.init_db()
     yield
     gc.collect()
@@ -28,7 +28,7 @@ def _run(bot, now):
 
 
 def _path():
-    return __import__("config").DB_PATH
+    return __import__("core.config", fromlist=["x"]).DB_PATH
 
 
 def _set(sql, values):

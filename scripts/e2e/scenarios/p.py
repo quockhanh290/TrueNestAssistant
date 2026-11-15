@@ -5,6 +5,8 @@ server, moves the fake clock where the plan needs it, and asserts concrete
 values.  Plan expectations the product does not meet are collected and raised
 last as "THIẾU SẢN PHẨM: ...".
 """
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..", "..", "..")))
 import json
 import re
 import shutil
@@ -13,11 +15,11 @@ import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
-import config
+from core import config
 import db
-import feat_notify
-import feat_payment
-import feat_premium
+from reminders import feat_notify
+from account import feat_payment
+from account import feat_premium
 from db import gate
 from scripts.e2e.scenario_support import check, counters, result, with_local_post_translator
 from scripts.e2e.scenarios.e import api, clear_seed, finish, gap, mk

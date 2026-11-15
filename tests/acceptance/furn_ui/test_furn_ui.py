@@ -30,7 +30,7 @@ from pathlib import Path
 
 import pytest
 
-import config
+from core import config
 import db
 from parity_helpers import web_call
 
@@ -148,13 +148,13 @@ def test_api_list_sends_the_short_furnishing_label(world):
 @pytest.mark.parametrize("code,want", [("full", "Đầy đủ"), ("basic", "Cơ bản"),
                                        ("empty", "Trống"), (" Empty ", "Trống")])
 def test_domain_label_function_gives_the_short_word(code, want):
-    import listing_labels
+    from listings import listing_labels
     out = listing_labels.fields({"furnishing": code})
     assert out.get("furnishing") == want, out.get("furnishing")
 
 
 def test_domain_label_is_empty_when_no_furnishing():
-    import listing_labels
+    from listings import listing_labels
     out = listing_labels.fields({})
     assert "furnishing" in out
     assert out["furnishing"] == ""
@@ -176,7 +176,7 @@ def test_pages_listings_has_no_furnishing_label_table():
 
 def test_one_short_table_for_mini_app_and_share_page(world):
     """Change one word in the shared table: the API label and /s/ both follow."""
-    import listing_labels
+    from listings import listing_labels
     from webapp import share
     table = getattr(listing_labels, "FURNISHING_SHORT_VI", None)
     assert isinstance(table, dict), "listing_labels.FURNISHING_SHORT_VI missing"
@@ -247,5 +247,5 @@ def test_guard_share_page_words_unchanged(world, code):
 
 
 def test_guard_bot_summary_words_unchanged():
-    import utils
+    from core import utils
     assert utils._FURN_SHORT == {"full": "Full", "basic": "Cơ bản", "empty": "Trống"}

@@ -4,7 +4,7 @@ from unittest.mock import patch
 from test_flows import LinhFlowTest
 
 import db
-import feat_intake
+from intake import feat_intake
 
 
 class TestPasteNoPhotoRound2(LinhFlowTest):

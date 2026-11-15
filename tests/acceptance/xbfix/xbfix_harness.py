@@ -17,9 +17,9 @@ import os
 import sqlite3
 
 import bot
-import config
+from core import config
 import db
-import utils
+from core import utils
 
 OWNER = 7501       # posts the cross-broker request / owns the client
 HOLDER = 7502      # holds a slot, has proposed nothing
@@ -189,10 +189,10 @@ class Harness:
         monkeypatch.setenv("BOT_DB_PATH", path)
         self.db_path = path
         db.init_db()
-        import feat_clients
-        import feat_intake
-        import feat_listings
-        import feat_match
+        from broker_clients import feat_clients
+        from intake import feat_intake
+        from listings import feat_listings
+        from broker_clients import feat_match
         for mod in (utils, bot, feat_clients, feat_intake, feat_listings, feat_match):
             for name in ("maybe_send_hint_to_chat", "maybe_send_hint", "natural_delay"):
                 if hasattr(mod, name):
@@ -206,7 +206,7 @@ class Harness:
         db.get_or_create_broker(uid, f"user{uid}", f"User {uid}")
         db.update_broker(uid, pronoun=pronoun, phone=f"09051{uid:05d}"[:10])
         db.set_tier(uid, tier)
-        import hints as _hints
+        from core import hints as _hints
         for key in _hints.HINTS:
             db.mark_hint_seen(uid, key)
         return uid
@@ -252,7 +252,7 @@ class Harness:
 
     def paste_listing(self, uid, text, photos=("hoian-p1",)):
         """The bot's paste flush: feat_intake._process_buffer (feat_intake.py:457)."""
-        import feat_intake
+        from intake import feat_intake
         cursor = len(self.outbox)
         buf = {"chat_id": uid, "texts": [text], "photos": list(photos)}
 

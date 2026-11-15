@@ -50,7 +50,7 @@ def test_an_ended_request_older_than_30_days_gives_the_empty_hub(app, rw):
 
 
 def test_the_newest_open_request_wins(app, rw, monkeypatch):
-    import config
+    from core import config
     monkeypatch.setattr(config, "UNLIMITED_TELEGRAM_IDS", set(config.UNLIMITED_TELEGRAM_IDS) | {9119079238})
     first = rw.request(tg=9119079238)                       # the unlimited test account may hold two open requests
     rw.clock.advance(60)
@@ -76,14 +76,14 @@ def test_bot_my_has_no_home_button_without_a_request(app, rw):
 def test_home_button_follows_the_shared_rule(app, rw, monkeypatch):
     rw.scene()
     assert "/me" in [path for _, path in _my(rw)], "the Home button exists before the rule is switched off"
-    hub = prod("renter_hub")
+    hub = prod("renter.renter_hub")
     real = hub.doors
     monkeypatch.setattr(hub, "doors", lambda *a, **k: dict(real(*a, **k), home=False))
     assert "/me" not in [path for _, path in _my(rw)], "the button reads renter_hub.doors(...)['home']"
 
 
 def test_home_button_label_in_five_languages(app, rw):
-    text = prod("renter_text")
+    text = prod("renter.renter_text")
     assert "btn_hub" in getattr(text, "KINDS", ()), "renter_text has the btn_hub kind (en first, 5 languages)"
     for i, lang in enumerate(LANGS):
         tg = 91000200 + i
@@ -145,7 +145,7 @@ def test_stock_cards_carry_the_area_price_position(app, rw, monkeypatch, tmp_pat
     good(rw, L, 13_200_000)
     items = stock_ok(app, rid)["items"]
     assert len(items) == 2, "control: both match"
-    mc = prod("market_cells")
+    mc = prod("geo.market_cells")
     cells = mc.area_cells(rw.rr(rid)["parsed_fields"])
     for item in items:
         assert "price_position" in item, item

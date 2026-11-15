@@ -31,7 +31,7 @@ import pytest  # noqa: E402
 
 def _find_root():
     for parent in pathlib.Path(__file__).resolve().parents:
-        if (parent / "bot.py").exists() and (parent / "locations.py").exists():
+        if (parent / "bot.py").exists() and (parent / "geo/locations.py").exists():
             return parent
     raise RuntimeError("repo root not found")
 
@@ -41,7 +41,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "webapp"))
 sys.path.insert(0, str(ROOT / "tests"))
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 import share  # noqa: E402
 import share_text  # noqa: E402

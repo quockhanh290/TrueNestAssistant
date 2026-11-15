@@ -23,7 +23,7 @@ def ai_cost(b):
 # --- listing_ai ---------------------------------------------------------------------------------------------
 def test_listing_ai_call_is_counted_and_costed(bud, monkeypatch):
     monkeypatch.setenv("LISTING_AI", "1")
-    listing_ai = need("listing_ai")
+    listing_ai = need("ai.listing_ai")
     reply(bud.w.ai, LISTING_REPLY)
     with bud.mod.acting_as(BROKER, "broker"):
         listing_ai.read_listing(unique())
@@ -34,7 +34,7 @@ def test_listing_ai_call_is_counted_and_costed(bud, monkeypatch):
 
 def test_listing_ai_blocked_uses_parser_and_is_not_cached(bud, monkeypatch):
     monkeypatch.setenv("LISTING_AI", "1")
-    listing_ai = need("listing_ai")
+    listing_ai = need("ai.listing_ai")
     reply(bud.w.ai, LISTING_REPLY)
     bud.fill(BROKER, "broker", 100)
     post = unique()
@@ -73,7 +73,7 @@ def test_desc_ai_blocked_owner_gets_cap_without_a_call(bud):
 
 # --- reply_ai -----------------------------------------------------------------------------------------------
 def test_reply_ai_counted_and_blocked(bud):
-    reply_ai = need("reply_ai")
+    reply_ai = need("ai.reply_ai")
     reply(bud.w.ai, '{"intent": "unclear", "fields": {}}')
     with bud.mod.acting_as(BROKER, "broker"):
         assert reply_ai.call_model({}, "ok giá 12tr") == {"intent": "unclear", "fields": {}}
@@ -85,7 +85,7 @@ def test_reply_ai_counted_and_blocked(bud):
 
 
 def test_ledger_failure_after_the_call_keeps_the_ai_answer(bud, monkeypatch):
-    reply_ai = need("reply_ai")
+    reply_ai = need("ai.reply_ai")
 
     def answer(body):
         def broken(*a, **k):
@@ -99,7 +99,7 @@ def test_ledger_failure_after_the_call_keeps_the_ai_answer(bud, monkeypatch):
 
 # --- demand_ai (renter) -------------------------------------------------------------------------------------
 def test_demand_ai_counts_for_the_renter_and_blocked_falls_back(bud):
-    demand_ai = need("demand_ai")
+    demand_ai = need("ai.demand_ai")
     reply(bud.w.ai, '{"max_price_vnd": 12000000, "bedrooms": null, "districts": null, "move_in": null}')
     now = T0
     with bud.mod.acting_as(RENTER, "renter", lang="en"):
@@ -115,7 +115,7 @@ def test_demand_ai_counts_for_the_renter_and_blocked_falls_back(bud):
 
 # --- translate ----------------------------------------------------------------------------------------------
 def test_translate_counted_and_blocked(bud):
-    translate = need("translate")
+    translate = need("ai.translate")
     reply(bud.w.ai, "Nice apartment near the beach")
     with bud.mod.acting_as(BROKER, "broker"):
         assert translate._anthropic("Căn hộ đẹp gần biển", "en") is not None
@@ -127,7 +127,7 @@ def test_translate_counted_and_blocked(bud):
 
 
 def test_translate_listing_without_a_caller_counts_for_the_owner(bud, monkeypatch):
-    translate = need("translate")
+    translate = need("ai.translate")
     monkeypatch.setenv("TRANSLATION_ENABLED", "1")
     reply(bud.w.ai, "Nice apartment near the beach, quiet street")
     from rawdesc_harness import PARSED_FULL
@@ -140,7 +140,7 @@ def test_translate_listing_without_a_caller_counts_for_the_owner(bud, monkeypatc
 
 # --- web: POST /api/listings/parse --------------------------------------------------------------------------
 def test_web_parse_goes_through_the_broker_cap(app, monkeypatch):
-    b = need("ai_budget")
+    b = need("ai.ai_budget")
     from sec3_harness import Budget
     bb = Budget(monkeypatch, app)
     monkeypatch.setenv("LISTING_AI", "1")
@@ -162,11 +162,11 @@ def test_bot_and_renter_flow_wiring():
     root = HERE.parents[2]
     bot_src = (root / "bot.py").read_text(encoding="utf-8")
     assert "ai_budget" in bot_src and "acting_as" in bot_src  # spec 3.6: group -1 handler sets the broker
-    renter_src = (root / "feat_renter.py").read_text(encoding="utf-8")
+    renter_src = (root / "renter/feat_renter.py").read_text(encoding="utf-8")
     assert "acting_as" in renter_src and "ai_allowed" not in renter_src
-    rules_src = (root / "renter_rules.py").read_text(encoding="utf-8")
+    rules_src = (root / "renter/renter_rules.py").read_text(encoding="utf-8")
     assert "def ai_allowed" not in rules_src
-    for name in ("listing_ai.py", "desc_ai.py", "reply_ai.py", "demand_ai.py", "translate.py"):
+    for name in ("ai/listing_ai.py", "ai/desc_ai.py", "ai/reply_ai.py", "ai/demand_ai.py", "ai/translate.py"):
         src = (root / name).read_text(encoding="utf-8")
         assert "ai_budget" in src, name
 
@@ -174,7 +174,7 @@ def test_bot_and_renter_flow_wiring():
 def test_public_page_translation_counts_for_the_owner(bud, monkeypatch):
     """Q4: an anonymous /s/ visit that starts a background translation is counted for the listing owner."""
     import time
-    translate = need("translate")
+    translate = need("ai.translate")
     monkeypatch.setenv("TRANSLATION_ENABLED", "1")
     reply(bud.w.ai, "Nice apartment near the beach, quiet street")
     from rawdesc_harness import PARSED_FULL

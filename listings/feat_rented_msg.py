@@ -1,0 +1,91 @@
+"""RENTEDMSG: a broker types "căn X của mình cho thuê rồi" -> offer one-tap marks on his own homes.
+
+Never opens a new post. The tap goes through the existing buttons (rented:<id> -> feat_listings.mark_rented,
+setstatus:<id>:deposited -> set_status_cb), so ownership is checked at the server by change_listing_status.
+"""
+import html
+
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+
+from db import rented_notice
+from db import listing_rules
+from core.utils import get_pronoun, fmt_price
+
+_FILT = "s:a"
+
+
+def _label(listing):
+    p = listing.get("parsed") or {}
+    name = listing_rules.listing_display_name(p)
+    bits = [name]
+    if p.get("floor_number"):
+        bits.append(f"tầng {p['floor_number']}")
+    return ", ".join(b for b in bits if b)
+
+
+def _card(listing):
+    p = listing.get("parsed") or {}
+    line = _label(listing)
+    if p.get("price_vnd"):
+        line += f", {fmt_price(p['price_vnd'])}/tháng"
+    if p.get("district"):
+        line += f" ({p['district']})"
+    return "🏠 " + line
+
+
+def _mark_data(listing, status):
+    from listings.feat_listings import _filter_callback
+    filt = _filter_callback(_FILT)
+    if status == "deposited":
+        return f"setstatus:{listing['id']}:deposited:0:{filt}"
+    return f"rented:{listing['id']}:0:{filt}"
+
+
+def _list_button(text="📋 Xem danh sách căn"):
+    from listings.feat_listings import _filter_callback
+    return InlineKeyboardButton(text, callback_data=f"menu:list:0:{_filter_callback(_FILT)}")
+
+
+def compose(uid, notice, targets):
+    """(text, markup) for the broker's notice."""
+    me = get_pronoun(uid)
+    verb = "đã cọc" if notice["status"] == "deposited" else "đã cho thuê"
+    live, already = targets["live"], targets["already"]
+    named = bool(notice.get("building") or notice.get("floor") is not None or notice.get("unit"))
+    if not live and already:
+        return (f"Căn này đã được đánh dấu {'đã cọc' if notice['status'] == 'deposited' else 'đã cho thuê'} rồi, "
+                f"{me} không cần làm gì thêm.\n" + "\n".join(_card(r) for r in already[:3]),
+                InlineKeyboardMarkup([[_list_button()]]))
+    if not live:
+        return (f"Em chưa thấy căn nào của {me} khớp với tin này. "
+                f"{me.capitalize()} mở danh sách căn để chọn nhé.",
+                InlineKeyboardMarkup([[_list_button()]]))
+    rows = []
+    if len(live) == 1:
+        r = live[0]
+        text = f"{me.capitalize()} muốn đánh dấu căn này {verb} đúng không?\n\n{_card(r)}"
+        rows.append([InlineKeyboardButton(
+            "🔑 Đánh dấu đã cho thuê" if notice["status"] != "deposited" else "💰 Đánh dấu đã cọc",
+            callback_data=_mark_data(r, notice["status"]))])
+        rows.append([_list_button("Không phải căn này")])
+    else:
+        text = (f"{me.capitalize()} báo căn nào {verb} ạ? Chạm vào căn để đánh dấu."
+                if named else
+                f"Em chưa rõ căn nào. Đây là {len(live)} căn mới nhất của {me}, chạm căn nào {verb} nhé.")
+        for r in live:
+            rows.append([InlineKeyboardButton(
+                ("🔑 " if notice["status"] != "deposited" else "💰 ") + _label(r)[:50],
+                callback_data=_mark_data(r, notice["status"]))])
+        rows.append([_list_button("📋 Xem tất cả căn")])
+    return text, InlineKeyboardMarkup(rows)
+
+
+async def handle_notice(update, uid, text):
+    """True when the text was a rented notice and has been answered (the caller must stop)."""
+    notice = rented_notice.read_notice(text)
+    if not notice:
+        return False
+    targets = rented_notice.find_targets(uid, notice)
+    msg, markup = compose(uid, notice, targets)
+    await update.message.reply_text(msg, reply_markup=markup)
+    return True

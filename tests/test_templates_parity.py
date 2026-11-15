@@ -15,10 +15,10 @@ import html
 
 import pytest
 
-import config
+from core import config
 import db
-import feat_templates
-from feat_templates import TPL_BUILTINS
+from listings import feat_templates
+from listings.feat_templates import TPL_BUILTINS
 from test_flows import MockCallbackQuery, MockUpdate, MockUser
 
 

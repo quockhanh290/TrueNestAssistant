@@ -5,8 +5,8 @@ from unittest.mock import patch
 
 import db
 import pytest
-import config
-import templates_core
+from core import config
+from listings import templates_core
 
 from parity_helpers import snapshot, web_call
 from test_templates_parity import BROKER_A, BROKER_B, CASES, run_case
@@ -193,7 +193,7 @@ def test_red_t2_replay_when_idempotency_is_removed(monkeypatch):
 
 def test_red_web_bot_parity_when_last_viewed_resolution_is_removed(monkeypatch):
     """Mutation proof: an old T1 context resolver no longer matches the bot."""
-    import templates_core
+    from listings import templates_core
     db.get_or_create_broker(BROKER_A, "a", "Hùng")
     listing = db.create_listing(BROKER_A, parsed={"price_vnd": 12_000_000,
                                                    "bedrooms": 2, "district": "Hải Châu"})

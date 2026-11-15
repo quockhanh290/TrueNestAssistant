@@ -22,7 +22,7 @@ for p in (os.path.join(ROOT, "tests"), ROOT):
 
 import test_flows as tf  # noqa: E402
 import db  # noqa: E402
-import feat_intake  # noqa: E402
+from intake import feat_intake  # noqa: E402
 import bot  # noqa: E402
 
 POST = ("Cho thuê căn hộ 2PN Mỹ Khê, 12tr/tháng, full nội thất, hồ bơi.\n"

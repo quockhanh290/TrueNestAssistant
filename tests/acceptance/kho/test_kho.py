@@ -96,7 +96,7 @@ def test_page_follows_the_language_of_the_request(app, rw):
     en = stock_ok(app, rw.request(lang="en"))
     assert en["lang"] == "en" and lang_ok(en["texts"]["title"], "en"), en.get("texts")
     assert en["items"], "the English request matches the same home"
-    from renter_text import money
+    from renter.renter_text import money
     first = en["items"][0]
     assert money(first["price_vnd"] / 1_000_000, "en", short=True) in first["price_text"]
     vi = stock_ok(app, rw.request(lang="vi", tg=OTHER_TG), uid=OTHER_TG)

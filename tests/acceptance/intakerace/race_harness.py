@@ -49,9 +49,9 @@ from pnp_harness import FakeUpdate, Harness  # noqa: E402
 
 import bot  # noqa: E402
 import db  # noqa: E402
-import feat_intake  # noqa: E402
+from intake import feat_intake  # noqa: E402
 import time  # noqa: E402
-from utils import _buffers, _media_groups  # noqa: E402
+from core.utils import _buffers, _media_groups  # noqa: E402
 
 STEP = 0.1
 

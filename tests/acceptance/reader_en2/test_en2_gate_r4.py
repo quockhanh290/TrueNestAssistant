@@ -42,7 +42,7 @@ def test_r25_read_client_requirements_keeps_the_one_item_bedroom_list(h):
 # so the bot paste, the bot requirement edit and the mini app paste share one reader
 # (CLIENTBR-WEB 1206258). The lane went back to listing_parser.parse_query plus its own steps.
 def test_r25_bot_paste_reads_through_the_shared_requirement_reader(h, monkeypatch):
-    import feat_clients
+    from broker_clients import feat_clients
     from db import client_rules
     seen = []
     real = client_rules.read_client_requirements

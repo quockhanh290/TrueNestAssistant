@@ -23,9 +23,9 @@ from contextlib import closing
 os.environ["LISTING_AI"] = "0"
 
 import bot  # noqa: E402
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
-import listing_photos  # noqa: E402
+from media import listing_photos  # noqa: E402
 from parity_helpers import web_call  # noqa: E402
 
 OWNER = 7301
@@ -53,7 +53,7 @@ def fold(text):
 def core():
     """review_queue, the one shared module of spec section 4 (bot and web both call it)."""
     try:
-        return importlib.import_module("review_queue")
+        return importlib.import_module("intake.review_queue")
     except ImportError as exc:  # red for the right reason, per test
         raise AssertionError(
             "review_queue.py does not exist yet (CANXEM spec section 4): " + str(exc)) from None
@@ -211,9 +211,9 @@ class Harness:
         monkeypatch.setenv("BOT_DB_PATH", path)
         self.db_path = path
         db.init_db()
-        import feat_clients
-        import feat_intake
-        import utils
+        from broker_clients import feat_clients
+        from intake import feat_intake
+        from core import utils
         for mod in (utils, bot, feat_clients, feat_intake):
             for name in ("maybe_send_hint_to_chat", "maybe_send_hint"):
                 if hasattr(mod, name):
@@ -229,7 +229,7 @@ class Harness:
         db.get_or_create_broker(uid, f"user{uid}", f"User {uid}")
         db.update_broker(uid, pronoun="anh")
         db.set_tier(uid, tier)
-        import hints as _hints
+        from core import hints as _hints
         for key in _hints.HINTS:
             db.mark_hint_seen(uid, key)
         return uid
@@ -269,7 +269,7 @@ class Harness:
 
     def stray_question(self, listing_id, uid=OWNER, photos=("sp1",)):
         """The bot's own 'Ảnh này cho tin X phải không?' question (feat_intake.py:1321)."""
-        import feat_intake
+        from intake import feat_intake
         listing = db.get_listing(listing_id)
         msg = FakeMessage(self, FakeChat(uid), FakeUser(uid))
         cursor = len(self.outbox)

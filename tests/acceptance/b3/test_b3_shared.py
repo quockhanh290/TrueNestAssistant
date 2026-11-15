@@ -14,7 +14,7 @@ def _home_note(body, key):
 
 
 def test_clear_note_removes_only_the_note(app, rw):
-    import renter_debrief
+    from renter import renter_debrief
     s, _sess, _r, _tail, home = with_note(app, rw)
     before = answered(rw, s.rid)
     body, status = renter_debrief.clear_note(RENTER_TG, s.rid, home, now=_now())
@@ -27,7 +27,7 @@ def test_clear_note_removes_only_the_note(app, rw):
 
 
 def test_clear_twice_is_not_an_error(app, rw):
-    import renter_debrief
+    from renter import renter_debrief
     s, _sess, _r, _tail, home = with_note(app, rw)
     renter_debrief.clear_note(RENTER_TG, s.rid, home, now=_now())
     body, status = renter_debrief.clear_note(RENTER_TG, s.rid, home, now=_now())
@@ -37,7 +37,7 @@ def test_clear_twice_is_not_an_error(app, rw):
 
 
 def test_another_renter_cannot_clear(app, rw):
-    import renter_debrief
+    from renter import renter_debrief
     s, _sess, _r, _tail, home = with_note(app, rw)
     _body, status = renter_debrief.clear_note(OTHER_TG, s.rid, home, now=_now())
     assert status == 404, status
@@ -45,7 +45,7 @@ def test_another_renter_cannot_clear(app, rw):
 
 
 def test_unknown_home_is_not_found(app, rw):
-    import renter_debrief
+    from renter import renter_debrief
     s, _sess, _r, _tail, _home = with_note(app, rw)
     _body, status = renter_debrief.clear_note(RENTER_TG, s.rid, "zz9999", now=_now())
     assert status == 404, status
@@ -53,7 +53,7 @@ def test_unknown_home_is_not_found(app, rw):
 
 
 def test_only_the_chosen_home_loses_its_note(app, rw):
-    import renter_debrief
+    from renter import renter_debrief
     s, _sess, _r, _tail, home = with_note(app, rw)
     other = [h["key"] for h in homes(page_ok(app, s.rid)) if h["key"] != home][0]
     _b, status = renter_debrief.record(RENTER_TG, s.rid, other, "disliked", note="Bếp nhỏ", now=_now())
@@ -63,7 +63,7 @@ def test_only_the_chosen_home_loses_its_note(app, rw):
 
 
 def test_home_without_an_answer_is_a_quiet_success(app, rw):
-    import renter_debrief
+    from renter import renter_debrief
     s, _sess, _r, _tail, home = with_note(app, rw)
     other = [h["key"] for h in homes(page_ok(app, s.rid)) if h["key"] != home][0]
     body, status = renter_debrief.clear_note(RENTER_TG, s.rid, other, now=_now())
@@ -73,7 +73,7 @@ def test_home_without_an_answer_is_a_quiet_success(app, rw):
 
 def test_blank_still_keeps_and_a_cleared_note_does_not_come_back(app, rw):
     """Khanh 12/11: an empty box keeps the old note (unchanged); after a delete, a blank save keeps it deleted."""
-    import renter_debrief
+    from renter import renter_debrief
     s, _sess, _r, _tail, home = with_note(app, rw)
     for blank in (None, "", "   "):
         _b, status = renter_debrief.record(RENTER_TG, s.rid, home, "may_close", note=blank, now=_now())

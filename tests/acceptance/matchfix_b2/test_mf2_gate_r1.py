@@ -10,7 +10,7 @@ import pytest
 import db
 import db.matching as matching
 from db import listing_rules, today, vntime
-import parser as listing_parser
+from intake import parser as listing_parser
 
 from mf2_harness import FULL_PARSED, OTHER, OWNER, Harness, fold, render_page
 
@@ -91,7 +91,7 @@ def test_gate_reader_stores_each_bedroom_choice_once():
 def test_gate_listing_without_photos_reports_photos_missing_like_the_save_gate(h):
     # db/listing_rules.missing_required_fields tests `0 in (None, "", [])` for photos, which is
     # False; write_core._critical_missing (the save gate) treats photos < 1 as missing (R15).
-    import write_core
+    from listings import write_core
     parsed = {k: v for k, v in FULL_PARSED.items()}
     lid = db.create_listing(OWNER, status="submitted", parsed=parsed,
                             raw_text="Cho thuê căn hộ " + "x" * 60, photo_file_ids=[])

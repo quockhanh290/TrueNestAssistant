@@ -9,9 +9,9 @@ import json
 
 import pytest
 
-import config
+from core import config
 import db
-import translate
+from ai import translate
 from db import listing_rules
 
 BROKER = 7711

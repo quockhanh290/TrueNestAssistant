@@ -45,14 +45,14 @@ NODE_HARNESS = Path(__file__).resolve().parent / "v2_page_harness.js"
 if str(WEBAPP) not in sys.path:
     sys.path.insert(0, str(WEBAPP))
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 import bot  # noqa: E402
-import feat_intake  # noqa: E402
-import feat_write  # noqa: E402
-import translate  # noqa: E402
-import utils  # noqa: E402
-from listing_codes import label as code_label  # noqa: E402
+from intake import feat_intake  # noqa: E402
+from listings import feat_write  # noqa: E402
+from ai import translate  # noqa: E402
+from core import utils  # noqa: E402
+from listings.listing_codes import label as code_label  # noqa: E402
 
 # The public translation function REGEN must call for free text
 # (translate.py:93 today). See the module docstring.
@@ -324,7 +324,7 @@ class Harness:
         db.update_broker(uid, pronoun="anh")
         if hasattr(db, "set_broker_phone"):
             db.set_broker_phone(uid, PHONE)
-        import hints as _hints
+        from core import hints as _hints
         for key in _hints.HINTS:
             db.mark_hint_seen(uid, key)
         if tier:

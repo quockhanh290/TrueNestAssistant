@@ -46,7 +46,7 @@ def test_broker_cannot_open_the_admin_review_api(app, rw):
 
 
 def test_only_the_allowed_files_name_the_module_or_the_table(app, rw):
-    assert (ROOT / "broker_review.py").exists(), "the shared module broker_review.py exists"
+    assert (ROOT / "renter/broker_review.py").exists(), "the shared module broker_review.py exists"
     mod, table = outsiders(ROOT)
     assert mod == [], f"spec 3: broker_review is imported only by the renter / admin files, found in {mod}"
     assert table == [], f"spec 3: renter_broker_review is read only by the renter / admin files, found in {table}"
@@ -57,7 +57,7 @@ def test_profile_delete_keeps_stars_broker_and_date_and_drops_chips(app, rw):
     status, body = post_review(app, s.rid, s.viewing_id, 2, ["late", "pushy_deposit"])
     assert status == 200, (status, body)
     before = reviews(rw, s.viewing_id)[0]
-    _, status = prod("renter_profile").delete(RENTER_TG)
+    _, status = prod("renter.renter_profile").delete(RENTER_TG)
     assert status == 200
     after = reviews(rw, s.viewing_id)
     assert len(after) == 1, "Khanh Q3: the review row stays"
@@ -70,6 +70,6 @@ def test_profile_delete_keeps_stars_broker_and_date_and_drops_chips(app, rw):
 def test_profile_delete_keeps_a_skip_row(app, rw):
     s = web_done(app, rw)
     post_review(app, s.rid, s.viewing_id, None)
-    prod("renter_profile").delete(RENTER_TG)
+    prod("renter.renter_profile").delete(RENTER_TG)
     row = reviews(rw, s.viewing_id)
     assert len(row) == 1 and row[0]["stars"] is None

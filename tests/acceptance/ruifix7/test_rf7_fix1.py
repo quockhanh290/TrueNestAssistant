@@ -16,7 +16,7 @@ NOW = dt.datetime(2026, 11, 10, 9, 0).timestamp()
 
 
 def renter(text):
-    import renter_rules
+    from renter import renter_rules
     return renter_rules.read_request(text, NOW)["parsed"]
 
 
@@ -60,7 +60,7 @@ def test_b1_a_real_deposit_amount_is_still_not_a_budget(text):
 # ---- B2 -------------------------------------------------------------------------------------------------------------
 
 def test_b2_renter_score_follows_the_given_today_not_the_clock(monkeypatch):
-    import renter_offers
+    from renter import renter_offers
     from db import vntime
     today = dt.date(2026, 11, 10)
     home = {"parsed": {"price_vnd": 10_000_000, "bedrooms": 2, "district": "Sơn Trà",
@@ -78,7 +78,7 @@ def test_b2_renter_score_follows_the_given_today_not_the_clock(monkeypatch):
 # ---- B3 -------------------------------------------------------------------------------------------------------------
 
 def test_b3_edit_keeps_wants_move_in_and_stay_in_the_lead_criteria(fresh_db, monkeypatch):
-    import renter_rules
+    from renter import renter_rules
     from db import renter, renter_scan
     text = "Need 2 bedrooms in Son Tra under 15m, with a swimming pool, move in 2026-12-01, stay 12 months"
     rid = renter.create_request(70031, "Lan", renter_rules.read_request(text, NOW)["parsed"], text,

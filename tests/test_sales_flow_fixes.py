@@ -17,8 +17,8 @@ from test_flows import LinhFlowTest, MockUpdate
 
 import db
 import db.share as share_db
-import feat_clients
-import feat_sendclient
+from broker_clients import feat_clients
+from broker_clients import feat_sendclient
 import webapp.share as public_share
 from test_backend_hardening import HTTPCase
 import server as web_server

@@ -1,4 +1,6 @@
 """Build the anonymous MKT30 market-cell store from two read-only sources."""
+import os as _lo, sys as _ls  # repo root on sys.path when run as a script
+_ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
 import argparse
 import json
 import shutil
@@ -9,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from market_cells import build_cells  # noqa: E402
+from geo.market_cells import build_cells  # noqa: E402
 
 
 def main(argv=None):

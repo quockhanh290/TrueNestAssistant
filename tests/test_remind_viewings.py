@@ -4,14 +4,14 @@ import os
 import re
 import sqlite3
 
-import config
+from core import config
 import db
-import feat_remind_viewings
-import feat_viewings
+from reminders import feat_remind_viewings
+from broker_clients import feat_viewings
 import pytest
-import write_core
+from listings import write_core
 from db import vntime
-from feat_reminders import ReminderSender
+from reminders.feat_reminders import ReminderSender
 from parity_helpers import bot_call, web_call
 from reminder_helpers import FakeBot, create_broker, create_client, make_now
 from test_flows import MockCallbackQuery, MockChat, MockContext, MockMessage, MockUpdate, MockUser
@@ -90,7 +90,7 @@ def test_closed_pending_and_short_notice_viewings_are_not_reminded():
     for status in ("done", "cancelled", "pending"):
         _viewing(broker, make_now(2026, 10, 20, 15, 0), status=status)
     vid = _viewing(broker, make_now(2026, 10, 20, 14, 15))
-    with sqlite3.connect(__import__("config").DB_PATH) as conn:
+    with sqlite3.connect(__import__("core.config", fromlist=["x"]).DB_PATH) as conn:
         conn.execute("UPDATE viewings SET created_at=? WHERE id=?", (vntime.to_ts(now), vid))
     bot = FakeBot()
     _run(bot, now)

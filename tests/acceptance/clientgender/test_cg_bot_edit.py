@@ -98,7 +98,7 @@ def test_set_gender_twice_and_after_reload_is_stable(h):
     cid = make_client(name="Lan")
     h.tap(OWNER, f"client:setgender:{cid}:male")
     h.tap(OWNER, f"client:setgender:{cid}:male")
-    import feat_clients
+    from broker_clients import feat_clients
     importlib.reload(feat_clients)
     h.tap(OWNER, f"client:setgender:{cid}:male")
     assert gender_of(cid) == "male"

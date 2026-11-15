@@ -26,9 +26,9 @@ for _p in (str(_ROOT), str(_ROOT / "tests")):
 os.environ["LISTING_AI"] = "0"
 
 import test_flows as tf  # noqa: E402  (sets a temp BOT_DB_PATH before config is read)
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
-from photo_rules import MAX_PHOTOS  # noqa: E402
+from media.photo_rules import MAX_PHOTOS  # noqa: E402
 
 TEXT_A = "Cho thuê 2PN 12tr/tháng An Thượng liên hệ 0905123456"
 TEXT_B = "Cho thuê 3PN 18tr/tháng Sơn Trà liên hệ 0905123457"

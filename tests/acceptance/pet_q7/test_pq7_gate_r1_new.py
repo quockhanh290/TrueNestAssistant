@@ -5,7 +5,7 @@ something else on the round 1 code. Written by the gate; Codex does not edit thi
 """
 import pytest
 
-import parser
+from intake import parser
 
 
 # NEW 1 (Must not happen 1 and 8, spec item H "on the same line"): the "no pet fee" /

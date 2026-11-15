@@ -16,7 +16,7 @@ import pytest
 
 def _root():
     for p in pathlib.Path(__file__).resolve().parents:
-        if (p / "bot.py").exists() and (p / "locations.py").exists():
+        if (p / "bot.py").exists() and (p / "geo/locations.py").exists():
             return p
     raise RuntimeError("repo root not found")
 
@@ -231,8 +231,8 @@ def _jpg(color, w=1200, hgt=900):
 
 def photo_listing(uid, tag, n=3):
     """A sendable listing with n real landscape JPEGs stored the way the bot stores them."""
-    import photos
-    import listing_photos
+    from media import photos
+    from media import listing_photos
     entries = []
     for i in range(n):
         stored = photos.store_photo_bytes(_jpg(((60 * i) % 255, 120, 180)), "image/jpeg")

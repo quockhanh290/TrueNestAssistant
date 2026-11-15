@@ -3,7 +3,7 @@ import datetime as dt
 
 import pytest
 
-import config
+from core import config
 import db
 from db import send_message, send_rules, share
 from webapp import api

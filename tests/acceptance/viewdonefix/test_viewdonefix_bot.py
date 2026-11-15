@@ -17,7 +17,7 @@ if _TESTS not in sys.path:
 
 def _list(rw):
     rw.bind()
-    text, kb = prod("feat_viewings")._viewings_list(L)
+    text, kb = prod("broker_clients.feat_viewings")._viewings_list(L)
     calls = [b.callback_data for row in kb.inline_keyboard for b in row if getattr(b, "callback_data", None)]
     return text, calls
 
@@ -51,7 +51,7 @@ def test_bot_feedback_button_opens_the_usual_flow(app, rw):
     out = _tap(rw, "vw:fb:" + a, user_data)
     assert out, "the bot answered"
     last = out[-1]["text"]
-    assert last != prod("write_core").VIEWING_CLOSED_TEXT and "không còn" not in last, last
+    assert last != prod("listings.write_core").VIEWING_CLOSED_TEXT and "không còn" not in last, last
     assert (user_data.get("viewing_feedback") or {}).get("viewing_id") == a, user_data
     assert "Khách nói sao" in last, last
 
@@ -79,7 +79,7 @@ def test_control_reminders_stop_once_the_broker_records_it(app, rw):
     s = booked(app, rw)
     answer(app, s, ["liked", "liked"])
     rw.bind()
-    assert prod("write_core").close_viewing(L, s.viewing_id, "done")["ok"]
+    assert prod("listings.write_core").close_viewing(L, s.viewing_id, "done")["ok"]
     vr = prod("db.viewings")
     assert s.viewing_id not in ids(vr.due_feedback_viewings(hours_after=0, hours_before=24))
     after(s, 25 * HOUR)

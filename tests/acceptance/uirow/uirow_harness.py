@@ -24,7 +24,7 @@ for p in (ROOT, os.path.join(ROOT, "webapp"), os.path.join(ROOT, "tests", "accep
     if p not in sys.path:
         sys.path.insert(0, p)
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 from mt_harness import Harness  # noqa: E402
 from urllib.parse import urlencode  # noqa: E402

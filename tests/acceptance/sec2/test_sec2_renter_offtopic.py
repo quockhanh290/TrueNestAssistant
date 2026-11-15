@@ -45,11 +45,11 @@ READ = {"max_price_vnd": 15_000_000, "bedrooms": [2], "districts": ["Sơn Trà"]
 
 
 def _redirect(lang):
-    return need("offtopic_text", "get")("offtopic", lang)
+    return need("moderation.offtopic_text", "get")("offtopic", lang)
 
 
 def test_text_module_has_the_redirect_in_five_languages():
-    get = need("offtopic_text", "get")
+    get = need("moderation.offtopic_text", "get")
     for lang in LANGS:
         sentence = get("offtopic", lang)
         assert sentence and lang_ok(sentence, lang), f"redirect must be written in {lang}"
@@ -130,7 +130,7 @@ def test_offtopic_words_never_reach_brokers(env):
 
 def test_classifier_is_rule_only_and_shared(monkeypatch):
     """The detector is a pure function (no network, no telegram) so the broker bot can reuse it later."""
-    classify = need("offtopic", "classify")
+    classify = need("moderation.offtopic", "classify")
     import urllib.request
 
     def _boom(*a, **k):
@@ -167,7 +167,7 @@ SIGNAL_PLUS_CHAT = [
 
 @pytest.mark.parametrize("lang,msg", SIGNAL_PLUS_CHAT)
 def test_rental_signal_plus_small_talk_is_never_offtopic(lang, msg):
-    assert need("offtopic", "classify")(msg) is None, (lang, msg)
+    assert need("moderation.offtopic", "classify")(msg) is None, (lang, msg)
 
 
 @pytest.mark.parametrize("lang,msg", [SIGNAL_PLUS_CHAT[i] for i in (0, 3, 6, 9, 14)])

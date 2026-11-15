@@ -80,9 +80,9 @@ def _update(tg, lang="vi"):
 
 @pytest.mark.parametrize("handler", ["on_start", "on_my"])
 def test_real_start_and_my_show_edit_beside_close_for_an_open_request(rw, monkeypatch, handler):
-    feat = prod("feat_renter")
-    monkeypatch.setattr(prod("renter_rules"), "MINIAPP_EDIT_READY", True)
-    text = prod("renter_text")
+    feat = prod("renter.feat_renter")
+    monkeypatch.setattr(prod("renter.renter_rules"), "MINIAPP_EDIT_READY", True)
+    text = prod("renter.renter_text")
     rid = rw.request(bridge=False)
     upd, msg = _update(RENTER_TG)
     run(getattr(feat, handler)(upd, types.SimpleNamespace(user_data={}, bot=None)))
@@ -98,8 +98,8 @@ def test_real_start_and_my_show_edit_beside_close_for_an_open_request(rw, monkey
 
 @pytest.mark.parametrize("handler", ["on_start", "on_my"])
 def test_real_start_and_my_hide_edit_when_the_broker_is_chosen(rw, monkeypatch, handler):
-    feat = prod("feat_renter")
-    monkeypatch.setattr(prod("renter_rules"), "MINIAPP_EDIT_READY", True)
+    feat = prod("renter.feat_renter")
+    monkeypatch.setattr(prod("renter.renter_rules"), "MINIAPP_EDIT_READY", True)
     rid = rw.request(bridge=False)
     upd, msg = _update(RENTER_TG)
     run(getattr(feat, handler)(upd, types.SimpleNamespace(user_data={}, bot=None)))

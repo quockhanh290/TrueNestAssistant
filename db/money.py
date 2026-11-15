@@ -122,7 +122,7 @@ def parse_price_answer(text):
         return None
     # Keep the historical free-text reader used by the bot for amounts with
     # surrounding words.
-    from parser import parse_price
+    from intake.parser import parse_price
     value, _confidence = parse_price(s)
     return None if value is None else int(value)
 

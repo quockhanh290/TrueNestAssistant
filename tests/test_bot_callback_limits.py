@@ -1,4 +1,5 @@
 """Telegram callback-size and chat-type button contracts for BOT1."""
+import _layout  # reorg: topic dirs on sys.path
 import ast
 import asyncio
 import tempfile
@@ -6,10 +7,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
-import config
+from core import config
 import db
-import feat_listings
-import feat_match
+from listings import feat_listings
+from broker_clients import feat_match
 import pytest
 
 
@@ -119,7 +120,7 @@ def test_callback_data_literals_do_not_have_a_fixed_part_over_64_bytes():
     """Static guard for literal/f-string callback_data fixed parts."""
     root = Path(__file__).resolve().parents[1]
     offenders = []
-    for path in root.glob("*.py"):
+    for path in _layout.root_py(root, "*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):

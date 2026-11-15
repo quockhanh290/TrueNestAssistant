@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-import config
+from core import config
 import db
 import db.deals as deals_module
 from deal30_old_helpers import truenest_client

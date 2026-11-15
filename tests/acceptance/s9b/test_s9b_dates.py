@@ -31,13 +31,13 @@ CASES = [
 
 @pytest.mark.parametrize("answered,choice,expected", CASES)
 def test_move_in_choice_maps_to_an_approximate_date(answered, choice, expected):
-    fn = need("renter_followup", "move_in_date")
+    fn = need("renter.renter_followup", "move_in_date")
     got = fn(choice, _ts(*answered))
     assert got == expected, (answered, choice, got)
 
 
 def test_unsure_has_no_date_and_a_bad_choice_is_refused():
-    fn = need("renter_followup", "move_in_date")
+    fn = need("renter.renter_followup", "move_in_date")
     assert fn("unsure", _ts(2026, 11, 4, 10)) is None
     with pytest.raises(ValueError):
         fn("tomorrow", _ts(2026, 11, 4, 10))

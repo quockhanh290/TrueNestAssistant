@@ -32,7 +32,7 @@ from contextlib import closing
 import pytest
 
 import db
-import write_core
+from listings import write_core
 from db import today as today_mod
 from dl_harness import (OWNER, ROOT, V2, Harness, buttons, followup_ids,
                         photo_total, stored, to_user, viewing_row)

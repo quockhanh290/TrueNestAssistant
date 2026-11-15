@@ -4,12 +4,12 @@ import datetime as dt
 
 import pytest
 
-import config
+from core import config
 import db
 import db.client_rules as client_rules
 from db import share as share_db
 from db import vntime
-import feat_clients
+from broker_clients import feat_clients
 import webapp.server as public_server
 from parity_helpers import bot_call, snapshot, web_call
 

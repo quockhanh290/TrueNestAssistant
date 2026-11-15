@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-import config
+from core import config
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts" / "dev"))
@@ -40,8 +40,8 @@ def _make_source(path, n=40):
 def env(tmp_path, monkeypatch):
     from db import migrate
     import db
-    import listing_ai
-    import photos
+    from ai import listing_ai
+    from media import photos
 
     monkeypatch.setattr(config, "DB_PATH", config.DB_PATH)
     monkeypatch.setenv("BOT_DB_PATH", config.DB_PATH)
@@ -171,7 +171,7 @@ def test_mutation_without_backup_is_caught(env, tmp_path, monkeypatch):
 # --------------------------------------------------- import + manifest delete
 def test_import_photos_status_manifest_and_delete(env, tmp_path):
     import db
-    import write_core
+    from listings import write_core
     path = env("t.db")
     manifest = tmp_path / "m.json"
     assert _run(path, manifest, "--yes") == 0
@@ -213,8 +213,8 @@ def _set_phone(path, phone):
 
 def _check_fill_random(make_db, tmp_path, name, seed="7"):
     import db
-    import listing_codes
-    import locations
+    from listings import listing_codes
+    from geo import locations
     from db import listing_rules
     path = make_db(name)
     _set_phone(path, "0901234567")

@@ -19,7 +19,7 @@ import transfix_harness as T
 import slang_harness as S
 from transfix_harness import FakeHTTPAI, Harness, set_vn_clock, setup_broker
 
-import translate
+from ai import translate
 
 DESC_B = ("Căn hộ 2 phòng ngủ gần biển\n"
           "Giá thuê 10,500,000 VND/tháng")

@@ -15,7 +15,7 @@ COUNTS = (1, 2, 3, 4, 5, 11, 12, 14, 21, 22, 25, 101, 111)
 
 
 def _notice(n, lang="ru"):
-    import feat_renter_outbox
+    from renter import feat_renter_outbox
     row = {"kind": "notice:proposals", "payload": json.dumps({"count": n})}
     request = {"id": "rr:rf7plural0001", "language": lang, "renter_telegram_id": 1}
     body, _markup = feat_renter_outbox._content(row, request)
@@ -37,7 +37,7 @@ def test_b_other_languages_still_carry_the_number(lang):
 
 @pytest.mark.parametrize("n", COUNTS)
 def test_b_offer_block_meta_guard(n):
-    import renter_text
+    from renter import renter_text
     text = renter_text.offer_block_meta(n, "ru", "10 млн")
     assert re.match(r"%d %s\b" % (n, ru_form(n, "объект", "объекта", "объектов")), text), text
 
@@ -45,5 +45,5 @@ def test_b_offer_block_meta_guard(n):
 def test_b_no_new_copy_of_the_russian_rule_in_renter_text():
     """One rule: the count rule is reused (post_template._ru_count_form or one shared helper), not pasted again.
     Baseline 29a0a54: renter_text.py holds one copy (inside offer_block_meta, kept because the file is add-only)."""
-    src = (ROOT / "renter_text.py").read_text(encoding="utf-8")
+    src = (ROOT / "renter/renter_text.py").read_text(encoding="utf-8")
     assert len(re.findall(r"%\s*100", src)) <= 1, "a second Russian plural rule was pasted into renter_text.py"

@@ -5,7 +5,7 @@ import time
 import uuid
 from contextlib import closing
 
-import config
+from core import config
 import db
 import db.renter as renter_db
 

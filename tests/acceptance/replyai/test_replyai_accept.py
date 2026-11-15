@@ -68,14 +68,14 @@ class _Grab(logging.Handler):
 from scripts.e2e import runner
 runner.safety_check()
 runner.load_corpus = lambda *a, **k: {}
-import db, feat_intake, bot as botmod
+import db; from intake import feat_intake; import bot as botmod
 from scripts.e2e import fake_telegram as ft
 from scripts.e2e.scenarios import q
 import mt_harness as mh
 logging.getLogger().addHandler(_Grab()); logging.getLogger().setLevel(logging.DEBUG)
 
 try:
-    import reply_ai
+    from ai import reply_ai
     MISSING = False
 except ImportError:
     reply_ai = types.ModuleType("reply_ai"); sys.modules["reply_ai"] = reply_ai; MISSING = True
@@ -90,7 +90,7 @@ def fake_call_model(context, text, *, timeout=None, **kw):
         return None
     return P.get("ai")
 reply_ai.call_model = fake_call_model
-import listing_ai as _lai
+from ai import listing_ai as _lai
 LISTING_CALLS = []
 _orig_read = _lai.read_listing
 def _counting_read(*a, **k):
@@ -558,7 +558,7 @@ def ra(monkeypatch):
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
     try:
-        import reply_ai
+        from ai import reply_ai
     except ImportError:
         pytest.fail("chưa có module reply_ai (REPLYAI chưa làm)")
     monkeypatch.setenv("REPLY_AI", "1")
@@ -625,7 +625,7 @@ def _func_src(tree, src, name):
 
 
 def test_a12_both_bot_doors_go_through_the_shared_understand_reply():
-    path = os.path.join(ROOT, "feat_intake.py")
+    path = os.path.join(ROOT, "intake/feat_intake.py")
     with open(path, encoding="utf-8") as fh:
         src = fh.read()
     tree = ast.parse(src)

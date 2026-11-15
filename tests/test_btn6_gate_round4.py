@@ -6,14 +6,14 @@ import datetime
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
 import bot
-import config
+from core import config
 import db
-import feat_clients
-import feat_deals
-import feat_evening
-import feat_viewings
+from broker_clients import feat_clients
+from broker_clients import feat_deals
+from reminders import feat_evening
+from broker_clients import feat_viewings
 from db import vntime
-from keyboard_policy import assert_capped
+from tgkit.keyboard_policy import assert_capped
 from parity_helpers import bot_call
 
 

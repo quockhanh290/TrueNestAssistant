@@ -25,7 +25,7 @@ def _rr(rw, rid):
 
 def _doors(rw, rid):
     rw.bind()
-    hub = prod("renter_hub")
+    hub = prod("renter.renter_hub")
     return hub.doors(prod("db.renter").get_request(rid), rw.clock.t)
 
 
@@ -86,7 +86,7 @@ def test_d3_bot_my_and_profile_open_the_same_logs(app, rw):
 def test_d3_bot_my_reads_the_shared_log_function(app, rw, monkeypatch):
     a = booked(app, rw)
     end_closed(rw, a.rid)
-    hub = prod("renter_hub")
+    hub = prod("renter.renter_hub")
     assert hasattr(hub, "contact_logs"), "D3: one shared function"
     assert "/contacts/" + a.rid in bot_paths(rw), "control"
     monkeypatch.setattr(hub, "contact_logs", lambda *a_, **k: [])
@@ -132,7 +132,7 @@ def test_d2_kept_rows_have_photo_price_area_and_the_until_date(app, rw):
     end_closed(rw, s.rid)
     body = kept_ok(app, s.rid)
     rr = _rr(rw, s.rid)
-    money = prod("renter_text").money
+    money = prod("renter.renter_text").money
     prices = []
     for lid in (s.ids["a"], s.ids["d"], s.ids["c"]):
         parsed = json.loads(q(rw, "SELECT parsed FROM tg_listings WHERE id=?", lid)[0]["parsed"])
@@ -140,7 +140,7 @@ def test_d2_kept_rows_have_photo_price_area_and_the_until_date(app, rw):
     assert sorted(str(h.get("price_text")) for h in body["homes"]) == sorted(prices)
     assert all(h.get("area_label") and h.get("area_label") != "—" for h in body["homes"]), "sample homes have a district"
     assert [h.get("thumb") for h in body["homes"]].count(url) == 1
-    assert body.get("until") == pytest.approx(rr["ended_at"] + prod("renter_kept").MY_DAYS * 86400)
+    assert body.get("until") == pytest.approx(rr["ended_at"] + prod("renter.renter_kept").MY_DAYS * 86400)
 
 
 def test_d2_hub_privacy_hides_kept_while_open_and_shows_it_with_the_question_after(app, rw):
@@ -173,7 +173,7 @@ def test_profile_shows_the_need_counts_and_paths_of_the_newest_request(app, rw):
     p = body["profile"]
     assert p, "a renter with a request has a profile"
     assert p["name"] == me_ok(app)["renter_name"], "Q3 rule: the signed first_name, same as the hub"
-    view = prod("renter_rules").edit_view(prod("db.renter").get_request(s.rid))
+    view = prod("renter.renter_rules").edit_view(prod("db.renter").get_request(s.rid))
     need = p["need"]
     assert need["request_id"] == s.rid and need["open"] is True
     assert need["areas"] == view["areas"] and need["bedrooms"] == view["accepted_bedrooms"]
@@ -212,7 +212,7 @@ def test_profile_outlives_the_hub_window_of_30_days(app, rw):
 
 
 def test_new_texts_exist_in_five_languages(app, rw):
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     hub_sets, sched_sets = {}, {}
     for i, lang in enumerate(LANGS):
         tg = 91500100 + i
@@ -232,7 +232,7 @@ def test_new_texts_exist_in_five_languages(app, rw):
 
 
 def test_new_texts_say_only_what_is_true(app, rw):
-    rt = prod("renter_text")
+    rt = prod("renter.renter_text")
     for tg, lang in ((91500201, "en"), (91500202, "vi")):
         rw.request(tg=tg, lang=lang)
     for tg, lang in ((91500201, "en"), (91500202, "vi")):
@@ -346,4 +346,4 @@ def test_d1_bot_my_after_delete_shows_no_request(app, rw):
     assert out, "control: /my answered"
     assert not any(s.rid in p for p in bot_paths(rw)), "no button opens the deleted request"
     texts = " ".join(str(e.get("text") or "") for e in out if isinstance(e, dict))
-    assert prod("renter_text").get("none_open", "vi") in texts
+    assert prod("renter.renter_text").get("none_open", "vi") in texts

@@ -199,7 +199,7 @@ def test_other_time_button_opens_reschedule_and_keeps_pending(h):
 
 def test_old_one_tap_confirm_does_not_lock_placeholder_hour(h):
     """A notice sent before the change still carries vw:cf:<vid>; it must not schedule the placeholder."""
-    import write_core
+    from listings import write_core
     set_clock(h, 2026, 11, 10, 8, 0)
     vid = book(h, "2026-11-12", "evening")
     h.flush_outbox()

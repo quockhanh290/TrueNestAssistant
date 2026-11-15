@@ -23,9 +23,9 @@ import sqlite3
 
 import pytest
 
-import config
+from core import config
 import db
-import feat_reminders
+from reminders import feat_reminders
 from db import vntime
 from reminder_helpers import FakeBot, create_broker, create_client, create_viewing, make_now
 from d25_harness import XF

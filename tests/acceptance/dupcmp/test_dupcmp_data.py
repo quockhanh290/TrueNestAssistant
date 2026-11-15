@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tests" / "acceptance" / "canxem"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import config  # noqa: E402
+from core import config  # noqa: E402
 import db  # noqa: E402
 from cases import CASE1_NEW, CASE1_OLDS, CASE2_NEW, CASE2_OLDS  # noqa: E402
 from cx_harness import OTHER, OWNER, POST, Harness  # noqa: E402
@@ -81,7 +81,7 @@ def dup(h, new_rec, old_ids, uid=OWNER, **over):
 
 
 def detail(kind, raw_id, uid=OWNER, token=SECRET):
-    import review_queue
+    from intake import review_queue
     out = review_queue.get_item(uid, kind, raw_id, photo_token=token)
     assert out.get("ok"), out
     return out
@@ -187,7 +187,7 @@ def test_another_brokers_old_home_is_left_out_entirely(h):
     dumped = json.dumps({k: v for k, v in d.items() if k != "old_ids"}, ensure_ascii=False)
     assert "Hyori" not in dumped and "VinaRental" not in dumped, "the other broker's text must not leak"
     foreign_photos = {e.get("telegram_file_id") for e in
-                      __import__("listing_photos").list_entries(db.get_listing(foreign))}
+                      __import__("media.listing_photos", fromlist=["x"]).list_entries(db.get_listing(foreign))}
     assert not any(f and f in dumped for f in foreign_photos)
 
 

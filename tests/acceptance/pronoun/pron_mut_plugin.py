@@ -48,7 +48,7 @@ def _mutate(monkeypatch):
                                 lambda broker_id=None, broker=None: orig(broker_id, broker) or "anh",
                                 raising=False)
     elif MUT == "utils_own_rule":
-        import utils
+        from core import utils
         monkeypatch.setattr(utils, "get_pronoun",
                             lambda uid, broker=None: ((broker if broker is not None else db.get_broker(uid)) or {}).get("pronoun") or "bạn")
     elif MUT == "profile_no_address":
@@ -72,7 +72,7 @@ def _mutate(monkeypatch):
         monkeypatch.setattr(share, "pending_viewing_no_time_note",
                             lambda broker_id: "Khách chưa chọn giờ, anh gọi khách để chốt giờ.")
     elif MUT == "pilot_end_fixed":
-        import feat_payment
+        from account import feat_payment
         orig = feat_payment.pilot_ended_text
         monkeypatch.setattr(feat_payment, "pilot_ended_text",
                             lambda plan, broker_id: orig(plan, broker_id).replace(
@@ -88,7 +88,7 @@ def _mutate(monkeypatch):
     elif MUT == "group_back":
         import inspect
         import textwrap
-        import feat_match
+        from broker_clients import feat_match
         fn = inspect.unwrap(feat_match._reveal_contacts)
         src = textwrap.dedent(inspect.getsource(fn))
         assert "2 bạn" in src
@@ -150,9 +150,9 @@ def _mutate(monkeypatch):
         edits = {
             "column_read_back": [("bot.py", "pn = db.brokers.broker_pronoun(uid)",
                                   'pn = (db.get_broker(uid) or {}).get("pronoun") or "bạn"')],
-            "literal_back": [("feat_intake.py", "⟨P⟩ trả lời tin nhắn trên giúp em trước nhé",
+            "literal_back": [("intake/feat_intake.py", "⟨P⟩ trả lời tin nhắn trên giúp em trước nhé",
                               "Anh trả lời tin nhắn trên giúp em trước nhé")],
-            "second_rule_back": [("hints.py", "pronoun=db.brokers.P_MARK", 'pronoun="anh"')],
+            "second_rule_back": [("core/hints.py", "pronoun=db.brokers.P_MARK", 'pronoun="anh"')],
         }[MUT]
         dst = _tree_copy(edits)
         monkeypatch.setattr(pron_scan, "ROOT", dst)

@@ -8,7 +8,7 @@ red until the lane lands (on 2d7f582 and on the REQSPECS-CLEAN reference alike).
 """
 import pytest
 
-import parser
+from intake import parser
 
 MUST_STAY_EMPTY = [
     # fee words with no pet word, or a pet word with no fee for it

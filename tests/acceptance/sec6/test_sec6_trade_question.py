@@ -33,13 +33,13 @@ SALE_REASON_WORDS = "bài đăng bán"
 
 @pytest.mark.parametrize("text", QUESTION_NO_PHONE + QUESTION_WITH_PHONE)
 def test_trade_question_is_offtopic(text):
-    assert need("broker_offtopic", "is_trade_talk")(text) is True, text
-    assert need("broker_offtopic", "is_offtopic")(text) is True, text
+    assert need("moderation.broker_offtopic", "is_trade_talk")(text) is True, text
+    assert need("moderation.broker_offtopic", "is_offtopic")(text) is True, text
 
 
 def test_real_sale_ad_is_not_trade_talk():
-    assert need("broker_offtopic", "is_trade_talk")(SALE_AD) is False
-    assert need("broker_offtopic", "is_offtopic")(SALE_AD) is False
+    assert need("moderation.broker_offtopic", "is_trade_talk")(SALE_AD) is False
+    assert need("moderation.broker_offtopic", "is_offtopic")(SALE_AD) is False
 
 
 @pytest.mark.parametrize("text", QUESTION_WITH_PHONE[:1] + QUESTION_WITH_PHONE[2:3] + QUESTION_NO_PHONE[:1])

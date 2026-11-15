@@ -78,7 +78,7 @@ def test_p3_highlights_fixed_label_is_translated(world):
 
 def test_p3_translated_highlights_keep_the_translated_label(monkeypatch, tmp_path):
     """Control: once the highlights are translated, the fixed label is the Korean one and the chips are translated."""
-    import translate
+    from ai import translate
     h = Harness(monkeypatch, tmp_path)
     fake = SL.FakeAI()
     SL.no_network(monkeypatch, fake)
