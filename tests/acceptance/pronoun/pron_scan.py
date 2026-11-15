@@ -107,6 +107,10 @@ CHOICE_SITES = {
     ("bot.py", "_handle_onboarding"),
 }
 RENTER_SITES = {
+    # SEC9 filter keyword sets (Khanh approved 15/11): word lists the filter matches
+    # against, not sentences sent to anyone; scripts/dev/pron_check.py exempts the same two
+    ("db/descsrc.py", "<module:_HUMAN_NAME>"): "SEC9 filter keyword list, not a sentence",
+    ("db/descsrc.py", "<module:_SEG_LEX>"): "SEC9 filter keyword list, not a sentence",
     ("broker_clients/feat_sendclient.py", "_build_client_message"): "message the broker sends to the renter",
     # the same composer after SENDLINK (6e4173b) moved it to db/send_message; when
     # the broker never chose, the renter is addressed "anh/chị" (owner, REQSPECS
