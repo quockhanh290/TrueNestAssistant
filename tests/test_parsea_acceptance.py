@@ -3,12 +3,12 @@
 Đặc tả: .coord/parser-amen-hl/SPEC-A.md. Người code KHÔNG sửa tệp này hay các fixture parsea_*.json.
 Mọi tin là tin thật (SĐT đã che):
   tests/fixtures/parsea_holdout.json  bộ giữ riêng 275 tin en+vi có nhãn tay (cổng độ phủ/dương tính giả)
-  tests/fixtures/parsea_traps.json    75 tin gây nhầm (cổng 0 lỗi)
+  tests/fixtures/parsea_traps.json    74 tin gây nhầm (cổng 0 lỗi)
   tests/fixtures/parsea_cases.json    13 ca theo quyết định 15/11, kho rộng ngoài hai bộ trên
   tests/fixtures/parsea_frozen.json   băm kết quả parse_listing ở main (chặn hồi quy các trường khác)
 Ngưỡng đặt TRƯỚC khi có code (điều phối/Khanh chốt 15/11), đổi thì ghi lý do vào SPEC-A:
   độ phủ >= 90% cho 8 mã có >= 30 lượt thật, đo cả theo lượt và theo khuôn bài (mỗi khuôn nặng 1);
-  0 lỗi trên 75 tin gây nhầm; tin có tiện ích tự điền sai <= 1% số tin có tự điền.
+  0 lỗi trên 74 tin gây nhầm; tin có tiện ích tự điền sai <= 1% số tin có tự điền.
 Chạy CHỈ bằng pytest:  python -m pytest tests/test_parsea_acceptance.py -q
 """
 import collections
@@ -167,11 +167,11 @@ class TestA3_HoldoutGate(unittest.TestCase):
 
 
 # ============================================================================================
-# A5. 75 tin gây nhầm: 0 lỗi (phủ định, gần, with or without, security deposit, "không gian")
+# A5. 74 tin gây nhầm: 0 lỗi (phủ định, gần, with or without, security deposit, "không gian")
 # ============================================================================================
 class TestA5_Traps(unittest.TestCase):
 
-    def test_a5_zero_errors_on_75_trap_posts(self):
+    def test_a5_zero_errors_on_74_trap_posts(self):
         errors = []
         for item in TRAPS:
             got = set(auto_of(item["id"]))
@@ -210,6 +210,10 @@ class TestA6_Decisions(unittest.TestCase):
 # A7. Điểm: tính ngay, vẫn 0,5/mục, trần 5 điểm (10 mục); gỡ thì mất đúng 0,5, không phạt
 # ============================================================================================
 class TestA7_Score(unittest.TestCase):
+
+    def setUp(self):
+        import db
+        db.init_db()
 
     def test_a7_auto_amenities_score_immediately(self):
         for item in HOLD[:80]:

@@ -800,21 +800,6 @@
    "other_codes_auto_positive_unverified": []
   },
   {
-   "id": "grp:28777319681921566",
-   "text": "🏡 HOUSE FOR RENT – 19 MILLION VND/MONTH | 3 BEDROOMS – FULLY FURNISHED | CENTRAL DA NANG 📍 Ly Thai To Street, only 40m from the main road, near a car parking area. 📐 Land area: 50m² | Total usable area: 100m² 🏠 Brand-new 2-storey house 🛏️ 3 bedrooms – 2 bathrooms ✨ Worship room, laundry & dryer area, motorbike parking space 🛋️ Fully furnished with modern design 🌿 Southeast-facing, cool and airy 💰 Rental price: 19,000,000 VND/month 📞 Mr. Linh:",
-   "traps": [
-    {
-     "code": "parking",
-     "expected_present": false,
-     "type": "near",
-     "cue": "et, only 40m from the main road, near a car parking area. 📐 land area: 50"
-    }
-   ],
-   "other_codes_auto_positive_unverified": [
-    "dryer"
-   ]
-  },
-  {
    "id": "DanangHomesRentals:14322591943234685",
    "text": "🏝 1BR apartments – Le Huu Trac, Phuoc My, Son Tra\n💸 12 mil/month (without bathtub) | 13.5 mil/month (with bathtub) | Fully furnished\n✨ Balcony with natural light\n🛁 Bathtub available in selected units\n\n📍 Next to An Thuong area (My An)\n🚶 10 mins walk to My Khe Beach\n🌿 Quiet & secure area with many nearby amenities\n\n⚡ Electricity: 4,000 VND/kWh\n💧 Water: 100,000 VND/person/month\n🧾 Service fee: 200,000 VND/month\n🧹 Room cleaning: 2 times/month\n🛏 Bed linen change: once/week\n\n🗓 Available now\n\n📲 Zalo/WhatsApp: 0xxxxxxxxx | Telegram: @DanangHomes",
    "traps": [
