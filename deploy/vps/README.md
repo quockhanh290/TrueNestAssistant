@@ -38,7 +38,7 @@ Sau bước 5 lệnh in bảng dung lượng (`truenest-disk-guard report`); có
 ## Rác trên VPS không được phình (Khanh yêu cầu 15/11)
 - Phần của bot đã tự giới hạn trong code: sao lưu trước migrate 10 bản, sao lưu hằng ngày 14 bản, log 5 MB × 6 tệp, release 5 bản.
 - Rác của lượt chạy test KHÔNG tự giới hạn: chạy bộ test trên VPS thì đặt cây chép + kết quả trong `/opt/truenest/scratch` hoặc `/var/lib/truenest/scratch`, và cuối script tự xoá cây chép + `find /tmp -maxdepth 1 -user truenest -newer <mốc bắt đầu> -exec rm -rf {} +` (nhiều test ghi /tmp dù đặt TMPDIR). Kết quả cần giữ thì chép về Windows `backups/`.
-- Lưới an toàn: `truenest-disk-guard.timer` mỗi đêm; báo cáo gần nhất ở `/var/lib/truenest/ops/disk-report.txt`.
+- Lưới an toàn: `truenest-disk-guard.timer` mỗi đêm; báo cáo gần nhất ở `/var/log/truenest-disk-report.txt` (thư mục chỉ root ghi được — M10 review bảo mật 15/11).
 
 Bẫy PowerShell 5.1 đã dính khi viết lệnh này (sửa script thì giữ):
 - Tên hàm không phân biệt hoa thường: hàm `Git` gọi `git` = gọi lại chính nó (treo). `R` là alias sẵn của
