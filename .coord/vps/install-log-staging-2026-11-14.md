@@ -31,6 +31,14 @@
 - Dọn: xoá worktree SEC9B, GEOSEG2, agent-a3f518 và 4 nhánh tạm (_secm7 đã có bản sao trong backups/git-cleanup-2026-11-14).
 - Còn mở (chưa quyết): phía khách không lấy quận từ tên đường trơn (có sẵn từ trước, vd Ông Ích Khiêm: bot ra Hải Châu, khách None); "gần cầu Trần Thị Lý" không kèm toà nhà: bot Ngũ Hành Sơn, khách None.
 
+## 15/11 — gộp bản package, deploy b4a40c8a
+- Bộ đầy đủ 950 tệp trên VPS (3 song song): package 910 xanh / 25 đỏ / 15 không ra tổng kết. Chạy lại 40 tệp không xanh trên main 228dfdc6: 22 đỏ cùng số ca, 11 không ra kết quả cả hai (cây chép không có .git, dữ liệu ổ D:), 6 tệp UI chỉ đỏ ở package.
+- Chạy riêng từng tệp: 5/6 tệp UI xanh (chập chờn do tải); multi_ui đỏ đúng ca test_dead_page_notice_visible cả main lẫn package; multi_parity đỏ 1–3 ngôn ngữ ngẫu nhiên cả hai bên (nút "Sao chép nội dung" bị vẽ lại khi Playwright bấm); renterui2_guards đỏ cùng 3 ca cả hai. Đỏ do sắp xếp = 0.
+- main ff 228dfdc6 → 3551fe14 (package), rồi b4a40c8a: deploy.sh kiểm import theo tên package (core.config, media.photos, ai.ai_budget, renter.feat_renter). Lần deploy đầu dừng ở bước kiểm import, staging không bị đụng. /opt/truenest/bin/deploy.sh cài lại từ repo (root:truenest 755, SHA256 khớp).
+- Deploy b4a40c8a staging: 4 unit active, health 200, 0 lỗi log. Bot Windows: pull main + start-all, 3 tiến trình, health 200, migrate 312 trigger.
+- Dọn: xoá worktree a5cfac, a7f879, ae0921 (reorg-sys-fix, nội dung đã có trong main), ae62 (reorg-pkg-main) và nhánh; 6 script analyze*.py chưa track sao lưu ở backups/git-cleanup-2026-11-15/reorg-analyze; xoá scratch VPS 473 MB, nhánh pkg-vps; kết quả test giữ ở /root/res_*.txt, /root/rerun*.txt.
+- Đỏ có từ trước (chưa sửa, không do package): bf2 trần 300, chatfix 2 tin, descsrc, intake2, multicity1/2, offerdedup, photofix2, pronoun (db/descsrc.py), renterui1/3/4, sec1, swipefix2, backend_hardening, listing_edit_all_form_fields, redfix2, write_core; multi_ui ca hết hạn trang; multi_parity chập chờn.
+
 ## Lưu ý
 - Tunnel quick không tự sống lại; URL đổi mỗi lần chạy lại → phải sửa `WEBAPP_URL` rồi restart bot. Thay bằng Caddy + tên miền khi Khanh có tên miền.
 - Chưa thử trên Telegram máy thật.

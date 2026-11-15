@@ -6,7 +6,9 @@
 - Cách làm Khanh chốt: sửa ở Windows trên nhánh/worktree riêng → push GitHub → VPS lấy bản đó (hiện bằng git bundle qua scp vào /opt/truenest/app, nhánh main-vps; chưa có deploy key) → `sudo -u truenest /opt/truenest/bin/deploy.sh <hash8> staging` → Khanh thử → xoá nhánh/worktree ngay.
 - Nhật ký: `.coord/vps/install-log-staging-2026-11-14.md`.
 
-## Việc kế tiếp (bước package)
+## ĐÃ XONG bước package (15/11 12:53): main = b4a40c8a, staging + bot Windows chạy bản này. Chi tiết: install-log mục "gộp bản package".
+
+## (cũ) Việc kế tiếp (bước package)
 1. Worktree `.claude/worktrees/agent-ae62cfae8c2d29fac` (nhánh `reorg-pkg-main`, eca2483f, locked): gộp main 228dfdc6 vào, chạy `.coord/reorg/apply_packages.py` (idempotent) cho tệp mới (geoseg, sec9, ...), sửa import.
 2. Hai test write_core đỏ trên bản package (xem `.coord/vps/reorg-test-followups-2026-11-14.md`).
 3. Chạy cả bộ (~934 tệp) trên VPS bằng `run_pkgmain.sh` (bản ở `/opt/truenest/scratch/pkgmain-14-11/`; cần chép lại cây pkg + main mới vào `$S/pkg`, `$S/main`; kết quả `/var/lib/truenest/scratch/pkgmain-14-11/res_{pkg,main}.txt`; đếm đỏ theo dòng tổng kết). Chạy nền, giao script, không ngồi chờ.
