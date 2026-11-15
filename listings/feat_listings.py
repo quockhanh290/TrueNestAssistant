@@ -1128,7 +1128,10 @@ async def on_description_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE)
         descsrc.confirm_description, q.from_user.id, listing_id,
         expected_hash, source="bot")
     if result.get("ok"):
-        await q.edit_message_text("Đã cho khách thấy mô tả này.")
+        # M2 (review 15/11): the same warning the mini app shows after this button.
+        warning = descsrc.confirm_warning_text(result, "vi", get_pronoun(q.from_user.id))
+        await q.edit_message_text("Đã cho khách thấy mô tả này."
+                                  + ("\n\n" + warning if warning else ""))
     elif result.get("kind") == "conflict":
         await q.edit_message_text("Mô tả vừa đổi, mở lại màn sửa giúp em nhé.")
     else:

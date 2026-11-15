@@ -905,8 +905,8 @@ def confirm_listing_description(broker_id, listing_id, body):
         warning = result.get("directive_warning")
         if warning:
             from core.utils import get_pronoun
-            out["directive_warning"] = dict(warning, text=descsrc.directive_warning_text(
-                warning.get("sentences"), "vi", get_pronoun(broker_id)))
+            out["directive_warning"] = dict(warning, text=descsrc.confirm_warning_text(
+                result, "vi", get_pronoun(broker_id)))
         return out, 200
     if result.get("kind") == "not_found":
         return {"error": "not_found"}, 404

@@ -1533,6 +1533,17 @@ def directive_warning_text(sentences, lang, pn):
     return "\n\n".join(out)
 
 
+def confirm_warning_text(result, lang, pn):
+    """The warning shown after "Cho khách thấy", or "" (security review 15/11 M2).
+
+    One function for both doors: the mini app (webapp/api.py) and the bot (listings/feat_listings.py) show the
+    same sentence for the same confirm result."""
+    warning = (result or {}).get("directive_warning")
+    if not warning:
+        return ""
+    return directive_warning_text(warning.get("sentences"), lang, pn)
+
+
 def chip_suspects(listing):
     """SEC9 N7: the Nổi bật / Tiện ích chips that hold an order to a machine (cut at render time): verbatim."""
     parsed = (listing or {}).get("parsed") or {}
