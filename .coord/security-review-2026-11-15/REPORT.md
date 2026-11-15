@@ -198,3 +198,37 @@ Có thể để sau bản thật nhưng nên ghi vào danh sách: M4, M5, M7 (đ
 ## 6. Tệp đi kèm
 
 `probes/test_probe_web.py` — phép thử bằng chứng. Chạy: chép vào `tests/acceptance/zz_secprobe/` rồi `python -m pytest tests/acceptance/zz_secprobe -s -q` (dùng DB tạm của bộ test, không đụng DB thật). Kết quả lần chạy này: 3 passed; in ra các dòng `TRIED 24 BAD []`, `expired 25h -> 401`, `RAW POST CL=-1 -> NO RESPONSE`, v.v. Tôi đã xoá bản chép khỏi `tests/` sau khi chạy.
+
+## 7. Bổ sung: lạm dụng AI và chèn lệnh để đốt hạn mức (trả lời câu hỏi của Khanh 15/11)
+
+Nhãn: [ĐỌC] = đọc code, có dòng dẫn; [ƯỚC] = ước lượng, chưa đo bằng lần gọi thật.
+
+### 7.1 Cơ chế chặn hiện có (đọc code)
+- Mọi lời gọi Anthropic trong mã chạy đi qua 6 mô-đun, cả 6 đều gọi `ai_budget.reserve` trước khi gửi: `listing_ai.py:77`, `demand_ai.py:197`, `desc_ai.py:49`, `line_ai.py:74`, `reply_ai.py:80`, `translate.py:496`. Không có cửa gọi AI nào khác (grep `api.anthropic.com` / `x-api-key` ngoài `ai/` không ra mã chạy). [ĐỌC]
+- Trần mỗi người đếm SỐ LẦN GỌI, không đếm tiền: môi giới 100/ngày, khách 10/ngày (`ai_budget.py:151-154`, đếm ở `:207-211`). Trần tổng 5 USD/ngày đếm TIỀN đã chốt (`:204-206`). Lỗi sổ cái thì chặn gọi (đóng an toàn, `:248-250`). [ĐỌC]
+- Ai bị tính: bot môi giới gán MỌI người nhắn tin là "broker" (`bot.py:96-97`) — kể cả người chưa đăng ký; mini app gán theo người đăng nhập (`server.py:903`); bot khách gán theo người nhắn (`feat_renter.py:427,462`); dịch trang `/s/` và soạn mô tả tính cho chủ căn (`owner_context`, `translate.py:687`, `rawdesc.py:1178`). [ĐỌC]
+- Chèn lệnh KHÔNG làm một lần gọi đắt hơn được: đầu ra bị chặn bởi `max_tokens` cố định (400–2048), đầu vào bị cắt (`listing_ai` 6000 ký tự, mini app dán 5000, `demand_ai` 2000, `line_ai` 8000), không gửi `tools` nên không có hành động nào kéo thêm lời gọi. [ĐỌC]
+
+### 7.2 Giá mỗi lần gọi xấu nhất [ƯỚC]
+Theo bảng giá trong code (`ai_budget.py:18-22`: 0,10 USD/triệu token vào, 0,50 USD/triệu token ra — chưa đối chiếu bảng giá thật của Anthropic) và giả định ~2–2,5 ký tự tiếng Việt/token: mỗi lần gọi xấu nhất khoảng **0,0005–0,0015 USD**. Suy ra:
+- Một tài khoản môi giới đốt tối đa ~0,15 USD/ngày (100 lần); một tài khoản khách ~0,015 USD/ngày (10 lần).
+- Muốn chạm trần tổng 5 USD: cần **~35 tài khoản Telegram** nhắn bot môi giới (hoặc ~330 tài khoản khách), mỗi tài khoản gửi 100 tin khác nhau (đổi một ký tự là qua được bộ nhớ đệm theo nội dung, `listing_ai.py:686-711`).
+
+### 7.3 Lỗ còn mở
+| # | Lỗ | Kẻ tấn công làm được gì | Chắc chắn |
+|---|---|---|---|
+| AI1 | Không có cổng đăng ký trước khi bot môi giới gọi AI: người lạ nhắn là được 100 lần/ngày | ~35 tài khoản rác đủ đẩy trần tổng 5 USD → AI tắt cho MỌI người tới hết ngày VN, bot lùi về parser (không mất tiền quá 5 USD, nhưng chất lượng đọc tin tụt cả ngày) | [ĐỌC] bot.py:96; cổng đăng ký vắng theo subagent (M7) |
+| AI2 | Trần mỗi người đếm lần gọi, không đếm tiền | Tin dài tối đa luôn đắt hơn tin ngắn ~5–10 lần nhưng tính như nhau; cùng 100 lần, tin 6000 ký tự đốt nhiều nhất | [ĐỌC] |
+| AI3 | Trần tổng chỉ cộng tiền ĐÃ chốt; lời gọi đang chạy chưa tính | Bắn đồng loạt từ nhiều tài khoản thì vượt 5 USD một khoản ≈ số lời gọi song song × 0,0015 USD (100 lời song song ≈ 0,15 USD). Nhỏ | [ĐỌC] `:204-206` vs `:265-283` |
+| AI4 | Tài khoản miễn trừ (ADMIN/UNLIMITED) bỏ qua CẢ trần tổng (`_check` `:202-206`) | Nếu tài khoản đó bị chiếm, hoặc căn của tài khoản đó được dịch qua `/s/?lang=` (tính cho chủ căn), lời gọi không bị trần tổng chặn. Dịch có bộ nhớ đệm + chặn 1 giờ khi lỗi nên khối lượng nhỏ | [ĐỌC] |
+| AI5 | Người lạ có link `/s/<token>` gọi dịch tính vào hạn mức chủ căn | Tối đa ~4 ngôn ngữ × 2 lần thử mỗi lần dịch hỏng, lặp mỗi giờ; dịch xong thì đệm vĩnh viễn → chỉ đốt được khi bản dịch hỏng liên tục. Thấp | [ĐỌC] translate.py:660-685, 766-794 |
+| AI6 | Tin rác/lạc đề vẫn tốn một lời gọi trước khi bị nhận ra là lạc đề (bot khách gọi `demand_ai` rồi mới xét `off_topic`, `feat_renter.py:428-429`) | Mỗi tin rác ăn 1 trong 10 lượt của chính người gửi — chỉ hại chính họ, trừ khi nhân nhiều tài khoản (AI1) | [ĐỌC] |
+| AI7 | Trần 5 USD chỉ nằm trong code; khoá API không có trần ở phía Anthropic | Lỗi code (sổ cái hỏng mà vẫn gọi, mô-đun mới quên `reserve`) hoặc khoá lộ → không có lưới chặn cuối | [CHƯA KIỂM] chưa xem cấu hình workspace Anthropic |
+
+### 7.4 Cách sửa đề xuất (kèm cách kiểm)
+1. **Đặt trần chi tiêu ở phía Anthropic** cho workspace của khoá bot (vài USD/ngày hoặc ~30 USD/tháng). Lưới cuối, không phụ thuộc code. Kiểm: xem trang giới hạn của workspace. — làm trước bản thật.
+2. **Chỉ gọi AI cho môi giới đã đăng ký** (người lạ đi parser) hoặc trần riêng thấp cho tài khoản mới (vd 10 lần/ngày trong 7 ngày đầu). Kiểm: test 101 tài khoản lạ mỗi người gửi 1 tin → số dòng `ai_calls` = 0 (hoặc ≤ trần mới).
+3. **Đếm trần mỗi người theo tiền** (ví dụ 0,10 USD/ngày môi giới) thay vì số lần, hoặc giữ cả hai. Kiểm: test 100 tin 6000 ký tự bị chặn sớm hơn 100 tin ngắn.
+4. **Trần tổng tính cả lời gọi đang chạy** (đặt trước giá xấu nhất lúc `reserve`, chốt lại giá thật lúc `settle`). Kiểm: 200 lời gọi song song không làm tổng vượt trần.
+5. **Tài khoản miễn trừ vẫn chịu trần tổng** (miễn trừ trần cá nhân, không miễn trừ trần hệ thống) — cần Khanh quyết vì đi ngược quyết định 4/11 "bỏ mọi giới hạn". Kiểm: test tài khoản miễn trừ bị chặn khi tổng ≥ 5 USD.
+6. Bot khách: chặn tin lặp/rác bằng luật rẻ trước khi gọi `demand_ai`. Kiểm: 10 tin rác giống nhau → 1 lời gọi.
