@@ -612,12 +612,31 @@ _MACHINE_VIEWS = (("sea", "view biển"), ("river", "view sông"), ("city", "vie
                   ("pool", "view hồ bơi"), ("lake", "view hồ"), ("street", "view đường phố"),
                   ("panorama", "view toàn cảnh"))
 _CLAUSE_END = "\n.;|,•!?"
-_NEG_BEFORE = re.compile(r"(?<![a-z0-9])(?:no|not|without|khong(?: co)?|chua co)\s*$|[❌✖✗]\s*$")
-_NEG_AFTER = re.compile(r"^\s*:\s*(?:no|none|khong(?: co)?)\s*$")
-_NEAR_BEFORE = re.compile(r"(?<![a-z0-9])(?:near(?:by)?|close to|next to|walk(?:ing)?|minutes?|mins?|gan|cach)(?![a-z0-9])")
+# PARSEA: ONE context filter for every machine-read amenity (rawdesc features + the `amenities` field).
+_NEG_FILL = (r"(?:(?:private|own|street|car|motor(?:bike)?|bike|available|any|a|an|the|rieng|chung|tu|o to|oto|xe may|"
+             r"free|covered|dedicated|public|shared|inside|indoor|outdoor|phong|khu|cho|bai|room|area)\s+){0,3}")
+_NEG_BEFORE = re.compile(r"(?<![a-z0-9])(?:no|not|without|non|khong(?: co)?|chua co|ko co|k co|chua)\s+" + _NEG_FILL
+                         + r"$|[❌✖✗🚫⛔]\s*" + _NEG_FILL + r"$")
+_NEG_AFTER = re.compile(r"^\s*[:\-–=]\s*(?:no|none|n/a|khong(?: co)?|ko)\s*$|^\s*(?:is |are )?(?:not available|unavailable)")
+_NEAR_BEFORE = re.compile(r"(?<![a-z0-9])(?:near(?:by)?|close to|next to|walk(?:ing)?|minutes?|mins?|phut|di bo|gan|cach|canh|ben canh|"
+                          r"xung quanh|around|surrounded by|toi)(?![a-z0-9])")
 _NEAR_AFTER = re.compile(r"^\s*nearby")
-_NOT_AMENITY_AFTER = re.compile(r"^\s*(?:tables?|fees?|charges?)(?![a-z0-9])")
-_ROOF_HOST = re.compile(r"^\s*(?:swimming\s+)?(?:pools?|bar|gym|cafe|restaurant)(?![a-z0-9])")
+_NEARBY_TAIL = re.compile(r"^[^.!?\n]{0,60}?\b(?:nearby|around)\s*(?:$|[\n.,;!?)\]|•])")
+_NOT_AMENITY_AFTER = re.compile(r"^\s*(?:tables?|fees?|charges?|cost|costs|deposit)(?![a-z0-9])")
+_ROOF_HOST = re.compile(r"^\s*(?:(?:infinity|swimming|heated|outdoor|private|open[- ]air|sky|lounge)\s+)*"
+                        r"(?:pools?|bar|gym|cafe|restaurant|lounge)(?![a-z0-9])")
+_COMMON_AREA_BEFORE = re.compile(r"(?:common|public|shared)\s+(?:areas?|spaces?)\s+$")
+_COMMON_AREA_AFTER = re.compile(r"^\s*(?:khu|khu vuc|common|chung|hanh lang|cau thang|sanh|lobby|corridor)(?![a-z0-9])")
+_AREA_BEFORE = re.compile(r"(?:khu(?: dan cu| vuc| pho| o| nha)?|vung|area|neighbo(?:u)?rhood|district|phuong)\s+(?:[a-z]+\s+){0,2}$")
+_PARTIAL_AFTER = re.compile(r"^\s*(?:available\s+)?(?:in|for|at|only in)\s+(?:selected|some|certain|specific|few)\s+(?:units?|rooms?|apartments?)|^\s*(?:o|chi o|co o)\s+(?:mot so|vai|nhung)\s+(?:can|phong)|^\s*tuy\s+(?:can|phong)")
+_WITH_BEFORE = re.compile(r"(?<![a-z0-9])(?:with|voi)\s+(?:an?\s+)?$")
+_WITHOUT_BEFORE = re.compile(r"(?<![a-z0-9])without\s+(?:an?\s+)?$")
+_SENT_BREAK = "\n.!?"
+_AREA_WORD = re.compile(r"(?:khu|vung|quanh|area|neighbo(?:u)?rhood|surround|around|nearby|xung|lan can|gan day|ben ngoai)")
+_LIST_LABEL = re.compile(r"(?:xung quanh|surrounding|around|nearby|gan day|lan can|tien ich ngoai|neighbo(?:u)?rhood)[^.!?\n]*$")
+_DIST_AFTER = re.compile(r"^\s*(?:gan|cach|ngay (?:canh|gan|duoi)|\(?\s*\d+\s*(?:m|km|phut|min|mins|minutes?)\b|nearby|within)")
+_VIEW_BEFORE = re.compile(r"(?:view|tam nhin|nhin)\s+(?:of\s+|from\s+|ra\s+|toi\s+)?(?:the\s+)?$")
+_BIZ_BEFORE = re.compile(r"van phong|office|kinh doanh|business|phu hop|suitable|thich hop|ket hop")
 _MACHINE_RX = {}
 
 
@@ -630,20 +649,61 @@ def _machine_regex(code):
     return rx
 
 
-def _machine_hit_ok(folded, start, end, code):
+def _clause(folded, start, end):
     cs = max([folded.rfind(c, 0, start) for c in _CLAUSE_END] + [-1]) + 1
     ends = [i for i in (folded.find(c, end) for c in _CLAUSE_END) if i >= 0]
-    ce = min(ends) if ends else len(folded)
+    return cs, (min(ends) if ends else len(folded))
+
+
+def _machine_hit_ok(folded, start, end, code):
+    cs, ce = _clause(folded, start, end)
     before, after = folded[cs:start], folded[end:ce]
-    if _NEG_BEFORE.search(before[-14:]) or _NEG_AFTER.match(after):
+    before = before.replace("khong gian", "kgian")      # "không gian đỗ xe" is a space, not a negation
+    if _NEG_BEFORE.search(before[-40:]) or _NEG_AFTER.match(after):
         return False
-    if _NEAR_BEFORE.search(before[-25:]) or _NEAR_AFTER.match(after):
+    if _NEAR_BEFORE.search(before[-30:]) or _NEAR_AFTER.match(after):
         return False
-    if _NOT_AMENITY_AFTER.match(folded[end:end + 12]):
+    if _NEARBY_TAIL.match(folded[end:end + 80]):
         return False
-    if code == "rooftop_terrace" and _ROOF_HOST.match(folded[end:end + 20]):
+    if _NOT_AMENITY_AFTER.match(folded[end:end + 14]) or _PARTIAL_AFTER.match(after):
         return False
+    if _WITH_BEFORE.search(before[-12:]) and any(
+            _WITHOUT_BEFORE.search(folded[max(0, m.start() - 12):m.start()])
+            for rx in _machine_regex(code) for m in rx.finditer(folded)):
+        return False                                    # "(with X) | (without X)": a choice, not a claim
+    line_start = max([folded.rfind(c, 0, start) for c in _SENT_BREAK] + [-1]) + 1
+    line_before = folded[line_start:start]
+    if code in ("gym", "pool", "parking", "elevator", "spa_sauna", "garden") and (
+            _LIST_LABEL.search(line_before[-120:]) or _DIST_AFTER.match(after)):
+        return False                                    # amenity list of the surroundings / "gym 200m"
+    if code == "rooftop_terrace" and (_ROOF_HOST.match(folded[end:end + 30]) or _VIEW_BEFORE.search(before[-14:])
+                                      or re.match(r"^\s*(?:view|houses?)\b", after)):
+        return False
+    if code == "security" and (_AREA_BEFORE.search(before[-40:]) or re.match(r"^\s*(?:khu|area)\b", after)
+                               or (folded[start:end] in ("an ninh", "security") and _AREA_WORD.search(line_before[-70:]))):
+        return False                                    # "khu dân cư an ninh" is the neighbourhood, not the building
+    if code == "dryer" and (re.search(r"hair\s+$", before) or re.match(r"^\s*toc\b", after)):
+        return False
+    if code == "cleaning" and (_COMMON_AREA_BEFORE.search(before[-20:]) or _COMMON_AREA_AFTER.match(after)):
+        return False
+    if code == "spa_sauna" and folded[start:end].strip() == "spa" and _BIZ_BEFORE.search(folded[max(0, start - 60):start]):
+        return False                                    # "spa" as the kind of business the flat suits
     return True
+
+
+def machine_amenity_codes(source):
+    """All 18 catalog amenity codes the post states, in order of first appearance (pure, no AI)."""
+    from listings import listing_codes
+    folded = listing_codes._fold(unicodedata.normalize("NFKC", source or ""))
+    found = {}
+    for code in listing_codes.codes("amenities"):
+        for rx in _machine_regex(code):
+            for m in rx.finditer(folded):
+                if _machine_hit_ok(folded, m.start(), m.end(), code):
+                    if code not in found or m.start() < found[code]:
+                        found[code] = m.start()
+                    break
+    return [c for c, _ in sorted(found.items(), key=lambda kv: kv[1])]
 
 
 def machine_features(source):
