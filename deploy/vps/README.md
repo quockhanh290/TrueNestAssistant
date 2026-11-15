@@ -87,6 +87,15 @@ Một khối `[[service]]` trong `/etc/truenest/registry.toml` + một tệp `/e
 - Rollback chỉ đổi mã; schema DB đã migrate không quay lại. Bản sao trước migrate nằm trong `<thư mục DB>/backups/`.
 - Radar: `opsctl` từ chối mọi tên `radar-*`, `gap-fwd`. Điều khiển Radar cần phiên Radar đồng ý, chưa làm (TODO).
 
+## Cô lập bí mật giữa các dịch vụ (soát bảo mật 15/11, M9)
+
+Unit web/bot/bot khách (`truenest-{web,bot,renter}@.service`) có `InaccessiblePaths=/etc/truenest` và chỉ thấy `/var/lib/truenest/<env>` của chính nó (`TemporaryFileSystem` + `BindPaths`). Hệ quả: chiếm được tiến trình web/bot thì KHÔNG đọc được `r2.env`, `backup.key`, env của môi trường khác, và bản thử không đọc được DB bản thật. Biến môi trường vẫn nạp bình thường (systemd đọc `EnvironmentFile` bằng root trước khi dựng namespace).
+Bot điều hành, `deploy.sh`, `opsctl`, sao lưu/khôi phục vẫn đọc được (cần cho việc của chúng) — đó là phần còn lại của rủi ro M9, chỉ admin dùng.
+Cài: `install.sh` (chép unit + `daemon-reload`) rồi restart 3 dịch vụ mỗi môi trường. Kiểm trên VPS sau khi cài:
+- `systemctl show truenest-web@staging -p InaccessiblePaths` có `/etc/truenest`;
+- `sudo -u truenest systemd-run --wait -p InaccessiblePaths=/etc/truenest cat /etc/truenest/r2.env` báo lỗi quyền là đúng; cách thẳng hơn: `nsenter -t $(systemctl show -p MainPID --value truenest-web@staging) -m ls /etc/truenest /var/lib/truenest` → không thấy tệp, chỉ thấy `staging`;
+- `/api/health` của cả hai môi trường vẫn 200, bot trả lời tin nhắn.
+
 ## Sao lưu R2 (quyết định 12/11: mỗi đêm, giữ 30 bản, thử khôi phục mỗi tháng)
 - `backup_r2.sh <env>`: lấy bản sao lưu đã verify (gọi `scripts.backup_db` của bot; thiếu mã bot thì tự sao lưu bằng API backup của SQLite + integrity_check + đếm hàng) cho `broker_bot.db` và `market_cells.db` → tar.zst → mã hoá `openssl aes-256-cbc -pbkdf2` bằng `/etc/truenest/backup.key` → `<env>/db/truenest-<env>-YYYYMMDD-HHMMSS.tar.zst.enc` lên R2; giữ 30 bản mới nhất theo tên. Ảnh gửi tăng dần thành các gói `<env>/photos/photos-*.tar.zst.enc` (tệp trạng thái `<thư mục DB>/backups/.r2_photos_sent`), không xoá gói ảnh cũ. Chỉ lấy hai DB và `photos/`; thư mục `bridge/` (phiên Zalo/WhatsApp) không bao giờ nằm trong danh sách.
 - Chọn công cụ: VPS không có aws/rclone/sqlite3/age, có Python 3.14, openssl, zstd, gpg → S3 SigV4 viết bằng thư viện chuẩn (`r2_tool.py`, kiểm bằng vector thử của AWS: `python3 r2_tool.py selftest`), không cài thêm gì.
