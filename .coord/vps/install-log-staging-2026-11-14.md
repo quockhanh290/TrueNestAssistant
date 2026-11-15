@@ -39,6 +39,12 @@
 - Dọn: xoá worktree a5cfac, a7f879, ae0921 (reorg-sys-fix, nội dung đã có trong main), ae62 (reorg-pkg-main) và nhánh; 6 script analyze*.py chưa track sao lưu ở backups/git-cleanup-2026-11-15/reorg-analyze; xoá scratch VPS 473 MB, nhánh pkg-vps; kết quả test giữ ở /root/res_*.txt, /root/rerun*.txt.
 - Đỏ có từ trước (chưa sửa, không do package): bf2 trần 300, chatfix 2 tin, descsrc, intake2, multicity1/2, offerdedup, photofix2, pronoun (db/descsrc.py), renterui1/3/4, sec1, swipefix2, backend_hardening, listing_edit_all_form_fields, redfix2, write_core; multi_ui ca hết hạn trang; multi_parity chập chờn.
 
+## 15/11 14:00 — soát và dọn VPS
+- Tệp cài khớp repo (sha256): 11 unit/slice/timer trong /etc/systemd/system, 6 script /opt/truenest/bin, /etc/truenest/registry.toml. staging.env 640 root:truenest, WEBAPP_DEV=0, R2_PHOTOS_ENABLED=0. 4 unit active, health 200.
+- Khanh duyệt xoá ~7,7 GB rác test 13–15/11: /var/lib/truenest/scratch (3,5 GB), /opt/truenest/scratch trừ README.txt (1,2 GB, gồm 3 bundle cũ), 3.306 thư mục tạm của user truenest trong /tmp (3,0 GB), kết quả test ở /root (đã chép về Windows backups/vps-test-results-2026-11-15/). Đĩa 17 GB → 13 GB đã dùng.
+- Giữ: 5 release gần nhất (deploy.sh tự giữ), /root/backup-staging, gap-scanner, workspace (của Radar, không đụng).
+- LƯU Ý lần chạy bộ test sau trên VPS: nhiều test tạo thư mục trong /tmp dù đặt TMPDIR → script chạy test phải tự xoá `find /tmp -maxdepth 1 -user truenest -newer <mốc bắt đầu>` khi xong.
+
 ## Lưu ý
 - Tunnel quick không tự sống lại; URL đổi mỗi lần chạy lại → phải sửa `WEBAPP_URL` rồi restart bot. Thay bằng Caddy + tên miền khi Khanh có tên miền.
 - Chưa thử trên Telegram máy thật.
