@@ -314,7 +314,7 @@ def search_step_applies(text, kind):
             and (kind != "listing" or len(clean) < 40))
 
 
-_RENT_UNIT = r"(?:tr|trieu|mill?ions?|mil|mln)(?![a-z])"
+_RENT_UNIT = r"(?:tr|trieu|mil{1,2}ions?|mil|mln)(?![a-z])"
 _RENT_NUM = r"\d{1,3}(?:[.,]\d{1,3})?"
 _RENT_FULL = r"\d{1,3}(?:[.,]\d{3}){2}"
 _RENT_BADGE = re.compile(r"₫\s*[\d.,]+(?:\s*-\s*\d+)?")
