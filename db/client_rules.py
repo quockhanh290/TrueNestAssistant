@@ -325,7 +325,8 @@ def client_area(text, parsed_area=None):
             outside = value
             area = {"district": None, "ward": None}
             break
-    if not outside and not area.get("district") and not area.get("ward"):
+    if (not outside and not area.get("district") and not area.get("ward")
+            and not locations.client_street_ambiguous(text)):
         from broker_clients.client_request import read_client_area
         area.update(read_client_area(area_text))
     return area, outside

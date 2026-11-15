@@ -1454,6 +1454,8 @@ async def edit_value_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         awaiting_for_listing = ctx.user_data.get("awaiting") or {}
         refusal = _intake_button_refusal(
             saved, awaiting_for_listing.get("listing_id"))
+        if refusal and c["field"] == "district" and saved.get("status") == "draft":
+            refusal = None     # GEOSEG: a district suggestion on a still-open draft is a plain edit
         if refusal:
             await q.answer(refusal)
             return
@@ -1483,6 +1485,8 @@ async def edit_value_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     await q.answer()
     value = {"yes": True, "no": False}.get(c["val"], c["val"])
+    if c["field"] == "district":
+        value = listing_rules.district_from_code(c["val"]) or value
     if c["field"] == "pet_friendly":
         c["field"] = "pet_policy"
         value = "allowed" if value is True else "not_allowed"

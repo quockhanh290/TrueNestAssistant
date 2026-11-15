@@ -230,12 +230,12 @@ def test_guard_existing_amounts_unchanged(text, amounts):
 POSTS = r"C:\tmp\geolite\audit\posts.json"
 POSTS_SHA256 = "20b7cb5c37d76ce7d40cb7495ef4398c5176e7d462e3b5391361e80cd0329f7e"
 # Measured on main 9afb7ca: 8.076 posts, every index not listed here is "listing".
-BASELINE_NOT_LISTING = {383: 'not_rental', 642: 'not_rental', 691: 'not_rental', 740: 'not_rental', 850: 'not_rental', 977:
-    'not_rental', 1746: 'not_rental', 1890: 'not_rental', 2049: 'not_rental', 2250: 'not_rental', 3048:
-    'not_rental', 3212: 'not_rental', 3233: 'not_rental', 3251: 'not_rental', 3413: 'not_rental', 3955:
+# SEC9B (14/11/2026): 691, 977, 1746, 3413, 7256 are "Duplex ... cho thue" rentals, now read as listing (owner approved).
+BASELINE_NOT_LISTING = {383: 'not_rental', 642: 'not_rental', 740: 'not_rental', 850: 'not_rental', 1890: 'not_rental', 2049: 'not_rental', 2250: 'not_rental', 3048:
+    'not_rental', 3212: 'not_rental', 3233: 'not_rental', 3251: 'not_rental', 3955:
     'renter_request', 4151: 'not_rental', 4622: 'not_rental', 4646: 'not_rental', 5158: 'not_rental', 5394:
     'renter_request', 6925: 'not_rental', 7033: 'not_rental', 7064: 'not_rental', 7095: 'not_rental', 7117:
-    'not_rental', 7184: 'not_rental', 7186: 'not_rental', 7256: 'not_rental', 7523: 'not_rental', 7586:
+    'not_rental', 7184: 'not_rental', 7186: 'not_rental', 7523: 'not_rental', 7586:
     'not_rental', 7659: 'not_rental', 7717: 'not_rental', 7734: 'not_rental', 7780: 'not_rental', 7887:
     'not_rental'}
 

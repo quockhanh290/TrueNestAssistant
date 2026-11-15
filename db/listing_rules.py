@@ -914,6 +914,9 @@ def district_options(fields):
     if isinstance(street, dict):
         street = street.get("value")
     seven = list(locations.OLD_DISTRICTS)
+    # GEOSEG: where the count tables give no answer, a street on several old districts offers those
+    # districts instead of all seven; the count tables (GEOLITE) keep priority when they do answer.
+    seven = locations.street_district_options(street) or seven if street else seven
     if not street:
         return seven
     key = locations._strip_road_prefix(locations._norm(street))

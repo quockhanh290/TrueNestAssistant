@@ -1,0 +1,42 @@
+# GEOSEG r3 - đo 10/11/2026 trên hình học đầy đủ (Overpass [date:2025-05-01], way[highway][name] bbox 15.90,107.80,16.22,108.35, out geom -> C:\tmp\geo\ways.json, 8.609 way, 66.148 đỉnh), lấy mẫu mỗi 50 m, ranh giới C:\tmp\geo\old.json. Script nháp seg3.py (matplotlib Path chỉ để đo nhanh). minpts = số mẫu tối thiểu để một quận tính là đoạn.
+STEP 50.0 samples 77172 in old DN 70822 osm keys 3810 in catalog 2814 catalog keys 3400
+ALL OSM KEYS:
+minpts=2 keys=3810 multi/generic=195 kept=12 asked=183 asked_with_listings=57 listings=565 single_disagree>=2=35 1pt=0
+CATALOG KEYS:
+minpts=1 keys=2814 multi/generic=244 kept=15 asked=229 asked_with_listings=77 listings=757 single_disagree>=2=33 1pt=0
+minpts=2 keys=2814 multi/generic=192 kept=12 asked=180 asked_with_listings=57 listings=565 single_disagree>=2=35 1pt=0
+  KEEP ('ong ich khiem', 'Hải Châu', 39, 41)
+  KEEP ('ngo quyen', 'Sơn Trà', 91, 94)
+  KEEP ('dung si thanh khe', 'Thanh Khê', 16, 16)
+  KEEP ('nguyen sinh sac', 'Liên Chiểu', 13, 14)
+  KEEP ('kinh duong vuong', 'Liên Chiểu', 24, 26)
+  KEEP ('nguyen luong bang', 'Liên Chiểu', 30, 32)
+  KEEP ('tran thi ly', 'Ngũ Hành Sơn', 56, 59)
+  KEEP ('cach mang thang tam', 'Cẩm Lệ', 22, 23)
+  KEEP ('me thu', 'Cẩm Lệ', 18, 18)
+  KEEP ('nguyen xi', 'Liên Chiểu', 10, 10)
+  KEEP ('nam ky khoi nghia', 'Ngũ Hành Sơn', 25, 27)
+  KEEP ('hai phong', 'Thanh Khê', 16, 16)
+  ASKED top [('vo nguyen giap', 70), ('nguyen tat thanh', 57), ('nguyen van thoai', 48), ('nguyen huu tho', 44), ('vo chi cong', 36), ('xo viet nghe tinh', 32), ('nguyen van linh', 30), ('to huu', 29), ('le duan', 29), ('ha bong', 15), ('nguyen hoang', 14), ('hung vuong', 11), ('truong chinh', 11), ('le van thu', 9), ('luong nhu hoc', 8), ('thanh vinh 4', 7), ('pham tu', 6), ('ha huy giap', 6), ('hoang thi loan', 6), ('me linh', 6)]
+  GEO WINS [('ho bieu chanh', 'Hải Châu', 9), ('bui ky', 'Cẩm Lệ', 8), ('ho tuong', 'Thanh Khê', 14), ('nguyen chich', 'Thanh Khê', 17), ('le van thinh', 'Thanh Khê', 9), ('nguyen mong tuan', 'Liên Chiểu', 10), ('ho quy ly', 'Thanh Khê', 34), ('phan lang 7', 'Thanh Khê', 8), ('nguyen hong anh', 'Hòa Vang', 56), ('au duong lan', 'Hòa Vang', 46), ('bau cau 12', 'Hòa Vang', 5), ('nguyen bao', 'Hòa Vang', 30), ('bau cau 3', 'Hòa Vang', 6), ('huynh tinh cua', 'Hòa Vang', 42), ('bau cau 6', 'Hòa Vang', 3), ('bau cau 5', 'Hòa Vang', 2), ('bau cau 11', 'Hòa Vang', 2), ('bau cau 27', 'Hòa Vang', 10), ('nguyen van ty', 'Hòa Vang', 19), ('bau nang 2', 'Thanh Khê', 8), ('my an 7', 'Ngũ Hành Sơn', 6), ('pham khiem ich', 'Ngũ Hành Sơn', 21), ('an thuong 4', 'Ngũ Hành Sơn', 5), ('an trung 3', 'Sơn Trà', 5), ('nguyen si co', 'Sơn Trà', 17), ('phu loc 7', 'Thanh Khê', 3), ('bau cau 15', 'Hòa Vang', 5), ('tran cu', 'Thanh Khê', 10), ('an my 2', 'Sơn Trà', 3), ('nguyen nhuoc phap', 'Liên Chiểu', 14), ('phuoc tuong 8', 'Cẩm Lệ', 9), ('bui hien', 'Cẩm Lệ', 15), ('phan khoang', 'Cẩm Lệ', 29), ('an tu cong chua', 'Ngũ Hành Sơn', 10), ('bau nang 9', 'Thanh Khê', 3)]
+  1PT []
+hoa son 1 {'Hải Châu': {'Hòa Cường Nam': 3}, 'Ngũ Hành Sơn': {'Hòa Hải': 8}} None
+hoa son 2 {'Hải Châu': {'Hòa Cường Nam': 4}, 'Ngũ Hành Sơn': {'Hòa Hải': 9}} None
+hoa son 3 {'Hải Châu': {'Hòa Cường Nam': 8}, 'Ngũ Hành Sơn': {'Hòa Hải': 12}} {'Hải Châu': 5}
+hoa son 5 {'Hải Châu': {'Hòa Cường Nam': 3}, 'Ngũ Hành Sơn': {'Hòa Hải': 2}} None
+hoa son 9 {'Hải Châu': {'Hòa Cường Nam': 11}} {'Hải Châu': 8}
+my an 2 {'Ngũ Hành Sơn': {'Mỹ An': 7}} None
+my an 5 {'Ngũ Hành Sơn': {'Mỹ An': 3}} None
+my an 7 {'Ngũ Hành Sơn': {'Mỹ An': 6}} {'Ngũ Hành Sơn': 3, 'Sơn Trà': 5}
+tran bach dang {'Sơn Trà': {'Phước Mỹ': 7}, 'Ngũ Hành Sơn': {'Mỹ An': 23}} {'Sơn Trà': 1}
+ha huy giap {'Hải Châu': {'Hòa Cường Nam': 7}, 'Cẩm Lệ': {'Khuê Trung': 9}} {'Hải Châu': 6}
+au duong lan {'Hòa Vang': {'Hòa Châu': 46}} {'Cẩm Lệ': 6}
+ong ich khiem {'Hải Châu': {'Phước Ninh': 34, 'Hải Châu': 21, 'Thanh Bình': 50, 'Thạch Thang': 4}, 'Thanh Khê': {'Thạc Gián': 8, 'Chính Gián': 21, 'Xuân Hà': 4}} {'Hải Châu': 39, 'Thanh Khê': 2}
+tran thi ly {'Hải Châu': {'Hòa Cường Bắc': 26, 'Bình Thuận': 10}, 'Ngũ Hành Sơn': {'Mỹ An': 53}, 'Sơn Trà': {'An Hải Nam': 3}} {'Ngũ Hành Sơn': 56, 'Sơn Trà': 3}
+nguyen binh {'Hải Châu': {'Hòa Cường Nam': 19}, 'Liên Chiểu': {'Hòa Minh': 22}, 'Cẩm Lệ': {'Hòa An': 6}} None
+thanh vinh 2 {'Sơn Trà': {'Thọ Quang': 24}, 'Liên Chiểu': {'Hòa Khánh Bắc': 4}} None
+vo chi cong {'Cẩm Lệ': {'Hòa Xuân': 117}, 'Ngũ Hành Sơn': {'Hòa Quý': 140, 'Hòa Hải': 44}} {'Cẩm Lệ': 9, 'Ngũ Hành Sơn': 27}
+bach dang {'Hải Châu': {'Hải Châu': 33, 'Thạch Thang': 30, 'Thuận Phước': 2, 'Phước Ninh': 27, 'Bình Thuận': 27, 'Hòa Cường Bắc': 30}} None
+an my 2 {'Sơn Trà': {'An Hải Nam': 3}} {'Hải Châu': 3, 'Sơn Trà': 1}
+an xuan 1 {'Thanh Khê': {'An Khê': 3}} None
+hai phong {'Thanh Khê': {'Xuân Hà': 45, 'Chính Gián': 141}, 'Hải Châu': {'Thạch Thang': 27, 'Hải Châu': 8}} {'Thanh Khê': 16}

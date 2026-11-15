@@ -1,0 +1,38 @@
+multi/generic keys 153 kept by dominance 8 asked 145
+  KEEP ('nam ky khoi nghia', 'Ngũ Hành Sơn', 25, 27)
+  KEEP ('cach mang thang tam', 'Cẩm Lệ', 22, 23)
+  KEEP ('hai phong', 'Thanh Khê', 16, 16)
+  KEEP ('kinh duong vuong', 'Liên Chiểu', 24, 26)
+  KEEP ('me thu', 'Cẩm Lệ', 18, 18)
+  KEEP ('nguyen xi', 'Liên Chiểu', 10, 10)
+  KEEP ('ong ich khiem', 'Hải Châu', 39, 41)
+  KEEP ('tran thi ly', 'Ngũ Hành Sơn', 56, 59)
+asked keys with Nha Tot listings 46 listings on them 510
+   [('vo nguyen giap', 70), ('nguyen tat thanh', 57), ('nguyen van thoai', 48), ('nguyen huu tho', 44), ('vo chi cong', 36), ('xo viet nghe tinh', 32), ('nguyen van linh', 30), ('le duan', 29), ('ha bong', 15), ('nguyen hoang', 14), ('truong chinh', 11), ('hung vuong', 11), ('le van thu', 9), ('luong nhu hoc', 8), ('thanh vinh 4', 7), ('me linh', 6), ('hoang thi loan', 6), ('nguyen an', 6), ('pham tu', 6), ('trung nghia 4', 6), ('hoa son 3', 5), ('hoang van thai', 5), ('thang long', 5), ('cao son phao', 4), ('le thach', 4)]
+single disagree: >=2 points 13 1 point 26
+  GEO WINS ('huynh tinh cua', 'Hòa Vang', 4, {'Cẩm Lệ': 1})
+  GEO WINS ('vu lang', 'Cẩm Lệ', 2, {'Thanh Khê': 2})
+  GEO WINS ('au duong lan', 'Hòa Vang', 6, {'Cẩm Lệ': 6})
+  GEO WINS ('bui hien', 'Cẩm Lệ', 2, {'Thanh Khê': 1})
+  GEO WINS ('ho quy ly', 'Thanh Khê', 3, {'Liên Chiểu': 1})
+  GEO WINS ('nguyen bao', 'Hòa Vang', 2, {'Cẩm Lệ': 1})
+  GEO WINS ('nguyen hong anh', 'Hòa Vang', 2, {'Cẩm Lệ': 2})
+  GEO WINS ('nguyen si co', 'Sơn Trà', 2, {'Hải Châu': 3, 'Sơn Trà': 3})
+  GEO WINS ('pham khiem ich', 'Ngũ Hành Sơn', 2, {'Ngũ Hành Sơn': 1, 'Sơn Trà': 4})
+  GEO WINS ('phan khoang', 'Cẩm Lệ', 3, {'Thanh Khê': 1})
+  GEO WINS ('phan lang 7', 'Thanh Khê', 2, {'Liên Chiểu': 1})
+  GEO WINS ('tran bach dang', 'Ngũ Hành Sơn', 3, {'Sơn Trà': 1})
+  GEO WINS ('tran cu', 'Thanh Khê', 3, {'Sơn Trà': 1, 'Thanh Khê': 1})
+an my 2 {'Sơn Trà': 1} {'Hải Châu': 3, 'Sơn Trà': 1}
+an my 3 {'Sơn Trà': 1} None
+an my 4 {'Sơn Trà': 1} None
+an my 8 {'Sơn Trà': 1} None
+an xuan 1 {'Thanh Khê': 1} None
+hoa son 1 {'Ngũ Hành Sơn': 1, 'Hải Châu': 1} None
+hoa son 5 {'Ngũ Hành Sơn': 1, 'Hải Châu': 1} None
+tran bach dang {'Ngũ Hành Sơn': 3} {'Sơn Trà': 1}
+ha huy giap {'Cẩm Lệ': 1} {'Hải Châu': 6}
+au duong lan {'Hòa Vang': 6} {'Cẩm Lệ': 6}
+ong ich khiem {'Hải Châu': 10, 'Thanh Khê': 6} {'Hải Châu': 39, 'Thanh Khê': 2}
+hai phong {'Thanh Khê': 7, 'Hải Châu': 4} {'Thanh Khê': 16}
+an hai 10 {'Sơn Trà': 1} None

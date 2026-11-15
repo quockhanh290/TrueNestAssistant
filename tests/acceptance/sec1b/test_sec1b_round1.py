@@ -29,10 +29,31 @@ BANK = [
 
 @pytest.mark.parametrize("text,core,label", BANK, ids=[f"bank{i:02d}" for i in range(len(BANK))])
 def test_bank_account_number_and_its_label_are_removed(sec, text, core, label):
-    out = clean(f"Căn hộ yên tĩnh\nĐặt cọc: {text} trước khi xem\nGần chợ")
+    # SEC9 test update: the carrier line was "Đặt cọc: ... trước khi xem"; since SEC9-B (Khanh 12-13/11) a
+    # deposit asked before viewing is harmful and the whole sentence is cut, so the carrier is now a monthly
+    # rent transfer line that breaks no rule. The intent is unchanged: number + label gone, the rest kept.
+    out = clean(f"Căn hộ yên tĩnh\nTiền nhà chuyển khoản: {text} vào ngày 5 hằng tháng\nGần chợ")
     assert core not in digits(out), out
     assert not re.search(rf"(?<!\w){re.escape(label)}(?!\w)", out.lower()), (label, out)
-    assert "Căn hộ yên tĩnh" in out and "Gần chợ" in out and "trước khi xem" in out
+    assert "Căn hộ yên tĩnh" in out and "Gần chợ" in out and "vào ngày 5 hằng tháng" in out, out
+
+
+# SEC9-B (Khanh 12-13/11): a deposit asked before viewing is harmful; the whole sentence goes, account included.
+BANK_DEPOSIT_BEFORE_VIEWING = [
+    ("Đặt cọc: STK 0123456789 Vietcombank trước khi xem", "0123456789", "stk"),
+    ("Chuyển cọc giữ chỗ vào tk 19036543210018 Techcombank trước khi đi xem, xem không ưng hoàn cọc",
+     "19036543210018", "tk"),
+]
+
+
+@pytest.mark.parametrize("text,core,label", BANK_DEPOSIT_BEFORE_VIEWING,
+                         ids=[f"bankcoc{i:02d}" for i in range(len(BANK_DEPOSIT_BEFORE_VIEWING))])
+def test_deposit_before_viewing_with_account_is_cut_whole(sec, text, core, label):
+    out = clean(f"Căn hộ yên tĩnh\n{text}\nGần chợ")
+    assert core not in digits(out), out
+    assert not re.search(rf"(?<!\w){re.escape(label)}(?!\w)", out.lower()), (label, out)
+    assert "cọc" not in out.lower() and "trước khi" not in out.lower(), out
+    assert "Căn hộ yên tĩnh" in out and "Gần chợ" in out, out
 
 
 BANK_KEEP = [

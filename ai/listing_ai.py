@@ -211,8 +211,26 @@ def _street_learned(canonical):
     return None
 
 
-def _street_district(canonical):
+def _street_segment_hit(canonical):
+    """GEOSEG: the street segment table's reading of a street (None when the street is not in it)."""
     if not canonical:
+        return None
+    for candidate in _street_candidates(canonical):
+        hit = locations.street_segment_area(locations._strip_road_prefix(candidate))
+        if hit is not None:
+            return hit
+    return None
+
+
+def _street_is_ambiguous(canonical):
+    """A street on several old districts (or a generic numbered name) that Nha Tot does not settle:
+    no district may be taken from the street, the AI, the learned tables or the old unit it resembles."""
+    hit = _street_segment_hit(canonical)
+    return bool(hit and hit["status"] == "ambiguous")
+
+
+def _street_district(canonical):
+    if not canonical or _street_is_ambiguous(canonical):
         return None
     catalog = locations._load().get("street_districts", {})
     for candidate in _street_candidates(canonical):
@@ -228,7 +246,7 @@ def _street_district(canonical):
 
 def _street_district_evidence(canonical):
     """Return (district, strong) for the street tables, in precedence order."""
-    if not canonical:
+    if not canonical or _street_is_ambiguous(canonical):
         return None, False
     resolved = _street_district(canonical)
     catalog = locations._load().get("street_districts", {})
@@ -774,6 +792,9 @@ def read_listing(text, photo_count=0):
             if rule_district and _fold(rule_district) != _fold(value):
                 value = rule_district
             if (not rule_district and not _in_text(value, text)
+                    and _street_is_ambiguous(fields.get("street") or ai.get("street"))):
+                continue      # GEOSEG: an AI district the post does not write is a guess on an ambiguous street
+            if (not rule_district and not _in_text(value, text)
                     and _street_district_contradicts(
                         fields.get("street") or ai.get("street"), value)):
                 continue
@@ -785,7 +806,13 @@ def read_listing(text, photo_count=0):
         district = _street_district(fields.get("street")) if fields.get("street") else None
         if not district:
             district = _district_for_ward(fields.get("ward")) if fields.get("ward") else None
-        if not district:
+        if not district and fields.get("ward") and fields.get("street"):
+            for candidate in _street_candidates(fields["street"]):
+                district = locations.street_district_for_ward(
+                    locations._strip_road_prefix(candidate), fields["ward"])
+                if district:
+                    break
+        if not district and not _street_segment_hit(fields.get("street")):
             district = _legacy_unit_district(fields.get("street"), text)
         if not district and not fields.get("street"):
             district = _area_name_district(text)
@@ -796,7 +823,7 @@ def read_listing(text, photo_count=0):
             fields["district"] = district
             confidence["district"] = "low"
             filled.add("district")
-    if not fields.get("ward"):
+    if not fields.get("ward") and not _street_is_ambiguous(fields.get("street")):
         ward = _legacy_unit_ward(fields.get("street"), text) if fields.get("street") else None
         if not ward:
             ward = _street_ward(fields.get("street")) if fields.get("street") else None

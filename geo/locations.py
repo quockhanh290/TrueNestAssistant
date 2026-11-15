@@ -120,6 +120,17 @@ def _load(city=cities.DEFAULT_CITY):
         key: district for key, district in street_districts.items()
         if key not in street_conflicts and key not in AMBIGUOUS_STREET_DISTRICTS
     }
+    # GEOSEG: the street segment table settles streets that cross old districts (street_segment_area).
+    for key in list(_segment_table(city)):
+        hit = street_segment_area(key, city=city)
+        if not hit:
+            continue
+        if hit["status"] == "dominant" and hit["district"]:
+            street_districts[key] = hit["district"]
+        elif hit["status"] == "single" and key in street_districts:
+            street_districts[key] = hit["district"]      # boundaries beat the old catalogue (>= 2 samples)
+        elif hit["status"] == "ambiguous":
+            street_districts.pop(key, None)
     building_districts = {}
     try:
         with open(cities.catalog_path("building_catalog", city), encoding="utf-8") as f:
@@ -258,6 +269,7 @@ def _load(city=cities.DEFAULT_CITY):
 def reload():
     global _DATA
     _DATA_BY_CITY.clear()
+    _SEGMENT_TABLE.clear()
     _DATA = None
     return _load()
 
@@ -528,7 +540,106 @@ def _street_evidence(city=cities.DEFAULT_CITY):
     return _STREET_EVIDENCE[city]
 
 
+# GEOSEG (Khanh 10/11/2026): a street can lie in several old districts.  data/street_segments.json
+# (built once by scripts/geo/build_street_segments.py; the data file carries the credit and licence) lists the segments of each street;
+# at run time the readers only look it up, through street_segments / street_segment_area.
+STREET_SEGMENT_KEEP_MIN_LISTINGS = 10
+STREET_SEGMENT_KEEP_MIN_SHARE = 0.9
+# GEOSEG 15/11 (Khanh): from this share up to KEEP_MIN_SHARE the district is kept too, but only when it
+# is also the district with the most OSM samples of the street.
+STREET_SEGMENT_KEEP_MIN_SHARE_OSM_TOP = 0.85
+STREET_GEO_MIN_POINTS = 2
+_GENERIC_STREET = re.compile(r"^(so|khu|lo|duong so)\s*[a-z]?\d+[a-z]?$|^[a-z]{0,2}-?\d+[a-z]?$")
+_SEGMENT_TABLE = {}
+# GEOLITE (tests/acceptance/geolite/test_gl1_hoason.py, "must-stay") pins "Hoa Son 5" to Hai Chau on the rule
+# parser; the OSM geometry has it at 3 Hai Chau / 2 Ngu Hanh Son samples.  Main's behaviour wins: today's tables decide.
+STREET_SEGMENT_MAIN_WINS = frozenset({"hoa son 5"})
+
+
+def _segment_table(city=cities.DEFAULT_CITY):
+    if city not in _SEGMENT_TABLE:
+        try:
+            with open(cities.catalog_path("street_segments", city), encoding="utf-8") as fh:
+                data = json.load(fh)
+            entries = data.get("entries") if isinstance(data, dict) else None
+        except (OSError, ValueError):
+            entries = None
+        _SEGMENT_TABLE[city] = entries if isinstance(entries, dict) else {}
+    return _SEGMENT_TABLE[city]
+
+
+def street_segments(street_key, city=cities.DEFAULT_CITY):
+    """Segments [{district, wards, points}] of a street key, or None when the table does not know it.
+    Every other reader goes through this function (tests replace it)."""
+    entry = _segment_table(city).get(street_key)
+    return list(entry["segments"]) if isinstance(entry, dict) and entry.get("segments") else None
+
+
+def street_segment_area(street_key, text="", city=cities.DEFAULT_CITY):
+    """R4 for a street named alone: {"district", "ward": None, "status", "districts"} or None when the
+    street is not in the table.  status: single (one district, enough measured points -> the boundaries'
+    district), table (one district, too few points -> today's tables decide), dominant (several
+    districts but Nha Tot posts overwhelmingly in one), ambiguous (several districts or a generic
+    numbered name -> district None)."""
+    if street_key in STREET_SEGMENT_MAIN_WINS:
+        return {"district": None, "ward": None, "status": "table", "districts": []}
+    segments = street_segments(street_key, city)   # text: reserved (accent-variant names are source typos, not roads)
+    if not segments:
+        return None
+    firm = [s for s in segments if int(s.get("points", STREET_GEO_MIN_POINTS)) >= STREET_GEO_MIN_POINTS]
+    districts = [d for d in OLD_DISTRICTS if d in {s.get("district") for s in firm}]
+    generic = bool(_GENERIC_STREET.match(street_key))
+    if not firm:
+        return {"district": None, "ward": None, "status": "table",
+                "districts": [d for d in OLD_DISTRICTS if d in {s.get("district") for s in segments}]}
+    if len(districts) == 1 and not generic:
+        return {"district": districts[0], "ward": None, "status": "single", "districts": districts}
+    counts = _street_evidence(city)[0].get(street_key)
+    counts = counts if isinstance(counts, dict) else {}
+    total = sum(v for v in counts.values() if isinstance(v, int))
+    if not generic and total >= STREET_SEGMENT_KEEP_MIN_LISTINGS:
+        top = max(counts, key=lambda k: counts[k] if isinstance(counts[k], int) else 0)
+        share = counts[top] / total if top in districts else 0
+        osm_top = max(firm, key=lambda s: int(s.get("points", 0)))["district"]
+        if share >= STREET_SEGMENT_KEEP_MIN_SHARE or (
+                share >= STREET_SEGMENT_KEEP_MIN_SHARE_OSM_TOP and top == osm_top):
+            return {"district": top, "ward": None, "status": "dominant", "districts": districts}
+    return {"district": None, "ward": None, "status": "ambiguous", "districts": districts}
+
+
+def street_district_for_ward(street_key, ward, city=cities.DEFAULT_CITY):
+    """GEOSEG R3: the district of the one segment of a multi-district street that a written ward picks
+    (old ward named in the segment, else the one district shared with the ward's former districts)."""
+    hit = street_segment_area(street_key, city=city)
+    if not hit or not ward or hit["status"] not in ("ambiguous", "single"):
+        return None
+    wanted = _norm(ward)
+    named = {s["district"] for s in street_segments(street_key, city) or []
+             if wanted in {_norm(w) for w in s.get("wards") or []}}
+    if len(named) == 1:
+        return next(iter(named))
+    shared = [d for d in hit["districts"] if d in old_districts_for_ward(ward)]
+    return shared[0] if len(shared) == 1 else None
+
+
+def street_district_options(street, city=cities.DEFAULT_CITY):
+    """Districts to offer as buttons when the district of a multi-district street is asked again."""
+    key = _strip_road_prefix(_norm(street))
+    hit = street_segment_area(key, str(street or ""), city) if key else None
+    if not hit or hit["status"] != "ambiguous" or _GENERIC_STREET.match(key):
+        return []
+    return list(hit["districts"])
+
+
 def street_table_area(street_key, city=cities.DEFAULT_CITY):
+    """District of a numbered street from the segment table (GEOSEG), else the count tables."""
+    hit = street_segment_area(street_key, city=city)
+    if hit is not None and hit["status"] != "table":
+        return {"district": hit["district"], "ward": None} if hit["district"] else None
+    return _street_counts_area(street_key, city)
+
+
+def _street_counts_area(street_key, city=cities.DEFAULT_CITY):
     """HOASON2c: district of a numbered street ("hoa son 8") from the street tables, for listings.
     (a) the exact key passes the usual thresholds; or (b) fall back to the root key ("hoa son")
     only when at least one numbered key "root k" is in the table and every one has the same top district as the root,
@@ -581,7 +692,8 @@ def street_catalog_area(marked_norm, min_tokens=1, city=cities.DEFAULT_CITY):
             continue
         found = street_table_area(key, city)
         if found is None:
-            if isinstance(counts.get(key), dict) or key in conflicts:
+            if (street_segment_area(key, city=city) is not None
+                    or isinstance(counts.get(key), dict) or key in conflicts):
                 return None
             continue
         ward = None
@@ -626,6 +738,21 @@ def client_area_scrub(text):
     """Folded client text without non-area places: "P. X" is a ward and a
     Bà Nà view is a sight."""
     return _client_prescrub(text)[1]
+
+
+def client_street_ambiguous(text, city=cities.DEFAULT_CITY):
+    """GEOSEG: True when the client text names, after a street marker, a street on several old districts
+    that Nha Tot does not settle (its district stays open; no place-name fallback may fill it)."""
+    original, _t = _client_prescrub(text)
+    for marker in re.finditer(r"(?<!\w)(đường|street|duong)(?!\w)\s+([^,;]+)", original):
+        tokens = _norm(marker.group(2)).split()
+        for n in range(min(len(tokens), 6), 0, -1):
+            hit = street_segment_area(" ".join(tokens[:n]), city=city)
+            if hit is not None:
+                if hit["status"] == "ambiguous":
+                    return True
+                break
+    return False
 
 
 def client_street_district(text):
@@ -788,6 +915,64 @@ def _street_shadows_unit(key, t, d, city=cities.DEFAULT_CITY):
 
 
 
+_BRIDGE_MARK = {"cau", "bridge"}
+_ALLEY_TOKEN = re.compile(r"^(?:\d+[a-z]?(?:/\d+[a-z]?)+|[a-z]\d{1,4}[a-z]?)$")
+_ROAD_WORD = {"duong", "street", "st"}
+
+
+def _text_without_bridge(text, street):
+    """GEOFIX: text with every "cau <street>" / "<street> bridge" removed when each written mention of the
+    street is a bridge; None when the street is also written as a road (or not as a bridge at all)."""
+    words = re.findall(r"\S+", text or "")
+    folded = [re.sub(r"[^\w/-]", "", _norm(w)) for w in words]
+    key = _strip_road_prefix(_norm(street)).split()
+    if not key:
+        return None
+    size, mentions, drop = len(key), 0, set()
+    for i in range(len(folded) - size + 1):
+        if folded[i:i + size] != key:
+            continue
+        mentions += 1
+        if i > 0 and folded[i - 1] in _BRIDGE_MARK:
+            drop.update(range(i - 1, i + size))
+        elif i + size < len(folded) and folded[i + size] in _BRIDGE_MARK:
+            drop.update(range(i, i + size + 1))
+    if not mentions or len(drop) != mentions * (size + 1):
+        return None
+    return " ".join(w for i, w in enumerate(words) if i not in drop)
+
+
+def _building_beats_street(street_key, building_districts, city=cities.DEFAULT_CITY):
+    """GEOFIX: a known building naming one district beats a street that spans districts and was settled
+    only by Nha Tot's counts (status dominant)."""
+    if len(building_districts) != 1:
+        return False
+    hit = street_segment_area(street_key, city=city)
+    return bool(hit and hit["status"] == "dominant")
+
+
+def alley_segment_district(t, city=cities.DEFAULT_CITY):
+    """GEOFIX: district of an alley written as "<number/number> [duong] <road>" or "K391 <road>" when the
+    segment table has that exact alley key with one firm district (folded text t).  None otherwise."""
+    tokens = re.findall(r"[a-z0-9/-]+", t)
+    found = set()
+    for i, token in enumerate(tokens):
+        if not _ALLEY_TOKEN.match(token):
+            continue
+        rest = tokens[i + 1:i + 8]
+        if rest and rest[0] in _ROAD_WORD:
+            rest = rest[1:]
+        for n in range(min(len(rest), 6), 0, -1):
+            name = " ".join(rest[:n])
+            hits = [street_segment_area(key, city=city)
+                    for key in (token + " " + name, token + " duong " + name)]
+            districts = {h["district"] for h in hits if h and h["status"] == "single"}
+            if len(districts) == 1:
+                found |= districts
+                break
+    return next(iter(found)) if len(found) == 1 else None
+
+
 def guess_area(text, *, city=cities.DEFAULT_CITY, accent_text=None):
     """Guess both area levels from free text.
 
@@ -891,17 +1076,32 @@ def guess_area(text, *, city=cities.DEFAULT_CITY, accent_text=None):
         # Roads can cross old district boundaries.  Keep only catalog roads
         # that are unique and not known to be ambiguous in source records.
         d = _load(city)
+        # GEOFIX: an alley key of the segment table (one district) beats the multi-district road it leaves.
+        alley = alley_segment_district(t, city)
+        if alley:
+            return {"district": alley, "ward": None}
         candidates = set()
         street = find_street_in_text(text, city=city)
+        # GEOFIX: "cau X" is a landmark, not the address "duong X": a bridge-only street counts last.
+        bridge_street = None
+        if street:
+            rest = _text_without_bridge(text, street)
+            if rest is not None:
+                bridge_street, street = street, find_street_in_text(rest, city=city)
         street_key = _strip_road_prefix(_norm(street)) if street else ""
+        street_district = None
         if street_key and street_key not in AMBIGUOUS_STREET_DISTRICTS:
-            district = d["street_districts"].get(street_key)
-            if district:
-                candidates.add(district)
+            street_district = d["street_districts"].get(street_key)
         folded = _norm(text)
-        for key, district in d["building_districts"].items():
-            if _whole_phrase(key, folded):
-                candidates.add(district)
+        building_districts = {district for key, district in d["building_districts"].items()
+                              if _whole_phrase(key, folded)}
+        if street_district and not _building_beats_street(street_key, building_districts, city):
+            candidates.add(street_district)
+        candidates |= building_districts
+        if not candidates and bridge_street:
+            bridge_key = _strip_road_prefix(_norm(bridge_street))
+            if bridge_key not in AMBIGUOUS_STREET_DISTRICTS and d["street_districts"].get(bridge_key):
+                candidates.add(d["street_districts"][bridge_key])
         if not candidates:
             table = street_table_district(t, shadowed, city)
             if table:
@@ -923,6 +1123,16 @@ def guess_area(text, *, city=cities.DEFAULT_CITY, accent_text=None):
             entry = d["unit_map"].get(_norm(result["ward"]), {})
             if explicit_district not in (entry.get("old_districts") or []):
                 result["ward"] = None
+    if result.get("ward") and not result.get("district"):
+        # GEOSEG R3: a written ward that spans several old districts picks the segment of a
+        # multi-district street when exactly one of the street's districts is among the ward's.
+        street = find_street_in_text(text, city=city)
+        key = _strip_road_prefix(_norm(street)) if street else ""
+        hit = street_segment_area(key, city=city) if key else None
+        if hit and len(hit["districts"]) >= 2:
+            shared = [x for x in hit["districts"] if x in old_districts_for_ward(result["ward"])]
+            if len(shared) == 1:
+                result["district"] = shared[0]
     return result
 
 
