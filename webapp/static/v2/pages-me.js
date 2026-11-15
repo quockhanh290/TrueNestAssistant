@@ -52,6 +52,7 @@
       if (kind === 'empty') body += '<div class="me-group" data-me-nav>' +
         '<button type="button" class="me-row" data-me-row="privacy" data-go="/me/privacy"><span class="me-row__text"><strong>' +
         UI.esc(t.hub_row_privacy || '') + '</strong></span><span class="me-chevron" aria-hidden="true">›</span></button></div>';
+      ctx.el.__tnHtml = null;   /* the DOM no longer shows the ready page: let the next ready paint run */
       ctx.el.innerHTML = '<main class="me-page" data-renter data-me-page data-me-state="' + kind + '">' + body + '</main>';
       bind(); goRows(ctx); App.refreshChrome();
     }
@@ -84,11 +85,13 @@
       var offerCard = data.offers_card ? '<button type="button" class="me-offers-card" data-offers-card data-go="' + UI.esc(data.offers_card.path) + '">' +
         '<img src="' + UI.esc(data.offers_card.thumb) + '" alt=""><span><strong data-offers-range>' + UI.esc(data.offers_card.price_text) +
         '</strong><small data-offers-count>' + UI.esc(data.offers_card.count) + ' ' + UI.esc(t.hub_row_offers || '') + '</small></span><b aria-hidden="true">›</b></button>' : '';
-      ctx.el.innerHTML = '<main class="me-page" data-renter data-me-page data-me-state="ready" data-request-id="' + UI.esc(data.request.id) + '">' +
+      var html = '<main class="me-page" data-renter data-me-page data-me-state="ready" data-request-id="' + UI.esc(data.request.id) + '">' +
         greeting + head + today + offerCard + '<div class="me-group" data-me-nav' + (data.today.length ? '' : ' data-q="main"') + '>' +
         data.rows.map(function (item) { return row(item.kind, labels[item.kind], item.sub, item.path, item.count,
           item.new > 0); }).join('') + '</div></main>';
-      goRows(ctx); bindPicker(); App.refreshChrome();
+      /* Back from a sub page: same data gives same html, so keep the DOM (no image flash, listeners stay) */
+      if (UI.setHtml(ctx.el, html)) { goRows(ctx); bindPicker(); }
+      App.refreshChrome();
     }
     function bindPicker() {
       var toggle = ctx.el.querySelector('[data-request-picker]'), list = ctx.el.querySelector('[data-request-list]');
