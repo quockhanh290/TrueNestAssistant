@@ -64,7 +64,64 @@
   var listingCodesCache = null, listingCodesRequest = null;
   var areaOptionsCache = null, areaOptionsRequest = null;
 
+  /* Ra soat khach thue 15/11: loader goi prefetchRenter() ngay khi api2.js chay xong (song song voi viec tai
+   * phan ma con lai), nen lenh doc du lieu + chu giao dien da bay san luc trang mo. Chi dung MOT lan, toi da
+   * 20 giay; khong khop url (bo loc, request khac) thi di duong thuong. Chu giao dien khong doi trong mot phien
+   * nen nho theo url, man sau mo khong phai hoi lai. */
+  var preCache = {}, textsMemo = {}, prefetching = false;
   function request(method, path, params, body, extraHeaders) {
+    if (method === 'GET' && !extraHeaders) {
+      var key = buildRequest(path, params).url;
+      var hit = preCache[key];
+      if (hit && !prefetching) {
+        delete preCache[key];
+        if (Date.now() - hit.t < 20000) return hit.p;
+      }
+      if (prefetching) {
+        var started = doRequest(method, path, params, body, extraHeaders);
+        preCache[key] = { t: Date.now(), p: started };
+        started.then(null, function () {});
+        return started;
+      }
+    }
+    return doRequest(method, path, params, body, extraHeaders);
+  }
+  function textsGet(path) {
+    if (!textsMemo[path]) {
+      textsMemo[path] = request('GET', path).then(function (data) { return data; }, function () {
+        /* Lay chu that bai (mat mang/may chu loi): tra chu du phong de man van co chu o moi trang thai,
+         * khong nho lai de lan sau con thu hoi. Loi cua DU LIEU van la loi that, do trang tu xu ly. */
+        delete textsMemo[path];
+        var FB = root.TrueNestRenterFallback, tail = String(path).split('/').pop();
+        return { texts: FB ? FB.texts(tail.split('-').pop()) : {}, fallback: true };
+      });
+    }
+    return textsMemo[path];
+  }
+  function prefetchRenter(path) {
+    var m, id;
+    function run(fn) { prefetching = true; try { fn(); } catch (e) { /* khong lam hong viec mo man */ } prefetching = false; }
+    try {
+      if (path === '/me') run(function () { API.renterHubTexts(); API.renterMe(''); });
+      else if (path === '/me/profile') run(function () { API.renterHubTexts(); API.renterProfile(); });
+      else if ((m = /^\/(offers|schedule|booked|contacts|kept|history)\/([^/]+)$/.exec(path))) {
+        id = decodeURIComponent(m[2]);
+        run(function () {
+          if (m[1] === 'offers') { API.renterTexts(); API.renterOffers(id); }
+          else if (m[1] === 'history') API.renterHistory(id);
+          else {
+            API.renterScheduleTexts();
+            if (m[1] === 'schedule') API.renterSchedule(id);
+            else if (m[1] === 'booked') API.renterBooked(id);
+            else if (m[1] === 'contacts') API.renterContacts(id);
+            else API.renterKept(id);
+          }
+        });
+      }
+    } catch (e) { prefetching = false; }
+  }
+
+  function doRequest(method, path, params, body, extraHeaders) {
     var r = buildRequest(path, params);
     var init = { method: method, headers: r.headers };
     if (extraHeaders) Object.keys(extraHeaders).forEach(function (k) { init.headers[k] = extraHeaders[k]; });
@@ -320,15 +377,15 @@
     deleteTemplate: function (id) { return request('POST', '/api/template/' + seg(id) + '/delete', null, {}); },
     renterTexts: function () {
       var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
-      return request('GET', '/api/renter/texts/' + seg(lang || 'en'));
+      return textsGet('/api/renter/texts/' + seg(lang || 'en'));
     },
     renterScheduleTexts: function (preferredLang) {
       var platform = P(), lang = preferredLang || (platform.userLanguage ? platform.userLanguage() : '');
-      return request('GET', '/api/renter/schedule-texts/' + seg(lang || 'en'));
+      return textsGet('/api/renter/schedule-texts/' + seg(lang || 'en'));
     },
     renterDebriefTexts: function (preferredLang) {
       var platform = P(), lang = preferredLang || (platform.userLanguage ? platform.userLanguage() : '');
-      return request('GET', '/api/renter/texts/' + seg('debrief-' + (lang || 'en')));
+      return textsGet('/api/renter/texts/' + seg('debrief-' + (lang || 'en')));
     },
     renterRequest: function (id) { return request('GET', '/api/renter/request/' + seg(id)); },
     renterSave: function (id, changes) { return request('PUT', '/api/renter/request/' + seg(id), null, { changes: changes }); },
@@ -341,7 +398,7 @@
       var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
       /* POL1: Telegram language_code (region stripped); a renter with no code reads Vietnamese, the market language. */
       lang = String(lang || '').toLowerCase().split('-')[0].split('_')[0];
-      return request('GET', '/api/renter/texts/' + seg('hub-' + (lang || 'vi')));
+      return textsGet('/api/renter/texts/' + seg('hub-' + (lang || 'vi')));
     },
     renterHistory: function (id) { return request('GET', '/api/renter/history/' + seg(id)); },
     renterOffers: function (id, filters) { return request('GET', '/api/renter/offers/' + seg(id), filters || null); },
@@ -354,7 +411,7 @@
     renterStockAsk: function (id, keys) { return request('POST', '/api/renter/stock/' + seg(id) + '/ask', null, { keys: keys }); },
     renterKhoTexts: function () {
       var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
-      return request('GET', '/api/renter/texts/' + seg('kho-' + (lang || 'en')));
+      return textsGet('/api/renter/texts/' + seg('kho-' + (lang || 'en')));
     },
     renterShortlist: function (id, keys) { return request('POST', '/api/renter/offers/' + seg(id) + '/shortlist', null, { keys: keys }); },
     renterSchedule: function (id) { return request('GET', '/api/renter/schedule/' + seg(id)); },
@@ -382,5 +439,11 @@
     canxemAct: function (kind, id, action, body) { return request('POST', '/api/canxem/' + seg(kind) + '/' + seg(id) + '/' + seg(action), null, body || {}); }
   };
 
+  API.prefetchRenter = prefetchRenter;
+  /** Chu du phong theo ngon ngu Telegram (man tu lay chu tu du lieu, vd Lich su, dung lam gia tri dau). */
+  API.fallbackTexts = function () {
+    var FB = root.TrueNestRenterFallback, p = P();
+    return FB ? FB.texts(p && p.userLanguage ? p.userLanguage() : '') : {};
+  };
   root.TrueNestAPI = API;
 })(typeof window !== 'undefined' ? window : this);

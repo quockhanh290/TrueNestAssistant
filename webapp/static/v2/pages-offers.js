@@ -379,7 +379,7 @@
     API.renterTexts().then(function (result) {
       if (!alive) return;
       publicTexts = result && result.texts || {};
-      rememberTexts(publicTexts);
+      if (!result.fallback) rememberTexts(publicTexts);
       if (publicTexts.offer_title) ctx.setTitle(publicTexts.offer_title);
       load();
     }, load);
@@ -475,7 +475,7 @@
     }
     detailState('loading', false);
     API.renterTexts().then(function (result) {
-      if (alive) { texts = result && result.texts || {}; rememberTexts(texts); loadDetail(); }
+      if (alive) { texts = result && result.texts || {}; if (!result.fallback) rememberTexts(texts); loadDetail(); }
     }, loadDetail);
     return { buttons: function () {
       if (!detailReady || !detailResult || !detailResult.home.selectable) return {};

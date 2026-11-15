@@ -4,6 +4,14 @@
 (function (root) {
   'use strict';
   var doc = root.document;
+  /* Tam che co dinh duoi nut Telegram o dinh man hinh. Dat o day (khong o pages-forms.js) de man khach thue,
+   * khong nap pages-forms.js, van co. pages-forms.js bo qua neu da co. */
+  if (doc && doc.body && doc.createElement && !doc.querySelector('.tn-safe-top-cover')) {
+    var topCover = doc.createElement('div');
+    topCover.className = 'tn-safe-top-cover';
+    topCover.setAttribute('aria-hidden', 'true');
+    doc.body.appendChild(topCover);
+  }
 
   var PF = function () { return root.TrueNestPlatform; };
 

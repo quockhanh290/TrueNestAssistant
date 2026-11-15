@@ -123,15 +123,32 @@ def test_index_hash_changes_after_asset_content_changes(app):
     assert second_hash == hashlib.sha256(target.read_bytes()).hexdigest()[:12]
 
 
-def test_all_script_preloads_precede_the_execution_loader(app):
+BROKER_ONLY = ["pages-forms", "pages-hub", "pages-listings", "pages-lists", "pages-more",
+               "pages-tools", "pages-canxem", "pages-admin"]
+
+
+def _base(url):
+    return url.split("?")[0].rsplit("/", 1)[-1].removesuffix(".js")
+
+
+def test_static_preloads_are_the_renter_set_and_precede_the_execution_loader(app):
+    # Khach thue khong duoc tai ma moi gioi: tep nhom moi gioi khong co preload tinh,
+    # loader them preload bang JS chi khi man khong phai man khach (ra soat 15/11).
     served = parse_assets(get(app, "/v2/")[2])
-    assert served.preloads == served.scripts
+    assert [u for u in served.scripts if _base(u) not in BROKER_ONLY] == served.preloads
+    assert not [u for u in served.preloads if _base(u) in BROKER_ONLY]
+    assert {"pages-me", "pages-offers", "pages-schedule", "forms", "ui2"} <= {_base(u) for u in served.preloads}
     loader_index = served.events.index(("loader", None))
     preload_indexes = [i for i, event in enumerate(served.events) if event[0] == "preload"]
-    assert len(preload_indexes) == len(served.scripts) > 0
+    assert len(preload_indexes) == len(served.preloads) > 0
     assert max(preload_indexes) < loader_index
-    # HTML parsing starts every preload request before reaching the module loader;
-    # therefore no script execution can complete before all 20 requests have begun.
+
+
+def test_loader_skip_list_matches_and_renter_screens_do_not_need_skipped_scripts(app):
+    body = get(app, "/v2/")[2].decode("utf-8")
+    for name in BROKER_ONLY:
+        assert "'%s'" % name in body, name
+    assert "TrueNestPlatform.path()" in body   # location chi doc qua lop boc nen tang
 
 
 def test_static_cache_headers_etag_and_font_contract(app):
