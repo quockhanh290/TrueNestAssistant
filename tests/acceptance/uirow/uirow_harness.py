@@ -208,9 +208,9 @@ class Site:
     def routes(self):
         return [r.replace("{L}", self.ids["L"]).replace("{C}", self.ids["C"]) for r in ROUTES]
 
-    def page(self, width, scheme, inset):
+    def page(self, width, scheme, inset, browser=None):
         top, ctop = INSETS[inset]
-        ctx = self.browser.new_context(viewport={"width": width, "height": HEIGHT}, color_scheme=scheme,
+        ctx = (browser or self.browser).new_context(viewport={"width": width, "height": HEIGHT}, color_scheme=scheme,
                                        has_touch=True, is_mobile=True)
         pg = ctx.new_page()
         pg.set_default_timeout(8000)
@@ -227,8 +227,8 @@ class Site:
                 break
         pg.wait_for_timeout(250)
 
-    def sweep(self, width, scheme, inset):
-        pg = self.page(width, scheme, inset)
+    def sweep(self, width, scheme, inset, browser=None):
+        pg = self.page(width, scheme, inset, browser)
         res = {}
         try:
             for path in self.routes():
@@ -240,6 +240,23 @@ class Site:
         finally:
             pg.context.close()
         return res
+
+    def sweep_many(self, cfgs, workers=8):
+        """Sweeps for several configurations at once. A sweep spends ~90% of its time waiting for page loads
+        and settle timers, so the configurations run in threads, each with its own Playwright + Chromium
+        (a sync Playwright object belongs to one thread). Every sweep is the same sweep() as before."""
+        from concurrent.futures import ThreadPoolExecutor
+        from playwright.sync_api import sync_playwright
+
+        def one(cfg):
+            with sync_playwright() as pw:
+                br = pw.chromium.launch(headless=True)
+                try:
+                    return cfg, self.sweep(*cfg, browser=br)
+                finally:
+                    br.close()
+        with ThreadPoolExecutor(max_workers=max(1, min(workers, len(cfgs)))) as ex:
+            return dict(ex.map(one, list(cfgs)))
 
     def long_label(self, width, scheme, inset, path, sel):
         pg = self.page(width, scheme, inset)

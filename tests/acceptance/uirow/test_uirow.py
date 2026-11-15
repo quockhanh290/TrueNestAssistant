@@ -14,6 +14,8 @@ import pytest
 
 pytest.importorskip("playwright.sync_api")
 
+pytestmark = pytest.mark.xdist_group("uirow")
+
 from uirow_harness import CONFIGS, ROUTES, Site, dump  # noqa: E402
 
 TOL = 0.5
@@ -33,16 +35,34 @@ def site(tmp_path_factory):
 _SWEEPS = {}
 
 
+def _dump_sweep(cfg, sw):
+    out = os.environ.get("UIROW_DUMP")
+    if out:
+        pathlib.Path(out).mkdir(parents=True, exist_ok=True)
+        (pathlib.Path(out) / ("sweep-%s-%s-%s.json" % cfg)).write_text(
+            json.dumps(sw, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 @pytest.fixture(scope="module")
-def sweeps(site):
+def sweeps(site, request):
+    """One sweep per configuration, measured once per module. When this module runs with its whole
+    parametrized set (more than 10 tests selected), the 8 configurations are swept together in threads on
+    the first request (wall time ~1/4); a run of a few tests sweeps only the configuration it asks for.
+    Set UIROW_SERIAL=1 to force the old one-by-one sweeps. With pytest-xdist use --dist loadgroup (the module
+    carries one xdist_group) so a single worker owns the sweeps."""
+    selected = [i for i in request.session.items if i.module is request.module]
+    together = len(selected) > 10 and not os.environ.get("UIROW_SERIAL")
+
     def get(cfg):
         if cfg not in _SWEEPS:
-            _SWEEPS[cfg] = site.sweep(*cfg)
-            out = os.environ.get("UIROW_DUMP")
-            if out:
-                pathlib.Path(out).mkdir(parents=True, exist_ok=True)
-                (pathlib.Path(out) / ("sweep-%s-%s-%s.json" % cfg)).write_text(
-                    json.dumps(_SWEEPS[cfg], ensure_ascii=False, indent=1), encoding="utf-8")
+            if together:
+                todo = [c for c in CONFIGS if c not in _SWEEPS]
+                _SWEEPS.update(site.sweep_many(todo))
+            else:
+                _SWEEPS[cfg] = site.sweep(*cfg)
+            for c in CONFIGS:
+                if c in _SWEEPS:
+                    _dump_sweep(c, _SWEEPS[c])
         return _SWEEPS[cfg]
     return get
 
