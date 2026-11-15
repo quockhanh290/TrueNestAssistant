@@ -47,6 +47,15 @@
 
 - 15/11 13:58: cài chống rác phình: `/usr/local/sbin/truenest-disk-guard` (root:root 755) + `truenest-disk-guard.timer` (enable, 04:15 giờ VN). Thử: tạo /tmp 2 ngày + scratch 5 ngày → xoá đúng 2 mục, giữ thư mục mới. Báo cáo: tổng TrueNest 1.043 MB, đĩa trống 65 GB, trong ngưỡng.
 
+## 15/11 14:36 — chép sẵn khoá bản thật từ Windows (Khanh duyệt), CHƯA bật
+- Tạo `/etc/truenest/prod.env` (root:truenest 640) từ env.example, khoá lấy từ bản Windows: token bot môi giới (`.env`),
+  token bot khách (`renter_token.txt`), Anthropic key + workspace, Google Maps key + chữ ký, R2_ACCOUNT_ID (`r2_account.txt`);
+  `/etc/truenest/cloudflare_token` (640) từ `~/.config/truenest/cloudflare_token` (R2 ảnh). ADMIN/UNLIMITED như staging.
+  Chép qua tệp tạm (scp, shred cả hai bên), đối chiếu sha256 từng khoá: 8/8 khớp.
+- Bẫy đã gặp: `IFS='=' read k v` cắt dấu `=` cuối giá trị (chữ ký Maps base64) → lệch hash; sửa bằng `cut -d= -f2-`.
+- Unit prod vẫn disabled/inactive. KHÔNG bật khi bot Windows còn chạy: cùng token = hai máy giành tin (Telegram chỉ giao một nơi).
+- Còn thiếu cho prod: tên miền + Caddy (`WEBAPP_URL` đang trống), khoá S3 riêng cho sao lưu (`r2.env`, khác token ảnh) + `backup.key`, giờ chuyển.
+
 ## Lưu ý
 - Tunnel quick không tự sống lại; URL đổi mỗi lần chạy lại → phải sửa `WEBAPP_URL` rồi restart bot. Thay bằng Caddy + tên miền khi Khanh có tên miền.
 - Chưa thử trên Telegram máy thật.
