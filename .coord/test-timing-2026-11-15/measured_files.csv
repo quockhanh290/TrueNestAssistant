@@ -1,0 +1,113 @@
+file,wall_s,pytest_s,startup_s,n_pass,n_fail,n_skip,n_other,rc,summary
+tests/acceptance/cb3/test_cb3_schedule.py,243.82,235.92,7.90,84,0,0,0,0,84 passed
+tests/acceptance/cb3/test_cb3_after.py,164.11,156.60,7.51,54,0,0,0,0,54 passed
+tests/acceptance/readfix4/test_readfix4.py,117.43,110.44,6.99,79,0,0,0,0,"79 passed, 8 subtests passed"
+tests/acceptance/compare/test_compare_text_bot.py,40.17,31.42,8.75,38,0,0,0,0,38 passed
+tests/acceptance/cb3/test_cb3_polish2.py,50.94,42.23,8.71,7,0,0,1,0,"7 passed, 1 warning"
+tests/acceptance/multi/test_multi_templates.py,49.03,41.47,7.56,22,0,0,0,0,22 passed
+tests/acceptance/sec3b/test_sec3b_photos.py,44.00,36.39,7.61,9,0,0,0,0,9 passed
+tests/acceptance/b3/test_b3_shared.py,38.02,29.90,8.12,7,0,0,0,0,7 passed
+tests/acceptance/cxdraft/test_cxdraft.py,38.06,28.83,9.23,21,0,0,0,0,21 passed
+tests/acceptance/sec8/test_sec8_corpus.py,28.89,20.25,8.64,5,0,0,0,0,5 passed
+tests/acceptance/ruifix10/test_rf10_4_note_or_request.py,33.09,25.06,8.03,19,0,0,0,0,19 passed
+tests/acceptance/uistates/test_uistates_not_found.py,27.38,19.60,7.78,23,0,0,0,0,23 passed
+tests/acceptance/sec7/test_sec7_broker_intake.py,24.72,17.17,7.55,43,0,0,0,0,43 passed
+tests/acceptance/transfix/test_transfix.py,28.70,20.74,7.96,29,0,1,0,0,"29 passed, 1 skipped"
+tests/acceptance/salefix/test_salefix_b5_contact.py,32.18,24.44,7.74,3,0,0,0,0,3 passed
+tests/acceptance/postlang/test_postlang_gate.py,30.35,21.89,8.46,9,0,0,0,0,9 passed
+tests/acceptance/leadprio/test_leadprio_holes.py,24.88,16.77,8.11,5,0,0,0,0,5 passed
+tests/acceptance/groupd/test_gd_r9_share_page.py,26.43,18.16,8.27,15,0,0,0,0,15 passed
+tests/test_listing_edit_all_form_fields.py,34.08,25.73,8.35,8,0,0,0,0,8 passed
+tests/acceptance/bandhour/test_bandhour.py,25.51,17.35,8.16,18,0,0,0,0,18 passed
+tests/acceptance/rentedmsg/test_rentedmsg.py,30.49,22.12,8.37,26,0,0,0,0,"26 passed, 19 subtests passed"
+tests/acceptance/slang2/test_slang2_fix.py,24.32,16.26,8.06,13,0,0,0,0,13 passed
+tests/acceptance/labels_kzr/test_labels_kzr_frame.py,23.92,15.78,8.14,20,0,0,0,0,20 passed
+tests/acceptance/salefix/test_salefix_b2_close_viewing.py,18.99,10.48,8.51,3,0,0,0,0,3 passed
+tests/test_client_parity.py,26.08,18.12,7.96,24,0,0,0,0,24 passed
+tests/acceptance/hoian/test_hoian_decided_matching.py,23.65,16.20,7.45,15,0,0,0,0,15 passed
+tests/acceptance/ruifix8/test_rf8_6_debrief_note.py,20.73,13.06,7.67,3,0,0,0,0,3 passed
+tests/acceptance/deal30/test_deal30_decided.py,18.25,9.58,8.67,6,0,0,0,0,6 passed
+tests/acceptance/photoinv/test_photoinv_receipt.py,22.75,13.44,9.31,6,0,0,0,0,6 passed
+tests/acceptance/salefix/test_salefix_b7b_move_in_dates.py,14.45,6.46,7.99,15,0,0,0,0,15 passed
+tests/acceptance/albumrestart/test_albumrestart.py,22.22,14.09,8.13,10,0,0,0,0,10 passed
+tests/test_money_premium.py,23.31,15.22,8.09,28,0,0,0,0,"28 passed, 101 subtests passed"
+tests/acceptance/groupe/test_ge_c2_requirement_buttons.py,16.05,7.72,8.33,10,0,0,0,0,10 passed
+tests/acceptance/transfix2/test_transfix2.py,16.80,8.55,8.25,15,0,0,0,0,15 passed
+tests/acceptance/labels_kzr/test_labels_kzr_vi_en_unchanged.py,18.07,9.90,8.17,13,0,0,0,0,13 passed
+tests/test_match_parity.py,17.62,9.91,7.71,20,0,0,0,0,20 passed
+tests/acceptance/ruifix8/test_rf8_2_debrief_active.py,20.74,12.73,8.01,1,0,0,0,0,1 passed
+tests/acceptance/dataloss/test_dl_e10_stale_edit.py,16.37,7.80,8.57,6,0,0,0,0,6 passed
+tests/test_xbroker_trial.py,15.07,6.34,8.73,10,0,0,0,0,10 passed
+tests/acceptance/oldtoggle/test_oldtoggle.py,18.52,9.61,8.91,9,0,0,0,0,9 passed
+tests/acceptance/sec8/test_sec8_surfaces.py,15.62,6.76,8.86,9,0,0,0,0,9 passed
+tests/acceptance/readerfix/test_rf_english_bedrooms.py,17.64,8.63,9.01,4,0,0,0,0,4 passed
+tests/acceptance/hoian/test_hoian_gate_r2.py,16.22,8.66,7.56,7,0,0,0,0,7 passed
+tests/acceptance/cb2b/test_cb2b_r2.py,15.18,7.70,7.48,24,0,0,0,0,24 passed
+tests/test_miniapp_u1b2.py,13.89,5.70,8.19,15,0,0,0,0,15 passed
+tests/acceptance/reqedit/test_reqedit_unchanged.py,16.21,7.54,8.67,7,0,0,0,0,7 passed
+tests/acceptance/matchfix_b2/test_mf2_gate_r1.py,16.76,7.18,9.58,8,0,0,0,0,8 passed
+tests/test_stale8.py,13.94,5.38,8.56,33,0,0,0,0,33 passed
+tests/test_doanfix.py,15.12,6.09,9.03,153,0,0,0,0,153 passed
+tests/acceptance/hoian/test_hoian_parity.py,15.61,6.68,8.93,2,0,0,0,0,2 passed
+tests/acceptance/renterui4/test_renterui4_guards.py,15.66,6.94,8.72,3,0,0,0,0,3 passed
+tests/test_share_booking_types.py,15.28,5.68,9.60,40,0,0,0,0,40 passed
+tests/test_client_request_movein.py,10.93,2.53,8.40,5,0,0,0,0,5 passed
+tests/acceptance/ruifix9/test_rf9_1_backfill_bad_row.py,12.45,4.05,8.40,6,0,0,0,0,6 passed
+tests/acceptance/parser5/test_parser5_card_fields.py,13.22,5.78,7.44,76,0,0,0,0,76 passed
+tests/acceptance/groupe/test_ge_s9_sent_label.py,12.96,5.10,7.86,5,0,0,0,0,5 passed
+tests/test_reqspecs_r17.py,10.59,3.35,7.24,29,0,0,0,0,29 passed
+tests/test_addphoto_upload.py,11.95,4.19,7.76,2,0,0,0,0,2 passed
+tests/acceptance/sec1b/test_sec1b_round1.py,12.19,3.56,8.63,35,0,0,0,0,35 passed
+tests/acceptance/pronoun/test_pron_photo_wait.py,11.74,3.86,7.88,3,0,0,0,0,3 passed
+tests/acceptance/hoian/test_hoian_decided_bot.py,10.95,3.39,7.56,13,0,0,0,0,13 passed
+tests/acceptance/dataloss/test_dl_v6_noshow.py,12.45,5.36,7.09,8,0,0,0,0,8 passed
+tests/test_w3_intake.py,8.32,1.51,6.81,5,0,0,0,0,5 passed
+tests/test_profile_parity.py,11.14,4.42,6.72,12,0,0,0,0,12 passed
+tests/test_db_guard.py,15.39,8.62,6.77,1,0,0,0,0,1 passed
+tests/acceptance/send_share_link/test_send_share_link_gate_r3.py,9.35,2.46,6.89,2,0,0,0,0,2 passed
+tests/acceptance/foreigntxt/test_foreigntxt.py,8.48,1.50,6.98,38,0,0,1,0,"38 passed, 1 warning"
+tests/acceptance/reqspecs_clean/test_rc_test_hygiene.py,15.98,8.99,6.99,1,0,0,0,0,1 passed
+tests/acceptance/aifields/test_aifields.py,9.72,2.98,6.74,28,0,0,0,0,28 passed
+tests/test_sendlink_lang_migration.py,8.23,1.43,6.80,1,0,0,0,0,1 passed
+tests/test_lone_video.py,9.23,2.34,6.89,2,0,0,0,0,2 passed
+tests/test_fastload.py,13.81,6.90,6.91,5,0,0,0,0,5 passed
+tests/test_client_flow_fixes.py,13.79,6.63,7.16,7,0,0,0,0,"7 passed, 46 subtests passed"
+tests/acceptance/sec4/test_sec4_broker_help.py,12.36,3.07,9.29,17,0,0,0,0,17 passed
+tests/acceptance/reqspecs_clean2/test_rc2_gate_r2.py,9.21,1.91,7.30,21,0,0,0,0,21 passed
+tests/acceptance/rawdesc/test_rawdesc_bot.py,10.20,2.70,7.50,6,0,5,0,0,"6 passed, 5 skipped"
+tests/acceptance/err1_clean/test_e1c_bot_429.py,11.90,3.26,8.64,6,0,0,0,0,6 passed
+tests/test_small_miniapp.py,13.86,4.29,9.57,6,0,0,0,0,6 passed
+tests/test_regen_post_languages.py,14.03,3.27,10.76,8,0,0,0,0,8 passed
+tests/test_multi_r5_blockers.py,12.68,2.90,9.78,7,0,0,0,0,7 passed
+tests/test_gate.py,13.25,3.06,10.19,8,0,0,0,0,8 passed
+tests/test_e2efix1_deal.py,11.84,2.24,9.60,6,0,0,0,0,6 passed
+tests/test_aitrans2.py,10.48,1.65,8.83,2,0,0,0,0,2 passed
+tests/acceptance/sec9/test_sec9_multiline.py,10.49,2.61,7.88,36,0,0,0,0,36 passed
+tests/acceptance/reqspecs_clean2/test_rc2_after_ab.py,12.30,3.59,8.71,2,0,0,5,0,"2 passed, 5 xfailed"
+tests/acceptance/pronoun/test_pron_group_unregistered.py,11.73,3.08,8.65,3,0,0,0,0,3 passed
+tests/acceptance/msgshape/test_msgshape.py,12.12,2.82,9.30,18,0,0,0,0,18 passed
+tests/acceptance/bf2/test_bf2_r2.py,11.12,2.63,8.49,13,0,0,0,0,13 passed
+tests/test_share_cancel_same_instant.py,9.48,1.54,7.94,2,0,0,0,0,2 passed
+tests/test_reminder_prefs.py,9.05,1.39,7.66,6,0,0,0,0,6 passed
+tests/test_paste_no_photo_round2.py,10.23,2.35,7.88,2,0,0,0,0,2 passed
+tests/test_menu_button.py,8.97,1.12,7.85,4,0,0,0,0,4 passed
+tests/test_gate_prep.py,9.07,1.26,7.81,11,0,0,0,0,11 passed
+tests/test_aitrans1_gate_xfail.py,9.41,1.55,7.86,1,0,0,0,0,1 passed
+tests/acceptance/sec7/test_sec7_mutation_holes.py,10.28,2.22,8.06,24,0,0,0,0,24 passed
+tests/acceptance/ruifix8/test_rf8_1b_outbox_errors.py,9.73,1.49,8.24,1,0,0,0,0,1 passed
+tests/acceptance/rawdesc4/test_rawdesc4_holdout3.py,14.09,1.90,12.19,0,0,2,0,0,2 skipped
+tests/acceptance/menufix/test_mf1_menu.py,16.18,3.24,12.94,8,0,0,0,0,8 passed
+tests/acceptance/c2/test_c2_static.py,12.68,1.93,10.75,6,0,0,0,0,6 passed
+tests/test_reqspecs_clean2_owner.py,12.44,1.72,10.72,2,0,0,0,0,2 passed
+tests/test_miniapp_u1d.py,12.51,1.67,10.84,10,0,0,0,0,10 passed
+tests/test_btn6_gate_round4.py,12.34,1.55,10.79,13,0,0,0,0,13 passed
+tests/acceptance/reqspecs_clean/test_rc_deal_changed_by.py,11.91,1.65,10.26,1,0,0,0,0,1 passed
+tests/acceptance/descfrompost/test_descfrompost_web_ui.py,11.96,1.57,10.39,0,0,2,0,0,2 skipped
+tests/acceptance/b8/test_b8_texts_ui.py,11.94,1.89,10.05,17,0,0,0,0,17 passed
+tests/acceptance/renterui4/test_renterui4.py,432.95,411.88,21.07,45,0,0,0,0,45 passed
+tests/acceptance/uirow/test_uirow.py,815.37,794.09,21.28,67,0,0,0,0,67 passed
+tests/acceptance/cb2b/test_cb2b.py,459.28,447.27,12.01,155,0,0,0,0,155 passed
+tests/acceptance/compare/test_compare_ui.py,283.13,270.79,12.34,28,0,0,0,0,28 passed
+tests/acceptance/renterui5/test_renterui5_fix.py,364.53,349.85,14.68,41,0,0,0,0,41 passed
+tests/acceptance/renterui2/test_renterui2_decisions.py,258.72,245.25,13.47,27,0,0,0,0,27 passed
+tests/acceptance/replyjoin/test_replyjoin.py,270.56,257.25,13.31,9,0,0,0,0,9 passed

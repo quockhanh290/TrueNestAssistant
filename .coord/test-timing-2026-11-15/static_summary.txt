@@ -1,0 +1,11 @@
+tong h 8.49
+NHOM plain 639 tep 4.18 h 49.3 %
+NHOM browser 81 tep 2.19 h 25.8 %
+NHOM subproc 178 tep 1.36 h 16.1 %
+NHOM parser+corpus 52 tep 0.75 h 8.8 %
+CO(chong lan) subproc 197 tep 1.89 h 22.3 %
+CO(chong lan) corpus 374 tep 5.27 h 62.1 %
+CO(chong lan) parser 136 tep 1.16 h 13.6 %
+CO(chong lan) sleep 297 tep 3.66 h 43.1 %
+CO(chong lan) realdb 55 tep 0.62 h 7.3 %
+CO(chong lan) browser 81 tep 2.19 h 25.8 %
