@@ -7,6 +7,11 @@ import time
 
 STRIKE_DECAY_DAYS = 30
 
+# Security review 15/11 M6: strikes decided by a text rule (off-topic, "not a rental") can be wrong on a real post,
+# so they never end in a permanent ban. From the 4th strike the block is CONTENT_LONG_MUTE_S and lifts by itself.
+CONTENT_VIOLATIONS = frozenset({"offtopic", "offtopic_strike", "spam_content"})
+CONTENT_LONG_MUTE_S = 7 * 86400
+
 
 SPAM_EVENT_WINDOW = 3600  # 1 hour window for "3x" counting
 
@@ -113,6 +118,12 @@ def record_spam_violation(broker_id, violation_type, path=None):
             conn.execute(
                 "UPDATE spam_strikes SET muted_until = ? WHERE broker_id = ?",
                 (now + 86400, broker_id),
+            )
+        elif violation_type in CONTENT_VIOLATIONS:
+            action = "mute_7d"
+            conn.execute(
+                "UPDATE spam_strikes SET muted_until = ? WHERE broker_id = ?",
+                (now + CONTENT_LONG_MUTE_S, broker_id),
             )
         else:
             action = "ban"
@@ -287,6 +298,9 @@ def _spam_violation_message_base(action, violation_type, detail="", broker_id=No
             return (f'{head}\n("{snippet}...")\n'
                     "Đây là cảnh báo cuối cùng ạ.")
         return f"{head}\nĐây là cảnh báo cuối cùng ạ."
+    if action == "mute_7d":
+        return (f"🔇 Tạm khóa 7 ngày: {reason}!\n"
+                f"Hết 7 ngày {pn} gửi lại bình thường nhé.")
     # ban
     return (
         f"🚫 Tài khoản của {pn} đã bị khóa vĩnh viễn (vi phạm: {reason}).\n"
