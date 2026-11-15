@@ -82,6 +82,9 @@ from sec1_harness import sec, world  # noqa: E402,F401
 @pytest.mark.parametrize("env, here, vps", [
     ({}, "/opt/truenest/app/current/prod/webapp/server.py", True),
     ({}, "/opt/truenest/app/releases/abc/webapp/server.py", True),
+    # current/<env> is a symlink: realpath measured on the VPS 15/11 (units set no TRUENEST_ENV)
+    ({}, "/opt/truenest/releases/dbfd40983eaa/webapp/server.py", True),
+    ({}, "/opt/truenest/scratch/x/../../releases/abc/webapp/server.py", True),
     ({"TRUENEST_ENV": "staging"}, r"D:\TrueNest\TrueNestAssistant\webapp\server.py", True),
     ({}, r"D:\TrueNest\TrueNestAssistant\webapp\server.py", False),
     ({}, "/opt/truenest/scratch/run1/webapp/server.py", False),       # test copies on the VPS keep dev mode
@@ -100,3 +103,10 @@ def test_dev_mode_is_ignored_on_the_vps(sec, caplog):
     with caplog.at_level("WARNING", logger="webapp"):
         assert server._dev_mode("1", on_vps=True) is False
     assert any("WEBAPP_DEV" in r.getMessage() for r in caplog.records), "the refusal is logged"
+
+
+@pytest.mark.parametrize("unit", ["truenest-web@.service", "truenest-bot@.service", "truenest-renter@.service"])
+def test_app_units_tell_the_process_it_runs_on_the_vps(unit):
+    lines = (ROOT / "deploy" / "vps" / unit).read_text(encoding="utf-8").splitlines()
+    env = " ".join(l.split("=", 1)[1] for l in lines if l.startswith("Environment="))
+    assert "TRUENEST_ENV=%i" in env.split(), env

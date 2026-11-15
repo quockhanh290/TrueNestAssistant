@@ -87,13 +87,17 @@ RENTER_BOT_TOKEN = os.environ.get("RENTER_BOT_TOKEN", "").strip()
 
 
 def _on_vps(env=None, here=None):
-    """M8 (review 15/11): True when this copy runs as a VPS release
-    (/opt/truenest/app/...) or a VPS unit set TRUENEST_ENV."""
+    """M8 (review 15/11): True when this copy runs from the VPS tree or a VPS
+    unit set TRUENEST_ENV. current/<env> is a symlink into
+    /opt/truenest/releases/<hash>, so the real path is checked; test copies
+    under /opt/truenest/scratch/ keep demo mode."""
     env = os.environ if env is None else env
     if (env.get("TRUENEST_ENV") or "").strip():
         return True
+    import posixpath
     here = os.path.realpath(__file__) if here is None else here
-    return here.replace("\\", "/").startswith("/opt/truenest/app/")
+    here = posixpath.normpath(here.replace("\\", "/"))
+    return here.startswith("/opt/truenest/") and not here.startswith("/opt/truenest/scratch/")
 
 
 def _dev_mode(raw, on_vps):

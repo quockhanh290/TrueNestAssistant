@@ -13,7 +13,7 @@ User=truenest
 Group=truenest
 Slice=truenest-%i.slice
 EnvironmentFile=/etc/truenest/%i.env
-Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 TRUENEST_ENV=%i
 WorkingDirectory=/opt/truenest/app/current/%i
 ExecStart=/opt/truenest/venv/bin/python /opt/truenest/app/current/%i/webapp/server.py
 Restart=on-failure
