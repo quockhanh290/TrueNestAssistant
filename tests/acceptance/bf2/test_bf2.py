@@ -630,8 +630,13 @@ class TestT5_Highlights(Frame):
         for text, want in (("Căn góc thoáng mát, gần chợ và trường học, nội thất mới tinh", "trường học"),
                            ("gần biển, có hồ bơi", "hồ bơi")):
             uid, lid, datas = await self.hl(text)
-            got = db.get_listing(lid)["parsed"].get("highlights") or []
-            self.assertTrue(any(want in h for h in got), got)
+            parsed = db.get_listing(lid)["parsed"]
+            got = parsed.get("highlights") or []
+            # 15/11 (PARSEB): a pool is an amenity (code pool), not a selling-point label.
+            if want == "hồ bơi":
+                self.assertIn("pool", parsed.get("amenities") or [], parsed)
+            else:
+                self.assertTrue(any(want in h for h in got), got)
             self.assertFalse([d for d in datas if d.startswith("paste:fix")], text)
             self.assertEqual(len(self.rows(uid)), 1)
 
