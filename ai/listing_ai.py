@@ -65,7 +65,7 @@ def _prompt():
         return fh.read().replace("2026-11-01", vntime.today().isoformat())
 
 
-def _call_model(text, *, timeout=8):
+def _call_model(text, *, timeout=20):
     """Call Claude and return its JSON object, or None for every failure."""
     from db import settings
     if not settings.get("LISTING_AI"):
