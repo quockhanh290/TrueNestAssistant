@@ -57,6 +57,10 @@ class Budget:
             self.sent.append((role, int(chat_id), text))
             return True
         mp.setattr(self.mod, "_deliver", deliver)
+        # SECFIX15c: BROKER is an established broker (one saved listing) so the 100/day cap tests keep their
+        # premise; a broker with no saved listing draws from the new-broker pool (test_secfix15c_newpool).
+        if hasattr(w, "listing"):
+            w.listing(broker=BROKER)
 
     def at(self, when):
         self.t = when.timestamp()

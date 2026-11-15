@@ -1,0 +1,75 @@
+"""SECFIX15c tui nguoi moi (Khanh duyet 15/11 "Dem theo code roi lam").
+
+Lo hong: ai nhan bot moi gioi cung co 100 luot AI/ngay -> khoang 25 tai khoan la la tieu het 5 USD tong,
+moi gioi that mat AI ca ngay. Quyet dinh:
+  - moi gioi CHUA co can da luu (moi can deu la nhap) la "nguoi moi": tran rieng moi nguoi
+    AI_NEW_BROKER_DAILY_CAP (mac dinh 30 = ~3 lan so luot AI dem theo code truoc khi luu can dau tien),
+    va ca nhom dung chung tui AI_NEW_BROKER_DAILY_USD (mac dinh 1 USD/ngay) trong 5 USD tong;
+  - nguoi moi cham tran KHONG nhan tin 'het luot' (bot lang le dung bo doc thuong);
+  - moi gioi da co can da luu: tran 100 nhu cu, khong bi tui nguoi moi anh huong; tai khoan mien tru giu nguyen.
+"""
+import pathlib
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "sec3"))
+
+from sec3_harness import BROKER, HAIKU, KEVIN, OTHER, bud, sbud, sec, world  # noqa: E402,F401
+
+NEW_CAP = 30
+
+
+def _settle_usd(b, uid, usd):
+    ticket = b.mod.reserve("listing_ai", actor=(uid, "broker"))
+    assert ticket is not None
+    b.mod.settle(ticket, HAIKU, int(round(usd * 1e7)), 0)
+
+
+def test_broker_without_a_saved_listing_gets_the_new_cap_silently(bud):
+    bud.fill(OTHER, "broker", NEW_CAP)
+    assert bud.mod.reserve("listing_ai", actor=(OTHER, "broker")) is None, "nguoi moi vuot tran rieng"
+    assert bud.to(OTHER) == [], "nguoi moi khong nhan tin 'het luot'"
+
+
+def test_drafts_only_still_count_as_new(bud):
+    bud.w.listing(broker=OTHER, status="draft")
+    bud.fill(OTHER, "broker", NEW_CAP)
+    assert bud.mod.reserve("listing_ai", actor=(OTHER, "broker")) is None
+
+
+def test_broker_with_a_saved_listing_keeps_100(bud):
+    bud.w.listing(broker=OTHER)                       # status submitted
+    bud.fill(OTHER, "broker", 100)
+    assert bud.mod.reserve("listing_ai", actor=(OTHER, "broker")) is None
+    assert bud.to(OTHER) != [], "moi gioi cu van duoc bao het luot nhu truoc"
+
+
+def test_new_brokers_share_one_small_pool(bud):
+    a, b = 7801, 7802
+    for uid in (a, b):
+        bud.w.db.get_or_create_broker(uid, username=f"n{uid}", display_name="N", path=bud.w.path)
+    _settle_usd(bud, a, 1.0)
+    assert bud.mod.reserve("listing_ai", actor=(b, "broker")) is None, "tui nguoi moi 1 USD da can"
+    assert bud.to(b) == []
+    bud.w.listing(broker=OTHER)
+    assert bud.mod.reserve("listing_ai", actor=(OTHER, "broker")) is not None, \
+        "moi gioi da co can bi chan vi nguoi moi tieu het tui"
+
+
+def test_established_spend_does_not_close_the_new_pool(bud):
+    bud.w.listing(broker=OTHER)
+    _settle_usd(bud, OTHER, 1.5)
+    assert bud.mod.reserve("listing_ai", actor=(7803, "broker")) is not None
+
+
+def test_exempt_account_is_not_a_new_broker(sbud):
+    _settle_usd(sbud, 7804, 1.0)                      # tui nguoi moi da can hom nay
+    sbud.fill(KEVIN, "broker", NEW_CAP + 5)
+
+
+def test_new_cap_is_a_setting(bud, monkeypatch):
+    orig = bud.mod._setting
+    monkeypatch.setattr(bud.mod, "_setting",
+                        lambda k, d: 3 if k == "AI_NEW_BROKER_DAILY_CAP" else orig(k, d))
+    bud.fill(OTHER, "broker", 3)
+    assert bud.mod.reserve("listing_ai", actor=(OTHER, "broker")) is None

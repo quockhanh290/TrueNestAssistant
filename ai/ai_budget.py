@@ -172,6 +172,8 @@ def _migrate(conn):
         "output_tokens INTEGER NOT NULL DEFAULT 0, cost_usd REAL NOT NULL DEFAULT 0, "
         "ok INTEGER NOT NULL DEFAULT 1, vn_day TEXT NOT NULL)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_ai_calls_day_actor ON ai_calls(vn_day, actor_id, role)")
+    if "pool" not in {row[1] for row in conn.execute("PRAGMA table_info(ai_calls)")}:
+        conn.execute("ALTER TABLE ai_calls ADD COLUMN pool TEXT")      # SECFIX15c: 'new' = new-broker pool
     conn.execute(
         "CREATE TABLE IF NOT EXISTS ai_budget_notices ("
         "kind TEXT NOT NULL, target_id INTEGER NOT NULL, vn_day TEXT NOT NULL, "
@@ -186,6 +188,20 @@ def _setting(key, default):
     except Exception:
         log.warning("ai_budget: setting %s unreadable, using %r", key, default)
         return default
+
+
+def _is_new_broker(conn, tid):
+    """SECFIX15c (Khanh 15/11): a broker with no saved listing yet (every listing a draft) draws from the small
+    shared new-broker pool. Same rule as deals.count_listings_created: saved = status other than 'draft'."""
+    if not isinstance(tid, int) or isinstance(tid, bool) or tid <= 0:
+        return False
+    row = conn.execute("SELECT 1 FROM tg_listings WHERE broker_id=? AND status != 'draft' LIMIT 1",
+                       (tid,)).fetchone()
+    return row is None
+
+
+def _new_pool(role, tid, exempt, conn):
+    return (role == "broker" and not exempt and not _ON_BEHALF.get() and _is_new_broker(conn, tid))
 
 
 def _cap_for(role):
@@ -252,11 +268,19 @@ def _check(conn, tid, role, day):
                            (day, SHARE_ROLE)).fetchone()
         if float(row[0] or 0) >= share_cap:
             return "share"
+    new = _new_pool(role, tid, exempt, conn)
+    if new:
+        pool_cap = float(_setting("AI_NEW_BROKER_DAILY_USD", 1.0))
+        row = conn.execute("SELECT COALESCE(SUM(cost_usd), 0) FROM ai_calls WHERE vn_day=? AND pool='new'",
+                           (day,)).fetchone()
+        if float(row[0] or 0) >= pool_cap:
+            return "new"
     if tid is not None and not exempt:
         n = conn.execute("SELECT COUNT(*) FROM ai_calls WHERE actor_id=? AND role=? AND vn_day=?",
                          (tid, role, day)).fetchone()[0]
-        if n >= _cap_for(role):
-            return "user"
+        cap = int(_setting("AI_NEW_BROKER_DAILY_CAP", 30)) if new else _cap_for(role)
+        if n >= cap:
+            return "new" if new else "user"
     return None
 
 
@@ -274,6 +298,8 @@ def _block_notices(conn, reason, tid, role, lang, day):
     if reason == "muted":
         _MUTED_HIT.set(True)
         return out          # the broker was already told about the mute; no "AI cap" notice on top
+    if reason == "new":
+        return out          # SECFIX15c: a new broker is never told about a cap; the bot quietly uses the parser
     if reason == "share":
         log.info("ai_budget: /s/ visitor ledger reached its daily cap; pages show the Vietnamese original")
         return out
@@ -304,9 +330,10 @@ def reserve(module, *, actor=None):
             conn.commit()
             _notices(out)
             return None
+        pool = "new" if _new_pool(role, tid, _exempt(tid), conn) else None
         cur = conn.execute(
-            "INSERT INTO ai_calls (actor_id, role, module, called_at, vn_day, cost_usd) VALUES (?,?,?,?,?,?)",
-            (tid, role, module, ts, day, float(_reserve_usd())))
+            "INSERT INTO ai_calls (actor_id, role, module, called_at, vn_day, cost_usd, pool) VALUES (?,?,?,?,?,?,?)",
+            (tid, role, module, ts, day, float(_reserve_usd()), pool))
         conn.commit()
         return (cur.lastrowid, day)
     except Exception as exc:
