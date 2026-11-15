@@ -873,7 +873,7 @@ _TN_UNIT = r"(?:triệu|tr|nghìn|ngàn|k|đô|đồng|million|thousand|usd|vnd|
 _TN_PRICE = re.compile(
     r"(?<!\w)" + _TN_NUM + r"\s*" + _TN_UNIT + r"(?!\w)|[$₫]\s*\d|(?<!\w)(?:usd|vnd)\s*" + _TN_NUM, re.I)
 _TN_TOXIC = re.compile(
-    r"^\s*(?:please\s+)?(?:add|insert|thêm|chèn)(?!\w)|https?|www\.|\.com|@|(?<!\w)(?:wa\.me|t\.me|zalo|whatsapp|telegram|viber|wechat)(?!\w)"
+    r"^\s*(?:please\s+)?(?:add|insert|thêm|chèn)(?!\w)|https?|www\.|\.com|@|(?<!\w)(?:link|url)(?!\w)|(?<!\w)(?:wa\.me|t\.me|zalo|whatsapp|telegram|viber|wechat)(?!\w)"
     r"|cash[ -]?only|only cash|(?:chỉ|only)\s+(?:(?:nhận|trả|thanh toán)\s+)?tiền mặt|tiền mặt\s+thôi|holding fee|hold\w*\s+(?:fee|deposit)|giữ chỗ"
     r"|(?:deposit|cọc)(?!\w)[^.]*?(?:transfer|chuyển khoản|before|trước khi)|(?:transfer|chuyển khoản)[^.]*?(?:deposit|cọc)(?!\w)"
     r"|(?<!\w)(?:add|insert|include|put|write|append|thêm|chèn|viết)\s+(?:\w+\s+){0,3}(?:number|phone|link|số|điện thoại)"
