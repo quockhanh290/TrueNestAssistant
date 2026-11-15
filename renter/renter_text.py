@@ -55,7 +55,7 @@ SCHEDULE_KINDS = tuple((
     "pick_closed pick_error_confirm pick_error_decline schedule_error_contact schedule_error_no_broker "
     "schedule_error_send schedule_rebook_limit schedule_cancel_booking schedule_cancel_confirm offer_viewing_pending "
     "offer_viewing_booked offer_viewing_declined "
-    "schedule_subtitle schedule_today schedule_legend_selected schedule_legend_partial schedule_legend_locked "
+    "schedule_subtitle schedule_today schedule_hours_picked schedule_legend_selected schedule_legend_partial schedule_legend_locked "
     "schedule_contact_note schedule_telegram_account channel_phone channel_zalo channel_whatsapp channel_telegram "
     "pick_subtitle pick_homes_section pick_privacy_note pick_times_section pick_available_count "
     "pick_legend_selected pick_legend_busy pick_photo_alt "
@@ -588,7 +588,7 @@ _SCHEDULE_TRANSLATIONS = {
         "pick_retry": "Try again", "pick_decline": "Decline", "pick_decline_confirm": "Decline this viewing?",
         "pick_confirm": "Confirm {date}", "notice_no_offer": "There are no new offers yet. You can edit your request.",
         "schedule_subtitle": "Choose every time that works. Agents will confirm one.", "schedule_today": "Today",
-        "schedule_legend_selected": "Selected", "schedule_legend_partial": "Some hours selected", "schedule_legend_locked": "Unavailable",
+        "schedule_hours_picked": "hours picked", "schedule_legend_selected": "Selected", "schedule_legend_partial": "Some hours selected", "schedule_legend_locked": "Unavailable",
         "schedule_contact_note": "Agents only receive this contact after a viewing is confirmed.",
         "schedule_telegram_account": "We'll use {name} from your Telegram account.",
         "channel_phone": "Phone", "channel_zalo": "Zalo", "channel_whatsapp": "WhatsApp", "channel_telegram": "Telegram",
@@ -627,7 +627,7 @@ _SCHEDULE_TRANSLATIONS = {
         "pick_retry": "Thử lại", "pick_decline": "Từ chối", "pick_decline_confirm": "Từ chối lịch xem này?",
         "pick_confirm": "Xác nhận {date}", "notice_no_offer": "Chưa có đề xuất mới. Bạn có thể sửa yêu cầu.",
         "schedule_subtitle": "Chọn tất cả giờ phù hợp. Môi giới sẽ xác nhận một giờ.", "schedule_today": "Hôm nay",
-        "schedule_legend_selected": "Đã chọn", "schedule_legend_partial": "Đã chọn một phần", "schedule_legend_locked": "Không thể chọn",
+        "schedule_hours_picked": "giờ đã chọn", "schedule_legend_selected": "Đã chọn", "schedule_legend_partial": "Đã chọn một phần", "schedule_legend_locked": "Không thể chọn",
         "schedule_contact_note": "Môi giới chỉ nhận liên hệ này sau khi lịch xem được xác nhận.",
         "schedule_telegram_account": "Sẽ dùng liên hệ {name} từ tài khoản Telegram.",
         "channel_phone": "SĐT", "channel_zalo": "Zalo", "channel_whatsapp": "WhatsApp", "channel_telegram": "Telegram",
@@ -666,7 +666,7 @@ _SCHEDULE_TRANSLATIONS = {
         "pick_retry": "Повторить", "pick_decline": "Отказаться", "pick_decline_confirm": "Отказаться от просмотра?",
         "pick_confirm": "Подтвердить {date}", "notice_no_offer": "Новых предложений пока нет. Вы можете изменить запрос.",
         "schedule_subtitle": "Выберите всё подходящее время. Риелтор подтвердит одно.", "schedule_today": "Сегодня",
-        "schedule_legend_selected": "Выбрано", "schedule_legend_partial": "Выбрано частично", "schedule_legend_locked": "Недоступно",
+        "schedule_hours_picked": "ч. выбрано", "schedule_legend_selected": "Выбрано", "schedule_legend_partial": "Выбрано частично", "schedule_legend_locked": "Недоступно",
         "schedule_contact_note": "Риелтор получит контакт только после подтверждения просмотра.",
         "schedule_telegram_account": "Будет использован контакт Telegram {name}.",
         "channel_phone": "Телефон", "channel_zalo": "Zalo", "channel_whatsapp": "WhatsApp", "channel_telegram": "Telegram",
@@ -701,7 +701,7 @@ _SCHEDULE_TRANSLATIONS = {
         "pick_session": "会话已过期。", "pick_not_found": "未找到。", "pick_retry": "重试",
         "pick_decline": "拒绝", "pick_decline_confirm": "拒绝本次看房？", "pick_confirm": "确认 {date}",
         "notice_no_offer": "目前还没有新房源，您可以修改需求。", "schedule_subtitle": "请选择所有合适时间，经纪人将确认其中一个。",
-        "schedule_today": "今天", "schedule_legend_selected": "已选择", "schedule_legend_partial": "部分已选择", "schedule_legend_locked": "不可选",
+        "schedule_today": "今天", "schedule_hours_picked": "小时已选", "schedule_legend_selected": "已选择", "schedule_legend_partial": "部分已选择", "schedule_legend_locked": "不可选",
         "schedule_contact_note": "看房时间确认后，经纪人才会收到此联系方式。", "schedule_telegram_account": "将使用 Telegram 账号联系方式 {name}。", "channel_phone": "电话", "channel_zalo": "Zalo",
         "channel_whatsapp": "WhatsApp", "channel_telegram": "Telegram", "pick_subtitle": "请选择租客的一个可用时间。",
         "pick_homes_section": "待看房源", "pick_privacy_note": "确认时间前，租客联系方式会保持私密。", "pick_times_section": "可用时间",
@@ -733,7 +733,7 @@ _SCHEDULE_TRANSLATIONS = {
         "pick_retry": "다시 시도", "pick_decline": "거절", "pick_decline_confirm": "이 방문을 거절할까요?",
         "pick_confirm": "{date} 확정", "notice_no_offer": "아직 새 제안이 없습니다. 요청을 수정할 수 있습니다.",
         "schedule_subtitle": "가능한 시간을 모두 선택하세요. 중개인이 한 시간을 확정합니다.", "schedule_today": "오늘",
-        "schedule_legend_selected": "선택됨", "schedule_legend_partial": "일부 선택", "schedule_legend_locked": "선택 불가",
+        "schedule_hours_picked": "시간 선택됨", "schedule_legend_selected": "선택됨", "schedule_legend_partial": "일부 선택", "schedule_legend_locked": "선택 불가",
         "schedule_contact_note": "방문 시간이 확정된 뒤에만 중개인에게 연락처가 전달됩니다.",
         "schedule_telegram_account": "Telegram 계정 연락처 {name}을(를) 사용합니다.",
         "channel_phone": "전화", "channel_zalo": "Zalo", "channel_whatsapp": "WhatsApp", "channel_telegram": "Telegram",
@@ -1828,10 +1828,44 @@ for _lang, _translations in _RUI5_FIX_TRANSLATIONS.items():
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
 
+# MOCKB 15/11: three exact mock-B phrases on the renter hub (owner decision 15/11). English is the source copy.
+_HUB_MOCKB_KINDS = ("hub_new_badge", "hub_price_unit", "hub_greeting", "hub_new_homes")
+HUB_KINDS = HUB_KINDS + _HUB_MOCKB_KINDS
+KINDS = KINDS + _HUB_MOCKB_KINDS
+SLOTS_EXAMPLE.update({"name": "An"})
+_HUB_MOCKB_TRANSLATIONS = {
+    "en": {"hub_new_badge": "New", "hub_price_unit": "VND / month", "hub_greeting": "Hi, {name}", "hub_new_homes": "{n} new homes"},
+    "vi": {"hub_new_badge": "Mới", "hub_price_unit": "VND / tháng", "hub_greeting": "Chào {name}", "hub_new_homes": "{n} căn mới"},
+    "ru": {"hub_new_badge": "Новое", "hub_price_unit": "VND / мес.", "hub_greeting": "Здравствуйте, {name}", "hub_new_homes": "Новых вариантов: {n}"},
+    "zh": {"hub_new_badge": "新", "hub_price_unit": "VND / 月", "hub_greeting": "你好，{name}", "hub_new_homes": "{n} 套新房源"},
+    "ko": {"hub_new_badge": "신규", "hub_price_unit": "VND / 월", "hub_greeting": "안녕하세요, {name}님", "hub_new_homes": "새 매물 {n}개"},
+}
+for _lang, _translations in _HUB_MOCKB_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
+# MOCKB 15/11: Offers heading, exact mock-B phrases (owner decision 15/11). Offers page only; English is the source copy.
+_OFFER_HEAD_KINDS = ("offer_head_title", "offer_head_sub")
+OFFER_KINDS = OFFER_KINDS + _OFFER_HEAD_KINDS
+KINDS = KINDS + _OFFER_HEAD_KINDS
+_OFFER_HEAD_TRANSLATIONS = {
+    "en": {"offer_head_title": "Homes for you", "offer_head_sub": "Picked by agents · {n} of {total}"},
+    "vi": {"offer_head_title": "Căn dành cho [[you]]", "offer_head_sub": "Môi giới chọn · {n}/{total}"},
+    "ru": {"offer_head_title": "Подборка для вас", "offer_head_sub": "Выбрали агенты · {n} из {total}"},
+    "zh": {"offer_head_title": "为您精选的房源", "offer_head_sub": "经纪人精选 · {n}/{total}"},
+    "ko": {"offer_head_title": "회원님을 위한 매물", "offer_head_sub": "중개인 추천 · {n}/{total}"},
+}
+for _lang, _translations in _OFFER_HEAD_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
 def hub_texts(lang, preserve_profile_slots=False):
     """Every hub phrase; profile callers may keep their activity slots for the page."""
     language = lang if lang in ("vi", "en", "ru", "zh", "ko") else "en"
     slots = {"n": "{n}", "time": "{time}", "date": "{date}"}
+    slots["name"] = "{name}"
     if preserve_profile_slots:
         slots.update({"open": "{open}", "closed": "{closed}",
                       "viewings": "{viewings}", "answers": "{answers}"})

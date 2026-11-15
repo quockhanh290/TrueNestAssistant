@@ -115,6 +115,12 @@ def test_q2_scheme_follows_os_preference(h):
 
 
 # ---------------------------------------------------------------- Q3 list
+def iter_parents(node):
+    while node.parent is not None:
+        node = node.parent
+        yield node
+
+
 def test_q3_list_broker_card_and_chat_rows(h):
     ids = [listing("Azura", price=9_000_000.0), listing("Monarchy", price=12_500_000.0),
            listing("Hilton", price=15_000_000.0, status="rented")]
@@ -126,7 +132,11 @@ def test_q3_list_broker_card_and_chat_rows(h):
     assert [r.get("data-go") for r in rows] == ["can-1", "can-2", "can-3"]
     for row in rows:
         assert row.find(lambda n: n.tag == "img") is not None, "row without photo on the left"
-        price = row.find(by_attr("data-price"))
+        # MOCKB 15/11: mau B draws the first home as a big feature card whose price sits in the card, just under
+        # the photo link (not inside it); other homes keep the chat-style row with the price inside.
+        scope = row if row.find(by_attr("data-price")) is not None else next(
+            a for a in iter_parents(row) if a.tag == "article" and a.get("data-feature") is not None)
+        price = scope.find(by_attr("data-price"))
         assert price is not None and re.search(r"\d", price.text())
         chip = row.find(by_attr("data-status"))
         assert chip is not None and chip.get("data-status") in ("open", "uncertain", "rented")
@@ -450,6 +460,10 @@ def test_q9_no_mock_only_data_one_broker_card_per_view(h):
         node = view(root, vid)
         assert len(node.find_all(by_attr("data-broker-card"))) == 1, vid
         text = node.text()
+        # MOCKB 15/11: mau B has a days-left chip on the list; it is real (computed from the page's expiry,
+        # data-expires), not the mock's invented "14 days". Only a chip without that mark counts as mock data.
+        for real in node.find_all(by_attr("data-expires")):
+            text = text.replace(real.text(), "")
         assert not re.search(r"\b\d(?:[.,]\d)?\s*/\s*5\b", text), (vid, "x/5 score")
         assert not re.search(r"\b17\s*M\b", text), (vid, "market price from the mock")
         assert not re.search(r"\b(còn|left)\s+\d+\s+(ngày|days?)\b", text, re.I), (vid, "days-left chip")

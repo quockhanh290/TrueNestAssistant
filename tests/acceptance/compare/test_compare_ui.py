@@ -199,9 +199,14 @@ def test_the_bottom_button_is_full_width_and_alone(app, rw, phone):
     p = phone()
     p.open(rid)
     p.tick(key)
+    # MOCKB 15/11: mau B + rule A3 give the bar two buttons (Compare = secondary, Book = main) that split the width;
+    # kept: the main button is wide (a half of the frame at least) and there are never more than two buttons.
     box = p.page.locator(MAIN).bounding_box()
-    assert box["width"] >= 390 - 2 * 20, box
-    assert p.count(".actionbar[data-chrome] .actionbar__btn") == 1
+    assert box["width"] >= (390 - 3 * 20) / 2, box
+    bars = p.page.locator(".actionbar[data-chrome] .actionbar__btn")
+    assert bars.count() == 2 and p.count(".actionbar[data-chrome] .actionbar__btn--main") == 1
+    spans = [bars.nth(i).bounding_box() for i in range(2)]
+    assert max(b["x"] + b["width"] for b in spans) - min(b["x"] for b in spans) >= 390 - 2 * 20, spans
 
 
 @pytest.mark.parametrize("view", ["brokers", "compare"])

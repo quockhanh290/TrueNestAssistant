@@ -150,4 +150,5 @@ def section_text(fragment, title, titles):
 def card_texts(page):
     """Visible text of each card (<a href="#can-N">) of the list view, in order."""
     return [text_of(m.group(0)) for m in re.finditer(
-        r'<a\b[^>]*href="#can-\d+"[^>]*>.*?</a>', frame(page, "v-list"), re.S)]
+        r'<article\b[^>]*data-feature[^>]*>.*?</article>|<a\b[^>]*href="#can-\d+"[^>]*>.*?</a>',
+        frame(page, "v-list"), re.S)]   # MOCKB 15/11: the first home is the featured <article>, the rest are rows

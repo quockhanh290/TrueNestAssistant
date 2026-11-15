@@ -58,3 +58,27 @@
 .booked-error{margin:0 0 var(--s-3);padding:var(--s-3);border:1px solid var(--c-bad);border-radius:var(--r-card);background:var(--c-bad-soft);color:var(--c-text);font:var(--t-meta)}
 /* POL1: the in-flow end of the schedule page only has to clear the fixed share note (the router adds the bar height) */
 [data-schedule-page].schedule-page{padding-bottom:calc(var(--share-note-h,48px) + var(--s-1) + var(--s-3));scroll-padding-bottom:calc(var(--share-note-h,48px) + var(--s-1) + var(--s-3))}
+/* RENTERUI6 (15/11/2026): mau B s9 - dau gon, dai "N da chon", luoi ngay x buoi (x/n), gio le cua ngay dang mo trong cung the */
+.schedule-head{gap:var(--s-2);margin:var(--s-2) 0 var(--s-3)}
+.schedule-head__top{display:flex;align-items:center;gap:var(--s-3)}.schedule-head__top h1{min-width:0}
+.schedule-thumbs{display:flex;flex:none}.schedule-thumbs img{width:36px;height:36px;border-radius:var(--r-thumb);object-fit:cover;background:var(--c-surface-thumb);border:2px solid var(--c-bg)}.schedule-thumbs img+img{margin-left:-10px}
+.schedule-strip{display:flex;align-items:center;gap:var(--s-3);padding:var(--s-2) var(--s-3);border-radius:var(--r-card);background:var(--c-accent-soft);color:var(--c-accent-text)}
+.schedule-strip>b{flex:none;font:700 24px/28px var(--f-num);font-variant-numeric:tabular-nums}.schedule-strip__t{min-width:0;display:grid;gap:0}.schedule-strip__t small{font:var(--t-badge)}
+.schedule-strip .schedule-pill{justify-self:start;padding:0;background:transparent;font:var(--t-badge);color:var(--c-accent-text)}
+.schedule-links{display:flex;flex-wrap:wrap;gap:var(--s-3)}.schedule-links .schedule-booked-link{margin-top:0}
+.schedule-mhead{display:grid;grid-template-columns:minmax(56px,.7fr) repeat(3,minmax(0,1fr)) 28px;gap:var(--s-1);padding:var(--s-2) var(--s-2) 0;color:var(--c-text-3);font:var(--t-badge);text-align:center}
+.schedule-day__row{grid-template-columns:minmax(56px,.7fr) minmax(0,3fr) 28px;gap:var(--s-1);padding:var(--s-1) var(--s-2)}
+.schedule-days .schedule-day{border-bottom:0}.schedule-day.is-open{background:var(--c-accent-soft)}
+[data-schedule-page] .schedule-bands{gap:var(--s-1)}
+[data-schedule-page] .schedule-band{min-height:36px;padding:0;display:grid;place-content:center;background:var(--c-surface);color:var(--c-text);font:600 13px/1 var(--f-num);font-variant-numeric:tabular-nums}
+[data-schedule-page] .schedule-band__n{display:block}
+[data-schedule-page] .schedule-band:disabled{display:grid;place-content:center;border-style:solid;text-decoration:none;color:var(--c-text-3);opacity:.7}
+[data-schedule-page] .schedule-chevron{min-height:36px;font:var(--t-section)}
+.schedule-detail{padding:var(--s-2) var(--s-3) var(--s-1);border-top:1px solid var(--c-border)}.schedule-detail h2{margin:0 0 var(--s-2);font:var(--t-section)}
+.schedule-hrow{display:grid;grid-template-columns:62px minmax(0,1fr);gap:var(--s-2);align-items:center;margin-bottom:var(--s-1)}.schedule-hrow__l{color:var(--c-text-3);font:var(--t-badge)}
+.schedule-hrow .schedule-slots{padding:0;gap:var(--s-1);grid-template-columns:repeat(auto-fit,minmax(56px,1fr))}
+[data-schedule-page] .schedule-slot{min-height:36px;background:var(--c-surface);font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.schedule-detail .schedule-legend{padding:var(--s-1) 0}
+.schedule-homes-card{margin-top:var(--s-3);margin-bottom:0}.schedule-homes-card .schedule-home{padding:var(--s-2) var(--s-3)}
+.schedule-days{margin-bottom:0}
+@media(max-width:390px){.schedule-day__row{grid-template-columns:minmax(52px,.7fr) minmax(0,3fr) 28px;padding:var(--s-1)}.schedule-mhead{grid-template-columns:minmax(52px,.7fr) repeat(3,minmax(0,1fr)) 28px;padding:var(--s-2) var(--s-1) 0}[data-schedule-page] .schedule-band{min-height:36px}[data-schedule-page] .schedule-slot{min-height:36px}.schedule-homes-card .schedule-home{grid-template-columns:56px minmax(0,1fr)}.schedule-homes-card .schedule-home img,.schedule-homes-card .schedule-home__photo{width:56px;height:56px}}

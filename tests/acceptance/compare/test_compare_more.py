@@ -396,18 +396,23 @@ def _fragments(kind, lang, **slots):
 
 
 def test_the_header_shows_three_pills_and_the_hint(app, rw, phone):
+    """MOCKB 15/11: mau B drops the three-pill stat row and the section hint; the header is now an avatar + title +
+    a sub line "best first - shown/total". Meaning kept: the head still states how many homes are shown out of how
+    many were sent, and that the best come first."""
     rid, _, _ = rw.scene()
     p = phone()
     p.open(rid)
     p.wait("[data-broker]")
-    body = p.text()
-    for kind in ("offer_pill_brokers", "offer_pill_homes", "offer_pill_contacted"):
-        for frag in _fragments(kind, "vi", n=1):
-            assert frag in body, (kind, frag)
-    for frag in _fragments("offer_section_hint", "vi"):
-        assert frag in body
-    for number in ("4", "5", "0"):
-        assert number in body
+    head = p.text("[data-offers-head]")
+    page = page_of(app, rid)
+    summary, texts = page["summary"], page["texts"]
+    # MOCKB 15/11 (a1e9a484): the title/sub come from two dedicated keys, "Picked by agents - {n}/{total}".
+    sub = texts["offer_head_sub"].replace("{n}", str(summary["shown"])).replace("{total}", str(summary["homes"]))
+    assert sub in head, ("sub line", sub, head)
+    title = texts["offer_head_title"]
+    assert title.split("[[")[0].strip() in head, ("title", title, head)
+    assert f"{summary['shown']}/{summary['homes']}" in head, (summary, head)
+    assert p.count(".offers-summary") == 0, "the old three-pill row is gone"
 
 
 def test_the_table_has_a_row_for_each_criterion(app, rw, phone):

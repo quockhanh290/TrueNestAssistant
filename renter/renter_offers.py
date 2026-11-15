@@ -573,7 +573,7 @@ def _page_texts(lang, with_cheaper):
     kinds = renter_text.OFFER_KINDS + offer_controls + ("btn_schedule_n", "offer_viewing_pending",
                                                         "offer_viewing_booked", "offer_viewing_declined")
     return {kind: renter_text.get(kind, lang, n="{n}", x="{x}", gap="{gap}", date="{date}", at="{at}",
-                                  beds="{beds}", baths="{baths}", name="{name}", price="{price}")
+                                  beds="{beds}", baths="{baths}", name="{name}", price="{price}", total="{total}")
             for kind in kinds if kind not in omitted}
 
 

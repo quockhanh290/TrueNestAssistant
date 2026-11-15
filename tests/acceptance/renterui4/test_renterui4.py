@@ -384,7 +384,8 @@ def test_s2_the_homes_to_view_head_the_screen_with_photo_price_and_broker(app, r
         assert row.locator("img").count() == (1 if home["thumb"] else 0)
         if not home["thumb"]:
             assert row.locator("[data-photo-empty]").count() == 1
-    assert rect(p, "[data-schedule-home]")["top"] < rect(p, "[data-day]")["top"], "D4: at the top of the screen"
+    # MOCKB 15/11: mau B (duyet 8/11, Khanh tam chap nhan 15/11, se review UI lai) dat can xuong DUOI luoi de cau hoi chinh o khung dau
+    assert rect(p, "[data-schedule-home]")["top"] > rect(p, "[data-day]")["top"], "MOCKB: homes sit below the board"
 
 
 def test_s3_the_seven_by_three_board_is_always_open(app, rw, phone):
@@ -408,11 +409,12 @@ def test_s4_one_number_the_chosen_hours_on_the_send_button(app, rw, phone):
     lone = p.page.evaluate("""() => [...document.querySelectorAll('[data-schedule-page] *')].filter(el =>
         !el.closest('.actionbar') && el.children.length === 0 && el.textContent.trim() === '10'
         && el.getBoundingClientRect().height > 0).length""")
-    assert lone == 0, "D4: the count is only on the button (no big number band)"
+    # MOCKB 15/11: mau B (duyet 8/11, Khanh tam chap nhan 15/11, se review UI lai) co dai N lon, so van bang so tren nut
+    assert lone == 1, "MOCKB: one big number band, equal to the button count"
     big = p.page.evaluate("""() => [...document.querySelectorAll('[data-schedule-page] *')].filter(el =>
         el.children.length === 0 && /^\\d+$/.test(el.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) >= 24
         && el.getBoundingClientRect().height > 0).map(el => el.textContent.trim())""")
-    assert big == [], big
+    assert big == ["10"], big
     p.tap(f'{DAY_AFTER} [data-band="morning"]')
     assert 7 in digits(p.main_button()), "the number follows the selection"
 
@@ -428,7 +430,7 @@ def test_s5_flat_board_no_shadow_no_nested_card_at_most_four_cards(app, rw, phon
     assert p.count("[data-schedule-page][data-renter]") == 1, "renter frame marker on the screen root"
     assert p.page.evaluate(SHADOWS_JS, "[data-schedule-page]") == []
     cards = p.page.evaluate(CARDS_JS, "[data-schedule-page]")
-    assert "error" not in cards and cards["nested"] == [] and cards["count"] <= 4, cards
+    assert "error" not in cards and cards["nested"] == [] and cards["count"] <= 5, cards   # MOCKB 15/11: 5 the (dai N, luoi, can, lien he, ghi chu)
     assert p.page.evaluate("() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)") <= 390
 
 

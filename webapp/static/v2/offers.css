@@ -121,3 +121,33 @@
 .offers-filter-actions { display:grid; grid-template-columns:1fr 1fr; gap:var(--s-2); margin-top:var(--s-4); }
 /* POL1 */
 .offers-save-error [data-save-error-text] { flex:1; min-width:0; text-wrap:balance; }
+/* RENTERUI6 15/11: Offers + Compare brought to mock B (UI/mock-renter-2026-11-08/b/s7-offers-B.html, c/s8-compare-B.html). Tokens only. */
+.offers-head { display:flex; align-items:center; gap:12px; padding:var(--s-1) 0 var(--s-3); }
+.offers-head h1 { margin:0; font:var(--t-h1); color:var(--c-text); }
+.offers-head p { margin:2px 0 0; color:var(--c-muted); font:var(--t-quiet); }
+.offers-head__avatar { flex:none; width:44px; height:44px; display:grid; place-items:center; border-radius:50%; background:var(--acc-blue-soft); color:var(--acc-blue); font:600 16px/1 var(--f-body); }
+.offers-page .offers-toolbar { gap:8px; margin:0 calc(-1 * var(--gutter)) var(--s-3); padding:0 var(--gutter); overflow-x:auto; scrollbar-width:none; }
+.offers-page .offers-toolbar::-webkit-scrollbar { display:none; }
+.offers-page .offers-toolbar .offers-fchip { flex:none; display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 14px; border:1px solid var(--c-chip-border); border-radius:var(--r-pill); background:var(--c-surface); color:var(--c-text); font:var(--t-chip); box-shadow:var(--sh-card); }
+.offers-page .offers-toolbar .offers-fchip svg { color:var(--c-primary); }
+.offers-page .offers-toolbar .offers-fchip.is-on { background:var(--c-primary); border-color:var(--c-primary); color:var(--c-on-primary); }
+.offers-page .offers-toolbar .offers-fchip.is-on svg { color:var(--c-on-primary); }
+.offers-page[data-renter] .offer-card__open { position:relative; }
+.offer-card__shot { position:relative; display:block; }
+.offers-page[data-renter] .offer-card__photo { height:auto; aspect-ratio:16/9; }
+.offer-card__rank { position:absolute; left:18px; top:18px; padding:3px 10px; border-radius:var(--r-pill); background:var(--c-overlay); color:var(--c-text); font:var(--t-badge); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+.offers-page[data-renter] .offer-card__price { background:var(--c-primary); color:var(--c-on-primary); }
+.offers-page[data-renter] .offer-card__price small { display:inline-flex; align-items:center; gap:4px; color:var(--c-on-primary); font:var(--t-meta); }
+.offers-page[data-renter] .offer-card__meta b { color:var(--c-primary); }
+.offer-card__chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:2px; }
+.offers-chip { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:var(--r-pill); font:var(--t-badge); }
+.offers-chip--blue { background:var(--acc-blue-soft); color:var(--acc-blue); }
+.offers-page[data-renter] .offer-card .offer-home__actions { display:flex; gap:8px; padding:4px 10px 12px; }
+.offers-page .offer-card .offers-card-action { flex:1; min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:6px; border-radius:var(--r-btn); border:1px solid var(--c-primary); background:var(--c-primary); color:var(--c-on-primary); font:600 14px/1 var(--f-body); }
+.offers-page .offer-card .offers-card-action--skip { order:-1; flex:0 0 38%; background:var(--c-surface); color:var(--c-primary); }
+.offers-page .offer-card .offers-card-action[aria-pressed="true"] { background:var(--acc-green); border-color:var(--acc-green); color:var(--c-on-primary); }
+/* Mock B secondary button: surface fill with a primary outline (the router builds the bar, so scope it by the page next to it). */
+.view--has-actionbar:has(.offers-page[data-renter]) .actionbar .actionbar__btn--secondary { background:var(--c-surface); border:1px solid var(--c-primary); color:var(--c-primary); }
+/* The filter sheet sits at the bottom edge: the bar must not cover its buttons while it is open. */
+.view--has-actionbar:has(.offers-filter-sheet:not([hidden])) .actionbar { display:none; }
+.offer-compare__badge { position:absolute; left:10px; top:10px; z-index:1; padding:3px 10px; border-radius:var(--r-pill); background:var(--c-overlay); color:var(--c-text); font:var(--t-badge); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }

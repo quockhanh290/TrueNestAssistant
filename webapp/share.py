@@ -483,12 +483,74 @@ _IMG_FALLBACK = ('onerror="this.src=this.dataset.full;this.removeAttribute(\'dat
                  'this.onerror=function(){this.remove()}"')
 
 
+def _img(src, full, alt, w, h, lazy=True, priority=False):
+    """One <img>: always the thumbnail URL as src (the original only as the onerror fallback), with
+    width/height so the box is reserved before the photo arrives (mau B, 15/11/2026)."""
+    attrs = f'src="{_esc(src)}" data-full="{_esc(full)}" alt="{_esc(alt)}" width="{w}" height="{h}"'
+    if priority:
+        attrs += ' fetchpriority="high"'
+    elif lazy:
+        attrs += ' loading="lazy"'
+    return f'<img {attrs} {_IMG_FALLBACK}>'
+
+
+# Words only the B-look list page needs, in the five page languages (vi, en, ko, zh, ru).
+_LIST_TEXT = {
+    "days_left": ("còn {n} ngày", "{n} days left", "{n}일 남음", "还剩 {n} 天", "осталось дней: {n}"),
+    "more_homes": ("Thêm căn khác", "More homes", "다른 집", "更多房源", "Другие варианты"),
+}
+_LANG_INDEX = {"vi": 0, "en": 1, "ko": 2, "zh": 3, "ru": 4}
+
+
+def _lt(lang, key, **values):
+    return _LIST_TEXT[key][_LANG_INDEX.get(lang, 0)].format(**values)
+
+
+def _feature_card(f, lang="vi"):
+    """The first home of the list as one big card: photo, price, title, three spec tiles (mau B)."""
+    photos = f["photos"]
+    badge = f'<span class="hero__badge">{_status_chip(f, lang)}</span>'
+    if photos:
+        hero = (f'<a class="hero hero--card" href="#can-{f["n"]}" data-go="can-{f["n"]}">'
+                f'{_img(f["photo_thumbs"][0], photos[0], "", 480, 320, priority=True)}'
+                f'{badge}<span class="cnt hero__count">1/{len(photos)}</span></a>')
+    else:
+        hero = (f'<a class="hero hero--card" href="#can-{f["n"]}" data-go="can-{f["n"]}">'
+                f'<div class="gal-ph">{_ic("home")}</div>{badge}</a>')
+    if f["price_num"]:
+        price = (f'<span class="price" data-price>'
+                 f'{_esc(share_text.rent_cluster(f["price_num"], f["price_unit"], lang))}'
+                 f'<span class="price__per">{_esc(share_text.text(lang, "unit_month"))}</span></span>')
+    else:
+        price = f'<span class="noprice" data-price>{_esc(share_text.text(lang, "contact_price"))}</span>'
+    items = [("bed", share_text.text(lang, "bedrooms"), f["bedrooms"]),
+             ("bath", share_text.text(lang, "bathrooms"), f["bathrooms"]),
+             ("area", share_text.text(lang, "size"), f'{f["area"]} m²' if f["area"] else "")]
+    specs = "".join(f'<div class="spec">{_ic(icon)}<span class="spec__v">{_esc(value)}</span>'
+                    f'<span class="spec__l">{_esc(label)}</span></div>'
+                    for icon, label, value in items if value)
+    specs = f'<div class="spec-grid spec-grid--3" data-specs>{specs}</div>' if specs else ""
+    title = f["title"]
+    if f["area_label"] and f["area_label"] not in title:
+        title += f' · {f["area_label"]}'
+    notes = []
+    if f["available"]:
+        notes.append(f["available"])
+    if f["rented"]:
+        notes.append(share_text.text(lang, "rented_note"))
+    elif f.get("distinguishing_line"):
+        notes.append(f["distinguishing_line"])
+    note = f'<div class="feat-b__n" data-fnote>{_esc(" · ".join(notes))}</div>' if notes else ""
+    return (f'<article class="card-b feat-b" data-feature data-q="main">{hero}'
+            f'<div class="pstrip">{price}</div>'
+            f'<div class="feat-b__body"><div class="feat-b__t">{_esc(title)}</div>{note}{specs}</div></article>')
+
+
 def _compact_card(f, lang="vi"):
     """One chat-style list row: photo left, three text lines, price + status on the right."""
     photos = f["photos"]
     if photos:
-        thumb = (f'<img src="{_esc(f["photo_thumbs"][0])}" data-full="{_esc(photos[0])}"'
-                 f' alt="" loading="lazy" {_IMG_FALLBACK}>')
+        thumb = _img(f["photo_thumbs"][0], photos[0], "", 144, 144)
     else:
         thumb = _ic("home")
     meta_bits = []
@@ -738,11 +800,9 @@ def _gallery(f, total, lang="vi"):
     imgs = []
     for i, u in enumerate(photos, 1):
         first_only = i == 1 and total == 1
-        src = u if first_only else f["photo_thumbs"][i - 1]
-        lazy = "" if first_only else ' loading="lazy"'
         alt = share_text.text(lang, "image", i=i, title=f["title"])
-        imgs.append(f'<img src="{_esc(src)}" data-full="{_esc(u)}"'
-                    f' alt="{_esc(alt)}"{lazy} {_IMG_FALLBACK}>')
+        imgs.append(_img(f["photo_thumbs"][i - 1], u, alt, 480, 320,
+                         lazy=not first_only, priority=first_only))
     return (f'<div class="hero hero--card" data-gallery><div class="gal">{"".join(imgs)}</div>'
             f'<span class="cnt hero__count">1/{len(photos)}</span></div>')
 
@@ -781,7 +841,7 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
         map_block = (
             f'<section class="card-b card-pad map-block map-level-{_esc(public_map["level"])}" data-map-level="{_esc(public_map["level"])}"><div class="map-media">'
             f'<picture><source media="(prefers-color-scheme: dark)" srcset="{_esc(public_map["url_dark"])}">'
-            f'<img class="map" src="{_esc(public_map["url"])}" loading="lazy" '
+            f'<img class="map" src="{_esc(public_map["url"])}" width="600" height="300" alt="" loading="lazy" '
             'onerror="this.closest(\'.map-block\').remove()">'
             '</picture>'
             f'<b class="map-chip">{_esc(public_map["label"])}</b>'
@@ -822,7 +882,7 @@ def _detail(f, total, lang="vi", broker=("", "", ""), client_pronoun="bạn"):
 def _rented_card(f, broker, lang="vi"):
     """Single rented listing: a status card with how to reach the broker; no bar, no form."""
     photos = f["photos"]
-    img = (f'<img src="{_esc(f["photo_thumbs"][0])}" data-full="{_esc(photos[0])}" alt="" {_IMG_FALLBACK}>'
+    img = (_img(f["photo_thumbs"][0], photos[0], "", 480, 320, lazy=False)
            if photos else _ic("home"))
     return (f'<article class="card-b" data-card><div class="rented__img">{img}'
             f'<span class="hero__badge chip chip--rented" data-status="rented">'
@@ -844,9 +904,8 @@ def _compare_table(facts, lang="vi"):
         return f"<tr><th>{label}</th>{cells}</tr>"
 
     def compare_head(f):
-        image = (f'<img class="cmp-thumb" src="{_esc(f["photo_thumbs"][0])}" '
-                 f'data-full="{_esc(f["photos"][0])}" loading="lazy" alt="" '
-                 f'{_IMG_FALLBACK}>' if f["photos"] else "")
+        image = (_img(f["photo_thumbs"][0], f["photos"][0], "", 144, 144).replace(
+            "<img ", '<img class="cmp-thumb" ', 1) if f["photos"] else "")
         rented = (f'<span class="chip chip--rented" data-status="rented">'
                   f'{_esc(share_text.text(lang, "rented_status"))}</span>'
                   if f["rented"] else "")
@@ -1084,10 +1143,13 @@ def render_share_page(token, requested_lang=None, client_ip=None):
     n = len(facts)
     _add_distinguishing_lines(facts, lang)
     views = []
+    # Five small round chips (EN VI RU ZH KO, mau B); the native name stays as the accessible label.
     switches = "".join(
-        (f'<span class="lang" aria-current="true">{_esc(name)}</span>' if code == lang else
-         f'<a class="lang" href="/s/{_esc(token)}?lang={code}">{_esc(name)}</a>')
-        for code, name in NATIVE.items()
+        (f'<span class="lang" aria-current="true" title="{_esc(NATIVE[code])}">{code.upper()}</span>'
+         if code == lang else
+         f'<a class="lang" href="/s/{_esc(token)}?lang={code}" lang="{code}" '
+         f'aria-label="{_esc(NATIVE[code])}" title="{_esc(NATIVE[code])}">{code.upper()}</a>')
+        for code in ("en", "vi", "ru", "zh", "ko") if code in NATIVE
     )
     language_aria = ("Language" if lang == "vi"
                      else share_text.text(lang, "language_aria"))
@@ -1107,16 +1169,24 @@ def render_share_page(token, requested_lang=None, client_ip=None):
                          f'{_detail(facts[0], 1, lang, contact, pronoun)}</div>')
     else:
         selected = share_text.text(lang, "selected", n=n, client_pronoun=pronoun)
-        tap_detail = share_text.text(lang, "tap_detail")
         heading = (selected if default_title
                    else title)
-        sub = (tap_detail if default_title
-               else f"{selected} · {tap_detail}")
+        sub = "" if default_title else f'<p class="hd-b__sub">{_esc(selected)}</p>'
+        days = max(1, -(-int((page.get("expires_at") or 0) - time.time()) // 86400))
+        soon = (f'<span class="chip chip--soon" data-expires>{_ic("clock")}'
+                f'<span>{_esc(_lt(lang, "days_left", n=days))}</span></span>'
+                if page.get("expires_at") else "")
+        langnav = (f'<nav class="langsw" aria-label="{_esc(language_aria)}">{_ic("globe")}{switches}</nav>')
+        rest = facts[1:]
+        more = (f'<div class="sec"><h2 class="sec__h">{_esc(_lt(lang, "more_homes"))}'
+                f'<small>{len(rest)}</small></h2></div>'
+                f'<div class="card-b card-b--list list">{"".join(_compact_card(f, lang) for f in rest)}</div>'
+                if rest else "")
         views.append(
-            f'<div class="view" id="v-list">{top}<div class="rt-hd"><h1>{_esc(heading)}</h1>'
-            f'<p>{_esc(sub)}</p></div>'
+            f'<div class="view" id="v-list"><header class="hd-b"><div class="hd-b__row">{langnav}{soon}</div>'
+            f'<h1>{_esc(heading)}</h1>{sub}</header>'
             f'{_broker_card(contact, lang, "r_broker_picked")}'
-            f'<div class="card-b list">{"".join(_compact_card(f, lang) for f in facts)}</div>'
+            f'{_feature_card(facts[0], lang)}{more}'
             f'<button class="cmpbtn" type="button" data-go="so-sanh">{_ic("area")}'
             f' {_esc(share_text.compare_n(lang, n))}</button></div>')
         back = _esc(share_text.text(lang, "back"))
@@ -1144,6 +1214,26 @@ def render_share_page(token, requested_lang=None, client_ip=None):
     return _page(title, body, lang, client_pronoun=pronoun), 200
 
 
+# Page-only styles for the B look of the list (mau B s1-list); colours come from tokens only.
+PAGE_CSS = """[data-renter] .hd-b{padding:var(--s-4) var(--gutter) 0}
+[data-renter] .hd-b h1{font:var(--t-h1);margin:12px 0 0}
+[data-renter] .hd-b__sub{font:var(--t-quiet);color:var(--c-muted);margin-top:2px}
+[data-renter] .hd-b__row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:var(--s-2)}
+[data-renter] .langsw .ic{width:16px;height:16px;margin-right:2px}
+[data-renter] .langsw .lang{height:26px;min-width:30px;padding:0 7px;border-radius:var(--r-pill);font:var(--t-mono-sm);text-decoration:none}
+[data-renter] .langsw .lang[aria-current]{text-decoration:none}
+[data-renter] a.hero{display:block}
+[data-renter] .hero img{display:block;width:100%;height:100%;object-fit:cover}
+[data-renter] .feat-b .pstrip{margin:0 8px;border-radius:14px;background:var(--acc-blue-soft)}
+[data-renter] .langsw{flex-wrap:nowrap}
+[data-renter] .langsw .lang{flex:none;font-weight:600}
+[data-renter] .spec-grid--3{grid-template-columns:repeat(3,1fr)}
+[data-renter] .feat-b__t{font:var(--t-card);margin-bottom:10px}
+[data-renter] .feat-b__n{font:var(--t-meta);color:var(--c-muted);margin:-6px 0 10px}
+[data-renter] .sec{padding:var(--s-4) var(--gutter) 0}
+[data-renter] .sec .sec__h{margin-bottom:0}"""
+
+
 def _page(title, body, lang="vi", protected=(), client_pronoun="bạn"):
     return f"""<!DOCTYPE html><html lang="{lang}" data-renter><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1151,7 +1241,7 @@ def _page(title, body, lang="vi", protected=(), client_pronoun="bạn"):
 <script data-role="scheme">{SCHEME_JS}</script>
 <title>{_esc(title)} · TrueNest</title>
 <link rel="stylesheet" href="/static/v2/tokens.css">
-<link rel="stylesheet" href="/static/v2/renter.css"></head>
+<link rel="stylesheet" href="/static/v2/renter.css"><style>{PAGE_CSS}</style></head>
 <body>{body}<script>{PAGE_JS}</script></body></html>"""
 
 

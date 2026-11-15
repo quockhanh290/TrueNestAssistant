@@ -148,7 +148,8 @@ def test_p3_inline_save_error_text_is_centred_on_the_retry_button_without_an_orp
     p.open(rid)
     p.wait("[data-view='list']")
     p.tap("[data-select-home]", index=0)
-    p.tap(".actionbar[data-chrome] .actionbar__btn")
+    # MOCKB 15/11: the bar now holds Compare (secondary) first, so the save button is the main one.
+    p.tap(".actionbar[data-chrome] .actionbar__btn--main")
     p.wait("[data-offers-page] .offers-save-error")
     m = p.page.evaluate("""() => { const box = document.querySelector('.offers-save-error');
         const btn = box.querySelector('button'); const w = document.createTreeWalker(box, 4); const lines = [];

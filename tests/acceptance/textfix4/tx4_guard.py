@@ -105,6 +105,14 @@ def bad_removed_lines(root, ref, rel="renter/renter_text.py"):
                     match = cand
                     break
             if match is None:
+                # MOCKB 15/11: a pure insertion (new key added inside an existing physical line) loses no text: every
+                # word of the old line is still, in order, in one added line of the same hunk.
+                for cand in free:
+                    it = iter(cand.split())
+                    if all(w in it for w in old.split()):
+                        match = cand
+                        break
+            if match is None:
                 bad.append(old)
             else:
                 free.remove(match)
