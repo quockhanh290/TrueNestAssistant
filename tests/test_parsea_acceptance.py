@@ -43,8 +43,9 @@ TRAPS = _load("parsea_traps.json")["items"]
 CASES = _load("parsea_cases.json")["items"]
 DEV2 = _load("parsea_dev2.json")["items"]
 DEV3 = _load("parsea_dev3.json")["items"]
+DEV4 = _load("parsea_dev4.json")["items"]
 FROZEN = _load("parsea_frozen.json")
-TEXT = {x["id"]: x["text"] for x in HOLD + TRAPS + CASES + DEV2 + DEV3}
+TEXT = {x["id"]: x["text"] for x in HOLD + TRAPS + CASES + DEV2 + DEV3 + DEV4}
 
 BIG8 = ("balcony", "washing_machine", "elevator", "wifi", "parking", "cleaning", "pool", "kitchen")
 MIN_COVERAGE = 0.90
@@ -230,6 +231,20 @@ class TestA6c_Dev3(unittest.TestCase):
 
     def test_a6c_dev3_cases(self):
         for item in DEV3:
+            got = set(auto_of(item["id"]))
+            for code, present in item["expect"].items():
+                with self.subTest(post=item["id"], code=code):
+                    self.assertEqual(code in got, present, got)
+
+
+# ============================================================================================
+# A6d. Bộ phát triển 4: liệt kê công năng không phải bếp, chỗ đặt máy không phải sân thượng,
+#      "giặt sấy" là máy giặt + máy sấy, "gara" là bãi xe
+# ============================================================================================
+class TestA6d_Dev4(unittest.TestCase):
+
+    def test_a6d_dev4_cases(self):
+        for item in DEV4:
             got = set(auto_of(item["id"]))
             for code, present in item["expect"].items():
                 with self.subTest(post=item["id"], code=code):

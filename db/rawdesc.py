@@ -625,6 +625,8 @@ _NEARBY_OWN_SUBJECT = re.compile(r"(?<![a-z0-9])(?:many|lots|plenty|nhieu|amenit
 _FEE_BEFORE = re.compile(r"(?<![a-z0-9])(?:dien|phi|tien|chi phi|fees?|charges?|cost|costs|bill)\s+$")
 _LAYOUT_BEFORE = re.compile(r"(?:phong khach|living ?room|phong ngu|cong nang)\s*[,/&+|:-]*\s*(?:va\s+|and\s+)?$")
 _ROOM_COUNT = re.compile(r"cong nang|\d\s*(?:pn|phong ngu|bedrooms?|br|wc|baths?|bathrooms?|phong ve sinh)(?![a-z0-9])")
+_ROOM_LIST_AFTER = re.compile(r"^[^.!?\n]{0,40}?\d\s*(?:pn|phong ngu|bedrooms?|br|wc|baths?|bathrooms?|phong ve sinh)(?![a-z0-9])")
+_PLACE_ONLY_BEFORE = re.compile(r"(?:laundry|drying|dryer|washing|washer|giat|phoi|may say|may giat)\s+$|(?:dryers?|washers?|washing machines?|may say|may giat|laundry)\s+(?:[a-z]+\s+){0,3}(?:on|at|in|tren|o)\s+(?:the\s+)?$")
 _LAYOUT_NEXT = re.compile(r"^\s*(?:[,/&+|:.•\n-]+\s*)?(?:\d|full|noi that|fully)")
 # PARSEA2 rules (blind sample 2): the amenity word names a possible use of a space, or an item not a facility.
 _SPACE_FOR_BEFORE = re.compile(r"(?:space|area|room|corner|kgian|khu vuc|goc)\s+(?:[a-z]+\s+){0,6}(?:for|as|lam|de|dung lam|used (?:as|for))\s+(?:a\s+|an\s+|your\s+|the\s+)?$")
@@ -692,6 +694,8 @@ def _machine_hit_ok(folded, start, end, code):
     if code in ("gym", "pool", "parking", "elevator", "spa_sauna", "garden") and (
             _LIST_LABEL.search(line_before[-120:]) or _DIST_AFTER.match(after)):
         return False                                    # amenity list of the surroundings / "gym 200m"
+    if code == "rooftop_terrace" and _PLACE_ONLY_BEFORE.search(before[-60:]):
+        return False                                    # "laundry terrace" / "dryer on the rooftop": where the machine stands, not a terrace amenity
     if code == "rooftop_terrace" and (_ROOF_HOST.match(folded[end:end + 30]) or _VIEW_BEFORE.search(before[-14:])
                                       or re.match(r"^\s*(?:view|houses?)\b", after)):
         return False
@@ -713,7 +717,8 @@ def _machine_hit_ok(folded, start, end, code):
         return False                                    # "close to the beach and amenities with excellent security": the area
     if code == "elevator" and _FEE_BEFORE.search(before[-16:]):
         return False                                    # "điện thang máy" / "phí thang máy" is a fee line
-    if code == "kitchen" and _LAYOUT_BEFORE.search(before[-30:] if before.strip() else folded[max(0, start - 30):start])             and not _KITCHEN_OWN.match(after) and _ROOM_COUNT.search(folded[max(0, start - 80):start])             and _LAYOUT_NEXT.match(_KITCHEN_WEAK_ADJ.sub("", folded[end:end + 30], count=1)):
+    if code == "kitchen" and _LAYOUT_BEFORE.search(before[-30:] if before.strip() else folded[max(0, start - 30):start])             and not _KITCHEN_OWN.match(after) and ((_ROOM_COUNT.search(folded[max(0, start - 80):start])             and _LAYOUT_NEXT.match(_KITCHEN_WEAK_ADJ.sub("", folded[end:end + 30], count=1)))
+                 or _ROOM_LIST_AFTER.match(_KITCHEN_WEAK_ADJ.sub("", folded[end:end + 60], count=1))):
         return False                                    # "Phòng khách, bếp (hiện đại). Nội thất...": the room list, not a kitchen amenity
     if code == "dryer" and (re.search(r"hair\s+$", before) or re.match(r"^\s*toc\b", after)):
         return False
