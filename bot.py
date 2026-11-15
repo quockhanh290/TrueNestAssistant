@@ -21,6 +21,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto
 from telegram.error import BadRequest
 from telegram.ext import (
     Application,
+    ApplicationHandlerStop,
     CallbackQueryHandler,
     CommandHandler,
     ContextTypes,
@@ -1993,6 +1994,42 @@ async def on_error(update, ctx: ContextTypes.DEFAULT_TYPE):
         log.warning("error reply failed: %r", e)
 
 
+# BROKERFLOOD (Khanh 16/11): > 60 messages a minute from one broker -> the extras are dropped before any handler
+# runs, the broker is told once a minute, no violation is counted. One album (same media_group_id) counts once,
+# so forwarding albums is not cut. Same counter as the renter bot (core.flood_gate). Kevin/ADMIN are exempt.
+BROKER_FLOOD_LIMIT = 60
+from core.flood_gate import FloodCounter, FloodGate  # noqa: E402
+_broker_flood = FloodCounter(BROKER_FLOOD_LIMIT, lambda: vntime.now().timestamp(), album_as_one=True)  # ui-timer
+
+
+def _broker_flood_text(uid):
+    from db.brokers import broker_pronoun
+    pn = broker_pronoun(uid).capitalize()
+    return (f"{pn} gửi nhanh quá, em chưa nhận được các tin vừa rồi ạ. "
+            f"{pn} chờ 1 phút rồi gửi lại những tin đó giúp em nhé.")
+
+
+async def broker_flood_guard(update, context):
+    """Runs only for a message over the limit: tell the broker once a minute, then stop every other handler."""
+    uid = update.effective_user.id
+    if _broker_flood.notice_due(uid):
+        try:
+            await update.message.reply_text(_broker_flood_text(uid))
+        except Exception:
+            log.debug("flood notice failed", exc_info=True)
+    raise ApplicationHandlerStop
+
+
+def _flood_exempt(uid):
+    from db import gate
+    return gate.is_unlimited(uid)
+
+
+def install_flood_gate(app):
+    """Group -2: before group -1, whose TypeHandler matches every update (a group runs one handler only)."""
+    app.add_handler(FloodGate(_broker_flood, broker_flood_guard, exempt=_flood_exempt), group=-2)
+
+
 def _single_instance_lock():
     """Hold an exclusive localhost port for the process lifetime.
 
@@ -2077,6 +2114,7 @@ def main():
     from tgkit import tg_safe
     tg_safe.install()  # STALEQ: late button presses must not drop the action
     app = builder.build()
+    install_flood_gate(app)
     app.add_handler(TypeHandler(Update, record_last_seen), group=-1)
     app.add_handler(MessageHandler(filters.COMMAND,
                     feat_intake.disarm_web_photo_target_on_command), group=-1)

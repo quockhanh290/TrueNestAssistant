@@ -8,7 +8,7 @@ import os
 import secrets
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
-from telegram.ext import (Application, ApplicationHandlerStop, BaseHandler, CallbackQueryHandler,
+from telegram.ext import (Application, ApplicationHandlerStop, CallbackQueryHandler,
                           CommandHandler, MessageHandler, filters)
 
 from db import get_listing, renter, vntime
@@ -1055,29 +1055,14 @@ async def on_callback(update, context):
 # SECFIX15b M11 (Khanh 15/11): more than FLOOD_LIMIT messages a minute from one person -> the extras are dropped
 # before any handler runs, and the person is told once a minute, in their language.
 FLOOD_LIMIT = 20
-from core.rate_window import SlidingWindow  # noqa: E402
-_flood = SlidingWindow(FLOOD_LIMIT, 60)
-_flood_noticed = {}
-
-
-def _flood_over(update):
-    """Count one message of this person; True when it is over the limit (to be dropped)."""
-    message = getattr(update, "message", None)
-    user = getattr(update, "effective_user", None)
-    if message is None or user is None:
-        return False
-    return not _flood.hit(user.id, vntime.now().timestamp())  # ui-timer
+from core.flood_gate import FloodCounter, FloodGate  # noqa: E402
+# Module-level so the count survives build_application being called again; every message counts (M11).
+_flood = FloodCounter(FLOOD_LIMIT, lambda: vntime.now().timestamp())  # ui-timer
 
 
 async def flood_guard(update, context):
     """Runs only for a message over the limit: tell the person once a minute, then stop every other handler."""
-    user = update.effective_user
-    now = vntime.now().timestamp()  # ui-timer
-    if now - _flood_noticed.get(user.id, -1e18) >= 60:
-        _flood_noticed[user.id] = now
-        if len(_flood_noticed) > 20000:
-            for key in [k for k, t in _flood_noticed.items() if now - t >= 60]:
-                _flood_noticed.pop(key, None)
+    if _flood.notice_due(update.effective_user.id):
         try:
             await update.message.reply_text(text.get("too_fast", _lang(update)))
         except Exception:
@@ -1085,20 +1070,11 @@ async def flood_guard(update, context):
     raise ApplicationHandlerStop
 
 
-class _FloodGate(BaseHandler):
-    """Group -1 handler that matches ONLY a message over the limit, so a normal message still reaches the
-    handler that matches it first (CB3 contact order unchanged)."""
-
-    def __init__(self):
-        super().__init__(flood_guard)
-
-    def check_update(self, update):
-        return _flood_over(update)
-
-
 def build_application(token):
     app = Application.builder().token(token).build()
-    app.add_handler(_FloodGate(), group=-1)
+    # Group -1 gate matches ONLY a message over the limit, so a normal message still reaches the handler that
+    # matches it first (CB3 contact order unchanged).
+    app.add_handler(FloodGate(_flood, flood_guard), group=-1)
     app.add_handler(CommandHandler("start", on_start))
     app.add_handler(CommandHandler("my", on_my))
     app.add_handler(CommandHandler("cancel", on_cancel))
