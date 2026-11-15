@@ -69,7 +69,8 @@ Bẫy PowerShell 5.1 đã dính khi viết lệnh này (sửa script thì giữ)
 3. Lấy mã nguồn vào `/opt/truenest/app` (git checkout, remote `origin`).
 4. `systemctl enable truenest-web@prod truenest-bot@prod` (thêm `truenest-renter@prod` khi có token). `deploy.sh` chỉ động tới unit đang chạy hoặc đã enable.
 5. `sudo -u truenest /opt/truenest/bin/deploy.sh main prod` (thử staging trước: `... main staging`).
-6. Caddy chỉ khi có tên miền: xem `Caddyfile.example` (prod → 18080, staging → 18081).
+6. Caddy chỉ khi có tên miền: xem `Caddyfile.example` (prod → 18080, staging → 18081). Trước khi bật: so dải IP Cloudflare trong tệp với cloudflare.com/ips và chạy `caddy validate`.
+7. Soát bảo mật 15/11: `WEBAPP_DEV` trong env phải là 0 hoặc bỏ trống (`deploy.sh` từ chối deploy nếu khác); `ADMIN_TELEGRAM_ID` phải điền; `UNLIMITED_TELEGRAM_IDS` chỉ có Kevin; `WEBAPP_TRUSTED_PROXIES=127.0.0.1` (chỉ tin `CF-Connecting-IP` khi yêu cầu đến từ Caddy trên cùng máy).
 
 ## Việc Khanh phải cung cấp
 - Tên miền (cho `WEBAPP_URL` và Caddy) và email ACME.

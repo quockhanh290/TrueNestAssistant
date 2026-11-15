@@ -35,6 +35,14 @@ step() { printf '\n==> [%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 fail() { echo "LOI: $*" >&2; exit 1; }
 
 [ -f "$ENVFILE" ] || fail "thieu $ENVFILE"
+# Soat bao mat 15/11 M8: WEBAPP_DEV khac 0 cho ?demo=1 bo qua dang nhap -> khong bao gio deploy.
+# Chi doc gia tri dong WEBAPP_DEV cuoi cung, khong in ra.
+DEVV="$(grep -E '^[[:space:]]*(export[[:space:]]+)?WEBAPP_DEV[[:space:]]*=' "$ENVFILE" | tail -n 1 | cut -d= -f2- | tr -d " \"'\r\t" || true)"
+case "$DEVV" in
+  ""|0) ;;
+  *) fail "$ENVFILE bat WEBAPP_DEV (phai la 0 hoac bo trong): tu choi deploy" ;;
+esac
+unset DEVV
 [ -d "$APP/.git" ] || fail "$APP khong phai git checkout"
 mkdir -p "$REL" "$CUR"
 
