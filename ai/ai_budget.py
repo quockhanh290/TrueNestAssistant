@@ -191,12 +191,13 @@ def _setting(key, default):
 
 
 def _is_new_broker(conn, tid):
-    """SECFIX15c (Khanh 15/11): a broker with no saved listing yet (every listing a draft) draws from the small
-    shared new-broker pool. Same rule as deals.count_listings_created: saved = status other than 'draft'."""
+    """SECFIX15c (Khanh 15/11): a broker with no COMPLETE listing yet draws from the small shared new-broker pool.
+    Complete = passed the required-field check once (any status past 'draft' / 'pending_info'); a post still
+    missing fields does not count, or one rental-looking junk post would lift the cap to 100."""
     if not isinstance(tid, int) or isinstance(tid, bool) or tid <= 0:
         return False
-    row = conn.execute("SELECT 1 FROM tg_listings WHERE broker_id=? AND status != 'draft' LIMIT 1",
-                       (tid,)).fetchone()
+    row = conn.execute("SELECT 1 FROM tg_listings WHERE broker_id=? AND status NOT IN ('draft', 'pending_info')"
+                       " LIMIT 1", (tid,)).fetchone()
     return row is None
 
 

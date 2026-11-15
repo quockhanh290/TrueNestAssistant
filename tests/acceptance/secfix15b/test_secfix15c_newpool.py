@@ -37,6 +37,14 @@ def test_drafts_only_still_count_as_new(bud):
     assert bud.mod.reserve("listing_ai", actor=(OTHER, "broker")) is None
 
 
+def test_listing_still_missing_fields_still_counts_as_new(bud):
+    # Khanh 15/11: chi can DU THONG TIN moi ra khoi tui nguoi moi; bai thieu truong (pending_info) chua tinh,
+    # neu khong ke pha chi can gui mot bai trong giong tin cho thue la len 100 luot.
+    bud.w.listing(broker=OTHER, status="pending_info")
+    bud.fill(OTHER, "broker", NEW_CAP)
+    assert bud.mod.reserve("listing_ai", actor=(OTHER, "broker")) is None
+
+
 def test_broker_with_a_saved_listing_keeps_100(bud):
     bud.w.listing(broker=OTHER)                       # status submitted
     bud.fill(OTHER, "broker", 100)
