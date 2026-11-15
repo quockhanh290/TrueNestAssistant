@@ -524,6 +524,24 @@ def offer_stats(row, now, after=None):
 
     ``after`` (OFFERNEW2, bot only): homes joined before it are not new; the default keeps the web result."""
     brokers, _lang = _broker_rows(row, now)
+    return _stats_of(row, brokers, after)
+
+
+def hub_offers(row, now, photo_token=None):
+    """HUBPERF 15/11: what the renter hub needs from the offers, from ONE _broker_rows build.
+
+    Returns (offer_stats(row, now), live homes of offers_page(row, now, photo_token) in page order, each the public
+    home dict without the page-only fields). Same rules as those two: visible = broker not banned, shown copy only
+    (hidden_copy), live = not gone and not skipped (unit_skipped); _home_order is unique per home, so the order does not
+    depend on the broker sort of offers_page."""
+    brokers, _lang = _broker_rows(row, now, photo_token)
+    stats = _stats_of(row, brokers)
+    homes = sorted([home for broker in brokers if not broker["banned"]
+                    for home in broker["homes"] if not home["hidden_copy"]], key=_home_order)
+    return stats, [home["public"] for home in homes if not home["gone"] and not home["unit_skipped"]]
+
+
+def _stats_of(row, brokers, after=None):
     with closing(connect()) as conn:
         seen = conn.execute("SELECT seen_at FROM renter_page_seen WHERE request_id=? AND page='offers'",
                             (row["id"],)).fetchone()
