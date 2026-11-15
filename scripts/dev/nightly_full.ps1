@@ -9,7 +9,7 @@ param(
     [string]$Repo = 'D:\TrueNest\TrueNestAssistant',      # chi dung de fetch + git worktree add; khong doi working tree cua no
     [string]$Worktree = 'D:\TrueNest\nightly-tests',
     [string]$ResultsDir = 'D:\TrueNest\nightly-results',
-    [string]$TestPath = 'tests',
+    [string[]]$TestPath = @('tests'),
     [int]$Workers = 3,
     [int]$TimeoutMinutes = 480,
     [int]$Keep = 14,
@@ -42,7 +42,7 @@ Say "HEAD = $head"
 # sap (KeyError WorkerController gwN) va ca lan chay dung. --dist load thay worker duoc (+ --max-worker-restart).
 # uirow (8 Chromium trong mot worker) chay rieng mot pha, khong qua xdist.
 $phases = @()
-if ($TestPath -eq 'tests') {
+if (($TestPath -join ',') -eq 'tests') {
     $phases += ,@('uirow', @('tests/acceptance/uirow'), 0)
     $phases += ,@('main', @('tests', '--ignore=tests/acceptance/uirow'), $Workers)
 } else {
@@ -91,7 +91,7 @@ $sumText = @(& python @sumArgs 2>&1 | ForEach-Object { "$_" })
 $sumExit = $LASTEXITCODE
 if ($sumExit -ne 0 -and -not ($sumText -match 'CHAY HONG')) { $sumText = @("** CHAY HONG ** bo tom tat loi (ma $sumExit)") + $sumText; $sumExit = 4 }
 $res = @()
-$res += "TrueNest test ban dem $stamp  (commit $head, $Workers luong, $TestPath)"
+$res += "TrueNest test ban dem $stamp  (commit $head, $Workers luong, $($TestPath -join ' '))"
 $res += ("Tong thoi gian: {0:N1} phut ({1:N2} gio); ma thoat pytest: {2}{3}" -f $elapsed.TotalMinutes, $elapsed.TotalHours, $exit, $(if ($timedOut) { '  ** QUA HAN **' } else { '' }))
 if ($timedOut) { $res += "** CHAY HONG ** qua han, ket qua khong day du" }
 $res += $sumText
