@@ -164,7 +164,7 @@ VI_KEEP = {   # measured on main a7eb968 (vi page, same seed); SLANG must not ch
               "Nền tảng thuê nhà tin cậy tại Đà Nẵng", "Họ tên của bạn *"],
     "types": ["Nhà phố", "Phòng trọ", "Villa", "Giá nhà nước", "20 triệu", "3 triệu", "So sánh 3 căn",
               "Hải Châu, Đà Nẵng", "1 PN · 70 m² · Hải Châu · Trống ngay"],
-    "client": ["Căn cho Lan", "2 căn chọn riêng cho bạn · Chạm một căn để xem chi tiết"],
+    "client": ["Căn cho Lan", "2 căn chọn riêng cho bạn"],   # MOCKB 15/11: mau B bo dong phu "Chạm một căn để xem chi tiết"; "2 căn chọn riêng cho bạn" giữ
     "rented": ["Đã cho thuê", "Đã cho thuê — Môi giới có thể giới thiệu căn khác phù hợp cho bạn."],
 }
 

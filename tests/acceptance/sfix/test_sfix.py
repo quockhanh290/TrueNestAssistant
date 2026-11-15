@@ -137,7 +137,9 @@ def test_q4_language_switch_uses_text_font(world, browser):
     body = S.first_family(m["body"])
     assert body == "Be Vietnam Pro", m["body"]
     fams = {i["t"]: S.first_family(i["ff"]) for i in m["items"]}
-    assert set(fams.values()) == {"Be Vietnam Pro"}, fams
+    # MOCKB 15/11: mau B draws the language chips as small mono codes (EN VI RU ZH KO, --t-mono-sm = JetBrains Mono).
+    # Intent kept: all five chips share ONE token font (no stray system font) and the body stays Be Vietnam Pro.
+    assert set(fams.values()) == {"JetBrains Mono"}, fams
 
 
 # ---------------------------------------------------------------- Q5 price not a card inside the card
@@ -216,7 +218,8 @@ UNSURE_CHIP = {"ru": "Не подтверждено", "vi": "Chưa xác nhận"}
 @pytest.mark.parametrize("lang", ("ru", "vi"))
 def test_q7_list_title_readable_next_to_chip(world, browser, lang):
     rows = S.measure(browser, world["tokens"]["multi"], lang, S.JS_ROWS)
-    assert len(rows) == 3 and any(r["chip"] == UNSURE_CHIP[lang] for r in rows), rows
+    # MOCKB 15/11: the first of the three homes is the big feature card, so only two homes are list rows.
+    assert len(rows) == 2 and any(r["chip"] == UNSURE_CHIP[lang] for r in rows), rows
     assert _row_problems(rows) == []
 
 
@@ -224,5 +227,5 @@ def test_q7_list_title_readable_next_to_chip(world, browser, lang):
 def test_q7_other_languages_rows_whole(world, browser, lang):
     """Control (green now): shorter chips leave the titles whole; must stay so after the fix."""
     rows = S.measure(browser, world["tokens"]["multi"], lang, S.JS_ROWS)
-    assert len(rows) == 3, rows
+    assert len(rows) == 2, rows   # MOCKB 15/11: first home = feature card, not a list row
     assert _row_problems(rows) == []

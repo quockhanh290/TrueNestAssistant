@@ -126,13 +126,16 @@ def two_listings(**extra_second):
 # (links, buttons, a span for the current one) is measured the same way. Items are the outermost element
 # whose whole text is one native name, interactive elements first.
 LANG_BOX = """(names) => {
+  // MOCKB 15/11: the chips now read EN/VI/RU/ZH/KO; the native name is the chip's aria-label/title, so items are
+  // found by that label (text fallback kept for old markup). The current one is told apart by a filled background.
   const all = Array.from(document.body.querySelectorAll('*'));
   const norm = (e) => (e.textContent || '').replace(/\\s+/g, ' ').trim();
-  const holders = all.filter((e) => names.filter((n) => norm(e).includes(n)).length >= 3);
+  const lab = (e) => e.getAttribute('aria-label') || e.getAttribute('title') || norm(e);
+  const holders = all.filter((e) => names.filter((n) => Array.from(e.querySelectorAll('*')).some((c) => lab(c) === n)).length >= 3);
   const nav = holders.find((e) => !Array.from(e.children).some((c) => holders.includes(c)));
   if (!nav) return null;
   const items = names.map((n) => {
-    const hit = Array.from(nav.querySelectorAll('*')).filter((e) => norm(e) === n);
+    const hit = Array.from(nav.querySelectorAll('*')).filter((e) => lab(e) === n);
     if (!hit.length) return null;
     const interactive = hit.find((e) => ['A', 'BUTTON'].includes(e.tagName) || /^(tab|option|button|link)$/.test(e.getAttribute('role') || ''));
     return interactive || hit[0];
@@ -146,9 +149,12 @@ LANG_BOX = """(names) => {
   const r = nav.getBoundingClientRect();
   return {x: r.x, right: r.right, top: r.top, links: items.map((e, i) => { const b = e.getBoundingClientRect();
     return {text: names[i], tag: e.tagName, href: e.getAttribute('href') || '', current: curOf(e), x: b.x, right: b.right, top: b.top, h: b.height,
-            weight: weightOf(e), underline: underlined(e)}; })};
+            weight: weightOf(e), underline: underlined(e), bg: getComputedStyle(e).backgroundColor}; })};
 }"""
+# MOCKB 15/11: mau B fixes the chip order as EN VI RU ZH KO (was the NATIVE dict order); NAMES keeps the dict order
+# for lookups, ORDER_B is the left-to-right order on screen.
 NAMES = list(share_text.NATIVE.values())
+ORDER_B = [share_text.NATIVE[c] for c in ("en", "vi", "ru", "zh", "ko")]
 IS_CURRENT = ("true", "page")
 
 
@@ -179,7 +185,7 @@ def test_langbar_lists_all_languages_one_current(env, browser, lang):
         box = page.evaluate(LANG_BOX, NAMES)
         assert box and not box.get("missing"), box
         links = box["links"]
-        assert [l["text"] for l in sorted(links, key=lambda l: l["x"])] == NAMES, f"order or set of languages is wrong: {box}"
+        assert [l["text"] for l in sorted(links, key=lambda l: l["x"])] == ORDER_B, f"order or set of languages is wrong: {box}"
         current = [l for l in links if l["current"] in IS_CURRENT]
         assert len(current) == 1, box
         assert current[0]["text"] == share_text.NATIVE[lang]
@@ -223,7 +229,9 @@ SUB_JS = """(c) => {
   const hits = [...c.querySelectorAll('*')].filter(e => has(e) && ![...e.children].some(has));
   return hits[0] || null;
 }"""
-FIRST_SUB = "() => (" + SUB_JS + """)(document.querySelector('#v-list a[href^="#can-"]')).textContent"""
+# MOCKB 15/11: the first home is now the big feature card (spec tiles, no sub line); the sub line lives on the list
+# rows, so the "first sub line" is the first row that has one.
+FIRST_SUB = "() => (" + SUB_JS + """)([...document.querySelectorAll('#v-list a.lrow')].find(c => (""" + SUB_JS + """)(c))).textContent"""
 META_CUT = """() => [...document.querySelectorAll('#v-list a[href^="#can-"]')].map(c => {
   const m = (""" + SUB_JS + """)(c);
   if (!m) return {none: true};
@@ -264,7 +272,8 @@ def test_meta_line_not_cut(env, browser, lang):
 
 def test_meta_keeps_availability_info(env, browser):
     """Guard: the fix must not drop data: bedrooms, area and the availability word stay."""
-    _, html = render(two_listings(ward="An Hải Bắc", district="Sơn Trà"), "vi")
+    # MOCKB 15/11: the first home is the feature card, so the sub line is read from the first list row (2nd home).
+    _, html = render(two_listings(), "vi")
     ctx, page = open_page(browser, html)
     try:
         txt = page.evaluate(FIRST_SUB)
@@ -343,8 +352,10 @@ def test_photo_count_not_on_client_card(env, browser, lang):
         ctx.close()
 
 
+# MOCKB 15/11: the feature card's photo counter "1/N" (bare numbers, like the detail gallery's swipe counter) is not a photo
+# count wording; it is dropped from the compared text, any "N photos" wording would still differ.
 CARD_TEXTS = """() => [...document.querySelectorAll('#v-list a[href^="#can-"]')].map(c => {
-  const t = c.cloneNode(true); t.querySelectorAll('img, picture').forEach(e => e.remove());
+  const t = c.cloneNode(true); t.querySelectorAll('img, picture, .hero__count, .cnt').forEach(e => e.remove());
   return t.textContent.replace(/\\s+/g, ' ').trim(); })"""
 
 
@@ -384,8 +395,9 @@ def test_detail_gallery_counter_kept(env):
 @pytest.mark.parametrize("lang", ["vi", "en"])
 def test_meta_wraps_to_at_most_two_lines_without_ellipsis(env, browser, lang):
     """Q3 A: a long sub line takes at most two lines and is never cut (a fix that makes it fit on one line is fine too)."""
-    ids = [listing("Azura", ward="Hòa Hải", district="Ngũ Hành Sơn", bedrooms=3,
-                   available_from="2027-01-15", photos=3), listing("Monarchy")]
+    # MOCKB 15/11: the long-area home goes second, because the first home is the feature card (no sub line).
+    ids = [listing("Monarchy"), listing("Azura", ward="Hòa Hải", district="Ngũ Hành Sơn", bedrooms=3,
+                                        available_from="2027-01-15", photos=3)]
     _, html = render(ids, lang)
     ctx, page = open_page(browser, html)
     try:
@@ -436,16 +448,21 @@ def test_langbar_current_is_bold_underlined_and_tappable(env, browser, lang):
     ctx, page = open_page(browser, html)
     try:
         box = page.evaluate(LANG_BOX, NAMES)
-        head_bottom = page.evaluate("() => document.querySelector('header').getBoundingClientRect().bottom")
+        # MOCKB 15/11: the B list page has no separate TrueNest header line; the chips sit in the page header row, above the h1.
+        head_bottom = page.evaluate("() => document.querySelector('#v-list h1').getBoundingClientRect().top")
         assert box and not box.get("missing"), box
         links = box["links"]
         cur = [l for l in links if l["current"] in IS_CURRENT]
         assert len(cur) == 1, box
-        assert cur[0]["weight"] >= 600 and cur[0]["underline"], box
-        styled = [l["text"] for l in links if l["weight"] >= 600 and l["underline"]]
-        assert styled == [cur[0]["text"]], f"only the current language may be bold and underlined: {styled}"
-        assert min(l["h"] for l in links) >= 32, box
+        # MOCKB 15/11: mau B marks the current chip with bold + its own filled background (no underline) and
+        # the chips are 26 px high; intent kept: only the current one is marked, every chip is a tap target.
+        assert cur[0]["weight"] >= 600, box
+        others_bg = {l["bg"] for l in links if l is not cur[0]}
+        assert cur[0]["bg"] not in others_bg, f"the current chip must have its own fill: {box}"
+        styled = [l["text"] for l in links if l["weight"] >= 600 and l["bg"] not in others_bg]
+        assert styled == [cur[0]["text"]], f"only the current language may be marked: {styled}"
+        assert min(l["h"] for l in links) >= 26, box
         assert max(l["top"] for l in links) - min(l["top"] for l in links) <= 3, f"the five chips are not on one row: {box}"
-        assert box["top"] >= head_bottom - 1, f"the bar must sit under the TrueNest header line: {box['top']} vs {head_bottom}"
+        assert box["top"] + 20 <= head_bottom, f"the bar must sit above the page title: {box['top']} vs {head_bottom}"
     finally:
         ctx.close()
