@@ -57,7 +57,8 @@ Invoke-Vps ("cd /opt/truenest/app && a=`$(sudo -u truenest git show ${full}:depl
 $check = Join-Path $PSScriptRoot "staging_check.sh"
 function Invoke-Check([string]$mode) {
     # Out-Host: in ra man hinh, KHONG lan vao gia tri tra ve (PowerShell tra ve moi dong output cua ham)
-    Get-Content -Raw $check | & ssh.exe -i $Key -o BatchMode=yes $Vps "tr -d '\r' | bash -s $mode" | Out-Host
+    # PowerShell 5.1 chen BOM UTF-8 khi day chu sang ssh -> dong #!/bin/bash bi chay nhu lenh; bo BOM phia VPS.
+    Get-Content -Raw $check | & ssh.exe -i $Key -o BatchMode=yes $Vps "tr -d '\r' | sed '1s/^\xef\xbb\xbf//' | bash -s $mode" | Out-Host
     return $LASTEXITCODE
 }
 if ((Invoke-Check mark) -ne 0) { throw "khong ghi duoc moc log truoc deploy" }
