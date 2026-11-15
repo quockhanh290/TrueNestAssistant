@@ -106,7 +106,7 @@ def test_form_button_shows_draft_then_use_fills_box_then_save_confirms(site):
         page.locator("[data-post-description]").click()
         draft = page.locator("[data-desc-draft]")
         draft.wait_for(timeout=10000)
-        assert GOOD[0] in draft.inner_text()
+        pw.expect(draft).to_contain_text(GOOD[0], timeout=10000)   # the block first shows "Đang soạn mô tả…", then the draft
         assert box.input_value() == "", "the draft does not go into the box before Dùng"
         page.locator("[data-desc-use]").click()
         page.wait_for_function(

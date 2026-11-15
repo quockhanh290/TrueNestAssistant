@@ -56,6 +56,9 @@
 - Unit prod vẫn disabled/inactive. KHÔNG bật khi bot Windows còn chạy: cùng token = hai máy giành tin (Telegram chỉ giao một nơi).
 - Còn thiếu cho prod: tên miền + Caddy (`WEBAPP_URL` đang trống), khoá S3 riêng cho sao lưu (`r2.env`, khác token ảnh) + `backup.key`, giờ chuyển.
 
+## 15/11 15:42 — sửa M10 (review bảo mật), Khanh duyệt
+- `/usr/local/sbin/truenest-disk-guard` cài lại (root:root 755, sha256 3d93ec65f333 khớp repo): báo cáo ghi `/var/log/truenest-disk-report.txt` (root:root 644) thay vì `/var/lib/truenest/ops` (thư mục truenest sở hữu, nguy cơ symlink). Xoá tệp báo cáo cũ. Chạy thử: 1.043 MB, đĩa trống 65 GB, trong ngưỡng.
+
 ## Lưu ý
 - Tunnel quick không tự sống lại; URL đổi mỗi lần chạy lại → phải sửa `WEBAPP_URL` rồi restart bot. Thay bằng Caddy + tên miền khi Khanh có tên miền.
 - Chưa thử trên Telegram máy thật.

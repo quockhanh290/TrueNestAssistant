@@ -12,7 +12,9 @@ TMP_HOURS=24        # tep/thu muc cua user truenest trong /tmp cu hon so gio nay
 WARN_SCRATCH_MB=2048
 WARN_TRUENEST_MB=6144
 WARN_FREE_GB=15
-REPORT=/var/lib/truenest/ops/disk-report.txt
+# Thu muc chi root ghi duoc (M10 review bao mat 15/11): khong ghi vao thu muc truenest so huu,
+# vi truenest co the dat symlink san de root ghi de tep he thong.
+REPORT=/var/log/truenest-disk-report.txt
 
 mb() { du -sm "$@" 2>/dev/null | awk '{s+=$1} END{print s+0}'; }
 
@@ -51,7 +53,7 @@ report() {
       "TONG TrueNest" "$((total + tmpt))" \
       "o dia con trong (GB)" "$free"
     if [ -n "$warn" ]; then echo "    CANH BAO:$warn -> chay: sudo /usr/local/sbin/truenest-disk-guard clean"; else echo "    trong nguong"; fi
-  } | tee "$REPORT"
+  } | if [ -w "$(dirname "$REPORT")" ]; then tee "$REPORT"; else cat; fi
   [ -z "$warn" ]
 }
 

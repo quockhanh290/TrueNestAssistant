@@ -1082,7 +1082,13 @@ class Handler(BaseHTTPRequestHandler):
         elif ext == ".html":
             headers = {"Cache-Control": "no-cache"}
         with open(full, "rb") as f:
-            return self._send(200, f.read(), MIME.get(ext, "application/octet-stream"), headers)
+            data = f.read()
+        if ext in (".js", ".css", ".html") and len(data) > 1024 and                 "gzip" in self.headers.get("Accept-Encoding", "").lower():
+            data = _gzip_cached(full, data)
+            headers = dict(headers or {})
+            headers["Content-Encoding"] = "gzip"
+            headers["Vary"] = "Accept-Encoding"
+        return self._send(200, data, MIME.get(ext, "application/octet-stream"), headers)
 
     def _media(self, name):
         """Serve a generated local photo without allowing path traversal."""
@@ -1108,6 +1114,25 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         logging.getLogger("webapp.access").warning(
             "%s - %s", self.address_string(), fmt % args)
+
+
+_GZ_CACHE = {}
+
+
+def _gzip_cached(path, data):
+    """Nen gzip tep tinh; nho theo (duong dan, mtime, kich thuoc) de khong nen lai moi request."""
+    import gzip
+    try:
+        st = os.stat(path)
+        key = (path, st.st_mtime_ns, st.st_size)
+    except OSError:
+        return gzip.compress(data, 6)
+    hit = _GZ_CACHE.get(path)
+    if hit and hit[0] == key:
+        return hit[1]
+    out = gzip.compress(data, 6)
+    _GZ_CACHE[path] = (key, out)
+    return out
 
 
 class Server(ThreadingHTTPServer):

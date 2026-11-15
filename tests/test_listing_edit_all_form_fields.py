@@ -72,9 +72,32 @@ def _put(owner, listing_id, fields):
     return web_call("PUT", f"/api/listing/{listing_id}", {"fields": fields}, owner)
 
 
+_PKG_DIRS = ("core", "tgkit", "ai", "geo", "media", "intake", "moderation", "listings",
+             "broker_clients", "reminders", "account", "renter")
+
+
 def _main_source(path):
-    return subprocess.check_output(
-        ["git", "show", "ce44d60:" + path], cwd=ROOT, text=True, encoding="utf-8")
+    """ce44d60 predates the package layout: topic-folder files lived at the repo root and imported each other flat
+    (import config, import write_core, from utils import ...). Read the old path and rewrite only those import
+    lines to the package layout; the code under comparison is unchanged."""
+    head, _, tail = path.partition("/")
+    old_path = tail if head in _PKG_DIRS else path
+    raw = subprocess.check_output(["git", "show", "ce44d60:" + old_path], cwd=ROOT, text=True, encoding="utf-8")
+    home = {}
+    for pkg in _PKG_DIRS:
+        for f in (ROOT / pkg).glob("*.py"):
+            if f.stem != "__init__" and not (ROOT / (f.stem + ".py")).exists():
+                home.setdefault(f.stem, pkg)
+
+    def fix(m):
+        indent, kind, mod, rest = m.groups()
+        if mod not in home or (kind == "import" and "," in rest):
+            return m.group(0)
+        if kind == "import":   # import X [as Y]  ->  from pkg import X [as Y]
+            return "%sfrom %s import %s%s" % (indent, home[mod], mod, rest)
+        return "%sfrom %s.%s%s" % (indent, home[mod], mod, rest)   # from X import ...  ->  from pkg.X import ...
+
+    return re.sub(r"(?m)^([ 	]*)(import|from)[ 	]+(\w+)(?![\w.])(.*)$", fix, raw)
 
 
 @contextmanager
