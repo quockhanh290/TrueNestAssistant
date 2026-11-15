@@ -93,7 +93,7 @@ Unit web/bot/bot khách (`truenest-{web,bot,renter}@.service`) có `Inaccessible
 Bot điều hành, `deploy.sh`, `opsctl`, sao lưu/khôi phục vẫn đọc được (cần cho việc của chúng) — đó là phần còn lại của rủi ro M9, chỉ admin dùng.
 Cài: `install.sh` (chép unit + `daemon-reload`) rồi restart 3 dịch vụ mỗi môi trường. Kiểm trên VPS sau khi cài:
 - `systemctl show truenest-web@staging -p InaccessiblePaths` có `/etc/truenest`;
-- `sudo -u truenest systemd-run --wait -p InaccessiblePaths=/etc/truenest cat /etc/truenest/r2.env` báo lỗi quyền là đúng; cách thẳng hơn: `nsenter -t $(systemctl show -p MainPID --value truenest-web@staging) -m ls /etc/truenest /var/lib/truenest` → không thấy tệp, chỉ thấy `staging`;
+- (root) `nsenter -t $(systemctl show -p MainPID --value truenest-web@staging) -m ls /etc/truenest /var/lib/truenest` → không thấy tệp, chỉ thấy `staging`;
 - `/api/health` của cả hai môi trường vẫn 200, bot trả lời tin nhắn.
 
 ## Sao lưu R2 (quyết định 12/11: mỗi đêm, giữ 30 bản, thử khôi phục mỗi tháng)
