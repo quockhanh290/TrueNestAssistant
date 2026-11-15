@@ -33,6 +33,26 @@ from cb3_harness import (BROKER_TOKEN, CONTACT, LANGS, L, M, MAIN, N1, NAMES, PH
                          page_of, phone, pick_homes, post_shortlist, post_times, prod, rw, slot_states, stage, view,
                          vn_ts)
 
+@pytest.fixture(autouse=True)
+def fast_disk(monkeypatch):
+    """Each test here opens hundreds of short SQLite connections and commits with an fsync; on this disk that is
+    ~40% of the 5 s a test costs (180 tests, 16 min under load). The tests check what the bot sends and stores,
+    not durability, so each one runs inside the product's own connection pool (db.core.reuse_connections, as the
+    bot does) and with synchronous=OFF on the few connections the pool opens. Product code and assertions are
+    untouched."""
+    import sqlite3
+    from db import core
+    real = sqlite3.connect
+
+    def connect(*a, **k):
+        conn = real(*a, **k)
+        conn.execute("PRAGMA synchronous=OFF")
+        return conn
+    monkeypatch.setattr(sqlite3, "connect", connect)
+    with core.reuse_connections():
+        yield
+
+
 MARK = "§"
 FAR = (vn_ts(3, 9), vn_ts(3, 14))
 KEYS = {"proposals": "notice_proposals", "round_full": "notice_round_full", "no_offer": "notice_no_offer", "nudge": "notice_nudge",
