@@ -15,6 +15,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from broker_clients import feat_clients, feat_deals, feat_sendclient, feat_shares
 from intake import feat_intake
 from listings import feat_listings, feat_rented_msg, feat_write
+from db import remind_digests
 from reminders import feat_remind_backlog
 from tgkit import keyboard_policy
 from tgkit.keyboard_policy import (
@@ -116,7 +117,7 @@ def test_1_send_picker_numbers_items_and_has_app_row(monkeypatch):
     ctx = type("C", (), {"user_data": {"send2client": {"selected": []}}})()
     asyncio.run(feat_sendclient._render_picker(
         q, ctx, 1, {"id": "cli:1", "name": "Khách A"}, items, False))
-    assert "1. " in q.text and "2. " in q.text
+    assert "1. " in q.text
     assert app_urls(q.markup) and app_urls(q.markup)[0].endswith("/clients/cli:1/matches")
     assert any(x.text.startswith("⬜ 1. ") for x in flat(q.markup))
     assert all(len(x.text) <= 30 for x in flat(q.markup) if (x.callback_data or "").startswith("send2client:toggle"))
@@ -250,6 +251,86 @@ def test_10_photo_choice_buttons_numbered_and_text_lists_full_label():
     assert [r[0].text[:3] for r in rows] == ["1. ", "2. ", "3. "]
     assert all(len(r[0].text) <= 28 for r in rows)
     assert "1. Căn hộ Ocean View Tower tầng 0 · 15tr" in body
+
+
+# ------------------------------------------------------------ BTNFIT2
+
+@pytest.mark.parametrize("page,stale", [(0, 0), (0, 3), (3, 0), (3, 3), (7, 3)])
+def test_b2_1_picker_always_keeps_app_row_within_btn6(page, stale, caplog):
+    items = listings(8)
+    q = Capture()
+    ctx = type("C", (), {"user_data": {"send2client": {
+        "selected": [], "page": page, "stale_count": stale}}})()
+    with caplog.at_level(logging.WARNING, logger="linh"):
+        asyncio.run(feat_sendclient._render_picker(
+            q, ctx, 1, {"id": "cli:1", "name": "Khách A"}, items, False))
+    assert hint_buttons(q.markup)
+    assert_capped(q.markup)
+    assert "no free slot" not in caplog.text and "cut" not in caplog.text
+    assert f"{page + 1}. " in q.text
+
+
+def test_b2_1_picker_two_items_with_stale_keeps_app_row():
+    q = Capture()
+    ctx = type("C", (), {"user_data": {"send2client": {
+        "selected": [], "stale_count": 2}}})()
+    asyncio.run(feat_sendclient._render_picker(
+        q, ctx, 1, {"id": "cli:1", "name": "Khách A"}, listings(2), False))
+    assert hint_buttons(q.markup)
+    assert_capped(q.markup)
+    assert "1. " in q.text and "2. " in q.text
+
+
+def _drafts(n):
+    return [{"id": f"d{i}", "created_at": 100 + i,
+             "raw_text": f"Cho thuê căn hộ Ocean View Tower tầng {i} 2PN giá 15tr"}
+            for i in range(n)]
+
+
+def test_b2_2_forward_text_choice_lists_posts_in_text(monkeypatch):
+    monkeypatch.setattr(feat_intake.db, "hold_photos_for_choice", lambda *a, **k: 5)
+    monkeypatch.setattr(feat_intake, "_forward_state", lambda *a, **k: None)
+    monkeypatch.setattr(feat_intake, "get_pronoun", lambda uid: "anh")
+    msg = Capture()
+    update = type("U", (), {"message": msg})()
+    asyncio.run(feat_intake._ask_forward_text_choice(update, None, 1, _drafts(3), ["f"]))
+    texts = [x.text for x in flat(msg.markup)]
+    assert not any(t.startswith("Bài ") for t in texts)
+    assert all(f"{n}. " in msg.text for n in (1, 2, 3))
+    assert [t[:3] for t in texts[:3]] == ["1. ", "2. ", "3. "]
+    assert "Căn mới" in texts
+
+
+def test_b2_2_remaining_photo_choice_lists_posts_in_text(monkeypatch):
+    monkeypatch.setattr(feat_intake, "_late_photo_drafts", lambda uid, c: _drafts(2))
+    markup, body = feat_intake._remaining_photo_choice(1, "tg:1", 9)
+    texts = [x.text for x in flat(markup)]
+    assert not any(t.startswith("Bài ") for t in texts)
+    assert "1. " in body and "2. " in body
+    assert [t[:3] for t in texts[:2]] == ["1. ", "2. "]
+    assert [x.text for x in flat(feat_intake._remaining_photo_choice_markup(1, "tg:1", 9))] == texts
+
+
+def _task_brief(n, long=False):
+    pad = "rất dài " * 100 if long else ""
+    lines = [f"{i}. Khách {i} {pad}đã hơn 3 ngày chưa được liên lạc." for i in range(1, n + 1)]
+    buttons = [InlineKeyboardButton(f"{i}. Mở", callback_data=f"client:c{i}:0:a:a")
+               for i in range(1, n + 1)]
+    today = [f"• Hôm nay việc {'x' * 300} {k}" for k in range(8)] if long else ["• Một việc"]
+    return remind_digests.build_morning_brief(
+        "anh", today, [("📌 Việc khách hàng", lines)], buttons,
+        notify_followup=False, notify_digest=False)
+
+
+def test_b2_3_morning_buttons_match_lines_when_text_is_cut():
+    text, specs = _task_brief(3)
+    assert [s["text"] for s in specs] == ["1. Mở", "2. Mở", "3. Mở"]
+    text, specs = _task_brief(3, long=True)
+    shown = remind_digests._shown_task_numbers(text)
+    assert len(shown) < 3, "fixture must cut at least one line"
+    numbers = [int(s["text"].split(".")[0]) for s in specs]
+    assert numbers and set(numbers) <= shown
+    assert len(numbers) == len(shown)
 
 
 # ------------------------------------------------------------ static scan (c)

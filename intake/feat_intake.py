@@ -800,10 +800,11 @@ async def kept_paste_callback(update, ctx):
         accepted, refused = photo_rules.can_add(
             photo_rules.photo_count(listing), len(pending))
         if not accepted:
+            markup, body = _remaining_photo_choice(uid, listing_id, hold_id)
             await q.edit_message_text(
-                "Tin đã đủ giới hạn 20 ảnh; số ảnh thêm được: 0.",
-                reply_markup=_remaining_photo_choice_markup(
-                    uid, listing_id, hold_id))
+                "Tin đã đủ giới hạn 20 ảnh; số ảnh thêm được: 0."
+                + (f"\n{body}" if body else ""),
+                reply_markup=markup)
             return
         db.take_held_photos(uid, hold_id)
         photos = listing_photos.list_entries(listing)
@@ -815,11 +816,12 @@ async def kept_paste_callback(update, ctx):
             listing["id"], [entry["id"] for entry in photos[-accepted:]])
         if refused:
             rest_hold_id = db.hold_photos_for_choice(uid, pending[accepted:])
+            markup, body = _remaining_photo_choice(uid, listing_id, rest_hold_id)
             await q.edit_message_text(
                 f"Đã thêm {accepted} ảnh. Tin đã đủ giới hạn 20 ảnh; "
-                f"còn {len(pending) - accepted} ảnh chưa thêm.",
-                reply_markup=_remaining_photo_choice_markup(
-                    uid, listing_id, rest_hold_id))
+                f"còn {len(pending) - accepted} ảnh chưa thêm."
+                + (f"\n{body}" if body else ""),
+                reply_markup=markup)
             return
         await q.edit_message_text(
             f"Đã thêm {accepted} ảnh vào tin đang xác nhận ✓")
@@ -1382,13 +1384,15 @@ def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick"):
 
 async def _ask_forward_text_choice(update, ctx, uid, rows, file_ids):
     hold_id = db.hold_photos_for_choice(uid, file_ids)
-    buttons = [[InlineKeyboardButton(
-        f"Bài {i + 1}", callback_data=f"paste:pick:{row['id']}:{hold_id}")]
-        for i, row in enumerate(rows)]
+    # BTNFIT2: the message lists "n. label" for every post; the button only
+    # carries the number + short name.
+    buttons, body = _photo_choice_rows(
+        paste_drafts.photo_choice_targets(rows), hold_id)
     buttons.append([InlineKeyboardButton(
         "Căn mới", callback_data=f"paste:new:{hold_id}")])
     await update.message.reply_text(
-        f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào bài nào ạ?",
+        f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào bài nào ạ?"
+        + (f"\n{body}" if body else ""),
         reply_markup=InlineKeyboardMarkup(buttons))
     _forward_state(ctx, update.message, "held", hold_id=hold_id)
 
@@ -1427,15 +1431,21 @@ async def _ask_summary_photo_choice(
         reply_markup=InlineKeyboardMarkup(buttons), **kwargs)
 
 
-def _remaining_photo_choice_markup(uid, listing_id, hold_id):
-    """Offer every alternate destination for photos that did not fit."""
+def _remaining_photo_choice(uid, listing_id, hold_id):
+    """Offer every alternate destination for photos that did not fit.
+
+    Returns (markup, body); ``body`` is the numbered "n. label" list that the
+    message must show next to the numbered buttons (BTNFIT2)."""
     rows = _late_photo_drafts(uid, {"listing_id": listing_id})
-    buttons = [[InlineKeyboardButton(
-        f"Bài {i + 1}", callback_data=f"paste:pick:{row['id']}:{hold_id}")]
-        for i, row in enumerate(rows)]
+    buttons, body = _photo_choice_rows(
+        paste_drafts.photo_choice_targets(rows), hold_id)
     buttons.append([InlineKeyboardButton(
         "Căn mới", callback_data=f"paste:new:{hold_id}")])
-    return InlineKeyboardMarkup(buttons)
+    return InlineKeyboardMarkup(buttons), body
+
+
+def _remaining_photo_choice_markup(uid, listing_id, hold_id):
+    return _remaining_photo_choice(uid, listing_id, hold_id)[0]
 
 
 async def _ask_forward_recent_listing(update, ctx, uid, listing, file_ids):

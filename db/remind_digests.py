@@ -65,6 +65,28 @@ def _fit_morning_sections(pronoun, sections):
     return text
 
 
+def _shown_task_numbers(text):
+    """Numbers of the "n. ..." lines still present under the task heading."""
+    marker = "📌 Việc khách hàng:\n"
+    start = text.find(marker)
+    if start < 0:
+        return set()
+    block = text[start + len(marker):].split("\n\n", 1)[0]
+    numbers = set()
+    for line in block.splitlines():
+        head = line.split(". ", 1)[0]
+        if head.isdigit():
+            numbers.add(int(head))
+    return numbers
+
+
+def _task_button_number(button):
+    """The "n." prefix of a numbered task button, else None."""
+    text = button.get("text") if isinstance(button, dict) else getattr(button, "text", "")
+    head = str(text or "").split(". ", 1)[0]
+    return int(head) if head.isdigit() and ". " in str(text) else None
+
+
 def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
                         checklist_lines=(), checklist_buttons=(),
                         stale_count=0, notify_followup=True,
@@ -112,7 +134,13 @@ def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
             specs.append({"text": "Xử lý tin cũ", "callback_data": "stale:more:0"})
         else:
             specs.append({"text": "Xử lý tin cũ", "callback_data": "stale:more:0"})
-    specs.extend(spec for spec in (_button_spec(button) for button in task_buttons[:3])
+    # BTNFIT2: a task button belongs to its numbered line; when the fitting cut
+    # that line out of the text, the button goes too.
+    shown = _shown_task_numbers(text)
+    kept_buttons = [button for button in task_buttons
+                    if _task_button_number(button) is None
+                    or _task_button_number(button) in shown]
+    specs.extend(spec for spec in (_button_spec(button) for button in kept_buttons[:3])
                  if spec.get("callback_data") != "stale:more:0")
     specs.extend(_button_spec(button) for button in checklist_buttons)
     if notify_followup:

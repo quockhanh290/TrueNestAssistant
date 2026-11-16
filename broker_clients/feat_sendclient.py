@@ -310,7 +310,11 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
     s2c = ctx.user_data.get("send2client") or {}
     sel = set(s2c.get("selected", []))
     page = max(0, int(s2c.get("page", 0)))
-    per_page = 2
+    # BTNFIT2: keep one slot for the "📱 Xem đầy đủ trong app" row.  Fixed
+    # buttons: Done + Back; with more than two listings there is a Next/Prev
+    # row (up to 2 buttons) and the stale toggle only fits next to <= 1 nav
+    # button, so one item per page then.
+    per_page = 2 if len(listings) <= 2 else 1
     if page * per_page >= len(listings):
         page = 0
     visible = listings[page * per_page:(page + 1) * per_page]
@@ -345,7 +349,8 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
             callback_data=f"send2client:toggle:{l['id']}")])
     stale_n = int(s2c.get("stale_count") or 0)
     show_old = s2c.get("include_stale", False)
-    if stale_n > 0:
+    nav_count = int(page > 0) + int((page + 1) * per_page < len(listings))
+    if stale_n > 0 and nav_count <= 1:
         kb.append([InlineKeyboardButton(
             f"Ẩn căn cũ ({stale_n})" if show_old
             else f"🕰 Hiện cả căn cũ ({stale_n})",
