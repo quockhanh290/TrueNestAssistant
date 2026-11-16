@@ -381,8 +381,8 @@
       var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
       return textsGet('/api/renter/texts/' + seg(lang || 'en'));
     },
-    renterScheduleTexts: function () {
-      var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
+    renterScheduleTexts: function (forced) {   // forced: the broker pick screen is Vietnamese whatever the viewer's Telegram says
+      var platform = P(), lang = forced || (platform.userLanguage ? platform.userLanguage() : '');
       return textsGet('/api/renter/schedule-texts/' + seg(lang || 'en'));
     },
     renterDebriefTexts: function () {

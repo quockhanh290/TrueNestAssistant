@@ -377,7 +377,7 @@ def _public_home(listing, request_fields, request_id, broker_key, lang, today, g
         "area_m2": area,
         "area_text": f"{_number(area)} m²" if area is not None else "—",
         "rooms_text": rooms,
-        "area_label": " · ".join(value for value in (parsed.get("ward"), parsed.get("district")) if value) or "—",
+        "area_label": " · ".join(renter_rules.place_label(value, lang) for value in (parsed.get("ward"), parsed.get("district")) if value) or "—",
         "furnishing_text": _known_label("furnishing", parsed.get("furnishing"), lang) or "—",
         "pet_text": _known_label("pet_policy", parsed.get("pet_policy"), lang) or "—",
         "amenity_chips": _amenity_labels(parsed, lang)[:3],

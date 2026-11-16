@@ -26,6 +26,13 @@ def set_app_language(value):
     _APP_LANG.set(value if value in LANGS else None)
 
 
+def place_label(value, lang):
+    """A district/ward name as the screen language shows it: Vietnamese keeps its marks, other languages get the
+    marks-free spelling, the same one the listing titles already use (LANGMIX 16/11)."""
+    from db import post_lang
+    return str(value) if lang == "vi" or not value else post_lang.fold_place_name(value)
+
+
 def display_language(row_language, fallback="en"):
     """Language a renter screen shows: the renter's mini-app choice, else the request's own, else fallback."""
     forced = _APP_LANG.get()
@@ -465,7 +472,7 @@ def edit_page(row, now):
     status = edit_status(row, now)
     stamp = _ts(now)
     days_left = max(0, int(max(0, row.get("expires_at", stamp) - stamp + 86399) // 86400))
-    language = row.get("language", "en") if row.get("language") in LANGS else "en"
+    language = display_language(row.get("language"), "en")
     texts = {
         kind: _edit_text(kind, language, n=0, min=0,
                          left=status["edits_left"], used=status["edits_used"],
@@ -572,7 +579,7 @@ def edit_request(tg_id, request_id, changes, now):
     row = renter.get_request(request_id)
     if not row or row.get("renter_telegram_id") != tg_id:
         return {"ok": False, "reason": "not_found", "text": ""}
-    lang = row.get("language", "en")
+    lang = display_language(row.get("language"), "en")
     status = edit_status(row, now)
     if status["reason"] in ("closed", "expired", "chosen"):
         return {"ok": False, "reason": "not_editable", "why": status["reason"],

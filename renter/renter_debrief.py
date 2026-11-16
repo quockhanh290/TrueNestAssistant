@@ -57,7 +57,7 @@ def _listing(row, lang):
     price = parsed.get("price_vnd")
     meta = []
     if parsed.get("bedrooms") is not None:
-        meta.append(renter_offers._number(parsed["bedrooms"]) + " PN")
+        meta.append(renter_text.get("offer_title_bedrooms", lang, beds=renter_offers._number(parsed["bedrooms"])))
     if parsed.get("area_m2") is not None:
         meta.append(renter_offers._number(parsed["area_m2"]).replace(".", ",") + " m²")
     return {
