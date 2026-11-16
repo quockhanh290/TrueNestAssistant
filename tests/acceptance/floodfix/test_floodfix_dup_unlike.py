@@ -113,6 +113,39 @@ def test_save_tap_after_the_album_made_the_posts_unlike_says_so(scene):
     assert db.get_listing(scene["new"])["status"] != "deleted", "tin moi phai duoc giu"
 
 
+def test_save_tap_uses_the_approved_text(scene):
+    answers, edits = _tap(scene["token"])
+    assert answers == [feat_intake.DUP_UNLIKE_TEXT], answers      # Khanh duyet nguyen cau 16/11
+
+
+@pytest.fixture
+def old_gone(monkeypatch, tmp_path):
+    """FLOODFIX 3b: the question is open (fields rule, no photo yet), then the broker deletes the OLD post."""
+    from db import listing_rules
+    fresh_db(monkeypatch, tmp_path)
+    old = _add(OTHER, district=NEW["fields"]["district"], street=NEW["fields"]["street"],
+               bedrooms=NEW["fields"]["bedrooms"], price_vnd=NEW["fields"]["price_vnd"],
+               property_type=NEW["fields"].get("property_type"))
+    _photos(old, OTHER, slice(None))
+    new = _add(NEW)
+    hold = review_queue.notice_duplicate(BROKER, new)
+    assert hold and hold["old_ids"] == [old], hold
+    assert listing_rules.change_listing_status(BROKER, old, "deleted", source="bot")["ok"]
+    closed = db.get_duplicate_hold(BROKER, hold["token"])
+    assert closed["status"] == "stale" and closed["old_ids"] == [old], \
+        f"phep thu khong do duoc gi: xoa tin cu khong dong cau hoi nhu staging ({closed})"
+    return {"old": old, "new": new, "token": hold["token"]}
+
+
+def test_save_tap_after_the_old_post_was_deleted_says_so(old_gone):
+    answers, edits = _tap(old_gone["token"])
+    said = answers[0] if answers else ""
+    assert "sửa" not in (said or ""), f"tin cu da xoa ma bot noi tin da duoc sua: {said!r}"
+    assert said == feat_intake.DUP_OLD_GONE_TEXT and "xoá" in said, said
+    assert edits and edits[0].endswith(feat_intake.DUP_OLD_GONE_NOTE), edits
+    assert db.get_listing(old_gone["new"])["status"] != "deleted", "tin moi phai duoc giu"
+
+
 def test_gone_new_post_still_says_it_is_gone(scene):
     db.update_listing(scene["new"], status="deleted")
     answers, _ = _tap(scene["token"])
