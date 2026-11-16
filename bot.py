@@ -967,9 +967,11 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                 reply_is_bot and buf and buf.get("album")),
         }
         # RENTEDMSG: a typed "my home is rented" notice is not a post; keep the old path
-        # while a field question, guided step, basket or photo is open.
-        if (text_override is None and not (awaiting or guided or buf or field_answer)
-                and photo_first.get("kind") == "none"):
+        # only while the bot asked a direct question (field answer, guided step).
+        # RENTGATE (Khanh 16/11): a waiting photo (kept up to 5 days) or an open basket no
+        # longer swallows the notice as its description; read_notice already refuses any
+        # text with price / area / phone, and the basket or photo stays as it was.
+        if text_override is None and not (awaiting or guided or field_answer):
             from listings import feat_rented_msg
             if await feat_rented_msg.handle_notice(update, uid, text):
                 return
