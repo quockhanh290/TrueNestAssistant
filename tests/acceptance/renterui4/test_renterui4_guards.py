@@ -39,10 +39,10 @@ def test_g1_the_broker_pick_screen_is_untouched():
     # only when the base block still has the old one, so the rest of /pick/:id stays locked either way.
     base = pick_block(old)
     mine = pick_block(now).replace(title_new, title_old, 1) if title_old in base else pick_block(now)
-    # LANG 16/11 (Khanh): the pick screen follows the renter's language (stored choice > Telegram > English) instead of a
-    # hard-coded Vietnamese; that one initial value is the only other piece allowed to differ.
-    mine = mine.replace("language = PF.userLanguage() || 'en'", "language = 'vi'", 1)
-    mine = mine.replace("API.renterScheduleTexts()", "API.renterScheduleTexts('vi')", 1)
+    # LANGMIX 16/11: the pick screen is for brokers, so its words are Vietnamese whatever the renter's language; those two
+    # values are the only other pieces allowed to differ from main (which follows the Telegram language).
+    mine = mine.replace("language = 'vi'", "language = PF.userLanguage() || 'en'", 1)
+    mine = mine.replace("API.renterScheduleTexts('vi')", "API.renterScheduleTexts()", 1)
     assert mine == base
 
 

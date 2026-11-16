@@ -15,6 +15,9 @@ def _stamp(value):
     return value.timestamp() if hasattr(value, "timestamp") else float(value)
 
 
+LANGUAGE_NAMES = {"vi": "Tiếng Việt", "en": "English", "ru": "Русский", "zh": "中文", "ko": "한국어"}
+
+
 def _money_range(view, lang):
     values = []
     for key in ("min_price", "max_price"):
@@ -67,10 +70,10 @@ def page(tg_id, first_name=None, now=None, path=None):
     kept = renter_kept.page(tg_id, rid, stamp) or {"homes": []}
     profile = {
         "name": name,
-        "language": newest.get("language") or lang,
-        "language_text": (newest.get("language") or lang).upper(),
+        "language": lang,                     # LANGMIX: the language the screen is in, not the request's own
+        "language_text": LANGUAGE_NAMES.get(lang, lang.upper()),
         "need": {"request_id": rid, "status": newest["status"], "open": newest["status"] in live,
-                 "summary": renter_stock._summary(request, lang), "areas": view["areas"],
+                 "summary": renter_stock._summary(request, lang), "areas": [renter_rules.place_label(area, lang) for area in view["areas"]],
                  "bedrooms": view["accepted_bedrooms"], "budget_text": _money_range(view, lang),
                  "move_in": view["move_in"], "move_in_text": _move_in_month(view["move_in"], lang),
                  "pets": view["pets"] == "allowed"},

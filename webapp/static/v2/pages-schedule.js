@@ -17,13 +17,14 @@
     var viWeekdays = { Mon: 'T2', Tue: 'T3', Wed: 'T4', Thu: 'T5', Fri: 'T6', Sat: 'T7', Sun: 'CN' };
     var weekday = lang === 'vi' ? viWeekdays[englishWeekday] :
       new Intl.DateTimeFormat(locale(lang), { timeZone: ZONE, weekday: 'short' }).format(date);
+    if (lang === 'en') return '<span class="schedule-day__name"><b>' + UI.esc(first ? todayText : UI.enDay(ts)) + '</b><span>' + UI.esc(first ? UI.enDay(ts) : '') + '</span></span>';
     var calendar = parts.day + '/' + parts.month;
     return '<span class="schedule-day__name"><b>' + UI.esc(first ? todayText : weekday) + '</b><span>' +
       UI.esc((first ? weekday + ' ' : '') + calendar) + '</span></span>';
   }
-  function dayText(ts, lang) { return new Intl.DateTimeFormat(locale(lang), { timeZone: ZONE, weekday: 'short', day: '2-digit', month: '2-digit' }).format(new Date(Number(ts) * 1000)); }
+  function dayText(ts, lang) { if (lang === 'en') return UI.enDay(ts); return new Intl.DateTimeFormat(locale(lang), { timeZone: ZONE, weekday: 'short', day: '2-digit', month: '2-digit' }).format(new Date(Number(ts) * 1000)); }
   function timeLabel(ts, lang) { return new Intl.DateTimeFormat(locale(lang), { timeZone: ZONE, hour: '2-digit', minute: '2-digit' }).format(new Date(Number(ts) * 1000)); }
-  function fullLabel(ts, lang) { return new Intl.DateTimeFormat(locale(lang), { timeZone: ZONE, weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(Number(ts) * 1000)); }
+  function fullLabel(ts, lang) { if (lang === 'en') return UI.enStamp(ts); return new Intl.DateTimeFormat(locale(lang), { timeZone: ZONE, weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(Number(ts) * 1000)); }
   function summaryText(t, homes, brokers) {
     var homeText = t(homes === 1 ? 'schedule_home_one' : 'schedule_home_many', { n: homes });
     var brokerText = t(brokers === 1 ? 'schedule_broker_one' : 'schedule_broker_many', { n: brokers });
@@ -35,7 +36,12 @@
   App.route('/schedule/:id', '', function (ctx) {
     var alive = true, data = null, texts = {}, language = 'en', selected = {}, open = {}, channel = 'phone', contactValue = '', sending = false, state = 'loading';
     function t(key, slots) { return fill(texts[key] || '', slots); }
-    function shareText(value) { return t('schedule_share_note', { names: (data.share_with || []).join(', '), contact: value || '' }); }
+    function shareText(value) {
+      var names = (data.share_with || []).join(', ');
+      if (names) return t('schedule_share_note', { names: names, contact: value || '' });
+      // no name to show: drop the part after the colon instead of leaving "...with that person: ."
+      return fill((texts.schedule_share_note || '').replace(/\s*[:：]\s*\{names\}/, ''), { contact: value || '' });
+    }
     function shell(kind, body) { state = kind; ctx.el.innerHTML = '<main class="schedule-page" data-schedule-page data-renter data-schedule-state="' + kind + '">' + body + '</main>'; var retry = ctx.el.querySelector('[data-retry]'); if (retry) retry.addEventListener('click', load); var back = ctx.el.querySelector('[data-back-offers]'); if (back) back.addEventListener('click', function () { App.go('/offers/' + ctx.params.id); }); App.refreshChrome(); }
     function groups() { var out = groupByDay(data.slots); (data.slots || []).forEach(function (slot) { if (slot.state === 'free' && slot.selected && selected[slot.slot_at] == null) selected[slot.slot_at] = true; }); return out; }
     function scheduleError(key) { var old = ctx.el.querySelector('[data-schedule-error]'); if (old) old.remove(); var box = root.document.createElement('div'); box.className = 'schedule-error'; box.setAttribute('data-schedule-error', ''); box.setAttribute('role', 'alert'); box.textContent = t(key); var page = ctx.el.querySelector('[data-schedule-page]'); if (page) page.insertBefore(box, page.firstChild); PF.haptic.error(); App.refreshChrome(); }
@@ -92,7 +98,7 @@
   });
 
   App.route('/pick/:id', '', function (ctx) {
-    var alive = true, data = null, texts = {}, language = PF.userLanguage() || 'en', picked = null, sending = false, state = 'loading', contact = null;
+    var alive = true, data = null, texts = {}, language = 'vi', picked = null, sending = false, state = 'loading', contact = null;
     function t(key, slots) { return fill(texts[key] || '', slots); }
     function shell(kind, body) { state = kind; ctx.el.innerHTML = '<main class="schedule-page" data-pick-page data-pick-state="' + kind + '">' + body + '</main>'; var retry = ctx.el.querySelector('[data-retry]'); if (retry) retry.addEventListener('click', load); App.refreshChrome(); }
     function pickError(key) { var old = ctx.el.querySelector('[data-pick-error]'); if (old) old.remove(); var box = root.document.createElement('div'); box.className = 'schedule-error'; box.setAttribute('data-pick-error', ''); box.setAttribute('role', 'alert'); box.textContent = t(key); var page = ctx.el.querySelector('[data-pick-page]'); if (page) page.insertBefore(box, page.firstChild); PF.haptic.error(); App.refreshChrome(); }
@@ -110,7 +116,7 @@
     function load() { shell('loading', UI.skeleton(3)); API.renterViewing(ctx.params.id).then(function (result) { if (alive) { data = result; paint(); } }, function (error) { if (!alive) return; if (error.status === 401) shell('session', UI.errorState(error, 'lịch xem')); else if (error.status === 404) shell('empty', '<div class="schedule-state"><p>' + UI.esc(t('pick_not_found')) + '</p></div>'); else shell('error', '<div class="schedule-state"><p>' + UI.esc(t('schedule_error')) + '</p><button class="btn" data-retry>' + UI.esc(t('pick_retry')) + '</button></div>'); }); }
     function confirm() { if (!picked || sending) return; sending = true; App.refreshChrome(); API.confirmRenterViewing(ctx.params.id, picked).then(function (result) { sending = false; contact = result; paint(); }, function (error) { sending = false; if (error.status === 409) { picked = null; load(); } else pickError('pick_error_confirm'); }); }
     function decline() { PF.confirm(t('pick_decline_confirm'), function (ok) { if (ok) API.declineRenterViewing(ctx.params.id).then(load, function () { pickError('pick_error_decline'); }); }); }
-    API.renterScheduleTexts().then(function (result) { if (alive) { texts = result.texts || {}; load(); } }, load);
+    API.renterScheduleTexts('vi').then(function (result) { if (alive) { texts = result.texts || {}; load(); } }, load);
     return { buttons: function () { var buttons = {}; if ((state === 'ready' || state === 'empty') && !contact) buttons.secondary = { text: t('pick_decline'), destructive: true, onClick: decline }; if (state === 'ready' && picked && !contact) buttons.main = { text: t('pick_confirm', { date: fullLabel(picked, language) }), loading: sending, onClick: confirm }; return buttons; }, destroy: function () { alive = false; } };
   });
 })(window);

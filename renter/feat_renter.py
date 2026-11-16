@@ -220,7 +220,7 @@ def debrief_ask_content(uid, request_id, viewing_id, lang, now):
         return text.get("debrief_thanks", lang), InlineKeyboardMarkup([[
             InlineKeyboardButton(text.get("debrief_finish", lang),
                                  callback_data=f"rb:dx:{tail}:{answered['key']}")]])
-    at = dt.datetime.fromtimestamp(float(view["slot_at"]), dt.timezone(dt.timedelta(hours=7))).strftime("%H:%M %d/%m")
+    at = text.stamp_text(dt.datetime.fromtimestamp(float(view["slot_at"]), dt.timezone(dt.timedelta(hours=7))), lang)
     body = text.get("debrief_ask", lang, at=at, broker=view["broker_name"])
     body += "\n\n🏠 " + html.escape(home["title"]) + " · " + html.escape(home["price_text"])
     if home.get("status") in ("available", "rented"):  # same label as the web (renter_debrief.home_status)
@@ -241,7 +241,7 @@ def review_ask_content(uid, request_id, viewing_id, lang, now):
     info = broker_review.info(viewing_id)
     if not info or info["request_id"] != request_id:
         return None
-    at = dt.datetime.fromtimestamp(float(info["slot_at"]), dt.timezone(dt.timedelta(hours=7))).strftime("%H:%M %d/%m")
+    at = text.stamp_text(dt.datetime.fromtimestamp(float(info["slot_at"]), dt.timezone(dt.timedelta(hours=7))), lang)
     tail = _rid_tail(request_id)
     base = f"rb:rv:{tail}:{viewing_id}:"
     rows = [[InlineKeyboardButton(f"{n}★", callback_data=base + str(n)) for n in range(1, 6)],
@@ -965,7 +965,7 @@ async def on_callback(update, context):
             viewing_note = ""
             if future:
                 details = "\n".join(
-                    dt.datetime.fromtimestamp(item["slot_at"], vntime.VN_TZ).strftime("%H:%M %d/%m")
+                    text.stamp_text(dt.datetime.fromtimestamp(item["slot_at"], vntime.VN_TZ), lang)
                     + " · " + item["broker_name"] for item in future)
                 viewing_note = "\n\n" + text.get("close_confirm_viewing", lang, details=details)
             body = text.get("close_confirm", lang) + viewing_note + "\n\n" + text.get(

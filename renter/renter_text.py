@@ -630,7 +630,7 @@ _SCHEDULE_TRANSLATIONS = {
         "schedule_hours_picked": "giờ đã chọn", "schedule_legend_selected": "Đã chọn", "schedule_legend_partial": "Đã chọn một phần", "schedule_legend_locked": "Không thể chọn",
         "schedule_contact_note": "Môi giới chỉ nhận liên hệ này sau khi lịch xem được xác nhận.",
         "schedule_telegram_account": "Sẽ dùng liên hệ {name} từ tài khoản Telegram.",
-        "channel_phone": "SĐT", "channel_zalo": "Zalo", "channel_whatsapp": "WhatsApp", "channel_telegram": "Telegram",
+        "channel_phone": "Số điện thoại", "channel_zalo": "Zalo", "channel_whatsapp": "WhatsApp", "channel_telegram": "Telegram",
         "pick_subtitle": "Chọn một giờ rảnh của khách thuê.", "pick_homes_section": "Căn sẽ xem",
         "pick_privacy_note": "Thông tin liên hệ của khách được giữ kín đến khi xác nhận giờ xem.", "pick_times_section": "Giờ rảnh",
         "pick_available_count": "Còn {n} giờ", "pick_legend_selected": "Đã chọn", "pick_legend_busy": "Không thể chọn",
@@ -1394,8 +1394,8 @@ _HUB_TRANSLATIONS = {
         "offer_filter": "Lọc", "offer_filter_title": "Lọc đề xuất", "offer_filter_area": "Khu vực",
         "offer_filter_price": "Giá tối đa mỗi tháng", "offer_filter_clear": "Xoá lọc",
         "offer_filter_apply": "Xem {n} căn", "offer_skip": "Bỏ qua", "offer_unskip": "Hiện lại",
-        "offer_undo": "Hoàn tác", "offer_skipped_count": "Đã bỏ qua {n} căn", "offer_shortlist": "Shortlist",
-        "offer_shortlisted": "Đã shortlist", "offer_home_booked": "Căn này đã có lịch xem được chốt nên không bỏ qua được.",
+        "offer_undo": "Hoàn tác", "offer_skipped_count": "Đã bỏ qua {n} căn", "offer_shortlist": "Lưu",
+        "offer_shortlisted": "Đã lưu", "offer_home_booked": "Căn này đã có lịch xem được chốt nên không bỏ qua được.",
         "offer_best_first": "Khớp nhất trước",
     },
     "ru": {
@@ -1499,6 +1499,32 @@ def hub_texts(lang):
 _MONTHS_EN = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
+_WEEKDAYS_EN = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def day_text(day, lang):
+    """A calendar day for a renter screen: English reads 'Wed, 4 Nov' (Khanh 16/11), other languages keep dd/mm."""
+    if lang == "en":
+        return f"{_WEEKDAYS_EN[day.weekday()]}, {day.day} {_MONTHS_EN[day.month - 1]}"
+    return day.strftime("%d/%m")
+
+
+def stamp_text(local, lang):
+    """Day and clock time of one moment: 'Wed, 4 Nov, 09:00' in English, '09:00 04/11' elsewhere."""
+    if lang == "en":
+        return f"{day_text(local, lang)}, {local:%H:%M}"
+    return local.strftime("%H:%M %d/%m")
+
+
+def rooms_text(beds, baths, lang):
+    """Bedrooms and bathrooms line; English says '1 bed' / '1 bath' for exactly one."""
+    if lang == "en":
+        def one(number, word):
+            return f"{number} {word}" if str(number) == "1" else f"{number} {word}s"
+        return f"{one(beds, 'bed')} · {one(baths, 'bath')}"
+    return get("offer_rooms", lang, beds=beds, baths=baths)
+
+
 def market_date(value, lang):
     """The data date of a market cell (ISO day) in the reader's language."""
     import datetime as _dt
@@ -1507,7 +1533,7 @@ def market_date(value, lang):
     except (TypeError, ValueError):
         return "—"
     if lang == "en":
-        return f"{day.day} {_MONTHS_EN[day.month - 1]}"
+        return day_text(day, lang)
     if lang == "zh":
         return f"{day.month}月{day.day}日"
     if lang == "ko":

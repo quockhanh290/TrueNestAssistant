@@ -190,7 +190,7 @@ def _availability_text(listing, lang, today):
         return renter_text.get("offer_avail_now", lang)
     if state.get("state") == "dated":
         try:
-            date = dt.date.fromisoformat(str(parsed.get("available_from"))[:10]).strftime("%d/%m")
+            date = renter_text.day_text(dt.date.fromisoformat(str(parsed.get("available_from"))[:10]), lang)
         except (TypeError, ValueError):
             return renter_text.get("offer_avail_unknown", lang)
         return renter_text.get("offer_avail_from", lang, date=date)
@@ -358,7 +358,7 @@ def _public_home(listing, request_fields, request_id, broker_key, lang, today, g
     elif baths is None:
         rooms = renter_text.get("offer_title_bedrooms", lang, beds=_number(bedrooms))
     else:
-        rooms = renter_text.get("offer_rooms", lang, beds=_number(bedrooms), baths=_number(baths))
+        rooms = renter_text.rooms_text(_number(bedrooms), _number(baths), lang)
     gap = None if gone else cheaper_by_vnd(listing)
     gap_text = renter_text.money(gap / 1_000_000, lang, short=True) if gap is not None else None
     urls = _photo_urls(listing, request_id, renter_id, photo_token, now)
@@ -377,7 +377,7 @@ def _public_home(listing, request_fields, request_id, broker_key, lang, today, g
         "area_m2": area,
         "area_text": f"{_number(area)} m²" if area is not None else "—",
         "rooms_text": rooms,
-        "area_label": " · ".join(value for value in (parsed.get("ward"), parsed.get("district")) if value) or "—",
+        "area_label": " · ".join(renter_rules.place_label(value, lang) for value in (parsed.get("ward"), parsed.get("district")) if value) or "—",
         "furnishing_text": _known_label("furnishing", parsed.get("furnishing"), lang) or "—",
         "pet_text": _known_label("pet_policy", parsed.get("pet_policy"), lang) or "—",
         "amenity_chips": _amenity_labels(parsed, lang)[:3],

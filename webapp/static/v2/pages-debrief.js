@@ -10,7 +10,7 @@
     var alive = true, data = null, texts = savedTexts(ctx.params.id), mode = 'loading', active = null, draft = null, saving = false, skipped = {};
     function t(key, slots) { return fill(data && data.texts && data.texts[key] || texts[key] || '', slots); }
     function shell(state, body) {
-      ctx.el.innerHTML = '<main class="debrief-page" data-debrief-page data-debrief-state="' + state + '">' + body + '</main>';
+      ctx.el.innerHTML = '<main class="debrief-page" data-renter data-debrief-page data-debrief-state="' + state + '">' + body + '</main>';
       var retry = ctx.el.querySelector('[data-retry]');
       if (retry) retry.addEventListener('click', load);
       App.refreshChrome();
@@ -67,8 +67,12 @@
         '<div class="debrief-hero__price">' + UI.esc(home.price_text) + '</div><div class="debrief-hero__body"><strong>' +
         UI.esc(home.title) + '</strong>' + (chips ? '<div class="debrief-chips debrief-chips--hero">' + chips + '</div>' : '') + '</div></article>';
     }
+    function atText(ts) {
+      if (data && data.lang === 'en') return UI.enStamp(ts);
+      return new Date(Number(ts) * 1000).toLocaleString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23' });
+    }
     function viewedAt(view) {
-      var at = new Date(Number(view.slot_at) * 1000).toLocaleString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23' });
+      var at = atText(view.slot_at);
       return t('debrief_viewed_at', { at: at, broker: view.broker_name });
     }
     function paintAsk() {
@@ -86,7 +90,7 @@
         return '<button type="button" class="debrief-choice" data-verdict="' + code + '">' + badge(look[0], look[1], true, 20) +
           '<span class="debrief-choice__t">' + UI.esc(labels[code]) + '</span></button>';
       }).join('');
-      var at = new Date(Number(active.view.slot_at) * 1000).toLocaleString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23' });
+      var at = atText(active.view.slot_at);
       shell('ready', topHtml(active) +
         '<section data-q="main"><h1 class="debrief-q">' + UI.esc(t('debrief_ask_short')) + '</h1>' +
         '<div class="debrief-grid">' + buttons + '</div><p class="debrief-hint">' + UI.esc(t('debrief_hint_one_tap')) + '</p></section>' + upcoming);
@@ -234,7 +238,7 @@
     function reviewCard() {
       var item = reviewList()[0]; if (!item) return '';
       if (!reviewDraft || reviewDraft.viewing !== item.viewing) reviewDraft = { viewing: item.viewing, stars: null, tags: [] };
-      var at = new Date(Number(item.slot_at) * 1000).toLocaleString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23' });
+      var at = atText(item.slot_at);
       var stars = [1, 2, 3, 4, 5].map(function (n) {
         return '<button type="button" class="debrief-chip' + (reviewDraft.stars === n ? ' is-on' : '') + '" data-star="' + n + '" aria-label="' + n + '★">' + n + '★</button>';
       }).join('');

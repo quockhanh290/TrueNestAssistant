@@ -208,7 +208,7 @@
         if (!alive) return;
         var t = (!data.request && texts && texts.hub_empty_body) ? texts : (data.texts || texts), p = data.privacy; texts = t; ctx.setTitle(t.privacy_head || '');
         if (!p && !data.profile_path) { privacyState('empty'); return; }
-        var date = p && p.kept.until ? new Intl.DateTimeFormat(data.lang || 'en', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(p.kept.until * 1000)) : '';
+        var date = p && p.kept.until ? (data.lang === 'en' ? UI.enDay(p.kept.until, true) : new Intl.DateTimeFormat(data.lang || 'en', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(p.kept.until * 1000))) : '';
         var kept = p && p.kept.shown ? '<section data-privacy-kept><h2>' + UI.esc(t.privacy_kept) + ' · ' + UI.esc(p.kept.homes.length) + '</h2><div class="me-group">' + p.kept.homes.map(kh).join('') + '</div>' +
           (date ? '<p data-keep-until>' + UI.esc(String(t.keep_until || '').replace('{date}', date)) + '</p>' : '') +
           (p.kept.ask ? '<div class="keep-choices"><button data-keep-choice="keep">' + UI.esc(t.keep_yes || '') + '</button><button data-keep-choice="drop">' + UI.esc(t.keep_no || '') + '</button></div>' : '') + '</section>' : '';
@@ -260,7 +260,7 @@
         if (!data.homes.length) { show('empty', texts.history_empty); return; }
         ctx.el.innerHTML = '<main class="me-page" data-history-page data-history-state="ready"><div class="history-list">' +
           data.homes.map(function (home) {
-            var date = new Intl.DateTimeFormat(data.lang || 'en', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(home.viewed_at * 1000));
+            var date = data.lang === 'en' ? UI.enDay(home.viewed_at, true) : new Intl.DateTimeFormat(data.lang || 'en', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(home.viewed_at * 1000));
             return '<article class="history-row" data-history-home="' + UI.esc(home.key) + '"><span class="history-thumb" aria-hidden="true">' + UI.ICON.home(22) + '</span>' +
               '<span><strong>' + UI.esc(home.title) + '</strong><small>' + UI.esc(date) + '</small><small data-history-note>' +
               UI.esc(home.note || texts.history_note_empty) + '</small></span><b>' +

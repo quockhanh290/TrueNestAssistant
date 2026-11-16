@@ -20,7 +20,7 @@
     function state(kind, retry) {
       var message = text(kind), retryText = text('edit_retry');
       var showRetry = retry || !message;
-      ctx.el.innerHTML = '<main class="tn-page" data-request-state="' + UI.esc(kind) + '">' +
+      ctx.el.innerHTML = '<main class="tn-page" data-renter data-request-state="' + UI.esc(kind) + '">' +
         '<div class="tn-card tn-empty" role="status">' +
         (message ? '<p>' + UI.esc(message) + '</p>' : '') +
         (showRetry ? '<button type="button" class="tn-btn tn-btn--soft" data-retry aria-label="' +
@@ -64,6 +64,7 @@
         property_type: request.fields.property_type || ''
       });
       formPage = Forms.create(ctx, {
+        renter: true,
         title: t.edit_title,
         sub: t.edit_days_left + ' · ' + t.edit_edits_left,
         mainText: t.btn_edit_save,

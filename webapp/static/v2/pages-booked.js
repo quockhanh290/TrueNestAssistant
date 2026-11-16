@@ -10,7 +10,8 @@
     });
   }
   function locale(lang) { return lang === 'vi' ? 'vi-VN' : lang === 'ru' ? 'ru-RU' : lang === 'zh' ? 'zh-CN' : lang === 'ko' ? 'ko-KR' : 'en-GB'; }
-  function timeText(ts) {
+  function timeText(ts, lang) {
+    if (lang === 'en') return UI.enStamp(ts);
     var parts = {};
     new Intl.DateTimeFormat('en-GB', {
       timeZone: ZONE, hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23'
@@ -85,7 +86,7 @@
       }
       var cards = bookings.map(function (item, index) {
         return '<article class="booked-card" data-booking="' + UI.esc(item.key) + '">' +
-          '<div class="booked-time" data-booking-time>' + UI.esc(timeText(item.slot_at)) + '</div>' +
+          '<div class="booked-time" data-booking-time>' + UI.esc(timeText(item.slot_at, language)) + '</div>' +
           '<div class="booked-broker"><div><strong>' + UI.esc(item.broker_name) + '</strong><span>' + UI.esc(item.broker_phone) + '</span></div>' +
           '<button type="button" class="btn booked-call" data-call="' + UI.esc(item.broker_phone) + '">' + UI.esc(t('booked_call')) + '</button></div>' +
           '<div class="booked-homes">' + homeRows(item.homes) + '</div>' +

@@ -13,8 +13,8 @@ from renter import renter_text
 from core.utils import webapp_url
 
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
-def _at(value):
-    return dt.datetime.fromtimestamp(float(value or 0), VN).strftime("%H:%M %d/%m")
+def _at(value, lang="vi"):
+    return renter_text.stamp_text(dt.datetime.fromtimestamp(float(value or 0), VN), lang)
 
 
 def _button(label, path):
@@ -92,7 +92,7 @@ def _content(row, request):
     if kind == "notice:debrief_remind":
         broker, _titles = renter_notify.booking_details(request["id"], payload.get("broker_id"))
         broker_name = ((broker or {}).get("display_name") or (broker or {}).get("name") or "")
-        date = dt.datetime.fromtimestamp(float(payload.get("slot_at") or 0), VN).strftime("%d/%m")
+        date = renter_text.day_text(dt.datetime.fromtimestamp(float(payload.get("slot_at") or 0), VN), lang)
         return renter_text.get("debrief_remind", lang, broker=broker_name, date=date), _button(
             renter_text.get("debrief_reply", lang), "/debrief/" + request["id"])
     if kind == "notice:debrief_done":
@@ -132,7 +132,7 @@ def _content(row, request):
     if kind == "notice:booked":
         broker, titles = renter_notify.booking_details(
             request["id"], payload.get("broker_id"))
-        details = [_at(payload.get("slot_at"))]
+        details = [_at(payload.get("slot_at"), lang)]
         if broker:
             details.append(broker["display_name"] or broker["name"] or "")
             if broker["phone"]:
@@ -142,7 +142,7 @@ def _content(row, request):
             renter_text.get("prep_view_schedule", lang), "/booked/" + request["id"])
     if kind == "notice:viewing_changed":
         key = "notice_viewing_cancelled" if payload.get("cancelled") else "notice_viewing_changed"
-        return renter_text.get(key, lang, at=_at(payload.get("slot_at"))), _button(
+        return renter_text.get(key, lang, at=_at(payload.get("slot_at"), lang)), _button(
             renter_text.get("schedule_title", lang), "/schedule/" + request["id"])
     return "", None
 

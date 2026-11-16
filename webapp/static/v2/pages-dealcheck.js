@@ -10,7 +10,7 @@
     var alive = true, data = null, saving = false, fallback = {}, thanked = false;
     function t(key, slots) { return fill(data && data.texts && data.texts[key] || fallback[key] || '', slots); }
     function shell(state, body) {
-      ctx.el.innerHTML = '<main class="debrief-page" data-deal-page data-deal-state="' + state + '">' + body + '</main>';
+      ctx.el.innerHTML = '<main class="debrief-page" data-renter data-deal-page data-deal-state="' + state + '">' + body + '</main>';
       var retry = ctx.el.querySelector('[data-retry]');
       if (retry) retry.addEventListener('click', load);
       App.refreshChrome();
