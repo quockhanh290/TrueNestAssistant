@@ -9,7 +9,7 @@ import re
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
-from tgkit.keyboard_policy import cap_rows
+from tgkit.keyboard_policy import cap_rows, item_budget, numbered_label, with_app_hint
 from core.utils import webapp_url
 from telegram.ext import ContextTypes
 
@@ -375,7 +375,7 @@ async def deal_new(update, ctx):
                 "negotiating": "đàm phán"}
     lines = ["Chọn deal để nhập hoa hồng:"]
     kb = []
-    for i, pr in enumerate(pairs, 1):
+    for i, pr in enumerate(pairs[:item_budget(1)], 1):
         c, l = pr["client"], pr["listing"]
         p = l["parsed"]
         label = listing_rules.listing_display_name(p)
@@ -384,11 +384,10 @@ async def deal_new(update, ctx):
             f"\n{i}. 🏠 {label} — 👤 {cname}\n"
             f"   (trạng thái: {st_label.get(c['status'], c['status'])})")
         kb.append([InlineKeyboardButton(
-            f"{i}. {cname} — {label}",
+            numbered_label(i, cname, 22),
             callback_data=f"deal:pick:{c['id']}:{l['id']}")])
     kb.append([InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")])
-    if sum(len(row) for row in kb) > 6:
-        kb = cap_rows(kb, more_url=webapp_url("/deals"), keep_tail=1)
+    kb = with_app_hint(kb, webapp_url("/deals/new"), keep_tail=1, force=True)
     await q.edit_message_text("\n".join(lines),
                               reply_markup=InlineKeyboardMarkup(kb))
 
@@ -440,17 +439,21 @@ async def deal_pick_client(update, ctx):
         uid, client_id, listings=active.values(), client_record=c)
                 if lid in active][:3]
     labels = listing_rules.picker_labels(listings)
-    kb = [[InlineKeyboardButton(
-        (labels[l["id"]] if labels[l["id"]] != listing_rules.listing_display_name(
-            l.get("parsed") or {}) else listing_line(l).splitlines()[0]),
-        callback_data=f"deal:ml:{l['id']}")] for l in listings]
+    kb, item_lines = [], []
+    for number, l in enumerate(listings, start=1):
+        full = (labels[l["id"]] if labels[l["id"]] != listing_rules.listing_display_name(
+            l.get("parsed") or {}) else listing_line(l).splitlines()[0])
+        item_lines.append(f"{number}. {client_html(full)}")
+        kb.append([InlineKeyboardButton(
+            numbered_label(number, full, 22), callback_data=f"deal:ml:{l['id']}")])
     kb.append([InlineKeyboardButton("Xem thêm / tạo trong app", web_app=WebAppInfo(url=webapp_url("/deals/new", client_id=client_id)))])
     kb.append([InlineKeyboardButton("Không gắn căn", callback_data="deal:ml:none")])
     kb.append([InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")])
     if sum(len(row) for row in kb) > 6:
         kb = cap_rows(kb, more_url=webapp_url("/deals"), keep_tail=2)
     await q.edit_message_text(
-        f"Deal cho <b>{client_html(c.get('name'))}</b> — chọn tin:",
+        f"Deal cho <b>{client_html(c.get('name'))}</b> — chọn tin:"
+        + ("\n\n" + "\n".join(item_lines) if item_lines else ""),
         parse_mode="HTML", reply_markup=InlineKeyboardMarkup(kb))
 
 

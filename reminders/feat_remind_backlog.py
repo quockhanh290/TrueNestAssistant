@@ -9,12 +9,13 @@ from account import feat_premium
 from core.utils import webapp_url
 
 
-def _client_button(client_id, name):
-    short = (name or "khách").strip()[:24]
-    return InlineKeyboardButton(f"Mở {short}", callback_data=f"client:{client_id}:0:a:a")
+def _client_button(client_id, name, number=1):
+    # BTNFIT: the numbered line above carries the name; the button only says
+    # which line it belongs to ("1. Mở"), so 3 buttons per row never get cut.
+    return InlineKeyboardButton(f"{number}. Mở", callback_data=f"client:{client_id}:0:a:a")
 
 
-def _line(kind, row, broker_id):
+def _line(kind, row, broker_id, number=1):
     if kind == "idle":
         client = db.get_client(row["id"], broker_id=broker_id)
         if not client:
@@ -22,7 +23,7 @@ def _line(kind, row, broker_id):
         raw_name = client.get("name") or "khách chưa có tên"
         name = escape(raw_name)
         return row["id"], f"Khách mới {name} chưa được gửi tin.", InlineKeyboardButton(
-            f"Gửi {raw_name[:24]}", callback_data=f"client:match:{row['id']}")
+            f"{number}. Gửi", callback_data=f"client:match:{row['id']}")
     if kind == "choice":
         client = db.get_client(row["id"], broker_id=broker_id)
         if not client:
@@ -30,9 +31,9 @@ def _line(kind, row, broker_id):
         raw_name = client.get("name") or "khách chưa có tên"
         name = escape(raw_name)
         count = len(row.get("sent_listings") or [])
-        button = (InlineKeyboardButton("Nhắc khách", callback_data=f"send2client:followup:{row['id']}")
+        button = (InlineKeyboardButton(f"{number}. Nhắc", callback_data=f"send2client:followup:{row['id']}")
                   if feat_premium.requires_tier(broker_id, "send2client")
-                  else _client_button(row["id"], raw_name))
+                  else _client_button(row["id"], raw_name, number))
         return row["id"], f"Đã gửi {count} tin cho {name}, chưa biết khách chọn căn nào.", button
     if kind == "response":
         client = db.get_client(row["client_id"], broker_id=broker_id)
@@ -41,13 +42,13 @@ def _line(kind, row, broker_id):
         raw_name = client.get("name") or "khách"
         name = escape(raw_name)
         return row["id"], f"Yêu cầu tìm nhà cho {name} có {row['n_resp']} phản hồi chưa xem.", InlineKeyboardButton(
-            f"Xem {raw_name[:24]}", callback_data=f"mresp:view:{row['id']}")
+            f"{number}. Xem", callback_data=f"mresp:view:{row['id']}")
     client = db.get_client(row["id"], broker_id=broker_id)
     if not client:
         return None
     raw_name = client.get("name") or "khách chưa có tên"
     name = escape(raw_name)
-    return row["id"], f"{name} đã hơn 3 ngày chưa được liên lạc.", _client_button(row["id"], raw_name)
+    return row["id"], f"{name} đã hơn 3 ngày chưa được liên lạc.", _client_button(row["id"], raw_name, number)
 
 
 def morning_parts(broker_id, now):
@@ -79,7 +80,7 @@ def morning_parts(broker_id, now):
                 refs.extend(response_refs.get(client_id, []))
             if any(remindlog.exists("client_backlog", ref, bucket) for ref in refs):
                 continue
-            built = _line(kind, row, broker_id)
+            built = _line(kind, row, broker_id, len(task_lines) + 1)
             if built:
                 if client_id in seen_clients:
                     continue

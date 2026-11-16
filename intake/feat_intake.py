@@ -39,6 +39,7 @@ from listings.amenities import AMENITY_LABELS
 from intake.normalize import normalize_phone
 from tgkit.msg_shape import describe
 
+from tgkit.keyboard_policy import numbered_label
 from core.utils import (
     ChatRef,
     send_soft_signal,
@@ -1352,16 +1353,27 @@ async def _undo_recent_attach(q, ctx, uid, listing_id):
               and not row.get("photo_file_ids")]
     hold_id = db.hold_photos_for_choice(uid, photos)
     targets = paste_drafts.photo_choice_targets(list(reversed(others)))
-    buttons = [[InlineKeyboardButton(
-        target["label"][:64], callback_data=f"paste:pick:{target['id']}:{hold_id}")]
-        for target in targets]
+    buttons, body = _photo_choice_rows(targets, hold_id)
     buttons.append([InlineKeyboardButton(
         "Căn mới", callback_data=f"paste:new:{hold_id}")])
-    body = "\n".join(f"• {target['label']}" for target in targets)
     await q.edit_message_text(
         f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?"
         + (f"\n{body}" if body else ""),
         reply_markup=InlineKeyboardMarkup(buttons))
+
+
+def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick"):
+    """BTNFIT: one button per target numbered "1. name", plus the matching
+    numbered text lines.  No app screen picks a draft yet, so the full label
+    lives in the message text and the button is only the number + a short
+    name (kind (a): numbered list)."""
+    rows, body = [], []
+    for number, target in enumerate(targets, start=1):
+        rows.append([InlineKeyboardButton(
+            numbered_label(number, target["label"], 24),
+            callback_data=f"paste:{action_for(target)}:{target['id']}:{hold_id}")])
+        body.append(f"{number}. {target['label']}")
+    return rows, "\n".join(body)
 
 
 async def _ask_forward_text_choice(update, ctx, uid, rows, file_ids):
@@ -1395,19 +1407,15 @@ def _summary_photo_targets(ctx, uid, confirming):
 async def _ask_summary_photo_choice(
         ctx, uid, chat_id, targets, file_ids, *, reply_to_message_id=None):
     hold_id = db.hold_photos_for_choice(uid, file_ids)
-    buttons = []
-    for target in targets:
-        current_listing_id = (ctx.user_data.get("confirming") or {}).get(
-            "listing_id")
-        action = ("cur" if (target["kind"] == "listing"
-                            and target["id"] == current_listing_id)
-                  else "list" if target["kind"] == "listing" else "pick")
-        buttons.append([InlineKeyboardButton(
-            target["label"][:64],
-            callback_data=f"paste:{action}:{target['id']}:{hold_id}")])
+    current_listing_id = (ctx.user_data.get("confirming") or {}).get(
+        "listing_id")
+    buttons, body = _photo_choice_rows(
+        targets, hold_id,
+        lambda target: ("cur" if (target["kind"] == "listing"
+                                  and target["id"] == current_listing_id)
+                        else "list" if target["kind"] == "listing" else "pick"))
     buttons.append([InlineKeyboardButton(
         "Căn mới", callback_data=f"paste:new:{hold_id}")])
-    body = "\n".join(f"• {target['label']}" for target in targets)
     kwargs = _quote_kwargs(reply_to_message_id, ctx.bot.send_message)
     await ctx.bot.send_message(
         chat_id,
@@ -2837,6 +2845,16 @@ def _confirming_still_open(uid, confirming):
 DUP_REMIND_SECONDS = 600
 
 
+def _duplicate_candidate_lines(old_rows):
+    """Numbered list of the old homes when more than one looks the same."""
+    if len(old_rows) < 2:
+        return ""
+    labels = listing_rules.picker_labels(old_rows)
+    return "\n\n" + "\n".join(
+        f"{n}. {html.escape(labels.get(old['id'], old['id']))}"
+        for n, old in enumerate(old_rows, start=1))
+
+
 def _duplicate_keyboard(dc, old_rows):
     labels = listing_rules.picker_labels(old_rows)
     token = dc.get("token", "")
@@ -2849,7 +2867,9 @@ def _duplicate_keyboard(dc, old_rows):
         data = f"dup:update:{token}:{old['id']}" if token else "dup:update"
         label = "🔄 Cập nhật căn cũ"
         if len(old_rows) > 1:
-            label += " · " + labels.get(old["id"], old["id"])
+            # BTNFIT: the message lists the old homes by number; the button
+            # keeps its whole prefix and adds only the number.
+            label += f" {old_rows.index(old) + 1}"
         rows.append([InlineKeyboardButton(label, callback_data=data)])
     return InlineKeyboardMarkup(rows)
 
@@ -2892,7 +2912,8 @@ async def _ask_duplicate_confirm(say, ctx, draft_id, old, pn, chat_id, uid,
     ctx.user_data["dup_check"] = dc
     text = (
         f"💡 Tin này có vẻ giống tin <b>{html.escape(label)}, {price_s}</b>"
-        f" {pn} đã gửi {age}.\n\n"
+        f" {pn} đã gửi {age}."
+        f"{_duplicate_candidate_lines(old_rows)}\n\n"
         f"{pn.capitalize()} chọn giúp em nhé 👇")
     kb = _duplicate_keyboard(dc, old_rows)
     if reply_to_message_id:
@@ -4449,15 +4470,11 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
         if route["kind"] == "ask":
             hold_id = db.hold_photos_for_choice(uid, entry["photos"])
             targets = paste_drafts.photo_choice_targets(route["rows"])
-            body = "\n".join(f"• {target['label']}" for target in targets)
+            rows, body = _photo_choice_rows(targets, hold_id)
             await ctx.bot.send_message(
                 entry["chat_id"], f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}",
-                reply_markup=InlineKeyboardMarkup([
-                    [InlineKeyboardButton(
-                        target["label"][:64],
-                        callback_data=f"paste:pick:{target['id']}:{hold_id}")]
-                    for target in targets
-                ]), **_quote_kwargs(
+                reply_markup=InlineKeyboardMarkup(rows),
+                **_quote_kwargs(
                     entry.get("reply_to_message_id"), ctx.bot.send_message))
             _log_album_route(entry, key, "ask")
             return

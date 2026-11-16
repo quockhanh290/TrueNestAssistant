@@ -245,7 +245,7 @@ def test_edit_flow_caps_buttons_keeps_old_field_callback_and_opens_app_for_more(
     assert len(buttons) <= 6
     # feat_listings.py:1458-1461 defines the overflow web_app route.
     more = next(b for b in buttons if b.web_app is not None)
-    assert more.text == "Xem thêm"
+    assert more.text == "📱 Xem đầy đủ trong app"  # BTNFIT: shared hint row
     assert more.web_app.url.endswith("/listings")
 
     query = _Query(f"edit:{listing_ids[0]}:0:s:a")

@@ -22,6 +22,7 @@ from intake import parser as listing_parser
 from intake.normalize import normalize_phone
 from listings.listing_labels import fields as listing_labels
 
+from tgkit.keyboard_policy import with_app_hint
 from core.utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
@@ -1540,16 +1541,16 @@ async def cmd_edit(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             reply_markup=menu_button_keyboard())
         return
     kb = []
+    item_lines = []
     for i, l in enumerate(items, start=1):
+        item_lines.append(f"{i}. {listing_line(l)}")
         kb.append([InlineKeyboardButton(
-            f"{i}. {listing_line(l)}",
+            f"{i}. Sửa căn này",
             callback_data=f"editpick:{l['id']}")])
-    if len(usable_items) > len(items):
-        kb.append([InlineKeyboardButton(
-            "Xem thêm",
-            web_app=WebAppInfo(url=webapp_url("/listings")))])
+    # BTNFIT: one app row both for "more than 5" and for the full list view.
+    kb = with_app_hint(kb, webapp_url("/listings"), force=True)
     await update.message.reply_text(
-        f"{get_pronoun(u.id).capitalize()} muốn sửa tin nào?",
+        f"{get_pronoun(u.id).capitalize()} muốn sửa tin nào?" + "\n\n" + "\n".join(item_lines),
         reply_markup=InlineKeyboardMarkup(kb))
 
 

@@ -1,0 +1,331 @@
+"""BTNFIT: button labels that do not fit are numbered + listed in the message,
+and a choice always carries a "view everything in the app" row.
+
+Mutation proof: remove ``with_app_hint`` / ``numbered_label`` from a builder and
+the matching test below goes red.
+"""
+import ast
+import asyncio
+import logging
+import pathlib
+
+import pytest
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+
+from broker_clients import feat_clients, feat_deals, feat_sendclient, feat_shares
+from intake import feat_intake
+from listings import feat_listings, feat_rented_msg, feat_write
+from reminders import feat_remind_backlog
+from tgkit import keyboard_policy
+from tgkit.keyboard_policy import (
+    APP_HINT_TEXT, assert_capped, cap_rows, labels_overflow, numbered_label,
+    with_app_hint)
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+class Capture:
+    def __init__(self):
+        self.markup = None
+        self.text = ""
+        self.from_user = type("U", (), {"id": 1})()
+        self.data = ""
+
+    async def answer(self, *a, **k):
+        return None
+
+    async def reply_text(self, text="", **kwargs):
+        self.text, self.markup = text, kwargs.get("reply_markup")
+
+    async def edit_message_text(self, text="", **kwargs):
+        self.text, self.markup = text, kwargs.get("reply_markup")
+
+
+def flat(markup):
+    return [b for row in markup.inline_keyboard for b in row]
+
+
+def app_urls(markup):
+    return [b.web_app.url for b in flat(markup) if b.web_app]
+
+
+def hint_buttons(markup):
+    return [b for b in flat(markup) if b.web_app and b.text == APP_HINT_TEXT]
+
+
+def listings(n=8):
+    return [{"id": f"tg:{i}", "title": f"Căn hộ Mỹ Khê Tower số {i} view biển rất dài",
+             "parsed": {"building_name": f"Nhà {i}", "bedrooms": 2,
+                        "price_vnd": 12_000_000},
+             "view_count": 0, "status": "active"} for i in range(n)]
+
+
+def b(text, cb="x"):
+    return InlineKeyboardButton(text, callback_data=cb)
+
+
+# ------------------------------------------------------------ shared helpers
+
+def test_numbered_label_keeps_number_and_cuts_name():
+    assert numbered_label(3, "An Thượng 2 căn hộ rất dài dòng tên", 12) == "3. An Thượng 2…"
+    assert numbered_label(1, "Ngắn") == "1. Ngắn"
+
+
+def test_with_app_hint_added_when_label_overflows_and_goes_before_tail():
+    rows = [[b("Một nhãn dài hơn hai mươi tám ký tự rất nhiều")], [b("⬅️ Quay lại")]]
+    assert labels_overflow(rows)
+    out = with_app_hint(rows, "https://x/v2/a", keep_tail=1)
+    assert out[1][0].text == APP_HINT_TEXT
+    assert out[1][0].web_app.url == "https://x/v2/a"
+    assert out[2][0].text == "⬅️ Quay lại"
+
+
+def test_with_app_hint_not_added_when_short_and_not_forced():
+    rows = [[b("1. A")], [b("2. B")]]
+    assert with_app_hint(rows, "https://x/v2/a") == rows
+    assert len(with_app_hint(rows, "https://x/v2/a", force=True)) == 3
+
+
+def test_with_app_hint_never_drops_working_buttons_and_logs(caplog):
+    rows = [[b(f"{i}. x")] for i in range(9)] + [[b("Back")]]
+    with caplog.at_level(logging.WARNING, logger="linh"):
+        out = with_app_hint(rows, "https://x/v2/a", keep_tail=1)
+    assert out == rows and "no free slot" in caplog.text
+
+
+def test_with_app_hint_full_keyboard_keeps_working_buttons(caplog):
+    rows = [[b(f"{i}. x")] for i in range(6)]
+    with caplog.at_level(logging.WARNING, logger="linh"):
+        out = with_app_hint(rows, "https://x/v2/a", force=True)
+    assert out == rows and "no free slot" in caplog.text
+
+
+def test_cap_rows_logs_when_it_cuts(caplog):
+    rows = [[b(f"{i}")] for i in range(9)]
+    with caplog.at_level(logging.WARNING, logger="linh"):
+        out = cap_rows(rows, more_url="https://x/v2/a")
+    assert sum(len(r) for r in out) == 6
+    assert "cut" in caplog.text
+
+
+# ------------------------------------------------------------ the 12 places
+
+def test_1_send_picker_numbers_items_and_has_app_row(monkeypatch):
+    items = listings()
+    q = Capture()
+    ctx = type("C", (), {"user_data": {"send2client": {"selected": []}}})()
+    asyncio.run(feat_sendclient._render_picker(
+        q, ctx, 1, {"id": "cli:1", "name": "Khách A"}, items, False))
+    assert "1. " in q.text and "2. " in q.text
+    assert app_urls(q.markup) and app_urls(q.markup)[0].endswith("/clients/cli:1/matches")
+    assert any(x.text.startswith("⬜ 1. ") for x in flat(q.markup))
+    assert all(len(x.text) <= 30 for x in flat(q.markup) if (x.callback_data or "").startswith("send2client:toggle"))
+
+
+def test_2_followup_numbers_items_and_has_app_row(monkeypatch):
+    items = listings(3)
+
+    async def owned(*a, **k):
+        return {"id": "cli:1", "name": "Khách A",
+                "sent_listings": [{"id": l["id"]} for l in items]}
+    monkeypatch.setattr(feat_sendclient, "require_owned_client", owned)
+    monkeypatch.setattr(feat_sendclient.db, "get_listing",
+                        lambda lid: next(l for l in items if l["id"] == lid))
+    q = Capture(); q.data = "send2client:followup:cli:1:0"
+    ctx = type("C", (), {"user_data": {}})()
+    asyncio.run(feat_sendclient.s2c_followup.__wrapped__(
+        type("U", (), {"callback_query": q})(), ctx)
+        if hasattr(feat_sendclient.s2c_followup, "__wrapped__")
+        else feat_sendclient.s2c_followup(type("U", (), {"callback_query": q})(), ctx))
+    assert "1. " in q.text and "2. " in q.text
+    assert app_urls(q.markup)
+
+
+def test_3_manual_picker_lists_items_and_has_app_row(monkeypatch):
+    items = listings()
+    monkeypatch.setattr(feat_clients.db, "search_listings", lambda *a, **k: items)
+    monkeypatch.setattr(feat_clients.db, "list_broker_listings", lambda *a, **k: items)
+    text, markup = feat_clients._manual_picker_content(
+        1, "cli:1", {"id": "cli:1", "name": "Khách A"}, "anh", 0)
+    assert "1. " in text and "2. " in text
+    assert hint_buttons(markup)
+    assert any(x.text.startswith("🏠 1. ") for x in flat(markup))
+    assert_capped(markup)
+
+
+def test_4_write_post_picker_lists_items_and_has_app_row(monkeypatch):
+    items = listings(5)
+    monkeypatch.setattr(feat_write.db, "list_broker_listings_with_posts",
+                        lambda uid, limit=5, **k: items[:limit])
+    monkeypatch.setattr(feat_write.db, "get_saved_post_langs", lambda lid: ["vi"])
+    monkeypatch.setattr(feat_write, "get_pronoun", lambda uid: "anh")
+
+    async def no_delay(*a, **k):
+        return None
+    monkeypatch.setattr(feat_write, "natural_delay", no_delay)
+    q = Capture(); q.data = "write:prompt"
+    asyncio.run(feat_write.on_write_post_prompt(type("U", (), {"callback_query": q})(), None))
+    assert "1. " in q.text and "4. " in q.text
+    assert hint_buttons(q.markup)
+    assert_capped(q.markup)
+
+
+def test_5_edit_picker_lists_items_and_has_app_row(monkeypatch):
+    items = listings(5)
+    monkeypatch.setattr(feat_listings.db, "get_or_create_broker", lambda *a, **k: None)
+    monkeypatch.setattr(feat_listings.db, "list_broker_listings", lambda *a, **k: items)
+    monkeypatch.setattr(feat_listings, "usable_listing", lambda *a, **k: True)
+    monkeypatch.setattr(feat_listings, "get_pronoun", lambda uid: "anh")
+
+    async def no_delay(*a, **k):
+        return None
+    monkeypatch.setattr(feat_listings, "natural_delay", no_delay)
+    msg = Capture()
+    update = type("U", (), {"effective_user": type("E", (), {
+        "id": 1, "username": "u", "full_name": "U"})(), "message": msg})()
+    asyncio.run(feat_listings.cmd_edit(update, None))
+    assert "1. " in msg.text and "5. " in msg.text
+    assert hint_buttons(msg.markup)
+    assert_capped(msg.markup)
+
+
+def test_6_rented_notice_lists_cards_and_has_app_row(monkeypatch):
+    monkeypatch.setattr(feat_rented_msg, "get_pronoun", lambda uid: "anh")
+    live = [{"id": f"tg:{i}", "parsed": {"building_name": f"Tòa nhà số {i} Mỹ Khê",
+                                          "price_vnd": 10_000_000}} for i in range(3)]
+    text, markup = feat_rented_msg.compose(
+        1, {"status": "rented"}, {"live": live, "already": []})
+    assert "1. " in text and "3. " in text
+    assert hint_buttons(markup)
+    assert_capped(markup)
+
+
+def test_7_morning_buttons_are_numbered():
+    assert feat_remind_backlog._client_button("cli:1", "Nguyễn Văn A rất dài", 2).text == "2. Mở"
+
+
+def test_8_deal_pairs_numbered_with_app_row(monkeypatch):
+    pairs = [{"client": {"id": f"cli:{i}", "name": f"Khách hàng tên rất dài số {i}",
+                         "status": "rented"},
+              "listing": {"id": f"tg:{i}", "parsed": {"building_name": f"Nhà {i}"}}}
+             for i in range(5)]
+    monkeypatch.setattr(feat_deals.db, "suggested_deal_pairs", lambda uid: pairs)
+    monkeypatch.setattr(feat_deals, "get_pronoun", lambda uid: "anh")
+    q = Capture(); q.data = "deal:new"
+    asyncio.run(feat_deals.deal_new(type("U", (), {"callback_query": q})(), None))
+    assert hint_buttons(q.markup)
+    assert any(x.text.startswith("1. ") for x in flat(q.markup))
+    assert_capped(q.markup)
+
+
+def test_11_shares_lists_links_and_has_app_row(monkeypatch):
+    monkeypatch.setattr(feat_shares.send_rules, "share_list", lambda uid: [
+        {"page": {"token": f"tok{i}", "title": f"Trang chia sẻ rất dài số {i}"},
+         "cancelled": False, "expired": False, "views": 3, "bookings": 1}
+        for i in range(8)])
+    msg = Capture()
+    update = type("U", (), {"effective_user": type("E", (), {"id": 1})(), "message": msg})()
+    asyncio.run(feat_shares.cmd_shares(update, None))
+    assert "1. Trang chia sẻ rất dài số 0" in msg.text and "5. " in msg.text
+    assert hint_buttons(msg.markup)
+    assert_capped(msg.markup)
+    assert all(len(x.text) <= 12 for x in flat(msg.markup) if x.callback_data)
+
+
+def test_12_duplicate_keyboard_keeps_prefix_and_text_lists_old_homes():
+    old_rows = [{"id": f"tg:{i}", "parsed": {"building_name": f"Tòa {i}"}}
+                for i in range(2)]
+    markup = feat_intake._duplicate_keyboard({"token": "t"}, old_rows)
+    updates = [x.text for x in flat(markup) if x.text.startswith("🔄 Cập nhật căn cũ")]
+    assert updates == ["🔄 Cập nhật căn cũ 1", "🔄 Cập nhật căn cũ 2"]
+    lines = feat_intake._duplicate_candidate_lines(old_rows)
+    assert "1. " in lines and "2. " in lines
+    assert feat_intake._duplicate_candidate_lines(old_rows[:1]) == ""
+
+
+def test_10_photo_choice_buttons_numbered_and_text_lists_full_label():
+    targets = [{"kind": "draft", "id": f"d{i}",
+                "label": f"Căn hộ Ocean View Tower tầng {i} · 15tr"} for i in range(3)]
+    rows, body = feat_intake._photo_choice_rows(targets, "h1")
+    assert [r[0].text[:3] for r in rows] == ["1. ", "2. ", "3. "]
+    assert all(len(r[0].text) <= 28 for r in rows)
+    assert "1. Căn hộ Ocean View Tower tầng 0 · 15tr" in body
+
+
+# ------------------------------------------------------------ static scan (c)
+
+_RISK_CALLS = {"listing_line", "photo_target_label", "listing_display_name"}
+_SHARED = {"with_app_hint", "numbered_label"}
+
+# (file, function): reason it may keep a long dynamic label without the shared helper.
+EXEMPT = {
+    ("broker_clients/feat_clients.py", "show_open_clients"):
+        "text lists every client with the same name; button is the client name only, 1/row, one chạm sends",
+    ("broker_clients/feat_clients.py", "_listing_clients_content"):
+        "already '{i}. Gửi cho ...' with the numbered match lines above (BTN6 round)",
+    ("intake/feat_intake.py", "_guided_step_content"):
+        "guided form option names (landmark/building); the option IS the name, no app screen picks them",
+    ("intake/feat_intake.py", "handle_guided_text"):
+        "guided form option names (building search results); same as above",
+    ("listings/feat_rented_by.py", "ask_after_rented"):
+        "text names the same clients; separate follow-up (rented-by) not in BTNFIT",
+    ("reminders/feat_evening.py", "eve_now"):
+        "'{i}. kind: label' plus the numbered list in the text",
+    ("reminders/feat_remind_digests.py", "_checklist_button"):
+        "'{i}. label' mirrors the numbered checklist line in the brief",
+}
+
+
+def _risky(expr):
+    for node in ast.walk(expr):
+        if (isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Slice)
+                and isinstance(node.slice.upper, ast.Constant)
+                and isinstance(node.slice.upper.value, int)
+                and node.slice.upper.value >= 20):
+            return True
+        if isinstance(node, ast.Call):
+            name = getattr(node.func, "id", getattr(node.func, "attr", ""))
+            if name in _RISK_CALLS:
+                return True
+    return False
+
+
+def _risky_buttons():
+    found = []
+    for path in sorted(ROOT.rglob("*.py")):
+        rel = path.relative_to(ROOT).as_posix()
+        if rel.startswith(("tests", ".coord", "scripts", "venv", ".venv", ".git",
+                           "node_modules")) or rel == "tgkit/keyboard_policy.py":
+            continue
+        try:
+            tree = ast.parse(path.read_text(encoding="utf8"))
+        except (SyntaxError, UnicodeDecodeError):
+            continue
+        for fn in ast.walk(tree):
+            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            names = {getattr(n, "id", getattr(n, "attr", None)) for n in ast.walk(fn)
+                     if isinstance(n, (ast.Name, ast.Attribute))}
+            for node in ast.walk(fn):
+                if not (isinstance(node, ast.Call) and getattr(
+                        node.func, "id", getattr(node.func, "attr", "")) == "InlineKeyboardButton"):
+                    continue
+                label = node.args[0] if node.args else next(
+                    (k.value for k in node.keywords if k.arg == "text"), None)
+                if label is not None and _risky(label):
+                    found.append((rel, fn.name, bool(names & _SHARED)))
+    return found
+
+
+def test_dynamic_labels_go_through_the_shared_helper_or_are_exempt():
+    bad = sorted({(rel, fn) for rel, fn, shared in _risky_buttons()
+                  if not shared and (rel, fn) not in EXEMPT})
+    assert not bad, (
+        "InlineKeyboardButton with a long/entity label must use numbered_label/"
+        f"with_app_hint (tgkit.keyboard_policy) or be listed in EXEMPT with a reason: {bad}")
+
+
+def test_exempt_list_has_no_stale_entries():
+    live = {(rel, fn) for rel, fn, shared in _risky_buttons() if not shared}
+    assert set(EXEMPT) <= live, sorted(set(EXEMPT) - live)
+    assert all(reason.strip() for reason in EXEMPT.values())
