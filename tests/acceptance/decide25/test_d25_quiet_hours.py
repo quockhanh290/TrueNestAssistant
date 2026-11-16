@@ -17,6 +17,7 @@ quiet hours (E2E T5: sent at 21:05).
 Real path: feat_reminders.reminder_tick, the five-minute job, every 5 minutes
 over one Vietnam day; what went out is read from reminder_log (status 'sent').
 """
+from contextlib import closing
 import asyncio
 import datetime as dt
 import sqlite3
@@ -69,7 +70,7 @@ def _run_day(ctx):
 
 
 def _sent(path):
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         rows = conn.execute("SELECT kind, sent_at FROM reminder_log WHERE status = 'sent'"
                             " AND broker_id = ?", (BROKER,)).fetchall()
     return [(kind, dt.datetime.fromtimestamp(ts, vntime.VN_TZ)) for kind, ts in rows if ts]

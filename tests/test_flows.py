@@ -9,6 +9,7 @@ Run from ~/workspace/broker-bot with the project venv:
 
 Every test uses a FRESH temp SQLite DB. No network, no real Telegram.
 """
+from contextlib import closing
 import asyncio
 import gc
 import os
@@ -188,7 +189,7 @@ class LinhFlowTest(unittest.IsolatedAsyncioTestCase):
             raise RuntimeError(f"refusing to reset a DB outside the test dir: {db_path}")
         if os.path.exists(db_path):
             # TESTFIX 16/11: an earlier test in this process that left a sqlite3 connection unclosed (e.g.
-            # `with sqlite3.connect(p) as conn:` commits but never closes) keeps this file open on Windows:
+            # `with closing(sqlite3.connect(p)) as conn, conn:` commits but never closes) keeps this file open on Windows:
             # the connection sits in a reference cycle with its own statement cache, so only the cyclic GC
             # frees it, at a random moment -> WinError 32 here under -n 4. Measured: with gc disabled,
             # test_remind_viewings then any LinhFlowTest fails 1/1; collecting first closes every such

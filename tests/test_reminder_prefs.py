@@ -1,3 +1,4 @@
+from contextlib import closing
 import pytest
 import asyncio
 import sqlite3
@@ -34,7 +35,7 @@ def test_a_disabled_reminder_preference_sends_nothing_and_is_recorded(tmp_path, 
                                                    pref=pref, now=make_now(2026, 10, 18, 10, 0)))
     assert result == "skipped_pref"
     assert not bot.calls
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         assert conn.execute("SELECT status FROM reminder_log").fetchone()[0] == "skipped_pref"
 
 

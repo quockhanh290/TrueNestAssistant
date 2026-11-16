@@ -1,3 +1,4 @@
+from contextlib import closing
 import asyncio
 import datetime as dt
 import re
@@ -25,7 +26,7 @@ def _setup(tmp_path, monkeypatch, broker=501):
     now = make_now(2026, 10, 18, 8, 0)
     create_broker(path, broker)
     client = create_client(path, broker, now - dt.timedelta(days=5))
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         old = vntime.to_ts(now - dt.timedelta(days=5))
         conn.execute("UPDATE clients SET last_contact_at = ?, created_at = ? WHERE id = ?", (old, old, client))
     create_viewing(path, broker, now.replace(hour=10), client)
@@ -37,7 +38,7 @@ def _setup(tmp_path, monkeypatch, broker=501):
                 "available_from": "2026-11-01", "min_lease_months": 6,
                 "deposit_months": 1, "pet_policy": "allowed"},
         photo_file_ids=["p1", "p2", "p3"])
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE tg_listings SET confirmed_at = ? WHERE id = ?", (vntime.to_ts(now - dt.timedelta(days=15)), listing))
     return now
 
@@ -101,7 +102,7 @@ def test_followup_off_has_no_task_lines_buttons_or_task_ledger(tmp_path, monkeyp
     callbacks = [b.callback_data for row in bot.calls[0][2].inline_keyboard for b in row if b.callback_data]
     assert not any(value.startswith(("client:", "send2client:", "mresp:")) for value in callbacks)
     assert "stale:more:0" in callbacks
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         assert conn.execute("SELECT COUNT(*) FROM reminder_log WHERE kind IN ('client_backlog', 'stale_listings')").fetchone()[0] == 0
 
 
@@ -137,7 +138,7 @@ def test_viewing_line_has_no_dangling_separator_without_listing_area(monkeypatch
 
 def test_html_escapes_client_names_in_the_brief(tmp_path, monkeypatch):
     now = _setup(tmp_path, monkeypatch)
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         conn.execute("UPDATE clients SET name = ? WHERE broker_id = 501", ("A <& B",))
     db.set_notify_pref(501, "notify_digest", False)
     bot = FakeBot()
@@ -157,7 +158,7 @@ def test_nothing_to_say_is_silent_and_viewing_reminders_stay_separate(tmp_path, 
     assert morning.calls == []
     db.set_notify_pref(502, "notify_viewing", True)
     viewing_id = create_viewing(path, 502, now.replace(hour=10), client_id=None)
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE viewings SET created_at = ? WHERE id = ?",
                      (vntime.to_ts(now.replace(hour=9)), viewing_id))
     viewing = FakeBot()

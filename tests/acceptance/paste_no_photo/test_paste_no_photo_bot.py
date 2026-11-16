@@ -14,6 +14,7 @@ Sources (rule R8):
   Owner 19/10 stays: no photo = no listing row.
 Every test enters through the real handlers (see pnp_harness.py).
 """
+from contextlib import closing
 import asyncio
 
 import pytest
@@ -399,7 +400,7 @@ def _stale_listing(uid, when):
     import sqlite3
     from db import vntime
     lid = db.create_listing(uid, status="uncertain")
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         conn.execute("UPDATE tg_listings SET confirmed_at = ? WHERE id = ?",
                      (vntime.to_ts(when - _dt.timedelta(days=15)), lid))
 

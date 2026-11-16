@@ -1,3 +1,4 @@
+from contextlib import closing
 import asyncio
 import importlib
 import sqlite3
@@ -358,7 +359,7 @@ def test_cached_round_expires_without_reload_after_other_broker_tap(monkeypatch,
 
 def test_round2_schema_migration_supports_repeated_save(monkeypatch):
     """Mutation red: omitting the round_key unique index breaks ON CONFLICT."""
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         conn.execute("DROP TABLE IF EXISTS stale_review_rounds")
         conn.execute("""
             CREATE TABLE stale_review_rounds (
@@ -383,7 +384,7 @@ def test_round2_schema_migration_supports_repeated_save(monkeypatch):
     feat_stale.stale_review.save_round(8808, 111, session)
     feat_stale.stale_review.save_round(8808, 222, session)
     assert feat_stale.stale_review.get_round(8808, 111) is not None
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         assert conn.execute(
             "SELECT COUNT(*) FROM stale_review_rounds "
             "WHERE broker_id=8808 AND message_id IN (111, 222)"

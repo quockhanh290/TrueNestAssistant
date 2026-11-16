@@ -1,4 +1,5 @@
 """Canonical-photo coverage for the three maintenance backfills."""
+from contextlib import closing
 import json
 import sqlite3
 
@@ -14,7 +15,7 @@ def _fixture(path):
     migrated = db.create_listing(
         1, photos=add_entry([], telegram_file_id="migrated-file"), path=str(path))
     legacy = db.create_listing(1, path=str(path))
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         # A fully migrated row may no longer have compatibility arrays.  The
         # maintenance scripts must still find its canonical entry.
         conn.execute("UPDATE tg_listings SET photo_file_ids='[]', photo_urls='[]' WHERE id=?",
@@ -66,7 +67,7 @@ def test_thumbnail_backfill_reads_canonical_and_legacy_web_entries_without_db_wr
     url1 = photos._r2_public_url("broker/migrated.jpg")
     url2 = photos._r2_public_url("broker/legacy.jpg")
     db.update_listing(migrated, path=str(path), photos=add_entry([], web_url=url1))
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE tg_listings SET photo_file_ids='[]', photo_urls='[]' WHERE id=?",
                      (migrated,))
         conn.execute("UPDATE tg_listings SET photos='[]', photo_file_ids='[]', photo_urls=? WHERE id=?",
@@ -98,7 +99,7 @@ def test_phash_backfill_uses_entry_web_urls_and_dry_run_is_byte_identical(
     url1 = "https://img.example/migrated.jpg"
     url2 = "https://img.example/legacy.jpg"
     db.update_listing(migrated, path=str(path), photos=add_entry([], web_url=url1))
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE tg_listings SET photo_file_ids='[]', photo_urls='[]' WHERE id=?",
                      (migrated,))
         conn.execute("UPDATE tg_listings SET photos='[]', photo_file_ids='[]', photo_urls=? WHERE id=?",

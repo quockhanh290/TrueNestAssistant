@@ -8,6 +8,7 @@ accepts anything, which is why the old tests never saw it).
 Run from the tree root:
     PYTHONUTF8=1 python -m pytest tests/acceptance/morningbrief -q -p no:cacheprovider
 """
+from contextlib import closing
 import asyncio
 import datetime as dt
 import logging
@@ -72,7 +73,7 @@ def _build(tmp_path, monkeypatch):
     now = make_now(2026, 11, 3, 8, 0)
     db.get_or_create_broker(BROKER, path=str(path))
     ts = vntime.to_ts(now)
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE brokers SET last_seen_at = ? WHERE user_id = ?", (ts, BROKER))
         conn.execute(
             "INSERT INTO clients (id, broker_id, name, status, urgency, viewed_listings, "
@@ -126,7 +127,7 @@ def test_callback_data_within_64_bytes(tmp_path, monkeypatch):
 def test_brief_is_logged_as_not_failed(tmp_path, monkeypatch):
     path, now = _build(tmp_path, monkeypatch)
     _send_brief(now)
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         rows = conn.execute("SELECT status FROM reminder_log WHERE kind = 'morning_brief' "
                             "AND broker_id = ?", (BROKER,)).fetchall()
     assert rows, "no morning_brief row in reminder_log"

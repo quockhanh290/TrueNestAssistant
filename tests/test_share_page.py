@@ -1,4 +1,5 @@
 """Regression tests for the public share page and booking notification."""
+from contextlib import closing
 import html
 import http.client
 import json
@@ -166,7 +167,7 @@ class SharePageHTTPCase(unittest.TestCase):
             **common, "preferred_date": "<b>mai</b>"})
         self.assertEqual(status, 200)
 
-        with sqlite3.connect(self.path) as conn:
+        with closing(sqlite3.connect(self.path)) as conn, conn:
             dates = [row[0] for row in conn.execute(
                 "SELECT preferred_date FROM share_bookings ORDER BY created_at, rowid")]
         self.assertEqual(dates, [preferred_date, ""])

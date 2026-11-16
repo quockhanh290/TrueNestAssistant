@@ -1,4 +1,5 @@
 """REMIND1 regression tests; every clock is an explicit Vietnam datetime."""
+from contextlib import closing
 import datetime as dt
 import sqlite3
 import asyncio
@@ -124,7 +125,7 @@ def test_today_excludes_done_cancelled_and_no_show_for_bot_and_web_reader(monkey
         ids[status] = db.create_viewing(
             BROKER, client_name=status, scheduled_at=vntime.to_ts(_now(21, 9)),
             path=path)
-        with sqlite3.connect(path) as conn:
+        with closing(sqlite3.connect(path)) as conn, conn:
             conn.execute("UPDATE viewings SET status = ? WHERE id = ?",
                          (status, ids[status]))
     bot_rows = today.viewings_for_day(
@@ -161,7 +162,7 @@ def test_digest_counter_includes_done_and_excludes_cancelled(monkeypatch, tmp_pa
         vid = db.create_viewing(BROKER, client_name=status,
                                 scheduled_at=vntime.to_ts(when), path=path)
         ids.setdefault(status, []).append(vid)
-        with sqlite3.connect(path) as conn:
+        with closing(sqlite3.connect(path)) as conn, conn:
             conn.execute("UPDATE viewings SET status = ? WHERE id = ?", (status, vid))
 
     rows = remind_digests.digest_viewings_for_day(
@@ -182,9 +183,9 @@ def test_evening_run_counts_only_done_viewings(monkeypatch, tmp_path):
                          ("cancelled", 12), ("scheduled", 15)):
         vid = db.create_viewing(BROKER, client_name=status,
                                 scheduled_at=vntime.to_ts(_now(21, hour)), path=path)
-        with sqlite3.connect(path) as conn:
+        with closing(sqlite3.connect(path)) as conn, conn:
             conn.execute("UPDATE viewings SET status = ? WHERE id = ?", (status, vid))
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE brokers SET last_seen_at = ? WHERE user_id = ?",
                      (vntime.to_ts(now), BROKER))
     from reminders.feat_reminders import ReminderSender
@@ -254,7 +255,7 @@ def test_backlog_does_not_emit_dead_stale_section_or_ledger(monkeypatch, tmp_pat
     now = _now(21, 8)
     lid = db.create_listing(BROKER, status="submitted", path=path)
     old = vntime.to_ts(now - dt.timedelta(days=15))
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE tg_listings SET confirmed_at = ?, updated_at = ?, created_at = ? WHERE id = ?",
                      (old, old, old, lid))
 
@@ -281,7 +282,7 @@ def test_bot_and_web_today_share_three_line_cap_with_five_tasks_and_stale(monkey
                 "deposit_months": 1, "pet_policy": "allowed"},
         photo_file_ids=["p1", "p2", "p3"])
     stale = vntime.to_ts(now - dt.timedelta(days=15))
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE tg_listings SET confirmed_at = ?, updated_at = ?, created_at = ? WHERE id = ?",
                      (stale, stale, stale, lid))
     monkeypatch.setattr(vntime, "now", lambda: now)

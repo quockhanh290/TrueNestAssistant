@@ -20,6 +20,7 @@ Sources (rule R8):
     empty, network error, 401), no hex, no fetch in the page.
   spec = _spec_wardform.md sections 4.5, 4.6.
 """
+from contextlib import closing
 import re
 
 import pytest
@@ -129,7 +130,7 @@ def test_edit_form_keeps_a_stored_ward_missing_from_the_list(h, tmp_path):
     import sqlite3
     cid = db.create_client(WEB_BROKER, name="Chị Hằng",
                            requirements={"district": "Sơn Trà"})
-    with sqlite3.connect(h.db_path) as conn:
+    with closing(sqlite3.connect(h.db_path)) as conn, conn:
         conn.execute("UPDATE clients SET ward = ? WHERE id = ?", ("Phước Mỹ", cid))
     client = h.web_client(cid)
     assert client.get("ward") == "Phước Mỹ"

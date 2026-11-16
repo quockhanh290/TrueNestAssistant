@@ -9,6 +9,7 @@ jsdom, no package.json). fetch is the only thing replaced. Every reply it
 gives is an answer the real server produced through tests/parity_helpers.web_call
 for the same broker, so the page shows exactly what the server said.
 """
+from contextlib import closing
 import json
 import os
 import re
@@ -133,7 +134,7 @@ def seed_strikes(uid, n):
     for _ in range(n):
         db.record_spam_violation(uid, "spam_content")
     import sqlite3
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         conn.execute("UPDATE spam_strikes SET muted_until = 0 WHERE broker_id = ?", (uid,))
     st = db.get_spam_status(uid)
     assert int(st["strikes"] or 0) == n and not st["banned"] and not st["muted_until"], st

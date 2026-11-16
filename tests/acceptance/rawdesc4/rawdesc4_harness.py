@@ -17,6 +17,7 @@ Design under test (owner 08/11, "Bỏ dịch, máy nhận tiện ích"):
   holdout-3 verdict counted (.coord/rawdesc/holdout-3/amen.py, copied rules). Holdout-3 is now a SEEN set:
   numbers on it are a development check, not a blind gate.
 """
+from contextlib import closing
 import http.client
 import importlib
 import json
@@ -175,7 +176,7 @@ class World:
         return out
 
     def call_rows(self):
-        with sqlite3.connect(self.path) as conn:
+        with closing(sqlite3.connect(self.path)) as conn, conn:
             try:
                 return conn.execute("SELECT COUNT(*) FROM desc_ai_calls").fetchone()[0]
             except sqlite3.OperationalError:

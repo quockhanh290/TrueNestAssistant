@@ -1,3 +1,4 @@
+from contextlib import closing
 import ast
 import asyncio
 import json
@@ -113,7 +114,7 @@ class TestWriteCore(unittest.TestCase):
 
     def test_schedule_fills_known_client_name_and_touches_contact(self):
         cid = db.create_client(self.uid, name="Nguyen Van A")
-        with sqlite3.connect(self.path) as conn:
+        with closing(sqlite3.connect(self.path)) as conn, conn:
             conn.execute("UPDATE clients SET last_contact_at = NULL WHERE id = ?", (cid,))
         # RV: every listing must be usable (an unknown id is refused) and the
         # time must be inside the shared window, so book a live listing soon.

@@ -1,3 +1,4 @@
+from contextlib import closing
 import asyncio
 import datetime as dt
 import gc
@@ -32,7 +33,7 @@ def _path():
 
 
 def _set(sql, values):
-    with sqlite3.connect(_path()) as conn:
+    with closing(sqlite3.connect(_path())) as conn, conn:
         conn.execute(sql, values)
 
 
@@ -50,7 +51,7 @@ def _old_listing(broker, confirmed_at, updated_at=None, building="Foreign Buildi
 
 
 def _status(kind, broker, day):
-    with sqlite3.connect(_path()) as conn:
+    with closing(sqlite3.connect(_path())) as conn, conn:
         return conn.execute("SELECT status FROM reminder_log WHERE kind = ? AND ref_id = ? AND window_key = ?",
                             (kind, broker, day)).fetchone()[0]
 
