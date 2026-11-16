@@ -303,7 +303,7 @@
     }
     setInitial(cfg.values || {});
 
-    el.innerHTML = '<div class="tn-page tn-form"><h1 class="sr-only">' + esc(cfg.title) + '</h1><div data-banner></div><div data-body></div></div>';
+    el.innerHTML = '<div class="tn-page tn-form"' + (cfg.renter ? ' data-renter' : '') + '><h1 class="sr-only">' + esc(cfg.title) + '</h1><div data-banner></div><div data-body></div></div>';
     var bannerEl = el.querySelector('[data-banner]'), bodyEl = el.querySelector('[data-body]');
 
     /* ---------- trạng thái thay đổi ---------- */

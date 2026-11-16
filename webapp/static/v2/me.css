@@ -61,7 +61,7 @@
 [data-renter][data-privacy-page] .keep-choices{margin-bottom:var(--s-3)}
 
 /* Man khach thue: chua vung an toan phia tren (header Telegram) - ra soat 15/11 */
-main.me-page,main.offers-page,main.schedule-page,main.booked-page,main.contacts-page,main.debrief-page,main.profile-page,main.kho-page{padding-top:calc(var(--safe-top) + var(--s-3))}
+main[data-renter],main[data-history-page],.tn-form[data-renter]{padding-top:calc(var(--safe-top) + var(--s-3))}
 [data-renter][data-privacy-page] .me-icon--language{background:var(--acc-teal-soft);color:var(--acc-teal)}
 [data-renter] .me-row__value{color:var(--c-text-3);font:var(--t-meta);white-space:nowrap}
 [data-renter][data-language-page] .me-check{color:var(--c-primary);display:inline-flex}

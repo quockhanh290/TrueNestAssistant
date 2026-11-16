@@ -274,7 +274,7 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter] .detail-info .insight{margin-top:0;border-radius:0}
 
 /* RENTERUI5 shared contact and kept rows. */
-[data-renter].contacts-page{width:100%;max-width:var(--app-max);margin:0 auto;padding:var(--s-3) var(--gutter) var(--s-5);box-sizing:border-box;background:var(--c-bg);color:var(--c-text)}
+[data-renter].contacts-page{width:100%;max-width:var(--app-max);margin:0 auto;padding-right:var(--gutter);padding-bottom:var(--s-5);padding-left:var(--gutter);box-sizing:border-box;background:var(--c-bg);color:var(--c-text)}
 [data-renter] .contacts-list{border-radius:var(--r-sheet);background:var(--c-surface);overflow:hidden}
 [data-renter] .contact-row{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:72px;padding:10px 12px;border-bottom:1px solid var(--c-border)}
 [data-renter] .contact-row:last-child{border-bottom:0}[data-renter] .contact-row__body{min-width:0;display:grid;gap:3px}[data-renter] .contact-row__body strong{overflow:hidden;text-overflow:ellipsis}

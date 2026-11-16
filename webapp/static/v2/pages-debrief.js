@@ -10,7 +10,7 @@
     var alive = true, data = null, texts = savedTexts(ctx.params.id), mode = 'loading', active = null, draft = null, saving = false, skipped = {};
     function t(key, slots) { return fill(data && data.texts && data.texts[key] || texts[key] || '', slots); }
     function shell(state, body) {
-      ctx.el.innerHTML = '<main class="debrief-page" data-debrief-page data-debrief-state="' + state + '">' + body + '</main>';
+      ctx.el.innerHTML = '<main class="debrief-page" data-renter data-debrief-page data-debrief-state="' + state + '">' + body + '</main>';
       var retry = ctx.el.querySelector('[data-retry]');
       if (retry) retry.addEventListener('click', load);
       App.refreshChrome();

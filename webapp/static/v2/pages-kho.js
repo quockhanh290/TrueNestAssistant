@@ -30,7 +30,7 @@
     function t(key) { return (data && data.texts && data.texts[key]) || boot[key] || FALLBACK[key] || ''; }
     function chosen() { return Object.keys(picked).filter(function (key) { return picked[key]; }); }
     function shell(inner) {
-      return '<main class="kho-page" data-kho-page data-view="' + view + '">' + inner + '</main>';
+      return '<main class="kho-page" data-renter data-kho-page data-view="' + view + '">' + inner + '</main>';
     }
     function state(kind) {
       screen = kind;
