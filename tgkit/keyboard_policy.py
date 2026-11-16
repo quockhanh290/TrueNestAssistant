@@ -20,11 +20,11 @@ MAX_PER_ROW = 3
 # labels): one button per row holds 34-39 characters on one line, two hold
 # 17-18, three hold 9-12.  The one-per-row limit was a 28 guess that cut
 # labels the button could show.  Native iOS/Android clients are not measured.
-ROW_LABEL_LIMIT = {1: 38, 2: 18, 3: 12}
+ROW_LABEL_LIMIT = {1: 39, 2: 18, 3: 12}
 APP_HINT_TEXT = "📱 Xem đầy đủ trong app"
 APP_HINT_TEXT_EN = "📱 See everything in the app"
-# Name part of a numbered one-per-row button: "n. " + 34 chars = 37.
-NUM_LABEL_MAX = 34
+# Name part of a numbered one-per-row button: "n. " + 36 chars = 39 (STAGEFIX 16/11: 34 cut "6,5tr" to "6,5…" with 50px still free).
+NUM_LABEL_MAX = 36
 # Same with a leading emoji/mark ("🏠 ", "✅ "): an emoji is about two
 # characters wide, so the name gives up three.
 MARKED_LABEL_MAX = NUM_LABEL_MAX - 3

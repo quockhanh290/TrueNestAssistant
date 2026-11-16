@@ -2055,6 +2055,10 @@ def _parse_listing_uncached(text, photo_count=0):
     elif isinstance(avail, str) and avail.startswith("from "):
         normalized = normalize_available_from(avail[5:])
         set_field("available_from", normalized if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(normalized or "")) else None, c)
+        # STAGEFIX (Khanh 16/11): a date that has already passed ("Trống từ 31/10" on 16/11)
+        # means empty now; the summary must not show the old date.
+        if normalized == normalize_available_from("now"):
+            fields["availability_note"] = "available"
 
     bld, c = parse_building(text)
     set_field("building_name", bld, c)

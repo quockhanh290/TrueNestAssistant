@@ -1465,6 +1465,10 @@ def merge_ai_highlights(rule_highlights, ai_items, text, amenities=None):
         if key in seen or re.search(r"\d{6,}", vi):
             continue
         repeated = highlight_repeats_field(vi)
+        # STAGEFIX (Khanh 16/11): a move-in DATE ("Trống từ 31/10") only repeats the date field and
+        # goes stale once it passes; "Vào ở ngay" stays a selling point.
+        if repeated == "available_from" and re.search(r"\d{1,2}\s*[/\-.]\s*\d{1,2}|\d{1,2}\s+thang\s+\d", _hl_fold(vi)):
+            continue
         # move-in readiness, pets allowed and luxury furniture are selling points even though the listing has
         # fields for them (the label says more than the value); a plain "Nội thất đầy đủ" is still a repeat
         if repeated not in (None, "district", "available_from", "pet_policy") and not (
