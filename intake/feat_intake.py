@@ -1191,7 +1191,7 @@ async def maybe_offtopic_redirect(update, ctx, uid, text):
     """SEC3b: an off-topic text gets one fixed redirect (no AI), a strike only when it repeats.
     Returns True when the text was handled here."""
     from moderation import broker_offtopic
-    from renter.renter_rules import language_from_code
+    from renter.renter_rules import detect_language, language_from_code
     if not broker_offtopic.is_offtopic(text):
         if broker_offtopic.wants_help_menu(text):
             # SEC4 7 / SEC5 2.2: a how-to question gets the help menu: no strike, no off-topic event, no AI
@@ -1212,7 +1212,11 @@ async def maybe_offtopic_redirect(update, ctx, uid, text):
     else:
         _intake_refused_at.pop(uid, None)
     action = db.offtopic_strike(uid)
-    lang = language_from_code(getattr(update.effective_user, "language_code", None)) or "vi"
+    # OFFTOPICLANG (Khanh 16/11): the language of the text the broker typed first, the Telegram app language only
+    # when the text gives no sign (plain ASCII), Vietnamese last. Seen on staging: a Vietnamese broker whose
+    # Telegram is set to English got this one sentence in English in an all-Vietnamese chat.
+    lang = (detect_language(text)
+            or language_from_code(getattr(update.effective_user, "language_code", None)) or "vi")
     message = (db.spam_violation_message(action, "offtopic", text, uid) if action
                else broker_offtopic.redirect_text(lang))
     await natural_delay(update)
