@@ -39,6 +39,7 @@ from listings.amenities import AMENITY_LABELS
 from intake.normalize import normalize_phone
 from tgkit.msg_shape import describe
 
+from tgkit import keyboard_policy
 from tgkit.keyboard_policy import numbered_label
 from core.utils import (
     ChatRef,
@@ -683,6 +684,17 @@ async def kept_paste_callback(update, ctx):
                   else f"Em giữ nguyên {label} trên thẻ nhé ✓")
         await q.edit_message_text(prefix + "\n\n" + text, reply_markup=markup)
         _remember_summary_card(uid, q.message.chat_id, listing_id, q.message)
+        return
+    if action == "pg":
+        hold_id, _, offset = payload.rpartition(":")
+        entry = _CHOICE_PAGES.get(hold_id)
+        if not entry:
+            await q.edit_message_text(
+                "Danh sách này đã cũ rồi ạ, gửi lại ảnh giúp em nhé.")
+            return
+        buttons, _ = _choice_window(entry, int(offset) if offset.isdigit() else 0)
+        await q.edit_message_reply_markup(
+            reply_markup=InlineKeyboardMarkup(buttons))
         return
     if action == "list":
         listing_id, marker, hold_tail = payload.partition(":ph:")
@@ -1359,27 +1371,62 @@ async def _undo_recent_attach(q, ctx, uid, listing_id):
               and not row.get("photo_file_ids")]
     hold_id = db.hold_photos_for_choice(uid, photos)
     targets = paste_drafts.photo_choice_targets(list(reversed(others)))
-    buttons, body = _photo_choice_rows(targets, hold_id)
-    buttons.append([InlineKeyboardButton(
-        "Căn mới", callback_data=f"paste:new:{hold_id}")])
+    buttons, body = _photo_choice_rows(targets, hold_id, new_button=True)
     await q.edit_message_text(
         f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?"
         + (f"\n{body}" if body else ""),
         reply_markup=InlineKeyboardMarkup(buttons))
 
 
-def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick"):
+_CHOICE_PAGES = {}
+_CHOICE_PAGES_MAX = 300
+PHOTO_CHOICE_MORE_HINT = "Bấm ▸ để xem nút của các bài tiếp theo."
+
+
+def _choice_window(entry, offset):
+    """Buttons for one page of a photo choice, always within BTN6."""
+    items, fixed = entry["items"], entry["fixed"]
+    paged = len(items) + len(fixed) > keyboard_policy.MAX_BUTTONS
+    per_page = ((keyboard_policy.MAX_BUTTONS - len(fixed) - 1)
+                if paged else len(items))
+    offset = offset if 0 <= offset < len(items) else 0
+    shown = items[offset:offset + per_page]
+    buttons = [[InlineKeyboardButton(text, callback_data=cb)]
+               for text, cb in shown]
+    buttons.extend([InlineKeyboardButton(text, callback_data=cb)]
+                   for text, cb in fixed)
+    if paged:
+        nxt = offset + per_page
+        nxt = nxt if nxt < len(items) else 0
+        buttons.append([InlineKeyboardButton(
+            "▸", callback_data=f"paste:pg:{entry['hold_id']}:{nxt}")])
+    return buttons, paged
+
+
+def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick",
+                       new_button=False):
     """BTNFIT: one button per target numbered "1. name", plus the matching
     numbered text lines.  No app screen picks a draft yet, so the full label
     lives in the message text and the button is only the number + a short
-    name (kind (a): numbered list)."""
-    rows, body = [], []
+    name (kind (a): numbered list).
+
+    BTNFIT3: the text always lists every post; when the buttons would pass
+    BTN6 only a window of them is shown and a "▸" button pages through the
+    rest (``paste:pg``), so every post stays pickable."""
+    items, body = [], []
     for number, target in enumerate(targets, start=1):
-        rows.append([InlineKeyboardButton(
-            numbered_label(number, target["label"], 24),
-            callback_data=f"paste:{action_for(target)}:{target['id']}:{hold_id}")])
+        items.append((numbered_label(number, target["label"], 24),
+                      f"paste:{action_for(target)}:{target['id']}:{hold_id}"))
         body.append(f"{number}. {target['label']}")
-    return rows, "\n".join(body)
+    fixed = ([("Căn mới", f"paste:new:{hold_id}")] if new_button else [])
+    entry = {"hold_id": hold_id, "items": items, "fixed": fixed}
+    buttons, paged = _choice_window(entry, 0)
+    if paged:
+        _CHOICE_PAGES[str(hold_id)] = entry
+        while len(_CHOICE_PAGES) > _CHOICE_PAGES_MAX:
+            _CHOICE_PAGES.pop(next(iter(_CHOICE_PAGES)))
+        body.append(PHOTO_CHOICE_MORE_HINT)
+    return buttons, "\n".join(body)
 
 
 async def _ask_forward_text_choice(update, ctx, uid, rows, file_ids):
@@ -1387,9 +1434,7 @@ async def _ask_forward_text_choice(update, ctx, uid, rows, file_ids):
     # BTNFIT2: the message lists "n. label" for every post; the button only
     # carries the number + short name.
     buttons, body = _photo_choice_rows(
-        paste_drafts.photo_choice_targets(rows), hold_id)
-    buttons.append([InlineKeyboardButton(
-        "Căn mới", callback_data=f"paste:new:{hold_id}")])
+        paste_drafts.photo_choice_targets(rows), hold_id, new_button=True)
     await update.message.reply_text(
         f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào bài nào ạ?"
         + (f"\n{body}" if body else ""),
@@ -1421,9 +1466,8 @@ async def _ask_summary_photo_choice(
         targets, hold_id,
         lambda target: ("cur" if (target["kind"] == "listing"
                                   and target["id"] == current_listing_id)
-                        else "list" if target["kind"] == "listing" else "pick"))
-    buttons.append([InlineKeyboardButton(
-        "Căn mới", callback_data=f"paste:new:{hold_id}")])
+                        else "list" if target["kind"] == "listing" else "pick"),
+        new_button=True)
     kwargs = _quote_kwargs(reply_to_message_id, ctx.bot.send_message)
     await ctx.bot.send_message(
         chat_id,
@@ -1438,9 +1482,7 @@ def _remaining_photo_choice(uid, listing_id, hold_id):
     message must show next to the numbered buttons (BTNFIT2)."""
     rows = _late_photo_drafts(uid, {"listing_id": listing_id})
     buttons, body = _photo_choice_rows(
-        paste_drafts.photo_choice_targets(rows), hold_id)
-    buttons.append([InlineKeyboardButton(
-        "Căn mới", callback_data=f"paste:new:{hold_id}")])
+        paste_drafts.photo_choice_targets(rows), hold_id, new_button=True)
     return InlineKeyboardMarkup(buttons), body
 
 

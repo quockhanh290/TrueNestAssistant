@@ -311,6 +311,62 @@ def test_b2_2_remaining_photo_choice_lists_posts_in_text(monkeypatch):
     assert [x.text for x in flat(feat_intake._remaining_photo_choice_markup(1, "tg:1", 9))] == texts
 
 
+def _pick_ids(markup):
+    return [x.callback_data.split(":")[2] for x in flat(markup)
+            if x.callback_data.startswith("paste:pick:")]
+
+
+def _page_markup(markup, hold):
+    """Press the ▸ button of `markup` through the real callback."""
+    nxt = [x for x in flat(markup) if x.text == "▸"][0]
+    q = Capture()
+    q.data = nxt.callback_data
+    q.edit_message_reply_markup = lambda reply_markup=None: _set(q, reply_markup)
+    update = type("U", (), {"callback_query": q})()
+    asyncio.run(feat_intake.kept_paste_callback(update, type("C", (), {"user_data": {}})()))
+    return q.markup
+
+
+async def _set(q, markup):
+    q.markup = markup
+
+
+@pytest.mark.parametrize("n", [5, 6, 7, 10])
+def test_btnfit3_forward_choice_every_post_pickable_within_btn6(monkeypatch, n):
+    monkeypatch.setattr(feat_intake.db, "hold_photos_for_choice", lambda *a, **k: "ph:h" + str(n))
+    monkeypatch.setattr(feat_intake, "_forward_state", lambda *a, **k: None)
+    monkeypatch.setattr(feat_intake, "get_pronoun", lambda uid: "anh")
+    msg = Capture()
+    update = type("U", (), {"message": msg})()
+    asyncio.run(feat_intake._ask_forward_text_choice(update, None, 1, _drafts(n), ["f"]))
+    assert all(f"{k}. " in msg.text for k in range(1, n + 1))
+    assert_capped(msg.markup)
+    assert "Căn mới" in [x.text for x in flat(msg.markup)]
+    seen, markup = set(), msg.markup
+    for _ in range(n + 1):
+        assert_capped(markup)
+        assert "Căn mới" in [x.text for x in flat(markup)]
+        seen |= set(_pick_ids(markup))
+        if not [x for x in flat(markup) if x.text == "▸"]:
+            break
+        markup = _page_markup(markup, "ph:h" + str(n))
+    assert seen == {f"d{i}" for i in range(n)}
+    assert (n > 5) == (feat_intake.PHOTO_CHOICE_MORE_HINT in msg.text)
+
+
+def test_btnfit3_remaining_choice_paged_and_stale_page_is_told(monkeypatch):
+    monkeypatch.setattr(feat_intake, "_late_photo_drafts", lambda uid, c: _drafts(8))
+    markup, body = feat_intake._remaining_photo_choice(1, "tg:1", "ph:rem")
+    assert_capped(markup)
+    assert all(f"{k}. " in body for k in range(1, 9))
+    feat_intake._CHOICE_PAGES.clear()
+    q = Capture()
+    q.data = "paste:pg:ph:rem:4"
+    asyncio.run(feat_intake.kept_paste_callback(
+        type("U", (), {"callback_query": q})(), type("C", (), {"user_data": {}})()))
+    assert "đã cũ" in q.text
+
+
 def _task_brief(n, long=False):
     pad = "rất dài " * 100 if long else ""
     lines = [f"{i}. Khách {i} {pad}đã hơn 3 ngày chưa được liên lạc." for i in range(1, n + 1)]
