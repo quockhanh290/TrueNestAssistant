@@ -1071,7 +1071,11 @@ async def flood_guard(update, context):
 
 
 def build_application(token):
-    app = Application.builder().token(token).build()
+    # FLOODFIX 2 (Khanh 16/11): different renters at once, each renter's updates in order (same processor as
+    # the broker bot). Measured on staging 16/11: one renter's flood (AI ~2-3 s/message in to_thread) made
+    # every other renter wait behind it.
+    from core.concurrency import PerUserUpdateProcessor
+    app = Application.builder().token(token).concurrent_updates(PerUserUpdateProcessor()).build()
     # Group -1 gate matches ONLY a message over the limit, so a normal message still reaches the handler that
     # matches it first (CB3 contact order unchanged).
     app.add_handler(FloodGate(_flood, flood_guard), group=-1)
