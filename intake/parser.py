@@ -81,12 +81,47 @@ def _ascii_digits(text):
     return "".join(out)
 
 
+_SR_UNIT = r"(?:vnd|vnđ|đồng|dong|đ|₫|triệu|trieu|tr|million|mil|mlm|m|k|usd|\$)"
+_SR_AMT = r"[\$₫]?\s*\d[\d.,]*\s*(?:" + _SR_UNIT + r"(?![a-zà-ỹ]))?"
+_SR_RANGE = _SR_AMT + r"(?:\s*[-–—~]\s*" + _SR_AMT + r")?"
+_SR_PERIOD = (r"(?:\s*(?:/|per\s+|a\s+|mỗi\s+|moi\s+)\s*"
+              r"(?:night|day|week|ngày|ngay|đêm|dem|tuần|tuan)\b(?:\s*đêm)?)")
+_SHORT_RATE_RES = (
+    # PRICEDAILY: "4 million VND/day", "400,000 - 700,000 VND/night", "800K - 1,2 triệu/ngày đêm"
+    re.compile(_SR_RANGE + _SR_PERIOD, re.I),
+    # labelled: "Daily: 4 million", "Giá thuê theo ngày: 800K"
+    re.compile(r"\b(?:daily|nightly|weekly|giá\s*(?:thuê\s*)?(?:theo\s*)?(?:ngày|đêm|tuần)"
+               r"|gia\s*(?:thue\s*)?(?:theo\s*)?(?:ngay|dem|tuan))"
+               r"\s*(?:rental|rate|price|rent)?\s*[:=-]?\s*(?:from\s*|từ\s*)?"
+               + _SR_RANGE + r"(?:" + _SR_PERIOD + r")?", re.I),
+)
+_MONTH_AMT_RE = re.compile(
+    r"(?:\d\s*(?:" + _SR_UNIT + r"\s*)+(?:/|per\s+)\s*(?:month|mo|tháng|thang)\b"
+    r"|[\$₫]\s*\d[\d.,]*\s*(?:/|per\s+)\s*(?:month|mo|tháng|thang)\b"
+    r"|\d{1,3}(?:[.,]\d{3})+\s*(?:/|per\s+)\s*(?:month|mo|tháng|thang)\b"
+    r"|\b(?:monthly|giá\s*(?:thuê\s*)?(?:theo\s*)?tháng|gia\s*(?:thue\s*)?(?:theo\s*)?thang)"
+    r"\s*(?:rental|rate|price|rent)?\s*[:=-]?\s*(?:from\s*|từ\s*)?[\$₫]?\s*\d)", re.I)
+
+
+def strip_short_rate(text):
+    """PRICEDAILY: when a post quotes BOTH a nightly/weekly rate and a monthly
+    rent, blank the nightly/weekly quotes so only the monthly rent can win.
+    Posts with no monthly quote are returned unchanged (the night-rate guard
+    in parse_price keeps them unread, as PRICEFIX decided)."""
+    t = str(text or "")
+    if not _MONTH_AMT_RE.search(t):
+        return t
+    for rx in _SHORT_RATE_RES:
+        t = rx.sub(lambda m: " " * len(m.group(0)), t)
+    return t
+
+
 def parse_price(text):
     money_unit = r"(?:vnd|vnđ|đ|dong|triệu|trieu|tr|million|mil|mlm|m|t|k)"
     text = re.sub(rf"(?<=\d)\*\*(?=(?:\d|[,.]\d|{money_unit}))", "", str(text))
     text = re.sub(rf"(?<=\d[,.])\*\*(?=(?:\d|[,.]\d|{money_unit}))", "", text)
     """12tr, 12 triệu, 12,000,000, 12.000.000, $500 -> VND float."""
-    t = _norm(text)
+    t = strip_short_rate(_norm(text))
     # A masked digit makes the labelled monthly VND amount unknowable.  An
     # approximate USD range must not be promoted to an exact rent instead.
     if re.search(

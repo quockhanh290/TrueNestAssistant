@@ -767,6 +767,10 @@ def read_listing(text, photo_count=0):
             continue
         if field == "price_vnd" and not _price_grounded(value, text):
             continue
+        if field == "price_vnd" and not _price_grounded(value, parser.strip_short_rate(text)):
+            # PRICEDAILY: the AI took a nightly/weekly quote of a post that also
+            # states a monthly rent; keep the rule parser's monthly price.
+            continue
         if field == "district" and not _district_grounded(value, text, streets, wards):
             continue
         if field == "ward" and not _ward_grounded(value, text, streets):
