@@ -145,3 +145,22 @@ def test_fallback_script_follows_the_same_fallback_rule():
     assert [pair[0] for pair in got] == expected
     for (lang, text) in got:
         assert text == renter_text.hub_texts(lang)["hub_expired"]
+
+
+@pytest.mark.parametrize("telegram,shown", [("vi", "vi"), ("ko", "ko"), ("fr", "en")])
+def test_new_renter_with_no_data_can_still_change_language_from_privacy(app, rw, phone, telegram, shown):
+    """Khanh 16/11: a brand-new renter (empty privacy state) is who needs the language row most."""
+    p = phone(lang=telegram)                       # no request in this world: the privacy screen is empty
+    go(p, "/v2/me/privacy", "[data-privacy-page][data-privacy-state='empty']")
+    row = "[data-privacy-row='language']"
+    assert p.count(row) == 1
+    assert renter_text.hub_texts(shown)["privacy_language"] in p.text(row)
+    assert NAMES[shown] in p.text(row + " [data-row-value]")
+    assert p.count(row + " .me-chevron") == 1 and p.count(row + " [data-row-icon] svg") == 1
+    p.tap(row)
+    p.wait("[data-language-page]")
+    p.tap("[data-language-option='ru']" if shown != "ru" else "[data-language-option='en']")
+    other = "ru" if shown != "ru" else "en"
+    p.wait("[data-language-option='%s'][aria-checked='true']" % other)
+    go(p, "/v2/me/privacy", "[data-privacy-page][data-privacy-state='empty']")
+    assert NAMES[other] in p.text("[data-privacy-row='language'] [data-row-value]")

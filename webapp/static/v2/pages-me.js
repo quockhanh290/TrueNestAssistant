@@ -193,7 +193,10 @@
       else body = hubStateBlock(kind, kind === 'empty' ? t.hub_empty_body : kind === 'expired' ? t.hub_expired_body : t.hub_error_body,
         kind === 'error' ? t.hub_retry : kind === 'expired' ? t.hub_open_bot : '', kind === 'error' ? 'retry' : 'open',
         kind === 'empty' ? t.hub_empty_title : kind === 'expired' ? t.hub_expired : t.hub_error);
+      /* LANG 16/11: a brand-new renter has no data yet but is the one who most needs to change the language */
+      if (kind === 'empty') body += '<section data-privacy-private class="me-group">' + r('language', t.privacy_language, '', '/me/language', false, false, LANGUAGE_NAMES[PF.userLanguage()]) + '</section>';
       ctx.el.innerHTML = '<main class="me-page" data-renter data-privacy-page data-privacy-state="' + kind + '">' + body + '</main>';
+      if (kind === 'empty') goRows(ctx);
       var retry = ctx.el.querySelector('[data-retry]'); if (retry) retry.addEventListener('click', loadData);
       var open = ctx.el.querySelector('[data-open-bot]'); if (open) open.addEventListener('click', function () { PF.close(); });
       App.refreshChrome();
