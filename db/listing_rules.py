@@ -1442,11 +1442,10 @@ def dedupe_stored_highlights(dry_run=False):
     Changes only parsed.highlights (status and every timestamp stay), keeps stored translations usable,
     skips hand-edited translation rows. Returns {"checked", "changed", "removed"}.
     """
-    from contextlib import closing as _closing
     from db import translations
     from db.core import connect
     checked = changed = removed = 0
-    with _closing(connect()) as conn:
+    with closing(connect()) as conn:
         rows = [(r["id"], r["parsed"]) for r in conn.execute("SELECT id, parsed FROM tg_listings")]
     for lid, raw in rows:
         try:
@@ -1468,7 +1467,7 @@ def dedupe_stored_highlights(dry_run=False):
             continue
         before = translations.public_source_content(db.get_listing(lid))
         parsed["highlights"] = new
-        with _closing(connect()) as conn:
+        with closing(connect()) as conn:
             conn.execute("UPDATE tg_listings SET parsed = ? WHERE id = ?",
                          (json.dumps(parsed, ensure_ascii=False), lid))
             conn.commit()
