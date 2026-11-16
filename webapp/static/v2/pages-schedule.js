@@ -92,7 +92,7 @@
   });
 
   App.route('/pick/:id', '', function (ctx) {
-    var alive = true, data = null, texts = {}, language = 'vi', picked = null, sending = false, state = 'loading', contact = null;
+    var alive = true, data = null, texts = {}, language = PF.userLanguage() || 'en', picked = null, sending = false, state = 'loading', contact = null;
     function t(key, slots) { return fill(texts[key] || '', slots); }
     function shell(kind, body) { state = kind; ctx.el.innerHTML = '<main class="schedule-page" data-pick-page data-pick-state="' + kind + '">' + body + '</main>'; var retry = ctx.el.querySelector('[data-retry]'); if (retry) retry.addEventListener('click', load); App.refreshChrome(); }
     function pickError(key) { var old = ctx.el.querySelector('[data-pick-error]'); if (old) old.remove(); var box = root.document.createElement('div'); box.className = 'schedule-error'; box.setAttribute('data-pick-error', ''); box.setAttribute('role', 'alert'); box.textContent = t(key); var page = ctx.el.querySelector('[data-pick-page]'); if (page) page.insertBefore(box, page.firstChild); PF.haptic.error(); App.refreshChrome(); }
@@ -110,7 +110,7 @@
     function load() { shell('loading', UI.skeleton(3)); API.renterViewing(ctx.params.id).then(function (result) { if (alive) { data = result; paint(); } }, function (error) { if (!alive) return; if (error.status === 401) shell('session', UI.errorState(error, 'lịch xem')); else if (error.status === 404) shell('empty', '<div class="schedule-state"><p>' + UI.esc(t('pick_not_found')) + '</p></div>'); else shell('error', '<div class="schedule-state"><p>' + UI.esc(t('schedule_error')) + '</p><button class="btn" data-retry>' + UI.esc(t('pick_retry')) + '</button></div>'); }); }
     function confirm() { if (!picked || sending) return; sending = true; App.refreshChrome(); API.confirmRenterViewing(ctx.params.id, picked).then(function (result) { sending = false; contact = result; paint(); }, function (error) { sending = false; if (error.status === 409) { picked = null; load(); } else pickError('pick_error_confirm'); }); }
     function decline() { PF.confirm(t('pick_decline_confirm'), function (ok) { if (ok) API.declineRenterViewing(ctx.params.id).then(load, function () { pickError('pick_error_decline'); }); }); }
-    API.renterScheduleTexts('vi').then(function (result) { if (alive) { texts = result.texts || {}; load(); } }, load);
+    API.renterScheduleTexts().then(function (result) { if (alive) { texts = result.texts || {}; load(); } }, load);
     return { buttons: function () { var buttons = {}; if ((state === 'ready' || state === 'empty') && !contact) buttons.secondary = { text: t('pick_decline'), destructive: true, onClick: decline }; if (state === 'ready' && picked && !contact) buttons.main = { text: t('pick_confirm', { date: fullLabel(picked, language) }), loading: sending, onClick: confirm }; return buttons; }, destroy: function () { alive = false; } };
   });
 })(window);

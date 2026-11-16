@@ -1,4 +1,5 @@
 """Pure domain rules for the renter sale bot."""
+import contextvars
 import datetime as dt
 import hashlib
 import json
@@ -15,6 +16,22 @@ from intake.normalize import normalize_phone
 
 MINIAPP_EDIT_READY = True
 LANGS = ("vi", "en", "ru", "zh", "ko")
+_APP_LANG = contextvars.ContextVar("renter_app_language", default=None)
+
+
+def set_app_language(value):
+    """The mini app tells the server which language the renter picked (header X-App-Lang); it wins on
+    every screen of that one web request. Set at the start of each request, so it never leaks to the next."""
+    value = str(value or "").strip().lower().split("-")[0].split("_")[0]
+    _APP_LANG.set(value if value in LANGS else None)
+
+
+def display_language(row_language, fallback="en"):
+    """Language a renter screen shows: the renter's mini-app choice, else the request's own, else fallback."""
+    forced = _APP_LANG.get()
+    if forced:
+        return forced
+    return row_language if row_language in LANGS else (fallback if fallback in LANGS else "en")
 STEPS = ("budget", "bedrooms", "area")
 BUDGET_OPTIONS = (5, 8, 10, 15, 20, 30)
 BEDROOM_OPTIONS = client_rules.BEDROOM_OPTIONS
@@ -27,6 +44,9 @@ AREA_KEYS = {
 def preferred_language(renter_telegram_id=None, *, draft=None, request=None,
                        fallback="en", path=None):
     """Choose renter language for both Telegram and web presentation layers."""
+    forced = _APP_LANG.get()
+    if forced:
+        return forced
     for source in (draft, request):
         language = dict(source).get("language") if source else None
         if language in LANGS:

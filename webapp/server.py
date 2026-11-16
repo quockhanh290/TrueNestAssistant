@@ -73,6 +73,7 @@ from media import photos  # noqa: E402
 from media import photo_budget  # noqa: E402
 from media import photo_store  # noqa: E402
 from renter import renter_offers  # noqa: E402
+from renter import renter_rules  # noqa: E402
 from renter import renter_text  # noqa: E402
 
 log = logging.getLogger("webapp")
@@ -1024,6 +1025,7 @@ class Handler(BaseHTTPRequestHandler):
         into JSON 500 (traceback to the log, never to the client)."""
         self._headers_sent = False
         self._body_read = False
+        renter_rules.set_app_language(self.headers.get("X-App-Lang"))   # renter picked a language in the mini app
         ai_budget.set_actor(None)   # SEC3a: never inherit the previous request's caller (keep-alive / reused thread)
         try:
             self._handle(method)

@@ -110,7 +110,7 @@ def test_c5_privacy_while_open_rows_in_order_and_no_kept_group(app, rw, phone):
     assert p.count("[data-privacy-page][data-renter]") == 1
     assert p.count("[data-privacy-kept]") == 0, "C5: hidden while the request is open"
     kinds = _attrs(p, "[data-privacy-private] [data-privacy-row]", "data-privacy-row")
-    assert kinds == ["contacts", "history", "profile", "never"], kinds
+    assert kinds == ["contacts", "history", "profile", "language", "never"], kinds   # LANG 16/11
     assert p.page.get_attribute("[data-privacy-row='history']", "data-go") == "/history/" + s.rid
     assert p.page.get_attribute("[data-privacy-row='profile']", "data-go") == "/me/profile"
     never = "[data-privacy-row='never']"
@@ -162,7 +162,7 @@ def test_c6_profile_two_taps_from_the_hub_when_only_an_old_request_is_left(app, 
     p.tap("[data-me-row='privacy']")                                   # tap 1
     p.wait(PRIVACY_STATE.format("ready"))
     kinds = _attrs(p, "[data-privacy-row]", "data-privacy-row")
-    assert kinds == ["profile", "never"], ("privacy null + profile_path", kinds)
+    assert kinds == ["profile", "language", "never"], ("privacy null + profile_path", kinds)
     p.tap("[data-privacy-row='profile']")                              # tap 2
     p.wait(PROFILE_STATE.format("ready"))
     assert "/me/profile" in _url(p)

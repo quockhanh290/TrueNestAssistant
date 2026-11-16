@@ -548,12 +548,13 @@ shows a kept list read-only for 30 days after the end, with no buttons.
 └─ /me/privacy
    ├─ /contacts/<request>
    ├─ /kept/<request>
-   └─ /history/<request>
+   ├─ /history/<request>
+   └─ /me/language
 ```
 
 Mã `startapp`: `me` mở `/v2/me`, `mp` mở `/v2/me/privacy`. Trang khách mở thẳng từ tin bot dùng BackButton về
 `/v2/me`; từ hub vào trang con thì Back trở lại lịch sử. Số chạm từ hub: xem đề xuất 1; đặt lịch 2; huỷ lịch 1;
-ai giữ số 2; căn đã giữ 2; lịch sử 2; sửa yêu cầu 1; kho 1. Không hành động thường dùng nào vượt quá hai chạm.
+ai giữ số 2; căn đã giữ 2; lịch sử 2; sửa yêu cầu 1; kho 1; đổi ngôn ngữ 2 (Riêng tư → dòng Ngôn ngữ, chưa có mã `startapp`). Không hành động thường dùng nào vượt quá hai chạm.
 
 Chọn yêu cầu (ME-MULTI, 07/11/2026): khách có từ 2 yêu cầu thuê đang mở thì đầu `/v2/me` có một dòng chọn yêu cầu (thay dòng tóm tắt), mặc định là yêu cầu mới nhất; chọn yêu cầu khác thì cả trang đổi theo. Đây là thao tác trong màn trang chính, 0 chạm điều hướng, nên số chạm ở trên giữ nguyên (tính theo yêu cầu đang hiện). Lựa chọn nhớ trên máy (tuỳ chọn giao diện); `/v2/me?request=<rid>` cũng được, id không phải của khách thì hiện hub mặc định. Có 1 yêu cầu mở hoặc chỉ yêu cầu đã đóng thì không có dòng chọn.
 

@@ -2287,3 +2287,17 @@ for _lang, _translations in _FLOOD_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# LANG 16/11 (Khanh): one row "Language" in renter Privacy + the title of the language page. The language names
+# themselves (Tiếng Việt / English / Русский / 中文 / 한국어) are written in their own language in the app, never translated.
+HUB_KINDS = HUB_KINDS + ("privacy_language",)
+KINDS = KINDS + ("privacy_language",)
+_LANG_ROW_TRANSLATIONS = {
+    "en": {"privacy_language": "Language"},
+    "vi": {"privacy_language": "Ngôn ngữ"},
+    "ru": {"privacy_language": "Язык"},
+    "zh": {"privacy_language": "语言"},
+    "ko": {"privacy_language": "언어"},
+}
+for _lang, _translations in _LANG_ROW_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
