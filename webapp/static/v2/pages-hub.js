@@ -76,9 +76,11 @@
     el.innerHTML = '<div class="tn-page tn-page--hub"><h1 class="sr-only">TrueNest</h1><div data-greet></div><div data-today></div><div data-clients></div><div data-nav></div></div>';
     var greet = el.querySelector('[data-greet]'), today = el.querySelector('[data-today]'), clients = el.querySelector('[data-clients]'), nav = el.querySelector('[data-nav]');
     greet.innerHTML = '';
-    today.innerHTML = hubSkeleton().today;
-    nav.innerHTML = hubSkeleton().nav;
-    Promise.all([API.profile(), API.today()]).then(function (r) {
+    /* STAGEFIX (Khanh 16/11): the hub registers its loader with the router, so Back after a
+       delete / cancel repaints the counts quietly instead of keeping the old numbers. */
+    function paint(quiet) {
+    if (!quiet) { today.innerHTML = hubSkeleton().today; nav.innerHTML = hubSkeleton().nav; }
+    return Promise.all([API.profile(), API.today()]).then(function (r) {
       if (r[1] && r[1].registered === false) {
         /* router.js delegates this data-* action: PF.openTelegramLink(b.getAttribute('data-open-bot')). */
         greet.innerHTML = '<div class="tn-card tn-empty" role="status"><h2>Chào mừng đến TrueNest</h2><p>Mở chat bot để bắt đầu tài khoản môi giới.</p><button type="button" class="tn-btn" data-open-bot="' + esc(r[1].bot_link || '') + '">Mở chat bot</button></div>';
@@ -88,7 +90,9 @@
       today.innerHTML = UI.sec('Hôm nay' + (d.date ? ' · ' + compactDay(d.date) : ''), todayList.length > 3 ? UI.secLink('/dashboard', 'Xem tất cả') : '') + todayRows(d);
       clients.innerHTML = (d.open_clients || []).length ? UI.sec('Khách cần căn · ' + clientTotal, clientTotal > 3 ? UI.secLink('/clients', 'Xem tất cả') : '') + clientRows(d) : '';
       nav.innerHTML = UI.sec('Quản lý') + navRows(d, r[0]);
-    }, function (e) { today.innerHTML = UI.sec('Hôm nay') + UI.blockError(e); clients.innerHTML = ''; nav.innerHTML = navRows({ counts: {} }, {}); });
+    }, function (e) { if (quiet) return; today.innerHTML = UI.sec('Hôm nay') + UI.blockError(e); clients.innerHTML = ''; nav.innerHTML = navRows({ counts: {} }, {}); });
+    }
+    UI.watch(today, paint).reload(false);
     return { buttons: function () { return {}; } };
   });
   function welcomeSkeleton() { var sk = hubSkeleton(); return sk.today + sk.nav; }

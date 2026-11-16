@@ -596,10 +596,65 @@ def critical_missing_fields(listing, *, allow_legacy_pet_friendly=False):
                 else field not in values or values.get(field) in (None, "", []))]
 
 
+_AVAIL_MONTH = (r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
+                r"aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?")
+_AVAIL_UNIT_TAIL = (r"(?!\s*(?:phòng|phong|tầng|tang|tháng|thang|khu|căn|can|nhà|nha|bedrooms?|br|beds?|rooms?|floors?|units?|"
+                    r"apartments?|buildings?)\b)")
+
+
+def _valid_day_month(day, month):
+    return 1 <= int(day) <= 31 and 1 <= int(month) <= 12
+
+
+def stated_available_date(value):
+    """Return the concrete free-from date written after an availability anchor.
+
+    One rule for the bot, the web form and the parser (AVAILDATE).  Anchors:
+    ``trống [từ] [ngày]``, ``trong từ``, ``available/vacant/free [from|on]``,
+    ``move-in date`` and ``ready to move in [from|on]``.  Dates: ``dd/mm``,
+    ``dd-mm`` (optional year), ``dd tháng mm [năm yyyy]`` and English
+    ``1 Dec`` / ``Dec 1`` / ``1st December`` (optional year).  A date with no
+    anchor (a posting date, an opening day, a clock time) is never read.
+    Numeric forms are returned as ``d/m[/yyyy]``; English forms as written,
+    both accepted by ``normalize_available_from``.
+    """
+    if value is None:
+        return None
+    import unicodedata
+    lowered = unicodedata.normalize("NFC", str(value)).lower().replace("*", "").replace("_", "")
+    folded = "".join(c for c in unicodedata.normalize("NFD", lowered)
+                     if unicodedata.category(c) != "Mn").replace("đ", "d")
+    numeric = r"(\d{1,2})\s*[/-]\s*(\d{1,2})(?:\s*[/-]\s*(\d{4}|\d{2}))?(?![\d/-])"
+    vi_words = r"(\d{1,2})\s+(?:tháng|thang)\s+(\d{1,2})(?:\s*,?\s*(?:(?:năm|nam)\s+)?(\d{4}))?(?!\d)"
+    en_date = (rf"((?:{_AVAIL_MONTH})\s+\d{{1,2}}(?:st|nd|rd|th)?(?:\s*,\s*\d{{4}})?|"
+               rf"\d{{1,2}}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:{_AVAIL_MONTH})(?:\s*,?\s*\d{{4}})?)(?![a-z])")
+    sep = r"\s*[:\-]?\s*"
+    # Vietnamese: the accented "trống" alone, or "trong" only together with "từ".
+    vi_anchor = (r"(?:\btrống(?:\s+(?:từ|tu))?|\btrong\s+(?:từ|tu))(?:\s+(?:ngày|ngay))?" + sep)
+    for date_re in (numeric, vi_words):
+        m = re.search(vi_anchor + date_re + _AVAIL_UNIT_TAIL, lowered)
+        if m and _valid_day_month(m.group(1), m.group(2)):
+            year = m.group(3)
+            return f"{int(m.group(1))}/{int(m.group(2))}" + (f"/{year}" if year else "")
+    en_anchor = (r"(?:\b(?:available|vacant|free)(?:\s+(?:for\s+move[- ]?in\s+)?(?:from|on|since))?"
+                 r"|\bready\s+to\s+move[- ]?in(?:\s+(?:from|on))?|\bmove[- ]?in\s+date)") + sep
+    for m in re.finditer(en_anchor + r"(?:" + numeric + r"|" + en_date + r")" + _AVAIL_UNIT_TAIL, folded):
+        if m.group(1):
+            if _valid_day_month(m.group(1), m.group(2)):
+                year = m.group(3)
+                return f"{int(m.group(1))}/{int(m.group(2))}" + (f"/{year}" if year else "")
+        elif m.group(4):
+            return m.group(4)
+    return None
+
+
 def occupied_until_date(value):
     """Return the stated free-from day/month in an occupied-until phrase."""
     if value is None:
         return None
+    stated = stated_available_date(value)
+    if stated:
+        return stated
     import unicodedata
     text = str(value).strip().lower()
     text = "".join(c for c in unicodedata.normalize("NFD", text)
@@ -1410,6 +1465,10 @@ def merge_ai_highlights(rule_highlights, ai_items, text, amenities=None):
         if key in seen or re.search(r"\d{6,}", vi):
             continue
         repeated = highlight_repeats_field(vi)
+        # STAGEFIX (Khanh 16/11): a move-in DATE ("Trống từ 31/10") only repeats the date field and
+        # goes stale once it passes; "Vào ở ngay" stays a selling point.
+        if repeated == "available_from" and re.search(r"\d{1,2}\s*[/\-.]\s*\d{1,2}|\d{1,2}\s+thang\s+\d", _hl_fold(vi)):
+            continue
         # move-in readiness, pets allowed and luxury furniture are selling points even though the listing has
         # fields for them (the label says more than the value); a plain "Nội thất đầy đủ" is still a repeat
         if repeated not in (None, "district", "available_from", "pet_policy") and not (

@@ -60,7 +60,13 @@ class LatePhotoCase(FwdCase):
         labels = [label for _, label in picks]
         self.assertEqual(len(set(labels)), len(labels), f"labels repeat: {labels}")
         body = ask["text"].splitlines()[1:]
-        self.assertEqual(body, [f"• {label}" for label in labels])
+        # BTNFIT4: the message lists "n. label" for every post (same as the
+        # other photo choices); the button carries the number + short name.
+        body = [line for line in body if line[:1].isdigit()]
+        self.assertEqual(len(body), len(labels), body)
+        for number, (line, label) in enumerate(zip(body, labels), start=1):
+            self.assertTrue(line.startswith(f"{number}. "), line)
+            self.assertTrue(label.startswith(f"{number}. "), label)
 
 
 class TestChoiceOrder(LatePhotoCase):

@@ -220,7 +220,7 @@ def test_default_listing_deleted_before_done_reopens_the_picker_without_it(h):
     cur, _ = h.tap(A, "send2client:done")
     assert h.errors == [], h.errors
     assert h.composed(A, cur) is None
-    toggles = [d for d in _datas(h.last_markup_buttons(A, cur)) if d.startswith("send2client:toggle:")]
+    toggles = [d for d in _datas(h.last_markup_buttons(A, cur)) if d and d.startswith("send2client:toggle:")]
     assert f"send2client:toggle:{lids[0]}" in toggles and f"send2client:toggle:{lids[1]}" not in toggles, toggles
     assert all(lids[1] not in p["listing_ids"] for p in h.pages(A))
 

@@ -1,3 +1,4 @@
+from contextlib import closing
 import hashlib
 import json
 from pathlib import Path
@@ -169,7 +170,7 @@ def test_build_includes_every_answer_key_case(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "DB_PATH", str(out))
     assert build.main(["--dry-run", "--limit", "3", "--out", str(out)]) == 0
     uri = out.resolve().as_uri() + "?mode=ro"
-    with sqlite3.connect(uri, uri=True) as conn:
+    with closing(sqlite3.connect(uri, uri=True)) as conn, conn:
         saved_hashes = {
             _digest(row[0])
             for row in conn.execute("SELECT raw_text FROM tg_listings")

@@ -1,4 +1,5 @@
 """Round 3 bot-handler contracts; these become green after manual merge."""
+from contextlib import closing
 import time
 import asyncio
 import importlib
@@ -109,7 +110,7 @@ def test_record_last_seen_records_private_user_before_throttle():
         effective_chat=SimpleNamespace(type="private"))
     bot._last_seen_writes[BROKER] = 9999999999
     asyncio.run(bot.record_last_seen(update, None))
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         assert conn.execute("SELECT COUNT(*) FROM pilot_round_usage WHERE broker_id = ?", (BROKER,)).fetchone()[0] == 1
     # Mutation proof: placing note_bot_use after the throttle makes red.
 
@@ -120,7 +121,7 @@ def test_record_last_seen_skips_group_chats_and_bots():
                        (SimpleNamespace(id=BROKER + 1, is_bot=True), "private")):
         update = SimpleNamespace(effective_user=user, effective_chat=SimpleNamespace(type=chat))
         asyncio.run(bot.record_last_seen(update, None))
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         assert conn.execute("SELECT COUNT(*) FROM pilot_round_usage").fetchone()[0] == 0
     # Mutation proof: removing either private-chat or is_bot guard makes red.
 

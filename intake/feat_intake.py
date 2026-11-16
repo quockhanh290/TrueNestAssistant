@@ -39,6 +39,7 @@ from listings.amenities import AMENITY_LABELS
 from intake.normalize import normalize_phone
 from tgkit.msg_shape import describe
 
+from tgkit import keyboard_policy
 from tgkit.keyboard_policy import numbered_label
 from core.utils import (
     ChatRef,
@@ -684,6 +685,17 @@ async def kept_paste_callback(update, ctx):
         await q.edit_message_text(prefix + "\n\n" + text, reply_markup=markup)
         _remember_summary_card(uid, q.message.chat_id, listing_id, q.message)
         return
+    if action == "pg":
+        hold_id, _, offset = payload.rpartition(":")
+        entry = _CHOICE_PAGES.get(hold_id)
+        if not entry:
+            await q.edit_message_text(
+                "Danh sách này đã cũ rồi ạ, gửi lại ảnh giúp em nhé.")
+            return
+        buttons, _ = _choice_window(entry, int(offset) if offset.isdigit() else 0)
+        await q.edit_message_reply_markup(
+            reply_markup=InlineKeyboardMarkup(buttons))
+        return
     if action == "list":
         listing_id, marker, hold_tail = payload.partition(":ph:")
         hold_id = "ph:" + hold_tail if marker else ""
@@ -800,10 +812,11 @@ async def kept_paste_callback(update, ctx):
         accepted, refused = photo_rules.can_add(
             photo_rules.photo_count(listing), len(pending))
         if not accepted:
+            markup, body = _remaining_photo_choice(uid, listing_id, hold_id)
             await q.edit_message_text(
-                "Tin đã đủ giới hạn 20 ảnh; số ảnh thêm được: 0.",
-                reply_markup=_remaining_photo_choice_markup(
-                    uid, listing_id, hold_id))
+                "Tin đã đủ giới hạn 20 ảnh; số ảnh thêm được: 0."
+                + (f"\n{body}" if body else ""),
+                reply_markup=markup)
             return
         db.take_held_photos(uid, hold_id)
         photos = listing_photos.list_entries(listing)
@@ -815,11 +828,12 @@ async def kept_paste_callback(update, ctx):
             listing["id"], [entry["id"] for entry in photos[-accepted:]])
         if refused:
             rest_hold_id = db.hold_photos_for_choice(uid, pending[accepted:])
+            markup, body = _remaining_photo_choice(uid, listing_id, rest_hold_id)
             await q.edit_message_text(
                 f"Đã thêm {accepted} ảnh. Tin đã đủ giới hạn 20 ảnh; "
-                f"còn {len(pending) - accepted} ảnh chưa thêm.",
-                reply_markup=_remaining_photo_choice_markup(
-                    uid, listing_id, rest_hold_id))
+                f"còn {len(pending) - accepted} ảnh chưa thêm."
+                + (f"\n{body}" if body else ""),
+                reply_markup=markup)
             return
         await q.edit_message_text(
             f"Đã thêm {accepted} ảnh vào tin đang xác nhận ✓")
@@ -1191,7 +1205,7 @@ async def maybe_offtopic_redirect(update, ctx, uid, text):
     """SEC3b: an off-topic text gets one fixed redirect (no AI), a strike only when it repeats.
     Returns True when the text was handled here."""
     from moderation import broker_offtopic
-    from renter.renter_rules import language_from_code
+    from renter.renter_rules import detect_language, language_from_code
     if not broker_offtopic.is_offtopic(text):
         if broker_offtopic.wants_help_menu(text):
             # SEC4 7 / SEC5 2.2: a how-to question gets the help menu: no strike, no off-topic event, no AI
@@ -1212,7 +1226,11 @@ async def maybe_offtopic_redirect(update, ctx, uid, text):
     else:
         _intake_refused_at.pop(uid, None)
     action = db.offtopic_strike(uid)
-    lang = language_from_code(getattr(update.effective_user, "language_code", None)) or "vi"
+    # OFFTOPICLANG (Khanh 16/11): the language of the text the broker typed first, the Telegram app language only
+    # when the text gives no sign (plain ASCII), Vietnamese last. Seen on staging: a Vietnamese broker whose
+    # Telegram is set to English got this one sentence in English in an all-Vietnamese chat.
+    lang = (detect_language(text)
+            or language_from_code(getattr(update.effective_user, "language_code", None)) or "vi")
     message = (db.spam_violation_message(action, "offtopic", text, uid) if action
                else broker_offtopic.redirect_text(lang))
     await natural_delay(update)
@@ -1353,38 +1371,73 @@ async def _undo_recent_attach(q, ctx, uid, listing_id):
               and not row.get("photo_file_ids")]
     hold_id = db.hold_photos_for_choice(uid, photos)
     targets = paste_drafts.photo_choice_targets(list(reversed(others)))
-    buttons, body = _photo_choice_rows(targets, hold_id)
-    buttons.append([InlineKeyboardButton(
-        "Căn mới", callback_data=f"paste:new:{hold_id}")])
+    buttons, body = _photo_choice_rows(targets, hold_id, new_button=True)
     await q.edit_message_text(
         f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?"
         + (f"\n{body}" if body else ""),
         reply_markup=InlineKeyboardMarkup(buttons))
 
 
-def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick"):
+_CHOICE_PAGES = {}
+_CHOICE_PAGES_MAX = 300
+PHOTO_CHOICE_MORE_HINT = "Bấm ▸ để xem nút của các bài tiếp theo."
+
+
+def _choice_window(entry, offset):
+    """Buttons for one page of a photo choice, always within BTN6."""
+    items, fixed = entry["items"], entry["fixed"]
+    paged = len(items) + len(fixed) > keyboard_policy.MAX_BUTTONS
+    per_page = ((keyboard_policy.MAX_BUTTONS - len(fixed) - 1)
+                if paged else len(items))
+    offset = offset if 0 <= offset < len(items) else 0
+    shown = items[offset:offset + per_page]
+    buttons = [[InlineKeyboardButton(text, callback_data=cb)]
+               for text, cb in shown]
+    buttons.extend([InlineKeyboardButton(text, callback_data=cb)]
+                   for text, cb in fixed)
+    if paged:
+        nxt = offset + per_page
+        nxt = nxt if nxt < len(items) else 0
+        buttons.append([InlineKeyboardButton(
+            "▸", callback_data=f"paste:pg:{entry['hold_id']}:{nxt}")])
+    return buttons, paged
+
+
+def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick",
+                       new_button=False):
     """BTNFIT: one button per target numbered "1. name", plus the matching
     numbered text lines.  No app screen picks a draft yet, so the full label
     lives in the message text and the button is only the number + a short
-    name (kind (a): numbered list)."""
-    rows, body = [], []
+    name (kind (a): numbered list).
+
+    BTNFIT3: the text always lists every post; when the buttons would pass
+    BTN6 only a window of them is shown and a "▸" button pages through the
+    rest (``paste:pg``), so every post stays pickable."""
+    items, body = [], []
     for number, target in enumerate(targets, start=1):
-        rows.append([InlineKeyboardButton(
-            numbered_label(number, target["label"], 24),
-            callback_data=f"paste:{action_for(target)}:{target['id']}:{hold_id}")])
+        items.append((numbered_label(number, target["label"]),
+                      f"paste:{action_for(target)}:{target['id']}:{hold_id}"))
         body.append(f"{number}. {target['label']}")
-    return rows, "\n".join(body)
+    fixed = ([("Căn mới", f"paste:new:{hold_id}")] if new_button else [])
+    entry = {"hold_id": hold_id, "items": items, "fixed": fixed}
+    buttons, paged = _choice_window(entry, 0)
+    if paged:
+        _CHOICE_PAGES[str(hold_id)] = entry
+        while len(_CHOICE_PAGES) > _CHOICE_PAGES_MAX:
+            _CHOICE_PAGES.pop(next(iter(_CHOICE_PAGES)))
+        body.append(PHOTO_CHOICE_MORE_HINT)
+    return buttons, "\n".join(body)
 
 
 async def _ask_forward_text_choice(update, ctx, uid, rows, file_ids):
     hold_id = db.hold_photos_for_choice(uid, file_ids)
-    buttons = [[InlineKeyboardButton(
-        f"Bài {i + 1}", callback_data=f"paste:pick:{row['id']}:{hold_id}")]
-        for i, row in enumerate(rows)]
-    buttons.append([InlineKeyboardButton(
-        "Căn mới", callback_data=f"paste:new:{hold_id}")])
+    # BTNFIT2: the message lists "n. label" for every post; the button only
+    # carries the number + short name.
+    buttons, body = _photo_choice_rows(
+        paste_drafts.photo_choice_targets(rows), hold_id, new_button=True)
     await update.message.reply_text(
-        f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào bài nào ạ?",
+        f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào bài nào ạ?"
+        + (f"\n{body}" if body else ""),
         reply_markup=InlineKeyboardMarkup(buttons))
     _forward_state(ctx, update.message, "held", hold_id=hold_id)
 
@@ -1413,9 +1466,8 @@ async def _ask_summary_photo_choice(
         targets, hold_id,
         lambda target: ("cur" if (target["kind"] == "listing"
                                   and target["id"] == current_listing_id)
-                        else "list" if target["kind"] == "listing" else "pick"))
-    buttons.append([InlineKeyboardButton(
-        "Căn mới", callback_data=f"paste:new:{hold_id}")])
+                        else "list" if target["kind"] == "listing" else "pick"),
+        new_button=True)
     kwargs = _quote_kwargs(reply_to_message_id, ctx.bot.send_message)
     await ctx.bot.send_message(
         chat_id,
@@ -1423,15 +1475,19 @@ async def _ask_summary_photo_choice(
         reply_markup=InlineKeyboardMarkup(buttons), **kwargs)
 
 
-def _remaining_photo_choice_markup(uid, listing_id, hold_id):
-    """Offer every alternate destination for photos that did not fit."""
+def _remaining_photo_choice(uid, listing_id, hold_id):
+    """Offer every alternate destination for photos that did not fit.
+
+    Returns (markup, body); ``body`` is the numbered "n. label" list that the
+    message must show next to the numbered buttons (BTNFIT2)."""
     rows = _late_photo_drafts(uid, {"listing_id": listing_id})
-    buttons = [[InlineKeyboardButton(
-        f"Bài {i + 1}", callback_data=f"paste:pick:{row['id']}:{hold_id}")]
-        for i, row in enumerate(rows)]
-    buttons.append([InlineKeyboardButton(
-        "Căn mới", callback_data=f"paste:new:{hold_id}")])
-    return InlineKeyboardMarkup(buttons)
+    buttons, body = _photo_choice_rows(
+        paste_drafts.photo_choice_targets(rows), hold_id, new_button=True)
+    return InlineKeyboardMarkup(buttons), body
+
+
+def _remaining_photo_choice_markup(uid, listing_id, hold_id):
+    return _remaining_photo_choice(uid, listing_id, hold_id)[0]
 
 
 async def _ask_forward_recent_listing(update, ctx, uid, listing, file_ids):
@@ -5274,18 +5330,13 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
             return
         if route["kind"] == "ask":
             hold_id = db.hold_photos_for_choice(uid, [file_id])
-            from telegram import InlineKeyboardButton as _IB, InlineKeyboardMarkup as _IM
             targets = paste_drafts.photo_choice_targets(route["rows"])
-            body = "\n".join(f"• {target['label']}" for target in targets)
+            buttons, body = _photo_choice_rows(targets, hold_id)
             await ctx.bot.send_message(
                 msg.chat.id,
                 f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}",
-                reply_markup=_IM([
-                    [_IB(target["label"][:64],
-                         callback_data=f"paste:pick:{target['id']}:{hold_id}")]
-                    for target in targets
-                ]), **_quote_kwargs(
-                    msg.message_id, ctx.bot.send_message))
+                reply_markup=InlineKeyboardMarkup(buttons),
+                **_quote_kwargs(msg.message_id, ctx.bot.send_message))
             return
     buf = _buffers.get(uid)
     if buf:
@@ -5334,7 +5385,6 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
                     chat_id=msg.chat.id, uid=uid)
                 if not created and not caption:
                     return
-                from telegram import InlineKeyboardButton, InlineKeyboardMarkup
                 await update.message.reply_text(
                     f"Ảnh này cho tin <b>{html.escape(label)}</b> phải không {get_pronoun(uid)}? 🤔",
                     parse_mode="HTML",

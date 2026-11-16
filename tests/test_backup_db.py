@@ -1,4 +1,5 @@
 """Tests for the standalone daily SQLite backup command."""
+from contextlib import closing
 import os
 import sqlite3
 
@@ -8,7 +9,7 @@ from scripts import backup_db
 
 
 def make_database(path):
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("CREATE TABLE brokers (id INTEGER PRIMARY KEY, name TEXT)")
         conn.execute("CREATE TABLE listings (id INTEGER PRIMARY KEY, broker_id INTEGER)")
         conn.executemany("INSERT INTO brokers (name) VALUES (?)", [("A",), ("B",)])
@@ -39,7 +40,7 @@ def test_backup_with_open_write_transaction_contains_only_committed_rows(tmp_pat
         destination, counts, _, _, _, _ = backup_db.backup_database(str(source))
 
         assert counts["brokers"] == 2
-        with sqlite3.connect(destination) as copy:
+        with closing(sqlite3.connect(destination)) as copy, copy:
             assert copy.execute("SELECT COUNT(*) FROM brokers").fetchone()[0] == 2
     finally:
         writer.rollback()
@@ -96,7 +97,7 @@ def test_dry_run_writes_nothing(tmp_path):
 def test_verify_backup_rejects_row_count_mismatch(tmp_path):
     db = tmp_path / "copy.db"
     make_database(db)
-    with sqlite3.connect(db) as conn:
+    with closing(sqlite3.connect(db)) as conn, conn:
         counts = backup_db.table_row_counts(conn)
     wrong_counts = dict(counts, listings=counts["listings"] + 1)
 

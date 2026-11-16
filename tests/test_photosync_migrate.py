@@ -1,3 +1,4 @@
+from contextlib import closing
 import hashlib
 import json
 import sqlite3
@@ -27,7 +28,7 @@ def _fixture(path):
     db.init_db(str(path))
     db.get_or_create_broker(1, "one", path=str(path))
     ids = [db.create_listing(1, path=str(path)) for _ in range(3)]
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE tg_listings SET photo_file_ids=?, photo_urls=? WHERE id=?",
                      (json.dumps(["a"]), json.dumps(["https://x/a"]), ids[0]))
         conn.execute("UPDATE tg_listings SET photo_file_ids=?, photo_urls=? WHERE id=?",
@@ -54,7 +55,7 @@ def test_dry_run_counts_legacy_telegram_keys(tmp_path, monkeypatch):
     path = tmp_path / "source.sqlite"
     monkeypatch.setenv("BOT_DB_PATH", str(path))
     ids = _fixture(path)
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE tg_listings SET photo_urls=? WHERE id=?",
                      (json.dumps(["telegram:legacy-file"]), ids[0]))
     result = _run(path)
@@ -66,7 +67,7 @@ def test_apply_requires_approval_takes_backup_and_round_trips(tmp_path, monkeypa
     path = tmp_path / "source.sqlite"
     monkeypatch.setenv("BOT_DB_PATH", str(path))
     ids = _fixture(path)
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE tg_listings SET photo_file_ids=? WHERE id=?",
                      ("[]", ids[2]))
     refused = _run(path, "--apply")
@@ -74,7 +75,7 @@ def test_apply_requires_approval_takes_backup_and_round_trips(tmp_path, monkeypa
     result = _run(path, "--apply", "--owner-approved", "PHOTOSYNC-1")
     assert result.returncode == 0, result.stderr
     assert list((tmp_path / "backups").glob("*.db"))
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         raw = conn.execute("SELECT photos FROM tg_listings WHERE id=?", (ids[1],)).fetchone()[0]
     entries = json.loads(raw)
     assert [(e.get("telegram_file_id"), e.get("web_url"), e.get("legacy_pairing")) for e in entries] == [

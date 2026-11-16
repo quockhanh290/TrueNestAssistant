@@ -1,4 +1,5 @@
 """Tests for the bot's scheduled, verified daily database backup."""
+from contextlib import closing
 import asyncio
 import datetime
 import sqlite3
@@ -11,7 +12,7 @@ from scripts import backup_db
 
 
 def make_database(path):
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("CREATE TABLE brokers (id INTEGER PRIMARY KEY, name TEXT)")
         conn.execute("INSERT INTO brokers (name) VALUES ('Lan')")
 
@@ -57,7 +58,7 @@ def test_daily_backup_job_creates_verified_backup_and_retains_14(tmp_path, monke
     daily = backup_db.daily_files(str(folder))
     assert len(daily) == 14
     destination = daily[-1]
-    with sqlite3.connect(source) as conn:
+    with closing(sqlite3.connect(source)) as conn, conn:
         expected_counts = backup_db.table_row_counts(conn)
     assert backup_db.verify_backup(destination, expected_counts) == expected_counts
     assert (folder / "photos" / ("a" * 32 + ".jpg")).read_bytes() == b"photo"

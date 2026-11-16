@@ -1,3 +1,4 @@
+from contextlib import closing
 import sqlite3
 import pytest
 from pathlib import Path
@@ -257,11 +258,11 @@ def test_migration_twice_has_final_trigger_count_on_first_run(tmp_path):
     env["BOT_DB_PATH"] = path
     subprocess.run([sys.executable, "-m", "db.migrate", path], check=True, env=env,
                    capture_output=True, text=True, cwd=root)
-    with sqlite3.connect(path) as con:
+    with closing(sqlite3.connect(path)) as con, con:
         first = con.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0]
     subprocess.run([sys.executable, "-m", "db.migrate", path], check=True, env=env,
                    capture_output=True, text=True, cwd=root)
-    with sqlite3.connect(path) as con:
+    with closing(sqlite3.connect(path)) as con, con:
         second = con.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0]
     assert first == second
 

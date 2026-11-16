@@ -1,4 +1,5 @@
 """BOT-D6: reminder and Today API selections share db.today readers."""
+from contextlib import closing
 import asyncio
 import datetime as dt
 import os
@@ -35,7 +36,7 @@ def _setup(monkeypatch):
     now = dt.datetime(2026, 10, 18, 9, 30, tzinfo=vntime.VN_TZ)
     now_ts = vntime.to_ts(now)
     db.get_or_create_broker(BROKER, "bot-d6", "BOT-D6")
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE brokers SET last_seen_at = ? WHERE user_id = ?",
                      (now_ts, BROKER))
         for index in range(7):
@@ -56,7 +57,7 @@ def _setup(monkeypatch):
     recent = db.create_listing(BROKER, status="submitted", parsed=dict(FULL_LISTING),
                                photo_file_ids=["p1", "p2", "p3"])
     ten_days = now_ts - 10 * 86400
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         for listing_id in stale_ids:
             conn.execute(
                 "UPDATE tg_listings SET confirmed_at = NULL, updated_at = ?, created_at = ? WHERE id = ?",
@@ -141,7 +142,7 @@ def test_today_counts_agree_when_host_and_vietnam_dates_differ(monkeypatch):
     _now, recent = _setup(monkeypatch)
     now_ts = vntime.to_ts(now)
     old = now_ts - 15 * 86400
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         conn.execute(
             "UPDATE tg_listings SET confirmed_at = NULL, updated_at = ?, created_at = ?",
             (old, old),

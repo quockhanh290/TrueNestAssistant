@@ -4,7 +4,7 @@
   {
    "id": "dev2:E13",
    "expect": {
-    "spa_sauna": false
+    "spa_sauna": true
    },
    "text": "4BR Jacuzzi Villa For Rent\n₫45 - 50409\n\n🏡 4BR Jacuzzi Villa For Rent | Pham Tu, Son Tra, Da Nang\n📍 Location: Pham Tu Frontage, Son Tra (Near My Khe Beach)\n🛏️ Layout: 4BR | 5WC | Jacuzzi | Brand New & Fully Furnished\n💰 Price: $1,800 USD / month (45 Million VND)\n📄 Terms: Pay 3 months + Deposit 2 months\n📩 Contact: 0xxxxxxxxx"
   },
@@ -244,7 +244,7 @@
   {
    "id": "dev2:s21",
    "expect": {
-    "spa_sauna": false
+    "spa_sauna": true
    },
    "text": "4BR Jacuzzi Villa"
   },

@@ -134,7 +134,7 @@ def asks_which_post(res):
 
 
 def has_buttons(res):
-    return (any(x.startswith("Bài ") for x in res["labels"])
+    return (any(x.startswith("1. ") for x in res["labels"])
             and "Căn mới" in res["labels"])
 
 
@@ -166,8 +166,8 @@ def test_person_text_then_person_album_asks_which_post(origin, delay):
 @pytest.mark.parametrize("origin", PERSON)
 def test_pick_post_gives_one_listing_with_eight_photos_and_price(origin, delay):
     """Bấm Bài 1: đúng 1 căn 8 ảnh giá 5,9tr lấy từ chữ, không còn nháp mồ côi."""
-    res = run_sim(kind="text_first", otext=origin, oalbum=origin, delay=delay, tap="Bài 1")
-    assert res.get("tapped"), ("không có nút Bài 1", res["labels"])
+    res = run_sim(kind="text_first", otext=origin, oalbum=origin, delay=delay, tap="1. ")
+    assert res.get("tapped"), ("không có nút 1. ", res["labels"])
     fin = res["final"]
     assert len(fin["rows"]) == 1, fin
     assert sorted(fin["rows"][0]["photos"]) == sorted(res["fids"])
@@ -193,7 +193,7 @@ def test_new_listing_keeps_both_sides_apart_without_losing_photos(delay):
 @pytest.mark.parametrize("origin", GROUPISH)
 def test_channel_and_chat_keep_asking_which_post(origin, delay):
     """Hồi quy: origin kênh/nhóm vẫn hỏi Bài 1/Căn mới như cũ; bấm Bài 1 ra 1 căn 8 ảnh giá 5,9tr."""
-    res = run_sim(kind="text_first", otext=origin, oalbum=origin, delay=delay, tap="Bài 1")
+    res = run_sim(kind="text_first", otext=origin, oalbum=origin, delay=delay, tap="1. ")
     assert asks_which_post(res) and has_buttons(res), (res["texts"], res["labels"])
     fin = res["final"]
     assert len(fin["rows"]) == 1 and sorted(fin["rows"][0]["photos"]) == sorted(res["fids"]), fin

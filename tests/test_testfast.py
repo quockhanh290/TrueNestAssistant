@@ -1,3 +1,4 @@
+from contextlib import closing
 import sqlite3
 import tempfile
 import unittest
@@ -12,7 +13,7 @@ import db.core as core
 
 
 def _schema(path):
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         objects = conn.execute(
             "SELECT type, name, tbl_name, sql FROM sqlite_master "
             "WHERE type IN ('table', 'index', 'trigger') "

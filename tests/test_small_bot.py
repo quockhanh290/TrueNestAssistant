@@ -1,4 +1,5 @@
 """SMALL-BOT vòng 3: behavioral contracts for the real bot paths."""
+from contextlib import closing
 import asyncio
 import datetime as dt
 import sqlite3
@@ -204,7 +205,7 @@ def test_p6_expiry_notifies_once_with_plans_button_and_respects_window_and_pilot
     db.update_broker(BROKER, tier="pro", tier_expires_at=NOW - 10 * 86400)
     assert db.premium.expired_pro_brokers(now=vntime.from_ts(NOW), path=path) == []
 
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("INSERT OR REPLACE INTO pilot_mode(id, enabled, round_no) VALUES (1, 1, 1)")
         conn.commit()
     db.update_broker(BROKER, tier="pro", tier_expires_at=NOW - 3600)

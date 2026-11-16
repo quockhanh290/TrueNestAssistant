@@ -4,6 +4,7 @@ Spec: _spec_renterui1.md. Owner decisions Q1-Q10 (08/11/2026) are cited per test
 Meaning, not sentences (G10): data attributes fixed by the spec section "DOM contract", counts, order,
 tel:/zalo links, reason codes, HTTP status and error codes. Time = shared fake clock (rui_harness).
 """
+from contextlib import closing
 import datetime as dt
 import json
 import re
@@ -296,7 +297,7 @@ def test_q6_broker_notice_has_day_and_band(h):
     with Web() as w:
         status, _ = _post(w, token, lid, 7, preferred_date="2026-11-12", band="evening")
     assert status == 200
-    with sqlite3.connect(h.db_path) as conn:
+    with closing(sqlite3.connect(h.db_path)) as conn, conn:
         rows = [json.loads(p) for (p,) in conn.execute(
             "SELECT payload FROM outbox_notifications WHERE ntype='booking_created'")]
     assert len(rows) == 1 and rows[0].get("preferred_band") == "evening"
@@ -395,7 +396,7 @@ def test_q11_date_only_booking_is_whole_day(h):
     rows = db.list_share_bookings(token=token)
     assert [(r["preferred_date"], r.get("preferred_band")) for r in rows] == [("2026-11-12", "all_day")]
     assert rows[0].get("preferred_from") in (None, ""), rows[0].get("preferred_from")
-    with sqlite3.connect(h.db_path) as conn:
+    with closing(sqlite3.connect(h.db_path)) as conn, conn:
         payloads = [json.loads(p) for (p,) in conn.execute(
             "SELECT payload FROM outbox_notifications WHERE ntype='booking_created'")]
     assert len(payloads) == 1 and payloads[0].get("preferred_band") == "all_day"

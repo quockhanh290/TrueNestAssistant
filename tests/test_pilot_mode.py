@@ -1,4 +1,5 @@
 """PILOTMODE: durable global Pro trial, shared by bot and web gates."""
+from contextlib import closing
 import os
 import sqlite3
 import http.client
@@ -33,7 +34,7 @@ def pilot_db(tmp_path, monkeypatch):
 
 
 def _outbox():
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         return conn.execute("SELECT id, ntype, payload FROM outbox_notifications").fetchall()
 
 
@@ -89,7 +90,7 @@ def test_non_admin_cannot_switch_from_bot_or_web():
 def test_tier_gate_does_not_count_background_or_gate_checks_as_usage():
     gate.set_pilot_mode(ADMIN, True)
     assert gate.requires_tier(FREE, "viewings")
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         assert conn.execute("SELECT COUNT(*) FROM pilot_round_usage").fetchone()[0] == 0
     # Mutation proof: putting note_bot_use back into feature_refusal makes this red.
 
@@ -138,7 +139,7 @@ def test_two_pilot_rounds_queue_two_end_messages_and_two_audit_rows():
     rows = _outbox()
     assert [r[0] for r in rows] == [f"pilot-ended:1:{FREE}", f"pilot-ended:2:{FREE}"]
     # Mutation proof: removing either audit INSERT makes the count red.
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         assert conn.execute("SELECT COUNT(*) FROM pilot_mode_audit WHERE changed_by = ?", (ADMIN,)).fetchone()[0] == 4
 
 
@@ -149,7 +150,7 @@ def test_missing_pilot_table_reads_as_off(monkeypatch, tmp_path):
 
 
 def test_initialised_db_with_dropped_pilot_tables_has_no_api_500():
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         for table in ("pilot_mode", "pilot_mode_audit", "pilot_bot_usage", "pilot_round_usage"):
             conn.execute("DROP TABLE IF EXISTS " + table)
         conn.commit()
@@ -161,7 +162,7 @@ def test_initialised_db_with_dropped_pilot_tables_has_no_api_500():
 
 
 def test_admin_put_does_not_depend_on_dead_pilot_bot_usage_table():
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         conn.execute("DROP TABLE IF EXISTS pilot_bot_usage")
         conn.commit()
     body, status = api.set_pilot_mode_api(ADMIN, True)
@@ -176,12 +177,12 @@ def test_verified_web_auth_records_usage_only_while_on(monkeypatch):
     handler.headers = {"X-Telegram-Init-Data": "signed"}
     gate.set_pilot_mode(ADMIN, True)
     assert handler._auth({}) == FREE
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         assert conn.execute("SELECT COUNT(*) FROM pilot_round_usage WHERE broker_id = ?", (FREE,)).fetchone()[0] == 1
     gate.set_pilot_mode(ADMIN, False)
     monkeypatch.setattr(server, "validate_init_data", lambda value, token: {"id": 90004})
     assert handler._auth({}) == 90004
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         assert conn.execute("SELECT COUNT(*) FROM pilot_round_usage WHERE broker_id = ?", (90004,)).fetchone()[0] == 0
     # Mutation proof: removing the guarded note_bot_use call loses the first row.
 

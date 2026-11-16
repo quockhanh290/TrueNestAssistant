@@ -1,4 +1,5 @@
 """RL1 parity contracts for listing creation and later photo attachment."""
+from contextlib import closing
 import asyncio
 import os
 import sqlite3
@@ -82,7 +83,7 @@ class TestListingCreateParity(unittest.TestCase):
     def test_plan_web_creation_event_records_webapp(self):
         """Red before: db.create_listing always wrote changed_by=broker."""
         result = write_core.submit_listing(self.uid, parsed=self.fields(), source="webapp")
-        with sqlite3.connect(self.path) as conn:
+        with closing(sqlite3.connect(self.path)) as conn, conn:
             changed_by = conn.execute(
                 "SELECT changed_by FROM tg_events WHERE listing_id = ? ORDER BY id LIMIT 1",
                 (result["listing_id"],)).fetchone()[0]
@@ -257,7 +258,7 @@ class TestPhotoStoreWithoutUpload(unittest.TestCase):
 
 
 def _referral_rows(path):
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         try:
             return conn.execute(
                 "SELECT payload FROM outbox_notifications WHERE ntype = 'referral_check'"

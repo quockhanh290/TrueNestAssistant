@@ -1,4 +1,5 @@
 """RS: sending listings, public shares, and bookings use the same rules."""
+from contextlib import closing
 import asyncio
 import gc
 import os
@@ -217,7 +218,7 @@ def test_rs_mutation_proofs_turn_the_named_parity_tests_red(monkeypatch):
 def test_legacy_viewing_client_is_readable_in_bot_filter_and_web_list():
     """extra_rs2: retain the legacy filter solely for rows that already exist."""
     cid = client()
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         conn.execute("UPDATE clients SET status='viewing' WHERE id=?", (cid,))
     out = bot_callback("clients:list:0:viewing:a")
     assert "Lan" in out[-1]["text"]

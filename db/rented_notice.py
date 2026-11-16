@@ -54,8 +54,14 @@ def read_notice(text):
     if not (deposit or _RENTED.search(t)):
         return None
     digits = re.sub(r"[\s.\-]", "", t)
-    if _PRICE.search(t) or _AREA.search(t) or _ROOMS.search(t) or _PHONE.search(digits):
+    # STAGEFIX (Khanh 16/11): a room count alone ("Căn 2PN Tuy Lý Vương cho thuê rồi") is a
+    # hint about which home, not a sign of a new post; price / area / phone still are.
+    if _PRICE.search(t) or _AREA.search(t) or _PHONE.search(digits):
         return None
+    bedrooms = None
+    m = _ROOMS.search(t)
+    if m:
+        bedrooms = int(re.match(r"\d", m.group(0)).group(0))
     from intake import parser as listing_parser
     from db import listing_rules
     if listing_parser._is_sale_post(raw) or listing_parser.looks_like_renter_request(raw):
@@ -82,7 +88,7 @@ def read_notice(text):
     except Exception:
         building = None
     return {"status": "deposited" if deposit else "rented", "building": building,
-            "floor": floor, "unit": unit, "street": None, "folded": t}
+            "floor": floor, "unit": unit, "street": None, "bedrooms": bedrooms, "folded": t}
 
 
 def _num(value):
@@ -113,6 +119,21 @@ def _text_names_building(parsed, folded):
     return len(have) >= 4 and re.search(r"(?<![a-z0-9])" + re.escape(have) + r"(?![a-z0-9])", folded) is not None
 
 
+_STREET_PREFIX = re.compile(r"^(?:duong|pho|street|st\.?)\s+")
+
+
+def _text_names_street(parsed, folded):
+    """The notice names this home's street ("... Tuy Lý Vương cho thuê rồi")."""
+    have = _STREET_PREFIX.sub("", _fold(parsed.get("street")).strip())
+    return len(have) >= 4 and re.search(r"(?<![a-z0-9])" + re.escape(have) + r"(?![a-z0-9])", folded) is not None
+
+
+def _bedrooms_ok(parsed, notice):
+    wanted = notice.get("bedrooms")
+    have = _num(parsed.get("bedrooms"))
+    return wanted is None or have is None or have == wanted
+
+
 def _unit_ok(listing, notice):
     unit = _compact(notice.get("unit"))
     if not unit:
@@ -135,9 +156,14 @@ def find_targets(broker_id, notice):
     if not has_hint:
         # a building the catalog does not know but the broker's own homes do
         named = [r for r in rows if _text_names_building(r.get("parsed") or {}, folded)]
+        if not named:
+            # STAGEFIX: or a street only some of his homes are on
+            named = [r for r in rows if _text_names_street(r.get("parsed") or {}, folded)]
         if named:
             rows = named
             has_hint = True
+    if notice.get("bedrooms") is not None:
+        rows = [r for r in rows if _bedrooms_ok(r.get("parsed") or {}, notice)]
     live, already = [], []
     for r in rows:
         p = r.get("parsed") or {}

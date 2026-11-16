@@ -14,12 +14,20 @@ MAX_BUTTONS = 6
 MAX_PER_ROW = 3
 
 # BTNFIT: a button label that does not fit the button is cut by Telegram, so
-# the broker cannot tell two items apart.  Rough visible widths (characters)
-# for 1 / 2 / 3 buttons in a row.
-ROW_LABEL_LIMIT = {1: 28, 2: 18, 3: 12}
+# the broker cannot tell two items apart.  Visible widths (characters) for
+# 1 / 2 / 3 buttons in a row.  BTNWIDTH (Khanh 16/11): measured on Telegram
+# Web at 390px (button 285 / 141 / 94 px, font 500 14px Roboto, real listing
+# labels): one button per row holds 34-39 characters on one line, two hold
+# 17-18, three hold 9-12.  The one-per-row limit was a 28 guess that cut
+# labels the button could show.  Native iOS/Android clients are not measured.
+ROW_LABEL_LIMIT = {1: 39, 2: 18, 3: 12}
 APP_HINT_TEXT = "📱 Xem đầy đủ trong app"
 APP_HINT_TEXT_EN = "📱 See everything in the app"
-NUM_LABEL_MAX = 22
+# Name part of a numbered one-per-row button: "n. " + 36 chars = 39 (STAGEFIX 16/11: 34 cut "6,5tr" to "6,5…" with 50px still free).
+NUM_LABEL_MAX = 36
+# Same with a leading emoji/mark ("🏠 ", "✅ "): an emoji is about two
+# characters wide, so the name gives up three.
+MARKED_LABEL_MAX = NUM_LABEL_MAX - 3
 
 
 def cap_rows(rows, *, more_url=None, more_callback=None, more_text="Xem thêm",

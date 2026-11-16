@@ -739,7 +739,12 @@
           API.listing(id).then(function (d) {
             if (d.status === 'deleted') { App.back(); return; }
             handle.reload();
-          }, function () { handle.reload(); });
+          }, function (e) {
+            /* STAGEFIX (Khanh 16/11): a deleted home answers 404; go back instead of a
+               "not found" page that still shows Gửi cho khách / Hẹn xem. */
+            if (e && e.status === 404) { App.back(); return; }
+            handle.reload();
+          });
         });
         return;
       }
@@ -760,7 +765,10 @@
     }
     var handle = UI.load(body, function () {
       return Promise.all([API.listing(id), API.profile ? API.profile() : Promise.resolve({ tier: 'pro' })]);
-    }, render, { what: 'căn này', notFound: 'listings', skeleton: detailSkeleton(), onData: function (data) {
+    }, render, { what: 'căn này', notFound: 'listings', skeleton: detailSkeleton(), onError: function () {
+        /* no home on screen -> no bottom buttons for it */
+        listing = null; App.refreshChrome();
+      }, onData: function (data) {
         var d = data[0], tier = data[1].tier;
         listing = d; ctx.setTitle('TrueNest'); App.refreshChrome();
         bindGalleryCounters(body);

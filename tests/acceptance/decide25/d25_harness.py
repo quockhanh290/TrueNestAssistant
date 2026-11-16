@@ -12,6 +12,7 @@ message through bot.on_text, a pasted listing through feat_intake._process_buffe
 feat_reminders.reminder_tick. Every test gets a fresh temporary SQLite file
 (BOT_DB_PATH, never broker_bot.db).
 """
+from contextlib import closing
 import asyncio
 import os
 import sqlite3
@@ -263,7 +264,7 @@ class Harness:
         return self.outbox[cursor:]
 
     def rows(self, sql, args=()):
-        with sqlite3.connect(self.db_path) as conn:
+        with closing(sqlite3.connect(self.db_path)) as conn, conn:
             conn.row_factory = sqlite3.Row
             return [dict(r) for r in conn.execute(sql, args).fetchall()]
 

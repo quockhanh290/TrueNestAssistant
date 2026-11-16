@@ -15,6 +15,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from broker_clients import feat_clients, feat_deals, feat_sendclient, feat_shares
 from intake import feat_intake
 from listings import feat_listings, feat_rented_msg, feat_write
+from db import remind_digests
 from reminders import feat_remind_backlog
 from tgkit import keyboard_policy
 from tgkit.keyboard_policy import (
@@ -116,10 +117,10 @@ def test_1_send_picker_numbers_items_and_has_app_row(monkeypatch):
     ctx = type("C", (), {"user_data": {"send2client": {"selected": []}}})()
     asyncio.run(feat_sendclient._render_picker(
         q, ctx, 1, {"id": "cli:1", "name": "Khách A"}, items, False))
-    assert "1. " in q.text and "2. " in q.text
+    assert "1. " in q.text
     assert app_urls(q.markup) and app_urls(q.markup)[0].endswith("/clients/cli:1/matches")
     assert any(x.text.startswith("⬜ 1. ") for x in flat(q.markup))
-    assert all(len(x.text) <= 30 for x in flat(q.markup) if (x.callback_data or "").startswith("send2client:toggle"))
+    assert all(len(x.text) <= keyboard_policy.ROW_LABEL_LIMIT[1] for x in flat(q.markup) if (x.callback_data or "").startswith("send2client:toggle"))
 
 
 def test_2_followup_numbers_items_and_has_app_row(monkeypatch):
@@ -248,8 +249,178 @@ def test_10_photo_choice_buttons_numbered_and_text_lists_full_label():
                 "label": f"Căn hộ Ocean View Tower tầng {i} · 15tr"} for i in range(3)]
     rows, body = feat_intake._photo_choice_rows(targets, "h1")
     assert [r[0].text[:3] for r in rows] == ["1. ", "2. ", "3. "]
-    assert all(len(r[0].text) <= 28 for r in rows)
+    assert all(len(r[0].text) <= keyboard_policy.ROW_LABEL_LIMIT[1] for r in rows)
     assert "1. Căn hộ Ocean View Tower tầng 0 · 15tr" in body
+
+
+# ------------------------------------------------------------ BTNFIT2
+
+@pytest.mark.parametrize("page,stale", [(0, 0), (0, 3), (3, 0), (3, 3), (7, 3)])
+def test_b2_1_picker_always_keeps_app_row_within_btn6(page, stale, caplog):
+    items = listings(8)
+    q = Capture()
+    ctx = type("C", (), {"user_data": {"send2client": {
+        "selected": [], "page": page, "stale_count": stale}}})()
+    with caplog.at_level(logging.WARNING, logger="linh"):
+        asyncio.run(feat_sendclient._render_picker(
+            q, ctx, 1, {"id": "cli:1", "name": "Khách A"}, items, False))
+    assert hint_buttons(q.markup)
+    assert_capped(q.markup)
+    assert "no free slot" not in caplog.text and "cut" not in caplog.text
+    assert f"{page + 1}. " in q.text
+
+
+def test_b2_1_picker_two_items_with_stale_keeps_app_row():
+    q = Capture()
+    ctx = type("C", (), {"user_data": {"send2client": {
+        "selected": [], "stale_count": 2}}})()
+    asyncio.run(feat_sendclient._render_picker(
+        q, ctx, 1, {"id": "cli:1", "name": "Khách A"}, listings(2), False))
+    assert hint_buttons(q.markup)
+    assert_capped(q.markup)
+    assert "1. " in q.text and "2. " in q.text
+
+
+def _drafts(n):
+    return [{"id": f"d{i}", "created_at": 100 + i,
+             "raw_text": f"Cho thuê căn hộ Ocean View Tower tầng {i} 2PN giá 15tr"}
+            for i in range(n)]
+
+
+def test_b2_2_forward_text_choice_lists_posts_in_text(monkeypatch):
+    monkeypatch.setattr(feat_intake.db, "hold_photos_for_choice", lambda *a, **k: 5)
+    monkeypatch.setattr(feat_intake, "_forward_state", lambda *a, **k: None)
+    monkeypatch.setattr(feat_intake, "get_pronoun", lambda uid: "anh")
+    msg = Capture()
+    update = type("U", (), {"message": msg})()
+    asyncio.run(feat_intake._ask_forward_text_choice(update, None, 1, _drafts(3), ["f"]))
+    texts = [x.text for x in flat(msg.markup)]
+    assert not any(t.startswith("Bài ") for t in texts)
+    assert all(f"{n}. " in msg.text for n in (1, 2, 3))
+    assert [t[:3] for t in texts[:3]] == ["1. ", "2. ", "3. "]
+    assert "Căn mới" in texts
+
+
+def test_b2_2_remaining_photo_choice_lists_posts_in_text(monkeypatch):
+    monkeypatch.setattr(feat_intake, "_late_photo_drafts", lambda uid, c: _drafts(2))
+    markup, body = feat_intake._remaining_photo_choice(1, "tg:1", 9)
+    texts = [x.text for x in flat(markup)]
+    assert not any(t.startswith("Bài ") for t in texts)
+    assert "1. " in body and "2. " in body
+    assert [t[:3] for t in texts[:2]] == ["1. ", "2. "]
+    assert [x.text for x in flat(feat_intake._remaining_photo_choice_markup(1, "tg:1", 9))] == texts
+
+
+def _pick_ids(markup):
+    return [x.callback_data.split(":")[2] for x in flat(markup)
+            if x.callback_data.startswith("paste:pick:")]
+
+
+def _page_markup(markup, hold):
+    """Press the ▸ button of `markup` through the real callback."""
+    nxt = [x for x in flat(markup) if x.text == "▸"][0]
+    q = Capture()
+    q.data = nxt.callback_data
+    q.edit_message_reply_markup = lambda reply_markup=None: _set(q, reply_markup)
+    update = type("U", (), {"callback_query": q})()
+    asyncio.run(feat_intake.kept_paste_callback(update, type("C", (), {"user_data": {}})()))
+    return q.markup
+
+
+async def _set(q, markup):
+    q.markup = markup
+
+
+@pytest.mark.parametrize("n", [5, 6, 7, 10])
+def test_btnfit3_forward_choice_every_post_pickable_within_btn6(monkeypatch, n):
+    monkeypatch.setattr(feat_intake.db, "hold_photos_for_choice", lambda *a, **k: "ph:h" + str(n))
+    monkeypatch.setattr(feat_intake, "_forward_state", lambda *a, **k: None)
+    monkeypatch.setattr(feat_intake, "get_pronoun", lambda uid: "anh")
+    msg = Capture()
+    update = type("U", (), {"message": msg})()
+    asyncio.run(feat_intake._ask_forward_text_choice(update, None, 1, _drafts(n), ["f"]))
+    assert all(f"{k}. " in msg.text for k in range(1, n + 1))
+    assert_capped(msg.markup)
+    assert "Căn mới" in [x.text for x in flat(msg.markup)]
+    seen, markup = set(), msg.markup
+    for _ in range(n + 1):
+        assert_capped(markup)
+        assert "Căn mới" in [x.text for x in flat(markup)]
+        seen |= set(_pick_ids(markup))
+        if not [x for x in flat(markup) if x.text == "▸"]:
+            break
+        markup = _page_markup(markup, "ph:h" + str(n))
+    assert seen == {f"d{i}" for i in range(n)}
+    assert (n > 5) == (feat_intake.PHOTO_CHOICE_MORE_HINT in msg.text)
+
+
+def test_btnfit3_remaining_choice_paged_and_stale_page_is_told(monkeypatch):
+    monkeypatch.setattr(feat_intake, "_late_photo_drafts", lambda uid, c: _drafts(8))
+    markup, body = feat_intake._remaining_photo_choice(1, "tg:1", "ph:rem")
+    assert_capped(markup)
+    assert all(f"{k}. " in body for k in range(1, 9))
+    feat_intake._CHOICE_PAGES.clear()
+    q = Capture()
+    q.data = "paste:pg:ph:rem:4"
+    asyncio.run(feat_intake.kept_paste_callback(
+        type("U", (), {"callback_query": q})(), type("C", (), {"user_data": {}})()))
+    assert "đã cũ" in q.text
+
+
+def _task_brief(n, long=False):
+    pad = "rất dài " * 100 if long else ""
+    lines = [f"{i}. Khách {i} {pad}đã hơn 3 ngày chưa được liên lạc." for i in range(1, n + 1)]
+    buttons = [InlineKeyboardButton(f"{i}. Mở", callback_data=f"client:c{i}:0:a:a")
+               for i in range(1, n + 1)]
+    today = [f"• Hôm nay việc {'x' * 300} {k}" for k in range(8)] if long else ["• Một việc"]
+    return remind_digests.build_morning_brief(
+        "anh", today, [("📌 Việc khách hàng", lines)], buttons,
+        notify_followup=False, notify_digest=False)
+
+
+@pytest.mark.parametrize("n", [3, 6, 7, 10])
+def test_btnfit4_lone_photo_choice_within_btn6_every_post_pickable(monkeypatch, n):
+    """Branch "anh le" (route_photo kind=ask) uses the shared numbered/paged rows."""
+    monkeypatch.setattr(feat_intake.db, "hold_photos_for_choice", lambda *a, **k: "ph:l" + str(n))
+    monkeypatch.setattr(feat_intake, "get_pronoun", lambda uid: "anh")
+    monkeypatch.setattr(feat_intake, "_quote_kwargs", lambda *a, **k: {})
+    monkeypatch.setattr(feat_intake.db, "route_photo",
+                        lambda uid, fids, cap: {"kind": "ask", "rows": _drafts(n)})
+    monkeypatch.setattr(feat_intake, "_buffers", {})
+    monkeypatch.setattr(feat_intake.db, "list_broker_listings", lambda *a, **k: [])
+    sent = Capture()
+
+    async def send_message(chat_id, text, reply_markup=None, **k):
+        sent.text, sent.markup = text, reply_markup
+
+    ctx = type("C", (), {"bot": type("B", (), {"send_message": staticmethod(send_message)})(),
+                         "user_data": {}})()
+    msg = type("M", (), {"chat": type("Ch", (), {"id": 1})(), "message_id": 5,
+                         "forward_origin": None})()
+    asyncio.run(feat_intake._handle_single_photo(
+        type("U", (), {"message": Capture()})(), ctx, 1, msg, "f1"))
+    assert all(f"{k}. " in sent.text for k in range(1, n + 1))
+    assert "•" not in sent.text
+    seen, markup = set(), sent.markup
+    for _ in range(n + 1):
+        assert_capped(markup)
+        seen |= set(_pick_ids(markup))
+        if not [x for x in flat(markup) if x.text == "▸"]:
+            break
+        markup = _page_markup(markup, "ph:l" + str(n))
+    assert seen == {f"d{i}" for i in range(n)}
+    assert (n > 6) == (feat_intake.PHOTO_CHOICE_MORE_HINT in sent.text)
+
+
+def test_b2_3_morning_buttons_match_lines_when_text_is_cut():
+    text, specs = _task_brief(3)
+    assert [s["text"] for s in specs] == ["1. Mở", "2. Mở", "3. Mở"]
+    text, specs = _task_brief(3, long=True)
+    shown = remind_digests._shown_task_numbers(text)
+    assert len(shown) < 3, "fixture must cut at least one line"
+    numbers = [int(s["text"].split(".")[0]) for s in specs]
+    assert numbers and set(numbers) <= shown
+    assert len(numbers) == len(shown)
 
 
 # ------------------------------------------------------------ static scan (c)
