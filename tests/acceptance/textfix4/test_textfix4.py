@@ -410,6 +410,9 @@ def test_renter_get_renders_singular_for_counted_family():
 @pytest.mark.parametrize("rel", list(CURRENT))
 def test_no_other_key_or_language_changed(rel):
     allowed = {("en", key) for key in TABLE.get(rel, {})}
+    if rel == "renter/renter_text.py":
+        # LANGMIX2 (Khanh 16/11): the three Vietnamese words changed on purpose (Luu / Da luu / So dien thoai).
+        allowed |= {("vi", "offer_shortlist"), ("vi", "offer_shortlisted"), ("vi", "channel_phone")}
     changed, missing = [], []
     for ident, old in OLD[rel].items():
         if ident not in NOW[rel]:
