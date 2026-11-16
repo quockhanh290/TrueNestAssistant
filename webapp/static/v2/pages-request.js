@@ -86,7 +86,7 @@
         var tone = chip.kind === 'area' ? ' chip--blue' : chip.kind === 'excluded' ? ' chip--attn' : '';
         return '<span class="chip' + tone + '">' + (chip.kind === 'pets' ? ico('paw', 15) : '') + UI.esc(chip.text) + '</span>';
       }).join('');
-      var meter = '<div class="req-meter" data-request-meter><span>' + ico('doc', 16) + ' ' + UI.esc(text('edit_edits_left')) +
+      var meter = '<div class="req-meter" data-request-meter><span>' + ico('doc', 16) + ' ' + UI.esc(s.left_text || text('edit_edits_left')) +
         (s.dots ? ' ' + dotsHtml(s.dots.used, s.dots.total) : '') + '</span><span>' + ico('clock', 16) + ' ' + UI.esc(text('edit_days_left')) + '</span></div>';
       var stock = st ? '<button type="button" class="req-card req-link" data-request-stock data-go="' + UI.esc(st.path) + '">' +
         '<span class="req-stack">' + (st.thumbs || []).map(function (url) { return '<img src="' + UI.esc(url) + '" alt="" loading="lazy">'; }).join('') + '</span>' +

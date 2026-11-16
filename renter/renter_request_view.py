@@ -9,15 +9,29 @@ from renter import renter_stock, renter_text
 MAX_EDITS = 3
 
 
+def _band_money(value, lang):
+    """Band price in the viewer's own shorthand (SLANG2 style): 10M, 12,5M, 1,000万, 1,250만."""
+    from decimal import Decimal
+    million = Decimal(value) / Decimal(1_000_000)
+    if lang in ("zh", "ko"):
+        number = format(million * 100, ",f")
+        number = number.rstrip("0").rstrip(".") if "." in number else number
+        return number + ("万" if lang == "zh" else "만")
+    number = format(million.normalize(), "f")
+    if lang in ("vi", "ru"):
+        number = number.replace(".", ",")
+    return number + "M"
+
+
 def _range_text(low, high, lang):
-    money = lambda value: renter_text.money(value / 1_000_000, lang, short=True)   # noqa: E731
+    money = lambda value: _band_money(value, lang)   # noqa: E731
     if low is not None and high is not None:
-        return money(low) + " \u2013 " + money(high)
+        return money(low) + " – " + money(high)
     if high is not None:
-        return "\u2264 " + money(high)
+        return "≤ " + money(high)
     if low is not None:
-        return "\u2265 " + money(low)
-    return "\u2014"
+        return "≥ " + money(low)
+    return "—"
 
 
 def _beds_text(values, lang):
@@ -56,6 +70,7 @@ def summary(fields, request, lang):
                       if areas else "\u2014",
         "move_in_text": move_text,
         "chips": chips,
+        "left_text": None if left is None else renter_text.get("edit_left_short", lang, left=left),
         "dots": None if left is None else {"used": min(used, MAX_EDITS), "total": MAX_EDITS},
     }
 
