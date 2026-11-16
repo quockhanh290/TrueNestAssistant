@@ -202,7 +202,7 @@ def page(tg_id, request_id, now=None, path=None):
         request = _owned(conn, tg_id, request_id)
         if not request:
             return None
-        lang = request.get("language") if request.get("language") in renter_rules.LANGS else "vi"
+        lang = renter_rules.display_language(request.get("language"), "en")
         rows = _home_rows(conn, request_id, now)
         answers = _answers(conn, request_id)
         grouped, flat = [], []

@@ -49,6 +49,8 @@
       });
     }
     var headers = {};
+    /* Ngon ngu khach da chon (hoac theo Telegram, roi en): may chu doi chu moi man theo gia tri nay. */
+    if (P().userLanguage && String(path).indexOf('/api/renter/') === 0) headers['X-App-Lang'] = P().userLanguage();
     var dev = P().authParams();
     if (dev) {
       qs.set('demo', '1');
@@ -379,12 +381,12 @@
       var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
       return textsGet('/api/renter/texts/' + seg(lang || 'en'));
     },
-    renterScheduleTexts: function (preferredLang) {
-      var platform = P(), lang = preferredLang || (platform.userLanguage ? platform.userLanguage() : '');
+    renterScheduleTexts: function () {
+      var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
       return textsGet('/api/renter/schedule-texts/' + seg(lang || 'en'));
     },
-    renterDebriefTexts: function (preferredLang) {
-      var platform = P(), lang = preferredLang || (platform.userLanguage ? platform.userLanguage() : '');
+    renterDebriefTexts: function () {
+      var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
       return textsGet('/api/renter/texts/' + seg('debrief-' + (lang || 'en')));
     },
     renterRequest: function (id) { return request('GET', '/api/renter/request/' + seg(id)); },
@@ -396,9 +398,8 @@
     deleteRenterProfile: function () { return request('POST', '/api/renter/profile/delete', null, {}); },
     renterHubTexts: function () {
       var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
-      /* POL1: Telegram language_code (region stripped); a renter with no code reads Vietnamese, the market language. */
-      lang = String(lang || '').toLowerCase().split('-')[0].split('_')[0];
-      return textsGet('/api/renter/texts/' + seg('hub-' + (lang || 'vi')));
+      /* Ngon ngu khach chon, khong thi Telegram; ma rong hoac ngoai 5 ngon ngu thi tieng Anh (khach chot 16/11). */
+      return textsGet('/api/renter/texts/' + seg('hub-' + (lang || 'en')));
     },
     renterHistory: function (id) { return request('GET', '/api/renter/history/' + seg(id)); },
     renterOffers: function (id, filters) { return request('GET', '/api/renter/offers/' + seg(id), filters || null); },

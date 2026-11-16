@@ -66,7 +66,7 @@ def _head(p, rid):
 def test_heading_names_the_single_broker_vi_and_en(app, rw, phone, lang, tail):
     rid, _, page = _one(rw, app, [], lang=lang)
     name = page["brokers"][0]["name"]
-    sub = _head(phone(), rid)
+    sub = _head(phone(lang=lang), rid)   # LANG 16/11: the screen follows the renter's Telegram language
     want = (name + tail) if lang == "vi" else ("Picked by " + name + tail)
     assert sub == want, (lang, sub, want)
 
@@ -78,7 +78,7 @@ def test_heading_with_two_brokers_names_the_first_plus_count_vi_and_en(app, rw, 
     page = page_of(app, rid)
     assert len(page["brokers"]) == 2, "control: two brokers"
     first = page["brokers"][0]["name"]
-    sub = _head(phone(), rid)
+    sub = _head(phone(lang=lang), rid)
     want = f"{first} + 1 môi giới chọn · 2/2" if lang == "vi" else f"Picked by {first} + 1 more · 2 of 2"
     assert sub == want, (lang, sub, want)
 
