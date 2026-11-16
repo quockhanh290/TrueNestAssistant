@@ -3101,7 +3101,7 @@ DUP_GONE_NOTE = "Tin đã xoá, em đóng câu hỏi này."
 DUP_UNLIKE_TEXT = "Tin mới không còn giống tin cũ nữa, em giữ là tin riêng ạ."
 DUP_UNLIKE_NOTE = "Tin mới không còn giống tin cũ, em giữ là tin riêng."
 # FLOODFIX 3b (Khanh 16/11): every old home of the question was deleted (close_holds_for_gone_listing closed it);
-# the new post stays on its own. Draft text, waiting for Khanh's approval.
+# the new post stays on its own. Text approved by Khanh 16/11.
 DUP_OLD_GONE_TEXT = "Tin cũ đã bị xoá, em giữ tin mới là tin riêng ạ."
 DUP_OLD_GONE_NOTE = "Tin cũ đã bị xoá, em giữ tin mới là tin riêng."
 _STALE_NOTES = {DUP_GONE_TEXT: DUP_GONE_NOTE, DUP_UNLIKE_TEXT: DUP_UNLIKE_NOTE,
