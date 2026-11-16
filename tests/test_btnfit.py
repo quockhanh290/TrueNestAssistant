@@ -378,6 +378,40 @@ def _task_brief(n, long=False):
         notify_followup=False, notify_digest=False)
 
 
+@pytest.mark.parametrize("n", [3, 6, 7, 10])
+def test_btnfit4_lone_photo_choice_within_btn6_every_post_pickable(monkeypatch, n):
+    """Branch "anh le" (route_photo kind=ask) uses the shared numbered/paged rows."""
+    monkeypatch.setattr(feat_intake.db, "hold_photos_for_choice", lambda *a, **k: "ph:l" + str(n))
+    monkeypatch.setattr(feat_intake, "get_pronoun", lambda uid: "anh")
+    monkeypatch.setattr(feat_intake, "_quote_kwargs", lambda *a, **k: {})
+    monkeypatch.setattr(feat_intake.db, "route_photo",
+                        lambda uid, fids, cap: {"kind": "ask", "rows": _drafts(n)})
+    monkeypatch.setattr(feat_intake, "_buffers", {})
+    monkeypatch.setattr(feat_intake.db, "list_broker_listings", lambda *a, **k: [])
+    sent = Capture()
+
+    async def send_message(chat_id, text, reply_markup=None, **k):
+        sent.text, sent.markup = text, reply_markup
+
+    ctx = type("C", (), {"bot": type("B", (), {"send_message": staticmethod(send_message)})(),
+                         "user_data": {}})()
+    msg = type("M", (), {"chat": type("Ch", (), {"id": 1})(), "message_id": 5,
+                         "forward_origin": None})()
+    asyncio.run(feat_intake._handle_single_photo(
+        type("U", (), {"message": Capture()})(), ctx, 1, msg, "f1"))
+    assert all(f"{k}. " in sent.text for k in range(1, n + 1))
+    assert "•" not in sent.text
+    seen, markup = set(), sent.markup
+    for _ in range(n + 1):
+        assert_capped(markup)
+        seen |= set(_pick_ids(markup))
+        if not [x for x in flat(markup) if x.text == "▸"]:
+            break
+        markup = _page_markup(markup, "ph:l" + str(n))
+    assert seen == {f"d{i}" for i in range(n)}
+    assert (n > 6) == (feat_intake.PHOTO_CHOICE_MORE_HINT in sent.text)
+
+
 def test_b2_3_morning_buttons_match_lines_when_text_is_cut():
     text, specs = _task_brief(3)
     assert [s["text"] for s in specs] == ["1. Mở", "2. Mở", "3. Mở"]

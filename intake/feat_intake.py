@@ -5330,18 +5330,13 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
             return
         if route["kind"] == "ask":
             hold_id = db.hold_photos_for_choice(uid, [file_id])
-            from telegram import InlineKeyboardButton as _IB, InlineKeyboardMarkup as _IM
             targets = paste_drafts.photo_choice_targets(route["rows"])
-            body = "\n".join(f"• {target['label']}" for target in targets)
+            buttons, body = _photo_choice_rows(targets, hold_id)
             await ctx.bot.send_message(
                 msg.chat.id,
                 f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}",
-                reply_markup=_IM([
-                    [_IB(target["label"][:64],
-                         callback_data=f"paste:pick:{target['id']}:{hold_id}")]
-                    for target in targets
-                ]), **_quote_kwargs(
-                    msg.message_id, ctx.bot.send_message))
+                reply_markup=InlineKeyboardMarkup(buttons),
+                **_quote_kwargs(msg.message_id, ctx.bot.send_message))
             return
     buf = _buffers.get(uid)
     if buf:
@@ -5390,7 +5385,6 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
                     chat_id=msg.chat.id, uid=uid)
                 if not created and not caption:
                     return
-                from telegram import InlineKeyboardButton, InlineKeyboardMarkup
                 await update.message.reply_text(
                     f"Ảnh này cho tin <b>{html.escape(label)}</b> phải không {get_pronoun(uid)}? 🤔",
                     parse_mode="HTML",
