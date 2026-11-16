@@ -51,4 +51,7 @@ dòng 561) + giỏ đầy đủ -> next_post_action trả renter_request/not_ren
   listing_rules.occupied_until_date bắt được ("đang thuê tới/đến", "hết hợp đồng", "trống từ tháng N").
   Đếm 16/11 trên 1.557 tin thật trong repo (readfix4 floor_posts, secfix parsegold_posts, sec8 gold_units,
   dupfix fixture_rid302): 0 tin bắt được ngày "ở tới" (các tin viết "Trống từ 31/10", hàm chỉ nhận "trống từ tháng N").
-  Không có tin thật thì chưa dựng; chờ quyết: lấy tin từ kho RID lớn hơn hay chấp nhận tin ghép tay.
+  Quyết 16/11: không ghép tay, không tìm kho lớn hơn. Đường này hiện KHÔNG có ô vì 0/1.557 tin thật dùng cụm
+  mà code nhận ra.
+- Phát hiện kèm: "Trống từ 31/10" (ngày cụ thể) không được occupied_until_date nhận ra; điều phối chuyển vào
+  danh sách luồng môi giới (đang đóng băng), chưa sửa.
