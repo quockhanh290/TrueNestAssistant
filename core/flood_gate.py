@@ -6,10 +6,31 @@ SECFIX15b M11 (renter bot, 20 messages/minute, every message counts) and BROKERF
 A FloodGate sits in a handler group that runs before every other group and matches ONLY a message over the
 limit, so a normal message still reaches the handler that matches it first. The bot's own callback tells the
 person (at most once per window, via FloodCounter.notice_due) and raises ApplicationHandlerStop.
+
+FLOODFIX (Khanh 16/11, measured on staging: 25 messages in 55 s, 23 answered with a limit of 20): a message is
+counted at the time Telegram received it (message.date), not at the time the bot gets to it. A bot that works
+through a backlog at 2-3 s per message otherwise slides its own window and lets extra messages through. A send
+time in the future, or more than MAX_LAG seconds in the past (wrong clock), is clamped to the bot's own clock,
+so a bad time can never open the gate wider.
 """
+from datetime import datetime
+
 from telegram.ext import BaseHandler
 
 from core.rate_window import SlidingWindow
+
+MAX_LAG = 600   # seconds; a backlog older than this is a clock problem, not a slow bot
+
+
+def sent_time(message, now):
+    """Telegram's receive time of ``message`` as epoch seconds, clamped into [now - MAX_LAG, now]."""
+    date = getattr(message, "date", None)
+    if not isinstance(date, datetime) or date.tzinfo is None:
+        return now
+    sent = date.timestamp()
+    if sent > now or sent < now - MAX_LAG:
+        return now
+    return sent
 
 
 class FloodCounter:
@@ -29,7 +50,7 @@ class FloodCounter:
         user = getattr(update, "effective_user", None)
         if message is None or user is None:
             return False
-        now = self._clock()
+        now = sent_time(message, self._clock())
         group = getattr(message, "media_group_id", None) if self._album_as_one else None
         if group:
             key = (user.id, group)

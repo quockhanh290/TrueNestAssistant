@@ -3095,15 +3095,35 @@ DUP_STALE_TEXT = "Câu hỏi không còn đúng vì tin đã được sửa ạ.
 DUP_STALE_NOTE = "Câu hỏi không còn đúng vì tin đã được sửa."
 DUP_GONE_TEXT = "Tin này không còn nữa."
 DUP_GONE_NOTE = "Tin đã xoá, em đóng câu hỏi này."
+# FLOODFIX 3 (Khanh 16/11, staging 2/8 forwarded albums): the question is asked on the first part of an album;
+# the rest of the photos make the new post unlike the old home, recheck_open_duplicate_holds closes it, and the
+# broker who never edited anything read "tin đã được sửa". Khanh approved this text 16/11.
+DUP_UNLIKE_TEXT = "Tin mới không còn giống tin cũ nữa, em giữ là tin riêng ạ."
+DUP_UNLIKE_NOTE = "Tin mới không còn giống tin cũ, em giữ là tin riêng."
+# FLOODFIX 3b (Khanh 16/11): every old home of the question was deleted (close_holds_for_gone_listing closed it);
+# the new post stays on its own. Draft text, waiting for Khanh's approval.
+DUP_OLD_GONE_TEXT = "Tin cũ đã bị xoá, em giữ tin mới là tin riêng ạ."
+DUP_OLD_GONE_NOTE = "Tin cũ đã bị xoá, em giữ tin mới là tin riêng."
+_STALE_NOTES = {DUP_GONE_TEXT: DUP_GONE_NOTE, DUP_UNLIKE_TEXT: DUP_UNLIKE_NOTE,
+                DUP_OLD_GONE_TEXT: DUP_OLD_GONE_NOTE, DUP_STALE_TEXT: DUP_STALE_NOTE}
 
 
 def _stale_text(uid, token):
-    """PHOTOFIX2: a question closed by the machine says why: the listing is gone, or it was edited."""
+    """PHOTOFIX2: a question closed by the machine says why: the listing is gone, or it was edited.
+
+    FLOODFIX 3: the new post still exists and an old home it was compared with still exists, so the machine
+    closed it because the two no longer look alike (recheck_open_duplicate_holds), whoever changed what.
+    FLOODFIX 3b: every old home it named is deleted, so it was closed because the old post is gone."""
     hold = db.get_duplicate_hold(uid, token) or {}
     draft = db.get_listing(hold.get("draft_id")) if hold.get("draft_id") else None
     if not draft or draft.get("status") == "deleted":
         return DUP_GONE_TEXT
-    return DUP_STALE_TEXT
+    old_ids = hold.get("old_ids") or []
+    for old_id in old_ids:
+        old = db.get_listing(old_id)
+        if old and old.get("status") != "deleted":
+            return DUP_UNLIKE_TEXT
+    return DUP_OLD_GONE_TEXT if old_ids else DUP_STALE_TEXT
 
 
 def _duplicate_expired_text(uid):
@@ -3172,7 +3192,7 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 _finish_duplicate_decision(ctx, dc)
             text = _stale_text(uid, token)
             await q.answer(text, show_alert=True)
-            await _close_tapped_expired(ctx, q, uid, token, note=(DUP_GONE_NOTE if text == DUP_GONE_TEXT else DUP_STALE_NOTE))
+            await _close_tapped_expired(ctx, q, uid, token, note=_STALE_NOTES.get(text, DUP_STALE_NOTE))
             return
         if db_status in ("answered", "kept"):
             dc = {**dc, "answered": True, "status": db_status}
