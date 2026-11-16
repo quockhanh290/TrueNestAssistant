@@ -1415,7 +1415,7 @@ def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick",
     rest (``paste:pg``), so every post stays pickable."""
     items, body = [], []
     for number, target in enumerate(targets, start=1):
-        items.append((numbered_label(number, target["label"], 24),
+        items.append((numbered_label(number, target["label"]),
                       f"paste:{action_for(target)}:{target['id']}:{hold_id}"))
         body.append(f"{number}. {target['label']}")
     fixed = ([("Căn mới", f"paste:new:{hold_id}")] if new_button else [])

@@ -384,7 +384,7 @@ async def deal_new(update, ctx):
             f"\n{i}. 🏠 {label} — 👤 {cname}\n"
             f"   (trạng thái: {st_label.get(c['status'], c['status'])})")
         kb.append([InlineKeyboardButton(
-            numbered_label(i, cname, 22),
+            numbered_label(i, cname),
             callback_data=f"deal:pick:{c['id']}:{l['id']}")])
     kb.append([InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")])
     kb = with_app_hint(kb, webapp_url("/deals/new"), keep_tail=1, force=True)
@@ -445,7 +445,7 @@ async def deal_pick_client(update, ctx):
             l.get("parsed") or {}) else listing_line(l).splitlines()[0])
         item_lines.append(f"{number}. {client_html(full)}")
         kb.append([InlineKeyboardButton(
-            numbered_label(number, full, 22), callback_data=f"deal:ml:{l['id']}")])
+            numbered_label(number, full), callback_data=f"deal:ml:{l['id']}")])
     kb.append([InlineKeyboardButton("Xem thêm / tạo trong app", web_app=WebAppInfo(url=webapp_url("/deals/new", client_id=client_id)))])
     kb.append([InlineKeyboardButton("Không gắn căn", callback_data="deal:ml:none")])
     kb.append([InlineKeyboardButton("❌ Hủy", callback_data="cms:cur")])

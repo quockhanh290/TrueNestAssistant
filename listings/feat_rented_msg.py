@@ -10,7 +10,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from db import rented_notice
 from db import listing_rules
 from core.utils import get_pronoun, fmt_price, webapp_url
-from tgkit.keyboard_policy import item_budget, numbered_label, with_app_hint
+from tgkit.keyboard_policy import MARKED_LABEL_MAX, item_budget, numbered_label, with_app_hint
 
 _FILT = "s:a"
 
@@ -79,7 +79,7 @@ def compose(uid, notice, targets):
             cards.append(f"{number}. {_card(r)}")
             rows.append([InlineKeyboardButton(
                 ("🔑 " if notice["status"] != "deposited" else "💰 ")
-                + numbered_label(number, _label(r), 20),
+                + numbered_label(number, _label(r), MARKED_LABEL_MAX),
                 callback_data=_mark_data(r, notice["status"]))])
         text += "\n\n" + "\n".join(cards)
         rows.append([_list_button("📋 Xem tất cả căn")])

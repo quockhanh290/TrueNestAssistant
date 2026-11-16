@@ -17,7 +17,7 @@ import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.error import TelegramError
-from tgkit.keyboard_policy import cap_rows, numbered_label, with_app_hint
+from tgkit.keyboard_policy import MARKED_LABEL_MAX, cap_rows, numbered_label, with_app_hint
 from telegram.ext import ContextTypes
 
 from core import config
@@ -345,7 +345,7 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
                      + (f" · {client_html(specs)}" if specs else "")
                      + (f" · {client_html(sent_label)}" if sent_label else ""))
         kb.append([InlineKeyboardButton(
-            f"{mark} {numbered_label(number, prefix + brief, 20)}",
+            f"{mark} {numbered_label(number, prefix + brief, MARKED_LABEL_MAX)}",
             callback_data=f"send2client:toggle:{l['id']}")])
     stale_n = int(s2c.get("stale_count") or 0)
     show_old = s2c.get("include_stale", False)
@@ -751,7 +751,7 @@ async def s2c_followup(update, ctx):
         brief = listing_line(l).splitlines()[0]
         item_lines.append(f"{number}. {client_html(brief)}")
         rows.append([InlineKeyboardButton(
-            f"🏠 {numbered_label(number, brief, 20)}",
+            f"🏠 {numbered_label(number, brief, MARKED_LABEL_MAX)}",
             callback_data=f"send2client:chose:{l['id']}")])
     rows.append([InlineKeyboardButton("❌ Khách không ưng căn nào", callback_data="send2client:nochoice")])
     nav = []
