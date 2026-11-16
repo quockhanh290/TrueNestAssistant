@@ -120,7 +120,7 @@ def test_1_send_picker_numbers_items_and_has_app_row(monkeypatch):
     assert "1. " in q.text
     assert app_urls(q.markup) and app_urls(q.markup)[0].endswith("/clients/cli:1/matches")
     assert any(x.text.startswith("⬜ 1. ") for x in flat(q.markup))
-    assert all(len(x.text) <= 30 for x in flat(q.markup) if (x.callback_data or "").startswith("send2client:toggle"))
+    assert all(len(x.text) <= keyboard_policy.ROW_LABEL_LIMIT[1] for x in flat(q.markup) if (x.callback_data or "").startswith("send2client:toggle"))
 
 
 def test_2_followup_numbers_items_and_has_app_row(monkeypatch):
@@ -249,7 +249,7 @@ def test_10_photo_choice_buttons_numbered_and_text_lists_full_label():
                 "label": f"Căn hộ Ocean View Tower tầng {i} · 15tr"} for i in range(3)]
     rows, body = feat_intake._photo_choice_rows(targets, "h1")
     assert [r[0].text[:3] for r in rows] == ["1. ", "2. ", "3. "]
-    assert all(len(r[0].text) <= 28 for r in rows)
+    assert all(len(r[0].text) <= keyboard_policy.ROW_LABEL_LIMIT[1] for r in rows)
     assert "1. Căn hộ Ocean View Tower tầng 0 · 15tr" in body
 
 
