@@ -28,3 +28,19 @@ Lỗi ở chỗ chọn điểm đột biến, không ở ma trận. Khoảng tr�
 3. Cổng tự kiểm: MATRIX_MUTATE đặt mà 0 ô đỏ → fail "đột biến sống sót".
 4. Câu hỏi thiết kế: lớp bọc intake_route và 5 chỗ gọi thẳng intake_verdict là hai nơi quyết cùng một việc,
    thiết kế hay tàn dư?
+
+## Đã làm (16/11, nhánh testfix)
+- route/renter phá `intake.parser.intake_verdict`; thêm `split` (next_post_action luôn "new_post").
+- Ô mới NB_S04__t_rid / NB_S04__p_rid: giỏ A mở + bài RID thật căn khác (rid:grp:28694532490200286, đọc từ
+  tests/acceptance/secfix/data/parsegold_posts.json) phải thành bài riêng.
+- conftest.py cạnh ma trận: MATRIX_MUTATE đặt mà 0 ô đỏ -> phiên chạy thất bại, in "ĐỘT BIẾN SỐNG SÓT".
+- Cả bộ 1155 ô (-n 4): gốc 1151 xanh/4 bỏ; route 392 đỏ; renter 929 đỏ (có NB); split 24 đỏ; join 0 đỏ -> cổng báo sống sót.
+
+## Vì sao join vẫn sống (đo bằng bộ ghi lời gọi trên ma trận gốc)
+next_post_action được gọi 753 lần ở 643 ô, 753/753 trả "join". Mọi đường tới nó đi sau route_intake:
+tin cầu thuê (paste_drafts.py:561), tin bán (563), rác đầy đủ (580), bài đầy đủ (650) đều đã tách trước dòng 653;
+đường ảnh (feat_intake.py:5275, 4468) chỉ tới khi route_photo_intake đã trả "context". Nên nhánh non-join gần như
+không tới được từ đầu vào thật; ô NB phủ hành vi tách ở route_intake, không phủ nhánh non-join của next_post_action.
+Chỗ còn tới được (chưa dựng ô): căn đang chờ + chú thích có ngày "ở tới" (paste_drafts.py:546 trả context trước
+dòng 561) + giỏ đầy đủ -> next_post_action trả renter_request/new_post. Hỏi thiết kế: join là đột biến tương
+đương, giữ biến thể (cổng báo sống sót) hay bỏ?
