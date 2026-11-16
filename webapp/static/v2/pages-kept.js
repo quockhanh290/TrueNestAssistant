@@ -24,7 +24,7 @@
     function paint(body) {
       texts = body.texts || texts;
       if (!body.homes || !body.homes.length) { shell('empty', block('empty', t('keep_empty'), t('keep_empty_body'), false)); return; }
-      var date = body.until ? new Intl.DateTimeFormat(body.lang || 'en', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(body.until * 1000)) : '';
+      var date = body.until ? (body.lang === 'en' ? UI.enDay(body.until, true) : new Intl.DateTimeFormat(body.lang || 'en', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(body.until * 1000))) : '';
       shell('ready', '<header><h1>' + UI.esc(t('keep_title')) + '</h1>' + (body.choice == null ? '<p>' + UI.esc(t('keep_ask')) + '</p>' : '') +
         '</header><section class="contacts-list">' + body.homes.map(home).join('') + '</section>' + (date ? '<p data-keep-until>' +
         UI.esc(t('keep_until').replace('{date}', date)) + '</p>' : '') + (body.choice == null ? '<div class="keep-choices"><button type="button" data-keep-choice="keep">' +

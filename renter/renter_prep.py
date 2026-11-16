@@ -40,6 +40,8 @@ def evening_due(value):
 def date_label(value, lang):
     local = dt.datetime.fromtimestamp(float(value), VN)
     lang = language(lang)
+    if lang == "en":
+        return renter_text.day_text(local, lang)
     return f"{_WEEKDAYS[lang][local.weekday()]} {local:%d/%m}"
 
 

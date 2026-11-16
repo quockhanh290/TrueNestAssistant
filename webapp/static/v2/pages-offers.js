@@ -41,7 +41,7 @@
     var filters = { area: null, price_max: null }, draftFilters = { area: null, price_max: null };
 
     function text(key) { return data && data.texts && data.texts[key] || publicTexts[key] || FALLBACK_TEXTS[key] || ''; }
-    function viewingAt(ts) { var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(Number(ts) * 1000)).forEach(function (x) { p[x.type] = x.value; }); return p.hour + ':' + p.minute + ' ' + p.day + '/' + p.month; }
+    function viewingAt(ts) { if (data && data.lang === 'en') return UI.enStamp(ts); var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(Number(ts) * 1000)).forEach(function (x) { p[x.type] = x.value; }); return p.hour + ':' + p.minute + ' ' + p.day + '/' + p.month; }
     function viewingText(home) { return home.viewing_state ? fill(text('offer_viewing_' + home.viewing_state), { at: home.viewing_at ? viewingAt(home.viewing_at) : '' }) : ''; }
     function applyLabel(n) { return fill(text('offer_filter_apply'), { n: '\b' + n + '\b' }); }
     function broker(key) { return (data && data.brokers || []).filter(function (item) { return item.key === key; })[0]; }

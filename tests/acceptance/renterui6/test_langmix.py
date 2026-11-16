@@ -28,8 +28,25 @@ def _clean(text):
     return [line.strip() for line in text.split("\n") if line.strip() and not SKIP.match(line.strip())]
 
 
+VI_WORDS = re.compile(r"Shortlist|shortlist|SĐT")        # Khanh 16/11: "Luu / Da luu", "So dien thoai"
+EN_MON = "(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
+EN_DATE_BAD = re.compile(r"\b\d{1,2}/\d{1,2}\b|\b" + EN_MON + r" \d{1,2}\b(?!,? \d{4})|(?<![A-Za-z], )\b\d{1,2} " + EN_MON + r"\b")
+EN_PLURAL = re.compile(r"\b1 (beds|baths|bedrooms|bathrooms|homes|slots|hours)\b")
+EMPTY_NAME = re.compile(r":\s*[.]?\s*$")
+
+
 def mixed(lang, text):
     found = []
+    for line in _clean(text):
+        if lang == "vi" and VI_WORDS.search(line):
+            found.append("vi wording: " + line[:90])
+        if lang == "en":
+            if EN_DATE_BAD.search(re.sub(r"Fit [0-9]/[0-9]", "", line)):
+                found.append("en date style: " + line[:90])
+            if EN_PLURAL.search(line):
+                found.append("en singular/plural: " + line[:90])
+        if EMPTY_NAME.search(line) and len(line) > 30:
+            found.append("empty name slot: " + line[:90])
     for line in _clean(text):
         if lang != "vi" and (VI.search(line) or VI_ABBR.search(line)):
             found.append("vi in %s: %s" % (lang, line[:90]))
@@ -43,6 +60,10 @@ def test_the_scanner_itself_catches_a_mix():
     assert mixed("vi", "Căn dành cho bạn\nYour rental\nThe Monarchy") == ["en in vi: Your rental"]
     assert mixed("ko", "침실 2 · 욕실 2 · Sơn Trà") == ["vi in ko: 침실 2 · 욕실 2 · Sơn Trà"]
     assert mixed("en", "Linh Trần\nThe Monarchy\n11 million\nSon Tra") == []
+    assert mixed("vi", "Đã shortlist\nSĐT 0905") == ["vi wording: Đã shortlist", "vi wording: SĐT 0905"]
+    assert mixed("en", "Wed, 4 Nov\nViewing 04/11\nViewing Nov 4\nMon, 12 Dec\nViewing 4 Nov") == ["en date style: Viewing 04/11", "en date style: Viewing Nov 4", "en date style: Viewing 4 Nov"]
+    assert mixed("en", "1 baths here\n2 baths here") == ["en singular/plural: 1 baths here"]
+    assert mixed("en", "Your contact is shared only with that person: .") == ["empty name slot: Your contact is shared only with that person: ."]
 
 
 @pytest.mark.parametrize("lang", ["vi", "en", "ko"])

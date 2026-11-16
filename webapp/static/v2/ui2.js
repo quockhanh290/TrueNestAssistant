@@ -974,7 +974,19 @@
     }, true);
   }
 
+  // Khanh 16/11: every English renter screen writes a day as "Wed, 4 Nov" (weekday, day, month name in letters).
+  function enParts(ts) {
+    var parts = {};
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Ho_Chi_Minh', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(new Date(Number(ts) * 1000)).forEach(function (part) { parts[part.type] = part.value; });
+    return parts;
+  }
+  function enDay(ts, withYear) { var p = enParts(ts); return p.weekday + ', ' + p.day + ' ' + p.month + (withYear ? ' ' + p.year : ''); }
+  function enStamp(ts) { var p = enParts(ts); return p.weekday + ', ' + p.day + ' ' + p.month + ', ' + p.hour + ':' + p.minute; }
+
   root.TrueNestUI = {
+    enDay: enDay, enStamp: enStamp,
     esc: esc, pageHeader: pageHeader, isTier: isTier, tierPrompt: tierPrompt, errorText: errorText, sessionExpiredText: sessionExpiredText,
     setAddress: setAddress, address: address, addressText: addressText,
     fmtPrice: fmtPrice, fmtMoney: fmtMoney, fmtDateTime: fmtDateTime, fmtDate: fmtDate, fmtDay: fmtDay, ago: ago, dayKey: dayKey, dayOfWeek: dayOfWeek,

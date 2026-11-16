@@ -18,6 +18,14 @@ HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@")
 LANG_OPEN = re.compile(r'^\s*"(vi|en|ru|zh|ko)"\s*:\s*\{')
 TOP_DICT = re.compile(r"^([A-Z_][A-Z0-9_]*)\s*(?::[^=]*)?=\s*\{")
 
+# LANGMIX2 (16/11, Khanh approved): these four old lines change on purpose (vi Luu / Da luu / So dien thoai, English day Wed, 4 Nov).
+LANGMIX2_CHANGED = (
+    '        "channel_phone": "SĐT", "channel_zalo": "Zalo", "channel_whatsapp": "WhatsApp", "channel_telegram": "Telegram",',
+    '        "offer_undo": "Hoàn tác", "offer_skipped_count": "Đã bỏ qua {n} căn", "offer_shortlist": "Shortlist",',
+    '        "offer_shortlisted": "Đã shortlist", "offer_home_booked": "Căn này đã có lịch xem được chốt nên không bỏ qua được.",',
+    '        return f"{day.day} {_MONTHS_EN[day.month - 1]}"',
+)
+
 # REDFIX S3 (12/11): offer_block_meta's own copy of the Russian plural rule moves into ru_plural.ru_form.
 # This exact 7-line block (one hunk) may disappear from renter_text.py; nothing else is allowed by this list.
 RU_PLURAL_MOVED = (
@@ -112,6 +120,8 @@ def bad_removed_lines(root, ref, rel="renter/renter_text.py"):
                     if all(w in it for w in old.split()):
                         match = cand
                         break
+            if match is None and old in LANGMIX2_CHANGED:
+                continue
             if match is None:
                 bad.append(old)
             else:

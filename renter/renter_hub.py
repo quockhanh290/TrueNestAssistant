@@ -138,7 +138,7 @@ def history(tg_id, request_id, now=None):
     return {"lang": lang, "texts": texts, "homes": homes}
 
 
-def _viewing_items(conn, request, now, texts):
+def _viewing_items(conn, request, now, texts, lang="vi"):
     rows = conn.execute(
         "SELECT slot_at FROM renter_contact_intents WHERE request_id=? AND status='booked' AND slot_at>? "
         "ORDER BY slot_at", (request["id"], now)).fetchall()
@@ -146,7 +146,7 @@ def _viewing_items(conn, request, now, texts):
         return None, 0
     first_day = vntime.from_ts(rows[0]["slot_at"]).date()
     same = [row for row in rows if vntime.from_ts(row["slot_at"]).date() == first_day]
-    times = first_day.strftime("%d/%m") + " · " + ", ".join(
+    times = renter_text.day_text(first_day, lang) + " · " + ", ".join(
         vntime.from_ts(row["slot_at"]).strftime("%H:%M") for row in same)
     return {"kind": "viewing", "path": "/booked/" + request["id"],
             "title": texts["hub_today_viewing"],
@@ -193,7 +193,7 @@ def _hub_state(tg_id, now, request_id, first_name, photo_token):
                            "price_min_vnd": price_min, "price_max_vnd": price_max,
                            "price_text": price_text, "thumb": live_offers[0]["thumb"]}
     with closing(connect()) as conn:
-        viewing, schedule_count = _viewing_items(conn, request, stamp, texts)
+        viewing, schedule_count = _viewing_items(conn, request, stamp, texts, lang)
         keep_due = renter_kept.ask_due(conn, request)
     today = []
     if not ended and viewing:

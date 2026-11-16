@@ -17,13 +17,14 @@
     var viWeekdays = { Mon: 'T2', Tue: 'T3', Wed: 'T4', Thu: 'T5', Fri: 'T6', Sat: 'T7', Sun: 'CN' };
     var weekday = lang === 'vi' ? viWeekdays[englishWeekday] :
       new Intl.DateTimeFormat(locale(lang), { timeZone: ZONE, weekday: 'short' }).format(date);
+    if (lang === 'en') return '<span class="schedule-day__name"><b>' + UI.esc(first ? todayText : UI.enDay(ts)) + '</b><span>' + UI.esc(first ? UI.enDay(ts) : '') + '</span></span>';
     var calendar = parts.day + '/' + parts.month;
     return '<span class="schedule-day__name"><b>' + UI.esc(first ? todayText : weekday) + '</b><span>' +
       UI.esc((first ? weekday + ' ' : '') + calendar) + '</span></span>';
   }
-  function dayText(ts, lang) { return new Intl.DateTimeFormat(locale(lang), { timeZone: ZONE, weekday: 'short', day: '2-digit', month: '2-digit' }).format(new Date(Number(ts) * 1000)); }
+  function dayText(ts, lang) { if (lang === 'en') return UI.enDay(ts); return new Intl.DateTimeFormat(locale(lang), { timeZone: ZONE, weekday: 'short', day: '2-digit', month: '2-digit' }).format(new Date(Number(ts) * 1000)); }
   function timeLabel(ts, lang) { return new Intl.DateTimeFormat(locale(lang), { timeZone: ZONE, hour: '2-digit', minute: '2-digit' }).format(new Date(Number(ts) * 1000)); }
-  function fullLabel(ts, lang) { return new Intl.DateTimeFormat(locale(lang), { timeZone: ZONE, weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(Number(ts) * 1000)); }
+  function fullLabel(ts, lang) { if (lang === 'en') return UI.enStamp(ts); return new Intl.DateTimeFormat(locale(lang), { timeZone: ZONE, weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(Number(ts) * 1000)); }
   function summaryText(t, homes, brokers) {
     var homeText = t(homes === 1 ? 'schedule_home_one' : 'schedule_home_many', { n: homes });
     var brokerText = t(brokers === 1 ? 'schedule_broker_one' : 'schedule_broker_many', { n: brokers });
@@ -35,7 +36,12 @@
   App.route('/schedule/:id', '', function (ctx) {
     var alive = true, data = null, texts = {}, language = 'en', selected = {}, open = {}, channel = 'phone', contactValue = '', sending = false, state = 'loading';
     function t(key, slots) { return fill(texts[key] || '', slots); }
-    function shareText(value) { return t('schedule_share_note', { names: (data.share_with || []).join(', '), contact: value || '' }); }
+    function shareText(value) {
+      var names = (data.share_with || []).join(', ');
+      if (names) return t('schedule_share_note', { names: names, contact: value || '' });
+      // no name to show: drop the part after the colon instead of leaving "...with that person: ."
+      return fill((texts.schedule_share_note || '').replace(/\s*[:：]\s*\{names\}/, ''), { contact: value || '' });
+    }
     function shell(kind, body) { state = kind; ctx.el.innerHTML = '<main class="schedule-page" data-schedule-page data-renter data-schedule-state="' + kind + '">' + body + '</main>'; var retry = ctx.el.querySelector('[data-retry]'); if (retry) retry.addEventListener('click', load); var back = ctx.el.querySelector('[data-back-offers]'); if (back) back.addEventListener('click', function () { App.go('/offers/' + ctx.params.id); }); App.refreshChrome(); }
     function groups() { var out = groupByDay(data.slots); (data.slots || []).forEach(function (slot) { if (slot.state === 'free' && slot.selected && selected[slot.slot_at] == null) selected[slot.slot_at] = true; }); return out; }
     function scheduleError(key) { var old = ctx.el.querySelector('[data-schedule-error]'); if (old) old.remove(); var box = root.document.createElement('div'); box.className = 'schedule-error'; box.setAttribute('data-schedule-error', ''); box.setAttribute('role', 'alert'); box.textContent = t(key); var page = ctx.el.querySelector('[data-schedule-page]'); if (page) page.insertBefore(box, page.firstChild); PF.haptic.error(); App.refreshChrome(); }

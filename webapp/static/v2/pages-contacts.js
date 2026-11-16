@@ -13,11 +13,13 @@
   }
   function viewingTime(ts, lang) {
     if (ts == null) return { when: '—', time: '—' };
+    if (lang === 'en') { var en = dateParts(ts, 'en', false); return { when: UI.enDay(ts), time: en.hour + ':' + en.minute }; }
     var parts = dateParts(ts, lang, true);
     return { when: parts.weekday + ' ' + parts.day + '/' + parts.month, time: parts.hour + ':' + parts.minute };
   }
   function receivedTime(ts, lang) {
     if (ts == null) return '—';
+    if (lang === 'en') return UI.enStamp(ts);
     var parts = dateParts(ts, lang, false);
     return parts.hour + ':' + parts.minute + ', ' + parts.day + '/' + parts.month;
   }
