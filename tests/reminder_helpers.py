@@ -50,7 +50,8 @@ def create_viewing(path, broker_id, now, client_id=None):
 
 def _set_updated_at(path, table, row_id, timestamp, created_at=None):
     import sqlite3
-    with sqlite3.connect(path) as conn:
+    from contextlib import closing
+    with closing(sqlite3.connect(path)) as conn, conn:
         if created_at is None:
             conn.execute("UPDATE " + table + " SET updated_at = ? WHERE id = ?",
                          (timestamp, row_id))

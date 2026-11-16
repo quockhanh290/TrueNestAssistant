@@ -3,6 +3,7 @@ import datetime as dt
 import os
 import re
 import sqlite3
+from contextlib import closing
 
 from core import config
 import db
@@ -20,7 +21,7 @@ from test_flows import MockCallbackQuery, MockChat, MockContext, MockMessage, Mo
 @pytest.fixture(autouse=True)
 def reminder_db():
     db.init_db()
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         tables = conn.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
         ).fetchall()
@@ -40,7 +41,7 @@ def _viewing(broker, when, *, status="scheduled", feedback="", listings=0):
     vid = db.create_viewing(broker, client_id=client, client_name="Lan",
                             listing_ids=ids, scheduled_at=vntime.to_ts(when),
                             status=status if status in ("scheduled", "pending") else "scheduled")
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         conn.execute("UPDATE viewings SET created_at = ? WHERE id = ?",
                      (vntime.to_ts(when) - 3600, vid))
     if status in ("done", "cancelled"):
@@ -90,7 +91,7 @@ def test_closed_pending_and_short_notice_viewings_are_not_reminded():
     for status in ("done", "cancelled", "pending"):
         _viewing(broker, make_now(2026, 10, 20, 15, 0), status=status)
     vid = _viewing(broker, make_now(2026, 10, 20, 14, 15))
-    with sqlite3.connect(__import__("core.config", fromlist=["x"]).DB_PATH) as conn:
+    with closing(sqlite3.connect(__import__("core.config", fromlist=["x"]).DB_PATH)) as conn, conn:
         conn.execute("UPDATE viewings SET created_at=? WHERE id=?", (vntime.to_ts(now), vid))
     bot = FakeBot()
     _run(bot, now)
