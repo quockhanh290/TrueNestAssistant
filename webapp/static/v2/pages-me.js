@@ -143,12 +143,43 @@
       destroy: function () { alive = false; } };
   });
 
+  /* Ten ngon ngu viet bang chinh ngon ngu do (khong dich), de khach tim ra ngon ngu cua minh du dang o ngon ngu nao. */
+  var LANGUAGE_NAMES = { vi: 'Tiếng Việt', en: 'English', ru: 'Русский', zh: '中文', ko: '한국어' };
+
+  /* Chon ngon ngu giao dien (khach chot 16/11): mac dinh theo Telegram, chon xong luu lai va tai lai de moi man doi chu. */
+  App.route('/me/language', '', function (ctx) {
+    var texts = API.fallbackTexts(), alive = true;
+    function paint() {
+      var current = PF.userLanguage();
+      ctx.setTitle(texts.privacy_language || '');
+      ctx.el.innerHTML = '<main class="me-page" data-renter data-language-page data-language-state="ready"><header><h1>' + UI.esc(texts.privacy_language || '') + '</h1></header>' +
+        '<section class="me-group" role="radiogroup" data-language-list>' + PF.languages.map(function (code) {
+          var on = code === current;
+          return '<button type="button" class="me-row" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-language-option="' + code + '"><span class="me-row__text"><strong>' +
+            UI.esc(LANGUAGE_NAMES[code]) + '</strong></span>' + (on ? '<span class="me-check" data-language-current aria-hidden="true">' + UI.ICON.check(18) + '</span>' : '') + '</button>';
+        }).join('') + '</section></main>';
+      ctx.el.querySelectorAll('[data-language-option]').forEach(function (row) {
+        row.addEventListener('click', function () {
+          var code = row.getAttribute('data-language-option');
+          PF.haptic.select();
+          if (code === PF.userLanguage()) return;
+          PF.setLanguage(code);
+        });
+      });
+      App.refreshChrome();
+    }
+    paint();
+    API.renterHubTexts().then(function (result) { if (alive) { texts = result.texts || texts; paint(); } }, function () {});
+    return { buttons: function () { return {}; }, destroy: function () { alive = false; } };
+  });
+
   App.route('/me/privacy', '', function (ctx) {
     var alive = true, texts = {}, saving = false;
-    function r(kind, title, sub, path, disabled, info) {
-      var icon = { contacts: 'phone', history: 'calendar', profile: 'doc', never: 'lock' }[kind] || 'lock';
+    function r(kind, title, sub, path, disabled, info, value) {
+      var icon = { contacts: 'phone', history: 'calendar', profile: 'doc', never: 'lock', language: 'globe' }[kind] || 'lock';
       return '<button type="button" class="me-row" data-privacy-row="' + kind + '" ' + (disabled ? 'data-disabled' : path ? 'data-go="' + UI.esc(path) + '"' : '') +
         '><span class="me-icon me-icon--' + kind + '" data-row-icon aria-hidden="true">' + UI.ICON[icon](20) + '</span><span class="me-row__text"><strong>' + UI.esc(title) + '</strong><small>' + UI.esc(sub || '') + '</small></span>' +
+        (value ? '<span class="me-row__value" data-row-value>' + UI.esc(value) + '</span>' : '') +
         (!disabled && path && !info ? '<span class="me-chevron" aria-hidden="true">›</span>' : '') + '</button>';
     }
     function kh(home) {
@@ -182,6 +213,7 @@
         if (p) rows += r('contacts', t.privacy_contacts, p.contacts.open ? t.hub_row_privacy_sub : t.privacy_contacts_closed, p.contacts.path, !p.contacts.open) +
           r('history', t.privacy_history, t.privacy_history_sub, p.history.path, false);
         if (data.profile_path) rows += r('profile', t.privacy_profile, t.privacy_profile_sub, data.profile_path, false);
+        rows += r('language', t.privacy_language, '', '/me/language', false, false, LANGUAGE_NAMES[PF.userLanguage()]);
         rows += r('never', t.privacy_never, t.privacy_never_sub, null, false, true);
         ctx.el.innerHTML = '<main class="me-page" data-renter data-privacy-page data-privacy-state="ready"><header><h1>' + UI.esc(t.privacy_head) + '</h1><p>' + UI.esc(t.privacy_head_sub) +
           '</p></header>' + kept + '<h2 class="privacy-group-title">' + UI.esc(t.privacy_group_private) + '</h2><section data-privacy-private class="me-group">' + rows + '</section>' + (p ? '<p data-privacy-note>' + UI.esc(p.note) + '</p>' : '') + '</main>';

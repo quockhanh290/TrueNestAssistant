@@ -154,7 +154,7 @@ def _opaque_code(request_id, kind, target):
 
 
 def _language(row):
-    return row.get("language") if row.get("language") in renter_rules.LANGS else "en"
+    return renter_rules.display_language(row.get("language"), "en")
 
 
 def _today(now):

@@ -27,7 +27,7 @@ global.fetch = (url, init) => {
   return Promise.resolve({ok: true, status: 200, text: () => Promise.resolve(JSON.stringify(body))});
 };
 global.TrueNestPlatform = {authParams: () => null, initData: () => 'x', authMode: () => 'tg',
-  userLanguage: () => global.__lang || 'vi'};
+  userLanguage: () => global.__lang === undefined ? 'vi' : global.__lang};
 require(FALLBACK_PATH);
 require(API_PATH);
 const API = window.TrueNestAPI;
@@ -98,7 +98,8 @@ def test_texts_are_remembered_per_session_but_data_is_not(tmp_path):
 
 
 @pytest.mark.parametrize("lang,expect", [("vi", "Phiên đã hết hạn."), ("en", "This session has expired."),
-                                          ("zh", "This session has expired.")])
+                                          ("ru", "Сессия истекла."), ("zh", "会话已过期。"), ("ko", "세션이 만료되었습니다."),
+                                          ("fr", "This session has expired."), ("", "This session has expired.")])
 def test_texts_failure_gives_fallback_with_all_states_not_blank(tmp_path, lang, expect):
     r = run_node("""
         global.__lang = %s; mode = 'down';
@@ -125,14 +126,15 @@ def test_history_has_all_four_states_from_fallback_before_data_arrives(tmp_path)
 
 def _block(src, name):
     head = src.index("    %s: {" % name)
-    return src[head:src.index("    en: {")] if name == "vi" else src[head:src.index("  };", head)]
+    return src[head:src.index("\n    }", head)]
 
 
 def test_fallback_keys_cover_every_state_message_the_renter_pages_use():
     src = open(os.path.join(V2, "renter-fallback.js"), encoding="utf-8").read()
     vi = set(re.findall(r'"([a-z_0-9]+)": "', _block(src, "vi")))
-    en = set(re.findall(r'"([a-z_0-9]+)": "', _block(src, "en")))
-    assert vi == en and len(vi) > 50
+    for other in ("en", "ru", "zh", "ko"):     # LANG 16/11: the safety net speaks all 5 languages
+        assert vi == set(re.findall(r'"([a-z_0-9]+)": "', _block(src, other))), other
+    assert len(vi) > 50
     state_keys = {"renter_reopen_bot", "hub_open_bot"}
     for page in ["me", "offers", "schedule", "booked", "kept", "contacts", "debrief", "profile", "kho"]:
         code = open(os.path.join(V2, "pages-%s.js" % page), encoding="utf-8").read()
@@ -147,7 +149,7 @@ def test_fallback_keys_cover_every_state_message_the_renter_pages_use():
 def test_fallback_matches_server_texts_so_it_cannot_drift():
     from renter import renter_text
     src = open(os.path.join(V2, "renter-fallback.js"), encoding="utf-8").read()
-    for lang in ("vi", "en"):
+    for lang in ("vi", "en", "ru", "zh", "ko"):
         mine = dict(re.findall(r'"([a-z_0-9]+)": "((?:[^"\\]|\\.)*)"', _block(src, lang)))
         server = {}
         for feature in ("hub-" + lang, lang, "debrief-" + lang, "kho-" + lang):

@@ -103,9 +103,26 @@
     return null;
   }
   function initData() { var t = tg(); return inTelegram() ? t.initData : ''; }
-  function userLanguage() {
+  /* Ngon ngu giao dien khach: lua chon cua khach (Cai dat > Rieng tu > Ngon ngu) > ngon ngu Telegram > tieng Anh.
+   * Chi 5 ngon ngu duoc ho tro; ma rong hoac ngoai 5 thi tieng Anh o MOI man (khach chot 16/11). */
+  var LANGS = ['vi', 'en', 'ru', 'zh', 'ko'], LANG_PREF = 'renter_lang';
+  function normLang(code) {
+    var value = String(code || '').toLowerCase().split('-')[0].split('_')[0];
+    return LANGS.indexOf(value) >= 0 ? value : '';
+  }
+  function telegramLanguage() {
     var t = tg(), user = inTelegram() && t.initDataUnsafe && t.initDataUnsafe.user;
-    return user && typeof user.language_code === 'string' ? user.language_code : '';
+    return user && typeof user.language_code === 'string' ? normLang(user.language_code) : '';
+  }
+  function chosenLanguage() { return normLang(prefGet(LANG_PREF)); }
+  function userLanguage() { return chosenLanguage() || telegramLanguage() || 'en'; }
+  /* Doi ngon ngu: luu lua chon roi tai lai trang de moi man (ke ca man dang giu trong bo nho) doc lai chu. */
+  function setLanguage(code) {
+    var value = normLang(code);
+    if (!value) return false;
+    prefSet(LANG_PREF, value);
+    safe(function () { root.location.reload(); });
+    return true;
   }
 
   /* ---------- theme + vùng an toàn ---------- */
@@ -316,7 +333,7 @@
   root.TrueNestPlatform = {
     init: init, inTelegram: inTelegram, since: since,
     path: path, query: query, href: href, push: push, replace: replace, replaceQuery: replaceQuery, clearQuery: clearQuery, histState: histState, onPop: onPop, historyBack: historyBack,
-    startParam: startParam, authMode: authMode, authParams: authParams, initData: initData, userLanguage: userLanguage,
+    startParam: startParam, authMode: authMode, authParams: authParams, initData: initData, userLanguage: userLanguage, chosenLanguage: chosenLanguage, setLanguage: setLanguage, languages: LANGS,
     prefGet: prefGet, prefSet: prefSet,
     applyTheme: applyTheme, onSafeAreaChange: onSafeAreaChange,
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,

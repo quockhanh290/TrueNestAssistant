@@ -13,8 +13,7 @@ from db.core import connect, _now
 
 
 def _lang(request):
-    language = request.get("language")
-    return language if language in renter_rules.LANGS else "vi"
+    return renter_rules.display_language(request.get("language"), "en")
 
 
 def _find(conn, request_id, home_key, now):
