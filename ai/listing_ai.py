@@ -84,7 +84,7 @@ def _call_model(text, *, timeout=20):
     try:
         payload = json.dumps({
             "model": _MODEL,
-            "max_tokens": 2200,
+            "max_tokens": 3500,
             "system": _prompt(),
             "messages": [{"role": "user", "content": _wrap_post(text)}],
         }).encode("utf-8")
