@@ -122,7 +122,9 @@ def test_client_button_names_match_line_and_client_is_listed_once(tmp_path, monk
     text, markup = bot.calls[0][1:3]
     assert text.count("Khách mới Test client") == 1
     labels = [button.text for row in markup.inline_keyboard for button in row]
-    assert any("Test client" in label for label in labels)
+    # BTNFIT: nut danh so "n. Gui", dong tuong ung trong tin bat dau bang cung so "n. ".
+    assert "1. Khách mới Test client" in text
+    assert "1. Gửi" in labels
 
 
 def test_viewing_line_has_no_dangling_separator_without_listing_area(monkeypatch):

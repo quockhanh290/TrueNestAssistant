@@ -74,7 +74,7 @@ def _picker(sess, cid, cb=None):
 
 def _toggle_ids(buttons):
     return [b.callback_data.split(":", 2)[2] for b in buttons
-            if b.callback_data.startswith("send2client:toggle:")]
+            if (b.callback_data or "").startswith("send2client:toggle:")]
 
 
 def _pages_through(sess, cid, buttons):
@@ -82,7 +82,7 @@ def _pages_through(sess, cid, buttons):
     seen = []
     while True:
         seen += _toggle_ids(buttons)
-        nxt = [b for b in buttons if b.callback_data.startswith("send2client:page:")
+        nxt = [b for b in buttons if (b.callback_data or "").startswith("send2client:page:")
                and "Xem thêm" in b.text]
         if not nxt:
             return seen
@@ -90,7 +90,7 @@ def _pages_through(sess, cid, buttons):
 
 
 def _switch(buttons):
-    return [b for b in buttons if b.callback_data.endswith((":s0", ":s1"))]
+    return [b for b in buttons if (b.callback_data or "").endswith((":s0", ":s1"))]
 
 
 def test_default_hides_old_like_the_api_and_offers_show(world):
