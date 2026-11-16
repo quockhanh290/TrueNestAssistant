@@ -315,7 +315,7 @@
       if (now !== dirty) { dirty = now; PF.setClosingConfirm(dirty && mode === 'form'); chrome(); }
       /* Không vẽ lại nút khi trạng thái nút không đổi: vẽ lại giữa lúc chạm (blur kéo theo change) làm mất cú chạm đầu. */
       if (cfg.showChanged) order.forEach(function (n) {
-        var row = el.querySelector('[data-row="' + n + '"]'); if (row) row.classList.toggle('is-changed', !same(values[n], initial[n]));
+        var row = el.querySelector('[data-row="' + n + '"]'); if (row) { row.classList.toggle('is-changed', !same(values[n], initial[n])); var lb = cfg.changedText && row.querySelector('.tn-fr__lb'); if (lb) lb.setAttribute('data-changed-text', cfg.changedText); }
       });
     }
 
@@ -452,7 +452,7 @@
       if (mode === 'fatal' && cfg.texts) { bodyEl.innerHTML = '<div class="tn-card tn-empty"><p>' + esc(tr('edit_error_network', '')) + '</p><button type="button" class="tn-btn tn-btn--soft" data-retry>' + esc(tr('edit_retry', '')) + '</button></div>'; return; }
       if (mode === 'fatal') { bodyEl.innerHTML = UI.errorState(sessionErr, cfg.what || 'dữ liệu', cfg.notFound); return; }
       if (mode === 'done') { bodyEl.innerHTML = cfg.renderDone(result, api); if (cfg.afterDone) cfg.afterDone(result, bodyEl, api); return; }
-      bodyEl.innerHTML = (sub ? '<p class="tn-hint" style="margin:8px 4px 0">' + esc(sub) + '</p>' : '') + sectionsHtml() + (cfg.footer ? cfg.footer(values) : '') + '<div style="height:24px"></div>';
+      bodyEl.innerHTML = (cfg.header ? cfg.header(values) : (sub ? '<p class="tn-hint" style="margin:8px 4px 0">' + esc(sub) + '</p>' : '')) + sectionsHtml() + (cfg.footer ? cfg.footer(values) : '') + '<div style="height:24px"></div>';
       paintPickers(); paintChosen(); markMissing();
       if (cfg.afterPaint) cfg.afterPaint(bodyEl, api);
     }

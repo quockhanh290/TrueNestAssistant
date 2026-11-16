@@ -1,0 +1,82 @@
+"""REQUI (16/11): the language-safe view model of the renter request page (summary card and the Kho link card).
+
+Text and numbers only; the page draws them. The Kho count comes from renter_stock.stock_units, the same match
+function the Kho page uses, so the two numbers cannot differ."""
+import datetime as dt
+
+from renter import renter_stock, renter_text
+
+MAX_EDITS = 3
+
+
+def _range_text(low, high, lang):
+    money = lambda value: renter_text.money(value / 1_000_000, lang, short=True)   # noqa: E731
+    if low is not None and high is not None:
+        return money(low) + " \u2013 " + money(high)
+    if high is not None:
+        return "\u2264 " + money(high)
+    if low is not None:
+        return "\u2265 " + money(low)
+    return "\u2014"
+
+
+def _beds_text(values, lang):
+    numbers = sorted(int(v) for v in values if str(v).isdigit())
+    words = []
+    if "studio" in values:
+        words.append(renter_text.get("market_studio", lang))
+    if numbers:
+        span = str(numbers[0]) if len(numbers) == 1 else "%d\u2013%d" % (numbers[0], numbers[-1])
+        words.append(span + " " + renter_text.get("edit_unit_bedrooms", lang))
+    if "4+" in values:
+        words.append("4+")
+    return ", ".join(words) if words else "\u2014"
+
+
+def summary(fields, request, lang):
+    """The "current request" card: price band, the three spec cells, chips and the edit/days meter."""
+    areas = list(fields.get("areas") or [])
+    excluded = list(fields.get("excluded_areas") or [])
+    move_in = fields.get("move_in")
+    try:
+        move_text = renter_text.day_text(dt.date.fromisoformat(str(move_in)[:10]), lang) if move_in else "\u2014"
+    except ValueError:
+        move_text = "\u2014"
+    chips = [{"kind": "area", "text": name} for name in areas]
+    if fields.get("pets") == "none":
+        chips.append({"kind": "pets", "text": renter_text.get("edit_pets_no", lang)})
+    elif fields.get("pets") == "allowed":
+        chips.append({"kind": "pets", "text": renter_text.get("edit_pets_yes", lang)})
+    chips += [{"kind": "excluded", "text": renter_text.get("edit_excluded_chip", lang, area=name)} for name in excluded]
+    used, left = request.get("edits_used", 0), request.get("edits_left")
+    return {
+        "price_text": _range_text(fields.get("min_price"), fields.get("max_price"), lang),
+        "beds_text": _beds_text(fields.get("accepted_bedrooms") or [], lang),
+        "areas_text": (areas[0] if len(areas) == 1 else renter_text.get("edit_areas_count", lang, n=len(areas)))
+                      if areas else "\u2014",
+        "move_in_text": move_text,
+        "chips": chips,
+        "dots": None if left is None else {"used": min(used, MAX_EDITS), "total": MAX_EDITS},
+    }
+
+
+def stock_card(row, now, photo_token, lang):
+    """The "N matching homes" link card, or None when the Kho has nothing for this request."""
+    units = renter_stock.stock_units(row)
+    if not units:
+        return None
+    known = renter_stock._known_codes(row)
+    thumbs = []
+    for unit in units[:3]:
+        listing = unit["rep"]
+        parsed = renter_stock.renter_offers.schema.normalize_parsed(listing.get("parsed") or {})
+        renter_stock._key(row, unit, known)       # the photo route checks this stock code (as stock_page does)
+        urls = renter_stock.renter_offers._photo_urls(
+            dict(listing, parsed=parsed), row["id"], row.get("renter_telegram_id"), photo_token, now)
+        if urls:
+            thumbs.append(renter_stock.renter_offers.photos.thumb_url(urls[0]) or urls[0])
+    cheapest = min(unit["price_vnd"] for unit in units)
+    return {"count": len(units), "thumbs": thumbs, "path": "/kho/" + row["id"],
+            "title": renter_text.get("edit_stock_title", lang, n=len(units)),
+            "sub": renter_text.get("edit_stock_sub", lang,
+                                   price=renter_text.money(cheapest / 1_000_000, lang, short=True))}
