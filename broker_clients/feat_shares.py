@@ -2,7 +2,7 @@
 import datetime
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
-from tgkit.keyboard_policy import cap_rows
+from tgkit.keyboard_policy import cap_rows, with_app_hint
 from core.utils import webapp_url, get_pronoun
 from telegram.ext import ContextTypes
 
@@ -17,8 +17,8 @@ async def cmd_shares(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not pages:
         await update.message.reply_text("Chưa có trang chia sẻ nào.")
         return
-    rows = []
-    for item in pages[:20]:
+    lines, buttons = [], []
+    for number, item in enumerate(pages[:5], start=1):
         page = item["page"]
         label = page.get("title") or page["token"][:8]
         if item["cancelled"]:
@@ -26,11 +26,17 @@ async def cmd_shares(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         elif item["expired"]:
             label += " (đã hết hạn)"
         label += f" — {item['views']} lượt xem, {item['bookings']} lượt đặt"
-        rows.append([InlineKeyboardButton(
-            f"Huỷ link: {label[:42]}", callback_data=f"share:cancel:{page['token']}")])
-    if len(pages) + 1 > 6:
-        rows = cap_rows(rows, more_url=webapp_url("/shares"), keep_tail=1)
-    await update.message.reply_text("Các link đã chia sẻ:", reply_markup=InlineKeyboardMarkup(rows))
+        # BTNFIT: the message lists every link in full; the button only says
+        # which one ("Huỷ 2"), so a long title is never cut.
+        lines.append(f"{number}. {label}")
+        buttons.append(InlineKeyboardButton(
+            f"Huỷ link {number}", callback_data=f"share:cancel:{page['token']}"))
+    rows = [buttons[i:i + 3] for i in range(0, len(buttons), 3)]
+    rows = with_app_hint(rows, webapp_url("/shares"), force=True)
+    text = "Các link đã chia sẻ:" + "\n\n" + "\n".join(lines)
+    if len(pages) > 5:
+        text += f"\n… và {len(pages) - 5} link nữa, xem trong app."
+    await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup(rows))
 
 
 async def share_cancel_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

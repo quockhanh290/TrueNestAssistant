@@ -186,7 +186,7 @@ def test_reachability_across_pages_for_realistic_lists(monkeypatch):
     monkeypatch.setattr(feat_clients.db, "search_listings", lambda *a, **k: listings)
     monkeypatch.setattr(feat_clients.db, "list_broker_listings", lambda *a, **k: listings)
     all_manual = set()
-    for page in range(7):
+    for page in range(10):
         _, markup = feat_clients._manual_picker_content(1, "cli:1", clients[1], "anh", page)
         assert_capped(markup)
         all_manual |= {x for x in callbacks(markup) if x.startswith("client:send:")}

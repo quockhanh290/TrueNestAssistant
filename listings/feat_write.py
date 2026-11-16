@@ -6,7 +6,7 @@ import random
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
-from tgkit.keyboard_policy import cap_rows
+from tgkit.keyboard_policy import cap_rows, item_budget, with_app_hint
 from telegram.ext import ContextTypes
 
 from core import config
@@ -377,19 +377,22 @@ async def on_write_post_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     uid = q.from_user.id
     from db.listing_rules import POST_TARGET_STATUSES
     items = db.list_broker_listings_with_posts(
-        uid, limit=5, offset=0, statuses=POST_TARGET_STATUSES)
+        uid, limit=item_budget(1), offset=0, statuses=POST_TARGET_STATUSES)
     kb = []
+    item_lines = []
     for i, l in enumerate(items, start=1):
         langs = db.get_saved_post_langs(l["id"])
         lang_tag = f" ({'/'.join(langs)})" if langs else ""
+        item_lines.append(f"{i}. {listing_line(l)}{lang_tag}")
         kb.append([InlineKeyboardButton(
-            f"{i}. {listing_line(l)}{lang_tag}",
-            callback_data=f"writeview:{l['id']}:vi")])
+            f"{i}. Lấy bài đăng", callback_data=f"writeview:{l['id']}:vi")])
     kb.append([InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")])
+    kb = with_app_hint(kb, webapp_url("/listings"), keep_tail=1, force=bool(items))
     await natural_delay(update)
     if items:
         text = (f"{get_pronoun(uid).capitalize()} muốn lấy bài đăng của căn nào? "
-                f"Bài tiếng Việt được tự tạo khi {get_pronoun(uid)} thêm căn mới:")
+                f"Bài tiếng Việt được tự tạo khi {get_pronoun(uid)} thêm căn mới:\n\n"
+                + "\n".join(item_lines))
     else:
         text = (f"{get_pronoun(uid).capitalize()} chưa có căn nào có bài đăng. "
                 f"Bài đăng tiếng Việt được tự tạo khi {get_pronoun(uid)} thêm căn mới "

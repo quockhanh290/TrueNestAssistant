@@ -17,7 +17,7 @@ import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.error import TelegramError
-from tgkit.keyboard_policy import cap_rows
+from tgkit.keyboard_policy import cap_rows, numbered_label, with_app_hint
 from telegram.ext import ContextTypes
 
 from core import config
@@ -322,12 +322,11 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
     if auto:
         lines.append("<i>✨ Tự động gợi ý theo nhu cầu khách</i>")
     kb = []
-    for l in visible:
+    for idx, l in enumerate(visible):
+        number = page * per_page + idx + 1
         mark = "✅" if l["id"] in sel else "⬜"
         brief = l.get("title") or listing_line(l).splitlines()[0]
         specs = send_rules.send_item_specs_vi(l)
-        if specs:
-            lines.append(f"• {client_html(brief)} · {client_html(specs)}")
         warning = l.get("warning_label") or ""
         prefix = f"{warning} " if warning else ""
         sent_at = next((item.get("sent_at") for item in (c.get("sent_listings") or [])
@@ -336,8 +335,13 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
         if l.get("stale") and l.get("age_days") is not None:
             sent_label = f"{sent_label} " if sent_label else ""
             sent_label += f"Cũ · {l['age_days']} ngày"
+        # BTNFIT: the message lists every item in full under its number; the
+        # button carries only "mark + number + a short name".
+        lines.append(f"{number}. {client_html(brief)}"
+                     + (f" · {client_html(specs)}" if specs else "")
+                     + (f" · {client_html(sent_label)}" if sent_label else ""))
         kb.append([InlineKeyboardButton(
-            f"{mark} {prefix}{brief[:52]}{(' ' + sent_label) if sent_label else ''}",
+            f"{mark} {numbered_label(number, prefix + brief, 20)}",
             callback_data=f"send2client:toggle:{l['id']}")])
     stale_n = int(s2c.get("stale_count") or 0)
     show_old = s2c.get("include_stale", False)
@@ -359,6 +363,9 @@ async def _render_picker(q, ctx, uid, c, listings, auto):
         nav.append(InlineKeyboardButton("➡️ Xem thêm", callback_data=f"send2client:page:{c['id']}:{page + 1}"))
     if nav:
         kb.insert(-2, nav)
+    if listings:
+        kb = with_app_hint(kb, webapp_url(f"/clients/{c['id']}/matches"),
+                           keep_tail=1, force=True)
     await q.edit_message_text("\n".join(lines), parse_mode="HTML",
                               reply_markup=InlineKeyboardMarkup(kb))
 
@@ -733,7 +740,14 @@ async def s2c_followup(update, ctx):
     per_page = 2
     visible = listings[page * per_page:(page + 1) * per_page]
     cname = client_html(c.get("name") or "khách")
-    rows = [[InlineKeyboardButton(f"🏠 {listing_line(l).splitlines()[0][:52]}", callback_data=f"send2client:chose:{l['id']}")] for l in visible]
+    item_lines, rows = [], []
+    for idx, l in enumerate(visible):
+        number = page * per_page + idx + 1
+        brief = listing_line(l).splitlines()[0]
+        item_lines.append(f"{number}. {client_html(brief)}")
+        rows.append([InlineKeyboardButton(
+            f"🏠 {numbered_label(number, brief, 20)}",
+            callback_data=f"send2client:chose:{l['id']}")])
     rows.append([InlineKeyboardButton("❌ Khách không ưng căn nào", callback_data="send2client:nochoice")])
     nav = []
     if page:
@@ -743,8 +757,10 @@ async def s2c_followup(update, ctx):
     if nav:
         rows.append(nav)
     rows.append([InlineKeyboardButton("⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
+    rows = with_app_hint(rows, webapp_url(f"/clients/{client_id}"), keep_tail=1, force=True)
     ctx.user_data["send2client"] = {"client_id": client_id, "followup": True}
-    await q.edit_message_text(f"<b>{cname}</b> đã chọn căn nào chưa ạ?", parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
+    await q.edit_message_text(f"<b>{cname}</b> đã chọn căn nào chưa ạ?\n\n" + "\n".join(item_lines),
+                              parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
 
 
 @_acked

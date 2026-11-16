@@ -7,7 +7,7 @@ import re
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
-from tgkit.keyboard_policy import cap_rows
+from tgkit.keyboard_policy import cap_rows, with_app_hint
 from geo import cities
 from telegram.ext import ContextTypes
 
@@ -1594,13 +1594,15 @@ def _manual_picker_content(uid, client_id, c, pn, page=0):
         "<i>💎 Gói Premium tự động gợi ý tin phù hợp —"
         " /premium để nâng cấp</i>",
     ]
-    per_page = 3
+    per_page = 2  # BTNFIT: 2 items + 2 nav + back leaves one slot for the app hint
     page = max(0, int(page or 0))
     visible = listings[page * per_page:(page + 1) * per_page]
     kb = []
-    for l in visible:
+    for idx, l in enumerate(visible):
+        number = page * per_page + idx + 1
+        lines.extend(["", f"{number}. {client_html(listing_line(l))}"])
         kb.append([InlineKeyboardButton(
-            f"🏠 {listing_line(l)}",
+            f"🏠 {number}. Gửi căn này",
             callback_data=f"client:send:{client_id}:{l['id']}")])
     navigation = []
     if page:
@@ -1613,6 +1615,8 @@ def _manual_picker_content(uid, client_id, c, pn, page=0):
         kb.append(navigation)
     kb.append([InlineKeyboardButton(
         "↩️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
+    kb = with_app_hint(kb, webapp_url(f"/clients/{client_id}/matches"),
+                       keep_tail=1, force=True)
     return "\n".join(lines), InlineKeyboardMarkup(kb)
 
 
