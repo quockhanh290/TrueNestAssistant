@@ -565,6 +565,17 @@ async def on_my(update, context):
     return sent
 
 
+async def on_me(update, context):
+    """RENTERMENU: /me opens the renter hub (also for a renter with no request yet)."""
+    if not _private(update):
+        return
+    _end_note_wait(context, uid=update.effective_user.id)
+    lang = _lang(update)
+    markup = InlineKeyboardMarkup([[InlineKeyboardButton(
+        text.get("btn_hub", lang), web_app=WebAppInfo(url=webapp_url("/me")))]])
+    return await _reply(update, text.hub_texts(lang)["hub_title"], markup)
+
+
 async def on_cancel(update, context):
     if not _private(update):
         return
@@ -1075,12 +1086,15 @@ def build_application(token):
     # the broker bot). Measured on staging 16/11: one renter's flood (AI ~2-3 s/message in to_thread) made
     # every other renter wait behind it.
     from core.concurrency import PerUserUpdateProcessor
-    app = Application.builder().token(token).concurrent_updates(PerUserUpdateProcessor()).build()
+    from renter import renter_menu
+    app = (Application.builder().token(token).concurrent_updates(PerUserUpdateProcessor())
+           .post_init(renter_menu.post_init).build())
     # Group -1 gate matches ONLY a message over the limit, so a normal message still reaches the handler that
     # matches it first (CB3 contact order unchanged).
     app.add_handler(FloodGate(_flood, flood_guard), group=-1)
     app.add_handler(CommandHandler("start", on_start))
     app.add_handler(CommandHandler("my", on_my))
+    app.add_handler(CommandHandler("me", on_me))
     app.add_handler(CommandHandler("cancel", on_cancel))
     app.add_handler(CallbackQueryHandler(on_callback, pattern=r"^rb:"))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
