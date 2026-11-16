@@ -10,7 +10,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from db import rented_notice
 from db import listing_rules
 from core.utils import get_pronoun, fmt_price, webapp_url
-from tgkit.keyboard_policy import MARKED_LABEL_MAX, item_budget, numbered_label, with_app_hint
+from tgkit.keyboard_policy import MARKED_LABEL_MAX, MAX_BUTTONS, numbered_label, with_app_hint
 
 _FILT = "s:a"
 
@@ -70,7 +70,9 @@ def compose(uid, notice, targets):
             callback_data=_mark_data(r, notice["status"]))])
         rows.append([_list_button("Không phải căn này")])
     else:
-        live = live[:item_budget(1)]
+        # Khanh 16/11 (giữ Q2 11/11): 5 căn mới nhất + "Xem tất cả căn" = 6 nút; hàng mở app chỉ
+        # thêm khi còn chỗ (≤4 căn). Tên đầy đủ đã có trong tin nhắn.
+        live = live[:rented_notice.MAX_OFFERED]
         text = (f"{me.capitalize()} báo căn nào {verb} ạ? Chạm vào căn để đánh dấu."
                 if named else
                 f"Em chưa rõ căn nào. Đây là {len(live)} căn mới nhất của {me}, chạm căn nào {verb} nhé.")
@@ -83,7 +85,8 @@ def compose(uid, notice, targets):
                 callback_data=_mark_data(r, notice["status"]))])
         text += "\n\n" + "\n".join(cards)
         rows.append([_list_button("📋 Xem tất cả căn")])
-        rows = with_app_hint(rows, webapp_url("/listings"), keep_tail=1, force=True)
+        if sum(len(r) for r in rows) < MAX_BUTTONS:
+            rows = with_app_hint(rows, webapp_url("/listings"), keep_tail=1, force=True)
     return text, InlineKeyboardMarkup(rows)
 
 

@@ -111,3 +111,17 @@ def test_deleted_home_goes_back_and_drops_buttons():
     src = (V2 / "pages-listings.js").read_text(encoding="utf-8")
     assert "e.status === 404) { App.back(); return; }" in src
     assert "listing = null; App.refreshChrome();" in src
+
+
+def test_rented_notice_without_home_shows_five_newest_and_list(monkeypatch):
+    """Khanh 16/11 (keeps Q2 11/11): 5 newest homes + "Xem tất cả căn" = 6 buttons, no app row."""
+    from listings import feat_rented_msg
+    from tgkit.keyboard_policy import MAX_BUTTONS
+    monkeypatch.setattr(feat_rented_msg, "get_pronoun", lambda uid: "anh")
+    live = [{"id": f"tg:{i}", "parsed": {"building_name": f"Toà {i}", "price_vnd": 10_000_000}}
+            for i in range(7)]
+    text, markup = feat_rented_msg.compose(1, {"status": "rented"}, {"live": live, "already": []})
+    buttons = [b for row in markup.inline_keyboard for b in row]
+    assert len(buttons) == MAX_BUTTONS
+    assert sum(1 for b in buttons if (b.callback_data or "").startswith("rented:")) == 5
+    assert "5. " in text and "6. " not in text
