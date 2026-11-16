@@ -6,6 +6,7 @@ The strict xfails are red on an AssertionError on the merged tree d6936a2 + lane
 (gate round 3, 23/10). The tests without a mark are guards that are green today and
 must stay green (each one turns red under the mutation named in its comment).
 """
+from contextlib import closing
 import json
 import re
 import sqlite3
@@ -163,7 +164,7 @@ def test_gate_r3_old_clients_table_gets_the_budget_approx_column(monkeypatch, tm
     path = str(tmp_path / "old-clients.db")
     monkeypatch.setenv("BOT_DB_PATH", path)
     monkeypatch.setattr(config, "DB_PATH", path)
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("CREATE TABLE clients (id TEXT PRIMARY KEY, broker_id INTEGER, name TEXT,"
                      " phone TEXT, status TEXT, budget_min REAL, budget_max REAL, bedrooms REAL,"
                      " district TEXT, ward TEXT, property_type TEXT, requirements_raw TEXT,"
@@ -171,7 +172,7 @@ def test_gate_r3_old_clients_table_gets_the_budget_approx_column(monkeypatch, tm
         conn.execute("INSERT INTO clients (id, broker_id, name, status) VALUES ('cli:old', 1, 'Old', 'new')")
         conn.commit()
     db.init_db()
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         cols = {r[1] for r in conn.execute("PRAGMA table_info(clients)")}
     assert "budget_approx" in cols, sorted(cols)
     assert db.get_client("cli:old")["budget_approx"] is False

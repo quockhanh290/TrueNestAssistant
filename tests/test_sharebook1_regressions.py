@@ -1,4 +1,5 @@
 """SHAREBOOK1 round-two regressions."""
+from contextlib import closing
 import datetime as dt
 import asyncio
 import re
@@ -220,7 +221,7 @@ def test_legacy_viewing_note_is_sanitized_only_when_read(monkeypatch, tmp_path):
                                   notes="\u0110\u1eb7t t\u1eeb trang chia s\u1ebb: sb:abcdef123456")
     row = viewings.get_viewing(vid, path=path)
     assert row["notes"] == "\u0110\u1eb7t t\u1eeb trang chia s\u1ebb"
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         raw = conn.execute("select notes from viewings where id=?", (vid,)).fetchone()[0]
     assert raw.endswith("sb:abcdef123456")
 

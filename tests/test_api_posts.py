@@ -3,6 +3,7 @@
 Own listings only, in the shared POST_TARGET_STATUSES, newest confirmed first,
 one query for any number of listings, and no writes.
 """
+from contextlib import closing
 import sqlite3
 import unittest
 from unittest.mock import patch
@@ -24,7 +25,7 @@ def _listing(uid, status="submitted", price=10_000_000, posts=None, photos=(),
         db.add_photo_url(lid, url)
     if confirmed_at is not None:
         from core import config
-        with sqlite3.connect(config.DB_PATH) as conn:
+        with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
             conn.execute("UPDATE tg_listings SET confirmed_at = ? WHERE id = ?",
                          (confirmed_at, lid))
     return lid

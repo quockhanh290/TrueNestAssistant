@@ -12,6 +12,7 @@ Mô tả text itself from the kept features (no free sentence from the AI reache
 * The test post below is synthetic (written for this folder). It is NOT taken from measure-50, holdout-1,
   holdout-2 or any future holdout set.
 """
+from contextlib import closing
 import http.client
 import importlib
 import json
@@ -167,7 +168,7 @@ class World:
         return out
 
     def last_call_row(self):
-        with sqlite3.connect(self.path) as conn:
+        with closing(sqlite3.connect(self.path)) as conn, conn:
             conn.row_factory = sqlite3.Row
             row = conn.execute("SELECT * FROM desc_ai_calls ORDER BY id DESC LIMIT 1").fetchone()
         assert row is not None, "draft_from_source must write one desc_ai_calls row per AI call"

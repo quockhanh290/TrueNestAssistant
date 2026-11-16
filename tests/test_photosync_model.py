@@ -1,3 +1,4 @@
+from contextlib import closing
 import json
 import os
 import sqlite3
@@ -58,7 +59,7 @@ def test_db_reader_builds_legacy_entries_until_migration_and_db_writes_derivativ
     fresh = db.get_listing(listing_id, path=str(path))
     assert fresh["photos"][0]["telegram_file_id"] == "fresh"
     assert fresh["photo_file_ids"] == ["fresh"]
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE tg_listings SET photos='[]', photo_file_ids=?, photo_urls=? WHERE id=?",
                      (json.dumps(["old-file"]), json.dumps(["https://x/old.jpg"]), listing_id))
     legacy = db.get_listing(listing_id, path=str(path))
@@ -78,7 +79,7 @@ def test_telegram_storage_key_is_not_saved_or_read_as_a_web_photo(tmp_path, monk
     listing_id = db.create_listing(1, path=str(path))
     assert not db.add_photo_url(listing_id, "telegram:legacy-file", path=str(path))
     assert db.get_listing(listing_id, path=str(path))["photo_urls"] == []
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE tg_listings SET photos='[]', photo_urls=? WHERE id=?",
                      (json.dumps(["telegram:legacy-file"]), listing_id))
     legacy = db.get_listing(listing_id, path=str(path))

@@ -1,3 +1,4 @@
+from contextlib import closing
 import hashlib
 import json
 import os
@@ -32,7 +33,7 @@ def _run(*args):
 
 
 def _parsed(path, listing_id):
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         raw = conn.execute("SELECT parsed FROM tg_listings WHERE id=?", (listing_id,)).fetchone()[0]
     return json.loads(raw)
 
@@ -65,7 +66,7 @@ def test_unknown_free_text_is_kept(tmp_path):
     path, out = tmp_path / "source.sqlite", tmp_path / "copy.sqlite"
     lid = _db(path, {"amenities": ["Bàn bi lắc hiếm"]})
     # Legacy free text predates today's enum validator, so seed it directly.
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE tg_listings SET parsed=? WHERE id=?",
                      (json.dumps({"amenities": ["Bàn bi lắc hiếm"],
                                   "lease_type": "thoả thuận riêng"}, ensure_ascii=False), lid))
@@ -98,7 +99,7 @@ def test_codes_match_real_write_validation(tmp_path, monkeypatch):
 
 
 def _raw_text(path, listing_id, text, description=None):
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         parsed = _parsed(path, listing_id)
         if description is not None:
             parsed["description"] = description
@@ -200,7 +201,7 @@ def test_existing_deposit_is_never_overwritten_by_text():
 
 def test_coordinator_furnishing_rows_appear_in_review(tmp_path):
     source = tmp_path / "source.sqlite"
-    with sqlite3.connect(source) as conn:
+    with closing(sqlite3.connect(source)) as conn, conn:
         # This is the complete subset of tg_listings read by inspect().
         conn.execute("""CREATE TABLE tg_listings (
             id TEXT PRIMARY KEY, status TEXT NOT NULL, raw_text TEXT NOT NULL,

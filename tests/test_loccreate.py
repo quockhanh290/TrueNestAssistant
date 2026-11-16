@@ -7,6 +7,7 @@ Each test says which spec rule it pins and why it is red on a7eb968 ("RED:") or 
 guard that must stay green ("GUARD:"). Every test runs on a fresh temporary SQLite file (never
 broker_bot.db). Never import this file outside pytest (tests/conftest.py isolates the DB first).
 """
+from contextlib import closing
 import asyncio
 import datetime as dt
 import json
@@ -57,7 +58,7 @@ def _create(lenient, **loc):
 
 def _events(listing_id):
     import sqlite3
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         return [r[0] + " -> " + r[1] for r in conn.execute(
             "SELECT COALESCE(old_status,''), COALESCE(new_status,'') FROM tg_events"
             " WHERE listing_id = ?", (listing_id,))]

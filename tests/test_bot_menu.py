@@ -1,4 +1,5 @@
 """Round MENU contract: the bot landing menu follows the v2 hub."""
+from contextlib import closing
 import asyncio
 import os
 import re
@@ -37,7 +38,7 @@ def _reference_now():
 
 
 def _set_stale(path, listing_id, now_ts):
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE tg_listings SET confirmed_at = ?, updated_at = ? WHERE id = ?",
                      (now_ts - 15 * 86400, now_ts - 15 * 86400, listing_id))
 
@@ -77,7 +78,7 @@ def test_today_items_add_stale_then_first_followup_and_menu_renders_them(monkeyp
                 "available_from": "2026-11-01", "min_lease_months": 6,
                 "deposit_months": 1, "pet_policy": "allowed"},
         photo_file_ids=["p1", "p2", "p3"])
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE clients SET last_contact_at = ? WHERE id = ?",
                      (now_ts - 4 * 86400, client_id))
     _set_stale(path, listing_id, now_ts)
@@ -100,7 +101,7 @@ def test_today_items_skip_cancelled_viewings(monkeypatch, tmp_path):
                                   scheduled_at=vntime.to_ts(now.replace(hour=10)))
     db.create_viewing(BROKER, client_name="Vẫn xem",
                       scheduled_at=vntime.to_ts(now.replace(hour=11)))
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE viewings SET status = 'cancelled' WHERE id = ?", (cancelled,))
 
     items = today.today_items(BROKER, now=now)

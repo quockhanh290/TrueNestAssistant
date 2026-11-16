@@ -19,6 +19,7 @@ Spec: _spec_groupb.md part 3; plan R4 (e2e-sim-plan-2026-10-25.md:165).
 Owner question Q1 (the 21/10 decision text names only "nút mở căn"): these
 tests encode option A (proposal) for reason "rented".
 """
+from contextlib import closing
 import time
 
 import pytest
@@ -86,7 +87,7 @@ def test_one_tap_still_available_confirms_the_listing_and_keeps_the_report(h):
     assert row["status"] == "submitted"
     assert db.confirmed_ts(row) > before, "R4: 'Vẫn còn' must confirm availability (refresh_listing)"
     import sqlite3
-    with sqlite3.connect(h.db_path) as conn:
+    with closing(sqlite3.connect(h.db_path)) as conn, conn:
         reviewed = conn.execute("SELECT reviewed FROM listing_reports WHERE listing_id = ?",
                                 (h.lid,)).fetchall()
     assert reviewed == [(0,)], "the broker's answer must not clear the admin review queue"

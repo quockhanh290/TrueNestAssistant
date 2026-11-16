@@ -25,6 +25,7 @@ DATA
   (#2,3,8,16,19,22,23,27,29,30,32,34,36,37,41,42,43,50,51,54,55,56,60). The grader's "empty 3 times" list has 24:
   the extra #53 has a source but goes down the machine road and finds no amenity ("Available now", "No pets").
 """
+from contextlib import closing
 import http.client
 import importlib
 import json
@@ -197,7 +198,7 @@ class World:
         return out
 
     def call_rows(self):
-        with sqlite3.connect(self.path) as conn:
+        with closing(sqlite3.connect(self.path)) as conn, conn:
             try:
                 return conn.execute("SELECT COUNT(*) FROM desc_ai_calls").fetchone()[0]
             except sqlite3.OperationalError:

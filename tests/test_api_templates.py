@@ -1,4 +1,5 @@
 """Lượt 2: HTTP routes for shared message templates."""
+from contextlib import closing
 import uuid
 import sqlite3
 from unittest.mock import patch
@@ -24,7 +25,7 @@ def _item(data, key):
 
 def _whole_snapshot():
     """All tables, including empty ones: a GET may not write anywhere."""
-    with sqlite3.connect(config.DB_PATH) as conn:
+    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         tables = [row[0] for row in conn.execute(
             "SELECT name FROM sqlite_master WHERE type='table' "
             "AND name NOT LIKE 'sqlite_%' ORDER BY name")]

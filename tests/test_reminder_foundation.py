@@ -1,3 +1,4 @@
+from contextlib import closing
 import asyncio
 import ast
 import sqlite3
@@ -64,7 +65,7 @@ def test_dry_run_writes_no_rows_and_sends_nothing(tmp_path, monkeypatch):
     monkeypatch.setattr(db.core.config, "DB_PATH", path)
     bot = FakeBot()
     result = asyncio.run(ReminderSender(bot, dry_run=True).send("x", 1, [("1", "a")], "hello"))
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         assert conn.execute("SELECT COUNT(*) FROM reminder_log").fetchone()[0] == 0
     assert result == "planned"
     assert not bot.calls
@@ -106,7 +107,7 @@ def test_failed_broker_does_not_stop_next_broker(tmp_path, monkeypatch):
         return first, second
 
     assert asyncio.run(run()) == ("failed", "sent")
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         assert conn.execute("SELECT status FROM reminder_log WHERE ref_id = 'a'").fetchone()[0] == "failed"
 
 
@@ -142,12 +143,12 @@ def test_init_db_twice_keeps_schema_and_row_counts_unchanged(tmp_path):
     path = str(tmp_path / "idempotent.db")
     db.init_db(path)
     create_broker(path, 30)
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         schema = conn.execute("SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name").fetchall()
         counts = {name: conn.execute("SELECT COUNT(*) FROM " + name).fetchone()[0]
                   for name, in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     db.init_db(path)
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         assert conn.execute("SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name").fetchall() == schema
         assert {name: conn.execute("SELECT COUNT(*) FROM " + name).fetchone()[0]
                 for name, in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")} == counts
@@ -162,7 +163,7 @@ def test_migration_adds_new_preferences_enabled_for_existing_broker(tmp_path, mo
     create_broker(path, 41)
     monkeypatch.setattr(db.core, "NOTIFY_PREFS", old)
     db.init_db(path)
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         row = conn.execute("SELECT notify_viewing, notify_digest, notify_followup FROM brokers WHERE user_id = 41").fetchone()
     assert row == (1, 1, 1)
 
@@ -175,7 +176,7 @@ def test_active_brokers_include_viewing_change_and_exclude_idle(tmp_path):
     create_broker(path, 51)
     create_broker(path, 52)
     create_viewing(path, 51, now)
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         conn.execute("UPDATE brokers SET last_seen_at = ? WHERE user_id = 52", (current - 31 * 86400,))
     assert remindlog.active_broker_ids(current, path=path) == {51}
 
@@ -212,11 +213,11 @@ def test_last_seen_handler_throttles_database_writes(tmp_path, monkeypatch):
     update = SimpleNamespace(effective_user=SimpleNamespace(id=61))
     monkeypatch.setattr(bot.vntime, "now", lambda: first)
     asyncio.run(bot.record_last_seen(update, None))
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         stored = conn.execute("SELECT last_seen_at FROM brokers WHERE user_id = 61").fetchone()[0]
     monkeypatch.setattr(bot.vntime, "now", lambda: later)
     asyncio.run(bot.record_last_seen(update, None))
-    with sqlite3.connect(path) as conn:
+    with closing(sqlite3.connect(path)) as conn, conn:
         assert conn.execute("SELECT last_seen_at FROM brokers WHERE user_id = 61").fetchone()[0] == stored
 
 
