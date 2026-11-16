@@ -120,6 +120,17 @@ INPUTS.update([
     ("t_hl", In("câu trả lời điểm nổi bật từ 40 ký tự", "text", T_HL, mark="trường học")),
     ("t_ll", In("câu sửa dài đọc ra listing", "text", T_LL, mark="nhờ anh sửa lại")),
 ])
+# MATRIX_MUTATE 16/11: a real RID post (another home, full post) while a basket is open. Read from the RID
+# corpus file, never retyped here.
+_RID_ID = "rid:grp:28694532490200286"
+_RID_FILE = _HERE.parent / "secfix" / "data" / "parsegold_posts.json"
+T_RID = next(x["text"] for x in json.loads(_RID_FILE.read_text(encoding="utf-8")) if x["id"] == _RID_ID)
+assert "FPT plaza" in T_RID and A_MARK not in T_RID
+INPUTS.update([
+    ("t_rid", In("bài RID thật của căn khác, gõ chữ", "text", T_RID, cls="full", mark="FPT plaza")),
+    ("p_rid", In("bài RID thật của căn khác, chú thích ảnh", "photo", T_RID, cls="full", mark="FPT plaza",
+                 photos=("x1",))),
+])
 
 
 @dataclass
@@ -511,6 +522,9 @@ def build_cells():
     cells["L1_S06__t_lp"] = ("co", "S06", "t_lp", E("fixask", JK + ": câu sửa thật cũng phải qua nút"))
     cells["L1_S13__t_hl"] = ("co", "S13", "t_hl", E("hl", "chốt 1/11: câu trả lời điểm nổi bật", allow=("A",)))
     cells["L1_S06__t_ll"] = ("co", "S06", "t_ll", E("to", "luật 1: câu đọc ra listing đi đường cũ", to="A"))
+    # MATRIX_MUTATE 16/11: basket open (A text + photo) and a real RID post of another home arrives
+    for key in ("t_rid", "p_rid"):
+        cells[f"NB_S04__{key}"] = ("co", "S04", key, E("new", "giỏ mở + bài thật của căn khác: tách thành bài riêng"))
     for key in ("t_full", "p_full"):
         cells[f"RT_S01__{key}"] = ("rt", "S01", key, E("rep", "luật 3: lần ba trong 10 phút vẫn báo đã nhận"))
         cells[f"RP_S01__{key}"] = ("rp", "S01", key, E("dupask", "luật 3: cùng chữ, ảnh khác"))
@@ -696,12 +710,23 @@ class Matrix(R3):
             p = patch.object(mod, name, spy())
             p.start()
             self.addCleanup(p.stop)
+        # .coord/matrix-mutate/REPORT.md (16/11): patching the intake_route wrapper left 0 red cells, because
+        # feat_intake/review_queue/paste_drafts also call intake.parser.intake_verdict directly. Break the
+        # verdict itself. conftest.py next to this file fails the run when a mutation leaves every cell green.
         which = os.environ.get("MATRIX_MUTATE")
         pd = sys.modules["db.paste_drafts"]
-        if which == "route":      # the verdict is gone: every text is a correction
-            p = patch.object(pd, "intake_route", lambda text, *, photo_context=False: ("correction", ""))
-        elif which == "join":     # the basket joins everything, the hybrid listing is back
-            p = patch.object(pd, "next_post_action", lambda *a, **k: ("join", ""))
+        verdict_mod = sys.modules["intake.parser"]
+        if which == "route":      # the verdict is gone: every text is a listing
+            p = patch.object(verdict_mod, "intake_verdict", lambda text, *, photo_context=False: ("listing", ""))
+        elif which == "renter":   # every text is a renter request
+            p = patch.object(verdict_mod, "intake_verdict",
+                             lambda text, *, photo_context=False: ("renter_request", "là nhu cầu tìm thuê nhà"))
+        # "join" (next_post_action always "join") was dropped 16/11: an equivalent mutation, the real function
+        # returned "join" 753/753 times over the whole matrix, so the gate would stay red forever.
+        elif which == "split":    # the basket never joins: every text starts a new post
+            p = patch.object(pd, "next_post_action", lambda *a, **k: ("new_post", ""))
+        elif which:
+            raise ValueError(f"MATRIX_MUTATE={which!r} is not a known mutation")
         else:
             return
         p.start()
