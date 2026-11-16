@@ -42,5 +42,13 @@ tin cầu thuê (paste_drafts.py:561), tin bán (563), rác đầy đủ (580), 
 đường ảnh (feat_intake.py:5275, 4468) chỉ tới khi route_photo_intake đã trả "context". Nên nhánh non-join gần như
 không tới được từ đầu vào thật; ô NB phủ hành vi tách ở route_intake, không phủ nhánh non-join của next_post_action.
 Chỗ còn tới được (chưa dựng ô): căn đang chờ + chú thích có ngày "ở tới" (paste_drafts.py:546 trả context trước
-dòng 561) + giỏ đầy đủ -> next_post_action trả renter_request/new_post. Hỏi thiết kế: join là đột biến tương
-đương, giữ biến thể (cổng báo sống sót) hay bỏ?
+dòng 561) + giỏ đầy đủ -> next_post_action trả renter_request/not_rental.
+
+## Quyết định 16/11 (điều phối, Khanh giao)
+- BỎ biến thể join: đột biến tương đương (next_post_action trả "join" 753/753 lần ở 643 ô trên bản thật);
+  giữ thì cổng "đột biến sống sót" đỏ mãi và người ta học cách bỏ qua.
+- Ô cho đường còn lại (căn chờ + giỏ đầy đủ + chú thích có ngày "ở tới") CHƯA dựng: cần tin RID thật mà
+  listing_rules.occupied_until_date bắt được ("đang thuê tới/đến", "hết hợp đồng", "trống từ tháng N").
+  Đếm 16/11 trên 1.557 tin thật trong repo (readfix4 floor_posts, secfix parsegold_posts, sec8 gold_units,
+  dupfix fixture_rid302): 0 tin bắt được ngày "ở tới" (các tin viết "Trống từ 31/10", hàm chỉ nhận "trống từ tháng N").
+  Không có tin thật thì chưa dựng; chờ quyết: lấy tin từ kho RID lớn hơn hay chấp nhận tin ghép tay.

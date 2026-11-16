@@ -721,8 +721,8 @@ class Matrix(R3):
         elif which == "renter":   # every text is a renter request
             p = patch.object(verdict_mod, "intake_verdict",
                              lambda text, *, photo_context=False: ("renter_request", "là nhu cầu tìm thuê nhà"))
-        elif which == "join":     # the basket joins everything, the hybrid listing is back
-            p = patch.object(pd, "next_post_action", lambda *a, **k: ("join", ""))
+        # "join" (next_post_action always "join") was dropped 16/11: an equivalent mutation, the real function
+        # returned "join" 753/753 times over the whole matrix, so the gate would stay red forever.
         elif which == "split":    # the basket never joins: every text starts a new post
             p = patch.object(pd, "next_post_action", lambda *a, **k: ("new_post", ""))
         elif which:
