@@ -51,13 +51,18 @@ def test_api_item_never_sent_has_no_label_while_the_sent_one_has_the_key(h):
 
 
 def test_bot_picker_marks_only_the_sent_listing_with_the_shared_label(h):
+    """BTNFIT: the sent label lives in the message text (buttons are numbered), never on a button."""
     out = to_user(h.tap(OWNER, f"send2client:start:{h.cid}"))
-    rows = {b.callback_data.split("send2client:toggle:", 1)[1]: (b.text or "")
-            for e in out for b in buttons(e)
-            if (b.callback_data or "").startswith("send2client:toggle:")}
-    assert set(rows) >= {h.sent_listing, h.fresh_listing}, rows
-    assert has_sent_label(rows[h.sent_listing], h.sent_at),         f"bot picker does not carry the sent label ({sent_date_for(h.sent_at)}): {rows}"
-    assert "đã gửi" not in rows[h.fresh_listing]
+    picker = [e for e in out
+              if any((b.callback_data or "").startswith("send2client:toggle:") for b in buttons(e))]
+    assert picker, out
+    text = "\n".join(str(e.get("text") or "") for e in picker)
+    assert has_sent_label(text, h.sent_at), \
+        f"bot picker text does not carry the sent label ({sent_date_for(h.sent_at)}): {text[:600]}"
+    for e in picker:
+        for b in buttons(e):
+            assert "đã gửi" not in (b.text or "").lower(), b.text
+    assert text.lower().count("đã gửi") == 1, text[:600]
 
 
 def test_mini_app_matches_page_shows_the_label_in_node(h):
