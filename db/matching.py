@@ -629,8 +629,11 @@ def score(listing, client, *, now=None):
 def _keyword_hits(listing, keywords):
     if not keywords:
         return 0
-    highlights = [_fold(h) for h in (listing.get("parsed") or {}).get("highlights") or []]
-    return sum(1 for k in keywords if any(k in h for h in highlights))
+    parsed = listing.get("parsed") or {}
+    highlights = [_fold(h) for h in parsed.get("highlights") or []]
+    amenities = parsed.get("amenities") or []
+    return sum(1 for k in keywords if any(k in h for h in highlights)
+               or (amenities and listing_rules.amenity_keyword_hit(k, amenities)))   # PARSEB: codes count too
 
 
 def _empty(reason=None):

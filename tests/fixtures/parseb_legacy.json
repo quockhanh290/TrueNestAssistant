@@ -1,0 +1,903 @@
+{
+"note": "PARSEB: điểm nổi bật + tiện ích parse_listing trả ở main 071cf797 (LISTING_AI=0) cho mọi tin của parsea_holdout + parsea_traps có ít nhất một điểm nổi bật. Dùng làm trạng thái CŨ (tin đã lưu trước B) cho bài kiểm giữ nhãn đúng nghĩa, di cư và khớp khách trước/sau. Văn bản tin nằm ở hai tệp parsea_*.json (SĐT đã che).",
+"main": "071cf797",
+"items": {
+"DaNangRentAFlat:14327244963993261": {
+"highlights": [
+"Phòng gym"
+],
+"amenities": [
+"parking",
+"elevator",
+"gym",
+"spa_sauna",
+"wifi",
+"cleaning"
+]
+},
+"DaNangRentAFlat:14332142768649045": {
+"highlights": [
+"Phòng gym"
+],
+"amenities": [
+"parking",
+"elevator",
+"gym",
+"wifi"
+]
+},
+"rentapartmentDaNang:14328031011869701": {
+"highlights": [
+"Phòng gym"
+],
+"amenities": [
+"gym",
+"kitchen",
+"ac",
+"washing_machine",
+"elevator"
+]
+},
+"DaNangRentAFlat:14331825536420541": {
+"highlights": [
+"Phòng gym"
+],
+"amenities": [
+"parking",
+"elevator",
+"pool",
+"gym",
+"wifi",
+"cleaning"
+]
+},
+"grp:28585599297760273": {
+"highlights": [
+"Phòng gym"
+],
+"amenities": [
+"pool",
+"gym",
+"security",
+"wifi"
+]
+},
+"grp:28729517956701739": {
+"highlights": [
+"Phòng gym",
+"Khu BBQ"
+],
+"amenities": [
+"pool",
+"gym",
+"spa_sauna",
+"bbq",
+"security",
+"washing_machine",
+"dryer",
+"ac",
+"kitchen"
+]
+},
+"grp:28649944777992391": {
+"highlights": [
+"Phòng gym"
+],
+"amenities": [
+"kitchen",
+"balcony",
+"ac",
+"washing_machine",
+"security",
+"pool",
+"gym",
+"parking",
+"elevator"
+]
+},
+"grp:28568677669452436": {
+"highlights": [
+"Phòng gym",
+"Ban công rộng",
+"View sông",
+"Hồ bơi"
+],
+"amenities": [
+"balcony",
+"pool",
+"gym"
+]
+},
+"grp:28776428212010713": {
+"highlights": [
+"Gần trường học"
+],
+"amenities": [
+"balcony",
+"washing_machine",
+"parking",
+"security"
+]
+},
+"grp:28663549366631932": {
+"highlights": [
+"Gần biển",
+"Thoáng mát"
+],
+"amenities": [
+"washing_machine",
+"balcony"
+]
+},
+"grp:28651505824502953": {
+"highlights": [
+"Có thang máy"
+],
+"amenities": [
+"elevator"
+]
+},
+"grp:28679339221719613": {
+"highlights": [
+"Mới xây",
+"Có thang máy"
+],
+"amenities": [
+"washing_machine",
+"elevator"
+]
+},
+"grp:28627615973558605": {
+"highlights": [
+"View núi",
+"View biển",
+"Hồ bơi"
+],
+"amenities": [
+"pool",
+"parking"
+]
+},
+"grp:28593172633669606": {
+"highlights": [
+"Vị trí trung tâm",
+"Phòng gym"
+],
+"amenities": [
+"kitchen",
+"washing_machine",
+"gym"
+]
+},
+"grp:28682128911440644": {
+"highlights": [
+"Hồ bơi",
+"Phòng gym"
+],
+"amenities": [
+"balcony",
+"pool",
+"gym"
+]
+},
+"grp:28609008928752643": {
+"highlights": [
+"Khu yên tĩnh",
+"Ban công rộng"
+],
+"amenities": [
+"balcony",
+"washing_machine",
+"kitchen"
+]
+},
+"grp:28525434497110087": {
+"highlights": [
+"Thoáng mát"
+],
+"amenities": []
+},
+"grp:28629559516697584": {
+"highlights": [
+"Khu yên tĩnh",
+"Gần biển"
+],
+"amenities": [
+"balcony",
+"garden",
+"washing_machine"
+]
+},
+"grp:28589479220705614": {
+"highlights": [
+"Vị trí trung tâm"
+],
+"amenities": [
+"balcony",
+"kitchen",
+"wifi"
+]
+},
+"grp:28524177797235757": {
+"highlights": [
+"Khu yên tĩnh"
+],
+"amenities": []
+},
+"grp:28631999866453549": {
+"highlights": [
+"View biển",
+"Gần biển",
+"Có thang máy"
+],
+"amenities": [
+"security",
+"elevator"
+]
+},
+"grp:28511872495132954": {
+"highlights": [
+"Hồ bơi",
+"Gần biển",
+"Khu yên tĩnh",
+"Vị trí trung tâm"
+],
+"amenities": [
+"pool"
+]
+},
+"grp:28701354579518077": {
+"highlights": [
+"Thoáng mát"
+],
+"amenities": [
+"kitchen"
+]
+},
+"grp:28562418260078377": {
+"highlights": [
+"Khu yên tĩnh"
+],
+"amenities": []
+},
+"grp:28757604533893081": {
+"highlights": [
+"Hồ bơi",
+"Vị trí trung tâm"
+],
+"amenities": [
+"pool"
+]
+},
+"grp:28740604768926391": {
+"highlights": [
+"Khu yên tĩnh"
+],
+"amenities": [
+"wifi"
+]
+},
+"grp:28675846058735596": {
+"highlights": [
+"View biển",
+"Phòng gym"
+],
+"amenities": [
+"pool"
+]
+},
+"grp:28626204850366384": {
+"highlights": [
+"View sông",
+"Hồ bơi",
+"Phòng gym"
+],
+"amenities": [
+"pool",
+"gym",
+"security",
+"parking"
+]
+},
+"grp:28744518261868375": {
+"highlights": [
+"Gần biển",
+"Gần công viên",
+"Khu yên tĩnh"
+],
+"amenities": [
+"washing_machine",
+"dryer",
+"kitchen"
+]
+},
+"grp:28654582410861961": {
+"highlights": [
+"Gần sân bay"
+],
+"amenities": [
+"kitchen"
+]
+},
+"grp:28638709369115932": {
+"highlights": [
+"Khu yên tĩnh"
+],
+"amenities": [
+"kitchen",
+"washing_machine"
+]
+},
+"grp:28701417706178431": {
+"highlights": [
+"Hồ bơi",
+"Vị trí trung tâm"
+],
+"amenities": [
+"pool",
+"security",
+"parking"
+]
+},
+"grp:28657898843863651": {
+"highlights": [
+"Hồ bơi",
+"Gần biển"
+],
+"amenities": [
+"pool"
+]
+},
+"grp:28674666895520179": {
+"highlights": [
+"View biển"
+],
+"amenities": []
+},
+"grp:28549570044696532": {
+"highlights": [
+"View sông"
+],
+"amenities": []
+},
+"grp:28667938529526349": {
+"highlights": [
+"Phòng gym",
+"Khu BBQ"
+],
+"amenities": [
+"gym",
+"rooftop_terrace",
+"bbq"
+]
+},
+"grp:28549975197989350": {
+"highlights": [
+"Mới xây"
+],
+"amenities": []
+},
+"grp:28509502788703258": {
+"highlights": [
+"Mới 100%",
+"View biển trực diện",
+"Ban công rộng",
+"Thoáng mát",
+"Có thang máy"
+],
+"amenities": [
+"kitchen",
+"washing_machine",
+"balcony",
+"parking",
+"security",
+"wifi",
+"elevator",
+"cleaning"
+]
+},
+"grp:28662570910063111": {
+"highlights": [
+"Hồ bơi"
+],
+"amenities": [
+"pool"
+]
+},
+"grp:28687892990864236": {
+"highlights": [
+"Khu BBQ"
+],
+"amenities": [
+"pool",
+"kitchen",
+"bbq",
+"wifi"
+]
+},
+"grp:28663473283306207": {
+"highlights": [
+"Khu yên tĩnh",
+"Vị trí trung tâm"
+],
+"amenities": [
+"washing_machine"
+]
+},
+"grp:28525000537153483": {
+"highlights": [
+"Gần biển"
+],
+"amenities": []
+},
+"grp:28555646377422232": {
+"highlights": [
+"Phòng gym"
+],
+"amenities": [
+"pool",
+"gym",
+"ac",
+"washing_machine"
+]
+},
+"grp:28735160089470859": {
+"highlights": [
+"Có thang máy",
+"Phòng gym",
+"Vị trí trung tâm",
+"Gần biển"
+],
+"amenities": [
+"elevator"
+]
+},
+"grp:28653874554266080": {
+"highlights": [
+"Vị trí trung tâm"
+],
+"amenities": []
+},
+"grp:28675043018815900": {
+"highlights": [
+"Mới xây"
+],
+"amenities": [
+"kitchen"
+]
+},
+"grp:28654687480851454": {
+"highlights": [
+"Gần cầu Rồng",
+"Vị trí trung tâm",
+"Có thang máy"
+],
+"amenities": [
+"elevator",
+"washing_machine"
+]
+},
+"grp:28637532722566930": {
+"highlights": [
+"Phòng gym"
+],
+"amenities": [
+"pool",
+"gym",
+"spa_sauna",
+"security",
+"parking"
+]
+},
+"grp:28525097233810480": {
+"highlights": [
+"Gần biển"
+],
+"amenities": []
+},
+"grp:28687081487612053": {
+"highlights": [
+"Nhiều ánh sáng tự nhiên",
+"Khu yên tĩnh"
+],
+"amenities": []
+},
+"grp:28729615886691946": {
+"highlights": [
+"Gần chợ",
+"Gần trường học"
+],
+"amenities": [
+"ac"
+]
+},
+"grp:28728086133511588": {
+"highlights": [
+"Ban công rộng",
+"Có thang máy"
+],
+"amenities": [
+"balcony",
+"elevator",
+"washing_machine",
+"kitchen"
+]
+},
+"grp:28743782031941998": {
+"highlights": [
+"View biển",
+"View sông"
+],
+"amenities": []
+},
+"grp:28583387677981435": {
+"highlights": [
+"Spa",
+"Thoáng mát",
+"Hồ bơi vô cực"
+],
+"amenities": [
+"balcony",
+"rooftop_terrace",
+"pool",
+"spa_sauna",
+"security",
+"parking"
+]
+},
+"grp:28583100878010115": {
+"highlights": [
+"View sông"
+],
+"amenities": []
+},
+"grp:28676733771980158": {
+"highlights": [
+"Khu yên tĩnh",
+"Hồ bơi",
+"Phòng gym"
+],
+"amenities": [
+"balcony",
+"pool",
+"gym"
+]
+},
+"grp:28704487472538121": {
+"highlights": [
+"Có thang máy"
+],
+"amenities": [
+"washing_machine",
+"elevator"
+]
+},
+"grp:28729739100012958": {
+"highlights": [
+"Ban công rộng",
+"Nhiều ánh sáng tự nhiên",
+"Khu yên tĩnh"
+],
+"amenities": [
+"kitchen",
+"balcony"
+]
+},
+"grp:28626855006968035": {
+"highlights": [
+"Có thang máy"
+],
+"amenities": [
+"elevator",
+"washing_machine"
+]
+},
+"grp:28562333220086881": {
+"highlights": [
+"Mới xây"
+],
+"amenities": [
+"kitchen",
+"washing_machine",
+"dryer",
+"rooftop_terrace",
+"parking",
+"security",
+"ac"
+]
+},
+"grp:28663029410017261": {
+"highlights": [
+"Sát biển",
+"Spa"
+],
+"amenities": [
+"kitchen",
+"rooftop_terrace",
+"balcony"
+]
+},
+"grp:28740608938925974": {
+"highlights": [
+"Vị trí trung tâm",
+"Khu yên tĩnh",
+"Thoáng mát",
+"Thoáng đãng"
+],
+"amenities": [
+"kitchen",
+"rooftop_terrace"
+]
+},
+"grp:28701024736217728": {
+"highlights": [
+"Sân thượng",
+"Phòng gym",
+"Thoáng mát"
+],
+"amenities": [
+"kitchen",
+"rooftop_terrace"
+]
+},
+"grp:28700507999602735": {
+"highlights": [
+"Gần biển"
+],
+"amenities": []
+},
+"grp:28674623055524563": {
+"highlights": [
+"Phòng gym"
+],
+"amenities": [
+"elevator",
+"balcony",
+"rooftop_terrace",
+"cleaning"
+]
+},
+"grp:28670629709257231": {
+"highlights": [
+"Phòng gym"
+],
+"amenities": [
+"washing_machine",
+"balcony",
+"elevator",
+"rooftop_terrace",
+"cleaning"
+]
+},
+"grp:28664617756525093": {
+"highlights": [
+"Phòng gym",
+"View biển",
+"Hồ bơi"
+],
+"amenities": [
+"pool",
+"parking",
+"cleaning",
+"wifi"
+]
+},
+"grp:28649849044668631": {
+"highlights": [
+"Phòng gym"
+],
+"amenities": [
+"elevator",
+"washing_machine",
+"balcony",
+"rooftop_terrace"
+]
+},
+"grp:28639101945743341": {
+"highlights": [
+"Phòng gym",
+"View thành phố",
+"Hồ bơi"
+],
+"amenities": [
+"cleaning",
+"wifi",
+"pool",
+"parking"
+]
+},
+"grp:28619587007694835": {
+"highlights": [
+"Thoáng mát"
+],
+"amenities": [
+"garden"
+]
+},
+"grp:28564993913154145": {
+"highlights": [
+"Gần chợ",
+"Gần công viên",
+"Phòng gym",
+"Thoáng mát"
+],
+"amenities": [
+"balcony",
+"washing_machine"
+]
+},
+"grp:28564298043223732": {
+"highlights": [
+"View biển",
+"Thoáng đãng",
+"Nhiều ánh sáng tự nhiên",
+"Hồ bơi vô cực",
+"Phòng gym"
+],
+"amenities": [
+"pool"
+]
+},
+"grp:28561333163520220": {
+"highlights": [
+"Phòng gym"
+],
+"amenities": [
+"balcony"
+]
+},
+"grp:28713710988282436": {
+"highlights": [
+"Nhiều ánh sáng tự nhiên",
+"Hồ bơi",
+"Khu BBQ"
+],
+"amenities": [
+"security",
+"garden",
+"kitchen",
+"pool",
+"bbq"
+]
+},
+"grp:28719572894362912": {
+"highlights": [
+"Hồ bơi",
+"Gần biển",
+"Thoáng đãng",
+"Nhiều cây xanh",
+"Khu BBQ",
+"Spa",
+"Khu yên tĩnh"
+],
+"amenities": [
+"garden",
+"pool",
+"bbq"
+]
+},
+"grp:28715373388116196": {
+"highlights": [
+"Nhiều ánh sáng tự nhiên"
+],
+"amenities": [
+"cleaning",
+"kitchen",
+"ac",
+"wifi"
+]
+},
+"grp:28677957141857821": {
+"highlights": [
+"Khu yên tĩnh",
+"Phòng gym"
+],
+"amenities": []
+},
+"grp:28548362584817278": {
+"highlights": [
+"Nhiều ánh sáng tự nhiên",
+"Gần biển"
+],
+"amenities": []
+},
+"grp:28746946608292207": {
+"highlights": [
+"Có thang máy"
+],
+"amenities": [
+"elevator"
+]
+},
+"grp:28768819866104881": {
+"highlights": [
+"Hồ bơi",
+"Nhiều ánh sáng tự nhiên",
+"Sân tennis",
+"Vị trí trung tâm"
+],
+"amenities": [
+"pool",
+"kitchen",
+"garden"
+]
+},
+"grp:28654680967518772": {
+"highlights": [
+"Spa"
+],
+"amenities": [
+"kitchen",
+"parking",
+"spa_sauna"
+]
+},
+"grp:28638359932484209": {
+"highlights": [
+"Hồ bơi"
+],
+"amenities": [
+"pool"
+]
+},
+"grp:28628005843519618": {
+"highlights": [
+"Vị trí trung tâm",
+"Hồ bơi vô cực"
+],
+"amenities": [
+"pool",
+"wifi"
+]
+},
+"grp:28566811786305691": {
+"highlights": [
+"Vị trí trung tâm"
+],
+"amenities": []
+},
+"grp:28513745748278962": {
+"highlights": [
+"Phòng gym"
+],
+"amenities": [
+"pool",
+"gym"
+]
+},
+"grp:28754774847509383": {
+"highlights": [
+"Phòng gym"
+],
+"amenities": [
+"pool",
+"gym",
+"washing_machine",
+"elevator"
+]
+},
+"grp:28776312038688997": {
+"highlights": [
+"Khu BBQ"
+],
+"amenities": [
+"rooftop_terrace",
+"bbq",
+"ac"
+]
+},
+"grp:28747288001591401": {
+"highlights": [
+"Mới 100%",
+"Phòng gym",
+"Sân thượng",
+"Khu BBQ"
+],
+"amenities": [
+"balcony",
+"rooftop_terrace",
+"bbq"
+]
+}
+}
+}

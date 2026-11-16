@@ -230,7 +230,7 @@ def quality_rows(parsed, photo_count=0):
             elif field == "amenities": reason = "Chỉ tiện ích trong danh sách được 0,5 điểm (tối đa 10 tiện ích)"
             elif field == "highlights":
                 if not reason:
-                    reason = "Mỗi điểm nổi bật khác nhau được 0,5 điểm (tối đa 6 điểm)"
+                    reason = "Mỗi điểm nổi bật khác nhau được 0,5 điểm (tối đa 6 điểm nổi bật)"
             elif field == "description": reason = "Viết mô tả trên 50 ký tự"
             else: reason = "Bổ sung thông tin này"
         rows.append({"field": field, "label": label, "earned": earned,
