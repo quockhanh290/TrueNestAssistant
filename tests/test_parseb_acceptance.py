@@ -264,7 +264,10 @@ def test_b3_rule_labels_first_no_duplicate_and_cap_six(fake_ai):
     items += [{"vi": "Điểm riêng " + "ABCDE"[i], "quote": q} for i, q in enumerate(lines)]
     fake_ai(text, items)
     hls = list(_read(text).get("highlights") or [])
-    assert hls[:len(rule_only)] == rule_only, "nhãn bảng (có bản dịch sẵn) đứng trước"
+    # PARSEB R5 (16/11): nhãn bảng vẫn đứng trước, trừ nhãn CHUNG CHUNG ("Vị trí trung tâm"...) nhường chỗ
+    # cho mục AI cụ thể khi đầy trần (đo: 26/265 mục AI đúng bị cắt, khôi phục 20)
+    specific = [x for x in rule_only if listing_rules._hl_key(listing_rules._hl_fold(x)) not in listing_rules._HL_GENERIC_RULE]
+    assert all(x in hls for x in specific), ("nhãn bảng cụ thể (có bản dịch sẵn) vẫn còn", specific, hls)
     assert [_fold(x) for x in hls].count("gan bien") == 1, hls
     assert len(hls) == MAX_ITEMS, ("trần 6 mục, đủ ứng viên thì lấp đủ", hls)
     _check_shape(hls)
@@ -510,3 +513,20 @@ def test_r2_fixture_texts_have_no_phone_runs():
 def test_r3_score_weight_unchanged_three_points_six_items():
     from core import schema
     assert schema.COMMON_SCHEMA["highlights"][2] == 3 and schema.HIGHLIGHT_POINT_PER_ITEM == 0.5
+
+
+def test_r5_same_idea_written_twice_collapses_and_generic_rule_label_yields():
+    f = listing_rules.highlight_same_idea
+    assert f("Khu yên tĩnh", "Khu vực yên tĩnh") and f("Gần biển", "Gần biển Mỹ Khê")
+    assert f("Mới 100%", "Nhà mới 100%") and f("Giá thương lượng", "Giá có thương lượng")
+    assert not f("Mới 100%", "Nội thất mới 100%") and not f("View biển", "Gần biển")
+    assert not f("Vào ở ngay", "Nhận khách nước ngoài") and not f("Thoáng mát", "Ban công thoáng mát")
+    text = "Khu vực yên tĩnh. Nhận khách nước ngoài. Vào ở ngay. Giá thương lượng. Kiệt ô tô. Có phòng thờ. Sân vườn."
+    rule = ["Khu yên tĩnh", "Vị trí trung tâm", "Thoáng mát", "Gần chợ", "Gần biển"]
+    items = [{"vi": "Khu vực yên tĩnh", "quote": "Khu vực yên tĩnh"},
+             {"vi": "Nhận khách nước ngoài", "quote": "Nhận khách nước ngoài"},
+             {"vi": "Vào ở ngay", "quote": "Vào ở ngay"},
+             {"vi": "Giá thương lượng", "quote": "Giá thương lượng"}]
+    out = listing_rules.merge_ai_highlights(rule, items, text)
+    assert len(out) == MAX_ITEMS and [_fold(x) for x in out].count("khu yen tinh") == 1, out
+    assert {"Nhận khách nước ngoài", "Vào ở ngay", "Giá thương lượng"} <= set(out), out
