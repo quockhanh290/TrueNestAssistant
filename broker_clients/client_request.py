@@ -602,6 +602,20 @@ def _beach_requested(t):
 _AREA_CHOICE_JOIN = re.compile(r"\s*(?:hoac|hay|or|and|va|/|,|&|\+)\s*$")
 
 
+AREA_RADIUS_M = 5000
+
+
+def _wards_within_radius(ward, radius_m=AREA_RADIUS_M):
+    """Names of every ward whose centre is within ``radius_m`` of ``ward``'s centre (itself first)."""
+    if not ward: return []
+    from geo import map_geo
+    units = [u for u in map_geo.load_catalog().get("admin_units", []) if u.get("type") == "ward" and map_geo._point(u)]
+    centre = next((map_geo._point(u) for u in units if _norm(u.get("name")) == _norm(ward)), None)
+    if centre is None: return []
+    near = sorted((map_geo._distance(centre, map_geo._point(u)), u["name"]) for u in units)
+    return [name for dist, name in near if dist <= radius_m]
+
+
 def read_area_choices(text):
     """V6 (Khanh 17/11): "Son Tra hoac Hai Chau" -> every named district/ward, in text order.
 
@@ -614,18 +628,23 @@ def read_area_choices(text):
         before = t[max(0, start - 45):start]
         excluded = (re.search(AREA_NEGATION + r"(?:\s+" + AREA_FILLER + r"){0,4}\s*$", before)
                     or any(a <= start < b for a, b in exclusion_spans))
-        if excluded or kind != "area":
+        if excluded or kind not in ("area", "landmark"):
             chain, last_end = [], None
             continue
         label = area.get("ward") or area.get("district")
         if not label: continue
+        if kind == "landmark":
+            # Khanh 17/11: a place that is not a district/ward in its own right (An Thuong...) means
+            # "around there": its ward plus every ward whose centre is within AREA_RADIUS_M of it.
+            label = tuple(_wards_within_radius(area.get("ward")) or [label])
         if chain and last_end is not None and _AREA_CHOICE_JOIN.match(t[last_end:start]) is None:
             chain = []
         chain.append(label); last_end = end
-        if len(set(chain)) >= 2 and len(chain) > len(best): best = list(chain)
+        if len(chain) >= 2 and len(chain) > len(best) and len(set(chain)) >= 2: best = list(chain)
     out = []
     for x in best:
-        if x not in out: out.append(x)
+        for y in (x if isinstance(x, tuple) else (x,)):
+            if y not in out: out.append(y)
     return out if len(out) >= 2 else []
 
 
