@@ -41,8 +41,11 @@ def test_g1_the_broker_pick_screen_is_untouched():
     mine = pick_block(now).replace(title_new, title_old, 1) if title_old in base else pick_block(now)
     # LANGMIX 16/11: the pick screen is for brokers, so its words are Vietnamese whatever the renter's language; those two
     # values are the only other pieces allowed to differ from main (which follows the Telegram language).
-    mine = mine.replace("language = 'vi'", "language = PF.userLanguage() || 'en'", 1)
-    mine = mine.replace("API.renterScheduleTexts('vi')", "API.renterScheduleTexts()", 1)
+    # Once LANGMIX is in the base (merge-base is main itself) there is nothing left to swap back.
+    if "language = PF.userLanguage() || 'en'" in base:
+        mine = mine.replace("language = 'vi'", "language = PF.userLanguage() || 'en'", 1)
+    if "language = PF.userLanguage() || 'en'" in base:
+        mine = mine.replace("API.renterScheduleTexts('vi')", "API.renterScheduleTexts()", 1)
     assert mine == base
 
 

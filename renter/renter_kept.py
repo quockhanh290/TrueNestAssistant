@@ -99,9 +99,9 @@ def answer(tg_id, request_id, choice, now=None, path=None, first_only=False):
         if not row:
             return {"error": "not_found"}, 404
         if row["status"] not in ENDED:
-            return {"error": "request_open", "reason": "Nhu cầu còn mở"}, 409
+            return {"error": "request_open", "reason": "request_open"}, 409
         if choice not in CHOICES:
-            return {"error": "bad_field", "reason": "Lựa chọn phải là giữ hoặc không giữ"}, 400
+            return {"error": "bad_field", "reason": "bad_choice"}, 400
         if first_only and row["keep_choice"] is not None:
             return {"choice": row["keep_choice"], "changed": False}, 200
         conn.execute("UPDATE renter_requests SET keep_choice=? WHERE id=?", (choice, request_id))

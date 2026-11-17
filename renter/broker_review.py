@@ -122,10 +122,10 @@ def record_stars(tg_id, request_id, viewing_id, stars, source, now=None, tags=()
     renter.migrate(path)
     now = _stamp(_now() if now is None else now)
     if stars is not None and (type(stars) is not int or not 1 <= stars <= 5):
-        return {"error": "bad_field", "reason": "Số sao phải từ 1 đến 5"}, 400
+        return {"error": "bad_field", "reason": "stars_out_of_range"}, 400
     chips = _check_tags(tags)
     if chips is None or source not in SOURCES:
-        return {"error": "bad_field", "reason": "Giá trị đánh giá không hợp lệ"}, 400
+        return {"error": "bad_field", "reason": "bad_review"}, 400
     if stars is None:
         chips = []
     with closing(connect(path)) as conn:

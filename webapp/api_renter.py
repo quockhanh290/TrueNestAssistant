@@ -64,13 +64,13 @@ def get_offers(tg_id, request_id, now=None, photo_token=None, area=None, price_m
     try:
         if price_max not in (None, ""):
             if isinstance(price_max, bool) or not str(price_max).isdigit() or int(price_max) <= 0:
-                raise ValueError("Giá tối đa phải là số nguyên dương")
+                raise ValueError("bad_price_max")
             price_max = int(price_max)
         else:
             price_max = None
         result = renter_offers.offers_page(row, now, photo_token, area=area or None, price_max=price_max)
     except (TypeError, ValueError) as exc:
-        return {"error": "bad_filter", "reason": str(exc) or "Bộ lọc không hợp lệ"}, 400
+        return {"error": "bad_filter", "reason": str(exc) or "bad_filter"}, 400
     renter_hub.mark_seen(request_id, "offers", now)
     return result, 200
 
@@ -97,14 +97,14 @@ def get_history(tg_id, request_id, now=None):
 
 def post_skip(tg_id, request_id, body, now=None):
     if not isinstance(body, dict) or not isinstance(body.get("key"), str) or not body["key"]:
-        return {"error": "bad_field", "reason": "Dữ liệu không hợp lệ"}, 400
+        return {"error": "bad_field", "reason": "invalid"}, 400
     row = renter_rules.owned_request(tg_id, request_id)
     return renter_offers.skip_home(row, body["key"], _now() if now is None else now) if row else ({"error": "not_found"}, 404)
 
 
 def post_unskip(tg_id, request_id, body, now=None):
     if not isinstance(body, dict) or not isinstance(body.get("key"), str) or not body["key"]:
-        return {"error": "bad_field", "reason": "Dữ liệu không hợp lệ"}, 400
+        return {"error": "bad_field", "reason": "invalid"}, 400
     row = renter_rules.owned_request(tg_id, request_id)
     return renter_offers.unskip_home(row, body["key"], _now() if now is None else now) if row else ({"error": "not_found"}, 404)
 
@@ -146,7 +146,7 @@ def post_stock_ask(tg_id, request_id, body, now=None):
     if not row:
         return {"error": "not_found"}, 404
     if not isinstance(body, dict):
-        return {"error": "bad_field", "reason": "Dữ liệu không hợp lệ"}, 400
+        return {"error": "bad_field", "reason": "invalid"}, 400
     return renter_stock.ask(row, body.get("keys"), now)
 
 
@@ -179,7 +179,7 @@ def get_kept(tg_id, request_id, now=None):
 
 def post_kept(tg_id, request_id, body, now=None):
     if not isinstance(body, dict):
-        return {"error": "bad_field", "reason": "Dữ liệu không hợp lệ"}, 400
+        return {"error": "bad_field", "reason": "invalid"}, 400
     return renter_kept.answer(tg_id, request_id, body.get("choice"), _now() if now is None else now)
 
 
@@ -190,10 +190,10 @@ def get_debrief(tg_id, request_id, now=None):
 
 def post_debrief(tg_id, request_id, body, now=None):
     if not isinstance(body, dict):
-        return {"error": "bad_field", "reason": "Dữ liệu phản hồi không hợp lệ"}, 400
+        return {"error": "bad_field", "reason": "bad_answers"}, 400
     finish = body.get("finish", False)
     if type(finish) is not bool:
-        return {"error": "bad_field", "reason": "Giá trị hoàn tất không hợp lệ"}, 400
+        return {"error": "bad_field", "reason": "bad_done"}, 400
     return renter_debrief.record(
         tg_id, request_id, body.get("home"), body.get("verdict"),
         tags=body.get("tags", ()), reason=body.get("reason"), note=body.get("note"),
@@ -203,14 +203,14 @@ def post_debrief(tg_id, request_id, body, now=None):
 def post_debrief_clear_note(tg_id, request_id, body, now=None):
     """B3: POST /api/renter/debrief/{request}/clear-note {"home"}: delete the saved note of one home."""
     if not isinstance(body, dict):
-        return {"error": "bad_field", "reason": "Dữ liệu không hợp lệ"}, 400
+        return {"error": "bad_field", "reason": "invalid"}, 400
     return renter_debrief.clear_note(tg_id, request_id, body.get("home"), now=_now() if now is None else now)
 
 
 def post_review(tg_id, request_id, body, now=None):
     """B8: POST /api/renter/review/{request} {"viewing", "stars": 1..5 | null, "tags": [codes]}. Free text is ignored."""
     if not isinstance(body, dict):
-        return {"error": "bad_field", "reason": "Dữ liệu đánh giá không hợp lệ"}, 400
+        return {"error": "bad_field", "reason": "bad_review"}, 400
     return broker_review.record_stars(
         tg_id, request_id, body.get("viewing"), body.get("stars"), "web", _now() if now is None else now,
         tags=body.get("tags", ()))

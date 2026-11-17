@@ -85,3 +85,61 @@ def test_no_screen_mixes_in_another_language(app, rw, phone, lang):
         problems += ["%s: %s" % (template, item) for item in mixed(lang, text)]
     assert not empty, "control: these screens showed (almost) nothing: " + str(empty)
     assert not problems, "\n".join(problems)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# ERR400LANG (Khanh 16/11): the renter APIs answer 400/409 with codes, never a fixed Vietnamese sentence. The renter screens
+# draw their own wording in the app language; a Vietnamese sentence in `reason` / `error_vi` would leak to non-Vietnamese viewers.
+
+import ast
+import pathlib as _pl
+import re as _re
+
+_VI_LETTERS = _re.compile("[àáạảãâấầậẩẫăắằặẳẵèéẹẻẽêếềệểễìíịỉĩòóọỏõôốồộổỗơớờợởỡùúụủũưứừựửữỳýỵỷỹđĐ]", _re.I)
+_RENTER_API_FILES = ("webapp/api_renter.py", "renter/renter_offers.py", "renter/renter_kept.py", "renter/renter_debrief.py",
+                     "renter/broker_review.py", "renter/renter_schedule.py", "renter/renter_stock.py", "renter/renter_hub.py")
+_CODE_KEYS = {"reason", "error", "error_vi", "message", "msg", "detail"}
+_ROOT = _pl.Path(__file__).resolve().parents[3]
+
+
+def _vietnamese_codes(source):
+    """Every {"reason"/"error"/...: "<Vietnamese text>"} entry and every raise ValueError("<Vietnamese text>") in a module."""
+    found = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Dict):
+            for key, value in zip(node.keys, node.values):
+                if (isinstance(key, ast.Constant) and key.value in _CODE_KEYS and isinstance(value, ast.Constant)
+                        and isinstance(value.value, str) and _VI_LETTERS.search(value.value)):
+                    found.append((key.value, value.value))
+        elif isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call) and getattr(node.exc.func, "id", "") == "ValueError":
+            for arg in node.exc.args:
+                if isinstance(arg, ast.Constant) and isinstance(arg.value, str) and _VI_LETTERS.search(arg.value):
+                    found.append(("ValueError", arg.value))
+    return found
+
+
+def test_renter_api_answers_carry_codes_not_vietnamese_sentences():
+    bad = []
+    for rel in _RENTER_API_FILES:
+        path = _ROOT / rel
+        if path.exists():
+            bad += [(rel,) + item for item in _vietnamese_codes(path.read_text(encoding="utf-8"))]
+    assert not bad, "fixed Vietnamese in a renter API answer: %s" % bad
+
+
+def test_the_scanner_sees_a_vietnamese_reason_and_a_vietnamese_value_error():
+    src = 'def f():\n    raise ValueError("Khu vực không hợp lệ")\n    return {"error": "bad_field", "reason": "Dữ liệu không hợp lệ"}, 400\n'
+    assert _vietnamese_codes(src) == [("ValueError", "Khu vực không hợp lệ"), ("reason", "Dữ liệu không hợp lệ")] or \
+        sorted(_vietnamese_codes(src)) == sorted([("ValueError", "Khu vực không hợp lệ"), ("reason", "Dữ liệu không hợp lệ")])
+    assert _vietnamese_codes('x = {"reason": "bad_area"}') == []
+
+
+def test_a_bad_offers_filter_answers_with_a_code_not_a_sentence(app, rw):
+    from webapp import api_renter
+    rid, _, _ = rw.one_home_request(L, lang="en")
+    seen = []
+    for kwargs in ({"price_max": "abc"}, {"price_max": "-5"}, {"area": "no-such-area"}):
+        body, status = api_renter.get_offers(9100001, rid, **kwargs)
+        seen.append((status, body.get("reason")))
+        assert status == 400 and not _VI_LETTERS.search(str(body)), (kwargs, body)
+    assert seen == [(400, "bad_price_max"), (400, "bad_price_max"), (400, "bad_area")], seen
