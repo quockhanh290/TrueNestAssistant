@@ -89,7 +89,7 @@ def V1(sim):
         c.hard(final["text"].startswith("Đã đặt lịch xem 1 căn ✓") and "Thứ 3, 27/10 lúc 10:00" in final["text"],
                f"tin cuối: {final['text']!r}")
         fb = {b.text: (b.callback_data or "") for r in (getattr(final.get("markup"), "inline_keyboard", None) or []) for b in r}
-        c.hard("❌ Huỷ lịch" in fb and "🕙 Đổi giờ" in fb, f"thiếu nút Huỷ lịch / Đổi giờ sau khi lưu: {fb}")
+        c.hard("❌ Hủy lịch" in fb and "🕙 Đổi giờ" in fb, f"thiếu nút Huỷ lịch / Đổi giờ sau khi lưu: {fb}")
         after = e.snap()
         vw = e.added(before, after, "viewings")
         v = vw[0] if len(vw) == 1 else {}
@@ -266,7 +266,7 @@ def V5(sim):
             # feat_remind_viewings._feedback_text, so the broker cannot tell which client.
             c.missing("SIM-KHACH-V5" in m["text"], f"tin hỏi kết quả không nêu tên khách (4653277 đổi tên khách thành 'khách'): {m['text']!r}")
             lb = labels(m)
-            c.hard({"✅ Đã xem", "🚫 Khách không đến", "❌ Huỷ lịch", "Tắt loại này"} <= set(lb), f"nút feedback: {lb}")
+            c.hard({"✅ Đã xem", "🚫 Khách không đến", "❌ Hủy lịch", "Tắt loại này"} <= set(lb), f"nút feedback: {lb}")
             taps0 = len(sim.bot.taps)
             btn = next(b for row in m["markup"].inline_keyboard for b in row if (b.callback_data or "").startswith("vw:liked:"))
             sim.bot.tap(uid, btn.callback_data)

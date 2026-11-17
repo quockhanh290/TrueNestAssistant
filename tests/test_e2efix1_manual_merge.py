@@ -181,7 +181,7 @@ def test_cancelled_s2c_snippet_applied_to_real_handler():
             uid, client_id, "pending_viewing")
         if status_result.get("kind") == "client_cancelled":
             await q.edit_message_text(
-                "Khách này đã huỷ.",
+                "Khách này đã hủy.",
                 reply_markup=InlineKeyboardMarkup([[
                     InlineKeyboardButton(
                         "Mở lại khách",
@@ -213,7 +213,7 @@ def test_cancelled_s2c_snippet_applied_to_real_handler():
     # _manual_merge_e2efix1.md / feat_sendclient.py:639-653: exact refusal.
     assert db.get_client(client)["status"] == "cancelled"
     # feat_sendclient.py: a cancelled client is refused with a visible warning.
-    assert "huỷ" in messages[0][0].lower()
+    assert "hủy" in messages[0][0].lower()
     button = messages[0][1]["reply_markup"].inline_keyboard[0][0]
     # feat_sendclient.py: the cancelled card exposes the reopen action.
     assert "mở lại" in button.text.lower()

@@ -563,7 +563,7 @@ def _summary_from_criteria(criteria):
         parts.append(f"{int(criteria['budget_min']) // 1_000_000}tr-"
                      f"{int(criteria['budget_max']) // 1_000_000}tr")
     elif criteria.get("budget_max") is not None:
-        parts.append(f"dưới {int(criteria['budget_max']) // 1_000_000}tr")
+        parts.append(("khoảng " if criteria.get("budget_approx") else "dưới ") + f"{int(criteria['budget_max']) // 1_000_000}tr")
     if criteria.get("property_type"):
         parts.append(str(criteria["property_type"]))
     return " · ".join(parts)

@@ -296,7 +296,7 @@ def C7(sim):
     _open_more(sim, uid, cid)
     sim.bot.tap(uid, f"client:delete:{cid}")
     asked = sim.bot.outbox[-1]
-    check("Xóa khách" in asked["text"] and "Đã huỷ" in asked["text"], "C7 hỏi lại khi huỷ", asked["text"][:200])
+    check("Xóa khách" in asked["text"] and "Đã hủy" in asked["text"], "C7 hỏi lại khi huỷ", asked["text"][:200])
     expect_button(sim, "✅ Xóa luôn", "C7 nút xác nhận", start["messages"])
     check(db.get_client(cid, broker_id=uid).get("status") == "new", "C7 chưa huỷ khi chưa xác nhận", repr(db.get_client(cid, broker_id=uid)))
     sim.bot.tap(uid, f"client:delconfirm:{cid}")

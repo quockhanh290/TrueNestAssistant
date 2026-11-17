@@ -260,7 +260,7 @@ def test_red_delete_bot_uses_cancel_rule_and_keeps_row(monkeypatch):
     assert calls, "delete confirmation must use the cancellation rule"
     assert db.get_client(cid)["status"] == "cancelled"
     # client_rules.cancel_client: a successful cancel is acknowledged to the broker.
-    assert "huỷ" in outbox[-1]["text"].lower()
+    assert "hủy" in outbox[-1]["text"].lower()
 
 
 # ---------------------------------------------------------------- RC1 PART B (web)
@@ -441,7 +441,7 @@ def test_red_web_cancel_keeps_row_and_is_idempotent():
     assert (body["cancelled"], body["changed"]) == (True, True)
     assert db.get_client(cid) is not None
     assert db.get_client(cid)["status"] == "cancelled"
-    assert body["client"]["status_vi"] == "Đã huỷ"
+    assert body["client"]["status_vi"] == "Đã hủy"
     status, body = web_call("POST", f"/api/client/{cid}/cancel", {}, uid)
     assert (status, body["changed"]) == (200, False)
     status, body = web_call("POST", f"/api/client/{cid}/cancel", {}, other)
@@ -457,7 +457,7 @@ def test_rc2_status_picker_excludes_cancel_and_status_write_refuses_it():
     web_cid = db.create_client(web_uid, name="Lan")
 
     outbox = _callback(bot_uid, f"client:status:{bot_cid}")
-    assert "Đã huỷ" not in _button_labels(outbox)
+    assert "Đã hủy" not in _button_labels(outbox)
     status, body = web_call("GET", f"/api/client/{web_cid}", None, web_uid)
     assert status == 200 and "cancelled" not in [s["status"] for s in body["statuses"]]
 

@@ -142,7 +142,7 @@ def test_send_listing_options_carries_match_metadata(world):
     _path, lids, cid = world
     client = db.get_client(cid)
     client["pets"] = "có mèo"
-    db.update_client(cid, broker_id=801, pets="có mèo", budget_approx=True)
+    db.update_client(cid, broker_id=801, pets="có mèo")
     row = db.get_listing(lids[0])
     parsed = dict(row["parsed"])
     parsed["pet_policy"] = "not_allowed"

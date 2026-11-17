@@ -89,7 +89,7 @@ def _summary(fields):
     if minimum is not None and maximum is not None:
         labels.append(f"{format_vnd(minimum)}-{format_vnd(maximum)}")
     elif maximum is not None:
-        labels.append(f"dưới {format_vnd(maximum)}")
+        labels.append(("khoảng " if fields.get("budget_approx") else "dưới ") + format_vnd(maximum))
     if fields.get("property_type"):
         labels.append(str(fields["property_type"]))
     return " · ".join(labels)

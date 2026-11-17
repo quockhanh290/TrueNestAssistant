@@ -899,7 +899,7 @@ async def cmd_cancel_addphoto(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
             "Hiện không có bước nào đang chờ để hủy ạ.",
             reply_markup=menu_button_keyboard())
-    # V8: bước dở đã huỷ như cũ; tin đang giữ thì hỏi riêng (không tự xoá hàng loạt).
+    # V8: bước dở đã hủy như cũ; tin đang giữ thì hỏi riêng (không tự xoá hàng loạt).
     await feat_intake.offer_cancel_all_held(
         ctx, uid, update.effective_chat.id)
 

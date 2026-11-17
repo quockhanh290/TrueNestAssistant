@@ -139,7 +139,7 @@ class DealEditBotTests(unittest.IsolatedAsyncioTestCase):
         await self.text(self.A, "3tr")
         self.assertEqual(db.get_deal(deal, path=self.path)["commission_vnd"], 2_000_000)
         self.assertEqual(db.audit_for_admin(0, path=self.path), [])
-        await self.tap_button(self.A, "❌ Huỷ")
+        await self.tap_button(self.A, "❌ Hủy")
         self.assertEqual(db.audit_for_admin(0, path=self.path), [])
 
     async def test_editing_deal_is_cleared_by_shared_reset_helper(self):

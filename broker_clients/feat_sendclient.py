@@ -823,7 +823,7 @@ async def s2c_chose(update, ctx):
                                                     "pending_viewing")
     if status_result.get("kind") == "client_cancelled":
         await q.edit_message_text(
-            "Khách này đã huỷ.",
+            "Khách này đã hủy.",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton(
                     "Mở lại khách",
