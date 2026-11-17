@@ -95,7 +95,7 @@
 .offer-home__pos--below { color:var(--c-good); }.offer-home__pos--above { color:var(--c-warn); }
 .offer-detail__pos { display:block; color:var(--c-text-3); font:var(--t-body); overflow-wrap:anywhere; }
 .offers-toolbar { display:flex; gap:var(--s-2); margin:var(--s-2) 0; }
-.offers-toolbar button,.offers-card-action,.offers-skipped-row,.offers-skipped-home button,.offers-filter-sheet button { min-height:var(--tap); border:0; border-radius:var(--r-field); background:var(--c-field); color:var(--c-text); font:var(--t-chip); }
+.offers-toolbar button,.offers-card-action,.offers-skipped-row,.offers-skipped-home button { min-height:var(--tap); border:0; border-radius:var(--r-field); background:var(--c-field); color:var(--c-text); font:var(--t-chip); }
 .offers-toolbar button { padding:0 var(--s-3); border:1px solid var(--c-chip-border); border-radius:var(--r-pill); background:var(--c-chip-bg); }
 .offer-home { padding-right:var(--s-3); }
 .offer-home__actions { display:grid; grid-template-columns:1fr 1fr; gap:var(--s-2); padding:var(--s-2) 0 var(--s-3) 60px; }
@@ -110,15 +110,6 @@
 .offers-skipped-home button { padding:0 var(--s-3); }
 .offers-undo { position:sticky; bottom:calc(var(--safe-bottom) + var(--s-2)); display:flex; justify-content:space-between; align-items:center; gap:var(--s-2); margin-top:var(--s-3); padding:var(--s-2) var(--s-3); border:1px solid var(--c-border); border-radius:var(--r-card); background:var(--c-surface); }
 .offers-undo button { min-height:var(--tap); border:0; background:transparent; color:var(--c-primary); font:var(--t-chip); }
-.offers-filter-sheet { position:fixed; z-index:30; left:0; right:0; bottom:0; width:min(100%,var(--app-max)); max-height:80vh; overflow:auto; box-sizing:border-box; margin:auto; padding:var(--s-4) var(--gutter) calc(var(--safe-bottom) + var(--s-4)); border:1px solid var(--c-border); border-radius:var(--r-card) var(--r-card) 0 0; background:var(--c-surface); }
-.offers-filter-sheet[hidden] { display:none; }
-.offers-filter-sheet h2,.offers-filter-sheet h3 { margin:0 0 var(--s-3); }
-.offers-filter-areas { display:flex; flex-wrap:wrap; gap:var(--s-2); margin-bottom:var(--s-4); }
-.offers-filter-areas button { padding:0 var(--s-3); }
-.offers-filter-areas button[aria-pressed="true"] { background:var(--c-primary); color:var(--c-on-primary); }
-.offers-filter-sheet label { display:grid; gap:var(--s-2); }
-.offers-filter-sheet input { min-height:var(--tap); box-sizing:border-box; border:1px solid var(--c-border); border-radius:var(--r-field); padding:0 var(--s-3); background:var(--c-field); color:var(--c-text); font:var(--t-body); }
-.offers-filter-actions { display:grid; grid-template-columns:1fr 1fr; gap:var(--s-2); margin-top:var(--s-4); }
 /* POL1 */
 .offers-save-error [data-save-error-text] { flex:1; min-width:0; text-wrap:balance; }
 /* RENTERUI6 15/11: Offers + Compare brought to mock B (UI/mock-renter-2026-11-08/b/s7-offers-B.html, c/s8-compare-B.html). Tokens only. */
@@ -149,5 +140,4 @@
 /* Mock B secondary button: surface fill with a primary outline (the router builds the bar, so scope it by the page next to it). */
 .view--has-actionbar:has(.offers-page[data-renter]) .actionbar .actionbar__btn--secondary { background:var(--c-surface); border:1px solid var(--c-primary); color:var(--c-primary); }
 /* The filter sheet sits at the bottom edge: the bar must not cover its buttons while it is open. */
-.view--has-actionbar:has(.offers-filter-sheet:not([hidden])) .actionbar { display:none; }
 .offer-compare__badge { position:absolute; left:10px; top:10px; z-index:1; padding:3px 10px; border-radius:var(--r-pill); background:var(--c-overlay); color:var(--c-text); font:var(--t-badge); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }

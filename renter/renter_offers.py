@@ -341,6 +341,34 @@ def renter_photo_file(payload, now):
     return None, "not_found"
 
 
+def chip_tags(parsed):
+    """CHIPS (16/11): the language-safe tags the quick filter chips of the offers page match on (sea view, pets ok)."""
+    raw = parsed.get("view")
+    views = {str(item).strip().lower() for item in (raw if isinstance(raw, list) else [raw]) if item}
+    amenities = {str(item).strip().lower() for item in parsed.get("amenities") or []}
+    tags = []
+    if "sea" in views or "seaview" in amenities:
+        tags.append("sea")
+    if str(parsed.get("pet_policy") or "").strip().lower() == "allowed":
+        tags.append("pets")
+    return tags
+
+
+def price_chip(homes, lang):
+    """CHIPS: the "under X" chip. X is the median price of the live homes rounded down to a whole million, and the chip
+    keeps the homes priced strictly below it (about the cheaper half); no chip when that would keep none or all."""
+    prices = sorted(home["price_vnd"] for home in homes if not home["gone"] and not home.get("skipped") and home["price_vnd"] is not None)
+    if len(prices) < 2:
+        return None
+    middle = len(prices) // 2
+    median = prices[middle] if len(prices) % 2 else (prices[middle - 1] + prices[middle]) / 2
+    limit = int(median // 1_000_000) * 1_000_000
+    kept = sum(1 for price in prices if price < limit)
+    if not 0 < kept < len(prices):
+        return None
+    return {"max_vnd": limit, "text": renter_text.money(limit / 1_000_000, lang, short=True)}
+
+
 def _public_home(listing, request_fields, request_id, broker_key, lang, today, gone,
                  renter_id=None, photo_token=None, now=None):
     parsed = schema.normalize_parsed(listing.get("parsed") or {})
@@ -381,6 +409,7 @@ def _public_home(listing, request_fields, request_id, broker_key, lang, today, g
         "furnishing_text": _known_label("furnishing", parsed.get("furnishing"), lang) or "—",
         "pet_text": _known_label("pet_policy", parsed.get("pet_policy"), lang) or "—",
         "amenity_chips": _amenity_labels(parsed, lang)[:3],
+        "tags": [] if gone else chip_tags(parsed),
         "available_text": _availability_text(listing, lang, today),
         "gone": gone,
         "status_text": renter_text.get("offer_gone_label", lang) if gone else "",
@@ -670,7 +699,7 @@ def offers_page(row, now, photo_token=None, area=None, price_max=None):
                     "contacted": sum(1 for broker in public_brokers if broker["contacted"])},
         "brokers": public_brokers,
         "homes": shown_homes,
-        "filters": {"areas": list(area_counts.values()), "price_max": price_max},
+        "filters": {"areas": list(area_counts.values()), "price_max": price_max, "price_chip": price_chip(homes, lang)},
         "best": {"price": _best([home for home in shown_homes if not home["gone"] and not home["skipped"]], "price_vnd"),
                  "fit": _best([home for home in shown_homes if not home["gone"] and not home["skipped"]], "fit", True),
                  "area": _best([home for home in shown_homes if not home["gone"] and not home["skipped"]], "area_m2", True)},
