@@ -1433,6 +1433,53 @@ def amenity_keyword_hit(keyword, amenities):
 _HL_NEG_AFTER = re.compile(r"^\s*(?:is |are |was |were )?(?:not|no|non|khong|chua|ko)(?![a-z0-9])")
 
 
+# PARSEB R5 (Khanh 16/11): the cap of six was filled by generic rule labels and by the same idea written twice,
+# so valid, specific AI items were cut (26 of 265 on the holdout) and 12.8% of items repeated an idea.
+_HL_IDEA_STOP = frozenset("khu vuc vi tri nha toa can ho gan sat cach ngay ke ben rat chi di bo phut va voi co cua tai "
+                          "o trong rat the very near close to of in at and with".split())
+_HL_IDEA_GUARD = frozenset("view noi that ban cong phu hop khong ko no not".split())
+# rule labels that say little; the first to give way when a specific AI item needs the room
+_HL_GENERIC_RULE = frozenset(_hl_key(_hl_fold(x)) for x in (
+    "Vị trí trung tâm", "Khu yên tĩnh", "Thoáng mát", "Thoáng đãng", "Gần biển", "Gần chợ", "Gần công viên",
+    "Nhiều ánh sáng tự nhiên", "Giá tốt"))
+
+
+def _hl_idea_tokens(label):
+    return frozenset(t for t in re.findall(r"[a-z0-9]+", _hl_fold(label)) if t not in _HL_IDEA_STOP)
+
+
+def highlight_same_idea(a, b):
+    """True when two labels state one idea: same words, or the shorter is inside the longer ("Gần biển" / "Gần biển
+    Mỹ Khê"). The longer one may not add a kind word (view, furniture, balcony, suitability, negation)."""
+    ta, tb = _hl_idea_tokens(a), _hl_idea_tokens(b)
+    if not ta or not tb:
+        return False
+    short, long_ = (ta, tb) if len(ta) <= len(tb) else (tb, ta)
+    if not short <= long_:
+        return False
+    return not ((long_ - short) & _HL_IDEA_GUARD) and not (
+        (short & _HL_IDEA_GUARD) != (long_ & _HL_IDEA_GUARD))
+
+
+def _integrate_ai_highlight(merged, vi):
+    """Add ``vi`` to ``merged`` (cap six): one idea once (the more informative wording stays), and a generic rule
+    label gives its place to a specific item when the list is full."""
+    for i, old in enumerate(merged):
+        if highlight_same_idea(old, vi):
+            if len(_hl_idea_tokens(vi)) > len(_hl_idea_tokens(old)):
+                merged[i] = vi
+            return
+    if len(merged) >= MACHINE_HIGHLIGHT_CAP:
+        for i in range(len(merged) - 1, -1, -1):
+            if _hl_key(_hl_fold(merged[i])) in _HL_GENERIC_RULE:
+                del merged[i]
+                break
+        else:
+            return
+    merged.append(vi)
+
+
+
 def merge_ai_highlights(rule_highlights, ai_items, text, amenities=None):
     """PARSEB 4: rule labels first, then the AI's free-text items that the post itself proves.
 
@@ -1450,8 +1497,6 @@ def merge_ai_highlights(rule_highlights, ai_items, text, amenities=None):
     folded = _hl_fold(text)
     have = _amenity_code_set(amenities)
     for item in ai_items:
-        if len(merged) >= MACHINE_HIGHLIGHT_CAP:
-            break
         if not isinstance(item, dict):
             continue
         vi, quote = item.get("vi"), item.get("quote")
@@ -1491,8 +1536,8 @@ def merge_ai_highlights(rule_highlights, ai_items, text, amenities=None):
                     for rx in rawdesc._machine_regex(code) for h in rx.finditer(folded, start, end)):
                 continue
         seen.add(key)
-        merged.append(vi)
-    return merged
+        _integrate_ai_highlight(merged, vi)
+    return merged[:MACHINE_HIGHLIGHT_CAP]
 
 
 def dedupe_stored_highlights(dry_run=False):
