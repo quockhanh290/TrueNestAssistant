@@ -603,11 +603,27 @@ _AREA_CHOICE_JOIN = re.compile(r"\s*(?:hoac|hay|or|and|va|/|,|&|\+)\s*$")
 
 
 AREA_RADIUS_M = 5000
+NEAR_AREA_RADIUS_M = 3000    # Khanh 17/11 (h): "gan / near / walking distance ..." a place -> 3 km instead of 5 km
+
+# Words right before a place that mean "close to it" (text is already ASCII-folded and lower-cased).  The place must
+# follow within two filler words, so "gan day" / "gan nhat" (no place after them) never switch the radius.
+_NEAR_BEFORE = re.compile(
+    r"(?<![a-z0-9])(?:gan|near(?:by)?|close\s+to|next\s+to|sat(?:\s+ben)?|canh|can\s+ke|"
+    r"(?:within\s+)?walking\s+distance(?:\s+(?:to|from|of))?|"
+    r"di\s+bo(?:\s+(?:toi|den|ra|ve))?(?:\s+\d+(?:\s*-\s*\d+)?\s*(?:phut|p|min(?:ute)?s?))?(?:\s+(?:toi|den|ra))?|"
+    r"cach)"
+    r"(?:\s+(?:khu(?:\s+vuc)?|bai|the|to|from|vai\s+buoc|\d+\s*(?:m|km|phut)))*\s*$")
 
 
-def _wards_within_radius(ward, radius_m=AREA_RADIUS_M):
+def near_context(before):
+    """True when the text just before a place says it must be CLOSE to it (V6.5 h)."""
+    return bool(_NEAR_BEFORE.search((before or "")[-45:]))
+
+
+def _wards_within_radius(ward, radius_m=None):
     """Names of every ward whose centre is within ``radius_m`` of ``ward``'s centre (itself first)."""
     if not ward: return []
+    radius_m = AREA_RADIUS_M if radius_m is None else radius_m
     from geo import map_geo
     units = [u for u in map_geo.load_catalog().get("admin_units", []) if u.get("type") == "ward" and map_geo._point(u)]
     centre = next((map_geo._point(u) for u in units if _norm(u.get("name")) == _norm(ward)), None)
@@ -667,7 +683,8 @@ def read_area_choices(text):
         if kind == "landmark":
             # Khanh 17/11: a place that is not a district/ward in its own right (An Thuong...) means
             # "around there": its ward plus every ward whose centre is within AREA_RADIUS_M of it.
-            near = [w for _a, _n, k in group if k == "landmark" for w in _wards_within_radius(_a.get("ward"))]
+            radius = NEAR_AREA_RADIUS_M if near_context(before) else AREA_RADIUS_M
+            near = [w for _a, _n, k in group if k == "landmark" for w in _wards_within_radius(_a.get("ward"), radius)]
             label = tuple(dict.fromkeys(near)) or label    # ambiguous place (My Khe): union of every reading
         if chain and last_end is not None and _AREA_CHOICE_JOIN.match(t[last_end:start]) is None:
             chain = []
