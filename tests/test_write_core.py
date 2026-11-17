@@ -957,6 +957,7 @@ class TestOutboxKinds(unittest.IsolatedAsyncioTestCase):
             "propose_submitted": {}, "web_draft_saved": {"broker_id": self.uid, "listing_id": "tg:x"},
             "listing_match": {"broker_id": self.uid, "listing_id": "tg:x"},
             "dup_question_closed": {"broker_id": self.uid, "token": "none", "note": "x"},
+            "cap_question_closed": {"broker_id": self.uid, "messages": [], "note": "x"},
         }
         for kind in kinds:
             self.assertIn(kind, payloads, kind)

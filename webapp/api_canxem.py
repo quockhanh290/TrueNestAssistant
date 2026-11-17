@@ -15,6 +15,7 @@ ACTIONS = {
     "stray": ("cancel", "attach", "new"),
     "dup": ("update", "new"),
     "draft": ("delete", "update", "keep"),
+    "cap": ("capyes", "capno"),
 }
 _STATUS = {"not_found": 404, "gone": 409, "bad_target": 400, "empty_text": 400,
            "not_rental": 400, "photo_cap": 409, "rate_limited": 429, "field_error": 400}
@@ -47,6 +48,8 @@ def act_api(broker_id, kind, raw_id, action, body):
     source = "webapp"
     if action == "cancel":
         result = review_queue.cancel(broker_id, kind, raw_id, source=source)
+    elif action in ("capyes", "capno"):
+        result = review_queue.cap_answer(broker_id, raw_id, action == "capyes", source=source)
     elif action == "merge":
         result = review_queue.merge(broker_id, raw_id, source=source)
     elif action == "text":

@@ -428,10 +428,16 @@ def _cap_labels(row, broker_id):
 
 def _cap_question(row, broker_id):
     """V5c (Khanh 17/11, chữ A): at five kept posts the 6th is parked and the broker is asked."""
-    new, old = _cap_labels(row, broker_id)
-    pn = get_pronoun(broker_id)
-    return (f"{pn.capitalize()} đang có {paste_drafts.PASTE_DRAFT_MAX} bài chờ ảnh rồi nên em chưa giữ "
-            f"thêm được bài này: {new}.\nEm bỏ bài cũ nhất ({old}) để giữ bài mới nhé?")
+    return review_queue.cap_question_text(row, broker_id)  # CANXEM2: one text for the bot and the web
+
+
+def _record_cap_message(row, chat_id, message_id, text):
+    """CANXEM2: remember which bot message carries the question so the web answer can close it."""
+    if row and paste_drafts.is_cap_pending(row):
+        try:
+            paste_drafts.record_cap_message(row["id"], chat_id, message_id, text)
+        except Exception:
+            log.debug("cap message not recorded", exc_info=True)
 
 
 def _cap_markup(row):
@@ -517,7 +523,9 @@ async def _ask_cap(ctx, chat_id, row, uid, *, reply_to_message_id=None):
     kwargs = {"reply_markup": _cap_markup(row)}
     if reply_to_message_id:
         kwargs.update(_quote_kwargs(reply_to_message_id, ctx.bot.send_message))
-    await ctx.bot.send_message(chat_id, _cap_question(row, uid), **kwargs)
+    text = _cap_question(row, uid)
+    sent = await ctx.bot.send_message(chat_id, text, **kwargs)
+    _record_cap_message(row, chat_id, getattr(sent, "message_id", None), text)
 
 
 async def _tell_guided_kept(ctx, chat_id, row, uid):
@@ -552,12 +560,14 @@ async def _deliver_kept_notice(uid, buf, ctx, row, text, *, reply_to_message_id=
             await ctx.bot.edit_message_text(
                 text, chat_id=buf.get("chat_id") or uid,
                 message_id=receipt_message_id, **kwargs)
+            _record_cap_message(row, buf.get("chat_id") or uid, receipt_message_id, text)
             return
         except Exception:
             log.warning("kept-post receipt edit failed", exc_info=True)
     if reply_to_message_id:
         kwargs.update(_quote_kwargs(reply_to_message_id, ctx.bot.send_message))
-    await ctx.bot.send_message(buf.get("chat_id") or uid, text, **kwargs)
+    sent = await ctx.bot.send_message(buf.get("chat_id") or uid, text, **kwargs)
+    _record_cap_message(row, buf.get("chat_id") or uid, getattr(sent, "message_id", None), text)
 
 
 async def _keep_and_tell(uid, buf, ctx, *, reply_to_message_id=None,
@@ -769,14 +779,20 @@ def _take_stray(ctx, listing_id=None):
     return selected
 
 
-_CANCELLABLE_HELD_KINDS = ("hold", "photohold", "stray")
+# CANXEM2: counted by the same groups as the Cần xem screen (review_queue.GROUPS), "Ảnh lạc" is two groups.
+_CANCELLABLE_HELD_GROUPS = ("hold", "photohold", "straypick", "strayattach")
 
 
-def _cancellable_held(uid, kind=None):
-    """Tin chờ có thể hủy hàng loạt: bài/ảnh đang giữ, ảnh lạc. Không gồm căn nháp
-    đã lưu và câu hỏi tin trùng (các loại đó có đường xử lý riêng)."""
+def _held_group_names():
+    return {g: review_queue.GROUP_NAMES[g][0].lower() + review_queue.GROUP_NAMES[g][1:]
+            for g in _CANCELLABLE_HELD_GROUPS}
+
+
+def _cancellable_held(uid, group=None):
+    """Tin chờ có thể hủy hàng loạt: bài/ảnh đang giữ, ảnh chờ chọn bài, ảnh thêm cho căn đã lưu. Không gồm
+    căn nháp đã lưu, câu hỏi tin trùng và câu hỏi 5 bài (các loại đó có đường xử lý riêng)."""
     return [i for i in review_queue.list_items(uid)
-            if i.get("kind") in _CANCELLABLE_HELD_KINDS and (kind is None or i.get("kind") == kind)]
+            if i.get("group") in _CANCELLABLE_HELD_GROUPS and (group is None or i.get("group") == group)]
 
 
 async def offer_cancel_all_held(ctx, uid, chat_id):
@@ -785,13 +801,13 @@ async def offer_cancel_all_held(ctx, uid, chat_id):
     n = len(held)
     if not n or chat_id is None:
         return 0
-    names = {"hold": "bài chờ ảnh", "photohold": "ảnh chờ chữ", "stray": "ảnh lạc"}
-    parts = [f"{sum(1 for i in held if i.get('kind') == k)} {name}"
-             for k, name in names.items() if any(i.get("kind") == k for i in held)]
+    names = _held_group_names()
+    parts = [f"{sum(1 for i in held if i.get('group') == k)} {name}"
+             for k, name in names.items() if any(i.get("group") == k for i in held)]
     rows = []
     if len(parts) > 1:  # quick action per reason (Khanh 17/11)
         for k, name in names.items():
-            c = sum(1 for i in held if i.get("kind") == k)
+            c = sum(1 for i in held if i.get("group") == k)
             if c:
                 rows.append([InlineKeyboardButton(f"Hủy {c} {name}", callback_data=f"paste:cancelkind:{k}")])
     rows.append([InlineKeyboardButton(f"Hủy tất cả {n} tin", callback_data=f"paste:cancelall:{n}")])
@@ -870,6 +886,10 @@ async def kept_paste_callback(update, ctx):
         if not done:
             await q.edit_message_text("Câu hỏi này đã hết hạn hoặc đã được trả lời rồi ạ.")
             return
+        here = (getattr(q.message, "chat_id", None) or uid, getattr(q.message, "message_id", None))
+        await close_duplicate_messages(
+            ctx.bot, done.get("messages"),
+            review_queue.CAP_CLOSED_YES if accept else review_queue.CAP_CLOSED_NO, skip=here)
         pn = get_pronoun(uid)
         if not accept:
             new = _cap_labels(done["refused"], uid)[0]
@@ -940,8 +960,8 @@ async def kept_paste_callback(update, ctx):
                 InlineKeyboardButton(f"Có, hủy {n} tin", callback_data=f"paste:cancelallyes:{n}"),
                 InlineKeyboardButton("Giữ lại", callback_data="paste:cancelallno:0")]]))
         return
-    if action in ("cancelkind", "cancelkindyes") and payload in _CANCELLABLE_HELD_KINDS:
-        names = {"hold": "bài chờ ảnh", "photohold": "ảnh chờ chữ", "stray": "ảnh lạc"}
+    if action in ("cancelkind", "cancelkindyes") and payload in _CANCELLABLE_HELD_GROUPS:
+        names = _held_group_names()
         items = _cancellable_held(uid, payload)
         if not items:
             await q.edit_message_text("Không còn tin nào trong nhóm này ạ.")
@@ -1595,6 +1615,7 @@ async def _undo_recent_attach(q, ctx, uid, listing_id):
         forward_source=listing.get("forward_source"))
     if paste_drafts.is_cap_pending(restored):
         await q.edit_message_text(_cap_question(restored, uid), reply_markup=_cap_markup(restored))
+        _record_cap_message(restored, chat_id, getattr(q.message, "message_id", None), _cap_question(restored, uid))
         return
     others = [row for row in db.list_paste_drafts(uid)
               if row["id"] != restored["id"]

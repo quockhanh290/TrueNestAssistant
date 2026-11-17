@@ -8,10 +8,23 @@
   var KIND = {
     hold: { icon: 'clipboard', name: 'Bài chờ ảnh' },
     photohold: { icon: 'camera', name: 'Ảnh chờ chữ' },
-    stray: { icon: 'image', name: 'Ảnh lạc' },
+    stray: { icon: 'image', name: 'Ảnh chờ chọn bài' },
     dup: { icon: 'refresh', name: 'Tin trùng' },
-    draft: { icon: 'building', name: 'Căn nháp' }
+    draft: { icon: 'building', name: 'Căn nháp' },
+    cap: { icon: 'help', name: 'Chờ trả lời' }
   };
+  /* CANXEM2 (Khanh 18/11): the section a row sits in is decided by the server (item.group); `kind` only routes the actions. */
+  var GROUP = {
+    cap: { icon: 'help', name: 'Chờ trả lời' },
+    hold: KIND.hold, photohold: KIND.photohold,
+    straypick: { icon: 'image', name: 'Ảnh chờ chọn bài' },
+    strayattach: { icon: 'image', name: 'Ảnh thêm cho căn đã lưu' },
+    dup: KIND.dup, draft: KIND.draft,
+    draftold: { icon: 'building', name: 'Nháp cũ' }
+  };
+  var GROUP_ORDER = ['cap', 'hold', 'photohold', 'straypick', 'strayattach', 'dup', 'draft', 'draftold'];
+  var CANCEL_GROUPS = { hold: 1, photohold: 1, straypick: 1, strayattach: 1 };
+  function groupOf(item) { return item.group || item.kind; }
   var ERR = {
     gone: 'Mục này đã được xử lý hoặc hết hạn rồi ạ.',
     not_found: 'Mục này không còn nữa ạ.',
@@ -88,13 +101,13 @@
 
   /* ---------------------------------------------------------------- list */
   function listRow(item) {
-    var meta = KIND[item.kind === 'draft' && item.old_id ? 'dup' : item.kind] || KIND.draft;
+    var meta = GROUP[groupOf(item)] || KIND[item.kind] || KIND.draft;
     var late = item.expiring_soon;
     var thumb = item.thumb
       ? '<span class="cx-thw"><img class="tn-th cx-img" src="' + esc(item.thumb) + '" alt="" loading="lazy"><i class="cx-tbadge" aria-hidden="true">' + UI.ICON[meta.icon](13) + '</i></span>'
       : iconTile(item.kind);
     var photos = item.photo_count ? UI.ICON.camera(14) + item.photo_count : '';
-    return '<a class="tn-cr cx-row" data-cx-row data-kind="' + esc(item.kind) + '" href="/v2' + itemPath(item) + '" data-go="' + esc(itemPath(item)) + '">' + thumb +
+    return '<a class="tn-cr cx-row" data-cx-row data-kind="' + esc(item.kind) + '" data-group="' + esc(groupOf(item)) + '" href="/v2' + itemPath(item) + '" data-go="' + esc(itemPath(item)) + '">' + thumb +
       '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(item.title) + '</span><span class="cx-age' + (late ? ' is-late' : '') + '">' + esc(ageText(item.received_at)) + '</span></span>' +
       '<span class="tn-ln tn-ln2"><span>' + esc(meta.name + (item.sub ? ' · ' + item.sub : '')) + '</span></span>' +
       '<span class="tn-ln tn-ln3"><span>' + (photos ? '<span class="tn-sp">' + photos + '</span>' : '') + '</span>' +
@@ -110,12 +123,12 @@
       var btn = ev.target.closest && ev.target.closest('[data-cx-cancelgroup]');
       if (!btn) return;
       var grp = btn.getAttribute('data-cx-cancelgroup');
-      var rows = body.querySelectorAll('[data-cx-row][data-kind="' + grp + '"]');
-      var ids = [].map.call(rows, function (r) { return (r.getAttribute('data-go') || '').split('/').pop(); });
+      var rows = body.querySelectorAll('[data-cx-row][data-group="' + grp + '"]');
+      var ids = [].map.call(rows, function (r) { return [r.getAttribute('data-kind'), (r.getAttribute('data-go') || '').split('/').pop()]; });
       if (!ids.length) return;
-      PF.confirm('Hủy ' + ids.length + ' mục "' + KIND[grp].name + '"? Không hoàn tác được.', function (ok) {
+      PF.confirm('Hủy ' + ids.length + ' mục "' + GROUP[grp].name + '"? Không hoàn tác được.', function (ok) {
         if (!ok) return;
-        Promise.all(ids.map(function (id) { return API.canxemAct(grp, decodeURIComponent(id), 'cancel', {}).then(function () { return 1; }, function () { return 0; }); }))
+        Promise.all(ids.map(function (pair) { return API.canxemAct(pair[0], decodeURIComponent(pair[1]), 'cancel', {}).then(function () { return 1; }, function () { return 0; }); }))
           .then(function (r) {
             UI.toast('Đã hủy ' + r.reduce(function (a, b) { return a + b; }, 0) + ' mục ạ.');
             App.replace('/canxem');
@@ -125,15 +138,15 @@
     UI.load(body, function () { return API.canxem(); }, function (data) {
       var items = data && data.items || [];
       if (!items.length) return '';
-      /* 17/11: one section per reason, same order as KIND; a draft that has an old twin counts as a duplicate. */
+      /* CANXEM2: one section per group, the server decides the group (bot /huy counts the same way). */
       var groups = {};
-      items.forEach(function (it) { var k = it.kind === 'draft' && it.old_id ? 'dup' : it.kind; (groups[k] = groups[k] || []).push(it); });
+      items.forEach(function (it) { var k = groupOf(it); (groups[k] = groups[k] || []).push(it); });
       var html = '<p class="tn-hint cx-sum">' + items.length + ' mục bot đang giữ, mới nhất trên cùng</p>';
-      ['hold', 'photohold', 'stray', 'dup', 'draft'].forEach(function (k) {
+      GROUP_ORDER.forEach(function (k) {
         if (!groups[k]) return;
-        var quick = (k === 'hold' || k === 'photohold' || k === 'stray')
+        var quick = CANCEL_GROUPS[k]
           ? '<button type="button" class="tn-sec__n" data-cx-cancelgroup="' + k + '">Hủy cả nhóm</button>' : "";
-        html += UI.sec(KIND[k].name, '<span class="tn-sec__n">' + groups[k].length + '</span>' + quick) +
+        html += UI.sec(GROUP[k].name, '<span class="tn-sec__n">' + groups[k].length + '</span>' + quick) +
           '<div class="tn-grp" style="--sep:90px" data-cx-group="' + k + '">' + groups[k].map(listRow).join('') + '</div>';
       });
       return html;
@@ -265,10 +278,15 @@
     function pickedOldId(d) { var o = pickedOldEntry(d); return o ? o.id : (d.old && d.old.id); }
     function view(d) {
       data = d;
-      var meta = KIND[kind] || KIND.draft, late = d.expiring_soon;
+      var meta = GROUP[d.group] || KIND[kind] || KIND.draft, late = d.expiring_soon;
       var pills = '<div class="cx-pills">' + UI.pill(meta.name, 'open') + (d.expires_at != null ? UI.pill(leftText(d), late ? 'urgent' : 'soon') : '') + '</div>';
       var inner = '';
-      if (kind === 'hold') {
+      if (kind === 'cap') {
+        inner = '<p class="cx-ask">' + esc(d.question_vi || '').replace(/\n/g, '<br>') + '</p>' +
+          '<div class="tn-card cx-card"><h3>Bài mới</h3><p class="cx-quote">' + esc(d.raw_text || '') + '</p></div>' +
+          fieldRows(d.fields, d.labels) +
+          '<p class="tn-hint cx-sum">Câu hỏi này chỉ chờ trả lời trong 10 phút.</p>';
+      } else if (kind === 'hold') {
         inner = '<div class="tn-card cx-card"><h3>Bài đã dán</h3><p class="cx-quote">' + esc(d.raw_text || '') + '</p></div>' +
           photoGrid(d, 'Ảnh đang giữ') + fieldRows(d.fields, d.labels) +
           '<p class="tn-hint cx-sum">' + (d.photo_count ? d.photo_count + ' ảnh đang chờ cùng bài này.' : 'Chưa có ảnh. Gửi ảnh vào bot để ghép thành căn.') + '</p>';
@@ -355,6 +373,10 @@
       if (kind === 'draft') return {
         secondary: { text: 'Xóa nháp', destructive: true, loading: busy, onClick: function () { ask('Xóa căn nháp này? Không hoàn tác được.', 'delete', {}, 'Đã xóa nháp ạ.'); } },
         main: { text: 'Mở form xác nhận', loading: busy, onClick: function () { App.replace(data.form || ('/listings/' + id + '/edit')); } }
+      };
+      if (kind === 'cap') return {
+        secondary: { text: 'Giữ như cũ, không lưu bài mới', loading: busy, onClick: function () { run('capno', {}, 'Đã giữ như cũ ạ.'); } },
+        main: { text: 'Bỏ bài cũ, giữ bài mới', loading: busy, onClick: function () { run('capyes', {}, 'Đã giữ bài mới ạ.'); } }
       };
       if (kind === 'hold') return {
         secondary: { text: 'Hủy bài này', destructive: true, loading: busy, onClick: function () { ask('Hủy bài này? Bot sẽ bỏ bài đang giữ.', 'cancel', {}, 'Đã hủy bài ạ.'); } },
