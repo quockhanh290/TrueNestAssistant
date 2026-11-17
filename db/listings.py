@@ -1,6 +1,7 @@
 """Listings: CRUD, search, photos, posts, dedup."""
 from contextlib import closing
 import json
+import re
 
 from .core import connect, _now, broker_default_city
 from . import vntime
@@ -1376,6 +1377,13 @@ class _DupContext:
     def judge_pair(self, parsed, raw_text, old):
         """The one per-pair rule (photo, then text, then strict fields).
         Returns "photo", "text", "fields" or None."""
+        verdict = self._judge_pair_rules(parsed, raw_text, old)
+        # UNITREF: both texts name a different unit code / floor -> not the same home.
+        if verdict and _refs_conflict(raw_text, old.get("raw_text")):
+            return None
+        return verdict
+
+    def _judge_pair_rules(self, parsed, raw_text, old):
         from .paste_drafts import _normal_intake_text
         if self.photo_score(parsed, old):
             return "photo"
@@ -1389,6 +1397,26 @@ class _DupContext:
         if _strict_fields_match(parsed or {}, old):
             return "fields"
         return None
+
+
+_LEADING_REF_RE = re.compile(r"^\s*(\d{2,6})\s+(?:cho thue|can ho|nha|villa)\b")
+_UNIT_REF_RE = re.compile(r"\b(?:ma can|can so|unit|apartment)\s*[:#-]?\s*([a-z]?\d{2,6}[a-z]?)\b")
+_FLOOR_REF_RE = re.compile(r"\b(?:tang|floor)\s*(?:thu\s*)?([a-z]?\d{1,2})\b")
+
+
+def _raw_refs(text):
+    """UNITREF: explicit leading code, unit code and floor written in a raw text."""
+    from .post_lang import fold_place_name
+    folded = fold_place_name(text or "").lower()
+    return {"leading": set(_LEADING_REF_RE.findall(folded)),
+            "unit": set(_UNIT_REF_RE.findall(folded)),
+            "floor": set(_FLOOR_REF_RE.findall(folded))}
+
+
+def _refs_conflict(left_text, right_text):
+    """True when both texts state a code of the same kind and the sets are disjoint."""
+    a, b = _raw_refs(left_text), _raw_refs(right_text)
+    return any(a[k] and b[k] and a[k].isdisjoint(b[k]) for k in a)
 
 
 def _bedrooms_differ(a, b):
@@ -1428,6 +1456,8 @@ def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
         best, best_count = None, 0
         for old in candidates:
             count = ctx.photo_score(parsed, old)
+            if count and _refs_conflict(raw_text, old.get("raw_text")):
+                continue        # UNITREF
             if count > best_count:
                 best, best_count = old, count
         if best is not None:
@@ -1437,7 +1467,8 @@ def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
     wanted_text = _normal_intake_text(raw_text)
     if wanted_text:
         for old in candidates:
-            if _normal_intake_text(old.get("raw_text")) == wanted_text:
+            if (_normal_intake_text(old.get("raw_text")) == wanted_text
+                    and not _refs_conflict(raw_text, old.get("raw_text"))):
                 old["match_by"] = "text"
                 return old
 
