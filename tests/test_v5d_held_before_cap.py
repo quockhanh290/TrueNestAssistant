@@ -107,6 +107,11 @@ def _tap(uid, data, ctx, outbox, text="Bài đang giữ"):
     return [o for o in outbox if o.get("kind") == "edit"][-1]
 
 
+def _no_buttons(edit):
+    m = edit.get("markup")
+    return m is None or not any(m.inline_keyboard)
+
+
 def test_cancelyes_leaves_no_buttons_on_the_message(tmp_path, monkeypatch):
     uid = 886010
     ctx, outbox = _setup(tmp_path, monkeypatch, "d10", uid, 2)
@@ -115,6 +120,6 @@ def test_cancelyes_leaves_no_buttons_on_the_message(tmp_path, monkeypatch):
     assert any(b.text == "Có, bỏ" for r in ask["markup"].inline_keyboard for b in r)
     done = _tap(uid, f"paste:cancelyes:{pid}", ctx, outbox)
     assert done["text"] == "Đã hủy bài này rồi nhé."
-    assert not done.get("markup"), done
+    assert _no_buttons(done), done
     again = _tap(uid, f"paste:cancelyes:{pid}", ctx, outbox)
-    assert not again.get("markup"), "bấm lại cũng không được hiện nút"
+    assert _no_buttons(again), "bấm lại cũng không được hiện nút"

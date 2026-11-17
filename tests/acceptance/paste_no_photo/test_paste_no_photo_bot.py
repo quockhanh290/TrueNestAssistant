@@ -367,12 +367,9 @@ def test_photos_first_are_kept_and_text_after_restart_completes_one_listing(h, s
 
 
 # ---------------------------------------------------------------- owner 23/10
-def test_sixth_kept_post_drops_the_oldest_and_says_so(h):
-    # owner 23/10: a sixth post while 5 are kept is kept, the oldest kept post
-    # is dropped, and the broker is told plainly that the oldest was dropped
-    # because more than 5 posts were waiting for photos. Wording is not fixed:
-    # the test asks for a new text (not seen after the fifth post) that
-    # mentions 5 and photos.
+def test_sixth_kept_post_asks_before_dropping_the_oldest(h):
+    # V5c (Khanh 17/11, replaces owner 23/10): a sixth post while 5 are kept is NOT
+    # kept silently over the oldest - the bot ASKS first and deletes nothing.
     async def go():
         uid = h.broker(7160)
         markers = [f"PNPCAP{i}" for i in range(1, 7)]
@@ -382,16 +379,16 @@ def test_sixth_kept_post_drops_the_oldest_and_says_so(h):
             cursors.append(len(h.outbox))
             await h.text(uid, fake_post(marker))
             await h.settle(uid)
-        assert all(h.is_kept(m) for m in markers[1:]), "a newer kept post was lost"
-        assert not h.is_kept(markers[0]), "the oldest kept post was not dropped"
+        assert all(h.is_kept(m) for m in markers[:5]), "a kept post was dropped before the broker answered"
         assert h.listing_rows(uid) == 0
 
         after_fifth = {(m["text"] or "").replace(markers[4], "<M>")
                        for m in h.outbox[cursors[4]:cursors[5]] if m["chat_id"] == uid}
         after_sixth = {(m["text"] or "").replace(markers[5], "<M>")
                        for m in h.outbox[cursors[5]:] if m["chat_id"] == uid}
-        new = [t for t in after_sixth - after_fifth if "5" in t and "ảnh" in t]
-        assert new, "the broker was not told that the oldest post was dropped"
+        new = [t for t in after_sixth - after_fifth
+               if "5 bài chờ ảnh" in t and "Em bỏ bài cũ nhất (" in t and t.endswith("để giữ bài mới nhé?")]
+        assert new, "the broker was not asked before the oldest post would be dropped"
     run(go())
 
 
