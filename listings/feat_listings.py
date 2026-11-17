@@ -250,7 +250,10 @@ async def show_my_listings(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     per = 5
     sf = _filters_to_search(f)
     total = db.count_search(uid, sf)
-    items = db.search_listings(uid, sf, limit=per, offset=page * per)
+    # V3b (17/11): căn nháp xếp cuối danh sách (xếp ở đây, trên toàn bộ kết quả khớp bộ lọc, rồi mới cắt trang).
+    every = db.search_listings(uid, sf, limit=max(total, 1), offset=0)
+    every.sort(key=lambda x: x.get("status") == "draft")   # sort ổn định: giữ thứ tự cũ trong mỗi nhóm
+    items = every[page * per:(page + 1) * per]
 
     # header with active filter description
     desc = _describe_ui_filters(f)

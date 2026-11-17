@@ -85,3 +85,22 @@ def test_missing_price_reads_chua_co_gia(tmp_path, monkeypatch):
                       parsed={"district": "Hải Châu", "bedrooms": 1.0}, missing_fields=["price_vnd"])
     text = _tap(uid, "menu:list:0:s:a", feat_listings.show_my_listings)["text"]
     assert "chưa có giá" in text and "?/tháng" not in text, text
+
+
+# ---- V3b nháp: căn nháp xếp cuối (qua mọi trang) + "nháp — thiếu N mục" ----
+def test_drafts_sort_to_the_end_across_pages_and_show_missing_count(tmp_path, monkeypatch):
+    uid, ids = _setup(tmp_path, monkeypatch, 3)
+    draft = db.create_listing(uid, status="draft", photo_file_ids=["dr"], raw_text="x",
+                              parsed={"district": "Hải Châu", "bedrooms": 1.0}, missing_fields=["price_vnd"])
+    db.create_listing(uid, status="submitted", photo_file_ids=["l4"], raw_text="y",
+                      parsed={"district": "Sơn Trà", "bedrooms": 2.0, "price_vnd": 12_000_000.0,
+                              "primary_phone": "0911222333"}, missing_fields=[])
+    for i in range(3):
+        db.create_listing(uid, status="submitted", photo_file_ids=[f"x{i}"], raw_text="z",
+                          parsed={"district": "Sơn Trà", "bedrooms": 2.0, "price_vnd": 13_000_000.0 + i,
+                                  "primary_phone": "0911222333"}, missing_fields=[])
+    p0 = _tap(uid, "menu:list:0:s:a", feat_listings.show_my_listings)["text"]
+    p1 = _tap(uid, "menu:list:1:s:a", feat_listings.show_my_listings)["text"]
+    assert "nháp" not in p0, p0                      # trang 1 toàn căn thường
+    assert "nháp — thiếu" in p1 and " mục" in p1, p1  # nháp nằm cuối, kèm số mục thiếu
+    assert p1.rstrip().rfind("nháp") > p1.find("🏠"), p1
