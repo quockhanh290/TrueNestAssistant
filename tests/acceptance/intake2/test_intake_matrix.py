@@ -505,7 +505,11 @@ def build_cells():
             cells[f"RE_{sid}__{key}"] = ("re", sid, key, E("rep", "luật 3"))
     for key in ("t_full", "p_full", "f_text"):
         cells[f"RM_599__{key}"] = ("rm599", "S01", key, E("rep", "luật 3: trong 10 phút"))
-        cells[f"RM_601__{key}"] = ("rm601", "S01", key, E("rep", "luật 3: sau 10 phút là bài mới", n=2))
+        # V5 (f923dc2c, 6cd4be44): a text-only post the broker still holds (t_full, f_text: kept waiting for photos; p_full has photos so stays a new post) is NOT a
+        # new post when pasted again, however much later: the bot says "đang giữ rồi" and keeps one copy.
+        cells[f"RM_601__{key}"] = ("rm601", "S01", key, E(
+            "rep", "luật 3: sau 10 phút là bài mới" if key == "p_full" else "V5: bài đang giữ chỉ chữ, dán lại không tạo bài thứ hai",
+            n=2 if key == "p_full" else 1))
     cells["RN_S01__t_full"] = ("rn", "S01", "t_full", E("rep", "luật 3: so nội dung đã chuẩn hoá"))
     cells["RO_S01__t_full"] = ("ro", "S01", "t_full", E("rep", "luật 3: cùng môi giới mới tính"))
     cells["RA_S06__t_a"] = ("co", "S06", "t_a", E("rep", "luật 3", to="A"))
@@ -528,7 +532,8 @@ def build_cells():
     for key in ("t_full", "p_full"):
         cells[f"RT_S01__{key}"] = ("rt", "S01", key, E("rep", "luật 3: lần ba trong 10 phút vẫn báo đã nhận"))
         cells[f"RP_S01__{key}"] = ("rp", "S01", key, E("dupask", "luật 3: cùng chữ, ảnh khác"))
-    cells["RS_S01__t_full"] = ("rs", "S01", "t_full", E("rep", "luật 3: gửi lặp không bao giờ tính lỗi", n=3))
+    cells["RS_S01__t_full"] = ("rs", "S01", "t_full", E(
+        "rep", "V5 (f923dc2c): gửi lặp bài chữ đang giữ -> báo đang giữ rồi, một bản, không bao giờ tính lỗi", n=1))
     guided = {"S23": guided_row(), "S24": guided_row(True)}
     for sid, key in (("S23", "t_full"), ("S23", "t_sale"), ("S23", "p_short"), ("S24", "p_full"), ("S24", "t_renter")):
         cells[f"RST_{sid}__{key}"] = ("rst", sid, key, guided[sid][key])
