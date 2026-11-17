@@ -39,7 +39,14 @@ def test_pasted_post_is_not_taken_as_phone(tmp_path, monkeypatch, key):
     assert key not in ctx.user_data
     said = " ".join(str(o) for o in outbox)
     assert "Em lưu SĐT" not in said
-    assert "ảnh" in said  # bài được xử lý như bài thường (đang giữ chờ ảnh)
+    # Bài được xử lý như bài thường: sau V4 tin nhận bài được SỬA thành tin giữ bài (chờ ảnh),
+    # nên chạy bước xử lý bộ đệm rồi kiểm bài đã được giữ.
+    from core.utils import _buffers
+    from intake import feat_intake
+    buf = _buffers.pop(uid)
+    asyncio.run(feat_intake._process_buffer(uid, buf, ctx))
+    assert db.list_paste_drafts(uid), "bài dán phải được giữ lại, không bị bỏ"
+    assert any("ảnh" in str(e[0]) for e in ctx.bot.edits)
 
 
 @pytest.mark.parametrize("key", ["onboarding", "onboarding2"])
