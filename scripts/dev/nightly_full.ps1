@@ -51,6 +51,8 @@ if (($TestPath -join ',') -eq 'tests') {
 $timedOut = $false; $exit = 0
 $outs = @(); $xmls = @()
 $deadline = $started.AddMinutes($TimeoutMinutes)
+# Test dong dau 'night' (tests/night_tests.txt) chi chay khi bat bien nay; ban dem phai chay chung.
+$env:TRUENEST_NIGHT = '1'
 foreach ($ph in $phases) {
     $name = $ph[0]; $paths = $ph[1]; $n = $ph[2]
     $out = Join-Path $ResultsDir "$stamp.$name.out"
