@@ -155,9 +155,6 @@ def create_paste_draft(broker_id, chat_id, raw_text="", photo_file_ids=(),
             "SELECT COUNT(*) FROM paste_drafts WHERE broker_id = ? AND expires_at > ? AND " + _NOT_PENDING,
             (broker_id, now)).fetchone()[0]
         parked = live >= PASTE_DRAFT_MAX and not str(source).startswith(CAP_PENDING_PREFIX)
-        if parked:
-            # one question at a time: an older unanswered one is replaced by this newer post
-            conn.execute("DELETE FROM paste_drafts WHERE broker_id = ? AND source LIKE 'cap_pending:%'", (broker_id,))
         stored_source = CAP_PENDING_PREFIX + str(source) if parked else source
         ttl = CAP_PENDING_TTL if parked else PASTE_DRAFT_TTL
         conn.execute(
