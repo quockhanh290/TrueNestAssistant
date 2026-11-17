@@ -406,9 +406,14 @@ def test_the_header_shows_three_pills_and_the_hint(app, rw, phone):
     head = p.text("[data-offers-head]")
     page = page_of(app, rid)
     summary, texts = page["summary"], page["texts"]
-    # MOCKB 15/11 (a1e9a484): the title/sub come from two dedicated keys, "Picked by agents - {n}/{total}".
-    sub = texts["offer_head_sub"].replace("{n}", str(summary["shown"])).replace("{total}", str(summary["homes"]))
+    # MOCKB2 16/11 (a79aaf0b): the sub line names the broker(s): offer_head_sub_one / _many by how many brokers sent homes.
+    names = [b["name"] for b in (page.get("brokers") or []) if b and b.get("name")]
+    key = "offer_head_sub_many" if len(names) > 1 else ("offer_head_sub_one" if names else "offer_head_sub")
+    sub = (texts[key].replace("{n}", str(summary["shown"])).replace("{total}", str(summary["homes"]))
+           .replace("{name}", names[0] if names else "").replace("{more}", str(max(len(names) - 1, 0))))
+    assert names, "the scene has brokers, so the head must name them"
     assert sub in head, ("sub line", sub, head)
+    assert names[0] in head, ("first broker named", names[0], head)
     title = texts["offer_head_title"]
     assert title.split("[[")[0].strip() in head, ("title", title, head)
     assert f"{summary['shown']}/{summary['homes']}" in head, (summary, head)

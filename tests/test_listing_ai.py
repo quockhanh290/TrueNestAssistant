@@ -131,6 +131,10 @@ def test_learned_street_fills_after_old_catalog(monkeypatch):
     monkeypatch.setattr(listing_ai, "_LEARNED_STREET_DISTRICTS", {
         "pham quang anh": {"district": "Sơn Trà", "count": 4, "ratio": 1.0},
     })
+    # Other learned tables must be set too, else _load_learned_streets() sees the districts set and returns early,
+    # leaving them None when this test runs alone (order-dependent otherwise).
+    monkeypatch.setattr(listing_ai, "_LEARNED_STREET_WARDS", {})
+    monkeypatch.setattr(listing_ai, "_STREET_DISTRICT_COUNTS", {})
     listing_ai._CACHE.clear()
     result = listing_ai.read_listing(text)
     # listing_ai.py: learned lookup is the second source after locations.street_districts.

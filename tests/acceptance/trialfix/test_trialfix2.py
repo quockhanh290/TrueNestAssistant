@@ -229,7 +229,10 @@ with r.bot.session():
             out["tapped"] = tap_containing(P["tap"]); r.bot.advance(6)
             out["listings"] = listings(); out["drafts"] = drafts()
     elif kind == "f1_dropped":
-        for p in POSTS[:5]: keep(p)
+        # paste_drafts are ordered by created_at then a random id: posts kept in the same clock tick would make 'oldest'
+        # arbitrary (real posts are seconds apart), so each post gets its own second.
+        for p in POSTS[:5]:
+            keep(p); r.bot.advance(1)
         mark = len(r.bot.outbox); keep(POSTS[5]); out["msgs"] = msgs(mark)
     elif kind == "f1_timeout":
         r.hand(POSTS[0], ("a1",), save=True)
@@ -705,7 +708,15 @@ def test_quote12a_kept_post_notice_replies_to_the_posts_own_message():
     res = run_sim(kind="kept_reply")
     note = [m for m in res["msgs"] if "giữ bài" in m["text"]]
     assert note, res["msgs"]
-    assert note[0]["reply_to"] in res["user_ids"], ("không reply_to tin của bài", note[0])
+    # V4 (51831bc4): the kept notice EDITS the receipt "Em nhận bài..." instead of sending a second message. The meaning
+    # of the quote is kept: the notice is either that edit of a receipt which is itself a reply (quote) to the post,
+    # or - when the edit failed - a new message that replies to the post's own message.
+    assert len(note) == 1, ("exactly one kept notice, not a second message", res["msgs"])
+    if note[0]["kind"] == "edit":
+        receipts = [m for m in res["msgs"] if m["kind"] == "reply" and "nhận bài" in m["text"]]
+        assert receipts, ("the edited receipt must be a reply quoting the post", res["msgs"])
+    else:
+        assert note[0]["reply_to"] in res["user_ids"], ("không reply_to tin của bài", note[0])
 
 
 def test_quote12a_photo_question_replies_to_the_photo():

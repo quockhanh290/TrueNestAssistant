@@ -66,7 +66,18 @@ def _page(h, token, query=""):
 
 
 def _switch(html, token):
-    return [(href, text) for href, text in links(html) if f"/s/{token}?lang=" in href]
+    """Language switch links as (href, native language name). Mau B (RENTERUI1): the switch is five round chips with the
+    code (EN VI RU ZH KO) as visible text, and the native name lives in the link's aria-label; the meaning checked here
+    is "each other language is offered once, under its own name"."""
+    import html as _html
+    import re
+    found = []
+    for tag in re.findall(r"<a\b[^>]*>", html):
+        href = re.search(r'href="([^"]*)"', tag)
+        label = re.search(r'aria-label="([^"]*)"', tag)
+        if href and label and f"/s/{token}?lang=" in _html.unescape(href.group(1)):
+            found.append((_html.unescape(href.group(1)), _html.unescape(label.group(1))))
+    return found
 
 
 # ---------------------------------------------------------------- English link

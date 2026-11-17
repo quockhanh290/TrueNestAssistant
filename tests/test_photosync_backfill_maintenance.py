@@ -114,7 +114,9 @@ def test_phash_backfill_uses_entry_web_urls_and_dry_run_is_byte_identical(
     assert _bytes(path) == before
     assert downloads == []
     assert backfill_phash.backfill(str(path), apply=True) == (2, 2, 0)
-    assert downloads == [url2, url1]
+    # created_at is time.time(): two listings made back to back can tie on a coarse Windows clock, so the order of
+    # the two downloads is not a contract; the set is.
+    assert sorted(downloads) == sorted([url1, url2]) and len(downloads) == 2
     assert db.get_listing(migrated, path=str(path))["photo_phashes"] == {url1: "perceptual"}
     assert db.get_listing(legacy, path=str(path))["photo_phashes"] == {url2: "perceptual"}
     after = _bytes(path)
