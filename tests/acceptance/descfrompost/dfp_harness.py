@@ -59,6 +59,6 @@ def bot_ask(h, uid, lid, lang="vi"):
     ask = h.last_with_markup(entries)
     confirm = h.callback_for(ask, CONFIRM_LABEL)
     cancels = [d for t, d, _w in h.buttons(ask)
-               if d and any(w in fold(t) for w in ("huỷ", "hủy", "không"))]
+               if d and any(w in fold(t) for w in ("hủy", "hủy", "không"))]
     assert cancels, f"the question has no cancel button: {[t for t, _d, _w in h.buttons(ask)]}"
     return confirm, cancels[0], ask

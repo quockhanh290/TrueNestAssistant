@@ -103,7 +103,7 @@ def test_could_not_view_in_the_bot_asks_why_and_stores_the_reason(app, rw):
     labels = {b.text: b.callback_data for b in markup_buttons({"markup": call["kw"]["reply_markup"]})}
     out = tapper.tap(labels["Không xem được"])
     why = {b.text: b.callback_data for b in markup_buttons([e for e in out if e["kind"] == "edit"][-1])}
-    assert set(why) >= {"Môi giới huỷ/đổi giờ", "Tới nơi căn đã cho thuê", "Mình bận", "Lý do khác"}
+    assert set(why) >= {"Môi giới hủy/đổi giờ", "Tới nơi căn đã cho thuê", "Mình bận", "Lý do khác"}
     tapper.tap(why["Tới nơi căn đã cho thuê"])
     stored = rows(rw, s.rid)
     assert [(r["verdict"], r["reason"]) for r in stored] == [("not_viewed", "already_rented")]

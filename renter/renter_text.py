@@ -454,7 +454,7 @@ _OFFER_TRANSLATIONS = {
         "offer_legend_best": "Tốt nhất trong so sánh", "offer_scroll_hint": "Vuốt ngang để so sánh",
         "offer_confirm_title": "Xác nhận lựa chọn",
         "offer_confirm_body": "Bạn đã chọn những môi giới sau:", "offer_confirm_send": "Xác nhận",
-        "offer_confirm_cancel": "Huỷ", "offer_intent_saved": "Đã ghi lại lựa chọn của bạn. Bước tiếp theo là xác nhận số điện thoại để mở liên hệ; môi giới chưa nhận được thông báo nào.",
+        "offer_confirm_cancel": "Hủy", "offer_intent_saved": "Đã ghi lại lựa chọn của bạn. Bước tiếp theo là xác nhận số điện thoại để mở liên hệ; môi giới chưa nhận được thông báo nào.",
         "offer_contacted_label": "Đã chọn liên hệ", "offer_contact_hidden": "Thông tin liên hệ vẫn được ẩn ở bước này.",
         "btn_home_detail": "Xem chi tiết căn", "btn_unselect": "Bỏ chọn {name}",
         "offer_gone_label": "đã cho thuê", "offer_locked_closed": "Nhu cầu này đã đóng và chỉ có thể xem.",
@@ -640,10 +640,10 @@ _SCHEDULE_TRANSLATIONS = {
         "contacts_newest": "Mới nhất trước", "contacts_received": "Nhận lúc {at}",
         "contacts_viewing": "{homes} · xem {when} lúc {time}",
         "contacts_active": "Lịch còn hiệu lực", "contacts_pending": "Chờ chốt giờ mới · vẫn giữ liên hệ",
-        "contacts_cancelled": "Lịch đã huỷ", "contacts_viewed": "Đã xem",
+        "contacts_cancelled": "Lịch đã hủy", "contacts_viewed": "Đã xem",
         "contacts_past": "Đã qua giờ hẹn", "contacts_closed": "Nhu cầu đã đóng",
         "contacts_kept": "vẫn giữ liên hệ", "contacts_reopened": "mở lại lần {n}",
-        "contacts_hint": "Huỷ lịch hẹn không thu hồi liên hệ đã mở. Danh sách này chỉ để bạn xem, không cần làm gì.",
+        "contacts_hint": "Hủy lịch hẹn không thu hồi liên hệ đã mở. Danh sách này chỉ để bạn xem, không cần làm gì.",
         "contacts_empty_title": "Chưa ai có số của bạn", "contacts_empty_body": "Môi giới chỉ thấy liên hệ sau khi chốt giờ xem nhà với bạn. Khi có, tên và thời điểm hiện ở đây.",
         "contacts_error_title": "Không tải được danh sách", "contacts_error_body": "Kiểm tra mạng rồi thử lại. Liên hệ của bạn không bị ảnh hưởng.",
         "contacts_retry": "Thử lại", "contacts_session_title": "Phiên đã hết hạn", "contacts_session_body": "Đóng rồi mở lại từ bot để xem danh sách.",
@@ -774,7 +774,7 @@ _S5S12_TRANSLATIONS = {
     "vi": {
         "contacts_pending": "Chờ chốt giờ mới · chưa gửi số",
         "contacts_kept": "đã gỡ số",
-        "contacts_hint": "Môi giới chỉ giữ số của [[you]] khi còn lịch xem đã chốt. Huỷ lịch là số được gỡ."
+        "contacts_hint": "Môi giới chỉ giữ số của [[you]] khi còn lịch xem đã chốt. Hủy lịch là số được gỡ."
                          " Danh sách này chỉ để xem.",
         "contacts_removed": "Môi giới này không còn số của [[you]]",
         "contacts_ended": "Nhu cầu đã kết thúc: không môi giới nào còn giữ số của [[you]]. Danh sách giữ lại để tra cứu.",
@@ -993,7 +993,7 @@ _DEBRIEF_VI = {
     "debrief_tag_as_photos": "Đúng như ảnh", "debrief_tag_bright": "Sáng",
     "debrief_tag_quiet": "Yên tĩnh", "debrief_tag_broker_helpful": "Môi giới nhiệt tình",
     "debrief_tag_noisy": "Ồn", "debrief_tag_damp": "Mùi/ẩm", "debrief_tag_overpriced": "Giá chưa xứng",
-    "debrief_reason_broker_moved": "Môi giới huỷ/đổi giờ",
+    "debrief_reason_broker_moved": "Môi giới hủy/đổi giờ",
     "debrief_reason_already_rented": "Tới nơi căn đã cho thuê",
     "debrief_reason_renter_busy": "Mình bận", "debrief_reason_other": "Lý do khác",
     "debrief_minus_prefix": "điểm trừ: ",
@@ -1392,7 +1392,7 @@ _HUB_TRANSLATIONS = {
         "history_loading": "Đang tải lịch sử…", "history_error": "Không tải được lịch sử căn đã xem.",
         "history_expired": "Phiên đã hết hạn.", "history_retry": "Thử lại",
         "offer_filter": "Lọc", "offer_filter_title": "Lọc đề xuất", "offer_filter_area": "Khu vực",
-        "offer_filter_price": "Giá tối đa mỗi tháng", "offer_filter_clear": "Xoá lọc",
+        "offer_filter_price": "Giá tối đa mỗi tháng", "offer_filter_clear": "Xóa lọc",
         "offer_filter_apply": "Xem {n} căn", "offer_skip": "Bỏ qua", "offer_unskip": "Hiện lại",
         "offer_undo": "Hoàn tác", "offer_skipped_count": "Đã bỏ qua {n} căn", "offer_shortlist": "Lưu",
         "offer_shortlisted": "Đã lưu", "offer_home_booked": "Căn này đã có lịch xem được chốt nên không bỏ qua được.",
@@ -1700,7 +1700,7 @@ for _lang, _translations in _RENTERUI3_TRANSLATIONS.items():
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
 # RENTERUI5: privacy, contact-log and profile copy. Appended so every older source line stays byte-for-byte present.
-DELETED_RENTER_NAME = "Khách đã xoá"
+DELETED_RENTER_NAME = "Khách đã xóa"
 SLOTS_EXAMPLE.update({"open": "1", "closed": "1", "viewings": "1", "answers": "1", "summary": "x"})
 _RUI5_HUB_KINDS = tuple((
     "privacy_head privacy_head_sub privacy_group_private privacy_profile privacy_profile_sub privacy_never "
@@ -1750,10 +1750,10 @@ _RUI5_TRANSLATIONS = {
         "profile_cell_kept": "Đã giữ", "profile_cell_language": "Ngôn ngữ", "profile_kept": "Căn đã giữ",
         "profile_group": "Hoạt động", "profile_requests": "Yêu cầu", "profile_requests_sub": "{open} đang mở, {closed} đã đóng",
         "profile_viewings": "Lịch xem và phản hồi", "profile_viewings_sub": "{viewings} buổi xem, {answers} phản hồi",
-        "profile_contacts_sub": "Ai từng có số của [[you]]", "profile_keep_until": "Giữ tới khi [[you]] xoá",
-        "profile_keep_until_sub": "[[you]] quyết định thời gian lưu", "profile_delete_note": "Xoá sẽ đóng yêu cầu đang mở và xoá dữ liệu phía người thuê. Hồ sơ môi giới được ẩn danh.",
-        "profile_delete": "Xoá hồ sơ của tôi", "profile_delete_confirm": "Xoá hồ sơ thuê của [[you]]?",
-        "profile_deleted": "Đã xoá hồ sơ thuê", "profile_empty_title": "Chưa có hồ sơ thuê",
+        "profile_contacts_sub": "Ai từng có số của [[you]]", "profile_keep_until": "Giữ tới khi [[you]] xóa",
+        "profile_keep_until_sub": "[[you]] quyết định thời gian lưu", "profile_delete_note": "Xóa sẽ đóng yêu cầu đang mở và xóa dữ liệu phía người thuê. Hồ sơ môi giới được ẩn danh.",
+        "profile_delete": "Xóa hồ sơ của tôi", "profile_delete_confirm": "Xóa hồ sơ thuê của [[you]]?",
+        "profile_deleted": "Đã xóa hồ sơ thuê", "profile_empty_title": "Chưa có hồ sơ thuê",
         "profile_empty_body": "Tạo yêu cầu thuê trong bot để bắt đầu.", "my_ended_log": "Liên hệ của {summary}",
         "keep_until": "Lưu tới {date}", "contacts_head_sub": "Danh sách môi giới từng nhận số của [[you]]",
         "contacts_own_number": "Số của [[you]]", "contacts_held": "Đang có số", "contacts_homes_n": "{n} căn",

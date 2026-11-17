@@ -225,7 +225,7 @@ def _buttons(entries):
     return out
 
 
-# TTL5 (13/11): "Huỷ bài này" on a kept post / kept photos asks first, in the bot as in the mini app.
+# TTL5 (13/11): "Hủy bài này" on a kept post / kept photos asks first, in the bot as in the mini app.
 @pytest.mark.parametrize("make", ["kept_text", "kept_photos"])
 def test_bot_cancel_button_only_asks_then_yes_deletes(h, make):
     pid = getattr(h, make)()
@@ -276,7 +276,7 @@ def test_kept_post_and_photos_live_five_days(h):
 
 def test_mini_app_cancel_buttons_ask_through_confirm():
     src = (V2 / "pages-canxem.js").read_text(encoding="utf-8")
-    for needle in ("ask('Huỷ bài này?", "ask('Huỷ các ảnh đang chờ?"):
+    for needle in ("ask('Hủy bài này?", "ask('Hủy các ảnh đang chờ?"):
         assert needle in src, needle
 
 

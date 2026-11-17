@@ -1,11 +1,11 @@
-"""PHOTOFIX2 lỗi 3: tin đã xoá hoặc đã gộp thì câu hỏi trùng liên quan phải đóng, bot = web (spec mục 3).
+"""PHOTOFIX2 lỗi 3: tin đã xóa hoặc đã gộp thì câu hỏi trùng liên quan phải đóng, bot = web (spec mục 3).
 
-Cơ chế trên main: câu hỏi trùng là một dòng listing_duplicate_holds (db/listing_dupupdate.py:14-24). Xoá tin chỉ đổi
+Cơ chế trên main: câu hỏi trùng là một dòng listing_duplicate_holds (db/listing_dupupdate.py:14-24). Xóa tin chỉ đổi
 status của tg_listings (db/listing_rules.py:851 -> db.set_listing_status), gộp chỉ ghi status='deleted' cho tin nguồn
 (db/listing_dupupdate.py:390); không chỗ nào đụng câu hỏi. Luật dọn câu hỏi (listing_dupupdate.py:194-211, 248-282)
-chỉ đóng khi tin mới KHÔNG CÒN DÒNG nào (NOT EXISTS), mà xoá là xoá mềm nên dòng vẫn còn. DUPFIX2
-(recheck_open_duplicate_holds) cũng bỏ qua tin đã xoá. Cần xem (review_queue.py:135-153) giấu câu hỏi khi tin MỚI
-đã xoá, nhưng khi tin CŨ đã xoá thì vẫn hiện dòng "tin trùng" không có căn để gộp.
+chỉ đóng khi tin mới KHÔNG CÒN DÒNG nào (NOT EXISTS), mà xóa là xóa mềm nên dòng vẫn còn. DUPFIX2
+(recheck_open_duplicate_holds) cũng bỏ qua tin đã xóa. Cần xem (review_queue.py:135-153) giấu câu hỏi khi tin MỚI
+đã xóa, nhưng khi tin CŨ đã xóa thì vẫn hiện dòng "tin trùng" không có căn để gộp.
 Trạng thái đóng: 'stale' (đóng bởi máy, giống DUPFIX2 db/listings.py recheck_open_duplicate_holds), spec 3.2.
 ACCEPTANCE FILE (R21).
 """
@@ -126,8 +126,8 @@ def test_can_xem_no_longer_lists_a_question_whose_old_listing_is_gone(env):
 
 
 def test_closing_on_delete_tells_the_bot_to_take_the_buttons_off(env):
-    """Câu hỏi đã có tin nhắn bot (msgs) thì khi đóng vì xoá tin phải xếp 'dup_question_closed' vào outbox
-    (bộ phát feat_match.py:932-937 gỡ nút), kể cả khi xoá từ bot: tin nhắn bị bấm là tin xoá, không phải câu hỏi."""
+    """Câu hỏi đã có tin nhắn bot (msgs) thì khi đóng vì xóa tin phải xếp 'dup_question_closed' vào outbox
+    (bộ phát feat_match.py:932-937 gỡ nút), kể cả khi xóa từ bot: tin nhắn bị bấm là tin xóa, không phải câu hỏi."""
     new, old = _pair()
     token = _hold(new, [old])
     dupupdate.record_duplicate_message(c.BROKER, token, 4242, "Có thể trùng", chat_id=c.BROKER)
@@ -149,7 +149,7 @@ def test_guard_deleting_an_unrelated_listing_leaves_the_question_open(env):
 
 
 def test_guard_rented_is_not_deleted(env):
-    """Đổi sang 'đã thuê' không phải xoá: câu hỏi giữ nguyên (luật chỉ áp cho deleted)."""
+    """Đổi sang 'đã thuê' không phải xóa: câu hỏi giữ nguyên (luật chỉ áp cho deleted)."""
     new, old = _pair()
     token = _hold(new, [old])
     status, body = env.call("PUT", f"/api/listing/{old}/status", c.BROKER, {"status": "rented"})

@@ -242,7 +242,7 @@
     var lines = [];
     if (b.bad_tags && b.bad_tags.length) lines.push('Chưa tốt: ' + tagText(b.bad_tags));
     if (b.good_tags && b.good_tags.length) lines.push('Tốt: ' + tagText(b.good_tags));
-    if (b.moved) lines.push('MG huỷ/dời: ' + b.moved);
+    if (b.moved) lines.push('MG hủy/dời: ' + b.moved);
     if (b.skipped) lines.push('Bỏ qua: ' + b.skipped);
     return UI.row({ to: '/admin/reviews/' + b.broker_id, avatar: b.name || 'MG', label: (b.name || 'Môi giới') + (b.test_account ? ' · tài khoản thử' : ''),
       sub: lines.join(' · ') || 'Chưa có chip', val: starText(b.avg) + ' · ' + b.n });

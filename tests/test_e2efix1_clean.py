@@ -86,7 +86,7 @@ def test_send2client_chose_callback_preserves_later_client_statuses():
 
 
 def test_share_booking_for_cancelled_client_keeps_lead_and_status():
-    client = db.create_client(BROKER, name="Huỷ", status="cancelled")
+    client = db.create_client(BROKER, name="Hủy", status="cancelled")
     listing = _listing()
     token = share_db.create_share_page(BROKER, [listing], client_id=client)
     day = (vntime.today() + datetime.timedelta(days=2)).isoformat()

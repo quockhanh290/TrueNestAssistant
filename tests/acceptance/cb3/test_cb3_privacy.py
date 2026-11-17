@@ -36,7 +36,7 @@ def test_the_view_does_not_count_other_brokers_or_show_their_homes(app, rw):
     s = stage(app, rw, uids=(L, T, M))
     body = view(app, s.rid, T)[1]
     titles = json.dumps(body["homes"], ensure_ascii=False)
-    assert "Sơn Thuỷ" in titles and "Monarchy" not in titles, "only Tuan's home"
+    assert "Sơn Thủy" in titles and "Monarchy" not in titles, "only Tuan's home"
     assert len(body["homes"]) == 1
 
 

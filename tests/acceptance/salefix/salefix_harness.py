@@ -32,7 +32,7 @@ from cb3_harness import (  # noqa: E402,F401
 from cb_harness import PLACES, env, has_vi, lang_ok  # noqa: E402,F401
 
 STAND_IN = "Căn đã chọn"
-BUILDINGS = ("Monarchy", "Sơn Thuỷ", "Pearl")
+BUILDINGS = ("Monarchy", "Sơn Thủy", "Pearl")
 
 
 def plain(text):

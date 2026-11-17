@@ -373,7 +373,7 @@ class Harness:
     @staticmethod
     def is_cancel_label(label):
         low = unicodedata.normalize("NFC", label or "").lower()
-        return "huỷ" in low or "hủy" in low
+        return "hủy" in low or "hủy" in low
 
     def cancel_buttons_since(self, since, uid):
         return [d for m in self.to(uid, since) for t, d in self.buttons(m)

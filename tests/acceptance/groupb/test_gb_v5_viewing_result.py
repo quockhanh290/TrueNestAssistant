@@ -5,7 +5,7 @@ skip or xfail these tests. Make them pass by changing product code only.
 
 Measured on main dce9b81 (rule R8):
   - the result question (feat_remind_viewings.py:60-66) has buttons
-    "✅ Đã xem" (vw:seen), "🚫 Khách không đến", "❌ Huỷ lịch", "Tắt loại này"
+    "✅ Đã xem" (vw:seen), "🚫 Khách không đến", "❌ Hủy lịch", "Tắt loại này"
     (feat_remind_viewings.py:74-80); it goes once (max_attempts=1, line 112);
   - "✅ Đã xem" opens the typing flow (feat_viewings.py:551-557 -> _begin_feedback)
     and the viewing stays "scheduled" until a text arrives; the prompt says

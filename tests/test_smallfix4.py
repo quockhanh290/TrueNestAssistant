@@ -173,7 +173,7 @@ def test_catalog_words_have_no_broken_case():
 def test_catalog_names_start_capital_and_no_trailing_period():
     """Lỗi: 'hẻm 36 lê thánh tông', 'hẻm Trần Phú', 'cầu Đảo Xanh' (chữ đầu thường);
     tên rác 'đường bê tông', 'đường đến cà phê bao long', 'Đường minor unclass.',
-    'Cầu Bản Btct.' (xoá hẳn, chủ dự án 09/11)."""
+    'Cầu Bản Btct.' (xóa hẳn, chủ dự án 09/11)."""
     bad = _bad(lambda n: n[:1].islower() or n.rstrip().endswith("."))
     assert not bad, bad
 

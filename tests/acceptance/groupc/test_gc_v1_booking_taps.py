@@ -19,7 +19,7 @@ Measured on main 57668a7 (rule R8), real path bot.on_callback:
     the client fit order.
 Plan V1 (e2e-sim-plan-2026-10-25.md:177). Owner question Q2 (spec section 3) = A is
 assumed: one tap on a listing picks it, the time tap saves, the saved message
-offers "Huỷ lịch"; several listings go through the mini app form.
+offers "Hủy lịch"; several listings go through the mini app form.
 """
 import datetime as dt
 
@@ -92,7 +92,7 @@ def test_four_taps_book_listing_day_and_time(h):
     assert v.get("client_id") == cid and v.get("status") == "scheduled"
     datas = [getattr(x, "callback_data", "") or "" for x in buttons(s4[-1])]
     assert any(d.startswith("vw:del:") for d in datas), \
-        f"the saved message must offer 'Huỷ lịch': {labels(s4[-1])}"
+        f"the saved message must offer 'Hủy lịch': {labels(s4[-1])}"
 
 
 def test_booking_without_listing_also_takes_four_taps(h):

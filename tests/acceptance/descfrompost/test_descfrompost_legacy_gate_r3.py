@@ -48,7 +48,7 @@ def _same_text_with_meta(h, uid):
     return lid, text
 
 
-@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xóa, G12)")
 def test_legacy_post_without_meta_keeps_the_description_like_a_post_with_meta(h):
     uid = h.broker(57101)
     ref_lid, text = _same_text_with_meta(h, uid)
@@ -61,7 +61,7 @@ def test_legacy_post_without_meta_keeps_the_description_like_a_post_with_meta(h)
     assert _preview(h, uid, lid) == ref
 
 
-@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xóa, G12)")
 def test_legacy_post_with_none_hash_keeps_the_description_after_confirm(h):
     uid = h.broker(57102)
     _ref_lid, text = _same_text_with_meta(h, uid)
@@ -75,7 +75,7 @@ def test_legacy_post_with_none_hash_keeps_the_description_after_confirm(h):
     assert h.description(lid) == f"{DESC}\n\n{EXTRA}"
 
 
-@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xóa, G12)")
 def test_must_stay_legacy_post_of_a_listing_without_description_still_refuses(h):
     """Must-stay probe (R17), not xfail: green today, must stay green after the fix."""
     uid = h.broker(57103)

@@ -141,7 +141,7 @@ def test_save_tap_after_the_old_post_was_deleted_says_so(old_gone):
     answers, edits = _tap(old_gone["token"])
     said = answers[0] if answers else ""
     assert "sửa" not in (said or ""), f"tin cu da xoa ma bot noi tin da duoc sua: {said!r}"
-    assert said == feat_intake.DUP_OLD_GONE_TEXT and "xoá" in said, said
+    assert said == feat_intake.DUP_OLD_GONE_TEXT and "xóa" in said, said
     assert edits and edits[0].endswith(feat_intake.DUP_OLD_GONE_NOTE), edits
     assert db.get_listing(old_gone["new"])["status"] != "deleted", "tin moi phai duoc giu"
 

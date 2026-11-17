@@ -1,6 +1,6 @@
 """VIEWDONEFIX, bot side (owner popup 07/11): a viewing the renter answered reads "Đã xem" on the bot /viewings list,
 keeps the feedback button ("Nhập feedback", vw:fb:<id>) that opens the usual feedback flow, and offers no
-"Khách không đến" / "Đổi giờ" / "Huỷ lịch". Reminders (decision b 07/11) keep counting it until the broker records it.
+"Khách không đến" / "Đổi giờ" / "Hủy lịch". Reminders (decision b 07/11) keep counting it until the broker records it.
 Spec .coord/viewdonefix/spec.md."""
 import asyncio
 import pathlib

@@ -153,7 +153,7 @@ def test_select_mode_bottom_button_only_after_first_pick(h, mini):
     m.tap(f'.tn-sel[data-pick="{a}"]', "unpick a")
     m.tap(f'.tn-sel[data-pick="{b}"]', "unpick b")
     assert m.main_button() is None, f"all unpicked: the button hides again, got {m.main_button()}"
-    # Kept behaviour: Huỷ leaves select mode; still no bottom button on the plain list.
+    # Kept behaviour: Hủy leaves select mode; still no bottom button on the plain list.
     m.tap("[data-select-cancel]", "cancel select")
     assert m.main_button() is None, m.main_button()
 

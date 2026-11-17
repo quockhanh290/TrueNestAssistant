@@ -143,7 +143,7 @@ def test_bot_regenerate_over_a_hand_edit_asks_and_cancel_keeps_it(h):
     ask = h.last_with_markup(entries)
     confirm = h.callback_for(ask, REGEN_CONFIRM_LABEL)
     cancels = [d for t, d, _w in h.buttons(ask)
-               if d and any(w in fold(t) for w in ("huỷ", "hủy"))]
+               if d and any(w in fold(t) for w in ("hủy", "hủy"))]
     assert cancels, [t for t, _d, _w in h.buttons(ask)]
     h.tap(uid, cancels[0])
     assert h.stored_posts(lid)["vi"] == hand

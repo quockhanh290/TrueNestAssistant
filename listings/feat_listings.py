@@ -730,7 +730,7 @@ async def _handle_photo_delete_answer(update, ctx, pd, text):
     await update.message.reply_text(
         photo_rules.delete_question_text(get_pronoun(uid), picked, remaining_after),
         reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
-            f"🗑 Xoá {len(picked)} ảnh", callback_data=f"photos:del:{pd['listing_id']}:{mask}:{sig}"),
+            f"🗑 Xóa {len(picked)} ảnh", callback_data=f"photos:del:{pd['listing_id']}:{mask}:{sig}"),
             InlineKeyboardButton("↩️ Giữ lại", callback_data=f"photos:keep:{pd['listing_id']}")]]))
 
 
@@ -756,7 +756,7 @@ async def photo_delete_confirm_cb(update, ctx):
     ids = [e["id"] for e in listing_photos.list_entries(listing) if listing_photos.telegram_media(e)]
     selected = photo_rules.resolve_delete_choice(ids, mask, sig)
     if selected is None:
-        await q.edit_message_text(f"Danh sách ảnh đã đổi từ lúc {get_pronoun(q.from_user.id)} chọn nên {get_pronoun(q.from_user.id)} chưa xoá gì.", reply_markup=menu_button_keyboard())
+        await q.edit_message_text(f"Danh sách ảnh đã đổi từ lúc {get_pronoun(q.from_user.id)} chọn nên {get_pronoun(q.from_user.id)} chưa xóa gì.", reply_markup=menu_button_keyboard())
         return
     result = write_core.delete_listing_photos(q.from_user.id, lid, selected, source="bot")
     if not result["ok"]:

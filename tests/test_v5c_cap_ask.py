@@ -76,7 +76,7 @@ def test_direct_paste_at_cap_asks_and_deletes_nothing(tmp_path, monkeypatch):
     uid = 885001
     ctx, outbox, ids = _setup(tmp_path, monkeypatch, "c1", uid)
     _paste(uid, NEW_POST, ctx, outbox)
-    assert _live_ids(uid) == ids, "không được xoá bài nào khi chưa hỏi"
+    assert _live_ids(uid) == ids, "không được xóa bài nào khi chưa hỏi"
     assert len(_pending_rows(uid)) == 1
     _question_ok(ctx.bot.edits[-1][0])
 

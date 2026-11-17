@@ -248,7 +248,7 @@
       }
       if (items.length) {
         var count = matchedItems.length + ' căn hợp';
-        if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã huỷ</b>Mở lại khách ở trang khách để gửi căn.</div></div>';
+        if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã hủy</b>Mở lại khách ở trang khách để gửi căn.</div></div>';
         if (hasMatch) h += UI.sec(count, closed ? '' : ((d.suggested_ids || []).length ? '<button type="button" class="tn-tb" data-best>Chọn 3 căn hợp nhất</button>' : '') + '<span data-selwrap hidden>Đã chọn <span data-selcount>0</span></span>');
         function rowOptions(l) {
           var notes = [l.fit_note, l.pet_note, l.over_budget_note].filter(Boolean);
@@ -431,7 +431,7 @@
       PF.haptic.tap();
       UI.sheet('Sửa bài ' + langName(), function (box, sh) {
         box.innerHTML = '<div class="field"><label for="p-text">Nội dung bài</label><textarea id="p-text" rows="10"></textarea></div>' +
-          '<p class="form-error" role="alert" data-err hidden></p><div class="sheet__actions"><button type="button" class="btn" data-cancel>Huỷ</button><button type="button" class="btn btn--primary" data-ok>Lưu bài</button></div>';
+          '<p class="form-error" role="alert" data-err hidden></p><div class="sheet__actions"><button type="button" class="btn" data-cancel>Hủy</button><button type="button" class="btn btn--primary" data-ok>Lưu bài</button></div>';
         var ta = box.querySelector('#p-text'), err = box.querySelector('[data-err]'), ok = box.querySelector('[data-ok]');
         ta.value = text;
         box.querySelector('[data-cancel]').addEventListener('click', sh.close);

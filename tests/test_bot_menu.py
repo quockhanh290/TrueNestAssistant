@@ -97,7 +97,7 @@ def test_today_items_add_stale_then_first_followup_and_menu_renders_them(monkeyp
 def test_today_items_skip_cancelled_viewings(monkeypatch, tmp_path):
     path = _fixture_db(monkeypatch, tmp_path)
     now = vntime.now().replace(hour=9, minute=0, second=0, microsecond=0)
-    cancelled = db.create_viewing(BROKER, client_name="Đã huỷ",
+    cancelled = db.create_viewing(BROKER, client_name="Đã hủy",
                                   scheduled_at=vntime.to_ts(now.replace(hour=10)))
     db.create_viewing(BROKER, client_name="Vẫn xem",
                       scheduled_at=vntime.to_ts(now.replace(hour=11)))

@@ -353,16 +353,16 @@
         };
       }
       if (kind === 'draft') return {
-        secondary: { text: 'Xoá nháp', destructive: true, loading: busy, onClick: function () { ask('Xoá căn nháp này? Không hoàn tác được.', 'delete', {}, 'Đã xoá nháp ạ.'); } },
+        secondary: { text: 'Xóa nháp', destructive: true, loading: busy, onClick: function () { ask('Xóa căn nháp này? Không hoàn tác được.', 'delete', {}, 'Đã xóa nháp ạ.'); } },
         main: { text: 'Mở form xác nhận', loading: busy, onClick: function () { App.replace(data.form || ('/listings/' + id + '/edit')); } }
       };
       if (kind === 'hold') return {
-        secondary: { text: 'Huỷ bài này', destructive: true, loading: busy, onClick: function () { ask('Huỷ bài này? Bot sẽ bỏ bài đang giữ.', 'cancel', {}, 'Đã huỷ bài ạ.'); } },
+        secondary: { text: 'Hủy bài này', destructive: true, loading: busy, onClick: function () { ask('Hủy bài này? Bot sẽ bỏ bài đang giữ.', 'cancel', {}, 'Đã hủy bài ạ.'); } },
         main: { text: 'Ghép thành căn', loading: busy, disabled: !(data.photo_count > 0),
           onClick: function () { run('merge', {}, '', openListing); } }
       };
       if (kind === 'photohold') return {
-        secondary: { text: 'Huỷ ảnh', destructive: true, loading: busy, onClick: function () { ask('Huỷ các ảnh đang chờ? Không hoàn tác được.', 'cancel', {}, 'Đã huỷ ảnh ạ.'); } },
+        secondary: { text: 'Hủy ảnh', destructive: true, loading: busy, onClick: function () { ask('Hủy các ảnh đang chờ? Không hoàn tác được.', 'cancel', {}, 'Đã hủy ảnh ạ.'); } },
         main: { text: 'Dán chữ mô tả', loading: busy, disabled: !String(text).trim(),
           onClick: function () { run('text', { text: text }, '', openListing); } }
       };

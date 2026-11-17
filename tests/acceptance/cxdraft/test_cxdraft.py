@@ -2,7 +2,7 @@
 
 Spec: .coord/cxdraft/spec.md. Owner decision 08/11: a draft on the "Cần xem" screen that is the SAME home
 as one the broker already has is shown like a duplicate question (old card + [Giữ làm căn mới] /
-[Cập nhật căn cũ]); otherwise it stays [Xoá nháp] / [Mở form xác nhận]. Sameness = the DUPUPDATE rule
+[Cập nhật căn cũ]); otherwise it stays [Xóa nháp] / [Mở form xác nhận]. Sameness = the DUPUPDATE rule
 db.find_duplicate_listing, one function for bot and web (memory: bot = mini app).
 
 Behaviour, not sentences (G10): ids, keys, HTTP status, DB rows. Reuses the CANXEM harness (real HTTP
@@ -365,6 +365,6 @@ def test_answered_bot_question_is_not_asked_again_expired_one_is(h):
 def test_page_has_both_button_pairs_and_new_actions():
     src = (V2 / "pages-canxem.js").read_text(encoding="utf-8")
     for text in ("Giữ làm căn mới", "Cập nhật căn cũ", "Gộp vào nháp kia", "Giữ riêng",
-                 "Xoá nháp", "Mở form xác nhận"):
+                 "Xóa nháp", "Mở form xác nhận"):
         assert text in src, text
     assert "'keep'" in src or '"keep"' in src, "draft keep action is not called from the page"

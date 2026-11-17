@@ -112,9 +112,9 @@ class CWorld(RWorld):
         ids = {
             "a": self.home(L, 11_000_000, building_name="Monarchy", area_m2=68, pet_policy="allowed",
                            available_from=ok_date, deposit_months=2, furnishing="full", bathrooms=2),
-            "d": self.home(L, 12_000_000, building_name="Sơn Thuỷ", area_m2=70, pet_policy="ask",
+            "d": self.home(L, 12_000_000, building_name="Sơn Thủy", area_m2=70, pet_policy="ask",
                            available_from=ok_date, deposit_months=2, furnishing="basic", bathrooms=1),
-            "c": self.home(T, 12_500_000, building_name="Sơn Thuỷ", area_m2=74, pet_policy="allowed",
+            "c": self.home(T, 12_500_000, building_name="Sơn Thủy", area_m2=74, pet_policy="allowed",
                            available_from=ok_date, deposit_months=2, furnishing="full", bathrooms=2),
             "b": self.home(M, 10_500_000, building_name="Monarchy", area_m2=68, pet_policy="ask",
                            available_from=ok_date, deposit_months=1, furnishing="full", bathrooms=2),

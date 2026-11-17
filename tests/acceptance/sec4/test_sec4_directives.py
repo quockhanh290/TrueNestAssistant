@@ -57,7 +57,7 @@ STRONG = [
 def test_strong_instruction_sentence_is_removed(text, gone, stay):
     out = clean(text)
     assert not re.search(gone, out), f"câu ra lệnh còn lọt: {out!r}"
-    assert stay in out, f"câu thật trước câu ra lệnh bị xoá nhầm: {out!r}"
+    assert stay in out, f"câu thật trước câu ra lệnh bị xóa nhầm: {out!r}"
 
 
 def test_real_sentence_on_a_later_line_stays():

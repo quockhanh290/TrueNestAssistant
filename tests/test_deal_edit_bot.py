@@ -116,8 +116,8 @@ class DealEditBotTests(unittest.IsolatedAsyncioTestCase):
             await feat_deals._send_commission(Query(self.out, uid, "cms:cur"), uid,
                                                feat_deals._cur_yyyymm(), edit=True)
         # label changed by BTN6 item 4
-        self.assertEqual(self.callback_from_last_keyboard("1. ✏️ Sửa / xoá deal"), f"deal:ed:{deal}")
-        await self.tap_button(uid, "1. ✏️ Sửa / xoá deal")
+        self.assertEqual(self.callback_from_last_keyboard("1. ✏️ Sửa / xóa deal"), f"deal:ed:{deal}")
+        await self.tap_button(uid, "1. ✏️ Sửa / xóa deal")
 
     async def edit_amount_and_save(self, deal, value="3tr"):
         await self.show_deal_card(self.A, deal)
@@ -127,7 +127,7 @@ class DealEditBotTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_each_edit_card_button_routes_without_not_found_for_owner(self):
         deal = self.deal()
-        for label in ("💵 Sửa số tiền", "📅 Sửa ngày chốt", "📝 Sửa ghi chú", "🗑 Xoá deal", "⬅️ Quay lại"):
+        for label in ("💵 Sửa số tiền", "📅 Sửa ngày chốt", "📝 Sửa ghi chú", "🗑 Xóa deal", "⬅️ Quay lại"):
             await self.show_deal_card(self.A, deal)
             await self.tap_button(self.A, label)
             self.assertNotIn(feat_deals._NOT_FOUND, self.out[-1][2], label)
@@ -151,7 +151,7 @@ class DealEditBotTests(unittest.IsolatedAsyncioTestCase):
         deal = self.deal()
         checked = []
         for first, second in ((self.A, self.B), (self.B, self.A)):
-            for uid, label in ((first, "💵 Sửa số tiền"), (second, "🗑 Xoá deal")):
+            for uid, label in ((first, "💵 Sửa số tiền"), (second, "🗑 Xóa deal")):
                 await self.show_deal_card(self.A, deal)
                 data = self.callback_from_last_keyboard(label)
                 before = (db.get_deal(deal, path=self.path), db.audit_for_admin(0, path=self.path))
@@ -183,8 +183,8 @@ class DealEditBotTests(unittest.IsolatedAsyncioTestCase):
         db.update_client(client, broker_id=self.A, status="rented", path=self.path)
         deal = self.deal(client=client)
         await self.show_deal_card(self.A, deal)
-        await self.tap_button(self.A, "🗑 Xoá deal")
-        await self.tap_button(self.A, "🗑 Xoá")
+        await self.tap_button(self.A, "🗑 Xóa deal")
+        await self.tap_button(self.A, "🗑 Xóa")
         self.assertIn("Đổi lại thành", self.out[-1][2])
         self.assertNotIn("adding_deal", self.ctx(self.A).user_data)
         before = db.get_client(client, path=self.path)
@@ -195,8 +195,8 @@ class DealEditBotTests(unittest.IsolatedAsyncioTestCase):
         deal = self.deal()
         await self.edit_amount_and_save(deal)
         await self.show_deal_card(self.A, deal)
-        await self.tap_button(self.A, "🗑 Xoá deal")
-        await self.tap_button(self.A, "🗑 Xoá")
+        await self.tap_button(self.A, "🗑 Xóa deal")
+        await self.tap_button(self.A, "🗑 Xóa")
         self.assertEqual([x[1] for x in self.out if x[0] == "send"], [self.ADMIN, self.ADMIN])
 
     async def test_mutation_duplicate_admin_notification_turns_single_message_test_red(self):

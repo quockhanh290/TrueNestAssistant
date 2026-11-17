@@ -131,12 +131,12 @@ def test_bot_edit_preview_has_no_fee_line_during_pilot():
 
 
 def test_bot_delete_question_has_no_fee_line_during_pilot():
-    deal_id = _plain_deal("Khách xoá")
+    deal_id = _plain_deal("Khách xóa")
     gate.set_pilot_mode(ADMIN, True)
     messages = asyncio.run(bot_call(feat_deals.deal_delete_ask, BROKER,
                                     callback=f"deal:del:{deal_id}"))
-    # feat_deals.py:deal_delete_ask: "Xoá deal <client> — <listing>, hoa hồng ...?"
-    assert "Xoá deal" in messages[-1]["text"]
+    # feat_deals.py:deal_delete_ask: "Xóa deal <client> — <listing>, hoa hồng ...?"
+    assert "Xóa deal" in messages[-1]["text"]
     assert "Phí sàn" not in messages[-1]["text"]
 
 

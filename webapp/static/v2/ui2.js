@@ -198,9 +198,9 @@
     not_upgrade: `Gói chọn chưa cao hơn gói hiện tại, __ADDRESS__ chọn lại giúp em nhé.`,
     pending_exists: `Yêu cầu trước đang chờ duyệt, __ADDRESS__ đợi kết quả giúp em nhé.`,
     bad_tier: `Gói được chọn chưa hợp lệ, __ADDRESS__ chọn lại giúp em nhé.`,
-    use_cancel: `__ADDRESS__ dùng nút Huỷ khách để xác nhận nhé.`,
-    client_cancelled: `Khách đã huỷ, __ADDRESS__ mở lại khách trước rồi thử lại nhé.`,
-    not_cancelled: 'Khách chưa ở trạng thái đã huỷ nên chưa thể mở lại nhé.',
+    use_cancel: `__ADDRESS__ dùng nút Hủy khách để xác nhận nhé.`,
+    client_cancelled: `Khách đã hủy, __ADDRESS__ mở lại khách trước rồi thử lại nhé.`,
+    not_cancelled: 'Khách chưa ở trạng thái đã hủy nên chưa thể mở lại nhé.',
     in_progress: `Lần gửi trước còn đang xử lý, __ADDRESS__ đợi vài giây rồi thử lại nhé.`,
     empty: `Nội dung đang trống, __ADDRESS__ bổ sung rồi thử lại giúp em nhé.`,
     bad_text: `Nội dung chưa hợp lệ, __ADDRESS__ kiểm tra lại rồi thử lại giúp em nhé.`,
@@ -217,8 +217,8 @@
     no_photo: `Căn cần có ảnh, __ADDRESS__ bổ sung ảnh rồi thử lại nhé.`,
     bad_lang: `Ngôn ngữ bài đăng chưa hợp lệ, __ADDRESS__ chọn lại giúp em nhé.`,
     generation_failed: `Chưa tạo được bài đăng, __ADDRESS__ thử lại sau ít phút nhé.`,
-    limit_reached: `__ADDRESS__ đã đạt giới hạn, xoá bớt mục cũ rồi thử lại nhé.`,
-    deal_paid: 'Deal đã trả phí sàn nên chưa thể sửa hoặc xoá nhé.',
+    limit_reached: `__ADDRESS__ đã đạt giới hạn, xóa bớt mục cũ rồi thử lại nhé.`,
+    deal_paid: 'Deal đã trả phí sàn nên chưa thể sửa hoặc xóa nhé.',
     bill_pending: `Bill đang chờ admin duyệt, __ADDRESS__ đợi rồi thử lại nhé.`,
     nothing_to_change: `Chưa có thay đổi để lưu, __ADDRESS__ kiểm tra lại giúp em nhé.`,
     bad_amount: `Số tiền chưa hợp lệ, __ADDRESS__ kiểm tra lại rồi thử lại nhé.`,
@@ -474,7 +474,7 @@
   function notFoundState(list) {
     var kind = NOT_FOUND_KINDS[list] || NOT_FOUND_KINDS.hub;
     return msg('search', 'Không tìm thấy ' + kind.title,
-      esc('Mục này có thể đã bị xoá hoặc không thuộc tài khoản đang đăng nhập.'),
+      esc('Mục này có thể đã bị xóa hoặc không thuộc tài khoản đang đăng nhập.'),
       '<a class="tn-btn tn-btn--soft" href="/v2' + kind.href + '" data-go="' + kind.href + '">' + esc(kind.label) + '</a>', 'alert');
   }
   function errorState(e, what, notFound) {

@@ -60,7 +60,7 @@ def test_a_building_in_the_catalogue_is_shown_by_its_catalogue_name(app, rw):
     assert page["homes"][0]["title"] == entry["name"]
 
 
-@pytest.mark.parametrize("name", ["A1502", "B12", "Sơn Thuỷ Không Có Trong Danh Mục"])
+@pytest.mark.parametrize("name", ["A1502", "B12", "Sơn Thủy Không Có Trong Danh Mục"])
 def test_a_name_outside_the_catalogue_is_never_printed(app, rw, name):
     assert not prod("geo.buildings").find_building(name), "control: not a catalogue building"
     rid, _ = _one(rw, name)

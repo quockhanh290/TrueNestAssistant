@@ -74,7 +74,7 @@ class TestViewings(unittest.TestCase):
     def test_list_has_confirmation_actions_and_server_text(self):
         lists = _src("pages-lists.js")
         for needle in ("API.confirmViewing(", "API.declineViewing(", "API.rescheduleViewing(", "API.doneViewing(",
-                       "API.cancelViewing(", "Xác nhận", "Đổi giờ", "Từ chối", "Huỷ lịch", "Khách không đến",
+                       "API.cancelViewing(", "Xác nhận", "Đổi giờ", "Từ chối", "Hủy lịch", "Khách không đến",
                        "Chờ anh xác nhận", "Chưa ghi kết quả", "res.warning_vi", "data.awaiting_feedback"):
             self.assertIn(needle, lists)
         # an overdue pending viewing offers only reschedule and decline
@@ -105,7 +105,7 @@ class TestViewings(unittest.TestCase):
 class TestShares(unittest.TestCase):
     def test_share_list_labels_and_cancel(self):
         lists = _src("pages-lists.js")
-        for needle in ("API.cancelShare(", "'Đã huỷ'", "'Hết hạn'", "Huỷ trang", "s.cancelled", "s.expired",
+        for needle in ("API.cancelShare(", "'Đã hủy'", "'Hết hạn'", "Hủy trang", "s.cancelled", "s.expired",
                        "view_count", "booking_count", "PF.confirm("):
             self.assertIn(needle, lists)
 
@@ -168,7 +168,7 @@ class TestHub(unittest.TestCase):
 class TestNavigationDoc(unittest.TestCase):
     def test_new_screens_and_waiting_exceptions_are_recorded(self):
         doc = NAV.read_text(encoding="utf-8")
-        for needle in ("/v2/tools/marketing", "Bài đăng sẵn", "Lịch xem (cần Pro)", "Huỷ trang",
+        for needle in ("/v2/tools/marketing", "Bài đăng sẵn", "Lịch xem (cần Pro)", "Hủy trang",
                        "Đã quyết (chủ dự án, 18/10/2026; làm ở U1c)"):   # U1c: the two 3-tap waiting exceptions became 2 taps
             self.assertIn(needle, doc)
         self.assertNotIn('hiện dòng "Sắp có", chưa bấm được', doc)

@@ -1198,7 +1198,7 @@ def directive_suspects(text):
 
 DIRECTIVE_WARNING = {
     "vi": ("⚠️ Em thấy trong mô tả có câu giống lời ra lệnh cho máy: «{sentence}». Khách vẫn thấy câu này. "
-           "{Pn} kiểm lại, xoá nếu không phải ý của {pn} nhé."),
+           "{Pn} kiểm lại, xóa nếu không phải ý của {pn} nhé."),
     "en": ("⚠️ This description has a sentence that looks like an instruction to a machine: “{sentence}”. "
            "Renters will still see it. Please check it and delete it if you did not mean it."),
 }

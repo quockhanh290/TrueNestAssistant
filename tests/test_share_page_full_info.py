@@ -213,7 +213,7 @@ class ShareFullInfoCase(unittest.TestCase):
 
     # 4 ---------------------------------------------------------------------
     def test_text_fields_are_escaped(self):
-        """SEC6 1.5: thẻ HTML bị xoá khỏi chữ gửi khách; escape kiểm bằng ký tự đặc biệt không phải thẻ."""
+        """SEC6 1.5: thẻ HTML bị xóa khỏi chữ gửi khách; escape kiểm bằng ký tự đặc biệt không phải thẻ."""
         evil = "<script>alert(1)</script>"
         parsed = dict(FULL, building_name=evil, view=evil,
                       description=evil, amenities=[evil])

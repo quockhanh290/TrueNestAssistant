@@ -199,7 +199,7 @@ def _viewing_address_texts(broker_id):
         "in_the_past": f"Giờ hẹn đã qua rồi ạ. {Pn} chọn giờ khác giúp em nhé.",
         "too_far": f"Giờ hẹn xa hơn 1 năm. {Pn} chọn giờ gần hơn giúp em nhé.",
         "too_many": f"Mỗi lịch xem tối đa 3 căn thôi ạ. {Pn} bỏ bớt căn giúp em nhé.",
-        "listing_gone": ("Có căn trong lịch không còn dùng được (đã xoá hoặc không phải "
+        "listing_gone": ("Có căn trong lịch không còn dùng được (đã xóa hoặc không phải "
                          f"của {pn}). {Pn} chọn lại căn giúp em nhé."),
         "client_match": "Em tìm thấy hồ sơ khách “{name}”. "
                         f"{Pn} chọn hồ sơ này để đặt lịch nhé?",

@@ -296,7 +296,7 @@ def _confirm(out):
     for entry in reversed(to_user(out)):
         bs = buttons(entry)
         keep = [b for b in bs if "giữ" in (b.text or "").lower()]
-        go = [b for b in bs if b not in keep and any(w in (b.text or "").lower() for w in ("xoá", "xóa"))]
+        go = [b for b in bs if b not in keep and any(w in (b.text or "").lower() for w in ("xóa", "xóa"))]
         if keep and go:
             return entry.get("text") or "", go[0]
     return "", None

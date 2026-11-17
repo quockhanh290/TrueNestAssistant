@@ -158,7 +158,7 @@ async def _tell_album_target_gone(entry, ctx, update=None):
         return
     entry["target_gone_told"] = True
     uid = entry["uid"]
-    text = (f"Ảnh này em không lưu được vì tin đăng đã bị xoá rồi "
+    text = (f"Ảnh này em không lưu được vì tin đăng đã bị xóa rồi "
             f"{get_pronoun(uid)} ạ.")
     if update and getattr(update, "message", None):
         await update.message.reply_text(text)
@@ -804,7 +804,7 @@ async def offer_cancel_all_held(ctx, uid, chat_id):
 
 def _cancel_question(uid):
     return (f"{get_pronoun(uid).capitalize()} chắc muốn bỏ bài đang giữ này không ạ? "
-            "Em xoá luôn, không lấy lại được.")
+            "Em xóa luôn, không lấy lại được.")
 
 
 async def kept_paste_callback(update, ctx):
@@ -935,7 +935,7 @@ async def kept_paste_callback(update, ctx):
             return
         await q.edit_message_text(
             f"{get_pronoun(uid).capitalize()} chắc muốn hủy {n} tin chờ không ạ? "
-            "Em xoá luôn, không lấy lại được. Căn nháp đã lưu thì em không đụng tới.",
+            "Em xóa luôn, không lấy lại được. Căn nháp đã lưu thì em không đụng tới.",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton(f"Có, hủy {n} tin", callback_data=f"paste:cancelallyes:{n}"),
                 InlineKeyboardButton("Giữ lại", callback_data="paste:cancelallno:0")]]))
@@ -949,7 +949,7 @@ async def kept_paste_callback(update, ctx):
         if action == "cancelkind":
             await q.edit_message_text(
                 f"{get_pronoun(uid).capitalize()} chắc muốn hủy {len(items)} {names[payload]} không ạ? "
-                "Em xoá luôn, không lấy lại được.",
+                "Em xóa luôn, không lấy lại được.",
                 reply_markup=InlineKeyboardMarkup([[
                     InlineKeyboardButton(f"Có, hủy {len(items)}", callback_data=f"paste:cancelkindyes:{payload}"),
                     InlineKeyboardButton("Giữ lại", callback_data="paste:cancelallno:0")]]))
@@ -3405,7 +3405,7 @@ async def close_duplicate_messages(bot, messages, note, skip=None):
 DUP_STALE_TEXT = "Câu hỏi không còn đúng vì tin đã được sửa ạ."
 DUP_STALE_NOTE = "Câu hỏi không còn đúng vì tin đã được sửa."
 DUP_GONE_TEXT = "Tin này không còn nữa."
-DUP_GONE_NOTE = "Tin đã xoá, em đóng câu hỏi này."
+DUP_GONE_NOTE = "Tin đã xóa, em đóng câu hỏi này."
 # FLOODFIX 3 (Khanh 16/11, staging 2/8 forwarded albums): the question is asked on the first part of an album;
 # the rest of the photos make the new post unlike the old home, recheck_open_duplicate_holds closes it, and the
 # broker who never edited anything read "tin đã được sửa". Khanh approved this text 16/11.
@@ -3413,8 +3413,8 @@ DUP_UNLIKE_TEXT = "Tin mới không còn giống tin cũ nữa, em giữ là tin
 DUP_UNLIKE_NOTE = "Tin mới không còn giống tin cũ, em giữ là tin riêng."
 # FLOODFIX 3b (Khanh 16/11): every old home of the question was deleted (close_holds_for_gone_listing closed it);
 # the new post stays on its own. Text approved by Khanh 16/11.
-DUP_OLD_GONE_TEXT = "Tin cũ đã bị xoá, em giữ tin mới là tin riêng ạ."
-DUP_OLD_GONE_NOTE = "Tin cũ đã bị xoá, em giữ tin mới là tin riêng."
+DUP_OLD_GONE_TEXT = "Tin cũ đã bị xóa, em giữ tin mới là tin riêng ạ."
+DUP_OLD_GONE_NOTE = "Tin cũ đã bị xóa, em giữ tin mới là tin riêng."
 _STALE_NOTES = {DUP_GONE_TEXT: DUP_GONE_NOTE, DUP_UNLIKE_TEXT: DUP_UNLIKE_NOTE,
                 DUP_OLD_GONE_TEXT: DUP_OLD_GONE_NOTE, DUP_STALE_TEXT: DUP_STALE_NOTE}
 

@@ -1,4 +1,4 @@
-"""PHOTOFIX2 lỗi 2: xoá ảnh thì mã băm của ảnh đó phải ra khỏi so trùng (spec mục 2).
+"""PHOTOFIX2 lỗi 2: xóa ảnh thì mã băm của ảnh đó phải ra khỏi so trùng (spec mục 2).
 
 Cơ chế trên main: write_core.delete_listing_photos (write_core.py:409-429) nhận từ listing_photos.delete_entry
 (listing_photos.py:133-144) đúng tập khoá băm cần bỏ, nhưng chỉ dùng nó như cờ đúng/sai rồi ghi lại ``photos``;
@@ -60,7 +60,7 @@ def test_bot_delete_drops_the_photo_hashes_same_as_web(env):
 
 
 def test_deleted_photos_no_longer_make_a_duplicate(env):
-    """2 ảnh chung là đủ báo trùng theo luật ảnh (main và DUPFIX); xoá 2 ảnh đó ở căn cũ thì hết trùng."""
+    """2 ảnh chung là đủ báo trùng theo luật ảnh (main và DUPFIX); xóa 2 ảnh đó ở căn cũ thì hết trùng."""
     pics = c.rid_photos(4)
     old = c.listing_with_photos(pics)
     _delete_web(env, old, [c.entries(old)[0]["id"], c.entries(old)[1]["id"]])
@@ -85,7 +85,7 @@ def test_guard_kept_photos_still_make_a_duplicate(env):
 
 
 def test_deleted_photos_no_longer_join_two_brokers_as_one_unit(env):
-    """Luật H (db/same_unit.py, kho căn cho khách) cũng đọc photo_hashes: ảnh đã xoá không được ghép căn."""
+    """Luật H (db/same_unit.py, kho căn cho khách) cũng đọc photo_hashes: ảnh đã xóa không được ghép căn."""
     from db import same_unit
     pics = c.rid_photos(4)
     mine = c.listing_with_photos(pics)

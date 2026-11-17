@@ -406,7 +406,7 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
             "reactivated": reactivated}
 
 
-GONE_NOTE = "Tin đã xoá, em đóng câu hỏi này."
+GONE_NOTE = "Tin đã xóa, em đóng câu hỏi này."
 
 
 def close_holds_for_gone_listing(listing_id):

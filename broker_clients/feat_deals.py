@@ -188,7 +188,7 @@ async def deal_edit_card(update, ctx):
         [InlineKeyboardButton(amount_label, callback_data=f"deal:{amount_code}:{deal_id}"),
          InlineKeyboardButton(date_label, callback_data=f"deal:{date_code}:{deal_id}")],
         [InlineKeyboardButton(notes_label, callback_data=f"deal:{notes_code}:{deal_id}"),
-         InlineKeyboardButton("🗑 Xoá deal", callback_data=f"deal:del:{deal_id}")],
+         InlineKeyboardButton("🗑 Xóa deal", callback_data=f"deal:del:{deal_id}")],
         [InlineKeyboardButton("⬅️ Quay lại", callback_data="cms:cur")],
     ])
     await _edit_or_reply(q, text, kb, html_mode=True)
@@ -289,9 +289,9 @@ async def deal_delete_ask(update, ctx):
     fee_text = (f"\nPhí sàn {fmt_price(deal_fee_vnd(deal))}"
                 " sẽ không còn phải trả, admin sẽ được báo."
                 if deal_fee_vnd(deal) > 0 and feat_payment.fee_is_shown_for_deal(deal) else "")
-    await _edit_or_reply(q, f"Xoá deal {client_html(deal.get('client_name') or '?')} — {_deal_listing_label(uid, deal)}, "
+    await _edit_or_reply(q, f"Xóa deal {client_html(deal.get('client_name') or '?')} — {_deal_listing_label(uid, deal)}, "
                           f"hoa hồng {fmt_price(deal['commission_vnd'])}?{fee_text}",
-                          InlineKeyboardMarkup([[InlineKeyboardButton("🗑 Xoá", callback_data=f"deal:delok:{deal_id}"),
+                          InlineKeyboardMarkup([[InlineKeyboardButton("🗑 Xóa", callback_data=f"deal:delok:{deal_id}"),
                                                  InlineKeyboardButton("❌ Giữ lại", callback_data=f"deal:ed:{deal_id}")]]), True)
 
 
@@ -314,9 +314,9 @@ async def deal_delete_confirm(update, ctx):
         kb = InlineKeyboardMarkup([[InlineKeyboardButton("Đang đàm phán", callback_data=f"deal:st:{c['id']}:negotiating"),
                                     InlineKeyboardButton("Đã cọc", callback_data=f"deal:st:{c['id']}:deposited")],
                                    [InlineKeyboardButton("Giữ nguyên", callback_data=f"deal:st:{c['id']}:keep")]])
-        await _edit_or_reply(q, f"Đã xoá ✓\n\nKhách {client_html(c.get('name') or '?')} đang là Đã thuê. Đổi lại thành:", kb, True)
+        await _edit_or_reply(q, f"Đã xóa ✓\n\nKhách {client_html(c.get('name') or '?')} đang là Đã thuê. Đổi lại thành:", kb, True)
     else:
-        await _edit_or_reply(q, "Đã xoá ✓", InlineKeyboardMarkup([[
+        await _edit_or_reply(q, "Đã xóa ✓", InlineKeyboardMarkup([[
             InlineKeyboardButton("💰 Hoa hồng", callback_data="cms:cur")]]))
 
 
@@ -748,7 +748,7 @@ async def _send_commission(msg_or_q, uid, yyyymm, edit, page=0):
     rows = []
     for i, d in enumerate(visible, page * 4 + 1):
         lines.append(f"{i}. {_deal_line(uid, d)}")
-        edit_label = f"{i}. ✏️ Sửa / xoá deal"
+        edit_label = f"{i}. ✏️ Sửa / xóa deal"
         rows.append([InlineKeyboardButton(edit_label, callback_data=f"deal:ed:{d['id']}")])
     if len(deals) > 4:
         lines.append(f"\nCòn {len(deals) - 4} deal khác — xem toàn bộ trong app web.")

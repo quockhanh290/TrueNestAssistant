@@ -464,11 +464,11 @@ BUTTONS = OrderedDict([
     ("B05", ("nút ảnh này của căn đang chờ, sau khi hết tóm tắt", "báo hết hạn, căn không đổi", "đề 10")),
     ("B06", ("nút ảnh này của căn đang chờ, sau khi căn khác thay A", "ảnh không vào căn khác", "gate ghi chú")),
     ("B07", ("nút ảnh này của căn đang chờ, khi A đã đầy ảnh", "ảnh không mất im lặng", "gate ghi chú")),
-    ("B08", ("nút chọn bài sau khi nháp đã bị huỷ", "không lỗi, có phản hồi", "đề bài")),
+    ("B08", ("nút chọn bài sau khi nháp đã bị hủy", "không lỗi, có phản hồi", "đề bài")),
     ("B09", ("nút chọn bài bấm hai lần", "không trùng ảnh", "đề bài")),
     ("B10", ("nút chọn bài lúc hết hạn mức", "ảnh giữ không mất im lặng", "đề bài")),
     ("B11", ("nút tin mới bấm hai lần", "một nháp", "đề bài")),
-    ("B12", ("nút huỷ bấm hai lần", "không lỗi, có phản hồi", "đề bài")),
+    ("B12", ("nút hủy bấm hai lần", "không lỗi, có phản hồi", "đề bài")),
     ("B13", ("nút thêm khách khi bài đã mất", "báo ngắn, không tạo gì", "đề mục gợi ý")),
     ("B14", ("nút thêm khách bấm hai lần", "không lỗi, chưa tạo khách", "đề mục gợi ý")),
     ("B15", ("nút thêm khách lúc tóm tắt chờ", "A không đổi", "đề mục gợi ý")),
@@ -1481,7 +1481,7 @@ class Matrix(R3):
         await self.late_question(uid)
         ds = [d for d in self.datas(0) if d.startswith("paste:") and "cancel" in d]
         if not ds:
-            return fails.append("R câu hỏi không có nút huỷ, ô này không chạy được")
+            return fails.append("R câu hỏi không có nút hủy, ô này không chạy được")
         await self.press(uid, ds[-1])
         if not await self.press(uid, ds[-1]):
             fails.append("I2 lần hai không phản hồi")

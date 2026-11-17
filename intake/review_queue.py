@@ -1049,7 +1049,7 @@ def delete_draft(broker_id, listing_id, *, source):
     if not listing or listing.get("broker_id") != broker_id or listing.get("status") == "deleted":
         return _fail("not_found" if listing and listing.get("broker_id") != broker_id else "gone")
     if listing.get("status") not in DRAFT_STATUSES:
-        return _fail("bad_target", "Căn này đã đăng, không xoá ở đây được ạ.")
+        return _fail("bad_target", "Căn này đã đăng, không xóa ở đây được ạ.")
     done = listing_rules.change_listing_status(broker_id, listing_id, "deleted", source=source)
     if not done.get("ok"):
         return _fail("gone")

@@ -245,7 +245,7 @@ def test_new_texts_say_only_what_is_true(app, rw):
         note = texts["profile_delete_note"].lower()
         for word in ("stay with them", "vẫn giữ", "keep your number", "giữ số"):
             assert word not in note, ("D1: closing takes numbers back (S5)", lang, word)
-    assert "xoá" in rt.get("profile_delete_confirm", "vi").lower() or "xóa" in rt.get("profile_delete_confirm", "vi").lower()
+    assert "xóa" in rt.get("profile_delete_confirm", "vi").lower() or "xóa" in rt.get("profile_delete_confirm", "vi").lower()
     assert "số" in rt.get("contacts_held", "vi").lower()
 
 

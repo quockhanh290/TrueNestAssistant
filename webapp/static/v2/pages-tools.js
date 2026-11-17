@@ -262,7 +262,7 @@
       if (mine.length) h += UI.rows([mine.map(listRow).join('')]);
       else h += '<div class="tn-card">' + UI.note('doc', UI.addressText('__ADDRESS__ chưa có mẫu riêng. Mẫu riêng giúp gửi nhanh câu __ADDRESS__ hay dùng.')) + (full ? '' : '<div style="padding:0 12px 12px">' + UI.softLink('/tools/templates/new', 'plus', 'Thêm mẫu') + '</div>') + '</div>';
       if (mine.length && !full) h += '<p style="margin:12px 4px 0">' + UI.softLink('/tools/templates/new', 'plus', 'Thêm mẫu') + '</p>';
-      if (full) h += '<p class="tn-hint" style="margin:10px 4px 0">Đã đủ ' + esc(lim.custom_max) + ' mẫu riêng. Xoá bớt một mẫu để thêm mẫu mới.</p>';
+      if (full) h += '<p class="tn-hint" style="margin:10px 4px 0">Đã đủ ' + esc(lim.custom_max) + ' mẫu riêng. Xóa bớt một mẫu để thêm mẫu mới.</p>';
       return h;
     }, {
       what: 'danh sách mẫu', skeleton: listSkeleton(),
@@ -498,7 +498,7 @@
       if (!item.builtin) {
         h += UI.sec(`Mẫu của ${UI.address()}`) + '<div class="tn-rows">' +
           UI.row({ to: '/tools/templates/' + encodeURIComponent(item.key) + '/edit', icon: 'pencil', label: 'Sửa mẫu' }) +
-          '<button type="button" class="tn-row" data-delete>' + UI.tile('close', 'red', 30) + '<span class="tn-row__lb" style="color:var(--c-bad)">Xoá mẫu</span></button></div>';
+          '<button type="button" class="tn-row" data-delete>' + UI.tile('close', 'red', 30) + '<span class="tn-row__lb" style="color:var(--c-bad)">Xóa mẫu</span></button></div>';
       }
       return h + '<div style="height:24px"></div>';
     }
@@ -564,9 +564,9 @@
     function shareNow() { if (ta) { PF.haptic.tap(); PF.openTelegramShare('', ta.value); } }
     function removeNow() {
       PF.haptic.tap();
-      PF.confirm('Xoá mẫu này? Việc này không hoàn tác được.', function (ok) {
+      PF.confirm('Xóa mẫu này? Việc này không hoàn tác được.', function (ok) {
         if (!ok) return;
-        function gone() { PF.haptic.success(); UI.toast('Đã xoá mẫu'); App.back(); }
+        function gone() { PF.haptic.success(); UI.toast('Đã xóa mẫu'); App.back(); }
         API.deleteTemplate(item.key).then(gone, function (e) {
           if (e && e.status === 404) { gone(); return; }   // đã mất ở máy khác: coi như đã xoá
           failToast(e);

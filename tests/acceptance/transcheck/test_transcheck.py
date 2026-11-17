@@ -221,7 +221,7 @@ def test_contact_label_lh_left_as_is_is_refused(h, monkeypatch, caplog, lang, an
 ], ids=["zh", "ko", "ru"])
 def test_khu_left_before_a_place_name_is_refused(h, monkeypatch, caplog, lang, answer):
     caplog.set_level(logging.WARNING)
-    out, fake = X.ask(monkeypatch, "Villa yên tĩnh – Khu Sơn Thuỷ\nGần biển", lang, [answer])
+    out, fake = X.ask(monkeypatch, "Villa yên tĩnh – Khu Sơn Thủy\nGần biển", lang, [answer])
     _refused(out, fake, caplog)
 
 
@@ -238,7 +238,7 @@ def test_master_room_left_in_latin_in_russian_is_refused(h, monkeypatch, caplog)
     ("Căn hộ tại toà LH Tower\nGần biển", "ko", "LH Tower 아파트\n해변 근처"),
     ("Căn hộ gần biển\n#LHDaNang #KhuSonThuy", "zh", "海边公寓\n#LHDaNang #KhuSonThuy"),
     # a gloss in brackets is allowed (POSTLANG design, like '(Mat tien)')
-    ("Villa – Khu Sơn Thuỷ\nGần biển", "zh", "Son Thuy 区别墅 (Khu Son Thuy)\n靠近海边"),
+    ("Villa – Khu Sơn Thủy\nGần biển", "zh", "Son Thuy 区别墅 (Khu Son Thuy)\n靠近海边"),
     ("Nhà mặt tiền 5m\nGần biển", "zh", "临街 5m (Mat tien)\n靠近海边"),
     # street names that start with the same letters
     ("Nhà đường Hoà Khuê\nGần chợ", "ko", "Hoa Khue 거리 주택\n시장 근처"),
@@ -258,7 +258,7 @@ def test_english_answer_with_khu_word_is_not_refused_by_the_khu_rule(h, monkeypa
     """The 'Khu' rule is for ko/zh/ru only: the TRANSFIX fake AI writes unknown words as Latin 'tx' in English
     ('KHU tx tx'), and approved en guards (transfix2) must stay green. Written for the test."""
     answer = "Quiet villa – Khu Son Thuy\nNear the beach"
-    out, fake = X.ask(monkeypatch, "Villa yên tĩnh – Khu Sơn Thuỷ\nGần biển", "en", [answer])
+    out, fake = X.ask(monkeypatch, "Villa yên tĩnh – Khu Sơn Thủy\nGần biển", "en", [answer])
     _accepted(out, fake, answer)
 
 

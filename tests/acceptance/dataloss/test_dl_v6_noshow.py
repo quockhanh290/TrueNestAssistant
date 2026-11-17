@@ -13,7 +13,7 @@ Measured on main f030ddc:
     the viewing on the first tap; write_core.close_viewing (277-321) never
     reopens a closed viewing, so one stray tap cannot be undone.  The mini
     app asks first: pages-lists.js:353-354 PF.confirm('Ghi khách không
-    đến? ...') and PF.confirm('Huỷ lịch xem này? ...').  bot != app.
+    đến? ...') and PF.confirm('Hủy lịch xem này? ...').  bot != app.
   - follow-up: db.today.followup_clients_for (49-77) takes urgent clients and
     clients silent > 3 days (owner 18/10).  A no-show changes nothing on the
     client, so a client contacted today stays off the list for 3 days.

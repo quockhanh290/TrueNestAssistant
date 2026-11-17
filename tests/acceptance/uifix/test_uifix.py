@@ -301,7 +301,7 @@ def test_more_while_selecting_keeps_selection(h, mini):
     assert "Đã chọn 2/" in m.text()
 
 
-# ================================================================== 5. visible Huỷ
+# ================================================================== 5. visible Hủy
 def _state(m):
     visible_start = m.page.locator(f"{VIEW}").get_by_text("Chọn để gửi").filter(visible=True).count()
     return {"pressed": m.pressed(), "picks": len(m.picks()), "main": m.main_button(),
@@ -317,24 +317,24 @@ def test_cancel_button_exits_like_back(h, mini):
     m.tap_text("Chọn để gửi", "enter")
     assert _state(m)["start_buttons"] == 0, "Chọn để gửi must not show in select mode"
     head = m.page.locator(f"{VIEW} .tn-select-head [data-select-cancel]")
-    assert head.count() == 1, "the count line needs a Huỷ button"
-    assert head.first.inner_text().strip().startswith("Huỷ")
+    assert head.count() == 1, "the count line needs a Hủy button"
+    assert head.first.inner_text().strip().startswith("Hủy")
     hb, cb = box(m.page.locator(f"{VIEW} .tn-select-head").first), box(head.first)
-    assert cb["x"] + cb["width"] / 2 > hb["x"] + hb["width"] / 2, "Huỷ sits on the right of the count line"
+    assert cb["x"] + cb["width"] / 2 > hb["x"] + hb["width"] / 2, "Hủy sits on the right of the count line"
     assert m.page.locator(".actionbar [data-select-cancel], .crumb[data-select-cancel]").count() == 0, \
-        "Huỷ is a content button, not in the bottom bar"
+        "Hủy is a content button, not in the bottom bar"
     m.tap(f'[data-pick="{ids[0]}"]', "tick")
     m.tap(f'[data-pick="{ids[1]}"]', "tick")
     assert m.main_button() is not None
-    m.tap("[data-select-cancel]", "Huỷ")
+    m.tap("[data-select-cancel]", "Hủy")
     after_cancel = _state(m)
-    assert after_cancel == idle, f"Huỷ must return to the idle board: {after_cancel} vs {idle}"
+    assert after_cancel == idle, f"Hủy must return to the idle board: {after_cancel} vs {idle}"
     assert m.path().endswith("/listings")
     m.tap_text("Chọn để gửi", "enter again")
     assert m.pressed() == [] and "Đã chọn 0/" in m.text(), "selection was cleared"
     m.tap(f'[data-pick="{ids[2]}"]', "tick")
     m.back()
-    assert _state(m) == after_cancel, "BackButton and Huỷ must end in the same state"
+    assert _state(m) == after_cancel, "BackButton and Hủy must end in the same state"
     assert m.path().endswith("/listings")
 
 

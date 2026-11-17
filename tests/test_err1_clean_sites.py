@@ -32,15 +32,15 @@ S = {
     "rate_limited": "Anh/chị thao tác hơi nhanh, chờ một chút rồi thử lại giúp em nhé.",       # ui2.js:161
     "trial_exhausted": "Lượt dùng thử đã hết, anh/chị xem các gói để tiếp tục nhé.",           # ui2.js:162
     "bad_tier": "Gói được chọn chưa hợp lệ, anh/chị chọn lại giúp em nhé.",                    # ui2.js:165
-    "use_cancel": "Anh/chị dùng nút Huỷ khách để xác nhận nhé.",                               # ui2.js:166
-    "client_cancelled": "Khách đã huỷ, anh/chị mở lại khách trước rồi thử lại nhé.",           # ui2.js:167
+    "use_cancel": "Anh/chị dùng nút Hủy khách để xác nhận nhé.",                               # ui2.js:166
+    "client_cancelled": "Khách đã hủy, anh/chị mở lại khách trước rồi thử lại nhé.",           # ui2.js:167
     "in_progress": "Lần gửi trước còn đang xử lý, anh/chị đợi vài giây rồi thử lại nhé.",      # ui2.js:169
     "bad_text": "Nội dung chưa hợp lệ, anh/chị kiểm tra lại rồi thử lại giúp em nhé.",         # ui2.js:171
     "no_slot": "Suất đề xuất đã hết, anh/chị chọn yêu cầu khác giúp em nhé.",                  # ui2.js:175
     "propose_cooldown": "Anh/chị đang bị hạn chế gửi đề xuất, anh/chị thử lại sau nhé.",       # ui2.js:176
     "too_many": "Anh/chị giảm số căn xuống rồi thử lại giúp em nhé.",                          # ui2.js:181
     "generation_failed": "Chưa tạo được bài đăng, anh/chị thử lại sau ít phút nhé.",           # ui2.js:184
-    "limit_reached": "Anh/chị đã đạt giới hạn, xoá bớt mục cũ rồi thử lại nhé.",               # ui2.js:185
+    "limit_reached": "Anh/chị đã đạt giới hạn, xóa bớt mục cũ rồi thử lại nhé.",               # ui2.js:185
     "bill_pending": "Bill đang chờ admin duyệt, anh/chị đợi rồi thử lại nhé.",                 # ui2.js:187
     "not_admin": "Thao tác này chỉ dành cho quản trị viên.",                                   # ui2.js:193
     "client_profile_required": "Anh/chị tạo hồ sơ khách trước rồi thử lại nhé.",               # ui2.js:206
@@ -149,7 +149,7 @@ return h.toast();""", "zz_raw_deals", exact=S["server_error"]),
          # UISTATES gate r1 (owner ruling 23/10, shared not-found state replaces the old 404
          # block; ui2.js notFoundState, hub kind since /deals names no list): still a sentence, never the raw code
          exact="Không tìm thấy mục này"
-               "Mục này có thể đã bị xoá hoặc không thuộc tài khoản đang đăng nhập."
+               "Mục này có thể đã bị xóa hoặc không thuộc tài khoản đang đăng nhập."
                "Về trang chính"),
     case("ui2_412_load_error_state", "ui2.js:412", "server_error",
          {"GET /api/deals": [500, {"error": "zz_raw_load"}]},
@@ -189,9 +189,9 @@ return h.toast();""", "zz_raw_deals", exact=S["server_error"]),
          profile_put([403, {"error": "tier_required", "required_tier": "pro"}]), PROFILE_SAVE, "tier_required",
          prefix="Cần nâng cấp gói"),
     case("forms_295_use_cancel", "forms.js:295", "use_cancel",
-         profile_put([400, {"error": "use_cancel"}]), PROFILE_SAVE, "use_cancel", prefix="Dùng nút Huỷ khách"),
+         profile_put([400, {"error": "use_cancel"}]), PROFILE_SAVE, "use_cancel", prefix="Dùng nút Hủy khách"),
     case("forms_296_client_cancelled", "forms.js:296", "client_cancelled",
-         profile_put([400, {"error": "client_cancelled"}]), PROFILE_SAVE, "client_cancelled", prefix="Khách đã huỷ"),
+         profile_put([400, {"error": "client_cancelled"}]), PROFILE_SAVE, "client_cancelled", prefix="Khách đã hủy"),
     case("forms_297_trial_exhausted", "forms.js:297", "trial_exhausted",
          profile_put([402, {"error": "trial_exhausted"}]), PROFILE_SAVE, "trial_exhausted", prefix="Cần nâng cấp gói"),
     case("forms_298_key_reused", "forms.js:298", "key_reused",

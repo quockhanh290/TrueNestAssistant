@@ -68,7 +68,7 @@ def test_control_bot_delete_asks_once_and_keep_keeps(h):
 def test_control_bot_delete_confirm_deletes(h):
     lid = h.listing()
     out = h.tap(OWNER, f"delete:{lid}:0:s:a")
-    go = find_button(out, "xoá luôn", "xóa luôn")
+    go = find_button(out, "xóa luôn", "xóa luôn")
     assert go, "no Xóa luôn button"
     h.tap(OWNER, go.callback_data)
     assert db.get_listing(lid)["status"] == "deleted"

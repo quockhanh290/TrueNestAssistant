@@ -138,7 +138,7 @@ LIST_FILTERS = {
 STATUS_LABEL = {
     "draft": "nháp", "pending_info": "thiếu info", "submitted": "đang trống",
     "rented": "đã cho thuê", "negotiating": "đang đàm phán", "deposited": "đã cọc",
-    "expired": "hết hạn", "deleted": "đã xoá", "uncertain": "ko chắc",
+    "expired": "hết hạn", "deleted": "đã xóa", "uncertain": "ko chắc",
 }
 
 # completeness scoring — weights sum to 100. Only uses the listing's own

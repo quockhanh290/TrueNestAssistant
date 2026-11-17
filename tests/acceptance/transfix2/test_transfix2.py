@@ -241,7 +241,7 @@ def _sent_to_ai(monkeypatch, lid):
     T.run(lid, "en")
     assert fake.requests, "harness: the real _anthropic made no request (budget or key problem)"
     sent = "\n".join(source for source, _lang in fake.requests)
-    assert "Khu Sơn Thuỷ" in sent, "harness: the description was not sent"
+    assert "Khu Sơn Thủy" in sent, "harness: the description was not sent"
     return sent
 
 

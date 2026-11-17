@@ -228,7 +228,7 @@ class TestClientScreens(unittest.TestCase):
                 self.assertNotIn("/cancel'", text, name)   # no raw URL outside the API layer
         lists = sources["pages-lists.js"]
         self.assertIn("API.cancelClient(id, cancelKey)", lists)
-        self.assertLess(lists.index("PF.confirm('Huỷ khách này?"), lists.index("API.cancelClient("))
+        self.assertLess(lists.index("PF.confirm('Hủy khách này?"), lists.index("API.cancelClient("))
         # Ảnh dùng DELETE theo entry ổn định; hủy khách vẫn không được xóa cứng.
         self.assertNotIn("'DELETE'", m.group(0))
 

@@ -57,7 +57,7 @@ def _assert_leftover_rejected(h, uid):
     assert db.get_saved_post(probe, "en") is None
 
 
-@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xóa, G12)")
 def test_free_text_is_kept_in_order_and_every_template_line_goes(h):
     uid = h.broker(56001)
     lid, _ = _post_with_extra(h, uid, EXTRA)
@@ -66,7 +66,7 @@ def test_free_text_is_kept_in_order_and_every_template_line_goes(h):
     assert body.get("description") == h.description(lid)
 
 
-@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xóa, G12)")
 def test_a_line_from_an_older_template_build_is_removed_too(h):
     """The post was written at 15tr; the price changed to 16tr after. The
     old 💰 line must not leak into the description."""
@@ -80,7 +80,7 @@ def test_a_line_from_an_older_template_build_is_removed_too(h):
     assert "15.000.000" not in desc and "💰" not in desc
 
 
-@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xóa, G12)")
 def test_a_brokers_own_emoji_line_is_free_text(h):
     uid = h.broker(56003)
     lid, _ = _post_with_extra(h, uid, PROMO, EXTRA)
@@ -110,7 +110,7 @@ def test_no_saved_post_or_a_bad_body_is_400_not_500(h):
     assert h.description(lid) == DESC
 
 
-@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xóa, G12)")
 def test_phone_line_written_before_the_setting_changed_is_still_removed(h):
     uid = h.broker(56006)
     lid, text = _post_with_extra(h, uid, EXTRA)
@@ -120,7 +120,7 @@ def test_phone_line_written_before_the_setting_changed_is_still_removed(h):
     assert h.description(lid) == f"{DESC}\n\n{EXTRA}"
 
 
-@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xóa, G12)")
 def test_inbox_line_written_with_phone_hidden_is_removed_after_phone_is_shown(h):
     uid = h.broker(56007)
     h.set_ok(uid, show_phone=False)
@@ -131,7 +131,7 @@ def test_inbox_line_written_with_phone_hidden_is_removed_after_phone_is_shown(h)
     assert h.description(lid) == f"{DESC}\n\n{EXTRA}"
 
 
-@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xóa, G12)")
 def test_regenerate_after_use_never_duplicates_a_line(h):
     uid = h.broker(56008)
     lid, _ = _post_with_extra(h, uid, EXTRA)
@@ -148,7 +148,7 @@ def test_regenerate_after_use_never_duplicates_a_line(h):
     assert h.description(lid) == f"{DESC}\n\n{EXTRA}"
 
 
-@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xóa, G12)")
 def test_bot_asks_first_and_cancel_changes_nothing(h):
     uid = h.broker(56010)
     lid, _ = _post_with_extra(h, uid, EXTRA)
@@ -159,7 +159,7 @@ def test_bot_asks_first_and_cancel_changes_nothing(h):
     assert h.description(lid) == DESC
 
 
-@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xóa, G12)")
 def test_bot_confirm_writes_the_same_description_as_the_web(h):
     uid = h.broker(56011)
     bot_lid, _ = _post_with_extra(h, uid, PROMO, EXTRA)
@@ -171,7 +171,7 @@ def test_bot_confirm_writes_the_same_description_as_the_web(h):
     assert h.description(bot_lid) == h.description(web_lid) == f"{DESC}\n\n{PROMO}\n{EXTRA}"
 
 
-@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xóa, G12)")
 def test_bot_confirm_tapped_twice_or_after_restart_does_not_double_the_text(h):
     uid = h.broker(56012)
     lid, _ = _post_with_extra(h, uid, EXTRA)
@@ -184,7 +184,7 @@ def test_bot_confirm_tapped_twice_or_after_restart_does_not_double_the_text(h):
     assert h.description(lid) == f"{DESC}\n\n{EXTRA}"
 
 
-@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xóa, G12)")
 def test_another_broker_cannot_use_the_post_on_web_or_bot(h):
     owner, other = h.broker(56020), h.broker(56021)
     lid, _ = _post_with_extra(h, owner, EXTRA)
@@ -198,7 +198,7 @@ def test_another_broker_cannot_use_the_post_on_web_or_bot(h):
     assert h.description(lid) == f"{DESC}\n\n{EXTRA}"
 
 
-@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xóa, G12)")
 def test_use_marks_the_change_like_any_description_edit(h):
     """POSTLANG D5 refreshes an untouched foreign post after description use."""
     uid = h.broker(56030)
@@ -219,7 +219,7 @@ def test_use_marks_the_change_like_any_description_edit(h):
     assert row["parsed"]["description"] == f"{DESC}\n\n{EXTRA}"
 
 
-@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xóa, G12)")
 def test_only_the_vietnamese_post_can_become_the_description(h):
     """Owner 23/10 (Q9): another language is refused with 400 and the bot
     offers the button only on the Vietnamese post."""

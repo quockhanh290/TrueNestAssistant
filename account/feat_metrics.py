@@ -142,7 +142,7 @@ async def cmd_deallog(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     rows = db.audit_for_admin(time.time() - WINDOW_DAYS * 86400)
     if not rows:
-        await update.message.reply_text("📭 7 ngày qua chưa có sửa hoặc xoá deal.")
+        await update.message.reply_text("📭 7 ngày qua chưa có sửa hoặc xóa deal.")
         return
     groups = {}
     for row in rows:
@@ -154,7 +154,7 @@ async def cmd_deallog(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         edits = sum(r["action"] == "edit" for r in entries)
         deletes = sum(r["action"] == "delete" for r in entries)
         delta = sum((r["fee_new"] or 0) - (r["fee_old"] or 0) for r in entries)
-        lines.append(f"\n👤 <b>{name}</b>: {edits} sửa, {deletes} xoá, chênh phí {delta:+,}đ")
+        lines.append(f"\n👤 <b>{name}</b>: {edits} sửa, {deletes} xóa, chênh phí {delta:+,}đ")
         for r in entries[:10]:
             action = "ĐÃ XOÁ" if r["action"] == "delete" else f"{r['field']}: {r['old_value']} → {r['new_value']}"
             lines.append(f"• {db.vntime.fmt(r['at'], '%H:%M %d/%m')} — {action}")

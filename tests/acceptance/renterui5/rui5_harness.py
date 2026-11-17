@@ -35,7 +35,7 @@ PROFILE = "/api/renter/profile"
 DELETE = "/api/renter/profile/delete"
 GUTTER = 16
 LANGS = ("en", "vi", "ru", "zh", "ko")
-DELETED_NAME = "Khách đã xoá"
+DELETED_NAME = "Khách đã xóa"
 # Sentences the mock carried that are false against S5 / S12 / D1 (spec section 5).
 FALSE_WORDS = ("cannot be taken back", "không thu hồi", "broker told", "môi giới đã biết", "tells the broker",
                "báo môi giới", "24 months", "24 tháng")

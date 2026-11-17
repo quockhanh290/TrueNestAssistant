@@ -27,7 +27,7 @@ def h(monkeypatch, tmp_path):
     harness.close()
 
 
-@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xoá, G12)")
+@pytest.mark.skip(reason="Thay bởi RAWDESC 08/11: nút Dùng làm mô tả căn / Lấy từ bài đăng đã bỏ (chờ Khanh duyệt xóa, G12)")
 def test_use_on_a_legacy_post_goes_through_the_shared_edit_and_marks_the_post_outdated(h):
     uid = h.broker(57301)
     source = h.listing(uid)

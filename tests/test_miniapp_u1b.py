@@ -125,7 +125,7 @@ class TestScreens(unittest.TestCase):
 class TestNavigationDoc(unittest.TestCase):
     def test_row_27_is_approved_and_page_map_lists_new_screens(self):
         text = NAV.read_text(encoding="utf-8")
-        row = next(line for line in text.splitlines() if line.startswith("| 27 |") and "Huỷ một khách" in line)
+        row = next(line for line in text.splitlines() if line.startswith("| 27 |") and "Hủy một khách" in line)
         self.assertNotIn("chờ chủ dự án duyệt", row)
         self.assertIn("đã duyệt", row)
         self.assertIn("/v2/profile/edit", text)

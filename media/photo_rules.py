@@ -75,8 +75,8 @@ def resolve_delete_choice(entry_ids, mask_hex, sig):
 
 
 def delete_question_text(pronoun, numbers, remaining_after):
-    text = (f"{pronoun.capitalize()} xoá {len(numbers)} ảnh (số {', '.join(map(str, numbers))}) "
-            f"của căn này nhé? Xoá rồi không lấy lại được, còn {remaining_after} ảnh.")
+    text = (f"{pronoun.capitalize()} xóa {len(numbers)} ảnh (số {', '.join(map(str, numbers))}) "
+            f"của căn này nhé? Xóa rồi không lấy lại được, còn {remaining_after} ảnh.")
     if remaining_after == 0:
         text += ("\nĐây là ảnh cuối: căn vẫn giữ trạng thái hiện tại nhưng sẽ tạm ẩn khỏi gửi khách "
                  f"tới khi {pronoun} thêm ảnh mới.")

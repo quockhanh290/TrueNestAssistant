@@ -15,7 +15,7 @@ from rui6_harness import app, phone, rw  # noqa: E402,F401  (fixtures)
 SCREENS = ["/me", "/me/privacy", "/me/profile", "/offers/{rid}", "/offers/{rid}/home/{key}", "/schedule/{rid}",
            "/booked/{rid}", "/contacts/{rid}", "/kept/{rid}", "/history/{rid}", "/request/{rid}", "/kho/{rid}",
            "/deal/{rid}/{key}", "/debrief/{rid}"]
-NAMES = ("Linh Trần", "Tuấn Võ", "Mai Phạm", "Hùng Lê", "The Monarchy", "Sơn Thuỷ", "Pearl")   # people and buildings = data
+NAMES = ("Linh Trần", "Tuấn Võ", "Mai Phạm", "Hùng Lê", "The Monarchy", "Sơn Thủy", "Pearl")   # people and buildings = data
 VI = re.compile("[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]", re.I)
 VI_ABBR = re.compile(r"\b(PN|WC|SĐT)\b")
 EN_WORDS = re.compile(r"\b(the|and|your|you|with|for|this|that|will|from|please|how|when|not|are|is|of|home|homes|beds|baths)\b", re.I)

@@ -37,7 +37,7 @@ def test_the_trace_of_the_cancelled_visit_stays(app, rw):
     row = rw.intent(s.rid, L)
     assert row["status"] == "cancelled" and row["contact_released_at"] is not None
     bot = rw.deliver()
-    assert any("hủy" in t or "huỷ" in t for t in sent_texts(bot, L)), "Linh is still told the renter cancelled"
+    assert any("hủy" in t or "hủy" in t for t in sent_texts(bot, L)), "Linh is still told the renter cancelled"
 
 
 def test_the_other_broker_keeps_the_number(app, rw):

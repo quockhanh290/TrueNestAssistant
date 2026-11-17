@@ -52,7 +52,7 @@ def test_not_found_sentence_fits_a_missing_item(server_replies, tmp_path, name, 
     assert res["notFoundOld"] not in text, (name, text[:300])     # ui2.js:153 sentence
     assert "thử lại" not in text.lower(), (name, text[:300])      # nothing to retry on a 404
     # the server's 404 means deleted OR not this account's (server.py:169)
-    assert "xoá" in text and "tài khoản" in text, (name, text[:300])
+    assert "xóa" in text and "tài khoản" in text, (name, text[:300])
     # pronoun: the page cannot know the broker's choice; the new sentence uses none (spec Q2 default)
     assert not PRONOUN.search(text), (name, text[:300])
     # a heading still names the state (ui2.js:411 'Không tìm thấy')

@@ -6,7 +6,7 @@ skip or xfail these tests. Make them pass by changing product code only.
 
 Source (rule R8): E2E check E5 (TrueNestE2E scripts/e2e/scenarios/e.py,
 docs/e2e-checks/E_S.md:70-81), run C:\\tmp\\e2e_run\\latest-report.json:
-"gõ số là xoá ngay, không hỏi lại".  Code on main f030ddc:
+"gõ số là xóa ngay, không hỏi lại".  Code on main f030ddc:
   - bot: feat_listings._handle_photo_delete_answer (658-704) deletes the typed
     numbers at once and answers "còn 0 ảnh" + "Cần có ít nhất 1 ảnh để lưu
     tin." although it did save the listing with no photo;
@@ -30,7 +30,7 @@ from dl_harness import (OWNER, Harness, buttons, find_button, photo_total,
                         to_user)
 
 KEEP = ("giữ",)
-CONFIRM = ("xoá", "xóa")
+CONFIRM = ("xóa", "xóa")
 
 
 @pytest.fixture

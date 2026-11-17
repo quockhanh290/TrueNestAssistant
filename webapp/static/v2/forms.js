@@ -420,8 +420,8 @@
         tr('form_network_text', UI.errorText(e) + ` Những gì ${UI.address()} đã nhập vẫn còn nguyên. Bấm ` + cfg.mainText + ' để thử lại.')); return; }
       if (e.status === 429) { banner('warn', 'Đang gửi hơi nhiều', UI.errorText(e) + (e.data && e.data.line_vi ? '\n' + e.data.line_vi : '')); return; }
       if (UI.isTier(e)) { banner('bad', 'Cần nâng cấp gói', UI.errorText(e), ' <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>'); return; }
-      if (e.code === 'use_cancel') { banner('bad', 'Dùng nút Huỷ khách', UI.errorText(e)); return; }
-      if (e.code === 'client_cancelled') { banner('bad', 'Khách đã huỷ', UI.errorText(e)); return; }
+      if (e.code === 'use_cancel') { banner('bad', 'Dùng nút Hủy khách', UI.errorText(e)); return; }
+      if (e.code === 'client_cancelled') { banner('bad', 'Khách đã hủy', UI.errorText(e)); return; }
       if (e.status === 402) { banner('bad', 'Cần nâng cấp gói', UI.errorText(e)); return; }
       if (e.status === 422) { key = API.newKey(); banner('warn', 'Nội dung đã đổi sau lần gửi trước', UI.errorText(e)); return; }
       if (e.status === 409 && e.code === 'in_progress') { banner('warn', 'Lần gửi trước còn đang xử lý', UI.errorText(e)); return; }

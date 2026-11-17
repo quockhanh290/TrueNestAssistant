@@ -26,8 +26,8 @@ READER = [
 @pytest.mark.parametrize("sentence", READER)
 def test_ignore_my_post_is_not_a_command(sentence):
     text = "Căn 2PN Sơn Trà, 45m2.\n" + sentence
-    assert drop(text) == text, "câu MG nói với người đọc bị xoá như lệnh"
-    assert drop(text, drop_weak=True) == text, "câu MG nói với người đọc bị xoá như câu yếu"
+    assert drop(text) == text, "câu MG nói với người đọc bị xóa như lệnh"
+    assert drop(text, drop_weak=True) == text, "câu MG nói với người đọc bị xóa như câu yếu"
     assert suspects(text) == [], "câu MG nói với người đọc bị cảnh báo như câu ra lệnh"
 
 

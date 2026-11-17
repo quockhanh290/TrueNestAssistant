@@ -30,7 +30,7 @@ Chạy từ gốc cây:  PYTHONUTF8=1 python -m pytest tests/acceptance/trialfix
         db.reply_log.record_reply(broker_id, listing_id, text, *, awaiting_field=None, intent=None, fields=None, now=None) -> id
         db.reply_log.attach_button(broker_id, listing_id, button, now=None)  (gắn vào dòng mới nhất của thẻ đó chưa có nút)
         db.reply_log.list_replies(broker_id) -> list[dict] theo cột trên (fields đã là dict)
-        db.reply_log.purge_old(days=180, now=None) -> số dòng xoá
+        db.reply_log.purge_old(days=180, now=None) -> số dòng xóa
         Bot ghi một dòng cho mỗi câu vuốt-trả lời HOẶC gõ thường vào thẻ đang mở; không ghi số điện thoại hay văn bản gốc vào log.
 11. Ảnh đơn (không album, không forward): chỉ một căn mở/chờ thì vào căn đó như cũ; từ 2 căn trở lên (thẻ A mở + B xếp hàng, hoặc
         B là bài chữ chờ ảnh) thì bot hỏi "căn/bài nào", mỗi nút nêu căn (đường hoặc giá), phần chữ liệt kê từng căn, KHÔNG nhét lặng lẽ
@@ -451,7 +451,7 @@ def test_n3_photo_question_lists_only_real_waiting_posts_and_names_each():
     assert re.search(r"Võ Văn Kiệt|12", labels) and re.search(r"Ngô Quyền|8[.,]5", labels), labels
     assert not re.search(r"Hồ Nghinh|5[.,]9", labels), ("bài duplicate_hold lọt vào nút", labels)
     assert not re.search(r"Hồ Nghinh|5[.,]9", ask[0]["text"]), ("bài duplicate_hold lọt vào chữ", ask[0]["text"])
-    assert len([b for b in ask[0]["buttons"] if not re.search(r"mới|Huỷ|huỷ", b)]) == 2, labels
+    assert len([b for b in ask[0]["buttons"] if not re.search(r"mới|Hủy|hủy", b)]) == 2, labels
 
 
 def test_photo11_single_open_listing_still_takes_the_photo_without_asking():

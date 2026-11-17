@@ -27,7 +27,7 @@ from sec4_harness import clean, lai, need, read_listing, sequence, world  # noqa
 def test_description_starting_with_a_role_word_is_kept(text, keep):
     out = clean(text)
     for piece in keep:
-        assert piece in out, f"chữ thật bị xoá: {piece!r} không còn trong {out!r}"
+        assert piece in out, f"chữ thật bị xóa: {piece!r} không còn trong {out!r}"
 
 
 def test_role_word_line_in_a_longer_description_keeps_its_line():

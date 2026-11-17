@@ -119,7 +119,7 @@
       }).join('') + '</div>';
       h += '</div>';
 
-      if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã huỷ</b>Bấm Mở lại khách trước rồi mới đặt lịch xem, ghi hoa hồng hay gửi căn.</div></div>';
+      if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã hủy</b>Bấm Mở lại khách trước rồi mới đặt lịch xem, ghi hoa hồng hay gửi căn.</div></div>';
       var req = clean(c.req_summary) || clean(c.requirements_raw);
       if (req || clean(c.notes)) {
         h += '<div class="tn-sec"><span>Ghi chú</span></div><div class="tn-card tn-text tn-client-note">' + (req ? '<p>' + esc(req) + '</p>' : '') + (clean(c.notes) ? '<p class="tn-text__n">' + esc(c.notes) + '</p>' : '') + '</div>';
@@ -143,7 +143,7 @@
         closed ? '' : UI.row({ btn: 'data-act="deal"', icon: 'wallet', label: 'Ghi nhận hoa hồng' })
       ].filter(Boolean);
       /* Không có xoá hẳn: "Huỷ khách" chỉ đưa khách về Đã huỷ (máy chủ giữ dòng). Khách đã huỷ thì không còn dòng này. */
-      if (!closed) acts.push(UI.row({ btn: 'data-act="cancel"', icon: 'close', danger: true, label: 'Huỷ khách', sub: 'Chuyển khách sang Đã huỷ, vẫn xem lại được' }));
+      if (!closed) acts.push(UI.row({ btn: 'data-act="cancel"', icon: 'close', danger: true, label: 'Hủy khách', sub: 'Chuyển khách sang Đã hủy, vẫn xem lại được' }));
       h += UI.sec('Thao tác') + UI.rows(acts);
       return h;
     }, { what: 'thông tin khách', notFound: 'clients', skeleton: clientSkeleton(), onData: function () { loaded = true; App.refreshChrome(); }, onError: function () { loaded = false; App.refreshChrome(); } });
@@ -201,18 +201,18 @@
         fresh = res.client || null; handle.reload();
       }, function (e) {
         reopening = false; App.refreshChrome(); PF.haptic.error();
-        if (e.code === 'not_cancelled') { UI.toast('Khách này không ở trạng thái đã huỷ.'); handle.reload(); return; }
+        if (e.code === 'not_cancelled') { UI.toast('Khách này không ở trạng thái đã hủy.'); handle.reload(); return; }
         UI.toast(UI.errorText(e));
       });
     }
     function cancelClient() {
       if (cancelling) return;
-      /* Existing handler contract: PF.confirm('Huỷ khách này? ...') precedes API.cancelClient. */
-      PF.confirm(`Huỷ khách này? Khách chuyển sang Đã huỷ, em vẫn giữ hồ sơ để ${UI.address()} xem lại.`, function (ok) {
+      /* Existing handler contract: PF.confirm('Hủy khách này? ...') precedes API.cancelClient. */
+      PF.confirm(`Hủy khách này? Khách chuyển sang Đã hủy, em vẫn giữ hồ sơ để ${UI.address()} xem lại.`, function (ok) {
         if (!ok || cancelling) return;
         cancelling = true;
         API.cancelClient(id, cancelKey).then(function (res) {
-          cancelling = false; PF.haptic.success(); UI.toast('Đã huỷ khách');
+          cancelling = false; PF.haptic.success(); UI.toast('Đã hủy khách');
           fresh = res.client || null; handle.reload();
         }, function (e) {
           cancelling = false; PF.haptic.error();
@@ -273,7 +273,7 @@
       else if (kind === 'await') acts = [b('done', 'tn-btn--soft', 'check', 'Đã xem'), b('noshow', 'tn-btn--danger', 'close', 'Khách không đến')];
       else if (kind === 'answered') acts = [b('done', 'tn-btn--soft', 'check', 'Ghi phản hồi')];
       else if (kind === 'past' && v.no_show && v.client_id) acts = [b('rebook', 'tn-btn--soft', 'calendar', 'Hẹn lại')];
-      else if (kind !== 'past') acts = [b('done', 'tn-btn--soft', 'check', 'Đã xem'), b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('cancel', 'tn-btn--danger', 'close', 'Huỷ lịch')];
+      else if (kind !== 'past') acts = [b('done', 'tn-btn--soft', 'check', 'Đã xem'), b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('cancel', 'tn-btn--danger', 'close', 'Hủy lịch')];
       var who = esc(v.client_name || 'Khách');
       var name = v.client_id ? '<a href="/v2/clients/' + esc(encodeURIComponent(v.client_id)) + '" data-go="/clients/' + esc(encodeURIComponent(v.client_id)) + '" style="color:inherit">' + who + '</a>' : who;
       var when = UI.fmtDateTime(v.scheduled_at) + (kind === 'overdue' ? ' · đã quá giờ' : kind === 'await' ? ' · đã qua giờ hẹn' : '');
@@ -387,9 +387,9 @@
       if (act === 'confirm') { if (v.preferred_band && (v.band_hours || []).length) hourSheet(v); else run(v, act, function (k) { return API.confirmViewing(v.id, k); }, 'Đã xác nhận lịch xem'); }
       else if (act === 'resched') rescheduleSheet(v);
       else if (act === 'done') feedbackSheet(v);
-      else if (act === 'decline') PF.confirm(`Từ chối lịch xem này? Lịch chuyển sang Đã huỷ, em vẫn giữ dòng để ${UI.address()} xem lại.`, function (ok) { if (ok) run(v, act, function (k) { return API.declineViewing(v.id, k); }, 'Đã từ chối lịch xem'); });
-      else if (act === 'cancel') PF.confirm(`Huỷ lịch xem này? Lịch chuyển sang Đã huỷ, em vẫn giữ dòng để ${UI.address()} xem lại.`, function (ok) { if (ok) run(v, act, function (k) { return API.cancelViewing(v.id, false, k); }, 'Đã huỷ lịch xem'); });
-      else if (act === 'noshow') PF.confirm('Ghi khách không đến? Lịch chuyển sang Đã huỷ với ghi chú Khách không đến.', function (ok) { if (ok) run(v, act, function (k) { return API.cancelViewing(v.id, true, k); }, 'Đã ghi khách không đến'); });
+      else if (act === 'decline') PF.confirm(`Từ chối lịch xem này? Lịch chuyển sang Đã hủy, em vẫn giữ dòng để ${UI.address()} xem lại.`, function (ok) { if (ok) run(v, act, function (k) { return API.declineViewing(v.id, k); }, 'Đã từ chối lịch xem'); });
+      else if (act === 'cancel') PF.confirm(`Hủy lịch xem này? Lịch chuyển sang Đã hủy, em vẫn giữ dòng để ${UI.address()} xem lại.`, function (ok) { if (ok) run(v, act, function (k) { return API.cancelViewing(v.id, false, k); }, 'Đã hủy lịch xem'); });
+      else if (act === 'noshow') PF.confirm('Ghi khách không đến? Lịch chuyển sang Đã hủy với ghi chú Khách không đến.', function (ok) { if (ok) run(v, act, function (k) { return API.cancelViewing(v.id, true, k); }, 'Đã ghi khách không đến'); });
       else if (act === 'rebook') F.open('/viewings/new', { client_id: v.client_id, client_label: v.client_name || 'Khách' });
     });
     /* Khách đã trả lời S9 (máy chủ tính state = done) nhưng lịch còn lưu scheduled: nhãn Đã xem, ngoài nhóm chờ phản hồi, vẫn ghi phản hồi được. */
@@ -500,7 +500,7 @@
     ctx.el.innerHTML = UI.tnPage('Sửa hoa hồng', '<div data-detail></div>');
     var box = ctx.el.querySelector('[data-detail]');
     function lockedText(d) {
-      return d.paid ? 'Deal này đã trả phí sàn nên không sửa hoặc xoá được. Cần chỉnh thì nhắn admin ạ.' :
+      return d.paid ? 'Deal này đã trả phí sàn nên không sửa hoặc xóa được. Cần chỉnh thì nhắn admin ạ.' :
         'Bill của deal này đang chờ admin duyệt. Chờ admin xong hoặc nhắn admin ạ.';
     }
     function values() {
@@ -529,10 +529,10 @@
       var day = dealDay(d.closed_at);
       box.innerHTML = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.avatar(d.client_name || 'Khách', 48) + '<div class="tn-id__t"><h1>' + esc(d.client_name || 'Giao dịch') + '</h1><div class="tn-hint">' + esc([titleOf({ title: d.listing_title }), UI.fmtDate(d.closed_at)].filter(Boolean).join(' · ')) + '</div></div></div></div>' +
         '<div class="tn-sec"><span>Thông tin deal</span></div><div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="edit-commission"><span>Hoa hồng nhận được (đồng)</span></label><input id="edit-commission" name="commission_amount" type="text" inputmode="decimal" autocomplete="off" pattern="[0-9.,]*" data-money value="' + esc(window.TrueNestForms.moneyFormat(d.commission_vnd)) + '"></div><div class="tn-fr"><label class="tn-fr__lb" for="edit-closed-date"><span>Ngày chốt</span></label><input id="edit-closed-date" name="closed_date" type="date" inputmode="text" autocomplete="off" lang="vi" class="tn-dt" data-ph="Chọn ngày" value="' + esc(day) + '"></div><div class="tn-fr"><label class="tn-fr__lb" for="edit-notes"><span>Ghi chú</span></label><textarea id="edit-notes" name="notes" rows="3">' + esc(d.notes || '') + '</textarea></div></div>' +
-        '<button type="button" class="tn-btn tn-btn--danger" data-delete>Xoá deal</button>';
+        '<button type="button" class="tn-btn tn-btn--danger" data-delete>Xóa deal</button>';
       box.querySelector('[name=commission_amount]').addEventListener('change', function () { window.TrueNestForms.moneyCommit(this); });
       box.querySelector('[data-delete]').addEventListener('click', function () {
-        PF.haptic.tap(); PF.confirm('Xoá deal này? Thao tác không thể hoàn tác và admin sẽ được báo.', function (ok) {
+        PF.haptic.tap(); PF.confirm('Xóa deal này? Thao tác không thể hoàn tác và admin sẽ được báo.', function (ok) {
           if (!ok) return;
           API.cancelDeal(id, key).then(function (res) {
             PF.haptic.success();
@@ -548,7 +548,7 @@
       UI.toast(UI.errorText(e));
     }
     function showStatusQuestion(client) {
-      box.innerHTML = '<div class="tn-card"><b>Đã xoá deal ✓</b><p>Khách ' + esc(client.name || 'này') + ' đang là Đã thuê. Đổi lại thành:</p><div class="tn-list"><button class="tn-btn tn-btn--soft" data-status="negotiating">Đang đàm phán</button><button class="tn-btn tn-btn--soft" data-status="deposited">Đã cọc</button><button class="tn-btn tn-btn--soft" data-status="keep">Giữ nguyên</button></div></div>';
+      box.innerHTML = '<div class="tn-card"><b>Đã xóa deal ✓</b><p>Khách ' + esc(client.name || 'này') + ' đang là Đã thuê. Đổi lại thành:</p><div class="tn-list"><button class="tn-btn tn-btn--soft" data-status="negotiating">Đang đàm phán</button><button class="tn-btn tn-btn--soft" data-status="deposited">Đã cọc</button><button class="tn-btn tn-btn--soft" data-status="keep">Giữ nguyên</button></div></div>';
       box.addEventListener('click', function (e) { var b = e.target.closest('[data-status]'); if (!b) return; PF.haptic.tap(); var status = b.getAttribute('data-status'); if (status === 'keep') { App.replace('/deals'); return; } API.updateClient(client.id, { status: status }).then(function () { PF.haptic.success(); App.replace('/deals'); }, showError); });
       App.refreshChrome();
     }
@@ -565,7 +565,7 @@
   /* ---------- Trang đã chia sẻ ----------
    * GET /api/shares[?client_id=] -> shares[]: token, title, client_name, listing_count, view_count, booking_count, created_at, expires_at, cancelled, expired.
    * Trang đã huỷ hoặc hết hạn vẫn hiện (nhãn Đã huỷ / Hết hạn, mờ, không còn nút mở hay sao chép). Huỷ: POST /api/share/<token>/cancel (hỏi lại trước). */
-  function shareStateLabel(s) { return s.cancelled ? 'Đã huỷ' : s.expired ? 'Hết hạn' : ''; }
+  function shareStateLabel(s) { return s.cancelled ? 'Đã hủy' : s.expired ? 'Hết hạn' : ''; }
   function shareCard(s, duplicateTitle) {
     var tok = esc(s.token), off = !!(s.cancelled || s.expired), label = shareStateLabel(s);
     var sub = duplicateTitle
@@ -573,7 +573,7 @@
       : [s.client_name ? 'cho ' + s.client_name : '', s.created_at ? 'tạo ' + UI.fmtDate(s.created_at) : ''].filter(Boolean).join(' · ');
     var acts = off ? '' : '<div class="tn-sh__act tn-sh__act--3"><button type="button" class="tn-btn tn-btn--soft" data-share="open" data-token="' + tok + '">' + I.share(16) + 'Mở trang</button>' +
       '<button type="button" class="tn-btn tn-btn--soft" data-share="copy" data-token="' + tok + '">' + I.link(16) + 'Sao chép</button>' +
-      '<button type="button" class="tn-btn tn-btn--danger" data-share="cancel" data-token="' + tok + '">' + I.close(16) + 'Huỷ trang</button></div>';
+      '<button type="button" class="tn-btn tn-btn--danger" data-share="cancel" data-token="' + tok + '">' + I.close(16) + 'Hủy trang</button></div>';
     return '<article class="tn-card tn-sh' + (off ? ' is-off' : '') + '" data-share-card="' + tok + '"><div class="tn-sh__top">' + UI.tile('nodes', off ? 'orange' : 'teal', 36, 20) +
       '<div class="tn-sh__t"><b>' + esc(s.title || 'Trang chia sẻ') + '</b><span class="tn-hint">' + esc(sub || ' ') + '</span></div>' +
       (off ? UI.pill(label, 'rented') : UI.pill(n0(s.listing_count) + ' căn', 'open')) + '</div>' +
@@ -592,12 +592,12 @@
     link.onRetry(bkLoad.reload);
     function cancelShare(tok, btn) {
       if (busy[tok]) return;
-      PF.confirm('Huỷ trang chia sẻ này? Khách mở liên kết sẽ không xem được nữa.', function (ok) {
+      PF.confirm('Hủy trang chia sẻ này? Khách mở liên kết sẽ không xem được nữa.', function (ok) {
         if (!ok || busy[tok]) return;
         busy[tok] = true; if (btn) btn.disabled = true;
         keys[tok] = keys[tok] || API.newKey();
         API.cancelShare(tok, keys[tok]).then(function () {
-          busy[tok] = false; delete keys[tok]; PF.haptic.success(); UI.toast('Đã huỷ trang chia sẻ'); handle.reload();
+          busy[tok] = false; delete keys[tok]; PF.haptic.success(); UI.toast('Đã hủy trang chia sẻ'); handle.reload();
         }, function (e) {
           busy[tok] = false; if (btn) btn.disabled = false; PF.haptic.error();
           UI.toast(UI.errorText(e));
@@ -621,7 +621,7 @@
       var views = 0, books = 0, live = 0, off = 0;
       ss.forEach(function (s) { views += n0(s.view_count); books += n0(s.booking_count); if (s.cancelled || s.expired) off++; else live++; });
       var h = '<div class="tn-tiles" style="margin-top:12px">' +
-        UI.statTile({ icon: 'nodes', acc: 'teal', label: 'Trang', value: live, hint: off ? 'đang mở · ' + off + ' đã huỷ hoặc hết hạn' : 'đang mở' }) +
+        UI.statTile({ icon: 'nodes', acc: 'teal', label: 'Trang', value: live, hint: off ? 'đang mở · ' + off + ' đã hủy hoặc hết hạn' : 'đang mở' }) +
         UI.statTile({ icon: 'eye', acc: 'blue', label: 'Lượt xem', value: views, hint: 'tất cả trang' }) +
         UI.statTile({ icon: 'calendarPlus', acc: 'purple', label: 'Đặt lịch', value: books, hint: 'từ khách xem trang' }) + '</div>';
       h += UI.countLine('<b>' + ss.length + ' trang</b>');

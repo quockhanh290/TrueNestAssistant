@@ -332,7 +332,7 @@ def test_same_building_hint_gone_after_leaving_select_mode(h, mini):
     m.settle(600)
     assert "cung toa" in _fold(m.page.evaluate("() => document.querySelector('.view:not([hidden])').innerText")), "hint should show in select mode"
     left = m.page.evaluate(r"""() => { const v = document.querySelector('.view:not([hidden])');
-      const b = Array.from(v.querySelectorAll('button, a, [role=button]')).find((e) => /^(hủy|huỷ|thoát|xong|đóng)/i.test((e.innerText || e.getAttribute('aria-label') || '').trim()) && e.getBoundingClientRect().width > 0);
+      const b = Array.from(v.querySelectorAll('button, a, [role=button]')).find((e) => /^(hủy|hủy|thoát|xong|đóng)/i.test((e.innerText || e.getAttribute('aria-label') || '').trim()) && e.getBoundingClientRect().width > 0);
       if (b) { b.click(); return true; } return false; }""")
     assert left, "no visible Cancel control found in select mode (today it is the 'Huy' button); cannot test the way out"
     m.settle(600)

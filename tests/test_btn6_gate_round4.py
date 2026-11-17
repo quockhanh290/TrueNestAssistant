@@ -59,8 +59,8 @@ def test_r12_r13_commission_app_and_more(monkeypatch):
     assert any("/deals" in u for u in web(q.markup)); assert "cms:more:202610" in cb(q.markup); assert_capped(q.markup)
     # feat_deals.py:705 numbers each visible edit label with its deal row.
     assert [b.text for b in bs(q.markup) if b.callback_data and b.callback_data.startswith("deal:ed:")] == [
-        "1. ✏️ Sửa / xoá deal", "2. ✏️ Sửa / xoá deal",
-        "3. ✏️ Sửa / xoá deal", "4. ✏️ Sửa / xoá deal"]
+        "1. ✏️ Sửa / xóa deal", "2. ✏️ Sửa / xóa deal",
+        "3. ✏️ Sửa / xóa deal", "4. ✏️ Sửa / xóa deal"]
     more = Q("cms:more:202610"); asyncio.run(feat_deals.cms_more(SimpleNamespace(callback_query=more), None))
     assert "deal:new" in cb(more.markup)
 

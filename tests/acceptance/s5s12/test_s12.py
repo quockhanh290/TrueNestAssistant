@@ -238,7 +238,7 @@ def test_two_brokers_with_visits_each_get_one(app, rw):
     bot = rw.deliver()
     # Tuan's visit (day 2) is still ahead: he is told by the cancellation, Linh (visit over) by the closing notice
     assert len(about_renter(bot, L)) == 1
-    cancelled = [t for t in broker_texts(bot, T) if "hủy" in t or "huỷ" in t or SHORT in t]
+    cancelled = [t for t in broker_texts(bot, T) if "hủy" in t or "hủy" in t or SHORT in t]
     assert len(cancelled) == 1, cancelled
 
 
@@ -260,7 +260,7 @@ def test_a_future_visit_gets_the_cancellation_and_nothing_more(app, rw):
     end_closed(rw, s.rid)
     rw.tick()
     bot = rw.deliver()
-    told = [t for t in broker_texts(bot, L) if "hủy" in t or "huỷ" in t or SHORT in t]
+    told = [t for t in broker_texts(bot, L) if "hủy" in t or "hủy" in t or SHORT in t]
     assert len(told) == 1, told
     assert rw.viewings(L)[0]["status"] == "cancelled"
 

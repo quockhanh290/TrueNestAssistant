@@ -136,7 +136,7 @@ class TestH1_TypedAlbum(R4Case):
             await self.cancel(uid)
             # Owner 1/11 rule 4: one sentence saying nothing is pending is right; "cancelled" is not.
             said = [m["text"] for m in self.replies(mark)]
-            if any(w in t.lower() for t in said for w in ("đã hủy", "đã huỷ")):
+            if any(w in t.lower() for t in said for w in ("đã hủy", "đã hủy")):
                 bad.append(said)
         self.assertEqual(bad, [], f"/huy reported a cancel with nothing to cancel: {bad}")
 

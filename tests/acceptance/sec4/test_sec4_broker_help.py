@@ -14,7 +14,7 @@ from pron_harness import run  # noqa: E402
 
 USAGE = [
     "Làm sao để sửa giá căn đã đăng vậy em?",
-    "Chỉ mình cách xoá một căn đã cho thuê rồi",
+    "Chỉ mình cách xóa một căn đã cho thuê rồi",
     "Em ơi muốn đổi ảnh bìa của căn thì làm thế nào",
     "Cách tạo bài đăng tiếng Anh cho căn như nào em",
     "How can I mark my listing as rented?",

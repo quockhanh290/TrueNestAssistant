@@ -224,7 +224,7 @@ def test_old_photo_question_no_keeps_text_waiting_and_old_photo_untouched(h):
         assert h.listing_with(uid, "RACEB") == [], h.shape(uid)
         text_rows = [r for r in h.kept(uid) if "RACEB" in (r.get("raw_text") or "")]
         assert len(text_rows) == 1 and text_rows[0]["photo_file_ids"] == [], h.shape(uid)
-        # spec section 2: "Không" turns the question into the kept notice with Huỷ bài này
+        # spec section 2: "Không" turns the question into the kept notice with Hủy bài này
         assert "paste:cancel:" + text_rows[0]["id"] in h.data_since(uid, tapped),             h.data_since(uid, tapped)
         still = db.get_paste_draft(photo_row["id"], broker_id=uid)
         assert still and still["photo_file_ids"] == ["old1"], h.shape(uid)

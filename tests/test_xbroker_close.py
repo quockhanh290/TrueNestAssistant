@@ -97,7 +97,7 @@ def test_cancelled_client_closes_request(close_db):
     path, cid, rid = close_db
     db.client_rules.cancel_client(3001, cid)
     asyncio.run(feat_match.process_outbox_notifications(Ctx()))
-    assert get_match_request(rid)["status"] == "closed", "khách huỷ phải đóng request"
+    assert get_match_request(rid)["status"] == "closed", "khách hủy phải đóng request"
     assert db.match.hold_slot(rid, 3002)["kind"] == "closed", "request đã đóng phải từ chối giữ slot"
 
 
@@ -112,7 +112,7 @@ def test_reopen_client_does_not_reopen_request(close_db):
     path, cid, rid = close_db
     db.client_rules.cancel_client(3001, cid)
     asyncio.run(feat_match.process_outbox_notifications(Ctx()))
-    assert get_match_request(rid)["status"] == "closed", "khách huỷ phải đóng request trước khi reopen"
+    assert get_match_request(rid)["status"] == "closed", "khách hủy phải đóng request trước khi reopen"
     db.client_rules.reopen_client(3001, cid, source="test")
     assert get_match_request(rid)["status"] == "closed", "reopen client không được mở lại request cũ"
 

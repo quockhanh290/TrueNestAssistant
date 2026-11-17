@@ -604,7 +604,7 @@ class TestForwardHandling(LinhFlowTest):
         self.assertNotIn("s3", str(db.get_listing(lid).get("photo_file_ids")))
 
     async def test_resend_after_delete_is_a_new_post_not_a_repeat(self):
-        """Căn đã xoá không phải 'đã nhận': gửi lại phải có căn sống."""
+        """Căn đã xóa không phải 'đã nhận': gửi lại phải có căn sống."""
         uid = self.broker(phone="0905123456")
         kenh = self._fwd_chat("Kênh BĐS")
         await self.album(uid, ["dup1"], caption=DUP_CAPTION,

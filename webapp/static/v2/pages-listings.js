@@ -191,7 +191,7 @@
         var hint = gc != null && gc !== '' ? String(gc) : '';
         if (!on) h += UI.chip(q.label, { hint: hint, attrs: 'data-q="' + q.k + '" data-v="' + q.v + '" aria-label="Lọc ' + esc(q.label) + '"' });
       });
-      if (chips.length > 1) h += '<button type="button" class="tn-chip" id="chips-clear">Xoá tất cả</button>';
+      if (chips.length > 1) h += '<button type="button" class="tn-chip" id="chips-clear">Xóa tất cả</button>';
       chipsEl.innerHTML = h;
       badgeEl.hidden = chips.length === 0;
       badgeEl.textContent = chips.length;
@@ -256,7 +256,7 @@
           '<input type="number" id="f-min" inputmode="decimal" min="0" step="0.5" placeholder="Từ" aria-label="Giá từ, triệu mỗi tháng" value="' + esc(state.minPrice) + '"> – ' +
           '<input type="number" id="f-max" inputmode="decimal" min="0" step="0.5" placeholder="Đến" aria-label="Giá đến, triệu mỗi tháng" value="' + esc(state.maxPrice) + '"></div></div>' +
           '<div class="field"><span class="field__label">Khác</span><div class="seg"><button type="button" id="f-pet" aria-pressed="' + state.pet + '">Nuôi thú cưng</button></div></div>' +
-          '<div class="sheet__actions"><button type="button" class="btn" id="f-reset">Xoá bộ lọc</button><button type="button" class="btn btn--primary" id="f-apply">Áp dụng</button></div>';
+          '<div class="sheet__actions"><button type="button" class="btn" id="f-reset">Xóa bộ lọc</button><button type="button" class="btn btn--primary" id="f-apply">Áp dụng</button></div>';
         function paint() {
           body.querySelectorAll('.seg[data-f]').forEach(function (g) {
             var cur = draft[g.getAttribute('data-f')];
@@ -298,12 +298,12 @@
           : UI.emptyState('building', 'Chưa có căn nào', 'Nhập căn đầu tiên tại đây, rồi gửi ảnh qua bot.',
             '<a class="tn-btn" href="/v2/listings/new" data-go="/listings/new">' + I.plus(16) + 'Thêm căn</a>');
       } else if (selectMode && sendLoad !== 'ready') {
-        var head0 = '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>0</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Huỷ</button></div>';
+        var head0 = '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>0</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Hủy</button></div>';
         listEl.__tnHtml = null;
         listEl.innerHTML = head0 + (sendLoad === 'error' ? UI.errorState(sendErr, 'danh sách căn gửi được') : UI.rowSkeleton(6));
       } else if (selectMode && !Object.keys(sendableIds || {}).length) {
         listEl.__tnHtml = null;
-        listEl.innerHTML = '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>0</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Huỷ</button></div>' +
+        listEl.innerHTML = '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>0</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Hủy</button></div>' +
           (staleCount ? UI.staleToggle(includeStale, staleCount) : '') +
           UI.emptyState('send', sendEmptyTitle || 'Chưa có căn nào gửi được', sendEmptyTitle ? 'Bật công tắc để xem các căn cũ.' : 'Chỉ căn đang đăng mới gửi được cho khách.');
       } else {
@@ -318,7 +318,7 @@
           var meta = sendMeta[String(l.id)] || {};
           return UI.listingRow(l, { pick: checked, disabled: bad, left3: (meta.same_building_label || meta.stale) ? [meta.same_building_label ? esc(meta.same_building_label) : '', UI.staleBadge(meta)].filter(Boolean).join(' ') : undefined });
         }).join('');
-        var changed = UI.setHtml(listEl, (selectMode ? '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>' + selected.length + '</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Huỷ</button></div>' + (staleCount ? UI.staleToggle(includeStale, staleCount) : '') : '') + '<div class="tn-grp">' + cards + '</div>' +
+        var changed = UI.setHtml(listEl, (selectMode ? '<div class="tn-card tn-select-head"><b>Đã chọn <span data-select-count>' + selected.length + '</span>/' + sendMax + '</b><button type="button" class="tn-btn tn-btn--text" data-select-cancel>Hủy</button></div>' + (staleCount ? UI.staleToggle(includeStale, staleCount) : '') : '') + '<div class="tn-grp">' + cards + '</div>' +
           (items.length < total ? '<button type="button" class="tn-more" data-more>Xem thêm (' + (total - items.length) + ' căn)</button>' : ''));
         if (changed) UI.scheduleListingAmenities(listEl);
       }

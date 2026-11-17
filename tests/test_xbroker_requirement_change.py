@@ -298,7 +298,7 @@ def test_connected_pair_keeps_connection_and_both_are_told(change_db, monkeypatc
     ctx = _Ctx()
     _run_tick(ctx, monkeypatch)
     assert db.match.get_match_response(rid, 2002)["requester_consent"] == 1, \
-        "đổi nhu cầu không được xoá requester_consent của cặp đã kết nối"
+        "đổi nhu cầu không được xóa requester_consent của cặp đã kết nối"
     owner = [kwargs for _, kwargs in ctx.bot.sent if kwargs.get("chat_id") == 2001]
     holder = [kwargs for _, kwargs in ctx.bot.sent if kwargs.get("chat_id") == 2002]
     assert any("vừa đổi nhu cầu" in kwargs.get("text", "").lower() for kwargs in owner), "N6 phải gửi owner 2001"

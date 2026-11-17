@@ -320,7 +320,7 @@ def test_post_expiring_after_the_morning_brief_is_told_next_morning(h):
 
 # ---------------------------------------------------------------- F1
 def test_cancel_confirmation_is_readable_vietnamese(h):
-    # F1: feat_intake.py:113 sends double-encoded text after Huỷ bài này.
+    # F1: feat_intake.py:113 sends double-encoded text after Hủy bài này.
     async def go():
         uid = h.broker(7412)
         cursor = len(h.outbox)
@@ -336,7 +336,7 @@ def test_cancel_confirmation_is_readable_vietnamese(h):
         assert said, "guard: nothing said after cancel"
         assert not _broken(said), f"double-encoded text: {[ascii(t) for t in _broken(said)]}"
         low = unicodedata.normalize("NFC", said[-1]).lower()
-        assert "hủy" in low or "huỷ" in low
+        assert "hủy" in low or "hủy" in low
     run(go())
 
 

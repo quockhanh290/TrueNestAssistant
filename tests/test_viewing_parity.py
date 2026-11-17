@@ -281,7 +281,7 @@ def test_deleted_or_foreign_listing_is_not_found_on_bot_and_web():
     before = viewing_rows()
     for lid in (dead, foreign):
         outbox, _ = bot_schedule(86400, client_id=cid, client_name="Lan", listing_ids=[lid])
-        assert outbox[-1]["text"] == ("Có căn trong lịch không còn dùng được (đã xoá hoặc không phải "
+        assert outbox[-1]["text"] == ("Có căn trong lịch không còn dùng được (đã xóa hoặc không phải "
                                        "của bạn). Bạn chọn lại căn giúp em nhé.")
         assert web_call("POST", "/api/viewings", {
             "client_id": cid, "listing_ids": [lid],
