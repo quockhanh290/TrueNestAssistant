@@ -128,6 +128,7 @@ STATUS_EMOJI = {
 LIST_FILTERS = {
     "all": {"label": "Tất cả", "statuses": None},          # None = all except deleted
     "active": {"label": "Đang trống", "statuses": ("draft", "pending_info", "submitted", "uncertain")},
+    "draft": {"label": "Nháp", "statuses": ("draft",)},
     "inactive": {"label": "Không còn trống",
                  "statuses": ("rented", "negotiating", "deposited")},
 }
@@ -340,6 +341,8 @@ def _filters_to_search(f):
         sf["status"] = "active"
     elif s == "r":
         sf["status"] = "inactive"   # rented + negotiating + deposited
+    elif s == "d":
+        sf["status"] = "draft"      # V3c (17/11): môi giới tìm được căn nháp của mình
     # s == "a" -> default (hide deleted)
 
     br = f.get("br")
@@ -373,6 +376,8 @@ def _describe_ui_filters(f):
         bits.append("đang trống")
     elif s == "r":
         bits.append("không còn trống")
+    elif s == "d":
+        bits.append("nháp")
     br = f.get("br")
     if br == "0":
         bits.append("Studio")

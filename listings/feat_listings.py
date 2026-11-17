@@ -46,7 +46,7 @@ log = logging.getLogger("linh")
 # spelling and are decoded below before the next keyboard is rendered.
 _FILTER_CALLBACK_PREFIX = "f"
 _FILTER_CALLBACK_ALPHABET = {
-    "s": ("a", "t", "r"),
+    "s": ("a", "t", "r", "d"),   # thêm cuối: mã cũ giữ nguyên chỉ số
     "br": ("-", "0", "1", "2", "3", "4"),
     "pr": ("-", "u8", "812", "1220", "o20"),
     "di": ("-", *DISTRICT_CODES),
@@ -278,7 +278,10 @@ async def show_my_listings(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     # row 1: status quick filters
     srow = []
-    for key, code in (("all", "a"), ("active", "t"), ("inactive", "r")):
+    has_drafts = db.count_search(uid, {"status": "draft"}) > 0 or f.get("s") == "d"
+    for key, code in (("all", "a"), ("active", "t"), ("inactive", "r"), ("draft", "d")):
+        if code == "d" and not has_drafts:
+            continue
         label = LIST_FILTERS[key]["label"]
         mark = "● " if f.get("s", "a") == code else ""
         nf = dict(f)
