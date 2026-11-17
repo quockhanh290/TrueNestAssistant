@@ -1433,6 +1433,81 @@ def amenity_keyword_hit(keyword, amenities):
 _HL_NEG_AFTER = re.compile(r"^\s*(?:is |are |was |were )?(?:not|no|non|khong|chua|ko)(?![a-z0-9])")
 
 
+# PARSEB R5 (Khanh 16/11): the cap of six was filled by generic rule labels and by the same idea written twice,
+# so valid, specific AI items were cut (26 of 265 on the holdout) and 12.8% of items repeated an idea.
+_HL_IDEA_STOP = frozenset("khu vuc vi tri nha toa can ho gan sat cach ngay ke ben rat chi di bo phut va voi co cua tai "
+                          "o trong rat the very near close to of in at and with".split())
+_HL_IDEA_GUARD = frozenset("view noi that ban cong phu hop khong ko no not".split())
+# rule labels that say little; the first to give way when a specific AI item needs the room
+_HL_GENERIC_RULE = frozenset(_hl_key(_hl_fold(x)) for x in (
+    "Vị trí trung tâm", "Khu yên tĩnh", "Thoáng mát", "Thoáng đãng", "Gần biển", "Gần chợ", "Gần công viên",
+    "Nhiều ánh sáng tự nhiên", "Giá tốt"))
+
+
+def _hl_idea_tokens(label):
+    return frozenset(t for t in re.findall(r"[a-z0-9]+", _hl_fold(label)) if t not in _HL_IDEA_STOP)
+
+
+def highlight_same_idea(a, b):
+    """True when two labels state one idea: same words, or the shorter is inside the longer ("Gần biển" / "Gần biển
+    Mỹ Khê"). The longer one may not add a kind word (view, furniture, balcony, suitability, negation)."""
+    ta, tb = _hl_idea_tokens(a), _hl_idea_tokens(b)
+    if not ta or not tb:
+        return False
+    short, long_ = (ta, tb) if len(ta) <= len(tb) else (tb, ta)
+    if not short <= long_:
+        return False
+    return not ((long_ - short) & _HL_IDEA_GUARD) and not (
+        (short & _HL_IDEA_GUARD) != (long_ & _HL_IDEA_GUARD))
+
+
+def _integrate_ai_highlight(merged, vi):
+    """Add ``vi`` to ``merged`` (cap six): one idea once (the more informative wording stays), and a generic rule
+    label gives its place to a specific item when the list is full."""
+    for i, old in enumerate(merged):
+        if highlight_same_idea(old, vi):
+            if len(_hl_idea_tokens(vi)) > len(_hl_idea_tokens(old)):
+                merged[i] = vi
+            return
+    if len(merged) >= MACHINE_HIGHLIGHT_CAP:
+        for i in range(len(merged) - 1, -1, -1):
+            if _hl_key(_hl_fold(merged[i])) in _HL_GENERIC_RULE:
+                del merged[i]
+                break
+        else:
+            return
+    merged.append(vi)
+
+
+
+# PARSEB R5 (Khanh 16/11): two measured wrong labels on holdout 6 (2 kinds, 6 items of 1.020).
+# (1) "Vào ở ngay" written for "sắp trống" / "trống ko nội thất" / "available from <date>": the quote says the
+#     place is NOT ready yet (or "trống" meaning no furniture), so the label contradicts it.
+# (2) an alley word ("Hẻm") written for a quote that only says "đường": the street word was renamed.
+_HL_READY_LABEL = re.compile(r"\bvao o ngay\b|\bsan sang (?:vao o|nhan|ban giao)\b|\bmove.?in ready\b|\bready to move\b")
+# the QUOTE itself names a future date / "soon": not ready yet (a date elsewhere in the post may be another unit)
+_HL_FUTURE_DATE = re.compile(
+    r"sap (?:trong|het hop dong|het han)|trong tu|soon|coming up"
+    r"|available (?:from|on|after|in)"+r"\W+(?:\d|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|next|late|early|mid|end|the \d)"
+    r"|from (?:late|early|mid|end)\b|from \d{1,2}\s*[/.-]\s*\d{1,2}|from \d{1,2}(?:st|nd|rd|th)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)")
+# "nhà trống ko nội thất": "trống" there means no furniture, so quoting it proves nothing about move-in
+_HL_NO_FURNITURE_QUOTE = re.compile(r"\b(?:ko|khong|chua|no|without)\s+(?:co\s+)?(?:noi that|furniture)\b|\bunfurnished\b")
+_HL_ALLEY_LABEL = re.compile(r"\b(?:hem|ngo|kiet|alley|lane)\b")
+
+
+def _hl_label_contradicts_quote(label_folded, quote_folded, text_folded=""):
+    """True when a label states something its own evidence does not support (all inputs already folded)."""
+    if _HL_READY_LABEL.search(label_folded) and (
+            _HL_FUTURE_DATE.search(quote_folded)
+            or _HL_NO_FURNITURE_QUOTE.search(quote_folded)):
+        return True
+    # an alley word is only a claim when the post uses one somewhere (the quote may just give the distance)
+    if (_HL_ALLEY_LABEL.search(label_folded) and not _HL_ALLEY_LABEL.search(quote_folded)
+            and not _HL_ALLEY_LABEL.search(text_folded)):
+        return True
+    return False
+
+
 def merge_ai_highlights(rule_highlights, ai_items, text, amenities=None):
     """PARSEB 4: rule labels first, then the AI's free-text items that the post itself proves.
 
@@ -1450,8 +1525,6 @@ def merge_ai_highlights(rule_highlights, ai_items, text, amenities=None):
     folded = _hl_fold(text)
     have = _amenity_code_set(amenities)
     for item in ai_items:
-        if len(merged) >= MACHINE_HIGHLIGHT_CAP:
-            break
         if not isinstance(item, dict):
             continue
         vi, quote = item.get("vi"), item.get("quote")
@@ -1484,6 +1557,8 @@ def merge_ai_highlights(rule_highlights, ai_items, text, amenities=None):
         if (rawdesc._NEG_BEFORE.search(before[-40:]) or rawdesc._NEG_AFTER.match(after)
                 or _HL_NEG_AFTER.match(after)):
             continue                                    # 4.2: negated
+        if _hl_label_contradicts_quote(_hl_fold(vi), " ".join(tokens), folded):
+            continue                                    # R5: the label claims more than the quote says
         code = highlight_amenity_code(vi)
         if code:                                        # 4.3: an amenity word must be a real claim, and new
             if code in have or not any(
@@ -1491,8 +1566,8 @@ def merge_ai_highlights(rule_highlights, ai_items, text, amenities=None):
                     for rx in rawdesc._machine_regex(code) for h in rx.finditer(folded, start, end)):
                 continue
         seen.add(key)
-        merged.append(vi)
-    return merged
+        _integrate_ai_highlight(merged, vi)
+    return merged[:MACHINE_HIGHLIGHT_CAP]
 
 
 def dedupe_stored_highlights(dry_run=False):
