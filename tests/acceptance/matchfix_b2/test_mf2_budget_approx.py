@@ -36,7 +36,7 @@ def h(monkeypatch, tmp_path):
 def _three(h):
     return {"in": h.listing(price_vnd=4_800_000, building_name="ToaA48"),
             "over": h.listing(price_vnd=5_400_000, building_name="ToaB54"),
-            "far": h.listing(price_vnd=5_600_000, building_name="ToaC56")}
+            "far": h.listing(price_vnd=6_400_000, building_name="ToaC56")}
 
 
 def _has_over_note(text):
@@ -58,7 +58,7 @@ def test_bot_paste_approx_budget_matches_up_to_ten_percent_with_note(h, word):
     out = h.tap(OWNER, f"client:match:{saved['id']}")
     text = h.texts(out)
     assert "ToaA48" in text and "ToaB54" in text, text
-    assert "ToaC56" not in text, text                     # over 10%: out
+    assert "ToaC56" not in text, text                     # over 20% (V6 17/11: was 10%): out
     assert _has_over_note(text), text                     # "over by 400k"
     sends = [b[1] for b in h.buttons(out) if b[1].startswith("client:send:")]
     assert any(ls["over"] in s for s in sends), sends

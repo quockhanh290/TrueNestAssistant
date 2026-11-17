@@ -32,6 +32,9 @@ from .listings import confirmed_ts, list_broker_listings
 # Re-measure when real clients exist: how far below the minimum can a listing
 # be and the client still goes to view it?
 MIN_BUDGET_FLOOR = 0.80
+# Owner decision 17/11/2026: an approximate budget ("khoang 15tr", or one plain amount) means
+# about that amount, +-20%.  The stored budget_max stays the amount the broker wrote.
+APPROX_BUDGET_TOLERANCE = 0.20
 # Not confirmed for MORE than this many days -> hidden by default.
 STALE_AFTER_DAYS = 60
 # Same tiers as the mini app's freshness badge: (age below, emoji, label, x).
@@ -337,8 +340,11 @@ def _passes_hard(listing, client):
     price = _parsed_number(listing, "price_vnd")
     allowed_maximum = maximum
     if maximum is not None and client.get("budget_approx"):
-        allowed_maximum = maximum * 1.10
+        allowed_maximum = maximum * (1 + APPROX_BUDGET_TOLERANCE)
     if allowed_maximum is not None and (price is None or price > allowed_maximum):
+        return False
+    if (maximum is not None and client.get("budget_approx") and _number(client.get("budget_min")) is None
+            and price is not None and price < maximum * (1 - APPROX_BUDGET_TOLERANCE)):
         return False
     listing_bedrooms = _parsed_number(listing, "bedrooms")
     renter_studio_zero = (renter_request and _has_studio_choice(client.get("accepted_bedrooms") or [])

@@ -94,7 +94,7 @@ def request_summary_line(request, path=None):
         parts.append(f"{int(c['budget_min']) // 1_000_000}tr-"
                      f"{int(c['budget_max']) // 1_000_000}tr")
     elif c.get("budget_max") is not None:
-        parts.append(f"dưới {int(c['budget_max']) // 1_000_000}tr")
+        parts.append(("khoảng " if c.get("budget_approx") else "dưới ") + f"{int(c['budget_max']) // 1_000_000}tr")
     if c.get("property_type"):
         parts.append(str(c["property_type"]))
     return " · ".join(parts)

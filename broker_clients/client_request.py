@@ -254,6 +254,10 @@ def under_ceiling(t):
     return float(m.group(1).replace(",", ".")) * 1_000_000
 
 
+_SINGLE_CAP_BEFORE = re.compile(r"(?:\bduoi|\bden|\btren|\btu|\bhon|\btoi\s*da|\bmax(?:imum)?|\bkhong\s+(?:qua|vuot)|\bunder|\bbelow|\bup\s*to|\bat\s+most|\bless\s+than|\bno\s+more\s+than|\bwithin|\bcap|<=?)\s*(?:la\s+|khoang\s+)?$")
+_SINGLE_CAP_AFTER = re.compile(r"\s*(?:/\s*(?:thang|month)\s*)?(?:tro\s+xuong|tro\s+len|do\s+lai|tro\s+lai|max\b|toi\s*da|or\s+(?:less|under|below)|and\s+(?:under|below))")
+
+
 def _budgets(t, accented=None, dropped=None):
     """``dropped`` (optional list): receives the VND amounts skipped as deposit / holding / fee or listing code (HOLDAI)."""
     t = _strip_phone_numbers(t); accented = _strip_phone_numbers(accented or t); entries = []
@@ -265,7 +269,7 @@ def _budgets(t, accented=None, dropped=None):
         if m.group("label") is None: return "week"
         n, label = m.group("n"), m.group("label"); label = {"dem":"nights", "ngay":"days", "tuan":"weeks"}.get(label, label)
         return f"{n}_{label}" if n else label.rstrip("s")
-    def record(lo, hi, currency, start, end):
+    def record(lo, hi, currency, start, end, cap=False):
         if lo is None or hi is None: return
         if _deposit_or_fee_before(t, start):
             if dropped is not None: dropped.extend((lo, hi))
@@ -276,6 +280,12 @@ def _budgets(t, accented=None, dropped=None):
             if re.search(r"(?:\bfrom|\bat\s+least|\bover|(?<!no )(?<!not )\bmore\s+than|\bminimum|\bmin|\bstarting\s+at|\bstarting\s+from)\s*$", before):
                 basis = "floor"
         approximate = bool(re.search(r"(?:\baround|\babout|\bapproximately|\bapprox(?:imately)?|\broughly|~)\s*$", t[max(0, start - 24):start]))
+        # V6 (Khanh 17/11): one plain amount with no cap / floor cue ("ngan sach 15 trieu") means
+        # "about 15tr", not "under 15tr".  Cap cues (duoi, den, toi da, max, under...) keep a hard max.
+        if (not approximate and not cap and lo == hi and not basis and not period_at(start, end)
+                and not _SINGLE_CAP_BEFORE.search(t[max(0, start - 24):start])
+                and not _SINGLE_CAP_AFTER.match(t[end:end + 24])):
+            approximate = True
         entries.append([lo, hi, currency, start, end, basis, period_at(start, end), approximate])
     def scaled(raw, currency):
         value = _quantity(raw, currency == "million")
@@ -305,7 +315,7 @@ def _budgets(t, accented=None, dropped=None):
         record(scaled(lo_raw,"million"),scaled(hi_raw,"million"),"vnd",m.start(),m.end()); range_spans.append((m.start(),m.end()))
     for m in _UNDER_CEILING.finditer(t):
         if any(start <= m.start(1) < end for start,end in range_spans): continue
-        v = under_ceiling(m.group(0)); record(v, v, "vnd", m.start(), m.end())
+        v = under_ceiling(m.group(0)); record(v, v, "vnd", m.start(), m.end(), cap=True)
     for m in re.finditer(r"(?<![\d.,])(" + amount + r")\s*(" + unit + r")(?![a-z0-9])", t):
         if any(start <= m.start() < end for start,end in range_spans): continue
         if m.group(2) == "m" and (not _money_context(t,m.start(),m.end()) or re.match(r"\s*(?:from|away|to\s+the\s+beach|sqm|m2|square)\b",t[m.end():])): continue

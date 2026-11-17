@@ -337,6 +337,8 @@ def _fmt_budget(req):
     if bmin and bmax:
         return f"{fmt_price(bmin)}-{fmt_price(bmax)}"
     if bmax:
+        if req.get("budget_approx"):
+            return f"khoảng {fmt_price(bmax)}"
         return f"dưới {fmt_price(bmax)}"
     if bmin:
         return f"trên {fmt_price(bmin)}"
