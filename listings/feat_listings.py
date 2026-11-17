@@ -310,10 +310,10 @@ async def show_my_listings(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     nav = []
     if page > 0:
         nav.append(InlineKeyboardButton(
-            "⬅️", callback_data=f"menu:list:{page-1}:{fstr}"))
+            "⬅️ Trang trước", callback_data=f"menu:list:{page-1}:{fstr}"))
     if (page + 1) * per < total:
         nav.append(InlineKeyboardButton(
-            "➡️", callback_data=f"menu:list:{page+1}:{fstr}"))
+            "➡️ Xem thêm", callback_data=f"menu:list:{page+1}:{fstr}"))
     if nav:
         kb.append(nav)
     kb.append([InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")])
@@ -407,9 +407,9 @@ def _detail_content(l, page, filt):
         lines.append(f"Nội thất: {_FURN_SHORT.get(p['furnishing'], p['furnishing'])}")
 
     if labels["availability"]["label"]:
-        lines.append("Availability: " + labels["availability"]["label"])
+        lines.append("Còn trống: " + labels["availability"]["label"])
     if labels["pet_policy"]:
-        lines.append("Pets: " + labels["pet_policy"])
+        lines.append("Thú cưng: " + labels["pet_policy"])
     if labels["view"]:
         lines.append("View: " + ", ".join(labels["view"]))
 

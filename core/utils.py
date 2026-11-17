@@ -768,7 +768,7 @@ def listing_line(l):
         bits.append("🐾 Pet OK")
     elif pet == "not_allowed":
         bits.append("🐾 No pet")
-    bits.append(f"👀 {l['view_count']}")
+    bits.append(f"👀 {l['view_count']} xem")
     st_emoji = STATUS_EMOJI.get(l["status"], "•")
     st_label = STATUS_LABEL.get(l["status"], l["status"])
     bits.append(f"{st_emoji} {st_label}")
