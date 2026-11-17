@@ -206,7 +206,7 @@ def _viewing_address_texts(broker_id):
         "client_required": (f"Chưa có hồ sơ khách này. {Pn} tạo hồ sơ trước "
                             "rồi tiếp tục đặt lịch nhé?"),
         "not_pending": ("Lịch này không còn chờ xác nhận. "
-                        f"Muốn bỏ lịch thì {pn} dùng nút Huỷ lịch nhé."),
+                        f"Muốn bỏ lịch thì {pn} dùng nút Hủy lịch nhé."),
     }
 
 

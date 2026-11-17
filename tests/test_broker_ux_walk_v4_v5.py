@@ -43,7 +43,7 @@ def test_v4_text_only_receipt_becomes_the_kept_notice(tmp_path, monkeypatch):
     rows = db.list_paste_drafts(uid)
     assert len(rows) == 1
     markup = feat_intake._kept_markup(rows[0])
-    assert markup.inline_keyboard[0][0].text == "Huỷ bài này"
+    assert markup.inline_keyboard[0][0].text == "Hủy bài này"
     assert markup.inline_keyboard[0][0].callback_data == f"paste:cancel:{rows[0]['id']}"
 
 

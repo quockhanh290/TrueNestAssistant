@@ -417,8 +417,8 @@ def test_decline_on_bot_and_web_closes_as_cancelled_with_note():
     refused = bot_cb(f"vw:del:dc:{scheduled}")
     status, body = web_call("POST", f"/api/viewing/{scheduled}/decline", {}, A)
     assert refused[-1]["text"] == ("Lịch này không còn chờ xác nhận. "
-                                    "Muốn bỏ lịch thì bạn dùng nút Huỷ lịch nhé.")
+                                    "Muốn bỏ lịch thì bạn dùng nút Hủy lịch nhé.")
     assert (status, body["error"], body["error_vi"]) == (
         409, "not_pending", ("Lịch này không còn chờ xác nhận. "
-                              "Muốn bỏ lịch thì bạn dùng nút Huỷ lịch nhé."))
+                              "Muốn bỏ lịch thì bạn dùng nút Hủy lịch nhé."))
     assert db.get_viewing(scheduled)["status"] == "scheduled"

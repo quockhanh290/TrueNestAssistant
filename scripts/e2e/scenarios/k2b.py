@@ -30,7 +30,7 @@ def _msgs_to(sim, uid, mark):
 
 # ------------------------------------------------------------------ K23
 def K23(sim):
-    """K23  Huỷ lịch: (a) khách huỷ -> lịch xem 'cancelled', giờ trả lại (Tuấn thấy 'free'), Linh nhận đúng 1 tin huỷ không có SĐT khách,
+    """K23  Hủy lịch: (a) khách huỷ -> lịch xem 'cancelled', giờ trả lại (Tuấn thấy 'free'), Linh nhận đúng 1 tin huỷ không có SĐT khách,
     khách MẤT SỐ Linh NGAY (quyết S5 04/11); (b) MG Tuấn từ chối ý muốn xem -> khách nhận đúng 1 tin 'MG không nhận', không có số Tuấn.
     Đã phủ một phần bởi tests/acceptance/s5s12/test_s5.py (số trên thẻ MG); E2E này phủ chuỗi web + hàng gửi + tin."""
     from listings import write_core

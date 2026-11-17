@@ -415,7 +415,7 @@ def _kept_notice(row, *, dropped=False, broker_id=None):
     if row and not (row.get("raw_text") or "").strip():
         text = (f"Em đã nhận ảnh rồi 📝 {get_pronoun(broker_id).capitalize()} gửi giúp em text mô tả căn này, "
                 "em sẽ ghép vào và lưu tin ngay. Bài được giữ trong 5 ngày. "
-                f"Nếu không đăng nữa {get_pronoun(broker_id)} bấm Huỷ bài này nhé.")
+                f"Nếu không đăng nữa {get_pronoun(broker_id)} bấm Hủy bài này nhé.")
     else:
         # Name the kept post (owner popup 06/11), e.g. "ảnh của căn 3PN · ... · 18tr".
         label = paste_drafts.photo_target_label(row) if row else ""
@@ -423,7 +423,7 @@ def _kept_notice(row, *, dropped=False, broker_id=None):
                   if label else "căn này")
         text = (f"Em đã giữ bài của {get_pronoun(broker_id)} rồi 📝 {get_pronoun(broker_id).capitalize()} gửi giúp em ít nhất 1 "
                 f"ảnh của {target}, em sẽ ghép vào và lưu tin ngay. Bài được "
-                f"giữ trong 5 ngày. Nếu không đăng nữa {get_pronoun(broker_id)} bấm Huỷ bài này nhé.")
+                f"giữ trong 5 ngày. Nếu không đăng nữa {get_pronoun(broker_id)} bấm Hủy bài này nhé.")
     if dropped:
         dropped_label = paste_drafts.photo_target_label(dropped) if isinstance(dropped, dict) else ""
         text += (f"\nEm đã bỏ bài cũ nhất vì {get_pronoun(broker_id)} đang có quá 5 bài "
@@ -463,7 +463,7 @@ def _already_held_notice(row, broker_id):
 
 def _kept_markup(row, merge_photo_id=None):
     rows = [[InlineKeyboardButton(
-        "Huỷ bài này", callback_data=f"paste:cancel:{row['id']}")]]
+        "Hủy bài này", callback_data=f"paste:cancel:{row['id']}")]]
     if merge_photo_id:
         rows.insert(0, [InlineKeyboardButton(
             "Ghép với ảnh đã gửi",
@@ -706,7 +706,7 @@ _CANCELLABLE_HELD_KINDS = ("hold", "photohold", "stray")
 
 
 def _cancellable_held(uid):
-    """Tin chờ có thể huỷ hàng loạt: bài/ảnh đang giữ, ảnh lạc. Không gồm căn nháp
+    """Tin chờ có thể hủy hàng loạt: bài/ảnh đang giữ, ảnh lạc. Không gồm căn nháp
     đã lưu và câu hỏi tin trùng (các loại đó có đường xử lý riêng)."""
     return [i for i in review_queue.list_items(uid)
             if i.get("kind") in _CANCELLABLE_HELD_KINDS]
@@ -805,7 +805,7 @@ async def kept_paste_callback(update, ctx):
         ctx.user_data.get("_cancel_kb", {}).pop(payload, None)
         done = review_queue.cancel(uid, "hold", payload, source="bot")
         await q.edit_message_text(
-            "Đã huỷ bài này rồi nhé." if done.get("ok")
+            "Đã hủy bài này rồi nhé." if done.get("ok")
             else "Bài này đã hết hạn hoặc đã được xử lý.")
         return
     if action == "cancelno":
@@ -821,7 +821,7 @@ async def kept_paste_callback(update, ctx):
         await q.edit_message_text(text, reply_markup=saved or _kept_markup(row))
         return
     if action == "cancelall":
-        # V8 (đi thử 16/11): chỉ hỏi; chưa xoá gì cho tới khi bấm "Có, huỷ".
+        # V8 (đi thử 16/11): chỉ hỏi; chưa xoá gì cho tới khi bấm "Có, hủy".
         n = len(_cancellable_held(uid))
         if not n:
             await q.edit_message_text("Không còn tin chờ nào để hủy ạ.")
@@ -2607,7 +2607,7 @@ async def release_pending_steps(ctx, uid, chat_id, keep_guided=False):
             chat_id,
             _kept_notice(row, dropped=dropped, broker_id=uid),
             reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
-                "Huỷ bài này", callback_data=f"paste:cancel:{row['id']}")]]))
+                "Hủy bài này", callback_data=f"paste:cancel:{row['id']}")]]))
     if not any(k in cleared for k in DRAFT_STEP_KEYS):
         return cleared
     n = len(_unsaved_drafts(uid))

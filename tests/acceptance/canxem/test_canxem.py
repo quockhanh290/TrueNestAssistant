@@ -247,7 +247,7 @@ def test_bot_cancel_then_keep_leaves_the_post_untouched(h):
     out = h.tap(OWNER, f"paste:cancelno:{pid}")
     assert db.get_paste_draft(pid, broker_id=OWNER) is not None
     assert h.item("hold", pid)
-    assert ("Huỷ bài này", f"paste:cancel:{pid}") in _buttons(out), _buttons(out)
+    assert ("Hủy bài này", f"paste:cancel:{pid}") in _buttons(out), _buttons(out)
 
 
 def test_bot_cancel_confirm_of_someone_elses_post_deletes_nothing(h):

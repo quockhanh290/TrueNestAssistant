@@ -82,7 +82,7 @@ def test_photo_only_kept_notice_asks_for_the_description(h):
         assert texts[-1] == (
             "Em đã nhận ảnh rồi 📝 Anh gửi giúp em text mô tả căn này, "
             "em sẽ ghép vào và lưu tin ngay. Bài được giữ trong 5 ngày. "
-            "Nếu không đăng nữa anh bấm Huỷ bài này nhé.")
+            "Nếu không đăng nữa anh bấm Hủy bài này nhé.")
     run(go())
 
 
