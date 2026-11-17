@@ -1013,6 +1013,18 @@ def change_listing_status(broker_id, listing_id, new_status, *, source,
             return {"ok": False, "kind": "missing_info",
                     "missing_fields": result.get("missing_fields", [])}
         return {"ok": bool(result.get("ok")), "kind": result["kind"]}
+    # V6 (Khanh 17/11): a draft that was marked rented and is now "available" again must not become
+    # "dang trong" while required information is still missing - it goes back to draft.
+    # Only a listing that still carries missing fields qualifies: an already-complete submitted listing
+    # is never pushed back by rules that arrived after it was published.
+    if (new_status == "submitted" and listing["status"] not in ("draft", "pending_info")
+            and listing.get("missing_fields")):
+        from listings import write_core
+        check = write_core.submit_listing(broker_id, listing_id, source=source, check_missing=True,
+                                          check_missing_only=True)
+        if check.get("kind") == "pending_info":
+            db.set_listing_status(listing_id, "draft", changed_by=source, path=path)
+            return {"ok": False, "kind": "missing_info", "missing_fields": check.get("missing_fields", [])}
     db.set_listing_status(listing_id, new_status, changed_by=source, path=path)
     if new_status == "deleted":
         from db import listing_dupupdate
