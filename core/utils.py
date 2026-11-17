@@ -772,6 +772,10 @@ def listing_line(l):
     bits.append(f"👀 {l['view_count']} xem")
     st_emoji = STATUS_EMOJI.get(l["status"], "•")
     st_label = STATUS_LABEL.get(l["status"], l["status"])
+    if l["status"] == "draft":
+        missing_n = len(listing_rules.listing_quality_missing(l))
+        if missing_n:
+            st_label = f"nháp — thiếu {missing_n} mục"
     bits.append(f"{st_emoji} {st_label}")
     if l.get("status") == "uncertain":
         bits.append("⚠️ cần xác nhận")

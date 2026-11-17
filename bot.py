@@ -1322,9 +1322,9 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         await feat_intake.ack_text_during_album(
             uid, _buffers[uid], ctx, update.effective_chat.id)
     else:
-        await update.message.reply_text(
-            f"Em nhận bài{fwd_note} rồi! Đang đợi ảnh... 📥\n"
-            f"({get_pronoun(uid)} gửi ít nhất 1 ảnh nhé, em cần ảnh để lưu tin)")
+        receipt = await update.message.reply_text(
+            f"Em nhận bài{fwd_note} của {get_pronoun(uid)} rồi 📥 Em đang đọc...")
+        _buffers[uid]["receipt_message_id"] = receipt.message_id
     asyncio.create_task(feat_intake._flush_after(uid, ctx))
 
 

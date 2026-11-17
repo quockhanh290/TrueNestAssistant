@@ -61,7 +61,7 @@ KEPT_WORDS = "giữ bài"
 # feat_intake._flush_media_group_inner route "ask": "... muốn ghép ảnh này vào căn/bài nào ạ?"
 ASK_PICK_WORDS = "ghép ảnh này vào"
 # bot.on_text step 5: "Em nhận text rồi! Đang đợi ảnh... 📥"
-WAITING_PHOTO_WORDS = "Đang đợi ảnh"
+WAITING_PHOTO_WORDS = "Em đang đọc"
 # feat_intake._ack_photo_batch: "Đã nhận ảnh, em đang đọc tin của anh…"
 PHOTO_ACK_WORDS = "Đã nhận ảnh"
 

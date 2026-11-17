@@ -435,6 +435,32 @@ def _kept_notice(row, *, dropped=False, broker_id=None):
     return text
 
 
+def _norm_post_text(text):
+    return re.sub(r"[\W_]+", " ", (text or "").lower()).strip()
+
+
+def _held_same_post(uid, buf):
+    """Bài đang giữ của môi giới có cùng nội dung chữ (đã chuẩn hoá) với buffer chữ-không-ảnh này."""
+    if buf.get("photos"):
+        return None
+    mine = _norm_post_text(" ".join(t for t in (buf.get("texts") or []) if t))
+    if not mine:
+        return None
+    for row in db.list_paste_drafts(uid):
+        if row.get("photo_file_ids"):
+            continue
+        if _norm_post_text(row.get("raw_text")) == mine:
+            return row
+    return None
+
+
+def _already_held_notice(row, broker_id):
+    label = paste_drafts.photo_target_label(row) or "bài này"
+    pn = get_pronoun(broker_id)
+    return (f"Bài này em đang giữ rồi: {label}. "
+            f"{pn.capitalize()} gửi ảnh là em lưu nhé.")
+
+
 def _kept_markup(row, merge_photo_id=None):
     rows = [[InlineKeyboardButton(
         "Huỷ bài này", callback_data=f"paste:cancel:{row['id']}")]]
@@ -450,15 +476,31 @@ async def _keep_and_tell(uid, buf, ctx, *, reply_to_message_id=None,
     # Quote the broker's own post (owner popup 06/11): with two posts in a row
     # the notice must point at the one being kept.
     reply_to_message_id = reply_to_message_id or buf.get("reply_to_message_id")
-    row, dropped = _keep_paste_buffer(
-        uid, buf, reply_to_message_id=reply_to_message_id)
+    # V5 (17/11): dán lại đúng bài đang giữ -> báo "đang giữ rồi", không tạo bài thứ hai.
+    same = _held_same_post(uid, buf)
+    if same:
+        row, dropped = same, False
+        text = _already_held_notice(same, uid)
+    else:
+        row, dropped = _keep_paste_buffer(
+            uid, buf, reply_to_message_id=reply_to_message_id)
+        text = _kept_notice(row, dropped=dropped, broker_id=uid) if row else ""
     if row:
         kwargs = {"reply_markup": _kept_markup(row, merge_photo_id)}
-        if reply_to_message_id:
-            kwargs.update(_quote_kwargs(
-                reply_to_message_id, ctx.bot.send_message))
-        await ctx.bot.send_message(buf.get("chat_id") or uid,
-                                   _kept_notice(row, dropped=dropped, broker_id=uid), **kwargs)
+        receipt_message_id = buf.get("receipt_message_id")
+        if receipt_message_id:
+            try:
+                await ctx.bot.edit_message_text(
+                    text, chat_id=buf.get("chat_id") or uid,
+                    message_id=receipt_message_id, **kwargs)
+            except Exception:
+                log.warning("kept-post receipt edit failed", exc_info=True)
+                receipt_message_id = None
+        if not receipt_message_id:
+            if reply_to_message_id:
+                kwargs.update(_quote_kwargs(
+                    reply_to_message_id, ctx.bot.send_message))
+            await ctx.bot.send_message(buf.get("chat_id") or uid, text, **kwargs)
     return row
 
 
@@ -663,7 +705,7 @@ def _cancellable_held(uid):
 
 
 async def offer_cancel_all_held(ctx, uid, chat_id):
-    """Sau /huy: còn tin chờ thì hiện số + nút huỷ tất cả (có hỏi lại trước khi xoá)."""
+    """Sau /huy: còn tin chờ thì hiện số + nút hủy tất cả (có hỏi lại trước khi xoá)."""
     n = len(_cancellable_held(uid))
     if not n or chat_id is None:
         return 0
@@ -671,7 +713,7 @@ async def offer_cancel_all_held(ctx, uid, chat_id):
         chat_id,
         f"📥 Còn {n} tin chờ em đang giữ (bài chờ ảnh, ảnh chờ chữ).",
         reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
-            f"Huỷ tất cả {n} tin", callback_data=f"paste:cancelall:{n}")]]))
+            f"Hủy tất cả {n} tin", callback_data=f"paste:cancelall:{n}")]]))
     return n
 
 
@@ -774,13 +816,13 @@ async def kept_paste_callback(update, ctx):
         # V8 (đi thử 16/11): chỉ hỏi; chưa xoá gì cho tới khi bấm "Có, huỷ".
         n = len(_cancellable_held(uid))
         if not n:
-            await q.edit_message_text("Không còn tin chờ nào để huỷ ạ.")
+            await q.edit_message_text("Không còn tin chờ nào để hủy ạ.")
             return
         await q.edit_message_text(
-            f"{get_pronoun(uid).capitalize()} chắc muốn huỷ {n} tin chờ không ạ? "
+            f"{get_pronoun(uid).capitalize()} chắc muốn hủy {n} tin chờ không ạ? "
             "Em xoá luôn, không lấy lại được. Căn nháp đã lưu thì em không đụng tới.",
             reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton(f"Có, huỷ {n} tin", callback_data=f"paste:cancelallyes:{n}"),
+                InlineKeyboardButton(f"Có, hủy {n} tin", callback_data=f"paste:cancelallyes:{n}"),
                 InlineKeyboardButton("Giữ lại", callback_data="paste:cancelallno:0")]]))
         return
     if action == "cancelallyes":
@@ -789,8 +831,8 @@ async def kept_paste_callback(update, ctx):
             if review_queue.cancel(uid, item["kind"], item["id"], source="bot").get("ok"):
                 done += 1
         await q.edit_message_text(
-            f"Em đã huỷ {done} tin chờ rồi nhé." if done
-            else "Không còn tin chờ nào để huỷ ạ.")
+            f"Em đã hủy {done} tin chờ rồi nhé." if done
+            else "Không còn tin chờ nào để hủy ạ.")
         return
     if action == "cancelallno":
         await q.edit_message_text("Em giữ nguyên các tin chờ nhé.")

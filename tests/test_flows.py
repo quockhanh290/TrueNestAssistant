@@ -344,7 +344,7 @@ class TestFreeformIntake(LinhFlowTest):
         uid = self.broker(phone="0905123456")
         await self.text(uid, "Cho thuê căn 2PN ở Sơn Trà, 12tr/tháng full nội thất 1 WC apartment available now thuê tối thiểu 1 tháng cọc 1 tháng pet allowed")
         self.assertIn(uid, _buffers)
-        self.assertIn("Đang đợi ảnh", self.last_text("reply"))
+        self.assertIn("Em đang đọc", self.last_text("reply"))
 
         await self.photo(uid, "f1")
         await self.photo(uid, "f2")
