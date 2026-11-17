@@ -123,3 +123,39 @@ def test_cancelyes_leaves_no_buttons_on_the_message(tmp_path, monkeypatch):
     assert _no_buttons(done), done
     again = _tap(uid, f"paste:cancelyes:{pid}", ctx, outbox)
     assert _no_buttons(again), "bấm lại cũng không được hiện nút"
+
+
+# ---- staging 17/11 V6.5: "Khách ..., cần căn 1PN 8tr" must read as a client request ----
+def test_client_request_with_cần_căn_nPN_or_studio_is_a_renter_request():
+    from intake import parser
+    for t in ("Khách Minh Thử Bảy, cần căn 1PN 8tr, Sơn Trà hoặc An Thượng",
+              "Khách Lan cần căn 2PN dưới 12tr khu Hải Châu, Zalo 0905222962",
+              "Khách Hùng cần căn studio 7tr Sơn Trà, Zalo 0905222963"):
+        assert parser.intake_verdict(t)[0] == "renter_request", t
+    for t in ("Cho thuê căn 1PN Sơn Trà 8tr, full nội thất, liên hệ 0905123458",
+              "Căn studio Sơn Trà 7tr, ban công, nội thất đầy đủ. Zalo 0905123459"):
+        assert parser.intake_verdict(t)[0] == "listing", t
+
+
+# ---- V6.5: a client who accepts several areas keeps them when the broker saves without touching the area ----
+def test_saving_the_client_form_without_touching_the_area_keeps_accepted_areas(tmp_path, monkeypatch):
+    from webapp import api_clients_deals
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "areas.sqlite"))
+    db.init_db()
+    uid = 886020
+    db.get_or_create_broker(uid, "areas", "Anh areas")
+    cid = db.create_client(uid, name="Khach Nhieu Khu", phone="0905222964")
+    db.update_client(cid, broker_id=uid, accepted_areas=["Sơn Trà", "Hải Châu"])
+    for fields in ({"name": "Khach Nhieu Khu 2"}, {"budget_max": 9000000}, {"pets": "1 mèo"}):
+        api_clients_deals._update_client(uid, cid, fields)
+        assert db.get_client(cid)["accepted_areas"] == ["Sơn Trà", "Hải Châu"], fields
+    # choosing a single district on purpose does replace the list (that is the documented behaviour)
+    api_clients_deals._update_client(uid, cid, {"district": "Sơn Trà"})
+    assert db.get_client(cid)["accepted_areas"] == ["Sơn Trà"]
+
+
+def test_client_edit_form_shows_the_accepted_areas_instead_of_choose_a_district():
+    import os
+    src = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            "webapp", "static", "v2", "pages-forms.js"), encoding="utf-8").read()
+    assert "districtField.placeholder = areas.join(', ')" in src and "Đang nhận các khu: " in src

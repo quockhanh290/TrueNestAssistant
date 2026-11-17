@@ -196,7 +196,7 @@
     UI.sheet('Thêm ghi chú', function (body, sh) {
       body.innerHTML = '<div class="field"><label for="n-text">Ghi chú mới (thêm vào cuối, không sửa được ghi chú cũ)</label><textarea id="n-text" rows="4" aria-describedby="n-count"></textarea>' +
         '<div class="tn-hint" id="n-count" aria-live="polite" data-count></div></div>' +
-        '<p class="form-error" role="alert" data-err hidden></p><div class="sheet__actions"><button type="button" class="btn" data-cancel>Huỷ</button><button type="button" class="btn btn--primary" data-ok>Lưu ghi chú</button></div>';
+        '<p class="form-error" role="alert" data-err hidden></p><div class="sheet__actions"><button type="button" class="btn" data-cancel>Hủy</button><button type="button" class="btn btn--primary" data-ok>Lưu ghi chú</button></div>';
       var ta = body.querySelector('#n-text'), err = body.querySelector('[data-err]'), ok = body.querySelector('[data-ok]'), cnt = body.querySelector('[data-count]'), key = API.newKey();
       function recount() {
         var n = Array.from(ta.value.trim()).length, over = n > NOTE_MAX;   // đếm ký tự như máy chủ (Python len), không đếm đơn vị UTF-16
@@ -365,7 +365,7 @@
           return '<div class="tn-photo-picker__item">' + (preview ? '<img data-photo-image="' + i + '" src="' + esc(preview) + '" alt="Ảnh căn ' + (i + 1) + '">' : '<span class="tn-photo-picker__placeholder">' + photoPlaceholder + '</span>') +
             (x.state === 'uploading' ? '<span class="tn-photo-picker__progress">Đang tải…</span>' : '') +
             (x.state === 'error' ? '<span class="tn-photo-picker__error">' + esc(x.error || 'Tải ảnh thất bại') + '</span><button type="button" data-photo-retry="' + i + '">Thử lại</button>' : '') +
-            '<button type="button" data-photo-remove="' + i + '" aria-label="Xoá ảnh ' + (i + 1) + '"><span aria-hidden="true">×</span></button></div>';
+            '<button type="button" data-photo-remove="' + i + '" aria-label="Xóa ảnh ' + (i + 1) + '"><span aria-hidden="true">×</span></button></div>';
         }).join('') + '</div>' +
         (!n ? '<p class="tn-photo-picker__empty">Chưa có ảnh nào.</p>' : '') + '</div>';
       if (host.querySelectorAll) Array.prototype.forEach.call(host.querySelectorAll('[data-photo-image]'), function (img) {
@@ -423,7 +423,7 @@
          notify();
       }
       if (x.id && deletePersisted) {
-        var message = items.length === 1 ? 'Xoá ảnh cuối? Căn sẽ thiếu ảnh và ẩn khỏi gửi khách.' : 'Xoá ảnh đã lưu này?';
+        var message = items.length === 1 ? 'Xóa ảnh cuối? Căn sẽ thiếu ảnh và ẩn khỏi gửi khách.' : 'Xóa ảnh đã lưu này?';
         PF.confirm(message, function (yes) { if (yes) applyRemove(); });
       } else applyRemove();
     }
@@ -828,6 +828,9 @@
 
   App.route('/clients/:id/edit', 'Sửa khách', function (ctx) {
     var id = ctx.params.id, notes = [], secs = clientSections(true), statusField = secs[secs.length - 1].fields[0];
+    var districtField = null;
+    secs.forEach(function (sec) { (sec.fields || []).forEach(function (f) { if (f.name === 'district') districtField = f; }); });
+    if (!districtField) districtField = {};
     var formApi = null;
     function askDeal(res) {
       var c = res.client || {};
@@ -848,9 +851,12 @@
           var c = parts[1];
           notes = c.notes_list || [];
           /* danh sách trạng thái do máy chủ trả (statuses: [{status, label}]); trạng thái cũ không còn được ghi thì hiện kèm "(cũ)" cho khỏi trống */
+          /* 17/11: khách nhận nhiều khu (accepted_areas) mà chưa có một quận: ô chỉ chọn một quận nên hiện các khu đang nhận thay vì "Chọn quận…"; không đụng ô thì máy chủ giữ nguyên danh sách. */
+          var areas = (c.accepted_areas || []).filter(Boolean);
+          if (!c.district && areas.length) { districtField.placeholder = areas.join(', '); districtField.hint = 'Đang nhận các khu: ' + areas.join(', ') + '. Chọn một quận ở đây sẽ thay cả danh sách; không chọn thì giữ nguyên.'; }
           statusField.options = (c.statuses || []).map(function (x) { return [x.status, x.label]; });
           /* Đã huỷ không có trong danh sách chọn (máy chủ từ chối ghi): khách đã huỷ thì ô trạng thái chỉ nhắc dùng nút Mở lại khách ở chi tiết khách. */
-          statusField.placeholder = c.closed ? 'Đã huỷ. Dùng Mở lại khách ở trang khách' : 'Chọn…';
+          statusField.placeholder = c.closed ? 'Đã hủy. Dùng Mở lại khách ở trang khách' : 'Chọn…';
           if (c.status && !c.closed && !statusField.options.some(function (o) { return o[0] === c.status; })) statusField.options.push([c.status, (c.status_vi || c.status) + ' (cũ)']);
           return { sub: c.name, values: {
             name: s(c.name), phone: s(c.phone), budget_min: s(c.budget_min || ''), budget_max: s(c.budget_max || ''), accepted_bedrooms: (c.accepted_bedrooms || []).map(function (x) { return x === 0 ? 'studio' : String(x); }), bedroom_choice_labels: c.bedroom_choice_labels || [], district: s(c.district), ward: s(c.ward), property_type: s(c.property_type), move_in_date: s(c.move_in_date), pets: s(c.pets), lease_months: s(c.lease_months), want_amenities: c.want_amenities || [], want_views: c.want_views || [], want_lease_type: s(c.want_lease_type), needs_foreigner_ok: !!c.needs_foreigner_ok, needs_ev: !!c.needs_ev, urgency: s(c.urgency) || 'normal',

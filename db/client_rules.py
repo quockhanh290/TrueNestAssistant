@@ -570,11 +570,19 @@ def extract_client_name(text, phone=""):
             if words and words[0].casefold() in {"hàng", "hang"}:
                 words.pop(0)
         picked = []
-        for word in words:
+        # V6.5 (g): "Khách Minh Thử Mười Một, cần..." - the name ends at the first comma, so the
+        # cap of 3 words cut "Một"; up to 5 words are allowed while the name stays in its clause.
+        clause = re.split(r"[,.;:\n]", fragment.strip(), maxsplit=1)[0]
+        in_clause = len(re.findall(r"[A-Za-zÀ-ỹà-ỹ0-9]+", clause))
+        cap = 5 if in_clause <= 6 and "".join(clause.split()) != "" else 3
+        skipped = len(re.findall(r"[A-Za-zÀ-ỹà-ỹ0-9]+", fragment)) - len(words)
+        for idx, word in enumerate(words):
             if any(ch.isdigit() for ch in word) or word.casefold() in stop:
                 break
+            if idx + skipped >= in_clause and cap == 5:
+                break
             picked.append(word)
-            if len(picked) >= 3:
+            if len(picked) >= cap:
                 break
         if picked:
             return " ".join(w.capitalize() for w in picked)
@@ -629,6 +637,17 @@ def _area_outside_text_future(place, pronoun=None, *, broker_id=None):
         pronoun = broker_pronoun()
     return (f"{pronoun.capitalize()}, {place} chưa có trong danh mục khu vực; "
             "em sẽ lưu khách không lọc khu vực nhé.")
+
+
+def area_unknown_text(place, pronoun=None, *, broker_id=None):
+    """Khanh 17/11 (f): shared by the bot confirmation and the mini app parse notice."""
+    if broker_id is not None:
+        from .brokers import broker_pronoun
+        pronoun = broker_pronoun(broker_id)
+    elif pronoun is None:
+        from .brokers import broker_pronoun
+        pronoun = broker_pronoun()
+    return f"Em chưa biết {place} ở khu nào, {pronoun} chọn thêm khu nhé."
 
 
 def area_outside_text(place, pronoun=None, *, broker_id=None, saved=False):

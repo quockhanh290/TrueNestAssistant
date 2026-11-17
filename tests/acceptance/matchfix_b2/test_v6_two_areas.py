@@ -60,9 +60,18 @@ def test_landmark_in_a_choice_means_its_ward_plus_5km_bot_and_web(h):
     assert "V6NEAR" in out and "V6FAR" not in out, out
 
 
-def test_landmark_alone_stays_exact(h):
-    saved = h.paste_client(OWNER, "Khách Lan 0905111222 cần 2PN An Thượng dưới 15tr")
-    assert saved is not None and not saved.get("accepted_areas"), saved
+def test_landmark_alone_follows_the_5km_rule_bot_and_web(h):
+    """Khanh 17/11 (e): a lone place takes the same ward + 5 km as inside a choice (replaces 'stays exact')."""
+    want = ["Ngũ Hành Sơn", "Hòa Xuân"]
+    text = "Khách Lan 0905111222 cần 2PN An Thượng dưới 15tr"
+    saved = h.paste_client(OWNER, text)
+    assert saved is not None and saved.get("accepted_areas") == want, saved
+    st, parsed = h.web("POST", "/api/clients/parse", {"kind": "client", "text": text})
+    assert ((parsed.get("fields") or {}).get("requirements") or {}).get("accepted_areas") == want
+    near = h.listing(district="Cẩm Lệ", ward="Hòa Xuân", building_name="V6NEAR", price_vnd=10 * TR)
+    far = h.listing(district="Hải Châu", ward="Hải Châu", building_name="V6FAR", price_vnd=10 * TR)
+    out = h.texts(h.tap(OWNER, f"client:match:{saved['id']}"))
+    assert "V6NEAR" in out and "V6FAR" not in out, out
 
 
 def test_ambiguous_landmark_in_a_choice_keeps_every_reading():

@@ -302,7 +302,10 @@ def parse_client_freetext(text):
     phone = phones[0] if phones else ""
     req = client_rules.read_client_requirements(text)
     area_outside = client_rules.outside_area_place(req)
+    from broker_clients.client_request import unknown_area_after_choice
+    area_unknown = None if area_outside else unknown_area_after_choice(text)
     return {
+        "area_unknown": area_unknown,
         "name": client_rules.extract_client_name(text, phone),
         "phone": phone,
         "requirements": req,
@@ -386,12 +389,22 @@ def _paste_confirm_text(parsed, pronoun=None):
     if parsed.get("area_outside"):
         lines.append(client_html(client_rules.area_outside_text(
             parsed["area_outside"], pronoun)))
+    if parsed.get("area_unknown"):
+        lines.append(client_html(client_rules.area_unknown_text(parsed["area_unknown"], pronoun)))
     lines.append(f"{urg_e} Độ gấp: <b>{urg_l}</b>")
     return "\n".join(lines)
 
 
-def _paste_confirm_kb():
-    rows = [
+def _paste_confirm_kb(parsed=None):
+    rows = []
+    if (parsed or {}).get("area_unknown"):
+        # Khanh 17/11 (f): "Em chưa biết X ở khu nào" comes with the districts to pick from.
+        from geo import locations
+        names = list(locations.OLD_DISTRICTS)
+        for i in range(0, len(names), 3):
+            rows.append([InlineKeyboardButton(n, callback_data=f"clients:pastearea:{names.index(n)}")
+                         for n in names[i:i + 3]])
+    rows += [
         [InlineKeyboardButton("✅ Đúng rồi, tìm tin",
                               callback_data="clients:pasteok")],
         [InlineKeyboardButton("✏️ Có chỗ chưa đúng",
@@ -420,7 +433,7 @@ async def client_from_post_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     ctx.user_data["active_text_flow"] = "clients"
     await q.edit_message_text(
         _paste_confirm_text(parsed, get_pronoun(uid)),
-        parse_mode="HTML", reply_markup=_paste_confirm_kb())
+        parse_mode="HTML", reply_markup=_paste_confirm_kb(parsed))
 
 
 
@@ -543,6 +556,7 @@ async def _handle_add_client(update, ctx, addc, text):
             parsed_area = listing_parser.parse_query(text, read_budget=True)
             req, outside = client_rules.apply_client_area(req, text, parsed_area)
             parsed["area_outside"] = outside
+            parsed["area_unknown"] = None
         elif field == "move_in":
             from broker_clients.client_request import read_move_in_answer
             answer = read_move_in_answer(text)
@@ -574,7 +588,7 @@ async def _handle_add_client(update, ctx, addc, text):
         await update.message.reply_text(
             _paste_confirm_text(parsed, pn),
             parse_mode="HTML",
-            reply_markup=_paste_confirm_kb())
+            reply_markup=_paste_confirm_kb(parsed))
         return
 
     if step == "paste":
@@ -584,7 +598,7 @@ async def _handle_add_client(update, ctx, addc, text):
         await update.message.reply_text(
             _paste_confirm_text(parsed, pn),
             parse_mode="HTML",
-            reply_markup=_paste_confirm_kb())
+            reply_markup=_paste_confirm_kb(parsed))
         return
 
     if step == "paste_confirm":
@@ -594,7 +608,7 @@ async def _handle_add_client(update, ctx, addc, text):
         await update.message.reply_text(
             _paste_confirm_text(parsed, pn),
             parse_mode="HTML",
-            reply_markup=_paste_confirm_kb())
+            reply_markup=_paste_confirm_kb(parsed))
         return
 
     if step == "name":
@@ -615,7 +629,7 @@ async def _handle_add_client(update, ctx, addc, text):
             addc["step"] = "paste_confirm"
             await update.message.reply_text(
                 _paste_confirm_text(parsed, pn), parse_mode="HTML",
-                reply_markup=_paste_confirm_kb())
+                reply_markup=_paste_confirm_kb(parsed))
             return
         addc["step"] = "phone"
         phone_hint = f" (em có \"{addc['phone']}\"" if addc.get("phone") else ""
@@ -864,13 +878,34 @@ async def client_paste_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE
             reply_markup=_paste_fix_picker_kb())
         return
 
+    if data.startswith("clients:pastearea:"):
+        # Khanh 17/11 (f): the broker names the district of the place the bot did not know.
+        from geo import locations
+        try:
+            district = list(locations.OLD_DISTRICTS)[int(data.rsplit(":", 1)[1])]
+        except (ValueError, IndexError):
+            district = None
+        if district and parsed.get("area_unknown"):
+            req = parsed.setdefault("requirements", {})
+            areas = list(req.get("accepted_areas") or [x for x in (req.get("district"),) if x])
+            if district not in areas:
+                areas.append(district)
+            req.pop("district", None)
+            req["accepted_areas"] = areas
+            parsed["area_unknown"] = None
+        await q.edit_message_text(
+            _paste_confirm_text(parsed, pn),
+            parse_mode="HTML",
+            reply_markup=_paste_confirm_kb(parsed))
+        return
+
     if data == "clients:fixback":
         addc["step"] = "paste_confirm"
         addc.pop("fixing_field", None)
         await q.edit_message_text(
             _paste_confirm_text(parsed, pn),
             parse_mode="HTML",
-            reply_markup=_paste_confirm_kb())
+            reply_markup=_paste_confirm_kb(parsed))
         return
 
     if data == "clients:pasteok":
@@ -1019,7 +1054,7 @@ async def client_bedroom_picker_cb(update: Update, ctx: ContextTypes.DEFAULT_TYP
     if q.data.endswith(":done"):
         addc["step"] = "paste_confirm"
         await q.edit_message_text(_paste_confirm_text(addc["parsed"], get_pronoun(q.from_user.id)),
-                                  parse_mode="HTML", reply_markup=_paste_confirm_kb())
+                                  parse_mode="HTML", reply_markup=_paste_confirm_kb(addc["parsed"]))
         return
     index = int(q.data.rsplit(":", 1)[-1])
     choices = client_rules.toggle_bedroom_choice(
@@ -1189,7 +1224,7 @@ async def client_paste_fixval_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE)
     await q.edit_message_text(
         _paste_confirm_text(parsed, get_pronoun(uid)),
         parse_mode="HTML",
-        reply_markup=_paste_confirm_kb())
+        reply_markup=_paste_confirm_kb(parsed))
 
 
 # ---- client detail ----

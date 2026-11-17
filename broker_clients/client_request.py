@@ -615,6 +615,33 @@ def _wards_within_radius(ward, radius_m=AREA_RADIUS_M):
     near = sorted((map_geo._distance(centre, map_geo._point(u)), u["name"]) for u in units)
     return [name for dist, name in near if dist <= radius_m]
 
+_UNKNOWN_AREA_CONNECTOR = re.compile(r"(?<![a-z0-9])(?:hoac|hay|or)(?![a-z0-9])")
+_UNKNOWN_AREA_STOP = {"zalo", "whatsapp", "viber", "telegram", "khach", "anh", "chi", "em", "gia", "thang", "sdt",
+                      "lh", "ib", "inbox", "call", "studio", "pn", "wc", "vnd", "usd", "tet"}
+
+
+def unknown_area_after_choice(text):
+    """Khanh 17/11 (f): "Son Tra hoac Cho Han" - a capitalised place right after hoac/hay/or that follows a known
+    area but is not in the area tables.  Returns the place as written ("Chợ Hàn") or None.  Lower-case words never
+    count, and the left side must itself be a known area, so "gọi hoặc Zalo" or "hay không" stay quiet."""
+    raw = text or ""
+    t = _norm(raw)
+    for m in _UNKNOWN_AREA_CONNECTOR.finditer(t):
+        left = t[max(0, m.start() - 30):m.start()]
+        if not any(e >= len(left.rstrip()) - 1 for _s, e, _a, _n, k in _known_area_matches(left) if k in ("area", "landmark")):
+            continue
+        words = []
+        for w in re.findall(r"[^\W\d_][\w'’.-]*", raw[m.end():m.end() + 60]):
+            if not w[0].isupper() or _norm(w) in _UNKNOWN_AREA_STOP or len(words) == 3:
+                break
+            words.append(w.strip(".-"))
+        if not words:
+            continue
+        place = " ".join(words)
+        if not _known_area_matches(_norm(place)):
+            return place
+    return None
+
 
 def read_area_choices(text):
     """V6 (Khanh 17/11): "Son Tra hoac Hai Chau" -> every named district/ward, in text order.
@@ -646,6 +673,8 @@ def read_area_choices(text):
             chain = []
         chain.append(label); last_end = end
         if len(chain) >= 2 and len(chain) > len(best) and len(set(chain)) >= 2: best = list(chain)
+    if not best and len(spans) == 1 and len(chain) == 1 and isinstance(chain[0], tuple):
+        best = list(chain)    # Khanh 17/11 (e): one place on its own gets the same 5 km reading as inside "A hoac B"
     out = []
     for x in best:
         for y in (x if isinstance(x, tuple) else (x,)):

@@ -66,6 +66,9 @@ def parse_text_api(kind, text, broker_id=None):
         if parsed.get("area_outside"):
             out["notice_vi"] = client_rules.area_outside_text(
                 parsed["area_outside"], broker_id=broker_id)
+        elif parsed.get("area_unknown"):  # Khanh 17/11 (f): same sentence as the bot
+            out["notice_vi"] = client_rules.area_unknown_text(
+                parsed["area_unknown"], broker_id=broker_id)
         return out, 200
     return {"error": "bad_kind", "field": "kind"}, 400
 
