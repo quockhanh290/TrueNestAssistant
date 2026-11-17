@@ -421,11 +421,11 @@ def record(tg_id, request_id, home_key, verdict, tags=(), reason=None, note=None
     renter.migrate(path)
     now = _stamp(_now() if now is None else now)
     if verdict not in VERDICTS or not isinstance(tags, (list, tuple)) or any(tag not in TAGS for tag in tags):
-        return {"error": "bad_field", "reason": "Giá trị phản hồi không hợp lệ"}, 400
+        return {"error": "bad_field", "reason": "bad_verdict"}, 400
     if (verdict == "not_viewed") != (reason in REASONS):
-        return {"error": "bad_field", "reason": "Lý do không hợp lệ"}, 400
+        return {"error": "bad_field", "reason": "bad_reason"}, 400
     if note is not None and (not isinstance(note, str) or len(note) > 500):
-        return {"error": "bad_field", "reason": "Ghi chú tối đa 500 ký tự"}, 400
+        return {"error": "bad_field", "reason": "note_too_long"}, 400
     if isinstance(note, str):
         note = _clean_note(note)  # RUIFIX9: typed phones never stored; RUIFIX10 2: line breaks kept (bot = web)
     with closing(connect(path)) as conn:

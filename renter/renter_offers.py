@@ -653,7 +653,7 @@ def offers_page(row, now, photo_token=None, area=None, price_max=None):
             area_counts.setdefault(key, {"key": key, "label": home["area_label"].split(" · ")[-1], "count": 0})
             area_counts[key]["count"] += 1
     if area and area not in area_counts:
-        raise ValueError("Khu vực không hợp lệ")
+        raise ValueError("bad_area")
     shown_homes = filter_homes(homes, area, price_max)
     shown_count = sum(1 for home in shown_homes if not home["gone"] and not home["skipped"])
     with_cheaper = any(home["cheaper_by_vnd"] is not None for home in homes)

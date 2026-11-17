@@ -851,7 +851,10 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, UnicodeDecodeError):
             raise BadRequest({"error": "bad_json"}) from None
         if not isinstance(data, dict):
-            raise BadRequest({"error": "body_must_be_object", "error_vi": "Nội dung gửi lên phải là một đối tượng."})
+            payload = {"error": "body_must_be_object"}
+            if not urlparse(self.path or "").path.startswith("/api/renter"):   # ERR400LANG: renter screens carry codes, not Vietnamese
+                payload["error_vi"] = "Nội dung gửi lên phải là một đối tượng."
+            raise BadRequest(payload)
         return data
 
     def _upload_photo(self, query):
