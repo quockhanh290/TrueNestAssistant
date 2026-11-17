@@ -189,6 +189,7 @@ def get_client_api(broker_id, client_id):
     out["requirements_raw"] = c.get("requirements_raw") or ""
     out["budget_min"] = c.get("budget_min")
     out["budget_max"] = c.get("budget_max")
+    out["budget_approx"] = bool(c.get("budget_approx"))
     out["bedrooms"] = c.get("bedrooms")
     out["accepted_bedrooms"] = client_rules.client_bedroom_choices(c)
     out["bedroom_label"] = client_rules.bedroom_choices_label(out["accepted_bedrooms"])

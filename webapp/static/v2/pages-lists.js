@@ -71,7 +71,7 @@
     var lo = n0(c.budget_min), hi = n0(c.budget_max);
     function tr(v) { return UI.fmtPrice(v).replace('tr', ''); }
     if (lo && hi) return { v: tr(lo) + ' – ' + tr(hi), u: 'tr' };
-    if (hi) return { v: '≤ ' + tr(hi), u: 'tr' };
+    if (hi) return { v: (c.budget_approx ? 'khoảng ' : '≤ ') + tr(hi), u: 'tr' };
     if (lo) return { v: '≥ ' + tr(lo), u: 'tr' };
     return null;
   }

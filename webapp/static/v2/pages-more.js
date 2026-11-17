@@ -76,7 +76,7 @@
     if (!bedrooms.length && labels.length) labels.forEach(function (label) { if (label) chips.push(label); });
     var lo = Number(c.budget_min) || 0, hi = Number(c.budget_max) || 0;
     if (lo && hi) chips.push(UI.fmtPrice(lo).replace('tr', '') + ' – ' + UI.fmtPrice(hi) + '/tháng');
-    else if (hi) chips.push('≤ ' + UI.fmtPrice(hi) + '/tháng');
+    else if (hi) chips.push((c.budget_approx ? 'khoảng ' : '≤ ') + UI.fmtPrice(hi) + '/tháng');
     else if (lo) chips.push('≥ ' + UI.fmtPrice(lo) + '/tháng');
     if (c.district) chips.push(c.district);
     if (c.ward) chips.push(c.ward);

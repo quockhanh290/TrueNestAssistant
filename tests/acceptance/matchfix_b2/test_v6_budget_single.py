@@ -51,3 +51,17 @@ def test_web_parse_and_match_same_as_bot(h):
     _, body = h.web("GET", f"/api/client/{created['id']}/matches")
     got = {i.get("id") for i in body.get("items") or []}
     assert {ls[12], ls[15], ls[18]} <= got and not ({ls[10], ls[19]} & got), got
+
+
+def test_shared_summary_and_web_payload_say_khoang_not_cap(h):
+    """V6.2b (staging 17/11): bot hub/list = web list = 'khoảng 15tr'; web gets budget_approx to say the same."""
+    from db import client_rules
+    assert "khoảng 15tr" in client_rules.client_req_summary({"budget_max": 15 * TR, "budget_approx": True})
+    assert "<15tr" in client_rules.client_req_summary({"budget_max": 15 * TR})
+    st, created = h.web("POST", "/api/clients", {"name": "Mai2", "phone": "0905333445", "bedrooms": 2,
+                                                  "district": "Sơn Trà", "budget_max": 15 * TR, "budget_approx": True})
+    assert st == 201, created
+    _, one = h.web("GET", f"/api/client/{created['id']}")
+    assert (one.get("client") or one).get("budget_approx") is True, one
+    js = open("webapp/static/v2/pages-lists.js", encoding="utf-8").read() + open("webapp/static/v2/pages-more.js", encoding="utf-8").read()
+    assert js.count("c.budget_approx ? 'khoảng '") == 2

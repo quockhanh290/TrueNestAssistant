@@ -385,7 +385,8 @@ def client_req_summary(client):
     if minimum and maximum:
         parts.append(f"{format_vnd(minimum)}-{format_vnd(maximum)}")
     elif maximum:
-        parts.append(f"<{format_vnd(maximum)}")
+        # V6.2b (staging 17/11): ngân sách một số ("15 triệu") = khoảng, bot và web cùng chữ.
+        parts.append(("khoảng " if client.get("budget_approx") else "<") + format_vnd(maximum))
     elif minimum:
         parts.append(f">{format_vnd(minimum)}")
     property_type = client.get("property_type")
