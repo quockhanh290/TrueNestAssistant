@@ -45,3 +45,47 @@ def test_v4_text_only_receipt_becomes_the_kept_notice(tmp_path, monkeypatch):
     markup = feat_intake._kept_markup(rows[0])
     assert markup.inline_keyboard[0][0].text == "Huỷ bài này"
     assert markup.inline_keyboard[0][0].callback_data == f"paste:cancel:{rows[0]['id']}"
+
+
+# ---- V5: dán lại đúng bài đang giữ -> "đang giữ rồi", không tạo bài thứ hai ----
+def _paste_once(uid, text, ctx, outbox):
+    msg = MockMessage(outbox, MockChat(uid), MockUser(uid), text=text)
+
+    async def go():
+        await bot.on_text(MockUpdate(message=msg), ctx)
+        buf = _buffers.pop(uid)
+        await feat_intake._process_buffer(uid, buf, ctx)
+
+    asyncio.run(go())
+
+
+def test_v5_repeat_of_a_held_post_says_already_held_and_makes_no_second_draft(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "v5.sqlite"))
+    db.init_db()
+    uid = 884002
+    db.get_or_create_broker(uid, "v5", "Anh V5")
+    db.update_broker(uid, pronoun="anh")
+    outbox = []
+    ctx = MockContext(outbox)
+    _paste_once(uid, POST, ctx, outbox)
+    assert len(db.list_paste_drafts(uid)) == 1
+    # lần hai: chỉ khác khoảng trắng/dấu câu
+    _paste_once(uid, POST.replace(", ", " ,  ") + "  ", ctx, outbox)
+    assert len(db.list_paste_drafts(uid)) == 1, "dán lại không được tạo bài thứ hai"
+    last_edit = ctx.bot.edits[-1][0]
+    assert last_edit.startswith("Bài này em đang giữ rồi:"), last_edit
+    assert "Anh gửi ảnh là em lưu nhé." in last_edit
+
+
+def test_v5_a_different_post_is_still_kept_as_a_new_draft(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "v5b.sqlite"))
+    db.init_db()
+    uid = 884003
+    db.get_or_create_broker(uid, "v5b", "Anh V5b")
+    db.update_broker(uid, pronoun="anh")
+    outbox = []
+    ctx = MockContext(outbox)
+    _paste_once(uid, POST, ctx, outbox)
+    _paste_once(uid, "Cho thuê căn 2PN An Hải Bắc giá 18tr, 60m2, liên hệ 0905123457", ctx, outbox)
+    assert len(db.list_paste_drafts(uid)) == 2
+    assert not ctx.bot.edits[-1][0].startswith("Bài này em đang giữ rồi")

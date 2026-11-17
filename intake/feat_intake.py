@@ -435,6 +435,32 @@ def _kept_notice(row, *, dropped=False, broker_id=None):
     return text
 
 
+def _norm_post_text(text):
+    return re.sub(r"[\W_]+", " ", (text or "").lower()).strip()
+
+
+def _held_same_post(uid, buf):
+    """Bài đang giữ của môi giới có cùng nội dung chữ (đã chuẩn hoá) với buffer chữ-không-ảnh này."""
+    if buf.get("photos"):
+        return None
+    mine = _norm_post_text(" ".join(t for t in (buf.get("texts") or []) if t))
+    if not mine:
+        return None
+    for row in db.list_paste_drafts(uid):
+        if row.get("photo_file_ids"):
+            continue
+        if _norm_post_text(row.get("raw_text")) == mine:
+            return row
+    return None
+
+
+def _already_held_notice(row, broker_id):
+    label = paste_drafts.photo_target_label(row) or "bài này"
+    pn = get_pronoun(broker_id)
+    return (f"Bài này em đang giữ rồi: {label}. "
+            f"{pn.capitalize()} gửi ảnh là em lưu nhé.")
+
+
 def _kept_markup(row, merge_photo_id=None):
     rows = [[InlineKeyboardButton(
         "Huỷ bài này", callback_data=f"paste:cancel:{row['id']}")]]
@@ -450,11 +476,17 @@ async def _keep_and_tell(uid, buf, ctx, *, reply_to_message_id=None,
     # Quote the broker's own post (owner popup 06/11): with two posts in a row
     # the notice must point at the one being kept.
     reply_to_message_id = reply_to_message_id or buf.get("reply_to_message_id")
-    row, dropped = _keep_paste_buffer(
-        uid, buf, reply_to_message_id=reply_to_message_id)
+    # V5 (17/11): dán lại đúng bài đang giữ -> báo "đang giữ rồi", không tạo bài thứ hai.
+    same = _held_same_post(uid, buf)
+    if same:
+        row, dropped = same, False
+        text = _already_held_notice(same, uid)
+    else:
+        row, dropped = _keep_paste_buffer(
+            uid, buf, reply_to_message_id=reply_to_message_id)
+        text = _kept_notice(row, dropped=dropped, broker_id=uid) if row else ""
     if row:
         kwargs = {"reply_markup": _kept_markup(row, merge_photo_id)}
-        text = _kept_notice(row, dropped=dropped, broker_id=uid)
         receipt_message_id = buf.get("receipt_message_id")
         if receipt_message_id:
             try:
