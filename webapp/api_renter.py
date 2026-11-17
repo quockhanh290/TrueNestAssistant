@@ -2,6 +2,7 @@
 import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
 
+from renter import renter_request_view
 from renter import renter_rules
 from renter import renter_offers
 from renter import renter_schedule
@@ -16,12 +17,16 @@ from geo.market_cells import market_for_request
 from db.core import _now
 
 
-def get_request(tg_id, request_id, now=None):
+def get_request(tg_id, request_id, now=None, photo_token=None):
     now = _now() if now is None else now
     row = renter_rules.owned_request(tg_id, request_id)
     if not row:
         return {"error": "not_found"}, 404
-    return {**renter_rules.edit_page(row, now),
+    page = renter_rules.edit_page(row, now)
+    lang = page["lang"]
+    return {**page,
+            "summary": renter_request_view.summary(page["request"]["fields"], page["request"], lang),
+            "stock": renter_request_view.stock_card(row, now, photo_token, lang),
             "market": market_for_request(row.get("parsed_fields"))}, 200
 
 

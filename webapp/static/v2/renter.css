@@ -335,3 +335,47 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter][data-me-state="ready"] [data-today]{margin-bottom:var(--s-3)}
 [data-renter][data-me-state="ready"] [data-me-nav] .me-row,[data-renter][data-me-state="ready"] [data-today] .me-row{min-height:52px;padding-top:6px;padding-bottom:6px}
 [data-renter][data-me-state="ready"] .me-offers-card{margin-bottom:var(--s-3)}
+
+/* REQUI (16/11): request page per mock 15/11 request.html. Tokens only. */
+[data-renter] .req-head{padding:0 2px var(--s-3)}
+[data-renter] .req-head h1{font:var(--t-h1);color:var(--c-text);margin:0}
+[data-renter] .req-head p{font:var(--t-quiet);color:var(--c-muted);margin:2px 0 0}
+[data-renter] .req-card{display:block;width:100%;background:var(--c-surface);border-radius:var(--r-photo);padding:var(--s-4);margin:0 0 var(--s-3);text-align:left;color:var(--c-text);border:0}
+[data-renter] .req-cap{display:flex;align-items:center;justify-content:space-between;gap:8px;font:var(--t-section);color:var(--c-muted);margin-bottom:var(--s-2)}
+[data-renter] .req-band{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-bottom:var(--s-3)}
+[data-renter] .req-price{font:var(--t-price-l);color:var(--c-text);font-variant-numeric:tabular-nums}
+[data-renter] .req-per{font:var(--t-quiet);color:var(--c-muted);margin-left:6px}
+[data-renter] .req-band small{display:inline-flex;align-items:center;gap:4px;font:var(--t-badge);color:var(--st-open-fg)}
+[data-renter] .spec-grid--3{grid-template-columns:repeat(3,1fr);margin-bottom:var(--s-3)}
+[data-renter] .req-now .chips{margin-bottom:var(--s-3)}
+[data-renter] .req-meter{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:var(--s-3);border-top:1px solid var(--c-border);font:var(--t-quiet);color:var(--c-muted)}
+[data-renter] .req-meter>span{display:inline-flex;align-items:center;gap:6px}
+[data-renter] .req-dots{display:inline-flex;gap:4px}
+[data-renter] .req-dot{width:8px;height:8px;border-radius:50%;background:var(--c-border);display:inline-block}
+[data-renter] .req-dot.is-used{background:var(--c-warn)}
+[data-renter] .req-link{display:flex;align-items:center;gap:var(--s-3);min-height:var(--tap);cursor:pointer}
+[data-renter] .req-link__b{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+[data-renter] .req-link__b strong{font:var(--t-card)}
+[data-renter] .req-link__b small{font:var(--t-quiet);color:var(--c-muted)}
+[data-renter] .req-stack{display:flex}
+[data-renter] .req-stack img{width:40px;height:40px;border-radius:var(--r-thumb);object-fit:cover;border:2px solid var(--c-surface);margin-left:-12px;background:var(--c-photo-fallback)}
+[data-renter] .req-stack img:first-child{margin-left:0}
+[data-renter] .req-state{min-height:40vh}
+[data-renter] .req-sk{border-radius:var(--r-photo);background:var(--c-skel-hi);margin-bottom:var(--s-3);animation:req-pulse 1.2s ease-in-out infinite}
+[data-renter] .req-sk--card{height:210px}
+[data-renter] .req-sk--row{height:64px}
+@keyframes req-pulse{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){[data-renter] .req-sk{animation:none}}
+[data-renter].tn-form .tn-fr.is-changed .tn-fr__lb[data-changed-text]::after{content:attr(data-changed-text);width:auto;height:auto;border-radius:0;background:none;margin-left:8px;font:var(--t-badge);color:var(--c-warn)}
+[data-renter].tn-form input.tn-in,[data-renter].tn-form .tn-fr input[type=text],[data-renter].tn-form .tn-fr input[type=tel],[data-renter].tn-form .tn-fr input[type=date]{border:1px solid var(--c-border);border-radius:var(--r-field)}
+[data-renter] .req-band{background:var(--c-primary);color:var(--c-on-primary);border-radius:var(--r-field);padding:var(--s-3) var(--s-4);align-items:center}
+[data-renter] .req-band .req-price,[data-renter] .req-band .req-per,[data-renter] .req-band small{color:var(--c-on-primary)}
+[data-renter] .req-now .spec{background:var(--c-surface-quiet);border-radius:var(--r-field);padding:var(--s-3) 4px}
+[data-renter] .req-now .spec-grid{gap:var(--s-2)}
+[data-renter].tn-form .tn-fg:has([data-row="min_price"]){display:grid;grid-template-columns:1fr 1fr;gap:0 var(--s-3);padding:var(--s-4)}
+[data-renter].tn-form .tn-fg:has([data-row="min_price"])>.tn-fr{grid-column:1/-1;border:0;padding:0 0 var(--s-3)}
+[data-renter].tn-form .tn-fg:has([data-row="min_price"])>.tn-fr[data-row="min_price"],[data-renter].tn-form .tn-fg:has([data-row="min_price"])>.tn-fr[data-row="max_price"]{grid-column:auto}
+[data-renter].tn-form .tn-fr .seg button{background:var(--c-surface);border:1px solid var(--c-border);min-height:36px}
+[data-renter].tn-form .tn-fr .seg button[aria-pressed="true"]{background:var(--c-primary);border-color:var(--c-primary);color:var(--c-on-primary);font-weight:600}
+[data-renter].tn-form .tn-fr .seg button[aria-pressed="true"]::before{content:"\2713\00a0"}
+[data-renter].tn-form .tn-fr .seg button{min-width:40px}
