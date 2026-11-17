@@ -2736,6 +2736,7 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
             dup_old = db.find_duplicate_listing(
                 uid, parsed=p, raw_text=l.get("raw_text") or "",
                 photo_hashes=db.listing_hash_groups(l), exclude_id=listing_id)
+        dup_old = review_queue.drop_answered(uid, listing_id, dup_old)
         if dup_old:
             await _ask_duplicate_confirm(_say, ctx, listing_id, dup_old, pn,
                                          chat_id, uid,
@@ -3050,9 +3051,13 @@ async def _ask_duplicate_confirm(say, ctx, draft_id, old, pn, chat_id, uid,
         "answered": False,
     }
     if not dc.get("token"):
-        hold = db.create_duplicate_hold(
-            uid, draft_id, held_kind, [item["id"] for item in old_rows],
-            chat_id=chat_id)
+        ids = [item["id"] for item in old_rows]
+        hold = next((h for h in db.listing_dupupdate.list_holds_for_draft(uid, draft_id)
+                     if held_kind == "listing" and h.get("status") == "open"
+                     and h.get("old_ids") == ids), None)
+        if hold is None:
+            hold = db.create_duplicate_hold(
+                uid, draft_id, held_kind, ids, chat_id=chat_id)
         dc["token"] = hold["token"]
     dc["old_rows"] = old_rows
     ctx.user_data["dup_check"] = dc

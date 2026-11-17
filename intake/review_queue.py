@@ -884,6 +884,36 @@ def _answered_old_ids(broker_id, listing_id):
     return ids
 
 
+def answered_old_ids(broker_id, listing_id):
+    """Durable old-home decisions shared by every duplicate entry point.
+
+    Keep the status rule in ``_answered_old_ids`` so web, bot and after-save
+    checks cannot drift apart or fall back to Telegram ``user_data``.
+    """
+    return _answered_old_ids(broker_id, listing_id)
+
+
+def drop_answered(broker_id, listing_id, dup):
+    """REASKFIX: the one filter every ask-path runs before asking. ``dup`` is a
+    ``find_duplicate_listing`` result (or None); drop old homes the broker already
+    answered "căn khác"/kept for this listing. Returns the narrowed result or None."""
+    if not dup:
+        return dup
+    covered = answered_old_ids(broker_id, listing_id)
+    if not covered:
+        return dup
+    candidates = dup.get("candidates") or [dup]
+    fresh = [c for c in candidates if c.get("id") not in covered]
+    if not fresh:
+        return None
+    if len(fresh) == len(candidates):
+        return dup
+    out = dict(fresh[0])
+    if len(fresh) > 1:
+        out["candidates"] = fresh
+    return out
+
+
 def draft_match(broker_id, row):
     """Does this unsaved draft look like another home of the broker? None or
     ``{"old_ids", "match_by", "into_draft"}``. The only place Cần xem asks."""

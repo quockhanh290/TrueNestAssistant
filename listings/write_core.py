@@ -117,6 +117,9 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
         raw_text=listing.get("raw_text") or "",
         photo_hashes=db.listing_hash_groups(listing),
         exclude_id=listing_id)
+    if duplicate:
+        from intake import review_queue
+        duplicate = review_queue.drop_answered(broker_id, listing_id, duplicate)
     if duplicate and duplicate_action == "ask":
         return {"ok": True, "kind": "possible_duplicate", "listing_id": listing_id,
                 "duplicate": duplicate, "submitted": False,
