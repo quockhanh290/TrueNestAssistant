@@ -684,7 +684,7 @@ _MACHINE_EXTRA = {
 }
 # a bare 24/7 in front of "security" is the building's guard, not the neighbourhood
 _STRONG_SEC_BEFORE = re.compile(r"(?:24/7|24/24|24h|24 hours?)\s+(?:(?:high-end|professional|tight|strict|round-the-clock|top-notch)\s+){0,2}$")
-_JACUZZI_NEAR = re.compile(r"^\s*(?:jacuzzi|suc)(?![a-z0-9])")
+_STRONG_SEC_AFTER = re.compile(r"^\s*(?:24/7|24/24|24h|24 hours?)(?![a-z0-9])")
 _APPLIANCE = ("washing_machine", "dryer", "ac", "wifi", "bathtub")
 _MACHINE_RX = {}
 
@@ -712,8 +712,8 @@ def _machine_hit_ok(folded, start, end, code):
         return False
     if _NEAR_BEFORE.search(before[-12:] if code in _APPLIANCE else before[-30:]) or _NEAR_AFTER.match(after):
         return False
-    if code == "pool" and (_JACUZZI_NEAR.match(after) or re.search(r"jacuzzi\s+$", before)):
-        return False                                    # "bể bơi Jacuzzi" is a jacuzzi (spa_sauna), not a pool
+    if code == "washing_machine" and re.fullmatch(r"laundry facilit\w*", folded[start:end]):
+        return False                                    # a facility claim alone does not state that a washing machine exists
     tail = _NEARBY_TAIL.match(folded[end:end + 80])
     if tail and not _NEARBY_OWN_SUBJECT.search(tail.group(0)):
         return False
@@ -749,7 +749,9 @@ def _machine_hit_ok(folded, start, end, code):
                                       or re.search(r"(?:ho boi|be boi|pool|gym|bar)\s+$", before[-12:])
                                       or (re.match(r"^\s*view\b", after) and folded[start:end].startswith("roof"))):
         return False                                    # "rooftop pool", "rooftop view"; but "ocean view rooftop bbq" and "san thuong view bien" are terraces
-    sec_strong = code == "security" and _STRONG_SEC_BEFORE.search(before[-30:])
+    sec_strong = code == "security" and (_STRONG_SEC_BEFORE.search(before[-30:]) or _STRONG_SEC_AFTER.match(after))
+    if code == "security" and not sec_strong and folded[start:end] == "an ninh":
+        return False                                    # bare praise is not evidence of a security facility
     if code == "security" and not sec_strong and (_AREA_BEFORE.search(before[-40:]) or re.match(r"^\s*(?:khu|area)\b", after)
                                or (folded[start:end] in ("an ninh", "security") and _AREA_WORD.search(line_before[-70:]))):
         return False                                    # "khu dân cư an ninh" is the neighbourhood, not the building

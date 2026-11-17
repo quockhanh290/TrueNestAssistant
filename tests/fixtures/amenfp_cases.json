@@ -298,8 +298,8 @@
   {
    "id": "grp:28762396346747233",
    "code": "pool",
-   "expect": false,
-   "cause": "r2 negative: 'ho boi jacuzzi' is a jacuzzi, not a pool",
+   "expect": true,
+   "cause": "AMENFP2 positive: 'ho boi jacuzzi' is both a pool and a jacuzzi",
    "text": "NC🌴 CHO THUÊ VILLA 5PN – ĐẦU TUYẾN SƠN TRÀ(english below) 🌊 Cách biển chỉ 100m | 🛏️ 5PN – 7 giường 💦 Hồ bơi jacuzzi | 🌿 Sân vườn riêng | 🔥 BBQ | 🎤 Karaoke 🍳 Bếp đầy đủ tiện nghi, không gian rộng rãi & riêng tư. 💰 Giá: 90 triệu/tháng 🌴 5-BEDROOM VILLA "
   },
   {
