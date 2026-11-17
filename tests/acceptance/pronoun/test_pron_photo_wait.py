@@ -32,7 +32,7 @@ def test_text_first_wait_line_and_kept_notice(monkeypatch, tmp_path):
         for p, uid in ids.items():
             since = len(h.outbox)
             await h.text(uid, fake_post(f"tf{uid}"))
-            first = h.one_with(uid, "Đang đợi ảnh", since)
+            first = h.one_with(uid, "Em đang đọc", since)
             _check(bad, "text-first wait line", p, first)
             mark = len(h.outbox)
             await h.settle(uid)

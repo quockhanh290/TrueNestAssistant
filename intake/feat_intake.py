@@ -454,11 +454,21 @@ async def _keep_and_tell(uid, buf, ctx, *, reply_to_message_id=None,
         uid, buf, reply_to_message_id=reply_to_message_id)
     if row:
         kwargs = {"reply_markup": _kept_markup(row, merge_photo_id)}
-        if reply_to_message_id:
-            kwargs.update(_quote_kwargs(
-                reply_to_message_id, ctx.bot.send_message))
-        await ctx.bot.send_message(buf.get("chat_id") or uid,
-                                   _kept_notice(row, dropped=dropped, broker_id=uid), **kwargs)
+        text = _kept_notice(row, dropped=dropped, broker_id=uid)
+        receipt_message_id = buf.get("receipt_message_id")
+        if receipt_message_id:
+            try:
+                await ctx.bot.edit_message_text(
+                    text, chat_id=buf.get("chat_id") or uid,
+                    message_id=receipt_message_id, **kwargs)
+            except Exception:
+                log.warning("kept-post receipt edit failed", exc_info=True)
+                receipt_message_id = None
+        if not receipt_message_id:
+            if reply_to_message_id:
+                kwargs.update(_quote_kwargs(
+                    reply_to_message_id, ctx.bot.send_message))
+            await ctx.bot.send_message(buf.get("chat_id") or uid, text, **kwargs)
     return row
 
 

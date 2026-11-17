@@ -28,7 +28,7 @@ from secfix_harness import rules  # noqa: E402,F401  (pytest fixture)
 from secfix_corpus import BROKER  # noqa: E402,F401
 
 DATA = HERE.parent / "secfix" / "data"
-WAITING_FOR_PHOTOS = "Đang đợi ảnh"
+WAITING_FOR_PHOTOS = "Em đang đọc"
 
 
 def load(name):

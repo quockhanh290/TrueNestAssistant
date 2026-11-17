@@ -46,7 +46,9 @@ def test_paste_reply_no_longer_promises_a_listing_without_photo(h):
         await h.text(uid, fake_post("PNPPROMISE"))
         first = h.texts_to(uid)[0]
         assert OLD_PROMISE not in first
-        assert "ảnh" in first  # still asks for a photo
+        # V4 (17/11): tin đầu là biên nhận ngắn, rồi chính tin đó được sửa thành câu đòi ảnh
+        # (kiểm trong test_done_without_photo... và tests/test_broker_ux_walk_v4_v5.py).
+        assert "Em nhận bài" in first
     run(go())
 
 
