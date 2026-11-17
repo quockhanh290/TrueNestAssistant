@@ -38,6 +38,24 @@ FIRST = """() => {
 }"""
 
 
+# TESTSPEED 17/11: this file used fixed sleeps (900 ms x 4 states + 1500 ms) per screen = 5 s of pure waiting x 15 screens.
+# Wait for the page instead: the app has painted something and its text + element count were unchanged for 400 ms; a
+# state that is not "loading" must also have left every skeleton / loading marker first.
+SETTLED = """() => new Promise(resolve => { let last = null, same = 0;
+  const tick = () => { const app = document.getElementById('app');
+    const sig = app ? app.innerText.length + ':' + app.getElementsByTagName('*').length : '';
+    if (app && app.children.length && sig === last) same += 1; else same = 0;
+    last = sig; if (same >= 4) resolve(true); else setTimeout(tick, 100); };
+  tick(); })"""
+NOT_BUSY = "() => !document.querySelector('[data-skeleton],[data-loading]')"
+
+
+def _settle(p, loading):
+    if not loading:
+        p.page.wait_for_function(NOT_BUSY, timeout=8000)
+    p.page.evaluate(SETTLED)
+
+
 def _answer(state):
     codes = {"expired": 401, "empty": 404, "error": 500}
 
@@ -63,7 +81,7 @@ def test_first_content_is_below_the_telegram_header_in_every_state(app, rw, phon
         if state != "ready":
             p.page.route("**/api/**", _answer(state))
         p.page.goto(p.base + path, wait_until="domcontentloaded")
-        p.page.wait_for_timeout(1500 if state == "loading" else 900)
+        _settle(p, loading=state == "loading")
         info = p.page.evaluate(FIRST)
         seen[state] = info
         assert info["safe"] == SAFE_TOP, "control: the fake phone has the safe area on (%s)" % info["safe"]

@@ -359,7 +359,7 @@ def test_q1_carried_pick_lives_in_memory_only_and_is_gone_after_reload(app, rw, 
     key = page_of(app, rid)["homes"][1]["key"]
     p = phone()
     p.open(rid, tail="/home/" + key, wait=False)
-    p.wait("[data-home-page]")
+    p.wait("[data-home-page] [data-price]")        # TESTSPEED 17/11: the detail has data (the Choose handler is bound), not just the shell
     p.tap(MAIN)
     p.wait(f"[data-select-home='{key}'][aria-pressed='true']")                 # control: the pick was carried
     stored = p.page.evaluate("""() => { const out = [];

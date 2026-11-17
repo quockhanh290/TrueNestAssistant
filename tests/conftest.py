@@ -175,6 +175,56 @@ def _photo_fetch_cache_isolation():
 
 
 @pytest.fixture(autouse=True)
+def _asyncio_run_beside_shared_phone_browser(monkeypatch):
+    """A live shared sync-Playwright browser leaves an event loop "running" in the main thread, so the harnesses'
+    plain `asyncio.run(...)` would raise.  Only in that case, run the coroutine in a fresh thread (same result)."""
+    import asyncio
+    real_run = asyncio.run
+
+    def run(main, *args, **kwargs):
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return real_run(main, *args, **kwargs)
+        import concurrent.futures
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(real_run, main, *args, **kwargs).result()
+
+    monkeypatch.setattr(asyncio, "run", run)
+
+
+_NO_TELEGRAM_FILES = ("tests/acceptance/renterui", "tests/acceptance/hubperf/")
+
+
+@pytest.fixture(autouse=True)
+def _no_real_telegram_getfile_in_renter_ui_suites(request, monkeypatch):
+    """The renter-UI suites load pages whose photos go through /api/renter/tgphoto/, which called the real
+    api.telegram.org getFile (fake token -> HTTP error, 3 attempts, each a network round trip, in every test that
+    opens a phone).  The answer was always "no file" (404), so give that answer at once: same result, no network.
+    Photo tests that mock urlopen themselves live outside these folders (TESTSPEED 17/11)."""
+    path = request.path.relative_to(_REPO_ROOT).as_posix()
+    if not path.startswith(_NO_TELEGRAM_FILES):
+        return
+    photos = sys.modules.get("media.photos")
+    if photos is None:
+        try:
+            import media.photos as photos
+        except Exception:  # noqa: BLE001
+            return
+    monkeypatch.setattr(photos, "_get_file_path", lambda *a, **k: None)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _close_shared_phone_browser():
+    """compare_harness.Phone shares one Chromium per test module; close it when the module ends so tests that
+    start their own `sync_playwright()` never meet a live shared instance (TESTSPEED 17/11)."""
+    yield
+    harness = sys.modules.get("compare_harness")
+    if harness is not None:
+        harness.shutdown_shared_browser()
+
+
+@pytest.fixture(autouse=True)
 def _real_init_db_marker(request, monkeypatch):
     if request.node.get_closest_marker("real_init_db") is not None:
         monkeypatch.setenv("TESTFAST_OFF", "1")
@@ -225,9 +275,45 @@ def _isolate_named_test_clocks_and_fwdfix_env(
         monkeypatch.setattr(time, "time", lambda: vntime.to_ts(pinned_now))
 
 
+def _night_ids():
+    path = Path(__file__).with_name("night_tests.txt")
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return set()
+    return {ln.split("\t", 1)[0] for ln in lines if ln.strip() and not ln.startswith("#")}
+
+
+def pytest_collection_modifyitems(config, items):
+    """Tests listed in tests/night_tests.txt (slow on purpose: real Chromium + a full world) get the `night` marker and
+    are left out of ordinary runs.  They run with `-m night`, with TRUENEST_NIGHT=1, or when named by ::nodeid."""
+    night = _night_ids()
+    if not night:
+        return
+    marked = []
+    for item in items:
+        try:
+            rel = item.path.relative_to(_REPO_ROOT).as_posix()
+        except ValueError:
+            continue
+        if f"{rel}::{item.name}" in night:
+            item.add_marker(pytest.mark.night)
+            marked.append(item)
+    if (config.getoption("markexpr") or os.environ.get("TRUENEST_NIGHT") == "1"
+            or any("::" in str(arg) for arg in config.args)):
+        return
+    if marked:
+        keep = [item for item in items if item not in marked]
+        config.hook.pytest_deselected(items=marked)
+        items[:] = keep
+
+
 def pytest_configure(config):
     config.addinivalue_line(
         "markers", "real_init_db: run init_db and migrations without the testfast copy"
+    )
+    config.addinivalue_line(
+        "markers", "night: slow on purpose (real browser/timing); run nightly, skip with -m 'not night'"
     )
 
 
