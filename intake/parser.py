@@ -2474,6 +2474,7 @@ _RENTER_SEEK_VI = re.compile(
     r"(?<![a-z@])(?:(?:can|muon|dang|hien|tim|kiem)\s+){1,3}thue(?![a-z@])"
     r"|(?<![a-z@])(?:tim|kiem)\s+(?:(?:cho|giup|ho|gap)\s+)?(?:\S+\s+){0,3}?" + _RENTER_WANT_DWELLING + r"(?![a-z@])"
     r"|(?<![a-z@])can\s+(?:(?:gap|1|mot)\s+)*(?:c[a@]n\s+ho|chung\s+cu|nha\s+nguyen\s+c[a@]n|phong\s+tro|\d\s*pn)(?![a-z@])"
+    r"|(?<![a-z@])can\s+(?:(?:gap|1|mot)\s+)*c[a@]n\s+(?:\d|mot)\s*phong\s+ngu(?![a-z@])"
     r"|(?<![a-z@])(?:(?:anh\s+chi|anh\s+em|ban|ae|ac)\s+nao\s+co|co\s+ai\s+(?:co|cho\s+thue)|ai\s+co)\s+[^\n]{0,60}?" + _RENTER_WANT_DWELLING + r"(?![a-z@])")
 _RENTER_SEEK_EN = re.compile(
     r"(?<![a-z])(?:looking\s+(?:for|to\s+rent)|searching\s+for|seeking|in\s+search\s+of|"
