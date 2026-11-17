@@ -2127,6 +2127,28 @@ for _lang, _translations in _REQUI_TRANSLATIONS.items():
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
 
+# CHIPS (16/11, mock B2): quick filter chips of the offers list. Append-only; English is the source copy.
+_CHIPS_KINDS = "offer_chip_all offer_chip_sea offer_chip_pets offer_chip_under offer_chip_none".split()
+OFFER_KINDS = OFFER_KINDS + tuple(_CHIPS_KINDS)
+KINDS = KINDS + tuple(_CHIPS_KINDS)
+_CHIPS_TRANSLATIONS = {
+    "en": {"offer_chip_all": "All {n}", "offer_chip_sea": "Sea view", "offer_chip_pets": "Pets ok",
+           "offer_chip_under": "Under {price}", "offer_chip_none": "No home matches this filter"},
+    "vi": {"offer_chip_all": "Tất cả {n}", "offer_chip_sea": "View biển", "offer_chip_pets": "Nuôi pet",
+           "offer_chip_under": "Dưới {price}", "offer_chip_none": "Không căn nào khớp bộ lọc này"},
+    "ru": {"offer_chip_all": "Все: {n}", "offer_chip_sea": "Вид на море", "offer_chip_pets": "Можно с животными",
+           "offer_chip_under": "До {price}", "offer_chip_none": "Нет объектов под этот фильтр"},
+    "zh": {"offer_chip_all": "全部 {n}", "offer_chip_sea": "海景", "offer_chip_pets": "可养宠物",
+           "offer_chip_under": "{price}以下", "offer_chip_none": "没有符合此筛选的房源"},
+    "ko": {"offer_chip_all": "전체 {n}", "offer_chip_sea": "바다 전망", "offer_chip_pets": "반려동물 가능",
+           "offer_chip_under": "{price} 이하", "offer_chip_none": "이 필터에 맞는 집이 없어요"},
+}
+for _lang, _translations in _CHIPS_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
 # RUIFIX7 B: "You have {n} new proposals" in Russian agrees with the number (1 / 2-4 / 5+).  The count rule is
 # post_template._ru_count_form (shared with the /s/ page); the other languages keep their single template.
 _RU_NOTICE_PROPOSALS = (

@@ -50,7 +50,7 @@ def test_filter_chips_look_like_buttons_with_icons(app, rw, phone):
     rid, _, _ = rw.scene()
     p = phone()
     _ready(p, rid)
-    chips = p.page.locator("[data-offers-fbar] [data-filter-open]")
+    chips = p.page.locator("[data-offers-fbar] [data-chip]")
     assert chips.count() >= 1
     for i in range(chips.count()):
         chip = chips.nth(i)
@@ -136,19 +136,6 @@ def test_compare_button_opens_compare_with_heading_and_badges(app, rw, phone):
     assert p.count(BTN + "--secondary") == 0, "compare view: only the Book viewing button"
     p.tap("[data-view-switch='brokers']")
     p.wait("[data-view='list']")
-
-
-def test_bottom_bar_hides_while_the_filter_sheet_is_open(app, rw, phone):
-    rid, _, _ = rw.scene()
-    p = phone()
-    _ready(p, rid)
-    assert p.visible(BTN)
-    p.tap("[data-filter-open='price']")
-    p.wait("[data-filter-sheet]")
-    assert not p.visible(BTN), "the bar would cover the sheet's Apply button"
-    p.tap("[data-filter-apply]")
-    p.page.wait_for_timeout(200)
-    assert p.visible(BTN), "bar is back once the sheet closes"
 
 
 def test_single_home_has_no_compare_button(app, rw, phone):

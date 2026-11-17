@@ -8,7 +8,7 @@ DOM CONTRACT (spec section 2 and 5; fixed so UI and tests agree):
 - /v2/history/<rid>: [data-history-page].
 - /v2/offers/<rid>: default view [data-view="list"] (flat), each card [data-home="<key>"] with [data-home-broker];
   Shortlist [data-select-home="<key>"] and Skip [data-skip-home="<key>"] on the card; Undo [data-undo];
-  filter opener [data-filter-open]; the compare view stays ([data-view-switch="compare"]).
+  filter chips [data-chip] (CHIPS 16/11); the compare view stays ([data-view-switch="compare"]).
 - startapp "me" opens /v2/me; "mp" opens /v2/me/privacy.
 """
 import pytest
@@ -203,26 +203,6 @@ def test_closed_contacts_row_cannot_be_tapped(app, rw, phone):
     p.page.wait_for_timeout(500)
     assert "/me/privacy" in p.page.url, "a closed row opens nothing"
     assert p.visible("[data-privacy-page]")
-
-
-def test_filter_sheet_narrows_and_clears_the_list(app, rw, phone):
-    rid, _, ids = rw.scene()
-    rw.set_parsed(ids["e"], district="Ngũ Hành Sơn")
-    areas = {a["label"]: a["key"] for a in get_offers(app, rid)[1].get("filters", {}).get("areas", [])}
-    assert "Ngũ Hành Sơn" in areas, f"GET offers has no filter areas: {areas}"
-    p = phone()
-    p.open(rid)
-    p.wait("[data-view='list']")
-    p.tap("[data-filter-open]")
-    p.wait("[data-filter-sheet]")
-    p.tap(f"[data-filter-area='{areas['Ngũ Hành Sơn']}']")
-    p.page.wait_for_function("() => /\b1\b/.test((document.querySelector('[data-filter-apply]') || {}).textContent || '')")
-    p.tap("[data-filter-apply]")
-    p.page.wait_for_function("() => document.querySelectorAll(\"[data-view='list'] [data-home]\").length === 1")
-    p.tap("[data-filter-open]")
-    p.tap("[data-filter-clear]")
-    p.tap("[data-filter-apply]")
-    p.page.wait_for_function("() => document.querySelectorAll(\"[data-view='list'] [data-home]\").length === 5")
 
 
 def test_back_from_a_page_opened_from_me_returns_to_me(app, rw, phone):

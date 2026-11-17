@@ -128,8 +128,8 @@ def test_p3_no_area_to_filter_means_no_area_chip(app, rw, phone):
     p = phone(lang="vi", hook=_modify_offers(lambda b: b.setdefault("filters", {}).update({"areas": []})))
     p.open(rid)
     p.wait("[data-view='list']")
-    assert p.count("[data-filter-open='area']") == 0, "P3: area chip with no area to pick"
-    assert p.count("[data-filter-open='price']") == 1, "control: price filter stays"
+    assert p.count("[data-filter-open]") == 0, "P3 (CHIPS 16/11): the Area / price boxes are gone"
+    assert p.count("[data-offers-fbar] [data-chip='all']") == 1, "control: the All chip stays"
 
 
 def test_p3_a_filter_row_with_nothing_in_it_is_not_drawn(app, rw, phone):
@@ -138,7 +138,7 @@ def test_p3_a_filter_row_with_nothing_in_it_is_not_drawn(app, rw, phone):
     p.open(rid)
     p.wait("[data-view='list']")
     rows = p.page.evaluate("""() => [...document.querySelectorAll('[data-offers-page] .offers-toolbar')]
-        .map(r => r.querySelectorAll('[data-filter-open]').length)""")
+        .map(r => r.querySelectorAll('[data-chip]').length)""")
     assert all(n > 0 for n in rows), ("P3: a filter row with no control inside", rows)
 
 
