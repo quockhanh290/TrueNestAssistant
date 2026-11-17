@@ -552,8 +552,16 @@ def extract_client_name(text, phone=""):
             return " ".join(w.capitalize() for w in words[:3])
     for fragment in (before, after):
         words = re.findall(r"[A-Za-zÀ-ỹà-ỹ0-9]+", fragment)
+        # "Khách John Smith" / "khách hàng ..." : "khách" là danh từ chung,
+        # không thuộc tên (đi thử 16/11: tin gửi khách mở đầu "Chào Khách John").
         while words and words[0].casefold() in {"tên", "ten"}:
             words.pop(0)
+        if words and words[0].casefold() in {"khách", "khach"}:
+            words.pop(0)
+            # "hàng" chỉ bỏ khi đi liền sau "khách" ("khách hàng"); đứng một
+            # mình "Hằng/Hang" là tên người.
+            if words and words[0].casefold() in {"hàng", "hang"}:
+                words.pop(0)
         picked = []
         for word in words:
             if any(ch.isdigit() for ch in word) or word.casefold() in stop:
@@ -563,6 +571,9 @@ def extract_client_name(text, phone=""):
                 break
         if picked:
             return " ".join(w.capitalize() for w in picked)
+    # Chỉ có chữ chung "Khách" (không có tên): giữ như trước, tên bắt buộc phải có.
+    if re.match(r"(?i)\s*(?:khách|khach)\b", value):
+        return "Khách"
     return ""
 
 

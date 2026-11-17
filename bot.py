@@ -14,6 +14,7 @@ if __name__ == "__main__":
 import asyncio
 import logging
 import random
+import re
 import time
 import datetime
 
@@ -514,6 +515,12 @@ async def _onboard_ask_pronoun_msg(update: Update,
         reply_markup=_pronoun_kb())
 
 
+def _looks_like_post_not_phone(text: str) -> bool:
+    """True khi tin dài/nhiều chữ: bài đăng, không phải câu trả lời SĐT."""
+    letters = re.sub(r"[\d\s.+\-()]", "", text or "")
+    return len(letters) > 15
+
+
 async def _handle_onboarding(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                              ob: dict, text: str):
     """Collect broker phone, then pronoun + display name (once each)."""
@@ -819,12 +826,20 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
 
     # 0. onboarding (phone/name collection) takes priority
     ob = ctx.user_data.get("onboarding")
+    if ob and ob.get("step") == "phone" and _looks_like_post_not_phone(text):
+        # Đi thử 16/11: bài dán đầu tiên bị lấy làm "SĐT" rồi bỏ. Đây là bài
+        # đăng, không phải câu trả lời SĐT: bỏ bước SĐT, xử lý bài như thường.
+        ctx.user_data.pop("onboarding", None)
+        ob = None
     if ob:
         await _handle_onboarding(update, ctx, ob, text)
         return
 
     # 0a. simplified onboarding for new brokers (3 steps)
     ob2 = ctx.user_data.get("onboarding2")
+    if ob2 and ob2.get("step") == "phone" and _looks_like_post_not_phone(text):
+        ctx.user_data.pop("onboarding2", None)  # cùng lỗi V1, đường onboarding2
+        ob2 = None
     if ob2:
         await _handle_onboarding2(update, ctx, ob2, text)
         return

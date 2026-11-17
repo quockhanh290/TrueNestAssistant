@@ -652,6 +652,29 @@ def _take_stray(ctx, listing_id=None):
     return selected
 
 
+_CANCELLABLE_HELD_KINDS = ("hold", "photohold", "stray")
+
+
+def _cancellable_held(uid):
+    """Tin chờ có thể huỷ hàng loạt: bài/ảnh đang giữ, ảnh lạc. Không gồm căn nháp
+    đã lưu và câu hỏi tin trùng (các loại đó có đường xử lý riêng)."""
+    return [i for i in review_queue.list_items(uid)
+            if i.get("kind") in _CANCELLABLE_HELD_KINDS]
+
+
+async def offer_cancel_all_held(ctx, uid, chat_id):
+    """Sau /huy: còn tin chờ thì hiện số + nút huỷ tất cả (có hỏi lại trước khi xoá)."""
+    n = len(_cancellable_held(uid))
+    if not n or chat_id is None:
+        return 0
+    await ctx.bot.send_message(
+        chat_id,
+        f"📥 Còn {n} tin chờ em đang giữ (bài chờ ảnh, ảnh chờ chữ).",
+        reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
+            f"Huỷ tất cả {n} tin", callback_data=f"paste:cancelall:{n}")]]))
+    return n
+
+
 def _cancel_question(uid):
     return (f"{get_pronoun(uid).capitalize()} chắc muốn bỏ bài đang giữ này không ạ? "
             "Em xoá luôn, không lấy lại được.")
@@ -746,6 +769,31 @@ async def kept_paste_callback(update, ctx):
         if text.endswith(marker):
             text = text[:-len(marker)]
         await q.edit_message_text(text, reply_markup=saved or _kept_markup(row))
+        return
+    if action == "cancelall":
+        # V8 (đi thử 16/11): chỉ hỏi; chưa xoá gì cho tới khi bấm "Có, huỷ".
+        n = len(_cancellable_held(uid))
+        if not n:
+            await q.edit_message_text("Không còn tin chờ nào để huỷ ạ.")
+            return
+        await q.edit_message_text(
+            f"{get_pronoun(uid).capitalize()} chắc muốn huỷ {n} tin chờ không ạ? "
+            "Em xoá luôn, không lấy lại được. Căn nháp đã lưu thì em không đụng tới.",
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton(f"Có, huỷ {n} tin", callback_data=f"paste:cancelallyes:{n}"),
+                InlineKeyboardButton("Giữ lại", callback_data="paste:cancelallno:0")]]))
+        return
+    if action == "cancelallyes":
+        done = 0
+        for item in _cancellable_held(uid):
+            if review_queue.cancel(uid, item["kind"], item["id"], source="bot").get("ok"):
+                done += 1
+        await q.edit_message_text(
+            f"Em đã huỷ {done} tin chờ rồi nhé." if done
+            else "Không còn tin chờ nào để huỷ ạ.")
+        return
+    if action == "cancelallno":
+        await q.edit_message_text("Em giữ nguyên các tin chờ nhé.")
         return
     if action == "new":
         made = review_queue.make_new(
