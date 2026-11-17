@@ -399,8 +399,15 @@ async def handle_summary_card_supplement(update, ctx, listing_id, text):
 
 def _keep_paste_buffer(uid, buf, *, reply_to_message_id=None,
                        processing_failed=False):
-    """Persist a non-listing collection buffer in the domain store."""
+    """Persist a non-listing collection buffer in the domain store.
+
+    V5d: a post the broker already holds is not a new post, so it is checked here, before the
+    5-post cap can park it; every path that keeps a buffer goes through this function. The
+    second value is ALREADY_HELD then (the notice says "đang giữ rồi")."""
     photos = list(buf.get("photos") or [])
+    same = _held_same_post(uid, buf)
+    if same:
+        return same, ALREADY_HELD
     return db.keep_buffer(
         uid, buf.get("chat_id") or uid, buf.get("texts") or [], photos,
         forward_source=buf.get("forward_source"),
@@ -433,7 +440,12 @@ def _cap_markup(row):
         [InlineKeyboardButton("Giữ như cũ, không lưu bài mới", callback_data=f"paste:capno:{row['id']}")]])
 
 
+ALREADY_HELD = "already_held"
+
+
 def _kept_notice(row, *, dropped=False, broker_id=None):
+    if row and dropped == ALREADY_HELD:
+        return _already_held_notice(row, broker_id)
     if row and paste_drafts.is_cap_pending(row):
         return _cap_question(row, broker_id)
     if row and not (row.get("raw_text") or "").strip():
@@ -554,14 +566,9 @@ async def _keep_and_tell(uid, buf, ctx, *, reply_to_message_id=None,
     # the notice must point at the one being kept.
     reply_to_message_id = reply_to_message_id or buf.get("reply_to_message_id")
     # V5 (17/11): dán lại đúng bài đang giữ -> báo "đang giữ rồi", không tạo bài thứ hai.
-    same = _held_same_post(uid, buf)
-    if same:
-        row, dropped = same, False
-        text = _already_held_notice(same, uid)
-    else:
-        row, dropped = _keep_paste_buffer(
-            uid, buf, reply_to_message_id=reply_to_message_id)
-        text = _kept_notice(row, dropped=dropped, broker_id=uid) if row else ""
+    row, dropped = _keep_paste_buffer(
+        uid, buf, reply_to_message_id=reply_to_message_id)
+    text = _kept_notice(row, dropped=dropped, broker_id=uid) if row else ""
     if row:
         await _deliver_kept_notice(uid, buf, ctx, row, text,
                                    reply_to_message_id=reply_to_message_id,
@@ -892,9 +899,11 @@ async def kept_paste_callback(update, ctx):
     if action == "cancelyes":
         ctx.user_data.get("_cancel_kb", {}).pop(payload, None)
         done = review_queue.cancel(uid, "hold", payload, source="bot")
+        # 17/11: ask Telegram to drop the keyboard explicitly - a finished question keeps no button.
         await q.edit_message_text(
             "Đã hủy bài này rồi nhé." if done.get("ok")
-            else "Bài này đã hết hạn hoặc đã được xử lý.")
+            else "Bài này đã hết hạn hoặc đã được xử lý.",
+            reply_markup=InlineKeyboardMarkup([]))
         return
     if action == "cancelno":
         row = paste_drafts.get_paste_draft(payload, broker_id=uid)

@@ -66,8 +66,11 @@ LISTING_TABLE_PREFIXES = ("tg_listings", "tg_events", "intake_events", "intake_b
 def fake_post(marker):
     """Invented post text (never real post text). marker is ASCII so it can
     be found in any column of the DB file."""
+    # V5d (17/11): posts with the same price/phone/place are ONE post, so each marker gets its own phone.
+    import zlib
+    phone = "09051%05d" % (zlib.crc32(marker.encode()) % 100000)
     return (f"Cho thuê căn 2PN ở Sơn Trà, 12tr/tháng, tòa {marker}, "
-            "nội thất đầy đủ, liên hệ 0905123456")
+            f"nội thất đầy đủ, liên hệ {phone}")
 
 
 # ---------------------------------------------------------------- fakes
