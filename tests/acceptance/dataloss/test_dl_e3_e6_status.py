@@ -7,7 +7,7 @@ Source (rule R8): E2E checks E3 and E6 (TrueNestE2E docs/e2e-checks/
 E_S.md:47-57 and 83-94), run C:\\tmp\\e2e_run\\latest-report.json.
 
 E6 is a wrong check (spec 5): the bot already asks once
-(feat_listings.delete_listing 540-563, "✅ Xoá luôn" / "❌ Giữ lại") and the
+(feat_listings.delete_listing 540-563, "✅ Xóa luôn" / "❌ Giữ lại") and the
 mini app already asks with PF.confirm before PUT status=deleted
 (pages-listings.js:73).  The check wants the API itself to hold a pending
 confirmation, which is not how the repo rule works (CLAUDE.md A12: the mini
@@ -69,7 +69,7 @@ def test_control_bot_delete_confirm_deletes(h):
     lid = h.listing()
     out = h.tap(OWNER, f"delete:{lid}:0:s:a")
     go = find_button(out, "xoá luôn", "xóa luôn")
-    assert go, "no Xoá luôn button"
+    assert go, "no Xóa luôn button"
     h.tap(OWNER, go.callback_data)
     assert db.get_listing(lid)["status"] == "deleted"
     status, _ = h.web("GET", f"/api/listing/{lid}")

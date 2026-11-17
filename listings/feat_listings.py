@@ -499,7 +499,7 @@ def _detail_content(l, page, filt):
             callback_data=f"addphoto:{l['id']}:{page}:{filt}"),
     ])
     kb.append([InlineKeyboardButton(
-        "🗑 Xoá tin",
+        "🗑 Xóa tin",
         callback_data=f"delete:{l['id']}:{page}:{filt}")])
     kb.append([InlineKeyboardButton(
         "⬅️ Danh sách",
@@ -585,13 +585,13 @@ async def delete_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                   reply_markup=menu_button_keyboard())
         return
     text = (
-        f"{get_pronoun(q.from_user.id).capitalize()} chắc chắn muốn xoá tin này không? "
+        f"{get_pronoun(q.from_user.id).capitalize()} chắc chắn muốn xóa tin này không? "
         "Hành động này không thể hoàn tác.\n\n"
         f"🏠 {listing_line(l)}"
     )
     kb = InlineKeyboardMarkup([[
         InlineKeyboardButton(
-            "✅ Xoá luôn",
+            "✅ Xóa luôn",
             callback_data=f"delconfirm:{l['id']}:{page}:{filt}"),
         InlineKeyboardButton(
             "❌ Giữ lại",
@@ -611,7 +611,7 @@ async def delete_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not result["ok"]:
         await q.edit_message_text("Tin này không còn nữa.", reply_markup=menu_button_keyboard())
         return
-    await q.edit_message_text("Em đã xoá tin rồi ạ 🗑",
+    await q.edit_message_text("Em đã xóa tin rồi ạ 🗑",
                               reply_markup=InlineKeyboardMarkup([[
                                   InlineKeyboardButton(
                                       "⬅️ Danh sách",

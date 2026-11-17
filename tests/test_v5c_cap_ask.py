@@ -182,3 +182,18 @@ def test_pending_post_is_not_counted_as_a_kept_post(tmp_path, monkeypatch):
     row, _ = db.create_paste_draft(uid, uid, NEW_POST, [], source="text")
     assert not paste_drafts.is_cap_pending(row), "mới 4 bài thì bài thứ 5 giữ bình thường"
     assert len(_live_ids(uid)) == 5
+
+
+def test_two_unanswered_questions_both_stay_and_each_works(tmp_path, monkeypatch):
+    """A newer post must not erase the earlier one that is still waiting for its answer."""
+    uid = 885030
+    ctx, outbox, ids = _setup(tmp_path, monkeypatch, "c10", uid)
+    _paste(uid, NEW_POST, ctx, outbox)
+    _paste(uid, "Cho thuê căn 1PN Mỹ An giá 9tr, 40m2, liên hệ 0905123488", ctx, outbox)
+    pend = [r[0] for r in _pending_rows(uid)]
+    assert len(pend) == 2 and _live_ids(uid) == ids
+    for pid in pend:
+        _tap(uid, f"paste:capyes:{pid}", ctx, outbox)
+    live = _live_ids(uid)
+    assert len(live) == 5 and all(pid in live for pid in pend)
+    assert ids[0] not in live and ids[1] not in live

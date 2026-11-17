@@ -63,7 +63,7 @@
         if (c.s === cur || (c.s === 'submitted' && AVAILABLE.indexOf(cur) >= 0 && cur !== 'uncertain')) return;
         list.push(UI.row({ btn: 'data-do="status" data-s="' + c.s + '"', icon: c.icon, label: c.label }));
       });
-      list.push(UI.row({ btn: 'data-do="status" data-s="deleted"', icon: 'close', danger: true, label: 'Xoá tin', sub: 'Tin biến khỏi danh sách' }));
+      list.push(UI.row({ btn: 'data-do="status" data-s="deleted"', icon: 'close', danger: true, label: 'Xóa tin', sub: 'Tin biến khỏi danh sách' }));
       body.innerHTML = '<p class="form-error" role="alert" data-err hidden></p>' + UI.rows(list);
       var err = body.querySelector('[data-err]');
       function fail(e) { busy = false; PF.haptic.error(); err.textContent = mutateError(e); err.hidden = false; }
@@ -79,7 +79,7 @@
               body.innerHTML = '<p class="tn-hint">Đã chuyển sang Đã thuê.</p><button type="button" class="tn-btn tn-btn--primary" data-deal-offer>Ghi deal cho căn này ›</button>';
               return;
             }
-            ok(s === 'deleted' ? 'Đã xoá tin' : 'Đã đổi trạng thái');
+            ok(s === 'deleted' ? 'Đã xóa tin' : 'Đã đổi trạng thái');
           }, fail);
         }
       }
@@ -92,7 +92,7 @@
         var b = ev.target.closest('[data-do]'); if (!b) return;
         PF.haptic.tap();
         var act = b.getAttribute('data-do'), s = b.getAttribute('data-s');
-        if (s === 'deleted') PF.confirm('Xoá tin này? Tin sẽ biến khỏi danh sách.', function (yes) { if (yes) run(act, s); });
+        if (s === 'deleted') PF.confirm('Xóa tin này? Tin sẽ biến khỏi danh sách.', function (yes) { if (yes) run(act, s); });
         else run(act, s);
       });
     });
