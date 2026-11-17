@@ -285,22 +285,23 @@ async def show_my_listings(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             callback_data=f"menu:list:0:{_filter_callback(_build_filter_str(nf))}"))
     kb.append(srow)
 
-    # row 2: attribute filters
-    arow = []
-    for label, kind in (("🛏️ PN", "br"), ("💰 Giá", "pr"), ("📍 Khu vực", "di")):
-        mark = "● " if f.get(kind) else ""
-        arow.append(InlineKeyboardButton(
-            f"{mark}{label}",
-            callback_data=f"flt:{kind}:{page}:{fstr}"))
-    kb.append(arow)
+    # row 2: one button opens the PN / Giá / Khu vực picker (V3b)
+    any_attr = any(f.get(k) for k in ("br", "pr", "di"))
+    kb.append([InlineKeyboardButton(
+        ("● " if any_attr else "") + "🔎 Lọc theo PN · Giá · Khu vực",
+        callback_data=f"flt:menu:{page}:{fstr}")])
 
-    # listings (2-line display, ━━━ separator)
+    # listings (2-line display, ━━━ separator); one number button per row, in one line (V3b)
+    numrow = []
     for i, l in enumerate(items, start=page * per + 1):
         if i > page * per + 1:
             lines.append("━━━━━━━━━━━━")
         lines.append(f"{i}. {html.escape(listing_line(l))}")
-        kb.append([InlineKeyboardButton(
-            f"{i}. Chi tiết", callback_data=f"detail:{l['id']}:{page}:{fstr}")])
+        numrow.append(InlineKeyboardButton(
+            f"{i}", callback_data=f"detail:{l['id']}:{page}:{fstr}"))
+
+    if numrow:
+        kb.append(numrow)
 
     # clear-all row (only when extra filters active)
     if has_extra:
@@ -310,10 +311,10 @@ async def show_my_listings(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     nav = []
     if page > 0:
         nav.append(InlineKeyboardButton(
-            "⬅️", callback_data=f"menu:list:{page-1}:{fstr}"))
+            "⬅️ Trang trước", callback_data=f"menu:list:{page-1}:{fstr}"))
     if (page + 1) * per < total:
         nav.append(InlineKeyboardButton(
-            "➡️", callback_data=f"menu:list:{page+1}:{fstr}"))
+            "➡️ Xem thêm", callback_data=f"menu:list:{page+1}:{fstr}"))
     if nav:
         kb.append(nav)
     kb.append([InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")])
@@ -336,6 +337,15 @@ async def show_filter_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     fstr = _filter_callback(_build_filter_str(f) or "s:a")
 
     kb = []
+    if kind == "menu":
+        for k, label in (("br", "🛏️ PN"), ("pr", "💰 Giá"), ("di", "📍 Khu vực")):
+            mark = "● " if f.get(k) else ""
+            kb.append([InlineKeyboardButton(
+                f"{mark}{label}", callback_data=f"flt:{k}:{page}:{fstr}")])
+        kb.append([InlineKeyboardButton(
+            "⬅️ Quay lại", callback_data=f"menu:list:{page}:{fstr}")])
+        await q.edit_message_text("Lọc theo:", reply_markup=InlineKeyboardMarkup(kb))
+        return
     if kind == "br":
         title = "Chọn số phòng ngủ:"
         for code, label in BR_OPTIONS:
@@ -407,9 +417,9 @@ def _detail_content(l, page, filt):
         lines.append(f"Nội thất: {_FURN_SHORT.get(p['furnishing'], p['furnishing'])}")
 
     if labels["availability"]["label"]:
-        lines.append("Availability: " + labels["availability"]["label"])
+        lines.append("Còn trống: " + labels["availability"]["label"])
     if labels["pet_policy"]:
-        lines.append("Pets: " + labels["pet_policy"])
+        lines.append("Thú cưng: " + labels["pet_policy"])
     if labels["view"]:
         lines.append("View: " + ", ".join(labels["view"]))
 
