@@ -84,7 +84,7 @@ def _ascii_digits(text):
 _SR_UNIT = r"(?:vnd|vnđ|đồng|dong|đ|₫|triệu|trieu|tr|million|mil|mlm|m|k|usd|\$)"
 _SR_AMT = r"[\$₫]?\s*\d[\d.,]*\s*(?:" + _SR_UNIT + r"(?![a-zà-ỹ]))?"
 _SR_RANGE = _SR_AMT + r"(?:\s*[-–—~]\s*" + _SR_AMT + r")?"
-_SR_PERIOD = (r"(?:\s*(?:/|per\s+|a\s+|mỗi\s+|moi\s+)\s*"
+_SR_PERIOD = (r"(?:\s*(?:/|per\s+|a\s+|mỗi\s+|moi\s+|1\s+)\s*"
               r"(?:night|day|week|ngày|ngay|đêm|dem|tuần|tuan)\b(?:\s*đêm)?)")
 _SHORT_RATE_RES = (
     # PRICEDAILY: "4 million VND/day", "400,000 - 700,000 VND/night", "800K - 1,2 triệu/ngày đêm"
@@ -103,13 +103,13 @@ _MONTH_AMT_RE = re.compile(
     r"\s*(?:rental|rate|price|rent)?\s*[:=-]?\s*(?:from\s*|từ\s*)?[\$₫]?\s*\d)", re.I)
 
 
-def strip_short_rate(text):
+def strip_short_rate(text, strip_without_month=False):
     """PRICEDAILY: when a post quotes BOTH a nightly/weekly rate and a monthly
     rent, blank the nightly/weekly quotes so only the monthly rent can win.
-    Posts with no monthly quote are returned unchanged (the night-rate guard
-    in parse_price keeps them unread, as PRICEFIX decided)."""
+    Callers that validate a monthly price can also blank standalone short
+    rates, so Vietnamese daily-only posts stay unpriced."""
     t = str(text or "")
-    if not _MONTH_AMT_RE.search(t):
+    if not strip_without_month and not _MONTH_AMT_RE.search(t):
         return t
     for rx in _SHORT_RATE_RES:
         t = rx.sub(lambda m: " " * len(m.group(0)), t)
@@ -121,7 +121,12 @@ def parse_price(text):
     text = re.sub(rf"(?<=\d)\*\*(?=(?:\d|[,.]\d|{money_unit}))", "", str(text))
     text = re.sub(rf"(?<=\d[,.])\*\*(?=(?:\d|[,.]\d|{money_unit}))", "", text)
     """12tr, 12 triệu, 12,000,000, 12.000.000, $500 -> VND float."""
-    t = strip_short_rate(_norm(text))
+    normalized = _norm(text)
+    t = strip_short_rate(normalized, strip_without_month=True)
+    if t != normalized and not _MONTH_AMT_RE.search(normalized):
+        # Do not let a second weekend/holiday amount survive after removing
+        # the only explicitly daily/nightly/weekly quote in the post.
+        return None, None
     # A masked digit makes the labelled monthly VND amount unknowable.  An
     # approximate USD range must not be promoted to an exact rent instead.
     if re.search(
@@ -340,16 +345,43 @@ def parse_price(text):
             score += 55
         candidates.append((score, -start, value, confidence))
 
-    # A range with one shared unit denotes the advertised minimum.  The
-    # second number is often a different apartment or a maximum, not rent for
-    # this listing (for example ``11-16 million/month``).
+    # A range with one shared unit denotes the advertised minimum.  Give its
+    # lower bound the same base score as a normal million-unit candidate, so
+    # an earlier, lower monthly price still wins when a post lists homes.
     range_re = (r"(?<![\w.])(\d+(?:[.,]\d+)?)\s*[-–—]\s*"
                 r"\d+(?:[.,]\d+)?\s*(million|mil|tri[eệ]u|tr|m)\b")
     for m in re.finditer(range_re, t, re.I):
         before = t[max(0, m.start() - 42):m.start()]
-        if re.search(r"(?:rent|price|giá|gia|thuê|thue|/\s*month|/\s*tháng)", before + t[m.end():m.end()+12]):
+        after = t[m.end():m.end() + 12]
+        if (re.search(r"(?:rent|price|giá|gia|thuê|thue|/\s*month|/\s*tháng)",
+                      before + after)
+                and not _range_is_noise(m)):
             value = _parse_number(m.group(1)) * 1_000_000
-            add(m, value, "high", 115, "unit")
+            add(m, value, "high", 80, "unit")
+
+    # PRICEVI: the old contextual range above misses a bare ``5-10tr`` and
+    # Vietnamese word ranges such as ``từ 5 đến 10tr``.  Keep this addition
+    # limited to Vietnamese million units so English catalogue ranges retain
+    # their established filtering.
+    vi_range_re = (r"(?<![\w.])(?:(từ|tu)\s+)?(\d+(?:[.,]\d+)?)\s*"
+                   r"(?:[-–—]|đến|den|tới|toi)\s*"
+                   r"\d+(?:[.,]\d+)?\s*(tri[eệ]u|tr)\b")
+    for m in re.finditer(vi_range_re, t, re.I):
+        before = t[max(0, m.start() - 42):m.start()]
+        has_context = (not before.strip() or m.group(1) or re.search(
+            r"(?:rent|price|giá|gia|thuê|thue)", before, re.I))
+        if has_context and not _range_is_noise(m):
+            add(m, _parse_number(m.group(2)) * 1_000_000,
+                "high", 80, "unit")
+
+    # A real-style English post can say rooms "are available for 13–13.8
+    # million" without a month suffix.  This is still an advertised range,
+    # unlike a generic catalogue headed "available apartments".
+    for m in re.finditer(range_re, t, re.I):
+        before = t[max(0, m.start() - 55):m.start()]
+        if re.search(r"(?:available\s+for|pricing:)", before, re.I) and not _range_is_noise(m):
+            add(m, _parse_number(m.group(1)) * 1_000_000,
+                "high", 80, "unit")
 
     unit_re = (r"(\d+(?:[.,]\d+)?)[ \t]*"
                r"(?!(?:củ|cu)[^\W\d_]|miles?(?![^\W\d_]))"
