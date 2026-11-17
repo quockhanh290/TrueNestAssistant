@@ -599,6 +599,36 @@ def _beach_requested(t):
     return False
 
 
+_AREA_CHOICE_JOIN = re.compile(r"\s*(?:hoac|hay|or|and|va|/|,|&|\+)\s*$")
+
+
+def read_area_choices(text):
+    """V6 (Khanh 17/11): "Son Tra hoac Hai Chau" -> every named district/ward, in text order.
+
+    Needs two or more district/ward mentions chained only by a connector (or / and / hoac / va / comma / slash);
+    exclusions ("tru ...", "not ...") and buildings / landmarks never count.  Matching accepts any of them.
+    Shared by the bot paste and the web parse (db.client_rules.client_area)."""
+    t = _norm(text or ""); exclusion_spans = _exclusion_spans(t)
+    chain = []; last_end = None; best = []
+    for start, end, area, name, kind in sorted(_known_area_matches(t), key=lambda x: x[0]):
+        before = t[max(0, start - 45):start]
+        excluded = (re.search(AREA_NEGATION + r"(?:\s+" + AREA_FILLER + r"){0,4}\s*$", before)
+                    or any(a <= start < b for a, b in exclusion_spans))
+        if excluded or kind != "area":
+            chain, last_end = [], None
+            continue
+        label = area.get("ward") or area.get("district")
+        if not label: continue
+        if chain and last_end is not None and _AREA_CHOICE_JOIN.match(t[last_end:start]) is None:
+            chain = []
+        chain.append(label); last_end = end
+        if len(set(chain)) >= 2 and len(chain) > len(best): best = list(chain)
+    out = []
+    for x in best:
+        if x not in out: out.append(x)
+    return out if len(out) >= 2 else []
+
+
 def read_client_area(text):
     """Read an English client place into catalog fields or accepted districts."""
     areas, _excluded = _area(_norm(text or ""))

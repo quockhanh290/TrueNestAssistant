@@ -329,6 +329,12 @@ def client_area(text, parsed_area=None):
             and not locations.client_street_ambiguous(text)):
         from broker_clients.client_request import read_client_area
         area.update(read_client_area(area_text))
+    if not outside:
+        # V6 (Khanh 17/11): "A hoac B" keeps BOTH areas (matching accepts either), not just the first.
+        from broker_clients.client_request import read_area_choices
+        choices = read_area_choices(text)
+        if choices:
+            area = {"district": None, "ward": None, "accepted_areas": choices}
     return area, outside
 
 
