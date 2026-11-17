@@ -9,7 +9,7 @@ once at startup in both bot processes. Any other error is raised as before.
 import logging
 
 from telegram import CallbackQuery
-from telegram.error import BadRequest
+from telegram.error import BadRequest, NetworkError
 
 log = logging.getLogger(__name__)
 _MARKERS = ("query is too old", "query id is invalid")
@@ -34,6 +34,12 @@ def install():
             if not _is_stale(exc):
                 raise
             log.warning("callback query answer skipped (%s); data=%r", exc,
+                        getattr(self, "data", None))
+            return None
+        except NetworkError as exc:
+            # Staging 17/11: a ConnectError on the ack aborted the whole button action
+            # ("Em gặp trục trặc"). The ack only stops the spinner; swallow it, one WARNING.
+            log.warning("callback query answer skipped, network error (%r); data=%r", exc,
                         getattr(self, "data", None))
             return None
 
