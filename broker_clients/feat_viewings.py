@@ -452,7 +452,7 @@ async def _save_scheduling(q, ctx, saved_keyboard=False):
     if saved_keyboard:
         vid = result["viewing_id"]
         kb = InlineKeyboardMarkup([
-            [InlineKeyboardButton("❌ Huỷ lịch", callback_data=f"vw:del:{vid}"),
+            [InlineKeyboardButton("❌ Hủy lịch", callback_data=f"vw:del:{vid}"),
              InlineKeyboardButton("🕙 Đổi giờ", callback_data=f"vw:del:rs:{vid}")],
             [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")]])
         await q.edit_message_text(text, reply_markup=kb)
@@ -727,7 +727,7 @@ async def vw_noshow(update, ctx):
     v = db.get_viewing(":".join(q.data.split(":")[2:]))
     if v and v.get("broker_id") == uid and v.get("status") in viewing_rules.OPEN_VIEWING_STATUSES:
         vid = v["id"]
-        await q.edit_message_text("Ghi khách không đến? Lịch chuyển sang Đã huỷ với ghi chú Khách không đến.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🚫 Ghi khách không đến", callback_data=f"vw:noshow:y:{vid}"), InlineKeyboardButton("↩️ Quay lại", callback_data=f"vw:noshow:n:{vid}")]]))
+        await q.edit_message_text("Ghi khách không đến? Lịch chuyển sang Đã hủy với ghi chú Khách không đến.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🚫 Ghi khách không đến", callback_data=f"vw:noshow:y:{vid}"), InlineKeyboardButton("↩️ Quay lại", callback_data=f"vw:noshow:n:{vid}")]]))
         return
     _, vid = _parse_vw_cb(q.data)
     result = write_core.close_viewing(uid, vid, "no_show")
@@ -765,7 +765,7 @@ async def vw_cancelrem(update, ctx):
             return
         if parts[2] == "y":
             result = write_core.close_viewing(uid, vid, "cancelled")
-            await q.edit_message_text("Đã huỷ lịch xem ạ." if result.get("ok") else (result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT), reply_markup=menu_button_keyboard())
+            await q.edit_message_text("Đã hủy lịch xem ạ." if result.get("ok") else (result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT), reply_markup=menu_button_keyboard())
             return
         if parts[2] == "n":
             from reminders import feat_remind_viewings
@@ -775,7 +775,7 @@ async def vw_cancelrem(update, ctx):
     v = db.get_viewing(":".join(q.data.split(":")[2:]))
     if v and v.get("broker_id") == uid and v.get("status") in viewing_rules.OPEN_VIEWING_STATUSES:
         vid = v["id"]
-        await q.edit_message_text(f"Huỷ lịch xem này? Lịch chuyển sang Đã huỷ, em vẫn giữ dòng để {get_pronoun(uid)} xem lại.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("❌ Huỷ lịch", callback_data=f"vw:cancelrem:y:{vid}"), InlineKeyboardButton("↩️ Quay lại", callback_data=f"vw:cancelrem:n:{vid}")]]))
+        await q.edit_message_text(f"Hủy lịch xem này? Lịch chuyển sang Đã hủy, em vẫn giữ dòng để {get_pronoun(uid)} xem lại.", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("❌ Hủy lịch", callback_data=f"vw:cancelrem:y:{vid}"), InlineKeyboardButton("↩️ Quay lại", callback_data=f"vw:cancelrem:n:{vid}")]]))
         return
     _, vid = _parse_vw_cb(q.data)
     result = write_core.close_viewing(uid, vid, "cancelled")
@@ -999,7 +999,7 @@ def _viewings_list(uid, page=0):
                 f"{i}. Nhập feedback", callback_data=f"vw:fb:{v['id']}")])
         else:
             rows.append([InlineKeyboardButton(
-                f"{i}. Huỷ lịch", callback_data=f"vw:del:{v['id']}")])
+                f"{i}. Hủy lịch", callback_data=f"vw:del:{v['id']}")])
     if len(records) > 4:
         lines.append(f"\nCòn {len(records) - 4} lịch khác — xem toàn bộ trong app web.")
     rows.append([InlineKeyboardButton("Xem tất cả trong app", web_app=WebAppInfo(url=webapp_url("/viewings")))])
@@ -1023,7 +1023,7 @@ async def vw_card(update, ctx):
                      InlineKeyboardButton("Từ chối", callback_data=f"vw:del:dc:{vid}")])
     elif (v.get("status") not in ("cancelled", "completed")
             and viewing_rules.viewing_state(v) != "done"):
-        rows.append([InlineKeyboardButton("Huỷ lịch", callback_data=f"vw:del:{vid}")])
+        rows.append([InlineKeyboardButton("Hủy lịch", callback_data=f"vw:del:{vid}")])
     if v.get("client_id"):
         rows.append([InlineKeyboardButton("Đặt lịch mới", callback_data=f"vw:c:{v['client_id']}")])
     _ov = viewing_rules.viewings_overview(q.from_user.id)

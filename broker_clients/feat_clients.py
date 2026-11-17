@@ -2248,7 +2248,7 @@ async def client_delete_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     await q.edit_message_text(
         f"Xóa khách <b>{client_html(c.get('name'))}</b>? "
-        f"Khách chuyển sang Đã huỷ, em vẫn giữ hồ sơ để {pn} xem lại và có thể mở lại.",
+        f"Khách chuyển sang Đã hủy, em vẫn giữ hồ sơ để {pn} xem lại và có thể mở lại.",
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton(
@@ -2287,7 +2287,7 @@ async def client_delete_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not result["ok"]:
         await q.edit_message_text(CLIENT_MISSING_TEXT, reply_markup=menu_button_keyboard())
         return
-    await q.edit_message_text("Em đã chuyển khách sang Đã huỷ rồi ạ.",
+    await q.edit_message_text("Em đã chuyển khách sang Đã hủy rồi ạ.",
                               reply_markup=InlineKeyboardMarkup([[
                                   InlineKeyboardButton(
                                       "⬅️ Danh sách",

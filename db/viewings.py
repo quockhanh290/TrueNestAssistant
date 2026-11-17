@@ -20,7 +20,7 @@ VIEWING_STATUSES = ("scheduled", "pending", "done", "cancelled")
 # reminder: every reminder query reads status = 'scheduled' only.
 OPEN_VIEWING_STATUSES = ("scheduled", "pending")
 _STATUS_LABELS = {"scheduled": "Đã hẹn", "pending": "Chờ xác nhận",
-                  "done": "Đã xem", "cancelled": "Đã huỷ",
+                  "done": "Đã xem", "cancelled": "Đã hủy",
                   "past": "Đã qua giờ hẹn"}
 # A scheduled viewing in the past without feedback is "awaiting feedback"
 # for this long, then it moves to "past".

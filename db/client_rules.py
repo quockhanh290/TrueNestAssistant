@@ -170,7 +170,7 @@ CLIENT_STATUS_LABEL = {
     "new": "Mới", "sent": "Đã gửi tin", "pending_viewing": "Chờ chốt xem",
     "scheduled": "Đã chốt xem", "viewed": "Đã xem", "negotiating": "Đàm phán",
     "deposited": "Đã cọc", "contracted": "Đã kí HĐ", "rented": "Đã thuê",
-    "cancelled": "Đã huỷ",
+    "cancelled": "Đã hủy",
     # Read old rows, but do not permit this status in new writes.
     "viewing": "Đang xem",
 }
@@ -180,9 +180,9 @@ _WRITABLE_STATUSES = tuple(s for s in clients.CLIENT_STATUSES
 
 _DUPLICATE_CLIENT_TEMPLATE = ("Em thấy có khách đang mở trùng thông tin. "
                               "{Pn} muốn dùng khách cũ hay vẫn tạo mới?")
-_CANCEL_VIA_CANCEL_TEMPLATE = "{Pn} dùng nút Huỷ khách để xác nhận nhé."
+_CANCEL_VIA_CANCEL_TEMPLATE = "{Pn} dùng nút Hủy khách để xác nhận nhé."
 _CLIENT_CANCELLED_REFUSAL_TEMPLATE = (
-    "Khách này đã huỷ. {Pn} mở lại khách trước rồi mới đặt lịch, ghi deal hay gửi căn nhé.")
+    "Khách này đã hủy. {Pn} mở lại khách trước rồi mới đặt lịch, ghi deal hay gửi căn nhé.")
 
 
 def _broker_text(template, broker_id=None, *, broker=None):

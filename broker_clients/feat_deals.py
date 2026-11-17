@@ -207,7 +207,7 @@ async def deal_edit_field(update, ctx):
               "closed_at": "Nhập ngày chốt mới (dd/mm/yyyy):",
               "notes": "Nhập ghi chú mới:"}[field]
     await _edit_or_reply(q, prompt, InlineKeyboardMarkup([[
-        InlineKeyboardButton("❌ Huỷ", callback_data="deal:nosave")]]))
+        InlineKeyboardButton("❌ Hủy", callback_data="deal:nosave")]]))
 
 
 async def _handle_edit_deal(update, ctx, state, text):
@@ -240,7 +240,7 @@ async def _handle_edit_deal(update, ctx, state, text):
     await update.message.reply_text(body + "\n\nLưu thay đổi này?",
                                     reply_markup=InlineKeyboardMarkup([[
                                         InlineKeyboardButton("✅ Lưu", callback_data="deal:save"),
-                                        InlineKeyboardButton("❌ Huỷ", callback_data="deal:nosave"),
+                                        InlineKeyboardButton("❌ Hủy", callback_data="deal:nosave"),
                                     ]]))
     return True
 
@@ -341,7 +341,7 @@ async def deal_cancel_edit(update, ctx):
     q = update.callback_query
     await q.answer()
     ctx.user_data.pop("editing_deal", None)
-    await _edit_or_reply(q, "Đã huỷ thay đổi.", InlineKeyboardMarkup([[
+    await _edit_or_reply(q, "Đã hủy thay đổi.", InlineKeyboardMarkup([[
         InlineKeyboardButton("💰 Hoa hồng", callback_data="cms:cur")]]))
 
 

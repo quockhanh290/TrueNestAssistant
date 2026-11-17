@@ -22,15 +22,15 @@ async def cmd_shares(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         page = item["page"]
         label = page.get("title") or page["token"][:8]
         if item["cancelled"]:
-            label += " (đã huỷ)"
+            label += " (đã hủy)"
         elif item["expired"]:
             label += " (đã hết hạn)"
         label += f" — {item['views']} lượt xem, {item['bookings']} lượt đặt"
         # BTNFIT: the message lists every link in full; the button only says
-        # which one ("Huỷ 2"), so a long title is never cut.
+        # which one ("Hủy 2"), so a long title is never cut.
         lines.append(f"{number}. {label}")
         buttons.append(InlineKeyboardButton(
-            f"Huỷ link {number}", callback_data=f"share:cancel:{page['token']}"))
+            f"Hủy link {number}", callback_data=f"share:cancel:{page['token']}"))
     rows = [buttons[i:i + 3] for i in range(0, len(buttons), 3)]
     rows = with_app_hint(rows, webapp_url("/shares"), force=True)
     text = "Các link đã chia sẻ:" + "\n\n" + "\n".join(lines)
@@ -44,9 +44,9 @@ async def share_cancel_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     token = (q.data or "").split(":", 2)[-1]
     await q.edit_message_text(
-        "Huỷ link này? Người mở link sẽ chỉ thấy thông báo trung tính.",
+        "Hủy link này? Người mở link sẽ chỉ thấy thông báo trung tính.",
         reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton("Xác nhận huỷ", callback_data=f"share:confirm:{token}"),
+            InlineKeyboardButton("Xác nhận hủy", callback_data=f"share:confirm:{token}"),
             InlineKeyboardButton("Giữ link", callback_data="menu:back"),
         ]]),
     )
@@ -59,7 +59,7 @@ async def share_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not send_rules.cancel_share(q.from_user.id, token):
         await q.edit_message_text(f"Link không còn hiệu lực hoặc không thuộc về {get_pronoun(q.from_user.id)}.")
         return
-    await q.edit_message_text("Đã huỷ link. Người mở link sẽ thấy thông báo trung tính.")
+    await q.edit_message_text("Đã hủy link. Người mở link sẽ thấy thông báo trung tính.")
 
 
 async def purge_expired_share_bookings_job(ctx):

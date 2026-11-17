@@ -86,7 +86,7 @@ async def pilot_mode_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             "Tắt chế độ dùng thử? Các deal đã ghi vẫn được miễn phí sàn.",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton("Xác nhận tắt", callback_data="pilotmode:off:confirm"),
-                InlineKeyboardButton("Huỷ", callback_data="pilotmode:cancel"),
+                InlineKeyboardButton("Hủy", callback_data="pilotmode:cancel"),
             ]]))
         return
     if value == "cancel":

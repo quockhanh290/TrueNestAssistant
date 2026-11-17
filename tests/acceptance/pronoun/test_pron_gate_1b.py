@@ -45,7 +45,7 @@ def _swap(text, pn):
 
 MAIN_FIXED = {
     "duplicate": "Em thấy có khách đang mở trùng thông tin. Anh muốn dùng khách cũ hay vẫn tạo mới?",
-    "cancel": "Anh dùng nút Huỷ khách để xác nhận nhé.",
+    "cancel": "Anh dùng nút Hủy khách để xác nhận nhé.",
     "debt": "Anh còn công nợ chưa thanh toán 💰\nAnh up bill chuyển khoản vào chat riêng với em để tiếp tục nhé!",
     "no_slot": "Anh chưa giữ slot cho yêu cầu này.",
     "no_inventory": "Anh chưa có tin nào phù hợp với yêu cầu này. Anh gửi tin vào bot trước đã nhé! 📝",
