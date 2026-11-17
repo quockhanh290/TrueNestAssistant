@@ -937,6 +937,11 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                 hold = db.get_duplicate_hold(payload.get("broker_id"), payload.get("token")) or {}
                 await __import__("intake.feat_intake", fromlist=["x"]).close_duplicate_messages(
                     ctx.bot, hold.get("messages"), payload.get("note") or "")
+            elif n["ntype"] == "cap_question_closed":
+                # CANXEM2: the 5-post-cap question answered on the mini app; the bot message loses its buttons.
+                payload = n.get("payload") or {}
+                await __import__("intake.feat_intake", fromlist=["x"]).close_duplicate_messages(
+                    ctx.bot, payload.get("messages"), payload.get("note") or "")
             elif n["ntype"] == "web_draft_saved":
                 await __import__("intake.feat_intake", fromlist=["x"]).handle_web_draft_saved(ctx, n.get("payload") or {})
             elif n["ntype"] == "trial_expiring":

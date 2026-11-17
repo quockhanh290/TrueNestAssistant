@@ -32,6 +32,11 @@ def _migrate_paste_drafts(conn):
     if "forward_origin_key" not in cols:
         conn.execute(
             "ALTER TABLE paste_drafts ADD COLUMN forward_origin_key TEXT")
+    if "msgs" not in cols:  # CANXEM2: the bot messages that carry the 5-post-cap question
+        conn.execute("ALTER TABLE paste_drafts ADD COLUMN msgs TEXT")
+    # CANXEM2: a stale draft is nudged once, ever (one row per listing)
+    conn.execute("CREATE TABLE IF NOT EXISTS draft_nudges ("
+                 "listing_id TEXT PRIMARY KEY, broker_id INTEGER NOT NULL, nudged_at REAL NOT NULL)")
 
 
 def duplicate_age_days(created_at, now=None):
@@ -175,6 +180,48 @@ def is_cap_pending(row):
     return str((row or {}).get("source") or "").startswith(CAP_PENDING_PREFIX)
 
 
+def list_cap_pending(broker_id, now=None):
+    """Cap questions still waiting for their answer (10 minutes), oldest first."""
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        rows = conn.execute(
+            "SELECT * FROM paste_drafts WHERE broker_id = ? AND expires_at > ? "
+            "AND source LIKE 'cap_pending:%' ORDER BY created_at ASC, id ASC", (broker_id, now)).fetchall()
+    return [_row(row) for row in rows]
+
+
+def _cap_msgs(raw):
+    try:
+        msgs = json.loads(raw or "[]")
+    except (TypeError, ValueError):
+        return []
+    return [m for m in msgs if isinstance(m, dict) and m.get("message_id")]
+
+
+def record_cap_message(draft_id, chat_id, message_id, text=""):
+    """Remember a bot message that asks this cap question, so the other side can take its buttons off."""
+    if not (draft_id and message_id):
+        return
+    with closing(connect()) as conn:
+        row = conn.execute("SELECT msgs FROM paste_drafts WHERE id = ?", (draft_id,)).fetchone()
+        if row is None:
+            return
+        msgs = [m for m in _cap_msgs(row["msgs"]) if m.get("message_id") != message_id]
+        msgs.append({"chat_id": chat_id, "message_id": message_id, "text": text or ""})
+        conn.execute("UPDATE paste_drafts SET msgs = ? WHERE id = ?",
+                     (json.dumps(msgs, ensure_ascii=False), draft_id))
+        conn.commit()
+
+
+def cap_labels(row, broker_id, now=None):
+    """(label of the parked post, label of the oldest kept post) - the words of the cap question."""
+    new = (photo_target_label(row) if (row.get("raw_text") or "").strip() else "") or "ảnh vừa gửi"
+    oldest = oldest_kept(broker_id, now=now)
+    old = (photo_target_label(oldest) if oldest and (oldest.get("raw_text") or "").strip() else "") \
+        or "bài gửi trước đó"
+    return new, old
+
+
 def oldest_kept(broker_id, now=None):
     """The oldest real kept post (what 'bo bai cu nhat' would remove), or None."""
     rows = list_paste_drafts(broker_id, now=now)
@@ -196,7 +243,7 @@ def resolve_cap_pending(broker_id, draft_id, accept, now=None):
         if not accept:
             conn.execute("DELETE FROM paste_drafts WHERE id = ?", (draft_id,))
             conn.commit()
-            return {"row": None, "refused": pend}
+            return {"row": None, "refused": pend, "messages": _cap_msgs(pend.get("msgs"))}
         dropped = None
         live = conn.execute(
             "SELECT * FROM paste_drafts WHERE broker_id = ? AND expires_at > ? AND " + _NOT_PENDING
@@ -209,7 +256,8 @@ def resolve_cap_pending(broker_id, draft_id, accept, now=None):
             "UPDATE paste_drafts SET source = ?, created_at = ?, expires_at = ? WHERE id = ?",
             (pend["source"][len(CAP_PENDING_PREFIX):], now, now + PASTE_DRAFT_TTL, draft_id))
         conn.commit()
-    return {"row": get_paste_draft(draft_id, now=now), "dropped": dropped}
+    return {"row": get_paste_draft(draft_id, now=now), "dropped": dropped,
+            "messages": _cap_msgs(pend.get("msgs"))}
 
 
 def list_paste_drafts(broker_id, now=None):

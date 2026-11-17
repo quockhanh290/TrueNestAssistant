@@ -29,7 +29,17 @@ HOLD_TTL = paste_drafts.PASTE_DRAFT_TTL          # 5 days, kept posts and photo 
 DUP_TTL = dupupdate.DUPLICATE_HOLD_TTL           # 3 days, duplicate questions
 SOON = DAY                                       # "Còn 1 ngày" from day 2
 DRAFT_STATUSES = ("draft", "pending_info")
-KINDS = ("hold", "photohold", "stray", "dup", "draft")
+KINDS = ("hold", "photohold", "stray", "dup", "draft", "cap")
+# CANXEM2 (Khanh 18/11): `kind` routes the actions; `group` is the section a broker sees, decided once here
+# so the page, the bot /huy digest and the reminders count the same way.
+GROUPS = ("cap", "hold", "photohold", "straypick", "strayattach", "dup", "draft", "draftold")
+GROUP_NAMES = {
+    "cap": "Chờ trả lời", "hold": "Bài chờ ảnh", "photohold": "Ảnh chờ chữ",
+    "straypick": "Ảnh chờ chọn bài", "strayattach": "Ảnh thêm cho căn đã lưu",
+    "dup": "Tin trùng", "draft": "Căn nháp", "draftold": "Nháp cũ",
+}
+DRAFT_NUDGE_DAYS = 7     # untouched this long: the bot reminds once
+DRAFT_OLD_DAYS = 30      # untouched this long: the draft moves to "Nháp cũ" (never deleted)
 # Fields compared on the duplicate screen (names only, the page words them).
 DIFF_FIELDS = ("price_vnd", "bedrooms", "bathrooms", "district", "property_type",
                "furnishing", "available_from", "min_lease_months", "deposit_months",
@@ -94,9 +104,9 @@ def _listing_thumbs(row, broker_id, token):
 
 
 def _item(kind, raw_id, received_at, expires_at, now, *, photo_count, title, sub,
-          source=None, thumbs=None, **extra):
+          source=None, thumbs=None, group=None, **extra):
     soon = expires_at is not None and (expires_at - now) <= SOON
-    out = {"kind": kind, "id": raw_id, "received_at": received_at,
+    out = {"kind": kind, "group": group or kind, "id": raw_id, "received_at": received_at,
            "expires_at": expires_at, "expiring_soon": bool(soon),
            "photo_count": photo_count, "source": source or None,
            "title": title or "", "sub": sub or "",
@@ -179,6 +189,7 @@ def _collect(broker_id, now, photo_token):
         title = ("Ảnh cho " + _label(listing) + "?") if listing else "Ảnh chờ chọn bài"
         items.append(_item(
             "stray", hold["id"], hold["created_at"], hold["expires_at"], now,
+            group="strayattach" if suggested else "straypick",
             photo_count=photos, title=title, sub=_photos_word(photos),
             thumbs=_held_thumbs("stray", hold["id"], photos, broker_id, token)))
     for row in db.list_broker_listings(broker_id, limit=1000, statuses=list(DRAFT_STATUSES)):
@@ -187,8 +198,10 @@ def _collect(broker_id, now, photo_token):
         missing = listing_rules.missing_required_fields(row, allow_legacy_pet_friendly=True)
         match = draft_match(broker_id, row)
         old = _old_record(broker_id, match["old_ids"][0], now) if match else None
+        touched = row.get("updated_at") or row.get("created_at") or 0
         items.append(_item(
             "draft", row["id"], row.get("created_at") or 0, None, now,
+            group=("dup" if old else "draftold" if touched and now - touched > DRAFT_OLD_DAYS * DAY else "draft"),
             photo_count=listing_photos.photo_count(listing_photos.list_entries(row)),
             title=_label(row) or "Căn nháp",
             sub=(("giống " + _label(old)) if old else
@@ -196,6 +209,12 @@ def _collect(broker_id, now, photo_token):
             source=None, missing_count=len(missing),
             old_id=(old["id"] if old else None),
             thumbs=_listing_thumbs(row, broker_id, token)))
+    for row in paste_drafts.list_cap_pending(broker_id, now=now):
+        new, old = paste_drafts.cap_labels(row, broker_id, now=now)
+        items.append(_item(
+            "cap", row["id"], row["created_at"], row["expires_at"], now,
+            photo_count=len(row.get("photo_file_ids") or []), title=new, sub="bỏ " + old + "?",
+            source=row.get("forward_source"), thumbs=[]))
     items.sort(key=lambda item: (item["received_at"] or 0, str(item["id"])), reverse=True)
     return items
 
@@ -390,7 +409,15 @@ def get_item(broker_id, kind, raw_id, now=None, photo_token=None):
     item["labels"].update({key: listing_rules.listing_field_label(key)
                            for key in ("bedrooms", "bathrooms", "property_type", "furnishing",
                                        "available_from", "pet_policy", "district", "price_vnd")})
-    if kind == "hold":
+    if kind == "cap":
+        row = next((r for r in paste_drafts.list_cap_pending(broker_id, now=now)
+                    if r["id"] == raw_id), {})
+        new, old = paste_drafts.cap_labels(row, broker_id, now=now)
+        item["new_label"], item["old_label"] = new, old
+        item["question_vi"] = cap_question_text(row, broker_id, now=now)
+        item["raw_text"] = row.get("raw_text") or ""
+        item["fields"] = _readable(_parsed_of(row))
+    elif kind == "hold":
         row = paste_drafts.get_paste_draft(raw_id, broker_id=broker_id, now=now) or {}
         item["raw_text"] = row.get("raw_text") or ""
         item["fields"] = _readable(_parsed_of(row))
@@ -1054,6 +1081,70 @@ def delete_draft(broker_id, listing_id, *, source):
     if not done.get("ok"):
         return _fail("gone")
     return {"ok": True}
+
+
+# ------------------------------------------------------------------ the 5-post-cap question (V5c)
+def cap_question_text(row, broker_id, now=None):
+    """Words of the question, one place for the bot message and the web detail."""
+    from core.utils import get_pronoun
+    new, old = paste_drafts.cap_labels(row, broker_id, now=now)
+    pn = get_pronoun(broker_id)
+    return (f"{pn.capitalize()} đang có {paste_drafts.PASTE_DRAFT_MAX} bài chờ ảnh rồi nên em chưa giữ "
+            f"thêm được bài này: {new}.\nEm bỏ bài cũ nhất ({old}) để giữ bài mới nhé?")
+
+
+CAP_CLOSED_YES = "Đã trả lời trên ứng dụng: bỏ bài cũ, giữ bài mới."
+CAP_CLOSED_NO = "Đã trả lời trên ứng dụng: giữ như cũ, không lưu bài mới."
+
+
+def cap_answer(broker_id, draft_id, accept, *, source, now=None):
+    """Answer the cap question (web). Same store call as the bot buttons; the bot messages that
+    carry the question lose their buttons through the outbox."""
+    done = paste_drafts.resolve_cap_pending(broker_id, draft_id, accept, now=now)
+    if done is None:
+        return _gone_or_foreign(_DRAFT_TABLE, draft_id, broker_id)
+    if source != "bot" and done.get("messages"):
+        db.queue_notification("cap_question_closed", payload={
+            "broker_id": broker_id, "messages": done["messages"],
+            "note": CAP_CLOSED_YES if accept else CAP_CLOSED_NO})
+    return {"ok": True, "kept": bool(accept)}
+
+
+# ------------------------------------------------------------------ stale drafts (CANXEM2)
+def draft_nudge_text(count):
+    return (f"Còn {count} căn nháp chưa xong từ hơn {DRAFT_NUDGE_DAYS} ngày trước. "
+            "Mở Cần xem để hoàn tất hoặc xóa nhé, em chỉ nhắc một lần thôi ạ.")
+
+
+def draft_nudges_due(now=None):
+    """[{broker_id, count}]: brokers with draft listings untouched >= 7 days that were never nudged.
+    Each draft is nudged once, ever; ``count`` is every stale draft of that broker (one merged message)."""
+    now = _now(now)
+    from contextlib import closing
+    cutoff = now - DRAFT_NUDGE_DAYS * DAY
+    per = {}
+    with closing(db.connect()) as conn:
+        rows = conn.execute(
+            "SELECT l.id, l.broker_id, COALESCE(l.updated_at, l.created_at) AS touched, "
+            "(SELECT 1 FROM draft_nudges n WHERE n.listing_id = l.id) AS done "
+            "FROM tg_listings l WHERE l.status IN ('draft', 'pending_info')").fetchall()
+        for row in rows:
+            if row["touched"] is None or row["touched"] > cutoff:
+                continue
+            slot = per.setdefault(row["broker_id"], {"count": 0, "fresh": []})
+            slot["count"] += 1
+            if not row["done"]:
+                slot["fresh"].append(row["id"])
+        out = []
+        for broker_id, slot in per.items():
+            if not slot["fresh"]:
+                continue
+            conn.executemany(
+                "INSERT OR IGNORE INTO draft_nudges (listing_id, broker_id, nudged_at) VALUES (?, ?, ?)",
+                [(lid, broker_id, now) for lid in slot["fresh"]])
+            out.append({"broker_id": broker_id, "count": slot["count"]})
+        conn.commit()
+    return out
 
 
 # ------------------------------------------------------------------ expiry

@@ -154,6 +154,14 @@ async def _expire_duplicate_holds_job(ctx):
                     ctx.bot, item["messages"], feat_intake.DUP_EXPIRED_NOTE)
         if told:
             log.info("expired %s waiting items", len(told))
+        # CANXEM2: drafts untouched for 7 days - one merged reminder per broker, each draft once ever.
+        for nudge in await asyncio.to_thread(review_queue.draft_nudges_due):
+            try:
+                await ctx.bot.send_message(
+                    nudge["broker_id"], f"{get_pronoun(nudge['broker_id']).capitalize()} ơi, "
+                    + review_queue.draft_nudge_text(nudge["count"]))
+            except Exception:
+                log.debug("draft nudge failed", exc_info=True)
     except Exception as e:
         log.warning("expire duplicate holds failed: %s", e)
 
