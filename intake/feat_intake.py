@@ -439,17 +439,36 @@ def _norm_post_text(text):
     return re.sub(r"[\W_]+", " ", (text or "").lower()).strip()
 
 
+_SAME_POST_KEYS = ("price_vnd", "bedrooms", "primary_phone", "district", "ward",
+                   "street", "building_name", "floor_number", "unit_number")
+
+
+def _post_identity(text):
+    """Các thông tin định danh một căn trong bài dán (giá, PN, SĐT, vị trí, tầng/số căn).
+    Sửa vài chữ không đổi chúng; khác tầng/giá/SĐT thì là bài khác."""
+    fields = (listing_parser.parse_listing(text or "").get("fields") or {})
+    return tuple(fields.get(k) for k in _SAME_POST_KEYS)
+
+
 def _held_same_post(uid, buf):
-    """Bài đang giữ của môi giới có cùng nội dung chữ (đã chuẩn hoá) với buffer chữ-không-ảnh này."""
+    """Bài đang giữ của môi giới là CÙNG bài với buffer chữ-không-ảnh này: chữ chuẩn hoá giống hệt,
+    hoặc (V5b 17/11) sửa vài chữ nhưng giá/PN/SĐT/vị trí/tầng đọc ra y nhau."""
     if buf.get("photos"):
         return None
-    mine = _norm_post_text(" ".join(t for t in (buf.get("texts") or []) if t))
+    joined = " ".join(t for t in (buf.get("texts") or []) if t)
+    mine = _norm_post_text(joined)
     if not mine:
         return None
+    mine_id = None
     for row in db.list_paste_drafts(uid):
         if row.get("photo_file_ids"):
             continue
         if _norm_post_text(row.get("raw_text")) == mine:
+            return row
+        if mine_id is None:
+            mine_id = _post_identity(joined)
+        theirs = _post_identity(row.get("raw_text"))
+        if mine_id[0] is not None and mine_id == theirs:
             return row
     return None
 

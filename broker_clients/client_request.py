@@ -624,7 +624,11 @@ def read_area_choices(text):
     Shared by the bot paste and the web parse (db.client_rules.client_area)."""
     t = _norm(text or ""); exclusion_spans = _exclusion_spans(t)
     chain = []; last_end = None; best = []
-    for start, end, area, name, kind in sorted(_known_area_matches(t), key=lambda x: x[0]):
+    spans = {}
+    for start, end, area, name, kind in _known_area_matches(t):      # one place can match several areas
+        spans.setdefault((start, end), []).append((area, name, kind))
+    for (start, end), group in sorted(spans.items()):
+        area, name, kind = group[0]
         before = t[max(0, start - 45):start]
         excluded = (re.search(AREA_NEGATION + r"(?:\s+" + AREA_FILLER + r"){0,4}\s*$", before)
                     or any(a <= start < b for a, b in exclusion_spans))
@@ -636,7 +640,8 @@ def read_area_choices(text):
         if kind == "landmark":
             # Khanh 17/11: a place that is not a district/ward in its own right (An Thuong...) means
             # "around there": its ward plus every ward whose centre is within AREA_RADIUS_M of it.
-            label = tuple(_wards_within_radius(area.get("ward")) or [label])
+            near = [w for _a, _n, k in group if k == "landmark" for w in _wards_within_radius(_a.get("ward"))]
+            label = tuple(dict.fromkeys(near)) or label    # ambiguous place (My Khe): union of every reading
         if chain and last_end is not None and _AREA_CHOICE_JOIN.match(t[last_end:start]) is None:
             chain = []
         chain.append(label); last_end = end

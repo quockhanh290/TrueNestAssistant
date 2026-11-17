@@ -58,6 +58,16 @@ class SafeAnswerTests(unittest.TestCase):
         self._install_with(BadRequest("QUERY ID IS INVALID"))
         self.assertIsNone(_run(_query(None).answer()))
 
+    def test_network_blip_on_the_ack_does_not_abort_the_action(self):
+        """Staging 17/11: ConnectError on answerCallbackQuery made 'Bo qua, tim luon' fail with
+        'Em gap truc trac'. The ack is only a spinner stop; a network blip must not drop the action."""
+        from telegram.error import NetworkError, TimedOut
+        for exc in (NetworkError("httpx.ConnectError: "), TimedOut("t")):
+            self._install_with(exc)
+            with self.assertLogs("tgkit.tg_safe", level="WARNING"):
+                self.assertIsNone(_run(_query(None).answer()))
+            CallbackQuery.answer = CallbackQuery.answer.__wrapped__
+
     def test_b_other_bad_request_raises(self):
         self._install_with(BadRequest("Message is not modified"))
         with self.assertRaises(BadRequest):

@@ -112,3 +112,40 @@ def test_v4_real_flush_path_edits_the_receipt_instead_of_sending_a_second_messag
     assert [o["text"] for o in outbox if o.get("kind") == "reply"] == ["Em nhận bài của anh rồi 📥 Em đang đọc..."]
     assert not sent, f"không được gửi tin thứ hai: {sent}"
     assert len(ctx.bot.edits) == 1 and ctx.bot.edits[0][0].startswith("Em đã giữ bài của anh rồi")
+
+
+# ---- V5b (staging 17/11): dán lại bài đang giữ nhưng SỬA VÀI CHỮ vẫn là bài đó ----
+EDIT_A = ("Cho thuê căn hộ 2 phòng ngủ 2 phòng tắm, hồ bơi, sân thượng, full nội thất, "
+          "25tr/tháng. Liên hệ 0905123456 Zalo.")
+EDIT_B = ("Cho thuê ngay căn hộ 2PN 2WC, hồ bơi, tầng thượng, full nội thất, "
+          "25tr/tháng. Liên hệ 0905123456 Zalo/WhatsApp.")
+
+
+def _fresh(tmp_path, monkeypatch, name, uid):
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / f"{name}.sqlite"))
+    db.init_db()
+    db.get_or_create_broker(uid, name, "Anh " + name)
+    db.update_broker(uid, pronoun="anh")
+    outbox = []
+    return MockContext(outbox), outbox
+
+
+def test_v5b_repasting_with_a_few_words_changed_is_still_the_held_post(tmp_path, monkeypatch):
+    uid = 884010
+    ctx, outbox = _fresh(tmp_path, monkeypatch, "v5c", uid)
+    _paste_once(uid, EDIT_A, ctx, outbox)
+    assert len(db.list_paste_drafts(uid)) == 1
+    _paste_once(uid, EDIT_B, ctx, outbox)
+    assert len(db.list_paste_drafts(uid)) == 1, "sửa vài chữ không được tạo bài giữ thứ hai"
+    assert ctx.bot.edits[-1][0].startswith("Bài này em đang giữ rồi:"), ctx.bot.edits[-1][0]
+
+
+def test_v5b_other_floor_or_price_is_a_different_post(tmp_path, monkeypatch):
+    uid = 884011
+    ctx, outbox = _fresh(tmp_path, monkeypatch, "v5d", uid)
+    _paste_once(uid, "Cho thuê 1PN Võ Như Hưng tầng 2, 13,5tr, 0368278468", ctx, outbox)
+    _paste_once(uid, "Cho thuê 1PN Võ Như Hưng tầng 9, 13,5tr, 0368278468", ctx, outbox)
+    assert len(db.list_paste_drafts(uid)) == 2          # khác tầng = căn khác
+    _paste_once(uid, EDIT_A, ctx, outbox)
+    _paste_once(uid, EDIT_A.replace("25tr", "27tr"), ctx, outbox)
+    assert len(db.list_paste_drafts(uid)) == 4          # khác giá = bài khác

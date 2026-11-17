@@ -104,3 +104,20 @@ def test_drafts_sort_to_the_end_across_pages_and_show_missing_count(tmp_path, mo
     assert "nháp" not in p0, p0                      # trang 1 toàn căn thường
     assert "nháp — thiếu" in p1 and " mục" in p1, p1  # nháp nằm cuối, kèm số mục thiếu
     assert p1.rstrip().rfind("nháp") > p1.find("🏠"), p1
+
+
+# ---- V3c (staging 17/11): môi giới tìm được căn nháp của mình bằng một chạm ----
+def test_draft_filter_button_lists_only_drafts_and_is_hidden_without_drafts(tmp_path, monkeypatch):
+    uid, ids = _setup(tmp_path, monkeypatch, 6)
+    first = _tap(uid, "menu:list:0:s:a", feat_listings.show_my_listings)
+    assert "Nháp" not in " ".join(_labels(first)), _labels(first)      # chưa có nháp thì không hiện nút
+    for i in range(2):
+        db.create_listing(uid, status="draft", photo_file_ids=[f"d{i}"], raw_text="x",
+                          parsed={"district": "Hải Châu", "bedrooms": 1.0, "building_name": f"DRAFT{i}"},
+                          missing_fields=["price_vnd"])
+    first = _tap(uid, "menu:list:0:s:a", feat_listings.show_my_listings)
+    btn = [b for r in first["markup"].inline_keyboard for b in r if b.text.endswith("Nháp")]
+    assert len(btn) == 1, _labels(first)
+    shown = _tap(uid, btn[0].callback_data, feat_listings.show_my_listings)
+    assert "Tin của" in shown["text"] and "(2)" in shown["text"], shown["text"]
+    assert shown["text"].count("nháp") >= 2 and "V3A0" not in shown["text"], shown["text"]
