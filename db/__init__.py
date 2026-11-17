@@ -111,7 +111,7 @@ from .listings import (
 
 from .paste_drafts import (
     PASTE_DRAFT_MAX, PASTE_DRAFT_TTL, FORWARD_JOIN_WINDOW,
-    FORWARD_ORIGIN_GAP, create_paste_draft,
+    FORWARD_ORIGIN_GAP, create_paste_draft, is_cap_pending, oldest_kept, resolve_cap_pending, CAP_PENDING_TTL,
     delete_paste_draft, expire_paste_drafts_for_broker, get_paste_draft,
     list_paste_drafts, route_photo, hold_photos_for_choice,
     take_held_photos, peek_held_photos, add_photos_to_hold, route_text,

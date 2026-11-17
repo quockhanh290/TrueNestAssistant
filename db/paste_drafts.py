@@ -9,6 +9,11 @@ from .core import _now, connect
 
 PASTE_DRAFT_TTL = 5 * 86400
 PASTE_DRAFT_MAX = 5
+# V5c (Khanh 17/11): at the cap nothing is deleted silently. The 6th post is parked as
+# 'cap_pending:<source>' (not counted, not listed) for CAP_PENDING_TTL while the broker is asked.
+CAP_PENDING_PREFIX = "cap_pending:"
+CAP_PENDING_TTL = 600
+_NOT_PENDING = "source NOT LIKE 'cap_pending:%'"
 FORWARD_JOIN_WINDOW = 5
 FORWARD_ORIGIN_GAP = 120
 # btn14 07/11: a restart held the text of an album 12 s, so it missed the 5 s
@@ -138,43 +143,84 @@ def create_paste_draft(broker_id, chat_id, raw_text="", photo_file_ids=(),
                        source="text", forward_source=None,
                        reply_to_message_id=None, now=None,
                        forward_origin_key=None, return_dropped_row=False):
-    """Store one kept post and return ``(row, dropped_oldest)``."""
+    """Store one kept post and return ``(row, False)``.
+
+    At the five-post cap the post is parked as ``cap_pending:<source>`` (``is_cap_pending(row)``) and
+    NOTHING is deleted: the caller asks the broker, then ``resolve_cap_pending`` applies the answer."""
     now = time.time() if now is None else now
     draft_id = "pd:" + uuid.uuid4().hex[:16]
     with closing(connect()) as conn:
+        conn.execute("DELETE FROM paste_drafts WHERE source LIKE 'cap_pending:%' AND expires_at <= ?", (now,))
+        live = conn.execute(
+            "SELECT COUNT(*) FROM paste_drafts WHERE broker_id = ? AND expires_at > ? AND " + _NOT_PENDING,
+            (broker_id, now)).fetchone()[0]
+        parked = live >= PASTE_DRAFT_MAX and not str(source).startswith(CAP_PENDING_PREFIX)
+        if parked:
+            # one question at a time: an older unanswered one is replaced by this newer post
+            conn.execute("DELETE FROM paste_drafts WHERE broker_id = ? AND source LIKE 'cap_pending:%'", (broker_id,))
+        stored_source = CAP_PENDING_PREFIX + str(source) if parked else source
+        ttl = CAP_PENDING_TTL if parked else PASTE_DRAFT_TTL
         conn.execute(
             "INSERT INTO paste_drafts "
             "(id, broker_id, chat_id, raw_text, photo_file_ids, source, "
             "forward_source, forward_origin_key, reply_to_message_id, "
             "created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (draft_id, broker_id, chat_id, raw_text,
-             json.dumps(list(photo_file_ids), ensure_ascii=False), source,
+             json.dumps(list(photo_file_ids), ensure_ascii=False), stored_source,
              forward_source, forward_origin_key, reply_to_message_id,
-             now, now + PASTE_DRAFT_TTL),
+             now, now + ttl),
         )
-        old = []
-        while conn.execute(
-                "SELECT COUNT(*) FROM paste_drafts "
-                "WHERE broker_id = ? AND expires_at > ?",
-                (broker_id, now)).fetchone()[0] > PASTE_DRAFT_MAX:
-            row = conn.execute(
-                "SELECT * FROM paste_drafts WHERE broker_id = ? "
-                "AND expires_at > ? ORDER BY created_at ASC, rowid ASC LIMIT 1",
-                (broker_id, now)
-            ).fetchone()
-            old.append(_row(row))
-            conn.execute("DELETE FROM paste_drafts WHERE id = ?", (row["id"],))
         conn.commit()
-    dropped = old[0] if old and return_dropped_row else bool(old)
-    return get_paste_draft(draft_id), dropped
+    return get_paste_draft(draft_id, now=now), False
+
+
+def is_cap_pending(row):
+    return str((row or {}).get("source") or "").startswith(CAP_PENDING_PREFIX)
+
+
+def oldest_kept(broker_id, now=None):
+    """The oldest real kept post (what 'bo bai cu nhat' would remove), or None."""
+    rows = list_paste_drafts(broker_id, now=now)
+    return rows[0] if rows else None
+
+
+def resolve_cap_pending(broker_id, draft_id, accept, now=None):
+    """Answer to the cap question. Accept: drop the oldest kept post and promote the parked one
+    (returns ``{"row", "dropped"}``). Refuse: delete only the parked post (``{"row": None, "refused": <row>}``).
+    ``None`` when the parked post is gone (expired / already answered)."""
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        pend = conn.execute(
+            "SELECT * FROM paste_drafts WHERE id = ? AND broker_id = ? AND expires_at > ? "
+            "AND source LIKE 'cap_pending:%'", (draft_id, broker_id, now)).fetchone()
+        if pend is None:
+            return None
+        pend = _row(pend)
+        if not accept:
+            conn.execute("DELETE FROM paste_drafts WHERE id = ?", (draft_id,))
+            conn.commit()
+            return {"row": None, "refused": pend}
+        dropped = None
+        live = conn.execute(
+            "SELECT * FROM paste_drafts WHERE broker_id = ? AND expires_at > ? AND " + _NOT_PENDING
+            + " ORDER BY created_at ASC, rowid ASC", (broker_id, now)).fetchall()
+        while len(live) >= PASTE_DRAFT_MAX:
+            old = live.pop(0)
+            dropped = dropped or _row(old)
+            conn.execute("DELETE FROM paste_drafts WHERE id = ?", (old["id"],))
+        conn.execute(
+            "UPDATE paste_drafts SET source = ?, created_at = ?, expires_at = ? WHERE id = ?",
+            (pend["source"][len(CAP_PENDING_PREFIX):], now, now + PASTE_DRAFT_TTL, draft_id))
+        conn.commit()
+    return {"row": get_paste_draft(draft_id, now=now), "dropped": dropped}
 
 
 def list_paste_drafts(broker_id, now=None):
     now = time.time() if now is None else now
     with closing(connect()) as conn:
         rows = conn.execute(
-            "SELECT * FROM paste_drafts WHERE broker_id = ? AND expires_at > ? "
-            "ORDER BY created_at ASC, id ASC", (broker_id, now)).fetchall()
+            "SELECT * FROM paste_drafts WHERE broker_id = ? AND expires_at > ? AND " + _NOT_PENDING
+            + " ORDER BY created_at ASC, id ASC", (broker_id, now)).fetchall()
     return [_row(row) for row in rows]
 
 
@@ -504,7 +550,7 @@ def recent_same_intake(broker_id, text, photo_file_ids=(), *, now=None):
         drafts = conn.execute(
             "SELECT id, raw_text, photo_file_ids, created_at FROM paste_drafts "
             "WHERE broker_id = ? AND created_at >= ? AND expires_at > ? "
-            "AND source != 'duplicate_hold' "
+            "AND source != 'duplicate_hold' AND " + _NOT_PENDING + " "
             "ORDER BY created_at DESC",
             (broker_id, cutoff, now)).fetchall()
     for record_kind, row in [
@@ -731,8 +777,8 @@ def expired_for_digest(broker_id, now=None):
     now = time.time() if now is None else now
     with closing(connect()) as conn:
         rows = conn.execute(
-            "SELECT * FROM paste_drafts WHERE broker_id = ? AND expires_at <= ? "
-            "ORDER BY expires_at ASC, id ASC", (broker_id, now)).fetchall()
+            "SELECT * FROM paste_drafts WHERE broker_id = ? AND expires_at <= ? AND " + _NOT_PENDING
+            + " ORDER BY expires_at ASC, id ASC", (broker_id, now)).fetchall()
     return [_row(row) for row in rows]
 
 

@@ -411,7 +411,31 @@ def _keep_paste_buffer(uid, buf, *, reply_to_message_id=None,
         processing_failed=processing_failed)
 
 
+def _cap_labels(row, broker_id):
+    new = (paste_drafts.photo_target_label(row) if (row.get("raw_text") or "").strip() else "") or "ảnh vừa gửi"
+    oldest = paste_drafts.oldest_kept(broker_id)
+    old = (paste_drafts.photo_target_label(oldest) if oldest and (oldest.get("raw_text") or "").strip() else "") \
+        or "bài gửi trước đó"
+    return new, old
+
+
+def _cap_question(row, broker_id):
+    """V5c (Khanh 17/11, chữ A): at five kept posts the 6th is parked and the broker is asked."""
+    new, old = _cap_labels(row, broker_id)
+    pn = get_pronoun(broker_id)
+    return (f"{pn.capitalize()} đang có {paste_drafts.PASTE_DRAFT_MAX} bài chờ ảnh rồi nên em chưa giữ "
+            f"thêm được bài này: {new}.\nEm bỏ bài cũ nhất ({old}) để giữ bài mới nhé?")
+
+
+def _cap_markup(row):
+    return InlineKeyboardMarkup([
+        [InlineKeyboardButton("Bỏ bài cũ, giữ bài mới", callback_data=f"paste:capyes:{row['id']}")],
+        [InlineKeyboardButton("Giữ như cũ, không lưu bài mới", callback_data=f"paste:capno:{row['id']}")]])
+
+
 def _kept_notice(row, *, dropped=False, broker_id=None):
+    if row and paste_drafts.is_cap_pending(row):
+        return _cap_question(row, broker_id)
     if row and not (row.get("raw_text") or "").strip():
         text = (f"Em đã nhận ảnh rồi 📝 {get_pronoun(broker_id).capitalize()} gửi giúp em text mô tả căn này, "
                 "em sẽ ghép vào và lưu tin ngay. Bài được giữ trong 5 ngày. "
@@ -424,10 +448,6 @@ def _kept_notice(row, *, dropped=False, broker_id=None):
         text = (f"Em đã giữ bài của {get_pronoun(broker_id)} rồi 📝 {get_pronoun(broker_id).capitalize()} gửi giúp em ít nhất 1 "
                 f"ảnh của {target}, em sẽ ghép vào và lưu tin ngay. Bài được "
                 f"giữ trong 5 ngày. Nếu không đăng nữa {get_pronoun(broker_id)} bấm Hủy bài này nhé.")
-    if dropped:
-        dropped_label = paste_drafts.photo_target_label(dropped) if isinstance(dropped, dict) else ""
-        text += (f"\nEm đã bỏ bài cũ nhất vì {get_pronoun(broker_id)} đang có quá 5 bài "
-                 "chờ ảnh." + (f" Bài đã bỏ: {dropped_label}." if dropped_label else ""))
     notice = listing_rules.price_read_warning(
         (row or {}).get("raw_text") or "")
     if notice:
@@ -480,7 +500,25 @@ def _already_held_notice(row, broker_id):
             f"{pn.capitalize()} gửi ảnh là em lưu nhé.")
 
 
+async def _ask_cap(ctx, chat_id, row, uid, *, reply_to_message_id=None):
+    """V5c: the one place that asks the 5-post-cap question for paths that have no receipt to edit."""
+    kwargs = {"reply_markup": _cap_markup(row)}
+    if reply_to_message_id:
+        kwargs.update(_quote_kwargs(reply_to_message_id, ctx.bot.send_message))
+    await ctx.bot.send_message(chat_id, _cap_question(row, uid), **kwargs)
+
+
+async def _tell_guided_kept(ctx, chat_id, row, uid):
+    if row and paste_drafts.is_cap_pending(row):
+        await _ask_cap(ctx, chat_id, row, uid)
+    else:
+        await ctx.bot.send_message(
+            chat_id, "Em đã giữ phần tin đang nhập thành nháp rồi nhé ✓")
+
+
 def _kept_markup(row, merge_photo_id=None):
+    if paste_drafts.is_cap_pending(row):
+        return _cap_markup(row)
     rows = [[InlineKeyboardButton(
         "Hủy bài này", callback_data=f"paste:cancel:{row['id']}")]]
     if merge_photo_id:
@@ -590,6 +628,9 @@ async def ask_old_photo_first_merge(uid, photo_row, text, ctx, *, chat_id,
         uid, {"texts": [text], "photos": [], "chat_id": chat_id},
         reply_to_message_id=reply_to_message_id)
     if not text_row:
+        return None
+    if paste_drafts.is_cap_pending(text_row):
+        await _ask_cap(ctx, chat_id, text_row, uid, reply_to_message_id=reply_to_message_id)
         return None
     created_at = photo_row.get("created_at") or 0
     hhmm = db.vntime.fmt(created_at, "%H:%M")
@@ -805,6 +846,34 @@ async def kept_paste_callback(update, ctx):
         return
     if action == "notthis":
         await _undo_recent_attach(q, ctx, uid, payload)
+        return
+    if action in ("capyes", "capno"):
+        accept = action == "capyes"
+        done = paste_drafts.resolve_cap_pending(uid, payload, accept)
+        if not done:
+            await q.edit_message_text("Câu hỏi này đã hết hạn hoặc đã được trả lời rồi ạ.")
+            return
+        pn = get_pronoun(uid)
+        if not accept:
+            new = _cap_labels(done["refused"], uid)[0]
+            await q.edit_message_text(
+                f"Dạ, em giữ nguyên {paste_drafts.PASTE_DRAFT_MAX} bài cũ và chưa lưu bài mới ({new}). "
+                f"{pn.capitalize()} gửi ảnh cho một bài đang chờ, hoặc bấm Hủy bài này ở bài không cần nữa, "
+                "rồi dán lại bài mới cho em nhé.")
+            return
+        row, dropped = done["row"], done["dropped"]
+        old = (paste_drafts.photo_target_label(dropped) if dropped and (dropped.get("raw_text") or "").strip()
+               else "") or "bài gửi trước đó"
+        head = f"Em đã bỏ bài cũ ({old}) và giữ bài mới"
+        text = _kept_notice(row, broker_id=uid)
+        if (row.get("raw_text") or "").strip() and not row.get("photo_file_ids"):
+            label = _cap_labels(row, uid)[0]
+            text = (f"{head}: {label} 📝 {pn.capitalize()} gửi giúp em ít nhất 1 ảnh của căn này, "
+                    "em sẽ ghép vào và lưu tin ngay. Bài được giữ trong 5 ngày. "
+                    f"Nếu không đăng nữa {pn} bấm Hủy bài này nhé.")
+        else:
+            text = head + " ✓\n" + text
+        await q.edit_message_text(text, reply_markup=_kept_markup(row))
         return
     if action == "cancel":
         # TTL5: the button only asks; nothing is deleted until "Có, bỏ" (same rule as the
@@ -1144,6 +1213,10 @@ async def hold_duplicate_intake(update, ctx, uid, text, photos, duplicate,
         source="duplicate_hold",
         forward_source=forward_source,
         reply_to_message_id=getattr(update.message, "message_id", None))
+    if row and paste_drafts.is_cap_pending(row):
+        await _ask_cap(ctx, update.message.chat.id, row, uid,
+                       reply_to_message_id=getattr(update.message, "message_id", None))
+        row = None
     if not row:
         if album_key:
             _mark_album_rejected(album_key, uid)
@@ -1481,6 +1554,9 @@ async def _undo_recent_attach(q, ctx, uid, listing_id):
     restored, _ = db.create_paste_draft(
         uid, chat_id, raw_text=listing.get("raw_text") or "", source="text",
         forward_source=listing.get("forward_source"))
+    if paste_drafts.is_cap_pending(restored):
+        await q.edit_message_text(_cap_question(restored, uid), reply_markup=_cap_markup(restored))
+        return
     others = [row for row in db.list_paste_drafts(uid)
               if row["id"] != restored["id"]
               and (row.get("raw_text") or "").strip()
@@ -1945,6 +2021,9 @@ async def _recover_failed_buffer(uid, buf, ctx):
             uid, buf,
             reply_to_message_id=buf.get("reply_to_message_id"),
             processing_failed=True)
+    if row and paste_drafts.is_cap_pending(row):
+        await _ask_cap(ctx, buf.get("chat_id") or uid, row, uid)
+        return None
     await ctx.bot.send_message(
         buf.get("chat_id") or uid,
         (f"Em chưa xử lý được bài này, nhưng đã giữ lại nội dung và ảnh rồi. "
@@ -2625,8 +2704,7 @@ async def release_pending_steps(ctx, uid, chat_id, keep_guided=False):
         await ctx.bot.send_message(
             chat_id,
             _kept_notice(row, dropped=dropped, broker_id=uid),
-            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
-                "Hủy bài này", callback_data=f"paste:cancel:{row['id']}")]]))
+            reply_markup=_kept_markup(row))
     if not any(k in cleared for k in DRAFT_STEP_KEYS):
         return cleared
     n = len(_unsaved_drafts(uid))
@@ -6464,15 +6542,15 @@ async def stop_guided_for_new_intake(uid, ctx, chat_id, photos_follow_text=False
         photos = list(live.get("photos") or photos)
     if photos_follow_text and photos:
         if raw.strip():
-            db.create_paste_draft(uid, chat_id, raw, [], source="text")
-            await ctx.bot.send_message(
-                chat_id, "Em đã giữ phần tin đang nhập thành nháp rồi nhé ✓")
-        db.create_paste_draft(uid, chat_id, "", photos, source="photo")
+            row, _ = db.create_paste_draft(uid, chat_id, raw, [], source="text")
+            await _tell_guided_kept(ctx, chat_id, row, uid)
+        row, _ = db.create_paste_draft(uid, chat_id, "", photos, source="photo")
+        if row and paste_drafts.is_cap_pending(row):
+            await _ask_cap(ctx, chat_id, row, uid)
     elif raw.strip() or photos:
-        db.create_paste_draft(
+        row, _ = db.create_paste_draft(
             uid, chat_id, raw, photos, source="text" if raw else "photo")
-        await ctx.bot.send_message(
-            chat_id, "Em đã giữ phần tin đang nhập thành nháp rồi nhé ✓")
+        await _tell_guided_kept(ctx, chat_id, row, uid)
     ctx.user_data.pop("guided", None)
     if live and live.get("guided"):
         _buffers.pop(uid, None)

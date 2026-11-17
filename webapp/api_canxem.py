@@ -61,7 +61,7 @@ def act_api(broker_id, kind, raw_id, action, body):
                     "error_vi": "Chọn căn hoặc bài để ghép trước ạ."}, 400
         result = review_queue.attach(broker_id, raw_id, target_kind, target_id, source=source)
     elif action == "new" and kind == "stray":
-        result = review_queue.make_new(broker_id, raw_id, source=source)
+        result = review_queue.make_new(broker_id, raw_id, source=source, allow_park=False)
     elif action == "new":
         result = review_queue.dup_new(broker_id, raw_id, source=source)
     elif action == "keep":

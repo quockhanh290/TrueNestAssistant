@@ -17,7 +17,7 @@ def h(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("path", ["start", "menu", "huy"])
-def test_cleanup_path_keeps_and_reports_the_dropped_oldest_post(h, path):
+def test_cleanup_path_asks_before_dropping_the_oldest_post(h, path):
     """F9: /start, menu and /huy must render the shared cap notice.
 
     Source: feat_intake.py:59-64, the broker-facing dropped-oldest template.
@@ -33,13 +33,11 @@ def test_cleanup_path_keeps_and_reports_the_dropped_oldest_post(h, path):
         before = len(h.outbox)
         await h.command(uid, path)
         messages = [m for m in h.outbox[before:] if m["chat_id"] == uid]
-        # Owner popup 06/11: the kept notice names the post ("ảnh của căn <tên>").
+        # V5c (Khanh 17/11): at the cap the cleanup path ASKS (it no longer drops the oldest silently).
         import re
         expected = re.compile(
-            r"Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 "
-            r"ảnh của căn [^,\n]+, em sẽ ghép vào và lưu tin ngay\. Bài được "
-            r"giữ trong 5 ngày\. Nếu không đăng nữa anh bấm Hủy bài này nhé\.\n"
-            r"Em đã bỏ bài cũ nhất vì anh đang có quá 5 bài chờ ảnh\.")
+            r"Anh đang có 5 bài chờ ảnh rồi nên em chưa giữ thêm được bài này: [^\n]+\n"
+            r"Em bỏ bài cũ nhất \([^\n]+\) để giữ bài mới nhé\?")
         assert any(expected.match(m["text"] or "") for m in messages), messages
         assert any(m["chat_id"] == uid and expected.match(m["text"] or "")
                    for m in messages)

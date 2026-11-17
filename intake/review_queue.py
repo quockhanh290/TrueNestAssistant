@@ -638,7 +638,7 @@ def attach(broker_id, raw_id, target_kind, target_id, *, source, now=None):
     return made
 
 
-def make_new(broker_id, raw_id, *, source, chat_id=None, now=None):
+def make_new(broker_id, raw_id, *, source, chat_id=None, now=None, allow_park=True):
     """Loose photos are not for any listing: keep them as a post waiting for its text."""
     hold = paste_drafts.claim_photo_hold(broker_id, raw_id, now=now)
     if hold is None:
@@ -652,6 +652,13 @@ def make_new(broker_id, raw_id, *, source, chat_id=None, now=None):
     except Exception:
         paste_drafts.restore_photo_hold(hold)
         raise
+    if not allow_park and paste_drafts.is_cap_pending(row):
+        # V5c: the mini app has no way to ask the cap question, so it never parks a post.
+        paste_drafts.resolve_cap_pending(broker_id, row["id"], False)
+        paste_drafts.restore_photo_hold(hold)
+        return {"ok": False, "reason": "cap_full",
+                "text_vi": f"Đang có {paste_drafts.PASTE_DRAFT_MAX} bài chờ ảnh rồi ạ. "
+                           "Gửi ảnh cho một bài đang chờ hoặc hủy bớt một bài trước nhé."}
     return {"ok": True, "draft_id": row["id"], "row": row, "dropped": dropped,
             "kind": "hold" if caption else "photohold"}
 
