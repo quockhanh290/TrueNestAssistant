@@ -63,3 +63,17 @@ def test_landmark_in_a_choice_means_its_ward_plus_5km_bot_and_web(h):
 def test_landmark_alone_stays_exact(h):
     saved = h.paste_client(OWNER, "Khách Lan 0905111222 cần 2PN An Thượng dưới 15tr")
     assert saved is not None and not saved.get("accepted_areas"), saved
+
+
+def test_ambiguous_landmark_in_a_choice_keeps_every_reading():
+    """Staging 17/11: 'My Khe hoac Hai Chau' - My Khe reads as An Hai (Son Tra) AND Ngu Hanh Son; both sides stay."""
+    from broker_clients import client_request
+    got = client_request.read_area_choices("1PN Mỹ Khê hoặc Hải Châu")
+    assert {"An Hải", "Sơn Trà", "Ngũ Hành Sơn", "Hải Châu"} <= set(got), got
+
+
+def test_an_thuong_choice_lists_the_km_it_used():
+    """Hoa Xuan is ~3.6 km from the Ngu Hanh Son ward centre -> inside 5 km; Hoa Cuong (5.1 km) is not."""
+    from broker_clients import client_request
+    got = client_request.read_area_choices("An Thượng hoặc Hải Châu")
+    assert got == ["Ngũ Hành Sơn", "Hòa Xuân", "Hải Châu"], got
