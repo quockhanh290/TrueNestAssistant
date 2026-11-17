@@ -252,17 +252,48 @@ TG_STUB = """
 MAIN = ".actionbar[data-chrome] .actionbar__btn--main"
 
 
+_SHARED = {"pw": None, "browser": None}
+_STATIC_CACHE = {}      # "static/v2/x.js?v=hash" -> (status, headers, body); emptied with the shared browser
+
+
+def _shared_browser():
+    """One headless Chromium for every Phone of a test module (a Phone is a fresh context + page, which is as isolated
+    as a fresh browser: own cookies, storage, cache, routes).  Starting Playwright + Chromium per Phone cost ~1-2 s
+    each; tests/conftest.py closes this browser when a module ends so plain `with sync_playwright()` tests elsewhere
+    never meet a live shared instance."""
+    b = _SHARED["browser"]
+    if b is not None and b.is_connected():
+        return b
+    shutdown_shared_browser()
+    from playwright.sync_api import sync_playwright
+    _SHARED["pw"] = sync_playwright().start()
+    _SHARED["browser"] = _SHARED["pw"].chromium.launch(headless=True)
+    return _SHARED["browser"]
+
+
+def shutdown_shared_browser():
+    b, pw = _SHARED["browser"], _SHARED["pw"]
+    _SHARED["browser"] = _SHARED["pw"] = None
+    _STATIC_CACHE.clear()
+    for fn in (b and b.close, pw and pw.stop):
+        if fn:
+            try:
+                fn()
+            except Exception:  # noqa: BLE001 - already gone
+                pass
+
+
 class Phone:
     """Every helper that waits turns a timeout into an AssertionError (rule G1)."""
 
     def __init__(self, app, tg=RENTER_TG, token=SALE_TOKEN, lang="vi", start=None, hook=None):
-        from playwright.sync_api import sync_playwright
         self.base = f"http://127.0.0.1:{app.port}"
         self.posts = []
         self.hook = hook
-        self.pw = sync_playwright().start()
-        self.browser = self.pw.chromium.launch(headless=True)
-        self.page = self.browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        self.browser = _shared_browser()
+        self.context = self.browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        self.pw = self.context
+        self.page = self.context.new_page()
         self.page.set_default_timeout(4000)
         stub = TG_STUB % {"init": json.dumps(sign_init_data(token, tg)), "lang": json.dumps(lang),
                           "start": json.dumps(start)}
@@ -275,7 +306,24 @@ class Phone:
             return route.abort()
         if self.hook and self.hook(route):
             return None
+        if route.request.method == "GET" and "/static/" in route.request.url:
+            return self._static(route)
         return route.continue_()
+
+    def _static(self, route):
+        """A page load is ~36 static files, ~0.4 s each through the test server on Windows.  The files cannot change
+        inside one test module and their urls carry a content hash (?v=), so fetch each once and serve it from memory
+        (hooks above still win, so tests that swap a file keep working)."""
+        key = route.request.url.split("127.0.0.1:", 1)[1].split("/", 1)[1]
+        hit = _STATIC_CACHE.get(key)
+        if hit is None:
+            resp = route.fetch()
+            hit = (resp.status, {k: v for k, v in resp.headers.items()
+                                 if k.lower() not in ("content-length", "content-encoding", "transfer-encoding")},
+                   resp.body())
+            if hit[0] == 200:
+                _STATIC_CACHE[key] = hit
+        return route.fulfill(status=hit[0], headers=hit[1], body=hit[2])
 
     def _on_request(self, req):
         if req.method == "POST" and "/shortlist" in req.url:
@@ -283,9 +331,11 @@ class Phone:
 
     def close(self):
         if self.pw:
-            self.browser.close()
-            self.pw.stop()
-            self.pw = None
+            ctx, self.pw = self.pw, None
+            try:
+                ctx.close()
+            except Exception:  # noqa: BLE001 - the shared browser may already be closed at module end
+                pass
 
     def open(self, rid, tail="", wait=True):
         self.page.goto(self.base + "/v2/offers/" + quote(rid, safe=":") + tail, wait_until="domcontentloaded")

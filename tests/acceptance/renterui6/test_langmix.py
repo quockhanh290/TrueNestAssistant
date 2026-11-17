@@ -78,7 +78,10 @@ def test_no_screen_mixes_in_another_language(app, rw, phone, lang):
         p.page.goto(p.base + path, wait_until="domcontentloaded")
         p.page.wait_for_function("() => document.body.innerText.length > 20 && !document.querySelector('[data-skeleton],[data-loading]')",
                                  timeout=20000)
-        p.page.wait_for_timeout(500)
+        # TESTSPEED 17/11: was a fixed 500 ms; wait until the text length has not changed for 3 samples 100 ms apart
+        p.page.evaluate("""() => new Promise(resolve => { let last = -1, same = 0;
+          const tick = () => { const n = document.body.innerText.length; same = n === last ? same + 1 : 0; last = n;
+            if (same >= 3) resolve(true); else setTimeout(tick, 100); }; tick(); })""")
         text = p.page.evaluate("() => document.body.innerText")
         if len(text) < 20:
             empty.append(template)
