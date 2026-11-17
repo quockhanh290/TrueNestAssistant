@@ -752,7 +752,8 @@ def listing_line(l):
     price = fmt_price(p.get("price_vnd"))
     fresh_emoji, fresh_label = freshness_badge(db.confirmed_ts(l))
 
-    line1 = f"🏠 {label}, {price}/tháng {fresh_emoji} {fresh_label}"
+    price_txt = f"{price}/tháng" if p.get("price_vnd") else "chưa có giá"
+    line1 = f"🏠 {label}, {price_txt} {fresh_emoji} {fresh_label}"
 
     bits = []
     area = p.get("area_m2")
