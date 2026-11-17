@@ -303,7 +303,9 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
         await self.cb(uid, "buf:done")
         self.assertNotIn("confirming", self.ctx(uid).user_data)
         self.assertEqual(db.list_broker_listings(uid, limit=10), [])
-        self.assertTrue(any("ít nhất 1 ảnh" in text for text in self.texts()))
+        # Sau V4 tin nhận bài được SỬA thành tin giữ bài (chờ ảnh), nên đọc cả tin gửi lẫn tin sửa.
+        said = list(self.texts()) + [str(e[0]) for e in self.ctx(uid).bot.edits]
+        self.assertTrue(any("ít nhất 1 ảnh" in text for text in said))
 
         # Luật 3 (1/11): the same post within 10 minutes makes nothing new.
         drafts_before = len(db.list_paste_drafts(uid))
