@@ -705,7 +705,7 @@ def _cancellable_held(uid):
 
 
 async def offer_cancel_all_held(ctx, uid, chat_id):
-    """Sau /huy: còn tin chờ thì hiện số + nút huỷ tất cả (có hỏi lại trước khi xoá)."""
+    """Sau /huy: còn tin chờ thì hiện số + nút hủy tất cả (có hỏi lại trước khi xoá)."""
     n = len(_cancellable_held(uid))
     if not n or chat_id is None:
         return 0
@@ -713,7 +713,7 @@ async def offer_cancel_all_held(ctx, uid, chat_id):
         chat_id,
         f"📥 Còn {n} tin chờ em đang giữ (bài chờ ảnh, ảnh chờ chữ).",
         reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
-            f"Huỷ tất cả {n} tin", callback_data=f"paste:cancelall:{n}")]]))
+            f"Hủy tất cả {n} tin", callback_data=f"paste:cancelall:{n}")]]))
     return n
 
 
@@ -816,13 +816,13 @@ async def kept_paste_callback(update, ctx):
         # V8 (đi thử 16/11): chỉ hỏi; chưa xoá gì cho tới khi bấm "Có, huỷ".
         n = len(_cancellable_held(uid))
         if not n:
-            await q.edit_message_text("Không còn tin chờ nào để huỷ ạ.")
+            await q.edit_message_text("Không còn tin chờ nào để hủy ạ.")
             return
         await q.edit_message_text(
-            f"{get_pronoun(uid).capitalize()} chắc muốn huỷ {n} tin chờ không ạ? "
+            f"{get_pronoun(uid).capitalize()} chắc muốn hủy {n} tin chờ không ạ? "
             "Em xoá luôn, không lấy lại được. Căn nháp đã lưu thì em không đụng tới.",
             reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton(f"Có, huỷ {n} tin", callback_data=f"paste:cancelallyes:{n}"),
+                InlineKeyboardButton(f"Có, hủy {n} tin", callback_data=f"paste:cancelallyes:{n}"),
                 InlineKeyboardButton("Giữ lại", callback_data="paste:cancelallno:0")]]))
         return
     if action == "cancelallyes":
@@ -831,8 +831,8 @@ async def kept_paste_callback(update, ctx):
             if review_queue.cancel(uid, item["kind"], item["id"], source="bot").get("ok"):
                 done += 1
         await q.edit_message_text(
-            f"Em đã huỷ {done} tin chờ rồi nhé." if done
-            else "Không còn tin chờ nào để huỷ ạ.")
+            f"Em đã hủy {done} tin chờ rồi nhé." if done
+            else "Không còn tin chờ nào để hủy ạ.")
         return
     if action == "cancelallno":
         await q.edit_message_text("Em giữ nguyên các tin chờ nhé.")
