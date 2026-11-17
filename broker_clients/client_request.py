@@ -615,6 +615,44 @@ _NEAR_BEFORE = re.compile(
     r"(?:\s+(?:khu(?:\s+vuc)?|bai|the|to|from|vai\s+buoc|\d+\s*(?:m|km|phut)))*\s*$")
 
 
+STATED_DISTANCE_TOLERANCE = 0.2   # Khanh 17/11 (V6.7): a stated "10 km" is read as 10 km + 20 % (the +-10-20 % he accepted)
+MAX_STATED_RADIUS_M = 15000       # upper cap so a mis-read number cannot cover the whole city
+
+_DIST_VALUE = r"(\d+(?:[.,]\d+)?)\s*(km|m|met|ki\s*lo\s*met|cay\s*so)(?![a-z0-9])"
+_DIST_BEFORE = re.compile(
+    r"(?:(?:cach|within|trong\s+vong|ban\s+kinh|radius|around|khoang|about|approx(?:imately)?)\s*)*"
+    + _DIST_VALUE + r"\s*(?:tu|of|from|quanh|around|toi|den|to|cach)?\s*(?:khu(?:\s+vuc)?\s*)?$")
+_DIST_AFTER = re.compile(
+    r"^\s*(?:(?:ban\s+kinh|radius|trong\s+vong|trong\s+ban\s+kinh|cach|khoang|about|approx(?:imately)?)\s*)*" + _DIST_VALUE)
+
+
+def stated_distance_m(before, after):
+    """Metres the client wrote around a place ("cach An Thuong 10km", "within 2 km of My Khe", "An Thuong ban kinh 4km"),
+    or None.  Walking minutes are not distances (they keep the plain 'near' 3 km).  Text is ASCII-folded lower case."""
+    found = _DIST_BEFORE.search((before or "")[-45:]) or _DIST_AFTER.match((after or "")[:40])
+    if not found:
+        return None
+    value = float(found.group(1).replace(",", "."))
+    unit = found.group(2)
+    metres = value if unit in ("m", "met") else value * 1000
+    return metres if metres > 0 else None
+
+
+def stated_radius_m(metres):
+    return min(metres * (1 + STATED_DISTANCE_TOLERANCE), MAX_STATED_RADIUS_M)
+
+
+_NEAR_AFTER = re.compile(r"^\s*[,-]?\s*(?:di\s+bo|walking|walk(?:able)?|on\s+foot)(?![a-z])")
+
+
+_WALK_GAP = re.compile(r"^\s*(?:di\s+bo|walking(?:\s+distance)?)\s*(?:\d+(?:\s*-\s*\d+)?\s*(?:phut|p|min(?:ute)?s?))?")
+
+
+def near_after(after):
+    """"An Thuong di bo 5 phut" / "My Khe walking distance": the close-by words come after the place."""
+    return bool(_NEAR_AFTER.match(after or ""))
+
+
 def near_context(before):
     """True when the text just before a place says it must be CLOSE to it (V6.5 h)."""
     return bool(_NEAR_BEFORE.search((before or "")[-45:]))
@@ -683,10 +721,17 @@ def read_area_choices(text):
         if kind == "landmark":
             # Khanh 17/11: a place that is not a district/ward in its own right (An Thuong...) means
             # "around there": its ward plus every ward whose centre is within AREA_RADIUS_M of it.
-            radius = NEAR_AREA_RADIUS_M if near_context(before) else AREA_RADIUS_M
+            stated = stated_distance_m(before, t[end:end + 40])
+            radius = (stated_radius_m(stated) if stated
+                      else NEAR_AREA_RADIUS_M if near_context(before) or near_after(t[end:end + 25]) else AREA_RADIUS_M)
             near = [w for _a, _n, k in group if k == "landmark" for w in _wards_within_radius(_a.get("ward"), radius)]
             label = tuple(dict.fromkeys(near)) or label    # ambiguous place (My Khe): union of every reading
-        if chain and last_end is not None and _AREA_CHOICE_JOIN.match(t[last_end:start]) is None:
+        gap = t[last_end:start] if last_end is not None else ""
+        said = _DIST_AFTER.match(gap)            # "An Thuong 3km hoac Hai Chau": the distance is not a break
+        if said: gap = gap[said.end():]
+        walk = _WALK_GAP.match(gap)              # "An Thuong di bo 5 phut hoac Hai Chau"
+        if walk: gap = gap[walk.end():]
+        if chain and last_end is not None and _AREA_CHOICE_JOIN.match(gap) is None:
             chain = []
         chain.append(label); last_end = end
         if len(chain) >= 2 and len(chain) > len(best) and len(set(chain)) >= 2: best = list(chain)
