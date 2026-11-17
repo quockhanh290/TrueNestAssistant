@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mẫu v3: so sánh hướng A và B</title>
+<link rel="stylesheet" href="../mock-renter-2026-11-08/_base/tokens.css">
+<link rel="stylesheet" href="../mock-renter-2026-11-08/_base/fonts.css">
+<link rel="stylesheet" href="../mock-renter-2026-11-08/_base/base.css">
+<link rel="stylesheet" href="tokens-b.css">
+<link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="a.css">
+<link rel="stylesheet" href="b.css">
+</head>
+<body>
+<div class="top">
+  <div>
+    <h1>Mini app môi giới: hướng A so với hướng B</h1>
+    <p>Mẫu chỉ để duyệt, chưa phải code thật. Ba màn: trang chính, danh sách căn, chi tiết căn. Cùng 9 căn thật từ data.js. Mỗi khung cuộn được như màn thật; thanh đầu là thanh giả mảnh (Telegram vẽ thanh thật).</p>
+  </div>
+  <div class="tog"><button data-t="light" class="on">Sáng</button><button data-t="dark">Tối</button></div>
+</div>
+
+<div class="ident">
+  <div><b>Hướng A: khung hiện tại + polish</b>Khung BotFather tối giản, danh sách gom nhóm bo góc, dòng kiểu chat Telegram, một hành động chính. Thêm chấm trạng thái trên ảnh, giá số đều, chip lọc có đếm, nhấn co nhẹ.</div>
+  <div><b>Hướng B: ảnh làm chủ đạo</b>Mực xanh đen + vàng chanh làm tín hiệu (bảng màu thử nghiệm, không phải BotFather). Khối "Hôm nay" nổi bật, ảnh tràn viền, thư viện ảnh vuốt, giá khổng lồ, ô thông số có viền, nút đáy bo tròn.</div>
+</div>
+
+<section class="row3">
+  <h2>1 · Trang chính</h2>
+  <div class="pair">
+    <div class="cell"><h3>Hướng A <span>danh sách gom nhóm</span></h3><div class="phone pa" data-screen="a-home"></div></div>
+    <div class="cell"><h3>Hướng B <span>khối Hôm nay + thẻ khách + ô điều hướng</span></h3><div class="phone pb" data-screen="b-home"></div></div>
+  </div>
+  <p class="diff"><b>Khác nhau chính:</b> A là một cột danh sách đồng nhất (Hôm nay, khách, năm dòng điều hướng), đọc như Cài đặt Telegram. B đặt một khối đặc màu "Hôm nay" làm tiêu điểm, khách thành thẻ vuốt ngang có ảnh các căn hợp, điều hướng thành ô lưới (Quản lý căn có dải ảnh). Số chạm tới màn bắt đầu hành động không đổi (Quản lý căn → căn → chi tiết có nút Gọi = 2 chạm; khách → Căn hợp = 1 chạm).</p>
+</section>
+
+<section class="row3">
+  <h2>2 · Danh sách căn (Quản lý căn)</h2>
+  <div class="pair">
+    <div class="cell"><h3>Hướng A <span>dòng chat, ~7 căn một khung</span></h3><div class="phone pa" data-screen="a-list"></div></div>
+    <div class="cell"><h3>Hướng B <span>ảnh tràn viền, ~2 căn một khung</span></h3><div class="phone pb" data-screen="b-list"></div></div>
+  </div>
+  <p class="diff"><b>Khác nhau chính:</b> A tối ưu quét nhanh (ảnh nhỏ 72px, giá cột phải, thấy 7 căn không cuộn). B tối ưu cảm nhận căn (ảnh 16:10 tràn viền, giá chồng lên ảnh, trạng thái là nhãn trên ảnh) nhưng mỗi khung chỉ thấy khoảng 2 căn, cuộn nhiều hơn. Chưa có đo lường nào cho thấy môi giới thích hướng nào hơn.</p>
+</section>
+
+<section class="row3">
+  <h2>3 · Chi tiết căn</h2>
+  <div class="pair">
+    <div class="cell"><h3>Hướng A <span>ảnh, giá, bốn thông số, số điện thoại</span></h3><div class="phone pa has-bar" data-screen="a-detail"></div></div>
+    <div class="cell"><h3>Hướng B <span>thư viện vuốt + tờ giá nổi + lưới 8 ô</span></h3><div class="phone pb has-bar" data-screen="b-detail"></div></div>
+  </div>
+  <p class="diff"><b>Khác nhau chính:</b> A xếp theo thứ tự câu hỏi của môi giới nhưng chỉ có một ảnh và bốn thông số. B cho vuốt ảnh, tờ giá nổi lên đè ảnh với giá cỡ 40px, lưới 8 ô thông số có icon (thú cưng, view, ngày trống, cọc), người liên hệ và nút Gọi trong khung đầu. Cả hai đều có nút đáy tối đa 2 nút (Gọi chủ nhà + Gửi khách).</p>
+</section>
+
+<div id="foot"></div>
+
+<script src="../mock-renter-2026-11-08/_base/data.js"></script>
+<script src="../mock-renter-2026-11-08/_base/icons.js"></script>
+<script src="icons-extra.js"></script>
+<script src="screens.js"></script>
+</body>
+</html>

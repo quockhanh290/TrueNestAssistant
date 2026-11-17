@@ -1,0 +1,57 @@
+/* HUONG A: khung hien tai + polish. Mau chi qua var() cua tokens goc. */
+.pa{--bar-bg:var(--c-header-bg);--bar-fg:var(--c-text);--bar-acc:var(--c-accent-text);background:var(--c-bg);color:var(--c-text);font:var(--t-body)}
+.pa .sec{padding:16px 16px 0}
+.pa .sec__h{margin-bottom:8px}
+.pa .group{margin:0 16px}
+.pa .grow{min-height:56px}
+.pa .grow__ic{background:none;width:24px;height:24px;border-radius:0;color:var(--c-muted)}
+.pa .grow__t{font:var(--t-card);display:block}
+.pa .grow__s{display:block}
+.pa .grow__r{font:var(--t-meta)}
+.pa .tm{font:var(--t-mono-sm);color:var(--c-muted);width:40px;flex:none}
+.pa .ln{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pa .ln1 b{font:var(--t-card)}
+.pa .ln1 .age{font:var(--t-mono-sm);color:var(--c-muted)}
+.pa .ln1 .age.late{color:var(--st-urgent)}
+.pa .ln2{font:var(--t-quiet);color:var(--c-muted)}
+.pa .bd{font:var(--t-mono-sm);padding:1px 8px;border-radius:var(--r-pill);background:var(--c-primary);color:var(--c-on-primary)}
+.pa .attn{color:var(--st-attn-fg)}
+.pa .seeall{font:var(--t-meta);color:var(--c-accent-text);display:inline-flex;align-items:center;gap:2px;min-height:44px}
+.pa .seeall .ic{width:16px;height:16px}
+.pa .srch{display:flex;gap:8px;padding:12px 16px 10px}
+.pa .field{flex:1;height:44px;border-radius:var(--r-field);background:var(--c-field);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--c-muted);font:var(--t-input)}
+.pa .addbtn{width:44px;height:44px;border-radius:var(--r-btn);background:var(--c-primary);color:var(--c-on-primary);display:grid;place-items:center}
+.pa .fchips{display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
+.pa .fchips::-webkit-scrollbar{display:none}
+.pa .fchips .chip{height:36px;padding:0 14px}
+.pa .fchips .chip em{font-style:normal;font:var(--t-mono-sm);opacity:.75;margin-left:2px}
+.pa .bl{background:var(--c-surface);border-radius:20px;margin:0 16px;overflow:hidden;box-shadow:var(--sh-card)}
+.pa .bl .lrow{margin:0;width:100%;border-top:1px solid var(--c-border);background:none;transition:background .12s ease}
+.pa .bl .lrow:first-child{border-top:0}
+.pa .bl .lrow:active{background:var(--c-surface-thumb)}
+.pa .lrow__img{position:relative}
+.pa .sdot{position:absolute;left:5px;top:5px;width:10px;height:10px;border-radius:50%;border:2px solid var(--c-surface);background:var(--st-open)}
+.pa .sdot--rented{background:var(--st-rented)}.pa .sdot--soon{background:var(--st-soon)}
+.pa .lrow__side .price{font:var(--t-price-m);font-variant-numeric:tabular-nums}
+.pa .lrow__side .age{font:var(--t-mono-sm);color:var(--c-muted)}
+.pa .lrow.is-rented{opacity:.62}
+/* chi tiet */
+.pa .hero{aspect-ratio:4/3}
+.pa .dh{padding:14px 16px 0}
+.pa .dp{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.pa .dp .price{font:var(--t-price-xl)}
+.pa .dp small{font:var(--t-meta);color:var(--c-muted)}
+.pa .dt{font:var(--t-quiet);color:var(--c-muted);margin-top:2px}
+.pa .dn{font:var(--t-h1);margin-top:8px}
+.pa .da{font:var(--t-quiet);color:var(--c-muted);margin-top:2px}
+.pa .mk{display:inline-flex;gap:6px;align-items:center;margin-top:8px;font:var(--t-meta);color:var(--st-open-fg)}
+.pa .mk .ic{width:16px;height:16px}
+.pa .spec-grid{margin:14px 16px 0}
+.pa .kv .grow{min-height:48px}
+.pa .kv .grow__r{color:var(--c-text)}
+.pa .kv .q{color:var(--c-muted)}
+.pa .actionbar{position:absolute;max-width:none;box-shadow:var(--sh-bar)}
+.pa .actionbar .btn--sub{flex:0 0 42%}
+.pa .call{margin-left:auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--c-chip-bg);color:var(--c-accent-text)}
+.pa .c-n{font:var(--t-mono-sm);font-size:14px}
+.pa .c-l{font:var(--t-quiet);color:var(--c-muted);display:block}

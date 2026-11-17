@@ -1,0 +1,84 @@
+/* Mau polish 16/11/2026. Mau chi de duyet. Mau chi qua var() cua tokens.css, khong ma hex. */
+body{padding:24px 16px 64px}
+.top{max-width:1240px;margin:0 auto 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.top h1{font:var(--t-h1)}.top p{font:var(--t-quiet);color:var(--c-muted);margin-top:4px;max-width:640px}
+.tog{display:flex;gap:6px}
+.tog button{height:34px;padding:0 14px;border-radius:var(--r-pill);background:var(--c-surface);border:1px solid var(--c-border);font:var(--t-meta)}
+.tog button.on{background:var(--c-primary);color:var(--c-on-primary);border-color:transparent}
+.block{max-width:1240px;margin:0 auto 40px}
+.block>h2{font:var(--t-h2);margin-bottom:4px}
+.block>p{font:var(--t-quiet);color:var(--c-muted);margin-bottom:14px;max-width:720px}
+.pair{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.col{width:390px;max-width:100%}
+.col>h3{font:var(--t-section);color:var(--c-muted);margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.tag{font:var(--t-mono-sm);padding:2px 8px;border-radius:var(--r-pill);background:var(--acc-orange-soft);color:var(--acc-orange)}
+.tag--new{background:var(--acc-green-soft);color:var(--acc-green)}
+.frame{background:var(--c-bg);border:1px solid var(--c-border);border-radius:24px;overflow:hidden;padding:12px 0 16px}
+.note{font:var(--t-quiet);color:var(--c-muted);margin-top:8px;line-height:1.45}
+.note b{color:var(--c-text)}
+/* ---- 1. the khach: de xuat ---- */
+.pc{margin:0 var(--gutter);background:var(--c-surface);border-radius:20px;box-shadow:var(--sh-card);overflow:hidden;padding:10px 10px 0;transition:transform var(--motion,.18s) ease,box-shadow .18s ease}
+.pc+.pc{margin-top:16px}
+.pc:active{transform:scale(.985)}
+.pc__ph{position:relative;aspect-ratio:3/2;border-radius:14px;overflow:hidden;background:var(--c-photo-fallback)}
+.pc__ph img{width:100%;height:100%;object-fit:cover}
+.pc__rank{position:absolute;left:10px;top:10px;padding:3px 10px;border-radius:var(--r-pill);background:var(--c-overlay);font:var(--t-mono-sm)}
+.pc__n{position:absolute;right:10px;bottom:10px;padding:3px 10px;border-radius:var(--r-pill);background:var(--c-overlay);font:var(--t-mono-sm);display:flex;gap:4px;align-items:center}
+.pc__dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:4px}
+.pc__dots i{width:5px;height:5px;border-radius:50%;background:var(--c-on-primary);opacity:.55}.pc__dots i:first-child{opacity:1;width:14px;border-radius:3px}
+.pc__body{padding:12px 4px 0}
+.pc__top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.pc__price{font:var(--t-price-l);letter-spacing:-.01em}
+.pc__price small{font:var(--t-meta);color:var(--c-muted);margin-left:4px}
+.pc__addr{font:var(--t-card);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc__spec{font:var(--t-quiet);color:var(--c-muted);margin-top:2px}
+.fit{display:flex;align-items:center;gap:8px;margin-top:10px;font:var(--t-meta);color:var(--c-muted)}
+.fit__bar{display:flex;gap:3px}.fit__bar i{width:18px;height:5px;border-radius:3px;background:var(--c-border)}.fit__bar i.on{background:var(--acc-green)}
+.pc .chips{margin-top:10px}
+.pc__act{display:flex;gap:8px;padding:12px 4px 12px}
+.pc__act .btn{height:42px;flex:1;font-size:14px;padding:0 10px;transition:transform .12s ease,filter .12s ease}
+.pc__act .btn--sub{flex:0 0 38%}
+.pc__act .btn:active{transform:scale(.96);filter:brightness(.94)}
+.pc__act .btn:focus-visible{outline:2px solid var(--c-accent-text);outline-offset:2px}
+.pc__act .btn.is-on{background:var(--acc-green);color:var(--c-on-primary)}
+/* ---- 2. dong danh sach broker ---- */
+.bl{background:var(--c-surface);border-radius:20px;margin:0 var(--gutter);overflow:hidden;box-shadow:var(--sh-card)}
+.bl .lrow{margin:0;width:100%;border-top:1px solid var(--c-border);background:none;transition:background .12s ease}
+.bl .lrow:first-child{border-top:0}
+.bl .lrow:active{background:var(--c-surface-thumb)}
+.lrow__img{position:relative}
+.sdot{position:absolute;left:5px;top:5px;width:10px;height:10px;border-radius:50%;border:2px solid var(--c-surface);background:var(--c-good)}
+.sdot--soon{background:var(--acc-orange)}.sdot--rented{background:var(--c-muted)}
+.lrow__side .price{font:var(--t-price-m);font-variant-numeric:tabular-nums}
+.lrow__side .age{font:var(--t-mono-sm);color:var(--c-muted)}
+.bl--cur .lrow__side b{font:var(--t-card);font-weight:600}
+.fchips{display:flex;gap:6px;overflow-x:auto;padding:0 var(--gutter) 10px;scrollbar-width:none}
+.fchips::-webkit-scrollbar{display:none}
+.fchips .chip em{font-style:normal;font:var(--t-mono-sm);color:var(--c-muted);margin-left:2px}
+.fchips .chip--sel em{color:var(--c-on-primary);opacity:.8}
+/* ---- 3. trang thai va chuyen dong ---- */
+.demo{padding:16px var(--gutter);display:flex;flex-direction:column;gap:14px}
+.demo .row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.demo .lab{font:var(--t-meta);color:var(--c-muted)}
+.hold{transition:transform .12s ease,filter .12s ease}
+.hold:active{transform:scale(.96);filter:brightness(.94)}
+.hold:focus-visible{outline:2px solid var(--c-accent-text);outline-offset:2px}
+.sk-card{display:flex;gap:12px;align-items:center}
+.sk-card .sk{height:72px;width:72px;border-radius:12px;flex:none}
+.sk-card div{flex:1}
+.fade{animation:fadein .28s ease both}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}.pc,.hold,.pc__act .btn{transition:none}}
+/* ---- 4. o so lieu ---- */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 var(--gutter)}
+.tile{background:var(--c-surface);border-radius:16px;padding:12px;box-shadow:var(--sh-card);display:flex;flex-direction:column;gap:2px;min-height:96px}
+.tile__l{font:var(--t-meta);color:var(--c-muted);display:flex;align-items:center;gap:6px}
+.tile__ic{width:22px;height:22px;border-radius:7px;display:grid;place-items:center}
+.tile__ic .ic{width:14px;height:14px}
+.tile__v{font:var(--t-price-l);font-variant-numeric:tabular-nums}
+.tile__d{font:var(--t-mono-sm);display:inline-flex;align-items:center;gap:2px;width:max-content;padding:1px 6px;border-radius:var(--r-pill)}
+.up{background:var(--acc-green-soft);color:var(--acc-green)}.dn{background:var(--acc-red-soft);color:var(--acc-red)}
+.spark{width:100%;height:28px;margin-top:auto;display:block}
+.spark path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spark .area{fill:currentColor;stroke:none;opacity:.12}
+.c-blue{color:var(--acc-blue)}.c-green{color:var(--acc-green)}.c-orange{color:var(--acc-orange)}.c-purple{color:var(--acc-purple)}

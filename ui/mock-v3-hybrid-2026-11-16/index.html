@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="vi" data-theme="light" data-palette="dat" data-style="mem" data-list="chat">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mẫu giao diện v3 kết hợp</title>
+<link rel="stylesheet" href="../mock-renter-2026-11-08/_base/fonts.css">
+<link rel="stylesheet" href="tokens-palettes.css">
+<link rel="stylesheet" href="v3.css">
+<link rel="stylesheet" href="renter.css">
+</head>
+<body>
+<div class="top">
+  <div>
+    <h1>Mini app môi giới v3: kết hợp A và B</h1>
+    <p class="m-b">Mẫu chỉ để duyệt, chưa phải code thật. Bốn màn cùng 9 căn thật từ data.js. Danh sách căn lấy mật độ của A, chi tiết căn và Dashboard theo B, trang chính là khung gọn của A cộng khối "Hôm nay" của B. Chọn một trong ba bảng màu, sáng hoặc tối.</p>
+    <p class="m-r">Mini app khách thuê, cùng bảng màu và kiểu Mềm đổ bóng: trang chính, Đề xuất (hàng nút Lưu / Bỏ qua dưới mỗi căn, dùng được cả 5 kiểu danh sách), chi tiết căn, Đã lưu và so sánh. Căn, giá, ảnh lấy từ data.js; mặc định thẻ ảnh lớn.</p>
+  </div>
+  <div class="ctl">
+    <div class="mod" role="group" aria-label="Mini app"><button data-m="broker" class="on">Môi giới</button><button data-m="renter">Khách thuê</button></div>
+    <div class="lay" role="group" aria-label="Kiểu danh sách căn">
+      <button data-l="chat">Dòng ảnh nhỏ (hiện tại)</button>
+      <button data-l="dense">Dày hơn</button>
+      <button data-l="bang">Chữ, vạch trạng thái</button>
+      <button data-l="luoi">Lưới 2 cột</button>
+      <button data-l="anh">Thẻ ảnh lớn</button>
+    </div>
+    <div class="tog" role="group" aria-label="Sáng hoặc tối"><button data-t="light" class="on">Sáng</button><button data-t="dark">Tối</button></div>
+  </div>
+</div>
+
+<div class="strip strip--broker">
+  <div class="cell"><h3>1 · Trang chính <span>A gom nhóm + B Hôm nay</span></h3><div class="phone" data-screen="home"></div></div>
+  <div class="cell"><h3>2 · Danh sách căn <span>mật độ A, nhận diện B</span></h3><div class="phone" data-screen="list"></div></div>
+  <div class="cell"><h3>3 · Chi tiết căn <span>hướng B</span></h3><div class="phone has-bar" data-screen="detail"></div></div>
+  <div class="cell"><h3>4 · Dashboard <span>màn mới, hướng B</span></h3><div class="phone" data-screen="dash"></div></div>
+</div>
+
+<div class="strip strip--renter">
+  <div class="cell"><h3>1 · Trang chính khách <span>Hôm nay + yêu cầu + 4 dòng</span></h3><div class="phone" data-screen="rhome"></div></div>
+  <div class="cell"><h3>2 · Đề xuất <span>Lưu / Bỏ qua dưới thẻ</span></h3><div class="phone" data-screen="roffers"></div></div>
+  <div class="cell"><h3>3 · Chi tiết căn <span>số ẩn · Đặt lịch + Hỏi môi giới</span></h3><div class="phone has-bar" data-screen="rdetail"></div></div>
+  <div class="cell"><h3>4 · Hỏi môi giới <span>nhắn qua bot, không lộ số</span></h3><div class="phone has-bar" data-screen="rask"></div></div>
+  <div class="cell"><h3>5 · Đặt lịch xem <span>chọn ngày + buổi rảnh</span></h3><div class="phone has-bar" data-screen="rbook"></div></div>
+  <div class="cell"><h3>6 · Đã lưu <span>chọn căn, nút So sánh</span></h3><div class="phone has-bar" data-screen="rsaved"></div></div>
+  <div class="cell"><h3>7 · So sánh <span>3 căn cạnh nhau</span></h3><div class="phone has-bar" data-screen="rcmp"></div></div>
+  <div class="cell"><h3>8 · Lịch xem <span>chờ chốt → đã chốt, hiện số</span></h3><div class="phone has-bar" data-screen="rsched"></div></div>
+</div>
+
+<div class="notes m-b">
+  <div><b>Danh sách căn</b>Dòng 68px, ảnh vuông 48px có chấm trạng thái, giá số đều ở cột phải, chip lọc có đếm. Khung nhìn đầu 390x780 thấy đủ cả 9 căn không cần cuộn (đo bằng trình duyệt).</div>
+  <div><b>Trạng thái và màu nhấn</b>Còn trống, sắp trống, đã thuê, cần chú ý và 6 màu nhấn dùng chung cho cả ba bảng màu, có hai biến thể sáng và tối, đã đo tương phản (contrast.py).</div>
+</div>
+<div class="notes notes--r m-r">
+  <div><b>Đề xuất</b>Thẻ có hàng nút Lưu / Bỏ qua ngay dưới (ngoại lệ CLAUDE.md duyệt 06/11/2026). Nút "Kiểu danh sách căn" ở đầu trang đổi cả màn này giữa 5 kiểu; mặc định khách là thẻ ảnh lớn.</div>
+  <div><b>Nút đáy</b>Chi tiết căn: Đặt lịch xem + Gọi (số hiện đủ ở thẻ môi giới). So sánh: một nút Đặt lịch xem. Tối đa 2 nút, ghim đáy.</div>
+</div>
+<div id="foot" class="m-b"></div>
+<div id="rfoot" class="m-r"></div>
+
+<script src="../mock-renter-2026-11-08/_base/data.js"></script>
+<script src="../mock-renter-2026-11-08/_base/icons.js"></script>
+<script src="icons-extra.js"></script>
+<script src="screens.js"></script>
+<script src="renter.js"></script>
+</body>
+</html>
