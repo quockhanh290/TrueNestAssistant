@@ -1480,6 +1480,39 @@ def _integrate_ai_highlight(merged, vi):
 
 
 
+# PARSEB R5 (Khanh 16/11): two measured wrong labels on holdout 6 (2 kinds, 6 items of 1.020).
+# (1) "Vào ở ngay" written for "sắp trống" / "trống ko nội thất" / "available from <date>": the quote says the
+#     place is NOT ready yet (or "trống" meaning no furniture), so the label contradicts it.
+# (2) an alley word ("Hẻm") written for a quote that only says "đường": the street word was renamed.
+_HL_READY_LABEL = re.compile(r"\bvao o ngay\b|\bsan sang (?:vao o|nhan|ban giao)\b|\bmove.?in ready\b|\bready to move\b")
+# the QUOTE itself names a future date / "soon": not ready yet (a date elsewhere in the post may be another unit)
+_HL_FUTURE_DATE = re.compile(
+    r"sap (?:trong|het hop dong|het han)|trong tu|soon|coming up"
+    r"|available (?:from|on|after|in)"+r"\W+(?:\d|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|next|late|early|mid|end|the \d)"
+    r"|from (?:late|early|mid|end)\b|from \d{1,2}\s*[/.-]\s*\d{1,2}|from \d{1,2}(?:st|nd|rd|th)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)")
+# "nhà trống ko nội thất": "trống" there means no furniture, so quoting it proves nothing about move-in
+_HL_NO_FURNITURE_QUOTE = re.compile(r"\b(?:ko|khong|chua|no|without)\s+(?:co\s+)?(?:noi that|furniture)\b|\bunfurnished\b")
+# "full nội thất, chỉ cần xách vali vào ở" says the home is furnished, not that it is vacant now (graders of round 5 call
+# it wrong): the idiom alone, with no availability word in the quote, does not prove "Vào ở ngay"
+_HL_SUITCASE_QUOTE = re.compile(r"xach vali|(?:with|bring)(?: your)? suitcase|chi (?:can |viec )?don vao o")
+_HL_AVAILABLE_WORD = re.compile(r"trong|available|ngay|now|immediately|ban giao|vacant|empty|right in|right away")
+_HL_ALLEY_LABEL = re.compile(r"\b(?:hem|ngo|kiet|alley|lane)\b")
+
+
+def _hl_label_contradicts_quote(label_folded, quote_folded, text_folded=""):
+    """True when a label states something its own evidence does not support (all inputs already folded)."""
+    if _HL_READY_LABEL.search(label_folded) and (
+            _HL_FUTURE_DATE.search(quote_folded)
+            or (_HL_SUITCASE_QUOTE.search(quote_folded) and not _HL_AVAILABLE_WORD.search(quote_folded))
+            or _HL_NO_FURNITURE_QUOTE.search(quote_folded)):
+        return True
+    # an alley word is only a claim when the post uses one somewhere (the quote may just give the distance)
+    if (_HL_ALLEY_LABEL.search(label_folded) and not _HL_ALLEY_LABEL.search(quote_folded)
+            and not _HL_ALLEY_LABEL.search(text_folded)):
+        return True
+    return False
+
+
 def merge_ai_highlights(rule_highlights, ai_items, text, amenities=None):
     """PARSEB 4: rule labels first, then the AI's free-text items that the post itself proves.
 
@@ -1529,6 +1562,8 @@ def merge_ai_highlights(rule_highlights, ai_items, text, amenities=None):
         if (rawdesc._NEG_BEFORE.search(before[-40:]) or rawdesc._NEG_AFTER.match(after)
                 or _HL_NEG_AFTER.match(after)):
             continue                                    # 4.2: negated
+        if _hl_label_contradicts_quote(_hl_fold(vi), " ".join(tokens), folded):
+            continue                                    # R5: the label claims more than the quote says
         code = highlight_amenity_code(vi)
         if code:                                        # 4.3: an amenity word must be a real claim, and new
             if code in have or not any(
