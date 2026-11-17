@@ -509,6 +509,7 @@ a.tn-row:active, button.tn-row:active { background: var(--c-icon-btn-bg); }
  * thông báo, nâng cấp, đề xuất, trang tĩnh). Chỉ dùng biến của tokens.css.
  * ================================================================================================= */
 .tn-sec__n { color: var(--c-muted); font-weight: 500; font-size: 13px; text-transform: none; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+button.tn-sec__n { background: none; border: 0; padding: 0 0 0 12px; cursor: pointer; color: var(--c-accent-text); font-family: inherit; }
 .tn-tiles--2 { grid-template-columns: repeat(2, 1fr); }
 .tn-tiles--2 .tn-nh { min-height: 0; flex-direction: row; align-items: center; gap: 8px; }
 .tn-skcard { padding: 14px; }

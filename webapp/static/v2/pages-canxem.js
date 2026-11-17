@@ -105,11 +105,38 @@
     watchImages(ctx.el);
     ctx.el.innerHTML = '<main class="cx-page" data-canxem-list><div data-cx-body></div></main>';
     var body = ctx.el.querySelector('[data-cx-body]');
+    /* 17/11: quick action per group - cancel every item of that reason after one confirm. */
+    body.addEventListener('click', function (ev) {
+      var btn = ev.target.closest && ev.target.closest('[data-cx-cancelgroup]');
+      if (!btn) return;
+      var grp = btn.getAttribute('data-cx-cancelgroup');
+      var rows = body.querySelectorAll('[data-cx-row][data-kind="' + grp + '"]');
+      var ids = [].map.call(rows, function (r) { return (r.getAttribute('data-go') || '').split('/').pop(); });
+      if (!ids.length) return;
+      PF.confirm('Hủy ' + ids.length + ' mục "' + KIND[grp].name + '"? Không hoàn tác được.', function (ok) {
+        if (!ok) return;
+        Promise.all(ids.map(function (id) { return API.canxemAct(grp, decodeURIComponent(id), 'cancel', {}).then(function () { return 1; }, function () { return 0; }); }))
+          .then(function (r) {
+            UI.toast('Đã hủy ' + r.reduce(function (a, b) { return a + b; }, 0) + ' mục ạ.');
+            App.replace('/canxem');
+          });
+      });
+    });
     UI.load(body, function () { return API.canxem(); }, function (data) {
       var items = data && data.items || [];
       if (!items.length) return '';
-      return '<p class="tn-hint cx-sum">' + items.length + ' mục bot đang giữ, mới nhất trên cùng</p>' +
-        '<div class="tn-grp" style="--sep:90px">' + items.map(listRow).join('') + '</div>';
+      /* 17/11: one section per reason, same order as KIND; a draft that has an old twin counts as a duplicate. */
+      var groups = {};
+      items.forEach(function (it) { var k = it.kind === 'draft' && it.old_id ? 'dup' : it.kind; (groups[k] = groups[k] || []).push(it); });
+      var html = '<p class="tn-hint cx-sum">' + items.length + ' mục bot đang giữ, mới nhất trên cùng</p>';
+      ['hold', 'photohold', 'stray', 'dup', 'draft'].forEach(function (k) {
+        if (!groups[k]) return;
+        var quick = (k === 'hold' || k === 'photohold' || k === 'stray')
+          ? '<button type="button" class="tn-sec__n" data-cx-cancelgroup="' + k + '">Hủy cả nhóm</button>' : "";
+        html += UI.sec(KIND[k].name, '<span class="tn-sec__n">' + groups[k].length + '</span>' + quick) +
+          '<div class="tn-grp" style="--sep:90px" data-cx-group="' + k + '">' + groups[k].map(listRow).join('') + '</div>';
+      });
+      return html;
     }, {
       what: 'danh sách Cần xem',
       /* Same shape as listRow: hint line, then 64px-thumb rows with three lines (Khanh 08/11). */

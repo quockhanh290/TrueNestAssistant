@@ -765,23 +765,33 @@ def _take_stray(ctx, listing_id=None):
 _CANCELLABLE_HELD_KINDS = ("hold", "photohold", "stray")
 
 
-def _cancellable_held(uid):
+def _cancellable_held(uid, kind=None):
     """Tin chờ có thể hủy hàng loạt: bài/ảnh đang giữ, ảnh lạc. Không gồm căn nháp
     đã lưu và câu hỏi tin trùng (các loại đó có đường xử lý riêng)."""
     return [i for i in review_queue.list_items(uid)
-            if i.get("kind") in _CANCELLABLE_HELD_KINDS]
+            if i.get("kind") in _CANCELLABLE_HELD_KINDS and (kind is None or i.get("kind") == kind)]
 
 
 async def offer_cancel_all_held(ctx, uid, chat_id):
     """Sau /huy: còn tin chờ thì hiện số + nút hủy tất cả (có hỏi lại trước khi xoá)."""
-    n = len(_cancellable_held(uid))
+    held = _cancellable_held(uid)
+    n = len(held)
     if not n or chat_id is None:
         return 0
+    names = {"hold": "bài chờ ảnh", "photohold": "ảnh chờ chữ", "stray": "ảnh lạc"}
+    parts = [f"{sum(1 for i in held if i.get('kind') == k)} {name}"
+             for k, name in names.items() if any(i.get("kind") == k for i in held)]
+    rows = []
+    if len(parts) > 1:  # quick action per reason (Khanh 17/11)
+        for k, name in names.items():
+            c = sum(1 for i in held if i.get("kind") == k)
+            if c:
+                rows.append([InlineKeyboardButton(f"Hủy {c} {name}", callback_data=f"paste:cancelkind:{k}")])
+    rows.append([InlineKeyboardButton(f"Hủy tất cả {n} tin", callback_data=f"paste:cancelall:{n}")])
     await ctx.bot.send_message(
         chat_id,
-        f"📥 Còn {n} tin chờ em đang giữ (bài chờ ảnh, ảnh chờ chữ).",
-        reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
-            f"Hủy tất cả {n} tin", callback_data=f"paste:cancelall:{n}")]]))
+        f"📥 Còn {n} tin chờ em đang giữ: " + ", ".join(parts) + ".",
+        reply_markup=InlineKeyboardMarkup(rows))
     return n
 
 
@@ -920,6 +930,23 @@ async def kept_paste_callback(update, ctx):
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton(f"Có, hủy {n} tin", callback_data=f"paste:cancelallyes:{n}"),
                 InlineKeyboardButton("Giữ lại", callback_data="paste:cancelallno:0")]]))
+        return
+    if action in ("cancelkind", "cancelkindyes") and payload in _CANCELLABLE_HELD_KINDS:
+        names = {"hold": "bài chờ ảnh", "photohold": "ảnh chờ chữ", "stray": "ảnh lạc"}
+        items = _cancellable_held(uid, payload)
+        if not items:
+            await q.edit_message_text("Không còn tin nào trong nhóm này ạ.")
+            return
+        if action == "cancelkind":
+            await q.edit_message_text(
+                f"{get_pronoun(uid).capitalize()} chắc muốn hủy {len(items)} {names[payload]} không ạ? "
+                "Em xoá luôn, không lấy lại được.",
+                reply_markup=InlineKeyboardMarkup([[
+                    InlineKeyboardButton(f"Có, hủy {len(items)}", callback_data=f"paste:cancelkindyes:{payload}"),
+                    InlineKeyboardButton("Giữ lại", callback_data="paste:cancelallno:0")]]))
+            return
+        done = sum(1 for i in items if review_queue.cancel(uid, i["kind"], i["id"], source="bot").get("ok"))
+        await q.edit_message_text(f"Em đã hủy {done} {names[payload]} rồi nhé.")
         return
     if action == "cancelallyes":
         done = 0
