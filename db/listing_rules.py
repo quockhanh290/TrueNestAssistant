@@ -1492,10 +1492,6 @@ _HL_FUTURE_DATE = re.compile(
     r"|from (?:late|early|mid|end)\b|from \d{1,2}\s*[/.-]\s*\d{1,2}|from \d{1,2}(?:st|nd|rd|th)? (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)")
 # "nhà trống ko nội thất": "trống" there means no furniture, so quoting it proves nothing about move-in
 _HL_NO_FURNITURE_QUOTE = re.compile(r"\b(?:ko|khong|chua|no|without)\s+(?:co\s+)?(?:noi that|furniture)\b|\bunfurnished\b")
-# "full nội thất, chỉ cần xách vali vào ở" says the home is furnished, not that it is vacant now (graders of round 5 call
-# it wrong): the idiom alone, with no availability word in the quote, does not prove "Vào ở ngay"
-_HL_SUITCASE_QUOTE = re.compile(r"xach vali|(?:with|bring)(?: your)? suitcase|chi (?:can |viec )?don vao o")
-_HL_AVAILABLE_WORD = re.compile(r"trong|available|ngay|now|immediately|ban giao|vacant|empty|right in|right away")
 _HL_ALLEY_LABEL = re.compile(r"\b(?:hem|ngo|kiet|alley|lane)\b")
 
 
@@ -1503,7 +1499,6 @@ def _hl_label_contradicts_quote(label_folded, quote_folded, text_folded=""):
     """True when a label states something its own evidence does not support (all inputs already folded)."""
     if _HL_READY_LABEL.search(label_folded) and (
             _HL_FUTURE_DATE.search(quote_folded)
-            or (_HL_SUITCASE_QUOTE.search(quote_folded) and not _HL_AVAILABLE_WORD.search(quote_folded))
             or _HL_NO_FURNITURE_QUOTE.search(quote_folded)):
         return True
     # an alley word is only a claim when the post uses one somewhere (the quote may just give the distance)

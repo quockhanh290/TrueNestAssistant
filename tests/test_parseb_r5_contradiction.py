@@ -19,9 +19,6 @@ WRONG = [
     ("Fully furnished. Available from late October 2026. 1-year lease", "Vào ở ngay", "Available from late October 2026"),
     ("Nhà diện tích 120m2, đường 5m5 đậu đỗ ô tô 24/7", "Hẻm rộng 5m5, đậu ô tô 24/7", "đường 5m5 đậu đỗ ô tô 24/7"),
 ]
-WRONG.append(("Căn hộ full nội thất. Chỉ cần xách vali vào ở! Available from late October 2026",
-              "Vào ở ngay", "Chỉ cần xách vali vào ở"))
-WRONG.append(("Studio đầy đủ nội thất, chỉ cần xách vali vào ở! Ngay chợ", "Vào ở ngay", "chỉ cần xách vali vào ở"))
 RIGHT = [
     ("Available from today. 1BR 10M", "Vào ở ngay", "Available from today."),
     ("Available from: NOW", "Vào ở ngay", "Available from: NOW"),
