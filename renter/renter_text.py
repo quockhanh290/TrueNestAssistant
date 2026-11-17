@@ -2075,7 +2075,7 @@ for _lang, _translations in _RENTERUI6_TRANSLATIONS.items():
 _REQUI_KINDS = ("edit_sub edit_current edit_used_badge edit_state_open edit_price_unit edit_unit_bedrooms edit_spec_move_in "
                 "edit_areas_count edit_excluded_chip edit_stock_title edit_stock_sub edit_budget_head edit_min_short "
                 "edit_max_short edit_changed edit_limit_title edit_locked_title edit_error_title edit_expired_title "
-                "edit_open_bot").split()
+                "edit_open_bot edit_left_short").split()
 EDIT_KINDS = EDIT_KINDS + tuple(_REQUI_KINDS)
 KINDS = KINDS + tuple(_REQUI_KINDS)
 SLOTS_EXAMPLE.update({"price": "12", "used": "1"})
@@ -2087,7 +2087,7 @@ _REQUI_TRANSLATIONS = {
            "edit_stock_sub": "From {price} · choose homes to ask for a viewing",
            "edit_budget_head": "Edit · Budget (₫/month)", "edit_min_short": "Minimum", "edit_max_short": "Maximum",
            "edit_changed": "Changed", "edit_limit_title": "All three edits used", "edit_locked_title": "Request locked",
-           "edit_error_title": "Couldn't connect", "edit_expired_title": "Session ended", "edit_open_bot": "Open bot"},
+           "edit_error_title": "Couldn't connect", "edit_expired_title": "Session ended", "edit_open_bot": "Open bot", "edit_left_short": "{left} edits left"},
     "vi": {"edit_sub": "Môi giới đang tìm căn theo nhu cầu này", "edit_current": "Nhu cầu hiện tại",
            "edit_used_badge": "{used} lượt đã dùng", "edit_state_open": "Đang mở", "edit_price_unit": "VND / tháng",
            "edit_unit_bedrooms": "PN", "edit_spec_move_in": "Dọn vào", "edit_areas_count": "{n} khu",
@@ -2095,7 +2095,7 @@ _REQUI_TRANSLATIONS = {
            "edit_stock_sub": "Giá từ {price} · chọn căn để xin xem",
            "edit_budget_head": "Chỉnh sửa · Ngân sách (₫/tháng)", "edit_min_short": "Tối thiểu", "edit_max_short": "Tối đa",
            "edit_changed": "Đã đổi", "edit_limit_title": "Đã dùng đủ 3 lượt sửa", "edit_locked_title": "Nhu cầu đã khoá",
-           "edit_error_title": "Không kết nối được", "edit_expired_title": "Phiên đã hết", "edit_open_bot": "Mở bot"},
+           "edit_error_title": "Không kết nối được", "edit_expired_title": "Phiên đã hết", "edit_open_bot": "Mở bot", "edit_left_short": "Còn {left} lượt sửa"},
     "ru": {"edit_sub": "Риелторы ищут жильё по этому запросу", "edit_current": "Текущий запрос",
            "edit_used_badge": "Правок использовано: {used}", "edit_state_open": "Открыт", "edit_price_unit": "VND / мес.",
            "edit_unit_bedrooms": "сп.", "edit_spec_move_in": "Заезд", "edit_areas_count": "Районов: {n}",
@@ -2103,7 +2103,7 @@ _REQUI_TRANSLATIONS = {
            "edit_stock_sub": "От {price} · выберите объекты, чтобы запросить просмотр",
            "edit_budget_head": "Правка · Бюджет (₫/мес.)", "edit_min_short": "Минимум", "edit_max_short": "Максимум",
            "edit_changed": "Изменено", "edit_limit_title": "Все три правки использованы", "edit_locked_title": "Запрос заблокирован",
-           "edit_error_title": "Нет соединения", "edit_expired_title": "Сессия завершена", "edit_open_bot": "Открыть бота"},
+           "edit_error_title": "Нет соединения", "edit_expired_title": "Сессия завершена", "edit_open_bot": "Открыть бота", "edit_left_short": "Осталось правок: {left}"},
     "zh": {"edit_sub": "经纪人正在按此需求为您找房", "edit_current": "当前需求",
            "edit_used_badge": "已用 {used} 次修改", "edit_state_open": "进行中", "edit_price_unit": "VND / 月",
            "edit_unit_bedrooms": "卧", "edit_spec_move_in": "入住", "edit_areas_count": "{n} 个区域",
@@ -2111,7 +2111,7 @@ _REQUI_TRANSLATIONS = {
            "edit_stock_sub": "{price}起 · 选择房源申请看房",
            "edit_budget_head": "修改 · 预算（₫/月）", "edit_min_short": "最低", "edit_max_short": "最高",
            "edit_changed": "已修改", "edit_limit_title": "三次修改已用完", "edit_locked_title": "需求已锁定",
-           "edit_error_title": "无法连接", "edit_expired_title": "会话已结束", "edit_open_bot": "打开机器人"},
+           "edit_error_title": "无法连接", "edit_expired_title": "会话已结束", "edit_open_bot": "打开机器人", "edit_left_short": "剩 {left} 次修改"},
     "ko": {"edit_sub": "중개인이 이 요청에 맞는 집을 찾고 있어요", "edit_current": "현재 요청",
            "edit_used_badge": "수정 {used}회 사용", "edit_state_open": "진행 중", "edit_price_unit": "VND / 월",
            "edit_unit_bedrooms": "룸", "edit_spec_move_in": "입주", "edit_areas_count": "지역 {n}곳",
@@ -2119,7 +2119,7 @@ _REQUI_TRANSLATIONS = {
            "edit_stock_sub": "{price}부터 · 집을 골라 방문을 요청하세요",
            "edit_budget_head": "수정 · 예산 (₫/월)", "edit_min_short": "최소", "edit_max_short": "최대",
            "edit_changed": "변경됨", "edit_limit_title": "수정 3회를 모두 사용했어요", "edit_locked_title": "요청이 잠겼어요",
-           "edit_error_title": "연결할 수 없어요", "edit_expired_title": "세션이 종료되었어요", "edit_open_bot": "봇 열기"},
+           "edit_error_title": "연결할 수 없어요", "edit_expired_title": "세션이 종료되었어요", "edit_open_bot": "봇 열기", "edit_left_short": "수정 {left}회 남음"},
 }
 for _lang, _translations in _REQUI_TRANSLATIONS.items():
     if _lang == "vi":

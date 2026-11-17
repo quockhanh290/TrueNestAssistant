@@ -38,6 +38,10 @@ def test_ready_page_has_summary_kho_card_and_form(app, rw, phone):
     stock = page.locator("[data-request-stock]")
     assert stock.count() == 1 and re.search(r"\d+ căn khớp trong Kho", stock.inner_text()), stock.inner_text()
     assert page.locator("[data-request-summary]").count() == 1 and page.locator(".tn-form").count() == 1
+    assert re.fullmatch(r"[≤≥]? ?[\d,]+M( – [\d,]+M)?", page.inner_text(".req-price").strip()), page.inner_text(".req-price")
+    spans = page.locator("[data-request-meter] > span")
+    for i in range(spans.count()):        # Khanh 16/11: each half of the meter stays on one line at 390px
+        assert spans.nth(i).evaluate("e => e.getBoundingClientRect().height") < 26, spans.nth(i).inner_text()
     # one main action: a single save button
     assert page.locator("[data-action-bar] button, .tn-actionbar button").count() <= 2
 
