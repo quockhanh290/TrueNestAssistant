@@ -2134,7 +2134,7 @@ KINDS = KINDS + tuple(_CHIPS_KINDS)
 _CHIPS_TRANSLATIONS = {
     "en": {"offer_chip_all": "All {n}", "offer_chip_sea": "Sea view", "offer_chip_pets": "Pets allowed",
            "offer_chip_under": "Under {price}", "offer_chip_none": "No home matches this filter"},
-    "vi": {"offer_chip_all": "Tất cả {n}", "offer_chip_sea": "View biển", "offer_chip_pets": "Cho nuôi pet",
+    "vi": {"offer_chip_all": "Tất cả {n}", "offer_chip_sea": "View biển", "offer_chip_pets": "Cho nuôi thú cưng",
            "offer_chip_under": "Dưới {price}", "offer_chip_none": "Không căn nào khớp bộ lọc này"},
     "ru": {"offer_chip_all": "Все: {n}", "offer_chip_sea": "Вид на море", "offer_chip_pets": "Можно с животными",
            "offer_chip_under": "До {price}", "offer_chip_none": "Нет объектов под этот фильтр"},
