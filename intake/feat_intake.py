@@ -1200,12 +1200,15 @@ async def _send_renter_suggestion_to_chat(
         ctx.user_data["renter_fixes"] = dict(list(fixes.items())[-5:])
         buttons.append(InlineKeyboardButton(
             "Đây là nội dung sửa tin", callback_data=f"paste:fix:{token}"))
+    t_send0 = time.time()
     await ctx.bot.send_message(
         chat_id,
         f"Tin này có vẻ là nhu cầu tìm nhà. {get_pronoun(uid).capitalize()} muốn thêm khách từ nội dung này không?",
         reply_markup=InlineKeyboardMarkup([buttons]),
         **({"reply_to_message_id": reply_to_message_id}
            if reply_to_message_id else {}))
+    # V6.6 (i): timing mark only (the log line carries its own timestamp; "intake text" is the receipt mark).
+    log.info("client-request reply sent uid=%s send_ms=%s", uid, int((time.time() - t_send0) * 1000))
 
 
 async def send_intake_fix_question(update, ctx, uid, text, *, confirming=None,
@@ -2417,13 +2420,20 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
     raw = "\n".join(buf["texts"])
     photos = list(buf["photos"])
     if check_rental_relevance and raw.strip():
+        t_verdict0 = time.time()
         intake_kind, relevance_reason = listing_parser.intake_verdict(
             raw, photo_context=(
                 bool(photos) and not buf.get("strict_photo_relevance", False)))
         if intake_kind == "renter_request":
+            # V6.6 (i): timing marks only, no behaviour change - so the next staging try can show where 30-50 s goes.
+            t_verdict1 = time.time()
             await _send_renter_suggestion_to_chat(
                 ctx, uid, chat_id, raw,
                 reply_to_message_id=reply_to_message_id)
+            t_sent = time.time()
+            log.info("client-request timing uid=%s after_deadline_ms=%s verdict_ms=%s send_ms=%s",
+                     uid, int((t_verdict0 - float(buf.get("deadline") or t_verdict0)) * 1000),
+                     int((t_verdict1 - t_verdict0) * 1000), int((t_sent - t_verdict1) * 1000))
             return
         if intake_kind == "not_rental":
             action = (None if (buf.get("forward_source")
