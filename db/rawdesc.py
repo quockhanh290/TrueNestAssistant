@@ -625,7 +625,7 @@ _NEARBY_OWN_SUBJECT = re.compile(r"(?<![a-z0-9])(?:many|lots|plenty|nhieu|amenit
 # AMENFP: negation / exclusion that reaches the amenity through a "/" or "or" ("no receptionist/security guard") or a bracketed
 # list ("not including bills (management fee, electric, wifi)").
 _NEG_SLASH_BEFORE = re.compile(r"(?<![a-z0-9])(?:no|not|without|khong co|ko co|chua co)\s+(?:[a-z]+\s+){0,2}[a-z]+\s*(?:/|\sor\s|\shoac\s)\s*" + _NEG_FILL + r"$")
-_EXCLUDE_BEFORE = re.compile(r"(?<![a-z0-9])(?:not including|excluding|exclusive of|excludes?|not included|khong bao gom|chua bao gom|chua gom|chua tinh|ko bao gom|exclude)(?![a-z0-9])[^.!?|•"+chr(10)+"]{0,70}$")
+_EXCLUDE_BEFORE = re.compile(r"(?<![a-z0-9])(?:not including|excluding|exclusive of|excludes?|not included|khong bao gom|chua bao gom|chua gom|chua tinh|ko bao gom|exclude)(?![a-z0-9])[^.!?|•"+"\n"+"]{0,70}$")
 # AMENFP: proper names that contain an amenity word ("Hiyori Garden Tower", "Vo An Ninh" street).
 _NAME_AFTER = re.compile(r"^\s*(?:tower|plaza|residences?|city|complex|hotel|resort|square|park|bay|palace|apartments?|hills?|court)(?![a-z0-9])")
 _STREET_NAME_BEFORE = re.compile(r"(?<![a-z0-9])(?:vo|duong|pho|street)\s+$")
@@ -735,7 +735,7 @@ def _machine_hit_ok(folded, start, end, code):
         return False                                    # "gym coming in October": not there yet
     if code in ("gym", "pool", "spa_sauna", "garden"):
         run = _RUN_SEP.split(line_before)[-1]
-        run_after = _RUN_SEP.split(folded[end:ce + 80].split(chr(10))[0], 1)[0]
+        run_after = _RUN_SEP.split(folded[end:ce + 80].split("\n")[0], 1)[0]
         if not _OWN_BUILDING.search(run[-80:] + run_after[:60]) and (
                 (_SERVICE_BEFORE.search(run[-80:]) and (_SERVICE_AFTER.match(run_after) or _AMENITIES_AFTER.match(run_after)
                                                         or _NEAR_BEFORE.search(line_before[-120:])))
