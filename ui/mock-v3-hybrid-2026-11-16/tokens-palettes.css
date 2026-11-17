@@ -1,0 +1,382 @@
+/* v3 hybrid: NOI DUY NHAT chua ma mau. 3 bang mau x sang/toi + bo trang thai + 6 mau nhan.
+   Chon bang: <html data-palette="bien|dat|reu">, chon sang/toi: <html data-theme="light|dark">.
+   Khong dat attribute = Bien My Khe, sang. contrast.py doc tep nay. */
+
+/* ---- dung chung moi bang mau: trang thai + 6 mau nhan ---- */
+:root{
+  --b-open:#0b6b35; --b-soon:#8c4a00; --b-rented:#56636b; --b-urgent:#b32616;
+  --acc-blue:#1a5db3; --acc-orange:#8f4200; --acc-purple:#6240b8; --acc-red:#ab2b26; --acc-green:#166a32; --acc-teal:#076862;
+  --b-on-scrim:#ffffff;
+}
+:root[data-theme="dark"]{
+  --b-open:#4fd88d; --b-soon:#ffb347; --b-rented:#9aa8ae; --b-urgent:#ff7a66;
+  --acc-blue:#6aa8ff; --acc-orange:#ff9a4d; --acc-purple:#b49cff; --acc-red:#ff7d77; --acc-green:#5ed08a; --acc-teal:#45d0c6;
+}
+
+/* ---- Bang 1: Bien My Khe (xanh ngoc dam + san ho) ---- */
+:root,
+:root[data-palette="bien"]{
+  --b-bg:#e8f1f0; --b-surface:#ffffff; --b-surface-2:#dbe8e6; --b-line:#cbdcd9;
+  --b-ink:#0a2528; --b-ink-2:#40605e; --b-ink-3:#557270;
+  --b-primary:#0b5c63; --b-on-primary:#ffffff;
+  --b-signal:#ff7b61; --b-on-signal:#2b0c06;
+  --b-link:#0a6a72;
+  --b-hero-bg:#0b4a50; --b-hero-fg:#effaf8; --b-hero-mute:#a8d2cf; --b-hero-line:#256c72;
+  --b-bar:#e8f1f0; --b-photo-bg:#c3d6d3;
+  --b-scrim:rgba(4,22,25,.62); --b-shade:rgba(4,22,25,.80);
+  --b-shadow:0 1px 2px rgba(10,37,40,.08),0 10px 28px rgba(10,37,40,.10);
+}
+:root[data-palette="bien"][data-theme="dark"]{
+  --b-bg:#061a1d; --b-surface:#0d2a2e; --b-surface-2:#153a3f; --b-line:#1f4b51;
+  --b-ink:#e8f6f4; --b-ink-2:#9cc2bf; --b-ink-3:#82aaa7;
+  --b-primary:#3fd0c0; --b-on-primary:#032321;
+  --b-signal:#ff8f78; --b-on-signal:#2b0c06;
+  --b-link:#5fd9ca;
+  --b-hero-bg:#0f5258; --b-hero-fg:#effaf8; --b-hero-mute:#a8d2cf; --b-hero-line:#2a7a80;
+  --b-bar:#061a1d; --b-photo-bg:#17363a;
+  --b-scrim:rgba(2,12,14,.66); --b-shade:rgba(2,12,14,.84);
+  --b-shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.45);
+}
+
+/* ---- Bang 2: Than chi cam dat (than chi trung tinh + cam dat) ---- */
+:root[data-palette="dat"]{
+  --b-bg:#e6e8ea; --b-surface:#f6f1ea; --b-surface-2:#ebe4da; --b-line:#bfc3c9;
+  --b-ink:#17191c; --b-ink-2:#4f555c; --b-ink-3:#5f656c;
+  --b-primary:#25282c; --b-on-primary:#f6f6f5;
+  --b-signal:#e8641a; --b-on-signal:#1f0d03;
+  --b-link:#ad4607;
+  --b-hero-bg:#25282c; --b-hero-fg:#f6f6f5; --b-hero-mute:#b2b7be; --b-hero-line:#40444a;
+  --b-bar:#e6e8ea; --b-photo-bg:#c9ccd1;
+  --b-scrim:rgba(14,15,17,.62); --b-shade:rgba(14,15,17,.80);
+  --b-shadow:0 1px 2px rgba(23,25,28,.08),0 10px 28px rgba(23,25,28,.10);
+}
+:root[data-palette="dat"][data-theme="dark"]{
+  --b-bg:#121315; --b-surface:#1b1d20; --b-surface-2:#26292d; --b-line:#33373c;
+  --b-ink:#f1f1f0; --b-ink-2:#aaafb6; --b-ink-3:#91969d;
+  --b-primary:#f1f1f0; --b-on-primary:#17191c;
+  --b-signal:#ff8a4c; --b-on-signal:#1f0d03;
+  --b-link:#ff9a60;
+  --b-hero-bg:#ff8a4c; --b-hero-fg:#1f0d03; --b-hero-mute:#5a2a0d; --b-hero-line:#d86a2e;
+  --b-bar:#121315; --b-photo-bg:#25282c;
+  --b-scrim:rgba(6,7,8,.66); --b-shade:rgba(6,7,8,.84);
+  --b-shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.45);
+}
+
+/* ---- Bang 3: Reu kem lanh (xanh la reu + kem lanh) ---- */
+:root[data-palette="reu"]{
+  --b-bg:#e6ece2; --b-surface:#fbfdf8; --b-surface-2:#d9e2d3; --b-line:#cad5c3;
+  --b-ink:#142018; --b-ink-2:#465a49; --b-ink-3:#566a59;
+  --b-primary:#3a5a2a; --b-on-primary:#f6fbee;
+  --b-signal:#cfe39c; --b-on-signal:#1c2a0e;
+  --b-link:#38672a;
+  --b-hero-bg:#2f4a22; --b-hero-fg:#f1f7e6; --b-hero-mute:#b4c9a0; --b-hero-line:#486b38;
+  --b-bar:#e6ece2; --b-photo-bg:#c9d4c2;
+  --b-scrim:rgba(10,20,12,.62); --b-shade:rgba(10,20,12,.80);
+  --b-shadow:0 1px 2px rgba(20,32,24,.08),0 10px 28px rgba(20,32,24,.10);
+}
+:root[data-palette="reu"][data-theme="dark"]{
+  --b-bg:#0e150f; --b-surface:#162017; --b-surface-2:#202d21; --b-line:#2d3d2f;
+  --b-ink:#eaf3e2; --b-ink-2:#a3b8a0; --b-ink-3:#88a285;
+  --b-primary:#b5db84; --b-on-primary:#14200b;
+  --b-signal:#d6e8ad; --b-on-signal:#1c2a0e;
+  --b-link:#a8d77a;
+  --b-hero-bg:#d6e8ad; --b-hero-fg:#1c2a0e; --b-hero-mute:#44581f; --b-hero-line:#b6cc84;
+  --b-bar:#0e150f; --b-photo-bg:#1e2b20;
+  --b-scrim:rgba(4,9,5,.66); --b-shade:rgba(4,9,5,.84);
+  --b-shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.45);
+}
+
+
+/* ---- Bang them: Chàm tím vàng nghệ ---- */
+:root[data-palette="cham"]{
+  --b-bg:#e4e3f0; --b-surface:#f3f1fb; --b-surface-2:#e1def2; --b-line:#cdc9e4;
+  --b-ink:#1a1830; --b-ink-2:#4a4770; --b-ink-3:#5a5780;
+  --b-primary:#3b3a8f; --b-on-primary:#f6f5ff;
+  --b-signal:#f2b53a; --b-on-signal:#2a1c00;
+  --b-link:#3b3a8f;
+  --b-hero-bg:#2d2c72; --b-hero-fg:#f4f3ff; --b-hero-mute:#bcb9e8; --b-hero-line:#47468f;
+  --b-bar:#e4e3f0; --b-photo-bg:#cfcce6;
+  --b-scrim:rgba(14,15,17,.62); --b-shade:rgba(14,15,17,.80);
+  --b-shadow:0 1px 2px rgba(28,26,60,.08),0 10px 28px rgba(28,26,60,.10);
+}
+:root[data-palette="cham"][data-theme="dark"]{
+  --b-bg:#12111f; --b-surface:#1b1a2e; --b-surface-2:#27253f; --b-line:#36345a;
+  --b-ink:#efeefb; --b-ink-2:#aeabd6; --b-ink-3:#9794c4;
+  --b-primary:#b4b1ff; --b-on-primary:#15133a;
+  --b-signal:#f2b53a; --b-on-signal:#2a1c00;
+  --b-link:#b4b1ff;
+  --b-hero-bg:#f2b53a; --b-hero-fg:#2a1c00; --b-hero-mute:#573c00; --b-hero-line:#d89b1f;
+  --b-bar:#12111f; --b-photo-bg:#25233d;
+  --b-scrim:rgba(6,7,8,.66); --b-shade:rgba(6,7,8,.84);
+  --b-shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.45);
+}
+
+/* ---- Bang them: Đất nung hồng đào ---- */
+:root[data-palette="nung"]{
+  --b-bg:#efe3dc; --b-surface:#fbf3ee; --b-surface-2:#f0ddd2; --b-line:#e2cbbd;
+  --b-ink:#2a1710; --b-ink-2:#6a4a3d; --b-ink-3:#75544a;
+  --b-primary:#a8452a; --b-on-primary:#fff6f1;
+  --b-signal:#f0a79d; --b-on-signal:#3a0f0a;
+  --b-link:#9a3b22;
+  --b-hero-bg:#7a2f1c; --b-hero-fg:#fff3ec; --b-hero-mute:#e8bfae; --b-hero-line:#96452f;
+  --b-bar:#efe3dc; --b-photo-bg:#e2cfc4;
+  --b-scrim:rgba(14,15,17,.62); --b-shade:rgba(14,15,17,.80);
+  --b-shadow:0 1px 2px rgba(42,23,16,.08),0 10px 28px rgba(42,23,16,.10);
+}
+:root[data-palette="nung"][data-theme="dark"]{
+  --b-bg:#1a100c; --b-surface:#261a15; --b-surface-2:#33231c; --b-line:#473229;
+  --b-ink:#f7ebe4; --b-ink-2:#cfae9f; --b-ink-3:#b79484;
+  --b-primary:#ff9a78; --b-on-primary:#2a0e05;
+  --b-signal:#f0a79d; --b-on-signal:#3a0f0a;
+  --b-link:#ffa98a;
+  --b-hero-bg:#f0a79d; --b-hero-fg:#3a0f0a; --b-hero-mute:#7a3228; --b-hero-line:#d98a7f;
+  --b-bar:#1a100c; --b-photo-bg:#2d1f19;
+  --b-scrim:rgba(6,7,8,.66); --b-shade:rgba(6,7,8,.84);
+  --b-shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.45);
+}
+
+/* ---- Bang them: Cacao vàng mật ---- */
+:root[data-palette="cacao"]{
+  --b-bg:#e8e2d6; --b-surface:#f7f2e8; --b-surface-2:#e6dcc8; --b-line:#d6caae;
+  --b-ink:#231a10; --b-ink-2:#5a4a35; --b-ink-3:#695843;
+  --b-primary:#5a3a1e; --b-on-primary:#fbf5ea;
+  --b-signal:#e0b030; --b-on-signal:#2a1d00;
+  --b-link:#7a4a14;
+  --b-hero-bg:#4a2f18; --b-hero-fg:#fbf3e2; --b-hero-mute:#d3bd9a; --b-hero-line:#65462a;
+  --b-bar:#e8e2d6; --b-photo-bg:#d6cdb9;
+  --b-scrim:rgba(14,15,17,.62); --b-shade:rgba(14,15,17,.80);
+  --b-shadow:0 1px 2px rgba(35,26,16,.08),0 10px 28px rgba(35,26,16,.10);
+}
+:root[data-palette="cacao"][data-theme="dark"]{
+  --b-bg:#14100a; --b-surface:#1f1910; --b-surface-2:#2b2318; --b-line:#3d3322;
+  --b-ink:#f4ecdc; --b-ink-2:#bfae91; --b-ink-3:#a69577;
+  --b-primary:#e6b979; --b-on-primary:#24160a;
+  --b-signal:#e0b030; --b-on-signal:#2a1d00;
+  --b-link:#e6b979;
+  --b-hero-bg:#e0b030; --b-hero-fg:#2a1d00; --b-hero-mute:#5d4300; --b-hero-line:#c19a20;
+  --b-bar:#14100a; --b-photo-bg:#271f14;
+  --b-scrim:rgba(6,7,8,.66); --b-shade:rgba(6,7,8,.84);
+  --b-shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.45);
+}
+
+/* ---- Bang them: Rượu vang xô thơm ---- */
+:root[data-palette="vang"]{
+  --b-bg:#ebe1e4; --b-surface:#f8f1f3; --b-surface-2:#ecdde2; --b-line:#dcc9d0;
+  --b-ink:#261419; --b-ink-2:#66434d; --b-ink-3:#744f59;
+  --b-primary:#7a1f3a; --b-on-primary:#fff3f6;
+  --b-signal:#a8c3a0; --b-on-signal:#14240f;
+  --b-link:#7a1f3a;
+  --b-hero-bg:#5c1730; --b-hero-fg:#fff1f5; --b-hero-mute:#e2b8c6; --b-hero-line:#7a2e48;
+  --b-bar:#ebe1e4; --b-photo-bg:#dccdd2;
+  --b-scrim:rgba(14,15,17,.62); --b-shade:rgba(14,15,17,.80);
+  --b-shadow:0 1px 2px rgba(38,20,25,.08),0 10px 28px rgba(38,20,25,.10);
+}
+:root[data-palette="vang"][data-theme="dark"]{
+  --b-bg:#170c10; --b-surface:#231419; --b-surface-2:#301d24; --b-line:#442a33;
+  --b-ink:#f8eaee; --b-ink-2:#cba7b3; --b-ink-3:#b38c99;
+  --b-primary:#f09ab4; --b-on-primary:#2d0a16;
+  --b-signal:#a8c3a0; --b-on-signal:#14240f;
+  --b-link:#f2a3bb;
+  --b-hero-bg:#a8c3a0; --b-hero-fg:#14240f; --b-hero-mute:#2f4a27; --b-hero-line:#8fae86;
+  --b-bar:#170c10; --b-photo-bg:#2a181e;
+  --b-scrim:rgba(6,7,8,.66); --b-shade:rgba(6,7,8,.84);
+  --b-shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.45);
+}
+
+
+/* ---- Bang sach: nen trang/den thuan + mot mau nhan dam ---- */
+:root[data-palette="sx"]{
+  --b-bg:#eef0f3; --b-surface:#ffffff; --b-surface-2:#e6e9ee; --b-line:#d9dde4;
+  --b-ink:#0d1117; --b-ink-2:#444c58; --b-ink-3:#555d69;
+  --b-primary:#1a62d6; --b-on-primary:#ffffff;
+  --b-signal:#1a62d6; --b-on-signal:#ffffff;
+  --b-link:#1a62d6;
+  --b-hero-bg:#1a62d6; --b-hero-fg:#ffffff; --b-hero-mute:#f0f5ff; --b-hero-line:#4a82e0;
+  --b-bar:#eef0f3; --b-photo-bg:#d9dde4;
+  --b-scrim:rgba(14,15,17,.62); --b-shade:rgba(14,15,17,.80);
+  --b-shadow:0 1px 2px rgba(13,17,23,.10),0 8px 24px rgba(13,17,23,.10);
+}
+:root[data-palette="sx"][data-theme="dark"]{
+  --b-bg:#000000; --b-surface:#16171a; --b-surface-2:#24262a; --b-line:#2e3035;
+  --b-ink:#f5f6f7; --b-ink-2:#a6abb3; --b-ink-3:#8f959e;
+  --b-primary:#4d9bff; --b-on-primary:#04162e;
+  --b-signal:#4d9bff; --b-on-signal:#04162e;
+  --b-link:#4d9bff;
+  --b-hero-bg:#4d9bff; --b-hero-fg:#04162e; --b-hero-mute:#0b2c5c; --b-hero-line:#3a85e0;
+  --b-bar:#000000; --b-photo-bg:#1e2024;
+  --b-scrim:rgba(6,7,8,.66); --b-shade:rgba(6,7,8,.84);
+  --b-shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.5);
+}
+.sw-sx{--sw-a:#1a62d6;--sw-b:#ffffff}
+
+:root[data-palette="sl"]{
+  --b-bg:#eef0f3; --b-surface:#ffffff; --b-surface-2:#e6e9ee; --b-line:#d9dde4;
+  --b-ink:#0d1117; --b-ink-2:#444c58; --b-ink-3:#555d69;
+  --b-primary:#0a7a4a; --b-on-primary:#ffffff;
+  --b-signal:#0a7a4a; --b-on-signal:#ffffff;
+  --b-link:#0a7a4a;
+  --b-hero-bg:#0a7a4a; --b-hero-fg:#ffffff; --b-hero-mute:#eefaf3; --b-hero-line:#2f9a6b;
+  --b-bar:#eef0f3; --b-photo-bg:#d9dde4;
+  --b-scrim:rgba(14,15,17,.62); --b-shade:rgba(14,15,17,.80);
+  --b-shadow:0 1px 2px rgba(13,17,23,.10),0 8px 24px rgba(13,17,23,.10);
+}
+:root[data-palette="sl"][data-theme="dark"]{
+  --b-bg:#000000; --b-surface:#16171a; --b-surface-2:#24262a; --b-line:#2e3035;
+  --b-ink:#f5f6f7; --b-ink-2:#a6abb3; --b-ink-3:#8f959e;
+  --b-primary:#3ddc97; --b-on-primary:#03231a;
+  --b-signal:#3ddc97; --b-on-signal:#03231a;
+  --b-link:#3ddc97;
+  --b-hero-bg:#3ddc97; --b-hero-fg:#03231a; --b-hero-mute:#0b4a30; --b-hero-line:#27b878;
+  --b-bar:#000000; --b-photo-bg:#1e2024;
+  --b-scrim:rgba(6,7,8,.66); --b-shade:rgba(6,7,8,.84);
+  --b-shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.5);
+}
+.sw-sl{--sw-a:#0a7a4a;--sw-b:#ffffff}
+
+:root[data-palette="sc"]{
+  --b-bg:#eef0f3; --b-surface:#ffffff; --b-surface-2:#e6e9ee; --b-line:#d9dde4;
+  --b-ink:#0d1117; --b-ink-2:#444c58; --b-ink-3:#555d69;
+  --b-primary:#b53a08; --b-on-primary:#ffffff;
+  --b-signal:#b53a08; --b-on-signal:#ffffff;
+  --b-link:#b53a08;
+  --b-hero-bg:#b53a08; --b-hero-fg:#ffffff; --b-hero-mute:#fff3ec; --b-hero-line:#d96a37;
+  --b-bar:#eef0f3; --b-photo-bg:#d9dde4;
+  --b-scrim:rgba(14,15,17,.62); --b-shade:rgba(14,15,17,.80);
+  --b-shadow:0 1px 2px rgba(13,17,23,.10),0 8px 24px rgba(13,17,23,.10);
+}
+:root[data-palette="sc"][data-theme="dark"]{
+  --b-bg:#000000; --b-surface:#16171a; --b-surface-2:#24262a; --b-line:#2e3035;
+  --b-ink:#f5f6f7; --b-ink-2:#a6abb3; --b-ink-3:#8f959e;
+  --b-primary:#ff8a4c; --b-on-primary:#2a0e05;
+  --b-signal:#ff8a4c; --b-on-signal:#2a0e05;
+  --b-link:#ff8a4c;
+  --b-hero-bg:#ff8a4c; --b-hero-fg:#2a0e05; --b-hero-mute:#6b2a0c; --b-hero-line:#e0703a;
+  --b-bar:#000000; --b-photo-bg:#1e2024;
+  --b-scrim:rgba(6,7,8,.66); --b-shade:rgba(6,7,8,.84);
+  --b-shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.5);
+}
+.sw-sc{--sw-a:#b53a08;--sw-b:#ffffff}
+
+:root[data-palette="sd"]{
+  --b-bg:#eef0f3; --b-surface:#ffffff; --b-surface-2:#e6e9ee; --b-line:#d9dde4;
+  --b-ink:#0d1117; --b-ink-2:#444c58; --b-ink-3:#555d69;
+  --b-primary:#111111; --b-on-primary:#ffffff;
+  --b-signal:#ffd60a; --b-on-signal:#1a1400;
+  --b-link:#111111;
+  --b-hero-bg:#111111; --b-hero-fg:#ffffff; --b-hero-mute:#c9c9c9; --b-hero-line:#3a3a3a;
+  --b-bar:#eef0f3; --b-photo-bg:#d9dde4;
+  --b-scrim:rgba(14,15,17,.62); --b-shade:rgba(14,15,17,.80);
+  --b-shadow:0 1px 2px rgba(13,17,23,.10),0 8px 24px rgba(13,17,23,.10);
+}
+:root[data-palette="sd"][data-theme="dark"]{
+  --b-bg:#000000; --b-surface:#16171a; --b-surface-2:#24262a; --b-line:#2e3035;
+  --b-ink:#f5f6f7; --b-ink-2:#a6abb3; --b-ink-3:#8f959e;
+  --b-primary:#ffd60a; --b-on-primary:#1a1400;
+  --b-signal:#ffd60a; --b-on-signal:#1a1400;
+  --b-link:#ffd60a;
+  --b-hero-bg:#ffd60a; --b-hero-fg:#1a1400; --b-hero-mute:#5c4a00; --b-hero-line:#d9b800;
+  --b-bar:#000000; --b-photo-bg:#1e2024;
+  --b-scrim:rgba(6,7,8,.66); --b-shade:rgba(6,7,8,.84);
+  --b-shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.5);
+}
+.sw-sd{--sw-a:#111111;--sw-b:#ffd60a}
+
+
+/* ---- Bang sach them ---- */
+:root[data-palette="st"]{
+  --b-bg:#eef0f3; --b-surface:#ffffff; --b-surface-2:#e6e9ee; --b-line:#d9dde4;
+  --b-ink:#0d1117; --b-ink-2:#444c58; --b-ink-3:#555d69;
+  --b-primary:#5b3bd6; --b-on-primary:#ffffff; --b-signal:#5b3bd6; --b-on-signal:#ffffff; --b-link:#5b3bd6;
+  --b-hero-bg:#5b3bd6; --b-hero-fg:#ffffff; --b-hero-mute:#efeaff; --b-hero-line:#8a70ee;
+  --b-bar:#eef0f3; --b-photo-bg:#d9dde4;
+  --b-scrim:rgba(14,15,17,.62); --b-shade:rgba(14,15,17,.80);
+  --b-shadow:0 1px 2px rgba(13,17,23,.10),0 8px 24px rgba(13,17,23,.10);
+}
+:root[data-palette="st"][data-theme="dark"]{
+  --b-bg:#000000; --b-surface:#16171a; --b-surface-2:#24262a; --b-line:#2e3035;
+  --b-ink:#f5f6f7; --b-ink-2:#a6abb3; --b-ink-3:#8f959e;
+  --b-primary:#a48bff; --b-on-primary:#160a40; --b-signal:#a48bff; --b-on-signal:#160a40; --b-link:#a48bff;
+  --b-hero-bg:#a48bff; --b-hero-fg:#160a40; --b-hero-mute:#2c1a66; --b-hero-line:#7f63e6;
+  --b-bar:#000000; --b-photo-bg:#1e2024;
+  --b-scrim:rgba(6,7,8,.66); --b-shade:rgba(6,7,8,.84);
+  --b-shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.5);
+}
+.sw-st{--sw-a:#5b3bd6;--sw-b:#a48bff}
+
+:root[data-palette="sh"]{
+  --b-bg:#eef0f3; --b-surface:#ffffff; --b-surface-2:#e6e9ee; --b-line:#d9dde4;
+  --b-ink:#0d1117; --b-ink-2:#444c58; --b-ink-3:#555d69;
+  --b-primary:#c01f64; --b-on-primary:#ffffff; --b-signal:#c01f64; --b-on-signal:#ffffff; --b-link:#c01f64;
+  --b-hero-bg:#c01f64; --b-hero-fg:#ffffff; --b-hero-mute:#ffe9f2; --b-hero-line:#dd5a92;
+  --b-bar:#eef0f3; --b-photo-bg:#d9dde4;
+  --b-scrim:rgba(14,15,17,.62); --b-shade:rgba(14,15,17,.80);
+  --b-shadow:0 1px 2px rgba(13,17,23,.10),0 8px 24px rgba(13,17,23,.10);
+}
+:root[data-palette="sh"][data-theme="dark"]{
+  --b-bg:#000000; --b-surface:#16171a; --b-surface-2:#24262a; --b-line:#2e3035;
+  --b-ink:#f5f6f7; --b-ink-2:#a6abb3; --b-ink-3:#8f959e;
+  --b-primary:#ff6fa8; --b-on-primary:#2a0614; --b-signal:#ff6fa8; --b-on-signal:#2a0614; --b-link:#ff6fa8;
+  --b-hero-bg:#ff6fa8; --b-hero-fg:#2a0614; --b-hero-mute:#6b0f35; --b-hero-line:#e0568f;
+  --b-bar:#000000; --b-photo-bg:#1e2024;
+  --b-scrim:rgba(6,7,8,.66); --b-shade:rgba(6,7,8,.84);
+  --b-shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.5);
+}
+.sw-sh{--sw-a:#c01f64;--sw-b:#ff6fa8}
+
+:root[data-palette="sg"]{
+  --b-bg:#eef0f3; --b-surface:#ffffff; --b-surface-2:#e6e9ee; --b-line:#d9dde4;
+  --b-ink:#0d1117; --b-ink-2:#444c58; --b-ink-3:#555d69;
+  --b-primary:#0a6f6f; --b-on-primary:#ffffff; --b-signal:#0a6f6f; --b-on-signal:#ffffff; --b-link:#0a6f6f;
+  --b-hero-bg:#0a6f6f; --b-hero-fg:#ffffff; --b-hero-mute:#e2f6f6; --b-hero-line:#3a9a9a;
+  --b-bar:#eef0f3; --b-photo-bg:#d9dde4;
+  --b-scrim:rgba(14,15,17,.62); --b-shade:rgba(14,15,17,.80);
+  --b-shadow:0 1px 2px rgba(13,17,23,.10),0 8px 24px rgba(13,17,23,.10);
+}
+:root[data-palette="sg"][data-theme="dark"]{
+  --b-bg:#000000; --b-surface:#16171a; --b-surface-2:#24262a; --b-line:#2e3035;
+  --b-ink:#f5f6f7; --b-ink-2:#a6abb3; --b-ink-3:#8f959e;
+  --b-primary:#2dd4c8; --b-on-primary:#02221f; --b-signal:#2dd4c8; --b-on-signal:#02221f; --b-link:#2dd4c8;
+  --b-hero-bg:#2dd4c8; --b-hero-fg:#02221f; --b-hero-mute:#06403b; --b-hero-line:#20aaa0;
+  --b-bar:#000000; --b-photo-bg:#1e2024;
+  --b-scrim:rgba(6,7,8,.66); --b-shade:rgba(6,7,8,.84);
+  --b-shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.5);
+}
+.sw-sg{--sw-a:#0a6f6f;--sw-b:#2dd4c8}
+
+:root[data-palette="sn"]{
+  --b-bg:#eef0f3; --b-surface:#ffffff; --b-surface-2:#e6e9ee; --b-line:#d9dde4;
+  --b-ink:#0d1117; --b-ink-2:#444c58; --b-ink-3:#555d69;
+  --b-primary:#0b1f4d; --b-on-primary:#ffffff; --b-signal:#b8f03c; --b-on-signal:#14200a; --b-link:#0b1f4d;
+  --b-hero-bg:#0b1f4d; --b-hero-fg:#ffffff; --b-hero-mute:#c3cdea; --b-hero-line:#2b3f78;
+  --b-bar:#eef0f3; --b-photo-bg:#d9dde4;
+  --b-scrim:rgba(14,15,17,.62); --b-shade:rgba(14,15,17,.80);
+  --b-shadow:0 1px 2px rgba(13,17,23,.10),0 8px 24px rgba(13,17,23,.10);
+}
+:root[data-palette="sn"][data-theme="dark"]{
+  --b-bg:#000000; --b-surface:#16171a; --b-surface-2:#24262a; --b-line:#2e3035;
+  --b-ink:#f5f6f7; --b-ink-2:#a6abb3; --b-ink-3:#8f959e;
+  --b-primary:#b8f03c; --b-on-primary:#14200a; --b-signal:#b8f03c; --b-on-signal:#14200a; --b-link:#b8f03c;
+  --b-hero-bg:#b8f03c; --b-hero-fg:#14200a; --b-hero-mute:#3d5a0a; --b-hero-line:#97c82a;
+  --b-bar:#000000; --b-photo-bg:#1e2024;
+  --b-scrim:rgba(6,7,8,.66); --b-shade:rgba(6,7,8,.84);
+  --b-shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.5);
+}
+.sw-sn{--sw-a:#0b1f4d;--sw-b:#b8f03c}
+
+/* ---- do nhat dan xuat (khong ma hex) ---- */
+:root{
+  --acc-blue-soft:color-mix(in srgb,var(--acc-blue) 16%,var(--b-surface)); --acc-orange-soft:color-mix(in srgb,var(--acc-orange) 16%,var(--b-surface));
+  --acc-purple-soft:color-mix(in srgb,var(--acc-purple) 16%,var(--b-surface)); --acc-red-soft:color-mix(in srgb,var(--acc-red) 16%,var(--b-surface));
+  --acc-green-soft:color-mix(in srgb,var(--acc-green) 16%,var(--b-surface)); --acc-teal-soft:color-mix(in srgb,var(--acc-teal) 16%,var(--b-surface));
+  --st-open-soft:color-mix(in srgb,var(--b-open) 14%,var(--b-surface)); --st-soon-soft:color-mix(in srgb,var(--b-soon) 14%,var(--b-surface));
+  --st-rented-soft:color-mix(in srgb,var(--b-rented) 14%,var(--b-surface)); --st-urgent-soft:color-mix(in srgb,var(--b-urgent) 14%,var(--b-surface));
+}
+
+/* mau mau mau cua nut chon bang (hien dung dung bang du dang o bang nao) */
+.sw-bien{--sw-a:#0b5c63;--sw-b:#ff7b61}
+.sw-dat{--sw-a:#25282c;--sw-b:#e8641a}
+.sw-reu{--sw-a:#3a5a2a;--sw-b:#cfe39c}
+.sw-cham{--sw-a:#3b3a8f;--sw-b:#f2b53a}
+.sw-nung{--sw-a:#a8452a;--sw-b:#f0a79d}
+.sw-cacao{--sw-a:#5a3a1e;--sw-b:#e0b030}
+.sw-vang{--sw-a:#7a1f3a;--sw-b:#a8c3a0}

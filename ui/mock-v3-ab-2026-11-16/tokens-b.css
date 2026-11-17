@@ -1,0 +1,29 @@
+/* HUONG B tokens ("Anh la chu"). File duy nhat cua mau B duoc chua ma hex.
+   Bang mau thu nghiem, khong phai BotFather: muc xanh-den dam + vang chanh tin hieu.
+   Ap dung trong .pb; sang/toi theo html[data-theme]. */
+.pb{
+  --b-bg:#eceff0; --b-surface:#ffffff; --b-surface-2:#e3e8e9; --b-line:#d6dcde;
+  --b-ink:#0d1a1f; --b-ink-2:#51636a; --b-ink-3:#7a8a90;
+  --b-signal:#c9f13e; --b-on-signal:#0d1a1f;
+  --b-primary:#0d1a1f; --b-on-primary:#f3f8f6;
+  --b-link:#0a7a85;
+  --b-hero-bg:#0d1a1f; --b-hero-fg:#f3f8f6; --b-hero-mute:#9db0b6; --b-hero-line:#243a42;
+  --b-open:#12874a; --b-soon:#b86e00; --b-rented:#6b7a80; --b-urgent:#d4402c;
+  --b-scrim:rgba(8,16,20,.62); --b-on-scrim:#ffffff; --b-shade:rgba(8,16,20,.78);
+  --b-bar:#eceff0;
+  --b-shadow:0 1px 2px rgba(13,26,31,.08),0 10px 28px rgba(13,26,31,.10);
+  --b-photo-bg:#cfd7da;
+}
+:root[data-theme="dark"] .pb{
+  --b-bg:#0a1114; --b-surface:#121c20; --b-surface-2:#1a272c; --b-line:#22323a;
+  --b-ink:#edf4f2; --b-ink-2:#9db0b6; --b-ink-3:#6f838a;
+  --b-signal:#d2f84a; --b-on-signal:#0d1a1f;
+  --b-primary:#d2f84a; --b-on-primary:#0d1a1f;
+  --b-link:#58d0dc;
+  --b-hero-bg:#d2f84a; --b-hero-fg:#0d1a1f; --b-hero-mute:#3c5200; --b-hero-line:#aed02a;
+  --b-open:#4fd88d; --b-soon:#ffb347; --b-rented:#8a9ba1; --b-urgent:#ff7a66;
+  --b-scrim:rgba(4,9,11,.66); --b-on-scrim:#ffffff; --b-shade:rgba(4,9,11,.82);
+  --b-bar:#0a1114;
+  --b-shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.45);
+  --b-photo-bg:#1d2b31;
+}
