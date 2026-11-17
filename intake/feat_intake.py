@@ -471,6 +471,26 @@ def _kept_markup(row, merge_photo_id=None):
     return InlineKeyboardMarkup(rows)
 
 
+async def _deliver_kept_notice(uid, buf, ctx, row, text, *, reply_to_message_id=None,
+                               merge_photo_id=None):
+    """V4: the kept-post notice EDITS the "Em nhận bài..." receipt; a new message only if the edit fails.
+    Every place that tells a broker "em đã giữ bài" goes through here (staging 17/11: the
+    _flush_after_inner path sent a second message)."""
+    kwargs = {"reply_markup": _kept_markup(row, merge_photo_id)}
+    receipt_message_id = buf.get("receipt_message_id")
+    if receipt_message_id:
+        try:
+            await ctx.bot.edit_message_text(
+                text, chat_id=buf.get("chat_id") or uid,
+                message_id=receipt_message_id, **kwargs)
+            return
+        except Exception:
+            log.warning("kept-post receipt edit failed", exc_info=True)
+    if reply_to_message_id:
+        kwargs.update(_quote_kwargs(reply_to_message_id, ctx.bot.send_message))
+    await ctx.bot.send_message(buf.get("chat_id") or uid, text, **kwargs)
+
+
 async def _keep_and_tell(uid, buf, ctx, *, reply_to_message_id=None,
                          merge_photo_id=None):
     # Quote the broker's own post (owner popup 06/11): with two posts in a row
@@ -486,21 +506,9 @@ async def _keep_and_tell(uid, buf, ctx, *, reply_to_message_id=None,
             uid, buf, reply_to_message_id=reply_to_message_id)
         text = _kept_notice(row, dropped=dropped, broker_id=uid) if row else ""
     if row:
-        kwargs = {"reply_markup": _kept_markup(row, merge_photo_id)}
-        receipt_message_id = buf.get("receipt_message_id")
-        if receipt_message_id:
-            try:
-                await ctx.bot.edit_message_text(
-                    text, chat_id=buf.get("chat_id") or uid,
-                    message_id=receipt_message_id, **kwargs)
-            except Exception:
-                log.warning("kept-post receipt edit failed", exc_info=True)
-                receipt_message_id = None
-        if not receipt_message_id:
-            if reply_to_message_id:
-                kwargs.update(_quote_kwargs(
-                    reply_to_message_id, ctx.bot.send_message))
-            await ctx.bot.send_message(buf.get("chat_id") or uid, text, **kwargs)
+        await _deliver_kept_notice(uid, buf, ctx, row, text,
+                                   reply_to_message_id=reply_to_message_id,
+                                   merge_photo_id=merge_photo_id)
     return row
 
 
@@ -1872,10 +1880,9 @@ async def _flush_after_inner(uid, ctx, expected_buf=None):
             buf["paste_draft_id"] = row["id"]
             buf["paste_draft_dropped"] = dropped
         if row:
-            quote = _quote_kwargs(reply_to_message_id, ctx.bot.send_message)
-            await ctx.bot.send_message(
-                buf["chat_id"], _kept_notice(row, dropped=dropped, broker_id=uid),
-                reply_markup=_kept_markup(row), **quote)
+            await _deliver_kept_notice(
+                uid, buf, ctx, row, _kept_notice(row, dropped=dropped, broker_id=uid),
+                reply_to_message_id=reply_to_message_id)
             return
         if uid not in _buffers:
             _buffers[uid] = buf
@@ -2307,11 +2314,10 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
         row = (db.get_paste_draft(buf.get("paste_draft_id"), broker_id=uid)
                if buf.get("paste_draft_id") else None)
         if row:
-            await ctx.bot.send_message(
-                chat_id, _kept_notice(row, dropped=buf.get("paste_draft_dropped", False), broker_id=uid),
-                reply_markup=_kept_markup(row),
-                **({"reply_to_message_id": reply_to_message_id}
-                   if reply_to_message_id else {}))
+            await _deliver_kept_notice(
+                uid, buf, ctx, row,
+                _kept_notice(row, dropped=buf.get("paste_draft_dropped", False), broker_id=uid),
+                reply_to_message_id=reply_to_message_id)
         else:
             await _keep_and_tell(uid, buf, ctx,
                                  reply_to_message_id=reply_to_message_id,

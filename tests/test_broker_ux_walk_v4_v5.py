@@ -89,3 +89,26 @@ def test_v5_a_different_post_is_still_kept_as_a_new_draft(tmp_path, monkeypatch)
     _paste_once(uid, "Cho thuê căn 2PN An Hải Bắc giá 18tr, 60m2, liên hệ 0905123457", ctx, outbox)
     assert len(db.list_paste_drafts(uid)) == 2
     assert not ctx.bot.edits[-1][0].startswith("Bài này em đang giữ rồi")
+
+
+def test_v4_real_flush_path_edits_the_receipt_instead_of_sending_a_second_message(tmp_path, monkeypatch):
+    """Staging 17/11: text-only paste goes through _flush_after_inner (not _process_buffer); it sent a 2nd message."""
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "v4real.sqlite"))
+    db.init_db()
+    uid = 884004
+    db.get_or_create_broker(uid, "v4real", "Anh V4r")
+    db.update_broker(uid, pronoun="anh")
+    outbox = []
+    ctx = MockContext(outbox)
+    msg = MockMessage(outbox, MockChat(uid), MockUser(uid), text=POST)
+
+    async def go():
+        await bot.on_text(MockUpdate(message=msg), ctx)
+        _buffers[uid]["deadline"] = 0
+        await feat_intake._flush_after_inner(uid, ctx)
+
+    asyncio.run(go())
+    sent = [o for o in outbox if o.get("kind") != "reply"]
+    assert [o["text"] for o in outbox if o.get("kind") == "reply"] == ["Em nhận bài của anh rồi 📥 Em đang đọc..."]
+    assert not sent, f"không được gửi tin thứ hai: {sent}"
+    assert len(ctx.bot.edits) == 1 and ctx.bot.edits[0][0].startswith("Em đã giữ bài của anh rồi")
