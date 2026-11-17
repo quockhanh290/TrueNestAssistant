@@ -272,13 +272,13 @@ def E6(sim):
     check(sched.get("ok"), "E6 dựng lịch xem", repr(sched))
     sim.bot.tap(uid, f"detail:{lid}:0:s:a")
     n = len(sim.bot.outbox)
-    sim.bot.tap_label(uid, "🗑 Xoá tin")
-    boxes = [b for b in button_labels(sim, n) if b == "✅ Xoá luôn"]
+    sim.bot.tap_label(uid, "🗑 Xóa tin")
+    boxes = [b for b in button_labels(sim, n) if b == "✅ Xóa luôn"]
     check(len(boxes) == 1, "E6 đúng một hộp hỏi", repr(button_labels(sim, n)))
     check(db.get_listing(lid)["status"] == "submitted", "E6 chưa xoá khi mới hỏi", db.get_listing(lid)["status"])
     sim.bot.tap_label(uid, "❌ Giữ lại", start=n)
     check(db.get_listing(lid)["status"] == "submitted", "E6 giữ lại", db.get_listing(lid)["status"])
-    sim.bot.tap_label(uid, "🗑 Xoá tin"); sim.bot.tap_label(uid, "✅ Xoá luôn")
+    sim.bot.tap_label(uid, "🗑 Xóa tin"); sim.bot.tap_label(uid, "✅ Xóa luôn")
     check(db.get_listing(lid)["status"] == "deleted", "E6 xoá hẳn", db.get_listing(lid)["status"])
     status, body = api(sim, "PUT", f"/api/listing/{lid2}/status", {"status": "deleted"})
     check(status == 200, "E6 app PUT xoá", f"HTTP {status}: {body}")
