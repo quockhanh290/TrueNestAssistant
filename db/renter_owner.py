@@ -51,9 +51,14 @@ def unlimited_renter_owner(request_row, path=None):
     return bool(row and is_unlimited(row["renter_telegram_id"]))
 
 
-def request_cap(request_row, path=None):
+def request_cap(request_row, path=None, x2=None):
     """Responder cap: five per renter round, legacy three otherwise."""
     if not is_virtual_owner((request_row or {}).get("broker_id")):
+        from . import xbroker
+        if x2 is None:     # pass x2 when a write transaction is open (no second connection)
+            x2 = xbroker.is_xbroker_request((request_row or {}).get("id"), path=path)
+        if x2:
+            return UNLIMITED_RESPONDER_CAP    # XBROKER2: caps are on listings, not brokers
         from .match import MAX_RESPONDERS
         return MAX_RESPONDERS
     if unlimited_renter_owner(request_row, path=path):
