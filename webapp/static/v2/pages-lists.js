@@ -652,26 +652,56 @@
     return { buttons: function () { return {}; } };
   });
 
-  /* ---------- Liên kết broker ---------- */
-  App.route('/xbroker', 'Liên kết broker', function (ctx) {
-    ctx.el.innerHTML = UI.tnPage('Liên kết broker', '<div data-list></div>');
+  /* ---------- Yêu cầu đang tìm (XBROKER2 R2B) ---------- */
+  /* trial = { allowed, remaining (-1 = không giới hạn), required_tier } của máy chủ */
+  function xbTrial(data) {
+    var tr = data.trial || {}, needName = tr.required_tier === 'premium' ? 'Premium' : 'cao hơn';
+    if (tr.allowed === false) return '<div class="tn-card" style="margin-top:10px" role="alert">' + UI.noteHtml('lock', 'Đã hết lượt thử trả lời yêu cầu. Cần gói ' + esc(needName) + ' để trả lời tiếp. <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>') + '</div>';
+    if (tr.allowed === true && Number(tr.remaining) >= 0) return '<div class="tn-card" style="margin-top:10px">' + UI.note('clock', 'Còn ' + Number(tr.remaining) + ' lượt thử trả lời yêu cầu.') + '</div>';
+    return '';
+  }
+  function xbRow(r) {
+    var bits = [], urg = r.urgency === 'urgent', mine = n0(r.my_count), fit = n0(r.match_count);
+    var bed = r.bedrooms !== null && r.bedrooms !== undefined && r.bedrooms !== '' ? Number(r.bedrooms) : null;
+    if (bed !== null) bits.push(bed === 0 ? 'Studio' : bed + 'PN');
+    if (r.district) bits.push(r.district);
+    var title = bits.join(' · ') || clean(r.summary) || 'Yêu cầu', to = '/xbroker/' + encodeURIComponent(r.id);
+    var price = r.budget_max ? 'đến ' + UI.fmtPrice(r.budget_max) : '';
+    var days = n0(r.days_left);
+    var l2 = (urg ? '<span class="tn-lack">' + UI.ICON.alert(14) + 'Gấp</span>' : '<span>Từ môi giới khác</span>') + '<span>còn ' + days + ' ngày</span>';
+    var l3 = '<span>' + (mine ? '<span class="tn-sent">' + UI.ICON.check(14) + 'Bạn đã gửi ' + mine + ' căn</span>' : fit + ' căn của bạn hợp') + '</span><span>' + n0(r.proposed_total) + '/' + n0(r.cap || 15) + ' căn đã đề xuất</span>';
+    return '<a class="tn-cr" style="--sep:76px" href="/v2' + to + '" data-go="' + to + '">' + UI.avatar(bed === null ? 'Y' : (bed === 0 ? 'S' : String(bed)), 44) +
+      '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(title) + '</span>' + (price ? '<span class="tn-pr">' + esc(price) + '</span>' : '') + '</span>' +
+      '<span class="tn-ln tn-ln2">' + l2 + '</span><span class="tn-ln tn-ln3">' + l3 + '</span></span></a>';
+  }
+  function xbX2(list) {
+    var fit = list.filter(function (r) { return !n0(r.my_count); }), sent = list.filter(function (r) { return n0(r.my_count); });
+    var h = '';
+    if (fit.length) h += UI.sec('Hợp với kho của bạn · ' + fit.length) + '<div class="tn-grp">' + fit.map(xbRow).join('') + '</div>';
+    if (sent.length) h += UI.sec('Đã đề xuất · ' + sent.length) + '<div class="tn-grp">' + sent.map(xbRow).join('') + '</div>';
+    return h + '<div class="tn-fnote">Xếp theo thời gian đăng. Tên và số điện thoại khách không hiện.</div>';
+  }
+
+  App.route('/xbroker', 'Yêu cầu đang tìm', function (ctx) {
+    ctx.el.innerHTML = UI.tnPage('Yêu cầu đang tìm', '<div data-list></div>');
     var list = ctx.el.querySelector('[data-list]'), holding = false, holdError = '', loader;
     loader = UI.load(list, function () { return API.xbroker(); }, function (data) {
-      var rs = data.requests || [];
-      if (!rs.length) return '';
+      var all = data.requests || [];
+      if (!all.length) return '';
+      /* XBROKER2 R2B: yêu cầu x2 vẽ kiểu dòng chat, nhóm "Hợp với kho" / "Đã đề xuất"; yêu cầu cũ (nhóm Telegram) giữ nguyên bên dưới. */
+      var x2 = all.filter(function (r) { return r.x2; }), rs = all.filter(function (r) { return !r.x2; });
+      var xh = x2.length ? xbX2(x2) : '';
+      if (!rs.length) return xh + xbTrial(data);
       var urgent = rs.filter(function (r) { return r.urgency === 'urgent'; }).length;
       var open = rs.filter(function (r) { return n0(r.response_count) < n0(r.max_responders); }).length;
       var h = '<div class="tn-tiles" style="margin-top:12px">' +
         UI.statTile({ icon: 'link', acc: 'blue', label: 'Yêu cầu', value: rs.length, hint: 'từ broker khác' }) +
         UI.statTile({ icon: 'alert', acc: 'red', label: 'Gấp', value: urgent, hint: urgent ? 'cần trả lời sớm' : 'không có yêu cầu gấp' }) +
         UI.statTile({ icon: 'users', acc: 'green', label: 'Còn chỗ', value: open, hint: 'chưa đủ người trả lời' }) + '</div>';
-      /* trial = { allowed, remaining (-1 = không giới hạn), required_tier } của máy chủ */
-      var tr = data.trial || {}, needName = tr.required_tier === 'premium' ? 'Premium' : 'cao hơn';
-      if (tr.allowed === false) h += '<div class="tn-card" style="margin-top:10px" role="alert">' + UI.noteHtml('lock', 'Đã hết lượt thử trả lời yêu cầu. Cần gói ' + esc(needName) + ' để trả lời tiếp. <a href="/v2/profile/upgrade" data-go="/profile/upgrade" style="color:var(--c-accent)">Xem các gói ›</a>') + '</div>';
-      else if (tr.allowed === true && Number(tr.remaining) >= 0) h += '<div class="tn-card" style="margin-top:10px">' + UI.note('clock', 'Còn ' + Number(tr.remaining) + ' lượt thử trả lời yêu cầu.') + '</div>';
+      h += xbTrial(data);
       h += UI.countLine('<b>' + rs.length + ' yêu cầu</b>');
       if (holdError) h += '<div class="tn-banner tn-banner--warn" role="alert" style="margin:10px 0">' + UI.ICON.alert(20) + '<div class="tn-banner__t"><b>Chưa giữ được chỗ</b>' + esc(holdError) + '</div></div>';
-      return h + UI.rows(rs.map(function (r) {
+      return xh + h + UI.rows(rs.map(function (r) {
         var urg = r.urgency === 'urgent', bits = [];
         if (r.bedrooms !== null && r.bedrooms !== undefined && r.bedrooms !== '') bits.push(Number(r.bedrooms) === 0 ? 'Studio' : r.bedrooms + 'PN');
         if (r.budget_max) bits.push('đến ' + UI.fmtPrice(r.budget_max));
@@ -735,7 +765,7 @@
     link.onRetry(refLoad.reload);
     q('prefs').innerHTML = UI.rows([
       UI.row({ to: '/profile/edit', icon: 'pencil', label: 'Sửa hồ sơ', sub: 'Tên, số điện thoại, Zalo, Facebook, cách xưng hô' }),
-      UI.row({ to: '/xbroker', icon: 'link', label: 'Liên kết broker' }),
+      UI.row({ to: '/xbroker', icon: 'link', label: 'Yêu cầu đang tìm' }),
       UI.row({ to: '/tools', icon: 'wrench', label: 'Công cụ' }),
       UI.row({ to: '/help', icon: 'help', label: 'Hướng dẫn' })
     ]);

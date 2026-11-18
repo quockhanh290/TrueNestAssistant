@@ -655,11 +655,13 @@
   App.route('/xbroker/:id', 'TrueNest', function (ctx) {
     var id = ctx.params.id, releasing = false, sending = false, handle = null;
     var sel = {}, sent = {}, items = [], maxN = 5, blocked = '', key = API.newKey(), lastErr = '', refusal = null;
+    /* XBROKER2 R2B: yêu cầu liên MG hỏi "Căn còn trống?" từng căn trước MỖI lần gửi (máy chủ bắt buộc: db.xbroker.confirm_available_before_send). */
+    var isX2 = false, confirming = false, avail = {};
     ctx.el.innerHTML = UI.tnPage('Đề xuất căn', '<div data-body style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-body]');
     /* Tiêu đề khung từ chối theo loại (kind) máy chủ trả; nội dung là câu error_vi của máy chủ. */
     var REFUSAL_TITLE = { closed: 'Yêu cầu đã đóng', expired: 'Yêu cầu đã đóng', full: 'Đã đủ môi giới', priority_window: 'Đang trong lượt ưu tiên', priority_listing: 'Tin chưa đủ điểm ưu tiên', debt: 'Còn nợ phí sàn', banned: 'Tạm khoá đề xuất', propose_cooldown: 'Tạm khoá đề xuất',
-      no_slot: 'Chưa giữ chỗ', slot_expired: 'Hết giờ giữ chỗ', stale: 'Có căn quá cũ', no_eligible: 'Không có căn hợp lệ' };
+      availability_required: 'Cần xác nhận còn trống', all_rented: 'Các căn đã thuê', broker_cap: 'Đủ 3 căn của bạn', request_full: 'Yêu cầu đã đủ căn', no_slot: 'Chưa giữ chỗ', slot_expired: 'Hết giờ giữ chỗ', stale: 'Có căn quá cũ', no_eligible: 'Không có căn hợp lệ' };
     function refusalHtml() {
       if (!refusal) return '';
       return '<div class="tn-banner tn-banner--warn" role="alert" style="margin-top:10px">' + I.alert(20) + '<div class="tn-banner__t"><b>' + esc(REFUSAL_TITLE[refusal.kind] || 'Chưa gửi được') + '</b>' + esc(refusal.text) + '</div></div>';
@@ -671,7 +673,28 @@
       if (p.length !== Object.keys(sent).length) return true;
       return p.some(function (k) { return !sent[k]; });
     }
+    function confirmHtml() {
+      var chosen = items.filter(function (l) { return sel[l.id]; });
+      return '<div class="tn-card tn-av" data-confirm role="group" aria-label="Xác nhận căn còn trống"><b>Căn còn trống không ạ?</b>' +
+        '<div class="tn-hint">Xác nhận từng căn trước khi gửi. Căn chọn Đã thuê sẽ chuyển sang Đã thuê và không gửi.</div>' +
+        chosen.map(function (l) {
+          var price = UI.fmtPrice(l.price_vnd), name = l.title_plain || titleOf(l);
+          return '<div class="tn-av__row"><div class="tn-av__t"><span class="tn-av__n">' + esc(name) + '</span>' + (price ? '<span class="tn-hint">' + esc(price) + '/tháng</span>' : '') + '</div>' +
+            '<div class="tn-av__b"><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-av="' + esc(l.id) + '" data-ans="available" aria-pressed="' + (avail[l.id] === 'available' ? 'true' : 'false') + '">Còn trống</button>' +
+            '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-av="' + esc(l.id) + '" data-ans="rented" aria-pressed="' + (avail[l.id] === 'rented' ? 'true' : 'false') + '">Đã thuê</button></div></div>';
+        }).join('') + '<button type="button" class="tn-btn tn-btn--soft" data-av-back>Quay lại chọn căn</button></div>';
+    }
+    function paintConfirm() {
+      var box = body.querySelector('[data-confirm-box]');
+      if (box) box.innerHTML = confirming ? confirmHtml() : '';
+      App.refreshChrome();
+    }
+    function allAnswered() {
+      var p = picked();
+      return p.length > 0 && p.every(function (k) { return avail[k] === 'available' || avail[k] === 'rented'; });
+    }
     function paintSel() {
+      if (confirming) { confirming = false; avail = {}; paintConfirm(); }
       Array.prototype.forEach.call(body.querySelectorAll('[data-pick]'), function (b) {
         b.setAttribute('aria-pressed', sel[b.getAttribute('data-pick')] ? 'true' : 'false');
       });
@@ -682,16 +705,21 @@
     function submit() {
       var ids = picked();
       if (sending || !ids.length || blocked) return;
+      if (isX2 && !confirming) { confirming = true; avail = {}; PF.haptic.tap(); paintConfirm(); return; }
+      if (isX2 && !allAnswered()) return;
       sending = true; lastErr = '';
       App.refreshChrome();
-      API.submitPropose(id, ids, key).then(function (r) {
-        sending = false; refusal = null;
+      var ans = {}; if (isX2) ids.forEach(function (k) { ans[k] = avail[k]; });
+      API.submitPropose(id, ids, key, isX2 ? ans : null).then(function (r) {
+        sending = false; refusal = null; confirming = false; avail = {};
         key = API.newKey();
         PF.haptic.success();
-        UI.toast('Đã gửi ' + (r && r.submitted_count != null ? r.submitted_count : ids.length) + ' căn đề xuất');
+        var rn = r && r.rented_ids ? r.rented_ids.length : 0;
+        UI.toast('Đã gửi ' + (r && r.submitted_count != null ? r.submitted_count : ids.length) + ' căn đề xuất' + (rn ? '; ' + rn + ' căn đã chuyển Đã thuê' : ''));
         handle.reload();
       }, function (e) {
         sending = false;
+        if (isX2 && e.data && e.data.kind === 'all_rented') { confirming = false; avail = {}; }
         PF.haptic.error();
         var d = e.data || {};
         lastErr = UI.errorText(e);
@@ -709,6 +737,7 @@
       var rq = d.request || {}, rr = rq.requirements || {}, now = Date.now() / 1000;
       var urg = rq.urgency === 'urgent', pills = '';
       maxN = Number(d.max_listings) || 5;
+      isX2 = !!d.x2; confirming = false; avail = {};
       items = (d.listings || []).slice(0, 30);
       sent = {}; sel = {};
       (d.already_submitted || []).forEach(function (x) { sent[x] = true; });
@@ -723,15 +752,17 @@
       if (d.slot_expired) pills += UI.pill('Hết giờ giữ chỗ', 'urgent', 'clock');
       else if (minsLeft !== null) pills += UI.pill('Còn ' + minsLeft + ' phút giữ chỗ', minsLeft <= 10 ? 'urgent' : 'soon', 'clock');
       if (d.has_slot && !d.slot_expired) pills += UI.pill('Đang giữ chỗ', 'open', 'check');
-      else if (!d.has_slot && !d.hold_on_submit && rq.open !== false) pills += UI.pill('Chưa giữ chỗ', 'rented');
+      else if (!d.has_slot && !d.hold_on_submit && !d.x2 && rq.open !== false) pills += UI.pill('Chưa giữ chỗ', 'rented');
+      if (d.x2 && d.x2_info && rq.open !== false) pills += UI.pill('Còn ' + Number(d.x2_info.days_left) + ' ngày', Number(d.x2_info.days_left) <= 1 ? 'soon' : 'open', 'clock');
       if (cd > now) pills += UI.pill('Tạm khoá đến ' + UI.fmtDate(cd), 'urgent', 'lock');
       var tags = needTags(rr), nSent = Object.keys(sent).length, ls = d.listings || [];
       ctx.setTitle('TrueNest');
       var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.tile('link', urg ? 'red' : 'blue', 44, 24) + '<div class="tn-id__t">' +
         '<div class="tn-id__pills">' + pills + '</div></div></div>' + (tags.length ? tagsHtml(tags) : '') +
         '<div class="tn-id__stats"><div><b class="tn-num">' + ls.length + '</b><span>căn khớp</span></div><div><b class="tn-num" data-selcount>' + picked().length + '</b><span>đã chọn</span></div>' +
-        (minsLeft !== null ? '<div><b class="tn-num">' + minsLeft + '</b><span>phút giữ chỗ</span></div>' : '<div><b class="tn-num">' + maxN + '</b><span>tối đa chọn</span></div>') + '</div></div>';
+        (d.x2 && d.x2_info ? '<div><b class="tn-num">' + Number(d.x2_info.proposed_total) + '/' + Number(d.x2_info.cap) + '</b><span>căn đã đề xuất</span></div>' : minsLeft !== null ? '<div><b class="tn-num">' + minsLeft + '</b><span>phút giữ chỗ</span></div>' : '<div><b class="tn-num">' + maxN + '</b><span>tối đa chọn</span></div>') + '</div></div>';
       h += '<div data-refusal>' + refusalHtml() + '</div>';
+      if (d.x2) h += '<div class="tn-card" style="margin-top:10px">' + UI.note('lock', 'Người đăng thấy ảnh, giá, thông số của căn. Tên, số điện thoại và số nhà chỉ hiện khi người đăng xác nhận căn của bạn.') + '</div>';
       if (d.priority && d.priority.text_vi) h += UI.msg('info', '', esc(d.priority.text_vi), '', 'status');
       if (nSent) h += '<div class="tn-card" style="margin-top:10px" role="status">' + UI.note('check', 'Đã gửi ' + nSent + ' căn đề xuất cho yêu cầu này. Đổi lựa chọn rồi gửi lại sẽ thay danh sách đã gửi.') + '</div>';
       if (d.can_release) h += '<button type="button" class="tn-btn tn-btn--danger tn-btn--wide" style="margin-top:10px" data-release>Nhả chỗ đã giữ</button>';
@@ -744,7 +775,7 @@
           return pickCard(l, blocked ? null : sel, sent[l.id] ? '<span class="tn-pk__d">' + UI.pill('Đã gửi', 'open', 'check') + '</span>' : '');
         }).join('') + '</div>';
         if (ls.length > 30) h += '<div class="tn-fnote">Hiện 30 căn khớp nhất trong ' + ls.length + ' căn.</div>';
-        h += '<div class="tn-fnote is-bad" data-err role="alert"' + (lastErr ? '' : ' hidden') + '>' + esc(lastErr) + '</div>';
+        h += '<div class="tn-fnote is-bad" data-err role="alert"' + (lastErr ? '' : ' hidden') + '>' + esc(lastErr) + '</div><div data-confirm-box></div>';
       }
       var fs = d.failed_summary || {}, hard = Object.keys(fs).filter(function (k) { return CRIT[k]; }).map(function (k) { return CRIT[k]; });
       var notes = [];
@@ -766,6 +797,9 @@
       onData: function () { App.refreshChrome(); }, onError: function () { items = []; sel = {}; App.refreshChrome(); } });
 
     body.addEventListener('click', function (e) {
+      var av = e.target.closest('[data-av]');
+      if (av) { PF.haptic.select(); avail[av.getAttribute('data-av')] = av.getAttribute('data-ans'); paintConfirm(); return; }
+      if (e.target.closest('[data-av-back]')) { confirming = false; avail = {}; paintConfirm(); return; }
       var p = e.target.closest('[data-pick]');
       if (p) {
         var k = p.getAttribute('data-pick');
@@ -794,6 +828,7 @@
       buttons: function () {
         var n = picked().length;
         if (blocked || !items.length || !n) return {};
+        if (isX2 && confirming) return { main: { text: 'Gửi đề xuất', onClick: submit, disabled: sending || !allAnswered(), loading: sending } };
         return { main: { text: 'Gửi ' + n + ' căn đề xuất', onClick: submit, disabled: sending || !changed(), loading: sending } };
       }
     };
