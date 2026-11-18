@@ -20,7 +20,7 @@
       (openBot ? '<button type="button" data-open-bot>' + UI.esc(openBot) + '</button>' : '') + '</div>';
   }
   function count(value, fresh) {
-    if (value == null) return '';
+    if (value == null || value === 0) return '';   /* RENTERFIX3 B4: a zero badge says nothing */
     return '<span class="me-count">' + (fresh ? '<i></i>' : '') + UI.esc(value) + '</span>';
   }
   function row(kind, title, sub, path, number, fresh, attrs) {
@@ -65,7 +65,10 @@
         return time ? '<span class="hub-chip hub-chip--open" data-today-badge="time">' + UI.esc(time[0]) + '</span>' :
           item.kind === 'viewing' ? '' : '<span class="hub-chip hub-chip--attn" data-today-badge="new" aria-hidden="true"><i></i></span>';
       }
-      var today = data.today.length ? '<h2>' + UI.esc(t.hub_today) + '</h2><div class="me-group me-today" data-today data-q="main">' + data.today.slice(0, 3).map(function (item) {
+      /* RENTERFIX3 B3: the Offers row (with its new dot) and the price card already open /offers; a third "New offers" Today line is dropped */
+      var hasOffersRow = (data.rows || []).some(function (item) { return item.kind === 'offers'; });
+      var todayItems = data.today.filter(function (item) { return !(hasOffersRow && item.kind === 'new_offers'); });
+      var today = todayItems.length ? '<h2>' + UI.esc(t.hub_today) + '</h2><div class="me-group me-today" data-today data-q="main">' + todayItems.slice(0, 3).map(function (item) {
         return '<button type="button" class="me-row" data-today-row data-kind="' + UI.esc(item.kind) + '" data-go="' + UI.esc(item.path) +
           '"><span class="me-icon me-icon--today-' + UI.esc(item.kind) + '" data-row-icon aria-hidden="true">' + (UI.ICON[TODAY_ICON[item.kind]] || UI.ICON.chevron)(20) +
           '</span><span class="me-row__text"><strong>' + UI.esc(item.title) + '</strong><small>' + UI.esc(item.sub) +
@@ -94,7 +97,7 @@
         '</strong> <small data-offers-unit>' + UI.esc(t.hub_price_unit || '') + '</small></span><span class="me-offers-card__go"><span data-offers-count>' +
         UI.esc(data.offers_card.count) + ' ' + UI.esc(t.hub_row_offers || '') + '</span><b aria-hidden="true">›</b></span></span></button>' : '';
       var html = '<main class="me-page" data-renter data-me-page data-me-state="ready" data-request-id="' + UI.esc(data.request.id) + '">' +
-        greeting + head + offerCard + today + '<div class="me-group" data-me-nav' + (data.today.length ? '' : ' data-q="main"') + '>' +
+        greeting + head + offerCard + today + '<div class="me-group" data-me-nav' + (todayItems.length ? '' : ' data-q="main"') + '>' +
         data.rows.map(function (item) { return row(item.kind, labels[item.kind], item.sub, item.path, item.count,
           item.new > 0); }).join('') + '</div></main>';
       /* Back from a sub page: same data gives same html, so keep the DOM (no image flash, listeners stay) */
