@@ -60,7 +60,7 @@ KEYS = {"proposals": "notice_proposals", "round_full": "notice_round_full", "no_
         "broker_silent": "notice_broker_silent", "slots_gone": "notice_slots_gone",
         "viewing_changed": "notice_viewing_changed", "viewing_cancelled": "notice_viewing_cancelled",
         "debrief_ask": "debrief_ask", "debrief_remind": "debrief_remind", "debrief_done": "debrief_done",
-        "prep_evening": "prep_evening_one", "prep_soon": "prep_soon_head"}
+        "prep_evening": "prep_evening_one", "prep_soon": "prep_soon_head2"}  # RENTERFIX5 T3: the S8 head line without the ko particle; the other four languages copy prep_soon_head
 NEW_WORDS = ("pick_closed", "pick_error_confirm", "pick_error_decline", "schedule_error_contact",
              "schedule_error_no_broker", "schedule_error_send", "schedule_cancel_booking", "schedule_cancel_confirm",
              "offer_viewing_pending", "offer_viewing_booked", "offer_viewing_declined")
@@ -713,7 +713,8 @@ def test_a_ticked_home_is_marked_in_words_on_the_next_open(app, rw, phone, lang)
     def mark(uid):
         key = home_keys(page, uid)[0]
         return p.text(f'[data-view="list"] [data-home="{key}"] [data-viewing-status]')
-    assert mark(L) == rt().get("offer_viewing_booked", lang, at=HOUR_FORM)
+    at = HOUR_FORM if lang == "vi" else "Wed, 4 Nov, 09:00"  # the mini app writes the hour in the viewer's own date style
+    assert mark(L) == rt().get("offer_viewing_booked", lang, at=at)
     assert mark(T) == rt().get("offer_viewing_declined", lang)
     assert mark(M) == rt().get("offer_viewing_pending", lang)
     p.to_view("compare")

@@ -21,6 +21,12 @@ def _button(label, path):
     return InlineKeyboardMarkup([[InlineKeyboardButton(label, web_app=WebAppInfo(url=webapp_url(path)))]] )
 
 
+def _new_request_markup(lang):
+    """RENTERFIX4: an expired request always offers the way to start a new one (there is no extend)."""
+    return InlineKeyboardMarkup([[InlineKeyboardButton(
+        renter_text.get("btn_new_request", lang), callback_data="rb:new:go")]])
+
+
 def _round_full_buttons(request_id, lang):
     return InlineKeyboardMarkup([
         [InlineKeyboardButton(renter_text.get("btn_request_more", lang),
@@ -122,22 +128,35 @@ def _content(row, request):
         return renter_text.get("notice_nudge", lang), _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])
     if kind == "notice:expired":
-        return renter_text.get("notice_expired", lang), None
-    if kind in ("notice:declined", "notice:broker_silent"):
+        return renter_text.get("notice_expired", lang), _new_request_markup(lang)
+    if kind == "notice:broker_silent" and int(payload.get("count", 1)) > 1:
+        return renter_text.get("notice_broker_silent_many", lang, n=payload["count"]), _button(
+            renter_text.get("btn_offers", lang), "/offers/" + request["id"])
+    if kind == "notice:declined":
+        # RENTERFIX5 T4: say what to do next; the agent stays unnamed (privacy rule of the declined notice)
+        return (renter_text.get("notice_declined", lang) + "\n\n" + renter_text.get("notice_declined_next", lang),
+                _button(renter_text.get("btn_offers", lang), "/offers/" + request["id"]))
+    if kind == "notice:broker_silent":
         return renter_text.get(kind.replace(":", "_"), lang), _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])
     if kind == "notice:slots_gone":
-        return renter_text.get("notice_slots_gone", lang), _button(
+        return renter_text.get("notice_slots_passed" if payload.get("passed") else "notice_slots_gone", lang), _button(
             renter_text.get("schedule_title", lang), "/schedule/" + request["id"])
     if kind == "notice:booked":
         broker, titles = renter_notify.booking_details(
             request["id"], payload.get("broker_id"))
         details = [_at(payload.get("slot_at"), lang)]
+        previous = renter_notify.previous_booked_slot(
+            request["id"], payload.get("broker_id"), row["created_at"])
         if broker:
             details.append(broker["display_name"] or broker["name"] or "")
             if broker["phone"]:
                 details.append(broker["phone"])
         details.extend(x for x in titles if x)
+        if previous:     # RENTERFIX1 K4: a re-confirmed viewing says it replaces the old time
+            return renter_text.get("notice_booked_changed", lang, details=" · ".join(details),
+                                   old=_at(previous, lang)), _button(
+                renter_text.get("prep_view_schedule", lang), "/booked/" + request["id"])
         return renter_text.get("notice_booked", lang, details=" · ".join(details)), _button(
             renter_text.get("prep_view_schedule", lang), "/booked/" + request["id"])
     if kind == "notice:viewing_changed":

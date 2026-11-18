@@ -1,0 +1,140 @@
+"""KHO PUBLIC K2 (owner decisions 17/11/2026): the read side of the public stock page /kho.
+
+Public (no Telegram auth, no ownership layer), noindex, framed by nobody. Everything comes from
+db.public_stock.public_stock, which already drops phones, streets and internal ids; this module only filters, pages
+and rate-limits. The result is cached for CACHE_SECONDS (grouping reads every photo hash once; a visitor refreshing
+must not repeat that). Photos: only entries with a public web_url are shown (a Telegram-only photo has no public URL).
+"""
+import re
+import threading
+import time
+from html import escape
+from urllib.parse import unquote
+
+from core.rate_window import SlidingWindow
+from db import public_stock
+
+CACHE_SECONDS = 60
+PER_MINUTE = 60          # per visitor IP, GET list and detail together
+MAX_LIMIT = 50
+DEFAULT_LIMIT = 20
+LANGS = ("vi", "en")
+
+DB_PATH = None          # None = the production database; a test points it at a temporary file
+_rate = SlidingWindow(PER_MINUTE, 60)
+_lock = threading.Lock()
+_cache = {}
+
+
+def reset():
+    """Test hook: forget the cache and the rate counters."""
+    with _lock:
+        _cache.clear()
+    _rate.clear()
+
+
+def _lang(value):
+    value = (value or "").strip().lower()[:2]
+    return value if value in LANGS else "vi"
+
+
+def _stock(lang, path=None):
+    path = path or DB_PATH
+    now = time.monotonic()
+    with _lock:
+        hit = _cache.get((path, lang))
+        if hit and now - hit[0] < CACHE_SECONDS:
+            return hit[1]
+    entries = public_stock.public_stock(path, lang)
+    with _lock:
+        _cache[(path, lang)] = (now, entries)
+    return entries
+
+
+def _web_photos(entry):
+    return [p for p in entry.get("photos") or () if p.get("web_url")]
+
+
+def _card(entry):
+    photos = _web_photos(entry)
+    out = {k: v for k, v in entry.items() if k != "photos"}
+    out["thumb"] = photos[0]["web_url"] if photos else None
+    out["photo_count"] = len(photos)
+    return out
+
+
+def _int(value):
+    if value in (None, ""):
+        return None
+    if not re.fullmatch(r"\d{1,12}", str(value)):
+        raise ValueError(value)
+    return int(value)
+
+
+def _norm(text):
+    return re.sub(r"\s+", " ", str(text or "").strip().lower())
+
+
+def list_stock(query, client_ip, path=None):
+    """(json, status) for GET /api/kho."""
+    if not _rate.hit(client_ip or "unknown", time.monotonic()):
+        return {"error": "rate_limited"}, 429
+    try:
+        low, high = _int(query.get("min_price")), _int(query.get("max_price"))
+        page = max(1, _int(query.get("page")) or 1)
+        limit = min(MAX_LIMIT, max(1, _int(query.get("limit")) or DEFAULT_LIMIT))
+        beds = [_int(v) for v in str(query.get("bedrooms") or "").split(",") if v.strip() != ""]
+    except ValueError:
+        return {"error": "bad_query"}, 400
+    sort = query.get("sort") or "price_asc"
+    if sort not in ("price_asc", "price_desc", "new"):
+        return {"error": "bad_query"}, 400
+    lang = _lang(query.get("lang"))
+    entries = _stock(lang, path)
+    district = _norm(query.get("district"))
+    ptype = _norm(query.get("property_type"))
+    found = [e for e in entries
+             if (low is None or e["price_vnd"] >= low) and (high is None or e["price_vnd"] <= high)
+             and (not beds or e.get("bedrooms") in beds)
+             and (not district or _norm(e.get("district")) == district)
+             and (not ptype or _norm(e.get("property_type")) == ptype)]
+    if sort == "price_desc":
+        found.sort(key=lambda e: (-e["price_vnd"], e["id"]))
+    elif sort == "new":
+        found.sort(key=lambda e: (-(e.get("updated_at") or 0), e["id"]))
+    districts = {}
+    for e in entries:
+        if e.get("district"):
+            districts[e["district"]] = districts.get(e["district"], 0) + 1
+    prices = [e["price_vnd"] for e in entries]
+    start = (page - 1) * limit
+    return {"lang": lang, "total": len(found), "page": page, "limit": limit,
+            "items": [_card(e) for e in found[start:start + limit]],
+            "facets": {"districts": [{"name": k, "count": v} for k, v in sorted(districts.items())],
+                       "bedrooms": sorted({e["bedrooms"] for e in entries if e.get("bedrooms") is not None}),
+                       "price_min": min(prices) if prices else None, "price_max": max(prices) if prices else None,
+                       "all": len(entries)}}, 200
+
+
+def get_entry(entry_id, query, client_ip, path=None):
+    """(json, status) for GET /api/kho/<id>: the whole entry with its public photos."""
+    if not _rate.hit(client_ip or "unknown", time.monotonic()):
+        return {"error": "rate_limited"}, 429
+    entry_id = unquote(entry_id)
+    for e in _stock(_lang(query.get("lang")), path):
+        if e["id"] == entry_id:
+            out = dict(e)
+            out["photos"] = _web_photos(e)
+            return out, 200
+    return {"error": "not_found"}, 404
+
+
+_SHELL = """<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>TrueNest</title></head>
+<body><main id="kho" data-id="{ident}"></main></body></html>"""
+
+
+def page(entry_id=None, lang=None):
+    """(html, 200): the empty shell of /kho and /kho/<id>; K3 puts the screen in it. noindex here and in the header."""
+    return _SHELL.format(lang=_lang(lang), ident=escape(unquote(entry_id or ""), quote=True)), 200

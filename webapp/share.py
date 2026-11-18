@@ -1098,8 +1098,18 @@ function submitReport(form){
 """
 
 
-def render_share_page(token, requested_lang=None, client_ip=None):
-    """(html, status). Public — no auth."""
+def _browser_language(header):
+    """First supported page language named by an Accept-Language header ('ru-RU,ru;q=0.9' -> 'ru'), else None."""
+    from db.send_message import LANGS
+    for part in str(header or "").split(","):
+        code = part.split(";", 1)[0].strip().lower().split("-", 1)[0]
+        if code in LANGS:
+            return code
+    return None
+
+
+def render_share_page(token, requested_lang=None, client_ip=None, accept_language=None):
+    """(html, status). Public — no auth. An unknown token has no stored language: ?lang=, then the browser's, then vi."""
     page = db.get_share_page(token, bump_view=True)
     lang = share_db.page_language(page, requested_lang) if page else "vi"
     if not page:
@@ -1107,7 +1117,8 @@ def render_share_page(token, requested_lang=None, client_ip=None):
         if old:
             # cancelled by the broker or past its 30-day TTL: same screen, both 410 (Q12)
             return _error_page("expired", share_db.page_language(old, requested_lang)), 410
-        return _error_page("not_found", share_db.page_language(None, requested_lang)), 404
+        return _error_page("not_found", share_db.page_language(None, requested_lang)
+                           if requested_lang else (_browser_language(accept_language) or "vi")), 404
 
     broker = db.get_broker(page["broker_id"]) or {}
     bname = (broker.get("display_name") or broker.get("name")

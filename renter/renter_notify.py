@@ -80,6 +80,30 @@ def _new_offer_count(conn, request_id, now):
     return renter_offers.offer_stats(row, now, after=last)["new"]
 
 
+BUSY_BEFORE_S = 1800        # RENTERFIX1 K1: a confirmed viewing keeps "agent silent" quiet from 30 min before ...
+BUSY_AFTER_S = 5400         # ... until 90 minutes after its start (the viewing itself plus the walk back)
+
+
+def _in_viewing_window(conn, request_id, now):
+    """True while the renter is about to view, or is viewing, a home already confirmed."""
+    return bool(conn.execute(
+        "SELECT 1 FROM renter_contact_intents WHERE request_id=? AND status='booked' AND slot_at IS NOT NULL"
+        " AND ?>=slot_at-? AND ?<=slot_at+?", (request_id, now, BUSY_BEFORE_S, now, BUSY_AFTER_S)).fetchone())
+
+
+def _slots_all_passed(conn, request_id, now):
+    """True when the renter offered times and every one of them is already behind us."""
+    row = conn.execute("SELECT COUNT(*) n, COALESCE(MAX(slot_at),0) m FROM renter_availability WHERE request_id=?",
+                       (request_id,)).fetchone()
+    return bool(row["n"]) and row["m"] < now
+
+
+def _already_viewed(conn, request_id, now):
+    return bool(conn.execute(
+        "SELECT 1 FROM renter_contact_intents WHERE request_id=? AND status='booked' AND slot_at IS NOT NULL"
+        " AND slot_at<?", (request_id, now)).fetchone())
+
+
 def plan(now, path=None):
     """Persist every notice due at ``now`` and return the number created."""
     now = float(now)
@@ -201,6 +225,11 @@ def plan(now, path=None):
                                    " WHERE request_id=? AND status='pending'", (request["id"],)).fetchall()
             available = conn.execute("SELECT 1 FROM renter_availability WHERE request_id=? AND slot_at>=? LIMIT 1",
                                      (request["id"], now + 14400)).fetchone() if pending else True
+            if pending and not available and _slots_all_passed(conn, request["id"], now) and _already_viewed(
+                    conn, request["id"], now):
+                # RENTERFIX1 K2: every offered time is behind us and the renter already went to a viewing:
+                # "pick new times" would only be noise (it used to arrive days late, behind the debrief notices).
+                continue
             if pending and not available:
                 generation = request["availability_sent_at"] or 0
                 prior_rows = conn.execute(
@@ -214,6 +243,8 @@ def plan(now, path=None):
                     made += _add(conn, request, "notice:slots_gone", ref, {"submission": generation}, now)
                 continue
             for intent in pending:
+                if _in_viewing_window(conn, request["id"], now):
+                    break       # RENTERFIX1 K1: not while the renter is on the way to / at a confirmed viewing
                 if intent["notified_at"] and now >= intent["notified_at"] + 86400:
                     ref = (str(intent["broker_id"]) if not intent["reopen_count"]
                            else f"{intent['broker_id']}:{intent['reopen_count']}")
@@ -277,10 +308,16 @@ def _still_due(conn, row, request, now):
                 "SELECT 1 FROM renter_contact_intents WHERE request_id=? AND broker_id=? AND status='pending'",
                 (row["request_id"], broker_id)).fetchone():
             return False
-    if kind == "notice:slots_gone" and conn.execute(
-            "SELECT 1 FROM renter_availability WHERE request_id=? AND slot_at>=?",
-            (row["request_id"], now + 14400)).fetchone():
-        return False
+    if kind == "notice:slots_gone":
+        if conn.execute("SELECT 1 FROM renter_availability WHERE request_id=? AND slot_at>=?",
+                        (row["request_id"], now + 14400)).fetchone():
+            return False
+        if _slots_all_passed(conn, row["request_id"], now):
+            if _already_viewed(conn, row["request_id"], now):
+                return False                  # RENTERFIX1 K2: all times gone and the renter already viewed
+            payload = json.loads(row["payload"] or "{}")
+            payload["passed"] = True          # the text says "have passed", not "too soon"
+            row["payload"] = json.dumps(payload)
     if kind == "notice:proposals":
         count = _new_offer_count(conn, row["request_id"], now)
         if not count:
@@ -420,6 +457,17 @@ def outbox_batch(now, path=None):
                     continue
                 if listing_id:
                     progress_sent.add(key)
+            if row["kind"] == "notice:broker_silent":
+                # RENTERFIX1 K1: several silent agents are ONE message for the request ("N agents ..."),
+                # not one identical message each. The merged rows stay in the queue, marked dropped.
+                head = next((d for d in due if d["row"]["kind"] == "notice:broker_silent"
+                             and d["row"]["request_id"] == row["request_id"]), None)
+                if head is not None:
+                    head_payload = json.loads(head["row"]["payload"] or "{}")
+                    head_payload["count"] = int(head_payload.get("count", 1)) + 1
+                    head["row"]["payload"] = json.dumps(head_payload)
+                    conn.execute("UPDATE renter_message_queue SET failed_at=? WHERE id=?", (now, row["id"]))
+                    continue
             due.append({"row": row, "request": dict(request)})
         conn.commit()
     return due
@@ -441,6 +489,18 @@ def booking_details(request_id, broker_id, path=None):
                 parsed = {}
             titles.append(parsed.get("building_name") or parsed.get("title") or "")
     return dict(broker) if broker else None, titles
+
+
+def previous_booked_slot(request_id, broker_id, before, path=None):
+    """RENTERFIX1 K4: the time of the renter's earlier confirmed viewing with this broker (cancelled since), or None."""
+    with closing(connect(path)) as conn:
+        for old in conn.execute(
+                "SELECT payload FROM renter_message_queue WHERE request_id=? AND kind='notice:booked'"
+                " AND created_at<? ORDER BY created_at DESC", (request_id, before)):
+            payload = json.loads(old["payload"] or "{}")
+            if payload.get("broker_id") == broker_id and payload.get("slot_at"):
+                return payload["slot_at"]
+    return None
 
 
 def prep_content(request_id, lang, kind, payload, now=None, path=None):

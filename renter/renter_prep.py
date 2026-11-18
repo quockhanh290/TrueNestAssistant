@@ -84,8 +84,7 @@ def booked_viewings(conn, request_id, lang, *, day=None, viewing_id=None):
                 " ORDER BY created_at,listing_id", (request_id, row["broker_id"]))]
         public_name = renter_offers.public_broker_name(
             row["display_name"] or row["name"] or "", language(lang))
-        if language(lang) != "vi":
-            public_name = post_lang.fold_place_name(public_name)
+        # RENTERFIX5 T3: the name keeps its source spelling in every language, like the booked and debrief messages
         result.append({"viewing_id": row["viewing_id"], "broker_id": row["broker_id"],
                        "slot_at": float(row["slot_at"]), "broker_name": public_name,
                        "titles": _listing_titles(conn, listing_ids, language(lang))})
@@ -130,7 +129,7 @@ def build_texts(lang, kind, viewings=()):
             return {**common, "body": ""}
         item = viewings[0]
         lines = [renter_text.get(
-            "prep_soon_head", lang, broker=item["broker_name"],
+            "prep_soon_head2", lang, broker=item["broker_name"],
             time=dt.datetime.fromtimestamp(item["slot_at"], VN).strftime("%H:%M"))]
         lines.extend("✅ " + value for value in checks)
         return {**common, "body": "\n".join(lines)}

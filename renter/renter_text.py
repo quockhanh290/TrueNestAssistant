@@ -2405,3 +2405,104 @@ _LANG_ROW_TRANSLATIONS = {
 }
 for _lang, _translations in _LANG_ROW_TRANSLATIONS.items():
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# RENTERFIX1 (Khanh 17/11, walk K1/K2/K4/K5/K6). English is the source copy.
+RENTERFIX1_KINDS = (
+    "notice_broker_silent_many", "notice_slots_passed", "notice_booked_changed", "my_request_today",
+    "btn_new_request", "junk_redirect",
+)
+KINDS = KINDS + RENTERFIX1_KINDS
+SLOTS_EXAMPLE.update({"old": "x"})
+_RENTERFIX1_TRANSLATIONS = {
+    "en": {
+        "notice_broker_silent_many": "{n} agents have not answered your viewing request.",
+        "notice_slots_passed": "The times you chose have already passed; please pick new ones.",
+        "notice_booked_changed": "Your viewing time changed. New time: {details} (replaces {old}).",
+        "my_request_today": "Your open request: budget {budget}, bedrooms {bedrooms}, area {area}. It expires today.",
+        "btn_new_request": "Create a new request",
+        "junk_redirect": "I help you find a home to rent. Please pick one of the options below.",
+    },
+    "vi": {
+        "notice_broker_silent_many": "{n} môi giới chưa trả lời yêu cầu xem nhà của [[you]].",
+        "notice_slots_passed": "Các giờ [[you]] chọn đã qua; vui lòng chọn giờ mới.",
+        "notice_booked_changed": "Giờ xem nhà đã đổi. Giờ mới: {details} (thay cho {old}).",
+        "my_request_today": "Nhu cầu đang mở: ngân sách {budget}, phòng ngủ {bedrooms}, khu vực {area}. Hết hạn hôm nay.",
+        "btn_new_request": "Tạo yêu cầu mới",
+        "junk_redirect": "Mình giúp [[you]] tìm nhà thuê. [[You]] chọn một mục bên dưới nhé.",
+    },
+    "ru": {
+        "notice_broker_silent_many": "Риелторы, не ответившие на запрос просмотра: {n}.",
+        "notice_slots_passed": "Выбранное вами время уже прошло; выберите новое.",
+        "notice_booked_changed": "Время просмотра изменено. Новое время: {details} (вместо {old}).",
+        "my_request_today": "Ваш запрос: бюджет {budget}, спальни {bedrooms}, район {area}. Истекает сегодня.",
+        "btn_new_request": "Создать новый запрос",
+        "junk_redirect": "Я помогаю найти жильё в аренду. Выберите один из вариантов ниже.",
+    },
+    "zh": {
+        "notice_broker_silent_many": "有 {n} 位经纪人尚未回复看房请求。",
+        "notice_slots_passed": "您选择的时间已经过去，请选择新时间。",
+        "notice_booked_changed": "看房时间已更改。新时间：{details}（替换 {old}）。",
+        "my_request_today": "您的需求：预算 {budget}，卧室 {bedrooms}，区域 {area}。今天到期。",
+        "btn_new_request": "创建新需求",
+        "junk_redirect": "我可以帮您找租房。请在下方选择一项。",
+    },
+    "ko": {
+        "notice_broker_silent_many": "중개인 {n}명이 아직 방문 요청에 답하지 않았습니다.",
+        "notice_slots_passed": "선택한 시간이 이미 지났습니다. 새 시간을 선택하세요.",
+        "notice_booked_changed": "방문 시간이 변경되었습니다. 새 시간: {details} ({old}에서 변경).",
+        "my_request_today": "진행 중인 요청: 예산 {budget}, 침실 {bedrooms}, 지역 {area}. 오늘 만료됩니다.",
+        "btn_new_request": "새 요청 만들기",
+        "junk_redirect": "집 임대 찾기를 도와드립니다. 아래에서 하나를 선택해 주세요.",
+    },
+}
+for _lang, _translations in _RENTERFIX1_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# RENTERFIX3 B7 (Khanh 17/11): a locked hour on the schedule says why on the page (the 4 hour notice rule, MIN_NOTICE).
+SCHEDULE_KINDS = SCHEDULE_KINDS + ("schedule_locked_note",)
+KINDS = KINDS + ("schedule_locked_note",)
+_LOCKED_NOTE_TRANSLATIONS = {
+    "en": {"schedule_locked_note": "Hours less than 4 hours away can't be picked."},
+    "vi": {"schedule_locked_note": "Giờ cách bây giờ chưa đủ 4 tiếng thì chưa chọn được."},
+    "ru": {"schedule_locked_note": "Время менее чем через 4 часа выбрать нельзя."},
+    "zh": {"schedule_locked_note": "距现在不足 4 小时的时间无法选择。"},
+    "ko": {"schedule_locked_note": "지금부터 4시간 이내의 시간은 선택할 수 없습니다."},
+}
+for _lang, _translations in _LOCKED_NOTE_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# RENTERFIX5 (Khanh 17/11, walk K3/T3/T4). English is the source copy. prep_soon_head is the existing S8 line,
+# re-stated for ko only: the broker name no longer sits in front of a particle that has to match its last letter.
+KINDS = KINDS + ("unread_request", "notice_declined_next", "prep_soon_head2")
+_RENTERFIX5_TRANSLATIONS = {
+    "en": {
+        "unread_request": "I couldn't read this message. Pick one of the options below or try writing it again.",
+        "notice_declined_next": "Open Compare offers to choose another agent or different times.",
+    },
+    "vi": {
+        "unread_request": "Mình chưa đọc được tin này. [[You]] bấm một mục bên dưới hoặc thử viết lại nhé.",
+        "notice_declined_next": "Mở So sánh đề xuất để chọn môi giới khác hoặc giờ khác.",
+    },
+    "ru": {
+        "unread_request": "Я не смог прочитать это сообщение. Выберите вариант ниже или попробуйте написать его иначе.",
+        "notice_declined_next": "Откройте «Сравнить предложения», чтобы выбрать другого риелтора или другое время.",
+    },
+    "zh": {
+        "unread_request": "我暂时无法读懂这条消息。请点击下方选项，或试着重新写一遍。",
+        "notice_declined_next": "打开“比较提案”，选择其他经纪人或其他时间。",
+    },
+    "ko": {
+        "unread_request": "이 메시지를 읽지 못했습니다. 아래에서 하나를 선택하거나 다시 작성해 주세요.",
+        "notice_declined_next": "'제안 비교'를 열어 다른 중개인이나 다른 시간을 선택하세요.",
+    },
+}
+for _lang, _translations in _RENTERFIX5_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+# prep_soon_head2: the same S8 line, ko without the particle after the name; the other four are copied unchanged.
+for _lang, _table in (("en", _EN), ("vi", _VI), ("ru", _RU), ("zh", _ZH)):
+    _table["prep_soon_head2"] = _table["prep_soon_head"]
+_KO["prep_soon_head2"] = "집 보기가 30분 후 시작됩니다 (중개인 {broker}, {time}). 다음 4가지를 기억하세요:"

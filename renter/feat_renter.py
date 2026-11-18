@@ -75,7 +75,13 @@ def _fields(parsed, lang):
     budget = data.get("max_price")
     budget = text.money(budget / 1_000_000, lang) if isinstance(budget, (int, float)) else text.money(None, lang)
     return {"budget": budget, "bedrooms": bedrooms, "area": area,
-            "move_in": data.get("move_in") or "—"}
+            "move_in": _short_date(data.get("move_in"))}
+
+
+def _short_date(value):
+    """RENTERFIX5 T2: an ISO move-in date reads dd/mm like every other message; anything else is kept as is."""
+    match = re.fullmatch(r"\d{4}-(\d{2})-(\d{2})", str(value or ""))
+    return f"{match.group(2)}/{match.group(1)}" if match else (value or "—")
 
 
 def _step_view(draft, notice=""):
@@ -126,6 +132,8 @@ def _open_view(request, lang, mine=False, debrief=False):
     values = _fields(request.get("parsed_fields"), lang)
     values["days"] = max(0, int((request["expires_at"] - vntime.now().timestamp() + 86399) // 86400))  # ui-timer
     kind = "my_request" if mine else "already_open"
+    if mine and values["days"] == 0:
+        kind = "my_request_today"      # RENTERFIX1 K6: past its end date but still open (a confirmed viewing keeps it)
     body = text.get(kind, lang, **values) + "\n\n" + text.get(
         "request_code", lang, code=request["id"].split(":", 1)[-1])
     gate = renter_hub.doors(request)
@@ -377,6 +385,26 @@ async def _edit(query, body, markup=None):
     return await query.edit_message_text(body, reply_markup=markup, parse_mode="HTML")
 
 
+_JUNK_SEEN = {}          # RENTERFIX1 K5: renter id -> times of unreadable texts that got the mode menu
+JUNK_WINDOW_S = 6 * 3600
+
+
+def _junk_count(uid, now_ts):
+    """Record one unreadable text from this renter and return how many there were inside the window."""
+    seen = [t for t in _JUNK_SEEN.get(uid, ()) if now_ts - t < JUNK_WINDOW_S] + [now_ts]
+    _JUNK_SEEN[uid] = seen
+    if len(_JUNK_SEEN) > 5000:
+        for key in [k for k, v in _JUNK_SEEN.items() if not v or now_ts - v[-1] >= JUNK_WINDOW_S]:
+            _JUNK_SEEN.pop(key, None)
+    return len(seen)
+
+
+def _request_like(raw):
+    """RENTERFIX5 K3: the text names a home or carries a number, so it was meant as a rental request."""
+    value = str(raw or "")
+    return bool(demand_ai.has_home_word(value) or re.search(r"\d", value)) and len(value.strip()) >= 8
+
+
 def _save(uid, token, step, parsed, original, lang, now):
     renter.save_draft(uid, token, step, parsed, original, lang, now.timestamp())
     return renter.get_draft(uid, now.timestamp())
@@ -439,6 +467,9 @@ async def _consume_text(update, raw, draft, forced_lang=None):
     lang = forced_lang or rules.detect_language(raw) or _lang(update, draft=draft)
     known = forced_lang or rules.detect_language(raw) or (draft and draft.get("language")) or rules.language_from_code(
         getattr(update.effective_user, "language_code", None))
+    unsupported = rules.unsupported_language_notice(raw)  # LANGFIX: say it once per message, then English
+    if unsupported:
+        await _reply(update, unsupported)
     token = _token()
     clean = rules.redact_phones(raw)
     if not known:
@@ -504,6 +535,17 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         notice = offtopic_text.get("budget_check", lang) + (("\n\n" + notice) if notice else "")
     elif not read_something:
         step = pending if pending in rules.STEPS else "mode"
+        if step == "mode":
+            # RENTERFIX1 K5: junk text. First time: one line that says what this bot does, plus the menu.
+            # Again: the fixed off-topic sentence (same rule as every other off-topic text), no menu.
+            if _request_like(raw):
+                # RENTERFIX5 K3: a real-looking request nothing could read (no AI, cap reached, language the
+                # reader misses): say so every time and keep the menu; it never counts as junk.
+                notice = text.get("unread_request", lang)
+            elif _junk_count(uid, now.timestamp()) > 1:
+                return await _reply(update, offtopic_text.get("offtopic", lang))
+            else:
+                notice = text.get("junk_redirect", lang)
     else:
         missing = rules.missing_steps(merged)
         step = missing[0] if missing else "confirm"
@@ -526,9 +568,8 @@ async def on_start(update, context):
     step = "mode" if lang else "lang"
     current = _save(uid, _token(), step, {}, "", lang or "en", now)
     if step == "mode":
-        note = text.get(text.edit_note_kind(rules.MINIAPP_EDIT_READY), lang)
-        body = text.get("greeting", lang) + "\n\n" + note
-        return await _reply(update, body, _mode_markup(current["token"], lang))
+        # RENTERFIX5 T1: nothing to finalise yet at /start; the note stays on the confirm step
+        return await _reply(update, text.get("greeting", lang), _mode_markup(current["token"], lang))
     body, markup = _step_view(current)
     return await _reply(update, body, markup)
 
@@ -543,7 +584,9 @@ async def on_my(update, context):
     lang = _lang(update, request=requests[0] if requests else None)
     sent = None
     if not requests:
-        sent = await _reply(update, text.get("none_open", lang))
+        # RENTERFIX1 K6: an empty answer still offers the way forward
+        sent = await _reply(update, text.get("none_open", lang), InlineKeyboardMarkup([[
+            _button("btn_new_request", lang, "rb:new:go")]]))
     for request in requests:
         request_lang = _lang(update, request=request)
         body, markup = _open_view(
@@ -698,6 +741,9 @@ async def on_callback(update, context):
     if action == "nb":
         return await _stale(query, lang)
     _end_note_wait(context, action, rest, uid=uid)
+    if action == "new":
+        await query.answer()
+        return await on_start(update, context)       # RENTERFIX1 K6: the same road as /start
     if action == "nq":
         # RUIFIX10 4: the renter chose what a request-like message typed during the note wait should become.
         ud = getattr(context, "user_data", None) or {}
