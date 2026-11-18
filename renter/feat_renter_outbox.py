@@ -21,6 +21,12 @@ def _button(label, path):
     return InlineKeyboardMarkup([[InlineKeyboardButton(label, web_app=WebAppInfo(url=webapp_url(path)))]] )
 
 
+def _new_request_markup(lang):
+    """RENTERFIX4: an expired request always offers the way to start a new one (there is no extend)."""
+    return InlineKeyboardMarkup([[InlineKeyboardButton(
+        renter_text.get("btn_new_request", lang), callback_data="rb:new:go")]])
+
+
 def _round_full_buttons(request_id, lang):
     return InlineKeyboardMarkup([
         [InlineKeyboardButton(renter_text.get("btn_request_more", lang),
@@ -122,7 +128,7 @@ def _content(row, request):
         return renter_text.get("notice_nudge", lang), _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])
     if kind == "notice:expired":
-        return renter_text.get("notice_expired", lang), None
+        return renter_text.get("notice_expired", lang), _new_request_markup(lang)
     if kind == "notice:broker_silent" and int(payload.get("count", 1)) > 1:
         return renter_text.get("notice_broker_silent_many", lang, n=payload["count"]), _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])
