@@ -122,7 +122,7 @@
 
       /* XBROKER2: máy chủ chỉ trả c.xbroker khi khách không có căn khớp (cùng hàm với màn Căn hợp); đã có yêu cầu mở thì hiện "Đang tìm". */
       if (c.xbroker) h += '<div class="tn-card tn-xb">' + (c.xbroker.open_request_id
-        ? '<div class="tn-btn tn-btn--soft tn-btn--wide" role="status" aria-disabled="true" data-xb-open>' + I.check(16) + 'Đang tìm liên môi giới</div>'
+        ? '<a class="tn-btn tn-btn--soft tn-btn--wide" data-xb-open href="/v2/xbroker/board/' + encodeURIComponent(c.xbroker.open_request_id) + '" data-go="/xbroker/board/' + encodeURIComponent(c.xbroker.open_request_id) + '">' + I.check(16) + 'Đang tìm liên môi giới · Xem đề xuất</a>'
         : '<p class="tn-hint">Chưa có căn khớp. Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách.</p><button type="button" class="tn-btn tn-btn--wide" data-xpost>' + I.send(16) + 'Đăng tìm liên môi giới</button>') + '</div>';
       if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã hủy</b>Bấm Mở lại khách trước rồi mới đặt lịch xem, ghi hoa hồng hay gửi căn.</div></div>';
       var req = clean(c.req_summary) || clean(c.requirements_raw);

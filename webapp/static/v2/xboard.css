@@ -1,0 +1,7 @@
+/* XBROKER2 2C: poster's board. Tokens only (no colour literals). */
+.xb-acts { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+.xb-acts .tn-tb { height: 32px; padding: 0 10px 0 0; font-size: 14px; }
+.xb-acts .tn-tb[aria-pressed="true"] { font-weight: 700; }
+.xb-quiet { color: var(--c-muted); }
+.xb-card.is-dim { opacity: .55; }
+.xb-card .tn-pk__m { align-items: center; }

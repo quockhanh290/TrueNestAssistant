@@ -301,6 +301,14 @@
     /** POST /api/clients (thân phẳng: name, phone, budget_min, budget_max, bedrooms, district, property_type, urgency, requirements_raw, move_in_date, pets, lease_months, duplicate_action?) -> 201 { id, client }
      *  Lỗi: 409 duplicate_client (+error_vi, candidates[{id,name,phone,status,status_vi}]) trừ khi thân có duplicate_action:'new'. */
     postXbroker: function (clientId, key) { return request('POST', '/api/clients/' + seg(clientId) + '/xbroker', null, {}, { 'Idempotency-Key': key || newKey() }); },
+    /** XBROKER2 2C: GET /api/xbroker/<request>/board -> { request{state,days_left,client_name}, items[], contacts[], counts, can_act }. */
+    xbBoard: function (id) { return request('GET', '/api/xbroker/' + seg(id) + '/board'); },
+    /** POST /api/xbroker/<request>/shortlist | skip { proposed_id, on } -> { ok }; lỗi: 409 listing_rented|not_proposed|already_confirmed, 410 closed|expired. */
+    xbShortlist: function (id, listingId, on) { return request('POST', '/api/xbroker/' + seg(id) + '/shortlist', null, { proposed_id: listingId, on: on !== false }, { 'Idempotency-Key': newKey() }); },
+    xbSkip: function (id, listingId, on) { return request('POST', '/api/xbroker/' + seg(id) + '/skip', null, { proposed_id: listingId, on: on !== false }, { 'Idempotency-Key': newKey() }); },
+    /** POST /api/xbroker/<request>/confirm { proposed_ids } -> { ok, responders }: mở liên hệ môi giới của các căn đã xác nhận. */
+    xbConfirm: function (id, listingIds) { return request('POST', '/api/xbroker/' + seg(id) + '/confirm', null, { proposed_ids: listingIds }, { 'Idempotency-Key': newKey() }); },
+    xbClose: function (id) { return request('POST', '/api/xbroker/' + seg(id) + '/close', null, {}, { 'Idempotency-Key': newKey() }); },
     createClient: function (body, key) { return request('POST', '/api/clients', null, body, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/clients/parse { kind:'client', text } -> parsed client fields. */
     parseClient: function (text) { return request('POST', '/api/clients/parse', null, { kind: 'client', text: text }); },

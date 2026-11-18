@@ -595,3 +595,20 @@ Lối vào: máy chủ thêm dòng `kind=xbroker` "N yêu cầu đang tìm căn"
 
 Không hành động nào > 2. Các hàng 13, 15, 16, 19, 27, 30 của bảng trên giữ nguyên (ngoại lệ 3 chạm đã duyệt, không đổi trong lượt này).
 Nút đáy: đúng một hành động chính mỗi bước ("Gửi n căn đề xuất", rồi "Gửi đề xuất" sau khi đã trả lời hết các căn). Bốn trạng thái của hai màn: tải, rỗng, lỗi mạng, hết phiên 401 (ảnh `.coord/xbroker2/shots2/`).
+
+## XBROKER2 lượt 2C (18/11/2026): bản đồ trang và đếm chạm
+
+Màn mới: **Đề xuất nhận được** (`/v2/xbroker/board/<id>`, `x_board_<id>`), của người đăng yêu cầu: chọn (Shortlist / Bỏ qua) nhiều căn, so sánh, xác nhận, rồi thấy liên hệ môi giới + số nhà.
+Máy chủ: `GET /api/xbroker/<id>/board`, `POST .../shortlist|skip|confirm|close` (một hàm `db.xbroker_confirm`, bot = web). Chỉ người đăng mở được (người khác 404).
+Lối vào: dòng khách ở "Khách cần căn" mở Căn hợp, ở đó thẻ "Đang tìm liên môi giới · Xem đề xuất" (cũng trên chi tiết khách); tin bot "Có môi giới phản hồi" có nút "Xem đề xuất" mở thẳng trang.
+Nút đáy theo bước, mỗi bước một hành động chính: danh sách có >= 2 căn đã chọn "So sánh n căn đã chọn" (nút phụ "Xác nhận n căn"); có đúng 1 căn "Xác nhận 1 căn"; màn so sánh "Xác nhận n căn" + "Quay lại". Hỏi lại bằng `showConfirm` trước khi xác nhận. Yêu cầu đã đóng / hết 7 ngày: không có nút đáy (chỉ xem). "Đóng yêu cầu" là nút trong nội dung (hỏi lại).
+Bốn trạng thái: tải (khung xương), rỗng ("Chưa ai đề xuất"), lỗi mạng, hết phiên 401; thêm: căn Đã thuê (mờ, nhãn, không chọn được), yêu cầu đóng / hết hạn (chỉ đọc).
+
+| Hành động XBROKER2 (2C) | Đường đi | Chạm |
+|---|---|---|
+| Xem đề xuất đã nhận | dòng khách ở hub, rồi thẻ "Xem đề xuất" ở Căn hợp | 2 |
+| Xem đề xuất, từ tin bot "Có môi giới phản hồi" | nút mở `/xbroker/board/<id>` | 0 |
+| Shortlist, so sánh, xác nhận, đóng yêu cầu | thao tác trong màn Đề xuất nhận được (không tính thêm) | 2 (cùng hàng "Xem đề xuất") |
+| Gọi môi giới đã xác nhận | màn Đề xuất nhận được, nút Gọi trên dòng liên hệ | 2 |
+
+Không hành động nào > 2. Từ Quản lý khách > khách > chi tiết khách cũng có thẻ này (3 chạm), nhưng đường ngắn hơn ở trên vẫn là đường chính.

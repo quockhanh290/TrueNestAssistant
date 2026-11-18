@@ -662,6 +662,10 @@ async def _notify_new_response(ctx, r, n):
             parse_mode="HTML",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton(
+                    "👀 Xem đề xuất",
+                    web_app=WebAppInfo(url=webapp_url(f"/xbroker/board/{r['id']}")))
+                if db.xbroker.is_xbroker_request(r["id"]) else
+                InlineKeyboardButton(
                     "👀 Xem phản hồi",
                     callback_data=f"mresp:view:{r['id']}")]]))
     except Exception as e:
