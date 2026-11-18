@@ -179,7 +179,9 @@ def test_broadcast_qualification_skipped(path, monkeypatch):
     monkeypatch.setattr(match, "open_request_for_client", lambda *a, **k: None)
     monkeypatch.setattr(match, "broadcast_stats", lambda *a, **k: {"last_24h": 0, "last_7d": 0, "last_at": None})
     assert match.can_broadcast(ME, {"urgency": "normal"}, path=path)[0]
-    assert match.can_broadcast(OTHER, {"urgency": "normal"}, path=path)[1] == "not_qualified"
+    # XBROKER2 (17/11): the ">= 10 listings" qualification gate is gone for everyone, so the
+    # unlimited exemption no longer differs from a normal broker on it.
+    assert match.can_broadcast(OTHER, {"urgency": "normal"}, path=path)[:2] == (True, None)
 
 
 # ---- bot: the same rules through the renter bot ---------------------------------------------------------------------
