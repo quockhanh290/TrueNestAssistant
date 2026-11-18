@@ -1568,6 +1568,7 @@ def submit_propose(broker_id, request_id, listing_ids, availability=None):
             "priority_window": ("priority_window", 403),
             "priority_listing": ("priority_listing", 422),
             "request_full": ("request_full", 409), "broker_cap": ("broker_cap", 422),
+            "confirmed_locked": ("confirmed_locked", 409),
         }[kind]
         return {"error": error, "kind": kind,
                 "error_vi": refusal["text_vi"]}, status
@@ -1658,6 +1659,114 @@ def submit_propose(broker_id, request_id, listing_ids, availability=None):
                                            request_id)})
     return {"ok": True, "submitted_count": len(valid),
             "submitted_ids": valid, "rented_ids": rented_ids}, 200
+
+
+# ------------------------------------------------ XBROKER2 2C: the poster's board
+# Every rule is in db.xbroker_confirm (bot = web); this layer only shapes JSON.
+# Body keys are proposed_id / proposed_ids on purpose: listing_id(s) would be
+# ownership-checked as the caller's own listings (they belong to other brokers).
+_XC_STATUS = {"not_found": 404, "closed": 410, "expired": 410, "not_proposed": 409,
+              "listing_rented": 409, "already_confirmed": 409, "nothing_selected": 422}
+
+
+def _xc_reply(res, **extra):
+    if res["ok"]:
+        return dict({"ok": True, "listing_ids": res.get("listing_ids") or []}, **extra), 200
+    return {"error": res["reason"], "kind": res["reason"], "error_vi": res["text_vi"],
+            "listing_ids": res.get("listing_ids") or []}, _XC_STATUS.get(res["reason"], 400)
+
+
+def _xc_item(row, open_contacts):
+    """One proposed listing for the poster. The house number (street prefix,
+    unit_number) leaves the server only once the contact of this broker is open."""
+    listing = row["listing"]
+    p = master_schema.normalize_parsed(listing.get("parsed") or {})
+    s = listing_summary(listing)
+    opened = row["responder_id"] in open_contacts
+    public_street = p.get("street") if opened else db.xbroker_confirm.mask_street(p.get("street"))
+    # the display name embeds the street: build it from the street the poster may see
+    title = _title(dict(p, street=public_street, unit_number=p.get("unit_number") if opened else None))
+    photo = next((e.get("thumbnail") or e.get("web_url") for e in (s.get("photos") or [])
+                  if e.get("thumbnail") or e.get("web_url")), None)
+    item = {
+        "id": row["listing_id"], "label": row["label"], "score": row["score"],
+        "shortlisted": row["shortlisted"], "skipped": row["skipped"],
+        "confirmed": row["confirmed"], "rented": row["rented"], "status": listing.get("status"),
+        "title": title, "price": s["price"], "price_vnd": s["price_vnd"],
+        "bedroom_label": s["bedroom_label"], "bedrooms": s["bedrooms"],
+        "area_m2": s["area_m2"], "bathrooms": s["bathrooms"],
+        "district": s["district"], "ward": s["ward"], "availability": s["availability"],
+        "furnishing": s["furnishing"], "pet_policy": s["pet_policy"],
+        "deposit_months": p.get("deposit_months"), "photo": photo,
+        "street": public_street,
+        "contact_open": opened,
+    }
+    if opened:
+        item["unit_number"] = p.get("unit_number")
+    return item
+
+
+def get_xbroker_board(broker_id, request_id):
+    """GET /api/xbroker/<request>/board - the poster's proposals (owner only)."""
+    import time as _t
+    xc = db.xbroker_confirm
+    req = xc.owner_request(request_id, broker_id)
+    if not req:
+        return {"error": "not_found"}, 404
+    state = xc.request_state(req)
+    open_contacts = xc.contact_open_for(request_id)
+    rows = xc.board_rows(request_id)
+    items = [_xc_item(r, open_contacts) for r in rows]
+    contacts = []
+    for rid, lids in xc.confirmed_by_responder(request_id).items():
+        b = db.get_broker(rid) or {}
+        label = next((r["label"] for r in rows if r["responder_id"] == rid), "")
+        contacts.append({"label": label, "name": b.get("display_name") or b.get("name") or "",
+                         "phone": b.get("phone") or "", "username": b.get("username") or "",
+                         "listing_ids": lids})
+    client = db.get_client(req["client_id"], broker_id=broker_id) or {}
+    left = req["created_at"] + db.xbroker.XBROKER_EXPIRE_DAYS * 86400 - _t.time()
+    live = [i for i in items if not i["rented"]]
+    return {
+        "request": {"id": request_id, "summary": req.get("requirements_summary") or "",
+                    "client_name": client.get("name") or "", "state": state,
+                    "days_left": max(0, int(-(-left // 86400))),
+                    "expires_at": req["created_at"] + db.xbroker.XBROKER_EXPIRE_DAYS * 86400},
+        "items": items, "contacts": contacts,
+        "counts": {"proposed": len(items), "brokers": len({r["responder_id"] for r in rows}),
+                   "shortlisted": sum(1 for i in live if i["shortlisted"] and not i["confirmed"]),
+                   "confirmed": sum(1 for i in items if i["confirmed"])},
+        "can_act": state == "open",
+    }, 200
+
+
+def post_xbroker_shortlist(broker_id, request_id, body):
+    """POST /api/xbroker/<request>/shortlist {proposed_id, on}"""
+    res = db.xbroker_confirm.set_shortlist(
+        request_id, broker_id, str(body.get("proposed_id") or ""), on=body.get("on", True) is not False)
+    return _xc_reply(res)
+
+
+def post_xbroker_skip(broker_id, request_id, body):
+    """POST /api/xbroker/<request>/skip {proposed_id, on}"""
+    res = db.xbroker_confirm.set_skip(
+        request_id, broker_id, str(body.get("proposed_id") or ""), on=body.get("on", True) is not False)
+    return _xc_reply(res)
+
+
+def post_xbroker_confirm(broker_id, request_id, body):
+    """POST /api/xbroker/<request>/confirm {proposed_ids} - opens the contact of
+    every broker owning a confirmed listing."""
+    ids = body.get("proposed_ids")
+    if not isinstance(ids, list) or not all(isinstance(x, str) for x in ids):
+        raise db.FieldError("proposed_ids", "not_a_list")
+    res = db.xbroker_confirm.confirm_listings(request_id, broker_id, ids)
+    return _xc_reply(res, responders=res.get("responders") or [])
+
+
+def post_xbroker_close(broker_id, request_id):
+    """POST /api/xbroker/<request>/close - the poster closes the request."""
+    return _xc_reply(db.xbroker_confirm.close_by_owner(request_id, broker_id))
 
 
 def admin_list_reports(broker_id):

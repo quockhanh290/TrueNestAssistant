@@ -256,6 +256,7 @@ def proposal_refusal(request_id, broker_id, listing_ids, path=None):
 
     None when ``broker_id`` may store exactly ``listing_ids`` as its proposal
     (a re-send replaces its own earlier list), else {"reason", "text_vi"}:
+    confirmed_locked (a listing the poster confirmed is missing from the new list) |
     broker_cap (more than XBROKER_MAX_PER_BROKER listings from this broker) |
     request_full (other brokers' listings + these > XBROKER_MAX_LISTINGS_PER_REQUEST).
     Requests of the old group flow are not touched (None)."""
@@ -263,6 +264,11 @@ def proposal_refusal(request_id, broker_id, listing_ids, path=None):
     if not is_xbroker_request(request_id, path=path):
         return None
     mine = list(dict.fromkeys(listing_ids or ()))
+    from .xbroker_confirm import locked_ids
+    kept = [x for x in locked_ids(request_id, broker_id, path=path) if x not in mine]
+    if kept:
+        return {"reason": "confirmed_locked", "listing_ids": kept,
+                "text_vi": "Căn đã được người đăng xác nhận thì không rút được ạ."}
     if len(mine) > XBROKER_MAX_PER_BROKER:
         return {"reason": "broker_cap",
                 "text_vi": f"Mỗi môi giới chỉ đề xuất tối đa {XBROKER_MAX_PER_BROKER}"

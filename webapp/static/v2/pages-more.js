@@ -767,7 +767,7 @@
       if (nSent) h += '<div class="tn-card" style="margin-top:10px" role="status">' + UI.note('check', 'Đã gửi ' + nSent + ' căn đề xuất cho yêu cầu này. Đổi lựa chọn rồi gửi lại sẽ thay danh sách đã gửi.') + '</div>';
       if (d.can_release) h += '<button type="button" class="tn-btn tn-btn--danger tn-btn--wide" style="margin-top:10px" data-release>Nhả chỗ đã giữ</button>';
       if (!ls.length) {
-        h += UI.emptyState('building', `${UI.address()} chưa có căn nào khớp`, 'Thêm căn mới phù hợp yêu cầu này, rồi quay lại để đề xuất.',
+        h += UI.emptyState('building', `${UI.address().charAt(0).toUpperCase() + UI.address().slice(1)} chưa có căn nào khớp`, 'Thêm căn mới phù hợp yêu cầu này, rồi quay lại để đề xuất.',
           '<a class="tn-btn" href="/v2/listings/new" data-go="/listings/new">Thêm căn mới</a>');
       } else {
         h += UI.countLine('<b>' + ls.length + ' căn khớp</b>', '<span class="tn-hint">Chọn tối đa ' + maxN + ' căn</span>');
