@@ -1052,8 +1052,10 @@ def refresh_listing(broker_id, listing_id, claimed_status=None, *, source,
     # (Khanh 17/11) has no speed warning; the refresh is still logged.
     warning = db.check_refresh_velocity(broker_id) if check_velocity else False
     recent = db.count_recent_refreshes(broker_id)
+    # the send flow's claims stay in the log (false-claim penalty) but are tagged
+    # 'send' so they never count into the speed window of the old refresh flow.
     db.refresh_listing(listing_id, broker_id=broker_id, claimed_status="available",
-                       velocity_flag=warning)
+                       velocity_flag=warning, source=None if check_velocity else "send")
     if warning:
         db.queue_notification("velocity_warning", None, {
             "broker_id": broker_id, "count": recent + 1,

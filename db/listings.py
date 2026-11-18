@@ -403,11 +403,16 @@ def set_listing_status(listing_id, new_status, changed_by="broker", path=None):
             )
         conn.commit()
         conn.close()
-        return True
+    if new_status == "rented":
+        # XBROKER2 2D: the ONE place every rented path goes through (bot, web,
+        # deal close, reminders...): open proposals show "Đã thuê" at once.
+        from . import xbroker_confirm
+        xbroker_confirm.on_listing_rented(listing_id, path=path)
+    return True
 
 
 def refresh_listing(listing_id, broker_id=None, claimed_status="available",
-                    velocity_flag=False, path=None):
+                    velocity_flag=False, path=None, source=None):
     """Mark the listing confirmed available now (confirmed_at), data unchanged.
 
     Used by the propose flow (Khanh 2026-10-16, revised): broker confirms the
@@ -432,7 +437,7 @@ def refresh_listing(listing_id, broker_id=None, claimed_status="available",
         conn.close()
         if broker_id is not None:
             log_refresh_claim(listing_id, broker_id, claimed_status,
-                              velocity_flag=velocity_flag, path=path)
+                              velocity_flag=velocity_flag, path=path, source=source)
         return True
 
 

@@ -507,6 +507,9 @@ class TestOwnershipMatrix(HTTPCase):
         self.assertEqual({r.pattern for r in rows}, {
             "/api/propose/{request}", "/api/propose/{request}/release",
             "/api/xbroker/{request}/hold", "/api/renter/request/{request}",
+            # XBROKER2 2C: owner checked in db.xbroker_confirm (owner_request / _gate), stranger -> 404 (test_xb2_r2c)
+            "/api/xbroker/{request}/board", "/api/xbroker/{request}/shortlist", "/api/xbroker/{request}/skip",
+            "/api/xbroker/{request}/confirm", "/api/xbroker/{request}/close",
             "/api/renter/offers/{request}", "/api/renter/offers/{request}/home/{offer}",
             "/api/renter/offers/{request}/shortlist", "/api/renter/offers/{request}/more",
             "/api/renter/stock/{request}", "/api/renter/stock/{request}/ask",

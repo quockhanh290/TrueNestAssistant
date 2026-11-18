@@ -1403,6 +1403,8 @@ def _migrate_refresh_log(conn):
             "ALTER TABLE listing_refresh_log"
             " ADD COLUMN velocity_flag INTEGER NOT NULL DEFAULT 0"
         )
+    if "source" not in cols:      # XBROKER2 2C: 'send' = the "còn trống?" step before a proposal
+        conn.execute("ALTER TABLE listing_refresh_log ADD COLUMN source TEXT")
 
 
 def _migrate_listing_reports(conn):

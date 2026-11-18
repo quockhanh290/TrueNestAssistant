@@ -214,6 +214,7 @@ from .deals import (
 
 from .post_settings import get_post_settings, update_post_settings
 
+from . import xbroker_confirm  # noqa: F401  (XBROKER2 2C)
 from .xbroker import (
     XBROKER_DM_PER_DAY,
     XBROKER_MAX_LISTINGS_PER_REQUEST,

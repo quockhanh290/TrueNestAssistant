@@ -246,7 +246,7 @@
         /* XBROKER2: máy chủ chỉ trả d.xbroker khi khách không có căn khớp; đã có yêu cầu mở thì hiện "Đang tìm" thay nút. */
         var xb = d.xbroker || null, xbHtml = '';
         if (xb) xbHtml = xb.open_request_id
-          ? '<div class="tn-btn tn-btn--soft tn-btn--wide" role="status" aria-disabled="true" data-xb-open>' + I.check(16) + 'Đang tìm liên môi giới</div>'
+          ? '<a class="tn-btn tn-btn--soft tn-btn--wide" data-xb-open href="/v2/xbroker/board/' + encodeURIComponent(xb.open_request_id) + '" data-go="/xbroker/board/' + encodeURIComponent(xb.open_request_id) + '">' + I.check(16) + 'Đang tìm liên môi giới · Xem đề xuất</a>'
           : '<button type="button" class="tn-btn tn-btn--wide" data-xpost>' + I.send(16) + 'Đăng tìm liên môi giới</button>';
         var xbHint = xb && !xb.open_request_id ? '<p class="tn-hint">Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách.</p>' : '';
         h += UI.emptyState('building', d.empty_title || 'Chưa có căn khớp', d.empty_state === 'no_match' ? 'Thử nới tiêu chí hoặc xem kho căn còn trống.' : '',
@@ -767,7 +767,7 @@
       if (nSent) h += '<div class="tn-card" style="margin-top:10px" role="status">' + UI.note('check', 'Đã gửi ' + nSent + ' căn đề xuất cho yêu cầu này. Đổi lựa chọn rồi gửi lại sẽ thay danh sách đã gửi.') + '</div>';
       if (d.can_release) h += '<button type="button" class="tn-btn tn-btn--danger tn-btn--wide" style="margin-top:10px" data-release>Nhả chỗ đã giữ</button>';
       if (!ls.length) {
-        h += UI.emptyState('building', `${UI.address()} chưa có căn nào khớp`, 'Thêm căn mới phù hợp yêu cầu này, rồi quay lại để đề xuất.',
+        h += UI.emptyState('building', `${UI.address().charAt(0).toUpperCase() + UI.address().slice(1)} chưa có căn nào khớp`, 'Thêm căn mới phù hợp yêu cầu này, rồi quay lại để đề xuất.',
           '<a class="tn-btn" href="/v2/listings/new" data-go="/listings/new">Thêm căn mới</a>');
       } else {
         h += UI.countLine('<b>' + ls.length + ' căn khớp</b>', '<span class="tn-hint">Chọn tối đa ' + maxN + ' căn</span>');

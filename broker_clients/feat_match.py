@@ -662,6 +662,10 @@ async def _notify_new_response(ctx, r, n):
             parse_mode="HTML",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton(
+                    "👀 Xem đề xuất",
+                    web_app=WebAppInfo(url=webapp_url(f"/xbroker/board/{r['id']}")))
+                if db.xbroker.is_xbroker_request(r["id"]) else
+                InlineKeyboardButton(
                     "👀 Xem phản hồi",
                     callback_data=f"mresp:view:{r['id']}")]]))
     except Exception as e:
@@ -910,6 +914,16 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                              or db.match.count_submitted_responses(r["id"]))
                 if submitted:
                     await _notify_new_response(ctx, r, submitted)
+            elif n["ntype"] == "xbroker_notice":
+                # XBROKER2 2C: one private line (confirmed listing / listing now rented).
+                payload = n.get("payload") or {}
+                if payload.get("broker_id") and payload.get("text_vi"):
+                    markup = None
+                    if payload.get("path"):
+                        markup = InlineKeyboardMarkup([[InlineKeyboardButton(
+                            "Mở trong app", web_app=WebAppInfo(url=webapp_url(payload["path"])))]])
+                    await ctx.bot.send_message(chat_id=payload["broker_id"],
+                                               text=payload["text_vi"], reply_markup=markup)
             elif n["ntype"] == "match_close":
                 for notice in (n.get("payload") or {}).get("notices", []):
                     await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"])

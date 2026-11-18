@@ -6,16 +6,16 @@ import time
 
 
 def log_refresh_claim(listing_id, broker_id, claimed_status, path=None,
-                      velocity_flag=False):
+                      velocity_flag=False, source=None):
     """Record a refresh claim. claimed_status: 'available' | 'rented'."""
     with closing(connect(path)) as conn:
         _migrate_refresh_log(conn)
         conn.execute(
             "INSERT INTO listing_refresh_log"
-            " (listing_id, broker_id, claimed_status, velocity_flag, created_at)"
-            " VALUES (?, ?, ?, ?, ?)",
+            " (listing_id, broker_id, claimed_status, velocity_flag, created_at, source)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
             (listing_id, broker_id, claimed_status,
-             1 if velocity_flag else 0, _now()),
+             1 if velocity_flag else 0, _now(), source),
         )
         conn.commit()
         conn.close()
@@ -35,7 +35,8 @@ def count_recent_refreshes(broker_id, window_min=VELOCITY_WINDOW_MIN,
         cutoff = _now() - window_min * 60
         row = conn.execute(
             "SELECT COUNT(*) AS c FROM listing_refresh_log"
-            " WHERE broker_id = ? AND created_at >= ?",
+            " WHERE broker_id = ? AND created_at >= ?"
+            " AND COALESCE(source, '') != 'send'",
             (broker_id, cutoff),
         ).fetchone()
         conn.close()
