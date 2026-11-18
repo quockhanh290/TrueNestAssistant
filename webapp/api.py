@@ -1429,6 +1429,27 @@ def release_propose_slot(broker_id, request_id):
 
 XBROKER_LIST_LIMIT = 20
 
+# Same reason codes as the bot (db.post_xbroker_request); only the HTTP code is web's.
+_XPOST_STATUS = {"client_not_found": 404, "not_matchable": 422,
+                 "trial_exhausted": 403, "low_urgency": 422,
+                 "already_open": 409, "daily_limit": 429,
+                 "weekly_limit": 429, "cooldown": 429}
+
+
+def post_client_xbroker(broker_id, client_id):
+    """POST /api/clients/<id>/xbroker - the mini app's "Đăng tìm liên môi giới".
+
+    Calls db.post_xbroker_request, the same function as the bot button
+    (client:xpost:<id>); ownership is checked there, on the server."""
+    result = db.post_xbroker_request(broker_id, client_id, "web")
+    if result["ok"]:
+        return {"ok": True, "request_id": result["request_id"],
+                "notified_count": result["notified_count"]}, 200
+    reason = result["reason"]
+    return {"error": reason, "reason": reason, "info": result.get("info") or {},
+            "error_vi": db.xbroker.refusal_text_vi(
+                result, broker_pronoun(broker_id))}, _XPOST_STATUS.get(reason, 400)
+
 
 def get_xbroker_requests(broker_id):
     """GET /api/xbroker — open broadcast requests needing cross-broker help.

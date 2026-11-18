@@ -189,7 +189,7 @@
   });
 
   App.route('/clients/:id/matches', 'Căn hợp với khách', function (ctx) {
-    var id = ctx.params.id, sel = {}, items = [], suggestedIds = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false, inventoryPath = false, sendKey = API.newKey();
+    var id = ctx.params.id, sel = {}, items = [], suggestedIds = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false, inventoryPath = false, sendKey = API.newKey(), xpostKey = API.newKey(), xpostBusy = false;
     ctx.el.innerHTML = UI.tnPage('Căn hợp với khách', '<div data-senderr style="padding-top:12px"></div><div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');
 
@@ -243,8 +243,14 @@
       var h = '<div class="tn-grp"><a class="tn-cr tn-who" href="/v2' + clientPath + '" data-go="' + clientPath + '">' + UI.avatar(c.name || 'Khách', 52) + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(c.name || 'Khách') + '</span></span><span class="tn-ln tn-ln2"><span>' + esc(tags.join(' · ')) + '</span></span></span>' + I.chevron(16) + '</a></div>';
       if (sendInventory) h += UI.staleToggle(includeStale, d.stale_count);
       if (!items.length || (sendInventory && !hasMatch)) {
+        /* XBROKER2: máy chủ chỉ trả d.xbroker khi khách không có căn khớp; đã có yêu cầu mở thì hiện "Đang tìm" thay nút. */
+        var xb = d.xbroker || null, xbHtml = '';
+        if (xb) xbHtml = xb.open_request_id
+          ? '<div class="tn-btn tn-btn--soft tn-btn--wide" role="status" aria-disabled="true" data-xb-open>' + I.check(16) + 'Đang tìm liên môi giới</div>'
+          : '<button type="button" class="tn-btn tn-btn--wide" data-xpost>' + I.send(16) + 'Đăng tìm liên môi giới</button>';
+        var xbHint = xb && !xb.open_request_id ? '<p class="tn-hint">Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách.</p>' : '';
         h += UI.emptyState('building', d.empty_title || 'Chưa có căn khớp', d.empty_state === 'no_match' ? 'Thử nới tiêu chí hoặc xem kho căn còn trống.' : '',
-          d.empty_state === 'no_match' ? '<div class="tn-list"><a class="tn-btn tn-btn--soft" title="Sửa nhu cầu" href="/v2/clients/' + encodeURIComponent(id) + '/edit" data-go="/clients/' + encodeURIComponent(id) + '/edit">Nới tiêu chí</a><a class="tn-btn tn-btn--soft" href="/v2/listings" data-go="/listings">Xem tất cả căn còn trống</a></div>' : '');
+          d.empty_state === 'no_match' ? '<div class="tn-list">' + xbHtml + '<a class="tn-btn tn-btn--soft" title="Sửa nhu cầu" href="/v2/clients/' + encodeURIComponent(id) + '/edit" data-go="/clients/' + encodeURIComponent(id) + '/edit">Nới tiêu chí</a><a class="tn-btn tn-btn--soft" href="/v2/listings" data-go="/listings">Xem tất cả căn còn trống</a></div>' + xbHint : (xbHtml ? '<div class="tn-list">' + xbHtml + '</div>' + xbHint : ''));
       }
       if (items.length) {
         var count = matchedItems.length + ' căn hợp';
@@ -281,6 +287,19 @@
       return h;
     }
     body.addEventListener('click', function (e) {
+      var xp = e.target.closest('[data-xpost]');
+      if (xp) {
+        if (xpostBusy) return;
+        xpostBusy = true; xp.disabled = true; PF.haptic.tap();
+        API.postXbroker(id, xpostKey).then(function () {
+          xpostBusy = false; PF.haptic.success(); UI.toast('Đã đăng tìm liên môi giới'); handle.reload();
+        }, function (er) {
+          xpostBusy = false; xpostKey = API.newKey(); xp.disabled = false; PF.haptic.error();
+          if (UI.isTier(er)) { UI.sheet('Cần nâng cấp gói', function (b, sh) { b.innerHTML = UI.tierPrompt(er); b.addEventListener('click', function (ev) { if (ev.target.closest('[data-go]')) sh.close(); }); }); return; }
+          UI.toast(UI.errorText(er));
+        });
+        return;
+      }
       if (e.target.closest('[data-best]')) {
         PF.haptic.tap(); suggestedIds.forEach(function (k) { sel[k] = true; }); paintSel(); return;
       }
