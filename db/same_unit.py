@@ -18,6 +18,9 @@ from contextlib import closing
 from .core import connect
 from . import same_home
 
+# Tên cũ giữ cho tools/kho_label/suggest_pairs.py (DUPUPDATE2-L1 dời phép so ảnh sang same_home).
+_near = same_home.near
+
 # 64 bits in 6 bands: two hashes at distance <= 5 agree on at least one whole band (pigeonhole).
 _BANDS = ((0, 11), (11, 11), (22, 11), (33, 11), (44, 10), (54, 10))
 
