@@ -111,22 +111,41 @@ def _money(value):
         return "chưa có giá"
 
 
+SOURCE_NAMES = {"nhatot": "Nhà Tốt", "facebook": "Facebook"}
+
+
+def item_from_card(card):
+    """Listing item built from a card embedded in a pair row (RID pairs: no DB lookup, links only)."""
+    parsed = {"price_vnd": card.get("price_vnd"), "district": card.get("district"), "bedrooms": card.get("bedrooms"),
+              "area_m2": card.get("area_m2"), "street": card.get("street")}
+    text = (str(card.get("title")) + " - " if card.get("title") else "") + (card.get("text") or "")
+    return {"id": card.get("id"), "broker": card.get("seller"), "parsed": parsed, "urls": card.get("urls") or [],
+            "text": text[:400], "source": card.get("source"), "link": card.get("url"), "status": card.get("status")}
+
+
 def render_listing(item):
     esc = html.escape
     if not item:
         return '<div class="card">Tin không còn trong DB</div>'
     p = item["parsed"]
     safe = [u for u in item["urls"] if u.startswith("https://")]
-    hero = f'<img src="{esc(safe[0], quote=True)}" alt="" loading="lazy">' if safe else \
-        '<div class="id">Không có ảnh web</div>'
-    thumbs = "".join(f'<img src="{esc(u, quote=True)}" alt="" loading="lazy">' for u in safe[1:7])
+    hero = (f'<img src="{esc(safe[0], quote=True)}" alt="" loading="lazy" referrerpolicy="no-referrer"'
+            f' onerror="this.alt=\'ảnh hết hạn\'">') if safe else '<div class="id">Không có ảnh web</div>'
+    thumbs = "".join(f'<img src="{esc(u, quote=True)}" alt="" loading="lazy" referrerpolicy="no-referrer"'
+                     f' onerror="this.style.visibility=\'hidden\'">' for u in safe[1:7])
     thumbs = f'<div class="thumbs">{thumbs}</div>' if thumbs else ""
     facts = " · ".join(esc(str(x)) for x in (
         p.get("district") or "?", f'{p.get("bedrooms", "?")} PN',
         f'{p.get("area_m2", "?")} m²', p.get("building_name") or p.get("street") or "") if x != "")
-    return (f'<div class="card">{hero}{thumbs}<div class="price">{esc(_money(p.get("price_vnd")))}</div>'
-            f'<div class="facts">{facts}</div><div class="facts">Môi giới {esc(str(item["broker"]))}</div>'
-            f'<div class="desc">{esc(item["text"])}</div><div class="id">{esc(item["id"])}</div></div>')
+    source = SOURCE_NAMES.get(item.get("source"))
+    badge = f'<div class="facts"><b>{esc(source)}</b></div>' if source else ""
+    link = item.get("link")
+    link_html = (f'<div class="id"><a href="{esc(link, quote=True)}" target="_blank" rel="noreferrer noopener">'
+                 f'Mở tin gốc</a></div>') if isinstance(link, str) and link.startswith("https://") else ""
+    seller_word = "Người bán" if source else "Môi giới"
+    return (f'<div class="card">{badge}{hero}{thumbs}<div class="price">{esc(_money(p.get("price_vnd")))}</div>'
+            f'<div class="facts">{facts}</div><div class="facts">{seller_word} {esc(str(item["broker"]))}</div>'
+            f'<div class="desc">{esc(item["text"])}</div><div class="id">{esc(item["id"])}</div>{link_html}</div>')
 
 
 def render_page(db_path, pairs, done, pair):
@@ -136,8 +155,12 @@ def render_page(db_path, pairs, done, pair):
         body = "<p>Hết cặp để gán. Cảm ơn Khanh.</p>"
         buttons = ""
     else:
-        a, b = fetch_listing(db_path, pair["a"]), fetch_listing(db_path, pair["b"])
-        who = "cùng môi giới" if pair.get("same_broker") else "khác môi giới"
+        cards = pair.get("cards")
+        if cards:
+            a, b = item_from_card(cards["a"]), item_from_card(cards["b"])
+        else:
+            a, b = fetch_listing(db_path, pair["a"]), fetch_listing(db_path, pair["b"])
+        who = "cùng người bán" if pair.get("same_broker") else "khác người bán"
         body = (f'<div class="why">Gợi ý ({who}): {html.escape(pair.get("reason", ""))}</div>'
                 f'<div class="cols">{render_listing(a)}{render_listing(b)}</div>')
         pid = html.escape(pair["pair_id"], quote=True)
