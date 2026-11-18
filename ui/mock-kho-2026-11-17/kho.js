@@ -119,17 +119,15 @@
   function row(x, i) {
     return '<div class="row" data-open="' + x.id + '">' +
       '<div class="th t' + (i % 6) + '">' + ic('home') +
-      (x.copies > 1 ? '<span class="badge tl">' + x.copies + ' ' + t().posts + '</span>' : '') +
       '<span class="badge br">' + ic('photo') + x.photo_count + '</span></div>' +
       '<div class="tx"><div class="l1">' + esc(short(x)) + '</div>' +
       '<div class="l2">' + x.area_m2 + ' m² · ' + esc(x.district) + '</div>' +
       '<div class="l3"><span class="av ' + avc(i) + '">' + esc(x.broker.name.slice(-1)) + '</span><span class="nm">' + esc(x.broker.name) + '</span></div></div>' +
-      '<div class="rc"><div class="price">' + fmtP(x.price_vnd) + '<small>' + t().perMonth + '</small></div>' +
-      '<button class="xs" data-ask="' + x.id + '">' + t().ask + '</button></div></div>';
+      '<div class="rc"><div class="price">' + fmtP(x.price_vnd) + '<small>' + t().perMonth + '</small></div></div></div>';
   }
   function skRow() {
     return '<div class="row" style="cursor:default"><div class="th sk"></div><div class="tx"><div class="sk" style="height:16px;width:90%"></div><div class="sk" style="height:12px;width:70%"></div><div class="sk" style="height:12px;width:55%"></div></div>' +
-      '<div class="rc"><div class="sk" style="height:20px;width:56px"></div><div class="sk" style="height:32px;width:72px;border-radius:var(--r-field)"></div></div></div>';
+      '<div class="rc"><div class="sk" style="height:20px;width:56px"></div></div></div>';
   }
   function nSel() { return S.sel.d.length + S.sel.b.length + S.sel.t.length + (S.sel.price !== 'any' ? 1 : 0); }
   function chip(label, on, extra) { return '<button class="chip' + (on ? ' on' : '') + '" data-sheet="1">' + (extra || '') + label + ic('down', 's') + '</button>'; }
