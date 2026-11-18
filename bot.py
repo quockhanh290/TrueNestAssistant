@@ -1749,7 +1749,7 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_payment.pay_confirm_cb(update, ctx)
     elif data.startswith("pay:reject:"):
         await feat_payment.pay_reject_cb(update, ctx)
-    elif data == "clients:frompost":
+    elif data == "clients:frompost" or data.startswith("clients:frompost:"):
         await feat_clients.client_from_post_cb(update, ctx)
     elif data.startswith("clients:list:"):
         await feat_clients.show_clients(update, ctx)

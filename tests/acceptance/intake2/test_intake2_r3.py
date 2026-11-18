@@ -753,13 +753,13 @@ class TestK2_CorrectionButton(R3):
         boards = []
         for m in self.outbox[mark:]:
             data = [b.callback_data for row in getattr(m.get("markup"), "inline_keyboard", []) for b in row]
-            if "clients:frompost" in data:
+            if any(d.startswith("clients:frompost") for d in data):
                 boards.append(data)
         self.assertEqual(len(boards), 1, f"want one suggestion: {boards}")
         return boards[0]
 
     def fix_button(self, mark):
-        others = [d for d in self.keyboard_of_suggestion(mark) if d != "clients:frompost"]
+        others = [d for d in self.keyboard_of_suggestion(mark) if not d.startswith("clients:frompost")]
         self.assertEqual(len(others), 1, f"want a second button beside Add client: {others}")
         self.assertLessEqual(len(others[0].encode()), 64)
         return others[0]
@@ -872,8 +872,9 @@ class TestK2_CorrectionButton(R3):
         uid = self.broker()
         lid = await self.summary_waiting(uid)
         self.clock.advance(6)
+        mark = len(self.outbox)
         await self.text(uid, RENTER_POSTS["vi"])
-        await self.cb(uid, "clients:frompost")
+        await self.cb(uid, next(d for d in self.keyboard_of_suggestion(mark) if d.startswith("clients:frompost")))
         self.assertIsNotNone(self.ud(uid).get("adding_client"))
         self.assert_a_untouched(lid)
 
@@ -883,7 +884,9 @@ class TestK2_CorrectionButton(R3):
                 uid = self.broker()
                 mark = len(self.outbox)
                 await self.hand_text(uid, sentence)
-                self.assertEqual(self.keyboard_of_suggestion(mark), ["clients:frompost"])
+                kb = self.keyboard_of_suggestion(mark)
+                self.assertEqual(len(kb), 1)
+                self.assertTrue(kb[0].startswith("clients:frompost:"), kb)
 
 
 # ======================================================================================

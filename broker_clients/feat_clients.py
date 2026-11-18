@@ -421,19 +421,33 @@ async def client_from_post_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
-    text = ctx.user_data.pop("renter_post_text", None)
+    t0 = time.time()
+    # BTNBIND: each renter message keeps its own text under its own token, so the button under
+    # message 3 can never read message 4. Bare "clients:frompost" (old buttons) has no token -> expired.
+    token = (q.data or "").partition("clients:frompost:")[2]
+    posts = ctx.user_data.get("renter_posts") or {}
+    text = posts.pop(token, None) if token else None
     if not text:
+        log.info("client-from-post expired uid=%s token=%s", uid, token or "-")
         await q.edit_message_text(
             "Nội dung này không còn nữa, gửi lại bài tìm nhà giúp em nhé.",
             reply_markup=menu_button_keyboard())
         return
+    t_parse = time.time()
     parsed = parse_client_freetext(text)
+    parse_ms = int((time.time() - t_parse) * 1000)
     ctx.user_data["adding_client"] = {
         "step": "paste_confirm", "parsed": parsed}
     ctx.user_data["active_text_flow"] = "clients"
+    t_render = time.time()
+    body = _paste_confirm_text(parsed, get_pronoun(uid))
+    render_ms = int((time.time() - t_render) * 1000)
+    t_send = time.time()
     await q.edit_message_text(
-        _paste_confirm_text(parsed, get_pronoun(uid)),
-        parse_mode="HTML", reply_markup=_paste_confirm_kb(parsed))
+        body, parse_mode="HTML", reply_markup=_paste_confirm_kb(parsed))
+    log.info("client-from-post timing uid=%s parse_ms=%s render_ms=%s send_ms=%s total_ms=%s",
+             uid, parse_ms, render_ms, int((time.time() - t_send) * 1000),
+             int((time.time() - t0) * 1000))
 
 
 
@@ -858,7 +872,17 @@ async def client_add_urgency_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 async def client_paste_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """callback: clients:pasteok | clients:pastefix | clients:fixback"""
+    """callback: clients:pasteok | clients:pastefix | clients:fixback (timing log only)."""
+    t0 = time.time()
+    q = update.callback_query
+    try:
+        return await _client_paste_confirm_impl(update, ctx)
+    finally:
+        log.info("client-paste-confirm timing uid=%s data=%s total_ms=%s",
+                 getattr(q.from_user, "id", None), q.data, int((time.time() - t0) * 1000))
+
+
+async def _client_paste_confirm_impl(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id

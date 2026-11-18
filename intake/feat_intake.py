@@ -1209,9 +1209,13 @@ async def _send_renter_suggestion_to_chat(
     """Send the single renter-request action from buffered intake paths."""
     if db.refusal_opens_photo_window(text, "là nhu cầu tìm thuê nhà"):
         _intake_refused_at[uid] = time.time()
-    ctx.user_data["renter_post_text"] = text
+    # BTNBIND: one slot per message (last 8), keyed by a token carried in the button.
+    post_token = secrets.token_hex(4)
+    posts = ctx.user_data.setdefault("renter_posts", {})
+    posts[post_token] = text
+    ctx.user_data["renter_posts"] = dict(list(posts.items())[-8:])
     buttons = [InlineKeyboardButton(
-        "Thêm khách", callback_data="clients:frompost")]
+        "Thêm khách", callback_data=f"clients:frompost:{post_token}")]
     if confirming and confirming.get("listing_id"):
         token = secrets.token_hex(4)
         fixes = ctx.user_data.setdefault("renter_fixes", {})

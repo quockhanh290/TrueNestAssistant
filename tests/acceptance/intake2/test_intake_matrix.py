@@ -1497,14 +1497,15 @@ class Matrix(R3):
 
     async def b_B14(self, uid, fails):
         await self.hand_text(uid, INPUTS["t_renter"].text)
-        await self.press(uid, "clients:frompost")
-        if not await self.press(uid, "clients:frompost"):
+        btn = self.data_of("clients:frompost")
+        await self.press(uid, btn)
+        if not await self.press(uid, btn):
             fails.append("I2 không phản hồi lần hai")
 
     async def b_B15(self, uid, fails):
         lid = await self.summary_waiting(uid)
         await self.text(uid, INPUTS["t_renter"].text)
-        await self.press(uid, "clients:frompost")
+        await self.press(uid, self.data_of("clients:frompost"))
         self.assert_a_untouched(lid)
 
     async def b_B16(self, uid, fails):
