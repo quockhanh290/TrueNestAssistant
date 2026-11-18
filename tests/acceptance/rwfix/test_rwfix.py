@@ -169,15 +169,19 @@ def test_03_share_expired_and_unknown_token_follow_requested_language(app, rw, l
     """Bug 3. /s/<token>: an expired link and an unknown token both answer in the language the visitor asked for
     (?lang=, else the browser's Accept-Language), never English for one and Vietnamese for the other; the two
     screens say different things (expired vs not found).
-    The walk case: link stored in English, browser asks for <lang>, no ?lang= - both screens must be <lang>."""
+    RWFIX 3 order (same as the valid share page; chosen by the fixer, to be confirmed by the coordinator): ?lang=, then
+    the language stored on the link, then the browser's Accept-Language, then vi. An unknown token has no stored
+    language, so it goes ?lang= -> browser -> vi."""
     for uid, number in PHONES.items():
         rw.named_broker(uid, phone=number)
     _rid, _mr, ids = rw.scene(lang="vi")
     exp = _expired_token(rw, ids, "en")
+    exp_own = _expired_token(rw, ids, lang)  # RWFIX 3 rule: ?lang=, then the link's stored language, then the browser's
     got = {
         "expired ?lang": _share_get(app, f"/s/{exp}?lang={lang}"),
         "wrong ?lang": _share_get(app, f"/s/zzzzzzzzzzzz?lang={lang}"),
-        "expired browser": _share_get(app, f"/s/{exp}", accept=BROWSER[lang]),
+        "expired stored": _share_get(app, f"/s/{exp_own}", accept=BROWSER["en"]),
+        "expired browser": _share_get(app, f"/s/{exp_own}", accept=BROWSER[lang]),
         "wrong browser": _share_get(app, "/s/zzzzzzzzzzzz", accept=BROWSER[lang]),
     }
     assert got["expired ?lang"][1] == "expired" and got["wrong ?lang"][1] == "not_found", got
