@@ -635,10 +635,12 @@ def update_client(client_id, path=None, broker_id=None, **fields):
     if changed:
         from . import match
         if fields.get("status") in {"rented", "cancelled", "deposit", "signed"}:
-            requests = match.list_open_requests(path=path)
-            for request in requests:
-                if request.get("client_id") == client_id:
-                    match.close_match_request(request["id"], reason="client_status", path=path, notify=False)
+            # ONE closer for bot and web (both reach here through cancel_client /
+            # set_client_status): every active request of the client, "open" AND
+            # "matched" (a request with a proposal is "matched").
+            match.close_requests_for_client(
+                client_id, "client_cancelled" if fields["status"] == "cancelled" else "client_status",
+                path=path)
         else:
             match.mark_requirement_changed(client_id, changed_fields, path=path)
     return changed
