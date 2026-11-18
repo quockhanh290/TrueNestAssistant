@@ -110,6 +110,13 @@
         more.remove(); PF.haptic.select();
       });
     }
+    /* RWFIX 2: expired session = renter-language sentence + "Open renter bot" button, same as hub, offers and schedule. */
+    function sessionState() {
+      var fb = API.fallbackTexts() || {};
+      shell('session', '<section class="renter-state" data-state-block role="status"><span class="renter-state__icon" aria-hidden="true">' + UI.ICON.lock(28) + '</span><h2>' +
+        UI.esc(fb.hub_expired || t('booked_session_title')) + '</h2><button type="button" class="btn" data-open-bot>' + UI.esc(fb.hub_open_bot || '') + '</button></section>');
+      var open = ctx.el.querySelector('[data-open-bot]'); if (open) open.addEventListener('click', function () { PF.close(); });
+    }
     function load(quiet) {
       if (quiet !== true) shell('loading', UI.skeleton(3));
       API.renterBooked(ctx.params.id).then(function (result) {
@@ -118,7 +125,7 @@
       }, function (error) {
         if (!alive) return;
         if (error.status === 401) {
-          shell('session', '<div class="booked-state">' + stateIcon() + '<h2>' + UI.esc(t('booked_session_title')) + '</h2><p>' + UI.esc(t('booked_session_body')) + '</p></div>');
+          sessionState();
         } else {
           shell('error', '<div class="booked-state">' + stateIcon() + '<p>' + UI.esc(t('schedule_error')) + '</p><button type="button" class="btn" data-retry>' + UI.esc(t('schedule_retry')) + '</button></div>');
         }
