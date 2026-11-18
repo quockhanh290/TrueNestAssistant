@@ -549,7 +549,8 @@ ROUTES = [
     Route("PUT", "/api/listing/{listing}",
           lambda r: api.update_listing(r.broker, r.p["listing"],
                                        _obj(r.body, "fields"),
-                                       _expected(r.body))),
+                                       _expected(r.body),
+                                       duplicate_action=r.body.get("duplicate_action", "ask"))),
     Route("POST", "/api/listing/{listing}/description/confirm",
           lambda r: api.confirm_listing_description(
               r.broker, r.p["listing"], r.body), idempotent=True),
@@ -908,6 +909,8 @@ class Handler(BaseHTTPRequestHandler):
         url, dhash, phash = stored
         if not url:
             raise BadRequest({"error": "photo_store_failed"}, status=503)
+        # DUPUPDATE2-L2: hashes come from the bytes just received, never from the query/body.
+        db.save_web_photo_hash(url, broker_id, dhash, phash)
         return self._json(201, {"url": url, "thumbnail_url": photos.thumb_url(url),
                                 "dhash": dhash, "phash": phash})
 

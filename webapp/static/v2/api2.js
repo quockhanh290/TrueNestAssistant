@@ -292,8 +292,9 @@
     /** POST /api/listings { fields, duplicate_action?, duplicate_of? } -> 201 { id, status, quality_score, missing_fields, listing }
      *  Lỗi: 400 bad_field(+fields[]), 403 listing_cap, 409 possible_duplicate(+candidates[]), 429 rate_limited. */
     createListing: function (body, key) { return request('POST', '/api/listings', null, body, { 'Idempotency-Key': key || newKey() }); },
-    /** PUT /api/listing/<id> { fields } -> 200 { updated[], listing }. Chỉ gửi trường đã đổi. */
-    updateListing: function (id, fields, expected) { var body = { fields: fields }; if (expected) body.expected = expected; return request('PUT', '/api/listing/' + seg(id), null, body); },
+    /** PUT /api/listing/<id> { fields, duplicate_action? } -> 200 { updated[], listing }. Chỉ gửi trường đã đổi.
+     *  409 duplicate_listing (+candidates[]) khi nháp hoàn tất bị trùng; gửi lại duplicate_action:'new' để đăng. */
+    updateListing: function (id, fields, expected, duplicateAction) { var body = { fields: fields }; if (expected) body.expected = expected; if (duplicateAction) body.duplicate_action = duplicateAction; return request('PUT', '/api/listing/' + seg(id), null, body); },
     /** Xoá đúng một entry ảnh ổn định, không thay thế mảng URL. */
     deleteListingPhoto: function (id, entryId) { return request('DELETE', '/api/listing/' + seg(id) + '/photo/' + seg(entryId)); },
     uploadPhoto: uploadPhoto,
