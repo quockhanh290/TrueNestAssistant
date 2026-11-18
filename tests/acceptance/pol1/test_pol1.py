@@ -181,16 +181,21 @@ def test_p3_loading_uses_skeleton_blocks_and_no_stray_text(app, rw, phone):
 
 # ============================================================ 4. lane 5 leftovers
 
+def _tap_main(p):
+    """RENTERFIX4: keep/drop on /v2/kept are the drawn bottom buttons."""
+    p.page.locator(r5.MAIN).nth(p.visible(r5.MAIN)[0]).click()
+
+
 def test_p4_kept_page_choice_network_error_unlocks_and_tells(app, rw, phone):
     s = r5.booked(app, rw)
     r5.end_closed(rw, s.rid)
     p = phone(hook=_abort("/api/renter/kept/", "POST"))
     r5.go(p, "/v2/kept/" + s.rid, "[data-kept-page][data-kept-state='ready']")
-    p.wait("[data-keep-choice='keep']")
-    p.tap("[data-keep-choice='keep']")
+    p.page.wait_for_function("() => document.querySelector('.actionbar[data-chrome]')")
+    _tap_main(p)
     p.page.wait_for_timeout(1000)
-    assert p.count("[data-keep-choice]") == 2
-    locked = p.page.evaluate("() => [...document.querySelectorAll('[data-keep-choice]')].filter(b => b.disabled).length")
+    assert len(p.visible(r5.MAIN)) == 1 and len(p.visible(".actionbar[data-chrome] .actionbar__btn--secondary")) == 1
+    locked = p.page.evaluate("() => [...document.querySelectorAll('.actionbar[data-chrome] button')].filter(b => b.disabled).length")
     assert locked == 0, ("P4: a choice stays locked after a network error", locked)
     told = p.page.evaluate("""() => [...document.querySelectorAll('#toast, [data-keep-error]')].some(e => {
         const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && (e.innerText || '').trim(); })""")
@@ -210,11 +215,11 @@ def test_p4_kept_page_second_tap_after_an_error_saves_the_choice(app, rw, phone)
         return False
     p = phone(hook=hook)
     r5.go(p, "/v2/kept/" + s.rid, "[data-kept-page][data-kept-state='ready']")
-    p.tap("[data-keep-choice='keep']")
+    _tap_main(p)
     p.page.wait_for_timeout(800)
-    p.tap("[data-keep-choice='keep']")
+    _tap_main(p)
     p.page.wait_for_timeout(800)
-    assert p.count("[data-keep-choice]") == 0, "P4: second try saves the choice"
+    assert len(p.visible(r5.MAIN)) == 0, "P4: second try saves the choice"
 
 
 @pytest.mark.parametrize("lang", ["vi", "ru", "zh"])

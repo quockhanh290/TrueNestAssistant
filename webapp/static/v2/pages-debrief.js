@@ -248,8 +248,7 @@
       return '<section class="debrief-group" data-review-step><h2>' + UI.esc(t('review_ask', { broker: item.broker_name, at: at })) + '</h2>' +
         '<div class="debrief-chips" data-review-stars>' + stars + '</div><p class="debrief-hint">' + UI.esc(t('review_optional')) + '</p>' +
         '<div class="debrief-chips" data-review-chips>' + chips + '</div>' +
-        '<div class="debrief-chips"><button type="button" class="btn btn--primary" data-review-send>' + UI.esc(t('review_send')) + '</button>' +
-        '<button type="button" class="debrief-chip" data-review-skip>' + UI.esc(t('review_skip')) + '</button></div></section>';
+        '</section>';   /* RENTERFIX4: send / skip are the drawn bottom buttons (buttons() below), not buttons in the card */
     }
     function bindReview() {
       var q = function (sel) { return Array.prototype.slice.call(ctx.el.querySelectorAll(sel)); };
@@ -257,6 +256,7 @@
         button.addEventListener('click', function () {
           reviewDraft.stars = Number(button.getAttribute('data-star')); PF.haptic.select();
           q('[data-star]').forEach(function (other) { other.classList.toggle('is-on', other === button); });
+          App.refreshChrome();
         });
       });
       q('[data-rtag]').forEach(function (button) {
@@ -266,8 +266,6 @@
           PF.haptic.select(); button.classList.toggle('is-on', at2 < 0);
         });
       });
-      q('[data-review-send]').forEach(function (button) { button.addEventListener('click', function () { sendReview(false); }); });
-      q('[data-review-skip]').forEach(function (button) { button.addEventListener('click', function () { sendReview(true); }); });
     }
     function sendReview(skip) {
       if (!reviewDraft || saving || (!skip && !reviewDraft.stars)) { PF.haptic.error(); return; }
@@ -306,6 +304,9 @@
     }, function () { if (alive) { if (Object.keys(texts).length) load(); else loadTexts(); } });
     return { buttons: function () {
       if (mode === 'detail' || mode === 'followup' || mode === 'end') return { main: { text: t(activeIsLast() ? 'debrief_finish' : 'debrief_next'), loading: saving, onClick: saveAndAdvance } };
+      if (mode === 'summary' && reviewList().length) return {
+        main: { text: t('review_send'), disabled: !(reviewDraft && reviewDraft.stars), loading: saving, onClick: function () { sendReview(false); } },
+        secondary: { text: t('review_skip'), onClick: function () { sendReview(true); } } };
       if (mode === 'summary') return { mainFirst: true,
         main: { text: t('debrief_more'), onClick: function () { App.go('/offers/' + ctx.params.id); } },
         secondary: { text: t('debrief_stop'), onClick: PF.close } };

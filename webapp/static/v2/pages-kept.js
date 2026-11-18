@@ -2,9 +2,10 @@
   'use strict';
   var App = root.TrueNestApp, API = root.TrueNestAPI, PF = root.TrueNestPlatform, UI = root.TrueNestUI;
   App.route('/kept/:id', '', function (ctx) {
-    var alive = true, texts = {}, saving = false;
+    var alive = true, texts = {}, saving = false, askOpen = false;
     function t(key) { return String(texts[key] || ''); }
     function shell(state, body) {
+      askOpen = false;
       ctx.el.innerHTML = '<main class="contacts-page kept-page" data-renter data-kept-page data-kept-state="' + state + '">' + body + '</main>';
       var retry = ctx.el.querySelector('[data-retry]'); if (retry) retry.addEventListener('click', load);
       App.refreshChrome();
@@ -27,19 +28,18 @@
       var date = body.until ? (body.lang === 'en' ? UI.enDay(body.until, true) : new Intl.DateTimeFormat(body.lang || 'en', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(body.until * 1000))) : '';
       shell('ready', '<header><h1>' + UI.esc(t('keep_title')) + '</h1>' + (body.choice == null ? '<p>' + UI.esc(t('keep_ask')) + '</p>' : '') +
         '</header><section class="contacts-list">' + body.homes.map(home).join('') + '</section>' + (date ? '<p data-keep-until>' +
-        UI.esc(t('keep_until').replace('{date}', date)) + '</p>' : '') + (body.choice == null ? '<div class="keep-choices"><button type="button" data-keep-choice="keep">' +
-        UI.esc(t('keep_yes')) + '</button><button type="button" data-keep-choice="drop">' + UI.esc(t('keep_no')) + '</button></div>' : ''));
-      ctx.el.querySelectorAll('[data-keep-choice]').forEach(function (button) { button.addEventListener('click', function () { choose(button.getAttribute('data-keep-choice')); }); });
+        UI.esc(t('keep_until').replace('{date}', date)) + '</p>' : ''));
+      askOpen = body.choice == null; App.refreshChrome();   /* RENTERFIX4: keep / drop are the drawn bottom buttons, not buttons in the page */
     }
     function choose(choice) {
       if (saving) return; saving = true; PF.haptic.tap();
-      ctx.el.querySelectorAll('[data-keep-choice]').forEach(function (choice) { choice.disabled = true; });
+      App.refreshChrome();
       API.saveRenterKept(ctx.params.id, choice).then(function () { saving = false; PF.haptic.success(); if (alive) load(); },
         function (error) {
           saving = false; PF.haptic.error();
           if (!alive) return;
           if (error.status === 401) { shell('session', block('expired', t('contacts_session_title'), t('contacts_session_body'), false)); return; }
-          ctx.el.querySelectorAll('[data-keep-choice]').forEach(function (choice) { choice.disabled = false; });
+          App.refreshChrome();
           UI.toast(t('schedule_error_send') || UI.errorText(error));
         });
     }
@@ -52,6 +52,10 @@
       });
     }
     API.renterScheduleTexts().then(function (result) { texts = result.texts || {}; load(); }, load);
-    return { buttons: function () { return {}; }, destroy: function () { alive = false; } };
+    return { buttons: function () {
+      if (!askOpen) return {};
+      return { main: { text: t('keep_yes'), loading: saving, onClick: function () { choose('keep'); } },
+               secondary: { text: t('keep_no'), onClick: function () { choose('drop'); } } };
+    }, destroy: function () { alive = false; } };
   });
 })(window);
