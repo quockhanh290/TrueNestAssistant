@@ -143,6 +143,7 @@ def test_shortlist_and_skip_toggle_each_other(h, board):
     assert act(h, rid, "skip", {"proposed_id": a1})[0] == 200          # skip removes the shortlist mark
     it = items(get_board(h, rid)[1])[a1]
     assert it["skipped"] and not it["shortlisted"]
+    assert a1 not in db.xbroker_confirm._marked("xbroker_shortlist", rid)   # the mark is really gone, not just hidden
     assert act(h, rid, "shortlist", {"proposed_id": a1})[0] == 200     # shortlist removes the skip
     it = items(get_board(h, rid)[1])[a1]
     assert it["shortlisted"] and not it["skipped"]
@@ -388,3 +389,18 @@ def test_empty_proposal_screen_starts_with_a_capital():
     src = (ROOT / "webapp/static/v2/pages-more.js").read_text("utf-8")
     assert "UI.address()} chưa có căn nào khớp" not in src
     assert "toUpperCase() + UI.address().slice(1)} chưa có căn nào khớp" in src
+
+
+# ------------------------------------------------ (4) entry points: the bot button and the client link
+def test_new_response_notice_opens_the_board_for_a_cross_broker_request():
+    src = (ROOT / "broker_clients" / "feat_match.py").read_text("utf-8")
+    assert 'webapp_url(f"/xbroker/board/{r[' in src and "Xem đề xuất" in src
+
+
+def test_entry_links_and_route_exist_in_the_mini_app():
+    v2 = ROOT / "webapp" / "static" / "v2"
+    for name in ("pages-lists.js", "pages-more.js"):
+        assert "/v2/xbroker/board/" in (v2 / name).read_text("utf-8"), name
+    board = (v2 / "pages-board.js").read_text("utf-8")
+    assert "'/xbroker/board/:id'" in board or '"/xbroker/board/:id"' in board
+    assert "fetch(" not in board and not re.search(r"#[0-9a-fA-F]{3,6}", board)
