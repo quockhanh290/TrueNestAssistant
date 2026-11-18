@@ -216,3 +216,4 @@ svg.i.s{width:16px;height:16px}
 .chip-ward{height:28px;padding:0 12px;border-radius:var(--r-pill);background:var(--c-bg);color:var(--c-text);font:var(--t-meta);display:inline-flex;align-items:center;margin-right:56px}
 .mapt{display:flex;gap:6px;margin:8px var(--gutter) 0;color:var(--c-text-3);font:var(--t-quiet)}
 .mapt .i{margin-top:1px;flex:none}
+.mseg{margin:4px 0 0 18px;color:var(--c-text-3);font:var(--t-meta)}

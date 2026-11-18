@@ -181,7 +181,8 @@
     { id: 3, price_vnd: 18000000, copies: 2, broker: { name: 'Môi giới Mẫu C' }, district: 'Sơn Trà', ward: 'Mân Thái', property_type: 'house', bedrooms: 3, bathrooms: 3, area_m2: 120, floor_number: 1, furnishing: 'full', available_from: '2026-11-25', min_lease_months: 12, deposit_months: 2, pet_policy: 'yes', management_fee: 0, electricity_price: 3500, water_price: 20000, balcony_direction: { vi: 'Đông', en: 'East' }, amenities: ['park', 'ac', 'wash', 'kit', 'sec'], highlights: [{ vi: 'Nhà 3 tầng, sân nhỏ, nuôi được thú cưng', en: '3-storey house, small yard, pets welcome' }], photo_count: 21 },
     { id: 4, price_vnd: 26500000, copies: 1, broker: { name: 'Môi giới Mẫu D' }, district: 'Ngũ Hành Sơn', ward: 'Hòa Hải', property_type: 'villa', bedrooms: 4, bathrooms: 4, area_m2: 220, floor_number: 1, furnishing: 'full', available_from: '2027-01-05', min_lease_months: 12, deposit_months: 3, pet_policy: 'ask', management_fee: 500000, electricity_price: 3500, water_price: 22000, balcony_direction: { vi: 'Nam', en: 'South' }, amenities: ['pool', 'park', 'ac', 'wash', 'kit', 'sec'], highlights: [{ vi: 'Hồ bơi riêng, cách biển 5 phút xe', en: 'Private pool, 5 min drive to the beach' }], photo_count: 30 },
     { id: 5, price_vnd: 6200000, copies: 1, broker: { name: 'Môi giới Mẫu E' }, district: 'Thanh Khê', ward: 'Chính Gián', property_type: 'apt', bedrooms: 1, bathrooms: 1, area_m2: 40, floor_number: 3, furnishing: 'basic', available_from: null, min_lease_months: 6, deposit_months: 1, pet_policy: 'no', management_fee: 0, electricity_price: 3800, water_price: 18000, balcony_direction: null, amenities: ['ac', 'wifi'], highlights: [], photo_count: 6 },
-    { id: 6, price_vnd: 14000000, copies: 2, broker: { name: 'Môi giới Mẫu F' }, district: 'Sơn Trà', ward: 'An Hải Bắc', property_type: 'apt', bedrooms: 2, bathrooms: 2, area_m2: 75, floor_number: 8, furnishing: 'full', available_from: '2026-12-15', min_lease_months: 6, deposit_months: 2, pet_policy: 'yes', management_fee: 0, electricity_price: 3500, water_price: 20000, balcony_direction: { vi: 'Tây Nam', en: 'Southwest' }, amenities: ['pool', 'gym', 'lift', 'ac', 'sec'], highlights: [{ vi: 'Gần cầu Sông Hàn, nhiều quán cà phê', en: 'Near Han River Bridge, lots of cafes' }], photo_count: 12 }
+    { id: 6, price_vnd: 14000000, copies: 2, broker: { name: 'Môi giới Mẫu F' }, district: 'Sơn Trà', ward: 'An Hải Bắc', property_type: 'apt', bedrooms: 2, bathrooms: 2, area_m2: 75, floor_number: 8, furnishing: 'full', available_from: '2026-12-15', min_lease_months: 6, deposit_months: 2, pet_policy: 'yes', management_fee: 0, electricity_price: 3500, water_price: 20000, balcony_direction: { vi: 'Tây Nam', en: 'Southwest' }, amenities: ['pool', 'gym', 'lift', 'ac', 'sec'], highlights: [{ vi: 'Gần cầu Sông Hàn, nhiều quán cà phê', en: 'Near Han River Bridge, lots of cafes' }], photo_count: 12 },
+    { id: 7, price_vnd: 19500000, copies: 2, broker: { name: 'Môi giới Mẫu G' }, district: 'Hải Châu', ward: 'Hòa Cường Bắc', property_type: 'house', bedrooms: 3, bathrooms: 3, area_m2: 96, floor_number: 1, furnishing: 'basic', available_from: '2026-12-10', min_lease_months: 12, deposit_months: 2, pet_policy: 'yes', management_fee: 0, electricity_price: 3500, water_price: 20000, balcony_direction: { vi: 'Bắc', en: 'North' }, amenities: ['park', 'ac', 'kit'], highlights: [{ vi: 'Nhà phố 3 tầng, hẻm ô tô', en: '3-storey townhouse, car-accessible alley' }], photo_count: 17 }
   ];
 
   /* Số liệu thị trường BỊA, đúng định dạng hàm thật: n>=10 mới so giá; <=5% là 'ngang'. */
@@ -191,9 +192,10 @@
     3: { med: 15000000, p25: 12500000, p75: 17500000, n: 6 },
     4: { med: 28000000, p25: 22000000, p75: 35000000, n: 3 },
     5: { med: 8000000, p25: 6800000, p75: 9500000, n: 5 },
-    6: { med: 12900000, p25: 11000000, p75: 15500000, n: 11 }
+    6: { med: 12900000, p25: 11000000, p75: 15500000, n: 11 },
+    7: { med: 21000000, p25: 18000000, p75: 24500000, n: 8 }
   };
-  var MATCH = { 1: 82, 2: 64, 3: 71, 4: 48, 5: 77, 6: 69 };
+  var MATCH = { 1: 82, 2: 64, 3: 71, 4: 48, 5: 77, 6: 69, 7: 74 };
   /* 5 mức theo độ lệch so với trung vị: +-5% là ngang, +-15% là rất thấp/rất cao. n<5: không so. */
   function pos(x) {
     var m = MK[x.id];
@@ -294,15 +296,20 @@
   function cell(c, icon, label, val) {
     return '<div class="cell"><div class="ib a' + c + '">' + ic(icon, 's') + '</div><div><small>' + label + '</small><b>' + esc(val) + '</b></div></div>';
   }
+  function seg(x) {
+    var u = { vi: 'căn', en: 'listings', ko: '개', zh: '套', ru: 'объектов' }[S.lang], d = x.district;
+    var ty = (x.property_type === 'house' && S.lang === 'vi') ? 'Nhà phố' : t().type_[x.property_type];
+    return esc(ty + (x.bedrooms ? ' ' + x.bedrooms + t().pn.replace(/^(?=[^\s])/, '') : '') + ' · ' + d + ' · n=' + MK[x.id].n + ' ' + u);
+  }
   function market(x) {
     var m = MK[x.id], tt = t().mk, q = pos(x), ok = m.n >= 5;
     var src = '<div class="src"><p>' + esc(tt.tn(m.n)) + '</p></div>';
     if (!ok) {
-      return '<div class="sech">' + tt.head + '</div><div class="mk lack"><div class="mh"><span class="dotl"></span><b>' + tt.lack(m.n) + '</b></div><p class="mp">' + tt.lackP + '</p>' + src + '</div>';
+      return '<div class="sech">' + tt.head + '</div><div class="mk lack"><div class="mh"><span class="dotl"></span><b>' + tt.lack(m.n) + '</b></div><div class="mseg">' + seg(x) + '</div><p class="mp">' + tt.lackP + '</p>' + src + '</div>';
     }
     var iqr = m.p75 - m.p25, lo = m.p25 - iqr * 0.7, hi = m.p75 + iqr * 0.7;
     function at(v) { return Math.max(2, Math.min(98, (v - lo) / (hi - lo) * 100)); }
-    return '<div class="sech">' + tt.head + '</div><div class="mk ' + q.c + '"><div class="mh"><span class="dotl"></span><b>' + tt.lv[q.k](q.a) + '</b></div>' +
+    return '<div class="sech">' + tt.head + '</div><div class="mk ' + q.c + '"><div class="mh"><span class="dotl"></span><b>' + tt.lv[q.k](q.a) + '</b></div><div class="mseg">' + seg(x) + '</div>' +
       '<div class="sc"><div class="mlab" style="left:' + at(m.med) + '%"><small>' + tt.med + '</small><b>' + fmtM(m.med) + '</b></div>' +
       '<div class="trk"><div class="band" style="left:' + at(m.p25) + '%;width:' + (at(m.p75) - at(m.p25)) + '%"></div><i class="mt" style="left:' + at(m.med) + '%"></i><i class="me" style="left:' + at(x.price_vnd) + '%"></i></div>' +
       '<div class="plab"><span style="left:' + at(m.p25) + '%"><small>' + tt.p25 + '</small><b>' + fmtM(m.p25) + '</b></span><span style="left:' + at(m.p75) + '%"><small>' + tt.p75 + '</small><b>' + fmtM(m.p75) + '</b></span></div></div>' +
