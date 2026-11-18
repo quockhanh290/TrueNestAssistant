@@ -140,7 +140,8 @@ class TestBtnBindG2(LinhFlowTest):
         self.assertTrue(any(d.startswith("clients:extrareq:more:") for d in datas), datas)
         self.assertTrue(any(d.startswith("clients:extrareq:new:") for d in datas), datas)
         self.assertTrue(all(len(d.encode()) <= 64 for d in datas))
-        self.assertIn("Anh Ba", " ".join(t for t, _ in self._buttons()))
+        # the client's name is in the question text; the button label is fixed (BTNFIT)
+        self.assertIn("Yêu cầu thêm cho khách này", " ".join(t for t, _ in self._buttons()))
 
     async def test_new_button_creates_the_new_client_from_that_message(self):
         uid = self.broker()

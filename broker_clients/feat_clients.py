@@ -1063,7 +1063,7 @@ async def _handle_extra_req(update, ctx, er, text, *, trusted=False):
             f"Tin này giống một khách mới. {pn.capitalize()} muốn thêm nó làm yêu cầu cho khách "
             f"{name}, hay lưu thành khách mới ạ?",
             reply_markup=InlineKeyboardMarkup([
-                [InlineKeyboardButton(f"Yêu cầu thêm cho khách {name[:24]}",
+                [InlineKeyboardButton("Yêu cầu thêm cho khách này",
                                       callback_data=f"clients:extrareq:more:{token}")],
                 [InlineKeyboardButton("Khách mới", callback_data=f"clients:extrareq:new:{token}")]]))
         return
