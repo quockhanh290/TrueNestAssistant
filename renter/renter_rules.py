@@ -96,16 +96,75 @@ def language_from_code(code):
     return None
 
 
+# LANGFIX (Khanh 17/11): English is recognised by common English words in text with no Vietnamese marks.
+# Words that Vietnamese without marks also spells (can, my, to, in, room...) are not in these lists on purpose.
+_LATIN_ONLY = re.compile(r"[A-Za-z0-9\s.,;:!?'\"()/&@#%+*\-_$]+")
+_EN_STRONG = frozenset((
+    "i", "im", "we", "hello", "hi", "hey", "need", "needs", "want", "wanted", "looking", "searching", "apartment",
+    "apartments", "bedroom", "bedrooms", "bathroom", "rent", "renting", "rental", "near", "nearby", "under", "below",
+    "please", "thanks", "thank", "furnished", "available", "million", "monthly", "moving", "you", "for", "with"))
+_EN_WEAK = frozenset(("the", "and", "is", "are", "have", "has", "from", "any", "some", "there", "this", "that",
+                      "budget", "month", "week", "beach", "price", "flat", "around", "move"))
+# Vietnamese typed without marks: one of these means Vietnamese, whatever English words ride along.
+_VI_NOACCENT = frozenset((
+    "can", "ho", "phong", "ngu", "thue", "chao", "ban", "minh", "toi", "muon", "tim", "cho", "cua", "nha", "gia",
+    "tien", "trieu", "duoi", "khu", "quan", "gan", "xin", "dang", "va", "la", "co", "khong", "nhieu", "mot", "hai",
+    "bon", "nam", "sau", "bay", "tam", "chin", "muoi", "tang", "hem", "duong", "phuong", "thang", "nguoi", "den",
+    "voi", "tai", "trong", "ngoai", "dep", "moi", "day", "du", "noi", "may", "lanh", "giuong", "bep", "rieng",
+    "chung", "cc", "dt", "pn", "wc", "tr", "m2", "lien", "he", "zalo"))
+
+
+def looks_english(value):
+    """Latin letters without marks that read as English rather than Vietnamese typed without marks."""
+    value = str(value or "")
+    if not _LATIN_ONLY.fullmatch(value):
+        return False
+    words = re.findall(r"[a-z0-9]+", value.lower().replace("'", ""))
+    if any(w in _VI_NOACCENT for w in words):
+        return False
+    strong = sum(1 for w in words if w in _EN_STRONG)
+    weak = sum(1 for w in words if w in _EN_WEAK)
+    return strong >= 2 or (strong >= 1 and weak >= 1) or (strong == 1 and len(words) <= 3)
+
+
+_UNSUPPORTED_SCRIPTS = (
+    ("Japanese", re.compile(r"[\u3040-\u30ff\u31f0-\u31ff]")),
+    ("Thai", re.compile(r"[\u0e00-\u0e7f]")),
+    ("Arabic", re.compile(r"[\u0600-\u06ff]")),
+    ("Hebrew", re.compile(r"[\u0590-\u05ff]")),
+    ("Hindi", re.compile(r"[\u0900-\u097f]")),
+)
+
+
+def unsupported_language_name(text):
+    """LANGFIX (Khanh 17/11): the language of a text written in none of en/vi/ko/zh/ru, or None. Han characters
+    stay Chinese; the bot says the language is not supported yet and continues in English."""
+    value = str(text or "")
+    for name, pattern in _UNSUPPORTED_SCRIPTS:
+        if pattern.search(value):
+            return name
+    return None
+
+
+def unsupported_language_notice(text):
+    name = unsupported_language_name(text)
+    return f"Sorry, {name} isn't supported yet. I'll continue in English." if name else None
+
+
 def detect_language(text):
     value = str(text or "")
     if re.search(r"[\uac00-\ud7af\u1100-\u11ff]", value):
         return "ko"
+    if unsupported_language_name(value):
+        return "en"  # LANGFIX: a language none of the five covers (kana = Japanese...): English is the fallback
     if re.search(r"[\u4e00-\u9fff]", value):
         return "zh"
     if re.search(r"[\u0400-\u04ff]", value):
         return "ru"
     if re.search(r"[ăâđêôơưĂÂĐÊÔƠƯáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]", value):
         return "vi"
+    if looks_english(value):
+        return "en"
     return None
 
 

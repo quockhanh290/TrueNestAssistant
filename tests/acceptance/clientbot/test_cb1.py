@@ -212,7 +212,7 @@ def test_detect_language_uses_scripts_only():
     rr = prod("renter.renter_rules")
     table = [("안녕하세요 2룸 찾아요", "ko"), ("我想租房", "zh"), ("我想租 apartment", "zh"),
              ("Привет, ищу квартиру", "ru"), ("Cần thuê căn hộ ở Sơn Trà", "vi"),
-             ("Looking for a two bedroom apartment near the beach", None),
+             ("Looking for a two bedroom apartment near the beach", "en"),
              ("can thue 2pn son tra 10tr", None), ("I can pay 10 million", None),
              ("ok", None), ("15", None), ("👍", None), ("", None)]
     for text, want in table:
@@ -327,7 +327,7 @@ def test_start_with_an_unsupported_code_asks_the_language_first(env, code):
 
 def test_text_typed_before_the_language_is_known_is_kept_and_read_after_the_choice(env):
     prod("renter.feat_renter")
-    out = env.say(U1, FULL_EN, "fr")
+    out = env.say(U1, "2 bedroom Son Tra 15tr", "fr")  # LANGFIX 17/11: a sentence with real English words now picks en by itself
     d = env.draft(U1)
     assert d["step"] == "lang" and code_set(out, "rb:lang:") == set(LANGS) and env.reqs(U1) == []
     assert "Son Tra" in d["original_text"]
