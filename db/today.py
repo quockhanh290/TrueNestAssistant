@@ -224,13 +224,30 @@ def today_items(broker_id, now=None):
         now_vn = now.astimezone(vntime.VN_TZ) if now.tzinfo else now.replace(tzinfo=vntime.VN_TZ)
     now_ts = vntime.to_ts(now_vn)
     held = _held_count(broker_id)
+    xb = _xbroker_item(broker_id)          # XBROKER2 R2B: last line, reserves one slot
+    tail = [xb] if xb else []
     if held:
         who = broker_pronoun(broker_id)
         return [{"kind": "canxem", "label": f"{held} tin chờ {who} xem",
                  "sub": f"Bot đang giữ, {who} chọn cách xử lý",
                  "target": "/canxem", "count": held}] + _today_slots(
-                     broker_id, now_vn, now_ts, 2)
-    return _today_slots(broker_id, now_vn, now_ts, 3)
+                     broker_id, now_vn, now_ts, 2 - len(tail)) + tail
+    return _today_slots(broker_id, now_vn, now_ts, 3 - len(tail)) + tail
+
+
+def _xbroker_item(broker_id):
+    """One "Yêu cầu đang tìm" line when other brokers' requests fit this
+    broker's stock and are unanswered (db.xbroker.pending_count). It makes the
+    screen 1 tap from the hub; a failing reader must never blank the home."""
+    try:
+        from . import xbroker
+        n = xbroker.pending_count(broker_id)
+    except Exception:
+        return None
+    if not n:
+        return None
+    return {"kind": "xbroker", "label": f"{n} yêu cầu đang tìm căn",
+            "sub": "Hợp với căn của bạn", "target": "/xbroker", "count": n}
 
 
 def _held_count(broker_id):

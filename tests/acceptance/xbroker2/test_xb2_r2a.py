@@ -38,7 +38,9 @@ def post(h, uid=OWNER, **req):
 
 
 def propose(h, mg, rid, ids):
-    return h.web("POST", f"/api/propose/{rid}", {"listing_ids": ids}, uid=mg)
+    # R2B: every send also answers "Căn còn trống?" for each listing
+    return h.web("POST", f"/api/propose/{rid}",
+                 {"listing_ids": ids, "availability": {x: "available" for x in ids}}, uid=mg)
 
 
 def stock(h, mg, n):
