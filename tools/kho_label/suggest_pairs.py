@@ -205,8 +205,17 @@ def main(argv=None):
     ap.add_argument("--db", default=None)
     ap.add_argument("--out", default=DEFAULT_OUT)
     ap.add_argument("--seed", type=int, default=SEED)
+    ap.add_argument("--source", choices=("truenest", "rid"), default="truenest",
+                    help="truenest = the TrueNest DB (default); rid = Nha Tot + Facebook data of RID (D:/RentInDanang), read-only")
+    ap.add_argument("--rid-include-deleted", action="store_true", help="also Nha Tot ads that are no longer active")
     ap.add_argument("--min-quality", type=float, default=QUALITY_MIN, help="strict lower bound; default 65 = the /kho gate")
     args = ap.parse_args(argv)
+    if args.source == "rid":
+        from tools.kho_label import rid_source
+        pool, selected, stats = rid_source.run(args.out, args.seed, args.rid_include_deleted)
+        print(rid_source.summarize(pool, selected, stats))
+        print("Da ghi", args.out)
+        return
     conn = connect_ro(args.db or default_db_path())
     try:
         pairs, n = build_pairs(conn, args.seed, args.min_quality)
