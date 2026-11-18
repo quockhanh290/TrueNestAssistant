@@ -1748,14 +1748,12 @@ async def client_manual_page(update, ctx):
 
 def _nomatch_content(uid, client_id, c, pn):
     """(text, kb) when no inventory matches."""
-    kb = []
-    if config.BROKER_GROUP_ID:
-        kb.append([InlineKeyboardButton(
-            "✅ Đăng lên nhóm",
-            callback_data=f"client:broadcast:{client_id}")])
-        kb.append([InlineKeyboardButton(
-            "❌ Thôi",
-            callback_data=f"client:match:{client_id}")])
+    # XBROKER2: two ways out, no Telegram group needed. "Đăng tìm liên môi
+    # giới" calls db.post_xbroker_request, the function the mini app uses.
+    kb = [[InlineKeyboardButton("➕ Thêm căn", callback_data="menu:new"),
+           InlineKeyboardButton(
+               "📣 Đăng tìm liên môi giới",
+               callback_data=f"client:xpost:{client_id}")]]
     kb.append([InlineKeyboardButton(
         "⬅️ Quay lại",
         callback_data=f"client:{client_id}:0:a:a")])
@@ -1763,15 +1761,9 @@ def _nomatch_content(uid, client_id, c, pn):
         f"Em chưa tìm thấy tin nào của {pn} phù hợp với "
         f"<b>{client_html(c.get('name'))}</b> "
         f"({client_html(_client_req_summary(c))})."
+        f"\n\n{pn.capitalize()} thêm căn mới, hoặc đăng tìm liên môi giới"
+        " để anh em có căn khớp gửi đề xuất (chỉ hiện nhu cầu, không lộ SĐT khách)."
     )
-    if config.BROKER_GROUP_ID:
-        text += (
-            f"\n\n{pn.capitalize()} có muốn đăng nhu cầu này lên nhóm"
-            f" môi giới để anh em hỗ trợ không?\n"
-            f"(Chỉ hiện nhu cầu, không lộ SĐT khách)"
-        )
-    else:
-        text += " Thử nới nhu cầu ra nhé?"
     kb.insert(-1, [InlineKeyboardButton(
         "N\u1edbi ti\u00eau ch\u00ed",
         callback_data=f"client:edit:{client_id}")])
