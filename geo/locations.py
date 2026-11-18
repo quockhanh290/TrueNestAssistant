@@ -812,8 +812,11 @@ def guess_client_area(text, city=cities.DEFAULT_CITY):
         catalog = {}
     for item in catalog.get("non_ward_areas", []):
         key = _norm(item.get("name"))
-        person_prefix = r"(?:tran|nguyen|le|pham|vo|ngo|do)\s+"
-        if key and _whole_phrase(key, t) and not re.search(
+        person_prefix = r"(?:tran|nguyen|le|pham|vo|do)\s+"
+        # PRICEVI2: unaccented "ngo" before a place is the alley word, not the surname Ngo (accented Ngô keeps the person reading).
+        ngo_person = re.search(r"ngô\s+" + re.escape(str(item.get("name") or "").lower()),
+                               unicodedata.normalize("NFC", str(original or "").lower()))
+        if key and _whole_phrase(key, t) and not ngo_person and not re.search(
                 r"\b" + person_prefix + re.escape(key) + r"\b", t):
             return {"district": item.get("district"), "ward": None}
     return {"district": None, "ward": None}

@@ -74,7 +74,7 @@ MAIN_READING = [
     # Cập nhật 17/11 theo PRICEVI 22db61cb: khoảng giá tháng lấy cận dưới.
     ("5-7tr", 5_000_000),
     ("8-9tr", 8_000_000),
-    ("kho\u1ea3ng 8-9tr", 9_000_000),
+    ("kho\u1ea3ng 8-9tr", 8_000_000),  # PRICEVI2 (điều phối duyệt 17/11): khoảng lấy cận dưới
 ]
 
 
