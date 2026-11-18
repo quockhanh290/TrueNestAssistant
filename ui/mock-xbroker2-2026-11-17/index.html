@@ -44,6 +44,7 @@ body { width: auto; max-width: none; padding: 16px; }
 .cmr small { color: var(--c-muted); font-size: 13px; } .cmr b { font-weight: 500; text-align: right; }
 .cmr.best b, b.best { color: var(--c-accent-text); }
 .frame .bar .btn { flex: 1 1 0; }
+.rentedrow .cr { opacity: .6; }
 </style>
 </head>
 <body>
@@ -115,10 +116,12 @@ body { width: auto; max-width: none; padding: 16px; }
 <div class="acts"><span class="who">Môi giới A</span><button class="mini on"><svg class="ic"><use href="#i-check"/></svg> Đã shortlist</button><button class="mini quiet"><svg class="ic"><use href="#i-x"/></svg> Bỏ qua</button></div></div>
 <div class="cardx"><a class="cr" style="--sep:90px"><img class="th" src="img/p2.jpg" alt=""><span class="cr__b"><span class="ln ln1"><span>Studio · Nguyễn Xuân Khoát</span><span class="pr">9,5tr</span></span><span class="ln ln2"><span><span class="sp">Studio</span> <span class="sp"><svg class="ic"><use href="#i-bath2"/></svg>1</span></span><span class="st">Trống ngay</span></span><span class="ln ln3"><span>Nguyễn Xuân Khoát, Ngũ Hành Sơn</span><span class="score">Hợp 70</span></span></span></a>
 <div class="acts"><span class="who">Môi giới B</span><button class="mini"><svg class="ic"><use href="#i-plus"/></svg> Shortlist</button><button class="mini quiet"><svg class="ic"><use href="#i-x"/></svg> Bỏ qua</button></div></div>
+<div class="cardx rentedrow"><a class="cr" style="--sep:90px"><img class="th" src="img/p2.jpg" alt=""><span class="cr__b"><span class="ln ln1"><span>1PN · An Thượng 2</span><span class="pr">8,5tr</span></span><span class="ln ln2"><span><span class="sp"><svg class="ic"><use href="#i-bed"/></svg>1</span> <span class="sp"><svg class="ic"><use href="#i-area"/></svg>40 m²</span></span><span class="st st--rented">Đã thuê</span></span><span class="ln ln3"><span>An Thượng 2, Ngũ Hành Sơn</span><span class="score">Hợp 66</span></span></span></a>
+<div class="acts"><span class="who">Môi giới C · vừa cập nhật đã thuê</span></div></div>
 </div>
 <p class="hint">Tên, số điện thoại môi giới và số nhà chỉ hiện sau khi bạn xác nhận.</p>
 <div class="bar"><button class="btn btn--p">So sánh 2 căn đã chọn</button></div>
-<div class="state"><b>Bốn trạng thái:</b> tải, rỗng ("Chưa ai đề xuất, em báo khi có"), lỗi mạng, 401. Thêm: căn bị MG rút (dòng mờ "Đã rút", bỏ nút); yêu cầu hết 7 ngày thì chỉ đọc.</div>
+<div class="state"><b>Bốn trạng thái:</b> tải, rỗng ("Chưa ai đề xuất, em báo khi có"), lỗi mạng, 401. Thêm: căn bị MG rút (dòng mờ "Đã rút", bỏ nút); căn MG vừa đánh dấu đã thuê (dòng mờ nhãn "Đã thuê", bỏ Shortlist/Xác nhận, hiện ngay); yêu cầu hết 7 ngày thì chỉ đọc.</div>
 </section>
 
 <section class="frame" id="s5"><h2>5. So sánh các căn đã shortlist</h2>
