@@ -103,3 +103,67 @@ class TestBtnBind(LinhFlowTest):
         self.assertIn(f"client-from-post timing uid={uid} parse_ms=", joined)
         self.assertIn(f"client-paste-confirm timing uid={uid} data=clients:pastefix total_ms=", joined)
 
+
+NEW_CLIENT = "Đo Trễ Hai cần thuê căn hộ 2PN Sơn Trà, ngân sách 12tr, SĐT 0905777888"
+
+
+class TestBtnBindG2(LinhFlowTest):
+    """G2: a new-client message typed after "yêu cầu đặc biệt" is asked about, not appended."""
+
+    def _saved_client(self, uid):
+        cid = db.create_client(uid, name="Anh Ba", phone="0905111222",
+                               requirements_raw="Cần thuê 2PN Sơn Trà 10tr")
+        self.ctx(uid).user_data["client_extra_req"] = {"client_id": cid}
+        return cid
+
+    def _raw(self, cid):
+        return db.get_client(cid)["requirements_raw"]
+
+    def _buttons(self):
+        return [b for b in self.buttons("reply")]
+
+    async def test_short_extra_is_appended_directly(self):
+        uid = self.broker()
+        cid = self._saved_client(uid)
+        await self.text(uid, "cần view biển")
+        self.assertIn("cần view biển", self._raw(cid))
+        self.assertNotIn("extra_req_pending", self.ctx(uid).user_data)
+        self.assertEqual([d for _, d in self._buttons() if d.startswith("clients:extrareq:")], [])
+
+    async def test_new_client_looking_message_asks_and_appends_nothing(self):
+        uid = self.broker()
+        cid = self._saved_client(uid)
+        before = self._raw(cid)
+        await self.text(uid, NEW_CLIENT)
+        self.assertEqual(self._raw(cid), before)
+        datas = [d for _, d in self._buttons()]
+        self.assertTrue(any(d.startswith("clients:extrareq:more:") for d in datas), datas)
+        self.assertTrue(any(d.startswith("clients:extrareq:new:") for d in datas), datas)
+        self.assertTrue(all(len(d.encode()) <= 64 for d in datas))
+        self.assertIn("Anh Ba", " ".join(t for t, _ in self._buttons()))
+
+    async def test_new_button_creates_the_new_client_from_that_message(self):
+        uid = self.broker()
+        cid = self._saved_client(uid)
+        before = self._raw(cid)
+        await self.text(uid, NEW_CLIENT)
+        new = next(d for _, d in self._buttons() if d.startswith("clients:extrareq:new:"))
+        await self.cb(uid, new)
+        parsed = self.ctx(uid).user_data["adding_client"]["parsed"]
+        self.assertEqual(parsed["phone"], "0905777888")
+        self.assertNotIn("client_extra_req", self.ctx(uid).user_data)
+        await self.cb(uid, "clients:pasteok")
+        made = {c["phone"]: c for c in db.list_clients(uid)}
+        self.assertEqual(set(made), {"0905111222", "0905777888"}, made.keys())
+        self.assertEqual(self._raw(cid), before)  # the first client is untouched
+        await self.cb(uid, new)  # token already used
+        self.assertIn("không còn nữa", self.last_text("edit"))
+
+    async def test_more_button_appends_to_previous_client(self):
+        uid = self.broker()
+        cid = self._saved_client(uid)
+        await self.text(uid, NEW_CLIENT)
+        more = next(d for _, d in self._buttons() if d.startswith("clients:extrareq:more:"))
+        await self.cb(uid, more)
+        self.assertIn("Đo Trễ Hai", self._raw(cid))
+        self.assertEqual(len(db.list_clients(uid)), 1)
