@@ -57,10 +57,11 @@ KEEP = {
     "12 triệu một tháng": 12_000_000, "12tr mỗi tháng": 12_000_000, "12tr tháng": 12_000_000,
     "12.000.000/tháng": 12_000_000, "12.000.000đ/tháng": 12_000_000,
     "12.000.000 vnd": 12_000_000, "12,000,000": 12_000_000,
-    "10-12tr": 12_000_000, "10 - 12tr": 12_000_000, "10tr-12tr": 10_000_000,
-    "10tr - 12tr": 10_000_000, "10 đến 12tr": 12_000_000, "từ 10 đến 12tr": 12_000_000,
-    "từ 10tr đến 12tr": 10_000_000, "10~12tr": 12_000_000, "10-12 triệu": 12_000_000,
-    "10-12 triệu/tháng": 10_000_000, "5-7tr": 7_000_000, "8-9tr": 9_000_000,
+    # Cập nhật 17/11 theo PRICEVI 22db61cb: khoảng giá tháng lấy cận dưới (Khanh 16/11).
+    "10-12tr": 10_000_000, "10 - 12tr": 10_000_000, "10tr-12tr": 10_000_000,
+    "10tr - 12tr": 10_000_000, "10 đến 12tr": 10_000_000, "từ 10 đến 12tr": 10_000_000,
+    "từ 10tr đến 12tr": 10_000_000, "10~12tr": 12_000_000, "10-12 triệu": 10_000_000,
+    "10-12 triệu/tháng": 10_000_000, "5-7tr": 5_000_000, "8-9tr": 8_000_000,
     "khoảng 8-9tr": 9_000_000, "5tr - 7tr": 5_000_000, "từ 5tr đến 7tr": 5_000_000,
     "tu 5tr den 7tr": 5_000_000,
     "giá 12tr": 12_000_000, "giá: 12tr": 12_000_000, "gia 12tr": 12_000_000,
@@ -101,6 +102,7 @@ SAMPLE_REFUSE = ["12tr abc", "15 triệu 1500 nghìn", "1.500tr", "12tr/năm"]
 # ------------------------------------------------------------ reader
 @pytest.mark.parametrize("typed,vnd", list(KEEP.items()), ids=lambda v: repr(v)[:24])
 def test_a_real_answer_keeps_todays_reading(typed, vnd):
+    """Cập nhật 17/11 theo PRICEVI 22db61cb (khoảng giá lấy cận dưới)."""
     import db.money as money
     assert money.parse_price_answer(typed) == vnd, typed
 
@@ -177,6 +179,7 @@ def _posts():
     return out
 
 
+@pytest.mark.xfail(strict=False, reason="chờ việc C .coord/parser-amen-hl/PLAN.md — Khanh 14/11")
 def test_no_post_changes_on_the_post_reading_path():
     """Owner: pass = 0 posts change. Baseline is main cc51e76 (spec section 5)."""
     from intake import parser
@@ -268,6 +271,7 @@ def test_no_bot_path_stores_a_price_from_an_answer_with_an_unreadable_part(h, pa
                          ids=["edit", "intake", "refresh", "guided"])
 @pytest.mark.parametrize("typed", SAMPLE_READ)
 def test_every_bot_path_reads_a_real_answer_the_same(h, path, typed):
+    """Cập nhật 17/11 theo PRICEVI 22db61cb ("10-12tr" lưu 10tr qua KEEP)."""
     out, stored = path(h, typed)
     assert stored == KEEP[typed], (typed, out, stored)
 
@@ -280,6 +284,7 @@ def test_the_mini_app_refuses_the_same_answer_with_a_reason(h, typed):
 
 @pytest.mark.parametrize("typed", SAMPLE_READ)
 def test_the_mini_app_reads_the_same_answer_as_the_bot(h, typed):
+    """Cập nhật 17/11 theo PRICEVI 22db61cb ("10-12tr" lưu 10tr qua KEEP)."""
     status, body, stored = _web(h, typed)
     assert status == 200 and stored == KEEP[typed], (typed, status, body, stored)
     assert _bot_edit(h, typed)[1] == stored

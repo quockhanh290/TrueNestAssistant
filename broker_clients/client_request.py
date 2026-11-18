@@ -697,19 +697,105 @@ def unknown_area_after_choice(text):
     return None
 
 
-def read_area_choices(text):
-    """V6 (Khanh 17/11): "Son Tra hoac Hai Chau" -> every named district/ward, in text order.
+# AREAFIX (Khanh 17/11).  A plain separator between two places: a comma, a dash, "thuoc", "quan" - never a choice word.
+_PLAIN_AREA_GAP = re.compile(r"^\s*[,\-]?\s*(?:thuoc\s+)?(?:quan\s+|q\.?\s*|district\s+)?$")
+_STREET_MARK = re.compile(r"(?<![a-z0-9])(?:duong|street|pho)\s+$")
 
-    Needs two or more district/ward mentions chained only by a connector (or / and / hoac / va / comma / slash);
-    exclusions ("tru ...", "not ...") and buildings / landmarks never count.  Matching accepts any of them.
-    Shared by the bot paste and the web parse (db.client_rules.client_area)."""
+
+def _is_district_span(area):
+    return bool(area.get("district")) and (not area.get("ward") or area.get("ward") == area.get("district"))
+
+
+def _ward_in_district(ward_area, district):
+    """True when the ward named by ``ward_area`` really lies in ``district`` (the ward's own catalogue district;
+    its former districts only when the catalogue gives it none)."""
+    own = ward_area.get("district")
+    if own:
+        return own == district
+    return district in locations.old_districts_for_ward(ward_area.get("ward"))
+
+
+def _hierarchy_pair(t, left, right):
+    """Khanh 17/11 (1): "Hoa Xuan, Cam Le" - a ward next to the district that contains it is ONE area (the ward in
+    that district), not a list.  Either order ("Hoa Xuan, Cam Le" / "Cam Le, Hoa Xuan"); returns {"district",
+    "ward"} or None.  A ward of another district ("Hoa Xuan, Son Tra"; "Son Tra, Khue My" - Khue My lies in Ngu Hanh
+    Son) stays a list (V6.1).  A ward named like its own district (My An -> Ngu Hanh Son) is a clash name: the pair
+    gives the district alone."""
+    if not _PLAIN_AREA_GAP.match(t[left[1]:right[0]]):
+        return None
+    for ward_item, district_item in ((left, right), (right, left)):
+        w, wkind = ward_item[2][0][0], ward_item[2][0][2]
+        d, dkind = district_item[2][0][0], district_item[2][0][2]
+        if (wkind == "area" and dkind == "area" and w.get("ward") and _is_district_span(d)
+                and _ward_in_district(w, d["district"])):
+            return {"district": d["district"], "ward": None if w["ward"] == d["district"] else w["ward"]}
+    return None
+
+
+def _street_marker_before(t, start):
+    """"duong X" / "street X" / "pho X": the place that follows is a street name."""
+    return bool(_STREET_MARK.search(t[max(0, start - 12):start]))
+
+
+def _commune_named_like_street(area, kind, phrase):
+    """A place with a ward but no urban district whose name is also a catalogue street (Nui Thanh, Hoang Sa, Dong Giang)."""
+    return (kind == "area" and bool(area.get("ward")) and not area.get("district")
+            and phrase in locations._load().get("street_by_norm", {}))
+
+
+def _street_before_district(t, item, nxt):
+    """Khanh 17/11 (2): a street name straight before a district ("Nui Thanh, Hai Chau") is a street in that district."""
+    area, phrase, kind = item[2][0][0], item[2][0][3], item[2][0][2]
+    if _STREET_MARK.search(t[max(0, item[0] - 12):item[0]]):
+        return False                      # "duong X": the marker rule decides, not this one
+    return bool(nxt and _commune_named_like_street(area, kind, phrase) and nxt[2][0][2] == "area"
+                and _is_district_span(nxt[2][0][0]) and _PLAIN_AREA_GAP.match(t[item[1]:nxt[0]]))
+
+
+def _street_after_landmark(t, item, prev):
+    """"Son Tra, gan cau Rong, Dong Giang": a street-named commune right after a landmark is that landmark's street."""
+    area, phrase, kind = item[2][0][0], item[2][0][3], item[2][0][2]
+    return bool(prev and _commune_named_like_street(area, kind, phrase) and prev[2][0][2] == "landmark"
+                and _PLAIN_AREA_GAP.match(t[prev[1]:item[0]]))
+
+
+def _street_contributes(area, kind):
+    """A street never counts as an area of its own (it would be refused as a commune outside the catalogue)."""
+    return False
+
+
+def _read_areas(text):
+    """(choices, single): ``choices`` is the V6 list; ``single`` is {"district", "ward"} when a ward was written
+    with the district that contains it, else None."""
     t = _norm(text or ""); exclusion_spans = _exclusion_spans(t)
     chain = []; last_end = None; best = []
     spans = {}
     for start, end, area, name, kind in _known_area_matches(t):      # one place can match several areas
         spans.setdefault((start, end), []).append((area, name, kind))
-    for (start, end), group in sorted(spans.items()):
-        area, name, kind = group[0]
+    # item = (start, end, [(area, label, kind, phrase), ...])
+    raw = [(s, e, [(g[0], g[1], g[2], g[1]) for g in group]) for (s, e), group in sorted(spans.items())]
+    items = []
+    for i, item in enumerate(raw):
+        area, _label, kind, _phrase = item[2][0]
+        prev = items[-1] if items else None
+        nxt = raw[i + 1] if i + 1 < len(raw) else None
+        marked = _street_marker_before(t, item[0])
+        if not _street_contributes(area, kind) and (
+                marked or _street_before_district(t, item, nxt)
+                or _street_after_landmark(t, item, prev)):
+            continue                                                  # a street: not an area of the client
+        items.append(item)
+    merged = []; hierarchy = []; i = 0
+    while i < len(items):
+        pair = _hierarchy_pair(t, items[i], items[i + 1]) if i + 1 < len(items) else None
+        if pair:
+            hierarchy.append(pair)
+            merged.append((items[i][0], items[i + 1][1], [(dict(pair), pair["ward"], "area", pair["ward"])]))
+            i += 2
+        else:
+            merged.append(items[i]); i += 1
+    for start, end, group in merged:
+        area, name, kind, _phrase = group[0]
         before = t[max(0, start - 45):start]
         excluded = (re.search(AREA_NEGATION + r"(?:\s+" + AREA_FILLER + r"){0,4}\s*$", before)
                     or any(a <= start < b for a, b in exclusion_spans))
@@ -724,7 +810,7 @@ def read_area_choices(text):
             stated = stated_distance_m(before, t[end:end + 40])
             radius = (stated_radius_m(stated) if stated
                       else NEAR_AREA_RADIUS_M if near_context(before) or near_after(t[end:end + 25]) else AREA_RADIUS_M)
-            near = [w for _a, _n, k in group if k == "landmark" for w in _wards_within_radius(_a.get("ward"), radius)]
+            near = [w for _a, _n, k, _p in group if k == "landmark" for w in _wards_within_radius(_a.get("ward"), radius)]
             label = tuple(dict.fromkeys(near)) or label    # ambiguous place (My Khe): union of every reading
         gap = t[last_end:start] if last_end is not None else ""
         said = _DIST_AFTER.match(gap)            # "An Thuong 3km hoac Hai Chau": the distance is not a break
@@ -735,13 +821,30 @@ def read_area_choices(text):
             chain = []
         chain.append(label); last_end = end
         if len(chain) >= 2 and len(chain) > len(best) and len(set(chain)) >= 2: best = list(chain)
-    if not best and len(spans) == 1 and len(chain) == 1 and isinstance(chain[0], tuple):
+    if not best and len(merged) == 1 and len(chain) == 1 and isinstance(chain[0], tuple):
         best = list(chain)    # Khanh 17/11 (e): one place on its own gets the same 5 km reading as inside "A hoac B"
     out = []
     for x in best:
         for y in (x if isinstance(x, tuple) else (x,)):
             if y not in out: out.append(y)
-    return out if len(out) >= 2 else []
+    choices = out if len(out) >= 2 else []
+    return choices, (hierarchy[0] if hierarchy and not choices else None)
+
+
+def read_area_choices(text):
+    """V6 (Khanh 17/11): "Son Tra hoac Hai Chau" -> every named district/ward, in text order.
+
+    Needs two or more district/ward mentions chained only by a connector (or / and / hoac / va / comma / slash);
+    exclusions ("tru ...", "not ...") and buildings / landmarks never count.  Matching accepts any of them.
+    AREAFIX (Khanh 17/11): a ward written with the district that contains it ("Hoa Xuan, Cam Le") is one area, and
+    "duong X" / a street name right before a district is a street, not an area (no 5 km rule, never a list).
+    Shared by the bot paste and the web parse (db.client_rules.client_area)."""
+    return _read_areas(text)[0]
+
+
+def read_area_hierarchy(text):
+    """AREAFIX: {"district", "ward"} when the text names a ward together with the district that contains it."""
+    return _read_areas(text)[1]
 
 
 def read_client_area(text):

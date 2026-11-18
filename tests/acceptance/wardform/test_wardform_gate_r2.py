@@ -45,21 +45,29 @@ def _bot_guided_add(h, uid, name, req_text):
     ("2PN Mỹ An", "Ngũ Hành Sơn"),
     ("2PN Ngũ Hành Sơn Mỹ An", "Ngũ Hành Sơn"),
     ("2PN quận Ngũ Hành Sơn, khu Mỹ An", "Ngũ Hành Sơn"),
-    ("2PN Sơn Trà, Khuê Mỹ", "Sơn Trà"),
+    ("2PN Sơn Trà, Khuê Mỹ", None),
 ])
 def test_old_ward_name_never_stores_a_clash_name_as_the_ward(h, text, district):
+    """Cập nhật 17/11 theo V6.1 8e5e6d7a + quyết định Khanh 17/11 (AREAFIX 1): "Sơn Trà, Khuê Mỹ"
+    nêu một phường (cũ) của quận KHÁC (Khuê Mỹ thuộc Ngũ Hành Sơn) nên là liệt kê: lưu cả hai khu
+    (Sơn Trà, Ngũ Hành Sơn), không quận, không phường. Ý gốc giữ: phường không là tên trùng."""
     cid = _bot_guided_add(h, BOT_BROKER, "Chị Ngọc", text)
     assert _row(cid) == {"district": district, "ward": None, "bedrooms": 2}
+    if district is None:
+        assert set(db.get_client(cid).get("accepted_areas") or []) == {"Sơn Trà", "Ngũ Hành Sơn"}
 
 
 # 64 leads and 72 posts: a bare clash name of another district becomes the ward.
-@pytest.mark.parametrize("text,district", [
+@pytest.mark.parametrize("text,district", [   # district: cột cũ, nay không dùng trong assert (V6.1)
     ("2PN Mỹ An hoặc Sơn Trà", "Sơn Trà"),
     ("2PN Ngũ Hành Sơn hoặc Sơn Trà", "Ngũ Hành Sơn"),
 ])
 def test_bare_clash_name_of_another_district_is_not_stored_as_the_ward(h, text, district):
+    """Cập nhật 17/11 theo V6.1 8e5e6d7a: "A hoặc B" lưu CẢ HAI khu (accepted_areas), không quận,
+    không phường; tên trùng vẫn không thành phường (ý gốc). Mỹ An (cũ) thuộc Ngũ Hành Sơn."""
     cid = _bot_guided_add(h, BOT_BROKER, "Chị Ngọc", text)
-    assert _row(cid) == {"district": district, "ward": None, "bedrooms": 2}
+    assert _row(cid) == {"district": None, "ward": None, "bedrooms": 2}
+    assert set(db.get_client(cid).get("accepted_areas") or []) == {"Sơn Trà", "Ngũ Hành Sơn"}
 
 
 # 41 posts: the district stored on main and round 1 is lost.

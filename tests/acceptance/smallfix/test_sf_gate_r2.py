@@ -71,13 +71,15 @@ MAIN_READING = [
     ("8tr\nth\u01b0\u01a1ng l\u01b0\u1ee3ng", 8_000_000),
     ("Gi\u00e1: 8tr\n(bao ph\u00ed qu\u1ea3n l\u00fd)", 8_000_000),
     ("8tr/th\u00e1ng\nc\u1ecdc 1 th\u00e1ng", 8_000_000),
-    ("5-7tr", 7_000_000),
-    ("8-9tr", 9_000_000),
+    # Cập nhật 17/11 theo PRICEVI 22db61cb: khoảng giá tháng lấy cận dưới.
+    ("5-7tr", 5_000_000),
+    ("8-9tr", 8_000_000),
     ("kho\u1ea3ng 8-9tr", 9_000_000),
 ]
 
 
 def test_price_answer_with_a_line_break_or_a_range_keeps_main_reading(h):
+    """Cập nhật 17/11 theo PRICEVI 22db61cb (khoảng giá lấy cận dưới)."""
     for typed, want in MAIN_READING:
         out, stored = _bot_edit(h, h.listing(), typed)
         assert stored == want, ("bot edit", typed, out, stored)

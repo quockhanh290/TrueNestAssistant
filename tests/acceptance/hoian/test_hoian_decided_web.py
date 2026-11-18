@@ -74,6 +74,14 @@ def test_hoian_q2_web_hoian_or_danang_is_saved_as_all_danang(fresh_db):
     ("An Thượng", "Ngũ Hành Sơn"), ("Bạch Đằng", "Hải Châu"), ("Phước Mỹ", "Sơn Trà"),
     ("Phước Ninh", "Hải Châu"), ("Hoàng Sa", "Sơn Trà")])
 def test_hoian_q4_q5_web_named_area_is_saved_under_its_district(place, district, fresh_db):
+    """Cập nhật 17/11 theo V6.5 981e8846: An Thượng / Bạch Đằng đứng riêng -> các phường trong 5 km, không quận (bot = web,
+    cùng tập với test_hoian_decided_bot.LANDMARK_5KM). Harness web nay gửi accepted_areas như form."""
+    from decided_harness import LANDMARK_5KM
     _parsed, status, created = web_paste_decided(WEB, decided_text(place))
+    if place in LANDMARK_5KM:
+        client = created["client"]
+        assert status == 201 and client.get("district") is None and client.get("ward") is None, created
+        assert set(client.get("accepted_areas") or []) == set(LANDMARK_5KM[place]), created
+        return
     assert status == 201 and created["client"].get("district") == district, created  # PINNED
     assert fold(created["client"].get("ward")) != "hoang sa", created

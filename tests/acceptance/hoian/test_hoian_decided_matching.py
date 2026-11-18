@@ -33,7 +33,10 @@ def stock(fresh_db):
     return out
 
 
-CASES = [("An Thượng", ("Ngũ Hành Sơn",)), ("Bạch Đằng", ("Hải Châu",)),
+# Cập nhật 17/11 theo V6.5 981e8846: "ở Bạch Đằng" đứng riêng -> các phường trong 5 km (Hải Châu, Hòa Cường, An Hải,
+# Thanh Khê, An Khê, Sơn Trà), nên khớp căn Hải Châu và Sơn Trà; An Thượng (Ngũ Hành Sơn, Hòa Xuân)
+# vẫn chỉ khớp căn Ngũ Hành Sơn. Web an_thuong đỏ trước đây vì harness không gửi accepted_areas.
+CASES = [("An Thượng", ("Ngũ Hành Sơn",)), ("Bạch Đằng", ("Hải Châu", "Sơn Trà")),
          ("Phước Mỹ", ("Sơn Trà",)), ("Phước Ninh", ("Hải Châu",)),
          ("Hoàng Sa", ("Sơn Trà",)), ("Hội An", DISTRICTS),
          ("Hội An hoặc Đà Nẵng", DISTRICTS)]

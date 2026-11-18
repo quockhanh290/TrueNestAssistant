@@ -331,10 +331,15 @@ def client_area(text, parsed_area=None):
         area.update(read_client_area(area_text))
     if not outside:
         # V6 (Khanh 17/11): "A hoac B" keeps BOTH areas (matching accepts either), not just the first.
-        from broker_clients.client_request import read_area_choices
+        from broker_clients.client_request import read_area_choices, read_area_hierarchy
         choices = read_area_choices(text)
         if choices:
             area = {"district": None, "ward": None, "accepted_areas": choices}
+        else:
+            # AREAFIX (Khanh 17/11): "Hoa Xuan, Cam Le" is one area: the ward in the district that holds it.
+            inside = read_area_hierarchy(text)
+            if inside:
+                area = {"district": inside["district"], "ward": inside["ward"]}
     return area, outside
 
 
