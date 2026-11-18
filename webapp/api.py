@@ -1546,6 +1546,7 @@ def submit_propose(broker_id, request_id, listing_ids):
             "stale": ("stale", 422), "full": ("full", 410),
             "priority_window": ("priority_window", 403),
             "priority_listing": ("priority_listing", 422),
+            "request_full": ("request_full", 409), "broker_cap": ("broker_cap", 422),
         }[kind]
         return {"error": error, "kind": kind,
                 "error_vi": refusal["text_vi"]}, status

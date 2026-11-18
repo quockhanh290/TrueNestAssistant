@@ -657,7 +657,8 @@ async def _notify_new_response(ctx, r, n):
         await ctx.bot.send_message(
             chat_id=r["broker_id"],
             text=(f"🎉 Có môi giới phản hồi cho khách <b>{client_name}</b>"
-                  f" ({n}/{db.MAX_RESPONDERS})."),
+                  + (f" ({n})." if cap >= renter_owner.UNLIMITED_RESPONDER_CAP
+                     else f" ({n}/{db.MAX_RESPONDERS}).")),
             parse_mode="HTML",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton(

@@ -952,7 +952,11 @@ def stamp_added(old_ids, old_added, new_ids, created_at, now):
 
 def save_propose_response(request_id, broker_id, listing_ids, match_scores=None,
                           path=None):
-    """Save/update a broker's proposed listings. Returns True on success."""
+    """Save/update a broker's proposed listings. Returns True on success,
+    False (nothing written) when an XBROKER2 cap refuses it."""
+    from . import xbroker as _xb
+    if _xb.proposal_refusal(request_id, broker_id, listing_ids, path=path):
+        return False
     with closing(connect(path)) as conn:
         now = _now()
         prior = conn.execute(
@@ -1324,6 +1328,8 @@ def hold_slot(request_id, broker_id, username=None, *, now=None, path=None):
     refusal = inventory_refusal(req, broker_id, now=now, path=path)
     if refusal:
         return refusal
+    from . import xbroker as _xb
+    x2 = _xb.is_xbroker_request(request_id, path=path)
     with _immediate(path) as conn:
         # Re-read inside the write lock: two replies at the same time can
         # never both take the last slot.
@@ -1336,7 +1342,7 @@ def hold_slot(request_id, broker_id, username=None, *, now=None, path=None):
                 " AND responder_broker_id = ?",
                 (request_id, broker_id)).fetchone():
             return {"kind": "already", "submitted": False}
-        cap = renter_owner.request_cap(dict(req), path=path)
+        cap = renter_owner.request_cap(dict(req), path=path, x2=x2)
         if lead_slots.response_count(conn, request_id) >= cap:
             conn.execute(
                 "INSERT OR IGNORE INTO match_waitlist"
@@ -1387,6 +1393,8 @@ def propose_refusal(broker_id, request, listing_ids, *, now=None, path=None):
     row = get_match_response(request["id"], broker_id, path=path)
     from . import renter_owner
     renter_request = renter_owner.is_virtual_owner(request.get("broker_id"))
+    from . import xbroker as xbroker_mod
+    is_x2 = (not renter_request) and xbroker_mod.is_xbroker_request(request["id"], path=path)
     if renter_request:
         from . import lead_priority
         priority_refusal = lead_priority.submit_refusal(
@@ -1397,6 +1405,12 @@ def propose_refusal(broker_id, request, listing_ids, *, now=None, path=None):
             with closing(connect(path)) as conn:
                 if lead_slots.response_count(conn, request["id"]) >= renter_owner.request_cap(request, path=path):
                     return _refusal("full", broker_id=broker_id)
+    elif is_x2:
+        # XBROKER2: no 60-minute held slot and no responder cap; the only
+        # limits are the per-request / per-broker listing caps.
+        cap = xbroker_mod.proposal_refusal(request["id"], broker_id, listing_ids, path=path)
+        if cap:
+            return {"kind": cap["reason"], "text_vi": cap["text_vi"]}
     else:
         if not row:
             if _has_slot_history(request["id"], broker_id, path=path):
@@ -1477,12 +1491,15 @@ def list_requests_for(broker_id, limit=20, *, now=None, path=None):
             " ORDER BY mr.created_at DESC",
             (broker_id, broker_id, broker_id),
         ).fetchall()
+    from . import xbroker as _xb
+    x2_ids = _xb.request_ids(path=path)
     out = []
     for row in rows:
         r = dict(row)
         own_ids = _row_listing_ids({"listing_ids": r.pop("own_listing_ids")})
         own_created = r.pop("own_slot_created_at")
-        has_slot = own_created is not None
+        is_x2 = r["id"] in x2_ids
+        has_slot = own_created is not None and not is_x2
         answered = bool(own_ids)
         expires_at = None if answered or not has_slot else own_created + SLOT_HOLD_SECONDS
         r.update({
@@ -1492,7 +1509,7 @@ def list_requests_for(broker_id, limit=20, *, now=None, path=None):
                                  if expires_at is not None else None),
         })
         if (request_open(r, now)
-                and (has_slot or r["response_count"] < MAX_RESPONDERS)):
+                and (is_x2 or has_slot or r["response_count"] < MAX_RESPONDERS)):
             out.append(r)
     return out if limit is None else out[:max(0, int(limit))]
 
@@ -1504,6 +1521,8 @@ def release_expired_slots(*, now=None, path=None):
     now = _now() if now is None else now
     cutoff = now - SLOT_HOLD_SECONDS
     released = []
+    from . import xbroker as _xb
+    x2_ids = _xb.request_ids(path=path)
     with _immediate(path) as conn:
         rows = conn.execute(
             "SELECT msp.id AS response_id, msp.request_id,"
@@ -1517,6 +1536,8 @@ def release_expired_slots(*, now=None, path=None):
         for r in rows:
             d = dict(r)
             if _row_listing_ids(d) or not request_open(d, now):
+                continue
+            if d["request_id"] in x2_ids:      # XBROKER2: no held slot, nothing to release
                 continue
             conn.execute("DELETE FROM match_responses WHERE id = ?",
                          (d["response_id"],))
