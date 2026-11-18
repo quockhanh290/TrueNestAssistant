@@ -272,14 +272,17 @@ class Harness:
         return uid
 
     def listing(self, uid, tag, *, district="Sơn Trà", bedrooms=2.0,
-                price=9_000_000.0, status="submitted", photos=True):
+                price=9_000_000.0, status="submitted", photos=True, property_type=None):
+        parsed = {"district": district, "bedrooms": bedrooms,
+                  "price_vnd": price, "building_name": tag, "area_m2": 60.0,
+                  "furnishing": "full", "primary_phone": OWNER_PHONE}
+        if property_type:                                 # MARKETCELL: a market cell needs the type
+            parsed["property_type"] = property_type
         return db.create_listing(
             uid, status=status,
             photo_file_ids=[f"ph-{tag}"] if photos else [],
             raw_text=f"Cho thue can ho toa {tag}, lien he {OWNER_PHONE}",
-            parsed={"district": district, "bedrooms": bedrooms,
-                    "price_vnd": price, "building_name": tag, "area_m2": 60.0,
-                    "furnishing": "full", "primary_phone": OWNER_PHONE},
+            parsed=parsed,
             missing_fields=[])
 
     def listings(self, uid, n, tag="MT"):

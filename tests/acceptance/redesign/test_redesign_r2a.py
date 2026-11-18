@@ -411,7 +411,8 @@ def test_hub_lists_open_clients_callbacks_first_with_server_flag(h):
 # ============================================================ item 4: market in the listing detail
 def _comparables(h, n, *, uid=9490, district="Sơn Trà"):
     h.broker(uid)
-    return [h.listing(uid, f"CMP{uid}{i}", district=district, price=8_000_000.0 + i * 1_000_000) for i in range(n)]
+    return [h.listing(uid, f"CMP{uid}{i}", district=district, price=8_000_000.0 + i * 1_000_000,
+                       property_type="apartment") for i in range(n)]
 
 
 def test_detail_market_null_when_insufficient(h):
@@ -419,7 +420,7 @@ def test_detail_market_null_when_insufficient(h):
     import api
     from geo import market
     me = h.broker(9421)
-    lid = h.listing(me, "MKLOW", price=9_000_000.0)
+    lid = h.listing(me, "MKLOW", price=9_000_000.0, property_type="apartment")
     _comparables(h, 2)
     row = db.get_listing(lid)
     assert market.get_market_insight(row["parsed"], exclude_id=lid).get("insufficient_data")
@@ -438,7 +439,7 @@ def test_detail_market_equals_get_market_insight(h):
     from geo import market
     summary = need("geo.market", "listing_market_summary")
     me = h.broker(9422)
-    lid = h.listing(me, "MKOK", price=9_000_000.0)
+    lid = h.listing(me, "MKOK", price=9_000_000.0, property_type="apartment")
     _comparables(h, 6)                                   # 8..13 tr, median 10.5 tr
     row = db.get_listing(lid)
     insight = market.get_market_insight(row["parsed"], exclude_id=lid)
@@ -474,7 +475,7 @@ def test_market_key_on_every_listing_detail_response(h):
     import api
     summary = need("geo.market", "listing_market_summary")
     me = h.broker(9423)
-    lid = h.listing(me, "MKMUT", price=9_000_000.0)
+    lid = h.listing(me, "MKMUT", price=9_000_000.0, property_type="apartment")
     _comparables(h, 6)
     body, code = api.update_listing(me, lid, {"area_m2": 61})
     assert code == 200 and isinstance(body.get("listing"), dict), (code, body)
