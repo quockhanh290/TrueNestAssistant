@@ -46,3 +46,5 @@ data/danang_location_catalog_summary.json
 # KHO label tool: suggestions derive from the real DB, labels are private
 tools/kho_label/pairs.jsonl
 tools/kho_label/labels.jsonl
+
+/TrueNestAssistant/
