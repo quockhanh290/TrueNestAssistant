@@ -684,6 +684,7 @@ def init_db(path=None):
         _migrate_listings_photo_urls(conn)
         _migrate_listings_photo_hashes(conn)
         _migrate_listings_photo_phashes(conn)
+        _migrate_web_photo_hashes(conn)
         _migrate_trial_usage(conn)
         _migrate_share_pages(conn)
         _migrate_outbox(conn)
@@ -1163,6 +1164,23 @@ def _migrate_listings_photo_phashes(conn):
             "ALTER TABLE tg_listings ADD COLUMN photo_phashes"
             " TEXT NOT NULL DEFAULT '{}'"
         )
+
+
+def _migrate_web_photo_hashes(conn):
+    """DUPUPDATE2-L2: dHash/pHash of every photo the web server received (POST /api/photos).
+
+    Written only by the server from the uploaded bytes; a hash sent by the browser is never stored.
+    Looked up by (url, broker_id). Idempotent: CREATE TABLE IF NOT EXISTS, old DBs just gain an empty table.
+    """
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS web_photo_hashes (
+            url        TEXT PRIMARY KEY,
+            broker_id  INTEGER NOT NULL,
+            dhash      TEXT,
+            phash      TEXT,
+            created_at REAL
+        )"""
+    )
 
 
 def _migrate_trial_usage(conn):

@@ -570,24 +570,31 @@
     });
   }
 
-  App.route('/listings/new', 'Thêm căn', function (ctx) {
-    var pre = F.take('/listings/new');
-    var picker = photoPicker([], function () {});
-    var dupApi = null, duplicateQuestion = null;
+  /* DUPUPDATE2-L2: câu hỏi "có thể trùng căn" dùng chung cho form thêm căn (POST) và form sửa nháp (PUT):
+   * hiện các căn cũ cùng nút Vẫn tạo mới; nút gửi lại đúng form với duplicate_action:'new'. */
+  function duplicateAsk(ctx) {
+    var st = { api: null, question: null };
     ctx.el.addEventListener('click', function (e) {
-      if (!e.target.closest || !e.target.closest('[data-dup-new]') || !dupApi) return;
-      PF.haptic.tap(); dupApi.submit({ duplicate_action: 'new' });
+      if (!e.target.closest || !e.target.closest('[data-dup-new]') || !st.api) return;
+      PF.haptic.tap(); st.api.submit({ duplicate_action: 'new' });
     });
-    function showDuplicate(e, api, prefix) {
-      var d = duplicateQuestion || e.data || {}, cs = d.candidates || [], host = ctx.el.querySelector('[data-banner]');
+    st.show = function (e, api, prefix) {
+      var d = st.question || e.data || {}, cs = d.candidates || [], host = ctx.el.querySelector('[data-banner]');
       api.banner('warn', 'Có thể trùng căn', (prefix ? prefix + ' ' : '') + (d.error_vi || UI.errorText(e)));
       host.insertAdjacentHTML('beforeend', '<div data-dup>' + (cs.length ? '<p class="tn-hint" style="margin:10px 4px 0">Bấm vào một căn để mở căn đó.</p>' + UI.rows(cs.map(function (c) {
         var price = UI.fmtPrice(c.price_vnd), sub = [price ? price + '/tháng' : '', c.district || ''].filter(Boolean).join(' · ');
         return UI.row({ to: '/listings/' + encodeURIComponent(c.id), icon: 'building', label: c.name || 'Căn', sub: sub });
       })) : '') + '<p style="margin:10px 4px 0"><button type="button" class="tn-btn tn-btn--soft" data-dup-new>' + I.plus(16) + 'Vẫn tạo mới</button></p></div>');
       try { host.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* bỏ qua */ }
-      dupApi = api;
-    }
+      st.api = api;
+    };
+    return st;
+  }
+
+  App.route('/listings/new', 'Thêm căn', function (ctx) {
+    var pre = F.take('/listings/new');
+    var picker = photoPicker([], function () {});
+    var dup = duplicateAsk(ctx);
     return F.create(ctx, {
       title: 'Thêm căn', mainText: 'Lưu căn', what: 'form thêm căn', validateServerRequired: true, sections: [
         { title: 'Ảnh (bắt buộc)', fields: [{ name: 'photos', type: 'photo_picker', required: true, serverRequired: true }] }
@@ -607,17 +614,17 @@
       build: function (values) { var b = listingBody(values, null, false); b.fields.photo_add_urls = picker.newUrls(); return b; },
       send: function (body, key, extra) {
         if (extra && extra.duplicate_action) body.duplicate_action = extra.duplicate_action;
-        else duplicateQuestion = null;
+        else dup.question = null;
         return API.createListing(body, key);
       },
       onConflict: function (e, api) {
         if (e.status === 409 && e.code === 'duplicate_listing') {
-          duplicateQuestion = e.data || {};
-          showDuplicate(e, api, '');
+          dup.question = e.data || {};
+          dup.show(e, api, '');
           return true;
         }
-        if (e.status === 0 && duplicateQuestion) {
-          showDuplicate(e, api, UI.errorText(e));
+        if (e.status === 0 && dup.question) {
+          dup.show(e, api, UI.errorText(e));
           return true;
         }
         return false;
@@ -671,6 +678,7 @@
   App.route('/listings/:id/edit', 'Sửa căn', function (ctx) {
     var id = ctx.params.id, original = null, canUsePostDescription = false, districtChips = { bound: false, picked: false };
     var picker = photoPicker([], function () {});
+    var dup = duplicateAsk(ctx);
     return F.create(ctx, {
       title: 'Sửa căn', mainText: 'Lưu thay đổi', what: 'thông tin căn', notFound: 'listings', requireChange: true, showChanged: true,
       sections: [{ title: 'Ảnh (bắt buộc)', fields: [{ name: 'photos', type: 'photo_picker', required: true, serverRequired: true }] }].concat(listingEditSections()), clientField: false,
@@ -703,8 +711,13 @@
         });
       },
       build: function (values, changed, initial) { var b = listingBody(values, changed, true, initial); if (picker.newUrls().length) b.fields.photo_add_urls = picker.newUrls(); return b; },
-      send: function (body) { return API.updateListing(id, body.fields, body.expected); },
+      /* Lần Vẫn tạo mới: máy chủ đã lưu các trường và ảnh của lần 409, nên chỉ gửi lại duplicate_action (không gửi lại ảnh, không expected). */
+      send: function (body, key, extra) {
+        if (extra && extra.duplicate_action) return API.updateListing(id, {}, null, extra.duplicate_action);
+        return API.updateListing(id, body.fields, body.expected);
+      },
       onConflict: function (e, api) {
+        if (e.status === 409 && e.code === 'duplicate_listing') { dup.question = e.data || {}; dup.show(e, api, ''); return true; }
         if (e.status !== 409 || e.code !== 'conflict') return false;
         api.banner('warn', 'Căn đã được sửa ở nơi khác', 'Những gì ' + UI.address() + ' đã nhập vẫn còn nguyên.', '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-reload>Tải lại</button>');
         return true;

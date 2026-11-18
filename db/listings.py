@@ -812,6 +812,27 @@ def add_photo_hash(listing_id, url, dhash, phash=None, path=None):
     return stored
 
 
+def save_web_photo_hash(url, broker_id, dhash, phash, path=None):
+    """DUPUPDATE2-L2: remember the server-computed hashes of an uploaded web photo."""
+    if not url or not (dhash or phash):
+        return False
+    with closing(connect(path)) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO web_photo_hashes (url, broker_id, dhash, phash, created_at)"
+            " VALUES (?, ?, ?, ?, ?)", (url, broker_id, dhash, phash, _now()))
+        conn.commit()
+    return True
+
+
+def get_web_photo_hash(url, broker_id, path=None):
+    """(dhash, phash) of a web photo uploaded by this broker, else None (other broker's URL, legacy URL)."""
+    with closing(connect(path)) as conn:
+        row = conn.execute(
+            "SELECT dhash, phash FROM web_photo_hashes WHERE url = ? AND broker_id = ?",
+            (url, broker_id)).fetchone()
+    return (row["dhash"], row["phash"]) if row else None
+
+
 def _hamming_hex(h1, h2):
     """Hamming distance between two 16-char hex dhashes (local, no PIL). DUPUPDATE2-L1: the one
     implementation is db.same_home.hamming_hex; this name stays for the other callers."""

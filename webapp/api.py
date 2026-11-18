@@ -555,10 +555,44 @@ def _expected_value_matches(field, expected, current):
     return str(current).strip() == str(expected).strip()
 
 
-def update_listing(broker_id, listing_id, fields, expected=None):
+def _web_photo_hashes(broker_id, urls):
+    """DUPUPDATE2-L2: (url, dhash, phash) the server stored at upload, by url + broker_id.
+    A URL that is not in the table (legacy photo, another broker's upload, external link) is skipped."""
+    out = []
+    for url in urls:
+        codes = db.get_web_photo_hash(url, broker_id)
+        if codes:
+            out.append((url, codes[0], codes[1]))
+    return out
+
+
+def _duplicate_conflict(broker_id, duplicate):
+    """The 409 answer both web saves give when a home looks already listed."""
+    parsed = (duplicate or {}).get("parsed") or {}
+    candidate = {
+        "id": duplicate.get("id"),
+        "name": listing_rules.listing_display_name(parsed),
+        "price_vnd": parsed.get("price_vnd"),
+        "district": parsed.get("district"),
+        "status": duplicate.get("status"),
+    }
+    pronoun = broker_pronoun(broker_id).capitalize()
+    return {
+        "error": "duplicate_listing",
+        "error_vi": (
+            "Căn này có vẻ giống một căn đã đăng. "
+            f"{pronoun} xem căn cũ, hoặc bấm Vẫn tạo mới nếu đây là căn khác."
+        ),
+        "candidates": [candidate],
+    }, 409
+
+
+def update_listing(broker_id, listing_id, fields, expected=None, duplicate_action="ask"):
     """PUT /api/listing/<id>  — fields: {name: value}"""
     if not listing_rules.usable_listing(broker_id, listing_id):
         return {"error": "not_found"}, 404
+    if duplicate_action not in ("ask", "new"):
+        raise db.FieldError("duplicate_action", "not_allowed")
     legacy_urls_key = "photo_" + "urls"
     photo_add_urls = (fields or {}).get("photo_add_urls",
                                         (fields or {}).get(legacy_urls_key))
@@ -675,6 +709,8 @@ def update_listing(broker_id, listing_id, fields, expected=None):
         for url in photo_add_urls:
             entries = add_entry(entries, web_url=url)
         db.update_listing(listing_id, photos=entries)
+        for url, dhash, phash in _web_photo_hashes(broker_id, photo_add_urls):
+            db.add_photo_hash(listing_id, url, dhash, phash)
         updated.append("photos")
     fresh = db.get_listing(listing_id)
     # The web handoff is an explicit save boundary.  Field edits themselves
@@ -685,8 +721,10 @@ def update_listing(broker_id, listing_id, fields, expected=None):
         missing = write_core._critical_missing(fresh)
         db.update_listing(listing_id, missing_fields=missing)
         if not missing:
-            write_core.submit_listing(broker_id, listing_id, source="webapp",
-                                      duplicate_action="new", check_missing=True)
+            result = write_core.submit_listing(broker_id, listing_id, source="webapp",
+                                               duplicate_action=duplicate_action, check_missing=True)
+            if result.get("kind") == "possible_duplicate":
+                return _duplicate_conflict(broker_id, result.get("duplicate") or {})
             fresh = db.get_listing(listing_id)
     if was_handoff and fresh and fresh.get("status") == "submitted":
         clean_note = (fresh.get("private_note") or "").replace("[bot_handoff_pending]", "").strip()
@@ -790,28 +828,13 @@ def create_listing(broker_id, data):
         content_hash=utils.content_hash_for_listing(
             [json.dumps(fields, sort_keys=True, ensure_ascii=False)], []),
         source="webapp", duplicate_action=action,
-        duplicate_of=data.get("duplicate_of"), lenient=False, check_missing=True)
+        duplicate_of=data.get("duplicate_of"), lenient=False, check_missing=True,
+        photo_hashes=_web_photo_hashes(broker_id, photo_add_urls))
     lid = result["listing_id"]
     if result.get("kind") == "possible_duplicate":
         duplicate = result.get("duplicate") or {}
-        parsed = duplicate.get("parsed") or {}
-        candidate = {
-            "id": duplicate.get("id"),
-            "name": listing_rules.listing_display_name(parsed),
-            "price_vnd": parsed.get("price_vnd"),
-            "district": parsed.get("district"),
-            "status": duplicate.get("status"),
-        }
         discard_unsubmitted_draft(lid, broker_id)
-        pronoun = broker_pronoun(broker_id).capitalize()
-        return {
-            "error": "duplicate_listing",
-            "error_vi": (
-                "Căn này có vẻ giống một căn đã đăng. "
-                f"{pronoun} xem căn cũ, hoặc bấm Vẫn tạo mới nếu đây là căn khác."
-            ),
-            "candidates": [candidate],
-        }, 409
+        return _duplicate_conflict(broker_id, duplicate)
     listing = db.get_listing(lid)
     score = listing_rules.listing_quality(listing)
     return {"id": lid, "status": listing.get("status"), "quality_score": score,

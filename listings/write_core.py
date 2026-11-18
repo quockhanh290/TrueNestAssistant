@@ -30,12 +30,16 @@ def _critical_missing(listing):
 def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
                    parsed=None, missing_fields=None, content_hash=None,
                    changed_by=None, source="bot", duplicate_action="ask", duplicate_of=None,
-                   lenient=False, check_missing=True, check_missing_only=False, **legacy):
+                   lenient=False, check_missing=True, check_missing_only=False,
+                   photo_hashes=None, **legacy):
     """Create/finalise a listing and return a plain description of the result.
 
     ``ask`` leaves a detected duplicate draft untouched; ``new`` submits it;
     ``link`` records the supplied original as ``duplicate_of`` and keeps the
     draft, exactly like the Telegram duplicate button.
+
+    ``photo_hashes`` (DUPUPDATE2-L2, web only): ``(url, dhash, phash)`` tuples the server computed; they are
+    stored on the listing before the duplicate check, so web photos are compared like bot photos.
     """
     created_now = listing_id is None
     if created_now:
@@ -60,6 +64,8 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
         if typed_description:
             from db import rawdesc
             rawdesc.mark_broker(listing_id)
+    for url, dhash, phash in (photo_hashes or ()):
+        db.add_photo_hash(listing_id, url, dhash, phash)
     listing = db.get_listing(listing_id)
     if not listing or listing.get("broker_id") != broker_id:
         return {"ok": False, "kind": "not_found"}
