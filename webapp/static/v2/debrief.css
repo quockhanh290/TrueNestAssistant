@@ -61,7 +61,8 @@
 .debrief-q{font:var(--t-h1);margin:var(--s-4) 0 var(--s-2)}.debrief-q__home{color:var(--c-accent-text)}
 .debrief-ctx{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 var(--s-3)}
 .debrief-grid{gap:10px;margin-top:0}
-.debrief-choice{flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px;min-height:116px;padding:14px;border-radius:16px;border:0;box-shadow:var(--sh-card);font:var(--t-card)}
+/* RWFIX 5: [data-renter] button (renter.css) resets border/background/padding at (0,1,1); this needs (0,2,0) to win */
+.debrief-page .debrief-choice{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:10px;min-height:96px;padding:14px;border-radius:16px;border:1px solid var(--c-border);background:var(--c-surface);box-shadow:var(--sh-card);font:var(--t-card)}
 .debrief-choice__t{font:var(--t-card)}
 .debrief-recorded{padding:0;background:none;color:var(--c-text);font:var(--t-card);margin:var(--s-2) 0 var(--s-3)}
 .debrief-recorded span:last-child{font:var(--t-meta);color:var(--c-text-3)}
