@@ -88,6 +88,7 @@
   }
   App.route('/clients/:id', 'TrueNest', function (ctx) {
     var id = ctx.params.id;
+    var xpostKey = API.newKey(), xpostBusy = false;
     var loaded = false, cname = '', fresh = null, cancelKey = API.newKey(), cancelling = false, closed = false, reopenKey = API.newKey(), reopening = false;
     ctx.el.innerHTML = UI.tnPage('Khách', '<div data-body style="padding-top:12px"></div>');
     var body = ctx.el.querySelector('[data-body]');
@@ -119,6 +120,10 @@
       }).join('') + '</div>';
       h += '</div>';
 
+      /* XBROKER2: máy chủ chỉ trả c.xbroker khi khách không có căn khớp (cùng hàm với màn Căn hợp); đã có yêu cầu mở thì hiện "Đang tìm". */
+      if (c.xbroker) h += '<div class="tn-card tn-xb">' + (c.xbroker.open_request_id
+        ? '<div class="tn-btn tn-btn--soft tn-btn--wide" role="status" aria-disabled="true" data-xb-open>' + I.check(16) + 'Đang tìm liên môi giới</div>'
+        : '<p class="tn-hint">Chưa có căn khớp. Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách.</p><button type="button" class="tn-btn tn-btn--wide" data-xpost>' + I.send(16) + 'Đăng tìm liên môi giới</button>') + '</div>';
       if (closed) h += '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã hủy</b>Bấm Mở lại khách trước rồi mới đặt lịch xem, ghi hoa hồng hay gửi căn.</div></div>';
       var req = clean(c.req_summary) || clean(c.requirements_raw);
       if (req || clean(c.notes)) {
@@ -183,6 +188,19 @@
       });
     }
     ctx.el.addEventListener('click', function (e) {
+      var xp = e.target.closest('[data-xpost]');
+      if (xp) {
+        if (xpostBusy) return;
+        xpostBusy = true; xp.disabled = true; PF.haptic.tap();
+        API.postXbroker(id, xpostKey).then(function () {
+          xpostBusy = false; PF.haptic.success(); UI.toast('Đã đăng tìm liên môi giới'); handle.reload();
+        }, function (er) {
+          xpostBusy = false; xpostKey = API.newKey(); xp.disabled = false; PF.haptic.error();
+          if (UI.isTier(er)) { UI.sheet('Cần nâng cấp gói', function (b, sh) { b.innerHTML = UI.tierPrompt(er); b.addEventListener('click', function (ev) { if (ev.target.closest('[data-go]')) sh.close(); }); }); return; }
+          UI.toast(UI.errorText(er));
+        });
+        return;
+      }
       var b = e.target.closest('[data-act]'); if (!b) return;
       var act = b.getAttribute('data-act'), F = window.TrueNestForms;
       PF.haptic.tap();

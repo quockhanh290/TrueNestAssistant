@@ -16,14 +16,15 @@ Rules (owner decisions 17/11, docs in handoff xbroker2-spec.md):
 - at most XBROKER_DM_PER_DAY bot DMs per receiving broker per rolling 24 h.
 """
 import json
+import sqlite3
 from contextlib import closing
 
 from .core import connect, _now
 
 XBROKER_POST_TRIAL = "xbroker_post"
 XBROKER_DM_PER_DAY = 5                 # [QĐ] bot DMs per broker per 24 h
-XBROKER_MAX_LISTINGS_PER_REQUEST = 15  # [QĐ] enforced in round 2 (propose)
-XBROKER_MAX_PER_BROKER = 3             # [QĐ] enforced in round 2 (propose)
+XBROKER_MAX_LISTINGS_PER_REQUEST = 15  # [QĐ] enforced by proposal_refusal
+XBROKER_MAX_PER_BROKER = 3             # [QĐ] enforced by proposal_refusal
 SOURCES = ("bot", "web")
 
 _SCHEMA = (
@@ -46,10 +47,12 @@ def is_xbroker_request(request_id, path=None):
     if not request_id:
         return False
     with closing(connect(path)) as conn:
-        _ensure(conn)
-        row = conn.execute(
-            "SELECT 1 FROM xbroker_posts WHERE request_id = ?",
-            (request_id,)).fetchone()
+        try:      # read path: never create the table (GET routes stay side-effect free)
+            row = conn.execute(
+                "SELECT 1 FROM xbroker_posts WHERE request_id = ?",
+                (request_id,)).fetchone()
+        except sqlite3.OperationalError:
+            return False
         return bool(row)
 
 
@@ -225,6 +228,58 @@ def entry_state(broker_id, client, match_count, path=None):
     from .match import open_request_for_client
     open_req = open_request_for_client(broker_id, client["id"], path=path)
     return {"open_request_id": open_req["id"] if open_req else None}
+
+
+def entry_for_client(broker_id, client_id):
+    """Same entry state as the Căn hợp screen, for the client detail screen.
+
+    Delegates to db.send_rules.send_listing_options, the one function that
+    decides "no matching stock" and calls entry_state, so the two screens can
+    never disagree. None when the client has stock (or the picker is refused)."""
+    from . import send_rules
+    res = send_rules.send_listing_options(broker_id, client_id)
+    return res.get("xbroker") if res.get("ok") else None
+
+
+def request_ids(path=None):
+    """Ids of every request posted through post_xbroker_request."""
+    with closing(connect(path)) as conn:
+        try:
+            return {r["request_id"] for r in
+                    conn.execute("SELECT request_id FROM xbroker_posts")}
+        except sqlite3.OperationalError:     # table not created yet (read path)
+            return set()
+
+
+def proposal_refusal(request_id, broker_id, listing_ids, path=None):
+    """The ONE cap rule for proposals on an XBROKER2 request.
+
+    None when ``broker_id`` may store exactly ``listing_ids`` as its proposal
+    (a re-send replaces its own earlier list), else {"reason", "text_vi"}:
+    broker_cap (more than XBROKER_MAX_PER_BROKER listings from this broker) |
+    request_full (other brokers' listings + these > XBROKER_MAX_LISTINGS_PER_REQUEST).
+    Requests of the old group flow are not touched (None)."""
+    from .match import list_responses
+    if not is_xbroker_request(request_id, path=path):
+        return None
+    mine = list(dict.fromkeys(listing_ids or ()))
+    if len(mine) > XBROKER_MAX_PER_BROKER:
+        return {"reason": "broker_cap",
+                "text_vi": f"Mỗi môi giới chỉ đề xuất tối đa {XBROKER_MAX_PER_BROKER}"
+                           " căn cho một yêu cầu thôi ạ."}
+    others = 0
+    for resp in list_responses(request_id, path=path):
+        if resp.get("responder_broker_id") == broker_id:
+            continue
+        try:
+            others += len(json.loads(resp.get("listing_ids") or "[]"))
+        except (TypeError, ValueError):
+            pass
+    if others + len(mine) > XBROKER_MAX_LISTINGS_PER_REQUEST:
+        return {"reason": "request_full",
+                "text_vi": "Yêu cầu này đã đủ"
+                           f" {XBROKER_MAX_LISTINGS_PER_REQUEST} căn đề xuất rồi ạ."}
+    return None
 
 
 def charge_post_on_first_proposal(request_id, path=None):
