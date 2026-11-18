@@ -11,8 +11,12 @@ import os
 import sqlite3
 import sys
 import time
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")))
+from tools.kho_label import image_store  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_PAIRS = os.path.join(HERE, "pairs.jsonl")
@@ -72,11 +76,19 @@ def next_pair(pairs, done):
     return None
 
 
-def append_label(labels_path, pair, label):
+def _iso(epoch):
+    return datetime.fromtimestamp(epoch).astimezone().isoformat(timespec="seconds")
+
+
+def append_label(labels_path, pair, label, started=None, ended=None):
+    """started/ended = epoch seconds: when the pair appeared / when the label was clicked (seconds measured per pair)."""
     if label not in LABELS:
         raise ValueError("bad label")
+    ended = time.time() if ended is None else ended
     row = {"pair_id": pair["pair_id"], "a": pair["a"], "b": pair["b"], "label": label,
-           "group": pair.get("group"), "split": pair.get("split"), "ts": round(time.time(), 3)}
+           "group": pair.get("group"), "split": pair.get("split"), "ts": round(ended, 3),
+           "started_at": _iso(started) if started is not None else None, "ended_at": _iso(ended),
+           "seconds": round(ended - started, 1) if started is not None else None}
     with open(labels_path, "a", encoding="utf-8", newline="\n") as fh:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 
@@ -123,14 +135,29 @@ def item_from_card(card):
             "text": text[:400], "source": card.get("source"), "link": card.get("url"), "status": card.get("status")}
 
 
-def render_listing(item):
+def photo_sources(item, data_root=None):
+    """(srcs, local): local copies first (served by /img/), else the original links. A Nha Tot ad with a local copy
+    shows only the copies (the rest of its links are dead)."""
+    uid = item.get("id")
+    local = []
+    for i in range(len(item["urls"][:image_store.MAX_PHOTOS])):
+        path = image_store.local_file(uid, i, data_root) if uid and item.get("source") == "nhatot" else None
+        if path:
+            local.append(f"/img/{image_store.safe_uid(uid)}/{i}{os.path.splitext(path)[1]}")
+    if local:
+        return local, True
+    return [u for u in item["urls"] if u.startswith("https://")], False
+
+
+def render_listing(item, data_root=None):
     esc = html.escape
     if not item:
         return '<div class="card">Tin không còn trong DB</div>'
     p = item["parsed"]
-    safe = [u for u in item["urls"] if u.startswith("https://")]
+    safe, local = photo_sources(item, data_root)
+    hero_err = "this.style.visibility=\'hidden\'" if local else "this.alt=\'ảnh hết hạn\'"
     hero = (f'<img src="{esc(safe[0], quote=True)}" alt="" loading="lazy" referrerpolicy="no-referrer"'
-            f' onerror="this.alt=\'ảnh hết hạn\'">') if safe else '<div class="id">Không có ảnh web</div>'
+            f' onerror="{hero_err}">') if safe else '<div class="id">Không có ảnh web</div>'
     thumbs = "".join(f'<img src="{esc(u, quote=True)}" alt="" loading="lazy" referrerpolicy="no-referrer"'
                      f' onerror="this.style.visibility=\'hidden\'">' for u in safe[1:7])
     thumbs = f'<div class="thumbs">{thumbs}</div>' if thumbs else ""
@@ -148,7 +175,7 @@ def render_listing(item):
             f'<div class="desc">{esc(item["text"])}</div><div class="id">{esc(item["id"])}</div>{link_html}</div>')
 
 
-def render_page(db_path, pairs, done, pair):
+def render_page(db_path, pairs, done, pair, data_root=None):
     left = len(pairs) - len(done)
     head = f'<div class="bar"><span>Đã gán {len(done)}/{len(pairs)}</span><span>Còn {left}</span></div>'
     if pair is None:
@@ -162,7 +189,7 @@ def render_page(db_path, pairs, done, pair):
             a, b = fetch_listing(db_path, pair["a"]), fetch_listing(db_path, pair["b"])
         who = "cùng người bán" if pair.get("same_broker") else "khác người bán"
         body = (f'<div class="why">Gợi ý ({who}): {html.escape(pair.get("reason", ""))}</div>'
-                f'<div class="cols">{render_listing(a)}{render_listing(b)}</div>')
+                f'<div class="cols">{render_listing(a, data_root)}{render_listing(b, data_root)}</div>')
         pid = html.escape(pair["pair_id"], quote=True)
         buttons = '<div class="btns">' + "".join(
             f'<form method="post" action="/label"><input type="hidden" name="pair_id" value="{pid}">'
@@ -174,7 +201,9 @@ def render_page(db_path, pairs, done, pair):
             '</body></html>')
 
 
-def make_handler(db_path, pairs_path, labels_path):
+def make_handler(db_path, pairs_path, labels_path, data_root=None):
+    shown = {}  # pair_id -> epoch when the pair first appeared (kept across reloads)
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
@@ -190,10 +219,27 @@ def make_handler(db_path, pairs_path, labels_path):
             self.wfile.write(data)
 
         def do_GET(self):
-            if self.path.split("?")[0] != "/":
+            path = self.path.split("?")[0]
+            if path.startswith("/img/"):
+                file = image_store.resolve(path[5:], data_root)
+                if not file:
+                    return self._send(404, "Không có ảnh")
+                with open(file, "rb") as fh:
+                    data = fh.read()
+                self.send_response(200)
+                self.send_header("Content-Type", image_store.CTYPE.get(os.path.splitext(file)[1][1:], "application/octet-stream"))
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Cache-Control", "private, max-age=3600")
+                self.end_headers()
+                return self.wfile.write(data)
+            if path != "/":
                 return self._send(404, "Không có trang này")
             pairs, done = load_state(pairs_path, labels_path)
-            self._send(200, render_page(db_path, pairs, done, next_pair(pairs, done)))
+            pair = next_pair(pairs, done)
+            if pair is not None:
+                shown.setdefault(pair["pair_id"], time.time())
+            self._send(200, render_page(db_path, pairs, done, pair, data_root))
 
         def do_POST(self):
             if self.path != "/label":
@@ -205,14 +251,14 @@ def make_handler(db_path, pairs_path, labels_path):
             pair = next((p for p in pairs if p["pair_id"] == pair_id), None)
             if pair is None or label not in LABELS:
                 return self._send(400, "Cặp hoặc nhãn không hợp lệ")
-            append_label(labels_path, pair, label)
+            append_label(labels_path, pair, label, shown.pop(pair_id, None))
             self._send(303, "", extra={"Location": "/"})
 
     return Handler
 
 
-def serve(db_path, pairs_path=DEFAULT_PAIRS, labels_path=DEFAULT_LABELS, port=8765):
-    server = HTTPServer(("127.0.0.1", port), make_handler(db_path, pairs_path, labels_path))
+def serve(db_path, pairs_path=DEFAULT_PAIRS, labels_path=DEFAULT_LABELS, port=8765, data_root=None):
+    server = HTTPServer(("127.0.0.1", port), make_handler(db_path, pairs_path, labels_path, data_root))
     print(f"Mở http://127.0.0.1:{port}/  (Ctrl+C để dừng)")
     server.serve_forever()
 
@@ -223,13 +269,14 @@ def main(argv=None):
     ap.add_argument("--pairs", default=DEFAULT_PAIRS)
     ap.add_argument("--labels", default=DEFAULT_LABELS)
     ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--data-root", default=None, help="folder with images/ (default D:\\TrueNest\\kho_label_data)")
     args = ap.parse_args(argv)
     db = args.db
     if not db:
         sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..")))
         from core import config
         db = config.DB_PATH
-    serve(db, args.pairs, args.labels, args.port)
+    serve(db, args.pairs, args.labels, args.port, args.data_root)
 
 
 if __name__ == "__main__":
