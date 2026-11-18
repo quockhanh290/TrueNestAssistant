@@ -143,14 +143,15 @@ def test_d2_privacy_after_close_shows_kept_homes_and_asks_in_the_content(app, rw
     assert p.count("[data-keep-choice]") == 0 and p.count("[data-privacy-kept] [data-kept-home]") == len(homes)
 
 
-def test_d2_kept_page_question_in_the_content_without_a_bar(app, rw, phone):
+def test_d2_kept_page_question_is_the_bottom_bar(app, rw, phone):
     s = booked(app, rw)
     end_closed(rw, s.rid)
     p = _phone(phone)
     go(p, "/v2/kept/" + s.rid, "[data-kept-page][data-kept-state='ready']")
     assert p.count("[data-kept-page][data-renter]") == 1, "C4: restyled to B"
     framed(p, _one_card(p, "[data-kept-home]"))
-    assert len(p.visible("[data-keep-choice]")) == 2 and bar_count(p) == 0
+    # RENTERFIX4: keep / drop are the drawn bottom buttons (CLAUDE.md 3), none left in the page
+    assert p.count("[data-keep-choice]") == 0 and bar_count(p) == 1
 
 
 def test_c6_profile_two_taps_from_the_hub_when_only_an_old_request_is_left(app, rw, phone):
