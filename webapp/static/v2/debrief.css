@@ -31,7 +31,8 @@
 .debrief-q{font:var(--t-title);margin:var(--s-4) 0 var(--s-2)}
 .debrief-grid{border-top:0;padding:0;margin-top:var(--s-2)}
 .debrief-choice{display:flex;align-items:center;gap:var(--s-2);text-align:left;background:var(--c-surface);min-height:56px;padding:var(--s-2)}
-.debrief-hint{color:var(--c-text-3);font:var(--t-quiet);margin-top:var(--s-2)}
+.debrief-hint{color:var(--c-text-3);font:var(--t-quiet);margin-top:var(--s-3)}
+.debrief-page .debrief-hint{margin-top:var(--s-3)}
 .debrief-recorded{display:flex;align-items:center;gap:var(--s-2)}
 .debrief-group h2{font:var(--t-meta);color:var(--c-section-title);margin:var(--s-4) 0 var(--s-2)}.debrief-group .debrief-chips{margin-top:0}
 .debrief-reason{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);min-height:52px}
