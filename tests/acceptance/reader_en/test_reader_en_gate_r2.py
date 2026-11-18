@@ -35,12 +35,21 @@ def test_a_range_after_an_approximate_word_is_not_approximate(monkeypatch, tmp_p
 
 
 def test_approximate_word_away_from_the_amount_does_not_set_budget_approx(monkeypatch, tmp_path):
+    """Cập nhật 17/11 theo V6.2 ca0ecf6f: "budget 10 million" (một số tròn, không từ trần) nay là
+    khoảng (budget_approx True) dù có hay không chữ "about" ở xa. Ý gốc (chữ "about" ở xa không
+    đổi cách đọc) giữ bằng ca có từ trần "up to": vẫn trần cứng, không approx."""
     h = Harness(monkeypatch, tmp_path)
     text = _text(3, "about 2 people, budget 10 million")
     req = h.web_requirements(text)
     assert same(req_budget(req), (None, 10 * TR)), req
-    assert not req.get("budget_approx"), req
+    assert req.get("budget_approx") is True, req
     row = h.paste_client(text)
+    assert row is not None and bool(row.get("budget_approx")) is True, row.get("budget_approx")
+    capped = _text(5, "about 2 people, budget up to 10 million")
+    req = h.web_requirements(capped)
+    assert same(req_budget(req), (None, 10 * TR)), req
+    assert not req.get("budget_approx"), req
+    row = h.paste_client(capped)
     assert row is not None and not row.get("budget_approx"), row.get("budget_approx")
 
 

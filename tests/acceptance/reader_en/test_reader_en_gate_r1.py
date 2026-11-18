@@ -99,13 +99,16 @@ def test_english_approximate_word_sets_budget_approx_on_bot_and_web(
 def test_exact_or_capped_english_amount_is_not_approximate(
         monkeypatch, tmp_path, case_id, tail, maximum):
     # Guard (R17 pair of the test above): passes on round 1 already.
+    # Cập nhật 17/11 theo V6.2 ca0ecf6f: một số tròn không có từ trần ("budget 12 million")
+    # nay là "khoảng" (budget_approx True); chỉ từ trần (up to / max) giữ trần cứng.
+    want_approx = case_id == "bare"
     h = Harness(monkeypatch, tmp_path)
     text = _text(len(case_id) + 40, tail)
     req = h.web_requirements(text)
     assert same(req_budget(req), (None, maximum)), (case_id, req)
-    assert not req.get("budget_approx"), (case_id, req)
+    assert bool(req.get("budget_approx")) is want_approx, (case_id, req)
     row = h.paste_client(text)
-    assert not row.get("budget_approx"), (case_id, row.get("budget_approx"))
+    assert bool(row.get("budget_approx")) is want_approx, (case_id, row.get("budget_approx"))
 
 
 def test_parse_query_without_the_flag_reads_no_english_budget():

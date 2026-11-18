@@ -12,7 +12,7 @@ All steps go through bot.on_callback / bot.on_text (hoian_harness.bot_paste).
 """
 import pytest
 
-from decided_harness import bot_paste_decided, decided_text, note_lines, uses_pronoun
+from decided_harness import LANDMARK_5KM, bot_paste_decided, decided_text, note_lines, uses_pronoun
 from hoian_harness import UID, fold, fresh_db
 
 OUTSIDE = ["Hội An", "Điện Bàn", "Tam Kỳ"]
@@ -45,10 +45,20 @@ NAMED = [("An Thượng", "Ngũ Hành Sơn"), ("Bạch Đằng", "Hải Châu"),
          ("Phước Mỹ", "Sơn Trà"), ("Phước Ninh", "Hải Châu")]
 
 
+# Cập nhật 17/11 theo V6.5 981e8846 (Khanh 17/11 e): "ở An Thượng" / "ở Bạch Đằng" (địa danh đứng riêng, không có chữ
+# "đường", không có quận theo sau) nay theo luật 5 km: district/ward trống, accepted_areas = các phường
+# trong 5 km (đo trên danh mục 17/11). Phước Mỹ / Phước Ninh là phường cũ, vẫn về quận của nó (Q4).
+
+
 @pytest.mark.parametrize("place, district", NAMED)
 def test_hoian_q4_bot_named_area_is_saved_under_its_district(place, district, fresh_db, monkeypatch):
+    """Cập nhật 17/11 theo V6.5 981e8846: An Thượng / Bạch Đằng đứng riêng -> các phường trong 5 km, không quận."""
     _confirm, reply, errors, rows = bot_paste_decided(UID, decided_text(place), monkeypatch)
     assert errors == [] and len(rows) == 1, (errors, reply)
+    if place in LANDMARK_5KM:
+        assert rows[0].get("district") is None and rows[0].get("ward") is None, rows[0]
+        assert set(rows[0].get("accepted_areas") or []) == set(LANDMARK_5KM[place]), rows[0]
+        return
     # Today: An Thượng / Bạch Đằng are not read at all (no area); Phước Mỹ /
     # Phước Ninh are stored as the folded key with no district.
     assert rows[0].get("district") == district, rows[0]  # PINNED: red on f01dfb2 (None)

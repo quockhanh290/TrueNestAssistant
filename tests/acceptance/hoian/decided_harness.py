@@ -15,6 +15,13 @@ from parity_helpers import web_call
 PRONOUN = "chị"
 
 
+# Cập nhật 17/11 theo V6.5 981e8846: địa danh đứng riêng -> các phường trong 5 km (đo 17/11).
+LANDMARK_5KM = {
+    "An Thượng": ["Ngũ Hành Sơn", "Hòa Xuân"],
+    "Bạch Đằng": ["Hải Châu", "Hòa Cường", "An Hải", "Thanh Khê", "An Khê", "Sơn Trà"],
+}
+
+
 def decided_text(place):
     # Client name "Anh Minh" on purpose: the broker's pronoun is "chị", so a
     # sentence saying "anh" is the hardcoded pronoun, not the broker's.
@@ -84,6 +91,10 @@ def web_paste_decided(uid, text):
     for key in ("district", "ward"):   # the only area keys POST /api/clients takes
         if req.get(key):
             payload[key] = req[key]
+    # Cập nhật 17/11 theo V6.1 8e5e6d7a / V6.5 981e8846: khách nhiều khu (accepted_areas) được form
+    # mini app gửi kèm khi không có quận (webapp/static/v2/pages-forms.js:794); harness làm y như vậy.
+    if req.get("accepted_areas") and not req.get("district"):
+        payload["accepted_areas"] = list(req["accepted_areas"])
     # Gate round 1 (23/10 MATCHFIX B2, merged after round 0): a client with no
     # area, budget or bedroom count gets a criteria request instead of listings
     # (db/matching.client_is_matchable). Send the bedrooms and budget the parse

@@ -115,6 +115,8 @@ def test_hoian_n4_tran_bach_dang_is_not_bach_dang(path, stock, monkeypatch):
 
 def test_hoian_n4_guard_bach_dang_street_still_hai_chau(stock, monkeypatch):
     # R17 guard (green on the lane): the Bạch Đằng street itself stays Hải Châu (Q4).
+    # Cập nhật 17/11 theo quyết định Khanh 17/11 (AREAFIX 2): "đường X" là đường, không theo
+    # luật 5 km của V6.5 981e8846; "gần đường Bạch Đằng" -> Hải Châu. Kỳ vọng giữ nguyên.
     got = _bot_matches(f"Chị Lan {PHONE} cần thuê 2PN gần đường Bạch Đằng dưới 10tr",
                        monkeypatch, stock)
     assert got == {"Hải Châu"}, sorted(got)

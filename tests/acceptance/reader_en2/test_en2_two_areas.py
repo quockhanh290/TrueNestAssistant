@@ -37,12 +37,20 @@ NOTHING = (None, None, frozenset())
 MYKHE = (None, None, frozenset({ST, NHS}))
 BRIDGE = (None, None, frozenset({HC, ST}))
 MYKHE_LABEL = "Sơn Trà, Ngũ Hành Sơn"
+# Cập nhật 17/11 theo V6.5 981e8846 (Khanh 17/11 e/h): địa danh đứng riêng đọc theo luật 5 km
+# (3 km khi có "near/close to"): district, ward trống; accepted_areas = các phường trong bán kính
+# (đo trên danh mục hiện tại 17/11). Bãi biển không tên ("near the beach") vẫn là MYKHE ở trên.
+AH, AK, HCU = "An Hải", "An Khê", "Hòa Cường"
+NEAR_MY_KHE = (None, None, frozenset({AH, HC, NHS}))                 # near My Khe, 3 km
+NEAR_BRIDGE = (None, None, frozenset({AH, HCU, HC, TK}))             # close to Dragon Bridge, 3 km
+BY_HAN_RIVER = (None, None, frozenset({AH, AK, HCU, HC, ST, TK}))    # by the Han river, 5 km
+NEAR_MY_KHE_LABEL = "An Hải, Hải Châu, Ngũ Hành Sơn"
 
 # (id, must-read tail, expected row areas), must-stay-empty tail
 TWO_UNIT = [
-    (("my_khe", "near My Khe beach", MYKHE), "near the lake"),
-    (("dragon_bridge", "close to Dragon Bridge", BRIDGE), "close to a bridge"),
-    (("han_river", "by the Han river", BRIDGE), "by the river"),
+    (("my_khe", "near My Khe beach", NEAR_MY_KHE), "near the lake"),
+    (("dragon_bridge", "close to Dragon Bridge", NEAR_BRIDGE), "close to a bridge"),
+    (("han_river", "by the Han river", BY_HAN_RIVER), "by the river"),
 ]
 BEACH = [
     (("near_the_beach", "near the beach"), "does not need to be by the beach"),
@@ -64,6 +72,7 @@ def _phone(n):
 
 @pytest.mark.parametrize("pair", TWO_UNIT, ids=[p[0][0] for p in TWO_UNIT])
 def test_a_place_on_two_units_stores_both_districts_and_no_ward(h, pair):
+    """Cập nhật 17/11 theo V6.5 981e8846: tên test giữ nguyên; nay lưu các phường trong bán kính, không ward/district."""
     (_id, tail, expected), empty_tail = pair
     saved = h.paste_client(BASE.format(name="Anna", phone=_phone(401), tail=tail))
     assert saved is not None, "paste flow saved nothing"
@@ -93,20 +102,23 @@ def test_the_beach_stores_son_tra_and_ngu_hanh_son(h, pair):
 def test_a_two_district_client_matches_a_listing_in_either_district(h):
     """Same set on the bot (db.matching.client_matches, the matcher the bot
     match screen calls) and the web (GET /api/client/<id>/matches), and from
-    the listing side (GET /api/listing/<id>/clients)."""
+    the listing side (GET /api/listing/<id>/clients).
+    Cập nhật 17/11 theo V6.5 981e8846: "near My Khe" lưu An Hải, Hải Châu, Ngũ Hành Sơn (3 km), nên căn Hải Châu
+    nay khớp; căn Thanh Khê (ngoài 3 km) là căn không được khớp."""
     import db
     from db import matching
     son_tra = h.add_listing(ST, "An Hải")
     nhs = h.add_listing(NHS, NHS)
     hai_chau = h.add_listing(HC, HC)
+    thanh_khe = h.add_listing(TK, TK)
     saved = h.paste_client(BASE.format(name="Eli", phone=_phone(420), tail="near My Khe beach, under 15tr"))
-    assert row_areas(saved) == MYKHE, row_areas(saved)
+    assert row_areas(saved) == NEAR_MY_KHE, row_areas(saved)
     bot_ids = {i["listing"]["id"] for i in matching.client_matches(OWNER, db.get_client(saved["id"]))["items"]}
-    assert bot_ids == {son_tra, nhs}, bot_ids
+    assert bot_ids == {son_tra, nhs, hai_chau}, bot_ids
     status, body = h.web("GET", f"/api/client/{saved['id']}/matches")
     assert status == 200, body
     assert {i["id"] for i in body["items"]} == bot_ids, body["items"]
-    for lid, wanted in ((son_tra, True), (nhs, True), (hai_chau, False)):
+    for lid, wanted in ((son_tra, True), (nhs, True), (hai_chau, True), (thanh_khe, False)):
         status, body = h.web("GET", f"/api/listing/{lid}/clients")
         assert status == 200, body
         assert (saved["id"] in {i["id"] for i in body["items"]}) is wanted, (lid, body["items"])
@@ -114,7 +126,7 @@ def test_a_two_district_client_matches_a_listing_in_either_district(h):
     open_client = h.paste_client(BASE.format(name="Fred", phone=_phone(421), tail="near the lake, under 15tr"))
     assert row_areas(open_client) == NOTHING
     open_ids = {i["listing"]["id"] for i in matching.client_matches(OWNER, db.get_client(open_client["id"]))["items"]}
-    assert open_ids == {son_tra, nhs, hai_chau}, open_ids
+    assert open_ids == {son_tra, nhs, hai_chau, thanh_khe}, open_ids
 
 
 def test_bot_and_web_print_both_districts_with_one_label(h):
@@ -122,21 +134,22 @@ def test_bot_and_web_print_both_districts_with_one_label(h):
     card "💰 Nhu cầu:" (feat_clients.py:1073 via _client_req_summary) and the
     web client (GET /api/client/<id>: accepted_areas and area_label, the
     shared label WARDFORM adds) print the same "Sơn Trà, Ngũ Hành Sơn". A
-    one-district client keeps its one name."""
+    one-district client keeps its one name.
+    Cập nhật 17/11 theo V6.5 981e8846: "near My Khe" -> nhãn là các phường trong 3 km, cùng một chuỗi trên bot và web."""
     confirm = h.paste_confirm(BASE.format(name="Gia", phone=_phone(430), tail="near My Khe beach"))
-    assert f"📍 Khu vực: <b>{MYKHE_LABEL}</b>" in confirm, confirm
+    assert f"📍 Khu vực: <b>{NEAR_MY_KHE_LABEL}</b>" in confirm, confirm
     h.tap(OWNER, "clients:pasteok")
     import db
     saved = [c for c in db.list_clients(OWNER, limit=100) if c.get("phone") == _phone(430)][0]
     card = h.detail_text(saved["id"])
-    assert MYKHE_LABEL in card, card
+    assert NEAR_MY_KHE_LABEL in card, card
     status, body = h.web("GET", f"/api/client/{saved['id']}")
     assert status == 200, body
-    assert set(body.get("accepted_areas") or []) == {ST, NHS}, body
-    assert body.get("area_label") == MYKHE_LABEL, body
+    assert set(body.get("accepted_areas") or []) == set(NEAR_MY_KHE[2]), body
+    assert body.get("area_label") == NEAR_MY_KHE_LABEL, body
     one = h.paste_confirm(BASE.format(name="Hai", phone=_phone(431), tail="in Son Tra"))
     assert f"📍 Khu vực: <b>{ST}</b>" in one, one
-    assert MYKHE_LABEL not in one, one
+    assert NEAR_MY_KHE_LABEL not in one and MYKHE_LABEL not in one, one
 
 
 def test_editing_the_area_replaces_both_districts_on_bot_and_web(h):
@@ -145,16 +158,17 @@ def test_editing_the_area_replaces_both_districts_on_bot_and_web(h):
     names a two-unit place on a one-district client stores both. Bot edit =
     client:editfield:<id>:requirements (merge_requirements); web edit = PUT
     /api/client/<id> (db/clients.py:455-458 resets accepted_areas when the
-    district changes)."""
+    district changes).
+    Cập nhật 17/11 theo V6.5 981e8846: "near My Khe" / "close to Dragon Bridge" -> các phường trong 3 km."""
     saved = h.paste_client(BASE.format(name="Ivy", phone=_phone(440), tail="near My Khe beach"))
-    assert row_areas(saved) == MYKHE, row_areas(saved)
+    assert row_areas(saved) == NEAR_MY_KHE, row_areas(saved)
     kept = h.edit_requirements(saved["id"], "2PN dưới 12tr")
-    assert row_areas(kept) == MYKHE, row_areas(kept)
+    assert row_areas(kept) == NEAR_MY_KHE, row_areas(kept)
     assert kept.get("budget_max") == 12 * TR
     status, body = h.web("PUT", f"/api/client/{saved['id']}", {"fields": {"urgency": "urgent"}})
     assert status == 200, body
     import db
-    assert row_areas(db.get_client(saved["id"])) == MYKHE
+    assert row_areas(db.get_client(saved["id"])) == NEAR_MY_KHE
     status, body = h.web("PUT", f"/api/client/{saved['id']}", {"fields": {"district": TK}})
     assert status == 200, body
     web_one = row_areas(db.get_client(saved["id"]))
@@ -164,7 +178,7 @@ def test_editing_the_area_replaces_both_districts_on_bot_and_web(h):
     bot_one = h.edit_requirements(other["id"], "2PN Hải Châu dưới 15tr")
     assert bot_one.get("district") == HC and row_areas(bot_one)[2] <= {HC}, row_areas(bot_one)
     back = h.edit_requirements(other["id"], "2PN close to Dragon Bridge")
-    assert row_areas(back) == BRIDGE, row_areas(back)
+    assert row_areas(back) == NEAR_BRIDGE, row_areas(back)
 
 
 def test_web_create_with_the_parsed_fields_saves_the_same_row_as_the_bot(h):
@@ -196,11 +210,12 @@ def test_paste_fix_area_reads_the_same_places_before_saving(h):
     (spec 3.1), so a bare typed "Hải Châu" follows owner ruling 24/10 (HOIAN
     name clash): district Hải Châu, no ward. Main 3d84d4a still stores ward
     Hải Châu here, because the fix step calls client_area(text) without the
-    parse_query district that turns the clash rule on."""
+    parse_query district that turns the clash rule on.
+    Cập nhật 17/11 theo V6.5 981e8846: gõ "near My Khe" -> các phường trong 3 km."""
     _picker, replies, row = h.paste_fix_text(
         BASE.format(name="Lia", phone=_phone(460), tail="under 15tr"), "district", "near My Khe")
-    assert f"📍 Khu vực: <b>{MYKHE_LABEL}</b>" in replies[-1], replies[-1]
-    assert row_areas(row) == MYKHE, row_areas(row)
+    assert f"📍 Khu vực: <b>{NEAR_MY_KHE_LABEL}</b>" in replies[-1], replies[-1]
+    assert row_areas(row) == NEAR_MY_KHE, row_areas(row)
     _picker, replies, row = h.paste_fix_text(
         BASE.format(name="Max", phone=_phone(461), tail="near My Khe beach"), "district", "Hải Châu")
     assert f"📍 Khu vực: <b>{HC}</b>" in replies[-1], replies[-1]
