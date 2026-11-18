@@ -2472,3 +2472,37 @@ _LOCKED_NOTE_TRANSLATIONS = {
 }
 for _lang, _translations in _LOCKED_NOTE_TRANSLATIONS.items():
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# RENTERFIX5 (Khanh 17/11, walk K3/T3/T4). English is the source copy. prep_soon_head is the existing S8 line,
+# re-stated for ko only: the broker name no longer sits in front of a particle that has to match its last letter.
+KINDS = KINDS + ("unread_request", "notice_declined_next", "prep_soon_head2")
+_RENTERFIX5_TRANSLATIONS = {
+    "en": {
+        "unread_request": "I couldn't read this message. Pick one of the options below or try writing it again.",
+        "notice_declined_next": "Open Compare offers to choose another agent or different times.",
+    },
+    "vi": {
+        "unread_request": "Mình chưa đọc được tin này. [[You]] bấm một mục bên dưới hoặc thử viết lại nhé.",
+        "notice_declined_next": "Mở So sánh đề xuất để chọn môi giới khác hoặc giờ khác.",
+    },
+    "ru": {
+        "unread_request": "Я не смог прочитать это сообщение. Выберите вариант ниже или попробуйте написать его иначе.",
+        "notice_declined_next": "Откройте «Сравнить предложения», чтобы выбрать другого риелтора или другое время.",
+    },
+    "zh": {
+        "unread_request": "我暂时无法读懂这条消息。请点击下方选项，或试着重新写一遍。",
+        "notice_declined_next": "打开“比较提案”，选择其他经纪人或其他时间。",
+    },
+    "ko": {
+        "unread_request": "이 메시지를 읽지 못했습니다. 아래에서 하나를 선택하거나 다시 작성해 주세요.",
+        "notice_declined_next": "'제안 비교'를 열어 다른 중개인이나 다른 시간을 선택하세요.",
+    },
+}
+for _lang, _translations in _RENTERFIX5_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+# prep_soon_head2: the same S8 line, ko without the particle after the name; the other four are copied unchanged.
+for _lang, _table in (("en", _EN), ("vi", _VI), ("ru", _RU), ("zh", _ZH)):
+    _table["prep_soon_head2"] = _table["prep_soon_head"]
+_KO["prep_soon_head2"] = "집 보기가 30분 후 시작됩니다 (중개인 {broker}, {time}). 다음 4가지를 기억하세요:"

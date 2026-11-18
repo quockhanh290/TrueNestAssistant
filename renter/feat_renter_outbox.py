@@ -132,7 +132,11 @@ def _content(row, request):
     if kind == "notice:broker_silent" and int(payload.get("count", 1)) > 1:
         return renter_text.get("notice_broker_silent_many", lang, n=payload["count"]), _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])
-    if kind in ("notice:declined", "notice:broker_silent"):
+    if kind == "notice:declined":
+        # RENTERFIX5 T4: say what to do next; the agent stays unnamed (privacy rule of the declined notice)
+        return (renter_text.get("notice_declined", lang) + "\n\n" + renter_text.get("notice_declined_next", lang),
+                _button(renter_text.get("btn_offers", lang), "/offers/" + request["id"]))
+    if kind == "notice:broker_silent":
         return renter_text.get(kind.replace(":", "_"), lang), _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])
     if kind == "notice:slots_gone":

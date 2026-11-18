@@ -42,3 +42,7 @@ tests/_tmp_db_guard_*.py
 .coord/reqspecs/
 data/danang_location_catalog_summary.json
 .coord/canxem2/run/
+
+# KHO label tool: suggestions derive from the real DB, labels are private
+tools/kho_label/pairs.jsonl
+tools/kho_label/labels.jsonl

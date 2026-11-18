@@ -1090,7 +1090,7 @@ def _move_in_iso(t, reference_time=None):
 
     # The cue is deliberately required: a bare price/date elsewhere in a
     # request is not a move-in date.
-    cue = r"(?:don\s+(?:vao|vo)|vao(?:\s+o)?|chuyen\s+(?:vao|vo)|ngay\s+vao\s+o|can\s+nha\s+tu|tu\s+ngay|move\s*-?\s*in(?:\s+date)?|from|starting|start\s+from)"
+    cue = r"(?:don\s+(?:vao|vo)|vao(?:\s+o)?|chuyen\s+(?:vao|vo)|ngay\s+vao\s+o|can\s+nha\s+tu|tu\s+ngay|mov(?:e|ing)\s*-?\s*in(?:\s+date)?|from|starting|start\s+from)"
     prefix = rf"(?:{cue})\s*(?:la\s*)?(?:(?:tu|from|on)\s*)?(?:ngay\s*)?(?:the\s*)?(?:date\s*[:=-]?\s*)?[\s*_:-]*"
     date_num = r"(?P<day>\d{1,2})\s*[./-]\s*(?P<month>\d{1,2})(?:\s*[./-]\s*(?P<year>\d{2,4}))?"
     for match in re.finditer(prefix + date_num, t):
