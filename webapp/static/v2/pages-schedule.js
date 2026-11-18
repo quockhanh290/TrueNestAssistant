@@ -66,7 +66,11 @@
         }
         return '<section class="schedule-day' + (open[day] ? ' is-open' : '') + '" data-day="' + day + '"><div class="schedule-day__row">' + dayLabel(slots[0].slot_at, t('schedule_today'), index === 0, language) + '<div class="schedule-bands">' + bands + '</div><button type="button" class="schedule-chevron" data-day-open aria-label="' + UI.esc(t('schedule_open_hours')) + '">›</button></div></section>';
       }).join('');
-      detail = detail.replace('@@LEGEND@@', legend(t, openPartial));
+      /* RENTERFIX3 B7: a locked hour on the open day gets its reason on the page (the 4 hour notice) */
+      var openSlots = keys.filter(function (day) { return open[day]; }).reduce(function (all, day) { return all.concat(days[day]); }, []);
+      var lockedNote = openSlots.some(function (slot) { return slot.state === 'too_soon'; }) && t('schedule_locked_note') ?
+        '<p class="schedule-locked-note" data-locked-note>' + UI.esc(t('schedule_locked_note')) + '</p>' : '';
+      detail = detail.replace('@@LEGEND@@', legend(t, openPartial) + lockedNote);
       var matrixHead = '<div class="schedule-mhead" aria-hidden="true"><span></span>' + Object.keys(BANDS).map(function (name) { return '<span>' + UI.esc(t('schedule_band_' + name)) + '</span>'; }).join('') + '<span></span></div>';
       var channels = ['phone', 'zalo', 'whatsapp', 'telegram'].map(function (name) { return '<button type="button" data-channel="' + name + '" class="' + (channel === name ? 'is-on' : '') + '">' + UI.esc(t('channel_' + name)) + '</button>'; }).join('');
       var telegramFallback = channel === 'telegram' && !contactValue && data.telegram_contact;
