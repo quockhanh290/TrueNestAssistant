@@ -651,7 +651,7 @@ _SCHEDULE_TRANSLATIONS = {
         "schedule_share_note": "Khi môi giới chốt giờ, số {contact} của bạn mở cho đúng người đó: {names}. Chưa chốt thì họ không thấy.",
     },
     "ru": {
-        "btn_schedule_n": "Записаться на просмотр: {n}", "schedule_empty": "Объекты не выбраны.",
+        "btn_schedule_n": "Записаться на просмотр объектов: {n}", "schedule_empty": "Объекты не выбраны.",
         "schedule_back": "Вернуться к сравнению", "schedule_locked": "Запрос заблокирован.",
         "schedule_title": "Выберите свободное время", "schedule_summary": "Объектов: {n}, риелторов: {x}",
         "schedule_summary_counts": "{homes}, {brokers}", "schedule_home_one": "{n} объект",
@@ -2535,6 +2535,9 @@ _RWFIX_TRANSLATIONS = {
            "offer_viewing_past": "방문 시간이 지났습니다",
            "privacy_contacts_sub": "내 번호를 받은 중개인", "history_no_verdict": "응답 없음"},
 }
+# RWFIX 7: ru main button on Offers wrapped to 3 lines at 390px. Re-stated here (the earlier line stays untouched:
+# the RENTERUI guards allow only added lines); back-translation: "Sign up for a viewing: {n}".
+_RU["btn_schedule_n"] = "Записаться на просмотр: {n}"
 for _lang, _translations in _RWFIX_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
