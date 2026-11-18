@@ -209,6 +209,8 @@ def test_04_contacts_count_agrees_with_number(app, rw, phone, lang):
         assert "риелторов" not in line, f"ru, one agent, genitive plural: {line!r}"
     if lang in ("zh", "ko", "vi"):
         assert not re.search(r"\b1\s+[A-Za-z]+s\b", line), f"{lang}: stray English plural: {line!r}"
+    if lang in ("zh", "ko"):
+        assert re.match(r"1\S", line), f"{lang}: no space between the number and the counter word: {line!r}"
 
 
 # ---- 5. Debrief choices ---------------------------------------------------------------------------------------------

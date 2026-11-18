@@ -67,7 +67,7 @@
       language = data.lang || language;
       if (!data.items || !data.items.length) { shell('empty', block('empty', t('contacts_empty_title'), t('contacts_empty_body'), false)); return; }
       shell('ready', '<section data-q="main"><header class="contacts-head"><h1>' + UI.esc(t('contacts_title')) + '</h1><p>' + UI.esc(t('contacts_head_sub')) +
-        '</p><div class="contacts-summary"><span><b data-contacts-count>' + UI.esc(data.count) + '</b> ' + UI.esc(t(countKey(data.count))) + '</span></div>' +
+        '</p><div class="contacts-summary"><span><b data-contacts-count>' + UI.esc(data.count) + '</b>' + (language === 'ko' || language === 'zh' ? '' : ' ') + UI.esc(t(countKey(data.count))) + '</span></div>' +
         (data.contact ? '<section class="contacts-phone-card" data-contacts-phone><span class="contact-avatar" aria-hidden="true">' + UI.ICON.phone(20) + '</span><span><small>' +
         UI.esc(t('contacts_own_number')) + '</small><strong>' + UI.esc(data.contact) + '</strong></span></section>' : '') + '</header>' + (data.ended ? '<p data-contacts-ended>' +
         UI.esc(t('contacts_ended')) + '</p>' : '') + '<section class="contacts-list">' + data.items.map(row).join('') + '</section></section><p data-contacts-hint>' +
