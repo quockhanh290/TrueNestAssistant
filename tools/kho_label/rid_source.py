@@ -39,12 +39,14 @@ OLD_LABELS = os.path.join(RID_ROOT, "DanangRental", "rental-leads", "nhatot_pipe
 MIN_HASHES = 2
 MAX_PHOTO_FANOUT = 40      # a photo near more listings than this is a building/stock photo: no candidate pairs from it
 PER_LISTING_CAP = 3        # one listing appears in at most this many selected pairs
-# selection quotas per (group, source combination); sum = what Khanh is asked to label
+# selection quotas per (group, source combination). LF0c (Khanh 17/11): 140 pairs = 100 cross-seller + 40 same-seller,
+# and these 140 ARE the test set ("bo_kiem"): no held-out/train split for this selection.
 QUOTA = {
-    ("cross_broker", "nhatot|nhatot"): 200, ("cross_broker", "facebook|facebook"): 100,
-    ("cross_broker", "facebook|nhatot"): 100,
-    ("same_broker", "nhatot|nhatot"): 100, ("same_broker", "facebook|facebook"): 100,
+    ("cross_broker", "nhatot|nhatot"): 34, ("cross_broker", "facebook|facebook"): 33,
+    ("cross_broker", "facebook|nhatot"): 33,
+    ("same_broker", "nhatot|nhatot"): 20, ("same_broker", "facebook|facebook"): 20,
 }
+TEST_SET = "bo_kiem"
 DEFAULT_OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pairs.jsonl")
 
 
@@ -246,8 +248,10 @@ def build_pool(records, old_pairs, seed=sp.SEED):
     return pairs, stats
 
 
-def select(pairs, by_uid, quota=None):
-    """Per (group, source combo): round-robin over kinds (best priority first), a listing in <= PER_LISTING_CAP pairs."""
+def select(pairs, by_uid, quota=None, exclude=frozenset()):
+    """Per (group, source combo): round-robin over kinds (best priority first), a listing in <= PER_LISTING_CAP pairs.
+    `exclude` = uids whose photos could not be copied (LF0c): pairs holding one are skipped, so the same quota is
+    refilled with the next best pair of the same group + source combo."""
     quota = QUOTA if quota is None else quota
     used = defaultdict(int)
     out = []
@@ -265,11 +269,13 @@ def select(pairs, by_uid, quota=None):
             for kind in sorted(pool):
                 while pool[kind]:
                     p = pool[kind].pop(0)
+                    if p["a"] in exclude or p["b"] in exclude:
+                        continue
                     if used[p["a"]] >= PER_LISTING_CAP or used[p["b"]] >= PER_LISTING_CAP:
                         continue
                     used[p["a"]] += 1
                     used[p["b"]] += 1
-                    out.append(dict(p, cards={"a": card(by_uid[p["a"]]), "b": card(by_uid[p["b"]])}))
+                    out.append(dict(p, split=TEST_SET, cards={"a": card(by_uid[p["a"]]), "b": card(by_uid[p["b"]])}))
                     chosen += 1
                     progressing = True
                     break
@@ -288,7 +294,7 @@ def summarize(pairs, selected, stats):
         chosen = [p for p in selected if p["group"] == group]
         with_photo = sum(1 for p in rows if p["kind"] in photo_kinds)
         lines.append(f"{group}: goi duoc {len(rows)} cap (trong do co chung anh {with_photo}; muc tieu {target}),"
-                     f" chon de gan {len(chosen)}, held_out {sum(1 for p in chosen if p['split'] == 'held_out')}")
+                     f" chon de gan {len(chosen)} (bo kiem)")
         for combo in sorted({p["source_combo"] for p in rows}):
             sub = [p for p in rows if p["source_combo"] == combo]
             kinds = defaultdict(int)
