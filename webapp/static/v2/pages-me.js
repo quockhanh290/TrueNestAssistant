@@ -32,7 +32,7 @@
   function hubStateBlock(kind, message, action, actionKind, title) {
     return '<section class="renter-state" data-state-block role="status" data-q="main"><span class="renter-state__icon" aria-hidden="true">' +
       UI.ICON[{ empty: 'home', error: 'alert', expired: 'lock' }[kind] || 'home'](28) + '</span><h2>' +
-      UI.esc(title || message || '') + '</h2><p>' + UI.esc(message || '') + '</p>' + (action ? '<button type="button" ' +
+      UI.esc(title || message || '') + '</h2>' + (message ? '<p>' + UI.esc(message) + '</p>' : '') + (action ? '<button type="button" ' +
       (actionKind === 'retry' ? 'data-retry' : 'data-open-bot') + '>' + UI.esc(action) + '</button>' : '') + '</section>';
   }
 
@@ -45,7 +45,7 @@
     function paintState(kind) {
       var t = data && data.texts || {};
       var message = kind === 'expired' ? t.hub_expired : kind === 'error' ? t.hub_error : t.hub_empty_body;
-      var stateBody = kind === 'expired' ? t.renter_reopen_bot : message;
+      var stateBody = kind === 'expired' ? '' : message;   /* RENTERFIX3 B5: expired = one sentence (the title) + one button */
       var body = kind === 'loading' ? '<div class="renter-skeleton" data-skeleton></div><div class="renter-skeleton" data-skeleton></div><div class="renter-skeleton renter-skeleton--short" data-skeleton></div>' :
         hubStateBlock(kind, stateBody, kind === 'error' ? t.hub_retry : kind === 'empty' || kind === 'expired' ? t.hub_open_bot : '',
           kind === 'error' ? 'retry' : 'open', kind === 'empty' ? t.hub_empty_title : message);
@@ -190,7 +190,7 @@
     function privacyState(kind) {
       var t = texts || {}, body;
       if (kind === 'loading') body = '<div class="renter-skeleton" data-skeleton></div><div class="renter-skeleton" data-skeleton></div>';
-      else body = hubStateBlock(kind, kind === 'empty' ? t.hub_empty_body : kind === 'expired' ? t.hub_expired_body : t.hub_error_body,
+      else body = hubStateBlock(kind, kind === 'empty' ? t.hub_empty_body : kind === 'expired' ? '' : t.hub_error_body,
         kind === 'error' ? t.hub_retry : kind === 'expired' ? t.hub_open_bot : '', kind === 'error' ? 'retry' : 'open',
         kind === 'empty' ? t.hub_empty_title : kind === 'expired' ? t.hub_expired : t.hub_error);
       /* LANG 16/11: a brand-new renter has no data yet but is the one who most needs to change the language */
