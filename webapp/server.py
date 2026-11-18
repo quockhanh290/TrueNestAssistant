@@ -67,6 +67,7 @@ import api_posts  # noqa: E402
 import api_renter  # noqa: E402
 import api_canxem  # noqa: E402
 import share  # noqa: E402
+import kho_public  # noqa: E402
 import db  # noqa: E402
 import db.listing_rules as listing_rules  # noqa: E402
 from media import photos  # noqa: E402
@@ -524,6 +525,10 @@ ROUTES = [
           lambda r: share.handle_booking(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/report",
           lambda r: share.handle_report(r.p["token"], r.body, r.client_ip), public=True),
+    Route("GET", "/kho", lambda r: kho_public.page(None, r.q.get("lang")), public=True, html=True),
+    Route("GET", "/kho/{entry}", lambda r: kho_public.page(r.p["entry"], r.q.get("lang")), public=True, html=True),
+    Route("GET", "/api/kho", lambda r: kho_public.list_stock(r.q, r.client_ip), public=True),
+    Route("GET", "/api/kho/{entry}", lambda r: kho_public.get_entry(r.p["entry"], r.q, r.client_ip), public=True),
     # ---- listings
     Route("GET", "/api/listings", _get_listings),
     Route("POST", "/api/listings", lambda r: api.create_listing(r.broker, r.body),
@@ -800,9 +805,13 @@ class Handler(BaseHTTPRequestHandler):
         # framed-denied: web.telegram.org shows mini apps in an iframe.
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "strict-origin")
-        if urlparse(self.path or "").path.startswith("/s/"):
+        _path = urlparse(self.path or "").path
+        if _path.startswith("/s/") or _path == "/kho" or _path.startswith(("/kho/", "/api/kho")):
             self.send_header("X-Frame-Options", "DENY")
             self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+        if _path == "/kho" or _path.startswith(("/kho/", "/api/kho")):
+            # KHO PUBLIC (17/11): the stock page stays out of search engines for now
+            self.send_header("X-Robots-Tag", "noindex, nofollow")
         if self._body_pending():
             # H1: the declared body was not read; its bytes must never be parsed
             # as a next keep-alive request. send_header sets close_connection.
