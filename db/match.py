@@ -334,6 +334,21 @@ def close_request(request_id, reason="closed_by_owner", path=None):
     return _close_notice_rows(request_id, reason, path=path)
 
 
+def close_requests_for_client(client_id, reason="client_cancelled", path=None):
+    """Close every active (open/matched) request of ``client_id`` (incl. XBROKER2).
+
+    Goes through close_match_request(notify=False): the responders' "closed"
+    notice is left for pending_close_notices (close_notified_at stays NULL).
+    Returns the closed request ids."""
+    with closing(connect(path)) as conn:
+        ids = [r[0] for r in conn.execute(
+            "SELECT id FROM match_requests WHERE client_id = ?"
+            " AND status IN ('open', 'matched')", (client_id,)).fetchall()]
+    for request_id in ids:
+        close_match_request(request_id, reason=reason, path=path, notify=False)
+    return ids
+
+
 def mark_requirement_changed(client_id, changed_fields, path=None, *, renter_batch=False,
                              now=None, conn=None):
     """Mark open requests when matching criteria (not identity/notes) changes."""

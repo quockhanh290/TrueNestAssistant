@@ -1323,6 +1323,16 @@ def get_propose(broker_id, request_id):
                          if expires_at is not None else None)
     existing = db.get_propose_response(request_id, broker_id)
     already_submitted = existing["listing_ids"] if existing else []
+    is_x2 = db.xbroker.is_xbroker_request(request_id)
+    x2_info = None
+    if is_x2:
+        proposed_total = db.xbroker._proposed_total(request_id)
+        x2_info = {"cap": db.xbroker.XBROKER_MAX_LISTINGS_PER_REQUEST,
+                   "proposed_total": proposed_total,
+                   "mine": len(already_submitted),
+                   "days_left": max(0, int(-(-(
+                       (req.get("created_at") or now)
+                       + db.xbroker.XBROKER_EXPIRE_DAYS * 86400 - now) // 86400)))}
 
     # SEC1 5: the request owner sees everything; a broker holding a slot sees the
     # criteria and the text with phones, @usernames and links masked; anyone else
@@ -1416,7 +1426,10 @@ def get_propose(broker_id, request_id):
         "hidden_draft_count": result["hidden_draft_count"],
         "hidden_stale_count": result["hidden_stale_count"],
         "hidden_budget_floor_count": result["hidden_budget_floor_count"],
-        "max_listings": db.PROPOSE_MAX_LISTINGS,
+        "max_listings": (db.xbroker.XBROKER_MAX_PER_BROKER if is_x2
+                         else db.PROPOSE_MAX_LISTINGS),
+        "x2": is_x2,
+        "x2_info": x2_info,
         "hold_on_submit": hold_on_submit,
         "priority": priority_block,
         "preselect_ids": ([item["id"] for item in scored[:db.PROPOSE_MAX_LISTINGS]
@@ -1482,10 +1495,18 @@ def get_xbroker_requests(broker_id):
     trial_ok, remaining = db.check_trial(broker_id, "xbroker_match")
     # One reader for this list and the home count (X7, X8, X9, H3): open by
     # status, not own, not already answered, fewer than 3 slots taken.
-    reqs = xmatch.list_requests_for(broker_id, limit=XBROKER_LIST_LIMIT)
+    # XBROKER2 R2B: db.xbroker.open_requests_for keeps an XBROKER2 row only when
+    # this broker has a matching listing (or already answered) and adds x2 fields.
+    reqs = db.xbroker.open_requests_for(broker_id, limit=XBROKER_LIST_LIMIT)
     items = []
     for r in reqs:
         items.append({
+            "x2": bool(r.get("x2")),
+            "match_count": r.get("match_count"),
+            "my_count": r.get("my_count"),
+            "proposed_total": r.get("proposed_total"),
+            "cap": r.get("cap"),
+            "days_left": r.get("days_left"),
             "id": r["id"],
             "summary": r.get("requirements_summary") or "",
             "urgency": r.get("urgency") or "normal",
@@ -1517,7 +1538,7 @@ def hold_xbroker_slot(broker_id, request_id):
             "error_vi": result.get("text_vi", "")}, status
 
 
-def submit_propose(broker_id, request_id, listing_ids):
+def submit_propose(broker_id, request_id, listing_ids, availability=None):
     """POST /api/propose/<request_id> — save broker's proposed listings.
 
     Refusals come from the shared db.match.propose_refusal (same kinds as
@@ -1571,6 +1592,25 @@ def submit_propose(broker_id, request_id, listing_ids):
 
     scores = {lid: candidates_by_id[lid]["score"] for lid in valid}
 
+    # XBROKER2 R2B: before EVERY send the broker confirms each listing is still
+    # free (db.xbroker.confirm_available_before_send, the one function for bot
+    # and web). "rented" -> the listing is marked rented and not sent.
+    rented_ids = []
+    if db.xbroker.is_xbroker_request(request_id):
+        conf = db.xbroker.confirm_available_before_send(
+            broker_id, valid, availability, source="webapp")
+        if not conf["ok"]:
+            return {"error": conf["reason"], "kind": conf["reason"],
+                    "pending_ids": conf["pending"],
+                    "error_vi": conf["text_vi"]}, 422
+        rented_ids = conf["rented"]
+        valid = conf["sendable"]
+        if not valid:
+            return {"error": "all_rented", "kind": "all_rented",
+                    "rented_ids": rented_ids,
+                    "error_vi": "Các căn này đã chuyển sang Đã thuê nên chưa gửi được ạ."}, 422
+        scores = {lid: scores[lid] for lid in valid}
+
     from db import renter
     hold_on_submit = req.get("broker_id") == renter.PLATFORM_BROKER_ID
     slot_taken = False
@@ -1617,7 +1657,7 @@ def submit_propose(broker_id, request_id, listing_ids):
                                        "n": xmatch.count_submitted_responses(
                                            request_id)})
     return {"ok": True, "submitted_count": len(valid),
-            "submitted_ids": valid}, 200
+            "submitted_ids": valid, "rented_ids": rented_ids}, 200
 
 
 def admin_list_reports(broker_id):
@@ -1742,7 +1782,7 @@ def get_today(broker_id):
         "clients": sum(db.client_status_counts(broker_id).values()),
         "viewings_upcoming": len(db.list_viewings(
             broker_id, upcoming_only=True, limit=10000)),
-        "xbroker_pending": len(xmatch.list_requests_for(
+        "xbroker_pending": len(db.xbroker.open_requests_for(
             broker_id, limit=XBROKER_LIST_LIMIT)),
     }
     month_summary = {k: summary[k] for k in ("month", "total_commission_vnd", "fee_paid_vnd", "fee_owed_vnd")}

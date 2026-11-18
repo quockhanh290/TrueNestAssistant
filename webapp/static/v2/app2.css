@@ -958,3 +958,4 @@ button.tn-cr { width: 100%; border: 0; background: none; text-align: left; font:
 .desc-dropped--add{display:flex;align-items:center;gap:var(--s-2)}
 .desc-dropped--add > .tn-hint{flex:1 1 auto}
 .desc-use{margin-top:var(--s-3)}
+.tn-av{display:flex;flex-direction:column;gap:10px;margin-top:16px}.tn-av__row{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--c-border)}.tn-av__t{display:flex;flex-direction:column;min-width:0}.tn-av__n{font:600 15px/20px var(--f-body);overflow-wrap:anywhere}.tn-av__b{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tn-av__b .tn-btn{min-height:44px}.tn-av__b .tn-btn[aria-pressed="true"]{background:var(--c-primary);color:var(--c-on-primary)}

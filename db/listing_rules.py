@@ -1035,7 +1035,8 @@ def change_listing_status(broker_id, listing_id, new_status, *, source,
     return {"ok": True, "kind": "changed"}
 
 
-def refresh_listing(broker_id, listing_id, claimed_status=None, *, source):
+def refresh_listing(broker_id, listing_id, claimed_status=None, *, source,
+                    check_velocity=True):
     """Confirm availability (or rental) and audit it without moving created_at."""
     listing = usable_listing(broker_id, listing_id)
     if not listing:
@@ -1047,7 +1048,9 @@ def refresh_listing(broker_id, listing_id, claimed_status=None, *, source):
         return {**result, "velocity_warning": False}
     if claimed_status not in (None, "available"):
         return {"ok": False, "kind": "bad_transition", "velocity_warning": False}
-    warning = db.check_refresh_velocity(broker_id)
+    # check_velocity=False: the XBROKER2 "còn trống?" step before a proposal send
+    # (Khanh 17/11) has no speed warning; the refresh is still logged.
+    warning = db.check_refresh_velocity(broker_id) if check_velocity else False
     recent = db.count_recent_refreshes(broker_id)
     db.refresh_listing(listing_id, broker_id=broker_id, claimed_status="available",
                        velocity_flag=warning)

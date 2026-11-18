@@ -322,3 +322,101 @@ def charge_post_on_first_proposal(request_id, path=None):
         return False
     ok, _used = consume_trial(owner, XBROKER_POST_TRIAL, path=path)
     return bool(ok)
+
+
+# ------------------------------------------------------------------ R2B
+XBROKER_EXPIRE_DAYS = 7     # [QĐ] same as db.match.BROADCAST_EXPIRE_DAYS
+
+
+def _proposed_total(request_id, path=None):
+    """Listings proposed on the request by all brokers."""
+    from .match import list_responses
+    total = 0
+    for resp in list_responses(request_id, path=path):
+        try:
+            total += len(json.loads(resp.get("listing_ids") or "[]"))
+        except (TypeError, ValueError):
+            pass
+    return total
+
+
+def open_requests_for(broker_id, limit=None, path=None):
+    """The ONE reader of the "Yêu cầu đang tìm" screen and of the hub count.
+
+    Open requests of other brokers (db.match.list_requests_for: not own, not
+    expired after 7 days). Legacy group-flow rows pass through with x2=False.
+    An XBROKER2 row is kept only when this broker has a matching listing
+    (db.match.request_matching_listings, the same ranked set the propose
+    screen shows) or has already answered it; each carries x2=True,
+    match_count, my_count, proposed_total, cap, days_left."""
+    import time
+    from . import match as xmatch
+    x2_ids = request_ids(path=path)
+    now = time.time()
+    out = []
+    for r in xmatch.list_requests_for(broker_id, limit=None, path=path):
+        if r["id"] not in x2_ids:
+            r["x2"] = False
+            out.append(r)
+            continue
+        try:
+            found = xmatch.request_matching_listings(
+                r, responder_broker_id=broker_id, limit=None, path=path)
+            match_count = len(found["items"])
+        except Exception:
+            match_count = 0
+        resp = xmatch.get_propose_response(r["id"], broker_id, path=path)
+        my_count = len((resp or {}).get("listing_ids") or [])
+        if not match_count and not my_count:
+            continue
+        left = r["created_at"] + XBROKER_EXPIRE_DAYS * 86400 - now
+        r.update({"x2": True, "match_count": match_count, "my_count": my_count,
+                  "proposed_total": _proposed_total(r["id"], path=path),
+                  "cap": XBROKER_MAX_LISTINGS_PER_REQUEST,
+                  "days_left": max(0, int(-(-left // 86400)))})
+        out.append(r)
+    return out if limit is None else out[:max(0, int(limit))]
+
+
+def pending_count(broker_id, path=None):
+    """XBROKER2 requests that fit this broker's stock and are not answered:
+    the number on the hub's "Yêu cầu đang tìm" line."""
+    return sum(1 for r in open_requests_for(broker_id, path=path)
+               if r.get("x2") and r.get("match_count") and not r.get("my_count"))
+
+
+def confirm_available_before_send(broker_id, listing_ids, answers, *,
+                                  source="webapp", path=None):
+    """The ONE "Căn còn trống?" step before EVERY proposal send (bot = web).
+
+    ``answers`` maps listing id -> "available" | "rented", one answer per
+    listing, asked again on every send (a listing sent to two requests is
+    confirmed twice). Returns
+    {"ok", "reason", "sendable": [ids], "rented": [ids], "pending": [ids],
+     "text_vi"}:
+    - reason "availability_required" (nothing is written) when any listing
+      has no valid answer; ``pending`` lists them;
+    - "available" -> db.listing_rules.refresh_listing without the speed
+      warning (Khanh 17/11: not in this flow) but with the normal refresh
+      log, so a false "còn trống" is still penalised later
+      (db.refresh.flag_false_refresh);
+    - "rented" -> the listing becomes rented through
+      listing_rules.change_listing_status -> db.set_listing_status and is not
+      sent; the other listings are."""
+    from . import listing_rules
+    ids = list(dict.fromkeys(listing_ids or ()))
+    answers = answers if isinstance(answers, dict) else {}
+    pending = [x for x in ids if answers.get(x) not in ("available", "rented")]
+    if pending:
+        return {"ok": False, "reason": "availability_required",
+                "sendable": [], "rented": [], "pending": pending,
+                "text_vi": "Cần xác nhận căn còn trống trước khi gửi ạ."}
+    sendable, rented = [], []
+    for lid in ids:
+        res = listing_rules.refresh_listing(
+            broker_id, lid, answers[lid], source=source, check_velocity=False)
+        if not res.get("ok"):
+            continue                       # not usable any more: not sent
+        (rented if answers[lid] == "rented" else sendable).append(lid)
+    return {"ok": True, "reason": None, "sendable": sendable,
+            "rented": rented, "pending": [], "text_vi": ""}
