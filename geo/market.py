@@ -1,12 +1,13 @@
 """Market price insights for share pages.
 
 Honest stats computed from real tg_listings data — never fabricated.
-Comparables: same district + same bedrooms, active statuses, all brokers
+Comparables: same district + bedrooms + property type, one count per real home, active statuses, all brokers
 (anonymized aggregate). Fewer than MIN_COMPARABLES -> insufficient_data.
 """
 import json
 
 import db
+from db import same_unit
 from core import schema as master_schema
 from listings.listing_codes import public_text
 
@@ -36,12 +37,13 @@ def get_market_insight(parsed, exclude_id=None, path=None, lang="vi"):
     p = master_schema.normalize_parsed(parsed or {})
     district = p.get("district")
     price = p.get("price_vnd")
+    ptype = str(p.get("property_type") or "").strip().lower()
     try:
         br = float(p.get("bedrooms"))
         price = float(price)
     except (TypeError, ValueError):
         br, price = None, None
-    if not district or br is None or not price or price <= 0:
+    if not district or br is None or not price or price <= 0 or not ptype:
         return {"insufficient_data": True, "reason": "missing_fields"}
 
     conn = db.connect(path)
@@ -54,16 +56,17 @@ def get_market_insight(parsed, exclude_id=None, path=None, lang="vi"):
     finally:
         conn.close()
 
-    prices = []
+    # Cell = (district, bedrooms, property type); a listing without a type is in no cell.
+    cell = {}
     for r in rows:
-        if exclude_id and r["id"] == exclude_id:
-            continue
         try:
             rp = master_schema.normalize_parsed(
                 json.loads(r["parsed"] or "{}"))
         except (ValueError, TypeError):
             continue
         if rp.get("district") != district:
+            continue
+        if str(rp.get("property_type") or "").strip().lower() != ptype:
             continue
         try:
             rbr = float(rp.get("bedrooms"))
@@ -72,7 +75,21 @@ def get_market_insight(parsed, exclude_id=None, path=None, lang="vi"):
             continue
         if rbr != br or rp_price <= 0:
             continue
-        prices.append(rp_price)
+        cell[r["id"]] = rp_price
+
+    # Count real homes: copies of one home (several brokers) count once, at the lowest price; the
+    # subject's own home (any copy) is not a comparable.
+    ids = list(cell)
+    if exclude_id and exclude_id in cell:
+        del cell[exclude_id]
+    if exclude_id:
+        ids = [i for i in ids if i != exclude_id]
+    groups = same_unit.same_unit_groups(([exclude_id] if exclude_id else []) + ids, path) if ids else []
+    prices = []
+    for group in groups:
+        if exclude_id and exclude_id in group:
+            continue
+        prices.append(min(cell[i] for i in group))
 
     if len(prices) < MIN_COMPARABLES:
         return {"insufficient_data": True, "reason": "too_few",
@@ -117,12 +134,12 @@ def insight_badge_text(insight, lang="vi"):
     return public_text(key, lang, pct=f"{pct:.0f}")
 
 
-def listing_market_summary(listing, lang="vi"):
+def listing_market_summary(listing, lang="vi", path=None):
     """Market line for the broker's listing detail, or None without data.
 
     Same call as the share page (webapp/share.py), so both agree.
     """
-    insight = get_market_insight(listing["parsed"], exclude_id=listing["id"], lang=lang)
+    insight = get_market_insight(listing["parsed"], exclude_id=listing["id"], path=path, lang=lang)
     if insight.get("insufficient_data"):
         return None
     return {"vs_median_pct": insight["vs_median_pct"], "count": insight["count"],

@@ -13,6 +13,7 @@ from urllib.parse import unquote
 
 from core.rate_window import SlidingWindow
 from db import public_stock
+from geo import market
 
 CACHE_SECONDS = 60
 PER_MINUTE = 60          # per visitor IP, GET list and detail together
@@ -71,6 +72,10 @@ def _int(value):
     return int(value)
 
 
+def _market_parsed(entry):
+    return {key: entry.get(key) for key in ("district", "bedrooms", "property_type", "price_vnd")}
+
+
 def _norm(text):
     return re.sub(r"\s+", " ", str(text or "").strip().lower())
 
@@ -125,6 +130,8 @@ def get_entry(entry_id, query, client_ip, path=None):
         if e["id"] == entry_id:
             out = dict(e)
             out["photos"] = _web_photos(e)
+            out["market"] = market.get_market_insight(_market_parsed(e), exclude_id=e["id"], path=path or DB_PATH,
+                                                      lang=_lang(query.get("lang")))
             return out, 200
     return {"error": "not_found"}, 404
 
