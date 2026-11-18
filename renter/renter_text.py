@@ -2459,3 +2459,16 @@ for _lang, _translations in _RENTERFIX1_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# RENTERFIX3 B7 (Khanh 17/11): a locked hour on the schedule says why on the page (the 4 hour notice rule, MIN_NOTICE).
+SCHEDULE_KINDS = SCHEDULE_KINDS + ("schedule_locked_note",)
+KINDS = KINDS + ("schedule_locked_note",)
+_LOCKED_NOTE_TRANSLATIONS = {
+    "en": {"schedule_locked_note": "Hours less than 4 hours away can't be picked."},
+    "vi": {"schedule_locked_note": "Giờ cách bây giờ chưa đủ 4 tiếng thì chưa chọn được."},
+    "ru": {"schedule_locked_note": "Время менее чем через 4 часа выбрать нельзя."},
+    "zh": {"schedule_locked_note": "距现在不足 4 小时的时间无法选择。"},
+    "ko": {"schedule_locked_note": "지금부터 4시간 이내의 시간은 선택할 수 없습니다."},
+}
+for _lang, _translations in _LOCKED_NOTE_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)

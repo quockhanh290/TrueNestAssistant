@@ -342,9 +342,10 @@ class Route:
 
 
 class Req:
-    def __init__(self, broker, params, query, body, client_ip=None, auth_user=None):
+    def __init__(self, broker, params, query, body, client_ip=None, auth_user=None, accept_language=None):
         self.broker, self.p, self.q, self.body = broker, params, query, body
         self.client_ip = client_ip
+        self.accept_language = accept_language   # raw Accept-Language header; only the public /s/ page reads it
         self.auth_user = auth_user or {}
 
 
@@ -517,7 +518,7 @@ ROUTES = [
     Route("POST", "/api/renter-viewing/{request}/decline",
           lambda r: api_renter.post_decline(r.broker, r.p["request"]), role="broker"),
     Route("GET", "/s/{token}", lambda r: share.render_share_page(
-        r.p["token"], r.q.get("lang"), client_ip=r.client_ip),
+        r.p["token"], r.q.get("lang"), client_ip=r.client_ip, accept_language=r.accept_language),
           public=True, html=True),
     Route("POST", "/s/{token}/book",
           lambda r: share.handle_booking(r.p["token"], r.body, r.client_ip), public=True),
@@ -1163,7 +1164,8 @@ class Handler(BaseHTTPRequestHandler):
                         conn.commit()
             try:
                 data, code = route.fn(Req(broker_id, params, query, body,
-                                          self._client_ip(), self._auth_user))
+                                          self._client_ip(), self._auth_user,
+                                          self.headers.get("Accept-Language")))
             except Exception:
                 if claimed_key:
                     with closing(db.connect()) as conn:

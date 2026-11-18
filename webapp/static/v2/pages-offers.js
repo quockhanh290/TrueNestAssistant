@@ -53,7 +53,7 @@
       var labels = { loading: 'offer_loading', empty: 'offer_empty', network: 'offer_error_network',
         session: 'offer_session_expired', missing: 'offer_empty' };
       var message = text(labels[kind]);
-      var help = kind === 'session' || kind === 'network' ? text('renter_reopen_bot') : '';
+      var help = kind === 'network' ? text('renter_reopen_bot') : '';   /* RENTERFIX3 B5: session = one sentence + the open-bot button */
       var body = kind === 'loading' ? '<p class="sr-only" role="status">' + UI.esc(message) + '</p><div class="renter-skeleton renter-skeleton--pills" data-skeleton></div><div class="renter-skeleton renter-skeleton--photo" data-skeleton></div><div class="renter-skeleton" data-skeleton></div><div class="renter-skeleton" data-skeleton></div>' :
         '<section class="renter-state" data-state-block role="status" data-q="main"><span class="renter-state__icon" aria-hidden="true">' +
         UI.ICON[{ session: 'lock', network: 'alert', empty: 'home', missing: 'home' }[kind] || 'home'](28) + '</span><h2>' +
@@ -424,7 +424,7 @@
       detailReady = false; detailResult = null;
       var labels = { loading: 'offer_loading', network: 'offer_error_network', session: 'offer_session_expired', missing: 'offer_empty' };
       var message = detailText(labels[kind]);
-      var help = kind === 'session' || kind === 'network' ? detailText('renter_reopen_bot') : '';
+      var help = kind === 'network' ? detailText('renter_reopen_bot') : '';
       var body = kind === 'loading' ? '<p class="sr-only" role="status">' + UI.esc(message) + '</p><div class="renter-skeleton renter-skeleton--pills" data-skeleton></div><div class="renter-skeleton renter-skeleton--photo" data-skeleton></div><div class="renter-skeleton" data-skeleton></div><div class="renter-skeleton" data-skeleton></div>' :
         '<section class="renter-state" data-state-block role="status" data-q="main"><span class="renter-state__icon" aria-hidden="true">' +
         UI.ICON[{ session: 'lock', network: 'alert', missing: 'home' }[kind] || 'home'](28) + '</span><h2>' + UI.esc(message) +
