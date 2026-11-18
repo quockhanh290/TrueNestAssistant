@@ -136,7 +136,7 @@ async def _tell_photo_first_wait(uid, state, ctx, chat_id):
     state["photo_wait_sent"] = True
     await ctx.bot.send_message(
         chat_id,
-        f"Em nhận 1 ảnh rồi! Đang đợi text mô tả... 📝\n"
+        f"Em nhận ảnh rồi! Đang đợi text mô tả... 📝\n"
         f"({get_pronoun(uid)} gửi trong 5s nhé, em chờ)")
 
 # Telegram may deliver another member of an already-flushed album late. Keep
