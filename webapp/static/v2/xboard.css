@@ -5,3 +5,7 @@
 .xb-quiet { color: var(--c-muted); }
 .xb-card.is-dim { opacity: .55; }
 .xb-card .tn-pk__m { align-items: center; }
+
+/* XBROKER2: address wraps in full (the broker copies it), never cut with an ellipsis */
+.xb-card .tn-pk__f { align-items: flex-start; white-space: normal; overflow: visible; text-overflow: clip; }
+.xb-card .tn-pk__f svg { flex: none; margin-top: 2px; }
