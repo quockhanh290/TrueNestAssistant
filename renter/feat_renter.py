@@ -75,7 +75,13 @@ def _fields(parsed, lang):
     budget = data.get("max_price")
     budget = text.money(budget / 1_000_000, lang) if isinstance(budget, (int, float)) else text.money(None, lang)
     return {"budget": budget, "bedrooms": bedrooms, "area": area,
-            "move_in": data.get("move_in") or "—"}
+            "move_in": _short_date(data.get("move_in"))}
+
+
+def _short_date(value):
+    """RENTERFIX5 T2: an ISO move-in date reads dd/mm like every other message; anything else is kept as is."""
+    match = re.fullmatch(r"\d{4}-(\d{2})-(\d{2})", str(value or ""))
+    return f"{match.group(2)}/{match.group(1)}" if match else (value or "—")
 
 
 def _step_view(draft, notice=""):
@@ -393,6 +399,12 @@ def _junk_count(uid, now_ts):
     return len(seen)
 
 
+def _request_like(raw):
+    """RENTERFIX5 K3: the text names a home or carries a number, so it was meant as a rental request."""
+    value = str(raw or "")
+    return bool(demand_ai.has_home_word(value) or re.search(r"\d", value)) and len(value.strip()) >= 8
+
+
 def _save(uid, token, step, parsed, original, lang, now):
     renter.save_draft(uid, token, step, parsed, original, lang, now.timestamp())
     return renter.get_draft(uid, now.timestamp())
@@ -523,9 +535,14 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         if step == "mode":
             # RENTERFIX1 K5: junk text. First time: one line that says what this bot does, plus the menu.
             # Again: the fixed off-topic sentence (same rule as every other off-topic text), no menu.
-            if _junk_count(uid, now.timestamp()) > 1:
+            if _request_like(raw):
+                # RENTERFIX5 K3: a real-looking request nothing could read (no AI, cap reached, language the
+                # reader misses): say so every time and keep the menu; it never counts as junk.
+                notice = text.get("unread_request", lang)
+            elif _junk_count(uid, now.timestamp()) > 1:
                 return await _reply(update, offtopic_text.get("offtopic", lang))
-            notice = text.get("junk_redirect", lang)
+            else:
+                notice = text.get("junk_redirect", lang)
     else:
         missing = rules.missing_steps(merged)
         step = missing[0] if missing else "confirm"
@@ -548,9 +565,8 @@ async def on_start(update, context):
     step = "mode" if lang else "lang"
     current = _save(uid, _token(), step, {}, "", lang or "en", now)
     if step == "mode":
-        note = text.get(text.edit_note_kind(rules.MINIAPP_EDIT_READY), lang)
-        body = text.get("greeting", lang) + "\n\n" + note
-        return await _reply(update, body, _mode_markup(current["token"], lang))
+        # RENTERFIX5 T1: nothing to finalise yet at /start; the note stays on the confirm step
+        return await _reply(update, text.get("greeting", lang), _mode_markup(current["token"], lang))
     body, markup = _step_view(current)
     return await _reply(update, body, markup)
 

@@ -60,7 +60,8 @@ def test_english_request_gets_english(app, rw):
     calls = evening(rw, rw.tick())
     assert len(calls) == 1
     text = calls[0]["text"]
-    assert "Tomorrow" in text and lang_ok(text, "en"), text[:300]
+    # RENTERFIX5 T3: the agent's name keeps its source spelling (with accents) in every language
+    assert "Tomorrow" in text and lang_ok(text.replace("Linh Trần", "Linh"), "en"), text[:300]
 
 
 def test_two_viewings_same_day_one_message(app, rw):
@@ -153,7 +154,7 @@ def test_english_thirty_minute_message(app, rw):
     booked_at(app, rw, lang="en")
     rw.at(1, 8, 30)
     calls = soon(rw, rw.tick())
-    assert len(calls) == 1 and lang_ok(calls[0]["text"], "en"), calls[0]["text"] if calls else None
+    assert len(calls) == 1 and lang_ok(calls[0]["text"].replace("Linh Trần", "Linh"), "en"), calls[0]["text"] if calls else None
 
 
 # ---- the schedule card --------------------------------------------------------------------------------------------
