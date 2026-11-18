@@ -6,11 +6,15 @@ from .gate import tier_allows, pilot_unlimited_trial
 
 TRIAL_LIMITS = {
     "xbroker_match": 3,
+    # XBROKER2: posting a request is its own trial, charged only when the
+    # first proposal arrives (db/xbroker.py), never read by the receiver side.
+    "xbroker_post": 3,
 }
 
 
 TRIAL_TIER = {
     "xbroker_match": "premium",
+    "xbroker_post": "premium",
 }
 
 

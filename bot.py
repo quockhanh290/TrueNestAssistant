@@ -1843,6 +1843,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_sendclient.s2c_nochoice(update, ctx)
         else:
             await feat_sendclient.s2c_unknown(update, ctx)
+    elif data.startswith("client:xpost:"):
+        await feat_match.match_xpost(update, ctx)
     elif data.startswith("client:broadcast:"):
         if not feat_premium.requires_tier(update.callback_query.from_user.id,
                                           "broadcast"):

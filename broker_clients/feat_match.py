@@ -467,6 +467,33 @@ async def match_broadcast_send(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 callback_data=f"client:{client_id}:0:a:a")]]))
 
 
+def xpost_message(result, pn):
+    """Vietnamese text for a db.post_xbroker_request result (bot side)."""
+    if result.get("ok"):
+        n = result.get("notified_count", 0)
+        return ("Em đã đăng tìm liên môi giới rồi nhé ✓\n"
+                f"Em báo ngay khi có anh em gửi căn phù hợp cho {pn}."
+                + (f" (Đã báo cho {n} môi giới có căn khớp.)" if n else ""))
+    return db.xbroker.refusal_text_vi(result, pn)
+
+
+async def match_xpost(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """client:xpost:<id> - post the client's request to every broker with a
+    matching listing (XBROKER2). Same function as the mini app route."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    pn = get_pronoun(uid)
+    client_id, _ = parse_client_cb(q.data, "client:xpost")
+    result = db.post_xbroker_request(uid, client_id, "bot")
+    await q.edit_message_text(
+        xpost_message(result, pn),
+        reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton(
+                "⬅️ Quay lại",
+                callback_data=f"client:{client_id}:0:a:a")]]))
+
+
 async def match_requests_list(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """List this client's open broadcast requests (client:reqs:<cid>), or —
     from the main-menu button (menu:match) — all of the broker's."""
@@ -664,38 +691,24 @@ async def notify_matching_brokers(ctx, request_id):
     if not c:
         return 0
     req_summary = r.get("requirements_summary") or _client_req_summary(c)
-    # brokers who already engaged — don't re-notify
-    engaged = set()
-    try:
-        for resp in db.list_responses(request_id):
-            engaged.add(resp.get("responder_broker_id"))
-    except Exception:
-        pass
     requester = r.get("broker_id")
-    # PLANRULES: ordinary automatic matching is Free, but proactive
-    # cross-broker lead distribution remains a Premium broadcast feature.
-    if not matching.requester_may_send_leads(requester):
+    # XBROKER2 requests (db.post_xbroker_request) already passed their own
+    # posting gate (Pro or a Free trial), need no Premium requester, and are
+    # capped at db.XBROKER_DM_PER_DAY bot DMs per receiving broker per day.
+    # PLANRULES: for the older group broadcast, proactive cross-broker lead
+    # distribution remains a Premium broadcast feature.
+    is_x2 = db.is_xbroker_request(request_id)
+    if not is_x2 and not matching.requester_may_send_leads(requester):
         return 0
     sent = 0
-    for broker in db.list_brokers():
-        uid = broker.get("user_id")
-        if not uid or uid == requester or uid in engaged:
-            continue
-        prefs = db.get_notify_prefs(uid)
-        if not prefs.get("notify_match", True):
-            continue
-        if db.was_notified(request_id, uid):
-            continue
-        # Receiver rule (owner, 18/10/2026, round RX): Pro as before; a
-        # free broker while xbroker_match trial uses remain, and the notice
-        # says how many; no use left, no notice.
-        may_receive, trial_left = matching.receiver_may_get_lead(uid, r)
-        if not may_receive:
-            continue
-        scored = [(item["listing"], item["score"])
-                  for item in matching.responder_candidates(uid, c)["items"][:3]]
-        if not scored:
-            continue
+    # Receiver rule (owner, 18/10/2026, round RX): Pro as before; a free
+    # broker while xbroker_match trial uses remain, and the notice says how
+    # many; no use left, no notice. One shared reader: db.lead_recipients.
+    for rec in db.lead_recipients(
+            request_id, daily_cap=db.XBROKER_DM_PER_DAY if is_x2 else None):
+        uid = rec["broker_id"]
+        scored = rec["items"]
+        trial_left = rec["trial_left"]
         pn = get_pronoun(uid)
         lines = []
         for l, s in scored:
@@ -878,6 +891,12 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                     await notify_matching_brokers(ctx, n["request_id"])
                 except Exception as e2:
                     log.warning("proactive notify on reopen failed: %s", e2)
+            elif n["ntype"] == "xbroker_lead":
+                # XBROKER2: web and bot both queue this; DM every matching broker.
+                try:
+                    await notify_matching_brokers(ctx, n["request_id"])
+                except Exception as e2:
+                    log.warning("xbroker lead notify failed: %s", e2)
             elif n["ntype"] == "propose_submitted":
                 # Web proposal (X6): the requester gets the old bot notice,
                 # the full summary once 3 responders have proposed.

@@ -685,16 +685,13 @@ def can_broadcast(broker_id, client=None, path=None):
     """All anti-spam checks before posting to the group.
 
     Returns (ok, reason, info). reason is None when ok, otherwise one of:
-    not_qualified | low_urgency | already_open |
+    low_urgency | already_open |
     daily_limit | weekly_limit | cooldown.
     """
     expire_old_requests(path=path)
     now = _now()
 
-    # 1. qualification gate: >= 10 submitted listings
-    n_listings = count_broker_listings(broker_id, statuses=["submitted"])
-    if n_listings < 10:
-        return False, "not_qualified", {"listing_count": n_listings}
+    # XBROKER2 (Khanh 17/11): the old '>= 10 submitted listings' gate is gone.
 
     # 2. urgency filter: only urgent/normal can broadcast
     urg = (client or {}).get("urgency") or "normal"
@@ -986,7 +983,9 @@ def save_propose_response(request_id, broker_id, listing_ids, match_scores=None,
             )
         conn.commit()
         conn.close()
-        return True
+    from . import xbroker as _xbroker
+    _xbroker.charge_post_on_first_proposal(request_id, path=path)
+    return True
 
 
 def get_propose_response(request_id, broker_id, path=None):

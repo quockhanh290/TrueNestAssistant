@@ -1,0 +1,269 @@
+"""XBROKER2 round 1: one function posts a cross-broker request (bot = web).
+
+``post_xbroker_request`` is the only writer of a new XBROKER2 request. The bot
+button (client:xpost:<id>) and the mini-app route (POST /api/clients/<id>/xbroker)
+both call it and return its dict unchanged, so the refusal codes are shared.
+
+Rules (owner decisions 17/11, docs in handoff xbroker2-spec.md):
+- no Telegram group: the request is sent as a bot DM to every broker whose
+  inventory matches (``lead_recipients``), queued on the outbox so the web and
+  the bot take the same road;
+- the old ">= 10 submitted listings" gate is gone; urgency, one open request per
+  client, and the daily/weekly/cool-down limits stay (db.match.can_broadcast);
+- Free: 3 posting trials (feature ``xbroker_post``, separate from the receiver
+  trial ``xbroker_match``), charged only when the first proposal arrives;
+  a request that expires unanswered costs nothing. Pro: unlimited;
+- at most XBROKER_DM_PER_DAY bot DMs per receiving broker per rolling 24 h.
+"""
+import json
+from contextlib import closing
+
+from .core import connect, _now
+
+XBROKER_POST_TRIAL = "xbroker_post"
+XBROKER_DM_PER_DAY = 5                 # [QĐ] bot DMs per broker per 24 h
+XBROKER_MAX_LISTINGS_PER_REQUEST = 15  # [QĐ] enforced in round 2 (propose)
+XBROKER_MAX_PER_BROKER = 3             # [QĐ] enforced in round 2 (propose)
+SOURCES = ("bot", "web")
+
+_SCHEMA = (
+    "CREATE TABLE IF NOT EXISTS xbroker_posts ("
+    " request_id TEXT PRIMARY KEY,"
+    " broker_id INTEGER NOT NULL,"
+    " client_id TEXT,"
+    " source TEXT,"
+    " created_at REAL NOT NULL,"
+    " charged_at REAL)"
+)
+
+
+def _ensure(conn):
+    conn.execute(_SCHEMA)
+
+
+def is_xbroker_request(request_id, path=None):
+    """True when the request was posted through post_xbroker_request."""
+    if not request_id:
+        return False
+    with closing(connect(path)) as conn:
+        _ensure(conn)
+        row = conn.execute(
+            "SELECT 1 FROM xbroker_posts WHERE request_id = ?",
+            (request_id,)).fetchone()
+        return bool(row)
+
+
+def posting_refusal(broker_id, path=None):
+    """None when this broker may post, else {"reason", "text_vi"}.
+
+    Pro (or any broker the plan rules treat as Premium) is unlimited; Free has
+    XBROKER_POST_TRIAL uses, consumed only by a first proposal."""
+    from .trial import check_trial
+    allowed, _remaining = check_trial(broker_id, XBROKER_POST_TRIAL, path=path)
+    if allowed:
+        return None
+    return {"reason": "trial_exhausted",
+            "text_vi": "Đã dùng hết 3 lượt thử đăng tìm liên môi giới."
+                       " Nâng gói Pro để đăng tiếp nhé."}
+
+
+def _dm_count_24h(broker_id, path=None):
+    from .core import _migrate_match_notifications
+    with closing(connect(path)) as conn:
+        _migrate_match_notifications(conn)
+        row = conn.execute(
+            "SELECT COUNT(*) c FROM match_notifications"
+            " WHERE broker_id = ? AND sent_at > ?",
+            (broker_id, _now() - 86400)).fetchone()
+        return row["c"]
+
+
+def lead_recipients(request_id, *, daily_cap=None, path=None):
+    """Brokers who should get a "new lead" DM for this request, with the
+    top matching listings: [{"broker_id", "items": [(listing, score)],
+    "trial_left"}].
+
+    Rule shared by every lead notice (the legacy group broadcast and
+    XBROKER2): not the requester, not already engaged, notify_match on, not
+    notified before, passes db.matching.receiver_may_get_lead, and has at
+    least one listing passing db.matching.responder_candidates. With
+    ``daily_cap`` set, a broker who already got that many DMs in the last 24 h
+    is skipped (the request stays on the Yêu cầu đang tìm screen)."""
+    from . import matching
+    from .brokers import list_brokers
+    from .clients import get_client
+    from .match import get_match_request, list_responses
+    from .notify import get_notify_prefs, was_notified
+
+    r = get_match_request(request_id, path=path)
+    if not r:
+        return []
+    c = get_client(r["client_id"], path=path)
+    if not c:
+        return []
+    engaged = set()
+    try:
+        for resp in list_responses(request_id, path=path):
+            engaged.add(resp.get("responder_broker_id"))
+    except Exception:
+        pass
+    requester = r.get("broker_id")
+    out = []
+    for broker in list_brokers(path=path):
+        uid = broker.get("user_id")
+        if not uid or uid == requester or uid in engaged:
+            continue
+        if not get_notify_prefs(uid, path=path).get("notify_match", True):
+            continue
+        if was_notified(request_id, uid, path=path):
+            continue
+        may_receive, trial_left = matching.receiver_may_get_lead(uid, r)
+        if not may_receive:
+            continue
+        if daily_cap is not None and _dm_count_24h(uid, path=path) >= daily_cap:
+            continue
+        scored = [(item["listing"], item["score"])
+                  for item in matching.responder_candidates(uid, c)["items"][:3]]
+        if not scored:
+            continue
+        out.append({"broker_id": uid, "items": scored,
+                    "trial_left": trial_left})
+    return out
+
+
+def post_xbroker_request(broker_id, client_id, source, path=None):
+    """Post a cross-broker request for ``client_id`` (bot = web).
+
+    Returns {"ok": bool, "reason": str|None, "request_id", "notified_count",
+    "info", "text_vi"}. reason is one of: client_not_found | not_matchable |
+    low_urgency | already_open | daily_limit | weekly_limit | cooldown |
+    trial_exhausted (the middle ones are shared with db.match.can_broadcast)."""
+    from . import matching
+    from .clients import get_client
+    from .match import can_broadcast, create_match_request, request_summary_line
+    from .notify import queue_notification
+
+    if source not in SOURCES:
+        source = "bot"
+
+    def refuse(reason, info=None, text_vi=""):
+        return {"ok": False, "reason": reason, "request_id": None,
+                "notified_count": 0, "info": info or {}, "text_vi": text_vi}
+
+    client = get_client(client_id, broker_id=broker_id, path=path)
+    if not client:
+        return refuse("client_not_found")
+    why = matching.client_matchability_reason(client)
+    if why:
+        return refuse("not_matchable", text_vi=why)
+    ok, reason, info = can_broadcast(broker_id, client, path=path)
+    if not ok:
+        return refuse(reason, info)
+    trial = posting_refusal(broker_id, path=path)
+    if trial:
+        return refuse(trial["reason"], text_vi=trial["text_vi"])
+
+    summary = request_summary_line({"client_id": client["id"]}, path=path)
+    request_id = create_match_request(
+        broker_id, client["id"], summary,
+        urgency=client.get("urgency") or "normal", path=path)
+    with closing(connect(path)) as conn:
+        _ensure(conn)
+        conn.execute(
+            "INSERT OR IGNORE INTO xbroker_posts"
+            " (request_id, broker_id, client_id, source, created_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (request_id, broker_id, client["id"], source, _now()))
+        conn.commit()
+    notified = len(lead_recipients(request_id, daily_cap=XBROKER_DM_PER_DAY,
+                                   path=path))
+    queue_notification("xbroker_lead", request_id=request_id,
+                       payload={"source": source}, path=path)
+    return {"ok": True, "reason": None, "request_id": request_id,
+            "notified_count": notified, "info": {}, "text_vi": ""}
+
+
+def _hours(h):
+    h = int(h)
+    return str(h) if h >= 1 else "chưa đầy 1"
+
+
+def refusal_text_vi(result, pn):
+    """Vietnamese sentence for a refused post_xbroker_request result.
+
+    One text for the bot message and the mini-app error body (bot = web)."""
+    reason = result.get("reason")
+    info = result.get("info") or {}
+    cap = pn.capitalize()
+    if reason in ("trial_exhausted", "not_matchable") and result.get("text_vi"):
+        return result["text_vi"]
+    if reason == "client_not_found":
+        return "Khách này không còn nữa ạ."
+    if reason == "low_urgency":
+        return "Chỉ đăng được cho khách có nhu cầu gấp hoặc bình thường thôi ạ."
+    if reason == "already_open":
+        name = info.get("client_name") or "Khách này"
+        return f"{name} đã có yêu cầu đang mở rồi ạ."
+    if reason == "daily_limit":
+        return (f"{cap} đã đăng {info.get('daily_limit', 3)}"
+                " yêu cầu hôm nay rồi. Mai đăng tiếp nhé!")
+    if reason == "weekly_limit":
+        return (f"{cap} đã đăng {info.get('weekly_limit', 10)}"
+                " yêu cầu tuần này rồi. Tuần sau đăng tiếp nhé!")
+    if reason == "cooldown":
+        return (f"{cap} vừa đăng cách đây {_hours(info.get('hours_since', 0))}"
+                f" tiếng. Đợi thêm {_hours(info.get('hours_left', 0))} tiếng nữa nhé.")
+    return f"Chưa đăng được lúc này, {pn} thử lại sau nhé."
+
+
+def entry_state(broker_id, client, match_count, path=None):
+    """What the "Đăng tìm liên môi giới" entry shows on the client's match
+    screen: None when the client has matching stock (no entry), else
+    {"open_request_id": id or None}. One rule for the mini app payload."""
+    if not client or match_count:
+        return None
+    from .match import open_request_for_client
+    open_req = open_request_for_client(broker_id, client["id"], path=path)
+    return {"open_request_id": open_req["id"] if open_req else None}
+
+
+def charge_post_on_first_proposal(request_id, path=None):
+    """Consume one posting trial when the request gets its first proposal.
+
+    Idempotent per request (charged_at is set by one conditional UPDATE).
+    Pro/unlimited requesters are never charged; a request nobody answers is
+    never charged. Returns True when a trial was consumed now."""
+    from .match import list_responses
+    from .trial import check_trial, consume_trial
+
+    with closing(connect(path)) as conn:
+        _ensure(conn)
+        row = conn.execute(
+            "SELECT broker_id, charged_at FROM xbroker_posts"
+            " WHERE request_id = ?", (request_id,)).fetchone()
+    if not row or row["charged_at"] is not None:
+        return False
+
+    def has_listing(resp):
+        try:
+            return bool(json.loads(resp.get("listing_ids") or "[]"))
+        except (TypeError, ValueError):
+            return False
+
+    if not any(has_listing(x) for x in list_responses(request_id, path=path)):
+        return False
+    with closing(connect(path)) as conn:
+        _ensure(conn)
+        cur = conn.execute(
+            "UPDATE xbroker_posts SET charged_at = ?"
+            " WHERE request_id = ? AND charged_at IS NULL",
+            (_now(), request_id))
+        conn.commit()
+        if cur.rowcount != 1:
+            return False
+    owner = row["broker_id"]
+    _allowed, remaining = check_trial(owner, XBROKER_POST_TRIAL, path=path)
+    if remaining == -1:
+        return False
+    ok, _used = consume_trial(owner, XBROKER_POST_TRIAL, path=path)
+    return bool(ok)
