@@ -247,7 +247,7 @@ def _xbroker_item(broker_id):
     if not n:
         return None
     return {"kind": "xbroker", "label": f"{n} yêu cầu đang tìm căn",
-            "sub": "Hợp với căn của bạn", "target": "/xbroker", "count": n}
+            "sub": "Hợp với căn trong kho", "target": "/xbroker", "count": n}
 
 
 def _held_count(broker_id):

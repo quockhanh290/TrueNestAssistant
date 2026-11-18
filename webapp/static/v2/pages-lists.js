@@ -669,7 +669,7 @@
     var price = r.budget_max ? 'đến ' + UI.fmtPrice(r.budget_max) : '';
     var days = n0(r.days_left);
     var l2 = (urg ? '<span class="tn-lack">' + UI.ICON.alert(14) + 'Gấp</span>' : '<span>Từ môi giới khác</span>') + '<span>còn ' + days + ' ngày</span>';
-    var l3 = '<span>' + (mine ? '<span class="tn-sent">' + UI.ICON.check(14) + 'Bạn đã gửi ' + mine + ' căn</span>' : fit + ' căn của bạn hợp') + '</span><span>' + n0(r.proposed_total) + '/' + n0(r.cap || 15) + ' căn đã đề xuất</span>';
+    var l3 = '<span>' + (mine ? '<span class="tn-sent">' + UI.ICON.check(14) + 'Đã gửi ' + mine + ' căn</span>' : fit + ' căn hợp') + '</span><span>' + n0(r.proposed_total) + '/' + n0(r.cap || 15) + ' căn đã đề xuất</span>';
     return '<a class="tn-cr" style="--sep:76px" href="/v2' + to + '" data-go="' + to + '">' + UI.avatar(bed === null ? 'Y' : (bed === 0 ? 'S' : String(bed)), 44) +
       '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(title) + '</span>' + (price ? '<span class="tn-pr">' + esc(price) + '</span>' : '') + '</span>' +
       '<span class="tn-ln tn-ln2">' + l2 + '</span><span class="tn-ln tn-ln3">' + l3 + '</span></span></a>';
@@ -677,7 +677,7 @@
   function xbX2(list) {
     var fit = list.filter(function (r) { return !n0(r.my_count); }), sent = list.filter(function (r) { return n0(r.my_count); });
     var h = '';
-    if (fit.length) h += UI.sec('Hợp với kho của bạn · ' + fit.length) + '<div class="tn-grp">' + fit.map(xbRow).join('') + '</div>';
+    if (fit.length) h += UI.sec('Hợp với kho căn · ' + fit.length) + '<div class="tn-grp">' + fit.map(xbRow).join('') + '</div>';
     if (sent.length) h += UI.sec('Đã đề xuất · ' + sent.length) + '<div class="tn-grp">' + sent.map(xbRow).join('') + '</div>';
     return h + '<div class="tn-fnote">Xếp theo thời gian đăng. Tên và số điện thoại khách không hiện.</div>';
   }

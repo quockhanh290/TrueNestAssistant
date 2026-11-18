@@ -661,7 +661,7 @@
     var body = ctx.el.querySelector('[data-body]');
     /* Tiêu đề khung từ chối theo loại (kind) máy chủ trả; nội dung là câu error_vi của máy chủ. */
     var REFUSAL_TITLE = { closed: 'Yêu cầu đã đóng', expired: 'Yêu cầu đã đóng', full: 'Đã đủ môi giới', priority_window: 'Đang trong lượt ưu tiên', priority_listing: 'Tin chưa đủ điểm ưu tiên', debt: 'Còn nợ phí sàn', banned: 'Tạm khoá đề xuất', propose_cooldown: 'Tạm khoá đề xuất',
-      availability_required: 'Cần xác nhận còn trống', all_rented: 'Các căn đã thuê', broker_cap: 'Đủ 3 căn của bạn', request_full: 'Yêu cầu đã đủ căn', no_slot: 'Chưa giữ chỗ', slot_expired: 'Hết giờ giữ chỗ', stale: 'Có căn quá cũ', no_eligible: 'Không có căn hợp lệ' };
+      availability_required: 'Cần xác nhận còn trống', all_rented: 'Các căn đã thuê', broker_cap: 'Đủ 3 căn cho yêu cầu này', request_full: 'Yêu cầu đã đủ căn', no_slot: 'Chưa giữ chỗ', slot_expired: 'Hết giờ giữ chỗ', stale: 'Có căn quá cũ', no_eligible: 'Không có căn hợp lệ' };
     function refusalHtml() {
       if (!refusal) return '';
       return '<div class="tn-banner tn-banner--warn" role="alert" style="margin-top:10px">' + I.alert(20) + '<div class="tn-banner__t"><b>' + esc(REFUSAL_TITLE[refusal.kind] || 'Chưa gửi được') + '</b>' + esc(refusal.text) + '</div></div>';
@@ -762,7 +762,7 @@
         '<div class="tn-id__stats"><div><b class="tn-num">' + ls.length + '</b><span>căn khớp</span></div><div><b class="tn-num" data-selcount>' + picked().length + '</b><span>đã chọn</span></div>' +
         (d.x2 && d.x2_info ? '<div><b class="tn-num">' + Number(d.x2_info.proposed_total) + '/' + Number(d.x2_info.cap) + '</b><span>căn đã đề xuất</span></div>' : minsLeft !== null ? '<div><b class="tn-num">' + minsLeft + '</b><span>phút giữ chỗ</span></div>' : '<div><b class="tn-num">' + maxN + '</b><span>tối đa chọn</span></div>') + '</div></div>';
       h += '<div data-refusal>' + refusalHtml() + '</div>';
-      if (d.x2) h += '<div class="tn-card" style="margin-top:10px">' + UI.note('lock', 'Người đăng thấy ảnh, giá, thông số của căn. Tên, số điện thoại và số nhà chỉ hiện khi người đăng xác nhận căn của bạn.') + '</div>';
+      if (d.x2) h += '<div class="tn-card" style="margin-top:10px">' + UI.note('lock', 'Người đăng thấy ảnh, giá, thông số của căn. Tên, số điện thoại và số nhà chỉ hiện khi người đăng xác nhận căn này.') + '</div>';
       if (d.priority && d.priority.text_vi) h += UI.msg('info', '', esc(d.priority.text_vi), '', 'status');
       if (nSent) h += '<div class="tn-card" style="margin-top:10px" role="status">' + UI.note('check', 'Đã gửi ' + nSent + ' căn đề xuất cho yêu cầu này. Đổi lựa chọn rồi gửi lại sẽ thay danh sách đã gửi.') + '</div>';
       if (d.can_release) h += '<button type="button" class="tn-btn tn-btn--danger tn-btn--wide" style="margin-top:10px" data-release>Nhả chỗ đã giữ</button>';
