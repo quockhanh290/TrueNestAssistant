@@ -55,12 +55,19 @@
         '<div class="contact-row__status">' + (item.channel && t('channel_' + item.channel) ? '<span data-contact-channel class="contact-channel">' + UI.esc(t('channel_' + item.channel)) + '</span>' : '') + '<span data-contact-chip class="contact-status">' +
         UI.esc(stateText) + '</span>' + (Number(item.reopen_count) > 0 ? '<span data-contact-reopen>' + UI.esc(t('contacts_reopened', { n: item.reopen_count })) + '</span>' : '') + '</div></article>';
     }
+    /* RWFIX 4: singular / plural form of the count line (en one|other; ru one|few|many; vi/zh/ko have no number forms). */
+    function countKey(count) {
+      var n = Math.abs(Number(count)), m10 = n % 10, m100 = n % 100, kind = 'contacts_count';
+      if (language === 'en') { if (n === 1) kind += '_one'; }
+      else if (language === 'ru') { if (m10 === 1 && m100 !== 11) kind += '_one'; else if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) kind += '_few'; }
+      return texts[kind] ? kind : 'contacts_count';
+    }
     function paint(data) {
       texts = data.texts || texts;
       language = data.lang || language;
       if (!data.items || !data.items.length) { shell('empty', block('empty', t('contacts_empty_title'), t('contacts_empty_body'), false)); return; }
       shell('ready', '<section data-q="main"><header class="contacts-head"><h1>' + UI.esc(t('contacts_title')) + '</h1><p>' + UI.esc(t('contacts_head_sub')) +
-        '</p><div class="contacts-summary"><span><b data-contacts-count>' + UI.esc(data.count) + '</b> ' + UI.esc(t('contacts_count')) + '</span></div>' +
+        '</p><div class="contacts-summary"><span><b data-contacts-count>' + UI.esc(data.count) + '</b> ' + UI.esc(t(countKey(data.count))) + '</span></div>' +
         (data.contact ? '<section class="contacts-phone-card" data-contacts-phone><span class="contact-avatar" aria-hidden="true">' + UI.ICON.phone(20) + '</span><span><small>' +
         UI.esc(t('contacts_own_number')) + '</small><strong>' + UI.esc(data.contact) + '</strong></span></section>' : '') + '</header>' + (data.ended ? '<p data-contacts-ended>' +
         UI.esc(t('contacts_ended')) + '</p>' : '') + '<section class="contacts-list">' + data.items.map(row).join('') + '</section></section><p data-contacts-hint>' +

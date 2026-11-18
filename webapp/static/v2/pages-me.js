@@ -216,7 +216,7 @@
           (date ? '<p data-keep-until>' + UI.esc(String(t.keep_until || '').replace('{date}', date)) + '</p>' : '') +
           (p.kept.ask ? '<div class="keep-choices"><button data-keep-choice="keep">' + UI.esc(t.keep_yes || '') + '</button><button data-keep-choice="drop">' + UI.esc(t.keep_no || '') + '</button></div>' : '') + '</section>' : '';
         var rows = '';
-        if (p) rows += r('contacts', t.privacy_contacts, p.contacts.open ? t.hub_row_privacy_sub : t.privacy_contacts_closed, p.contacts.path, !p.contacts.open) +
+        if (p) rows += r('contacts', t.privacy_contacts, p.contacts.open ? t.privacy_contacts_sub : t.privacy_contacts_closed, p.contacts.path, !p.contacts.open) +
           r('history', t.privacy_history, t.privacy_history_sub, p.history.path, false);
         if (data.profile_path) rows += r('profile', t.privacy_profile, t.privacy_profile_sub, data.profile_path, false);
         rows += r('language', t.privacy_language, '', '/me/language', false, false, LANGUAGE_NAMES[PF.userLanguage()]);
@@ -261,13 +261,13 @@
       API.renterHistory(ctx.params.id).then(function (data) {
         if (!alive) return; texts = data.texts || {}; ctx.setTitle(texts.history_title || '');
         if (!data.homes.length) { show('empty', texts.history_empty); return; }
-        ctx.el.innerHTML = '<main class="me-page" data-history-page data-history-state="ready"><div class="history-list">' +
+        ctx.el.innerHTML = '<main class="me-page" data-history-page data-history-state="ready"><header><h1>' + UI.esc(texts.history_title || '') + '</h1></header><div class="history-list">' +
           data.homes.map(function (home) {
             var date = data.lang === 'en' ? UI.enDay(home.viewed_at, true) : new Intl.DateTimeFormat(data.lang || 'en', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(home.viewed_at * 1000));
             return '<article class="history-row" data-history-home="' + UI.esc(home.key) + '"><span class="history-thumb" aria-hidden="true">' + UI.ICON.home(22) + '</span>' +
               '<span><strong>' + UI.esc(home.title) + '</strong><small>' + UI.esc(date) + '</small><small data-history-note>' +
               UI.esc(home.note || texts.history_note_empty) + '</small></span><b>' +
-              UI.esc(home.verdict ? texts['debrief_verdict_' + home.verdict] : '—') + '</b></article>';
+              UI.esc(home.verdict ? texts['debrief_verdict_' + home.verdict] : (texts.history_no_verdict || '')) + '</b></article>';
           }).join('') + '</div></main>'; App.refreshChrome();
       }, function (error) { if (alive) show(error.status === 401 ? 'expired' : 'error', error.status === 401 ? texts.history_expired : texts.history_error, error.status !== 401); });
     }

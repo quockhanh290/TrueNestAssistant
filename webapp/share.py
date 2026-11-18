@@ -1108,6 +1108,18 @@ def _browser_language(header):
     return None
 
 
+def _state_language(page, requested_lang, accept_language):
+    """RWFIX 3: one order for every /s/ page, valid or not: ?lang=, the language stored on the link (when the link is
+    known), the browser's Accept-Language, then vi. An unknown token has no stored language, so it skips that step."""
+    from db.send_message import LANGS
+    if requested_lang in LANGS:
+        return requested_lang
+    stored = (page or {}).get("lang")
+    if stored in LANGS:
+        return stored
+    return _browser_language(accept_language) or "vi"
+
+
 def render_share_page(token, requested_lang=None, client_ip=None, accept_language=None):
     """(html, status). Public — no auth. An unknown token has no stored language: ?lang=, then the browser's, then vi."""
     page = db.get_share_page(token, bump_view=True)
@@ -1116,9 +1128,8 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         old = share_db.get_share_page_any(token)
         if old:
             # cancelled by the broker or past its 30-day TTL: same screen, both 410 (Q12)
-            return _error_page("expired", share_db.page_language(old, requested_lang)), 410
-        return _error_page("not_found", share_db.page_language(None, requested_lang)
-                           if requested_lang else (_browser_language(accept_language) or "vi")), 404
+            return _error_page("expired", _state_language(old, requested_lang, accept_language)), 410
+        return _error_page("not_found", _state_language(None, requested_lang, accept_language)), 404
 
     broker = db.get_broker(page["broker_id"]) or {}
     bname = (broker.get("display_name") or broker.get("name")
