@@ -226,3 +226,4 @@ tests/acceptance/renterui6/test_renterui6_fix1.py::test_bot_may_close_then_web_o
 tests/acceptance/renterui6/test_request_page.py::test_ready_page_has_summary_kho_card_and_form	4.2
 tests/acceptance/renterui6/test_safetop.py::test_the_editable_request_form_is_below_the_header_too	4.8
 tests/acceptance/hubperf/test_hubperf.py::test_hub_json_is_unchanged_in_every_state	4.8
+tests/acceptance/readfix3/test_readfix3.py::test_nhatot_corpus_verdicts_unchanged	174
