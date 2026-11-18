@@ -112,10 +112,12 @@ def test_no_property_type_means_no_cell(db):
     subject_parsed = parsed_of()
     subject_parsed.pop("property_type")
     got = market.get_market_insight(subject_parsed, path=db)
-    assert got["insufficient_data"] is True and "?" not in json.dumps(got)
+    assert got["insufficient_data"] is True and got["reason"] == "missing_fields" and "?" not in json.dumps(got)
     for blank in (None, ""):                                      # blank-typed listings join no cell either
         for price in (8, 9, 10, 11, 12):
             home(db, price * 1_000_000, property_type=blank)
+    got = market.get_market_insight(subject_parsed, path=db)
+    assert got["insufficient_data"] is True and got["reason"] == "missing_fields", "5 blank-typed homes are no cell"
     got = insight(db, home(db, 10_000_000))
     assert got["count"] == 6, "only the six typed apartments: the blank ones are in no cell"
 
