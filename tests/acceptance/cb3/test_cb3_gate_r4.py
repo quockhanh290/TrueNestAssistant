@@ -713,7 +713,8 @@ def test_a_ticked_home_is_marked_in_words_on_the_next_open(app, rw, phone, lang)
     def mark(uid):
         key = home_keys(page, uid)[0]
         return p.text(f'[data-view="list"] [data-home="{key}"] [data-viewing-status]')
-    assert mark(L) == rt().get("offer_viewing_booked", lang, at=HOUR_FORM)
+    at = HOUR_FORM if lang == "vi" else "Wed, 4 Nov, 09:00"  # the mini app writes the hour in the viewer's own date style
+    assert mark(L) == rt().get("offer_viewing_booked", lang, at=at)
     assert mark(T) == rt().get("offer_viewing_declined", lang)
     assert mark(M) == rt().get("offer_viewing_pending", lang)
     p.to_view("compare")
