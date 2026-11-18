@@ -361,15 +361,17 @@ def parse_price(text):
 
     # PRICEVI: the old contextual range above misses a bare ``5-10tr`` and
     # Vietnamese word ranges such as ``từ 5 đến 10tr``.  Keep this addition
+    # PRICEVI2: '~' separator and a bare 'khoảng/tầm' lead-in count too (lower bound).
     # limited to Vietnamese million units so English catalogue ranges retain
     # their established filtering.
     vi_range_re = (r"(?<![\w.])(?:(từ|tu)\s+)?(\d+(?:[.,]\d+)?)\s*"
-                   r"(?:[-–—]|đến|den|tới|toi)\s*"
+                   r"(?:[-–—~]|đến|den|tới|toi)\s*"
                    r"\d+(?:[.,]\d+)?\s*(tri[eệ]u|tr)\b")
     for m in re.finditer(vi_range_re, t, re.I):
         before = t[max(0, m.start() - 42):m.start()]
         has_context = (not before.strip() or m.group(1) or re.search(
-            r"(?:rent|price|giá|gia|thuê|thue)", before, re.I))
+            r"(?:rent|price|giá|gia|thuê|thue|kho[aả]ng|tầm|tam)\s*$"
+            r"|(?:rent|price|giá|gia|thuê|thue)", before, re.I))
         if has_context and not _range_is_noise(m):
             add(m, _parse_number(m.group(2)) * 1_000_000,
                 "high", 80, "unit")

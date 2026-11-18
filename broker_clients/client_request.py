@@ -699,7 +699,7 @@ def unknown_area_after_choice(text):
 
 # AREAFIX (Khanh 17/11).  A plain separator between two places: a comma, a dash, "thuoc", "quan" - never a choice word.
 _PLAIN_AREA_GAP = re.compile(r"^\s*[,\-]?\s*(?:thuoc\s+)?(?:quan\s+|q\.?\s*|district\s+)?$")
-_STREET_MARK = re.compile(r"(?<![a-z0-9])(?:duong|street|pho)\s+$")
+_STREET_MARK = re.compile(r"(?<![a-z0-9])(?:duong|street|pho|kiet|hem|ngo)\s+$")  # PRICEVI2: kiet/hem/ngo mark a street too
 
 
 def _is_district_span(area):
