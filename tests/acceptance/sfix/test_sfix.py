@@ -94,14 +94,14 @@ RU_COUNTS = (1, 2, 5, 11, 12, 21, 22, 25, 101, 111)
 def test_q2_ru_market_line_count_form(h, n):
     import share
     html = share._insight_badge({"label": "Выгодно", "count": n, "vs_median_pct": -10.0}, "ru")
-    want = f"На основе {n} {_gen(n)} поблизости"
+    want = f"Медиана {n} {_gen(n)} того же района, числа спален и типа"
     assert want in html, f"want {want!r} in {html!r}"
 
 
 def test_q2_ru_market_line_on_page_agrees(world):
     """Whatever count the page shows, its noun agrees (green now: 8-10 comparables -> объявлений)."""
     html = S.page_html(world, "single", "ru")
-    found = re.findall(r"На основе (\d+) (объявлени\w+)", html)
+    found = re.findall(r"Медиана (\d+) (объявлени\w+)", html)
     assert found, "ru market line not on the page (harness: comparables changed?)"
     for n, noun in found:
         assert noun == _gen(int(n)), (n, noun)

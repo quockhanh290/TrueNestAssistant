@@ -27,7 +27,7 @@ UNSURE = "Hilltop Riverside"
 
 def build_world(h):
     """a 12.5M plain listing; u the same but status uncertain (long ru chip); b 14M.
-    Eight comparables so the market line ("Based on N nearby listings") shows."""
+    Eight comparables so the market line ("Median of N homes of the same district, bedrooms and type") shows."""
     a = listing("Azura Gold", price=12_500_000, **FULL)
     u = listing(UNSURE, price=9_500_000, status="uncertain", **FULL)
     b = listing("Monarchy Sky", price=14_000_000, **FULL)
