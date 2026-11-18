@@ -24,6 +24,7 @@ import pytest
 import db
 from db import listings as L
 from db import same_unit as S
+from db import same_home as SH
 from db.core import connect
 
 HERE = Path(__file__).parent
@@ -353,12 +354,12 @@ def _drop_bedroom_rule_F(mp):
 
 
 MUTATIONS = {
-    "hamming5to6_rule_F": lambda mp: mp.setattr(S, "HAMMING_MAX", 6),
+    "hamming5to6_rule_F": lambda mp: mp.setattr(SH, "HAMMING_MAX", 6),
     "hamming5to6_find_dup": lambda mp: mp.setattr(
-        L, "_hamming_hex", (lambda f: (lambda a, b: max(0, f(a, b) - 1)))(L._hamming_hex)),
+        SH, "hamming_hex", (lambda f: (lambda a, b: max(0, f(a, b) - 1)))(SH.hamming_hex)),
     "drop_bedroom_rule_find_dup": lambda mp: mp.setattr(L, "_bedrooms_differ", lambda a, b: False),
     "drop_bedroom_rule_F": _drop_bedroom_rule_F,
-    "common_photo_3to2_rule_F": lambda mp: mp.setattr(S, "COMMON_BROKERS", 2),
+    "common_photo_3to2_rule_F": lambda mp: mp.setattr(SH, "COMMON_BROKERS", 2),
 }
 
 

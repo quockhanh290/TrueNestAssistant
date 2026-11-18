@@ -16,9 +16,8 @@ from collections import defaultdict
 from contextlib import closing
 
 from .core import connect
+from . import same_home
 
-HAMMING_MAX = 5
-COMMON_BROKERS = 3
 # 64 bits in 6 bands: two hashes at distance <= 5 agree on at least one whole band (pigeonhole).
 _BANDS = ((0, 11), (11, 11), (22, 11), (33, 11), (44, 10), (54, 10))
 
@@ -39,10 +38,6 @@ def _hashes(value):
         if 0 <= number < (1 << 64) and number not in out:
             out.append(number)
     return tuple(out)
-
-
-def _near(a, b):
-    return (a ^ b).bit_count() <= HAMMING_MAX
 
 
 def _district(value):
@@ -74,7 +69,7 @@ class _Index:
         seen = set()
         for band, (shift, width) in enumerate(_BANDS):
             for other, tag in self.buckets.get((band, (value >> shift) & ((1 << width) - 1)), ()):
-                if (other, tag) not in seen and _near(value, other):
+                if (other, tag) not in seen and same_home.near(value, other):
                     seen.add((other, tag))
                     yield other, tag
 
@@ -113,6 +108,8 @@ class Snapshot:
             for value in item.hashes:
                 self.index.add(value, item.broker)
         self._common = {}
+        self.scope = same_home.CROSS_BROKER
+        self.fusion_score = None      # late-fusion hook (DUPUPDATE2), unused in L1
 
     def listing(self, conn, listing_id):
         item = self.listings.get(listing_id)
@@ -125,31 +122,14 @@ class Snapshot:
     def common(self, value):
         if value not in self._common:
             brokers = {tag for _, tag in self.index.near(value)}
-            self._common[value] = len(brokers) >= COMMON_BROKERS
+            self._common[value] = same_home.common_cross_broker(brokers)
         return self._common[value]
 
     def counted(self, item):
         return [value for value in item.hashes if not self.common(value)]
 
     def same(self, a, b):
-        if a is None or b is None or a.id == b.id or a.broker == b.broker:
-            return False
-        ha, hb = self.counted(a), self.counted(b)
-        if not ha or not hb:
-            return False
-        shared = min(sum(1 for x in ha if any(_near(x, y) for y in hb)),
-                     sum(1 for y in hb if any(_near(y, x) for x in ha)))
-        if shared >= 2:
-            return True
-        if shared < 1:
-            return False
-        if not a.district or a.district != b.district:
-            return False
-        if a.bedrooms is None or a.bedrooms != b.bedrooms:
-            return False
-        if not a.area or not b.area or a.area <= 0 or b.area <= 0:
-            return False
-        return abs(a.area - b.area) * 10 <= min(a.area, b.area)
+        return same_home.judge_same_home(a, b, ctx=self).label == same_home.SURE
 
 
 def same_unit(listing_id_a, listing_id_b, path=None):

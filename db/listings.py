@@ -8,6 +8,7 @@ from . import vntime
 from core import config
 from media import photos
 from .refresh import log_refresh_claim
+from . import same_home
 import uuid
 from media.listing_photos import add_entry, legacy_columns, list_entries, set_web_url
 
@@ -812,11 +813,9 @@ def add_photo_hash(listing_id, url, dhash, phash=None, path=None):
 
 
 def _hamming_hex(h1, h2):
-    """Hamming distance between two 16-char hex dhashes (local, no PIL)."""
-    try:
-        return bin(int(h1, 16) ^ int(h2, 16)).count("1")
-    except (TypeError, ValueError):
-        return 64
+    """Hamming distance between two 16-char hex dhashes (local, no PIL). DUPUPDATE2-L1: the one
+    implementation is db.same_home.hamming_hex; this name stays for the other callers."""
+    return same_home.hamming_hex(h1, h2)
 
 
 def find_photos_by_hash(dhash, max_distance=5, path=None, exclude_id=None,
@@ -1283,6 +1282,8 @@ class _DupContext:
     def __init__(self, broker_id, *, photo_hashes=(), exclude_id=None, path=None,
                  skip_statuses=()):
         self.exclude_id = exclude_id
+        self.scope = same_home.SAME_BROKER
+        self.fusion_score = None      # late-fusion hook (DUPUPDATE2), unused in L1
 
         def incoming_hashes(value):
             if isinstance(value, dict):
@@ -1326,7 +1327,7 @@ class _DupContext:
         self.new_has_codes = bool(
             self.photo_groups or (exclude_id and stored_by_owner.get(exclude_id)))
         self._flat_codes = [(oid, int(c, 16)) for oid, codes in stored_by_owner.items()
-                            for c in codes if _is_hex(c)]
+                            for c in codes if same_home.is_hex(c)]
         self._common_cache = {}
         self.usable_groups = []
         for group in self.photo_groups:
@@ -1343,60 +1344,19 @@ class _DupContext:
         key = (code, owner_id)
         if key in self._common_cache:
             return self._common_cache[key]
-        result = _flat_hash(code)
-        if not result and _is_hex(code):
-            x = int(code, 16)
-            owners = {oid for oid, y in self._flat_codes
-                      if oid != owner_id and (x ^ y).bit_count() <= 5}
-            result = len(owners) >= 3
+        result = same_home.is_common_same_broker(code, owner_id, self._flat_codes)
         self._common_cache[key] = result
         return result
 
     def photo_score(self, parsed, old):
-        """Photos of the new home that match a photo of ``old``; 0 = no photo match,
-        or the match is refused by the bedrooms / clashing-fields rules."""
-        stored = self.stored_codes(old)
-        count = sum(1 for group in self.usable_groups
-                    if any(_hamming_hex(new, previous) <= 5
-                           and not self.is_common(previous, old["id"])
-                           for new in group for previous in stored))
-        if not count:
-            return 0
-        # DUPFIX2 L5: shared photos but both sides know the bedroom count and
-        # the counts differ = same building, another flat.
-        if _bedrooms_differ(parsed or {}, _old_parsed(old)):
-            return 0
-        # Real channel run 06/11: an agency reused one photo in two homes
-        # (An Cu 5 and An Thuong 38), so one shared photo named the wrong
-        # home. One shared photo with clashing fields is not proof.
-        if count == 1 and len(self.photo_groups) > 1 and _fields_contradict(
-                parsed or {}, _old_parsed(old)):
-            return 0
-        return count
+        """Photos of the new home that match a photo of ``old`` (rule: db.same_home.photo_score)."""
+        return same_home.photo_score(self, parsed, old)
 
     def judge_pair(self, parsed, raw_text, old):
-        """The one per-pair rule (photo, then text, then strict fields).
-        Returns "photo", "text", "fields" or None."""
-        verdict = self._judge_pair_rules(parsed, raw_text, old)
-        # UNITREF: both texts name a different unit code / floor -> not the same home.
-        if verdict and _refs_conflict(raw_text, old.get("raw_text")):
-            return None
-        return verdict
-
-    def _judge_pair_rules(self, parsed, raw_text, old):
-        from .paste_drafts import _normal_intake_text
-        if self.photo_score(parsed, old):
-            return "photo"
-        wanted_text = _normal_intake_text(raw_text)
-        if wanted_text and _normal_intake_text(old.get("raw_text")) == wanted_text:
-            return "text"
-        # L1: both sides have photo codes and no photo is near -> the fields
-        # rule is not used. L2: it only runs when a side has no codes.
-        if self.new_has_codes and self.stored_codes(old):
-            return None
-        if _strict_fields_match(parsed or {}, old):
-            return "fields"
-        return None
+        """The one per-pair rule (photo, then text, then strict fields), judged by
+        ``same_home.judge_same_home``. Returns "photo", "text", "fields" or None."""
+        verdict = same_home.judge_same_home({"parsed": parsed, "raw_text": raw_text}, old, ctx=self)
+        return verdict.match_by if verdict.label != same_home.DIFFERENT else None
 
 
 _LEADING_REF_RE = re.compile(r"^\s*(\d{2,6})\s+(?:cho thue|can ho|nha|villa)\b")
@@ -1455,9 +1415,8 @@ def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
     if ctx.usable_groups:
         best, best_count = None, 0
         for old in candidates:
-            count = ctx.photo_score(parsed, old)
-            if count and _refs_conflict(raw_text, old.get("raw_text")):
-                continue        # UNITREF
+            count = same_home.judge_same_home(     # UNITREF is inside the verdict
+                {"parsed": parsed, "raw_text": raw_text}, old, ctx=ctx, tiers=("photo",)).score
             if count > best_count:
                 best, best_count = old, count
         if best is not None:
@@ -1551,23 +1510,6 @@ def listing_hash_groups(listing):
         if group:
             groups.append(group)
     return groups
-
-
-def _is_hex(code):
-    try:
-        int(code, 16)
-        return True
-    except (TypeError, ValueError):
-        return False
-
-
-def _flat_hash(code):
-    """DUPFIX L3b: a one-colour picture hashes to <= 8 or >= 56 one-bits."""
-    try:
-        ones = bin(int(code, 16)).count("1")
-    except (TypeError, ValueError):
-        return False
-    return ones <= 8 or ones >= 56
 
 
 def _strict_fields_match(parsed, old):
