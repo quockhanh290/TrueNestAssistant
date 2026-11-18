@@ -175,16 +175,39 @@ def test_confirm_many_listings_opens_both_brokers_and_reveals_the_house_number(h
     assert it[board["a1"]]["confirmed"] and it[board["b1"]]["confirmed"]
 
 
-def test_confirming_one_listing_opens_the_whole_broker_but_not_other_brokers(h, board):
+def test_confirming_one_listing_opens_that_listing_only_not_the_brokers_other_ones(h, board):
+    """Khanh 18/11 popup (replaces "opens the whole broker"): the broker's phone opens with the
+    first confirmed listing, the house number + unit open per confirmed listing only."""
     rid = board["rid"]
     assert act(h, rid, "confirm", {"proposed_ids": [board["a1"]]})[0] == 200
     it = items(get_board(h, rid)[1])
     assert it[board["a1"]]["confirmed"] and not it[board["a2"]]["confirmed"]
-    assert it[board["a2"]]["street"] == HOUSE and it[board["a2"]]["contact_open"]     # every listing of MG A
+    assert it[board["a1"]]["street"] == HOUSE and it[board["a1"]]["unit_number"] == UNIT
+    assert it[board["a2"]]["street"] == STREET and not it[board["a2"]]["contact_open"]   # same broker, not confirmed
+    assert "unit_number" not in it[board["a2"]]
     assert it[board["b1"]]["street"] == STREET and not it[board["b1"]]["contact_open"]   # MG B still hidden
     assert [e["responder_id"] for e in events(h, rid)] == [MG]
     raw = json.dumps(get_board(h, rid)[1], ensure_ascii=False)
     assert PHONE_B not in raw and f"user{MG2}" not in raw
+
+
+def test_unconfirmed_listing_of_a_confirmed_broker_leaks_no_house_number_anywhere(h, board):
+    """JSON board, bot DMs and outbox rows: the second listing of broker A stays street-only
+    while the first one is confirmed (and gets rented, which queues a line to the poster)."""
+    rid, a1, a2 = board["rid"], board["a1"], board["a2"]
+    assert act(h, rid, "confirm", {"proposed_ids": [a1]})[0] == 200
+    h.flush_outbox()
+    db.set_listing_status(a2, "rented")                 # unconfirmed + rented: the poster gets a line
+    _s, b = get_board(h, rid)
+    mine = json.dumps(items(b)[a2], ensure_ascii=False)
+    assert "12 Võ" not in mine and UNIT not in mine
+    assert PHONE_A in json.dumps(b["contacts"], ensure_ascii=False)       # the phone is open
+    rows = json.dumps([r for r in h.outbox_rows() if r.get("request_id") == rid], ensure_ascii=False)
+    sent = " ".join(sent_to(h.flush_outbox(), OWNER))
+    assert "đã thuê" in sent                                              # the line exists ...
+    for blob in (sent, rows):                                             # ... without the number
+        assert UNIT not in blob, blob
+        assert "12 Võ" not in blob, blob
 
 
 def test_repeat_confirm_writes_no_new_row_and_a_later_listing_widens_the_same_row(h, board):
@@ -407,3 +430,14 @@ def test_entry_links_and_route_exist_in_the_mini_app():
     board = (v2 / "pages-board.js").read_text("utf-8")
     assert "'/xbroker/board/:id'" in board or '"/xbroker/board/:id"' in board
     assert "fetch(" not in board and not re.search(r"#[0-9a-fA-F]{3,6}", board)
+
+
+def test_board_says_the_request_is_closed_even_after_a_contact_was_opened(h, board):
+    """L1 (XB2WALK 18/11): with a confirmed listing, a closed request showed no status line."""
+    rid = board["rid"]
+    assert act(h, rid, "confirm", {"proposed_ids": [board["a1"]]})[0] == 200
+    html = h.run_page("/xbroker/board/:id", {"id": rid}, [])["snapshots"][-1]["html"]
+    assert "Số nhà chỉ hiện với căn bạn đã xác nhận" in html and "chỉ xem được" not in html
+    assert act(h, rid, "close", {})[0] == 200
+    html = h.run_page("/xbroker/board/:id", {"id": rid}, [])["snapshots"][-1]["html"]
+    assert "Yêu cầu đã đóng, chỉ xem được" in html

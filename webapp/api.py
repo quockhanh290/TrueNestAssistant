@@ -1682,7 +1682,7 @@ def _xc_item(row, open_contacts):
     listing = row["listing"]
     p = master_schema.normalize_parsed(listing.get("parsed") or {})
     s = listing_summary(listing)
-    opened = row["responder_id"] in open_contacts
+    opened = bool(row["confirmed"])     # per listing (Khanh 18/11 popup); the broker's phone opens with the first one
     public_street = p.get("street") if opened else db.xbroker_confirm.mask_street(p.get("street"))
     # the display name embeds the street: build it from the street the poster may see
     title = _title(dict(p, street=public_street, unit_number=p.get("unit_number") if opened else None))

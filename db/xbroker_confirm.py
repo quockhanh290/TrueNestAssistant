@@ -293,6 +293,15 @@ def _title(listing):
         return "căn"
 
 
+def _public_title(listing):
+    """Display name without house number / unit: what the poster may see of a listing
+    that is NOT confirmed (Khanh 18/11 popup: the house number opens per listing)."""
+    parsed = dict((listing or {}).get("parsed") or {})
+    parsed["street"] = mask_street(parsed.get("street"))
+    parsed["unit_number"] = None
+    return _title({"parsed": parsed})
+
+
 def _notify_confirmed(req, owner_id, newly, path):
     """One DM per broker whose listings were just confirmed (bot outbox, no spam:
     a repeat confirm of the same listings queues nothing)."""
@@ -361,7 +370,7 @@ def on_listing_rented(listing_id, path=None):
                              (req["id"], listing_id))
                 conn.commit()
             client = get_client(req["client_id"], path=path) or {}
-            name = _title(get_listing(listing_id, path=path))
+            name = _public_title(get_listing(listing_id, path=path))   # never confirmed here: no house number
             who = f" cho khách {client['name']}" if client.get("name") else ""
             queue_notification("xbroker_notice", request_id=req["id"], path=path, payload={
                 "broker_id": req["broker_id"], "kind": "rented",
