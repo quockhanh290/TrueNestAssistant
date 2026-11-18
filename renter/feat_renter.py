@@ -467,6 +467,9 @@ async def _consume_text(update, raw, draft, forced_lang=None):
     lang = forced_lang or rules.detect_language(raw) or _lang(update, draft=draft)
     known = forced_lang or rules.detect_language(raw) or (draft and draft.get("language")) or rules.language_from_code(
         getattr(update.effective_user, "language_code", None))
+    unsupported = rules.unsupported_language_notice(raw)  # LANGFIX: say it once per message, then English
+    if unsupported:
+        await _reply(update, unsupported)
     token = _token()
     clean = rules.redact_phones(raw)
     if not known:

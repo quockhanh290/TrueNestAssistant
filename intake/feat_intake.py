@@ -1486,6 +1486,9 @@ async def maybe_offtopic_redirect(update, ctx, uid, text):
             or language_from_code(getattr(update.effective_user, "language_code", None)) or "vi")
     message = (db.spam_violation_message(action, "offtopic", text, uid) if action
                else broker_offtopic.redirect_text(lang))
+    from renter.renter_rules import unsupported_language_notice
+    if not action and unsupported_language_notice(text):  # LANGFIX: language none of the five covers
+        message = unsupported_language_notice(text) + "\n\n" + message
     await natural_delay(update)
     await ctx.bot.send_message(
         update.message.chat.id, message,
