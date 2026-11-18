@@ -315,10 +315,10 @@ html[data-renter] body{margin:0;background:var(--c-bg);color:var(--c-text);font:
 [data-renter] .me-offers-card__ph>img{width:100%;height:100%;object-fit:cover;display:block}
 [data-renter] .me-offers-card .hub-new{position:absolute;left:12px;top:12px;background:var(--c-overlay);color:var(--c-text);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 [data-renter] .me-offers-card__band{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px;padding:10px 14px;border-radius:12px;background:var(--c-primary);color:var(--c-on-primary)}
-[data-renter] .me-offers-card__band strong{font:var(--t-price-m);color:var(--c-on-primary)}
+[data-renter] .me-offers-card__band strong{font:var(--t-price-m);color:var(--c-on-primary);overflow-wrap:anywhere}
 [data-renter] .me-offers-card__band small{line-height:1;font:var(--t-meta);color:var(--c-on-primary);opacity:.85;white-space:nowrap}
-[data-renter] .me-offers-card__band>span:first-child{display:flex;align-items:baseline;gap:6px;min-width:0;white-space:nowrap}
-[data-renter] .me-offers-card__go{display:inline-flex;align-items:center;gap:4px;font:var(--t-meta);white-space:nowrap}
+[data-renter] .me-offers-card__band>span:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;flex:1 1 0;min-width:0}/* RENTERFIX4: a long range wraps onto its own line, the unit follows it, never under the count */
+[data-renter] .me-offers-card__go{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;font:var(--t-meta);white-space:nowrap}
 [data-renter] .me-offers-card__go b{font:var(--t-h1);color:var(--c-on-primary)}
 [data-renter] .me-icon--today-viewing{background:var(--acc-green-soft);color:var(--acc-green)}
 [data-renter] .me-icon--today-debrief{background:var(--acc-orange-soft);color:var(--acc-orange)}
