@@ -169,8 +169,8 @@ Trang chính (hub)                     /v2/                     startapp=h
 │   └─ Ghi nhận hoa hồng              /v2/deals/new
 ├─ Trang đã chia sẻ                   /v2/shares               s       (mở từ một nửa của hàng lối tắt trên Căn hộ; U1b phần 2: nhãn Đã hủy / Hết hạn, nút Hủy trang có hộp xác nhận)
 │   └─ (Tạo trang chia sẻ)            /v2/shares/new           (từ chọn nhiều căn)
-├─ Liên kết broker                    /v2/xbroker              x       (nút nội tuyến "Giữ chỗ" trên yêu cầu mở)
-│   └─ Đề xuất căn                    /v2/xbroker/<id>         x_<id>
+├─ Yêu cầu đang tìm                   /v2/xbroker              x       (XBROKER2 R2B 17/11: dòng chat, nhóm "Hợp với kho của bạn" / "Đã đề xuất"; vào từ dòng "N yêu cầu đang tìm căn" ở Hôm nay của trang chính, cũng từ Hồ sơ; yêu cầu cũ của nhóm Telegram vẫn có nút "Giữ chỗ")
+│   └─ Đề xuất căn                    /v2/xbroker/<id>         x_<id>  (XBROKER2: chọn ≤3 căn, nút đáy "Gửi n căn đề xuất", rồi hộp "Căn còn trống không?" từng căn, nút đáy "Gửi đề xuất")
 ├─ Công cụ                            /v2/tools
 │   ├─ Mẫu tin nhắn                   /v2/tools/templates      t   (điền sẵn một khách: dòng "Mẫu tin nhắn" ở chi tiết khách)
 │   │   ├─ Chi tiết mẫu               /v2/tools/templates/<khoá>   (khoá chữ `chao`... hoặc mã `tpl:...`)
@@ -216,7 +216,7 @@ Danh sách "thường dùng" là **[ý kiến]** của tôi từ cấu trúc men
 | 9 | Đặt lịch xem cho một căn | Căn hộ, rồi nút Đặt lịch trên thẻ | 2 |
 | 10 | Đổi trạng thái căn (đã thuê / còn trống) | Căn hộ, rồi chạm nhãn trạng thái trên thẻ để mở hộp chọn | 2 |
 | 11 | Xem hoa hồng tháng này | Hoa hồng | 1 |
-| 12 | Trả lời yêu cầu liên broker | Liên kết broker (huy hiệu số đang chờ), rồi bấm yêu cầu | 2 |
+| 12 | Trả lời yêu cầu liên broker | XBROKER2 R2B: dòng "N yêu cầu đang tìm căn" ở Hôm nay (hub) mở danh sách = 1, bấm yêu cầu = 2 (thay đường cũ Hồ sơ, Liên kết broker, yêu cầu = 3) | 2 |
 | 13 | Căn hợp với một khách | Khách, rồi thẻ khách, rồi MainButton "Căn hợp với khách" | 3 |
 | 14 | Thêm căn (form web) | Lối tắt "Thêm căn", điền, MainButton "Lưu căn" | 1 chạm tới form |
 | 15 | Sửa một căn | Căn hộ, thẻ căn, nút "Sửa" cạnh giá ở khung đầu của chi tiết | 3 |
@@ -575,3 +575,23 @@ chiếm một trong ba chỗ khi có mục đang giữ (các dòng nhắc căn c
 - `/v2/me` → `/v2/me/privacy` → `/v2/me/profile` (startapp `mpf`).
 - `/v2/me/privacy` links to `/v2/contacts/<request>` and `/v2/history/<request>`; kept homes are shown in place.
 - `/v2/contacts/<request>` links to `/v2/booked/<request>` while the request remains open.
+
+## XBROKER2 lượt 2B (17/11/2026): bản đồ trang và đếm chạm
+
+Màn mới: **Yêu cầu đang tìm** (`/v2/xbroker`, đã có, vẽ lại) và **Đề xuất căn** (`/v2/xbroker/<id>`, thêm bước "Căn còn trống không?").
+Lối vào: máy chủ thêm dòng `kind=xbroker` "N yêu cầu đang tìm căn" vào Hôm nay (`db.today.today_items`) khi có yêu cầu của môi giới khác hợp kho mình mà mình chưa gửi. Dòng này đứng cuối, chiếm một trong 3 chỗ của Hôm nay (nhường chỗ cho dòng xem/tin cũ khi đủ 3), nên không thêm dòng thứ sáu vào "Quản lý". Khi không có yêu cầu hợp thì dòng ẩn; vẫn vào được qua Hồ sơ.
+
+Đếm chạm (từ trang chính tới màn bắt đầu hành động; thao tác trong màn không tính, theo CLAUDE.md):
+
+| Hành động XBROKER2 | Đường đi | Chạm |
+|---|---|---|
+| Xem danh sách Yêu cầu đang tìm | Hôm nay, dòng "N yêu cầu đang tìm căn" | 1 |
+| Gửi căn cho một yêu cầu | dòng hub, rồi dòng yêu cầu (màn Đề xuất căn có nút đáy "Gửi n căn đề xuất") | 2 |
+| Gửi căn, từ tin bot "Có yêu cầu mới" | nút mở `/xbroker/<id>` | 0 |
+| Đăng tìm liên môi giới cho một khách | Khách cần căn (hub), dòng khách mở Căn hợp, nút "Đăng tìm liên môi giới" ở màn rỗng | 1 |
+| Xem yêu cầu mình đã đăng ("Đang tìm") | dòng khách ở hub, Căn hợp | 1 |
+| Rút/sửa căn đã gửi | hub, dòng yêu cầu (mục "Đã đề xuất") | 2 |
+| Xác nhận "Căn còn trống" mỗi lần gửi | trong màn Đề xuất căn (bước của nút đáy, không tính chạm) | 2 (cùng hàng "Gửi căn") |
+
+Không hành động nào > 2. Các hàng 13, 15, 16, 19, 27, 30 của bảng trên giữ nguyên (ngoại lệ 3 chạm đã duyệt, không đổi trong lượt này).
+Nút đáy: đúng một hành động chính mỗi bước ("Gửi n căn đề xuất", rồi "Gửi đề xuất" sau khi đã trả lời hết các căn). Bốn trạng thái của hai màn: tải, rỗng, lỗi mạng, hết phiên 401 (ảnh `.coord/xbroker2/shots2/`).
