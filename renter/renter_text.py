@@ -651,7 +651,7 @@ _SCHEDULE_TRANSLATIONS = {
         "schedule_share_note": "Khi môi giới chốt giờ, số {contact} của bạn mở cho đúng người đó: {names}. Chưa chốt thì họ không thấy.",
     },
     "ru": {
-        "btn_schedule_n": "Записаться на просмотр объектов: {n}", "schedule_empty": "Объекты не выбраны.",
+        "btn_schedule_n": "Записаться на просмотр: {n}", "schedule_empty": "Объекты не выбраны.",
         "schedule_back": "Вернуться к сравнению", "schedule_locked": "Запрос заблокирован.",
         "schedule_title": "Выберите свободное время", "schedule_summary": "Объектов: {n}, риелторов: {x}",
         "schedule_summary_counts": "{homes}, {brokers}", "schedule_home_one": "{n} объект",
@@ -2506,3 +2506,36 @@ for _lang, _translations in _RENTERFIX5_TRANSLATIONS.items():
 for _lang, _table in (("en", _EN), ("vi", _VI), ("ru", _RU), ("zh", _ZH)):
     _table["prep_soon_head2"] = _table["prep_soon_head"]
 _KO["prep_soon_head2"] = "집 보기가 30분 후 시작됩니다 (중개인 {broker}, {time}). 다음 4가지를 기억하세요:"
+
+
+# RWFIX (18/11, renter-walk-B). English is the source copy.
+# contacts_count_one / _few: singular / plural forms of the count line (en one|other; ru one|few|many; vi/zh/ko have no
+# number forms, so they repeat the base line). offer_viewing_past: the viewing time has passed. privacy_contacts_sub:
+# its own description for the Privacy row "Who has your number". history_no_verdict: right column of History when the
+# renter gave no answer after a viewing.
+_RWFIX_SCHEDULE_KINDS = ("contacts_count_one", "contacts_count_few", "offer_viewing_past")
+_RWFIX_HUB_KINDS = ("privacy_contacts_sub", "history_no_verdict")
+SCHEDULE_KINDS = SCHEDULE_KINDS + _RWFIX_SCHEDULE_KINDS
+HUB_KINDS = HUB_KINDS + _RWFIX_HUB_KINDS
+KINDS = KINDS + _RWFIX_SCHEDULE_KINDS + _RWFIX_HUB_KINDS
+_RWFIX_TRANSLATIONS = {
+    "en": {"contacts_count_one": "agent received your contact", "contacts_count_few": "agents received your contact",
+           "offer_viewing_past": "Viewing time has passed",
+           "privacy_contacts_sub": "Agents who received your number", "history_no_verdict": "No answer"},
+    "vi": {"contacts_count_one": "môi giới đã nhận liên hệ", "contacts_count_few": "môi giới đã nhận liên hệ",
+           "offer_viewing_past": "Đã qua giờ xem",
+           "privacy_contacts_sub": "Môi giới đã nhận số của [[you]]", "history_no_verdict": "Chưa trả lời"},
+    "ru": {"contacts_count_one": "риелтор получил контакт", "contacts_count_few": "риелтора получили контакт",
+           "offer_viewing_past": "Время просмотра прошло",
+           "privacy_contacts_sub": "Риелторы, получившие ваш номер", "history_no_verdict": "Без ответа"},
+    "zh": {"contacts_count_one": "位经纪人收到了联系方式", "contacts_count_few": "位经纪人收到了联系方式",
+           "offer_viewing_past": "看房时间已过",
+           "privacy_contacts_sub": "已收到您号码的经纪人", "history_no_verdict": "未回答"},
+    "ko": {"contacts_count_one": "명의 중개인이 연락처를 받음", "contacts_count_few": "명의 중개인이 연락처를 받음",
+           "offer_viewing_past": "방문 시간이 지났습니다",
+           "privacy_contacts_sub": "내 번호를 받은 중개인", "history_no_verdict": "응답 없음"},
+}
+for _lang, _translations in _RWFIX_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)

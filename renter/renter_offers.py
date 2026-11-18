@@ -607,7 +607,7 @@ def _page_texts(lang, with_cheaper):
         omitted.update(("offer_row_negotiate", "offer_cheaper", "offer_cheaper_short"))
     offer_controls = tuple(kind for kind in renter_text.HUB_KINDS if kind.startswith("offer_"))
     kinds = renter_text.OFFER_KINDS + offer_controls + ("btn_schedule_n", "offer_viewing_pending",
-                                                        "offer_viewing_booked", "offer_viewing_declined")
+                                                        "offer_viewing_booked", "offer_viewing_declined", "offer_viewing_past")
     return {kind: renter_text.get(kind, lang, n="{n}", x="{x}", gap="{gap}", date="{date}", at="{at}",
                                   beds="{beds}", baths="{baths}", name="{name}", price="{price}", total="{total}", more="{more}")
             for kind in kinds if kind not in omitted}
@@ -674,6 +674,12 @@ def offers_page(row, now, photo_token=None, area=None, price_max=None):
             home["public"]["viewing_state"] = (state if home["public"]["in_shortlist"]
                                                 and state in ("pending", "booked", "declined") else None)
             home["public"]["viewing_at"] = intent.get("slot_at") if state == "booked" else None
+            # RWFIX 11: a booked time that has already passed is no longer "booked for {at}"
+            slot_at = intent.get("slot_at")
+            if (home["public"]["viewing_state"] == "booked" and slot_at is not None
+                    and (now.timestamp() if hasattr(now, "timestamp") else float(now)) >= float(slot_at)):
+                home["public"]["viewing_state"] = "past"
+                home["public"]["viewing_at"] = None
     live_homes = [home for home in homes if not home["gone"]]
     area_counts = {}
     for home in live_homes:
