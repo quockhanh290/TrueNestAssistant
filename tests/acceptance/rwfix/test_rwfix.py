@@ -251,9 +251,11 @@ def test_05_debrief_choices_are_visible_tiles_with_icon_next_to_label(app, rw, p
 @pytest.mark.parametrize("lang", ("ko", "en", "vi"))
 @pytest.mark.parametrize("height", (844, 520))
 def test_06_schedule_phone_note_does_not_cover_cards_or_bottom_button(app, rw, phone, lang, height):
-    """Bug 6. Schedule (ko, and en/vi) with the phone-number notice shown ([data-share-note]): at 390px wide, at the
-    top of the page and scrolled to the end, the notice box does not intersect any home card ([data-schedule-home])
-    in view nor the bottom buttons - also with a short viewport (keyboard open: 520px, viewportStableHeight 520)."""
+    """Bug 6. Schedule (ko, en, vi) with the phone-number notice ([data-share-note]), 390px wide. By design (CONTACTLOG)
+    the notice is fixed right above the bottom button, so it can only be judged at the END of the page (mid-page it
+    legitimately floats over content, like the bar itself). Scrolled to the end, also with a short viewport (keyboard
+    open: 520px): the last home card ends above the notice, the notice sits within 16px of the button and does not
+    intersect it."""
     s = stage(app, rw, uids=(L, T), lang=lang)
     p = phone(lang=lang)
     p.page.set_viewport_size({"width": 390, "height": height})
@@ -262,21 +264,26 @@ def test_06_schedule_phone_note_does_not_cover_cards_or_bottom_button(app, rw, p
     p.schedule(s.rid)
     p.page.wait_for_timeout(600)
     assert p.visible("[data-share-note]"), "harness: the phone notice is not shown on this schedule"
+    p.scroll_end()
+    p.page.wait_for_timeout(300)
+    note = visible_rects(p, "[data-share-note]")
+    assert note, "the phone notice is not visible at the end of the page"
+    note = note[0]
     hits = []
-    for where in ("top", "end"):
-        if where == "end":
-            p.scroll_end()
-            p.page.wait_for_timeout(200)
-        note = visible_rects(p, "[data-share-note]")
-        if not note:
-            continue
-        for card in visible_rects(p, "[data-schedule-home]"):
-            if card["bottom"] > 0 and card["top"] < height and overlap(note[0], card):
-                hits.append((where, "card", note[0], card))
-        for btn in visible_rects(p, MAIN) + visible_rects(p, SECONDARY):
-            if overlap(note[0], btn):
-                hits.append((where, "button", note[0], btn))
-    assert not hits, f"{lang} {height}px: phone notice covers: {hits[:3]}"
+    cards = [c for c in visible_rects(p, "[data-schedule-home]") if c["bottom"] > 0 and c["top"] < height]
+    if cards:
+        last = max(cards, key=lambda c: c["bottom"])
+        if last["bottom"] > note["top"] + 1:
+            hits.append(("last card below note top", note, last))
+    btns = visible_rects(p, MAIN) + visible_rects(p, SECONDARY)
+    assert btns, "no bottom button at the end of the page"
+    for btn in btns:
+        if overlap(note, btn):
+            hits.append(("button", note, btn))
+    gap = min(btn["top"] for btn in btns) - note["bottom"]
+    if not (-1 <= gap <= 16):
+        hits.append(("gap to button", gap))
+    assert not hits, f"{lang} {height}px: {hits[:3]}"
 
 
 # ---- 7. ru main button fits two lines -------------------------------------------------------------------------------
