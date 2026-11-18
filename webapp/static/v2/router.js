@@ -334,10 +334,13 @@
     /** Thay trang đang đứng bằng trang khác (không thêm vào ngăn xếp): dùng sau khi lưu xong form để Back không quay về form cũ. */
     replace: function (path) {
       var cur = top(); if (!cur) return App.go(path);
+      /* Tách ?query như go(): "/listings/x/edit?field=a" phải khớp route /listings/:id/edit (lỗi "Mở form xác nhận" 17/11) */
+      var parsed = splitPathQuery(path), query = Object.keys(parsed.query).length ? parsed.query : undefined; path = parsed.path;
       leave();
       var old = stack.pop(); drop(old);
       PF.replace(path, { i: stack.length });
-      stack.push(mount(path));
+      if (query && PF.replaceQuery) PF.replaceQuery(path, query, { i: stack.length });
+      stack.push(mount(path, query));
       show();
     },
     /** Vẽ lại các nút gốc / nút thay thế của trang đang hiện (gọi khi trạng thái trang đổi, ví dụ đã chọn căn). */
