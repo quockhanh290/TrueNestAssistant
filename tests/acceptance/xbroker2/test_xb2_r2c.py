@@ -342,7 +342,10 @@ def test_every_write_of_listing_status_goes_through_set_listing_status():
     allowed = {"db/listings.py"}
     pattern = re.compile(r"UPDATE\s+tg_listings\s+SET[^\"']*?\bstatus\b", re.I | re.S)
     hits = set()
+    # only this repo's own files: a nested checkout (own .git, e.g. an old clone) is not ours
     for path in ROOT.rglob("*.py"):
+        if any((d / ".git").exists() for d in path.parents if d != ROOT and ROOT in d.parents):
+            continue
         rel = path.relative_to(ROOT).as_posix()
         if rel.startswith(("tests/", ".coord/", ".claude/", "scripts/", "UI/", "docs/")):
             continue
