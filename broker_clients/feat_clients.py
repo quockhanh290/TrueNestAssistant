@@ -4,6 +4,7 @@ import html
 import logging
 import random
 import re
+import secrets
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
@@ -416,24 +417,44 @@ def _paste_confirm_kb(parsed=None):
         if len(rows) > 6 else rows)
 
 
+async def _open_paste_confirm(q, ctx, uid, text, t0=None):
+    """Parse a renter message and show the normal paste confirmation (shared by "Thêm khách" and G2 "Khách mới")."""
+    t0 = t0 or time.time()
+    t_parse = time.time()
+    parsed = parse_client_freetext(text)
+    parse_ms = int((time.time() - t_parse) * 1000)
+    ctx.user_data["adding_client"] = {
+        "step": "paste_confirm", "parsed": parsed}
+    ctx.user_data["active_text_flow"] = "clients"
+    t_render = time.time()
+    body = _paste_confirm_text(parsed, get_pronoun(uid))
+    render_ms = int((time.time() - t_render) * 1000)
+    t_send = time.time()
+    await q.edit_message_text(
+        body, parse_mode="HTML", reply_markup=_paste_confirm_kb(parsed))
+    log.info("client-from-post timing uid=%s parse_ms=%s render_ms=%s send_ms=%s total_ms=%s",
+             uid, parse_ms, render_ms, int((time.time() - t_send) * 1000),
+             int((time.time() - t0) * 1000))
+
+
 async def client_from_post_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Open the normal client paste confirmation from a renter request."""
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
-    text = ctx.user_data.pop("renter_post_text", None)
+    t0 = time.time()
+    # BTNBIND: each renter message keeps its own text under its own token, so the button under
+    # message 3 can never read message 4. Bare "clients:frompost" (old buttons) has no token -> expired.
+    token = (q.data or "").partition("clients:frompost:")[2]
+    posts = ctx.user_data.get("renter_posts") or {}
+    text = posts.pop(token, None) if token else None
     if not text:
+        log.info("client-from-post expired uid=%s token=%s", uid, token or "-")
         await q.edit_message_text(
             "Nội dung này không còn nữa, gửi lại bài tìm nhà giúp em nhé.",
             reply_markup=menu_button_keyboard())
         return
-    parsed = parse_client_freetext(text)
-    ctx.user_data["adding_client"] = {
-        "step": "paste_confirm", "parsed": parsed}
-    ctx.user_data["active_text_flow"] = "clients"
-    await q.edit_message_text(
-        _paste_confirm_text(parsed, get_pronoun(uid)),
-        parse_mode="HTML", reply_markup=_paste_confirm_kb(parsed))
+    await _open_paste_confirm(q, ctx, uid, text, t0=t0)
 
 
 
@@ -858,7 +879,17 @@ async def client_add_urgency_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 
 async def client_paste_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """callback: clients:pasteok | clients:pastefix | clients:fixback"""
+    """callback: clients:pasteok | clients:pastefix | clients:fixback (timing log only)."""
+    t0 = time.time()
+    q = update.callback_query
+    try:
+        return await _client_paste_confirm_impl(update, ctx)
+    finally:
+        log.info("client-paste-confirm timing uid=%s data=%s total_ms=%s",
+                 getattr(q.from_user, "id", None), q.data, int((time.time() - t0) * 1000))
+
+
+async def _client_paste_confirm_impl(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
@@ -978,18 +1009,63 @@ async def client_extrareq_skip_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE
     await _show_match_results(q, ctx, uid, cid, c, pn, limit=8)
 
 
-async def _handle_extra_req(update, ctx, er, text):
+async def client_extrareq_pending_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """callback: clients:extrareq:more:<token> | clients:extrareq:new:<token> (BTNBIND G2)."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    parts = (q.data or "").split(":", 3)
+    kind, token = (parts[2], parts[3]) if len(parts) == 4 else ("", "")
+    text = (ctx.user_data.get("extra_req_pending") or {}).pop(token, None)
+    if not text:
+        await q.edit_message_text("Nội dung này không còn nữa, gửi lại giúp em nhé.",
+                                  reply_markup=menu_button_keyboard())
+        return
+    if kind == "more":
+        er = ctx.user_data.get("client_extra_req")
+        if not er:
+            await q.edit_message_text("Phiên này đã hết hạn, làm lại nhé 😊",
+                                      reply_markup=menu_button_keyboard())
+            return
+        await _handle_extra_req(update, ctx, er, text, trusted=True)
+        return
+    # "new": the previous client stays saved; this message runs the normal paste flow.
+    ctx.user_data.pop("client_extra_req", None)
+    await _open_paste_confirm(q, ctx, uid, text)
+
+
+async def _handle_extra_req(update, ctx, er, text, *, trusted=False):
     """Text handler for the extra-requirements step (after paste confirm).
 
     Parses typed requirements, merges structured filters into the client,
     then runs the inventory match with highlight keywords.
+
+    BTNBIND G2: a message the intake classifier takes for a NEW renter request is not appended
+    to the previous client; the broker is asked first (trusted=True skips the check, used by the
+    "extra for <name>" button).
     """
     uid = update.effective_user.id
     pn = get_pronoun(uid)
     cid = er.get("client_id")
-    c = await require_owned_client(update.message, ctx, uid, cid,
+    msg = update.message or update.callback_query.message
+    c = await require_owned_client(msg, ctx, uid, cid,
                                    "client_extra_req")
     if not c:
+        return
+    if not trusted and listing_parser.intake_verdict(text)[0] == "renter_request":
+        token = secrets.token_hex(4)
+        pend = ctx.user_data.setdefault("extra_req_pending", {})
+        pend[token] = text
+        ctx.user_data["extra_req_pending"] = dict(list(pend.items())[-8:])
+        log.info("extra-req looks like new client uid=%s cid=%s token=%s", uid, cid, token)
+        name = c.get("name") or "vừa lưu"
+        await msg.reply_text(
+            f"Tin này giống một khách mới. {pn.capitalize()} muốn thêm nó làm yêu cầu cho khách "
+            f"{name}, hay lưu thành khách mới ạ?",
+            reply_markup=InlineKeyboardMarkup([
+                [InlineKeyboardButton("Yêu cầu thêm cho khách này",
+                                      callback_data=f"clients:extrareq:more:{token}")],
+                [InlineKeyboardButton("Khách mới", callback_data=f"clients:extrareq:new:{token}")]]))
         return
     req = listing_parser.parse_query(text, read_budget=True)
     hls = listing_parser.parse_highlights(text)
@@ -1014,15 +1090,14 @@ async def _handle_extra_req(update, ctx, er, text):
     try:
         db.update_client(cid, broker_id=uid, **updates)
     except db.FieldError as exc:
-        await update.message.reply_text(_client_field_error_message(exc, uid))
+        await msg.reply_text(_client_field_error_message(exc, uid))
         return
     extra_keywords = list(hls) if hls else [text.strip()]
     ctx.user_data.pop("client_extra_req", None)
     c = db.get_client(cid, broker_id=uid)
 
     async def _deliver(t, kb):
-        await update.message.reply_text(t, parse_mode="HTML",
-                                        reply_markup=kb)
+        await msg.reply_text(t, parse_mode="HTML", reply_markup=kb)
 
     await _run_match_and_show(ctx, uid, cid, c, pn, 8, extra_keywords,
                               _deliver)
