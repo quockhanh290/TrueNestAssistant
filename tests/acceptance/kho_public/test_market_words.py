@@ -14,7 +14,7 @@ MEDIAN = {"vi": "trung vị", "en": "median", "ko": "중앙값", "zh": "中位",
 OLD = {"vi": ("trung bình", "khu vực"), "en": ("average", "nearby"), "ko": ("평균", "인근"),
        "zh": ("平均", "附近"), "ru": ("средн", "поблизости", "по району")}
 # what a cell is made of, in each language: district, bedrooms, type
-CELL = {"vi": ("quận", "PN", "loại"), "en": ("district", "bedroom", "type"), "ko": ("구", "침실", "유형"),
+CELL = {"vi": ("quận", "pn", "loại"), "en": ("district", "bedroom", "type"), "ko": ("구", "침실", "유형"),
         "zh": ("区", "卧室", "类型"), "ru": ("район", "спал", "тип")}
 
 
