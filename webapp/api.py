@@ -573,10 +573,11 @@ def _photo_hash_map(broker_id, urls):
     return {url: (dh, ph) for url, dh, ph in _web_photo_hashes(broker_id, urls)}
 
 
-def _update_old_from_form(broker_id, old_id, fields, entries, urls, accept):
+def _update_old_from_form(broker_id, old_id, fields, entries, urls, accept, choice=None):
     """DUPUPDATE2 L4: the form's "Cập nhật căn cũ" (duplicate_action "update"): the same
     ``update_listing_from_duplicate`` the bot's button runs, with the fields the broker chose
-    (None = every changed field). No new home is made."""
+    (None = every changed field). No new home is made. L4b: ``choice`` = the "Sẽ tự thêm"
+    ticks (``dupupdate.choice_from_request``)."""
     gone = {"error": "not_found", "error_vi": "Không thấy căn cũ này nữa ạ."}, 404
     old = db.get_listing(old_id)
     if not old or old.get("broker_id") != broker_id or old.get("status") == "deleted":
@@ -584,7 +585,8 @@ def _update_old_from_form(broker_id, old_id, fields, entries, urls, accept):
     result = dupupdate.update_listing_from_duplicate(
         broker_id, old_id, parsed=fields, photos=entries,
         photo_hashes=_photo_hash_map(broker_id, urls), source="webapp",
-        accept_fields=dupupdate.ALL_CHANGES if accept is None else set(accept))
+        accept_fields=dupupdate.ALL_CHANGES if accept is None else set(accept),
+        **(choice or {}))
     if not result.get("ok"):
         return gone
     fresh = db.get_listing(old_id)
@@ -788,7 +790,8 @@ def delete_listing_photo(broker_id, listing_id, entry_id):
 def create_listing(broker_id, data):
     """POST /api/listings through the shared Telegram submission workflow."""
     data = data or {}
-    unknown = set(data) - {"fields", "duplicate_action", "duplicate_of", "accept_fields"}
+    unknown = set(data) - {"fields", "duplicate_action", "duplicate_of", "accept_fields",
+                           "accept_fill", "add_photos"}
     if unknown:
         from db.validate import combined_field_error
         raise combined_field_error([db.FieldError(k, "unknown_field") for k in sorted(unknown)])
@@ -847,6 +850,10 @@ def create_listing(broker_id, data):
     if accept is not None and (action != "update" or not isinstance(accept, list)
                                or not all(isinstance(f, str) for f in accept)):
         raise db.FieldError("accept_fields", "not_allowed")
+    # DUPUPDATE2 L4b: the "Sẽ tự thêm" ticks, only with "update"; not sent = fill all + add photos.
+    choice = dupupdate.choice_from_request(data)
+    if choice is None or (action != "update" and ("accept_fill" in data or "add_photos" in data)):
+        raise db.FieldError("accept_fill" if "accept_fill" in data else "add_photos", "not_allowed")
     if action != "update":     # an update adds no home: no cap, no new-home rate limit
         cap_refusal = listing_rules.listing_cap_refusal(broker_id)
         if cap_refusal:
@@ -864,7 +871,7 @@ def create_listing(broker_id, data):
         entries = add_entry(entries, web_url=url)
     if action == "update":
         return _update_old_from_form(broker_id, data["duplicate_of"], fields, entries,
-                                     photo_add_urls, accept)
+                                     photo_add_urls, accept, choice)
     result = write_core.submit_listing(
         broker_id, raw_text="", photos=entries, parsed=fields,
         content_hash=utils.content_hash_for_listing(

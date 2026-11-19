@@ -514,8 +514,9 @@ class TestForwardHandling(LinhFlowTest):
         self.assertEqual(len(db.list_broker_listings(uid, limit=10)), 1)
         asked = [m for m in self.outbox[n:] if m.get("markup")]
         self.assertTrue(asked, "same text with a new photo got no question")
+        # DUPUPDATE2 L4b: the "Chọn trường…" button opens the mini app (no callback data).
         datas = [b.callback_data for row in asked[-1]["markup"].inline_keyboard
-                 for b in row]
+                 for b in row if not b.web_app]
         self.assertEqual(
             [":".join(data.split(":")[:2]) for data in datas],
             ["dup:view", "dup:save", "dup:update"])

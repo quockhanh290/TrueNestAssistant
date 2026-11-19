@@ -230,9 +230,11 @@ def test_3_bot_message_equals_web_preview(app):
     for line in review_queue.preview_lines(web):
         assert line in text, (line, text)
     labels = [b.text for b in _buttons(bot.sent[0]["markup"])]
-    assert len(labels) == 3, labels
+    # L4b (Khanh 19/11) replaced "no 'Chọn trường'": a fourth button opens the mini app screen
+    # (tests/acceptance/dupupdate2_l4b/test_l4b_bot.py).
+    assert len(labels) == 4, labels
     assert "Cập nhật tất cả" in labels[0] and "Vẫn tạo mới" in labels[1] and "Xem tin cũ" in labels[2], labels
-    assert not any("Chọn trường" in label for label in labels)
+    assert "Chọn trường" in labels[3], labels
 
 
 def test_3b_same_accept_fields_same_home_bot_and_web(app):

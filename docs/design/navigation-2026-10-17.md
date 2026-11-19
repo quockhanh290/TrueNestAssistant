@@ -626,14 +626,14 @@ Mẫu Khanh duyệt 19/11: `handoff-2026-11-17/dupupdate2-L4-mock/` (4 khung 390
 /v2/dupupdate/form                    lối của form Thêm căn (không mở trực tiếp, dữ liệu giao qua bộ nhớ)
 ```
 
-- Nội dung: thẻ căn cũ; nhóm "Khác nhau · k/n được chọn" (ô chọn từng trường, mặc định chọn hết, link Bỏ chọn hết / Chọn hết; trường bỏ chọn hiện giá trị cũ đậm + "giữ giá cũ"); nhóm "Sẽ tự thêm" (trường cũ trống, không ô chọn); dòng "+N ảnh mới · M ảnh trùng đã bỏ".
-- Nút đáy: chính "Cập nhật N trường" (N = số trường đang chọn); không có trường khác nhau thì "Thêm N ảnh" (hoặc "Điền N ô trống" khi không có ảnh); bỏ chọn hết mà còn ảnh/ô trống thì "Chỉ thêm ảnh và ô trống"; không còn gì thì nút chính tắt. Nút phụ "Vẫn tạo căn mới". Gửi `accept_fields` = các trường đang chọn.
+- Nội dung: thẻ căn cũ; nhóm "Khác nhau · k/n được chọn" (ô chọn từng trường, mặc định chọn hết, link Bỏ chọn hết / Chọn hết; trường bỏ chọn hiện giá trị cũ đậm + "giữ giá cũ"); nhóm "Sẽ tự thêm · k/n được chọn" (L4b 19/11: mỗi trường cũ trống một ô chọn, khối ảnh mới một ô chọn, mặc định chọn hết, link Bỏ chọn hết / Chọn hết; ô trống bỏ chọn ghi "để trống" và vẫn trống); dòng "+N ảnh mới · M ảnh trùng đã bỏ".
+- Nút đáy: chính "Cập nhật N trường" (N = số trường đang chọn); không có trường khác nhau thì "Thêm N ảnh" (hoặc "Điền N ô trống" khi không có ảnh); bỏ chọn hết mà còn ảnh/ô trống thì "Chỉ thêm ảnh và ô trống"; không chọn gì thì nút chính tắt (L4b: nhãn đếm theo ô đang chọn: chỉ ảnh "Thêm N ảnh", chỉ ô trống "Điền N ô trống", cả hai khi có trường khác nhau "Chỉ thêm ảnh và ô trống", một dòng ở 390px). Nút phụ "Vẫn tạo căn mới". Gửi `accept_fields` = các trường khác nhau đang chọn, `accept_fill` = các ô trống đang chọn, `add_photos` = ô ảnh.
 - Lối vào và số chạm (từ trang chính tới màn bắt đầu hành động):
 
 | Lối vào | Đường đi | Chạm |
 |---|---|---|
 | Cần xem | dòng Hôm nay, dòng mục trùng, link "Chọn trường để cập nhật ›" | 3 (mục trùng đã đếm 2 chạm ở mục 13; link là bước thêm trong màn đó) |
-| Tin bot "Tin trùng" | nút "Chọn trường…" mở startapp `du_<token>` | 0 |
+| Tin bot "Tin trùng" (câu hỏi trong chat và tin báo sau lưu) | nút "🧩 Chọn trường…" (L4b 19/11, nút cuối, mở mini app `/v2/dupupdate/<token>`; chỉ khi căn cũ là tin đã lưu) | 0 |
 | Form Thêm căn bị 409 trùng | nút "Cập nhật căn cũ" trong thẻ cảnh báo của form | 0 (tính từ form, không từ trang chính) |
 
 Hành động Cập nhật / Vẫn tạo căn mới nằm ở nút đáy của màn, không tính chạm điều hướng. Màn có đủ bốn trạng thái: đang tải (khung xương), rỗng (mở lại form không còn dữ liệu giao), lỗi mạng (nút Thử lại), hết phiên 401 (khi tải: thẻ "Phiên đã hết hạn"; khi lưu: báo nhẹ, giữ nguyên ô đã chọn). Cần xem 3 chạm vì thêm link: đường 2 chạm tới mục trùng vẫn có và nút "Cập nhật căn cũ" (cập nhật tất cả) vẫn ở màn đó.

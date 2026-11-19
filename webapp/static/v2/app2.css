@@ -1006,4 +1006,11 @@ button.du-f{cursor:pointer}
 .du-ph__n{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .du-ph__n strong{font:var(--t-card)}
 .du-ph__n span{color:var(--c-muted);font:var(--t-quiet)}
+/* L4b (19/11): "Chỉ thêm ảnh và ô trống" giữ một dòng ở 390px: màn này bớt lề trong của nút đáy */
+.view:has([data-dupupdate]) .actionbar__btn{padding:0 var(--s-2);font-size:13px}
+/* L4b (19/11): ô chọn cho khối ảnh mới; ô trống bỏ chọn ghi "để trống" */
+.du-ph__pick{display:flex;gap:12px;align-items:center;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.du-ph__pick .du-chk{margin-top:0}
+.du-ph__pick .du-ph__n{flex:1;min-width:0}
+.du-ph__pick.off strong{color:var(--c-muted)}
 .du-only{margin:12px var(--gutter) 0;padding:10px 12px;border-radius:12px;background:var(--c-accent-soft);color:var(--c-text);font:var(--t-meta)}
