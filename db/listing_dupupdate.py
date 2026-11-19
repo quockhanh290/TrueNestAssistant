@@ -355,6 +355,20 @@ def _plan_fields(parsed, current_parsed):
 ALL_CHANGES = "all"
 
 
+def choice_from_request(body):
+    """DUPUPDATE2 L4b: the broker's ticks sent by the mini app (both web doors), checked once.
+
+    Returns ``{"accept_fill": set|None, "add_photos": bool}`` or None when a value is malformed.
+    Not sent = None / True: fill every empty field and add the photos, as before."""
+    fill = body.get("accept_fill")
+    photos = body.get("add_photos", True)
+    if fill is not None and (not isinstance(fill, list) or not all(isinstance(f, str) for f in fill)):
+        return None
+    if not isinstance(photos, bool):
+        return None
+    return {"accept_fill": None if fill is None else set(fill), "add_photos": photos}
+
+
 def dup_update_preview(new_parsed, new_photos, old_id, *, photo_hashes=None):
     """DUPUPDATE2 L3: what "update the old home" would do, without doing it (bot and web).
 
@@ -382,7 +396,8 @@ def dup_update_preview(new_parsed, new_photos, old_id, *, photo_hashes=None):
 def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
                                   photos=(), photo_hashes=None, source,
                                   source_listing_id=None, paste_draft_id=None,
-                                  publish=True, accept_fields=None):
+                                  publish=True, accept_fields=None, accept_fill=None,
+                                  add_photos=True):
     """Merge non-conflicting data into an owned old home in one workflow.
 
     ``publish=False`` (CXDRAFT: merging into an older draft) keeps a draft target a
@@ -393,6 +408,10 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
     fields are always filled; a field with another value is overwritten only when chosen,
     and a field not chosen keeps its value without a conflict. ``None`` keeps the old
     behaviour (each changed field becomes a supplement conflict).
+
+    ``accept_fill`` / ``add_photos`` (DUPUPDATE2 L4b, Khanh 19/11): the "Sẽ tự thêm" ticks.
+    ``accept_fill`` None = fill every empty field (the bot's "Cập nhật tất cả"), a set = only
+    those empty fields (one not chosen stays empty); ``add_photos=False`` adds no photo.
     """
     import db
     from . import listing_rules
@@ -403,7 +422,8 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
                 "updated": [], "conflicts": [], "photos_added": 0,
                 "photos_skipped": 0, "reactivated": False}
 
-    entries, added_keys, dup, over_cap = _plan_photos(old, photos, photo_hashes)
+    entries, added_keys, dup, over_cap = _plan_photos(
+        old, photos if add_photos else (), photo_hashes)
     skipped = dup + over_cap
     if added_keys:
         db.update_listing(old_id, photos=entries)
@@ -411,7 +431,7 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
             db.add_photo_hash(old_id, key, values[0] if values else None,
                               values[1] if len(values) > 1 else None)
 
-    updated, conflicts, kept = [], [], []
+    updated, conflicts, kept, left_empty = [], [], [], []
     current = db.get_listing(old_id)
     current_parsed = dict(current.get("parsed") or {})
     fill, change = _plan_fields(parsed, current_parsed)
@@ -430,6 +450,9 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
                 continue
             value = item["new"]
         else:
+            if accept_fill is not None and field not in accept_fill:
+                left_empty.append(field)
+                continue
             value = item["value"]
         result = listing_rules.edit_listing_field(
             broker_id, old_id, field, value, source=source, publish=publish)
@@ -467,7 +490,7 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
     kind = "conflict" if conflicts else (
         "updated" if updated or added_keys or reactivated else "unchanged")
     return {"ok": True, "kind": kind, "listing_id": old_id,
-            "updated": updated, "conflicts": conflicts, "kept": kept,
+            "updated": updated, "conflicts": conflicts, "kept": kept, "left_empty": left_empty,
             "photos_added": len(added_keys), "photos_skipped": skipped,
             "photos_dup": dup,
             "reactivated": reactivated}

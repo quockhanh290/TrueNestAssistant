@@ -805,10 +805,11 @@ def preview_lines(preview):
 
 
 def dup_update(broker_id, token, old_id=None, *, source, photo_hashes=None, now=None,
-               accept_fields=dupupdate.ALL_CHANGES):
+               accept_fields=dupupdate.ALL_CHANGES, accept_fill=None, add_photos=True):
     """'Cập nhật tất cả': add the new photos, fill what the old home lacks and take the new
     value of every changed field (DUPUPDATE2 L3; ``accept_fields`` = a set picks fields,
-    None = the old per-field conflict questions)."""
+    None = the old per-field conflict questions). L4b: ``accept_fill`` (set of empty fields to
+    fill, None = all) and ``add_photos`` are the mini app's "Sẽ tự thêm" ticks."""
     hold = dupupdate.get_duplicate_hold(broker_id, token)
     if hold is None:
         return _gone_or_foreign(_DUP_TABLE, token, broker_id)
@@ -836,7 +837,8 @@ def dup_update(broker_id, token, old_id=None, *, source, photo_hashes=None, now=
             broker_id, old_id, parsed=parsed, raw_text=raw_text, photos=photos,
             photo_hashes=got["photo_hashes"], source=source,
             source_listing_id=source_listing_id, paste_draft_id=paste_draft_id,
-            publish=not into_draft, accept_fields=accept_fields)
+            publish=not into_draft, accept_fields=accept_fields, accept_fill=accept_fill,
+            add_photos=add_photos)
     except Exception:
         dupupdate.reopen_duplicate_hold(broker_id, token)
         raise

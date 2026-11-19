@@ -187,8 +187,9 @@ def test_1_screen_draws_old_card_change_group_fill_group_and_photos(h, pages):
     assert all(r[1] == "true" for r in rows(p)), "mặc định chọn hết (Khanh Q3 a)"
     fill = p.eval("[data-dupu-fill]", "els => els.map(e => e.getAttribute('data-dupu-fill'))")
     assert sorted(fill) == ["electricity_unit", "primary_phone", "water_unit"], fill
-    assert p.eval("[data-dupu-fill] [role=checkbox], [data-dupu-fill] input", "els => els.length") == 0, \
-        "nhóm Sẽ tự thêm không có ô chọn"
+    # L4b (Khanh 19/11) replaced "the Sẽ tự thêm group has no ticks": each empty field is now a tick, on by
+    # default (tests/acceptance/dupupdate2_l4b/test_l4b_page.py).
+    assert p.eval("[data-dupu-fill]", "els => els.map(e => e.getAttribute('aria-checked'))") == ["true"] * 3
     ph = p.eval("[data-dupu-photos]", "els => els.map(e => e.innerText.replace(/\\s+/g,' '))")[0]
     pv = db_preview(token, old)
     assert f"+{pv['photos_new']} ảnh mới" in ph, ph

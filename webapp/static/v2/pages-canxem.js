@@ -415,7 +415,8 @@
        /dupupdate/<token>[/<old id>]  a duplicate question the bot holds (Cần xem, the bot button; startapp du_<token>)
        /dupupdate/form                the web create form's 409 (the form hands over the candidate + its own body)
      The server decides every group and count (preview = dupupdate.dup_update_preview, the data the bot lists);
-     this only draws it and sends the chosen fields as accept_fields. */
+     this only draws it and sends the ticks: accept_fields (changed fields), accept_fill (empty fields) and
+     add_photos (the photo block), L4b 19/11; the server rule is dupupdate.update_listing_from_duplicate. */
   var LONG_TEXT = { description: 1, highlights: 1, amenities: 1, private_note: 1 };
   function dupValue(key, value) {
     if (Array.isArray(value)) return value.join(', ');
@@ -434,16 +435,18 @@
   function dupCheck(on) {
     return '<span class="du-chk' + (on ? ' on' : '') + '" aria-hidden="true">' + UI.ICON.check(14) + '</span>';
   }
-  function dupLabel(src, sel) {
-    var pv = src.preview, n = sel.length, ch = (pv.change || []).length, fill = (pv.fill || []).length, ph = pv.photos_new || 0;
+  /* L4b (Khanh 19/11): the label counts what is really ticked; nothing ticked = the main button is off. */
+  function dupLabel(src, pick) {
+    var pv = src.preview, n = pick.sel.length, ch = (pv.change || []).length, fill = pick.fill.length,
+      ph = pick.photos ? pv.photos_new || 0 : 0;
     if (n > 0) return { text: 'Cập nhật ' + n + ' trường' };
-    if (ch > 0) return fill || ph ? { text: 'Chỉ thêm ảnh và ô trống' } : { text: 'Giữ nguyên căn cũ', disabled: true };
+    if (ch > 0 && fill && ph) return { text: 'Chỉ thêm ảnh và ô trống' };
     if (ph > 0) return { text: 'Thêm ' + ph + ' ảnh' };
     if (fill > 0) return { text: 'Điền ' + fill + ' ô trống' };
-    return { text: 'Không có gì để cập nhật', disabled: true };
+    return ch > 0 ? { text: 'Giữ nguyên căn cũ', disabled: true } : { text: 'Không có gì để cập nhật', disabled: true };
   }
-  function dupView(src, sel) {
-    var pv = src.preview, change = pv.change || [], fill = pv.fill || [], old = src.old || {};
+  function dupView(src, pick) {
+    var sel = pick.sel, pv = src.preview, change = pv.change || [], fill = pv.fill || [], old = src.old || {};
     var html = '<div class="du-page" data-dupu-page><h2 class="du-title">Cập nhật căn cũ</h2>' +
       '<p class="du-hint">' + (src.mode === 'form' ? 'Căn vừa nhập trùng căn đã có.' : 'Tin mới trùng căn đã có.') + ' Bỏ chọn trường nào muốn giữ giá trị cũ.</p>' +
       '<div class="du-old" data-dupu-old><span class="du-old__ph">' + UI.ICON.image(22) + '</span><div class="du-old__t"><strong>' + esc(old.title || 'Căn đã có') + '</strong><small>' +
@@ -462,19 +465,31 @@
         }).join('') + '</div>';
     }
     var addN = fill.length, ph = pv.photos_new || 0;
+    if (addN || ph) {
+      /* L4b: one tick per empty field + one for the block of new photos (the photo block counts as one item) */
+      var total = addN + (ph ? 1 : 0), on = pick.fill.length + (ph && pick.photos ? 1 : 0);
+      html += '<div class="du-sec is-fill" data-dupu-group="fill"><span>Sẽ tự thêm · ' + on + '/' + total + ' được chọn</span>' +
+        '<a role="button" tabindex="0" data-dupu-fill-all>' + (on ? 'Bỏ chọn hết' : 'Chọn hết') + '</a></div>';
+    }
     if (addN) {
-      html += '<div class="du-sec is-fill" data-dupu-group="fill"><span>Sẽ tự thêm</span><b>' + addN + ' trường' + (ph ? ' · ' + ph + ' ảnh' : '') + '</b></div><div class="du-card">' +
+      html += '<div class="du-card">' +
         fill.map(function (f) {
-          return '<div class="du-f add" data-dupu-fill="' + esc(f.field) + '"><span class="du-chk add" aria-hidden="true">' + UI.ICON.plus(14) + '</span><span class="du-f__b"><span class="du-f__k">' + esc(String(f.label || f.field).toUpperCase()) +
-            '</span><div class="du-v"><span class="du-e">trống</span><span class="du-ar">&rarr;</span><span class="du-n">' + esc(dupValue(f.field, f.value)) + '</span></div></span></div>';
+          var on = pick.fill.indexOf(f.field) >= 0;
+          return '<button type="button" class="du-f' + (on ? '' : ' off') + '" role="checkbox" aria-checked="' + on + '" data-dupu-fill="' + esc(f.field) + '">' + dupCheck(on) +
+            '<span class="du-f__b"><span class="du-f__k">' + esc(String(f.label || f.field).toUpperCase()) +
+            '</span><div class="du-v"><span class="du-e">trống</span><span class="du-ar">&rarr;</span><span class="du-n">' + esc(dupValue(f.field, f.value)) + '</span><span class="du-keep">để trống</span></div></span></button>';
         }).join('') + '</div>';
     }
     if (ph || pv.photos_dup) {
       var thumbs = !pv.photos_dup && (src.newThumbs || []).length ? (src.newThumbs || []).slice(0, 3) : [];
+      var count = '<strong>' + (ph ? '+' + ph + ' ảnh mới' : 'Không có ảnh mới') + '</strong>' +
+        (pv.photos_dup ? '<span>' + pv.photos_dup + ' ảnh trùng đã bỏ</span>' : '');
       html += '<div class="du-ph" data-dupu-photos>' + (thumbs.length ? '<div class="du-ph__row">' + thumbs.map(function (u) {
         return '<div class="du-th"><em>Mới</em><img src="' + esc(u) + '" alt="" loading="lazy"></div>';
-      }).join('') + '</div>' : '') + '<p class="du-ph__n"><strong>' + (ph ? '+' + ph + ' ảnh mới' : 'Không có ảnh mới') + '</strong>' +
-        (pv.photos_dup ? '<span>' + pv.photos_dup + ' ảnh trùng đã bỏ</span>' : '') + '</p></div>';
+      }).join('') + '</div>' : '') + (ph
+        ? '<button type="button" class="du-ph__pick' + (pick.photos ? '' : ' off') + '" role="checkbox" aria-checked="' + !!pick.photos + '" data-dupu-photos-pick>' +
+          dupCheck(!!pick.photos) + '<span class="du-ph__n">' + count + '</span></button>'
+        : '<p class="du-ph__n">' + count + '</p>') + '</div>';
     }
     if (!change.length && addN === 0 && !ph) html += '<p class="du-only">Tin mới không có gì khác tin cũ.</p>';
     else if (!change.length) html += '<p class="du-only" data-dupu-only>Không có trường nào khác nhau, chỉ có phần mới được thêm vào căn cũ.</p>';
@@ -504,31 +519,42 @@
 
   function dupScreen(ctx, id, oldId) {
     var kind = id === 'form' ? 'form' : 'token';
-    var src = null, sel = [], busy = false, alive = true;
+    var src = null, busy = false, alive = true;
+    var pick = { sel: [], fill: [], photos: false };   // ticked changed fields, ticked empty fields, the photo block
     ctx.el.innerHTML = '<main class="cx-page" data-dupupdate data-mode="' + kind + '"><div data-dupu-body></div></main>';
     var body = ctx.el.querySelector('[data-dupu-body]');
     var offered = false;
-    function draw() { body.innerHTML = dupView(src, sel); App.refreshChrome(); }
+    function draw() { body.innerHTML = dupView(src, pick); App.refreshChrome(); }
+    function fillFields() { return (src.preview.fill || []).map(function (f) { return f.field; }); }
     function fail(e) {
       busy = false; App.refreshChrome();
       if (e && e.status === 401) { UI.toast('Phiên đã hết, mở lại app giúp em nhé.'); return; }
       if (e && (e.status === 404 || e.status === 409)) { UI.toast(errText(e)); App.back(); return; }
       UI.toast(errText(e));
     }
-    function toggle(field) {
-      var at = sel.indexOf(field);
-      if (at >= 0) sel.splice(at, 1); else sel.push(field);
+    function toggle(list, field) {
+      var at = list.indexOf(field);
+      if (at >= 0) list.splice(at, 1); else list.push(field);
       PF.haptic.select(); draw();
     }
     body.addEventListener('click', function (ev) {
-      if (!src || src.none) return;
-      var all = ev.target.closest && ev.target.closest('[data-dupu-all]');
-      if (all) {
-        sel = sel.length ? [] : (src.preview.change || []).map(function (c) { return c.field; });
+      if (!src || src.none || !ev.target.closest) return;
+      var t = ev.target;
+      if (t.closest('[data-dupu-all]')) {
+        pick.sel = pick.sel.length ? [] : (src.preview.change || []).map(function (c) { return c.field; });
         PF.haptic.select(); draw(); return;
       }
-      var row = ev.target.closest && ev.target.closest('[data-dupu-field]');
-      if (row) toggle(row.getAttribute('data-dupu-field'));
+      if (t.closest('[data-dupu-fill-all]')) {
+        var any = pick.fill.length || pick.photos;
+        pick.fill = any ? [] : fillFields();
+        pick.photos = !any && (src.preview.photos_new || 0) > 0;
+        PF.haptic.select(); draw(); return;
+      }
+      if (t.closest('[data-dupu-photos-pick]')) { pick.photos = !pick.photos; PF.haptic.select(); draw(); return; }
+      var fillRow = t.closest('[data-dupu-fill]');
+      if (fillRow) { toggle(pick.fill, fillRow.getAttribute('data-dupu-fill')); return; }
+      var row = t.closest('[data-dupu-field]');
+      if (row) toggle(pick.sel, row.getAttribute('data-dupu-field'));
     });
     function opened(res) {
       busy = false;
@@ -539,10 +565,10 @@
     function save() {
       if (busy || !src || src.none) return;
       busy = true; App.refreshChrome();
-      var chosen = sel.slice();
+      var choice = { accept_fields: pick.sel.slice(), accept_fill: pick.fill.slice(), add_photos: !!pick.photos };
       var go = src.mode === 'form'
-        ? API.createListing(Object.assign({}, src.body, { duplicate_action: 'update', duplicate_of: src.old.id, accept_fields: chosen }))
-        : API.canxemAct('dup', src.token, 'update', { old_id: src.old.id, accept_fields: chosen });
+        ? API.createListing(Object.assign({}, src.body, { duplicate_action: 'update', duplicate_of: src.old.id }, choice))
+        : API.canxemAct('dup', src.token, 'update', Object.assign({ old_id: src.old.id }, choice));
       go.then(function (res) { if (!alive) return; PF.haptic.success && PF.haptic.success(); UI.toast('Đã cập nhật căn cũ ạ.'); opened(res); }, fail);
     }
     function makeNew() {
@@ -560,8 +586,13 @@
       src = s;
       if (!s) return '';
       if (s.none) { App.replace('/canxem/dup/' + encodeURIComponent(id)); return ''; }
-      if (!offered) { offered = true; sel = (s.preview.change || []).map(function (c) { return c.field; }); }
-      return dupView(s, sel);
+      if (!offered) {
+        offered = true;   // every tick on by default (Khanh Q3 a, L4b)
+        pick.sel = (s.preview.change || []).map(function (c) { return c.field; });
+        pick.fill = (s.preview.fill || []).map(function (f) { return f.field; });
+        pick.photos = (s.preview.photos_new || 0) > 0;
+      }
+      return dupView(s, pick);
     }, {
       what: 'tin trùng',
       empty: UI.emptyState('refresh', 'Không còn gì để so sánh', UI.addressText('Mở lại form rồi bấm Lưu lần nữa để __ADDRESS__ xem căn trùng nhé.')),
@@ -570,7 +601,7 @@
     return {
       buttons: function () {
         if (!src || src.none) return {};
-        var lab = dupLabel(src, sel);
+        var lab = dupLabel(src, pick);
         return {
           main: { text: lab.text, loading: busy, disabled: !!lab.disabled, onClick: save },
           secondary: { text: 'Vẫn tạo căn mới', loading: busy, onClick: makeNew }

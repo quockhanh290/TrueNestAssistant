@@ -82,11 +82,15 @@ def act_api(broker_id, kind, raw_id, action, body):
             accept = set(accept)
         else:
             return {"ok": False, "error": "bad_target", "error_vi": ""}, 400
+        # DUPUPDATE2 L4b: the "Sẽ tự thêm" ticks; not sent = fill all + add the photos.
+        choice = review_queue.dupupdate.choice_from_request(body)
+        if choice is None:
+            return {"ok": False, "error": "bad_target", "error_vi": ""}, 400
         if kind == "draft":
             result = review_queue.draft_update(broker_id, raw_id, old_id, source=source)
         else:
             result = review_queue.dup_update(broker_id, raw_id, old_id, source=source,
-                                             accept_fields=accept)
+                                             accept_fields=accept, **choice)
     else:  # delete
         result = review_queue.delete_draft(broker_id, raw_id, source=source)
     if not result.get("ok"):
