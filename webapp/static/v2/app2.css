@@ -984,11 +984,11 @@ button.du-f{cursor:pointer}
 .du-chk.on{background:var(--c-primary);border-color:var(--c-primary);color:var(--c-on-primary)}
 .du-chk.add{border:0;background:var(--c-good-soft);color:var(--c-good);border-radius:var(--r-pill)}
 .du-v{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:1px}
-.du-v .du-o{color:var(--c-muted);text-decoration:line-through;font:600 15px/22px var(--f-num);font-variant-numeric:tabular-nums}
+.du-v .du-o{color:var(--c-muted);text-decoration:line-through;font:700 15px/22px var(--f-num);font-variant-numeric:tabular-nums}
 .du-v .du-n{font:700 17px/22px var(--f-num);font-variant-numeric:tabular-nums}
 .du-v .du-ar{color:var(--c-chevron)}
 .du-v .du-e{color:var(--c-muted);font:400 15px/22px var(--f-body)}
-.du-f.off .du-n{color:var(--c-muted);font-weight:400}
+.du-f.off .du-n{color:var(--c-muted)}
 .du-f.off .du-o{text-decoration:none;color:var(--c-text);font-weight:700}
 .du-keep{display:none;color:var(--c-muted);font:var(--t-badge)}
 .du-f.off .du-keep{display:inline}
