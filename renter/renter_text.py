@@ -2626,3 +2626,12 @@ _add_texts({
     "zh": {"error_generic": "抱歉，出了点问题。请再试一次。"},
     "ko": {"error_generic": "죄송합니다. 문제가 발생했습니다. 다시 시도해 주세요."},
 })
+
+# PRODFIX 19/11 viec 4 (RB-09): the renter shared their own contact; the number is saved, the bot says so once.
+_add_texts({
+    "en": {"contact_saved": "Thanks, your number is saved."},
+    "vi": {"contact_saved": "Cảm ơn [[you]], số điện thoại đã được lưu."},
+    "ru": {"contact_saved": "Спасибо, ваш номер сохранён."},
+    "zh": {"contact_saved": "谢谢，您的号码已保存。"},
+    "ko": {"contact_saved": "감사합니다. 전화번호가 저장되었습니다."},
+})

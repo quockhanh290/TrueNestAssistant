@@ -739,7 +739,7 @@ async def on_media(update, context):
 
 
 async def on_contact(update, context):
-    """Store a renter's own Telegram-shared number without a chat reply."""
+    """Store a renter's own Telegram-shared number; PRODFIX 19/11 viec 4 (RB-09): one short confirmation."""
     message = update.effective_message
     contact = getattr(message, "contact", None)
     user = update.effective_user
@@ -749,6 +749,8 @@ async def on_contact(update, context):
     if not cleaned:
         return
     renter.save_contact_share(user.id, cleaned)
+    if _private(update):
+        await _reply(update, text.get("contact_saved", _lang(update)))
 
 
 def _end_note_wait(context, action=None, rest="", uid=None):

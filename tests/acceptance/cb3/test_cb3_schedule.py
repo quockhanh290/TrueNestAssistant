@@ -394,7 +394,8 @@ def test_a_contact_of_your_own_is_stored_silently(rw):
     run(contact_handler().callback(upd, types.SimpleNamespace(user_data={}, bot=None)))
     rows = rw.q("SELECT * FROM renter_contact_share WHERE renter_telegram_id=?", RENTER_TG)
     assert len(rows) == 1 and rows[0]["created_at"] == rw.clock.t and "905111999" in rows[0]["phone"]
-    assert sent == [], "no answer in the chat"
+    # PRODFIX 19/11 viec 4 (Khanh 19/11, RB-09): was "no answer in the chat"; now one short confirmation.
+    assert len(sent) == 1, sent
 
 
 def test_a_contact_of_someone_else_is_refused(rw):
