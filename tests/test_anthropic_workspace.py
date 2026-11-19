@@ -1,7 +1,26 @@
 import json
 
+import pytest
+
 from ai import listing_ai
 from ai import translate
+
+
+@pytest.fixture(autouse=True)
+def _own_budget_ledger(monkeypatch, tmp_path):
+    """TESTCLEAN: translate/listing_ai write a row to the SEC3a ai_budget ledger (aad5d28e) before every request and
+    send nothing when the ledger blocks it.  The ledger lived in the per-session test DB, so a run that had already
+    spent 5 USD there (or left an AI caller set) blocked these header tests: green alone, red in the full run
+    (reproduced by seeding 3000 ai_calls rows first).  Each test gets an empty ledger and no caller."""
+    from ai import ai_budget
+    from core import config
+    from db import core
+    path = str(tmp_path / "ws_budget.db")
+    monkeypatch.setattr(config, "DB_PATH", path)
+    core.init_db(path)
+    token = ai_budget._ACTOR.set(None)
+    yield
+    ai_budget._ACTOR.reset(token)
 
 
 class _Response:

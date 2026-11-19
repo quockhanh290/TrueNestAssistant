@@ -1,4 +1,17 @@
+import pytest
+
 from ai import listing_ai
+
+
+@pytest.fixture(autouse=True)
+def _learned_street_tables_all_loaded(monkeypatch):
+    """TESTCLEAN: listing_ai keeps three lazy module tables (districts, wards, counts) loaded together by
+    _load_learned_streets().  Tests here that set only _LEARNED_STREET_DISTRICTS made the loader return early and
+    left the other two None, so they were red alone (AttributeError at listing_ai.py:291) and green only after a
+    test that had loaded them.  Start every test from a fresh full load; a test's own monkeypatch still wins."""
+    for name in ("_LEARNED_STREET_DISTRICTS", "_LEARNED_STREET_WARDS", "_STREET_DISTRICT_COUNTS"):
+        monkeypatch.setattr(listing_ai, name, None)
+    listing_ai._load_learned_streets()
 
 
 def test_ai_fields_are_limited_to_round_two_fields(monkeypatch):
