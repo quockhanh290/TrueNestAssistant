@@ -271,6 +271,13 @@ class Env:
         mp.setattr(vntime, "now", lambda: self.clock.now)
         self.out, self.answers = [], []
         mp.delenv("ANTHROPIC_API_KEY", raising=False)
+        # TESTCLEAN: feat_renter._JUNK_SEEN is a module-level dict (renter id -> junk times, 6 h window) added by
+        # RENTERFIX1 K5 (75255b55). With the frozen test clock it leaked across tests and the 2nd junk text of the
+        # same renter got the fixed off-topic sentence with no draft saved. Every Env starts with an empty one.
+        try:
+            mp.setattr(importlib.import_module("renter.feat_renter"), "_JUNK_SEEN", {})
+        except ImportError:
+            pass
 
         def _no_network(*_a, **_k):
             raise AssertionError("a test reached the real network")

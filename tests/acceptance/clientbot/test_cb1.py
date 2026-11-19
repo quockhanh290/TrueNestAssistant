@@ -344,6 +344,9 @@ def test_language_button_then_scripts_decide_and_undetectable_text_keeps_it(env)
     assert lang_ok(out[-1]["text"], "en") and env.draft(U1)["language"] == "en"
     out = env.say(U1, "Hello", "vi")                       # Latin text: keep the chosen language, not the code
     assert lang_ok(out[0]["text"], "en") and env.draft(U1)["language"] == "en"
+    # TESTCLEAN: RENTERFIX1 K5 (75255b55, 17/11): the 2nd unreadable text in 6 h gets the fixed off-topic sentence and
+    # saves nothing; "Hello" above counted as the 1st, so the junk memory is reset to test the script rule itself.
+    prod("renter.feat_renter")._JUNK_SEEN.clear()
     out = env.say(U1, "안녕하세요", "vi")
     assert lang_ok(out[0]["text"], "ko") and env.draft(U1)["language"] == "ko"
     out = env.say(U1, "15", "vi")
