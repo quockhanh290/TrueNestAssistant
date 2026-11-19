@@ -44,7 +44,7 @@ TYPE_DETAIL_SCHEMAS = {
         "view":               ("string", False, 3, "View"),
     },
     "house": {
-        "street":       ("string", False, 10, "Tên đường"),
+        "street":       ("string", False, 10, "Số nhà + tên đường"),
         "alley_info":   ("string", False, 9, "Hẻm/mặt tiền + độ rộng"),
         "house_floors": ("number", False, 6, "Số tầng của nhà"),
     },
@@ -150,7 +150,7 @@ def normalize_parsed(parsed):
     return out
 
 
-def _passes_value_check(field, value):
+def _passes_value_check(field, value, extra=None):
     """Use the same value gate as DB writes when awarding quality points."""
     if value is None or value == "":
         return False
@@ -165,9 +165,12 @@ def _passes_value_check(field, value):
         return False
     if field == "street":
         # The house block explicitly requires both a house number and street.
+        # XT5: since XT2 the number is stored apart (parsed["house_number"]) and ``street`` is the
+        # bare name, so a digit in either place counts; listings saved before XT2 keep it in street.
         import re
         text = str(checked).strip()
-        return bool(re.search(r"\d", text) and re.search(r"[^\W\d_]", text))
+        number = str((extra or {}).get("house_number") or "")
+        return bool(re.search(r"[^\W\d_]", text) and re.search(r"\d", text + " " + number))
     return True
 
 
@@ -198,7 +201,7 @@ def _field_score(p, field, ftype, weight, photo_count):
         ok = (_passes_value_check("district", p.get("district")) or
               _passes_value_check("ward", p.get("ward")))
         return (weight if ok else 0), ok
-    ok = _passes_value_check(field, p.get(field))
+    ok = _passes_value_check(field, p.get(field), p)
     return (weight if ok else 0), ok
 
 
