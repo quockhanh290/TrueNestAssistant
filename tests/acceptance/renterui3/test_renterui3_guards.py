@@ -95,7 +95,11 @@ def test_renter_text_only_gains_lines_since_renterui2():
     # MOCKB 15/11: new keys were added inside existing physical lines (the kinds list and the per-language dict lines of
     # SCHEDULE: "schedule_hours_picked"), so those lines "changed". Meaning kept (no text lost): a changed line is fine
     # when every word of the old line is still, in order, in some line of the current file (pure insertion).
-    now = (ROOT / "renter" / "renter_text.py").read_text(encoding="utf-8").splitlines()
+    # 17/11 f8601e8f (Khanh): display spelling Huỷ->Hủy, Xoá->Xóa. Same words, so normalise both sides before comparing.
+    def spell(line):
+        return line.replace("Huỷ", "Hủy").replace("huỷ", "hủy").replace("Xoá", "Xóa").replace("xoá", "xóa")
+
+    now = [spell(line) for line in (ROOT / "renter" / "renter_text.py").read_text(encoding="utf-8").splitlines()]
 
     def inserted_only(old):
         words = old.split()
@@ -104,7 +108,7 @@ def test_renter_text_only_gains_lines_since_renterui2():
             if all(w in it for w in words):
                 return True
         return False
-    removed = [line for line in removed if not inserted_only(line)]
+    removed = [line for line in removed if not inserted_only(spell(line))]
     assert removed == [], ("renter_text.py: lines removed or changed", removed[:5])
 
 
