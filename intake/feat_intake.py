@@ -267,16 +267,14 @@ def _confirm_summary(*args, **kwargs):
     return text, keyboard
 
 
-def _remember_summary_card(broker_id, chat_id, listing_id, message, exclusive=False):
+def _remember_summary_card(broker_id, chat_id, listing_id, message):
     """Persist the Telegram message that displays one intake summary.
 
-    ``exclusive`` (ER-04a): the highlights buttons re-render the card in place, so the
-    card they leave behind is the listing's one live card in this chat; repeating the tap
-    must not stack a second row for the same listing.
+    Upsert by (broker, chat, message): a repeated tap on the same card stays one row, and
+    older cards of the same home keep routing replies to it (19/11).
     """
     message_id = getattr(message, "message_id", None)
-    db.remember_summary_card_link(
-        broker_id, chat_id, message_id, listing_id, exclusive=exclusive)
+    db.remember_summary_card_link(broker_id, chat_id, message_id, listing_id)
     return message
 
 
@@ -2846,8 +2844,7 @@ async def hl_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     pn = get_pronoun(q.from_user.id)
     t, kb = _confirm_summary(l, pn, phone_note, fwd_source, hl_stage=False)
     await q.edit_message_text(t, reply_markup=kb)
-    _remember_summary_card(q.from_user.id, q.message.chat_id, lid, q.message,
-                           exclusive=True)
+    _remember_summary_card(q.from_user.id, q.message.chat_id, lid, q.message)
 
 
 async def hl_add_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -2877,8 +2874,7 @@ async def hl_add_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         l, pn, confirming.get("phone_note", ""),
         confirming.get("forward_source", ""), hl_stage=True)
     await q.edit_message_text(t, reply_markup=kb)
-    _remember_summary_card(q.from_user.id, q.message.chat_id, lid, q.message,
-                           exclusive=True)
+    _remember_summary_card(q.from_user.id, q.message.chat_id, lid, q.message)
 
 
 async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,

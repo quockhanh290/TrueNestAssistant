@@ -95,13 +95,28 @@ def test_owner_double_tap_on_one_card_adds_no_second_link(h, prefix):
     assert after_first == 1 and len(_links(h, OWNER, lid)) == 1
 
 
-@pytest.mark.parametrize("prefix", ("cfm:hl_done:", "cfm:add_hl:"))
-def test_owner_repeat_tap_arriving_as_a_new_message_still_leaves_one_link(h, prefix):
-    """The sweep taps with a fresh message id each time: still one row per listing and chat."""
+def test_reply_to_an_older_card_of_the_same_listing_still_finds_the_listing(h):
+    """Sweep 19/11: every card the bot showed for one home stays a reply target, so a reply to the
+    older card edits the right home (ER-04a's exclusive delete made it lose the route)."""
     lid = h.listing(OWNER, status="draft")
-    h.tap(OWNER, prefix + lid)
-    h.tap(OWNER, prefix + lid)
-    assert len(_links(h, OWNER, lid)) == 1
+    h.tap(OWNER, f"cfm:add_hl:{lid}")
+    h.tap(OWNER, f"cfm:hl_done:{lid}")
+    ids = [r["message_id"] for r in _links(h, OWNER, lid)]
+    assert len(ids) == 2, ids
+    chat = h.rows("SELECT chat_id FROM summary_card_listing_links WHERE broker_id=? AND listing_id=?",
+                  (OWNER, lid))[0]["chat_id"]
+    for mid in ids:
+        link = db.get_summary_card_link(OWNER, chat, mid)
+        assert link and link["listing_id"] == lid, mid
+
+
+def test_double_tap_on_one_card_still_one_row_when_other_cards_exist(h):
+    lid = h.listing(OWNER, status="draft")
+    h.tap(OWNER, f"cfm:add_hl:{lid}")
+    card = FakeMessage(h, FakeChat(OWNER), FakeUser(OWNER))
+    _tap_same_card(h, OWNER, f"cfm:hl_done:{lid}", card)
+    _tap_same_card(h, OWNER, f"cfm:hl_done:{lid}", card)
+    assert len(_links(h, OWNER, lid)) == 2
 
 
 def test_enrich_page_with_lost_state_says_the_button_expired(h):
