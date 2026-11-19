@@ -61,6 +61,7 @@ out.updOld = D.updated(Date.now() / 1000 - 5 * 86400, 'en', new Date()).today;
 
 // 6. contact button: no bot name -> no link; a bad name -> no link
 out.bot = [D.botUrl({ renter_bot: '' }), D.botUrl(null), D.botUrl({ renter_bot: 'a b"><x' }), D.botUrl({ renter_bot: 'truenest_sale_bot' })];
+out.botDeep = [D.botUrl({ renter_bot: 'truenest_sale_bot' }, { start_code: 'k_0123456789ab' }), D.botUrl({ renter_bot: 'truenest_sale_bot' }, { start_code: 'k_0123&x=1' }), D.botUrl({ renter_bot: 'truenest_sale_bot' }, {})];
 
 // 7. router
 const r = D.parseLocation({ pathname: '/kho', search: '?view=list&district=S%C6%A1n%20Tr%C3%A0&beds=1,2,x&price=8-15&sort=desc&lang=ru' });

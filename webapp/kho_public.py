@@ -139,6 +139,7 @@ def get_entry(entry_id, query, client_ip, path=None):
             out["market"] = market.get_market_insight(_market_parsed(e), exclude_id=e["id"], path=path or DB_PATH,
                                                       lang=_lang(query.get("lang")))
             out["market"]["min_n"] = market.MIN_COMPARABLES
+            out["start_code"] = public_stock.start_code(e["id"])
             return out, 200
     return {"error": "not_found"}, 404
 

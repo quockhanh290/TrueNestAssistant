@@ -96,3 +96,27 @@ def public_stock(path=None, lang="vi"):
 
 def public_stock_json(path=None, lang="vi"):
     return json.dumps(public_stock(path, lang), ensure_ascii=False)
+
+
+# KHO K3b: the short public code of a home for the client bot's /start (Telegram allows [A-Za-z0-9_-] only, 64 chars).
+# It is the same id the public /kho/<id> page already carries ("tg:" + 12 hex), re-spelled as k_<12 hex>; the bot
+# turns it back with entry_from_start_code() and still checks the home is live and public before using it.
+START_PREFIX = "k_"
+_START_RE = re.compile(r"^k_([0-9a-f]{12})$")
+
+
+def start_code(entry_id):
+    match = re.fullmatch(r"tg:([0-9a-f]{12})", str(entry_id or ""))
+    return START_PREFIX + match.group(1) if match else None
+
+
+def entry_from_start_code(code, path=None, lang="vi"):
+    """The live public entry behind a /start code, or None for a malformed, unknown, gone or non-public code."""
+    match = _START_RE.match(str(code or "").strip())
+    if not match:
+        return None
+    wanted = "tg:" + match.group(1)
+    for entry in public_stock(path, lang):
+        if entry["id"] == wanted:
+            return entry
+    return None

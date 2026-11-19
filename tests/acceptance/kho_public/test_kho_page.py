@@ -119,6 +119,7 @@ def test_data_layer_and_i18n_in_node():
     assert o["date"] == ["01/12/2026", "Dec 1, 2026", "-", "soon"]
     assert o["updToday"] is True and o["updOld"] is False
     assert o["bot"] == [None, None, None, "https://t.me/truenest_sale_bot"]
+    assert o["botDeep"] == ["https://t.me/truenest_sale_bot?start=k_0123456789ab", "https://t.me/truenest_sale_bot", "https://t.me/truenest_sale_bot"]
     assert o["route"] == {"view": "list", "district": "Sơn Trà", "beds": ["1", "2"], "price": "8-15", "sort": "desc", "lang": "ru"}
     assert o["detailRoute"] == "abc/1" and o["badPrice"] == "any"
     assert o["url"][0] == "/kho" and o["url"][1] == "/kho/a%20b" and "view=list" in o["url"][2]
@@ -194,3 +195,17 @@ def test_detail_carries_the_minimum_and_the_level(web, db):
 def test_bot_name_comes_from_the_environment(web, db, monkeypatch):
     monkeypatch.setenv("RENTER_BOT_USERNAME", "@truenest_sale_stagingbot")
     assert web.get("/api/kho/market")[1]["renter_bot"] == "truenest_sale_stagingbot"
+
+
+def test_detail_has_a_start_code_the_bot_can_turn_back(web, db):
+    from db import public_stock
+    add(db, "tg:0123456789ab", A, hashes=[HASH[0]], price_vnd=9_000_000, district="Hải Châu", bedrooms=2)
+    status, data, _ = web.get("/api/kho/tg%3A0123456789ab")
+    assert status == 200 and data["start_code"] == "k_0123456789ab"
+    assert public_stock.entry_from_start_code("k_0123456789ab", db)["id"] == "tg:0123456789ab"
+    assert public_stock.entry_from_start_code(" k_0123456789ab ", db) is not None
+    assert public_stock.start_code("tg:0123456789ab") == "k_0123456789ab"
+    for bad in ("m0", "tg:xyz", "", None, "tg:0123456789ABCDEF"):
+        assert public_stock.start_code(bad) is None
+    for bad in ("k_", "k_xyz", "k_0123456789AB", "photos_1", "k_0123456789abc", None, "k_000000000000"):
+        assert public_stock.entry_from_start_code(bad, db) is None
