@@ -858,6 +858,13 @@ async def kept_paste_callback(update, ctx):
         hold_id, _, offset = payload.rpartition(":")
         entry = _CHOICE_PAGES.get(hold_id)
         if not entry:
+            # PRODFIX K4: after a restart the page lives only in the DB, next
+            # to the still-held photos; rebuild it from there.
+            try:
+                entry = paste_drafts.hold_choice(uid, hold_id)
+            except Exception:
+                log.warning("photo choice page not readable", exc_info=True)
+        if not entry:
             await q.edit_message_text(
                 "Danh sách này đã cũ rồi ạ, gửi lại ảnh giúp em nhé.")
             return
@@ -1688,6 +1695,10 @@ def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick",
         _CHOICE_PAGES[str(hold_id)] = entry
         while len(_CHOICE_PAGES) > _CHOICE_PAGES_MAX:
             _CHOICE_PAGES.pop(next(iter(_CHOICE_PAGES)))
+        try:  # PRODFIX K4: survive a restart while the photos are held
+            paste_drafts.save_hold_choice(hold_id, entry)
+        except Exception:
+            log.warning("photo choice page not saved", exc_info=True)
         body.append(PHOTO_CHOICE_MORE_HINT)
     return buttons, "\n".join(body)
 

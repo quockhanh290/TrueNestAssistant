@@ -127,7 +127,10 @@ def _migrate_photo_holds(conn):
     cols = {row["name"] for row in conn.execute(
         "PRAGMA table_info(paste_photo_holds)")}
     for name, ddl in (("suggested_listing_id", "TEXT"), ("chat_id", "INTEGER"),
-                      ("caption", "TEXT"), ("told_at", "REAL")):
+                      ("caption", "TEXT"), ("told_at", "REAL"),
+                      # PRODFIX K4 19/11: the paged "which post?" buttons, so
+                      # "▸" still works after a restart while the photos are held.
+                      ("choice_json", "TEXT")):
         if name not in cols:
             conn.execute(
                 f"ALTER TABLE paste_photo_holds ADD COLUMN {name} {ddl}")
@@ -406,6 +409,31 @@ def hold_photos_for_choice(broker_id, photo_file_ids, now=None):
              now, now + PASTE_DRAFT_TTL))
         conn.commit()
     return hold_id
+
+
+def save_hold_choice(hold_id, choice):
+    """PRODFIX K4: keep the paged photo-choice buttons beside the held photos."""
+    with closing(connect()) as conn:
+        conn.execute(
+            "UPDATE paste_photo_holds SET choice_json = ? WHERE id = ?",
+            (json.dumps(choice, ensure_ascii=False), str(hold_id)))
+        conn.commit()
+
+
+def hold_choice(broker_id, hold_id, now=None):
+    """The saved photo-choice buttons of a live hold owned by ``broker_id``."""
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        row = conn.execute(
+            "SELECT choice_json FROM paste_photo_holds "
+            "WHERE id = ? AND broker_id = ? AND expires_at > ?",
+            (hold_id, broker_id, now)).fetchone()
+    if not row or not row["choice_json"]:
+        return None
+    try:
+        return json.loads(row["choice_json"])
+    except (TypeError, ValueError):
+        return None
 
 
 def take_held_photos(broker_id, hold_id, now=None):
