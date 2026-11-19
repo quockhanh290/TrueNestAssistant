@@ -44,7 +44,7 @@ TYPE_DETAIL_SCHEMAS = {
         "view":               ("string", False, 3, "View"),
     },
     "house": {
-        "street":       ("string", False, 10, "Tên đường"),
+        "street":       ("string", False, 10, "Số nhà + tên đường"),
         "alley_info":   ("string", False, 9, "Hẻm/mặt tiền + độ rộng"),
         "house_floors": ("number", False, 6, "Số tầng của nhà"),
     },
