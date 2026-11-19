@@ -91,10 +91,29 @@ def _cancel_future_visits(request_id, now, path):
         return
     from listings import write_core
     from . import send_queue
+    with closing(connect(path)) as conn:
+        request = conn.execute("SELECT name,status FROM renter_requests WHERE id=?", (request_id,)).fetchone()
     for visit in visits:
         write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin="renter")
+    if request and request["status"] == "closed":
+        return tell_closed_visits(request_id, request["name"], visits, now, path=path)
+    for visit in visits:
         send_queue.enqueue("renter_viewing_cancelled", request_id, visit["broker_id"],
                            {"request_id": request_id, "slot_at": visit["slot_at"]}, now=now, path=path)
+
+
+def tell_closed_visits(request_id, name, visits, now, path=None):
+    """PRODFIX 19/11 viec 8 (K7): the renter closed the request (or deleted the profile) and future visits were
+    cancelled: one broker-bot message per broker, "the renter closed the request", with every cancelled time."""
+    from . import send_queue
+    by_broker = {}
+    for visit in visits:
+        by_broker.setdefault(visit["broker_id"], []).append(float(visit["slot_at"]))
+    for broker_id, slots in by_broker.items():
+        slots.sort()
+        send_queue.enqueue("renter_viewing_cancelled", request_id, broker_id,
+                           {"request_id": request_id, "slot_at": slots[0], "slots": slots, "closed": True,
+                            "name": short_name(name)}, now=now, path=path)
 
 
 def settle(now=None, path=None):

@@ -1132,6 +1132,8 @@ BROKER_VIEWING_TEXT = {
     "debrief_no_answer": "khách chưa trả lời",
     "debrief_guest": "thuê",
     "closed": "Khách {name} đã đóng nhu cầu.",
+    # PRODFIX 19/11 viec 8 (K7): the close cancelled this broker's future visit(s); one message per broker.
+    "closed_cancelled": "Khách {name} đã đóng nhu cầu. Lịch xem lúc {at} đã hủy.",
     "expired": "Nhu cầu của khách {name} đã hết hạn.",
 }
 

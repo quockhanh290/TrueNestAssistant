@@ -41,6 +41,14 @@ async def send_tick(ctx):
             await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_viewing_text(
                 kind, chat_id, name=payload.get("name") or "—"))
             return
+        if payload.get("_kind") == "renter_viewing_cancelled" and payload.get("closed"):
+            # PRODFIX 19/11 viec 8 (K7): one message per broker when the renter closed the request
+            vn = dt.timezone(dt.timedelta(hours=7))
+            at = ", ".join(dt.datetime.fromtimestamp(float(s), vn).strftime("%H:%M %d/%m")
+                           for s in (payload.get("slots") or [payload.get("slot_at") or 0]))
+            await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_viewing_text(
+                "closed_cancelled", chat_id, name=payload.get("name") or "—", at=at))
+            return
         if payload.get("_kind") == "renter_viewing_cancelled":
             at = dt.datetime.fromtimestamp(float(payload.get("slot_at") or 0),
                                            dt.timezone(dt.timedelta(hours=7))).strftime("%H:%M %d/%m")
