@@ -2548,7 +2548,8 @@ for _lang, _translations in _RWFIX_TRANSLATIONS.items():
 # English is the source copy; Vietnamese follows the [[You]] rule; ru/zh/ko fall back to the English copy until translated.
 SLOTS_EXAMPLE.update({"home": "1 BR · Hải Châu · 12M"})
 _KHO_START_KINDS = ("khostart_intro", "khostart_has_request", "khostart_btn_attach", "khostart_btn_new",
-                    "khostart_attached", "khostart_gone")
+                    "khostart_attached", "khostart_gone", "khostart_confirm_new", "khostart_btn_close_new",
+                    "khostart_btn_attach_old")
 KINDS = KINDS + _KHO_START_KINDS
 _KHO_START_TRANSLATIONS = {
     "en": {"khostart_intro": "You are looking at: {home}. We filled in a request from this home. Check it and tap Post, or edit it.",
@@ -2556,17 +2557,52 @@ _KHO_START_TRANSLATIONS = {
            "khostart_btn_attach": "Add this home to my open request",
            "khostart_btn_new": "Create a new request",
            "khostart_attached": "Done. {home} is now in the homes for your request.",
-           "khostart_gone": "This home is no longer available. You can describe what you are looking for instead."},
+           "khostart_gone": "This home is no longer available. You can describe what you are looking for instead.",
+           "khostart_confirm_new": "You have 1 open request. You can have only one at a time. What should we do?",
+           "khostart_btn_close_new": "Close the old request and create a new one",
+           "khostart_btn_attach_old": "Add this home to the old request"},
     "vi": {"khostart_intro": "[[You]] đang xem: {home}. Chúng tôi đã điền sẵn nhu cầu từ căn này. [[You]] kiểm tra rồi bấm Đăng, hoặc sửa lại.",
            "khostart_has_request": "[[You]] đang xem: {home}. [[You]] đang có một nhu cầu mở. Làm gì với căn này?",
            "khostart_btn_attach": "Gắn căn này vào yêu cầu hiện có",
            "khostart_btn_new": "Tạo yêu cầu mới",
            "khostart_attached": "Xong. {home} đã nằm trong các căn của nhu cầu [[you]].",
-           "khostart_gone": "Căn này không còn nữa. [[You]] có thể mô tả căn đang tìm."},
+           "khostart_gone": "Căn này không còn nữa. [[You]] có thể mô tả căn đang tìm.",
+           "khostart_confirm_new": "[[You]] đang có 1 yêu cầu mở. Mỗi lần chỉ có một yêu cầu. Làm gì tiếp?",
+           "khostart_btn_close_new": "Đóng yêu cầu cũ và tạo mới",
+           "khostart_btn_attach_old": "Gắn căn vào yêu cầu cũ"},
 }
 for _lang, _translations in _KHO_START_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI}[_lang].update(_translations)
-for _lang_dict in (_RU, _ZH, _KO):
-    _lang_dict.update(_KHO_START_TRANSLATIONS["en"])
+# K4 (Khanh/coordinator 19/11): every KHO_START line is written in ru, zh and ko (no fallback to English).
+_RU.update({
+    "khostart_intro": "Вы смотрите: {home}. Мы заполнили запрос по этой квартире. Проверьте его и нажмите «Опубликовать» или измените.",
+    "khostart_has_request": "Вы смотрите: {home}. У вас уже есть открытый запрос. Что сделать с этой квартирой?",
+    "khostart_btn_attach": "Добавить эту квартиру в мой запрос",
+    "khostart_btn_new": "Создать новый запрос",
+    "khostart_attached": "Готово. {home} теперь в квартирах вашего запроса.",
+    "khostart_gone": "Эта квартира больше недоступна. Вы можете описать, что ищете.",
+    "khostart_confirm_new": "У вас 1 открытый запрос. Одновременно может быть только один. Что сделать?",
+    "khostart_btn_close_new": "Закрыть старый запрос и создать новый",
+    "khostart_btn_attach_old": "Добавить квартиру в старый запрос"})
+_ZH.update({
+    "khostart_intro": "您正在查看：{home}。我们已根据这套房源填好需求。请检查后点击发布，或自行修改。",
+    "khostart_has_request": "您正在查看：{home}。您已有一个进行中的需求。要如何处理这套房源？",
+    "khostart_btn_attach": "把这套房源加入我现有的需求",
+    "khostart_btn_new": "创建新需求",
+    "khostart_attached": "完成。{home} 已加入您需求的房源中。",
+    "khostart_gone": "这套房源已不可用。您可以描述想找的房子。",
+    "khostart_confirm_new": "您有 1 个进行中的需求，同一时间只能有一个。要如何处理？",
+    "khostart_btn_close_new": "关闭旧需求并创建新需求",
+    "khostart_btn_attach_old": "把房源加入旧需求"})
+_KO.update({
+    "khostart_intro": "보고 계신 매물: {home}. 이 매물로 요청을 미리 채워 두었습니다. 확인 후 게시를 누르거나 수정해 주세요.",
+    "khostart_has_request": "보고 계신 매물: {home}. 이미 진행 중인 요청이 있습니다. 이 매물을 어떻게 할까요?",
+    "khostart_btn_attach": "이 매물을 내 요청에 추가",
+    "khostart_btn_new": "새 요청 만들기",
+    "khostart_attached": "완료되었습니다. {home} 매물이 요청의 매물 목록에 추가되었습니다.",
+    "khostart_gone": "이 매물은 더 이상 이용할 수 없습니다. 찾고 계신 조건을 설명해 주세요.",
+    "khostart_confirm_new": "진행 중인 요청이 1개 있습니다. 한 번에 하나만 가질 수 있습니다. 어떻게 할까요?",
+    "khostart_btn_close_new": "이전 요청을 닫고 새로 만들기",
+    "khostart_btn_attach_old": "이전 요청에 매물 추가"})

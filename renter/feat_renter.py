@@ -555,6 +555,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
 
 
 KHO_START_RE = re.compile(r"^k_[0-9a-f]{12}$")
+KHO_REQUEST_ID_RE = re.compile(r"^rr:[0-9a-f]{6,32}$")
 
 
 def _home_line(entry, lang):
@@ -590,7 +591,10 @@ async def _start_from_home(update, context, code):
 async def _kho_draft(update, uid, entry, lang, now, home):
     parsed = rules.draft_fields_from_home(entry)
     missing = rules.missing_steps(parsed)
-    current = _save(uid, _token(), missing[0] if missing else "confirm", parsed, "", lang, now)
+    same = renter.get_draft(uid, now.timestamp())
+    # a second tap on the same button re-shows the same untouched draft: its Post button keeps working
+    keep = same["token"] if same and same["parsed_fields"] == parsed and not same.get("original_text") else _token()
+    current = _save(uid, keep, missing[0] if missing else "confirm", parsed, "", lang, now)
     body, markup = _step_view(current, text.get("khostart_intro", lang, home=home))
     await _reply(update, body, markup)
 
@@ -802,8 +806,33 @@ async def _kho_callback(update, query, action, code, uid, now, lang):
         renter_stock.pin_home(active["id"], entry["id"])   # idempotent: a second tap changes nothing
         return await _edit(query, text.get("khostart_attached", lang, home=home))
     if active and not is_unlimited(uid):
-        return await _edit(query, text.get("already_open", lang, **_fields(active["parsed_fields"], lang)))
+        # K4 (Khanh 19/11): one open request stays the rule; the renter chooses to close the old one or attach the home to it.
+        markup = InlineKeyboardMarkup([
+            [_button("khostart_btn_close_new", lang, f"rb:kc:{code}:{active['id']}")],
+            [_button("khostart_btn_attach_old", lang, f"rb:kp:{code}")]])
+        return await _edit(query, text.get("khostart_confirm_new", lang), markup)
     await _kho_draft(update, uid, entry, lang, now, home)
+
+
+async def _kho_close_and_new(update, query, rest, uid, now, lang):
+    """K4: "Close the old request and create a new one". The close goes through close_request_for (it cancels booked
+    visits and tells the brokers like a normal cancel). The button carries the old request id, so a late tap never
+    closes the request that was created afterwards."""
+    from db import public_stock
+    code, _sep, rid_text = str(rest or "").partition(":")
+    entry = public_stock.entry_from_start_code(code) if KHO_START_RE.match(code or "") else None
+    await query.answer()
+    if entry is None:
+        return await _edit(query, text.get("khostart_gone", lang))
+    if not KHO_REQUEST_ID_RE.match(rid_text):
+        return await _stale(query, lang)
+    active = renter.get_active_request(uid)
+    if active:
+        if active["id"] != rid_text:
+            return await _edit(query, text.get("already_open", lang, **_fields(active["parsed_fields"], lang)))
+        if rules.close_request_for(uid, rid_text, now) != "closed":
+            return await _stale(query, lang)
+    await _kho_draft(update, uid, entry, lang, now, _home_line(entry, lang))
 
 
 async def on_callback(update, context):
@@ -825,6 +854,8 @@ async def on_callback(update, context):
         return await on_start(update, context)       # RENTERFIX1 K6: the same road as /start
     if action in ("kp", "kn"):
         return await _kho_callback(update, query, action, rest, uid, now, lang)
+    if action == "kc":
+        return await _kho_close_and_new(update, query, rest, uid, now, lang)
     if action == "nq":
         # RUIFIX10 4: the renter chose what a request-like message typed during the note wait should become.
         ud = getattr(context, "user_data", None) or {}

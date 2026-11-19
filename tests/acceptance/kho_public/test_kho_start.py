@@ -124,14 +124,122 @@ def test_open_request_asks_with_two_buttons_and_never_attaches_alone(rw):
     assert [u["rep"]["id"] for u in pinned] == [LID]
 
 
-def test_new_request_button_does_not_open_a_second_request_for_a_normal_renter(rw):
+def _open_request_id(rw):
+    return prod("db.renter").get_active_request(UID)["id"]
+
+
+def _status_of(rw, rid):
+    return rw.q("SELECT status FROM renter_requests WHERE id=?", rid)[0]["status"]
+
+
+def test_new_request_button_asks_close_old_or_attach_and_changes_nothing(rw):
+    """K4: a renter with an open request taps "Create a new request": two buttons, nothing is closed or pinned yet."""
     seed(rw)
     rw.request(tg=UID, lang="en", bridge=False)
+    rid = _open_request_id(rw)
     env = Env(rw, code="en")
     env.start(CODE)
     out = env.tap("rb:kn:" + CODE)
-    env.tap("rb:kn:" + CODE)
-    assert "open request" in out[-1]["text"] and len(requests_of(rw)) == 1 and not pins(rw)
+    t = prod("renter.renter_text")
+    assert out[-1]["text"] == t.get("khostart_confirm_new", "en")
+    assert sorted(datas(out[-1:])) == sorted([f"rb:kc:{CODE}:{rid}", "rb:kp:" + CODE])
+    assert len(requests_of(rw)) == 1 and _status_of(rw, rid) not in ("closed", "expired") and not pins(rw)
+    assert all(len(d.encode()) <= 64 for d in datas(out[-1:])), "Telegram callback_data limit"
+
+
+def test_close_old_and_create_new_goes_through_the_close_function_and_stays_one_open_request(rw):
+    seed(rw)
+    rw.request(tg=UID, lang="en", bridge=False)
+    old = _open_request_id(rw)
+    rules = prod("renter.renter_rules")
+    calls, real = [], rules.close_request_for
+    rules.close_request_for = lambda *a, **k: (calls.append(a[:2]), real(*a, **k))[1]
+    try:
+        env = Env(rw, code="en")
+        env.start(CODE)
+        env.tap("rb:kn:" + CODE)
+        out = env.tap(f"rb:kc:{CODE}:{old}")
+        env.tap(f"rb:kc:{CODE}:{old}")           # double tap: the same state, no second close, no second request
+    finally:
+        rules.close_request_for = real
+    assert calls == [(UID, old)], "closed once, through the existing function (it notifies like a normal cancel)"
+    assert _status_of(rw, old) == "closed"
+    assert "Hải Châu" in out[0]["text"] if out else True
+    draft = prod("db.renter").get_draft(UID)
+    assert draft and draft["step"] == "confirm" and draft["parsed_fields"]["district"] == "Hải Châu"
+    ok = next(d for d in datas(out) if d.startswith("rb:ok:"))
+    env.tap(ok)
+    env.tap(ok)
+    open_ids = [r["id"] for r in requests_of(rw) if _status_of(rw, r["id"]) not in ("closed", "expired")]
+    assert len(open_ids) == 1 and open_ids[0] != old
+    assert [r["target"] for r in pins(rw)] == ["kho:" + LID]
+
+
+def test_a_late_close_tap_never_closes_the_new_request(rw):
+    seed(rw)
+    rw.request(tg=UID, lang="en", bridge=False)
+    old = _open_request_id(rw)
+    env = Env(rw, code="en")
+    env.start(CODE)
+    env.tap(f"rb:kc:{CODE}:{old}")
+    ok = next(d for d in datas(env.tap(f"rb:kc:{CODE}:{old}")) if d.startswith("rb:ok:"))
+    env.tap(ok)
+    new = _open_request_id(rw)
+    assert new != old
+    env.tap(f"rb:kc:{CODE}:{old}")               # an old button tapped again after the new request exists
+    assert _status_of(rw, new) not in ("closed", "expired") and _open_request_id(rw) == new
+
+
+def test_close_tap_for_another_renters_request_closes_nothing(rw):
+    seed(rw)
+    rw.request(tg=UID + 50, lang="en", bridge=False)
+    other = prod("db.renter").get_active_request(UID + 50)["id"]
+    Env(rw, UID, "en").tap(f"rb:kc:{CODE}:{other}")
+    assert _status_of(rw, other) not in ("closed", "expired")
+
+
+def test_a_stranger_taps_the_close_button_with_someone_elses_request_id(rw):
+    """K4: rb:kc:<code>:<rr:id> naming another renter's request closes nothing and shows nothing about it,
+    whether the stranger has no request of their own or has one."""
+    seed(rw)
+    rw.request(tg=UID + 50, lang="en", bridge=False)
+    victim = prod("db.renter").get_active_request(UID + 50)
+    victim_fields = {str(v) for v in victim["parsed_fields"].values() if v not in (None, "", [])}
+    for stranger_has_request in (False, True):
+        uid = UID + (60 if stranger_has_request else 70)
+        if stranger_has_request:
+            rw.request(tg=uid, lang="en", bridge=False)
+        out = Env(rw, uid, "en").tap(f"rb:kc:{CODE}:{victim['id']}")
+        assert _status_of(rw, victim["id"]) not in ("closed", "expired"), stranger_has_request
+        assert prod("db.renter").get_active_request(UID + 50)["id"] == victim["id"]
+        if stranger_has_request:
+            mine = prod("db.renter").get_active_request(uid)
+            assert _status_of(rw, mine["id"]) not in ("closed", "expired"), "their own request is not closed either"
+        shown = " ".join(str(e.get("text") or "") for e in out)
+        assert victim["id"] not in shown and victim["id"].split(":")[-1] not in shown
+        assert not pins(rw)
+
+
+def test_every_kho_start_line_is_really_translated_in_ru_zh_ko(rw):
+    t = prod("renter.renter_text")
+    for kind in t._KHO_START_KINDS:
+        english = t.get(kind, "en", home="1 BR")
+        for lang in ("ru", "zh", "ko"):
+            assert t.get(kind, lang, home="1 BR") != english, (kind, lang)
+        marker = "ZZHOMEZZ"
+        for lang in ("vi", "ru", "zh", "ko"):
+            if marker in t.get(kind, "en", home=marker):
+                assert marker in t.get(kind, lang, home=marker), (kind, lang, "the {home} slot is kept")
+
+
+def test_close_tap_with_a_bad_code_or_id_is_harmless(rw):
+    seed(rw)
+    rw.request(tg=UID, lang="en", bridge=False)
+    rid = _open_request_id(rw)
+    env = Env(rw, code="en")
+    for bad in (f"rb:kc:k_zzzzzzzzzzzz:{rid}", f"rb:kc:{CODE}:abc", f"rb:kc:{CODE}", "rb:kc:"):
+        env.tap(bad)
+    assert _status_of(rw, rid) not in ("closed", "expired") and len(requests_of(rw)) == 1
 
 
 def test_a_pinned_home_that_is_gone_drops_out_of_the_list(rw):
