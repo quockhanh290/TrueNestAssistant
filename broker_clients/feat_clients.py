@@ -2079,9 +2079,16 @@ async def _render_enrich_current(q, ctx, uid):
 async def enrich_page_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
-    en = ctx.user_data.get("enrich") or {}
-    en["page"] = int(q.data.rsplit(":", 1)[-1])
-    ctx.user_data["enrich"] = en
+    en = ctx.user_data.get("enrich")
+    if not isinstance(en, dict) or not en.get("ids"):
+        # ER-02c: the queue lived in memory and is gone (bot restarted / session cleared).
+        await q.edit_message_text("Nút này đã hết hiệu lực rồi ạ. Bấm lại từ menu giúp em nhé.",
+                                  reply_markup=menu_button_keyboard())
+        return
+    try:
+        en["page"] = int(q.data.rsplit(":", 1)[-1])
+    except ValueError:
+        en["page"] = 0
     await _render_enrich_current(q, ctx, q.from_user.id)
 
 

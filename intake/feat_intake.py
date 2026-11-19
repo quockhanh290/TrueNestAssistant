@@ -267,11 +267,16 @@ def _confirm_summary(*args, **kwargs):
     return text, keyboard
 
 
-def _remember_summary_card(broker_id, chat_id, listing_id, message):
-    """Persist the Telegram message that displays one intake summary."""
+def _remember_summary_card(broker_id, chat_id, listing_id, message, exclusive=False):
+    """Persist the Telegram message that displays one intake summary.
+
+    ``exclusive`` (ER-04a): the highlights buttons re-render the card in place, so the
+    card they leave behind is the listing's one live card in this chat; repeating the tap
+    must not stack a second row for the same listing.
+    """
     message_id = getattr(message, "message_id", None)
     db.remember_summary_card_link(
-        broker_id, chat_id, message_id, listing_id)
+        broker_id, chat_id, message_id, listing_id, exclusive=exclusive)
     return message
 
 
@@ -2826,7 +2831,8 @@ async def hl_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     lid = q.data.split(":", 2)[2]  # "cfm:hl_done:<listing_id>"
     confirming = ctx.user_data.get("confirming")
     l = db.get_listing(lid)
-    if not l:
+    # ER-02b: another broker's listing is "gone" for this broker (no card, no phone).
+    if not l or l.get("broker_id") != q.from_user.id:
         ctx.user_data.pop("confirming", None)
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=menu_button_keyboard())
@@ -2840,7 +2846,8 @@ async def hl_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     pn = get_pronoun(q.from_user.id)
     t, kb = _confirm_summary(l, pn, phone_note, fwd_source, hl_stage=False)
     await q.edit_message_text(t, reply_markup=kb)
-    _remember_summary_card(q.from_user.id, q.message.chat_id, lid, q.message)
+    _remember_summary_card(q.from_user.id, q.message.chat_id, lid, q.message,
+                           exclusive=True)
 
 
 async def hl_add_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -2849,7 +2856,7 @@ async def hl_add_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     lid = q.data.split(":", 2)[2]  # "cfm:add_hl:<listing_id>"
     l = db.get_listing(lid)
-    if not l:
+    if not l or l.get("broker_id") != q.from_user.id:   # ER-02b: not the owner = gone
         await q.edit_message_text(
             f"Hết hạn rồi, {get_pronoun(q.from_user.id)} gửi lại giúp em nhé 😅",
             reply_markup=menu_button_keyboard())
@@ -2870,7 +2877,8 @@ async def hl_add_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         l, pn, confirming.get("phone_note", ""),
         confirming.get("forward_source", ""), hl_stage=True)
     await q.edit_message_text(t, reply_markup=kb)
-    _remember_summary_card(q.from_user.id, q.message.chat_id, lid, q.message)
+    _remember_summary_card(q.from_user.id, q.message.chat_id, lid, q.message,
+                           exclusive=True)
 
 
 async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,

@@ -20,13 +20,22 @@ def _migrate_summary_card_links(conn):
 
 
 def remember_summary_card_link(
-        broker_id, chat_id, message_id, listing_id, now=None):
-    """Remember which listing a broker-visible summary card represents."""
+        broker_id, chat_id, message_id, listing_id, now=None, exclusive=False):
+    """Remember which listing a broker-visible summary card represents.
+
+    ``exclusive`` drops this broker's other cards of the same listing in the same chat first.
+    """
     if message_id is None or not listing_id:
         return False
     stamp = _now() if now is None else now
     with closing(connect()) as conn:
         _migrate_summary_card_links(conn)
+        if exclusive:
+            conn.execute(
+                "DELETE FROM summary_card_listing_links WHERE broker_id = ? "
+                "AND chat_id = ? AND listing_id = ? AND message_id != ?",
+                (broker_id, chat_id, listing_id, message_id),
+            )
         conn.execute(
             "INSERT INTO summary_card_listing_links "
             "(broker_id, chat_id, message_id, listing_id, linked_at) "
