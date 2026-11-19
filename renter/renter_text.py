@@ -2635,3 +2635,17 @@ _add_texts({
     "zh": {"contact_saved": "谢谢，您的号码已保存。"},
     "ko": {"contact_saved": "감사합니다. 전화번호가 저장되었습니다."},
 })
+
+# PRODFIX 19/11 viec 7 (K6, RB-34): /my and /start say an unfinished request is still there, with two buttons.
+_add_texts({
+    "en": {"draft_pending": "You have an unfinished request. Continue it or discard it?",
+           "btn_draft_continue": "Continue", "btn_draft_discard": "Discard draft"},
+    "vi": {"draft_pending": "[[You]] còn một yêu cầu đang soạn dở. Làm tiếp hay bỏ nháp?",
+           "btn_draft_continue": "Làm tiếp", "btn_draft_discard": "Bỏ nháp"},
+    "ru": {"draft_pending": "У вас есть незаконченный запрос. Продолжить или удалить черновик?",
+           "btn_draft_continue": "Продолжить", "btn_draft_discard": "Удалить черновик"},
+    "zh": {"draft_pending": "您有一个尚未完成的需求。继续填写还是放弃草稿？",
+           "btn_draft_continue": "继续", "btn_draft_discard": "放弃草稿"},
+    "ko": {"draft_pending": "작성 중인 요청이 있습니다. 계속할까요, 초안을 삭제할까요?",
+           "btn_draft_continue": "계속하기", "btn_draft_discard": "초안 삭제"},
+})

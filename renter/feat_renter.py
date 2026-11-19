@@ -662,6 +662,9 @@ async def on_start(update, context):
         renter.delete_draft(uid)
         body, markup = _open_view(active, _lang(update, request=active))
         return await _reply(update, body, markup)
+    pending = _pending_draft(renter.get_draft(uid, now.timestamp()))
+    if pending:
+        return await _reply(update, *_draft_pending_view(update, pending))   # PRODFIX 19/11 viec 7 (K6)
     lang = rules.language_from_code(getattr(update.effective_user, "language_code", None))
     step = "mode" if lang else "lang"
     current = _save(uid, _token(), step, {}, "", lang or "en", now)
@@ -670,6 +673,22 @@ async def on_start(update, context):
         return await _reply(update, text.get("greeting", lang), _mode_markup(current["token"], lang))
     body, markup = _step_view(current)
     return await _reply(update, body, markup)
+
+
+def _pending_draft(draft):
+    """PRODFIX 19/11 viec 7: a draft the renter already put something into (text or answers); an empty draft left
+    by /start is not worth a notice."""
+    if draft and (draft.get("parsed_fields") or draft.get("original_text")):
+        return draft
+    return None
+
+
+def _draft_pending_view(update, draft):
+    lang = draft["language"] if draft.get("step") != "lang" else _lang(update)
+    token = draft["token"]
+    return text.get("draft_pending", lang), InlineKeyboardMarkup([[
+        _button("btn_draft_continue", lang, f"rb:df:{token}:go"),
+        _button("btn_draft_discard", lang, f"rb:df:{token}:x")]])
 
 
 async def on_my(update, context):
@@ -681,7 +700,11 @@ async def on_my(update, context):
     logs = renter_hub.contact_logs(update.effective_user.id, vntime.now().timestamp())  # ui-timer
     lang = _lang(update, request=requests[0] if requests else None)
     sent = None
-    if not requests:
+    pending = _pending_draft(renter.get_draft(update.effective_user.id, vntime.now().timestamp()))  # ui-timer
+    if not requests and pending:
+        # PRODFIX 19/11 viec 7 (K6, RB-34): an unfinished request is not "no open request"
+        sent = await _reply(update, *_draft_pending_view(update, pending))
+    elif not requests:
         # RENTERFIX1 K6: an empty answer still offers the way forward
         sent = await _reply(update, text.get("none_open", lang), InlineKeyboardMarkup([[
             _button("btn_new_request", lang, "rb:new:go")]]))
@@ -901,6 +924,20 @@ async def on_callback(update, context):
     if action == "new":
         await query.answer()
         return await on_start(update, context)       # RENTERFIX1 K6: the same road as /start
+    if action == "df":
+        # PRODFIX 19/11 viec 7 (K6): "Continue" / "Discard draft" under the unfinished-request notice.
+        token, _sep, choice = rest.partition(":")
+        draft = renter.get_draft(uid, now.timestamp())
+        if not draft or token != draft["token"] or choice not in ("go", "x"):
+            return await _stale(query, lang)
+        await query.answer()
+        if choice == "go":
+            return await _edit(query, *_step_view(draft))
+        renter.delete_draft(uid)
+        _DRAFT_BUBBLE.pop(uid, None)
+        draft_lang = draft["language"]
+        return await _edit(query, text.get("cancelled_draft", draft_lang), InlineKeyboardMarkup([[
+            _button("btn_new_request", draft_lang, "rb:new:go")]]))
     if action in ("kp", "kn"):
         return await _kho_callback(update, query, action, rest, uid, now, lang)
     if action == "kc":
