@@ -530,11 +530,13 @@ def test_coordinator_date_boundaries_use_vietnam_date():
 
 def test_pet_negation_requires_a_pet_object():
     # parser.py:300 must not turn unrelated uses of ``không`` into a pet rule.
+    # Khanh decided 19/11 (option A): a bare "không nuôi" ending the phrase means "no pets";
+    # "không nuôi được cây/gà" (a different object) is still not a pet rule.
     reads = ("không nuôi pet", "không cho nuôi thú cưng", "không nhận vật nuôi",
-             "không nhận thú cưng", "hỏi chủ nhà về thú cưng")
+             "không nhận thú cưng", "hỏi chủ nhà về thú cưng", "không nuôi")
     empties = ("không gian", "không nhận xe điện", "không chung chủ",
-               "không nuôi", "hỏi chủ nhà", "chưa rõ")
-    assert all(parser.parse_pet(text)[0] == "not_allowed" for text in reads[:4])
+               "không nuôi được cây", "hỏi chủ nhà", "chưa rõ")
+    assert all(parser.parse_pet(text)[0] == "not_allowed" for text in reads[:4] + reads[5:])
     assert parser.parse_pet(reads[4])[0] == "ask"
     assert all(parser.parse_pet(text)[0] is None for text in empties)
     assert parser.parse_pet("competitive price")[0] is None

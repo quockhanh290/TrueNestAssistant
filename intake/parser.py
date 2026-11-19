@@ -1345,6 +1345,12 @@ def _parse_pet_legacy(text):
         return "ask", "medium"
     if re.search(rf"(?:\bno[- \t]+{animal}(?![ \t]+(?:extra[ \t]+)?fee\b)\b|\b{animal}\s+(?:are\s+)?not\s+(?:allowed|accepted)\b|\bnot\s+{pet_term}\s+friendly\b|\b{pet_term}\s*:\s*(?:no(?!\s+extra\s+fee\b)|khong|not\s+allowed)\b|\b(?:do\s+not|don't)\s+accept\s+{animal}\b|\b(?:khong|ko|k)\s+(?:duoc\s+)?(?:cho\s+)?nuoi\s+{animal}\b|\b(?:khong|ko|k)\s+{animal}\b|\bkhong\s+duoc\s+phep\s+(?:nuoi\s+)?{animal}\b|\bkhong\s+cho\s+phep\s+(?:nuoi\s+)?{animal}\b|\bkhong\s+(?:nhan|chap\s*nhan)\s+(?:(?:khach\s+)?(?:co|nuoi)\s+)?{animal}\b|\bkhong\s+cho\s+(?:phep\s+)?{animal}\b|\bcam\s+(?:nuoi\s+)?{animal}\b|\b{pet_term}\s+(?:khong\s+duoc\s+phep|khong)(?!\s+(?:van\s+de|sao|gioi\s+han|phu\s+thu)\b)\b|\bkhong\s+co\s+{pet_term}\b|\bkhong\s+{animal}(?!\s+(?:van\s+de|sao|gioi\s+han|phu\s+thu)\b)\b)", folded):
         return "not_allowed", "high"
+    # NONUOI (Khanh 18/11): "Khong nuoi" that ENDS its clause (no object) is the usual short way to say
+    # no pets.  Real RID: 17 posts say "khong nuoi", all with "thu cung"; the bare form is read only when
+    # nothing follows it, so "khong nuoi duoc cay" / "khong nuoi ga" stay unread.
+    if re.search(r"\b(?:khong|ko|k)[ \t]+(?:cho[ \t]+)?nuoi(?:[ \t]+thu)?[ \t]*(?:$|[.,;:!|\u2022\-\u2013/)])",
+                 folded, re.M):
+        return "not_allowed", "medium"
     policy = r"(?:ok(?:ay|e|ey)?|allowed|allow(?:ed)?|welcome|friendly|accept(?:ed)?|receive|cho\s*nuoi|nhan(?:\s+khach)?\s+nuoi|chap\s*nhan|duoc\s+phep|than\s*thien)"
     if re.search(rf"\bsmall\s*{animal}(?:\s+{policy})?\b|\b{animal}\s+nho\b", folded):
         return "small_only", "medium"
