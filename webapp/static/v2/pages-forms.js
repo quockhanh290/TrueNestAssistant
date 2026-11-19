@@ -283,7 +283,7 @@
         { name: 'ward', label: 'Phường/xã', type: 'select', options: wardOpts, keep: function () { return true; }, dependsOn: 'district', optional: true, placeholder: 'Chọn phường/xã…' },
         { name: 'street', label: 'Đường / địa chỉ', type: 'suggest', suggestKind: 'street', unlisted: function (v) { return locationUnlisted('street', v); } },
         { name: 'building_name', label: 'Tòa nhà', type: 'suggest', suggestKind: 'building', unlisted: function (v) { return locationUnlisted('building_name', v); } },
-        { name: 'house_number', label: 'Số nhà (chỉ bạn thấy)', type: 'text' },
+        { name: 'house_number', label: 'Số nhà (chỉ ' + UI.address() + ' thấy)', type: 'text' },
         { name: 'unit_number', label: 'Số căn', type: 'text', propertyTypes: ['apartment', 'studio'] },
         { name: 'floor_number', label: 'Số tầng', type: 'number', propertyTypes: ['apartment', 'studio'] },
         { name: 'alley_info', label: 'Hẻm / mặt tiền', type: 'chips', propertyTypes: ['house', 'villa'], options: function () { return codeOptions('alley_info'); }, keep: function () { return true; } }
