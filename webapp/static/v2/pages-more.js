@@ -762,7 +762,7 @@
         '<div class="tn-id__stats"><div><b class="tn-num">' + ls.length + '</b><span>căn khớp</span></div><div><b class="tn-num" data-selcount>' + picked().length + '</b><span>đã chọn</span></div>' +
         (d.x2 && d.x2_info ? '<div><b class="tn-num">' + Number(d.x2_info.proposed_total) + '/' + Number(d.x2_info.cap) + '</b><span>căn đã đề xuất</span></div>' : minsLeft !== null ? '<div><b class="tn-num">' + minsLeft + '</b><span>phút giữ chỗ</span></div>' : '<div><b class="tn-num">' + maxN + '</b><span>tối đa chọn</span></div>') + '</div></div>';
       h += '<div data-refusal>' + refusalHtml() + '</div>';
-      if (d.x2) h += '<div class="tn-card" style="margin-top:10px">' + UI.note('lock', 'Người đăng thấy ảnh, giá, thông số của căn. Tên và số điện thoại chỉ hiện khi người đăng xác nhận căn này; số nhà không bao giờ hiện.') + '</div>';
+      if (d.x2) h += '<div class="tn-card" style="margin-top:10px">' + UI.note('lock', 'Người đăng thấy ảnh, giá, thông số của căn và địa chỉ tới tên đường. Tên và số điện thoại chỉ hiện khi người đăng xác nhận căn này.') + '</div>';
       if (d.priority && d.priority.text_vi) h += UI.msg('info', '', esc(d.priority.text_vi), '', 'status');
       if (nSent) h += '<div class="tn-card" style="margin-top:10px" role="status">' + UI.note('check', 'Đã gửi ' + nSent + ' căn đề xuất cho yêu cầu này. Đổi lựa chọn rồi gửi lại sẽ thay danh sách đã gửi.') + '</div>';
       if (d.can_release) h += '<button type="button" class="tn-btn tn-btn--danger tn-btn--wide" style="margin-top:10px" data-release>Nhả chỗ đã giữ</button>';

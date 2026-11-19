@@ -1088,6 +1088,7 @@ async def _prompt_edit_field(q, listing_id, field, page, filt, ctx):
         return
     ctx.user_data["editing"] = {"listing_id": listing_id, "field": field,
                                 "page": page, "filt": filt}
+    _remember_edit_prompt(ctx.user_data["editing"], getattr(q, "message", None))
     kb = []
     if field == "pet_friendly":
         kb.append([
@@ -1396,20 +1397,46 @@ async def _finish_edit(update_or_q, ctx, listing_id, field, value, page, filt,
                                         reply_markup=detail_kb)
 
 
+def _remember_edit_prompt(editing, message):
+    """The bubble that carries the edit question's buttons ("❌ Giữ nguyên")."""
+    chat_id = getattr(message, "chat_id", None)
+    message_id = getattr(message, "message_id", None)
+    if chat_id is not None and message_id is not None:
+        editing["prompt"] = [chat_id, message_id]
+
+
+async def _strip_edit_prompt(ctx, editing):
+    """tgweb 19/11: once the broker answered by text, the question bubble
+    loses its buttons (Telegram errors such as "not modified" are ignored)."""
+    prompt = editing.pop("prompt", None)
+    bot = getattr(ctx, "bot", None)
+    if not prompt or bot is None:
+        return
+    try:
+        await bot.edit_message_reply_markup(
+            chat_id=prompt[0], message_id=prompt[1], reply_markup=None)
+    except Exception:
+        log.debug("edit prompt keyboard not removed", exc_info=True)
+
+
 async def _handle_edit_answer(update, ctx, editing, text):
     listing_id = editing["listing_id"]
     field = editing["field"]
     if field == "price_vnd" and listing_rules.price_step_new_post(text):
         ctx.user_data.pop("editing", None)
+        await _strip_edit_prompt(ctx, editing)
         await update.message.reply_text(
             f"Em tạm gác bước sửa giá nhé, {get_pronoun(update.effective_user.id)} vừa dán bài mới nên em nhận như tin mới ạ.")
         return False
     value, err = _validate_edit(field, text, update.effective_user.id)
     if err:
-        await update.message.reply_text(
+        await _strip_edit_prompt(ctx, editing)
+        sent = await update.message.reply_text(
             err, reply_markup=InlineKeyboardMarkup(_edit_cancel_keyboard(
                 listing_id, editing["page"], editing["filt"])))
+        _remember_edit_prompt(editing, sent)
         return  # stay in editing state
+    await _strip_edit_prompt(ctx, editing)
     await _finish_edit(update, ctx, listing_id, field, value,
                        editing["page"], editing["filt"], via_callback=False)
 
