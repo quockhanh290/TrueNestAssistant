@@ -38,7 +38,7 @@
 .schedule-homes-card,.schedule-days{border:1px solid var(--c-border);border-radius:var(--r-card);background:var(--c-surface);overflow:hidden}
 .schedule-homes-card{margin-bottom:var(--s-3)}.schedule-homes-card .schedule-homes{gap:0}
 .schedule-homes-card .schedule-home{border:0;border-radius:0;background:transparent;border-bottom:1px solid var(--c-border)}.schedule-homes-card .schedule-home:last-child{border-bottom:0}
-.schedule-home.is-focus{box-shadow:inset 3px 0 0 var(--c-accent-text)}
+.schedule-homes-card .schedule-home.is-focus{border-left:3px solid var(--c-accent-text);background:var(--c-surface-quiet)}
 .schedule-homes-card .schedule-home b{font-family:var(--f-num);font-variant-numeric:tabular-nums}
 .schedule-days{gap:0}.schedule-days .schedule-day{border:0;border-radius:0;background:transparent;border-bottom:1px solid var(--c-border)}.schedule-days .schedule-day:last-child{border-bottom:0}
 .schedule-booked-link{margin-top:var(--s-1)}
