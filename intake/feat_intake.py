@@ -3270,9 +3270,24 @@ def _duplicate_preview_block(uid, token, old_id):
     return "\n\nNếu cập nhật:\n" + "\n".join("• " + html.escape(line) for line in lines)
 
 
+DUP_PICK_LABEL = "🧩 Chọn trường…"
+
+
+def _dup_pick_button(token, old):
+    """DUPUPDATE2 L4b (Khanh 19/11): "Chọn trường…" opens the mini app screen of this question
+    (/v2/dupupdate/<token>, the startapp du_<token> screen) where the broker ticks fields, empty
+    fields and photos. Only for an old home that is a saved listing (not a draft / waiting post)."""
+    if not token or not old or str(old.get("id") or "").startswith("pd:"):
+        return None
+    if old.get("record_kind", "listing") != "listing" or old.get("status") in review_queue.DRAFT_STATUSES:
+        return None
+    from core.utils import webapp_url  # lazy: avoid cycle
+    return InlineKeyboardButton(DUP_PICK_LABEL, web_app=WebAppInfo(url=webapp_url(f"/dupupdate/{token}")))
+
+
 def _duplicate_keyboard(dc, old_rows):
     """DUPUPDATE2 L3 (Khanh 19/11): three answers, "Cập nhật tất cả" / "Vẫn tạo mới" /
-    "Xem tin cũ"; picking single fields waits for the mini app screen (L4)."""
+    "Xem tin cũ"; L4b adds "Chọn trường…" (the mini app screen) last."""
     token = dc.get("token", "")
     # Row order kept from before L3 (view, new, update): only the words changed.
     rows = [
@@ -3288,6 +3303,9 @@ def _duplicate_keyboard(dc, old_rows):
             # keeps its whole prefix and adds only the number.
             label += f" {old_rows.index(old) + 1}"
         rows.append([InlineKeyboardButton(label, callback_data=data)])
+    pick = _dup_pick_button(token, old_rows[0] if old_rows else None)
+    if pick:
+        rows.append([pick])
     return InlineKeyboardMarkup(rows)
 
 
@@ -3929,6 +3947,9 @@ async def send_duplicate_notice(bot, broker_id, hold):
         from core.utils import webapp_url  # lazy: avoid cycle
         rows.append([InlineKeyboardButton("👀 Xem tin cũ", web_app=WebAppInfo(
             url=webapp_url(f"/listings/{first['id']}")))])
+        pick = _dup_pick_button(token, first)      # DUPUPDATE2 L4b
+        if pick:
+            rows.append([pick])
     sent = await bot.send_message(broker_id, text, parse_mode="HTML",
                                   reply_markup=InlineKeyboardMarkup(rows))
     _record_dup_message(broker_id, token, getattr(sent, "message_id", None), text)
