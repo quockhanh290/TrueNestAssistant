@@ -1141,6 +1141,28 @@ def _commercial_premises(t):
     return not bool(re.search(r"\b(?:to\s+live|live\s+in|de\s+o)\b", t))
 
 
+def next_occurrence(month, today):
+    """PRODFIX 19/11: the year of a month written without a year: this year unless the month is already
+    behind today's month (VN date), then next year.  Month level on purpose (SALEFIX B7, salefix-spec):
+    "đầu tháng 11" said on 3/11 means this November, not next year's."""
+    return dt.date(today.year + (1 if month < today.month else 0), month, 1)
+
+
+def roll_past_move_in(value, text, reference_time=None):
+    """PRODFIX 19/11: an ISO move-in in the past whose year the text never wrote is a guessed year (the AI
+    does not know today); move it to the nearest occurrence of that day/month on or after today."""
+    try:
+        day = dt.date.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return value
+    today = _vn_date(reference_time)
+    if (day.year, day.month) >= (today.year, today.month) or str(day.year) in str(text or "") \
+            or f"/{day.year % 100:02d}" in str(text or ""):
+        return value
+    year = next_occurrence(day.month, today).year
+    return dt.date(year, day.month, min(day.day, calendar.monthrange(year, day.month)[1])).isoformat()
+
+
 def _move_in_iso(t, reference_time=None):
     """Read common Vietnamese/English move-in wording as an ISO date."""
     today = _vn_date(reference_time)
@@ -1172,8 +1194,8 @@ def _move_in_iso(t, reference_time=None):
         year = today.year if year is None else year
         if year < 100:
             year += 2000
-        if not supplied_year and year == today.year and month < today.month:
-            year += 1
+        if not supplied_year:
+            year = next_occurrence(month, today).year
         day = min(day, calendar.monthrange(year, month)[1])
         return dt.date(year, month, day).isoformat()
 
