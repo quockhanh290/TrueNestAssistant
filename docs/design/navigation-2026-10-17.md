@@ -40,6 +40,9 @@ Trang chính `/v2/` là một màn không cuộn: lời chào (avatar chữ cái
 | Quản trị (ADMINCFG 07/11) | `/v2/admin` | `admin` | chỉ admin (máy chủ trả 403 cho người khác): ô "Đổi lần cuối", 4 dòng nhóm, dòng Nhật ký thay đổi |
 | Nhóm cấu hình | `/v2/admin/broker`, `/renter`, `/money`, `/system` | không | danh sách dòng cấu hình; chạm dòng mở khung sửa; Tiền & gói có thêm Chế độ dùng thử và Gói test |
 | Nhật ký thay đổi | `/v2/admin/log` | không | 20 thay đổi gần nhất: khoá, cũ → mới, giờ |
+| Đánh giá môi giới (admin) | `/v2/admin/reviews` | không | chỉ admin: danh sách môi giới kèm sao trung bình và số đánh giá, lọc theo số ngày; vào từ mục "Đánh giá" của trang Quản trị |
+| Đánh giá một môi giới (admin) | `/v2/admin/reviews/:broker` | không | chỉ admin: chi tiết đánh giá của một môi giới (90 ngày); chạm dòng ở danh sách để vào |
+| Chào mừng | `/v2/welcome` | không | màn cho người dùng Telegram chưa đăng ký môi giới: nút mở bot để đăng ký; đã đăng ký thì tự chuyển về trang chính |
 | Bài đăng hiện gì | `/v2/settings/post` | `settings/post` | mức địa chỉ và bốn công tắc hiển thị; lưu ngay qua `/api/post-settings` |
 
 | Hành động thường dùng | Đường đi | Chạm |
