@@ -3183,17 +3183,34 @@ def _duplicate_candidate_lines(old_rows):
         for n, old in enumerate(old_rows, start=1))
 
 
+def _duplicate_preview_block(uid, token, old_id):
+    """DUPUPDATE2 L3: what "Cập nhật tất cả" would change on the old home, one line each
+    (en source: "If you update: ..."). Empty when there is nothing to list or no question."""
+    if not token or not old_id or str(old_id).startswith("pd:"):
+        return ""
+    try:
+        lines = review_queue.preview_lines(review_queue.dup_preview(uid, token, old_id))
+    except Exception:
+        log.warning("duplicate preview failed for %s", old_id, exc_info=True)
+        return ""
+    if not lines:
+        return ""
+    return "\n\nNếu cập nhật:\n" + "\n".join("• " + html.escape(line) for line in lines)
+
+
 def _duplicate_keyboard(dc, old_rows):
-    labels = listing_rules.picker_labels(old_rows)
+    """DUPUPDATE2 L3 (Khanh 19/11): three answers, "Cập nhật tất cả" / "Vẫn tạo mới" /
+    "Xem tin cũ"; picking single fields waits for the mini app screen (L4)."""
     token = dc.get("token", "")
+    # Row order kept from before L3 (view, new, update): only the words changed.
     rows = [
         [InlineKeyboardButton("👀 Xem tin cũ", callback_data="dup:view")],
-        [InlineKeyboardButton("✅ Vẫn tạo tin mới",
+        [InlineKeyboardButton("✅ Vẫn tạo mới",
                               callback_data=f"dup:save:{token}" if token else "dup:save")],
     ]
     for old in old_rows[:3]:
         data = f"dup:update:{token}:{old['id']}" if token else "dup:update"
-        label = "🔄 Cập nhật căn cũ"
+        label = "🔄 Cập nhật tất cả"
         if len(old_rows) > 1:
             # BTNFIT: the message lists the old homes by number; the button
             # keeps its whole prefix and adds only the number.
@@ -3245,7 +3262,8 @@ async def _ask_duplicate_confirm(say, ctx, draft_id, old, pn, chat_id, uid,
     text = (
         f"💡 Tin này có vẻ giống tin <b>{html.escape(label)}, {price_s}</b>"
         f" {pn} đã gửi {age}."
-        f"{_duplicate_candidate_lines(old_rows)}\n\n"
+        f"{_duplicate_candidate_lines(old_rows)}"
+        f"{_duplicate_preview_block(uid, dc.get('token'), (old_rows[0] or {}).get('id'))}\n\n"
         f"{pn.capitalize()} chọn giúp em nhé 👇")
     kb = _duplicate_keyboard(dc, old_rows)
     if reply_to_message_id:
@@ -3382,21 +3400,11 @@ async def _send_duplicate_update_result(ctx, uid, chat_id, result, *, edit=None)
     view = InlineKeyboardMarkup([[InlineKeyboardButton(
         "Xem căn", web_app=WebAppInfo(
             url=webapp_url(f"/listings/{result['listing_id']}")))]])
+    # DUPUPDATE2 L3 (Khanh 19/11, Q-b): no per-field Đổi/Giữ questions any more; the change
+    # list was shown before the tap and "Cập nhật tất cả" took every new value.
     if edit is not None:
         await edit.edit_message_text(done_text, reply_markup=view)
-    for conflict in result.get("conflicts") or []:
-        label = listing_rules.listing_field_label(conflict["field"])
-        markup = InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "Đổi", callback_data=f"paste:conflict-change:{conflict['token']}"),
-            InlineKeyboardButton(
-                "Giữ", callback_data=f"paste:conflict-keep:{conflict['token']}"),
-        ]])
-        await ctx.bot.send_message(
-            chat_id,
-            f"{label} đang khác thông tin trên thẻ. {get_pronoun(uid).capitalize()} muốn Đổi hay Giữ ạ?",
-            reply_markup=markup)
-    if not result.get("conflicts") and edit is None:
+    else:
         await ctx.bot.send_message(chat_id, done_text, reply_markup=view)
 
 
@@ -3830,18 +3838,25 @@ async def send_duplicate_notice(bot, broker_id, hold):
     days = paste_drafts.duplicate_age_days(first.get("created_at"))
     age = f"{days} ngày trước" if days > 0 else "hôm nay"
     kind = "một tin nháp" if first_is_draft else "tin"
+    preview = "" if first_is_draft else _duplicate_preview_block(broker_id, token, first["id"])
     text = (f"💡 Tin vừa lưu có vẻ giống {kind} <b>{html.escape(label)}, {price_s}</b>"
-            f" {pn} đã gửi {age}.\n\n{pn.capitalize()} chọn giúp em nhé 👇")
+            f" {pn} đã gửi {age}.{preview}\n\n{pn.capitalize()} chọn giúp em nhé 👇")
     labels = listing_rules.picker_labels(olds)
     rows = []
     for old in olds:
         verb = "🔀 Gộp vào nháp kia" if old.get("status") in review_queue.DRAFT_STATUSES \
-            else "🔄 Cập nhật căn cũ"
+            else "🔄 Cập nhật tất cả"
         if len(olds) > 1:
             verb += " · " + labels.get(old["id"], old["id"])
         rows.append([InlineKeyboardButton(verb, callback_data=f"dup:update:{token}:{old['id']}")])
-    rows.append([InlineKeyboardButton("📌 Giữ riêng" if first_is_draft else "✅ Vẫn giữ tin mới",
+    rows.append([InlineKeyboardButton("📌 Giữ riêng" if first_is_draft else "✅ Vẫn tạo mới",
                                       callback_data=f"dup:save:{token}")])
+    if not first_is_draft:
+        # DUPUPDATE2 L3: the third answer opens the old home (the notice has no chat state
+        # for dup:view, so it is a mini app link).
+        from core.utils import webapp_url  # lazy: avoid cycle
+        rows.append([InlineKeyboardButton("👀 Xem tin cũ", web_app=WebAppInfo(
+            url=webapp_url(f"/listings/{first['id']}")))])
     sent = await bot.send_message(broker_id, text, parse_mode="HTML",
                                   reply_markup=InlineKeyboardMarkup(rows))
     _record_dup_message(broker_id, token, getattr(sent, "message_id", None), text)
@@ -3975,7 +3990,7 @@ async def imgdup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             uid, old_id, parsed=fresh.get("parsed") or {},
             raw_text=fresh.get("raw_text") or "", photos=fresh.get("photos") or [],
             photo_hashes=await _duplicate_photo_hashes(file_ids), source="bot",
-            source_listing_id=new_id)
+            source_listing_id=new_id, accept_fields=db.listing_dupupdate.ALL_CHANGES)
         await _imgdup_answered(q, uid, new_id, "update")
         await _send_duplicate_update_result(ctx, uid, q.message.chat_id, result)
     else:

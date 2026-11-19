@@ -89,6 +89,8 @@ def _different_draft(h, uid=OWNER):
 
 
 def _open_conflicts(h, lid):
+    if not h.rows("SELECT name FROM sqlite_master WHERE name='listing_supplement_conflicts'", ()):
+        return []       # DUPUPDATE2 L3: no conflict was ever written, so the table may not exist
     return sorted(r["field"] for r in h.rows(
         "SELECT field FROM listing_supplement_conflicts WHERE listing_id=? AND status='open'", (lid,)))
 
@@ -198,8 +200,10 @@ def test_merge_into_older_draft_never_publishes_it_and_opens_its_form(h):
     b = db.get_listing(older)
     assert b["status"] in ("draft", "pending_info"), ("the merge published draft B", b["status"])
     assert h.photo_count(older) == 3
-    assert b["parsed"].get("price_vnd") == 12_000_000
-    assert "price_vnd" in _open_conflicts(h, older)
+    # DUPUPDATE2 L3 (19/11): with no accept_fields the app update = "Cập nhật tất cả" (bot = web,
+    # the Đổi/Giữ chain is gone): the new price is taken, no conflict is left open.
+    assert b["parsed"].get("price_vnd") == 12_500_000
+    assert "price_vnd" not in _open_conflicts(h, older)
     assert b["parsed"].get("bathrooms") == 1, b["parsed"]
     a = db.get_listing(newer)
     assert a["status"] == "deleted" and a.get("duplicate_of") == older, a
@@ -276,8 +280,9 @@ def test_update_old_adds_new_photo_keeps_price_and_clears_draft(h):
     status, body = h.act("draft", lid, "update", {"old_id": old})
     assert status == 200 and body.get("ok") is True, (status, body)
     assert h.photo_count(old) == 3
-    assert db.get_listing(old)["parsed"].get("price_vnd") == 12_000_000
-    assert "price_vnd" in _open_conflicts(h, old)
+    # DUPUPDATE2 L3 (19/11): app update = "Cập nhật tất cả" -> new price, no open conflict.
+    assert db.get_listing(old)["parsed"].get("price_vnd") == 13_000_000
+    assert "price_vnd" not in _open_conflicts(h, old)
     draft = db.get_listing(lid)
     assert draft["status"] == "deleted" and draft.get("duplicate_of") == old, draft
     assert [r["id"] for r in h.live_listings()] == [old]

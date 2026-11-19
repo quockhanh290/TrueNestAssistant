@@ -291,25 +291,11 @@ def _photo_key(entry):
     return entry.get("web_url") or entry.get("id")
 
 
-def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
-                                  photos=(), photo_hashes=None, source,
-                                  source_listing_id=None, paste_draft_id=None,
-                                  publish=True):
-    """Merge non-conflicting data into an owned old home in one workflow.
+def _plan_photos(old, photos, photo_hashes):
+    """Which incoming photos the old home would gain (one rule for preview and apply).
 
-    ``publish=False`` (CXDRAFT: merging into an older draft) keeps a draft target a
-    draft: it is not reopened to ``submitted`` and filling its last missing field
-    does not auto-submit it. Default keeps the old behaviour.
-    """
-    import db
-    from . import listing_rules
-
-    old = db.get_listing(old_id)
-    if not old or old.get("broker_id") != broker_id or old.get("status") == "deleted":
-        return {"ok": False, "kind": "not_found", "listing_id": old_id,
-                "updated": [], "conflicts": [], "photos_added": 0,
-                "photos_skipped": 0, "reactivated": False}
-
+    Returns (entries after adding, [(key, hash values)] added, skipped as duplicate,
+    skipped because the album is full)."""
     incoming = list_entries({"photos": photos}) if photos else []
     if photos and not incoming:
         for value in photos:
@@ -320,7 +306,7 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
     existing_values = list(existing_hashes.values()) + list(existing_phashes.values())
     entries = list_entries(old)
     added_keys = []
-    skipped = 0
+    dup = over_cap = 0
     for entry in incoming:
         key = _photo_key(entry)
         value = hashes.get(key)
@@ -332,39 +318,119 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
             _hamming_hex(item, previous) <= 5
             for item in values for previous in existing_values))
         if duplicate or any(_photo_key(item) == key for item in entries):
-            skipped += 1
+            dup += 1
             continue
         if len(entries) >= MAX_PHOTOS:
-            skipped += 1
+            over_cap += 1
             continue
         entries = add_entry(
             entries, telegram_file_id=entry.get("telegram_file_id"),
             web_url=entry.get("web_url"))
         added_keys.append((key, values))
         existing_values.extend(values)
+    return entries, added_keys, dup, over_cap
+
+
+def _plan_fields(parsed, current_parsed):
+    """DUPUPDATE2 L3: split the incoming fields into ``fill`` (the old home has nothing there,
+    always applied) and ``change`` (the old home has another value). One rule for preview
+    and apply; machine-read amenities merge separately and are never a change."""
+    from . import listing_rules
+    fill, change = [], []
+    for field, value in dict(parsed or {}).items():
+        if field not in listing_rules.EDITABLE_LISTING_FIELDS or _missing(value):
+            continue
+        if field == "amenities":      # PARSEA: machine-read amenities merge below, never conflict / overwrite
+            continue
+        previous = (current_parsed or {}).get(field)
+        if previous == value:
+            continue
+        if _missing(previous):
+            fill.append({"field": field, "value": value})
+        else:
+            change.append({"field": field, "old": previous, "new": value})
+    return fill, change
+
+
+ALL_CHANGES = "all"
+
+
+def dup_update_preview(new_parsed, new_photos, old_id, *, photo_hashes=None):
+    """DUPUPDATE2 L3: what "update the old home" would do, without doing it (bot and web).
+
+    ``rows`` is the shared compare table; ``fill`` the fields the old home lacks (always
+    applied); ``change`` the fields with another value, old -> new (applied only when chosen);
+    ``photos_new`` the photos it would gain, ``photos_dup`` the ones dropped as the same picture.
+    None when the old home is gone."""
+    import db
+    from . import listing_rules
+    from intake.review_queue import compare_rows   # lazy: review_queue imports this module
+
+    old = db.get_listing(old_id)
+    if not old or old.get("status") == "deleted":
+        return None
+    old_parsed = dict(old.get("parsed") or {})
+    _entries, added, dup, over_cap = _plan_photos(old, new_photos, photo_hashes)
+    fill, change = _plan_fields(new_parsed, old_parsed)
+    for item in fill + change:
+        item["label"] = listing_rules.listing_field_label(item["field"])
+    return {"listing_id": old_id, "rows": compare_rows(new_parsed, old_parsed),
+            "fill": fill, "change": change,
+            "photos_new": len(added), "photos_dup": dup, "photos_over_cap": over_cap}
+
+
+def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
+                                  photos=(), photo_hashes=None, source,
+                                  source_listing_id=None, paste_draft_id=None,
+                                  publish=True, accept_fields=None):
+    """Merge non-conflicting data into an owned old home in one workflow.
+
+    ``publish=False`` (CXDRAFT: merging into an older draft) keeps a draft target a
+    draft: it is not reopened to ``submitted`` and filling its last missing field
+    does not auto-submit it. Default keeps the old behaviour.
+
+    ``accept_fields`` (DUPUPDATE2 L3): a set of field names, or ``ALL_CHANGES``. Empty old
+    fields are always filled; a field with another value is overwritten only when chosen,
+    and a field not chosen keeps its value without a conflict. ``None`` keeps the old
+    behaviour (each changed field becomes a supplement conflict).
+    """
+    import db
+    from . import listing_rules
+
+    old = db.get_listing(old_id)
+    if not old or old.get("broker_id") != broker_id or old.get("status") == "deleted":
+        return {"ok": False, "kind": "not_found", "listing_id": old_id,
+                "updated": [], "conflicts": [], "photos_added": 0,
+                "photos_skipped": 0, "reactivated": False}
+
+    entries, added_keys, dup, over_cap = _plan_photos(old, photos, photo_hashes)
+    skipped = dup + over_cap
     if added_keys:
         db.update_listing(old_id, photos=entries)
         for key, values in added_keys:
             db.add_photo_hash(old_id, key, values[0] if values else None,
                               values[1] if len(values) > 1 else None)
 
-    updated, conflicts = [], []
+    updated, conflicts, kept = [], [], []
     current = db.get_listing(old_id)
     current_parsed = dict(current.get("parsed") or {})
-    for field, value in dict(parsed or {}).items():
-        if field not in listing_rules.EDITABLE_LISTING_FIELDS or _missing(value):
-            continue
-        if field == "amenities":      # PARSEA: machine-read amenities merge below, never conflict / overwrite
-            continue
-        previous = current_parsed.get(field)
-        if previous == value:
-            continue
-        if not _missing(previous):
-            token = db.create_supplement_conflict(
-                broker_id, old_id, field, value)
-            conflicts.append({"field": field, "current": previous,
-                              "value": value, "token": token})
-            continue
+    fill, change = _plan_fields(parsed, current_parsed)
+    order = list(dict(parsed or {}))
+    for item in sorted(fill + change, key=lambda one: order.index(one["field"])):
+        field = item["field"]
+        if "old" in item:
+            if accept_fields is None:
+                token = db.create_supplement_conflict(
+                    broker_id, old_id, field, item["new"])
+                conflicts.append({"field": field, "current": item["old"],
+                                  "value": item["new"], "token": token})
+                continue
+            if accept_fields != ALL_CHANGES and field not in accept_fields:
+                kept.append(field)
+                continue
+            value = item["new"]
+        else:
+            value = item["value"]
         result = listing_rules.edit_listing_field(
             broker_id, old_id, field, value, source=source, publish=publish)
         if result.get("ok") and result.get("kind") != "unchanged":
@@ -401,8 +467,9 @@ def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",
     kind = "conflict" if conflicts else (
         "updated" if updated or added_keys or reactivated else "unchanged")
     return {"ok": True, "kind": kind, "listing_id": old_id,
-            "updated": updated, "conflicts": conflicts,
+            "updated": updated, "conflicts": conflicts, "kept": kept,
             "photos_added": len(added_keys), "photos_skipped": skipped,
+            "photos_dup": dup,
             "reactivated": reactivated}
 
 
