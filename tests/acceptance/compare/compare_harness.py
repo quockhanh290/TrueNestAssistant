@@ -302,6 +302,14 @@ class Phone:
         self.page.on("request", self._on_request)
 
     def _route(self, route):
+        try:
+            return self._route_inner(route)
+        except Exception:  # noqa: BLE001 - the test ended while this request was in flight (route.fetch/body: 'Response has been disposed').
+            if self.pw is None:        # close() ran: late handler errors surface in the NEXT test's new_context(); drop them
+                return None
+            raise
+
+    def _route_inner(self, route):
         if not route.request.url.startswith(self.base):
             return route.abort()
         if self.hook and self.hook(route):
@@ -332,6 +340,10 @@ class Phone:
     def close(self):
         if self.pw:
             ctx, self.pw = self.pw, None
+            try:
+                self.page.unroute_all(behavior="ignoreErrors")   # let in-flight handlers finish before the context goes
+            except Exception:  # noqa: BLE001
+                pass
             try:
                 ctx.close()
             except Exception:  # noqa: BLE001 - the shared browser may already be closed at module end

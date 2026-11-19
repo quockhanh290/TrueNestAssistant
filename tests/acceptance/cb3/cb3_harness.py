@@ -325,7 +325,7 @@ class Phone(ch.Phone):
             self.sent.append((req.url, json.loads(req.post_data or "{}")))
 
     def go(self, path, selector):
-        self.page.goto(self.base + path, wait_until="domcontentloaded")
+        self.page.goto(self.base + path, wait_until="domcontentloaded", timeout=45000)   # cold static cache = ~36 files through the test server; 15 s was flaky under load
         self.wait(selector)
 
     def schedule(self, rid, selector="[data-schedule-page]"):
