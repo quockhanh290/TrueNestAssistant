@@ -123,7 +123,7 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
     else:
         parsed = _check_parsed_fields(parsed or {})
         dropped = []
-    parsed, dropped_ward = _canonicalize_create_location(parsed)
+    parsed, dropped_ward = _canonicalize_create_location(parsed, raw_text)
     canonical_photos = (list_entries({"photos": photos}) if photos is not None
                         else list_entries({"photo_file_ids": photo_file_ids or [], "photo_urls": []}))
     legacy_file_ids, legacy_urls = legacy_columns(canonical_photos)
@@ -170,8 +170,12 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
         return (listing_id, dropped) if lenient else listing_id
 
 
-def _canonicalize_create_location(parsed):
-    """Apply the shared location gate to a validated create payload."""
+def _canonicalize_create_location(parsed, raw_text=""):
+    """Apply the shared location gate to a validated create payload.
+
+    XT2: the house number the post wrote in front of the street goes back into ``street``
+    (the readers only return street names). Done last, after the district was settled from the
+    street name, so no lookup ever sees the prefix."""
     from geo import location_fields
 
     out = dict(parsed)
@@ -181,6 +185,8 @@ def _canonicalize_create_location(parsed):
             ("alley_info", location_fields.canonical_alley)):
         if field in out and out[field] is not None:
             out[field] = canonicalize(out[field])
+    if isinstance(out.get("street"), str) and raw_text:
+        out["street"] = location_fields.with_house_number(out["street"], raw_text)
     if isinstance(out.get("location"), dict):
         location = dict(out["location"])
         if "street" in location and location["street"] is not None:

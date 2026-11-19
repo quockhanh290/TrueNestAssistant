@@ -6,6 +6,7 @@ Callers must go through this module's attributes (e.g. ``location_fields.canonic
 so both the bot path (listing_rules.edit_listing_field) and the web path decide the same way.
 """
 import re
+import unicodedata
 
 import db
 from listings import listing_codes
@@ -87,6 +88,57 @@ def canonical_street(text):
     if not clean:
         return None
     return street_match(clean) or clean
+
+
+# XT2 (Khanh 18/11): the house number written in the post ("số 45 Hà Bổng", "Kiệt 368 Trần Cao
+# Vân") belongs in the stored street ("Số 45 Đường Hà Bổng"); the readers (rule parser and AI) only
+# know street NAMES and drop it. One place puts it back, from the raw text, when the listing is created.
+_ALLEY_LABELS = {"kiet": "Kiệt", "hem": "Hẻm", "ngo": "Ngõ"}
+_NOT_A_HOUSE = re.compile(
+    r"(?:\b(?:can|can ho|phong|room|unit|apt|apartment|tang|lau|floor|toa|block|tower|ma|lo|"
+    r"p|t|dt|gia|rong|cao)\.?|\d[\d.,]*)\s*$")
+
+
+def _fold_chars(text):
+    """Accent-free lower-case text with exactly one character per input character (indices line up)."""
+    out = []
+    for ch in text:
+        if ch in "đĐ":
+            out.append("d")
+        else:
+            out.append(unicodedata.normalize("NFD", ch)[0].lower())
+    return "".join(out)
+
+
+def with_house_number(street, raw_text):
+    """``street`` with the house / alley number the post wrote right before it, else unchanged.
+
+    "Số 45 Đường Hà Bổng", "Số 45/3 Hà Bổng", "Kiệt 368 Trần Cao Vân". Only a number directly in
+    front of the street name counts: a unit ("căn 1205", "Room 201"), a floor, a width ("2m"), a
+    price, an area or a phone is never taken."""
+    if not isinstance(street, str) or not street.strip() or not isinstance(raw_text, str):
+        return street
+    clean = _clean(street)
+    core = _street_key(clean)
+    if len(core) < 3:
+        return street
+    text = unicodedata.normalize("NFC", raw_text)
+    folded = _fold_chars(text)
+    words = r"\s+".join(re.escape(w) for w in core.split())
+    pattern = re.compile(
+        r"(?<![a-z0-9/.,-])"
+        r"(?P<so>(?:so|nha|no\.?)\s*)?"
+        r"(?P<alley>(?:kiet|hem|ngo)\s*)?"
+        r"(?P<num>\d{1,4}[a-d]?(?:[/-]\d{1,4}[a-d]?)*)"
+        r"\s+(?:(?:duong|pho|street|st)\.?\s+)?" + words + r"(?![a-z0-9])")
+    for m in pattern.finditer(folded):
+        if not m.group("so") and not m.group("alley"):
+            if _NOT_A_HOUSE.search(folded[max(0, m.start() - 14):m.start()]):
+                continue                    # "căn 1205 ...", "tầng 12 ...", "0905 123 456 ..."
+        number = text[m.start("num"):m.end("num")].upper()
+        label = _ALLEY_LABELS.get(re.sub(r"\W", "", m.group("alley") or ""), "Số")
+        return f"{label} {number} {clean}"
+    return street
 
 
 def _building_match(text):

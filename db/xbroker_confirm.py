@@ -47,7 +47,7 @@ _SCHEMA = (
 
 # street = "Số 12 Võ Nguyên Giáp" -> "Võ Nguyên Giáp"; "30 Tháng 4" is a street NAME, kept.
 _HOUSE = re.compile(
-    r"^\s*(?:s[ốo]\s*|no\.?\s*)?\d+[a-zA-Z]?(?:[/-]\d+[a-zA-Z]?)*(?!\s*th[áa]ng)\b[\s,.]*", re.I)
+    r"^\s*(?:s[ốo]\s*|no\.?\s*)?(?:(?:kiệt|kiet|hẻm|hem|ngõ|ngo)\s*)?\d+[a-zA-Z]?(?:[/-]\d+[a-zA-Z]?)*(?!\s*th[áa]ng)\b[\s,.]*", re.I)
 
 
 def mask_street(street):
