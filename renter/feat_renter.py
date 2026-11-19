@@ -554,11 +554,60 @@ async def _consume_text(update, raw, draft, forced_lang=None):
     return await _reply(update, body, markup)
 
 
+KHO_START_RE = re.compile(r"^k_[0-9a-f]{12}$")
+
+
+def _home_line(entry, lang):
+    beds = entry.get("bedrooms")
+    parts = [text.get("market_studio", lang) if entry.get("property_type") == "studio" or beds == 0
+             else (text.get("market_beds", lang, n=beds) if beds is not None else None),
+             entry.get("district"), text.money(entry["price_vnd"] / 1_000_000, lang, short=True)]
+    return " · ".join(str(item) for item in parts if item)
+
+
+async def _start_from_home(update, context, code):
+    """KHO K3b: /start k_<code> from the public /kho page. Returns False when the code does not name a live home."""
+    from db import public_stock
+    uid, now = update.effective_user.id, vntime.now()  # ui-timer
+    entry = public_stock.entry_from_start_code(code)
+    active = renter.get_active_request(uid)
+    lang = _lang(update, request=active)
+    if entry is None:
+        await _reply(update, text.get("khostart_gone", lang))
+        return False
+    home = _home_line(entry, lang)
+    if active:
+        renter.delete_draft(uid)
+        markup = InlineKeyboardMarkup([
+            [_button("khostart_btn_attach", lang, f"rb:kp:{code}")],
+            [_button("khostart_btn_new", lang, f"rb:kn:{code}")]])
+        await _reply(update, text.get("khostart_has_request", lang, home=home), markup)
+        return True
+    await _kho_draft(update, uid, entry, lang, now, home)
+    return True
+
+
+async def _kho_draft(update, uid, entry, lang, now, home):
+    parsed = rules.draft_fields_from_home(entry)
+    missing = rules.missing_steps(parsed)
+    current = _save(uid, _token(), missing[0] if missing else "confirm", parsed, "", lang, now)
+    body, markup = _step_view(current, text.get("khostart_intro", lang, home=home))
+    await _reply(update, body, markup)
+
+
 async def on_start(update, context):
     if not _private(update):
         return
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
     _end_note_wait(context, uid=uid)  # RUIFIX9 + RUIFIX11
+    args = getattr(context, "args", None) or []
+    if args and str(args[0]).startswith("k_"):
+        code = str(args[0])
+        if KHO_START_RE.match(code):
+            if await _start_from_home(update, context, code):
+                return
+        else:
+            await _reply(update, text.get("khostart_gone", _lang(update)))
     active = renter.get_active_request(uid)
     if active:
         renter.delete_draft(uid)
@@ -727,6 +776,29 @@ def _owned(request, uid):
     return request if request and request["renter_telegram_id"] == uid else None
 
 
+async def _kho_callback(update, query, action, code, uid, now, lang):
+    """KHO K3b: the two buttons after /start k_<code> when the renter already has an open request."""
+    from db import public_stock
+    from db.gate import is_unlimited
+    from renter import renter_stock
+    entry = public_stock.entry_from_start_code(code) if KHO_START_RE.match(code or "") else None
+    active = renter.get_active_request(uid)
+    lang = _lang(update, request=active)
+    if entry is None:
+        await query.answer()
+        return await _edit(query, text.get("khostart_gone", lang))
+    home = _home_line(entry, lang)
+    await query.answer()
+    if action == "kp":
+        if not active or not _owned(active, uid):
+            return await _stale(query, lang)
+        renter_stock.pin_home(active["id"], entry["id"])   # idempotent: a second tap changes nothing
+        return await _edit(query, text.get("khostart_attached", lang, home=home))
+    if active and not is_unlimited(uid):
+        return await _edit(query, text.get("already_open", lang, **_fields(active["parsed_fields"], lang)))
+    await _kho_draft(update, uid, entry, lang, now, home)
+
+
 async def on_callback(update, context):
     query = update.callback_query
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
@@ -744,6 +816,8 @@ async def on_callback(update, context):
     if action == "new":
         await query.answer()
         return await on_start(update, context)       # RENTERFIX1 K6: the same road as /start
+    if action in ("kp", "kn"):
+        return await _kho_callback(update, query, action, rest, uid, now, lang)
     if action == "nq":
         # RUIFIX10 4: the renter chose what a request-like message typed during the note wait should become.
         ud = getattr(context, "user_data", None) or {}

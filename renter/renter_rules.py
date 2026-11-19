@@ -299,6 +299,7 @@ def submit_draft(tg_id, token, name, now):
     if missing_steps(draft["parsed_fields"]):
         return {"ok": False, "reason": "incomplete"}
     fields = dict(draft["parsed_fields"])
+    kho_home = fields.pop(KHO_HOME_KEY, None)   # KHO K3b: never stored on the request itself, it becomes a pin
     try:
         rid = renter.create_request(tg_id, name or "", fields,
                                     draft.get("original_text", ""),
@@ -310,8 +311,41 @@ def submit_draft(tg_id, token, name, now):
     renter.queue_message(tg_id, "renter_request_created",
                          {"request_id": rid, "language": draft.get("language", "en")},
                          request_id=rid)
+    if kho_home:
+        try:
+            from renter import renter_stock
+            renter_stock.pin_home(rid, kho_home)
+        except Exception:   # the request is made; a failed pin must not undo it
+            pass
     renter.delete_draft(tg_id)
     return {"ok": True, "request_id": rid}
+
+
+KHO_HOME_KEY = "kho_home"
+
+
+def draft_fields_from_home(entry):
+    """Draft fields read from one public /kho entry: budget (rounded up to a whole million), bedrooms, area."""
+    fields = {KHO_HOME_KEY: str(entry["id"])}
+    price = entry.get("price_vnd")
+    if isinstance(price, (int, float)) and price > 0:
+        fields = apply_answer(fields, "budget", min(200, max(1, -(-int(price) // 1_000_000))))
+    beds = entry.get("bedrooms")
+    if entry.get("property_type") == "studio" or beds == 0:
+        value = "studio"
+    elif isinstance(beds, int) and beds >= 1:
+        value = beds if beds <= 3 else "4+"
+    else:
+        value = None
+    if value is not None:
+        try:
+            fields = apply_answer(fields, "bedrooms", value)
+        except ValueError:
+            pass
+    key = next((k for k, label in AREA_KEYS.items() if label == entry.get("district")), None)
+    if key:
+        fields = apply_answer(fields, "area", key)
+    return fields
 
 
 EDIT_FIELDS = frozenset(("min_price", "max_price", "accepted_bedrooms", "areas",

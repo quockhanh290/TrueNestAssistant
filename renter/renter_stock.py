@@ -68,6 +68,10 @@ def stock_units(row):
     """The rows of the stock: [{"listings": [(broker_id, listing)], "rep": listing, "price_vnd", "incomplete"}],
     already in page order."""
     found = [(broker_id, listing) for broker_id, listing in matching_listings(row) if _price(listing) is not None]
+    seen = {listing["id"] for _, listing in found}
+    for broker_id, listing in pinned_listings(row):   # KHO K3b: homes the renter opened from the public /kho page
+        if listing["id"] not in seen:
+            found.append((broker_id, listing))
     units = []
     for item in unit_pick.lowest_price_units(found):
         members, rep = item["copies"], item["rep"][1]
@@ -78,6 +82,28 @@ def stock_units(row):
 
 
 STOCK_TARGET = "stock:"
+PIN_TARGET = "kho:"   # renter_offer_codes(kind='home', target='kho:<listing id>'): a home pinned to a request
+
+
+def pin_home(request_id, listing_id):
+    """Pin one live public home to a request (idempotent: one code row per request and home)."""
+    return renter.offer_code(request_id, "home", PIN_TARGET + str(listing_id))
+
+
+def pinned_listings(row):
+    """[(broker_id, listing)] pinned to this request that are still live and public (a gone home just drops out)."""
+    from db import get_listing, public_stock
+    with closing(connect()) as conn:
+        targets = [item[0] for item in conn.execute(
+            "SELECT target FROM renter_offer_codes WHERE request_id=? AND kind='home' AND target LIKE 'kho:%'"
+            " ORDER BY rowid", (row["id"],))]
+    out = []
+    for target in targets:
+        listing = get_listing(target[len(PIN_TARGET):])
+        if (listing and listing.get("status") == "submitted" and public_stock.eligible(listing)
+                and _price(listing) is not None):
+            out.append((listing["broker_id"], listing))
+    return out
 
 
 def _known_codes(row):

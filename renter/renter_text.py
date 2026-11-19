@@ -2542,3 +2542,31 @@ for _lang, _translations in _RWFIX_TRANSLATIONS.items():
     if _lang == "vi":
         _translations = {key: _renter_vi(value) for key, value in _translations.items()}
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
+# KHO_START (K3b, 18/11/2026): the client bot opened from the public /kho page ("Xin xem" -> t.me/<bot>?start=k_<code>).
+# English is the source copy; Vietnamese follows the [[You]] rule; ru/zh/ko fall back to the English copy until translated.
+SLOTS_EXAMPLE.update({"home": "1 BR · Hải Châu · 12M"})
+_KHO_START_KINDS = ("khostart_intro", "khostart_has_request", "khostart_btn_attach", "khostart_btn_new",
+                    "khostart_attached", "khostart_gone")
+KINDS = KINDS + _KHO_START_KINDS
+_KHO_START_TRANSLATIONS = {
+    "en": {"khostart_intro": "You are looking at: {home}. We filled in a request from this home. Check it and tap Post, or edit it.",
+           "khostart_has_request": "You are looking at: {home}. You already have an open request. What should we do with this home?",
+           "khostart_btn_attach": "Add this home to my open request",
+           "khostart_btn_new": "Create a new request",
+           "khostart_attached": "Done. {home} is now in the homes for your request.",
+           "khostart_gone": "This home is no longer available. You can describe what you are looking for instead."},
+    "vi": {"khostart_intro": "[[You]] đang xem: {home}. Chúng tôi đã điền sẵn nhu cầu từ căn này. [[You]] kiểm tra rồi bấm Đăng, hoặc sửa lại.",
+           "khostart_has_request": "[[You]] đang xem: {home}. [[You]] đang có một nhu cầu mở. Làm gì với căn này?",
+           "khostart_btn_attach": "Gắn căn này vào yêu cầu hiện có",
+           "khostart_btn_new": "Tạo yêu cầu mới",
+           "khostart_attached": "Xong. {home} đã nằm trong các căn của nhu cầu [[you]].",
+           "khostart_gone": "Căn này không còn nữa. [[You]] có thể mô tả căn đang tìm."},
+}
+for _lang, _translations in _KHO_START_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI}[_lang].update(_translations)
+for _lang_dict in (_RU, _ZH, _KO):
+    _lang_dict.update(_KHO_START_TRANSLATIONS["en"])
