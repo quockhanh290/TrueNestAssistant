@@ -27,6 +27,23 @@ def _pct(sorted_vals, q):
     return float(sorted_vals[f] + (sorted_vals[c] - sorted_vals[f]) * (k - f))
 
 
+_LEVEL_TEXT = {"very_low": "market_very_good", "low": "market_good", "fair": "market_fair",
+               "high": "market_high", "very_high": "market_very_high"}
+
+
+def level(vs_pct):
+    """The one place that turns "percent versus the median" into a level (5% and 15% are the owner's cut-offs)."""
+    if vs_pct < -15:
+        return "very_low"
+    if vs_pct < -5:
+        return "low"
+    if vs_pct <= 5:
+        return "fair"
+    if vs_pct <= 15:
+        return "high"
+    return "very_high"
+
+
 def get_market_insight(parsed, exclude_id=None, path=None, lang="vi"):
     """Price positioning vs comparable listings.
 
@@ -101,16 +118,8 @@ def get_market_insight(parsed, exclude_id=None, path=None, lang="vi"):
     p75 = _pct(prices, 0.75)
     vs_pct = (price - median) / median * 100
 
-    if vs_pct < -15:
-        label = public_text("market_very_good", lang)
-    elif vs_pct < -5:
-        label = public_text("market_good", lang)
-    elif vs_pct <= 5:
-        label = public_text("market_fair", lang)
-    elif vs_pct <= 15:
-        label = public_text("market_high", lang)
-    else:
-        label = public_text("market_very_high", lang)
+    level_code = level(vs_pct)
+    label = public_text(_LEVEL_TEXT[level_code], lang)
 
     return {
         "median": median,
@@ -119,6 +128,7 @@ def get_market_insight(parsed, exclude_id=None, path=None, lang="vi"):
         "count": len(prices),
         "vs_median_pct": round(vs_pct, 1),
         "label": label,
+        "level": level_code,
     }
 
 
@@ -145,3 +155,41 @@ def listing_market_summary(listing, lang="vi", path=None):
     return {"vs_median_pct": insight["vs_median_pct"], "count": insight["count"],
             "label_vi": insight_badge_text(insight, lang), "source": "truenest",
             "source_label_vi": "so với căn trên TrueNest"}
+
+
+def market_table(path=None):
+    """Median asking price per cell (district, bedrooms, property type) for the public /kho price table.
+
+    Same cell, same counting as get_market_insight: active listings, one count per real home (several brokers = one,
+    at the lowest price). A cell below MIN_COMPARABLES homes gets median None and only its count: never a lookup into a
+    wider cell. Returns {"min_n": MIN_COMPARABLES, "cells": [{district, bedrooms, property_type, n, median}]}.
+    """
+    conn = db.connect(path)
+    try:
+        rows = conn.execute(
+            "SELECT id, parsed FROM tg_listings"
+            " WHERE status IN ('submitted', 'uncertain')"
+            " AND duplicate_of IS NULL"
+        ).fetchall()
+    finally:
+        conn.close()
+    cells = {}
+    for r in rows:
+        try:
+            rp = master_schema.normalize_parsed(json.loads(r["parsed"] or "{}"))
+            district = rp.get("district")
+            ptype = str(rp.get("property_type") or "").strip().lower()
+            bedrooms = float(rp.get("bedrooms"))
+            price = float(rp.get("price_vnd"))
+        except (ValueError, TypeError):
+            continue
+        if not district or not ptype or price <= 0 or bedrooms != int(bedrooms):
+            continue
+        cells.setdefault((district, int(bedrooms), ptype), {})[r["id"]] = price
+    out = []
+    for (district, bedrooms, ptype), prices_by_id in sorted(cells.items()):
+        groups = same_unit.same_unit_groups(list(prices_by_id), path)
+        prices = sorted(min(prices_by_id[i] for i in group) for group in groups)
+        out.append({"district": district, "bedrooms": bedrooms, "property_type": ptype, "n": len(prices),
+                    "median": _pct(prices, 0.5) if len(prices) >= MIN_COMPARABLES else None})
+    return {"min_n": MIN_COMPARABLES, "cells": out}

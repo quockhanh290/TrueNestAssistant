@@ -5,6 +5,7 @@ db.public_stock.public_stock, which already drops phones, streets and internal i
 and rate-limits. The result is cached for CACHE_SECONDS (grouping reads every photo hash once; a visitor refreshing
 must not repeat that). Photos: only entries with a public web_url are shown (a Telegram-only photo has no public URL).
 """
+import os
 import re
 import threading
 import time
@@ -14,12 +15,16 @@ from urllib.parse import unquote
 from core.rate_window import SlidingWindow
 from db import public_stock
 from geo import market
+from listings import listing_codes
 
 CACHE_SECONDS = 60
 PER_MINUTE = 60          # per visitor IP, GET list and detail together
 MAX_LIMIT = 50
 DEFAULT_LIMIT = 20
 LANGS = ("vi", "en")
+LABEL_LANGS = ("vi", "en", "ko", "zh", "ru")   # the code table (type, furnishing, pets, amenities...) speaks all five
+LABEL_FIELDS = ("property_type", "furnishing", "pet_policy", "balcony_direction", "amenities")
+MARKET_CACHE_SECONDS = 300
 
 DB_PATH = None          # None = the production database; a test points it at a temporary file
 _rate = SlidingWindow(PER_MINUTE, 60)
@@ -115,7 +120,8 @@ def list_stock(query, client_ip, path=None):
     start = (page - 1) * limit
     return {"lang": lang, "total": len(found), "page": page, "limit": limit,
             "items": [_card(e) for e in found[start:start + limit]],
-            "facets": {"districts": [{"name": k, "count": v} for k, v in sorted(districts.items())],
+            "facets": {"updated_at": max((e.get("updated_at") or 0 for e in entries), default=None),
+                       "districts": [{"name": k, "count": v} for k, v in sorted(districts.items())],
                        "bedrooms": sorted({e["bedrooms"] for e in entries if e.get("bedrooms") is not None}),
                        "price_min": min(prices) if prices else None, "price_max": max(prices) if prices else None,
                        "all": len(entries)}}, 200
@@ -132,16 +138,58 @@ def get_entry(entry_id, query, client_ip, path=None):
             out["photos"] = _web_photos(e)
             out["market"] = market.get_market_insight(_market_parsed(e), exclude_id=e["id"], path=path or DB_PATH,
                                                       lang=_lang(query.get("lang")))
+            out["market"]["min_n"] = market.MIN_COMPARABLES
             return out, 200
     return {"error": "not_found"}, 404
 
 
+def market_table(query, client_ip, path=None):
+    """(json, status) for GET /api/kho/market: the price table by district x bedrooms x type with its n, the minimum n,
+    the code labels in the asked language and the client bot name. Same rate limit as the rest; cached 5 minutes."""
+    if not _rate.hit(client_ip or "unknown", time.monotonic()):
+        return {"error": "rate_limited"}, 429
+    lang = (query.get("lang") or "").strip().lower()[:2]
+    lang = lang if lang in LABEL_LANGS else "vi"
+    path = path or DB_PATH
+    now = time.monotonic()
+    with _lock:
+        hit = _cache.get((path, "market"))
+        if hit and now - hit[0] < MARKET_CACHE_SECONDS:
+            table = hit[1]
+        else:
+            table = None
+    if table is None:
+        table = market.market_table(path)
+        with _lock:
+            _cache[(path, "market")] = (now, table)
+    labels = {f: {code: listing_codes.label(f, code, lang) for code in listing_codes.codes(f)} for f in LABEL_FIELDS}
+    return {"lang": lang, "min_n": table["min_n"], "cells": table["cells"], "labels": labels,
+            "renter_bot": (os.environ.get("RENTER_BOT_USERNAME") or "").strip().lstrip("@")}, 200
+
+
+_ASSETS = ("/static/v2/tokens.css", "/static/kho/kho.css", "/static/kho/kho-i18n.js", "/static/kho/kho-data.js",
+           "/static/kho/kho-ui.js")
+_STATIC_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+
+
+def _versioned(url):
+    try:
+        stamp = int(os.stat(os.path.join(_STATIC_ROOT, url[len("/static/"):])).st_mtime)
+    except OSError:
+        stamp = 0
+    return "%s?v=%d" % (url, stamp)
+
+
 _SHELL = """<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>TrueNest</title></head>
-<body><main id="kho" data-id="{ident}"></main></body></html>"""
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow"><title>TrueNest</title>
+{css}</head>
+<body><main id="kho" data-id="{ident}" data-lang="{lang}"></main>
+{js}</body></html>"""
 
 
 def page(entry_id=None, lang=None):
-    """(html, 200): the empty shell of /kho and /kho/<id>; K3 puts the screen in it. noindex here and in the header."""
-    return _SHELL.format(lang=_lang(lang), ident=escape(unquote(entry_id or ""), quote=True)), 200
+    """(html, 200): the shell of /kho and /kho/<id>; static/kho/*.js draws the screens. noindex here and in the header."""
+    css = "".join('<link rel="stylesheet" href="%s">' % _versioned(u) for u in _ASSETS if u.endswith(".css"))
+    js = "".join('<script src="%s"></script>' % _versioned(u) for u in _ASSETS if u.endswith(".js"))
+    return _SHELL.format(lang=_lang(lang), ident=escape(unquote(entry_id or ""), quote=True), css=css, js=js), 200

@@ -528,6 +528,7 @@ ROUTES = [
     Route("GET", "/kho", lambda r: kho_public.page(None, r.q.get("lang")), public=True, html=True),
     Route("GET", "/kho/{entry}", lambda r: kho_public.page(r.p["entry"], r.q.get("lang")), public=True, html=True),
     Route("GET", "/api/kho", lambda r: kho_public.list_stock(r.q, r.client_ip), public=True),
+    Route("GET", "/api/kho/market", lambda r: kho_public.market_table(r.q, r.client_ip), public=True),
     Route("GET", "/api/kho/{entry}", lambda r: kho_public.get_entry(r.p["entry"], r.q, r.client_ip), public=True),
     # ---- listings
     Route("GET", "/api/listings", _get_listings),
