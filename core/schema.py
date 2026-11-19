@@ -44,7 +44,7 @@ TYPE_DETAIL_SCHEMAS = {
         "view":               ("string", False, 3, "View"),
     },
     "house": {
-        "street":       ("string", False, 10, "Số nhà + tên đường"),
+        "street":       ("string", False, 10, "Tên đường"),
         "alley_info":   ("string", False, 9, "Hẻm/mặt tiền + độ rộng"),
         "house_floors": ("number", False, 6, "Số tầng của nhà"),
     },
@@ -132,6 +132,8 @@ FIELD_ALIASES = {
 ALLOWED_PARSED_FIELDS = frozenset(MASTER_SCHEMA) | frozenset(FIELD_ALIASES) | {
     "telegram_username", "availability_note", "photo_count", "map",
     "ward_written", "landlord_phone", "amenities_auto", "amenities_rejected",
+    # XT2: "Số 45" / "Kiệt 368" -- the owning broker's own detail; never printed anywhere else.
+    "house_number",
 }
 
 

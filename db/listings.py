@@ -173,9 +173,9 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
 def _canonicalize_create_location(parsed, raw_text=""):
     """Apply the shared location gate to a validated create payload.
 
-    XT2: the house number the post wrote in front of the street goes back into ``street``
-    (the readers only return street names). Done last, after the district was settled from the
-    street name, so no lookup ever sees the prefix."""
+    XT2: the house number the post wrote in front of the street goes to its own key
+    ``house_number`` (the readers only return street names; ``street`` stays the name, so dedup,
+    the map, notices and every public text read exactly what they read before)."""
     from geo import location_fields
 
     out = dict(parsed)
@@ -185,8 +185,10 @@ def _canonicalize_create_location(parsed, raw_text=""):
             ("alley_info", location_fields.canonical_alley)):
         if field in out and out[field] is not None:
             out[field] = canonicalize(out[field])
-    if isinstance(out.get("street"), str) and raw_text:
-        out["street"] = location_fields.with_house_number(out["street"], raw_text)
+    if isinstance(out.get("street"), str) and raw_text and not out.get("house_number"):
+        number = location_fields.house_number_for(out["street"], raw_text)
+        if number:
+            out["house_number"] = number
     if isinstance(out.get("location"), dict):
         location = dict(out["location"])
         if "street" in location and location["street"] is not None:

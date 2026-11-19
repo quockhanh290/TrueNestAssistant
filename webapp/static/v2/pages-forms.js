@@ -283,6 +283,7 @@
         { name: 'ward', label: 'Phường/xã', type: 'select', options: wardOpts, keep: function () { return true; }, dependsOn: 'district', optional: true, placeholder: 'Chọn phường/xã…' },
         { name: 'street', label: 'Đường / địa chỉ', type: 'suggest', suggestKind: 'street', unlisted: function (v) { return locationUnlisted('street', v); } },
         { name: 'building_name', label: 'Tòa nhà', type: 'suggest', suggestKind: 'building', unlisted: function (v) { return locationUnlisted('building_name', v); } },
+        { name: 'house_number', label: 'Số nhà (chỉ bạn thấy)', type: 'text' },
         { name: 'unit_number', label: 'Số căn', type: 'text', propertyTypes: ['apartment', 'studio'] },
         { name: 'floor_number', label: 'Số tầng', type: 'number', propertyTypes: ['apartment', 'studio'] },
         { name: 'alley_info', label: 'Hẻm / mặt tiền', type: 'chips', propertyTypes: ['house', 'villa'], options: function () { return codeOptions('alley_info'); }, keep: function () { return true; } }
@@ -702,7 +703,7 @@
             missing: missing.map(function (it) { return it.field; }),
             values: {
               price_vnd: s(d.price_vnd), property_type: s(d.property_type), bedrooms: s(d.bedrooms), bathrooms: s(d.bathrooms), area_m2: s(d.area_m2),
-              district: s(d.district), ward: s(d.ward), building_name: s(d.building_name), street: s(d.address), unit_number: s(d.unit_number), floor_number: s(d.floor_number), alley_info: s(d.alley_info), furnishing: FURN_MAP[d.furnishing] || '',
+              district: s(d.district), ward: s(d.ward), building_name: s(d.building_name), street: s(d.address), house_number: s(d.house_number), unit_number: s(d.unit_number), floor_number: s(d.floor_number), alley_info: s(d.alley_info), furnishing: FURN_MAP[d.furnishing] || '',
               deposit_months: s(d.deposit_months), pet_policy: s(d.pet_policy),
               landlord_phone: s(d.landlord_phone),
               available_from: s(d.available_from).slice(0, 10), min_lease_months: s(d.min_lease_months), electricity_price: s(d.electricity_price), water_price: s(d.water_price), management_fee: s(d.management_fee), balcony_direction: s(d.balcony_direction), view: s(d.view), house_floors: s(d.house_floors), amenities: d.amenity_codes || [], highlights: d.highlights || [], primary_phone: s(d.phone), description: s(d.description), private_note: s(d.private_note), lease_type: s(d.lease_type), electricity_unit: s(d.electricity_unit), water_unit: s(d.water_unit), foreigner_ok: s(d.foreigner_ok), ev_policy: s(d.ev_policy)

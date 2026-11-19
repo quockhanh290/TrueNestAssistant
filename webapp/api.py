@@ -209,6 +209,7 @@ def listing_detail(row, *, photo_token=None, viewer_id=None):
         "ev_policy": p.get("ev_policy"),
         "floor_number": p.get("floor_number"),
         "unit_number": p.get("unit_number"),
+        "house_number": p.get("house_number"),
         "management_fee": p.get("management_fee"),
         "balcony_direction": p.get("balcony_direction"),
         "view": p.get("view"),

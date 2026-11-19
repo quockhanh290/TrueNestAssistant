@@ -91,8 +91,9 @@ def canonical_street(text):
 
 
 # XT2 (Khanh 18/11): the house number written in the post ("số 45 Hà Bổng", "Kiệt 368 Trần Cao
-# Vân") belongs in the stored street ("Số 45 Đường Hà Bổng"); the readers (rule parser and AI) only
-# know street NAMES and drop it. One place puts it back, from the raw text, when the listing is created.
+# Vân") is the broker's own detail. The readers (rule parser, AI) only know street NAMES; ``street``
+# stays the name, and the number goes to its own key parsed["house_number"] ("Số 45", "Kiệt 368"),
+# shown only to the owning broker in the app. One place reads it, from the raw text, at creation.
 _ALLEY_LABELS = {"kiet": "Kiệt", "hem": "Hẻm", "ngo": "Ngõ"}
 _NOT_A_HOUSE = re.compile(
     r"(?:\b(?:can|can ho|phong|room|unit|apt|apartment|tang|lau|floor|toa|block|tower|ma|lo|"
@@ -110,18 +111,18 @@ def _fold_chars(text):
     return "".join(out)
 
 
-def with_house_number(street, raw_text):
-    """``street`` with the house / alley number the post wrote right before it, else unchanged.
+def house_number_for(street, raw_text):
+    """The house / alley number the post wrote right before ``street``: "Số 45", "Số 45/3",
+    "Kiệt 368"; None when there is none.
 
-    "Số 45 Đường Hà Bổng", "Số 45/3 Hà Bổng", "Kiệt 368 Trần Cao Vân". Only a number directly in
-    front of the street name counts: a unit ("căn 1205", "Room 201"), a floor, a width ("2m"), a
-    price, an area or a phone is never taken."""
+    Only a number directly in front of the street name counts: a unit ("căn 1205", "Room 201"), a
+    floor, a width ("2m"), a price, an area or a phone is never taken."""
     if not isinstance(street, str) or not street.strip() or not isinstance(raw_text, str):
-        return street
+        return None
     clean = _clean(street)
     core = _street_key(clean)
     if len(core) < 3:
-        return street
+        return None
     text = unicodedata.normalize("NFC", raw_text)
     folded = _fold_chars(text)
     words = r"\s+".join(re.escape(w) for w in core.split())
@@ -137,8 +138,8 @@ def with_house_number(street, raw_text):
                 continue                    # "căn 1205 ...", "tầng 12 ...", "0905 123 456 ..."
         number = text[m.start("num"):m.end("num")].upper()
         label = _ALLEY_LABELS.get(re.sub(r"\W", "", m.group("alley") or ""), "Số")
-        return f"{label} {number} {clean}"
-    return street
+        return f"{label} {number}"
+    return None
 
 
 def _building_match(text):

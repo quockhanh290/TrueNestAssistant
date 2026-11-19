@@ -323,6 +323,12 @@ def listing_value(field, value, *, property_types, furnishing_values,
             raise FieldError(field, "out_of_range")
         return amount
 
+    if field == "house_number":
+        text = " ".join(str(value).split())
+        if len(text) > 20:
+            raise FieldError(field, "out_of_range")
+        return text or None
+
     if field in ("primary_phone", "landlord_phone"):
         from intake.normalize import normalize_phone
         phones = normalize_phone(str(value))

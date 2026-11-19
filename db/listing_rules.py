@@ -763,7 +763,7 @@ EDITABLE_LISTING_FIELDS = (
     "price_vnd", "primary_phone", "landlord_phone", "description", "bedrooms", "area_m2",
     "location", "furnishing", "pet_friendly", "property_type", "bathrooms",
     "deposit_months", "available_from", "district", "ward", "street",
-    "building_name", "unit_number", "floor_number", "management_fee",
+    "building_name", "unit_number", "house_number", "floor_number", "management_fee",
     "balcony_direction", "view", "alley_info", "house_floors", "furnished",
     "deposit", "min_lease_months", "electricity_price", "water_price",
     "private_note", "amenities", "highlights", "pet_policy", "lease_type",

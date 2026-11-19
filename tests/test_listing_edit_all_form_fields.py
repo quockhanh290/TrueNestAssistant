@@ -41,7 +41,7 @@ VALUES = {
     "primary_phone": "0905123456",
     # updated for R2b-1 (spec-r2b1.md 1.1): the form gained landlord_phone; spaced +84 input, stored as 0912345678
     "landlord_phone": "+84 912 345 678", "description": "Căn sáng", "management_fee": 500000,
-    "electricity_price": 3500, "water_price": 15000, "unit_number": "A1203",
+    "electricity_price": 3500, "water_price": 15000, "unit_number": "A1203", "house_number": "Số 45",   # XT2: owner-only field
     "floor_number": 12, "alley_info": "Hẻm 4 m", "balcony_direction": "northeast",
     "view": ["river"], "house_floors": 3, "min_lease_months": 6,
     "lease_type": "long_term", "electricity_unit": "per_kwh", "water_unit": "per_m3",

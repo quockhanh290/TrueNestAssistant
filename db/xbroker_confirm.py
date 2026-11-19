@@ -299,6 +299,7 @@ def public_title(listing):
     parsed = dict((listing or {}).get("parsed") or {})
     parsed["street"] = mask_street(parsed.get("street"))
     parsed["unit_number"] = None
+    parsed["house_number"] = None
     return _title({"parsed": parsed})
 
 
