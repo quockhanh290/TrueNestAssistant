@@ -238,6 +238,16 @@
     if (since('6.2') && t.showConfirm) safe(function () { t.showConfirm(message, function (ok) { cb(!!ok); }); });
     else cb(root.confirm(message));
   }
+  /** Hỏi một câu có 2–3 lựa chọn bằng showPopup (Bot API 6.2). Trả false khi không có popup
+   *  để giao diện tự hiện câu hỏi trong nội dung. cb(id) — id null khi người dùng đóng hộp. */
+  function choose(message, options, cb) {
+    var t = tg();
+    if (!(since('6.2') && t && t.showPopup)) return false;
+    var buttons = options.map(function (o) { return { id: String(o.id), type: o.destructive ? 'destructive' : 'default', text: o.text }; });
+    buttons.push({ type: 'cancel' });
+    safe(function () { t.showPopup({ message: message, buttons: buttons }, function (id) { cb(id || null); }); });
+    return true;
+  }
   function canRequestContact() { var t = tg(); return since('6.9') && !!(t && t.requestContact); }
   function requestContact(cb) {
     var t = tg();
@@ -344,7 +354,7 @@
     prefGet: prefGet, prefSet: prefSet,
     applyTheme: applyTheme, onSafeAreaChange: onSafeAreaChange,
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
-    haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm,
+    haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm, choose: choose,
     canRequestContact: canRequestContact, requestContact: requestContact,
     close: close, absUrl: absUrl, openLink: openLink, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, sharePrepared: sharePrepared, copyText: copyText, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
   };

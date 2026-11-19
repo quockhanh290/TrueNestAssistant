@@ -390,7 +390,15 @@ def dup_update_preview(new_parsed, new_photos, old_id, *, photo_hashes=None):
         item["label"] = listing_rules.listing_field_label(item["field"])
     return {"listing_id": old_id, "rows": compare_rows(new_parsed, old_parsed),
             "fill": fill, "change": change,
-            "photos_new": len(added), "photos_dup": dup, "photos_over_cap": over_cap}
+            "photos_new": len(added), "photos_dup": dup, "photos_over_cap": over_cap,
+            "nothing_new": nothing_new(change, fill, len(added))}
+
+
+def nothing_new(change, fill, photos_new):
+    """Khanh 20/11: a duplicate that brings no changed field, no empty field to fill and no new
+    photo most likely means "the home is still free"; bot and web then ask "Căn này vẫn còn
+    trống phải không ạ?" (Còn trống / Đã thuê) instead of the update buttons. The one rule."""
+    return not change and not fill and not photos_new
 
 
 def update_listing_from_duplicate(broker_id, old_id, *, parsed, raw_text="",

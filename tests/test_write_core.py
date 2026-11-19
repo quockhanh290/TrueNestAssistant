@@ -258,6 +258,8 @@ def rows(table):
 def clean(value):
     if isinstance(value, str):
         value = re.sub(r"(?:tg|cli|deal|vw):[0-9a-f]+", "<id>", value)
+        # the duplicate question's random hold token (dup:keepold:<token>:..., Khanh 20/11 b2)
+        value = re.sub(r"(dup:[a-z]+:)[0-9a-f]{12}\b", r"\1<token>", value)
         return re.sub(r"<code>[0-9a-f]{6}</code>", "<code><id></code>", value)
     if isinstance(value, list): return [clean(x) for x in value]
     if isinstance(value, dict): return {k: clean(v) for k, v in value.items()}

@@ -107,8 +107,11 @@ class TapCase(IntakeCase):
         else:
             self.fail(door)
         datas = self.data_since(mark)
+        # Khanh 20/11 (b2): the same text with no new photo has nothing to update, so the question
+        # is "Căn này vẫn còn trống?" [Còn trống] [Đã thuê] instead of the three L3 buttons.
+        want = ["dup:keepold", "dup:keepold"] if door.endswith("_text") else DUP_BUTTONS
         self.assertEqual(_dup_button_kinds(
-            [d for d in datas if d.startswith("dup:")]), DUP_BUTTONS,
+            [d for d in datas if d.startswith("dup:")]), want,
                          f"{door}: no duplicate question: {self.shape(uid)}")
         return mark
 
@@ -143,6 +146,8 @@ class TestDuplicateQuestionTaps(TapCase):
                 old_id = await self.saved_original(uid)
                 with LoopTimers(asyncio.get_running_loop()) as timers:
                     mark = await self.resend(uid, door)
+                    if door.endswith("_text"):
+                        continue   # b2: covered by tests/acceptance/dupupdate2_keepold
                     new = await act(uid, door, timers)
                     if new == "updated":
                         old = db.get_listing(old_id)

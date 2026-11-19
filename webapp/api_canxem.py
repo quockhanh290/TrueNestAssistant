@@ -13,7 +13,7 @@ ACTIONS = {
     "hold": ("cancel", "merge"),
     "photohold": ("cancel", "text"),
     "stray": ("cancel", "attach", "new"),
-    "dup": ("update", "new"),
+    "dup": ("update", "new", "keepold"),
     "draft": ("delete", "update", "keep"),
     "cap": ("capyes", "capno"),
 }
@@ -69,6 +69,13 @@ def act_api(broker_id, kind, raw_id, action, body):
         result = review_queue.dup_new(broker_id, raw_id, source=source)
     elif action == "keep":
         result = review_queue.draft_keep(broker_id, raw_id, source=source)
+    elif action == "keepold":
+        # Khanh 20/11: "Bỏ tin mới, giữ căn cũ" + the answer to "Căn này vẫn còn trống?".
+        old_id, available = body.get("old_id"), body.get("available")
+        if (old_id is not None and not isinstance(old_id, str)) or not isinstance(available, bool):
+            return {"ok": False, "error": "bad_target", "error_vi": ""}, 400
+        result = review_queue.dup_keep_old(broker_id, raw_id, old_id, still_available=available,
+                                           source=source)
     elif action == "update":
         old_id = body.get("old_id")
         if old_id is not None and not isinstance(old_id, str):
