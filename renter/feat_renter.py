@@ -465,7 +465,10 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         renter.delete_draft(uid)
         return await _reply(update, text.get("limit_7d", _lang(update, draft=draft)))
     lang = forced_lang or rules.detect_language(raw) or _lang(update, draft=draft)
-    known = forced_lang or rules.detect_language(raw) or (draft and draft.get("language")) or rules.language_from_code(
+    # PRODFIX 19/11 viec 3 (RB-05): a draft still on the "lang" step carries the placeholder "en" saved by /start,
+    # not a language the renter chose; it never counts as known, so junk text asks the language like /start does.
+    chosen = draft.get("language") if draft and draft.get("step") != "lang" else None
+    known = forced_lang or rules.detect_language(raw) or chosen or rules.language_from_code(
         getattr(update.effective_user, "language_code", None))
     unsupported = rules.unsupported_language_notice(raw)  # LANGFIX: say it once per message, then English
     if unsupported:
