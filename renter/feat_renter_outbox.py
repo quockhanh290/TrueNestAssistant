@@ -160,9 +160,12 @@ def _content(row, request):
         return renter_text.get("notice_booked", lang, details=" · ".join(details)), _button(
             renter_text.get("prep_view_schedule", lang), "/booked/" + request["id"])
     if kind == "notice:viewing_changed":
-        key = "notice_viewing_cancelled" if payload.get("cancelled") else "notice_viewing_changed"
+        cancelled = bool(payload.get("cancelled"))
+        key = "notice_viewing_cancelled" if cancelled else "notice_viewing_changed"
+        # BR-06 (Khanh 19/11): a cancelled viewing offers "Book another time", which opens the schedule screen
+        label = "schedule_book_other" if cancelled else "schedule_title"
         return renter_text.get(key, lang, at=_at(payload.get("slot_at"), lang)), _button(
-            renter_text.get("schedule_title", lang), "/schedule/" + request["id"])
+            renter_text.get(label, lang), "/schedule/" + request["id"])
     return "", None
 
 

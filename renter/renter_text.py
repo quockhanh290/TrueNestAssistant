@@ -51,7 +51,7 @@ SCHEDULE_KINDS = tuple((
     "schedule_band_afternoon schedule_band_evening pick_empty pick_title pick_loading pick_session "
     "pick_not_found pick_retry pick_decline pick_decline_confirm pick_confirm "
     "notice_proposals notice_round_full notice_no_offer notice_nudge notice_expired notice_booked notice_declined "
-    "notice_broker_silent notice_slots_gone notice_viewing_changed notice_viewing_cancelled "
+    "notice_broker_silent notice_slots_gone notice_viewing_changed notice_viewing_cancelled schedule_book_other "
     "pick_closed pick_error_confirm pick_error_decline schedule_error_contact schedule_error_no_broker "
     "schedule_error_send schedule_rebook_limit schedule_cancel_booking schedule_cancel_confirm offer_viewing_pending "
     "offer_viewing_booked offer_viewing_declined "
@@ -884,7 +884,7 @@ _CB3_R5_TRANSLATIONS = {
         "notice_nudge": "Your proposed homes are waiting for your comparison.", "notice_expired": "Your rental request has expired.",
         "notice_booked": "Your viewing is booked: {details}", "notice_declined": "An agent declined the viewing request.",
         "notice_broker_silent": "An agent has not answered your viewing request.", "notice_slots_gone": "Your selected times are now too soon to book; please pick new ones.",
-        "notice_viewing_changed": "Your viewing was moved to {at}.", "notice_viewing_cancelled": "Your viewing at {at} was cancelled.",
+        "notice_viewing_changed": "Your viewing was moved to {at}.", "schedule_book_other": "Book another time", "notice_viewing_cancelled": "Your viewing at {at} was cancelled.",
         "pick_closed": "This viewing request is closed.", "pick_error_confirm": "Could not confirm. Please try again.", "pick_error_decline": "Could not decline. Please try again.",
         "schedule_error_contact": "Enter a valid contact.", "schedule_error_no_broker": "No selected agent is available.", "schedule_error_send": "Could not send your times. Please try again.",
         "schedule_rebook_limit": "This agent cannot be asked again.", "schedule_cancel_booking": "Cancel booking", "schedule_cancel_confirm": "Cancel this viewing booking?",
@@ -894,7 +894,7 @@ _CB3_R5_TRANSLATIONS = {
         "notice_proposals": "Bạn có {n} đề xuất căn mới.", "notice_no_offer": "Hiện chưa có đề xuất căn mới.", "notice_nudge": "Các căn được đề xuất đang chờ bạn so sánh.",
         "notice_expired": "Yêu cầu thuê nhà của bạn đã hết hạn.", "notice_booked": "Lịch xem đã được chốt: {details}", "notice_declined": "Một môi giới đã từ chối lịch xem.",
         "notice_broker_silent": "Một môi giới chưa trả lời yêu cầu xem nhà.", "notice_slots_gone": "Các giờ rảnh đã quá gần; vui lòng chọn giờ mới.",
-        "notice_viewing_changed": "Lịch xem đã chuyển sang {at}.", "notice_viewing_cancelled": "Lịch xem lúc {at} đã bị hủy.",
+        "notice_viewing_changed": "Lịch xem đã chuyển sang {at}.", "schedule_book_other": "Đặt lịch khác", "notice_viewing_cancelled": "Lịch xem lúc {at} đã bị hủy.",
         "pick_closed": "Yêu cầu xem nhà này đã đóng.", "pick_error_confirm": "Không thể xác nhận. Vui lòng thử lại.", "pick_error_decline": "Không thể từ chối. Vui lòng thử lại.",
         "schedule_error_contact": "Hãy nhập liên hệ hợp lệ.", "schedule_error_no_broker": "Không còn môi giới đã chọn nào khả dụng.", "schedule_error_send": "Không thể gửi giờ rảnh. Vui lòng thử lại.",
         "schedule_rebook_limit": "Môi giới này không thể được hỏi lại thêm lần nữa.", "schedule_cancel_booking": "Hủy lịch xem", "schedule_cancel_confirm": "Hủy lịch xem này?",
@@ -904,7 +904,7 @@ _CB3_R5_TRANSLATIONS = {
         "notice_proposals": "У вас {n} новых предложений жилья.", "notice_no_offer": "Новых предложений жилья пока нет.", "notice_nudge": "Предложенные объекты ждут вашего сравнения.",
         "notice_expired": "Ваш запрос на аренду истёк.", "notice_booked": "Просмотр забронирован: {details}", "notice_declined": "Риелтор отклонил запрос на просмотр.",
         "notice_broker_silent": "Риелтор ещё не ответил на запрос просмотра.", "notice_slots_gone": "Доступное время уже близко; выберите новое.",
-        "notice_viewing_changed": "Просмотр перенесён на {at}.", "notice_viewing_cancelled": "Просмотр в {at} отменён.",
+        "notice_viewing_changed": "Просмотр перенесён на {at}.", "schedule_book_other": "Выбрать другое время", "notice_viewing_cancelled": "Просмотр в {at} отменён.",
         "pick_closed": "Этот запрос просмотра закрыт.", "pick_error_confirm": "Не удалось подтвердить. Повторите попытку.", "pick_error_decline": "Не удалось отказаться. Повторите попытку.",
         "schedule_error_contact": "Введите корректный контакт.", "schedule_error_no_broker": "Нет доступных выбранных риелторов.", "schedule_error_send": "Не удалось отправить время. Повторите попытку.",
         "schedule_rebook_limit": "Этого риелтора нельзя запросить снова.", "schedule_cancel_booking": "Отменить просмотр", "schedule_cancel_confirm": "Отменить эту запись на просмотр?",
@@ -913,14 +913,14 @@ _CB3_R5_TRANSLATIONS = {
     "zh": {
         "notice_proposals": "您有 {n} 个新房源推荐。", "notice_no_offer": "目前还没有新的房源推荐。", "notice_nudge": "推荐房源正在等待您比较。", "notice_expired": "您的租房需求已过期。",
         "notice_booked": "看房已预约：{details}", "notice_declined": "一位经纪人拒绝了看房请求。", "notice_broker_silent": "一位经纪人尚未回复看房请求。", "notice_slots_gone": "可用时间已太近，请选择新时间。",
-        "notice_viewing_changed": "看房已改到 {at}。", "notice_viewing_cancelled": "{at} 的看房已取消。", "pick_closed": "此看房请求已关闭。",
+        "notice_viewing_changed": "看房已改到 {at}。", "schedule_book_other": "改约其他时间", "notice_viewing_cancelled": "{at} 的看房已取消。", "pick_closed": "此看房请求已关闭。",
         "pick_error_confirm": "无法确认，请重试。", "pick_error_decline": "无法拒绝，请重试。", "schedule_error_contact": "请输入有效联系方式。", "schedule_error_no_broker": "没有可用的已选经纪人。", "schedule_error_send": "无法发送时间，请重试。",
         "schedule_rebook_limit": "无法再次询问这位经纪人。", "schedule_cancel_booking": "取消看房", "schedule_cancel_confirm": "取消此看房预约？", "offer_viewing_pending": "等待经纪人", "offer_viewing_booked": "已预约 {at}", "offer_viewing_declined": "经纪人已拒绝",
     },
     "ko": {
         "notice_proposals": "새 매물 제안 {n}개가 있습니다.", "notice_no_offer": "아직 새 매물 제안이 없습니다.", "notice_nudge": "제안된 매물이 비교를 기다리고 있습니다.", "notice_expired": "임대 요청이 만료되었습니다.",
         "notice_booked": "방문이 예약되었습니다: {details}", "notice_declined": "중개인이 방문 요청을 거절했습니다.", "notice_broker_silent": "중개인이 아직 방문 요청에 답하지 않았습니다.", "notice_slots_gone": "가능 시간이 너무 가까워졌습니다. 새 시간을 선택하세요.",
-        "notice_viewing_changed": "방문 시간이 {at}(으)로 변경되었습니다.", "notice_viewing_cancelled": "{at} 방문이 취소되었습니다.", "pick_closed": "이 방문 요청은 종료되었습니다.",
+        "notice_viewing_changed": "방문 시간이 {at}(으)로 변경되었습니다.", "schedule_book_other": "다른 시간 예약", "notice_viewing_cancelled": "{at} 방문이 취소되었습니다.", "pick_closed": "이 방문 요청은 종료되었습니다.",
         "pick_error_confirm": "확정할 수 없습니다. 다시 시도하세요.", "pick_error_decline": "거절할 수 없습니다. 다시 시도하세요.", "schedule_error_contact": "올바른 연락처를 입력하세요.", "schedule_error_no_broker": "선택한 중개인 중 가능한 사람이 없습니다.", "schedule_error_send": "시간을 보낼 수 없습니다. 다시 시도하세요.",
         "schedule_rebook_limit": "이 중개인에게 다시 요청할 수 없습니다.", "schedule_cancel_booking": "방문 취소", "schedule_cancel_confirm": "이 방문 예약을 취소할까요?", "offer_viewing_pending": "중개인 대기 중", "offer_viewing_booked": "{at} 예약", "offer_viewing_declined": "중개인 거절",
     },
