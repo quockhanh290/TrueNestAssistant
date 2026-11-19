@@ -102,7 +102,7 @@ def _question(p):
 @pytest.mark.parametrize("lang", ["vi", "en"])
 def test_4a_page_shows_the_short_question_on_at_most_two_lines(app, rw, phone, lang):
     s = _booked(app, rw, lang)
-    p = phone()
+    p = phone(lang=lang)          # RENTERUI6: the mini app sends the Telegram language (X-App-Lang) and it wins over the request's own
     _open(p, s.rid)
     q = _question(p)
     assert q and q["text"] == _text("debrief_ask_short", lang), (lang, q)
