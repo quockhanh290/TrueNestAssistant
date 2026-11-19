@@ -673,7 +673,7 @@ async def _notify_new_response(ctx, r, n):
         log.warning("notify broker failed: %s", e)
 
 
-async def notify_matching_brokers(ctx, request_id):
+async def notify_matching_brokers(ctx, request_id, only_broker=None):
     """Proactively DM brokers whose inventory matches a broadcast lead.
 
     Called after a new broadcast is created or a slot reopens. For each
@@ -711,7 +711,8 @@ async def notify_matching_brokers(ctx, request_id):
     # broker while xbroker_match trial uses remain, and the notice says how
     # many; no use left, no notice. One shared reader: db.lead_recipients.
     for rec in db.lead_recipients(
-            request_id, daily_cap=db.XBROKER_DM_PER_DAY if is_x2 else None):
+            request_id, daily_cap=db.XBROKER_DM_PER_DAY if is_x2 else None,
+            only_broker=only_broker):
         uid = rec["broker_id"]
         scored = rec["items"]
         trial_left = rec["trial_left"]
@@ -899,8 +900,11 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                     log.warning("proactive notify on reopen failed: %s", e2)
             elif n["ntype"] == "xbroker_lead":
                 # XBROKER2: web and bot both queue this; DM every matching broker.
+                # XT3: a late listing queues the same row aimed at its owner only.
                 try:
-                    await notify_matching_brokers(ctx, n["request_id"])
+                    await notify_matching_brokers(
+                        ctx, n["request_id"],
+                        only_broker=(n.get("payload") or {}).get("broker_id"))
                 except Exception as e2:
                     log.warning("xbroker lead notify failed: %s", e2)
             elif n["ntype"] == "propose_submitted":

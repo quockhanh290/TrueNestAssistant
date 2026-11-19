@@ -16,10 +16,13 @@ Rules (owner decisions 17/11, docs in handoff xbroker2-spec.md):
 - at most XBROKER_DM_PER_DAY bot DMs per receiving broker per rolling 24 h.
 """
 import json
+import logging
 import sqlite3
 from contextlib import closing
 
 from .core import connect, _now
+
+log = logging.getLogger(__name__)
 
 XBROKER_POST_TRIAL = "xbroker_post"
 XBROKER_DM_PER_DAY = 5                 # [QĐ] bot DMs per broker per 24 h
@@ -81,7 +84,7 @@ def _dm_count_24h(broker_id, path=None):
         return row["c"]
 
 
-def lead_recipients(request_id, *, daily_cap=None, path=None):
+def lead_recipients(request_id, *, daily_cap=None, only_broker=None, path=None):
     """Brokers who should get a "new lead" DM for this request, with the
     top matching listings: [{"broker_id", "items": [(listing, score)],
     "trial_left"}].
@@ -91,7 +94,8 @@ def lead_recipients(request_id, *, daily_cap=None, path=None):
     notified before, passes db.matching.receiver_may_get_lead, and has at
     least one listing passing db.matching.responder_candidates. With
     ``daily_cap`` set, a broker who already got that many DMs in the last 24 h
-    is skipped (the request stays on the Yêu cầu đang tìm screen)."""
+    is skipped (the request stays on the Yêu cầu đang tìm screen). ``only_broker``
+    limits the answer to one broker (XT3: the owner of a listing that just went live)."""
     from . import matching
     from .brokers import list_brokers
     from .clients import get_client
@@ -116,6 +120,8 @@ def lead_recipients(request_id, *, daily_cap=None, path=None):
         uid = broker.get("user_id")
         if not uid or uid == requester or uid in engaged:
             continue
+        if only_broker is not None and uid != only_broker:
+            continue
         if not get_notify_prefs(uid, path=path).get("notify_match", True):
             continue
         if was_notified(request_id, uid, path=path):
@@ -132,6 +138,47 @@ def lead_recipients(request_id, *, daily_cap=None, path=None):
         out.append({"broker_id": uid, "items": scored,
                     "trial_left": trial_left})
     return out
+
+
+def queue_late_leads(listing_id, path=None):
+    """XT3 (Khanh 18/11): a listing just became live (draft / pending_info / rented ->
+    submitted). Every still-open cross-broker request it could answer queues one
+    ``xbroker_lead`` row aimed at the listing's owner; the bot then sends the usual
+    "Có lead mới phù hợp" DM through the same db.lead_recipients rule (once per request and
+    broker, 5 DMs a day, never the poster, notify_match, receiver rule). Returns the number
+    of rows queued. Never raises: publishing must not fail because of a notice."""
+    try:
+        from .listings import get_listing
+        from .notify import queue_notification
+        from .xbroker_confirm import request_state
+        listing = get_listing(listing_id, path=path) or {}
+        owner = listing.get("broker_id")
+        if not owner:
+            return 0
+        with closing(connect(path)) as conn:
+            try:
+                reqs = [dict(r) for r in conn.execute(
+                    "SELECT r.id, r.broker_id, r.client_id, r.status, r.created_at"
+                    " FROM match_requests r JOIN xbroker_posts p ON p.request_id = r.id"
+                    " WHERE r.status IN ('open', 'matched') AND r.broker_id != ?",
+                    (owner,)).fetchall()]
+            except sqlite3.OperationalError:
+                return 0
+        count = 0
+        for req in reqs:
+            if request_state(req) != "open":
+                continue
+            if not lead_recipients(req["id"], daily_cap=XBROKER_DM_PER_DAY,
+                                   only_broker=owner, path=path):
+                continue
+            queue_notification("xbroker_lead", request_id=req["id"], path=path,
+                               payload={"source": "late_listing", "broker_id": owner,
+                                        "listing_id": listing_id})
+            count += 1
+        return count
+    except Exception:
+        log.exception("queue_late_leads failed for %s", listing_id)
+        return 0
 
 
 def post_xbroker_request(broker_id, client_id, source, path=None):

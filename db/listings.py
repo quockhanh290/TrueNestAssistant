@@ -403,6 +403,10 @@ def set_listing_status(listing_id, new_status, changed_by="broker", path=None):
             )
         conn.commit()
         conn.close()
+    if new_status == "submitted" and old_status in ("draft", "pending_info", "rented"):
+        # XT3: a listing that just went live may answer a cross-broker request posted earlier.
+        from . import xbroker
+        xbroker.queue_late_leads(listing_id, path=path)
     if new_status == "rented":
         # XBROKER2 2D: the ONE place every rented path goes through (bot, web,
         # deal close, reminders...): open proposals show "Đã thuê" at once.
