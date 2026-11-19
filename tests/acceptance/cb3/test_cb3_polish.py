@@ -216,5 +216,7 @@ def test_the_401_state_says_what_to_do_like_the_other_pages(app, rw, phone, whic
         state = '[data-pick-state="session"]'
     assert p.count(state + " svg") >= 1, "an icon, like ui2.js errorState"
     assert p.count(state + " h1, " + state + " h2, " + state + " h3") >= 1, "a title"
-    assert "mở lại" in p.text(state), "it tells the user to open the app again"
+    # the schedule screen is the renter's (RENTERFIX3 B1, e6e2afee): hub_expired sentence + the open-the-bot action; the broker pick screen keeps "mở lại"
+    expected = "Mở bot" if which == "schedule" else "mở lại"
+    assert expected in p.text(state), "it tells the user to open the app again"
     assert p.count(state + " [data-retry]") == 0, "a retry cannot help when the session is wrong"
