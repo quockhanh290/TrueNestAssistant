@@ -108,7 +108,7 @@ def test_english_and_fallback_language(page):
     page.wait_for_selector(".hm-t")
     body = page.inner_text("#kho")
     assert "지역별 가격" in body, "Korean where it exists"
-    assert "Cells with fewer than 5 places" in body, "English where Korean is missing, never blank"
+    assert "매물이 5개 미만인 칸" in body, "K1: Korean is complete, no English left over"
     _no_overflow(page)
     _shot(page, "home-ko")
 

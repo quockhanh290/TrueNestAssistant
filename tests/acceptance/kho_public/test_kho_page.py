@@ -94,7 +94,7 @@ def test_data_layer_and_i18n_in_node():
     o = json.loads(res.stdout)
     # every key of English reads non-empty in all 5 languages; missing keys fall back to English
     assert o["empty"] == []
-    assert o["missingKo"] > 20 and o["koFallsBack"] is True
+    assert o["missingKo"] == 0 and o["koFallsBack"] is True   # K1 (19/11): ko is complete now; the English fallback stays in KhoI18n.t
     assert o["unknownKey"] == "no.such.key" and o["unknownLang"] is True
     assert o["viKeysCoverEn"] == []
     # one minimum, from the server
