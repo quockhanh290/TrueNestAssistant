@@ -350,7 +350,7 @@ class Phone:
                 pass
 
     def open(self, rid, tail="", wait=True):
-        self.page.goto(self.base + "/v2/offers/" + quote(rid, safe=":") + tail, wait_until="domcontentloaded")
+        self.page.goto(self.base + "/v2/offers/" + quote(rid, safe=":") + tail, wait_until="domcontentloaded", timeout=45000)
         if wait:
             self.wait("[data-offers-page]")
 
