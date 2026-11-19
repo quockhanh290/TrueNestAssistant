@@ -13,9 +13,10 @@ SKIP_DIRS = {"tests", ".git", "scripts", ".coord", "__pycache__"}
 
 
 def _product_files():
-    for p in ROOT.rglob("*.py"):
+    from scan_paths import py_files   # never walks .claude/ (agent worktrees)
+    for p in py_files(ROOT, skip_top=SKIP_DIRS):
         rel = p.relative_to(ROOT).parts
-        if rel[0] in SKIP_DIRS or any(part.startswith("TrueNest") for part in rel):
+        if any(part.startswith("TrueNest") for part in rel):
             continue
         yield p
 

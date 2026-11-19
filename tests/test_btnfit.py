@@ -464,7 +464,8 @@ def _risky(expr):
 
 def _risky_buttons():
     found = []
-    for path in sorted(ROOT.rglob("*.py")):
+    from scan_paths import py_files   # never walks .claude/ (agent worktrees)
+    for path in py_files(ROOT):
         rel = path.relative_to(ROOT).as_posix()
         if rel.startswith(("tests", ".coord", "scripts", "venv", ".venv", ".git",
                            "node_modules")) or rel == "tgkit/keyboard_policy.py":
