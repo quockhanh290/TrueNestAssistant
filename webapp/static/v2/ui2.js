@@ -303,7 +303,8 @@
     });
   }
   function sessionExpiredText(e) {
-    var text = addressText('Phiên đã hết hạn, __ADDRESS__ đóng ứng dụng rồi mở lại từ bot @truenest_bot.');
+    var bot = PF().botUsername ? PF().botUsername() : '';
+    var text = addressText('Phiên đã hết hạn, __ADDRESS__ đóng ứng dụng rồi mở lại từ bot' + (bot ? ' @' + bot : '') + '.');
     if (e && e.data && e.data.dev && PF().authMode() === 'none') {
       text += '\nKhi thử trên máy, thêm ?demo=1&broker_id=… vào địa chỉ.';
     }
