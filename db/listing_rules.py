@@ -544,6 +544,27 @@ def listing_field_label(field):
     return LISTING_FIELD_LABELS_VI.get(field, str(field))
 
 
+# DUPUPDATE2 L4b: the broker-facing words for coded values, the same as the mini app's VALUE table
+# (webapp/static/v2/pages-canxem.js; tests/acceptance/dupupdate2_l4b/test_l4b_labels.py keeps them equal).
+LISTING_VALUE_LABELS_VI = {
+    "furnishing": {"full": "Đầy đủ", "basic": "Cơ bản", "partial": "Cơ bản", "none": "Không nội thất",
+                   "empty": "Không nội thất"},
+    "pet_policy": {"allowed": "Cho nuôi", "not_allowed": "Không nuôi", "negotiable": "Thương lượng",
+                   "small_only": "Thú nhỏ", "ask": "Hỏi chủ"},
+    "property_type": {"apartment": "Căn hộ", "house": "Nhà nguyên căn", "studio": "Studio",
+                      "villa": "Villa", "room": "Phòng"},
+    "electricity_unit": {"per_kwh": "Theo số điện", "state_price": "Giá nhà nước",
+                         "per_person": "Theo đầu người", "included": "Đã gồm"},
+    "water_unit": {"per_m3": "Theo khối", "per_kwh": "Theo số nước", "state_price": "Giá nhà nước",
+                   "per_person": "Theo đầu người", "included": "Đã gồm"},
+}
+
+
+def listing_value_label(field, value):
+    """The Vietnamese words for a coded value ("state_price" -> "Giá nhà nước"); other values as is."""
+    return LISTING_VALUE_LABELS_VI.get(field, {}).get(value, value) if isinstance(value, str) else value
+
+
 def has_exactly_one_required_missing(fields):
     """Whether the L2 single-question intake rule applies."""
     return len(list(fields or [])) == 1

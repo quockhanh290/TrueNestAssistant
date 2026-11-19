@@ -784,7 +784,8 @@ def _preview_value(field, value):
         return f"{value:g}m²"
     if isinstance(value, float):
         return f"{value:g}"
-    return str(value)
+    # L4b: coded values read as words, from the one table the web screen also says (db/listing_rules.py)
+    return str(listing_rules.listing_value_label(field, value))
 
 
 def preview_lines(preview):
