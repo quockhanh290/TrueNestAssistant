@@ -407,12 +407,30 @@ def test_renter_get_renders_singular_for_counted_family():
 
 # ---------- (2) canary: nothing else moves ----------
 
+# Keys changed AFTER TEXTFIX4 by a later, deliberate round; each key was attributed with `git log -S` (19/11), none added blind.
+_LATER_ROUNDS = {
+    "renter/renter_text.py": {
+        # f8601e8f (17/11) "Xoa->Xoa, Huy->Huy" display spelling round: ten vi strings
+        *(("vi", k) for k in ("offer_confirm_cancel contacts_cancelled contacts_hint debrief_reason_broker_moved "
+                              "offer_filter_clear profile_keep_until profile_delete_note profile_delete "
+                              "profile_delete_confirm profile_deleted").split()),
+        # 6ee5fefb (18/11) RWFIX 4+7+8+9+11: shorter ru label
+        ("ru", "btn_schedule_n"),
+    },
+    "webapp/share_text.py": {
+        # c6d38581 (18/11) MARKETWORDS: market lines say median of the same district, bedrooms, type (5 languages)
+        *((lg, k) for lg in ("vi", "en", "ko", "zh", "ru")
+          for k in ("market_lower", "market_higher", "market_equal", "market_based_on")),
+    },
+}
+
 @pytest.mark.parametrize("rel", list(CURRENT))
 def test_no_other_key_or_language_changed(rel):
     allowed = {("en", key) for key in TABLE.get(rel, {})}
     if rel == "renter/renter_text.py":
         # LANGMIX2 (Khanh 16/11): the three Vietnamese words changed on purpose (Luu / Da luu / So dien thoai).
         allowed |= {("vi", "offer_shortlist"), ("vi", "offer_shortlisted"), ("vi", "channel_phone")}
+    allowed |= _LATER_ROUNDS.get(rel, set())
     changed, missing = [], []
     for ident, old in OLD[rel].items():
         if ident not in NOW[rel]:
@@ -426,7 +444,7 @@ def test_no_other_key_or_language_changed(rel):
 def test_non_english_languages_untouched_for_table_keys():
     for rel, key in ROWS:
         for ident, old in OLD[rel].items():
-            if ident[1] == key and ident[0] != "en":
+            if ident[1] == key and ident[0] != "en" and ident not in _LATER_ROUNDS.get(rel, set()):
                 assert NOW[rel][ident] == old, (rel, ident)
 
 
