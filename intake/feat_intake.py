@@ -3046,10 +3046,71 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
     return True
 
 
+def onboarding_phone_question(pn):
+    """The onboarding phone question (bot /start and the K5 save gate)."""
+    return (f"Cho em xin SĐT của {pn} để có khách em liên hệ cho dễ nhé? 📱",
+            InlineKeyboardMarkup([[
+                InlineKeyboardButton("Bỏ qua", callback_data="onboard:skip_phone")]]))
+
+
+async def _onboard_before_save(update_or_q, ctx, uid, listing_id, chat_id):
+    """K5 (Khanh 19/11): a sender who never /start-ed (no broker row) keeps the
+    draft, but the save first runs the usual onboarding steps (phone, pronoun,
+    name in bot._handle_onboarding); bot._onboard_finish_name then calls
+    resume_after_onboarding to bring this same draft card back."""
+    if db.get_broker(uid) is not None and not ctx.user_data.get("onboarding_resume"):
+        return False
+    user = (getattr(update_or_q, "from_user", None)
+            or getattr(update_or_q, "effective_user", None))
+    db.get_or_create_broker(uid, getattr(user, "username", None),
+                            getattr(user, "full_name", None))
+    ctx.user_data["onboarding_resume"] = {"listing_id": listing_id,
+                                          "chat_id": chat_id}
+    ctx.user_data["onboarding"] = {"step": "phone"}
+    pn = get_pronoun(uid)
+    question, kb = onboarding_phone_question(pn)
+    await ctx.bot.send_message(
+        chat_id,
+        f"Em giữ tin này ở nháp rồi ạ. Trước khi lưu tin, {pn} cho em "
+        f"làm quen chút nhé, xong em đưa {pn} quay lại đúng tin này.\n\n"
+        + question,
+        reply_markup=kb)
+    return True
+
+
+async def resume_after_onboarding(ctx, uid):
+    """K5: onboarding done → show the kept draft's card again, ready to save."""
+    resume = ctx.user_data.pop("onboarding_resume", None)
+    if not resume:
+        return False
+    listing_id = resume.get("listing_id")
+    chat_id = resume.get("chat_id") or uid
+    listing = db.get_listing(listing_id)
+    if (not listing or listing.get("broker_id") != uid
+            or listing.get("status") not in SAVEABLE_STATUSES):
+        return False
+    confirming = ctx.user_data.get("confirming")
+    if not isinstance(confirming, dict) or confirming.get("listing_id") != listing_id:
+        confirming = {"listing_id": listing_id}
+        ctx.user_data["confirming"] = confirming
+    pn = get_pronoun(uid)
+    text, keyboard = _confirm_summary(
+        listing, pn, confirming.get("phone_note", ""),
+        confirming.get("forward_source", ""), hl_stage=False)
+    sent = await _send_summary_card(
+        ctx, chat_id,
+        f"Đây là tin {pn} gửi lúc nãy, em vẫn giữ nguyên ạ.\n\n" + text,
+        reply_markup=keyboard)
+    _remember_summary_card(uid, chat_id, listing_id, sent)
+    return True
+
+
 async def _finalize_after_confirm(update_or_q, ctx, uid, listing_id, chat_id,
                                 via_callback):
     """Broker confirmed the summary ([Đúng rồi] button or typed 'đúng rồi'):
     ask every missing critical field or finish the save."""
+    if await _onboard_before_save(update_or_q, ctx, uid, listing_id, chat_id):
+        return
     confirming = ctx.user_data.pop("confirming", None)
     reply_to = (confirming or {}).get("reply_to_message_id")
     l = db.get_listing(listing_id)

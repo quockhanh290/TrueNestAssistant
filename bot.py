@@ -282,11 +282,8 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not broker.get("phone"):
         ctx.user_data["onboarding"] = {"step": "phone"}
         await asyncio.sleep(0.8)
-        await update.message.reply_text(
-            f"Cho em xin SĐT của {pn} để có khách em liên hệ cho dễ nhé? 📱",
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton("Bỏ qua", callback_data="onboard:skip_phone")]]),
-        )
+        question, kb = feat_intake.onboarding_phone_question(pn)
+        await update.message.reply_text(question, reply_markup=kb)
     elif not broker_pronoun_choice(u.id, broker=broker):
         await _onboard_ask_pronoun_msg(update, ctx)
 
@@ -592,6 +589,8 @@ async def _onboard_finish_name(update_or_q, ctx, uid, name, via_callback):
     else:
         await natural_delay(update_or_q)
         await update_or_q.message.reply_text(text, reply_markup=menu_button_keyboard())
+    # K5: a draft kept while a never-/start-ed sender onboarded comes back now.
+    await feat_intake.resume_after_onboarding(ctx, uid)
 
 
 async def onboard_skip_phone(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

@@ -136,6 +136,78 @@ def test_edit_prompt_buttons_removed_after_text_answer(monkeypatch):
     assert stripped == [(55, 77, None)]
 
 
+def _texts(outbox, start=0):
+    return [m.get("text") or "" for m in outbox[start:]]
+
+
+def _buttons(entry):
+    markup = entry.get("markup")
+    return [b for row in (markup.inline_keyboard if markup else []) for b in row]
+
+
+def test_k5_unregistered_sender_onboards_before_save_then_back_to_draft(
+        tmp_path, monkeypatch):
+    """K5 (Khanh 19/11): a sender who never /start-ed keeps the draft, but the
+    save waits for pronoun + name + phone (the existing onboarding steps); then
+    the bot brings back that same draft card."""
+    import bot
+    from test_flows import (MockCallbackQuery, MockChat, MockContext,
+                            MockMessage, MockUpdate, MockUser)
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "k5.sqlite"))
+    db.init_db()
+    uid = 990001
+    assert db.get_broker(uid) is None
+    listing = db.create_listing(
+        uid, raw_text="Cho thuê studio Khuê Mỹ Đông 10 giá 6tr5",
+        photo_file_ids=["e2e-photo-0", "e2e-photo-1", "e2e-photo-2"],
+        parsed={"price_vnd": 6_500_000, "bedrooms": 0, "property_type": "studio",
+                "street": "Khuê Mỹ Đông 10", "district": "Ngũ Hành Sơn",
+                "primary_phone": "0900000360"})
+    lid = listing["id"] if isinstance(listing, dict) else listing
+    outbox = []
+    ctx = MockContext(outbox)
+    ctx.user_data["confirming"] = {"listing_id": lid}
+    user, chat = MockUser(uid, username="hoa_mg", full_name="Hoa Nguyen"), MockChat(uid)
+    card = MockMessage(outbox, chat, user, text="card")
+
+    def press(data):
+        q = MockCallbackQuery(outbox, data, user, card)
+        asyncio.run(feat_intake.confirm_save_cb(MockUpdate(callback_query=q), ctx))
+
+    def say(text):
+        msg = MockMessage(outbox, chat, user, text=text)
+        asyncio.run(bot.on_text(MockUpdate(message=msg), ctx))
+
+    press(f"cfm:save:{lid}")
+    assert db.get_listing(lid)["status"] == "draft"          # nothing saved yet
+    assert ctx.user_data.get("onboarding", {}).get("step") == "phone"
+    assert any("SĐT" in t for t in _texts(outbox))
+    assert db.get_broker(uid) is not None
+
+    say("0905123456")
+    assert ctx.user_data["onboarding"]["step"] == "pronoun"
+    say("chị")
+    assert ctx.user_data["onboarding"]["step"] == "dname"
+    mark = len(outbox)
+    say("Hoa")
+    broker = db.get_broker(uid)
+    assert (broker["phone"], broker["pronoun"], broker["display_name"]) == (
+        "0905123456", "chị", "Hoa")
+    assert "onboarding" not in ctx.user_data
+    cards = [m for m in outbox[mark:] if "Em tóm tắt lại tin này nhé" in (m.get("text") or "")]
+    assert cards, _texts(outbox, mark)
+    assert any(b.callback_data == f"cfm:save:{lid}" for b in _buttons(cards[-1]))
+    assert ctx.user_data["confirming"]["listing_id"] == lid
+    assert len(db.get_listing(lid).get("photos") or []) == 3   # photos kept
+
+    mark = len(outbox)
+    press(f"cfm:save:{lid}")
+    assert not any("SĐT" in t for t in _texts(outbox, mark))
+    assert "onboarding" not in ctx.user_data
+    assert "confirming" not in ctx.user_data      # the normal save step ran
+    assert ctx.user_data.get("awaiting") or db.get_listing(lid)["status"] != "draft"
+
+
 def test_k4_page_of_other_broker_or_gone_hold_still_told(tmp_path, monkeypatch):
     uid = _setup(tmp_path, monkeypatch)
     hold = db.hold_photos_for_choice(uid, ["p1"])
