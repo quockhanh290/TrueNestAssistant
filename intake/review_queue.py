@@ -713,6 +713,8 @@ def _queue_dup_closed(hold, broker_id, token, source, action, old_id=None):
         old_is_draft = bool(old and old.get("status") in DRAFT_STATUSES)
         if action == "update":
             words = "Gộp vào nháp kia" if old_is_draft else "Cập nhật căn cũ"
+        elif action == "keep_old":
+            words = "Bỏ tin mới, giữ căn cũ"
         else:
             words = ("Giữ riêng" if old_is_draft else "Vẫn giữ tin mới") if notice else "Tạo tin mới"
         db.queue_notification("dup_question_closed", payload={
@@ -846,6 +848,10 @@ def dup_update(broker_id, token, old_id=None, *, source, photo_hashes=None, now=
     if not result.get("ok"):
         dupupdate.reopen_duplicate_hold(broker_id, token)
         return _fail("bad_target", "Tin cũ không còn nữa.")
+    if not into_draft and (db.get_listing(old_id) or {}).get("status") == "submitted":
+        # Khanh 20/11: sending the home again is a fresh "still free" confirmation, even when
+        # the update did not reopen it (a reopen already stamps confirmed_at).
+        db.refresh_listing(old_id, broker_id, "available", source=source)
     opened = _form_path(db.get_listing(old_id)) if into_draft else f"/listings/{old_id}"
     _queue_dup_closed(hold, broker_id, token, source, "update", old_id)
     return {"ok": True, "listing_id": old_id, "result": result, "file_ids": file_ids,
@@ -901,6 +907,53 @@ def dup_new(broker_id, token, *, source, now=None):
     _carry_answer(broker_id, made.get("listing_id"), hold.get("old_ids") or [])
     _queue_dup_closed(hold, broker_id, token, source, "new")
     return made
+
+
+STILL_FREE_QUESTION = "Căn này vẫn còn trống phải không ạ?"
+
+
+def dup_keep_old(broker_id, token, old_id=None, *, still_available, source, now=None):
+    """'Bỏ tin mới, giữ căn cũ' (Khanh 20/11), the one rule for the bot and the mini app.
+
+    The held new post is dropped (paste draft deleted, unsaved listing removed, a saved one
+    marked deleted as a duplicate of the old home), the question closes (it leaves Cần xem), and
+    the old home's data stays as it is. The broker's answer to "Căn này vẫn còn trống?" is then
+    recorded on the old home: still_available=True -> db.refresh_listing (confirmed_at = now,
+    audit-logged); False -> the usual 'rented' status change (listing_rules.change_listing_status)."""
+    if not isinstance(still_available, bool):
+        return _fail("bad_target")
+    hold = dupupdate.get_duplicate_hold(broker_id, token)
+    if hold is None:
+        return _gone_or_foreign(_DUP_TABLE, token, broker_id)
+    if hold.get("status") != "open":
+        return _fail("gone")
+    old_ids = list(hold.get("old_ids") or [])
+    old_id = old_id or (old_ids[0] if old_ids else None)
+    if not old_id or str(old_id).startswith("pd:") or (old_ids and old_id not in old_ids):
+        return _fail("bad_target")
+    old = db.get_listing(old_id)
+    if not old or old.get("broker_id") != broker_id or old.get("status") == "deleted":
+        return _fail("bad_target", "Tin cũ không còn nữa.")
+    if not dupupdate.claim_duplicate_hold(broker_id, token):
+        return _fail("gone")
+    draft_id = hold.get("draft_id")
+    if hold.get("held_kind") == "paste_draft":
+        paste_drafts.delete_paste_draft(draft_id, broker_id=broker_id)
+    else:
+        new = db.get_listing(draft_id)
+        if (new and new.get("broker_id") == broker_id and new.get("status") != "deleted"
+                and not db.discard_unsubmitted_draft(draft_id, broker_id)):
+            db.update_listing(draft_id, status="deleted", duplicate_of=old_id)
+            dupupdate.close_holds_for_gone_listing(draft_id)
+    if still_available:
+        db.refresh_listing(old_id, broker_id, "available", source=source)
+        status_result = {"ok": True, "kind": "refreshed"}
+    else:
+        status_result = listing_rules.change_listing_status(broker_id, old_id, "rented", source=source)
+    _queue_dup_closed(hold, broker_id, token, source, "keep_old", old_id)
+    return {"ok": True, "listing_id": old_id, "kind": "rented" if not still_available else "available",
+            "status_result": status_result, "dropped_id": draft_id,
+            "held_kind": hold.get("held_kind"), "open": f"/listings/{old_id}"}
 
 
 # ------------------------------------------------------------------ CXDRAFT

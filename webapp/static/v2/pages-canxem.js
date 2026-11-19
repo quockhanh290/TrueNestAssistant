@@ -493,8 +493,19 @@
     }
     if (!change.length && addN === 0 && !ph) html += '<p class="du-only">Tin mới không có gì khác tin cũ.</p>';
     else if (!change.length) html += '<p class="du-only" data-dupu-only>Không có trường nào khác nhau, chỉ có phần mới được thêm vào căn cũ.</p>';
+    if (src.mode === 'token') {
+      /* Khanh 20/11: tin trùng không có gì mới = căn chắc còn trống; hỏi lại rồi bỏ tin mới. */
+      if (pv.nothing_new || pick.ask) {
+        html += '<div class="du-card du-ask" data-dupu-ask><p class="du-only">' + esc(STILL_FREE_Q) + '</p>' +
+          '<div class="du-ask__row"><button type="button" class="du-ask__b" data-dupu-free="a">Còn trống</button>' +
+          '<button type="button" class="du-ask__b" data-dupu-free="r">Đã thuê</button></div></div>';
+      } else {
+        html += '<p class="du-only"><a role="button" tabindex="0" data-dupu-keepold>Bỏ tin mới, giữ căn cũ</a></p>';
+      }
+    }
     return html + '</div>';
   }
+  var STILL_FREE_Q = 'Căn này vẫn còn trống phải không ạ?';
 
   function dupSource(kind, id, oldId) {
     if (kind === 'form') {
@@ -551,6 +562,9 @@
         PF.haptic.select(); draw(); return;
       }
       if (t.closest('[data-dupu-photos-pick]')) { pick.photos = !pick.photos; PF.haptic.select(); draw(); return; }
+      var free = t.closest('[data-dupu-free]');
+      if (free) { keepOld(free.getAttribute('data-dupu-free') === 'a'); return; }
+      if (t.closest('[data-dupu-keepold]')) { askFree(); return; }
       var fillRow = t.closest('[data-dupu-fill]');
       if (fillRow) { toggle(pick.fill, fillRow.getAttribute('data-dupu-fill')); return; }
       var row = t.closest('[data-dupu-field]');
@@ -581,6 +595,24 @@
           : API.canxemAct('dup', src.token, 'new', {});
         go.then(function (res) { if (!alive) return; opened(res); }, fail);
       });
+    }
+    /* "Bỏ tin mới, giữ căn cũ": hỏi còn trống/đã thuê qua lớp nền tảng; không có popup thì hỏi ngay trong trang. */
+    function askFree() {
+      if (busy || !src || src.none) return;
+      PF.haptic.tap();
+      var shown = PF.choose && PF.choose(STILL_FREE_Q, [{ id: 'a', text: 'Còn trống' }, { id: 'r', text: 'Đã thuê' }],
+        function (choice) { if (choice === 'a' || choice === 'r') keepOld(choice === 'a'); });
+      if (!shown) { pick.ask = true; draw(); }
+    }
+    function keepOld(available) {
+      if (busy || !src || src.none) return;
+      busy = true; App.refreshChrome();
+      API.canxemAct('dup', src.token, 'keepold', { old_id: src.old.id, available: available }).then(function (res) {
+        if (!alive) return;
+        PF.haptic.success && PF.haptic.success();
+        UI.toast(available ? 'Đã bỏ tin mới, căn cũ vẫn còn trống ạ.' : 'Đã bỏ tin mới, căn cũ đã chuyển Đã thuê ạ.');
+        opened(res);
+      }, fail);
     }
     UI.load(body, function () { return dupSource(kind, id, oldId); }, function (s) {
       src = s;

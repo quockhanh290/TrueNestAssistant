@@ -1927,6 +1927,9 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await onboard_pronoun_cb(update, ctx)
     elif data.startswith("onboard:dname:"):
         await onboard_dname_cb(update, ctx)
+    elif (data.startswith(feat_intake.SUMMARY_CARD_PREFIXES)
+          and await feat_intake.stale_summary_card_guard(update, ctx)):
+        pass   # old card of a processed home: "Tin này đã xử lý rồi ạ" (thử 20/11, d)
     elif data.startswith("cfm:save:"):
         await feat_intake.confirm_save_cb(update, ctx)
     elif data.startswith("cfm:area:"):

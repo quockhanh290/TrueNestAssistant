@@ -3231,10 +3231,45 @@ async def confirm_save_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     db.update_listing(lid, parsed=parsed)
     await _finalize_after_confirm(q, ctx, uid, lid,
                                   q.message.chat_id, via_callback=True)
+    after = db.get_listing(lid)
+    if not after or after.get("status") not in SAVEABLE_STATUSES:
+        await clear_summary_card_keyboards(ctx.bot, uid, lid)
 
 
 # Listing statuses from which the [Đúng rồi, lưu tin] button may save.
 SAVEABLE_STATUSES = ("draft", "pending_info")
+PROCESSED_CARD_TEXT = "Tin này đã xử lý rồi ạ"
+SUMMARY_CARD_PREFIXES = ("cfm:save:", "cfm:edit:", "cfm:area:", "cfm:hl_done:", "cfm:add_hl:")
+
+
+async def stale_summary_card_guard(update, ctx):
+    """Thử Telegram Web 20/11 (d): a button of a summary card whose home is already processed
+    (saved, rented, dropped as a duplicate) only answers PROCESSED_CARD_TEXT and loses its keyboard.
+
+    Returns True when the tap was handled here. Missing or foreign homes are left to the handlers
+    (their "Tin này không còn nữa." answer is the same for both, ER-02b)."""
+    q = update.callback_query
+    data = q.data or ""
+    if not data.startswith(SUMMARY_CARD_PREFIXES):
+        return False
+    lid = data.split(":", 2)[2]
+    row = db.get_listing(lid)
+    if not row or row.get("broker_id") != q.from_user.id or row.get("status") in SAVEABLE_STATUSES:
+        return False
+    await _best_effort("stale_card_answer", q.answer, PROCESSED_CARD_TEXT, show_alert=True)
+    if hasattr(q, "edit_message_reply_markup"):
+        await _best_effort("stale_card_markup", q.edit_message_reply_markup, reply_markup=None)
+    return True
+
+
+async def clear_summary_card_keyboards(bot, uid, listing_id):
+    """When a post is processed, the older summary cards of that home lose their buttons
+    (best effort: only cards whose message id was recorded)."""
+    if not hasattr(bot, "edit_message_reply_markup"):
+        return
+    for link in db.summary_card_links_for(uid, listing_id):
+        await _best_effort("clear_card_markup", bot.edit_message_reply_markup,
+                           chat_id=link["chat_id"], message_id=link["message_id"], reply_markup=None)
 
 
 def _confirming_still_open(uid, confirming):
@@ -3283,6 +3318,68 @@ def _dup_pick_button(token, old):
         return None
     from core.utils import webapp_url  # lazy: avoid cycle
     return InlineKeyboardButton(DUP_PICK_LABEL, web_app=WebAppInfo(url=webapp_url(f"/dupupdate/{token}")))
+
+
+STILL_FREE_YES = "✅ Còn trống"
+STILL_FREE_RENTED = "🔑 Đã thuê"
+
+
+def _still_free_keyboard(uid, token, old):
+    """Khanh 20/11: a duplicate that brings nothing new (db.listing_dupupdate.nothing_new, the rule
+    the mini app reads too) gets "Căn này vẫn còn trống?" with two answers instead of the update
+    buttons. None when the post brings something or the old home is not a saved listing."""
+    if not token or not old or str(old.get("id") or "").startswith("pd:"):
+        return None
+    if old.get("record_kind", "listing") != "listing" or old.get("status") in review_queue.DRAFT_STATUSES:
+        return None
+    try:
+        pv = review_queue.dup_preview(uid, token, old["id"])
+    except Exception:
+        log.warning("duplicate preview failed for %s", old.get("id"), exc_info=True)
+        return None
+    if not pv or not pv.get("nothing_new"):
+        return None
+    return InlineKeyboardMarkup([[
+        InlineKeyboardButton(STILL_FREE_YES, callback_data=f"dup:keepold:{token}:{old['id']}:a"),
+        InlineKeyboardButton(STILL_FREE_RENTED, callback_data=f"dup:keepold:{token}:{old['id']}:r")]])
+
+
+async def _dup_keep_old_cb(update, ctx, q, uid, parts):
+    """dup:keepold:<token>:<old id>:<a|r>: drop the new post, keep the old home (review_queue.dup_keep_old)."""
+    token, flag, old_id = parts[2], parts[-1], ":".join(parts[3:-1])
+    done = await asyncio.to_thread(
+        review_queue.dup_keep_old, uid, token, old_id or None,
+        still_available=(flag == "a"), source="bot")
+    if not done.get("ok"):
+        await q.answer("Câu hỏi này đã được trả lời rồi ạ ✓" if done.get("reason") == "gone"
+                       else (done.get("text_vi") or "Tin cũ không còn nữa."), show_alert=True)
+        await _best_effort("keepold_close", q.edit_message_reply_markup, reply_markup=None)
+        return
+    await q.answer()
+    for dc in [ctx.user_data.get("dup_check") or {}] + list((ctx.user_data.get("dup_questions") or {}).values()):
+        if dc.get("token") == token:
+            _finish_duplicate_decision(ctx, dc)
+    dropped = done.get("dropped_id")
+    if (ctx.user_data.get("confirming") or {}).get("listing_id") == dropped:
+        ctx.user_data.pop("confirming", None)
+    queue = ctx.user_data.get("confirming_queue")
+    if queue:
+        ctx.user_data["confirming_queue"] = [i for i in queue if i.get("listing_id") != dropped]
+    pn = get_pronoun(uid)
+    if done["kind"] == "rented":
+        text = f"Vâng, em bỏ tin mới và đánh dấu căn cũ đã cho thuê 🔑 Chúc mừng {pn}!"
+    else:
+        text = "Vâng, em bỏ tin mới, giữ căn cũ và ghi nhận căn vẫn còn trống hôm nay ✓"
+    from core.utils import webapp_url  # lazy: avoid cycle
+    await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
+        "Xem căn", web_app=WebAppInfo(url=webapp_url(f"/listings/{done['listing_id']}")))]]))
+    if dropped and done.get("held_kind") != "paste_draft":
+        await clear_summary_card_keyboards(getattr(ctx, "bot", None), uid, dropped)
+    if done["kind"] == "rented":
+        from listings import feat_rented_by      # the usual follow-up of "rented" (DEAL30 D7)
+        await feat_rented_by.ask_after_rented(
+            getattr(ctx, "bot", None), uid, done["listing_id"],
+            (done.get("status_result") or {}).get("kind"))
 
 
 def _duplicate_keyboard(dc, old_rows):
@@ -3349,13 +3446,21 @@ async def _ask_duplicate_confirm(say, ctx, draft_id, old, pn, chat_id, uid,
         dc["token"] = hold["token"]
     dc["old_rows"] = old_rows
     ctx.user_data["dup_check"] = dc
-    text = (
-        f"💡 Tin này có vẻ giống tin <b>{html.escape(label)}, {price_s}</b>"
-        f" {pn} đã gửi {age}."
-        f"{_duplicate_candidate_lines(old_rows)}"
-        f"{_duplicate_preview_block(uid, dc.get('token'), (old_rows[0] or {}).get('id'))}\n\n"
-        f"{pn.capitalize()} chọn giúp em nhé 👇")
-    kb = _duplicate_keyboard(dc, old_rows)
+    free_kb = (_still_free_keyboard(uid, dc.get("token"), old_rows[0])
+               if len(old_rows) == 1 else None)
+    if free_kb:
+        text = (f"💡 Tin này giống hệt tin <b>{html.escape(label)}, {price_s}</b>"
+                f" {pn} đã gửi {age}, không có gì mới để cập nhật.\n\n"
+                f"{review_queue.STILL_FREE_QUESTION}")
+        kb = free_kb
+    else:
+        text = (
+            f"💡 Tin này có vẻ giống tin <b>{html.escape(label)}, {price_s}</b>"
+            f" {pn} đã gửi {age}."
+            f"{_duplicate_candidate_lines(old_rows)}"
+            f"{_duplicate_preview_block(uid, dc.get('token'), (old_rows[0] or {}).get('id'))}\n\n"
+            f"{pn.capitalize()} chọn giúp em nhé 👇")
+        kb = _duplicate_keyboard(dc, old_rows)
     if reply_to_message_id:
         sent = await ctx.bot.send_message(
             chat_id, text, parse_mode="HTML", reply_markup=kb,
@@ -3610,6 +3715,9 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     pn = get_pronoun(uid)
     parts = q.data.split(":")
     act = parts[1] if len(parts) > 1 else ""
+    if act == "keepold" and len(parts) >= 5:
+        await _dup_keep_old_cb(update, ctx, q, uid, parts)
+        return
     if act == "skip":
         act = "update"
     dc = _duplicate_decision_for_callback(ctx, q)
@@ -3928,6 +4036,14 @@ async def send_duplicate_notice(bot, broker_id, hold):
     days = paste_drafts.duplicate_age_days(first.get("created_at"))
     age = f"{days} ngày trước" if days > 0 else "hôm nay"
     kind = "một tin nháp" if first_is_draft else "tin"
+    free_kb = None if len(olds) > 1 else _still_free_keyboard(broker_id, token, first)
+    if free_kb:
+        text = (f"💡 Tin vừa lưu giống hệt tin <b>{html.escape(label)}, {price_s}</b>"
+                f" {pn} đã gửi {age}, không có gì mới để cập nhật.\n\n"
+                f"{review_queue.STILL_FREE_QUESTION}")
+        sent = await bot.send_message(broker_id, text, parse_mode="HTML", reply_markup=free_kb)
+        _record_dup_message(broker_id, token, getattr(sent, "message_id", None), text)
+        return
     preview = "" if first_is_draft else _duplicate_preview_block(broker_id, token, first["id"])
     text = (f"💡 Tin vừa lưu có vẻ giống {kind} <b>{html.escape(label)}, {price_s}</b>"
             f" {pn} đã gửi {age}.{preview}\n\n{pn.capitalize()} chọn giúp em nhé 👇")

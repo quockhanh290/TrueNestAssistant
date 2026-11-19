@@ -1014,3 +1014,7 @@ button.du-f{cursor:pointer}
 .du-ph__pick .du-ph__n{flex:1;min-width:0}
 .du-ph__pick.off strong{color:var(--c-muted)}
 .du-only{margin:12px var(--gutter) 0;padding:10px 12px;border-radius:12px;background:var(--c-accent-soft);color:var(--c-text);font:var(--t-meta)}
+.du-only a[data-dupu-keepold]{color:var(--c-accent-text);cursor:pointer;user-select:none}
+.du-ask{padding-bottom:12px}
+.du-ask__row{display:flex;gap:8px;margin:10px var(--gutter) 0}
+.du-ask__b{flex:1;min-height:44px;border:0;border-radius:12px;background:var(--c-primary);color:var(--c-on-primary);font:inherit;font-weight:600;cursor:pointer;user-select:none}
