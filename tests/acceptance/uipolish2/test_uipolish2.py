@@ -283,6 +283,13 @@ def test_post_settings_still_persist(h, mini):
 
 
 # ------------------------------------------------------------------ 4. session expired
+@pytest.fixture(autouse=True)
+def _bot_name(monkeypatch):
+    """K3 (19/11): the session sentence names this environment's bot (BOT_USERNAME via <meta name="tn-bot">)."""
+    from core import config
+    monkeypatch.setattr(config, "BOT_USERNAME", "truenest_bot")
+
+
 NONE_JS = "if (location.search.indexOf('nt=1') >= 0) window.Telegram.WebApp.initData = '';"
 SCREENS = [("hub", "/"), ("listings", "/listings"), ("clients", "/clients"), ("deals", "/deals")]
 SENTENCE = re.compile(r"[^.\n]*mở lại[^.\n]*", re.I)

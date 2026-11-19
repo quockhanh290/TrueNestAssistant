@@ -102,6 +102,13 @@
     if (q.get('demo') === '1') return { demo: '1', broker_id: q.get('broker_id') || '' };
     return null;
   }
+  /* K3: ten bot cua moi truong nay, may chu ghi vao <meta name="tn-bot">; rong khi chua cau hinh. */
+  function botUsername() {
+    try {
+      var meta = doc.querySelector('meta[name="tn-bot"]');
+      return meta ? String(meta.getAttribute('content') || '').replace(/^@/, '') : '';
+    } catch (e) { return ''; }
+  }
   function initData() { var t = tg(); return inTelegram() ? t.initData : ''; }
   /* Ngon ngu giao dien khach: lua chon cua khach (Cai dat > Rieng tu > Ngon ngu) > ngon ngu Telegram > tieng Anh.
    * Chi 5 ngon ngu duoc ho tro; ma rong hoac ngoai 5 thi tieng Anh o MOI man (khach chot 16/11). */
@@ -333,7 +340,7 @@
   root.TrueNestPlatform = {
     init: init, inTelegram: inTelegram, since: since,
     path: path, query: query, href: href, push: push, replace: replace, replaceQuery: replaceQuery, clearQuery: clearQuery, histState: histState, onPop: onPop, historyBack: historyBack,
-    startParam: startParam, authMode: authMode, authParams: authParams, initData: initData, userLanguage: userLanguage, chosenLanguage: chosenLanguage, setLanguage: setLanguage, languages: LANGS,
+    startParam: startParam, botUsername: botUsername, authMode: authMode, authParams: authParams, initData: initData, userLanguage: userLanguage, chosenLanguage: chosenLanguage, setLanguage: setLanguage, languages: LANGS,
     prefGet: prefGet, prefSet: prefSet,
     applyTheme: applyTheme, onSafeAreaChange: onSafeAreaChange,
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,

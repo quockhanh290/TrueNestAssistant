@@ -133,4 +133,4 @@ def test_miniapp_failed_save_and_401_show_error(monkeypatch, tmp_path):
     route = next(r for r in server.ROUTES if r.method == "PUT" and r.pattern == "/api/post-settings")
     monkeypatch.setattr(route, "fn", fail_once)
     result = h.run_page(uid, "/settings/post", {}, [{"click": "Chỉ quận"}, {"click": "Chỉ quận"}])
-    assert result["toasts"][0] == "Lỗi lưu" and "truenest_bot" in result["toasts"][1]  # pages-more.js:373-376 save rejection path
+    assert result["toasts"][0] == "Lỗi lưu" and "mở lại từ bot" in result["toasts"][1]  # pages-more.js:373-376 save rejection path

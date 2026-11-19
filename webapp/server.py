@@ -760,6 +760,14 @@ def v2_city_meta(city=cities.DEFAULT_CITY):
     return '<meta name="tn-districts" content="%s">' % content
 
 
+def v2_bot_meta():
+    """K3: <meta> naming this environment's bot (BOT_USERNAME); platform.js reads it for the session-expired text."""
+    import html as _html
+    from core import config as _config
+    name = (getattr(_config, "BOT_USERNAME", "") or "").strip().lstrip("@")
+    return '<meta name="tn-bot" content="%s">' % _html.escape(name, quote=True)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "TrueNestWebApp/0.1"
     # H1 (review 15/11): socket timeout for every read, including headers and body.
@@ -1280,7 +1288,7 @@ class Handler(BaseHTTPRequestHandler):
         page = re.sub(
             r'(?P<prefix>\b(?:src|href)=["\'])(?P<url>/static/v2/[^"\'?]+)(?P<quote>["\'])',
             version, page)
-        page = page.replace("</head>", v2_city_meta() + "</head>", 1)
+        page = page.replace("</head>", v2_city_meta() + v2_bot_meta() + "</head>", 1)
         return self._send(200, page.encode("utf-8"), MIME[".html"],
                           {"Cache-Control": "no-cache"})
 

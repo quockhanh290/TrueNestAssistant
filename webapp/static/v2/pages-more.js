@@ -829,7 +829,8 @@
         var n = picked().length;
         if (blocked || !items.length || !n) return {};
         if (isX2 && confirming) return { main: { text: 'Gửi đề xuất', onClick: submit, disabled: sending || !allAnswered(), loading: sending } };
-        return { main: { text: 'Gửi ' + n + ' căn đề xuất', onClick: submit, disabled: sending || !changed(), loading: sending } };
+        var same = !changed();   /* chưa đổi so với lần đã gửi: nút tắt và ghi rõ 'Đã gửi' */
+        return { main: { text: same ? 'Đã gửi ' + n + ' căn' : 'Gửi ' + n + ' căn đề xuất', onClick: submit, disabled: sending || same, loading: sending } };
       }
     };
   });
