@@ -465,6 +465,15 @@ def money(vnd, lang="vi", kind="fee"):
     return number, text(lang, "currency_sign")
 
 
+def money_range(low, high, lang="vi"):
+    """C1: a posted rent range as one number + the shared unit: ('10–12', 'triệu'), ('1,000–1,200', '만 ₫')."""
+    a, unit = money(low, lang, "rent")
+    b, unit_b = money(high, lang, "rent")
+    if not a or not b or unit != unit_b:
+        return "", ""
+    return f"{a}–{b}", unit
+
+
 def month_word(lang, value):
     """Return the month noun that agrees with a displayed numeric count."""
     try:

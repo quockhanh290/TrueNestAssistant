@@ -27,6 +27,7 @@ from geo.listing_address import format_listing_address  # noqa: E402
 from listings.listing_labels import fields as listing_labels, value as listing_label  # noqa: E402
 from listings.listing_codes import availability  # noqa: E402
 from db import share as share_db  # noqa: E402
+from db import money  # noqa: E402
 from db import vntime  # noqa: E402
 from db import viewings as viewings_db  # noqa: E402
 from db import listing_rules  # noqa: E402
@@ -136,13 +137,17 @@ def _num_text(v):
     return f"{f:.1f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
-def _price_parts(vnd, lang="vi"):
-    """('15,5', 'triệu') for 15_500_000; ('', '') when there is no price."""
+def _price_parts(vnd, lang="vi", price_range=None):
+    """('15,5', 'triệu') for 15_500_000; ('10–12', 'triệu') for a posted range (C1); ('', '') when no price."""
+    if price_range:
+        num, unit = share_text.money_range(price_range[0], price_range[1], lang)
+        if num:
+            return num, unit
     return share_text.money(vnd, lang, "rent")
 
 
-def _price_text(vnd, lang="vi"):
-    num, unit = _price_parts(vnd, lang)
+def _price_text(vnd, lang="vi", price_range=None):
+    num, unit = _price_parts(vnd, lang, price_range)
     return (f"{share_text.rent_cluster(num, unit, lang)} {share_text.text(lang, 'unit_month')}" if num
             else share_text.text(lang, "contact_price"))
 
@@ -262,7 +267,8 @@ def _facts(lst, number, lang="vi"):
         first_only=True) or district
     if lang != "vi":
         area_label = fold_place_name(area_label)
-    price_num, price_unit = _price_parts(p.get("price_vnd"), lang)
+    price_range = money.shown_range(p)     # IN-21: the posted range, while it still matches the price
+    price_num, price_unit = _price_parts(p.get("price_vnd"), lang, price_range)
     return {
         "n": number, "id": lst["id"], "p": p, "title": title,
         "kicker_type": kicker_type, "district": district,
@@ -278,7 +284,7 @@ def _facts(lst, number, lang="vi"):
         "mgmt_fee": _money_text(p.get("management_fee"),
                                  "/" + share_text.text(lang, "fee_month_word"), lang),
         "price_num": price_num, "price_unit": price_unit,
-        "price_text": _price_text(p.get("price_vnd"), lang),
+        "price_text": _price_text(p.get("price_vnd"), lang, price_range),
         "bedrooms": br, "studio": ptype == "studio",
         "bathrooms": _int_text(p.get("bathrooms")),
         "area": _num_text(p.get("area_m2")),
