@@ -11,12 +11,23 @@ VI_COMPARE_LABEL = "📊 So sánh {n} căn:"
 REMINDER_LINE = "Chưa có địa chỉ công khai nên tin này chưa kèm liên kết chia sẻ."
 
 PTYPE_MAP = {
-    "vi": {"apartment": "căn hộ", "house": "nhà", "villa": "villa", "room": "phòng", "studio": "studio"},
-    "en": {"apartment": "apartment", "house": "house", "villa": "villa", "room": "room", "studio": "studio"},
-    "ko": {"apartment": "아파트", "house": "주택", "villa": "단독 빌라", "room": "방", "studio": "스튜디오"},
-    "zh": {"apartment": "公寓", "house": "整栋房屋", "villa": "别墅", "room": "房间", "studio": "单间"},
-    "ru": {"apartment": "квартира", "house": "дом", "villa": "вилла", "room": "комната", "studio": "студия"},
+    "vi": {"apartment": "căn hộ", "house": "nhà", "villa": "villa", "room": "phòng", "studio": "studio", "commercial": "mặt bằng"},
+    "en": {"apartment": "apartment", "house": "house", "villa": "villa", "room": "room", "studio": "studio", "commercial": "commercial space"},
+    "ko": {"apartment": "아파트", "house": "주택", "villa": "단독 빌라", "room": "방", "studio": "스튜디오", "commercial": "상가"},
+    "zh": {"apartment": "公寓", "house": "整栋房屋", "villa": "别墅", "room": "房间", "studio": "单间", "commercial": "商业用房"},
+    "ru": {"apartment": "квартира", "house": "дом", "villa": "вилла", "room": "комната", "studio": "студия", "commercial": "коммерческое помещение"},
 }
+
+
+def property_type_label(value, lang="vi"):
+    """Label for a stored property_type code, in the reader's language.
+
+    Unknown codes fall back to the code itself (never raise) so a new type
+    shows up in text instead of breaking the message; a scan test pins that
+    every schema type has a label."""
+    code = str(value or "").strip()
+    table = PTYPE_MAP.get(lang) or PTYPE_MAP["vi"]
+    return table.get(code.casefold(), code)
 FURN_MAP = {lang: post_template.LANG_TABLES[lang]["furnishing"]
             for lang in LANGS}
 

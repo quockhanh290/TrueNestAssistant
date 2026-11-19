@@ -397,7 +397,8 @@ def client_req_summary(client):
     property_type = client.get("property_type")
     if (property_type
             and str(property_type).casefold() not in bedroom_label.casefold()):
-        parts.append(str(property_type))
+        from db.send_message import property_type_label
+        parts.append(property_type_label(property_type))
     return " ".join(parts)
 
 

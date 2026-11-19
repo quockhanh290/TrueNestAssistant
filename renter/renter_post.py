@@ -91,7 +91,8 @@ def _summary(fields):
     elif maximum is not None:
         labels.append(("khoảng " if fields.get("budget_approx") else "dưới ") + format_vnd(maximum))
     if fields.get("property_type"):
-        labels.append(str(fields["property_type"]))
+        from db.send_message import property_type_label
+        labels.append(property_type_label(fields["property_type"]))
     return " · ".join(labels)
 
 

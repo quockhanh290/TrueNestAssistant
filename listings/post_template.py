@@ -32,11 +32,11 @@ LOCATION_LEVELS = ("district", "ward", "street", "full")
 SWITCH_KEYS = ("show_deposit", "show_costs", "show_terms", "show_phone")
 
 LANG_TABLES = {
-    "vi": {"property_type": {"apartment": "căn hộ", "house": "nhà", "villa": "villa", "room": "phòng", "studio": "studio"}, "furnishing": {"full": "nội thất đầy đủ", "basic": "nội thất cơ bản", "empty": "nội thất trống"}},
-    "en": {"property_type": {"apartment": "apartment", "house": "house", "villa": "villa", "room": "room", "studio": "studio"}, "furnishing": {"full": "Fully furnished", "basic": "Basic furnishing", "empty": "Unfurnished"}},
-    "ko": {"property_type": {"apartment": "아파트", "house": "주택", "villa": "단독 빌라", "room": "방", "studio": "스튜디오"}, "furnishing": {"full": "풀옵션", "basic": "기본옵션", "empty": "옵션없음"}},
-    "zh": {"property_type": {"apartment": "公寓", "house": "整栋房屋", "villa": "别墅", "room": "房间", "studio": "单间"}, "furnishing": {"full": "全配", "basic": "简配", "empty": "空房"}},
-    "ru": {"property_type": {"apartment": "квартира", "house": "дом", "villa": "вилла", "room": "комната", "studio": "студия"}, "furnishing": {"full": "с мебелью", "basic": "частично", "empty": "без мебели"}},
+    "vi": {"property_type": {"apartment": "căn hộ", "house": "nhà", "villa": "villa", "room": "phòng", "studio": "studio", "commercial": "mặt bằng"}, "furnishing": {"full": "nội thất đầy đủ", "basic": "nội thất cơ bản", "empty": "nội thất trống"}},
+    "en": {"property_type": {"apartment": "apartment", "house": "house", "villa": "villa", "room": "room", "studio": "studio", "commercial": "commercial space"}, "furnishing": {"full": "Fully furnished", "basic": "Basic furnishing", "empty": "Unfurnished"}},
+    "ko": {"property_type": {"apartment": "아파트", "house": "주택", "villa": "단독 빌라", "room": "방", "studio": "스튜디오", "commercial": "상가"}, "furnishing": {"full": "풀옵션", "basic": "기본옵션", "empty": "옵션없음"}},
+    "zh": {"property_type": {"apartment": "公寓", "house": "整栋房屋", "villa": "别墅", "room": "房间", "studio": "单间", "commercial": "商业用房"}, "furnishing": {"full": "全配", "basic": "简配", "empty": "空房"}},
+    "ru": {"property_type": {"apartment": "квартира", "house": "дом", "villa": "вилла", "room": "комната", "studio": "студия", "commercial": "коммерческое помещение"}, "furnishing": {"full": "с мебелью", "basic": "частично", "empty": "без мебели"}},
 }
 # Compatibility aliases are references to the one table, never copies.
 PTYPE_VI = LANG_TABLES["vi"]["property_type"]

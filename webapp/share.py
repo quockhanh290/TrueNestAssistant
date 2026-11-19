@@ -109,7 +109,7 @@ def _esc(v):
 
 _TYPE_LABEL = {
     "apartment": "Căn hộ", "studio": "Studio", "house": "Nhà phố",
-    "villa": "Villa", "room": "Phòng trọ",
+    "villa": "Villa", "room": "Phòng trọ", "commercial": "Mặt bằng",
 }
 _DIRECTION_VI = {
     "north": "Bắc", "northeast": "Đông Bắc", "east": "Đông",

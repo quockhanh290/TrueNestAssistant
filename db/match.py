@@ -96,7 +96,8 @@ def request_summary_line(request, path=None):
     elif c.get("budget_max") is not None:
         parts.append(f"dưới {int(c['budget_max']) // 1_000_000}tr")
     if c.get("property_type"):
-        parts.append(str(c["property_type"]))
+        from .send_message import property_type_label
+        parts.append(property_type_label(c["property_type"]))
     return " · ".join(parts)
 
 

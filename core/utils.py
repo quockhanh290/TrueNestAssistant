@@ -791,7 +791,8 @@ def listing_line(l):
 # ---------------------------------------------------------------- /start
 
 _PTYPE_SHORT = {"apartment": "Căn hộ", "house": "Nhà", "villa": "Villa",
-                "room": "Phòng", "studio": "Studio"}
+                "room": "Phòng", "studio": "Studio",
+                "commercial": "Mặt bằng"}
 
 _FURN_SHORT = {"full": "Full", "basic": "Cơ bản", "empty": "Trống"}
 

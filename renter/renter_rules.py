@@ -624,7 +624,8 @@ def _summary_from_criteria(criteria):
     elif criteria.get("budget_max") is not None:
         parts.append(("khoảng " if criteria.get("budget_approx") else "dưới ") + f"{int(criteria['budget_max']) // 1_000_000}tr")
     if criteria.get("property_type"):
-        parts.append(str(criteria["property_type"]))
+        from db.send_message import property_type_label
+        parts.append(property_type_label(criteria["property_type"]))
     return " · ".join(parts)
 
 
