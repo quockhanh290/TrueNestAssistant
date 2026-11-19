@@ -363,6 +363,10 @@ def photo_target_label(target):
 def photo_choice_targets(rows):
     """Label kept posts for a photo choice; equal labels get their paste time."""
     from .vntime import fmt
+    # 20/11: bai dan gan nhat dung dau (moi -> cu); hoa thi giu thu tu vao.
+    rows = [row for _, row in sorted(
+        enumerate(rows), key=lambda p: (p[1].get("created_at") or 0, p[0]),
+        reverse=True)]
     base = [photo_target_label(row) for row in rows]
     labels = list(base)
     for pattern in ("%H:%M", "%H:%M:%S"):
@@ -379,22 +383,29 @@ def photo_choice_targets(rows):
 
 def summary_photo_targets(current_listing, queued_listings, drafts):
     """Build eligible named targets for a captionless summary-time photo."""
-    targets = []
+    targets, stamps = [], []
     if current_listing:
         targets.append({"kind": "listing", "id": current_listing["id"],
                         "label": photo_target_label(current_listing)})
+        stamps.append(current_listing.get("created_at") or 0)
     seen = {item["id"] for item in targets}
     for listing in queued_listings or []:
         if listing and listing.get("id") not in seen:
             targets.append({"kind": "listing", "id": listing["id"],
                             "label": photo_target_label(listing)})
+            stamps.append(listing.get("created_at") or 0)
             seen.add(listing["id"])
     eligible = [row for row in drafts or []
                 if row.get("source") != "duplicate_hold"
                 and (row.get("raw_text") or "").strip()
                 and not row.get("photo_file_ids")]
-    targets.extend(photo_choice_targets(eligible))
-    return targets
+    by_id = {row["id"]: row.get("created_at") or 0 for row in eligible}
+    for target in photo_choice_targets(eligible):  # da moi -> cu
+        targets.append(target)
+        stamps.append(by_id.get(target["id"], 0))
+    # 20/11: moi nhat dung dau; hoa thi giu thu tu hien co (sort on dinh).
+    order = sorted(range(len(targets)), key=lambda i: -stamps[i])
+    return [targets[i] for i in order]
 
 
 def hold_photos_for_choice(broker_id, photo_file_ids, now=None):
