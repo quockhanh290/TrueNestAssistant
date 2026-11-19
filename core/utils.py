@@ -889,11 +889,13 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
                      f"{_FURN_SHORT.get(p['furnishing'], p['furnishing'])}")
         has = True
 
+    # tgweb 19/11: the label lives here (not in intake's wrapper) so the
+    # card after a price edit (feat_listings) also says "Thú cưng".
     if p.get("pet_friendly") is True:
-        lines.append("🐾 Pet: Cho phép")
+        lines.append("🐾 Thú cưng: Cho phép")
         has = True
     elif p.get("pet_friendly") is False:
-        lines.append("🐾 Pet: Không cho phép")
+        lines.append("🐾 Thú cưng: Không cho phép")
         has = True
 
     if p.get("primary_phone"):
@@ -906,7 +908,8 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
 
     av = p.get("availability_note")
     if av:
-        lines.append(f"📅 Tình trạng: {'Còn trống' if av == 'available' else av}")
+        line = f"📅 Tình trạng: {'Còn trống' if av == 'available' else av}"
+        lines.append(_re.sub(r"^📅 Tình trạng: from\s+", "📅 Trống từ ", line))
         has = True
 
     if photos:

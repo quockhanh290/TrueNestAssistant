@@ -67,6 +67,39 @@ def test_k4_page_survives_restart_when_photos_still_held(tmp_path, monkeypatch):
     assert "paste:new:" + hold in ids
 
 
+def _card_listing(**parsed):
+    base = {"price_vnd": 10_000_000, "bedrooms": 1, "primary_phone": "0900000360"}
+    base.update(parsed)
+    return {"id": "tg:card", "broker_id": 1, "parsed": base, "photos": []}
+
+
+def test_pet_label_vietnamese_on_every_summary_path():
+    """tgweb 19/11: after a price edit the card said "Pet" — the edit path
+    renders core.utils' summary directly, without intake's relabel."""
+    from core import utils
+    for value, word in ((True, "Cho phép"), (False, "Không cho phép")):
+        text, _ = utils._confirm_summary(_card_listing(pet_friendly=value), "anh")
+        assert f"🐾 Thú cưng: {word}" in text
+        assert "Pet" not in text
+        text, _ = feat_intake._confirm_summary(_card_listing(pet_friendly=value), "anh")
+        assert f"🐾 Thú cưng: {word}" in text
+    text, _ = utils._confirm_summary(
+        _card_listing(availability_note="from 08/10"), "anh")
+    assert "📅 Trống từ 08/10" in text
+
+
+def test_t2_status_line_is_whole_on_the_card():
+    """IN-22: "📅 Tình t..." was the harness cutting its own log at 160
+    characters (cases.py obs(..., 160)); the card itself keeps the line."""
+    from core import utils
+    note = "Trống từ ngày 08/10, xem nhà buổi chiều sau 15h, báo trước 1 ngày"
+    text, _ = feat_intake._confirm_summary(_card_listing(
+        availability_note=note, street="Khuê Mỹ Đông 10", district="Ngũ Hành Sơn",
+        floor_number=1), "anh")
+    assert len(text) > 160
+    assert f"📅 Tình trạng: {note}" in text.splitlines()
+
+
 def test_k4_page_of_other_broker_or_gone_hold_still_told(tmp_path, monkeypatch):
     uid = _setup(tmp_path, monkeypatch)
     hold = db.hold_photos_for_choice(uid, ["p1"])
