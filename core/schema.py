@@ -134,6 +134,8 @@ ALLOWED_PARSED_FIELDS = frozenset(MASTER_SCHEMA) | frozenset(FIELD_ALIASES) | {
     "ward_written", "landlord_phone", "amenities_auto", "amenities_rejected",
     # XT2: "Số 45" / "Kiệt 368" -- the owning broker's own detail; never printed anywhere else.
     "house_number",
+    # IN-21: [low, high] of a written "10~12tr"; price_vnd stays the low end.
+    "price_range",
 }
 
 

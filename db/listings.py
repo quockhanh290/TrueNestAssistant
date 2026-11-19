@@ -185,6 +185,11 @@ def _canonicalize_create_location(parsed, raw_text=""):
             ("alley_info", location_fields.canonical_alley)):
         if field in out and out[field] is not None:
             out[field] = canonicalize(out[field])
+    if raw_text and out.get("price_vnd") and not out.get("price_range"):
+        from . import money
+        rng = money.price_range_in_text(raw_text, out["price_vnd"])
+        if rng:
+            out["price_range"] = rng
     if isinstance(out.get("street"), str) and raw_text and not out.get("house_number"):
         number = location_fields.house_number_for(out["street"], raw_text)
         if number:

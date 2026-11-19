@@ -90,7 +90,7 @@ def listing_summary(row, *, photo_token=None, viewer_id=None):
     return {
         "id": row["id"],
         "title": _title(p),
-        "price": _fmt_price(p.get("price_vnd")),
+        "price": money.price_text(p),      # IN-21: '10–12tr' when the post wrote a range
         "price_vnd": p.get("price_vnd"),
         "bedrooms": p.get("bedrooms"),
         "bedroom_label": _bedroom_label(p.get("bedrooms"),

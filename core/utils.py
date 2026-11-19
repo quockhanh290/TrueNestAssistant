@@ -747,6 +747,11 @@ def fmt_price(v):
     return money.format_vnd(v) or "?"
 
 
+def _price_text(p):
+    """'12tr', or the written range '10–12tr' (IN-21)."""
+    return money.price_text(p) or fmt_price(p.get("price_vnd"))
+
+
 def listing_line(l):
     """Two-line compact display with essential info + freshness:
     🏠 2PN An Thượng, 12tr/tháng 🟢 2 ngày
@@ -754,7 +759,7 @@ def listing_line(l):
     """
     p = l["parsed"]
     label = listing_rules.listing_display_name(p)
-    price = fmt_price(p.get("price_vnd"))
+    price = _price_text(p)
     fresh_emoji, fresh_label = freshness_badge(db.confirmed_ts(l))
 
     price_txt = f"{price}/tháng" if p.get("price_vnd") else "chưa có giá"
@@ -848,7 +853,7 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
         has = True
 
     if p.get("price_vnd"):
-        lines.append(f"💰 Giá: {fmt_price(p['price_vnd'])}/tháng")
+        lines.append(f"💰 Giá: {_price_text(p)}/tháng")
         has = True
     else:
         lines.append("💰 Giá: còn thiếu")

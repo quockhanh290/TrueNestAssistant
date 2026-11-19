@@ -220,6 +220,10 @@ def build_post(listing_parsed, lang, settings=None, translator=None):
         title += f" — {title_loc}"
     lines = [title]
     price = _fmt_money(p.get("price_vnd"), lang)
+    from db import money
+    rng = money.shown_range(p) if price else None
+    if rng:
+        price = f"{_fmt_money(rng[0], lang)}–{_fmt_money(rng[1], lang)}"
     if price:
         unit = frame["price"]
         bits = [f"{price}{unit}"]

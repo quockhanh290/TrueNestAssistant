@@ -49,6 +49,54 @@ def format_vnd(vnd):
     return f"{round(amount / 1_000):.0f}k"
 
 
+# IN-21: "10~12tr" -- the stored rent stays the lower bound (filters / matching read it); the whole
+# range is kept beside it and shown on the summary card and in the post text.
+_RANGE_IN_TEXT = re.compile(
+    r"(?<![\w.,])(\d+(?:[.,]\d+)?)\s*(?:tr|tri[eệ]u|m|million)?\s*[-–—~]\s*"
+    r"(\d+(?:[.,]\d+)?)\s*(?:tr|tri[eệ]u|m|million)(?![\w])", re.I)
+
+
+def price_range_in_text(text, price_vnd):
+    """[low, high] when the post writes a million range whose low end is ``price_vnd``; else None."""
+    if not text or not price_vnd:
+        return None
+    for m in _RANGE_IN_TEXT.finditer(str(text)):
+        try:
+            low = float(m.group(1).replace(",", ".")) * 1_000_000
+            high = float(m.group(2).replace(",", ".")) * 1_000_000
+        except ValueError:
+            continue
+        if abs(low - float(price_vnd)) < 1 and low < high <= 3 * low:
+            return [int(round(low)), int(round(high))]
+    return None
+
+
+def shown_range(parsed):
+    """The stored range, only while it still belongs to the stored price (an edit drops it)."""
+    rng = (parsed or {}).get("price_range")
+    price = (parsed or {}).get("price_vnd")
+    if (isinstance(rng, (list, tuple)) and len(rng) == 2 and price
+            and abs(float(rng[0]) - float(price)) < 1 and float(rng[1]) > float(rng[0])):
+        return [rng[0], rng[1]]
+    return None
+
+
+def format_price_range(low, high):
+    """'10–12tr' (shared million unit written once), '9,5–12tr', else both ends in full."""
+    a, b = format_vnd(low), format_vnd(high)
+    if a.endswith("tr") and b.endswith("tr"):
+        return a[:-2] + "–" + b
+    return f"{a}–{b}"
+
+
+def price_text(parsed):
+    """The ONE rent text for a listing (bot card, post, mini app): '12tr' or the range '10–12tr'."""
+    rng = shown_range(parsed)
+    if rng:
+        return format_price_range(*rng)
+    return format_vnd((parsed or {}).get("price_vnd"))
+
+
 def english_price(value):
     """English price form shared by TPLEN templates and the client message:
     'VND 12M', 'VND 12.5M', 'VND 800k' ('[price]' when missing)."""
