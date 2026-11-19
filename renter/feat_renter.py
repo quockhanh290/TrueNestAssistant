@@ -377,12 +377,54 @@ def _debrief_reasons(request_id, home_key, lang):
     return text.get("debrief_why", lang), InlineKeyboardMarkup(rows)
 
 
+_DRAFT_ACTIONS = ("rb:lang:", "rb:mode:", "rb:bud:", "rb:bed:", "rb:area:", "rb:ok:", "rb:edit:", "rb:no:")
+# PRODFIX 19/11 viec 6: renter id -> (chat id, message id) of the last bubble that carries the draft buttons, so a
+# cancelled draft can drop them. In memory only: after a restart an old bubble keeps its buttons (they answer stale).
+_DRAFT_BUBBLE = {}
+
+
+def _is_draft_markup(markup):
+    rows = getattr(markup, "inline_keyboard", None) or ()
+    return any(str(getattr(button, "callback_data", "") or "").startswith(_DRAFT_ACTIONS)
+               for row in rows for button in row)
+
+
+def _remember_bubble(uid, chat_id, message_id):
+    if uid is None or chat_id is None or message_id is None:
+        return
+    _DRAFT_BUBBLE[uid] = (chat_id, message_id)
+    if len(_DRAFT_BUBBLE) > 5000:
+        _DRAFT_BUBBLE.pop(next(iter(_DRAFT_BUBBLE)), None)
+
+
+async def _drop_draft_keyboard(context, uid):
+    """Remove the buttons of the cancelled draft's bubble; any Telegram error (gone, too old, not modified) is ignored."""
+    where = _DRAFT_BUBBLE.pop(uid, None)
+    bot = getattr(context, "bot", None)
+    if not where or bot is None:
+        return
+    try:
+        await bot.edit_message_reply_markup(chat_id=where[0], message_id=where[1], reply_markup=None)
+    except Exception:
+        pass
+
+
 async def _reply(update, body, markup=None):
-    return await update.effective_message.reply_text(body, reply_markup=markup, parse_mode="HTML")
+    sent = await update.effective_message.reply_text(body, reply_markup=markup, parse_mode="HTML")
+    if markup is not None and _is_draft_markup(markup):
+        _remember_bubble(getattr(getattr(update, "effective_user", None), "id", None),
+                         getattr(getattr(update, "effective_chat", None), "id", None),
+                         getattr(sent, "message_id", None))
+    return sent
 
 
 async def _edit(query, body, markup=None):
-    return await query.edit_message_text(body, reply_markup=markup, parse_mode="HTML")
+    sent = await query.edit_message_text(body, reply_markup=markup, parse_mode="HTML")
+    if markup is not None and _is_draft_markup(markup):
+        message = getattr(query, "message", None)
+        _remember_bubble(getattr(getattr(query, "from_user", None), "id", None),
+                         getattr(getattr(message, "chat", None), "id", None), getattr(message, "message_id", None))
+    return sent
 
 
 _JUNK_SEEN = {}          # RENTERFIX1 K5: renter id -> times of unreadable texts that got the mode menu
@@ -682,6 +724,8 @@ async def on_cancel(update, context):
     draft = renter.get_draft(uid, vntime.now().timestamp())  # ui-timer
     lang = _lang(update, draft=draft)
     deleted = renter.delete_draft(uid)
+    if deleted:
+        await _drop_draft_keyboard(context, uid)  # PRODFIX 19/11 viec 6: the cancelled bubble keeps no buttons
     _end_note_wait(context, uid=uid)  # RUIFIX8 6 + RUIFIX11: /cancel ends the note wait
     return await _reply(update, text.get("cancelled_draft" if deleted else "nothing_to_cancel", lang))
 
