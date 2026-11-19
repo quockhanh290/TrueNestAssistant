@@ -771,6 +771,13 @@ async def _stale(query, lang):
     await query.answer(text.get("stale", lang))
 
 
+async def _debrief_refused(query, lang, body):
+    """RB-32b: a debrief write was refused. A closed request says so (and drops the old buttons); anything else is stale."""
+    if isinstance(body, dict) and body.get("error") == "closed":
+        return await _edit(query, text.get("already_closed", lang), None)
+    return await _stale(query, lang)
+
+
 def _owned(request, uid):
     """RUIFIX13: another renter's request is treated like a missing one (no owner language, no code)."""
     return request if request and request["renter_telegram_id"] == uid else None
@@ -1032,7 +1039,7 @@ async def on_callback(update, context):
                 return await _edit(query, *_debrief_reasons(rid, home_key, lang))
             _body, status = renter_debrief.record(uid, rid, home_key, verdict, now=now.timestamp())
             if status != 200:
-                return await _stale(query, lang)
+                return await _debrief_refused(query, lang, _body)
             if verdict == "may_close":
                 content = followup_content(uid, rid, home_key, lang, "progress", source=renter_followup.WEB_SOURCES["progress"], debrief=True)
                 return await _edit(query, *(content or (text.get("debrief_thanks", lang), None)))
@@ -1044,7 +1051,7 @@ async def on_callback(update, context):
             _body, status = renter_debrief.record(
                 uid, rid, home_key, "not_viewed", reason=reason, now=now.timestamp())
             if status != 200:
-                return await _stale(query, lang)
+                return await _debrief_refused(query, lang, _body)
             await query.answer()
             saved = renter_debrief.answer(uid, rid, home_key)
             if saved and saved.get("closed"):
@@ -1061,7 +1068,7 @@ async def on_callback(update, context):
             uid, rid, home_key, saved["verdict"], tags=tags, reason=saved["reason"],
             note=saved["note"], now=now.timestamp())
         if status != 200:
-            return await _stale(query, lang)
+            return await _debrief_refused(query, lang, _body)
         await query.answer()
         return await _edit(query, *_debrief_optional(uid, rid, home_key, lang))
     if action == "more":

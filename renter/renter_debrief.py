@@ -432,6 +432,8 @@ def record(tg_id, request_id, home_key, verdict, tags=(), reason=None, note=None
         request = _owned(conn, tg_id, request_id)
         if not request:
             return {"error": "not_found"}, 404
+        if request.get("status") == "closed":   # RB-32b: a closed request takes no debrief write (bot = web)
+            return {"error": "closed"}, 409
         home = _resolve_home(conn, request_id, home_key)
         if not home:
             return {"error": "not_found"}, 404
