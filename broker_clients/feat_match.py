@@ -300,9 +300,10 @@ def _relay_label(uid, r):
 
 def _listing_brief(lst):
     """Short '🏠 2PN Sơn Trà 12tr' for a listing (reads parsed fields)."""
+    from db.xbroker_confirm import public_title      # another broker's listing: never the house number
     p = lst.get("parsed") or {}
     price = p.get("price_vnd")
-    return f"🏠 {listing_rules.listing_display_name(p)} {fmt_price(price)}".strip()
+    return f"🏠 {public_title(lst)} {fmt_price(price)}".strip()
 
 
 def _response_listings(rp):

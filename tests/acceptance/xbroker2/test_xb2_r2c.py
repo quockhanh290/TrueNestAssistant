@@ -171,8 +171,10 @@ def test_confirm_many_listings_opens_both_brokers_and_reveals_the_house_number(h
     assert {c["label"] for c in b["contacts"]} == {"A", "B"}
     assert b["request"]["state"] == "open"                              # still open after confirming
     it = items(b)
-    assert it[board["a1"]]["street"] == HOUSE and it[board["a1"]]["unit_number"] == UNIT
+    assert it[board["a1"]]["street"] == STREET and "unit_number" not in it[board["a1"]]    # XB2NOADDR
+    assert it[board["a1"]]["contact_open"] and it[board["b1"]]["contact_open"]            # the phone, only
     assert it[board["a1"]]["confirmed"] and it[board["b1"]]["confirmed"]
+    assert HOUSE not in raw and "12 Võ" not in raw and UNIT not in raw
 
 
 def test_confirming_one_listing_opens_that_listing_only_not_the_brokers_other_ones(h, board):
@@ -182,7 +184,8 @@ def test_confirming_one_listing_opens_that_listing_only_not_the_brokers_other_on
     assert act(h, rid, "confirm", {"proposed_ids": [board["a1"]]})[0] == 200
     it = items(get_board(h, rid)[1])
     assert it[board["a1"]]["confirmed"] and not it[board["a2"]]["confirmed"]
-    assert it[board["a1"]]["street"] == HOUSE and it[board["a1"]]["unit_number"] == UNIT
+    assert it[board["a1"]]["street"] == STREET and "unit_number" not in it[board["a1"]]    # XB2NOADDR
+    assert it[board["a1"]]["contact_open"]
     assert it[board["a2"]]["street"] == STREET and not it[board["a2"]]["contact_open"]   # same broker, not confirmed
     assert "unit_number" not in it[board["a2"]]
     assert it[board["b1"]]["street"] == STREET and not it[board["b1"]]["contact_open"]   # MG B still hidden
@@ -208,6 +211,30 @@ def test_unconfirmed_listing_of_a_confirmed_broker_leaks_no_house_number_anywher
     for blob in (sent, rows):                                             # ... without the number
         assert UNIT not in blob, blob
         assert "12 Võ" not in blob, blob
+
+
+def test_confirmed_listing_never_shows_house_number_or_unit_anywhere_the_poster_looks(h, board):
+    """XB2NOADDR (Khanh 18/11 popup): confirming opens the PHONE of the broker who posted the
+    listing, never the house number / unit of another broker's listing: board JSON, the bot DM
+    to the poster (summary list, "đã thuê" line), every outbox row bound for the poster."""
+    rid, a1, a2 = board["rid"], board["a1"], board["a2"]
+    assert act(h, rid, "confirm", {"proposed_ids": [a1, a2]})[0] == 200
+    _s, b = get_board(h, rid)
+    raw = json.dumps(b, ensure_ascii=False)
+    assert PHONE_A in raw and b["contacts"]                               # the phone is open
+    assert "12 Võ" not in raw and UNIT not in raw and "unit_number" not in raw
+    assert items(b)[a1]["street"] == STREET and items(b)[a1]["district"]   # street name + area stay
+    # the poster's bot summary (the list the bot sends when responders answered)
+    from broker_clients import feat_match
+    req = db.get_match_request(rid)
+    text, _kb = feat_match._responses_text_kb(req, db.list_responses(rid))
+    assert text and "12 Võ" not in text and UNIT not in text, text
+    # every outbox row + the sent texts that go to the poster
+    db.set_listing_status(a1, "rented")
+    sent = " ".join(sent_to(h.flush_outbox(), OWNER))
+    rows = [r for r in h.outbox_rows() if str(r.get("payload") or "").find(str(OWNER)) >= 0]
+    for blob in (sent, json.dumps(rows, ensure_ascii=False)):
+        assert "12 Võ" not in blob and UNIT not in blob, blob
 
 
 def test_repeat_confirm_writes_no_new_row_and_a_later_listing_widens_the_same_row(h, board):
@@ -347,7 +374,7 @@ def test_rented_after_confirm_keeps_the_contact_and_sends_no_line(h, board):
     h.flush_outbox()
     db.set_listing_status(a1, "rented")
     it = items(get_board(h, rid)[1])[a1]
-    assert it["rented"] and it["confirmed"] and it["street"] == HOUSE
+    assert it["rented"] and it["confirmed"] and it["street"] == STREET and "unit_number" not in it
     assert len(events(h, rid)) == 1
     assert not [t for t in sent_to(h.flush_outbox(), OWNER) if "đã thuê" in t]
 
@@ -437,7 +464,7 @@ def test_board_says_the_request_is_closed_even_after_a_contact_was_opened(h, boa
     rid = board["rid"]
     assert act(h, rid, "confirm", {"proposed_ids": [board["a1"]]})[0] == 200
     html = h.run_page("/xbroker/board/:id", {"id": rid}, [])["snapshots"][-1]["html"]
-    assert "Số nhà chỉ hiện với căn bạn đã xác nhận" in html and "chỉ xem được" not in html
+    assert "số nhà không hiện" in html and "chỉ xem được" not in html
     assert act(h, rid, "close", {})[0] == 200
     html = h.run_page("/xbroker/board/:id", {"id": rid}, [])["snapshots"][-1]["html"]
     assert "Yêu cầu đã đóng, chỉ xem được" in html

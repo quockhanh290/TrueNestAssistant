@@ -6,11 +6,11 @@ app calls these same functions through webapp/api.py).
 
 Rules (owner decisions 17/11, handoff xbroker2-spec.md 5, 6, 9b):
 - the poster shortlists / skips proposed listings; confirming n listings opens
-  the contact of EVERY broker who proposed one of them (contact is per broker,
-  the house number is revealed for every listing that broker proposed on this
-  request); one ``match_contact_events`` row per (request, broker), a repeat
+  the PHONE of every broker who proposed one of them (contact is per broker;
+  the house number / unit of another broker's listing is NEVER shown, XB2NOADDR
+  Khanh 18/11); one ``match_contact_events`` row per (request, broker), a repeat
   confirm only widens ``listing_ids_json`` (record only, no fee yet);
-- before the contact is open only street + area are visible: ``mask_street``
+- the poster only ever sees street + area (confirmed or not): ``mask_street``
   strips the house number and the API builds its JSON from this module;
 - a confirmed listing cannot be withdrawn (db.xbroker.proposal_refusal asks
   ``locked_ids``); an unconfirmed one can;
@@ -293,9 +293,9 @@ def _title(listing):
         return "căn"
 
 
-def _public_title(listing):
-    """Display name without house number / unit: what the poster may see of a listing
-    that is NOT confirmed (Khanh 18/11 popup: the house number opens per listing)."""
+def public_title(listing):
+    """Display name without house number / unit: all the poster ever sees of another
+    broker's listing, confirmed or not (XB2NOADDR, Khanh 18/11 popup)."""
     parsed = dict((listing or {}).get("parsed") or {})
     parsed["street"] = mask_street(parsed.get("street"))
     parsed["unit_number"] = None
@@ -370,7 +370,7 @@ def on_listing_rented(listing_id, path=None):
                              (req["id"], listing_id))
                 conn.commit()
             client = get_client(req["client_id"], path=path) or {}
-            name = _public_title(get_listing(listing_id, path=path))   # never confirmed here: no house number
+            name = public_title(get_listing(listing_id, path=path))   # never the house number / unit
             who = f" cho khách {client['name']}" if client.get("name") else ""
             queue_notification("xbroker_notice", request_id=req["id"], path=path, payload={
                 "broker_id": req["broker_id"], "kind": "rented",

@@ -1677,15 +1677,16 @@ def _xc_reply(res, **extra):
 
 
 def _xc_item(row, open_contacts):
-    """One proposed listing for the poster. The house number (street prefix,
-    unit_number) leaves the server only once the contact of this broker is open."""
+    """One proposed listing for the poster. The house number (street prefix) and the
+    unit_number NEVER leave the server (XB2NOADDR, Khanh 18/11): confirming opens the
+    phone of the broker who posted the listing, nothing about the address."""
     listing = row["listing"]
     p = master_schema.normalize_parsed(listing.get("parsed") or {})
     s = listing_summary(listing)
     opened = bool(row["confirmed"])     # per listing (Khanh 18/11 popup); the broker's phone opens with the first one
-    public_street = p.get("street") if opened else db.xbroker_confirm.mask_street(p.get("street"))
+    public_street = db.xbroker_confirm.mask_street(p.get("street"))
     # the display name embeds the street: build it from the street the poster may see
-    title = _title(dict(p, street=public_street, unit_number=p.get("unit_number") if opened else None))
+    title = _title(dict(p, street=public_street, unit_number=None))
     photo = next((e.get("thumbnail") or e.get("web_url") for e in (s.get("photos") or [])
                   if e.get("thumbnail") or e.get("web_url")), None)
     item = {
@@ -1701,8 +1702,6 @@ def _xc_item(row, open_contacts):
         "street": public_street,
         "contact_open": opened,
     }
-    if opened:
-        item["unit_number"] = p.get("unit_number")
     return item
 
 

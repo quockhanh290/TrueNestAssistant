@@ -34,7 +34,7 @@
       return UI.listingPhoto({ id: it.id, photos: it.photo ? [{ web_url: it.photo, thumbnail: it.photo }] : [], photo_count: 0, quality_score: 0 }, 'tn-ph', { key: it.rented ? 'urgent' : 'open', label: '' }, true);
     }
     function place(it) {
-      var line = [it.street, it.contact_open && it.unit_number ? 'căn ' + it.unit_number : '', it.ward, it.district].filter(Boolean).join(', ');
+      var line = [it.street, it.ward, it.district].filter(Boolean).join(', ');
       return line ? '<span class="tn-pk__f">' + I.pin(12) + esc(line) + '</span>' : '';
     }
     function card(it, canAct) {
@@ -65,7 +65,7 @@
       var line = c.proposed + ' căn từ ' + c.brokers + ' môi giới · ' + (open ? 'đã mở liên hệ' : 'liên hệ chưa mở');
       var left = r.state === 'open' ? 'Yêu cầu còn mở ' + r.days_left + ' ngày hoặc tới khi bạn đóng.' : (r.state === 'expired' ? 'Yêu cầu đã hết 7 ngày, chỉ xem được.' : 'Yêu cầu đã đóng, chỉ xem được.');
       return '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.tile('link', 'blue', 44, 24) + '<div class="tn-id__t"><b>' + esc(r.client_name || 'Khách') + '</b><span class="tn-hint">' + esc(line) + '</span></div></div>' +
-        UI.note('lock', open ? 'Số nhà chỉ hiện với căn bạn đã xác nhận. Căn đã xác nhận không rút lại được.' + (r.state === 'open' ? '' : ' ' + left) : 'Tên, số điện thoại môi giới và số nhà chỉ hiện sau khi bạn xác nhận. ' + left) + '</div>';
+        UI.note('lock', open ? 'Số điện thoại hiện với môi giới của căn đã xác nhận; số nhà không hiện. Căn đã xác nhận không rút lại được.' + (r.state === 'open' ? '' : ' ' + left) : 'Tên và số điện thoại môi giới chỉ hiện sau khi bạn xác nhận (số nhà không hiện). ' + left) + '</div>';
     }
     function listView(d) {
       var canAct = d.can_act, h = head(d);
