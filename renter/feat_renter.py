@@ -1239,6 +1239,38 @@ async def flood_guard(update, context):
     raise ApplicationHandlerStop
 
 
+async def on_error(update, context):
+    """PRODFIX 19/11 viec 2: application-wide error handler of the renter bot (same shape as bot.py on_error of
+    the broker bot): full traceback to the log, one short apology in the renter's language, private chat only."""
+    import logging
+    from telegram.error import BadRequest
+    log = logging.getLogger(__name__)
+    err = getattr(context, "error", None)
+    if isinstance(err, BadRequest) and "message is not modified" in str(err).lower():
+        return
+    log.error("renter bot: unhandled error while handling update %r: %r",
+              getattr(update, "update_id", update), err,
+              exc_info=(type(err), err, err.__traceback__) if err else None)
+    if update is None or not hasattr(update, "effective_chat"):
+        return
+    try:
+        query = getattr(update, "callback_query", None)
+        if query is not None:
+            try:
+                await query.answer()
+            except Exception:
+                pass
+        chat = getattr(update, "effective_chat", None)
+        if chat is not None and getattr(chat, "type", None) == "private":
+            try:
+                lang = _lang(update)
+            except Exception:
+                lang = "en"
+            await context.bot.send_message(chat.id, text.get("error_generic", lang))
+    except Exception as exc:  # never let the error handler raise
+        log.warning("renter bot: error reply failed: %r", exc)
+
+
 def build_application(token):
     # FLOODFIX 2 (Khanh 16/11): different renters at once, each renter's updates in order (same processor as
     # the broker bot). Measured on staging 16/11: one renter's flood (AI ~2-3 s/message in to_thread) made
@@ -1258,6 +1290,7 @@ def build_application(token):
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
     app.add_handler(MessageHandler(filters.CONTACT, on_contact))
     app.add_handler(MessageHandler(~filters.TEXT & ~filters.COMMAND, on_media))
+    app.add_error_handler(on_error)
     from renter.feat_renter_outbox import renter_tick
     app.job_queue.run_repeating(renter_tick, interval=30, first=0)
     return app

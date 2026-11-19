@@ -2606,3 +2606,23 @@ _KO.update({
     "khostart_confirm_new": "진행 중인 요청이 1개 있습니다. 한 번에 하나만 가질 수 있습니다. 어떻게 할까요?",
     "khostart_btn_close_new": "이전 요청을 닫고 새로 만들기",
     "khostart_btn_attach_old": "이전 요청에 매물 추가"})
+
+
+def _add_texts(table):
+    """PRODFIX 19/11: register new lines in all five languages; English is the source, vi follows [[You]]."""
+    global KINDS
+    KINDS = KINDS + tuple(table["en"])
+    for _code, _lines in table.items():
+        if _code == "vi":
+            _lines = {key: _renter_vi(value) for key, value in _lines.items()}
+        {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_code].update(_lines)
+
+
+# PRODFIX 19/11 viec 2: the renter bot's own error handler apologises once in the renter's language.
+_add_texts({
+    "en": {"error_generic": "Sorry, something went wrong. Please try again."},
+    "vi": {"error_generic": "Xin lỗi, có lỗi xảy ra. [[You]] vui lòng thử lại nhé."},
+    "ru": {"error_generic": "Извините, что-то пошло не так. Пожалуйста, попробуйте ещё раз."},
+    "zh": {"error_generic": "抱歉，出了点问题。请再试一次。"},
+    "ko": {"error_generic": "죄송합니다. 문제가 발생했습니다. 다시 시도해 주세요."},
+})
