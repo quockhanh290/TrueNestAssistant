@@ -132,7 +132,7 @@ from .album_links import (
 
 from .summary_links import (
     SUMMARY_CARD_LINK_TTL, get_summary_card_link, latest_summary_card_link,
-    remember_summary_card_link,
+    remember_summary_card_link, summary_card_links_for,
 )
 
 from .listing_supplements import (

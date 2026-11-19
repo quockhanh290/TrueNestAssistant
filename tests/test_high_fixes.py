@@ -606,8 +606,9 @@ class TestStaleSaveButton(LinhFlowTest):
         self.assertEqual(self.status(lid), "submitted")
         n_out = len(self.outbox)
         await self.cb(uid, f"cfm:save:{lid}")
-        self.assertIn("đã lưu rồi", self.last_text("edit").lower())
-        self.assertNotIn("Nhập tiếp", " ".join(self.texts()[n_out:]))
+        # Thử 20/11 (d): an old card only answers "Tin này đã xử lý rồi ạ" (an alert) and
+        # loses its keyboard; no message is edited or sent again.
+        self.assertEqual(self.outbox[n_out:], [])
         self.assertEqual(self.ctx(uid).user_data.get("batch_import"), [lid])
 
     async def test_old_save_button_does_not_steal_the_current_draft(self):
@@ -615,11 +616,12 @@ class TestStaleSaveButton(LinhFlowTest):
         old = self.draft(uid, status="submitted")
         cur = self.draft(uid)
         self.confirm(uid, cur)
+        n_out = len(self.outbox)
         await self.cb(uid, f"cfm:save:{old}")
         self.assertEqual(self.ctx(uid).user_data.get("confirming"),
                          {"listing_id": cur})
         self.assertEqual(self.status(cur), "draft")
-        self.assertIn("đã lưu rồi", self.last_text("edit").lower())
+        self.assertEqual(self.outbox[n_out:], [])   # thử 20/11 (d): only the alert answer
 
     async def test_old_save_button_does_not_revive_a_rented_listing(self):
         uid = self.broker(phone="0905123456")

@@ -3231,10 +3231,45 @@ async def confirm_save_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     db.update_listing(lid, parsed=parsed)
     await _finalize_after_confirm(q, ctx, uid, lid,
                                   q.message.chat_id, via_callback=True)
+    after = db.get_listing(lid)
+    if not after or after.get("status") not in SAVEABLE_STATUSES:
+        await clear_summary_card_keyboards(ctx.bot, uid, lid)
 
 
 # Listing statuses from which the [Đúng rồi, lưu tin] button may save.
 SAVEABLE_STATUSES = ("draft", "pending_info")
+PROCESSED_CARD_TEXT = "Tin này đã xử lý rồi ạ"
+SUMMARY_CARD_PREFIXES = ("cfm:save:", "cfm:edit:", "cfm:area:", "cfm:hl_done:", "cfm:add_hl:")
+
+
+async def stale_summary_card_guard(update, ctx):
+    """Thử Telegram Web 20/11 (d): a button of a summary card whose home is already processed
+    (saved, rented, dropped as a duplicate) only answers PROCESSED_CARD_TEXT and loses its keyboard.
+
+    Returns True when the tap was handled here. Missing or foreign homes are left to the handlers
+    (their "Tin này không còn nữa." answer is the same for both, ER-02b)."""
+    q = update.callback_query
+    data = q.data or ""
+    if not data.startswith(SUMMARY_CARD_PREFIXES):
+        return False
+    lid = data.split(":", 2)[2]
+    row = db.get_listing(lid)
+    if not row or row.get("broker_id") != q.from_user.id or row.get("status") in SAVEABLE_STATUSES:
+        return False
+    await _best_effort("stale_card_answer", q.answer, PROCESSED_CARD_TEXT, show_alert=True)
+    if hasattr(q, "edit_message_reply_markup"):
+        await _best_effort("stale_card_markup", q.edit_message_reply_markup, reply_markup=None)
+    return True
+
+
+async def clear_summary_card_keyboards(bot, uid, listing_id):
+    """When a post is processed, the older summary cards of that home lose their buttons
+    (best effort: only cards whose message id was recorded)."""
+    if not hasattr(bot, "edit_message_reply_markup"):
+        return
+    for link in db.summary_card_links_for(uid, listing_id):
+        await _best_effort("clear_card_markup", bot.edit_message_reply_markup,
+                           chat_id=link["chat_id"], message_id=link["message_id"], reply_markup=None)
 
 
 def _confirming_still_open(uid, confirming):
@@ -3338,6 +3373,8 @@ async def _dup_keep_old_cb(update, ctx, q, uid, parts):
     from core.utils import webapp_url  # lazy: avoid cycle
     await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
         "Xem căn", web_app=WebAppInfo(url=webapp_url(f"/listings/{done['listing_id']}")))]]))
+    if dropped and done.get("held_kind") != "paste_draft":
+        await clear_summary_card_keyboards(getattr(ctx, "bot", None), uid, dropped)
     if done["kind"] == "rented":
         from listings import feat_rented_by      # the usual follow-up of "rented" (DEAL30 D7)
         await feat_rented_by.ask_after_rented(
