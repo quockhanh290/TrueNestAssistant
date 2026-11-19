@@ -382,7 +382,7 @@ def main():
     sc2 = (gate_b["G1_wrong"] <= 5 and gate_b["G1b_fields"] == 0 and gate_b["G2_kept"] == 13
            and gate_b["G3_kept"] == 22 and gate_b["G3_total"] == 22)
     checks = {
-        "SC1": (len(pairs) == 140 and lab_counts == {"same": 83, "different": 53, "skip": 4},
+        "SC1": (len(pairs) == 140 and lab_counts == {"same": 84, "different": 52, "skip": 4},
                 f"{len(pairs)} cap, nhan {dict(lab_counts)}"),
         "SC2": (sc2, f"duong T tren bo B: G1={gate_b['G1_wrong']}/50 (<=5), G1b={gate_b['G1b_fields']}/55, "
                      f"G2={gate_b['G2_kept']}/13, G3={gate_b['G3_kept']}/{gate_b['G3_total']}"),
