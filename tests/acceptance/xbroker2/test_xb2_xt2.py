@@ -160,8 +160,12 @@ def test_owner_detail_shows_it_next_to_the_address_and_another_broker_gets_404(h
 
 
 def test_schema_street_label_is_the_name_only():
+    """XT5 (90e5a44c, Khanh 19/11) renamed the street label to "Số nhà + tên đường" because the
+    street field now carries the house number in the reader's wording; the label is therefore
+    allowed to say so. What must still hold: house_number stays a separate allowed field and is
+    NOT part of the street value (the readers test below pins what they print)."""
     from core import schema
-    assert "Số nhà" not in schema.MASTER_SCHEMA["street"][3]
+    assert schema.MASTER_SCHEMA["street"][3] == "Số nhà + tên đường"
     assert "house_number" in schema.ALLOWED_PARSED_FIELDS
 
 
