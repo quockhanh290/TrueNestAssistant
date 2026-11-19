@@ -56,6 +56,9 @@ def convert(dump, pair_ids):
 
 
 def main(argv=None):
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
     ap.add_argument("dump")
     ap.add_argument("--pairs", default=os.path.join(HERE, "pairs.jsonl"))
