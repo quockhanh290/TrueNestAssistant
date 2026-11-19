@@ -100,6 +100,42 @@ def test_t2_status_line_is_whole_on_the_card():
     assert f"📅 Tình trạng: {note}" in text.splitlines()
 
 
+def test_edit_prompt_buttons_removed_after_text_answer(monkeypatch):
+    """tgweb 19/11: "Giá hiện tại ... đổi thành bao nhiêu?" kept its
+    "Giữ nguyên" button after the broker typed the new price."""
+    from listings import feat_listings
+    stripped, finished = [], []
+
+    async def edit_markup(chat_id=None, message_id=None, reply_markup=None, **k):
+        stripped.append((chat_id, message_id, reply_markup))
+
+    async def fake_finish(*a, **k):
+        finished.append(a)
+
+    monkeypatch.setattr(feat_listings, "_finish_edit", fake_finish)
+    q = _Q(5, "editfield:x")
+    q.message = type("M", (), {"chat_id": 55, "message_id": 77})()
+    monkeypatch.setattr(feat_listings, "usable_listing",
+                        lambda uid, lid: {"id": lid, "parsed": {"price_vnd": 10_000_000}})
+    monkeypatch.setattr(feat_listings, "get_pronoun", lambda uid: "anh")
+    bot = type("B", (), {"edit_message_reply_markup": staticmethod(edit_markup)})()
+    ctx = type("C", (), {"user_data": {}, "bot": bot})()
+    asyncio.run(feat_listings._prompt_edit_field(q, "tg:1", "price_vnd", 0, "all", ctx))
+    assert "Giữ nguyên" in str(q.markup)
+    editing = ctx.user_data["editing"]
+
+    replies = []
+
+    async def reply_text(text, **k):
+        replies.append(text)
+    update = type("Up", (), {
+        "message": type("M", (), {"reply_text": staticmethod(reply_text)})(),
+        "effective_user": type("U", (), {"id": 5})()})()
+    asyncio.run(feat_listings._handle_edit_answer(update, ctx, editing, "12tr"))
+    assert finished
+    assert stripped == [(55, 77, None)]
+
+
 def test_k4_page_of_other_broker_or_gone_hold_still_told(tmp_path, monkeypatch):
     uid = _setup(tmp_path, monkeypatch)
     hold = db.hold_photos_for_choice(uid, ["p1"])
