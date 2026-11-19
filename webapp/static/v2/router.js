@@ -435,8 +435,8 @@
     if (renter) return '/request/rr:' + renter[1];
     var offers = /^o_([0-9a-f]{12})$/.exec(p);
     if (offers) return '/offers/rr:' + offers[1];
-    var availability = /^av_([0-9a-f]{12})$/.exec(p);
-    if (availability) return '/schedule/rr:' + availability[1];
+    var availability = /^av_([0-9a-f]{12})(?:_([0-9a-f]{12}))?$/.exec(p);
+    if (availability) return '/schedule/rr:' + availability[1] + (availability[2] ? '/' + availability[2] : '');
     var booked = /^bk_([0-9a-f]{12})$/.exec(p);
     if (booked) return '/booked/rr:' + booked[1];
     var contacts = /^ct_([0-9a-f]{12})$/.exec(p);

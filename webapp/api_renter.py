@@ -150,10 +150,10 @@ def post_stock_ask(tg_id, request_id, body, now=None):
     return renter_stock.ask(row, body.get("keys"), now)
 
 
-def get_schedule(tg_id, request_id, now=None, username=None, photo_token=None):
+def get_schedule(tg_id, request_id, now=None, username=None, photo_token=None, home=None):
     result = renter_schedule.schedule_page(
         tg_id, request_id, _now() if now is None else now, username=username,
-        photo_token=photo_token)
+        photo_token=photo_token, home=home)
     return (result, 200) if result is not None else ({"error": "not_found"}, 404)
 
 

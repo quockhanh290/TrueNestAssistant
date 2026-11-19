@@ -3,6 +3,7 @@
 ## CB3 — luồng đặt lịch xem
 
 - Khách: `/offers/<request>` → `/schedule/<request>`; startapp `av_<12hex>`.
+- Khách, Đặt lịch khác (BR-06b, 19/11/2026): tin báo huỷ lịch xem có nút mở `/schedule/<request>/<home>` (`/schedule/:id/:home`), startapp `av_<12hex>_<12hex>` (request rồi mã căn). Máy chủ chỉ nhận mã căn thuộc yêu cầu của chính khách và căn còn trống (chưa thuê/cọc/hết hạn/xoá); không thì ra màn Đặt lịch chung, không báo lỗi. Căn được chọn hiện đầu danh sách căn của màn (đánh dấu `data-schedule-focus`). Từ tin nhắn = 1 chạm.
 - Khách, lịch đã đặt (RENTERUI4, 08/11/2026): `/booked/<request>` (màn riêng, không thanh đáy); startapp `bk_<12hex>`; từ Đặt lịch có liên kết sang `/booked/` (hub → Đặt lịch → Lịch đã đặt = 2 chạm).
 - Môi giới: tin nhắn → `/pick/<request>`; startapp `pk_<12hex>`.
 
@@ -541,7 +542,7 @@ shows a kept list read-only for 30 days after the end, with no buttons.
 ```text
 /v2/me
 ├─ /offers/<request> ── /offers/<request>/home/<home>
-├─ /schedule/<request>
+├─ /schedule/<request> ── /schedule/<request>/<home>
 ├─ /booked/<request>
 ├─ /request/<request>
 ├─ /kho/<request>

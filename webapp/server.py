@@ -483,7 +483,7 @@ ROUTES = [
     Route("GET", "/api/renter/schedule/{request}",
           lambda r: api_renter.get_schedule(
               r.broker, r.p["request"], username=r.auth_user.get("username"),
-              photo_token=BOT_TOKEN), role="renter"),
+              photo_token=BOT_TOKEN, home=r.q.get("home")), role="renter"),
     Route("GET", "/api/renter/booked/{request}",
           lambda r: api_renter.get_booked(
               r.broker, r.p["request"], photo_token=BOT_TOKEN), role="renter"),

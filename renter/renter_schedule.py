@@ -286,7 +286,27 @@ def contacts_page(tg_id, request_id, now=None, path=None):
                 "items": items}
 
 
-def schedule_page(tg_id, request_id, now=None, path=None, username=None, photo_token=None):
+def _focus_home(conn, request_id, home, now):
+    """BR-06b: the offer code of a home this request shortlisted that is still available, else None (generic screen)."""
+    if not home:
+        return None
+    row = conn.execute(
+        "SELECT c.code,l.status,l.parsed FROM renter_offer_codes c JOIN renter_shortlist s"
+        " ON s.request_id=c.request_id AND CAST(s.listing_id AS TEXT)=c.target JOIN tg_listings l ON l.id=s.listing_id"
+        " WHERE c.request_id=? AND c.kind='home' AND c.code=?", (request_id, str(home))).fetchone()
+    if not row:
+        return None
+    try:
+        parsed = json.loads(row["parsed"] or "{}")
+    except ValueError:
+        parsed = {}
+    from listings import listing_codes
+    if not listing_codes.availability(parsed, row["status"], dt.date.fromtimestamp(now)).get("ok"):
+        return None
+    return row["code"]
+
+
+def schedule_page(tg_id, request_id, now=None, path=None, username=None, photo_token=None, home=None):
     renter.migrate(path)
     now = _stamp(_now() if now is None else now)
     with closing(connect(path)) as conn:
@@ -298,9 +318,12 @@ def schedule_page(tg_id, request_id, now=None, path=None, username=None, photo_t
         shortlist = conn.execute("SELECT * FROM renter_shortlist WHERE request_id=?", (request_id,)).fetchall()
         homes = _public_shortlist_homes(
             conn, request_id, lang, renter_id=tg_id, photo_token=photo_token, now=now)
-        schedule_homes = [{key: home[key] for key in
+        focus = _focus_home(conn, request_id, home, now)
+        schedule_homes = [{key: h[key] for key in
                            ("key", "title", "price_text", "thumb", "broker_name")}
-                          for home in homes]
+                          for h in homes]
+        if focus:
+            schedule_homes.sort(key=lambda h: h["key"] != focus)   # stable: the focused home first
         booked = {row[0] for row in conn.execute(
             "SELECT slot_at FROM renter_contact_intents WHERE request_id=? AND status='booked'", (request_id,))}
         bookings = []
@@ -334,6 +357,7 @@ def schedule_page(tg_id, request_id, now=None, path=None, username=None, photo_t
             "request": request_id,
             "summary": {"homes": len(shortlist), "brokers": len({r["broker_id"] for r in shortlist})},
             "homes": schedule_homes,
+            "focus_home": focus,
             "slots": slots,
             "contact": _mask(request["phone"]) if request["availability_sent_at"] else None,
             "contact_channel": request["contact_channel"],

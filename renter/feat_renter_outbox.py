@@ -47,6 +47,29 @@ def _prep_buttons(request_id, lang, *, questions=False):
     return InlineKeyboardMarkup(rows)
 
 
+def _cancelled_home_key(request_id, viewing_id):
+    """Offer code of the first home of a viewing that this request shortlisted (None when unknown)."""
+    if not viewing_id:
+        return None
+    from contextlib import closing
+    from db.core import connect
+    from db import renter
+    with closing(connect()) as conn:
+        row = conn.execute("SELECT listing_ids,listing_id FROM viewings WHERE id=?", (viewing_id,)).fetchone()
+        if not row:
+            return None
+        try:
+            ids = json.loads(row["listing_ids"] or "[]")
+        except ValueError:
+            ids = []
+        ids = [str(i) for i in (ids or ([row["listing_id"]] if row["listing_id"] else []))]
+        mine = {str(r[0]) for r in conn.execute("SELECT listing_id FROM renter_shortlist WHERE request_id=?", (request_id,))}
+    for listing_id in ids:
+        if listing_id in mine:
+            return renter.offer_code(request_id, "home", listing_id)
+    return None
+
+
 def _content(row, request):
     lang = request["language"] if request["language"] in ("vi", "en", "ru", "zh", "ko") else "vi"
     payload = json.loads(row["payload"] or "{}")
@@ -164,8 +187,12 @@ def _content(row, request):
         key = "notice_viewing_cancelled" if cancelled else "notice_viewing_changed"
         # BR-06 (Khanh 19/11): a cancelled viewing offers "Book another time", which opens the schedule screen
         label = "schedule_book_other" if cancelled else "schedule_title"
+        path = "/schedule/" + request["id"]
+        if cancelled:
+            home = _cancelled_home_key(request["id"], payload.get("viewing_id"))   # BR-06b: the exact home, when known
+            path += "/" + home if home else ""
         return renter_text.get(key, lang, at=_at(payload.get("slot_at"), lang)), _button(
-            renter_text.get(label, lang), "/schedule/" + request["id"])
+            renter_text.get(label, lang), path)
     return "", None
 
 

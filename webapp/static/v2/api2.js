@@ -425,7 +425,7 @@
       return textsGet('/api/renter/texts/' + seg('kho-' + (lang || 'en')));
     },
     renterShortlist: function (id, keys) { return request('POST', '/api/renter/offers/' + seg(id) + '/shortlist', null, { keys: keys }); },
-    renterSchedule: function (id) { return request('GET', '/api/renter/schedule/' + seg(id)); },
+    renterSchedule: function (id, home) { return request('GET', '/api/renter/schedule/' + seg(id), home ? { home: home } : null); },
     renterBooked: function (id) { return request('GET', '/api/renter/booked/' + seg(id)); },
     waitForRenterContact: waitForRenterContact,
     renterContacts: function (id) { return request('GET', '/api/renter/contacts/' + seg(id)); },
