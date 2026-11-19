@@ -548,7 +548,7 @@
     var h = '<div class="tn-detail" data-detail-id="' + esc(d.id) + '"><div class="tn-detail__hero">' + gallery +
       (options.mode === 'broker' ? '<button type="button" class="tn-ai-pill tn-s-' + scoreKey + '" data-act="quality"><i></i>Điểm AI ' + score + '</button>' : '') + '</div>';
     var missing = d.missing_required || [];
-    h += '<div class="tn-dh"><div class="tn-dp"><span class="tn-num">' + esc(UI.fmtPrice(d.price_vnd) || 'Chưa có giá') + '</span><small>/tháng</small><button type="button" class="tn-pill' + (st.key === 'open' ? '' : ' tn-pill--soon') + ' tn-s-' + st.key + '" data-act="status">' + esc(st.label) + '</button></div>' +
+    h += '<div class="tn-dh"><div class="tn-dp"><span class="tn-num">' + esc(d.price || UI.fmtPrice(d.price_vnd) || 'Chưa có giá') + '</span><small>/tháng</small><button type="button" class="tn-pill' + (st.key === 'open' ? '' : ' tn-pill--soon') + ' tn-s-' + st.key + '" data-act="status">' + esc(st.label) + '</button></div>' +
       '<h1 class="tn-dn">' + esc(addressLine(d) || UI.listingTitle(d)) + '</h1>' + marketLine(d.market) + '</div>';
     var specs = [
       ['bed','Phòng ngủ', 'bedrooms', d.bedrooms != null ? d.bedrooms : cleanLabel(d.bedroom_label)], ['bath','Phòng tắm','bathrooms', d.bathrooms != null ? d.bathrooms : ''], ['area','Diện tích','area_m2', d.area_m2 != null ? d.area_m2 + ' m²' : ''], ['sofa','Nội thất','furnishing', d.labels && d.labels.furnishing || '']
