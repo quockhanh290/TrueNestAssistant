@@ -1,0 +1,125 @@
+<title>Chấm cặp căn</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one pair at a time, two listing cards side by side, labelling bar fixed at the bottom. */
+:root{--bg:#f3f4f6;--card:#fff;--text:#1b1f27;--muted:#667085;--line:#d8dce3;--yes:#1d8a4e;--no:#c93c3c;--skip:#5d6676;
+--accent:#2563eb;--on:#fff;--bar:#f3f4f6;--shadow:rgba(0,0,0,.08);
+--font:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--card:#1f2228;--text:#eceef2;--muted:#9aa1ad;--line:#343944;
+--yes:#2aa862;--no:#e05a5a;--skip:#6f7889;--accent:#6b9bff;--bar:#14161a;--shadow:rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14161a;--card:#1f2228;--text:#eceef2;--muted:#9aa1ad;--line:#343944;
+--yes:#2aa862;--no:#e05a5a;--skip:#6f7889;--accent:#6b9bff;--bar:#14161a;--shadow:rgba(0,0,0,.4);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font:15px/1.4 var(--font);padding-left:max(16px,env(safe-area-inset-left,0px));
+padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px 190px}
+main{max-width:980px;margin:0 auto}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:13px;margin:2px 0 8px}
+.bar button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px}
+.bar button:disabled{opacity:.4}
+.prog{height:4px;background:var(--line);border-radius:2px;margin-bottom:10px;overflow:hidden}.prog i{display:block;height:100%;background:var(--accent)}
+.why{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:14px}
+.warn{background:var(--card);border:1px solid var(--no);color:var(--no);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:14px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0;box-shadow:0 1px 2px var(--shadow)}
+.card img{width:100%;display:block;border-radius:6px;background:var(--line)}
+.card img+img{margin-top:4px}
+.src{font-size:12px;font-weight:600;margin-bottom:4px}
+.price{font-family:"Space Grotesk",var(--font);font-size:18px;font-weight:700;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.facts{color:var(--muted);font-size:13px}
+.desc{font-size:13px;margin-top:6px;overflow-wrap:anywhere;max-height:8em;overflow:auto}
+.meta{font-size:11px;color:var(--muted);overflow-wrap:anywhere;margin-top:4px}.meta a{color:var(--accent)}
+.empty{padding:40px 0;text-align:center;color:var(--muted)}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--bar);border-top:1px solid var(--line);
+padding:8px max(12px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.dock .in{max-width:980px;margin:0 auto}
+.note{width:100%;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;margin-bottom:8px}
+.btns{display:flex;gap:8px}.btns button{flex:1;padding:14px 4px;border:0;border-radius:10px;font:inherit;font-size:15px;font-weight:600;color:var(--on)}
+.btns button:disabled{opacity:.5}
+.b-same{background:var(--yes)}.b-different{background:var(--no)}.b-skip{background:var(--skip)}
+.btns button.cur{outline:3px solid var(--accent);outline-offset:2px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:20;overflow:auto;padding:12px;display:flex;justify-content:center;align-items:flex-start}
+.lb img{max-width:100%;border-radius:6px}.lb[hidden]{display:none}
+@media (max-width:520px){.cols{gap:6px}.price{font-size:15px}.card{padding:6px}}
+</style>
+<main id="app"></main>
+<div class="dock" id="dock" hidden><div class="in">
+  <input id="note" class="note" type="text" maxlength="300" placeholder="Ghi chú (tuỳ chọn)" autocomplete="off">
+  <div class="btns">
+    <button class="b-same" data-l="same" id="b-same">Đúng cùng căn</button>
+    <button class="b-different" data-l="different" id="b-different">Khác căn</button>
+    <button class="b-skip" data-l="skip" id="b-skip">Không chắc</button>
+  </div></div></div>
+<div class="lb" id="lb" hidden><img id="lbimg" alt=""></div>
+<script>
+const PAIRS = __PAIRS__;
+const LABELS = {same: "Đúng cùng căn", different: "Khác căn", skip: "Không chắc"};
+const app = document.getElementById("app"), dock = document.getElementById("dock"), note = document.getElementById("note");
+let db = null, done = {}, view = null, loaded = false, loadFailed = false, saveError = "";
+const shown = {};          // doc id -> epoch ms when the pair first appeared on screen
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const firstOpen = () => { const i = PAIRS.findIndex(p => !done[p.doc]); return i < 0 ? PAIRS.length : i; };
+function cardHtml(c) {
+  const imgs = c.img ? `<img src="img/${c.dir}/c.jpg" alt="" data-zoom>` : `<div class="facts">Không có ảnh</div>`;
+  return `<div class="card"><div class="src">${esc(c.source)}</div>${imgs}<div class="price">${esc(c.price)}</div>` +
+    `<div class="facts">${esc(c.facts)}</div><div class="desc">${esc(c.text)}</div>` +
+    `<div class="meta">${esc(c.id)}${c.link ? ` · <a href="${esc(c.link)}" target="_blank" rel="noreferrer noopener">Mở tin gốc</a>` : ""}</div></div>`;
+}
+function render() {
+  if (view === null) view = firstOpen();
+  const total = PAIRS.length, count = Object.keys(done).length;
+  const p = PAIRS[view];
+  let h = `<div class="bar"><button id="prev" ${view <= 0 ? "disabled" : ""}>‹ Trước</button>` +
+    `<span>${p ? "Cặp " + p.n + "/" + total + " · " : ""}Đã gán ${count}/${total} · Còn ${total - count}</span>` +
+    `<button id="next" ${view >= total - 1 ? "disabled" : ""}>Sau ›</button></div>` +
+    `<div class="prog"><i style="width:${total ? count * 100 / total : 0}%"></i></div>`;
+  if (!db) h += `<div class="warn">Chưa nối được kho lưu nhãn. Đăng nhập claude.ai rồi tải lại trang; nhãn chưa được lưu.</div>`;
+  else if (loadFailed) h += `<div class="warn">Không tải được nhãn đã lưu. Tải lại trang trước khi gán tiếp.</div>`;
+  if (saveError) h += `<div class="warn">${esc(saveError)}</div>`;
+  if (!p) {
+    h += `<div class="empty">Đã hết cặp để gán. Cảm ơn Khanh.</div>`; dock.hidden = true;
+  } else {
+    const who = p.same_broker ? "cùng người bán" : "khác người bán";
+    h += `<div class="why">Gợi ý (${who}): ${esc(p.reason)}</div><div class="cols">${cardHtml(p.a)}${cardHtml(p.b)}</div>`;
+    dock.hidden = false;
+    if (!shown[p.doc]) shown[p.doc] = Date.now();
+    note.value = (done[p.doc] && done[p.doc].note) || "";
+    for (const k of Object.keys(LABELS)) document.getElementById("b-" + k).classList.toggle("cur", !!done[p.doc] && done[p.doc].label === k);
+  }
+  app.innerHTML = h;
+  document.getElementById("prev").onclick = () => { view = Math.max(0, view - 1); saveError = ""; render(); window.scrollTo(0, 0); };
+  document.getElementById("next").onclick = () => { view = Math.min(total, view + 1); saveError = ""; render(); window.scrollTo(0, 0); };
+}
+async function label(l) {
+  const p = PAIRS[view]; if (!p || !db) { saveError = db ? "" : "Chưa lưu được: chưa nối kho nhãn."; render(); return; }
+  const ended = Date.now(), started = shown[p.doc] || ended;
+  const row = {pair_id: p.pair_id, a: p.a_id, b: p.b_id, label: l, group: p.group, split: p.split, ts: ended / 1000,
+    started_at: new Date(started).toISOString(), ended_at: new Date(ended).toISOString(),
+    seconds: Math.round((ended - started) / 100) / 10, note: note.value.trim()};
+  document.querySelectorAll(".btns button").forEach(b => b.disabled = true);
+  try {
+    await db.collection("labels").doc(p.doc).set(row);
+    done[p.doc] = row; saveError = "";
+    view = firstOpen() > view ? firstOpen() : Math.min(PAIRS.length, view + 1);
+    window.scrollTo(0, 0);
+  } catch (e) { saveError = "Không lưu được nhãn: " + ((e && (e.message || e.code)) || "lỗi không rõ") + ". Bấm lại để thử."; }
+  document.querySelectorAll(".btns button").forEach(b => b.disabled = false);
+  render();
+}
+document.querySelectorAll(".btns button").forEach(b => b.addEventListener("click", () => label(b.dataset.l)));
+app.addEventListener("click", e => { if (e.target.matches("img[data-zoom]")) { document.getElementById("lbimg").src = e.target.src; document.getElementById("lb").hidden = false; } });
+document.getElementById("lb").addEventListener("click", () => { document.getElementById("lb").hidden = true; });
+render();
+(async () => {
+  try { db = await claude.use("db"); } catch (e) { db = null; }
+  if (!db) { render(); return; }
+  const timer = setTimeout(() => { if (!loaded) { loadFailed = true; render(); } }, 10000);
+  db.collection("labels").onSnapshot(snap => {
+    loaded = true; loadFailed = false; clearTimeout(timer);
+    const m = {}; snap.docs.forEach(d => { m[d.id] = d.data(); });
+    const first = !Object.keys(done).length; done = m;
+    if (first || view === null) view = firstOpen();
+    render();
+  }, () => { clearTimeout(timer); loadFailed = true; render(); });
+})();
+</script>
