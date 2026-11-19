@@ -362,10 +362,21 @@ def test_the_old_read_functions_are_byte_for_byte_the_same_as_the_base():
         # BF2 (2/11, spec task 1) must change _check_parsed_fields to refuse or drop unknown parsed keys.
         # DUPUPDATE (2dcc068, 5/11) must change find_potential_duplicates to also compare rented homes (coordinator 06/11).
         allowed_later = {"db/listings.py": {"create_listing", "update_listing", "update_listing_field",
-                                            "_check_parsed_fields", "find_potential_duplicates"},
+                                            "_check_parsed_fields", "find_potential_duplicates",
+                                            # DUPUPDATE2-L1 350ff185 (16/11): _hamming_hex delegates to db.same_home.hamming_hex
+                                            # (same result, one implementation). XBROKER2 2D bb01edc0 (17/11): set_listing_status
+                                            # calls the rented hook, refresh_listing passes `source` through. XT3 37a56359
+                                            # (18/11): set_listing_status queues late leads when a listing goes live.
+                                            "_hamming_hex", "set_listing_status", "refresh_listing"},
                          # ADMINCFG 07/11: BROADCAST_* đọc từ settings (spec ADMINCFG), so can_broadcast changes.
                          # OFFERNEW 12/11: save_propose_response ghi mốc vào đề xuất từng căn (listing_added_at), spec _spec_offernew.md
-                         "db/match.py": {"can_broadcast", "save_propose_response"}}
+                         # XBROKER2 L1 7ddbdcc5 (17/11): can_broadcast loses the ">= 10 listings" gate.
+                         # XBROKER2 2A 4e055755 (18/11, owner: xbroker requests have no 60-minute held slot and no
+                         # responder cap): hold_slot, propose_refusal, list_requests_for, release_expired_slots each gain
+                         # an is-xbroker branch (checked: every hunk is the xbroker test, ordinary requests unchanged).
+                         # XT4 fdcd2818 (19/11): request_summary_line prints the property type by its language label.
+                         "db/match.py": {"can_broadcast", "save_propose_response", "hold_slot", "propose_refusal",
+                                         "list_requests_for", "release_expired_slots", "request_summary_line"}}
         changed = [k for k, v in old_fns.items()
                    if new_fns.get(k) != v and not (k in allowed_later.get(name, set()) and k in new_fns)]
         # CB3 spec section 11: db/match.py may change `_close_notice_rows` and nothing else (spec 8 and 13b: the notice
