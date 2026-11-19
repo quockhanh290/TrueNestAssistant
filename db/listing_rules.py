@@ -533,6 +533,9 @@ LISTING_FIELD_LABELS_VI = {
     "ward": "Phường/xã", "street": "Đường", "building_name": "Tên tòa nhà",
     "location": "Địa chỉ", "amenities": "Tiện ích",
     "highlights": "Điểm nổi bật",
+    # DUPUPDATE2 L4: the change list shows every field the update may fill, so these need a name too
+    "electricity_unit": "Đơn vị giá điện", "water_unit": "Đơn vị giá nước",
+    "lease_type": "Loại hợp đồng", "description": "Mô tả",
 }
 
 

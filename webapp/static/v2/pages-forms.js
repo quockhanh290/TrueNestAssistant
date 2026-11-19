@@ -576,6 +576,11 @@
   function duplicateAsk(ctx) {
     var st = { api: null, question: null };
     ctx.el.addEventListener('click', function (e) {
+      var upd = e.target.closest && e.target.closest('[data-dup-update]');
+      if (upd && st.api && st.lastBody) {   // DUPUPDATE2 L4: mở màn chọn trường, gửi kèm chính thân form
+        var c = ((st.question || {}).candidates || [])[0];
+        if (c && c.preview) { PF.haptic.tap(); F.open('/dupupdate/form', { cand: c, body: st.lastBody }); return; }
+      }
       if (!e.target.closest || !e.target.closest('[data-dup-new]') || !st.api) return;
       PF.haptic.tap(); st.api.submit({ duplicate_action: 'new' });
     });
@@ -585,7 +590,8 @@
       host.insertAdjacentHTML('beforeend', '<div data-dup>' + (cs.length ? '<p class="tn-hint" style="margin:10px 4px 0">Bấm vào một căn để mở căn đó.</p>' + UI.rows(cs.map(function (c) {
         var price = UI.fmtPrice(c.price_vnd), sub = [price ? price + '/tháng' : '', c.district || ''].filter(Boolean).join(' · ');
         return UI.row({ to: '/listings/' + encodeURIComponent(c.id), icon: 'building', label: c.name || 'Căn', sub: sub });
-      })) : '') + '<p style="margin:10px 4px 0"><button type="button" class="tn-btn tn-btn--soft" data-dup-new>' + I.plus(16) + 'Vẫn tạo mới</button></p></div>');
+      })) : '') + (st.canUpdate && cs[0] && cs[0].preview ? '<p style="margin:10px 4px 0"><button type="button" class="tn-btn" data-dup-update>' + I.refresh(16) + 'Cập nhật căn cũ</button></p>' : '') +
+        '<p style="margin:10px 4px 0"><button type="button" class="tn-btn tn-btn--soft" data-dup-new>' + I.plus(16) + 'Vẫn tạo mới</button></p></div>');
       try { host.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* bỏ qua */ }
       st.api = api;
     };
@@ -596,6 +602,7 @@
     var pre = F.take('/listings/new');
     var picker = photoPicker([], function () {});
     var dup = duplicateAsk(ctx);
+    dup.canUpdate = true;
     return F.create(ctx, {
       title: 'Thêm căn', mainText: 'Lưu căn', what: 'form thêm căn', validateServerRequired: true, sections: [
         { title: 'Ảnh (bắt buộc)', fields: [{ name: 'photos', type: 'photo_picker', required: true, serverRequired: true }] }
@@ -615,7 +622,7 @@
       build: function (values) { var b = listingBody(values, null, false); b.fields.photo_add_urls = picker.newUrls(); return b; },
       send: function (body, key, extra) {
         if (extra && extra.duplicate_action) body.duplicate_action = extra.duplicate_action;
-        else dup.question = null;
+        else { dup.question = null; try { dup.lastBody = JSON.parse(JSON.stringify(body)); } catch (x) { dup.lastBody = null; } }
         return API.createListing(body, key);
       },
       onConflict: function (e, api) {
