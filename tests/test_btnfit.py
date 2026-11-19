@@ -237,8 +237,9 @@ def test_12_duplicate_keyboard_keeps_prefix_and_text_lists_old_homes():
     old_rows = [{"id": f"tg:{i}", "parsed": {"building_name": f"Tòa {i}"}}
                 for i in range(2)]
     markup = feat_intake._duplicate_keyboard({"token": "t"}, old_rows)
-    updates = [x.text for x in flat(markup) if x.text.startswith("🔄 Cập nhật căn cũ")]
-    assert updates == ["🔄 Cập nhật căn cũ 1", "🔄 Cập nhật căn cũ 2"]
+    # DUPUPDATE2 L3 (Khanh 19/11): the update button reads "Cập nhật tất cả".
+    updates = [x.text for x in flat(markup) if x.text.startswith("🔄 Cập nhật tất cả")]
+    assert updates == ["🔄 Cập nhật tất cả 1", "🔄 Cập nhật tất cả 2"]
     lines = feat_intake._duplicate_candidate_lines(old_rows)
     assert "1. " in lines and "2. " in lines
     assert feat_intake._duplicate_candidate_lines(old_rows[:1]) == ""

@@ -207,7 +207,7 @@ def b1_district():
 @sc
 def b2_dupupdate():
     r = Rec(); r.fwdphoto(FULLPOST, "first", mid=1); r.tap(SAVE)
-    r.fwdphoto(FULLPOST, "second", mid=2); m = r.mark(); r.tap_like("Cập nhật căn cũ")
+    r.fwdphoto(FULLPOST, "second", mid=2); m = r.mark(); r.tap_like("Cập nhật tất cả")  # DUPUPDATE2 L3 label
     return r, {"mark": m, "listings": _listings_sql(r.uid)}
 @sc
 def b2_newpost_guard():

@@ -73,10 +73,20 @@ def act_api(broker_id, kind, raw_id, action, body):
         old_id = body.get("old_id")
         if old_id is not None and not isinstance(old_id, str):
             return {"ok": False, "error": "bad_target", "error_vi": ""}, 400
+        # DUPUPDATE2 L3: no accept_fields = take every new value (the bot's "Cập nhật tất cả");
+        # a list = only those changed fields (the L4 compare screen). Never the old conflicts.
+        accept = body.get("accept_fields")
+        if accept is None:
+            accept = review_queue.dupupdate.ALL_CHANGES
+        elif isinstance(accept, list) and all(isinstance(f, str) for f in accept):
+            accept = set(accept)
+        else:
+            return {"ok": False, "error": "bad_target", "error_vi": ""}, 400
         if kind == "draft":
             result = review_queue.draft_update(broker_id, raw_id, old_id, source=source)
         else:
-            result = review_queue.dup_update(broker_id, raw_id, old_id, source=source)
+            result = review_queue.dup_update(broker_id, raw_id, old_id, source=source,
+                                             accept_fields=accept)
     else:  # delete
         result = review_queue.delete_draft(broker_id, raw_id, source=source)
     if not result.get("ok"):

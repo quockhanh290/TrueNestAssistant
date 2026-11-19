@@ -186,26 +186,24 @@ class TestPriceChange(DupCase):
         self.assert_asked_with_update(mark, "price 12 -> 13tr")
         m = len(self.outbox)
         await self.tap_update(uid)
-        self.assertTrue(any(d.startswith("paste:conflict-change:") for d in self.data_since(m)),
-                        f"price changed but no Đổi/Giữ: {self.data_since(m)}")
-        self.assertEqual(db.get_listing(old_id)["parsed"]["price_vnd"], 12_000_000,
-                         "price overwritten before the broker chose Đổi")
-        await self.tap_conflicts(uid, m, change=True)
+        # DUPUPDATE2 L3 (Khanh 19/11, Q-b): "Cập nhật tất cả" takes the new price at once; the
+        # per-field Đổi/Giữ chain is gone.
+        self.assertEqual(self.conflict_buttons(m), [], "Đổi/Giữ must not be asked any more")
         self.assertEqual(db.get_listing(old_id)["parsed"]["price_vnd"], 13_000_000)
         self.assertEqual(db.get_listing(old_id)["status"], "submitted")
-        self.assert_no_new_home(uid, old_id, "after Đổi")
+        self.assert_no_new_home(uid, old_id, "after Cập nhật tất cả")
 
-    async def test_u2_keep_leaves_the_old_price(self):
-        """Red on main: no dup:update button."""
+    async def test_u2_question_lists_the_price_change_before_any_tap(self):
+        """DUPUPDATE2 L3: the duplicate question itself lists 'Giá: 12tr → 13tr'; nothing is
+        written before the broker taps (was: Giữ keeps the old price, Đổi/Giữ removed 19/11)."""
         uid = self.broker(phone="0905123456")
         old_id = await self.saved_original(uid)
         mark = await self.resend(uid, photos=("n1", "n2"), text=POST_13)
         self.assert_asked_with_update(mark, "price 12 -> 13tr")
-        m = len(self.outbox)
-        await self.tap_update(uid)
-        self.assertGreaterEqual(await self.tap_conflicts(uid, m, change=False), 1, "no Giữ asked")
+        texts = [x.get("text") or "" for x in self.outbox[mark:]]
+        self.assertTrue(any("Giá" in t and "→" in t and "12" in t and "13" in t for t in texts),
+                        f"no change line in the question: {texts}")
         self.assertEqual(db.get_listing(old_id)["parsed"]["price_vnd"], 12_000_000)
-        self.assert_no_new_home(uid, old_id, "after Giữ")
 
     async def test_u3_price_up_25_percent_with_a_same_photo_is_still_found(self):
         """Red on main: ±10% rule misses 15tr and the finder never looks at photos before

@@ -172,7 +172,7 @@ def test_keyboard_save_button_carries_the_token():
     (feat_intake.py:2751), unlike the update buttons and send_duplicate_notice (dup:save:<token>)."""
     from intake import feat_intake
     kb = feat_intake._duplicate_keyboard({"token": "tok123abc456"}, [{"id": "L1"}])
-    save = [b for b in _buttons(kb) if "tao tin moi" in fold(b.text)]
+    save = [b for b in _buttons(kb) if "tao moi" in fold(b.text)]  # L3 label "Vẫn tạo mới"
     assert save, [b.text for b in _buttons(kb)]
     assert save[0].callback_data.split(":")[:3] == ["dup", "save", "tok123abc456"], save[0].callback_data
 
@@ -189,7 +189,7 @@ def test_save_on_older_question_after_restart_handles_the_older_post(h):
     h.sql("UPDATE listing_duplicate_holds SET created_at=created_at-60 WHERE token=?", (tok_a,))
     draft_b = h.listing(status="draft", price_vnd=15_100_000)
     tok_b, _ = _ask(h, ctx, old_b, draft_b)
-    save = [b for b in _buttons(sent_a["markup"]) if "tao tin moi" in fold(b.text)]
+    save = [b for b in _buttons(sent_a["markup"]) if "tao moi" in fold(b.text)]  # L3 label
     assert save, [b.text for b in _buttons(sent_a["markup"])]
     h.ctx(OWNER, fresh=True)                          # bot restart: chat memory gone
     h.tap(OWNER, save[0].callback_data)

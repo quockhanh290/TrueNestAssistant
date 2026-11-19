@@ -431,6 +431,9 @@ def get_item(broker_id, kind, raw_id, now=None, photo_token=None):
         post = _dup_post(hold, broker_id, now) if hold else None
         new_parsed = _parsed_of(post)
         olds = _olds(broker_id, hold.get("old_ids"), new_parsed, item["labels"], now, photo_token)
+        for old in olds:        # DUPUPDATE2 L3: the change list the bot message shows
+            if old["kind"] == "listing" and hold:
+                old["preview"] = dup_preview(broker_id, raw_id, old["id"], now=now)
         item["new"] = _new_block(post, new_parsed, item)
         item["olds"] = olds
         item["old"] = ({k: olds[0][k] for k in ("id", "title", "fields", "kind", "status")}
@@ -718,8 +721,94 @@ def _queue_dup_closed(hold, broker_id, token, source, action, old_id=None):
         log.debug("could not queue duplicate question close", exc_info=True)
 
 
-def dup_update(broker_id, token, old_id=None, *, source, photo_hashes=None, now=None):
-    """'Cập nhật căn cũ': add the new photos and fill what the old home lacks."""
+def _dup_inputs(hold, post, *, photo_hashes=None, read_ai=True):
+    """What a duplicate question's post brings to the old home: parsed fields, raw text,
+    photos and their hashes, and the record to retire. Shared by preview and update."""
+    raw_text = post.get("raw_text") or ""
+    file_ids = list(post.get("photo_file_ids") or [])
+    if hold.get("held_kind") == "paste_draft":
+        if read_ai:
+            from ai import listing_ai
+            parsed = listing_ai.read_listing(raw_text, photo_count=len(file_ids)).get("fields") or {}
+        else:
+            parsed = _parsed_of(post)
+        photos, source_listing_id, paste_draft_id = file_ids, None, hold["draft_id"]
+    else:
+        parsed = post.get("parsed") or {}
+        photos, source_listing_id, paste_draft_id = (post.get("photos") or []), hold["draft_id"], None
+    hashes = {}
+    if hold.get("held_kind") != "paste_draft":
+        hashes.update(listing_photo_hashes(post))      # CXDRAFT: hashes already stored
+    hashes.update(photo_hashes or {})
+    return {"parsed": parsed, "raw_text": raw_text, "file_ids": file_ids, "photos": photos,
+            "photo_hashes": hashes, "source_listing_id": source_listing_id,
+            "paste_draft_id": paste_draft_id}
+
+
+def dup_preview(broker_id, token, old_id=None, *, photo_hashes=None, now=None):
+    """DUPUPDATE2 L3: the change list of one open duplicate question against one old home
+    (``dupupdate.dup_update_preview``), the same for the bot message and the mini app.
+    None when the question or the old home is gone or not this broker's."""
+    hold = dupupdate.get_duplicate_hold(broker_id, token)
+    if not hold or hold.get("status") != "open":
+        return None
+    old_ids = list(hold.get("old_ids") or [])
+    old_id = old_id or (old_ids[0] if old_ids else None)
+    if not old_id or str(old_id).startswith("pd:") or (old_ids and old_id not in old_ids):
+        return None
+    old = db.get_listing(old_id)
+    if not old or old.get("broker_id") != broker_id:
+        return None
+    post = _dup_post(hold, broker_id, _now(now))
+    if post is None:
+        return None
+    # The paste-draft post is read by the rule parser here (no AI call per question); the
+    # update reads it with the AI, as before.
+    got = _dup_inputs(hold, post, photo_hashes=photo_hashes, read_ai=False)
+    return dupupdate.dup_update_preview(got["parsed"], got["photos"], old_id,
+                                        photo_hashes=got["photo_hashes"])
+
+
+_MONEY_FIELDS = ("price_vnd", "management_fee", "deposit", "electricity_price", "water_price")
+
+
+def _preview_value(field, value):
+    from db import money
+    if isinstance(value, (list, tuple)):
+        return ", ".join(str(v) for v in value)
+    if isinstance(value, bool):
+        return "có" if value else "không"
+    if field in _MONEY_FIELDS and isinstance(value, (int, float)):
+        return money.format_vnd(value) or str(value)
+    if field == "area_m2" and isinstance(value, (int, float)):
+        return f"{value:g}m²"
+    if isinstance(value, float):
+        return f"{value:g}"
+    return str(value)
+
+
+def preview_lines(preview):
+    """The bot's change list ("Giá: 8,6tr → 9,6tr", "+3 ảnh mới"), plain text, one per line.
+    English source of the wording (the broker bot speaks Vietnamese only, no phrase table):
+    "<Field>: old → new", "<Field>: new (added)", "+N new photos", "N photos already there, skipped"."""
+    if not preview:
+        return []
+    lines = [f"{c['label']}: {_preview_value(c['field'], c['old'])} → "
+             f"{_preview_value(c['field'], c['new'])}" for c in preview.get("change") or []]
+    lines += [f"{f['label']}: {_preview_value(f['field'], f['value'])} (thêm mới)"
+              for f in preview.get("fill") or []]
+    if preview.get("photos_new"):
+        lines.append(f"+{preview['photos_new']} ảnh mới")
+    if preview.get("photos_dup"):
+        lines.append(f"{preview['photos_dup']} ảnh đã có, bỏ qua")
+    return lines
+
+
+def dup_update(broker_id, token, old_id=None, *, source, photo_hashes=None, now=None,
+               accept_fields=dupupdate.ALL_CHANGES):
+    """'Cập nhật tất cả': add the new photos, fill what the old home lacks and take the new
+    value of every changed field (DUPUPDATE2 L3; ``accept_fields`` = a set picks fields,
+    None = the old per-field conflict questions)."""
     hold = dupupdate.get_duplicate_hold(broker_id, token)
     if hold is None:
         return _gone_or_foreign(_DUP_TABLE, token, broker_id)
@@ -734,32 +823,20 @@ def dup_update(broker_id, token, old_id=None, *, source, photo_hashes=None, now=
         return _fail("gone")
     if not dupupdate.claim_duplicate_hold(broker_id, token):
         return _fail("gone")
-    if hold.get("held_kind") == "paste_draft":
-        raw_text = post.get("raw_text") or ""
-        file_ids = list(post.get("photo_file_ids") or [])
-        from ai import listing_ai
-        parsed = listing_ai.read_listing(raw_text, photo_count=len(file_ids)).get("fields") or {}
-        photos, source_listing_id, paste_draft_id = file_ids, None, hold["draft_id"]
-    else:
-        raw_text = post.get("raw_text") or ""
-        file_ids = list(post.get("photo_file_ids") or [])
-        parsed = post.get("parsed") or {}
-        photos, source_listing_id, paste_draft_id = (post.get("photos") or []), hold["draft_id"], None
+    got = _dup_inputs(hold, post, photo_hashes=photo_hashes)
+    parsed, raw_text, file_ids, photos = got["parsed"], got["raw_text"], got["file_ids"], got["photos"]
+    source_listing_id, paste_draft_id = got["source_listing_id"], got["paste_draft_id"]
     target = db.get_listing(old_id) if not str(old_id).startswith("pd:") else None
     # CXDRAFT: a draft target is kept a draft for the new questions (notice / Cần xem: chat_id NULL).
     # Questions the bot asked before saving (chat_id set) keep DUPUPDATE Q4: the filled draft is published.
     into_draft = bool(target and target.get("status") in DRAFT_STATUSES
                       and dupupdate.is_notice_hold(hold))
-    hashes = {}
-    if hold.get("held_kind") != "paste_draft":
-        hashes.update(listing_photo_hashes(post))      # CXDRAFT: hashes already stored
-    hashes.update(photo_hashes or {})
     try:
         result = db.update_listing_from_duplicate(
             broker_id, old_id, parsed=parsed, raw_text=raw_text, photos=photos,
-            photo_hashes=hashes, source=source,
+            photo_hashes=got["photo_hashes"], source=source,
             source_listing_id=source_listing_id, paste_draft_id=paste_draft_id,
-            publish=not into_draft)
+            publish=not into_draft, accept_fields=accept_fields)
     except Exception:
         dupupdate.reopen_duplicate_hold(broker_id, token)
         raise
