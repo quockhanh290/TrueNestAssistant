@@ -606,6 +606,14 @@ def broker_close_by_renter(app, rw, s):
     close(rw, s.rid)
 
 
+def _cancel_parts(way):
+    # PRODFIX 19/11 viec 8 (K7, RB-41b): closing the request sends the broker ONE "the renter closed the request"
+    # message (closed_cancelled) instead of the bare per-visit cancel line; a single-visit cancel keeps "cancelled".
+    kind = "closed_cancelled" if way is broker_close_by_renter else "cancelled"
+    rendered = rt().broker_viewing_text(kind, L, at=MARK, name=MARK)
+    return [p.strip() for p in rendered.split(MARK) if p.strip()]
+
+
 @pytest.mark.parametrize("way", [broker_cancel_by_renter, broker_close_by_renter], ids=["cancel", "close"])
 def test_the_broker_receives_words_when_the_renter_cancels(app, rw, way):
     s = booked(app, rw, uids=(L,))
@@ -617,7 +625,7 @@ def test_the_broker_receives_words_when_the_renter_cancels(app, rw, way):
     text = calls[0]["text"]
     assert text.strip(), "Telegram refuses an empty message"
     assert "cancelled" in rt().BROKER_VIEWING_TEXT
-    parts = [p.strip() for p in rt().broker_viewing_text("cancelled", L, at=MARK).split(MARK) if p.strip()]
+    parts = _cancel_parts(way)
     assert parts and all(part in text for part in parts) and HOUR_FORM in text, text
     assert not [u for u in urls(calls[0]) if "/xbroker/" in u], "a cancel does not invite a proposal"
     assert not [x for x in labels(calls[0]) if "Gửi đề xuất" in x]
@@ -1131,7 +1139,7 @@ def test_the_cancel_reaches_the_broker_at_half_past_eleven(app, rw, way):
     assert rw.clock.t < vn_ts(0, 23, 31)
     calls = bot.to(L)
     assert len(calls) == 1, [c["text"] for c in calls]
-    parts = [p.strip() for p in rt().broker_viewing_text("cancelled", L, at=MARK).split(MARK) if p.strip()]
+    parts = _cancel_parts(way)
     assert all(part in calls[0]["text"] for part in parts) and "09:00 06/11" in calls[0]["text"], calls[0]["text"]
 
 

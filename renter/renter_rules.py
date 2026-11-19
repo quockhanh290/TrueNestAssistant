@@ -808,11 +808,11 @@ def close_request_for(tg_id, rid, now):
                               " WHERE request_id=? AND status='booked' AND viewing_id IS NOT NULL AND slot_at>?",
                               (rid, stamp)).fetchall()
     from listings import write_core
+    from db import renter_ended
     for visit in visits:
         write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin="renter")
-        from db import send_queue
-        send_queue.enqueue("renter_viewing_cancelled", rid, visit["broker_id"],
-                           {"request_id": rid, "slot_at": visit["slot_at"]}, now=stamp)
+    # PRODFIX 19/11 viec 8 (K7): each broker whose visit this close cancels gets ONE message "the renter closed".
+    renter_ended.tell_closed_visits(rid, row["name"], visits, stamp)
     renter.close_request(rid, now=stamp)
     from db import renter_owner
     renter_owner.sync_closed(stamp)

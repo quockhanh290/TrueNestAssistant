@@ -133,6 +133,10 @@ def delete(tg_id, now=None, path=None):
         broker_review.clear_tags_for(conn, request_ids)  # B8 Q3: keep stars + broker + date, drop the chips
         conn.execute(f"UPDATE renter_contact_intents SET confirmed_contact=NULL WHERE request_id IN ({marks})",
                      request_ids)
+        # PRODFIX 19/11 viec 8 (K7, RB-41b): intents go like the shortlist; a row whose number was released is the
+        # broker's fee/contact evidence (deal_source, deal_outcome) and stays, anonymised above.
+        conn.execute(f"DELETE FROM renter_contact_intents WHERE request_id IN ({marks})"
+                     " AND contact_released_at IS NULL", request_ids)
         conn.execute("DELETE FROM renter_message_queue WHERE renter_telegram_id=?", (tg_id,))
         conn.execute("DELETE FROM renter_drafts WHERE renter_telegram_id=?", (tg_id,))
         conn.execute("DELETE FROM renter_contact_share WHERE renter_telegram_id=?", (tg_id,))

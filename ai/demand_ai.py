@@ -6,7 +6,7 @@ import unicodedata
 import urllib.request
 
 from geo import locations
-from broker_clients.client_request import not_budget, parse_client_request
+from broker_clients.client_request import _vn_date, not_budget, parse_client_request, roll_past_move_in
 
 _URL = "https://api.anthropic.com/v1/messages"
 _MODEL = "claude-haiku-5-5"
@@ -167,7 +167,9 @@ def _read_demand(text, now, flag):
                    "clearly about something else, return every field as null. Do not invent a "
                    "value the text does not support. For a rental need, extract the maximum "
                    "monthly budget in VND, acceptable bedroom counts (0 means studio), Da Nang "
-                   "districts, and move-in date. The district catalogue is: "
+                   "districts, and move-in date. Today in Vietnam is "
+                   f"{_vn_date(now).isoformat()}; a move-in day or month without a year is its next "
+                   "occurrence on or after today. The district catalogue is: "
                    f"{_DISTRICT_CATALOGUE}. Names, translations, and transliterations in any "
                    "script map to one of these districts; return the catalogue spelling. Apply "
                    "these reading rules in every language: "
@@ -216,6 +218,10 @@ def _read_demand(text, now, flag):
         if isinstance(model_result, dict):
             flag.append(model_result.get("off_topic"))
         parsed = _ground_bedrooms(_validated(model_result), raw_text)
+        if parsed.get("move_in"):
+            # PRODFIX 19/11: the model guesses a year it was never told; a past date without a written year
+            # moves to the nearest day/month on or after today (staging stored 2024-12-01 for "đầu tháng 12").
+            parsed["move_in"] = roll_past_move_in(parsed["move_in"], raw_text, now)
         if parsed.get("max_price") is not None and not_budget(parsed["max_price"], raw_text):
             del parsed["max_price"]       # HOLDAI: a deposit / holding fee / listing code is not the budget; the rules refill it
         if not parsed and flag and flag[-1] is True:

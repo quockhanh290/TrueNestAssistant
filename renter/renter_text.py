@@ -1132,6 +1132,8 @@ BROKER_VIEWING_TEXT = {
     "debrief_no_answer": "khách chưa trả lời",
     "debrief_guest": "thuê",
     "closed": "Khách {name} đã đóng nhu cầu.",
+    # PRODFIX 19/11 viec 8 (K7): the close cancelled this broker's future visit(s); one message per broker.
+    "closed_cancelled": "Khách {name} đã đóng nhu cầu. Lịch xem lúc {at} đã hủy.",
     "expired": "Nhu cầu của khách {name} đã hết hạn.",
 }
 
@@ -2606,3 +2608,46 @@ _KO.update({
     "khostart_confirm_new": "진행 중인 요청이 1개 있습니다. 한 번에 하나만 가질 수 있습니다. 어떻게 할까요?",
     "khostart_btn_close_new": "이전 요청을 닫고 새로 만들기",
     "khostart_btn_attach_old": "이전 요청에 매물 추가"})
+
+
+def _add_texts(table):
+    """PRODFIX 19/11: register new lines in all five languages; English is the source, vi follows [[You]]."""
+    global KINDS
+    KINDS = KINDS + tuple(table["en"])
+    for _code, _lines in table.items():
+        if _code == "vi":
+            _lines = {key: _renter_vi(value) for key, value in _lines.items()}
+        {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_code].update(_lines)
+
+
+# PRODFIX 19/11 viec 2: the renter bot's own error handler apologises once in the renter's language.
+_add_texts({
+    "en": {"error_generic": "Sorry, something went wrong. Please try again."},
+    "vi": {"error_generic": "Xin lỗi, có lỗi xảy ra. [[You]] vui lòng thử lại nhé."},
+    "ru": {"error_generic": "Извините, что-то пошло не так. Пожалуйста, попробуйте ещё раз."},
+    "zh": {"error_generic": "抱歉，出了点问题。请再试一次。"},
+    "ko": {"error_generic": "죄송합니다. 문제가 발생했습니다. 다시 시도해 주세요."},
+})
+
+# PRODFIX 19/11 viec 4 (RB-09): the renter shared their own contact; the number is saved, the bot says so once.
+_add_texts({
+    "en": {"contact_saved": "Thanks, your number is saved."},
+    "vi": {"contact_saved": "Cảm ơn [[you]], số điện thoại đã được lưu."},
+    "ru": {"contact_saved": "Спасибо, ваш номер сохранён."},
+    "zh": {"contact_saved": "谢谢，您的号码已保存。"},
+    "ko": {"contact_saved": "감사합니다. 전화번호가 저장되었습니다."},
+})
+
+# PRODFIX 19/11 viec 7 (K6, RB-34): /my and /start say an unfinished request is still there, with two buttons.
+_add_texts({
+    "en": {"draft_pending": "You have an unfinished request. Continue it or discard it?",
+           "btn_draft_continue": "Continue", "btn_draft_discard": "Discard draft"},
+    "vi": {"draft_pending": "[[You]] còn một yêu cầu đang soạn dở. Làm tiếp hay bỏ nháp?",
+           "btn_draft_continue": "Làm tiếp", "btn_draft_discard": "Bỏ nháp"},
+    "ru": {"draft_pending": "У вас есть незаконченный запрос. Продолжить или удалить черновик?",
+           "btn_draft_continue": "Продолжить", "btn_draft_discard": "Удалить черновик"},
+    "zh": {"draft_pending": "您有一个尚未完成的需求。继续填写还是放弃草稿？",
+           "btn_draft_continue": "继续", "btn_draft_discard": "放弃草稿"},
+    "ko": {"draft_pending": "작성 중인 요청이 있습니다. 계속할까요, 초안을 삭제할까요?",
+           "btn_draft_continue": "계속하기", "btn_draft_discard": "초안 삭제"},
+})

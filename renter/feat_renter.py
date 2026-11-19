@@ -377,12 +377,54 @@ def _debrief_reasons(request_id, home_key, lang):
     return text.get("debrief_why", lang), InlineKeyboardMarkup(rows)
 
 
+_DRAFT_ACTIONS = ("rb:lang:", "rb:mode:", "rb:bud:", "rb:bed:", "rb:area:", "rb:ok:", "rb:edit:", "rb:no:")
+# PRODFIX 19/11 viec 6: renter id -> (chat id, message id) of the last bubble that carries the draft buttons, so a
+# cancelled draft can drop them. In memory only: after a restart an old bubble keeps its buttons (they answer stale).
+_DRAFT_BUBBLE = {}
+
+
+def _is_draft_markup(markup):
+    rows = getattr(markup, "inline_keyboard", None) or ()
+    return any(str(getattr(button, "callback_data", "") or "").startswith(_DRAFT_ACTIONS)
+               for row in rows for button in row)
+
+
+def _remember_bubble(uid, chat_id, message_id):
+    if uid is None or chat_id is None or message_id is None:
+        return
+    _DRAFT_BUBBLE[uid] = (chat_id, message_id)
+    if len(_DRAFT_BUBBLE) > 5000:
+        _DRAFT_BUBBLE.pop(next(iter(_DRAFT_BUBBLE)), None)
+
+
+async def _drop_draft_keyboard(context, uid):
+    """Remove the buttons of the cancelled draft's bubble; any Telegram error (gone, too old, not modified) is ignored."""
+    where = _DRAFT_BUBBLE.pop(uid, None)
+    bot = getattr(context, "bot", None)
+    if not where or bot is None:
+        return
+    try:
+        await bot.edit_message_reply_markup(chat_id=where[0], message_id=where[1], reply_markup=None)
+    except Exception:
+        pass
+
+
 async def _reply(update, body, markup=None):
-    return await update.effective_message.reply_text(body, reply_markup=markup, parse_mode="HTML")
+    sent = await update.effective_message.reply_text(body, reply_markup=markup, parse_mode="HTML")
+    if markup is not None and _is_draft_markup(markup):
+        _remember_bubble(getattr(getattr(update, "effective_user", None), "id", None),
+                         getattr(getattr(update, "effective_chat", None), "id", None),
+                         getattr(sent, "message_id", None))
+    return sent
 
 
 async def _edit(query, body, markup=None):
-    return await query.edit_message_text(body, reply_markup=markup, parse_mode="HTML")
+    sent = await query.edit_message_text(body, reply_markup=markup, parse_mode="HTML")
+    if markup is not None and _is_draft_markup(markup):
+        message = getattr(query, "message", None)
+        _remember_bubble(getattr(getattr(query, "from_user", None), "id", None),
+                         getattr(getattr(message, "chat", None), "id", None), getattr(message, "message_id", None))
+    return sent
 
 
 _JUNK_SEEN = {}          # RENTERFIX1 K5: renter id -> times of unreadable texts that got the mode menu
@@ -465,7 +507,10 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         renter.delete_draft(uid)
         return await _reply(update, text.get("limit_7d", _lang(update, draft=draft)))
     lang = forced_lang or rules.detect_language(raw) or _lang(update, draft=draft)
-    known = forced_lang or rules.detect_language(raw) or (draft and draft.get("language")) or rules.language_from_code(
+    # PRODFIX 19/11 viec 3 (RB-05): a draft still on the "lang" step carries the placeholder "en" saved by /start,
+    # not a language the renter chose; it never counts as known, so junk text asks the language like /start does.
+    chosen = draft.get("language") if draft and draft.get("step") != "lang" else None
+    known = forced_lang or rules.detect_language(raw) or chosen or rules.language_from_code(
         getattr(update.effective_user, "language_code", None))
     unsupported = rules.unsupported_language_notice(raw)  # LANGFIX: say it once per message, then English
     if unsupported:
@@ -617,6 +662,9 @@ async def on_start(update, context):
         renter.delete_draft(uid)
         body, markup = _open_view(active, _lang(update, request=active))
         return await _reply(update, body, markup)
+    pending = _pending_draft(renter.get_draft(uid, now.timestamp()))
+    if pending:
+        return await _reply(update, *_draft_pending_view(update, pending))   # PRODFIX 19/11 viec 7 (K6)
     lang = rules.language_from_code(getattr(update.effective_user, "language_code", None))
     step = "mode" if lang else "lang"
     current = _save(uid, _token(), step, {}, "", lang or "en", now)
@@ -625,6 +673,22 @@ async def on_start(update, context):
         return await _reply(update, text.get("greeting", lang), _mode_markup(current["token"], lang))
     body, markup = _step_view(current)
     return await _reply(update, body, markup)
+
+
+def _pending_draft(draft):
+    """PRODFIX 19/11 viec 7: a draft the renter already put something into (text or answers); an empty draft left
+    by /start is not worth a notice."""
+    if draft and (draft.get("parsed_fields") or draft.get("original_text")):
+        return draft
+    return None
+
+
+def _draft_pending_view(update, draft):
+    lang = draft["language"] if draft.get("step") != "lang" else _lang(update)
+    token = draft["token"]
+    return text.get("draft_pending", lang), InlineKeyboardMarkup([[
+        _button("btn_draft_continue", lang, f"rb:df:{token}:go"),
+        _button("btn_draft_discard", lang, f"rb:df:{token}:x")]])
 
 
 async def on_my(update, context):
@@ -636,7 +700,11 @@ async def on_my(update, context):
     logs = renter_hub.contact_logs(update.effective_user.id, vntime.now().timestamp())  # ui-timer
     lang = _lang(update, request=requests[0] if requests else None)
     sent = None
-    if not requests:
+    pending = _pending_draft(renter.get_draft(update.effective_user.id, vntime.now().timestamp()))  # ui-timer
+    if not requests and pending:
+        # PRODFIX 19/11 viec 7 (K6, RB-34): an unfinished request is not "no open request"
+        sent = await _reply(update, *_draft_pending_view(update, pending))
+    elif not requests:
         # RENTERFIX1 K6: an empty answer still offers the way forward
         sent = await _reply(update, text.get("none_open", lang), InlineKeyboardMarkup([[
             _button("btn_new_request", lang, "rb:new:go")]]))
@@ -679,6 +747,8 @@ async def on_cancel(update, context):
     draft = renter.get_draft(uid, vntime.now().timestamp())  # ui-timer
     lang = _lang(update, draft=draft)
     deleted = renter.delete_draft(uid)
+    if deleted:
+        await _drop_draft_keyboard(context, uid)  # PRODFIX 19/11 viec 6: the cancelled bubble keeps no buttons
     _end_note_wait(context, uid=uid)  # RUIFIX8 6 + RUIFIX11: /cancel ends the note wait
     return await _reply(update, text.get("cancelled_draft" if deleted else "nothing_to_cancel", lang))
 
@@ -736,7 +806,7 @@ async def on_media(update, context):
 
 
 async def on_contact(update, context):
-    """Store a renter's own Telegram-shared number without a chat reply."""
+    """Store a renter's own Telegram-shared number; PRODFIX 19/11 viec 4 (RB-09): one short confirmation."""
     message = update.effective_message
     contact = getattr(message, "contact", None)
     user = update.effective_user
@@ -746,6 +816,8 @@ async def on_contact(update, context):
     if not cleaned:
         return
     renter.save_contact_share(user.id, cleaned)
+    if _private(update):
+        await _reply(update, text.get("contact_saved", _lang(update)))
 
 
 def _end_note_wait(context, action=None, rest="", uid=None):
@@ -852,6 +924,20 @@ async def on_callback(update, context):
     if action == "new":
         await query.answer()
         return await on_start(update, context)       # RENTERFIX1 K6: the same road as /start
+    if action == "df":
+        # PRODFIX 19/11 viec 7 (K6): "Continue" / "Discard draft" under the unfinished-request notice.
+        token, _sep, choice = rest.partition(":")
+        draft = renter.get_draft(uid, now.timestamp())
+        if not draft or token != draft["token"] or choice not in ("go", "x"):
+            return await _stale(query, lang)
+        await query.answer()
+        if choice == "go":
+            return await _edit(query, *_step_view(draft))
+        renter.delete_draft(uid)
+        _DRAFT_BUBBLE.pop(uid, None)
+        draft_lang = draft["language"]
+        return await _edit(query, text.get("cancelled_draft", draft_lang), InlineKeyboardMarkup([[
+            _button("btn_new_request", draft_lang, "rb:new:go")]]))
     if action in ("kp", "kn"):
         return await _kho_callback(update, query, action, rest, uid, now, lang)
     if action == "kc":
@@ -1239,6 +1325,38 @@ async def flood_guard(update, context):
     raise ApplicationHandlerStop
 
 
+async def on_error(update, context):
+    """PRODFIX 19/11 viec 2: application-wide error handler of the renter bot (same shape as bot.py on_error of
+    the broker bot): full traceback to the log, one short apology in the renter's language, private chat only."""
+    import logging
+    from telegram.error import BadRequest
+    log = logging.getLogger(__name__)
+    err = getattr(context, "error", None)
+    if isinstance(err, BadRequest) and "message is not modified" in str(err).lower():
+        return
+    log.error("renter bot: unhandled error while handling update %r: %r",
+              getattr(update, "update_id", update), err,
+              exc_info=(type(err), err, err.__traceback__) if err else None)
+    if update is None or not hasattr(update, "effective_chat"):
+        return
+    try:
+        query = getattr(update, "callback_query", None)
+        if query is not None:
+            try:
+                await query.answer()
+            except Exception:
+                pass
+        chat = getattr(update, "effective_chat", None)
+        if chat is not None and getattr(chat, "type", None) == "private":
+            try:
+                lang = _lang(update)
+            except Exception:
+                lang = "en"
+            await context.bot.send_message(chat.id, text.get("error_generic", lang))
+    except Exception as exc:  # never let the error handler raise
+        log.warning("renter bot: error reply failed: %r", exc)
+
+
 def build_application(token):
     # FLOODFIX 2 (Khanh 16/11): different renters at once, each renter's updates in order (same processor as
     # the broker bot). Measured on staging 16/11: one renter's flood (AI ~2-3 s/message in to_thread) made
@@ -1258,6 +1376,7 @@ def build_application(token):
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
     app.add_handler(MessageHandler(filters.CONTACT, on_contact))
     app.add_handler(MessageHandler(~filters.TEXT & ~filters.COMMAND, on_media))
+    app.add_error_handler(on_error)
     from renter.feat_renter_outbox import renter_tick
     app.job_queue.run_repeating(renter_tick, interval=30, first=0)
     return app

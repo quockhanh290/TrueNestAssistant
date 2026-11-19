@@ -1527,7 +1527,11 @@ async def client_edit_picker(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     c = await require_owned_client(q, ctx, uid, client_id, "editing_client")
     if not c:
         return
-    page = int(rest[1]) if len(rest) >= 2 and rest[0] == "p" and rest[1].isdigit() else 0
+    if rest[:1] == ["need"]:
+        # PRODFIX 19/11 viec 5: "Nới tiêu chí" on the no-match screen goes straight to the need step (the mini app
+        # opens Sửa nhu cầu); it used to reuse the generic picker "Sửa thông tin gì?", a label/behaviour mismatch.
+        return await _edit_field_prompt(q, ctx, uid, client_id, c, "requirements")
+    page =int(rest[1]) if len(rest) >= 2 and rest[0] == "p" and rest[1].isdigit() else 0
     per_page = 3
     fields = CLIENT_EDIT_FIELDS[page * per_page:(page + 1) * per_page]
     rows = [[InlineKeyboardButton(label,
@@ -1553,6 +1557,10 @@ async def client_edit_field(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     c = await require_owned_client(q, ctx, uid, client_id, "editing_client")
     if not c:
         return
+    return await _edit_field_prompt(q, ctx, uid, client_id, c, field)
+
+
+async def _edit_field_prompt(q, ctx, uid, client_id, c, field):
     if field == "urgency":
         kb = [
             [InlineKeyboardButton(
@@ -1766,7 +1774,7 @@ def _nomatch_content(uid, client_id, c, pn):
     )
     kb.insert(-1, [InlineKeyboardButton(
         "N\u1edbi ti\u00eau ch\u00ed",
-        callback_data=f"client:edit:{client_id}")])
+        callback_data=f"client:edit:{client_id}:need")])
     kb.insert(-1, [InlineKeyboardButton(
         "Xem t\u1ea5t c\u1ea3 c\u0103n c\u00f2n tr\u1ed1ng",
         callback_data=f"send2client:start:{client_id}")])
