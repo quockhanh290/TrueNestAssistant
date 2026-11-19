@@ -38,6 +38,7 @@ from geo import map_geo  # noqa: E402
 from geo import map_service  # noqa: E402
 from db.brokers import broker_pronoun  # noqa: E402
 from db.listings import discard_unsubmitted_draft  # noqa: E402
+import db.listing_dupupdate as dupupdate  # noqa: E402
 from media.listing_photos import add_entry, delete_entry, list_entries, web_url  # noqa: E402
 from listings import listing_codes  # noqa: E402
 from listings.listing_codes import CODE_TABLE, availability, pet_policy  # noqa: E402
@@ -567,8 +568,36 @@ def _web_photo_hashes(broker_id, urls):
     return out
 
 
-def _duplicate_conflict(broker_id, duplicate):
-    """The 409 answer both web saves give when a home looks already listed."""
+def _photo_hash_map(broker_id, urls):
+    """{url: (dhash, phash)} for ``dupupdate``: the codes the server stored at upload."""
+    return {url: (dh, ph) for url, dh, ph in _web_photo_hashes(broker_id, urls)}
+
+
+def _update_old_from_form(broker_id, old_id, fields, entries, urls, accept):
+    """DUPUPDATE2 L4: the form's "Cập nhật căn cũ" (duplicate_action "update"): the same
+    ``update_listing_from_duplicate`` the bot's button runs, with the fields the broker chose
+    (None = every changed field). No new home is made."""
+    gone = {"error": "not_found", "error_vi": "Không thấy căn cũ này nữa ạ."}, 404
+    old = db.get_listing(old_id)
+    if not old or old.get("broker_id") != broker_id or old.get("status") == "deleted":
+        return gone
+    result = dupupdate.update_listing_from_duplicate(
+        broker_id, old_id, parsed=fields, photos=entries,
+        photo_hashes=_photo_hash_map(broker_id, urls), source="webapp",
+        accept_fields=dupupdate.ALL_CHANGES if accept is None else set(accept))
+    if not result.get("ok"):
+        return gone
+    fresh = db.get_listing(old_id)
+    return {"id": old_id, "status": fresh.get("status"), "updated": result.get("updated") or [],
+            "kept": result.get("kept") or [], "photos_added": result.get("photos_added", 0),
+            "listing": listing_detail(fresh)}, 200
+
+
+def _duplicate_conflict(broker_id, duplicate, preview=None):
+    """The 409 answer both web saves give when a home looks already listed.
+
+    ``preview`` (DUPUPDATE2 L4): what "update the old home" would do with this form
+    (``dupupdate.dup_update_preview``), the same data the bot shows; the compare screen draws it."""
     parsed = (duplicate or {}).get("parsed") or {}
     candidate = {
         "id": duplicate.get("id"),
@@ -576,7 +605,11 @@ def _duplicate_conflict(broker_id, duplicate):
         "price_vnd": parsed.get("price_vnd"),
         "district": parsed.get("district"),
         "status": duplicate.get("status"),
+        "photo_count": len(list_entries(duplicate)) if duplicate.get("id") else 0,
+        "created_at": duplicate.get("created_at"),
     }
+    if preview:
+        candidate["preview"] = preview
     pronoun = broker_pronoun(broker_id).capitalize()
     return {
         "error": "duplicate_listing",
@@ -755,7 +788,7 @@ def delete_listing_photo(broker_id, listing_id, entry_id):
 def create_listing(broker_id, data):
     """POST /api/listings through the shared Telegram submission workflow."""
     data = data or {}
-    unknown = set(data) - {"fields", "duplicate_action", "duplicate_of"}
+    unknown = set(data) - {"fields", "duplicate_action", "duplicate_of", "accept_fields"}
     if unknown:
         from db.validate import combined_field_error
         raise combined_field_error([db.FieldError(k, "unknown_field") for k in sorted(unknown)])
@@ -806,24 +839,32 @@ def create_listing(broker_id, data):
         from db.validate import combined_field_error
         raise combined_field_error(errors)
     action = data.get("duplicate_action", "ask")
-    if action not in ("ask", "new", "link"):
+    if action not in ("ask", "new", "link", "update"):
         raise db.FieldError("duplicate_action", "not_allowed")
-    if action == "link" and not data.get("duplicate_of"):
+    if action in ("link", "update") and not data.get("duplicate_of"):
         raise db.FieldError("duplicate_of", "required")
-    cap_refusal = listing_rules.listing_cap_refusal(broker_id)
-    if cap_refusal:
-        return {"error": cap_refusal["kind"],
-                "error_vi": cap_refusal["text_vi"]}, 403
-    refusal = listing_rules.listing_rate_limit_attempt(broker_id, source="webapp")
-    if refusal:
-        return ({"error": refusal["kind"], "error_vi": refusal["text_vi"]},
-                429 if refusal["kind"] == "rate_limited" else 403)
+    accept = data.get("accept_fields")
+    if accept is not None and (action != "update" or not isinstance(accept, list)
+                               or not all(isinstance(f, str) for f in accept)):
+        raise db.FieldError("accept_fields", "not_allowed")
+    if action != "update":     # an update adds no home: no cap, no new-home rate limit
+        cap_refusal = listing_rules.listing_cap_refusal(broker_id)
+        if cap_refusal:
+            return {"error": cap_refusal["kind"],
+                    "error_vi": cap_refusal["text_vi"]}, 403
+        refusal = listing_rules.listing_rate_limit_attempt(broker_id, source="webapp")
+        if refusal:
+            return ({"error": refusal["kind"], "error_vi": refusal["text_vi"]},
+                    429 if refusal["kind"] == "rate_limited" else 403)
     fields = normalized
     if not fields.get("primary_phone"):
         fields["primary_phone"] = profile_phone
     entries = []
     for url in photo_add_urls:
         entries = add_entry(entries, web_url=url)
+    if action == "update":
+        return _update_old_from_form(broker_id, data["duplicate_of"], fields, entries,
+                                     photo_add_urls, accept)
     result = write_core.submit_listing(
         broker_id, raw_text="", photos=entries, parsed=fields,
         content_hash=utils.content_hash_for_listing(
@@ -835,7 +876,12 @@ def create_listing(broker_id, data):
     if result.get("kind") == "possible_duplicate":
         duplicate = result.get("duplicate") or {}
         discard_unsubmitted_draft(lid, broker_id)
-        return _duplicate_conflict(broker_id, duplicate)
+        preview = None
+        if duplicate.get("id") and duplicate.get("broker_id") == broker_id:
+            preview = dupupdate.dup_update_preview(
+                fields, entries, duplicate["id"],
+                photo_hashes=_photo_hash_map(broker_id, photo_add_urls))
+        return _duplicate_conflict(broker_id, duplicate, preview)
     listing = db.get_listing(lid)
     score = listing_rules.listing_quality(listing)
     return {"id": lid, "status": listing.get("status"), "quality_score": score,

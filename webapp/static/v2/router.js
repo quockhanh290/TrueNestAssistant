@@ -441,6 +441,8 @@
     if (booked) return '/booked/rr:' + booked[1];
     var contacts = /^ct_([0-9a-f]{12})$/.exec(p);
     if (contacts) return '/contacts/rr:' + contacts[1];
+    var dupu = /^du_([0-9a-f]{12})$/.exec(p);   // DUPUPDATE2 L4: bot "Chọn trường…" -> màn cập nhật căn cũ của câu hỏi trùng
+    if (dupu) return '/dupupdate/' + dupu[1];
     var kept = /^kp_([0-9a-f]{12})$/.exec(p);
     if (kept) return '/kept/rr:' + kept[1];
     var deal = /^dc_([0-9a-f]{12})_([0-9a-f]{12})$/.exec(p);
