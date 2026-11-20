@@ -149,3 +149,4 @@ với ảnh thật RID theo luật 11/11.
 - Q8 = A: sửa H7-3-16, H7-3-18 cùng vòng.
 
 - Q9 (H7-3-11, Khanh 20/11): ảnh tới chờ một cửa sổ gom (5 giây); nếu trong đó có bài chữ MỚI tới thì tập bài có thể nhận ảnh có từ 2 bài chưa có ảnh (bài giữ + bài mới) và bot HỎI ảnh cho bài nào (bài mới nhất đứng đầu), chưa tạo căn cho tới khi bấm. Không có chữ tới thì ghép vào bài giữ như LATEPHOTO. Bài đã có ảnh không tính vào tập. Test H7-3-11 được sửa theo quyết định này.
+- Q10 (Khanh 20/11, thay quyết định 5/11 cho ca này): đã có sẵn từ 2 bài chữ đang giữ CHƯA có ảnh (cửa sổ 10 phút) mà ảnh tới không kèm chữ thì bot HỎI ảnh cho bài nào (bài mới nhất đứng đầu), không tự ghép vào bài mới nhất; đúng 1 bài chưa ảnh thì ghép như cũ. Biên nhận ảnh gửi ngay khi nhận, chỉ việc ghép mới chờ. Chữ ngắn bổ sung tới trong cửa sổ 5 giây (không phải bài mới) thì đóng cửa sổ, ghép ảnh vào bài giữ rồi chữ đó tác động lên thẻ.

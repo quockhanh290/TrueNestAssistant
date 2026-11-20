@@ -93,3 +93,47 @@ def test_one_kept_post_with_photos_and_a_new_post_has_one_candidate(monkeypatch,
     h.close()
     assert not any("muốn ghép ảnh này vào" in r for r in replies)
     assert len(rows) == 1 and rows[0]["parsed"].get("price_vnd") == 7_000_000 and holds(kept, "Blooming Bạch Đằng 16tr")
+
+
+BLOOMING = "Căn hộ 2PN Blooming Bạch Đằng 16tr view cầu Rồng"
+
+
+def test_two_kept_posts_without_photos_and_a_photo_ask_which_post(monkeypatch, tmp_path):
+    """Q10 (Khanh 20/11, replaces owner 5/11): >= 2 kept posts WITHOUT photos -> ask, newest first, nothing created."""
+    h = bot_world(monkeypatch, tmp_path)
+    uid = h.broker(9541, "anh")
+    run(play(h, uid, [chu(HOA_XUAN), chu(BLOOMING, 30), photo(1, 60)], "541"))
+    rows, asks = listings(uid), [m for m in h.to(uid) if "muốn ghép ảnh này vào căn/bài nào" in (m["text"] or "")]
+    h.close()
+    assert not rows and len(asks) == 1
+    lines = (asks[0]["text"] or "").split("\n")
+    assert "Bạch Đằng" in next(x for x in lines if x.startswith("1."))
+
+
+def test_photos_receipt_is_immediate_while_the_late_window_runs(monkeypatch, tmp_path):
+    """PHOTOACK: the receipt goes out on arrival, not after the 5 s late-photo window."""
+    h = bot_world(monkeypatch, tmp_path)
+    uid = h.broker(9542, "anh")
+    run(play(h, uid, [chu(HOA_XUAN)], "542"))
+    before = len(h.texts_to(uid))
+
+    async def go():
+        for i in range(3):
+            await h.photo(uid, f"AgADr20ack{i}")
+    run(go())
+    new = h.texts_to(uid)[before:]
+    run(h.settle(uid))
+    h.close()
+    assert sum("Đã nhận ảnh" in r for r in new) == 1, new
+
+
+def test_short_supplement_text_inside_the_window_closes_it_and_attaches(monkeypatch, tmp_path):
+    """A short "giá 8tr" 2 s after the photos is not a new post: the photos attach to the kept post, no question,
+    no listing made from photos + that fragment."""
+    h = bot_world(monkeypatch, tmp_path)
+    uid = h.broker(9543, "anh")
+    run(play(h, uid, [chu(HOA_XUAN), photo(3, 60), chu("giá 8tr nha", 2)], "543"))
+    rows, replies = listings(uid), h.texts_to(uid)
+    h.close()
+    assert len(rows) == 1 and "Hoà Xuân" in (rows[0]["raw_text"] or "")
+    assert not any("muốn ghép ảnh này vào" in r for r in replies)

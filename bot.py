@@ -962,6 +962,15 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         await update.message.reply_text(feat_intake.photo_choice_nudge(uid))
         return
 
+    # H7-3-11 (Khanh 20/11): photos waiting one window for a kept post.  A NEW post typed inside it is handled below
+    # (ask which post owns the photos); any other text (a short "giá 8tr", a correction) closes the window first:
+    # the photos attach to the kept post as before and the text then acts on its card.
+    _held = _buffers.get(uid)
+    if (text_override is None and _held and _held.get("late_target") and not _held.get("texts")
+            and paste_drafts.intake_route(text, photo_context=True)[0] != "new_post"):
+        _buffers.pop(uid, None)
+        await feat_intake._flush_late_photos(uid, _held, ctx)
+
     # Listing intake routing is shared with every photo/caption door. Keep
     # unrelated text workflows ahead of it: their words are not intake units.
     unrelated_flow = any(ctx.user_data.get(key) for key in (

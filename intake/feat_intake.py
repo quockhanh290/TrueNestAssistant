@@ -2034,7 +2034,7 @@ async def ask_late_photo_choice(update, ctx, uid, text, buf):
     return True
 
 
-def _hold_late_photos(uid, ctx, chat_id, photos, route, *, photo_ack_sent=False):
+async def _hold_late_photos(uid, ctx, chat_id, photos, route, *, photo_ack_sent=False):
     """SEC-R20 H7-3-11 (Khanh 20/11, rule 5/11): photos that would attach to a kept post wait one collection window
     first.  A post typed inside it goes WITH these photos (the broker sent photos, then the next post); with no text
     the window ends and the photos attach to the kept post as before (LATEPHOTO)."""
@@ -2042,6 +2042,7 @@ def _hold_late_photos(uid, ctx, chat_id, photos, route, *, photo_ack_sent=False)
            "album": True, "late_target": route["row"], "late_kind": route["kind"],
            "photo_ack_sent": photo_ack_sent}
     _buffers[uid] = buf
+    await _ack_photo_batch(uid, buf, ctx, chat_id)   # PHOTOACK: the receipt never waits for the window
     asyncio.create_task(_flush_after(uid, ctx, buf))
 
 
@@ -5088,7 +5089,7 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
     if not _buffers.get(uid):
         route = db.route_photo(uid, entry["photos"], entry.get("caption"))
         if route["kind"] in ("attach", "attach_recent"):
-            _hold_late_photos(uid, ctx, entry["chat_id"], entry["photos"], route,
+            await _hold_late_photos(uid, ctx, entry["chat_id"], entry["photos"], route,
                               photo_ack_sent=entry.get("photo_ack_sent", False))
             _log_album_route(entry, key, route["kind"])
             return
@@ -5891,7 +5892,7 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
         route = db.route_photo(uid, [file_id], caption)
         if route["kind"] in ("attach", "attach_recent"):
             await _ack_photo_batch(uid, {}, ctx, msg.chat.id)
-            _hold_late_photos(uid, ctx, msg.chat.id, [file_id], route, photo_ack_sent=True)
+            await _hold_late_photos(uid, ctx, msg.chat.id, [file_id], route, photo_ack_sent=True)
             return
         if route["kind"] == "join_photo_first":
             db.add_photos_to_draft(uid, route["row"]["id"], [file_id])

@@ -333,7 +333,9 @@ def route_photo(broker_id, photo_file_ids, caption="", now=None, draft=None):
         newest_first = list(reversed(text_rows))
         newest = newest_first[0]
         now_ts = time.time() if now is None else now
-        if (not newest.get("photo_file_ids") and newest.get("created_at") is not None
+        no_photo = [row for row in text_rows if not row.get("photo_file_ids")]
+        # Khanh 20/11 (replaces owner 5/11 here): two or more kept posts still WITHOUT photos -> ask.
+        if (len(no_photo) == 1 and not newest.get("photo_file_ids") and newest.get("created_at") is not None
                 and now_ts - newest["created_at"] <= LATE_PHOTO_AUTO_WINDOW):
             # Owner 5/11: a photo soon after a paste belongs to that paste;
             # the broker can still say "Không phải bài này".
