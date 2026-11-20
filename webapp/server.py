@@ -391,6 +391,7 @@ def _limit(query, default):
 from core.rate_window import SlidingWindow  # noqa: E402
 import threading as _threading  # noqa: E402
 from collections import OrderedDict as _OrderedDict  # noqa: E402
+from tgkit import bot_health  # noqa: E402
 
 RENTER_API_PER_MINUTE = 120
 
@@ -440,6 +441,9 @@ class _PhotoCache:
 ROUTES = [
     # ---- public
     Route("GET", "/api/health", lambda r: ({"ok": True}, 200), public=True),
+    Route("GET", "/api/bot-status", lambda r: (bot_health.status("broker"), 200), public=True),
+    Route("GET", "/api/renter/bot-status",
+          lambda r: (bot_health.status("renter"), 200), public=True, role="renter"),
     Route("GET", "/api/renter/texts/{feature}",
           lambda r: ({"texts": renter_text.public_miniapp_texts(r.p["feature"])}, 200),
           public=True, role="renter"),

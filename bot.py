@@ -229,6 +229,9 @@ async def _wal_checkpoint_job(ctx):
 
 
 def register_jobs(app):
+    from tgkit import bot_health_monitor
+    app.job_queue.run_repeating(bot_health_monitor.monitor_job, interval=30, first=30,
+                                name="telegram_bot_health", data={"bot_kind": "broker"})
     app.job_queue.run_repeating(_wal_checkpoint_job, interval=60, first=30,
                                 name="wal_checkpoint")
     app.job_queue.run_repeating(_outbox_poller, interval=30, first=10)
@@ -2192,6 +2195,7 @@ def main():
     _lock = _single_instance_lock()  # noqa: F841 — keep socket open
     db.init_db()
     from tgkit import tg_retry
+    tg_retry.set_bot_kind("broker")
     builder = Application.builder().token(config.BOT_TOKEN)
     # TGNETRETRY 20/11: one shared request class retries short network trouble (3x, 1/2/4 s).
     add_request = getattr(builder, "request", None)

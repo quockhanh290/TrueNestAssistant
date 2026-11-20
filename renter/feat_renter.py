@@ -1396,6 +1396,7 @@ def build_application(token):
     from core.concurrency import PerUserUpdateProcessor
     from renter import renter_menu
     from tgkit import tg_retry  # TGNETRETRY 20/11: retry short network trouble, same class as the broker bot
+    tg_retry.set_bot_kind("renter")
     app = (Application.builder().token(token).request(tg_retry.make_request())
            .concurrent_updates(PerUserUpdateProcessor())
            .post_init(renter_menu.post_init).build())
@@ -1413,4 +1414,7 @@ def build_application(token):
     app.add_error_handler(on_error)
     from renter.feat_renter_outbox import renter_tick
     app.job_queue.run_repeating(renter_tick, interval=30, first=0)
+    from tgkit import bot_health_monitor
+    app.job_queue.run_repeating(bot_health_monitor.monitor_job, interval=30, first=30,
+                                name="telegram_bot_health", data={"bot_kind": "renter"})
     return app
