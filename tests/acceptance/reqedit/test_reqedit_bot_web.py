@@ -208,7 +208,10 @@ def test_the_temporary_close_and_recreate_sentence_is_gone_from_every_screen(rw,
     draft = {"language": lang, "token": "tok", "step": "text", "parsed_fields": {}, "original_text": ""}
     body, _ = feat._step_view(draft)
     assert text.get("edit_note_temp", lang) not in body
-    assert text.get("edit_note_miniapp", lang) in body
+    assert text.get("edit_note_miniapp", lang) not in body  # CARD2 20/11: the note is on the confirm card only
+    confirm, _ = feat._step_view({"language": lang, "token": "tok", "step": "confirm", "parsed_fields": {},
+                                  "original_text": ""})
+    assert text.get("edit_note_miniapp", lang) in confirm
     assert len({text.get("edit_note_miniapp", l) for l in LANGS}) == 5
 
 

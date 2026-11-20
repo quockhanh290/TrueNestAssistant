@@ -1012,7 +1012,7 @@ def test_note_kind_is_a_pure_flagged_function_defaulting_to_the_temporary_wordin
 
 
 @pytest.mark.parametrize("ready", [False, True])
-def test_the_note_is_in_the_write_invitation_and_before_the_confirmation(env, monkeypatch, ready):
+def test_the_note_is_on_the_confirmation_only_not_the_write_invitation(env, monkeypatch, ready):
     rt = prod("renter.renter_text")
     prod("renter.feat_renter")
     rr = prod("renter.renter_rules")
@@ -1021,7 +1021,8 @@ def test_the_note_is_in_the_write_invitation_and_before_the_confirmation(env, mo
     other = rt.get(rt.edit_note_kind(miniapp_edit=not ready), "vi")
     env.cmd(U1, "start", "vi")
     invite = mode_tap(env, U1, "text")
-    assert any(note in o["text"] for o in invite) and not any(other in o["text"] for o in invite)
+    # CARD2 20/11: the "finalise it now" note was said twice; it now lives on the confirm card only.
+    assert not any(note in o["text"] or other in o["text"] for o in invite)
     summary = env.say(U1, FULL_VI)
     assert any(note in o["text"] for o in summary) and not any(other in o["text"] for o in summary)
 

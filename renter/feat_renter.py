@@ -12,6 +12,7 @@ from telegram.ext import (Application, ApplicationHandlerStop, CallbackQueryHand
                           CommandHandler, MessageHandler, filters)
 
 from db import get_listing, renter, vntime
+from listings import listing_codes
 from renter import broker_review
 from ai import demand_ai
 from geo import market_cells
@@ -78,6 +79,24 @@ def _fields(parsed, lang):
             "move_in": _short_date(data.get("move_in"))}
 
 
+def _extras_line(parsed, lang):
+    """CARD2 (20/11): the soft wishes the reader saved (lease length, amenities, pets) show on the confirm card too."""
+    data = parsed or {}
+    parts = []
+    months = data.get("lease_months")
+    if isinstance(months, (int, float)) and not isinstance(months, bool) and months > 0:
+        parts.append(text.get("summary_lease", lang, n=int(months)))
+    wanted = data.get("want_amenities") or data.get("amenities") or []
+    labels = [listing_codes.label("amenities", c, lang) for c in wanted
+              if c in listing_codes.codes("amenities")]
+    parts += [label for label in labels if label]
+    if data.get("pets") == "allowed":
+        parts.append(text.get("edit_pets_yes", lang))
+    elif data.get("pets") == "none":
+        parts.append(text.get("edit_pets_no", lang))
+    return text.get("summary_extra", lang, extras=", ".join(parts)) if parts else ""
+
+
 def _short_date(value):
     """RENTERFIX5 T2: an ISO move-in date reads dd/mm like every other message; anything else is kept as is."""
     match = re.fullmatch(r"\d{4}-(\d{2})-(\d{2})", str(value or ""))
@@ -92,9 +111,8 @@ def _step_view(draft, notice=""):
     if step == "mode":
         return prefix + text.get("mode_prompt", lang), _mode_markup(token, lang)
     if step in ("text", "edit"):
-        note = text.get(text.edit_note_kind(rules.MINIAPP_EDIT_READY), lang)
         kind = "edit_prompt" if step == "edit" else "ask_text"
-        return prefix + text.get(kind, lang) + "\n\n" + note, None
+        return prefix + text.get(kind, lang), None  # the "finalise it now" note lives on the confirm card only
     if step == "budget":
         rows = []
         options = list(rules.BUDGET_OPTIONS)
@@ -120,8 +138,9 @@ def _step_view(draft, notice=""):
         return prefix + text.get("ask_area", lang), InlineKeyboardMarkup(rows)
     values = _fields(draft["parsed_fields"], lang)
     note = text.get(text.edit_note_kind(rules.MINIAPP_EDIT_READY), lang)
-    body = (text.get("summary", lang, **values) + "\n" + market_cells.card_line(draft["parsed_fields"], lang)
-            + "\n\n" + note)
+    extras = _extras_line(draft["parsed_fields"], lang)
+    body = (text.get("summary", lang, **values) + (("\n" + extras) if extras else "") + "\n"
+            + market_cells.card_line(draft["parsed_fields"], lang) + "\n\n" + note)
     rows = [[_button("btn_post", lang, f"rb:ok:{token}"),
              _button("btn_edit", lang, f"rb:edit:{token}"),
              _button("btn_cancel", lang, f"rb:no:{token}")]]

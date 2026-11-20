@@ -405,13 +405,16 @@ def test_web_new_from_stray_keeps_photos_as_photohold(h):
 
 
 def _open_conflicts(h, lid):
+    """Open Đổi/Giữ questions of a listing; the table is created lazily, so no table means none."""
+    if not h.rows("SELECT name FROM sqlite_master WHERE type='table' AND name='listing_supplement_conflicts'"):
+        return []
     return sorted(r["field"] for r in h.rows(
         "SELECT field FROM listing_supplement_conflicts WHERE listing_id=? AND status='open'", (lid,)))
 
 
 def test_web_dup_update_does_what_the_bot_button_does_once(h):
-    """Measured on main b2d2f4e (bot dup:update, DUPUPDATE 4/11): the new photo is added, a
-    differing price is NOT overwritten but opens a Đổi/Giữ question, no second listing."""
+    """DUPUPDATE2 L3 (988e57cf, 20/11): "Cập nhật căn cũ" takes the new post: the new photo is added, the
+    new price (13tr) replaces the old one with no Đổi/Giữ question left open, no second listing, once only."""
     old = h.listing(photos=2)
     token, _ = h.dup_hold_on_kept(old, text=POST.replace("12tr", "13tr"), photos=("u1",))
     status, detail = h.web("GET", f"/api/canxem/dup/{token}")
@@ -421,23 +424,23 @@ def test_web_dup_update_does_what_the_bot_button_does_once(h):
     assert db.get_duplicate_hold(OWNER, token)["status"] != "open"
     assert len(h.live_listings()) == 1
     assert h.photo_count(old) == 3
-    assert db.get_listing(old)["parsed"].get("price_vnd") == 12_000_000
-    conflicts = _open_conflicts(h, old)
-    assert "price_vnd" in conflicts, conflicts
+    assert db.get_listing(old)["parsed"].get("price_vnd") == 13_000_000
+    assert _open_conflicts(h, old) == []
     h.tap(OWNER, f"dup:update:{token}:{old}")      # old in-chat button: nothing more
     assert len(h.live_listings()) == 1 and h.photo_count(old) == 3
-    assert _open_conflicts(h, old) == conflicts
+    assert db.get_listing(old)["parsed"].get("price_vnd") == 13_000_000
+    assert _open_conflicts(h, old) == []
     assert [i for i in h.items() if i.get("kind") == "dup"] == []
 
 
 def test_control_bot_dup_update_baseline(h):
-    """Control, green on main: the bot outcome the web action must equal (see test above)."""
+    """Control: the bot button outcome the web action must equal (see test above): new photo, new price, no question."""
     old = h.listing(photos=2)
     token, _ = h.dup_hold_on_kept(old, text=POST.replace("12tr", "13tr"), photos=("u1",))
     h.tap(OWNER, f"dup:update:{token}:{old}")
     assert h.photo_count(old) == 3 and len(h.live_listings()) == 1
-    assert db.get_listing(old)["parsed"].get("price_vnd") == 12_000_000
-    assert "price_vnd" in _open_conflicts(h, old)
+    assert db.get_listing(old)["parsed"].get("price_vnd") == 13_000_000
+    assert _open_conflicts(h, old) == []
 
 
 def test_web_dup_new_creates_second_listing_once(h):
