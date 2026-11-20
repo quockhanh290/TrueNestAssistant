@@ -51,7 +51,9 @@ OLD_FIELDS = {"district": "Sơn Trà", "building_name": "OLDLHAI", "bedrooms": 2
               "property_type": "apartment", "furnishing": "full", "available_from": "2026-12-01",
               "min_lease_months": 6, "deposit_months": 1, "pet_policy": "not_allowed",
               "primary_phone": "0905123456", "price_vnd": 9_400_000.0}
-NEW_FIELDS = dict(OLD_FIELDS, building_name="NEWKHACHAN", price_vnd=15_500_000.0, street="Lê Đức Thọ")
+# DUPFIX3 (20/11): two different building names now cancel a photo match (Ocean View vs Monarchy), so the incoming
+# post names no building -- a repost where the broker left the building out, not a second building.
+NEW_FIELDS = dict(OLD_FIELDS, building_name=None, price_vnd=15_500_000.0, street="Lê Đức Thọ")
 
 
 # ---------------------------------------------------------------- real photos
