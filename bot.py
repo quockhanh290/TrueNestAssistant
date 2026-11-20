@@ -544,8 +544,12 @@ def _dname_kb():
 
 
 def _dname_question(pn, broker):
-    username = (broker or {}).get("username")
-    uname = f"@{username}" if username else "tên Telegram"
+    broker = broker or {}
+    username = broker.get("username")
+    uname = f"@{username}" if username else (
+        broker.get("display_name") or broker.get("name") or "").strip()
+    if not uname:
+        return f"Em gọi {pn} bằng tên Telegram nhé, hay {pn} muốn tên khác?"
     return (f"Em gọi {pn} bằng tên Telegram ({uname}) nhé, "
             f"hay {pn} muốn tên khác?")
 

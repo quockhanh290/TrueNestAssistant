@@ -30,7 +30,7 @@ CASE_CAP_S = 120.0    # trần chờ mỗi ca; hết trần mà chưa có tin cu
 # Câu tạm của bot (chưa phải kết quả đọc bài). Nguồn trong code bot D:\TrueNest\TrueNestAssistant:
 INTERIM_PATTERNS = (
     re.compile(r"em đang đọc tin", re.I),         # feat_intake.py:103 (_ack_photo_batch, PHOTOACK)
-    re.compile(r"gửi ảnh trong 5s", re.I),        # feat_intake.py:3022 (bài chữ mới, cửa sổ gom 5 giây)
+    re.compile(r"gửi ảnh ngay sau tin này", re.I),        # feat_intake.py:3022 (bài chữ mới, cửa sổ gom 5 giây)
     re.compile(r"Đang đợi ảnh", re.I),            # bot.py:1076 ("Em nhận text rồi! Đang đợi ảnh...")
     re.compile(r"em đang xử lý", re.I),           # utils.py:668 ("... đợi em 1 xíu nhé, em đang xử lý... ⏳")
 )
