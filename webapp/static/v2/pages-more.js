@@ -116,8 +116,12 @@
       var none = '<div class="tn-rows">' + UI.row({ icon: 'send', label: 'Gửi không chọn khách', btn: 'data-client-none' }) + '</div>';
       if (!(d.clients || []).length) return none + UI.emptyState('users', 'Chưa có khách nào', 'Thêm khách để gửi căn kèm lời nhắn riêng cho từng người.',
         '<a class="tn-btn tn-btn--soft" href="/v2/clients/new" data-go="/clients/new">' + I.userPlus(16) + 'Thêm khách</a>');
-      return none +
-        '<div class="tn-grp">' + (d.clients || []).map(function (c) { return '<button type="button" class="tn-cr" data-client="' + esc(c.id) + '" aria-disabled="' + (!c.selectable) + '">' + UI.avatar(c.name || 'Khách', 40) + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(c.name || 'Khách') + '</span></span>' + (c.reason_vi ? '<span class="tn-ln tn-ln2"><span>' + esc(c.reason_vi) + '</span></span>' : '') + '</span>' + I.chevron(16) + '</button>'; }).join('') + '</div>';
+      /* Khách đang mở lên đầu; khách đã huỷ dồn một nhóm cuối, câu báo của máy chủ hiện một lần ở đầu nhóm (không lặp mỗi dòng). */
+      function clientRow(c) { return '<button type="button" class="tn-cr" data-client="' + esc(c.id) + '" aria-disabled="' + (!c.selectable) + '">' + UI.avatar(c.name || 'Khách', 40) + '<span class="tn-cr__b"><span class="tn-ln tn-ln1"><span>' + esc(c.name || 'Khách') + '</span></span></span>' + I.chevron(16) + '</button>'; }
+      var all = d.clients || [], live = all.filter(function (c) { return c.selectable !== false; }), gone = all.filter(function (c) { return c.selectable === false; });
+      var why = ''; gone.forEach(function (c) { if (!why && c.reason_vi) why = c.reason_vi; });
+      return none + (live.length ? '<div class="tn-grp">' + live.map(clientRow).join('') + '</div>' : '') +
+        (gone.length ? '<div data-cancelled-group>' + UI.sec('Khách đã hủy (' + gone.length + ')') + (why ? '<p class="tn-hint">' + esc(why) + '</p>' : '') + '<div class="tn-grp">' + gone.map(clientRow).join('') + '</div></div>' : '');
     }, { what: 'khách', skeleton: UI.skWrap(UI.skRows(4)) });
     var noneKey = API.newKey();
     function releaseNone() { var nb = ctx.el.querySelector('[data-client-none]'); if (nb) nb.removeAttribute('data-send-busy'); }
