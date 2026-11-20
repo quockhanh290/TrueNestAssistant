@@ -1039,6 +1039,11 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                 update, ctx, uid, text, buf=buf, confirming=confirming, photo_first=photo_first,
                 answering=bool(awaiting or guided or field_answer)):
             return
+        if (text_override is None and buf and buf.get("late_target") and not buf.get("texts")
+                and not (awaiting or guided or field_answer)
+                and paste_drafts.intake_route(text, photo_context=True)[0] == "new_post"
+                and await feat_intake.ask_late_photo_choice(update, ctx, uid, text, buf)):
+            return
         route_action, route_reason = paste_drafts.route_intake(
             text, uid, route_context, forwarded=False, has_photos=False)
         if route_action in ("join", "new_post"):

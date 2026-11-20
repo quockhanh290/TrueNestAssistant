@@ -137,3 +137,15 @@ cũng nhận; người code thêm một test đối chiếu bot = web cho giá c
 - `test_r20_guards.py` (8): 6 xanh, 3-16 và 3-18 đỏ sẵn (Q8).
 Ảnh trong test là file_id giả (đường code không đọc nội dung ảnh ở các ca này); trước khi báo xong vẫn thử trên bot staging
 với ảnh thật RID theo luật 11/11.
+
+## 5b. Khanh đã quyết (20/11, popup phiên điều phối) — thay mục 5
+- Q1 = B: câu MỚI ghi nhận bài rồi từ chối câu hỏi lạc đề ("Bài căn này em nhận rồi ạ. Câu hỏi về thuế/pháp lý em không trả lời được…"), đủ 5 ngôn ngữ; vẫn là reply chuyển hướng (is_redirect).
+- Q2 = A: H7-3-22 tạo căn, rồi gửi câu Q1 SAU thẻ tóm tắt; raw_text giữ nguyên.
+- Q3 = A: chỉ ảnh + câu thuế → ảnh tiếp tục chờ chữ (0 căn) + câu chuyển hướng.
+- Q4 = B: luật trước; chỉ khi luật không chắc mới gọi AI phân loại một dòng, tính vào trần AI MG 100/ngày; chạm trần thì ghép như cũ.
+- Q5 = B: dòng lạc đề cạnh bài thật KHÔNG tính vào gậy lạc đề.
+- Q6 = C: giá chữ mơ hồ lấy theo cách nói (12tr5) và thẻ ghi "(em đọc từ chữ)".
+- Q7 = A: giữ luật ít nhất 1 ảnh.
+- Q8 = A: sửa H7-3-16, H7-3-18 cùng vòng.
+
+- Q9 (H7-3-11, Khanh 20/11): ảnh tới chờ một cửa sổ gom (5 giây); nếu trong đó có bài chữ MỚI tới thì tập bài có thể nhận ảnh có từ 2 bài chưa có ảnh (bài giữ + bài mới) và bot HỎI ảnh cho bài nào (bài mới nhất đứng đầu), chưa tạo căn cho tới khi bấm. Không có chữ tới thì ghép vào bài giữ như LATEPHOTO. Bài đã có ảnh không tính vào tập. Test H7-3-11 được sửa theo quyết định này.
