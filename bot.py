@@ -2174,6 +2174,18 @@ async def _post_init(application):
         log.exception("restoring pending albums failed")
 
 
+def install_early_handlers(app):
+    """Last-seen stamp (group -1, matches every update) and the web-photo disarm on commands.
+
+    A group runs only its first matching handler, so the disarm must sit in an earlier
+    group (-2, after the flood gate, which matches only over-limit messages and stops them);
+    in group -1 it sat behind record_last_seen and never ran.
+    """
+    app.add_handler(MessageHandler(filters.COMMAND,
+                    feat_intake.disarm_web_photo_target_on_command), group=-2)
+    app.add_handler(TypeHandler(Update, record_last_seen), group=-1)
+
+
 def main():
     if not config.BOT_TOKEN:
         raise SystemExit("Set TELEGRAM_BOT_TOKEN env var first. See README.md")
@@ -2216,9 +2228,7 @@ def main():
     tg_safe.install()  # STALEQ: late button presses must not drop the action
     app = builder.build()
     install_flood_gate(app)
-    app.add_handler(TypeHandler(Update, record_last_seen), group=-1)
-    app.add_handler(MessageHandler(filters.COMMAND,
-                    feat_intake.disarm_web_photo_target_on_command), group=-1)
+    install_early_handlers(app)
     app.add_handler(CommandHandler("start", cmd_start))
     app.add_handler(CommandHandler("menu", cmd_menu))
     app.add_handler(CommandHandler("help", cmd_help))
