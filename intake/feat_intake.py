@@ -1812,18 +1812,6 @@ async def _ask_photo_choice_grouped(ctx, uid, chat_id, targets, file_id, *, repl
                                   "message_id": getattr(sent, "message_id", None)}
 
 
-def _targets_without_photo(targets):
-    """Q10: only posts that do not own a photo yet can be asked about."""
-    out = []
-    for t in targets:
-        if t.get("kind") == "listing":
-            row = db.get_listing(t["id"]) or {}
-            if row.get("photo_file_ids"):
-                continue
-        out.append(t)
-    return out
-
-
 def _remaining_photo_choice(uid, listing_id, hold_id):
     """Offer every alternate destination for photos that did not fit.
 
@@ -5737,22 +5725,16 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         targets = _summary_photo_targets(ctx, uid, confirming) if not caption else []
         if len(targets) >= 2:
             current_id = confirming.get("listing_id")
-            # Q10: only posts WITHOUT a photo are candidates; exactly one left = it takes the photo, no question.
-            free = _targets_without_photo(targets)
-            if len(free) == 1 and free[0]["kind"] == "draft":
-                row = next((r for r in db.list_paste_drafts(uid) if r["id"] == free[0]["id"]), None)
-                if row:
-                    await _ack_photo_batch(uid, {}, ctx, msg.chat.id)
-                    await _hold_late_photos(uid, ctx, msg.chat.id, [file_id], {"kind": "attach", "row": row},
-                                            photo_ack_sent=True)
-                    return
-            if len(free) >= 2:
-                await _ask_photo_choice_grouped(
-                    ctx, uid, msg.chat.id, free, file_id, reply_to_message_id=msg.message_id,
-                    action_for=lambda target: ("cur" if (target["kind"] == "listing" and target["id"] == current_id)
-                                               else "list" if target["kind"] == "listing" else "pick"),
-                    new_button=True)
-                return
+            # Khanh 20/11 (sau SEC-R20): while a summary card waits, a loose photo with another post around (kept,
+            # queued, with or without photos) ASKS A or B, as 31/10 + 5/11 and as the album path.  "A post that
+            # has a photo does not count" applies only to the >=2 kept text posts count (Q10), not here.  The
+            # receipt-at-once and one-question-per-group of Q11 stay.
+            await _ask_photo_choice_grouped(
+                ctx, uid, msg.chat.id, targets, file_id, reply_to_message_id=msg.message_id,
+                action_for=lambda target: ("cur" if (target["kind"] == "listing" and target["id"] == current_id)
+                                           else "list" if target["kind"] == "listing" else "pick"),
+                new_button=True)
+            return
         await _handle_confirm_photo(update, ctx, confirming, file_id, caption)
         return
 

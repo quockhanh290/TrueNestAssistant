@@ -642,9 +642,14 @@ class TestE_SeveralPrices(IntakeCase):
     async def test_e2_warns_when_there_is_no_photo_yet(self):
         uid = self.broker()
         mark = len(self.outbox)
+        edits0 = len(self.ctx(uid).bot.edits)
         await self.hand_text(uid, SEVERAL_PRICES["list"])
         self.assertEqual(len(self.all_records(uid)), 1, self.shape(uid))
-        self.assertTrue(self.warned(mark))
+        # V4 (51831bc4, staging 17/11): the "em đã giữ bài" notice EDITS the receipt message instead of sending a
+        # second one; the harness keeps bot edits out of the outbox, so the warning is read from both places.
+        edited = [t for t, _chat, _mid in self.ctx(uid).bot.edits[edits0:]]
+        self.assertTrue(self.warned(mark) or any("nhiều giá" in (t or "").lower() for t in edited),
+                        (self.outbox[mark:], edited))
 
     async def test_e3_warns_on_a_forward(self):
         uid = self.broker()
