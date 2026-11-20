@@ -506,6 +506,8 @@ def create_draft_listing(uid, texts, photos, result, *, paste_draft_id=None,
     source_fields, area_notice = listing_rules.listing_area_notice(dict(fields), uid)
     guessed = [field for field in listing_rules.guessed_area_fields(result.get("confidence"))
                if source_fields.get(field)]
+    if (result.get("confidence") or {}).get("price_vnd") == "words" and source_fields.get("price_vnd"):
+        guessed.append("price_vnd")      # SEC-R20 Q6: a rent read from words; the card says so until the broker edits it
     if guessed:
         source_fields["guessed_fields"] = guessed
     else:

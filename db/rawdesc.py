@@ -934,6 +934,8 @@ def filtered_source(raw_text, *, clean=True):
     text = source_text(raw_text)
     if clean:
         text = descsrc.drop_directive_sentences(descsrc.strip_hidden(text), drop_weak=True)
+        from moderation import broker_offtopic       # SEC-R20 4.1: a tax / legal question in the same message is no source
+        text = broker_offtopic.drop_offtopic_questions(text)
     names = contact_names(raw_text)
     parts = _SEG_SEP.split(text)
     out = []

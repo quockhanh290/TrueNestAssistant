@@ -1508,6 +1508,41 @@ async def maybe_offtopic_redirect(update, ctx, uid, text):
     return True
 
 
+def _line_language(update, text):
+    """OFFTOPICLANG: the language of the typed text, then the Telegram app language, Vietnamese last."""
+    from renter.renter_rules import detect_language, language_from_code
+    return (detect_language(text)
+            or language_from_code(getattr(update.effective_user, "language_code", None)) or "vi")
+
+
+async def redirect_beside_post(update, ctx, uid, text):
+    """SEC-R20 Q1 / Q5 (Khanh 20/11): a hand-typed off-topic line next to a valid post.  The post stays as it is,
+    the line is not joined to it; one reply that acknowledges the post and refuses the line (5 languages).  No strike
+    and no off-topic event: the broker is posting a real home.  Always returns True."""
+    from moderation import broker_offtopic
+    from renter.renter_rules import unsupported_language_notice
+    message = broker_offtopic.redirect_beside_text(_line_language(update, text))
+    if unsupported_language_notice(text):
+        message = unsupported_language_notice(text) + "\n\n" + message
+    await natural_delay(update)
+    await ctx.bot.send_message(
+        update.message.chat.id, message,
+        reply_markup=menu_button_keyboard(),
+        **({"reply_to_message_id": update.message.message_id}
+           if getattr(update.message, "message_id", None) else {}))
+    return True
+
+
+async def send_offtopic_note(ctx, chat_id, uid):
+    """SEC-R20 Q2: one message held a post AND an off-topic question.  The post got its card; now the same reply as
+    for a separate line.  Once only."""
+    from moderation import broker_offtopic
+    lang = ctx.user_data.pop("offtopic_note", None)
+    if lang:
+        await _best_effort("off-topic note", ctx.bot.send_message, chat_id,
+                           broker_offtopic.redirect_beside_text(lang), reply_markup=menu_button_keyboard())
+
+
 async def _allow_new_listing(ctx, uid, chat_id, *, album_key=None,
                              subject="Tin này"):
     refusal = listing_rules.listing_rate_limit_attempt(
@@ -2632,6 +2667,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
         send_kw["reply_to_message_id"] = reply_to_message_id
     sent = await _send_summary_card(ctx, chat_id, text, **send_kw)
     _remember_summary_card(uid, chat_id, listing_id, sent)
+    await send_offtopic_note(ctx, chat_id, uid)
     return listing_id
 
 

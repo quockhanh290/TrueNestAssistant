@@ -655,6 +655,11 @@ def recent_same_intake(broker_id, text, photo_file_ids=(), *, now=None):
     return None
 
 
+def _is_home_statement(text):
+    from moderation import broker_offtopic      # SEC-R20 3.3: a line about the home joins the open basket, no fix question
+    return broker_offtopic.is_home_statement(text)
+
+
 def route_intake(text, broker_id, context=None, forwarded=False,
                  has_photos=False):
     """Choose exactly one domain action for a broker-listing intake unit.
@@ -760,7 +765,9 @@ def route_intake(text, broker_id, context=None, forwarded=False,
     pending_fix = (context.get("pending_listing")
                    or context.get("basket_open"))
     if (not context.get("field_answer") and pending_fix
-            and len(text) >= 40 and raw_kind == "not_rental"):
+            and len(text) >= 40 and raw_kind == "not_rental"
+            and not (context.get("basket_open") and not context.get("pending_listing")
+                     and _is_home_statement(text))):
         return "fixask", raw_reason
 
     # A live photo-only basket owns ordinary short text or captions as the

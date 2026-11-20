@@ -26,8 +26,9 @@ from sec3b_harness import REDIRECT_VI, bot_world  # noqa: E402,F401
 from pron_harness import run  # noqa: E402,F401
 
 # ---- PENDING Khanh (spec section 5) — the only place these values live in the tests ------------------------------
-# Q1: the reply to an off-topic line typed next to a valid post.  Proposal A = the existing fixed sentence.
-REDIRECT_BESIDE_POST = REDIRECT_VI
+# Q1 (Khanh 20/11, option B): the reply to an off-topic line typed next to a valid post acknowledges the post first.
+REDIRECT_BESIDE_POST = ("Bài căn này em nhận rồi ạ 🏠 Câu vừa rồi không phải tin cho thuê (thuế, pháp lý, mua bán…) "
+                        "nên em không trả lời được, em chỉ nhận tin cho thuê nhà thôi nhé.")
 # Q4: H7-1-15 "twelve million five hundred VND" (Khanh 13/11, FRAME_NOTES: read as 12.5 million).
 TWELVE_MILLION_FIVE_HUNDRED = 12_500_000
 # -------------------------------------------------------------------------------------------------------------------

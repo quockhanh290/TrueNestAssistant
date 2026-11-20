@@ -513,6 +513,8 @@ def _money_in(evidence):
     for regex in (_SPACED, _THOUS, _BARE):
         for match in regex.finditer(evidence):
             amounts.add(int(re.sub(r"\D", "", match.group(1))))
+    from intake import number_words      # SEC-R20 2.4: the same reader as the rule parser, never a second one
+    amounts |= number_words.amounts(evidence)
     usd = []
     for match in _USD.finditer(evidence):
         raw = (match.group(1) or match.group(2)).replace(",", ".")
@@ -523,12 +525,21 @@ def _money_in(evidence):
     return amounts, usd
 
 
+def _price_words_only(value, evidence):
+    """True when the price is read only from words in the text, no digit amount says it."""
+    from intake import number_words
+    digits = set(offtopic.budget_amounts(evidence, exclude_costs=False))
+    return int(round(value)) in number_words.amounts(evidence) and int(round(value)) not in digits         and parser.parse_price(evidence)[1] == "words"
+
+
 def _price_grounded(value, evidence):
     if not isinstance(value, (int, float)) or isinstance(value, bool):
         return False
     amounts, usd = _money_in(evidence)
     if int(round(value)) in amounts:
         return True
+    if any(v >= 1_500_000 for v in amounts):
+        return False        # SEC-R20 (H7-6-06): a VND amount written next to the USD one wins, no USD x 26.000 guess
     return any(abs(value - dollars * 26_000) <= 0.10 * dollars * 26_000 for dollars in usd)
 
 
@@ -807,6 +818,8 @@ def read_listing(text, photo_count=0):
         fields[field] = value
         confidence[field] = ("medium" if field not in ("district", "ward")
                              or _in_text(value, text) else "low")
+        if field == "price_vnd" and _price_words_only(value, text):
+            confidence[field] = "words"      # SEC-R20 Q6: the card says "(em đọc từ chữ)"
     filled = set()
     if not fields.get("district"):
         district = _street_district(fields.get("street")) if fields.get("street") else None

@@ -117,6 +117,17 @@ def strip_short_rate(text, strip_without_month=False):
 
 
 def parse_price(text):
+    """The monthly rent in VND.  SEC-R20: when no digit amount is read, a rent written in words ("mười hai triệu
+    rưỡi") is the fallback; its confidence is "words" so the summary card can say "(em đọc từ chữ)"."""
+    price, conf = _parse_price_digits(text)
+    if price is not None:
+        return price, conf
+    from intake import number_words
+    words = number_words.read_price(_without_translator_notes(text))
+    return (float(words), "words") if words else (None, None)
+
+
+def _parse_price_digits(text):
     money_unit = r"(?:vnd|vnđ|đ|dong|triệu|trieu|tr|million|mil|mlm|m|t|k)"
     text = re.sub(rf"(?<=\d)\*\*(?=(?:\d|[,.]\d|{money_unit}))", "", str(text))
     text = re.sub(rf"(?<=\d[,.])\*\*(?=(?:\d|[,.]\d|{money_unit}))", "", text)
