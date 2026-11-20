@@ -5899,14 +5899,30 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
             await update.message.reply_text("Em đã nhận thêm ảnh cho bài này rồi nhé 📸")
             return
         if route["kind"] == "ask":
+            # Q11 (Khanh 20/11): loose photos in a row are ONE question; a photo that arrives while the question is
+            # still open joins its hold (the old question is edited to say "N ảnh"), no second question.
+            pending = ctx.user_data.get("photo_ask")
+            joined = (db.add_photos_to_hold(uid, pending["hold_id"], [file_id]) if pending else None)
+            if joined is not None:
+                if pending.get("message_id"):
+                    await _best_effort(
+                        "photo_ask_count", lambda *a, **k: ctx.bot.edit_message_text(*a, **k),
+                        f"{get_pronoun(uid).capitalize()} muốn ghép {len(joined)} ảnh này vào căn/bài nào ạ?\n"
+                        f"{pending['body']}",
+                        chat_id=pending["chat_id"], message_id=pending["message_id"],
+                        reply_markup=pending["markup"])
+                return
             hold_id = db.hold_photos_for_choice(uid, [file_id])
             targets = paste_drafts.photo_choice_targets(route["rows"])
             buttons, body = _photo_choice_rows(targets, hold_id)
-            await ctx.bot.send_message(
+            markup = InlineKeyboardMarkup(buttons)
+            sent = await ctx.bot.send_message(
                 msg.chat.id,
                 f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}",
-                reply_markup=InlineKeyboardMarkup(buttons),
+                reply_markup=markup,
                 **_quote_kwargs(msg.message_id, ctx.bot.send_message))
+            ctx.user_data["photo_ask"] = {"hold_id": hold_id, "chat_id": msg.chat.id, "body": body,
+                                          "markup": markup, "message_id": getattr(sent, "message_id", None)}
             return
     buf = _buffers.get(uid)
     if buf:

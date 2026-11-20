@@ -137,3 +137,29 @@ def test_short_supplement_text_inside_the_window_closes_it_and_attaches(monkeypa
     h.close()
     assert len(rows) == 1 and "Hoà Xuân" in (rows[0]["raw_text"] or "")
     assert not any("muốn ghép ảnh này vào" in r for r in replies)
+
+
+def test_loose_photos_in_a_row_make_one_question_and_one_tap_takes_them_all(monkeypatch, tmp_path):
+    """Q11 (Khanh 20/11): 3 loose photos + 2 kept posts without photos -> ONE question; a 4th photo after the
+    question joins it (no second question); one tap attaches all 4 to the chosen post."""
+    h = bot_world(monkeypatch, tmp_path)
+    uid = h.broker(9551, "anh")
+    run(play(h, uid, [chu(HOA_XUAN), chu(BLOOMING, 30)], "551"))
+
+    def asks():
+        return [m for m in h.to(uid) if "muốn ghép" in (m["text"] or "") and "bài nào" in (m["text"] or "")]
+
+    async def go():
+        for i in range(3):
+            await h.photo(uid, f"AgADq11_{i}")
+    run(go())
+    assert len(asks()) == 1, "3 ảnh lẻ liên tiếp phải gộp thành MỘT câu hỏi"
+    run(h.photo(uid, "AgADq11_3"))
+    assert len(asks()) == 1, "ảnh thứ 4 sau câu hỏi không được sinh câu hỏi thứ hai"
+    pick = [b.callback_data for r in getattr(asks()[0].get("markup"), "inline_keyboard", []) for b in r
+            if (b.callback_data or "").startswith("paste:pick:")]
+    run(h.tap(uid, pick[0]))
+    run(h.settle(uid))
+    rows = listings(uid)
+    h.close()
+    assert len(rows) == 1 and rows[0]["parsed"].get("photo_count") == 4, rows
