@@ -1,0 +1,63 @@
+"""Retry Bot API calls on short network trouble (Khanh 20/11, TGNETRETRY).
+
+Staging 20/11 11:37-11:38 UTC: api.telegram.org timed out, the /start reply and even the
+"error reply" were lost, so the renter saw a dead bot.  One shared HTTP request class for both
+bots: a call that ends in TimedOut / NetworkError (e.g. "Bad Gateway") / RetryAfter is repeated
+up to 3 times after 1 s, 2 s, 4 s (RetryAfter waits the time Telegram asked for).
+BadRequest, Forbidden, Unauthorized, ChatMigrated... are NOT retried: they are answers, not trouble.
+BadRequest is a subclass of NetworkError in PTB, hence the exact-type check below.
+Timeouts: connect/read/write 10 s (PTB default 5 s) so a slow second does not count as a failure.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+
+from telegram.error import NetworkError, RetryAfter, TimedOut
+from telegram.request import HTTPXRequest
+
+log = logging.getLogger(__name__)
+
+RETRY_DELAYS = (1.0, 2.0, 4.0)
+MAX_RETRY_AFTER = 30.0
+CONNECT_TIMEOUT = 10.0
+READ_TIMEOUT = 10.0
+WRITE_TIMEOUT = 10.0
+POOL_TIMEOUT = 3.0
+POOL_SIZE = 256  # same as PTB's builder default
+
+_sleep = asyncio.sleep  # tests replace it
+
+
+def is_transient(exc):
+    """True for trouble worth repeating; False for Telegram's real answers."""
+    if isinstance(exc, (TimedOut, RetryAfter)):
+        return True
+    return type(exc) is NetworkError
+
+
+class RetryingHTTPXRequest(HTTPXRequest):
+    async def _request_wrapper(self, *args, **kwargs):
+        attempt = 0
+        while True:
+            try:
+                return await super()._request_wrapper(*args, **kwargs)
+            except Exception as exc:
+                if not is_transient(exc) or attempt >= len(RETRY_DELAYS):
+                    raise
+                if isinstance(exc, RetryAfter):
+                    ra = exc.retry_after
+                    wait = ra.total_seconds() if hasattr(ra, "total_seconds") else float(ra)
+                    wait = min(max(wait, 0.0), MAX_RETRY_AFTER)
+                else:
+                    wait = RETRY_DELAYS[attempt]
+                attempt += 1
+                log.warning("Bot API call failed (%r); retry %d/%d in %.1fs",
+                            exc, attempt, len(RETRY_DELAYS), wait)
+                await _sleep(wait)
+
+
+def make_request():
+    return RetryingHTTPXRequest(connection_pool_size=POOL_SIZE,
+                                read_timeout=READ_TIMEOUT, write_timeout=WRITE_TIMEOUT,
+                                connect_timeout=CONNECT_TIMEOUT, pool_timeout=POOL_TIMEOUT)

@@ -2179,7 +2179,12 @@ def main():
         raise SystemExit("Set TELEGRAM_BOT_TOKEN env var first. See README.md")
     _lock = _single_instance_lock()  # noqa: F841 — keep socket open
     db.init_db()
+    from tgkit import tg_retry
     builder = Application.builder().token(config.BOT_TOKEN)
+    # TGNETRETRY 20/11: one shared request class retries short network trouble (3x, 1/2/4 s).
+    add_request = getattr(builder, "request", None)
+    if add_request and getattr(builder, "_request", None) is None:  # a test harness may have set its own
+        builder = add_request(tg_retry.make_request())
     # Some narrow test doubles predate PTB's post_init builder hook.
     # Production PTB always has it; retaining this fallback keeps startup
     # registration testable without weakening the real startup behavior.
