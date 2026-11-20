@@ -74,9 +74,11 @@ def test_single_photo_ask_branch_sends_question_quoting_the_photo():
         # khong duoc nem loi (loi that: ValueError tu PTB)
         _run(feat_intake._handle_single_photo(update, ctx, uid, msg, "file_x"))
     sent = [d for ep, d in net.calls if ep == "sendMessage"]
-    assert len(sent) == 1, net.calls
-    assert "ảnh này vào căn/bài nào" in sent[0]["text"]
-    assert _quoted_id(sent[0]) == 77, "tin hoi phai trich dan tin anh goc"
+    # Q11 20/11: biên nhận ảnh gửi trước câu hỏi
+    asks = [d for d in sent if "ảnh này vào căn/bài nào" in d["text"]]
+    assert len(asks) == 1, net.calls
+    assert _quoted_id(asks[0]) == 77, "tin hoi phai trich dan tin anh goc"
+    assert len(sent) <= 2, net.calls
 
 
 @pytest.mark.parametrize("method,args", [("reply_text", ("x",))])
