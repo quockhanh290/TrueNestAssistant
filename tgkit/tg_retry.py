@@ -6,6 +6,8 @@ bots: a call that ends in TimedOut / NetworkError (e.g. "Bad Gateway") / RetryAf
 up to 3 times after 1 s, 2 s, 4 s (RetryAfter waits the time Telegram asked for).
 BadRequest, Forbidden, Unauthorized, ChatMigrated... are NOT retried: they are answers, not trouble.
 BadRequest is a subclass of NetworkError in PTB, hence the exact-type check below.
+At startup, getMe is different: TimedOut / NetworkError is retried forever after
+5, 10, 20, 40, 80, then at most 120 seconds, so a Telegram outage cannot leave systemd failed.
 Timeouts: connect/read/write 10 s (PTB default 5 s) so a slow second does not count as a failure.
 """
 from __future__ import annotations
@@ -19,6 +21,7 @@ from telegram.request import HTTPXRequest
 log = logging.getLogger(__name__)
 
 RETRY_DELAYS = (1.0, 2.0, 4.0)
+STARTUP_RETRY_DELAYS = (5.0, 10.0, 20.0, 40.0, 80.0, 120.0)
 MAX_RETRY_AFTER = 30.0
 CONNECT_TIMEOUT = 10.0
 READ_TIMEOUT = 10.0
@@ -36,13 +39,32 @@ def is_transient(exc):
     return type(exc) is NetworkError
 
 
+def _is_startup_get_me(args, kwargs):
+    """Whether PTB is checking the token during Application.initialize()."""
+    url = kwargs.get("url", args[0] if args else "")
+    return str(url).rstrip("/").endswith("/getMe")
+
+
 class RetryingHTTPXRequest(HTTPXRequest):
     async def _request_wrapper(self, *args, **kwargs):
         attempt = 0
+        startup_attempt = 0
+        startup_get_me = _is_startup_get_me(args, kwargs)
         while True:
             try:
                 return await super()._request_wrapper(*args, **kwargs)
             except Exception as exc:
+                # InvalidToken and other Telegram answers do not satisfy this exact
+                # transient check, so they still leave startup immediately.
+                if startup_get_me and (isinstance(exc, TimedOut) or
+                                       type(exc) is NetworkError):
+                    wait = STARTUP_RETRY_DELAYS[min(startup_attempt,
+                                                    len(STARTUP_RETRY_DELAYS) - 1)]
+                    startup_attempt += 1
+                    log.warning("Bot API startup check failed (%r); retry %d in %.1fs",
+                                exc, startup_attempt, wait)
+                    await _sleep(wait)
+                    continue
                 if not is_transient(exc) or attempt >= len(RETRY_DELAYS):
                     raise
                 if isinstance(exc, RetryAfter):
