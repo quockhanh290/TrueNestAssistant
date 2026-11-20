@@ -1784,6 +1784,46 @@ async def _ask_summary_photo_choice(
         reply_markup=InlineKeyboardMarkup(buttons), **kwargs)
 
 
+async def _ask_photo_choice_grouped(ctx, uid, chat_id, targets, file_id, *, reply_to_message_id=None,
+                                    action_for=None, new_button=False):
+    """SEC-R20 Q10/Q11 (tgweb 20/11): a loose photo that needs "which post?" -> the receipt goes out at once (once per
+    group), a photo arriving while the question is still open joins that hold (the question says "N ảnh"), and one
+    tap places the whole group.  Used by the summary-time path and the kept-post path alike."""
+    pn = get_pronoun(uid).capitalize()
+    pending = ctx.user_data.get("photo_ask")
+    joined = db.add_photos_to_hold(uid, pending["hold_id"], [file_id]) if pending else None
+    if joined is not None:
+        if pending.get("message_id"):
+            await _best_effort(
+                "photo_ask_count", lambda *a, **k: ctx.bot.edit_message_text(*a, **k),
+                f"{pn} muốn ghép {len(joined)} ảnh này vào căn/bài nào ạ?\n{pending['body']}",
+                chat_id=pending["chat_id"], message_id=pending["message_id"], reply_markup=pending["markup"])
+        return
+    await _ack_photo_batch(uid, {}, ctx, chat_id)
+    hold_id = db.hold_photos_for_choice(uid, [file_id])
+    kw = {"new_button": True} if new_button else {}
+    buttons, body = (_photo_choice_rows(targets, hold_id, action_for, **kw) if action_for
+                     else _photo_choice_rows(targets, hold_id, **kw))
+    markup = InlineKeyboardMarkup(buttons)
+    sent = await ctx.bot.send_message(
+        chat_id, f"{pn} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}", reply_markup=markup,
+        **_quote_kwargs(reply_to_message_id, ctx.bot.send_message))
+    ctx.user_data["photo_ask"] = {"hold_id": hold_id, "chat_id": chat_id, "body": body, "markup": markup,
+                                  "message_id": getattr(sent, "message_id", None)}
+
+
+def _targets_without_photo(targets):
+    """Q10: only posts that do not own a photo yet can be asked about."""
+    out = []
+    for t in targets:
+        if t.get("kind") == "listing":
+            row = db.get_listing(t["id"]) or {}
+            if row.get("photo_file_ids"):
+                continue
+        out.append(t)
+    return out
+
+
 def _remaining_photo_choice(uid, listing_id, hold_id):
     """Offer every alternate destination for photos that did not fit.
 
@@ -5387,6 +5427,12 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if mg_id and not caption:
         caption = _take_album_video_caption(uid, mg_id)
     fwd_src = get_forward_source(msg)
+    if caption and not fwd_src:
+        # SEC-R20 Q2 (tgweb 20/11): a caption that holds a post AND an off-topic question: the post gets its card,
+        # the Q1 sentence follows it (same as the typed text path, bot._offtopic_beside_post).
+        from moderation import broker_offtopic
+        if broker_offtopic.is_post_with_question(caption):
+            ctx.user_data["offtopic_note"] = _line_language(update, caption)
     if config.INTAKE_EVENTS:
         replied = getattr(msg, "reply_to_message", None)
         replied_user = getattr(replied, "from_user", None)
@@ -5690,10 +5736,23 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             return
         targets = _summary_photo_targets(ctx, uid, confirming) if not caption else []
         if len(targets) >= 2:
-            await _ask_summary_photo_choice(
-                ctx, uid, msg.chat.id, targets, [file_id],
-                reply_to_message_id=msg.message_id)
-            return
+            current_id = confirming.get("listing_id")
+            # Q10: only posts WITHOUT a photo are candidates; exactly one left = it takes the photo, no question.
+            free = _targets_without_photo(targets)
+            if len(free) == 1 and free[0]["kind"] == "draft":
+                row = next((r for r in db.list_paste_drafts(uid) if r["id"] == free[0]["id"]), None)
+                if row:
+                    await _ack_photo_batch(uid, {}, ctx, msg.chat.id)
+                    await _hold_late_photos(uid, ctx, msg.chat.id, [file_id], {"kind": "attach", "row": row},
+                                            photo_ack_sent=True)
+                    return
+            if len(free) >= 2:
+                await _ask_photo_choice_grouped(
+                    ctx, uid, msg.chat.id, free, file_id, reply_to_message_id=msg.message_id,
+                    action_for=lambda target: ("cur" if (target["kind"] == "listing" and target["id"] == current_id)
+                                               else "list" if target["kind"] == "listing" else "pick"),
+                    new_button=True)
+                return
         await _handle_confirm_photo(update, ctx, confirming, file_id, caption)
         return
 
@@ -5901,28 +5960,9 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
         if route["kind"] == "ask":
             # Q11 (Khanh 20/11): loose photos in a row are ONE question; a photo that arrives while the question is
             # still open joins its hold (the old question is edited to say "N ảnh"), no second question.
-            pending = ctx.user_data.get("photo_ask")
-            joined = (db.add_photos_to_hold(uid, pending["hold_id"], [file_id]) if pending else None)
-            if joined is not None:
-                if pending.get("message_id"):
-                    await _best_effort(
-                        "photo_ask_count", lambda *a, **k: ctx.bot.edit_message_text(*a, **k),
-                        f"{get_pronoun(uid).capitalize()} muốn ghép {len(joined)} ảnh này vào căn/bài nào ạ?\n"
-                        f"{pending['body']}",
-                        chat_id=pending["chat_id"], message_id=pending["message_id"],
-                        reply_markup=pending["markup"])
-                return
-            hold_id = db.hold_photos_for_choice(uid, [file_id])
-            targets = paste_drafts.photo_choice_targets(route["rows"])
-            buttons, body = _photo_choice_rows(targets, hold_id)
-            markup = InlineKeyboardMarkup(buttons)
-            sent = await ctx.bot.send_message(
-                msg.chat.id,
-                f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}",
-                reply_markup=markup,
-                **_quote_kwargs(msg.message_id, ctx.bot.send_message))
-            ctx.user_data["photo_ask"] = {"hold_id": hold_id, "chat_id": msg.chat.id, "body": body,
-                                          "markup": markup, "message_id": getattr(sent, "message_id", None)}
+            await _ask_photo_choice_grouped(
+                ctx, uid, msg.chat.id, paste_drafts.photo_choice_targets(route["rows"]), file_id,
+                reply_to_message_id=msg.message_id)
             return
     buf = _buffers.get(uid)
     if buf:

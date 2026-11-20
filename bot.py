@@ -93,7 +93,8 @@ BESIDE_POST_DRAFT_MINUTES = 30      # a kept text draft younger than this still 
 BESIDE_POST_AI_MIN_CHARS = 8        # shorter lines ("ok", "cảm ơn") never cost an AI call
 
 
-async def _offtopic_beside_post(update, ctx, uid, text, *, buf, confirming, photo_first, answering):
+async def _offtopic_beside_post(update, ctx, uid, text, *, buf, confirming, photo_first, answering,
+                                waiting_form=False):
     """SEC-R20 (Khanh 20/11): ONE gate for a hand-typed off-topic line next to a valid post (basket, waiting photos,
     summary card, kept draft).  The rules decide first (broker_offtopic.classify_beside_post); only a line they cannot
     place may ask one AI pass (inside the broker's AI cap; no answer = the line joins as before).  Off topic: not
@@ -111,6 +112,7 @@ async def _offtopic_beside_post(update, ctx, uid, text, *, buf, confirming, phot
     recent = [d for d in db.list_paste_drafts(uid)
               if time.time() - (d.get("created_at") or 0) <= BESIDE_POST_DRAFT_MINUTES * 60]
     beside = bool((buf and not buf.get("guided")) or (confirming and confirming.get("listing_id"))
+                  or waiting_form  # a draft waits on the mini app form: it is a post just sent (tgweb 20/11)
                   or photo_first.get("kind") != "none" or recent)
     if not beside:
         return False
@@ -1046,7 +1048,10 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                 return
         if text_override is None and await _offtopic_beside_post(
                 update, ctx, uid, text, buf=buf, confirming=confirming, photo_first=photo_first,
-                answering=bool(awaiting or guided or field_answer)):
+                answering=bool((awaiting and awaiting.get("field") != "web_required_fields") or guided
+                               or (confirming and (confirming.get("awaiting_area")
+                                                   or confirming.get("awaiting_highlights")))),
+                waiting_form=bool(awaiting and awaiting.get("field") == "web_required_fields")):
             return
         if (text_override is None and buf and buf.get("late_target") and not buf.get("texts")
                 and not (awaiting or guided or field_answer)
