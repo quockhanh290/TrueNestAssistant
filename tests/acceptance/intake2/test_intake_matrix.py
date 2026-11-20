@@ -556,6 +556,13 @@ def build_cells():
             "T5_S08__a_none", "T5_S08__p_none"):
         axis, sid, key, _old = cells[cid]
         cells[cid] = (axis, sid, key, E("ask_pending", "Khanh 5/11"))
+    # đổi theo quyết định Khanh 20/11 (SEC-R20 Q1 + Q4 + Q5, spec .coord/sec-r20/spec.md mục 5b): câu phiếm gõ tay
+    # ("trời mưa... đi cà phê") lúc đang có bài vừa gửi (giỏ, ảnh chờ chữ, thẻ tóm tắt, nháp giữ) là câu lạc đề cạnh
+    # bài: không ghép, không tính lỗi, trả câu Q1 thay cho nút "đây là câu sửa". Hàng rảnh (S01/S02) và hàng đang hỏi
+    # trường (S12/S13/S17...) không đổi.
+    for sid in ("S03", "S04", "S05", "S06", "S07", "S08", "S09", "S10", "S11", "S26", "S27", "S31", "S32"):
+        axis, _sid, key, _old = cells[f"{sid}__t_nof"]
+        cells[f"{sid}__t_nof"] = (axis, sid, key, E("beside", "Khanh 20/11 SEC-R20 Q1+Q4+Q5"))
     for sid in ("S04", "S06", "S07"):
         cells[f"HH_{sid}__two"] = ("hh", sid, "t_full", IMP(SAME_TIME))
     cells["S25b__idle_no_recent"] = ("co", "S25", "t_full", IMP(
@@ -1284,6 +1291,20 @@ class Matrix(R3):
         self._no_strike(strikes, fails)
         if not any(d.startswith("paste:fix") for d in datas):
             fails.append("R không có nút đây là câu sửa")
+
+    def ck_beside(self, w, i, e, recs, hits, has_photos, datas, strikes, level0, fails, before):
+        # SEC-R20 Q1/Q5 (Khanh 20/11): a line off topic next to a post just sent is not joined, costs no strike, gets
+        # the Q1 sentence (moderation/broker_offtopic.redirect_beside_text) and no "đây là câu sửa" button.
+        from moderation import broker_offtopic
+        self._nothing(i, hits, has_photos, fails)
+        self._no_strike(strikes, fails)
+        if any(d.startswith("paste:fix") for d in datas):
+            fails.append("R hiện nút câu sửa cho câu lạc đề cạnh bài")
+        if i.mark and any(i.mark in r[0] for r in recs):
+            fails.append("R câu lạc đề bị ghép vào bài")
+        expected = broker_offtopic.redirect_beside_text("vi")
+        if not any((m.get("text") or "") == expected for m in self.outbox):
+            fails.append("R không trả câu Q1 ghi nhận bài rồi từ chối")
 
     def ck_dupask(self, w, i, e, recs, hits, has_photos, datas, strikes, level0, fails, before):
         self._no_strike(strikes, fails)
