@@ -113,8 +113,11 @@ def photo_score(ctx, parsed, old):
         return 0
     if _L._bedrooms_differ(parsed or {}, _L._old_parsed(old)):
         return 0
-    if count == 1 and len(ctx.photo_groups) > 1 and _L._fields_contradict(
-            parsed or {}, _L._old_parsed(old)):
+    # DUPFIX3 (20/11): a clash of places or of building names cancels a single shared photo even when the
+    # incoming post has only one photo; two homes in different named buildings never match by photo.
+    if _L._buildings_differ((parsed or {}).get("building_name"), _L._old_parsed(old).get("building_name")):
+        return 0
+    if count == 1 and _L._fields_contradict(parsed or {}, _L._old_parsed(old)):
         return 0
     return count
 

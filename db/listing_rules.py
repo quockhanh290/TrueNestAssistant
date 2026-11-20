@@ -293,6 +293,25 @@ def post_is_full_post(text):
             or len(clean) >= 120)
 
 
+_RENT_OPENING = re.compile(r"^\W*(?:can\s+|dang\s+)?cho\s+thue(?![a-z])|^\W*for\s+rent(?![a-z])")
+
+
+def pending_card_new_post(text):
+    """While a summary card waits for 'save', a text that is shaped like a rental post (opens with
+    'cho thuê', has a price and at least one fact about the home) is a new post even when it is shorter
+    than a full post (SEC-R20 after Telegram Web 20/11: 97 chars 'Cho thuê nhà nguyên căn kiệt ô tô Ngô Thì Sỹ,
+    3PN 3WC / Giá 12tr/th' was merged into the card as a correction). Short corrections ('giá 8tr nha',
+    '3PN 3WC', 'đường Ngô Thì Sỹ') do not open with 'cho thuê' and stay corrections."""
+    from intake import parser as listing_parser
+    from .post_lang import fold_place_name
+    clean = str(text or "").strip()
+    if len(clean) < 20 or not _RENT_OPENING.search(fold_place_name(clean).lower()):
+        return False
+    fields = listing_parser.parse_listing(clean).get("fields") or {}
+    facts = {"bedrooms", "area_m2", "district", "ward", "street", "building_name"}
+    return bool(fields.get("price_vnd")) and bool(facts.intersection(k for k, v in fields.items() if v))
+
+
 def price_step_new_post(text):
     """A text typed at a price question (intake or edit) is a new post only when it is a
     full post AND the intake verdict is not plain junk (sale posts and renter requests

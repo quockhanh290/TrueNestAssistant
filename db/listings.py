@@ -1208,6 +1208,17 @@ def _old_parsed(old):
     return value
 
 
+def _buildings_differ(a, b):
+    """DUPFIX3: both posts name a building and the names are clearly different
+    ('Monarchy' vs 'Sơn Trà Ocean View'; 'The Monarchy' and 'Monarchy' are the same)."""
+    ka = [w for w in _street_key(a).split() if w != "the"]
+    kb = [w for w in _street_key(b).split() if w != "the"]
+    if not ka or not kb:
+        return False
+    sa, sb = " ".join(ka), " ".join(kb)
+    return not (sa == sb or (" " + sa + " ") in (" " + sb + " ") or (" " + sb + " ") in (" " + sa + " "))
+
+
 def _fields_contradict(new, old):
     """Both posts place the home and the places disagree (district or street).
     Price and rooms are not used: a repost with a new price is still the same

@@ -679,6 +679,9 @@ def route_intake(text, broker_id, context=None, forwarded=False,
     action, reason = intake_route(text, photo_context=bool(has_photos))
     is_new_full_post = (action == "new_post" or (
         raw_kind == "listing" and listing_rules.post_is_full_post(text)))
+    if (not is_new_full_post and context.get("pending_listing") and raw_kind == "listing"
+            and not context.get("field_answer") and listing_rules.pending_card_new_post(text)):
+        is_new_full_post = True
 
     if ((context.get("field_name") == "available_from"
          or context.get("pending_listing"))
