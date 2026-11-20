@@ -1640,7 +1640,7 @@ async def _undo_recent_attach(q, ctx, uid, listing_id):
               and row.get("source") != "duplicate_hold"
               and not row.get("photo_file_ids")]
     hold_id = db.hold_photos_for_choice(uid, photos)
-    targets = paste_drafts.photo_choice_targets(list(reversed(others)))
+    targets = paste_drafts.photo_choice_targets(others)
     buttons, body = _photo_choice_rows(targets, hold_id, new_button=True)
     await q.edit_message_text(
         f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?"
