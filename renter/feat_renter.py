@@ -623,10 +623,23 @@ KHO_REQUEST_ID_RE = re.compile(r"^rr:[0-9a-f]{6,32}$")
 
 
 def _home_line(entry, lang):
+    """One home in a /start k_<code> reply: '2-bed · Sơn Trà · 25M ₫/month' (rent via the /s/ page's SLANG2 rules)."""
+    from webapp import share_text
     beds = entry.get("bedrooms")
+    try:
+        if beds is not None and float(beds) == int(float(beds)):
+            beds = int(float(beds))  # the stock row stores 2.0; the reader should see 2
+    except (TypeError, ValueError):
+        pass
+    price = None
+    number, unit = share_text.money(entry.get("price_vnd"), lang, "rent")
+    if number:
+        month = share_text.text(lang, "unit_month")
+        month = month.replace(" ", "") if lang in share_text.GLUED_RENT else f" {month}"
+        price = share_text.rent_cluster(number, unit, lang) + month
     parts = [text.get("market_studio", lang) if entry.get("property_type") == "studio" or beds == 0
              else (text.get("market_beds", lang, n=beds) if beds is not None else None),
-             entry.get("district"), text.money(entry["price_vnd"] / 1_000_000, lang, short=True)]
+             entry.get("district"), price]
     return " · ".join(str(item) for item in parts if item)
 
 
@@ -1382,7 +1395,9 @@ def build_application(token):
     # every other renter wait behind it.
     from core.concurrency import PerUserUpdateProcessor
     from renter import renter_menu
-    app = (Application.builder().token(token).concurrent_updates(PerUserUpdateProcessor())
+    from tgkit import tg_retry  # TGNETRETRY 20/11: retry short network trouble, same class as the broker bot
+    app = (Application.builder().token(token).request(tg_retry.make_request())
+           .concurrent_updates(PerUserUpdateProcessor())
            .post_init(renter_menu.post_init).build())
     # Group -1 gate matches ONLY a message over the limit, so a normal message still reaches the handler that
     # matches it first (CB3 contact order unchanged).
