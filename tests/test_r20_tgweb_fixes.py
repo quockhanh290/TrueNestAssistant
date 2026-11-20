@@ -107,25 +107,34 @@ def test_ask_branch_sends_receipt_before_question(monkeypatch, tmp_path):
     assert len(ack_idx) == 1 and ack_idx[0] < ask_idx[0], [t[:60] for t in texts]
 
 
-def test_ask_candidates_only_posts_without_photo_one_candidate_takes_all(monkeypatch, tmp_path):
-    """Lỗi 3b (ca 6b): 1 bài đã có ảnh + 1 bài chưa ảnh, 3 ảnh lẻ cách 1 giây -> không câu hỏi, cả 3 ảnh vào bài chưa ảnh."""
+def test_ask_candidates_summary_card_and_kept_post_one_grouped_question(monkeypatch, tmp_path):
+    """Ca 6b, đổi theo Khanh 20/11 (sau SEC-R20, popup "Hỏi A hay B"): thẻ tóm tắt căn A (đã có ảnh) đang chờ + 1 bài
+    chữ B chưa ảnh, 3 ảnh lẻ cách 1 giây -> HỎI A hay B (luật 31/10 + 5/11, như đường album), không ghép thẳng vào B.
+    "Bài đã có ảnh không tính" chỉ áp khi đếm >=2 bài chữ đang giữ ngoài thẻ tóm tắt (Q10). Q11 giữ: đúng 1 câu hỏi
+    cho cả 3 ảnh, 1 lần bấm đưa cả 3 ảnh vào bài chọn."""
     h = bot_world(monkeypatch, tmp_path)
     uid = h.broker(9405, "anh")
-    run(play(h, uid, [photo(2), chu(P_PHOTO, 2)], "405a"))     # bài có ảnh (thành căn)
+    run(play(h, uid, [photo(2), chu(P_PHOTO, 2)], "405a"))     # bài có ảnh (thành căn, thẻ tóm tắt chờ)
     run(play(h, uid, [chu(P_NOPHOTO_B, 40)], "405b"))          # bài chữ chưa ảnh
     n = len(h.outbox)
     for i in range(3):
         h.offset += 1
         run(h.photo(uid, f"AgADr20b{i}"))
+    asks = _asks(h, uid, n)
+    assert len(asks) == 1, [m["text"][:60] for m in h.to(uid, n)]
+    buttons = [b.callback_data for r in getattr(asks[0].get("markup"), "inline_keyboard", []) for b in r]
+    assert [d for d in buttons if d.startswith("paste:cur:")], buttons      # căn A trên thẻ vẫn là một lựa chọn
+    pick = [d for d in buttons if d.startswith("paste:pick:")]
+    assert len(pick) == 1, buttons
+    run(h.tap(uid, pick[0]))
     run(h.settle(uid))
     h.offset += 30
     run(h.settle(uid))
-    texts = h.texts_to(uid, n)
     rows = listings(uid)
     h.close()
-    assert not [t for t in texts if "muốn ghép" in t], [t[:60] for t in texts]
     owner = [r for r in rows if r["parsed"].get("price_vnd") == 14_000_000]
     assert owner, [r["parsed"].get("price_vnd") for r in rows]
+    assert len(owner[0].get("photo_file_ids") or db.get_listing(owner[0]["id"]).get("photo_file_ids") or []) == 3
 
 
 def test_ask_two_candidates_one_grouped_question_one_tap_for_all(monkeypatch, tmp_path):

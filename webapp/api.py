@@ -760,7 +760,15 @@ def update_listing(broker_id, listing_id, fields, expected=None, duplicate_actio
             result = write_core.submit_listing(broker_id, listing_id, source="webapp",
                                                duplicate_action=duplicate_action, check_missing=True)
             if result.get("kind") == "possible_duplicate":
-                return _duplicate_conflict(broker_id, result.get("duplicate") or {})
+                # Khanh 20/11 ("không hỏi lại"): a duplicate question already OPEN for exactly this pair
+                # (this listing, that old home; still open after the DUPFIX2 recheck in db.update_listing)
+                # stays the one question: the edit is saved, the draft stays a draft, no second ask (409).
+                dup_id = (result.get("duplicate") or {}).get("id")
+                asked = dup_id and any(
+                    h.get("status") == "open" and dup_id in (h.get("old_ids") or [])
+                    for h in dupupdate.list_holds_for_draft(broker_id, listing_id))
+                if not asked:
+                    return _duplicate_conflict(broker_id, result.get("duplicate") or {})
             fresh = db.get_listing(listing_id)
     if was_handoff and fresh and fresh.get("status") == "submitted":
         clean_note = (fresh.get("private_note") or "").replace("[bot_handoff_pending]", "").strip()
