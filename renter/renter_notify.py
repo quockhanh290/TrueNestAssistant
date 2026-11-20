@@ -359,13 +359,21 @@ def _still_due(conn, row, request, now):
         payload = json.loads(row["payload"] or "{}")
         current = renter_prep.booked_viewings(
             conn, row["request_id"], request["language"], day=payload.get("day"))
-        return any(item["slot_at"] > now + 3600 for item in current)
+        due = any(item["slot_at"] > now + 3600 for item in current)
+        if not due and any(item["slot_at"] <= now for item in current):
+            payload["drop_reason"] = "viewing_time_passed"
+            row["payload"] = json.dumps(payload, ensure_ascii=False)
+        return due
     if kind == renter_prep.SOON_KIND:
         payload = json.loads(row["payload"] or "{}")
         current = renter_prep.booked_viewings(
             conn, row["request_id"], request["language"], viewing_id=payload.get("viewing_id"))
-        return (len(current) == 1 and float(current[0]["slot_at"]) == float(payload.get("slot_at") or 0)
-                and now < current[0]["slot_at"])
+        same = (len(current) == 1
+                and float(current[0]["slot_at"]) == float(payload.get("slot_at") or 0))
+        if same and now >= current[0]["slot_at"]:
+            payload["drop_reason"] = "viewing_time_passed"
+            row["payload"] = json.dumps(payload, ensure_ascii=False)
+        return same and now < current[0]["slot_at"]
     if kind in ("notice:debrief_ask", "notice:debrief_remind"):
         payload = json.loads(row["payload"] or "{}")
         current = conn.execute(
@@ -442,8 +450,8 @@ def outbox_batch(now, path=None):
             request = conn.execute("SELECT * FROM renter_requests WHERE id=?",
                                    (row["request_id"],)).fetchone()
             if not request or not _still_due(conn, row, request, now):
-                conn.execute("UPDATE renter_message_queue SET failed_at=? WHERE id=?",
-                             (now, row["id"]))
+                conn.execute("UPDATE renter_message_queue SET failed_at=?,payload=? WHERE id=?",
+                             (now, row["payload"], row["id"]))
                 continue
             if row["kind"] in ("notice:followup_remind", "notice:followup_movein", DEAL_CHECK_KIND):
                 from renter import renter_followup
@@ -526,23 +534,32 @@ def mark_sent(row_id, now, path=None):
         conn.commit()
 
 
-def mark_failed(row_id, now, error_name, retry_after=0, path=None):
+def mark_failed(row_id, now, error_name, retry_after=0, path=None, error=None):
     """Persist the transport retry policy for one notice."""
+    from tgkit import tg_retry
     with closing(connect(path)) as conn:
-        row = conn.execute("SELECT attempts,kind,payload FROM renter_message_queue WHERE id=?",
+        row = conn.execute("SELECT attempts,transient_attempts,kind,payload FROM renter_message_queue WHERE id=?",
                            (row_id,)).fetchone()
         if not row:
             return
-        attempts = int(row["attempts"] or 0) + (0 if error_name == "RetryAfter" else 1)
-        delay = (float(retry_after or 0) if error_name == "RetryAfter"
-                 else 30 * (2 ** (attempts - 1)))
+        transient = tg_retry.is_transient(error) if error is not None else error_name == "RetryAfter"
+        attempts = int(row["attempts"] or 0) + (0 if transient else 1)
+        transient_attempts = int(row["transient_attempts"] or 0) + (1 if transient else 0)
+        if not transient:
+            transient_attempts = 0
+        if transient and error_name == "RetryAfter" and retry_after:
+            delay = min(300.0, max(1.0, float(retry_after)))
+        elif transient:
+            delay = min(300.0, 30.0 * (2 ** min(transient_attempts - 1, 4)))
+        else:
+            delay = 30.0 * (2 ** (attempts - 1))
         retry_at = float(now) + delay
         payload = json.loads(row["payload"] or "{}")
         next_try = (retry_at if row["kind"] == renter_prep.SOON_KIND
                     or (row["kind"] == "notice:debrief_done" and payload.get("tap"))
                     else quiet_until(retry_at))
-        failed = now if error_name == "Forbidden" or attempts >= 5 else None
+        failed = now if not transient and (error_name == "Forbidden" or attempts >= 5) else None
         conn.execute(
-            "UPDATE renter_message_queue SET attempts=?,next_try_at=?,failed_at=? WHERE id=?",
-            (attempts, next_try, failed, row_id))
+            "UPDATE renter_message_queue SET attempts=?,transient_attempts=?,next_try_at=?,failed_at=? WHERE id=?",
+            (attempts, transient_attempts, next_try, failed, row_id))
         conn.commit()

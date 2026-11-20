@@ -2631,6 +2631,15 @@ _add_texts({
     "ko": {"error_generic": "죄송합니다. 문제가 발생했습니다. 다시 시도해 주세요."},
 })
 
+# Telegram can retain inbound updates during an outage. Send this before the normal answer when one is >10 min old.
+_add_texts({
+    "en": {"late_reply_apology": "Sorry for the late reply."},
+    "vi": {"late_reply_apology": "Xin lỗi vì đã trả lời muộn."},
+    "ru": {"late_reply_apology": "Извините за поздний ответ."},
+    "zh": {"late_reply_apology": "抱歉回复晚了。"},
+    "ko": {"late_reply_apology": "답변이 늦어 죄송합니다."},
+})
+
 # PRODFIX 19/11 viec 4 (RB-09): the renter shared their own contact; the number is saved, the bot says so once.
 _add_texts({
     "en": {"contact_saved": "Thanks, your number is saved."},
