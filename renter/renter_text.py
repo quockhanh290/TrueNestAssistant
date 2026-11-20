@@ -5,7 +5,7 @@ from core.ru_plural import ru_form
 
 KINDS = tuple((
     "greeting choose_lang mode_prompt ask_text ask_budget ask_bedrooms ask_area "
-    "summary saved already_open open_need_first cannot_answer limit_7d my_request none_open request_code "
+    "summary summary_extra summary_lease saved already_open open_need_first cannot_answer limit_7d my_request none_open request_code "
     "close_confirm close_confirm_viewing closed "
     "already_closed not_yours draft_expired stale not_text cancelled_draft "
     "nothing_to_cancel edit_prompt bad_value error_generic "
@@ -103,6 +103,7 @@ _EN = {
     "ask_bedrooms": "Which bedroom options work for you? Choose one or more, then tap Done.",
     "ask_area": "TrueNest currently has listings only in Da Nang. Which districts work for you? Choose one or more, then tap Done.",
     "summary": "Please confirm: budget {budget}; bedrooms {bedrooms}; area {area}; move-in {move_in}.",
+    "summary_extra": "Also noted: {extras}.", "summary_lease": "lease {n} months",
     "saved": "Your rental request has been saved.",
     "already_open": "You already have an open request: budget {budget}, bedrooms {bedrooms}, area {area}.",
     "open_need_first": "You already have an open request. To search for something else, close this one first.",
@@ -136,6 +137,7 @@ _VI = {
     "ask_budget": "Ngân sách thuê tối đa mỗi tháng của [[you]] là bao nhiêu?", "ask_bedrooms": "[[You]] chấp nhận những lựa chọn phòng ngủ nào? Chọn rồi bấm Xong.",
     "ask_area": "TrueNest hiện chỉ có tin nhà tại Đà Nẵng. [[You]] chấp nhận khu vực nào? Chọn một hoặc nhiều khu vực rồi bấm Xong.",
     "summary": "[[You]] xác nhận nhé: ngân sách {budget}; phòng ngủ {bedrooms}; khu vực {area}; ngày vào {move_in}.",
+    "summary_extra": "Đã ghi thêm:{extras}.", "summary_lease": "thuê {n} tháng",
     "saved": "Nhu cầu thuê của [[you]] đã được lưu.", "already_open": "[[You]] đang có nhu cầu mở: ngân sách {budget}, phòng ngủ {bedrooms}, khu vực {area}.",
     "open_need_first": "[[You]] đang có một nhu cầu mở. Muốn tìm căn khác, [[you]] hãy đóng nhu cầu này trước.",
     "cannot_answer": "Mình chưa trả lời được câu hỏi này. Mình có thể ghi nhu cầu thuê, hiện đề xuất và đặt lịch xem với môi giới. [[You]] gửi /my để xem nhu cầu đang mở.",
@@ -169,7 +171,7 @@ _RU = {
     "greeting": "Здравствуйте! Сервис аренды TrueNest бесплатный. Контакты получит только выбранный вами риелтор.",
     "choose_lang": _VI["choose_lang"], "mode_prompt": "Как вы хотите создать запрос на аренду?", "ask_text": "Опишите весь запрос одним сообщением.",
     "ask_budget": "Каков ваш максимальный бюджет в месяц?", "ask_bedrooms": "Какие варианты количества спален подходят? Выберите один или несколько, затем нажмите «Готово».",
-    "ask_area": "Сейчас у TrueNest есть объявления только в Дананге. Какие районы подходят? Выберите один или несколько, затем нажмите «Готово».", "summary": "Подтвердите: бюджет {budget}; спальни {bedrooms}; район {area}; въезд {move_in}.",
+    "ask_area": "Сейчас у TrueNest есть объявления только в Дананге. Какие районы подходят? Выберите один или несколько, затем нажмите «Готово».", "summary": "Подтвердите: бюджет {budget}; спальни {bedrooms}; район {area}; въезд {move_in}.", "summary_extra": "Также учтено: {extras}.", "summary_lease": "аренда {n} мес.",
     "saved": "Ваш запрос на аренду сохранён.", "already_open": "У вас уже открыт запрос: бюджет {budget}, спальни {bedrooms}, район {area}.",
     "limit_7d": "Достигнут лимит: 3 запроса за 7 дней.", "my_request": "Ваш запрос: бюджет {budget}, спальни {bedrooms}, район {area}. Осталось дней: {days}.",
     "none_open": "У вас нет открытого запроса.", "request_code": "Код запроса: <code>{code}</code>",
@@ -191,7 +193,7 @@ _ZH = {
     "greeting": "您好！TrueNest 租房服务免费。联系方式只会提供给您选择的经纪人。", "choose_lang": _VI["choose_lang"],
     "mode_prompt": "您想怎样创建租房需求？", "ask_text": "请用一条消息写下完整租房需求。", "ask_budget": "您的每月最高预算是多少？",
     "ask_bedrooms": "哪些卧室数量可以接受？请选择一个或多个，然后点击完成。", "ask_area": "TrueNest 目前仅在岘港有房源。哪些区域可以接受？请选择一个或多个，然后点击完成。",
-    "summary": "请确认：预算 {budget}；卧室 {bedrooms}；区域 {area}；入住 {move_in}。", "saved": "您的租房需求已保存。",
+    "summary": "请确认：预算 {budget}；卧室 {bedrooms}；区域 {area}；入住 {move_in}。", "summary_extra": "另外已记录：{extras}。", "summary_lease": "租期 {n} 个月", "saved": "您的租房需求已保存。",
     "already_open": "您已有进行中的需求：预算 {budget}，卧室 {bedrooms}，区域 {area}。", "limit_7d": "您已达到七天三个需求的上限。",
     "my_request": "您的需求：预算 {budget}，卧室 {bedrooms}，区域 {area}。还剩 {days} 天。", "none_open": "您目前没有进行中的租房需求。",
     "request_code": "需求代码：<code>{code}</code>",
@@ -211,7 +213,7 @@ _KO = {
     "greeting": "안녕하세요! TrueNest 임대 서비스는 무료입니다. 연락처는 고객님이 선택한 중개인에게만 전달됩니다.", "choose_lang": _VI["choose_lang"],
     "mode_prompt": "임대 요청을 어떻게 작성하시겠어요?", "ask_text": "원하는 임대 조건을 한 메시지에 모두 적어 주세요.", "ask_budget": "월 최대 예산은 얼마인가요?",
     "ask_bedrooms": "가능한 침실 수를 하나 이상 선택한 다음 완료를 눌러 주세요.", "ask_area": "TrueNest는 현재 다낭에만 매물이 있습니다. 가능한 지역을 하나 이상 선택한 다음 완료를 눌러 주세요.",
-    "summary": "확인해 주세요: 예산 {budget}; 침실 {bedrooms}; 지역 {area}; 입주 {move_in}.", "saved": "임대 요청이 저장되었습니다.",
+    "summary": "확인해 주세요: 예산 {budget}; 침실 {bedrooms}; 지역 {area}; 입주 {move_in}.", "summary_extra": "추가로 기록됨: {extras}.", "summary_lease": "임대 {n}개월", "saved": "임대 요청이 저장되었습니다.",
     "already_open": "이미 진행 중인 요청이 있습니다: 예산 {budget}, 침실 {bedrooms}, 지역 {area}.", "limit_7d": "7일 동안 요청 3개 한도에 도달했습니다.",
     "my_request": "진행 중인 요청: 예산 {budget}, 침실 {bedrooms}, 지역 {area}. {days}일 남았습니다.", "none_open": "진행 중인 임대 요청이 없습니다.",
     "request_code": "요청 코드: <code>{code}</code>",
