@@ -25,6 +25,25 @@ def redirect_text(lang):
     return REDIRECT.get(lang) or REDIRECT["vi"]
 
 
+# SEC-R20 Q1 (Khanh 20/11): an off-topic line typed next to a valid post.  The post is acknowledged first, then the
+# line is refused.  Still a redirect (is_redirect); no strike (Q5), the post is real.
+REDIRECT_BESIDE = {
+    "en": ("I've got this listing 🏠 That last message isn't a rental listing (tax, legal, buying or selling…), "
+           "so I can't answer it. I only handle rental listings."),
+    "vi": ("Bài căn này em nhận rồi ạ 🏠 Câu vừa rồi không phải tin cho thuê (thuế, pháp lý, mua bán…) "
+           "nên em không trả lời được, em chỉ nhận tin cho thuê nhà thôi nhé."),
+    "ru": ("Объявление принято 🏠 Последнее сообщение не относится к аренде (налоги, право, купля-продажа…), "
+           "поэтому я не могу на него ответить: я работаю только с объявлениями об аренде жилья."),
+    "zh": "这条房源我已收到 🏠 刚才那条不是租房信息（税务、法律、买卖等），我无法回答，我只处理租房信息。",
+    "ko": ("이 매물 글은 잘 받았어요 🏠 방금 메시지는 임대 매물이 아니라서(세금, 법률, 매매 등) 답변드릴 수 없어요. "
+           "저는 임대 매물만 처리해요."),
+}
+
+
+def redirect_beside_text(lang):
+    return REDIRECT_BESIDE.get(lang) or REDIRECT_BESIDE["vi"]
+
+
 _HOW = re.compile(r"làm sao|làm thế nào|cách|như nào|thế nào|ở đâu|\bhow (?:do|can|to|should)\b|\bwhere (?:do|can)\b")
 _BOT_THING = re.compile(
     r"căn|bài đăng|ảnh|giá|khách|gửi|đã thuê|\blisting|\bphotos?\b|\bprice|\brenter|\bpost\b|\brented\b|\bbot\b|\bapartment")
@@ -157,7 +176,9 @@ _LEGAL_WORD = (r"(?:tạm\s+trú|công\s+chứng|khai\s+báo\s+lưu\s+trú|thị
                r"|регистраци\w*\s+(?:по\s+месту|проживани\w*)|разрешени\w*\s+на\s+(?:работу|проживани\w*)"
                r"|税|纳税|報稅|报税|法律|公证|公證|签证|簽證|居住登记|居留|手续|手續|律师|律師"
                r"|세금|세무|납세|법률|법적|공증|비자|거주\s*신고|변호사)")
-_LEGAL_Q = (r"(?:\?|bao\s+nhiêu|thế\s+nào|như\s+nào|ra\s+sao|làm\s+sao|ở\s+đâu|có\s+(?:\S+\s+){0,4}không|gồm\s+những"
+_LEGAL_Q = (r"(?:\?|bao\s+nhiêu|thế\s+nào|như\s+nào|ra\s+sao|làm\s+sao|tính\s+sao|(?<![^\W\d_])sao(?![^\W\d_])|ở\s+đâu"
+            r"|(?:có|cần)\s+(?:\S+\s+){0,5}(?:không|ko)(?![^\W\d_])|gồm\s+những"
+            r"|(?<![^\W\d_])(?:ko|không)\s+(?:a|e|ạ|anh|em|nhỉ|vậy)(?![^\W\d_])"
             r"|\bhow\b|\bwhat\b|\bwhere\b|\bdo\s+i\b|？|какой|какая|какие|как\b|сколько|нужно\s+ли|где\b|надо\s+ли"
             r"|吗|嗎|多少|怎么|怎麼|如何|什么|什麼|需要|까요|나요|어떻게|얼마|어디|해야)")
 # SEC7 6e + Khanh 12/11: legal / tax matters tied to a question (either order, close together) are not the bot's job
@@ -180,7 +201,7 @@ def is_offtopic(text, *, forwarded=False, has_photos=False):
     raw = str(text or "")
     rental = has_rental_sign(raw)
     # SEC7 6e: a legal-procedure question (temporary residence, notarising a contract) is not the bot's job
-    if _LEGAL.search(raw) and not _LISTING_SHAPE(raw):
+    if _LEGAL.search(raw) and not _LISTING_SHAPE(raw) and not is_post_with_question(raw):
         return True
     if is_usage_question(text):
         return False
@@ -213,3 +234,92 @@ def is_sure_offtopic_beside_photos(text):
     if not (is_trade_talk(raw) or _LEGAL.search(raw) or _ASKS.search(raw)):
         return False
     return is_offtopic(raw)
+
+
+# ---- SEC-R20: a line typed next to a valid post (basket, waiting photos, summary card, kept draft) -----------------
+# One classifier for every door of bot.on_text.  "offtopic" = the rules are sure; "post" = the rules are sure it is
+# about the home; "unsure" = only then one cheap AI pass may decide (ai/offtopic_ai.py, inside the broker's AI cap).
+_BESIDE_QUESTION = re.compile(
+    r"[?？]|bao\s+nhiêu|ở\s+đâu|thế\s+nào|như\s+nào|tính\s+sao|(?<![^\W\d_])sao(?![^\W\d_])"
+    r"|(?:có|cần)\s+(?:\S+\s+){0,5}(?:không|ko)(?![^\W\d_])|(?<![^\W\d_])(?:ko|không)\s+(?:a|e|ạ|anh|em|nhỉ)(?![^\W\d_])"
+    r"|\bhow\b|\bwhat\b|\bwhere\b|\bwhich\b|\bwhy\b|多少|怎么|怎麼|如何|얼마|어디|어떻게|сколько|где\b|как\b", re.I)
+_SELL_BUY_TALK = re.compile(
+    r"muốn\s+(?:bán|mua)|(?<![^\W\d_])bán\s+(?:căn|nhà|đất)|rao\s+bán|đăng\s+bán|mua\s+(?:căn|nhà|đất)|"
+    r"(?<![^\W\d_])vay(?![^\W\d_])|lãi\s+suất|thế\s+chấp|\bmortgage|\bloans?\b|\bto\s+sell\b|\bto\s+buy\b|"
+    r"出售|买房|买|卖|매매|사고\s*싶|팔|продать|купить", re.I)
+# Words that make a line information about the home (so a chit-chat pattern inside it is not chit-chat)
+_HOME_LINE = re.compile(
+    r"(?<![^\W\d_])(?:căn|phòng|ngủ|wc|toilet|tầng|view|ban\s+công|nội\s+thất|nt|giá|cọc|hợp\s+đồng|hđ|phí|điện|"
+    r"nước|wifi|internet|thú\s+cưng|nuôi|pet|mèo|chó|chủ|máy\s+lạnh|điều\s+hòa|điều\s+hoà|bếp|giường|tủ|"
+    r"thang\s+máy|gần|cách|diện\s+tích|hẻm|kiệt|studio|full|dọn|thuê|hoá\s+đơn|hóa\s+đơn|bao|gồm|"
+    r"apartment|house|room|rent|deposit|furnished|floor|balcony|pool|gym)(?![^\W\d_])|m2|m²", re.I)
+_CHITCHAT = re.compile(
+    r"(?:trưa|sáng|chiều|tối|hôm)\s+nay\s+(?:ăn|đi\s+(?:ăn|nhậu|uống|chơi)|uống|nhậu)|"
+    r"(?<![^\W\d_])ăn\s+(?:bún|phở|cơm|mì|bánh|lẩu|gì|trưa|tối|sáng|nhậu|chè|hải\s+sản)|"
+    r"(?:đi\s+)?(?:nhậu|uống\s+(?:cà\s*phê|cafe|trà|bia))\s+(?:ko|không|nhé|nha|nào)|"
+    r"(?:trời|đn|đà\s+nẵng|thời\s+tiết)\s+(?:đang\s+)?(?:mưa|nắng|nóng|lạnh|bão)|mưa\s+(?:quá|to|lớn|ngập|tầm\s+tã)|"
+    r"(?:ngập|lụt)\s+hết\s+rồi|(?:hôm\s+nay|nay)\s+(?:mưa|nắng)|"
+    r"chúc\s+(?:ngủ\s+ngon|buổi|mừng)|good\s+(?:morning|night|evening)|"
+    r"what(?:'|’)?s\s+for\s+(?:lunch|dinner)|how(?:'|’)?s\s+the\s+weather", re.I)
+
+
+def _is_sure_question(sentence):
+    """A tax / legal / buy-sell QUESTION: the part the broker must never get joined to a post."""
+    raw = str(sentence or "")
+    if _LEGAL.search(raw):
+        return True
+    return bool(_BESIDE_QUESTION.search(raw) and (_SELL_BUY_TALK.search(raw) or is_trade_talk(raw)))
+
+
+def classify_beside_post(text):
+    """'offtopic' | 'post' | 'unsure' for one hand-typed line next to a valid post (pure rules, no AI)."""
+    raw = str(text or "").strip()
+    if not raw:
+        return "post"
+    if _is_sure_question(raw):
+        return "offtopic"
+    if re.search(r"\d", raw) or has_rental_sign(raw) or _HOME_LINE.search(raw):
+        return "post"
+    if _CHITCHAT.search(raw):
+        return "offtopic"
+    return "unsure"
+
+
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?？])\s+|\n+")
+
+
+def split_post_and_questions(text):
+    """(post part, [off-topic question sentences]) of ONE message that holds a post and a tax / legal / buy-sell
+    question (H7-3-22).  Only sentences the rules are sure about are split off."""
+    sentences = [x for x in _SENTENCE_SPLIT.split(str(text or "")) if x and x.strip()]
+    asked = [x.strip() for x in sentences if _is_sure_question(x)]
+    rest = " ".join(x.strip() for x in sentences if not _is_sure_question(x))
+    return rest, asked
+
+
+def is_post_with_question(text):
+    """One message = a post (a rental sign in the part that is not a question) + an off-topic question."""
+    rest, asked = split_post_and_questions(text)
+    return bool(asked and rest and has_rental_sign(rest) and len(rest) >= 12)
+
+
+def drop_offtopic_questions(text):
+    """The post without its off-topic question sentences (H7-3-22), line structure kept.  Only when the message is a
+    post + a question (is_post_with_question); any other text is returned unchanged."""
+    raw = str(text or "")
+    if not is_post_with_question(raw):
+        return raw
+    out = []
+    for line in raw.split("\n"):
+        kept = [x for x in re.split(r"(?<=[.!?？])\s+", line) if not _is_sure_question(x)]
+        out.append(" ".join(kept))
+    return "\n".join(out)
+
+
+def is_home_statement(text):
+    """SEC-R20 3.3: a statement (no question, no number) that talks about the home or its terms: "Giá đã gồm thuế,
+    chủ xuất hoá đơn đỏ được", "Chủ hỗ trợ đăng ký tạm trú cho khách".  Typed next to a post it joins the post; it
+    is never an off-topic line and never a "is this a correction?" question."""
+    raw = str(text or "").strip()
+    return bool(raw and not re.search(r"\d", raw) and not _BESIDE_QUESTION.search(raw) and not _is_sure_question(raw)
+                and _HOME_LINE.search(raw))

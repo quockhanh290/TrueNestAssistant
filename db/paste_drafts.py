@@ -333,7 +333,9 @@ def route_photo(broker_id, photo_file_ids, caption="", now=None, draft=None):
         newest_first = list(reversed(text_rows))
         newest = newest_first[0]
         now_ts = time.time() if now is None else now
-        if (not newest.get("photo_file_ids") and newest.get("created_at") is not None
+        no_photo = [row for row in text_rows if not row.get("photo_file_ids")]
+        # Khanh 20/11 (replaces owner 5/11 here): two or more kept posts still WITHOUT photos -> ask.
+        if (len(no_photo) == 1 and not newest.get("photo_file_ids") and newest.get("created_at") is not None
                 and now_ts - newest["created_at"] <= LATE_PHOTO_AUTO_WINDOW):
             # Owner 5/11: a photo soon after a paste belongs to that paste;
             # the broker can still say "Không phải bài này".
@@ -655,6 +657,11 @@ def recent_same_intake(broker_id, text, photo_file_ids=(), *, now=None):
     return None
 
 
+def _is_home_statement(text):
+    from moderation import broker_offtopic      # SEC-R20 3.3: a line about the home joins the open basket, no fix question
+    return broker_offtopic.is_home_statement(text)
+
+
 def route_intake(text, broker_id, context=None, forwarded=False,
                  has_photos=False):
     """Choose exactly one domain action for a broker-listing intake unit.
@@ -760,7 +767,9 @@ def route_intake(text, broker_id, context=None, forwarded=False,
     pending_fix = (context.get("pending_listing")
                    or context.get("basket_open"))
     if (not context.get("field_answer") and pending_fix
-            and len(text) >= 40 and raw_kind == "not_rental"):
+            and len(text) >= 40 and raw_kind == "not_rental"
+            and not (context.get("basket_open") and not context.get("pending_listing")
+                     and _is_home_statement(text))):
         return "fixask", raw_reason
 
     # A live photo-only basket owns ordinary short text or captions as the

@@ -787,6 +787,11 @@ def _strong_cut(sentence, reading=False):
         if start < len(l_map):
             pos = l_map[start]
             best = pos if best is None else min(best, pos)
+    if reading:     # SEC-R20 (H7-1-23): on the read path only the spelled phone is cut, the rest of the sentence stays
+        start = _words_phone_start(lat)
+        if start is not None and start < len(l_map):
+            pos = l_map[start]
+            best = pos if best is None else min(best, pos)
     for kind, view, start in _machine_hits(n, lat, reading):
         mp = l_map if view == "lat" else n_map
         if kind == "strong" and start < len(mp):
@@ -883,6 +888,16 @@ def has_words_phone(lat):
         if words >= 5 and words + len(re.sub(r"\D", "", run)) >= 8:
             return True
     return False
+
+
+def _words_phone_start(lat):
+    """Index in the folded text where the first spelled phone run starts, or None."""
+    for m in _WORDS_PHONE_RUN.finditer(lat or ""):
+        run = m.group(0)
+        words = len(_DW_ONLY.findall(run))
+        if words >= 5 and words + len(re.sub(r"\D", "", run)) >= 8:
+            return m.start()
+    return None
 
 
 _DWA = r"(?:không|một|bốn|năm|sáu|bảy|bẩy|tám|chín|" + _DW[3:]
@@ -1482,6 +1497,8 @@ def extract_money(text):
             value = _grouped(m.group(1).rstrip(".,"))
             if value is not None:
                 usd.add(value)
+    from intake import number_words      # SEC-R20 2.5: "mười triệu/tháng" is 10.000.000 too
+    vnd |= number_words.amounts(text)
     return vnd, usd
 
 

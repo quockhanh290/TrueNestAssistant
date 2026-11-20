@@ -89,6 +89,44 @@ log = logging.getLogger("linh")
 _last_seen_writes = {}
 
 
+BESIDE_POST_DRAFT_MINUTES = 30      # a kept text draft younger than this still counts as "a post just sent"
+BESIDE_POST_AI_MIN_CHARS = 8        # shorter lines ("ok", "cảm ơn") never cost an AI call
+
+
+async def _offtopic_beside_post(update, ctx, uid, text, *, buf, confirming, photo_first, answering):
+    """SEC-R20 (Khanh 20/11): ONE gate for a hand-typed off-topic line next to a valid post (basket, waiting photos,
+    summary card, kept draft).  The rules decide first (broker_offtopic.classify_beside_post); only a line they cannot
+    place may ask one AI pass (inside the broker's AI cap; no answer = the line joins as before).  Off topic: not
+    joined, no strike (Q5), the Q1 sentence.  One message that holds a post AND a question (H7-3-22) is not refused:
+    the post goes on, the Q1 sentence follows its card (feat_intake.send_offtopic_note)."""
+    from moderation import broker_offtopic
+    ctx.user_data.pop("offtopic_note", None)
+    if get_forward_source(update.message):
+        return False
+    if broker_offtopic.is_post_with_question(text):
+        ctx.user_data["offtopic_note"] = feat_intake._line_language(update, text)
+        return False
+    if answering:
+        return False
+    recent = [d for d in db.list_paste_drafts(uid)
+              if time.time() - (d.get("created_at") or 0) <= BESIDE_POST_DRAFT_MINUTES * 60]
+    beside = bool((buf and not buf.get("guided")) or (confirming and confirming.get("listing_id"))
+                  or photo_first.get("kind") != "none" or recent)
+    if not beside:
+        return False
+    photos_only = bool(buf and buf.get("photos") and not buf.get("texts")) or (
+        not buf and photo_first.get("kind") in ("attach", "ask"))
+    if photos_only and broker_offtopic.is_sure_offtopic_beside_photos(text):
+        return False      # SECFIX15b M5 keeps its own redirect (and its strike) while only photos wait
+    kind = broker_offtopic.classify_beside_post(text)
+    if kind == "unsure" and len(text.strip()) >= BESIDE_POST_AI_MIN_CHARS:
+        from ai import offtopic_ai
+        kind = "offtopic" if await asyncio.to_thread(offtopic_ai.classify, text) is True else "post"
+    if kind != "offtopic":
+        return False
+    return await feat_intake.redirect_beside_post(update, ctx, uid, text)
+
+
 async def _offtopic_beside_photos(update, ctx, uid, text):
     """SECFIX15b M5 (Khanh 15/11): a hand-typed text the rules (no AI) call off topic, typed while only photos
     wait, is NOT joined to those photos: the fixed off-topic reply (strike only on repeats), photos keep waiting."""
@@ -924,6 +962,15 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         await update.message.reply_text(feat_intake.photo_choice_nudge(uid))
         return
 
+    # H7-3-11 (Khanh 20/11): photos waiting one window for a kept post.  A NEW post typed inside it is handled below
+    # (ask which post owns the photos); any other text (a short "giá 8tr", a correction) closes the window first:
+    # the photos attach to the kept post as before and the text then acts on its card.
+    _held = _buffers.get(uid)
+    if (text_override is None and _held and _held.get("late_target") and not _held.get("texts")
+            and paste_drafts.intake_route(text, photo_context=True)[0] != "new_post"):
+        _buffers.pop(uid, None)
+        await feat_intake._flush_late_photos(uid, _held, ctx)
+
     # Listing intake routing is shared with every photo/caption door. Keep
     # unrelated text workflows ahead of it: their words are not intake units.
     unrelated_flow = any(ctx.user_data.get(key) for key in (
@@ -997,6 +1044,15 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
             from listings import feat_rented_msg
             if await feat_rented_msg.handle_notice(update, uid, text):
                 return
+        if text_override is None and await _offtopic_beside_post(
+                update, ctx, uid, text, buf=buf, confirming=confirming, photo_first=photo_first,
+                answering=bool(awaiting or guided or field_answer)):
+            return
+        if (text_override is None and buf and buf.get("late_target") and not buf.get("texts")
+                and not (awaiting or guided or field_answer)
+                and paste_drafts.intake_route(text, photo_context=True)[0] == "new_post"
+                and await feat_intake.ask_late_photo_choice(update, ctx, uid, text, buf)):
+            return
         route_action, route_reason = paste_drafts.route_intake(
             text, uid, route_context, forwarded=False, has_photos=False)
         if route_action in ("join", "new_post"):

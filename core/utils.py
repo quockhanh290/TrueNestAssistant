@@ -853,7 +853,8 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
         has = True
 
     if p.get("price_vnd"):
-        lines.append(f"💰 Giá: {_price_text(p)}/tháng")
+        note = " (em đọc từ chữ)" if "price_vnd" in guessed else ""      # SEC-R20 Q6
+        lines.append(f"💰 Giá: {_price_text(p)}/tháng{note}")
         has = True
     else:
         lines.append("💰 Giá: còn thiếu")
@@ -941,7 +942,7 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
             [InlineKeyboardButton("➡️ Bỏ qua, tiếp tục",
                                   callback_data=f"cfm:hl_done:{l['id']}")],
         ]
-        if guessed:
+        if guessed & {"district", "ward"}:
             rows.insert(1, [InlineKeyboardButton("📍 Đổi khu vực",
                                                  callback_data=f"cfm:area:{l['id']}")])
         kb = InlineKeyboardMarkup(rows[:6])
@@ -960,7 +961,7 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
             [InlineKeyboardButton("✏️ Sửa",
                                   callback_data=f"cfm:edit:{l['id']}")],
         ]
-        if guessed:
+        if guessed & {"district", "ward"}:
             rows.insert(1, [InlineKeyboardButton("📍 Đổi khu vực",
                                                  callback_data=f"cfm:area:{l['id']}")])
         kb = InlineKeyboardMarkup(rows[:6])

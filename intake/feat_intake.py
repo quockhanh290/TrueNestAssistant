@@ -1508,6 +1508,41 @@ async def maybe_offtopic_redirect(update, ctx, uid, text):
     return True
 
 
+def _line_language(update, text):
+    """OFFTOPICLANG: the language of the typed text, then the Telegram app language, Vietnamese last."""
+    from renter.renter_rules import detect_language, language_from_code
+    return (detect_language(text)
+            or language_from_code(getattr(update.effective_user, "language_code", None)) or "vi")
+
+
+async def redirect_beside_post(update, ctx, uid, text):
+    """SEC-R20 Q1 / Q5 (Khanh 20/11): a hand-typed off-topic line next to a valid post.  The post stays as it is,
+    the line is not joined to it; one reply that acknowledges the post and refuses the line (5 languages).  No strike
+    and no off-topic event: the broker is posting a real home.  Always returns True."""
+    from moderation import broker_offtopic
+    from renter.renter_rules import unsupported_language_notice
+    message = broker_offtopic.redirect_beside_text(_line_language(update, text))
+    if unsupported_language_notice(text):
+        message = unsupported_language_notice(text) + "\n\n" + message
+    await natural_delay(update)
+    await ctx.bot.send_message(
+        update.message.chat.id, message,
+        reply_markup=menu_button_keyboard(),
+        **({"reply_to_message_id": update.message.message_id}
+           if getattr(update.message, "message_id", None) else {}))
+    return True
+
+
+async def send_offtopic_note(ctx, chat_id, uid):
+    """SEC-R20 Q2: one message held a post AND an off-topic question.  The post got its card; now the same reply as
+    for a separate line.  Once only."""
+    from moderation import broker_offtopic
+    lang = ctx.user_data.pop("offtopic_note", None)
+    if lang:
+        await _best_effort("off-topic note", ctx.bot.send_message, chat_id,
+                           broker_offtopic.redirect_beside_text(lang), reply_markup=menu_button_keyboard())
+
+
 async def _allow_new_listing(ctx, uid, chat_id, *, album_key=None,
                              subject="Tin này"):
     refusal = listing_rules.listing_rate_limit_attempt(
@@ -1977,6 +2012,49 @@ def _maybe_prefetch_ai(buf):
         log.exception("AI prefetch not started")
 
 
+async def ask_late_photo_choice(update, ctx, uid, text, buf):
+    """SEC-R20 H7-3-11 (Khanh 20/11): photos wait one window for a kept post to take them; a NEW post typed inside
+    it makes two candidates (the kept post and this one, both without photos), so the bot asks which one the photos
+    belong to and creates nothing until the broker taps.  Returns False when the text could not be kept."""
+    _buffers.pop(uid, None)
+    row_new, _dropped = _keep_paste_buffer(
+        uid, {"texts": [text], "photos": [], "chat_id": buf["chat_id"]},
+        reply_to_message_id=getattr(update.message, "message_id", None))
+    old = db.get_paste_draft(buf["late_target"]["id"]) if hasattr(db, "get_paste_draft") else buf["late_target"]
+    rows = [r for r in (old or buf["late_target"], row_new) if r]
+    if len({r["id"] for r in rows}) < 2:
+        return False
+    hold_id = db.hold_photos_for_choice(uid, buf["photos"])
+    targets = paste_drafts.photo_choice_targets(rows)
+    buttons, body = _photo_choice_rows(targets, hold_id)
+    await ctx.bot.send_message(
+        buf["chat_id"],
+        f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}",
+        reply_markup=InlineKeyboardMarkup(buttons))
+    return True
+
+
+async def _hold_late_photos(uid, ctx, chat_id, photos, route, *, photo_ack_sent=False):
+    """SEC-R20 H7-3-11 (Khanh 20/11, rule 5/11): photos that would attach to a kept post wait one collection window
+    first.  A post typed inside it goes WITH these photos (the broker sent photos, then the next post); with no text
+    the window ends and the photos attach to the kept post as before (LATEPHOTO)."""
+    buf = {"texts": [], "photos": list(photos), "deadline": time.time() + COLLECT_WINDOW, "chat_id": chat_id,
+           "album": True, "late_target": route["row"], "late_kind": route["kind"],
+           "photo_ack_sent": photo_ack_sent}
+    _buffers[uid] = buf
+    await _ack_photo_batch(uid, buf, ctx, chat_id)   # PHOTOACK: the receipt never waits for the window
+    asyncio.create_task(_flush_after(uid, ctx, buf))
+
+
+async def _flush_late_photos(uid, buf, ctx):
+    """The window ended with no post text: give the photos to the kept post."""
+    row, photos = buf["late_target"], buf["photos"]
+    if buf.get("late_kind") == "attach_recent":
+        return await _attach_recent_photos(uid, row, photos, ctx, buf["chat_id"],
+                                           photo_ack_sent=buf.get("photo_ack_sent", False))
+    return await _complete_kept_photo(uid, row, photos, ctx, photo_ack_sent=buf.get("photo_ack_sent", False))
+
+
 async def _flush_after_inner(uid, ctx, expected_buf=None):
     # Wait until the buffer deadline passes (extended by each new photo/text).
     # Fixes: broker sending photos one-by-one slowly would get split listings.
@@ -2021,6 +2099,10 @@ async def _flush_after_inner(uid, ctx, expected_buf=None):
     if buf and buf.get("web_photo_target"):
         _buffers.pop(uid, None)
         await _flush_web_photo_target(uid, buf, ctx)
+        return
+    if buf and buf.get("late_target") and not any(t.strip() for t in buf["texts"]):
+        _buffers.pop(uid, None)
+        await _flush_late_photos(uid, buf, ctx)
         return
     if not buf or (not buf["texts"] and not buf["photos"]):
         if buf and buf.get("guided"):
@@ -2632,6 +2714,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
         send_kw["reply_to_message_id"] = reply_to_message_id
     sent = await _send_summary_card(ctx, chat_id, text, **send_kw)
     _remember_summary_card(uid, chat_id, listing_id, sent)
+    await send_offtopic_note(ctx, chat_id, uid)
     return listing_id
 
 
@@ -5005,17 +5088,10 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
         return
     if not _buffers.get(uid):
         route = db.route_photo(uid, entry["photos"], entry.get("caption"))
-        if route["kind"] == "attach":
-            await _complete_kept_photo(
-                uid, route["row"], entry["photos"], ctx,
-                photo_ack_sent=entry.get("photo_ack_sent", False))
-            _log_album_route(entry, key, "attach")
-            return
-        if route["kind"] == "attach_recent":
-            await _attach_recent_photos(
-                uid, route["row"], entry["photos"], ctx, entry["chat_id"],
-                photo_ack_sent=entry.get("photo_ack_sent", False))
-            _log_album_route(entry, key, "attach_recent")
+        if route["kind"] in ("attach", "attach_recent"):
+            await _hold_late_photos(uid, ctx, entry["chat_id"], entry["photos"], route,
+                              photo_ack_sent=entry.get("photo_ack_sent", False))
+            _log_album_route(entry, key, route["kind"])
             return
         if route["kind"] == "join_photo_first":
             db.add_photos_to_draft(uid, route["row"]["id"], entry["photos"])
@@ -5814,29 +5890,39 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
         return
     if not _buffers.get(uid):
         route = db.route_photo(uid, [file_id], caption)
-        if route["kind"] == "attach":
+        if route["kind"] in ("attach", "attach_recent"):
             await _ack_photo_batch(uid, {}, ctx, msg.chat.id)
-            await _complete_kept_photo(
-                uid, route["row"], [file_id], ctx, photo_ack_sent=True)
-            return
-        if route["kind"] == "attach_recent":
-            await _ack_photo_batch(uid, {}, ctx, msg.chat.id)
-            await _attach_recent_photos(
-                uid, route["row"], [file_id], ctx, msg.chat.id, photo_ack_sent=True)
+            await _hold_late_photos(uid, ctx, msg.chat.id, [file_id], route, photo_ack_sent=True)
             return
         if route["kind"] == "join_photo_first":
             db.add_photos_to_draft(uid, route["row"]["id"], [file_id])
             await update.message.reply_text("Em đã nhận thêm ảnh cho bài này rồi nhé 📸")
             return
         if route["kind"] == "ask":
+            # Q11 (Khanh 20/11): loose photos in a row are ONE question; a photo that arrives while the question is
+            # still open joins its hold (the old question is edited to say "N ảnh"), no second question.
+            pending = ctx.user_data.get("photo_ask")
+            joined = (db.add_photos_to_hold(uid, pending["hold_id"], [file_id]) if pending else None)
+            if joined is not None:
+                if pending.get("message_id"):
+                    await _best_effort(
+                        "photo_ask_count", lambda *a, **k: ctx.bot.edit_message_text(*a, **k),
+                        f"{get_pronoun(uid).capitalize()} muốn ghép {len(joined)} ảnh này vào căn/bài nào ạ?\n"
+                        f"{pending['body']}",
+                        chat_id=pending["chat_id"], message_id=pending["message_id"],
+                        reply_markup=pending["markup"])
+                return
             hold_id = db.hold_photos_for_choice(uid, [file_id])
             targets = paste_drafts.photo_choice_targets(route["rows"])
             buttons, body = _photo_choice_rows(targets, hold_id)
-            await ctx.bot.send_message(
+            markup = InlineKeyboardMarkup(buttons)
+            sent = await ctx.bot.send_message(
                 msg.chat.id,
                 f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}",
-                reply_markup=InlineKeyboardMarkup(buttons),
+                reply_markup=markup,
                 **_quote_kwargs(msg.message_id, ctx.bot.send_message))
+            ctx.user_data["photo_ask"] = {"hold_id": hold_id, "chat_id": msg.chat.id, "body": body,
+                                          "markup": markup, "message_id": getattr(sent, "message_id", None)}
             return
     buf = _buffers.get(uid)
     if buf:

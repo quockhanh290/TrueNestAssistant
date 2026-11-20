@@ -569,6 +569,12 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
             _log_field_edit(conn, listing_id, field, parsed.get(field),
                             value, changed_by, now)
             parsed[field] = value
+            if field == "price_vnd" and "price_vnd" in (parsed.get("guessed_fields") or []):
+                rest = [x for x in parsed["guessed_fields"] if x != "price_vnd"]    # SEC-R20: the broker set the price
+                if rest:
+                    parsed["guessed_fields"] = rest
+                else:
+                    parsed.pop("guessed_fields", None)
             if field == "amenities":
                 from db.listing_rules import apply_amenity_edit   # PARSEA: removed machine-read item -> rejected mark
                 apply_amenity_edit(parsed, value)
