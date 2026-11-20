@@ -1208,15 +1208,24 @@ def _old_parsed(old):
     return value
 
 
+_BUILDING_FILLER = frozenset((
+    "the", "toa", "building", "apartment", "apartments", "residence", "residences",
+    "can", "ho", "chung", "cu", "tower", "towers"))
+
+
+def _building_words(value):
+    return frozenset(w for w in _street_key(value).split() if w not in _BUILDING_FILLER)
+
+
 def _buildings_differ(a, b):
     """DUPFIX3: both posts name a building and the names are clearly different
-    ('Monarchy' vs 'Sơn Trà Ocean View'; 'The Monarchy' and 'Monarchy' are the same)."""
-    ka = [w for w in _street_key(a).split() if w != "the"]
-    kb = [w for w in _street_key(b).split() if w != "the"]
-    if not ka or not kb:
+    ('Monarchy' vs 'Sơn Trà Ocean View'; 'The Monarchy' and 'Monarchy' are the same).
+    Compared as word sets, so word order does not matter ('Sơn Trà Ocean View' =
+    'Ocean View Sơn Trà') and one name being a subset of the other is the same building."""
+    wa, wb = _building_words(a), _building_words(b)
+    if not wa or not wb:
         return False
-    sa, sb = " ".join(ka), " ".join(kb)
-    return not (sa == sb or (" " + sa + " ") in (" " + sb + " ") or (" " + sb + " ") in (" " + sa + " "))
+    return not (wa <= wb or wb <= wa)
 
 
 def _fields_contradict(new, old):

@@ -4453,7 +4453,7 @@ async def _handle_confirm_correction(update, ctx, confirming, text):
                "check_rental_relevance": True}
         _buffers[uid] = buf
         await update.message.reply_text(
-            f"Em nhận bài mới rồi! {pn.capitalize()} gửi ảnh trong 5s giúp em nhé 📥")
+            f"Em nhận bài mới rồi! {pn.capitalize()} gửi ảnh ngay sau tin này (trong 5 giây) giúp em nhé 📥")
         asyncio.create_task(_flush_after(uid, ctx, buf))
         return
 

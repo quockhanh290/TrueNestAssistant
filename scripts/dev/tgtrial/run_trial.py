@@ -211,9 +211,9 @@ SCENARIOS: dict[str, dict[str, object]] = {
             ],
             "must_not_see": [
                 # feat_intake.py:3425-3426 — nếu ảnh không đi theo bài, bot sẽ hỏi lại câu này.
-                "Em nhận bài mới rồi! Anh gửi ảnh trong 5s giúp em nhé 📥",
+                "Em nhận bài mới rồi! Anh gửi ảnh ngay sau tin này (trong 5 giây) giúp em nhé 📥",
                 # feat_intake.py:3425-3426 — cùng câu thật khi hồ sơ dùng đại từ “chị”.
-                "Em nhận bài mới rồi! Chị gửi ảnh trong 5s giúp em nhé 📥",
+                "Em nhận bài mới rồi! Chị gửi ảnh ngay sau tin này (trong 5 giây) giúp em nhé 📥",
             ],
             "min_buttons": 1,
         },

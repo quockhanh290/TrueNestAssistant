@@ -55,3 +55,21 @@ def test_same_building_new_price_one_photo_still_same_home(path):
     new = _make(path, again, "Can 2PN Monarchy 15tr", PH_A)
     found = _ask(path, again, "Can 2PN Monarchy 15tr", PH_A, new)
     assert found and found["match_by"] == "photo"
+
+
+def test_building_name_word_order_is_same_building(path):
+    """20/11 staging: 'Sơn Trà Ocean View' vs 'Ocean View Sơn Trà' is one building."""
+    swapped = dict(OCEAN, price_vnd=11_500_000, building_name="Ocean View Sơn Trà")
+    _make(path, OCEAN, "Can 2PN Son Tra Ocean View 11tr", PH_A)
+    new = _make(path, swapped, "Can 2PN Ocean View Son Tra 11,5tr", PH_A)
+    found = _ask(path, swapped, "Can 2PN Ocean View Son Tra 11,5tr", PH_A, new)
+    assert found and found["match_by"] == "photo"
+
+
+def test_building_names_compare_as_word_sets():
+    from db.listings import _buildings_differ as d
+    assert not d("Sơn Trà Ocean View", "Ocean View Sơn Trà")
+    assert not d("Tòa Monarchy", "The Monarchy")
+    assert not d("Ocean View", "Sơn Trà Ocean View")
+    assert d("Ocean View", "Monarchy")
+    assert d("Sơn Trà Ocean View", "Monarchy")

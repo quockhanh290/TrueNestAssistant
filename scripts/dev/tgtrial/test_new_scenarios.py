@@ -140,7 +140,7 @@ class NewScenarioExpectationsTest(unittest.TestCase):
                 "Em đã giữ phần tin đang nhập thành nháp rồi nhé ✓",
                 "Em tóm tắt lại tin này nhé:\n📸 Ảnh: 2 ảnh",
                 # feat_intake.py:3425-3426
-                "Em nhận bài mới rồi! Anh gửi ảnh trong 5s giúp em nhé 📥",
+                "Em nhận bài mới rồi! Anh gửi ảnh ngay sau tin này (trong 5 giây) giúp em nhé 📥",
             ],
             ["✅ Đúng rồi, lưu tin"], expectation,
         )
