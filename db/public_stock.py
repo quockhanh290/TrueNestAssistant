@@ -28,12 +28,14 @@ _PUBLIC_FIELDS = (
 )
 _LIST_FIELDS = ("amenities", "highlights")
 _LONG_DIGITS = re.compile(r"\d[\d .\-]{6,}\d")
+# A date is not a phone: strip date pieces before looking for a long digit run (KHODATE 21/11).
+_DATE_PIECES = re.compile(r"(?<![\d.\-/])20\d{2}-\d{1,2}-\d{1,2}(?![\d\-])|(?<![\d.\-/])\d{1,2}/\d{1,2}(?:/\d{2,4})?(?![\d/])")
 
 
 def _clean(value):
     """A broker-typed text may hold a number (phone). Public output keeps no run of 8+ digits."""
     if isinstance(value, str):
-        return None if _LONG_DIGITS.search(value) else value
+        return None if _LONG_DIGITS.search(_DATE_PIECES.sub(" ", value)) else value
     if isinstance(value, (list, tuple)):
         return [item for item in (_clean(v) for v in value) if item not in (None, "")]
     return value
