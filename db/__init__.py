@@ -310,7 +310,7 @@ from .trial import (
 from .validate import FieldError
 from .ownership import OWNER_TABLES, owner_of
 from .gate import is_unlimited
-from .webreads import (listing_status_counts, client_status_counts,
+from .webreads import (listing_status_counts, client_status_counts, following_client_count,
                        client_next_viewings, listing_titles,
                        share_pages_for_client, share_detail,
                        broker_share_bookings)

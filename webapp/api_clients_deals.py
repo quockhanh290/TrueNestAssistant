@@ -168,8 +168,10 @@ def list_clients_api(broker_id, status=None, q=None):
     for c in clients:
         item = _client_summary(c)
         item["next_viewing"] = next_viewings.get(c["id"])
+        item["following"] = c.get("status") not in db.clients.CLOSED_CLIENT_STATUSES
         items.append(item)
-    return {"clients": items, "status_counts": db.client_status_counts(broker_id),
+    return {"clients": items, "following_count": db.following_client_count(broker_id),
+            "status_counts": db.client_status_counts(broker_id),
             "statuses": _client_statuses()}, 200
 
 
