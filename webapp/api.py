@@ -1209,6 +1209,9 @@ def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
     return out, 200
 
 
+_tg_log = __import__("logging").getLogger("webapp.telegram")
+
+
 def _telegram_api(method, payload):
     """Call one Bot API method without exposing the bot token to the client."""
     token = (os.environ.get("TELEGRAM_BOT_TOKEN") or
@@ -1221,11 +1224,36 @@ def _telegram_api(method, payload):
     try:
         with _urlrequest.urlopen(request, timeout=10) as response:
             body = _json.loads(response.read().decode("utf-8"))
-    except (_urlerror.URLError, TimeoutError, ValueError, OSError):
+    except _urlerror.HTTPError as exc:
+        # Telegram answers 4xx with a JSON description; log it (never the URL, it holds the token).
+        try:
+            description = _json.loads(exc.read().decode("utf-8")).get("description")
+        except (ValueError, OSError, AttributeError):
+            description = None
+        _tg_log.warning("Telegram %s failed: HTTP %s %s", method, exc.code,
+                        description or "(no description)")
+        return None, "telegram_failed"
+    except (_urlerror.URLError, TimeoutError, ValueError, OSError) as exc:
+        _tg_log.warning("Telegram %s failed: %s", method, type(exc).__name__)
         return None, "telegram_failed"
     if not body.get("ok"):
+        _tg_log.warning("Telegram %s failed: %s", method,
+                        body.get("description") or "(no description)")
         return None, "telegram_failed"
     return body.get("result") or {}, None
+
+
+def _public_photo_url(url):
+    """Telegram fetches photo_url itself: a stored '/media/..' path must become absolute."""
+    if not url:
+        return ""
+    if url.startswith(("https://", "http://")):
+        return url
+    if url.startswith("/"):
+        import db.send_rules as send_rules
+        base = send_rules.public_base_url()
+        return base + url if base else ""
+    return ""
 
 
 def prepare_share(broker_id, listing_ids, title="", client_id=None, lang=None,
@@ -1244,7 +1272,8 @@ def prepare_share(broker_id, listing_ids, title="", client_id=None, lang=None,
     if not row or not token or not url:
         return {"error": "not_found"}, 404
     entries = list_entries(row)
-    first_photo = next((web_url(entry) for entry in entries if web_url(entry)), "")
+    first_photo = next((u for u in (_public_photo_url(web_url(entry)) for entry in entries)
+                        if u), "")
     parsed = master_schema.normalize_parsed(row.get("parsed") or {})
     price = _fmt_price(parsed.get("price_vnd")) or "Liên hệ để biết giá"
     result = {
