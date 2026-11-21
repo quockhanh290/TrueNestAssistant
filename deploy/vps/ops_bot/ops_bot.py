@@ -102,6 +102,7 @@ class Config:
     long_timeout: float = 900.0
     ttl: float = CONFIRM_TTL
     slices: tuple = ("truenest.slice", "truenest-prod.slice", "truenest-staging.slice")
+    admin_urls: tuple = ()
 
 
 class ConfigError(RuntimeError):
@@ -121,6 +122,12 @@ def load_config(environ=None) -> Config:
         raise ConfigError("ADMIN_TELEGRAM_ID phai la so nguyen duong")
     root = env.get("TN_ROOT", "/opt/truenest")
     bindir = env.get("OPS_BIN_DIR", f"{root}/bin")
+    urls = []
+    for key, label in (("OPS_ADMIN_URL", "Quản trị"),
+                       ("OPS_ADMIN_URL_STAGING", "Quản trị bản thử")):
+        url = (env.get(key) or "").strip()
+        if url.startswith("https://"):
+            urls.append((label, url))
     return Config(
         admin_id=admin,
         opsctl=[env.get("OPSCTL_PATH", f"{bindir}/opsctl")],
@@ -130,6 +137,7 @@ def load_config(environ=None) -> Config:
         tn_root=root,
         tn_var=env.get("TN_VAR", "/var/lib/truenest"),
         cgroup_root=env.get("OPS_CGROUP_ROOT", "/sys/fs/cgroup"),
+        admin_urls=tuple(urls),
     )
 
 
@@ -482,9 +490,20 @@ async def cmd_restore_test(update, context):
 
 
 @admin_only
+async def cmd_admin(update, context):
+    if not cfg().admin_urls:
+        return await update.message.reply_text(
+            "Chưa cấu hình địa chỉ trang Quản trị (OPS_ADMIN_URL).")
+    from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+    rows = [[InlineKeyboardButton(label, web_app=WebAppInfo(url=url))]
+            for label, url in cfg().admin_urls]
+    await update.message.reply_text("Mở trang Quản trị:", reply_markup=InlineKeyboardMarkup(rows))
+
+
+@admin_only
 async def cmd_help(update, context):
     await _reply(update, "/status /logs <don vi> [n] /restart <don vi> /deploy <env> [ref] /rollback <env> "
-                         "/backup [env] /restore_test [env] /usage /bots")
+                         "/backup [env] /restore_test [env] /usage /bots /admin")
 
 # TODO (can phien Radar dong y): /radar ... -- chua lam, khong dua vao day.
 
@@ -498,7 +517,7 @@ def build_app(token: str):
     for name, fn in (("status", cmd_status), ("logs", cmd_logs), ("restart", cmd_restart),
                      ("deploy", cmd_deploy), ("rollback", cmd_rollback), ("backup", cmd_backup),
                      ("restore_test", cmd_restore_test), ("usage", cmd_usage), ("bots", cmd_bots),
-                     ("help", cmd_help), ("start", cmd_help)):
+                     ("admin", cmd_admin), ("help", cmd_help), ("start", cmd_help)):
         app.add_handler(CommandHandler(name, fn))
     app.add_handler(CallbackQueryHandler(on_callback))
     return app

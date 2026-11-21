@@ -80,10 +80,8 @@ def test_max_is_never_downgraded_by_pilot():
     assert api.premium_status_api(MAX)[0]["tier"] == "premium"
 
 
-def test_non_admin_cannot_switch_from_bot_or_web():
+def test_non_admin_cannot_switch_from_bot():
     assert gate.set_pilot_mode(FREE, True)["kind"] == "not_admin"
-    body, status = api.set_pilot_mode_api(FREE, True)
-    assert status == 403 and body["error"] == "not_admin"
     assert not gate.pilot_mode_status()["enabled"]
 
 
@@ -93,31 +91,6 @@ def test_tier_gate_does_not_count_background_or_gate_checks_as_usage():
     with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
         assert conn.execute("SELECT COUNT(*) FROM pilot_round_usage").fetchone()[0] == 0
     # Mutation proof: putting note_bot_use back into feature_refusal makes this red.
-
-
-def test_http_admin_pilot_mode_and_non_admin(monkeypatch):
-    monkeypatch.setattr(server, "DEV_MODE", True)
-    srv = server.Server(("127.0.0.1", 0), server.Handler)
-    port = srv.server_address[1]
-    thread = threading.Thread(target=srv.serve_forever, daemon=True)
-    thread.start()
-    try:
-        def put(uid, value):
-            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
-            conn.request("PUT", f"/api/admin/pilot-mode?demo=1&broker_id={uid}",
-                         body=json.dumps({"enabled": value}),
-                         headers={"Content-Type": "application/json"})
-            response = conn.getresponse()
-            body = json.loads(response.read().decode())
-            conn.close()
-            return response.status, body
-        assert put(ADMIN, True)[0] == 200
-        assert put(ADMIN, "true")[0] == 400
-        assert put(FREE, False) == (403, {"error": "not_admin", "error_vi": "Lệnh này chỉ dành cho admin ạ 😊"})
-        assert put(ADMIN, False)[0] == 200
-    finally:
-        srv.shutdown()
-        srv.server_close()
 
 
 def test_pilot_end_message_is_queued_once_only():
@@ -159,14 +132,6 @@ def test_initialised_db_with_dropped_pilot_tables_has_no_api_500():
     assert view_status == 200, view_body
     assert deal_status == 200, deal_body
     # Mutation proof: a raw SELECT without the read-side ensure returns 500 upstream.
-
-
-def test_admin_put_does_not_depend_on_dead_pilot_bot_usage_table():
-    with closing(sqlite3.connect(config.DB_PATH)) as conn, conn:
-        conn.execute("DROP TABLE IF EXISTS pilot_bot_usage")
-        conn.commit()
-    body, status = api.set_pilot_mode_api(ADMIN, True)
-    assert status == 200 and body["enabled"] is True
 
 
 def test_verified_web_auth_records_usage_only_while_on(monkeypatch):

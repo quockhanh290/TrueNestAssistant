@@ -6,7 +6,6 @@ touches /api/admin/settings, db.settings or the settings_audit log is RED becaus
 from admincfg_harness import app, world, ADMIN, OTHER, audit_rows, settings_mod
 
 URL = "/api/admin/settings"
-OLD = "/api/admin/pilot-mode"
 
 
 def _pilot_item(app):
@@ -16,29 +15,9 @@ def _pilot_item(app):
     return items["PILOT_MODE"]
 
 
-def test_the_old_route_still_works_for_the_admin_and_refuses_others(app):
-    status, data, _ = app.call("PUT", OLD, uid=ADMIN, body={"enabled": True})
-    assert status == 200, data
-    status, _, _ = app.call("PUT", OLD, uid=OTHER, body={"enabled": False})
-    assert status == 403
-    import db
-    assert db.gate.pilot_mode_status(app.world.path)["enabled"] is True
-
-
-def test_a_switch_through_the_old_route_shows_on_the_dashboard_and_in_the_log_once(app):
-    assert app.call("PUT", OLD, uid=ADMIN, body={"enabled": True})[0] == 200
-    item = _pilot_item(app)
-    assert item["value"] is True and item["group"] == "money" and item["type"] == "bool"
-    s = settings_mod()
-    assert s.get("PILOT_MODE", path=app.world.path) is True
-    rows = [r for r in audit_rows(app.world.path) if r[0] == "PILOT_MODE"]
-    assert len(rows) == 1, rows
-    assert rows[0][2] == "true" and rows[0][3] == ADMIN
-
-
 def test_the_dashboard_switch_drives_the_old_pilot_table(app):
     import db
-    assert app.call("PUT", OLD, uid=ADMIN, body={"enabled": True})[0] == 200
+    assert app.call("PUT", URL, uid=ADMIN, body={"key": "PILOT_MODE", "value": True})[0] == 200
     status, data, _ = app.call("PUT", URL, uid=ADMIN, body={"key": "PILOT_MODE", "value": False})
     assert status == 200, data
     assert db.gate.pilot_mode_status(app.world.path)["enabled"] is False

@@ -20,6 +20,7 @@ from media.listing_photos import photo_count
 from intake.normalize import normalize_phone
 
 from tgkit.keyboard_policy import cap_rows
+from tgkit import admin_notify
 from core.utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
@@ -944,9 +945,8 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                         log.warning("booking push failed: %s", e2)
             elif n["ntype"] == "sendlink_missing_address":
                 payload = n.get("payload") or {}
-                if config.ADMIN_TELEGRAM_ID:
-                    await ctx.bot.send_message(config.ADMIN_TELEGRAM_ID,
-                                               "Chưa cấu hình địa chỉ công khai cho liên kết chia sẻ.")
+                if admin_notify.admin_id():
+                    await admin_notify.send("Chưa cấu hình địa chỉ công khai cho liên kết chia sẻ.", bot=ctx.bot)
             elif n["ntype"] == "listing_report":
                 payload = n.get("payload") or {}
                 broker_id = payload.get("broker_id")
@@ -1050,17 +1050,16 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                 tier = payload.get("tier", "premium")
                 rid = payload.get("request_id", "?")
                 bname = html.escape(str(payload.get("broker_name") or broker_id))
-                if config.ADMIN_TELEGRAM_ID:
+                if admin_notify.admin_id():
                     try:
-                        await ctx.bot.send_message(
-                            config.ADMIN_TELEGRAM_ID,
+                        await admin_notify.send(
                             f"💰 <b>Yêu cầu premium mới (web app)</b>\n\n"
                             f"👤 {bname}\n"
                             f"🆔 <code>{broker_id}</code>\n"
                             f"📦 Gói: <b>Premium 💎</b>\n"
                             f"🔑 Request: <code>{rid}</code>\n\n"
                             f"Duyệt: <code>/approve {broker_id} {tier}</code>",
-                            parse_mode="HTML")
+                            parse_mode="HTML", bot=ctx.bot, via="broker")
                     except Exception as e2:
                         log.warning("premium request DM failed: %s", e2)
             elif n["ntype"] == "referral_check":
@@ -1099,12 +1098,10 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                 audit_id = (n.get("payload") or {}).get("audit_id")
                 rows = db.audit_for_admin(0)
                 row = next((item for item in rows if item["id"] == audit_id), None)
-                if row and config.ADMIN_TELEGRAM_ID:
+                if row and admin_notify.admin_id():
                     from listings import write_core
                     message = write_core.deal_admin_message(row)
-                    await ctx.bot.send_message(config.ADMIN_TELEGRAM_ID,
-                                               message["text"],
-                                               parse_mode=message["parse_mode"])
+                    await admin_notify.send(message["text"], parse_mode=message["parse_mode"], bot=ctx.bot)
                 elif not row:
                     log.warning("outbox %s dropped: missing audit %s", n.get("id"), audit_id)
             else:

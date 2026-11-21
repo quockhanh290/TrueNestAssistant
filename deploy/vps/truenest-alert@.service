@@ -1,0 +1,14 @@
+[Unit]
+Description=TrueNest alert for failed unit %i
+
+[Service]
+Type=oneshot
+User=truenest
+Group=truenest
+WorkingDirectory=/opt/truenest/app/current/prod
+EnvironmentFile=-/etc/truenest/ops.env
+EnvironmentFile=-/etc/truenest/prod.env
+ExecStart=/opt/truenest/venv/bin/python -m tgkit.admin_notify unit-failed %i
+ReadWritePaths=/var/lib/truenest/ops
+ProtectSystem=strict
+ProtectHome=yes

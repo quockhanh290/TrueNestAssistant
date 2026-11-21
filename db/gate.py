@@ -250,7 +250,7 @@ def fee_is_shown_for_deal(deal, path=None):
 
 def set_pilot_mode(actor_id, enabled, path=None, source="bot"):
     """The single admin-controlled switch used by bot and web."""
-    if not config.ADMIN_TELEGRAM_ID or actor_id != config.ADMIN_TELEGRAM_ID:
+    if not config.is_admin(actor_id):
         return {"kind": "not_admin", "text_vi": "Lệnh này chỉ dành cho admin ạ 😊"}
     enabled = bool(enabled)
     now = _now()
@@ -289,7 +289,7 @@ def set_pilot_mode(actor_id, enabled, path=None, source="bot"):
 
 def is_admin(actor_id):
     """Return whether an actor may use admin-only controls."""
-    return bool(config.ADMIN_TELEGRAM_ID and actor_id == config.ADMIN_TELEGRAM_ID)
+    return config.is_admin(actor_id)
 
 
 def begin_pilot_off_confirmation(actor_id, path=None, ttl=300):

@@ -193,22 +193,16 @@ def P4(sim):
         pilot_by_bot(sim, free, "on")
         denied = [i.get("text") or "" for i in sim.bot.outbox[mark:]]
         check(gate.pilot_mode_status()["enabled"] is False and "chỉ dành cho admin" in " ".join(denied), "P4 người thường gõ /pilotmode on bị từ chối, đợt thử vẫn tắt", f"{denied}")
-        status, forbidden = api(sim, "PUT", "/api/admin/pilot-mode", {"enabled": True}, uid=free)
-        check(status == 403 and gate.pilot_mode_status()["enabled"] is False, "P4 người thường gọi web bật đợt thử bị 403", f"HTTP {status}: {forbidden}")
         pilot_by_bot(sim, admin, "on")
         by_bot = snapshot()
         round_bot = gate.pilot_mode_status()["round_no"]
-        status, bad = api(sim, "PUT", "/api/admin/pilot-mode", {"enabled": "yes"}, uid=admin)
-        check(status == 400 and bad.get("error") == "bad_enabled", "P4 web từ chối giá trị không phải true/false", f"HTTP {status}: {bad}")
-        status, turned_off = api(sim, "PUT", "/api/admin/pilot-mode", {"enabled": False}, uid=admin)
+        pilot_by_bot(sim, admin, "off")
         again_off = snapshot()
-        check(status == 200 and again_off == off, "P4 web tắt đợt thử: mọi thứ về như trước", f"HTTP {status}: {turned_off} {again_off}")
-        status, turned_on = api(sim, "PUT", "/api/admin/pilot-mode", {"enabled": True}, uid=admin)
-        by_web = snapshot()
-        check(status == 200 and turned_on["changed"] is True, "P4 web bật đợt thử báo changed=true", f"HTTP {status}: {turned_on}")
-        check(by_bot == by_web, "P4 hai cách bật cho cùng kết quả", f"bot {by_bot} web {by_web}")
-        check(by_web == {"enabled": True, "free_tier": "premium", "probe": 200, "status_tier": "premium", "fee_free": False, "fee_pro": False, "pro_tier": "premium", "real_tier": "free"},
-              "P4 đợt thử: Free dùng như Premium, tầng thật vẫn Free, phí sàn ẩn cho cả hai", repr(by_web))
+        check(again_off == off, "P4 bot tắt đợt thử: mọi thứ về như trước", repr(again_off))
+        pilot_by_bot(sim, admin, "on")
+        by_bot = snapshot()
+        check(by_bot == {"enabled": True, "free_tier": "premium", "probe": 200, "status_tier": "premium", "fee_free": False, "fee_pro": False, "pro_tier": "premium", "real_tier": "free"},
+              "P4 đợt thử: Free dùng như Premium, tầng thật vẫn Free, phí sàn ẩn cho cả hai", repr(by_bot))
         status, profile = api(sim, "GET", "/api/profile", uid=free)
         check(profile["pilot_mode_enabled"] is True and profile["tier"] == "premium", "P4 hồ sơ của MG Free báo đợt thử bật, gói hiển thị Premium", f"{profile.get('pilot_mode_enabled')} {profile.get('tier')}")
         now_round = gate.pilot_mode_status()["round_no"]
@@ -216,7 +210,7 @@ def P4(sim):
         deal_text = feat_payment.payment_instructions_text({"id": "deal-sim-p4", "broker_id": free, "commission_vnd": 5_000_000})
         check("phí sàn đang được ẩn" in deal_text and "Số tiền" not in deal_text, "P4 tin hướng dẫn deal trong đợt thử không in số phí", deal_text[:120])
     finish(gaps)
-    return result("P4", ["bật đợt thử bằng bot", "bật bằng web admin"], sim, start)
+    return result("P4", ["bật đợt thử bằng bot"], sim, start)
 
 
 def P5(sim):
@@ -246,11 +240,10 @@ def P5(sim):
         check(len(to_pro) == 1 and "gói Premium" in to_pro[0]["text"], "P5 MG Premium (đã dùng app) nhận đúng 1 tin, nêu gói Premium", f"{[m['text'][:80] for m in to_pro]}")
         status, after = pro_probe(sim, free, cid)
         check(status == 200 and gate.effective_tier(free) == "free" and gate.effective_tier(pro) == "premium", "P5 sau khi tắt: Free vẫn gửi không giới hạn, Premium giữ nguyên", f"HTTP {status}")
-        status, again = api(sim, "PUT", "/api/admin/pilot-mode", {"enabled": False}, uid=admin)
         mark2 = len(sim.bot.outbox)
         poll(sim)
         extra = auto(sim, free, mark2) + auto(sim, pro, mark2)
-        check(status == 200 and again["changed"] is False and extra == [], "P5 tắt lần hai: changed=false, không thêm tin nào", f"HTTP {status}: {again} {len(extra)} tin")
+        check(extra == [], "P5 không thêm tin kết thúc nào", f"{len(extra)} tin")
         quiet = auto(sim, idle, mark)
         check(quiet == [] and len(to_free) == 1 and len(to_pro) == 1, "P5 tin hết đợt thử chỉ gửi môi giới đã dùng, không gửi người chưa dùng (quyết định 25/10)", f"MG chưa dùng nhận {len(quiet)} tin: {[m['text'][:60] for m in quiet]}")
     finish(gaps)

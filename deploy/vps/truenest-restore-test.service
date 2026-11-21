@@ -2,6 +2,7 @@
 # manifest luc sao luu. KHONG ghi de DB dang chay (restore_r2.sh tu choi). Ghi logs/restore_r2.last_ok khi dat.
 [Unit]
 Description=TrueNest monthly restore test from R2 (prod)
+OnFailure=truenest-alert@%n.service
 ConditionFileNotEmpty=/opt/truenest/bin/restore_r2.sh
 ConditionPathExists=/etc/truenest/prod.env
 ConditionPathExists=/etc/truenest/r2.env
@@ -13,8 +14,10 @@ User=truenest
 Group=truenest
 Slice=truenest.slice
 EnvironmentFile=/etc/truenest/prod.env
+EnvironmentFile=-/etc/truenest/ops.env
 Environment=TRUENEST_ENV=prod
 ExecStart=/bin/bash /opt/truenest/bin/restore_r2.sh prod --latest
+ExecStartPost=-/opt/truenest/venv/bin/python -m tgkit.admin_notify unit-ok %n
 TimeoutStartSec=1800
 MemoryMax=300M
 Nice=10
@@ -24,4 +27,4 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
-ReadWritePaths=/var/lib/truenest/prod
+ReadWritePaths=/var/lib/truenest/prod /var/lib/truenest/ops

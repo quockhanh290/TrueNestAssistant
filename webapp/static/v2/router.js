@@ -160,9 +160,11 @@
     PF.onSafeAreaChange(function () { measureActionbar(); });
   }
 
+  var opsMode = false;
+
   function chrome() {
     var e = top(); if (!e) return;
-    var hub = isHubPath(e.path) && stack.length === 1;
+    var hub = (opsMode && e.path === '/admin' && stack.length === 1) || (isHubPath(e.path) && stack.length === 1);
     PF.setBack(hub || (e.page && e.page.noBack) ? null : function () { if (e.page && e.page.onBack && e.page.onBack()) return; App.back(); });
     var spec = (e.page && e.page.buttons && e.page.buttons()) || {};
     PF.setButtons(spec);
@@ -209,7 +211,7 @@
       PF.historyBack(); return;
     }
     if (isHubPath(top().path)) return;
-    var target = isRenterPath(top().path) ? '/me' : '/';
+    var target = opsMode ? '/admin' : (isRenterPath(top().path) ? '/me' : '/');
     leave();
     var old = stack.pop(); drop(old);
     PF.replace(target, { i: 0 });
@@ -317,6 +319,7 @@
     /** Đi tới trang con (thêm vào ngăn xếp). */
     go: function (path, query) {
       var parsed = splitPathQuery(path); path = parsed.path; query = query || parsed.query;
+      if (opsMode && path.indexOf('/admin') !== 0) return;
       if (top() && top().path === path) return;
       leave();
       PF.push(path, { i: stack.length });
@@ -333,6 +336,7 @@
     },
     /** Thay trang đang đứng bằng trang khác (không thêm vào ngăn xếp): dùng sau khi lưu xong form để Back không quay về form cũ. */
     replace: function (path) {
+      if (opsMode && splitPathQuery(path).path.indexOf('/admin') !== 0) return;
       var cur = top(); if (!cur) return App.go(path);
       /* Tách ?query như go(): "/listings/x/edit?field=a" phải khớp route /listings/:id/edit (lỗi "Mở form xác nhận" 17/11) */
       var parsed = splitPathQuery(path), query = Object.keys(parsed.query).length ? parsed.query : undefined; path = parsed.path;
@@ -356,6 +360,11 @@
       var renterPath = isRenterPath(path);
       if (!renterPath && root.TrueNestAPI && root.TrueNestAPI.profile) {
         root.TrueNestAPI.profile().then(function (profile) {
+          if (profile && profile.ops_session === true) {
+            opsMode = true;
+            PF.setSettings(null);
+            chrome();
+          }
           if (profile && profile.address) {
             root.TrueNestUI.setAddress(profile.address);
             if (PF.prefSet) PF.prefSet('address', profile.address);
@@ -371,7 +380,7 @@
       PF.replace(path, { i: 0 });
       stack.push(mount(path, query));
       show();
-      PF.setSettings(function () { PF.haptic.tap(); App.go('/settings'); });
+      PF.setSettings(opsMode ? null : function () { PF.haptic.tap(); App.go('/settings'); });
       PF.onPop(function (st) {
         var cur = top();
         if (!PF.inTelegram() && cur && cur.page && cur.page.confirmLeave) {

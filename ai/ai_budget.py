@@ -15,6 +15,7 @@ import time
 import urllib.request
 
 from core import config
+from tgkit import admin_notify
 
 log = logging.getLogger(__name__)
 
@@ -249,7 +250,12 @@ def _notices(items):
     from ai.ai_budget_text import text
     for role, chat_id, key, lang, slots in items:
         try:
-            _send(role, chat_id, text(key, lang, **slots))
+            message = text(key, lang, **slots)
+            if (config.is_admin(chat_id) and key in ("admin_warn", "admin_cap")
+                    and os.environ.get("OPS_BOT_TOKEN", "").strip()):
+                _spawn(admin_notify.send_sync, message)
+            else:
+                _send(role, chat_id, message)
         except Exception as exc:
             log.warning("ai_budget notice text failed: %s", type(exc).__name__)
 
