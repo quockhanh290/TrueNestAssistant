@@ -117,7 +117,13 @@
   }
   function codeLabel(meta, field, code) {
     var l = meta && meta.labels && meta.labels[field];
-    return (l && l[code]) || (nonEmpty(code) ? String(code) : '-');
+    if (l && l[code]) { return l[code]; }
+    if (!nonEmpty(code)) { return '-'; }
+    /* Code not in the table: readable words, never the raw code (free text is left as written). */
+    var c = String(code);
+    if (!/^[a-z][a-z0-9_]*$/.test(c)) { return c; }
+    c = c.replace(/_+/g, ' ');
+    return c.replace(/^./, function (u) { return u.toUpperCase(); });
   }
   function bedsText(lang, n) { return n === 0 ? I.t(lang, 'studio') : (nonEmpty(n) ? n + ' ' + I.t(lang, 'br') : ''); }
   function shortTitle(e, lang, meta) {

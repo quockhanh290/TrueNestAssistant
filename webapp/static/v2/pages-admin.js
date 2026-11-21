@@ -321,26 +321,49 @@
 
   /* ---------- hiển thị giá trị trường ---------- */
   var TYPE_VI = { apartment: 'Căn hộ', studio: 'Studio', house: 'Nhà', villa: 'Biệt thự', room: 'Phòng' };
-  var WORD_VI = { full: 'Đầy đủ', basic: 'Cơ bản', none: 'Không có', empty: 'Trống', yes: 'Có', no: 'Không', allowed: 'Cho nuôi', not_allowed: 'Không cho nuôi',
-    pool: 'Hồ bơi', gym: 'Gym', parking: 'Chỗ đậu xe', balcony: 'Ban công', security: 'Bảo vệ', elevator: 'Thang máy', wifi: 'Wifi', kitchen: 'Bếp', ac: 'Điều hoà',
-    washing_machine: 'Máy giặt', laundry: 'Giặt ủi', cleaning: 'Dọn phòng', ev_charging: 'Chỗ sạc xe điện', seaview: 'View biển', cityview: 'View thành phố' };
+  /* Giá trị enum -> chữ tiếng Việt, theo từng trường (cùng mã có nghĩa khác nhau giữa trường: 'allowed' thú cưng vs xe điện).
+     Phải đủ mọi mã trong data/listing_codes.json + mã lệch (alias) parser từng ghi; test_kho_rawwords.py giữ cho đủ.
+     Luật mã lạ không có trong bảng: hiện dạng dễ đọc (bỏ gạch dưới, viết hoa chữ đầu), không bao giờ hiện mã thô. */
+  var FIELD_WORDS = {
+    balcony_direction: { north: 'Bắc', south: 'Nam', east: 'Đông', west: 'Tây', northeast: 'Đông Bắc', southeast: 'Đông Nam', southwest: 'Tây Nam', northwest: 'Tây Bắc' },
+    view: { sea: 'Biển', river: 'Sông', city: 'Thành phố', mountain: 'Núi', bridge: 'Cầu', park_garden: 'Công viên/cây xanh', pool: 'Hồ bơi', lake: 'Hồ', street: 'Đường phố', panorama: 'Toàn cảnh' },
+    furnishing: { full: 'Đầy đủ', basic: 'Cơ bản', empty: 'Trống', none: 'Trống' },
+    pet_policy: { allowed: 'Cho nuôi', not_allowed: 'Không cho nuôi', small_only: 'Chỉ thú nhỏ', ask: 'Hỏi chủ nhà', no: 'Không cho nuôi', none: 'Không cho nuôi', no_pets: 'Không cho nuôi', yes: 'Cho nuôi' },
+    foreigner_ok: { yes: 'Có', no: 'Không' },
+    ev_policy: { allowed: 'Cho xe điện', not_allowed: 'Không nhận xe điện', no_charging: 'Cho xe điện, không sạc' },
+    lease_type: { long_term: 'Dài hạn', short_term: 'Ngắn hạn', flexible: 'Linh hoạt' },
+    property_subtype: { lux_apt: 'Chung cư cao cấp', serviced: 'Căn hộ dịch vụ', mini_apt: 'Căn hộ mini', penthouse: 'Penthouse', duplex: 'Duplex', street_house: 'Nhà mặt tiền', shophouse: 'Shophouse', homestay: 'Homestay' },
+    alley_info: { frontage: 'Mặt tiền', car_alley: 'Hẻm ô tô', moto_alley: 'Hẻm xe máy' },
+    amenities: { pool: 'Hồ bơi', gym: 'Gym', parking: 'Chỗ đậu xe', balcony: 'Ban công', security: 'An ninh 24/7', wifi: 'Wifi', kitchen: 'Bếp', ac: 'Điều hoà',
+      cleaning: 'Dọn phòng', elevator: 'Thang máy', washing_machine: 'Máy giặt', laundry_service: 'Dịch vụ giặt', dryer: 'Máy sấy', rooftop_terrace: 'Sân thượng',
+      garden: 'Sân vườn', bathtub: 'Bồn tắm', spa_sauna: 'Xông hơi/spa', bbq: 'Khu BBQ',
+      washer: 'Máy giặt', laundry: 'Dịch vụ giặt', ev_charging: 'Chỗ sạc xe điện', seaview: 'View biển', cityview: 'View thành phố' }
+  };
+  var WORD_VI = { full: 'Đầy đủ', basic: 'Cơ bản', none: 'Không có', empty: 'Trống', yes: 'Có', no: 'Không' };
   /* Tên nhóm theo máy chủ; 'location' là khoá dữ liệu (chuỗi), không phải đối tượng trình duyệt. */
   var GROUP_VI = { price: 'Giá & phí', unit: 'Căn', 'location': 'Vị trí', terms: 'Điều kiện', content: 'Nội dung', contact: 'Liên hệ' };
   var GROUP_ORDER = ['price', 'unit', 'location', 'terms', 'content', 'contact'];
-  function word(v) { var s = String(v); return WORD_VI[s] || WORD_VI[s.toLowerCase()] || s.replace(/_/g, ' '); }
+  function word(v, key) {
+    var s = String(v), k = s.toLowerCase(), t = FIELD_WORDS[key] || {};
+    if (t[k]) { return t[k]; }
+    if (WORD_VI[k]) { return WORD_VI[k]; }
+    if (!/^[a-z][a-z0-9_]*$/.test(s)) { return s; }  /* chữ tự do (mô tả, điểm nổi bật) giữ nguyên */
+    var h = s.replace(/_+/g, ' ');
+    return h.replace(/^./, function (c) { return c.toUpperCase(); });
+  }
   function isoDm(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v)); return m ? m[3] + '/' + m[2] : null; }
   function fval(key, v) {
     if (v == null || v === '' || (Array.isArray(v) && !v.length)) return '';
-    if (Array.isArray(v)) return v.map(word).join(', ');
+    if (Array.isArray(v)) return v.map(function (x) { return word(x, key); }).join(', ');
     if (v === true) return 'Có';
     if (v === false) return 'Không';
     if (key === 'area_m2') return nf.format(v) + ' m²';
     if (key === 'deposit_months' || key === 'min_lease_months') return v + ' tháng';
     if (key === 'photo_count') return v + ' ảnh';
-    if (key === 'property_type') return TYPE_VI[v] || word(v);
+    if (key === 'property_type') return TYPE_VI[v] || word(v, key);
     if (key === 'available_from') return isoDm(v) || String(v);
     if (typeof v === 'number') return nf.format(v);
-    return word(v);
+    return word(v, key);
   }
   var FIELD_VI = { district: 'Quận', ward: 'Phường', property_type: 'Loại nhà', bedrooms: 'Phòng ngủ', bathrooms: 'WC', area_m2: 'Diện tích', floor_number: 'Tầng', furnishing: 'Nội thất',
     available_from: 'Ngày trống', min_lease_months: 'Thuê tối thiểu', deposit_months: 'Cọc', pet_policy: 'Thú cưng', management_fee: 'Phí quản lý', electricity_price: 'Điện',
