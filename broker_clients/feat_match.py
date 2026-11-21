@@ -868,6 +868,16 @@ async def outbox_housekeeping(ctx, _release_expired=True):
                 log.warning("requirement sync notice failed: %s", e)
 
 
+async def _send_admin_action_notice(ctx, payload):
+    """OPSBOT2b: message to a broker queued by the ops CLI (bill/Premium decisions)."""
+    broker_id, text = payload.get("broker_id"), payload.get("text")
+    if not broker_id or not text:
+        return
+    await ctx.bot.send_message(
+        chat_id=broker_id, text=text, parse_mode=payload.get("parse_mode"),
+        reply_markup=menu_button_keyboard())
+
+
 async def send_outbox_notifications(ctx):
     """Fast part: send unsent outbox_notifications rows (web -> bot).
 
@@ -1076,10 +1086,12 @@ async def send_outbox_notifications(ctx):
                             f"🆔 <code>{broker_id}</code>\n"
                             f"📦 Gói: <b>Premium 💎</b>\n"
                             f"🔑 Request: <code>{rid}</code>\n\n"
-                            f"Duyệt: <code>/approve {broker_id} {tier}</code>",
-                            parse_mode="HTML", bot=ctx.bot, via="broker")
+                            f"Duyệt trong bot điều hành: <code>/approve {broker_id} {tier}</code>",
+                            parse_mode="HTML", bot=ctx.bot)
                     except Exception as e2:
                         log.warning("premium request DM failed: %s", e2)
+            elif n["ntype"] == "admin_action_notice":
+                await _send_admin_action_notice(ctx, n.get("payload") or {})
             elif n["ntype"] == "referral_check":
                 broker_id = (n.get("payload") or {}).get("broker_id")
                 if broker_id:

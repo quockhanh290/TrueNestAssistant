@@ -364,16 +364,28 @@ def decide_premium_request(request_id, approve, tier=None, days=30,
         req = dict(row)
         if req["status"] != "pending":
             conn.close()
+            req["decided_now"] = False
             return req
         status = "approved" if approve else "rejected"
         now = _now()
-        conn.execute(
+        # One atomic statement decides who wins: the status check lives in the
+        # WHERE clause, so two concurrent decisions cannot both pass (OPSBOT2b).
+        cur = conn.execute(
             "UPDATE premium_requests SET status = ?, decided_at = ?,"
-            " updated_at = ? WHERE id = ?",
+            " updated_at = ? WHERE id = ? AND status = 'pending'",
             (status, now, now, request_id),
         )
+        won = cur.rowcount == 1
         conn.commit()
+        if not won:
+            row = conn.execute("SELECT * FROM premium_requests WHERE id = ?",
+                               (request_id,)).fetchone()
+            conn.close()
+            lost = dict(row) if row else req
+            lost["decided_now"] = False
+            return lost
         conn.close()
+        req["decided_now"] = True
         if approve:
             granted = tier or req["tier_requested"]
             req["granted_tier"] = granted

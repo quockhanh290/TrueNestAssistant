@@ -129,3 +129,10 @@ Cài: `install.sh` (chép unit + `daemon-reload`) rồi restart 3 dịch vụ m�
 - `/opt/truenest/bin/opsreport <env> metrics|reports|report-action` là lệnh bot ops gọi cho `/metrics [env]`, `/baocao [env]` và nút `rpt:`; `install.sh` chép cùng `opsctl`. `OPS_DEFAULT_ENV` (ops.env) là env mặc định khi không gõ env.
 - `truenest-alert-check@` có thêm `--registry`: gọi `/api/health` của web (chỉ địa chỉ 127.0.0.1/localhost), hai lần lỗi liền (~4 phút) báo sự cố, hồi phục báo một tin.
 - Bot môi giới vẫn giữ `/metrics`, `/baocao` (Khanh quyết 21/11; bỏ sau 1 tuần prod).
+
+## Hoá đơn, Premium, /deallog trên bot ops (OPSBOT2b)
+- Cùng wrapper `opsreport <env> ...`, thêm lệnh: `premium-list`, `premium-approve ID [TIER]`, `premium-reject ID`, `bill-confirm DEAL`, `bill-reject DEAL`, `deallog`. Bot ops: `/approve [env] <id> premium`, `/reject [env] <id>`, `/deallog [env]`, nút `bill:<env>:confirm|reject:<deal>` dưới ảnh bill. Chỉ ADMIN_TELEGRAM_ID.
+- Chống bấm hai lần nằm ở DB (một câu `UPDATE ... WHERE <trạng thái chờ>` + `rowcount`): hai lần bấm, kể cả hai tiến trình cùng lúc, chỉ một lần thắng và chỉ một tin tới môi giới. Tin cho môi giới xếp vào outbox kiểu `admin_action_notice`, bot môi giới gửi trong ≤ 2 giây.
+- Ảnh bill: khi có `OPS_BOT_TOKEN` và `TRUENEST_ENV`, bot môi giới tải ảnh rồi gửi sang bot ops (nút `bill:`); gửi lỗi thì lùi về bot môi giới (nút `pay:`).
+- Bot môi giới vẫn giữ `/approve`, nút `pay:confirm` / `pay:reject`, `/deallog` cùng hàm dùng chung (`account/admin_billing.py`), bỏ sau 1 tuần prod. Tin "MG xin Premium" nay đi bot ops.
+- Trước khi cắt prod: đếm deal `paid=0 AND bill_sent_at IS NULL` trên DB VPS (từ chối bill của deal này trả "Bill này đã xử lý rồi.").
