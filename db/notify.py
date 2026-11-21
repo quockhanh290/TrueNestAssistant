@@ -102,6 +102,19 @@ def pop_unsent_notifications(limit=20, path=None):
         return out
 
 
+def claim_notification(nid, path=None):
+    """Atomically claim an unsent notification. True only for the one caller
+    that flipped sent_at from NULL; a concurrent run gets False."""
+    with closing(connect(path)) as conn:
+        cur = conn.execute(
+            "UPDATE outbox_notifications SET sent_at = ?"
+            " WHERE id = ? AND sent_at IS NULL",
+            (_now(), nid),
+        )
+        conn.commit()
+        return cur.rowcount == 1
+
+
 def mark_notification_sent(nid, path=None):
     """Mark a notification as sent."""
     with closing(connect(path)) as conn:

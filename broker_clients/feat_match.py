@@ -796,11 +796,18 @@ async def release_expired_slots_tick(ctx):
 
 
 async def process_outbox_notifications(ctx, _release_expired=True):
-    """Bot poller: send queued webapp notifications (e.g. slot reopened).
+    """Full outbox tick: housekeeping, then send queued rows.
 
-    Call periodically from the bot's job queue. Sends each unsent
-    notification to the broker group channel, then marks it sent.
-    """
+    The bot runs the two halves as separate jobs (OUTBOXFAST): housekeeping
+    every 30 s, send_outbox_notifications every 2 s. This wrapper keeps the
+    one-call behaviour for tests and scripts."""
+    await outbox_housekeeping(ctx, _release_expired=_release_expired)
+    await send_outbox_notifications(ctx)
+
+
+async def outbox_housekeeping(ctx, _release_expired=True):
+    """Heavy part of the old outbox poller: expiry, slot release, close and
+    requirement-change notices. Does not touch outbox_notifications rows."""
     from db import renter_owner
     renter_owner.sync_closed()
     if _release_expired:
@@ -859,11 +866,22 @@ async def process_outbox_notifications(ctx, _release_expired=True):
                                                text="Tham khảo — " + (notice.get("summary") or "Yêu cầu"))
             except Exception as e:
                 log.warning("requirement sync notice failed: %s", e)
+
+
+async def send_outbox_notifications(ctx):
+    """Fast part: send unsent outbox_notifications rows (web -> bot).
+
+    Each row is claimed atomically (UPDATE ... WHERE sent_at IS NULL) before
+    it is sent, so two overlapping runs never send the same row twice."""
+    from db import renter_owner
+    from db import notify as db_notify
     # Every row popped here is marked done in `finally`, whatever happens:
     # delivered, nothing to deliver (dropped), or failed. The queue is read
     # oldest-first 20 at a time, so a row left unmarked would be re-read
     # forever and 20 of them would starve every newer notification.
     for n in db.pop_unsent_notifications():
+        if not db_notify.claim_notification(n["id"]):
+            continue  # another run already took this row
         try:
             if n["ntype"] == "slot_reopened":
                 payload = n.get("payload") or {}
@@ -1121,7 +1139,7 @@ async def process_outbox_notifications(ctx, _release_expired=True):
     # particular, a page of now-dropped unknown rows must not delay a valid
     # twenty-first notification until the next poll.
     if db.pop_unsent_notifications(limit=1):
-        await process_outbox_notifications(ctx, _release_expired=False)
+        await send_outbox_notifications(ctx)
 
 
 def _group_xbroker_url():
