@@ -103,7 +103,7 @@
       var header = entry.el.querySelector('[data-page-header]');
       entry.el.insertBefore(crumb, header ? header.nextSibling : entry.el.firstChild);
     }
-    var items = [];
+    var items = spec.tertiary ? [['tertiary', spec.tertiary]] : [];  /* KHOREVIEW2: ngoại lệ 3 nút đáy ở màn chấm cặp kho */
     if (spec.secondary) items.push(['secondary', spec.secondary]);
     if (spec.main) items.push(['main', spec.main]);
     if (spec.mainFirst) items.reverse();
@@ -437,7 +437,7 @@
   /** start_param -> đường dẫn. Chỉ chọn màn; quyền sở hữu căn/khách vẫn do máy chủ kiểm. */
   function fromStartParam(p) {
     if (!p) return '';
-    var map = { cx: '/canxem', h: '/', me: '/me', mp: '/me/privacy', mpf: '/me/profile', dboard: '/dashboard', settings: '/settings', admin: '/admin', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile', t: '/tools/templates',
+    var map = { cx: '/canxem', h: '/', me: '/me', mp: '/me/privacy', mpf: '/me/profile', dboard: '/dashboard', settings: '/settings', admin: '/admin', kr: '/admin/khoreview', ka: '/admin/khoage', km: '/admin/khometrics', l: '/listings', c: '/clients', v: '/viewings', d: '/deals', s: '/shares', x: '/xbroker', p: '/profile', t: '/tools/templates',
       new_l: '/listings/new', new_c: '/clients/new', new_v: '/viewings/new' };
     if (map.hasOwnProperty(p)) return map[p] === '/' ? '' : map[p];
     var renter = /^r_([0-9a-f]{12})$/.exec(p);

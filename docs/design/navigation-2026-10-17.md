@@ -43,6 +43,14 @@ Trang chính `/v2/` là một màn không cuộn: lời chào (avatar chữ cái
 | Nhật ký thay đổi | `/v2/admin/log` | không | 20 thay đổi gần nhất: khoá, cũ → mới, giờ |
 | Đánh giá môi giới (admin) | `/v2/admin/reviews` | không | chỉ admin: danh sách môi giới kèm sao trung bình và số đánh giá, lọc theo số ngày; vào từ mục "Đánh giá" của trang Quản trị |
 | Đánh giá một môi giới (admin) | `/v2/admin/reviews/:broker` | không | chỉ admin: chi tiết đánh giá của một môi giới (90 ngày); chạm dòng ở danh sách để vào |
+| Chấm cặp kho: danh sách nhóm (KHOREVIEW2 21/11) | `/v2/admin/khoreview` | `kr` | chỉ admin; vào từ dòng "Chấm cặp kho" của khối "Việc cần làm" trên `/v2/admin`; chạm ảnh trái mở ảnh cả nhóm, chạm phần còn lại mở màn cặp; không nút đáy |
+| Chấm một cặp (admin) | `/v2/admin/khoreview/:a/:b` | không | so sánh hai tin + bảng từng trường; 3 nút đáy Bỏ qua / Khác căn / Cùng căn (ngoại lệ thứ hai, chủ dự án duyệt 21/11, mẫu `ui/mock-admin-dash-2026-11-21/`) |
+| Tóm tắt tin gộp (admin) | `/v2/admin/khoreview/:a/:b/merge` | không | bước tiếp của Cùng căn; nút đáy Sửa lựa chọn / Xem trước tin; chưa ghi gì |
+| Xem trước + Đăng (admin) | `/v2/admin/khoreview/:a/:b/preview` | không | nút đáy Sửa lựa chọn / Đăng lên kho (hỏi xác nhận); sau khi đăng thay bằng màn Đã đăng, nút Cặp tiếp theo |
+| Đã chấm gần đây (admin) | `/v2/admin/khoreview/labeled` | không | lọc Tất cả / Cùng căn / Khác căn; chạm dòng mở lại cặp hoặc Gỡ gộp (có hỏi lại); vào từ "đã chấm n" ở danh sách hoặc từ Tình hình kho |
+| Tình hình kho (admin) | `/v2/admin/khostock` | không | số tin, căn thật, nhóm đã gộp, tỷ lệ gộp, hàng chờ chấm, 14 ngày tin mới, trạng thái bot ops |
+| Tin cũ đang hỏi lại (admin) | `/v2/admin/khoage` | `ka` | tuổi tin trên kho, báo trái nhau (Hiện lại có hỏi lại), danh sách căn đang hỏi lại |
+| Số liệu kho (admin) | `/v2/admin/khometrics` | `km` | phễu 7 bước, lượt khách theo ngày, căn xem nhiều, theo quận / mức giá / nguồn; chọn 7 hoặc 30 ngày |
 | Chào mừng | `/v2/welcome` | không | màn cho người dùng Telegram chưa đăng ký môi giới: nút mở bot để đăng ký; đã đăng ký thì tự chuyển về trang chính |
 | Bài đăng hiện gì | `/v2/settings/post` | `settings/post` | mức địa chỉ và bốn công tắc hiển thị; lưu ngay qua `/api/post-settings` |
 
@@ -55,6 +63,9 @@ Trang chính `/v2/` là một màn không cuộn: lời chào (avatar chữ cái
 | Thêm khách | Trang chính → Quản lý khách → Thêm khách | 2 |
 | Mở một khách | Trang chính → Quản lý khách → dòng khách | 2 |
 | Mở lịch xem hôm nay | chạm dòng Hôm nay | 1 |
+| Chấm một cặp kho (admin) | `/v2/admin` → Chấm cặp kho → dòng nhóm = màn cặp (từ tin bot ops: 0 chạm tới danh sách nhóm) | 2 (Tóm tắt là chạm 3 và Xem trước là chạm 4: bước tiếp của MỘT hành động bắt đầu ở màn cặp, P1 đếm tới màn bắt đầu hành động) |
+| Đã chấm gần đây (admin) | `/v2/admin` → Tình hình kho → Xem tất cả | 2 |
+| Tin cũ đang hỏi lại / Số liệu kho (admin) | `/v2/admin` → dòng tương ứng | 1 |
 | Sửa một cấu hình (admin) | Trang chính → Cài đặt → Quản trị → nhóm → dòng (khung sửa) | 4 (ngoại lệ chỉ admin, chủ dự án duyệt 07/11: đếm Cài đặt → Admin → nhóm → dòng; thao tác trong khung sửa không tính) |
 
 ### Cập nhật điều hướng 19/10/2026

@@ -241,6 +241,18 @@
     /** B8: GET /api/admin/reviews?days=N -> { brokers[] }; GET /api/admin/reviews/<broker>?days=N -> { reviews[] } (admin only). */
     adminReviews: function (days) { return request('GET', '/api/admin/reviews', days ? { days: days } : null); },
     adminReview: function (broker, days) { return request('GET', '/api/admin/reviews/' + seg(broker), days ? { days: days } : null); },
+    /** KHOREVIEW2 L1b/L2/L3 (chỉ admin): chấm cặp kho, tin cũ, số liệu. Máy chủ kiểm quyền; 403 nếu không phải admin. */
+    adminKhoReview: function () { return request('GET', '/api/admin/khoreview'); },
+    adminKhoPair: function (a, b, shown) { return request('GET', '/api/admin/khoreview/pair', { a: a, b: b, shown: shown || undefined }); },
+    adminKhoLabeled: function (label) { return request('GET', '/api/admin/khoreview/labeled', { label: label || 'all' }); },
+    adminKhoLabel: function (a, b, label) { return request('POST', '/api/admin/khoreview/label', null, { a: a, b: b, label: label }); },
+    adminKhoPreview: function (body) { return request('POST', '/api/admin/khoreview/preview', null, body); },
+    adminKhoPublish: function (body) { return request('POST', '/api/admin/khoreview/publish', null, body); },
+    adminKhoUnmerge: function (body) { return request('POST', '/api/admin/khoreview/unmerge', null, body); },
+    adminKhoStock: function () { return request('GET', '/api/admin/khostock'); },
+    adminKhoAge: function () { return request('GET', '/api/admin/khoage'); },
+    adminKhoHold: function (body) { return request('POST', '/api/admin/khoage/hold', null, body); },
+    adminKhoMetrics: function (days) { return request('GET', '/api/admin/khometrics', { days: days || 30 }); },
     /** PUT /api/admin/settings { key, value } -> { key, old, new, changed }. */
     putAdminSetting: function (key, value) { return request('PUT', '/api/admin/settings', null, { key: key, value: value }); },
     /** PUT /api/admin/settings { key, reset:true } -> về mặc định. */
