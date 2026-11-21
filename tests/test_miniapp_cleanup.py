@@ -18,13 +18,26 @@ ROOT = Path(__file__).resolve().parents[1]
 V2 = ROOT / "webapp" / "static" / "v2"
 
 
+def _uses_browser_location(source):
+    """True when a source touches the browser location object.
+
+    A quoted string 'location' is a data key (the server's field-group name),
+    not the browser object, so it is allowed. window['location'] is still caught.
+    """
+    source = source.replace("/api/location-suggest", "")
+    if re.search(r"\[\s*['\"]location['\"]\s*\]", source):
+        return True
+    source = re.sub(r"(['\"])location\1", "", source)
+    return bool(re.search(r"\blocation\b", source))
+
+
 def _assert_static_gate(sources):
     """Raise when a loaded Mini App source crosses a layer boundary."""
     for name, source in sources.items():
         if name != "tokens.css":
             assert not re.search(r"#[0-9a-fA-F]{3,8}\b", source), name
         if name != "platform.js":
-            assert "window.Telegram" not in source and not re.search(r"\blocation\b", source.replace("/api/location-suggest", "")), name
+            assert "window.Telegram" not in source and not _uses_browser_location(source), name
         if name != "api2.js":
             assert not re.search(r"\bfetch\s*\(", source), name
 

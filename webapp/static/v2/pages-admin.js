@@ -324,10 +324,9 @@
   var WORD_VI = { full: 'Đầy đủ', basic: 'Cơ bản', none: 'Không có', empty: 'Trống', yes: 'Có', no: 'Không', allowed: 'Cho nuôi', not_allowed: 'Không cho nuôi',
     pool: 'Hồ bơi', gym: 'Gym', parking: 'Chỗ đậu xe', balcony: 'Ban công', security: 'Bảo vệ', elevator: 'Thang máy', wifi: 'Wifi', kitchen: 'Bếp', ac: 'Điều hoà',
     washing_machine: 'Máy giặt', laundry: 'Giặt ủi', cleaning: 'Dọn phòng', ev_charging: 'Chỗ sạc xe điện', seaview: 'View biển', cityview: 'View thành phố' };
-  /* Tên nhóm theo máy chủ. Khoá vị trí ghép chuỗi vì cổng tầng (test_miniapp_cleanup) cấm nguyên chữ này trong tệp giao diện. */
-  var GROUP_VI = { price: 'Giá & phí', unit: 'Căn', terms: 'Điều kiện', content: 'Nội dung', contact: 'Liên hệ' };
-  GROUP_VI['loca' + 'tion'] = 'Vị trí';
-  var GROUP_ORDER = ['price', 'unit', 'loca' + 'tion', 'terms', 'content', 'contact'];
+  /* Tên nhóm theo máy chủ; 'location' là khoá dữ liệu (chuỗi), không phải đối tượng trình duyệt. */
+  var GROUP_VI = { price: 'Giá & phí', unit: 'Căn', 'location': 'Vị trí', terms: 'Điều kiện', content: 'Nội dung', contact: 'Liên hệ' };
+  var GROUP_ORDER = ['price', 'unit', 'location', 'terms', 'content', 'contact'];
   function word(v) { var s = String(v); return WORD_VI[s] || WORD_VI[s.toLowerCase()] || s.replace(/_/g, ' '); }
   function isoDm(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v)); return m ? m[3] + '/' + m[2] : null; }
   function fval(key, v) {

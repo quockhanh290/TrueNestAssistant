@@ -170,6 +170,8 @@ svg.i.s{width:16px;height:16px}
 .lsel select{appearance:none;-webkit-appearance:none;border:0;background:none;color:var(--c-text);font:var(--t-badge);padding:0;outline:0}
 .lsel .i{position:absolute;right:6px;pointer-events:none;color:var(--c-muted)}
 .top .lsel{margin-left:auto}.top h1{flex:0 1 auto}
+.mapimg{display:block;width:calc(100% - 2 * var(--gutter));margin:0 var(--gutter);border-radius:var(--r-photo);background:var(--c-surface-thumb)}
+.descp{margin:0 var(--gutter);font:var(--t-body);color:var(--c-text);white-space:pre-line;overflow-wrap:anywhere}
 .mapt{display:flex;gap:6px;margin:8px var(--gutter) 0;color:var(--c-text-3);font:var(--t-quiet)}
 .mapt .i{margin-top:1px;flex:none}
 .mseg{margin:4px 0 0 18px;color:var(--c-text-3);font:var(--t-meta)}

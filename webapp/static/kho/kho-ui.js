@@ -234,7 +234,7 @@
       (!document.documentElement.getAttribute('data-scheme') && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     var src = m && safeUrl(dark && m.url_dark ? m.url_dark : m.url);
     if (!src) { return ''; }
-    var img = '<img src="' + src + '" alt="' + esc(m.label || '') + '" loading="lazy" style="display:block;width:calc(100% - 2 * var(--gutter));margin:0 var(--gutter);border-radius:var(--r-photo);background:var(--c-surface-thumb)">';
+    var img = '<img src="' + src + '" alt="' + esc(m.label || '') + '" loading="lazy" class="mapimg">';
     var link = m.maps_url && safeUrl(m.maps_url);
     return link ? '<a href="' + link + '" target="_blank" rel="noopener">' + img + '</a>' : img;
   }
@@ -261,7 +261,7 @@
       '<div class="brk"><span class="av a0">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(c.broker) + '</b><span>' + esc(c.copies > 1 ? t('fromPosts', { n: c.copies }) : t('onePost')) + '</span></div></div>' +
       '<button class="cmpb' + (inCmp ? ' on' : '') + '" data-act="cmp" data-id="' + esc(e.id) + '">' + ic(inCmp ? 'check' : 'plus', 's') + esc(inCmp ? t('cmp.in') : t('cmp.add')) + '<span>' + esc(t('cmp.saved')) + '</span></button>' +
       market(e) +
-      (e.description ? '<div class="sech">' + esc(t('desc')) + '</div><p style="margin:0 var(--gutter);font:var(--t-body);color:var(--c-text);white-space:pre-line;overflow-wrap:anywhere">' + esc(e.description) + '</p>' : '') +
+      (e.description ? '<div class="sech">' + esc(t('desc')) + '</div><p class="descp">' + esc(e.description) + '</p>' : '') +
       '<div class="sech">' + esc(t('mp.head')) + '</div>' + areaMap(e.map) + '<p class="mapt">' + ic('pin', 's') + '<span>' + esc(t('mp.label', { w: e.ward || '-', d: e.district || '-' })) + '</span></p>' +
       '<div class="sech">' + esc(t('specs')) + '</div><div class="grid">' + grid + '</div>' +
       (am ? '<div class="sech">' + esc(t('amen')) + '</div><div class="amen">' + am + '</div>' : '') +
