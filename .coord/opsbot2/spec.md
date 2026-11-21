@@ -382,7 +382,7 @@ Hàm KHÔNG tự gửi tin. Xưng hô: `db.brokers.broker_pronoun(broker_id)` (`
 | `approve_premium(target_id, tier_word="premium")` | `TIER_ALIASES` ra khác `premium` | F | `bad_tier` | `Gói phải là Premium.` | — |
 | | không có MG | F | `no_broker` | `Không tìm thấy broker này.` | — |
 | | có yêu cầu chờ, `decide_premium_request` trả `decided_now=True` | T | `approved` | `Đã kích hoạt Premium 💎 cho {id} (hết hạn {dd/mm/yyyy}) ✅` (+ `\n{dòng quy đổi}` như `feat_premium.py:322-329`) | `🎉 Gói <b>Premium 💎</b> của {pn} đã được kích hoạt!\n[{dòng quy đổi}\n]Dùng tới {dd/mm/yyyy}. Dùng /premium để xem chi tiết nhé 😊` (parse_mode `HTML`) |
-| | có yêu cầu chờ nhưng thua cuộc đua (`decided_now=False`) | F | `already_decided` | `Yêu cầu này đã được duyệt rồi.` | — |
+| | có yêu cầu chờ nhưng thua cuộc đua (`decided_now=False`) | F | `already_decided` | `Yêu cầu này đã được xử lý rồi.` (bên kia có thể là duyệt hoặc từ chối, 15.11) | — |
 | | không có yêu cầu chờ, MG đang Premium còn hạn | F | `already_active` | `Môi giới này đang dùng Premium tới {dd/mm/yyyy}, không cộng thêm.` | — (đề xuất mặc định, câu hỏi 15.8-1) |
 | | không có yêu cầu chờ, MG chưa/hết Premium | T | `approved` | như trên | như trên (`set_tier(stack=False)` như hôm nay) |
 | `pending_premium_text()` | rỗng | | | `Không có yêu cầu Premium nào đang chờ.\nCú pháp: /approve <telegram_id> premium` | |
@@ -473,7 +473,16 @@ giữ), `db/deals.py` (`mark_deal_paid` đã nguyên tử), `webapp/*`, `tests/a
 Test cũ có thể đổi kỳ vọng: `tests/test_deal_edit_bot.py`, `tests/test_high_fixes.py` (TestPremiumApproval),
 `tests/acceptance/pronoun/test_pron_gate_r1.py` (gọi `pay_*_cb`, `cmd_approve`) — người code báo tên test nào đổi và vì sao.
 
-### 15.8 Câu hỏi cho Khanh (đặc tả theo đề xuất mặc định; Khanh chọn khác thì sửa test tương ứng)
+### 15.8 Quyết định (Khanh quyết 21/11, popup) — trước đó là câu hỏi, giữ lời gốc bên dưới
+
+| # | Quyết định Khanh 21/11 | Đặc tả |
+|---|---|---|
+| 1 | `/approve` không có yêu cầu chờ + Premium còn hạn → TỪ CHỐI và nói lý do | `already_active` (15.2), đúng đề xuất |
+| 2 | Ảnh bill sang bot ops ngay khi có `OPS_BOT_TOKEN`, gửi lỗi lùi bot môi giới | 15.4, đúng đề xuất |
+| 3 | Từ chối bill của deal không có `bill_sent_at` → `Bill này đã xử lý rồi.`, không nhắn MG | `already_rejected` (15.2), đúng đề xuất |
+| 4 | CÓ lệnh từ chối yêu cầu Premium ngay lượt 2b, nhắn MG một tin ngắn; ghi nguyên tử như duyệt; bấm 2 lần hoặc cùng lúc chỉ 1 tin; duyệt và từ chối đua nhau thì chỉ một bên thắng; chỉ ADMIN | mục 15.11 |
+
+Lời gốc của câu hỏi (để tra):
 
 1. **`/approve` khi MG không có yêu cầu chờ mà đang Premium còn hạn:** đề xuất TỪ CHỐI (`already_active`, không nhắn MG) —
    đây là ca "gõ /approve hai lần". Hệ quả: muốn tặng thêm ngày cho MG đang Premium thì không làm được bằng `/approve`
@@ -505,3 +514,39 @@ chờ → không giữ khoá SQLite; chờ tối đa 1,5 giây). Đã chạy th�
 `decide_premium_request` có `WHERE status='pending'` + `rowcount` → 30 ngày, một `decided_now=True` (XANH); bản xác nhận
 `get_deal` + `mark_deal_paid` (rowcount) → đúng một lần thắng (XANH); bản "đọc `paid` rồi ghi" → cả hai thắng (bộ đua
 bắt được). Tức là test đỏ vì code, không vì bộ đua.
+
+### 15.11 Từ chối yêu cầu Premium (Khanh quyết 21/11, ý 4)
+
+- `account/admin_billing.reject_premium(target_id)` — theo id Telegram của MG (như `/approve`), lấy yêu cầu `pending`
+  mới nhất (`db.get_pending_premium_request`), gọi `db.decide_premium_request(id, False)` (cùng câu
+  `UPDATE ... WHERE id=? AND status='pending'` của 15.2; từ chối KHÔNG đổi gói):
+
+  | Ca | `ok` | `kind` | `text` (admin) | `notice.text` (MG, parse_mode None) |
+  |---|---|---|---|---|
+  | không có MG | F | `no_broker` | `Không tìm thấy broker này.` | — |
+  | không có yêu cầu chờ | F | `no_request` | `Môi giới này không có yêu cầu Premium nào đang chờ.` | — |
+  | `decided_now=True` | T | `rejected` | `Đã từ chối yêu cầu Premium của {id}.` | `{Pn} ơi, em chưa xác nhận được chuyển khoản cho gói Premium 💎. {Pn} kiểm tra lại giúp em, hoặc gửi lại yêu cầu bằng /premium nhé.` |
+  | thua cuộc đua (`decided_now=False`) | F | `already_decided` | `Yêu cầu này đã được xử lý rồi.` | — |
+
+  Duyệt và từ chối đua nhau trên cùng yêu cầu: đúng một bên `ok`, đúng một `notice`; trạng thái DB khớp bên thắng
+  (`approved` + Premium 30 ngày, hoặc `rejected` + gói không đổi). Bên thua (`approve_premium` lúc đã có yêu cầu nhưng
+  thua) trả `already_decided`, KHÔNG rơi xuống nhánh "không có yêu cầu chờ" để tự cấp gói.
+  MG bị từ chối gửi yêu cầu mới thì duyệt bình thường.
+- `pending_premium_text()`: mỗi dòng thêm `· /reject {broker_id}` sau `/approve {broker_id} premium`.
+- CLI: `premium-reject TELEGRAM_ID` → JSON `{ok, kind, text}`; `notice` → `admin_action_notice` (15.5). ID sai → mã 2.
+- Bot ops: `cmd_reject` (`/reject [env] <id>`, chỉ admin; người lạ: không chạy gì, không trả lời). Env như `cmd_approve`;
+  thiếu id hoặc id sai → `ID không hợp lệ.`, không chạy; `run_cmd(opsreport + [env, "premium-reject", id])` → JSON →
+  trả `text`; JSON hỏng → `Không chạy được ({env}), mã {rc}.` `build_app` thêm `("reject", cmd_reject)`; `/help` có `/reject`.
+  Bot môi giới KHÔNG thêm lệnh này.
+- Test: `tests/acceptance/opsbot2b/test_opsbot2b_premium_reject.py` (bảng ở 15.12).
+
+### 15.12 Test từ chối Premium (đo trên main `ea01426b`)
+
+| Nhóm | Test | Đỏ | Lý do đỏ (đo được) |
+|---|---|---|---|
+| Luật chung (`reject_premium`, đua duyệt/từ chối, đua hai lần từ chối) | 9 | 9 | chưa có `account.admin_billing`; hai lần `decide_premium_request(id, False)` cùng lúc: `decided_now` = `[False, False]` (chưa có cờ, UPDATE không điều kiện) |
+| CLI `premium-reject` | 2 | 2 | argparse từ chối lệnh (mã 2) |
+| Bot ops `/reject` | 6 | 6 | chưa có `cmd_reject`, `/help` chưa có `/reject` |
+| **Cộng** | **17** | **17** | |
+
+Cộng cả lượt 2b: **83 test, 77 đỏ, 6 xanh** (6 test giữ hành vi ở 15.9).
