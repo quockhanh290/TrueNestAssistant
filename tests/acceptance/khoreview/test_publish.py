@@ -1,0 +1,225 @@
+"""KHOREVIEW v2 L1: choose fields -> preview -> "Đăng lên kho", unmerge, recently labeled, /kho detail
+(spec v2 0.2 D9, D18-D24, 7). Red on main: the preview/publish/unmerge/labeled routes and db/kho_review.py do not
+exist (a signed request gets 404); /api/kho/<id> has no description and no map."""
+import base64
+import sqlite3
+from contextlib import closing
+
+import pytest
+
+from khoreview_harness import A, ADMIN, B, OTHER, POST_PHONE, T0, app, kr, world  # noqa: F401
+
+LABEL = "/api/admin/khoreview/label"
+PREVIEW = "/api/admin/khoreview/preview"
+PUBLISH = "/api/admin/khoreview/publish"
+UNMERGE = "/api/admin/khoreview/unmerge"
+LABELED = "/api/admin/khoreview/labeled"
+OLD_ENTRY_KEYS = {"id", "price_vnd", "copies", "quality", "broker", "updated_at", "photos", "amenities", "highlights",
+                  "district", "ward", "property_type", "bedrooms", "bathrooms", "area_m2", "floor_number",
+                  "furnishing", "available_from", "min_lease_months", "deposit_months", "pet_policy",
+                  "management_fee", "electricity_price", "water_price", "balcony_direction"}   # public_stock._entry
+
+
+def _queued(app, tag=0, web=True, **kw):
+    w = app.world
+    a, b = (w.web_pair if web else w.maybe_pair)(tag, **kw)
+    kr().scan(path=w.path, now=T0)
+    return a, b
+
+
+def _post(app, route, uid=ADMIN, **body):
+    return app.call("POST", route, uid=uid, body=body)
+
+
+def _count(app, table):
+    with closing(sqlite3.connect(app.world.path)) as conn:
+        exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
+        return conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] if exists else None
+
+
+def _urls(entry):
+    return [p["web_url"] for p in entry["photos"]]
+
+
+def test_label_route_refuses_same(app):
+    a, b = _queued(app)
+    status, data, _ = _post(app, LABEL, a=a, b=b, label="same")
+    assert status == 400 and data.get("error") == "use_publish" and data.get("error_vi"), (status, data)
+    assert _count(app, "kho_review_labels") == 0
+    assert app.world.stock_ids() == sorted([a, b])
+
+
+def test_preview_writes_nothing(app):
+    a, b = _queued(app)
+    before = app.world.stock()
+    status, data, _ = _post(app, PREVIEW, a=a, b=b, choices={"district": "a"})
+    assert status == 200, data
+    assert data["entry"]["id"] == b and data["entry"]["copies"] == 2
+    assert _count(app, "kho_review_labels") == 0 and _count(app, "kho_review_merges") == 0    # table exists, empty
+    assert app.world.stock() == before
+
+
+def test_publish_writes_the_label_and_merges_kho(app):
+    a, b = _queued(app, web=False)
+    status, body, _ = app.call("GET", "/api/kho")                       # fills the 60 s cache with two entries
+    assert status == 200 and sorted(i["id"] for i in body["items"]) == sorted([a, b])
+    status, data, _ = _post(app, PUBLISH, a=a, b=b)
+    assert status == 200 and data == {"label": "same", "changed": True, "entry_id": b}, data
+    assert [(e["id"], e["copies"]) for e in app.world.stock()] == [(b, 2)]     # cheaper copy (11,5tr) shown
+    assert kr().open_groups(path=app.world.path) == []
+    rows = app.world.rows("SELECT a_id, b_id, label, labeled_by FROM kho_review_labels WHERE superseded_at IS NULL")
+    assert rows == [{"a_id": a, "b_id": b, "label": "same", "labeled_by": ADMIN}]
+    _, after, _ = app.call("GET", "/api/kho")                           # forget_stock(): no stale cache
+    assert [i["id"] for i in after["items"]] == [b]
+    assert _post(app, PUBLISH, uid=OTHER, a=a, b=b)[0] == 403
+
+
+def test_preview_equals_the_kho_entry_after_publish(app):
+    a, b = _queued(app)
+    app.world.set_parsed(b, balcony_direction=None)
+    choices = {"district": "a"}
+    status, preview, _ = _post(app, PREVIEW, a=a, b=b, choices=choices)
+    assert status == 200, preview
+    entry = preview["entry"]
+    assert entry["marks"] == {"district": "chosen", "balcony_direction": "filled"}       # spec v2 7.1 step 7
+    assert entry["district"] == "Hải Châu" and entry["balcony_direction"] == "east" and entry["price_vnd"] == 11_500_000
+    assert preview["summary"]["chosen"] == ["district"] and preview["summary"]["filled"] == ["balcony_direction"]
+    assert _post(app, PUBLISH, a=a, b=b, choices=choices)[0] == 200
+    [published] = app.world.stock()
+    assert "marks" not in published
+    assert {k: v for k, v in entry.items() if k not in ("marks", "map")} == published     # ONE builder (D21)
+
+
+def test_choices_validation(app):
+    a, b = _queued(app)
+    app.world.set_parsed(b, balcony_direction=None)
+    cases = [({"price_vnd": "a"}, "locked_field"), ({"available_from": "a"}, "locked_field"),
+             ({"bogus": "a"}, "bad_field"), ({"bedrooms": "a"}, "bad_field"),           # same on both -> not choosable
+             ({"building_name": "a"}, "bad_field"),                                     # not on kho
+             ({"balcony_direction": "b"}, "empty_choice"), ({"district": "c"}, "bad_request")]
+    for choices, error in cases:
+        for route in (PREVIEW, PUBLISH):
+            status, data, _ = _post(app, route, a=a, b=b, choices=choices)
+            assert status == 400 and data.get("error") == error and data.get("error_vi"), (route, choices, data)
+    assert _count(app, "kho_review_labels") == 0
+
+
+def test_shown_override_changes_the_kho_entry(app):
+    a, b = _queued(app)
+    status, data, _ = _post(app, PUBLISH, a=a, b=b, shown=a)
+    assert status == 200 and data["entry_id"] == a, data
+    [entry] = app.world.stock()
+    assert entry["id"] == a and entry["price_vnd"] == 12_000_000 and entry["district"] == "Hải Châu"
+    assert _post(app, PUBLISH, a=a, b=b, shown="kzzz")[0] == 400
+
+
+def test_photos_are_merged_without_duplicates(app):
+    a, b = _queued(app)                                      # a = [S0, Ua0]; b = [S0, Ub0, Vb0]; b shown (cheaper)
+    status, preview, _ = _post(app, PREVIEW, a=a, b=b)
+    assert status == 200, preview
+    assert preview["summary"]["photos"] == {"shown": 3, "other": 1, "dropped": 1}
+    assert _post(app, PUBLISH, a=a, b=b)[0] == 200
+    [entry] = app.world.stock()
+    assert _urls(entry) == [f"https://cdn.truenest.test/{b}/S0.jpg", f"https://cdn.truenest.test/{b}/Ub0.jpg",
+                            f"https://cdn.truenest.test/{b}/Vb0.jpg", f"https://cdn.truenest.test/{a}/Ua0.jpg"]
+
+
+def test_publish_never_edits_the_brokers_listings(app):
+    a, b = _queued(app)
+    app.world.set_parsed(b, balcony_direction=None)
+    before = app.world.snapshot(a, b)
+    assert _post(app, PUBLISH, a=a, b=b, choices={"district": "a"})[0] == 200
+    assert app.world.snapshot(a, b) == before                                          # D22
+    assert _post(app, UNMERGE, a=a, b=b)[0] == 200
+    assert app.world.snapshot(a, b) == before
+
+
+def test_choice_reverts_when_the_source_changes_that_field(app):
+    a, b = _queued(app)
+    assert _post(app, PUBLISH, a=a, b=b, choices={"district": "a"})[0] == 200
+    assert app.world.stock()[0]["district"] == "Hải Châu"
+    app.world.set_parsed(a, district="Thanh Khê")                     # the broker edits the chosen field afterwards
+    [entry] = app.world.stock()
+    assert entry["district"] == "Sơn Trà" and entry["copies"] == 2    # back to the shown side; still one home (D19)
+    status, data, _ = app.call("GET", LABELED, uid=ADMIN)
+    assert status == 200, data
+    assert data["counts"] == {"all": 1, "same": 1, "different": 0}
+    [item] = data["items"]
+    assert (item["a"], item["b"], item["label"]) == (a, b, "same")
+    assert item["changed_after"] is True and item["changed_fields"] == ["district"]
+
+
+def test_labeled_list_flags_changed_after_label(app):
+    a, b = _queued(app, 0)
+    c, d = _queued(app, 1, broker_a=B, broker_b=A)
+    e, f = _queued(app, 2)
+    assert _post(app, PUBLISH, a=a, b=b)[0] == 200
+    assert _post(app, LABEL, a=c, b=d, label="different")[0] == 200
+    assert _post(app, LABEL, a=e, b=f, label="skip")[0] == 200
+    status, data, raw = app.call("GET", LABELED, uid=ADMIN)
+    assert status == 200, data
+    assert data["counts"] == {"all": 2, "same": 1, "different": 1}                    # skip is not listed
+    assert {(i["a"], i["label"]) for i in data["items"]} == {(a, "same"), (c, "different")}
+    assert all(i["changed_after"] is False and i["changed_fields"] == [] for i in data["items"])
+    assert all(" ↔ " in i["line"] for i in data["items"])
+    assert POST_PHONE not in raw and "Bach Dang" not in raw
+    _, only, _ = app.call("GET", LABELED + "?label=different", uid=ADMIN)
+    assert [i["a"] for i in only["items"]] == [c]
+    assert app.call("GET", LABELED, uid=OTHER)[0] == 403
+
+
+def test_unmerge_restores_two_entries_and_reopens_the_pair(app):
+    a, b = _queued(app)
+    assert _post(app, PUBLISH, a=a, b=b)[0] == 200
+    assert app.world.stock_ids() == [b]
+    status, data, _ = _post(app, UNMERGE, a=a, b=b)
+    assert status == 200, data
+    assert app.world.stock_ids() == sorted([a, b])
+    assert app.world.rows("SELECT COUNT(*) AS n FROM kho_review_labels WHERE superseded_at IS NULL") == [{"n": 0}]
+    ended = app.world.rows("SELECT ended_reason FROM kho_review_merges")
+    assert ended == [{"ended_reason": "unmerge"}]
+    groups = kr().open_groups(path=app.world.path)
+    assert [g["listing_ids"] for g in groups] == [[a, b]]                              # back in the queue
+    status, data, _ = _post(app, UNMERGE, a=a, b=b)
+    assert status == 409 and data.get("error") == "not_merged", data
+
+
+def test_no_merge_entry_keeps_its_old_shape_plus_description(world):
+    world.add_web("ks1", A, ["Z1", "Z2"])
+    [entry] = world.stock()
+    assert set(entry) == OLD_ENTRY_KEYS | {"description"}                               # spec v2 7.1 step 1, 6
+    assert entry["description"] == ""
+
+
+@pytest.fixture
+def maps(monkeypatch):
+    monkeypatch.setenv("GOOGLE_MAPS_KEY", "AIzaTEST-key-not-real")
+    monkeypatch.setenv("GOOGLE_MAPS_SIGNING_SECRET", base64.urlsafe_b64encode(b"khoreview-secret-0123456789").decode())
+
+
+def test_kho_detail_has_confirmed_description_and_a_ward_level_map(app, maps):
+    w = app.world
+    w.add_web("kd1", A, ["D1", "D2"], ward="Hải Châu")              # street "45 Bach Dang", building "Secret Tower"
+    w.set_description("kd1", "Căn góc sáng, gọi 0909999999 để xem", source="broker")
+    status, data, raw = app.call("GET", "/api/kho/kd1")
+    assert status == 200, data
+    assert "Căn góc sáng" in data["description"] and "0909999999" not in data["description"]   # D24 + DESCSRC
+    assert data["map"] and data["map"]["level"] == "ward"                                      # D13: never building
+    assert data["map"]["url"].startswith("https://maps.googleapis.com/") and "signature=" in data["map"]["url"]
+    for secret in ("Bach", "Secret Tower", "45 ", POST_PHONE):
+        assert secret not in raw, secret
+    _, lst, raw_list = app.call("GET", "/api/kho")
+    assert all("description" not in item for item in lst["items"])                           # _card drops it
+    w.set_description("kd1", "Tin gốc chưa xác nhận", source="raw")
+    import kho_public                                      # the module object the app fixture patched
+    kho_public.forget_stock()
+    _, data, _ = app.call("GET", "/api/kho/kd1")
+    assert data["description"] == ""
+
+
+def test_kho_detail_map_is_null_without_google_keys(app, monkeypatch):
+    monkeypatch.delenv("GOOGLE_MAPS_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_MAPS_SIGNING_SECRET", raising=False)
+    app.world.add_web("kd2", A, ["E1"], ward="Hải Châu")
+    status, data, _ = app.call("GET", "/api/kho/kd2")
+    assert status == 200 and "map" in data and data["map"] is None, data

@@ -1,9 +1,11 @@
-"""KHOREVIEW: admin dashboard API, labels and their effect on /kho (spec 0 D7-D11, 6, 7).
+"""KHOREVIEW: admin dashboard API, labels and their effect on /kho (spec v1 0 D7-D11, 6, 7; v2 0.2 D21).
+v2: the label route only takes different/skip; "same" is written by POST /publish (test_publish.py).
 Red on main: the routes and db/kho_review.py do not exist (a signed request gets 404)."""
 from khoreview_harness import (A, ADMIN, B, C, NAMES, OTHER, PHONES, POST_PHONE, T0, app, kr, world)  # noqa: F401
 
 GET = "/api/admin/khoreview"
 LABEL = "/api/admin/khoreview/label"
+PUBLISH = "/api/admin/khoreview/publish"
 ALLOWED = {"id", "broker_name", "price_vnd", "price_text", "bedrooms", "property_type", "area_m2", "district",
            "street", "photos"}                                                          # spec 7.1
 
@@ -16,6 +18,11 @@ def _queued(app, n=1):
 
 def _label(app, a, b, label, uid=ADMIN):
     return app.call("POST", LABEL, uid=uid, body={"a": a, "b": b, "label": label})
+
+
+def _same(app, a, b, uid=ADMIN):
+    """spec v2 7.3: "Cùng căn" is written by publishing (default choices)."""
+    return app.call("POST", PUBLISH, uid=uid, body={"a": a, "b": b})
 
 
 def test_both_routes_are_declared_authenticated_routes():
@@ -77,20 +84,6 @@ def test_photos_are_admin_tokens_and_a_bad_token_is_404(app):
     assert status == 404
 
 
-def test_label_same_merges_kho_at_once(app):
-    a, b = _queued(app)[0]
-    status, body, _ = app.call("GET", "/api/kho")             # fills the 5-minute cache with two entries
-    assert status == 200 and sorted(i["id"] for i in body["items"]) == sorted([a, b])
-    assert app.world.stock_ids() == sorted([a, b])
-    status, data, _ = _label(app, a, b, "same")
-    assert status == 200 and data == {"label": "same", "changed": True}, data
-    stock = app.world.stock()
-    assert [(e["id"], e["copies"]) for e in stock] == [(b, 2)]           # cheaper copy (11,5tr) shown
-    assert kr().open_groups(path=app.world.path) == []
-    _, after, _ = app.call("GET", "/api/kho")                 # spec 7.2: forget_stock() -> no stale cache
-    assert [i["id"] for i in after["items"]] == [b]
-
-
 def test_label_different_blocks_merge_even_when_rule_turns_sure(app):
     a, b = _queued(app)[0]
     assert _label(app, a, b, "different")[0] == 200
@@ -122,7 +115,7 @@ def test_bad_input_is_400_with_a_vietnamese_reason(app):
 def test_same_broker_pair_is_400(app):
     app.world.add("km1", A, ["X1"])
     app.world.add("km2", A, ["X2"])
-    status, data, _ = _label(app, "km1", "km2", "same")
+    status, data, _ = _label(app, "km1", "km2", "different")
     assert status == 400 and data.get("error") == "same_broker", data
 
 
@@ -130,21 +123,23 @@ def test_unknown_pair_is_404(app):
     app.world.add("ku1", A, ["X1"])
     app.world.add("ku2", B, ["X2"])
     assert app.call("GET", GET, uid=ADMIN)[0] == 200          # the route exists (a missing route is 404 too)
-    status, data, _ = _label(app, "ku1", "ku2", "same")
+    status, data, _ = _label(app, "ku1", "ku2", "different")
     assert status == 404 and data.get("error") == "not_found", data
 
 
 def test_deleted_side_is_409_gone(app):
     a, b = _queued(app)[0]
     app.world.set_status(a, "deleted")
-    status, data, _ = _label(app, a, b, "same")
+    status, data, _ = _label(app, a, b, "different")
     assert status == 409 and data.get("error") == "gone", data
 
 
 def test_relabel_keeps_history_and_twice_is_unchanged(app):
     a, b = _queued(app)[0]
-    assert _label(app, a, b, "same")[1] == {"label": "same", "changed": True}
-    assert _label(app, b, a, "same")[1] == {"label": "same", "changed": False}         # order of a/b does not matter
+    first = _same(app, a, b)[1]
+    assert (first.get("label"), first.get("changed")) == ("same", True), first
+    again = _same(app, b, a)[1]
+    assert (again.get("label"), again.get("changed")) == ("same", False), again     # order of a/b does not matter
     assert _label(app, a, b, "different")[1] == {"label": "different", "changed": True}
     rows = app.world.rows("SELECT a_id, b_id, label, labeled_by, superseded_at IS NULL AS current"
                           " FROM kho_review_labels ORDER BY id")
@@ -160,8 +155,8 @@ def test_human_labels_that_contradict_are_409(app):
     w.add("kC", C, ["P2", "P3", "Uc"], district="Ngũ Hành Sơn")
     kr().scan(path=w.path, now=T0)
     assert [g["listing_ids"] for g in kr().open_groups(path=w.path)] == [["kA", "kB", "kC"]]
-    assert _label(app, "kA", "kB", "same")[0] == 200
-    assert _label(app, "kB", "kC", "same")[0] == 200
+    assert _same(app, "kA", "kB")[0] == 200
+    assert _same(app, "kB", "kC")[0] == 200
     status, data, _ = _label(app, "kA", "kC", "different")
     assert status == 409 and data.get("error") == "conflict" and data.get("error_vi"), data
     assert w.rows("SELECT COUNT(*) AS n FROM kho_review_labels WHERE label='different'") == [{"n": 0}]

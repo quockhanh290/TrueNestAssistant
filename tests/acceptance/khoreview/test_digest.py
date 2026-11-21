@@ -132,3 +132,24 @@ def test_no_admin_no_message(world, monkeypatch):
     _groups(world, 5)
     kr().scan(path=world.path, now=T0)
     assert kr().digest_due(path=world.path, now=T0 + 60) is None
+
+
+def test_no_https_webapp_url_no_message(world, monkeypatch):
+    # spec v2 8: the button is a web_app button, Telegram only opens https; no https WEBAPP_URL -> nothing is due.
+    from core import config
+    monkeypatch.setattr(config, "WEBAPP_URL", "http://localhost:8080")
+    _groups(world, 5)
+    kr().scan(path=world.path, now=T0)
+    assert kr().digest_due(path=world.path, now=T0 + 60) is None
+    monkeypatch.setattr(config, "WEBAPP_URL", "https://truenest.test/")
+    due = kr().digest_due(path=world.path, now=T0 + 60)
+    assert due is not None and due["url"] == "https://truenest.test/v2/admin/khoreview"         # trailing / dropped
+
+
+def test_digest_does_not_need_the_bot_username(world, monkeypatch):
+    # spec v2 8: the BOT_USERNAME condition of v1 is gone (the link is no longer t.me/<bot>).
+    from core import config
+    monkeypatch.setattr(config, "BOT_USERNAME", "")
+    _groups(world, 5)
+    kr().scan(path=world.path, now=T0)
+    assert kr().digest_due(path=world.path, now=T0 + 60) is not None

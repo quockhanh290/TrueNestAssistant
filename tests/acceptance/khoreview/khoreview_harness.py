@@ -36,7 +36,9 @@ PHONES = {A: "0901234567", B: "0912345678", C: "0923456789", D: "0934567890"}
 POST_PHONE = "0909999999"    # parsed.primary_phone and in raw_text
 BROKER_TOKEN = "111111:KHOREVIEW_TEST_TOKEN"
 BOT_USERNAME = "truenest_test_bot"
-START_URL = f"https://t.me/{BOT_USERNAME}?startapp=kr"      # spec 8.2
+WEBAPP_URL = "https://truenest.test"                        # config.WEBAPP_URL in every test (spec v2 8)
+START_URL = f"{WEBAPP_URL}/v2/admin/khoreview"              # spec v2 8 (web_app button of the ops bot)
+OPS_TOKEN = "333333:KHOREVIEW_OPS"
 BUTTON_TEXT = "Mở trang chấm"                                # spec 8.2
 REAL_DB = str((pathlib.Path(r"D:\TrueNest\TrueNestAssistant") / "broker_bot.db").resolve()).lower()
 DAY = 86400.0
@@ -88,6 +90,7 @@ class World:
         monkeypatch.setattr(config, "DB_PATH", path)
         monkeypatch.setattr(config, "ADMIN_TELEGRAM_ID", ADMIN)
         monkeypatch.setattr(config, "BOT_USERNAME", BOT_USERNAME)
+        monkeypatch.setattr(config, "WEBAPP_URL", WEBAPP_URL)
         monkeypatch.setattr(config, "UNLIMITED_TELEGRAM_IDS", frozenset(), raising=False)
         assert str(pathlib.Path(config.DB_PATH).resolve()).lower() != REAL_DB
         db.init_db(path)
@@ -123,6 +126,58 @@ class World:
             from db import public_stock
             assert public_stock.eligible(self.listing(lid)), f"fixture {lid} is not kho-eligible"
         return lid
+
+    def add_web(self, lid, broker, hashes, status="submitted", **over):
+        """Like add(), but every named photo is a public web photo and photo_hashes is keyed by its web_url (the key
+        db/listings.py:821 writes). Pads with telegram-only photos to 4 entries."""
+        self.add(lid, broker, hashes, status=status, **over)
+        entries, hashed = [], {}
+        for i, name in enumerate(hashes):
+            url = f"https://cdn.truenest.test/{lid}/{name}.jpg"
+            entries.append({"id": f"p{lid}_{i}", "web_url": url})
+            hashed[url] = "%016x" % H(name)
+        for i in range(len(hashes), 4):
+            entries.append({"id": f"p{lid}_{i}", "telegram_file_id": f"f{lid}_{i}"})
+        with closing(sqlite3.connect(self.path)) as conn:
+            conn.execute("UPDATE tg_listings SET photos=?, photo_hashes=? WHERE id=?",
+                         (json.dumps(entries), json.dumps(hashed), lid))
+            conn.commit()
+        return lid
+
+    def web_pair(self, tag, broker_a=A, broker_b=B, price_a=12_000_000, price_b=11_500_000, a_over=None,
+                 b_over=None):
+        """maybe_pair() with public web photos: a = [S, Ua], b = [S, Ub, Vb] (S shared)."""
+        a, b = f"k{tag}a", f"k{tag}b"
+        self.add_web(a, broker_a, [f"S{tag}", f"Ua{tag}"], price_vnd=price_a, district="Hải Châu", **(a_over or {}))
+        self.add_web(b, broker_b, [f"S{tag}", f"Ub{tag}", f"Vb{tag}"], price_vnd=price_b, district="Sơn Trà",
+                     **(b_over or {}))
+        return a, b
+
+    def set_parsed(self, lid, **fields):
+        row = self.rows("SELECT parsed FROM tg_listings WHERE id=?", (lid,))[0]
+        parsed = json.loads(row["parsed"])
+        for key, value in fields.items():
+            if value is None:
+                parsed.pop(key, None)
+            else:
+                parsed[key] = value
+        with closing(sqlite3.connect(self.path)) as conn:
+            conn.execute("UPDATE tg_listings SET parsed=?, updated_at=? WHERE id=?",
+                         (json.dumps(parsed, ensure_ascii=False), time.time(), lid))
+            conn.commit()
+
+    def set_description(self, lid, text, source="broker"):
+        """parsed.description + description_source ('broker' = confirmed, db/descsrc.py:19)."""
+        self.set_parsed(lid, description=text)
+        with closing(sqlite3.connect(self.path)) as conn:
+            conn.execute("UPDATE tg_listings SET description_source=? WHERE id=?", (source, lid))
+            conn.commit()
+
+    def snapshot(self, *lids):
+        """The broker's own rows, to prove nothing of them changes (D22)."""
+        q = ",".join("?" * len(lids))
+        return self.rows(f"SELECT id, parsed, photos, photo_hashes, status, updated_at, description_source"
+                         f" FROM tg_listings WHERE id IN ({q}) ORDER BY id", lids)
 
     def listing(self, lid):
         from db.listings import _listing_dict
@@ -186,10 +241,10 @@ class Http:
         self.port = self.srv.server_address[1]
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
 
-    def call(self, method, path, uid=None, body=None):
-        headers = {"Content-Type": "application/json"}
+    def call(self, method, path, uid=None, body=None, token=BROKER_TOKEN, headers=None):
+        headers = {"Content-Type": "application/json", **(headers or {})}
         if uid is not None:
-            headers["X-Telegram-Init-Data"] = sign_init_data(BROKER_TOKEN, uid)
+            headers["X-Telegram-Init-Data"] = sign_init_data(token, uid)
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
         try:
             conn.request(method, path, body=json.dumps(body) if body is not None else None, headers=headers)
