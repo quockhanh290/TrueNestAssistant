@@ -160,16 +160,43 @@ def test_repeated_retry_after_never_gives_up(rw):
 
 
 @pytest.mark.parametrize("name", ["NetworkError", "TimedOut"])
-def test_a_network_error_backs_off_and_stops_after_five(rw, name):
+def test_a_transient_network_error_backs_off_and_never_fails(rw, name):
+    """TGOUT-A (20/11, d2bfebf1): a passing network fault costs none of the five attempts; it waits 30..300 s, forever."""
     Forbidden, NetworkError, RetryAfter, TimedOut = errors()
     due(rw, RENTER_TG)
     bot = rw.bot()
     bot.fail_for[RENTER_TG] = NetworkError("down") if name == "NetworkError" else TimedOut()
     gaps = []
+    for n in range(1, 9):                          # well past five
+        rw.tick(bot)
+        row = rw.notices()[0]
+        assert len(bot.attempts) == n, "the row was not tried again when due"
+        assert row["attempts"] == 0, f"a transient fault used up an attempt on try {n}"
+        assert row["transient_attempts"] == n
+        assert row["failed_at"] is None and row["sent_at"] is None, f"the row ended on try {n}"
+        gaps.append(row["next_try_at"] - rw.clock.t)
+        rw.clock.t = row["next_try_at"]
+    assert gaps == [30, 60, 120, 240, 300, 300, 300, 300], f"wrong backing off: {gaps}"
+    bot.fail_for.clear()
+    rw.tick(bot)
+    assert len(bot.delivered) == 1 and rw.notices()[0]["sent_at"] is not None, "still pending, so it must go out"
+
+
+def test_a_non_transient_error_backs_off_and_stops_after_five(rw):
+    """BadRequest is a real Telegram answer (tg_retry.is_transient is False): five attempts, then failed_at."""
+    from telegram.error import BadRequest
+    from tgkit import tg_retry
+    err = BadRequest("chat not found")
+    assert not tg_retry.is_transient(err), "harness: this case needs a non-transient error"
+    due(rw, RENTER_TG)
+    bot = rw.bot()
+    bot.fail_for[RENTER_TG] = err
+    gaps = []
     for attempt in range(1, 6):
         rw.tick(bot)
         row = rw.notices()[0]
         assert row["attempts"] == attempt and row["sent_at"] is None
+        assert row["transient_attempts"] == 0
         if attempt < 5:
             assert row["failed_at"] is None and row["next_try_at"] > rw.clock.t
             gaps.append(row["next_try_at"] - rw.clock.t)

@@ -12,8 +12,8 @@ Viết tắt: `o`=test_cb3_outbox, `ti`=test_cb3_timing, `sh`=test_cb3_shortlist
 | 1 | `renter_notify.py` | `WHERE q.kind LIKE 'notice:%' AND q.sent_at IS NULL` | `WHERE q.kind LIKE '%' AND q.sent_at IS NULL` | gửi cả dòng cũ cho khách | o `test_the_old_row_is_not_sent_to_the_renter_and_stays_unsent` |
 | 2 | `renter_notify.py` | `(0 if error_name == "RetryAfter" else 1)` | `(1 if error_name == "RetryAfter" else 1)` | 429 tính lần | o `test_retry_after_waits_as_told_and_costs_no_attempt`, `test_repeated_retry_after_never_gives_up` |
 | 3 | `renter_notify.py` | `(float(retry_after or 0) if error_name == "RetryAfter"` | `(1.0 if error_name == "RetryAfter"` | không theo giờ Telegram | o `test_retry_after_waits_as_told_and_costs_no_attempt` |
-| 4 | `renter_notify.py` | `attempts >= 5` | `attempts >= 6` | thử quá 5 lần | o `test_a_network_error_backs_off_and_stops_after_five` |
-| 5 | `renter_notify.py` | `30 * (2 ** (attempts - 1))` | `30` | không lùi dần | o `test_a_network_error_backs_off_and_stops_after_five` |
+| 4 | `renter_notify.py` | `attempts >= 5` | `attempts >= 6` | thử quá 5 lần | o `test_a_non_transient_error_backs_off_and_stops_after_five` |
+| 5 | `renter_notify.py` | `30 * (2 ** (attempts - 1))` | `30` | không lùi dần | o `test_a_non_transient_error_backs_off_and_stops_after_five` |
 | 6 | `renter_notify.py` | `now if error_name == "Forbidden" or` | `now if error_name == "Forbidden" and False or` | khách chặn bot vẫn thử lại | o `test_forbidden_stops_at_once` |
 | 7 | `feat_renter_outbox.py` | `name = type(exc).__name__` | `name = type(exc).__name__; break` | một dòng lỗi chặn dòng sau | o `test_a_failing_row_does_not_block_the_next_one` |
 | 8 | `feat_renter_outbox.py` | `except Exception as exc:` | `except KeyError as exc:` | lỗi lạ dừng cả job | o `test_a_plain_exception_does_not_stop_the_job` |
