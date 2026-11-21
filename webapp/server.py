@@ -1074,6 +1074,7 @@ class Handler(BaseHTTPRequestHandler):
     def _guarded(self, method):
         """Every request goes through here: one place turns an exception
         into JSON 500 (traceback to the log, never to the client)."""
+        self._t0 = time.perf_counter()
         self._headers_sent = False
         self._body_read = False
         renter_rules.set_app_language(self.headers.get("X-App-Lang"))   # renter picked a language in the mini app
@@ -1374,7 +1375,8 @@ class Handler(BaseHTTPRequestHandler):
     # -- access log: path only. The query string can carry initData.
     def log_request(self, code="-", size="-"):
         logging.getLogger("webapp.access").info(
-            "%s %s %s", self.command, urlparse(self.path).path, code)
+            "%s %s %s %dms", self.command, urlparse(self.path).path, code,
+            round((time.perf_counter() - getattr(self, "_t0", time.perf_counter())) * 1000))
 
     def log_message(self, fmt, *args):
         logging.getLogger("webapp.access").warning(
