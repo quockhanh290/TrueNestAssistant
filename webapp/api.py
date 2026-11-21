@@ -1172,15 +1172,18 @@ def send_preview(broker_id, listing_ids, client_id=None, lang=None, template="gr
 
 
 def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
-                 session_token=None, template="greet", text=None):
+                 session_token=None, template="greet", text=None,
+                 record_send=True):
     """Create a public share page and record the send."""
     import db.send_rules as send_rules
+    from db import prepared_share
     valid = list(dict.fromkeys(listing_ids or []))
     import db.send_rules as send_rules
-    result = send_rules.prepare_send(broker_id, valid, client_id, lang=lang,
-                                     existing_token=session_token,
-                                     template=template or "greet", text=text,
-                                     pronoun=__import__("core.utils", fromlist=["x"]).get_pronoun(broker_id))
+    prepare = send_rules.prepare_send if record_send else prepared_share.prepare_send
+    result = prepare(broker_id, valid, client_id, lang=lang,
+                     existing_token=session_token,
+                     template=template or "greet", text=text,
+                     pronoun=__import__("core.utils", fromlist=["x"]).get_pronoun(broker_id))
     if not result.get("ok"):
         refusal = result["refusal"]
         out = {"error": refusal["kind"], "error_vi": refusal["text_vi"],
@@ -1188,7 +1191,7 @@ def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
         if refusal["kind"] == "tier_required":
             out.update(feature=refusal["feature"], required_tier=refusal["required_tier"])
         return out, 402 if refusal["kind"] == "tier_required" else 400
-    if client_id:
+    if client_id and record_send:
         send_rules.record_sent_to_client(broker_id, client_id, valid, source="web",
                                          lang=result.get("lang"))
     if not result.get("base_url"):
@@ -1230,7 +1233,8 @@ def prepare_share(broker_id, listing_ids, title="", client_id=None, lang=None,
     """Create a just-in-time PreparedInlineMessage for Telegram 8+ clients."""
     created, status = create_share(broker_id, listing_ids, title=title,
                                    client_id=client_id, lang=lang,
-                                   session_token=session_token)
+                                   session_token=session_token,
+                                   record_send=False)
     if status != 200:
         return created, status
     token = created.get("token")
@@ -1265,7 +1269,22 @@ def prepare_share(broker_id, listing_ids, title="", client_id=None, lang=None,
     if error or not prepared.get("id"):
         return {"error": "telegram_failed", "url": url}, 502
     return {"id": prepared["id"], "url": url, "token": token,
+            "client_name": created.get("client_name"),
             "expires_at": prepared.get("expiration_date")}, 200
+
+
+def confirm_prepared_share(broker_id, token):
+    """Record a Telegram prepared share only after shareMessage succeeds."""
+    from db import prepared_share
+    result = prepared_share.confirm_send(broker_id, token)
+    if not result.get("ok"):
+        kind = result.get("kind", "not_found")
+        if kind == "not_prepared":
+            return {"error": kind,
+                    "error_vi": "Lần gửi này không dùng hộp chia sẻ Telegram."}, 409
+        return {"error": kind}, 404
+    return {"confirmed": True, "changed": result.get("changed", False),
+            "client_name": result.get("client_name")}, 200
 
 
 def list_shares(broker_id, client_id=None):
