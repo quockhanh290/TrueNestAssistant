@@ -245,7 +245,7 @@ async def forward_receipt_to_admin(ctx, broker_id, deal, file_id):
 
 
 def _is_admin(uid):
-    return bool(config.ADMIN_TELEGRAM_ID) and uid == config.ADMIN_TELEGRAM_ID
+    return config.is_admin(uid)
 
 
 async def pay_confirm_cb(update, ctx):

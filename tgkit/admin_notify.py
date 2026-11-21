@@ -1,0 +1,298 @@
+"""One safe channel for messages addressed to the TrueNest administrator."""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import logging
+import os
+import re
+import time
+import urllib.request
+from pathlib import Path
+
+from core import config
+
+log = logging.getLogger(__name__)
+_KEY = re.compile(r"^[a-z0-9][a-z0-9:._@-]{0,80}$")
+
+
+def admin_id() -> int:
+    value = getattr(config, "ADMIN_TELEGRAM_ID", 0)
+    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+        return value
+    try:
+        value = int(os.environ.get("ADMIN_TELEGRAM_ID", "0"))
+        return value if value > 0 else 0
+    except (TypeError, ValueError):
+        return 0
+
+
+def _post(token, method, payload) -> dict:
+    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/{method}", data=data,
+        headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=10) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def _label(text: str) -> str:
+    env = os.environ.get("TRUENEST_ENV", "").strip()
+    if env == "staging":
+        return "[Bản thử] " + text
+    if env and env != "prod":
+        return f"[{env}] " + text
+    return text
+
+
+def _markup_value(markup):
+    if markup is None:
+        return None
+    return markup.to_dict() if hasattr(markup, "to_dict") else markup
+
+
+def _has_callback(value) -> bool:
+    value = _markup_value(value)
+    if isinstance(value, dict):
+        return "callback_data" in value or any(_has_callback(v) for v in value.values())
+    if isinstance(value, (list, tuple)):
+        return any(_has_callback(v) for v in value)
+    return False
+
+
+def _payload(text, parse_mode=None, reply_markup=None):
+    out = {"chat_id": admin_id(), "text": _label(text)}
+    if parse_mode is not None:
+        out["parse_mode"] = parse_mode
+    if reply_markup is not None:
+        out["reply_markup"] = _markup_value(reply_markup)
+    return out
+
+
+def _broker_token():
+    return (os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("BOT_TOKEN")
+            or getattr(config, "BOT_TOKEN", "") or "").strip()
+
+
+def _try_post(token, payload):
+    if not token:
+        return False, "MissingToken"
+    try:
+        result = _post(token, "sendMessage", payload)
+        return bool(result.get("ok")), "TelegramError" if not result.get("ok") else ""
+    except Exception as exc:
+        return False, type(exc).__name__
+
+
+def send_sync(text, *, parse_mode=None, via="ops") -> bool:
+    if not admin_id():
+        log.warning("admin_notify: ADMIN_TELEGRAM_ID missing")
+        return False
+    payload = _payload(text, parse_mode)
+    ops_token = os.environ.get("OPS_BOT_TOKEN", "").strip()
+    if via == "ops" and ops_token:
+        ok, error = _try_post(ops_token, payload)
+        if ok:
+            return True
+        fallback, _ = _try_post(_broker_token(), payload)
+        if fallback:
+            log.warning("admin_notify: ops failed (%s), fell back to broker bot", error)
+        return fallback
+    return _try_post(_broker_token(), payload)[0]
+
+
+async def send(text, *, parse_mode=None, reply_markup=None, bot=None, via="ops") -> bool:
+    if not admin_id():
+        log.warning("admin_notify: ADMIN_TELEGRAM_ID missing")
+        return False
+    if _has_callback(reply_markup):
+        via = "broker"
+    payload = _payload(text, parse_mode, reply_markup)
+    ops_token = os.environ.get("OPS_BOT_TOKEN", "").strip()
+    error = "MissingToken"
+    if via == "ops" and ops_token:
+        try:
+            result = await asyncio.to_thread(_post, ops_token, "sendMessage", payload)
+            if result.get("ok"):
+                return True
+            error = "TelegramError"
+        except Exception as exc:
+            error = type(exc).__name__
+    if bot is not None:
+        kw = {}
+        if parse_mode is not None:
+            kw["parse_mode"] = parse_mode
+        if reply_markup is not None:
+            kw["reply_markup"] = reply_markup
+        try:
+            await bot.send_message(admin_id(), _label(text), **kw)
+            ok = True
+        except Exception:
+            ok = False
+    else:
+        ok, _ = await asyncio.to_thread(_try_post, _broker_token(), payload)
+    if via == "ops" and ops_token and ok:
+        log.warning("admin_notify: ops failed (%s), fell back to broker bot", error)
+    return ok
+
+
+def _alert_dir() -> Path:
+    explicit = os.environ.get("OPS_ALERT_DIR", "").strip()
+    if explicit:
+        return Path(explicit)
+    db_path = os.environ.get("BOT_DB_PATH", "").strip()
+    return (Path(db_path).resolve().parent if db_path else Path.cwd()) / "alerts"
+
+
+def _marker(key):
+    return _alert_dir() / key
+
+
+def incident(key, text) -> bool:
+    if not _KEY.fullmatch(key or ""):
+        return False
+    path = _marker(key)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        os.close(fd)
+    except FileExistsError:
+        return True
+    except OSError:
+        return False
+    if send_sync(text):
+        return True
+    try:
+        path.unlink()
+    except OSError:
+        pass
+    return False
+
+
+def resolve(key, text) -> bool:
+    if not _KEY.fullmatch(key or ""):
+        return False
+    path = _marker(key)
+    if not path.exists():
+        return True
+    if not send_sync(text):
+        return False
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        pass
+    return True
+
+
+def _load_env(path):
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip())
+
+
+def _unit_text(unit, recovered, env):
+    if unit == "truenest-backup.service":
+        return (f"✅ Sao lưu lên R2 đã chạy lại được ({env})." if recovered else
+                f"⚠️ Sao lưu lên R2 thất bại ({env}). Hôm nay chưa có bản sao ngoài VPS. Xem /status trong bot ops.")
+    if unit == "truenest-restore-test.service":
+        return (f"✅ Thử khôi phục bản sao lưu đã đạt lại ({env})." if recovered else
+                f"⚠️ Thử khôi phục bản sao lưu thất bại ({env}): bản trên R2 có thể không dùng được, cần kiểm tay.")
+    return (f"✅ Dịch vụ {unit} đã chạy lại được." if recovered else
+            f"⚠️ Dịch vụ {unit} chạy lỗi. Xem /logs trong bot ops.")
+
+
+def _check(args):
+    from tgkit import bot_health
+    env = args.env or os.environ.get("TRUENEST_ENV") or "prod"
+    states = [bot_health.status(kind, directory=args.health_dir) for kind in ("broker", "renter")]
+    key = f"bots-down:{env}"
+    if all(s["known"] and s["delayed"] for s in states):
+        incident(key, f"🚨 Cả bot môi giới và bot khách đều im hơn 5 phút ({env}). Không bot nào tự báo được; xem /status trong bot ops.")
+    elif any(s["known"] and not s["delayed"] for s in states):
+        resolve(key, f"✅ Ít nhất một bot đã chạy lại ({env}); bot nào còn im sẽ được báo riêng.")
+    if not args.backup_ok:
+        return True
+    ok_path = Path(args.backup_ok)
+    stale_key = f"backup-stale:{env}"
+    since = _alert_dir() / f"backup-watch-{env}.since"
+    enabled = bool(args.backup_enabled_if) and all(Path(p).exists() for p in args.backup_enabled_if)
+    hours = args.backup_max_hours
+    if ok_path.exists():
+        try:
+            since.unlink()
+        except FileNotFoundError:
+            pass
+        if time.time() - ok_path.stat().st_mtime > hours * 3600:
+            incident(stale_key, f"⚠️ Chưa có bản sao lưu R2 mới trong {hours:g} giờ qua ({env}): lịch sao lưu có thể không chạy.")
+        else:
+            resolve(stale_key, f"✅ Sao lưu R2 đã có bản mới ({env}).")
+    elif not enabled:
+        try:
+            since.unlink()
+        except FileNotFoundError:
+            pass
+    else:
+        since.parent.mkdir(parents=True, exist_ok=True)
+        if not since.exists():
+            since.write_text(str(time.time()), encoding="utf-8")
+        else:
+            try:
+                age = time.time() - float(since.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                age = 0
+            if age > hours * 3600:
+                incident(stale_key, f"⚠️ Đã bật sao lưu hơn {hours:g} giờ mà chưa có bản sao lưu R2 nào ({env}).")
+    return True
+
+
+def _parser():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--env-file", action="append", default=[])
+    sub = parser.add_subparsers(dest="command", required=True)
+    send_p = sub.add_parser("send"); send_p.add_argument("--text", required=True); send_p.add_argument("--html", action="store_true")
+    for name in ("incident", "resolve"):
+        p = sub.add_parser(name); p.add_argument("key"); p.add_argument("--text", required=True)
+    for name in ("unit-failed", "unit-ok"):
+        p = sub.add_parser(name); p.add_argument("unit")
+    check = sub.add_parser("check")
+    check.add_argument("--env", default="")
+    check.add_argument("--health-dir")
+    check.add_argument("--backup-ok")
+    check.add_argument("--backup-max-hours", type=float, default=30)
+    check.add_argument("--backup-enabled-if", action="append", default=[])
+    return parser
+
+
+def main(argv=None) -> int:
+    try:
+        args = _parser().parse_args(argv)
+    except SystemExit:
+        return 2
+    for path in args.env_file:
+        _load_env(path)
+    env = getattr(args, "env", "") or os.environ.get("TRUENEST_ENV") or "prod"
+    if args.command == "send":
+        ok = send_sync(args.text, parse_mode="HTML" if args.html else None)
+    elif args.command == "incident":
+        ok = incident(args.key, args.text)
+    elif args.command == "resolve":
+        ok = resolve(args.key, args.text)
+    elif args.command in ("unit-failed", "unit-ok"):
+        recovered = args.command == "unit-ok"
+        fn = resolve if recovered else incident
+        ok = fn(f"unit:{args.unit}", _unit_text(args.unit, recovered, env))
+    else:
+        ok = _check(args)
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

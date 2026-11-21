@@ -37,7 +37,7 @@ async def cmd_metrics(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not config.ADMIN_TELEGRAM_ID:
         await update.message.reply_text("Chưa cấu hình admin (ADMIN_TELEGRAM_ID).")
         return
-    if uid != config.ADMIN_TELEGRAM_ID:
+    if not config.is_admin(uid):
         await update.message.reply_text("Lệnh này chỉ dành cho admin ạ 😊")
         return
 
@@ -132,7 +132,7 @@ _DISMISS_PREFIX = "rpt:dismiss:"
 
 
 def _is_admin(uid):
-    return bool(config.ADMIN_TELEGRAM_ID) and uid == config.ADMIN_TELEGRAM_ID
+    return config.is_admin(uid)
 
 
 async def cmd_deallog(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

@@ -4,8 +4,7 @@ from __future__ import annotations
 import logging
 import time
 
-from core import config
-from tgkit import bot_health
+from tgkit import admin_notify, bot_health
 
 log = logging.getLogger(__name__)
 
@@ -18,8 +17,7 @@ async def monitor_job(context):
         if all(item["delayed"] for item in states.values()):
             log.error("Both Telegram bots are delayed; no live bot can notify admin")
         return
-    admin_id = config.ADMIN_TELEGRAM_ID
-    if not admin_id:
+    if not admin_notify.admin_id():
         log.warning("ADMIN_TELEGRAM_ID missing; Telegram bot health alerts stay in logs")
         return
     now = time.time()
@@ -29,7 +27,7 @@ async def monitor_job(context):
             if not bot_health.claim_down(kind, failure_since):
                 continue
             try:
-                await context.bot.send_message(admin_id, bot_health.down_text(kind))
+                await admin_notify.send(bot_health.down_text(kind), bot=context.bot)
             except Exception:
                 bot_health.release_down(kind)
                 log.exception("Could not send Telegram outage alert for %s", kind)
@@ -39,8 +37,8 @@ async def monitor_job(context):
                 continue
             claimed, failure_since = claim
             try:
-                await context.bot.send_message(
-                    admin_id, bot_health.recovered_text(kind, int(now - failure_since)))
+                await admin_notify.send(
+                    bot_health.recovered_text(kind, int(now - failure_since)), bot=context.bot)
             except Exception:
                 bot_health.finish_recovery(claimed, False, kind)
                 log.exception("Could not send Telegram recovery alert for %s", kind)

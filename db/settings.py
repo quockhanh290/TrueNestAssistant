@@ -418,7 +418,7 @@ def history(limit=50, key=None, path=None):
 
 
 def _check_admin(actor, key):
-    if not config.ADMIN_TELEGRAM_ID or actor != config.ADMIN_TELEGRAM_ID:
+    if not config.is_admin(actor):
         raise SettingError("not_admin", key)
 
 

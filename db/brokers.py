@@ -234,7 +234,7 @@ TEST_TIER_REFUSALS = {
 
 def set_test_tier(actor_id, tier, path=None):
     """Set the configured admin's own test tier without payment side effects."""
-    if not config.ADMIN_TELEGRAM_ID or actor_id != config.ADMIN_TELEGRAM_ID:
+    if not config.is_admin(actor_id):
         return {"kind": "not_admin", "text_vi": TEST_TIER_REFUSALS["not_admin"]}
     tier = TIER_ALIASES.get(tier, tier)
     if tier not in ("free", "premium"):
