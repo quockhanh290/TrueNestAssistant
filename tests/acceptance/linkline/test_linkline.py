@@ -137,11 +137,13 @@ def test_builtin_template_puts_each_link_alone_under_its_label(h, lang, template
                 ctx = f"{lang}/{template}/{n} listing(s)/{who}/{path}"
                 assert "{link}" not in msg and "{compare_link}" not in msg, f"{ctx}: {msg!r}"
                 i_main = assert_alone(msg, URL, ctx, label=main_label)
-                if n >= 2:
+                if n >= 2 and template != "short":
                     i_cmp = assert_alone(msg, CMP, ctx + " compare", label=cmp_label)
                     assert i_cmp > i_main, f"{ctx}: compare link must come after the main link: {msg!r}"
                 else:
-                    assert "#so-sanh" not in msg, f"{ctx}: one listing gets no compare link: {msg!r}"
+                    # approved short template (TPLFIX 8/11) has only the main link at any count
+                    assert "#so-sanh" not in msg, \
+                        f"{ctx}: one listing / short template gets no compare link: {msg!r}"
                 assert_whole_tokens(msg, TOKEN, ctx)
                 assert "\n\n\n" not in msg, f"{ctx}: double blank gap: {msg!r}"
 
@@ -237,7 +239,10 @@ def test_bot_and_web_give_the_same_message_with_links_alone(h, lang, template):
         url = HTTPS_BASE + "/s/" + tokens[0]
         ctx = f"{lang}/{template}/{side}"
         assert_alone(msg, url, ctx, label=main_label)
-        assert_alone(msg, url + "#so-sanh", ctx + " compare", label=cmp_label)
+        if template != "short":
+            assert_alone(msg, url + "#so-sanh", ctx + " compare", label=cmp_label)
+        else:
+            assert "#so-sanh" not in msg, f"{ctx}: short template gets no compare link: {msg!r}"
         assert_whole_tokens(msg, tokens[0], ctx)
 
 
