@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
-SCREENS = ["hub", "list", "pair", "pair-diff", "merge", "old", "gallery", "gallery3", "compare", "viewer", "stock", "labeled", "st-loading", "st-loading-pair", "st-empty", "st-error", "st-401", "st-403"]
+SCREENS = ["hub", "list", "pair", "pair-diff", "merge", "old", "metrics", "metrics-empty", "metrics-loading", "metrics-error", "metrics-401", "gallery", "gallery3", "compare", "viewer", "stock", "labeled", "st-loading", "st-loading-pair", "st-empty", "st-error", "st-401", "st-403"]
 
 
 class H(http.server.SimpleHTTPRequestHandler):

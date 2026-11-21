@@ -52,7 +52,7 @@ def hub():
             row("user", "Khách thuê", "Giờ yên lặng, hạn yêu cầu, ưu tiên môi giới"),
             row("chart", "Tiền và gói", "Phí, giá Premium, dùng thử, gói test", "1 đã đổi"),
             row("gear", "Hệ thống", "Dịch AI, AI đọc bài, hạn mức AI")) + \
-        sec("Nhật ký và đánh giá") + grp(
+        sec("Số liệu") + grp(row("chart", "Số liệu kho", "30 ngày: 1.840 khách xem · 12 chốt thuê")) + sec("Nhật ký và đánh giá") + grp(
             row("clock", "Nhật ký thay đổi", "Ai đổi gì, khi nào"),
             row("users", "Đánh giá môi giới", "Khách chấm sau buổi xem, chỉ nội bộ"))
     return page("Quản trị", body)
@@ -166,13 +166,14 @@ def labeled():
         return ('<a class="cr" style="--sep:90px"><span class="thg"><img class="th" src="%s%s" alt=""><img class="th" src="%s%s" alt=""></span>'
                 '<span class="cr__b"><span class="ln ln1"><span>%s</span><span class="%s">%s</span></span><span class="ln ln2"><span>%s</span></span>'
                 '<span class="ln ln3"><span>%s</span><span>Đổi nhãn</span></span></span>%s</a>') % (IMG, a, IMG, b, t, cls, lab, l2, when, CHEV)
-    rows = [r("l1-1.jpg", "l4-1.jpg", "Nhóm 5 · 2 tin", "12tr ↔ 12tr · Sơn Trà", "Cùng căn", "hôm qua", "st"),
+    rows = [r("l1-1.jpg", "l1-2.jpg", "Nhóm 1 · 2 tin", "12tr ↔ 12,5tr · Hải Châu · cùng căn", "Đổi sau khi chấm", "tin A sửa diện tích", "lack"),
+            r("l1-1.jpg", "l4-1.jpg", "Nhóm 5 · 2 tin", "12tr ↔ 12tr · Sơn Trà", "Cùng căn", "hôm qua", "st"),
             r("l2-1.jpg", "l2-2.jpg", "Nhóm 6 · 2 tin", "15tr ↔ 15tr · Hải Châu", "Khác căn", "hôm qua", "lack"),
             r("l3-1.jpg", "l8-1.jpg", "Nhóm 7 · 3 tin", "9tr ↔ 9tr · Sơn Trà", "Cùng căn", "2 ngày trước", "st"),
             r("l7-1.jpg", "l9-1.jpg", "Nhóm 8 · 2 tin", "7tr ↔ 7,2tr · Thanh Khê", "Cùng căn", "3 ngày trước", "st")]
     body = (hdr("Đã chấm gần đây") +
             '<div class="seg" style="margin-bottom:8px"><button aria-selected="true">Tất cả 17</button><button aria-selected="false">Cùng căn 11</button><button aria-selected="false">Khác căn 6</button></div>' +
-            grp(*rows) + '<p class="sub-line">Chạm một dòng để xem lại ảnh cả nhóm và đổi nhãn. Nhãn cũ được giữ làm lịch sử.</p>')
+            grp(*rows) + '<p class="sub-line">Chạm một dòng để xem lại ảnh cả nhóm và đổi nhãn. Nhãn cũ được giữ làm lịch sử. Dòng "Đổi sau khi chấm": tin nguồn đã sửa một trường bạn chọn, trường đó về mặc định nên bạn xem lại.</p>')
     return page("Đã chấm gần đây", body)
 
 
@@ -219,7 +220,7 @@ def stock():
                 row("alert", "Sẽ ẩn trong 3 ngày nếu không đáp", "Đã nhắc 1 lần, chưa ai trả lời", "19", "attn"),
                 row("check", "Đã ẩn vì có môi giới báo Đã thuê", "7 căn trong 30 ngày qua", "7"),
                 row("alert", "Môi giới báo trái nhau", "Căn đã ẩn, chờ bạn xem", "2", "attn")) + \
-            sec("Sức khoẻ") + grp(
+            sec("Số liệu kho", '<a>Xem chi tiết</a>') + metrics_summary() + sec("Sức khoẻ") + grp(
                 row("clock", "Lần quét cuối", '<span class="ok-dot"></span>14 phút trước · mỗi giờ'),
                 row("send", "Bot báo tình hình", '<span class="warn-dot"></span>Chưa có token bot "TrueNest Web"')) +
             sec("Đã chấm gần đây", '<a>Xem tất cả 17</a>') + grp(
@@ -302,6 +303,24 @@ def fcell(v, other, flag, side):
     return '<span class="fv%s">%s</span>' % (" fv--c" if flag == "desc" else "", v)
 
 
+PICK_B = {"Diện tích", "Tiện ích", "Mô tả"}  # trường Khanh (người chấm) đã chọn lấy từ tin B, mặc định là tin hiện (A)
+
+
+def pick_side(lab, a, b, k, fl):
+    if fl in ("lock", "contact"): return None
+    if k == "g": return "B" if a is None else "A"
+    if k == "d": return "B" if lab in PICK_B else "A"
+    return None
+
+
+def pick_ui(sel, fl):
+    if sel:
+        return ('<span class="pk"><small>Lấy từ</small><span class="pk__s"><button aria-pressed="%s">Tin A</button><button aria-pressed="%s">Tin B</button></span></span>'
+                % ("true" if sel == "A" else "false", "true" if sel == "B" else "false"))
+    if fl in ("lock", "contact"): return '<span class="pk pk--l"><small>luôn theo tin hiện</small></span>'
+    return ""
+
+
 def cmp_table(checked=False):
     out = ""
     for g, rows in FIELDS:
@@ -313,13 +332,19 @@ def cmp_table(checked=False):
         for r, k in zip(rows, ks):
             lab, a, b, fl = r
             lk = ic("lock") if fl in ("lock", "contact") else ""
-            out += '<div class="fr fr--%s"><span class="fl">%s%s</span>%s%s</div>' % (k, lab, lk, fcell(a, b, fl, "A"), fcell(b, a, fl, "B"))
+            sel = pick_side(lab, a, b, k, fl)
+            ca, cb = fcell(a, b, fl, "A"), fcell(b, a, fl, "B")
+            if sel == "A": cb = cb.replace('class="fv', 'class="fv fv--off', 1)
+            elif sel == "B": ca = ca.replace('class="fv', 'class="fv fv--off', 1)
+            out += '<div class="fr fr--%s"><span class="fl">%s%s</span>%s%s%s</div>' % (k, lab, lk, ca, cb, pick_ui(sel, fl))
     nd, ng, n = counts()
     top = ('<div class="tblw__top"><h3>So sánh từng trường</h3><label class="sw"><input type="checkbox" id="dif"%s><i></i>Chỉ hiện dòng lệch</label></div>'
            '<p class="lgd"><span><i></i>Lệch (%d)</span><span><i class="g"></i>Một bên trống (%d)</span><span>%s Không lấy chéo</span></p>' % (" checked" if checked else "", nd, ng, ic("lock")))
     head = ('<div class="tbh"><span></span><div><b>Tin A</b><small>Anh Hùng · đăng 02/11</small><small class="late">%d ngày chưa xác nhận</small></div>'
             '<div><b>Tin B</b><small>Chị Mai · đăng 17/11</small><small class="late">%d ngày chưa xác nhận</small></div></div>' % (AGE_DAYS["A"], AGE_DAYS["B"]))
-    return '<section class="tblw">%s<div class="tbl">%s%s</div></section>' % (top, head, out)
+    nb = sum(1 for _, rows in FIELDS for r in rows if r[0] in PICK_B and fkind(r[1], r[2], r[3]) == "d")
+    bar = '<div class="pkbar"><span>Bạn đã chọn <b>%d</b> trường từ tin B</span><button class="mini">Đặt lại theo tin hiện</button></div>' % nb
+    return '<section class="tblw">%s%s<div class="tbl">%s%s</div></section>' % (top, bar, head, out)
 
 
 def pair(checked=False, title="Chấm cặp kho: một cặp"):
@@ -349,20 +374,23 @@ def merge():
     tiles = "".join('<div class="gt"><img src="%s%s" alt=""><span class="tag tag--s">%s</span></div>' % (
         IMG, p, "Chung" if p == "l1-1.jpg" else ("B" if p in FROM_B else "A")) for p in MERGED)
     nd, ng, n = counts()
-    rest = n - 5 - 4
+    rest = n - 3 - 3 - 4
+    ch = lambda lab, v: pv(lab, v, "bạn chọn từ tin B").replace('class="src"', 'class="src src--c"')
     body = (hdr("Thẻ kho sau gộp") + '<div class="step"><span>Nhóm 1 · vừa chấm Cùng căn</span><span>Xem trước</span></div>' +
             '<div class="okb">' + ic("check") + '<span><b>Đã ghi Cùng căn.</b> Kho sẽ hiện 1 thẻ thay cho 2 tin. Tin gốc của hai môi giới không bị sửa.</span></div>' +
             '<div class="mph"><b>9 ảnh, bỏ 1 ảnh trùng</b><small>A 6 + B 4</small></div>' +
             '<div class="grow"><div class="gg gg--3">%s</div></div>' % tiles +
             '<div class="grp"><div class="cardh"><div class="dp"><span class="num">12tr</span><small>/tháng</small><span class="pill">Còn trống</span></div>'
-            '<div class="dt">2PN · 2WC · 65 m² · Căn hộ</div><div class="dt">Monarchy B · Bạch Đằng · Hải Châu</div></div></div>' +
-            sec("Bổ sung từ tin B", "5 trường") + '<div class="grp">' +
-            pv("Số căn", "12A05", "bổ sung từ tin B") + pv("Phường", "Thạch Thang", "bổ sung từ tin B") + pv("Xe điện", "Có chỗ sạc", "bổ sung từ tin B") +
-            pv("Điểm nổi bật", "Sát biển · Mới 2024 · Có bếp", "thêm từ tin B") + pv("Tiện ích", "Hồ bơi, gym, bảo vệ", "thêm từ tin B") + '</div>' +
-            sec("Chỉ lấy từ tin hiện (Tin A)", "không bao giờ lấy chéo") + '<div class="grp">' +
+            '<div class="dt">2PN · 2WC · 72 m² · Căn hộ</div><div class="dt">Monarchy B · Bạch Đằng · Hải Châu</div></div></div>' +
+            sec("Bạn chọn từ tin B", "3 trường") + '<div class="grp">' +
+            ch("Diện tích", "72 m²") + ch("Tiện ích", "Hồ bơi, gym, bảo vệ") + ch("Mô tả", "Căn góc view sông, mới sơn lại, gần chợ Hàn.") + '</div>' +
+            sec("Bổ sung từ tin B", "3 trường trống ở Tin A") + '<div class="grp">' +
+            pv("Số căn", "12A05", "bổ sung từ tin B") + pv("Phường", "Thạch Thang", "bổ sung từ tin B") + pv("Xe điện", "Có chỗ sạc", "bổ sung từ tin B") + '</div>' +
+            sec("Luôn theo tin hiện (Tin A)", "không bao giờ lấy chéo") + '<div class="grp">' +
             pv("Giá thuê", "12tr", "Tin A", True, True) + pv("Ngày trống", "01/12", "Tin A", True, True) +
             pv("SĐT", "0905 ••• 421", "Tin A", True, True) + pv("Liên hệ", "Anh Hùng · @hung_dn", "Tin A", True, True) + '</div>' +
-            '<p class="sub-line">Giá, SĐT, liên hệ môi giới và ngày trống chỉ lấy từ tin hiện trên kho, không bao giờ lấy từ tin kia. %d trường còn lại đã khớp hoặc lấy từ Tin A. Đổi sang Tin B bằng nút Hiện tin B ở màn chấm.</p>' % rest)
+            '<p class="sub-line">Giá, SĐT, liên hệ môi giới và ngày trống chỉ lấy từ tin hiện trên kho, không bao giờ lấy từ tin kia. %d trường còn lại đã khớp hoặc lấy từ Tin A. Đổi tin hiện bằng nút Hiện tin B ở màn chấm.</p>' % rest +
+            '<p class="sub-line">Lựa chọn từng trường được giữ cho tới khi tin nguồn đổi trường đó. Khi tin nguồn đổi, trường về mặc định (tin hiện) và cặp hiện ở Đã chấm gần đây với nhãn "đổi sau khi chấm".</p>')
     return page("Thẻ kho sau gộp", body, '<button class="btn btn--t">Hoàn tác</button><button class="btn btn--p">Cặp tiếp theo</button>')
 
 
@@ -414,6 +442,122 @@ def old():
             '<li><b>4</b><span>Môi giới xác nhận lại sau khi ẩn: tin hiện lại ngay.</span></li></ul>')
     return page("Tin cũ đang hỏi lại", body)
 
+
+
+# ---------------------------------------------------------------- Số liệu kho (21/11)
+def vn(n): return "{:,}".format(n).replace(",", ".")
+def pc(a, b): return ("%.1f" % (a * 100.0 / b)).replace(".", ",") + "%"
+
+
+FUNNEL = [("Xem kho", "", 1840), ("Xem chi tiết căn", "", 962), ("Bấm liên hệ", "mở bot khách", 214), ("Tạo yêu cầu", "", 118),
+          ("Môi giới nhận", "", 83), ("Đặt lịch xem", "", 41), ("Chốt thuê", "", 12)]
+assert all(FUNNEL[i][2] <= FUNNEL[i - 1][2] for i in range(1, 7))
+DAILY = [58, 64, 71, 60, 52, 49, 66, 78, 84, 91, 76, 69, 73, 88]  # khách xem kho 08/11 - 21/11
+BY_HOME = [  # ảnh, tiêu đề, giá · quận, xem, liên hệ
+    ("l1-1.jpg", "2PN · 65 m² · Bạch Đằng", "12tr · Hải Châu", 212, 14),
+    ("l3-1.jpg", "2PN · 60 m² · Sơn Trà", "9tr · Sơn Trà", 187, 11),
+    ("l4-1.jpg", "2PN · 72 m² · Võ Nguyên Giáp", "18tr · Sơn Trà", 164, 0),
+    ("l2-1.jpg", "1PN · 40 m² · Mỹ Khê", "8tr · Sơn Trà", 141, 9),
+    ("l9-1.jpg", "3PN · 90 m² · Hoà Xuân", "14tr · Cẩm Lệ", 133, 0),
+]
+BY_DIST = [("Hải Châu", 1100, 78), ("Sơn Trà", 960, 66), ("Ngũ Hành Sơn", 520, 30), ("Thanh Khê", 380, 22), ("Cẩm Lệ", 160, 10), ("Liên Chiểu", 95, 8)]
+BY_PRICE = [("Dưới 7tr", 690, 48), ("7–10tr", 1010, 74), ("10–15tr", 880, 58), ("15–20tr", 420, 23), ("Trên 20tr", 215, 11)]
+BY_SRC = [("Facebook", 720, 79), ("Zalo", 610, 88), ("Google", 260, 21), ("Link trực tiếp", 180, 22), ("Khác", 70, 4)]
+assert sum(x[1] for x in BY_DIST) == sum(x[1] for x in BY_PRICE) == 3215 and sum(x[2] for x in BY_DIST) == sum(x[2] for x in BY_PRICE) == FUNNEL[2][2]
+assert sum(x[1] for x in BY_SRC) == FUNNEL[0][2] and sum(x[2] for x in BY_SRC) == FUNNEL[2][2]
+
+
+def range_seg(): return '<div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><button aria-selected="false">7 ngày</button><button aria-selected="true">30 ngày</button></div>'
+
+
+def big_tiles():
+    def kp(cls, l, n, s): return '<div class="kpi %s"><small>%s</small><b>%s</b><i>%s</i></div>' % (cls, l, n, s)
+    return ('<div class="kpis">' + kp("", "Khách xem kho", vn(1840), "khách riêng, 30 ngày") + kp("", "Lượt xem chi tiết căn", vn(3215), "962 khách xem") +
+            kp("", "Bấm liên hệ", "214", "%s số khách xem kho" % pc(214, 1840)) + kp("kpi--go", "Chốt thuê", "12", "%s số khách xem kho" % pc(12, 1840)) + '</div>')
+
+
+def funnel():
+    rates = [FUNNEL[i][2] * 1000 // FUNNEL[i - 1][2] for i in range(1, 7)]
+    worst = rates.index(min(rates)) + 1
+    out = ""
+    for i, (n, sub, v) in enumerate(FUNNEL):
+        cv = '<small class="fs__c%s">%s so với bước trước</small>' % (" fs__c--w" if i == worst else "", pc(v, FUNNEL[i - 1][2])) if i else '<small class="fs__c">bước đầu</small>'
+        out += ('<div class="fs%s"><span class="fs__n">%d</span><span class="fs__t"><b>%s</b>%s</span><span class="fs__v"><b>%s</b>%s</span>'
+                '<span class="fs__bar"><i style="width:%.2f%%"></i></span></div>' % (" fs--w" if i == worst else "", i + 1, n, ('<small>%s</small>' % sub) if sub else "", vn(v), cv, max(v * 100.0 / FUNNEL[0][2], 1.2)))
+    return ('<div class="fnl">%s</div><p class="sub-line">Từ đầu tới cuối: %d / %s = %s. Chỗ rơi nhiều nhất là bước %d (%s).</p>'
+            % (out, FUNNEL[-1][2], vn(FUNNEL[0][2]), pc(FUNNEL[-1][2], FUNNEL[0][2]), worst + 1, FUNNEL[worst][0]))
+
+
+def line_chart():
+    w, h, pad = 300, 90, 6
+    mx = max(DAILY)
+    pts = [(pad + i * (w - 2 * pad) / 13.0, h - pad - (v * (h - 2 * pad) / float(mx))) for i, v in enumerate(DAILY)]
+    d = " ".join("%.1f,%.1f" % p for p in pts)
+    area = "%.1f,%d %s %.1f,%d" % (pts[0][0], h, d, pts[-1][0], h)
+    return ('<div class="chart"><div class="leg"><span><i></i>Khách xem kho mỗi ngày</span><span>Hôm nay %d</span></div>'
+            '<svg class="lc" viewBox="0 0 %d %d" preserveAspectRatio="none" aria-hidden="true"><polygon class="lc__a" points="%s"/><polyline class="lc__l" points="%s"/>'
+            '<circle class="lc__d" cx="%.1f" cy="%.1f" r="3.5"/></svg><div class="axis"><span>08/11</span><span>15/11</span><span>21/11</span></div></div>' % (DAILY[-1], w, h, area, d, pts[-1][0], pts[-1][1]))
+
+
+def home_row(a, t, l2, v, c):
+    warn = c == 0
+    l3 = '<span class="late">%s</span>' % ic("alert") + '<span class="late">Nhiều xem, không ai liên hệ</span>' if False else ""
+    third = ('<span class="ln ln3"><span class="warnl">%s Nhiều xem, không ai liên hệ</span></span>' % ic("alert")) if warn else '<span class="ln ln3"><span>%s liên hệ trên %d xem</span></span>' % (pc(c, v), v)
+    return ('<a class="cr%s" style="--sep:90px"><img class="th" src="%s%s" alt=""><span class="cr__b"><span class="ln ln1"><span>%s</span><span>%d xem</span></span>'
+            '<span class="ln ln2"><span>%s</span><span class="%s">%d liên hệ</span></span>%s</span>%s</a>' % (" cr--warn" if warn else "", IMG, a, t, v, l2, "late" if warn else "", c, third, CHEV))
+
+
+def hbars(rows, unit):
+    mx = max(r[1] for r in rows)
+    out = "".join('<div class="hb"><span class="hb__l">%s</span><span class="hb__t"><i style="width:%.1f%%"></i></span><span class="hb__v"><b>%s</b> → %d<small>%s</small></span></div>'
+                  % (n, v * 100.0 / mx, vn(v), c, pc(c, v)) for n, v, c in rows)
+    return '<div class="hbs">%s<p class="cap" style="padding:6px 0 0">%s</p></div>' % (out, unit)
+
+
+def src_table():
+    out = '<div class="st3 st3--h"><span>Nguồn</span><span>Xem</span><span>Liên hệ</span><span>Tỷ lệ</span></div>'
+    best = max(BY_SRC, key=lambda r: r[2] / float(r[1]))[0]
+    for n, v, c in BY_SRC:
+        out += '<div class="st3"><span>%s</span><span class="num">%s</span><span class="num">%d</span><span class="num%s">%s</span></div>' % (n, vn(v), c, " st3--b" if n == best else "", pc(c, v))
+    return '<div class="grp st3w">%s</div>' % out
+
+
+def metrics():
+    body = (hdr("Số liệu kho") + range_seg() + big_tiles() +
+            sec("Phễu từ xem kho tới chốt thuê") + funnel() +
+            sec("Khách xem kho 14 ngày qua") + line_chart() +
+            sec("Theo căn", '<a>Xem tất cả</a>') + grp("".join(home_row(*r) for r in BY_HOME)) +
+            '<p class="sub-line">Căn có nhiều lượt xem mà không ai liên hệ thường do giá hoặc ảnh chưa hợp; nên xem lại.</p>' +
+            sec("Theo quận") + hbars(BY_DIST, "Lượt xem chi tiết → bấm liên hệ, kèm tỷ lệ") +
+            sec("Theo mức giá") + hbars(BY_PRICE, "Lượt xem chi tiết → bấm liên hệ, kèm tỷ lệ") +
+            sec("Theo nguồn vào") + src_table() +
+            '<p class="sub-line">Nguồn theo trang giới thiệu và tham số utm của link; không có thì tính là Link trực tiếp.</p>'
+            '<p class="sub-line priv">Không lưu IP thật, không cookie theo dõi; khách nhận diện bằng mã băm đổi mỗi ngày.</p>')
+    return page("Số liệu kho", body)
+
+
+def metrics_empty():
+    st = ('<div class="state">%s<b>Chưa có lượt xem nào trong khoảng này</b><p>Thử chọn 30 ngày, hoặc chờ khách mở link kho.</p></div>' % ic("chart", "ic--big"))
+    return page("Số liệu kho: rỗng", hdr("Số liệu kho") + '<div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:10px"><button aria-selected="true">7 ngày</button><button aria-selected="false">30 ngày</button></div>' + st)
+
+
+def metrics_loading():
+    tile = '<div class="kpi"><span class="sk sk-line" style="width:60%;display:block"></span><span class="sk" style="width:50%;height:28px;display:block"></span></div>'
+    row = '<div class="cr" style="--sep:90px"><span class="sk" style="width:64px;height:64px;border-radius:10px"></span><span class="cr__b"><span class="sk sk-line" style="width:55%"></span><span class="sk sk-line" style="width:90%"></span><span class="sk sk-line" style="width:40%"></span></span></div>'
+    return page("Số liệu kho: đang tải", hdr("Số liệu kho") + '<div class="kpis">' + tile * 4 + '</div>' + sec("Phễu từ xem kho tới chốt thuê") +
+                '<div class="chart"><span class="sk" style="display:block;height:110px"></span></div>' + grp(row * 2))
+
+
+def metrics_state(title, icon, head, sub, btn="", bad=False):
+    b = ('<button class="btn btn--p">%s</button>' % btn) if btn else ""
+    return page(title, hdr("Số liệu kho") + '<div class="state%s">%s<b>%s</b><p>%s</p>%s</div>' % (" state--bad" if bad else "", ic(icon, "ic--big"), head, sub, b))
+
+
+def metrics_summary():
+    def kp(cls, l, n, s): return '<div class="kpi %s"><small>%s</small><b>%s</b><i>%s</i></div>' % (cls, l, n, s)
+    return ('<div class="kpis kpis--3">' + kp("", "Khách xem kho", vn(1840), "30 ngày") + kp("", "Bấm liên hệ", "214", pc(214, 1840)) + kp("kpi--go", "Chốt thuê", "12", pc(12, 1840)) + '</div>'
+            '<p class="sub-line">Phễu 7 bước, tách theo căn, quận, giá và nguồn vào ở màn Số liệu kho.</p>')
+
 SCREENS = [
     ("hub", "Trang Quản trị (thêm nhóm Việc cần làm)", hub),
     ("list", "Chấm cặp kho: danh sách nhóm", lst),
@@ -421,6 +565,11 @@ SCREENS = [
     ("pair-diff", "Chấm cặp kho: bật Chỉ hiện dòng lệch", lambda: pair(True, "Chấm cặp kho: chỉ dòng lệch")),
     ("merge", "Sau khi bấm Cùng căn: xem trước thẻ kho sau gộp", merge),
     ("old", "Tin cũ đang hỏi lại (tuổi tin trên kho)", old),
+    ("metrics", "Số liệu kho: phễu 7 bước, đường 14 ngày, tách theo căn/quận/giá/nguồn", metrics),
+    ("metrics-empty", "Số liệu kho: rỗng (chưa có lượt xem)", metrics_empty),
+    ("metrics-loading", "Số liệu kho: đang tải", metrics_loading),
+    ("metrics-error", "Số liệu kho: lỗi mạng", lambda: metrics_state("Số liệu kho: lỗi mạng", "wifi", "Không tải được số liệu", "Kiểm tra kết nối rồi thử lại.", "Thử lại", True)),
+    ("metrics-401", "Số liệu kho: hết phiên (401)", lambda: metrics_state("Số liệu kho: hết phiên", "lock", "Phiên đã hết hạn", "Đóng rồi mở lại app từ Telegram để vào tiếp.")),
     ("gallery", "Xem ảnh cả nhóm (nhóm 2 tin)", gallery),
     ("gallery3", "Xem ảnh cả nhóm (nhóm 3 tin)", gallery3),
     ("compare", "So ảnh cạnh nhau A ↔ B", compare),
@@ -447,6 +596,12 @@ NOTES = ('<section class="notes"><h2>Quyết định Khanh đã chốt</h2><ul>'
          '<li>Sau Cùng căn: xem trước thẻ kho sau gộp. Ảnh gộp bỏ ảnh trùng; trường trống được bổ sung từ tin kia kèm nhãn; giá, SĐT, liên hệ môi giới, ngày trống không bao giờ lấy chéo; tin gốc không bị sửa.</li>'
          '<li>Tuổi tin trên kho (trang Quản trị và Tình hình kho): phân bố ≤7 / 8–14 / 15–30 / >30 ngày, số đang chờ xác nhận, số sẽ ẩn trong 3 ngày, số đã ẩn vì báo Đã thuê; màn Tin cũ đang hỏi lại.</li>'
          '<li>Luật tin cũ: hỏi hết môi giới của căn, ai xác nhận Còn trống thì tin đó tươi; một báo Đã thuê mà người khác báo Còn trống thì căn ẩn và báo chủ dự án; không đáp thì nhắc 1 lần, 3 ngày sau ẩn, xác nhận lại thì hiện lại.</li>'
+         '</ul><h2>Số liệu kho (21/11, lượt 3)</h2><ul>'
+         '<li>Chủ dự án duyệt giữ 3 nút chấm ở đáy, và Cùng căn ghi ngay kèm Hoàn tác.</li>'
+         '<li>Màn Số liệu kho: chọn 7/30 ngày, ô số lớn, phễu 7 bước có tỷ lệ chuyển đổi, đường khách xem 14 ngày, tách theo căn (có cảnh báo nhiều xem không ai liên hệ), quận, mức giá, nguồn vào. Không lưu IP thật, không cookie theo dõi; khách nhận diện bằng mã băm đổi mỗi ngày. Lối vào: một dòng ở trang Quản trị và khối tóm tắt ở Tình hình kho.</li>'
+         '</ul><h2>Chọn từng trường khi gộp (21/11, thay "không chọn từng trường")</h2><ul>'
+         '<li>Mỗi dòng lệch và dòng một bên trống có chọn A / B; mặc định là tin hiện, bên trống thì mặc định bên có giá trị. Giá thuê, ngày trống, SĐT, liên hệ không có nút chọn, luôn theo tin hiện. Đầu bảng có Đặt lại theo tin hiện và số trường đã chọn từ tin B.</li>'
+         '<li>Thẻ kho sau gộp phân biệt nhãn "bạn chọn từ tin B" và "bổ sung từ tin B". Lựa chọn giữ tới khi tin nguồn đổi trường đó; khi đổi thì trường về mặc định và cặp hiện ở Đã chấm gần đây với nhãn "đổi sau khi chấm".</li>'
          '</ul></section>')
 
 
