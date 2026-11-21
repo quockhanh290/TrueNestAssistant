@@ -4,6 +4,7 @@ All RED on main: tgkit.admin_notify (incident/resolve/main) does not exist, and 
 not call it yet.
 """
 import os
+import pathlib
 import time
 
 import pytest
@@ -208,3 +209,73 @@ def test_alert_check_timer_exists():
     assert svc.exists() and tmr.exists(), "timer kiểm hai bot + sao lưu chưa có (spec 2.3)"
     src = svc.read_text(encoding="utf-8")
     assert "-m tgkit.admin_notify" in src and "check --env %i" in src
+
+
+# ------------------------------------------------------------------ Q3 (21/11): backup enabled but never ran
+
+def _enabled(tmp_path):
+    r2, key = tmp_path / "r2.env", tmp_path / "backup.key"
+    r2.write_text("x", encoding="utf-8")
+    key.write_text("x", encoding="utf-8")
+    return ["--backup-enabled-if", str(r2), "--backup-enabled-if", str(key)]
+
+
+def test_backup_enabled_over_30_hours_without_any_backup_is_reported_once(ops, tmp_path, monkeypatch):
+    an = need("tgkit.admin_notify")
+    monkeypatch.setenv("TRUENEST_ENV", "prod")
+    ok = tmp_path / "backup_r2.last_ok"
+    args = ["check", "--env", "prod", "--health-dir", str(tmp_path / "hb"), "--backup-ok", str(ok),
+            "--backup-max-hours", "30"] + _enabled(tmp_path)
+    assert an.main(args) == 0
+    assert ops.calls == []                                   # just started watching
+    since = pathlib.Path(os.environ["OPS_ALERT_DIR"]) / "backup-watch-prod.since"
+    assert since.exists(), "spec 2.3: lần check đầu phải ghi backup-watch-<env>.since"
+    since.write_text(str(time.time() - 31 * 3600), encoding="utf-8")
+    an.main(args)
+    an.main(args)
+    assert texts(ops) == ["⚠️ Đã bật sao lưu hơn 30 giờ mà chưa có bản sao lưu R2 nào (prod)."]
+    ok.write_text("2026-11-21\nkey\n", encoding="utf-8")
+    an.main(args)
+    assert texts(ops)[1:] == ["✅ Sao lưu R2 đã có bản mới (prod)."]
+    assert not since.exists()
+
+
+def test_backup_not_enabled_is_never_reported(ops, tmp_path):
+    an = need("tgkit.admin_notify")
+    args = ["check", "--env", "prod", "--health-dir", str(tmp_path / "hb"),
+            "--backup-ok", str(tmp_path / "missing.last_ok"),
+            "--backup-enabled-if", str(tmp_path / "r2.env")]          # r2.env does not exist
+    an.main(args)
+    since = pathlib.Path(os.environ["OPS_ALERT_DIR"]) / "backup-watch-prod.since"
+    if since.exists():
+        since.write_text(str(time.time() - 99 * 3600), encoding="utf-8")
+    an.main(args)
+    assert ops.calls == []
+
+
+def test_alert_check_unit_passes_the_backup_enabled_paths():
+    src = (VPS / "truenest-alert-check@.service").read_text(encoding="utf-8")
+    assert "--backup-enabled-if /etc/truenest/r2.env" in src
+    assert "--backup-enabled-if /etc/truenest/backup.key" in src
+
+
+# ------------------------------------------------------------------ Q5 (21/11): ops bot runs early from staging
+
+def test_ops_unit_runs_from_the_staging_release_with_ops_env():
+    src = (VPS / "truenest-ops.service").read_text(encoding="utf-8")
+    assert "/opt/truenest/app/current/staging/deploy/vps/ops_bot/ops_bot.py" in src
+    assert "WorkingDirectory=/opt/truenest/app/current/staging" in src
+    assert "current/prod" not in src
+    assert "EnvironmentFile=/etc/truenest/ops.env" in src
+    assert "ConditionPathExists=/etc/truenest/ops.env" in src
+
+
+def test_ops_env_example_lists_every_key_with_an_empty_token():
+    f = VPS / "ops.env.example"
+    assert f.exists(), "deploy/vps/ops.env.example chưa có (spec 5)"
+    lines = dict(ln.split("=", 1) for ln in f.read_text(encoding="utf-8").splitlines()
+                 if "=" in ln and not ln.lstrip().startswith("#"))
+    for key in ("OPS_BOT_TOKEN", "ADMIN_TELEGRAM_ID", "OPS_ALERT_DIR", "OPS_ADMIN_URL", "OPS_ADMIN_URL_STAGING"):
+        assert key in lines, key
+    assert lines["OPS_BOT_TOKEN"].strip() == ""             # only Khanh pastes the token
+    assert lines["OPS_ALERT_DIR"].strip() == "/var/lib/truenest/ops/alerts"

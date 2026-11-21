@@ -8,7 +8,8 @@ không skip/xfail; làm cho xanh bằng code sản phẩm). Số dòng trích d�
 Lượt này gồm 4 việc: (1) kênh gửi tin admin dùng chung, (2) tin báo an toàn mới, (3) nút mở mini app Quản trị
 từ bot ops, (4) dọn kiểm admin + bỏ API pilot-mode. KHÔNG làm: lệnh /radar, watchdog/deadman của Radar
 (chỉ để chỗ nối ở mục 6, "chờ phiên Radar"); chuyển nút duyệt bill/Premium sang bot ops (mục 1.4, lượt sau);
-giao diện riêng của mini app khi mở từ bot ops (câu hỏi mở Q4).
+phần bot ops duyệt bill/Premium (mục 8, Lượt 2 trước prod). Giao diện Quản trị khi mở từ bot ops (mục 3.3) LÀM
+lượt này.
 
 Token bot ops: Khanh tự tạo ở BotFather và tự dán vào `/etc/truenest/*.env`. Không ai khác nhập token, không
 test nào cần token thật.
@@ -79,7 +80,7 @@ là lệnh kéo, không phải tin đẩy: lượt này vẫn ở bot môi giớ
 giới; `file_id` gắn với bot nhận ảnh, bot ops không gửi lại được `file_id` đó (phải tải về rồi tải lên lại).
 
 Cách làm lượt này: tin 1, 2, 8 VẪN qua bot môi giới (`via="broker"` hoặc giữ `send_photo` như cũ), ghi rõ là
-ngoại lệ có chủ đích. Mọi tin khác qua bot ops. Đề xuất lượt sau (Q1): bot ops có nút "Đã nhận tiền / Chưa thấy /
+ngoại lệ có chủ đích. Mọi tin khác qua bot ops. Khanh quyết 21/11 (Q1): chuyển ở Lượt 2, trước prod — xem mục 8. Phác: bot ops có nút "Đã nhận tiền / Chưa thấy /
 Duyệt Premium" gọi một API nội bộ của webapp (`/api/admin/...`, ký bằng initData của bot ops hoặc khoá nội bộ),
 bot ops vẫn không đụng DB; ảnh bill tải lên lại qua bot ops.
 
@@ -107,7 +108,7 @@ bot ops vẫn không đụng DB; ảnh bill tải lên lại qua bot ops.
 send --text T [--html]
 incident KEY --text T           resolve KEY --text T
 unit-failed UNIT                unit-ok UNIT        (chữ theo bảng 2.4; UNIT lạ → câu chung)
-check --env ENV [--health-dir D] [--backup-ok F] [--backup-max-hours 30]
+check --env ENV [--health-dir D] [--backup-ok F] [--backup-max-hours 30] [--backup-enabled-if PATH]...
 ```
 Mã thoát: 0 = đã gửi hoặc đã báo trước đó (chống lặp); 1 = không gửi được; 2 = sai cú pháp. Script shell chỉ gọi
 CLI này, không tự gọi `curl` tới Telegram.
@@ -115,10 +116,11 @@ CLI này, không tự gọi `curl` tới Telegram.
 ### 2.3 "Cả hai bot cùng im" và "lâu không có sao lưu" — tiến trình ngoài hai bot
 
 Đề xuất: timer systemd `truenest-alert-check@<env>.timer` (mỗi 2 phút) chạy
-`check --env <env> --health-dir /var/lib/truenest/<env>/data --backup-ok /var/lib/truenest/<env>/logs/backup_r2.last_ok`.
+`check --env <env> --health-dir /var/lib/truenest/<env>/data --backup-ok /var/lib/truenest/<env>/logs/backup_r2.last_ok
+--backup-enabled-if /etc/truenest/r2.env --backup-enabled-if /etc/truenest/backup.key`.
 Lý do chọn timer thay vì đặt trong bot ops: timer không phụ thuộc bot ops còn sống (bot ops cũng có thể sập; timer
 vẫn gửi được qua token ops hoặc lùi token môi giới), không cần tiến trình chạy thường trực, và dùng lại đúng
-`tgkit.bot_health.status` mà hai bot đang ghi. (Q2 nếu Khanh muốn bot ops làm việc này.)
+`tgkit.bot_health.status` mà hai bot đang ghi. (Khanh/điều phối chốt 21/11: timer riêng.)
 
 `check`:
 - `bot_health.status(kind, directory=health_dir)` cho `broker` và `renter`. Cả hai `known` và `delayed` →
@@ -126,7 +128,13 @@ vẫn gửi được qua token ops hoặc lùi token môi giới), không cần 
   bot im → `check` không gửi (bot còn sống đã tự báo qua `bot_health_monitor`). Tệp nhịp tim không có (`known`
   False) → không coi là im.
 - `--backup-ok F`: tệp có và tuổi (mtime) > `--backup-max-hours` (mặc định 30 giờ; sao lưu chạy 03:30 VN mỗi ngày)
-  → `incident("backup-stale:<env>")`; tuổi trong ngưỡng → `resolve`. Tệp không có → không báo (sao lưu chưa bật; Q3).
+  → `incident("backup-stale:<env>")`; tuổi trong ngưỡng → `resolve`.
+- Tệp `last_ok` KHÔNG có (chốt 21/11, Q3): chỉ theo dõi khi sao lưu "đã bật" = mọi đường dẫn `--backup-enabled-if PATH`
+  (lặp được; unit truyền `/etc/truenest/r2.env` và `/etc/truenest/backup.key`) đều tồn tại. Thiếu tham số này hoặc
+  thiếu một tệp → không báo, xoá dấu theo dõi. Đã bật mà chưa có `last_ok`: lần `check` đầu ghi
+  `<OPS_ALERT_DIR>/backup-watch-<env>.since` (một số epoch giây); khi `now - since > --backup-max-hours` →
+  `incident("backup-stale:<env>", <câu "chưa có bản nào">)` đúng một lần. Khi `last_ok` xuất hiện và còn mới →
+  `resolve` + xoá tệp `.since`.
 
 ### 2.4 Câu chữ (tiếng Việt, đúng nguyên văn; `{env}` là tên môi trường)
 
@@ -137,6 +145,7 @@ vẫn gửi được qua token ops hoặc lùi token môi giới), không cần 
 | `unit:<khác>` | `⚠️ Dịch vụ <unit> chạy lỗi. Xem /logs trong bot ops.` | `✅ Dịch vụ <unit> đã chạy lại được.` |
 | `disk` | `⚠️ Ổ đĩa VPS vượt ngưỡng:<danh sách>. Dọn: sudo /usr/local/sbin/truenest-disk-guard clean` | `✅ Ổ đĩa VPS đã về trong ngưỡng.` |
 | `bots-down:<env>` | `🚨 Cả bot môi giới và bot khách đều im hơn 5 phút ({env}). Không bot nào tự báo được; xem /status trong bot ops.` | `✅ Ít nhất một bot đã chạy lại ({env}); bot nào còn im sẽ được báo riêng.` |
+| `backup-stale:<env>` (chưa có bản nào) | `⚠️ Đã bật sao lưu hơn {giờ} giờ mà chưa có bản sao lưu R2 nào ({env}).` | `✅ Sao lưu R2 đã có bản mới ({env}).` |
 | `backup-stale:<env>` | `⚠️ Chưa có bản sao lưu R2 mới trong {giờ} giờ qua ({env}): lịch sao lưu có thể không chạy.` | `✅ Sao lưu R2 đã có bản mới ({env}).` |
 
 `{env}` lấy từ `--env` nếu có, không thì `TRUENEST_ENV` (unit đặt sẵn), thiếu thì `prod`. `{giờ}` là ngưỡng
@@ -171,6 +180,8 @@ vẫn gửi được qua token ops hoặc lùi token môi giới), không cần 
 - `/start` và `/help` thêm `/admin` vào danh sách; `build_app` đăng ký `("admin", cmd_admin)`.
 
 ### 3.2 Máy chủ (`webapp/server.py`)
+- `GET /api/profile` thêm cờ `ops_session`: `true` khi phiên này ký bằng token bot ops, `false` khi ký bằng bot môi
+  giới. Máy chủ là nơi duy nhất quyết cờ này (không dùng `start_param`/`initDataUnsafe`).
 - Đọc `OPS_BOT_TOKEN` như `BOT_TOKEN` (biến mô-đun `server.OPS_BOT_TOKEN`, test thay được).
 - initData ký bằng token bot ops CHỈ được nhận khi: (a) route có `pattern` bắt đầu `/api/admin/` (mọi method) hoặc
   đúng `GET /api/profile`; (b) chữ ký + `auth_date` hợp lệ theo cùng `validate_init_data`; (c)
@@ -180,6 +191,21 @@ vẫn gửi được qua token ops hoặc lùi token môi giới), không cần 
 - Chữ ký ops KHÔNG gọi `db.gate.note_bot_use` (mở trang quản trị không phải lượt dùng bot môi giới).
 - Route môi giới, route khách, route công khai: không đổi; initData ops → 401.
 - `OPS_BOT_TOKEN` rỗng hoặc trùng `BOT_TOKEN` → bỏ qua nhánh ops.
+
+### 3.3 Giao diện Quản trị khi mở từ bot ops (Khanh quyết 21/11, Q4: "Phải có lối ra chứ?")
+- `webapp/static/v2/router.js`: lúc `start`, router đã gọi `TrueNestAPI.profile()`; nếu trả `ops_session === true` thì
+  bật CHẾ ĐỘ OPS cho cả phiên:
+  - `/admin` là trang gốc: BackButton ẩn (`PF.setBack(null)`) khi `/admin` là trang duy nhất trên chồng. Lối ra
+    là nút Đóng của Telegram, về lại chat bot ops.
+  - Màn con `/admin/...`: BackButton hiện; mở thẳng (chồng chỉ có một trang) thì Back thay bằng `/admin`
+    (`PF.replace('/admin', ...)`), không về `/` như trang môi giới.
+  - Nút Cài đặt (SettingsButton) tắt: `PF.setSettings(null)`.
+  - `App.go`/`App.replace` tới đường dẫn không bắt đầu bằng `/admin` bị bỏ qua (không mount, không push URL):
+    không có đường nào dẫn sang trang môi giới, nên không bao giờ gặp 401.
+  - Hồ sơ trả về sau khi trang đầu đã dựng: router vẽ lại nút gốc (`chrome()`) ngay khi bật chế độ ops.
+- Không có `ops_session` (mở từ bot môi giới): hành vi router giữ nguyên.
+- `pages-admin.js`: mọi `data-go`/`href` nội bộ chỉ trỏ tới `/admin...` (hiện chỉ có `/admin/reviews`).
+- Bản đồ trang `docs/design/`: thêm lối vào "bot ops › /admin" (0 chạm từ bot ops).
 
 ## 4. Dọn
 
@@ -210,8 +236,18 @@ vẫn gửi được qua token ops hoặc lùi token môi giới), không cần 
 ## 5. Bảo mật / lưu ý
 - Token chỉ đọc từ môi trường; không in, không ghi log, không đưa vào URL log.
 - Bot ops và webapp kiểm admin ở máy chủ; `start_param`/`initDataUnsafe` không dùng để phân quyền.
-- Bot ops hiện chạy từ `/opt/truenest/app/current/prod` (`truenest-ops.service`); prod chưa cắt chuyển nên bot ops
-  chưa khởi động được cho tới khi có bản prod (Q5).
+- Q5 (Khanh quyết 21/11): bot ops chạy SỚM từ bản thử, ngay khi Khanh dán token. Một tiến trình ops duy nhất nhận
+  tin của cả staging và prod (tin bản thử gắn `[Bản thử] `, Q6). Cách cài:
+  - `truenest-ops.service`: `WorkingDirectory`, `ExecStart` và `ConditionPathExists` trỏ
+    `/opt/truenest/app/current/staging/...` (thay `current/prod`); khi cắt chuyển prod đổi lại một lần (ghi README).
+    `EnvironmentFile=/etc/truenest/ops.env` (giữ `ConditionPathExists=/etc/truenest/ops.env`: chưa có tệp thì unit
+    bỏ qua, không failed). Deploy bản thử không tự khởi động lại bot ops; `/restart ops` hoặc
+    `systemctl restart truenest-ops` khi cần code mới.
+  - `deploy/vps/ops.env.example` (MỚI) gồm: `OPS_BOT_TOKEN=` (trống, Khanh dán), `ADMIN_TELEGRAM_ID=`,
+    `OPS_ALERT_DIR=/var/lib/truenest/ops/alerts`, `OPS_ADMIN_URL=` (prod, để trống tới khi có),
+    `OPS_ADMIN_URL_STAGING=https://<tên miền bản thử>/v2/admin`.
+  - Cùng giá trị `OPS_BOT_TOKEN` dán vào `staging.env` và `prod.env` (bot + webapp dùng để gửi và kiểm initData).
+  - `mkdir -p /var/lib/truenest/ops/alerts` chủ `truenest` (install.sh).
 
 ## 6. Chỗ nối Radar — CHỜ PHIÊN RADAR (không làm lượt này)
 Đầu vào dự kiến cho watchdog/deadman của Radar: `python -m tgkit.admin_notify --env-file /etc/truenest/ops.env
@@ -219,13 +255,23 @@ incident radar:<tên> --text ...` / `resolve radar:<tên>`. Tiền tố khoá `r
 này. Phiên Radar phải đồng ý: ai gọi, chữ, có được đọc `ops.env` không. Màn Hôm nay sau này chỉ số đếm + sức khoẻ
 Radar (ngoài lượt này).
 
-## 7. Câu hỏi mở (cho Khanh)
-- Q1. Lượt sau có chuyển duyệt bill / Premium sang bot ops (bot ops gọi API nội bộ của webapp, ảnh bill tải lên
-  lại) không? Tới lúc đó Khanh vẫn nhận bill + Premium ở bot môi giới.
-- Q2. "Cả hai bot cùng im": đề xuất timer riêng (mục 2.3). Có muốn bot ops tự kiểm thay timer không?
-- Q3. Tệp `backup_r2.last_ok` không có (sao lưu chưa từng chạy được) có nên báo không? Đặc tả hiện: không báo.
-- Q4. Mở `/v2/admin` từ bot ops: các màn khác (trang chính, nút Cài đặt) sẽ báo hết phiên (401). Có cần lượt UI
-  ẩn nút Back/Cài đặt khi mở từ bot ops không?
-- Q5. Bot ops một cho cả prod và staging; nút Quản trị có cả hai url. Bot ops có chạy trước khi prod cắt chuyển
-  không (cần sửa đường dẫn trong `truenest-ops.service`)?
-- Q6. Tin bản thử (staging) có muốn tắt hẳn ở bot ops thay vì gắn nhãn `[Bản thử]` không?
+## 7. Quyết định 21/11 (thay cho các câu hỏi mở)
+- Q1: duyệt bill + Premium sang bot ops ở Lượt 2, trước prod (mục 8). Lượt này giữ ngoại lệ 1.4.
+- Q2: timer riêng (mục 2.3).
+- Q3: đã bật sao lưu quá 30 giờ mà chưa có bản nào → báo một lần (mục 2.3).
+- Q4: Quản trị là trang gốc khi mở từ bot ops, Back ẩn ở gốc, màn con Back về /admin, không lối sang trang môi
+  giới; cờ `ops_session` do máy chủ quyết (mục 3.2, 3.3). Làm lượt này.
+- Q5: bot ops chạy sớm từ bản thử, một tiến trình cho cả hai môi trường (mục 5).
+- Q6: tin bản thử về bot ops, gắn `[Bản thử] ` (mục 1.2.7).
+
+## 8. Lượt 2 (trước prod) — PHÁC, chưa viết test
+- Bot ops nhận tin bill: máy chủ webapp có `GET /api/admin/bills/<deal>/photo` (chỉ admin, chữ ký bot ops) trả ảnh
+  đã lưu khi môi giới up bill (lưu ảnh vào kho ảnh như PHOTOINV, không giữ `file_id`); bot ops không đọc DB — hoặc
+  webapp tự gửi ảnh qua token ops (`sendPhoto` multipart trong `admin_notify`) kèm nút.
+- Nút trong tin bot ops: `Duyệt` / `Từ chối` (bill), `Duyệt Premium` (một chạm). Callback ở bot ops gọi API nội bộ
+  `POST /api/admin/bills/<deal>/confirm|reject`, `POST /api/admin/premium/<request>/approve` trên localhost, xác
+  thực bằng khoá nội bộ chung `OPS_INTERNAL_KEY` (trong `ops.env` + `<env>.env`) và chỉ nghe 127.0.0.1; máy chủ
+  vẫn kiểm `config.is_admin(actor)`. Kết quả sửa lại chú thích tin (đã duyệt/từ chối), báo môi giới qua bot môi
+  giới như hiện nay. Chạm lặp/ hai lần → idempotent (deal đã paid thì trả "đã xử lý").
+- Môi trường: tin mang nhãn env; callback mang env để gọi đúng webapp (staging vs prod).
+- Sau Lượt 2 bỏ ngoại lệ 1.4 và lưới `callback_data → broker` chỉ còn cho nút chưa chuyển.
