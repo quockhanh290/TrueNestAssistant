@@ -769,9 +769,10 @@
       : '<span class="tn-th tn-th--none">' + ICON.camera(22) + '</span>';
     var specs = [];
     var bedroom = cleanLabel(l.bedroom_label);
-    specs.push('<span class="tn-sp' + (bedroom ? '' : ' tn-sp--none') + '">' + ICON.bed(14) + (bedroom ? esc(bedroom) : '?') + '</span>');
-    specs.push('<span class="tn-sp' + (l.bathrooms != null && l.bathrooms !== '' ? '' : ' tn-sp--none') + '">' + ICON.bath(14) + (l.bathrooms != null && l.bathrooms !== '' ? esc(l.bathrooms) + 'WC' : '?') + '</span>');
-    specs.push('<span class="tn-sp' + (l.area_m2 != null && l.area_m2 !== '' ? '' : ' tn-sp--none') + '">' + ICON.area(14) + (l.area_m2 != null && l.area_m2 !== '' ? esc(l.area_m2) + ' m²' : '?') + '</span>');
+    /* 21/11: ô thông số trống thì ẩn hẳn (không in "?"), như dòng danh sách chat; chỉ ô có số mới hiện. */
+    if (bedroom) specs.push('<span class="tn-sp">' + ICON.bed(14) + esc(bedroom) + '</span>');
+    if (l.bathrooms != null && l.bathrooms !== '') specs.push('<span class="tn-sp">' + ICON.bath(14) + esc(l.bathrooms) + 'WC</span>');
+    if (l.area_m2 != null && l.area_m2 !== '') specs.push('<span class="tn-sp">' + ICON.area(14) + esc(l.area_m2) + ' m²</span>');
     var statusClass = st.key === 'rented' ? ' tn-st--rented' : (st.key === 'soon' || st.key === 'urgent' ? ' tn-st--soon' : '');
     var statusLabel = l.photo_badge || (st.key === 'open' && l.availability && l.availability.label ? l.availability.label : st.label);
     var status = opts.noStatus ? '' : '<span class="tn-st' + (l.photo_badge ? ' tn-st--photo' : statusClass) + '">' + esc(statusLabel) + '</span>';

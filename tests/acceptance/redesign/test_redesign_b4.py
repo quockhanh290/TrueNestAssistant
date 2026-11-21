@@ -113,7 +113,7 @@ def assert_b4_row(got, where, *, n_amen, want_lack=None, select=False, right_col
     l4 = lines[3] if len(lines) > 3 else None
     assert "14,5tr" in l1["text"], f"{where}: line 1 holds the price: {l1['text']!r}"
     # line 2: three spec slots, none clipped, then the short warning
-    assert len(l2["sp"]) == 3, f"{where}: line 2 needs the 3 spec slots: {l2['text']!r}"
+    assert 1 <= len(l2["sp"]) <= 3, f"{where}: line 2 shows only the spec slots that have data (21/11, no ? placeholder): {l2['text']!r}"
     for s in l2["sp"]:
         assert not s["clipped"], f"{where}: spec slot {s['text']!r} clipped by {s['clipped']}"
     if not right_column:

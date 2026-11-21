@@ -335,7 +335,8 @@ def test_hub_without_followups_has_no_client_group_no_greeting_and_nav_values(h,
         return loc.first.inner_text().strip() if loc.count() else None
     assert val("/profile") == "Premium", val("/profile")              # pages-hub.js TIER.premium
     assert val("/listings") and re.search(r"\b%d\b" % d["counts"]["listings"], val("/listings")), (val("/listings"), d["counts"])
-    assert val("/clients") and re.search(r"\b%d\b" % d["counts"]["clients"], val("/clients")), (val("/clients"), d["counts"])
+    # 21/11: the count is clients still being followed; the only client is cancelled -> 0, the row shows no number
+    assert d["counts"]["clients"] == 0 and val("/clients") is None, (val("/clients"), d["counts"])
     assert val("/settings") is None
 
 
