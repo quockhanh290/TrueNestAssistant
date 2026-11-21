@@ -33,6 +33,11 @@ svg { flex: none; }
   width: 100%; max-width: var(--app-max); margin: 0 auto; min-height: 100vh; min-height: 100dvh;
   padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
+.tn-bot-delay {
+  margin: var(--s-2) var(--gutter) 0; padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--c-warn-line); border-radius: var(--r-field);
+  background: var(--c-warn-soft); color: var(--c-warn); font: var(--t-quiet);
+}
 .view { display: block; }
 .view--swiping { position: relative; z-index: 2; min-height: 100vh; min-height: 100dvh; background: var(--c-bg); box-shadow: -10px 0 24px color-mix(in srgb, var(--c-scrim) 35%, transparent); }
 .view--swipe-preview::after { content: ''; position: fixed; inset: 0; z-index: 3; pointer-events: none; background: var(--c-scrim); opacity: var(--swipe-dim, .14); }

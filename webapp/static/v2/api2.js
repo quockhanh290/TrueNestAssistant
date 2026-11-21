@@ -181,6 +181,9 @@
     authMode: authMode,
     newKey: newKey,
     writeVersion: function () { return writeVersion; },
+    botStatus: function (renterMode) {
+      return request('GET', renterMode ? '/api/renter/bot-status' : '/api/bot-status');
+    },
 
     /** GET /api/listings -> { items, total, limit, offset, filter_groups }.
      *  params: q, bedrooms ('studio'|'2'|'3+'), status, min_price, max_price, district,
