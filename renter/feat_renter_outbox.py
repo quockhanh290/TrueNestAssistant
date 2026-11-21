@@ -210,7 +210,7 @@ async def _renter_tick(ctx):
             name = type(exc).__name__
             retry = getattr(exc, "retry_after", 0)
             retry = retry.total_seconds() if hasattr(retry, "total_seconds") else float(retry or 0)
-            renter_notify.mark_failed(row["id"], now, name, retry)
+            renter_notify.mark_failed(row["id"], now, name, retry, error=exc)
         else:
             renter_notify.mark_sent(row["id"], now)
 

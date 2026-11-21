@@ -165,6 +165,22 @@ async def record_last_seen(update, context):
         log.debug("last seen marker failed", exc_info=True)
 
 
+async def apologize_for_late_update(update, context):
+    """Tell one broker an update waited at Telegram; continue to the normal handler."""
+    try:
+        message = getattr(update, "message", None)  # a button tap carries the OLD message date, so only fresh-text updates count
+        chat = getattr(update, "effective_chat", None)
+        sent_at = getattr(message, "date", None)
+        if message is not None and chat is not None and sent_at is not None:
+            sent_ts = sent_at.timestamp() if hasattr(sent_at, "timestamp") else sent_at
+            from db import late_reply
+            if late_reply.claim_now("broker", chat.id, sent_ts):
+                await context.bot.send_message(
+                    chat.id, f"Xin lỗi {get_pronoun(chat.id)}, em trả lời muộn ạ.")
+    finally:
+        await record_last_seen(update, context)
+
+
 async def _outbox_poller(ctx):
     try:
         await feat_match.process_outbox_notifications(ctx)
@@ -2125,8 +2141,8 @@ def _flood_exempt(uid):
 
 
 def install_flood_gate(app):
-    """Group -2: before group -1, whose TypeHandler matches every update (a group runs one handler only)."""
-    app.add_handler(FloodGate(_broker_flood, broker_flood_guard, exempt=_flood_exempt), group=-2)
+    """Group -3: before the command disarm and shared early-update handler."""
+    app.add_handler(FloodGate(_broker_flood, broker_flood_guard, exempt=_flood_exempt), group=-3)
 
 
 def _single_instance_lock():
@@ -2186,7 +2202,7 @@ def install_early_handlers(app):
     """
     app.add_handler(MessageHandler(filters.COMMAND,
                     feat_intake.disarm_web_photo_target_on_command), group=-2)
-    app.add_handler(TypeHandler(Update, record_last_seen), group=-1)
+    app.add_handler(TypeHandler(Update, apologize_for_late_update), group=-1)
 
 
 def main():

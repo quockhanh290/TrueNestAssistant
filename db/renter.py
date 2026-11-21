@@ -332,6 +332,7 @@ def migrate(path=None):
         message_cols = {row["name"] for row in conn.execute("PRAGMA table_info(renter_message_queue)")}
         for name, definition in (
             ("attempts", "INTEGER NOT NULL DEFAULT 0"),
+            ("transient_attempts", "INTEGER NOT NULL DEFAULT 0"),
             ("next_try_at", "REAL NOT NULL DEFAULT 0"),
             ("failed_at", "REAL"),
         ):
