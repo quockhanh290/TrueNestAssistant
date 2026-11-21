@@ -165,7 +165,8 @@ Xem căn). `test_1_identical_repost_asks_still_free` đòi **đúng 2 nút** →
 "Bỏ" và (b) luật mở căn bắt buộc thêm nút "Xem căn". Ý của test đó (hỏi còn trống thay vì nút cập nhật,
 không có "Cập nhật") vẫn giữ. Chủ của test (phiên dupupdate2) cần đổi điều kiện `len(data) == 2` thành: có
 Còn trống + Đã thuê, không có Cập nhật, có nút mở căn cũ. `test_2`, `test_3` và `test_keepold_server` /
-`test_keepold_page` không đổi. Người làm REFWD không tự sửa tệp đó; báo điều phối.
+`test_keepold_page` không đổi. Điều phối duyệt 21/11: test_1 đã sửa theo điều kiện này (gate REFWD viết);
+trên main nó đỏ vì thông báo chưa có nút mở căn cũ; 13 test còn lại của thư mục vẫn xanh.
 
 ## 5. Test chấp nhận (main 35bac9ec: 19 đỏ = 13 bot + 6 web, 7 xanh; đo 21/11)
 
