@@ -58,12 +58,16 @@ All DB functions verified in db/ package (brokers.py, deals.py, notify.py).
 """
 import html
 import logging
+import os
+import re
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
+from account import admin_billing
 from core import config
+from tgkit import admin_notify
 import db
 import db.listing_rules as listing_rules
 from db import vntime
@@ -195,6 +199,35 @@ async def receipt_no_cb(update, ctx):
         caption=pend.get("caption") or "")
 
 
+_ENV_NAME = re.compile(r"^[a-z][a-z0-9]{0,20}$")
+
+
+async def _send_bill_to_ops_bot(ctx, deal, file_id, caption):
+    """OPSBOT2b 15.4: send the receipt through the ops bot when it is configured.
+
+    The broker bot's file_id means nothing to the ops bot, so the photo is
+    downloaded and uploaded again. Returns True only when the ops bot took it
+    (and the deal is locked); any failure returns False -> old path.
+    """
+    env = os.environ.get("TRUENEST_ENV", "").strip()
+    if not os.environ.get("OPS_BOT_TOKEN", "").strip() or not _ENV_NAME.fullmatch(env):
+        return False
+    try:
+        tg_file = await ctx.bot.get_file(file_id)
+        photo = bytes(await tg_file.download_as_bytearray())
+        did = deal["id"]
+        sent = await admin_notify.send_photo(
+            photo, caption, parse_mode="HTML",
+            buttons=[[("✅ Đã nhận tiền", f"bill:{env}:confirm:{did}")],
+                     [("❌ Chưa thấy", f"bill:{env}:reject:{did}")]])
+    except Exception as e:
+        log.warning("bill photo to ops bot failed: %s", e)
+        return False
+    if sent:
+        db.set_deal_bill_sent(deal["id"])
+    return bool(sent)
+
+
 async def forward_receipt_to_admin(ctx, broker_id, deal, file_id):
     """Send the receipt photo to Khanh with confirm/reject buttons."""
     admin_id = config.ADMIN_TELEGRAM_ID
@@ -228,6 +261,8 @@ async def forward_receipt_to_admin(ctx, broker_id, deal, file_id):
         [InlineKeyboardButton("❌ Chưa thấy",
                               callback_data=f"pay:reject:{deal['id']}")],
     ])
+    if await _send_bill_to_ops_bot(ctx, deal, file_id, caption):
+        return
     try:
         await ctx.bot.send_photo(chat_id=admin_id, photo=file_id,
                                  caption=caption, parse_mode="HTML",
@@ -248,56 +283,41 @@ def _is_admin(uid):
     return config.is_admin(uid)
 
 
-async def pay_confirm_cb(update, ctx):
-    """Khanh tapped 'Đã nhận tiền' -> mark paid, notify broker."""
+async def _notify_broker(ctx, notice):
+    try:
+        await ctx.bot.send_message(
+            chat_id=notice["broker_id"], text=notice["text"],
+            parse_mode=notice.get("parse_mode"),
+            reply_markup=menu_button_keyboard())
+    except Exception as e:
+        log.warning("notify broker failed: %s", e)
+
+
+async def _bill_decision_cb(update, ctx, fn, done_text):
     q = update.callback_query
     await q.answer()
     if not _is_admin(q.from_user.id):
         await q.answer("Chỉ admin mới xác nhận được ạ.", show_alert=True)
         return
     deal_id = q.data.split(":", 2)[2] if q.data.count(":") >= 2 else ""
-    deal = db.get_deal(deal_id) if deal_id else None
-    if not deal:
-        await q.edit_message_caption("Deal này không còn nữa.")
+    res = admin_billing.confirm_bill(deal_id) if fn == "confirm" \
+        else admin_billing.reject_bill(deal_id)
+    if not res["ok"]:
+        await q.answer(res["text"], show_alert=True)
         return
-    db.mark_deal_paid(deal_id)
-    pn = get_pronoun(deal["broker_id"])
     await q.edit_message_caption(
-        q.message.caption + f"\n\n✅ <b>Đã xác nhận nhận tiền</b>",
-        parse_mode="HTML")
-    try:
-        await ctx.bot.send_message(
-            chat_id=deal["broker_id"],
-            text=(f"✅ Đã xác nhận thanh toán, cảm ơn {pn}!\n"
-                  f"Công nợ đã được xóa. {pn.capitalize()} tiếp tục nhé 🎉"),
-            reply_markup=menu_button_keyboard())
-    except Exception as e:
-        log.warning("notify broker paid failed: %s", e)
+        (q.message.caption or "") + f"\n\n{done_text}", parse_mode="HTML")
+    if res["notice"]:
+        await _notify_broker(ctx, res["notice"])
+
+
+async def pay_confirm_cb(update, ctx):
+    """Khanh tapped 'Đã nhận tiền' -> mark paid once, notify broker once."""
+    await _bill_decision_cb(update, ctx, "confirm",
+                            "✅ <b>Đã xác nhận nhận tiền</b>")
 
 
 async def pay_reject_cb(update, ctx):
-    """Khanh tapped 'Chưa thấy' -> ask broker to re-check."""
-    q = update.callback_query
-    await q.answer()
-    if not _is_admin(q.from_user.id):
-        await q.answer("Chỉ admin mới xác nhận được ạ.", show_alert=True)
-        return
-    deal_id = q.data.split(":", 2)[2] if q.data.count(":") >= 2 else ""
-    deal = db.get_deal(deal_id) if deal_id else None
-    if not deal:
-        await q.edit_message_caption("Deal này không còn nữa.")
-        return
-    db.clear_deal_bill_sent(deal_id)
-    pn = get_pronoun(deal["broker_id"])
-    await q.edit_message_caption(
-        q.message.caption + f"\n\n❌ <b>Chưa thấy tiền về</b>",
-        parse_mode="HTML")
-    try:
-        await ctx.bot.send_message(
-            chat_id=deal["broker_id"],
-            text=(f"{pn.capitalize()} kiểm tra lại giúp em nhé,"
-                  f" em chưa thấy tiền về 😅\n"
-                  f"{pn.capitalize()} up lại bill giúp em 📸"),
-            reply_markup=menu_button_keyboard())
-    except Exception as e:
-        log.warning("notify broker reject failed: %s", e)
+    """Khanh tapped 'Chưa thấy' -> ask broker to re-check (once)."""
+    await _bill_decision_cb(update, ctx, "reject",
+                            "❌ <b>Chưa thấy tiền về</b>")

@@ -4,6 +4,7 @@ import html as _html
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
+from account import admin_billing
 from core import config
 from tgkit import admin_notify
 import db
@@ -253,8 +254,8 @@ async def premium_paid_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 f"🆔 <code>{uid}</code>\n"
                 f"📦 Gói: <b>{TIER_LABEL.get(tier)}</b>\n"
                 f"🔑 Request: <code>{rid}</code>\n\n"
-                f"Duyệt: <code>/approve {uid} {tier}</code>",
-                parse_mode="HTML", bot=ctx.bot, via="broker")
+                f"Duyệt trong bot điều hành: <code>/approve {uid} {tier}</code>",
+                parse_mode="HTML", bot=ctx.bot)
         except Exception:
             pass
     ctx.user_data.pop("wanted_tier", None)
@@ -273,73 +274,24 @@ async def cmd_approve(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     args = (ctx.args or [])
     if len(args) < 2:
-        pending = db.list_pending_premium_requests()
-        if not pending:
-            await update.message.reply_text(
-                "Cú pháp: /approve &lt;telegram_id&gt; premium",
-                parse_mode="HTML")
-            return
-        lines = ["⏳ <b>Yêu cầu đang chờ:</b>"]
-        for r in pending[:10]:
-            lines.append(
-                f"• <code>{r['broker_id']}</code> —"
-                f" {TIER_LABEL.get(r['tier_requested'])}"
-                f" (<code>/approve {r['broker_id']}"
-                f" {r['tier_requested']}</code>)")
-        await update.message.reply_text(f"\n".join(lines), parse_mode="HTML")
+        await update.message.reply_text(admin_billing.pending_premium_text())
         return
     try:
         target = int(args[0])
     except ValueError:
         await update.message.reply_text("ID không hợp lệ.")
         return
-    tier = db.brokers.TIER_ALIASES.get(args[1].lower(), args[1].lower())
-    if tier != "premium":
-        await update.message.reply_text("Gói phải là Premium.")
-        return
-    broker = db.get_broker(target)
-    if not broker:
-        await update.message.reply_text("Không tìm thấy broker này.")
-        return
-    # Grant exactly once, with the tier the ADMIN typed. Closing the pending
-    # request used to grant a second time with the tier the broker asked
-    # for, silently overriding the admin.
-    req = db.get_pending_premium_request(target)
-    conv_left = conv_credit = 0.0
-    conv_from = None
-    if req:
-        decided = db.decide_premium_request(req["id"], True, tier=tier,
-                                            days=30)
-        exp = decided.get("expires_at")
-        # paid Pro -> Max: the Pro days left were converted by price
-        conv_from = decided.get("converted_from_tier")
-        conv_left = decided.get("converted_days_left") or 0.0
-        conv_credit = decided.get("converted_credit_days") or 0.0
-    else:
-        exp = db.set_tier(target, tier, days=30)
-    exp_txt = vntime.fmt(exp) if exp else "không giới hạn"
-    conv_txt = ""
-    if conv_credit > 0:
-        old_name = (TIER_LABEL.get(conv_from) or conv_from or "").split()[0]
-        new_name = (TIER_LABEL.get(tier) or tier).split()[0]
-        conv_txt = (
-            f"{_days_vi(conv_left)} ngày {old_name} còn lại được quy đổi"
-            f" thành {_days_vi(conv_credit)} ngày {new_name}"
-            f" (theo giá {tier_price_k().get(conv_from)} /"
-            f" {tier_price_k().get(tier)}), cộng thêm vào 30 ngày.")
-    try:
-        await ctx.bot.send_message(
-            target,
-            f"🎉 Gói <b>{TIER_LABEL.get(tier)}</b> của {get_pronoun(target)} đã được kích hoạt!\n"
-            + (f"{conv_txt}\n" if conv_txt else "")
-            + f"Dùng tới {exp_txt}. Dùng /premium để xem chi tiết nhé 😊",
-            parse_mode="HTML")
-    except Exception:
-        pass
-    await update.message.reply_text(
-        f"Đã kích hoạt {TIER_LABEL.get(tier)} cho {target}"
-        f" (hết hạn {exp_txt}) ✅"
-        + (f"\n{conv_txt}" if conv_txt else ""))
+    # Same rule as the ops bot: one atomic decision, the broker is told once.
+    res = admin_billing.approve_premium(target, args[1])
+    notice = res["notice"]
+    if notice:
+        try:
+            await ctx.bot.send_message(
+                notice["broker_id"], notice["text"],
+                parse_mode=notice.get("parse_mode"))
+        except Exception:
+            pass
+    await update.message.reply_text(res["text"])
 
 
 def _test_tier_text(result):

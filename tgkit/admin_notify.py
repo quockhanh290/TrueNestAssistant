@@ -39,6 +39,29 @@ def _post(token, method, payload) -> dict:
         return json.loads(response.read().decode("utf-8"))
 
 
+def _post_photo(token, payload: dict, photo: bytes) -> dict:
+    """The only place that uploads a photo (multipart sendPhoto, stdlib only)."""
+    boundary = "----tn" + os.urandom(12).hex()
+    crlf = b"\r\n"
+    body = []
+    for key, value in payload.items():
+        if isinstance(value, (dict, list)):
+            value = json.dumps(value, ensure_ascii=False)
+        body.append(f'--{boundary}'.encode() + crlf
+                    + f'Content-Disposition: form-data; name="{key}"'.encode() + crlf + crlf
+                    + str(value).encode("utf-8") + crlf)
+    body.append(f'--{boundary}'.encode() + crlf
+                + b'Content-Disposition: form-data; name="photo"; filename="bill.jpg"' + crlf
+                + b"Content-Type: application/octet-stream" + crlf + crlf)
+    body.append(bytes(photo))
+    body.append(crlf + f"--{boundary}--".encode() + crlf)
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/sendPhoto", data=b"".join(body),
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"}, method="POST")
+    with urllib.request.urlopen(req, timeout=20) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
 def _label(text: str) -> str:
     env = os.environ.get("TRUENEST_ENV", "").strip()
     if env == "staging":
@@ -70,6 +93,25 @@ def _payload(text, parse_mode=None, reply_markup=None):
     if reply_markup is not None:
         out["reply_markup"] = _markup_value(reply_markup)
     return out
+
+
+async def send_photo(photo, caption, *, parse_mode=None, buttons=None) -> bool:
+    """Photo to the admin through the ops bot ONLY (no fallback here: the caller falls back)."""
+    ops_token = os.environ.get("OPS_BOT_TOKEN", "").strip()
+    if not ops_token or not admin_id():
+        return False
+    payload = {"chat_id": admin_id(), "caption": _label(caption)}
+    if parse_mode is not None:
+        payload["parse_mode"] = parse_mode
+    if buttons:
+        payload["reply_markup"] = {"inline_keyboard": [
+            [{"text": text, "callback_data": data} for text, data in row] for row in buttons]}
+    try:
+        result = await asyncio.to_thread(_post_photo, ops_token, payload, bytes(photo))
+    except Exception as exc:
+        log.warning("admin_notify: ops photo failed (%s)", type(exc).__name__)
+        return False
+    return bool(result.get("ok"))
 
 
 def _broker_token():

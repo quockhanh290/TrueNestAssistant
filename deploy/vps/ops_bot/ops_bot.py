@@ -575,6 +575,94 @@ async def on_report_callback(update, context):
         await q.edit_message_text(text, reply_markup=markup)
 
 
+# ---------------------------------------------------------------- /approve, /reject, /deallog, nut bill (OPSBOT2b)
+# Van khong mo DB, khong giu trang thai: moi lan bam la mot tien trinh `opsreport`, quyet dinh "dung mot lan" nam o DB.
+
+BILL_RE = re.compile(r"^bill:([a-z][a-z0-9]{0,20}):(confirm|reject):([A-Za-z0-9:_-]{1,48})$")
+TELEGRAM_ID_RE = re.compile(r"^\d{1,15}$")
+TIER_RE = re.compile(r"^[a-z]{1,20}$")
+
+
+def _split_env(context):
+    """(env, rest, valid): an optional first argument that looks like an env name selects the env."""
+    args = list(getattr(context, "args", None) or [])
+    if args and ENV_RE.match(args[0]):
+        env, args = args[0], args[1:]
+    else:
+        env = cfg().default_env
+    return env, args, env != "ops"
+
+
+def _tool_text(out, rc, env):
+    try:
+        return str(json.loads(out)["text"])
+    except (ValueError, KeyError, TypeError):
+        return f"Không chạy được ({env}), mã {rc}."
+
+
+@admin_only
+async def cmd_approve(update, context):
+    env, args, valid = _split_env(context)
+    if not valid:
+        return await update.message.reply_text(f"Môi trường không hợp lệ: {env}")
+    audit(update, f"/approve {env} " + " ".join(a[:20] for a in args[:2]))
+    if not args:
+        rc, out = await asyncio.to_thread(run_cmd, cfg().opsreport + [env, "premium-list"])
+        return await update.message.reply_text(out)
+    if not TELEGRAM_ID_RE.match(args[0]):
+        return await update.message.reply_text("ID không hợp lệ.")
+    tier = args[1] if len(args) > 1 else "premium"
+    if not TIER_RE.match(tier):
+        return await update.message.reply_text("Gói phải là Premium.")
+    rc, out = await asyncio.to_thread(run_cmd, cfg().opsreport + [env, "premium-approve", args[0], tier])
+    await update.message.reply_text(_tool_text(out, rc, env))
+
+
+@admin_only
+async def cmd_reject(update, context):
+    env, args, valid = _split_env(context)
+    if not valid:
+        return await update.message.reply_text(f"Môi trường không hợp lệ: {env}")
+    audit(update, f"/reject {env} " + " ".join(a[:20] for a in args[:1]))
+    if not args or not TELEGRAM_ID_RE.match(args[0]):
+        return await update.message.reply_text("ID không hợp lệ.")
+    rc, out = await asyncio.to_thread(run_cmd, cfg().opsreport + [env, "premium-reject", args[0]])
+    await update.message.reply_text(_tool_text(out, rc, env))
+
+
+@admin_only
+async def cmd_deallog(update, context):
+    env, valid = _report_env(context)
+    if not valid:
+        return await update.message.reply_text(f"Môi trường không hợp lệ: {env}")
+    audit(update, f"/deallog {env}")
+    rc, out = await asyncio.to_thread(run_cmd, cfg().opsreport + [env, "deallog"])
+    if rc == 0:
+        return await update.message.reply_text(out)
+    await update.message.reply_text(f"Không lấy được nhật ký deal ({env}), mã {rc}.\n{out}")
+
+
+@admin_only
+async def on_bill_callback(update, context):
+    q = update.callback_query
+    m = BILL_RE.match(q.data or "")
+    if not m or m.group(1) == "ops":
+        return await q.answer("Nút không hợp lệ.")
+    env, action, deal = m.groups()
+    audit(update, f"bill {env} {action} {deal}")
+    tool = "bill-confirm" if action == "confirm" else "bill-reject"
+    rc, out = await asyncio.to_thread(run_cmd, cfg().opsreport + [env, tool, deal])
+    try:
+        data = json.loads(out)
+        ok, text = bool(data["ok"]), str(data["text"])
+    except (ValueError, KeyError, TypeError):
+        return await q.answer(f"Không chạy được, mã {rc}.", show_alert=True)
+    await q.answer(text, show_alert=not ok)
+    if ok:
+        mark = "\n\n✅ Đã xác nhận nhận tiền" if action == "confirm" else "\n\n❌ Chưa thấy tiền về"
+        await q.edit_message_caption(caption=(q.message.caption or "") + mark, reply_markup=None)
+
+
 @admin_only
 async def cmd_admin(update, context):
     if not cfg().admin_urls:
@@ -589,7 +677,8 @@ async def cmd_admin(update, context):
 @admin_only
 async def cmd_help(update, context):
     await _reply(update, "/status /logs <don vi> [n] /restart <don vi> /deploy <env> [ref] /rollback <env> "
-                         "/backup [env] /restore_test [env] /usage /bots /admin /metrics [env] /baocao [env]")
+                         "/backup [env] /restore_test [env] /usage /bots /admin /metrics [env] /baocao [env] "
+                         "/approve [env] <id> premium /reject [env] <id> /deallog [env]")
 
 # TODO (can phien Radar dong y): /radar ... -- chua lam, khong dua vao day.
 
@@ -604,9 +693,11 @@ def build_app(token: str):
                      ("deploy", cmd_deploy), ("rollback", cmd_rollback), ("backup", cmd_backup),
                      ("restore_test", cmd_restore_test), ("usage", cmd_usage), ("bots", cmd_bots),
                      ("admin", cmd_admin), ("metrics", cmd_metrics), ("baocao", cmd_baocao),
+                     ("approve", cmd_approve), ("reject", cmd_reject), ("deallog", cmd_deallog),
                      ("help", cmd_help), ("start", cmd_help)):
         app.add_handler(CommandHandler(name, fn))
     app.add_handler(CallbackQueryHandler(on_report_callback, pattern=r"^rpt:"))
+    app.add_handler(CallbackQueryHandler(on_bill_callback, pattern=r"^bill:"))
     app.add_handler(CallbackQueryHandler(on_callback))
     return app
 

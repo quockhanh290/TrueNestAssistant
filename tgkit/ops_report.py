@@ -5,6 +5,8 @@
       metrics                                                                  print the 7-day business view
       reports [--page N]                                                       print the share-report page as JSON
       report-action ACTION ID                                                  print the result as JSON
+      premium-list | premium-approve ID [TIER] | premium-reject ID            Premium requests (OPSBOT2b)
+      bill-confirm DEAL | bill-reject DEAL | deallog                           bills and deal audit (OPSBOT2b)
 
 Only stdlib is imported at module level: the env files must be loaded before core.config reads the environment,
 so every application import happens inside main() after that. The only places that touch the system are
@@ -24,6 +26,8 @@ import time
 from pathlib import Path
 
 ENV_RE = re.compile(r"^[a-z][a-z0-9]{0,20}$")
+TELEGRAM_ID_RE = re.compile(r"^\d{1,15}$")
+DEAL_ID_RE = re.compile(r"^[A-Za-z0-9:_-]{1,48}$")
 LOG_NAMES = ("bot.log", "renter_bot.log", "webapp.log")
 WARN_FREE_GB = 15                       # deploy/vps/disk_guard.sh WARN_FREE_GB
 _STAMP = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)")
@@ -362,6 +366,18 @@ def _env_arg(value):
     return value
 
 
+def _telegram_id_arg(value):
+    if not TELEGRAM_ID_RE.fullmatch(value or ""):
+        raise argparse.ArgumentTypeError("bad telegram id")
+    return int(value)
+
+
+def _deal_id_arg(value):
+    if not DEAL_ID_RE.fullmatch(value or ""):
+        raise argparse.ArgumentTypeError("bad deal id")
+    return value
+
+
 def _parser():
     p = argparse.ArgumentParser(prog="ops_report")
     p.add_argument("--env-file", action="append", default=[])
@@ -378,6 +394,15 @@ def _parser():
     ra = sub.add_parser("report-action")
     ra.add_argument("action")
     ra.add_argument("id", type=int)
+    sub.add_parser("premium-list")
+    pa = sub.add_parser("premium-approve")
+    pa.add_argument("id", type=_telegram_id_arg)
+    pa.add_argument("tier", nargs="?", default="premium")
+    pr = sub.add_parser("premium-reject")
+    pr.add_argument("id", type=_telegram_id_arg)
+    for name in ("bill-confirm", "bill-reject"):
+        sub.add_parser(name).add_argument("deal", type=_deal_id_arg)
+    sub.add_parser("deallog")
     return p
 
 
@@ -389,6 +414,36 @@ def _print(text):
     print(text)
 
 
+_BILLING_COMMANDS = ("premium-list", "premium-approve", "premium-reject", "bill-confirm", "bill-reject", "deallog")
+
+
+def _billing_command(args, now):
+    """OPSBOT2b 15.5: one process per ops-bot tap. Prints JSON {ok, kind, text}; a broker notice is queued ONCE
+    in the outbox (only the call that won the atomic UPDATE has one) and the broker bot sends it."""
+    from account import admin_billing
+    cmd = args.command
+    if cmd == "premium-list":
+        _print(admin_billing.pending_premium_text())
+        return 0
+    if cmd == "deallog":
+        _print(admin_billing.deallog_text(now))
+        return 0
+    if cmd == "premium-approve":
+        res = admin_billing.approve_premium(args.id, args.tier)
+    elif cmd == "premium-reject":
+        res = admin_billing.reject_premium(args.id)
+    elif cmd == "bill-confirm":
+        res = admin_billing.confirm_bill(args.deal)
+    else:
+        res = admin_billing.reject_bill(args.deal)
+    notice = res.pop("notice", None)
+    if notice:
+        import db
+        db.queue_notification("admin_action_notice", payload=notice)
+    _print(json.dumps(res, ensure_ascii=False))
+    return 0
+
+
 def main(argv=None) -> int:
     try:
         args = _parser().parse_args(argv)
@@ -398,6 +453,8 @@ def main(argv=None) -> int:
     now = _now()
     if args.command == "report":
         return cmd_report(args, now)
+    if args.command in _BILLING_COMMANDS:
+        return _billing_command(args, now)
     from db import ops_stats
     if args.command == "metrics":
         _print(build_metrics(args.env, now))

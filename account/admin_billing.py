@@ -1,0 +1,177 @@
+"""Admin billing rules shared by the broker bot (kept one week) and the ops bot CLI (OPSBOT2b, spec 15.2).
+
+One rule for both doors: bill confirm/reject, Premium approve/reject, pending list, deal audit text.
+Never imports telegram, core.utils or webapp. Action functions do not send anything: they return
+{"ok", "kind", "text", "notice"} where `notice` (a message for the broker) is set ONLY by the call that won the
+atomic UPDATE, so a double tap or two processes at once cannot tell the broker twice.
+"""
+from __future__ import annotations
+
+import time
+from contextlib import closing
+
+import db
+from db import vntime
+from db.brokers import TIER_ALIASES, broker_pronoun
+from db.core import _now, connect
+
+DEALLOG_DAYS = 7
+_LEGACY_LABEL = "Premium"
+
+
+def _result(ok, kind, text, notice=None):
+    return {"ok": ok, "kind": kind, "text": text, "notice": notice}
+
+
+def _cap(word):
+    return word[:1].upper() + word[1:]
+
+
+def _notice(broker_id, text, parse_mode=None):
+    return {"broker_id": broker_id, "text": text, "parse_mode": parse_mode}
+
+
+# ---------------------------------------------------------------- bills
+
+def confirm_bill(deal_id, path=None):
+    deal = db.get_deal(deal_id, path=path)
+    if not deal:
+        return _result(False, "not_found", "Deal này không còn nữa.")
+    # mark_deal_paid is one `UPDATE ... WHERE paid = 0`: only one caller sees rowcount 1.
+    if not db.mark_deal_paid(deal_id, path=path):
+        return _result(False, "already_paid", "Deal này đã xác nhận thanh toán rồi.")
+    pn = broker_pronoun(deal["broker_id"], path=path)
+    return _result(True, "confirmed", "Đã xác nhận nhận tiền.", _notice(
+        deal["broker_id"],
+        f"✅ Đã xác nhận thanh toán, cảm ơn {pn}!\nCông nợ đã được xóa. {_cap(pn)} tiếp tục nhé 🎉"))
+
+
+def reject_bill(deal_id, path=None):
+    deal = db.get_deal(deal_id, path=path)
+    if not deal:
+        return _result(False, "not_found", "Deal này không còn nữa.")
+    if deal.get("paid"):
+        return _result(False, "already_paid", "Deal này đã xác nhận thanh toán rồi, không từ chối được.")
+    with closing(connect(path)) as conn:
+        cur = conn.execute(
+            "UPDATE deals SET bill_sent_at = NULL, updated_at = ? "
+            "WHERE id = ? AND paid = 0 AND bill_sent_at IS NOT NULL",
+            (_now(), deal_id))
+        won = cur.rowcount == 1
+        conn.commit()
+    if not won:
+        again = db.get_deal(deal_id, path=path) or {}
+        if again.get("paid"):
+            return _result(False, "already_paid", "Deal này đã xác nhận thanh toán rồi, không từ chối được.")
+        return _result(False, "already_rejected", "Bill này đã xử lý rồi.")
+    pn = broker_pronoun(deal["broker_id"], path=path)
+    return _result(True, "rejected", "Đã báo môi giới kiểm tra lại.", _notice(
+        deal["broker_id"],
+        f"{_cap(pn)} kiểm tra lại giúp em nhé, em chưa thấy tiền về 😅\n{_cap(pn)} up lại bill giúp em 📸"))
+
+
+# ---------------------------------------------------------------- Premium
+
+def _date(ts):
+    return vntime.fmt(ts) if ts else "không giới hạn"
+
+
+def _days_vi(d):
+    return f"{d:.1f}".replace(".", ",")
+
+
+def _conversion_line(decided, tier):
+    credit = decided.get("converted_credit_days") or 0.0
+    if credit <= 0:
+        return ""
+    left = decided.get("converted_days_left") or 0.0
+    old = decided.get("converted_from_tier") or ""
+    old_name = _LEGACY_LABEL if old in TIER_ALIASES or old == "premium" else old
+    prices = {t: f"{db.tier_price_vnd(t) // 1000}k" for t in db.TIER_PRICE_VND}
+    return (f"{_days_vi(left)} ngày {old_name} còn lại được quy đổi thành {_days_vi(credit)} ngày Premium"
+            f" (theo giá {prices.get(old)} / {prices.get(tier)}), cộng thêm vào 30 ngày.")
+
+
+def _granted(target_id, exp, conv, path):
+    pn = broker_pronoun(target_id, path=path)
+    text = f"Đã kích hoạt Premium 💎 cho {target_id} (hết hạn {_date(exp)}) ✅" + (f"\n{conv}" if conv else "")
+    notice = _notice(
+        target_id,
+        f"🎉 Gói <b>Premium 💎</b> của {pn} đã được kích hoạt!\n" + (f"{conv}\n" if conv else "")
+        + f"Dùng tới {_date(exp)}. Dùng /premium để xem chi tiết nhé 😊", "HTML")
+    return _result(True, "approved", text, notice)
+
+
+def approve_premium(target_id, tier_word="premium", path=None):
+    tier = TIER_ALIASES.get(str(tier_word).lower(), str(tier_word).lower())
+    if tier != "premium":
+        return _result(False, "bad_tier", "Gói phải là Premium.")
+    broker = db.get_broker(target_id, path=path)
+    if not broker:
+        return _result(False, "no_broker", "Không tìm thấy broker này.")
+    req = db.get_pending_premium_request(target_id, path=path)
+    if req:
+        # The pending -> approved flip is atomic in the DB; only the winner grants the tier.
+        decided = db.decide_premium_request(req["id"], True, tier=tier, days=30, path=path)
+        if not (decided or {}).get("decided_now"):
+            return _result(False, "already_decided", "Yêu cầu này đã được xử lý rồi.")
+        return _granted(target_id, decided.get("expires_at"), _conversion_line(decided, tier), path)
+    if db.get_tier(target_id, path=path) == "premium":
+        exp = (db.get_broker(target_id, path=path) or {}).get("tier_expires_at")
+        return _result(False, "already_active",
+                       f"Môi giới này đang dùng Premium tới {_date(exp)}, không cộng thêm.")
+    exp = db.set_tier(target_id, tier, days=30, path=path)
+    return _granted(target_id, exp, "", path)
+
+
+def reject_premium(target_id, path=None):
+    if not db.get_broker(target_id, path=path):
+        return _result(False, "no_broker", "Không tìm thấy broker này.")
+    req = db.get_pending_premium_request(target_id, path=path)
+    if not req:
+        return _result(False, "no_request", "Môi giới này không có yêu cầu Premium nào đang chờ.")
+    decided = db.decide_premium_request(req["id"], False, path=path)
+    if not (decided or {}).get("decided_now"):
+        return _result(False, "already_decided", "Yêu cầu này đã được xử lý rồi.")
+    pn = broker_pronoun(target_id, path=path)
+    return _result(True, "rejected", f"Đã từ chối yêu cầu Premium của {target_id}.", _notice(
+        target_id,
+        f"{_cap(pn)} ơi, em chưa xác nhận được chuyển khoản cho gói Premium 💎. "
+        f"{_cap(pn)} kiểm tra lại giúp em, hoặc gửi lại yêu cầu bằng /premium nhé."))
+
+
+def pending_premium_text(path=None):
+    pending = db.list_pending_premium_requests(path=path)
+    if not pending:
+        return "Không có yêu cầu Premium nào đang chờ.\nCú pháp: /approve <telegram_id> premium"
+    lines = ["⏳ Yêu cầu Premium đang chờ:"]
+    for r in pending[:10]:
+        broker = db.get_broker(r["broker_id"], path=path) or {}
+        name = broker.get("display_name") or broker.get("username") or ""
+        head = f"• {r['broker_id']} {name}".rstrip()
+        lines.append(f"{head} — /approve {r['broker_id']} premium · /reject {r['broker_id']}")
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- deal audit
+
+def deallog_text(now=None, path=None):
+    now = time.time() if now is None else now
+    rows = db.audit_for_admin(now - DEALLOG_DAYS * 86400, path=path)
+    if not rows:
+        return "📭 7 ngày qua chưa có sửa hoặc xóa deal."
+    groups = {}
+    for row in rows:
+        groups.setdefault(row["broker_id"], []).append(row)
+    lines = ["📒 Nhật ký deal — 7 ngày"]
+    for broker_id, entries in groups.items():
+        broker = db.get_broker(broker_id, path=path) or {}
+        name = str(broker.get("display_name") or broker.get("username") or broker_id)
+        edits = sum(r["action"] == "edit" for r in entries)
+        deletes = sum(r["action"] == "delete" for r in entries)
+        delta = sum((r["fee_new"] or 0) - (r["fee_old"] or 0) for r in entries)
+        lines.append(f"\n👤 {name}: {edits} sửa, {deletes} xóa, chênh phí {delta:+,}đ")
+        for r in entries[:10]:
+            action = "ĐÃ XOÁ" if r["action"] == "delete" else f"{r['field']}: {r['old_value']} → {r['new_value']}"
+            lines.append(f"• {vntime.fmt(r['at'], '%H:%M %d/%m')} — {action}")
+    return "\n".join(lines)[:4000]

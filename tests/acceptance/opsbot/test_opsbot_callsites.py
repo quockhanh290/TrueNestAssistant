@@ -171,8 +171,9 @@ def test_outbox_deal_change_goes_through_the_ops_bot(fresh_db, wire, monkeypatch
                            {"chat_id": ADMIN, "text": expected["text"], "parse_mode": expected["parse_mode"]})]
 
 
-def test_outbox_premium_request_stays_on_the_broker_bot_even_with_ops_token(fresh_db, monkeypatch, no_network):
-    """spec 1.4: /approve is a broker-bot command, so this message stays there this round."""
+def test_outbox_premium_request_goes_through_the_ops_bot_since_opsbot2b(fresh_db, wire, monkeypatch):
+    """OPSBOT2b 15.3 (replaces the opsbot round-1 expectation): /approve now lives in the ops bot too,
+    so the request notice is sent by the ops bot and says where to approve."""
     import db
     from broker_clients import feat_match
     monkeypatch.setenv("OPS_BOT_TOKEN", OPS_TOKEN)
@@ -180,10 +181,10 @@ def test_outbox_premium_request_stays_on_the_broker_bot_even_with_ops_token(fres
                                                       "request_id": "pr1", "broker_name": "Broker A"})
     ctx = fake_ctx()
     run(feat_match.process_outbox_notifications(ctx))
-    to_admin = [s for s in ctx.bot.sent if s[0] == ADMIN]
-    assert len(to_admin) == 1
-    assert f"/approve {BROKER} premium" in to_admin[0][1]
-    assert no_network == []
+    assert [s for s in ctx.bot.sent if s[0] == ADMIN] == []
+    assert len(wire.calls) == 1 and wire.calls[0][0] == OPS_TOKEN
+    assert f"/approve {BROKER} premium" in wire.calls[0][2]["text"]
+    assert "Duyệt trong bot điều hành" in wire.calls[0][2]["text"]
 
 
 # ------------------------------------------------------------------ bill (row 8)

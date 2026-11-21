@@ -266,6 +266,7 @@ def test_payment_confirm_and_reject_messages_use_the_word(monkeypatch, tmp_path)
                  f"✅ Đã xác nhận thanh toán, cảm ơn {W(p)}!\nCông nợ đã được xóa. {C(p)} tiếp tục nhé 🎉")):
             deal = db.create_deal(uid, client_name="Khách gate", commission_vnd=5_000_000)
             deal_id = deal["id"] if isinstance(deal, dict) else deal
+            db.set_deal_bill_sent(deal_id)  # OPSBOT2b 15.2: rejecting needs a bill that was sent
             since = len(h.outbox)
             upd = _query(h, admin, data.format(d=deal_id), cls=CapQuery, caption="bill")
             _call(handler(upd, h.ctx(admin)), (handler.__name__, p))

@@ -221,7 +221,8 @@ class TestUpgradeConversion(AdminMixin, LinhFlowTest):
         db.set_tier(uid, "premium", days=10)
         before = time.time()
         await self.approve(str(uid), "premium")
-        self.assertAlmostEqual(self.exp(uid), before + 30 * DAY, delta=120)
+        # OPSBOT2b 15.8-1 (Khanh 21/11): no pending request + Premium still active -> refused, no days added.
+        self.assertAlmostEqual(self.exp(uid), before + 10 * DAY, delta=120)
 
     async def test_same_tier_renewal_still_stacks_whole_days(self):
         uid = self.broker()
