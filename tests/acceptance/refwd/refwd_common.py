@@ -113,6 +113,15 @@ class RefwdCase(dd.DupCase):
         elif door == "text":
             await self.fwd_text(uid, text)
             await self.fire_flush(uid)
+        elif door == "hand_album":
+            # Q6: pasted by hand (no forward); the broker confirms the summary card as usual.
+            await self.album(uid, list(files if files is not None else photos(tag)), caption=text,
+                             mg_id=f"hand-{tag}-{len(self.outbox)}")
+            await self.fire_media(uid)
+            await self.drain(12)
+            cfm = self.ud(uid).get("confirming")
+            if cfm and f"cfm:save:{cfm['listing_id']}" in self.data_since(mark):
+                await self.cb(uid, f"cfm:save:{cfm['listing_id']}")
         else:
             self.fail(door)
         await self.drain(12)
@@ -155,36 +164,65 @@ class RefwdCase(dd.DupCase):
                 out.extend(row)
         return out
 
+
+    # -- RULE (Khanh 21/11): every bot message that names a home has a button opening that home -----
+    @staticmethod
+    def _rows(msg):
+        return [b for row in getattr(msg.get("markup"), "inline_keyboard", None) or [] for b in row]
+
+    @staticmethod
+    def opens(button, listing_id):
+        """True when the button opens the home's detail in the mini app (web_app /listings/<id>)."""
+        from urllib.parse import quote
+        url = getattr(getattr(button, "web_app", None), "url", None) or getattr(button, "url", None) or ""
+        path = url.split("?")[0].rstrip("/")
+        return any(path.endswith(f"/listings/{lid}") for lid in (listing_id, quote(listing_id, safe="")))
+
+    def assert_links(self, msg, listing_id, why):
+        self.assertTrue(any(self.opens(b, listing_id) for b in self._rows(msg)),
+                        f"{why}: no button opens home {listing_id} in the mini app: "
+                        f"{[(b.text, b.callback_data, getattr(getattr(b, 'web_app', None), 'url', None)) for b in self._rows(msg)]}")
+
     def message_with_button_for(self, mark, listing_id):
-        """The one message since mark whose buttons carry listing_id."""
-        hits = [m for m in self.outbox[mark:]
-                if any(listing_id in (b.callback_data or "") or listing_id in str(getattr(b, "web_app", "") or "")
-                       or listing_id in str(getattr(b, "url", "") or "")
-                       for row in getattr(m.get("markup"), "inline_keyboard", None) or [] for b in row)]
-        return hits
+        """Messages since mark whose buttons carry listing_id (in callback data or a link)."""
+        def carries(b):
+            return (listing_id in (b.callback_data or "") or self.opens(b, listing_id))
+        return [m for m in self.outbox[mark:] if any(carries(b) for b in self._rows(m))]
 
     def name_of(self, lid):
         from db import listing_rules
         return listing_rules.listing_display_name(db.get_listing(lid)["parsed"])
 
+    def labels(self, msg):
+        return [b.text or "" for b in self._rows(msg)]
+
+    def button_data(self, msg, word):
+        hits = [b.callback_data for b in self._rows(msg) if word.lower() in (b.text or "").lower()
+                and b.callback_data]
+        self.assertTrue(hits, f"no button with {word!r}: {self.labels(msg)}")
+        return hits[0]
+
     def assert_same_post_notice(self, mark, n1, why):
-        """Meaning of the owner's decision 21/11, not a sentence:
-        - no 'Vẫn tạo mới' (dup:save) and no 'có phải căn ... không' chain question;
-        - one message that names N1 (its display name) and carries N1's id on its buttons;
-        - an update button for N1 and a drop ('Bỏ') button, nothing that makes a home."""
+        """Meaning of the owner's decisions 21/11 (Q1 merged question + Q3 + link rule), not a sentence:
+        - no 'Vẫn tạo mới' (dup:save), no 'Cập nhật' chain question: ONE question about N1;
+        - the message names N1 (display name) and asks whether it is still free;
+        - answers 'Còn trống' / 'Đã thuê' / 'Bỏ', the extra 'Căn khác cùng toà', and a button opening N1."""
         data = self.dup_buttons(mark)
         self.assertFalse([d for d in data if d.startswith("dup:save")],
                          f"{why}: 'Vẫn tạo mới' still offered (the chain goes on): {data}")
         hits = self.message_with_button_for(mark, n1)
         self.assertTrue(hits, f"{why}: no message points at N1 {n1}: "
                               f"{[(m.get('text') or '')[:160] for m in self.messages(mark)]}")
-        text = hits[-1].get("text") or ""
+        msg = hits[-1]
+        text = msg.get("text") or ""
         self.assertIn(self.name_of(n1), text, f"{why}: N1 not named: {text}")
-        labels = [b.text or "" for row in hits[-1]["markup"].inline_keyboard for b in row]
-        datas = [b.callback_data or "" for row in hits[-1]["markup"].inline_keyboard for b in row]
-        self.assertTrue(any(d.startswith("dup:update") and n1 in d for d in datas),
-                        f"{why}: no 'Cập nhật căn đó' for N1: {list(zip(labels, datas))}")
-        self.assertTrue(any("Bỏ" in t for t in labels), f"{why}: no 'Bỏ' button: {labels}")
-        self.assertFalse(any("tạo mới" in t.lower() or "căn khác" in t.lower() for t in labels),
-                         f"{why}: a button still makes a new home: {labels}")
-        return hits[-1]
+        self.assertIn("còn trống", text.lower(), f"{why}: does not ask whether N1 is still free: {text}")
+        labels = [t.lower() for t in self.labels(msg)]
+        for word in ("còn trống", "đã thuê", "bỏ"):
+            self.assertTrue(any(word in t for t in labels), f"{why}: no {word!r} answer: {labels}")
+        self.assertTrue(any("cùng toà" in t or "cùng tòa" in t for t in labels),
+                        f"{why}: no 'Căn khác cùng toà': {labels}")
+        self.assertFalse(any("tạo mới" in t or "cập nhật" in t for t in labels),
+                         f"{why}: the old duplicate answers are still there: {labels}")
+        self.assert_links(msg, n1, why)
+        return msg

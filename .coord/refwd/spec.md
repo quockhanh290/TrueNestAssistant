@@ -1,11 +1,13 @@
-# REFWD — môi giới chuyển tiếp lại cùng một bài (đặc tả, Opus 21/11/2026)
+# REFWD — môi giới chuyển tiếp lại cùng một bài (đặc tả, Opus 21/11/2026, bản 2 sau quyết định của Khanh)
 
-Quyết định của chủ dự án (21/11, đã chốt): cùng nội dung một bài chính môi giới đó đã gửi trước →
-bot báo "bài này đã đăng thành căn N1" (tên căn), kèm nút **Cập nhật căn đó** / **Bỏ**; KHÔNG tạo căn
-mới, KHÔNG hỏi chuỗi "có phải căn … không". Luật bot = web, nằm trong một hàm dùng chung.
+Quyết định của chủ dự án (21/11, đã chốt, gồm các câu trả lời Q1–Q7):
+cùng nội dung một bài chính môi giới đó đã gửi trước → bot hỏi **một câu**: "Bài này đã đăng thành căn N1,
+căn còn trống không?" với **Còn trống / Đã thuê / Bỏ** và nút phụ **Căn khác cùng toà**; KHÔNG tạo căn mới,
+KHÔNG hỏi chuỗi "có phải căn … không", không hỏi câu thứ hai sau khi lưu. Luật bot = web, một hàm dùng chung.
+Luật chung mới: **mọi tin bot nhắc tới một căn cụ thể đều có nút mở chi tiết căn đó trong mini app.**
 
 Test chấp nhận: `tests/acceptance/refwd/` (người viết code không được sửa, đổi tên, skip, xfail).
-Chạy: `LISTING_AI=0 BOT_DB_PATH=C:/tmp/refwd.sqlite python -m pytest tests/acceptance/refwd -q` (~55 s, mỗi test < 4 s).
+Chạy: `LISTING_AI=0 BOT_DB_PATH=C:/tmp/refwd.sqlite python -m pytest tests/acceptance/refwd -q` (~75 s, mỗi test < 4 s).
 
 ## 0. Hiện trạng đo trên main 35bac9ec (chạy qua handler thật, tin thật Nhà Tốt)
 
@@ -19,137 +21,185 @@ Hải Châu, chữ khác nhau, cùng 3 ảnh (cùng dHash/pHash). Chuyển tiế
 | 3 | N2 | thêm nháp N3 — tổng 4 căn cho 1 nhà |
 
 Cơ chế:
-- Hỏi ở lúc nhận bài: `db/paste_drafts.route_intake` → `find_duplicate_listing` → `duplicate_ask` →
-  `feat_intake.hold_duplicate_intake` → `_ask_duplicate_confirm`. Không có bước nào hỏi "bài này đã
-  thành căn nào chưa"; tầng ảnh chọn căn trùng nhiều ảnh nhất, hoà thì lấy căn **mới nhất** — vì vậy X
-  không bị hỏi lại (chứ không phải nhờ `drop_answered`; hàm đó chỉ chặn hỏi lại cho chính căn vừa tạo).
-- "Vẫn tạo mới" = `review_queue.dup_new` → `_make_listing_from` tạo căn mới, `_carry_answer` ghi đã trả lời.
-- Phát hiện phụ (đã đo): khung "Nếu cập nhật" ghi **"+3 ảnh mới"** dù 3 ảnh trùng hết. Lý do:
-  `review_queue._dup_inputs` với bài còn giữ dạng `paste_draft` chỉ lấy `photo_hashes` truyền vào, mà
-  `dup_preview` được gọi không truyền → mọi ảnh bị coi là mới. Hệ quả: câu hỏi "Căn này vẫn còn trống?"
-  (`nothing_new`, Khanh 20/11) **không bao giờ hiện** ở luồng chuyển tiếp trong bot. Bấm Cập nhật thì
-  vẫn đúng (N1 giữ 3 ảnh, không nhân đôi) vì lúc bấm bot có băm ảnh.
-- Web: tạo căn từ form gửi `fields`, `raw_text=""` (`api.create_listing`), nên web hiện không mang chữ
-  bài. Chỗ web có chữ bài: lưu nháp do bot tạo (`api.update_listing` → `write_core.submit_listing`); nháp
-  N2 của chuỗi cũ khi lưu nhận 409 `duplicate_listing` "… bấm Vẫn tạo mới nếu đây là căn khác".
+- Hỏi lúc nhận bài: `db/paste_drafts.route_intake` → `find_duplicate_listing` → `duplicate_ask` →
+  `feat_intake.hold_duplicate_intake` → `_ask_duplicate_confirm`. Không bước nào hỏi "bài này đã thành căn
+  nào chưa"; tầng ảnh chọn căn trùng nhiều ảnh nhất, hoà thì lấy căn **mới nhất** — vì vậy X không bị hỏi
+  lại (không phải nhờ `drop_answered`; hàm đó chỉ chặn hỏi lại cho chính căn vừa tạo).
+- "Vẫn tạo mới" = `review_queue.dup_new` → `_make_listing_from` tạo căn mới.
+- Phát hiện phụ: khung "Nếu cập nhật" ghi **"+3 ảnh mới"** dù 3 ảnh trùng hết (`review_queue._dup_inputs` với
+  bài còn ở dạng paste_draft không có mã băm ảnh khi `dup_preview` chạy) → câu "Căn này vẫn còn trống?"
+  (20/11) không bao giờ hiện ở luồng chuyển tiếp. Bấm Cập nhật vẫn đúng (N1 giữ 3 ảnh).
+- Bài dán tay cùng nội dung: lưu tóm tắt → không hỏi gì, thêm một nháp thứ hai ("em lưu nháp rồi").
+- Nút "👀 Xem tin cũ" của câu hỏi trùng lúc nhận bài là callback `dup:view`, không mở căn trong mini app.
+- Web: tạo căn từ form gửi `fields` (`raw_text=""`); khoá `raw_text` bị từ chối `unknown_field`. Lưu nháp
+  N2 của chuỗi cũ (`api.update_listing` → `write_core.submit_listing`) nhận 409 `duplicate_listing`
+  "… bấm Vẫn tạo mới nếu đây là căn khác".
 
-## 1. Định nghĩa "cùng nội dung" (đề xuất, dựa trên luật đã có)
+## 1. Định nghĩa "cùng nội dung"
 
-Bài mới **cùng nội dung** với căn N1 khi đủ cả bốn:
+Bài mới **cùng nội dung** với căn N1 khi đủ cả năm:
 1. N1 là căn của **chính môi giới đó**, trạng thái khác `deleted` (nháp, thiếu thông tin, đang đăng, đã
    thuê, hết hạn… đều tính).
-2. **Chữ bài** sau chuẩn hoá trùng chữ gốc của N1. Chuẩn hoá = đúng hàm đang dùng cho cửa sổ 10 phút và
-   tầng chữ của `find_duplicate_listing`: `paste_drafts._normal_intake_text` (chữ thường, gộp mọi khoảng
-   trắng/xuống dòng). Không thêm luật mới. Sửa một chữ số (giá 17 → 18 triệu) = khác nội dung.
-3. Chữ bài không rỗng (form web không có chữ bài → luật này không áp; xem câu hỏi Q4).
-4. **Không có ảnh nào N1 chưa có**, so bằng mã băm ảnh theo đúng luật "ảnh đã có, bỏ qua" của DUPUPDATE2
-   (`listing_dupupdate` — không so theo file_id Telegram, vì chuyển tiếp lại cho file_id mới). Bài không
-   ảnh hoặc ít ảnh hơn (tập con) vẫn đạt.
+2. **Chữ bài** sau chuẩn hoá trùng chữ gốc (`raw_text`) của N1. Chuẩn hoá = hàm đang có
+   `paste_drafts._normal_intake_text` (chữ thường, gộp mọi khoảng trắng/xuống dòng). Không thêm luật mới.
+   Sửa một chữ số (giá 17 → 18 triệu) = khác nội dung.
+3. Chữ bài không rỗng (bài không có chữ → luật không áp).
+4. **Không có ảnh nào N1 chưa có**, so bằng mã băm theo luật "ảnh đã có, bỏ qua" của DUPUPDATE2 (không so
+   file_id Telegram: chuyển tiếp lại cho file_id mới). Bài không ảnh hoặc ít ảnh hơn (tập con) vẫn đạt.
+5. **Cùng danh tính căn trong toà** (Q3). Danh tính = cặp (số căn, tầng):
+   - của căn: `parsed.unit_number` và `parsed.floor_number` (chuẩn hoá: bỏ khoảng trắng, chữ hoa; tầng so
+     theo số); trường trống thì lấy mã đọc từ chữ gốc bằng `_raw_refs` (UNITREF đang có);
+   - của bài mới: mã đọc từ chữ bài bằng `_raw_refs` (thường là rỗng).
+   Hai bên phải **bằng nhau từng thành phần, kể cả cùng rỗng**. Bài không ghi số căn/tầng chỉ khớp căn cũng
+   không có số căn/tầng; căn "A1502" và căn không số không bao giờ là cùng nội dung của nhau; tầng 12 khác
+   tầng trống.
 
-Nhiều căn cùng đạt (chuỗi cũ để lại N1, N2, N3): chọn căn **tạo gần nhất** (giống cách hoà hiện nay) — Q2.
+Nhiều căn cùng đạt (chuỗi cũ để lại N1, N2, N3): nêu căn **tạo gần nhất**, không nhắc dọn (Q2).
 
 Ca biên:
 
 | Ca | Kết quả |
 |---|---|
-| Chữ giống, có ảnh mới (ảnh N1 chưa có) | Không phải cùng nội dung → luồng trùng như hôm nay (Cập nhật thêm ảnh / Vẫn tạo mới) |
+| Chữ giống, có ảnh mới | Không phải → câu hỏi trùng như hôm nay (Cập nhật thêm ảnh / Vẫn tạo mới) |
 | Ảnh giống, chữ sửa giá | Không phải → luồng trùng/cập nhật bình thường |
 | Chỉ khác hoa/thường, khoảng trắng, dòng trống | Cùng nội dung |
-| Chuyển tiếp chỉ chữ (không ảnh) | Cùng nội dung nếu chữ trùng |
-| Chữ trước, album tới sau trong cửa sổ ghép (TEXTFIRST) | Quyết trên **cả bài sau khi ghép**: một thông báo duy nhất; album có ảnh mới → chuyển sang câu hỏi trùng thường |
-| N1 đã xoá | Không tính N1; đi luồng thường (có thể hỏi về X) |
-| N1 đã thuê | Vẫn là N1; thông báo ghi trạng thái; Cập nhật đưa N1 về còn trống (đúng DUPUPDATE r1) |
-| Bài của môi giới khác | Không áp dụng (luật chỉ nhìn căn của chính người gửi) |
-| Gửi lại trong 10 phút, cùng file_id | Không đổi: "đã gửi nội dung này rồi, em đã nhận nhé ✓" (`recent_same_intake`) |
+| Chuyển tiếp chỉ chữ | Cùng nội dung nếu chữ trùng |
+| Chữ trước, album tới sau (TEXTFIRST) | Quyết trên cả bài sau khi ghép: một câu hỏi duy nhất; album có ảnh mới → câu hỏi trùng thường |
+| N1 đã xoá | Không tính N1; đi luồng thường |
+| N1 đã thuê | Vẫn là N1; "Còn trống" đưa N1 về còn trống |
+| Bài của môi giới khác | Không áp dụng |
+| Gửi lại trong 10 phút, cùng file_id | Không đổi: "đã gửi nội dung này rồi, em đã nhận nhé ✓" |
+| Bài thứ hai cùng nội dung khi câu hỏi của bài thứ nhất còn mở | Một dòng nhắc (mục 2.3), không hỏi thêm, không giữ bài |
+| Dán tay (không chuyển tiếp) | Áp luật khi lưu tóm tắt (Q6) |
+| Căn có số căn/tầng khác (làm từ "Căn khác cùng toà") | Không phải cùng nội dung với căn kia, cả hai chiều |
 
 ## 2. Hành vi bot
 
-Ở mọi cửa nhận bài chuyển tiếp hiện đang gọi `find_duplicate_listing` (ảnh có chú thích, album, chữ
-chuyển tiếp, chữ-trước-ảnh-sau, bài trong hàng chờ `_queued_duplicate`): hỏi `db.find_same_post` **trước**.
-Có kết quả → hành động mới `same_post` (thay `duplicate_ask`). Bài vẫn được giữ như hôm nay (paste_draft
-`duplicate_hold` + một dòng `listing_duplicate_holds` có token, `old_ids=[N1]`) để mini app/Cần xem thấy
-cùng câu hỏi và nhắc một lần sau 10 phút như cũ. Không tạo căn.
+Ở mọi cửa nhận bài hiện gọi `find_duplicate_listing` (ảnh có chú thích, album, chữ chuyển tiếp,
+chữ-trước-ảnh-sau, bài trong hàng chờ `_queued_duplicate`) và khi lưu tóm tắt (`write_core.submit_listing`,
+gồm bài dán tay): hỏi `db.find_same_post` **trước**. Có kết quả → hành động mới `same_post` (thay
+`duplicate_ask` / `possible_duplicate`). Bài được giữ như hôm nay (paste_draft `duplicate_hold`, hoặc nháp
+tóm tắt với `held_kind="listing"`) cùng một dòng `listing_duplicate_holds` (token, `old_ids=[N1]`, đánh dấu
+loại `same_post`) để mini app/Cần xem thấy cùng câu hỏi và nhắc một lần sau 10 phút như cũ. Không tạo căn.
 
-Câu chữ (giọng các câu bot hiện có; `pn` = cách xưng của môi giới):
+### 2.1 Câu hỏi gộp (Q1)
 
-> 💡 Bài này {pn} đã đăng thành căn **{tên căn}, {giá}** ({trạng thái}, gửi {hôm nay / N ngày trước}) rồi,
-> em không tạo căn mới nữa.
->
-> {Pn} muốn cập nhật căn đó hay bỏ bài này ạ? 👇
+> 💡 Bài này {pn} đã đăng thành căn **{tên căn}, {giá}** ({trạng thái}, gửi {hôm nay / N ngày trước}) rồi.
+> Căn còn trống không {pn}? 👇
 
-- {tên căn} = `listing_rules.listing_display_name` (như câu hỏi trùng hiện nay). {trạng thái}: nháp →
-  "nháp, còn thiếu thông tin"; đang đăng → "đang đăng"; đã thuê → "đang ghi là đã thuê"; khác → nhãn trạng
-  thái hiện có.
-- Hai nút, mỗi nút một hàng: **🔄 Cập nhật căn đó** (`dup:update:<token>:<N1>`, đường `review_queue.dup_update`
-  có sẵn) và **🗑 Bỏ bài này** (`dup:drop:<token>`). Không có "Vẫn tạo mới", không có câu "có phải căn … không".
-- Bỏ = hàm dùng chung mới `review_queue.dup_drop(broker_id, token, *, source)`: xoá bài đang giữ, đóng câu
-  hỏi (rời Cần xem), N1 giữ nguyên dữ liệu, ảnh, trạng thái. Bấm lần hai: "Câu hỏi này đã được trả lời rồi ạ ✓".
-  Mini app trả lời câu hỏi này cũng qua hàm đó.
-- Cập nhật: như hôm nay (thêm ảnh chưa có theo mã băm, điền trường trống, Đổi/Giữ trường khác, đưa căn
-  đã thuê về còn trống, đóng câu hỏi). Không tạo căn.
-- Khung "Nếu cập nhật" của thông báo, nếu hiện, không được ghi ảnh trùng là ảnh mới (sửa phát hiện phụ ở mục 0).
+- {tên căn} = `listing_rules.listing_display_name`; {trạng thái}: nháp → "nháp, còn thiếu thông tin";
+  đang đăng → "đang đăng"; đã thuê → "đang ghi là đã thuê".
+- Nút (mỗi nút một hàng):
+  1. **✅ Còn trống** — `dup:keepold:<token>:<N1>:a` → `review_queue.dup_keep_old(still_available=True)` (luồng
+     20/11): bỏ bài mới, làm mới N1 (`refresh_listing` → `confirmed_at` = bây giờ, đã thuê → còn trống).
+  2. **🏠 Đã thuê** — `dup:keepold:<token>:<N1>:r`: bỏ bài mới, N1 → đã thuê.
+  3. **🗑 Bỏ** — `dup:drop:<token>` → hàm mới `review_queue.dup_drop(broker_id, token, *, source)`: bỏ bài mới,
+     đóng câu hỏi, N1 giữ nguyên mọi thứ (kể cả `confirmed_at`).
+  4. **➕ Căn khác cùng toà** — `dup:sibling:<token>` (mục 2.2).
+  5. **👀 Xem căn** — nút mini app `WebAppInfo(webapp_url(f"/listings/{N1}"))` (luật chung mục 2.4).
+- Không có "Vẫn tạo mới", "Cập nhật", câu "có phải căn … không". Trả lời một lần là xong: không có câu
+  "Căn này vẫn còn trống?" thứ hai sau đó, không thông báo trùng sau khi lưu cho ca này. Bấm lần hai:
+  "Câu hỏi này đã được trả lời rồi ạ ✓". Mini app trả lời câu hỏi này qua đúng các hàm trên.
+
+### 2.2 Căn khác cùng toà (Q3)
+
+Bấm → bot hỏi (tin nhắc N1 nên có nút mở N1):
+> Căn mới này số mấy hoặc tầng mấy {pn}? (VD: A1502, tầng 12) — để em phân biệt với căn **{tên căn N1}**.
+
+- Câu trả lời đọc bằng parser hiện có (`extract_unit` / trường `unit_number`, `floor_number`); một mã trơn
+  "A1502" = số căn. Đọc không ra → hỏi lại một lần, lần hai vẫn không ra → giữ bài chờ như hôm nay.
+- Có mã → tạo **một** căn mới từ bài đang giữ (như `dup_new`) và ghi mã vào `parsed.unit_number` /
+  `parsed.floor_number`; ghi câu trả lời của câu hỏi (`_carry_answer` với `old_ids=[N1]`) để kiểm tra sau
+  khi lưu không hỏi trùng về N1 nữa.
+- Không sinh chuỗi: lần chuyển tiếp sau của cùng bài (không ghi số căn) khớp N1 (danh tính rỗng), không khớp
+  căn A1502 (mục 1 điều 5).
+
+### 2.3 Bài thứ hai khi câu hỏi còn mở (Q7)
+
+Câu hỏi cùng nội dung về N1 còn `open` mà bài cùng nội dung tới nữa → chỉ một dòng, không nút trả lời,
+không giữ thêm bài, không tạo gì:
+> Em đang chờ {pn} trả lời ở câu hỏi phía trên về căn **{tên căn}** nhé ☝️
+
+kèm nút **👀 Xem căn** (mở N1).
+
+### 2.4 Luật chung: tin nhắc căn có nút mở căn (Khanh 21/11)
+
+Mọi tin bot nhắc tới một căn cụ thể có ít nhất một nút mở chi tiết căn đó trong mini app
+(`InlineKeyboardButton(..., web_app=WebAppInfo(url=webapp_url(f"/listings/<id>")))`). Lượt này áp cho: câu
+hỏi gộp, dòng nhắc đang chờ, câu hỏi số căn/tầng, và câu hỏi trùng hiện có trong luồng này
+(`_ask_duplicate_confirm`: "👀 Xem tin cũ" đổi từ callback `dup:view` sang nút mở căn; nhiều căn thì mỗi căn
+một nút). Các tin khác của bot áp ở lượt sau (ngoài phạm vi REFWD).
 
 ## 3. Hàm dùng chung và web
 
-`db.find_same_post(broker_id, *, raw_text, photo_hashes=(), exclude_id=None, path=None)` (đặt cạnh
-`find_duplicate_listing` trong `db/listings.py`, xuất ở `db/__init__.py`): trả về dict căn N1 (như một dòng
-của `find_duplicate_listing`, thêm `"match_by": "same_post"`) hoặc None. `photo_hashes` cùng dạng
-`find_duplicate_listing` nhận (`db.listing_hash_groups(row)`). Mọi nơi gọi qua thuộc tính module
-`db.find_same_post` (test đối chiếu thay hàm này để đếm lời gọi).
+`db.find_same_post(broker_id, *, raw_text, photo_hashes=(), exclude_id=None, unit=None, path=None)` (cạnh
+`find_duplicate_listing` trong `db/listings.py`, xuất ở `db/__init__.py`): dict căn N1 (thêm
+`"match_by": "same_post"`) hoặc None. `photo_hashes` cùng dạng `find_duplicate_listing` nhận
+(`db.listing_hash_groups(row)`). `unit` = danh tính (số căn, tầng) của bài mới khi đã biết (ví dụ khi
+`exclude_id` là một căn có `unit_number`): không truyền thì lấy từ căn `exclude_id` nếu có, rồi từ chữ bài.
+Mọi nơi gọi qua thuộc tính module `db.find_same_post` (test đối chiếu thay hàm để đếm lời gọi).
 
-Người gọi: `paste_drafts.route_intake` (bot) và `write_core.submit_listing` (bot lưu tóm tắt + web lưu nháp),
-trước `find_duplicate_listing`. `submit_listing` với `duplicate_action="ask"` gặp cùng nội dung → trả
-`{"kind": "same_post", "duplicate": <N1>, ...}`, không đăng. Web (`api.update_listing`, `api.create_listing`)
+Người gọi: `paste_drafts.route_intake` (bot) và `write_core.submit_listing` (bot lưu tóm tắt + web), trước
+`find_duplicate_listing`. `submit_listing(duplicate_action="ask")` gặp cùng nội dung → `{"kind": "same_post",
+"duplicate": <N1>, ...}`, không đăng; `duplicate_action="new"` vẫn đăng như cũ.
+
+Web (Q4, Q5): `POST /api/listings` nhận thêm khoá tuỳ chọn `raw_text` (chữ môi giới đã dán; mini app gửi
+khi có). Có chữ → luật áp; không có → không áp (như hôm nay). `api.create_listing` và `api.update_listing`
 gặp `same_post` → 409:
-`{"error": "same_post", "error_vi": "Bài này {Pn} đã đăng thành căn {tên} rồi. {Pn} cập nhật căn đó hoặc bỏ bản này nhé.", "same_post": {id, name, price_vnd, district, status, photo_count, created_at}}`
-(nháp đang lưu giữ nguyên trạng thái nháp). Bot lưu tóm tắt gặp `same_post` → thông báo mục 2.
+`{"error": "same_post", "error_vi": "Bài này {Pn} đã đăng thành căn {tên} rồi. Căn còn trống không {pn}?", "same_post": {id, name, price_vnd, district, status, photo_count, created_at}}`;
+không lưu căn mới, nháp đang lưu giữ trạng thái nháp. Màn mini app cho 409 này chờ mẫu duyệt (Q5): lượt này
+chỉ API và bot.
 
 ## 4. Những điều KHÔNG đổi
 
-- Cửa sổ 10 phút (`recent_same_intake`, "đã gửi nội dung này rồi").
-- Câu hỏi trùng thường (Xem tin cũ / Vẫn tạo mới / Cập nhật tất cả / Chọn trường…) cho mọi bài không cùng
-  nội dung: sửa giá, có ảnh mới, chữ khác.
-- Thông báo sau khi lưu (`notice_duplicate` / `send_duplicate_notice`, Cần xem) và câu "Căn này vẫn còn trống
-  phải không ạ?" (Khanh 20/11) — test `dupupdate2_keepold` phải xanh.
+- Cửa sổ 10 phút (`recent_same_intake`).
+- Câu hỏi trùng thường (Vẫn tạo mới / Cập nhật tất cả / Chọn trường…) cho mọi bài không cùng nội dung; chỉ
+  đổi nút Xem tin cũ thành nút mở căn (mục 2.4).
 - `drop_answered`, `find_duplicate_listing`, luật trùng DUPFIX/DUPFIX2, luật khác môi giới / kho.
-- Form tạo căn trên web (không có chữ bài) — Q4.
+- Form web không có chữ dán.
 
-## 5. Test chấp nhận (main 35bac9ec: 12 đỏ, 6 xanh)
+**Ảnh hưởng tới `tests/acceptance/dupupdate2_keepold` (đã xem lại):** ca của test đó là căn mới ĐÃ LƯU cùng
+chữ, cùng ảnh với căn cũ, rồi thông báo sau khi lưu (`send_duplicate_notice`). Đó cũng là "cùng nội dung",
+nên theo một luật duy nhất thông báo đó dùng câu hỏi gộp (Còn trống / Đã thuê / Bỏ / Căn khác cùng toà /
+Xem căn). `test_1_identical_repost_asks_still_free` đòi **đúng 2 nút** → sẽ đỏ theo thiết kế, vì (a) Q1 thêm
+"Bỏ" và (b) luật mở căn bắt buộc thêm nút "Xem căn". Ý của test đó (hỏi còn trống thay vì nút cập nhật,
+không có "Cập nhật") vẫn giữ. Chủ của test (phiên dupupdate2) cần đổi điều kiện `len(data) == 2` thành: có
+Còn trống + Đã thuê, không có Cập nhật, có nút mở căn cũ. `test_2`, `test_3` và `test_keepold_server` /
+`test_keepold_page` không đổi. Người làm REFWD không tự sửa tệp đó; báo điều phối.
 
-| Test | Trên main | Lý do đỏ |
-|---|---|---|
-| bot r1 chuyển tiếp lần 2 nêu N1, không tạo căn | đỏ | còn nút "Vẫn tạo mới" hỏi về N1 |
-| bot r2 lần 3 vẫn là N1 | đỏ | như r1 |
-| bot r3 Bỏ giữ nguyên N1, không để bài chờ | đỏ | không có thông báo/nút Bỏ |
-| bot r4 Cập nhật: một căn, không nhân đôi ảnh | đỏ | không có thông báo |
-| bot r5 khác hoa/thường, dòng trống | đỏ | như r1 |
-| bot r6 chuyển tiếp chỉ chữ | đỏ | như r1 |
-| bot r7 chữ trước, album sau: một thông báo | đỏ | như r1 |
-| bot r8 N1 đã thuê: nêu N1, Cập nhật về còn trống | đỏ | như r1 |
-| web w1, w2 luật dùng chung | đỏ | `db.find_same_post` chưa có |
-| web w3 lưu nháp chuỗi cũ: 409 `same_post` nêu N1 | đỏ | trả 409 `duplicate_listing` "bấm Vẫn tạo mới" |
-| web w4 bot và web cùng gọi `db.find_same_post` | đỏ | hàm chưa có |
-| 5 control bot (sửa giá, ảnh mới, N1 đã xoá, môi giới khác, 10 phút) + 1 control web (sửa giá → 409 cũ) | xanh | phải giữ xanh |
+## 5. Test chấp nhận (main 35bac9ec: 19 đỏ = 13 bot + 6 web, 7 xanh; đo 21/11)
 
-Người làm chạy thêm: tầng nhanh + `tests/acceptance/dupupdate`, `dupupdate2_keepold`, `dupfix`, `cxdraft`, `canxem`
-(sửa db/listings.py, write_core, feat_intake, api.py là tệp dùng chung → thêm `tests --ignore=tests/acceptance -n 4`).
-Giao diện mini app cho 409 `same_post` (hai nút) cần mẫu theo `docs/research/tma-design-2026-10-17.md` — Q5.
+| Test | Lý do đỏ trên main |
+|---|---|
+| bot r1 lần 2 hỏi một câu về N1, không tạo căn | còn câu "có vẻ giống … Vẫn tạo mới" về N1 |
+| bot r2 lần 3 (sau Bỏ) vẫn là N1 | như r1 |
+| bot r3 Bỏ giữ nguyên N1, không còn bài chờ | như r1 (không có Bỏ) |
+| bot r4 Còn trống: làm mới N1 một lần, không hỏi thêm | như r1 |
+| bot r5 Đã thuê: N1 đã thuê, không căn mới | như r1 |
+| bot r6 N1 đã thuê + Còn trống → còn trống lại | như r1 |
+| bot r7 khác hoa/thường, dòng trống | như r1 |
+| bot r8 chuyển tiếp chỉ chữ | như r1 |
+| bot r9 chữ trước, album sau: một câu hỏi | như r1 |
+| bot r10 bài thứ hai khi câu hỏi còn mở: một dòng nhắc có nút mở N1 | như r1 (bài đầu); bài hai hỏi lại |
+| bot r11 Căn khác cùng toà → hỏi số căn, A1502 thành 1 căn mới, lần sau vẫn là N1 | như r1 (không có nút) |
+| bot r12 dán tay, lưu tóm tắt → câu hỏi về N1 | không hỏi gì, thêm nháp thứ hai |
+| bot r13 câu hỏi trùng thường có nút mở căn cũ | "Xem tin cũ" là callback `dup:view` |
+| web w1, w2, w4, w6 luật dùng chung (đúng / không / bot=web / số căn-tầng) | `db.find_same_post` chưa có |
+| web w3 lưu nháp chuỗi cũ → 409 `same_post` | trả 409 `duplicate_listing` "bấm Vẫn tạo mới" |
+| web w5 tạo căn kèm chữ đã dán → 409 `same_post` | `raw_text: unknown_field` |
+| 5 control bot (sửa giá, ảnh mới, N1 đã xoá, môi giới khác, 10 phút) + 2 control web (sửa giá → 409 cũ; không chữ → không áp) | xanh, phải giữ xanh |
 
-## 6. Câu hỏi còn mở (chủ dự án quyết)
+Người làm chạy thêm: tầng nhanh + `tests/acceptance/dupupdate`, `dupupdate2_keepold` (trừ test_1, xem mục 4),
+`dupfix`, `cxdraft`, `canxem`; tệp dùng chung (db/listings.py, write_core, feat_intake, api.py) → thêm
+`tests --ignore=tests/acceptance -n 4`.
 
-- **Q1.** Bài cùng nội dung với căn đang đăng và không có gì mới: dùng thông báo mới (Cập nhật căn đó / Bỏ)
-  hay câu 20/11 "Căn này vẫn còn trống?" (Còn trống / Đã thuê)? Hai quyết định chồng nhau; đặc tả này giữ câu
-  20/11 cho thông báo sau khi lưu và dùng thông báo mới ở lúc nhận bài. Có nên gộp (ví dụ Cập nhật = xác nhận
-  còn trống)?
-- **Q2.** Chuỗi cũ đã để lại N1, N2, N3 (có trên bản thử): nêu căn mới nhất (đề xuất) hay cũ nhất? Có cần nhắc
-  dọn các bản thừa không?
-- **Q3.** Môi giới thật sự có căn thứ hai giống hệt chữ và ảnh (hai căn cùng toà, chung một bài): sau thay đổi
-  này bot không cho tạo nữa; đề xuất: tạo trong mini app. Chấp nhận?
-- **Q4.** Form tạo căn trên web không mang chữ bài → luật không áp. Có muốn web gửi kèm chữ đã dán để áp
-  luật, hay coi "trùng mọi trường + không ảnh mới" là cùng nội dung trên web?
-- **Q5.** Màn mini app cho 409 `same_post` cần mẫu duyệt trước khi code UI; lượt này chỉ API. Thêm nút "Xem căn"
-  trong tin bot không (quyết định chỉ nêu hai nút)?
-- **Q6.** Bài dán tay (không chuyển tiếp) cùng nội dung: hôm nay không qua bước hỏi trùng lúc nhận; có áp luật
-  này khi lưu tóm tắt (qua `submit_listing`) không? Đặc tả đề xuất có (cùng hàm).
-- **Q7.** Bài thứ hai cùng nội dung tới khi câu hỏi của bài thứ nhất còn mở (chưa trả lời): báo "đang chờ
-  {pn} trả lời ở câu hỏi trên" hay một thông báo nữa? Chưa có test.
+## 6. Quyết định đã chốt (21/11)
+
+- Q1 gộp một câu (mục 2.1). Q2 nêu căn mới nhất, không nhắc dọn. Q3 nút phụ Căn khác cùng toà (mục 2.2,
+  mục 1 điều 5). Q4 web gửi kèm chữ đã dán nếu có. Q5 màn 409 chờ mẫu, lượt này chỉ API + bot. Q6 áp cả bài
+  dán tay khi lưu tóm tắt. Q7 một dòng nhắc (mục 2.3). Luật chung nút mở căn (mục 2.4).
+
+## 7. Còn để ngỏ (không chặn lượt này)
+
+- Áp luật nút mở căn cho các tin bot khác ngoài luồng này: lượt riêng, cần danh sách tin.
+- Sửa test_1 của `dupupdate2_keepold` (mục 4): cần điều phối cho phép phiên chủ của test đó sửa.
