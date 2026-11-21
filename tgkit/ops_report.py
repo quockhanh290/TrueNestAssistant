@@ -207,7 +207,7 @@ def _incident_line(env):
 
 def _business_lines(biz):
     lines = [f"• Môi giới hoạt động: {biz['brokers_active']} · mới: {biz['brokers_new']}",
-             f"• Căn (chưa xoá): {biz['listings_total']}",
+             f"• Căn (chưa xóa): {biz['listings_total']}",
              f"• Ghép khách: {biz['match_broadcast']} yêu cầu MG · {biz['renter_requests']} yêu cầu khách"
              f" · {biz['match_reserve']} giữ chỗ · {biz['match_submit']} gửi căn · {biz['match_chosen']} khách chọn",
              f"• Hoa hồng: {biz['deals_count']} deal · {_money(biz['commission_total'])}"]

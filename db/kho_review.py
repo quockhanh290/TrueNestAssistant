@@ -852,7 +852,7 @@ def pair_view(admin_id, a, b, shown=None, path=None, now=None, photo_token=None)
     reason = reason_vi({"source": pair_row["source"], "diff": _json(pair_row["diff"], []),
                         "score": pair_row["score"]}) if pair_row else ""
     return {"a": head[0], "b": head[1], "shown": shown_id, "shown_default": default_id,
-            "shown_reason_vi": ("còn trống, giá thấp nhất (%s)" % price_text) if shown_id == default_id else "bạn chọn",
+            "shown_reason_vi": ("còn trống, giá thấp nhất (%s)" % price_text) if shown_id == default_id else "chọn thủ công",
             "reason_vi": reason, "rows": rows,
             "counts": {"diff": sum(1 for r in rows if r["state"] == "diff"),
                        "one_empty": sum(1 for r in rows if r["state"] in ("a_empty", "b_empty"))},

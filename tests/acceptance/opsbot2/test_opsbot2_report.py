@@ -150,7 +150,7 @@ def test_daily_business_is_24_hours_weekly_is_7_days(rep):
     daily, weekly = (c[2]["text"] for c in _sent(rep))
     d = _lines(daily)
     i = d.index("💼 Kinh doanh 24 giờ")
-    assert d[i + 2] == "• Căn (chưa xoá): 0"
+    assert d[i + 2] == "• Căn (chưa xóa): 0"
     assert d[i + 4] == "• Hoa hồng: 2 deal · 1,8tr"                   # db.money.format_vnd
     assert d[i + 5] == "• Công nợ: 2 môi giới · 2,3tr chưa thanh toán"   # all-time, get_metrics_summary debts
     w = _lines(weekly)

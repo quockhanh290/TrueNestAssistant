@@ -92,7 +92,7 @@ def test_shown_default_is_the_lowest_price_and_can_be_switched(app):
     assert data["shown_reason_vi"] == "còn trống, giá thấp nhất (11,5tr)"
     status, data, _ = _pair(app, a, b, shown=a)
     assert status == 200 and data["shown"] == a and data["shown_default"] == b
-    assert data["shown_reason_vi"] == "bạn chọn"
+    assert data["shown_reason_vi"] == "chọn thủ công"
     rows = _rows(data)
     assert rows["district"]["default"] == "a" and rows["price_vnd"]["default"] == "a"
     status, data, _ = _pair(app, a, b, shown="kzzz")
