@@ -268,6 +268,9 @@ def _evening(broker_id, now, start_ts, noon_ts, end_ts):
                       "", "%s muốn xử lý ngay hay để mai?" % pronoun.capitalize()])
     else:
         lines.extend(["", "Không có gì tồn đọng. Ngủ ngon!"])
+    if not items and not folded:
+        # Nothing outstanding: no "do it now / tomorrow" question, only the opt-out row.
+        return "\n".join(lines), _with_off([]), items
     action_row = [InlineKeyboardButton("🔨 Làm luôn", callback_data="eve:now"),
                   InlineKeyboardButton("😴 Để mai", callback_data="eve:later")]
     if folded:
