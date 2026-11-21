@@ -58,7 +58,8 @@ này thay các chỗ về tab dưới/FAB trong tài liệu nghiên cứu (mục
      khách, chế độ Chọn để gửi ở Quản lý căn) được có nút đáy, chỉ hiện khi đã chọn ít nhất một
      mục (chủ dự án duyệt 05/11/2026, P2).
      Ngoại lệ thứ hai: màn chấm cặp kho của Quản trị có 3 nút đáy Bỏ qua / Khác căn / Cùng căn
-     (chủ dự án duyệt 21/11/2026, mẫu `ui/mock-admin-dash-2026-11-21/`).
+     (chủ dự án duyệt 21/11/2026, mẫu `ui/mock-admin-dash-2026-11-21/`); ba nút này không chia đều:
+     Bỏ qua (nút phụ) hẹp hơn, Khác căn và Cùng căn rộng bằng nhau (chủ dự án giữ 21/11/2026).
    - SettingsButton phải qua `isVersionAtLeast`, thiếu thì có nút thay trong nội dung.
    - Không có thanh tab dưới hay nút nổi/FAB tự vẽ; ngoài nút đáy hành động chính ở trên thì
      không có thanh đáy nào khác.
