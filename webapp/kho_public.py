@@ -24,6 +24,13 @@ DEFAULT_LIMIT = 20
 LANGS = ("vi", "en")
 LABEL_LANGS = ("vi", "en", "ko", "zh", "ru")   # the code table (type, furnishing, pets, amenities...) speaks all five
 LABEL_FIELDS = ("property_type", "furnishing", "pet_policy", "balcony_direction", "amenities")
+# Codes the parser/older rows wrote that are not in the catalogue: they show the catalogue label of the code they mean,
+# in every language, instead of the raw word. Targets must be catalogue codes (test_kho_rawwords.py keeps that true).
+LABEL_ALIASES = {
+    "pet_policy": {"no": "not_allowed", "none": "not_allowed", "no_pets": "not_allowed", "yes": "allowed"},
+    "furnishing": {"none": "empty"},
+    "amenities": {"washer": "washing_machine", "laundry": "laundry_service"},
+}
 MARKET_CACHE_SECONDS = 300
 
 DB_PATH = None          # None = the production database; a test points it at a temporary file
@@ -218,6 +225,9 @@ def market_table(query, client_ip, path=None):
         with _lock:
             _cache[(path, "market")] = (now, table)
     labels = {f: {code: listing_codes.label(f, code, lang) for code in listing_codes.codes(f)} for f in LABEL_FIELDS}
+    for f, extra in LABEL_ALIASES.items():
+        for alias, target in extra.items():
+            labels[f].setdefault(alias, labels[f][target])
     return {"lang": lang, "min_n": table["min_n"], "cells": table["cells"], "labels": labels,
             "renter_bot": (os.environ.get("RENTER_BOT_USERNAME") or "").strip().lstrip("@")}, 200
 
