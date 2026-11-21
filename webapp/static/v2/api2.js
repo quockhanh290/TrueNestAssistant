@@ -419,6 +419,7 @@
     renterMe: function (requestId) {
       return request('GET', '/api/renter/me', requestId ? { request: requestId } : null);
     },
+    renterSetLanguage: function (code) { return request('POST', '/api/renter/language', null, { language: code }); },
     renterProfile: function () { return request('GET', '/api/renter/profile'); },
     deleteRenterProfile: function () { return request('POST', '/api/renter/profile/delete', null, {}); },
     renterHubTexts: function () {
