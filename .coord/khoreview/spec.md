@@ -52,6 +52,10 @@ và nhánh initData ký bằng token bot ops ở `webapp/server.py` (OPSBOT mụ
 | D28 | Dashboard tuổi tin: ≤7 / 8–14 / 15–30 / >30, chờ xác nhận, sẽ ẩn, đã ẩn vì báo trái nhau; màn Tin cũ | Khanh 21/11 (H) | test_age.py::test_age_dashboard_counts, ::test_stock_numbers_follow_the_merge_formula |
 | D29 | Số liệu kho: máy chủ tự ghi (mở /kho, chi tiết, bấm liên hệ); khách = băm IP+trình duyệt, muối đổi mỗi ngày; KHÔNG lưu IP, KHÔNG cookie; không tách ngôn ngữ | Khanh 21/11 (I) | test_metrics.py::test_events_are_recorded_server_side_without_ip_or_cookie, ::test_daily_salt_changes_the_visitor_hash, ::test_crawlers_are_not_counted |
 | D30 | Phễu 7 bước, 7/30 ngày, đường 14 ngày, tách căn / quận / mức giá / nguồn (referrer + utm); yêu cầu từ `k_` gắn nguồn kho | Khanh 21/11 (I) | test_metrics.py::test_funnel_has_seven_steps_in_order, ::test_request_from_kho_is_linked_and_counted, ::test_sources_from_utm_and_referrer, ::test_days_must_be_7_or_30 |
+| D32 | Q5 (Khanh 21/11): đổi tin hiện đổi id kho, nhưng link `/kho/<id cũ>` và mã `k_` cũ TỰ CHUYỂN sang mục kho của cùng căn (7.7) | Khanh 21/11 Q5 | test_publish.py::test_old_link_and_start_code_follow_the_home, ::test_old_link_survives_the_old_copy_leaving |
+| D33 | Q2 (Khanh 21/11): nhóm luật F tự gộp (`sure`) CŨNG bổ sung trường trống + gộp ảnh như nhóm Khanh chấm: tin hiện trước, trống lấy bên có, trường khoá không lấy chéo | Khanh 21/11 Q2 | test_publish.py::test_rule_merged_home_is_filled_and_photos_merged, ::test_rule_merged_home_never_crosses_locked_fields |
+| D34 | Bản đồ /kho mức PHƯỜNG (giữ D13); số căn, toà, đường không lên /kho | Khanh 21/11 | test_publish.py::test_kho_detail_has_confirmed_description_and_a_ward_level_map |
+| D35 | Lỗi ngày trống (`_clean` coi "2026-12-01" là SĐT) sửa ở lượt nhỏ RIÊNG **KHODATE, trước L1** (mục 17) | Khanh 21/11 | tests/acceptance/khodate/ |
 | D31 | 4 trạng thái mỗi màn; nút ≥ 44px; ≤ 2 chạm từ trang Quản trị (ngoại lệ 11.4) | Khanh 21/11 (J) + CLAUDE.md | cổng UI (mục 12) |
 
 ### 0.3 Kiểm lại hiện trạng (đọc code main 88f7a4d7)
@@ -75,6 +79,7 @@ và nhánh initData ký bằng token bot ops ở `webapp/server.py` (OPSBOT mụ
 | Lượt | Nội dung | Test chấp nhận |
 |---|---|---|
 | L0 | (ngoài KHOREVIEW) OPSBOT gộp vào main | `tests/acceptance/opsbot/` |
+| L0b | KHODATE: ngày trống lên /kho (mục 17), TRƯỚC L1 | `tests/acceptance/khodate/` |
 | L1 | v1 (hàng chờ, nhóm, tin gom 5, nhãn, nhãn trong luật gộp) + kênh bot ops + màn một cặp + chọn trường + xem trước + đăng + gỡ gộp + Đã chấm gần đây + /kho mô tả/bản đồ + UI các màn chấm | test_queue, test_digest, test_notify, test_api, test_pair, test_publish |
 | L2 | Tuổi tin kho (hỏi, nhắc, ẩn, báo trái nhau) + Tình hình kho + Tin cũ + UI | test_age |
 | L3 | Số liệu kho (ghi sự kiện, phễu, tách) + UI | test_metrics |
@@ -178,7 +183,9 @@ callback→broker của OPSBOT 1.2 ý 5 áp như `send`). OPSBOT đã tự thêm
 ## 7. Gộp
 
 ### 7.1 `build_entry(unit, brokers, lang, merges)` — một hàm cho /kho và xem trước
-1. Không merge nào phủ unit → **y như `public_stock._entry` hôm nay** + khoá `description` (bước 6).
+1. Unit chỉ 1 bản sao → **y như `public_stock._entry` hôm nay** + khoá `description` (bước 6). Unit ≥ 2 bản sao
+   (Khanh gộp HOẶC luật F tự gộp — D33) → chạy bước 3 (phần "bổ sung") và bước 5 cho mọi unit; lựa chọn A/B chỉ đến
+   từ merge.
 2. `rep` = `shown_id` của merge mới nhất có `shown_set = 1` và `shown_id` trong unit; không có → `unit["rep"]`
    (`lowest_price_units` trên CẢ nhóm — merge mặc định không được đè lựa chọn của máy cho nhóm ≥ 3 bản sao;
    test_api.py::test_human_labels_that_contradict_are_409 khoá: nhóm 3 cùng giá vẫn hiện id nhỏ nhất).
@@ -192,7 +199,8 @@ callback→broker của OPSBOT 1.2 ý 5 áp như `send`). OPSBOT đã tự thêm
 6. `description` = `descsrc.public_description(tin nguồn của trường description)` — có trong MỌI mục ("" khi chưa
    xác nhận). `kho_public._card` bỏ `description` (danh sách không cần).
 7. Xem trước thêm `"marks": {field: "chosen" | "filled"}` cho trường lấy từ tin kia; mục công khai KHÔNG có `marks`.
-Bước 2, 3, 5 chỉ chạy khi có merge (Q2).
+Bước 2 và phần "lựa chọn" của bước 3 chỉ chạy khi có merge; phần "bổ sung" của bước 3 và bước 5 chạy cho mọi unit
+≥ 2 bản sao (D33). Trường khoá (`LOCKED_FIELDS`, `price_vnd`) không bao giờ lấy từ bản sao khác.
 
 ### 7.2 Xem trước — `POST /api/admin/khoreview/preview`
 Body `{"a","b","shown"?,"choices"?: {field: "a"|"b"}}`. Kiểm: cặp như 6.3; khoá ∉ `COMPARE_ROWS` hoặc không
@@ -222,6 +230,18 @@ khi luật F nói `sure`). `forget_stock()`.
   `"ward"` → mục tiêu không vượt mức phường (zoom ≤ 14) và `maps_url = map_geo.google_maps_url(target)` (toạ độ tâm,
   không tên). Thiếu khoá Google → `"map": null`.
 - Giao diện /kho/<id>: khối "Mô tả" (ẩn khi rỗng) + ảnh bản đồ + nhãn "Vị trí gần đúng" (`kho-ui.js`, `kho-i18n.js`).
+
+### 7.7 Link cũ tự chuyển (D32)
+- `public_stock.find_entry(entry_id, path=None, lang="vi") -> (entry, moved_from) | (None, None)`: (1) id đúng của
+  một mục → `(entry, None)`; (2) id là bản sao còn sống của một unit → mục của unit đó, `moved_from = id`; (3) id
+  trong `kho_entry_aliases` → dò tiếp theo bí danh tới khi gặp (1)/(2) (tối đa 5 bước, không vòng); không ra → None.
+- Bảng `kho_entry_aliases(old_id TEXT PRIMARY KEY, new_id TEXT NOT NULL, created_at REAL NOT NULL)`: mỗi lần đăng /
+  đăng lại, mọi id của cặp khác `entry_id` mới được ghi `old_id → entry_id` (ghi đè). Gỡ gộp không xoá bí danh, nhưng
+  bước (1) thắng: id lại là mục riêng thì trả chính nó.
+- `kho_public.get_entry` và `public_stock.entry_from_start_code` dùng `find_entry` (mã `k_` = id `tg:`). Kết quả
+  /api/kho/<id cũ>: mục mới + `"moved_from": "<id cũ>"`; trang /kho/<id cũ> đọc API, thấy `moved_from` thì
+  `history.replaceState` sang /kho/<id mới>. Bot khách nhận `k_` cũ → mục mới (không báo "căn không còn").
+- Cũng áp cho nhóm luật F tự gộp: id của bản sao không phải đại diện giờ mở được (hôm nay 404).
 
 ## 8. Tin gom gửi Khanh (v1 mục 8, đổi kênh)
 - `digest_due`: điều kiện mới `config.WEBAPP_URL` bắt đầu `https://`; bỏ điều kiện `BOT_USERNAME`.
@@ -405,28 +425,29 @@ Không đụng: `db/same_home.py`, `db/listings.py`, `media/photo_store.py`, `ph
 
 ## 14. Test chấp nhận theo lượt
 Đo 21/11 trên nhánh (main 50354c7a = có OPSBOT), `BOT_DB_PATH=C:/tmp/khoreview2_accept.db python -m pytest
-tests/acceptance/khoreview -q`: **87 test, 86 đỏ, 1 xanh, 0 lỗi thu thập, 36 giây.**
+tests/acceptance/khoreview -q`: **92 test, 91 đỏ, 1 xanh, 0 lỗi thu thập, 34 giây** (đo lại sau quyết định Q2/Q5).
 | Lượt | Tệp | Số test | Đỏ hôm nay | Lý do đỏ |
 |---|---|---|---|---|
+| L0b | khodate/test_khodate.py | 23 | 6 | 6 ca ngày ISO bị `_LONG_DIGITS` xoá; 17 xanh = ca SĐT vẫn bị lọc + ngày dạng `/` (lưới an toàn, phải giữ xanh) |
 | L1 | test_queue.py | 10 | 9 | `db.kho_review` chưa có (1 xanh = test_fixture_reaches_the_maybe_rule, kiểm dữ liệu mẫu, xanh là đúng) |
 | L1 | test_digest.py | 13 | 13 | `db.kho_review` chưa có |
 | L1 | test_notify.py | 7 | 7 | `db.kho_review` chưa có; `send_sync()` chưa nhận `reply_markup` |
 | L1 | test_api.py | 16 | 16 | route admin 404, `db.kho_review` chưa có, `same_unit_groups(human_labels=)` chưa có |
 | L1 | test_pair.py | 8 | 8 | `GET /api/admin/khoreview/pair` 404 |
-| L1 | test_publish.py | 14 | 14 | route preview/publish/unmerge/labeled 404; mục kho chưa có `description`, `map` |
+| L1 | test_publish.py | 19 | 19 | route preview/publish/unmerge/labeled 404; mục kho chưa có `description`, `map`, `moved_from`; nhóm luật F chưa bổ sung (D33). `test_rule_merged_home_never_crosses_locked_fields` cần KHODATE xanh trước |
 | L2 | test_age.py | 10 | 10 | `db.kho_age` chưa có; `/api/admin/khoage`, `/khostock` 404 |
 | L3 | test_metrics.py | 9 | 9 | `db.kho_metrics` chưa có; `POST /api/kho/event` 401 (route chưa có) |
-Lượt L1 xong khi 68 test L1 xanh (test L2/L3 còn đỏ đúng lý do). Cổng mục 12 ý 2 (kho_public, dupupdate2, opsbot…)
+Lượt L1 xong khi 73 test L1 xanh (test L2/L3 còn đỏ đúng lý do). Cổng mục 12 ý 2 (kho_public, dupupdate2, opsbot…)
 phải xanh không đổi.
 
 ## 15. Câu hỏi mở (mặc định đã chọn, không chặn)
 | # | Câu hỏi | Mặc định |
 |---|---|---|
 | Q1 | 5 nhóm / 3 ngày (v1) | giữ |
-| Q2 | Bổ sung trường trống + gộp ảnh có áp cho căn luật `sure` tự gộp (không qua Khanh)? | Không ở L1 (giữ /kho cũ); đo số trường trống ở căn sure rồi hỏi |
+| Q2 | Bổ sung trường trống + gộp ảnh có áp cho căn luật `sure` tự gộp? | **ĐÃ QUYẾT 21/11: CÓ** (D33) |
 | Q3 | Nhãn người áp cả trang khách thuê (`renter_stock`, `renter_offers`)? | chỉ /kho (v1) |
 | Q4 | Đưa `view`, `foreigner_ok`, `ev_policy`, `lease_type` lên /kho (không lộ địa chỉ) để chọn được? | chưa — mẫu có "Xe điện" bổ sung nhưng /kho chưa hiện trường này |
-| Q5 | "Hiện tin B" đổi id `/kho/<id>` và mã `k_` → link khách đã giữ thành "căn không còn" | chấp nhận ở L1; cần Khanh quyết có giữ id cũ không |
+| Q5 | "Hiện tin B" đổi id `/kho/<id>` và mã `k_` | **ĐÃ QUYẾT 21/11: link cũ tự chuyển** (D32, 7.7) |
 | Q6 | Nhắc sau 2 ngày quá ngưỡng (ngày 16), ẩn sau nhắc 3 ngày (ngày 19) | 2 ngày |
 | Q7 | Trái nhau khi hai câu trả lời cách ≤ 7 ngày; Khanh "Hiện lại" | 7 ngày + nút |
 | Q8 | Dòng "Bản đồ: ghim cách nhau 40 m" của mẫu | bỏ ở L1 (cần toạ độ từng tin; vị trí là trường nhạy) |
@@ -437,7 +458,7 @@ phải xanh không đổi.
 | Q13 | Ngưỡng "nhiều xem, không ai liên hệ" | ≥ 30 khách xem chi tiết, 0 liên hệ |
 
 ## 16. Chỗ đặc tả bất đồng với mẫu / quyết định (nói thẳng)
-1. **Bản đồ /kho "như /s/"**: /s/ cho mức toà nhà (zoom 17) và link Google Maps có tên toà/đường (`geo/map_geo.py:252-272`).
+1. **(Khanh đã chọn mức phường 21/11, D34)** **Bản đồ /kho "như /s/"**: /s/ cho mức toà nhà (zoom 17) và link Google Maps có tên toà/đường (`geo/map_geo.py:252-272`).
    /kho ai cũng mở, D13 cấm đường/toà, test kho_public cấm "Bach Dang". Đặc tả cho mức phường. Muốn mức toà phải bỏ D13.
 2. **Mẫu xem trước có "Số căn 12A05", tóm tắt có "Monarchy B · Bạch Đằng"**: số căn + toà = địa chỉ; không lên /kho
    (chỉ so ở màn admin). Ghi chú mẫu "Trang thật không có mục mô tả" đã lỗi thời theo G.
@@ -450,9 +471,19 @@ phải xanh không đổi.
 6. **Mẫu stock.html "Sẽ ẩn trong 3 ngày = 19" + "Đang chờ = 102 = 71 + 31"**: 102 gồm cả tin >30 ngày đã nhắc/ẩn; đặc
    tả tách `waiting` / `will_hide` / `hidden_stale` không chồng nhau, nên số trên màn thật sẽ khác cách cộng của mẫu.
 
-7. **/kho đang mất ngày trống**: `public_stock._clean` coi "2026-12-01" là số điện thoại (regex 8+ chữ số có gạch),
+7. **(Khanh 21/11: lượt riêng KHODATE trước L1, D35, mục 17)** **/kho đang mất ngày trống**: `public_stock._clean` coi "2026-12-01" là số điện thoại (regex 8+ chữ số có gạch),
    nên mọi mục kho có `available_from: null`. Trường này lại là trường KHOÁ của D19 ("ngày trống luôn theo tin hiện")
    — trên /kho nó không hiện. Đề xuất một lượt nhỏ riêng: `_clean` bỏ qua `available_from` + test kho_public.
+
+## 17. Lượt KHODATE (trước L1) — ngày trống lên /kho
+Hiện trạng đo được: `db/public_stock.py:29 _LONG_DIGITS = r"\d[\d .\-]{6,}\d"` khớp "2026-12-01" (có gạch) → mọi
+mục kho `available_from: null`, câu nổi bật có ngày ISO bị bỏ. "01/12/2026", "1/12" không khớp (dấu `/` ngoài lớp ký
+tự) nên đang lọt đúng.
+Sửa (chỉ `db/public_stock.py`, R1): `_clean` bỏ các mẩu ngày khỏi chuỗi TRƯỚC khi tìm số dài — ngày =
+`\d{4}-\d{1,2}-\d{1,2}` (năm 20xx), `\d{1,2}/\d{1,2}(/\d{2,4})?`; còn lại có số dài (≥ 8 chữ số tính cả dấu cách/chấm/
+gạch, gồm `+84`) → bỏ cả chuỗi như cũ. Không đổi gì khác (không đổi luật số điện thoại, không đổi trường nào lên kho).
+Test: `tests/acceptance/khodate/test_khodate.py` (ngày nhiều dạng, SĐT thật vẫn bị lọc: 09xx, +84, chấm/cách/gạch, 8 chữ
+số liền; chuỗi lẫn ngày + SĐT bị bỏ). Cổng: `tests/acceptance/kho_public/` xanh không đổi.
 
 ---
 

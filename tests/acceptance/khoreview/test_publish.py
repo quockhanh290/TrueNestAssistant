@@ -223,3 +223,86 @@ def test_kho_detail_map_is_null_without_google_keys(app, monkeypatch):
     app.world.add_web("kd2", A, ["E1"], ward="Hải Châu")
     status, data, _ = app.call("GET", "/api/kho/kd2")
     assert status == 200 and "map" in data and data["map"] is None, data
+
+
+# --- Khanh 21/11 Q5 (D32, spec v2 7.7): an old /kho link and an old k_ code follow the home ---------------------
+TA, TB = "tg:aaaaaaaaaaa1", "tg:bbbbbbbbbbb2"          # real kho ids are "tg:" + 12 hex (public_stock.start_code)
+
+
+def _tg_pair(app):
+    w = app.world
+    w.add_web(TA, A, ["Q5s", "Q5a"], price_vnd=12_000_000, district="Hải Châu")
+    w.add_web(TB, B, ["Q5s", "Q5b", "Q5c"], price_vnd=11_500_000, district="Sơn Trà")
+    kr().scan(path=w.path, now=T0)
+    assert w.stock_ids() == sorted([TA, TB])                    # the maybe pair: two entries until Khanh decides
+    return TA, TB
+
+
+def test_old_link_and_start_code_follow_the_home(app):
+    a, b = _tg_pair(app)
+    from db import public_stock
+    code_b = public_stock.start_code(b)
+    assert code_b == "k_bbbbbbbbbbb2"
+    status, data, _ = _post(app, PUBLISH, a=a, b=b, shown=a)    # "Hiện tin B" the other way: a becomes the entry
+    assert status == 200 and data["entry_id"] == a, data
+    status, entry, _ = app.call("GET", f"/api/kho/{b}")
+    assert status == 200, entry
+    assert entry["id"] == a and entry["moved_from"] == b and entry["copies"] == 2
+    status, entry, _ = app.call("GET", f"/api/kho/{a}")
+    assert status == 200 and entry["id"] == a and entry.get("moved_from") is None
+    found = public_stock.entry_from_start_code(code_b, path=app.world.path)
+    assert found is not None and found["id"] == a              # the client bot opens the merged home
+    found, moved = public_stock.find_entry(b, path=app.world.path)
+    assert found["id"] == a and moved == b
+
+
+def test_old_link_survives_the_old_copy_leaving(app):
+    a, b = _tg_pair(app)
+    assert _post(app, PUBLISH, a=a, b=b, shown=a)[0] == 200
+    app.world.set_status(b, "deleted")                         # b leaves: the alias is remembered (7.7 step 3)
+    import kho_public
+    kho_public.forget_stock()
+    status, entry, _ = app.call("GET", f"/api/kho/{b}")
+    assert status == 200 and entry["id"] == a and entry["moved_from"] == b, entry
+    status, entry, _ = app.call("GET", "/api/kho/tg:ccccccccccc3")
+    assert status == 404
+
+
+def test_unmerged_copy_is_its_own_entry_again(app):
+    a, b = _tg_pair(app)
+    assert _post(app, PUBLISH, a=a, b=b, shown=a)[0] == 200
+    assert _post(app, UNMERGE, a=a, b=b)[0] == 200
+    status, entry, _ = app.call("GET", f"/api/kho/{b}")
+    assert status == 200 and entry["id"] == b and entry.get("moved_from") is None    # exact id wins (7.7 step 1)
+
+
+# --- Khanh 21/11 Q2 (D33, spec v2 7.1): homes merged by rule F alone are filled and photo-merged too ------------
+def _rule_pair(app, b_over=None):
+    w = app.world
+    w.add_web("kr1", A, ["R1", "R2", "Ra"], price_vnd=12_000_000, available_from="2026-12-15")
+    w.add_web("kr2", B, ["R1", "R2", "Rb"], price_vnd=11_500_000, **(b_over or {}))
+    from db import same_unit
+    assert same_unit.same_unit_groups(["kr1", "kr2"], w.path) == [["kr1", "kr2"]]    # rule F: sure, no Khanh
+    return "kr1", "kr2"
+
+
+def test_rule_merged_home_is_filled_and_photos_merged(app):
+    a, b = _rule_pair(app)
+    app.world.set_parsed(b, balcony_direction=None, highlights=[])
+    [entry] = app.world.stock()
+    assert entry["id"] == b and entry["copies"] == 2                                   # cheaper copy shown
+    assert entry["balcony_direction"] == "east"                                        # filled from kr1
+    assert entry["highlights"] == ["river view", "new building", "near market"]       # empty list = empty field
+    assert _urls(entry) == [f"https://cdn.truenest.test/{b}/R1.jpg", f"https://cdn.truenest.test/{b}/R2.jpg",
+                            f"https://cdn.truenest.test/{b}/Rb.jpg", f"https://cdn.truenest.test/{a}/Ra.jpg"]
+    assert app.world.rows("SELECT COUNT(*) AS n FROM kho_review_labels") == [{"n": 0}]  # no label was written
+
+
+def test_rule_merged_home_never_crosses_locked_fields(app):
+    a, b = _rule_pair(app)
+    [entry] = app.world.stock()
+    assert entry["price_vnd"] == 11_500_000                                            # price of the shown copy
+    # available_from is locked: the shown copy's date, never kr1's. Needs KHODATE first (spec 17): on main the
+    # date is wiped to None by _clean, so this line is red for that reason until KHODATE lands.
+    assert entry["available_from"] == "2026-12-01"
+    assert "primary_phone" not in entry and "username" not in entry
