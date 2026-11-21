@@ -1,0 +1,9 @@
+* { box-sizing: border-box; }
+body { background: var(--c-bg); color: var(--c-text); font: var(--t-body); margin: 0; padding: 20px; }
+h1 { font: var(--t-title); margin: 0 0 6px; }
+p { color: var(--c-muted); margin: 0 0 12px; }
+button#t { height: 40px; padding: 0 16px; border-radius: 10px; border: 0; background: var(--c-primary); color: var(--c-on-primary); font: 600 14px var(--f-body); margin-bottom: 16px; }
+main { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+figure { margin: 0; }
+figcaption { font: 600 13px/18px var(--f-body); margin-bottom: 6px; max-width: 390px; }
+iframe { width: 390px; height: 844px; border: 1px solid var(--c-border); border-radius: 12px; background: var(--c-bg); }
