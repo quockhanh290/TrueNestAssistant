@@ -56,6 +56,25 @@ Bẫy PowerShell 5.1 đã dính khi viết lệnh này (sửa script thì giữ)
 - Trước khi bật bản mới: `python -m db.migrate` (tự sao lưu DB vào `<thư mục DB>/backups/`); `deploy.sh` làm bước này.
 - Ảnh: không đặt `PHOTO_DIR`; mã mặc định `<thư mục của BOT_DB_PATH>/photos` = `/var/lib/truenest/<env>/photos`.
 
+## Chấm kho "cùng căn hay khác" (KHOREVIEW2, 21/11)
+
+| Thành phần | Chi tiết |
+|---|---|
+| Unit | `truenest-khoreview@<env>.service` (oneshot) + `.timer` mỗi giờ |
+| Lệnh | `python -m db.kho_review tick`: quét cặp tin cần chấm, rồi gửi 1 tin cho admin qua bot ops khi đủ 5 nhóm hoặc nhóm cũ nhất chờ 3 ngày |
+| Env | `/etc/truenest/ops.env` (OPS_BOT_TOKEN, ADMIN_TELEGRAM_ID) + `/etc/truenest/<env>.env` (WEBAPP_URL https, DB) |
+| Bật | `systemctl enable --now truenest-khoreview@staging.timer`; prod chỉ bật khi Khanh duyệt |
+| Xem | `journalctl -u truenest-khoreview@staging -n 20`; dòng cuối in `kho_review tick: {...}`; bảng `kho_review_meta` khoá `last_tick_at` |
+
+Tick lỗi thì thoát mã 1 (hiện ở `systemctl --failed`). Không có gì phải chấm thì không gửi tin.
+
+Cùng lệnh tick này còn chạy tuổi tin kho (L2, `db/kho_age.py`): mở vòng hỏi cho bản sao quá `REFRESH_AFTER_DAYS` ngày chưa
+xác nhận, nhắc 1 lần sau 2 ngày (hàng outbox `kho_stale_remind`, bot môi giới gửi), ẩn 3 ngày sau nhắc; môi giới báo Đã thuê
+trái với Còn trống (≤ 7 ngày) thì ẩn cả căn và báo Khanh một lần qua bot ops. Tin nhắc cần bot môi giới đang chạy (outbox 2 giây).
+
+Số liệu kho (L3, `db/kho_metrics.py`): máy chủ web tự ghi sự kiện vào `kho_events`; không lưu IP, user agent, cookie; muối
+băm đổi mỗi ngày giờ VN; sự kiện quá 90 ngày tự xoá khi tạo muối mới. Không cần cấu hình thêm.
+
 ## Dịch vụ embedding (LF2)
 
 | Thành phần | Đường dẫn |

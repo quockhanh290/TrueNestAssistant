@@ -326,6 +326,9 @@ def migrate(path=None):
             conn.execute("ALTER TABLE renter_requests ADD COLUMN board_closed_at REAL")
         if "board_text_hash" not in request_cols:
             conn.execute("ALTER TABLE renter_requests ADD COLUMN board_text_hash TEXT")
+        draft_cols = {row["name"] for row in conn.execute("PRAGMA table_info(renter_drafts)")}
+        if "kho_entry" not in draft_cols:       # KHOREVIEW2 L3: the kho home a draft was opened from (/start k_...)
+            conn.execute("ALTER TABLE renter_drafts ADD COLUMN kho_entry TEXT")
         queue_cols = {row["name"] for row in conn.execute("PRAGMA table_info(send_queue)")}
         if "attempted_at" not in queue_cols:
             conn.execute("ALTER TABLE send_queue ADD COLUMN attempted_at REAL")
@@ -796,6 +799,17 @@ def save_draft(renter_telegram_id, token, step, parsed_fields=None,
             (renter_telegram_id, token, step, encoded, original_text or "",
              language or "en", stamp, stamp, stamp + 86400))
         conn.commit()
+
+
+def set_draft_kho_entry(renter_telegram_id, entry_id, path=None):
+    """Remember the public kho entry a draft was opened from (best effort; metrics only)."""
+    try:
+        with closing(connect(path)) as conn:
+            conn.execute("UPDATE renter_drafts SET kho_entry=? WHERE renter_telegram_id=?",
+                         (entry_id, renter_telegram_id))
+            conn.commit()
+    except sqlite3.OperationalError:
+        pass
 
 
 def get_draft(renter_telegram_id, now=None, path=None):

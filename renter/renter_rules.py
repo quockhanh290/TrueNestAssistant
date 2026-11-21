@@ -315,6 +315,8 @@ def submit_draft(tg_id, token, name, now):
         try:
             from renter import renter_stock
             renter_stock.pin_home(rid, kho_home)
+            from db import kho_metrics
+            kho_metrics.link_request(rid, kho_home, "new")      # KHOREVIEW2 L3: this request came from the kho
         except Exception:   # the request is made; a failed pin must not undo it
             pass
     renter.delete_draft(tg_id)

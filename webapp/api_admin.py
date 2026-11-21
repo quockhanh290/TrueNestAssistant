@@ -85,3 +85,104 @@ def put_setting_api(broker_id, body, signed=True):
         return {"error": err.code, "key": err.key or key, "error_vi": err.text_vi}, \
             (403 if err.code == "not_admin" else 400)
     return {"key": key, "old": res["old"], "new": res["new"], "changed": res["changed"]}, 200
+
+
+# ---- KHOREVIEW (kho "same home" review; spec .coord/khoreview/spec.md) --------------------------------------------
+
+def _kho_call(broker_id, signed, fn):
+    """401 without signed initData, 403 for a non-admin, KhoReviewError -> its status and body."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    from db import kho_review
+    try:
+        return fn(kho_review), 200
+    except kho_review.KhoReviewError as err:
+        return err.body(), err.status
+
+
+def _kho_path():
+    import kho_public
+    return kho_public.DB_PATH
+
+
+def _forget_if_ok(out):
+    if out[1] == 200:
+        import kho_public
+        kho_public.forget_stock()
+    return out
+
+
+def _int_or(value, default):
+    try:
+        return max(1, min(200, int(value)))
+    except (TypeError, ValueError):
+        return default
+
+
+def get_khoreview_api(broker_id, token, signed=True):
+    return _kho_call(broker_id, signed, lambda kr: kr.review_payload(_kho_path(), photo_token=token))
+
+
+def get_khoreview_pair_api(broker_id, q, token, signed=True):
+    return _kho_call(broker_id, signed, lambda kr: kr.pair_view(
+        broker_id, q.get("a"), q.get("b"), q.get("shown"), path=_kho_path(), photo_token=token))
+
+
+def post_khoreview_label_api(broker_id, body, signed=True):
+    body = body if isinstance(body, dict) else {}
+    return _forget_if_ok(_kho_call(broker_id, signed, lambda kr: kr.set_label(
+        broker_id, body.get("a"), body.get("b"), body.get("label"), path=_kho_path())))
+
+
+def post_khoreview_preview_api(broker_id, body, signed=True):
+    body = body if isinstance(body, dict) else {}
+    return _kho_call(broker_id, signed, lambda kr: kr.merge_preview(
+        broker_id, body.get("a"), body.get("b"), body.get("shown"), body.get("choices"), path=_kho_path()))
+
+
+def post_khoreview_publish_api(broker_id, body, signed=True):
+    body = body if isinstance(body, dict) else {}
+    return _forget_if_ok(_kho_call(broker_id, signed, lambda kr: kr.publish(
+        broker_id, body.get("a"), body.get("b"), body.get("shown"), body.get("choices"), path=_kho_path())))
+
+
+def post_khoreview_unmerge_api(broker_id, body, signed=True):
+    body = body if isinstance(body, dict) else {}
+    return _forget_if_ok(_kho_call(broker_id, signed, lambda kr: kr.unmerge(
+        broker_id, body.get("a"), body.get("b"), path=_kho_path())))
+
+
+def get_khoreview_labeled_api(broker_id, q, signed=True):
+    return _kho_call(broker_id, signed, lambda kr: kr.labeled(
+        _kho_path(), q.get("label") or "all", _int_or(q.get("limit"), 50)))
+
+
+# ---- KHOREVIEW2 L2 / L3: stock numbers, age of the kho, kho metrics ----------------------------------------------
+
+def get_khostock_api(broker_id, signed=True):
+    from db import kho_age
+    return _kho_call(broker_id, signed, lambda kr: kho_age.stock_numbers(_kho_path()))
+
+
+def get_khoage_api(broker_id, signed=True):
+    from db import kho_age
+    return _kho_call(broker_id, signed, lambda kr: kho_age.dashboard(_kho_path()))
+
+
+def post_khoage_hold_api(broker_id, body, signed=True):
+    from db import kho_age
+    body = body if isinstance(body, dict) else {}
+    return _forget_if_ok(_kho_call(broker_id, signed, lambda kr: kho_age.hold_action(
+        broker_id, body.get("id"), body.get("action"), path=_kho_path())))
+
+
+def get_khometrics_api(broker_id, days, signed=True):
+    from db import kho_metrics
+
+    def run(kr):
+        if str(days) not in ("7", "30"):
+            raise kr.KhoReviewError("bad_request", "Số ngày chỉ được là 7 hoặc 30.", 400)
+        return kho_metrics.report(int(days), _kho_path())
+    return _kho_call(broker_id, signed, run)

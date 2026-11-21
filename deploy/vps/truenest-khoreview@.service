@@ -1,0 +1,16 @@
+[Unit]
+Description=TrueNest kho review tick - quet cap tin can cham, nhac admin qua bot ops (%i)
+
+[Service]
+Type=oneshot
+User=truenest
+Group=truenest
+WorkingDirectory=/opt/truenest/app/current/%i
+EnvironmentFile=-/etc/truenest/ops.env
+EnvironmentFile=/etc/truenest/%i.env
+ExecStart=/opt/truenest/venv/bin/python -m db.kho_review tick
+ReadWritePaths=/var/lib/truenest/%i
+ProtectSystem=strict
+ProtectHome=yes
+Nice=10
+TimeoutStartSec=600

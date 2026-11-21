@@ -345,9 +345,11 @@ class Route:
 
 
 class Req:
-    def __init__(self, broker, params, query, body, client_ip=None, auth_user=None, accept_language=None):
+    def __init__(self, broker, params, query, body, client_ip=None, auth_user=None, accept_language=None,
+                 user_agent=None, referer=None):
         self.broker, self.p, self.q, self.body = broker, params, query, body
         self.client_ip = client_ip
+        self.user_agent, self.referer = user_agent, referer      # KHOREVIEW2 L3: only the public /kho routes read them
         self.accept_language = accept_language   # raw Accept-Language header; only the public /s/ page reads it
         self.auth_user = auth_user or {}
 
@@ -531,11 +533,13 @@ ROUTES = [
           lambda r: share.handle_booking(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/report",
           lambda r: share.handle_report(r.p["token"], r.body, r.client_ip), public=True),
-    Route("GET", "/kho", lambda r: kho_public.page(None, r.q.get("lang")), public=True, html=True),
-    Route("GET", "/kho/{entry}", lambda r: kho_public.page(r.p["entry"], r.q.get("lang")), public=True, html=True),
-    Route("GET", "/api/kho", lambda r: kho_public.list_stock(r.q, r.client_ip), public=True),
+    Route("GET", "/kho", lambda r: kho_public.page(None, r.q.get("lang"), r), public=True, html=True),
+    Route("GET", "/kho/{entry}", lambda r: kho_public.page(r.p["entry"], r.q.get("lang"), r), public=True, html=True),
+    Route("GET", "/api/kho", lambda r: kho_public.list_stock(r.q, r.client_ip, req=r), public=True),
     Route("GET", "/api/kho/market", lambda r: kho_public.market_table(r.q, r.client_ip), public=True),
-    Route("GET", "/api/kho/{entry}", lambda r: kho_public.get_entry(r.p["entry"], r.q, r.client_ip), public=True),
+    Route("POST", "/api/kho/event", lambda r: kho_public.post_event(r.body, r.client_ip, r), public=True),
+    Route("GET", "/api/kho/{entry}", lambda r: kho_public.get_entry(r.p["entry"], r.q, r.client_ip, req=r),
+          public=True),
     # ---- listings
     Route("GET", "/api/listings", _get_listings),
     Route("POST", "/api/listings", lambda r: api.create_listing(r.broker, r.body),
@@ -717,6 +721,26 @@ ROUTES = [
           r.broker, r.q.get("days"), bool(r.auth_user))),
     Route("GET", "/api/admin/reviews/{entry}", lambda r: api_admin.get_review_detail_api(
           r.broker, r.p["entry"], r.q.get("days"), bool(r.auth_user))),
+    Route("GET", "/api/admin/khoreview", lambda r: api_admin.get_khoreview_api(
+          r.broker, BOT_TOKEN, bool(r.auth_user))),
+    Route("GET", "/api/admin/khoreview/pair", lambda r: api_admin.get_khoreview_pair_api(
+          r.broker, r.q, BOT_TOKEN, bool(r.auth_user))),
+    Route("GET", "/api/admin/khoreview/labeled", lambda r: api_admin.get_khoreview_labeled_api(
+          r.broker, r.q, bool(r.auth_user))),
+    Route("POST", "/api/admin/khoreview/label", lambda r: api_admin.post_khoreview_label_api(
+          r.broker, r.body, bool(r.auth_user))),
+    Route("POST", "/api/admin/khoreview/preview", lambda r: api_admin.post_khoreview_preview_api(
+          r.broker, r.body, bool(r.auth_user))),
+    Route("POST", "/api/admin/khoreview/publish", lambda r: api_admin.post_khoreview_publish_api(
+          r.broker, r.body, bool(r.auth_user))),
+    Route("POST", "/api/admin/khoreview/unmerge", lambda r: api_admin.post_khoreview_unmerge_api(
+          r.broker, r.body, bool(r.auth_user))),
+    Route("GET", "/api/admin/khostock", lambda r: api_admin.get_khostock_api(r.broker, bool(r.auth_user))),
+    Route("GET", "/api/admin/khoage", lambda r: api_admin.get_khoage_api(r.broker, bool(r.auth_user))),
+    Route("POST", "/api/admin/khoage/hold", lambda r: api_admin.post_khoage_hold_api(
+          r.broker, r.body, bool(r.auth_user))),
+    Route("GET", "/api/admin/khometrics", lambda r: api_admin.get_khometrics_api(
+          r.broker, r.q.get("days"), bool(r.auth_user))),
     Route("GET", "/api/admin/settings", lambda r: api_admin.get_settings_api(r.broker, bool(r.auth_user))),
     Route("PUT", "/api/admin/settings", lambda r: api_admin.put_setting_api(r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/premium/status", lambda r: api2.premium_status_api(r.broker)),
@@ -815,7 +839,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send(self, status, body, ctype="application/json; charset=utf-8",
               headers=None):
-        if isinstance(body, (dict, list)):
+        if status == 204:
+            body = b""                              # no content: the answer to a beacon (POST /api/kho/event)
+        elif isinstance(body, (dict, list)):
             body = json.dumps(body, ensure_ascii=False).encode()
         elif isinstance(body, str):
             body = body.encode()
@@ -1000,6 +1026,26 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(200, data, MIME.get(ext, "image/jpeg"),
                           {"Cache-Control": "private, max-age=3600"})
 
+    def _kho_tgphoto(self, value):
+        """Serve one Telegram-only photo on the admin kho review pages (short-lived signed token, KHOREVIEW2)."""
+        from db import kho_review
+        payload, reason = kho_review.verify_photo_token(value, BOT_TOKEN, time.time())
+        if reason:
+            return self._json(410 if reason == "expired" else 404, {"error": reason})
+        file_id = kho_review.photo_file(payload)
+        if not file_id:
+            return self._json(404, {"error": "not_found"})
+        file_path = photos._get_file_path(file_id, BOT_TOKEN)
+        if not file_path:
+            return self._json(404, {"error": "not_found"})
+        data = photos._download_file(file_path, BOT_TOKEN)
+        if not data:
+            return self._json(502, {"error": "telegram_unavailable"})
+        if len(data) > 20 * 1024 * 1024:
+            return self._json(502, {"error": "too_large"})
+        ext = os.path.splitext(file_path)[1].lower()
+        return self._send(200, data, MIME.get(ext, "image/jpeg"), {"Cache-Control": "private, max-age=3600"})
+
     def _client_ip(self):
         """Visitor IP. CF-Connecting-IP counts only when the peer is a configured
         trusted proxy (TRUSTED_PROXIES) and the value is exactly one IP address
@@ -1125,6 +1171,9 @@ class Handler(BaseHTTPRequestHandler):
             prefix = "/api/tgphoto/"
             if path.startswith(prefix):
                 return self._broker_tgphoto(path[len(prefix):])
+            prefix = "/api/admin/khophoto/"
+            if path.startswith(prefix):
+                return self._kho_tgphoto(path[len(prefix):])
             prefix = "/api/renter/tgphoto/"
             if path.startswith(prefix):
                 return self._renter_tgphoto(path[len(prefix):])
@@ -1214,7 +1263,8 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 data, code = route.fn(Req(broker_id, params, query, body,
                                           self._client_ip(), self._auth_user,
-                                          self.headers.get("Accept-Language")))
+                                          self.headers.get("Accept-Language"),
+                                          self.headers.get("User-Agent"), self.headers.get("Referer")))
                 if method == "GET" and route.pattern == "/api/profile" and isinstance(data, dict):
                     data = dict(data, ops_session=bool(self._ops_session))
             except Exception:

@@ -1,0 +1,10 @@
+[Unit]
+Description=TrueNest kho review tick moi gio (%i)
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=1h
+Unit=truenest-khoreview@%i.service
+
+[Install]
+WantedBy=timers.target

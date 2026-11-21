@@ -30,6 +30,20 @@ def _safe_json_list(value):
     return value if isinstance(value, list) else []
 
 
+def _age_days_float(row, now=None):
+    """Days since the broker last confirmed (confirmed_at, then updated_at, then created_at)."""
+    freshness_at = (row.get("confirmed_at") if row.get("confirmed_at") is not None
+                    else row.get("updated_at") if row.get("updated_at") is not None
+                    else row.get("created_at"))
+    now_ts = _now() if now is None else now
+    return (now_ts - freshness_at) / 86400
+
+
+def listing_age_days(row, now=None):
+    """Whole days since the last confirmation, never below 0 (KHOREVIEW2: shown on the admin pair screen)."""
+    return max(0, int(_age_days_float(row, now)))
+
+
 def listing_needs_refresh(row, now=None):
     """Return whole unconfirmed days when a published listing needs refresh.
 
@@ -39,11 +53,7 @@ def listing_needs_refresh(row, now=None):
     """
     if row.get("status") not in PUBLISHED_LISTING_STATUSES:
         return None
-    freshness_at = (row.get("confirmed_at") if row.get("confirmed_at") is not None
-                    else row.get("updated_at") if row.get("updated_at") is not None
-                    else row.get("created_at"))
-    now_ts = _now() if now is None else now
-    age_days = (now_ts - freshness_at) / 86400
+    age_days = _age_days_float(row, now)
     if age_days <= REFRESH_AFTER_DAYS:
         return None
     return int(age_days)

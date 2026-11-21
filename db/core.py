@@ -709,6 +709,11 @@ def init_db(path=None):
         _migrate_city(conn)
         from .stale_review import _migrate_stale_review
         _migrate_stale_review(conn)
+        from .kho_review import _migrate_kho_review
+        _migrate_kho_review(conn)
+        from . import kho_age, kho_metrics      # KHOREVIEW2 L2 / L3 tables
+        kho_age.migrate(conn)
+        kho_metrics.migrate(conn)
         # last: needs every column above to exist
         _migrate_type_triggers(conn)
         conn.commit()

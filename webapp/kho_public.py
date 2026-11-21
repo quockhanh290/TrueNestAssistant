@@ -13,7 +13,7 @@ from html import escape
 from urllib.parse import unquote
 
 from core.rate_window import SlidingWindow
-from db import public_stock
+from db import kho_metrics, kho_review, public_stock
 from geo import market
 from listings import listing_codes
 
@@ -32,10 +32,15 @@ _lock = threading.Lock()
 _cache = {}
 
 
-def reset():
-    """Test hook: forget the cache and the rate counters."""
+def forget_stock():
+    """Drop the cached stock (after an admin label/publish/unmerge) so /kho shows the change at once."""
     with _lock:
         _cache.clear()
+
+
+def reset():
+    """Test hook: forget the cache and the rate counters."""
+    forget_stock()
     _rate.clear()
 
 
@@ -57,13 +62,39 @@ def _stock(lang, path=None):
     return entries
 
 
+def _index(lang, path=None):
+    """{copy id: entry id} of the published merges; computed only when an id is not an entry id itself."""
+    path = path or DB_PATH
+    now = time.monotonic()
+    with _lock:
+        hit = _cache.get((path, lang, "index"))
+        if hit and now - hit[0] < CACHE_SECONDS:
+            return hit[1]
+    index = public_stock.stock_index_only(path, lang)
+    with _lock:
+        _cache[(path, lang, "index")] = (now, index)
+    return index
+
+
+def _track(kind, req, client_ip, entry=None, path=None):
+    """KHOREVIEW2 L3: one event, written by the server (no cookie, no stored IP). Never raises, never changes the answer."""
+    if req is None:
+        return
+    try:
+        kho_metrics.record(kind, client_ip, getattr(req, "user_agent", None), entry=entry,
+                           referer=getattr(req, "referer", None), query=getattr(req, "q", None),
+                           path=path or DB_PATH)
+    except Exception:
+        pass
+
+
 def _web_photos(entry):
     return [p for p in entry.get("photos") or () if p.get("web_url")]
 
 
 def _card(entry):
     photos = _web_photos(entry)
-    out = {k: v for k, v in entry.items() if k != "photos"}
+    out = {k: v for k, v in entry.items() if k not in ("photos", "description")}
     out["thumb"] = photos[0]["web_url"] if photos else None
     out["photo_count"] = len(photos)
     return out
@@ -85,7 +116,7 @@ def _norm(text):
     return re.sub(r"\s+", " ", str(text or "").strip().lower())
 
 
-def list_stock(query, client_ip, path=None):
+def list_stock(query, client_ip, path=None, req=None):
     """(json, status) for GET /api/kho."""
     if not _rate.hit(client_ip or "unknown", time.monotonic()):
         return {"error": "rate_limited"}, 429
@@ -118,6 +149,7 @@ def list_stock(query, client_ip, path=None):
             districts[e["district"]] = districts.get(e["district"], 0) + 1
     prices = [e["price_vnd"] for e in entries]
     start = (page - 1) * limit
+    _track("list", req, client_ip, path=path)
     return {"lang": lang, "total": len(found), "page": page, "limit": limit,
             "items": [_card(e) for e in found[start:start + limit]],
             "facets": {"updated_at": max((e.get("updated_at") or 0 for e in entries), default=None),
@@ -127,21 +159,43 @@ def list_stock(query, client_ip, path=None):
                        "all": len(entries)}}, 200
 
 
-def get_entry(entry_id, query, client_ip, path=None):
+def get_entry(entry_id, query, client_ip, path=None, req=None):
     """(json, status) for GET /api/kho/<id>: the whole entry with its public photos."""
     if not _rate.hit(client_ip or "unknown", time.monotonic()):
         return {"error": "rate_limited"}, 429
     entry_id = unquote(entry_id)
-    for e in _stock(_lang(query.get("lang")), path):
-        if e["id"] == entry_id:
-            out = dict(e)
-            out["photos"] = _web_photos(e)
-            out["market"] = market.get_market_insight(_market_parsed(e), exclude_id=e["id"], path=path or DB_PATH,
-                                                      lang=_lang(query.get("lang")))
-            out["market"]["min_n"] = market.MIN_COMPARABLES
-            out["start_code"] = public_stock.start_code(e["id"])
-            return out, 200
-    return {"error": "not_found"}, 404
+    lang = _lang(query.get("lang"))
+    entries = _stock(lang, path)
+    e, moved_from = public_stock.resolve_entry(entries, None, entry_id, path or DB_PATH,
+                                               index_fn=lambda: _index(lang, path))
+    if e is None:
+        return {"error": "not_found"}, 404
+    out = dict(e)
+    out["photos"] = _web_photos(e)
+    out["map"] = kho_review.ward_map(e, lang)
+    if moved_from:
+        out["moved_from"] = moved_from
+    out["market"] = market.get_market_insight(_market_parsed(e), exclude_id=e["id"], path=path or DB_PATH, lang=lang)
+    out["market"]["min_n"] = market.MIN_COMPARABLES
+    out["start_code"] = public_stock.start_code(e["id"])
+    _track("detail", req, client_ip, entry=e, path=path)
+    return out, 200
+
+
+def post_event(body, client_ip, req=None, path=None):
+    """(json, status) for POST /api/kho/event: the browser reports that a visitor pressed the contact button
+    (navigator.sendBeacon). Only kind=contact with the id of a home that is on the kho is written; 204 either way."""
+    if not _rate.hit(client_ip or "unknown", time.monotonic()):
+        return {"error": "rate_limited"}, 429
+    body = body if isinstance(body, dict) else {}
+    entry_id = str(body.get("id") or "").strip()
+    if body.get("kind") != "contact" or not entry_id:
+        return {"error": "bad_request", "error_vi": "Thiếu hoặc sai nội dung gửi lên."}, 400
+    e, _moved = public_stock.resolve_entry(_stock("vi", path), None, unquote(entry_id), path or DB_PATH,
+                                            index_fn=lambda: _index("vi", path))
+    if e is not None:
+        _track("contact", req, client_ip, entry=e, path=path)
+    return {}, 204
 
 
 def market_table(query, client_ip, path=None):
@@ -169,7 +223,7 @@ def market_table(query, client_ip, path=None):
 
 
 _ASSETS = ("/static/v2/tokens.css", "/static/kho/kho.css", "/static/kho/kho-i18n.js", "/static/kho/kho-data.js",
-           "/static/kho/kho-ui.js")
+           "/static/kho/kho-ui.js", "/static/kho/kho-beacon.js")
 _STATIC_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
 
@@ -189,8 +243,10 @@ _SHELL = """<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
 {js}</body></html>"""
 
 
-def page(entry_id=None, lang=None):
+def page(entry_id=None, lang=None, req=None):
     """(html, 200): the shell of /kho and /kho/<id>; static/kho/*.js draws the screens. noindex here and in the header."""
+    if req is not None:
+        _track("visit", req, getattr(req, "client_ip", None))
     css = "".join('<link rel="stylesheet" href="%s">' % _versioned(u) for u in _ASSETS if u.endswith(".css"))
     js = "".join('<script src="%s"></script>' % _versioned(u) for u in _ASSETS if u.endswith(".js"))
     return _SHELL.format(lang=_lang(lang), ident=escape(unquote(entry_id or ""), quote=True), css=css, js=js), 200

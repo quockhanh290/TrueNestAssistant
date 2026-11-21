@@ -32,7 +32,8 @@ const UI = { ICON: new Proxy({}, {get: () => () => ''}), esc: s => String(s), tn
   load: (_e, get, done) => { get().then(d => { out = done(d); }); return {reload(){}, reloadQuietly(){ return Promise.resolve(); }}; },
   skWrap: () => '', skRows: () => '', blockError: '', address: () => '', fmtDate: () => '', fmtDateTime: () => '',
   sheet(){}, toast(){}, errorText: () => '' };
-const API = { profile: () => Promise.resolve(cfg.profile), adminSettings: () => Promise.resolve(cfg.data) };
+const API = { profile: () => Promise.resolve(cfg.profile), adminSettings: () => Promise.resolve(cfg.data),
+  adminKhoReview: () => new Promise(() => {}), adminKhoStock: () => new Promise(() => {}), adminKhoAge: () => new Promise(() => {}), adminKhoMetrics: () => new Promise(() => {}) };  // KHOREVIEW2: kho block loads on its own, never settles here
 const PF = {haptic:{tap(){},success(){},error(){},select(){}}, confirm(){}};
 global.window = {TrueNestUI:UI, TrueNestAPI:API, TrueNestPlatform:PF, navigator:{},
   TrueNestApp:{route: (p,_t,fn) => { routes[p] = fn; }}};

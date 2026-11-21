@@ -228,6 +228,16 @@
       '<div class="plab"><span style="left:' + p.atP25 + '%"><small>' + esc(t('mk.p25')) + '</small><b>' + esc(p.p25) + '</b></span><span style="left:' + p.atP75 + '%"><small>' + esc(t('mk.p75')) + '</small><b>' + esc(p.p75) + '</b></span></div></div>' +
       '<div class="lg"><i class="me"></i>' + esc(t('mk.you') + ' · ' + p.you) + '</div>' + src + '</div>';
   }
+  /* KHOREVIEW2 D34: ban do muc phuong (may chu ky URL; thieu khoa Google thi map = null va chi con dong chu). */
+  function areaMap(m) {
+    var dark = document.documentElement.getAttribute('data-scheme') === 'dark' ||
+      (!document.documentElement.getAttribute('data-scheme') && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    var src = m && safeUrl(dark && m.url_dark ? m.url_dark : m.url);
+    if (!src) { return ''; }
+    var img = '<img src="' + src + '" alt="' + esc(m.label || '') + '" loading="lazy" style="display:block;width:calc(100% - 2 * var(--gutter));margin:0 var(--gutter);border-radius:var(--r-photo);background:var(--c-surface-thumb)">';
+    var link = m.maps_url && safeUrl(m.maps_url);
+    return link ? '<a href="' + link + '" target="_blank" rel="noopener">' + img + '</a>' : img;
+  }
   function detail() {
     if (S.kind === 'loading') {
       return head({ back: true, title: t('detail') }) + '<div class="sk" style="height:232px;border-radius:0"></div><div class="hero"><div class="sk" style="height:30px;width:60%"></div><div class="sk" style="height:18px;width:80%;margin-top:10px"></div></div>' + skRows(2);
@@ -251,7 +261,8 @@
       '<div class="brk"><span class="av a0">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(c.broker) + '</b><span>' + esc(c.copies > 1 ? t('fromPosts', { n: c.copies }) : t('onePost')) + '</span></div></div>' +
       '<button class="cmpb' + (inCmp ? ' on' : '') + '" data-act="cmp" data-id="' + esc(e.id) + '">' + ic(inCmp ? 'check' : 'plus', 's') + esc(inCmp ? t('cmp.in') : t('cmp.add')) + '<span>' + esc(t('cmp.saved')) + '</span></button>' +
       market(e) +
-      '<div class="sech">' + esc(t('mp.head')) + '</div><p class="mapt">' + ic('pin', 's') + '<span>' + esc(t('mp.label', { w: e.ward || '-', d: e.district || '-' })) + '</span></p>' +
+      (e.description ? '<div class="sech">' + esc(t('desc')) + '</div><p style="margin:0 var(--gutter);font:var(--t-body);color:var(--c-text);white-space:pre-line;overflow-wrap:anywhere">' + esc(e.description) + '</p>' : '') +
+      '<div class="sech">' + esc(t('mp.head')) + '</div>' + areaMap(e.map) + '<p class="mapt">' + ic('pin', 's') + '<span>' + esc(t('mp.label', { w: e.ward || '-', d: e.district || '-' })) + '</span></p>' +
       '<div class="sech">' + esc(t('specs')) + '</div><div class="grid">' + grid + '</div>' +
       (am ? '<div class="sech">' + esc(t('amen')) + '</div><div class="amen">' + am + '</div>' : '') +
       (hl ? '<div class="sech">' + esc(t('hl')) + '</div><ul class="hl">' + hl + '</ul>' : '') +
@@ -334,6 +345,10 @@
         if (seq !== S.seq) { return; }
         if (r.kind !== 'ok') { fail(r); return; }
         S.entry = r.data; S.kind = 'ok';
+        /* KHOREVIEW2 D32: id cu (ban sao da gop) -> may chu tra muc moi kem moved_from: doi dia chi, khong them lich su. */
+        if (r.data.moved_from && r.data.id && r.data.id !== S.route.id) {
+          D.nav.go({ view: 'detail', id: r.data.id, lang: S.route.lang }, true); S.route = D.nav.current();
+        }
       });
     } else {
       var ids = D.compare.ids();

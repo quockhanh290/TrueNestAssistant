@@ -100,6 +100,8 @@ def test_admin_page_links_stay_inside_admin():
     import re
     src = (ROOT / "webapp" / "static" / "v2" / "pages-admin.js").read_text(encoding="utf-8")
     targets = re.findall(r'data-go="([^"]+)"', src) + re.findall(r"App\.go\(\s*'([^']+)'", src)
+    targets = [t for t in targets if t.startswith("/")]   # KHOREVIEW2: skip JS-built targets (esc(o.to)), checked by the row calls
+    targets += re.findall(r"\bto:\s*'([^']+)'", src)      # the row calls themselves (UI.row / krRow({ to: '...' }))
     assert targets, "pages-admin.js không còn lối vào màn con nào?"
     assert all(t.startswith("/admin") for t in targets), targets
 
