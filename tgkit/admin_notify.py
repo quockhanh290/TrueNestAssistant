@@ -85,11 +85,13 @@ def _try_post(token, payload):
         return False, type(exc).__name__
 
 
-def send_sync(text, *, parse_mode=None, via="ops") -> bool:
+def send_sync(text, *, parse_mode=None, via="ops", reply_markup=None) -> bool:
     if not admin_id():
         log.warning("admin_notify: ADMIN_TELEGRAM_ID missing")
         return False
-    payload = _payload(text, parse_mode)
+    if _has_callback(reply_markup):
+        via = "broker"
+    payload = _payload(text, parse_mode, reply_markup)
     ops_token = os.environ.get("OPS_BOT_TOKEN", "").strip()
     if via == "ops" and ops_token:
         ok, error = _try_post(ops_token, payload)

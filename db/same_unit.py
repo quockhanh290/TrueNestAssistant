@@ -142,9 +142,14 @@ def same_unit(listing_id_a, listing_id_b, path=None):
         return snap.same(snap.listing(conn, listing_id_a), snap.listing(conn, listing_id_b))
 
 
-def same_unit_groups(listing_ids, path=None):
+def same_unit_groups(listing_ids, path=None, human_labels=False):
     """Group listings that are the same real home (rule F, transitive). Returns a list of lists of ids, every input id
-    in exactly one group, groups in the order of their first id. Only pairs sharing a near photo are compared."""
+    in exactly one group, groups in the order of their first id. Only pairs sharing a near photo are compared.
+
+    human_labels=True (KHOREVIEW2): the admin's current "same" labels join homes and "different" labels keep them
+    apart (see analyse). Without labels the result is identical to human_labels=False."""
+    if human_labels:
+        return constrained_groups(listing_ids, path)[0]
     ids = list(dict.fromkeys(listing_ids or ()))
     parent = {listing_id: listing_id for listing_id in ids}
 
@@ -176,3 +181,83 @@ def same_unit_groups(listing_ids, path=None):
     for listing_id in ids:
         groups.setdefault(find(listing_id), []).append(listing_id)
     return list(groups.values())
+
+
+def analyse(listing_ids, path=None, human_labels=True):
+    """One read of the photo hashes, three answers (KHOREVIEW2 6.2, 5):
+    {"groups": same shape as same_unit_groups, "refused": [(a, b)] sure edges the human labels turned down,
+     "verdicts": {(a, b): "sure" | "maybe"} for every pair of different brokers sharing a near photo (a < b),
+     "items": {id: _Listing}}.
+
+    Order of joining: the admin's "same" labels (oldest first, then pair key), then rule F sure edges by pair key.
+    An edge is refused when a "different" label sits between the two homes it would join."""
+    ids = list(dict.fromkeys(listing_ids or ()))
+    parent = {listing_id: listing_id for listing_id in ids}
+    members = {listing_id: [listing_id] for listing_id in ids}
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    labels = {"same": [], "different": []}
+    if human_labels and len(ids) > 1:
+        from . import kho_review
+        with closing(connect(path)) as conn:
+            for a, b, label in kho_review.current_label_rows(ids, conn):
+                if label in labels:
+                    labels[label].append((a, b))
+    cannot = {frozenset(pair) for pair in labels["different"]}
+
+    def blocked(x, y):
+        rx, ry = find(x), find(y)
+        return any(frozenset((m1, m2)) in cannot for m1 in members[rx] for m2 in members[ry])
+
+    def join(x, y):
+        rx, ry = find(x), find(y)
+        if rx == ry:
+            return True
+        if blocked(x, y):
+            return False
+        parent[ry] = rx
+        members[rx].extend(members.pop(ry))
+        return True
+
+    verdicts, items = {}, {}
+    if len(ids) > 1:
+        with closing(connect(path)) as conn:
+            snap = Snapshot(conn)
+            items = {listing_id: snap.listing(conn, listing_id) for listing_id in ids}
+            local = _Index()
+            for listing_id, item in items.items():
+                for value in (item.hashes if item else ()):
+                    local.add(value, listing_id)
+            checked = set()
+            for listing_id, item in items.items():
+                for value in (item.hashes if item else ()):
+                    for _, other in local.near(value):
+                        pair = (listing_id, other) if listing_id < other else (other, listing_id)
+                        if other == listing_id or pair in checked:
+                            continue
+                        checked.add(pair)
+                        label = same_home.judge_same_home(items[pair[0]], items[pair[1]], ctx=snap).label
+                        if label in (same_home.SURE, same_home.MAYBE):
+                            verdicts[pair] = label
+    for a, b in labels["same"]:
+        if a in parent and b in parent:
+            join(a, b)
+    refused = []
+    for pair in sorted(p for p, label in verdicts.items() if label == same_home.SURE):
+        if not join(*pair):
+            refused.append(pair)
+    groups = {}
+    for listing_id in ids:
+        groups.setdefault(find(listing_id), []).append(listing_id)
+    return {"groups": list(groups.values()), "refused": refused, "verdicts": verdicts, "items": items}
+
+
+def constrained_groups(listing_ids, path=None):
+    """(groups, refused) with the admin's labels applied (KHOREVIEW2 6.2). Without labels = same_unit_groups."""
+    out = analyse(listing_ids, path, human_labels=True)
+    return out["groups"], out["refused"]

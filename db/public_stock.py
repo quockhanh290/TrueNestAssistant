@@ -62,38 +62,88 @@ def _public_name(row, lang):
     return renter_offers.public_broker_name(raw, lang) if raw else ""
 
 
-def _entry(unit, brokers, lang):
-    broker_id, listing = unit["rep"]
-    parsed = listing.get("parsed") or {}
-    entry = {"id": str(listing["id"]), "price_vnd": _price(listing), "copies": len(unit["copies"]),
-             "quality": listing_rules.listing_quality(listing),
-             "broker": {"name": _public_name(brokers.get(broker_id), lang)}}
-    for field in _PUBLIC_FIELDS:
-        entry[field] = _clean(parsed.get(field))
-    for field in _LIST_FIELDS:
-        entry[field] = _clean(parsed.get(field) or [])
-    entry["photos"] = [{"ref": item["id"], "web_url": item.get("web_url") or None}
-                       for item in list_entries(listing)
-                       if item.get("telegram_file_id") or item.get("web_url")]
-    entry["updated_at"] = listing.get("confirmed_at") or listing.get("updated_at")
-    return entry
+def _entry(unit, brokers, lang, merges=()):
+    """One public entry for one real home. The single builder lives in db.kho_review.build_entry (KHOREVIEW2 7.1):
+    the stock page, the admin preview and the client bot all get the same entry."""
+    from db import kho_review
+    return kho_review.build_entry(unit, brokers, lang, merges)
+
+
+def kho_copies(conn, path=None, now=None, include_hidden=False):
+    """[(broker_id, listing)]: every live copy that can be on the stock page (the candidate set of the kho and of
+    the KHOREVIEW scan). now / include_hidden are for the age rules of KHOREVIEW2 L2 (a copy hidden for its age)."""
+    rows = conn.execute(
+        "SELECT l.* FROM tg_listings l JOIN brokers b ON b.user_id=l.broker_id"
+        " WHERE l.status=? AND b.user_id>0", (LIVE_STATUS,)).fetchall()
+    copies = [(row["broker_id"], _listing_dict(row)) for row in rows]
+    return [(broker_id, listing) for broker_id, listing in copies if eligible(listing)]
+
+
+def _broker_rows(conn, copies):
+    brokers = {}
+    for broker_id in {broker_id for broker_id, _ in copies}:
+        brokers[broker_id] = conn.execute(
+            "SELECT display_name, name FROM brokers WHERE user_id=?", (broker_id,)).fetchone()
+    return brokers
+
+
+def stock_index(path=None, lang="vi"):
+    """([entry...] sorted by price then id, {copy listing id: entry id}). The index lets an old link find the entry
+    of the home its copy belongs to now (find_entry)."""
+    from db import kho_review
+    with closing(connect(path)) as conn:
+        copies = kho_copies(conn, path)
+        brokers = _broker_rows(conn, copies)
+        merges = kho_review.current_merges(None, conn)
+    units = unit_pick.lowest_price_units(copies, path=path, human_labels=True)
+    entries, index = [], {}
+    for unit in units:
+        ids = {listing["id"] for _, listing in unit["copies"]}
+        own = [m for m in merges if m["a_id"] in ids and m["b_id"] in ids]
+        entry = kho_review.build_entry(unit, brokers, lang, own, path)
+        entries.append(entry)
+        for listing_id in ids:
+            index[listing_id] = entry["id"]
+    entries.sort(key=lambda e: (e["price_vnd"], e["id"]))
+    return entries, index
 
 
 def public_stock(path=None, lang="vi"):
     """[entry...] sorted by price ascending, then id. Each entry is safe to publish."""
-    with closing(connect(path)) as conn:
-        rows = conn.execute(
-            "SELECT l.* FROM tg_listings l JOIN brokers b ON b.user_id=l.broker_id"
-            " WHERE l.status=? AND b.user_id>0", (LIVE_STATUS,)).fetchall()
-        copies = [(row["broker_id"], _listing_dict(row)) for row in rows]
-        copies = [(broker_id, listing) for broker_id, listing in copies if eligible(listing)]
-        brokers = {}
-        for broker_id in {broker_id for broker_id, _ in copies}:
-            brokers[broker_id] = conn.execute(
-                "SELECT display_name, name FROM brokers WHERE user_id=?", (broker_id,)).fetchone()
-    entries = [_entry(unit, brokers, lang) for unit in unit_pick.lowest_price_units(copies, path=path)]
-    entries.sort(key=lambda e: (e["price_vnd"], e["id"]))
-    return entries
+    return stock_index(path, lang)[0]
+
+
+def resolve_entry(entries, index, entry_id, path=None):
+    """(entry, moved_from): the exact entry id first; then a live copy of a home (the home's entry); then the alias
+    table (a copy that left) up to 5 steps. moved_from is the id asked for when it was not the entry's own id."""
+    asked = str(entry_id or "")
+    by_id = {e["id"]: e for e in entries}
+    current, seen = asked, set()
+    for step in range(6):
+        if current in by_id:
+            return by_id[current], (None if step == 0 else asked)
+        if current in index and index[current] in by_id:
+            return by_id[index[current]], asked
+        seen.add(current)
+        current = _alias(path, current)
+        if not current or current in seen:
+            break
+    return None, None
+
+
+def _alias(path, old_id):
+    try:
+        with closing(connect(path)) as conn:
+            row = conn.execute("SELECT new_id FROM kho_entry_aliases WHERE old_id=?", (old_id,)).fetchone()
+    except Exception:
+        return None
+    return row["new_id"] if row else None
+
+
+def find_entry(entry_id, path=None, lang="vi"):
+    """(entry, moved_from) or (None, None) (KHOREVIEW2 7.7)."""
+    entries, index = stock_index(path, lang)
+    return resolve_entry(entries, index, entry_id, path)
 
 
 def public_stock_json(path=None, lang="vi"):
@@ -113,12 +163,10 @@ def start_code(entry_id):
 
 
 def entry_from_start_code(code, path=None, lang="vi"):
-    """The live public entry behind a /start code, or None for a malformed, unknown, gone or non-public code."""
+    """The live public entry behind a /start code, or None for a malformed, unknown, gone or non-public code.
+    An old code follows its home to the entry that now shows it (KHOREVIEW2 D32)."""
     match = _START_RE.match(str(code or "").strip())
     if not match:
         return None
-    wanted = "tg:" + match.group(1)
-    for entry in public_stock(path, lang):
-        if entry["id"] == wanted:
-            return entry
-    return None
+    entry, _ = find_entry("tg:" + match.group(1), path, lang)
+    return entry
