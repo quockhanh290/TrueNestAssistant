@@ -15,6 +15,8 @@ from __future__ import annotations
 import asyncio
 import logging
 
+from tgkit import bot_health
+
 from telegram.error import NetworkError, RetryAfter, TimedOut
 from telegram.request import HTTPXRequest
 
@@ -30,6 +32,15 @@ POOL_TIMEOUT = 3.0
 POOL_SIZE = 256  # same as PTB's builder default
 
 _sleep = asyncio.sleep  # tests replace it
+_bot_kind = None
+
+
+def set_bot_kind(kind):
+    """Select the process identity before make_request(); retained by each request."""
+    global _bot_kind
+    if kind not in bot_health.BOT_KINDS:
+        raise ValueError("unknown bot kind")
+    _bot_kind = kind
 
 
 def is_transient(exc):
@@ -46,14 +57,36 @@ def _is_startup_get_me(args, kwargs):
 
 
 class RetryingHTTPXRequest(HTTPXRequest):
+    def __init__(self, *args, bot_kind=None, heartbeat_only=False, **kwargs):
+        self.bot_kind = bot_kind
+        self.heartbeat_only = heartbeat_only  # getUpdates: PTB's Updater already retries; only record
+        super().__init__(*args, **kwargs)
+
     async def _request_wrapper(self, *args, **kwargs):
+        if self.heartbeat_only:
+            try:
+                result = await super()._request_wrapper(*args, **kwargs)
+            except Exception:
+                if self.bot_kind:
+                    bot_health.record_result(self.bot_kind, False)
+                raise
+            if self.bot_kind:
+                bot_health.record_result(self.bot_kind, True)
+            return result
         attempt = 0
         startup_attempt = 0
         startup_get_me = _is_startup_get_me(args, kwargs)
         while True:
             try:
-                return await super()._request_wrapper(*args, **kwargs)
+                result = await super()._request_wrapper(*args, **kwargs)
+                if self.bot_kind:
+                    bot_health.record_result(self.bot_kind, True)
+                return result
             except Exception as exc:
+                # Record the first failed attempt, not the moment retries are exhausted.
+                # A later success clears this same continuous-failure episode.
+                if self.bot_kind:
+                    bot_health.record_result(self.bot_kind, False)
                 # InvalidToken and other Telegram answers do not satisfy this exact
                 # transient check, so they still leave startup immediately.
                 if startup_get_me and (isinstance(exc, TimedOut) or
@@ -79,7 +112,24 @@ class RetryingHTTPXRequest(HTTPXRequest):
                 await _sleep(wait)
 
 
+def make_get_updates_request():
+    """Long-polling request: same defaults as PTB's own (pool 1, 5 s timeouts), but every
+    successful getUpdates is a heartbeat, so an idle bot with no outgoing message stays alive."""
+    return RetryingHTTPXRequest(bot_kind=_bot_kind, heartbeat_only=True, connection_pool_size=1,
+                                read_timeout=5.0, write_timeout=5.0, connect_timeout=5.0,
+                                pool_timeout=1.0)
+
+
+def builder_request_unset(builder):
+    """True when the builder still has PTB's default (a DefaultValue wrapping None)."""
+    from telegram._utils.defaultvalue import DefaultValue
+    value = getattr(builder, "_request", None)
+    return value is None or isinstance(value, DefaultValue)
+
+
 def make_request():
-    return RetryingHTTPXRequest(connection_pool_size=POOL_SIZE,
+    if _bot_kind:
+        bot_health.start_tracking(_bot_kind)
+    return RetryingHTTPXRequest(bot_kind=_bot_kind, connection_pool_size=POOL_SIZE,
                                 read_timeout=READ_TIMEOUT, write_timeout=WRITE_TIMEOUT,
                                 connect_timeout=CONNECT_TIMEOUT, pool_timeout=POOL_TIMEOUT)

@@ -423,6 +423,8 @@ CREATE TABLE IF NOT EXISTS reminder_log (
     broker_id INTEGER NOT NULL,
     status TEXT NOT NULL,
     attempts INTEGER NOT NULL DEFAULT 0,
+    transient_attempts INTEGER NOT NULL DEFAULT 0,
+    next_try_at REAL NOT NULL DEFAULT 0,
     error TEXT NOT NULL DEFAULT '',
     created_at REAL NOT NULL,
     sent_at REAL,

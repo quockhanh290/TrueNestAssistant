@@ -79,7 +79,7 @@ class ReminderSender:
         entries = [(kind, ref_id, window_key) for ref_id, window_key in keys]
         claimed = (remindlog.claim(kind, keys[0][0], keys[0][1], broker_id,
                                    now_ts, max_attempts) if len(keys) == 1
-                   else remindlog.claim_many(entries, broker_id, now_ts))
+                   else remindlog.claim_many(entries, broker_id, now_ts, max_attempts=max_attempts))
         if not claimed:
             return "duplicate"
         try:
@@ -91,7 +91,8 @@ class ReminderSender:
             return "skipped_blocked"
         except Exception as exc:
             for ref_id, window_key in keys:
-                remindlog.mark_failed(kind, ref_id, window_key, str(exc))
+                remindlog.mark_failed(kind, ref_id, window_key, str(exc),
+                                      error_obj=exc, now_ts=now_ts)
             return "failed"
         for ref_id, window_key in keys:
             remindlog.mark_sent(kind, ref_id, window_key, now_ts)

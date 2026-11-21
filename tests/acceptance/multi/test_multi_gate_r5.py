@@ -120,7 +120,8 @@ def _sentence_problems(text, lang):
     for ln in lines:
         if re.match(r"^[,，.。!！?？:：;；]", ln):
             probs.append(f"line starts with punctuation: {ln!r}")
-        if re.match(r"^[a-zа-яё]", ln):
+        # LINKLINE (owner 21/11): a share link alone on its line is not a sentence
+        if re.match(r"^[a-zа-яё]", ln) and not re.fullmatch(r"https?://\S+", ln):
             probs.append(f"line starts lowercase: {ln!r}")
         if "/s/" in ln and re.search(r"/s/[A-Za-z0-9_-]+(#so-sanh)?[,，]\s*\S", ln):
             probs.append(f"sentence glued to the link: {ln!r}")

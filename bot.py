@@ -165,6 +165,22 @@ async def record_last_seen(update, context):
         log.debug("last seen marker failed", exc_info=True)
 
 
+async def apologize_for_late_update(update, context):
+    """Tell one broker an update waited at Telegram; continue to the normal handler."""
+    try:
+        message = getattr(update, "message", None)  # a button tap carries the OLD message date, so only fresh-text updates count
+        chat = getattr(update, "effective_chat", None)
+        sent_at = getattr(message, "date", None)
+        if message is not None and chat is not None and sent_at is not None:
+            sent_ts = sent_at.timestamp() if hasattr(sent_at, "timestamp") else sent_at
+            from db import late_reply
+            if late_reply.claim_now("broker", chat.id, sent_ts):
+                await context.bot.send_message(
+                    chat.id, f"Xin lỗi {get_pronoun(chat.id)}, em trả lời muộn ạ.")
+    finally:
+        await record_last_seen(update, context)
+
+
 async def _outbox_poller(ctx):
     try:
         await feat_match.process_outbox_notifications(ctx)
@@ -229,6 +245,9 @@ async def _wal_checkpoint_job(ctx):
 
 
 def register_jobs(app):
+    from tgkit import bot_health_monitor
+    app.job_queue.run_repeating(bot_health_monitor.monitor_job, interval=30, first=30,
+                                name="telegram_bot_health", data={"bot_kind": "broker"})
     app.job_queue.run_repeating(_wal_checkpoint_job, interval=60, first=30,
                                 name="wal_checkpoint")
     app.job_queue.run_repeating(_outbox_poller, interval=30, first=10)
@@ -2122,8 +2141,8 @@ def _flood_exempt(uid):
 
 
 def install_flood_gate(app):
-    """Group -2: before group -1, whose TypeHandler matches every update (a group runs one handler only)."""
-    app.add_handler(FloodGate(_broker_flood, broker_flood_guard, exempt=_flood_exempt), group=-2)
+    """Group -3: before the command disarm and shared early-update handler."""
+    app.add_handler(FloodGate(_broker_flood, broker_flood_guard, exempt=_flood_exempt), group=-3)
 
 
 def _single_instance_lock():
@@ -2183,7 +2202,7 @@ def install_early_handlers(app):
     """
     app.add_handler(MessageHandler(filters.COMMAND,
                     feat_intake.disarm_web_photo_target_on_command), group=-2)
-    app.add_handler(TypeHandler(Update, record_last_seen), group=-1)
+    app.add_handler(TypeHandler(Update, apologize_for_late_update), group=-1)
 
 
 def main():
@@ -2192,11 +2211,16 @@ def main():
     _lock = _single_instance_lock()  # noqa: F841 — keep socket open
     db.init_db()
     from tgkit import tg_retry
+    tg_retry.set_bot_kind("broker")
     builder = Application.builder().token(config.BOT_TOKEN)
     # TGNETRETRY 20/11: one shared request class retries short network trouble (3x, 1/2/4 s).
     add_request = getattr(builder, "request", None)
-    if add_request and getattr(builder, "_request", None) is None:  # a test harness may have set its own
+    # PTB's unset value is DefaultValue(None), not None: a plain `is None` check skipped this (no broker heartbeat file).
+    if add_request and tg_retry.builder_request_unset(builder):  # a test harness may have set its own
         builder = add_request(tg_retry.make_request())
+        add_gu = getattr(builder, "get_updates_request", None)
+        if add_gu:
+            builder = add_gu(tg_retry.make_get_updates_request())
     # Some narrow test doubles predate PTB's post_init builder hook.
     # Production PTB always has it; retaining this fallback keeps startup
     # registration testable without weakening the real startup behavior.

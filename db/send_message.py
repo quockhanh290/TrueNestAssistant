@@ -82,6 +82,32 @@ NO_NAME_TEMPLATES = {
         "ru": "Здравствуйте! Вот {count} объекта, которые мы обсуждали:\n\n{listings}\n{link}\n{compare_link}\nСообщите, что и когда посмотреть. 📅",
     },
 }
+ONE_HOME_CLOSINGS = {
+    "greet": {
+        "vi": "{pronoun} thấy ưng thì em sắp xếp đi xem nhé ạ? 😊",
+        "en": "Would you like to view it? 😊",
+        "ko": "이 매물이 마음에 드시면 방문 일정을 잡아 드릴까요? 😊",
+        "zh": "您觉得合适的话，我来安排看房好吗？😊",
+        "ru": "Хотите посмотреть этот вариант? 😊",
+    },
+    "short": {
+        "en": "{pronoun}, message me after you view it!",
+    },
+    "viewing": {
+        "vi": "{pronoun} muốn đi xem hôm nào giờ nào tiện thì báo em để em hẹn chủ nhà nhé. 📅",
+        "en": "{pronoun}, tell me when you would like to view it. 📅",
+        "ko": "언제 이 집을 보고 싶으신지 알려주시면 집주인과 약속을 잡겠습니다. 📅",
+        "zh": "您想哪天、什么时间看房，请告诉我，我来和房东预约。📅",
+        "ru": "{pronoun}, сообщите, когда вам удобно посмотреть этот вариант. 📅",
+    },
+}
+ONE_HOME_NO_NAME_CLOSINGS = {
+    "short": {"en": "Message me after you view it!"},
+    "viewing": {
+        "en": "Tell me when you would like to view it. 📅",
+        "ru": "Сообщите, когда вам удобно посмотреть этот вариант. 📅",
+    },
+}
 _TEMPLATE_SLOT_RE = re.compile(r"\{([^{}]+)\}")
 _TEMPLATE_SLOTS = frozenset(("client", "listings", "link", "compare_link", "count", "pronoun", "property_word"))
 
@@ -101,6 +127,12 @@ def fill_template(key, lang, client, listings, pronoun, links=None):
     name = (client or {}).get("name") or ""
     if not name:
         raw = NO_NAME_TEMPLATES.get(key, {}).get(normalized_lang, raw)
+    if len(listings) == 1:
+        closing = ONE_HOME_CLOSINGS.get(key, {}).get(normalized_lang)
+        if not name:
+            closing = ONE_HOME_NO_NAME_CLOSINGS.get(key, {}).get(normalized_lang, closing)
+        if closing:
+            raw = raw.rsplit("\n", 1)[0] + "\n" + closing
     if normalized_lang == "ru":
         raw = raw.replace("варианта", _ru_variant(len(listings)))
         raw = raw.replace("объекта, которые", _ru_object_clause(len(listings)))
@@ -120,8 +152,8 @@ def fill_template(key, lang, client, listings, pronoun, links=None):
     link_label, compare_label = link_labels(key, lang, len(listings))
     tenant_word = client_pronoun(client)
     values = {"client": (name or (tenant_word if normalize_lang(lang) == "vi" else "")),
-              "listings": brief, "link": (link_label + url) if url else "",
-              "compare_link": (compare_label.format(count=len(listings)) + compare_url) if compare_url else "",
+              "listings": brief, "link": (link_label.rstrip() + "\n" + url) if url else "",
+              "compare_link": (compare_label.rstrip() + "\n" + compare_url) if compare_url else "",
               "count": len(listings),
               "property_word": "property" if len(listings) == 1 else "properties",
               "pronoun": (tenant_word if normalize_lang(lang) == "vi" else (name or ""))}
@@ -165,9 +197,9 @@ def link_room(template, lang, count, base_url=None, token_chars=32):
         return 0
     root = base_url.rstrip("/") + "/s/" + ("x" * token_chars)
     main_label, compare_label = link_labels(template, lang, count)
-    room = 1 + len(main_label + root)
-    if count >= 2:
-        room += 1 + len(compare_label + root + "#so-sanh")
+    room = 2 + len(main_label.rstrip()) + len(root)
+    if count >= 2 and template != "short":
+        room += 2 + len(compare_label.rstrip()) + len(root + "#so-sanh")
     return room
 
 
@@ -296,18 +328,35 @@ def build_client_message(c, listings, pn, lang="vi", *, base_url=None, token=Non
     if text is not None:
         links = share_links(base_url, token, len(listings))
         typed_placeholder = "{link}" in str(text) or "{compare_link}" in str(text)
-        edited = str(text).replace("{link}", links.get("main", "")).replace(
-            "{compare_link}", links.get("compare_url", ""))
+        edited = str(text)
+        for placeholder, url in (("link", links.get("main", "")),
+                                 ("compare_link", links.get("compare_url", ""))):
+            pattern = re.compile(r"(?m)^(?P<before>[^\r\n]*?)\{" + placeholder
+                                 + r"\}(?P<after>[^\r\n]*)$")
+            def replace_placeholder(match, replacement=url):
+                if not replacement:
+                    return match.group("before") + match.group("after")
+                parts = []
+                before = match.group("before").rstrip()
+                after = match.group("after").lstrip()
+                if before:
+                    parts.append(before)
+                parts.append(replacement)
+                if after:
+                    parts.append(after)
+                return "\n".join(parts)
+            edited = pattern.sub(replace_placeholder, edited)
         main_label, compare_label = link_labels(template, lang, len(listings))
         bare = {main_label.strip(), compare_label.strip()}
         lines = [line for line in edited.splitlines() if line.strip() not in bare]
         edited = "\n".join(lines).strip()
         additions = []
         if not typed_placeholder and links.get("main") and links["main"] not in edited:
-            additions.append(main_label + links["main"])
-        if (not typed_placeholder and len(listings) >= 2 and links.get("compare_url")
+            additions.extend((main_label.rstrip(), links["main"]))
+        if (not typed_placeholder and template != "short" and len(listings) >= 2
+                and links.get("compare_url")
                 and links["compare_url"] not in edited):
-            additions.append(compare_label + links["compare_url"])
+            additions.extend((compare_label.rstrip(), links["compare_url"]))
         if additions:
             lines = edited.splitlines()
             nonempty = [i for i, line in enumerate(lines) if line.strip()]

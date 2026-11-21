@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="/static/v2/admin.css">
 <link rel="preload" as="script" href="/static/v2/platform.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 <link rel="preload" as="script" href="/static/v2/api2.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v2/status-banner.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 <link rel="preload" as="script" href="/static/v2/renter-fallback.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 <link rel="preload" as="script" href="/static/v2/ui2.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 <link rel="preload" as="script" href="/static/v2/router.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
@@ -46,6 +47,7 @@
 <main class="app" id="app"><section class="tn-form" role="status" data-load-pending>Đang tải TrueNest…</section></main>
 <script type="application/x-truenest-script" src="/static/v2/platform.js"></script>
 <script type="application/x-truenest-script" src="/static/v2/api2.js"></script>
+<script type="application/x-truenest-script" src="/static/v2/status-banner.js"></script>
 <script type="application/x-truenest-script" src="/static/v2/renter-fallback.js"></script>
 <script type="application/x-truenest-script" src="/static/v2/ui2.js"></script>
 <script type="application/x-truenest-script" src="/static/v2/router.js"></script>
@@ -166,6 +168,7 @@
   if (await loadSources()) {
     app.innerHTML = '';
     TrueNestPlatform.init();
+    TrueNestStatusBanner.start(app);
     TrueNestApp.start(app);
   } else {
     showLoadError();

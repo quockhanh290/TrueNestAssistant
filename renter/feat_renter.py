@@ -7,9 +7,9 @@ import html
 import os
 import secrets
 
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppInfo
 from telegram.ext import (Application, ApplicationHandlerStop, CallbackQueryHandler,
-                          CommandHandler, MessageHandler, filters)
+                          CommandHandler, MessageHandler, TypeHandler, filters)
 
 from db import get_listing, renter, vntime
 from listings import listing_codes
@@ -1357,6 +1357,19 @@ async def flood_guard(update, context):
     raise ApplicationHandlerStop
 
 
+async def apologize_for_late_update(update, context):
+    """Tell one renter an update waited at Telegram; continue to the normal handler."""
+    message = getattr(update, "message", None)  # a button tap carries the OLD message date, so only fresh-text updates count
+    chat = getattr(update, "effective_chat", None)
+    sent_at = getattr(message, "date", None)
+    if message is None or chat is None or sent_at is None:
+        return
+    sent_ts = sent_at.timestamp() if hasattr(sent_at, "timestamp") else sent_at
+    from db import late_reply
+    if late_reply.claim_now("renter", chat.id, sent_ts):
+        await context.bot.send_message(chat.id, text.get("late_reply_apology", _lang(update)))
+
+
 async def on_error(update, context):
     """PRODFIX 19/11 viec 2: application-wide error handler of the renter bot (same shape as bot.py on_error of
     the broker bot): full traceback to the log, one short apology in the renter's language, private chat only."""
@@ -1396,12 +1409,15 @@ def build_application(token):
     from core.concurrency import PerUserUpdateProcessor
     from renter import renter_menu
     from tgkit import tg_retry  # TGNETRETRY 20/11: retry short network trouble, same class as the broker bot
+    tg_retry.set_bot_kind("renter")
     app = (Application.builder().token(token).request(tg_retry.make_request())
+           .get_updates_request(tg_retry.make_get_updates_request())
            .concurrent_updates(PerUserUpdateProcessor())
            .post_init(renter_menu.post_init).build())
     # Group -1 gate matches ONLY a message over the limit, so a normal message still reaches the handler that
     # matches it first (CB3 contact order unchanged).
-    app.add_handler(FloodGate(_flood, flood_guard), group=-1)
+    app.add_handler(FloodGate(_flood, flood_guard), group=-2)
+    app.add_handler(TypeHandler(Update, apologize_for_late_update), group=-1)
     app.add_handler(CommandHandler("start", on_start))
     app.add_handler(CommandHandler("my", on_my))
     app.add_handler(CommandHandler("me", on_me))
@@ -1413,4 +1429,7 @@ def build_application(token):
     app.add_error_handler(on_error)
     from renter.feat_renter_outbox import renter_tick
     app.job_queue.run_repeating(renter_tick, interval=30, first=0)
+    from tgkit import bot_health_monitor
+    app.job_queue.run_repeating(bot_health_monitor.monitor_job, interval=30, first=30,
+                                name="telegram_bot_health", data={"bot_kind": "renter"})
     return app

@@ -26,7 +26,8 @@ import db
 from cg_harness import XF, OWNER, Harness, bot_send_message, ensure_gender_column, make_client
 
 GREET_FIRST = "Chào {name}! Em có 1 căn hợp với nhu cầu của {word} đây ạ:"
-GREET_LAST = "{Word} ưng căn nào để em sắp xếp đi xem ạ? 😊"
+# ONEHOME (owner 21/11): these cases send exactly one listing, so the approved one-listing closing line.
+GREET_LAST = "{Word} thấy ưng thì em sắp xếp đi xem nhé ạ? 😊"
 
 CASES = [  # broker pronoun, tenant gender, expected tenant word
     ("anh", "female", "chị"),
@@ -187,7 +188,8 @@ def test_control_template_for_named_tenant_keeps_name(h):
 NAMELESS = {
     "short": ("Chào {w}! Em gửi {w} 1 căn nhé:", "{W} xem rồi nhắn em nha!"),
     "viewing": ("Chào {w}! Em gửi lại {w} 1 căn mình đã trao đổi:",
-                "{W} muốn đi xem căn nào, hôm nào giờ nào tiện thì báo em để em hẹn chủ nhà nhé. 📅"),
+                # ONEHOME (owner 21/11): one listing, no "căn nào"
+                "{W} muốn đi xem hôm nào giờ nào tiện thì báo em để em hẹn chủ nhà nhé. 📅"),
 }
 
 

@@ -56,18 +56,22 @@ LAST = {
     "short": "Anh/chị xem rồi nhắn em nha!",
     "viewing": "Anh/chị muốn đi xem căn nào, hôm nào giờ nào tiện thì báo em để em hẹn chủ nhà nhé. 📅",
 }
+# LINKLINE (owner 21/11): every link sits alone on its own line, the label on the
+# line just above it (Telegram on phones cut "...chi tiết: https://..." into "t:%20https://...").
+# Pairs are (label line, link line).
 LINKS = {
-    "greet": ["🔗 Xem ảnh và chi tiết: <LINK>", "📊 So sánh 2 căn: <LINK>#so-sanh"],
-    "short": ["🔗 Ảnh và chi tiết: <LINK>"],
-    "viewing": ["🔗 Xem ảnh và chi tiết: <LINK>", "📊 So sánh 2 căn: <LINK>#so-sanh"],
+    "greet": [("🔗 Xem ảnh và chi tiết:", "<LINK>"), ("📊 So sánh 2 căn:", "<LINK>#so-sanh")],
+    "short": [("🔗 Ảnh và chi tiết:", "<LINK>")],
+    "viewing": [("🔗 Xem ảnh và chi tiết:", "<LINK>"), ("📊 So sánh 2 căn:", "<LINK>#so-sanh")],
 }
 
 
 def _listing_block(text):
-    """Lines from the first numbered line to the line before the first link line."""
+    """Lines from the first numbered line to the line before the first link label (or link) line."""
     lines = _lines(text)
     start = next((i for i, l in enumerate(lines) if LIST_LINE.match(l)), None)
-    end = next((i for i, l in enumerate(lines) if "<LINK>" in l), None)
+    end = next((i for i, l in enumerate(lines)
+                if "<LINK>" in l or l.lstrip().startswith(("🔗", "📊"))), None)
     if start is None or end is None or end <= start:
         return []
     return lines[start:end]
@@ -84,8 +88,9 @@ def test_approved_wording(h, key, pronoun):
         f"[{key}/{pronoun}] first line {lines[:1]!r}, want {FIRST[key]!r}"
     assert lines[-1] == LAST[key], \
         f"[{key}/{pronoun}] closing line {lines[-1]!r}, want {LAST[key]!r}"
-    links = [l for l in lines if "<LINK>" in l]
-    assert links == LINKS[key], f"[{key}/{pronoun}] link lines {links}, want {LINKS[key]}"
+    links = [(lines[i - 1] if i else "", l) for i, l in enumerate(lines) if "<LINK>" in l]
+    assert links == LINKS[key], \
+        f"[{key}/{pronoun}] (label line, link line) pairs {links}, want {LINKS[key]}"
     assert [int(LIST_LINE.match(l).group(1)) for l in lines if LIST_LINE.match(l)] == [1, 2], \
         f"[{key}/{pronoun}] listings must be numbered 1 and 2"
 

@@ -100,15 +100,18 @@ def _assert_template_matrix():
 
 NAMELESS_CASES = [
     ("short", "vi", "Chào anh/chị! Em gửi anh/chị 1 căn nhé:", "Anh/chị xem rồi nhắn em nha!"),
-    ("short", "en", "Hi! I am sending you 1 property:", "Message me after you view them!"),
+    # ONEHOME (owner 21/11): one listing gets the approved one-listing closing line (vi/en exact);
+    # ko/zh/ru viewing closing lines are Codex translations, checked by meaning in
+    # tests/acceptance/linkline/test_onehome.py (None = first line only here).
+    ("short", "en", "Hi! I am sending you 1 property:", "Message me after you view it!"),
     ("short", "ko", "안녕하세요! 요청하신 매물 1개를 보내요:", "보신 뒤 연락 주세요!"),
     ("short", "zh", "您好！给您发1套房源：", "看完请联系我！"),
     ("short", "ru", "Здравствуйте! Отправляю вам 1 вариант:", "Напишите после просмотра!"),
-    ("viewing", "vi", "Chào anh/chị! Em gửi lại anh/chị 1 căn mình đã trao đổi:", "Anh/chị muốn đi xem căn nào, hôm nào giờ nào tiện thì báo em để em hẹn chủ nhà nhé. 📅"),
-    ("viewing", "en", "Hi! Here are the 1 property we discussed:", "Tell me which one and when you would like to view it. 📅"),
-    ("viewing", "ko", "안녕하세요! 이야기한 매물 1개를 다시 보내요:", "언제 어떤 집을 볼지 알려주세요. 📅"),
-    ("viewing", "zh", "您好！这是我们讨论过的1套房源：", "想看哪套、什么时候看请告诉我。📅"),
-    ("viewing", "ru", "Здравствуйте! Вот 1 объект, который мы обсуждали:", "Сообщите, что и когда посмотреть. 📅"),
+    ("viewing", "vi", "Chào anh/chị! Em gửi lại anh/chị 1 căn mình đã trao đổi:", "Anh/chị muốn đi xem hôm nào giờ nào tiện thì báo em để em hẹn chủ nhà nhé. 📅"),
+    ("viewing", "en", "Hi! Here are the 1 property we discussed:", "Tell me when you would like to view it. 📅"),
+    ("viewing", "ko", "안녕하세요! 이야기한 매물 1개를 다시 보내요:", None),
+    ("viewing", "zh", "您好！这是我们讨论过的1套房源：", None),
+    ("viewing", "ru", "Здравствуйте! Вот 1 объект, который мы обсуждали:", None),
 ]
 
 
@@ -121,7 +124,8 @@ def test_nameless_template_matrix_has_exact_gate_shapes():
                                            {"url": "", "compare_url": ""})
         lines = [line for line in text.splitlines() if line.strip()]
         assert lines[0] == first
-        assert lines[-1] == last
+        if last is not None:
+            assert lines[-1] == last
 
 
 def test_all_templates_languages_names_counts_are_whole_sentences():
