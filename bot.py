@@ -182,10 +182,19 @@ async def apologize_for_late_update(update, context):
 
 
 async def _outbox_poller(ctx):
+    """Heavy outbox housekeeping, every 30 s (no message sending)."""
     try:
-        await feat_match.process_outbox_notifications(ctx)
+        await feat_match.outbox_housekeeping(ctx)
     except Exception as e:
         log.warning("outbox poller failed: %s", e)
+
+
+async def _outbox_send_job(ctx):
+    """OUTBOXFAST: send queued web->bot rows every 2 s."""
+    try:
+        await feat_match.send_outbox_notifications(ctx)
+    except Exception as e:
+        log.warning("outbox send failed: %s", e)
 
 
 async def _expire_duplicate_holds_job(ctx):
@@ -250,7 +259,12 @@ def register_jobs(app):
                                 name="telegram_bot_health", data={"bot_kind": "broker"})
     app.job_queue.run_repeating(_wal_checkpoint_job, interval=60, first=30,
                                 name="wal_checkpoint")
-    app.job_queue.run_repeating(_outbox_poller, interval=30, first=10)
+    app.job_queue.run_repeating(_outbox_poller, interval=30, first=10,
+                                name="outbox_housekeeping",
+                                job_kwargs={"max_instances": 1, "coalesce": True})
+    app.job_queue.run_repeating(_outbox_send_job, interval=2, first=2,
+                                name="outbox_send",
+                                job_kwargs={"max_instances": 1, "coalesce": True})
     app.job_queue.run_repeating(feat_renter_dispatch.dispatch_tick, interval=30, first=12,
                                 name="renter_dispatch_tick")
     app.job_queue.run_repeating(feat_renter_dispatch.send_tick, interval=1, first=1,

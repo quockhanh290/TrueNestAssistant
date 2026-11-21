@@ -17,7 +17,7 @@ WRITE_CORE_SOURCE = inspect.getsource(write_core.record_deal)
 ORIGINAL_WRITE_CORE = write_core.record_deal
 ORIGINAL_BOT_DEAL = feat_deals._handle_add_deal
 ORIGINAL_API_DEAL = api_clients_deals.create_deal_api
-ORIGINAL_DISPATCHER = feat_match.process_outbox_notifications
+ORIGINAL_DISPATCHER = feat_match.send_outbox_notifications
 
 
 @pytest.fixture(autouse=True)
@@ -28,7 +28,7 @@ def restore_exec_modules(monkeypatch):
     monkeypatch.setattr(write_core, "record_deal", ORIGINAL_WRITE_CORE)
     monkeypatch.setattr(feat_deals, "_handle_add_deal", ORIGINAL_BOT_DEAL)
     monkeypatch.setattr(api_clients_deals, "create_deal_api", ORIGINAL_API_DEAL)
-    monkeypatch.setattr(feat_match, "process_outbox_notifications", ORIGINAL_DISPATCHER)
+    monkeypatch.setattr(feat_match, "send_outbox_notifications", ORIGINAL_DISPATCHER)
     yield
 
 
@@ -94,7 +94,7 @@ def _apply_api_merge(monkeypatch):
 
 
 def _apply_dispatcher_merge(monkeypatch):
-    source = inspect.getsource(feat_match.process_outbox_notifications)
+    source = inspect.getsource(feat_match.send_outbox_notifications)
     anchor = '            elif n["ntype"] == "trial_expiring":\n'
     branch = '''            elif n["ntype"] == "listing_report":
                 payload = n.get("payload") or {}
@@ -115,8 +115,8 @@ def _apply_dispatcher_merge(monkeypatch):
 '''
     assert anchor in source
     monkeypatch.setattr(
-        feat_match, "process_outbox_notifications",
-        _exec_function(feat_match, "process_outbox_notifications",
+        feat_match, "send_outbox_notifications",
+        _exec_function(feat_match, "send_outbox_notifications",
                        source.replace(anchor, branch + anchor, 1)))
 
 
