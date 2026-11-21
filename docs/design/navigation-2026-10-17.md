@@ -38,6 +38,7 @@ Trang chính `/v2/` là một màn không cuộn: lời chào (avatar chữ cái
 | Hồ sơ | `/v2/profile` | `p` | sửa hồ sơ, liên kết broker, công cụ, hướng dẫn; hồ sơ/gói/giới thiệu giữ ở đây |
 | Cài đặt | `/v2/settings` | `settings` | thông báo, nâng cấp gói và một dòng Quản trị (chỉ admin thấy) |
 | Quản trị (ADMINCFG 07/11) | `/v2/admin` | `admin` | chỉ admin (máy chủ trả 403 cho người khác): ô "Đổi lần cuối", 4 dòng nhóm, dòng Nhật ký thay đổi |
+| Quản trị từ bot ops (OPSBOT 21/11) | bot ops › `/admin` › `/v2/admin` | không | 0 chạm từ nút web app; `/admin` là gốc, Back ẩn; màn con Back về `/admin`, không có lối sang trang môi giới |
 | Nhóm cấu hình | `/v2/admin/broker`, `/renter`, `/money`, `/system` | không | danh sách dòng cấu hình; chạm dòng mở khung sửa; Tiền & gói có thêm Chế độ dùng thử và Gói test |
 | Nhật ký thay đổi | `/v2/admin/log` | không | 20 thay đổi gần nhất: khoá, cũ → mới, giờ |
 | Đánh giá môi giới (admin) | `/v2/admin/reviews` | không | chỉ admin: danh sách môi giới kèm sao trung bình và số đánh giá, lọc theo số ngày; vào từ mục "Đánh giá" của trang Quản trị |

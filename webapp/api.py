@@ -1880,7 +1880,7 @@ def post_xbroker_close(broker_id, request_id):
 
 def admin_list_reports(broker_id):
     """GET /api/admin/reports — Khanh only. Unreviewed client reports."""
-    if broker_id != config.ADMIN_TELEGRAM_ID or not broker_id:
+    if not config.is_admin(broker_id):
         return {"error": "forbidden"}, 403
     reports = db.list_unreviewed_reports()
     # Enrich with reason labels

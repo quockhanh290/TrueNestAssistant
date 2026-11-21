@@ -54,6 +54,11 @@ report() {
       "o dia con trong (GB)" "$free"
     if [ -n "$warn" ]; then echo "    CANH BAO:$warn -> chay: sudo /usr/local/sbin/truenest-disk-guard clean"; else echo "    trong nguong"; fi
   } | if [ -w "$(dirname "$REPORT")" ]; then tee "$REPORT"; else cat; fi
+  if [ -n "$warn" ]; then
+    /opt/truenest/venv/bin/python -m tgkit.admin_notify --env-file /etc/truenest/ops.env --env-file /etc/truenest/prod.env incident disk --text "⚠️ Ổ đĩa VPS vượt ngưỡng:$warn. Dọn: sudo /usr/local/sbin/truenest-disk-guard clean" || true
+  else
+    /opt/truenest/venv/bin/python -m tgkit.admin_notify --env-file /etc/truenest/ops.env --env-file /etc/truenest/prod.env resolve disk --text "✅ Ổ đĩa VPS đã về trong ngưỡng." || true
+  fi
   [ -z "$warn" ]
 }
 

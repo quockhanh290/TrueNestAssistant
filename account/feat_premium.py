@@ -5,6 +5,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
 from core import config
+from tgkit import admin_notify
 import db
 import db.gate as gate
 import db.brokers as brokers
@@ -244,17 +245,16 @@ async def premium_paid_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     broker = db.get_broker(uid) or {}
     uname = f"@{broker.get('username')}" if broker.get("username") else str(uid)
     dname = _html.escape(str(broker.get("display_name") or broker.get("name") or ""))
-    if config.ADMIN_TELEGRAM_ID:
+    if admin_notify.admin_id():
         try:
-            await ctx.bot.send_message(
-                config.ADMIN_TELEGRAM_ID,
+            await admin_notify.send(
                 f"💰 <b>Yêu cầu premium mới</b>\n\n"
                 f"👤 {uname} {('(' + dname + ')') if dname else ''}\n"
                 f"🆔 <code>{uid}</code>\n"
                 f"📦 Gói: <b>{TIER_LABEL.get(tier)}</b>\n"
                 f"🔑 Request: <code>{rid}</code>\n\n"
                 f"Duyệt: <code>/approve {uid} {tier}</code>",
-                parse_mode="HTML")
+                parse_mode="HTML", bot=ctx.bot, via="broker")
         except Exception:
             pass
     ctx.user_data.pop("wanted_tier", None)
@@ -268,7 +268,7 @@ async def premium_paid_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 async def cmd_approve(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Admin activates Premium for 30 days."""
     uid = update.effective_user.id
-    if not config.ADMIN_TELEGRAM_ID or uid != config.ADMIN_TELEGRAM_ID:
+    if not config.is_admin(uid):
         await update.message.reply_text("Lệnh này chỉ dành cho admin ạ 😊")
         return
     args = (ctx.args or [])
@@ -365,7 +365,7 @@ async def cmd_test_tier(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
             result["text_vi"] if result["kind"] != "ok" else _test_tier_text(result))
         return
-    if not config.ADMIN_TELEGRAM_ID or uid != config.ADMIN_TELEGRAM_ID:
+    if not config.is_admin(uid):
         result = brokers.set_test_tier(uid, "free")
         await update.message.reply_text(result["text_vi"])
         return

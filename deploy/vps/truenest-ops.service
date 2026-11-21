@@ -12,7 +12,7 @@ Wants=network-online.target
 StartLimitIntervalSec=300
 StartLimitBurst=5
 ConditionPathExists=/etc/truenest/ops.env
-ConditionPathExists=/opt/truenest/app/current/prod/deploy/vps/ops_bot/ops_bot.py
+ConditionPathExists=/opt/truenest/app/current/staging/deploy/vps/ops_bot/ops_bot.py
 
 [Service]
 Type=simple
@@ -21,8 +21,8 @@ Group=truenest
 Slice=truenest.slice
 EnvironmentFile=/etc/truenest/ops.env
 Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
-WorkingDirectory=/opt/truenest/app/current/prod
-ExecStart=/opt/truenest/venv/bin/python /opt/truenest/app/current/prod/deploy/vps/ops_bot/ops_bot.py
+WorkingDirectory=/opt/truenest/app/current/staging
+ExecStart=/opt/truenest/venv/bin/python /opt/truenest/app/current/staging/deploy/vps/ops_bot/ops_bot.py
 Restart=on-failure
 RestartSec=10
 TimeoutStopSec=20

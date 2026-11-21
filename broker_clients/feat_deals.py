@@ -14,6 +14,7 @@ from core.utils import webapp_url
 from telegram.ext import ContextTypes
 
 from core import config
+from tgkit import admin_notify
 import db
 import db.deals as deal_rules
 from listings import write_core
@@ -246,11 +247,10 @@ async def _handle_edit_deal(update, ctx, state, text):
 
 
 async def _notify_admin_from_audit(ctx, row):
-    if not config.ADMIN_TELEGRAM_ID:
+    if not admin_notify.admin_id():
         return
     message = write_core.deal_admin_message(row)
-    await ctx.bot.send_message(config.ADMIN_TELEGRAM_ID, message["text"],
-                               parse_mode=message["parse_mode"])
+    await admin_notify.send(message["text"], parse_mode=message["parse_mode"], bot=ctx.bot)
 
 
 async def deal_save_edit(update, ctx):

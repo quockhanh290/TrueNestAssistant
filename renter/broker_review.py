@@ -260,7 +260,7 @@ def admin_summary(days=DEFAULT_DAYS, path=None):
                 owner = conn.execute("SELECT renter_telegram_id FROM renter_requests WHERE id=?",
                                      (r["request_id"],)).fetchone()
                 tg = owner["renter_telegram_id"] if owner else 0
-                test = test or is_unlimited(tg) or bool(config.ADMIN_TELEGRAM_ID and tg == config.ADMIN_TELEGRAM_ID)
+                test = test or is_unlimited(tg) or config.is_admin(tg)
             out.append({
                 "broker_id": broker_id, "name": (info["display_name"] or info["name"]) if info else str(broker_id),
                 "n": len(stars), "avg": round(sum(stars) / len(stars), 1) if stars else None, "dist": dist,

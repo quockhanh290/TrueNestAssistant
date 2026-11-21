@@ -13,7 +13,7 @@ _NO_DEMO = ({"error": "unauthorized", "error_vi": "Cần đăng nhập bằng Te
 
 
 def _is_admin(broker_id):
-    return bool(config.ADMIN_TELEGRAM_ID) and broker_id == config.ADMIN_TELEGRAM_ID
+    return config.is_admin(broker_id)
 
 
 def get_settings_api(broker_id, signed=True):

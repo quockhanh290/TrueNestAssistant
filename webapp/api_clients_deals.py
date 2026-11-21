@@ -999,8 +999,7 @@ def get_profile_api(broker_id):
         "complete_listings": score.get("complete_listings"),
         "fresh_listings": score.get("fresh_listings"),
         "false_refresh_reports": score.get("false_refresh_reports") or 0,
-        "is_admin": bool(config.ADMIN_TELEGRAM_ID and
-                         broker_id == config.ADMIN_TELEGRAM_ID),
+        "is_admin": config.is_admin(broker_id),
         "pilot_mode_enabled": gate.pilot_mode_status().get("enabled", False),
         "stats": stats,
     }, 200
@@ -1013,16 +1012,6 @@ def set_test_tier_api(broker_id, tier):
         return {"error": result["kind"], "error_vi": result["text_vi"]}, 403
     if result["kind"] != "ok":
         return {"error": result["kind"], "error_vi": result["text_vi"]}, 400
-    return result, 200
-
-
-def set_pilot_mode_api(broker_id, enabled):
-    """PUT /api/admin/pilot-mode -- the same switch as /pilotmode."""
-    if not isinstance(enabled, bool):
-        return {"error": "bad_enabled", "error_vi": "Trạng thái phải là true hoặc false."}, 400
-    result = gate.set_pilot_mode(broker_id, enabled, source="webapp")
-    if result["kind"] != "ok":
-        return {"error": result["kind"], "error_vi": result["text_vi"]}, 403
     return result, 200
 
 

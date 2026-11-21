@@ -34,6 +34,7 @@ done
 for e in prod staging ops; do
   run install -d -o truenest -g truenest -m 0750 "$TN_VAR/$e" "$TN_VAR/$e/logs"
 done
+run install -d -o truenest -g truenest -m 0750 "$TN_VAR/ops/alerts"
 for e in prod staging; do run install -d -o truenest -g truenest -m 0750 "$TN_VAR/$e/photos" "$TN_VAR/$e/backups"; done
 
 echo "== 2. script"
@@ -50,6 +51,7 @@ else
 fi
 run install -o root -g truenest -m 0640 "$SRC/env.example" "$TN_ETC/env.example"
 run install -o root -g truenest -m 0640 "$SRC/r2.env.example" "$TN_ETC/r2.env.example"
+run install -o root -g truenest -m 0640 "$SRC/ops.env.example" "$TN_ETC/ops.env.example"
 echo "   (tao prod.env/staging.env tu env.example, chmod 640, dien token — KHONG nam trong repo)"
 
 echo "== 4. unit + slice"

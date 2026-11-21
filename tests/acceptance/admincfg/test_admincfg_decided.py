@@ -159,7 +159,6 @@ def test_profile_flags_only_the_admin(app):
 @pytest.mark.parametrize("method,path,body", [
     ("GET", "/api/admin/settings", None),
     ("PUT", "/api/admin/settings", {"key": "PILOT_MODE", "value": True}),
-    ("PUT", "/api/admin/pilot-mode", {"enabled": True}),
     ("PUT", "/api/admin/test-tier", {"tier": "premium"}),
 ])
 def test_a_non_admin_gets_403_on_every_admin_route_and_nothing_changes(app, method, path, body):
