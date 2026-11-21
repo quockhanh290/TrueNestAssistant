@@ -168,15 +168,27 @@
       var prepared = !copy && PF.canSharePrepared && PF.canSharePrepared();
       var call = prepared ? API.prepareShare(p, key) : API.createShare(p, key);
       function fallback() { return API.createShare(p, key); }
-      function done(r) {
-        busy = false; token = r.token || token; key = API.newKey(); message = r.message || message;
-        if (prepared && r.id && PF.sharePrepared(r.id, function (ok) { if (!ok) PF.copyText(r.url || ''); })) {
-          UI.toast('Chọn cuộc trò chuyện để gửi');
-        } else if (copy) PF.copyText(message);
-        else if (!PF.openTelegramShare(r.url || '', message)) { PF.copyText(r.url || message); UI.toast('Đã sao chép liên kết'); }
-        if (r.notice) UI.toast(r.notice);
+      function sent(r) {
+        busy = false; key = API.newKey();
         var result = body.querySelector('[data-result]'); if (result) result.textContent = 'Đã gửi ' + ids.length + ' căn cho ' + (r.client_name || 'khách');
         PF.haptic.success(); App.refreshChrome();
+      }
+      function done(r) {
+        token = r.token || token; message = r.message || message;
+        if (prepared && r.id && PF.sharePrepared(r.id, function (ok) {
+          if (!ok) { busy = false; key = API.newKey(); UI.toast('Chưa gửi'); return; }
+          API.confirmPreparedShare(r.token, API.newKey()).then(function (confirmed) {
+            sent({ client_name: confirmed.client_name || r.client_name });
+          }, failed);
+        })) {
+          UI.toast('Chọn cuộc trò chuyện để gửi');
+          return;
+        }
+        busy = false; key = API.newKey();
+        if (copy) PF.copyText(message);
+        else if (!PF.openTelegramShare(r.url || '', message)) { PF.copyText(r.url || message); UI.toast('Đã sao chép liên kết'); }
+        if (r.notice) UI.toast(r.notice);
+        sent(r);
       }
       function failed(e) {
         busy = false;

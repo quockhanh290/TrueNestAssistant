@@ -56,6 +56,25 @@ Bẫy PowerShell 5.1 đã dính khi viết lệnh này (sửa script thì giữ)
 - Trước khi bật bản mới: `python -m db.migrate` (tự sao lưu DB vào `<thư mục DB>/backups/`); `deploy.sh` làm bước này.
 - Ảnh: không đặt `PHOTO_DIR`; mã mặc định `<thư mục của BOT_DB_PATH>/photos` = `/var/lib/truenest/<env>/photos`.
 
+## Dịch vụ embedding (LF2)
+
+| Thành phần | Đường dẫn |
+|---|---|
+| Venv riêng | `/opt/truenest/embed-venv` |
+| Trọng số | `/opt/truenest/models/dinov2/dinov2_vits14_pretrain.pth` |
+| Mã hub tối thiểu | `/opt/truenest/models/dinov2/repo` |
+| Unit | `truenest-embed@<env>.service` |
+
+Worker DINOv2 không chạy trong venv bot/web và không tải trọng số hoặc mã qua mạng. Sau khi merge, điều phối viên kiểm
+Python trên VPS và wheel torch CPU tương ứng, tạo embed venv, cài `requirements.txt` cùng `requirements-embed.txt`, rồi
+chép trọng số (sha256 `b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9`) và tập mã DINOv2 tối thiểu kèm
+`LICENSE`. Thêm `EMBED_*` vào env, chạy lại `install.sh`, chạy `python -m media.embed_service --selftest <ảnh>`.
+
+Chỉ enable worker staging: `systemctl enable --now truenest-embed@staging`. Unit prod được cài nhưng không enable cho
+tới khi LF3 qua cổng. Đo trên staging với ít nhất 100 ảnh: p50/p95 giây mỗi ảnh, MemoryPeak, Radar trước/sau (3 lượt
+mỗi phía), `queue_counts()` sau backfill và staging_check. Cổng LF2: RSS không quá 600 MB, p95 không quá 1 giây/ảnh,
+Radar không chậm hơn quá 10%.
+
 ## Sơ đồ thư mục trên VPS (13/11, quy ước tổ chức)
 - `/opt/truenest/app/` chỉ chứa con trỏ `current/<env>`; `releases/` chỉ chứa bản có tên 12 ký tự hash (deploy.sh tự dọn, giữ 5).
 - `/var/lib/truenest/<env>/` chỉ chứa dữ liệu thật của môi trường (DB, ảnh, nhật ký, sao lưu). Không để tệp thử ở đây.

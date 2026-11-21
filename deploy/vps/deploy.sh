@@ -86,6 +86,24 @@ else
   echo "da cai requirements"
 fi
 
+EMBED_REQ="$DEST/requirements-embed.txt"
+if [ -f "$EMBED_REQ" ]; then
+  EMBED_WANT="$(sha256sum "$EMBED_REQ" | cut -d' ' -f1)"
+  EMBED_HAVE="$(cat "$TN_ROOT/.requirements-embed.sha256" 2>/dev/null || true)"
+  if [ ! -x /opt/truenest/embed-venv/bin/python ]; then
+    echo "bo qua embed-venv (chua co)"
+  elif [ "${TN_SKIP_DEPS:-0}" = 1 ]; then
+    echo "bo qua embed requirements (TN_SKIP_DEPS=1)"
+  elif [ "$EMBED_WANT" = "$EMBED_HAVE" ]; then
+    echo "embed requirements khong doi"
+  else
+    [ -x "$UV" ] || fail "khong co uv o $UV"
+    "$UV" pip install --quiet --python /opt/truenest/embed-venv/bin/python -r "$EMBED_REQ"
+    echo "$EMBED_WANT" >"$TN_ROOT/.requirements-embed.sha256"
+    echo "da cai embed requirements"
+  fi
+fi
+
 # ---- 3. kiem khoi TRUOC khi doi symlink ----
 step "Kiem khoi"
 SMOKE_TMP="$(mktemp -d)"
@@ -100,7 +118,7 @@ trap 'rm -rf "$SMOKE_TMP"' EXIT
       TELEGRAM_BOT_TOKEN="0:smoke" WEBAPP_DEV=0 \
       "$PY" -c "
 import importlib
-for m in ('core.config','core.schema','db.core','db.migrate','media.photos','ai.ai_budget','renter.feat_renter','renter_bot','bot','webapp.api','webapp.server'):
+for m in ('core.config','core.schema','db.core','db.migrate','media.photos','media.embed_service','ai.ai_budget','renter.feat_renter','renter_bot','bot','webapp.api','webapp.server'):
     importlib.import_module(m)
 print('import ok')
 "
@@ -111,7 +129,7 @@ touch "$DEST/.release-ok"
 declare -a NAMES=() UNITS=() KINDS=()
 while IFS=$'\t' read -r n k u e _h _l; do
   [ "$e" = "$ENVN" ] || continue
-  case "$k" in web|broker|renter) ;; *) continue;; esac
+  case "$k" in web|broker|renter|worker) ;; *) continue;; esac
   # chi dong den don vi dang chay hoac da enable (staging/renter co the tat chu y)
   if systemctl is-active --quiet "$u" 2>/dev/null || systemctl is-enabled --quiet "$u" 2>/dev/null; then
     NAMES+=("$n"); UNITS+=("$u"); KINDS+=("$k")
@@ -140,9 +158,14 @@ stop_all() {
 }
 start_all() {
   local i rc=0
-  # web truoc, roi bot
+  # web truoc, roi bot, worker sau cung
   for i in "${!NAMES[@]}"; do [ "${KINDS[$i]}" = web ] && { "$OPSCTL" start "${NAMES[$i]}" || rc=1; }; done
-  for i in "${!NAMES[@]}"; do [ "${KINDS[$i]}" != web ] && { "$OPSCTL" start "${NAMES[$i]}" || rc=1; }; done
+  for i in "${!NAMES[@]}"; do
+    [ "${KINDS[$i]}" != web ] && [ "${KINDS[$i]}" != worker ] && { "$OPSCTL" start "${NAMES[$i]}" || rc=1; }
+  done
+  for i in "${!NAMES[@]}"; do
+    [ "${KINDS[$i]}" = worker ] && { "$OPSCTL" start "${NAMES[$i]}" || rc=1; }
+  done
   return "$rc"
 }
 wait_healthy() {
@@ -156,6 +179,10 @@ wait_healthy() {
   fi
   sleep "${TN_SETTLE:-5}"
   for i in "${!UNITS[@]}"; do
+    if [ "${KINDS[$i]}" = worker ]; then
+      echo "worker ${UNITS[$i]}: $(systemctl is-active "${UNITS[$i]}" 2>/dev/null || true)"
+      continue
+    fi
     systemctl is-active --quiet "${UNITS[$i]}" || { echo "${UNITS[$i]} khong con active sau khi start"; return 1; }
   done
   return 0

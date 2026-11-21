@@ -61,7 +61,8 @@ def listing_titles(broker_id, listing_ids, path=None):
 def share_pages_for_client(broker_id, client_id=None, path=None):
     sql = ("SELECT s.*, c.name AS client_name FROM share_pages s "
            "LEFT JOIN clients c ON c.id=s.client_id AND c.broker_id=s.broker_id "
-           "WHERE s.broker_id=?")
+           "WHERE s.broker_id=? AND (s.prepared_at IS NULL"
+           " OR s.sent_confirmed_at IS NOT NULL)")
     vals = [broker_id]
     if client_id:
         sql += " AND s.client_id=?"

@@ -2,6 +2,7 @@
 *.db-journal
 __pycache__/
 *.pyc
+*.pth
 .env
 .venv/
 token.txt

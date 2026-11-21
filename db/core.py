@@ -393,6 +393,8 @@ CREATE TABLE IF NOT EXISTS share_pages (
     expires_at  REAL NOT NULL,
     cancelled_at REAL,
     lang        TEXT NOT NULL DEFAULT 'vi',
+    prepared_at REAL,
+    sent_confirmed_at REAL,
     view_count  INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_sharepages_broker ON share_pages(broker_id);
@@ -1217,6 +1219,8 @@ def _migrate_share_pages(conn):
             expires_at  REAL NOT NULL,
             cancelled_at REAL,
             lang        TEXT NOT NULL DEFAULT 'vi',
+            prepared_at REAL,
+            sent_confirmed_at REAL,
             view_count  INTEGER NOT NULL DEFAULT 0
         )
     """)
@@ -1229,6 +1233,11 @@ def _migrate_share_pages(conn):
         conn.execute("ALTER TABLE share_pages ADD COLUMN cancelled_at REAL")
     if "lang" not in cols:
         conn.execute("ALTER TABLE share_pages ADD COLUMN lang TEXT NOT NULL DEFAULT 'vi'")
+    if "prepared_at" not in cols:
+        conn.execute("ALTER TABLE share_pages ADD COLUMN prepared_at REAL")
+    if "sent_confirmed_at" not in cols:
+        conn.execute("ALTER TABLE share_pages ADD COLUMN sent_confirmed_at REAL")
+        conn.execute("UPDATE share_pages SET sent_confirmed_at = created_at")
     conn.execute("""
         CREATE TABLE IF NOT EXISTS share_bookings (
             id             TEXT PRIMARY KEY,
