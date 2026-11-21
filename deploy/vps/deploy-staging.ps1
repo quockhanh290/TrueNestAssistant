@@ -3,6 +3,7 @@
 #   .\deploy\vps\deploy-staging.ps1 <hash>     -> commit chi dinh (phai nam trong origin/main)
 # Cac buoc: kiem commit da push -> dong goi phan VPS chua co (git bundle) -> scp -> VPS git fetch vao
 # nhanh main-vps -> cai lai /opt/truenest/bin/deploy.sh neu ban trong repo khac -> deploy.sh <hash> staging
+# (commit da co san tren VPS, vd lui ban ve commit cu: bo qua bundle/scp/fetch, giu nguyen main-vps)
 # -> cho 20 giay -> in trang thai 4 unit, health, so dong loi trong log.
 # Chua co deploy key GitHub tren VPS nen phai chep bundle; co key thi thay buoc bundle+scp bang git fetch.
 # KHONG in noi dung tep env, KHONG dong vao token.
@@ -30,8 +31,10 @@ Write-Host "    main-vps tren VPS = $(if ($base) { $base.Substring(0,8) } else {
 
 $haveBase = $false
 if ($base) { & git.exe -C $Repo cat-file -e "$base^{commit}" 2>$null; $haveBase = ($LASTEXITCODE -eq 0) }
-if ($base -eq $full) {
-    Write-Host "    VPS da co commit nay, bo qua buoc chep"
+$onVps = $false  # commit dich da nam trong lich su main-vps tren VPS (bang hoac to tien) -> khong can goi lai
+if ($haveBase) { & git.exe -C $Repo merge-base --is-ancestor $full $base 2>$null; $onVps = ($LASTEXITCODE -eq 0) }
+if ($onVps) {
+    Write-Host "    VPS da co commit nay (bang hoac to tien cua main-vps), bo qua buoc chep; KHONG lui main-vps"
 } else {
     $bundle = Join-Path $env:TEMP "truenest-deploy-$short.bundle"
     Invoke-Git update-ref refs/deploy/tmp $full
@@ -44,8 +47,10 @@ if ($base -eq $full) {
     Remove-Item $bundle
     Invoke-Vps "chmod 644 /tmp/truenest-deploy.bundle && cd /opt/truenest/app && sudo -u truenest git fetch -q /tmp/truenest-deploy.bundle refs/deploy/tmp:refs/heads/main-vps -f; rc=`$?; rm -f /tmp/truenest-deploy.bundle; exit `$rc"
 }
-$now = (Invoke-Vps "cd /opt/truenest/app && sudo -u truenest git rev-parse main-vps").Trim()
-if ($now -ne $full) { throw "main-vps tren VPS = $now, khong khop $full" }
+if (-not $onVps) {
+    $now = (Invoke-Vps "cd /opt/truenest/app && sudo -u truenest git rev-parse main-vps").Trim()
+    if ($now -ne $full) { throw "main-vps tren VPS = $now, khong khop $full" }
+}
 
 Write-Host "==> deploy.sh tren VPS co khop repo khong" -ForegroundColor Cyan
 Invoke-Vps ("cd /opt/truenest/app && a=`$(sudo -u truenest git show ${full}:deploy/vps/deploy.sh | sha256sum | cut -c1-64); " +

@@ -27,6 +27,7 @@ Các bước lệnh tự làm:
 1. Kiểm commit đã push lên GitHub main (chưa push thì dừng).
 2. Hỏi VPS đang có commit nào (nhánh `main-vps` trong `/opt/truenest/app`), đóng gói phần còn thiếu bằng
    `git bundle`, scp sang, `git fetch` vào `main-vps`. (Chưa có deploy key GitHub; có key thì thay bằng `git fetch`.)
+   Lùi bản (commit đích đã là tổ tiên của, hoặc bằng, `main-vps` trên VPS) không cần gói lại: bỏ qua bundle/scp/fetch, không lùi `main-vps`, đi thẳng bước 3.
 3. So `deploy.sh` trong commit với `/opt/truenest/bin/deploy.sh`; khác thì cài lại (root:truenest 755).
 4. `staging_check.sh mark` ghi độ dài log, rồi `deploy.sh <hash> staging` (kiểm biên dịch + import, sao lưu DB,
    migrate, đổi symlink, restart, health; hỏng thì giữ bản cũ).
