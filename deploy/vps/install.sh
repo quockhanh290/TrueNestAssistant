@@ -38,7 +38,7 @@ run install -d -o truenest -g truenest -m 0750 "$TN_VAR/ops/alerts"
 for e in prod staging; do run install -d -o truenest -g truenest -m 0750 "$TN_VAR/$e/photos" "$TN_VAR/$e/backups"; done
 
 echo "== 2. script"
-for f in deploy.sh opsctl backup_r2.sh restore_r2.sh r2_tool.py; do run install -o truenest -g truenest -m 0755 "$SRC/$f" "$TN_ROOT/bin/$f"; done
+for f in deploy.sh opsctl opsreport backup_r2.sh restore_r2.sh r2_tool.py; do run install -o truenest -g truenest -m 0755 "$SRC/$f" "$TN_ROOT/bin/$f"; done
 run install -o truenest -g truenest -m 0644 "$SRC/r2_lib.sh" "$TN_ROOT/bin/r2_lib.sh"
 # root chay (timer) nen dat ngoai /opt/truenest/bin: truenest ghi duoc thu muc do -> thay duoc tep = leo quyen root
 run install -o root -g root -m 0755 "$SRC/disk_guard.sh" /usr/local/sbin/truenest-disk-guard

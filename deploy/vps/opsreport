@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# opsreport <env> <lenh> ... - chay tgkit.ops_report cho mot moi truong (bot ops goi). Khong shell tu do.
+# Dung:  opsreport staging metrics | reports --page N | report-action ACTION ID | report [--kind ...]
+set -euo pipefail
+env="${1:-}"
+[[ "$env" =~ ^[a-z][a-z0-9]{0,20}$ ]] || { echo "opsreport: moi truong khong hop le" >&2; exit 2; }
+[ -r "/etc/truenest/$env.env" ] || { echo "opsreport: khong co /etc/truenest/$env.env" >&2; exit 2; }
+shift
+export TRUENEST_ENV="$env"
+cd "/opt/truenest/app/current/$env"
+exec /opt/truenest/venv/bin/python -m tgkit.ops_report --env-file /etc/truenest/ops.env --env-file "/etc/truenest/$env.env" --env "$env" "$@"
