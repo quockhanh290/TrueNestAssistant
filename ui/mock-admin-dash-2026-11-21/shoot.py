@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
-SCREENS = ["hub", "list", "pair", "gallery", "gallery3", "compare", "viewer", "stock", "labeled", "st-loading", "st-loading-pair", "st-empty", "st-error", "st-401", "st-403"]
+SCREENS = ["hub", "list", "pair", "pair-diff", "merge", "old", "gallery", "gallery3", "compare", "viewer", "stock", "labeled", "st-loading", "st-loading-pair", "st-empty", "st-error", "st-401", "st-403"]
 
 
 class H(http.server.SimpleHTTPRequestHandler):
@@ -44,7 +44,7 @@ with sync_playwright() as p:
     for sid in SCREENS + ["index"]:
         t = open(os.path.join(HERE, sid + ".html"), encoding="utf-8").read()
         assert not re.search(r"#[0-9a-fA-F]{3,6}\b", t), sid
-    for f in ("mock.css", "adm.css", "adm2.css", "board.css"):
+    for f in ("mock.css", "adm.css", "adm2.css", "adm3.css", "board.css"):
         t = open(os.path.join(HERE, f), encoding="utf-8").read()
         assert not re.search(r"#[0-9a-fA-F]{3,6}\b", t), f
     # bảng tổng
