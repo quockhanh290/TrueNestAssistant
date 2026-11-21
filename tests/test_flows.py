@@ -507,7 +507,7 @@ class TestForwardHandling(LinhFlowTest):
         self.assertIsNone(self.ctx(uid).user_data.get("confirming"))
         self.assertEqual(db.get_spam_status(uid).get("strikes", 0), 0)
 
-        # same text, another photo → the duplicate screen, nothing silent
+        # same text, another photo → REFWD-10P: the same-post question (N1), nothing silent
         n = len(self.outbox)
         await self.album(uid, ["dup2"], caption=DUP_CAPTION, mg_id="mg3",
                          forward_from_chat=kenh)
@@ -519,8 +519,14 @@ class TestForwardHandling(LinhFlowTest):
                  for b in row if not b.web_app]
         self.assertEqual(
             [":".join(data.split(":")[:2]) for data in datas],
-            ["dup:view", "dup:save", "dup:update"])
+            ["dup:keepold", "dup:keepold", "dup:drop", "dup:sibling"])
         self.assertEqual(db.get_spam_status(uid).get("strikes", 0), 0)
+
+        # REFWD-10P: close the open same-post question (Bỏ) before the next step.
+        drop = [b.callback_data for row in asked[-1]["markup"].inline_keyboard
+                for b in row if not b.web_app
+                and (b.callback_data or "").startswith("dup:drop")][0]
+        await self.cb(uid, drop)
 
         # Past 10 minutes it bypasses the repeat window but still reaches the
         # durable duplicate question; it is held before a second draft is made.
@@ -534,10 +540,9 @@ class TestForwardHandling(LinhFlowTest):
         await self.album(uid, ["dup1"], caption=DUP_CAPTION, mg_id="mg4",
                          forward_from_chat=kenh)
         self.assertIsNone(self.ctx(uid).user_data.get("confirming"))
-        self.assertIsNotNone(self.ctx(uid).user_data.get("dup_check"))
         texts = [m["text"] for m in self.outbox if m.get("text")]
-        self.assertTrue(any("có vẻ giống" in t for t in texts),
-                        "duplicate suggestion not shown")
+        self.assertTrue(any("đã đăng thành căn" in t for t in texts),
+                        "same-post question not shown: " + repr(texts[-3:]))
         self.assertEqual(len(db.list_broker_listings(uid, limit=10)), 1)
 
     async def _same_text_new_photo_question(self, uid):

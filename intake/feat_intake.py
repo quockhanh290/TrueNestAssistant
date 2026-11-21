@@ -1377,6 +1377,8 @@ async def route_photo_intake(update, ctx, uid, caption, file_ids, *,
     action, reason = paste_drafts.route_intake(
         caption, uid, context, forwarded=forwarded, has_photos=True)
     should_hash = False
+    if file_ids and action == "duplicate_ask" and isinstance(reason, dict)             and reason.get("kind") == "different_photos"             and listing_rules.post_is_full_post(caption):
+        should_hash = True  # REFWD-10P: compare by hash, not file_id
     if forwarded and file_ids and listing_rules.post_is_full_post(caption):
         if action == "duplicate_ask" and reason.get("match_by") in ("fields", "text"):
             should_hash = True

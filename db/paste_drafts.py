@@ -743,6 +743,21 @@ def route_intake(text, broker_id, context=None, forwarded=False,
     if duplicate:
         if duplicate["kind"] == "same":
             return "repeat", duplicate
+        if duplicate["kind"] == "different_photos" and is_new_full_post:
+            # REFWD-10P: the same post re-sent inside the 10-minute window
+            # with other file ids is a re-forward of a posted listing, hand
+            # or forwarded alike.  Photos are compared by hash, never by id.
+            if not has_photos or context.get("photo_hashes"):
+                import db as db_module
+                same = db_module.find_same_post(
+                    broker_id, raw_text=text,
+                    photo_hashes=context.get("photo_hashes") or ())
+                if same:
+                    open_hold = db_module.listing_dupupdate.find_open_same_post_hold(
+                        broker_id, same["id"])
+                    if open_hold:
+                        return "same_post_waiting", {**same, "hold": open_hold}
+                    return "same_post", same
         return "duplicate_ask", duplicate
 
     if (is_new_full_post and forwarded and not context.get("basket_open")
