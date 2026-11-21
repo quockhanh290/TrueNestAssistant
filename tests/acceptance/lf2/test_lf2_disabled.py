@@ -11,7 +11,7 @@ import pytest
 import lf2_common as h
 
 
-T0 = 1_800_000_000.0
+T0 = 1_700_000_000.0  # past (2023): main(["--once"]) uses real time, queued rows must already be due
 
 
 @pytest.fixture
