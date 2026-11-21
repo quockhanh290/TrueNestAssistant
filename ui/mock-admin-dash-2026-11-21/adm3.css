@@ -137,3 +137,44 @@ html[data-scheme="dark"] .mp-l, html:not([data-scheme="dark"]) .mp-d { display: 
 .pkbar b { color: var(--c-accent-text); font-weight: 700; }
 .pkbar .mini { height: 36px; padding: 0 12px; font-size: 12px; }
 .src--c { background: var(--c-good-soft); color: var(--c-good); }
+/* Xem trước tin trên kho (mô phỏng trang chi tiết căn công khai /kho/<id>) */
+.pvbn { margin: 0 16px 10px; padding: 8px 12px; border-radius: 12px; background: var(--st-attn-bg); color: var(--st-attn-fg); font: 600 13px/18px var(--f-body); }
+.pvbn small { display: flex; align-items: center; gap: 6px; margin-top: 2px; font: 400 12px/16px var(--f-body); color: var(--c-muted); }
+.bdot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--acc-orange); vertical-align: middle; margin-left: 5px; }
+.bdot--l { margin: 0; }
+.pcar { position: relative; }
+.pcar__s { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.pcar__s::-webkit-scrollbar { display: none; }
+.pcar__s div { flex: 0 0 100%; height: 232px; scroll-snap-align: center; background: var(--c-photo-fallback); }
+.pcar__s img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pcar__b { position: absolute; right: 10px; bottom: 10px; padding: 2px 9px; border-radius: var(--r-pill); background: var(--c-scrim); color: var(--c-on-primary); font: 600 12px/16px var(--f-body); }
+.pcar__d { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 5px; }
+.pcar__d i { width: 6px; height: 6px; border-radius: var(--r-pill); background: var(--c-on-primary); opacity: .5; }
+.pcar__d i.on { opacity: 1; }
+.pvh { padding: 14px 16px 6px; }
+.pvh .p { font: var(--t-price-l); }
+.pvh .p small { font: var(--t-body); color: var(--c-muted); margin-left: 4px; }
+.pvh .ty { margin-top: 4px; font: 600 17px/24px var(--f-body); }
+.pvh .ad { margin-top: 2px; color: var(--c-muted); font: 400 13px/18px var(--f-body); }
+.pvbrk { display: flex; align-items: center; gap: 10px; margin: 8px 16px 0; padding: 10px 12px; background: var(--c-surface); border-radius: 12px; }
+.pvbrk b { display: block; font: 600 15px/20px var(--f-body); }
+.pvbrk span span { font: 400 12px/16px var(--f-body); color: var(--c-muted); }
+.pvgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 16px; }
+.pvcell { display: flex; align-items: center; gap: 10px; padding: 10px; background: var(--c-surface); border-radius: 12px; min-width: 0; }
+.pvcell .ib { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--c-on-primary); flex: none; }
+.pvcell .ib .ic { width: 18px; height: 18px; }
+.pvcell small { display: block; font: 400 12px/16px var(--f-body); color: var(--c-muted); }
+.pvcell b { display: block; font: 600 14px/18px var(--f-body); }
+.pvchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 16px; }
+.pvchips span { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 10px; border-radius: var(--r-pill); background: var(--c-surface); font: 400 13px/18px var(--f-body); }
+.pvchips .ic { width: 14px; height: 14px; color: var(--c-good); }
+.pvhl { margin: 0 16px; padding: 4px 14px; background: var(--c-surface); border-radius: 12px; list-style: none; }
+.pvhl li { display: flex; gap: 10px; padding: 10px 0; font: 400 14px/20px var(--f-body); }
+.pvhl li + li { border-top: 1px solid var(--c-border); }
+.pvhl .ic { color: var(--c-accent-text); width: 16px; height: 16px; margin-top: 2px; flex: none; }
+.pvcta { display: flex; align-items: center; gap: 12px; margin: 14px 16px 0; padding: 10px 12px; background: var(--c-surface); border-radius: 12px; }
+.pvcta .i { flex: 1; min-width: 0; }
+.pvcta .i b { display: block; font: 700 17px/22px var(--f-num); }
+.pvcta .i span { font: 400 12px/16px var(--f-body); color: var(--c-muted); }
+.pvcta .go { flex: none; width: 150px; height: 44px; border-radius: 12px; background: var(--c-primary); color: var(--c-on-primary); display: inline-flex; align-items: center; justify-content: center; font: 600 15px/20px var(--f-body); }
+.pvcta__n { margin: 4px 20px 0; font: 400 12px/16px var(--f-body); color: var(--c-muted); }

@@ -173,7 +173,7 @@ def labeled():
             r("l7-1.jpg", "l9-1.jpg", "Nhóm 8 · 2 tin", "7tr ↔ 7,2tr · Thanh Khê", "Cùng căn", "3 ngày trước", "st")]
     body = (hdr("Đã chấm gần đây") +
             '<div class="seg" style="margin-bottom:8px"><button aria-selected="true">Tất cả 17</button><button aria-selected="false">Cùng căn 11</button><button aria-selected="false">Khác căn 6</button></div>' +
-            grp(*rows) + '<p class="sub-line">Chạm một dòng để xem lại ảnh cả nhóm và đổi nhãn. Nhãn cũ được giữ làm lịch sử. Dòng "Đổi sau khi chấm": tin nguồn đã sửa một trường bạn chọn, trường đó về mặc định nên bạn xem lại.</p>')
+            grp(*rows) + '<p class="sub-line">Chạm một dòng để xem lại ảnh cả nhóm, chấm lại hoặc gỡ gộp. Nhãn cũ được giữ làm lịch sử. Dòng "Đổi sau khi chấm": tin nguồn đã sửa một trường bạn chọn, trường đó về mặc định nên bạn xem lại.</p>')
     return page("Đã chấm gần đây", body)
 
 
@@ -376,8 +376,8 @@ def merge():
     nd, ng, n = counts()
     rest = n - 3 - 3 - 4
     ch = lambda lab, v: pv(lab, v, "bạn chọn từ tin B").replace('class="src"', 'class="src src--c"')
-    body = (hdr("Thẻ kho sau gộp") + '<div class="step"><span>Nhóm 1 · vừa chấm Cùng căn</span><span>Xem trước</span></div>' +
-            '<div class="okb">' + ic("check") + '<span><b>Đã ghi Cùng căn.</b> Kho sẽ hiện 1 thẻ thay cho 2 tin. Tin gốc của hai môi giới không bị sửa.</span></div>' +
+    body = (hdr("Tin gộp: các trường") + '<div class="step"><span>Nhóm 1 · bước 1/2</span><span>Chưa đăng</span></div>' +
+            '<div class="okb">' + ic("alert") + '<span><b>Chưa ghi, chưa đăng.</b> Kho vẫn hiện hai tin riêng. Kiểm các trường đã chọn rồi xem trước tin đầy đủ. Tin gốc của hai môi giới không bị sửa.</span></div>' +
             '<div class="mph"><b>9 ảnh, bỏ 1 ảnh trùng</b><small>A 6 + B 4</small></div>' +
             '<div class="grow"><div class="gg gg--3">%s</div></div>' % tiles +
             '<div class="grp"><div class="cardh"><div class="dp"><span class="num">12tr</span><small>/tháng</small><span class="pill">Còn trống</span></div>'
@@ -391,8 +391,44 @@ def merge():
             pv("SĐT", "0905 ••• 421", "Tin A", True, True) + pv("Liên hệ", "Anh Hùng · @hung_dn", "Tin A", True, True) + '</div>' +
             '<p class="sub-line">Giá, SĐT, liên hệ môi giới và ngày trống chỉ lấy từ tin hiện trên kho, không bao giờ lấy từ tin kia. %d trường còn lại đã khớp hoặc lấy từ Tin A. Đổi tin hiện bằng nút Hiện tin B ở màn chấm.</p>' % rest +
             '<p class="sub-line">Lựa chọn từng trường được giữ cho tới khi tin nguồn đổi trường đó. Khi tin nguồn đổi, trường về mặc định (tin hiện) và cặp hiện ở Đã chấm gần đây với nhãn "đổi sau khi chấm".</p>')
-    return page("Thẻ kho sau gộp", body, '<button class="btn btn--t">Hoàn tác</button><button class="btn btn--p">Cặp tiếp theo</button>')
+    return page("Chọn trường cho tin gộp", body, '<button class="btn btn--t">Sửa lựa chọn</button><button class="btn btn--p">Xem trước tin</button>')
 
+
+
+
+def preview():
+    def d(b): return '<i class="bdot" title="lấy từ tin B"></i>' if b else ""
+    photos = "".join('<div><img src="%s%s" alt=""></div>' % (IMG, p) for p in MERGED)
+    n = len(MERGED)
+    dots = "".join('<i%s></i>' % (' class="on"' if i == 0 else "") for i in range(n))
+
+    def cell(i, icon, lab, val, b=False):
+        return '<div class="pvcell"><span class="ib av-%s">%s</span><span><small>%s</small><b>%s%s</b></span></div>' % (["blue", "orange", "purple", "red", "green", "teal"][i % 6], ic(icon), lab, val, d(b))
+    grid = "".join([cell(0, "building", "Loại nhà", "Căn hộ"), cell(1, "bed", "Phòng ngủ", "2"), cell(2, "bath", "WC", "2"),
+                    cell(3, "area", "Diện tích", "72 m²", True), cell(4, "stairs", "Tầng", "12"), cell(5, "sofa", "Nội thất", "Đầy đủ"),
+                    cell(0, "paw", "Thú cưng", "Cho nuôi"), cell(1, "cal", "Ngày trống", "01/12"), cell(2, "clock", "Thuê tối thiểu", "6 tháng"),
+                    cell(3, "doc", "Cọc", "1 tháng"), cell(4, "building", "Số căn", "12A05", True), cell(5, "users", "Người nước ngoài", "Được")])
+    chips = "".join('<span>%s%s%s</span>' % (ic("check"), a, d(b)) for a, b in [("Hồ bơi", False), ("Gym", False), ("Bảo vệ", True), ("Chỗ sạc xe điện", True)])
+    hl = "".join('<li>%s<span>%s</span></li>' % (ic("check"), h) for h in ["Sát biển", "Mới 2024"])
+    body = (hdr("Xem trước tin trên kho") +
+            '<div class="pvbn">Bản xem trước — chưa đăng<small><i class="bdot bdot--l"></i>Lấy từ tin B. Dấu này chỉ có trong bản xem trước của admin, khách không thấy.</small></div>' +
+            '<div class="pcar"><div class="pcar__s">%s</div><span class="pcar__b">1/%d</span><div class="pcar__d">%s</div></div>' % (photos, n, dots) +
+            '<div class="pvh"><div class="p">12tr<small>/tháng</small></div><div class="ty">2PN · 72 m²%s</div><div class="ad">Thạch Thang, Hải Châu%s</div></div>' % (d(True), d(True)) +
+            '<div class="pvbrk"><span class="av av-orange">A</span><span><b>Anh Hùng</b><span>Từ 2 bài đăng</span></span></div>' +
+            '<div class="sec"><span>Vị trí</span></div><p class="sub-line" style="padding-top:0">Khu vực: Thạch Thang, Hải Châu%s</p>' % d(True) +
+            '<div class="sec"><span>Thông số</span></div><div class="pvgrid">%s</div>' % grid +
+            '<div class="sec"><span>Tiện ích</span></div><div class="pvchips">%s</div>' % chips +
+            '<div class="sec"><span>Điểm nổi bật</span></div><ul class="pvhl">%s</ul>' % hl +
+            '<div class="sec"><span>Liên hệ môi giới đang hiện</span></div>'
+            '<div class="pvcta"><span class="i"><b>12tr</b><span>Anh Hùng · giá thấp nhất</span></span><span class="go">Hỏi căn này</span></div>'
+            '<p class="pvcta__n">Thanh liên hệ như khách thấy ở đáy trang; ở đây vẽ tĩnh để không che nút Đăng. Giá, ngày trống và liên hệ luôn theo tin hiện (Tin A).</p>'
+            '<p class="sub-line">Bố cục dựng theo trang chi tiết căn công khai /kho/&lt;id&gt;: dải ảnh, giá, thông số, tiện ích, điểm nổi bật. Trang thật không có mục mô tả nên bản xem trước cũng không có. Chưa bấm Đăng thì kho vẫn hiện hai tin riêng.</p>')
+    return page("Xem trước tin trên kho", body, '<button class="btn btn--t">Sửa lựa chọn</button><button class="btn btn--p">Đăng lên kho</button>')
+
+
+def posted():
+    st = ('<div class="state">%s<b>Đã đăng lên kho</b><p>Kho giờ hiện 1 thẻ thay cho 2 tin. Muốn chấm lại hoặc gỡ gộp, vào Đã chấm gần đây.</p></div>' % ic("check", "ic--big"))
+    return page("Đã đăng lên kho", hdr("Chấm cặp kho") + st, '<button class="btn btn--p">Cặp tiếp theo</button>')
 
 # ---- Tuổi tin trên kho
 AGE = [("≤ 7 ngày", 214, "acc-blue"), ("8–14 ngày", 96, "acc-blue"), ("15–30 ngày", 71, "acc-orange"), ("> 30 ngày", 31, "acc-red")]  # tổng 412
@@ -563,7 +599,9 @@ SCREENS = [
     ("list", "Chấm cặp kho: danh sách nhóm", lst),
     ("pair", "Chấm cặp kho: một cặp + bảng so sánh từng trường (3 nút chấm ở đáy)", pair),
     ("pair-diff", "Chấm cặp kho: bật Chỉ hiện dòng lệch", lambda: pair(True, "Chấm cặp kho: chỉ dòng lệch")),
-    ("merge", "Sau khi bấm Cùng căn: xem trước thẻ kho sau gộp", merge),
+    ("merge", "Sau Cùng căn: tóm tắt các trường đã chọn (nút Xem trước tin)", merge),
+    ("preview", "Xem trước tin đầy đủ như trang /kho (nút Đăng lên kho)", preview),
+    ("posted", "Sau khi Đăng: Đã đăng lên kho + Cặp tiếp theo", posted),
     ("old", "Tin cũ đang hỏi lại (tuổi tin trên kho)", old),
     ("metrics", "Số liệu kho: phễu 7 bước, đường 14 ngày, tách theo căn/quận/giá/nguồn", metrics),
     ("metrics-empty", "Số liệu kho: rỗng (chưa có lượt xem)", metrics_empty),
@@ -597,7 +635,7 @@ NOTES = ('<section class="notes"><h2>Quyết định Khanh đã chốt</h2><ul>'
          '<li>Tuổi tin trên kho (trang Quản trị và Tình hình kho): phân bố ≤7 / 8–14 / 15–30 / >30 ngày, số đang chờ xác nhận, số sẽ ẩn trong 3 ngày, số đã ẩn vì báo Đã thuê; màn Tin cũ đang hỏi lại.</li>'
          '<li>Luật tin cũ: hỏi hết môi giới của căn, ai xác nhận Còn trống thì tin đó tươi; một báo Đã thuê mà người khác báo Còn trống thì căn ẩn và báo chủ dự án; không đáp thì nhắc 1 lần, 3 ngày sau ẩn, xác nhận lại thì hiện lại.</li>'
          '</ul><h2>Số liệu kho (21/11, lượt 3)</h2><ul>'
-         '<li>Chủ dự án duyệt giữ 3 nút chấm ở đáy, và Cùng căn ghi ngay kèm Hoàn tác.</li>'
+         '<li>Chủ dự án duyệt giữ 3 nút chấm ở đáy. Luồng đăng (thay Cùng căn ghi ngay + Hoàn tác): chấm cặp → Cùng căn → chọn trường A/B → Xem trước tin trên kho (dựng như trang /kho khách thấy, trường lấy từ tin B có chấm nhỏ chỉ admin thấy) → Đăng lên kho → Đã đăng + Cặp tiếp theo. Chưa bấm Đăng thì kho vẫn hiện hai tin riêng và chưa ghi nhãn; sau khi đăng vẫn chấm lại hoặc gỡ gộp ở Đã chấm gần đây.</li>'
          '<li>Màn Số liệu kho: chọn 7/30 ngày, ô số lớn, phễu 7 bước có tỷ lệ chuyển đổi, đường khách xem 14 ngày, tách theo căn (có cảnh báo nhiều xem không ai liên hệ), quận, mức giá, nguồn vào. Không lưu IP thật, không cookie theo dõi; khách nhận diện bằng mã băm đổi mỗi ngày. Lối vào: một dòng ở trang Quản trị và khối tóm tắt ở Tình hình kho.</li>'
          '</ul><h2>Chọn từng trường khi gộp (21/11, thay "không chọn từng trường")</h2><ul>'
          '<li>Mỗi dòng lệch và dòng một bên trống có chọn A / B; mặc định là tin hiện, bên trống thì mặc định bên có giá trị. Giá thuê, ngày trống, SĐT, liên hệ không có nút chọn, luôn theo tin hiện. Đầu bảng có Đặt lại theo tin hiện và số trường đã chọn từ tin B.</li>'
