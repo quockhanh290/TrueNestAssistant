@@ -41,6 +41,13 @@ env = "prod"
 lock_port = 47832
 log_file = "renter_bot.log"
 
+[[service]]
+name = "embed-prod"
+kind = "worker"
+unit = "truenest-embed@prod.service"
+env = "prod"
+log_file = "embed.log"
+
 # ---------------- staging (mac dinh TAT, bat khi thu) ----------------
 [[service]]
 name = "web-staging"
@@ -65,6 +72,13 @@ unit = "truenest-renter@staging.service"
 env = "staging"
 lock_port = 47842
 log_file = "renter_bot.log"
+
+[[service]]
+name = "embed-staging"
+kind = "worker"
+unit = "truenest-embed@staging.service"
+env = "staging"
+log_file = "embed.log"
 
 # ---------------- dieu hanh (CHUA VIET) ----------------
 [[service]]

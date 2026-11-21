@@ -1,0 +1,47 @@
+[Unit]
+Description=TrueNest embedding worker DINOv2 (%i)
+After=network-online.target
+ConditionPathExists=/etc/truenest/%i.env
+ConditionPathExists=/opt/truenest/embed-venv/bin/python
+ConditionPathExists=/opt/truenest/models/dinov2/dinov2_vits14_pretrain.pth
+ConditionPathExists=/opt/truenest/models/dinov2/repo/dinov2/hub/backbones.py
+
+[Service]
+Type=simple
+User=truenest
+Group=truenest
+Slice=truenest-%i.slice
+EnvironmentFile=/etc/truenest/%i.env
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 TRUENEST_ENV=%i OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+WorkingDirectory=/opt/truenest/app/current/%i
+ExecStart=/opt/truenest/embed-venv/bin/python -m media.embed_service
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=20
+MemoryMax=600M
+MemoryHigh=550M
+CPUQuota=100%
+CPUWeight=20
+Nice=10
+IOSchedulingClass=idle
+TasksMax=50
+
+# Cung co vua phai
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/truenest/%i
+InaccessiblePaths=/etc/truenest
+TemporaryFileSystem=/var/lib/truenest:ro
+BindPaths=/var/lib/truenest/%i
+
+[Install]
+WantedBy=multi-user.target

@@ -1,6 +1,7 @@
 """Listings: CRUD, search, photos, posts, dedup."""
 from contextlib import closing
 import json
+import logging
 import re
 
 from .core import connect, _now, broker_default_city
@@ -14,6 +15,9 @@ from media.listing_photos import add_entry, legacy_columns, list_entries, set_we
 
 from .validate import FieldError, to_bool, choice, listing_value
 from geo.listing_address import ward_written_for_storage
+
+
+log = logging.getLogger(__name__)
 
 
 # Every status a listing row may hold. "active" is a filter alias in
@@ -837,6 +841,11 @@ def add_photo_hash(listing_id, url, dhash, phash=None, path=None):
             phashes[url] = phash
             update_listing(listing_id, path=path, photo_phashes=phashes)
             stored = True
+    try:
+        from . import photo_embeddings
+        photo_embeddings.enqueue(listing_id, url, path=path)
+    except Exception:
+        log.warning("could not enqueue photo embedding for %s", listing_id, exc_info=True)
     return stored
 
 
