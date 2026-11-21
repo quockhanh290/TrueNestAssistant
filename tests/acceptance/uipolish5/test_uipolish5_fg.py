@@ -101,6 +101,13 @@ def _labelled(text):
     return [ln for ln in text.splitlines() if ln.lstrip().startswith(("🔗", "📊"))]
 
 
+def _label_of(text, marker):
+    """Label of the link line holding marker: text before it on the same line, else the line above."""
+    lines = text.splitlines()
+    i = next(i for i, ln in enumerate(lines) if marker in ln)
+    return lines[i].replace(marker, "").strip() or (lines[i - 1].strip() if i else "")
+
+
 def _preview(me, cid, lids, lang, template):
     r = send_rules.preview_send(me, lids, cid, lang=lang, template=template)
     assert r["ok"], r
@@ -156,11 +163,17 @@ def test_link_labels_come_from_the_template_table_of_the_send_language(h, lang):
     me, cid, lids = _setup(h, 8612, 2)
     ref = send_message.fill_template("greet", lang, db.get_client(cid), _rows(lids), "chị",
                                      {"url": "SENT_URL_X", "compare_url": "SENT_CMP_X"})
-    want_link = next(ln for ln in ref.splitlines() if "SENT_URL_X" in ln).replace("SENT_URL_X", "")
-    want_cmp = next(ln for ln in ref.splitlines() if "SENT_CMP_X" in ln).replace("SENT_CMP_X", "")
+    want_link = _label_of(ref, "SENT_URL_X")
+    want_cmp = _label_of(ref, "SENT_CMP_X")
+    assert want_link and want_cmp, f"{lang}: template table gave no label: {ref!r}"
     msg = _build(cid, lids, lang, _preview(me, cid, lids, lang, "greet")["text"])
-    assert want_link + ROOT_URL in msg.splitlines(), f"{lang}: expected label line {want_link!r}: {msg!r}"
-    assert want_cmp + ROOT_URL + "#so-sanh" in msg.splitlines(), f"{lang}: expected compare label {want_cmp!r}: {msg!r}"
+    # LINKLINE (owner 21/11): the link is alone on its line, its label on the line just above.
+    lines = [ln.strip() for ln in msg.splitlines()]
+    assert ROOT_URL in lines and lines.index(ROOT_URL) > 0 and lines[lines.index(ROOT_URL) - 1] == want_link, \
+        f"{lang}: expected label line {want_link!r} then the link alone on the next line: {msg!r}"
+    cmp_url = ROOT_URL + "#so-sanh"
+    assert cmp_url in lines and lines.index(cmp_url) > 0 and lines[lines.index(cmp_url) - 1] == want_cmp, \
+        f"{lang}: expected compare label {want_cmp!r} then the compare link alone on the next line: {msg!r}"
     if lang == "vi":
         assert "Photos and details" not in msg and "Compare" not in msg, "English label inside a Vietnamese message"
 
@@ -168,7 +181,9 @@ def test_link_labels_come_from_the_template_table_of_the_send_language(h, lang):
 def test_single_line_text_gets_the_link_after_it(h):
     me, cid, lids = _setup(h, 8613, 1)
     lines = _nonempty(_build(cid, lids, "vi", "Em gửi chị căn này nhé"))
-    assert len(lines) == 2 and lines[0] == "Em gửi chị căn này nhé" and ROOT_URL in lines[1], lines
+    label = send_message.link_labels("greet", "vi", 1)[0].strip()
+    # LINKLINE (owner 21/11): label line, then the link alone on its own line.
+    assert lines == ["Em gửi chị căn này nhé", label, ROOT_URL], lines
 
 
 @pytest.mark.parametrize("n", [1, 2])
@@ -201,7 +216,8 @@ def test_hand_typed_link_placeholder_still_replaced_in_place(h):
     """Guard: a placeholder typed by hand is replaced where it stands and is not added a second time."""
     me, cid, lids = _setup(h, 8618, 1)
     msg = _build(cid, lids, "vi", "Chào chị\nXem: {link}\nCảm ơn chị")
-    assert msg == f"Chào chị\nXem: {ROOT_URL}\nCảm ơn chị", msg
+    # LINKLINE (owner 21/11): replaced where it stands, but the link moves to a line of its own.
+    assert msg == f"Chào chị\nXem:\n{ROOT_URL}\nCảm ơn chị", msg
 
 
 def test_preview_returns_text_limit_that_leaves_room_for_links(h):
