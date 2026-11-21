@@ -698,8 +698,8 @@
         if (original && !original.district) bindDistrictChips(body, formApi, original.district_options, districtChips);
       },
       load: function () {
-        return Promise.all([loadListingCodes(), loadAreaOptionsForForm()]).then(function () {
-          return API.listing(id);
+        return Promise.all([loadListingCodes(), loadAreaOptionsForForm(), API.listing(id)]).then(function (parts) {
+          return parts[2];
         }).then(function (d) {
           canUsePostDescription = d.can_rewrite_description === true;
           original = d; editLocationDetail = d;
