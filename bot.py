@@ -937,6 +937,12 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
             update, ctx, uid, text, fwd_here)
         return
 
+    sibling = ctx.user_data.get("same_post_sibling")
+    if sibling:
+        await feat_intake.handle_same_post_sibling_answer(
+            update, ctx, sibling, text)
+        return
+
     # 0b3. editing a saved FB post? typed text = the edited version.
     ep = ctx.user_data.get("editing_post")
     if ep:
@@ -1106,9 +1112,13 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         if route_action == "repeat":
             await feat_intake.send_repeat_received(update, ctx, uid)
             return
-        if route_action == "duplicate_ask":
+        if route_action in ("duplicate_ask", "same_post"):
             await feat_intake.hold_duplicate_intake(
                 update, ctx, uid, text, [], route_reason)
+            return
+        if route_action == "same_post_waiting":
+            await feat_intake.send_same_post_waiting(
+                update, ctx, uid, route_reason)
             return
         if route_action == "fixask":
             await feat_intake.send_intake_fix_question(

@@ -1525,6 +1525,95 @@ def find_duplicate_listing(broker_id, *, parsed, raw_text="", photo_hashes=(),
     return result
 
 
+def _same_post_unit(parsed, raw_text):
+    """Canonical (unit, floor) identity used only by ``find_same_post``."""
+    parsed = parsed or {}
+
+    def unit_value(value):
+        value = re.sub(r"\s+", "", str(value or "")).upper()
+        return value or None
+
+    def floor_value(value):
+        if value in (None, ""):
+            return None
+        try:
+            number = float(value)
+            return str(int(number)) if number.is_integer() else str(number)
+        except (TypeError, ValueError):
+            return unit_value(value)
+
+    refs = _raw_refs(raw_text)
+    raw_units = sorted(refs["unit"] | refs["leading"])
+    raw_floors = sorted(refs["floor"])
+    return (
+        unit_value(parsed.get("unit_number")) or unit_value(raw_units[0] if raw_units else None),
+        floor_value(parsed.get("floor_number")) or floor_value(raw_floors[0] if raw_floors else None),
+    )
+
+
+def _same_post_photo_subset(photo_hashes, old):
+    """Every coded incoming photo already occurs on ``old`` (an empty set is a subset)."""
+    groups = []
+    values = photo_hashes.values() if isinstance(photo_hashes, dict) else (photo_hashes or ())
+    for value in values:
+        if isinstance(value, dict):
+            group = [v for v in (value.get("dhash"), value.get("phash")) if v]
+        elif isinstance(value, (tuple, list)):
+            group = [v for v in value if isinstance(v, str) and v]
+        else:
+            group = [value] if isinstance(value, str) and value else []
+        if group:
+            groups.append(group)
+    stored = _DupContext.stored_codes(old)
+    return all(any(same_home.hamming_hex(new, previous) <= same_home.HAMMING_MAX
+                   for new in group for previous in stored)
+               for group in groups)
+
+
+def find_same_post(broker_id, *, raw_text, photo_hashes=(), exclude_id=None,
+                   unit=None, path=None):
+    """Newest own listing made from the same non-empty post, or ``None``.
+
+    This is deliberately stricter than ``find_duplicate_listing``: normalized
+    source text must be identical, every incoming photo must already be on the
+    old listing, and both the unit and floor identities must be equal (including
+    both being absent).
+    """
+    from .paste_drafts import _normal_intake_text
+
+    wanted = _normal_intake_text(raw_text)
+    if not wanted:
+        return None
+    if unit is None:
+        excluded = get_listing(exclude_id, path=path) if exclude_id else None
+        incoming_unit = _same_post_unit(
+            (excluded or {}).get("parsed") or {}, raw_text)
+    elif isinstance(unit, dict):
+        incoming_unit = _same_post_unit(unit, raw_text)
+    else:
+        values = list(unit) if isinstance(unit, (tuple, list)) else [unit, None]
+        incoming_unit = _same_post_unit(
+            {"unit_number": values[0] if values else None,
+             "floor_number": values[1] if len(values) > 1 else None}, raw_text)
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT * FROM tg_listings WHERE broker_id=? AND status!='deleted' "
+            "ORDER BY created_at DESC, id DESC", (broker_id,)).fetchall()
+    for row in rows:
+        if exclude_id and row["id"] == exclude_id:
+            continue
+        old = _listing_dict(row)
+        if _normal_intake_text(old.get("raw_text")) != wanted:
+            continue
+        if _same_post_unit(old.get("parsed") or {}, old.get("raw_text") or "") != incoming_unit:
+            continue
+        if not _same_post_photo_subset(photo_hashes, old):
+            continue
+        old["match_by"] = "same_post"
+        return old
+    return None
+
+
 def recheck_open_duplicate_holds(listing_id, path=None):
     """DUPFIX2: a listing changed (price, bedrooms, place or photo codes), so every
     OPEN listing duplicate question that involves it is judged again, pair by pair,

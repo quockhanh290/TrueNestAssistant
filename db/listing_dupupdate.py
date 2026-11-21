@@ -17,7 +17,8 @@ def _migrate_duplicate_holds(conn):
         "token TEXT PRIMARY KEY, broker_id INTEGER NOT NULL, draft_id TEXT NOT NULL, "
         "held_kind TEXT NOT NULL, old_ids TEXT NOT NULL DEFAULT '[]', "
         "status TEXT NOT NULL DEFAULT 'open', reminded INTEGER NOT NULL DEFAULT 0, "
-        "chat_id INTEGER, created_at REAL NOT NULL, updated_at REAL NOT NULL)"
+        "chat_id INTEGER, question_kind TEXT NOT NULL DEFAULT 'duplicate', "
+        "created_at REAL NOT NULL, updated_at REAL NOT NULL)"
     )
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_duplicate_holds_broker_status "
@@ -31,6 +32,8 @@ def _migrate_duplicate_holds(conn):
         conn.execute("ALTER TABLE listing_duplicate_holds ADD COLUMN message_id INTEGER")
     if "msgs" not in have:
         conn.execute("ALTER TABLE listing_duplicate_holds ADD COLUMN msgs TEXT")
+    if "question_kind" not in have:
+        conn.execute("ALTER TABLE listing_duplicate_holds ADD COLUMN question_kind TEXT NOT NULL DEFAULT 'duplicate'")
 
 
 def _hold_row(row):
@@ -79,7 +82,8 @@ def record_duplicate_message(broker_id, token, message_id, text, chat_id=None):
         conn.commit()
 
 
-def create_duplicate_hold(broker_id, draft_id, held_kind, old_ids, *, chat_id=None):
+def create_duplicate_hold(broker_id, draft_id, held_kind, old_ids, *, chat_id=None,
+                          question_kind="duplicate"):
     token = uuid.uuid4().hex[:12]
     now = time.time()
     with closing(connect()) as conn:
@@ -87,11 +91,26 @@ def create_duplicate_hold(broker_id, draft_id, held_kind, old_ids, *, chat_id=No
         conn.execute(
             "INSERT INTO listing_duplicate_holds "
             "(token, broker_id, draft_id, held_kind, old_ids, status, reminded, "
-            "chat_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'open', 0, ?, ?, ?)",
+            "chat_id, question_kind, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'open', 0, ?, ?, ?, ?)",
             (token, broker_id, draft_id, held_kind,
-             json.dumps(list(old_ids), ensure_ascii=False), chat_id, now, now))
+             json.dumps(list(old_ids), ensure_ascii=False), chat_id, question_kind, now, now))
         conn.commit()
     return get_duplicate_hold(broker_id, token)
+
+
+def find_open_same_post_hold(broker_id, old_id):
+    """Newest open same-post question about ``old_id``, if one exists."""
+    with closing(connect()) as conn:
+        _migrate_duplicate_holds(conn)
+        rows = conn.execute(
+            "SELECT * FROM listing_duplicate_holds WHERE broker_id=? "
+            "AND status='open' AND question_kind='same_post' ORDER BY created_at DESC",
+            (broker_id,)).fetchall()
+    for row in rows:
+        hold = _hold_row(row)
+        if old_id in (hold.get("old_ids") or []):
+            return hold
+    return None
 
 
 def is_notice_hold(hold):
@@ -110,7 +129,8 @@ def list_holds_for_draft(broker_id, draft_id):
     return [_hold_row(row) for row in rows]
 
 
-def create_duplicate_hold_once(broker_id, draft_id, old_ids, *, chat_id=None):
+def create_duplicate_hold_once(broker_id, draft_id, old_ids, *, chat_id=None,
+                               question_kind="duplicate"):
     """CXDRAFT: one question per new listing. Insert only when no row exists for it
     (any status, one statement); returns the new hold or None."""
     token = uuid.uuid4().hex[:12]
@@ -120,12 +140,12 @@ def create_duplicate_hold_once(broker_id, draft_id, old_ids, *, chat_id=None):
         cur = conn.execute(
             "INSERT INTO listing_duplicate_holds "
             "(token, broker_id, draft_id, held_kind, old_ids, status, reminded, "
-            "chat_id, created_at, updated_at) "
-            "SELECT ?, ?, ?, 'listing', ?, 'open', 0, ?, ?, ? WHERE NOT EXISTS ("
+            "chat_id, question_kind, created_at, updated_at) "
+            "SELECT ?, ?, ?, 'listing', ?, 'open', 0, ?, ?, ?, ? WHERE NOT EXISTS ("
             " SELECT 1 FROM listing_duplicate_holds WHERE broker_id=? AND draft_id=? "
             " AND held_kind='listing')",
             (token, broker_id, draft_id, json.dumps(list(old_ids), ensure_ascii=False),
-             chat_id, now, now, broker_id, draft_id))
+             chat_id, question_kind, now, now, broker_id, draft_id))
         conn.commit()
         created = cur.rowcount == 1
     return get_duplicate_hold(broker_id, token) if created else None
@@ -167,7 +187,8 @@ def get_duplicate_hold(broker_id, token=None):
     return _hold_row(row)
 
 
-def mark_duplicate_hold(broker_id, token, *, status=None, reminded=None):
+def mark_duplicate_hold(broker_id, token, *, status=None, reminded=None,
+                        question_kind=None):
     updates, values = [], []
     if status is not None:
         updates.append("status=?")
@@ -175,6 +196,9 @@ def mark_duplicate_hold(broker_id, token, *, status=None, reminded=None):
     if reminded is not None:
         updates.append("reminded=?")
         values.append(int(bool(reminded)))
+    if question_kind is not None:
+        updates.append("question_kind=?")
+        values.append(question_kind)
     if not updates:
         return get_duplicate_hold(broker_id, token)
     updates.append("updated_at=?")
