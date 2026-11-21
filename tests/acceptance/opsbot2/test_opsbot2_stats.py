@@ -43,8 +43,10 @@ def test_ai_days_keeps_the_requested_order_and_reports_quiet_days(dbp):
     assert days[1]["calls"] == 1
 
 
-def test_ai_days_budget_follows_the_admin_setting(dbp):
+def test_ai_days_budget_follows_the_admin_setting(dbp, monkeypatch):
+    from core import config
     from db import settings
+    monkeypatch.setattr(config, "ADMIN_TELEGRAM_ID", ADMIN)
     settings.set("AI_DAILY_BUDGET_USD", 8, actor=ADMIN, path=dbp)
     (day,) = _stats().ai_days(["2026-11-22"], path=dbp)
     assert day["budget_usd"] == pytest.approx(8.0)
