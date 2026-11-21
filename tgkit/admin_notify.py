@@ -7,7 +7,9 @@ import json
 import logging
 import os
 import re
+import socket
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -209,9 +211,80 @@ def _unit_text(unit, recovered, env):
             f"⚠️ Dịch vụ {unit} chạy lỗi. Xem /logs trong bot ops.")
 
 
+def _http_status(url, timeout=5) -> int:
+    """HTTP status code of a GET. 4xx/5xx return their code; a timeout raises TimeoutError, anything else OSError."""
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as response:
+            return int(response.status)
+    except urllib.error.HTTPError as exc:
+        return int(exc.code)
+    except urllib.error.URLError as exc:
+        if isinstance(exc.reason, (TimeoutError, socket.timeout)):
+            raise TimeoutError(str(exc.reason)) from exc
+        raise OSError(str(exc.reason)) from exc
+
+
+_LOCAL_HEALTH = ("http://127.0.0.1:", "http://localhost:")
+
+
+def _web_health_urls(registry, env):
+    """Health URLs of this env's web services; only local addresses are ever returned."""
+    try:
+        import tomllib
+        with open(registry, "rb") as f:
+            data = tomllib.load(f)
+    except (OSError, ValueError, ImportError):
+        return []
+    return [s["health"] for s in data.get("service", [])
+            if s.get("kind") == "web" and s.get("env") == env
+            and isinstance(s.get("health"), str) and s["health"].startswith(_LOCAL_HEALTH)]
+
+
+def _check_web(registry, env):
+    """Two failed checks in a row (about 4 minutes) make a web-down incident; one pass resolves it."""
+    urls = _web_health_urls(registry, env)
+    if not urls:
+        return
+    reason = ""
+    for url in urls:
+        try:
+            code = _http_status(url, 5)
+            if code != 200:
+                reason = f"mã HTTP {code}"
+        except TimeoutError:
+            reason = "hết giờ chờ 5 giây"
+        except OSError:
+            reason = "không kết nối được"
+        if reason:
+            break
+    key = f"web-down:{env}"
+    counter = _alert_dir() / f"web-fail-{env}.count"
+    if not reason:
+        try:
+            counter.unlink()
+        except FileNotFoundError:
+            pass
+        resolve(key, f"✅ Web/mini app đã phản hồi lại ({env}).")
+        return
+    try:
+        fails = int(counter.read_text(encoding="utf-8")) + 1
+    except (OSError, ValueError):
+        fails = 1
+    try:
+        counter.parent.mkdir(parents=True, exist_ok=True)
+        counter.write_text(str(fails), encoding="utf-8")
+    except OSError:
+        pass
+    if fails >= 2:
+        incident(key, f"🚨 Web/mini app không phản hồi ({env}) 2 lần kiểm liền (khoảng 4 phút): {reason}."
+                      " Xem /status trong bot ops.")
+
+
 def _check(args):
     from tgkit import bot_health
     env = args.env or os.environ.get("TRUENEST_ENV") or "prod"
+    if getattr(args, "registry", None):
+        _check_web(args.registry, env)
     states = [bot_health.status(kind, directory=args.health_dir) for kind in ("broker", "renter")]
     key = f"bots-down:{env}"
     if all(s["known"] and s["delayed"] for s in states):
@@ -268,6 +341,7 @@ def _parser():
     check.add_argument("--backup-ok")
     check.add_argument("--backup-max-hours", type=float, default=30)
     check.add_argument("--backup-enabled-if", action="append", default=[])
+    check.add_argument("--registry")
     return parser
 
 

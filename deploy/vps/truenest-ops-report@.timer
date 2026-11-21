@@ -1,0 +1,10 @@
+[Unit]
+Description=TrueNest morning ops report 08:00 Vietnam time (%i)
+
+[Timer]
+OnCalendar=*-*-* 08:00:00 Asia/Ho_Chi_Minh
+Persistent=true
+Unit=truenest-ops-report@%i.service
+
+[Install]
+WantedBy=timers.target

@@ -8,7 +8,9 @@ Bien moi truong:
   OPS_BOT_TOKEN       token bot dieu hanh (bat buoc, KHONG bao gio in ra)
   ADMIN_TELEGRAM_ID   so nguyen, nguoi duy nhat duoc dieu khien (bat buoc, thieu -> tu choi khoi dong)
   OPSCTL_PATH         mac dinh /opt/truenest/bin/opsctl
-  OPS_BIN_DIR         mac dinh /opt/truenest/bin  (deploy.sh, backup_r2.sh, restore_r2.sh)
+  OPS_BIN_DIR         mac dinh /opt/truenest/bin  (deploy.sh, backup_r2.sh, restore_r2.sh, opsreport)
+  OPSREPORT_PATH      mac dinh <OPS_BIN_DIR>/opsreport (so lieu /metrics, /baocao)
+  OPS_DEFAULT_ENV     moi truong mac dinh cua /metrics, /baocao (mac dinh prod)
   TN_ROOT / TN_VAR    mac dinh /opt/truenest, /var/lib/truenest
   OPS_CGROUP_ROOT     mac dinh /sys/fs/cgroup (doc RAM theo slice)
   OPS_LOG_FILE        tep nhat ky tuy chon (mac dinh <TN_VAR>/ops/logs/ops_bot.log neu ghi duoc)
@@ -19,6 +21,7 @@ radar-*, gap-fwd, watchdog/deadman, Chrome; opsctl cung tu choi cac ten do.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import re
@@ -27,7 +30,7 @@ import shutil
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 log = logging.getLogger("ops_bot")
@@ -94,6 +97,8 @@ class Config:
     deploy: list
     backup: list
     restore: list
+    opsreport: list = field(default_factory=list)
+    default_env: str = "prod"
     tn_root: str = "/opt/truenest"
     tn_var: str = "/var/lib/truenest"
     cgroup_root: str = "/sys/fs/cgroup"
@@ -134,6 +139,8 @@ def load_config(environ=None) -> Config:
         deploy=[f"{bindir}/deploy.sh"],
         backup=[f"{bindir}/backup_r2.sh"],
         restore=[f"{bindir}/restore_r2.sh"],
+        opsreport=[env.get("OPSREPORT_PATH", f"{bindir}/opsreport")],
+        default_env=(env.get("OPS_DEFAULT_ENV") or "prod").strip() or "prod",
         tn_root=root,
         tn_var=env.get("TN_VAR", "/var/lib/truenest"),
         cgroup_root=env.get("OPS_CGROUP_ROOT", "/sys/fs/cgroup"),
@@ -489,6 +496,85 @@ async def cmd_restore_test(update, context):
                       cfg().restore + [env, "--latest"], cfg().long_timeout)
 
 
+# ---------------------------------------------------------------- /metrics, /baocao (OPSBOT2a)
+# Bot nay khong mo DB: moi so lieu den tu `opsreport <env> ...` (tgkit.ops_report), khong giu trang thai trong RAM.
+
+RPT_RE = re.compile(r"^rpt:([a-z][a-z0-9]{0,20}):(pen|dismiss|unpen|page):(\d{1,9})$")
+
+
+def _report_env(context):
+    args = list(getattr(context, "args", None) or [])
+    env = args[0] if args else cfg().default_env
+    return env, bool(ENV_RE.match(env)) and env != "ops"
+
+
+def _report_keyboard(env, buttons):
+    from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+    rows = [[InlineKeyboardButton(b["text"], callback_data=f"rpt:{env}:{b['action']}:{b['id']}") for b in row]
+            for row in buttons]
+    return InlineKeyboardMarkup(rows) if rows else None
+
+
+def _report_page(env, page):
+    """(rc, text, markup); text is None when the tool failed or printed something that is not the page JSON."""
+    rc, out = run_cmd(cfg().opsreport + [env, "reports", "--page", str(page)])
+    if rc != 0:
+        return rc, None, None
+    try:
+        data = json.loads(out)
+        return rc, str(data["text"]), _report_keyboard(env, data.get("buttons") or [])
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return rc, None, None
+
+
+@admin_only
+async def cmd_metrics(update, context):
+    env, valid = _report_env(context)
+    if not valid:
+        return await update.message.reply_text(f"Môi trường không hợp lệ: {env}")
+    audit(update, f"/metrics {env}")
+    rc, out = await asyncio.to_thread(run_cmd, cfg().opsreport + [env, "metrics"])
+    if rc == 0:
+        return await update.message.reply_text(out)
+    await update.message.reply_text(f"Không lấy được số liệu ({env}), mã {rc}.\n{out}")
+
+
+@admin_only
+async def cmd_baocao(update, context):
+    env, valid = _report_env(context)
+    if not valid:
+        return await update.message.reply_text(f"Môi trường không hợp lệ: {env}")
+    audit(update, f"/baocao {env}")
+    rc, text, markup = await asyncio.to_thread(_report_page, env, 0)
+    if text is None:
+        return await update.message.reply_text(f"Không lấy được báo cáo ({env}), mã {rc}.")
+    await update.message.reply_text(text, reply_markup=markup)
+
+
+@admin_only
+async def on_report_callback(update, context):
+    q = update.callback_query
+    m = RPT_RE.match(q.data or "")
+    if not m or m.group(1) == "ops":
+        return await q.answer("Nút không hợp lệ.")
+    env, action, rid = m.groups()
+    audit(update, f"rpt {env} {action} {rid}")
+    if action == "page":
+        await q.answer()
+        rc, text, markup = await asyncio.to_thread(_report_page, env, int(rid))
+    else:
+        rc, out = await asyncio.to_thread(run_cmd, cfg().opsreport + [env, "report-action", action, rid])
+        try:
+            data = json.loads(out)
+            done, note = bool(data["ok"]), str(data["text"])
+        except (ValueError, KeyError, TypeError):
+            done, note = False, f"Không chạy được, mã {rc}."
+        await q.answer(note, show_alert=not done)
+        rc, text, markup = await asyncio.to_thread(_report_page, env, 0)
+    if text is not None:
+        await q.edit_message_text(text, reply_markup=markup)
+
+
 @admin_only
 async def cmd_admin(update, context):
     if not cfg().admin_urls:
@@ -503,7 +589,7 @@ async def cmd_admin(update, context):
 @admin_only
 async def cmd_help(update, context):
     await _reply(update, "/status /logs <don vi> [n] /restart <don vi> /deploy <env> [ref] /rollback <env> "
-                         "/backup [env] /restore_test [env] /usage /bots /admin")
+                         "/backup [env] /restore_test [env] /usage /bots /admin /metrics [env] /baocao [env]")
 
 # TODO (can phien Radar dong y): /radar ... -- chua lam, khong dua vao day.
 
@@ -517,8 +603,10 @@ def build_app(token: str):
     for name, fn in (("status", cmd_status), ("logs", cmd_logs), ("restart", cmd_restart),
                      ("deploy", cmd_deploy), ("rollback", cmd_rollback), ("backup", cmd_backup),
                      ("restore_test", cmd_restore_test), ("usage", cmd_usage), ("bots", cmd_bots),
-                     ("admin", cmd_admin), ("help", cmd_help), ("start", cmd_help)):
+                     ("admin", cmd_admin), ("metrics", cmd_metrics), ("baocao", cmd_baocao),
+                     ("help", cmd_help), ("start", cmd_help)):
         app.add_handler(CommandHandler(name, fn))
+    app.add_handler(CallbackQueryHandler(on_report_callback, pattern=r"^rpt:"))
     app.add_handler(CallbackQueryHandler(on_callback))
     return app
 

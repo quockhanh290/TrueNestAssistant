@@ -123,3 +123,9 @@ Cài: `install.sh` (chép unit + `daemon-reload`) rồi restart 3 dịch vụ m�
 - Trước khi bật: tạo `/etc/truenest/r2.env` từ `r2.env.example` (640 root:truenest, khoá R2 RIÊNG chỉ quyền bucket sao lưu), `openssl rand -base64 48 > /etc/truenest/backup.key` (chủ truenest, 600) và CẤT MỘT BẢN khoá ra ngoài VPS (mất khoá = không giải mã được); rồi `systemctl enable --now truenest-backup.timer truenest-restore-test.timer`. Thiếu một trong ba tệp thì unit tự bỏ qua.
 - Thử không cần khoá R2: `backup_r2.sh prod --dry-run`; `backup_r2.sh prod --target /thư/mục/thử`; đặt `TN_VAR`, `TN_ETC` để chạy trong sandbox.
 - Dấu cho bot điều hành: `/var/lib/truenest/<env>/logs/backup_r2.last_ok` (dòng 1 = ngày giờ VN, dòng 2 = khoá bản vừa gửi); nhật ký `backup_r2.log`. Khôi phục: `restore_r2.sh <env> [--latest|--date YYYYMMDD] [--into DIR]` → giải vào thư mục tạm, kiểm integrity + số hàng từng bảng, KHÔNG ghi đè DB đang chạy, ghi `restore_r2.last_ok`. Gói ảnh giải tay bằng cùng khoá (restore_r2.sh chưa tự giải ảnh).
+
+## Báo cáo sáng + /metrics /baocao trên bot ops (OPSBOT2a)
+- `truenest-ops-report@<env>.timer` chạy 08:00 giờ VN (ghi múi giờ trong unit) mỗi ngày; thứ Hai VN gửi thêm tổng tuần. Chống gửi lặp bằng dấu `report-daily-<env>-<ngày VN>` trong `OPS_ALERT_DIR`. Bật: `systemctl enable --now truenest-ops-report@staging.timer` (bản thử bật ngay, tin gắn `[Bản thử]`; prod bật lúc cắt chuyển).
+- `/opt/truenest/bin/opsreport <env> metrics|reports|report-action` là lệnh bot ops gọi cho `/metrics [env]`, `/baocao [env]` và nút `rpt:`; `install.sh` chép cùng `opsctl`. `OPS_DEFAULT_ENV` (ops.env) là env mặc định khi không gõ env.
+- `truenest-alert-check@` có thêm `--registry`: gọi `/api/health` của web (chỉ địa chỉ 127.0.0.1/localhost), hai lần lỗi liền (~4 phút) báo sự cố, hồi phục báo một tin.
+- Bot môi giới vẫn giữ `/metrics`, `/baocao` (Khanh quyết 21/11; bỏ sau 1 tuần prod).
