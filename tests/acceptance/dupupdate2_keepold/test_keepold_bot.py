@@ -43,13 +43,24 @@ def _notice(app, token):
 
 
 def test_1_identical_repost_asks_still_free(app):
-    _old, _new, token = identical(app, new_status="submitted")
+    """REFWD 21/11 (điều phối duyệt mục 4 của .coord/refwd/spec.md): an identical repost is "cùng nội dung",
+    so it gets the one merged question. Kept meaning: asks whether the home is still free, Còn trống + Đã thuê,
+    no Cập nhật. New: no fixed button count (Q1 adds Bỏ / Căn khác cùng toà) and, by the rule "every home a
+    bot message names has a button opening it", a button opening the old home in the mini app."""
+    old_id, _new, token = identical(app, new_status="submitted")
     sent = _notice(app, token)
-    assert "Căn này vẫn còn trống phải không ạ?" in sent["text"], sent["text"]
-    data = [b.callback_data for b in _buttons(sent["markup"])]
-    labels = [b.text for b in _buttons(sent["markup"])]
-    assert len(data) == 2 and any("Còn trống" in t for t in labels) and any("Đã thuê" in t for t in labels), labels
+    assert "còn trống" in sent["text"].lower(), sent["text"]
+    buttons = _buttons(sent["markup"])
+    labels = [b.text or "" for b in buttons]
+    assert any("Còn trống" in t for t in labels) and any("Đã thuê" in t for t in labels), labels
     assert not any("Cập nhật" in t for t in labels), labels
+    from urllib.parse import quote
+
+    def opens(b):
+        url = getattr(getattr(b, "web_app", None), "url", None) or getattr(b, "url", None) or ""
+        path = url.split("?")[0].rstrip("/")
+        return any(path.endswith(f"/listings/{lid}") for lid in (old_id, quote(old_id, safe="")))
+    assert any(opens(b) for b in buttons), [(b.text, b.callback_data, getattr(b, "web_app", None)) for b in buttons]
 
 
 def test_2_a_change_keeps_the_update_buttons(app):

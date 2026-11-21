@@ -75,6 +75,15 @@ def submit_listing(broker_id, listing_id=None, *, raw_text="", photos=None,
         return {"ok": True, "kind": "already_submitted", "listing_id": listing_id,
                 "submitted": False, "enqueue_referral_check": False}
 
+    if duplicate_action == "ask":
+        same = db.find_same_post(
+            broker_id, raw_text=listing.get("raw_text") or "",
+            photo_hashes=db.listing_hash_groups(listing), exclude_id=listing_id)
+        if same:
+            return {"ok": True, "kind": "same_post", "listing_id": listing_id,
+                    "duplicate": same, "submitted": False,
+                    "enqueue_referral_check": False}
+
     if check_missing:
         retained = [m for m in listing.get("missing_fields", [])
                     if m not in listing_rules.REQUIRED_LISTING_FIELDS]

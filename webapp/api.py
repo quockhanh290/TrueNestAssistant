@@ -623,6 +623,27 @@ def _duplicate_conflict(broker_id, duplicate, preview=None):
     }, 409
 
 
+def _same_post_conflict(broker_id, duplicate):
+    """The shared same-post verdict rendered for either web save door."""
+    parsed = (duplicate or {}).get("parsed") or {}
+    candidate = {
+        "id": duplicate.get("id"),
+        "name": listing_rules.listing_display_name(parsed),
+        "price_vnd": parsed.get("price_vnd"),
+        "district": parsed.get("district"),
+        "status": duplicate.get("status"),
+        "photo_count": len(list_entries(duplicate)) if duplicate.get("id") else 0,
+        "created_at": duplicate.get("created_at"),
+    }
+    pn = broker_pronoun(broker_id)
+    return {
+        "error": "same_post",
+        "error_vi": (f"Bài này {pn.capitalize()} đã đăng thành căn {candidate['name']} rồi. "
+                     f"Căn còn trống không {pn}?"),
+        "same_post": candidate,
+    }, 409
+
+
 def update_listing(broker_id, listing_id, fields, expected=None, duplicate_action="ask"):
     """PUT /api/listing/<id>  — fields: {name: value}"""
     if not listing_rules.usable_listing(broker_id, listing_id):
@@ -759,6 +780,8 @@ def update_listing(broker_id, listing_id, fields, expected=None, duplicate_actio
         if not missing:
             result = write_core.submit_listing(broker_id, listing_id, source="webapp",
                                                duplicate_action=duplicate_action, check_missing=True)
+            if result.get("kind") == "same_post":
+                return _same_post_conflict(broker_id, result.get("duplicate") or {})
             if result.get("kind") == "possible_duplicate":
                 # Khanh 20/11 ("không hỏi lại"): a duplicate question already OPEN for exactly this pair
                 # (this listing, that old home; still open after the DUPFIX2 recheck in db.update_listing)
@@ -798,7 +821,7 @@ def delete_listing_photo(broker_id, listing_id, entry_id):
 def create_listing(broker_id, data):
     """POST /api/listings through the shared Telegram submission workflow."""
     data = data or {}
-    unknown = set(data) - {"fields", "duplicate_action", "duplicate_of", "accept_fields",
+    unknown = set(data) - {"fields", "raw_text", "duplicate_action", "duplicate_of", "accept_fields",
                            "accept_fill", "add_photos"}
     if unknown:
         from db.validate import combined_field_error
@@ -806,6 +829,9 @@ def create_listing(broker_id, data):
     fields = data.get("fields")
     if not isinstance(fields, dict):
         raise db.FieldError("fields", "not_an_object")
+    raw_text = data.get("raw_text", "")
+    if not isinstance(raw_text, str):
+        raise db.FieldError("raw_text", "invalid")
     legacy_urls_key = "photo_" + "urls"
     photo_add_urls = fields.get("photo_add_urls", fields.get(legacy_urls_key, []))
     if not isinstance(photo_add_urls, list) or not all(isinstance(url, str) and photos.is_public_photo_url(url) for url in photo_add_urls):
@@ -881,13 +907,17 @@ def create_listing(broker_id, data):
         return _update_old_from_form(broker_id, data["duplicate_of"], fields, entries,
                                      photo_add_urls, accept, choice)
     result = write_core.submit_listing(
-        broker_id, raw_text="", photos=entries, parsed=fields,
+        broker_id, raw_text=raw_text, photos=entries, parsed=fields,
         content_hash=utils.content_hash_for_listing(
             [json.dumps(fields, sort_keys=True, ensure_ascii=False)], []),
         source="webapp", duplicate_action=action,
         duplicate_of=data.get("duplicate_of"), lenient=False, check_missing=True,
         photo_hashes=_web_photo_hashes(broker_id, photo_add_urls))
     lid = result["listing_id"]
+    if result.get("kind") == "same_post":
+        duplicate = result.get("duplicate") or {}
+        discard_unsubmitted_draft(lid, broker_id)
+        return _same_post_conflict(broker_id, duplicate)
     if result.get("kind") == "possible_duplicate":
         duplicate = result.get("duplicate") or {}
         discard_unsubmitted_draft(lid, broker_id)

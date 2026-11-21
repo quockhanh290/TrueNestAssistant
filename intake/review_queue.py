@@ -948,6 +948,9 @@ def dup_keep_old(broker_id, token, old_id=None, *, still_available, source, now=
             db.update_listing(draft_id, status="deleted", duplicate_of=old_id)
             dupupdate.close_holds_for_gone_listing(draft_id)
     if still_available:
+        if old.get("status") == "rented":
+            listing_rules.change_listing_status(
+                broker_id, old_id, "submitted", source=source)
         db.refresh_listing(old_id, broker_id, "available", source=source)
         status_result = {"ok": True, "kind": "refreshed"}
     else:
@@ -956,6 +959,81 @@ def dup_keep_old(broker_id, token, old_id=None, *, still_available, source, now=
     return {"ok": True, "listing_id": old_id, "kind": "rented" if not still_available else "available",
             "status_result": status_result, "dropped_id": draft_id,
             "held_kind": hold.get("held_kind"), "open": f"/listings/{old_id}"}
+
+
+def dup_drop(broker_id, token, *, source, now=None):
+    """Discard a held same-post copy without changing the old listing."""
+    hold = dupupdate.get_duplicate_hold(broker_id, token)
+    if hold is None:
+        return _gone_or_foreign(_DUP_TABLE, token, broker_id)
+    if hold.get("status") != "open" or hold.get("question_kind") != "same_post":
+        return _fail("gone")
+    if not dupupdate.claim_duplicate_hold(broker_id, token):
+        return _fail("gone")
+    draft_id = hold.get("draft_id")
+    if hold.get("held_kind") == "paste_draft":
+        paste_drafts.delete_paste_draft(draft_id, broker_id=broker_id)
+    else:
+        draft = db.get_listing(draft_id)
+        if (draft and draft.get("broker_id") == broker_id
+                and draft.get("status") != "deleted"):
+            if not db.discard_unsubmitted_draft(draft_id, broker_id):
+                db.update_listing(draft_id, status="deleted")
+                dupupdate.close_holds_for_gone_listing(draft_id)
+    _queue_dup_closed(hold, broker_id, token, source, "drop")
+    return {"ok": True, "dropped_id": draft_id,
+            "held_kind": hold.get("held_kind")}
+
+
+def dup_sibling(broker_id, token, answer, *, source, now=None):
+    """Make the held post a distinct home after reading its unit or floor."""
+    parsed_answer = listing_parser.parse_listing(answer or "").get("fields") or {}
+    unit_number = parsed_answer.get("unit_number")
+    if not unit_number:
+        from intake.normalize import extract_unit
+        unit_number = extract_unit(answer or "")
+    floor_number = parsed_answer.get("floor_number")
+    if unit_number in (None, "") and floor_number in (None, ""):
+        return _fail("empty_text")
+    hold = dupupdate.get_duplicate_hold(broker_id, token)
+    if hold is None:
+        return _gone_or_foreign(_DUP_TABLE, token, broker_id)
+    if hold.get("status") != "open" or hold.get("question_kind") != "same_post":
+        return _fail("gone")
+    old_ids = list(hold.get("old_ids") or [])
+    post = _dup_post(hold, broker_id, _now(now))
+    if post is None or not dupupdate.claim_duplicate_hold(broker_id, token):
+        return _fail("gone")
+    if hold.get("held_kind") == "paste_draft":
+        row = paste_drafts.claim_paste_draft(broker_id, hold["draft_id"], now=now)
+        if row is None:
+            dupupdate.reopen_duplicate_hold(broker_id, token)
+            return _fail("gone")
+        made = _make_listing_from(
+            broker_id, row.get("raw_text") or "", row.get("photo_file_ids") or [])
+        if not made.get("ok"):
+            paste_drafts.restore_paste_draft(row)
+            dupupdate.reopen_duplicate_hold(broker_id, token)
+            return made
+        listing_id = made["listing_id"]
+    else:
+        listing_id = hold.get("draft_id")
+        row = db.get_listing(listing_id)
+        if not row or row.get("broker_id") != broker_id:
+            dupupdate.reopen_duplicate_hold(broker_id, token)
+            return _fail("gone")
+        made = {"ok": True, "listing_id": listing_id}
+    listing = db.get_listing(listing_id)
+    parsed = dict((listing or {}).get("parsed") or {})
+    if unit_number not in (None, ""):
+        parsed["unit_number"] = unit_number
+    if floor_number not in (None, ""):
+        parsed["floor_number"] = floor_number
+    db.update_listing(listing_id, parsed=parsed)
+    _carry_answer(broker_id, listing_id, old_ids)
+    _queue_dup_closed(hold, broker_id, token, source, "new")
+    return {**made, "ok": True, "listing_id": listing_id,
+            "open": f"/listings/{listing_id}"}
 
 
 # ------------------------------------------------------------------ CXDRAFT
@@ -1122,6 +1200,12 @@ def notice_duplicate(broker_id, listing_id):
         covered = _answered_old_ids(broker_id, listing_id)
         if _asked_before(broker_id, listing_id, ("answered", "kept")) and not covered:
             return None
+        same = db.find_same_post(
+            broker_id, raw_text=row.get("raw_text") or "",
+            photo_hashes=db.listing_hash_groups(row), exclude_id=listing_id)
+        if same and not covered:
+            return dupupdate.create_duplicate_hold_once(
+                broker_id, listing_id, [same["id"]], question_kind="same_post")
         match = _find_match(broker_id, row)
         if not match:
             return None

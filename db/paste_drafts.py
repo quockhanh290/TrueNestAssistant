@@ -747,8 +747,21 @@ def route_intake(text, broker_id, context=None, forwarded=False,
 
     if (is_new_full_post and forwarded and not context.get("basket_open")
             and not context.get("pending_listing")):
+        import db as db_module
         from .listings import find_duplicate_listing
         parsed = listing_parser.parse_listing(text).get("fields") or {}
+        # A captioned photo post is checked only after its hashes are ready;
+        # otherwise an unknown new picture would look like the empty subset.
+        if not has_photos or context.get("photo_hashes"):
+            same = db_module.find_same_post(
+                broker_id, raw_text=text,
+                photo_hashes=context.get("photo_hashes") or ())
+            if same:
+                open_hold = db_module.listing_dupupdate.find_open_same_post_hold(
+                    broker_id, same["id"])
+                if open_hold:
+                    return "same_post_waiting", {**same, "hold": open_hold}
+                return "same_post", same
         duplicate = find_duplicate_listing(
             broker_id, parsed=parsed, raw_text=text,
             photo_hashes=context.get("photo_hashes") or ())
