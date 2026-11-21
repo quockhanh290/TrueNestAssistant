@@ -51,6 +51,21 @@
     }, function () { return { kind: 'network', status: 0, data: null, retryAfter: 0 }; });
   }
 
+  /* ---------- contact beacon (KHOREVIEW2 L3) ----------
+   * Pressing the Telegram link of a home tells the server once (navigator.sendBeacon, no cookie, nothing but the
+   * home id: the server writes the visitor hash itself). The link itself is untouched; a failure is ignored.
+   * kho-beacon.js (a separate file: this one never touches the DOM) calls it when the link is pressed. */
+  function contactBeacon(id) {
+    if (!id) { return false; }
+    try {
+      var body = JSON.stringify({ kind: 'contact', id: String(id) });
+      if (root.navigator && root.navigator.sendBeacon) {
+        return root.navigator.sendBeacon(API + '/event', new root.Blob([body], { type: 'application/json' }));
+      }
+      root.fetch(API + '/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true });
+      return true;
+    } catch (e) { return false; }
+  }
   /* ---------- filters ---------- */
   function emptyFilters() { return { district: '', beds: [], type: '', price: 'any', sort: 'new' }; }
   function activeCount(f) { return (f.district ? 1 : 0) + f.beds.length + (f.type ? 1 : 0) + (f.price !== 'any' ? 1 : 0); }
@@ -299,7 +314,7 @@
 
   root.KhoData = {
     TYPES: TYPES, PRICE_BANDS: PRICE_BANDS, PAGE_SIZE: PAGE_SIZE, HOME_FEATURED: HOME_FEATURED, RETRY_AFTER_S: RETRY_AFTER_S,
-    request: request, loadList: loadList, loadFeatured: loadFeatured, loadDetail: loadDetail, loadMeta: loadMeta, loadCompare: loadCompare,
+    request: request, contactBeacon: contactBeacon, loadList: loadList, loadFeatured: loadFeatured, loadDetail: loadDetail, loadMeta: loadMeta, loadCompare: loadCompare,
     emptyFilters: emptyFilters, activeCount: activeCount, listParams: listParams,
     fmtMoney: fmtMoney, fmtDate: fmtDate, fmtGroup: fmtGroup, updated: updated, dataLang: dataLang, labelLang: labelLang,
     typeLabel: typeLabel, codeLabel: codeLabel, bedsText: bedsText, shortTitle: shortTitle,

@@ -68,6 +68,13 @@ Bẫy PowerShell 5.1 đã dính khi viết lệnh này (sửa script thì giữ)
 
 Tick lỗi thì thoát mã 1 (hiện ở `systemctl --failed`). Không có gì phải chấm thì không gửi tin.
 
+Cùng lệnh tick này còn chạy tuổi tin kho (L2, `db/kho_age.py`): mở vòng hỏi cho bản sao quá `REFRESH_AFTER_DAYS` ngày chưa
+xác nhận, nhắc 1 lần sau 2 ngày (hàng outbox `kho_stale_remind`, bot môi giới gửi), ẩn 3 ngày sau nhắc; môi giới báo Đã thuê
+trái với Còn trống (≤ 7 ngày) thì ẩn cả căn và báo Khanh một lần qua bot ops. Tin nhắc cần bot môi giới đang chạy (outbox 2 giây).
+
+Số liệu kho (L3, `db/kho_metrics.py`): máy chủ web tự ghi sự kiện vào `kho_events`; không lưu IP, user agent, cookie; muối
+băm đổi mỗi ngày giờ VN; sự kiện quá 90 ngày tự xoá khi tạo muối mới. Không cần cấu hình thêm.
+
 ## Dịch vụ embedding (LF2)
 
 | Thành phần | Đường dẫn |

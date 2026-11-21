@@ -1122,6 +1122,30 @@ async def send_outbox_notifications(ctx):
                     await admin_notify.send(message["text"], parse_mode=message["parse_mode"], bot=ctx.bot)
                 elif not row:
                     log.warning("outbox %s dropped: missing audit %s", n.get("id"), audit_id)
+            elif n["ntype"] == "kho_stale_remind":
+                # KHOREVIEW2 L2 (spec 9.3): one reminder per broker, his own stale kho copies only.
+                payload = n.get("payload") or {}
+                broker_id = payload.get("broker_id")
+                if broker_id:
+                    from db import kho_age
+                    from listings import feat_stale
+                    mine = {l["id"] for l in feat_stale._stale_for_broker(broker_id)}
+                    count = len(mine & set(payload.get("listing_ids") or ()))
+                    batch_text, batch_kb, _total = feat_stale.build_stale_batch(broker_id, index=0)
+                    if count and batch_text:
+                        row = db.get_broker(broker_id) or {}
+                        who = html.escape(str(row.get("display_name") or row.get("name") or get_pronoun(broker_id)))
+                        head = ("Kho công khai: %d tin của %s sắp ẩn vì quá %d ngày chưa xác nhận. "
+                                "Bấm Còn trống để giữ tin trên kho." % (count, who, kho_age.threshold_days()))
+                        sent = await ctx.bot.send_message(chat_id=broker_id, text=head + "\n\n" + batch_text,
+                                                          parse_mode="HTML", reply_markup=batch_kb)
+                        new_id = getattr(sent, "message_id", None)
+                        if new_id is not None:      # same session bookkeeping as the morning brief's first stale item
+                            session = feat_stale._new_stale_session(broker_id, new_id)
+                            if session is not None:
+                                session["message_id"] = new_id
+                                feat_stale._STALE_SESSIONS[(broker_id, new_id)] = session
+                                feat_stale._save_stale_session(broker_id, session)
             else:
                 log.error("outbox notification %s has unknown kind %r; dropping",
                           n.get("id"), n.get("ntype"))

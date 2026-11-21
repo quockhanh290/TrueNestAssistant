@@ -672,6 +672,7 @@ async def _kho_draft(update, uid, entry, lang, now, home):
     # a second tap on the same button re-shows the same untouched draft: its Post button keeps working
     keep = same["token"] if same and same["parsed_fields"] == parsed and not same.get("original_text") else _token()
     current = _save(uid, keep, missing[0] if missing else "confirm", parsed, "", lang, now)
+    renter.set_draft_kho_entry(uid, str(entry["id"]))      # KHOREVIEW2 L3 (the request is linked when it is posted)
     body, markup = _step_view(current, text.get("khostart_intro", lang, home=home))
     await _reply(update, body, markup)
 
@@ -908,6 +909,8 @@ async def _kho_callback(update, query, action, code, uid, now, lang):
         if not active or not _owned(active, uid):
             return await _stale(query, lang)
         renter_stock.pin_home(active["id"], entry["id"])   # idempotent: a second tap changes nothing
+        from db import kho_metrics
+        kho_metrics.link_request(active["id"], entry["id"], "attach")   # KHOREVIEW2 L3 (idempotent, never raises)
         return await _edit(query, text.get("khostart_attached", lang, home=home))
     if active and not is_unlimited(uid):
         # K4 (Khanh 19/11): one open request stays the rule; the renter chooses to close the old one or attach the home to it.

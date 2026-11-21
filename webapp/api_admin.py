@@ -157,3 +157,32 @@ def post_khoreview_unmerge_api(broker_id, body, signed=True):
 def get_khoreview_labeled_api(broker_id, q, signed=True):
     return _kho_call(broker_id, signed, lambda kr: kr.labeled(
         _kho_path(), q.get("label") or "all", _int_or(q.get("limit"), 50)))
+
+
+# ---- KHOREVIEW2 L2 / L3: stock numbers, age of the kho, kho metrics ----------------------------------------------
+
+def get_khostock_api(broker_id, signed=True):
+    from db import kho_age
+    return _kho_call(broker_id, signed, lambda kr: kho_age.stock_numbers(_kho_path()))
+
+
+def get_khoage_api(broker_id, signed=True):
+    from db import kho_age
+    return _kho_call(broker_id, signed, lambda kr: kho_age.dashboard(_kho_path()))
+
+
+def post_khoage_hold_api(broker_id, body, signed=True):
+    from db import kho_age
+    body = body if isinstance(body, dict) else {}
+    return _forget_if_ok(_kho_call(broker_id, signed, lambda kr: kho_age.hold_action(
+        broker_id, body.get("id"), body.get("action"), path=_kho_path())))
+
+
+def get_khometrics_api(broker_id, days, signed=True):
+    from db import kho_metrics
+
+    def run(kr):
+        if str(days) not in ("7", "30"):
+            raise kr.KhoReviewError("bad_request", "Số ngày chỉ được là 7 hoặc 30.", 400)
+        return kho_metrics.report(int(days), _kho_path())
+    return _kho_call(broker_id, signed, run)

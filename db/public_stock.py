@@ -76,7 +76,12 @@ def kho_copies(conn, path=None, now=None, include_hidden=False):
         "SELECT l.* FROM tg_listings l JOIN brokers b ON b.user_id=l.broker_id"
         " WHERE l.status=? AND b.user_id>0", (LIVE_STATUS,)).fetchall()
     copies = [(row["broker_id"], _listing_dict(row)) for row in rows]
-    return [(broker_id, listing) for broker_id, listing in copies if eligible(listing)]
+    copies = [(broker_id, listing) for broker_id, listing in copies if eligible(listing)]
+    if include_hidden:
+        return copies
+    from db import kho_age          # KHOREVIEW2 L2: a copy hidden for its age, or every copy of a held home, is not on the kho
+    out = kho_age.excluded_ids(conn, copies, now)
+    return [pair for pair in copies if pair[1]["id"] not in out] if out else copies
 
 
 def _broker_rows(conn, copies):
