@@ -182,10 +182,19 @@ async def apologize_for_late_update(update, context):
 
 
 async def _outbox_poller(ctx):
+    """Heavy outbox housekeeping, every 30 s (no message sending)."""
     try:
-        await feat_match.process_outbox_notifications(ctx)
+        await feat_match.outbox_housekeeping(ctx)
     except Exception as e:
         log.warning("outbox poller failed: %s", e)
+
+
+async def _outbox_send_job(ctx):
+    """OUTBOXFAST: send queued web->bot rows every 2 s."""
+    try:
+        await feat_match.send_outbox_notifications(ctx)
+    except Exception as e:
+        log.warning("outbox send failed: %s", e)
 
 
 async def _expire_duplicate_holds_job(ctx):
@@ -250,7 +259,12 @@ def register_jobs(app):
                                 name="telegram_bot_health", data={"bot_kind": "broker"})
     app.job_queue.run_repeating(_wal_checkpoint_job, interval=60, first=30,
                                 name="wal_checkpoint")
-    app.job_queue.run_repeating(_outbox_poller, interval=30, first=10)
+    app.job_queue.run_repeating(_outbox_poller, interval=30, first=10,
+                                name="outbox_housekeeping",
+                                job_kwargs={"max_instances": 1, "coalesce": True})
+    app.job_queue.run_repeating(_outbox_send_job, interval=2, first=2,
+                                name="outbox_send",
+                                job_kwargs={"max_instances": 1, "coalesce": True})
     app.job_queue.run_repeating(feat_renter_dispatch.dispatch_tick, interval=30, first=12,
                                 name="renter_dispatch_tick")
     app.job_queue.run_repeating(feat_renter_dispatch.send_tick, interval=1, first=1,
@@ -937,6 +951,12 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
             update, ctx, uid, text, fwd_here)
         return
 
+    sibling = ctx.user_data.get("same_post_sibling")
+    if sibling:
+        await feat_intake.handle_same_post_sibling_answer(
+            update, ctx, sibling, text)
+        return
+
     # 0b3. editing a saved FB post? typed text = the edited version.
     ep = ctx.user_data.get("editing_post")
     if ep:
@@ -1106,9 +1126,13 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         if route_action == "repeat":
             await feat_intake.send_repeat_received(update, ctx, uid)
             return
-        if route_action == "duplicate_ask":
+        if route_action in ("duplicate_ask", "same_post"):
             await feat_intake.hold_duplicate_intake(
                 update, ctx, uid, text, [], route_reason)
+            return
+        if route_action == "same_post_waiting":
+            await feat_intake.send_same_post_waiting(
+                update, ctx, uid, route_reason)
             return
         if route_action == "fixask":
             await feat_intake.send_intake_fix_question(
