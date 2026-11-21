@@ -1,6 +1,8 @@
 """W2-SHARE: duplicate-card identity and prepared Telegram shares."""
 import json
 import re
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -8,6 +10,7 @@ from core import config
 import db
 from webapp import api, share
 import share_html_helpers as H
+from parity_helpers import web_call
 
 
 BROKER = 992602
@@ -83,6 +86,70 @@ def test_prepare_share_rejects_another_brokers_listing(monkeypatch, tmp_path):
     result, status = api.prepare_share(BROKER, [foreign])
     assert status == 400 or status == 404
     assert result["error"] in {"not_found", "tier_required", "bad_listing"}
+
+
+def _prepared_world(monkeypatch, tmp_path):
+    ids, _existing = _setup(monkeypatch, tmp_path)
+    client_id = db.create_client(BROKER, name="John Smith", status="new")
+    monkeypatch.setattr(api, "_telegram_api", lambda *_: (
+        {"id": "prepared-send", "expiration_date": 1890000000}, None))
+    webapp_dir = str(Path(__file__).resolve().parents[1] / "webapp")
+    if webapp_dir not in sys.path:
+        sys.path.insert(0, webapp_dir)
+    import server
+    monkeypatch.setattr(server.api, "_telegram_api", lambda *_: (
+        {"id": "prepared-send", "expiration_date": 1890000000}, None))
+    return ids[0], client_id
+
+
+def _prepare_through_route(listing_id, client_id):
+    status, body = web_call("POST", "/api/share/prepare", {
+        "listing_ids": [listing_id], "client_id": client_id,
+    }, BROKER)
+    assert status == 200, body
+    return body
+
+
+def test_prepared_share_is_pending_until_confirm_then_counts_once(monkeypatch, tmp_path):
+    listing_id, client_id = _prepared_world(monkeypatch, tmp_path)
+    before = db.listing_rules.listing_activity(BROKER, listing_id)["sent_count"]
+
+    prepared = _prepare_through_route(listing_id, client_id)
+    assert db.listing_rules.listing_activity(BROKER, listing_id)["sent_count"] == before
+    assert db.get_client(client_id)["sent_listings"] == []
+    assert prepared["token"] not in {row["token"] for row in db.list_share_pages(BROKER)}
+
+    first_status, first = web_call(
+        "POST", f"/api/share/{prepared['token']}/confirm", {}, BROKER)
+    second_status, second = web_call(
+        "POST", f"/api/share/{prepared['token']}/confirm", {}, BROKER)
+    assert (first_status, first["confirmed"], first["changed"]) == (200, True, True)
+    assert (second_status, second["confirmed"], second["changed"]) == (200, True, False)
+    assert db.listing_rules.listing_activity(BROKER, listing_id)["sent_count"] == before + 1
+    assert [row["id"] for row in db.get_client(client_id)["sent_listings"]] == [listing_id]
+
+
+def test_another_broker_cannot_confirm_prepared_share(monkeypatch, tmp_path):
+    listing_id, client_id = _prepared_world(monkeypatch, tmp_path)
+    prepared = _prepare_through_route(listing_id, client_id)
+    other = BROKER + 1
+    db.get_or_create_broker(other, "other", "Other")
+
+    status, body = web_call(
+        "POST", f"/api/share/{prepared['token']}/confirm", {}, other)
+    assert (status, body["error"]) == (404, "not_found")
+    assert db.get_client(client_id)["sent_listings"] == []
+
+
+def test_prepared_pending_contract_detects_product_mutation(monkeypatch, tmp_path):
+    listing_id, client_id = _prepared_world(monkeypatch, tmp_path)
+    import db.share as share_rules
+    monkeypatch.setattr(share_rules, "mark_share_page_prepared",
+                        lambda *_args, **_kwargs: False)
+    before = db.listing_rules.listing_activity(BROKER, listing_id)["sent_count"]
+    with pytest.raises(AssertionError):
+        _prepare_through_route(listing_id, client_id)
+        assert db.listing_rules.listing_activity(BROKER, listing_id)["sent_count"] == before
 
 
 def test_r2_contract_detects_product_mutation(monkeypatch, tmp_path):

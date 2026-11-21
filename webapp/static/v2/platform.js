@@ -274,7 +274,7 @@
   function sharePrepared(id, cb) {
     var t = tg();
     if (!canSharePrepared() || !id) return false;
-    safe(function () { t.shareMessage(id, function (ok) { if (cb) cb(ok !== false); }); });
+    safe(function () { t.shareMessage(id, function (ok) { if (cb) cb(ok === true); }); });
     return true;
   }
   /** Sao chép chữ vào bộ nhớ tạm. Trả Promise<boolean>: true = đã chép; false = thiết bị không cho (giao diện nói "nhấn giữ để sao chép"). */

@@ -359,6 +359,7 @@
      *  Lỗi: 402 tier_required | 400 (error_vi là câu của máy chủ: tối đa 4 căn, khách đã huỷ, tin không gửi được...). */
     createShare: function (body, key) { return request('POST', '/api/share', null, body, { 'Idempotency-Key': key || newKey() }); },
     prepareShare: function (body, key) { return request('POST', '/api/share/prepare', null, body, { 'Idempotency-Key': key || newKey() }); },
+    confirmPreparedShare: function (token, key) { return request('POST', '/api/share/' + seg(token) + '/confirm', null, {}, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/share/<token>/cancel {} -> { cancelled:true } | 404. Idempotency-Key bắt buộc. */
     cancelShare: function (token, key) { return request('POST', '/api/share/' + seg(token) + '/cancel', null, {}, { 'Idempotency-Key': key || newKey() }); },
 

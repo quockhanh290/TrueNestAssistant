@@ -618,6 +618,8 @@ ROUTES = [
                                       client_id=r.body.get("client_id"),
                                       lang=r.body.get("lang"),
                                       session_token=r.body.get("session_token")), idempotent=True),
+    Route("POST", "/api/share/{share}/confirm",
+          lambda r: api.confirm_prepared_share(r.broker, r.p["share"]), idempotent=True),
     Route("POST", "/api/share/{share}/cancel",
           lambda r: api.cancel_share(r.broker, r.p["share"]), idempotent=True),
     Route("GET", "/api/admin/reports",

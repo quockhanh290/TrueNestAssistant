@@ -103,7 +103,8 @@ def listing_activity(broker_id, listing_id, path=None):
         if not owned:
             return empty
         pages = conn.execute(
-            "SELECT listing_ids, view_count FROM share_pages WHERE broker_id=?",
+            "SELECT listing_ids, view_count FROM share_pages WHERE broker_id=?"
+            " AND (prepared_at IS NULL OR sent_confirmed_at IS NOT NULL)",
             (broker_id,)).fetchall()
         viewings = conn.execute(
             "SELECT listing_id, listing_ids FROM viewings "

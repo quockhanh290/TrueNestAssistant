@@ -96,7 +96,8 @@ def _gen_share_token(conn):
 
 
 def create_share_page(broker_id, listing_ids, title="", client_id=None,
-                      path=None, ttl_days=SHARE_TTL_DAYS, lang="vi"):
+                      path=None, ttl_days=SHARE_TTL_DAYS, lang="vi",
+                      prepared=False):
     """Create a public share page. Returns the token."""
     title = (title or "").strip()[:100] or "Gợi ý nhà cho thuê"
     now = _now()
@@ -105,17 +106,66 @@ def create_share_page(broker_id, listing_ids, title="", client_id=None,
         token = _gen_share_token(conn)
         conn.execute(
             "INSERT INTO share_pages (token, broker_id, client_id,"
-            " listing_ids, title, created_at, expires_at, lang, view_count)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)",
+            " listing_ids, title, created_at, expires_at, lang, prepared_at,"
+            " sent_confirmed_at, view_count)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)",
             (token, broker_id, client_id,
              json.dumps(list(listing_ids or []), ensure_ascii=False),
              title or "", now, now + ttl_days * 86400,
-             normalize_lang(lang)),
+             normalize_lang(lang), now if prepared else None,
+             None if prepared else now),
         )
         conn.commit()
         return token
     finally:
         conn.close()
+
+
+def confirm_prepared_share_page(token, broker_id, path=None):
+    """Confirm one owned prepared share exactly once.
+
+    Direct/legacy share pages are not confirmable through this path.  The
+    conditional update is the idempotency boundary for Telegram callbacks.
+    """
+    with closing(connect(path)) as conn:
+        row = conn.execute(
+            "SELECT token,broker_id,client_id,listing_ids,lang,prepared_at,"
+            " sent_confirmed_at FROM share_pages WHERE token=? AND broker_id=?",
+            (token, broker_id),
+        ).fetchone()
+        if not row:
+            return {"ok": False, "kind": "not_found"}
+        if row["prepared_at"] is None:
+            return {"ok": False, "kind": "not_prepared"}
+        changed = False
+        if row["sent_confirmed_at"] is None:
+            cur = conn.execute(
+                "UPDATE share_pages SET sent_confirmed_at=?"
+                " WHERE token=? AND broker_id=? AND prepared_at IS NOT NULL"
+                " AND sent_confirmed_at IS NULL",
+                (_now(), token, broker_id),
+            )
+            conn.commit()
+            changed = cur.rowcount > 0
+        try:
+            listing_ids = json.loads(row["listing_ids"] or "[]")
+        except (TypeError, ValueError):
+            listing_ids = []
+        return {"ok": True, "changed": changed,
+                "client_id": row["client_id"], "listing_ids": listing_ids,
+                "lang": row["lang"]}
+
+
+def mark_share_page_prepared(token, broker_id, path=None):
+    """Turn a newly composed owned page into an uncounted prepared page."""
+    with closing(connect(path)) as conn:
+        cur = conn.execute(
+            "UPDATE share_pages SET prepared_at=?, sent_confirmed_at=NULL"
+            " WHERE token=? AND broker_id=? AND prepared_at IS NULL",
+            (_now(), token, broker_id),
+        )
+        conn.commit()
+        return cur.rowcount > 0
 
 
 def get_share_page(token, path=None, bump_view=True):
@@ -153,6 +203,7 @@ def list_share_pages(broker_id, path=None):
     try:
         rows = conn.execute(
             "SELECT * FROM share_pages WHERE broker_id = ?"
+            " AND (prepared_at IS NULL OR sent_confirmed_at IS NOT NULL)"
             " ORDER BY created_at DESC",
             (broker_id,),
         ).fetchall()
