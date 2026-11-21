@@ -49,6 +49,12 @@ BROADCAST_COOLDOWN_HOURS = int(os.getenv("BROADCAST_COOLDOWN_HOURS", "6")) # min
 ADMIN_TELEGRAM_ID = int(os.getenv("ADMIN_TELEGRAM_ID", "0"))  # Khanh's Telegram user id
 
 
+def is_admin(uid) -> bool:
+    """The single application-wide administrator identity check."""
+    return (isinstance(uid, int) and not isinstance(uid, bool)
+            and ADMIN_TELEGRAM_ID > 0 and uid == ADMIN_TELEGRAM_ID)
+
+
 def _unlimited_telegram_ids():
     """Configured owner test accounts; malformed optional entries are ignored."""
     ids = {ADMIN_TELEGRAM_ID} if ADMIN_TELEGRAM_ID > 0 else set()

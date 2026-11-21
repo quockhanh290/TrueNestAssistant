@@ -96,6 +96,7 @@ Radar không chậm hơn quá 10%.
 - Tên miền (cho `WEBAPP_URL` và Caddy) và email ACME.
 - Token: `TELEGRAM_BOT_TOKEN`, `RENTER_BOT_TOKEN` (prod), 2 token mới cho staging, token bot điều hành sau này.
 - `ADMIN_TELEGRAM_ID`, `ANTHROPIC_API_KEY`, `R2_ACCOUNT_ID` + tệp token R2, khóa Google Maps (hiện ở `.env`/`*.txt` trên máy Windows, `start-all.ps1` đọc; trên VPS đưa vào env).
+- Bot ops chạy từ `current/staging` trước prod và đọc `/etc/truenest/ops.env`; tạo từ `ops.env.example`, dán cùng `OPS_BOT_TOKEN` vào `prod.env` và `staging.env`. Khi cắt prod, đổi `truenest-ops.service` từ `current/staging` sang `current/prod` một lần rồi restart thủ công.
 
 ## Thêm bot hoặc môi trường mới
 Một khối `[[service]]` trong `/etc/truenest/registry.toml` + một tệp `/etc/truenest/<env>.env` (+ thư mục `/var/lib/truenest/<env>/{logs,photos,backups}`) + chạy lại `install.sh` để sinh sudoers + `systemctl enable`. Không sửa unit, không sửa script. Cổng: web 18080+n, khóa bot 47831+10n, khóa khách 47832+10n.

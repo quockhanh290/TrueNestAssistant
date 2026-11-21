@@ -1,0 +1,10 @@
+[Unit]
+Description=Check TrueNest alerts every two minutes (%i)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+Unit=truenest-alert-check@%i.service
+
+[Install]
+WantedBy=timers.target

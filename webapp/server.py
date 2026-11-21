@@ -59,6 +59,7 @@ from urllib.parse import urlencode, quote  # noqa: E402
 
 from ai import ai_budget  # noqa: E402
 from geo import cities  # noqa: E402
+from core import config  # noqa: E402
 import api  # noqa: E402
 import api_clients_deals as api2  # noqa: E402
 import api_admin  # noqa: E402
@@ -86,6 +87,7 @@ HOST = os.environ.get("WEBAPP_HOST", "127.0.0.1")
 BOT_TOKEN = (os.environ.get("TELEGRAM_BOT_TOKEN")
              or os.environ.get("BOT_TOKEN", ""))
 RENTER_BOT_TOKEN = os.environ.get("RENTER_BOT_TOKEN", "").strip()
+OPS_BOT_TOKEN = os.environ.get("OPS_BOT_TOKEN", "").strip()
 
 
 def _on_vps(env=None, here=None):
@@ -711,8 +713,6 @@ ROUTES = [
     Route("GET", "/api/profile", lambda r: api2.get_profile_api(r.broker)),
     Route("PUT", "/api/admin/test-tier", lambda r: api2.set_test_tier_api(
           r.broker, r.body.get("tier"))),
-    Route("PUT", "/api/admin/pilot-mode", lambda r: api2.set_pilot_mode_api(
-          r.broker, r.body.get("enabled"))),
     Route("GET", "/api/admin/reviews", lambda r: api_admin.get_reviews_api(
           r.broker, r.q.get("days"), bool(r.auth_user))),
     Route("GET", "/api/admin/reviews/{entry}", lambda r: api_admin.get_review_detail_api(
@@ -1017,7 +1017,7 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             return peer
 
-    def _auth(self, query, role="broker"):
+    def _auth(self, query, role="broker", method=None, pattern=None):
         """Return broker_id or None. Demo mode (WEBAPP_DEV=1 only) bypasses
         Telegram auth; otherwise a valid signed initData is required."""
         if role == "renter":
@@ -1045,6 +1045,14 @@ class Handler(BaseHTTPRequestHandler):
                 logging.getLogger("webapp.auth").warning(
                     "pilot usage marker failed", exc_info=True)
             return user["id"]
+        ops_allowed = (str(pattern or "").startswith("/api/admin/")
+                       or (method == "GET" and pattern == "/api/profile"))
+        if (ops_allowed and OPS_BOT_TOKEN and OPS_BOT_TOKEN != BOT_TOKEN):
+            user = validate_init_data(init_data, OPS_BOT_TOKEN)
+            if user and config.is_admin(user.get("id")):
+                self._auth_user = user
+                self._ops_session = True
+                return user["id"]
         return None
 
     # -- routing ------------------------------------------------------
@@ -1104,6 +1112,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _handle(self, method):
         self._auth_user = None
+        self._ops_session = False
         parsed = urlparse(self.path)
         query = dict(parse_qsl(parsed.query))
         path = parsed.path
@@ -1140,7 +1149,7 @@ class Handler(BaseHTTPRequestHandler):
                 body = self._body() if method in ("PUT", "POST", "DELETE") else {}
                 broker_id = None
             else:
-                broker_id = self._auth(query, route.role)
+                broker_id = self._auth(query, route.role, method, route.pattern)
                 if broker_id == "renter_auth_not_configured":
                     return self._json(503, {"error": "renter_auth_not_configured"})
                 if not broker_id:
@@ -1205,6 +1214,8 @@ class Handler(BaseHTTPRequestHandler):
                 data, code = route.fn(Req(broker_id, params, query, body,
                                           self._client_ip(), self._auth_user,
                                           self.headers.get("Accept-Language")))
+                if method == "GET" and route.pattern == "/api/profile" and isinstance(data, dict):
+                    data = dict(data, ops_session=bool(self._ops_session))
             except Exception:
                 if claimed_key:
                     with closing(db.connect()) as conn:

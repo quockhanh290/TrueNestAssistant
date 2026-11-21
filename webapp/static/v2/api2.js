@@ -236,7 +236,6 @@
     profile: function () { return request('GET', '/api/profile'); },
     /** PUT /api/admin/test-tier { tier:'free'|'pro'|'max' } — owner-only test switch. */
     setTestTier: function (tier) { return request('PUT', '/api/admin/test-tier', null, { tier: tier }); },
-    setPilotMode: function (enabled) { return request('PUT', '/api/admin/pilot-mode', null, { enabled: !!enabled }); },
     /** GET /api/admin/settings -> { groups:[{id,label_vi,items[]}], audit[], cache_seconds } (chỉ admin; người khác 403). */
     adminSettings: function () { return request('GET', '/api/admin/settings'); },
     /** B8: GET /api/admin/reviews?days=N -> { brokers[] }; GET /api/admin/reviews/<broker>?days=N -> { reviews[] } (admin only). */
