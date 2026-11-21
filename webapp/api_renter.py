@@ -82,6 +82,13 @@ def get_me(tg_id, now=None, request_id=None, first_name=None, photo_token=None):
     return (result, 200) if result is not None else ({"error": "not_found"}, 404)
 
 
+def post_language(tg_id, body):
+    language = renter_rules.save_chosen_language(tg_id, (body or {}).get("language") if isinstance(body, dict) else None)
+    if language is None:
+        return {"error": "bad_field", "reason": "invalid"}, 400
+    return {"ok": True, "language": language}, 200
+
+
 def get_profile(tg_id, first_name=None, now=None):
     return renter_profile.page(tg_id, first_name, _now() if now is None else now), 200
 

@@ -26,6 +26,15 @@ def set_app_language(value):
     _APP_LANG.set(value if value in LANGS else None)
 
 
+def save_chosen_language(tg_id, language, path=None):
+    """Mini app Settings > Language: store the pick where the bot reads it. Returns the stored code or None."""
+    value = str(language or "").strip().lower()
+    if value not in LANGS:
+        return None
+    renter.set_renter_language(tg_id, value, path=path)
+    return value
+
+
 def place_label(value, lang):
     """A district/ward name as the screen language shows it: Vietnamese keeps its marks, other languages get the
     marks-free spelling, the same one the listing titles already use (LANGMIX 16/11)."""
@@ -54,6 +63,12 @@ def preferred_language(renter_telegram_id=None, *, draft=None, request=None,
     forced = _APP_LANG.get()
     if forced:
         return forced
+    return stored_language(renter_telegram_id, draft=draft, request=request, fallback=fallback, path=path)
+
+
+def stored_language(renter_telegram_id=None, *, draft=None, request=None, fallback="en", path=None):
+    """The language the BOT speaks to this renter: draft, request, newest request, then fallback. UXFIX 21/11: the app
+    asks for it (me.server_lang) so, until the renter picks one in Settings, app and bot use this same language."""
     for source in (draft, request):
         language = dict(source).get("language") if source else None
         if language in LANGS:
@@ -361,6 +376,14 @@ def _edit_text(kind, lang, **slots):
     return renter_text.get(kind, lang if lang in LANGS else "en", **slots)
 
 
+def _locked_kind(row, reason):
+    """UXFIX 21/11: status 'chosen' is also set when the renter only SENT viewing times (no agent confirmed yet:
+    chosen_broker_id is empty); that lock must not claim an agent was chosen."""
+    if reason == "chosen" and not (row or {}).get("chosen_broker_id"):
+        return "edit_locked_sent"
+    return "edit_locked_" + reason
+
+
 def _edit_error(field, code, lang):
     kinds = {"required": "edit_err_required", "out_of_range": "edit_err_out_of_range",
              "price_range": "edit_err_price_range", "unknown_area": "edit_err_unknown_area",
@@ -576,6 +599,8 @@ def edit_page(row, now):
     }
     if status.get("unlimited"):
         texts["edit_edits_left"] = texts["edit_unlimited"]
+    if status["reason"] == "chosen" and _locked_kind(row, "chosen") == "edit_locked_sent":
+        texts["edit_locked_chosen"] = texts["edit_locked_sent"]
     wards = [item.get("name") for item in locations.get_wards() if item.get("name")]
     return {
         "lang": language,
@@ -679,7 +704,7 @@ def edit_request(tg_id, request_id, changes, now):
     status = edit_status(row, now)
     if status["reason"] in ("closed", "expired", "chosen"):
         return {"ok": False, "reason": "not_editable", "why": status["reason"],
-                "text": _edit_text("edit_locked_" + status["reason"], lang)}
+                "text": _edit_text(_locked_kind(row, status["reason"]), lang)}
     checked = validate_edit(changes, dict(row, _language=lang), now)
     if not checked["ok"]:
         return {"ok": False, "reason": "invalid", "errors": checked["errors"],

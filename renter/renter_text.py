@@ -17,7 +17,7 @@ KINDS = tuple((
 EDIT_KINDS = tuple((
     "edit_title btn_edit_request btn_edit_save btn_edit_saving edit_saved edit_no_change "
     "edit_loading edit_empty edit_error_network edit_session_expired edit_confirm_discard "
-    "edit_limit_reached edit_locked_closed edit_locked_expired edit_locked_chosen "
+    "edit_limit_reached edit_locked_closed edit_locked_expired edit_locked_chosen edit_locked_sent "
     "edit_invalid edit_edits_left edit_unlimited edit_field_min_price edit_field_max_price edit_field_bedrooms "
     "edit_field_areas edit_field_property_type edit_field_move_in "
     "edit_field_pets edit_field_excluded_areas edit_pets_yes edit_pets_no edit_err_required "
@@ -238,7 +238,7 @@ _EDIT_EN = {
     "edit_session_expired": "This session expired. Open the mini app again from the bot.",
     "edit_confirm_discard": "Discard unsaved changes?", "edit_limit_reached": "You used all three edits. To make other changes, close this request and create a new one.",
     "edit_locked_closed": "This request is closed.", "edit_locked_expired": "This request expired.",
-    "edit_locked_chosen": "This request is locked after choosing an agent.",
+    "edit_locked_chosen": "This request is locked after choosing an agent.", "edit_locked_sent": "This request is locked after you sent your viewing times. Agents are confirming them.",
     "edit_invalid": "Please correct the highlighted fields.", "edit_edits_left": "Edits left: {left} ({used} used)",
     "edit_unlimited": "Unlimited edits",
     "edit_field_min_price": "Minimum budget", "edit_field_max_price": "Maximum budget",
@@ -279,7 +279,7 @@ _EDIT_TRANSLATIONS = {
         "edit_confirm_discard": "Bỏ các thay đổi chưa lưu?",
         "edit_limit_reached": "Bạn đã dùng đủ ba lượt sửa. Muốn đổi nội dung khác, hãy đóng nhu cầu này và tạo nhu cầu mới.",
         "edit_locked_closed": "Nhu cầu này đã đóng.", "edit_locked_expired": "Nhu cầu này đã hết hạn.",
-        "edit_locked_chosen": "Nhu cầu đã khóa sau khi bạn chọn môi giới.",
+        "edit_locked_chosen": "Nhu cầu đã khóa sau khi bạn chọn môi giới.", "edit_locked_sent": "Nhu cầu đã khóa sau khi bạn gửi giờ xem. Môi giới đang xác nhận.",
         "edit_invalid": "Vui lòng sửa các mục được đánh dấu.",
         "edit_edits_left": "Còn {left} lượt sửa (đã dùng {used})",
         "edit_unlimited": "Sửa không giới hạn",
@@ -315,7 +315,7 @@ _EDIT_TRANSLATIONS = {
         "edit_confirm_discard": "Отменить несохранённые изменения?",
         "edit_limit_reached": "Все три изменения уже использованы. Для других изменений закройте этот запрос и создайте новый.",
         "edit_locked_closed": "Запрос закрыт.", "edit_locked_expired": "Срок запроса истёк.",
-        "edit_locked_chosen": "После выбора риелтора запрос заблокирован.",
+        "edit_locked_chosen": "После выбора риелтора запрос заблокирован.", "edit_locked_sent": "После отправки времени просмотра запрос заблокирован. Риелторы подтверждают его.",
         "edit_invalid": "Исправьте отмеченные поля.",
         "edit_edits_left": "Осталось изменений: {left} (использовано: {used})",
         "edit_unlimited": "Неограниченное число изменений",
@@ -349,7 +349,7 @@ _EDIT_TRANSLATIONS = {
         "edit_session_expired": "会话已过期，请从机器人重新打开小程序。",
         "edit_confirm_discard": "放弃未保存的更改？", "edit_limit_reached": "三次修改机会已用完。如需修改其他内容，请关闭此需求并新建一个。",
         "edit_locked_closed": "此需求已关闭。", "edit_locked_expired": "此需求已过期。",
-        "edit_locked_chosen": "选择经纪人后，需求已锁定。",
+        "edit_locked_chosen": "选择经纪人后，需求已锁定。", "edit_locked_sent": "发送看房时间后，需求已锁定，经纪人正在确认。",
         "edit_invalid": "请修改标记的项目。", "edit_edits_left": "剩余 {left} 次（已用 {used} 次）",
         "edit_unlimited": "无限次修改",
         "edit_field_min_price": "最低预算", "edit_field_max_price": "最高预算",
@@ -377,7 +377,7 @@ _EDIT_TRANSLATIONS = {
         "edit_session_expired": "세션이 만료되었습니다. 봇에서 미니 앱을 다시 열어 주세요.",
         "edit_confirm_discard": "저장하지 않은 변경을 버릴까요?", "edit_limit_reached": "수정 기회 3회를 모두 사용했습니다. 다른 내용을 바꾸려면 이 요청을 닫고 새 요청을 만들어 주세요.",
         "edit_locked_closed": "이 요청은 닫혔습니다.", "edit_locked_expired": "이 요청은 만료되었습니다.",
-        "edit_locked_chosen": "중개인을 선택한 뒤 요청이 잠겼습니다.",
+        "edit_locked_chosen": "중개인을 선택한 뒤 요청이 잠겼습니다.", "edit_locked_sent": "방문 시간을 보낸 뒤 요청이 잠겼습니다. 중개인이 확인 중입니다.",
         "edit_invalid": "표시된 항목을 수정해 주세요.", "edit_edits_left": "{left}회 남음({used}회 사용)",
         "edit_unlimited": "수정 횟수 무제한",
         "edit_field_min_price": "최소 예산", "edit_field_max_price": "최대 예산",

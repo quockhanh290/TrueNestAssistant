@@ -27,11 +27,19 @@ def _money_range(view, lang):
     return " - ".join(values) if values else "—"
 
 
-def _move_in_month(value, lang):
+def _move_in_month(value, lang, created_at=None):
     import datetime as dt
     try:
         day = dt.date.fromisoformat(str(value))
     except (TypeError, ValueError):
+        return "—"
+    # UXFIX 21/11: a move-in month before the month the request was made is a guessed year (staging stored Dec 2024 for
+    # "early December", fixed at the source by PRODFIX 19/11 for new requests); never show it as the renter's wish.
+    try:
+        made = dt.datetime.fromtimestamp(float(created_at), dt.timezone(dt.timedelta(hours=7)))
+    except (TypeError, ValueError, OverflowError, OSError):
+        made = None
+    if made and (day.year, day.month) < (made.year, made.month):
         return "—"
     if lang == "en":
         return f"{renter_text._MONTHS_EN[day.month - 1]} {day.year}"
@@ -75,7 +83,7 @@ def page(tg_id, first_name=None, now=None, path=None):
         "need": {"request_id": rid, "status": newest["status"], "open": newest["status"] in live,
                  "summary": renter_stock._summary(request, lang), "areas": [renter_rules.place_label(area, lang) for area in view["areas"]],
                  "bedrooms": view["accepted_bedrooms"], "budget_text": _money_range(view, lang),
-                 "move_in": view["move_in"], "move_in_text": _move_in_month(view["move_in"], lang),
+                 "move_in": view["move_in"], "move_in_text": _move_in_month(view["move_in"], lang, newest.get("created_at")),
                  "pets": view["pets"] == "allowed"},
         "kept": {"path": "/kept/" + rid, "count": len(kept["homes"])},
         "requests": {"path": "/request/" + rid, "open": open_count, "closed": closed_count},
