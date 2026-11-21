@@ -13,7 +13,7 @@ from html import escape
 from urllib.parse import unquote
 
 from core.rate_window import SlidingWindow
-from db import public_stock
+from db import kho_review, public_stock
 from geo import market
 from listings import listing_codes
 
@@ -32,10 +32,15 @@ _lock = threading.Lock()
 _cache = {}
 
 
-def reset():
-    """Test hook: forget the cache and the rate counters."""
+def forget_stock():
+    """Drop the cached stock (after an admin label/publish/unmerge) so /kho shows the change at once."""
     with _lock:
         _cache.clear()
+
+
+def reset():
+    """Test hook: forget the cache and the rate counters."""
+    forget_stock()
     _rate.clear()
 
 
@@ -57,13 +62,27 @@ def _stock(lang, path=None):
     return entries
 
 
+def _index(lang, path=None):
+    """{copy id: entry id} of the published merges; computed only when an id is not an entry id itself."""
+    path = path or DB_PATH
+    now = time.monotonic()
+    with _lock:
+        hit = _cache.get((path, lang, "index"))
+        if hit and now - hit[0] < CACHE_SECONDS:
+            return hit[1]
+    index = public_stock.stock_index_only(path, lang)
+    with _lock:
+        _cache[(path, lang, "index")] = (now, index)
+    return index
+
+
 def _web_photos(entry):
     return [p for p in entry.get("photos") or () if p.get("web_url")]
 
 
 def _card(entry):
     photos = _web_photos(entry)
-    out = {k: v for k, v in entry.items() if k != "photos"}
+    out = {k: v for k, v in entry.items() if k not in ("photos", "description")}
     out["thumb"] = photos[0]["web_url"] if photos else None
     out["photo_count"] = len(photos)
     return out
@@ -132,16 +151,21 @@ def get_entry(entry_id, query, client_ip, path=None):
     if not _rate.hit(client_ip or "unknown", time.monotonic()):
         return {"error": "rate_limited"}, 429
     entry_id = unquote(entry_id)
-    for e in _stock(_lang(query.get("lang")), path):
-        if e["id"] == entry_id:
-            out = dict(e)
-            out["photos"] = _web_photos(e)
-            out["market"] = market.get_market_insight(_market_parsed(e), exclude_id=e["id"], path=path or DB_PATH,
-                                                      lang=_lang(query.get("lang")))
-            out["market"]["min_n"] = market.MIN_COMPARABLES
-            out["start_code"] = public_stock.start_code(e["id"])
-            return out, 200
-    return {"error": "not_found"}, 404
+    lang = _lang(query.get("lang"))
+    entries = _stock(lang, path)
+    e, moved_from = public_stock.resolve_entry(entries, None, entry_id, path or DB_PATH,
+                                               index_fn=lambda: _index(lang, path))
+    if e is None:
+        return {"error": "not_found"}, 404
+    out = dict(e)
+    out["photos"] = _web_photos(e)
+    out["map"] = kho_review.ward_map(e, lang)
+    if moved_from:
+        out["moved_from"] = moved_from
+    out["market"] = market.get_market_insight(_market_parsed(e), exclude_id=e["id"], path=path or DB_PATH, lang=lang)
+    out["market"]["min_n"] = market.MIN_COMPARABLES
+    out["start_code"] = public_stock.start_code(e["id"])
+    return out, 200
 
 
 def market_table(query, client_ip, path=None):

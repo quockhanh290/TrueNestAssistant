@@ -102,8 +102,9 @@ def stock_index(path=None, lang="vi"):
         own = [m for m in merges if m["a_id"] in ids and m["b_id"] in ids]
         entry = kho_review.build_entry(unit, brokers, lang, own, path)
         entries.append(entry)
-        for listing_id in ids:
-            index[listing_id] = entry["id"]
+        if own:                     # only a home the admin published: its copies' old links follow it (D32)
+            for listing_id in ids:
+                index[listing_id] = entry["id"]
     entries.sort(key=lambda e: (e["price_vnd"], e["id"]))
     return entries, index
 
@@ -113,7 +114,12 @@ def public_stock(path=None, lang="vi"):
     return stock_index(path, lang)[0]
 
 
-def resolve_entry(entries, index, entry_id, path=None):
+def stock_index_only(path=None, lang="vi"):
+    """{copy listing id: entry id} of the homes the admin published (used on a miss only)."""
+    return stock_index(path, lang)[1]
+
+
+def resolve_entry(entries, index, entry_id, path=None, index_fn=None):
     """(entry, moved_from): the exact entry id first; then a live copy of a home (the home's entry); then the alias
     table (a copy that left) up to 5 steps. moved_from is the id asked for when it was not the entry's own id."""
     asked = str(entry_id or "")
@@ -122,7 +128,9 @@ def resolve_entry(entries, index, entry_id, path=None):
     for step in range(6):
         if current in by_id:
             return by_id[current], (None if step == 0 else asked)
-        if current in index and index[current] in by_id:
+        if index is None and index_fn is not None:
+            index = index_fn()
+        if current in (index or {}) and index[current] in by_id:
             return by_id[index[current]], asked
         seen.add(current)
         current = _alias(path, current)

@@ -7,10 +7,16 @@ db.same_unit.same_unit_groups; this module only adds which copy is shown.
 from contextlib import closing
 
 from .core import connect
-from .same_unit import same_unit_groups
+from . import same_unit as _same_unit
 
 # A listing a renter can still take (same set as renter_offers.LIVE_STATUSES).
 LIVE_STATUSES = frozenset(("submitted", "uncertain", "active"))
+
+
+def same_unit_groups(listing_ids, path=None):
+    """Rule F plus the admin's labels (KHOREVIEW2): the grouping the kho uses. (Kept as a module-level name: the
+    mutation tests of the kho replace it.)"""
+    return _same_unit.same_unit_groups(listing_ids, path, human_labels=True)
 
 
 def _price(listing):
@@ -61,7 +67,9 @@ def lowest_price_units(copies, pinned=(), path=None, human_labels=False):
         return []
     banned = banned_brokers([broker_id for broker_id, _ in by_id.values()], path)
     units = []
-    for group in same_unit_groups(list(by_id), path, human_labels=human_labels):
+    groups = (same_unit_groups(list(by_id), path) if human_labels
+              else _same_unit.same_unit_groups(list(by_id), path))
+    for group in groups:
         members = [by_id[listing_id] for listing_id in group if by_id[listing_id][0] not in banned]
         if members:
             units.append({"copies": members, "rep": copy_order(members, pinned)[0]})
