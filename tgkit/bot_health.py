@@ -75,13 +75,16 @@ def record_result(kind: str, success: bool, now=None, directory=None) -> bool:
         start_tracking(kind, stamp, directory)
         runtime = _runtime[key]
     state = runtime["state"]
+    was_failing = state.get("failure_started") is not None
+    was_ok = state.get("last_success") is not None
+    changed = (success and was_failing) or (not success and not was_failing and was_ok)
     if success:
         state["last_success"] = stamp
         state["failure_started"] = None
     elif state.get("failure_started") is None:
         state["failure_started"] = stamp
     state["updated_at"] = stamp
-    if stamp - runtime["last_write"] < WRITE_INTERVAL_SECONDS:
+    if not changed and stamp - runtime["last_write"] < WRITE_INTERVAL_SECONDS:
         return False
     _write(kind, state, directory)
     runtime["last_write"] = stamp
