@@ -717,6 +717,20 @@ ROUTES = [
           r.broker, r.q.get("days"), bool(r.auth_user))),
     Route("GET", "/api/admin/reviews/{entry}", lambda r: api_admin.get_review_detail_api(
           r.broker, r.p["entry"], r.q.get("days"), bool(r.auth_user))),
+    Route("GET", "/api/admin/khoreview", lambda r: api_admin.get_khoreview_api(
+          r.broker, BOT_TOKEN, bool(r.auth_user))),
+    Route("GET", "/api/admin/khoreview/pair", lambda r: api_admin.get_khoreview_pair_api(
+          r.broker, r.q, BOT_TOKEN, bool(r.auth_user))),
+    Route("GET", "/api/admin/khoreview/labeled", lambda r: api_admin.get_khoreview_labeled_api(
+          r.broker, r.q, bool(r.auth_user))),
+    Route("POST", "/api/admin/khoreview/label", lambda r: api_admin.post_khoreview_label_api(
+          r.broker, r.body, bool(r.auth_user))),
+    Route("POST", "/api/admin/khoreview/preview", lambda r: api_admin.post_khoreview_preview_api(
+          r.broker, r.body, bool(r.auth_user))),
+    Route("POST", "/api/admin/khoreview/publish", lambda r: api_admin.post_khoreview_publish_api(
+          r.broker, r.body, bool(r.auth_user))),
+    Route("POST", "/api/admin/khoreview/unmerge", lambda r: api_admin.post_khoreview_unmerge_api(
+          r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/admin/settings", lambda r: api_admin.get_settings_api(r.broker, bool(r.auth_user))),
     Route("PUT", "/api/admin/settings", lambda r: api_admin.put_setting_api(r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/premium/status", lambda r: api2.premium_status_api(r.broker)),
@@ -1000,6 +1014,26 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(200, data, MIME.get(ext, "image/jpeg"),
                           {"Cache-Control": "private, max-age=3600"})
 
+    def _kho_tgphoto(self, value):
+        """Serve one Telegram-only photo on the admin kho review pages (short-lived signed token, KHOREVIEW2)."""
+        from db import kho_review
+        payload, reason = kho_review.verify_photo_token(value, BOT_TOKEN, time.time())
+        if reason:
+            return self._json(410 if reason == "expired" else 404, {"error": reason})
+        file_id = kho_review.photo_file(payload)
+        if not file_id:
+            return self._json(404, {"error": "not_found"})
+        file_path = photos._get_file_path(file_id, BOT_TOKEN)
+        if not file_path:
+            return self._json(404, {"error": "not_found"})
+        data = photos._download_file(file_path, BOT_TOKEN)
+        if not data:
+            return self._json(502, {"error": "telegram_unavailable"})
+        if len(data) > 20 * 1024 * 1024:
+            return self._json(502, {"error": "too_large"})
+        ext = os.path.splitext(file_path)[1].lower()
+        return self._send(200, data, MIME.get(ext, "image/jpeg"), {"Cache-Control": "private, max-age=3600"})
+
     def _client_ip(self):
         """Visitor IP. CF-Connecting-IP counts only when the peer is a configured
         trusted proxy (TRUSTED_PROXIES) and the value is exactly one IP address
@@ -1125,6 +1159,9 @@ class Handler(BaseHTTPRequestHandler):
             prefix = "/api/tgphoto/"
             if path.startswith(prefix):
                 return self._broker_tgphoto(path[len(prefix):])
+            prefix = "/api/admin/khophoto/"
+            if path.startswith(prefix):
+                return self._kho_tgphoto(path[len(prefix):])
             prefix = "/api/renter/tgphoto/"
             if path.startswith(prefix):
                 return self._renter_tgphoto(path[len(prefix):])
