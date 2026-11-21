@@ -112,7 +112,7 @@
   function initData() { var t = tg(); return inTelegram() ? t.initData : ''; }
   /* Ngon ngu giao dien khach: lua chon cua khach (Cai dat > Rieng tu > Ngon ngu) > ngon ngu Telegram > tieng Anh.
    * Chi 5 ngon ngu duoc ho tro; ma rong hoac ngoai 5 thi tieng Anh o MOI man (khach chot 16/11). */
-  var LANGS = ['vi', 'en', 'ru', 'zh', 'ko'], LANG_PREF = 'renter_lang';
+  var LANGS = ['vi', 'en', 'ru', 'zh', 'ko'], LANG_PREF = 'renter_lang', LANG_AUTO = 'renter_lang_auto';
   function normLang(code) {
     var value = String(code || '').toLowerCase().split('-')[0].split('_')[0];
     return LANGS.indexOf(value) >= 0 ? value : '';
@@ -122,7 +122,16 @@
     return user && typeof user.language_code === 'string' ? normLang(user.language_code) : '';
   }
   function chosenLanguage() { return normLang(prefGet(LANG_PREF)); }
-  function userLanguage() { return chosenLanguage() || telegramLanguage() || 'en'; }
+  /* UXFIX 21/11: giua lua chon cua khach va ngon ngu Telegram la ngon ngu bot dang noi voi khach (me.server_lang), de app va bot cung mot ngon ngu. */
+  function autoLanguage() { return normLang(prefGet(LANG_AUTO)); }
+  function userLanguage() { return chosenLanguage() || autoLanguage() || telegramLanguage() || 'en'; }
+  function adoptLanguage(code) {
+    var value = normLang(code);
+    if (!value || chosenLanguage() || value === userLanguage()) return false;
+    prefSet(LANG_AUTO, value);
+    safe(function () { root.location.reload(); });
+    return true;
+  }
   /* Doi ngon ngu: luu lua chon roi tai lai trang de moi man (ke ca man dang giu trong bo nho) doc lai chu. */
   function setLanguage(code) {
     var value = normLang(code);
@@ -350,7 +359,7 @@
   root.TrueNestPlatform = {
     init: init, inTelegram: inTelegram, since: since,
     path: path, query: query, href: href, push: push, replace: replace, replaceQuery: replaceQuery, clearQuery: clearQuery, histState: histState, onPop: onPop, historyBack: historyBack,
-    startParam: startParam, botUsername: botUsername, authMode: authMode, authParams: authParams, initData: initData, userLanguage: userLanguage, chosenLanguage: chosenLanguage, setLanguage: setLanguage, languages: LANGS,
+    startParam: startParam, botUsername: botUsername, authMode: authMode, authParams: authParams, initData: initData, userLanguage: userLanguage, chosenLanguage: chosenLanguage, setLanguage: setLanguage, adoptLanguage: adoptLanguage, languages: LANGS,
     prefGet: prefGet, prefSet: prefSet,
     applyTheme: applyTheme, onSafeAreaChange: onSafeAreaChange,
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,

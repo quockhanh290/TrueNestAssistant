@@ -86,3 +86,8 @@
 .schedule-locked-note{margin:0;padding:0 0 var(--s-1);color:var(--c-text-3);font:var(--t-badge)}
 /* RWFIX 6: [data-renter] p (renter.css) zeroes margin/padding at (0,1,1); the fixed note keeps its padding */
 [data-schedule-page] .schedule-share-note{margin:0;padding:var(--s-2) var(--s-3)}
+/* UXFIX 21/11 (review 4): the fixed note read as loose text laid over the home card (it hid the price). It stays right above
+   the send button (CONTACTLOG), but is now a solid footer band with an edge, and the page ends with room for band + button
+   so the last card scrolls fully clear of it. */
+[data-schedule-page] .schedule-share-note{background:var(--c-surface);border:1px solid var(--c-border);box-shadow:0 -6px 12px var(--c-bg)}
+[data-schedule-page].schedule-page{padding-bottom:calc(var(--share-note-h,48px) + var(--s-3) + var(--s-5));scroll-padding-bottom:calc(var(--share-note-h,48px) + var(--s-3) + var(--s-5))}

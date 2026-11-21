@@ -505,6 +505,18 @@ def has_due(tg_id, request_id, now=None, path=None):
     return bool(result and result["viewings"])
 
 
+def needs_answer(tg_id, request_id, now=None, path=None):
+    """UXFIX 21/11: something on the debrief page still waits for the renter (a home with no verdict in a viewing not
+    closed, or a broker review). has_due stays the door (the page also shows the finished summary); the hub's
+    "How was the viewing?" row uses this, so it goes once the renter has answered."""
+    result = page(tg_id, request_id, now, path=path)
+    if not result:
+        return False
+    open_home = any(not home.get("verdict") for view in result["viewings"] if not view["closed"]
+                    for home in view["homes"])
+    return open_home or bool(result.get("review_due"))
+
+
 def answer(tg_id, request_id, home_key, path=None):
     """Load one owned home answer for callback rendering without exposing raw ids."""
     renter.migrate(path)

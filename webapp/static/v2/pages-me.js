@@ -129,6 +129,7 @@
       API.renterMe(asked).then(function (result) {
         if (!alive) return;
         loaded = true;
+        if (result.server_lang && PF.adoptLanguage && PF.adoptLanguage(result.server_lang)) return;   // UXFIX 21/11: app follows the bot's language until the renter picks one
         result.texts = result.texts || data.texts;
         if (asked && (!result.request || result.request.id !== asked)) { forget(); wanted = ''; }
         else if (asked && (result.requests || []).length >= 2) PF.prefSet(PICK_KEY, asked);
@@ -165,8 +166,11 @@
         row.addEventListener('click', function () {
           var code = row.getAttribute('data-language-option');
           PF.haptic.select();
-          if (code === PF.userLanguage()) return;
-          PF.setLanguage(code);
+          if (code === PF.userLanguage() && PF.chosenLanguage() === code) return;
+          /* UXFIX 21/11: the pick also goes to the server so the bot speaks it (needs API.renterSetLanguage in api2.js) */
+          var saved = API.renterSetLanguage ? API.renterSetLanguage(code) : null;
+          if (saved && saved.then) saved.then(function () { PF.setLanguage(code); }, function () { PF.setLanguage(code); });
+          else PF.setLanguage(code);
         });
       });
       App.refreshChrome();

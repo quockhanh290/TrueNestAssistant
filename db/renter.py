@@ -879,6 +879,24 @@ def list_active_requests(renter_telegram_id, path=None):
         return result
 
 
+def set_renter_language(renter_telegram_id, language, path=None):
+    """UXFIX 21/11: the language the renter picked in the mini app becomes the language of their live requests, of the
+    newest request and of an open draft, so the bot (which reads the request/draft language) speaks it too."""
+    _ensure(path)
+    with closing(connect(path)) as conn:
+        conn.execute("""UPDATE renter_requests SET language=? WHERE renter_telegram_id=? AND
+            (status IN ('open','proposed','chosen') OR rowid=(SELECT rowid FROM renter_requests
+             WHERE renter_telegram_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1))""",
+                     (language, renter_telegram_id, renter_telegram_id))
+        try:
+            conn.execute("UPDATE renter_drafts SET language=? WHERE renter_telegram_id=?",
+                         (language, renter_telegram_id))
+        except sqlite3.OperationalError as exc:
+            if "no such table" not in str(exc).lower():
+                raise
+        conn.commit()
+
+
 def get_latest_request(renter_telegram_id, path=None):
     """Return the renter's newest request, including requests no longer active."""
     _ensure(path)

@@ -167,12 +167,13 @@ def _hub_state(tg_id, now, request_id, first_name, photo_token):
     if not found:
         return None
     lang = renter_rules.preferred_language(tg_id, request=request, fallback="en")
+    server_lang = renter_rules.stored_language(tg_id, request=request, fallback=lang)
     texts = renter_text.hub_texts(lang)
     requests = [{"id": item["id"], "summary": renter_stock._summary(item, lang),
                  "status": item.get("status"), "created_at": item.get("created_at")}
                 for item in choices]
     if not request:
-        return {"lang": lang, "texts": texts, "request": None, "requests": requests,
+        return {"lang": lang, "server_lang": server_lang, "texts": texts, "request": None, "requests": requests,
                 "today": [], "rows": [], "privacy": None, "renter_name": renter_name,
                 "offers_card": None,
                 "profile_path": "/me/profile" if contact_logs(tg_id, stamp) or _has_request(tg_id) else None}
@@ -198,7 +199,7 @@ def _hub_state(tg_id, now, request_id, first_name, photo_token):
     today = []
     if not ended and viewing:
         today.append(viewing)
-    if not ended and gate["debrief"]:
+    if not ended and gate["debrief"] and renter_debrief.needs_answer(request.get("renter_telegram_id"), rid, stamp):
         today.append({"kind": "debrief", "path": "/debrief/" + rid,
                       "title": texts["hub_today_debrief"], "sub": texts["hub_today_debrief_sub"]})
     if keep_due:
@@ -241,7 +242,7 @@ def _hub_state(tg_id, now, request_id, first_name, photo_token):
         "history": {"path": "/history/" + rid, "count": len(viewed["homes"])},
         "note": renter_text.get("contacts_hint", lang),
     }
-    return {"lang": lang, "texts": texts, "renter_name": renter_name,
+    return {"lang": lang, "server_lang": server_lang, "texts": texts, "renter_name": renter_name,
             "offers_card": offers_card,
             "request": {"id": rid, "status": request.get("status"), "ended": ended,
                         "summary": renter_stock._summary(request, lang)},

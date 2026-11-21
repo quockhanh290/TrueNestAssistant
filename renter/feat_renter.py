@@ -72,11 +72,26 @@ def _fields(parsed, lang):
                          for item in choices) or "—"
     areas = data.get("areas") or []
     names = [item.get("district") for item in areas if isinstance(item, dict) and item.get("district")]
-    area = ", ".join(names) or data.get("district") or "—"
+    # UXFIX 21/11: a district reads as the screen language writes it (marks-free outside Vietnamese), like the listing titles
+    area = ", ".join(rules.place_label(name, lang) for name in names) or (
+        rules.place_label(data.get("district"), lang) if data.get("district") else "—")
     budget = data.get("max_price")
     budget = text.money(budget / 1_000_000, lang) if isinstance(budget, (int, float)) else text.money(None, lang)
     return {"budget": budget, "bedrooms": bedrooms, "area": area,
             "move_in": _short_date(data.get("move_in"))}
+
+
+_BLANK = ""   # private-use mark for a field the renter has not given
+
+
+def _summary_text(values, lang):
+    """UXFIX 21/11: the confirm sentence drops a field the renter has not given ("move-in -") instead of printing a dash.
+    Every language writes the fields as ';'-separated clauses; a clause holding a blank is cut with its separator.
+    The first clause (budget) always stays, a blank there keeps its dash."""
+    filled = {key: (_BLANK if value in (None, "", "—") else value) for key, value in values.items()}
+    body = text.get("summary", lang, **filled)
+    body = re.sub(r"[;；]\s*[^;；.。]*[^;；.。]*", "", body)
+    return body.replace(_BLANK, "—")
 
 
 def _extras_line(parsed, lang):
@@ -408,6 +423,17 @@ def _is_draft_markup(markup):
                for row in rows for button in row)
 
 
+async def _retire_older_bubble(bot, uid, chat_id, message_id):
+    """UXFIX 21/11: a new draft card replaces the one before it; the old card loses its buttons (they would only answer stale)."""
+    old = _DRAFT_BUBBLE.get(uid)
+    if not old or old == (chat_id, message_id) or bot is None:
+        return
+    try:
+        await bot.edit_message_reply_markup(chat_id=old[0], message_id=old[1], reply_markup=None)
+    except Exception:
+        pass
+
+
 def _remember_bubble(uid, chat_id, message_id):
     if uid is None or chat_id is None or message_id is None:
         return
@@ -431,9 +457,12 @@ async def _drop_draft_keyboard(context, uid):
 async def _reply(update, body, markup=None):
     sent = await update.effective_message.reply_text(body, reply_markup=markup, parse_mode="HTML")
     if markup is not None and _is_draft_markup(markup):
-        _remember_bubble(getattr(getattr(update, "effective_user", None), "id", None),
-                         getattr(getattr(update, "effective_chat", None), "id", None),
-                         getattr(sent, "message_id", None))
+        uid = getattr(getattr(update, "effective_user", None), "id", None)
+        chat_id = getattr(getattr(update, "effective_chat", None), "id", None)
+        message_id = getattr(sent, "message_id", None)
+        get_bot = getattr(update.effective_message, "get_bot", None)
+        await _retire_older_bubble(get_bot() if callable(get_bot) else None, uid, chat_id, message_id)
+        _remember_bubble(uid, chat_id, message_id)
     return sent
 
 
@@ -878,6 +907,12 @@ def _stored_wait(uid):
 
 async def _stale(query, lang):
     await query.answer(text.get("stale", lang))
+    # UXFIX 21/11: a card that answers stale (Rewrite already pressed, draft replaced) stops offering buttons
+    if _is_draft_markup(getattr(getattr(query, "message", None), "reply_markup", None)):
+        try:
+            await query.edit_message_reply_markup(reply_markup=None)
+        except Exception:
+            pass
 
 
 async def _debrief_refused(query, lang, body):
