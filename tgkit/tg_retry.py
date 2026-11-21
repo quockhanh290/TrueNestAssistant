@@ -57,11 +57,22 @@ def _is_startup_get_me(args, kwargs):
 
 
 class RetryingHTTPXRequest(HTTPXRequest):
-    def __init__(self, *args, bot_kind=None, **kwargs):
+    def __init__(self, *args, bot_kind=None, heartbeat_only=False, **kwargs):
         self.bot_kind = bot_kind
+        self.heartbeat_only = heartbeat_only  # getUpdates: PTB's Updater already retries; only record
         super().__init__(*args, **kwargs)
 
     async def _request_wrapper(self, *args, **kwargs):
+        if self.heartbeat_only:
+            try:
+                result = await super()._request_wrapper(*args, **kwargs)
+            except Exception:
+                if self.bot_kind:
+                    bot_health.record_result(self.bot_kind, False)
+                raise
+            if self.bot_kind:
+                bot_health.record_result(self.bot_kind, True)
+            return result
         attempt = 0
         startup_attempt = 0
         startup_get_me = _is_startup_get_me(args, kwargs)
@@ -99,6 +110,21 @@ class RetryingHTTPXRequest(HTTPXRequest):
                 log.warning("Bot API call failed (%r); retry %d/%d in %.1fs",
                             exc, attempt, len(RETRY_DELAYS), wait)
                 await _sleep(wait)
+
+
+def make_get_updates_request():
+    """Long-polling request: same defaults as PTB's own (pool 1, 5 s timeouts), but every
+    successful getUpdates is a heartbeat, so an idle bot with no outgoing message stays alive."""
+    return RetryingHTTPXRequest(bot_kind=_bot_kind, heartbeat_only=True, connection_pool_size=1,
+                                read_timeout=5.0, write_timeout=5.0, connect_timeout=5.0,
+                                pool_timeout=1.0)
+
+
+def builder_request_unset(builder):
+    """True when the builder still has PTB's default (a DefaultValue wrapping None)."""
+    from telegram._utils.defaultvalue import DefaultValue
+    value = getattr(builder, "_request", None)
+    return value is None or isinstance(value, DefaultValue)
 
 
 def make_request():

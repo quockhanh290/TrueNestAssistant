@@ -2215,8 +2215,12 @@ def main():
     builder = Application.builder().token(config.BOT_TOKEN)
     # TGNETRETRY 20/11: one shared request class retries short network trouble (3x, 1/2/4 s).
     add_request = getattr(builder, "request", None)
-    if add_request and getattr(builder, "_request", None) is None:  # a test harness may have set its own
+    # PTB's unset value is DefaultValue(None), not None: a plain `is None` check skipped this (no broker heartbeat file).
+    if add_request and tg_retry.builder_request_unset(builder):  # a test harness may have set its own
         builder = add_request(tg_retry.make_request())
+        add_gu = getattr(builder, "get_updates_request", None)
+        if add_gu:
+            builder = add_gu(tg_retry.make_get_updates_request())
     # Some narrow test doubles predate PTB's post_init builder hook.
     # Production PTB always has it; retaining this fallback keeps startup
     # registration testable without weakening the real startup behavior.

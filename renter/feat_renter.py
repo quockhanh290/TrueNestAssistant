@@ -1411,6 +1411,7 @@ def build_application(token):
     from tgkit import tg_retry  # TGNETRETRY 20/11: retry short network trouble, same class as the broker bot
     tg_retry.set_bot_kind("renter")
     app = (Application.builder().token(token).request(tg_retry.make_request())
+           .get_updates_request(tg_retry.make_get_updates_request())
            .concurrent_updates(PerUserUpdateProcessor())
            .post_init(renter_menu.post_init).build())
     # Group -1 gate matches ONLY a message over the limit, so a normal message still reaches the handler that
