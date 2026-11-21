@@ -302,7 +302,7 @@ class WaitingQuestionExpiry(_Base):
         self._age(hold["token"], 3 * DAY + 60)
         told = review_queue.expire_due()
         self.assertIn({"broker_id": uid, "kind": "dup", "id": hold["token"]},
-                      [{k: v for k, v in item.items() if k != "messages"} for item in told])
+                      [{k: v for k, v in item.items() if k not in ("messages", "label")} for item in told])
         self.ctx(uid).user_data.clear()          # restart without the persisted keys
         before = len(db.list_broker_listings(uid, limit=10))
         q, _blob = await self._tap_save(uid, hold["token"])
