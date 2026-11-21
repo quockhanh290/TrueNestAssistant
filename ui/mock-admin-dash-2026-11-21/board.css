@@ -7,3 +7,6 @@ main { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 figure { margin: 0; }
 figcaption { font: 600 13px/18px var(--f-body); margin-bottom: 6px; max-width: 390px; }
 iframe { width: 390px; height: 844px; border: 1px solid var(--c-border); border-radius: 12px; background: var(--c-bg); }
+.notes { background: var(--c-surface); border-radius: 12px; padding: 10px 16px; margin-bottom: 16px; max-width: 760px; }
+.notes h2 { font: 600 15px/22px var(--f-body); margin: 0 0 4px; }
+.notes ul { margin: 0; padding-left: 18px; font: 400 14px/20px var(--f-body); }
