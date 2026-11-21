@@ -56,6 +56,18 @@ Bẫy PowerShell 5.1 đã dính khi viết lệnh này (sửa script thì giữ)
 - Trước khi bật bản mới: `python -m db.migrate` (tự sao lưu DB vào `<thư mục DB>/backups/`); `deploy.sh` làm bước này.
 - Ảnh: không đặt `PHOTO_DIR`; mã mặc định `<thư mục của BOT_DB_PATH>/photos` = `/var/lib/truenest/<env>/photos`.
 
+## Chấm kho "cùng căn hay khác" (KHOREVIEW2, 21/11)
+
+| Thành phần | Chi tiết |
+|---|---|
+| Unit | `truenest-khoreview@<env>.service` (oneshot) + `.timer` mỗi giờ |
+| Lệnh | `python -m db.kho_review tick`: quét cặp tin cần chấm, rồi gửi 1 tin cho admin qua bot ops khi đủ 5 nhóm hoặc nhóm cũ nhất chờ 3 ngày |
+| Env | `/etc/truenest/ops.env` (OPS_BOT_TOKEN, ADMIN_TELEGRAM_ID) + `/etc/truenest/<env>.env` (WEBAPP_URL https, DB) |
+| Bật | `systemctl enable --now truenest-khoreview@staging.timer`; prod chỉ bật khi Khanh duyệt |
+| Xem | `journalctl -u truenest-khoreview@staging -n 20`; dòng cuối in `kho_review tick: {...}`; bảng `kho_review_meta` khoá `last_tick_at` |
+
+Tick lỗi thì thoát mã 1 (hiện ở `systemctl --failed`). Không có gì phải chấm thì không gửi tin.
+
 ## Dịch vụ embedding (LF2)
 
 | Thành phần | Đường dẫn |
