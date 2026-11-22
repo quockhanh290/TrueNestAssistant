@@ -7,7 +7,8 @@ import inspect
 
 import pytest
 
-from opsact_r2_harness import (BROKER, BROKER2, DAY, HOUR, NOW, BeforeSQL, broker_row, deal_row, need, on_entry)
+from opsact_r2_harness import (BROKER, BROKER2, DAY, HOUR, NOW, BeforeSQL, broker_row, deal_row, flat, need,
+                               on_entry)
 
 
 def core(name, param):
@@ -32,6 +33,8 @@ def refused(res, kind="changed"):
     (1_234_567, "1.234.567đ"), (1_234_567.0, "1.234.567đ"), (0, "0đ"), (None, "0đ"), ("", "0đ"), (1, "1đ"),
     (999, "999đ"), (1000, "1.000đ"), (950_000, "950.000đ"), (3_600_000, "3.600.000đ"),
     (1_000_000_000, "1.000.000.000đ"),
+    (1_234_567.4, "1.234.567đ"), (1_234_567.6, "1.234.568đ"), (999_999.7, "1.000.000đ"), (0.6, "1đ"), (0.4, "0đ"),
+    (-1, "0đ"), (-1_234_567, "0đ"), (-0.6, "0đ"), (float("inf"), "0đ"), (float("-inf"), "0đ"), (float("nan"), "0đ"),
 ])
 def test_format_vnd_full_writes_every_dong(value, shown):
     assert need("db.money", "format_vnd_full")(value) == shown
@@ -180,7 +183,11 @@ def _paid(w, deal):
     assert db.mark_deal_paid(deal, path=w.path)
 
 
-BILL_CHANGES = [(_resent, "changed"), (_resent_half_a_second, "changed"), (_cleared, "changed"),
+def _deal_deleted(w, deal):
+    w.sql("DELETE FROM deals WHERE id=?", (deal,))
+
+
+BILL_CHANGES = [(_deal_deleted, "not_found"), (_resent, "changed"), (_resent_half_a_second, "changed"), (_cleared, "changed"),
                 (_paid, "already_paid")]
 
 
@@ -331,7 +338,8 @@ def stale_and_silent(w, aid, res, after):
     assert w.business() == after, "no money row moved and no broker was told"
 
 
-@pytest.mark.parametrize("change", [_resent, _resent_half_a_second, _cleared], ids=lambda f: f.__name__)
+@pytest.mark.parametrize("change", [_resent, _resent_half_a_second, _cleared, _paid, _deal_deleted],
+                         ids=lambda f: f.__name__)
 @pytest.mark.parametrize("code,name", BILL_TAPS)
 @pytest.mark.parametrize("moment", ["entering-core", "before-update"])
 def test_act_never_decides_a_bill_sent_after_its_check(w, monkeypatch, moment, code, name, change):
@@ -390,3 +398,124 @@ def test_act_loses_to_a_decision_just_before_the_update(w, monkeypatch, code, na
     res = w.act(aid, code + ".ok")
     assert hook.fired
     stale_and_silent(w, aid, res, after)
+
+
+# ---------------------------------------------------------------- why the core refused (spec 2.4-10)
+
+TAPS = [("bill_wait",) + t for t in BILL_TAPS] + [("premium_wait",) + t for t in PREMIUM_TAPS]
+GONE_KINDS = ["changed", "not_found", "already_paid", "already_decided", "no_request", "no_broker"]
+
+
+def core_answers(monkeypatch, name, kind):
+    """The core refuses with `kind`, however act imported it."""
+    fn = need("account.admin_billing", name)
+    space = {}
+    exec(f"def fake(*a, **k):\n    return dict(ok=False, kind={kind!r}, text='Lõi từ chối.', notice=None)\n", space)
+    monkeypatch.setattr(fn, "__code__", space["fake"].__code__)
+
+
+@pytest.mark.parametrize("kind", GONE_KINDS)
+@pytest.mark.parametrize("signal,code,name", TAPS)
+def test_every_reason_that_means_it_is_gone_becomes_stale(w, monkeypatch, signal, code, name, kind):
+    _, aid, _, _ = w.ready(signal)
+    assert w.act(aid, code)["kind"] == "confirm"
+    before = w.business()
+    core_answers(monkeypatch, name, kind)
+    res = w.act(aid, code + ".ok")
+    stale_and_silent(w, aid, res, before)
+    assert not res["buttons"]
+    assert not w.log()[-1]["ok"]
+
+
+@pytest.mark.parametrize("kind", ["bad_tier", "a_reason_nobody_listed"])
+@pytest.mark.parametrize("signal,code,name", TAPS)
+def test_any_other_reason_is_failed_and_stays_open(w, monkeypatch, signal, code, name, kind):
+    _, aid, _, first = w.ready(signal)
+    assert w.act(aid, code)["kind"] == "confirm"
+    before = w.business()
+    core_answers(monkeypatch, name, kind)
+    res = w.act(aid, code + ".ok")
+    assert (res["ok"], res["kind"]) == (False, "failed")
+    assert flat(res["buttons"]) == flat(first)
+    assert w.alert(aid)["status"] == "open" and w.business() == before
+    assert not w.log()[-1]["ok"]
+
+
+@pytest.mark.parametrize("code,name", PREMIUM_TAPS[:1])
+def test_a_broker_deleted_after_the_check_is_stale(w, code, name):
+    _, aid, _, _ = w.ready("premium_wait")
+    assert w.act(aid, code)["kind"] == "confirm"
+    after = {}
+
+    def meanwhile():
+        w.sql("DELETE FROM brokers WHERE user_id=?", (BROKER,))
+        after.update(w.business())
+
+    with on_entry(need("account.admin_billing", name), meanwhile) as fired:
+        res = w.act(aid, code + ".ok")
+    assert fired
+    stale_and_silent(w, aid, res, after)
+
+
+@pytest.mark.parametrize("signal,code,name", TAPS)
+def test_losing_to_another_tap_of_the_same_row_is_already(w, signal, code, name):
+    """The second tap comes while the first is inside the core: `changed` must not turn the row stale."""
+    _, aid, _, _ = w.ready(signal)
+    assert w.act(aid, code)["kind"] == "confirm"
+    second = []
+    with on_entry(need("account.admin_billing", name), lambda: second.append(w.act(aid, code + ".ok"))) as fired:
+        first = w.act(aid, code + ".ok")
+    assert fired
+    assert sorted([first["kind"], second[0]["kind"]]) == ["already", "done"]
+    assert w.alert(aid)["status"] == "done"
+    assert len(w.notices()) == 1
+
+
+# ---------------------------------------------------------------- core won, outbox failed (spec 2.4-9)
+
+WARNING = "⚠ Chưa xếp được tin báo môi giới, cần tự nhắn."
+
+
+@pytest.mark.parametrize("signal,code,name", TAPS)
+def test_core_won_but_the_message_could_not_be_queued(w, signal, code, name):
+    import db
+    made, aid, text, _ = w.ready(signal)
+    assert w.press(aid, code)["kind"] == "confirm"
+    db.pop_unsent_notifications(path=w.path)            # makes sure the outbox table exists
+    lines = len(w.log())
+    w.sql("CREATE TRIGGER no_outbox BEFORE INSERT ON outbox_notifications BEGIN SELECT RAISE(ABORT, 'no outbox'); END")
+    res = w.press(aid, code + ".ok")
+    assert (res["ok"], res["kind"]) == (True, "done")
+    shown = res["text"].splitlines()
+    assert res["text"].startswith(text + "\n")
+    assert shown.count(WARNING) == 1, shown
+    assert any(line.startswith("✓ ") and line.endswith(" · 00:30 22/11") for line in shown), shown
+    assert not res["buttons"]
+    assert w.alert(aid)["status"] == "done"
+    log = w.log()
+    assert len(log) == lines + 1 and log[-1]["result"] == "notice_failed"
+
+    if signal == "bill_wait":
+        row = deal_row(w.path, made)
+        assert (row["paid"] == 1) if code == "confirm" else (row["paid"] == 0 and row["bill_sent_at"] is None)
+    else:
+        assert statuses(w)[made] == ("approved" if code == "approve" else "rejected")
+        if code == "approve":
+            assert broker_row(w.path, BROKER)["tier_expires_at"] == pytest.approx(NOW + 30 * DAY, abs=5)
+
+    w.sql("DROP TRIGGER no_outbox")
+    once = w.business()
+    for again in (code + ".ok", code):
+        assert w.press(aid, again)["kind"] == "already"
+    w.after(300)
+    w.scan()
+    assert w.business() == once, "no second decision and no automatic resend"
+    assert w.notices() == []
+
+
+@pytest.mark.parametrize("signal,code,name", TAPS)
+def test_no_warning_when_the_message_was_queued(w, signal, code, name):
+    _, aid, _, _ = w.ready(signal)
+    res = w.do(aid, code)
+    assert res["kind"] == "done" and WARNING not in res["text"]
+    assert w.log()[-1]["result"] != "notice_failed"

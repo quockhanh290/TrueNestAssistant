@@ -10,7 +10,7 @@ import sqlite3
 import pytest
 
 from opsact_r2_harness import (ACTIONS, ADMIN, BROKER, BUTTONS, DAY, HOUR, NOW, SIGNALS, STRANGER, Race, broker_row,
-                               coded, deal_row, json_values, need)
+                               coded, deal_row, json_values, need, flat)
 
 ASK = [("Xác nhận", "{}.ok"), ("Huỷ", "back")]
 
@@ -490,25 +490,27 @@ def test_a_core_refusal_is_not_written_as_done(w, signal, code):
     # RAISE(IGNORE): the core UPDATE wins zero rows, so admin_billing answers ok=False
     w.sql(f"CREATE TRIGGER core_fault {FAULTS[(signal, code)]} BEGIN SELECT RAISE(IGNORE); END")
     res = w.press(aid, code + ".ok")
-    assert res["ok"] is False and res["kind"] != "done"
-    assert w.alert(aid)["status"] in ("open", "stale")
+    assert (res["ok"], res["kind"]) == (False, "stale"), "zero rows on a named request / bill time is `changed`"
+    assert w.alert(aid)["status"] == "stale"
     assert w.business() == before
     assert not w.log()[-1]["ok"]
 
 
 @pytest.mark.parametrize("signal,code", list(FAULTS))
 def test_a_core_error_is_not_written_as_done(w, signal, code):
-    _, aid, _, _ = w.ready(signal)
+    _, aid, _, first = w.ready(signal)
     assert w.act(aid, code)["kind"] == "confirm"
     before = w.business()
     w.sql(f"CREATE TRIGGER core_fault {FAULTS[(signal, code)]} BEGIN SELECT RAISE(ABORT, 'core fault'); END")
-    try:
-        res = w.act(aid, code + ".ok")
-    except sqlite3.DatabaseError:
-        res = {"ok": False}
-    assert res["ok"] is False
-    assert w.alert(aid)["status"] in ("open", "stale")
+    res = w.press(aid, code + ".ok")        # through the CLI: exit 0 and JSON, so the bot can edit the message
+    assert (res["ok"], res["kind"]) == (False, "failed")
+    assert flat(res["buttons"]) == flat(first), "the first buttons come back"
+    assert w.alert(aid)["status"] == "open"
     assert w.business() == before
+    assert not w.log()[-1]["ok"]
+    w.sql("DROP TRIGGER core_fault")
+    assert w.do(aid, code)["kind"] == "done", "failed can be tried again"
+    assert len(w.notices()) == 1
 
 
 # ---------------------------------------------------------------- two taps at the same time

@@ -515,3 +515,67 @@ def test_two_scans_opening_the_same_row_send_it_once(w, monkeypatch):
     race = Race().install(monkeypatch, "ops_alerts")
     race.run(w.scan, w.scan)
     assert sent_ids(w.sink.calls) == [aid]
+
+
+# ---------------------------------------------------------------- opening again replaces data (spec 2.2-2)
+
+@pytest.mark.parametrize("notified", [True, False], ids=["was-sent", "never-sent"])
+def test_the_debt_sent_again_shows_the_numbers_of_now(w, notified):
+    deal = w.deal(BROKER, age=8 * DAY)
+    w.sink.fail = not notified
+    w.scan()
+    row = w.alerts("fee_overdue")[0]
+    assert "khoản cũ nhất 8 ngày (1 deal)" in w.sink.calls[-1][0]
+    bill_arrives(w, deal)
+    w.scan()
+    bill_rejected(w, deal)
+    w.after(DAY)
+    w.deal(BROKER, age=3600, fee=1)
+    w.sink.fail = False
+    del w.sink.calls[:]
+    w.scan()
+    assert sent_ids(w.sink.calls) == [row["id"]]
+    new = w.sink.calls[0][0]
+    assert new.startswith("💰 Lan Anh còn nợ 1.234.568đ phí TrueNest, khoản cũ nhất 9 ngày (2 deal).\n\n")
+    assert w.alert(row["id"])["data"] != row["data"]
+    asked = w.press(row["id"], "remind")
+    assert "1.234.568đ" in asked["text"] and "đã 9 ngày" in asked["text"]
+    assert w.press(row["id"], "back")["text"] == new
+    assert w.do(row["id"], "remind")["text"].startswith(new + "\n")
+
+
+def test_the_renewal_sent_again_shows_the_days_of_now(w):
+    _, aid, old, _ = w.ready("premium_due")
+    assert "còn 2 ngày" in old
+    w.pilot(True)
+    w.scan()
+    w.pilot(False)
+    w.after(DAY)
+    del w.sink.calls[:]
+    w.scan()
+    assert sent_ids(w.sink.calls) == [aid]
+    assert "còn 1 ngày" in w.sink.calls[0][0]
+
+
+@pytest.mark.parametrize("code", ["confirm", "reject"])
+@pytest.mark.parametrize("seen_by", ["tap", "scan"])
+def test_a_bill_sent_again_in_the_same_second_gets_a_working_button(w, code, seen_by):
+    import db
+    deal, aid, _, _ = w.ready("bill_wait")
+    sent = w.sql("SELECT bill_sent_at FROM deals WHERE id=?", (deal,))[0]["bill_sent_at"]
+    if seen_by == "tap":
+        w.press(aid, code)
+        assert db.set_deal_bill_sent(deal, sent_at=sent + 0.5, path=w.path)
+        assert w.press(aid, code + ".ok")["kind"] == "stale"
+    else:
+        bill_rejected(w, deal)
+        assert w.scan()["stale"] == 1
+        assert db.set_deal_bill_sent(deal, sent_at=sent + 0.5, path=w.path)
+    w.after(DAY)
+    del w.sink.calls[:]
+    w.scan()
+    assert sent_ids([c for c in w.sink.calls if "Bill của" in c[0]]) == [aid], "same key, same row"
+    assert "đã chờ 53 giờ" in next(t for t, _ in w.sink.calls if "Bill của" in t)
+    assert len(w.alerts("bill_wait")) == 1
+    assert w.do(aid, code)["kind"] == "done", "the button must carry the new time"
+    assert len(w.notices()) == 1

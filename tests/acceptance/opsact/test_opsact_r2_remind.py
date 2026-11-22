@@ -4,7 +4,7 @@ RED on main (reason): account/ops_act.py does not exist.
 """
 import pytest
 
-from opsact_r2_harness import BROKER, DAY, HOUR, BeforeSQL, coded
+from opsact_r2_harness import BROKER, DAY, HOUR, BeforeSQL, coded, flat
 
 PAY = "{P} ơi, {p} còn {amount} phí TrueNest chưa thanh toán, khoản cũ nhất đã {days} ngày ạ.\n" \
       "{P} up bill chuyển khoản vào chat riêng với em giúp em nhé."
@@ -128,11 +128,10 @@ def asked(w, signal):
 def test_if_one_write_fails_none_of_the_three_is_kept(w, signal, broken):
     aid, before = asked(w, signal)
     w.sql(f"CREATE TRIGGER remind_fault {FAULTS[broken]} BEGIN SELECT RAISE(ABORT, 'remind fault'); END")
-    try:
-        res = w.act(aid, "remind.ok")
-    except Exception:                                   # raising is allowed, a half write is not
-        res = {"ok": False}
-    assert res["ok"] is False
+    res = w.act(aid, "remind.ok")                       # spec 2.4-10: an answer, so the bot can edit the message
+    assert (res["ok"], res["kind"]) == (False, "failed")
+    assert [c for _, c in flat(res["buttons"])] and all(not c.endswith(("remind.ok", "back"))
+                                                       for _, c in flat(res["buttons"])), "the first buttons"
     assert state(w, aid) == before
     assert w.alert(aid)["status"] == "open"
     w.sql("DROP TRIGGER remind_fault")

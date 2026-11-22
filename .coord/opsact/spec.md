@@ -68,7 +68,7 @@ Trả `{"ok": bool, "kind": str, "text": str, "buttons": list}`; `text` và `but
 7. Trước khi làm: kiểm lại điều kiện trong DB. Hết đúng → `stale`, không gửi gì. Việc `remind` mà câu tính lại khác `confirm_text` → trả `confirm` với câu mới, đặt lại 60 giây, không gửi: chỉ gửi đúng câu admin đã thấy.
 8. Làm đúng một lần dù hai tiến trình bấm cùng lúc → người thắng `done`, người thua `already`. Hàm lõi báo thất bại thì dòng không được ghi `done`.
 9. `act` tự xếp tin môi giới, kết quả trả về không có `notice`. `remind`: chuyển `done`, ghi nhật ký và thêm outbox trong một giao dịch. Bill và Premium: xếp ngay sau khi hàm lõi thắng, đúng một lần. Hàm lõi đã thắng mà xếp tin lỗi: vẫn `done`, `ok=True` (tiền/gói đã đổi, bấm lại không được làm lần hai), tin admin thêm dòng `⚠ Chưa xếp được tin báo môi giới, cần tự nhắn.`, nhật ký `result='notice_failed'`; không tự gửi lại.
-10. Hàm lõi từ chối vì thứ admin thấy không còn (`changed`, `not_found`, `already_paid`, `already_decided`, `no_request`, `no_broker`) → `stale`; riêng thua một lần bấm khác của cùng dòng → `already` (điểm 8). Từ chối vì lý do khác hoặc lỗi DB → dòng vẫn `open`, trả `ok=False, kind='failed'` và nút gốc.
+10. Hàm lõi từ chối vì thứ admin thấy không còn (`changed`, `not_found`, `already_paid`, `already_decided`, `no_request`, `no_broker`) → `stale`; riêng thua một lần bấm khác của cùng dòng → `already` (điểm 8). Từ chối vì lý do khác hoặc lỗi DB (kể cả giao dịch của `remind`: không giữ phần ghi nào) → dòng vẫn `open`, trả `ok=False, kind='failed'` và nút gốc.
 11. Tin sau khi xong: nội dung cũ + dòng `✓ <kết quả> · HH:MM dd/mm`.
 
 ### 2.5 CLI và bot ops
