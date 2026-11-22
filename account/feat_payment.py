@@ -61,7 +61,6 @@ import html
 import logging
 import os
 import re
-import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
@@ -257,7 +256,7 @@ async def forward_receipt_to_admin(ctx, broker_id, deal, file_id):
         f"📅 Ngày chốt: {date_s}\n\n"
         f"{get_pronoun(admin_id).capitalize()} check tài khoản giúp em nhé 👇"
     )
-    sent_at = int(time.time() * 1000) / 1000
+    sent_at = admin_billing.bill_sent_now()
     token = admin_billing.bill_token(sent_at)
     kb = InlineKeyboardMarkup([
         [InlineKeyboardButton("✅ Đã nhận tiền",

@@ -35,6 +35,10 @@ def _notice(broker_id, text, parse_mode=None):
 
 # ---------------------------------------------------------------- bills
 
+def bill_sent_now():
+    return int(_now() * 1000) / 1000
+
+
 def bill_token(sent_at):
     """Return the compact base-36 mark for one bill send time."""
     value = round(sent_at * 1000)
