@@ -187,3 +187,11 @@ def test_a_second_scan_between_reading_and_claiming_sends_nothing_twice(w, monke
     assert hook.fired == 1
     assert not second.is_alive()
     assert len(w.sink.delivered) == 1
+
+
+@pytest.mark.parametrize("signal", ["premium_due", "fee_overdue"])
+def test_the_renter_bot_virtual_owner_is_never_an_alert(w, signal):
+    """db/renter.py REAL_BROKER_SQL: brokers with user_id <= 0 are not people to remind."""
+    w.seed(signal, w.broker(-902, display_name="Virtual"))
+    assert w.scan()["created"] == 0
+    assert w.sink.delivered == []
