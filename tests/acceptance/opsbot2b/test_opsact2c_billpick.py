@@ -803,3 +803,24 @@ def test_a_group_born_just_before_a_single_update_is_not_split(w, action, timed)
     assert fired, "no UPDATE of deals was seen"
     assert (res["ok"], res["text"], res["notice"]) == (False, CHANGED, None)
     assert (w.state(a), w.state(b)) == ((0, born), (0, born))
+
+
+@pytest.mark.parametrize("column,value", [("bill_sent_at", 1_700_000_000.5), ("fee_vnd", 999_000)])
+def test_a_bill_or_fee_changed_during_send_is_not_grouped(w, column, value):
+    """C2: the paid case is above; a newer bill or another fee must stop the group too."""
+    a, b = w.two()
+
+    class Meanwhile(FakeBot):
+        async def send_photo(self, **kw):
+            sql(w.path, f"UPDATE deals SET {column}=? WHERE id=?", value, a)
+            return await super().send_photo(**kw)
+
+    w.wire.fail = True
+    q = w.ask()
+    w.context(BROKER).bot = fake = Meanwhile()
+    w.pick(q, "Tất cả")
+    assert w.state(a) == (0, value if column == "bill_sent_at" else None)
+    assert w.state(b) == (0, None)
+    assert fake.to(BROKER) == [SEND_FAILED]
+    data = fake.photos[-1][3]["reply_markup"].inline_keyboard[0][0].callback_data
+    assert w.tap(ADMIN, data).answers == [(CHANGED, True)]
