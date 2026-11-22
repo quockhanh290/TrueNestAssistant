@@ -125,7 +125,7 @@ def test_argv_reaches_subprocess_without_a_shell(ob, monkeypatch):
 @pytest.mark.parametrize("ok,kind", [(True, "confirm"), (True, "back"), (False, "expired"), (False, "bad_action")])
 def test_the_same_message_is_edited_with_text_and_buttons(ob, ok, kind):
     text = "Gửi câu này?\n<b>Hà</b> _A_ & [x](http://x)"
-    rows = [[["Xác nhận", "act:staging:7:confirm.ok"], ["Huỷ", "act:staging:7:back"]],
+    rows = [[["Xác nhận", "act:staging:7:confirm.ok"], ["Hủy", "act:staging:7:back"]],
             [["Bỏ qua", "act:staging:7:dismiss"]]]
     ob.fake.out = json.dumps({"ok": ok, "kind": kind, "text": text, "buttons": rows}, ensure_ascii=False)
     q = tap(ob, "act:staging:7:confirm")

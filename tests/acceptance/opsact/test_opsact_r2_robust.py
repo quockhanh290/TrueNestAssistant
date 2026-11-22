@@ -141,3 +141,23 @@ def test_a_tap_is_written_to_the_ops_bot_audit(ob, monkeypatch):  # noqa: F811
     monkeypatch.setattr(ob, "audit", lambda update, text: seen.append((update.effective_user.id, text)))
     tap(ob, "act:staging:7:confirm.ok")
     assert seen == [(ADMIN, "act staging 7 confirm.ok")]
+
+
+@pytest.mark.parametrize("signal,code", ACTIONS)
+def test_an_alert_closed_while_the_question_is_built_is_not_asked(w, monkeypatch, signal, code):
+    _, aid, _, _ = w.ready(signal)
+    reader = need("account.ops_signals_money")
+    real, closed = getattr(reader, signal), []
+
+    def read_then_someone_dismisses(*a, **kw):
+        out = real(*a, **kw)
+        if not closed:
+            closed.append(1)
+            closed.append(w.act(aid, "dismiss")["kind"])
+        return out
+
+    monkeypatch.setattr(reader, signal, read_then_someone_dismisses)
+    res = w.act(aid, code)
+    assert closed[-1] == "dismissed"
+    assert (res["ok"], res["kind"]) == (False, "already")
+    assert flat(res["buttons"]) == []

@@ -12,7 +12,7 @@ import pytest
 from opsact_r2_harness import (ACTIONS, ADMIN, BROKER, BUTTONS, DAY, HOUR, NOW, SIGNALS, STRANGER, Race, broker_row,
                                coded, deal_row, json_values, need, flat)
 
-ASK = [("Xác nhận", "{}.ok"), ("Huỷ", "back")]
+ASK = [("Xác nhận", "{}.ok"), ("Hủy", "back")]
 
 
 def ask_buttons(code):

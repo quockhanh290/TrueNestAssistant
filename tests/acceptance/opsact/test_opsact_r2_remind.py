@@ -49,7 +49,7 @@ def test_a_changed_sentence_is_asked_again_before_it_is_sent(w, signal, change, 
     again = w.press(aid, "remind.ok")
     assert again["kind"] == "confirm", again
     assert new in again["text"] and old not in again["text"]
-    assert coded(again["buttons"], aid) == [("Xác nhận", "remind.ok"), ("Huỷ", "back")]
+    assert coded(again["buttons"], aid) == [("Xác nhận", "remind.ok"), ("Hủy", "back")]
     row = w.alert(aid)
     assert (row["status"], row["confirm_code"], row["confirm_text"]) == ("open", "remind", new)
     assert row["confirm_until"] == w.t + 60

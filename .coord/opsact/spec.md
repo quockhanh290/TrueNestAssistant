@@ -64,7 +64,7 @@ Trả `{"ok": bool, "kind": str, "text": str, "buttons": list}`; `text` và `but
 2. Không có dòng → `not_found`. Đã `done`/`dismissed`/`stale` → `already`, không có nút.
 3. `code="dismiss"` → `dismissed` ngay, không hỏi lại.
 4. Mã không thuộc tín hiệu → `bad_action`.
-5. Việc không hoàn tác được, bấm lần đầu → `confirm`: lưu `confirm_code`, `confirm_until = now + 60` và `confirm_text` (câu môi giới sẽ nhận, với việc `remind`), màn hỏi là tin gốc + dòng trống + `Xác nhận «<chữ trên nút đã bấm>»? Không hoàn tác được.` (việc `remind`: `Sẽ gửi tới môi giới:` + xuống dòng + đúng câu sẽ gửi), trả nút `Xác nhận` (mã `<code>.ok`) và `Huỷ` (mã `back`). `back` → `back`, trả lại tin và nút gốc.
+5. Việc không hoàn tác được, bấm lần đầu → `confirm`: lưu `confirm_code`, `confirm_until = now + 60` và `confirm_text` (câu môi giới sẽ nhận, với việc `remind`), màn hỏi là tin gốc + dòng trống + `Xác nhận «<chữ trên nút đã bấm>»? Không hoàn tác được.` (việc `remind`: `Sẽ gửi tới môi giới:` + xuống dòng + đúng câu sẽ gửi), trả nút `Xác nhận` (mã `<code>.ok`) và `Hủy` (mã `back`). `back` → `back`, trả lại tin và nút gốc.
 6. `<code>.ok` khi quá 60 giây hoặc chưa hỏi → `expired`, trả lại tin và nút gốc. Không dựa vào RAM của bot.
 7. Trước khi làm: kiểm lại điều kiện trong DB; **đọc lỗi không phải là hết đúng** → `failed`, dòng vẫn `open`, nút gốc. Hết đúng → `stale`, không gửi gì. Việc `remind` mà câu tính lại khác `confirm_text` → trả `confirm` với câu mới, đặt lại 60 giây, không gửi: chỉ gửi đúng câu admin đã thấy.
 8. Làm đúng một lần dù hai tiến trình bấm cùng lúc → người thắng `done`, người thua `already`. Hàm lõi báo thất bại thì dòng không được ghi `done`.
@@ -171,7 +171,7 @@ Nên làm: nhắc gửi bill chuyển khoản.
 | S03 | pool `new` ≥ trần nhóm, hoặc một người ≥ trần riêng | 🆕 Tài khoản mới {name} tạo {age} ngày trước dùng {n} lượt AI. | tài khoản rác ăn ngân sách AI | khoá AI nếu không phải môi giới thật | Khoá AI tới 0:00 · Bỏ qua |
 | S04 | `role='share'` ≥ trần /s/ | 🌐 Dịch trang khách dùng {spent}/{cap} USD hôm nay. | khách nước ngoài thấy bản tiếng Việt | tắt dịch link dùng nhiều nhất | Tắt dịch link {token ngắn} · Bỏ qua |
 | S05 | khoá/mute mới trong `spam_strikes` | 🚫 {name} bị khoá tự động ({strikes} lần). | khoá nhầm thì môi giới thật không làm việc được | xem rồi gỡ nếu nhầm | Gỡ khoá · Khoá tài khoản · Bỏ qua |
-| S06 | phạt đang hiệu lực, hoặc báo cáo chờ duyệt | 🏚️ Căn {code} của {name} bị báo ảo ({reason}). | khách gặp căn ảo, hoặc môi giới bị phạt oan | xem rồi huỷ phạt hoặc ẩn căn | Huỷ phạt · Ẩn căn · Bỏ qua |
+| S06 | phạt đang hiệu lực, hoặc báo cáo chờ duyệt | 🏚️ Căn {code} của {name} bị báo ảo ({reason}). | khách gặp căn ảo, hoặc môi giới bị phạt oan | xem rồi hủy phạt hoặc ẩn căn | Hủy phạt · Ẩn căn · Bỏ qua |
 
 - Khoá AI theo tài khoản: hết hạn 0:00 VN, im lặng (lùi bộ đọc luật), không câu mới tới môi giới. Làm xong tin hiện nút `Gỡ khoá AI`.
 - **[mặc định]** Nâng trần hôm nay: +50% trần đang đặt, tối đa một lần/ngày, hỏi lại, tự hết lúc 0:00, không ghi đè setting vĩnh viễn. Mọi nơi đọc trần (reserve, mốc 80%, báo cáo) dùng chung một hàm trần hiệu lực.
@@ -179,7 +179,7 @@ Nên làm: nhắc gửi bill chuyển khoản.
 - Khoá/gỡ tài khoản: hàm mới trong `db/spam.py`, kiểm admin trong hàm, hỏi lại khi khoá. Người bị khoá thấy câu chặn đã có.
 - S04 cần ghi thêm token của link vào dòng `ai_calls` (một cột), làm trong lượt 3; thiếu token thì tin không có nút tắt.
 - Đưa ba khoá `AI_SHARE_DAILY_USD`, `AI_NEW_BROKER_DAILY_USD`, `AI_NEW_BROKER_DAILY_CAP` vào REGISTRY, giữ mặc định: S03/S04 cần đọc đúng trần.
-- Huỷ phạt gọi `db.share.revoke_report_penalty`. Ẩn căn làm ở lượt 5; trước đó tin S06 không vẽ nút này.
+- Hủy phạt gọi `db.share.revoke_report_penalty`. Ẩn căn làm ở lượt 5; trước đó tin S06 không vẽ nút này.
 
 ## 5. Bảo mật và Tin cậy (lượt 4)
 

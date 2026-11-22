@@ -215,7 +215,7 @@ def test_a_scan_that_starts_while_another_is_sending_sends_nothing_twice(w):
 
     w.sink.hook = hook
     w.scan()
-    assert inner, "send was never called"
+    assert len(inner) == 1, "send was never called"
     ids = sent_ids(w.sink.delivered)
     assert sorted(ids) == [r["id"] for r in w.alerts()], ids
 

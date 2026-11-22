@@ -67,7 +67,7 @@ def test_buttons_carry_the_environment(w, env):
     markup = w.wire.calls[0][2]["reply_markup"]["inline_keyboard"]
     data = [b["callback_data"] for row in markup for b in row]
     assert data == [f"act:{env}:{aid}:{c}" for c in ("confirm", "reject", "dismiss")]
-    assert coded(w.press(aid, "confirm")["buttons"], aid, env) == [("Xác nhận", "confirm.ok"), ("Huỷ", "back")]
+    assert coded(w.press(aid, "confirm")["buttons"], aid, env) == [("Xác nhận", "confirm.ok"), ("Hủy", "back")]
 
 
 def test_act_prints_json_and_queues_the_notice_once(w):
