@@ -7,7 +7,7 @@
 - `_bill_decision_cb` gọi `q.answer()` trước, nên câu từ chối ở lần answer thứ hai không hiện.
 
 ## Luật
-1. Trước khi gửi: `sent_at = int(time.time() * 1000) / 1000`, một giá trị cho cả bot ops lẫn đường lùi.
+1. Trước khi gửi: `sent_at = admin_billing.bill_sent_now()` (= `int(db.core._now() * 1000) / 1000`; tầng feat không tự đọc giờ, luật S3), một giá trị cho cả bot ops lẫn đường lùi.
    Gửi được mới `set_deal_bill_sent(id, sent_at)`. Gửi lỗi thì không ghi.
 2. Dấu = `round(sent_at * 1000)` viết cơ số 36 chữ thường. Nối vào mã deal bằng dấu chấm:
    `bill:<env>:confirm|reject:<deal>.<dấu>`, `pay:confirm|reject:<deal>.<dấu>`. Luôn ≤ 64 byte.
