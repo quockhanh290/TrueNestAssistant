@@ -368,7 +368,7 @@ def get_client(client_id, path=None, broker_id=None, connection=None):
 
 
 def list_clients(broker_id, status=None, urgency=None, limit=50, offset=0,
-                 path=None):
+                 path=None, following_only=False):
     """List clients, urgency-first (urgent → normal → low), then newest."""
     conds = ["broker_id = ?"]
     vals = [broker_id]
@@ -378,6 +378,9 @@ def list_clients(broker_id, status=None, urgency=None, limit=50, offset=0,
     if urgency:
         conds.append("urgency = ?")
         vals.append(urgency)
+    if following_only:
+        conds.append("status NOT IN (%s)" % ", ".join("?" for _ in CLOSED_CLIENT_STATUSES))
+        vals.extend(CLOSED_CLIENT_STATUSES)
     sql = (
         "SELECT * FROM clients WHERE " + " AND ".join(conds) +
         " ORDER BY CASE urgency WHEN 'urgent' THEN 0 WHEN 'normal' THEN 1"
@@ -393,7 +396,7 @@ def list_clients(broker_id, status=None, urgency=None, limit=50, offset=0,
         return out
 
 
-def count_clients(broker_id, status=None, urgency=None, path=None):
+def count_clients(broker_id, status=None, urgency=None, path=None, following_only=False):
     with closing(connect(path)) as conn:
         conds = ["broker_id = ?"]
         vals = [broker_id]
@@ -403,6 +406,9 @@ def count_clients(broker_id, status=None, urgency=None, path=None):
         if urgency:
             conds.append("urgency = ?")
             vals.append(urgency)
+        if following_only:
+            conds.append("status NOT IN (%s)" % ", ".join("?" for _ in CLOSED_CLIENT_STATUSES))
+            vals.extend(CLOSED_CLIENT_STATUSES)
         n = conn.execute(
             "SELECT COUNT(*) c FROM clients WHERE " + " AND ".join(conds),
             vals,

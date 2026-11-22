@@ -61,3 +61,47 @@ def test_help_text_has_full_sentences_not_stub_lines():
     text = bot.HELP_TEXT
     assert "- Free:" not in text and "\n- kho tin" not in text
     assert "tiếng Việt và tiếng Anh" in text and "Kho tin của {pn} là" in text
+
+
+def test_bot_clients_command_counts_only_followed_clients_like_the_app():
+    """Retest 22/11: /clients said "Khách hàng (23)" / "Còn 19 khách khác" while the app said 8 following."""
+    import asyncio
+    from broker_clients import feat_clients
+    db.init_db()
+    uid = 9812
+    for status in ("new", "new", "scheduled", "cancelled", "cancelled", "cancelled", "rented"):
+        db.create_client(uid, name="K-" + status, status=status)
+
+    class Msg:
+        texts = []
+
+        async def reply_text(self, text, **kw):
+            Msg.texts.append(text)
+
+    asyncio.run(feat_clients._send_client_list(Msg(), uid, 0, "a", "a", False))
+    text = Msg.texts[-1]
+    assert "Khách hàng (3)" in text and "khách khác" not in text
+    assert text.count("K-cancelled") == 0 and text.count("K-rented") == 0
+    assert db.following_client_count(uid) == 3
+    # explicit closed-status filter still shows the closed ones; an urgency filter keeps the same "following" rule
+    Msg.texts.clear()
+    asyncio.run(feat_clients._send_client_list(Msg(), uid, 0, "cancelled", "a", False))
+    assert Msg.texts[-1].count("K-cancelled") == 3 and "Khách hàng (3)" in Msg.texts[-1]
+    db.create_client(uid, name="K-urgent-open", status="new", urgency="urgent")
+    db.create_client(uid, name="K-urgent-closed", status="cancelled", urgency="urgent")
+    Msg.texts.clear()
+    asyncio.run(feat_clients._send_client_list(Msg(), uid, 0, "a", "urgent", False))
+    assert "K-urgent-open" in Msg.texts[-1] and "K-urgent-closed" not in Msg.texts[-1] and "Khách hàng (1)" in Msg.texts[-1]
+
+
+def test_renter_confirm_card_drops_blank_move_in_in_every_language():
+    """Retest 22/11: the live confirm card (not just the helper) printed "move-in -" when the date was empty."""
+    from renter import feat_renter
+    parsed = {"max_price": 15_000_000, "bedrooms": 2, "areas": [{"district": "Sơn Trà"}]}
+    for lang in ("en", "vi", "ko", "zh", "ru"):
+        body, _ = feat_renter._step_view({"language": lang, "token": "t", "step": "confirm",
+                                          "parsed_fields": parsed})
+        assert "—" not in body, (lang, body)
+    body, _ = feat_renter._step_view({"language": "en", "token": "t", "step": "confirm",
+                                      "parsed_fields": dict(parsed, move_in="2026-12-01")})
+    assert "move-in 01/12" in body

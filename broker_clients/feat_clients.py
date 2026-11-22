@@ -2448,9 +2448,11 @@ async def client_paste_fix_page(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 async def _send_client_list(msg_or_q, uid, page, s, u_, edit):
     status = None if s == "a" else s
     urgency = None if u_ == "a" else u_
-    total = db.count_clients(uid, status=status, urgency=urgency)
+    # "all" = the ones still being followed, same rule as the app's hub/list count (closed ones are not "khách hàng")
+    following = status is None
+    total = db.count_clients(uid, status=status, urgency=urgency, following_only=following)
     items = db.list_clients(uid, status=status, urgency=urgency,
-                            limit=4, offset=page * 4)[:4]
+                            limit=4, offset=page * 4, following_only=following)[:4]
     rows = []
     lines = [f"<b>Khách hàng ({total}):</b>"]
     for i, c in enumerate(items, page * 4 + 1):
