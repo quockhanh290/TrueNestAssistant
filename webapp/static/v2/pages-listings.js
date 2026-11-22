@@ -59,11 +59,10 @@
   }
   function dupLine(d) {
     if (!d.possible_duplicate) return '';
-    var open = d.status === 'draft' || d.status === 'pending_info';
-    var pub = d.status === 'submitted';
+    var act = d.possible_duplicate.action;   // máy chủ quyết nút nào
     return '<div class="tn-dn">' + dupChip(d.possible_duplicate) +
-      (open ? ' <button type="button" class="tn-btn tn-btn--text" data-act="dup-cx">Xem ở Cần xem</button>' : '') +
-      (pub ? ' <button type="button" class="tn-btn tn-btn--text" data-act="dup-cx">So sánh</button>' : '') + '</div>';
+      (act === 'canxem' ?' <button type="button" class="tn-btn tn-btn--text" data-act="dup-cx">Xem ở Cần xem</button>' : '') +
+      (act === 'compare' ?' <button type="button" class="tn-btn tn-btn--text" data-act="dup-cx">So sánh</button>' : '') + '</div>';
   }
 
   /** Hộp "Trạng thái tin" cho một căn. l: { id, status }. onDone() gọi sau khi máy chủ đã nhận thay đổi. */

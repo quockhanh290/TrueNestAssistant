@@ -1209,7 +1209,9 @@ def possible_duplicate(broker_id, row):
         if old is None:
             return None
         name = listing_rules.listing_display_name(old.get("parsed") or {})
-        return {"old_id": old["id"], "old_title": name, "label_vi": "Có thể trùng căn " + name}
+        action = "compare" if status == "submitted" else "canxem"  # the UI only draws the button named here
+        return {"old_id": old["id"], "old_title": name, "label_vi": "Có thể trùng căn " + name,
+                "action": action}
     except Exception:  # a label must never break a list
         log.debug("possible_duplicate failed for %s", (row or {}).get("id"), exc_info=True)
         return None
