@@ -161,3 +161,29 @@ def test_an_alert_closed_while_the_question_is_built_is_not_asked(w, monkeypatch
     assert closed[-1] == "dismissed"
     assert (res["ok"], res["kind"]) == (False, "already")
     assert flat(res["buttons"]) == []
+
+
+def test_a_second_scan_between_reading_and_claiming_sends_nothing_twice(w, monkeypatch):
+    """The gap the barrier test cannot reach: both scans must not hold the same row to send."""
+    import threading
+
+    w.seed("bill_wait")
+    second = threading.Thread(target=w.scan)
+
+    def cut_in():
+        second.start()
+        second.join(1.5)  # a locking implementation keeps it waiting; then we go on and it finds nothing to send
+
+    class AtClaim(BeforeSQL):
+        def see(self, sql):
+            low = " ".join(str(sql).lower().split())
+            if not self.fired and low.startswith("update ops_alerts set") and "tried_at=?" in low:
+                self.fired = 1
+                self.change()
+
+    hook = AtClaim(monkeypatch, "update ops_alerts", cut_in)
+    w.scan()
+    second.join(20)
+    assert hook.fired == 1
+    assert not second.is_alive()
+    assert len(w.sink.delivered) == 1
