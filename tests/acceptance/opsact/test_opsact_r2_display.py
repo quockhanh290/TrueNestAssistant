@@ -87,7 +87,7 @@ def tap_with(ob, kind, ok, edit_error=None):  # noqa: F811
 def test_a_tap_that_did_nothing_says_so(ob, kind):  # noqa: F811
     q = tap_with(ob, kind, False)
     assert [a for a, _ in q.answers] == [SAID[kind]]
-    assert q.answers[0][1].get("show_alert") is True
+    assert q.answers[0][1] is True, "show_alert"
 
 
 @pytest.mark.parametrize("kind", ["confirm", "back", "done", "dismissed"])
