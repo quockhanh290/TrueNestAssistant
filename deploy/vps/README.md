@@ -155,3 +155,7 @@ Cài: `install.sh` (chép unit + `daemon-reload`) rồi restart 3 dịch vụ m�
 - Ảnh bill: khi có `OPS_BOT_TOKEN` và `TRUENEST_ENV`, bot môi giới tải ảnh rồi gửi sang bot ops (nút `bill:`); gửi lỗi thì lùi về bot môi giới (nút `pay:`).
 - Bot môi giới vẫn giữ `/approve`, nút `pay:confirm` / `pay:reject`, `/deallog` cùng hàm dùng chung (`account/admin_billing.py`), bỏ sau 1 tuần prod. Tin "MG xin Premium" nay đi bot ops.
 - Trước khi cắt prod: đếm deal `paid=0 AND bill_sent_at IS NULL` trên DB VPS (từ chối bill của deal này trả "Bill này đã xử lý rồi.").
+
+## Nút việc cần làm trên bot ops (truenest-ops-act@)
+- Bản thử: chạy `install.sh` (chép unit + `daemon-reload`), `systemctl enable --now truenest-ops-act@staging.timer`, rồi `systemctl restart truenest-ops`; timer quét việc tiền mỗi 5 phút và chỉ gửi qua bot ops.
+- Khi cắt prod, bật `systemctl enable --now truenest-ops-act@prod.timer`, khởi động lại `truenest-ops`, rồi kiểm tra timer của cả prod và staging.

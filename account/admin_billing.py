@@ -33,12 +33,19 @@ def _notice(broker_id, text, parse_mode=None):
 
 # ---------------------------------------------------------------- bills
 
-def confirm_bill(deal_id, path=None):
+def confirm_bill(deal_id, path=None, expected_sent_at=None):
     deal = db.get_deal(deal_id, path=path)
     if not deal:
         return _result(False, "not_found", "Deal này không còn nữa.")
     # mark_deal_paid is one `UPDATE ... WHERE paid = 0`: only one caller sees rowcount 1.
-    if not db.mark_deal_paid(deal_id, path=path):
+    if not db.mark_deal_paid(deal_id, path=path, expected_sent_at=expected_sent_at):
+        again = db.get_deal(deal_id, path=path)
+        if expected_sent_at is not None and not again:
+            return _result(False, "not_found", "Deal này không còn nữa.")
+        if expected_sent_at is not None:
+            if again.get("paid"):
+                return _result(False, "already_paid", "Deal này đã xác nhận thanh toán rồi.")
+            return _result(False, "changed", "Bill này đã thay đổi.")
         return _result(False, "already_paid", "Deal này đã xác nhận thanh toán rồi.")
     pn = broker_pronoun(deal["broker_id"], path=path)
     return _result(True, "confirmed", "Đã xác nhận nhận tiền.", _notice(
@@ -46,23 +53,32 @@ def confirm_bill(deal_id, path=None):
         f"✅ Đã xác nhận thanh toán, cảm ơn {pn}!\nCông nợ đã được xóa. {_cap(pn)} tiếp tục nhé 🎉"))
 
 
-def reject_bill(deal_id, path=None):
+def reject_bill(deal_id, path=None, expected_sent_at=None):
     deal = db.get_deal(deal_id, path=path)
     if not deal:
         return _result(False, "not_found", "Deal này không còn nữa.")
     if deal.get("paid"):
         return _result(False, "already_paid", "Deal này đã xác nhận thanh toán rồi, không từ chối được.")
     with closing(connect(path)) as conn:
+        sent_guard = "" if expected_sent_at is None else " AND bill_sent_at = ?"
+        args = [_now(), deal_id]
+        if expected_sent_at is not None:
+            args.append(expected_sent_at)
         cur = conn.execute(
             "UPDATE deals SET bill_sent_at = NULL, updated_at = ? "
-            "WHERE id = ? AND paid = 0 AND bill_sent_at IS NOT NULL",
-            (_now(), deal_id))
+            "WHERE id = ? AND paid = 0 AND bill_sent_at IS NOT NULL" + sent_guard,
+            args)
         won = cur.rowcount == 1
         conn.commit()
     if not won:
-        again = db.get_deal(deal_id, path=path) or {}
+        again = db.get_deal(deal_id, path=path)
+        if expected_sent_at is not None and not again:
+            return _result(False, "not_found", "Deal này không còn nữa.")
+        again = again or {}
         if again.get("paid"):
             return _result(False, "already_paid", "Deal này đã xác nhận thanh toán rồi, không từ chối được.")
+        if expected_sent_at is not None:
+            return _result(False, "changed", "Bill này đã thay đổi.")
         return _result(False, "already_rejected", "Bill này đã xử lý rồi.")
     pn = broker_pronoun(deal["broker_id"], path=path)
     return _result(True, "rejected", "Đã báo môi giới kiểm tra lại.", _notice(
@@ -102,19 +118,26 @@ def _granted(target_id, exp, conv, path):
     return _result(True, "approved", text, notice)
 
 
-def approve_premium(target_id, tier_word="premium", path=None):
+def approve_premium(target_id, tier_word="premium", path=None, request_id=None):
     tier = TIER_ALIASES.get(str(tier_word).lower(), str(tier_word).lower())
     if tier != "premium":
         return _result(False, "bad_tier", "Gói phải là Premium.")
     broker = db.get_broker(target_id, path=path)
     if not broker:
         return _result(False, "no_broker", "Không tìm thấy broker này.")
-    req = db.get_pending_premium_request(target_id, path=path)
+    if request_id is None:
+        req = db.get_pending_premium_request(target_id, path=path)
+    else:
+        req = next((row for row in db.list_pending_premium_requests(path=path)
+                    if row.get("id") == request_id), None)
+        if not req or req.get("broker_id") != target_id or req.get("status") != "pending":
+            return _result(False, "changed", "Yêu cầu Premium này đã thay đổi.")
     if req:
         # The pending -> approved flip is atomic in the DB; only the winner grants the tier.
         decided = db.decide_premium_request(req["id"], True, tier=tier, days=30, path=path)
         if not (decided or {}).get("decided_now"):
-            return _result(False, "already_decided", "Yêu cầu này đã được xử lý rồi.")
+            return _result(False, "changed" if request_id is not None else "already_decided",
+                           "Yêu cầu này đã được xử lý rồi.")
         return _granted(target_id, decided.get("expires_at"), _conversion_line(decided, tier), path)
     if db.get_tier(target_id, path=path) == "premium":
         exp = (db.get_broker(target_id, path=path) or {}).get("tier_expires_at")
@@ -124,15 +147,22 @@ def approve_premium(target_id, tier_word="premium", path=None):
     return _granted(target_id, exp, "", path)
 
 
-def reject_premium(target_id, path=None):
+def reject_premium(target_id, path=None, request_id=None):
     if not db.get_broker(target_id, path=path):
         return _result(False, "no_broker", "Không tìm thấy broker này.")
-    req = db.get_pending_premium_request(target_id, path=path)
+    if request_id is None:
+        req = db.get_pending_premium_request(target_id, path=path)
+    else:
+        req = next((row for row in db.list_pending_premium_requests(path=path)
+                    if row.get("id") == request_id), None)
+        if not req or req.get("broker_id") != target_id or req.get("status") != "pending":
+            return _result(False, "changed", "Yêu cầu Premium này đã thay đổi.")
     if not req:
         return _result(False, "no_request", "Môi giới này không có yêu cầu Premium nào đang chờ.")
     decided = db.decide_premium_request(req["id"], False, path=path)
     if not (decided or {}).get("decided_now"):
-        return _result(False, "already_decided", "Yêu cầu này đã được xử lý rồi.")
+        return _result(False, "changed" if request_id is not None else "already_decided",
+                       "Yêu cầu này đã được xử lý rồi.")
     pn = broker_pronoun(target_id, path=path)
     return _result(True, "rejected", f"Đã từ chối yêu cầu Premium của {target_id}.", _notice(
         target_id,

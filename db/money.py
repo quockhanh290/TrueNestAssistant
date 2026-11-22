@@ -49,6 +49,20 @@ def format_vnd(vnd):
     return f"{round(amount / 1_000):.0f}k"
 
 
+def format_vnd_full(vnd):
+    """Render a VND value to the nearest đồng, with Vietnamese grouping."""
+    if isinstance(vnd, bool):
+        return "0đ"
+    try:
+        amount = float(vnd)
+    except (TypeError, ValueError):
+        return "0đ"
+    if not math.isfinite(amount) or amount <= 0:
+        return "0đ"
+    rounded = int(math.floor(amount + 0.5))
+    return f"{rounded:,}".replace(",", ".") + "đ"
+
+
 # IN-21: "10~12tr" -- the stored rent stays the lower bound (filters / matching read it); the whole
 # range is kept beside it and shown on the summary card and in the post text.
 _RANGE_IN_TEXT = re.compile(

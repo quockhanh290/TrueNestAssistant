@@ -1,0 +1,10 @@
+[Unit]
+Description=Scan TrueNest ops actions every five minutes (%i)
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+Unit=truenest-ops-act@%i.service
+
+[Install]
+WantedBy=timers.target

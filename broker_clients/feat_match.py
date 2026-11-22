@@ -873,9 +873,13 @@ async def _send_admin_action_notice(ctx, payload):
     broker_id, text = payload.get("broker_id"), payload.get("text")
     if not broker_id or not text:
         return
+    markup = menu_button_keyboard()
+    if payload.get("button") == "premium_plans":
+        markup = InlineKeyboardMarkup([[
+            InlineKeyboardButton("💎 Xem gói", callback_data="premium:plans")]])
     await ctx.bot.send_message(
         chat_id=broker_id, text=text, parse_mode=payload.get("parse_mode"),
-        reply_markup=menu_button_keyboard())
+        reply_markup=markup)
 
 
 async def send_outbox_notifications(ctx):

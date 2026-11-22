@@ -148,6 +148,24 @@ def send_sync(text, *, parse_mode=None, via="ops", reply_markup=None) -> bool:
     return _try_post(_broker_token(), payload)[0]
 
 
+def send_ops_sync(text, buttons) -> bool:
+    """Send an OPSACT message through the ops bot only, with no fallback."""
+    token = os.environ.get("OPS_BOT_TOKEN", "").strip()
+    if not token or not admin_id():
+        return False
+    markup = {"inline_keyboard": [
+        [{"text": label, "callback_data": data} for label, data in row]
+        for row in (buttons or [])
+    ]}
+    payload = _payload(text, reply_markup=markup)
+    try:
+        result = _post(token, "sendMessage", payload)
+        return bool(result.get("ok"))
+    except Exception as exc:
+        log.warning("admin_notify: ops action send failed (%s)", type(exc).__name__)
+        return False
+
+
 async def send(text, *, parse_mode=None, reply_markup=None, bot=None, via="ops") -> bool:
     if not admin_id():
         log.warning("admin_notify: ADMIN_TELEGRAM_ID missing")

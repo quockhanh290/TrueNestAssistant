@@ -39,6 +39,7 @@ MAX_REPLY = 3500
 CONFIRM_TTL = 60.0
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
 ENV_RE = re.compile(r"^[a-z][a-z0-9]{0,20}$")
+ACT_RE = re.compile(r"^act:([a-z][a-z0-9]{0,20}):(\d{1,12}):([a-z0-9_.]{1,20})$")
 REF_RE = re.compile(r"^[A-Za-z0-9._/][A-Za-z0-9._/-]{0,99}$")
 HEX_RE = re.compile(r"^[0-9a-f]{7,40}$")
 FORBIDDEN_PREFIXES = ("radar", "gap-fwd", "watchdog", "deadman", "chrome")
@@ -175,6 +176,20 @@ def run_cmd(argv: list, timeout: float | None = None) -> tuple[int, str]:
         return 127, f"khong chay duoc: {type(e).__name__}"
     out = (p.stdout or "") + (("\n" + p.stderr) if p.stderr else "")
     return p.returncode, clean(out)
+
+
+def run_act(argv: list, timeout: float | None = None) -> tuple[int, str]:
+    """Run an OPSACT command and preserve stdout for JSON decoding."""
+    assert isinstance(argv, list) and all(isinstance(a, str) for a in argv)
+    t = cfg().timeout if timeout is None else timeout
+    try:
+        p = subprocess.run(argv, capture_output=True, text=True, timeout=t,
+                           stdin=subprocess.DEVNULL, errors="replace")
+    except subprocess.TimeoutExpired:
+        return 124, ""
+    except OSError:
+        return 127, ""
+    return p.returncode, p.stdout or ""
 
 
 def opsctl(*args: str, timeout: float | None = None) -> tuple[int, str]:
@@ -664,6 +679,47 @@ async def on_bill_callback(update, context):
 
 
 @admin_only
+async def on_act_callback(update, context):
+    from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+    from telegram.error import BadRequest
+    q = update.callback_query
+    match = ACT_RE.fullmatch(q.data or "")
+    if not match or match.group(1) == "ops":
+        return await q.answer("Nút không hợp lệ.")
+    env, alert_id, code = match.groups()
+    audit(update, f"act {env} {alert_id} {code}")
+    argv = cfg().opsreport + [env, "act", alert_id, code, "--actor", str(update.effective_user.id)]
+    rc, out = await asyncio.to_thread(run_act, argv)
+    try:
+        data = json.loads(out)
+        if rc != 0 or set(data) != {"ok", "kind", "text", "buttons"}:
+            raise ValueError("bad result")
+        rows = [[InlineKeyboardButton(str(label), callback_data=str(value)) for label, value in row]
+                for row in data["buttons"]]
+        markup = InlineKeyboardMarkup(rows) if rows else None
+    except (ValueError, TypeError, KeyError):
+        return await q.answer(f"Không chạy được ({env}), mã {rc}.", show_alert=True)
+    alerts = {
+        "failed": "Chưa làm được, việc vẫn còn. Thử lại sau.",
+        "stale": "Việc này không còn đúng nữa, chưa làm gì.",
+        "already": "Việc này đã hoặc đang được xử lý.",
+        "expired": "Quá 60 giây, chưa làm gì. Bấm lại.",
+        "bad_action": "Nút không hợp lệ.",
+        "not_found": "Việc này không còn nữa.",
+        "not_admin": "Chỉ quản trị mới dùng được nút này.",
+    }
+    if data["ok"]:
+        await q.answer()
+    else:
+        await q.answer(alerts.get(data["kind"], alerts["failed"]), show_alert=True)
+    try:
+        await q.edit_message_text(text=clip(redact(str(data["text"]))), parse_mode=None, reply_markup=markup)
+    except BadRequest as exc:
+        if "message is not modified" not in str(exc).lower():
+            raise
+
+
+@admin_only
 async def cmd_admin(update, context):
     if not cfg().admin_urls:
         return await update.message.reply_text(
@@ -698,6 +754,7 @@ def build_app(token: str):
         app.add_handler(CommandHandler(name, fn))
     app.add_handler(CallbackQueryHandler(on_report_callback, pattern=r"^rpt:"))
     app.add_handler(CallbackQueryHandler(on_bill_callback, pattern=r"^bill:"))
+    app.add_handler(CallbackQueryHandler(on_act_callback, pattern=r"^act:"))
     app.add_handler(CallbackQueryHandler(on_callback))
     return app
 

@@ -439,12 +439,16 @@ def has_unpaid_debt(broker_id, path=None):
     return bool(unpaid_deals(broker_id, path=path))
 
 
-def mark_deal_paid(deal_id, path=None):
+def mark_deal_paid(deal_id, path=None, expected_sent_at=None):
     """Mark a deal as paid. Returns True if a row was updated."""
     with closing(connect(path)) as conn:
+        sent_guard = "" if expected_sent_at is None else " AND bill_sent_at = ?"
+        args = [_now(), deal_id]
+        if expected_sent_at is not None:
+            args.append(expected_sent_at)
         cur = conn.execute(
-            "UPDATE deals SET paid = 1, updated_at = ? WHERE id = ? AND paid = 0",
-            (_now(), deal_id),
+            "UPDATE deals SET paid = 1, updated_at = ? WHERE id = ? AND paid = 0" + sent_guard,
+            args,
         )
         conn.commit()
         conn.close()

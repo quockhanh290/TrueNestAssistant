@@ -28,6 +28,8 @@ from pathlib import Path
 ENV_RE = re.compile(r"^[a-z][a-z0-9]{0,20}$")
 TELEGRAM_ID_RE = re.compile(r"^\d{1,15}$")
 DEAL_ID_RE = re.compile(r"^[A-Za-z0-9:_-]{1,48}$")
+ACT_ID_RE = re.compile(r"^\d{1,12}$")
+ACT_CODE_RE = re.compile(r"^[a-z0-9_.]{1,20}$")
 LOG_NAMES = ("bot.log", "renter_bot.log", "webapp.log")
 WARN_FREE_GB = 15                       # deploy/vps/disk_guard.sh WARN_FREE_GB
 _STAMP = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)")
@@ -403,6 +405,11 @@ def _parser():
     for name in ("bill-confirm", "bill-reject"):
         sub.add_parser(name).add_argument("deal", type=_deal_id_arg)
     sub.add_parser("deallog")
+    sub.add_parser("act-scan")
+    act = sub.add_parser("act")
+    act.add_argument("id", type=lambda v: int(v) if ACT_ID_RE.fullmatch(v or "") else (_ for _ in ()).throw(argparse.ArgumentTypeError("bad alert id")))
+    act.add_argument("code", type=lambda v: v if ACT_CODE_RE.fullmatch(v or "") else (_ for _ in ()).throw(argparse.ArgumentTypeError("bad action")))
+    act.add_argument("--actor", required=True, type=_telegram_id_arg)
     return p
 
 
@@ -451,6 +458,17 @@ def main(argv=None) -> int:
         return 2
     _load_env_files(args.env_file)
     now = _now()
+    if args.command in ("act-scan", "act"):
+        from account import ops_act
+        if args.command == "act-scan":
+            res = ops_act.scan(now=now)
+            _print(json.dumps(res, ensure_ascii=False))
+            return 1 if res["failed"] else 0
+        res = ops_act.act(args.id, args.code, args.actor, now=now)
+        from tgkit import admin_notify
+        res["text"] = admin_notify._label(res["text"])
+        _print(json.dumps(res, ensure_ascii=False))
+        return 0
     if args.command == "report":
         return cmd_report(args, now)
     if args.command in _BILLING_COMMANDS:
