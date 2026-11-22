@@ -8,6 +8,7 @@ atomic UPDATE, so a double tap or two processes at once cannot tell the broker t
 from __future__ import annotations
 
 import time
+import re
 from contextlib import closing
 
 import db
@@ -17,6 +18,7 @@ from db.core import _now, connect
 
 DEALLOG_DAYS = 7
 _LEGACY_LABEL = "Premium"
+_BILL_TOKEN_RE = re.compile(r"^[0-9a-z]{1,10}$")
 
 
 def _result(ok, kind, text, notice=None):
@@ -32,6 +34,47 @@ def _notice(broker_id, text, parse_mode=None):
 
 
 # ---------------------------------------------------------------- bills
+
+def bill_token(sent_at):
+    """Return the compact base-36 mark for one bill send time."""
+    value = round(sent_at * 1000)
+    chars = "0123456789abcdefghijklmnopqrstuvwxyz"
+    out = ""
+    while value:
+        value, digit = divmod(value, 36)
+        out = chars[digit] + out
+    return out or "0"
+
+
+def decide_bill(action, deal_id, token=None, path=None):
+    """Decide only the bill send identified by *token*."""
+    deal = db.get_deal(deal_id, path=path)
+    if not deal:
+        return _result(False, "not_found", "Deal này không còn nữa.")
+    if deal.get("paid"):
+        text = "Deal này đã xác nhận thanh toán rồi." if action == "confirm" \
+            else "Deal này đã xác nhận thanh toán rồi, không từ chối được."
+        return _result(False, "already_paid", text)
+    sent_at = deal.get("bill_sent_at")
+    if sent_at is None:
+        return _result(False, "already_rejected", "Bill này đã xử lý rồi.")
+    if not isinstance(token, str) or not _BILL_TOKEN_RE.fullmatch(token) \
+            or token != bill_token(sent_at):
+        return _result(False, "changed", "Bill này đã thay đổi.")
+    fn = confirm_bill if action == "confirm" else reject_bill
+    result = fn(deal_id, path=path, expected_sent_at=sent_at)
+    if result["kind"] != "changed":
+        return result
+    current = db.get_deal(deal_id, path=path)
+    if not current:
+        return _result(False, "not_found", "Deal này không còn nữa.")
+    if current.get("paid"):
+        text = "Deal này đã xác nhận thanh toán rồi." if action == "confirm" \
+            else "Deal này đã xác nhận thanh toán rồi, không từ chối được."
+        return _result(False, "already_paid", text)
+    if current.get("bill_sent_at") is None:
+        return _result(False, "already_rejected", "Bill này đã xử lý rồi.")
+    return result
 
 def confirm_bill(deal_id, path=None, expected_sent_at=None):
     deal = db.get_deal(deal_id, path=path)

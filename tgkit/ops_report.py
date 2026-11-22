@@ -380,6 +380,12 @@ def _deal_id_arg(value):
     return value
 
 
+def _bill_token_arg(value):
+    if not re.fullmatch(r"[0-9a-z]{1,10}", value or ""):
+        raise argparse.ArgumentTypeError("bad bill token")
+    return value
+
+
 def _parser():
     p = argparse.ArgumentParser(prog="ops_report")
     p.add_argument("--env-file", action="append", default=[])
@@ -403,7 +409,9 @@ def _parser():
     pr = sub.add_parser("premium-reject")
     pr.add_argument("id", type=_telegram_id_arg)
     for name in ("bill-confirm", "bill-reject"):
-        sub.add_parser(name).add_argument("deal", type=_deal_id_arg)
+        bill = sub.add_parser(name)
+        bill.add_argument("deal", type=_deal_id_arg)
+        bill.add_argument("token", nargs="?", type=_bill_token_arg)
     sub.add_parser("deallog")
     sub.add_parser("act-scan")
     act = sub.add_parser("act")
@@ -440,9 +448,9 @@ def _billing_command(args, now):
     elif cmd == "premium-reject":
         res = admin_billing.reject_premium(args.id)
     elif cmd == "bill-confirm":
-        res = admin_billing.confirm_bill(args.deal)
+        res = admin_billing.decide_bill("confirm", args.deal, args.token)
     else:
-        res = admin_billing.reject_bill(args.deal)
+        res = admin_billing.decide_bill("reject", args.deal, args.token)
     notice = res.pop("notice", None)
     if notice:
         import db

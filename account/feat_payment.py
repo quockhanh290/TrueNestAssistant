@@ -45,12 +45,13 @@ FLOW C — DEAL PLATFORM FEE (20% commission)
        buttons to ADMIN_TELEGRAM_ID
 3b. [Không, ảnh tin đăng] -> "pay:receipt_no" -> receipt_no_cb (bot.py:1015)
     -> re-runs normal single-photo listing flow
-4a. Khanh taps [Đã nhận tiền] -> "pay:confirm:<deal_id>"
+4a. Khanh taps [Đã nhận tiền] -> "pay:confirm:<deal_id>.<bill_token>"
     -> pay_confirm_cb (bot.py:1017, admin-only)
-    -> db.mark_deal_paid(deal_id) [db/deals.py]
+    -> admin_billing.decide_bill("confirm", deal_id, bill_token)
     -> DM to broker: "Đã xác nhận thanh toán"
-4b. Khanh taps [Chưa thấy] -> "pay:reject:<deal_id>"
+4b. Khanh taps [Chưa thấy] -> "pay:reject:<deal_id>.<bill_token>"
     -> pay_reject_cb (bot.py:1019, admin-only)
+    -> admin_billing.decide_bill("reject", deal_id, bill_token)
     -> DM to broker: "kiểm tra lại giúp em"
 
 All callbacks registered in bot.py on_callback_query router.
@@ -202,7 +203,7 @@ async def receipt_no_cb(update, ctx):
 _ENV_NAME = re.compile(r"^[a-z][a-z0-9]{0,20}$")
 
 
-async def _send_bill_to_ops_bot(ctx, deal, file_id, caption):
+async def _send_bill_to_ops_bot(ctx, deal, file_id, caption, sent_at):
     """OPSBOT2b 15.4: send the receipt through the ops bot when it is configured.
 
     The broker bot's file_id means nothing to the ops bot, so the photo is
@@ -216,15 +217,16 @@ async def _send_bill_to_ops_bot(ctx, deal, file_id, caption):
         tg_file = await ctx.bot.get_file(file_id)
         photo = bytes(await tg_file.download_as_bytearray())
         did = deal["id"]
+        token = admin_billing.bill_token(sent_at)
         sent = await admin_notify.send_photo(
             photo, caption, parse_mode="HTML",
-            buttons=[[("✅ Đã nhận tiền", f"bill:{env}:confirm:{did}")],
-                     [("❌ Chưa thấy", f"bill:{env}:reject:{did}")]])
+            buttons=[[("✅ Đã nhận tiền", f"bill:{env}:confirm:{did}.{token}")],
+                     [("❌ Chưa thấy", f"bill:{env}:reject:{did}.{token}")]])
     except Exception as e:
         log.warning("bill photo to ops bot failed: %s", e)
         return False
     if sent:
-        db.set_deal_bill_sent(deal["id"])
+        db.set_deal_bill_sent(deal["id"], sent_at)
     return bool(sent)
 
 
@@ -255,19 +257,21 @@ async def forward_receipt_to_admin(ctx, broker_id, deal, file_id):
         f"📅 Ngày chốt: {date_s}\n\n"
         f"{get_pronoun(admin_id).capitalize()} check tài khoản giúp em nhé 👇"
     )
+    sent_at = int(time.time() * 1000) / 1000
+    token = admin_billing.bill_token(sent_at)
     kb = InlineKeyboardMarkup([
         [InlineKeyboardButton("✅ Đã nhận tiền",
-                              callback_data=f"pay:confirm:{deal['id']}")],
+                              callback_data=f"pay:confirm:{deal['id']}.{token}")],
         [InlineKeyboardButton("❌ Chưa thấy",
-                              callback_data=f"pay:reject:{deal['id']}")],
+                              callback_data=f"pay:reject:{deal['id']}.{token}")],
     ])
-    if await _send_bill_to_ops_bot(ctx, deal, file_id, caption):
+    if await _send_bill_to_ops_bot(ctx, deal, file_id, caption, sent_at):
         return
     try:
         await ctx.bot.send_photo(chat_id=admin_id, photo=file_id,
                                  caption=caption, parse_mode="HTML",
                                  reply_markup=kb)
-        db.set_deal_bill_sent(deal["id"])
+        db.set_deal_bill_sent(deal["id"], sent_at)
     except Exception as e:
         log.warning("forward receipt to admin failed: %s", e)
         try:
@@ -295,16 +299,18 @@ async def _notify_broker(ctx, notice):
 
 async def _bill_decision_cb(update, ctx, fn, done_text):
     q = update.callback_query
-    await q.answer()
     if not _is_admin(q.from_user.id):
         await q.answer("Chỉ admin mới xác nhận được ạ.", show_alert=True)
         return
-    deal_id = q.data.split(":", 2)[2] if q.data.count(":") >= 2 else ""
-    res = admin_billing.confirm_bill(deal_id) if fn == "confirm" \
-        else admin_billing.reject_bill(deal_id)
+    target = q.data.split(":", 2)[2] if q.data.count(":") >= 2 else ""
+    deal_id, mark, token = target.rpartition(".")
+    if not mark:
+        deal_id, token = target, None
+    res = admin_billing.decide_bill(fn, deal_id, token)
     if not res["ok"]:
         await q.answer(res["text"], show_alert=True)
         return
+    await q.answer()
     await q.edit_message_caption(
         (q.message.caption or "") + f"\n\n{done_text}", parse_mode="HTML")
     if res["notice"]:

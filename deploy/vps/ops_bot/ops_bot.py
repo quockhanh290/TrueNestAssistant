@@ -593,7 +593,8 @@ async def on_report_callback(update, context):
 # ---------------------------------------------------------------- /approve, /reject, /deallog, nut bill (OPSBOT2b)
 # Van khong mo DB, khong giu trang thai: moi lan bam la mot tien trinh `opsreport`, quyet dinh "dung mot lan" nam o DB.
 
-BILL_RE = re.compile(r"^bill:([a-z][a-z0-9]{0,20}):(confirm|reject):([A-Za-z0-9:_-]{1,48})$")
+BILL_RE = re.compile(
+    r"bill:([a-z][a-z0-9]{0,20}):(confirm|reject):([A-Za-z0-9:_-]{1,48})(?:\.([0-9a-z]{1,10}))?")
 TELEGRAM_ID_RE = re.compile(r"^\d{1,15}$")
 TIER_RE = re.compile(r"^[a-z]{1,20}$")
 
@@ -660,13 +661,14 @@ async def cmd_deallog(update, context):
 @admin_only
 async def on_bill_callback(update, context):
     q = update.callback_query
-    m = BILL_RE.match(q.data or "")
+    m = BILL_RE.fullmatch(q.data or "")
     if not m or m.group(1) == "ops":
         return await q.answer("Nút không hợp lệ.")
-    env, action, deal = m.groups()
+    env, action, deal, token = m.groups()
     audit(update, f"bill {env} {action} {deal}")
     tool = "bill-confirm" if action == "confirm" else "bill-reject"
-    rc, out = await asyncio.to_thread(run_cmd, cfg().opsreport + [env, tool, deal])
+    argv = cfg().opsreport + [env, tool, deal] + ([token] if token else [])
+    rc, out = await asyncio.to_thread(run_cmd, argv)
     try:
         data = json.loads(out)
         ok, text = bool(data["ok"]), str(data["text"])
