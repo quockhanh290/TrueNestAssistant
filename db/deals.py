@@ -426,7 +426,7 @@ def unpaid_deals(broker_id, path=None):
     with closing(connect(path)) as conn:
         rows = conn.execute(
             "SELECT * FROM deals WHERE broker_id = ? AND paid = 0"
-            " AND commission_vnd > 0 ORDER BY closed_at ASC",
+            " AND commission_vnd > 0 ORDER BY closed_at ASC, id ASC",
             (broker_id,),
         ).fetchall()
         conn.close()
@@ -441,6 +441,8 @@ def has_unpaid_debt(broker_id, path=None):
 
 def mark_deal_paid(deal_id, path=None, expected_sent_at=None):
     """Mark a deal as paid. Returns True if a row was updated."""
+    from . import bill_groups
+
     with closing(connect(path)) as conn:
         sent_guard = "" if expected_sent_at is None else " AND bill_sent_at = ?"
         args = [_now(), deal_id]
@@ -450,6 +452,9 @@ def mark_deal_paid(deal_id, path=None, expected_sent_at=None):
             "UPDATE deals SET paid = 1, updated_at = ? WHERE id = ? AND paid = 0" + sent_guard,
             args,
         )
+        if cur.rowcount == 1 and bill_groups.open_group_for_deal(deal_id, conn=conn):
+            conn.rollback()
+            return False
         conn.commit()
         conn.close()
         return cur.rowcount > 0
@@ -457,14 +462,10 @@ def mark_deal_paid(deal_id, path=None, expected_sent_at=None):
 
 def set_deal_bill_sent(deal_id, sent_at=None, path=None):
     """Lock an unpaid deal after its receipt reaches the admin."""
-    with closing(connect(path)) as conn:
-        cur = conn.execute(
-            "UPDATE deals SET bill_sent_at = ?, updated_at = ? "
-            "WHERE id = ? AND paid = 0",
-            (sent_at if sent_at is not None else _now(), _now(), deal_id),
-        )
-        conn.commit()
-        return cur.rowcount > 0
+    from . import bill_groups
+
+    return bill_groups.set_single_sent(
+        deal_id, sent_at if sent_at is not None else _now(), path=path)
 
 
 def clear_deal_bill_sent(deal_id, path=None):

@@ -610,7 +610,7 @@ PENDING_STEP_KEYS = (
     "photo_delete",
     # button-driven steps whose leftovers change later behaviour
     "scheduling", "deal_new", "dup_check", "dup_confirmed", "imgdup_check",
-    "stray_photo", "stray_photos", "forward_join", "receipt_pending", "enrich", "enrich_ctx",
+    "stray_photo", "stray_photos", "forward_join", "receipt_pending", "bill_picks", "enrich", "enrich_ctx",
 )
 
 # Steps whose drafts live on in the DB (status draft / pending_info) after

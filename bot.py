@@ -1865,6 +1865,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_payment.receipt_yes_cb(update, ctx)
     elif data == "pay:receipt_no":
         await feat_payment.receipt_no_cb(update, ctx)
+    elif data.startswith("pay:pick:"):
+        await feat_payment.bill_pick_cb(update, ctx)
     elif data.startswith("pay:confirm:"):
         await feat_payment.pay_confirm_cb(update, ctx)
     elif data.startswith("pay:reject:"):

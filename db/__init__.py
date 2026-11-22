@@ -213,6 +213,15 @@ from .deals import (
     update_deal,
 )
 
+from .bill_groups import (
+    decide_group as decide_bill_group,
+    get_group as get_bill_group,
+    new_group_id as new_bill_group_id,
+    open_group_for_deal as open_bill_group_for_deal,
+    record_group as record_bill_group,
+    waiting_groups as waiting_bill_groups,
+)
+
 from .post_settings import get_post_settings, update_post_settings
 
 from . import xbroker_confirm  # noqa: F401  (XBROKER2 2C)
@@ -549,6 +558,12 @@ __all__ = [
     "suggested_deal_pairs",
     "unpaid_deals",
     "update_deal",
+    "decide_bill_group",
+    "get_bill_group",
+    "new_bill_group_id",
+    "open_bill_group_for_deal",
+    "record_bill_group",
+    "waiting_bill_groups",
     "BROADCAST_EXPIRE_DAYS",
     "MATCH_REQUEST_STATUSES",
     "MAX_RESPONDERS",

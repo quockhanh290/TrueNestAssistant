@@ -16,16 +16,23 @@ def _name(broker_id, path):
 
 
 def bill_wait(now, path=None):
+    groups, member_ids = db.waiting_bill_groups(now - DAY, path=path)
     with closing(connect(path)) as conn:
         rows = conn.execute(
             "SELECT id, broker_id, bill_sent_at, fee_vnd FROM deals "
             "WHERE paid=0 AND bill_sent_at IS NOT NULL AND bill_sent_at<=?",
             (now - DAY,)).fetchall()
-    return [{"key": f"bill_wait:{r['id']}:{int(r['bill_sent_at'])}", "signal": "bill_wait",
+    singles = [{"key": f"bill_wait:{r['id']}:{int(r['bill_sent_at'])}", "signal": "bill_wait",
              "target": str(r["id"]), "data": {"deal_id": r["id"], "broker_id": r["broker_id"],
              "bill_sent_at": r["bill_sent_at"], "fee": r["fee_vnd"] or 0,
              "hours": int((now - r["bill_sent_at"]) // 3600), "name": _name(r["broker_id"], path)}}
-            for r in rows]
+            for r in rows if r["id"] not in member_ids]
+    grouped = [{"key": f"bill_wait:{r['id']}:{int(r['sent_at'])}", "signal": "bill_wait",
+                "target": str(r["id"]), "data": {"deal_id": r["id"], "broker_id": r["broker_id"],
+                "bill_sent_at": r["sent_at"], "fee": r["fee"],
+                "hours": int((now - r["sent_at"]) // 3600), "name": _name(r["broker_id"], path)}}
+               for r in groups]
+    return singles + grouped
 
 
 def premium_wait(now, path=None):

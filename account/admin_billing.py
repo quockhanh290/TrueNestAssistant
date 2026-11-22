@@ -52,6 +52,16 @@ def bill_token(sent_at):
 
 def decide_bill(action, deal_id, token=None, path=None):
     """Decide only the bill send identified by *token*."""
+    if str(deal_id).startswith("many:"):
+        group = db.get_bill_group(deal_id, path=path)
+        if not group:
+            return _result(False, "not_found", "Deal này không còn nữa.")
+        sent_at = group["sent_at"]
+        if not isinstance(token, str) or not _BILL_TOKEN_RE.fullmatch(token) \
+                or token != bill_token(sent_at):
+            return _result(False, "changed", "Bill này đã thay đổi.")
+        fn = confirm_bill if action == "confirm" else reject_bill
+        return fn(deal_id, path=path, expected_sent_at=sent_at)
     deal = db.get_deal(deal_id, path=path)
     if not deal:
         return _result(False, "not_found", "Deal này không còn nữa.")
@@ -80,13 +90,54 @@ def decide_bill(action, deal_id, token=None, path=None):
         return _result(False, "already_rejected", "Bill này đã xử lý rồi.")
     return result
 
+def _confirmed_notice(broker_id, path):
+    pn = broker_pronoun(broker_id, path=path)
+    middle = "" if db.unpaid_deals(broker_id, path=path) else "Công nợ đã được xóa. "
+    return _notice(
+        broker_id,
+        f"✅ Đã xác nhận thanh toán, cảm ơn {pn}!\n{middle}{_cap(pn)} tiếp tục nhé 🎉")
+
+
+def _group_refusal(action, state):
+    if state == "not_found":
+        return _result(False, "not_found", "Deal này không còn nữa.")
+    if state == "confirmed":
+        text = "Deal này đã xác nhận thanh toán rồi." if action == "confirm" \
+            else "Deal này đã xác nhận thanh toán rồi, không từ chối được."
+        return _result(False, "already_paid", text)
+    if state == "rejected":
+        return _result(False, "already_rejected", "Bill này đã xử lý rồi.")
+    return _result(False, "changed", "Bill này đã thay đổi.")
+
+
+def _group_result(action, group_id, expected_sent_at, path):
+    result = db.decide_bill_group(action, group_id, expected_sent_at=expected_sent_at, path=path)
+    state = result["state"]
+    broker_id = result.get("broker_id")
+    if not result.get("decided_now"):
+        return _group_refusal(action, state)
+    if state == "confirmed":
+        return _result(True, "confirmed", "Đã xác nhận nhận tiền.", _confirmed_notice(broker_id, path))
+    pn = broker_pronoun(broker_id, path=path)
+    return _result(True, "rejected", "Đã báo môi giới kiểm tra lại.", _notice(
+        broker_id,
+        f"{_cap(pn)} kiểm tra lại giúp em nhé, em chưa thấy tiền về 😅\n"
+        f"{_cap(pn)} up lại bill giúp em 📸"))
+
+
 def confirm_bill(deal_id, path=None, expected_sent_at=None):
+    if str(deal_id).startswith("many:"):
+        return _group_result("confirm", deal_id, expected_sent_at, path)
     deal = db.get_deal(deal_id, path=path)
     if not deal:
         return _result(False, "not_found", "Deal này không còn nữa.")
+    if db.open_bill_group_for_deal(deal_id, path=path):
+        return _result(False, "changed", "Bill này đã thay đổi.")
     # mark_deal_paid is one `UPDATE ... WHERE paid = 0`: only one caller sees rowcount 1.
     if not db.mark_deal_paid(deal_id, path=path, expected_sent_at=expected_sent_at):
         again = db.get_deal(deal_id, path=path)
+        if db.open_bill_group_for_deal(deal_id, path=path):
+            return _result(False, "changed", "Bill này đã thay đổi.")
         if expected_sent_at is not None and not again:
             return _result(False, "not_found", "Deal này không còn nữa.")
         if expected_sent_at is not None:
@@ -94,13 +145,13 @@ def confirm_bill(deal_id, path=None, expected_sent_at=None):
                 return _result(False, "already_paid", "Deal này đã xác nhận thanh toán rồi.")
             return _result(False, "changed", "Bill này đã thay đổi.")
         return _result(False, "already_paid", "Deal này đã xác nhận thanh toán rồi.")
-    pn = broker_pronoun(deal["broker_id"], path=path)
-    return _result(True, "confirmed", "Đã xác nhận nhận tiền.", _notice(
-        deal["broker_id"],
-        f"✅ Đã xác nhận thanh toán, cảm ơn {pn}!\nCông nợ đã được xóa. {_cap(pn)} tiếp tục nhé 🎉"))
+    return _result(True, "confirmed", "Đã xác nhận nhận tiền.",
+                   _confirmed_notice(deal["broker_id"], path))
 
 
 def reject_bill(deal_id, path=None, expected_sent_at=None):
+    if str(deal_id).startswith("many:"):
+        return _group_result("reject", deal_id, expected_sent_at, path)
     deal = db.get_deal(deal_id, path=path)
     if not deal:
         return _result(False, "not_found", "Deal này không còn nữa.")
@@ -116,8 +167,16 @@ def reject_bill(deal_id, path=None, expected_sent_at=None):
             "WHERE id = ? AND paid = 0 AND bill_sent_at IS NOT NULL" + sent_guard,
             args)
         won = cur.rowcount == 1
-        conn.commit()
+        grouped = False
+        if won and db.open_bill_group_for_deal(deal_id, conn=conn):
+            conn.rollback()
+            won = False
+            grouped = True
+        else:
+            conn.commit()
     if not won:
+        if grouped:
+            return _result(False, "changed", "Bill này đã thay đổi.")
         again = db.get_deal(deal_id, path=path)
         if expected_sent_at is not None and not again:
             return _result(False, "not_found", "Deal này không còn nữa.")
