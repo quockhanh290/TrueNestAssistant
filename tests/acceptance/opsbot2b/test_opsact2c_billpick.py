@@ -681,3 +681,125 @@ def test_waiting_alert_decides_the_whole_group(w, action):
     fn = getattr(need("account.admin_billing"), f"{action}_bill")
     assert fn(data["deal_id"], path=w.path, expected_sent_at=data["bill_sent_at"])["ok"]
     assert w.state(a)[0] == w.state(b)[0] == (1 if action == "confirm" else 0)
+
+
+# ---------------------------------------------------------------- round 2: found by reading the first implementation
+
+@pytest.mark.parametrize("route", ["decide", "core"])
+@pytest.mark.parametrize("action", ["confirm", "reject"])
+@pytest.mark.parametrize("tables", ["none", "some"])
+def test_an_unknown_group_is_gone(w, tables, action, route):
+    w.two()
+    if tables == "some":
+        w.send("Tất cả")
+    before = dump(w.path)
+    mod = need("account.admin_billing")
+    target = "many:000000000000"
+    if route == "decide":
+        res = mod.decide_bill(action, target, "abc", path=w.path)
+    else:
+        res = getattr(mod, f"{action}_bill")(target, path=w.path)
+    assert (res["ok"], res["kind"], res["text"]) == (False, "not_found", "Deal này không còn nữa.")
+    assert res["notice"] is None and dump(w.path) == before
+
+
+@pytest.mark.parametrize("action", ["confirm", "reject"])
+def test_a_missing_member_stops_the_whole_group(w, action):
+    a, b = w.two()
+    photo = w.send("Tất cả")
+    sql(w.path, "DELETE FROM deals WHERE id=?", a)
+    before = dump(w.path)
+    res = w.decide(photo, action)
+    assert (res["ok"], res["text"], res["notice"]) == (False, CHANGED, None)
+    assert dump(w.path) == before
+
+
+@pytest.mark.parametrize("action", ["confirm", "reject"])
+def test_a_refused_group_decision_writes_nothing(w, action):
+    a, b = w.two()
+    photo = w.send("Tất cả")
+    sql(w.path, "UPDATE deals SET bill_sent_at=NULL WHERE id=?", a)
+    before = dump(w.path)
+    assert w.decide(photo, action)["text"] == CHANGED
+    assert dump(w.path) == before
+
+
+def test_group_caption_cuts_the_name_at_100_and_a_label_at_120(w):
+    import db
+    real = db.get_broker
+    w.mp.setattr(db, "get_broker", lambda *a, **kw: {**(real(*a, **kw) or {}), "display_name": "Q" * 300})
+    w.debt("W" * 300, 1_200_000)
+    w.debt(B, 2_700_000)
+    caption = w.send("Tất cả")["caption"]
+    name, = re.findall(r"(Q+)…", caption)
+    label, = re.findall(r"(W+)…", caption)
+    assert len(name) in (99, 100) and len(label) in (119, 120)
+
+
+def test_the_worst_name_still_leaves_the_total(door):
+    import db
+    real = db.get_broker
+    door.mp.setattr(db, "get_broker", lambda *a, **kw: {**(real(*a, **kw) or {}), "display_name": "&" * 300})
+    door.debt("&" * 300, 1_200_000)
+    door.debt("&" * 300, 2_700_000)
+    base = door.send("Tất cả")["caption"].replace("[Bản thử] ", "")
+    assert u16(base) <= 960
+    assert "<b>3.900.000đ</b>" in base and base.endswith("Bạn check tài khoản giúp em nhé 👇")
+
+
+@pytest.mark.parametrize("tail", ["²", "p²"])
+def test_a_digit_that_is_not_a_number_is_harmless(w, tail):
+    for i in range(6):
+        w.debt(f"Khách {i + 1}", 1_000_000)
+    stem = buttons(w.ask())[0].callback_data.rsplit(":", 1)[0]
+    before = dump(w.path)
+    w.tap(BROKER, f"{stem}:{tail}")
+    assert not w.photos() and not w.bot.photos and dump(w.path) == before
+
+
+def test_the_question_uses_the_shared_fee_rule(w):
+    from db import gate
+    w.two()
+    w.mp.setattr(gate, "fee_is_shown", lambda *a, **kw: False)
+    assert labels(w.ask()) == ["1", "2", "Tất cả"]
+
+
+def test_a_group_that_could_not_be_recorded_is_reported(door):
+    import db
+    a, b = door.two()
+    q = door.ask()
+
+    def broken(*a, **kw):
+        raise sqlite3.OperationalError("database is locked")
+
+    door.mp.setattr(db, "record_bill_group", broken)
+    door.pick(q, "Tất cả")
+    assert door.bot.to(BROKER) == [SEND_FAILED]
+    assert (door.state(a), door.state(b)) == ((0, None), (0, None))
+    assert door.decide(door.photos()[-1], "confirm")["text"] == "Deal này không còn nữa."
+
+
+@pytest.mark.parametrize("timed", [False, True])
+@pytest.mark.parametrize("action", ["confirm", "reject"])
+def test_a_group_born_just_before_a_single_update_is_not_split(w, action, timed):
+    """C6 without a lock taken before the UPDATE (OPSACT r2 pins that the condition holds at the write)."""
+    import db
+    a, b = w.two(pending=True)
+    old = w.state(a)[1]
+    born = old + 5
+    snaps = [{"id": a, "fee": 1_200_000, "bill_sent_at": old}, {"id": b, "fee": 2_700_000, "bill_sent_at": None}]
+    real, fired = sqlite3.connect, []
+
+    class Conn(sqlite3.Connection):
+        def execute(self, query, *args):
+            if not fired and str(query).lstrip().lower().startswith("update deals"):
+                fired.append(1)
+                assert db.record_bill_group("many:aaaaaaaaaaaa", BROKER, born, snaps, path=w.path)
+            return super().execute(query, *args)
+
+    w.mp.setattr(sqlite3, "connect", lambda *x, **kw: real(*x, **{"factory": Conn, **kw}))
+    kw = {"expected_sent_at": old} if timed else {}
+    res = getattr(need("account.admin_billing"), f"{action}_bill")(a, path=w.path, **kw)
+    assert fired, "no UPDATE of deals was seen"
+    assert (res["ok"], res["text"], res["notice"]) == (False, CHANGED, None)
+    assert (w.state(a), w.state(b)) == ((0, born), (0, born))
