@@ -15,7 +15,7 @@ Nhãn trong tài liệu: **[Khanh]** = đã quyết · **[mặc định]** = tô
 6. Bot ops không mở DB: mỗi lần bấm chạy một tiến trình `opsreport`.
 7. Không tự gửi gì tới môi giới. Chỉ có hai câu ở mục 3 và các câu `account/admin_billing.py` đã có. Câu mới phải hỏi Khanh.
 8. Tin admin là chữ thuần (không `parse_mode`): tên môi giới là dữ liệu người dùng gõ.
-9. Giờ trong tin là giờ Việt Nam, lấy qua `db.vntime`. Tiền VND qua `db.money.format_vnd`.
+9. Giờ trong tin là giờ Việt Nam, lấy qua `db.vntime`. Tiền trong tin của OPSACT ghi đủ từng đồng qua hàm mới `db.money.format_vnd_full`: `1.234.567đ`, 0 hoặc rỗng → `0đ`. Không dùng `format_vnd` (làm tròn 1.234.567 thành `1,2tr`, sai khi đòi tiền hoặc đối chiếu chuyển khoản).
 10. Không in token, ID danh sách không giới hạn, IP đầy đủ vào tin hay log.
 
 ## 1. Chia lượt theo tệp
@@ -23,7 +23,7 @@ Nhãn trong tài liệu: **[Khanh]** = đã quyết · **[mặc định]** = tô
 | Lượt | Nội dung | Tệp được sửa |
 |---|---|---|
 | 1 (xong) | Nối dây cảnh báo | `deploy/vps/*` |
-| 2 | Khung + Tiền (S07, S08, S09) | mới: `db/ops_act.py`, `account/ops_act.py`, `account/ops_signals_money.py`, `deploy/vps/truenest-ops-act@.{service,timer}`; sửa: `tgkit/admin_notify.py`, `tgkit/ops_report.py`, `deploy/vps/ops_bot/ops_bot.py`, `broker_clients/feat_match.py` (chỉ `_send_admin_action_notice`), `deploy/vps/README.md` |
+| 2 | Khung + Tiền (S07, S08, S09) | mới: `db/ops_act.py`, `account/ops_act.py`, `account/ops_signals_money.py`, `deploy/vps/truenest-ops-act@.{service,timer}`; sửa: `tgkit/admin_notify.py`, `tgkit/ops_report.py`, `deploy/vps/ops_bot/ops_bot.py`, `broker_clients/feat_match.py` (chỉ `_send_admin_action_notice`), `deploy/vps/README.md`, `account/admin_billing.py` + `db/deals.py` (chỉ tham số tuỳ chọn ở 2.7), `db/money.py` (chỉ thêm `format_vnd_full`) |
 | 3 | AI + Lạm dụng (S01–S06) và lệnh khoá/nâng trần | mới: `account/ops_signals_ai.py`; sửa: `ai/ai_budget.py`, `ai/translate.py`, `db/spam.py`, `db/ops_act.py`, `account/ops_act.py` |
 | 4 | Bảo mật + Tin cậy (S12, S13, S15–S18, S19b) | mới: `account/ops_signals_system.py`; sửa: `tgkit/admin_notify.py`, unit ops-act, ops_bot |
 | 5 | Dữ liệu + Chi phí + `Việc hôm nay` + ẩn căn (S20, S22–S24, S28) | mới: `account/ops_signals_data.py`; sửa: `tgkit/ops_report.py`, `db/ops_act.py` |
@@ -35,7 +35,7 @@ Không lượt nào sửa: `broker_clients/feat_clients.py`, `db/clients.py`, `r
 ### 2.1 DB — `db/ops_act.py`
 Tạo bảng khi dùng lần đầu, theo mẫu `db/settings.py:_ensure_tables`.
 
-- `ops_alerts(id INTEGER PRIMARY KEY, key TEXT UNIQUE NOT NULL, signal TEXT, target TEXT, data TEXT /*json*/, created_at REAL, notified_at REAL, status TEXT DEFAULT 'open', confirm_code TEXT, confirm_until REAL, decided_at REAL, actor_id INTEGER, action TEXT)`
+- `ops_alerts(id INTEGER PRIMARY KEY, key TEXT UNIQUE NOT NULL, signal TEXT, target TEXT, data TEXT /*json*/, created_at REAL, notified_at REAL, status TEXT DEFAULT 'open', tried_at REAL, confirm_text TEXT, confirm_code TEXT, confirm_until REAL, decided_at REAL, actor_id INTEGER, action TEXT)`
   - `status`: `open` · `done` · `dismissed` · `stale`.
 - `ops_action_log(id INTEGER PRIMARY KEY, alert_id INTEGER, signal TEXT, target TEXT, action TEXT, actor_id INTEGER, at REAL, ok INTEGER, result TEXT)`
   - chỉ thêm, không sửa, không xoá. Ghi cả lần bị từ chối (`not_admin`, hết hạn, đã xử lý).
@@ -44,9 +44,9 @@ Một `key` chỉ có một dòng mãi mãi: đó là luật chống báo lặp 
 
 ### 2.2 Quét — `account.ops_act.scan(now=None, path=None, send=None) -> dict`
 1. Hỏi từng bộ tín hiệu, mỗi bộ trả danh sách `{key, signal, target, data}`. Một bộ lỗi thì ghi log và chạy tiếp bộ khác.
-2. `INSERT OR IGNORE` theo `key`.
+2. `INSERT OR IGNORE` theo `key`. Dòng `stale` mà điều kiện đúng lại (bill bị từ chối nên khoản nợ hiện lại, tắt chế độ dùng thử): mở lại đúng dòng đó (`open`, `notified_at` NULL, xoá xác nhận và `decided_at`), nhưng chỉ khi chưa từng báo hoặc lần báo trước đã đủ 86400 giây; chưa đủ thì giữ `stale`. Mở lại không tính `created`. `done` và `dismissed` không bao giờ mở lại.
 3. Dòng `open` mà điều kiện không còn đúng: chuyển `stale`, không gửi.
-4. Gửi dòng `open` có `notified_at IS NULL`, cũ trước, tối đa 5 tin mỗi lần quét. Giành bằng UPDATE có điều kiện trước khi gửi; gửi hỏng thì trả `notified_at` về NULL để lần quét sau gửi lại. Hai tiến trình quét cùng lúc không gửi trùng.
+4. Gửi dòng `open` có `notified_at IS NULL`, theo `COALESCE(tried_at, 0)`, rồi `created_at`, rồi `id` tăng dần (tin gửi lỗi xuống cuối hàng, không chặn tin mới), tối đa 5 lần thử mỗi lần quét. Giành dòng thì ghi luôn `tried_at`. Giành bằng UPDATE có điều kiện trước khi gửi; gửi hỏng thì trả `notified_at` về NULL để lần quét sau gửi lại. Hai tiến trình quét cùng lúc không gửi trùng.
 5. Trả `{"created", "sent", "failed", "stale"}`.
 
 `send` mặc định là `tgkit.admin_notify.send_ops_sync(text, buttons)`, tham số `send` có cùng chữ ký.
@@ -63,20 +63,32 @@ Trả `{"ok": bool, "kind": str, "text": str, "buttons": list}`; `text` và `but
 2. Không có dòng → `not_found`. Đã `done`/`dismissed`/`stale` → `already`, không có nút.
 3. `code="dismiss"` → `dismissed` ngay, không hỏi lại.
 4. Mã không thuộc tín hiệu → `bad_action`.
-5. Việc không hoàn tác được, bấm lần đầu → `confirm`: lưu `confirm_code` và `confirm_until = now + 60`, trả nút `Xác nhận` (mã `<code>.ok`) và `Huỷ` (mã `back`). `back` → `back`, trả lại tin và nút gốc.
+5. Việc không hoàn tác được, bấm lần đầu → `confirm`: lưu `confirm_code`, `confirm_until = now + 60` và `confirm_text` (câu môi giới sẽ nhận, với việc `remind`), trả nút `Xác nhận` (mã `<code>.ok`) và `Huỷ` (mã `back`). `back` → `back`, trả lại tin và nút gốc.
 6. `<code>.ok` khi quá 60 giây hoặc chưa hỏi → `expired`, trả lại tin và nút gốc. Không dựa vào RAM của bot.
-7. Trước khi làm: kiểm lại điều kiện trong DB. Hết đúng → `stale`, không gửi gì.
+7. Trước khi làm: kiểm lại điều kiện trong DB. Hết đúng → `stale`, không gửi gì. Việc `remind` mà câu tính lại khác `confirm_text` → trả `confirm` với câu mới, đặt lại 60 giây, không gửi: chỉ gửi đúng câu admin đã thấy.
 8. Làm đúng một lần dù hai tiến trình bấm cùng lúc → người thắng `done`, người thua `already`. Hàm lõi báo thất bại thì dòng không được ghi `done`.
-9. Tin sau khi xong: nội dung cũ + dòng `✓ <kết quả> · HH:MM dd/mm`.
+9. `act` tự xếp tin môi giới, kết quả trả về không có `notice`. `remind`: chuyển `done`, ghi nhật ký và thêm outbox trong một giao dịch. Bill và Premium: xếp ngay sau khi hàm lõi thắng, đúng một lần.
+10. Tin sau khi xong: nội dung cũ + dòng `✓ <kết quả> · HH:MM dd/mm`.
 
 ### 2.5 CLI và bot ops
 - `python -m tgkit.ops_report --env E act-scan` → in JSON của `scan`; mã thoát 1 nếu `failed > 0`.
-- `python -m tgkit.ops_report --env E act <id> <code> --actor <telegram_id>` → in JSON của `act`, rồi xếp tin môi giới nếu có (đúng một lần).
+- `python -m tgkit.ops_report --env E act <id> <code> --actor <telegram_id>` → chỉ in JSON của `act` ra stdout (cảnh báo và log ra stderr).
 - `callback_data = act:{env}:{id}:{code}`, regex `^act:([a-z][a-z0-9]{0,20}):(\d{1,12}):([a-z0-9_.]{1,20})$`, luôn ≤ 64 byte. `env=ops` bị từ chối.
-- Handler `act:` đăng ký trước handler chung, `admin_only`, truyền `update.effective_user.id` làm `--actor`, dùng argv không shell, sửa chính tin đó bằng `text` + `buttons`. JSON hỏng hoặc mã khác 0 → báo `Không chạy được ({env}), mã {rc}.` và giữ nút.
+- Handler `act:` đăng ký trước handler chung, `admin_only`, truyền `update.effective_user.id` làm `--actor`, dùng argv không shell, sửa chính tin đó bằng `text` + `buttons`. Chạy bằng hàm riêng `run_act(argv) -> (mã, stdout nguyên vẹn)`: không nối stderr, không `clean`/cắt trước khi đọc JSON; `redact` và cắt áp vào `text` sau khi đọc. `run_cmd` và các lệnh cũ giữ nguyên. JSON hỏng hoặc mã khác 0 → báo `Không chạy được ({env}), mã {rc}.` và giữ nút.
 
 ### 2.6 Timer
 `truenest-ops-act@.service` theo đúng mẫu `truenest-ops-report@.service` (user truenest, cùng EnvironmentFile, `ProtectSystem=strict`, cùng ReadWritePaths), ExecStart `… act-scan`. Timer mỗi 5 phút. README ghi lệnh bật và việc phải làm khi cắt prod. Phiên này không cài.
+
+### 2.7 Quyết đúng thứ admin đã thấy — `account/admin_billing.py`, `db/deals.py`
+Hiện trạng: nút trỏ theo môi giới hoặc theo deal, không theo lần gửi. `approve_premium` không còn yêu cầu chờ thì **cấp tay 30 ngày**; `confirm_bill` xác nhận cả bill gửi sau bill admin đã xem. Nút OPSACT không được đi hai đường này.
+- `approve_premium(..., request_id=None)`, `reject_premium(..., request_id=None)`: có id thì chỉ quyết đúng request đó, của đúng môi giới, còn pending; ngược lại trả `ok=False, kind="changed"`, không cấp gói, không đụng request khác, không có notice. Có hai request chờ thì quyết đúng request được chỉ.
+- `confirm_bill(..., expected_sent_at=None)`, `reject_bill(..., expected_sent_at=None)`, `mark_deal_paid(..., expected_sent_at=None)`: có mốc thì điều kiện `bill_sent_at = mốc` nằm **trong chính câu UPDATE**; không khớp → `ok=False, kind="changed"` (hoặc `already_paid` nếu đã trả), không đổi gì.
+- Không truyền tham số → hành vi và câu chữ y như cũ (lệnh `/approve`, nút cũ, mini app).
+- `act` luôn truyền hai mốc này, lấy từ `data` của dòng. `changed` → `stale`.
+
+### 2.8 Các mặc định nhỏ
+- `env` trong `callback_data` lấy từ `TRUENEST_ENV`. Số giờ chờ lấy phần nguyên. Một bộ tín hiệu đọc lỗi thì dòng của bộ đó không bị chuyển `stale`. Thiếu xưng hô → `bạn`.
+- Câu của `admin_billing` giữ `parse_mode` hàm đó trả về. Hai câu nhắc ở mục 3 là chữ thuần.
 
 ## 3. Tiền (lượt 2)
 
@@ -144,7 +156,7 @@ Nên làm: nhắc gửi bill chuyển khoản.
 ```
 
 ### Đường gửi tới môi giới
-- `db.queue_notification("admin_action_notice", payload={broker_id, text, parse_mode: None, button?})`.
+- `db.queue_notification("admin_action_notice", payload={broker_id, text, parse_mode, button?})`, `parse_mode` theo 2.8.
 - `button` chỉ nhận giá trị `"premium_plans"`. `_send_admin_action_notice` đổi nó thành nút `💎 Xem gói` / `premium:plans`; không có hoặc giá trị lạ → giữ nút menu như hiện nay. Không nhận `callback_data` tuỳ ý từ payload.
 - Outbox đánh dấu xong trước khi gửi, nên kết quả trên bot ops chỉ được ghi `Đã xếp gửi`, không được ghi `Đã gửi`.
 
@@ -216,7 +228,7 @@ Nên làm: nhắc gửi bill chuyển khoản.
 ## 8. Cổng nghiệm thu mỗi lượt
 
 - Test chấp nhận do người khác viết trước, đỏ đúng lý do trên code cũ.
-- Đột biến qua pytest: bỏ kiểm admin, bỏ hỏi lại, bỏ UNIQUE, cho lùi về bot môi giới → test tương ứng phải đỏ.
+- Đột biến qua pytest: bỏ điều kiện `request_id` / `bill_sent_at`, bỏ kiểm admin, bỏ hỏi lại, bỏ UNIQUE, cho lùi về bot môi giới → test tương ứng phải đỏ.
 - Tầng nhanh + test `opsbot2b`; sửa tệp dùng chung thì thêm `tests --ignore=tests/acceptance -n 4`.
 - Staging gần như rỗng: test tự dựng dữ liệu. Không gửi tin thử qua bot thật.
 - Trước khi nộp: danh sách tệp, hash, bước cài VPS (timer, khởi động lại `truenest-ops`).

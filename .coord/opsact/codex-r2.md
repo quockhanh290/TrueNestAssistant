@@ -14,8 +14,9 @@ handler `act:` của bot ops, nút `premium_plans` cho tin nhắc môi giới, u
 - Mới: `db/ops_act.py`, `account/ops_act.py`, `account/ops_signals_money.py`,
   `deploy/vps/truenest-ops-act@.service`, `deploy/vps/truenest-ops-act@.timer`
 - Sửa: `tgkit/admin_notify.py` (chỉ thêm `send_ops_sync`), `tgkit/ops_report.py` (chỉ thêm hai lệnh),
-  `deploy/vps/ops_bot/ops_bot.py` (chỉ thêm handler `act:` và đăng ký),
-  `broker_clients/feat_match.py` (chỉ `_send_admin_action_notice`), `deploy/vps/README.md`
+  `deploy/vps/ops_bot/ops_bot.py` (chỉ thêm `run_act`, handler `act:` và đăng ký),
+  `broker_clients/feat_match.py` (chỉ `_send_admin_action_notice`), `deploy/vps/README.md`,
+  `account/admin_billing.py` + `db/deals.py` (chỉ tham số tuỳ chọn ở đặc tả 2.7), `db/money.py` (chỉ thêm `format_vnd_full`)
 
 Ngoài danh sách này: dừng và báo, không sửa. Đặc biệt không đụng `broker_clients/feat_clients.py`, `db/clients.py`,
 `renter/*`, `feat_intake.py`, `paste_drafts.py`, `webapp/static/*`.
@@ -23,7 +24,8 @@ Ngoài danh sách này: dừng và báo, không sửa. Đặc biệt không đ�
 ## Giữ nguyên
 - `send`, `send_sync`, `send_photo`, `incident`, `resolve` của admin_notify.
 - Handler `rpt:`, `bill:`, `ok:`/`no:` và mọi hành vi OPSBOT2b.
-- `account/admin_billing.py`: gọi lại, không chép luật.
+- `account/admin_billing.py`: gọi lại, không chép luật. Không truyền tham số mới thì hành vi y như cũ (R1).
+- `run_cmd` và `format_vnd`: không đổi.
 
 ## Cấm
 - Câu mới tới môi giới. Hai câu ở đặc tả mục 3 là nguyên văn Khanh duyệt, không sửa một ký tự.
