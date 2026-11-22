@@ -46,4 +46,3 @@ def test_share_note_does_not_cover_any_block_at_first_frame_or_end(app, rw, phon
     assert not _hits(end), ("end of page: the note covers a block", end["note"], _hits(end))
     send = p.page.locator(".actionbar[data-chrome] .actionbar__btn--main").first.bounding_box()
     assert end["note"]["bottom"] <= send["y"] + 1, "the note ends above the send button"
-    p.page.screenshot(path=str(pathlib.Path(__file__).with_name("note_flow_" + scheme + ".png")))
