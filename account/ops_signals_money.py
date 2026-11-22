@@ -46,7 +46,7 @@ def premium_due(now, path=None):
     with closing(connect(path)) as conn:
         rows = conn.execute(
             "SELECT user_id, tier_expires_at FROM brokers WHERE tier IN ('premium','pro','max') "
-            "AND tier_expires_at>? AND tier_expires_at<=?", (now, now + 3 * DAY)).fetchall()
+            "AND user_id > 0 AND tier_expires_at>? AND tier_expires_at<=?", (now, now + 3 * DAY)).fetchall()
     return [{"key": f"premium_due:{r['user_id']}:{int(r['tier_expires_at'])}", "signal": "premium_due",
              "target": str(r["user_id"]), "data": {"broker_id": r["user_id"],
              "expires_at": r["tier_expires_at"], "days": int(math.ceil((r["tier_expires_at"] - now) / DAY)),
@@ -57,7 +57,7 @@ def fee_overdue(now, path=None):
     if premium.premium_expiry_suppressed(path=path):
         return []
     with closing(connect(path)) as conn:
-        brokers = [r[0] for r in conn.execute("SELECT user_id FROM brokers").fetchall()]
+        brokers = [r[0] for r in conn.execute("SELECT user_id FROM brokers WHERE user_id > 0").fetchall()]
     out = []
     for broker_id in brokers:
         debts = [dict(r) for r in db.unpaid_deals(broker_id, path=path)
