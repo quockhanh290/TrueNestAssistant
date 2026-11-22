@@ -241,8 +241,9 @@ def test_the_bill_that_was_seen_is_decided_with_the_old_sentence(w, name):
     row = deal_row(w.path, deal)
     if name == "confirm_bill":
         assert row["paid"] == 1
+        # OPSACT 2c D4 (Khanh 22/11): `other` is still owed here, so the debt is not said to be cleared.
         assert res["notice"]["text"] == (
-            "✅ Đã xác nhận thanh toán, cảm ơn anh!\nCông nợ đã được xóa. Anh tiếp tục nhé 🎉")
+            "✅ Đã xác nhận thanh toán, cảm ơn anh!\nAnh tiếp tục nhé 🎉")
     else:
         assert (row["paid"], row["bill_sent_at"]) == (0, None)
         assert res["notice"]["text"] == (
