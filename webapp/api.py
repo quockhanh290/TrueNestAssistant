@@ -2027,7 +2027,7 @@ def get_today(broker_id):
     counts = {
         "listings": sum(value for status, value in status_counts.items()
                          if status != "deleted"),
-        "clients": sum(db.client_status_counts(broker_id).values()),
+        "clients": db.following_client_count(broker_id),
         "viewings_upcoming": len(db.list_viewings(
             broker_id, upcoming_only=True, limit=10000)),
         "xbroker_pending": len(db.xbroker.open_requests_for(

@@ -1375,15 +1375,38 @@ def expire_due(now=None):
     now = _now(now)
     told = []
     for hold in paste_drafts.expire_photo_holds(now=now):
-        told.append({"broker_id": hold["broker_id"], "kind": "stray", "id": hold["id"]})
+        suggested = hold.get("suggested_listing_id")
+        listing = db.get_listing(suggested) if suggested else None
+        label = ("ảnh cho " + _label(listing)) if listing and _label(listing) else (
+            "%s lẻ chờ chọn bài" % _photos_word(len(hold.get("photo_file_ids") or [])))
+        told.append({"broker_id": hold["broker_id"], "kind": "stray", "id": hold["id"],
+                     "label": label})
     for hold in dupupdate.expire_duplicate_holds_listed(now=now):
+        try:
+            post = _dup_post(hold, hold["broker_id"], now)
+        except Exception:  # a label must never break the expiry
+            post = None
         told.append({"broker_id": hold["broker_id"], "kind": "dup", "id": hold["token"],
-                     "messages": hold.get("messages") or []})
+                     "messages": hold.get("messages") or [],
+                     "label": (_label(post) if post else "") or "tin trùng"})
     return told
 
 
-def expiry_notice(count):
-    return f"{count} tin chờ đã hết hạn, em đã bỏ rồi ạ."
+def expiry_notice(count, labels=None):
+    """One merged text; with ``labels`` it names each item (at most 3, rest counted).
+
+    The expiry job closes every row exactly once, so a label is never announced twice."""
+    names = []
+    for label in labels or []:
+        label = " ".join(str(label or "").split())
+        if label and label not in names:
+            names.append(label[:60])
+    if not names:
+        return f"{count} tin chờ đã hết hạn, em đã bỏ rồi ạ."
+    shown = names[:3]
+    more = count - len(shown)
+    tail = ("; " + f"và {more} tin khác") if more > 0 else ""
+    return f"{count} tin chờ đã hết hạn, em đã bỏ rồi ạ: " + "; ".join(shown) + tail + "."
 
 
 # ------------------------------------------------------------------ restart migration

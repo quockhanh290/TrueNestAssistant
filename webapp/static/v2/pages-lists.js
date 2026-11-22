@@ -38,24 +38,30 @@
     var list = ctx.el.querySelector('[data-list]');
     UI.bindCalls(list);
     UI.load(list, function () { return API.clients(); }, function (data) {
-      var cs = data.clients || [];
-      if (!cs.length) return '';
+      var all = data.clients || [];
+      if (!all.length) return '';
+      /* "Đang theo dõi" = máy chủ đánh dấu following (không tính Đã hủy / Đã thuê); khách đã đóng xuống nhóm riêng bên dưới. */
+      var cs = all.filter(function (c) { return c.following !== false; });
+      var closedCs = all.filter(function (c) { return c.following === false; });
       var nowSec = Date.now() / 1000;
       var urgent = cs.filter(function (c) { return c.urgency === 'urgent'; }).length;
       var booked = cs.filter(function (c) { return Number(c.next_viewing) > nowSec; }).length;
-      var h = '<div class="tn-tiles" style="margin-top:12px">' +
-        UI.statTile({ icon: 'users', acc: 'blue', label: 'Khách', value: cs.length, hint: 'đang theo dõi' }) +
-        UI.statTile({ icon: 'alert', acc: 'red', label: 'Khách gấp', value: urgent, hint: urgent ? 'cần liên hệ sớm' : 'không có khách gấp' }) +
-        UI.statTile({ icon: 'calendar', acc: 'purple', label: 'Có lịch xem', value: booked, hint: booked ? 'sắp tới' : 'chưa có lịch' }) + '</div>';
-      h += UI.countLine('<b>' + cs.length + ' khách</b>', UI.softLink('/clients/new', 'plus', 'Thêm khách'));
-      return h + '<div class="tn-clist">' + UI.rows(cs.map(function (c) {
+      function clientRow(c) {
         var sub = [clean(c.req_summary) || clean(c.notes)];
         if (Number(c.next_viewing) > nowSec) sub.push('hẹn xem ' + UI.fmtDateTime(c.next_viewing));
         return UI.rowAct({
           to: '/clients/' + encodeURIComponent(c.id), avatar: c.name || 'Khách', label: c.name || 'Khách', sub: sub.filter(Boolean).join(' · '),
           pill: (c.urgency === 'urgent' ? UI.pill('Gấp', 'urgent') : '') + clientStatusPill(c)
         }, UI.callBtn(c.phone, c.name));
-      })) + '</div>';
+      }
+      var h = '<div class="tn-tiles" style="margin-top:12px">' +
+        UI.statTile({ icon: 'users', acc: 'blue', label: 'Khách', value: cs.length, hint: 'đang theo dõi' }) +
+        UI.statTile({ icon: 'alert', acc: 'red', label: 'Khách gấp', value: urgent, hint: urgent ? 'cần liên hệ sớm' : 'không có khách gấp' }) +
+        UI.statTile({ icon: 'calendar', acc: 'purple', label: 'Có lịch xem', value: booked, hint: booked ? 'sắp tới' : 'chưa có lịch' }) + '</div>';
+      h += UI.countLine('<b>' + cs.length + ' khách</b>', UI.softLink('/clients/new', 'plus', 'Thêm khách'));
+      h += cs.length ? '<div class="tn-clist">' + UI.rows(cs.map(clientRow)) + '</div>' : '<div class="tn-card">' + UI.note('users', 'Chưa có khách nào đang theo dõi.') + '</div>';
+      if (closedCs.length) h += UI.sec('Đã đóng (hủy / đã thuê)', '<span class="tn-sec__n">' + closedCs.length + '</span>') + '<div class="tn-clist">' + UI.rows(closedCs.map(clientRow)) + '</div>';
+      return h;
     }, {
       what: 'danh sách khách', skeleton: listSkeleton(3, 6, 'av'),
       empty: UI.emptyState('users', 'Chưa có khách nào', 'Thêm khách đầu tiên bằng cách gửi yêu cầu của khách cho bot.',

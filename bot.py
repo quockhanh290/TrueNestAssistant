@@ -204,12 +204,12 @@ async def _expire_duplicate_holds_job(ctx):
         told = await asyncio.to_thread(review_queue.expire_due)
         per_broker = {}
         for item in told:
-            per_broker[item["broker_id"]] = per_broker.get(item["broker_id"], 0) + 1
-        for broker_id, count in per_broker.items():
+            per_broker.setdefault(item["broker_id"], []).append(item.get("label"))
+        for broker_id, labels in per_broker.items():
             try:
                 await ctx.bot.send_message(
                     broker_id, f"{get_pronoun(broker_id).capitalize()} ơi, "
-                    + review_queue.expiry_notice(count))
+                    + review_queue.expiry_notice(len(labels), labels))
             except Exception:
                 log.debug("expiry notice failed", exc_info=True)
         for item in told:
@@ -294,8 +294,8 @@ HELP_TEXT = (
     "4. Viết bài gửi khách từ căn có sẵn\n"
     "5. Đặt lịch xem và nhận nhắc việc\n"
     "6. Xem gói Premium và nâng cấp\n\n"
-    "- Free: Việt, Anh\n"
-    "- kho tin của {pn}\n\n"
+    "Gói Free viết bài gửi khách bằng tiếng Việt và tiếng Anh; Premium thêm tiếng Hàn, Trung, Nga.\n"
+    "Kho tin của {pn} là mọi căn đã lưu, xem ở Quản lý căn.\n\n"
     "{cmds}\n\n"
     "Chọn chủ đề bên dưới để xem hướng dẫn chi tiết."
 )

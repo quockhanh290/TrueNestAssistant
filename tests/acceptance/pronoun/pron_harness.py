@@ -63,6 +63,7 @@ NOT_ADDRESS = [
     # gate round 2 (G2): /help "- Free: Việt, Anh" keeps Anh = English
     # (round 1 item 26, test_help_keeps_anh_for_english); the list missed it
     r"việt, anh(?!\w)",
+    r"tiếng anh",                    # 21/11 /help: "tiếng Việt và tiếng Anh" (Anh = English)
     r"bạn bè", r"người bạn", r"mời bạn", r"bạn mới", r"bạn ấy", r"bạn mời",  # bạn = friend
     r"(?<!\w)(?:2|hai) bạn(?!\w)",   # both brokers of a match (owner 23/10)
 ]

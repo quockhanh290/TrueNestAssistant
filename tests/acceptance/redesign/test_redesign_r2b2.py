@@ -549,19 +549,17 @@ def _text(inner):
 
 
 def _assert_three_slots(row, want, where):
-    """want: three entries, a list of numbers that must stand in the slot, or None for a missing field."""
+    """want: three entries (bedrooms, WC, area): a list of numbers that must stand in the slot, or None for a
+    missing field. 21/11: a missing field has NO slot at all (no '?'), present ones keep their order."""
     slots = _spec_slots(row)
-    assert len(slots) == 3, f"{where}: want exactly 3 tn-sp (bedrooms, WC, area), got {[_text(s[1]) for s in slots]}"
-    for i, ((classes, inner), exp) in enumerate(zip(slots, want)):
-        assert "<svg" in inner, f"{where}: slot {i} has no icon: {inner[:200]}"
+    present = [exp for exp in want if exp is not None]
+    assert len(slots) == len(present), f"{where}: want {len(present)} tn-sp, got {[_text(s[1]) for s in slots]}"
+    for (classes, inner), exp in zip(slots, present):
+        assert "<svg" in inner, f"{where}: slot has no icon: {inner[:200]}"
         txt = _text(inner)
-        if exp is None:
-            assert "tn-sp--none" in classes and txt == "?", f"{where}: slot {i} missing -> tn-sp--none + '?', got {classes} {txt!r}"
-        else:
-            assert "tn-sp--none" not in classes and "?" not in txt, f"{where}: slot {i} has data, got {classes} {txt!r}"
-            assert all(has_num(txt, n) for n in exp), f"{where}: slot {i} want {exp}, got {txt!r}"
-    assert "WC" in _text(slots[1][1]) or slots[1][0].count("tn-sp--none"), f"{where}: slot 1 is the WC slot"
-    assert "m²" in _text(slots[2][1]) or "tn-sp--none" in slots[2][0], f"{where}: slot 2 is the area slot"
+        assert "tn-sp--none" not in classes and "?" not in txt, f"{where}: unexpected placeholder {classes} {txt!r}"
+        assert all(has_num(txt, n) for n in exp), f"{where}: want {exp}, got {txt!r}"
+    assert "?" not in _text("".join(s[1] for s in slots)), f"{where}: a '?' placeholder is printed"
     assert not HEX.search(row), f"{where}: hex colour in the row: {HEX.search(row).group(0)}"
 
 

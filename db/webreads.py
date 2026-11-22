@@ -27,6 +27,15 @@ def client_status_counts(broker_id, path=None):
         return {r["status"]: r["n"] for r in rows}
 
 
+def following_client_count(broker_id, path=None):
+    """Clients still being followed: every status except the closed ones (rented, cancelled, closed).
+
+    One count for the hub row, the Khách tile and the list split, so they cannot disagree."""
+    from .clients import CLOSED_CLIENT_STATUSES
+    return sum(n for status, n in client_status_counts(broker_id, path=path).items()
+               if status not in CLOSED_CLIENT_STATUSES)
+
+
 def client_next_viewings(broker_id, path=None):
     with closing(connect(path)) as conn:
         rows = conn.execute(
