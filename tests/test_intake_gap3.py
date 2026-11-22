@@ -302,13 +302,13 @@ class WaitingQuestionExpiry(_Base):
         self._age(hold["token"], 3 * DAY + 60)
         told = review_queue.expire_due()
         self.assertIn({"broker_id": uid, "kind": "dup", "id": hold["token"]},
-                      [{k: v for k, v in item.items() if k not in ("messages", "label")} for item in told])
+                      [{k: v for k, v in item.items() if k in ("broker_id", "kind", "id")} for item in told])  # DUPEXP: items also carry parked/listing_id
         self.ctx(uid).user_data.clear()          # restart without the persisted keys
         before = len(db.list_broker_listings(uid, limit=10))
         q, _blob = await self._tap_save(uid, hold["token"])
         self.assertTrue(any("hết hạn sau 3 ngày" in (t or "") for t in q.answered),
                         q.answered)
-        self.assertEqual(db.get_duplicate_hold(uid, hold["token"])["status"], "expired")
+        self.assertEqual(db.get_duplicate_hold(uid, hold["token"])["status"], "parked")  # DUPEXP 21/11: a question that ran out parks the post, it is not dropped
         self.assertEqual(len(db.list_broker_listings(uid, limit=10)), before)
 
     async def test_over_three_days_the_tap_is_refused_with_state_kept(self):
@@ -318,7 +318,7 @@ class WaitingQuestionExpiry(_Base):
         review_queue.expire_due()
         before = len(db.list_broker_listings(uid, limit=10))
         await self._tap_save(uid, hold["token"])
-        self.assertEqual(db.get_duplicate_hold(uid, hold["token"])["status"], "expired")
+        self.assertEqual(db.get_duplicate_hold(uid, hold["token"])["status"], "parked")  # DUPEXP 21/11: a question that ran out parks the post, it is not dropped
         self.assertEqual(len(db.list_broker_listings(uid, limit=10)), before)
 
     async def test_over_three_days_with_state_kept_says_expired(self):

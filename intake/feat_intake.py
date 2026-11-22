@@ -3876,7 +3876,7 @@ def _record_dup_message(uid, token, message_id, text, chat_id=None):
 
 
 DUP_EXPIRED_NOTE = "Câu hỏi đã hết hạn"
-DUP_PARKED_NOTE = "Em đã để tin này vào Nháp"  # DUPEXP spec 2.1
+DUP_PARKED_NOTE = DUP_EXPIRED_NOTE + ". Em đã để tin này vào Nháp"  # DUPEXP spec 2.1
 
 
 async def close_duplicate_messages(bot, messages, note, skip=None):
@@ -3935,7 +3935,7 @@ def _duplicate_expired_text(uid):
 
 
 def _duplicate_hold_is_expired(uid, token):
-    return bool(token and (db.get_duplicate_hold(uid, token) or {}).get("status") == "expired")
+    return bool(token and (db.get_duplicate_hold(uid, token) or {}).get("status") in ("expired", "parked", "parked_pub"))
 
 
 async def _close_tapped_expired(ctx, q, uid, token, note=None):
@@ -4004,7 +4004,7 @@ async def dup_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             dc = {**dc, "answered": True, "status": db_status}
     if dc.get("answered"):
         await q.answer(
-            _duplicate_expired_text(uid) if dc.get("status") == "expired"
+            _duplicate_expired_text(uid) if dc.get("status") in ("expired", "parked", "parked_pub")
             else "Câu hỏi này đã được trả lời rồi ạ ✓", show_alert=True)
         return
     await q.answer()
@@ -4426,7 +4426,7 @@ async def _imgdup_closed(ctx, q, uid, new_id):
         hold = db.get_duplicate_hold(uid, hold["token"]) or hold
     if hold.get("status") == "open":
         return False
-    expired = hold.get("status") == "expired"
+    expired = hold.get("status") in ("expired", "parked", "parked_pub")
     await q.answer(_duplicate_expired_text(uid) if expired else IMGDUP_ANSWERED_NOTE + " ạ ✓",
                    show_alert=True)
     await _close_tapped_expired(ctx, q, uid, hold["token"],

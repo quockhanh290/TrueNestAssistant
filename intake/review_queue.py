@@ -1526,16 +1526,16 @@ def expiry_notice(count, labels=None, *, parked=None, published=None, pn=None):
         more = n - len(shown)
         return "; ".join(shown) + (("; " + f"và {more} tin khác") if more > 0 else "")
 
-    pn = pn or "bạn"
+    pn = (pn + " ") if pn else ""
     parts = []
     kept = _names(parked)
     if kept:
         if len(kept) == 1:
             parts.append(f"tin {kept[0]} chờ trả lời quá 3 ngày, em để vào Nháp rồi ạ. "
-                         f"Khi rảnh {pn} mở Cần xem để quyết nhé.")
+                         f"Khi rảnh {pn}mở Cần xem để quyết nhé.")
         else:
             parts.append(f"{len(kept)} tin chờ trả lời quá 3 ngày, em để vào Nháp rồi ạ: "
-                         f"{_listed(kept, len(kept))}. Khi rảnh {pn} mở Cần xem để quyết nhé.")
+                         f"{_listed(kept, len(kept))}. Khi rảnh {pn}mở Cần xem để quyết nhé.")
     live = _names(published)
     if live:
         parts.append(("tin " + live[0] if len(live) == 1 else f"{len(live)} tin ({_listed(live, len(live))})")
