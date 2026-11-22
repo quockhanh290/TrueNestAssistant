@@ -232,6 +232,8 @@ def test_the_sentence_sits_right_above_the_send_button_and_names_the_brokers(app
     p.wait("[data-share-note]")
     note = p.text("[data-share-note]")
     assert NAMES[L] in note and NAMES[T] in note
+    p.scroll_end()          # RETESTFIX 22/11: the note flows with the page, it sits above the button at the end of it
+    p.page.wait_for_timeout(300)
     box = p.page.locator("[data-share-note]").bounding_box()
     send = p.page.locator(".actionbar[data-chrome] .actionbar__btn--main").first.bounding_box()
     assert box["y"] + box["height"] <= send["y"] + 1, "the note is above the button"
