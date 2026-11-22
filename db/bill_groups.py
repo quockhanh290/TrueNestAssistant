@@ -61,11 +61,9 @@ def get_group(group_id, path=None):
 
 
 def open_group_for_deal(deal_id, path=None, conn=None):
-    own = conn is None
-    conn = conn or connect(path)
-    try:
+    def query(target):
         try:
-            row = conn.execute(
+            row = target.execute(
                 "SELECT bg.id FROM bill_groups bg JOIN bill_group_deals bgd ON bgd.group_id = bg.id "
                 "WHERE bg.status = 'open' AND bgd.deal_id = ? LIMIT 1", (deal_id,)).fetchone()
         except sqlite3.OperationalError as exc:
@@ -73,9 +71,11 @@ def open_group_for_deal(deal_id, path=None, conn=None):
                 return None
             raise
         return row["id"] if row else None
-    finally:
-        if own:
-            conn.close()
+
+    if conn is not None:
+        return query(conn)
+    with closing(connect(path)) as opened:
+        return query(opened)
 
 
 def _replace_open_groups(conn, deal_ids, now):
