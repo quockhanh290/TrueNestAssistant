@@ -154,7 +154,7 @@ def _step_view(draft, notice=""):
     values = _fields(draft["parsed_fields"], lang)
     note = text.get(text.edit_note_kind(rules.MINIAPP_EDIT_READY), lang)
     extras = _extras_line(draft["parsed_fields"], lang)
-    body = (text.get("summary", lang, **values) + (("\n" + extras) if extras else "") + "\n"
+    body = (_summary_text(values, lang) + (("\n" + extras) if extras else "") + "\n"
             + market_cells.card_line(draft["parsed_fields"], lang) + "\n\n" + note)
     rows = [[_button("btn_post", lang, f"rb:ok:{token}"),
              _button("btn_edit", lang, f"rb:edit:{token}"),
