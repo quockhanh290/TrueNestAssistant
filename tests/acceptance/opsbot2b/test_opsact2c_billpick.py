@@ -527,6 +527,7 @@ def test_group_button_fits_the_installed_ops_bot(w):
     w.mp.setenv("TRUENEST_ENV", "e" * 21)
     photo = w.send("Tất cả")
     ops = load_ops_bot("ops_bot_opsact2c")
+    assert len(photo["data"]) == 2
     for data in photo["data"]:
         head, token = data.rsplit(".", 1)
         assert ops.BILL_RE.fullmatch(data)
@@ -800,7 +801,7 @@ def test_a_group_born_just_before_a_single_update_is_not_split(w, action, timed)
     w.mp.setattr(sqlite3, "connect", lambda *x, **kw: real(*x, **{"factory": Conn, **kw}))
     kw = {"expected_sent_at": old} if timed else {}
     res = getattr(need("account.admin_billing"), f"{action}_bill")(a, path=w.path, **kw)
-    assert fired, "no UPDATE of deals was seen"
+    assert fired == [1], "no UPDATE of deals was seen"
     assert (res["ok"], res["text"], res["notice"]) == (False, CHANGED, None)
     assert (w.state(a), w.state(b)) == ((0, born), (0, born))
 
