@@ -36,6 +36,6 @@ Ngoài danh sách này: dừng và báo, không sửa. Đặc biệt không đ�
 1. `python -m pytest tests/acceptance/opsact tests/acceptance/opsbot2b -q`
 2. R26: các tệp test nêu tên tệp đã sửa, gồm `admin_notify`, `ops_report`, `ops_bot`, `feat_match`.
 3. Tầng nhanh theo `CLAUDE.md` mục "Chạy test".
-4. `python scripts/dev/pregate.py --base <commit chứa test>` và dán kết quả.
+4. `python scripts/dev/pregate.py --base 6af238e0` và dán kết quả.
 
 Đặc tả mâu thuẫn với code thật hoặc test sai: dừng ở chỗ đó, báo `tệp:dòng` và lý do, không tự chế luật.

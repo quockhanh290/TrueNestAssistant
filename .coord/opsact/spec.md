@@ -15,7 +15,7 @@ Nhãn trong tài liệu: **[Khanh]** = đã quyết · **[mặc định]** = tô
 6. Bot ops không mở DB: mỗi lần bấm chạy một tiến trình `opsreport`.
 7. Không tự gửi gì tới môi giới. Chỉ có hai câu ở mục 3 và các câu `account/admin_billing.py` đã có. Câu mới phải hỏi Khanh.
 8. Tin admin là chữ thuần (không `parse_mode`): tên môi giới là dữ liệu người dùng gõ.
-9. Giờ trong tin là giờ Việt Nam, lấy qua `db.vntime`. Tiền trong tin của OPSACT ghi đủ từng đồng qua hàm mới `db.money.format_vnd_full`: `1.234.567đ`, 0 hoặc rỗng → `0đ`. Không dùng `format_vnd` (làm tròn 1.234.567 thành `1,2tr`, sai khi đòi tiền hoặc đối chiếu chuyển khoản).
+9. Giờ trong tin là giờ Việt Nam, lấy qua `db.vntime`. Tiền trong tin của OPSACT ghi đủ từng đồng qua hàm mới `db.money.format_vnd_full`: `1.234.567đ`; số lẻ làm tròn tới đồng; 0, âm, rỗng, không hữu hạn → `0đ`. Không dùng `format_vnd` (làm tròn 1.234.567 thành `1,2tr`, sai khi đòi tiền hoặc đối chiếu chuyển khoản).
 10. Không in token, ID danh sách không giới hạn, IP đầy đủ vào tin hay log.
 
 ## 1. Chia lượt theo tệp
@@ -44,7 +44,7 @@ Một `key` chỉ có một dòng mãi mãi: đó là luật chống báo lặp 
 
 ### 2.2 Quét — `account.ops_act.scan(now=None, path=None, send=None) -> dict`
 1. Hỏi từng bộ tín hiệu, mỗi bộ trả danh sách `{key, signal, target, data}`. Một bộ lỗi thì ghi log và chạy tiếp bộ khác.
-2. `INSERT OR IGNORE` theo `key`. Dòng `stale` mà điều kiện đúng lại (bill bị từ chối nên khoản nợ hiện lại, tắt chế độ dùng thử): mở lại đúng dòng đó (`open`, `notified_at` NULL, xoá xác nhận và `decided_at`), nhưng chỉ khi chưa từng báo hoặc lần báo trước đã đủ 86400 giây; chưa đủ thì giữ `stale`. Mở lại không tính `created`. `done` và `dismissed` không bao giờ mở lại.
+2. `INSERT OR IGNORE` theo `key`. Dòng `stale` mà điều kiện đúng lại (bill bị từ chối nên khoản nợ hiện lại, tắt chế độ dùng thử): mở lại đúng dòng đó (`open`, `notified_at` NULL, xoá xác nhận và `decided_at`, **thay `data` bằng số vừa đọc**), nhưng chỉ khi chưa từng báo hoặc lần báo trước đã đủ 86400 giây; chưa đủ thì giữ `stale`. Mở lại không tính `created`. `done` và `dismissed` không bao giờ mở lại.
 3. Dòng `open` mà điều kiện không còn đúng: chuyển `stale`, không gửi.
 4. Gửi dòng `open` có `notified_at IS NULL`, theo `COALESCE(tried_at, 0)`, rồi `created_at`, rồi `id` tăng dần (tin gửi lỗi xuống cuối hàng, không chặn tin mới), tối đa 5 lần thử mỗi lần quét. Giành dòng thì ghi luôn `tried_at`. Giành bằng UPDATE có điều kiện trước khi gửi; gửi hỏng thì trả `notified_at` về NULL để lần quét sau gửi lại. Hai tiến trình quét cùng lúc không gửi trùng.
 5. Trả `{"created", "sent", "failed", "stale"}`.
@@ -67,8 +67,9 @@ Trả `{"ok": bool, "kind": str, "text": str, "buttons": list}`; `text` và `but
 6. `<code>.ok` khi quá 60 giây hoặc chưa hỏi → `expired`, trả lại tin và nút gốc. Không dựa vào RAM của bot.
 7. Trước khi làm: kiểm lại điều kiện trong DB. Hết đúng → `stale`, không gửi gì. Việc `remind` mà câu tính lại khác `confirm_text` → trả `confirm` với câu mới, đặt lại 60 giây, không gửi: chỉ gửi đúng câu admin đã thấy.
 8. Làm đúng một lần dù hai tiến trình bấm cùng lúc → người thắng `done`, người thua `already`. Hàm lõi báo thất bại thì dòng không được ghi `done`.
-9. `act` tự xếp tin môi giới, kết quả trả về không có `notice`. `remind`: chuyển `done`, ghi nhật ký và thêm outbox trong một giao dịch. Bill và Premium: xếp ngay sau khi hàm lõi thắng, đúng một lần.
-10. Tin sau khi xong: nội dung cũ + dòng `✓ <kết quả> · HH:MM dd/mm`.
+9. `act` tự xếp tin môi giới, kết quả trả về không có `notice`. `remind`: chuyển `done`, ghi nhật ký và thêm outbox trong một giao dịch. Bill và Premium: xếp ngay sau khi hàm lõi thắng, đúng một lần. Hàm lõi đã thắng mà xếp tin lỗi: vẫn `done`, `ok=True` (tiền/gói đã đổi, bấm lại không được làm lần hai), tin admin thêm dòng `⚠ Chưa xếp được tin báo môi giới, cần tự nhắn.`, nhật ký `result='notice_failed'`; không tự gửi lại.
+10. Hàm lõi từ chối vì thứ admin thấy không còn (`changed`, `not_found`, `already_paid`, `already_decided`, `no_request`, `no_broker`) → `stale`; riêng thua một lần bấm khác của cùng dòng → `already` (điểm 8). Từ chối vì lý do khác hoặc lỗi DB → dòng vẫn `open`, trả `ok=False, kind='failed'` và nút gốc.
+11. Tin sau khi xong: nội dung cũ + dòng `✓ <kết quả> · HH:MM dd/mm`.
 
 ### 2.5 CLI và bot ops
 - `python -m tgkit.ops_report --env E act-scan` → in JSON của `scan`; mã thoát 1 nếu `failed > 0`.
@@ -82,7 +83,7 @@ Trả `{"ok": bool, "kind": str, "text": str, "buttons": list}`; `text` và `but
 ### 2.7 Quyết đúng thứ admin đã thấy — `account/admin_billing.py`, `db/deals.py`
 Hiện trạng: nút trỏ theo môi giới hoặc theo deal, không theo lần gửi. `approve_premium` không còn yêu cầu chờ thì **cấp tay 30 ngày**; `confirm_bill` xác nhận cả bill gửi sau bill admin đã xem. Nút OPSACT không được đi hai đường này.
 - `approve_premium(..., request_id=None)`, `reject_premium(..., request_id=None)`: có id thì chỉ quyết đúng request đó, của đúng môi giới, còn pending; ngược lại trả `ok=False, kind="changed"`, không cấp gói, không đụng request khác, không có notice. Có hai request chờ thì quyết đúng request được chỉ.
-- `confirm_bill(..., expected_sent_at=None)`, `reject_bill(..., expected_sent_at=None)`, `mark_deal_paid(..., expected_sent_at=None)`: có mốc thì điều kiện `bill_sent_at = mốc` nằm **trong chính câu UPDATE**; không khớp → `ok=False, kind="changed"` (hoặc `already_paid` nếu đã trả), không đổi gì.
+- `confirm_bill(..., expected_sent_at=None)`, `reject_bill(..., expected_sent_at=None)`, `mark_deal_paid(..., expected_sent_at=None)`: có mốc thì điều kiện `bill_sent_at = mốc` nằm **trong chính câu UPDATE**; không khớp → `ok=False, kind="changed"` (`already_paid` nếu đã trả, `not_found` nếu deal không còn), không đổi gì.
 - Không truyền tham số → hành vi và câu chữ y như cũ (lệnh `/approve`, nút cũ, mini app).
 - `act` luôn truyền hai mốc này, lấy từ `data` của dòng. `changed` → `stale`.
 
