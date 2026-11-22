@@ -201,7 +201,9 @@ def test_bill_photo_and_its_buttons_stay_on_the_broker_bot(fresh_db, monkeypatch
     chat_id, photo, caption, kw = ctx.bot.photos[0]
     assert chat_id == ADMIN and photo == "FILE_ID_OF_BROKER_BOT"
     data = [b.callback_data for row in kw["reply_markup"].inline_keyboard for b in row]
-    assert data == [f"pay:confirm:{deal_id}", f"pay:reject:{deal_id}"]
+    # OPSACT 2b: each button ends with the mark of this send
+    token = data[0].rpartition(".")[2]
+    assert token.isalnum() and data == [f"pay:confirm:{deal_id}.{token}", f"pay:reject:{deal_id}.{token}"]
     assert no_network == []
 
 

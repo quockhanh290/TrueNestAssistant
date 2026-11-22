@@ -125,6 +125,15 @@ def test_confirm_button_runs_the_tool_and_marks_the_photo_once(ob):
     assert "reply_markup" in kw and kw["reply_markup"] is None
 
 
+@pytest.mark.parametrize("action", ["confirm", "reject"])
+def test_send_mark_reaches_the_tool_as_its_own_argument(ob, action):
+    ob.fake.answers[("staging", f"bill-{action}", "deal:abc123", "mi8k2x1a")] = (0, _j(False, "changed", "Bill này đã thay đổi."))
+    u, q = ops_cb(ADMIN, f"bill:staging:{action}:deal:abc123.mi8k2x1a", CAPTION)
+    run(_need(ob, "on_bill_callback")(u, ops_ctx()))
+    assert ob.fake.calls == [[TOOL, "staging", f"bill-{action}", "deal:abc123", "mi8k2x1a"]]
+    assert q.answers == [("Bill này đã thay đổi.", True)] and q.captions == []
+
+
 def test_second_confirm_tap_shows_already_paid_and_edits_nothing(ob):
     ob.fake.answers[("staging", "bill-confirm", "deal:abc123")] = (
         0, _j(False, "already_paid", "Deal này đã xác nhận thanh toán rồi."))
@@ -156,6 +165,11 @@ def test_bill_button_reports_a_broken_tool(ob):
     "bill:staging:confirm:deal;abc",
     "bill:Staging:confirm:deal:abc",
     "bill:staging:confirm:" + "d" * 49,
+    "bill:staging:confirm:deal:abc.",
+    "bill:staging:confirm:deal:abc.BAD",
+    "bill:staging:confirm:deal:abc.1.2",
+    "bill:staging:confirm:deal:abc." + "a" * 11,
+    "bill:staging:confirm:deal:abc.1\n",
 ])
 def test_malformed_bill_buttons_run_nothing(ob, data):
     u, q = ops_cb(ADMIN, data, CAPTION)

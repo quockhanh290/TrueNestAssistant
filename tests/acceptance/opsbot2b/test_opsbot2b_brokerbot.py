@@ -10,7 +10,7 @@ import asyncio
 
 import pytest
 
-from opsbot2b_harness import (ADMIN, BROKER, OPS_TOKEN, STRANGER, FakeBot, broker_ctx, cb, cmd, deal_row, run,
+from opsbot2b_harness import (ADMIN, BROKER, OPS_TOKEN, STRANGER, FakeBot, bill_tok, broker_ctx, cb, cmd, deal_row, run,
                               seed_deal)
 
 CONFIRM_TEXT = "✅ Đã xác nhận thanh toán, cảm ơn bạn!\nCông nợ đã được xóa. Bạn tiếp tục nhé 🎉"
@@ -31,10 +31,11 @@ async def _tap(fn, uid, data, bot):
 
 def test_tapping_confirm_twice_tells_the_broker_once(dbp):
     deal = seed_deal(dbp)
+    tok = bill_tok(dbp, deal)
     bot = FakeBot()
     fp = _pay()
-    q1 = run(_tap(fp.pay_confirm_cb, ADMIN, f"pay:confirm:{deal}", bot))
-    q2 = run(_tap(fp.pay_confirm_cb, ADMIN, f"pay:confirm:{deal}", bot))
+    q1 = run(_tap(fp.pay_confirm_cb, ADMIN, f"pay:confirm:{deal}.{tok}", bot))
+    q2 = run(_tap(fp.pay_confirm_cb, ADMIN, f"pay:confirm:{deal}.{tok}", bot))
     assert bot.to(BROKER) == [CONFIRM_TEXT], f"broker got {len(bot.to(BROKER))} messages"
     assert len(q1.captions) == 1 and q2.captions == []
     assert ("Deal này đã xác nhận thanh toán rồi.", True) in q2.answers
@@ -43,12 +44,13 @@ def test_tapping_confirm_twice_tells_the_broker_once(dbp):
 
 def test_two_simultaneous_confirm_taps_tell_the_broker_once(dbp):
     deal = seed_deal(dbp)
+    tok = bill_tok(dbp, deal)
     bot = FakeBot()
     fp = _pay()
 
     async def both():
-        return await asyncio.gather(_tap(fp.pay_confirm_cb, ADMIN, f"pay:confirm:{deal}", bot),
-                                    _tap(fp.pay_confirm_cb, ADMIN, f"pay:confirm:{deal}", bot))
+        return await asyncio.gather(_tap(fp.pay_confirm_cb, ADMIN, f"pay:confirm:{deal}.{tok}", bot),
+                                    _tap(fp.pay_confirm_cb, ADMIN, f"pay:confirm:{deal}.{tok}", bot))
     q1, q2 = run(both())
     assert len(bot.to(BROKER)) == 1, f"broker got {len(bot.to(BROKER))} messages"
     assert len(q1.captions) + len(q2.captions) == 1
@@ -57,11 +59,12 @@ def test_two_simultaneous_confirm_taps_tell_the_broker_once(dbp):
 @pytest.mark.parametrize("action", ["confirm", "reject"])
 def test_a_stranger_cannot_confirm_or_reject_a_bill(dbp, action):
     deal = seed_deal(dbp)
+    tok = bill_tok(dbp, deal)
     before = deal_row(dbp, deal)
     bot = FakeBot()
     fp = _pay()
     fn = fp.pay_confirm_cb if action == "confirm" else fp.pay_reject_cb
-    q = run(_tap(fn, STRANGER, f"pay:{action}:{deal}", bot))
+    q = run(_tap(fn, STRANGER, f"pay:{action}:{deal}.{tok}", bot))
     assert deal_row(dbp, deal) == before
     assert bot.sent == [] and q.captions == []
     assert ("Chỉ admin mới xác nhận được ạ.", True) in q.answers
@@ -71,10 +74,11 @@ def test_a_stranger_cannot_confirm_or_reject_a_bill(dbp, action):
 
 def test_reject_after_confirm_does_not_tell_a_paid_broker_the_money_is_missing(dbp):
     deal = seed_deal(dbp)
+    tok = bill_tok(dbp, deal)
     bot = FakeBot()
     fp = _pay()
-    run(_tap(fp.pay_confirm_cb, ADMIN, f"pay:confirm:{deal}", bot))
-    q = run(_tap(fp.pay_reject_cb, ADMIN, f"pay:reject:{deal}", bot))
+    run(_tap(fp.pay_confirm_cb, ADMIN, f"pay:confirm:{deal}.{tok}", bot))
+    q = run(_tap(fp.pay_reject_cb, ADMIN, f"pay:reject:{deal}.{tok}", bot))
     assert bot.to(BROKER) == [CONFIRM_TEXT]
     assert q.captions == []
     assert ("Deal này đã xác nhận thanh toán rồi, không từ chối được.", True) in q.answers
@@ -83,10 +87,11 @@ def test_reject_after_confirm_does_not_tell_a_paid_broker_the_money_is_missing(d
 
 def test_reject_twice_does_not_mark_paid_and_tells_the_broker_once(dbp):
     deal = seed_deal(dbp)
+    tok = bill_tok(dbp, deal)
     bot = FakeBot()
     fp = _pay()
-    run(_tap(fp.pay_reject_cb, ADMIN, f"pay:reject:{deal}", bot))
-    q2 = run(_tap(fp.pay_reject_cb, ADMIN, f"pay:reject:{deal}", bot))
+    run(_tap(fp.pay_reject_cb, ADMIN, f"pay:reject:{deal}.{tok}", bot))
+    q2 = run(_tap(fp.pay_reject_cb, ADMIN, f"pay:reject:{deal}.{tok}", bot))
     assert len(bot.to(BROKER)) == 1
     assert "chưa thấy tiền về" in bot.to(BROKER)[0]
     assert ("Bill này đã xử lý rồi.", True) in q2.answers
@@ -177,7 +182,8 @@ def test_bill_photo_goes_to_the_ops_bot_with_ops_buttons(dbp, wire):
     assert token == OPS_TOKEN and photo == bot.file_bytes
     assert payload["chat_id"] == ADMIN
     assert payload["caption"].startswith("[Bản thử] ")
-    assert _datas(payload.get("reply_markup")) == [[f"bill:staging:confirm:{deal}"], [f"bill:staging:reject:{deal}"]]
+    assert _datas(payload.get("reply_markup")) == [[f"bill:staging:confirm:{deal}.{bill_tok(dbp, deal)}"],
+                                                     [f"bill:staging:reject:{deal}.{bill_tok(dbp, deal)}"]]
     assert deal_row(dbp, deal)["bill_sent_at"] is not None
 
 
@@ -188,8 +194,8 @@ def test_bill_photo_falls_back_to_the_broker_bot_when_the_ops_bot_fails(dbp, wir
     _forward(dbp, bot, deal)
     assert len(bot.photos) == 1
     kb = bot.photos[0][3]["reply_markup"]
-    assert [[b.callback_data for b in row] for row in kb.inline_keyboard] == [[f"pay:confirm:{deal}"],
-                                                                              [f"pay:reject:{deal}"]]
+    assert [[b.callback_data for b in row] for row in kb.inline_keyboard] == [[f"pay:confirm:{deal}.{bill_tok(dbp, deal)}"],
+                                                                              [f"pay:reject:{deal}.{bill_tok(dbp, deal)}"]]
     assert deal_row(dbp, deal)["bill_sent_at"] is not None
 
 

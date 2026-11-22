@@ -130,11 +130,20 @@ def seed_deal(path, broker=BROKER, commission_vnd=4_000_000, bill_sent=True, pai
         conn.execute("INSERT INTO deals (id, broker_id, client_name, commission_vnd, paid, closed_at, created_at,"
                      " updated_at, bill_sent_at) VALUES (?,?,?,?,?,?,?,?,?)",
                      (deal_id, broker, "Khách", commission_vnd, paid, now - DAY, now - DAY, now - DAY,
-                      (now - 60) if bill_sent else None))
+                      int((now - 60) * 1000) / 1000 if bill_sent else None))
         conn.commit()
     finally:
         conn.close()
     return deal_id
+
+
+def bill_tok(path, deal_id):
+    """The mark a photo button carries: send time in milliseconds, base 36 (OPSACT 2b)."""
+    n, out = round(deal_row(path, deal_id)["bill_sent_at"] * 1000), ""
+    while n:
+        n, r = divmod(n, 36)
+        out = "0123456789abcdefghijklmnopqrstuvwxyz"[r] + out
+    return out
 
 
 def deal_row(path, deal_id):

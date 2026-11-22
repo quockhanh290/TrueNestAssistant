@@ -565,8 +565,10 @@ def test_confirm_and_dismiss_at_the_same_time_have_one_winner(w, monkeypatch):
 def test_alert_button_and_old_bill_button_at_the_same_time_tell_the_broker_once(w, monkeypatch):
     deal, aid, _, _ = w.ready("bill_wait")
     w.press(aid, "confirm")
+    from account import admin_billing
+    token = admin_billing.bill_token(deal_row(w.path, deal)["bill_sent_at"])  # OPSACT 2b
     rcs, _ = race_cli(w, monkeypatch, "deals", ["act", str(aid), "confirm.ok", "--actor", str(ADMIN)],
-                      ["bill-confirm", deal])
+                      ["bill-confirm", deal, token])
     assert rcs == (0, 0)
     assert deal_row(w.path, deal)["paid"] == 1
     assert len(w.notices()) == 1

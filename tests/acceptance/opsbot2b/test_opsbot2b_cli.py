@@ -11,7 +11,7 @@ import sys
 
 import pytest
 
-from opsbot2b_harness import BROKER, ROOT, add_audit, deal_row, dump, need, outbox_rows, seed_deal
+from opsbot2b_harness import BROKER, ROOT, add_audit, bill_tok, deal_row, dump, need, outbox_rows, seed_deal
 
 
 def cli(capsys, *argv):
@@ -31,8 +31,9 @@ def cli_json(capsys, *argv):
 
 def test_bill_confirm_twice_queues_one_broker_notice(dbp, wire, capsys):
     deal = seed_deal(dbp)
-    first = cli_json(capsys, "bill-confirm", deal)
-    second = cli_json(capsys, "bill-confirm", deal)
+    tok = bill_tok(dbp, deal)
+    first = cli_json(capsys, "bill-confirm", deal, tok)
+    second = cli_json(capsys, "bill-confirm", deal, tok)
     assert (first["ok"], first["kind"], first["text"]) == (True, "confirmed", "Đã xác nhận nhận tiền.")
     assert (second["ok"], second["kind"]) == (False, "already_paid")
     rows = outbox_rows(dbp, "admin_action_notice")
@@ -44,8 +45,9 @@ def test_bill_confirm_twice_queues_one_broker_notice(dbp, wire, capsys):
 
 def test_bill_reject_does_not_mark_paid_and_queues_one_notice(dbp, wire, capsys):
     deal = seed_deal(dbp)
-    first = cli_json(capsys, "bill-reject", deal)
-    second = cli_json(capsys, "bill-reject", deal)
+    tok = bill_tok(dbp, deal)
+    first = cli_json(capsys, "bill-reject", deal, tok)
+    second = cli_json(capsys, "bill-reject", deal, tok)
     assert (first["ok"], first["kind"]) == (True, "rejected")
     assert (second["ok"], second["kind"]) == (False, "already_rejected")
     assert len(outbox_rows(dbp, "admin_action_notice")) == 1
@@ -90,6 +92,8 @@ def test_deallog_prints_the_log_and_changes_nothing(dbp, wire, capsys):
     ("premium-approve", "1234567890123456"),
     ("bill-confirm", "deal;rm -rf"),
     ("bill-reject", "d" * 49),
+    ("bill-confirm", "deal:x", "BAD!"),
+    ("bill-reject", "deal:x", "a" * 11),
 ])
 def test_bad_ids_exit_2_and_touch_nothing(dbp, wire, capsys, argv):
     need("tgkit.ops_report", "main")

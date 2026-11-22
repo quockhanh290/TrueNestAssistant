@@ -214,10 +214,10 @@ class DealEditBotTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_bill_sent_refuses_edit_then_reject_unlocks_it(self):
         deal = self.deal()
-        db.set_deal_bill_sent(deal, path=self.path)
+        db.set_deal_bill_sent(deal, 0.035, path=self.path)  # 35 ms = mark "z" (OPSACT 2b)
         await self.show_deal_card(self.A, deal)
         self.assertIn("đang chờ admin", self.out[-1][2])
-        q = Query(self.out, self.ADMIN, "pay:reject:" + deal)
+        q = Query(self.out, self.ADMIN, "pay:reject:" + deal + ".z")
         q.message.caption = "bill"
         await bot.on_callback(type("U", (), {"callback_query": q, "effective_user": q.from_user})(), self.ctx(self.ADMIN))
         await self.show_deal_card(self.A, deal)
