@@ -199,9 +199,12 @@ def _hub_state(tg_id, now, request_id, first_name, photo_token):
     today = []
     if not ended and viewing:
         today.append(viewing)
-    if not ended and gate["debrief"] and renter_debrief.needs_answer(request.get("renter_telegram_id"), rid, stamp):
+    debrief_row = (renter_debrief.hub_row(request.get("renter_telegram_id"), rid, stamp)
+                   if not ended and gate["debrief"] else None)
+    if debrief_row:
+        suffix = "review" if debrief_row == "review" else "debrief"
         today.append({"kind": "debrief", "path": "/debrief/" + rid,
-                      "title": texts["hub_today_debrief"], "sub": texts["hub_today_debrief_sub"]})
+                      "title": texts["hub_today_" + suffix], "sub": texts["hub_today_" + suffix + "_sub"]})
     if keep_due:
         today.append({"kind": "keep", "path": "/kept/" + rid,
                       "title": texts["hub_today_keep"], "sub": texts["hub_today_keep_sub"]})

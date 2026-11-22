@@ -1323,7 +1323,7 @@ for _lang, _translations in _KHO_TRANSLATIONS.items():
 HUB_KINDS = tuple((
     "btn_hub hub_title hub_today hub_pick_title hub_pick_count hub_row_offers hub_row_schedule hub_row_request hub_row_kho hub_row_privacy "
     "hub_row_offers_sub hub_row_schedule_sub hub_row_kho_sub hub_row_privacy_sub "
-    "hub_today_viewing hub_today_viewing_sub hub_today_debrief hub_today_debrief_sub "
+    "hub_today_viewing hub_today_viewing_sub hub_today_debrief hub_today_debrief_sub hub_today_review hub_today_review_sub "
     "hub_today_keep hub_today_keep_sub hub_today_offers hub_today_kho hub_today_kho_sub hub_count_homes "
     "hub_status_open hub_status_proposed hub_status_chosen hub_status_closed hub_status_expired "
     "hub_loading hub_empty_title hub_empty_body hub_error hub_expired hub_retry hub_open_bot "
@@ -1347,6 +1347,7 @@ _HUB_TRANSLATIONS = {
         "hub_row_kho_sub": "Matching your request", "hub_row_privacy_sub": "Contacts, saved homes and history",
         "hub_today_viewing": "Upcoming viewing", "hub_today_viewing_sub": "Homes: {n} · {time}",
         "hub_today_debrief": "How was the viewing?", "hub_today_debrief_sub": "Add a quick note for each home",
+        "hub_today_review": "Rate your agent", "hub_today_review_sub": "Optional, only TrueNest sees it",
         "hub_today_keep": "Keep these homes?", "hub_today_keep_sub": "Choose which homes to keep after your request closes",
         "hub_today_offers": "New offers", "hub_today_kho": "More matching homes",
         "hub_today_kho_sub": "Browse more homes on TrueNest", "hub_count_homes": "Homes: {n}",
@@ -1379,6 +1380,7 @@ _HUB_TRANSLATIONS = {
         "hub_row_kho_sub": "Thêm căn khớp yêu cầu", "hub_row_privacy_sub": "Liên hệ, căn đã giữ và lịch sử",
         "hub_today_viewing": "Sắp tới giờ xem", "hub_today_viewing_sub": "{n} căn · {time}",
         "hub_today_debrief": "Buổi xem thế nào?", "hub_today_debrief_sub": "Ghi nhanh cảm nhận từng căn",
+        "hub_today_review": "Đánh giá môi giới", "hub_today_review_sub": "Không bắt buộc, chỉ TrueNest xem",
         "hub_today_keep": "Giữ lại các căn này?", "hub_today_keep_sub": "Chọn căn muốn giữ sau khi đóng yêu cầu",
         "hub_today_offers": "Đề xuất mới", "hub_today_kho": "Có thêm căn khớp",
         "hub_today_kho_sub": "Xem trong kho TrueNest", "hub_count_homes": "{n} căn",
@@ -1411,6 +1413,7 @@ _HUB_TRANSLATIONS = {
         "hub_row_kho_sub": "Ещё жильё по запросу", "hub_row_privacy_sub": "Контакты, избранное и история",
         "hub_today_viewing": "Скоро просмотр", "hub_today_viewing_sub": "Объектов: {n} · {time}",
         "hub_today_debrief": "Как прошёл просмотр?", "hub_today_debrief_sub": "Оставьте заметку о каждом объекте",
+        "hub_today_review": "Оцените риелтора", "hub_today_review_sub": "Необязательно, видно только TrueNest",
         "hub_today_keep": "Сохранить это жильё?", "hub_today_keep_sub": "Выберите, что оставить после запроса",
         "hub_today_offers": "Новые предложения", "hub_today_kho": "Есть ещё подходящие варианты",
         "hub_today_kho_sub": "Открыть каталог TrueNest", "hub_count_homes": "Объектов: {n}",
@@ -1442,7 +1445,8 @@ _HUB_TRANSLATIONS = {
         "hub_row_schedule_sub": "时间和已确认看房", "hub_row_kho_sub": "更多符合需求的房源",
         "hub_row_privacy_sub": "联系方式、收藏和历史", "hub_today_viewing": "即将看房",
         "hub_today_viewing_sub": "{n} 套 · {time}", "hub_today_debrief": "看房体验如何？",
-        "hub_today_debrief_sub": "为每套房留下简短备注", "hub_today_keep": "保留这些房源？",
+        "hub_today_debrief_sub": "为每套房留下简短备注", "hub_today_review": "评价经纪人", "hub_today_review_sub": "选填，仅TrueNest可见",
+        "hub_today_keep": "保留这些房源？",
         "hub_today_keep_sub": "需求结束后选择要保留的房源", "hub_today_offers": "新推荐",
         "hub_today_kho": "还有匹配房源", "hub_today_kho_sub": "浏览 TrueNest 房源库", "hub_count_homes": "{n} 套房源",
         "hub_status_open": "正在寻找", "hub_status_proposed": "正在寻找", "hub_status_chosen": "正在寻找",
@@ -1468,7 +1472,8 @@ _HUB_TRANSLATIONS = {
         "hub_row_schedule_sub": "시간 및 확정된 방문", "hub_row_kho_sub": "요청에 맞는 더 많은 매물",
         "hub_row_privacy_sub": "연락처, 저장 매물 및 기록", "hub_today_viewing": "곧 방문 예정",
         "hub_today_viewing_sub": "매물 {n}개 · {time}", "hub_today_debrief": "방문은 어떠셨나요?",
-        "hub_today_debrief_sub": "각 매물에 짧은 메모를 남겨 주세요", "hub_today_keep": "이 매물을 보관할까요?",
+        "hub_today_debrief_sub": "각 매물에 짧은 메모를 남겨 주세요", "hub_today_review": "중개인 평가하기", "hub_today_review_sub": "선택 사항, TrueNest만 봅니다",
+        "hub_today_keep": "이 매물을 보관할까요?",
         "hub_today_keep_sub": "요청 종료 후 보관할 매물을 선택해 주세요", "hub_today_offers": "새 추천",
         "hub_today_kho": "맞는 매물이 더 있습니다", "hub_today_kho_sub": "TrueNest 매물함 둘러보기",
         "hub_count_homes": "매물 {n}개", "hub_status_open": "찾는 중", "hub_status_proposed": "찾는 중",

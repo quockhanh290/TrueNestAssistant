@@ -505,16 +505,26 @@ def has_due(tg_id, request_id, now=None, path=None):
     return bool(result and result["viewings"])
 
 
-def needs_answer(tg_id, request_id, now=None, path=None):
-    """UXFIX 21/11: something on the debrief page still waits for the renter (a home with no verdict in a viewing not
-    closed, or a broker review). has_due stays the door (the page also shows the finished summary); the hub's
-    "How was the viewing?" row uses this, so it goes once the renter has answered."""
-    result = page(tg_id, request_id, now, path=path)
+def row_kind(result):
+    """The one rule for the hub's debrief row, from a built page: "debrief" while a home of an open viewing has no
+    verdict, "review" when only the agent rating is left (RETESTFIX 22/11: the hub then says "Rate your agent"),
+    None when nothing waits."""
     if not result:
-        return False
-    open_home = any(not home.get("verdict") for view in result["viewings"] if not view["closed"]
-                    for home in view["homes"])
-    return open_home or bool(result.get("review_due"))
+        return None
+    if any(not home.get("verdict") for view in result["viewings"] if not view["closed"]
+           for home in view["homes"]):
+        return "debrief"
+    return "review" if result.get("review_due") else None
+
+
+def hub_row(tg_id, request_id, now=None, path=None):
+    """UXFIX 21/11: what the hub's "Today" debrief row should say, or None. has_due stays the door (the page also shows
+    the finished summary); this goes once the renter has answered."""
+    return row_kind(page(tg_id, request_id, now, path=path))
+
+
+def needs_answer(tg_id, request_id, now=None, path=None):
+    return hub_row(tg_id, request_id, now, path=path) is not None
 
 
 def answer(tg_id, request_id, home_key, path=None):
