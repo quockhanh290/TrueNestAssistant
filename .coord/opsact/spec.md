@@ -36,7 +36,7 @@ Không lượt nào sửa: `broker_clients/feat_clients.py`, `db/clients.py`, `r
 Tạo bảng khi dùng lần đầu, theo mẫu `db/settings.py:_ensure_tables`.
 
 - `ops_alerts(id INTEGER PRIMARY KEY, key TEXT UNIQUE NOT NULL, signal TEXT, target TEXT, data TEXT /*json*/, created_at REAL, notified_at REAL, status TEXT DEFAULT 'open', tried_at REAL, confirm_text TEXT, confirm_code TEXT, confirm_until REAL, decided_at REAL, actor_id INTEGER, action TEXT)`
-  - `status`: `open` · `done` · `dismissed` · `stale`.
+  - `status`: `open` · `done` · `dismissed` · `stale`; `acting` chỉ là lúc một lần bấm đang làm, quá 300 giây phải tự hết (2.2-6).
 - `ops_action_log(id INTEGER PRIMARY KEY, alert_id INTEGER, signal TEXT, target TEXT, action TEXT, actor_id INTEGER, at REAL, ok INTEGER, result TEXT)`
   - chỉ thêm, không sửa, không xoá. Ghi cả lần bị từ chối (`not_admin`, hết hạn, đã xử lý).
 
@@ -48,6 +48,7 @@ Một `key` chỉ có một dòng mãi mãi: đó là luật chống báo lặp 
 3. Dòng `open` mà điều kiện không còn đúng: chuyển `stale`, không gửi.
 4. Gửi dòng `open` có `notified_at IS NULL`, theo `COALESCE(tried_at, 0)`, rồi `created_at`, rồi `id` tăng dần (tin gửi lỗi xuống cuối hàng, không chặn tin mới), tối đa 5 lần thử mỗi lần quét. Giành dòng thì ghi luôn `tried_at`. Giành bằng UPDATE có điều kiện trước khi gửi; gửi hỏng thì trả `notified_at` về NULL để lần quét sau gửi lại. Hai tiến trình quét cùng lúc không gửi trùng.
 5. Trả `{"created", "sent", "failed", "stale"}`.
+6. Tiến trình bị giết giữa chừng không được chôn việc: dòng `acting` quá 300 giây về `open` rồi xét điều kiện như thường (hết đúng → `stale`); dòng đang giành gửi quá 300 giây về chờ gửi. Trong 300 giây thì không cướp. Dòng `open` chưa báo được cập nhật `data` mỗi lần quét, để tin gửi ra mang số của hôm nay.
 
 `send` mặc định là `tgkit.admin_notify.send_ops_sync(text, buttons)`, tham số `send` có cùng chữ ký.
 
@@ -63,9 +64,9 @@ Trả `{"ok": bool, "kind": str, "text": str, "buttons": list}`; `text` và `but
 2. Không có dòng → `not_found`. Đã `done`/`dismissed`/`stale` → `already`, không có nút.
 3. `code="dismiss"` → `dismissed` ngay, không hỏi lại.
 4. Mã không thuộc tín hiệu → `bad_action`.
-5. Việc không hoàn tác được, bấm lần đầu → `confirm`: lưu `confirm_code`, `confirm_until = now + 60` và `confirm_text` (câu môi giới sẽ nhận, với việc `remind`), trả nút `Xác nhận` (mã `<code>.ok`) và `Huỷ` (mã `back`). `back` → `back`, trả lại tin và nút gốc.
+5. Việc không hoàn tác được, bấm lần đầu → `confirm`: lưu `confirm_code`, `confirm_until = now + 60` và `confirm_text` (câu môi giới sẽ nhận, với việc `remind`), màn hỏi là tin gốc + dòng trống + `Xác nhận «<chữ trên nút đã bấm>»? Không hoàn tác được.` (việc `remind`: `Sẽ gửi tới môi giới:` + xuống dòng + đúng câu sẽ gửi), trả nút `Xác nhận` (mã `<code>.ok`) và `Huỷ` (mã `back`). `back` → `back`, trả lại tin và nút gốc.
 6. `<code>.ok` khi quá 60 giây hoặc chưa hỏi → `expired`, trả lại tin và nút gốc. Không dựa vào RAM của bot.
-7. Trước khi làm: kiểm lại điều kiện trong DB. Hết đúng → `stale`, không gửi gì. Việc `remind` mà câu tính lại khác `confirm_text` → trả `confirm` với câu mới, đặt lại 60 giây, không gửi: chỉ gửi đúng câu admin đã thấy.
+7. Trước khi làm: kiểm lại điều kiện trong DB; **đọc lỗi không phải là hết đúng** → `failed`, dòng vẫn `open`, nút gốc. Hết đúng → `stale`, không gửi gì. Việc `remind` mà câu tính lại khác `confirm_text` → trả `confirm` với câu mới, đặt lại 60 giây, không gửi: chỉ gửi đúng câu admin đã thấy.
 8. Làm đúng một lần dù hai tiến trình bấm cùng lúc → người thắng `done`, người thua `already`. Hàm lõi báo thất bại thì dòng không được ghi `done`.
 9. `act` tự xếp tin môi giới, kết quả trả về không có `notice`. `remind`: chuyển `done`, ghi nhật ký và thêm outbox trong một giao dịch. Bill và Premium: xếp ngay sau khi hàm lõi thắng, đúng một lần. Hàm lõi đã thắng mà xếp tin lỗi: vẫn `done`, `ok=True` (tiền/gói đã đổi, bấm lại không được làm lần hai), tin admin thêm dòng `⚠ Chưa xếp được tin báo môi giới, cần tự nhắn.`, nhật ký `result='notice_failed'`; không tự gửi lại.
 10. Hàm lõi từ chối vì thứ admin thấy không còn (`changed`, `not_found`, `already_paid`, `already_decided`, `no_request`, `no_broker`) → `stale`; riêng thua một lần bấm khác của cùng dòng → `already` (điểm 8). Từ chối vì lý do khác hoặc lỗi DB (kể cả giao dịch của `remind`: không giữ phần ghi nào) → dòng vẫn `open`, trả `ok=False, kind='failed'` và nút gốc.
@@ -75,7 +76,7 @@ Trả `{"ok": bool, "kind": str, "text": str, "buttons": list}`; `text` và `but
 - `python -m tgkit.ops_report --env E act-scan` → in JSON của `scan`; mã thoát 1 nếu `failed > 0`.
 - `python -m tgkit.ops_report --env E act <id> <code> --actor <telegram_id>` → chỉ in JSON của `act` ra stdout (cảnh báo và log ra stderr).
 - `callback_data = act:{env}:{id}:{code}`, regex `^act:([a-z][a-z0-9]{0,20}):(\d{1,12}):([a-z0-9_.]{1,20})$`, luôn ≤ 64 byte. `env=ops` bị từ chối.
-- Handler `act:` đăng ký trước handler chung, `admin_only`, truyền `update.effective_user.id` làm `--actor`, dùng argv không shell, sửa chính tin đó bằng `text` + `buttons`. Chạy bằng hàm riêng `run_act(argv) -> (mã, stdout nguyên vẹn)`: không nối stderr, không `clean`/cắt trước khi đọc JSON; `redact` và cắt áp vào `text` sau khi đọc. `run_cmd` và các lệnh cũ giữ nguyên. JSON hỏng hoặc mã khác 0 → báo `Không chạy được ({env}), mã {rc}.` và giữ nút.
+- Handler `act:` đăng ký trước handler chung, `admin_only`, ghi `audit(update, f"act {env} {id} {code}")` như handler `bill:`, truyền `update.effective_user.id` làm `--actor`, dùng argv không shell, sửa chính tin đó bằng `text` + `buttons`. Chạy bằng hàm riêng `run_act(argv) -> (mã, stdout nguyên vẹn)`: không nối stderr, không `clean`/cắt trước khi đọc JSON; `redact` và cắt áp vào `text` sau khi đọc. `run_cmd` và các lệnh cũ giữ nguyên. JSON hỏng hoặc mã khác 0 → báo `Không chạy được ({env}), mã {rc}.` và giữ nút.
 
 ### 2.6 Timer
 `truenest-ops-act@.service` theo đúng mẫu `truenest-ops-report@.service` (user truenest, cùng EnvironmentFile, `ProtectSystem=strict`, cùng ReadWritePaths), ExecStart `… act-scan`. Timer mỗi 5 phút. README ghi lệnh bật và việc phải làm khi cắt prod. Phiên này không cài.
