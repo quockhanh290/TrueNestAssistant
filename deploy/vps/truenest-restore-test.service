@@ -17,7 +17,8 @@ EnvironmentFile=/etc/truenest/prod.env
 EnvironmentFile=-/etc/truenest/ops.env
 Environment=TRUENEST_ENV=prod
 ExecStart=/bin/bash /opt/truenest/bin/restore_r2.sh prod --latest
-ExecStartPost=-/opt/truenest/venv/bin/python -m tgkit.admin_notify unit-ok %n
+Environment=OPS_ALERT_DIR=/var/lib/truenest/ops/alerts
+ExecStartPost=-/usr/bin/env PYTHONPATH=/opt/truenest/app/current/staging PYTHONDONTWRITEBYTECODE=1 /opt/truenest/venv/bin/python -m tgkit.admin_notify unit-ok %n
 TimeoutStartSec=1800
 MemoryMax=300M
 Nice=10

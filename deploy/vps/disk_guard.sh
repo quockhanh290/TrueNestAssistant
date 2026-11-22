@@ -15,6 +15,21 @@ WARN_FREE_GB=15
 # Thu muc chi root ghi duoc (M10 review bao mat 15/11): khong ghi vao thu muc truenest so huu,
 # vi truenest co the dat symlink san de root ghi de tep he thong.
 REPORT=/var/log/truenest-disk-report.txt
+# Release chay tgkit.admin_notify. Cat prod thi doi sang current/prod (va env-file ben duoi).
+RELEASE=/opt/truenest/app/current/staging
+
+# Gui tin bot ops: notify incident|resolve disk <text>. Root KHONG chay code release (leo quyen): ha xuong user truenest.
+notify() {
+  local kind=$1 topic=$2 text=$3
+  (
+    cd "$RELEASE" || exit 97
+    if [ "$(id -u)" -eq 0 ]; then
+      runuser -u truenest -- env PYTHONDONTWRITEBYTECODE=1 /opt/truenest/venv/bin/python -m tgkit.admin_notify         --env-file /etc/truenest/ops.env --env-file /etc/truenest/staging.env "$kind" "$topic" --text "$text"
+    else
+      env PYTHONDONTWRITEBYTECODE=1 /opt/truenest/venv/bin/python -m tgkit.admin_notify         --env-file /etc/truenest/ops.env --env-file /etc/truenest/staging.env "$kind" "$topic" --text "$text"
+    fi
+  ) || echo "disk_guard: khong gui duoc canh bao ($kind $topic)" >&2
+}
 
 mb() { du -sm "$@" 2>/dev/null | awk '{s+=$1} END{print s+0}'; }
 
@@ -55,9 +70,9 @@ report() {
     if [ -n "$warn" ]; then echo "    CANH BAO:$warn -> chay: sudo /usr/local/sbin/truenest-disk-guard clean"; else echo "    trong nguong"; fi
   } | if [ -w "$(dirname "$REPORT")" ]; then tee "$REPORT"; else cat; fi
   if [ -n "$warn" ]; then
-    /opt/truenest/venv/bin/python -m tgkit.admin_notify --env-file /etc/truenest/ops.env --env-file /etc/truenest/prod.env incident disk --text "⚠️ Ổ đĩa VPS vượt ngưỡng:$warn. Dọn: sudo /usr/local/sbin/truenest-disk-guard clean" || true
+    notify incident disk "⚠️ Ổ đĩa VPS vượt ngưỡng:$warn. Dọn: sudo /usr/local/sbin/truenest-disk-guard clean"
   else
-    /opt/truenest/venv/bin/python -m tgkit.admin_notify --env-file /etc/truenest/ops.env --env-file /etc/truenest/prod.env resolve disk --text "✅ Ổ đĩa VPS đã về trong ngưỡng." || true
+    notify resolve disk "✅ Ổ đĩa VPS đã về trong ngưỡng."
   fi
   [ -z "$warn" ]
 }
