@@ -227,7 +227,9 @@ async def _expire_duplicate_holds_job(ctx):
             if item.get("messages"):
                 # FIXPACK (c2): the old question messages lose their buttons (quiet on failure).
                 await feat_intake.close_duplicate_messages(
-                    ctx.bot, item["messages"], feat_intake.DUP_EXPIRED_NOTE)
+                    ctx.bot, item["messages"],
+                    feat_intake.DUP_PARKED_NOTE if item.get("parked") == "draft"
+                    else feat_intake.DUP_EXPIRED_NOTE)
         if told:
             log.info("expired %s waiting items", len(told))
         # CANXEM2: drafts untouched for 7 days - one merged reminder per broker, each draft once ever.

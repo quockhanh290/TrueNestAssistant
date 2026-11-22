@@ -3677,6 +3677,7 @@ async def _ask_duplicate_confirm(say, ctx, draft_id, old, pn, chat_id, uid,
         hold = next((h for h in db.listing_dupupdate.list_holds_for_draft(uid, draft_id)
                      if held_kind == "listing" and h.get("status") == "open"
                      and h.get("old_ids") == ids), None)
+        reused_asked = hold is not None and bool(hold.get("messages"))
         if hold is None:
             hold = db.create_duplicate_hold(
                 uid, draft_id, held_kind, ids, chat_id=chat_id,
@@ -3685,6 +3686,8 @@ async def _ask_duplicate_confirm(say, ctx, draft_id, old, pn, chat_id, uid,
         dc["question_kind"] = hold.get("question_kind", dc.get("question_kind"))
     dc["old_rows"] = old_rows
     ctx.user_data["dup_check"] = dc
+    if locals().get("reused_asked"):
+        return  # DUPEXP: the open question was already sent; do not send a second copy
     if same_post:
         text = _same_post_prompt(old, pn)
         kb = _same_post_keyboard(dc.get("token", ""), old)
@@ -3873,6 +3876,7 @@ def _record_dup_message(uid, token, message_id, text, chat_id=None):
 
 
 DUP_EXPIRED_NOTE = "Câu hỏi đã hết hạn"
+DUP_PARKED_NOTE = "Em đã để tin này vào Nháp"  # DUPEXP spec 2.1
 
 
 async def close_duplicate_messages(bot, messages, note, skip=None):
@@ -4291,6 +4295,9 @@ async def send_duplicate_notice(bot, broker_id, hold):
     """Tell the broker a saved listing looks like another one. Two durable buttons that carry
     the question token, so they still work after a bot restart."""
     token = hold["token"]
+    fresh = db.get_duplicate_hold(broker_id, token) or {}
+    if fresh.get("messages") or hold.get("messages"):
+        return  # DUPEXP: a message for this question was already sent
     new = db.get_listing(hold["draft_id"])
     olds = [row for row in (db.get_listing(old_id) for old_id in (hold.get("old_ids") or [])[:3])
             if row and row.get("broker_id") == broker_id and row.get("status") != "deleted"]
