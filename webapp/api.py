@@ -88,8 +88,14 @@ def listing_summary(row, *, photo_token=None, viewer_id=None):
         row, photo_token=photo_token, viewer_id=viewer_id)
     entry_payload = shared["photos"]
     urls = [entry["web_url"] for entry in entry_payload if entry["web_url"]]
+    from intake import review_queue  # lazy: avoid cycle
+    possible_duplicate = (
+        review_queue.possible_duplicate(viewer_id, row)
+        if viewer_id is not None and viewer_id == row.get("broker_id") else None)
     return {
         "id": row["id"],
+        # DUPEXP 21/11: "có thể trùng căn ..." for a post whose duplicate question ran out of time
+        "possible_duplicate": possible_duplicate,
         "title": _title(p),
         "price": money.price_text(p),      # IN-21: '10–12tr' when the post wrote a range
         "price_vnd": p.get("price_vnd"),

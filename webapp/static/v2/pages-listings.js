@@ -53,6 +53,17 @@
   function mutateError(e) {
     return UI.errorText(e);
   }
+  /* DUPEXP 21/11: nhãn "Có thể trùng căn ..." (khoá possible_duplicate của máy chủ); màu qua lớp trạng thái của tokens. */
+  function dupChip(pd) {
+    return '<span class="tn-st tn-st--soon">' + esc(pd.label_vi || 'Có thể trùng căn khác') + '</span>';
+  }
+  function dupLine(d) {
+    if (!d.possible_duplicate) return '';
+    var open = d.status === 'draft' || d.status === 'pending_info';
+    return '<div class="tn-dn">' + dupChip(d.possible_duplicate) +
+      (open ? ' <button type="button" class="tn-btn tn-btn--text" data-act="dup-cx">Xem ở Cần xem</button>' : '') + '</div>';
+  }
+
   /** Hộp "Trạng thái tin" cho một căn. l: { id, status }. onDone() gọi sau khi máy chủ đã nhận thay đổi. */
   function statusSheet(l, onDone) {
     var cur = l.status, busy = false;
@@ -311,7 +322,7 @@
          * established creation-order sequence used by multi-send. */
         var visibleItems = selectMode ? items.slice().reverse() : items;
         var cards = visibleItems.map(function (l) {
-          if (!selectMode) return UI.listingRow(l);
+          if (!selectMode) return UI.listingRow(l, l.possible_duplicate ? { left3: dupChip(l.possible_duplicate) } : undefined);
           if (!includeStale && staleIds[String(l.id)]) return '';
           var bad = sendableIds ? !sendableIds[String(l.id)] : false;
           var checked = selected.indexOf(String(l.id)) >= 0;
@@ -549,7 +560,7 @@
       (options.mode === 'broker' ? '<button type="button" class="tn-ai-pill tn-s-' + scoreKey + '" data-act="quality"><i></i>Điểm AI ' + score + '</button>' : '') + '</div>';
     var missing = d.missing_required || [];
     h += '<div class="tn-dh"><div class="tn-dp"><span class="tn-num">' + esc(d.price || UI.fmtPrice(d.price_vnd) || 'Chưa có giá') + '</span><small>/tháng</small><button type="button" class="tn-pill' + (st.key === 'open' ? '' : ' tn-pill--soon') + ' tn-s-' + st.key + '" data-act="status">' + esc(st.label) + '</button></div>' +
-      '<h1 class="tn-dn">' + esc(addressLine(d) || UI.listingTitle(d)) + '</h1>' + marketLine(d.market) + '</div>';
+      '<h1 class="tn-dn">' + esc(addressLine(d) || UI.listingTitle(d)) + '</h1>' + marketLine(d.market) + dupLine(d) + '</div>';
     var specs = [
       ['bed','Phòng ngủ', 'bedrooms', d.bedrooms != null ? d.bedrooms : cleanLabel(d.bedroom_label)], ['bath','Phòng tắm','bathrooms', d.bathrooms != null ? d.bathrooms : ''], ['area','Diện tích','area_m2', d.area_m2 != null ? d.area_m2 + ' m²' : ''], ['sofa','Nội thất','furnishing', d.labels && d.labels.furnishing || '']
     ];
@@ -717,6 +728,8 @@
         } catch (err) { /* route đã mở; URL phụ thuộc nền tảng nếu History API không có */ }
         return;
       }
+      var dup = e.target.closest('[data-act="dup-cx"]');
+      if (dup && listing) { App.go('/canxem/draft/' + encodeURIComponent(listing.id)); return; }
       var quality = e.target.closest('[data-act="quality"]');
       if (quality && listing) {
         UI.sheet('Vì sao ' + Math.round(Number(listing.quality_score) || 0) + '/100', function (sheet) {

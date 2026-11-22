@@ -1161,6 +1161,53 @@ def drop_answered(broker_id, listing_id, dup):
     return out
 
 
+# DUPEXP 21/11: statuses of a question that ran out of time without losing the post.
+PARKED_STATUSES = ("parked", "expired")
+
+
+def possible_duplicate(broker_id, row):
+    """The label of a home whose duplicate question was never answered (``None`` when there is none):
+    ``{"old_id", "old_title", "label_vi"}``.  One rule for the bot, Nháp, the detail and Cần xem.
+
+    The old home is the first one the closed question named that still exists; a draft that has no such
+    question falls back to what the shared check (``draft_match``) finds.  A broker's answer ("Căn
+    khác" / "Cùng căn") removes the label; publishing a draft removes it too, but a home that was
+    already published when its question ran out keeps it."""
+    try:
+        if not row or row.get("broker_id") != broker_id:
+            return None
+        status = row.get("status")
+        if status not in DRAFT_STATUSES + ("submitted",):
+            return None
+        holds = dupupdate.list_holds_for_draft(broker_id, row["id"])
+        if any(h.get("status") in ("answered", "kept") for h in holds):
+            return None
+        wanted = ("parked_pub",) if status == "submitted" else PARKED_STATUSES + ("parked_pub",)
+        closed = [h for h in holds if h.get("status") in wanted]
+        old = None
+        for hold in reversed(closed):
+            for old_id in hold.get("old_ids") or []:
+                if str(old_id).startswith("pd:") or old_id == row["id"]:
+                    continue
+                old = _old_record(broker_id, old_id, None)
+                if old:
+                    break
+            if old:
+                break
+        if old is None and status in DRAFT_STATUSES and not closed:
+            return None
+        if old is None:
+            match = draft_match(broker_id, row) if status in DRAFT_STATUSES else None
+            old = _old_record(broker_id, match["old_ids"][0], None) if match else None
+        if old is None:
+            return None
+        name = listing_rules.listing_display_name(old.get("parsed") or {})
+        return {"old_id": old["id"], "old_title": name, "label_vi": "Có thể trùng căn " + name}
+    except Exception:  # a label must never break a list
+        log.debug("possible_duplicate failed for %s", (row or {}).get("id"), exc_info=True)
+        return None
+
+
 def draft_match(broker_id, row):
     """Does this unsaved draft look like another home of the broker? None or
     ``{"old_ids", "match_by", "into_draft"}``. The only place Cần xem asks."""
@@ -1185,7 +1232,7 @@ def notice_duplicate(broker_id, listing_id):
         if (not row or row.get("broker_id") != broker_id or row.get("duplicate_of")
                 or row.get("status") not in DRAFT_STATUSES + ("submitted",)):
             return None
-        if _asked_before(broker_id, listing_id, ("open", "expired")):
+        if _asked_before(broker_id, listing_id, ("open", "expired", "parked", "parked_pub")):
             return None
         holds = dupupdate.list_holds_for_draft(broker_id, listing_id)
         if holds and all(h.get("status") == "stale" for h in holds):
@@ -1367,6 +1414,42 @@ def draft_nudges_due(now=None):
 
 
 # ------------------------------------------------------------------ expiry
+def _park_expired_hold(hold, now):
+    """DUPEXP 21/11: a duplicate question nobody answered in 3 days never loses the post.
+    A post still kept as a paste draft becomes a draft listing (through the shared core); a draft
+    listing stays a draft; a published listing stays published.  The closed question keeps the old home so the label
+    can name it.  Returns ``{"parked": "draft"|"published", "listing_id", "label"}`` or None
+    (nothing could be saved: the paste draft is left untouched)."""
+    broker_id = hold["broker_id"]
+    if hold.get("held_kind") == "paste_draft":
+        draft = paste_drafts.get_paste_draft(hold["draft_id"], broker_id=broker_id, now=0)
+        if not draft:
+            return None
+        raw = draft.get("raw_text") or ""
+        photos = list(draft.get("photo_file_ids") or [])
+        accepted, _refused = photo_rules.can_add(0, len(photos))
+        photos = photos[:accepted]
+        made = create_draft_listing(
+            broker_id, [raw], photos, read_intake(raw, len(photos)),
+            paste_draft_id=draft["id"])
+        if not made.get("ok"):
+            return None
+        listing_id = made["listing_id"]
+        dupupdate.park_hold(broker_id, hold["token"], listing_id, "parked")
+        row = db.get_listing(listing_id)
+        return {"parked": "draft", "listing_id": listing_id, "entry_ids": [e["id"] for e in made["entries"]],
+                "label": (_label(row) if row else "") or "tin trùng"}
+    row = db.get_listing(hold["draft_id"])
+    if not row or row.get("broker_id") != broker_id or row.get("status") == "deleted":
+        return None
+    if row.get("status") == "submitted":
+        dupupdate.park_hold(broker_id, hold["token"], row["id"], "parked_pub")
+        return {"parked": "published", "listing_id": row["id"], "label": _label(row) or "tin trùng"}
+    if row.get("status") in DRAFT_STATUSES:
+        return {"parked": "draft", "listing_id": row["id"], "label": _label(row) or "tin trùng"}
+    return None
+
+
 def expire_due(now=None):
     """Close what passed its time limit (5 days kept photos, 3 days duplicate questions); every item is returned exactly once (the bot tells the broker).
 
@@ -1386,27 +1469,68 @@ def expire_due(now=None):
             post = _dup_post(hold, hold["broker_id"], now)
         except Exception:  # a label must never break the expiry
             post = None
-        told.append({"broker_id": hold["broker_id"], "kind": "dup", "id": hold["token"],
-                     "messages": hold.get("messages") or [],
-                     "label": (_label(post) if post else "") or "tin trùng"})
+        item = {"broker_id": hold["broker_id"], "kind": "dup", "id": hold["token"],
+                "messages": hold.get("messages") or [],
+                "label": (_label(post) if post else "") or "tin trùng"}
+        try:
+            parked = _park_expired_hold(hold, now)
+        except Exception:  # the post stays where it is: nothing is lost
+            log.warning("parking an expired duplicate question failed", exc_info=True)
+            parked = None
+        if parked:
+            item.update(parked)
+        told.append(item)
     return told
 
 
-def expiry_notice(count, labels=None):
+def expiry_notice(count, labels=None, *, parked=None, published=None, pn=None):
     """One merged text; with ``labels`` it names each item (at most 3, rest counted).
 
-    The expiry job closes every row exactly once, so a label is never announced twice."""
-    names = []
-    for label in labels or []:
-        label = " ".join(str(label or "").split())
-        if label and label not in names:
-            names.append(label[:60])
+    ``count``/``labels`` are what was DROPPED.  ``parked`` are the post names that went to Nháp
+    (DUPEXP 21/11: a duplicate question nobody answered never loses the post), ``published`` the
+    published homes that stay published with the label.  The expiry job closes every row exactly
+    once, so a label is never announced twice."""
+    def _names(values):
+        names = []
+        for label in values or []:
+            label = " ".join(str(label or "").split())
+            if label and label not in names:
+                names.append(label[:60])
+        return names
+
+    def _listed(names, n):
+        shown = names[:3]
+        more = n - len(shown)
+        return "; ".join(shown) + (("; " + f"và {more} tin khác") if more > 0 else "")
+
+    pn = pn or "bạn"
+    parts = []
+    kept = _names(parked)
+    if kept:
+        if len(kept) == 1:
+            parts.append(f"tin {kept[0]} chờ trả lời quá 3 ngày, em để vào Nháp rồi ạ. "
+                         f"Khi rảnh {pn} mở Cần xem để quyết nhé.")
+        else:
+            parts.append(f"{len(kept)} tin chờ trả lời quá 3 ngày, em để vào Nháp rồi ạ: "
+                         f"{_listed(kept, len(kept))}. Khi rảnh {pn} mở Cần xem để quyết nhé.")
+    live = _names(published)
+    if live:
+        parts.append(("tin " + live[0] if len(live) == 1 else f"{len(live)} tin ({_listed(live, len(live))})")
+                     + f" chờ trả lời quá 3 ngày, em giữ nguyên bản đã đăng và gắn nhãn \"có thể trùng\" ạ.")
+    cap = lambda text: text[0].upper() + text[1:]
+    if parts and not count:
+        return " ".join([parts[0]] + [cap(x) for x in parts[1:]])
+    names = _names(labels)
     if not names:
-        return f"{count} tin chờ đã hết hạn, em đã bỏ rồi ạ."
-    shown = names[:3]
-    more = count - len(shown)
-    tail = ("; " + f"và {more} tin khác") if more > 0 else ""
-    return f"{count} tin chờ đã hết hạn, em đã bỏ rồi ạ: " + "; ".join(shown) + tail + "."
+        dropped = f"{count} tin chờ đã hết hạn, em đã bỏ rồi ạ."
+    else:
+        shown = names[:3]
+        more = count - len(shown)
+        tail = ("; " + f"và {more} tin khác") if more > 0 else ""
+        dropped = f"{count} tin chờ đã hết hạn, em đã bỏ rồi ạ: " + "; ".join(shown) + tail + "."
+    if parts:
+        return " ".join([parts[0]] + [cap(x) for x in parts[1:]] + [cap(dropped)])
+    return dropped
 
 
 # ------------------------------------------------------------------ restart migration

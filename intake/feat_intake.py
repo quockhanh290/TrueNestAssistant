@@ -1387,6 +1387,11 @@ async def route_photo_intake(update, ctx, uid, caption, file_ids, *,
             broad = dict(parsed)
             broad.pop("price_vnd", None)
             should_hash = bool(db.find_potential_duplicates(uid, broad))
+    if (not forwarded and file_ids and action == "new_post"
+            and listing_rules.post_is_full_post(caption)):
+        # DUPEXP 21/11: a hand-pasted album whose text is a post already saved is hashed first, so
+        # the same-post check compares photos by hash instead of seeing an unknown picture.
+        should_hash = should_hash or bool(db.find_same_post(uid, raw_text=caption))
     if should_hash:
         context["photo_hashes"] = await _duplicate_photo_hashes(file_ids)
         action, reason = paste_drafts.route_intake(

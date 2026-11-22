@@ -202,14 +202,25 @@ async def _expire_duplicate_holds_job(ctx):
         # CANXEM 08/11: loose-photo holds close after 5 days, duplicate questions after 3; each broker is
         # told once, in one message (the rows are deleted/closed here, so no second message).
         told = await asyncio.to_thread(review_queue.expire_due)
+        # DUPEXP 21/11: a duplicate question nobody answered never loses the post: it is in Nháp
+        # (or stays published) with the label; only loose photos are still dropped.
         per_broker = {}
         for item in told:
-            per_broker.setdefault(item["broker_id"], []).append(item.get("label"))
-        for broker_id, labels in per_broker.items():
+            slot = per_broker.setdefault(
+                item["broker_id"], {"dropped": [], "parked": [], "published": []})
+            slot[{"draft": "parked", "published": "published"}.get(item.get("parked"), "dropped")].append(
+                item.get("label"))
+            if item.get("entry_ids") and item.get("listing_id"):
+                # the photos of the post that just became a draft are stored like any new draft's
+                feat_intake._start_photo_store(item["listing_id"], item["entry_ids"])
+        for broker_id, slot in per_broker.items():
             try:
+                pn = get_pronoun(broker_id)
                 await ctx.bot.send_message(
-                    broker_id, f"{get_pronoun(broker_id).capitalize()} ơi, "
-                    + review_queue.expiry_notice(len(labels), labels))
+                    broker_id, f"{pn.capitalize()} ơi, "
+                    + review_queue.expiry_notice(
+                        len(slot["dropped"]), slot["dropped"],
+                        parked=slot["parked"], published=slot["published"], pn=pn))
             except Exception:
                 log.debug("expiry notice failed", exc_info=True)
         for item in told:

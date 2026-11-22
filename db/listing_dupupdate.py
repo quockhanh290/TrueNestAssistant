@@ -173,6 +173,20 @@ def keep_draft_hold(broker_id, draft_id):
         conn.commit()
 
 
+def park_hold(broker_id, token, listing_id, status="parked"):
+    """DUPEXP 21/11: a question that ran out of time is closed WITHOUT losing the post.  The row now
+    points at the listing the post became (or already was) and keeps the old home(s) it was asked
+    about, so the label "có thể trùng căn ..." can still be shown.  ``parked``: the label shows while
+    the listing is a draft; ``parked_pub``: the listing was already published, the label stays."""
+    with closing(connect()) as conn:
+        _migrate_duplicate_holds(conn)
+        conn.execute(
+            "UPDATE listing_duplicate_holds SET draft_id=?, held_kind='listing', status=?, "
+            "updated_at=? WHERE broker_id=? AND token=?",
+            (listing_id, status, time.time(), broker_id, token))
+        conn.commit()
+
+
 def get_duplicate_hold(broker_id, token=None):
     with closing(connect()) as conn:
         _migrate_duplicate_holds(conn)
