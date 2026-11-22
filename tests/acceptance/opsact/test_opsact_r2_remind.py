@@ -1,0 +1,151 @@
+"""OPSACT turn 2, spec 2.4 items 5, 7, 9: remind sends only the sentence the admin saw, in one transaction.
+
+RED on main (reason): account/ops_act.py does not exist.
+"""
+import pytest
+
+from opsact_r2_harness import BROKER, DAY, HOUR, BeforeSQL, coded
+
+PAY = "{P} ơi, {p} còn {amount} phí TrueNest chưa thanh toán, khoản cũ nhất đã {days} ngày ạ.\n" \
+      "{P} up bill chuyển khoản vào chat riêng với em giúp em nhé."
+RENEW = "{P} ơi, gói Premium của {p} hết hạn ngày 24/11/2026 ạ.\n{P} gia hạn trước ngày đó để không bị gián đoạn nhé."
+
+
+def pay(amount="1.234.567đ", days=8, p="anh"):
+    return PAY.format(P=p.capitalize(), p=p, amount=amount, days=days)
+
+
+def renew(p="anh"):
+    return RENEW.format(P=p.capitalize(), p=p)
+
+
+def _one_dong_more(w):
+    w.deal(BROKER, age=HOUR, fee=1)
+
+
+def _older_debt(w):
+    w.sql("UPDATE deals SET closed_at=closed_at-? WHERE broker_id=?", (DAY, BROKER))
+
+
+def _pronoun(w):
+    w.pronoun(BROKER, "chị")
+
+
+CHANGED = [
+    ("fee_overdue", _one_dong_more, pay(), pay(amount="1.234.568đ")),
+    ("fee_overdue", _older_debt, pay(), pay(days=9)),
+    ("fee_overdue", _pronoun, pay(), pay(p="chị")),
+    ("premium_due", _pronoun, renew(), renew(p="chị")),
+]
+
+
+@pytest.mark.parametrize("signal,change,old,new", CHANGED, ids=["1-dong", "1-day", "pronoun-fee", "pronoun-renew"])
+def test_a_changed_sentence_is_asked_again_before_it_is_sent(w, signal, change, old, new):
+    _, aid, _, _ = w.ready(signal)
+    assert old in w.press(aid, "remind")["text"]
+    assert w.alert(aid)["confirm_text"] == old
+    w.after(50)
+    change(w)
+    again = w.press(aid, "remind.ok")
+    assert again["kind"] == "confirm", again
+    assert new in again["text"] and old not in again["text"]
+    assert coded(again["buttons"], aid) == [("Xác nhận", "remind.ok"), ("Huỷ", "back")]
+    row = w.alert(aid)
+    assert (row["status"], row["confirm_code"], row["confirm_text"]) == ("open", "remind", new)
+    assert row["confirm_until"] == w.t + 60
+    assert w.notices() == []
+    w.after(60)                         # 110 s after the first question, 60 s after the second
+    assert w.press(aid, "remind.ok")["kind"] == "done"
+    assert [n["text"] for n in w.notices()] == [new]
+
+
+@pytest.mark.parametrize("signal,change,old,new", CHANGED, ids=["1-dong", "1-day", "pronoun-fee", "pronoun-renew"])
+def test_the_second_question_also_dies_after_60_seconds(w, signal, change, old, new):
+    _, aid, _, _ = w.ready(signal)
+    w.press(aid, "remind")
+    change(w)
+    assert w.press(aid, "remind.ok")["kind"] == "confirm"
+    w.after(61)
+    assert w.press(aid, "remind.ok")["kind"] == "expired"
+    assert w.notices() == []
+
+
+def test_a_day_that_turns_during_the_question_is_asked_again(w):
+    w.deal(BROKER, age=9 * DAY - 5)
+    row, _, _ = w.raised("fee_overdue")
+    assert pay(days=8) in w.press(row["id"], "remind")["text"]
+    w.after(10)
+    again = w.press(row["id"], "remind.ok")
+    assert again["kind"] == "confirm" and pay(days=9) in again["text"]
+    assert w.notices() == []
+
+
+def test_it_asks_as_many_times_as_the_sentence_changes(w):
+    _, aid, _, _ = w.ready("fee_overdue")
+    w.press(aid, "remind")
+    for amount in ("1.234.568đ", "1.234.569đ"):
+        _one_dong_more(w)
+        res = w.press(aid, "remind.ok")
+        assert res["kind"] == "confirm" and pay(amount=amount) in res["text"]
+        assert w.notices() == []
+    assert w.press(aid, "remind.ok")["kind"] == "done"
+    assert [n["text"] for n in w.notices()] == [pay(amount="1.234.569đ")]
+
+
+@pytest.mark.parametrize("signal,sentence", [("fee_overdue", pay()), ("premium_due", renew())])
+def test_an_unchanged_sentence_is_sent_at_the_second_tap(w, signal, sentence):
+    _, aid, _, _ = w.ready(signal)
+    w.press(aid, "remind")
+    w.sql("UPDATE brokers SET display_name='Tên khác' WHERE user_id=?", (BROKER,))      # not part of the sentence
+    w.after(59)
+    assert w.press(aid, "remind.ok")["kind"] == "done"
+    assert [n["text"] for n in w.notices()] == [sentence]
+
+
+# ---------------------------------------------------------------- done + log + outbox: one transaction
+
+FAULTS = {
+    "outbox": "BEFORE INSERT ON outbox_notifications",
+    "log": "BEFORE INSERT ON ops_action_log WHEN NEW.ok=1",
+    "done": "BEFORE UPDATE ON ops_alerts WHEN NEW.status='done'",
+}
+
+
+def state(w, aid):
+    return w.alert(aid)["status"] == "done", len(w.notices()), sum(1 for r in w.log() if r["ok"])
+
+
+def asked(w, signal):
+    import db
+    _, aid, _, _ = w.ready(signal)
+    assert w.act(aid, "remind")["kind"] == "confirm"
+    db.pop_unsent_notifications(path=w.path)            # makes sure the outbox table exists
+    return aid, state(w, aid)
+
+
+@pytest.mark.parametrize("broken", list(FAULTS))
+@pytest.mark.parametrize("signal", ["premium_due", "fee_overdue"])
+def test_if_one_write_fails_none_of_the_three_is_kept(w, signal, broken):
+    aid, before = asked(w, signal)
+    w.sql(f"CREATE TRIGGER remind_fault {FAULTS[broken]} BEGIN SELECT RAISE(ABORT, 'remind fault'); END")
+    try:
+        res = w.act(aid, "remind.ok")
+    except Exception:                                   # raising is allowed, a half write is not
+        res = {"ok": False}
+    assert res["ok"] is False
+    assert state(w, aid) == before
+    assert w.alert(aid)["status"] == "open"
+    w.sql("DROP TRIGGER remind_fault")
+    assert w.act(aid, "remind.ok")["kind"] == "done", "a rollback leaves the question answerable"
+    assert len(w.notices()) == 1
+
+
+@pytest.mark.parametrize("head", ["insert into outbox_notifications", "insert into ops_action_log"])
+@pytest.mark.parametrize("signal", ["premium_due", "fee_overdue"])
+def test_nothing_is_visible_to_others_before_all_three_are_written(w, monkeypatch, signal, head):
+    aid, before = asked(w, signal)
+    seen = []
+    hook = BeforeSQL(monkeypatch, head, lambda: seen.append(state(w, aid)))
+    assert w.act(aid, "remind.ok")["kind"] == "done"
+    assert hook.fired and seen == [before]
+    assert state(w, aid) == (True, 1, before[2] + 1)
