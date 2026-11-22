@@ -400,6 +400,13 @@ def get_item(broker_id, kind, raw_id, now=None, photo_token=None):
     now = _now(now)
     found = [item for item in _collect(broker_id, now, photo_token)
              if item["kind"] == kind and str(item["id"]) == str(raw_id)]
+    if not found and kind == "draft":
+        prow = db.get_listing(raw_id)
+        if prow and prow.get("broker_id") == broker_id and _published_match(broker_id, prow):
+            found = [_item("draft", prow["id"], prow.get("created_at") or 0, None, now, group="dup",
+                           photo_count=listing_photos.photo_count(listing_photos.list_entries(prow)),
+                           title=_label(prow) or "Căn đã đăng", sub="", published=True,
+                           thumbs=_listing_thumbs(prow, broker_id, photo_token))]
     if not found:
         return _fail("not_found")
     item = dict(found[0])
@@ -445,7 +452,7 @@ def get_item(broker_id, kind, raw_id, now=None, photo_token=None):
         missing = listing_rules.missing_required_fields(row, allow_legacy_pet_friendly=True)
         item["missing"] = [{"field": m["field"], "label": m.get("label", "")} for m in missing]
         item["form"] = _form_path(row)
-        match = draft_match(broker_id, row)
+        match = _match_for(broker_id, row)
         old = _old_record(broker_id, match["old_ids"][0], now) if match else None
         new_parsed, old_parsed = _parsed_of(row), _parsed_of(old)
         item["new"] = _new_block(row, new_parsed, item)
@@ -1223,6 +1230,21 @@ def draft_match(broker_id, row):
         return None
 
 
+def _published_match(broker_id, row):
+    """DUPEXP 21/11: a PUBLISHED home that carries the label "có thể trùng căn ..." compares with that
+    old home on the same screen as a draft (Cần xem never lists it).  None when it has no label."""
+    if not row or row.get("status") != "submitted":
+        return None
+    label = possible_duplicate(broker_id, row)
+    if not label:
+        return None
+    return {"old_ids": [label["old_id"]], "match_by": "parked", "into_draft": False}
+
+
+def _match_for(broker_id, row):
+    return draft_match(broker_id, row) or _published_match(broker_id, row)
+
+
 def notice_duplicate(broker_id, listing_id):
     """Report-after-saving check for a new listing of any status (CXDRAFT). Writes ONE durable
     question (a ``listing_duplicate_holds`` row) per new listing and returns it, else None.
@@ -1295,21 +1317,22 @@ async def notice_and_notify(broker_id, listing_id):
     return hold
 
 
-def _own_draft(broker_id, listing_id):
+def _own_draft(broker_id, listing_id, allow_published=False):
     row = db.get_listing(listing_id)
     if not row or row.get("broker_id") != broker_id:
         return None, _fail("not_found")
-    if row.get("status") not in DRAFT_STATUSES:
+    if row.get("status") not in DRAFT_STATUSES and not (
+            allow_published and _published_match(broker_id, row)):
         return None, _fail("gone")
     return row, None
 
 
 def draft_update(broker_id, listing_id, old_id=None, *, source, now=None):
     """'Cập nhật căn cũ' / 'Gộp vào nháp kia' on an unsaved draft: the same dup_update."""
-    row, err = _own_draft(broker_id, listing_id)
+    row, err = _own_draft(broker_id, listing_id, allow_published=True)
     if err:
         return err
-    match = draft_match(broker_id, row)
+    match = _match_for(broker_id, row)
     if not match:
         return _fail("gone")
     old_id = old_id or match["old_ids"][0]
@@ -1329,7 +1352,7 @@ def draft_update(broker_id, listing_id, old_id=None, *, source, now=None):
 
 def draft_keep(broker_id, listing_id, *, source, now=None):
     """'Giữ làm căn mới' / 'Giữ riêng': the question is closed for good, the draft stays."""
-    row, err = _own_draft(broker_id, listing_id)
+    row, err = _own_draft(broker_id, listing_id, allow_published=True)
     if err:
         return err
     dupupdate.keep_draft_hold(broker_id, listing_id)

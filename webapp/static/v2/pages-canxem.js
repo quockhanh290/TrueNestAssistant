@@ -362,9 +362,9 @@
       if (kind === 'draft' && data.old) {
         var intoDraft = data.old.status === 'draft' || data.old.status === 'pending_info';
         return {
-          secondary: { text: intoDraft ? 'Giữ riêng' : 'Giữ làm căn mới', loading: busy,
+          secondary: { text: data.published ? 'Khác căn' : (intoDraft ? 'Giữ riêng' : 'Giữ làm căn mới'), loading: busy,
             onClick: function () { run('keep', {}, '', openListing); } },
-          main: { text: intoDraft ? 'Gộp vào nháp kia' : 'Cập nhật căn cũ', loading: busy,
+          main: { text: data.published ? 'Cùng căn' : (intoDraft ? 'Gộp vào nháp kia' : 'Cập nhật căn cũ'), loading: busy,
             onClick: function () {
               run('update', { old_id: pickedOldId(data) }, '', function (res) {
                 if (res && res.conflicts) UI.toast('Có ' + res.conflicts + ' mục khác nhau, em để ' + UI.address() + ' chọn Đổi hay Giữ.');
