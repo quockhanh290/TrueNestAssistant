@@ -229,7 +229,7 @@ def test_from_alert_to_outbox_through_the_ops_bot(w, ob, monkeypatch):
     assert yes == ("Xác nhận", f"act:staging:{aid}:remind.ok")
     assert w.notices() == []
     q = tap(ob, yes[1])
-    assert q.edits[-1][0].startswith(text) and "Đã xếp gửi" in q.edits[-1][0]
+    assert q.edits[-1][0].startswith("[Bản thử] " + text) and "Đã xếp gửi" in q.edits[-1][0]
     assert [n["broker_id"] for n in w.notices()] == [BROKER]
 
 

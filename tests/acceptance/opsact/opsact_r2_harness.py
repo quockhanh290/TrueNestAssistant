@@ -176,7 +176,9 @@ class World:
         values = json_values(out)
         assert len(values) == 1, f"stdout must be one JSON value: {out!r}"
         assert set(values[0]) == {"ok", "kind", "text", "buttons"}
-        return values[0]
+        # the environment label is asserted in test_opsact_r2_display.py; the rule tests compare the bare text
+        label = {"staging": "[Bản thử] ", "prod": ""}.get(self.env, f"[{self.env}] ")
+        return {**values[0], "text": values[0]["text"].removeprefix(label)}
 
     def do(self, alert_id, code):
         asked = self.press(alert_id, code)

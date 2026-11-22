@@ -49,6 +49,7 @@ Một `key` chỉ có một dòng mãi mãi: đó là luật chống báo lặp 
 4. Gửi dòng `open` có `notified_at IS NULL`, theo `COALESCE(tried_at, 0)`, rồi `created_at`, rồi `id` tăng dần (tin gửi lỗi xuống cuối hàng, không chặn tin mới), tối đa 5 lần thử mỗi lần quét. Giành dòng thì ghi luôn `tried_at`. Giành bằng UPDATE có điều kiện trước khi gửi; gửi hỏng thì trả `notified_at` về NULL để lần quét sau gửi lại. Hai tiến trình quét cùng lúc không gửi trùng.
 5. Trả `{"created", "sent", "failed", "stale"}`.
 6. Tiến trình bị giết giữa chừng không được chôn việc: dòng `acting` quá 300 giây về `open` rồi xét điều kiện như thường (hết đúng → `stale`); dòng đang giành gửi quá 300 giây về chờ gửi. Trong 300 giây thì không cướp. Dòng `open` chưa báo được cập nhật `data` mỗi lần quét, để tin gửi ra mang số của hôm nay.
+   Dòng `acting` được lần quét gỡ mà còn đúng thì gửi lại kèm nút (`notified_at` về NULL): lần bấm trong 300 giây đã gỡ nút khỏi tin cũ.
 
 `send` mặc định là `tgkit.admin_notify.send_ops_sync(text, buttons)`, tham số `send` có cùng chữ ký.
 
@@ -75,6 +76,8 @@ Trả `{"ok": bool, "kind": str, "text": str, "buttons": list}`; `text` và `but
 ### 2.5 CLI và bot ops
 - `python -m tgkit.ops_report --env E act-scan` → in JSON của `scan`; mã thoát 1 nếu `failed > 0`.
 - `python -m tgkit.ops_report --env E act <id> <code> --actor <telegram_id>` → chỉ in JSON của `act` ra stdout (cảnh báo và log ra stderr).
+- `text` CLI in ra mang nhãn môi trường như tin lúc gửi (`admin_notify._label`): một bot ops dùng chung prod và bản thử, sửa tin không được làm mất `[Bản thử]`.
+- `ok=false` → bot trả lời bằng hộp báo (`show_alert`), theo `kind`: `failed` "Chưa làm được, việc vẫn còn. Thử lại sau." · `stale` "Việc này không còn đúng nữa, chưa làm gì." · `already` "Việc này đã hoặc đang được xử lý." · `expired` "Quá 60 giây, chưa làm gì. Bấm lại." · `bad_action` "Nút không hợp lệ." · `not_found` "Việc này không còn nữa." · `not_admin` "Chỉ quản trị mới dùng được nút này.". `ok=true` không có hộp báo. Telegram báo "message is not modified" thì bỏ qua.
 - `callback_data = act:{env}:{id}:{code}`, regex `^act:([a-z][a-z0-9]{0,20}):(\d{1,12}):([a-z0-9_.]{1,20})$`, luôn ≤ 64 byte. `env=ops` bị từ chối.
 - Handler `act:` đăng ký trước handler chung, `admin_only`, ghi `audit(update, f"act {env} {id} {code}")` như handler `bill:`, truyền `update.effective_user.id` làm `--actor`, dùng argv không shell, sửa chính tin đó bằng `text` + `buttons`. Chạy bằng hàm riêng `run_act(argv) -> (mã, stdout nguyên vẹn)`: không nối stderr, không `clean`/cắt trước khi đọc JSON; `redact` và cắt áp vào `text` sau khi đọc. `run_cmd` và các lệnh cũ giữ nguyên. JSON hỏng hoặc mã khác 0 → báo `Không chạy được ({env}), mã {rc}.` và giữ nút.
 
