@@ -244,6 +244,19 @@ def _relay_rows():
     return out
 
 
+async def _quiet(still=1.5, cap=10.0):
+    """Wait until the bot has mirrored nothing new for `still` s (max `cap` s): under load
+    the follow-up question can arrive well after the first reply (a fixed 1 s sleep was flaky)."""
+    n, last, start = len(_relay_rows()), time.monotonic(), time.monotonic()
+    while time.monotonic() - start < cap:
+        await asyncio.sleep(0.1)
+        now_n = len(_relay_rows())
+        if now_n != n:
+            n, last = now_n, time.monotonic()
+        elif time.monotonic() - last >= still:
+            return
+
+
 async def _answers(steps):
     """Bridge Q&A mode (spec .coord/bridgeqa/spec.md): no Telegram taps. Wait for the
     card, then answer through bridge_save.answer_to_bot as the bridge would, each step
@@ -256,6 +269,9 @@ async def _answers(steps):
     await asyncio.sleep(1.0)
     log = []
     for st in steps:
+        if st.get("pick_any"):
+            log.append(await _pick_until(st, bridge_save))
+            continue
         mirrored = _relay_rows()
         text = st.get("text")
         if st.get("pick_label"):
@@ -271,14 +287,73 @@ async def _answers(steps):
             if len(_relay_rows()) > n_before:
                 reply_s = round(time.monotonic() - t0, 3)
                 break
-        await asyncio.sleep(1.0)
+        await _quiet()
         log.append({"sent": text, "result": res, "reply_s": reply_s})
     return {"calls": CALLS, "relay": _relay_rows(), "steps": log, "listings": _listings()}
+
+
+async def _pick_until(st, bridge_save):
+    """BRIDGEQA lượt 2: answer the newest mirrored question again and again, choosing the
+    first option whose label contains one of st["pick_any"] (else option 1), until a
+    mirrored text contains st["until"] or st["max"] answers were sent."""
+    sent = []
+    for _ in range(int(st.get("max", 8))):
+        rows = _relay_rows()
+        if any(st["until"].lower() in (r["text"] or "").lower() for r in rows):
+            break
+        with_opts = [r for r in rows if r["options"]]
+        if not with_opts:
+            break
+        opts = with_opts[-1]["options"]
+        hit = [o for want in st["pick_any"] for o in opts
+               if want.lower() in (o.get("label") or "").lower()]
+        choice = (hit or opts)[0]
+        n_before = len(rows)
+        sent.append(choice.get("label"))
+        bridge_save.answer_to_bot(UID, str(choice["n"]), SPEC.get("channel", "whatsapp"))
+        for _ in range(100):
+            await asyncio.sleep(0.05)
+            if len(_relay_rows()) > n_before:
+                break
+        await _quiet()
+    reached = any(st["until"].lower() in (r["text"] or "").lower() for r in _relay_rows())
+    return {"pick_any": sent, "reached": reached}
+
+
+async def _script(steps):
+    """BRIDGEQA lượt 2: plain Telegram use - {"cmd": "/macdinh"} types a message,
+    {"tap": data} taps an inline button. Returns the bot's texts after each step."""
+    out = []
+    for i, st in enumerate(steps):
+        if st.get("tap"):
+            out.append(await _tap(st["tap"], 100 + i))
+            continue
+        raw = {"update_id": 800000 + i, "message": {
+            "message_id": 500 + i, "date": int(time.time()), "text": st["cmd"],
+            "chat": {"id": UID, "type": "private"},
+            "from": {"id": UID, "is_bot": False, "first_name": "Broker"},
+            "entities": ([{"type": "bot_command", "offset": 0, "length": len(st["cmd"].split()[0])}]
+                         if st["cmd"].startswith("/") else [])}}
+        before = len(CALLS)
+        await app.update_queue.put(Update.de_json(raw, app.bot))
+        for _ in range(200):
+            await asyncio.sleep(0.05)
+            if any(c["m"] in ("sendMessage", "editMessageText") for c in CALLS[before:]):
+                await asyncio.sleep(0.5)
+                break
+        out.append([c["p"].get("text") or "" for c in CALLS[before:]])
+    return out
 
 
 async def main():
     await app.initialize()
     await app.start()                  # real jobs, incl. the 2-second outbox job
+    if SPEC.get("script") is not None:
+        texts = await _script(SPEC["script"])
+        await app.stop()
+        await app.shutdown()
+        print("BRJSON " + json.dumps({"calls": CALLS, "texts": texts}, ensure_ascii=False))
+        return
     if SPEC.get("answers") is not None:
         print("BRJSON " + json.dumps(await _answers(SPEC["answers"]), ensure_ascii=False))
         await app.stop()

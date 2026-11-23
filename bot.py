@@ -2327,6 +2327,8 @@ def main():
     app.add_handler(CommandHandler("templates", feat_templates.cmd_templates))
     app.add_handler(CommandHandler("commission", feat_deals.cmd_commission))
     app.add_handler(CommandHandler("premium", feat_premium.cmd_premium))
+    app.add_handler(CommandHandler("macdinh", feat_intake.cmd_macdinh))
+    app.add_handler(CallbackQueryHandler(feat_intake.ldef_cb, pattern=r"^ldef:"))
     app.add_handler(CommandHandler("approve", feat_premium.cmd_approve))
     app.add_handler(CommandHandler("testtier", feat_premium.cmd_test_tier))
     app.add_handler(CallbackQueryHandler(feat_premium.test_tier_cb,

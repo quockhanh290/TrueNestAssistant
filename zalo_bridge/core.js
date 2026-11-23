@@ -52,10 +52,12 @@ function summaryOf(b) {
 
 function createCore(deps) {
   const now = deps.now || (() => Date.now() / 1000);
+  const qc = parseFloat(process.env.BRIDGE_QUICK_CLOSE);
+  const batchOpts = { now, ...(Number.isFinite(qc) ? { quickClose: qc } : {}) };
   let state = deps.loadState() || {};
   const engines = new Map();
   for (const [s, snap] of Object.entries(state.engines || {})) {
-    engines.set(s, Batcher.restore(snap, { now }));
+    engines.set(s, Batcher.restore(snap, batchOpts));
   }
   const S = {
     photoUrls: state.photoUrls || {},          // photoId -> url
@@ -75,7 +77,7 @@ function createCore(deps) {
 
   function engine(sender) {
     let e = engines.get(sender);
-    if (!e) { e = new Batcher({ now }); engines.set(sender, e); }
+    if (!e) { e = new Batcher(batchOpts); engines.set(sender, e); }
     return e;
   }
 

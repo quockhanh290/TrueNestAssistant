@@ -9,6 +9,8 @@ Close-of-batch rules (content first, time as fallback):
   1. A second full-listing text arrives -> current batch flushes ("split").
   2. Broker sends LUU keyword -> flush with save intent. BO -> cancel.
   3. Silence for `silence` seconds since the last event -> flush.
+     Quick close: a batch with >= 1 photo and a text that reads a price
+     flushes after `quick_close` seconds of silence (reason "complete").
   4. Batch older than `hard_cap` seconds -> flush regardless. The cap is
      generous (180s) so a slow photo selection is never split; it only
      guards against a pathological endless stream.
@@ -164,9 +166,10 @@ def batch_from_dict(d: dict) -> "Batch":
 
 class Batcher:
     def __init__(self, now=None, silence: float = 15.0, hard_cap: float = 180.0,
-                 supp_window: float = 300.0):
+                 supp_window: float = 300.0, quick_close: float = 3.0):
         self._now = now or time.time
         self.silence = silence
+        self.quick_close = quick_close
         self.hard_cap = hard_cap
         self.supp_window = supp_window
         self.batches: dict[str, Batch] = {}
@@ -400,6 +403,9 @@ class Batcher:
         for sender, b in list(self.batches.items()):
             if now - b.started_at >= self.hard_cap:
                 acts += self._flush(sender, "hardcap", now)
+            elif (b.photos and b.parsed.get("price_vnd")
+                  and now - b.last_at >= self.quick_close):
+                acts += self._flush(sender, "complete", now)
             elif now - b.last_at >= self.silence:
                 acts += self._flush(sender, "silence", now)
         return acts

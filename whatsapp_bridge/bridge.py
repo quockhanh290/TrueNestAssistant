@@ -49,6 +49,10 @@ PHONE_NUMBER_ID = os.environ.get("WA_PHONE_NUMBER_ID", "")
 VERIFY_TOKEN = os.environ.get("WA_VERIFY_TOKEN", "")
 HOST = os.environ.get("BRIDGE_HOST", "127.0.0.1")
 PORT = int(os.environ.get("BRIDGE_PORT", "8090"))
+try:
+    QUICK_CLOSE = float(os.environ.get("BRIDGE_QUICK_CLOSE", "3.0"))
+except ValueError:
+    QUICK_CLOSE = 3.0
 
 OUTBOX_BACKOFF = [60, 300, 900]
 
@@ -158,7 +162,8 @@ def get_engine(sender: str) -> Batcher:
         eng = _engines.get(sender)
         if eng is None:
             snap = st.load_snapshot(sender)
-            eng = Batcher.restore(snap) if snap else Batcher()
+            eng = (Batcher.restore(snap, quick_close=QUICK_CLOSE) if snap
+                   else Batcher(quick_close=QUICK_CLOSE))
             _engines[sender] = eng
         return eng
 

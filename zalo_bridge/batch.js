@@ -112,6 +112,7 @@ class Batcher {
   constructor(opts = {}) {
     this._now = opts.now || (() => Date.now() / 1000);
     this.silence = opts.silence ?? 15.0;
+    this.quickClose = opts.quickClose ?? 3.0;
     this.hardCap = opts.hardCap ?? 180.0;
     this.suppWindow = opts.suppWindow ?? 300.0;
     this.batches = new Map();
@@ -298,6 +299,9 @@ class Batcher {
     for (const [sender, b] of [...this.batches.entries()]) {
       if (now - b.started_at >= this.hardCap) {
         acts.push(...this._flush(sender, "hardcap", now));
+      } else if (b.photos.length && b.parsed.price_vnd
+                 && now - b.last_at >= this.quickClose) {
+        acts.push(...this._flush(sender, "complete", now));
       } else if (now - b.last_at >= this.silence) {
         acts.push(...this._flush(sender, "silence", now));
       }
