@@ -649,3 +649,65 @@ def test_hub_client_row_opens_v3_matches(tmp_path):
     after = r["afters"][0]
     assert "/clients/c1/matches" in after["pushes"], after["pushes"]
     assert "v3-page" in after["html"] and gets(after, "/api/send/listings"), "màn Căn hợp với khách v3 không dựng sau 1 chạm"
+
+
+# ==========================================================================
+# 8. Sửa 5 lỗi nhìn thấy trên ảnh N3 (23/11)
+# ==========================================================================
+def _driver_with_body():
+    old = "body = { error: 'not_found' };"
+    assert DRIVER.count(old) == 1
+    return DRIVER.replace(old, "body = body.__body || { error: 'not_found' };")
+
+
+def v3_cancelled(tmp_path):
+    spec = {"scripts": v3_scripts(), "path": "/clients/c1/matches", "mode": "data", "empty": EMPTY, "prefs": {}, "steps": [],
+            "replies": {"/api/send/listings": {"__status": 400, "__body": {
+                "error": "client_cancelled", "error_vi": "Khách này đã hủy. Bạn mở lại khách trước rồi mới đặt lịch, ghi deal hay gửi căn nhé."}}}}
+    arg = Path(tmp_path) / ("v3n3c_%d.json" % next(_seq))
+    arg.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+    done = subprocess.run(["node", "-e", _driver_with_body(), str(arg)], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    res = json.loads(done.stdout.strip().splitlines()[-1])
+    assert not res.get("error"), res.get("error", "")[:2000]
+    return res
+
+
+@needs_node
+def test_matches_cancelled_is_neutral_closed_block_without_error_title_or_retry(tmp_path):
+    r = v3_cancelled(tmp_path)
+    html, txt = r["html"], text_of(r["html"])
+    assert "Khách này đã hủy" in txt and "data-reopen" in html and "Mở lại khách" in txt
+    assert "Không tải được" not in txt and not has_retry(html) and "Thử lại" not in html
+    assert not is_loading(html)
+
+
+def test_matches_photo_taken_from_photos_array_like_listing_rows():
+    src = (V3 / "pages-matches.js").read_text(encoding="utf-8")
+    m = re.search(r"function matchPhoto\(l\) \{(.*?)\n  \}", src, re.S)
+    assert m and "l.photos" in m.group(1) and "thumbnail" in m.group(1) and "web_url" in m.group(1)
+
+
+@needs_node
+def test_matches_row_photo_uses_photos_thumbnail_and_no_repeated_bed_in_title(tmp_path):
+    items = [{"id": "L9", "title_plain": "2PN · Hoàng Sa", "bedrooms": 2, "price_vnd": 9_000_000, "district": "Sơn Trà",
+              "matched": True, "match_score": 60, "photos": [{"id": "p", "thumbnail": "/photos/thumb/p.jpg", "web_url": None}]}]
+    rep = {"/api/send/listings": {"items": items, "total": 1, "empty_state": None, "stale_count": 0, "suggested_ids": [],
+                                  "client": {"id": "c1", "name": "Lan Nguyễn"}}}
+    r = v3(tmp_path, "/clients/c1/matches", replies=rep)
+    assert "/photos/thumb/p.jpg" in r["html"], "ảnh phải lấy từ photos[].thumbnail"
+    l1 = re.search(r'v3-ml__l1">([^<]*)<', r["html"]).group(1)
+    assert l1 == "Hoàng Sa", "tên căn không lặp 2PN: %r" % l1
+    assert r["html"].count("2PN") == 1, "2PN chỉ còn ở hàng 2"
+
+
+def test_clients_row_keeps_viewing_part_and_skeleton_has_gap():
+    c = (V3 / "pages-clients.js").read_text(encoding="utf-8")
+    assert "v3-cl__vw" in c and "v3-cl__ph" in c and "clientSkeleton(6, true)" in c
+    css = (V3 / "v3.css").read_text(encoding="utf-8")
+    assert re.search(r"\.v3-cl__vw\{[^}]*flex:none", css) and re.search(r"\.v3-cl__ph\{[^}]*text-overflow:ellipsis", css)
+    assert "v3-gap" in (V3 / "ui3.js").read_text(encoding="utf-8")
+
+
+def test_send_clients_cancelled_hint_aligned_with_section_title():
+    css = (V3 / "v3.css").read_text(encoding="utf-8")
+    assert re.search(r"\[data-cancelled-group\] \.tn-hint\{margin:0 10px", css)

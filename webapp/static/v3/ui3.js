@@ -51,10 +51,10 @@
     if (o.to) return '<a class="v3-cl" href="' + href(o.to) + '" data-go="' + esc(o.to) + '">' + inner + '</a>';
     return '<button type="button" class="v3-cl" ' + (o.attrs || '') + '>' + inner + '</button>';
   }
-  function clientSkeleton(n) {
+  function clientSkeleton(n, gap) {
     var one = '<div class="v3-cl v3-cl--sk">' + UI.sb('44px', 44, 'border-radius:50%;flex:none') + '<span class="v3-cl__b">' + UI.sb('50%', 16) + UI.sb('78%', 12, 'margin-top:4px') + '</span></div>', out = '';
     for (var i = 0; i < (n || 4); i++) out += one;
-    return UI.skWrap('<div class="tn-rows v3-grp">' + out + '</div>');
+    return UI.skWrap('<div class="tn-rows v3-grp' + (gap ? ' v3-gap' : '') + '">' + out + '</div>');
   }
   /* Tham so errorHtml cua UI.load: bon trang thai loi (mang co Thu lai, 401 khong co Thu lai, 404 co loi ve danh sach) voi lien ket v3. */
   function loadError(what, kind) {

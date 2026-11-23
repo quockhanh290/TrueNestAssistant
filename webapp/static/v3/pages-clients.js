@@ -14,11 +14,13 @@
 
   /* ---------------------------------------------------------------- /clients */
   function clientListRow(c, nowSec) {
-    var sub = [clean(c.phone)];
-    if (Number(c.next_viewing) > nowSec) sub.push('hẹn xem ' + UI.fmtDateTime(c.next_viewing));
+    /* Hàng 3: số điện thoại co lại trước (cắt ...), phần "hẹn xem ngày giờ" giữ nguyên không cắt. */
+    var ph = clean(c.phone), vw = Number(c.next_viewing) > nowSec ? 'hẹn xem ' + UI.fmtDateTime(c.next_viewing) : '';
+    var l3 = (ph || vw) ? '<span class="v3-cl__l3s">' + (ph ? '<span class="v3-cl__ph">' + esc(ph) + '</span>' : '') +
+      (vw ? '<span class="v3-cl__vw" data-viewing>' + (ph ? '<span aria-hidden="true"> · </span>' : '') + esc(vw) + '</span>' : '') + '</span>' : '';
     return U3.clientRow({
       to: '/clients/' + encodeURIComponent(c.id), name: c.name, l2: clean(c.req_summary) || clean(c.notes),
-      l3: esc(sub.filter(Boolean).join(' · ')),
+      l3: l3,
       side: (c.urgency === 'urgent' ? UI.pill('Gấp', 'urgent') : '') + clientPill(c)
     });
   }
@@ -49,7 +51,7 @@
         '<div class="tn-rows v3-grp">' + closedCs.map(function (c) { return clientListRow(c, nowSec); }).join('') + '</div>';
       return h;
     }, {
-      what: 'danh sách khách', skeleton: U3.clientSkeleton(6), errorHtml: U3.loadError('danh sách khách', 'clients'),
+      what: 'danh sách khách', skeleton: U3.clientSkeleton(6, true), errorHtml: U3.loadError('danh sách khách', 'clients'),
       empty: UI.emptyState('users', 'Chưa có khách nào', 'Thêm khách đầu tiên bằng cách gửi yêu cầu của khách cho bot.', goLink('/clients/new', I.plus(16) + 'Thêm khách', 'tn-btn'))
     });
     return { buttons: function () { return {}; } };

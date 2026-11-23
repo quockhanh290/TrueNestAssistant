@@ -49,14 +49,20 @@
 
   /* ---------------------------------------------------------------- dòng căn có ô chọn */
   function matchPhoto(l) {
-    var src = typeof l.photo === 'string' && (/^https?:\/\//.test(l.photo) || l.photo.charAt(0) === '/') ? l.photo : '';
+    /* Như dòng căn v3 (pages-listings): ảnh đầu của photos[] (thumbnail rồi web_url); l.photo chỉ là dự phòng. */
+    var entries = Array.isArray(l.photos) ? l.photos : [];
+    var first = entries.filter(function (x) { return x && (x.thumbnail || x.web_url); })[0] || {};
+    var src = first.thumbnail || first.web_url || '';
+    if (!src && typeof l.photo === 'string' && l.photo) src = l.photo;
     return '<span class="v3-ml__ph" aria-hidden="true"><span class="v3-ml__ph0">' + I.camera(22) + '</span>' +
       (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>';
   }
   /* Hàng 1 tên căn; hàng 2 giường + m²; hàng 3 cảnh báo / đã gửi / khu + nhãn căn cũ; cột phải giá + điểm khớp. */
   function matchRow(l, on, closed, suggested) {
     var id = String(l.id), price = UI.fmtPrice(l.price_vnd), score = Number(l.match_score);
-    var plain = l.title_plain || titleOf(l), bed = bedLabel(l.bedrooms);
+    var bed = bedLabel(l.bedrooms), plain = l.title_plain || titleOf(l);
+    /* Số phòng ngủ đã ở hàng 2: bỏ phần "2PN · " lặp ở đầu tên căn. */
+    if (bed) plain = String(plain).replace(/^\s*(?:\d+\s*PN|Studio)\s*[·\-–,]\s*/i, '') || plain;
     var notes = [l.fit_note, l.pet_note, l.over_budget_note].filter(Boolean), warning = [l.warning_label].concat(notes).filter(Boolean);
     var l3 = warning.length ? '<span class="tn-lack">' + I.alert(14) + esc(warning.join(' · ')) + '</span>' : l.sent_label_vi ? '<span class="tn-sent">' + I.check(14) + esc(l.sent_label_vi) + '</span>' : esc(l.title_hint || l.district || '');
     l3 += (l3 && l.stale ? ' ' : '') + UI.staleBadge(l);
@@ -167,6 +173,24 @@
       var st = e.target.closest('[data-stale]');
       if (st) { PF.haptic.select(); includeStale = st.getAttribute('data-stale') === '1'; handle.reload(); }
     });
+    /* Khách đã hủy: máy chủ từ chối (client_cancelled). Đây là trạng thái đóng, không phải lỗi mạng: khối trung tính + mở lại khách, không có Thử lại. */
+    function cancelledHtml(e) {
+      return '<div class="tn-card v3-closed" data-closed role="status"><div class="v3-closed__t">' + I.alert(20) + '<div><b>Khách này đã hủy</b>' + esc(UI.errorText(e)) + '</div></div>' +
+        '<button type="button" class="tn-btn" data-reopen>Mở lại khách</button></div>';
+    }
+    var reopenKey = API.newKey(), reopening = false;
+    body.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-reopen]') || reopening) return;
+      reopening = true; PF.haptic.tap();
+      API.reopenClient(id, reopenKey).then(function () {
+        reopening = false; reopenKey = API.newKey(); PF.haptic.success(); UI.toast('Đã mở lại khách'); handle.reload();
+      }, function (er) {
+        reopening = false; PF.haptic.error();
+        if (er && er.code === 'not_cancelled') { UI.toast('Khách này không ở trạng thái đã hủy.'); handle.reload(); return; }
+        UI.toast(UI.errorText(er));
+      });
+    });
+    var loadErr = U3.loadError('danh sách căn hợp', 'clients');
     handle = UI.load(body, function () {
       return (API.sendListings ? API.sendListings(id, includeStale) : API.clientMatches(id, includeStale)).then(function (d) {
         d.client = d.client || { id: id, name: clientName };
@@ -177,7 +201,7 @@
         return d;
       });
     }, render, {
-      what: 'danh sách căn hợp', skeleton: matchSkeleton(5), errorHtml: U3.loadError('danh sách căn hợp', 'clients'),
+      what: 'danh sách căn hợp', skeleton: matchSkeleton(5), errorHtml: function (e) { return e && e.code === 'client_cancelled' ? cancelledHtml(e) : loadErr(e); },
       onData: function () { UI.scheduleListingAmenities(body); App.refreshChrome(); }, onError: function () { items = []; App.refreshChrome(); }
     });
     return {
