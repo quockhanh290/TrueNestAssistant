@@ -1,4 +1,4 @@
-/* TrueNest v3 - NOI DUY NHAT chua ma mau cua v3 (CLAUDE.md muc "Thiet ke v3"). Mac dinh bo cl; moi gioi chon cl, clm, clo, clb qua <html data-palette>, sang/toi qua <html data-theme>.
+/* TrueNest v3 - NOI DUY NHAT chua ma mau cua v3 (CLAUDE.md muc "Thiet ke v3"). Mac dinh bo cl; moi gioi chon cl, clm, clo, clb qua <html data-palette>, sang/toi qua <html data-scheme> (platform.js dat theo Telegram colorScheme).
    Nguon: ui/mock-v3-hybrid-2026-11-16/tokens-palettes.css (da do tuong phan bang contrast.py). */
 
 /* ---- dung chung moi bang mau: trang thai + 6 mau nhan ---- */
@@ -7,7 +7,7 @@
   --acc-blue:#1a5db3; --acc-orange:#8f4200; --acc-purple:#6240b8; --acc-red:#ab2b26; --acc-green:#166a32; --acc-teal:#076862;
   --b-on-scrim:#ffffff;
 }
-:root[data-theme="dark"]{
+:root[data-scheme="dark"]{
   --b-open:#4fd88d; --b-soon:#ffb347; --b-rented:#9aa8ae; --b-urgent:#ff7a66;
   --acc-blue:#6aa8ff; --acc-orange:#ff9a4d; --acc-purple:#b49cff; --acc-red:#ff7d77; --acc-green:#5ed08a; --acc-teal:#45d0c6;
 }
@@ -25,8 +25,8 @@
   --b-scrim:rgba(20,20,19,.62); --b-shade:rgba(20,20,19,.80);
   --b-shadow:0 1px 2px rgba(20,20,19,.08),0 8px 24px rgba(20,20,19,.08);
 }
-:root[data-theme="dark"],
-:root[data-palette="cl"][data-theme="dark"]{
+:root[data-scheme="dark"],
+:root[data-palette="cl"][data-scheme="dark"]{
   --b-bg:#1f1e1d; --b-surface:#282725; --b-surface-2:#31302d; --b-line:#46443f;
   --b-ink:#faf9f5; --b-ink-2:#b8b5a9; --b-ink-3:#9c998d;
   --b-primary:#d97757; --b-on-primary:#1f0f08;
@@ -49,7 +49,7 @@
   --b-scrim:rgba(20,20,19,.62); --b-shade:rgba(20,20,19,.80);
   --b-shadow:0 1px 2px rgba(20,20,19,.08),0 8px 24px rgba(20,20,19,.08);
 }
-:root[data-palette="clm"][data-theme="dark"]{
+:root[data-palette="clm"][data-scheme="dark"]{
   --b-bg:#1f1e1d; --b-surface:#282725; --b-surface-2:#31302d; --b-line:#46443f;
   --b-ink:#faf9f5; --b-ink-2:#b8b5a9; --b-ink-3:#9c998d;
   --b-primary:#faf9f5; --b-on-primary:#141413;
@@ -72,7 +72,7 @@
   --b-scrim:rgba(20,20,19,.62); --b-shade:rgba(20,20,19,.80);
   --b-shadow:0 1px 2px rgba(20,20,19,.08),0 8px 24px rgba(20,20,19,.08);
 }
-:root[data-palette="clo"][data-theme="dark"]{
+:root[data-palette="clo"][data-scheme="dark"]{
   --b-bg:#1f1e1d; --b-surface:#282725; --b-surface-2:#31302d; --b-line:#46443f;
   --b-ink:#faf9f5; --b-ink-2:#b8b5a9; --b-ink-3:#9c998d;
   --b-primary:#cfc9a8; --b-on-primary:#1f1e1d;
@@ -95,7 +95,7 @@
   --b-scrim:rgba(20,20,19,.62); --b-shade:rgba(20,20,19,.80);
   --b-shadow:0 1px 2px rgba(20,20,19,.08),0 8px 24px rgba(20,20,19,.08);
 }
-:root[data-palette="clb"][data-theme="dark"]{
+:root[data-palette="clb"][data-scheme="dark"]{
   --b-bg:#1f1e1d; --b-surface:#282725; --b-surface-2:#31302d; --b-line:#46443f;
   --b-ink:#faf9f5; --b-ink-2:#b8b5a9; --b-ink-3:#9c998d;
   --b-primary:#8fb2d0; --b-on-primary:#10181f;
@@ -118,3 +118,6 @@
 }
 
 /* mau mau mau cua nut chon bang (hien dung dung bang du dang o bang nao) */
+
+/* Cau noi voi lop boc nen tang: platform.js doc --c-bg de to thanh dau/day Telegram. */
+:root{--c-bg:var(--b-bg)}
