@@ -22,9 +22,9 @@ log = logging.getLogger("linh")
 
 # ---------------------------------------------------------------- helpers
 
-def webapp_url(path="/", **params):
-    """Build a broker Mini App URL (prefix /v2 or /v3 per config.WEBAPP_UI)."""
-    base = (config.WEBAPP_URL or "").rstrip("/") + "/" + config.WEBAPP_UI
+def webapp_url(path="/", ui=None, **params):
+    """Build a broker Mini App URL (prefix /v2 or /v3 per config.WEBAPP_UI; ui="v2"/"v3" forces one, e.g. renter bot)."""
+    base = (config.WEBAPP_URL or "").rstrip("/") + "/" + (ui if ui in ("v2", "v3") else config.WEBAPP_UI)
     path = "/" + path.lstrip("/")
     url = base + ("/" if path == "/" else path)
     if not params:
