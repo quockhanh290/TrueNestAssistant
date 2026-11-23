@@ -137,6 +137,48 @@
     return obs;
   }
 
+  /* ---------------------------------------------------------------- N4 polish (23/11): form F4-F8 theo mau v3
+   * Bo form v2 (forms.js) giu nguyen; day chi doi lop trinh bay sau moi lan ve: tieu de nhom vao trong the, dau * thay chu bat buoc,
+   * hau to tien, chip v3. Khong doi gia tri, validate hay su kien cua v2. Idempotent (goi lai khong doi them). */
+  var MONEY_UNIT_TEXT = { budget_min: 'đ/tháng', budget_max: 'đ/tháng', commission_amount: 'đ' };
+  function polish(body) {
+    if (!body || !body.querySelectorAll) return;
+    var doc = window.document;
+    var root = body.closest ? body.closest('.v3-form') : null;
+    if (root) root.classList.add('v3-pol');
+    Array.prototype.forEach.call(body.querySelectorAll('.tn-sec'), function (sec) {
+      var card = sec.nextElementSibling;
+      if (card && card.classList.contains('tn-fg') && !card.querySelector(':scope > .v3-fg__t')) {
+        var t = doc.createElement('div');
+        t.className = 'v3-fg__t'; t.textContent = sec.textContent.trim();
+        card.insertBefore(t, card.firstChild);
+        sec.parentNode.removeChild(sec);
+      }
+    });
+    Array.prototype.forEach.call(body.querySelectorAll('.tn-fr__lb em'), function (em) {
+      var lb = em.parentNode;
+      if (/^bắt buộc$/i.test(em.textContent.trim()) && !lb.querySelector('.v3-req')) {
+        var star = doc.createElement('span');
+        star.className = 'v3-req'; star.textContent = '*'; star.setAttribute('title', 'Bắt buộc');
+        lb.insertBefore(star, em);
+      }
+      lb.removeChild(em);
+    });
+    Array.prototype.forEach.call(body.querySelectorAll('.tn-money-unit'), function (box) {
+      var input = box.querySelector('input[data-money]');
+      if (!input || box.querySelector('.v3-unit')) return;
+      var u = doc.createElement('span');
+      u.className = 'v3-unit'; u.textContent = MONEY_UNIT_TEXT[input.name] || 'đ';
+      box.appendChild(u);
+      var wrap = doc.createElement('div');
+      wrap.className = 'v3-money';
+      box.parentNode.insertBefore(wrap, box);
+      wrap.appendChild(box);
+      Array.prototype.slice.call(box.querySelectorAll('[data-money-unit]')).forEach(function (b) { wrap.appendChild(b); });
+    });
+    Array.prototype.forEach.call(body.querySelectorAll('.seg button[data-v], [data-none], [data-money-unit]'), function (b) { b.classList.add('v3-chip'); });
+  }
+
   /** Dựng một form: cfg như TrueNestForms.create (v2) cộng
    *    dirtyLine: true  -> hiện dòng "Có thay đổi chưa lưu. Đóng app sẽ hỏi lại." khi khác giá trị đầu (form sửa).
    *  Trả về đối tượng trang cho router (buttons, onShow, onHide, destroy, confirmLeave, ...). */
@@ -166,6 +208,7 @@
         if (snap === null) snap = JSON.stringify(api.values());
         refreshDirty();
         if (userAfterPaint) userAfterPaint(body, api);
+        if (cfg.polish) polish(body);
       },
       renderDone: function (res, api) { setLine(false); return userRenderDone(res, api); }
     });
