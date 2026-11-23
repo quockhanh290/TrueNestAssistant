@@ -12,7 +12,7 @@
   function clientPasteBox(m, formApi, meta) {
     var host = m.el.querySelector('[data-body]');
     if (!host) return;
-    host.insertAdjacentHTML('afterbegin', '<div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="client-paste-text">Dán tin khách</label><textarea id="client-paste-text" data-paste-text maxlength="5000" rows="4" placeholder="Dán tin nhắn của khách vào đây"></textarea><p class="tn-fr__hint" data-paste-message></p><button type="button" class="tn-btn tn-btn--soft" data-paste-read>Đọc tin</button><div data-paste-state="idle" hidden></div></div></div>');
+    host.insertAdjacentHTML('afterbegin', '<div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="client-paste-text">Dán tin khách</label><textarea id="client-paste-text" data-paste-text maxlength="5000" rows="4" placeholder="Dán tin của khách"></textarea><p class="tn-fr__hint" data-paste-message></p><button type="button" class="tn-btn tn-btn--soft" data-paste-read>Đọc tin</button><div data-paste-state="idle" hidden></div></div></div>');
     var box = host.querySelector('[data-paste-text]'), button = host.querySelector('[data-paste-read]');
     var message = host.querySelector('[data-paste-message]');
     if (!box || !button) return;
@@ -51,25 +51,25 @@
   /* ---------- các nhóm trường ---------- */
   function clientSections(edit) {
     var need = [
-      { name: 'budget_min', label: 'Ngân sách tối thiểu (đồng/tháng)', type: 'money', optional: true, placeholder: 'Ví dụ 10tr' },
-      { name: 'budget_max', label: 'Ngân sách tối đa (đồng/tháng)', type: 'money', optional: true, placeholder: 'Ví dụ 15tr' },
+      { name: 'budget_min', label: 'Ngân sách tối thiểu', type: 'money', optional: true, placeholder: '10tr' },
+      { name: 'budget_max', label: 'Ngân sách tối đa', type: 'money', optional: true, placeholder: '15tr' },
       { name: 'accepted_bedrooms', uiName: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', multi: true, options: CLIENT_BEDS, extraOptions: function (v, all) { var labels = (all && all.bedroom_choice_labels) || []; return (v || []).filter(function (x) { return !CLIENT_BEDS.some(function (o) { return String(o[0]) === String(x); }); }).map(function (x) { var i = (all.accepted_bedrooms || []).map(String).indexOf(String(x)); return [x, labels[i] || String(x)]; }); } },
       { name: 'district', label: 'Khu vực (quận)', type: 'select', options: F3.districtOpts(), placeholder: 'Chọn quận…' },
       { name: 'ward', label: 'Phường/xã', type: 'select', options: F3.wardOpts, keep: function () { return edit; }, dependsOn: 'district', optional: true, placeholder: 'Chọn phường/xã…' },
       { name: 'property_type', label: 'Loại nhà', type: 'chips', options: function () { return codeOptions('property_type'); } },
       { name: 'move_in_date', label: 'Ngày dọn vào', type: 'date' },
-      { name: 'pets', label: 'Thú cưng', type: 'text', maxlength: 100, placeholder: 'Ví dụ: 1 mèo, không nuôi' },
-      { name: 'lease_months', label: 'Thuê bao lâu (tháng)', type: 'number', placeholder: 'Ví dụ 12' },
+      { name: 'pets', label: 'Thú cưng', type: 'text', maxlength: 100, placeholder: '1 mèo / không nuôi' },
+      { name: 'lease_months', label: 'Thuê bao lâu (tháng)', type: 'number', placeholder: '12' },
       { name: 'want_lease_type', label: 'Loại thuê', type: 'chips', optional: true, options: function () { return codeOptions('lease_type'); } },
       { name: 'want_amenities', label: 'Tiện ích cần có', type: 'chips', multi: true, optional: true, options: function () { return codeOptions('amenities'); } },
       { name: 'want_views', label: 'View cần có', type: 'chips', multi: true, optional: true, options: function () { return codeOptions('view'); } },
       { name: 'needs_foreigner_ok', label: 'Khách nước ngoài', type: 'chips', optional: true, options: [[true, 'Có'], [false, 'Không']] },
       { name: 'needs_ev', label: 'Có xe điện', type: 'chips', optional: true, options: [[true, 'Có'], [false, 'Không']] },
-      { name: 'requirements_raw', label: 'Yêu cầu khác', type: 'textarea', optional: true, rows: 3, placeholder: 'Ví dụ: gần biển, có chỗ đậu ô tô.' }
+      { name: 'requirements_raw', label: 'Yêu cầu khác', type: 'textarea', optional: true, rows: 3, placeholder: 'Gần biển, chỗ đậu ô tô' }
     ];
     var secs = [
       { title: 'Liên hệ', fields: [
-        { name: 'name', label: 'Tên khách', type: 'text', required: true, maxlength: 100, placeholder: 'Ví dụ Chị Lan' },
+        { name: 'name', label: 'Tên khách', type: 'text', required: true, maxlength: 100, placeholder: 'Tên gọi' },
         { name: 'phone', label: 'Số điện thoại', type: 'tel', optional: true, placeholder: '09xx xxx xxx' },
         { name: 'gender', label: 'Giới tính', type: 'chips', options: [['male', 'Nam'], ['female', 'Nữ']], optional: true }
       ] },
@@ -108,7 +108,7 @@
       PF.haptic.tap(); dupApi.submit({ duplicate_action: 'new' });
     });
     formApi = F3.create(m, {
-      title: 'Thêm khách', mainText: 'Lưu khách', what: 'form thêm khách', sections: clientSections(false),
+      polish: true, title: 'Thêm khách', mainText: 'Lưu khách', what: 'form thêm khách', sections: clientSections(false),
       values: { urgency: 'normal' },
       load: function () {
         var areaReady = function () { if (formApi) formApi.refreshField('ward'); };
@@ -163,11 +163,11 @@
       F.open('/deals/new', { client_id: id, client_label: c.name || '' });
     }
     function notesHtml() {
-      return UI.sec('Ghi chú') + '<div class="tn-card tn-text">' + (notes.length ? notes.map(function (l) { return '<p class="tn-text__n">' + esc(l) + '</p>'; }).join('') : '<p class="tn-hint">Chưa có ghi chú.</p>') + '</div>' +
-        '<p class="v3-dup__b"><button type="button" class="tn-btn tn-btn--soft" data-note>' + I.plus(16) + 'Thêm ghi chú</button></p>';
+      return '<div class="tn-fg"><div class="v3-fg__t">Ghi chú</div><div class="tn-text v3-notes">' + (notes.length ? notes.map(function (l) { return '<p class="tn-text__n">' + esc(l) + '</p>'; }).join('') : '<p class="tn-hint">Chưa có ghi chú.</p>') + '</div>' +
+        '<p class="v3-dup__b"><button type="button" class="tn-btn tn-btn--soft" data-note>' + I.plus(16) + 'Thêm ghi chú</button></p></div>';
     }
     formApi = F3.create(m, {
-      title: 'Sửa khách', mainText: 'Lưu thay đổi', what: 'thông tin khách', notFound: 'clients', requireChange: true, showChanged: true, dirtyLine: true,
+      polish: true, title: 'Sửa khách', mainText: 'Lưu thay đổi', what: 'thông tin khách', notFound: 'clients', requireChange: true, showChanged: true, dirtyLine: true,
       sections: secs, footer: notesHtml,
       load: function () {
         var areaReady = function () { if (formApi) formApi.refreshField('ward'); };
@@ -184,7 +184,7 @@
           /* Đã hủy không có trong danh sách chọn: ô chỉ nhắc dùng nút Mở lại khách ở trang khách. */
           statusField.placeholder = c.closed ? 'Đã hủy. Dùng Mở lại khách ở trang khách' : 'Chọn…';
           if (c.status && !c.closed && !statusField.options.some(function (o) { return o[0] === c.status; })) statusField.options.push([c.status, (c.status_vi || c.status) + ' (cũ)']);
-          return { sub: c.name, values: {
+          return { values: {
             name: s(c.name), phone: s(c.phone), budget_min: s(c.budget_min || ''), budget_max: s(c.budget_max || ''), accepted_bedrooms: (c.accepted_bedrooms || []).map(function (x) { return x === 0 ? 'studio' : String(x); }), bedroom_choice_labels: c.bedroom_choice_labels || [], district: s(c.district), ward: s(c.ward), property_type: s(c.property_type), move_in_date: s(c.move_in_date), pets: s(c.pets), lease_months: s(c.lease_months), want_amenities: c.want_amenities || [], want_views: c.want_views || [], want_lease_type: s(c.want_lease_type), needs_foreigner_ok: !!c.needs_foreigner_ok, needs_ev: !!c.needs_ev, urgency: s(c.urgency) || 'normal',
             requirements_raw: s(c.requirements_raw), gender: s(c.gender), status: s(c.status) } };
         });
