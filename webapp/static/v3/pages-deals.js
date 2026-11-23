@@ -12,11 +12,11 @@
   function dealDay(ts) { return new Date((Number(ts) + 7 * 3600) * 1000).toISOString().slice(0, 10); }
   function sumMoney(list) { return list.reduce(function (a, d) { return a + n0(d.commission_vnd); }, 0); }
 
-  function dealRow(d) {
+  function dealRow(d, feeLabel) {
     var sub = [titleOf({ title: d.listing_title }), UI.fmtDate(d.closed_at), clean(d.notes)].filter(Boolean).join(' · ');
     return U3.clientRow({
       to: '/deals/' + encodeURIComponent(d.id), name: d.client_name || 'Giao dịch', l2: sub,
-      side: '<span class="v3-dl__pr v3-num">' + esc(UI.fmtMoney(d.commission_vnd)) + '</span>' + UI.pill(d.paid ? 'Đã trả phí' : 'Chờ phí', d.paid ? 'open' : 'soon')
+      side: '<span class="v3-dl__pr v3-num">' + esc(UI.fmtMoney(d.commission_vnd)) + '</span>' + (feeLabel ? UI.pill(d.paid ? 'Đã trả phí' : 'Chờ phí', d.paid ? 'open' : 'soon') : '')
     });
   }
 
@@ -30,17 +30,27 @@
       var showFee = data.fee_paid_vnd !== null && data.fee_paid_vnd !== undefined && data.fee_owed_vnd !== null && data.fee_owed_vnd !== undefined;
       var monthLabel = m.length === 2 ? 'tháng ' + m[1] + '/' + m[0] : 'tháng này';
       /* Nút chỉ hiện khi dữ liệu đã tải được: gói bị khoá Pro, lỗi mạng, hết phiên đều không có nút. */
+      var total = closed.length + pending.length;
+      /* QA2 Q8: mọi deal trong /deals đều đã có ngày chốt. Chỉ khi phí hiện VÀ còn nợ > 0 mới tách nhóm nợ phí + nhãn Chờ phí. */
+      var owing = showFee && n0(data.fee_owed_vnd) > 0;
       var h = '<div class="v3-tiles">' +
         U3.tile({ icon: 'card', acc: 'green', label: 'Hoa hồng ' + monthLabel, value: UI.fmtMoney(data.month_total), hint: 'tổng mọi deal' }) +
-        U3.tile({ icon: 'check', acc: 'blue', label: 'Deal', value: closed.length + pending.length, hint: closed.length + ' đã chốt' }) + '</div>';
-      h += '<div class="v3-count"><span>' + (closed.length + pending.length ? '<b>' + (closed.length + pending.length) + ' deal</b>' : 'Chưa có giao dịch trong tháng') + '</span>' +
+        U3.tile({ icon: 'check', acc: 'blue', label: 'Deal', value: total, hint: 'đã chốt trong tháng' }) + '</div>';
+      h += '<div class="v3-count"><span>' + (total ? '<b>' + total + ' deal</b>' : 'Chưa có giao dịch trong tháng') + '</span>' +
         goLink('/deals/new', I.plus(16) + 'Ghi nhận hoa hồng', 'tn-btn tn-btn--soft tn-btn--sm') + '</div>';
-      if (!closed.length && !pending.length) return h + UI.emptyState('wallet', 'Chưa có giao dịch trong tháng', 'Bấm Ghi nhận hoa hồng ở trên khi chốt được một căn.');
-      if (showFee) h += '<div class="v3-tiles v3-gap">' +
+      if (!total) return h + UI.emptyState('wallet', 'Chưa có giao dịch trong tháng', 'Bấm Ghi nhận hoa hồng ở trên khi chốt được một căn.');
+      if (!showFee) h += '<div class="v3-tiles v3-gap">' +
+        U3.tile({ icon: 'check', acc: 'green', label: 'Phí sàn đã trả', value: 'đang ẩn', hint: 'đợt dùng thử' }) +
+        U3.tile({ icon: 'clock', acc: 'orange', label: 'Phí sàn còn nợ', value: 'đang ẩn', hint: 'đợt dùng thử' }) + '</div>';
+      else h += '<div class="v3-tiles v3-gap">' +
         U3.tile({ icon: 'check', acc: 'green', label: 'Phí sàn đã trả', value: UI.fmtMoney(data.fee_paid_vnd), hint: closed.length + ' deal · hoa hồng ' + UI.fmtMoney(sumMoney(closed)) }) +
-        U3.tile({ icon: 'clock', acc: 'orange', label: 'Phí sàn còn nợ', value: UI.fmtMoney(data.fee_owed_vnd), hint: pending.length + ' deal · hoa hồng ' + UI.fmtMoney(sumMoney(pending)) }) + '</div>';
-      if (closed.length) h += UI.sec(showFee ? 'Đã trả phí sàn' : 'Đã chốt', '<span class="tn-sec__n">' + closed.length + '</span>') + '<div class="tn-rows v3-grp">' + closed.map(dealRow).join('') + '</div>';
-      if (pending.length) h += UI.sec(showFee ? 'Còn nợ phí sàn' : 'Đang xử lý', '<span class="tn-sec__n">' + pending.length + '</span>') + '<div class="tn-rows v3-grp">' + pending.map(dealRow).join('') + '</div>';
+        U3.tile({ icon: 'clock', acc: 'orange', label: 'Phí sàn còn nợ', value: UI.fmtMoney(data.fee_owed_vnd), hint: owing ? pending.length + ' deal · hoa hồng ' + UI.fmtMoney(sumMoney(pending)) : 'không còn nợ' }) + '</div>';
+      if (owing) {
+        if (closed.length) h += UI.sec('Đã trả phí sàn', '<span class="tn-sec__n">' + closed.length + '</span>') + '<div class="tn-rows v3-grp">' + closed.map(function (d) { return dealRow(d, true); }).join('') + '</div>';
+        if (pending.length) h += UI.sec('Còn nợ phí sàn', '<span class="tn-sec__n">' + pending.length + '</span>') + '<div class="tn-rows v3-grp">' + pending.map(function (d) { return dealRow(d, true); }).join('') + '</div>';
+      } else {
+        h += UI.sec('Đã chốt', '<span class="tn-sec__n">' + total + '</span>') + '<div class="tn-rows v3-grp">' + closed.concat(pending).map(function (d) { return dealRow(d, false); }).join('') + '</div>';
+      }
       return h;
     }, {
       what: 'hoa hồng', skeleton: U3.clientSkeleton(4, true), errorHtml: U3.loadError('hoa hồng', 'deals'),

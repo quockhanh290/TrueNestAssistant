@@ -133,11 +133,12 @@
 
   /* ---------------------------------------------------------------- /tools */
   function toolRows(counts) {
-    return '<div class="tn-rows v3-grp">' + [
+    return UI.sec('Gửi và đăng') + '<div class="tn-rows v3-grp">' + [
       U3.row({ to: '/tools/templates', icon: 'doc', label: 'Mẫu tin nhắn', sub: counts || 'Câu hay gửi cho khách, điền sẵn tên và căn' }),
       U3.row({ to: '/tools/marketing', icon: 'image', label: 'Bài đăng sẵn', sub: 'Bài đăng của các căn đang cho thuê, sao chép để đăng nhóm' }),
       U3.row({ to: '/shares', icon: 'share', label: 'Căn đã gửi', sub: 'Các trang đã chia sẻ cho khách và khách đặt xem' })
-    ].join('') + '</div>';
+    ].join('') + '</div>' + UI.sec('Liên môi giới') + '<div class="tn-rows v3-grp">' +
+      U3.row({ to: '/xbroker', icon: 'link', label: 'Hỏi căn môi giới khác', sub: 'Xin coi căn qua TrueNest' }) + '</div>';
   }
   App.route('/tools', 'Công cụ', function (ctx) {
     ctx.el.innerHTML = U3.page('Công cụ', '<div data-body></div>');
