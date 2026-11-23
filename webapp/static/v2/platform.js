@@ -7,7 +7,14 @@
 (function (root) {
   'use strict';
   var doc = root.document;
-  var BASE = '/v2';
+  /* V3 (23/11/2026): tien to duong dan doc tu <meta name="tn-base">; chi nhan /v2 hoac /v3, thieu hoac sai thi /v2 nhu cu. */
+  var BASE = (function () {
+    try {
+      var m = doc.querySelector('meta[name="tn-base"]');
+      var v = m ? String(m.getAttribute('content') || '') : '';
+      return v === '/v3' ? v : '/v2';
+    } catch (e) { return '/v2'; }
+  })();
 
   function tg() { return (root.Telegram && root.Telegram.WebApp) || null; }
   /* "Trong Telegram" = có initData thật. Trình duyệt thường vẫn nạp telegram-web-app.js nên WebApp tồn tại nhưng rỗng. */
@@ -21,7 +28,26 @@
   /* Browser preferences are deliberately isolated here so UI code has no
    * storage dependency (and can run in the mini-app test driver). */
   function prefGet(key) { return safe(function () { return root.localStorage.getItem(key); }) || null; }
-  function prefSet(key, value) { safe(function () { root.localStorage.setItem(key, value); }); }
+  function prefSet(key, value) {
+    safe(function () { root.localStorage.setItem(key, value); });
+    var c = cloud(key); if (c) safe(function () { c.setItem(key, String(value), function () {}); });
+  }
+  /* V3: tuy chon giao dien (khoa tn3.*) luu them o CloudStorage khi Telegram >= 6.9; localStorage luon la ban sao/du phong. */
+  function cloud(key) {
+    if (String(key).indexOf('tn3.') !== 0 || !since('6.9')) return null;
+    var t = tg(); return (t && t.CloudStorage) || null;
+  }
+  /** Keo cac khoa tn3.* tu CloudStorage ve localStorage roi goi cb(); khong co CloudStorage thi goi cb() ngay. */
+  function prefLoad(keys, cb) {
+    var c = keys.length ? cloud(keys[0]) : null;
+    if (!c) { safe(cb); return; }
+    safe(function () {
+      c.getItems(keys, function (err, vals) {
+        if (!err && vals) keys.forEach(function (k) { if (vals[k]) safe(function () { root.localStorage.setItem(k, vals[k]); }); });
+        safe(cb);
+      });
+    });
+  }
 
   /* ---------- URL ---------- */
   var DEV_KEYS = ['demo', 'broker_id'];   // chỉ dùng khi máy chủ bật WEBAPP_DEV=1
@@ -360,7 +386,7 @@
     init: init, inTelegram: inTelegram, since: since,
     path: path, query: query, href: href, push: push, replace: replace, replaceQuery: replaceQuery, clearQuery: clearQuery, histState: histState, onPop: onPop, historyBack: historyBack,
     startParam: startParam, botUsername: botUsername, authMode: authMode, authParams: authParams, initData: initData, userLanguage: userLanguage, chosenLanguage: chosenLanguage, setLanguage: setLanguage, adoptLanguage: adoptLanguage, languages: LANGS,
-    prefGet: prefGet, prefSet: prefSet,
+    prefGet: prefGet, prefSet: prefSet, prefLoad: prefLoad,
     applyTheme: applyTheme, onSafeAreaChange: onSafeAreaChange,
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm, choose: choose,

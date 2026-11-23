@@ -1189,6 +1189,9 @@ class Handler(BaseHTTPRequestHandler):
             # router), unless it names a real file under static/v2/.
             if path == "/v2" or path.startswith("/v2/"):
                 return self._v2(path[len("/v2"):])
+            # V3 route (23/11/2026): same SPA shell, v3 entry page + files under static/v3/.
+            if path == "/v3" or path.startswith("/v3/"):
+                return self._v3(path[len("/v3"):])
 
         for route in ROUTES:
             params = route.match(method, path)
@@ -1356,6 +1359,34 @@ class Handler(BaseHTTPRequestHandler):
 
         page = re.sub(
             r'(?P<prefix>\b(?:src|href)=["\'])(?P<url>/static/v2/[^"\'?]+)(?P<quote>["\'])',
+            version, page)
+        page = page.replace("</head>", v2_city_meta() + v2_bot_meta() + "</head>", 1)
+        return self._send(200, page.encode("utf-8"), MIME[".html"],
+                          {"Cache-Control": "no-cache"})
+
+    def _v3(self, rest):
+        full, inside = self._resolve("v3/" + rest.lstrip("/"))
+        if not inside:
+            return self._json(404, {"error": "not_found"})
+        if os.path.isfile(full) and os.path.basename(full) != "index.html":
+            return self._static("v3/" + rest.lstrip("/"))
+        index, inside = self._resolve("v3/index.html")
+        if not inside or not os.path.isfile(index):
+            return self._json(404, {"error": "not_found"})
+        with open(index, "r", encoding="utf-8") as f:
+            page = f.read()
+
+        import re
+
+        def version(match):
+            url = match.group("url")
+            asset, asset_inside = self._resolve(url[len("/static/"):])
+            if not asset_inside or not os.path.isfile(asset):
+                return match.group(0)
+            return match.group("prefix") + url + "?v=" + self._file_version(asset)[:12] + match.group("quote")
+
+        page = re.sub(
+            r'(?P<prefix>\b(?:src|href)=["\'])(?P<url>/static/v[23]/[^"\'?]+)(?P<quote>["\'])',
             version, page)
         page = page.replace("</head>", v2_city_meta() + v2_bot_meta() + "</head>", 1)
         return self._send(200, page.encode("utf-8"), MIME[".html"],
