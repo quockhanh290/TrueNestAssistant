@@ -5,7 +5,7 @@ from .listings import get_listing
 from .clients import list_clients
 import uuid
 
-from .validate import to_epoch, commission_money
+from .validate import to_epoch, commission_money, client_money
 from .validate import FieldError
 import json
 import time
@@ -110,11 +110,56 @@ def deal_field_values(commission_vnd, closed_at=None):
     return commission_vnd, closed_at
 
 
+EXTRA_FIELDS = ("rent_price_vnd", "move_in_date", "lease_months")
+LEASE_MONTHS_MAX = 60
+
+
+def deal_extra_value(field, value):
+    """V3-API5: validate one record-only deal field (rent price, move-in date, lease length).
+
+    These three never enter the platform-fee rule (db.deal_source); None/"" = not given."""
+    if value is None or value == "":
+        return None
+    if field == "rent_price_vnd":
+        return int(client_money(value, field))
+    if field == "move_in_date":
+        if (not isinstance(value, str) or len(value) != 10
+                or value[4] != "-" or value[7] != "-"):
+            raise FieldError(field, "bad_date")
+        try:
+            day = _dt.date.fromisoformat(value)
+        except ValueError:
+            raise FieldError(field, "bad_date") from None
+        today = vntime.today()
+        try:
+            limit = today.replace(year=today.year + 2)
+        except ValueError:
+            limit = today.replace(year=today.year + 2, day=28)
+        if day.year < 2000 or day > limit:
+            raise FieldError(field, "too_far")
+        return value
+    if field == "lease_months":
+        if isinstance(value, bool):
+            raise FieldError(field, "not_a_number")
+        if isinstance(value, str) and value.strip().isdigit():
+            value = int(value.strip())
+        if not isinstance(value, int):
+            raise FieldError(field, "not_a_number")
+        if not 1 <= value <= LEASE_MONTHS_MAX:
+            raise FieldError(field, "out_of_range")
+        return value
+    raise FieldError(field, "unknown_field")
+
+
 def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
                 commission_vnd=None, closed_at=None, notes="", path=None,
-                return_result=False):
+                return_result=False, rent_price_vnd=None, move_in_date=None,
+                lease_months=None):
     now = _now()
     commission_vnd, closed_at = deal_field_values(commission_vnd, closed_at)
+    rent_price_vnd = deal_extra_value("rent_price_vnd", rent_price_vnd)
+    move_in_date = deal_extra_value("move_in_date", move_in_date)
+    lease_months = deal_extra_value("lease_months", lease_months)
     from .deal_source import fee_terms
     terms = fee_terms(broker_id, client_id, listing_id, commission_vnd, path=path)
     with closing(connect(path)) as conn:
@@ -147,12 +192,14 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
         conn.execute(
             "INSERT INTO deals (id, broker_id, client_id, client_name, listing_id,"
             " commission_vnd, closed_at, notes, created_at, updated_at,"
-            " source, renter_request_id, viewing_id, fee_rate, fee_vnd, fee_reason)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " source, renter_request_id, viewing_id, fee_rate, fee_vnd, fee_reason,"
+            " rent_price_vnd, move_in_date, lease_months)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (deal_id, broker_id, client_id, client_name, listing_id,
              commission_vnd, closed_at or now, notes, now, now,
              terms["source"], terms["renter_request_id"], terms["viewing_id"],
-             terms["fee_rate"], terms["fee_vnd"], terms["fee_reason"]),
+             terms["fee_rate"], terms["fee_vnd"], terms["fee_reason"],
+             rent_price_vnd, move_in_date, lease_months),
         )
         conn.commit()
         conn.close()
@@ -301,12 +348,16 @@ def _refusal_after_guard(conn, deal_id, broker_id):
 
 
 def update_deal(deal_id, broker_id, actor_id, source, commission_vnd=None,
-                closed_at=None, notes=None, path=None):
+                closed_at=None, notes=None, path=None, rent_price_vnd=None,
+                move_in_date=None, lease_months=None):
     """Edit mutable deal fields and append one audit row per changed field."""
     supplied = {
         "commission_vnd": commission_vnd,
         "closed_at": closed_at,
         "notes": notes,
+        "rent_price_vnd": deal_extra_value("rent_price_vnd", rent_price_vnd),
+        "move_in_date": deal_extra_value("move_in_date", move_in_date),
+        "lease_months": deal_extra_value("lease_months", lease_months),
     }
     if commission_vnd is not None:
         supplied["commission_vnd"] = commission_money(commission_vnd)

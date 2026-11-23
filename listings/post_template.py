@@ -14,7 +14,17 @@ DEFAULT_POST_SETTINGS = {
     "show_costs": True,
     "show_terms": True,
     "show_phone": True,
+    # V3-API5 (23/11/2026): one default language, a closing signature, hashtags.
+    "default_lang": "vi",
+    "signature": "",
+    "hashtags": False,
 }
+# Keys that are part of the post text only when they differ from the default,
+# so a post saved before V3-API5 keeps its fingerprint (default_lang never is).
+_FINGERPRINT_OPTIONAL = ("signature", "hashtags")
+POST_LANGS = ("vi", "en", "ko", "zh", "ru")
+SIGNATURE_MAX_CHARS = 200
+SIGNATURE_MAX_LINES = 3
 
 # These are the only listing values read by build_post.  Keeping this list in
 # the pure template module makes the saved-post fingerprint independent of DB
@@ -29,7 +39,7 @@ TEMPLATE_FIELDS = (
     "primary_phone",
 )
 LOCATION_LEVELS = ("district", "ward", "street", "full")
-SWITCH_KEYS = ("show_deposit", "show_costs", "show_terms", "show_phone")
+SWITCH_KEYS = ("show_deposit", "show_costs", "show_terms", "show_phone", "hashtags")
 
 LANG_TABLES = {
     "vi": {"property_type": {"apartment": "căn hộ", "house": "nhà", "villa": "villa", "room": "phòng", "studio": "studio", "commercial": "mặt bằng"}, "furnishing": {"full": "nội thất đầy đủ", "basic": "nội thất cơ bản", "empty": "nội thất trống"}},
@@ -67,7 +77,7 @@ class FieldError(ValueError):
 def validate_post_settings(values):
     if not isinstance(values, dict) or not values:
         raise FieldError("Cài đặt bài đăng phải là một đối tượng không rỗng.")
-    unknown = set(values) - {"location_level", *SWITCH_KEYS}
+    unknown = set(values) - {"location_level", "default_lang", "signature", *SWITCH_KEYS}
     if unknown:
         raise FieldError("Có cài đặt bài đăng không hợp lệ.")
     if "location_level" in values and values["location_level"] not in LOCATION_LEVELS:
@@ -75,7 +85,19 @@ def validate_post_settings(values):
     for key in SWITCH_KEYS:
         if key in values and type(values[key]) is not bool:
             raise FieldError("Công tắc bài đăng phải là đúng hoặc sai.")
-    return dict(values)
+    if "default_lang" in values and (not isinstance(values["default_lang"], str)
+                                     or values["default_lang"] not in POST_LANGS):
+        raise FieldError("Ngôn ngữ mặc định không hợp lệ.")
+    out = dict(values)
+    if "signature" in values:
+        sig = values["signature"]
+        if not isinstance(sig, str):
+            raise FieldError("Chữ ký phải là chữ.")
+        sig = sig.strip()
+        if len(sig) > SIGNATURE_MAX_CHARS or len(sig.splitlines()) > SIGNATURE_MAX_LINES:
+            raise FieldError("Chữ ký tối đa 200 ký tự và 3 dòng.")
+        out["signature"] = sig
+    return out
 
 
 def template_snapshot(listing_parsed, settings=None):
@@ -83,14 +105,29 @@ def template_snapshot(listing_parsed, settings=None):
     parsed = listing_parsed or {}
     merged = dict(DEFAULT_POST_SETTINGS)
     merged.update(settings or {})
+    keys = [k for k in DEFAULT_POST_SETTINGS
+            if k != "default_lang"
+            and (k not in _FINGERPRINT_OPTIONAL or merged[k] != DEFAULT_POST_SETTINGS[k])]
     return {"parsed": {key: parsed.get(key) for key in TEMPLATE_FIELDS},
-            "settings": {key: merged[key] for key in DEFAULT_POST_SETTINGS}}
+            "settings": {key: merged[key] for key in keys}}
 
 
 def template_fingerprint(listing_parsed, settings=None):
     payload = json.dumps(template_snapshot(listing_parsed, settings),
                          ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _hashtag_line(p, lang):
+    from geo import cities
+    from db.post_lang import fold_place_name
+    tags = ["#chothue" if lang == "vi" else "#forrent",
+            "#" + cities.clean_city(p.get("city"))]
+    district = fold_place_name(p.get("district") or "")
+    district = "".join(ch for ch in district.lower() if ch.isalnum())
+    if district:
+        tags.append("#" + district)
+    return " ".join(tags)
 
 
 def _fmt_money(value, lang):
@@ -302,4 +339,9 @@ def build_post(listing_parsed, lang, settings=None, translator=None):
         lines.append(f"📞 {shown} (Zalo/{frame.get('phone_suffix', 'Call')})")
     else:
         lines.append(frame["inbox"])
+    if s.get("hashtags"):
+        lines.append(_hashtag_line(p, lang))
+    signature = str(s.get("signature") or "").strip()
+    if signature:
+        lines.append(signature)
     return "\n".join(lines)

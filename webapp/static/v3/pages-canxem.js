@@ -215,8 +215,8 @@
       html += '<div class="cx-cmp__r" data-cx-row="' + esc(r.key) + '"><div class="cx-cmp__k">' + esc(r.label || r.key) + '</div>' + cell(r, 'new') + cell(r, 'old') + '</div>';
     });
     html += '</div></div><p class="dc-note">Dấu — là tin đó không ghi mục này. Chỉ mục có ở cả hai tin mà khác nhau mới tô màu.</p>';
-    html += '<details class="dc-raw" data-cx-raw="new"><summary>Chữ gốc của tin mới</summary><p class="cx-quote">' + esc(d.new && d.new.raw_text || '') + '</p></details>';
-    html += '<details class="dc-raw" data-cx-raw="old"><summary>Chữ gốc của tin cũ</summary><p class="cx-quote">' + esc(od.raw_text || '') + '</p></details>';
+    html += '<details class="dc-raw v3-disc" data-cx-raw="new"><summary>Chữ gốc của tin mới</summary><p class="cx-quote">' + esc(d.new && d.new.raw_text || '') + '</p></details>';
+    html += '<details class="dc-raw v3-disc" data-cx-raw="old"><summary>Chữ gốc của tin cũ</summary><p class="cx-quote">' + esc(od.raw_text || '') + '</p></details>';
     return html;
   }
   /* The whole compare section for the duplicate screen and the duplicate draft. */

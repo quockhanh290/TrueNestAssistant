@@ -20,7 +20,7 @@
   function clientSection() {
     return { title: 'Khách', fields: [
       { name: 'client_id', label: 'Chọn khách', type: 'client', placeholder: 'Chọn khách…' },
-      { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Ví dụ Chị Lan', hint: 'Em tìm hồ sơ trùng tên. Chưa có hồ sơ thì em hỏi ' + UI.address() + ' có tạo không.' }
+      { name: 'client_name', label: 'Hoặc gõ tên khách chưa chọn ở trên', type: 'text', optional: true, maxlength: 100, placeholder: 'Tên khách', hint: 'Em tìm hồ sơ trùng tên. Chưa có hồ sơ thì em hỏi ' + UI.address() + ' có tạo không.' }
     ] };
   }
   function needClient(v) {
@@ -41,7 +41,7 @@
     fillRoutePre(pre, PF.query(), false);
     clientName = pre.client_label || '';
     return F3.create(m, {
-      title: 'Đặt lịch xem', mainText: 'Đặt lịch xem', what: 'form đặt lịch', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
+      polish: true, title: 'Đặt lịch xem', mainText: 'Đặt lịch xem', what: 'form đặt lịch', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
       fieldMap: { scheduled_at: 'date', listing_ids: 'listing_ids' },
       sections: [
         clientSection(),
@@ -109,7 +109,7 @@
     var m = F3.mount(ctx), pre = F.take('/deals/new');
     fillRoutePre(pre, PF.query(), true);
     return F3.create(m, {
-      title: 'Ghi nhận hoa hồng', mainText: 'Lưu hoa hồng', what: 'form hoa hồng', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
+      polish: true, title: 'Ghi nhận hoa hồng', mainText: 'Lưu hoa hồng', what: 'form hoa hồng', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
       fieldMap: { commission_vnd: 'commission_amount', closed_at: 'closed_date', listing_id: 'listing_id' }, rankByClient: 'client_id',
       /* closed_at too_far = ngày chốt ở tương lai (theo lịch Việt Nam); câu chung của form lịch xem không đúng ở đây */
       reasons: { closed_date: { too_far: 'Ngày chốt không được ở tương lai.', bad_date: 'Ngày chốt chưa đúng.' } },
@@ -123,7 +123,7 @@
         clientSection(),
         { title: 'Căn đã chốt', fields: [{ name: 'listing_id', label: 'Chọn căn đã chốt', type: 'listings', multi: false, optional: true, noneLabel: 'Không gắn căn', emptyText: 'Không gắn căn nào' }] },
         { title: 'Số tiền', fields: [
-          { name: 'commission_amount', label: 'Hoa hồng nhận được (đồng)', type: 'money', required: true, placeholder: 'Ví dụ 14tr hoặc 14000000' },
+          { name: 'commission_amount', label: 'Hoa hồng nhận được', type: 'money', required: true, placeholder: '14tr' },
           { name: 'closed_date', label: 'Ngày chốt', type: 'date', max: today }
         ] },
         { title: 'Ghi chú', fields: [{ name: 'notes', label: 'Nội dung ghi chú', type: 'textarea', optional: true, rows: 3 }] }
@@ -172,15 +172,15 @@
   App.route('/profile/edit', 'Sửa hồ sơ', function (ctx) {
     var m = F3.mount(ctx);
     return F3.create(m, {
-      title: 'Sửa hồ sơ', mainText: 'Lưu hồ sơ', what: 'hồ sơ', requireChange: true, showChanged: true, dirtyLine: true,
+      polish: true, title: 'Sửa hồ sơ', mainText: 'Lưu hồ sơ', what: 'hồ sơ', requireChange: true, showChanged: true, dirtyLine: true,
       sections: [
         { title: 'Tên và cách xưng hô', fields: [
           { name: 'name', label: 'Tên hiển thị', type: 'text', required: true, maxlength: 50 },
           { name: 'pronoun', label: 'Cách xưng hô', type: 'chips', options: [['anh', 'Anh'], ['chị', 'Chị']] }] },
         { title: 'Liên hệ', fields: [
-          { name: 'phone', label: 'Số điện thoại', type: 'tel', required: true, placeholder: 'Ví dụ 0905 123 456' },
-          { name: 'zalo', label: 'Zalo', type: 'tel', optional: true, placeholder: 'Ví dụ 0905 123 456', hint: 'Gõ "xoa" để bỏ số Zalo.' },
-          { name: 'facebook', label: 'Facebook', type: 'text', optional: true, maxlength: 200, placeholder: 'Ví dụ facebook.com/ten' }] }
+          { name: 'phone', label: 'Số điện thoại', type: 'tel', required: true, placeholder: '0905 123 456' },
+          { name: 'zalo', label: 'Zalo', type: 'tel', optional: true, placeholder: '0905 123 456', hint: 'Gõ "xoa" để bỏ số Zalo.' },
+          { name: 'facebook', label: 'Facebook', type: 'text', optional: true, maxlength: 200, placeholder: 'facebook.com/ten' }] }
       ],
       load: function () {
         return API.profile().then(function (p) {

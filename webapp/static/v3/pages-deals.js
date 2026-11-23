@@ -1,0 +1,149 @@
+/* TrueNest v3 N5: Hoa hồng (/deals) và chi tiết deal (/deals/:id).
+ * Dữ liệu, thân lệnh ghi (PUT chỉ trường đổi, xóa deal -> hỏi trạng thái khách), câu hỏi lại, khoá khi đã trả phí / chờ duyệt: chép đúng từ v2.
+ * Chỉ đổi giao diện sang v3 (dòng avatar ba hàng, ô số liệu, nút đáy tự vẽ "Lưu thay đổi"). Dữ liệu chỉ qua TrueNestAPI. */
+(function () {
+  'use strict';
+  var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, I = UI.ICON, esc = UI.esc;
+  var titleOf = UI.listingTitle;
+
+  function clean(s) { return (!s || s === '—' || s === '-') ? '' : String(s); }
+  function n0(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  function goLink(path, label, cls) { return '<a class="' + (cls || 'tn-btn tn-btn--soft') + '" href="' + U3.href(path) + '" data-go="' + esc(path) + '">' + label + '</a>'; }
+  function dealDay(ts) { return new Date((Number(ts) + 7 * 3600) * 1000).toISOString().slice(0, 10); }
+  function sumMoney(list) { return list.reduce(function (a, d) { return a + n0(d.commission_vnd); }, 0); }
+
+  function dealRow(d, feeLabel) {
+    var sub = [titleOf({ title: d.listing_title }), UI.fmtDate(d.closed_at), clean(d.notes)].filter(Boolean).join(' · ');
+    return U3.clientRow({
+      to: '/deals/' + encodeURIComponent(d.id), name: d.client_name || 'Giao dịch', l2: sub,
+      side: '<span class="v3-dl__pr v3-num">' + esc(UI.fmtMoney(d.commission_vnd)) + '</span>' + (feeLabel ? UI.pill(d.paid ? 'Đã trả phí' : 'Chờ phí', d.paid ? 'open' : 'soon') : '')
+    });
+  }
+
+  /* ---------------------------------------------------------------- /deals */
+  App.route('/deals', 'Hoa hồng', function (ctx) {
+    ctx.el.innerHTML = U3.page('Hoa hồng', '<div data-list></div>');
+    var list = ctx.el.querySelector('[data-list]');
+    UI.load(list, function () { return API.deals(); }, function (data) {
+      var closed = data.closed || [], pending = data.negotiating || [];
+      var m = String(data.month || '').split('-');
+      var showFee = data.fee_paid_vnd !== null && data.fee_paid_vnd !== undefined && data.fee_owed_vnd !== null && data.fee_owed_vnd !== undefined;
+      var monthLabel = m.length === 2 ? 'tháng ' + m[1] + '/' + m[0] : 'tháng này';
+      /* Nút chỉ hiện khi dữ liệu đã tải được: gói bị khoá Pro, lỗi mạng, hết phiên đều không có nút. */
+      var total = closed.length + pending.length;
+      /* QA2 Q8: mọi deal trong /deals đều đã có ngày chốt. Chỉ khi phí hiện VÀ còn nợ > 0 mới tách nhóm nợ phí + nhãn Chờ phí. */
+      var owing = showFee && n0(data.fee_owed_vnd) > 0;
+      var h = '<div class="v3-tiles">' +
+        U3.tile({ icon: 'card', acc: 'green', label: 'Hoa hồng ' + monthLabel, value: UI.fmtMoney(data.month_total), hint: 'tổng mọi deal' }) +
+        U3.tile({ icon: 'check', acc: 'blue', label: 'Deal', value: total, hint: 'đã chốt trong tháng' }) + '</div>';
+      h += '<div class="v3-count"><span>' + (total ? '<b>' + total + ' deal</b>' : 'Chưa có giao dịch trong tháng') + '</span>' +
+        goLink('/deals/new', I.plus(16) + 'Ghi nhận hoa hồng', 'tn-btn tn-btn--soft tn-btn--sm') + '</div>';
+      if (!total) return h + UI.emptyState('wallet', 'Chưa có giao dịch trong tháng', 'Bấm Ghi nhận hoa hồng ở trên khi chốt được một căn.');
+      if (!showFee) h += '<div class="v3-tiles v3-gap">' +
+        U3.tile({ icon: 'check', acc: 'green', label: 'Phí sàn đã trả', value: 'đang ẩn', hint: 'đợt dùng thử' }) +
+        U3.tile({ icon: 'clock', acc: 'orange', label: 'Phí sàn còn nợ', value: 'đang ẩn', hint: 'đợt dùng thử' }) + '</div>';
+      else h += '<div class="v3-tiles v3-gap">' +
+        U3.tile({ icon: 'check', acc: 'green', label: 'Phí sàn đã trả', value: UI.fmtMoney(data.fee_paid_vnd), hint: closed.length + ' deal · hoa hồng ' + UI.fmtMoney(sumMoney(closed)) }) +
+        U3.tile({ icon: 'clock', acc: 'orange', label: 'Phí sàn còn nợ', value: UI.fmtMoney(data.fee_owed_vnd), hint: owing ? pending.length + ' deal · hoa hồng ' + UI.fmtMoney(sumMoney(pending)) : 'không còn nợ' }) + '</div>';
+      if (owing) {
+        if (closed.length) h += UI.sec('Đã trả phí sàn', '<span class="tn-sec__n">' + closed.length + '</span>') + '<div class="tn-rows v3-grp">' + closed.map(function (d) { return dealRow(d, true); }).join('') + '</div>';
+        if (pending.length) h += UI.sec('Còn nợ phí sàn', '<span class="tn-sec__n">' + pending.length + '</span>') + '<div class="tn-rows v3-grp">' + pending.map(function (d) { return dealRow(d, true); }).join('') + '</div>';
+      } else {
+        h += UI.sec('Đã chốt', '<span class="tn-sec__n">' + total + '</span>') + '<div class="tn-rows v3-grp">' + closed.concat(pending).map(function (d) { return dealRow(d, false); }).join('') + '</div>';
+      }
+      return h;
+    }, {
+      what: 'hoa hồng', skeleton: U3.clientSkeleton(4, true), errorHtml: U3.loadError('hoa hồng', 'deals'),
+      empty: UI.emptyState('wallet', 'Chưa có giao dịch', 'Bấm Ghi nhận hoa hồng ở trên khi chốt được một căn.', goLink('/deals/new', I.plus(16) + 'Ghi nhận hoa hồng'))
+    });
+    return { buttons: function () { return {}; } };
+  });
+
+  /* ---------------------------------------------------------------- /deals/:id */
+  App.route('/deals/:id', 'Sửa hoa hồng', function (ctx) {
+    var id = ctx.params.id, deal = null, saving = false, key = API.newKey();
+    ctx.el.innerHTML = '<div class="tn-page v3-page v3-detail"><h1 class="sr-only">Sửa hoa hồng</h1><div data-detail></div></div>';
+    var box = ctx.el.querySelector('[data-detail]');
+    function lockedText(d) {
+      return d.paid ? 'Deal này đã trả phí sàn nên không sửa hoặc xóa được. Cần chỉnh thì nhắn admin ạ.' :
+        'Bill của deal này đang chờ admin duyệt. Chờ admin xong hoặc nhắn admin ạ.';
+    }
+    function values() {
+      return { commission_amount: box.querySelector('[name=commission_amount]').value,
+        closed_date: box.querySelector('[name=closed_date]').value,
+        notes: box.querySelector('[name=notes]').value };
+    }
+    function bodyForChanges() {
+      var v = values(), body = {};
+      var amount = window.TrueNestForms.moneyParse(v.commission_amount).value;
+      if (amount !== String(deal.commission_vnd)) body.commission_amount = amount;
+      var oldDay = dealDay(deal.closed_at);
+      if (v.closed_date !== oldDay) body.closed_date = v.closed_date;
+      if (v.notes !== (deal.notes || '')) body.notes = v.notes;
+      return body;
+    }
+    function render(d) {
+      deal = d;
+      var sub = [titleOf({ title: d.listing_title }), UI.fmtDate(d.closed_at)].filter(Boolean).join(' · ');
+      if (!d.can_edit) {
+        box.innerHTML = '<div class="tn-card v3-idc"><div class="v3-idc__top">' + UI.avatar(d.client_name || 'Khách', 56) + '<div class="v3-idc__t"><h1 class="v3-h1">' + esc(d.client_name || 'Khách') + '</h1><div class="v3-idc__pills">' +
+          UI.pill(UI.fmtMoney(d.commission_vnd), d.paid ? 'open' : 'soon') + '</div></div></div>' + (sub ? '<p class="tn-hint">' + esc(sub) + '</p>' : '') + '</div>' +
+          '<div class="tn-card v3-gap" role="status">' + UI.note('lock', lockedText(d)) + '</div>';
+        App.refreshChrome(); return;
+      }
+      var day = dealDay(d.closed_at);
+      box.innerHTML = '<div class="tn-card v3-idc"><div class="v3-idc__top">' + UI.avatar(d.client_name || 'Khách', 56) + '<div class="v3-idc__t"><h1 class="v3-h1">' + esc(d.client_name || 'Giao dịch') + '</h1>' +
+        (sub ? '<div class="v3-idc__pills tn-hint">' + esc(sub) + '</div>' : '') + '</div></div></div>' +
+        UI.sec('Thông tin deal') + '<div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="edit-commission"><span>Hoa hồng nhận được (đồng)</span></label><input id="edit-commission" name="commission_amount" type="text" inputmode="decimal" autocomplete="off" pattern="[0-9.,]*" data-money value="' + esc(window.TrueNestForms.moneyFormat(d.commission_vnd)) + '"></div>' +
+        '<div class="tn-fr"><label class="tn-fr__lb" for="edit-closed-date"><span>Ngày chốt</span></label><input id="edit-closed-date" name="closed_date" type="date" inputmode="text" autocomplete="off" lang="vi" class="tn-dt" data-ph="Chọn ngày" value="' + esc(day) + '"></div>' +
+        '<div class="tn-fr"><label class="tn-fr__lb" for="edit-notes"><span>Ghi chú</span></label><textarea id="edit-notes" name="notes" rows="3">' + esc(d.notes || '') + '</textarea></div></div>' +
+        '<button type="button" class="tn-btn tn-btn--danger v3-gap" data-delete>Xóa deal</button>';
+      box.querySelector('[name=commission_amount]').addEventListener('change', function () { window.TrueNestForms.moneyCommit(this); });
+      box.querySelector('[data-delete]').addEventListener('click', function () {
+        PF.haptic.tap(); PF.confirm('Xóa deal này? Thao tác không thể hoàn tác và admin sẽ được báo.', function (ok) {
+          if (!ok) return;
+          API.cancelDeal(id, key).then(function (res) {
+            PF.haptic.success();
+            if (res.ask_client_status && res.client) showStatusQuestion(res.client); else App.replace('/deals');
+          }, showError);
+        });
+      });
+      App.refreshChrome();
+    }
+    function showError(e) {
+      PF.haptic.error();
+      if (e.status === 409) { box.innerHTML = '<div class="tn-card" role="alert">' + UI.note('lock', UI.errorText(e)) + '</div>'; App.refreshChrome(); return; }
+      UI.toast(UI.errorText(e));
+    }
+    function showStatusQuestion(client) {
+      deal = null;
+      box.innerHTML = '<div class="tn-card"><b>Đã xóa deal ✓</b><p>Khách ' + esc(client.name || 'này') + ' đang là Đã thuê. Đổi lại thành:</p><div class="tn-list"><button type="button" class="tn-btn tn-btn--soft" data-status="negotiating">Đang đàm phán</button><button type="button" class="tn-btn tn-btn--soft" data-status="deposited">Đã cọc</button><button type="button" class="tn-btn tn-btn--soft" data-status="keep">Giữ nguyên</button></div></div>';
+      box.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-status]'); if (!b) return;
+        PF.haptic.tap(); var status = b.getAttribute('data-status');
+        if (status === 'keep') { App.replace('/deals'); return; }
+        API.updateClient(client.id, { status: status }).then(function () { PF.haptic.success(); App.replace('/deals'); }, showError);
+      });
+      App.refreshChrome();
+    }
+    UI.load(box, function () { return API.deals(); }, function (data) {
+      var all = (data.closed || []).concat(data.negotiating || []), found = all.filter(function (d) { return d.id === id; })[0];
+      if (!found) { deal = null; return U3.fix(UI.notFoundState('deals')); }
+      deal = found;
+      return '<div data-ready></div>';
+    }, { what: 'deal', notFound: 'deals', skeleton: U3.clientSkeleton(2, false), errorHtml: U3.loadError('deal', 'deals'),
+      onData: function () { if (deal) render(deal); else App.refreshChrome(); }, onError: function () { deal = null; App.refreshChrome(); } });
+    return {
+      buttons: function () {
+        if (!deal || !deal.can_edit) return {};
+        return { main: { text: saving ? 'Đang lưu…' : 'Lưu thay đổi', disabled: saving, onClick: function () {
+          var body = bodyForChanges();
+          if (!Object.keys(body).length) { UI.toast('Chưa có thay đổi để lưu.'); return; }
+          saving = true; App.refreshChrome();
+          API.updateDeal(id, body, key).then(function (res) { saving = false; key = API.newKey(); PF.haptic.success(); render(res); UI.toast('Đã sửa ✓'); },
+            function (e) { saving = false; App.refreshChrome(); showError(e); });
+        } } };
+      }
+    };
+  });
+})();

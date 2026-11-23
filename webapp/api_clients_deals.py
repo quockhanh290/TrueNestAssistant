@@ -835,7 +835,8 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
     """POST /api/deals — record a deal/commission."""
     data = data or {}
     data = data or {}
-    unknown = set(data) - {"client_id", "client_name", "listing_id", "commission_amount", "closed_at", "closed_date", "notes"}
+    unknown = set(data) - {"client_id", "client_name", "listing_id", "commission_amount", "closed_at", "closed_date", "notes",
+                              "rent_price_vnd", "move_in_date", "lease_months"}
     if unknown:
         from db.validate import combined_field_error
         raise combined_field_error([db.FieldError(k, "unknown_field") for k in sorted(unknown)])
@@ -863,8 +864,12 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
         result = write_core.record_deal(
             broker_id, client_id=data.get("client_id"), client_name=(data.get("client_name") or "").strip(),
             listing_id=data.get("listing_id"), commission_vnd=data.get("commission_amount"),
-            closed_at=closed_at, notes=(data.get("notes") or "").strip())
+            closed_at=closed_at, notes=(data.get("notes") or "").strip(),
+            rent_price_vnd=data.get("rent_price_vnd"), move_in_date=data.get("move_in_date"),
+            lease_months=data.get("lease_months"))
     except db.FieldError as exc:
+        if exc.field in ("rent_price_vnd", "move_in_date", "lease_months"):
+            raise
         if require_client:
             if exc.field == "commission_vnd":
                 raise db.FieldError("commission_amount", exc.reason,
@@ -910,6 +915,38 @@ def _deal_write_item(deal, changed):
             "bill_pending": deal.get("bill_sent_at") is not None}
 
 
+def get_deal_api(broker_id, deal_id):
+    """GET /api/deal/<id> - one deal of the caller (ownership is checked by the route)."""
+    refusal = gate.feature_refusal(broker_id, "commission", readonly=True)
+    if refusal:
+        return {"error": refusal["kind"], "error_vi": refusal["text_vi"],
+                "feature": refusal["feature"], "required_tier": refusal["required_tier"]}, 403
+    deal = db.get_deal(deal_id)
+    if not deal or deal.get("broker_id") != broker_id:
+        return {"error": "not_found"}, 404
+    paid = bool(deal.get("paid"))
+    shown = gate.fee_is_shown_for_deal(deal)
+    move_in, move_in_source = deal.get("move_in_date"), "deal"
+    if not move_in:
+        client = (db.get_client(deal["client_id"], broker_id=broker_id)
+                  if deal.get("client_id") else None)
+        move_in = (client or {}).get("move_in_date") or None
+        move_in_source = "client" if move_in else None
+    return {"id": deal["id"], "client_id": deal.get("client_id"),
+            "client_name": _deal_client_name(broker_id, deal),
+            "listing_id": deal.get("listing_id") or "",
+            "listing_title": deal_rules.deal_listing_label(broker_id, deal) or None,
+            "commission_vnd": deal.get("commission_vnd"),
+            "platform_fee_vnd": deal_fee_vnd(deal) if shown else None,
+            "rent_price_vnd": deal.get("rent_price_vnd"),
+            "lease_months": deal.get("lease_months"),
+            "move_in_date": move_in, "move_in_source": move_in_source,
+            "closed_at": deal.get("closed_at"), "paid": paid,
+            "bill_sent_at": deal.get("bill_sent_at"), "received_at": deal.get("received_at"),
+            "can_edit": not paid and deal.get("bill_sent_at") is None,
+            "bill_pending": deal.get("bill_sent_at") is not None}, 200
+
+
 def _queue_deal_audit(broker_id, deal_id, action, field=None):
     """Queue exactly the admin-visible audit row created by a shared write."""
     for row in db.audit_for_admin(0, broker_id):
@@ -922,7 +959,8 @@ def _queue_deal_audit(broker_id, deal_id, action, field=None):
 def update_deal_api(broker_id, deal_id, data):
     """PUT /api/deal/<id>; validation and persistence stay in write_core."""
     data = data or {}
-    allowed = {"commission_amount", "closed_date", "closed_at", "notes"}
+    allowed = {"commission_amount", "closed_date", "closed_at", "notes",
+               "rent_price_vnd", "move_in_date", "lease_months"}
     unknown = set(data) - allowed
     if unknown:
         from db.validate import combined_field_error
@@ -941,6 +979,9 @@ def update_deal_api(broker_id, deal_id, data):
         fields.append(("closed_at", data["closed_at"]))
     if "notes" in data:
         fields.append(("notes", data["notes"]))
+    for extra in ("rent_price_vnd", "move_in_date", "lease_months"):
+        if extra in data:
+            fields.append((extra, data[extra]))
     # Validate every proposed value before committing any field.
     for field, value in fields:
         write_core.deal_edit_value(field, value)
@@ -1005,6 +1046,8 @@ def get_profile_api(broker_id, first_name=None):
         "facebook": b.get("facebook") or "",
         "pronoun": db.brokers.broker_pronoun_choice(broker_id, broker=b),
         "address": db.brokers.broker_pronoun(broker_id, broker=b),
+        "work_areas": db.brokers.broker_work_areas(b),
+        "bio": b.get("bio") or "",
         "tier": db.gate.effective_tier(broker_id),
         "tier_expires_at": b.get("tier_expires_at"),
         "score": score.get("score"),
@@ -1031,16 +1074,23 @@ def set_test_tier_api(broker_id, tier):
 
 def update_profile_api(broker_id, fields):
     """PUT /api/profile — update display name / phone / pronoun."""
-    allowed = {"display_name", "name", "phone", "zalo", "facebook", "pronoun"}
+    extra = ("work_areas", "bio")
+    allowed = {"display_name", "name", "phone", "zalo", "facebook", "pronoun", *extra}
     clean = dict(fields or {})
     if not clean:
         return {"error": "no_fields"}, 400
     if set(clean) - allowed:
         return {"error": "bad_field", "field": sorted(set(clean) - allowed)[0]}, 400
     try:
+        for field in extra:        # check both before any write
+            if field in clean:
+                db.brokers.validate_profile_extra(field, clean[field])
         for field, value in clean.items():
-            db.brokers.update_broker_contact(
-                broker_id, "name" if field == "display_name" else field, value)
+            if field in extra:
+                db.brokers.save_profile_extra(broker_id, field, value)
+            else:
+                db.brokers.update_broker_contact(
+                    broker_id, "name" if field == "display_name" else field, value)
     except db.FieldError as exc:
         return {"error": "bad_field", "field": exc.field, "reason": exc.reason,
                 "error_vi": db.brokers.contact_refusal_text(exc.field, exc.reason, broker_id)}, 400

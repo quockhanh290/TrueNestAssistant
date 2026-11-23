@@ -61,5 +61,13 @@
     return function (e) { return fix(UI.errorState(e, what, kind)); };
   }
 
-  window.TrueNestUI3 = { href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError };
+  /* QA1 Q26: "Hien ca can cu" la cong tac .switch (51x31) nhu man Thong bao, khong con o tron .tn-chk. data-stale mang gia tri SAU khi cham (nam tren dong, nut switch noi bot len). */
+  function staleToggle(on, staleCount) {
+    var n = Number(staleCount) || 0;
+    return '<div class="tn-grp tn-stale-tg"><div class="tn-row tn-row--plain v3-stale" data-stale="' + (on ? '0' : '1') + '">' +
+      '<span class="tn-row__lb">Hiện cả căn cũ<span class="tn-row__sub">' + (n ? n + ' căn quá 60 ngày chưa xác nhận' : 'Căn quá 60 ngày chưa xác nhận') + '</span></span>' +
+      '<button type="button" class="switch" role="switch" aria-label="Hiện cả căn cũ" aria-checked="' + (on ? 'true' : 'false') + '"><i></i></button></div></div>';
+  }
+
+  window.TrueNestUI3 = { staleToggle: staleToggle, href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError };
 })();

@@ -248,3 +248,4 @@ tests/acceptance/renterui2/test_renterui2.py::test_p4_detail_spec_grid_chips_and
 tests/acceptance/renterui2/test_renterui2_decisions.py::test_q3_hub_greets_by_the_server_name_and_ignores_init_data_unsafe	11
 tests/acceptance/renterui2/test_renterui2_flat.py::test_p7_renter_detail_bottom_bar_is_flat_with_a_thin_top_line[light]	11
 tests/acceptance/renterui2/test_renterui2_decisions.py::test_q3_no_name_means_no_greeting	11
+tests/test_v3_v2routes.py::test_every_live_v2_route_mounts_in_v3_frame_without_error	115

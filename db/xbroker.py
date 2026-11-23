@@ -431,6 +431,44 @@ def open_requests_for(broker_id, limit=None, path=None):
     return out if limit is None else out[:max(0, int(limit))]
 
 
+MINE_LIMIT = 50
+
+
+def my_requests(broker_id, limit=MINE_LIMIT, path=None):
+    """The requests THIS broker posted through post_xbroker_request, newest first.
+
+    One row per request (open, closed or expired); old group-flow requests have no
+    xbroker_posts row and are not listed. Read path: never creates the table."""
+    import time
+    import sqlite3
+    from .xbroker_confirm import request_state
+    with closing(connect(path)) as conn:
+        try:
+            rows = conn.execute(
+                "SELECT r.*, c.name AS client_name FROM match_requests r"
+                " JOIN xbroker_posts x ON x.request_id = r.id"
+                " LEFT JOIN clients c ON c.id = r.client_id"
+                " WHERE r.broker_id = ? AND x.broker_id = ?"
+                " ORDER BY r.created_at DESC, r.id DESC LIMIT ?",
+                (broker_id, broker_id, int(limit))).fetchall()
+        except sqlite3.OperationalError:
+            return []
+    now = time.time()
+    out = []
+    for row in rows:
+        req = dict(row)
+        state = request_state(req)
+        left = req["created_at"] + XBROKER_EXPIRE_DAYS * 86400 - now
+        out.append({"id": req["id"], "client_id": req["client_id"],
+                    "client_name": req.get("client_name") or "",
+                    "summary": req.get("requirements_summary") or "",
+                    "request_state": state,
+                    "days_left": max(0, int(-(-left // 86400))) if state == "open" else 0,
+                    "proposed_total": _proposed_total(req["id"], path=path),
+                    "created_at": req["created_at"]})
+    return out
+
+
 def pending_count(broker_id, path=None):
     """XBROKER2 requests that fit this broker's stock and are not answered:
     the number on the hub's "Yêu cầu đang tìm" line."""
