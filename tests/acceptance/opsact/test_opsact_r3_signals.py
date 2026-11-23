@@ -16,7 +16,8 @@ BUTTONS = {
     "ai_new_broker": [("Khoá AI tới 0:00", "ai_lock"), DISMISS],
     "ai_share": [("Tắt dịch link Kx7q…", "share_off"), DISMISS],
     "spam_lock": [("Gỡ khoá", "unlock"), ("Khoá tài khoản", "lock"), DISMISS],
-    "report_fake": [("Hủy phạt", "revoke"), DISMISS],
+    # Lượt 5 (spec-5 mục 2): mô-đun data thêm ("Ẩn căn","hide") sau Hủy phạt; Bỏ qua luôn cuối.
+    "report_fake": [("Hủy phạt", "revoke"), ("Ẩn căn", "hide"), DISMISS],
 }
 TEXTS = {
     "ai_spend": ["🤖 AI đã dùng 3.15/5.00 USD lúc 00:30.",
@@ -310,10 +311,11 @@ def test_s06_a_report_without_a_penalty_is_not_raised_in_turn_3(r3):
     assert r3.alerts("report_fake") == []
 
 
-def test_s06_has_no_hide_button_in_turn_3(r3):
+def test_s06_hide_button_comes_from_turn_5(r3):
+    """Lượt 3 không có nút Ẩn căn; từ lượt 5 (spec-5 mục 2) mô-đun data thêm nó, đứng sau Hủy phạt."""
     _, aid, _, buttons = r3.ready("report_fake")
-    assert all("Ẩn" not in label for label, _ in buttons)
-    assert r3.act(aid, "hide")["kind"] == "bad_action"
+    codes = [code for _, code in buttons]
+    assert "hide" in codes and codes.index("hide") > codes.index("revoke")
 
 
 # ---------------------------------------------------------------- stale

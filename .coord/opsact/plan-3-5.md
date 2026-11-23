@@ -73,8 +73,8 @@ báo cáo căn ảo chờ duyệt sang lượt 5; gỡ khoá tài khoản hỏi 
 
 ## 5. Tiến độ
 - lượt 3: code 8af76cf6 (Sonnet, ngoại lệ Khanh duyệt khi Codex hết hạn mức), gộp main 2e10d229; r3 147 đạt + 1 skip (trước 147 đỏ), r2 892, tầng nhanh 1.182, tests -n 4 3.958 + 2 đỏ đã biết. Nộp điều phối 23/11.
-- lượt 4:
-- lượt 5:
+- lượt 4: code 0de52c6d (Sonnet, Khanh duyệt), gộp main 345709a1; r4 193 đạt (trước 164 đỏ), r2+r3 1.039 + 1 skip, tầng nhanh 1.182, tests -n 4 4.050 + 2 đỏ đã biết. Nộp điều phối 23/11.
+- lượt 5: code bed41827 (Sonnet, Khanh duyệt; phiên sửa 2 test), gộp main e5b02b45 = 51f147a2; r5 50 đạt (trước 47+3 đỏ), cả opsact r2–r5 1.292 + 1 skip, tầng nhanh 1.182 + 5 skip, tests -n 4 4.050 + 2 đỏ đã biết (u1b, u1b2). Test kho tự dựng căn đủ chuẩn thẻ (harness kho_public chưa theo KHO-RULE). Bản thử VPS đặt OPS_HOST_ENV=staging (điều phối), khác mặc định prod đã duyệt. Nộp điều phối 23/11.
 
 ## 6. Bổ sung cho người code tiếp lượt 3 (từ test lượt 4, 23/11)
 - Lượt 3 thêm luôn `keep` và `run` vào `account/ops_act.py` theo spec-4 mục 6, để lượt 4 khỏi sửa lại tệp này.
@@ -89,3 +89,28 @@ báo cáo căn ảo chờ duyệt sang lượt 5; gỡ khoá tài khoản hỏi 
   (chỉ đọc db/kho*; link cũ lộ dữ liệu thì báo điều phối, không sửa db/kho*). Viết test này trước khi code lượt 5.
 - Khanh duyệt 23/11 lượt 3: S06 chỉ phạt đã áp; gỡ khoá hỏi lại + vi phạm về 0; giữ câu "Không hoàn tác được." mọi nút;
   "Sonnet code ngay" lượt 4.
+
+## 7. Tổng kết lượt 3–5b (phiên opsact-3-5, 23/11/2026; phiên dừng sau mục này)
+Hash code → gộp main:
+- Lượt 3: AI + lạm dụng (S01–S06, khoá AI, nâng trần, tắt dịch link, khoá tài khoản, hủy phạt), code 8af76cf6, nhánh 2e10d229. r3: 147 đỏ → 147 đạt + 1 bỏ qua.
+- Lượt 4: bảo mật + tin cậy (S12a/b, S13, S15–S18, S19b, nút chạy lệnh opsctl), code 0de52c6d, main e5b02b45. r4: 164 đỏ → 193 đạt.
+- Lượt 5: dữ liệu + chi phí (S20, S22, S23, S24, S28, S06b, Việc hôm nay, Ẩn/Hiện căn), code bed41827, main fdfab1db. r5: 47+3 đỏ → 50 đạt.
+- Lượt 5b: câu hỏi lại riêng cho Ẩn căn "Có thể Hiện lại sau.", code 6bbcaa5a, main cf58b2de.
+- Tại 51f147a2: opsact r2–r5 1.292 đạt; tầng nhanh 1.182 đạt; tests -n 4 4.050 đạt + 2 đỏ đã biết (u1b, u1b2).
+
+8 tín hiệu thiếu dữ liệu (ghi lại, chưa giao):
+- S10 người lạ gọi API Quản trị: ghi người gọi + đường dẫn khi trả 403, trong `webapp/api_admin.py` (bảng log mới hoặc dòng log).
+- S11 dò đăng nhập theo IP: ghi IP vào log 401 ở `webapp/server.py:_unauthorized` (tệp cấm lúc này).
+- S14 đổi danh sách không giới hạn: lưu băm danh sách hiện tại vào `OPS_ALERT_DIR`, so với lần quét trước.
+- S19 deploy đạt/trượt: cuối `deploy/vps/deploy.sh` ghi một dòng kết quả (hash, đạt/trượt, giờ) vào tệp mà ops đọc.
+- S21 AI lùi về bộ đọc luật: các module gọi `ai_budget.settle` phải truyền `ok=0` khi lùi; hiện `ai_calls.ok` luôn là 1.
+- S25 Google Maps: bộ đếm lượt gọi theo ngày trong `geo/map_google.py` (bảng đếm hoặc cột mới).
+- S26 R2: bộ đếm dung lượng và lượt gọi trong `r2_tool.py`, làm sau khi có khoá R2.
+- S27 giá VPS: Khanh nhập giá tháng (khoá settings mới).
+- Ngoài 8 tín hiệu: chặn IP qua Cloudflare, để sau (cần tên miền + token).
+
+Nút chưa ai bấm thử trên Telegram thật (chỉ mới đạt test):
+- Lượt 3: Khoá AI tới 0:00/Gỡ, Nâng trần hôm nay, Tắt dịch/Mở lại link /s/, Khoá tài khoản/Gỡ khoá, Hủy phạt.
+- Lượt 4: Khởi động lại (bot/web), Xem log, Lùi bản, Thử lại khôi phục, Xem đăng nhập, Đúng là tôi, Đã siết kiểm lại.
+- Lượt 5: Ẩn căn/Hiện lại, nút web_app mở Quản trị ở S20, Xem log/Khởi động lại ở S23, tin "Việc hôm nay" sau báo cáo sáng.
+Ngoài ra trên bản thử VPS (OPS_HOST_ENV=staging) chưa ai kiểm S12 (SSH), lệnh chạy qua journal và quyền nhóm systemd-journal.
