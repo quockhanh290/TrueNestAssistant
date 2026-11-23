@@ -9,6 +9,14 @@ import pytest
 from opsact_r2_harness import (ADMIN, BROKER, BROKER2, BROKER3, DAY, NOW, OPS_TOKEN, SIGNALS, Race, flat)
 
 
+@pytest.fixture(autouse=True)
+def _money_signals_only(monkeypatch):
+    """Lượt 2 đo riêng bốn tín hiệu tiền. Từ lượt 4, S15 báo đúng dòng outbox test cố ý để chưa gửi
+    (tin nhắc đã xếp, không có bộ gửi), làm lệch số 'sent'. Chỉ nạp mô-đun tiền cho các test này."""
+    from account import ops_act
+    monkeypatch.setattr(ops_act, "MODULES", ("account.ops_signals_money",))
+
+
 def sent_ids(calls):
     """Alert id of each send attempt, read from its buttons."""
     out = []

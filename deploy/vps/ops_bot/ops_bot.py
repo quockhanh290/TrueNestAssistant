@@ -680,6 +680,31 @@ async def on_bill_callback(update, context):
         await q.edit_message_caption(caption=(q.message.caption or "") + mark, reply_markup=None)
 
 
+RUN_TARGETS = {"restart": ("web", "broker", "renter"), "logs": ("web", "broker", "renter"),
+               "rollback": (None,), "restore_test": (None,)}
+RUN_NEEDS_OK = ("restart", "rollback", "restore_test")
+
+
+def _run_allowed(run, code, op) -> bool:
+    """The `run` of an act result is accepted only if it is exactly {op, target} from the whitelist and the
+    pressed code names the same op (consequence ops: the code that ends with .ok)."""
+    if not isinstance(run, dict) or set(run) != {"op", "target"} or op not in RUN_TARGETS:
+        return False
+    if run["target"] not in RUN_TARGETS[op]:
+        return False
+    if op in RUN_NEEDS_OK:
+        return code == op + ".ok"
+    return code == op
+
+
+def _act_button(button_cls, label, value):
+    """A callback button, or a web_app button when the result gives {"web_app": {"url": ...}}."""
+    if isinstance(value, dict):
+        from telegram import WebAppInfo
+        return button_cls(str(label), web_app=WebAppInfo(url=str(value["web_app"]["url"])))
+    return button_cls(str(label), callback_data=str(value))
+
+
 @admin_only
 async def on_act_callback(update, context):
     from telegram import InlineKeyboardButton, InlineKeyboardMarkup
@@ -694,9 +719,10 @@ async def on_act_callback(update, context):
     rc, out = await asyncio.to_thread(run_act, argv)
     try:
         data = json.loads(out)
-        if rc != 0 or set(data) != {"ok", "kind", "text", "buttons"}:
+        keys = {"ok", "kind", "text", "buttons"}
+        if rc != 0 or set(data) not in (keys, keys | {"run"}):
             raise ValueError("bad result")
-        rows = [[InlineKeyboardButton(str(label), callback_data=str(value)) for label, value in row]
+        rows = [[_act_button(InlineKeyboardButton, label, value) for label, value in row]
                 for row in data["buttons"]]
         markup = InlineKeyboardMarkup(rows) if rows else None
     except (ValueError, TypeError, KeyError):
@@ -710,6 +736,29 @@ async def on_act_callback(update, context):
         "not_found": "Việc này không còn nữa.",
         "not_admin": "Chỉ quản trị mới dùng được nút này.",
     }
+    argv, label, wait = None, "", None
+    if data["ok"] and data["kind"] == "run":
+        # Only a `run` result that matches the pressed button starts a command; the argv is built here from the
+        # configuration and the callback, never from a string in the JSON.
+        run = data.get("run")
+        op = run.get("op") if isinstance(run, dict) else None
+        if not _run_allowed(run, code, op):
+            return await q.answer("Nút không hợp lệ.", show_alert=True)
+        target = run["target"]
+        if op in ("restart", "logs"):
+            unit = await asyncio.to_thread(valid_unit, f"{target}-{env}")
+            if unit is None:
+                return await q.answer("Nút không hợp lệ.", show_alert=True)
+            argv = cfg().opsctl + ([op, unit] if op == "restart" else [op, unit, "50"])
+            wait = 120.0 if op == "restart" else None
+        elif op == "rollback":
+            prev = await asyncio.to_thread(previous_release, env)
+            if prev is None:
+                return await q.answer(f"Không tìm thấy bản trước của {env}, chưa chạy gì.", show_alert=True)
+            argv, wait = cfg().deploy + [prev, env], cfg().long_timeout
+        else:
+            argv, wait = cfg().restore + [env, "--latest"], cfg().long_timeout
+        label = f"{op} {target or '-'}"
     if data["ok"]:
         await q.answer()
     else:
@@ -719,6 +768,13 @@ async def on_act_callback(update, context):
     except BadRequest as exc:
         if "message is not modified" not in str(exc).lower():
             raise
+    if argv is None:
+        return None
+    rc, result = await asyncio.to_thread(run_cmd, argv, wait)
+    audit(update, f"act-run {env} {alert_id} {label} ma={rc}")
+    if op == "logs":
+        return await q.message.reply_text(clip(redact(result)))
+    await q.message.reply_text(clip(redact(f"{label} -> ma {rc}\n{result}")))
 
 
 @admin_only
