@@ -101,3 +101,38 @@ def test_the_highlight_count_does_not_leak_into_a_plain_translation(h, monkeypat
     seen = _fake_ai(monkeypatch)
     translate._anthropic("Sáng", "en")
     assert "highlights of a home" not in seen[0]["system"]
+
+
+# HLTRANS2 23/11: after the context sentence, staging still gave en "Morning" (x2) and ru "Утром" for "Sáng":
+# the request carries a short note for that ambiguous word, only when a highlight line holds it.
+_NOTE = '"Sáng" in these lines means bright'
+
+
+@pytest.mark.parametrize("hl", [["Gần biển Mỹ Khê", "Sáng", "Yên tĩnh"], ["Sáng, nhiều ánh sáng", "Khu yên tĩnh"]])
+@pytest.mark.parametrize("lang", ["en", "ru"])
+def test_a_highlight_with_sang_brings_the_bright_not_morning_note(h, monkeypatch, hl, lang):
+    from ai import translate
+    seen = _fake_ai(monkeypatch)
+    lid = S.listing("Azura Gold", price=12_500_000, highlights=hl, **S.FULL)
+    translate.translate_listing(lid, lang, include_extras=True)
+    assert len(seen) == 1
+    system = seen[0]["system"]
+    assert _NOTE in system and "not morning" in system, system
+
+
+def test_no_note_when_no_highlight_holds_the_word(h, monkeypatch):
+    from ai import translate
+    seen = _fake_ai(monkeypatch)
+    lid = S.listing("Azura Gold", price=12_500_000, highlights=["Gần biển Mỹ Khê", "Yên tĩnh"], **S.FULL)
+    translate.translate_listing(lid, "en", include_extras=True)
+    assert _NOTE not in seen[0]["system"]
+
+
+def test_no_note_for_a_description_only_request(h, monkeypatch):
+    from ai import translate
+    seen = _fake_ai(monkeypatch)
+    lid = S.listing("Azura Gold", price=12_500_000, highlights=["Sáng"], **S.FULL)
+    translate.translate_listing(lid, "en", include_extras=False)
+    assert _NOTE not in seen[0]["system"]
+    translate._anthropic("Sáng", "en")
+    assert _NOTE not in seen[-1]["system"]
