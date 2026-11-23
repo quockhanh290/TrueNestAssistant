@@ -325,7 +325,7 @@
         '<div data-bd aria-hidden="true" class="v3-tt__bd"></div>' +
         '<textarea data-text aria-label="Nội dung tin nhắn đã điền" spellcheck="false" class="v3-tt__ta">' + esc(item.filled) + '</textarea></div></div>' +
         '<div data-blanks class="v3-tt__bl"></div>' + langNoteHtml(d);
-      h += '<details class="tn-card v3-gap v3-tt__src"><summary>Nội dung gốc</summary><div class="v3-tt__srcb">' +
+      h += '<details class="v3-disc v3-gap v3-tt__src"><summary>' + UI.ICON.doc(18) + 'Nội dung gốc</summary><div class="v3-tt__srcb">' +
         esc(item.content).replace(/\{[^{}]+\}/g, function (m) { return '<mark class="v3-mk v3-mk--var">' + m + '</mark>'; }) + '</div></details>';
       if (!item.builtin) {
         h += UI.sec('Mẫu của ' + UI.address()) + '<div class="tn-rows v3-grp">' +
