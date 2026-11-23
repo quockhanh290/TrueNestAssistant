@@ -9,6 +9,7 @@ from html.parser import HTMLParser
 from urllib.parse import urlparse
 
 from telegram.request import BaseRequest
+from telegram.request._requestparameter import RequestParameter
 
 from db import bridge as bridge_db
 
@@ -101,7 +102,27 @@ class RelayRequest(BaseRequest):
     async def shutdown(self):
         await self.delegate.shutdown()
 
+    @staticmethod
+    def _make_silent(url, request_data):
+        """S1: while the broker's bridge session is open, every send* to that chat is silent."""
+        try:
+            endpoint = urlparse(url).path.rsplit("/", 1)[-1]
+            if not endpoint.startswith("send") or request_data is None:
+                return
+            data = request_data.parameters
+            if data.get("disable_notification") in (True, "true", "True"):
+                return
+            broker_id = int(data.get("chat_id"))
+            if bridge_db.active_channel(broker_id) is None:
+                return
+            request_data._parameters = [
+                p for p in request_data._parameters if p.name != "disable_notification"]
+            request_data._parameters.append(RequestParameter.from_input("disable_notification", True))
+        except Exception:
+            log.debug("bridge silent copy failed", exc_info=True)
+
     async def do_request(self, url, method, request_data=None, **kwargs):
+        self._make_silent(url, request_data)
         result = await self.delegate.do_request(
             url, method, request_data=request_data, **kwargs)
         try:

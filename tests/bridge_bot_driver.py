@@ -244,6 +244,19 @@ def _relay_rows():
     return out
 
 
+async def _quiet(still=1.5, cap=10.0):
+    """Wait until the bot has mirrored nothing new for `still` s (max `cap` s): under load
+    the follow-up question can arrive well after the first reply (a fixed 1 s sleep was flaky)."""
+    n, last, start = len(_relay_rows()), time.monotonic(), time.monotonic()
+    while time.monotonic() - start < cap:
+        await asyncio.sleep(0.1)
+        now_n = len(_relay_rows())
+        if now_n != n:
+            n, last = now_n, time.monotonic()
+        elif time.monotonic() - last >= still:
+            return
+
+
 async def _answers(steps):
     """Bridge Q&A mode (spec .coord/bridgeqa/spec.md): no Telegram taps. Wait for the
     card, then answer through bridge_save.answer_to_bot as the bridge would, each step
@@ -274,7 +287,7 @@ async def _answers(steps):
             if len(_relay_rows()) > n_before:
                 reply_s = round(time.monotonic() - t0, 3)
                 break
-        await asyncio.sleep(1.0)
+        await _quiet()
         log.append({"sent": text, "result": res, "reply_s": reply_s})
     return {"calls": CALLS, "relay": _relay_rows(), "steps": log, "listings": _listings()}
 
@@ -302,7 +315,7 @@ async def _pick_until(st, bridge_save):
             await asyncio.sleep(0.05)
             if len(_relay_rows()) > n_before:
                 break
-        await asyncio.sleep(1.0)
+        await _quiet()
     reached = any(st["until"].lower() in (r["text"] or "").lower() for r in _relay_rows())
     return {"pick_any": sent, "reached": reached}
 

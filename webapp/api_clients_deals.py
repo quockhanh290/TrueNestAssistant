@@ -1097,6 +1097,37 @@ def update_profile_api(broker_id, fields):
     return {"ok": True}, 200
 
 
+# ---------------------------------------------------------------- listing defaults (BRIDGEQA2 M6)
+
+def get_listing_defaults_api(broker_id):
+    """GET /api/listing-defaults - the four fields in FIELDS order, the caller's value or null."""
+    from db import listing_defaults as ld
+    current = ld.get_defaults(broker_id)
+    return {"fields": [
+        {"field": f, "label": ld.FIELD_LABELS[f], "value": current.get(f),
+         "choices": [{"value": v, "label": lab} for v, lab in ld.choices(f)]}
+        for f in ld.FIELDS]}, 200
+
+
+def put_listing_defaults_api(broker_id, body):
+    """PUT /api/listing-defaults {field, value}; value null = clear. The owner is the caller."""
+    from db import listing_defaults as ld
+    body = body if isinstance(body, dict) else {}
+    field, value = body.get("field"), body.get("value")
+    try:
+        if not isinstance(field, str):
+            raise db.FieldError(str(field), "bad_field")
+        if value is None:
+            ld.clear_default(broker_id, field)
+        elif isinstance(value, (str, int)) and not isinstance(value, bool):
+            ld.set_default(broker_id, field, value)
+        else:
+            raise db.FieldError(field, "bad_value")
+    except db.FieldError as exc:
+        return {"error": "bad_field", "field": exc.field, "reason": exc.reason}, 400
+    return {"ok": True}, 200
+
+
 # ---------------------------------------------------------------- notify prefs
 
 def get_notify_prefs_api(broker_id):

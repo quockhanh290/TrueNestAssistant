@@ -22,6 +22,8 @@ from core import config
 import db
 import db.money as money
 import db.listing_rules as listing_rules
+from db import listing_defaults
+from db import bridge as bridge_db
 import db.paste_drafts as paste_drafts
 import db.pending_albums as pending_albums
 from db.paste_drafts import buffer_ready
@@ -329,6 +331,14 @@ def _confirm_summary(*args, **kwargs):
     text, keyboard = _base_confirm_summary(*args, **kwargs)
     text = text.replace("🐾 Pet:", "🐾 Thú cưng:")
     text = re.sub(r"📅 Tình trạng: from\s+", "📅 Trống từ ", text)
+    try:   # M4: say which terms came from the broker's defaults
+        listing = args[0] if args else kwargs.get("listing")
+        labels = listing_defaults.defaulted_labels(
+            (listing or {}).get("broker_id"), (listing or {}).get("parsed") or {})
+    except Exception:
+        labels = []
+    if labels:
+        text = text + "\n\nĐiền theo mặc định: " + " · ".join(labels)
     return text, keyboard
 
 
@@ -4913,10 +4923,8 @@ def _missing_choices():
         "bathrooms": [(str(n), str(n)) for n in (1, 2, 3, 4)],
         "property_type": [(x["code"], x["label"]) for x in options("property_type")],
         "furnishing": [("full", "Đầy đủ"), ("basic", "Cơ bản"), ("empty", "Không")],
-        "available_from": [("now", "Trống ngay")],
-        "min_lease_months": [(str(n), f"Thuê tối thiểu {n} tháng") for n in (1, 3, 6, 12)],
-        "deposit_months": [("0", "Không cọc")] + [(str(n), f"Cọc {n} tháng") for n in (1, 2, 3)],
-        "pet_policy": [(x["code"], x["label"]) for x in options("pet_policy")],
+        # BRIDGEQA2 M1: these four come from the broker-defaults module, read at call time.
+        **{field: listing_defaults.choices(field) for field in listing_defaults.FIELDS},
     }
 
 
@@ -4973,6 +4981,10 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
                             if _missing_keyboard_for_fields(listing_id, [name], with_districts=False) else []))
                  for name in all_fields}
         groups = [all_fields] if sum(sizes.values()) <= 6 else []
+        if bridge_db.active_channel(uid) is not None:
+            # M8: the bridge session is open - the broker answers in Zalo/WhatsApp, so ask one
+            # field at a time (same questions, keyboards and order) instead of a form link.
+            groups = [[name] for name in all_fields]
         # Find a two-bin packing, rather than stopping at the first adjacent pair.
         candidates = []
         for mask in range(1 << len(all_fields)):
@@ -4980,13 +4992,13 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
             right = [name for name in all_fields if name not in left]
             if left and right and sum(sizes[x] for x in left) <= 6 and sum(sizes[x] for x in right) <= 6:
                 candidates.append((left, right))
-        if candidates and not groups:
+        if candidates and not groups and bridge_db.active_channel(uid) is None:
             # Keep the earliest question active and pack as many questions as
             # possible into it; this makes the split stable across tap order.
             candidates.sort(key=lambda pair: (
                 all_fields[0] not in pair[0], -len(pair[0])))
             groups = list(candidates[0])
-        if len(groups) > config.MAX_MISSING_QUESTIONS:
+        if len(groups) > config.MAX_MISSING_QUESTIONS and bridge_db.active_channel(uid) is None:
             groups = []
     ask_lead = ctx.user_data.pop("ask_lead", None)
     if not groups:
@@ -6520,6 +6532,8 @@ async def _handle_answer(update, ctx, awaiting, text):
     elif success_message:
         await natural_delay(update)
         await reply(success_message)
+    if field in listing_defaults.FIELDS:   # M5: held until the missing-field chain is finished
+        ctx.user_data.setdefault("pending_default_offers", []).append((field, str(text)))
     if still:
         await _ask_missing(chat_id, uid, listing_id, still[0], ctx,
                            remaining=still[1:], update=update)
@@ -6528,6 +6542,96 @@ async def _handle_answer(update, ctx, awaiting, text):
         pn = get_pronoun(uid)
         await _try_final_submit(update, ctx, uid, listing_id, chat_id, pn,
                                 via_callback=not getattr(update, "message", None))
+        if _no_question_open(ctx):     # chain finished, nothing else open
+            await _send_next_default_offer(ctx, uid, reply)
+
+
+# ---------------------------------------------------------------- broker defaults (BRIDGEQA2 M5/M6)
+
+def _no_question_open(ctx):
+    """True when no missing-field question is waiting (an optional follow-up is not a blocker)."""
+    awaiting = ctx.user_data.get("awaiting") or {}
+    return not awaiting or bool(awaiting.get("optional_followup"))
+
+
+async def _send_next_default_offer(ctx, uid, reply):
+    """Send the next held offer (one open at a time); a later one follows only after ldef:set/no."""
+    pending = ctx.user_data.get("pending_default_offers") or []
+    while pending:
+        field, value = pending.pop(0)
+        offer = listing_defaults.offer_after_answer(uid, field, value)   # once per field
+        if offer:
+            await _send_default_offer(reply, offer)
+            return
+
+
+async def _send_default_offer(reply, offer):
+    markup = InlineKeyboardMarkup([[InlineKeyboardButton(label, callback_data=data)
+                                    for label, data in offer["options"]]])
+    await reply(offer["text"], reply_markup=markup)
+
+
+def _defaults_menu(broker_id, lead=""):
+    """/macdinh list: the four fields with the current value; tap a field to pick its default."""
+    current = listing_defaults.get_defaults(broker_id)
+    lines, rows = [], []
+    for field in listing_defaults.FIELDS:
+        label = next((lab for val, lab in listing_defaults.choices(field)
+                      if val == current.get(field)), None)
+        lines.append(f"{listing_defaults.FIELD_LABELS[field]}: {label or 'chưa đặt'}")
+        rows.append([InlineKeyboardButton(
+            f"{listing_defaults.FIELD_LABELS[field]} · {label or 'chưa đặt'}",
+            callback_data=f"ldef:pick:{field}")])
+    head = (lead + "\n\n" if lead else "") + "Mặc định khi đăng căn (em tự điền khi tin thiếu):\n"
+    return head + "\n".join(lines), InlineKeyboardMarkup(rows)
+
+
+async def cmd_macdinh(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    text, markup = _defaults_menu(update.effective_user.id)
+    await update.message.reply_text(text, reply_markup=markup)
+
+
+async def ldef_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """ldef:set:<field>:<value> | ldef:no:<field> | ldef:clear:<field> | ldef:pick:<field> | ldef:menu"""
+    q = update.callback_query
+    uid = q.from_user.id
+    parts = (q.data or "").split(":")
+    action = parts[1] if len(parts) > 1 else ""
+    field = parts[2] if len(parts) > 2 else ""
+    value = parts[3] if len(parts) > 3 else ""
+    try:
+        if action == "set":
+            listing_defaults.set_default(uid, field, value)
+            label = next((lab for val, lab in listing_defaults.choices(field) if val == value), value)
+            await q.answer()
+            text, markup = _defaults_menu(uid, f"Đã lưu mặc định «{label}» ✓")
+            await q.edit_message_text(text, reply_markup=markup)
+            if _no_question_open(ctx):
+                await _send_next_default_offer(ctx, uid, q.message.reply_text)
+        elif action == "clear":
+            listing_defaults.clear_default(uid, field)
+            await q.answer()
+            text, markup = _defaults_menu(uid, "Đã bỏ mặc định ✓")
+            await q.edit_message_text(text, reply_markup=markup)
+        elif action == "no":
+            await q.answer()
+            await q.edit_message_text("Ok, em vẫn hỏi như cũ. Muốn đặt mặc định lúc nào cũng được bằng /macdinh.")
+            if _no_question_open(ctx):
+                await _send_next_default_offer(ctx, uid, q.message.reply_text)
+        elif action == "pick" and field in listing_defaults.FIELDS:
+            await q.answer()
+            rows = [[InlineKeyboardButton(lab, callback_data=f"ldef:set:{field}:{val}")]
+                    for val, lab in listing_defaults.choices(field)]
+            rows.append([InlineKeyboardButton("Bỏ mặc định", callback_data=f"ldef:clear:{field}")])
+            await q.edit_message_text(
+                f"Chọn mặc định cho «{listing_defaults.FIELD_LABELS[field]}»:",
+                reply_markup=InlineKeyboardMarkup(rows))
+        else:
+            await q.answer()
+            text, markup = _defaults_menu(uid)
+            await q.edit_message_text(text, reply_markup=markup)
+    except db.FieldError:
+        await q.answer("Lựa chọn này không hợp lệ ạ.")
 
 
 # ---------------------------------------------------------------- advanced query

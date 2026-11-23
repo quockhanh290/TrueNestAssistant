@@ -75,8 +75,13 @@ môi giới trả lời một trong bốn trường (bấm nút câu hỏi thi�
 trường đó chưa có mặc định → trả `{"text": "Dùng «Cọc 1 tháng» làm mặc định cho các tin sau? …",
 "options": [("Dùng làm mặc định", "ldef:set:<field>:<value>"), ("Không", "ldef:no:<field>")]}`.
 Mỗi trường hỏi **tối đa một lần** mỗi môi giới (kể cả đã trả lời "Không"); đã có mặc định hoặc trường
-ngoài bốn trường → `None`. Bot gửi tin đó ngay sau khi ghi câu trả lời. `ldef:set` lưu mặc định và báo
-"Đã lưu mặc định…"; `ldef:no` chỉ ghi nhận.
+ngoài bốn trường → `None`. `ldef:set` lưu mặc định và báo "Đã lưu mặc định…"; `ldef:no` chỉ ghi nhận.
+**Thời điểm gửi (sửa 23/11 sau khi đo):** qua cầu, câu trả lời bằng số luôn đi vào câu hỏi **mới nhất có lựa
+chọn**. Gửi lời mời ngay sau câu trả lời rồi bot hỏi tiếp trường kế → hai bộ lựa chọn cùng mở, số "1" của môi
+giới rơi vào câu hỏi trường kế chứ không vào lời mời (đo: test M5 đỏ ổn định khi chờ bot im hẳn). Luật: lời mời
+**để dành tới khi chuỗi câu hỏi thiếu xong** (không còn trường nào để hỏi); có nhiều lời mời thì gửi **lần lượt
+từng cái**, cái sau chỉ gửi khi cái trước đã được trả lời (`ldef:set`/`ldef:no`). Mọi lúc chỉ một bộ lựa chọn
+đang mở. Áp dụng như nhau ở Telegram và qua cầu.
 
 **M6 Bot = web.** Một bộ hàm M1–M5 cho cả hai bề mặt.
 - Web: `GET /api/listing-defaults` → `{"fields": [{"field", "label", "value" | null, "choices":

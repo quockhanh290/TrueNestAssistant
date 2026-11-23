@@ -523,6 +523,12 @@ def create_draft_listing(uid, texts, photos, result, *, paste_draft_id=None,
                 return _fail("field_error", error=exc, value=fields[field])
     chash = content_hash_for_listing(texts, photos)
     source_fields, area_notice = listing_rules.listing_area_notice(dict(fields), uid)
+    # BRIDGEQA2 M3: the one point every intake path passes - fill the broker's defaults for
+    # terms the post left empty, before the missing-field check, so they are never asked.
+    from db import listing_defaults
+    defaulted = listing_defaults.apply_defaults(uid, source_fields)
+    if defaulted:
+        result["missing"] = missing = [m for m in missing if m not in defaulted]
     guessed = [field for field in listing_rules.guessed_area_fields(result.get("confidence"))
                if source_fields.get(field)]
     if (result.get("confidence") or {}).get("price_vnd") == "words" and source_fields.get("price_vnd"):
