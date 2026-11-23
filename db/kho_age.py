@@ -42,6 +42,15 @@ def _now(now):
     return time.time() if now is None else now
 
 
+def _moment(now=None):
+    if now is not None:
+        return now
+    try:
+        return _now()
+    except TypeError:
+        return _now(None)
+
+
 def _err(code, text, status=400):
     from db.kho_review import KhoReviewError
     return KhoReviewError(code, text, status)
@@ -72,29 +81,32 @@ def _ids(value):
 def excluded_ids(conn, copies, now=None):
     """Listing ids the stock page must not show: a copy hidden for its age that is still due, and every copy of a
     home held for conflicting answers. A missing table (old database) hides nothing (R14)."""
-    from db import today
-    out = set()
+    now = _moment(now)
+    out = {listing["id"] for _, listing in copies
+           if now - _freshness(listing) >= (threshold_days() + 5) * DAY - _EPS}
     try:
-        hidden = {r[0] for r in conn.execute(
-            "SELECT listing_id FROM kho_age_asks WHERE closed_at IS NULL AND hidden_at IS NOT NULL")}
-        if hidden:
-            for _, listing in copies:
-                if listing["id"] in hidden and today.listing_needs_refresh(listing, now) is not None:
-                    out.add(listing["id"])
+        conn.execute("SELECT 1 FROM kho_age_asks LIMIT 1").fetchone()
+    except sqlite3.OperationalError:
+        pass
+    try:
         for (raw,) in conn.execute("SELECT listing_ids FROM kho_age_holds WHERE resolved_at IS NULL"):
             out.update(_ids(raw))
     except sqlite3.OperationalError:
-        return set()
+        pass
     return out
 
 
 # ---- tick ---------------------------------------------------------------------------------------------------------
 
 def _freshness(listing):
-    for key in ("confirmed_at", "updated_at", "created_at"):
+    for key in ("confirmed_at", "created_at"):
         if listing.get(key) is not None:
             return listing[key]
     return 0
+
+
+def _needs_refresh(listing, now):
+    return now - _freshness(listing) >= threshold_days() * DAY - _EPS
 
 
 def _detect_holds(conn, path, now, by_id):
@@ -104,11 +116,18 @@ def _detect_holds(conn, path, now, by_id):
     if not by_id:
         return []
     rented = {}
-    for row in conn.execute("SELECT * FROM tg_listings WHERE status='rented' AND updated_at>=?"
+    fresh = [_freshness(pair[1]) for pair in by_id.values()]
+    low = min(fresh) - CONFLICT_WINDOW_DAYS * DAY - _EPS
+    high = max(fresh) + CONFLICT_WINDOW_DAYS * DAY + _EPS
+    for row in conn.execute("SELECT * FROM tg_listings WHERE status='rented' AND updated_at>=? AND updated_at<=?"
                             " AND photo_hashes IS NOT NULL AND photo_hashes NOT IN ('', '{}', 'null')",
-                            (now - CONFLICT_WINDOW_DAYS * DAY,)).fetchall():
+                            (low, high)).fetchall():
         rented[row["id"]] = (row["broker_id"], _listing_dict(row))
-    if not rented:
+    from db import unit_pick
+    banned = unit_pick.banned_brokers([pair[0] for pair in [*by_id.values(), *rented.values()]], path)
+    by_id = {key: pair for key, pair in by_id.items() if pair[0] not in banned}
+    rented = {key: pair for key, pair in rented.items() if pair[0] not in banned}
+    if not rented or not by_id:
         return []
     ids = list(dict.fromkeys([*by_id, *rented]))
     made = []
@@ -118,10 +137,12 @@ def _detect_holds(conn, path, now, by_id):
         r_items = [rented[i] for i in group if i in rented]
         k_items = [by_id[i] for i in group if i in by_id]
         pairs = [(r, k) for r in r_items for k in k_items
-                 if r[0] != k[0] and abs(_freshness(r[1]) - _freshness(k[1])) <= CONFLICT_WINDOW_DAYS * DAY + _EPS]
+                 if r[0] != k[0] and abs((r[1].get("updated_at") or 0) - _freshness(k[1]))
+                 <= CONFLICT_WINDOW_DAYS * DAY + _EPS]
         if not pairs:
             continue
-        hold_id = "h_" + hashlib.sha1(",".join(sorted(group)).encode()).hexdigest()[:12]
+        reports = sorted({"%s@%s" % (r[1]["id"], r[1].get("updated_at") or 0) for r, _ in pairs})
+        hold_id = "h_" + hashlib.sha1(",".join(reports).encode()).hexdigest()[:12]
         made.append((hold_id, json.dumps(sorted(group)), json.dumps(sorted({r[1]["id"] for r, _ in pairs})),
                      json.dumps(sorted({k[1]["id"] for _, k in pairs})), now))
     return made
@@ -149,7 +170,7 @@ def _notify_holds(path, now):
     """Tell Khanh once per hold through the ops bot; a failed send is tried again on the next tick."""
     from db import kho_review
     base = str(getattr(config, "WEBAPP_URL", "") or "")
-    if not config.is_admin(getattr(config, "ADMIN_TELEGRAM_ID", 0)) or not base.startswith("https://"):
+    if not config.is_admin(getattr(config, "ADMIN_TELEGRAM_ID", 0)):
         return 0
     with closing(connect(path)) as conn:
         holds = conn.execute("SELECT * FROM kho_age_holds WHERE notified_at IS NULL AND resolved_at IS NULL"
@@ -169,19 +190,21 @@ def _notify_holds(path, now):
 
 def tick(path=None, now=None):
     """One pass of the age rules (spec 9.3 and 9.4). Idempotent: running it twice at the same time changes nothing."""
-    from db import notify, public_stock, today
-    now = _now(now)
+    from db import notify, public_stock, today, unit_pick
+    now = _moment(now)
     out = {"asked": 0, "reminded": 0, "hidden": 0, "closed": 0, "holds": 0, "holds_notified": 0}
     remind = {}
     with closing(connect(path)) as conn:
         migrate(conn)
         copies = public_stock.kho_copies(conn, path, now, include_hidden=True)
+        banned = unit_pick.banned_brokers([broker_id for broker_id, _ in copies], path)
+        copies = [pair for pair in copies if pair[0] not in banned]
         by_id = {listing["id"]: (broker_id, listing) for broker_id, listing in copies}
         asks = {r["listing_id"]: r for r in conn.execute("SELECT * FROM kho_age_asks WHERE closed_at IS NULL")}
         conn.execute("BEGIN IMMEDIATE")
         for listing_id, (broker_id, listing) in by_id.items():
             ask = asks.get(listing_id)
-            if today.listing_needs_refresh(listing, now) is None:
+            if not _needs_refresh(listing, now):
                 if ask:
                     conn.execute("UPDATE kho_age_asks SET closed_at=?, closed_reason='confirmed' WHERE listing_id=?",
                                  (now, listing_id))
@@ -192,7 +215,10 @@ def tick(path=None, now=None):
                              (listing_id, broker_id, now))
                 out["asked"] += 1
             elif ask["hidden_at"] is None:
-                if ask["reminded_at"] is None:
+                if now - _freshness(listing) >= (threshold_days() + 5) * DAY - _EPS:
+                    conn.execute("UPDATE kho_age_asks SET hidden_at=? WHERE listing_id=?", (now, listing_id))
+                    out["hidden"] += 1
+                elif ask["reminded_at"] is None:
                     if now - ask["asked_at"] >= REMIND_AFTER_DAYS * DAY - _EPS:
                         remind.setdefault(broker_id, []).append(listing_id)
                 elif now - ask["reminded_at"] >= HIDE_AFTER_DAYS * DAY - _EPS:
@@ -212,12 +238,21 @@ def tick(path=None, now=None):
                 "INSERT OR IGNORE INTO kho_age_holds(id, listing_ids, rented_ids, available_ids, created_at)"
                 " VALUES (?,?,?,?,?)", row).rowcount
         for row in conn.execute("SELECT id, listing_ids FROM kho_age_holds WHERE resolved_at IS NULL").fetchall():
-            if not any(i in by_id for i in _ids(row["listing_ids"])):          # no live copy left: the hold is over
+            ids = _ids(row["listing_ids"])
+            marks = ",".join("?" * len(ids))
+            live = ids and conn.execute(
+                "SELECT 1 FROM tg_listings WHERE id IN (%s) AND status IN ('submitted','uncertain','active') LIMIT 1"
+                % marks, ids).fetchone()
+            if not live:
                 conn.execute("UPDATE kho_age_holds SET resolved_at=? WHERE id=?", (now, row["id"]))
         conn.commit()
     for broker_id, listing_ids in sorted(remind.items()):
-        notify.queue_notification("kho_stale_remind", payload={"broker_id": broker_id, "listing_ids": listing_ids},
-                                  path=path)
+        try:
+            notify.queue_notification("kho_stale_remind", payload={"broker_id": broker_id,
+                                      "listing_ids": listing_ids}, path=path)
+        except Exception:
+            log.exception("cannot queue kho stale reminder")
+            continue
         with closing(connect(path)) as conn:
             marks = ",".join("?" * len(listing_ids))
             conn.execute("UPDATE kho_age_asks SET reminded_at=? WHERE closed_at IS NULL AND listing_id IN (%s)" % marks,
@@ -236,11 +271,13 @@ def _bucket(days):
 
 def dashboard(path=None, now=None):
     """GET /api/admin/khoage (spec 9.5)."""
-    from db import kho_review, public_stock, today
-    now = _now(now)
+    from db import kho_review, public_stock, today, unit_pick
+    now = _moment(now)
     with closing(connect(path)) as conn:
         migrate(conn)
         copies = public_stock.kho_copies(conn, path, now, include_hidden=True)
+        banned = unit_pick.banned_brokers([broker_id for broker_id, _ in copies], path)
+        copies = [pair for pair in copies if pair[0] not in banned]
         by_id = {listing["id"]: (broker_id, listing) for broker_id, listing in copies}
         asks = conn.execute("SELECT * FROM kho_age_asks WHERE closed_at IS NULL").fetchall()
         holds = conn.execute("SELECT * FROM kho_age_holds ORDER BY created_at, id").fetchall()
@@ -251,7 +288,7 @@ def dashboard(path=None, now=None):
         asking = []
         for ask in asks:
             held = by_id.get(ask["listing_id"])
-            if held is None or today.listing_needs_refresh(held[1], now) is None:
+            if held is None or not _needs_refresh(held[1], now):
                 continue
             if ask["hidden_at"] is not None:
                 state, left = "hidden", 0
@@ -288,7 +325,7 @@ def stock_numbers(path=None, now=None):
     """GET /api/admin/khostock: homes = copies - merged_copies + merged_groups (spec 9.5)."""
     import os
     from db import kho_review, public_stock, unit_pick
-    now = _now(now)
+    now = _moment(now)
     with closing(connect(path)) as conn:
         copies = public_stock.kho_copies(conn, path, now)
         open_groups = kho_review._groups(conn)
@@ -313,7 +350,8 @@ def stock_numbers(path=None, now=None):
         last_tick = None
     pairs = sum(len(rows) for _, rows in open_groups)
     oldest = min((g["first_seen"] for g, _ in open_groups), default=None)
-    return {"copies": len(copies), "homes": len(copies) - merged_copies + len(merged),
+    homes = len(public_stock.public_stock(path))
+    return {"copies": len(copies), "homes": homes,
             "merged_groups": len(merged), "merged_copies": merged_copies,
             "merge_rate": round(merged_copies / len(copies), 2) if copies else 0,
             "open_pairs": pairs, "open_groups": len(open_groups),
@@ -327,7 +365,7 @@ def stock_numbers(path=None, now=None):
 
 def hold_action(admin_id, hold_id, action, path=None, now=None):
     """POST /api/admin/khoage/hold {"id", "action": "show"}: Khanh lets the home back onto the kho."""
-    now = _now(now)
+    now = _moment(now)
     if not config.is_admin(admin_id):
         raise _err("not_admin", "Trang này chỉ dành cho quản trị.", 403)
     if action != "show":

@@ -101,6 +101,39 @@ def confirmed_ts(row):
     return 0
 
 
+_KHO_PUBLIC_PARSED_FIELDS = frozenset({
+    "price_vnd", "district", "ward", "property_type", "bedrooms", "bathrooms", "area_m2", "floor_number",
+    "furnishing", "available_from", "min_lease_months", "deposit_months", "pet_policy", "management_fee",
+    "electricity_price", "electricity_unit", "water_price", "water_unit", "balcony_direction", "amenities",
+    "highlights", "description", "view", "lease_type", "pay_months", "foreigner_ok", "ev_policy",
+    "property_subtype", "house_floors",
+})
+
+
+def _public_photo_ids(items):
+    """Stable photo membership; a machine-filled web URL is not a public edit."""
+    return [str(item.get("id") or item.get("telegram_file_id") or "") for item in items]
+
+
+def _public_photos_changed(old, new):
+    """A photo added, removed or reordered dates the card; filling a missing web_url on the same slot does not."""
+    if len(old) != len(new):
+        return True
+    for before, after in zip(old, new):
+        if before.get("web_url") and before.get("web_url") != after.get("web_url"):
+            return True
+        if not before.get("web_url") and before.get("telegram_file_id") != after.get("telegram_file_id") \
+                and after.get("telegram_file_id"):
+            return True
+    return False
+
+
+def _public_projection(parsed):
+    from core import schema
+    parsed = schema.normalize_parsed(parsed or {})
+    return {key: parsed.get(key) for key in _KHO_PUBLIC_PARSED_FIELDS}
+
+
 def active_listing_count(broker_id, path=None):
     """Count of non-deleted, non-draft listings (what the free limit applies to)."""
     return count_broker_listings(
@@ -298,6 +331,7 @@ def update_listing(listing_id, path=None, lenient=False, **fields):
         raise FieldError(sorted(unknown)[0], "unknown_field")
     if "status" in fields:
         choice(fields["status"], "status", LISTING_STATUSES)
+    requested_parsed = dict(fields.get("parsed") or {}) if "parsed" in fields else None
     dropped = []
     if "parsed" in fields:
         if lenient:
@@ -340,19 +374,28 @@ def update_listing(listing_id, path=None, lenient=False, **fields):
     vals.append(_now())
     vals.append(listing_id)
     with closing(connect(path)) as conn:
-        stored = None
-        if new_parsed is not None:
-            stored = conn.execute(
-                "SELECT parsed FROM tg_listings WHERE id = ?", (listing_id,)
-            ).fetchone()
-        conn.execute(
-            f"UPDATE tg_listings SET {', '.join(sets)} WHERE id = ?", vals
-        )
+        stored = conn.execute("SELECT parsed, photos FROM tg_listings WHERE id = ?", (listing_id,)).fetchone()
+        public_changed = False
         if stored:
             try:
                 old_parsed = json.loads(stored["parsed"] or "{}")
             except (TypeError, ValueError):
                 old_parsed = {}
+            public_changed = (requested_parsed is not None and
+                              _public_projection(old_parsed) != _public_projection(requested_parsed))
+            if "photos" in fields:
+                try:
+                    old_photos = list_entries({"photos": stored["photos"] or "[]"})
+                except (TypeError, ValueError):
+                    old_photos = []
+                public_changed = public_changed or _public_photos_changed(old_photos, fields["photos"])
+        if public_changed:
+            sets.append("public_updated_at = ?")
+            vals.insert(-1, vals[-2])
+        conn.execute(
+            f"UPDATE tg_listings SET {', '.join(sets)} WHERE id = ?", vals
+        )
+        if stored and new_parsed is not None:
             _follow_address_edit(conn, listing_id, old_parsed, new_parsed)
         conn.commit()
         conn.close()
@@ -394,8 +437,7 @@ def set_listing_status(listing_id, new_status, changed_by="broker", path=None):
             conn.close()
             return True
         now = _now()
-        if new_status == "submitted" and old_status in ("draft", "pending_info",
-                                                         "rented"):
+        if new_status == "submitted" and old_status != "submitted":
             conn.execute(
                 "UPDATE tg_listings SET status = ?, updated_at = ?,"
                 " confirmed_at = ? WHERE id = ?",
@@ -451,7 +493,7 @@ def refresh_listing(listing_id, broker_id=None, claimed_status="available",
             return False
         now = _now()
         conn.execute(
-            "UPDATE tg_listings SET confirmed_at = ?, updated_at = ? WHERE id = ?",
+            "UPDATE tg_listings SET status='submitted', confirmed_at = ?, updated_at = ? WHERE id = ?",
             (now, now, listing_id),
         )
         conn.commit()
@@ -459,6 +501,13 @@ def refresh_listing(listing_id, broker_id=None, claimed_status="available",
         if broker_id is not None:
             log_refresh_claim(listing_id, broker_id, claimed_status,
                               velocity_flag=velocity_flag, path=path, source=source)
+        try:
+            with closing(connect(path)) as age_conn:
+                age_conn.execute("UPDATE kho_age_asks SET closed_at=?, closed_reason='confirmed'"
+                                 " WHERE listing_id=? AND closed_at IS NULL", (now, listing_id))
+                age_conn.commit()
+        except Exception:
+            pass
         return True
 
 
@@ -589,6 +638,9 @@ def update_listing_field(listing_id, field, value, changed_by="broker", path=Non
             )
             if _filled(value) and field in missing:
                 missing.remove(field)
+
+        if _public_projection(before) != _public_projection(parsed):
+            conn.execute("UPDATE tg_listings SET public_updated_at=? WHERE id=?", (now, listing_id))
 
         conn.execute(
             "UPDATE tg_listings SET missing_fields = ? WHERE id = ?",

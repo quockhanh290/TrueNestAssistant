@@ -51,8 +51,10 @@ LOCKED_FIELDS = ("price_vnd", "available_from", "primary_phone", "username")
 KHO_FIELDS = (
     "district", "ward", "property_type", "bedrooms", "bathrooms", "area_m2", "floor_number", "furnishing",
     "available_from", "min_lease_months", "deposit_months", "pet_policy", "management_fee", "electricity_price",
-    "water_price", "balcony_direction", "amenities", "highlights", "description",
+    "water_price", "balcony_direction", "view", "lease_type", "pay_months", "foreigner_ok", "ev_policy",
+    "property_subtype", "house_floors", "amenities", "highlights", "description",
 )
+_UTILITY_PAIRS = {"electricity_price": "electricity_unit", "water_price": "water_unit"}
 _LIST_FIELDS = ("amenities", "highlights")
 _DIFF_VI = {"district": "quận", "bedrooms": "số phòng ngủ", "area": "diện tích"}
 _STREET_NUMBER = re.compile(r"^\s*(?:số\s*)?\d+[\w/\-]*\s*,?\s*", re.I)
@@ -180,11 +182,18 @@ def _empty(value):
 
 def field_value(listing, field):
     from db import public_stock
+    from core import schema
     if field == "description":
         return descsrc.public_description(listing) or ""
-    parsed = (listing or {}).get("parsed") or {}
+    parsed = schema.normalize_parsed((listing or {}).get("parsed") or {})
     if field in _LIST_FIELDS:
         return public_stock._clean(parsed.get(field) or [])
+    if field == "pet_policy":
+        from db import listing_rules
+        value = parsed.get(field)
+        if _empty(value):
+            value = listing_rules.listing_pet_policy(parsed)
+        return public_stock._clean(value)
     return public_stock._clean(parsed.get(field))
 
 
@@ -224,16 +233,15 @@ def build_entry(unit, brokers, lang, merges=(), path=None, info=None):
     from db import public_stock
     copies = list(unit["copies"])
     by_id = {listing["id"]: (broker_id, listing) for broker_id, listing in copies}
-    rep = unit["rep"]
+    priced = unit_pick.price_info(copies, path)      # path None = the configured database, as everywhere else
+    rep = priced["rep"]
     ordered = sorted(merges or (), key=lambda m: (m.get("published_at") or 0, m.get("id") or 0))
-    for merge in ordered:
-        if merge.get("shown_set") and merge.get("shown_id") in by_id:
-            rep = by_id[merge["shown_id"]]
     broker_id, listing = rep
     entry = {"id": str(listing["id"]), "price_vnd": public_stock._price(listing), "copies": len(copies),
              "quality": public_stock.listing_rules.listing_quality(listing),
              "broker": {"name": public_stock._public_name(brokers.get(broker_id), lang)}}
     marks = {}
+    field_sources = {}
     others = [pair for pair in unit_pick.copy_order(copies) if pair[1]["id"] != listing["id"]]
     chosen = {}
     if len(copies) > 1:
@@ -245,22 +253,67 @@ def build_entry(unit, brokers, lang, merges=(), path=None, info=None):
             chosen.update(held)
     for field in KHO_FIELDS:
         value = field_value(listing, field)
+        source_pair = rep
         if field in chosen and chosen[field] in by_id:
-            value = field_value(by_id[chosen[field]][1], field)
+            source_pair = by_id[chosen[field]]
+            value = field_value(source_pair[1], field)
             marks[field] = "chosen"
-        elif _empty(value) and len(copies) > 1 and field not in LOCKED_FIELDS:
+        elif _empty(value) and len(copies) > 1 and (field not in LOCKED_FIELDS or field == "available_from"):
             for _, other in others:
                 candidate = field_value(other, field)
                 if not _empty(candidate):
                     value = candidate
+                    source_pair = next(pair for pair in copies if pair[1]["id"] == other["id"])
                     marks[field] = "filled"
                     break
         entry[field] = value
+        if field == "house_floors" and entry.get("property_type") != "house":
+            entry[field] = value = None
+        if not _empty(value):
+            field_sources[field] = [{"value": value, "listing_id": source_pair[1]["id"],
+                                     "broker_id": source_pair[0]}]
+        if field in _UTILITY_PAIRS:
+            unit_field = _UTILITY_PAIRS[field]
+            source = listing
+            if field in chosen and chosen[field] in by_id:
+                source = by_id[chosen[field]][1]
+            elif _empty(field_value(listing, field)) and not _empty(value):
+                source = next((other for _, other in others if field_value(other, field) == value), listing)
+            entry[unit_field] = field_value(source, unit_field)
+            if not _empty(entry[unit_field]):
+                source_broker = next(b for b, item in copies if item["id"] == source["id"])
+                field_sources[unit_field] = [{"value": entry[unit_field], "listing_id": source["id"],
+                                              "broker_id": source_broker}]
+    for field in _LIST_FIELDS:
+        combined = []
+        for _, source in [rep, *others]:
+            for value in field_value(source, field) or []:
+                key = str(value).strip().casefold()
+                if key and all(str(old).strip().casefold() != key for old in combined):
+                    combined.append(value)
+        entry[field] = combined
+        field_sources[field] = []
+        for value in combined:
+            for source_broker, source in [rep, *others]:
+                if any(str(item).strip().casefold() == str(value).strip().casefold()
+                       for item in field_value(source, field) or []):
+                    field_sources[field].append({"value": value, "listing_id": source["id"],
+                                                 "broker_id": source_broker})
+                    break
     stats = {"shown": 0, "other": 0, "dropped": 0}
     if len(copies) == 1:
-        entry["photos"] = [{"ref": item["id"], "web_url": item.get("web_url") or None}
-                           for item in list_entries(listing)
-                           if item.get("telegram_file_id") or item.get("web_url")]
+        from db import same_home
+        taken, unique = [], []
+        for item in list_entries(listing):
+            if not (item.get("telegram_file_id") or item.get("web_url")):
+                continue
+            hashes = _hash_ints(listing, item)
+            if hashes and any(same_home.near(h, old) for h in hashes for old in taken):
+                stats["dropped"] += 1
+                continue
+            unique.append({"ref": item["id"], "web_url": item.get("web_url") or None})
+            taken.extend(hashes)
+        entry["photos"] = unique
         stats["shown"] = sum(1 for p in entry["photos"] if p["web_url"])
     else:
         from db import same_home
@@ -282,9 +335,42 @@ def build_entry(unit, brokers, lang, merges=(), path=None, info=None):
                 taken.extend(hashes)
                 stats["other"] += 1
         entry["photos"] = photos
-    entry["updated_at"] = listing.get("confirmed_at") or listing.get("updated_at")
+    quality_parsed = dict(listing.get("parsed") or {})
+    for _, other in others:
+        for key, value in (other.get("parsed") or {}).items():
+            if _empty(quality_parsed.get(key)) and not _empty(value):
+                quality_parsed[key] = value
+    quality_parsed.update({field: entry.get(field) for field in KHO_FIELDS})
+    quality_parsed["price_vnd"] = entry["price_vnd"]
+    quality_parsed["primary_phone"] = (listing.get("parsed") or {}).get("primary_phone")
+    entry["quality"] = public_stock.listing_rules.listing_quality(
+        {"parsed": quality_parsed, "photos": entry["photos"], "status": "submitted"})
+    prices = sorted({_price for _price in (public_stock._price(item) for _, item in copies) if _price is not None})
+    if len(prices) > 1:
+        entry["other_prices"] = [price for price in prices if price != entry["price_vnd"]]
+        entry["price_counts"] = [{"price_vnd": price,
+                                  "count": sum(public_stock._price(item) == price for _, item in copies)}
+                                 for price in prices]
+    suspects = priced.get("suspect_prices", [])
+    if suspects:
+        entry["suspect_prices"] = suspects
+    entry["updated_at"] = max(max(item.get("confirmed_at") or 0,
+                                   item.get("public_updated_at") or 0,
+                                   item.get("created_at") or 0) for _, item in copies)
     if info is not None:
+        photo_sources = []
+        owners = {item.get("id"): (source["id"], broker_id) for broker_id, source in copies
+                  for item in list_entries(source)}
+        for photo in entry["photos"]:
+            owner = owners.get(photo["ref"])
+            if owner:
+                photo_sources.append({**photo, "listing_id": owner[0], "broker_id": owner[1]})
         info["marks"], info["photos"] = marks, stats
+        info["sources"] = {"fields": field_sources, "photos": photo_sources,
+                           "prices": [{"price_vnd": public_stock._price(source), "listing_id": source["id"],
+                                       "broker_id": broker_id,
+                                       "state": "main" if source["id"] == entry["id"] else "other"}
+                                      for broker_id, source in copies]}
     return entry
 
 
@@ -575,6 +661,8 @@ def tick(path=None, now=None):
         kho_age = None
     if kho_age is not None:
         out["age"] = kho_age.tick(path, now)
+    from db import kho_sources
+    out["sources"] = kho_sources.record(path, now)
     out["sent"] = run_digest(send_via_ops, path, now)
     _set_meta(path, "last_tick_at", now)
     return out
@@ -709,8 +797,6 @@ def _resolve(conn, a, b, allow_deleted=False):
     if len(listings) < 2:
         raise KhoReviewError("not_found", "Không tìm thấy cặp tin này.", 404)
     la, lb = listings[lo], listings[hi]
-    if la["broker_id"] == lb["broker_id"]:
-        raise KhoReviewError("same_broker", "Hai tin của cùng một môi giới, không chấm ở đây.", 400)
     known = conn.execute("SELECT 1 FROM kho_review_pairs WHERE a_id=? AND b_id=?", (lo, hi)).fetchone() or \
         conn.execute("SELECT 1 FROM kho_review_labels WHERE a_id=? AND b_id=?", (lo, hi)).fetchone()
     if not known:
@@ -720,8 +806,10 @@ def _resolve(conn, a, b, allow_deleted=False):
     return lo, hi, la, lb
 
 
-def _machine_shown(la, lb):
-    return unit_pick.copy_order([(la["broker_id"], la), (lb["broker_id"], lb)])[0][1]["id"]
+def _machine_shown(la, lb, path=None):
+    copies = [(la["broker_id"], la), (lb["broker_id"], lb)]
+    return (unit_pick.price_info(copies, path)["rep"] if path
+            else unit_pick.copy_order(copies)[0])[1]["id"]
 
 
 def _shown_id(shown, lo, hi):
@@ -824,9 +912,10 @@ def pair_view(admin_id, a, b, shown=None, path=None, now=None, photo_token=None)
     with closing(connect(path)) as conn:
         lo, hi, la, lb = _resolve(conn, a, b)
         asked = _shown_id(shown, lo, hi)
-        default_id = _machine_shown(la, lb)
-        merge = _active_merge(conn, lo, hi)
-        shown_id = asked or (merge["shown_id"] if merge and merge["shown_set"] else default_id)
+        default_id = _machine_shown(la, lb, path)
+        if asked is not None and asked != default_id:
+            raise _bad("Tin hiện do hệ thống chọn theo giá chính.")
+        shown_id = default_id
         ba, bb = _broker(conn, la["broker_id"]), _broker(conn, lb["broker_id"])
         pair_row = conn.execute("SELECT * FROM kho_review_pairs WHERE a_id=? AND b_id=?", (lo, hi)).fetchone()
         found = _groups(conn)
@@ -888,9 +977,11 @@ def _validate_choices(choices, rows):
 def _prepare(conn, path, admin_id, a, b, shown, choices):
     _admin(admin_id)
     lo, hi, la, lb = _resolve(conn, a, b)
-    default_id = _machine_shown(la, lb)
+    default_id = _machine_shown(la, lb, path)
     shown_id = _shown_id(shown, lo, hi) or default_id
-    shown_set = 1 if shown_id != default_id else 0
+    if shown_id != default_id:
+        raise _bad("Tin hiện do hệ thống chọn theo giá chính.")
+    shown_set = 0
     ba, bb = _broker(conn, la["broker_id"]), _broker(conn, lb["broker_id"])
     rows = _rows(la, lb, ba, bb, "a" if shown_id == lo else "b")
     picked = _validate_choices(choices, rows)
@@ -918,7 +1009,7 @@ def _unit_for(conn, path, prep):
         unit = unit_a
     else:
         members = unit_a["copies"] + unit_b["copies"]
-        unit = {"copies": members, "rep": unit_pick.copy_order(members)[0]}
+        unit = {"copies": members, "rep": unit_pick.price_info(members, path)["rep"]}
     brokers = public_stock._broker_rows(conn, unit["copies"])
     ids = {listing["id"] for _, listing in unit["copies"]}
     merges = [m for m in current_merges(ids, conn) if (m["a_id"], m["b_id"]) != (lo, hi)]

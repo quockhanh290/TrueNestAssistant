@@ -1151,8 +1151,8 @@ async def send_outbox_notifications(ctx):
                     if count and batch_text:
                         row = db.get_broker(broker_id) or {}
                         who = html.escape(str(row.get("display_name") or row.get("name") or get_pronoun(broker_id)))
-                        head = ("Kho công khai: %d tin của %s sắp ẩn vì quá %d ngày chưa xác nhận. "
-                                "Bấm Còn trống để giữ tin trên kho." % (count, who, kho_age.threshold_days()))
+                        head = ("%d tin của %s đã quá %d ngày chưa xác nhận. Căn còn trống không?"
+                                % (count, who, kho_age.threshold_days()))
                         sent = await ctx.bot.send_message(chat_id=broker_id, text=head + "\n\n" + batch_text,
                                                           parse_mode="HTML", reply_markup=batch_kb)
                         new_id = getattr(sent, "message_id", None)
