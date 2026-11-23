@@ -44,6 +44,11 @@
 <link rel="preload" as="script" href="/static/v2/pages-debrief.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 <link rel="preload" as="script" href="/static/v2/pages-dealcheck.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 <link rel="preload" as="script" href="/static/v2/pages-kho.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v3/pages-admin3.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v3/pages-admin-kho3.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v3/pages-dupupdate.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v3/pages-xboard.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
+<link rel="preload" as="script" href="/static/v3/pages-post3.js" onload="this.dataset.loadState='loaded'" onerror="this.dataset.loadState='failed'">
 </head>
 <body>
 <main class="app" id="app"><section class="tn-form" role="status" data-load-pending>Đang tải TrueNest…</section></main>
@@ -67,6 +72,11 @@
 <script type="application/x-truenest-script" src="/static/v3/pages-shares.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-xbroker.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-pick.js"></script>
+<script type="application/x-truenest-script" src="/static/v3/pages-admin3.js"></script>
+<script type="application/x-truenest-script" src="/static/v3/pages-admin-kho3.js"></script>
+<script type="application/x-truenest-script" src="/static/v3/pages-dupupdate.js"></script>
+<script type="application/x-truenest-script" src="/static/v3/pages-xboard.js"></script>
+<script type="application/x-truenest-script" src="/static/v3/pages-post3.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-forms-listing.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-hub.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-settings.js"></script>
@@ -99,13 +109,12 @@
 <script type="module">
   var app = document.getElementById('app');
   var sources = Array.prototype.map.call(
-    document.querySelectorAll('script[type="application/x-truenest-script"]'),
     function (node) { return node.getAttribute('src'); });
   var delays = [500, 1500];
   /* Man khach thue (bot sale) chi can mot phan ma; tep cua moi gioi chi tai khi mo man moi gioi.
    * Quyet dinh sau khi platform.js chay (vi tri trang chi lay qua lop boc nen tang). Tep preload cua
    * nhom moi gioi duoc them bang JS luc do, nen khach thue khong tai chung. */
-  var BROKER_ONLY = ['pages-forms', 'forms3', 'pages-forms-client', 'pages-forms-more', 'pages-forms-tools', 'pages-forms-listing', 'pages-hub', 'pages-settings', 'ui3', 'theme', 'pages-listings', 'pages-lists', 'pages-more', 'pages-tools', 'pages-canxem', 'pages-clients', 'pages-matches', 'pages-admin', 'pages-viewings', 'pages-deals', 'pages-tools3', 'pages-shares', 'pages-xbroker', 'pages-pick'];
+  var BROKER_ONLY = ['pages-forms', 'forms3', 'pages-forms-client', 'pages-forms-more', 'pages-forms-tools', 'pages-forms-listing', 'pages-hub', 'pages-settings', 'ui3', 'theme', 'pages-listings', 'pages-lists', 'pages-more', 'pages-tools', 'pages-canxem', 'pages-clients', 'pages-matches', 'pages-admin', 'pages-viewings', 'pages-deals', 'pages-tools3', 'pages-shares', 'pages-xbroker', 'pages-pick', 'pages-admin3', 'pages-admin-kho3', 'pages-dupupdate', 'pages-xboard', 'pages-post3'];
   var RENTER_PATHS = /^\/(me|offers|schedule|booked|history|kept|contacts|debrief|request|kho|deal)(\/|$)/;
   var skip = {}, renterMode = false;
   function baseName(source) { return source.split('?')[0].split('/').pop().replace(/\.js$/, ''); }
