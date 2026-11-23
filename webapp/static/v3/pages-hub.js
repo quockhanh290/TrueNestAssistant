@@ -1,0 +1,193 @@
+/* TrueNest v3 nhom N1: trang chinh (/), chao mung (/welcome), Dashboard phuong an A (/dashboard).
+ * Du lieu va luat nghiep vu giu nguyen v2: Hom nay toi da 3 dong, Khach can can toi da 3 khach (cham ca dong -> Can hop),
+ * nam dong dieu huong, hop chao mung khi chua dang ky (data-open-bot). Dung qua TrueNestAPI; khong goi mang truc tiep.
+ * Dang ky truoc cac trang v2 de route v3 thang route cung ten. */
+(function () {
+  'use strict';
+  var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, esc = UI.esc;
+  var TIER = { free: 'Free', premium: 'Premium' };
+  var TODAY_ICONS = { viewing: 'calendar', stale: 'clock', followup: 'users', missing_info: 'alert', canxem: 'clipboard', xbroker: 'link' };
+
+  function compactDay(iso) {
+    return UI.fmtDay(iso).replace(/^Chủ nhật/, 'CN').replace(/^Thứ Hai/, 'T2').replace(/^Thứ Ba/, 'T3')
+      .replace(/^Thứ Tư/, 'T4').replace(/^Thứ Năm/, 'T5').replace(/^Thứ Sáu/, 'T6').replace(/^Thứ Bảy/, 'T7');
+  }
+  function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  /* Viec cua khach dang cho can da co trong nhom Khach can can: khong lap lai o Hom nay. */
+  function visibleToday(d) {
+    var open = {};
+    (d.open_clients || []).forEach(function (c) { open[String(c.id)] = true; });
+    return (d.today_items || []).filter(function (item) {
+      var match = /^\/clients\/([^/?]+)/.exec(String(item.target || ''));
+      return !(match && open[decodeURIComponent(match[1])]);
+    });
+  }
+
+  /* ---------- khung xuong ---------- */
+  function hubSkeleton() {
+    return { today: UI.skWrap(UI.skCard(70)), nav: UI.sec('Quản lý') + UI.skWrap(UI.skRows(5, 'tile')) };
+  }
+
+  /* ---------- trang chinh ---------- */
+  function greeting(p, d) {
+    var words = String(p.name || '').trim().split(/\s+/), first = words[words.length - 1] || '';
+    return '<div class="v3-hi"><h1 class="v3-h1 v3-hi__h">' + (first ? 'Chào ' + esc(first) : 'Xin chào') + '</h1>' +
+      '<span class="v3-mono v3-hi__d">' + esc(d && d.date ? compactDay(d.date) : '') + '</span></div>';
+  }
+  function todayRow(item) {
+    var time = item.kind === 'viewing' && item.time ? item.time : '';
+    var lead = time ? '<span class="v3-trow__tm v3-num">' + esc(time) + '</span>'
+      : '<span class="v3-trow__ic" aria-hidden="true">' + UI.ICON[TODAY_ICONS[item.kind] || 'calendar'](20) + '</span>';
+    var to = item.target || '/dashboard';
+    return '<a class="v3-trow" href="' + U3.href(to) + '" data-go="' + esc(to) + '">' + lead +
+      '<span class="v3-trow__b"><b>' + esc(item.label || '') + '</b>' + (item.sub ? '<span class="v3-mono">' + esc(item.sub) + '</span>' : '') + '</span>' +
+      '<span class="v3-chev">' + UI.ICON.chevron(16) + '</span></a>';
+  }
+  function todayBlock(d) {
+    var list = visibleToday(d);
+    if (!list.length) {
+      if (!num((d.counts || {}).listings)) {
+        return UI.emptyState('building', 'Hôm nay chưa có việc cần xử lý.', 'Thêm căn đầu tiên để bắt đầu quản lý kho.',
+          '<a class="tn-btn" href="' + U3.href('/listings/new') + '" data-go="/listings/new">Thêm căn đầu tiên</a>');
+      }
+      return '<div class="v3-today v3-today--quiet">' + UI.note('calendar', 'Hôm nay chưa có việc cần xử lý.') + '</div>';
+    }
+    return '<div class="v3-today"><div class="v3-today__top"><span class="v3-today__n v3-num">' + list.length + '</span>' +
+      '<span class="v3-today__l">việc cần xử lý hôm nay' + (list.length > 3 ? '<small>' + U3.secLink('/dashboard', 'Xem tất cả') + '</small>' : '') + '</span></div>' +
+      list.slice(0, 3).map(todayRow).join('') + '</div>'; // display-only
+  }
+  function clientRows(d) {
+    return '<div class="tn-rows v3-grp">' + (d.open_clients || []).slice(0, 3).map(function (c) { // display-only
+      var days = num(c.days_since_update), to = '/clients/' + String(c.id) + '/matches', hit = num(c.match_count);
+      return '<a class="v3-cr" href="' + U3.href(to) + '" data-go="' + esc(to) + '">' + UI.avatar(c.name || 'Khách', 40) +
+        '<span class="v3-cr__b"><span class="v3-cr__l1"><b>' + esc(c.name || 'Khách') + '</b><span class="v3-mono' + (c.needs_callback ? ' is-late' : '') + '">' + days + ' ngày</span></span>' +
+        '<span class="v3-cr__l2"><span class="tn-ell">' + esc(c.summary || '') + '</span>' + (hit > 0 ? '<span class="v3-bd">' + hit + ' căn hợp</span>' : '') + '</span></span>' +
+        '<span class="v3-chev">' + UI.ICON.chevron(16) + '</span></a>';
+    }).join('') + '</div>';
+  }
+  function navRows(d, p) {
+    var c = d.counts || {}, positive = function (v) { return num(v) > 0 ? String(num(v)) : ''; };
+    return UI.rows([
+      U3.navRow({ to: '/dashboard', icon: 'chart', label: 'Dashboard' }),
+      U3.navRow({ to: '/listings', icon: 'building', label: 'Quản lý căn', val: positive(c.listings) }),
+      U3.navRow({ to: '/clients', icon: 'users', label: 'Quản lý khách', val: positive(c.clients) }),
+      U3.navRow({ to: '/profile', icon: 'user', label: 'Hồ sơ', val: p && p.tier ? (TIER[p.tier] || p.tier) : '' }),
+      U3.navRow({ to: '/settings', icon: 'settingsHub', label: 'Cài đặt' })
+    ]);
+  }
+  function welcomeCard(d) {
+    /* router.js xu ly data-open-bot: PF.openBotLink(...). */
+    return '<div class="tn-card tn-empty v3-welcome" role="status"><h2>Chào mừng đến TrueNest</h2><p>Mở chat bot để bắt đầu tài khoản môi giới.</p>' +
+      '<button type="button" class="tn-btn" data-open-bot="' + esc(d.bot_link || '') + '">Mở chat bot</button></div>';
+  }
+
+  App.route('/', 'TrueNest', function (ctx) {
+    var el = ctx.el;
+    el.innerHTML = '<div class="tn-page tn-page--hub v3-page v3-hub"><h1 class="sr-only">TrueNest</h1><div data-greet></div><div data-today></div><div data-clients></div><div data-nav></div></div>';
+    var greet = el.querySelector('[data-greet]'), today = el.querySelector('[data-today]'), clients = el.querySelector('[data-clients]'), nav = el.querySelector('[data-nav]');
+    /* STAGEFIX: trang chinh dang ky bo tai voi router de Back sau xoa/huy ve lai so dem moi. */
+    function paint(quiet) {
+      if (!quiet) { var sk = hubSkeleton(); greet.innerHTML = ''; today.innerHTML = sk.today; clients.innerHTML = ''; nav.innerHTML = sk.nav; }
+      return Promise.all([API.profile(), API.today()]).then(function (r) {
+        var d = r[1];
+        if (d && d.registered === false) { greet.innerHTML = ''; today.innerHTML = welcomeCard(d); clients.innerHTML = ''; nav.innerHTML = ''; return; }
+        var total = num(d.open_clients_total), shown = (d.open_clients || []).length;
+        greet.innerHTML = greeting(r[0] || {}, d);
+        today.innerHTML = todayBlock(d);
+        clients.innerHTML = shown ? UI.sec('Khách cần căn · ' + total, total > 3 ? U3.secLink('/clients', 'Xem cả ' + total) : '') + clientRows(d) : '';
+        nav.innerHTML = UI.sec('Quản lý') + navRows(d, r[0]);
+      }, function (e) {
+        if (quiet) return;
+        greet.innerHTML = ''; clients.innerHTML = '';
+        today.innerHTML = UI.blockError(e);
+        nav.innerHTML = UI.sec('Quản lý') + navRows({ counts: {} }, {});
+      });
+    }
+    UI.watch(today, paint).reload(false);
+    return { buttons: function () { return {}; } };
+  });
+
+  /* ---------- chao mung ---------- */
+  var STEPS = [
+    ['Gửi tin căn đầu tiên', 'Chuyển tiếp tin Zalo hoặc Facebook cho bot'],
+    ['Thêm khách cần căn', 'Ngân sách, khu vực, số phòng'],
+    ['Gửi căn hợp cho khách', 'Bot gợi ý, bạn chọn rồi gửi']
+  ];
+  function welcomeBody(d) {
+    var steps = STEPS.map(function (s, i) {
+      return '<div class="v3-step"><i class="v3-step__dot' + (i === 0 ? ' is-on' : '') + '" aria-hidden="true"></i><span><b>' + esc(s[0]) + '</b><span>' + esc(s[1]) + '</span></span></div>';
+    }).join('');
+    return '<div class="v3-welcome-top"><span class="v3-bigicon" aria-hidden="true">' + UI.ICON.home(34) + '</span><h1 class="v3-h1 v3-center">Chào mừng đến TrueNest</h1>' +
+      '<p class="v3-lede">Gửi tin căn cho bot, app tự sắp xếp. Ba bước là xong.</p></div><div class="tn-rows v3-steps">' + steps + '</div>' +
+      '<div class="v3-bottombar"><button type="button" class="v3-bbtn v3-bbtn--main" data-open-bot="' + esc(d.bot_link || '') + '">Đăng căn đầu tiên</button>' +
+      '<button type="button" class="v3-bbtn v3-bbtn--soft" data-later>Để sau</button></div>';
+  }
+  App.route('/welcome', 'Chào mừng', function (ctx) {
+    ctx.el.innerHTML = '<div class="tn-page v3-page v3-welcome-page"><h1 class="sr-only">Chào mừng</h1><div data-welcome></div></div>';
+    var body = ctx.el.querySelector('[data-welcome]');
+    UI.load(body, function () { return API.today(); }, function (d) {
+      if (d && d.registered === false) return welcomeBody(d);
+      App.replace('/');
+      return '';
+    }, { what: 'màn chào', skeleton: UI.skWrap(UI.skCard(60) + UI.skRows(3, 'tile')) });
+    ctx.el.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-later]')) return;
+      PF.haptic.tap(); PF.close();
+    });
+    return { buttons: function () { return {}; } };
+  });
+
+  /* ---------- Dashboard phuong an A ---------- */
+  function dashStatus(d) {
+    var c = d.status_counts || {}, total = Object.keys(c).reduce(function (a, k) { return a + num(c[k]); }, 0);
+    if (!total) return '';
+    var segs = [
+      { key: 'open', v: num(d.listed_count), label: 'Còn trống' },
+      { key: 'soon', v: num(c.negotiating) + num(c.deposited), label: 'Đang chốt' },
+      { key: 'rented', v: num(c.rented), label: 'Đã thuê' },
+      { key: 'rest', v: num(c.draft) + num(c.pending_info) + num(c.expired), label: 'Chưa đăng / hết hạn' }
+    ].filter(function (s) { return s.v; });
+    return UI.sec('Trạng thái căn') + '<div class="tn-card tn-chart tn-chart--row v3-card">' +
+      UI.donut({ segs: segs, center: total, centerLabel: 'căn', aria: total + ' căn' }) + UI.legend(segs) + '</div>';
+  }
+  function dashToday(d) {
+    var vs = (d.viewings || []).filter(function (v) { return v.status !== 'cancelled'; });
+    if (!vs.length) return UI.sec('Hôm nay') + '<div class="tn-card v3-card">' + UI.note('calendar', 'Hôm nay chưa có buổi xem nào.') + '</div>';
+    return UI.sec('Hôm nay') + UI.rows(vs.map(function (v) {
+      return U3.row({ to: v.client_id ? '/clients/' + encodeURIComponent(v.client_id) : '/viewings', icon: 'calendar', label: v.client_name || 'Buổi xem', sub: [v.time || '', v.listing_title || ''].filter(Boolean).join(' · ') });
+    }));
+  }
+  function dashTiles(d) {
+    var c = d.counts || {}, fu = d.followups || [], ms = d.month_summary || {};
+    return '<div class="v3-tiles">' +
+      U3.tile({ to: '/listings', icon: 'building', acc: 'blue', label: 'Căn đang đăng', value: num(d.listed_count) || num(c.listings), hint: 'trong kho' }) +
+      U3.tile({ to: '/clients', icon: 'users', acc: 'orange', label: 'Khách cần căn', value: num(d.open_clients_total), hint: fu.length ? fu.length + ' cần theo dõi' : 'đang chờ căn' }) +
+      U3.tile({ to: '/viewings', icon: 'calendar', acc: 'purple', label: 'Lịch xem', value: num(c.viewings_upcoming), hint: 'sắp tới' }) +
+      U3.tile({ to: '/deals', icon: 'card', acc: 'green', label: 'Phí đã chốt', value: UI.fmtMoney(ms.total_commission_vnd || 0), hint: 'tháng này' }) + '</div>';
+  }
+  function dashEmpty(d) {
+    var c = d.counts || {}, st = d.status_counts || {};
+    var any = num(c.listings) || num(c.clients) || num(c.viewings_upcoming) || (d.viewings || []).length || Object.keys(st).some(function (k) { return num(st[k]); });
+    return !any;
+  }
+  App.route('/dashboard', 'Dashboard', function (ctx) {
+    ctx.el.innerHTML = U3.page('Dashboard', '<div data-body></div>', 'v3-dash');
+    var body = ctx.el.querySelector('[data-body]');
+    /* /api/today thuoc moi goi; bieu do tuan can Pro nen khong de no chan cac khoi mien phi. */
+    UI.load(body, function () { return API.today(); }, function (d) {
+      if (dashEmpty(d)) return '';
+      return dashTiles(d) + dashStatus(d) + dashToday(d) + '<div data-week-chart></div>';
+    }, {
+      what: 'dashboard', skeleton: UI.skWrap(UI.skTiles(2) + UI.skCard(80)),
+      errorHtml: function (e) { return U3.failure(e, 'Không tải được dashboard'); },
+      empty: UI.emptyState('chart', 'Chưa có số liệu', 'Số liệu sẽ hiện khi ' + UI.address() + ' có căn hoặc lịch xem.',
+        '<a class="tn-btn" href="' + U3.href('/listings/new') + '" data-go="/listings/new">Thêm căn đầu tiên</a>'),
+      onData: function () {
+        var week = body.querySelector('[data-week-chart]'); if (!week) return;
+        UI.load(week, function () { return API.viewings(); }, function (v) { return UI.sec('Lịch xem 7 ngày') + UI.weekBars(v.viewings || v); },
+          { what: 'biểu đồ tuần', skeleton: UI.skWrap(UI.skCard(80)), errorHtml: function (e) { return UI.blockError(e); } });
+      }
+    });
+    return { buttons: function () { return {}; } };
+  });
+})();
