@@ -8,9 +8,57 @@ Ghi chú về số đo: DB đo là `broker_bot.db` trên máy Windows, đọc ch
 
 ---
 
+## 0. Việc đau nhất (Khanh nói rõ 23/11): môi giới không biết vào đâu để tìm tin khách đặt lịch xem
+
+Khanh: *"Ý mình là môi giới không biết vào đâu tìm tin khách đặt lịch coi căn."* Có **hai đường khách đặt lịch**, mỗi đường rơi vào một chỗ khác nhau trong app, và đường thứ nhất không có chỗ nào cả.
+
+### 0.1 Đường 1: khách thuê đặt trong mini app khách (chọn khung giờ ở `/schedule`)
+
+Môi giới nhận gì: một tin bot có nút **"Chốt giờ"** mở thẳng `/pick/rr:...` (`renter/feat_renter_dispatch.py` dòng 58–75; nút ép khung v2 `ui="v2"`, không phải v3). **[đã xác minh]**
+
+Ví dụ: khách chọn 6 khung giờ cho 3 căn của môi giới Hùng lúc 21:00 tối thứ Năm. Hùng thấy tin bot, đang lái xe nên chưa bấm. Sáng thứ Sáu, tin đã trôi xuống dưới 40 tin khác trong chat. Hùng mở mini app:
+- Trang chính: "Hôm nay chưa có việc cần xử lý" (không có dòng nào về khách này).
+- Quản lý khách: không có khách mới (khách chưa được tạo, xem dưới).
+- Lịch xem › "Chờ chốt": **trống**.
+- Căn đã gửi: trống (khách không đi từ trang chia sẻ).
+→ Hùng **không còn đường nào để quay lại yêu cầu**, trừ việc lục lại tin bot cũ. Đếm chạm từ trang chính: **không tới được** (vô hạn).
+
+Vì sao trống, đọc theo code, không đoán:
+- Yêu cầu chờ nằm ở bảng `renter_contact_intents` với `status='pending'` (`renter_schedule.py` dòng 438–452). **Chỉ khi môi giới chốt một khung giờ**, hệ thống mới tạo khách và buổi xem (`create_client` dòng 694, `schedule_viewing` dòng 731, rồi ghi `viewing_id` dòng 737). Trước đó không có hàng nào ở `viewings` hay `clients`. **[đã xác minh]**
+- `db/today.py` (Hôm nay) chỉ đọc bảng `viewings`; trang `/viewings` đọc `/api/viewings`; không đường API nào của môi giới đọc `renter_contact_intents` (đã tìm trong `webapp/api*.py` và `server.py`: chỉ có `GET /api/renter-viewing/{request}` cho **một** yêu cầu khi biết sẵn mã). **[đã xác minh]**
+- Cả tập "yêu cầu của khách thuê chờ chốt" **không có trang danh sách** ở v3 (`/pick/:id` là màn chi tiết cần mã, không có `/pick`). **[đã xác minh]**
+
+### 0.2 Đường 2: khách đặt từ trang chia sẻ công khai `/s/<token>`
+
+Môi giới nhận gì: tin bot ba nút **Xác nhận / Đổi giờ / Từ chối** làm ngay trong chat, cộng nút "Xem chi tiết" mở **`/shares`** (không phải `/viewings`) (`reminders/feat_notify.py` dòng 195–236). **[đã xác minh]**
+
+Đường này **có chỗ trong app**: buổi xem lưu ở `viewings` với trạng thái chờ, nên hiện ở:
+- Lịch xem › tab "Chờ chốt": hub › Quản lý khách › Lịch xem = **2 chạm** (tới danh sách), **3 chạm** tới chi tiết để bấm Xác nhận.
+- Căn đã gửi (`/shares`): có khối "khách đặt xem" (`pages-shares.js` dòng 38–40) = 2 chạm.
+- Hôm nay: **chỉ khi giờ hẹn rơi vào hôm nay**.
+Điểm gãy: nút "Xem chi tiết" trong bot dẫn tới `/shares` (danh sách các trang đã gửi), trong khi việc cần làm (xác nhận) nằm ở `/viewings`. Môi giới tới nơi vẫn phải tự đi tiếp. **[đã xác minh]**
+
+### 0.3 Bảng tóm tắt: tin khách đặt lịch nằm ở đâu
+
+| Đường khách đặt | Bot nói | Nút trong bot dẫn tới | Trong app nằm ở | Chạm từ trang chính |
+|---|---|---|---|---|
+| Mini app khách (`/schedule`) | "Khách xin xem N căn" | `/pick/rr:...` (khung v2) | **Không nằm ở đâu cả** | Không tới được |
+| Trang chia sẻ `/s/` | "Khách đặt lịch" + 3 nút | `/shares` | `/viewings` › Chờ chốt; `/shares` › khách đặt xem | 2 (danh sách), 3 (chi tiết) |
+| Cả hai, buổi xem hôm nay | – | – | Hôm nay (dòng "viewing") | 1 |
+
+### 0.4 Trang thông báo giải quyết được đến đâu
+
+- **Đường 1 cần thêm một thứ trước khi thông báo giúp được:** phải có chỗ chứa. Thông báo "Khách Lan xin xem 3 căn" chạm vào đâu cũng được, nhưng nếu chạm vào `/pick/rr:...` thì thông báo **chính là đường vào duy nhất** (khác với bot, thông báo không trôi). Vì vậy: trang thông báo giữ dòng đó cho tới khi môi giới chốt hoặc từ chối, và dòng Hôm nay "N yêu cầu chờ chốt" phải đọc **cả hai nguồn** (`viewings` chờ + `renter_contact_intents` chờ), nên cần một API mới "yêu cầu chờ chốt của tôi" (`WHERE broker_id=? AND status='pending'`, bảng đã có, không cần bảng mới cho phần này). **[phán đoán thiết kế, chưa dựng]**
+- **Đường 2:** thông báo chạm thẳng `/viewings/:id` (không qua `/shares`).
+- Khuyến nghị gom một chỗ duy nhất: trang `/viewings` tab "Chờ chốt" liệt kê **cả hai nguồn** (nhãn "từ trang chia sẻ" / "từ khách thuê"), để môi giới chỉ cần nhớ một nơi. Việc này làm được **không cần trang thông báo**, nên nên làm trước.
+- Trạng thái đo: DB thử có 7 yêu cầu (booked 3, cancelled 3, declined 1, pending 0), nên chưa dựng lại được ca "pending" bằng dữ liệu thật: **[thiếu bằng chứng cho cảnh Hùng ở trên: đọc từ code, chưa bấm trên bản thử]**.
+
+---
+
 ## 1. Kết luận ngắn
 
-1. **Câu trả lời cho câu hỏi của Khanh:** sau khi khách gửi yêu cầu xem căn, nơi duy nhất trong app cho thấy "yêu cầu đang chờ môi giới" là màn `/booked`. Màn đó chỉ mở được bằng một đường liên kết nhỏ nằm **bên trong** màn chọn giờ, và liên kết chỉ hiện sau khi đã có yêu cầu. Trang chính của khách không nói gì về yêu cầu đang chờ. **[đã xác minh]**
+0. **Điểm đau số một (mục 0):** yêu cầu xem của khách thuê gửi từ mini app khách **không có chỗ nào trong app môi giới**; chỉ có nút trong tin bot. Yêu cầu từ trang chia sẻ thì có (2–3 chạm), nhưng nút bot dẫn nhầm sang `/shares`.
+1. **Phía khách:** sau khi khách gửi yêu cầu xem căn, nơi duy nhất trong app cho thấy "yêu cầu đang chờ môi giới" là màn `/booked`. Màn đó chỉ mở được bằng một đường liên kết nhỏ nằm **bên trong** màn chọn giờ, và liên kết chỉ hiện sau khi đã có yêu cầu. Trang chính của khách không nói gì về yêu cầu đang chờ. **[đã xác minh]**
 2. **App không có chỗ nào để biết "có chuyện gì mới".** Không có trang thông báo, không có số chưa đọc, không có đường API nào cho việc này (đã dò toàn bộ danh sách đường API: chỉ có `/api/notify/prefs`, là công tắc bật/tắt loại tin, không phải hộp thư). **[đã xác minh]**
 3. **Khách thuê có 22 loại tin bot gửi; chỉ 6 loại có dòng tương ứng ở trang chính.** 16 loại còn lại (kể cả "môi giới từ chối", "môi giới im lặng", "lịch xem bị đổi/huỷ") chỉ nằm trong khung chat Telegram. **[đã xác minh]**
 4. **Môi giới có 23 loại tin qua hộp gửi + 8 loại nhắc định kỳ; trang chính của môi giới chỉ thấy buổi xem trong ngày hôm nay**, còn yêu cầu xem của ngày mai trở đi phải đi hai chạm vào "Lịch xem › Chờ chốt", và dòng điều hướng không có số báo. **[đã xác minh]**
@@ -173,7 +221,7 @@ Trang chính `/me`:
 ### 5.2 Môi giới
 
 Trang chính `/`:
-1. **Hôm nay**: thêm loại **"N yêu cầu xem chờ bạn chốt"** (mọi ngày, không chỉ hôm nay) → danh sách "Chờ chốt"; buổi xem hôm nay giữ nguyên.
+1. **Hôm nay**: thêm loại **"N yêu cầu xem chờ bạn chốt"** (mọi ngày, không chỉ hôm nay) → danh sách "Chờ chốt"; buổi xem hôm nay giữ nguyên. **Số N phải gồm cả yêu cầu của khách thuê (`renter_contact_intents` chờ) lẫn buổi xem chờ từ trang chia sẻ** (mục 0); `/viewings` tab "Chờ chốt" cũng liệt kê cả hai nguồn; nút bot "Chốt giờ" và "Xem chi tiết" đổi đích về trang đó.
 2. Dòng điều hướng: **Thông báo** (số chưa đọc), **Lịch xem** (số "chờ chốt", đưa ra khỏi "Quản lý khách"), Quản lý căn, Quản lý khách, Dashboard, Hồ sơ, Cài đặt. (Hub tăng từ 5 lên 7 dòng; xem quyết định 3 bên dưới.)
 3. `/notifications` (mới) và đổi tên `/profile/notifications` thành "Cài đặt thông báo", đặt dưới Cài đặt.
 4. Xác nhận yêu cầu xem: hub › Lịch xem › buổi = 2 chạm (đạt luật), hoặc 1 chạm từ dòng Hôm nay / thông báo.
@@ -207,4 +255,4 @@ Khanh trả lời bốn popup ngày 23/11/2026, cả bốn chọn phương án �
 3. **Lọc tin cho môi giới:** chỉ việc cần hành động, gom nhiễu thành một dòng mỗi ngày; bản tin sáng/trưa/tối không vào hộp thư (mục 4.1). Cần bảng `app_notifications` mới và hàm gửi chung.
 4. **Yêu cầu xem chờ chốt của môi giới:** thêm dòng Hôm nay "N yêu cầu chờ chốt" (mọi ngày) và đưa dòng Lịch xem ra hub, rời khỏi "Quản lý khách" (mục 5.2). Xác nhận còn 2 chạm.
 
-**Việc dựng theo thứ tự đề xuất (chưa ai giao):** (a) khách thuê: API `notifications` + mốc đã đọc + dòng Hôm nay "đang chờ" + chuyển sang `/booked` sau khi gửi; (b) môi giới: dòng Lịch xem trên hub + dòng Hôm nay "chờ chốt" (không cần bảng mới); (c) môi giới: bảng `app_notifications` + hàm `notify()` + trang `/notifications`; (d) đổi tên `/profile/notifications` thành "Cài đặt thông báo". Mọi màn mới phải có đủ bốn trạng thái và đường URL, cập nhật `docs/design/v3-page-map-2026-11-23.md`.
+**Việc dựng theo thứ tự đề xuất (chưa ai giao), sau chỉnh ngày 23/11 theo lời Khanh "môi giới không biết vào đâu tìm":** (0) **trước hết**: API "yêu cầu chờ chốt" đọc `renter_contact_intents` + gộp vào `/viewings` tab Chờ chốt + dòng Hôm nay + dòng Lịch xem trên hub; đổi đích nút bot sang đó; (a) khách thuê: API `notifications` + mốc đã đọc + dòng Hôm nay "đang chờ" + chuyển sang `/booked` sau khi gửi; (b) môi giới: dòng Lịch xem trên hub + dòng Hôm nay "chờ chốt" (không cần bảng mới); (c) môi giới: bảng `app_notifications` + hàm `notify()` + trang `/notifications`; (d) đổi tên `/profile/notifications` thành "Cài đặt thông báo". Mọi màn mới phải có đủ bốn trạng thái và đường URL, cập nhật `docs/design/v3-page-map-2026-11-23.md`.
