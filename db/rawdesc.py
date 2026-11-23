@@ -633,7 +633,7 @@ _FEE_BEFORE = re.compile(r"(?<![a-z0-9])(?:dien|phi|tien|chi phi|fees?|charges?|
 _LAYOUT_BEFORE = re.compile(r"(?:phong khach|living ?room|phong ngu|cong nang)\s*[,/&+|:-]*\s*(?:va\s+|and\s+)?$")
 _ROOM_COUNT = re.compile(r"cong nang|\d\s*(?:pn|phong ngu|bedrooms?|br|wc|baths?|bathrooms?|phong ve sinh)(?![a-z0-9])")
 _ROOM_LIST_AFTER = re.compile(r"^[^.!?\n]{0,40}?\d\s*(?:pn|phong ngu|bedrooms?|br|wc|baths?|bathrooms?|phong ve sinh)(?![a-z0-9])")
-_PLACE_ONLY_BEFORE = re.compile(r"(?:laundry|drying|dryer|washing|washer|giat|phoi|may say|may giat)\s+$|(?:dryers?|washers?|washing machines?|may say|may giat|laundry)\s+(?:[a-z]+\s+){0,3}(?:on|at|in|tren|o)\s+(?:the\s+)?$")
+_PLACE_ONLY_BEFORE = re.compile(r"(?:laundry|drying|dryer|washing|washer|giat(?: say)?|phoi|may say|may giat)\s+$|(?:dryers?|washers?|washing machines?|may say|may giat|laundry)\s+(?:[a-z]+\s+){0,3}(?:on|at|in|tren|o)\s+(?:the\s+)?$")
 _LAYOUT_NEXT = re.compile(r"^\s*(?:[,/&+|:.•\n-]+\s*)?(?:\d|full|noi that|fully)")
 # PARSEA2 rules (blind sample 2): the amenity word names a possible use of a space, or an item not a facility.
 _SPACE_FOR_BEFORE = re.compile(r"(?:space|area|room|corner|kgian|khu vuc|goc)\s+(?:[a-z]+\s+){0,6}(?:for|as|lam|de|dung lam|used (?:as|for))\s+(?:a\s+|an\s+|your\s+|the\s+)?$")
@@ -671,6 +671,8 @@ _AMENITIES_AFTER = re.compile(r"^\s*(?:,|&|\+|/|and|va)?\s*(?:nhieu |many |more 
 _OWN_BUILDING = re.compile(r"(?<![a-z0-9])(?:building|toa nha|resort|apartment|chung cu|can ho|tower|villa|house|in-?house|on-?site|included|free)(?![a-z0-9])")
 _RUN_SEP = re.compile(r"[^a-z0-9 ,&+/.'()]| - |\.\s")
 _FUTURE_AFTER = re.compile(r"^\s*(?:\([^)]*\)\s*)?(?:is |are |will be )?(?:coming|opening|available) (?:in|on|from|next|soon|this)(?![a-z0-9])|^\s*(?:sap|se) (?:co|ra mat|mo|hoan thanh)|^\s*(?:under construction|dang xay|coming soon)")
+# AMENFP3: "tổ chức pool party, tiệc BBQ": an event the place suits, not a BBQ area (Vietnamese only: no real English case yet).
+_EVENT_BEFORE = re.compile(r"(?<![a-z0-9])to chuc(?![a-z0-9])[^.!?\n]{0,30}$")
 _FUTURE_BEFORE = re.compile(r"(?<![a-z0-9])(?:coming soon|upcoming|future|sap co|se co|sap ra mat|opening soon)\s+(?:[a-z]+\s+){0,2}$")
 # AMENFP round 2: phrases the shared alias table (data/listing_aliases.json, also used by matching) lacks, read by the auto-fill reader only.
 _MACHINE_EXTRA = {
@@ -733,6 +735,8 @@ def _machine_hit_ok(folded, start, end, code):
     if code in ("gym", "pool", "spa_sauna", "garden", "bbq") and (_FUTURE_AFTER.match(folded[end:end + 40])
                                                                 or _FUTURE_BEFORE.search(line_before[-30:])):
         return False                                    # "gym coming in October": not there yet
+    if code == "bbq" and _EVENT_BEFORE.search(line_before[-40:]):
+        return False                                    # "tổ chức pool party, tiệc BBQ ngoài trời": an event, not a BBQ area
     if code in ("gym", "pool", "spa_sauna", "garden"):
         run = _RUN_SEP.split(line_before)[-1]
         run_after = _RUN_SEP.split(folded[end:ce + 80].split("\n")[0], 1)[0]
