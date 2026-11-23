@@ -538,7 +538,8 @@ def test_index_order_v3_form_wins(tmp_path, path, rep):
 @pytest.mark.parametrize("impl", IMPLS)
 def test_f1_main_disabled_until_photo_uploaded(tmp_path, warm, impl):
     r = sc(tmp_path, impl, "f1_open")
-    assert r["buttons0"]["main"]["disabled"] is True, "chưa có ảnh thì nút chính tắt (v2 mainDisabled)"
+    no_photo_off = impl == "v2"  # v3 (Khanh 23/11): ảnh F1 không bắt buộc, nút 'Đăng căn' bật không cần ảnh
+    assert r["buttons0"]["main"]["disabled"] is no_photo_off, "chưa có ảnh: v2 tắt nút chính, v3 bật"
     assert "secondary" not in r["buttons0"] and "tertiary" not in r["buttons0"], "form chỉ một nút đáy (bỏ Lưu nháp)"
     up = sc(tmp_path, impl, "f1_uploading")
     assert up["afters"][0]["buttons"]["main"]["disabled"] is True, "ảnh đang tải thì nút chính tắt"
@@ -583,7 +584,7 @@ def test_f1_photo_type_size_limit_retry_remove(tmp_path, warm, impl):
     bad = sc(tmp_path, impl, "f1_photo_bad")
     t = text_of(last(bad))
     assert "Chỉ nhận ảnh JPEG, PNG hoặc WebP." in t and "Ảnh vượt quá 10 MB." in t and not writes_to(bad, "POST", "/api/photos")
-    assert bad["afters"][-1]["buttons"]["main"]["disabled"] is True, "ảnh lỗi không tính là ảnh"
+    assert bad["afters"][-1]["buttons"]["main"]["disabled"] is (impl == "v2"), "ảnh lỗi không tính là ảnh (v2 tắt nút; v3 ảnh không bắt buộc nên bật)"
     lim = sc(tmp_path, impl, "f1_photo_limit")
     assert len(writes_to(lim, "POST", "/api/photos")) == 20, "tối đa 20 ảnh"
     assert has_disabled(last(lim), lambda n: n.tag == "input" and n.attrs.get("type") == "file"), "đủ 20 thì ô chọn ảnh tắt"
@@ -591,7 +592,7 @@ def test_f1_photo_type_size_limit_retry_remove(tmp_path, warm, impl):
     assert any(n.attrs.get("data-photo-retry") == "0" for n in tree(rt["afters"][0]["html"]).nodes), "ảnh lỗi tải có nút Thử lại"
     assert len(writes_to(rt, "POST", "/api/photos")) == 2 and rt["afters"][-1]["buttons"]["main"]["disabled"] is False
     rm = sc(tmp_path, impl, "f1_photo_remove")
-    assert rm["afters"][-1]["buttons"]["main"]["disabled"] is True and not writes_to(rm, "DELETE", "/api/listing/L1/photo/ph1")
+    assert rm["afters"][-1]["buttons"]["main"]["disabled"] is (impl == "v2") and not writes_to(rm, "DELETE", "/api/listing/L1/photo/ph1")
     assert rm["afters"][-1]["confirms"] == [], "xóa ảnh mới chưa lưu không hỏi (như v2)"
 
 
@@ -689,6 +690,30 @@ def _stepper(html, name):
     assert st, "thiếu stepper data-stepper=%s (mẫu 13)" % name
     btns = {b.attrs.get("data-step"): b for b in st[0].walk() if b.tag == "button"}
     return st[0], btns
+
+
+def test_v3_stepper_row_single_line_css():
+    """Stepper PN/WC: icon, nhãn, −, giá trị, + cùng một hàng ngang, cùng đường giữa (Khanh 23/11)."""
+    css = (V3 / "v3.css").read_text(encoding="utf-8")
+    assert re.search(r"\.tn-fr__note:has\(\.v3-stepw\)\{[^}]*display:flex[^}]*align-items:center", css), "hàng note chứa stepper phải flex + căn giữa"
+    assert re.search(r"\.v3-step\{[^}]*display:flex[^}]*align-items:center", css), ".v3-step flex + align-items:center"
+    assert re.search(r"\.v3-step \.v3-step__ctl\{[^}]*display:inline-flex[^}]*align-items:center", css), "nhóm −/giá trị/+ flex căn giữa"
+    assert re.search(r"\.v3-step \.v3-step__lb\{[^}]*display:block", css), "nhãn không bị luật '.v3-step span span' đè"
+
+
+def test_f3_v3_hides_missing_primary_phone_block():
+    """F3: căn không có số trong tin -> không vẽ khối đỏ 'Còn thiếu / Số trong tin' (ẩn ở v3, không sửa v2)."""
+    src, css = _src(), (V3 / "v3.css").read_text(encoding="utf-8")
+    assert "hideMissingContact(body)" in src and "'[data-row=\"primary_phone\"]'" in src and "is-missing" in src
+    assert "v3-hide" in src and re.search(r"\.v3-hide\{display:none!important\}", css)
+
+
+def test_f1_v3_photo_not_required_in_source():
+    """F1 (Khanh 23/11): ảnh không bắt buộc; nút 'Đăng căn' chỉ tắt khi ảnh đang tải; không dòng 'Cần có ít nhất 1 ảnh'."""
+    src = _src()
+    assert "Cần có ít nhất 1 ảnh" not in src and "Thêm ít nhất 1 ảnh trước khi lưu" not in src
+    assert "mainDisabled: function () { return picker.pending(); }" in src
+    assert "{ name: 'photos', type: 'photo_picker' }" in src
 
 
 @needs_node

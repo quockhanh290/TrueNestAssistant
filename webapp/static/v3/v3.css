@@ -447,11 +447,17 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 :root:not([data-list="luoi"]):not([data-list="anh"]) .v3-lr:not(.v3-lr--sk) .v3-lr__pr{grid-column:4;grid-row:1;justify-self:end;margin-left:8px;line-height:20px}
 :root:not([data-list="luoi"]):not([data-list="anh"]) .v3-lr:not(.v3-lr--sk) .v3-age{grid-column:4;grid-row:2;justify-self:end;margin-left:8px;line-height:18px}
 /* N4b: stepper phòng ngủ / phòng tắm và thẻ ảnh (F1/F3) */
+.tn-fr__note:has(.v3-stepw){display:flex;align-items:center;gap:12px}
+.tn-fr__note:has(.v3-stepw) > svg{flex:none;margin:0}
+.tn-fr__note:has(.v3-stepw) > span{display:block;flex:1;min-width:0}
 .v3-stepw{display:block;flex:1}
-.v3-step{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
-.v3-step__lb{font:500 15px/20px var(--f-body);color:var(--b-ink)}
-.v3-step__ctl{display:inline-flex;align-items:center;gap:14px}
-.v3-step__b{width:36px;height:36px;border-radius:50%;border:1px solid var(--b-line);background:var(--b-surface);color:var(--b-ink);font:500 20px/1 var(--f-body);cursor:pointer;user-select:none}
+.v3-hide{display:none!important}
+.v3-step{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0}
+.v3-step::before{display:none}
+.v3-step .v3-step__lb{display:block;font:500 15px/20px var(--f-body);color:var(--b-ink)}
+.v3-step .v3-step__ctl{display:inline-flex;align-items:center;gap:14px}
+.v3-step .v3-step__n{display:block;font:600 16px/20px var(--f-num);color:var(--b-ink)}
+.v3-step__b{display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--b-line);background:var(--b-surface);color:var(--b-ink);font:500 20px/1 var(--f-body);cursor:pointer;user-select:none}
 .v3-step__b:disabled{opacity:.4;cursor:default}
 .v3-step__n{min-width:44px;text-align:center;font:600 16px/20px var(--f-num);color:var(--b-ink)}
 .v3-ph__row{display:flex;flex-wrap:wrap;gap:8px}

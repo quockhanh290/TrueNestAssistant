@@ -72,7 +72,7 @@
   /* ---------------------------------------------------------------- các nhóm trường */
   function listingSections(getValues, extraDistrict) {
     return [
-      { title: 'Ảnh', fields: [{ name: 'photos', type: 'photo_picker', required: true, serverRequired: true }] },
+      { title: 'Ảnh', fields: [{ name: 'photos', type: 'photo_picker' }] },
       { title: 'Thông tin chính', fields: [
         { name: 'price_vnd', label: 'Giá thuê (đ/tháng)', type: 'money', required: true, placeholder: '12.500.000' },
         { name: 'property_type', label: 'Loại nhà', type: 'chips', options: function () { return codeOptions('property_type'); } },
@@ -199,7 +199,7 @@
     function pending() { return busy > 0; }
     function render(host) {
       var n = items.length, atLimit = n >= 20, off = atLimit || pending();
-      var reason = !n ? 'Cần có ít nhất 1 ảnh để đăng căn.' : (atLimit ? 'Đã đủ tối đa 20 ảnh.' : '');
+      var reason = atLimit ? 'Đã đủ tối đa 20 ảnh.' : '';
       host.innerHTML = '<div class="v3-ph" data-photo-state="' + (pending() ? 'uploading' : n ? 'ready' : 'empty') + '"><div class="v3-ph__row">' +
         items.map(function (x, i) {
           var preview = x.preview || x.thumb || x.url || '';
@@ -439,6 +439,18 @@
     return st;
   }
 
+  /* F3: căn không có số trong tin thì không vẽ khối đỏ "Còn thiếu / Số trong tin" (Khanh 23/11); chủ nhà cũng trống thì ẩn cả mục Liên hệ. */
+  function hideMissingContact(body) {
+    var row = body && body.querySelector && body.querySelector('[data-row="primary_phone"]');
+    if (!row || !row.classList || !row.classList.contains('is-missing')) return;
+    row.classList.add('v3-hide');
+    var other = body.querySelector('[data-row="landlord_phone"]'), inp = other && other.querySelector && other.querySelector('input');
+    if (other && inp && String(inp.value || '').trim()) return;
+    var grid = row.parentNode, head = grid && grid.previousElementSibling;
+    if (grid && grid.classList) grid.classList.add('v3-hide');
+    if (head && head.classList) head.classList.add('v3-hide');
+  }
+
   /* GEOLITE: gợi ý quận dưới ô Khu vực khi quận còn trống. Danh sách do máy chủ trả (district_options), JS không tự tính. */
   function bindDistrictChips(body, formApi, options, state) {
     if (state.picked || !Array.isArray(options) || !options.length) return;
@@ -478,8 +490,7 @@
           return { values: Object.assign({ primary_phone: s(parts[1] && parts[1].phone) }, pre.values || {}) };
         });
       },
-      mainDisabled: function () { return !picker.newUrls().length || picker.pending(); },
-      validate: function () { return picker.newUrls().length ? {} : { photos: 'Thêm ít nhất 1 ảnh trước khi lưu.' }; },
+      mainDisabled: function () { return picker.pending(); },
       afterPaint: function (body) { picker.bind(body.querySelector('[data-photo-picker="photos"]')); },
       build: function (values) { var b = listingBody(values, null, false); b.fields.photo_add_urls = picker.newUrls(); return b; },
       send: function (body, key, extra) {
@@ -542,6 +553,7 @@
         picker.bind(body.querySelector('[data-photo-picker="photos"]'));
         bindPostDescriptionButton(body, api, id, { rewrite: canUsePostDescription, view: original && original.description_view });
         if (original && !original.district) bindDistrictChips(body, api, original.district_options, districtChips);
+        hideMissingContact(body);
       },
       load: function () {
         return Promise.all([F3.loadListingCodes(), F3.loadAreaOptionsForForm(), API.listing(id)]).then(function (parts) {
