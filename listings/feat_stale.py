@@ -417,6 +417,14 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     key = _stale_session_key(q, uid)
     session = _stale_session_for_callback(uid, key, listing_id)
     if session is None:
+        if act == "ok" and l.get("status") == "uncertain":
+            # Decision 48: "Còn trống" from "chưa chắc" brings the listing back even when the round already ended.
+            result = listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
+            if _write_succeeded(result):
+                await q.answer("Đã cập nhật: vẫn còn trống ✓")
+                if not _is_morning_brief(q):
+                    await q.edit_message_text("Đã cập nhật: vẫn còn trống ✓", reply_markup=menu_button_keyboard())
+                return
         await _stale_callback_expired(q)
         return
 
@@ -450,7 +458,7 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             text, kb = _stale_session_view(uid, key, session)
             await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
             return
-        toast = "Đã đánh dấu ko chắc — tin vẫn hiện nhưng có cảnh báo ⚠️"
+        toast = "Đã đánh dấu chưa chắc. Khi chắc căn còn trống, bấm Còn trống."
     else:
         return
 

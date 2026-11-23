@@ -1,0 +1,25 @@
+/* Mẫu căn nhiều giá. Chỉ dùng token; nhãn dùng màu trạng thái có sẵn. */
+.flag{display:inline-flex;align-items:center;align-self:flex-start;gap:4px;height:20px;padding:0 7px;border-radius:var(--r-tag);background-color:var(--c-surface);background-image:linear-gradient(var(--st-attn-bg),var(--st-attn-bg));color:var(--st-attn-fg);font:var(--t-badge);white-space:nowrap}
+.flag svg.i{width:12px;height:12px}
+.lv__p{min-width:126px;white-space:nowrap}
+.lv__t .flag{margin-top:5px}
+.hero .p{display:flex;align-items:baseline;flex-wrap:wrap}
+.hero .flag{align-self:center;margin-left:10px}
+.tx .flag{margin-top:2px}
+.row .tx{justify-content:flex-start}
+.brk .av.many .i{width:20px;height:20px}
+.bar .info .flag{margin-top:3px}
+
+/* bản 2: giá chính nổi bật, giá phụ lùi lại */
+.price.lead{font:var(--t-price-l);color:var(--st-open-fg)}
+.row .l4{color:var(--c-muted)}
+.best{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:var(--r-tag);background:var(--st-open-fg);color:var(--c-surface);font:var(--t-badge);white-space:nowrap}
+.hero .p.lead{font:var(--t-price-xl);color:var(--st-open-fg)}
+.hero .best{align-self:center;margin-left:10px;height:24px;padding:0 10px;font:var(--t-meta);font-weight:600}
+.bar .info .p.lead{font:var(--t-price-l);color:var(--st-open-fg)}
+.lv__r--lo{margin:0 -8px;padding:10px 8px;border-radius:var(--r-tag);box-shadow:inset 0 0 0 2px var(--st-open-bd)}
+.lv__r--lo+.lv__r{border-top:0}
+.lv__r--lo .lv__p{font:var(--t-price-l);color:var(--st-open-fg)}
+.lv__r--lo .lv__t{font-weight:600}
+.lv__r:not(.lv__r--lo) .lv__p{font:500 15px/20px var(--f-body);color:var(--c-muted)}
+.lv__r:not(.lv__r--lo) .lv__t{color:var(--c-muted)}

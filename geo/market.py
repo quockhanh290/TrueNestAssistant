@@ -7,7 +7,7 @@ Comparables: same district + bedrooms + property type, one count per real home, 
 import json
 
 import db
-from db import same_unit
+from db import same_unit, unit_pick
 from core import schema as master_schema
 from listings.listing_codes import public_text
 
@@ -44,7 +44,66 @@ def level(vs_pct):
     return "very_high"
 
 
-def get_market_insight(parsed, exclude_id=None, path=None, lang="vi"):
+def _parsed_row(row):
+    try:
+        return master_schema.normalize_parsed(json.loads(row["parsed"] or "{}"))
+    except (ValueError, TypeError):
+        return {}
+
+
+def _cell_key(parsed):
+    district = parsed.get("district")
+    ptype = str(parsed.get("property_type") or "").strip().lower()
+    try:
+        bedrooms = float(parsed.get("bedrooms"))
+        price = float(parsed.get("price_vnd"))
+    except (TypeError, ValueError):
+        return None, None
+    if not district or not ptype or bedrooms != int(bedrooms) or price <= 0:
+        return None, None
+    return (district, int(bedrooms), ptype), price
+
+
+def _market_cells(path=None, exclude_id=None):
+    """Decision 17/68/74/76: group first, then contribute once per cell."""
+    conn = db.connect(path)
+    try:
+        rows = conn.execute(
+            "SELECT id, broker_id, parsed FROM tg_listings"
+            " WHERE status IN ('submitted', 'uncertain') AND duplicate_of IS NULL").fetchall()
+    finally:
+        conn.close()
+    parsed = {row["id"]: _parsed_row(row) for row in rows}
+    # Empty bedrooms cannot bridge the kho/market grouping (74). Other missing
+    # cell fields may still bridge, so they remain in ids.
+    ids = []
+    for row in rows:
+        listing_id = row["id"]
+        try:
+            float(parsed[listing_id].get("bedrooms"))
+        except (TypeError, ValueError):
+            continue
+        ids.append(listing_id)
+    brokers = {row["id"]: row["broker_id"] for row in rows}
+    banned = unit_pick.banned_brokers(brokers.values(), path)
+    groups = same_unit.same_unit_groups(ids, path, human_labels=True) if ids else []
+    cells = {}
+    for group in groups:
+        if exclude_id and exclude_id in group:
+            continue
+        per_cell = {}
+        for listing_id in group:
+            if brokers.get(listing_id) in banned:
+                continue
+            key, price = _cell_key(parsed.get(listing_id, {}))
+            if key is not None:
+                per_cell[key] = min(price, per_cell.get(key, price))
+        for key, price in per_cell.items():
+            cells.setdefault(key, []).append(price)
+    return cells
+
+
+def get_market_insight(parsed, exclude_id=None, path=None, lang="vi", cells=None):
     """Price positioning vs comparable listings.
 
     Returns {"median","p25","p75","count","vs_median_pct","label"} or
@@ -63,50 +122,9 @@ def get_market_insight(parsed, exclude_id=None, path=None, lang="vi"):
     if not district or br is None or not price or price <= 0 or not ptype:
         return {"insufficient_data": True, "reason": "missing_fields"}
 
-    conn = db.connect(path)
-    try:
-        rows = conn.execute(
-            "SELECT id, parsed FROM tg_listings"
-            " WHERE status IN ('submitted', 'uncertain')"
-            " AND duplicate_of IS NULL"
-        ).fetchall()
-    finally:
-        conn.close()
-
-    # Cell = (district, bedrooms, property type); a listing without a type is in no cell.
-    cell = {}
-    for r in rows:
-        try:
-            rp = master_schema.normalize_parsed(
-                json.loads(r["parsed"] or "{}"))
-        except (ValueError, TypeError):
-            continue
-        if rp.get("district") != district:
-            continue
-        if str(rp.get("property_type") or "").strip().lower() != ptype:
-            continue
-        try:
-            rbr = float(rp.get("bedrooms"))
-            rp_price = float(rp.get("price_vnd"))
-        except (TypeError, ValueError):
-            continue
-        if rbr != br or rp_price <= 0:
-            continue
-        cell[r["id"]] = rp_price
-
-    # Count real homes: copies of one home (several brokers) count once, at the lowest price; the
-    # subject's own home (any copy) is not a comparable.
-    ids = list(cell)
-    if exclude_id and exclude_id in cell:
-        del cell[exclude_id]
-    if exclude_id:
-        ids = [i for i in ids if i != exclude_id]
-    groups = same_unit.same_unit_groups(([exclude_id] if exclude_id else []) + ids, path) if ids else []
-    prices = []
-    for group in groups:
-        if exclude_id and exclude_id in group:
-            continue
-        prices.append(min(cell[i] for i in group))
+    if cells is None:
+        cells = _market_cells(path, exclude_id)
+    prices = list(cells.get((district, int(br), ptype), ()))
 
     if len(prices) < MIN_COMPARABLES:
         return {"insufficient_data": True, "reason": "too_few",
@@ -164,32 +182,9 @@ def market_table(path=None):
     at the lowest price). A cell below MIN_COMPARABLES homes gets median None and only its count: never a lookup into a
     wider cell. Returns {"min_n": MIN_COMPARABLES, "cells": [{district, bedrooms, property_type, n, median}]}.
     """
-    conn = db.connect(path)
-    try:
-        rows = conn.execute(
-            "SELECT id, parsed FROM tg_listings"
-            " WHERE status IN ('submitted', 'uncertain')"
-            " AND duplicate_of IS NULL"
-        ).fetchall()
-    finally:
-        conn.close()
-    cells = {}
-    for r in rows:
-        try:
-            rp = master_schema.normalize_parsed(json.loads(r["parsed"] or "{}"))
-            district = rp.get("district")
-            ptype = str(rp.get("property_type") or "").strip().lower()
-            bedrooms = float(rp.get("bedrooms"))
-            price = float(rp.get("price_vnd"))
-        except (ValueError, TypeError):
-            continue
-        if not district or not ptype or price <= 0 or bedrooms != int(bedrooms):
-            continue
-        cells.setdefault((district, int(bedrooms), ptype), {})[r["id"]] = price
     out = []
-    for (district, bedrooms, ptype), prices_by_id in sorted(cells.items()):
-        groups = same_unit.same_unit_groups(list(prices_by_id), path)
-        prices = sorted(min(prices_by_id[i] for i in group) for group in groups)
+    for (district, bedrooms, ptype), values in sorted(_market_cells(path).items()):
+        prices = sorted(values)
         out.append({"district": district, "bedrooms": bedrooms, "property_type": ptype, "n": len(prices),
                     "median": _pct(prices, 0.5) if len(prices) >= MIN_COMPARABLES else None})
     return {"min_n": MIN_COMPARABLES, "cells": out}
