@@ -210,9 +210,8 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-quiet-card .v3-sub{display:block;margin:0 4px 10px}
 
 /* ============ N2: danh sach can (4 kieu), chon de gui, chi tiet can, Can xem ============ */
-.v3-lhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px 4px}
-.v3-lhead .v3-h1{font-size:26px;line-height:32px}
-.v3-lhead__r{display:flex;gap:6px;align-items:center}
+.v3-lhead{display:flex;align-items:center;gap:8px;padding:2px 0 4px}
+.v3-lhead[hidden]{display:none}
 .v3-tb{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border:0;border-radius:var(--r-pill);background:var(--b-surface-2);color:var(--b-ink);font:500 13px/18px var(--f-body);white-space:nowrap}
 .v3-tb--add{background:var(--b-primary);color:var(--b-on-primary)}
 .v3-tabs{display:flex;gap:16px;padding:4px 4px 2px;font:500 14px/20px var(--f-body);color:var(--b-ink-2)}
@@ -221,9 +220,10 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-sb{display:flex;gap:8px;padding:8px 0 6px}
 .v3-search{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:var(--r-field);background:var(--b-surface);box-shadow:var(--b-shadow);color:var(--b-ink-3)}
 .v3-search input{flex:1;min-width:0;border:0;background:none;outline:0;font:var(--t-input);color:var(--b-ink)}
+.v3-sq--add{background:var(--b-primary);color:var(--b-on-primary)}
 .v3-sq{position:relative;width:44px;height:44px;flex:none;border:0;border-radius:var(--r-field);background:var(--b-surface);box-shadow:var(--b-shadow);color:var(--b-ink);display:grid;place-items:center}
 .v3-sq__n{position:absolute;right:-4px;top:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--b-primary);color:var(--b-on-primary);font:600 11px/18px var(--f-body);text-align:center}
-.v3-chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 6px;scrollbar-width:none}
+.v3-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
 .v3-chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--b-line);border-radius:var(--r-pill);background:var(--b-surface);color:var(--b-ink);font:500 14px/18px var(--f-body);white-space:nowrap}
 .v3-chip.is-on{background:var(--b-primary);border-color:transparent;color:var(--b-on-primary)}
 .v3-chip__n{font:600 12px/16px var(--f-num);font-variant-numeric:tabular-nums;opacity:.8}
@@ -245,10 +245,13 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-sp{display:inline-flex;align-items:center;gap:3px}
 .v3-lack{display:inline-flex;align-items:center;gap:2px;color:var(--b-urgent);font-weight:600}
 .v3-lr__side{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
-.v3-lr__pr{font:700 17px/22px var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--b-ink)}
+.v3-lr__pr{white-space:nowrap;font:700 17px/22px var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--b-ink)}
 .v3-lr__pr.is-none{font:500 13px/18px var(--f-body);color:var(--b-ink-3)}
 .v3-st{display:inline-flex;align-items:center;gap:5px;font:600 12px/16px var(--f-body);color:var(--b-ink-2)}
 .v3-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--b-open);flex:none}
+.v3-lr__ph .v3-dot{position:absolute;left:3px;top:3px;width:8px;height:8px;border:2px solid var(--b-surface);box-sizing:content-box}
+.v3-age{font:500 12px/16px var(--f-num);font-variant-numeric:tabular-nums;color:var(--b-ink-3);white-space:nowrap}
+.v3-age.is-late{color:var(--b-urgent)}
 .v3-dot--soon{background:var(--b-soon)}.v3-dot--rented{background:var(--b-rented)}.v3-dot--attn{background:var(--b-urgent)}
 .v3-lr.is-rented .v3-lr__ph img{filter:grayscale(1);opacity:.75}
 .v3-lr.is-rented .v3-lr__t{color:var(--b-ink-2)}
@@ -286,10 +289,21 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-detail .tn-fact b,.v3-detail .tn-r__v,.v3-detail .tn-mono{font-variant-numeric:tabular-nums}
 .v3-detail .tn-fact b{font-family:var(--f-num)}
 .v3-detail .tn-detail-contact,.v3-detail .tn-detail-work{box-shadow:var(--b-shadow)}
+.v3-detail .tn-facts{grid-template-columns:repeat(4,1fr);row-gap:10px;margin:12px 16px 0;padding:12px 0;border-radius:20px;box-shadow:var(--b-shadow)}
+.v3-detail .tn-fact:nth-child(4n+1){border-left:0}
+.v3-detail .tn-fact b{font-size:14px}
+.v3-who{display:flex;align-items:center;gap:12px;margin:12px 16px 0;padding:10px 12px;border-radius:18px;background:var(--b-surface-2)}
+.v3-who__t{flex:1;min-width:0;display:block}
+.v3-who__t b{display:block;font:600 14px/18px var(--f-body)}
+.v3-who__t .v3-mono{display:block}
+.v3-av{width:40px;height:40px;flex:none;border-radius:50%;background:var(--b-signal);color:var(--b-on-signal);display:grid;place-items:center;font:600 16px/1 var(--f-body)}
+.v3-who .tn-call{margin:0}
 .v3-detail .tn-call{background:var(--b-primary);color:var(--b-on-primary)}
 
 /* Can xem */
 .cx-page.v3-page{padding-top:8px}
-.cx-page.v3-page .v3-h1{margin:8px 4px 6px}
+.cx-page.v3-page .v3-h1{margin:8px 16px 6px}
+.cx-page.v3-page .cx-sum{margin:0;padding:4px 16px 8px}
+.cx-page.v3-page .tn-sec{margin:20px 16px 8px;padding:0}
 .cx-page.v3-page .tn-grp{background:var(--b-surface);border-radius:20px;overflow:hidden;box-shadow:var(--b-shadow)}
 .cx-page.v3-page .cx-age{font:500 12px/16px var(--f-num);font-variant-numeric:tabular-nums}

@@ -77,6 +77,20 @@ def _title(parsed):
     return listing_rules.listing_display_name(parsed)
 
 
+def listing_chip_flags(row):
+    """N2-fix: {soon, attn, age_days} for the list chips (same rules as availability/freshness elsewhere).
+
+    soon = shared availability state is "dated" (free from a future date); attn = still-available status and
+    the post is as old as the second freshness tier (db.matching.FRESHNESS_TIERS)."""
+    status = row.get("status")
+    p = master_schema.normalize_parsed(row.get("parsed") or {})
+    fresh = matching.freshness(row)
+    soon = listing_codes.availability(p, status)["state"] == "dated"
+    attn = (status in listing_rules.AVAILABLE_LISTING_STATUSES
+            and fresh["age_days"] >= matching.FRESHNESS_TIERS[1][0])
+    return {"soon": bool(soon), "attn": bool(attn), "age_days": fresh["age_days"]}
+
+
 def listing_summary(row, *, photo_token=None, viewer_id=None):
     """Compact dict for the list view. Fields follow canonical master schema."""
     p = master_schema.normalize_parsed(row.get("parsed") or {})
@@ -141,6 +155,7 @@ def listing_summary(row, *, photo_token=None, viewer_id=None):
         "view_labels": labels["view"],
         "labels": labels,
         "highlights": p.get("highlights") or [],
+        **listing_chip_flags(row),
     }
 
 
@@ -353,6 +368,10 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
     count_ids = [r["id"] for r in count_rows
                  if listing_rules.listing_matches_summary_filters(r, **match_args)]
     status_counts = db.listing_status_counts(broker_id, listing_ids=count_ids)
+    count_id_set = set(count_ids)
+    chip_flags = [listing_chip_flags(r) for r in count_rows if r["id"] in count_id_set]
+    chip_counts = {"soon": sum(1 for f in chip_flags if f["soon"]),
+                   "attn": sum(1 for f in chip_flags if f["attn"])}
 
     if client_id:
         visible_ids = {item["id"] for item in items}
@@ -368,6 +387,7 @@ def get_listings(broker_id, q=None, bedrooms=None, status=None,
             "limit": limit, "offset": offset,
             "status_counts": status_counts,
             "status_group_counts": listing_rules.status_group_counts(status_counts),
+            "chip_counts": chip_counts,
             "filter_groups": getattr(master_schema, "FILTER_GROUPS", {})}, 200
 
 
