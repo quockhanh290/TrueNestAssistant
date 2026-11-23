@@ -42,6 +42,8 @@ from tgkit.msg_shape import describe
 
 # Feature modules
 from intake import feat_intake
+from intake import feat_whatsapp
+from intake import feat_zalo
 from media import photo_store
 from intake import review_queue
 from listings import feat_listings
@@ -185,6 +187,8 @@ async def _outbox_poller(ctx):
     """Heavy outbox housekeeping, every 30 s (no message sending)."""
     try:
         await feat_match.outbox_housekeeping(ctx)
+        from db import bridge as bridge_db
+        bridge_db.purge()
     except Exception as e:
         log.warning("outbox poller failed: %s", e)
 
@@ -195,6 +199,14 @@ async def _outbox_send_job(ctx):
         await feat_match.send_outbox_notifications(ctx)
     except Exception as e:
         log.warning("outbox send failed: %s", e)
+
+
+async def _bridge_outbox_job(ctx):
+    """BRIDGEQA: bridge rows need sub-0.5-second pickup."""
+    try:
+        await feat_match.send_bridge_outbox(ctx)
+    except Exception as e:
+        log.warning("bridge outbox send failed: %s", e)
 
 
 async def _expire_duplicate_holds_job(ctx):
@@ -277,6 +289,9 @@ def register_jobs(app):
                                 job_kwargs={"max_instances": 1, "coalesce": True})
     app.job_queue.run_repeating(_outbox_send_job, interval=2, first=2,
                                 name="outbox_send",
+                                job_kwargs={"max_instances": 1, "coalesce": True})
+    app.job_queue.run_repeating(_bridge_outbox_job, interval=0.25, first=0.1,
+                                name="bridge_outbox_send",
                                 job_kwargs={"max_instances": 1, "coalesce": True})
     app.job_queue.run_repeating(feat_renter_dispatch.dispatch_tick, interval=30, first=12,
                                 name="renter_dispatch_tick")
@@ -2262,6 +2277,8 @@ def main():
         add_gu = getattr(builder, "get_updates_request", None)
         if add_gu:
             builder = add_gu(tg_retry.make_get_updates_request())
+    from intake import bridge_relay
+    bridge_relay.wrap_builder_request(builder)
     # Some narrow test doubles predate PTB's post_init builder hook.
     # Production PTB always has it; retaining this fallback keeps startup
     # registration testable without weakening the real startup behavior.
@@ -2299,6 +2316,11 @@ def main():
     app.add_handler(CommandHandler("help", cmd_help))
     app.add_handler(CommandHandler("contacts", cmd_contacts))
     app.add_handler(CommandHandler("phone", cmd_phone))
+    # Intake bridges: pairing codes; their drafts arrive via the outbox (intake.feat_bridge).
+    app.add_handler(CommandHandler("linkzalo", feat_zalo.cmd_linkzalo))
+    app.add_handler(CommandHandler("unlinkzalo", feat_zalo.cmd_unlinkzalo))
+    app.add_handler(CommandHandler("linkwhatsapp", feat_whatsapp.cmd_linkwhatsapp))
+    app.add_handler(CommandHandler("unlinkwhatsapp", feat_whatsapp.cmd_unlinkwhatsapp))
     app.add_handler(CommandHandler("edit", feat_listings.cmd_edit))
     app.add_handler(CommandHandler("clients", feat_clients.cmd_clients))
     app.add_handler(CommandHandler("viewings", feat_viewings.cmd_viewings))

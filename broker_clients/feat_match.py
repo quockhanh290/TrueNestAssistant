@@ -882,6 +882,39 @@ async def _send_admin_action_notice(ctx, payload):
         reply_markup=markup)
 
 
+async def _handle_bridge_outbox_row(ctx, n):
+    """Dispatch the two bridge-only kinds through the real application queue."""
+    module = __import__("intake.feat_bridge", fromlist=["x"])
+    if n["ntype"] == "bridge_forward":
+        await module.handle_bridge_forward(ctx, n.get("payload") or {})
+    elif n["ntype"] == "bridge_answer":
+        await module.handle_bridge_answer(ctx, n.get("payload") or {})
+
+
+async def send_bridge_outbox(ctx):
+    """Claim only bridge rows; called by the dedicated 250 ms job."""
+    from db import notify as db_notify
+    with db.connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM outbox_notifications WHERE sent_at IS NULL"
+            " AND ntype IN ('bridge_forward','bridge_answer')"
+            " ORDER BY created_at,id LIMIT 20").fetchall()
+    for raw in rows:
+        n = dict(raw)
+        try:
+            n["payload"] = json.loads(n.get("payload") or "{}")
+        except (TypeError, ValueError):
+            n["payload"] = {}
+        if not db_notify.claim_notification(n["id"]):
+            continue
+        try:
+            await _handle_bridge_outbox_row(ctx, n)
+        except Exception as exc:
+            log.warning("bridge outbox %s failed (dropped): %s", n.get("id"), exc)
+        finally:
+            db.mark_notification_sent(n["id"])
+
+
 async def send_outbox_notifications(ctx):
     """Fast part: send unsent outbox_notifications rows (web -> bot).
 
@@ -1015,6 +1048,9 @@ async def send_outbox_notifications(ctx):
                     ctx.bot, payload.get("messages"), payload.get("note") or "")
             elif n["ntype"] == "web_draft_saved":
                 await __import__("intake.feat_intake", fromlist=["x"]).handle_web_draft_saved(ctx, n.get("payload") or {})
+            elif n["ntype"] in ("bridge_forward", "bridge_answer"):
+                # Zalo / WhatsApp posts and replies use the normal update queue.
+                await _handle_bridge_outbox_row(ctx, n)
             elif n["ntype"] == "trial_expiring":
                 payload = n.get("payload") or {}
                 broker_id = payload.get("broker_id")

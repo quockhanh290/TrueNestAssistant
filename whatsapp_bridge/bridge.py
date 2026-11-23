@@ -1,0 +1,521 @@
+#!/usr/bin/env python3
+"""WhatsApp intake bridge v2 — Cloud API webhook -> Batcher -> broker bot.
+
+Flow (spec: BRIDGE_V2.md in this folder; Khanh 23/11):
+  webhook event -> normalized batch.Event -> per-sender Batcher
+  -> closed batch -> photos download -> bridge_save.forward_to_bot
+  -> the broker bot reads it exactly like a post forwarded in Telegram
+  (AI/parser, duplicate question, multi-unit split, summary card) and the
+  listing reaches the inventory only when the broker taps save there.
+
+The bridge decides nothing about listings: no confirm card, no merge
+question, no undo here. Every bridge message QUOTES the broker's anchor
+message; a ✅ reaction marks a batch handed over. Open batches persist
+across restarts (state.py); a failed hand-off retries via an outbox before
+the broker is told. Stdlib only.
+
+Env: WA_ACCESS_TOKEN, WA_PHONE_NUMBER_ID, WA_VERIFY_TOKEN.
+Bot token is read from ../token.txt (pairing notices only, never polled).
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import sys
+import threading
+import time
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+sys.path.insert(0, HERE)
+
+from db import whatsapp as wam          # noqa: E402
+from db import bridge as bridge_db      # noqa: E402
+from batch import Batcher, Event, batch_to_dict, batch_from_dict, parse_listing  # noqa: E402
+import state as st                       # noqa: E402
+import bridge_save                       # noqa: E402
+
+logging.basicConfig(level=logging.INFO,
+                    format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger("wa_bridge2")
+
+GRAPH = "https://graph.facebook.com/v22.0"
+ACCESS_TOKEN = os.environ.get("WA_ACCESS_TOKEN", "")
+PHONE_NUMBER_ID = os.environ.get("WA_PHONE_NUMBER_ID", "")
+VERIFY_TOKEN = os.environ.get("WA_VERIFY_TOKEN", "")
+HOST = os.environ.get("BRIDGE_HOST", "127.0.0.1")
+PORT = int(os.environ.get("BRIDGE_PORT", "8090"))
+
+OUTBOX_BACKOFF = [60, 300, 900]
+
+BOT_TOKEN = ""
+try:
+    with open(os.path.join(ROOT, "token.txt")) as f:
+        BOT_TOKEN = f.read().strip()
+except OSError:
+    log.warning("token.txt not found; Telegram notifications disabled")
+
+# ------------------------------------------------------------------ send
+
+def _graph_post(payload: dict) -> bool:
+    if not ACCESS_TOKEN or not PHONE_NUMBER_ID:
+        log.warning("WA creds missing; cannot send: %s", str(payload)[:120])
+        return False
+    req = urllib.request.Request(
+        f"{GRAPH}/{PHONE_NUMBER_ID}/messages",
+        data=json.dumps(payload).encode(),
+        headers={"Authorization": f"Bearer {ACCESS_TOKEN}",
+                 "Content-Type": "application/json"},
+        method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return resp.status == 200
+    except Exception:
+        log.warning("graph send failed", exc_info=True)
+        return False
+
+
+def wa_send_text(to: str, body: str, quote_msg_id: str = "") -> bool:
+    payload = {"messaging_product": "whatsapp", "recipient_type": "individual",
+               "to": to, "type": "text", "text": {"body": body}}
+    if quote_msg_id:
+        payload["context"] = {"message_id": quote_msg_id}
+    return _graph_post(payload)
+
+
+def wa_send_reaction(to: str, msg_id: str, emoji: str = "✅") -> bool:
+    return _graph_post({
+        "messaging_product": "whatsapp", "recipient_type": "individual",
+        "to": to, "type": "reaction",
+        "reaction": {"message_id": msg_id, "emoji": emoji}})
+
+
+def build_interactive_payload(to_phone: str, body: str, buttons: list) -> dict:
+    """Cloud API interactive reply-button payload (max 3, title <= 20)."""
+    items = [{"type": "reply",
+              "reply": {"id": str(bid)[:256], "title": str(title)[:20]}}
+             for bid, title in buttons[:3]]
+    return {"messaging_product": "whatsapp", "recipient_type": "individual",
+            "to": to_phone, "type": "interactive",
+            "interactive": {"type": "button", "body": {"text": body},
+                            "action": {"buttons": items}}}
+
+
+def parse_button_reply(msg: dict) -> str | None:
+    if (msg or {}).get("type") != "interactive":
+        return None
+    return (((msg.get("interactive") or {}).get("button_reply") or {})
+            .get("id"))
+
+
+def tg_send(telegram_id: int, text: str):
+    if not BOT_TOKEN:
+        return
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+        data=json.dumps({"chat_id": telegram_id, "text": text}).encode(),
+        headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        urllib.request.urlopen(req, timeout=10).read()
+    except Exception:
+        log.warning("telegram notify failed", exc_info=True)
+
+
+def download_media(media_id: str) -> bytes | None:
+    """Two-step Cloud API media download: id -> temp URL -> bytes."""
+    if not ACCESS_TOKEN:
+        return None
+    try:
+        req = urllib.request.Request(
+            f"{GRAPH}/{media_id}",
+            headers={"Authorization": f"Bearer {ACCESS_TOKEN}"})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            url = json.loads(resp.read())["url"]
+        req = urllib.request.Request(
+            url, headers={"Authorization": f"Bearer {ACCESS_TOKEN}"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return resp.read()
+    except Exception:
+        log.warning("media download failed for %s", media_id, exc_info=True)
+        return None
+
+# ------------------------------------------------------------------ engine
+
+_engines: dict[str, Batcher] = {}
+_engines_lock = threading.Lock()
+_guide_sent: dict[str, float] = {}
+_rate: dict[str, list] = {}
+RATE_LIMIT = 20          # events per minute per sender
+GUIDE_INTERVAL = 3600
+
+
+def get_engine(sender: str) -> Batcher:
+    with _engines_lock:
+        eng = _engines.get(sender)
+        if eng is None:
+            snap = st.load_snapshot(sender)
+            eng = Batcher.restore(snap) if snap else Batcher()
+            _engines[sender] = eng
+        return eng
+
+
+def persist(sender: str):
+    eng = _engines.get(sender)
+    if eng is not None:
+        st.save_snapshot(sender, eng.snapshot(), time.time())
+
+
+def _summary_from_parsed(p: dict, n_photos: int, n_other: int) -> str:
+    bits = []
+    if p.get("bedrooms"):
+        bits.append(f"{p['bedrooms']:g}PN" if isinstance(p["bedrooms"], float)
+                    else f"{p['bedrooms']}PN")
+    if p.get("district"):
+        bits.append(p["district"])
+    if p.get("price_vnd"):
+        v = p["price_vnd"]
+        bits.append(f"{v / 1e6:g}tr" if v >= 1_000_000 else f"{v:,}đ")
+    head = " ".join(bits) if bits else "Tin mới"
+    tail = f" + {n_photos} ảnh" if n_photos else " (chưa có ảnh)"
+    if n_other:
+        tail += f" (bỏ qua {n_other} file/video — em chỉ nhận ảnh)"
+    return head + tail
+
+
+def batch_summary(b) -> str:
+    return _summary_from_parsed(b.parsed, len(b.photos), len(b.others))
+
+
+def _rate_ok(sender: str) -> bool:
+    now = time.time()
+    hits = [t for t in _rate.get(sender, []) if now - t < 60]
+    if len(hits) >= RATE_LIMIT:
+        _rate[sender] = hits
+        return False
+    hits.append(now)
+    _rate[sender] = hits
+    return True
+
+# ------------------------------------------------------------------ actions
+
+def _download_batch_photos(b) -> tuple[list, int]:
+    """Returns (photo_bytes_list, failed_count)."""
+    datas, failed = [], 0
+    for mid in b.photos:
+        data = download_media(mid)
+        if data:
+            datas.append(data)
+        else:
+            failed += 1
+    return datas, failed
+
+
+def do_forward(sender: str, tg_id: int, b, via_outbox_row: int = None) -> bool:
+    """Hand one closed batch to the broker bot (Khanh 23/11: the bot's own
+    forward intake reads it, asks its questions and shows the card to save).
+    True = fully handled (handed over, or terminally refused with the broker
+    told)."""
+    datas, dl_failed = _download_batch_photos(b)
+    try:
+        result = bridge_save.forward_to_bot(tg_id, b.combined_text, datas,
+                                            channel="whatsapp")
+    except Exception:
+        log.warning("forward failed for batch %s", b.batch_id, exc_info=True)
+        result = None
+
+    if result is not None and result.get("ok"):
+        if via_outbox_row is not None:
+            st.delete_outbox(via_outbox_row)
+        if b.anchor_msg_id:
+            wa_send_reaction(sender, b.anchor_msg_id, "✅")
+        lines = [f"✅ Đã chuyển sang Telegram: {batch_summary(b)}",
+                 "Anh/chị mở bot TrueNest, trả lời em ở đó và bấm lưu"
+                 " trên thẻ thì tin mới vào kho nhé."]
+        bad = result.get("photos_failed", 0) + dl_failed
+        if bad:
+            lines.append(f"⚠️ {bad} ảnh không tải được, chưa chuyển.")
+        wa_send_text(sender, "\n".join(lines), quote_msg_id=b.anchor_msg_id)
+        return True
+
+    if result is not None and result.get("error") in ("empty", "no_broker"):
+        if via_outbox_row is not None:
+            st.delete_outbox(via_outbox_row)
+        wa_send_text(sender, "⚠️ Đợt này không có chữ hay ảnh nào chuyển"
+                             " được ạ. Anh/chị gửi lại giúp em nhé.",
+                     quote_msg_id=b.anchor_msg_id)
+        return True
+
+    # transient failure -> outbox retry (or schedule next retry)
+    if via_outbox_row is None:
+        st.enqueue_outbox(sender, {"type": "forward", "tg_id": tg_id,
+                                   "batch": batch_to_dict(b)}, time.time())
+        wa_send_text(sender,
+                     "⏳ Chuyển tin đang gặp trục trặc, em sẽ tự thử lại và"
+                     " báo anh/chị ngay khi xong.",
+                     quote_msg_id=b.anchor_msg_id)
+    return False
+
+
+def handle_actions(sender: str, tg_id: int, actions: list):
+    eng = get_engine(sender)
+    for act in actions:
+        kind = act[0]
+        if kind in ("flush", "merge_into"):
+            do_forward(sender, tg_id, act[1])
+        elif kind == "ask_supplement":
+            # Late photos: the bot's own intake decides (it already joins
+            # late photos to the post they belong to), so no question here.
+            eng.resolve_supplement(sender, False)
+            do_forward(sender, tg_id, act[1])
+        elif kind == "immediate":
+            ev = act[1]
+            body = (ev.body or "").strip()
+            if ev.kind == "text":           # pairing code
+                do_pairing(sender, body)
+            elif ev.kind == "keyword" and body.upper() == "HUY LINK":
+                do_unlink(sender, tg_id)
+        # cancel / ignore / ignore_chat / duplicate / retracted: no reply
+    persist(sender)
+
+# ------------------------------------------------------------------ pairing
+
+def do_pairing(phone: str, code: str):
+    if wam.get_telegram_id_by_phone(phone):
+        wa_send_text(phone, "Số này đã liên kết với tài khoản Telegram rồi"
+                            " ạ. Anh/chị cứ forward tin vào đây nhé.")
+        return
+    res = wam.redeem_wa_pairing_code(code, phone)
+    if res.get("ok"):
+        tg_id = res["telegram_id"]
+        wa_send_text(phone, "✅ Liên kết thành công! Từ giờ anh/chị forward"
+                            " tin (text + ảnh) vào đây, em gom thành từng"
+                            " đợt rồi chuyển sang bot Telegram để anh/chị duyệt.")
+        tg_send(tg_id, f"✅ Đã liên kết WhatsApp ({phone}) với tài khoản"
+                       " của anh/chị. Forward tin vào số WhatsApp của"
+                       " TrueNest là tin về đây như tin forward; bấm lưu"
+                       " trên thẻ thì tin mới vào kho.")
+    elif res.get("error") == "expired":
+        wa_send_text(phone, "Mã đã hết hạn (mã chỉ sống 15 phút). Anh/chị"
+                            " lấy mã mới trong bot bằng lệnh /linkwhatsapp nhé.")
+    else:
+        wa_send_text(phone, "Mã chưa đúng ạ. Anh/chị kiểm tra lại mã từ bot"
+                            " Telegram (/linkwhatsapp) nhé.")
+
+
+def do_unlink(phone: str, tg_id: int):
+    if wam.unlink_whatsapp(phone):
+        wa_send_text(phone, "Đã huỷ liên kết WhatsApp. Tin forward vào đây"
+                            " sẽ không vào kho nữa. Muốn liên kết lại, lấy"
+                            " mã mới trong bot bằng /linkwhatsapp nhé.")
+        tg_send(tg_id, "Đã huỷ liên kết WhatsApp theo yêu cầu của anh/chị.")
+
+
+def _send_guide(phone: str):
+    now = time.time()
+    if now - _guide_sent.get(phone, 0) < GUIDE_INTERVAL:
+        return
+    _guide_sent[phone] = now
+    wa_send_text(phone, "Chào anh/chị 👋 Em là Linh, trợ lý TrueNest."
+                        " Để forward tin vào kho qua WhatsApp, anh/chị"
+                        " liên kết 1 lần trong bot Telegram: mở bot →"
+                        " /linkwhatsapp → gửi mã WA-XXXXXX vào đây ạ.")
+
+# ------------------------------------------------------------------ buttons
+
+def handle_button(sender: str, button_id: str):
+    phone = wam.normalize_phone(sender)
+    tg_id = wam.get_telegram_id_by_phone(phone)
+    if tg_id is not None and button_id.startswith("n:") and button_id[2:].isdigit():
+        bridge_save.answer_to_bot(tg_id, button_id[2:], "whatsapp")
+
+# ------------------------------------------------------------------ routing
+
+_KEYWORDS = ("HUY LINK", "LUU", "BO")
+
+
+def route_event(sender_raw: str, ev: Event):
+    phone = wam.normalize_phone(sender_raw)
+    if not phone or not _rate_ok(phone):
+        return
+    tg_id = wam.get_telegram_id_by_phone(phone)
+    if tg_id is None:
+        from batch import is_pairing_code
+        if ev.kind == "text" and is_pairing_code(ev.body or ""):
+            do_pairing(phone, (ev.body or "").strip().upper())
+        else:
+            _send_guide(phone)
+        return
+    body = (ev.body or "").strip()
+    if (ev.kind == "text" and len(body) <= 300
+            and bridge_db.active_channel(tg_id, channel="whatsapp") is not None):
+        bridge_save.answer_to_bot(tg_id, ev.body or "", "whatsapp")
+        return
+    if ev.kind == "text" and body.upper() in _KEYWORDS:
+        ev = Event(sender=phone, kind="keyword", body=body.upper(),
+                   msg_id=ev.msg_id)
+    else:
+        ev.sender = phone
+    eng = get_engine(phone)
+    actions = eng.on_event(ev)
+    handle_actions(phone, tg_id, actions)
+
+
+def _extract(event: dict):
+    """Split a webhook payload into (intake events, button taps)."""
+    events, buttons = [], []
+    for entry in event.get("entry", []):
+        for change in entry.get("changes", []):
+            value = change.get("value", {})
+            for msg in value.get("messages", []):
+                sender = msg.get("from", "")
+                mid = msg.get("id", "")
+                mtype = msg.get("type")
+                if mtype == "interactive":
+                    bid = parse_button_reply(msg)
+                    if bid:
+                        buttons.append((sender, bid))
+                elif mtype == "text":
+                    events.append((sender, Event(
+                        sender=sender, kind="text",
+                        body=(msg.get("text") or {}).get("body", ""),
+                        msg_id=mid)))
+                elif mtype in ("image", "video", "audio", "document"):
+                    media = msg.get(mtype) or {}
+                    events.append((sender, Event(
+                        sender=sender, kind=mtype,
+                        photo_id=media.get("id", ""),
+                        caption=media.get("caption", ""), msg_id=mid)))
+                elif mtype == "location":
+                    loc = msg.get("location") or {}
+                    events.append((sender, Event(
+                        sender=sender, kind="location", photo_id=mid,
+                        msg_id=mid, meta={"lat": loc.get("latitude"),
+                                          "lng": loc.get("longitude")})))
+                elif mtype == "contacts":
+                    events.append((sender, Event(
+                        sender=sender, kind="contact", photo_id=mid,
+                        msg_id=mid)))
+                elif mtype in ("sticker", "reaction", "unsupported"):
+                    events.append((sender, Event(
+                        sender=sender, kind="reaction", msg_id=mid)))
+    return events, buttons
+
+# ------------------------------------------------------------------ tick
+
+def _tick_once():
+    now = time.time()
+    for row in bridge_db.pending_relays("whatsapp"):
+        phone = bridge_db.recipient_for("whatsapp", row["broker_id"])
+        if not phone:
+            continue
+        try:
+            options = json.loads(row.get("options_json") or "[]")
+        except (TypeError, ValueError):
+            options = []
+        if (1 <= len(options) <= 3
+                and all(len(str(o.get("label") or "")) <= 20 for o in options)):
+            payload = build_interactive_payload(
+                phone, (row.get("text") or "")[:1024],
+                [(f"n:{o['n']}", o.get("label") or "") for o in options])
+            sent = _graph_post(payload)
+        else:
+            suffix = "".join(f"\n{o['n']}. {o.get('label') or ''}" for o in options)
+            sent = wa_send_text(phone, (row.get("text") or "") + suffix)
+        if sent:
+            bridge_db.mark_relay_sent(row["id"], now=now)
+    for sender, eng in list(_engines.items()):
+        tg_id = wam.get_telegram_id_by_phone(sender)
+        if tg_id is None:
+            continue
+        acts = eng.tick()
+        if acts:
+            handle_actions(sender, tg_id, acts)
+    for row in st.due_outbox(now):
+        payload = row["payload"]
+        b = batch_from_dict(payload["batch"])
+        if payload.get("type") != "forward":    # rows from the old save/append flow
+            st.delete_outbox(row["id"])
+            continue
+        if not do_forward(row["sender"], payload["tg_id"], b,
+                          via_outbox_row=row["id"]):
+            attempts = row["attempts"] + 1
+            if attempts > len(OUTBOX_BACKOFF):
+                st.delete_outbox(row["id"])
+                wa_send_text(row["sender"],
+                             "❌ Em không chuyển được đợt này sau nhiều lần"
+                             " thử. Anh/chị gửi lại giúp em nhé.",
+                             quote_msg_id=b.anchor_msg_id)
+            else:
+                st.update_outbox(row["id"], attempts,
+                                 now + OUTBOX_BACKOFF[attempts - 1])
+
+
+def _tick_loop():
+    while True:
+        time.sleep(1)
+        try:
+            _tick_once()
+        except Exception:
+            log.warning("tick failed", exc_info=True)
+
+# ------------------------------------------------------------------ http
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        from urllib.parse import urlparse, parse_qs
+        q = parse_qs(urlparse(self.path).query)
+        if (q.get("hub.mode", [""])[0] == "subscribe"
+                and q.get("hub.verify_token", [""])[0] == VERIFY_TOKEN
+                and VERIFY_TOKEN):
+            body = q.get("hub.challenge", [""])[0].encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        else:
+            self.send_response(403)
+            self.end_headers()
+
+    def do_POST(self):
+        if not self.path.startswith("/wa-webhook"):
+            self.send_response(404)
+            self.end_headers()
+            return
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            event = json.loads(self.rfile.read(length) or b"{}")
+        except Exception:
+            self.send_response(400)
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.end_headers()
+        try:
+            events, buttons = _extract(event)
+            for sender, ev in events:
+                route_event(sender, ev)
+            for sender, bid in buttons:
+                handle_button(sender, bid)
+        except Exception:
+            log.warning("webhook handling failed", exc_info=True)
+
+
+def main():
+    wam.init_whatsapp_tables()
+    for sender in st.load_all_snapshots():
+        get_engine(sender)      # preload open batches after a restart
+    threading.Thread(target=_tick_loop, daemon=True).start()
+    log.info("wa bridge v2 listening on %s:%d", HOST, PORT)
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()
