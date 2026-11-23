@@ -137,7 +137,7 @@ def test_list_filters_and_detail(page):
     _themes(page, "/kho/m5", "detail", ".mk")
     mk = page.inner_text(".mk")
     assert "so với trung vị khu" in mk or "Ngang trung vị" in mk
-    assert page.locator(".car img").count() == 3
+    assert page.locator(".car img").count() == 5   # the fixture gives m5 five photos (spec 2.L)
     assert page.locator(".bar a.btn").count() == 0 and page.locator(".bar button.btn[disabled]").count() == 1, \
         "no client bot configured: the button is inert, no invented link"
     assert "0901234567" not in page.inner_text("body")
