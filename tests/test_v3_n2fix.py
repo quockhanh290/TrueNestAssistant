@@ -841,8 +841,8 @@ def test_d_chat_dense_photo_text_gap_12_matches_divider_indent():
                     continue
                 return dict(d)["grid-template-columns"]
     chat = cols(".v3-lr:not(.v3-lr--sk)")
-    dense = [dict(d)["grid-template-columns"] for sel, d in V3_RULES if sel.startswith(':root[data-list="dense"] .v3-lr:not(')][0]
-    assert chat.split()[1] == "86px", chat      # ảnh 74 + gap 12
+    dense = _final_cols('dense')
+    assert _final_cols('chat').split()[1] == "86px", chat      # ảnh 74 + gap 12
     assert dense.split()[1] == "60px", dense    # ảnh 48 + gap 12
     assert 10 + 74 + 12 == 96 and 10 + 48 + 12 == 70
     ind = {}
@@ -853,3 +853,29 @@ def test_d_chat_dense_photo_text_gap_12_matches_divider_indent():
     for sel, d in V3_RULES:
         if sel.endswith(".v3-lr__ph") and ":not(" in sel:
             assert "margin-right" not in dict(d), "gap phải nằm ở độ rộng cột, không ở margin ảnh"
+
+
+def _spec(sel):
+    a = len(re.findall(r"\[[^\]]*\]|\.[\w-]+", sel))   # lớp + thuộc tính (kể cả trong :not)
+    return (a, len(re.findall(r"(?<![\w-])(?:\:root)", sel)))
+
+
+def _final_cols(kind):
+    """grid-template-columns thắng sau cascade (độ đặc hiệu, rồi thứ tự nguồn) cho dòng thường ở kiểu chat|dense."""
+    best = None
+    for i, (sel, d) in enumerate(V3_RULES):
+        dd = dict(d)
+        if "grid-template-columns" not in dd: continue
+        for one in sel.split(","):
+            one = one.strip()
+            if not one.endswith(".v3-lr:not(.v3-lr--sk)"): continue
+            if kind == "dense" and not one.startswith(":root:not(") and 'data-list="dense"' not in one: continue
+            if kind == "chat" and 'data-list="dense"' in one: continue
+            key = (_spec(one), i)
+            if best is None or key > best[0]: best = (key, dd["grid-template-columns"])
+    return best[1]
+
+
+def test_d_dense_final_cascade_text_column_60px():
+    assert _final_cols("dense").split()[1] == "60px", "Dày: cột ảnh phải là 60px (48+12) sau cascade, không phải 86px của Chat"
+    assert _final_cols("chat").split()[1] == "86px"
