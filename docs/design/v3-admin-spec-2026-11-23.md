@@ -86,3 +86,11 @@ Hub › Cài đặt › Quản trị là 2 chạm tới `/admin` (dòng "Quản 
 2. Tầng nhanh theo `CLAUDE.md`; vì sửa `index.html`, `v3.css` và `pages-admin.js` (tệp dùng chung): thêm `python -m pytest tests --ignore=tests/acceptance -n 4`.
 3. `tests/test_v3_v2routes.py` (115 giây, chạy nền): không route nào trong bảng mục 1 còn nằm ở danh sách "sống bằng v2".
 4. Phía điều phối chụp ảnh 390px bốn trạng thái, sáng + tối, đặt cạnh mẫu `png/`, chấm rồi mới coi là xong. Mở Telegram thật vẫn là việc của Khanh.
+
+## 9. Dòng "Chấm cặp kho (n)" trên trang chính (Khanh quyết 23/11/2026: KHÔNG miễn luật ≤ 2 chạm)
+- Khi `profile.is_admin`, trang chính môi giới (`/`) có thêm một dòng điều hướng `Chấm cặp kho`, icon cùng loại với dòng Quản trị, mũi tên `›`, `data-go="/admin/khoreview"` (hub › cặp = 2 chạm). Giá trị bên phải = `open_pairs` từ `GET /api/admin/khoreview`, ẩn khi 0 hoặc khi lấy số lỗi (lỗi không làm mất dòng, không làm hỏng phần còn lại của trang).
+- Môi giới thường: không có dòng, không gọi `/api/admin/*` từ trang chính.
+- Thứ tự: dòng nằm sau năm dòng điều hướng hiện có (và sau dòng Lịch xem của PENDVIEW nếu đã gộp).
+- Phụ thuộc: sửa `webapp/static/v3/pages-hub.js`, nên làm SAU khi PENDVIEW (ux-miniapp) gộp, để hai Codex không đụng cùng tệp.
+- Test: ba test `test_hub_admin_row_*` / `test_hub_no_admin_row_for_non_admin` trong `tests/test_v3_admin.py` (mục H7); đỏ cho tới khi làm.
+- Cập nhật bản đồ trang: ghi dòng này vào hàng trang chính khi làm.

@@ -866,3 +866,32 @@ def test_page_map_lists_every_new_route():
     doc = (STATIC.parents[1] / "docs" / "design" / "v3-page-map-2026-11-23.md").read_text(encoding="utf-8")
     missing = [r for r in sorted(ALL_ROUTES) if r not in doc]
     assert not missing, "bản đồ trang thiếu: %s" % missing
+
+
+# ==========================================================================
+# H7 · Dòng "Chấm cặp kho (n)" trên trang chính khi is_admin (Khanh quyết 23/11: KHÔNG miễn luật ≤ 2 chạm).
+# Làm SAU khi PENDVIEW (ux-miniapp, sửa pages-hub.js) gộp; test này đỏ tới lúc đó.
+# ==========================================================================
+HUB_TODAY = {"/api/today": {"registered": True, "counts": {"listings": 3, "clients": 2}, "open_clients": [], "open_clients_total": 0}}
+
+
+def test_hub_admin_row_links_to_pair_review_with_count(tmp_path):
+    r = v3(tmp_path, "/", replies=merged(HUB_TODAY, {"/api/profile": {"name": "Admin", "tier": "free", "is_admin": True}}, KHOREVIEW))
+    html = r["html"]
+    assert "Chấm cặp kho" in text_of(html), "trang chính thiếu dòng Chấm cặp kho khi is_admin"
+    assert "/admin/khoreview" in attr_vals(html, "data-go"), "dòng phải đi thẳng /admin/khoreview (2 chạm)"
+    assert "/api/admin/khoreview" in get_paths(r), "số cặp lấy từ GET /api/admin/khoreview (open_pairs)"
+    assert "4" in text_of(html), "phải hiện số cặp chờ chấm (open_pairs=4)"
+
+
+def test_hub_admin_row_survives_count_failure(tmp_path):
+    r = v3(tmp_path, "/", replies=merged(HUB_TODAY, {"/api/profile": {"name": "Admin", "tier": "free", "is_admin": True}},
+                                          {"/api/admin/khoreview": {"__network": True}}))
+    assert "/admin/khoreview" in attr_vals(r["html"], "data-go"), "lỗi lấy số cặp không được làm mất dòng; chỉ ẩn số"
+    assert "Hôm nay" in text_of(r["html"]) or "TrueNest" in text_of(r["html"]), "phần còn lại của trang chính vẫn hiện"
+
+
+def test_hub_no_admin_row_for_non_admin(tmp_path):
+    r = v3(tmp_path, "/", replies=merged(HUB_TODAY, {"/api/profile": {"name": "Môi giới", "tier": "free"}}, KHOREVIEW))
+    assert "Chấm cặp kho" not in text_of(r["html"])
+    assert not [p for p in get_paths(r) if p.startswith("/api/admin")], "môi giới thường không được gọi API admin từ trang chính"
