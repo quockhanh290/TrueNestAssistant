@@ -20,6 +20,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import bridge_save  # noqa: E402
+from db import bridge as bridge_db  # noqa: E402
 
 
 def _photo_datas(photo_dir):
@@ -41,7 +42,33 @@ def main() -> None:
     s.add_argument("--tg", type=int, required=True)
     s.add_argument("--text-file", required=True)
     s.add_argument("--photos", default="")
+    sub.add_parser("worker")
     args = ap.parse_args()
+
+    if args.cmd == "worker":
+        for line in sys.stdin:
+            try:
+                req = json.loads(line)
+                cmd = req.get("cmd")
+                if cmd == "answer":
+                    out = bridge_save.answer_to_bot(
+                        int(req["tg_id"]), req.get("text") or "", "zalo")
+                elif cmd == "relay_pending":
+                    out = []
+                    for row in bridge_db.pending_relays("zalo"):
+                        row["options"] = json.loads(row.get("options_json") or "[]")
+                        row["recipient"] = bridge_db.recipient_for("zalo", row["broker_id"])
+                        out.append(row)
+                elif cmd == "relay_sent":
+                    bridge_db.mark_relay_sent(int(req["row_id"]))
+                    out = {"ok": True}
+                else:
+                    out = {"ok": False, "error": "command"}
+            except Exception as exc:  # noqa: BLE001 - JSON protocol never emits traceback
+                out = {"ok": False, "error": str(exc)[:200]}
+            print(json.dumps({"id": req.get("id") if 'req' in locals() else None,
+                              "result": out}, ensure_ascii=False), flush=True)
+        return
 
     try:
         with open(args.text_file, encoding="utf-8") as f:

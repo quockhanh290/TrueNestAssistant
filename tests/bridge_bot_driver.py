@@ -197,6 +197,8 @@ async def _tap(data, n):
         "message": {"message_id": 7, "date": int(time.time()),
                     "chat": {"id": UID, "type": "private"}, "text": "card"}}}
     before = len(CALLS)
+    CALLS.append({"m": "_tap", "p": {"data": data}, "t": round(time.monotonic() - T0, 3)})
+    before = len(CALLS)
     await app.update_queue.put(Update.de_json(raw, app.bot))
     for _ in range(300):
         await asyncio.sleep(0.05)
@@ -226,9 +228,62 @@ async def _observe(rows, seconds):
     return rows_db
 
 
+def _relay_rows():
+    from contextlib import closing
+    from db.core import connect
+    with closing(connect()) as c:
+        c.row_factory = None
+        cols = [r[1] for r in c.execute("PRAGMA table_info(bridge_relay_out)")]
+        rows = c.execute("SELECT * FROM bridge_relay_out WHERE broker_id = ? ORDER BY id",
+                         (UID,)).fetchall() if cols else []
+    out = []
+    for r in rows:
+        d = dict(zip(cols, r))
+        d["options"] = json.loads(d.get("options_json") or "[]")
+        out.append(d)
+    return out
+
+
+async def _answers(steps):
+    """Bridge Q&A mode (spec .coord/bridgeqa/spec.md): no Telegram taps. Wait for the
+    card, then answer through bridge_save.answer_to_bot as the bridge would, each step
+    {"pick_label": substring of a mirrored option label} or {"text": free text}."""
+    import bridge_save
+    for _ in range(600):
+        await asyncio.sleep(0.1)
+        if _card()[0]:
+            break
+    await asyncio.sleep(1.0)
+    log = []
+    for st in steps:
+        mirrored = _relay_rows()
+        text = st.get("text")
+        if st.get("pick_label"):
+            opts = [o for r in mirrored[-3:] for o in r["options"]
+                    if st["pick_label"].lower() in (o.get("label") or "").lower()]
+            text = str(opts[-1]["n"]) if opts else "__no_option__"
+        n_before = len(mirrored)
+        t0 = time.monotonic()
+        res = bridge_save.answer_to_bot(UID, text, SPEC.get("channel", "whatsapp"))
+        reply_s = None
+        for _ in range(100):
+            await asyncio.sleep(0.05)
+            if len(_relay_rows()) > n_before:
+                reply_s = round(time.monotonic() - t0, 3)
+                break
+        await asyncio.sleep(1.0)
+        log.append({"sent": text, "result": res, "reply_s": reply_s})
+    return {"calls": CALLS, "relay": _relay_rows(), "steps": log, "listings": _listings()}
+
+
 async def main():
     await app.initialize()
     await app.start()                  # real jobs, incl. the 2-second outbox job
+    if SPEC.get("answers") is not None:
+        print("BRJSON " + json.dumps(await _answers(SPEC["answers"]), ensure_ascii=False))
+        await app.stop()
+        await app.shutdown()
+        return
     if SPEC.get("rows"):
         listings = await _observe(SPEC["rows"], SPEC.get("observe", 40))
         await app.stop()

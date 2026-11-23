@@ -2,6 +2,8 @@
 
 > **23/11/2026 (Khanh): luồng đã đổi, các mục bên dưới về lưu nháp / GỘP-MỚI / HUY / thẻ "Gửi duyệt" không còn đúng.** Cầu chỉ gom đợt tin rồi giao cho bot (`bridge_save.forward_to_bot` → hàng outbox `bridge_forward`). Bot đăng lại tin gốc vào chat của môi giới và cho nó đi đúng luồng nhận tin forward sẵn có (`intake/feat_bridge.py`): đọc tin, hỏi trùng, tách căn, thẻ tóm tắt. Căn chỉ vào kho khi môi giới bấm lưu trên thẻ trong Telegram. Test: `tests/test_bridges_draft_23_11.py`.
 
+> **BRIDGEQA 23/11:** phiên hỏi-đáp sống 30 phút; chữ và lựa chọn của bot được gửi lại dưới dạng danh sách đánh số ngay trong Zalo. Số hoặc câu trả lời ngắn quay về bot qua một worker Python JSON-lines chạy lâu dài (tự khởi động lại), không mở tiến trình cho từng câu.
+
 Tài khoản Zalo **phụ** (không dùng tài khoản chính của Khanh) nhận tin
 forward 1:1 từ broker. Khác v1 (chuyển tiếp về Telegram), v2 **tự lưu
 thẳng vào kho**: tin được gom thành đợt bởi batching engine, đợt đóng

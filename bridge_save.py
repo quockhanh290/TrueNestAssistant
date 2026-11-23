@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import logging
 import os
+import json
+import re
 import uuid
 
 import db
@@ -75,3 +77,39 @@ def forward_to_bot(telegram_id: int, text: str, photo_datas: list,
     log.info("bridge forward (%s): broker=%s text=%d chars photos %d ok/%d fail",
              channel, telegram_id, len(text), len(paths), failed)
     return {"ok": True, "photos_ok": len(paths), "photos_failed": failed, "error": None}
+
+
+def answer_to_bot(telegram_id: int, text: str, channel: str) -> dict:
+    """Queue a linked bridge reply as either a Telegram tap or typed text."""
+    if db.get_broker(telegram_id) is None:
+        return {"ok": False, "error": "no_broker"}
+    if channel not in SOURCES:
+        return {"ok": False, "error": "source"}
+    original = "" if text is None else str(text)
+    if not original.strip():
+        return {"ok": False, "error": "empty"}
+    from db import bridge as bridge_db
+    if bridge_db.active_channel(telegram_id, channel=channel) is None:
+        return {"ok": False, "error": "no_session"}
+
+    payload = {"broker_id": int(telegram_id), "channel": channel}
+    numbered = re.fullmatch(r"\s*(\d+)\.?\s*", original)
+    option_row = bridge_db.latest_relay(telegram_id, channel, with_options=True)
+    selected = None
+    if numbered and option_row:
+        try:
+            options = json.loads(option_row.get("options_json") or "[]")
+        except (TypeError, ValueError):
+            options = []
+        n = int(numbered.group(1))
+        selected = next((item for item in options if item.get("n") == n), None)
+    if selected:
+        payload.update(kind="callback", data=selected.get("data"),
+                       tg_message_id=option_row.get("tg_message_id"))
+    else:
+        latest = bridge_db.latest_relay(telegram_id, channel)
+        payload.update(kind="text", text=original,
+                       tg_message_id=(latest or {}).get("tg_message_id"))
+    bridge_db.queue_answer(payload)
+    bridge_db.refresh_session(telegram_id, channel)
+    return {"ok": True, "kind": payload["kind"]}

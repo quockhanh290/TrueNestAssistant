@@ -16,6 +16,7 @@ let sent = [], tgSent = [], saves = [];
 let storedState = null;
 let linked = false;
 let saveShouldFail = 0;   // next N forwardPost calls throw
+let session = false, answers = [], relayRows = [], marked = [];
 
 function makeDeps() {
   return {
@@ -34,6 +35,13 @@ function makeDeps() {
       return { ok: true, photos_ok: photoBuffers.length, photos_failed: 0 };
     },
     tgSend: (tg, text) => tgSent.push({ tg, text }),
+    answerToBot: async (tgId, text) => {
+      answers.push({ tgId, text });
+      return session ? { ok: true, kind: /^\s*\d+\.?\s*$/.test(text) ? "callback" : "text" }
+        : { ok: false, error: "no_session" };
+    },
+    getRelayRows: async () => relayRows,
+    markRelaySent: async (id) => { marked.push(id); relayRows = relayRows.filter((r) => r.id !== id); },
     loadState: () => storedState,
     storeState: (obj) => { storedState = obj; },
   };
@@ -106,6 +114,25 @@ const quote = { content: "x", msgType: "chat.text", msgId: "q1", cliMsgId: "c1",
   clock += 16;
   await core2.tick();
   check("open batch survives restart + hands over", saves.length === 1);
+
+  // 8) active bridge session: a number and short free text are bot answers,
+  // not new listing batches.
+  session = true; answers = [];
+  await core.handleMessage(Z, ev("text", { body: " 2. ", msg_id: "qa1" }), {});
+  await core.handleMessage(Z, ev("text", { body: "cọc 1 tháng", msg_id: "qa2" }), {});
+  check("active session number + short text answer bot",
+    answers.length === 2 && answers[0].text === " 2. " && answers[1].text === "cọc 1 tháng");
+
+  // 9) relay output stays ordered and uses numbered text on Zalo.
+  sent = []; marked = [];
+  relayRows = [{ id: 41, recipient: Z, text: "Chọn cách lưu", options: [
+    { n: 1, label: "Đúng rồi", data: "save" }, { n: 2, label: "Sửa giá", data: "edit" },
+  ] }];
+  await core.tick();
+  const relayed = sent.filter((s) => s.text.startsWith("Chọn cách lưu"));
+  check("relay sends numbered Zalo text once",
+    relayed.length === 1 && relayed[0].text === "Chọn cách lưu\n1. Đúng rồi\n2. Sửa giá"
+      && marked.length === 1 && marked[0] === 41);
 
   const fails = results.filter((r) => !r[1]);
   console.log(`\n${results.length - fails.length}/${results.length} pass`);

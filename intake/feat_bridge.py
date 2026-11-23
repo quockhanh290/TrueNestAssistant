@@ -26,6 +26,8 @@ import time
 from telegram import InputMediaPhoto, Update
 
 import bridge_save
+from db import bridge as bridge_db
+from intake.bridge_relay import suppress_relay
 
 log = logging.getLogger(__name__)
 
@@ -109,7 +111,9 @@ async def handle_bridge_forward(ctx, payload):
         if not broker_id or not label or not (text or photos):
             log.info("bridge forward dropped: payload %r", payload)
             return
-        updates = await _post_original(ctx, broker_id, text, photos, label)
+        bridge_db.open_session(broker_id, source)
+        with suppress_relay():
+            updates = await _post_original(ctx, broker_id, text, photos, label)
         # Same door as polled updates: the update queue, so the per-broker
         # ordering lock (core.concurrency) applies exactly as for a forward.
         queue = ctx.application.update_queue
@@ -122,3 +126,30 @@ async def handle_bridge_forward(ctx, payload):
         root = os.path.abspath(bridge_save.spool_root())
         if payload.get("spool") and os.path.dirname(spool) == root:
             shutil.rmtree(spool, ignore_errors=True)
+
+
+async def handle_bridge_answer(ctx, payload):
+    """Put a bridge answer through the same per-user application update queue."""
+    broker_id = payload.get("broker_id")
+    channel = payload.get("channel")
+    kind = payload.get("kind")
+    if (not broker_id or channel not in SOURCE_LABELS
+            or kind not in {"callback", "text"}):
+        log.info("bridge answer dropped: payload %r", payload)
+        return
+    now = int(time.time())
+    if kind == "callback":
+        raw = {"update_id": next(_update_ids), "callback_query": {
+            "id": f"bridge:{channel}:{next(_update_ids)}",
+            "from": _user(broker_id), "chat_instance": "bridge",
+            "data": payload.get("data") or "",
+            "message": {"message_id": int(payload.get("tg_message_id") or 0),
+                        "date": now,
+                        "chat": {"id": broker_id, "type": "private"},
+                        "text": "bridge callback"}}}
+    else:
+        raw = {"update_id": next(_update_ids), "message": {
+            "message_id": next(_update_ids), "date": now,
+            "chat": {"id": broker_id, "type": "private"},
+            "from": _user(broker_id), "text": payload.get("text") or ""}}
+    await ctx.application.update_queue.put(Update.de_json(raw, ctx.bot))

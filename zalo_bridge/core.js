@@ -215,6 +215,11 @@ function createCore(deps) {
       return;
     }
 
+    if (ev.kind === "text" && text.length <= 300 && deps.answerToBot) {
+      const answered = await deps.answerToBot(tgId, ev.body || "");
+      if (answered && answered.ok) return;
+    }
+
     // keywords -> engine keyword events
     if (ev.kind === "text" && ["HUY LINK", "LUU", "BO"].includes(text.toUpperCase())) {
       ev = { ...ev, kind: "keyword", body: text.toUpperCase() };
@@ -239,6 +244,17 @@ function createCore(deps) {
 
   async function tick() {
     const t = now();
+    if (deps.getRelayRows) {
+      const rows = await deps.getRelayRows() || [];
+      for (const row of rows) {
+        if (!row.recipient) continue;
+        const suffix = (row.options || []).map((o) => `\n${o.n}. ${o.label || ""}`).join("");
+        try {
+          await deps.send(String(row.recipient), String(row.text || "") + suffix, null);
+          if (deps.markRelaySent) await deps.markRelaySent(row.id);
+        } catch { /* leave unsent for the next <=1 s tick */ }
+      }
+    }
     for (const [sender, eng] of [...engines.entries()]) {
       const tgId = lookup(sender);
       if (!tgId) continue;

@@ -34,6 +34,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, HERE)
 
 from db import whatsapp as wam          # noqa: E402
+from db import bridge as bridge_db      # noqa: E402
 from batch import Batcher, Event, batch_to_dict, batch_from_dict, parse_listing  # noqa: E402
 import state as st                       # noqa: E402
 import bridge_save                       # noqa: E402
@@ -326,8 +327,10 @@ def _send_guide(phone: str):
 # ------------------------------------------------------------------ buttons
 
 def handle_button(sender: str, button_id: str):
-    """No bridge-side buttons any more: every decision happens in Telegram."""
-    return
+    phone = wam.normalize_phone(sender)
+    tg_id = wam.get_telegram_id_by_phone(phone)
+    if tg_id is not None and button_id.startswith("n:") and button_id[2:].isdigit():
+        bridge_save.answer_to_bot(tg_id, button_id[2:], "whatsapp")
 
 # ------------------------------------------------------------------ routing
 
@@ -347,6 +350,10 @@ def route_event(sender_raw: str, ev: Event):
             _send_guide(phone)
         return
     body = (ev.body or "").strip()
+    if (ev.kind == "text" and len(body) <= 300
+            and bridge_db.active_channel(tg_id, channel="whatsapp") is not None):
+        bridge_save.answer_to_bot(tg_id, ev.body or "", "whatsapp")
+        return
     if ev.kind == "text" and body.upper() in _KEYWORDS:
         ev = Event(sender=phone, kind="keyword", body=body.upper(),
                    msg_id=ev.msg_id)
@@ -401,6 +408,25 @@ def _extract(event: dict):
 
 def _tick_once():
     now = time.time()
+    for row in bridge_db.pending_relays("whatsapp"):
+        phone = bridge_db.recipient_for("whatsapp", row["broker_id"])
+        if not phone:
+            continue
+        try:
+            options = json.loads(row.get("options_json") or "[]")
+        except (TypeError, ValueError):
+            options = []
+        if (1 <= len(options) <= 3
+                and all(len(str(o.get("label") or "")) <= 20 for o in options)):
+            payload = build_interactive_payload(
+                phone, (row.get("text") or "")[:1024],
+                [(f"n:{o['n']}", o.get("label") or "") for o in options])
+            sent = _graph_post(payload)
+        else:
+            suffix = "".join(f"\n{o['n']}. {o.get('label') or ''}" for o in options)
+            sent = wa_send_text(phone, (row.get("text") or "") + suffix)
+        if sent:
+            bridge_db.mark_relay_sent(row["id"], now=now)
     for sender, eng in list(_engines.items()):
         tg_id = wam.get_telegram_id_by_phone(sender)
         if tg_id is None:

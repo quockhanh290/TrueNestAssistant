@@ -11,7 +11,8 @@
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { execFile, execFileSync } = require("node:child_process");
+const { execFile, execFileSync, spawn } = require("node:child_process");
+const readline = require("node:readline");
 
 const DB_CLI = path.join(__dirname, "db_cli.py");
 const SAVE_CLI = path.join(__dirname, "save_cli.py");
@@ -43,6 +44,54 @@ function saveCli(args) {
   });
 }
 
+class PythonWorker {
+  constructor() { this.proc = null; this.pending = new Map(); this.seq = 0; }
+  setReferenced(on) {
+    if (!this.proc) return;
+    const method = on ? "ref" : "unref";
+    if (this.proc[method]) this.proc[method]();
+    if (this.proc.stdin[method]) this.proc.stdin[method]();
+    if (this.proc.stdout[method]) this.proc.stdout[method]();
+  }
+  start() {
+    if (this.proc) return;
+    const proc = spawn(PYTHON, [SAVE_CLI, "worker"], {
+      env: PY_ENV, stdio: ["pipe", "pipe", "inherit"],
+    });
+    // The Zalo listener/tick owns the service lifetime. A short-lived CLI
+    // driver must be able to exit even though this reusable worker is idle.
+    this.setReferenced(false);
+    this.proc = proc;
+    readline.createInterface({ input: proc.stdout }).on("line", (line) => {
+      try {
+        const msg = JSON.parse(line); const done = this.pending.get(msg.id);
+        if (done) {
+          this.pending.delete(msg.id); done.resolve(msg.result);
+          if (!this.pending.size) this.setReferenced(false);
+        }
+      } catch { /* a malformed worker line is ignored */ }
+    });
+    proc.on("exit", () => {
+      if (this.proc === proc) this.proc = null;
+      for (const done of this.pending.values()) done.resolve(null);
+      this.pending.clear();
+    });
+  }
+  request(cmd, fields = {}) {
+    this.start();
+    this.setReferenced(true);
+    const id = ++this.seq;
+    return new Promise((resolve) => {
+      this.pending.set(id, { resolve });
+      this.proc.stdin.write(JSON.stringify({ id, cmd, ...fields }) + "\n", (err) => {
+        if (err) { this.pending.delete(id); resolve(null); }
+      });
+    });
+  }
+}
+
+const worker = new PythonWorker();
+
 async function withTempPhotos(photoBuffers, fn) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zalo-bridge-"));
   try {
@@ -66,6 +115,11 @@ const saveDeps = {
       fs.rmSync(tdir, { recursive: true, force: true });
     }
   },
+  answerToBot(tgId, text) {
+    return worker.request("answer", { tg_id: tgId, text });
+  },
+  getRelayRows() { return worker.request("relay_pending"); },
+  markRelaySent(rowId) { return worker.request("relay_sent", { row_id: rowId }); },
 };
 
-module.exports = { PYTHON, dbCall, saveCli, saveDeps };
+module.exports = { PYTHON, dbCall, saveCli, saveDeps, PythonWorker };
