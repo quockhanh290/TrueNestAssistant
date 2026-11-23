@@ -601,3 +601,4 @@ details.v3-disc>summary svg{flex:none}
 /* QA1 Q22: /pick co hai nut day: nut phu hep hon, chu nut chinh (gio + ngay) nam mot dong */
 .view:has(.v3-pick) .actionbar__btn--secondary{flex:0 0 30%}
 .view:has(.v3-pick) .actionbar__btn--main{white-space:nowrap}
+.v3-cr__l1 .v3-mono{white-space:nowrap;flex:none}

@@ -71,3 +71,9 @@ def test_profile_tiles_gap_to_next_row(world, scheme):
 def test_css_tiles_followed_by_rows_have_margin():
     css = V3CSS.read_text(encoding="utf-8")
     assert re.search(r"\.v3-tiles\s*\+\s*\.tn-rows[^{]*\{[^}]*margin-top:\s*12px", css), "thieu luat .v3-tiles + .tn-rows {margin-top:12px}"
+
+
+def test_css_hub_client_age_never_wraps():
+    """Dong 'Khach can can' tren trang chinh: chu 'hom nay' o cot phai khong xuong dong khi ten khach dai (QA 20, tai phat sau QA1)."""
+    css = V3CSS.read_text(encoding="utf-8")
+    assert re.search(r"\.v3-cr__l1\s+\.v3-mono\s*\{[^}]*white-space:\s*nowrap", css)
