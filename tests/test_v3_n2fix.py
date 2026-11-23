@@ -830,3 +830,26 @@ def test_d_chat_dom_price_and_age_are_row1_row2_cells(tmp_path):
         for k in row.walk():
             if sel in k.cls:
                 assert not [x for x in k.walk() if "v3-lr__pr" in x.cls or "v3-age" in x.cls or "v3-lr__side" in x.cls], "%s không có phần tử cột phải" % sel
+
+
+def test_d_chat_dense_photo_text_gap_12_matches_divider_indent():
+    """Chữ bắt đầu đúng --lr-ind: padding trái 10 + ảnh + gap 12 (Chat 96, Dày 70)."""
+    def cols(tail):
+        for sel, d in V3_RULES:
+            if sel.endswith(tail) and "grid-template-columns" in dict(d):
+                if tail == ".v3-lr:not(.v3-lr--sk)" and 'data-list="dense"' in sel:
+                    continue
+                return dict(d)["grid-template-columns"]
+    chat = cols(".v3-lr:not(.v3-lr--sk)")
+    dense = [dict(d)["grid-template-columns"] for sel, d in V3_RULES if sel.startswith(':root[data-list="dense"] .v3-lr:not(')][0]
+    assert chat.split()[1] == "86px", chat      # ảnh 74 + gap 12
+    assert dense.split()[1] == "60px", dense    # ảnh 48 + gap 12
+    assert 10 + 74 + 12 == 96 and 10 + 48 + 12 == 70
+    ind = {}
+    for sel, d in V3_RULES:
+        if sel == ".v3-lr" and "--lr-ind" in dict(d): ind["chat"] = dict(d)["--lr-ind"]
+        if sel == ':root[data-list="dense"] .v3-lr' and "--lr-ind" in dict(d): ind["dense"] = dict(d)["--lr-ind"]
+    assert ind == {"chat": "96px", "dense": "70px"}, ind
+    for sel, d in V3_RULES:
+        if sel.endswith(".v3-lr__ph") and ":not(" in sel:
+            assert "margin-right" not in dict(d), "gap phải nằm ở độ rộng cột, không ở margin ảnh"
