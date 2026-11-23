@@ -1,0 +1,308 @@
+/* TrueNest v3 nhom N1: Cai dat (/settings, /settings/post), Ho so (/profile), Thong bao (/profile/notifications),
+ * Nang cap (/profile/upgrade), Tro giup (/help). Du lieu va luat nghiep vu giu nguyen v2 (cung loi goi TrueNestAPI).
+ * Moi man co du bon trang thai: tai (khung xuong), rong, loi mang (Thu lai), 401 (huong dan mo lai tu bot, khong Thu lai).
+ * Bo mau + kieu danh sach: bam la ap ngay va luu (TrueNestTheme), rung selectionChanged. */
+(function () {
+  'use strict';
+  var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, TH = window.TrueNestTheme, I = UI.ICON, esc = UI.esc;
+  var TIER = { free: 'Free', premium: 'Premium' };
+  var TIER_ACC = { free: 'blue', premium: 'orange' };
+  var RANK = { free: 0, premium: 1 };
+  function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  function vnd(n) { return String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đ'; }
+  function gap(inner) { return '<div class="v3-gap">' + inner + '</div>'; }
+
+  /* =====================================================================
+   * Cai dat
+   * ===================================================================== */
+  function radioRow(attr, code, on, lead, name, sub) {
+    return '<button type="button" class="v3-opt" role="radio" aria-checked="' + on + '" ' + attr + '="' + code + '">' + lead +
+      '<span class="v3-opt__t"><b>' + esc(name) + '</b><span>' + esc(sub) + '</span></span><span class="v3-radio" aria-hidden="true"></span></button>';
+  }
+  function paletteRows(cur) {
+    return '<div class="tn-rows v3-grp" role="radiogroup" aria-label="Bộ màu">' + TH.PALETTES.map(function (x) {
+      return radioRow('data-pal', x.code, x.code === cur, '<span class="v3-sw sw-' + x.code + '" aria-hidden="true"><i></i><i></i></span>', x.name, x.sub);
+    }).join('') + '</div>';
+  }
+  function listRows(cur) {
+    return '<div class="tn-rows v3-grp" role="radiogroup" aria-label="Kiểu danh sách căn">' + TH.LISTS.map(function (x) {
+      return radioRow('data-lst', x.code, x.code === cur, '', x.name, x.sub);
+    }).join('') + '</div>';
+  }
+  /* Xem thu: hai dong mau minh hoa (khong phai du lieu that), kieu hien theo <html data-list>. */
+  var SAMPLES = [
+    { t: 'Đường Trương Quang Được', s: '2PN · 80 m² · Ngũ Hành Sơn', st: 'Còn trống', p: '12.5M', age: '2 ngày', acc: 'blue' },
+    { t: 'Đường An Dương Vương', s: '2PN · 70 m² · Sơn Trà', st: 'Còn trống', p: '17.5M', age: '9 ngày', acc: 'teal' }
+  ];
+  function preview() {
+    return '<div class="v3-prev" aria-label="Xem thử kiểu danh sách">' + SAMPLES.map(function (x) {
+      return '<div class="v3-prow"><span class="v3-prow__img">' + UI.tile('building', x.acc, 48, 24) + '<i class="v3-dot" aria-hidden="true"></i></span>' +
+        '<span class="v3-prow__b"><b>' + esc(x.t) + '</b><span>' + esc(x.s) + '</span><span class="v3-prow__st">' + esc(x.st) + '</span></span>' +
+        '<span class="v3-prow__r"><b class="v3-num">' + esc(x.p) + ' ₫</b><span class="v3-mono">' + esc(x.age) + '</span></span></div>';
+    }).join('') + '</div><p class="tn-fnote">Ví dụ minh hoạ, không phải căn của bạn.</p>';
+  }
+  function settingsHtml(p) {
+    var st = TH.current();
+    var h = UI.sec('Bộ màu') + paletteRows(st.palette) +
+      '<p class="v3-note">' + I.globe(16) + '<span>Sáng hoặc tối vẫn theo Telegram. Khách thuê luôn thấy bộ mặc định.</span></p>' +
+      UI.sec('Kiểu danh sách căn') + listRows(st.list) + UI.sec('Xem thử') + preview() +
+      UI.sec('Thiết lập') + UI.rows([
+        U3.row({ to: '/profile/notifications', icon: 'bell', label: 'Cài đặt thông báo' }),
+        U3.row({ to: '/settings/post', icon: 'doc', label: 'Bài đăng hiện gì' }),
+        U3.row({ to: '/profile/upgrade', icon: 'tag', label: 'Nâng cấp gói' })
+      ]);
+    if (p && p.is_admin) h += UI.sec('Quản trị') + UI.rows([U3.row({ to: '/admin', icon: 'settings', label: 'Quản trị' })]);
+    return h;
+  }
+  function syncChoices(body, st) {
+    [['[data-pal]', 'data-pal', st.palette], ['[data-lst]', 'data-lst', st.list]].forEach(function (g) {
+      Array.prototype.forEach.call(body.querySelectorAll(g[0]), function (b) { b.setAttribute('aria-checked', String(b.getAttribute(g[1]) === g[2])); });
+    });
+  }
+  App.route('/settings', 'Cài đặt', function (ctx) {
+    ctx.el.innerHTML = U3.page('Cài đặt', '<div data-body></div>');
+    var body = ctx.el.querySelector('[data-body]');
+    UI.load(body, function () { return API.profile(); }, settingsHtml, {
+      what: 'cài đặt', skeleton: UI.skWrap(UI.skRows(4, 'tile') + gap(UI.skRows(4, 'tile'))),
+      errorHtml: function (e) { return U3.failure(e, 'Không tải được cài đặt', 'Kiểm tra mạng rồi thử lại. Lựa chọn của bạn chưa mất.'); }
+    });
+    body.addEventListener('click', function (e) {
+      var pal = e.target.closest('[data-pal]'), lst = e.target.closest('[data-lst]');
+      if (!pal && !lst) return;
+      PF.haptic.select();
+      var st = pal ? TH.choose('palette', pal.getAttribute('data-pal')) : TH.choose('list', lst.getAttribute('data-lst'));
+      syncChoices(body, st);
+    });
+    return { buttons: function () { return {}; } };
+  });
+
+  /* =====================================================================
+   * Bai dang hien gi
+   * ===================================================================== */
+  var LEVELS = { district: 'Chỉ quận', ward: 'Quận + phường', street: 'Thêm tên đường', full: 'Đầy đủ' };
+  var SWITCHES = { show_deposit: 'Cọc và thuê tối thiểu', show_costs: 'Chi phí', show_terms: 'Điều kiện thuê', show_phone: 'Số điện thoại' };
+  function postHtml(s) {
+    var tick = I.check(14);
+    return UI.sec('Địa chỉ') + UI.rows(Object.keys(LEVELS).map(function (k) {
+      var on = s.location_level === k;
+      return '<button type="button" class="tn-row" role="radio" aria-checked="' + on + '" data-post-key="location_level" data-post-value="' + k + '"><span class="tn-chk" aria-hidden="true">' + tick + '</span><span class="tn-row__lb">' + LEVELS[k] + '</span></button>';
+    })) + UI.sec('Hiển thị') + UI.rows(Object.keys(SWITCHES).map(function (k) {
+      var on = !!s[k];
+      return '<button type="button" class="tn-row" role="checkbox" aria-checked="' + on + '" data-post-key="' + k + '" data-post-value="' + (!on) + '"><span class="tn-chk tn-chk--sq" aria-hidden="true">' + tick + '</span><span class="tn-row__lb">' + SWITCHES[k] + '</span></button>';
+    }));
+  }
+  App.route('/settings/post', 'Bài đăng hiện gì', function (ctx) {
+    ctx.el.innerHTML = U3.page('Bài đăng hiện gì', '<div data-post-settings></div>');
+    var body = ctx.el.querySelector('[data-post-settings]');
+    UI.load(body, function () { return API.postSettings(); }, function (r) { return postHtml(r.settings || {}); },
+      { what: 'cài đặt bài đăng', skeleton: UI.skWrap(UI.skRows(4, 'tile')), errorHtml: function (e) { return U3.failure(e, 'Không tải được cài đặt bài đăng'); } });
+    body.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-post-key]'); if (!b) return;
+      var key = b.getAttribute('data-post-key'), value = b.getAttribute('data-post-value');
+      if (key !== 'location_level') value = value === 'true';
+      var patch = {}; patch[key] = value;
+      API.setPostSettings(patch).then(function (r) { PF.haptic.success(); body.innerHTML = postHtml(r.settings || {}); },
+        function (err) { PF.haptic.error(); UI.toast(UI.errorText(err)); });
+    });
+    return { buttons: function () { return {}; } };
+  });
+
+  /* =====================================================================
+   * Thong bao (cong tac luu ngay: PUT /api/notify/prefs)
+   * ===================================================================== */
+  var PREF_UI = {
+    notify_match: ['users', 'Khi có khách của broker khác khớp căn của __ADDRESS__'],
+    notify_booking: ['calendar', 'Khi khách đặt lịch qua trang chia sẻ'],
+    notify_viewing: ['clock', 'Nhắc lịch xem nhà sắp tới'],
+    notify_followup: ['bell', 'Nhắc khách và tin cũ cần xử lý'],
+    notify_quality: ['alert', 'Khi một tin sắp bị trừ điểm vì quá cũ'],
+    notify_trial: ['tag', 'Nhắc khi sắp hết lượt thử ghép liên môi giới, và khi gói Premium hết hạn'],
+    notify_digest: ['doc', 'Bản tin tóm tắt sáng, trưa và tối']
+  };
+  var NOTIFY_GROUPS = [['Việc cần làm', ['notify_match', 'notify_booking', 'notify_viewing', 'notify_followup']], ['Khác', ['notify_quality', 'notify_trial', 'notify_digest']]];
+  function notifyRow(p) {
+    var meta = PREF_UI[p.key] || ['alert', ''], name = UI.stripLeadingEmoji(p.label || p.key);
+    return U3.row({ icon: meta[0], label: name, sub: meta[1].replace(/__ADDRESS__/g, UI.address()),
+      pill: '<button type="button" class="switch" role="switch" aria-label="' + esc(name) + '" aria-checked="' + (p.enabled ? 'true' : 'false') + '" data-key="' + esc(p.key) + '"><i></i></button>' });
+  }
+  function notifyHtml(d) {
+    var prefs = d.prefs || [];
+    if (!prefs.length) return '';
+    var known = {}, h = '';
+    NOTIFY_GROUPS.forEach(function (g) {
+      var rows = prefs.filter(function (p) { return g[1].indexOf(p.key) >= 0; });
+      rows.forEach(function (p) { known[p.key] = true; });
+      if (rows.length) h += UI.sec(g[0]) + UI.rows(rows.map(notifyRow));
+    });
+    var rest = prefs.filter(function (p) { return !known[p.key]; });
+    if (rest.length) h += UI.sec('Khác') + UI.rows(rest.map(notifyRow));
+    return h + '<p class="tn-fnote" data-msg role="status">Thông báo gửi qua tin nhắn của bot trong Telegram.</p>';
+  }
+  App.route('/profile/notifications', 'Thông báo', function (ctx) {
+    ctx.el.innerHTML = U3.page('Thông báo', '<div data-body></div>');
+    var body = ctx.el.querySelector('[data-body]');
+    UI.load(body, function () { return API.notifyPrefs(); }, notifyHtml, {
+      what: 'cài đặt thông báo', skeleton: UI.skWrap(UI.skRows(4, 'tile') + gap(UI.skRows(3, 'tile'))),
+      errorHtml: function (e) { return U3.failure(e, 'Không tải được cài đặt thông báo'); },
+      empty: UI.emptyState('alert', 'Chưa có cài đặt thông báo', 'Máy chủ chưa trả về loại thông báo nào.')
+    });
+    var NORMAL = 'Thông báo gửi qua tin nhắn của bot trong Telegram.';
+    body.addEventListener('click', function (e) {
+      var sw = e.target.closest('.switch'); if (!sw || sw.getAttribute('aria-busy') === 'true') return;
+      var msg = body.querySelector('[data-msg]');
+      var was = sw.getAttribute('aria-checked') === 'true', now = !was;
+      PF.haptic.select();
+      sw.setAttribute('aria-checked', String(now)); sw.setAttribute('aria-busy', 'true');
+      if (msg) { msg.textContent = NORMAL; msg.classList.remove('is-bad'); }
+      API.setNotifyPref(sw.getAttribute('data-key'), now).then(function () {
+        sw.removeAttribute('aria-busy'); PF.haptic.success();
+      }, function (er) {
+        sw.removeAttribute('aria-busy'); sw.setAttribute('aria-checked', String(was)); PF.haptic.error();
+        if (msg) { msg.textContent = UI.errorText(er); msg.classList.add('is-bad'); }
+      });
+    });
+    return { buttons: function () { return {}; } };
+  });
+
+  /* =====================================================================
+   * Ho so
+   * ===================================================================== */
+  function bar(label, v) {
+    var known = v != null;
+    return '<div class="v3-bar"><span>' + esc(label) + '</span><b class="v3-num">' + (known ? Math.round(v) + '%' : '—') + '</b>' + UI.meter(known ? v : 0, label) + '</div>';
+  }
+  function copyLink(text) {
+    PF.copyText(text).then(function (ok) { if (ok) { PF.haptic.success(); UI.toast('Đã sao chép liên kết mời.'); } else { PF.haptic.error(); UI.toast('Không sao chép được, bạn chép tay giúp em nhé.'); } });
+  }
+  function profileHtml(p) {
+    var s = p.stats || {}, score = p.score == null ? null : Math.round(num(p.score));
+    var key = score == null ? 'rest' : score >= 80 ? 'open' : score >= 50 ? 'soon' : 'urgent';
+    var exp = p.tier && p.tier !== 'free' && p.tier_expires_at ? ' · đến ' + UI.fmtDate(p.tier_expires_at) : '';
+    var h = '<div class="v3-id">' + UI.avatar(p.name || 'Môi giới', 64) + '<div class="v3-id__t"><h1 class="v3-h1">' + esc(p.name || 'Môi giới') + '</h1>' +
+      '<span class="v3-bd">Gói ' + esc(TIER[p.tier] || p.tier || '') + '</span><div class="v3-mono">' + esc((p.phone || 'Chưa có số điện thoại') + exp) + '</div></div></div>';
+    h += '<div class="v3-tiles">' +
+      U3.tile({ icon: 'building', acc: 'blue', label: 'Căn đang đăng', value: num(s.active_listings), hint: 'trên ' + num(s.total_listings) + ' căn' }) +
+      U3.tile({ icon: 'check', acc: 'green', label: 'Căn đã thuê', value: num(s.rented_listings), hint: 'đã chốt' }) + '</div>';
+    h += UI.sec('Điểm uy tín') + '<div class="tn-card tn-chart tn-chart--row v3-card">' +
+      UI.donut({ segs: [{ key: key, v: score || 0 }, { key: 'rest', v: Math.max(100 - (score || 0), 0) }], center: score == null ? '—' : score, centerLabel: '/100', aria: 'Điểm uy tín ' + (score == null ? 'chưa có' : score + ' trên 100') }) +
+      '<div class="v3-bars">' + bar('Tin đầy đủ (60%)', p.completeness == null ? null : num(p.completeness)) + bar('Độ mới của tin (40%)', p.freshness == null ? null : num(p.freshness)) +
+      (num(p.false_refresh_reports) > 0 ? '<div class="tn-hint">Trừ ' + (num(p.false_refresh_reports) * 10) + ' điểm do báo sai trạng thái</div>' : '') + '</div></div>';
+    return h;
+  }
+  function referralHtml(r) {
+    var inv = num(r.invited), ok = num(r.qualified), need = num(r.needed);
+    return '<div class="tn-card tn-ref v3-card"><div class="tn-ref__top">' + UI.tile('userPlus', 'orange', 36, 20) + '<div class="tn-ref__t"><b>Mời bạn bè dùng TrueNest</b><span class="tn-hint">Đã mời ' + inv + ' · đủ điều kiện ' + ok + '/' + need + '</span></div></div>' +
+      UI.meter(need ? ok / need * 100 : 0, 'Tiến độ giới thiệu') +
+      (r.link ? '<button type="button" class="tn-btn tn-btn--soft tn-ref__btn" data-copy="' + esc(r.link) + '">' + I.link(16) + 'Sao chép liên kết mời</button>' : '') + '</div>';
+  }
+  App.route('/profile', 'Hồ sơ', function (ctx) {
+    ctx.el.innerHTML = '<div class="tn-page v3-page"><h1 class="sr-only">Hồ sơ</h1><div data-b="me"></div><div data-zref>' + UI.sec('Giới thiệu bạn bè') + '<div data-b="ref"></div></div>' + UI.sec('Tài khoản') + '<div data-b="acct"></div></div>';
+    var q = function (k) { return ctx.el.querySelector('[data-b=' + k + ']'); };
+    var link = UI.failLink(q('me'), ctx.el.querySelector('[data-zref]'));   /* hai khối cùng lỗi cùng kiểu: chỉ hiện lỗi một lần */
+    UI.load(q('me'), function () { return API.profile(); }, profileHtml, link.a({
+      what: 'hồ sơ', skeleton: UI.skWrap('<div class="v3-id">' + UI.sb('64px', 64, 'border-radius:50%;flex:none') + '<div style="flex:1">' + UI.sb('50%', 18) + UI.sb('35%', 14, 'margin-top:8px') + '</div></div>' + gap(UI.skTiles(2)))
+    }));
+    var refLoad = UI.load(q('ref'), function () { return API.referral(); }, referralHtml,
+      link.b({ what: 'thông tin giới thiệu', skeleton: UI.skWrap(UI.skCard(30)), errorHtml: function (e) { return UI.blockError(e); } }));
+    link.onRetry(refLoad.reload);
+    q('acct').innerHTML = UI.rows([
+      U3.row({ to: '/profile/edit', icon: 'pencil', label: 'Sửa hồ sơ', sub: 'Tên, số điện thoại, Zalo, Facebook, cách xưng hô' }),
+      U3.row({ to: '/profile/notifications', icon: 'bell', label: 'Thông báo' }),
+      U3.row({ to: '/profile/upgrade', icon: 'crown', label: 'Nâng cấp gói', sub: 'Thêm quyền lợi cho tài khoản' }),
+      U3.row({ to: '/xbroker', icon: 'link', label: 'Yêu cầu đang tìm' }),
+      U3.row({ to: '/tools', icon: 'wrench', label: 'Công cụ' }),
+      U3.row({ to: '/help', icon: 'help', label: 'Trợ giúp' })
+    ]);
+    ctx.el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-copy]'); if (!b) return;
+      PF.haptic.tap(); copyLink(b.getAttribute('data-copy'));
+    });
+    return { buttons: function () { return {}; } };
+  });
+
+  /* =====================================================================
+   * Nang cap goi. The goi lay tu plan_cards cua may chu (price_vnd, benefits_vi, transfer_info).
+   * Gui yeu cau: POST /api/premium/request { tier } (khong idempotent: khoa nut khi dang gui).
+   * Nut day tu ve (mot chinh + mot phu); loi tu choi (error_vi) hien nguyen van.
+   * ===================================================================== */
+  var FEATURE = { xbroker_match: 'Liên kết broker: trả lời yêu cầu không giới hạn' };
+  function planCard(pl, cur, pend) {
+    var lines = pl.benefits_vi || [];
+    return '<article class="v3-plan' + (pl.tier === cur ? ' is-cur' : '') + '"><b class="v3-plan__n">' + esc(TIER[pl.tier] || pl.tier) + '</b>' +
+      (pl.tier === cur ? '<span class="v3-bd">Gói hiện tại</span>' : pl.tier === pend ? '<span class="v3-bd v3-bd--soft">Đang chờ duyệt</span>' : '') +
+      '<div class="v3-plan__p v3-num">' + (pl.price_vnd ? esc(vnd(pl.price_vnd)) : '0 đ') + '</div><div class="v3-plan__u">' + (pl.price_vnd ? 'mỗi tháng' : 'mãi mãi') + '</div>' +
+      (lines.length ? '<ul class="tn-ticks">' + lines.map(function (x) { return '<li>' + I.check(16) + '<span>' + esc(x) + '</span></li>'; }).join('') + '</ul>' : '') +
+      (pl.price_vnd && pl.transfer_info ? '<div class="tn-plan__bank"><span class="tn-hint">Chuyển khoản</span><div class="tn-plan__bt">' + esc(pl.transfer_info) + '</div></div>' : '') + '</article>';
+  }
+  App.route('/profile/upgrade', 'Nâng cấp gói', function (ctx) {
+    ctx.el.innerHTML = U3.page('Nâng cấp gói', '<div data-body></div>');
+    var body = ctx.el.querySelector('[data-body]'), asking = false, askErr = '', handle = null;
+    body.addEventListener('click', function (ev) {
+      var trial = ev.target.closest('[data-trial]');
+      if (trial && !asking) {
+        asking = true; trial.disabled = true; PF.haptic.tap();
+        API.startPersonalTrial().then(function () {
+          asking = false; PF.haptic.success(); UI.toast('Đã bắt đầu 14 ngày dùng thử Premium.'); handle.reload();
+        }, function (e) { asking = false; trial.disabled = false; PF.haptic.error(); UI.toast(UI.errorText(e)); });
+        return;
+      }
+      var b = ev.target.closest('[data-ask]'); if (!b || asking) return;
+      var tier = b.getAttribute('data-ask');
+      asking = true; askErr = ''; PF.haptic.tap(); b.disabled = true;
+      API.requestPremium(tier).then(function () {
+        asking = false; PF.haptic.success(); UI.toast('Đã gửi yêu cầu nâng cấp ' + (TIER[tier] || tier)); handle.reload();
+      }, function (e) {
+        asking = false; PF.haptic.error(); askErr = UI.errorText(e);
+        /* pending_exists / not_upgrade: tai lai de the khop trang thai that; loi may chu van giu trong askErr. */
+        if (e.status === 409) { handle.reload(); return; }
+        b.disabled = false;
+        var box = body.querySelector('[data-asknote]'); if (box) { box.hidden = false; box.textContent = askErr; }
+      });
+    });
+    handle = UI.load(body, function () { return API.premiumStatus(); }, function (st) {
+      var cur = st.tier || 'free', exp = num(st.tier_expires_at), days = exp ? Math.ceil((exp - Date.now() / 1000) / 86400) : 0;
+      var pend = st.pending ? st.pending.tier_requested : '';
+      var h = '<p class="v3-sub v3-mono">Bạn đang dùng ' + esc(TIER[cur] || cur) + (exp && cur !== 'free' ? ' · đến ' + esc(UI.fmtDate(exp)) + (days > 0 ? ' (còn ' + days + ' ngày)' : '') : '') + '</p>';
+      if (st.pending) h += '<div class="tn-card v3-card" role="status">' + UI.note('clock', 'Yêu cầu nâng cấp ' + (TIER[pend] || pend || '') + ' đang chờ duyệt' + (st.pending.created_at ? ' (gửi ' + UI.fmtDate(st.pending.created_at) + ')' : '') + '.') + '</div>';
+      if (askErr) h += '<p class="form-error" role="alert">' + esc(askErr) + '</p>';
+      var plans = st.plans || [];
+      h += '<div class="v3-plans">' + plans.map(function (pl) { return planCard(pl, cur, pend); }).join('') + '</div><p class="form-error" role="alert" data-asknote hidden></p>';
+      var tr = Object.keys(st.trials || {}).filter(function (f) { return FEATURE[f]; });
+      if (tr.length) {
+        h += UI.sec('Lượt thử của ' + UI.address()) + UI.rows(tr.map(function (f) {
+          var t = st.trials[f], unl = t.remaining === -1;
+          return U3.row({ icon: 'link', label: FEATURE[f].replace(' không giới hạn', '').replace(': trả lời yêu cầu', ''),
+            pill: UI.pill(unl ? 'Không giới hạn' : 'còn ' + t.remaining + '/' + t.limit + ' lượt', unl || t.remaining > 1 ? 'open' : t.remaining === 1 ? 'soon' : 'urgent') });
+        }));
+      }
+      h += '<p class="v3-note">' + I.lock(16) + '<span>Yêu cầu nâng cấp được admin duyệt thủ công sau khi nhận chuyển khoản.</span></p>';
+      /* Nut day: dung mot hanh dong chinh (gui yeu cau nang cap), mot nut phu (dung thu) khi con. */
+      var up = plans.filter(function (pl) { return (RANK[pl.tier] || 0) > (RANK[cur] || 0) && pl.price_vnd; })[0];
+      if (up && !st.pending) {
+        h += '<div class="v3-bottombar"><button type="button" class="v3-bbtn v3-bbtn--main" data-ask="' + esc(up.tier) + '">Gửi yêu cầu nâng cấp ' + esc(TIER[up.tier] || up.tier) + '</button>' +
+          (st.trial_available ? '<button type="button" class="v3-bbtn v3-bbtn--soft" data-trial>Dùng thử 14 ngày</button>' : '') + '</div>';
+      } else if (st.trial_available) {
+        h += '<div class="v3-bottombar"><button type="button" class="v3-bbtn v3-bbtn--main" data-trial>Dùng thử Premium 14 ngày</button></div>';
+      }
+      return h;
+    }, { what: 'thông tin gói', skeleton: UI.skWrap(UI.skCard(10) + gap(UI.skCard(60))) });
+    return { buttons: function () { return {}; } };
+  });
+
+  /* =====================================================================
+   * Tro giup (tinh, khong goi mang)
+   * ===================================================================== */
+  App.route('/help', 'Trợ giúp', function (ctx) {
+    var steps = [
+      ['Thêm căn', 'Gửi tin đăng và ảnh cho bot; bot tách thông tin và báo phần còn thiếu.'],
+      ['Gửi cho khách', 'Mở căn, bấm Gửi cho khách để tạo trang xem riêng rồi chọn người nhận trong Telegram.'],
+      ['Đặt lịch xem', 'Bấm Đặt lịch trên thẻ căn, chọn khách và giờ. Lịch hôm nay hiện ngay ở trang chính.'],
+      ['Giữ tin mới', 'Căn quá 7 ngày chưa xác nhận còn trống sẽ được nhắc ở trang chính.']
+    ];
+    var accs = ['blue', 'orange', 'purple', 'green'];
+    ctx.el.innerHTML = U3.page('Trợ giúp', UI.sec('Bốn việc thường làm') + UI.rows(steps.map(function (x, i) {
+      return '<div class="tn-row">' + UI.numTile(i + 1, accs[i]) + '<span class="tn-row__lb"><b>' + esc(x[0]) + '</b><span class="tn-row__sub">' + esc(x[1]) + '</span></span></div>';
+    })));
+    return { buttons: function () { return {}; } };
+  });
+})();
