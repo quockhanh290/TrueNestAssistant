@@ -6,6 +6,16 @@ Từ 17/10/2026, mọi việc thiết kế hoặc dựng giao diện (mini app t
 trang chia sẻ cho khách, mẫu mới trong `UI/`) phải tuân thủ
 `docs/research/tma-design-2026-10-17.md`. Trước khi làm, đọc mục 0, 1, 2, 3 của tài liệu đó.
 
+### Thiết kế v3 (chủ dự án quyết 19/11 và 23/11/2026) — thay các chỗ mâu thuẫn bên dưới trong mini app môi giới
+Mẫu duyệt: `ui/mock-v3-broker-2026-11-23/` (45 ảnh 390×844), nguồn `ui/mock-v3-hybrid-2026-11-16/` + `ui/mock-v3-all-2026-11-19/`. Bản đồ trang: `docs/design/v3-page-map-2026-11-23.md`. Code v3 ở `webapp/static/v3/`, đường dẫn `/v3/...`, chạy song song v2 tới khi chuyển hẳn; mỗi nhóm màn một commit.
+- **Bộ màu:** mặc định bộ Claude `cl` (kem ấm + cam đất sét). Môi giới chọn trong Cài đặt một trong 4 bộ `cl`, `clm` (kem mực), `clo` (olive), `clb` (xanh khói), mỗi bộ có sáng/tối theo `colorScheme` của Telegram. Thay luật "palette cố định giống BotFather" (18/10) cho v3; v2 vẫn dùng palette BotFather tới khi bỏ. Màu vẫn chỉ đi qua token (`webapp/static/v3/tokens.css`), vẫn không dùng màu theme Telegram của người dùng.
+- **Độ tương phản đã đo** (`ui/mock-v3-hybrid-2026-11-16/contrast.py`, 58 cặp mỗi bộ mỗi chế độ, 0 cặp trượt ngưỡng 4,5): sáng cả 4 bộ thấp nhất 4,86; tối `cl` 4,50 (sát ngưỡng), `clm`/`clo`/`clb` 4,58. Đổi màu bộ nào phải chạy lại và ghi số mới.
+- **Kiểu danh sách căn:** 4 kiểu, môi giới chọn trong Cài đặt: `chat` (dòng ảnh nhỏ, mặc định), `dense` (dày hơn), `luoi` (lưới 2 cột), `anh` (thẻ ảnh lớn). Bỏ kiểu `bang`. Luật "một kiểu dòng giống danh sách chat" nới: hai kiểu `luoi` và `anh` được dùng lưới 2 cột và thẻ ảnh lớn đúng như mẫu; mọi màn khác (khách, lịch xem, chốt...) vẫn dùng kiểu dòng chung.
+- **Lưu lựa chọn:** bộ màu + kiểu danh sách là tuỳ chọn giao diện, lưu CloudStorage (mục A.6), không phải dữ liệu nghiệp vụ; ngoài Telegram lưu localStorage trong lớp bọc nền tảng.
+- **Dashboard:** phương án A (ô số liệu + vành trạng thái), Khanh chọn 23/11/2026.
+- **Phạm vi launch môi giới:** toàn bộ 40 route môi giới; 7 route chưa có mẫu (`/canxem`, `/canxem/:kind/:id`, `/send/clients`, `/clients`, `/clients/:id`, `/clients/:id/matches`, `/listings/:id/clients`) làm theo khung dòng v3 chung, bố cục từ mẫu cũ; ảnh 390px của chúng phải được Khanh duyệt trước khi coi là xong.
+- Mọi luật kiến trúc, bốn trạng thái, nút đáy tự vẽ, BackButton, ≤ 2 chạm, ba phông tự lưu, cổng kiểm bên dưới vẫn áp dụng cho v3; cổng "không mã hex ngoài tokens.css" tính trên `v3/`.
+
 Chuẩn thiết kế (chủ dự án quyết 17/10/2026): **khung như mini app BotFather, nội dung trang
 làm đầy đủ.**
 - **Khung** (theo BotFather): màu nền/chữ/nút lấy từ bộ màu cố định giống BotFather trong
