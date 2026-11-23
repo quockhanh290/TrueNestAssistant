@@ -193,14 +193,17 @@
   function photoPicker(initial, changed, deletePersisted) {
     var baseline = (initial || []).slice();
     var items = (initial || []).map(function (entry) { return { id: entry.id, url: entry.web_url, thumb: entry.thumbnail || entry.web_url, state: 'done', placeholder: !entry.web_url }; });
-    var busy = 0, photoPlaceholder = 'Ảnh Telegram chưa có URL web';
+    var busy = 0, flagged = false, hostEl = null, photoPlaceholder = 'Ảnh Telegram chưa có URL web';
     function notify() { if (changed) changed(); App.refreshChrome(); }
     function newUrls() { return items.filter(function (x) { return x.state === 'done' && !x.id && x.url; }).map(function (x) { return x.url; }); }
     function pending() { return busy > 0; }
     function render(host) {
       var n = items.length, atLimit = n >= 20, off = atLimit || pending();
-      var reason = !n ? 'Cần có ít nhất 1 ảnh để đăng căn.' : (atLimit ? 'Đã đủ tối đa 20 ảnh.' : '');
-      host.innerHTML = '<div class="v3-ph" data-photo-state="' + (pending() ? 'uploading' : n ? 'ready' : 'empty') + '"><div class="v3-ph__row">' +
+      /* Lỗi ảnh chỉ hiện sau khi người dùng đã thử đăng / rời khối mà chưa có ảnh (flag); lúc mới mở chỉ có câu hướng dẫn trung tính. */
+      var bad = flagged && !n;
+      var reason = bad ? 'Cần có ít nhất 1 ảnh để đăng căn.' : (atLimit ? 'Đã đủ tối đa 20 ảnh.' : '');
+      hostEl = host;
+      host.innerHTML = '<div class="v3-phb' + (bad ? ' is-error' : '') + '" data-photo-state="' + (pending() ? 'uploading' : n ? 'ready' : 'empty') + '"' + (bad ? ' data-photo-error' : '') + '><div class="v3-ph__row">' +
         items.map(function (x, i) {
           var preview = x.preview || x.thumb || x.url || '';
           return '<div class="v3-ph__it' + (x.state === 'error' ? ' is-bad' : '') + '">' + (preview ? '<img data-photo-image="' + i + '" src="' + esc(preview) + '" alt="Ảnh căn ' + (i + 1) + '">' : '<span class="v3-ph__none">' + photoPlaceholder + '</span>') +
@@ -269,7 +272,9 @@
         PF.confirm(message, function (yes) { if (yes) applyRemove(); });
       } else applyRemove();
     }
-    return { newUrls: newUrls, pending: pending, bind: function (host) { render(host); }, changed: function () { return JSON.stringify(items.map(function (x) { return x.id || x.url; })) !== JSON.stringify(baseline.map(function (x) { return x.id; })); } };
+    /** Bật trạng thái lỗi của khối ảnh (chỉ có tác dụng khi chưa có ảnh nào). */
+    function flag() { if (flagged) return; flagged = true; if (hostEl && !items.length) render(hostEl); }
+    return { flag: flag, hasPhotos: function () { return items.length > 0; }, newUrls: newUrls, pending: pending, bind: function (host) { render(host); }, changed: function () { return JSON.stringify(items.map(function (x) { return x.id || x.url; })) !== JSON.stringify(baseline.map(function (x) { return x.id; })); } };
   }
 
   /* ---------------------------------------------------------------- RAWDESC: Viết lại từ tin gốc + Cho khách thấy (chép y v2) */
@@ -479,8 +484,15 @@
         });
       },
       mainDisabled: function () { return !picker.newUrls().length || picker.pending(); },
-      validate: function () { return picker.newUrls().length ? {} : { photos: 'Thêm ít nhất 1 ảnh trước khi lưu.' }; },
-      afterPaint: function (body) { picker.bind(body.querySelector('[data-photo-picker="photos"]')); },
+      validate: function () { if (picker.newUrls().length) return {}; picker.flag(); return { photos: 'Thêm ít nhất 1 ảnh trước khi lưu.' }; },
+      afterPaint: function (body) {
+        picker.bind(body.querySelector('[data-photo-picker="photos"]'));
+        /* Rời một ô khác khi chưa có ảnh: nút đáy đang khoá, nên báo lý do ở khối ảnh. */
+        if (body.addEventListener) body.addEventListener('focusout', function (ev) {
+          var t = ev.target;
+          if (t && t.closest && !t.closest('[data-photo-picker]') && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '')) picker.flag();
+        });
+      },
       build: function (values) { var b = listingBody(values, null, false); b.fields.photo_add_urls = picker.newUrls(); return b; },
       send: function (body, key, extra) {
         if (extra && extra.duplicate_action) body.duplicate_action = extra.duplicate_action;
