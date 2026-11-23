@@ -353,6 +353,18 @@ def test_renter_paths_no_longer_match_pick():
         assert rx.match(p), "đừng đổi các đường của khách: " + p
 
 
+def test_viewing_card_layout_time_date_and_name_split():
+    """Thẻ lịch xem: giờ và ngày là hai dòng (khối), cột trái rộng cố định; tên khách tách khỏi dòng phụ."""
+    js = (V3 / "pages-viewings.js").read_text(encoding="utf-8")
+    css = (V3 / "v3.css").read_text(encoding="utf-8")
+    assert '<span class="v3-vw__tm v3-num">' in js and "<small>" in js
+    assert re.search(r"\.v3-vw__tm\{[^}]*display:block[^}]*width:\d+px", css)
+    assert re.search(r"\.v3-vw__tm small\{[^}]*display:block", css)
+    assert '<b class="v3-vw__who">' in js and '<span class="v3-vw__sub">' in js
+    assert re.search(r"\.v3-vw__who\{[^}]*display:block[^}]*text-overflow:ellipsis", css)
+    assert re.search(r"\.v3-vw__sub\{[^}]*display:block", css)
+
+
 def test_static_gate_on_n5_sources():
     n1._need(*N5_FILES)
     bad = {}
