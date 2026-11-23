@@ -598,7 +598,8 @@ def decline_viewing(broker_id, viewing_id, *, source):
 
 
 def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
-                commission_vnd=None, closed_at=None, notes=""):
+                commission_vnd=None, closed_at=None, notes="", rent_price_vnd=None,
+                move_in_date=None, lease_months=None):
     """Create a deal, close the client, and expose data for caller-owned UI.
 
     Order (same for bot and web): typed fields first (amount, date), then
@@ -606,6 +607,9 @@ def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
     listing, then the insert."""
     import db.deals as deal_rules
     commission_vnd, closed_at = deal_rules.deal_field_values(commission_vnd, closed_at)
+    for name, value in (("rent_price_vnd", rent_price_vnd), ("move_in_date", move_in_date),
+                        ("lease_months", lease_months)):
+        deal_rules.deal_extra_value(name, value)       # refuse early; fee rule never reads them
     client = db.get_client(client_id, broker_id=broker_id) if client_id else None
     if refusal := client_rules.client_closed_refusal(client): return refusal
     if client_id and not client:
@@ -630,7 +634,9 @@ def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
         created = db.create_deal(
             broker_id, client_id=client_id, client_name=client_name,
             listing_id=listing_id, commission_vnd=commission_vnd,
-            closed_at=closed_at, notes=notes, return_result=True)
+            closed_at=closed_at, notes=notes, return_result=True,
+            rent_price_vnd=rent_price_vnd, move_in_date=move_in_date,
+            lease_months=lease_months)
         deal_id = created["deal_id"]
         listing_rented = bool(created["listing_rented"])
     except LookupError:
@@ -669,6 +675,9 @@ def deal_edit_value(field, value):
         if not isinstance(value, str) or len(value) > 500:
             raise db.FieldError("notes", "bad_text")
         return value
+    if field in ("rent_price_vnd", "move_in_date", "lease_months"):
+        import db.deals as deal_rules
+        return deal_rules.deal_extra_value(field, value)
     if field == "closed_at":
         if not isinstance(value, str):
             raise db.FieldError("closed_at", "bad_date")

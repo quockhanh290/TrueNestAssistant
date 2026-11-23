@@ -1872,6 +1872,11 @@ def _xc_item(row, open_contacts):
     return item
 
 
+def get_xbroker_mine(broker_id):
+    """GET /api/xbroker/mine - my own cross-broker requests (read only, owner = caller)."""
+    return {"requests": db.xbroker.my_requests(broker_id)}, 200
+
+
 def get_xbroker_board(broker_id, request_id):
     """GET /api/xbroker/<request>/board - the poster's proposals (owner only)."""
     import time as _t
