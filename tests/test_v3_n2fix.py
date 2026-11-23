@@ -594,12 +594,12 @@ def test_d_chat_row_four_lines_badge_right_amenities_line(tmp_path):
     assert not [k for k in rows(r["html"])[1].walk() if "v3-lr__l4" in k.cls], "căn không tiện ích: ẩn hàng 4"
 
 
-def test_d_chat_css_photo_92_radius_12_dense_48():
+def test_d_chat_css_photo_74_radius_12_dense_48():
     base = {}
     for sel, d in V3_RULES:
         if sel == ".v3-lr__ph":
             base.update(dict(d))
-    assert base.get("width") == "92px" and base.get("height") == "92px" and base.get("border-radius") == "12px", base
+    assert base.get("width") == "74px" and base.get("height") == "74px" and base.get("border-radius") == "12px", base
     assert _ph_height("dense") == 48.0, "dense giữ ảnh nhỏ 48"
     assert _ph_height("anh") >= 200 and _ph_height("luoi") >= 110
 
