@@ -472,9 +472,12 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-ph__st--bad{color:var(--b-urgent)}
 .v3-ph__retry{position:absolute;left:4px;bottom:4px;border:0;border-radius:8px;padding:2px 8px;background:var(--b-primary);color:var(--b-on-primary);font:600 11px/16px var(--f-body)}
 .v3-ph__x{position:absolute;right:4px;top:4px;width:22px;height:22px;border:0;border-radius:50%;background:var(--b-surface);color:var(--b-ink);font:600 15px/22px var(--f-body);padding:0}
-.v3-ph__add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:84px;height:84px;border-radius:12px;border:1.5px dashed var(--b-line);color:var(--b-primary);font:500 12px/16px var(--f-body);cursor:pointer}
+.v3-ph__add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:84px;height:84px;border-radius:12px;border:1.5px dashed var(--b-line);color:var(--b-ink);font:600 12px/16px var(--f-body);cursor:pointer}
 .v3-ph__add.is-disabled{opacity:.45;cursor:default}
 .tn-photo-picker__input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.v3-phb{border-radius:12px}
+.v3-phb.is-error{background:var(--c-bad-soft);padding:8px;margin:-8px}
+[data-row=photos] .tn-fr__err{display:none}
 .v3-ph__note{margin:8px 0 0;font:400 12px/16px var(--f-body);color:var(--b-ink-3)}
 .v3-ph__reason{margin:4px 0 0;font:500 12px/16px var(--f-body);color:var(--b-urgent)}
 .v3-dup__t{margin:8px 0}
