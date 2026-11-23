@@ -95,10 +95,11 @@
       box.innerHTML = '<div class="tn-card v3-idc"><div class="v3-idc__top">' + UI.avatar(d.client_name || 'Khách', 56) + '<div class="v3-idc__t"><h1 class="v3-h1">' + esc(d.client_name || 'Giao dịch') + '</h1>' +
         (sub ? '<div class="v3-idc__pills tn-hint">' + esc(sub) + '</div>' : '') + '</div></div></div>' +
         UI.sec('Thông tin deal') + '<div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="edit-commission"><span>Hoa hồng nhận được (đồng)</span></label><input id="edit-commission" name="commission_amount" type="text" inputmode="decimal" autocomplete="off" pattern="[0-9.,]*" data-money value="' + esc(window.TrueNestForms.moneyFormat(d.commission_vnd)) + '"></div>' +
-        '<div class="tn-fr"><label class="tn-fr__lb" for="edit-closed-date"><span>Ngày chốt</span></label><input id="edit-closed-date" name="closed_date" type="date" inputmode="text" autocomplete="off" lang="vi" class="tn-dt" data-ph="Chọn ngày" value="' + esc(day) + '"></div>' +
+        '<div class="tn-fr"><label class="tn-fr__lb" for="edit-closed-date"><span>Ngày chốt</span></label><input id="edit-closed-date" name="closed_date" type="date" max="' + esc(UI.dayKey(Date.now() / 1000)) + '" inputmode="text" autocomplete="off" lang="vi" class="tn-dt" data-ph="Chọn ngày" value="' + esc(day) + '"></div>' +
         '<div class="tn-fr"><label class="tn-fr__lb" for="edit-notes"><span>Ghi chú</span></label><textarea id="edit-notes" name="notes" rows="3">' + esc(d.notes || '') + '</textarea></div></div>' +
         '<button type="button" class="tn-btn tn-btn--danger v3-gap" data-delete>Xóa deal</button>';
       box.querySelector('[name=commission_amount]').addEventListener('change', function () { window.TrueNestForms.moneyCommit(this); });
+      U3.nativeDateTime(box);
       box.querySelector('[data-delete]').addEventListener('click', function () {
         PF.haptic.tap(); PF.confirm('Xóa deal này? Thao tác không thể hoàn tác và admin sẽ được báo.', function (ok) {
           if (!ok) return;

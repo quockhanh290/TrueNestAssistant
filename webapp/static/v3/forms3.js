@@ -177,6 +177,13 @@
       Array.prototype.slice.call(box.querySelectorAll('[data-money-unit]')).forEach(function (b) { wrap.appendChild(b); });
     });
     Array.prototype.forEach.call(body.querySelectorAll('.seg button[data-v], [data-none], [data-money-unit]'), function (b) { b.classList.add('v3-chip'); });
+    /* Bo chon ngay tu ve doc max tu input: dat lich xem toi da +1 nam, vao o tu / ngay don vao +2 nam (may chu tra too_far). */
+    var PK_YEARS = { date: 1, available_from: 2, move_in_date: 2 };
+    Array.prototype.forEach.call(body.querySelectorAll('input[type="date"]'), function (inp) {
+      var yrs = PK_YEARS[inp.name];
+      if (yrs && !inp.getAttribute('max')) inp.setAttribute('max', U3.addYears(today(), yrs));
+    });
+    U3.nativeDateTime(body);
   }
 
   /** Dựng một form: cfg như TrueNestForms.create (v2) cộng

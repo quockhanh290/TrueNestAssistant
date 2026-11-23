@@ -43,6 +43,211 @@
     return UI.msg('alert', title, esc(hint || UI.errorText(e)), '<button type="button" class="tn-btn" data-retry>Thử lại</button>', 'alert');
   }
 
+  /* ---------------------------------------------------------------- Bo chon ngay/gio tu ve
+   * Dac ta: docs/design/v3-picker-spec-2026-11-23.md. Mot thanh phan dung chung cho moi o ngay/gio v3.
+   * Diem vao van la nativeDateTime(root): input giu name/id/min/max/value (YYYY-MM-DD, HH:MM) va su kien input/change;
+   * input doi thanh type=text readonly inputmode=none (loai goc o data-pk-type), cham o .v3-dtp mo bottom sheet .v3-pk. */
+  var DOW_VI = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+  var openPk = null;
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function parseDay(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); if (!m) return null;
+    var y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]), t = new Date(Date.UTC(y, mo - 1, d));
+    return (t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d) ? { y: y, m: mo, d: d } : null;
+  }
+  function isoDay(y, m, d) { return y + '-' + pad2(m) + '-' + pad2(d); }
+  function daysIn(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+  function dayLabel(s) {
+    var p = parseDay(s); if (!p) return '';
+    return DOW_VI[new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay()] + ', ' + pad2(p.d) + '/' + pad2(p.m);
+  }
+  /* Cong n nam vao YYYY-MM-DD (29/02 ve 28/02 neu nam dich khong nhuan). Dung de truyen max cho o ngay. */
+  function addYears(s, n) {
+    var p = parseDay(s); if (!p) return '';
+    var y = p.y + n; return isoDay(y, p.m, Math.min(p.d, daysIn(y, p.m)));
+  }
+
+  function openPicker(input, wrap, type) {
+    if (openPk) return;
+    var doc = window.document, App = window.TrueNestApp;
+    var minAttr = input.getAttribute('min'), maxAttr = input.getAttribute('max');
+    var min = parseDay(minAttr) ? minAttr : '', max = parseDay(maxAttr) ? maxAttr : '';
+    var root = doc.createElement('div'), sheet, scrim;
+    root.className = 'v3-pk v3-pk--' + type; root.setAttribute('data-pk', type);
+    root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', type === 'date' ? 'Chọn ngày' : 'Chọn giờ');
+    root.innerHTML = '<div class="v3-pk__scrim"></div><div class="v3-pk__sheet"></div>';
+    scrim = root.firstChild; sheet = root.lastChild;
+
+    function close() {
+      if (!root.parentNode) return;
+      doc.removeEventListener('keydown', onKey); window.removeEventListener('popstate', close);
+      root.parentNode.removeChild(root); wrap.classList.remove('is-open'); openPk = null;
+      if (App && App.refreshChrome) App.refreshChrome();
+    }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    function commit(v) {
+      if (!v) return;
+      input.value = v;
+      input.dispatchEvent(new window.Event('input', { bubbles: true }));
+      input.dispatchEvent(new window.Event('change', { bubbles: true }));
+      PF.haptic.tap(); close();
+    }
+
+    var okBtn = function () { return sheet.querySelector('[data-pk-ok]'); };
+    var api = type === 'date' ? dateSheet() : timeSheet();
+
+    function dateSheet() {
+      var todayKey = UI.dayKey(Date.now() / 1000);
+      function inRange(s) { return (!min || s >= min) && (!max || s <= max); }
+      var value = input.value || '', sel = '';
+      if (parseDay(value) && inRange(value)) sel = value; else if (!value && inRange(todayKey)) sel = todayKey;   // o trong: chon san hom nay (nhap), huy thi khong ghi gi
+      var base = sel || (min && todayKey < min ? min : (max && todayKey > max ? max : todayKey)), p0 = parseDay(base), vm = { y: p0.y, m: p0.m };
+      function hint() {
+        if (min && max) return min === todayKey && max !== todayKey ? 'Không chọn được ngày đã qua.' : 'Chọn trong khoảng cho phép.';
+        if (min) return min === todayKey ? 'Không chọn được ngày đã qua.' : 'Chỉ chọn từ ' + dayLabel(min) + ' trở đi.';
+        if (max) return max === todayKey ? 'Không chọn được ngày sau hôm nay.' : 'Chỉ chọn đến ' + dayLabel(max) + '.';
+        return '';
+      }
+      function paint() {
+        var first = isoDay(vm.y, vm.m, 1), n = daysIn(vm.y, vm.m), last = isoDay(vm.y, vm.m, n);
+        var lead = (new Date(Date.UTC(vm.y, vm.m - 1, 1)).getUTCDay() + 6) % 7, cells = '', i;
+        for (i = 0; i < lead; i++) cells += '<span class="v3-pk__e"></span>';
+        for (i = 1; i <= n; i++) {
+          var iso = isoDay(vm.y, vm.m, i), off = !inRange(iso);
+          cells += '<button type="button" class="v3-pk__d" data-pk-day="' + iso + '" aria-pressed="' + (iso === sel ? 'true' : 'false') + '" aria-label="' + esc(dayLabel(iso)) + '"' +
+            (iso === todayKey ? ' data-pk-today' : '') + (off ? ' disabled aria-disabled="true"' : '') + '>' + i + '</button>';
+        }
+        var h = hint(), canToday = inRange(todayKey);
+        sheet.innerHTML = '<div class="v3-pk__top"><span class="v3-pk__grab"></span><button type="button" class="v3-pk__x" data-pk-close aria-label="Đóng">' + UI.ICON.close(18) + '</button></div>' +
+          '<div class="v3-pk__hd"><button type="button" class="v3-pk__nav v3-pk__nav--prev" data-pk-prev aria-label="Tháng trước"' + (min && first <= min ? ' disabled' : '') + '>' + UI.ICON.chevron(18) + '</button>' +
+          '<h2 class="v3-pk__ttl" data-pk-month="' + vm.y + '-' + pad2(vm.m) + '">Tháng ' + vm.m + '/' + vm.y + '</h2>' +
+          '<button type="button" class="v3-pk__nav" data-pk-next aria-label="Tháng sau"' + (max && last >= max ? ' disabled' : '') + '>' + UI.ICON.chevron(18) + '</button></div>' +
+          '<div class="v3-pk__dow" aria-hidden="true"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div>' +
+          '<div class="v3-pk__grid">' + cells + '</div>' + (h ? '<p class="v3-pk__hint">' + esc(h) + '</p>' : '') +
+          '<div class="v3-pk__ft">' + (canToday ? '<button type="button" class="v3-pk__btn" data-pk-today-btn>Hôm nay</button>' : '') +
+          '<button type="button" class="v3-pk__btn v3-pk__btn--ok" data-pk-ok' + (sel ? '' : ' disabled') + '>' + esc(sel ? 'Chọn ' + dayLabel(sel) : 'Chọn ngày') + '</button></div>';
+      }
+      function pick(iso) {
+        sel = iso; PF.haptic.select();
+        Array.prototype.forEach.call(sheet.querySelectorAll('[data-pk-day]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pk-day') === sel ? 'true' : 'false'); });
+        var ok = okBtn(); ok.disabled = false; ok.textContent = 'Chọn ' + dayLabel(sel);
+      }
+      function move(delta) {
+        var idx = vm.y * 12 + vm.m - 1 + delta; vm = { y: Math.floor(idx / 12), m: idx % 12 + 1 };
+        PF.haptic.select(); paint();
+      }
+      paint();
+      return {
+        click: function (t) {
+          var d = t.closest('[data-pk-day]');
+          if (d) { if (!d.disabled) pick(d.getAttribute('data-pk-day')); return true; }
+          if (t.closest('[data-pk-prev]')) { move(-1); return true; }
+          if (t.closest('[data-pk-next]')) { move(1); return true; }
+          if (t.closest('[data-pk-today-btn]')) { var p = parseDay(todayKey); vm = { y: p.y, m: p.m }; sel = todayKey; PF.haptic.select(); paint(); return true; }
+          if (t.closest('[data-pk-ok]')) { commit(sel); return true; }
+          return false;
+        }
+      };
+    }
+
+    function timeSheet() {
+      var H = 44, m = /^(\d{2}):(\d{2})/.exec(input.value || ''), hh = m && Number(m[1]) < 24 && Number(m[2]) < 60 ? m[1] : '09', mm = m && Number(m[1]) < 24 && Number(m[2]) < 60 ? m[2] : '00';
+      var hours = [], mins = [], i, lockUntil = 0;
+      for (i = 0; i < 24; i++) hours.push(pad2(i));
+      for (i = 0; i < 60; i += 5) mins.push(pad2(i));
+      if (mins.indexOf(mm) < 0) { mins.push(mm); mins.sort(); }   // gia tri co san khong chia het 5 phut van hien
+      function col(kind, list, cur) {
+        return '<div class="v3-pk__col" data-pk-col="' + kind + '">' + list.map(function (v) {
+          return '<button type="button" class="v3-pk__it" data-pk-' + kind + '="' + v + '" aria-pressed="' + (v === cur ? 'true' : 'false') + '">' + v + '</button>';
+        }).join('') + '</div>';
+      }
+      sheet.innerHTML = '<div class="v3-pk__top"><span class="v3-pk__grab"></span></div><div class="v3-pk__hd"><h2 class="v3-pk__ttl">Chọn giờ</h2><span class="v3-pk__tz">giờ Việt Nam</span></div>' +
+        '<div class="v3-pk__lbl" aria-hidden="true"><span>Giờ</span><span>Phút</span></div>' +
+        '<div class="v3-pk__cols"><span class="v3-pk__band" aria-hidden="true"></span>' + col('hour', hours, hh) + col('min', mins, mm) + '</div>' +
+        '<div class="v3-pk__ft"><button type="button" class="v3-pk__btn" data-pk-close>Đóng</button><button type="button" class="v3-pk__btn v3-pk__btn--ok" data-pk-ok></button></div>';
+      var cols = { hour: sheet.querySelector('[data-pk-col="hour"]'), min: sheet.querySelector('[data-pk-col="min"]') };
+      function label() { okBtn().textContent = 'Chọn ' + hh + ':' + mm; }
+      function mark(kind) {
+        var cur = kind === 'hour' ? hh : mm;
+        Array.prototype.forEach.call(cols[kind].children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pk-' + kind) === cur ? 'true' : 'false'); });
+      }
+      function set(kind, v) {
+        if ((kind === 'hour' ? hh : mm) === v) return;
+        if (kind === 'hour') hh = v; else mm = v;
+        PF.haptic.select(); mark(kind); label();
+      }
+      function snapTo(kind, v) {
+        var idx = Array.prototype.indexOf.call(cols[kind].children, cols[kind].querySelector('[data-pk-' + kind + '="' + v + '"]'));
+        lockUntil = Date.now() + 250; cols[kind].scrollTop = Math.max(0, idx) * H;
+      }
+      ['hour', 'min'].forEach(function (kind) {
+        cols[kind].addEventListener('scroll', function () {
+          if (Date.now() < lockUntil) return;
+          var kids = cols[kind].children, idx = Math.max(0, Math.min(kids.length - 1, Math.round(cols[kind].scrollTop / H)));
+          set(kind, kids[idx].getAttribute('data-pk-' + kind));
+        }, { passive: true });
+      });
+      label();
+      return {
+        mounted: function () { snapTo('hour', hh); snapTo('min', mm); },
+        click: function (t) {
+          var h = t.closest('[data-pk-hour]'), mi = t.closest('[data-pk-min]');
+          if (h) { set('hour', h.getAttribute('data-pk-hour')); snapTo('hour', hh); return true; }
+          if (mi) { set('min', mi.getAttribute('data-pk-min')); snapTo('min', mm); return true; }
+          if (t.closest('[data-pk-ok]')) { commit(hh + ':' + mm); return true; }
+          return false;
+        }
+      };
+    }
+
+    root.addEventListener('click', function (e) {
+      var t = e.target; if (!t || !t.closest) return;
+      if (t === scrim || t.closest('[data-pk-close]')) { close(); return; }
+      api.click(t);
+    });
+    doc.addEventListener('keydown', onKey); window.addEventListener('popstate', close);
+    doc.body.appendChild(root); wrap.classList.add('is-open'); openPk = { close: close };
+    if (api.mounted) api.mounted();
+    PF.setBack(close);   // BackButton dong sheet truoc; dong xong App.refreshChrome tra lai trang thai cua trang
+  }
+
+  function nativeDateTime(root) {
+    if (!root || !root.querySelectorAll) return;
+    Array.prototype.forEach.call(root.querySelectorAll('input[type="date"],input[type="time"],input[data-pk-type]'), function (input) {
+      var type = input.getAttribute('data-pk-type') || input.getAttribute('type'), wrap = input.parentNode;
+      if (!wrap || !wrap.classList || !wrap.classList.contains('v3-dtp')) {
+        wrap = window.document.createElement('div');
+        wrap.className = 'v3-dtp v3-dtp--' + type;
+        input.parentNode.insertBefore(wrap, input);
+        wrap.innerHTML = '<span class="v3-dtp__icon" aria-hidden="true">' + UI.ICON[type === 'date' ? 'calendar' : 'clock'](18) + '</span>' +
+          '<span class="v3-dtp__value" aria-hidden="true"></span><span class="v3-dtp__chev" aria-hidden="true">' + UI.ICON.chevron(16) + '</span>';
+        wrap.appendChild(input);
+      }
+      if (!input.getAttribute('data-pk-type')) {
+        input.setAttribute('data-pk-type', type);
+        input.setAttribute('type', 'text'); input.readOnly = true; input.setAttribute('readonly', ''); input.setAttribute('inputmode', 'none');
+        input.setAttribute('tabindex', '-1'); input.setAttribute('autocomplete', 'off');
+      }
+      if (!wrap.hasAttribute('data-pk-bound')) {
+        wrap.setAttribute('data-pk-bound', '1'); wrap.setAttribute('role', 'button'); wrap.setAttribute('tabindex', '0');
+        wrap.addEventListener('click', function (ev) { ev.preventDefault(); if (!input.disabled) openPicker(input, wrap, type); });
+        wrap.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); if (!input.disabled) openPicker(input, wrap, type); } });
+        input.addEventListener('input', update);
+        input.addEventListener('change', update);
+      }
+      function update() {
+        var value = input.value || '', shown = '', m;
+        if (type === 'date' && parseDay(value)) shown = dayLabel(value);
+        else if (type === 'time' && (m = /^(\d{2}):(\d{2})/.exec(value))) shown = m[1] + ':' + m[2];
+        var out = wrap.querySelector('.v3-dtp__value');
+        if (out) { out.textContent = shown || input.getAttribute('data-ph') || (type === 'date' ? 'Chọn ngày' : 'Chọn giờ'); out.classList.toggle('is-empty', !shown); }
+        input.classList.toggle('is-empty', !value);
+      }
+      update();
+    });
+  }
+
   /* N3: dong khach dung chung (danh sach khach, khach hop voi can, chon khach de gui). Co o.to thi la the <a> chạm cả dòng; khong thi la nut (man chon khach). */
   function clientRow(o) {
     var inner = UI.avatar(o.name || 'Khách', 44) + '<span class="v3-cl__b"><span class="v3-cl__l1"><span class="v3-cl__t">' + esc(o.name || 'Khách') + '</span></span>' +
@@ -69,5 +274,5 @@
       '<button type="button" class="switch" role="switch" aria-label="Hiện cả căn cũ" aria-checked="' + (on ? 'true' : 'false') + '"><i></i></button></div></div>';
   }
 
-  window.TrueNestUI3 = { staleToggle: staleToggle, href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError };
+  window.TrueNestUI3 = { staleToggle: staleToggle, href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, nativeDateTime: nativeDateTime, addYears: addYears, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError };
 })();

@@ -262,11 +262,10 @@ def test_p6_short_placeholders(world, key):
 
 
 def test_p6_date_time_native_icon_hidden():
+    """Thay boi 23/11 (bo chon ngay/gio tu ve): input la type=text readonly, khong con icon lich goc de an,
+    nen v3.css KHONG con luat ::-webkit-calendar-picker-indicator (dac ta v3-picker muc 4.3)."""
     css = V3CSS.read_text(encoding="utf-8")
-    rules = re.findall(r"([^{}]*::-webkit-calendar-picker-indicator[^{}]*)\{([^}]*)\}", css)
-    ok = [sel for sel, decl in rules if ".v3-form" in sel and re.search(r"opacity\s*:\s*0(?![.\d])", decl)
-          and re.search(r"position\s*:\s*absolute", decl)]
-    assert ok, "v3.css can luat .v3-form ...::-webkit-calendar-picker-indicator{opacity:0;position:absolute;...} (an icon, cham ca o van mo lich)"
+    assert "::-webkit-calendar-picker-indicator" not in css, "con luat icon lich goc: bo chon tu ve khong dung input date/time goc"
 
 
 def test_p6_f5_no_duplicate_name_line(world):
