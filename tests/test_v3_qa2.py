@@ -192,7 +192,8 @@ def pick_day(page, day):
 
 # ==================================================================================================== Q18 /tools
 def test_q18_tools_has_cross_broker_group_one_row(world):
-    page = open_v3(world, "/tools", wait=".v3-page [data-body] [data-go]")
+    """TOOLSREGROUP 23/11: trang /tools bỏ; lối liên môi giới là dòng "Yêu cầu đang tìm" -> /xbroker ở Quản lý khách (/clients)."""
+    page = open_v3(world, "/clients", wait=".v3-page [data-go]")
     try:
         res = ev(page, r"""
           const secs = [...document.querySelectorAll('.v3-page .tn-sec')].filter(vis);
@@ -201,12 +202,10 @@ def test_q18_tools_has_cross_broker_group_one_row(world):
           const rows = grp ? [...grp.querySelectorAll('[data-go]')].filter(vis).map(r => ({go: r.getAttribute('data-go'), text: r.textContent.replace(/\s+/g, ' ').trim()})) : null;
           return {sec: !!sec, rows: rows, all: [...document.querySelectorAll('.v3-page [data-go]')].map(r => r.getAttribute('data-go')),
             text: document.querySelector('.v3-page').innerText};""")
-        assert res["sec"], "thiếu tiêu đề nhóm 'Liên môi giới' (mẫu 31)"
-        assert res["rows"] and len(res["rows"]) == 1 and res["rows"][0]["go"] == "/xbroker", "nhóm Liên môi giới đúng một dòng -> /xbroker: %s" % res["rows"]
-        assert res["rows"][0]["text"].startswith("Hỏi căn môi giới khác"), res["rows"]
+        assert res["all"].count("/xbroker") == 1, "đúng một dòng -> /xbroker: %s" % res["all"]
+        assert "Yêu cầu đang tìm" in res["text"], res["text"][:300]
         assert "Kho căn chung" not in res["text"] and not [g for g in res["all"] if g.startswith("/kho")], "không có dòng Kho căn chung"
-        for g in ("/tools/templates", "/tools/marketing", "/shares"):
+        for g in ("/tools/templates", "/deals"):
             assert g in res["all"], "giữ dòng cũ %s" % g
-        assert not [u for u in page._qa.urls if "/api/today" in u], "màn Công cụ không gọi thêm /api/today"
     finally:
         close(page)

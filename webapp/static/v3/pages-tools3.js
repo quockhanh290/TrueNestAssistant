@@ -131,6 +131,22 @@
     });
   }
 
+  /* ---------------------------------------------------------------- /tools (đã bỏ trang, TOOLSREGROUP 23/11)
+   * Link cũ / tin bot còn trỏ /tools (có thể kèm ?x=...): v3 không còn trang này nhưng v2 vẫn đăng ký /tools, nên nếu
+   * không chặn thì rơi về trang Công cụ của v2 (không có khung v3-page). Bí danh ở lớp điều hướng: /tools -> '/'
+   * (trang chính v3), không đăng ký route nào. /tools/marketing, /tools/templates... không bị đụng. */
+  function legacyTools(path) { return /^\/tools(\?|$)/.test(String(path || '')) ? '/' : path; }
+  ['go', 'replace'].forEach(function (name) {
+    var raw = App[name];
+    App[name] = function (path, query) { return raw.call(App, legacyTools(path), legacyTools(path) === path ? query : undefined); };
+  });
+  var rawStart = App.start;
+  App.start = function (hostEl) {
+    var r = rawStart.call(App, hostEl);
+    if (/^\/tools$/.test(App.current())) App.replace('/');   /* mở thẳng /v3/tools (path đã tách ?query) */
+    return r;
+  };
+
   /* ---------------------------------------------------------------- /tools/marketing */
   var LANG_TAG = { vi: 'VI', en: 'EN', ko: 'KO', zh: 'ZH', ru: 'RU' };
   function postCard(p) {

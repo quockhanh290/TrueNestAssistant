@@ -57,7 +57,7 @@ N5_FILES = ("pages-viewings.js", "pages-deals.js", "pages-tools3.js", "pages-sha
 N5_ROUTES = {
     "pages-viewings.js@v3": {"/viewings", "/viewings/:id"},
     "pages-deals.js@v3": {"/deals", "/deals/:id"},
-    "pages-tools3.js@v3": {"/tools", "/tools/marketing", "/tools/templates", "/tools/templates/:key"},
+    "pages-tools3.js@v3": {"/tools/marketing", "/tools/templates", "/tools/templates/:key"},
     "pages-shares.js@v3": {"/shares", "/shares/:token"},
     "pages-xbroker.js@v3": {"/xbroker", "/xbroker/:id"},
     "pages-pick.js@v3": {"/pick/:id"},
@@ -243,7 +243,7 @@ PICK = n4a.merged(PICK_TEXTS, {"/api/renter-viewing/rr1": PICK_DATA,
 
 # (đường dẫn, trả lời có dữ liệu) cho các kiểm chung
 SCREENS = {
-    "/viewings": VIEWINGS, "/deals": DEALS, "/deals/d1": DEALS, "/tools": TEMPLATES, "/tools/marketing": POSTS,
+    "/viewings": VIEWINGS, "/deals": DEALS, "/deals/d1": DEALS, "/tools/marketing": POSTS,
     "/tools/templates": TEMPLATES, "/tools/templates/t5": TEMPLATES, "/shares": SHARES, "/xbroker": XBROKER,
     "/xbroker/x1": PROPOSE, "/pick/rr1": PICK,
 }
@@ -640,8 +640,9 @@ def test_propose_respects_max_listings(tmp_path):
 # ==========================================================================
 @needs_node
 def test_tools_rows(tmp_path):
-    r = v3(tmp_path, "/tools", replies=TEMPLATES)
-    assert go_nodes(r["html"], "/tools/templates") and go_nodes(r["html"], "/tools/marketing") and r["buttons"] == {}
+    """TOOLSREGROUP 23/11: trang /tools đã bỏ; dòng nó từng có sống ở /clients và /listings (xem test_v3_tools_regroup.py)."""
+    r = v3(tmp_path, "/tools/templates", replies=TEMPLATES)
+    assert go_nodes(r["html"], "/tools/templates/new") and r["buttons"] == {}
 
 
 @needs_node

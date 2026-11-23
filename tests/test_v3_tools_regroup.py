@@ -135,3 +135,12 @@ def test_guard_deal_button_absent_when_not_finished(tmp_path, vid):
     """GUARD (xanh trên main): chờ chốt (v1), đã hẹn (v2), chờ phản hồi (v3) không có Ghi deal."""
     r = n5.v3(tmp_path, "/viewings/" + vid, replies=n5.VIEWINGS)
     assert "deal" not in n5.vw_actions(n5.all_html(r)).get(vid, set())
+
+
+# ----------------------------------------------------------------------------- 8. link cũ /tools chuyển về trang chính v3
+@needs_node
+@pytest.mark.parametrize("path", ["/tools", "/tools?x=1"])
+def test_legacy_tools_link_redirects_to_v3_home(tmp_path, path):
+    """Link cũ /v3/tools không rơi về trang Công cụ của v2: chuyển về trang chính '/' (route v3)."""
+    r = n5.run(tmp_path, n5.v3_scripts(), path)
+    assert r["pushes"][-1] == "/", "mở %s phải thay bằng '/', pushes=%s" % (path, r["pushes"])
