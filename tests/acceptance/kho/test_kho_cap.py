@@ -7,9 +7,11 @@ from kho_harness import ask, good, poor, responses, stock_ok, rw, app  # noqa: F
 
 
 def _six_asks(app, rw):
+    """KHO-RULE (spec .coord/kho-rule/spec.md 2.K line 203-205): only homes on the kho are in the stock and can be
+    asked, so the six asked homes are kho-ready (good) now; they used to be poor (< 50) homes alone."""
     uids = [77000301 + n for n in range(6)]
     for n, uid in enumerate(uids):
-        poor(rw, uid, 10_000_000 + n * 100_000)
+        good(rw, uid, 10_000_000 + n * 100_000)
     rid = rw.request()
     mr = rw.mr_of(rid)
     body = stock_ok(app, rid)

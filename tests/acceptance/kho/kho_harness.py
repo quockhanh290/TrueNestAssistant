@@ -76,17 +76,60 @@ def market(monkeypatch, tmp_path, points=POINTS, district="hai chau", bedrooms=2
     return path
 
 
-def good(rw, uid, price, district="Hải Châu", bedrooms=2, **parsed):
-    """A live matching listing at quality >= 50."""
-    lid = rw.home(uid, price, bedrooms, district, **parsed)
-    rw.lift_to_50(lid)
-    from db import listing_rules
-    assert listing_rules.listing_quality(rw.db.get_listing(lid)) >= 50
+# KHO-RULE (spec .coord/kho-rule/spec.md 2.0 line 99, 2.L lines 222-228, 3.6 line 318): a home is on the kho only when
+# its card has the 12 required fields, listing_quality > 65 and at least 5 distinct photos WITH web_url. The fields
+# below fill only what the test did not set itself (a test that pins area_m2 keeps it). No ward: a ward names a
+# district (Thạch Thang is in Hải Châu) and would make a Thanh Khê listing match a Hải Châu request.
+READY_FIELDS = {
+    "bathrooms": 1, "furnishing": "full", "available_from": "2026-11-01", "min_lease_months": 6,
+    "deposit_months": 1, "pet_policy": "no", "primary_phone": "0909999999",
+    "area_m2": 60, "floor_number": 5, "management_fee": 0, "balcony_direction": "east",
+    "electricity_price": 3500, "water_price": 20000,
+    "amenities": ["pool", "gym", "elevator", "parking", "security", "washer"],
+    "highlights": ["river view", "new building", "near market"],
+    "description": "Căn hộ sáng sủa, gần biển, đi bộ ra chợ và trường học.",
+}
+WEB_PHOTOS = 5   # spec 2.L: the card needs 5 photos with web_url
+
+
+def kho_ready(rw, lid):
+    """Lift one live listing up to the kho card bar (public_stock.card_eligible): 12 fields, > 65 points, 5 web photos.
+    Web photos are synthetic CDN urls with NO dHash entry: the card only counts web_url (3.6), and leaving
+    photo_hashes alone keeps every same-home fixture of photos() below in charge of rule F. No image is decoded here,
+    so no real RID photo is needed (the offerdedup harness adds real dHashes on top when it needs them)."""
+    listing = rw.db.get_listing(lid)
+    rw.set_parsed(lid, **{k: v for k, v in READY_FIELDS.items() if (listing["parsed"] or {}).get(k) in (None, "", [])})
+    from media.listing_photos import list_entries
+    entries = list_entries(rw.db.get_listing(lid))
+    safe = str(lid).replace(":", "-")
+    for i, entry in enumerate(entries):
+        if not entry.get("web_url"):
+            entry["web_url"] = "https://cdn.truenest.test/kho/%s/%d.jpg" % (safe, i)
+    for i in range(len(entries), WEB_PHOTOS):
+        entries.append({"id": "kw%d" % i, "telegram_file_id": None,
+                        "web_url": "https://cdn.truenest.test/kho/%s/%d.jpg" % (safe, i)})
+    with closing(sqlite3.connect(rw.path)) as conn:
+        conn.execute("UPDATE tg_listings SET photos=? WHERE id=?", (json.dumps(entries), lid))
+        conn.commit()
+    from db import listing_rules, public_stock
+    ready = rw.db.get_listing(lid)
+    assert public_stock.eligible(ready), "fixture %s must pass the 12 fields and > 65 points" % lid
+    assert listing_rules.listing_quality(ready) > public_stock.QUALITY_MIN
+    assert len({e["web_url"] for e in list_entries(ready) if e.get("web_url")}) >= WEB_PHOTOS
     return lid
 
 
+def good(rw, uid, price, district="Hải Châu", bedrooms=2, **parsed):
+    """A live matching listing that is up to the kho card bar (kho_ready above; it used to mean quality >= 50,
+    which the new single door (spec 2.K, line 203) no longer shows)."""
+    lid = rw.home(uid, price, bedrooms, district, **parsed)
+    return kho_ready(rw, lid)
+
+
 def poor(rw, uid, price, district="Hải Châu", bedrooms=2, **parsed):
-    """A live matching listing under 50 points (the harness listing has price, bedrooms, district, type, 3 photos)."""
+    """A live matching listing under 50 points (the harness listing has price, bedrooms, district, type, 3 photos).
+    KHO-RULE: alone it is never on the kho (spec 2.0 line 99); as a copy of a home on the kho it still gives its price
+    and receives the ask (2.C line 137)."""
     lid = rw.home(uid, price, bedrooms, district, **parsed)
     from db import listing_rules
     assert listing_rules.listing_quality(rw.db.get_listing(lid)) < 50, "the poor listing must stay under 50"

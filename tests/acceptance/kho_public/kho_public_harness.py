@@ -55,9 +55,14 @@ def db(tmp_path):
     return path
 
 
-def add(path, lid, broker, hashes=(), photos=4, status="submitted", **over):
+def add(path, lid, broker, hashes=(), photos=5, status="submitted", **over):
+    """One listing written straight into tg_listings. KHO-RULE (spec .coord/kho-rule/spec.md 2.L lines 222-228, 3.6
+    line 318, 8 line 468): the card needs 5 photos with web_url, so every photo has a synthetic public CDN url next to
+    its Telegram file id (default 5; was 4 Telegram-only photos, which now empties the kho). The dHashes in `hashes`
+    stay keyed apart from these urls, so they drive rule F without dropping card photos."""
     parsed = good_parsed(**over)
-    entries = [{"id": f"p{lid}_{i}", "telegram_file_id": f"f{lid}_{i}"} for i in range(photos)]
+    entries = [{"id": f"p{lid}_{i}", "telegram_file_id": f"f{lid}_{i}",
+                "web_url": f"https://cdn.truenest.test/pub/{lid}/{i}.jpg"} for i in range(photos)]
     hashed = {f"u{lid}_{i}": "%016x" % value for i, value in enumerate(hashes)}
     now = time.time()
     with closing(sqlite3.connect(path)) as conn:

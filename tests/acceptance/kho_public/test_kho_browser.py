@@ -41,10 +41,13 @@ def _seed(db):
         add(db, "n%d" % i, brokers[i], hashes=[(0x1234567800000000 * (i + 3) + i) % (1 << 64)], price_vnd=(5 + i) * 1_000_000,
             district="Sơn Trà", bedrooms=1, area_m2=38)
     add(db, "villa", D, hashes=[HASH[3]], price_vnd=38_000_000, district="Ngũ Hành Sơn", bedrooms=4, property_type="villa",
+        # KHO-RULE: a complete villa (listing 72.5 > 65). RED until two product bugs are fixed (card photos count 0;
+        # the villa card drops house_floors, spec 3.9 line 324): card 59.5. Pinned fast in test_public_stock.
+        house_floors=3,
         highlights=["private pool", "5 min to the beach"])
     with closing(sqlite3.connect(db)) as conn:   # public photos for two entries (the browser test serves the image itself)
         for lid in ("m5", "villa"):
-            photos = [{"id": "w%d" % k, "telegram_file_id": "f%d" % k, "web_url": "/media/shot%d.jpg" % k} for k in range(3)]
+            photos = [{"id": "w%d" % k, "telegram_file_id": "f%d" % k, "web_url": "/media/shot%d.jpg" % k} for k in range(5)]   # 5: spec 2.L
             conn.execute("UPDATE tg_listings SET photos=? WHERE id=?", (json.dumps(photos), lid))
         conn.commit()
 
@@ -60,6 +63,8 @@ def page(web, db):
         ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, locale="vi-VN")
         pg = ctx.new_page()
         pg.route("**/media/shot*.jpg", lambda r: r.fulfill(status=200, content_type="image/svg+xml", body=SVG))
+        # KHO-RULE: every harness listing now has 5 public CDN photos (spec 2.L); serve them so no request leaves.
+        pg.route("**/cdn.truenest.test/**", lambda r: r.fulfill(status=200, content_type="image/svg+xml", body=SVG))
         pg.errors = []
         pg.on("pageerror", lambda e: pg.errors.append(str(e)))
         pg.base = "http://127.0.0.1:%d" % web.port

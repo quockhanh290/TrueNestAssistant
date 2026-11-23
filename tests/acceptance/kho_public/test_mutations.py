@@ -21,6 +21,14 @@ def test_without_the_required_fields_gate_an_incomplete_listing_shows(db, monkey
     assert [e["id"] for e in ps.public_stock(db)] == ["bad"]
 
 
+def test_without_the_card_gate_a_four_photo_home_shows(db, monkeypatch):
+    """KHO-RULE spec 2.L line 226: the 5-photo bar is checked on the merged card (card_eligible), after grouping."""
+    add(db, "four", A, photos=4)
+    assert ps.public_stock(db) == []
+    monkeypatch.setattr(ps, "card_eligible", lambda entry: True)
+    assert [e["id"] for e in ps.public_stock(db)] == ["four"]
+
+
 def test_without_the_scrub_a_phone_in_a_highlight_leaks(db, monkeypatch):
     add(db, "l1", A, highlights=["goi 0912 345 678"])
     assert "0912" not in str(ps.public_stock(db))

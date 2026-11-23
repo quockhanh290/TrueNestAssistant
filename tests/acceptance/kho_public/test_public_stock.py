@@ -32,12 +32,52 @@ def test_the_stock_is_not_empty_in_the_fixtures(db):
     assert len(ps.public_stock(db)) == 2
 
 
-@pytest.mark.parametrize("field", ["price_vnd", "primary_phone", "district", "bedrooms", "bathrooms", "property_type",
+@pytest.mark.parametrize("field", ["price_vnd", "district", "bedrooms", "bathrooms", "property_type",
                                    "furnishing", "available_from", "min_lease_months", "deposit_months", "pet_policy"])
 def test_a_missing_required_field_keeps_the_listing_out(db, field):
+    """KHO-RULE: primary_phone left this list, see the next test."""
     add(db, "ok", A)
     add(db, "bad", B, **{field: None})
     assert ids(db) == ["ok"]
+
+
+def test_a_home_without_a_phone_is_still_on_the_kho(db):
+    """KHO-RULE (spec 2.C line 137, decision 75; .coord/kho-rule/ROUND3D-CASES.md line 186 keeps
+    test_kr_c_incomplete[no_phone]): the phone is a contact of the copy, never a card field; contact goes through the
+    broker. Replaces the primary_phone case of the old per-copy gate."""
+    add(db, "ok", A)
+    add(db, "no_phone", B, price_vnd=11_000_000, primary_phone=None)
+    assert ids(db) == ["no_phone", "ok"]
+    assert "primary_phone" not in json.dumps(ps.public_stock(db))
+
+
+def test_a_single_copy_card_scores_its_own_photos(db):
+    """Spec 2.0 line 99 + 2.L line 228 ("photo points stop at 3 photos"): the card score is listing_quality of the
+    card, photos included. A house with 5 public photos and listing_quality 67 (> 65) is on the kho.
+    PRODUCT BUG found 23/11 (red on de452b60): kho_review.build_entry scores the card with photos shaped
+    {"ref", "web_url"}; media.listing_photos.normalize_entries drops entries without "id", so the card counts 0 photos
+    and loses the 7 photo points (card 60 for this listing at 67)."""
+    add(db, "house", A, property_type="house", bedrooms=3)
+    from db import listing_rules, listings
+    assert 65 < listing_rules.listing_quality(listings.get_listing("house", db)) <= 72, "fixture: just above 65"
+    assert ids(db) == ["house"]
+
+
+def test_a_villa_card_keeps_house_floors(db):
+    """Spec 3.9 line 324 (decision 20): house_floors is a card field for house AND villa.
+    PRODUCT BUG found 23/11 (red on de452b60): kho_review.build_entry blanks house_floors unless property_type is
+    exactly "house", so a villa card loses the field and its 6 quality points. Control: a house keeps it."""
+    add(db, "villa", A, property_type="villa", bedrooms=4, house_floors=3)
+    add(db, "house", B, property_type="house", bedrooms=3, house_floors=2, price_vnd=11_000_000)
+    from db import kho_review, unit_pick
+    from db.core import connect
+    with closing(connect(db)) as conn:
+        copies = ps.kho_copies(conn, db)
+        brokers = ps._broker_rows(conn, copies)
+    cards = {e["id"]: e for e in (kho_review.build_entry(u, brokers, "vi", (), db)
+                                  for u in unit_pick.lowest_price_units(copies, path=db, human_labels=True))}
+    assert cards["house"]["house_floors"] == 2, "control"
+    assert cards["villa"]["house_floors"] == 3
 
 
 def test_no_photo_keeps_the_listing_out(db):
@@ -95,11 +135,23 @@ def test_different_homes_stay_separate_and_sort_by_price(db):
     assert ids(db) == ["y", "x"]
 
 
-def test_an_ineligible_cheaper_copy_does_not_become_the_contact(db):
+def test_an_incomplete_cheaper_copy_carries_the_main_price_of_a_home_on_the_kho(db):
+    """Rewritten for KHO-RULE (spec .coord/kho-rule/spec.md 2.C line 137, decision 75; 2.B line 129): a copy missing a
+    field other than bedrooms still gives its price, photos and fields and can be the main price once the merged card
+    passes the bar. It replaces the old rule "an ineligible cheaper copy never becomes the contact".
+    Control (2.C line 138): once the complete copy leaves, the card alone lacks furnishing and the whole home leaves."""
     add(db, "full", A, hashes=[HASH[0], HASH[1]], price_vnd=13_000_000)
     add(db, "cheap_but_incomplete", B, hashes=[HASH[0], HASH[1]], price_vnd=9_000_000, furnishing=None)
     out = ps.public_stock(db)
-    assert [e["id"] for e in out] == ["full"] and out[0]["broker"]["name"] == NAMES[A]
+    assert [e["id"] for e in out] == ["cheap_but_incomplete"], out
+    assert out[0]["price_vnd"] == 9_000_000 and out[0]["copies"] == 2
+    assert out[0]["broker"]["name"] == NAMES[B]
+    assert out[0]["furnishing"] == "full", "the card takes the missing field from the complete copy"
+    assert out[0].get("other_prices") == [13_000_000], "every price still shows (51, 53)"
+    with closing(sqlite3.connect(db)) as conn:
+        conn.execute("UPDATE tg_listings SET status='rented' WHERE id='full'")
+        conn.commit()
+    assert ids(db) == []
 
 
 def test_nothing_that_identifies_a_contact_leaves(db):
@@ -111,7 +163,10 @@ def test_nothing_that_identifies_a_contact_leaves(db):
         if secret == "f_":
             continue
         assert secret not in text, secret
-    scrubbed = [{k: v for k, v in e.items() if k not in ("price_vnd", "updated_at")} for e in ps.public_stock(db)]
+    # KHO-RULE (spec 2.B line 129, line 160; decisions 51, 53): every price of the home shows, so other_prices and
+    # price_counts carry 8-digit VND numbers like price_vnd does.
+    scrubbed = [{k: v for k, v in e.items() if k not in ("price_vnd", "updated_at", "other_prices", "price_counts")}
+                for e in ps.public_stock(db)]
     assert not re.search(r"\d{8,}", json.dumps(scrubbed, ensure_ascii=False))
     assert "view song" in text, "a harmless highlight stays"
 
@@ -135,7 +190,21 @@ def test_a_broker_name_with_a_phone_is_cleaned(db):
 
 
 def test_photo_refs_are_public_ids_not_telegram_ids(db):
-    add(db, "l1", A, photos=3)
+    """KHO-RULE: 5 photos (spec 2.L line 222, a 3-photo card is no longer on the kho; see the next test)."""
+    add(db, "l1", A, photos=5)
     photos = ps.public_stock(db)[0]["photos"]
-    assert [p["ref"] for p in photos] == ["pl1_0", "pl1_1", "pl1_2"]
+    assert [p["ref"] for p in photos] == ["pl1_0", "pl1_1", "pl1_2", "pl1_3", "pl1_4"]
     assert all(set(p) == {"ref", "web_url"} for p in photos)
+
+
+def test_a_card_needs_five_photos_with_a_web_url(db):
+    """Spec 2.L lines 222-226 and 3.6 line 318: 4 public photos keep the home out; 5 Telegram-only photos keep it out too
+    (only web_url photos count); 5 public photos put it on the kho."""
+    add(db, "tg_only", B, photos=5, price_vnd=11_000_000)
+    with closing(sqlite3.connect(db)) as conn:
+        conn.execute("UPDATE tg_listings SET photos=? WHERE id='tg_only'", (json.dumps(
+            [{"id": "t%d" % i, "telegram_file_id": "tg%d" % i} for i in range(5)]),))
+        conn.commit()
+    add(db, "four_web", C, photos=4, price_vnd=10_000_000)
+    add(db, "five_web", D, photos=5, price_vnd=9_000_000)
+    assert ids(db) == ["five_web"]
