@@ -590,7 +590,7 @@ def test_dashboard_tabs_switch_all_four_tiles_without_new_requests(tmp_path):
     assert "select" in after30["haptics"]
     # đổi tab không gọi mạng thêm: /api/today đúng một lần, chỉ route có sẵn
     assert after7["calls"].count("GET /api/today") == 1, after7["calls"]
-    assert all(c in ("GET /api/today", "GET /api/viewings") for c in after7["calls"]), after7["calls"]
+    assert all(c in ("GET /api/today", "GET /api/viewings", "GET /api/profile") for c in after7["calls"]), after7["calls"]
 
 
 @needs_node

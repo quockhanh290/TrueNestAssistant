@@ -301,6 +301,7 @@
     trial: function (feature) { return request('GET', '/api/trial/' + seg(feature)); },
     /** PUT /api/notify/prefs { pref, enabled } -> { ok, pref, enabled }. (Mã máy chủ đọc khoá "enabled", không phải "value" như đặc tả.) */
     setNotifyPref: function (pref, enabled) { return request('PUT', '/api/notify/prefs', null, { pref: pref, enabled: !!enabled }); },
+    setNotifyQuiet: function (quiet) { return request('PUT', '/api/notify/prefs', null, { pref: 'quiet', enabled: quiet }); },
 
     /* ---------- lệnh ghi (docs/design/api-writes-2026-10-17.md). POST bắt buộc header Idempotency-Key. ---------- */
     /** POST /api/listings { fields, duplicate_action?, duplicate_of? } -> 201 { id, status, quality_score, missing_fields, listing }

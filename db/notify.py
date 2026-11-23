@@ -1,10 +1,11 @@
 """Outbox + notification prefs."""
 from contextlib import closing
-from .core import connect, _now, NOTIFY_PREFS, NOTIFY_PREF_LABELS, _migrate_match_notifications, _migrate_broker_notify_prefs, _migrate_outbox
+from .core import connect, _now, NOTIFY_PREFS, NOTIFY_PREF_LABELS, _migrate_match_notifications, _migrate_broker_notify_prefs, _migrate_broker_notify_web, NOTIFY_WEB_PREFS, QUIET_NIGHT, _migrate_outbox
 import json
 import uuid
 
-from .validate import to_bool
+from .validate import to_bool, FieldError
+import re
 
 
 
@@ -34,28 +35,34 @@ def mark_notified(request_id, broker_id, path=None):
 
 
 def get_notify_prefs(broker_id, path=None):
-    """Return {pref: bool} for a broker. Defaults all True for unknown brokers."""
+    """Return {pref: bool} for a broker. Defaults all True for unknown brokers
+    (the web-only notify_news flag defaults False)."""
+    cols = list(NOTIFY_PREFS) + list(NOTIFY_WEB_PREFS)
     with closing(connect(path)) as conn:
         _migrate_broker_notify_prefs(conn)
+        _migrate_broker_notify_web(conn)
         row = conn.execute(
-            f"SELECT {', '.join(NOTIFY_PREFS)} FROM brokers WHERE user_id = ?",
+            f"SELECT {', '.join(cols)} FROM brokers WHERE user_id = ?",
             (broker_id,),
         ).fetchone()
         conn.close()
         if not row:
-            return {p: True for p in NOTIFY_PREFS}
-        return {p: bool(row[p]) for p in NOTIFY_PREFS}
+            out = {p: True for p in NOTIFY_PREFS}
+            out.update({p: False for p in NOTIFY_WEB_PREFS})
+            return out
+        return {p: bool(row[p]) for p in cols}
 
 
 def set_notify_pref(broker_id, pref, value, path=None):
     """Set one notification preference. Returns False on unknown pref.
     value: bool, 0/1 or "true"/"false" ("false" is off; bool("false") was
     on). Anything else raises FieldError."""
-    if pref not in NOTIFY_PREFS:
+    if pref not in NOTIFY_PREFS and pref not in NOTIFY_WEB_PREFS:
         return False
     value = to_bool(value, "enabled")
     with closing(connect(path)) as conn:
         _migrate_broker_notify_prefs(conn)
+        _migrate_broker_notify_web(conn)
         conn.execute(
             f"UPDATE brokers SET {pref} = ?, updated_at = ? WHERE user_id = ?",
             (1 if value else 0, _now(), broker_id),
@@ -63,6 +70,55 @@ def set_notify_pref(broker_id, pref, value, path=None):
         conn.commit()
         conn.close()
         return True
+
+
+_HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+def get_quiet_hours(broker_id, path=None):
+    """{"mode": off|night|custom, "start", "end"} (Vietnam time). Saved only;
+    the bot does not read it yet."""
+    with closing(connect(path)) as conn:
+        _migrate_broker_notify_web(conn)
+        row = conn.execute(
+            "SELECT quiet_mode, quiet_start, quiet_end FROM brokers WHERE user_id = ?",
+            (broker_id,),
+        ).fetchone()
+        conn.close()
+    mode = (row["quiet_mode"] if row else None) or "off"
+    if mode == "night":
+        return {"mode": "night", "start": QUIET_NIGHT[0], "end": QUIET_NIGHT[1]}
+    if mode == "custom":
+        return {"mode": "custom", "start": row["quiet_start"], "end": row["quiet_end"]}
+    return {"mode": "off", "start": None, "end": None}
+
+
+def set_quiet_hours(broker_id, value, path=None):
+    """Validate then save quiet hours. value: {"mode": ..., "start", "end"}.
+    Anything invalid raises FieldError (nothing is written)."""
+    if not isinstance(value, dict):
+        raise FieldError("quiet", "bad_type")
+    mode = value.get("mode")
+    if mode not in ("off", "night", "custom"):
+        raise FieldError("quiet", "bad_mode")
+    start = end = None
+    if mode == "night":
+        start, end = QUIET_NIGHT
+    elif mode == "custom":
+        start, end = value.get("start"), value.get("end")
+        for t in (start, end):
+            if not isinstance(t, str) or not _HHMM.match(t):
+                raise FieldError("quiet", "bad_time")
+    with closing(connect(path)) as conn:
+        _migrate_broker_notify_web(conn)
+        conn.execute(
+            "UPDATE brokers SET quiet_mode = ?, quiet_start = ?, quiet_end = ?,"
+            " updated_at = ? WHERE user_id = ?",
+            (mode, start, end, _now(), broker_id),
+        )
+        conn.commit()
+        conn.close()
+    return {"mode": mode, "start": start, "end": end}
 
 
 def queue_notification(ntype, request_id=None, payload=None, path=None):

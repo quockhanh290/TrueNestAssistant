@@ -40,7 +40,7 @@ def test_a_disabled_reminder_preference_sends_nothing_and_is_recorded(tmp_path, 
 
 
 def test_web_preferences_labels_match_bot_labels(tmp_path, monkeypatch):
-    """GET /api/notify/prefs lấy nhãn từ nguồn chung của bot, đủ bảy khoá."""
+    """GET /api/notify/prefs lấy nhãn từ nguồn chung của bot, đủ bảy khoá của bot (notify_news chỉ có ở web, N1-fix)."""
     path = str(tmp_path / "prefs-api.db")
     db.init_db(path)
     create_broker(path, 100)
@@ -50,7 +50,7 @@ def test_web_preferences_labels_match_bot_labels(tmp_path, monkeypatch):
     payload, status = get_notify_prefs_api(100)
     assert status == 200
     got = {item["key"]: item["label"].lstrip("🎯📉🎁📅📰🔔 ")
-           for item in payload["prefs"]}
+           for item in payload["prefs"] if item["key"] != "notify_news"}
     expected_keys = {"notify_match", "notify_quality", "notify_trial", "notify_booking",
                      "notify_viewing", "notify_digest", "notify_followup"}
     assert set(got) == expected_keys == set(db.NOTIFY_PREFS)

@@ -6,6 +6,9 @@
 from .core import (
     SCHEMA,
     _migrate_broker_notify_prefs,
+    _migrate_broker_notify_web,
+    NOTIFY_WEB_PREFS,
+    NOTIFY_WEB_LABELS,
     _migrate_brokers,
     _migrate_clients,
     _migrate_deals_paid,
@@ -335,6 +338,8 @@ from .notify import (
     pop_unsent_notifications,
     queue_notification,
     set_notify_pref,
+    get_quiet_hours,
+    set_quiet_hours,
     was_notified,
 )
 
@@ -400,6 +405,9 @@ __all__ = [
     "record_intake_event",
     "SCHEMA",
     "_migrate_broker_notify_prefs",
+    "_migrate_broker_notify_web",
+    "NOTIFY_WEB_PREFS",
+    "NOTIFY_WEB_LABELS",
     "_migrate_brokers",
     "_migrate_clients",
     "_migrate_deals_paid",
@@ -645,6 +653,8 @@ __all__ = [
     "pop_unsent_notifications",
     "queue_notification",
     "set_notify_pref",
+    "get_quiet_hours",
+    "set_quiet_hours",
     "was_notified",
     "FALSE_REFRESH_BAN_COUNT",
     "FALSE_REFRESH_BAN_DAYS",

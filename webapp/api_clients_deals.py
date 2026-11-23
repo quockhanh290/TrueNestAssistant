@@ -965,7 +965,7 @@ def cancel_deal_api(broker_id, deal_id):
 
 # ---------------------------------------------------------------- broker profile
 
-def get_profile_api(broker_id):
+def get_profile_api(broker_id, first_name=None):
     """GET /api/profile — broker info + reputation + stats."""
     b = db.get_broker(broker_id) or {}
     score = utils.broker_profile_score(broker_id)
@@ -986,8 +986,13 @@ def get_profile_api(broker_id):
         stats["share_views"] = sum(s.get("view_count") or 0 for s in shares)
     except Exception:
         stats["share_views"] = 0
+    try:
+        stats["deals_this_month"] = int(db.deals.month_summary(broker_id)["count"])
+    except Exception:
+        stats["deals_this_month"] = 0
     return {
-        "name": db.brokers.broker_display_name(b) or b.get("username") or "",
+        "name": (b.get("name") or "").strip() or db.brokers.broker_display_name(b) or b.get("username") or "",
+        "first_name": (first_name or "").strip(),
         "phone": b.get("phone") or "",
         "zalo": b.get("zalo") or "",
         "facebook": b.get("facebook") or "",
@@ -1045,17 +1050,25 @@ def get_notify_prefs_api(broker_id):
     emojis = {
         "notify_match": "🎯", "notify_quality": "📉", "notify_trial": "🎁",
         "notify_booking": "📅", "notify_viewing": "📅", "notify_digest": "📰",
-        "notify_followup": "🔔",
+        "notify_followup": "🔔", "notify_news": "📣",
     }
+    labels = dict(db.NOTIFY_PREF_LABELS, **db.NOTIFY_WEB_LABELS)
     return {"prefs": [
-        {"key": k, "label": (emojis.get(k, "") + " " + db.NOTIFY_PREF_LABELS.get(k, k)).strip(), "enabled": bool(v)}
+        {"key": k, "label": (emojis.get(k, "") + " " + labels.get(k, k)).strip(), "enabled": bool(v)}
         for k, v in prefs.items()
-    ]}, 200
+    ], "quiet": db.get_quiet_hours(broker_id)}, 200
 
 
 def set_notify_pref_api(broker_id, pref, value):
     """PUT /api/notify/prefs — toggle one preference."""
-    if pref not in db.NOTIFY_PREFS:
+    if pref == "quiet":
+        # N1-fix: quiet hours {"mode", "start", "end"}; bad value -> 400, nothing saved
+        try:
+            quiet = db.set_quiet_hours(broker_id, value)
+        except db.FieldError as e:
+            return {"error": "bad_quiet", "reason": e.reason}, 400
+        return {"ok": True, "pref": "quiet", "quiet": quiet}, 200
+    if pref not in db.NOTIFY_PREFS and pref not in db.NOTIFY_WEB_PREFS:
         return {"error": "unknown_pref"}, 400
     # bool("false") is True: the db layer reads "false"/"0"/"off" as off and
     # refuses anything else (FieldError -> 400)
