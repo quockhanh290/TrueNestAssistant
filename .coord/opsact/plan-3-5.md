@@ -73,7 +73,7 @@ báo cáo căn ảo chờ duyệt sang lượt 5; gỡ khoá tài khoản hỏi 
 
 ## 5. Tiến độ
 - lượt 3: code 8af76cf6 (Sonnet, ngoại lệ Khanh duyệt khi Codex hết hạn mức), gộp main 2e10d229; r3 147 đạt + 1 skip (trước 147 đỏ), r2 892, tầng nhanh 1.182, tests -n 4 3.958 + 2 đỏ đã biết. Nộp điều phối 23/11.
-- lượt 4:
+- lượt 4: code 0de52c6d (Sonnet, Khanh duyệt), gộp main 345709a1; r4 193 đạt (trước 164 đỏ), r2+r3 1.039 + 1 skip, tầng nhanh 1.182, tests -n 4 4.050 + 2 đỏ đã biết. Nộp điều phối 23/11.
 - lượt 5:
 
 ## 6. Bổ sung cho người code tiếp lượt 3 (từ test lượt 4, 23/11)
