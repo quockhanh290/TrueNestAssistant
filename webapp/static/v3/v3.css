@@ -198,11 +198,11 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 /* N1-fix: Dashboard A - tab khoang thoi gian + duong xu huong; Thong bao - gio yen lang */
 .v3-seg{display:flex;gap:4px;padding:4px;margin:6px 0 4px;background:var(--b-surface-2);border-radius:14px}
 .v3-seg button{flex:1;min-height:36px;border:0;border-radius:10px;background:none;font:500 14px/20px var(--f-body);color:var(--b-ink-2)}
-.v3-seg button[aria-selected="true"]{background:var(--b-surface);color:var(--b-ink);font-weight:600;box-shadow:var(--b-shadow)}
+.v3-seg button[aria-selected="true"]{background:var(--b-primary);color:var(--b-on-primary);font-weight:600;box-shadow:var(--b-shadow)}
 .v3-spark{display:block;width:100%;height:24px;margin-top:6px;color:var(--b-primary)}
 .v3-quiet{display:flex;gap:4px;padding:4px;margin:0 0 8px;background:var(--b-surface-2);border-radius:14px}
 .v3-quiet button{flex:1;min-height:40px;border:0;border-radius:10px;background:none;font:500 14px/20px var(--f-body);color:var(--b-ink-2)}
-.v3-quiet button[aria-checked="true"]{background:var(--b-surface);color:var(--b-ink);font-weight:600;box-shadow:var(--b-shadow)}
+.v3-quiet button[aria-checked="true"]{background:var(--b-primary);color:var(--b-on-primary);font-weight:600;box-shadow:var(--b-shadow)}
 .v3-quiet__t{display:flex;gap:12px;align-items:center;margin:0 0 8px}
 .v3-quiet__t label{flex:1;display:flex;flex-direction:column;gap:4px;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
 .v3-quiet__t input{min-height:40px;padding:0 10px;border:1px solid var(--b-line);border-radius:10px;background:var(--b-surface);color:var(--b-ink);font:500 15px/20px var(--f-num)}
@@ -482,3 +482,61 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-ph__reason{margin:4px 0 0;font:500 12px/16px var(--f-body);color:var(--b-urgent)}
 .v3-dup__t{margin:8px 0}
 .v3-dup__b{margin:8px 0 0}
+/* N5: lịch xem, giao dịch, chia sẻ, công cụ, chốt giờ */
+.v3-vwhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.v3-vw{display:block;padding:12px 14px;margin:0 0 8px;border-radius:16px;background:var(--b-surface);color:var(--b-ink)}
+.v3-vw__top{display:flex;align-items:center;gap:10px}
+.v3-vw__tm{display:block;flex:none;width:60px;font:600 17px/22px var(--f-num);color:var(--b-ink)}
+.v3-vw__tm small{display:block;font:400 12px/16px var(--f-num);color:var(--b-ink-3)}
+.v3-vw__b{display:block;min-width:0;flex:1}
+.v3-vw__who{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 15px/20px var(--f-body);color:var(--b-ink)}
+.v3-vw__sub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 13px/18px var(--f-body);color:var(--b-ink-3)}
+.v3-vw__top>.tn-pill,.v3-vw__top>.v3-pill,.v3-vw__top>span:last-child:not(.v3-vw__tm){flex:none;white-space:nowrap}
+.v3-vw__fb{margin:6px 0 0;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-vw__act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.v3-dl__pr{font:600 15px/20px var(--f-num);color:var(--b-ink)}
+.v3-sh{margin:0 0 8px}
+.v3-sh.is-off{opacity:.7}
+.v3-wrap{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.v3-pick{padding-bottom:96px}
+.v3-pp{margin:0 0 8px}
+.v3-pp__prev{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:8px 0 0;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-tp{display:flex;align-items:center;gap:8px}
+.v3-tp__prev{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.v3-tp__pill{display:block;margin-top:4px}
+.v3-tp__copy{flex:none}
+.v3-mk{background:var(--b-surface-2);color:var(--b-ink);border-radius:4px;padding:0 2px}
+.v3-mk--var{opacity:.8}
+.v3-mkl{margin-left:8px}
+.v3-tt__wrap{position:relative}
+.v3-tt__bd{position:absolute;inset:0;white-space:pre-wrap;word-wrap:break-word;font:400 15px/22px var(--f-body);color:transparent;pointer-events:none}
+.v3-tt__ta{position:relative;width:100%;min-height:72px;border:0;background:transparent;resize:none;font:400 15px/22px var(--f-body);color:var(--b-ink);outline:none}
+.v3-tt{padding:14px 16px}
+.v3-tt__bl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:10px 4px 0}
+.v3-tt__st{font:600 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-tt__st--todo{color:var(--b-soon)}
+.v3-tt__bl .v3-mkl{margin-left:0}
+.v3-mkl .v3-mk{display:inline-block;padding:2px 10px;border-radius:var(--r-pill);font:500 13px/18px var(--f-num)}
+.v3-tt__src{padding:0}
+.v3-tt__src .v3-tt__srcb{margin:0;padding:0 16px 14px}
+.v3-tt__srcb{margin-top:8px;white-space:pre-wrap;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-bad{color:var(--b-urgent)}
+.v3-pad{height:96px}
+
+/* N5: ba nut lich xem ba cap (chinh dac / phu nhat / huy chi vien chu), o gio /pick la chip v3 */
+.v3-vw__act .v3-vw__btn{height:36px;border:1px solid transparent;border-radius:var(--r-pill);font:600 14px/18px var(--f-body)}
+.v3-vw__act .v3-vw__btn--primary{background:var(--b-primary);border-color:transparent;color:var(--b-on-primary)}
+.v3-vw__act .v3-vw__btn--soft{background:var(--b-surface-2);border-color:var(--b-line);color:var(--b-ink)}
+.v3-vw__act .v3-vw__btn--danger{background:transparent;border-color:transparent;color:var(--b-urgent)}
+.v3-slot{justify-content:center;min-height:44px;padding:0 8px;border-color:transparent;background:var(--b-surface-2);font:600 15px/20px var(--f-num);font-variant-numeric:tabular-nums}
+.v3-slot.is-on,.v3-slot[aria-pressed="true"]{background:var(--b-primary);color:var(--b-on-primary)}
+.v3-slot:disabled{border:1px dashed var(--b-line);background:transparent;color:var(--b-ink-3);text-decoration:line-through}
+
+/* Chip mo rong dung chung (details/summary): bo marker he thong, nen the, chevron tu ve xoay khi mo */
+details.v3-disc{background:var(--b-surface);border-radius:var(--r-card);box-shadow:var(--b-shadow);overflow:hidden}
+details.v3-disc>summary{display:flex;align-items:center;gap:8px;min-height:var(--tap);padding:0 16px;cursor:pointer;list-style:none;font:500 14px/20px var(--f-body);color:var(--b-ink-2)}
+details.v3-disc>summary::-webkit-details-marker{display:none}
+details.v3-disc>summary::marker{content:""}
+details.v3-disc>summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s}
+details.v3-disc[open]>summary::after{transform:rotate(-135deg)}
+details.v3-disc>summary svg{flex:none}
