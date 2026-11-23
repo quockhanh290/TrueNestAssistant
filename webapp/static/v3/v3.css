@@ -482,3 +482,35 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-ph__reason{margin:4px 0 0;font:500 12px/16px var(--f-body);color:var(--b-urgent)}
 .v3-dup__t{margin:8px 0}
 .v3-dup__b{margin:8px 0 0}
+/* N5: lịch xem, giao dịch, chia sẻ, công cụ, chốt giờ */
+.v3-vwhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.v3-vw{display:block;padding:12px 14px;margin:0 0 8px;border-radius:16px;background:var(--b-surface);color:var(--b-ink)}
+.v3-vw__top{display:flex;align-items:center;gap:10px}
+.v3-vw__tm{font:600 15px/20px var(--f-num);color:var(--b-ink)}
+.v3-vw__b{display:block;min-width:0;flex:1}
+.v3-vw__who{font:600 15px/20px var(--f-body);color:var(--b-ink)}
+.v3-vw__sub{font:400 13px/18px var(--f-body);color:var(--b-ink-3)}
+.v3-vw__fb{margin:6px 0 0;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-vw__act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.v3-dl__pr{font:600 15px/20px var(--f-num);color:var(--b-ink)}
+.v3-sh{margin:0 0 8px}
+.v3-sh.is-off{opacity:.7}
+.v3-wrap{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.v3-pick{padding-bottom:96px}
+.v3-pp{margin:0 0 8px}
+.v3-pp__prev{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:8px 0 0;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-tp{display:flex;align-items:center;gap:8px}
+.v3-tp__prev{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.v3-tp__pill{display:block;margin-top:4px}
+.v3-tp__copy{flex:none}
+.v3-mk{background:var(--b-surface-2);color:var(--b-ink);border-radius:4px;padding:0 2px}
+.v3-mk--var{opacity:.8}
+.v3-mkl{margin-left:8px}
+.v3-tt__wrap{position:relative}
+.v3-tt__bd{position:absolute;inset:0;white-space:pre-wrap;word-wrap:break-word;font:400 15px/22px var(--f-body);color:transparent;pointer-events:none}
+.v3-tt__ta{position:relative;width:100%;min-height:72px;border:0;background:transparent;resize:none;font:400 15px/22px var(--f-body);color:var(--b-ink);outline:none}
+.v3-tt__bl{margin-top:8px}
+.v3-tt__src summary{cursor:pointer;font:500 14px/20px var(--f-body);color:var(--b-ink-2)}
+.v3-tt__srcb{margin-top:8px;white-space:pre-wrap;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-bad{color:var(--b-urgent)}
+.v3-pad{height:96px}

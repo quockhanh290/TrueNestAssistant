@@ -1,0 +1,335 @@
+/* TrueNest v3 N5: Yêu cầu đang tìm của môi giới khác (/xbroker) và Đề xuất căn (/xbroker/:id).
+ * Dữ liệu, luật chọn tối đa N căn, bước xác nhận còn trống cho yêu cầu x2, nhả chỗ, khung từ chối theo loại, nút "Giữ chỗ" của yêu cầu kiểu cũ:
+ * chép đúng từ v2 (GET /api/xbroker, GET/POST /api/propose/<id>, POST .../release, hold). Chỉ đổi giao diện sang v3 (dòng ba hàng, thẻ căn có ô chọn, nút đáy tự vẽ).
+ * Dữ liệu chỉ qua TrueNestAPI; liên kết qua TrueNestUI3.href. */
+(function () {
+  'use strict';
+  var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, I = UI.ICON, esc = UI.esc;
+  var titleOf = UI.listingTitle;
+
+  function clean(s) { return (!s || s === '—' || s === '-') ? '' : String(s); }
+  function n0(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  function bedLabel(n) {
+    if (n === null || n === undefined || n === '') return '';
+    if (String(n).toLowerCase() === 'studio') return 'Studio';
+    return Number(n) === 0 ? 'Studio' : n + 'PN';
+  }
+
+  /* ---------------------------------------------------------------- /xbroker */
+  /* trial = { allowed, remaining (-1 = không giới hạn), required_tier } của máy chủ */
+  function xbTrial(data) {
+    var tr = data.trial || {}, needName = tr.required_tier === 'premium' ? 'Premium' : 'cao hơn';
+    if (tr.allowed === false) return '<div class="tn-card v3-gap" role="alert">' + UI.noteHtml('lock', 'Đã hết lượt thử trả lời yêu cầu. Cần gói ' + esc(needName) + ' để trả lời tiếp. <a href="' + U3.href('/profile/upgrade') + '" data-go="/profile/upgrade" class="v3-link">Xem các gói ›</a>') + '</div>';
+    if (tr.allowed === true && Number(tr.remaining) >= 0) return '<div class="tn-card v3-gap">' + UI.note('clock', 'Còn ' + Number(tr.remaining) + ' lượt thử trả lời yêu cầu.') + '</div>';
+    return '';
+  }
+  function xbRow(r) {
+    var bits = [], urg = r.urgency === 'urgent', mine = n0(r.my_count), fit = n0(r.match_count);
+    var bed = r.bedrooms !== null && r.bedrooms !== undefined && r.bedrooms !== '' ? Number(r.bedrooms) : null;
+    if (bed !== null) bits.push(bed === 0 ? 'Studio' : bed + 'PN');
+    if (r.district) bits.push(r.district);
+    var title = bits.join(' · ') || clean(r.summary) || 'Yêu cầu';
+    var price = r.budget_max ? 'đến ' + UI.fmtPrice(r.budget_max) : '';
+    var l2 = (urg ? 'Gấp · ' : 'Từ môi giới khác · ') + 'còn ' + n0(r.days_left) + ' ngày';
+    var l3 = (mine ? '<span class="tn-sent">' + I.check(14) + 'Đã gửi ' + mine + ' căn</span>' : '<span>' + fit + ' căn hợp</span>') + ' <span>· ' + n0(r.proposed_total) + '/' + n0(r.cap || 15) + ' căn đã đề xuất</span>';
+    return U3.clientRow({ to: '/xbroker/' + encodeURIComponent(r.id), name: title, l2: l2, l3: l3, side: price ? '<span class="v3-dl__pr v3-num">' + esc(price) + '</span>' : '' });
+  }
+  function xbX2(list) {
+    var fit = list.filter(function (r) { return !n0(r.my_count); }), sent = list.filter(function (r) { return n0(r.my_count); });
+    var h = '';
+    if (fit.length) h += UI.sec('Hợp với kho căn · ' + fit.length) + '<div class="tn-rows v3-grp">' + fit.map(xbRow).join('') + '</div>';
+    if (sent.length) h += UI.sec('Đã đề xuất · ' + sent.length) + '<div class="tn-rows v3-grp">' + sent.map(xbRow).join('') + '</div>';
+    return h + '<div class="tn-fnote">Xếp theo thời gian đăng. Tên và số điện thoại khách không hiện.</div>';
+  }
+
+  App.route('/xbroker', 'Yêu cầu đang tìm', function (ctx) {
+    ctx.el.innerHTML = U3.page('Yêu cầu đang tìm', '<div data-list></div>');
+    var list = ctx.el.querySelector('[data-list]'), holding = false, holdError = '', loader;
+    loader = UI.load(list, function () { return API.xbroker(); }, function (data) {
+      var all = data.requests || [];
+      if (!all.length) return '';
+      /* XBROKER2 R2B: yêu cầu x2 vẽ dòng ba hàng, nhóm "Hợp với kho" / "Đã đề xuất"; yêu cầu cũ (nhóm Telegram) giữ nguyên bên dưới. */
+      var x2 = all.filter(function (r) { return r.x2; }), rs = all.filter(function (r) { return !r.x2; });
+      var xh = x2.length ? xbX2(x2) : '';
+      if (!rs.length) return xh + xbTrial(data);
+      var urgent = rs.filter(function (r) { return r.urgency === 'urgent'; }).length;
+      var open = rs.filter(function (r) { return n0(r.response_count) < n0(r.max_responders); }).length;
+      var h = '<div class="v3-tiles">' +
+        U3.tile({ icon: 'link', acc: 'blue', label: 'Yêu cầu', value: rs.length, hint: 'từ broker khác' }) +
+        U3.tile({ icon: 'alert', acc: 'red', label: 'Gấp', value: urgent, hint: urgent ? 'cần trả lời sớm' : 'không có yêu cầu gấp' }) + '</div>' +
+        '<div class="v3-count"><span>Còn chỗ: <b>' + open + '</b></span></div>';
+      h += xbTrial(data);
+      h += '<div class="v3-count"><span><b>' + rs.length + ' yêu cầu</b></span></div>';
+      if (holdError) h += '<div class="tn-banner tn-banner--warn" role="alert">' + I.alert(20) + '<div class="tn-banner__t"><b>Chưa giữ được chỗ</b>' + esc(holdError) + '</div></div>';
+      return xh + h + '<div class="tn-rows v3-grp">' + rs.map(function (r) {
+        var urg = r.urgency === 'urgent', bits = [];
+        if (r.bedrooms !== null && r.bedrooms !== undefined && r.bedrooms !== '') bits.push(Number(r.bedrooms) === 0 ? 'Studio' : r.bedrooms + 'PN');
+        if (r.budget_max) bits.push('đến ' + UI.fmtPrice(r.budget_max));
+        if (r.district) bits.push(r.district);
+        var title = clean(r.summary) || bits.join(' · ') || 'Yêu cầu';
+        var sub = [r.summary && bits.length ? bits.join(' · ') : '', n0(r.response_count) + '/' + n0(r.max_responders) + ' broker đã trả lời'].filter(Boolean);
+        if (r.has_slot) sub.push(r.answered ? 'Đã gửi căn' : 'Đang giữ chỗ' + (r.slot_minutes_left != null ? ' · còn ' + Number(r.slot_minutes_left) + ' phút' : ''));
+        var row = U3.clientRow({ to: '/xbroker/' + encodeURIComponent(r.id), name: title, l2: sub.join(' · '), side: urg ? UI.pill('Gấp', 'urgent') : '' });
+        return !r.has_slot && !r.answered ? '<div class="tn-rowx">' + row + '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-hold="' + esc(r.id) + '">Giữ chỗ</button></div>' : row;
+      }).join('') + '</div>';
+    }, {
+      what: 'yêu cầu từ broker khác', skeleton: U3.clientSkeleton(4, true), errorHtml: U3.loadError('yêu cầu từ broker khác'),
+      empty: UI.emptyState('link', 'Chưa có yêu cầu nào', 'Bot sẽ nhắn khi có yêu cầu khớp với căn đang có, nếu bật thông báo Khách khớp căn đang có.',
+        '<a class="tn-btn tn-btn--soft" href="' + U3.href('/profile/notifications') + '" data-go="/profile/notifications">Cài đặt thông báo</a>')
+    });
+    list.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-hold]'); if (!b || holding) return;
+      ev.preventDefault(); ev.stopPropagation();
+      holding = true; holdError = ''; b.disabled = true; PF.haptic.tap();
+      API.holdXbroker(b.getAttribute('data-hold'), API.newKey()).then(function () {
+        holding = false; PF.haptic.success(); loader.reload();
+      }, function (e) {
+        holding = false; PF.haptic.error();
+        holdError = UI.errorText(e);
+        loader.reload();
+      });
+    });
+    return { buttons: function () { return {}; } };
+  });
+
+  /* ---------------------------------------------------------------- /xbroker/:id */
+  var PTYPE = { apartment: 'Căn hộ', studio: 'Studio', house: 'Nhà phố', villa: 'Biệt thự', room: 'Phòng trọ' };
+  function needTags(c) {
+    var chips = [];
+    var bedrooms = Array.isArray(c.accepted_bedrooms) ? c.accepted_bedrooms : [];
+    var labels = Array.isArray(c.bedroom_choice_labels) ? c.bedroom_choice_labels : [];
+    if (bedrooms.length) bedrooms.forEach(function (b, i) { var label = labels[i] || bedLabel(b); if (label) chips.push(label); });
+    if (!bedrooms.length) { var b = bedLabel(c.bedrooms); if (b) chips.push(b); }
+    if (!bedrooms.length && labels.length) labels.forEach(function (label) { if (label) chips.push(label); });
+    var lo = Number(c.budget_min) || 0, hi = Number(c.budget_max) || 0;
+    if (lo && hi) chips.push(UI.fmtPrice(lo).replace('tr', '') + ' – ' + UI.fmtPrice(hi) + '/tháng');
+    else if (hi) chips.push((c.budget_approx ? 'khoảng ' : '≤ ') + UI.fmtPrice(hi) + '/tháng');
+    else if (lo) chips.push('≥ ' + UI.fmtPrice(lo) + '/tháng');
+    if (c.district) chips.push(c.district);
+    if (c.ward) chips.push(c.ward);
+    (Array.isArray(c.accepted_areas) ? c.accepted_areas : []).forEach(function (area) {
+      if (area && typeof area === 'object') { if (area.ward) chips.push(area.ward); else if (area.district) chips.push(area.district); }
+      else if (area) chips.push(area);
+    });
+    (Array.isArray(c.excluded_areas) ? c.excluded_areas : []).forEach(function (area) {
+      var label = area && typeof area === 'object' ? (area.ward || area.district) : area;
+      if (label) chips.push('Trừ ' + label);
+    });
+    if (c.property_type) chips.push(PTYPE[c.property_type] || c.property_type);
+    return chips;
+  }
+  function tagsHtml(chips) { return '<div class="tn-id__tags">' + chips.map(function (x, i) { return '<span class="tn-tg' + (i === 0 ? ' tn-tg--hl' : '') + '">' + esc(x) + '</span>'; }).join('') + '</div>'; }
+  var CRIT = { bedrooms: 'số phòng ngủ', budget: 'ngân sách', district: 'khu vực', property_type: 'loại nhà' };
+  var FRESH_KEY = { 'Mới': 'open', 'Cần cập nhật': 'soon', 'Cũ': 'soon', 'Rất cũ': 'soon', 'Quá cũ': 'urgent' };
+  function freshPill(l) {
+    if (!l.freshness_label) return '';
+    var age = Number(l.age_days);
+    return UI.pill(l.freshness_label, FRESH_KEY[l.freshness_label] || 'soon') +
+      (isFinite(age) && l.age_days !== null ? ' <span class="tn-hint">' + (age < 1 ? 'hôm nay' : Math.floor(age) + ' ngày trước') + '</span>' : '');
+  }
+  function photoOf(l) {
+    var entries = Array.isArray(l.photos) ? l.photos : [];
+    var first = entries.filter(function (x) { return x && (x.thumbnail || x.web_url); })[0] || {};
+    var src = first.thumbnail || first.web_url || '';
+    if (!src && typeof l.photo === 'string' && l.photo) src = l.photo;
+    return '<span class="v3-ml__ph" aria-hidden="true"><span class="v3-ml__ph0">' + I.camera(22) + '</span>' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>';
+  }
+  /* Thẻ căn có ô chọn: hàng 1 tên, hàng 2 thông số, hàng 3 khu + độ mới (+ Đã gửi); cột phải giá + điểm khớp. */
+  function pickRow(l, on, sent) {
+    var id = String(l.id), price = UI.fmtPrice(l.price_vnd), plain = l.title_plain || titleOf(l), score = Number(l.match_score);
+    var bits = [clean(l.bedroom_label), l.bathrooms ? l.bathrooms + 'WC' : '', l.area_m2 ? l.area_m2 + ' m²' : ''].filter(Boolean).join(' · ');
+    var l3 = esc([l.title_hint, l.district].filter(Boolean).join(' · ')) + (l.freshness_label && l.freshness_label !== 'Quá cũ' ? ' ' + freshPill(l) : (l.freshness_label ? ' ' + freshPill(l) : ''));
+    return '<div class="v3-ml' + (on ? ' is-on' : '') + '" data-id="' + esc(id) + '">' +
+      '<button type="button" class="v3-ml__pick" data-pick="' + esc(id) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="Chọn ' + esc(plain) + '"><i class="v3-ck" aria-hidden="true">' + (on ? I.check(14) : '') + '</i></button>' +
+      '<a class="v3-ml__go" href="' + U3.href('/listings/' + encodeURIComponent(id)) + '" data-go="/listings/' + esc(encodeURIComponent(id)) + '">' + photoOf(l) +
+      '<span class="v3-ml__b"><span class="v3-ml__l1">' + esc(plain) + '</span><span class="v3-ml__l2">' + esc(bits) + '</span><span class="v3-ml__l3">' + l3 + '</span></span>' +
+      '<span class="v3-ml__side"><span class="v3-ml__pr v3-num' + (price ? '' : ' is-none') + '">' + esc(price || 'Chưa có giá') + '</span>' +
+      (sent ? UI.pill('Đã gửi', 'open', 'check') : (isFinite(score) && l.freshness_label !== 'Quá cũ' ? '<span class="v3-bd">Khớp ' + Math.max(0, Math.min(100, Math.round(score))) + '</span>' : '')) + '</span></a></div>';
+  }
+  function pickSkeleton() {
+    var one = '<div class="v3-ml v3-ml--sk"><span class="v3-ml__ph tn-skb"></span><span class="v3-ml__b">' + UI.sb('58%', 16) + UI.sb('82%', 12, 'margin-top:4px') + UI.sb('68%', 12, 'margin-top:4px') + '</span></div>';
+    return UI.skWrap('<div class="tn-card tn-id">' + UI.sb('70%', 16) + UI.sb('50%', 20, 'margin-top:8px') + '</div><div class="v3-gap tn-rows v3-grp">' + one + one + one + '</div>');
+  }
+
+  App.route('/xbroker/:id', 'TrueNest', function (ctx) {
+    var id = ctx.params.id, releasing = false, sending = false, handle = null;
+    var sel = {}, sent = {}, items = [], maxN = 5, blocked = '', key = API.newKey(), lastErr = '', refusal = null;
+    /* XBROKER2 R2B: yêu cầu liên MG hỏi "Căn còn trống?" từng căn trước MỖI lần gửi (máy chủ bắt buộc). */
+    var isX2 = false, confirming = false, avail = {};
+    ctx.el.innerHTML = '<div class="tn-page v3-page v3-detail"><h1 class="sr-only">Đề xuất căn</h1><div data-body></div></div>';
+    var body = ctx.el.querySelector('[data-body]');
+    /* Tiêu đề khung từ chối theo loại (kind) máy chủ trả; nội dung là câu error_vi của máy chủ. */
+    var REFUSAL_TITLE = { closed: 'Yêu cầu đã đóng', expired: 'Yêu cầu đã đóng', full: 'Đã đủ môi giới', priority_window: 'Đang trong lượt ưu tiên', priority_listing: 'Tin chưa đủ điểm ưu tiên', debt: 'Còn nợ phí sàn', banned: 'Tạm khoá đề xuất', propose_cooldown: 'Tạm khoá đề xuất',
+      availability_required: 'Cần xác nhận còn trống', all_rented: 'Các căn đã thuê', broker_cap: 'Đủ 3 căn cho yêu cầu này', request_full: 'Yêu cầu đã đủ căn', no_slot: 'Chưa giữ chỗ', slot_expired: 'Hết giờ giữ chỗ', stale: 'Có căn quá cũ', no_eligible: 'Không có căn hợp lệ' };
+    function refusalHtml() {
+      if (!refusal) return '';
+      return '<div class="tn-banner tn-banner--warn v3-gap" role="alert">' + I.alert(20) + '<div class="tn-banner__t"><b>' + esc(REFUSAL_TITLE[refusal.kind] || 'Chưa gửi được') + '</b>' + esc(refusal.text) + '</div></div>';
+    }
+    function picked() { return Object.keys(sel).filter(function (k) { return sel[k]; }); }
+    function changed() {
+      var p = picked();
+      if (p.length !== Object.keys(sent).length) return true;
+      return p.some(function (k) { return !sent[k]; });
+    }
+    function confirmHtml() {
+      var chosen = items.filter(function (l) { return sel[l.id]; });
+      return '<div class="tn-card tn-av v3-gap" data-confirm role="group" aria-label="Xác nhận căn còn trống"><b>Căn còn trống không ạ?</b>' +
+        '<div class="tn-hint">Xác nhận từng căn trước khi gửi. Căn chọn Đã thuê sẽ chuyển sang Đã thuê và không gửi.</div>' +
+        chosen.map(function (l) {
+          var price = UI.fmtPrice(l.price_vnd), name = l.title_plain || titleOf(l);
+          return '<div class="tn-av__row"><div class="tn-av__t"><span class="tn-av__n">' + esc(name) + '</span>' + (price ? '<span class="tn-hint">' + esc(price) + '/tháng</span>' : '') + '</div>' +
+            '<div class="tn-av__b"><button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-av="' + esc(l.id) + '" data-ans="available" aria-pressed="' + (avail[l.id] === 'available' ? 'true' : 'false') + '">Còn trống</button>' +
+            '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-av="' + esc(l.id) + '" data-ans="rented" aria-pressed="' + (avail[l.id] === 'rented' ? 'true' : 'false') + '">Đã thuê</button></div></div>';
+        }).join('') + '<button type="button" class="tn-btn tn-btn--soft" data-av-back>Quay lại chọn căn</button></div>';
+    }
+    function paintConfirm() {
+      var box = body.querySelector('[data-confirm-box]');
+      if (box) box.innerHTML = confirming ? confirmHtml() : '';
+      App.refreshChrome();
+    }
+    function allAnswered() {
+      var p = picked();
+      return p.length > 0 && p.every(function (k) { return avail[k] === 'available' || avail[k] === 'rented'; });
+    }
+    function paintSel() {
+      if (confirming) { confirming = false; avail = {}; paintConfirm(); }
+      Array.prototype.forEach.call(body.querySelectorAll('[data-pick]'), function (b) {
+        var on = !!sel[b.getAttribute('data-pick')];
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        var row = b.closest('.v3-ml'); if (row) row.classList.toggle('is-on', on);
+        var dot = b.querySelector('i'); if (dot) dot.innerHTML = on ? I.check(14) : '';
+      });
+      var sc = body.querySelector('[data-selcount]');
+      if (sc) sc.textContent = picked().length;
+      App.refreshChrome();
+    }
+    function submit() {
+      var ids = picked();
+      if (sending || !ids.length || blocked) return;
+      if (isX2 && !confirming) { confirming = true; avail = {}; PF.haptic.tap(); paintConfirm(); return; }
+      if (isX2 && !allAnswered()) return;
+      sending = true; lastErr = '';
+      App.refreshChrome();
+      var ans = {}; if (isX2) ids.forEach(function (k) { ans[k] = avail[k]; });
+      API.submitPropose(id, ids, key, isX2 ? ans : null).then(function (r) {
+        sending = false; refusal = null; confirming = false; avail = {};
+        key = API.newKey();
+        PF.haptic.success();
+        var rn = r && r.rented_ids ? r.rented_ids.length : 0;
+        UI.toast('Đã gửi ' + (r && r.submitted_count != null ? r.submitted_count : ids.length) + ' căn đề xuất' + (rn ? '; ' + rn + ' căn đã chuyển Đã thuê' : ''));
+        handle.reload();
+      }, function (e) {
+        sending = false;
+        if (isX2 && e.data && e.data.kind === 'all_rented') { confirming = false; avail = {}; }
+        PF.haptic.error();
+        var d = e.data || {};
+        lastErr = UI.errorText(e);
+        refusal = e.status > 0 && e.status !== 401 ? { kind: d.kind || d.error || '', text: lastErr } : null;
+        if (e.status === 403 || e.status === 410 || e.status === 404) handle.reload();   // chỗ giữ / hạn đã đổi: tải lại để thấy đúng
+        else {
+          var er = body.querySelector('[data-err]'); if (er) { er.hidden = false; er.textContent = lastErr; }
+          var rf = body.querySelector('[data-refusal]'); if (rf) { rf.innerHTML = refusalHtml(); try { rf.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { /* bỏ qua */ } }
+          UI.toast(lastErr); App.refreshChrome();
+        }
+      });
+    }
+
+    handle = UI.load(body, function () { return API.propose(id); }, function (d) {
+      var rq = d.request || {}, rr = rq.requirements || {}, now = Date.now() / 1000;
+      var urg = rq.urgency === 'urgent', pills = '';
+      maxN = Number(d.max_listings) || 5;
+      isX2 = !!d.x2; confirming = false; avail = {};
+      items = (d.listings || []).slice(0, 30);
+      sent = {}; sel = {};
+      (d.already_submitted || []).forEach(function (x) { sent[x] = true; });
+      items.forEach(function (l) { if (sent[l.id]) sel[l.id] = true; });
+      if (!Object.keys(sent).length) (d.preselect_ids || []).forEach(function (x) { sel[x] = true; });
+      /* Không tự dựng luật chặn ở giao diện: máy chủ quyết và trả câu từ chối riêng, hiện nguyên văn ở khung refusal khi gửi. */
+      var cd = Number(d.propose_cooldown_until) || 0, minsLeft = d.has_slot && !d.slot_expired && d.slot_minutes_left != null ? Number(d.slot_minutes_left) : null;
+      blocked = '';
+      if (urg) pills += UI.pill('Gấp', 'urgent', 'alert');
+      if (rq.open === false) pills += UI.pill('Yêu cầu đã đóng', 'urgent');
+      if (d.slot_expired) pills += UI.pill('Hết giờ giữ chỗ', 'urgent', 'clock');
+      else if (minsLeft !== null) pills += UI.pill('Còn ' + minsLeft + ' phút giữ chỗ', minsLeft <= 10 ? 'urgent' : 'soon', 'clock');
+      if (d.has_slot && !d.slot_expired) pills += UI.pill('Đang giữ chỗ', 'open', 'check');
+      else if (!d.has_slot && !d.hold_on_submit && !d.x2 && rq.open !== false) pills += UI.pill('Chưa giữ chỗ', 'rented');
+      if (d.x2 && d.x2_info && rq.open !== false) pills += UI.pill('Còn ' + Number(d.x2_info.days_left) + ' ngày', Number(d.x2_info.days_left) <= 1 ? 'soon' : 'open', 'clock');
+      if (cd > now) pills += UI.pill('Tạm khoá đến ' + UI.fmtDate(cd), 'urgent', 'lock');
+      var tags = needTags(rr), nSent = Object.keys(sent).length, ls = d.listings || [];
+      ctx.setTitle('TrueNest');
+      var h = '<div class="tn-card tn-id"><div class="tn-id__top">' + UI.tile('link', urg ? 'red' : 'blue', 44, 24) + '<div class="tn-id__t">' +
+        '<div class="tn-id__pills">' + pills + '</div></div></div>' + (tags.length ? tagsHtml(tags) : '') +
+        '<div class="tn-id__stats"><div><b class="tn-num">' + ls.length + '</b><span>căn khớp</span></div><div><b class="tn-num" data-selcount>' + picked().length + '</b><span>đã chọn</span></div>' +
+        (d.x2 && d.x2_info ? '<div><b class="tn-num">' + Number(d.x2_info.proposed_total) + '/' + Number(d.x2_info.cap) + '</b><span>căn đã đề xuất</span></div>' : minsLeft !== null ? '<div><b class="tn-num">' + minsLeft + '</b><span>phút giữ chỗ</span></div>' : '<div><b class="tn-num">' + maxN + '</b><span>tối đa chọn</span></div>') + '</div></div>';
+      h += '<div data-refusal>' + refusalHtml() + '</div>';
+      if (d.x2) h += '<div class="tn-card v3-gap">' + UI.note('lock', 'Người đăng thấy ảnh, giá, thông số của căn và địa chỉ tới tên đường. Tên và số điện thoại chỉ hiện khi người đăng xác nhận căn này.') + '</div>';
+      if (d.priority && d.priority.text_vi) h += UI.msg('info', '', esc(d.priority.text_vi), '', 'status');
+      if (nSent) h += '<div class="tn-card v3-gap" role="status">' + UI.note('check', 'Đã gửi ' + nSent + ' căn đề xuất cho yêu cầu này. Đổi lựa chọn rồi gửi lại sẽ thay danh sách đã gửi.') + '</div>';
+      if (d.can_release) h += '<button type="button" class="tn-btn tn-btn--danger tn-btn--wide v3-gap" data-release>Nhả chỗ đã giữ</button>';
+      if (!ls.length) {
+        h += UI.emptyState('building', UI.address().charAt(0).toUpperCase() + UI.address().slice(1) + ' chưa có căn nào khớp', 'Thêm căn mới phù hợp yêu cầu này, rồi quay lại để đề xuất.',
+          '<a class="tn-btn" href="' + U3.href('/listings/new') + '" data-go="/listings/new">Thêm căn mới</a>');
+      } else {
+        h += '<div class="v3-count"><span><b>' + ls.length + ' căn khớp</b></span><span class="tn-hint">Chọn tối đa ' + maxN + ' căn</span></div>';
+        h += '<div class="tn-rows v3-grp" data-cards>' + items.map(function (l) { return pickRow(l, !!sel[l.id], !!sent[l.id]); }).join('') + '</div>';
+        if (ls.length > 30) h += '<div class="tn-fnote">Hiện 30 căn khớp nhất trong ' + ls.length + ' căn.</div>';
+        h += '<div class="tn-fnote is-bad" data-err role="alert"' + (lastErr ? '' : ' hidden') + '>' + esc(lastErr) + '</div><div data-confirm-box></div>';
+      }
+      var fs = d.failed_summary || {}, hard = Object.keys(fs).filter(function (k) { return CRIT[k]; }).map(function (k) { return CRIT[k]; });
+      var notes = [];
+      if (hard.length) notes.push('Đã ẩn các căn không khớp tiêu chí cứng: ' + hard.join(', ') + '.');
+      var off = fs.status && Number(fs.status.failed);
+      if (off > 0) notes.push(off + ' căn không còn trống bị ẩn.');
+      if (Number(d.stale_count) > 0) notes.push(d.stale_count + ' căn quá cũ (trên 60 ngày) bị ẩn.');
+      if (notes.length) h += '<div class="tn-fnote">' + esc(notes.join(' ')) + '</div>';
+      return U3.fix(h);
+    }, { what: 'đề xuất căn', notFound: 'xbroker', skeleton: pickSkeleton(),
+      /* GET /api/propose có thể từ chối ngay; không dựng form rồi mới để người dùng bị từ chối lần nữa. */
+      errorHtml: function (e) {
+        var d = (e && e.data) || {}, kind = d.kind || d.error || '';
+        if (e.status === 410 || e.status === 403) {
+          return U3.fix(UI.msg('alert', REFUSAL_TITLE[kind] || 'Chưa thể đề xuất căn', esc(UI.errorText(e)), '', 'alert'));
+        }
+        return U3.fix(UI.errorState(e, 'đề xuất căn', 'xbroker'));
+      },
+      onData: function () { App.refreshChrome(); }, onError: function () { items = []; sel = {}; App.refreshChrome(); } });
+
+    body.addEventListener('click', function (e) {
+      var av = e.target.closest('[data-av]');
+      if (av) { PF.haptic.select(); avail[av.getAttribute('data-av')] = av.getAttribute('data-ans'); paintConfirm(); return; }
+      if (e.target.closest('[data-av-back]')) { confirming = false; avail = {}; paintConfirm(); return; }
+      var p = e.target.closest('[data-pick]');
+      if (p) {
+        var k = p.getAttribute('data-pick');
+        if (!sel[k] && picked().length >= maxN) { PF.haptic.error(); UI.toast('Chỉ chọn tối đa ' + maxN + ' căn'); return; }
+        PF.haptic.select(); sel[k] = !sel[k]; key = API.newKey(); paintSel(); return;
+      }
+      var button = e.target.closest('[data-release]');
+      if (!button || releasing) return;
+      PF.haptic.tap();
+      PF.confirm('Nhả chỗ đã giữ cho broker khác?', function (ok) {
+        if (!ok || releasing) return;
+        releasing = true;
+        button.disabled = true;
+        API.releasePropose(id).then(function (r) {
+          releasing = false;
+          if (r.released) { PF.haptic.success(); UI.toast('Đã nhả chỗ đã giữ'); }
+          handle.reload();
+        }, function (er) {
+          releasing = false;
+          PF.haptic.error();
+          UI.toast(UI.errorText(er));
+        });
+      });
+    });
+    return {
+      buttons: function () {
+        var n = picked().length;
+        if (blocked || !items.length || !n) return {};
+        if (isX2 && confirming) return { main: { text: 'Gửi đề xuất', onClick: submit, disabled: sending || !allAnswered(), loading: sending } };
+        var same = !changed();   /* chưa đổi so với lần đã gửi: nút tắt và ghi rõ 'Đã gửi' */
+        return { main: { text: same ? 'Đã gửi ' + n + ' căn' : 'Gửi ' + n + ' căn đề xuất', onClick: submit, disabled: sending || same, loading: sending } };
+      }
+    };
+  });
+})();
