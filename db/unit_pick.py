@@ -5,6 +5,7 @@ The stock page (renter_stock) and the renter's offers page (renter_offers) both 
 db.same_unit.same_unit_groups; this module only adds which copy is shown.
 """
 from contextlib import closing
+from fractions import Fraction
 
 from .core import connect
 from . import same_unit as _same_unit
@@ -54,7 +55,51 @@ def copy_order(copies, pinned=()):
     return sorted(copies, key=order)
 
 
-def lowest_price_units(copies, pinned=(), path=None, human_labels=False):
+def _quality_order(pair):
+    from . import listing_rules
+    listing = pair[1]
+    return (-listing_rules.listing_quality(listing),
+            -(listing.get("confirmed_at") or listing.get("created_at") or 0), str(listing["id"]))
+
+
+def price_info(copies, path=None):
+    """Decision 54/68 for one already-grouped home."""
+    from geo import market
+    rows = []
+    cells = None
+    for pair in copies:
+        price = _price(pair[1])
+        if price is None:
+            continue
+        if cells is None:       # one home: every copy leaves the same group out, so the cells are read once
+            cells = market._market_cells(path, pair[1]["id"])
+        insight = market.get_market_insight(pair[1].get("parsed") or {}, exclude_id=pair[1]["id"], path=path,
+                                            cells=cells)
+        median = None if insight.get("insufficient_data") else insight.get("median")
+        median = Fraction(str(median)) if median else None
+        flagged = bool(median and (Fraction(price) > 3 * median or 3 * Fraction(price) < median))
+        rows.append((pair, price, median, flagged))
+    by_price = {}
+    for pair, price, median, flagged in rows:
+        by_price.setdefault(price, []).append((pair, median, flagged))
+    suspect = {price for price, level in by_price.items() if all(item[2] for item in level)}
+    ok = sorted(price for price in by_price if price not in suspect)
+    if not ok:
+        main_price = min(by_price)
+    else:
+        anchors = [(max(Fraction(price), median) / min(Fraction(price), median), price)
+                   for _pair, price, median, flagged in rows if median and not flagged]
+        if anchors:
+            anchor = min(anchors)[1]
+            choices = [price for price in ok if 5 * price >= 4 * anchor]
+            main_price = min(choices) if choices else min(ok)
+        else:
+            main_price = min(ok)
+    tied = [pair for pair, price, _median, _flagged in rows if price == main_price]
+    return {"rep": sorted(tied, key=_quality_order)[0], "suspect_prices": sorted(suspect)}
+
+
+def lowest_price_units(copies, pinned=(), path=None, human_labels=False, keep_ids=None):
     """copies = [(broker_id, listing dict)]; pinned = listing ids the renter already picked.
 
     Returns [{"copies": [(broker_id, listing)], "rep": (broker_id, listing)}], one per real home. A locked broker's
@@ -66,11 +111,14 @@ def lowest_price_units(copies, pinned=(), path=None, human_labels=False):
     if not by_id:
         return []
     banned = banned_brokers([broker_id for broker_id, _ in by_id.values()], path)
+    keep = set(by_id) if keep_ids is None else set(keep_ids)
     units = []
     groups = (same_unit_groups(list(by_id), path) if human_labels
               else _same_unit.same_unit_groups(list(by_id), path))
     for group in groups:
-        members = [by_id[listing_id] for listing_id in group if by_id[listing_id][0] not in banned]
+        members = [by_id[listing_id] for listing_id in group
+                   if listing_id in keep and by_id[listing_id][0] not in banned]
         if members:
-            units.append({"copies": members, "rep": copy_order(members, pinned)[0]})
+            rep = price_info(members, path)["rep"] if human_labels else copy_order(members, pinned)[0]
+            units.append({"copies": members, "rep": rep})
     return units

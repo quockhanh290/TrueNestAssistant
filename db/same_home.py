@@ -151,8 +151,15 @@ def _judge_same_broker(a, b, ctx, tiers):
 # ---- cross_broker ----------------------------------------------------------------------------------------------
 
 def _judge_cross_broker(a, b, ctx):
-    if a is None or b is None or a.id == b.id or a.broker == b.broker:
+    if a is None or b is None or a.id == b.id:
         return _NO
+    # Decision 72 is pair-local and applies before either photo branch.  A
+    # missing value is deliberately left to the caller (the kho candidate
+    # filter); studio is already normalised to zero by same_unit._Listing.
+    if a.bedrooms is not None and b.bedrooms is not None and a.bedrooms != b.bedrooms:
+        return _NO
+    if a.broker == b.broker:
+        return _judge_kho_same_broker(a, b, ctx)
     ha, hb = ctx.counted(a), ctx.counted(b)
     if not ha or not hb:
         return _NO
@@ -172,6 +179,35 @@ def _judge_cross_broker(a, b, ctx):
     if abs(a.area - b.area) * 10 <= min(a.area, b.area):
         return Verdict(SURE, 1, ("photo:1", "district", "bedrooms", "area"))
     return maybe
+
+
+def _judge_kho_same_broker(a, b, ctx):
+    """Decisions 66/67/73: the kho-only rule for copies of one broker."""
+    from . import listings as _L
+    if _L._buildings_differ(a.building_name, b.building_name):
+        return _NO
+    if _L._refs_conflict(a.raw_text, b.raw_text):
+        return _NO
+
+    # From two photos onward COMMON_HOMES is intentionally ignored, while
+    # flat/one-colour pictures remain unusable.  The score is the smaller of
+    # the two directional match counts.
+    ha = [x for x in a.hashes if not flat_hash("%016x" % x)]
+    hb = [x for x in b.hashes if not flat_hash("%016x" % x)]
+    shared = min(sum(1 for x in ha if any(near(x, y) for y in hb)),
+                 sum(1 for y in hb if any(near(y, x) for x in ha)))
+    if shared >= 2:
+        return Verdict(SURE, shared, ("photo:%d" % shared,))
+    if shared != 1:
+        return _NO
+
+    # Exactly one photo keeps the old same-broker common-home guard and is an
+    # admin question, never an automatic merge.
+    ca = ctx.same_broker_counted(a)
+    cb = ctx.same_broker_counted(b)
+    one = min(sum(1 for x in ca if any(near(x, y) for y in cb)),
+              sum(1 for y in cb if any(near(y, x) for x in ca)))
+    return Verdict(MAYBE, 1, ("photo:1",)) if one == 1 else _NO
 
 
 def judge_same_home(a, b, *, ctx, tiers=("photo", "text", "fields")):

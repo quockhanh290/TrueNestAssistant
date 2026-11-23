@@ -44,6 +44,8 @@ Tổng 38 cùng, 5 khác, 17 không rõ.
 Kiểu nhầm thấy được: (a) ảnh tiện ích chung: hồ bơi sân thượng (#0), phòng gym + hồ bơi giữa hai căn 1PN/2PN khác giá cùng toà (#42); (b) cùng một ảnh nhưng hai tin ở hai quận khác nhau (#1, #4, #6, cả ba chỉ khớp 1 ảnh): ảnh bị dùng lại; (c) ảnh có logo watermark của một môi giới (An Phúc, Haviland...) xuất hiện ở tin tài khoản khác: vẫn cùng căn ở các cặp đã xem. Không gặp logo/ảnh mẫu/ảnh chèn chữ làm trùng sai trong mẫu, nhưng mẫu nhỏ.
 Cặp 2+ ảnh nhưng thông số lệch (phòng ngủ 3 vs 6, 4 vs 3, diện tích 56/45...) phần lớn vẫn là cùng căn: môi giới ghi số phòng ngủ/diện tích khác nhau. Luật phụ về diện tích/phòng ngủ vì thế làm mất nhiều cặp thật.
 
+> [THAY 22/11/2026, quyết định 71–72 của chủ dự án] Phần bỏ qua số phòng ở cặp ≥2 ảnh hết hiệu lực: hai tin đều ghi số phòng mà khác nhau là hai căn; một bên trống thì vẫn theo ảnh. Số đo ở trên giữ nguyên làm hồ sơ.
+
 ## 5. Bảng luật ứng viên (toàn kho, nonCD, T=5; độ chính xác ước theo trọng số từng nhóm, chỉ tính cặp đã chấm; n nhỏ, cỡ +-10-20 điểm)
 | Luật | số cặp bị coi là trùng | đúng trên mẫu (cùng/đã chấm) | ước đúng toàn kho | ước bỏ sót (so với tổng cặp thật ước 6.300) | ước cặp nhầm |
 |---|---|---|---|---|---|
@@ -59,6 +61,8 @@ Cặp nhầm còn lại của B và F đều dồn vào kiểu "ảnh tiện íc
 ## 6. Đề xuất (tối đa 2 luật cho chủ dự án chọn)
 Luật 1 (đề xuất làm trước): "khớp >= 2 ảnh (Hamming <= 5, dHash) giữa hai tin khác môi giới" => coi là cùng một căn, tự gợi ý gộp/hỏi môi giới. Giá: bỏ sót ~12% cặp thật (chủ yếu cặp chỉ chung 1 ảnh), nhầm ~7% (cặp chung 2+ ảnh nhưng thật là hai căn cùng toà dùng chung ảnh tiện ích; thấy 1/24 trong mẫu). Nhãn: đã xác minh "T=5 là ngưỡng ổn" và "2+ ảnh giảm nhiễu mạnh so với 1 ảnh" (đếm toàn kho + mắt); thiếu bằng chứng cho tỉ lệ chính xác (n=24, 28% không xem được).
 Luật 2 (thận trọng hơn): "chỉ 1 ảnh khớp thì chỉ coi là trùng khi cùng quận + diện tích lệch <= 10% + cùng số phòng ngủ; từ 2 ảnh trở lên thì không cần điều kiện phụ" (= luật F). Thêm 572 cặp 1 ảnh đúng (7/7 trên mẫu), bỏ sót ~3%, nhầm tương tự luật 1. Một ảnh khớp mà không có điều kiện phụ (545 cặp) chỉ đúng 2/6 nên KHÔNG nên tự gộp: chỉ hỏi môi giới hoặc bỏ qua. Cũng không nên dùng điều kiện phụ như điều kiện bắt buộc cho mọi cặp (mất ~35-44% cặp thật vì môi giới ghi diện tích/phòng ngủ lệch).
+
+> [THAY 22/11/2026, quyết định 71–72 của chủ dự án] Phần bỏ qua số phòng ở cặp ≥2 ảnh hết hiệu lực: hai tin đều ghi số phòng mà khác nhau là hai căn; một bên trống thì vẫn theo ảnh. Số đo ở trên giữ nguyên làm hồ sơ.
 Hai luật nên kèm: loại ảnh xuất hiện ở >= 3 tài khoản khác nhau khỏi bộ đếm (kho có 2.364 dHash như vậy trên 38.700 dHash khác nhau; chưa đo xem chúng là ảnh toà hay căn thật được nhiều môi giới đăng: chưa ai kiểm) — đây là cách hợp lý nhất để chặn kiểu nhầm hồ bơi/gym/mặt tiền; chưa thử.
 
 ## 7. Phần KHÔNG chuyển sang ảnh qua Telegram được (chưa đo trong kho này)

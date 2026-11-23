@@ -739,6 +739,8 @@ ROUTES = [
     Route("POST", "/api/admin/khoreview/unmerge", lambda r: api_admin.post_khoreview_unmerge_api(
           r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/admin/khostock", lambda r: api_admin.get_khostock_api(r.broker, bool(r.auth_user))),
+    Route("GET", "/api/admin/khosources", lambda r: api_admin.get_khosources_api(
+          r.broker, r.q, bool(r.auth_user))),
     Route("GET", "/api/admin/khoage", lambda r: api_admin.get_khoage_api(r.broker, bool(r.auth_user))),
     Route("POST", "/api/admin/khoage/hold", lambda r: api_admin.post_khoage_hold_api(
           r.broker, r.body, bool(r.auth_user))),
