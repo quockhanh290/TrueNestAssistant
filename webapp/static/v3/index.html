@@ -60,6 +60,8 @@
 <script type="application/x-truenest-script" src="/static/v3/pages-settings.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-listings.js"></script>
 <script type="application/x-truenest-script" src="/static/v3/pages-canxem.js"></script>
+<script type="application/x-truenest-script" src="/static/v3/pages-clients.js"></script>
+<script type="application/x-truenest-script" src="/static/v3/pages-matches.js"></script>
 <!-- pages-static trước: /clients/new, /listings/new, /viewings/new phải khớp trước /clients/:id, /listings/:id -->
 <script type="application/x-truenest-script" src="/static/v2/forms.js"></script>
 <script type="application/x-truenest-script" src="/static/v2/pages-static.js"></script>
@@ -92,7 +94,7 @@
   /* Man khach thue (bot sale) chi can mot phan ma; tep cua moi gioi chi tai khi mo man moi gioi.
    * Quyet dinh sau khi platform.js chay (vi tri trang chi lay qua lop boc nen tang). Tep preload cua
    * nhom moi gioi duoc them bang JS luc do, nen khach thue khong tai chung. */
-  var BROKER_ONLY = ['pages-forms', 'pages-hub', 'pages-settings', 'ui3', 'theme', 'pages-listings', 'pages-lists', 'pages-more', 'pages-tools', 'pages-canxem', 'pages-admin'];
+  var BROKER_ONLY = ['pages-forms', 'pages-hub', 'pages-settings', 'ui3', 'theme', 'pages-listings', 'pages-lists', 'pages-more', 'pages-tools', 'pages-canxem', 'pages-clients', 'pages-matches', 'pages-admin'];
   var RENTER_PATHS = /^\/(me|offers|schedule|pick|booked|history|kept|contacts|debrief|request|kho|deal)(\/|$)/;
   var skip = {}, renterMode = false;
   function baseName(source) { return source.split('?')[0].split('/').pop().replace(/\.js$/, ''); }
