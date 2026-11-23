@@ -224,7 +224,7 @@ def test_profile_work_areas_cap_is_ten_per_list():
 
 # ------------------------------------------------------------------ 3. post settings
 
-NEW_DEFAULTS = {"default_lang": "vi", "signature": "", "hashtags": False, "default_template": None}
+NEW_DEFAULTS = {"default_lang": "vi", "signature": "", "hashtags": False}
 OLD_KEYS = {"location_level": "full", "show_deposit": True, "show_costs": True,
             "show_terms": True, "show_phone": True}
 PARSED = {"property_type": "apartment", "bedrooms": 2, "district": "Sơn Trà",
@@ -247,7 +247,7 @@ def test_post_settings_get_has_new_keys_with_defaults():
 
 def test_post_settings_put_new_keys_round_trip():
     values = {"default_lang": "en", "signature": "Kevin · 0905 123 456 · Zalo",
-              "hashtags": True, "default_template": "baogia"}
+              "hashtags": True}
     status, body = web_call("PUT", "/api/post-settings", values, A)
     assert status == 200, body
     got = web_call("GET", "/api/post-settings", None, A)[1]["settings"]
@@ -255,11 +255,13 @@ def test_post_settings_put_new_keys_round_trip():
     assert web_call("GET", "/api/post-settings", None, B)[1]["settings"]["signature"] == ""
 
 
-def test_post_settings_own_custom_template_is_accepted():
-    tpl = db.create_template(A, "Mẫu của tôi", "Chào {client_name}")
-    status, body = web_call("PUT", "/api/post-settings", {"default_template": tpl}, A)
-    assert status == 200, body
-    assert web_call("GET", "/api/post-settings", None, A)[1]["settings"]["default_template"] == tpl
+def test_default_template_key_is_refused_like_any_unknown_key():
+    """Khanh 23/11 (D): no "mau mac dinh" key; it is refused like every unknown key."""
+    for value in ("baogia", None):
+        status, body = web_call("PUT", "/api/post-settings", {"default_template": value}, A)
+        assert status == 400, body
+        assert body["error"] == "invalid_post_settings"
+    assert "default_template" not in web_call("GET", "/api/post-settings", None, A)[1]["settings"]
 
 
 @pytest.mark.parametrize("values", [
@@ -269,17 +271,13 @@ def test_post_settings_own_custom_template_is_accepted():
     {"signature": "1\n2\n3\n4"},
     {"signature": 5},
     {"hashtags": "yes"},
-    {"default_template": "khong_co_mau"},
-    {"default_template": "OTHER_BROKER"},
     {"watermark": True},
 ], ids=["lang-fr", "lang-int", "sig-201", "sig-4-lines", "sig-int", "hashtag-str",
-        "tpl-unknown", "tpl-other-broker", "unknown-key"])
+        "unknown-key"])
 def test_post_settings_bad_values_are_400(values):
     # Valid new keys must be accepted first; otherwise this test would pass on
     # "every new key is unknown" instead of on the value rules.
     assert web_call("PUT", "/api/post-settings", {"hashtags": True}, A)[0] == 200
-    if values.get("default_template") == "OTHER_BROKER":
-        values = {"default_template": db.create_template(B, "Mẫu B", "Chào")}
     before = web_call("GET", "/api/post-settings", None, A)[1]["settings"]
     status, body = web_call("PUT", "/api/post-settings", values, A)
     assert status == 400, body
