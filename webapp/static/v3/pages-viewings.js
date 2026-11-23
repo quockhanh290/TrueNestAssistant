@@ -41,7 +41,8 @@
 
     function card(v, kind) {
       var acts = [], id = esc(v.id);
-      function b(act, cls, icon, text) { return '<button type="button" class="tn-btn ' + cls + '" data-vw="' + act + '" data-id="' + id + '">' + I[icon](16) + text + '</button>'; }
+      var VWK = { confirm: 'primary', done: 'primary', rebook: 'primary', resched: 'soft', decline: 'danger', cancel: 'danger', noshow: 'danger' };
+      function b(act, cls, icon, text) { return '<button type="button" class="tn-btn ' + cls + ' v3-vw__btn v3-vw__btn--' + (VWK[act] || 'soft') + '" data-vw="' + act + '" data-id="' + id + '">' + I[icon](16) + text + '</button>'; }
       if (kind === 'pending') acts = [b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
       if (kind === 'pending' && (!v.preferred_band || (v.band_hours || []).length)) acts.unshift(b('confirm', '', 'check', 'Xác nhận'));
       else if (kind === 'overdue') acts = [b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];

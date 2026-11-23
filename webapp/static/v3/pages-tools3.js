@@ -285,8 +285,8 @@
       var box = ctx.el.querySelector('[data-blanks]'); if (!box || !ta) return;
       var b = blanksOf(ta.value);
       box.innerHTML = b.length
-        ? UI.pill('Còn ' + b.length + ' chỗ cần điền', 'urgent', 'alert') + '<span class="v3-mkl">' + b.map(function (x) { return '<mark class="v3-mk">' + esc(x) + '</mark>'; }).join(' ') + '</span><div class="tn-hint">Sửa thẳng trong ô trên. Thay đổi ở đây không lưu vào mẫu.</div>'
-        : UI.pill('Sẵn sàng gửi', 'open', 'check') + '<span class="tn-hint v3-mkl">Không còn chỗ cần điền.</span>';
+        ? '<b class="v3-tt__st v3-tt__st--todo">Còn ' + b.length + ' chỗ cần điền</b><span class="v3-mkl">' + b.map(function (x) { return '<mark class="v3-mk">' + esc(x) + '</mark>'; }).join(' ') + '</span><div class="tn-hint">Sửa thẳng trong ô trên. Thay đổi ở đây không lưu vào mẫu.</div>'
+        : '<b class="v3-tt__st">Sẵn sàng gửi</b><span class="tn-hint v3-mkl">Không còn chỗ cần điền.</span>';
     }
     var LNAME = { vi: 'Tiếng Việt', en: 'English', ko: 'tiếng Hàn', zh: 'tiếng Trung', ru: 'tiếng Nga' };
     function hasSwitch() { var l = item.langs || []; return l.indexOf('vi') >= 0 && l.indexOf('en') >= 0; }
@@ -323,8 +323,8 @@
       h += '<div class="tn-rows v3-grp v3-gap">' + ctxRow(d.context, st) + '</div>';
       h += '<div class="tn-card v3-gap v3-tt"><div class="v3-tt__wrap">' +
         '<div data-bd aria-hidden="true" class="v3-tt__bd"></div>' +
-        '<textarea data-text aria-label="Nội dung tin nhắn đã điền" spellcheck="false" class="v3-tt__ta">' + esc(item.filled) + '</textarea></div>' +
-        '<div data-blanks class="v3-tt__bl"></div></div>' + langNoteHtml(d);
+        '<textarea data-text aria-label="Nội dung tin nhắn đã điền" spellcheck="false" class="v3-tt__ta">' + esc(item.filled) + '</textarea></div></div>' +
+        '<div data-blanks class="v3-tt__bl"></div>' + langNoteHtml(d);
       h += '<details class="tn-card v3-gap v3-tt__src"><summary>Nội dung gốc</summary><div class="v3-tt__srcb">' +
         esc(item.content).replace(/\{[^{}]+\}/g, function (m) { return '<mark class="v3-mk v3-mk--var">' + m + '</mark>'; }) + '</div></details>';
       if (!item.builtin) {

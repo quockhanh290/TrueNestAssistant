@@ -511,8 +511,22 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-tt__wrap{position:relative}
 .v3-tt__bd{position:absolute;inset:0;white-space:pre-wrap;word-wrap:break-word;font:400 15px/22px var(--f-body);color:transparent;pointer-events:none}
 .v3-tt__ta{position:relative;width:100%;min-height:72px;border:0;background:transparent;resize:none;font:400 15px/22px var(--f-body);color:var(--b-ink);outline:none}
-.v3-tt__bl{margin-top:8px}
+.v3-tt{padding:14px 16px}
+.v3-tt__bl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:10px 4px 0}
+.v3-tt__st{font:600 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-tt__st--todo{color:var(--b-soon)}
+.v3-tt__bl .v3-mkl{margin-left:0}
+.v3-mkl .v3-mk{display:inline-block;padding:2px 10px;border-radius:var(--r-pill);font:500 13px/18px var(--f-num)}
 .v3-tt__src summary{cursor:pointer;font:500 14px/20px var(--f-body);color:var(--b-ink-2)}
 .v3-tt__srcb{margin-top:8px;white-space:pre-wrap;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
 .v3-bad{color:var(--b-urgent)}
 .v3-pad{height:96px}
+
+/* N5: ba nut lich xem ba cap (chinh dac / phu nhat / huy chi vien chu), o gio /pick la chip v3 */
+.v3-vw__act .v3-vw__btn{height:36px;border:1px solid transparent;border-radius:var(--r-pill);font:600 14px/18px var(--f-body)}
+.v3-vw__act .v3-vw__btn--primary{background:var(--b-primary);border-color:transparent;color:var(--b-on-primary)}
+.v3-vw__act .v3-vw__btn--soft{background:var(--b-surface-2);border-color:var(--b-line);color:var(--b-ink)}
+.v3-vw__act .v3-vw__btn--danger{background:transparent;border-color:transparent;color:var(--b-urgent)}
+.v3-slot{justify-content:center;min-height:44px;padding:0 8px;border-color:transparent;background:var(--b-surface-2);font:600 15px/20px var(--f-num);font-variant-numeric:tabular-nums}
+.v3-slot.is-on,.v3-slot[aria-pressed="true"]{background:var(--b-primary);color:var(--b-on-primary)}
+.v3-slot:disabled{border:1px dashed var(--b-line);background:transparent;color:var(--b-ink-3);text-decoration:line-through}

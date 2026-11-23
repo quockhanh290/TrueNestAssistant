@@ -730,3 +730,43 @@ def test_harness_v2_texts_the_v3_tests_rely_on(tmp_path):
     assert dl["afters"][-1]["confirms"][0].startswith("Xóa deal này?") and writes_to(dl, "POST", "/api/deal/d1/cancel")
     td = v2(tmp_path, "/tools/templates/t5", replies=TEMPLATES, steps=[{"click": "@[data-delete]"}])
     assert td["afters"][-1]["confirms"][0].startswith("Xóa mẫu này?") and writes_to(td, "POST", "/api/template/t5/delete")
+
+
+# ==========================================================================
+# 10. Sửa theo mẫu sau khi Khanh duyệt ảnh 35 / 38 / 45 (UI v3 N5-fix)
+# ==========================================================================
+def _css_rule(css, selector):
+    m = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", css)
+    return m.group(1) if m else ""
+
+
+def test_n5fix_template_block_has_inner_padding_and_plain_status():
+    css = (V3 / "v3.css").read_text(encoding="utf-8")
+    js = (V3 / "pages-tools3.js").read_text(encoding="utf-8")
+    pad = re.search(r"padding:\s*(\d+)px\s+(\d+)px", _css_rule(css, ".v3-tt"))
+    assert pad and int(pad.group(1)) > 0 and int(pad.group(2)) > 0, "khối tin phải có lề trong theo mẫu"
+    st = _css_rule(css, ".v3-tt__st") + _css_rule(css, ".v3-tt__st--todo")
+    assert "background" not in st and "var(--b-open)" not in st
+    # nhãn trạng thái không còn là viên pill xanh lá (tn-s-open) nằm trong khối tin
+    assert 'v3-tt__st">Sẵn sàng gửi' in js and "'open', 'check') + '<span class=\"tn-hint v3-mkl\">" not in js
+    assert "'<div data-blanks class=\"v3-tt__bl\"></div></div>'" not in js, "ô trạng thái phải nằm ngoài khối tin"
+
+
+def test_n5fix_viewing_three_buttons_three_classes():
+    js = (V3 / "pages-viewings.js").read_text(encoding="utf-8")
+    css = (V3 / "v3.css").read_text(encoding="utf-8")
+    for act, cls in (("confirm", "primary"), ("done", "primary"), ("resched", "soft"), ("cancel", "danger"), ("decline", "danger")):
+        assert re.search(act + r"\s*:\s*'" + cls + "'", js), (act, cls)
+    rules = {c: _css_rule(css, ".v3-vw__act .v3-vw__btn--" + c) for c in ("primary", "soft", "danger")}
+    assert all(rules.values()) and len(set(rules.values())) == 3
+    assert "var(--b-primary)" in rules["primary"] and "var(--b-urgent)" in rules["danger"]
+    assert "background:transparent" in rules["danger"]
+
+
+def test_n5fix_pick_slots_are_v3_chips_without_own_grey():
+    js = (V3 / "pages-pick.js").read_text(encoding="utf-8")
+    css = (V3 / "v3.css").read_text(encoding="utf-8")
+    assert "schedule-slot v3-chip v3-slot" in js
+    slot = _css_rule(css, ".v3-slot") + _css_rule(css, ".v3-slot.is-on,.v3-slot[aria-pressed=\"true\"]") + _css_rule(css, ".v3-slot:disabled")
+    assert "var(--b-surface-2)" in slot and "var(--b-primary)" in slot
+    assert "#" not in slot and "gray" not in slot and "grey" not in slot

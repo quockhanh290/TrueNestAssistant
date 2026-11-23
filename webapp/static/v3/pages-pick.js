@@ -47,7 +47,7 @@
         var slots = groups[day], available = slots.filter(function (slot) { return slot.state === 'free'; }).length;
         return '<section class="pick-day"><header><strong>' + UI.esc(dayText(slots[0].slot_at)) + '</strong><small>' + UI.esc(t('pick_available_count', { n: available })) + '</small></header><div class="schedule-slots">' +
           slots.map(function (slot) {
-            return '<button type="button" class="schedule-slot" data-slot="' + Number(slot.slot_at) + '" data-slot-state="' + slot.state + '" aria-pressed="' + (picked === Number(slot.slot_at) ? 'true' : 'false') + '"' + (slot.state !== 'free' ? ' disabled' : '') + '>' + UI.esc(timeLabel(slot.slot_at)) + '</button>';
+            return '<button type="button" class="schedule-slot v3-chip v3-slot' + (picked === Number(slot.slot_at) ? ' is-on' : '') + '" data-slot="' + Number(slot.slot_at) + '" data-slot-state="' + slot.state + '" aria-pressed="' + (picked === Number(slot.slot_at) ? 'true' : 'false') + '"' + (slot.state !== 'free' ? ' disabled' : '') + '>' + UI.esc(timeLabel(slot.slot_at)) + '</button>';
           }).join('') + '</div></section>';
       }).join('');
       var contactCard = contact ? '<div class="pick-contact" data-pick-contact><strong>' + UI.esc(contact.name || '') + '</strong><span>' + UI.esc(contact.contact || '') + '</span></div>' : '';
