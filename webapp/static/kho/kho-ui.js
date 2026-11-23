@@ -75,6 +75,7 @@
       '<button class="cb' + (D.compare.has(c.id) ? ' on' : '') + '" data-act="cmp" data-id="' + esc(c.id) + '" aria-label="' + esc(t('cmp.add')) + '">' + ic('check', 's') + '</button>' +
       (c.photoCount ? '<span class="bdg">' + ic('photo') + c.photoCount + '</span>' : '') + '</div>';
   }
+  function rowDate(e) { var u = e && e.updated_at; if (!u) { return ''; } var d = new Date(u * 1000); return d.getDate() + '/' + (d.getMonth() + 1); }
   function row(e, i, noCmp) {
     var c = D.card(e, S.lang, S.meta), h = thumb(c, i), story = D.priceStory(e, S.lang);
     if (noCmp) { h = h.replace(/<button class="cb[\s\S]*?<\/button>/, ''); }
@@ -85,10 +86,10 @@
       (story && story.listLine ? '<div class="l4">' + esc(story.listLine) + '</div>' : '') +
       (story && story.suspectLine ? '<span class="flag">' + ic('warn', 's') + esc(story.suspectLine) + '</span>' : '') + '</div>' +
       '<div class="rc"><div class="price">' + esc(c.price) + '<small>' + esc(c.perMonth) + '</small></div>' +
-      (story ? '<span class="best">' + esc(t('best')) + '</span>' : '') + '</div></div>';
+      (story ? '<span class="best">' + esc(t('best')) + '</span>' : '') + (rowDate(e) ? '<div class="upd">' + rowDate(e) + '</div>' : '') + '</div></div>';
   }
   function skRow() {
-    return '<div class="row" style="cursor:default"><div class="th sk"></div><div class="tx"><div class="sk" style="height:16px;width:90%"></div><div class="sk" style="height:12px;width:70%;margin-top:4px"></div><div class="sk" style="height:12px;width:55%;margin-top:4px"></div></div><div class="rc"><div class="sk" style="height:20px;width:56px"></div></div></div>';
+    return '<div class="rowsk" style="cursor:default"><div class="th sk"></div><div class="tx"><div class="sk" style="height:16px;width:90%"></div><div class="sk" style="height:12px;width:70%;margin-top:4px"></div><div class="sk" style="height:12px;width:55%;margin-top:4px"></div></div><div class="rc"><div class="sk" style="height:20px;width:56px"></div></div></div>';
   }
   function skRows(n) { var h = ''; for (var i = 0; i < n; i++) { h += skRow(); } return '<div class="group" aria-busy="true" aria-label="' + esc(t('loading')) + '">' + h + '</div>'; }
 
@@ -162,9 +163,8 @@
     var load = S.kind === 'loading', ok = S.kind === 'ok', n = S.total;
     var stat = load
       ? '<div class="hm-stat" aria-busy="true"><div class="sk" style="height:38px;width:64px"></div><div style="flex:1"><div class="sk" style="height:14px;width:120px"></div><div class="sk" style="height:12px;width:90px;margin-top:6px"></div></div></div>'
-      : '<div class="hm-stat"><div class="hm-n">' + (ok || S.kind === 'empty' ? n : '–') + '</div><div class="hm-sl"><b>' + esc(t('hm.cnt')) + '</b>' +
-        (ok && S.updated ? '<span><i class="hm-live"></i>' + esc(updatedText('hm.upd')) + '</span>' : '') + '</div></div>';
-    var hero = '<div class="hm-hero"><h2 class="hm-h">' + esc(t('hm.h')) + '</h2><p class="hm-p">' + esc(t('hm.p')) + '</p>' + stat + '</div>';
+      : '<div class="hm-stat"><div class="hm-k">' + esc([t('hm.city'), ok && S.updated ? updatedText('hm.upd') : ''].filter(Boolean).join(' · ')) + '</div><span class="hm-n">' + (ok || S.kind === 'empty' ? n : '–') + '</span><div class="hm-sl"><b>' + esc(t('hm.cnt')) + '</b></div></div>';
+    var hero = '<div class="hm-hero"><p class="hm-p">' + esc(t('hm.p')) + '</p>' + stat + '</div>';
     var chips = (ok || load) ? '<div class="chips"><button class="chip" data-act="list-sheet">' + esc(t('district')) + ic('down', 's') + '</button><button class="chip" data-act="list-sheet">' + esc(t('price')) + ic('down', 's') + '</button><button class="chip" data-act="list-sheet">' + esc(t('beds')) + ic('down', 's') + '</button></div>' : '';
     var featH = '<div class="hm-sh"><span>' + esc(t('hm.feat')) + '</span>' + (ok ? '<button data-act="list">' + esc(t('hm.all')) + ic('down', 's') + '</button>' : '') + '</div>';
     var main;
@@ -186,7 +186,7 @@
     function chip(label, on) { return '<button class="chip' + (on ? ' on' : '') + '" data-act="sheet">' + esc(label) + ic('down', 's') + '</button>'; }
     return '<div class="chips"><button class="chip' + (k ? ' on' : '') + '" data-act="sheet">' + ic('filter', 's') + esc(t('filters')) + (k ? '<span class="n">' + k + '</span>' : '') + '</button>' +
       chip(f.district || t('district'), !!f.district) + chip(f.price !== 'any' ? t('price.' + f.price) : t('price'), f.price !== 'any') +
-      chip(f.beds.length ? f.beds.map(function (b) { return b === '0' ? t('studio') : b; }).join(', ') + ' ' + t('br') : t('beds'), f.beds.length > 0) +
+      chip(f.beds.length ? f.beds.map(function (b) { return b === '0' ? t('studio') : b; }).join(', ') + ' ' + t('br') : t('br'), f.beds.length > 0) +
       chip(f.type ? D.typeLabel(S.lang, f.type, S.meta) : t('type'), !!f.type) + chip(t('sort.' + f.sort), f.sort !== 'new') + '</div>';
   }
   function list() {

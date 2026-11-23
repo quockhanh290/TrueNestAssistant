@@ -277,3 +277,8 @@ a.btn{text-decoration:none}
 .hm-lang button{height:30px;min-width:36px;padding:0 8px;border-radius:15px;background:var(--b-surface-2);color:var(--b-ink-2);font:600 12px var(--f-ui)}
 .hm-lang button.on{background:var(--b-primary);color:var(--b-on-primary)}
 .hm-hero+.chips{padding-top:0}
+.upd{font:400 11.5px var(--f-num);color:var(--b-ink-3);margin-top:auto}
+.hm-k{flex:0 0 100%;font:500 13px var(--f-ui);color:var(--b-hero-mute)}
+.hm-stat{flex-wrap:wrap}
+.rowsk{display:flex;gap:12px;padding:12px;position:relative}
+.rowsk+.rowsk::before{content:"";position:absolute;left:108px;right:0;top:0;border-top:1px solid var(--b-line)}
