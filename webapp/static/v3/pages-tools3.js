@@ -131,30 +131,21 @@
     });
   }
 
-  /* ---------------------------------------------------------------- /tools */
-  function toolRows(counts) {
-    return UI.sec('Gửi và đăng') + '<div class="tn-rows v3-grp">' + [
-      U3.row({ to: '/tools/templates', icon: 'doc', label: 'Mẫu tin nhắn', sub: counts || 'Câu hay gửi cho khách, điền sẵn tên và căn' }),
-      U3.row({ to: '/tools/marketing', icon: 'image', label: 'Bài đăng sẵn', sub: 'Bài đăng của các căn đang cho thuê, sao chép để đăng nhóm' }),
-      U3.row({ to: '/shares', icon: 'share', label: 'Căn đã gửi', sub: 'Các trang đã chia sẻ cho khách và khách đặt xem' })
-    ].join('') + '</div>' + UI.sec('Liên môi giới') + '<div class="tn-rows v3-grp">' +
-      U3.row({ to: '/xbroker', icon: 'link', label: 'Hỏi căn môi giới khác', sub: 'Xin coi căn qua TrueNest' }) + '</div>';
-  }
-  App.route('/tools', 'Công cụ', function (ctx) {
-    ctx.el.innerHTML = U3.page('Công cụ', '<div data-body></div>');
-    UI.load(ctx.el.querySelector('[data-body]'), function () { return API.templates(); }, function (d) {
-      var items = d.items || [], builtin = items.filter(function (x) { return x.builtin; }).length;
-      return toolRows(builtin + ' mẫu có sẵn · ' + (items.length - builtin) + ' mẫu riêng');
-    }, {
-      what: 'công cụ', skeleton: plainSkeleton(3),
-      /* Lỗi mạng: vẫn hiện các dòng, chỉ bỏ con số. 401: trạng thái hết phiên như các màn khác. */
-      errorHtml: function (e) {
-        if (e && e.status === 401) return U3.fix(UI.errorState(e, 'công cụ'));
-        return toolRows('') + '<div class="tn-card v3-gap" role="alert">' + UI.note('alert', UI.errorText(e), true) + '</div>';
-      }
-    });
-    return { buttons: function () { return {}; } };
+  /* ---------------------------------------------------------------- /tools (đã bỏ trang, TOOLSREGROUP 23/11)
+   * Link cũ / tin bot còn trỏ /tools (có thể kèm ?x=...): v3 không còn trang này nhưng v2 vẫn đăng ký /tools, nên nếu
+   * không chặn thì rơi về trang Công cụ của v2 (không có khung v3-page). Bí danh ở lớp điều hướng: /tools -> '/'
+   * (trang chính v3), không đăng ký route nào. /tools/marketing, /tools/templates... không bị đụng. */
+  function legacyTools(path) { return /^\/tools(\?|$)/.test(String(path || '')) ? '/' : path; }
+  ['go', 'replace'].forEach(function (name) {
+    var raw = App[name];
+    App[name] = function (path, query) { return raw.call(App, legacyTools(path), legacyTools(path) === path ? query : undefined); };
   });
+  var rawStart = App.start;
+  App.start = function (hostEl) {
+    var r = rawStart.call(App, hostEl);
+    if (/^\/tools$/.test(App.current())) App.replace('/');   /* mở thẳng /v3/tools (path đã tách ?query) */
+    return r;
+  };
 
   /* ---------------------------------------------------------------- /tools/marketing */
   var LANG_TAG = { vi: 'VI', en: 'EN', ko: 'KO', zh: 'ZH', ru: 'RU' };

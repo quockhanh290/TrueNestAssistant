@@ -337,7 +337,7 @@ def test_clients_rows_are_v3_frame_avatar_text_badges_no_buttons(tmp_path):
 @needs_node
 def test_clients_has_add_viewings_deals_in_content_no_bottom_no_fab(tmp_path):
     r = v3(tmp_path, "/clients", replies=CLIENTS_REPLY)
-    for to in ("/clients/new", "/viewings", "/deals"):
+    for to in ("/clients/new", "/deals", "/tools/templates", "/xbroker"):   # TOOLSREGROUP 23/11: /viewings đã chuyển ra trang chính
         assert go_nodes(r["html"], to), "thiếu lối " + to
     assert r["buttons"] == {}, "trang danh sách không có nút đáy: %s" % r["buttons"]
     assert not FAB.search(r["html"])

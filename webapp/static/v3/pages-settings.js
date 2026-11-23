@@ -47,7 +47,7 @@
       UI.sec('Thiết lập') + UI.rows([
         U3.row({ to: '/profile/notifications', icon: 'bell', label: 'Cài đặt thông báo' }),
         U3.row({ to: '/settings/post', icon: 'doc', label: 'Bài đăng hiện gì' }),
-        U3.row({ to: '/profile/upgrade', icon: 'tag', label: 'Nâng cấp gói' })
+        U3.row({ to: '/help', icon: 'help', label: 'Trợ giúp' })
       ]);
     if (p && p.is_admin) h += UI.sec('Quản trị') + UI.rows([U3.row({ to: '/admin', icon: 'settings', label: 'Quản trị' })]);
     return h;
@@ -221,7 +221,6 @@
     h += '<div class="v3-tiles">' +
       U3.tile({ icon: 'building', acc: 'blue', label: 'Căn đang đăng', value: num(s.active_listings), hint: 'trên ' + num(s.total_listings) + ' căn' }) +
       U3.tile({ icon: 'check', acc: 'green', label: 'Căn đã thuê', value: num(s.rented_listings), hint: 'đã chốt' }) + '</div>';
-    h += UI.rows([U3.navRow({ to: '/deals', icon: 'card', label: 'Đã chốt tháng này', val: num(s.deals_this_month) + ' căn' })]);
     h += UI.sec('Điểm uy tín') + '<div class="tn-card tn-chart tn-chart--row v3-card">' +
       UI.donut({ segs: [{ key: key, v: score || 0 }, { key: 'rest', v: Math.max(100 - (score || 0), 0) }], center: score == null ? '—' : score, centerLabel: '/100', aria: 'Điểm uy tín ' + (score == null ? 'chưa có' : score + ' trên 100') }) +
       '<div class="v3-bars">' + bar('Tin đầy đủ (60%)', p.completeness == null ? null : num(p.completeness)) + bar('Độ mới của tin (40%)', p.freshness == null ? null : num(p.freshness)) +
@@ -246,11 +245,7 @@
     link.onRetry(refLoad.reload);
     q('acct').innerHTML = UI.rows([
       U3.row({ to: '/profile/edit', icon: 'pencil', label: 'Sửa hồ sơ', sub: 'Tên, số điện thoại, Zalo, Facebook, cách xưng hô' }),
-      U3.row({ to: '/profile/notifications', icon: 'bell', label: 'Thông báo' }),
-      U3.row({ to: '/profile/upgrade', icon: 'crown', label: 'Nâng cấp gói', sub: 'Thêm quyền lợi cho tài khoản' }),
-      U3.row({ to: '/xbroker', icon: 'link', label: 'Yêu cầu đang tìm' }),
-      U3.row({ to: '/tools', icon: 'wrench', label: 'Công cụ' }),
-      U3.row({ to: '/help', icon: 'help', label: 'Trợ giúp' })
+      U3.row({ to: '/profile/upgrade', icon: 'crown', label: 'Nâng cấp gói', sub: 'Thêm quyền lợi cho tài khoản' })
     ]);
     ctx.el.addEventListener('click', function (e) {
       var b = e.target.closest('[data-copy]'); if (!b) return;
