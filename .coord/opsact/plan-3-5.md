@@ -72,7 +72,7 @@ báo cáo căn ảo chờ duyệt sang lượt 5; gỡ khoá tài khoản hỏi 
 được điều phối OK.
 
 ## 5. Tiến độ
-- lượt 3: (điền khi xong)
+- lượt 3: code 8af76cf6 (Sonnet, ngoại lệ Khanh duyệt khi Codex hết hạn mức), gộp main 2e10d229; r3 147 đạt + 1 skip (trước 147 đỏ), r2 892, tầng nhanh 1.182, tests -n 4 3.958 + 2 đỏ đã biết. Nộp điều phối 23/11.
 - lượt 4:
 - lượt 5:
 
@@ -87,3 +87,5 @@ báo cáo căn ảo chờ duyệt sang lượt 5; gỡ khoá tài khoản hỏi 
 - Điều phối 23/11 (phiên kho đo trên a735c4f0): /api/kho chỉ lấy status='submitted' (db/public_stock.py:72–77), nên căn ẩn
   không lên kho. Việc lượt 5 phải thêm: test chấp nhận "Ẩn căn → biến khỏi /api/kho, link cũ /kho/<id> không lộ dữ liệu"
   (chỉ đọc db/kho*; link cũ lộ dữ liệu thì báo điều phối, không sửa db/kho*). Viết test này trước khi code lượt 5.
+- Khanh duyệt 23/11 lượt 3: S06 chỉ phạt đã áp; gỡ khoá hỏi lại + vi phạm về 0; giữ câu "Không hoàn tác được." mọi nút;
+  "Sonnet code ngay" lượt 4.
