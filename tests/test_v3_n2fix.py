@@ -784,3 +784,98 @@ def test_d_divider_indented_to_text_column():
     assert ind["chat"] == "96px", ind   # 10 + 74 + 12
     assert ind["dense"] == "70px", ind  # 10 + 48 + 12
     assert not any(sel == ".v3-lr + .v3-lr" and "border-top" in dict(d) for sel, d in V3_RULES), "con divider full-width"
+
+
+# ==========================================================================
+# D+. Chat/Dày (Khanh 23/11): giá cùng hàng dòng 1, số ngày cùng hàng dòng 2, dòng 3/4 không có cột phải
+# ==========================================================================
+def _scoped(prop_sel_part):
+    out = {}
+    for sel, d in V3_RULES:
+        if prop_sel_part in sel and ':not([data-list="luoi"])' in sel:
+            out.setdefault(sel, {}).update(dict(d))
+    return out
+
+
+def test_d_chat_price_row1_age_row2_css():
+    css = _scoped("")
+    def get(tail):
+        r = {}
+        for sel, d in css.items():
+            if tail in sel.split(",") or any(s.strip().endswith(tail) for s in sel.split(",")):
+                r.update(d)
+        return r
+    grid = get(".v3-lr:not(.v3-lr--sk)")
+    assert grid.get("display") == "grid", "Chat/Dày: dòng căn là lưới để giá/số ngày nằm cùng hàng với dòng 1/2"
+    pr, age = get(".v3-lr__pr"), get(".v3-age")
+    l1, l2, l3, l4 = get(".v3-lr__l1"), get(".v3-lr__l2"), get(".v3-lr__l3"), get(".v3-lr__l4")
+    assert pr.get("grid-row") == "1" and l1.get("grid-row") == "1", "giá cùng hàng với dòng 1"
+    assert age.get("grid-row") == "2" and l2.get("grid-row") == "2", "số ngày cùng hàng với dòng 2"
+    assert pr.get("grid-column") == "4" and age.get("grid-column") == "4", "giá/số ngày ở cột phải"
+    for name, rule in (("dòng 3", l3), ("dòng 4", l4)):
+        assert rule.get("grid-column") == "3 / 5", "%s phải chiếm hết bề rộng phải (không có cột phải)" % name
+    assert get(".v3-lr__side").get("display") == "contents", "cột side không còn là khối riêng"
+    for sel, d in V3_RULES:   # Lưới/Ảnh không bị luật mới chạm
+        assert not (re.match(r':root\[data-list="(luoi|anh)"\]', sel) and "grid-row" in dict(d))
+
+
+@needs_node
+def test_d_chat_dom_price_and_age_are_row1_row2_cells(tmp_path):
+    r = v3(tmp_path, "/listings", replies=FLAG_REPLY, prefs={"tn3.list": "chat"})
+    row = rows(r["html"])[0]
+    side = part(row, "v3-lr__side")
+    kids = [k for k in side.walk() if "v3-lr__pr" in k.cls or "v3-age" in k.cls]
+    assert [("v3-lr__pr" in k.cls) for k in kids] == [True, False], "side chỉ gồm giá rồi số ngày"
+    for sel in ("v3-lr__l3", "v3-lr__l4"):
+        for k in row.walk():
+            if sel in k.cls:
+                assert not [x for x in k.walk() if "v3-lr__pr" in x.cls or "v3-age" in x.cls or "v3-lr__side" in x.cls], "%s không có phần tử cột phải" % sel
+
+
+def test_d_chat_dense_photo_text_gap_12_matches_divider_indent():
+    """Chữ bắt đầu đúng --lr-ind: padding trái 10 + ảnh + gap 12 (Chat 96, Dày 70)."""
+    def cols(tail):
+        for sel, d in V3_RULES:
+            if sel.endswith(tail) and "grid-template-columns" in dict(d):
+                if tail == ".v3-lr:not(.v3-lr--sk)" and 'data-list="dense"' in sel:
+                    continue
+                return dict(d)["grid-template-columns"]
+    chat = cols(".v3-lr:not(.v3-lr--sk)")
+    dense = _final_cols('dense')
+    assert _final_cols('chat').split()[1] == "86px", chat      # ảnh 74 + gap 12
+    assert dense.split()[1] == "60px", dense    # ảnh 48 + gap 12
+    assert 10 + 74 + 12 == 96 and 10 + 48 + 12 == 70
+    ind = {}
+    for sel, d in V3_RULES:
+        if sel == ".v3-lr" and "--lr-ind" in dict(d): ind["chat"] = dict(d)["--lr-ind"]
+        if sel == ':root[data-list="dense"] .v3-lr' and "--lr-ind" in dict(d): ind["dense"] = dict(d)["--lr-ind"]
+    assert ind == {"chat": "96px", "dense": "70px"}, ind
+    for sel, d in V3_RULES:
+        if sel.endswith(".v3-lr__ph") and ":not(" in sel:
+            assert "margin-right" not in dict(d), "gap phải nằm ở độ rộng cột, không ở margin ảnh"
+
+
+def _spec(sel):
+    a = len(re.findall(r"\[[^\]]*\]|\.[\w-]+", sel))   # lớp + thuộc tính (kể cả trong :not)
+    return (a, len(re.findall(r"(?<![\w-])(?:\:root)", sel)))
+
+
+def _final_cols(kind):
+    """grid-template-columns thắng sau cascade (độ đặc hiệu, rồi thứ tự nguồn) cho dòng thường ở kiểu chat|dense."""
+    best = None
+    for i, (sel, d) in enumerate(V3_RULES):
+        dd = dict(d)
+        if "grid-template-columns" not in dd: continue
+        for one in sel.split(","):
+            one = one.strip()
+            if not one.endswith(".v3-lr:not(.v3-lr--sk)"): continue
+            if kind == "dense" and not one.startswith(":root:not(") and 'data-list="dense"' not in one: continue
+            if kind == "chat" and 'data-list="dense"' in one: continue
+            key = (_spec(one), i)
+            if best is None or key > best[0]: best = (key, dd["grid-template-columns"])
+    return best[1]
+
+
+def test_d_dense_final_cascade_text_column_60px():
+    assert _final_cols("dense").split()[1] == "60px", "Dày: cột ảnh phải là 60px (48+12) sau cascade, không phải 86px của Chat"
+    assert _final_cols("chat").split()[1] == "86px"
