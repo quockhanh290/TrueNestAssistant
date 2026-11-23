@@ -235,7 +235,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-lr{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 14px 8px 10px;color:var(--b-ink);text-align:left;transition:background var(--motion) ease}
 .v3-lr + .v3-lr{border-top:1px solid var(--b-line)}
 .v3-lr:active{background:var(--b-surface-2)}
-.v3-lr__ph{position:relative;display:block;flex:none;width:92px;height:92px;border-radius:12px;background:var(--b-photo-bg);overflow:hidden}
+.v3-lr__ph{position:relative;display:block;flex:none;width:74px;height:74px;border-radius:12px;background:var(--b-photo-bg);overflow:hidden}
 .v3-lr__ph0{position:absolute;inset:0;display:grid;place-items:center;color:var(--b-ink-3)}
 .v3-lr__ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .v3-lr__b{flex:1;min-width:0;display:flex;flex-direction:column}
