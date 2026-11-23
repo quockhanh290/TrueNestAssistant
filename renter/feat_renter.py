@@ -175,22 +175,22 @@ def _open_view(request, lang, mine=False, debrief=False):
     if gate["edit"]:
         rows[0].append(InlineKeyboardButton(
             text.get("btn_edit_request", lang),
-            web_app=WebAppInfo(url=webapp_url("/request/" + request["id"]))))
+            web_app=WebAppInfo(url=webapp_url("/request/" + request["id"], ui="v2"))))
     if gate["offers"]:
         rows.append([InlineKeyboardButton(
             text.get("btn_offers", lang),
-            web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"])))])
+            web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"], ui="v2")))])
     if gate["contacts"]:
         rows.append([InlineKeyboardButton(
             text.get("btn_contacts", lang),
-            web_app=WebAppInfo(url=webapp_url("/contacts/" + request["id"])))])
+            web_app=WebAppInfo(url=webapp_url("/contacts/" + request["id"], ui="v2")))])
     if gate["debrief"]:
         rows.append([InlineKeyboardButton(
             text.get("debrief_door", lang),
-            web_app=WebAppInfo(url=webapp_url("/debrief/" + request["id"])))])
+            web_app=WebAppInfo(url=webapp_url("/debrief/" + request["id"], ui="v2")))])
     if gate["home"]:
         rows.append([InlineKeyboardButton(
-            text.get("btn_hub", lang), web_app=WebAppInfo(url=webapp_url("/me")))])
+            text.get("btn_hub", lang), web_app=WebAppInfo(url=webapp_url("/me", ui="v2")))])
     return body, InlineKeyboardMarkup(rows)
 
 
@@ -199,9 +199,9 @@ def _saved_view(request_id, lang):
     body = text.get("saved", lang) + "\n" + market_cells.card_line(request.get("parsed_fields"), lang) + "\n\n" + text.get(
         "request_code", lang, code=request_id.split(":", 1)[-1])
     rows = [[InlineKeyboardButton(text.get("btn_edit_request", lang),
-                                  web_app=WebAppInfo(url=webapp_url("/request/" + request_id)))],
+                                  web_app=WebAppInfo(url=webapp_url("/request/" + request_id, ui="v2")))],
             [InlineKeyboardButton(text.get("btn_offers", lang),
-                                  web_app=WebAppInfo(url=webapp_url("/offers/" + request_id)))]]
+                                  web_app=WebAppInfo(url=webapp_url("/offers/" + request_id, ui="v2")))]]
     return body, InlineKeyboardMarkup(rows)
 
 
@@ -786,7 +786,7 @@ async def on_my(update, context):
         log_lang = _lang(update)
         markup = InlineKeyboardMarkup([[InlineKeyboardButton(
             text.get("btn_contacts", log_lang),
-            web_app=WebAppInfo(url=webapp_url(log["path"])))]] )
+            web_app=WebAppInfo(url=webapp_url(log["path"], ui="v2")))]] )
         sent = await _reply(update, text.get("my_ended_log", log_lang, summary=log["summary"]), markup)
     return sent
 
@@ -798,7 +798,7 @@ async def on_me(update, context):
     _end_note_wait(context, uid=update.effective_user.id)
     lang = _lang(update)
     markup = InlineKeyboardMarkup([[InlineKeyboardButton(
-        text.get("btn_hub", lang), web_app=WebAppInfo(url=webapp_url("/me")))]])
+        text.get("btn_hub", lang), web_app=WebAppInfo(url=webapp_url("/me", ui="v2")))]])
     return await _reply(update, text.hub_texts(lang)["hub_title"], markup)
 
 
