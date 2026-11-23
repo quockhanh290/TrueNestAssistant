@@ -166,6 +166,18 @@ def get_khostock_api(broker_id, signed=True):
     return _kho_call(broker_id, signed, lambda kr: kho_age.stock_numbers(_kho_path()))
 
 
+def get_khosources_api(broker_id, q, signed=True):
+    from db import kho_sources
+    listing_id = str((q or {}).get("id") or "").strip()
+
+    def read(kr):
+        if not listing_id:
+            raise kr.KhoReviewError("bad_request", "Thiếu mã căn.", 400)
+        return {"current": kho_sources.current(broker_id, listing_id, path=_kho_path()),
+                "history": kho_sources.history(broker_id, listing_id, path=_kho_path())}
+    return _kho_call(broker_id, signed, read)
+
+
 def get_khoage_api(broker_id, signed=True):
     from db import kho_age
     return _kho_call(broker_id, signed, lambda kr: kho_age.dashboard(_kho_path()))

@@ -1929,7 +1929,59 @@ def admin_list_reports(broker_id):
 OPEN_CLIENTS_API_LIMIT = 10
 
 
-def get_today(broker_id):
+def _today_trends(broker_id, start, listings, clients, show_fee):
+    """Dashboard A: 4 tiles x 3 ranges (today/7d/30d), Vietnam days.
+
+    Stock tiles (listings, clients): value = current stock, delta = new in
+    range (created_at; exits carry no timestamp so cannot be subtracted),
+    series = end-of-bucket stock. Flow tiles (viewings, fee): value = sum in
+    range, delta = value - same-length range just before, series = per-bucket
+    sums. 7 points: daily for today/7d, 7 day-groups for 30d."""
+    day = 86400
+    live = set(utils.PROFILE_ACTIVE_STATUSES)
+    l_at = [float(l.get("created_at") or 0) for l in listings
+            if l.get("status") in live]
+    c_at = [float(c.get("created_at") or 0) for c in clients]
+    v_at = [float(v["scheduled_at"]) for v in db.viewings.list_viewings_between(
+        broker_id, start - 59 * day, start + day, limit=100000)
+        if v.get("status") != "cancelled" and v.get("scheduled_at") is not None]
+    d_at = [(float(d.get("closed_at") or 0), int(d.get("commission_vnd") or 0))
+            for d in db.deals.list_deals(
+                broker_id, start - 59 * day, start + day, limit=100000)]
+    end = start + day
+
+    def buckets(n):
+        if n <= 7:
+            return [(end - (7 - i) * day, end - (6 - i) * day) for i in range(7)]
+        cuts = [(i * n) // 7 for i in range(8)]
+        return [(end - (n - cuts[i]) * day, end - (n - cuts[i + 1]) * day)
+                for i in range(7)]
+
+    def stock(ts, n):
+        lo = end - n * day
+        series = [sum(1 for t in ts if t < b1) for _, b1 in buckets(n)]
+        return {"value": len(ts), "delta": sum(1 for t in ts if t >= lo),
+                "series": series}
+
+    def flow(pairs, n):
+        n_eff = n
+        lo, prev_lo = end - n_eff * day, end - 2 * n_eff * day
+        value = sum(w for t, w in pairs if lo <= t < end)
+        prev = sum(w for t, w in pairs if prev_lo <= t < lo)
+        series = [sum(w for t, w in pairs if b0 <= t < b1)
+                  for b0, b1 in buckets(n)]
+        return {"value": value, "delta": value - prev, "series": series}
+
+    v_pairs = [(t, 1) for t in v_at]
+    out = {}
+    for key, n in (("today", 1), ("7d", 7), ("30d", 30)):
+        out[key] = {"listings": stock(l_at, n), "clients": stock(c_at, n),
+                    "viewings": flow(v_pairs, n),
+                    "fee": flow(d_at, n) if show_fee else None}
+    return out
+
+
+def get_today(broker_id, first_name=None):
     """GET /api/today — the mini app's home screen in one call.
 
     "date" and the viewings window follow the Vietnam day (db.vntime), not
@@ -2043,8 +2095,12 @@ def get_today(broker_id):
     if not gate.fee_is_shown(broker_id):
         month_summary["fee_paid_vnd"] = None
         month_summary["fee_owed_vnd"] = None
+    trends = _today_trends(broker_id, start, all_listings, open_all,
+                           gate.fee_is_shown(broker_id))
     return {
         "registered": True,
+        "first_name": (first_name or "").strip(),
+        "trends": trends,
         "date": now_vn.strftime("%Y-%m-%d"),
         "viewings": viewings,
         "followups": followups,

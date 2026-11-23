@@ -56,7 +56,8 @@ CREATE TABLE IF NOT EXISTS tg_listings (
     inquiry_count  INTEGER NOT NULL DEFAULT 0,
     duplicate_of   TEXT,
     created_at     REAL NOT NULL,
-    updated_at     REAL NOT NULL
+    updated_at     REAL NOT NULL,
+    public_updated_at REAL
 );
 CREATE INDEX IF NOT EXISTS idx_listings_broker ON tg_listings(broker_id);
 CREATE INDEX IF NOT EXISTS idx_listings_status ON tg_listings(status);
@@ -704,9 +705,11 @@ def init_db(path=None):
         _migrate_listing_reports(conn)
         _migrate_referrals(conn)
         _migrate_listings_confirmed_at(conn)
+        _migrate_listings_public_updated_at(conn)
         _migrate_broker_last_seen_at(conn)
         _migrate_area_levels(conn)
         _migrate_city(conn)
+        _migrate_broker_notify_web(conn)
         from .stale_review import _migrate_stale_review
         _migrate_stale_review(conn)
         from .kho_review import _migrate_kho_review
@@ -714,6 +717,8 @@ def init_db(path=None):
         from . import kho_age, kho_metrics      # KHOREVIEW2 L2 / L3 tables
         kho_age.migrate(conn)
         kho_metrics.migrate(conn)
+        from . import kho_sources
+        kho_sources.migrate(conn)
         # last: needs every column above to exist
         _migrate_type_triggers(conn)
         conn.commit()
@@ -1360,6 +1365,27 @@ def _migrate_broker_notify_prefs(conn):
                 f"ALTER TABLE brokers ADD COLUMN {pref} INTEGER NOT NULL DEFAULT 1"
             )
 
+# N1-fix: web-only flags (the bot does not read them yet). "Tin tu TrueNest"
+# defaults OFF; quiet hours default "off". Separate from NOTIFY_PREFS so the
+# bot's /notify menu and migration (default ON) stay unchanged.
+NOTIFY_WEB_PREFS = ("notify_news",)
+NOTIFY_WEB_LABELS = {"notify_news": "Tin từ TrueNest"}
+QUIET_NIGHT = ("22:00", "07:00")
+
+
+def _migrate_broker_notify_web(conn):
+    """Add notify_news (default 0) + quiet-hours columns to brokers. Idempotent."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(brokers)")}
+    if "notify_news" not in cols:
+        conn.execute("ALTER TABLE brokers ADD COLUMN notify_news INTEGER NOT NULL DEFAULT 0")
+    if "quiet_mode" not in cols:
+        conn.execute("ALTER TABLE brokers ADD COLUMN quiet_mode TEXT NOT NULL DEFAULT 'off'")
+    if "quiet_start" not in cols:
+        conn.execute("ALTER TABLE brokers ADD COLUMN quiet_start TEXT")
+    if "quiet_end" not in cols:
+        conn.execute("ALTER TABLE brokers ADD COLUMN quiet_end TEXT")
+
+
 def _migrate_broker_post_settings(conn):
     cols = {r[1] for r in conn.execute("PRAGMA table_info(brokers)")}
     if "post_settings" not in cols:
@@ -1532,6 +1558,16 @@ def _migrate_listings_confirmed_at(conn):
         "UPDATE tg_listings SET confirmed_at = created_at"
         " WHERE confirmed_at IS NULL"
         " AND typeof(created_at) IN ('real', 'integer')")
+
+
+def _migrate_listings_public_updated_at(conn):
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(tg_listings)")}
+    if "public_updated_at" not in cols:
+        try:
+            conn.execute("ALTER TABLE tg_listings ADD COLUMN public_updated_at REAL")
+        except sqlite3.OperationalError as e:
+            if "duplicate column" not in str(e).lower():
+                raise
 
 
 # Number columns (besides every *_at / *_until time column) whose type the

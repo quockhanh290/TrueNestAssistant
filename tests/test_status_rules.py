@@ -158,7 +158,7 @@ class TestListingSubmissionConfirmation(DBCase):
         cases = (
             ("draft", "submitted", True),
             ("rented", "submitted", True),
-            ("negotiating", "submitted", False),
+            ("negotiating", "submitted", True),   # decision 48 (Khanh 23/11): every way back to available refreshes
             ("submitted", "rented", False),
         )
 

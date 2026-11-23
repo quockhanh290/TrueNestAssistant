@@ -657,7 +657,8 @@ ROUTES = [
           lambda r: api.post_xbroker_close(r.broker, r.p["request"]), idempotent=True),
     Route("POST", "/api/xbroker/{request}/hold",
           lambda r: api.hold_xbroker_slot(r.broker, r.p["request"]), idempotent=True),
-    Route("GET", "/api/today", lambda r: api.get_today(r.broker)),
+    Route("GET", "/api/today", lambda r: api.get_today(
+        r.broker, first_name=r.auth_user.get("first_name"))),
     # ---- clients, viewings, deals, profile
     Route("GET", "/api/clients",
           lambda r: api2.list_clients_api(r.broker, status=r.q.get("status"), q=r.q.get("q"))),
@@ -715,7 +716,8 @@ ROUTES = [
           lambda r: api2.update_deal_api(r.broker, r.p["deal"], r.body), idempotent=True),
     Route("POST", "/api/deal/{deal}/cancel",
           lambda r: api2.cancel_deal_api(r.broker, r.p["deal"]), idempotent=True),
-    Route("GET", "/api/profile", lambda r: api2.get_profile_api(r.broker)),
+    Route("GET", "/api/profile", lambda r: api2.get_profile_api(
+        r.broker, first_name=r.auth_user.get("first_name"))),
     Route("PUT", "/api/admin/test-tier", lambda r: api2.set_test_tier_api(
           r.broker, r.body.get("tier"))),
     Route("GET", "/api/admin/reviews", lambda r: api_admin.get_reviews_api(
@@ -737,6 +739,8 @@ ROUTES = [
     Route("POST", "/api/admin/khoreview/unmerge", lambda r: api_admin.post_khoreview_unmerge_api(
           r.broker, r.body, bool(r.auth_user))),
     Route("GET", "/api/admin/khostock", lambda r: api_admin.get_khostock_api(r.broker, bool(r.auth_user))),
+    Route("GET", "/api/admin/khosources", lambda r: api_admin.get_khosources_api(
+          r.broker, r.q, bool(r.auth_user))),
     Route("GET", "/api/admin/khoage", lambda r: api_admin.get_khoage_api(r.broker, bool(r.auth_user))),
     Route("POST", "/api/admin/khoage/hold", lambda r: api_admin.post_khoage_hold_api(
           r.broker, r.body, bool(r.auth_user))),

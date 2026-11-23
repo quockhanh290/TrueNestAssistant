@@ -24,7 +24,8 @@ LIVE_STATUS = "submitted"  # the same set the renter stock page reads
 _PUBLIC_FIELDS = (
     "district", "ward", "property_type", "bedrooms", "bathrooms", "area_m2", "floor_number", "furnishing",
     "available_from", "min_lease_months", "deposit_months", "pet_policy", "management_fee", "electricity_price",
-    "water_price", "balcony_direction",
+    "water_price", "balcony_direction", "view", "lease_type", "pay_months", "foreigner_ok", "ev_policy",
+    "property_subtype", "house_floors",
 )
 _LIST_FIELDS = ("amenities", "highlights")
 _LONG_DIGITS = re.compile(r"\d[\d .\-]{6,}\d")
@@ -55,6 +56,23 @@ def eligible(listing):
             and _price(listing) is not None)
 
 
+def kho_candidate(listing):
+    """Per-copy kho bar (74/75): price and bedrooms, no other card fields."""
+    missing = listing_rules.critical_missing_fields(listing, allow_legacy_pet_friendly=True)
+    return _price(listing) is not None and "bedrooms" not in missing
+
+
+def card_eligible(entry):
+    parsed = {field: entry.get(field) for field in (*_PUBLIC_FIELDS, *_LIST_FIELDS, "description")}
+    parsed["price_vnd"] = entry.get("price_vnd")
+    card = {"parsed": parsed, "photos": entry.get("photos") or [], "status": LIVE_STATUS}
+    visible = {p.get("web_url") for p in card["photos"] if p.get("web_url")}
+    missing = set(listing_rules.critical_missing_fields(card, allow_legacy_pet_friendly=True))
+    missing.discard("primary_phone")       # decision s: contact is not a card field
+    missing.discard("photos")              # the card uses public refs, counted above
+    return len(visible) >= 5 and entry.get("quality", listing_rules.listing_quality(card)) > QUALITY_MIN and not missing
+
+
 def _public_name(row, lang):
     from renter import renter_offers
     raw = ((row["display_name"] or row["name"]) if row else "") or ""
@@ -76,7 +94,7 @@ def kho_copies(conn, path=None, now=None, include_hidden=False):
         "SELECT l.* FROM tg_listings l JOIN brokers b ON b.user_id=l.broker_id"
         " WHERE l.status=? AND b.user_id>0", (LIVE_STATUS,)).fetchall()
     copies = [(row["broker_id"], _listing_dict(row)) for row in rows]
-    copies = [(broker_id, listing) for broker_id, listing in copies if eligible(listing)]
+    copies = [(broker_id, listing) for broker_id, listing in copies if kho_candidate(listing)]
     if include_hidden:
         return copies
     from db import kho_age          # KHOREVIEW2 L2: a copy hidden for its age, or every copy of a held home, is not on the kho
@@ -92,24 +110,57 @@ def _broker_rows(conn, copies):
     return brokers
 
 
+def _grouping_copies(conn, copies):
+    """Add non-candidate endpoints of live human labels as bridges (2.0)."""
+    from db import kho_review
+    by_id = {listing["id"]: (broker_id, listing) for broker_id, listing in copies}
+    labeled = {item for a, b, _label in kho_review.current_label_rows(None, conn) for item in (a, b)}
+    for listing_id in labeled - set(by_id):
+        row = conn.execute("SELECT * FROM tg_listings WHERE id=?", (listing_id,)).fetchone()
+        if not row:
+            continue
+        listing = _listing_dict(row)
+        if listing.get("status") != "deleted" and kho_candidate(listing):
+            by_id[listing_id] = (row["broker_id"], listing)
+    return list(by_id.values())
+
+
 def stock_index(path=None, lang="vi"):
     """([entry...] sorted by price then id, {copy listing id: entry id}). The index lets an old link find the entry
     of the home its copy belongs to now (find_entry)."""
     from db import kho_review
     with closing(connect(path)) as conn:
+        bridges = _grouping_copies(conn, kho_copies(conn, path, include_hidden=True))
         copies = kho_copies(conn, path)
         brokers = _broker_rows(conn, copies)
         merges = kho_review.current_merges(None, conn)
-    units = unit_pick.lowest_price_units(copies, path=path, human_labels=True)
+    units = unit_pick.lowest_price_units(bridges, path=path, human_labels=True,
+                                         keep_ids={listing["id"] for _, listing in copies})
     entries, index = [], {}
     for unit in units:
         ids = {listing["id"] for _, listing in unit["copies"]}
         own = [m for m in merges if m["a_id"] in ids and m["b_id"] in ids]
         entry = kho_review.build_entry(unit, brokers, lang, own, path)
+        if not card_eligible(entry):
+            continue
         entries.append(entry)
-        if own:                     # only a home the admin published: its copies' old links follow it (D32)
-            for listing_id in ids:
-                index[listing_id] = entry["id"]
+        for listing_id in ids:
+            index[listing_id] = entry["id"]
+    # A live/rented/hidden/banned copy can still identify its home even when it
+    # cannot contribute to the public card.  Group these only for link lookup.
+    with closing(connect(path)) as conn:
+        rows = conn.execute("SELECT * FROM tg_listings WHERE status!='deleted'").fetchall()
+    link_copies = [(row["broker_id"], _listing_dict(row)) for row in rows]
+    link_copies = [pair for pair in link_copies if kho_candidate(pair[1])]
+    link_ids = {listing["id"] for _, listing in link_copies}
+    if link_ids and index:
+        from db import same_unit
+        for group in same_unit.same_unit_groups(sorted(link_ids), path, human_labels=True):
+            targets = {index[item] for item in group if item in index}
+            if len(targets) == 1:
+                target = next(iter(targets))
+                for item in group:
+                    index[item] = target
     entries.sort(key=lambda e: (e["price_vnd"], e["id"]))
     return entries, index
 
@@ -137,6 +188,9 @@ def resolve_entry(entries, index, entry_id, path=None, index_fn=None):
             index = index_fn()
         if current in (index or {}) and index[current] in by_id:
             return by_id[index[current]], asked
+        snapshot_target = _snapshot_target(path, current, index or {})
+        if snapshot_target in by_id:
+            return by_id[snapshot_target], asked
         seen.add(current)
         current = _alias(path, current)
         if not current or current in seen:
@@ -144,10 +198,46 @@ def resolve_entry(entries, index, entry_id, path=None, index_fn=None):
     return None, None
 
 
+def _snapshot_target(path, old_id, index):
+    if not index:
+        return None
+    try:
+        with closing(connect(path)) as conn:
+            row = conn.execute(
+                "SELECT snapshot_id FROM kho_source_snapshot_ids WHERE listing_id=?"
+                " ORDER BY snapshot_id DESC LIMIT 1", (old_id,)).fetchone()
+            if not row:
+                return None
+            ids = [item[0] for item in conn.execute(
+                "SELECT listing_id FROM kho_source_snapshot_ids WHERE snapshot_id=?", (row[0],)).fetchall()]
+            for item in ids:
+                lo, hi = sorted((str(old_id), str(item)))
+                if lo != hi and conn.execute(
+                        "SELECT 1 FROM kho_review_labels WHERE a_id=? AND b_id=? AND label='different'"
+                        " AND superseded_at IS NULL LIMIT 1", (lo, hi)).fetchone():
+                    return None
+    except Exception:
+        return None
+    targets = {index[item] for item in ids if item in index}
+    return next(iter(targets)) if len(targets) == 1 else None
+
+
 def _alias(path, old_id):
     try:
         with closing(connect(path)) as conn:
             row = conn.execute("SELECT new_id FROM kho_entry_aliases WHERE old_id=?", (old_id,)).fetchone()
+            if row is None:
+                row = conn.execute(
+                    "SELECT s.entry_id AS new_id FROM kho_source_snapshots s"
+                    " JOIN kho_source_snapshot_ids i ON i.snapshot_id=s.id"
+                    " WHERE i.listing_id=? ORDER BY s.recorded_at DESC,s.id DESC LIMIT 1", (old_id,)).fetchone()
+            if row:
+                lo, hi = sorted((str(old_id), str(row["new_id"])))
+                different = conn.execute(
+                    "SELECT 1 FROM kho_review_labels WHERE a_id=? AND b_id=? AND label='different'"
+                    " AND superseded_at IS NULL LIMIT 1", (lo, hi)).fetchone()
+                if different:
+                    return None
     except Exception:
         return None
     return row["new_id"] if row else None

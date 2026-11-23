@@ -78,7 +78,7 @@ class _Index:
 
 
 class _Listing:
-    __slots__ = ("id", "broker", "hashes", "district", "area", "bedrooms")
+    __slots__ = ("id", "broker", "hashes", "district", "area", "bedrooms", "raw_text", "building_name")
 
     def __init__(self, row):
         try:
@@ -93,6 +93,14 @@ class _Listing:
         self.area = _number(parsed.get("area_m2"))
         bedrooms = 0 if parsed.get("property_type") == "studio" else parsed.get("bedrooms")
         self.bedrooms = _number(bedrooms)
+        self.raw_text = (row["raw_text"] if "raw_text" in row.keys() else "") or ""
+        self.building_name = parsed.get("building_name")
+
+
+def _raw_col(conn):
+    """raw_text when the table has it (a label-tool snapshot table may not), else an empty string."""
+    names = {r[1] for r in conn.execute("PRAGMA table_info(tg_listings)")}
+    return "raw_text" if "raw_text" in names else "''"
 
 
 class Snapshot:
@@ -100,7 +108,7 @@ class Snapshot:
 
     def __init__(self, conn):
         rows = conn.execute(
-            "SELECT id, broker_id, parsed, photo_hashes FROM tg_listings"
+            "SELECT id, broker_id, parsed, photo_hashes, " + _raw_col(conn) + " AS raw_text FROM tg_listings"
             " WHERE photo_hashes IS NOT NULL AND photo_hashes NOT IN ('', '{}', 'null')"
             " AND COALESCE(status, '') != 'deleted'").fetchall()
         self.listings = {}
@@ -111,13 +119,15 @@ class Snapshot:
             for value in item.hashes:
                 self.index.add(value, item.broker)
         self._common = {}
+        self._same_broker_common = {}
         self.scope = same_home.CROSS_BROKER
         self.fusion_score = None      # late-fusion hook (DUPUPDATE2), unused in L1
 
     def listing(self, conn, listing_id):
         item = self.listings.get(listing_id)
         if item is None:
-            row = conn.execute("SELECT id, broker_id, parsed, photo_hashes FROM tg_listings WHERE id=?",
+            row = conn.execute("SELECT id, broker_id, parsed, photo_hashes, " + _raw_col(conn) +
+                               " AS raw_text FROM tg_listings WHERE id=?",
                                (listing_id,)).fetchone()
             item = _Listing(row) if row else None
         return item
@@ -130,6 +140,19 @@ class Snapshot:
 
     def counted(self, item):
         return [value for value in item.hashes if not self.common(value)]
+
+    def same_broker_counted(self, item):
+        out = []
+        for value in item.hashes:
+            key = (item.broker, item.id, value)
+            if key not in self._same_broker_common:
+                owners = {listing.id for listing in self.listings.values()
+                          if listing.broker == item.broker and listing.id != item.id
+                          and any(same_home.near(value, other) for other in listing.hashes)}
+                self._same_broker_common[key] = len(owners) >= same_home.COMMON_HOMES
+            if not self._same_broker_common[key] and not same_home.flat_hash("%016x" % value):
+                out.append(value)
+        return out
 
     def same(self, a, b):
         return same_home.judge_same_home(a, b, ctx=self).label == same_home.SURE
