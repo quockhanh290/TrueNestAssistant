@@ -1,4 +1,4 @@
-﻿"""Chup anh mau /kho v3. Chay: python shoot.py (tu bat ky dau). Phuc vu repo goc bang http.server, chup vao png/."""
+"""Chup anh mau /kho v3. Chay: python shoot.py (tu bat ky dau). Phuc vu repo goc bang http.server, chup vao png/."""
 import pathlib, socket, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 
