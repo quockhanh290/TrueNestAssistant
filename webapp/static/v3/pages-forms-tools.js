@@ -19,7 +19,7 @@
       if (bad.indexOf(m) < 0) bad.push(m);
       return '<mark class="v3-ph v3-ph--bad">' + m + '</mark>';
     });
-    return '<div class="v3-prev">' + html + '</div>' +
+    return '<div class="v3-prevtxt">' + html + '</div>' +
       (bad.length ? '<p class="v3-prev__bad">Chỗ cần điền lạ: ' + esc(bad.join(', ')) + '. Mẫu có chỗ cần điền lạ sẽ không lưu được.</p>' : '');
   }
   function counter(len, max) { return len.toLocaleString('vi-VN') + '/' + max.toLocaleString('vi-VN'); }

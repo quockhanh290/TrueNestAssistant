@@ -1213,3 +1213,20 @@ def test_f9_edit_changed_only_toast(tmp_path):
     assert field(r["html"], "name").attrs.get("value") == "Nhắc xem"
     assert bodies(r, "F9e") == [{"content": "Chào {client_name}!"}]
     assert "Đã lưu mẫu" in r["afters"][-1]["toasts"]
+
+
+def test_f9_preview_uses_own_class_not_list_preview_card():
+    """Xem trước mẫu F9 không dùng .v3-prev (thẻ bo 20px overflow:hidden của xem thử danh sách) nên không cắt chữ."""
+    js = _src("pages-forms-tools.js")
+    css = _src("v3.css")
+    assert 'class="v3-prev"' not in js and 'class="v3-prevtxt"' in js
+    rule = css[css.index(".v3-prevtxt{"):].split("}")[0]
+    assert "overflow:hidden" not in rule and "padding:" in rule
+    ph = css[css.index(".v3-ph{"):].split("}")[0]
+    assert "line-height:inherit" in ph
+
+
+def test_f8_dirty_strip_has_gap_below_error_banner():
+    css = _src("v3.css")
+    assert "[data-banner]:not(:empty)+[data-body]" in css
+    assert "margin-top:12px" in css.split("[data-banner]:not(:empty)+[data-body]", 1)[1].split("}")[0]
