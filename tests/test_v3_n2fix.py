@@ -571,13 +571,37 @@ def test_d_row2_hides_empty_cells(tmp_path):
 
 
 @needs_node
-def test_d_row_shows_other_broker_name_only(tmp_path):
+def test_d_row_never_shows_broker_name(tmp_path):
+    """Khanh 23/11: dòng căn không hiện tên môi giới (kể cả căn của môi giới khác)."""
     mine, other = item(1), item(2)
     mine.update(broker_id=7, broker_name="Kevin Do"); other.update(broker_id=9, broker_name="An Binh")
     rp = reply([mine, other], {"submitted": 2}); rp["/api/profile"] = {"tier": "pro", "name": "Kevin Do", "id": 7, "stats": {}}
     r = v3(tmp_path, "/listings", replies=rp)
-    t3 = {x.attrs["data-go"]: part(x, "v3-lr__l3").text for x in rows(r["html"])}
-    assert "An Binh" in t3["/listings/L2"] and "Kevin" not in t3["/listings/L1"], t3
+    for x in rows(r["html"]):
+        assert "An Binh" not in x.text and "Kevin" not in x.text, x.text
+
+
+@needs_node
+def test_d_chat_row_four_lines_badge_right_amenities_line(tmp_path):
+    it = item(1); it["amenities"] = ["Wifi", "Điều hòa"]
+    r = v3(tmp_path, "/listings", replies=reply([it, item(2)], {"submitted": 2}), prefs={"tn3.list": "chat"})
+    row = rows(r["html"])[0]
+    l3 = part(row, "v3-lr__l3")
+    assert part(l3, "v3-st3").text and part(l3, "v3-where").text == "Sơn Trà", l3.text
+    l4 = part(row, "v3-lr__l4")
+    assert "data-amenities" in l4.attrs and "Wifi" in l4.text and "Điều hòa" in l4.text, l4.text
+    assert len([k for k in l4.walk() if k.tag == "svg"]) == 2
+    assert not [k for k in rows(r["html"])[1].walk() if "v3-lr__l4" in k.cls], "căn không tiện ích: ẩn hàng 4"
+
+
+def test_d_chat_css_photo_92_radius_12_dense_48():
+    base = {}
+    for sel, d in V3_RULES:
+        if sel == ".v3-lr__ph":
+            base.update(dict(d))
+    assert base.get("width") == "92px" and base.get("height") == "92px" and base.get("border-radius") == "12px", base
+    assert _ph_height("dense") == 48.0, "dense giữ ảnh nhỏ 48"
+    assert _ph_height("anh") >= 200 and _ph_height("luoi") >= 110
 
 
 def _ph_height(kind):

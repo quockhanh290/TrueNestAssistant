@@ -112,7 +112,7 @@
     { k: 'pet', v: '1', label: 'Nuôi thú cưng' }
   ];
   var DOT = { open: 'open', soon: 'soon', rented: 'rented', urgent: 'attn' };
-  var viewerId = '';   // id môi giới đang xem (GET /api/profile): tên môi giới chỉ hiện khi căn thuộc môi giới khác
+  var viewerId = '';   // id môi giới đang xem (GET /api/profile); dòng căn KHÔNG hiện tên môi giới
 
   /* Tình trạng dòng căn (Khanh 23/11): Còn trống / Sắp trống / Cần chú ý / Đã thuê theo availability như v2;
    * "Đang đăng" (trạng thái đăng) KHÔNG dùng; căn nháp vẫn ghi "Bổ sung". */
@@ -148,6 +148,12 @@
     if (!labels.length) return '';
     return '<span class="tn-ln4 v3-am" data-amenities>' + labels.map(function (x) { return '<span data-amenity title="' + esc(x) + '">' + UI.amenityIcon(x, 13) + '</span>'; }).join('') + '<span data-amenity-more hidden></span></span>';
   }
+  /* Kiểu Chat: hàng 4 = icon + nhãn tiện ích như v2 (ẩn ở dense/lưới/ảnh bằng CSS); ẩn hẳn khi căn không có tiện ích. */
+  function amenityLine(l) {
+    var labels = (Array.isArray(l.amenities) && l.amenities.filter(Boolean).length ? l.amenities : (Array.isArray(l.amenity_codes) ? l.amenity_codes : [])).filter(Boolean);
+    if (!labels.length) return '';
+    return '<span class="tn-ln4 v3-lr__l4" data-amenities>' + labels.map(function (x) { return '<span data-amenity>' + UI.amenityIcon(x, 13) + esc(x) + '</span>'; }).join('') + '<span data-amenity-more hidden></span></span>';
+  }
   /* Ba hàng + cột phải: hàng 1 đường/tên căn; hàng 2 icon giường/WC/m²; hàng 3 "tình trạng · đường, khu" + icon tiện ích. */
   function rowInner(l, st, extra) {
     var rs = rowState(l, st);
@@ -155,14 +161,14 @@
     var title = street || cleanLabel(l.title) || titleOf(l);
     /* Khanh 23/11: không hiện cột ⚠ N ở dòng danh sách; số mục thiếu chỉ ở chi tiết căn (Thiếu N mục). */
     var where = [street && street !== title ? street : '', area].filter(Boolean).join(', ');
-    var other = l.broker_name && l.broker_id != null && viewerId !== '' && String(l.broker_id) !== viewerId ? String(l.broker_name) : '';
+    /* Khanh 23/11: KHÔNG hiện tên môi giới ở dòng căn (kể cả căn của môi giới khác). Kiểu Chat: đường, khu ở trái + huy hiệu tình trạng ở phải (CSS đảo thứ tự). */
     var l3 = extra && extra.left3 !== undefined ? extra.left3 :
-      (rs.dot === 'attn' ? '<span class="v3-late">' + esc(rs.label) + '</span>' : esc(rs.label)) +
-      (where ? '<span class="v3-where"> · ' + esc(where) + '</span>' : '') + (other ? ' · ' + esc(other) : '');
+      '<span class="v3-st3' + (rs.dot === 'attn' ? ' v3-late' : '') + '">' + esc(rs.label) + '</span>' +
+      (where ? '<span class="v3-sep"> · </span><span class="v3-where">' + esc(where) + '</span>' : '');
     var age = l.age_days != null && l.age_days !== '' ? '<span class="v3-age v3-num' + (l.attn === true ? ' is-late' : '') + '">' + esc(l.age_days) + ' ngày</span>' : '';
     return photoCell(l, rs) +
       '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(title) + '</span></span>' +
-      '<span class="v3-lr__l2">' + specLine(l) + '</span><span class="v3-lr__spec">' + esc(specText(l, area)) + '</span><span class="v3-lr__l3">' + l3 + (extra && extra.left3 !== undefined ? '' : amenityIcons(l)) + '</span></span>' +
+      '<span class="v3-lr__l2">' + specLine(l) + '</span><span class="v3-lr__spec">' + esc(specText(l, area)) + '</span><span class="v3-lr__l3">' + l3 + (extra && extra.left3 !== undefined ? '' : amenityIcons(l)) + '</span>' + (extra && extra.left3 !== undefined ? '' : amenityLine(l)) + '</span>' +
       '<span class="v3-lr__side"><span class="v3-lr__pr v3-num' + (price ? '' : ' is-none') + '">' + esc(price || 'Chưa có giá') + '</span>' + age + '</span>';
   }
   function listRow(l, extra) {
