@@ -1304,24 +1304,25 @@ class Handler(BaseHTTPRequestHandler):
 
     def _legacy_v1_redirect(self, query):
         """Keep already-sent v1 Mini App URLs usable after v1 removal."""
+        ui = "/" + config.WEBAPP_UI  # /v2 or /v3
         view = query.get("view")
         ident = query.get("id") or query.get("request_id")
         if view == "listing" and query.get("tab") == "post" and ident:
-            target = "/v2/listings/" + quote(ident, safe=":") + "/post"
+            target = ui + "/listings/" + quote(ident, safe=":") + "/post"
         elif view == "listing" and ident:
-            target = "/v2/listings/" + quote(ident, safe=":")
+            target = ui + "/listings/" + quote(ident, safe=":")
         elif view in ("propose", "xbroker") and ident:
-            target = "/v2/xbroker/" + quote(ident, safe=":")
+            target = ui + "/xbroker/" + quote(ident, safe=":")
         elif view == "xbroker":
-            target = "/v2/xbroker"
+            target = ui + "/xbroker"
         elif view == "shares":
-            target = "/v2/shares"
+            target = ui + "/shares"
         elif view == "batch":
-            target = "/v2/listings"
+            target = ui + "/listings"
         elif view == "intake":
-            target = "/v2/listings/new"
+            target = ui + "/listings/new"
         else:
-            target = "/v2/"
+            target = ui + "/"
         rest = [(k, v) for k, v in query.items() if k != "view"]
         if rest:
             target += "?" + urlencode(rest)
