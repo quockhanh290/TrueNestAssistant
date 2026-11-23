@@ -42,7 +42,7 @@ def test_the_shell_loads_the_static_files_and_stays_noindex(web, db):
     assert status == 200 and 'name="robots" content="noindex' in html
     for name in FILES:
         assert "/static/kho/" + name in html, name
-    assert "/static/v2/tokens.css" in html
+    assert "/static/v3/tokens.css" in html   # KHO-V3 (decision 78, 23/11): was v2
     assert "noindex" in headers.get("x-robots-tag", "") and headers.get("x-frame-options") == "DENY"
     assert "googleapis" not in html and "cdn" not in html.lower()
     assert 'data-id="h2"' in web.get("/kho/h2")[1]
