@@ -136,7 +136,7 @@
     var spec = [bedroom, l.area_m2 != null && l.area_m2 !== '' ? l.area_m2 + ' m²' : '', area].filter(Boolean).join(' · ');
     var missing = Array.isArray(l.missing_required) ? l.missing_required : [];
     var lack = missing.length ? '<span class="v3-lack" data-edit-field="' + esc(missing[0].field || '') + '" data-edit-path="/listings/' + esc(l.id) + '/edit">' + UI.ICON.alert(14) + missing.length + '</span>' : '';
-    var l3 = extra && extra.left3 !== undefined ? extra.left3 : esc([rs.label, brokerName].filter(Boolean).join(' · '));
+    var l3 = extra && extra.left3 !== undefined ? extra.left3 : (rs.dot === 'attn' ? '<span class="v3-late">' + esc(rs.label) + '</span>' : esc(rs.label)) + (brokerName ? ' · ' + esc(brokerName) : '');
     var age = l.age_days != null && l.age_days !== '' ? '<span class="v3-age v3-num' + (l.attn === true ? ' is-late' : '') + '">' + esc(l.age_days) + ' ngày</span>' : '';
     return photoCell(l, rs) +
       '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(title) + '</span></span>' +
@@ -605,16 +605,16 @@
     options = options || { mode: 'broker' };
     var id = String(d.id), st = UI.listingStatus(d), score = Math.round(Number(d.quality_score) || 0);
     var scoreKey = score >= 80 ? 'open' : score >= 50 ? 'soon' : 'urgent';
-    var gallery = UI.listingGallery(d, 'tn-hero', st, true);
+    var gallery = UI.listingGallery(d, 'tn-hero', st, true), heroLabel = st.key === 'open' ? 'Còn trống' : st.label;
     var h = '<div class="tn-detail" data-detail-id="' + esc(d.id) + '"><div class="tn-detail__hero">' + gallery +
-      (options.mode === 'broker' ? '<button type="button" class="tn-ai-pill tn-s-' + scoreKey + '" data-act="quality"><i></i>Điểm AI ' + score + '</button>' : '') + '</div>';
+      (options.mode === 'broker' ? '<button type="button" class="v3-hero-st tn-s-' + st.key + '" data-act="status"><i class="v3-dot v3-dot--' + (DOT[st.key] || 'soon') + '"></i>' + esc(heroLabel) + '</button>' : '') + '</div>';
     var missing = d.missing_required || [];
-    h += '<div class="tn-dh"><div class="tn-dp"><span class="tn-num">' + esc(d.price || UI.fmtPrice(d.price_vnd) || 'Chưa có giá') + '</span><small>/tháng</small><button type="button" class="tn-pill' + (st.key === 'open' ? '' : ' tn-pill--soon') + ' tn-s-' + st.key + '" data-act="status">' + esc(st.label) + '</button></div>' +
+    h += '<div class="tn-dh"><div class="tn-dp"><span class="tn-num">' + esc(d.price || UI.fmtPrice(d.price_vnd) || 'Chưa có giá') + '</span><small>/tháng</small></div>' +
       '<h1 class="tn-dn">' + esc(addressLine(d) || UI.listingTitle(d)) + '</h1>' + marketLine(d.market) + dupLine(d) + '</div>';
     var specs = [
       ['bed','Phòng ngủ', 'bedrooms', d.bedrooms != null ? d.bedrooms : cleanLabel(d.bedroom_label)], ['bath','Phòng tắm','bathrooms', d.bathrooms != null ? d.bathrooms : ''], ['area','Diện tích','area_m2', d.area_m2 != null ? d.area_m2 + ' m²' : ''], ['sofa','Nội thất','furnishing', d.labels && d.labels.furnishing || ''],
       ['eye','View','view', (d.view_labels || []).join(', ')], ['paw','Thú cưng','pet_policy', d.labels && d.labels.pet_policy || (d.pet_policy === 'allowed' ? 'Được' : '')],
-      ['calendar','Trống từ','available_from', (d.availability && d.availability.label) || fmtIso(d.available_from)], ['tag','Cọc','deposit_months', d.deposit_months ? d.deposit_months + ' tháng' : '']
+      ['calendar','Trống từ','available_from', d.availability && d.availability.state === 'unavailable' ? '—' : (d.availability && d.availability.label) || fmtIso(d.available_from)], ['tag','Cọc','deposit_months', d.deposit_months ? d.deposit_months + ' tháng' : '']
     ];
     var pt = String(d.property_type || '').toLowerCase();
     specs = specs.map(function (x) { var v = detailValue(d, x[2], x[3], x[1]); return v ? { icon:x[0], label:x[1], field:x[2], value:v.missing ? 'Chưa rõ' : v.value, missing:v.missing, tip:detailTip(v) } : { icon:x[0], label:x[1], field:x[2], value:'Chưa rõ', missing:true, tip:'' }; });
