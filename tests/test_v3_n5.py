@@ -502,6 +502,24 @@ def test_viewings_actions_write_like_v2(tmp_path, vid, act, tab, body, ask, toas
     assert any(toast in t for t in r["afters"][-1]["toasts"])
 
 
+@needs_node
+@pytest.mark.parametrize("extra,expect", [
+    ({"preferred_band": "morning", "band_hours": []}, {"resched", "decline"}),
+    ({}, {"confirm", "resched", "decline"}),
+])
+def test_viewings_pending_with_preferred_band_never_shows_done_or_cancel(tmp_path, extra, expect):
+    """Lịch pending có preferred_band mà band_hours rỗng: chỉ Đổi giờ + Từ chối (không Xác nhận / Đã xem / Hủy lịch).
+    Luật bot (broker_clients/feat_viewings.py): pending không bao giờ có Đã xem hay Hủy lịch. v2 pages-lists.js:294-300
+    có lỗi else-chain rơi sang bộ nút 'đã hẹn' đúng ca này; v3 phải làm đúng. Ca đối chứng: không preferred_band
+    thì Xác nhận / Đổi giờ / Từ chối."""
+    vp = dict(V_PEND, **extra)
+    replies = {"/api/viewings": {"viewings": [vp], "awaiting_feedback": []}}
+    r = v3(tmp_path, "/viewings", replies=replies, steps=[{"click": '@[data-tab="pending"]'}])
+    assert all(a["hit"] for a in r["afters"])
+    acts = vw_actions(all_html(r))
+    assert acts.get("v1") == expect, acts
+
+
 # ==========================================================================
 # 4. /deals, /deals/:id (L2, L3)
 # ==========================================================================
