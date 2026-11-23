@@ -97,7 +97,7 @@
         { name: 'highlights', label: 'Điểm nổi bật', type: 'tag_list', suggestions: HIGHLIGHT_SUGGESTIONS }
       ] },
       { title: 'Liên hệ chủ nhà', fields: [
-        { name: 'primary_phone', label: 'Số điện thoại chủ nhà', type: 'tel', required: true, serverRequired: true }
+        { name: 'primary_phone', label: 'Số điện thoại chủ nhà', type: 'tel', required: true, serverRequired: true, placeholder: 'Số điện thoại' }
       ] },
       { title: 'Mô tả', fields: [
         { name: 'description', label: 'Nội dung mô tả', type: 'textarea', optional: true, rows: 4 }
@@ -160,8 +160,8 @@
       ] },
       { title: 'Mô tả', fields: [{ name: 'description', label: 'Nội dung mô tả', type: 'textarea', optional: true, rows: 4 }] },
       { title: 'Liên hệ', fields: [
-        { name: 'landlord_phone', label: 'Chủ nhà', type: 'tel' },
-        { name: 'primary_phone', label: 'Số trong tin', type: 'tel', required: true, serverRequired: true }
+        { name: 'landlord_phone', label: 'Chủ nhà', type: 'tel', placeholder: 'Số điện thoại' },
+        { name: 'primary_phone', label: 'Số trong tin', type: 'tel', required: true, serverRequired: true, placeholder: 'Số điện thoại' }
       ] },
       { title: 'Ghi chú riêng', fields: [{ name: 'private_note', label: 'Nội dung ghi chú riêng', type: 'textarea', optional: true, rows: 3, hint: 'Chỉ môi giới xem được ghi chú này.' }] }
     ];

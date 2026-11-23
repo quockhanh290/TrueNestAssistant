@@ -704,8 +704,18 @@ def test_f3_v3_keeps_primary_phone_input():
     """F3: máy chủ bắt buộc primary_phone -> v3 không ẩn ô 'Số trong tin' / mục Liên hệ, báo thiếu như v2."""
     src = _src()
     assert "hideMissingContact" not in src and "v3-hide" not in src
-    assert "{ name: 'primary_phone', label: 'Số trong tin', type: 'tel', required: true, serverRequired: true }" in src
-    assert "{ name: 'landlord_phone', label: 'Chủ nhà', type: 'tel' }" in src
+    assert "{ name: 'primary_phone', label: 'Số trong tin', type: 'tel', required: true, serverRequired: true, placeholder: 'Số điện thoại' }" in src
+    assert "{ name: 'landlord_phone', label: 'Chủ nhà', type: 'tel', placeholder: 'Số điện thoại' }" in src
+    assert "label: 'Số điện thoại chủ nhà', type: 'tel', required: true, serverRequired: true, placeholder: 'Số điện thoại' }" in src
+
+
+def test_v3_phone_inputs_have_border_css():
+    """Ô SĐT F1/F3 không còn trông như khối trống: viền theo token + bo như ô khác (Khanh 23/11)."""
+    css = (V3 / "v3.css").read_text(encoding="utf-8")
+    m = re.search(r'\.tn-fr input\[name="primary_phone"\],\.tn-fr input\[name="landlord_phone"\]\{([^}]*)\}', css)
+    assert m, "thiếu luật viền cho ô primary_phone / landlord_phone"
+    assert re.search(r"border:1px solid var\(--b-line\)", m.group(1)) and "var(--r-field)" in m.group(1)
+    assert not re.search(r"#[0-9a-fA-F]{3,6}", m.group(1))
 
 
 def test_f1_v3_photo_required_in_source():

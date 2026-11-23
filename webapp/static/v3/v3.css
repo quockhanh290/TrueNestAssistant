@@ -447,6 +447,8 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 :root:not([data-list="luoi"]):not([data-list="anh"]) .v3-lr:not(.v3-lr--sk) .v3-lr__pr{grid-column:4;grid-row:1;justify-self:end;margin-left:8px;line-height:20px}
 :root:not([data-list="luoi"]):not([data-list="anh"]) .v3-lr:not(.v3-lr--sk) .v3-age{grid-column:4;grid-row:2;justify-self:end;margin-left:8px;line-height:18px}
 /* N4b: stepper phòng ngủ / phòng tắm và thẻ ảnh (F1/F3) */
+.tn-fr input[name="primary_phone"],.tn-fr input[name="landlord_phone"]{border:1px solid var(--b-line);border-radius:var(--r-field);padding:4px 12px;min-height:44px}
+.tn-fr input[name="primary_phone"]::placeholder,.tn-fr input[name="landlord_phone"]::placeholder{color:var(--b-ink-3);opacity:1}
 .tn-fr__note:has(.v3-stepw){display:flex;align-items:center;gap:12px}
 .tn-fr__note:has(.v3-stepw) > svg{flex:none;margin:0}
 .tn-fr__note:has(.v3-stepw) > span{display:block;flex:1;min-width:0}
