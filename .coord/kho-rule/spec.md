@@ -430,7 +430,7 @@ gọi thẳng `create_viewing` thì bỏ qua luật giờ, khách và lần ch�
   (tên tham số do người viết test đặt theo cờ cùng tên của route). Không đổi `gate.usable_listing`, `owner_of`.
 - Chỉ `renter_schedule.confirm` bật, **sau khi** tự kiểm mọi id của `listing_ids` và mọi khoá của `agreed_prices` thuộc
   lời mời này (căn và bản lúc khách xin) và đã chặn theo 49. `write_core` không chặn hộ 49: tin đã cho thuê vẫn lưu được.
-- `webapp/server.py`: cờ `own_deleted_listing_ok` chỉ gắn route POST confirm. Khoá của `agreed_prices` không qua lớp sở hữu.
+- `webapp/server.py`: cờ `own_deleted_listing_ok`: trong luồng lịch xem chỉ gắn route POST confirm; POST /api/share giữ nguyên như SHARESENT (điều phối quyết 23/11). Cổng máy: đúng 2 route có cờ (share + confirm), không hơn. Khoá của `agreed_prices` không qua lớp sở hữu.
 - Lịch lưu đúng các id đã nhận, kể cả đã gỡ. Kiểm bằng dòng `viewings`: tin nhắc trước giờ xem tự lấy shortlist khi
   danh sách rỗng nên không lộ lỗi.
 
