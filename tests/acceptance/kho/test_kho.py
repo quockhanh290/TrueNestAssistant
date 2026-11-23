@@ -1,5 +1,7 @@
 """KHO (owner decisions 05/11): the stock page lists only homes that match the request, through the SAME matching the
-lead flow uses; one real home is one row at its lowest price; poor listings (< 50) go last; no broker is named;
+lead flow uses; one real home is one row at its lowest price; no broker is named;
+KHO-RULE 23/11 (.coord/kho-rule/spec.md 2.K line 201-205): the stock is the kho itself (cards with 12 fields, > 65
+points, 5 web photos), sorted by price, no incomplete group: poor homes alone are not in it;
 "Xin xem" feeds the existing CB3 proposal/shortlist/viewing flow. Spec: .coord/clientbot/kho-spec.md. Written by the
 coordinator before any code exists.
 
@@ -39,12 +41,17 @@ def expected_prices(mr):
 
 
 def test_stock_equals_the_lead_flow_matching(app, rw):
+    """KHO-RULE (spec 2.K line 203, 207): the stock = homes on the kho, THEN the same matching as the lead flow (>= 40).
+    The lead flow itself does not follow the kho door, so it still finds the two poor homes (9.9M, 12.2M); the stock
+    is the lead-flow set minus them (it used to be equal)."""
     rid, mr, ids = stock_world(rw)
     request, expected = expected_prices(mr)
     assert expected and len(expected) < 8, "the world must have both matching and non-matching homes"
     assert not ({25_000_000, 11_100_000, 12_900_000} & expected)
+    poor_homes = {9_900_000, 12_200_000}
+    assert poor_homes <= expected, "control: the lead flow still matches the poor homes"
     body = stock_ok(app, rid)
-    assert set(prices(body)) == expected, (sorted(prices(body)), sorted(expected))
+    assert set(prices(body)) == expected - poor_homes, (sorted(prices(body)), sorted(expected))
     from db import match
     for uid, own in ((L, {11_000_000, 13_200_000, 9_900_000}), (M, {10_400_000, 12_200_000}),
                      (T, {25_000_000}), (H, {11_100_000})):
@@ -52,14 +59,15 @@ def test_stock_equals_the_lead_flow_matching(app, rw):
         assert has == bool(own & set(prices(body))), (uid, has, prices(body))
 
 
-def test_sorted_cheapest_first_poor_listings_last(app, rw):
+def test_sorted_cheapest_first_and_poor_homes_are_not_in_the_stock(app, rw):
+    """Rewritten for KHO-RULE (spec .coord/kho-rule/spec.md 2.K lines 203-204, decision C1; 2.0 line 99): the client
+    bot stock is the kho (one door with /kho), sorted by price, with NO incomplete group. The poor homes of the world
+    (9.9M, 12.2M, under 50 points, alone) are not on the kho, so they are not in the stock, even though they are cheaper.
+    Replaces test_sorted_cheapest_first_poor_listings_last (old kho spec 5/11 item 2)."""
     rid, mr, ids = stock_world(rw)
     body = stock_ok(app, rid)
-    complete = [i for i in body["items"] if not i["incomplete"]]
-    incomplete = [i for i in body["items"] if i["incomplete"]]
-    assert [i["price_vnd"] for i in complete] == [10_400_000, 11_000_000, 13_200_000]
-    assert [i["price_vnd"] for i in incomplete] == [9_900_000, 12_200_000]
-    assert body["items"] == complete + incomplete, "incomplete homes come after every complete one, even when cheaper"
+    assert prices(body) == [10_400_000, 11_000_000, 13_200_000], prices(body)
+    assert not [i for i in body["items"] if i.get("incomplete")], "no incomplete group any more (2.K line 204)"
 
 
 def test_same_real_home_is_one_row_at_its_lowest_price(app, rw):
@@ -197,19 +205,31 @@ def test_ask_stops_when_a_home_left_the_stock(app, rw):
     assert responses(rw, mr) == {}
 
 
-def test_ask_poor_homes_go_straight_in_no_window_no_cap_of_five(app, rw):
-    """Owner 05/11: Xin xem skips the 30 minute window (a < 50 point home would be refused there) and the 5 broker cap."""
+def test_ask_reaches_a_poor_copy_of_a_home_on_the_kho_no_window_no_cap_of_five(app, rw):
+    """Owner 05/11 kept: Xin xem skips the 30 minute window and the 5 broker cap. Rewritten for KHO-RULE: a poor home
+    alone is no longer in the stock (spec 2.K line 203-204), so the window is now exercised by a poor COPY (< 50 points)
+    of a home that is on the kho: it still receives the ask (spec 2.C line 137, decision 75; 2.M line 232).
+    Replaces test_ask_poor_homes_go_straight_in_no_window_no_cap_of_five."""
     uids = [77000201 + n for n in range(6)]
+    first = None
     for n, uid in enumerate(uids):
-        poor(rw, uid, 10_000_000 + n * 100_000)
+        lid = good(rw, uid, 10_000_000 + n * 100_000, area_m2=60)
+        first = first or lid
+    photos(rw, first, PHOTO[0], PHOTO[1])
+    weak_uid = 77000299
+    weak = photos(rw, poor(rw, weak_uid, 10_050_000, area_m2=60), PHOTO[0], flip(PHOTO[1], 3))
+    from db import listing_rules, same_unit
+    assert listing_rules.listing_quality(rw.db.get_listing(weak)) < 50, "fixture: the copy must be under 50"
+    assert len(same_unit.same_unit_groups([first, weak], rw.path)) == 1, "fixture: the poor copy is the same home"
     rid = rw.request()
     mr = rw.mr_of(rid)
     body = stock_ok(app, rid)
-    assert len(body["items"]) == 6 and all(i["incomplete"] for i in body["items"])
+    assert len(body["items"]) == 6, prices(body)
     status, answer = ask(app, rid, [i["key"] for i in body["items"]])
     assert status == 200 and answer.get("count") == 6, (status, answer)
-    assert set(responses(rw, mr)) == set(uids)
-    assert len(rw.shortlist(rid)) == 6
+    assert set(responses(rw, mr)) == set(uids) | {weak_uid}, sorted(responses(rw, mr))
+    assert weak in responses(rw, mr)[weak_uid]
+    assert len(rw.shortlist(rid)) == 7
 
 
 # ---- the two-hour message: one button to the stock ---------------------------------------------------------------------
@@ -247,18 +267,16 @@ def kho(p, rid, selector="[data-kho-page]"):
     p.go("/v2/kho/" + quote(rid, safe=":"), selector)
 
 
-def test_phone_data_state_order_incomplete_heading_and_no_names(app, rw, phone):
+def test_phone_data_state_order_no_incomplete_heading_and_no_names(app, rw, phone):
+    """Rewritten for KHO-RULE (spec 2.K line 204: no incomplete group, sorted by price): the phone shows the three
+    homes on the kho by price and never the incomplete heading. Replaces
+    test_phone_data_state_order_incomplete_heading_and_no_names."""
     rid, mr, ids = stock_world(rw)
     p = phone()
     kho(p, rid, "[data-kho-item]")
     got = p.page.eval_on_selector_all("[data-kho-item]", "els => els.map(e => Number(e.dataset.khoPrice))")
-    assert got == [10_400_000, 11_000_000, 13_200_000, 9_900_000, 12_200_000], got
-    assert p.count("[data-kho-incomplete-heading]") == 1
-    after_heading = p.page.evaluate("""() => {
-        const h = document.querySelector('[data-kho-incomplete-heading]');
-        return [...document.querySelectorAll('[data-kho-item]')].map(e =>
-            !!(h.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)); }""")
-    assert after_heading == [False, False, False, True, True], after_heading
+    assert got == [10_400_000, 11_000_000, 13_200_000], got
+    assert p.count("[data-kho-incomplete-heading]") == 0
     assert p.visible("[data-kho-request]")
     body = p.text()
     assert not [n for n in NAMES.values() if n in body] and "0911" not in body
@@ -340,10 +358,11 @@ def test_phone_tick_two_and_press_the_bottom_button(app, rw, phone):
     p.tap(f'[data-kho-pick="{keys[1]}"]')
     assert "2" in p.main_button()
     p.tap(MAIN)
-    p.page.wait_for_timeout(500)
+    # KHO-RULE: the ask now reads the whole kho (one door, spec 2.K line 205) and took ~0.9 s on this 8-listing world
+    # (measured 23/11), so the test waits for the page the answer opens instead of a fixed 500 ms.
+    p.wait("[data-offers-page]", timeout=8000)
     posts = [b for url, b in p.sent if "/api/renter/stock/" in url and url.endswith("/ask")]
     assert len(posts) == 1 and sorted(posts[0]["keys"]) == sorted(keys[:2]), p.sent
     assert len(responses(rw, mr)) == 2 and len(rw.shortlist(rid)) == 2
-    p.wait("[data-offers-page]", timeout=8000)
     assert "/v2/offers/" in p.page.url
     assert p.page.locator('[aria-pressed="true"][data-select-home]').count() >= 2, "the asked homes are already ticked"
