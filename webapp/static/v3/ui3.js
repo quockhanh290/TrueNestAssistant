@@ -43,5 +43,23 @@
     return UI.msg('alert', title, esc(hint || UI.errorText(e)), '<button type="button" class="tn-btn" data-retry>Thử lại</button>', 'alert');
   }
 
-  window.TrueNestUI3 = { href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure };
+  /* N3: dong khach dung chung (danh sach khach, khach hop voi can, chon khach de gui). Co o.to thi la the <a> chạm cả dòng; khong thi la nut (man chon khach). */
+  function clientRow(o) {
+    var inner = UI.avatar(o.name || 'Khách', 44) + '<span class="v3-cl__b"><span class="v3-cl__l1"><span class="v3-cl__t">' + esc(o.name || 'Khách') + '</span></span>' +
+      (o.l2 ? '<span class="v3-cl__l2">' + esc(o.l2) + '</span>' : '') + (o.l3 ? '<span class="v3-cl__l3">' + o.l3 + '</span>' : '') + '</span>' +
+      (o.side ? '<span class="v3-cl__side">' + o.side + '</span>' : '');
+    if (o.to) return '<a class="v3-cl" href="' + href(o.to) + '" data-go="' + esc(o.to) + '">' + inner + '</a>';
+    return '<button type="button" class="v3-cl" ' + (o.attrs || '') + '>' + inner + '</button>';
+  }
+  function clientSkeleton(n) {
+    var one = '<div class="v3-cl v3-cl--sk">' + UI.sb('44px', 44, 'border-radius:50%;flex:none') + '<span class="v3-cl__b">' + UI.sb('50%', 16) + UI.sb('78%', 12, 'margin-top:4px') + '</span></div>', out = '';
+    for (var i = 0; i < (n || 4); i++) out += one;
+    return UI.skWrap('<div class="tn-rows v3-grp">' + out + '</div>');
+  }
+  /* Tham so errorHtml cua UI.load: bon trang thai loi (mang co Thu lai, 401 khong co Thu lai, 404 co loi ve danh sach) voi lien ket v3. */
+  function loadError(what, kind) {
+    return function (e) { return fix(UI.errorState(e, what, kind)); };
+  }
+
+  window.TrueNestUI3 = { href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError };
 })();
