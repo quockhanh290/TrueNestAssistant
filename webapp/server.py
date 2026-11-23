@@ -34,6 +34,7 @@ import hmac
 import ipaddress
 import json
 import os
+import re
 import sys
 import time
 from contextlib import closing
@@ -77,6 +78,7 @@ from media import photo_store  # noqa: E402
 from renter import renter_offers  # noqa: E402
 from renter import renter_rules  # noqa: E402
 from renter import renter_text  # noqa: E402
+from account import fee_bill  # noqa: E402
 
 log = logging.getLogger("webapp")
 
@@ -576,6 +578,8 @@ ROUTES = [
     Route("POST", "/api/listing/{listing}/refresh",
           lambda r: api.refresh_listing(r.broker, r.p["listing"],
                                         r.body.get("status"))),
+    Route("GET", "/api/post/preview",
+          lambda r: api2.post_preview_api(r.broker)),
     Route("GET", "/api/post/{listing}",
           lambda r: api.get_post(r.broker, r.p["listing"],
                                  lang=r.q.get("lang", "vi"))),
@@ -974,6 +978,79 @@ class Handler(BaseHTTPRequestHandler):
         return self._json(201, {"url": url, "thumbnail_url": photos.thumb_url(url),
                                 "dhash": dhash, "phash": phash})
 
+    def _upload_fee_bill(self, query, deal_id, path):
+        """Accept one raw bill image and send it to the configured admin."""
+        broker_id = self._auth(query)
+        if not broker_id:
+            return self._unauthorized()
+        ctype = self.headers.get("Content-Type", "").split(";", 1)[0].lower()
+        if ctype not in ("image/jpeg", "image/png", "image/webp"):
+            raise BadRequest({"error": "unsupported_media_type",
+                              "error_vi": "Chỉ nhận ảnh bill (JPG, PNG, WEBP)."}, status=415)
+        try:
+            length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            raise BadRequest({"error": "bad_content_length",
+                              "error_vi": "Kích thước ảnh bill không hợp lệ."}) from None
+        if length < 1:
+            raise BadRequest({"error": "empty_photo",
+                              "error_vi": "Ảnh bill đang trống."})
+        if length > photos.MAX_PHOTO_BYTES:
+            raise BadRequest({"error": "too_large",
+                              "error_vi": "Ảnh quá lớn (tối đa 10 MB)."}, status=413)
+        refusal = broker_write_refusal(broker_id, "POST", path)
+        if refusal:
+            return self._json(*refusal)
+        deal = db.get_deal(deal_id)
+        if not deal or deal.get("broker_id") != broker_id:
+            return self._json(404, {"error": "not_found"})
+        shared_refusal = fee_bill.bill_refusal(deal)
+        if shared_refusal == "deal_paid":
+            return self._json(409, {"error": "deal_paid",
+                                    "error_vi": "Deal này đã xác nhận nộp phí rồi."})
+        if shared_refusal == "no_fee_due":
+            return self._json(409, {"error": "no_fee_due",
+                                    "error_vi": "Deal này không có phí sàn phải nộp."})
+
+        with self.server.fee_bill_lock(deal_id):
+            deal = db.get_deal(deal_id)
+            if not deal or deal.get("broker_id") != broker_id:
+                return self._json(404, {"error": "not_found"})
+            shared_refusal = fee_bill.bill_refusal(deal)
+            if shared_refusal == "deal_paid":
+                return self._json(409, {"error": "deal_paid",
+                                        "error_vi": "Deal này đã xác nhận nộp phí rồi."})
+            if shared_refusal == "no_fee_due":
+                return self._json(409, {"error": "no_fee_due",
+                                        "error_vi": "Deal này không có phí sàn phải nộp."})
+            if shared_refusal == "already_sent":
+                body, status = api2.get_deal_api(broker_id, deal_id)
+                body["already_sent"] = True
+                return self._json(status, body)
+            raw = self.rfile.read(length)
+            self._body_read = True
+            if len(raw) != length:
+                raise BadRequest({"error": "incomplete_body",
+                                  "error_vi": "Ảnh bill tải lên chưa đủ."})
+            try:
+                from io import BytesIO
+                from PIL import Image
+                with Image.open(BytesIO(raw)) as image:
+                    image.verify()
+            except Exception:
+                raise BadRequest({"error": "invalid_image",
+                                  "error_vi": "Ảnh bill không đọc được, chụp lại giúp em."}) from None
+            sent = fee_bill.send_bill_bytes(broker_id, deal, raw)
+            if sent == "admin_not_configured":
+                return self._json(503, {"error": sent,
+                                        "error_vi": "Chưa cấu hình admin nhận bill."})
+            if sent != "sent":
+                return self._json(502, {"error": "bill_send_failed",
+                                        "error_vi": "Chưa gửi được bill cho admin. Thử lại sau ít phút."})
+            body, status = api2.get_deal_api(broker_id, deal_id)
+            body["already_sent"] = False
+            return self._json(status, body)
+
     def _renter_tgphoto(self, value):
         """Serve one signed, still-authorized renter offer photo. SECFIX15b M11: the bytes come from a small
         in-memory cache once fetched (the token and the offer are still checked on every request), and at most
@@ -1175,6 +1252,10 @@ class Handler(BaseHTTPRequestHandler):
 
         if method == "POST" and path == "/api/photos":
             return self._upload_photo(query)
+        if method == "POST":
+            match = re.fullmatch(r"/api/deal/([^/]+)/fee-bill", path)
+            if match:
+                return self._upload_fee_bill(query, match.group(1), path)
 
         if method == "GET":
             prefix = "/api/tgphoto/"
@@ -1505,6 +1586,12 @@ class Server(ThreadingHTTPServer):
         self.renter_api_rate = SlidingWindow(RENTER_API_PER_MINUTE, 60)
         self.tgphoto_slots = _threading.BoundedSemaphore(4)
         self.tgphoto_cache = _PhotoCache()
+        self._fee_bill_locks = {}
+        self._fee_bill_locks_guard = _threading.Lock()
+
+    def fee_bill_lock(self, deal_id):
+        with self._fee_bill_locks_guard:
+            return self._fee_bill_locks.setdefault(deal_id, _threading.Lock())
 
     def handle_error(self, request, client_address):
         # socketserver would print to sys.stderr (None under pythonw)

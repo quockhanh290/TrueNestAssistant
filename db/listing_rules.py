@@ -1856,6 +1856,26 @@ def generate_post_for(broker_id, listing_id, lang):
             "langs": db.get_saved_post_langs(listing_id)}
 
 
+def preview_post_for(broker_id):
+    """Build a read-only preview from the broker's newest non-deleted listing."""
+    settings = db.get_post_settings(broker_id)
+    lang = settings.get("default_lang", "vi")
+    listings = db.search_listings(broker_id, {}, limit=1, offset=0)
+    if not listings:
+        return {"ok": True, "listing": None, "lang": lang, "text": None}
+    if lang in ("ko", "zh", "ru"):
+        refusal = feature_refusal(broker_id, "fb_multilang")
+        if refusal:
+            return {"ok": False, **refusal, "error_vi": refusal["text_vi"]}
+    listing = listings[0]
+    text = build_post_for_listing(
+        listing, lang, settings, use_translation=False)
+    return {"ok": True,
+            "listing": {"id": listing["id"],
+                        "title": listing_display_name(listing.get("parsed") or {})},
+            "lang": lang, "text": text}
+
+
 def regenerate_posts(broker_id, listing_id, *, confirm=False):
     """Rebuild every saved language from the current listing and settings."""
     listing = usable_listing(broker_id, listing_id)

@@ -69,6 +69,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppI
 from telegram.ext import ContextTypes
 
 from account import admin_billing
+from account import fee_bill
 from core import config
 from tgkit import admin_notify
 import db
@@ -159,6 +160,12 @@ async def ask_is_receipt(update, ctx, uid, file_id, caption=""):
         ]))
 
 
+def _billable_deals(broker_id):
+    """Bot candidates use the shared bill refusals; pending stays replaceable."""
+    return [deal for deal in db.unpaid_deals(broker_id)
+            if fee_bill.bill_refusal(deal) in (None, "already_sent")]
+
+
 async def receipt_yes_cb(update, ctx):
     """Broker confirmed the photo is a transfer receipt -> forward to admin."""
     q = update.callback_query
@@ -168,7 +175,7 @@ async def receipt_yes_cb(update, ctx):
     if not pend:
         await q.edit_message_text(f"Hết hạn rồi, {get_pronoun(uid)} up lại ảnh giúp em nhé.")
         return
-    debts = db.unpaid_deals(uid)
+    debts = _billable_deals(uid)
     if not debts:
         await q.edit_message_text(
             f"{get_pronoun(uid).capitalize()} không còn công nợ nào. Ảnh này em bỏ qua nhé 😊",
@@ -298,7 +305,7 @@ async def bill_pick_cb(update, ctx):
     if _ASCII_NUMBER_RE.fullmatch(choice) and int(choice) >= len(state["deals"]):
         return
     state["used"] = True
-    debts = db.unpaid_deals(uid)
+    debts = _billable_deals(uid)
     if choice == "all":
         valid = len(debts) == len(state["deals"]) and all(
             _same_pick(item, deal) for item, deal in zip(state["deals"], debts))
@@ -358,11 +365,12 @@ async def _send_bill_to_ops_bot(ctx, target_id, file_id, caption, sent_at):
     try:
         tg_file = await ctx.bot.get_file(file_id)
         photo = bytes(await tg_file.download_as_bytearray())
-        token = admin_billing.bill_token(sent_at)
-        sent = await admin_notify.send_photo(
-            photo, caption, parse_mode="HTML",
-            buttons=[[("✅ Đã nhận tiền", f"bill:{env}:confirm:{target_id}.{token}")],
-                     [("❌ Chưa thấy", f"bill:{env}:reject:{target_id}.{token}")]])
+        deal = db.get_deal(target_id)
+        if not deal:
+            return False
+        sent = fee_bill.send_bill_bytes(
+            deal.get("broker_id"), deal, photo, sent_at=sent_at,
+            broker_fallback=False, mark_sent=False) == "sent"
     except Exception as e:
         log.warning("bill photo to ops bot failed: %s", e)
         return False
@@ -383,26 +391,14 @@ async def forward_receipt_to_admin(ctx, broker_id, deal, file_id):
         except Exception:
             pass
         return
-    broker = db.get_broker(broker_id) or {}
-    bname = (broker.get("display_name") or broker.get("username")
-             or f"ID {broker_id}")
-    fee = deal_fee_vnd(deal)
-    closed = deal.get("closed_at")
-    date_s = vntime.fmt(closed, "%d/%m/%Y") if closed else "?"
-    caption = (
-        f"💰 Broker <b>{html.escape(str(bname))}</b> vừa up bill chuyển khoản!\n\n"
-        f"💵 Số tiền: <b>{fmt_price(fee)}</b>\n"
-        f"📝 Deal: {html.escape(str(deal_label(deal)))}\n"
-        f"📅 Ngày chốt: {date_s}\n\n"
-        f"{get_pronoun(admin_id).capitalize()} check tài khoản giúp em nhé 👇"
-    )
+    caption = fee_bill.bill_caption(
+        broker_id, deal, deal_label_fn=deal_label)
     sent_at = admin_billing.bill_sent_now()
     token = admin_billing.bill_token(sent_at)
     kb = InlineKeyboardMarkup([
-        [InlineKeyboardButton("✅ Đã nhận tiền",
-                              callback_data=f"pay:confirm:{deal['id']}.{token}")],
-        [InlineKeyboardButton("❌ Chưa thấy",
-                              callback_data=f"pay:reject:{deal['id']}.{token}")],
+        [InlineKeyboardButton(button["text"], callback_data=button["callback_data"])
+         for button in row]
+        for row in fee_bill.broker_buttons(deal["id"], token)["inline_keyboard"]
     ])
     if await _send_bill_to_ops_bot(ctx, deal["id"], file_id, caption, sent_at):
         db.set_deal_bill_sent(deal["id"], sent_at)

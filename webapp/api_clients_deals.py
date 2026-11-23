@@ -947,6 +947,16 @@ def get_deal_api(broker_id, deal_id):
             "bill_pending": deal.get("bill_sent_at") is not None}, 200
 
 
+def post_preview_api(broker_id):
+    """GET /api/post/preview — render saved settings without writing a post."""
+    result = listing_rules.preview_post_for(broker_id)
+    if not result["ok"]:
+        return {"error": result["kind"],
+                "error_vi": result["error_vi"]}, 400
+    return {"listing": result["listing"], "lang": result["lang"],
+            "text": result["text"]}, 200
+
+
 def _queue_deal_audit(broker_id, deal_id, action, field=None):
     """Queue exactly the admin-visible audit row created by a shared write."""
     for row in db.audit_for_admin(0, broker_id):
