@@ -889,7 +889,7 @@ def _record_text_intake(update, ctx, uid, text, forward_source):
 
 _INTAKE_CALLBACK_PREFIXES = (
     "paste:", "dup:", "imgdup:", "cfm:save:", "cfm:edit:",
-    "cfm:area:", "cfm:add_hl:", "cfm:hl_done:",
+    "cfm:area:", "cfm:add_hl:", "cfm:hl_done:", "b70:",
 )
 _INTAKE_CALLBACK_EXACT = {
     "buf:done", "buf:more", "stray:yes", "stray:new",
@@ -2057,6 +2057,8 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_intake.confirm_save_cb(update, ctx)
     elif data.startswith("cfm:area:"):
         await feat_intake.change_area_cb(update, ctx)
+    elif data.startswith("b70:"):
+        await feat_intake.bundle70_cb(update, ctx)
     elif data == "drafts:resume":
         await feat_intake.drafts_resume_cb(update, ctx)
     elif data == "batch:more":
