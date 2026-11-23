@@ -6,6 +6,7 @@ ConditionPathExists=/etc/truenest/%i.env
 Type=oneshot
 User=truenest
 Group=truenest
+SupplementaryGroups=systemd-journal
 WorkingDirectory=/opt/truenest/app/current/%i
 EnvironmentFile=-/etc/truenest/ops.env
 EnvironmentFile=/etc/truenest/%i.env

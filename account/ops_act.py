@@ -368,7 +368,7 @@ def act(alert_id, code, actor, now=None, path=None):
             kept = conn.execute(
                 "UPDATE ops_alerts SET status='open', acting_at=NULL, confirm_text=NULL, confirm_code=NULL, "
                 "confirm_until=NULL WHERE id=? AND status='acting'", (alert_id,)).rowcount
-            store.log_action(conn, alert_id, row["signal"], row["target"], plain, actor, now, bool(kept),
+            store.log_action(conn, alert_id, row["signal"], row["target"], code, actor, now, bool(kept),
                              result.get("kind") or "ok")
             conn.commit()
         answer = _answer(True, "run" if "run" in result else "done",
