@@ -221,7 +221,8 @@ def _command(op, text):
 
 def _hide_entry():
     # "sent": the CAS uses the status the admin saw when the message went out (d.listing_status), not a fresh read.
-    return {"run": _hide, "confirm": True, "sent": True, "undo": "unhide", "undo_label": "Hiện lại"}
+    return {"run": _hide, "confirm": True, "sent": True, "undo": "unhide", "undo_label": "Hiện lại",
+            "confirm_tail": "Có thể Hiện lại sau."}   # Khanh 23/11: Ẩn căn has Hiện lại, so not "Không hoàn tác được."
 
 
 ACTIONS = {
