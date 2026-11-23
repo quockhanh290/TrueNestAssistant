@@ -34,6 +34,7 @@ from ai import listing_ai
 from media import photo_rules
 from media import listing_photos
 from media import photo_store
+from intake import bundle70
 from intake import review_queue
 from listings.amenities import AMENITY_LABELS
 from intake.normalize import normalize_phone
@@ -257,6 +258,70 @@ async def _append_to_album_target(entry, file_ids, ctx, update=None):
             entry["photo_cap_told"] = True
         return added
     return []
+
+
+def _bundle_markup(listing_id, ask):
+    """SPLIT70: one button per home type + the "both"/"all" button (+ the mini app tick screen from 3 types)."""
+    rows = [[InlineKeyboardButton(label, callback_data=f"b70:{listing_id}:{key}")]
+            for label, key in ask["buttons"]]
+    if ask["multi"]:
+        from urllib.parse import quote
+        from core.utils import webapp_url
+        rows.append([InlineKeyboardButton(
+            bundle70.OPEN_APP_LABEL,
+            web_app=WebAppInfo(url=webapp_url(f"/canxem/draft/{quote(str(listing_id), safe='')}")))])
+    return InlineKeyboardMarkup(rows)
+
+
+async def _ask_bundle(ctx, chat_id, uid, listing, confirming, **send_kw):
+    """SPLIT70 (Khanh 22/11): a post with several home types gets the one question instead of the summary
+    card. True when the question was sent (the card follows the answer)."""
+    ask = bundle70.pending_question(uid, listing, get_pronoun(uid))
+    if not ask:
+        return False
+    confirming["bundle70"] = True
+    ctx.user_data["confirming"] = confirming
+    text = ask["text"] + ("\n\n" + bundle70.TICK_LINE if ask["multi"] else "")
+    await _send_summary_card(ctx, chat_id, text, reply_markup=_bundle_markup(listing["id"], ask), **send_kw)
+    return True
+
+
+async def bundle70_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """b70:<listing_id>:<0..n|both|all> - the answer, through the same bundle70.apply the mini app calls."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    listing_id, key = q.data[len("b70:"):].rsplit(":", 1)
+    result = bundle70.apply(uid, listing_id, key, source="bot")
+    if not result.get("ok"):
+        await q.edit_message_text(result.get("text_vi") or "Tin này không còn nữa ạ.",
+                                  reply_markup=menu_button_keyboard())
+        return
+    await q.edit_message_text(result["text_vi"])
+    chat_id = q.message.chat_id
+    listing = db.get_listing(listing_id)
+    current = ctx.user_data.get("confirming")
+    base = (dict(current) if current and current.get("listing_id") == listing_id else
+            {"listing_id": listing_id, "phone_note": "", "forward_source": "", "field_errors": [],
+             "area_notice": "", "awaiting_highlights": False, "reply_to_message_id": None})
+    base.update({"bundle70": False, "several_prices_notice": ""})
+    copies = [dict(base, listing_id=sid, field_errors=[], bundle70=False) for sid in result.get("sibling_ids") or []]
+    queue = ctx.user_data.setdefault("confirming_queue", [])
+    busy = (current and current.get("listing_id") != listing_id and _confirming_still_open(uid, current))
+    if busy:
+        queue[:0] = [dict(base, field_errors=[])] + copies
+        await ctx.bot.send_message(chat_id, "Em để tin này hiện sau khi xác nhận xong tin đang mở nhé.")
+        return
+    queue[:0] = copies
+    if not queue:
+        ctx.user_data.pop("confirming_queue", None)
+    ctx.user_data["confirming"] = base
+    text, kb = _confirm_summary(listing, get_pronoun(uid), base.get("phone_note", ""),
+                                base.get("forward_source", ""), hl_stage=False)
+    if base.get("area_notice"):
+        text = base["area_notice"] + "\n\n" + text
+    sent = await _send_summary_card(ctx, chat_id, text, reply_markup=kb)
+    _remember_summary_card(uid, chat_id, listing_id, sent)
 
 
 def _confirm_summary(*args, **kwargs):
@@ -2762,6 +2827,11 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
                 _say_repost, ctx, listing_id, old, pn,
                 chat_id, uid, forward_source=fwd_source)
             return listing_id
+    if l and await _ask_bundle(
+            ctx, chat_id, uid, l, confirming_data,
+            **({"reply_to_message_id": reply_to_message_id} if reply_to_message_id else {})):
+        await send_offtopic_note(ctx, chat_id, uid)
+        return listing_id
     ctx.user_data["confirming"] = confirming_data
     text, kb = _confirm_summary(l, pn, phone_note, fwd_source, hl_stage=False)
     if confirming_data["several_prices_notice"]:
@@ -2787,6 +2857,8 @@ def _queued_duplicate(uid, listing, queued):
         return None
     if listing.get("duplicate_of"):
         return None
+    if bundle70.is_answered(listing):
+        return None   # SPLIT70: the copies of one post are not duplicates of each other
     try:
         same = db.find_same_post(
             uid, raw_text=raw,
@@ -2857,6 +2929,8 @@ async def _promote_next_confirming(ctx, chat_id, uid):
                 _say_duplicate, ctx, nxt["listing_id"], old, pn, chat_id, uid,
                 forward_source=nxt.get("forward_source", ""))
             return True
+        if await _ask_bundle(ctx, chat_id, uid, l, nxt):
+            return True
         ctx.user_data["confirming"] = nxt
         text, kb = _confirm_summary(
             l, pn, nxt.get("phone_note", ""),
@@ -2918,15 +2992,28 @@ async def handle_web_draft_saved(ctx, payload):
 # Unsaved drafts offered back after a cleared step: the broker's most recent
 # ones only, so a pile of long-abandoned drafts is not resurfaced forever.
 RESUME_DRAFT_DAYS = 7
-RESUME_DRAFT_MAX = 10
+# Rows read per DB page; NOT a cap -- 23/11 a LIMIT 10 here made the
+# notice say "Còn 10 tin nháp" for a broker with 21.
+_RESUME_DRAFT_PAGE = 50
 
 
 def _unsaved_drafts(uid):
-    """Broker's recent drafts that were never saved (newest first)."""
+    """Every unsaved draft of the broker from the last RESUME_DRAFT_DAYS
+    (newest first). Read page by page, newest first, until a row is older
+    than the window, so the count and the reopened queue are never cut."""
     cutoff = time.time() - RESUME_DRAFT_DAYS * 86400
-    rows = db.list_broker_listings(uid, limit=RESUME_DRAFT_MAX,
-                                   statuses=list(SAVEABLE_STATUSES))
-    return [l for l in rows if (l.get("created_at") or 0) >= cutoff]
+    out, offset = [], 0
+    while True:
+        rows = db.list_broker_listings(uid, limit=_RESUME_DRAFT_PAGE,
+                                       offset=offset,
+                                       statuses=list(SAVEABLE_STATUSES))
+        for l in rows:
+            if (l.get("created_at") or 0) < cutoff:
+                return out
+            out.append(l)
+        if len(rows) < _RESUME_DRAFT_PAGE:
+            return out
+        offset += _RESUME_DRAFT_PAGE
 
 
 async def release_pending_steps(ctx, uid, chat_id, keep_guided=False):

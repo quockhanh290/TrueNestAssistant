@@ -1,0 +1,563 @@
+{
+ "source": "Nhà Tốt C:/tmp/geo/audit/posts.json (chỉ số = vị trí trong tệp); số điện thoại đã che",
+ "labels": "soát tay 23/11 phiên intake-70; price_m = triệu/tháng; price_max_m = đầu cao của khoảng giá",
+ "cases": [
+  {
+   "id": "nt:187",
+   "kind": "two",
+   "text": "CHO THUÊ CĂN HỘ MỚI – FPT CITY ĐÀ NẴNG\n🏢 CHO THUÊ CĂN HỘ MỚI – FPT CITY ĐÀ NẴNG\n📍 Đối diện Đại học FPT\n🌳 View sông, view trường, 2 mặt thoáng, khu dân cư văn minh\n💰 Giá thuê:\n▪ Studio: 4.9 triệu/tháng\n▪ 1PN riêng biệt: 10 triệu/tháng\n✅ Thang máy, khóa từ, camera 24/7\n✅ Tự do giờ giấc\n✅ Nội thất mới, nhiều ánh sáng\n💡 Điện: 4.200đ/kWh\n💧 Nước + phụ phí: 150.000đ/người\n📞 Liên hệ My: ***",
+   "expect": [
+    {
+     "bedrooms": 0,
+     "price_m": 4.9,
+     "price_max_m": null
+    },
+    {
+     "bedrooms": 1,
+     "price_m": 10,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:791",
+   "kind": "two",
+   "text": "cho thuê căn hộ cho gia đình hoặc cá nhân ở lâu dài\nDự án: \nThông tin chi tiết: NCC- CHO THUÊ TOÀ CĂN HỘ 5 TẦNG MT TRẦN NGUYÊN ĐÁN GẦN BIỂN \n\nMặt bằng tầng 1: 9triệu\nTầng 2 có 2 căn 1pn 6-7triệu\nTầng 3 có 2 căn 2pn 7 triệu\nTầng 4 có 2 căn 1 pn 6-7 triệu\nTầng 5 sân thượng giặt phơi\nFull nội thất mới đang vệ sinh \nXem nhà gọi em Mai Khanh lvcc",
+   "expect": [
+    {
+     "bedrooms": 1,
+     "price_m": 6,
+     "price_max_m": 7
+    },
+    {
+     "bedrooms": 2,
+     "price_m": 7,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:1505",
+   "kind": "two",
+   "text": "Cho Thuê Căn 2 Phòng Ngủ Giá 5.5 Tr/th\nCho thuê 2 căn hộ có đầy đủ nội thất tại chung cư the ori garden, phường hải vân, Đà Nẵng\n- Căn 2 phòng ngủ, 58m2, 2 nhà vệ sinh, 1 phòng khách, giá thuê 5.5 tr/tháng, giá thuê chưa bao gồm phí quản lý\n- Căn 3 phòng ngủ, 70m2, 2 nhà vệ sinh, 1 phòng khách, giá thuê 7.5 tr/tháng, giá thuê chưa bao gồm phí quản lý\nThanh toán 3 tháng/lần, cọc 1 tháng, hợp đồng 12 tháng\nẢnh minh hoạ\nưu tiên người ở lâu dài, khách gia đình, người đi làm\nLiên hệ để đi xem thực tế",
+   "expect": [
+    {
+     "bedrooms": 2,
+     "price_m": 5.5,
+     "price_max_m": null
+    },
+    {
+     "bedrooms": 3,
+     "price_m": 7.5,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:3063",
+   "kind": "two",
+   "text": "Cho thuê căn hộ studio & 1PN Phan Đăng Lưu, Đà Nẵng\nCăn hộ đẹp ở Phan Đăng Lưu gần trung tâm\n- P701 studio  giá 7tr \n- P603 1pn giá 8tr5 \nĐiện 4k, Nước 100k/ người, Dv chung 200k/ phòng dọn phòng 1 tuần 1 lần\nChi tiết liên hệ: *** (Trang)",
+   "expect": [
+    {
+     "bedrooms": 0,
+     "price_m": 7,
+     "price_max_m": null
+    },
+    {
+     "bedrooms": 1,
+     "price_m": 8.5,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:4036",
+   "kind": "two",
+   "text": "🔥🏡 TÒA MỚI – CỒN DẦU 18, HÒA XUÂN 🏡🔥\n🔥🏡 TÒA MỚI – CỒN DẦU 18, HÒA XUÂN 🏡🔥\n\n📍 Cồn Dầu 18 – Hòa Xuân\n\n🏢 Tòa nhà mới\n🛋️ Full nội thất\n🌍 Nhận khách nước ngoài\n🛵 Nhận xe điện – không sạc\n🏠 Căn hộ rộng rãi, thoải mái\n📅 Có phòng cho thuê\n\n🏠 Các loại phòng:\n• 1PN lớn\n• 2PN\n\n━━━━━━━━━━━━━━━\n\n💰 Giá thuê:\n• 1PN lớn: 12 triệu/tháng\n• 2PN: 14 triệu/tháng\n\n📞 Zalo / WhatsApp: <SĐT>\n📩 Telegram: @Duocphan12",
+   "expect": [
+    {
+     "bedrooms": 1,
+     "price_m": 12,
+     "price_max_m": null
+    },
+    {
+     "bedrooms": 2,
+     "price_m": 14,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:4261",
+   "kind": "two",
+   "text": "CHO THUÊ CĂN HỘ 1PN & 2PN - MỸ AN - NGŨ HÀNH SƠN\n🏡 𝐂𝐇𝐎 𝐓𝐇𝐔𝐄̂ 𝐂𝐀̆𝐍 𝐇𝐎̣̂ 𝟏𝐏𝐍 & 𝟐𝐏𝐍 – 𝐍𝐆𝐀𝐘 𝐌𝐘̃ 𝐀𝐍, Đ𝐀̀ 𝐍𝐀̆̃𝐍𝐆\n✨ 𝐍𝐨̣̂𝐢 𝐭𝐡𝐚̂́𝐭 𝐦𝐨̛́𝐢 𝟏𝟎𝟎% – 𝐁𝐚𝐧 𝐜𝐨̂𝐧𝐠 𝐫𝐢𝐞̂𝐧𝐠 – 𝐓𝐡𝐚𝐧𝐠 𝐦𝐚́𝐲 – Đ𝐨̂̃ 𝐨̂ 𝐭𝐨̂ 𝐭𝐡𝐮𝐚̣̂𝐧 𝐭𝐢𝐞̣̂𝐧\n\n📍 𝐕𝐢̣ 𝐭𝐫𝐢́: 𝐍𝐠𝐚𝐲 𝐤𝐡𝐮 𝐌𝐲̃ 𝐀𝐧, 𝐠𝐚̂̀𝐧 𝐜𝐡𝐨̛̣ 𝐁𝐚̆́𝐜 𝐌𝐲̃ 𝐀𝐧 – đ𝐮̛𝐨̛̀𝐧𝐠 𝐂𝐡𝐮̛𝐨̛𝐧𝐠 𝐃𝐮̛𝐨̛𝐧𝐠, 𝐤𝐞̂́𝐭 𝐧𝐨̂́𝐢 𝐧𝐡𝐚𝐧𝐡 𝐫𝐚 𝐛𝐢𝐞̂̉𝐧 𝐯𝐚̀ 𝐜𝐚́𝐜 𝐤𝐡𝐮 𝐯𝐮̛̣𝐜 𝐭𝐫𝐮𝐧𝐠 𝐭𝐚̂𝐦. 𝐊𝐡𝐮 𝐝𝐚̂𝐧 𝐜𝐮̛ 𝐭𝐡𝐮𝐚̣̂𝐧 𝐭𝐢𝐞̣̂𝐧, 𝐝𝐞̂̃ 𝐝𝐢 𝐜𝐡𝐮𝐲𝐞̂̉𝐧, đ𝐨̂̃ 𝐨̂ 𝐭𝐨̂ 𝐭𝐡𝐨𝐚̉𝐢 𝐦𝐚́𝐢.\n\n💰 GIÁ THUÊ:\n• 🛏️ Căn 1PN: 14 triệu/tháng\n• 🛏️ Căn 2PN: 19 triệu/tháng\n👉 Thanh toán linh hoạt, trao đổi trực tiếp theo nhu cầu.\n\n✨ ĐIỂM NỔI BẬT\n• 100% căn hộ có ban công riêng rộng 1,5m, thoáng sáng tự nhiên.\n• Nội thất mới 100%, thiết kế cao cấp chuẩn Châu Âu.\n• Trang bị đầy đủ: máy giặt, điều hòa phòng khách & phòng ngủ, bếp và các thiết bị cần thiết.\n• Thang máy hiện đại, tòa nhà an ninh tốt.\n• Dọn vào ở ngay – phù hợp ở lâu dài.\n\n🎁 ƯU ĐÃI KHAI TRƯƠNG – CHỈ ÁP DỤNG TRONG THÁNG 9/2026\n🔥 Thanh toán 3 tháng: Tặng 1 tuần ở miễn phí.\n🔥 Thanh toán 6 tháng: Tặng 1/2 tháng ở miễn phí.\n🔥 Thanh toán từ 12 tháng: Tặng 1 tháng ở miễn phí.\n\n📋 ĐIỀU KHOẢN & CHI PHÍ\n• Cọc: 1 tháng\n• Thanh toán: 3 tháng/lần hoặc có thể linh động theo khách.\n• Phí quản lý: FREE 100% – đã bao gồm trong giá thuê.\n\n📞 Liên hệ: *** (zalo/whatsapp)\n👉 Nhắn tin hoặc gọi trực tiếp để xem phòng thực tế và chọn căn phù hợp.",
+   "expect": [
+    {
+     "bedrooms": 1,
+     "price_m": 14,
+     "price_max_m": null
+    },
+    {
+     "bedrooms": 2,
+     "price_m": 19,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:4378",
+   "kind": "two",
+   "text": "Cho thuê căn hộ cao cấp Hà Thị Thân, gần Cầu Rồng\n🌉 CĂN HỘ CAO CẤP – HÀ THỊ THÂN | NGAY CẦU RỒNG\n📍 Ngay bên hông Cầu Rồng – vị trí cực đẹp, tiện ăn uống & vui chơi\n💸 Giá thuê: • P201 – 1PN: 6tr9/tháng • P401 – Studio: 7tr5/tháng\n✨ Full nội thất cao cấp | Thang máy | Cửa từ\n📶 Wifi FREE | Có dọn phòng\n🚗 Chỗ để xe rộng\n💰 Điện: 4.200đ/kWh\n💧 Phí: 150k/người/tháng\n🐾 Pet <2kg: +500k/tháng\n🚫 Không nhận xe điện.                             Liên hệ :***",
+   "expect": [
+    {
+     "bedrooms": 1,
+     "price_m": 6.9,
+     "price_max_m": null
+    },
+    {
+     "bedrooms": 0,
+     "price_m": 7.5,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:4620",
+   "kind": "two",
+   "text": "Căn hộ 2 phòng ngũ mới 100% đường Lê Thanh Nghị\nDự án: \nThông tin chi tiết: Căn hộ mới tinh ngay trung tâm Hải Châu\nFull nội thất \nCăn 1pn: 12-14 triệu\nCăn 2pn: 16 triệu\nNhận khách từ ngày 18/9",
+   "expect": [
+    {
+     "bedrooms": 1,
+     "price_m": 12,
+     "price_max_m": 14
+    },
+    {
+     "bedrooms": 2,
+     "price_m": 16,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:4747",
+   "kind": "two",
+   "text": "CHO THUÊ CĂN HỘ CAO CẤP ở gần BIỂN SƠN THỦY ĐÀ NẴNG, 12-17 TRIỆU/tháng\n💥💝👉CHO THUÊ CĂN HỘ STUDIO ở gần khu BIỂN SƠN THỦY - ĐÀ NẴNG\n\n🔴👉GẦN đường MINH MẠNG :\n\nCòn trống 5 căn 2 phòng ngủ rộng 60m²\n6 căn 1 phòng ngủ rộng 40m² gồm cả ban công. \nTiện ích căn hộ có phòng GYM ở tầng 1 và bể sục MASSAGE ở tầng thượng.\n\n🔴👉GIÁ CHO THUÊ như sau:\nCăn 2 phòng ngủ: 16 TRIỆU/tháng\nCăn 1 phòng ngủ: 12 TRIỆU/tháng\n\n🔴👉Các chi phí khác:\nTiền điện: 4,2k 1KW\nTiền nước: 100k/người/tháng\nTiền phí dịch vụ (wifi, gym, thang máy, bể massage): 100k/người/tháng\nDọn vệ sinh phòng (chỉ trả khi khách đặt): 80k/giờ\n\n🔴👉CỌC 1 tháng, THANH TOÁN 1 tháng\n--------------------------\n\n☎️📞Gọi SANG bđs DÒNG TIỀN NGON:",
+   "expect": [
+    {
+     "bedrooms": 2,
+     "price_m": 16,
+     "price_max_m": null
+    },
+    {
+     "bedrooms": 1,
+     "price_m": 12,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:4802",
+   "kind": "two",
+   "text": "🔥 1PN – 2PN VŨ ĐÌNH LIÊN, HÒA XUÂN | CHỈ TỪ 6TR5 SIÊU MỚI🔥\n🔥 1PN – 2PN VŨ ĐÌNH LIÊN, HÒA XUÂN | CHỈ TỪ 6TR5 🔥\n📍 Vũ Đình Liên – Hòa Xuân\n💰 Giá 1PN chỉ 6,5 – 7 triệu/tháng ; 2PN chỉ 9,5 triệu/tháng\n🏠 Căn hộ 1PN – 2PN\n🛋️ Đầy đủ nội thất – vào ở ngay\n🌎 Nhận khách nước ngoài\n✨ Không gian thoải mái, phù hợp ở lâu dài\n🔥 1PN mà giá chỉ từ 6TR5 – cực kỳ đáng thuê!",
+   "expect": [
+    {
+     "bedrooms": 1,
+     "price_m": 6.5,
+     "price_max_m": 7
+    },
+    {
+     "bedrooms": 2,
+     "price_m": 9.5,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:5044",
+   "kind": "two",
+   "text": "Cho thuê căn 1pn Ori giá 3,5tr\n🔥Cho thuê căn 2pn ori Garden, giá chỉ 4.5tr, cuối tháng 9 ở\n\nNội thất như hình\n\nHđ 1 năm, cọc 1, thanh toán 3 tháng/lần\nLiên hệ Thanh Thuỳ ***\n#origarden",
+   "expect": [
+    {
+     "bedrooms": 1,
+     "price_m": 3.5,
+     "price_max_m": null
+    },
+    {
+     "bedrooms": 2,
+     "price_m": 4.5,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:5472",
+   "kind": "two",
+   "text": "🔥 CĂN HỘ STUDIO & 1PN – FULL TIỆN NGHI - TÔ HOÀI, NGŨ HÀNH SƠN 🏡✨\n🔥 CĂN HỘ STUDIO & 1PN – FULL TIỆN NGHI, KHÔNG GIAN CỰC XIN 🏡✨\n📍 Tô Hoài – Sơn Trà\n☑️ Có ban công thoáng mát 🌿\n☑️ Máy giặt riêng\n☑️ Sofa cao cấp\n☑️ Bàn ghế ăn sang trọng\n☑️ Điều hoà đầy đủ\n✨ Không gian hiện đại, sạch đẹp, ở cực kỳ thoải mái\n💰 Giá thuê cực tốt:\n🏠 Studio: 7 triệu/tháng\n🛏️ 1PN – 2WC: 11 triệu/tháng\n💌 Có thể thương lượng – inbox trực tiếp\n\n📩 Căn đẹp, giá tốt không chờ lâu! Inbox ngay",
+   "expect": [
+    {
+     "bedrooms": 0,
+     "price_m": 7,
+     "price_max_m": null
+    },
+    {
+     "bedrooms": 1,
+     "price_m": 11,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:5964",
+   "kind": "two",
+   "text": "Cho thuê CHDV 2PN Trần Hưng Đạo, Sơn Trà, Đà Nẵng\n🏠 CHDV 2 PHÒNG NGỦ – TRẦN HƯNG ĐẠO, SƠN TRÀ\n📍 Khu vực Trần Hưng Đạo – gần Cầu Rồng, thuận tiện đi Hải Châu, Vincom Đà Nẵng\n💰 1PN: 4tr5 – 5tr5/tháng\n🔥 Thuê 2PN: 8tr/tháng\n\n✨ Full nội thất: máy lạnh, tủ lạnh, giường nệm, tủ quần áo, kệ bếp\n🚿 Toilet riêng, phòng thoáng sạch\n🔐 Giờ giấc tự do, không chung chủ\n\n📞 ***",
+   "expect": [
+    {
+     "bedrooms": 1,
+     "price_m": 4.5,
+     "price_max_m": 5.5
+    },
+    {
+     "bedrooms": 2,
+     "price_m": 8,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:6571",
+   "kind": "two",
+   "text": "Cho thuê căn hộ Mới đường hoàng bích sơn, quận sơn trà loại studio 1pn\nCho thuê căn hộ mới 100% loại studio - 1pn đường Hoàng bích sơn, quận sơn trà ban công thoáng\n- dt 35m2- studio 11-12tr\n- dt 45m2 - 1pn - 12tr\n-, full nội thất, giặt sấy chung\n- gần biển phạm văn đồng, cầu sông hàn, cv hồ nghinh\n- có nhận khách nước ngoài\nzalo, whatsapp",
+   "expect": [
+    {
+     "bedrooms": 0,
+     "price_m": 11,
+     "price_max_m": 12
+    },
+    {
+     "bedrooms": 1,
+     "price_m": 12,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:7127",
+   "kind": "two",
+   "text": "🌊 NGUYỄN VĂN THOẠI – CHỈ 5 PHÚT ĐI BỘ ĐẾN BIỂN MỸ KHÊ! 🔥  🏠 1PN\nDự án: \nThông tin chi tiết: 🌊 NGUYỄN VĂN THOẠI – CHỈ 5 PHÚT ĐI BỘ ĐẾN BIỂN MỸ KHÊ! 🔥\n\n🏠 1PN — 12 TRIỆU/THÁNG\n✨ STUDIO — 9 TRIỆU/THÁNG\n\n📍 Vị trí cực thuận tiện, gần biển Mỹ Khê\n📞 Liên hệ để xem nhà & biết thêm chi tiết:\n📲 WhatsApp / Zalo: ***",
+   "expect": [
+    {
+     "bedrooms": 1,
+     "price_m": 12,
+     "price_max_m": null
+    },
+    {
+     "bedrooms": 0,
+     "price_m": 9,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:8075",
+   "kind": "two",
+   "text": "CHO THUÊ CĂN HỘ 3PN FULL NỘI THẤT CAO CẤP\nDự án: FPT 3\nThông tin chi tiết: Cho thuê căn 2PN +  tầng cao  thoáng mát  full nội thất cao cấp E-07  Gía thuê 17 triệu \n- Căn 3PN, 80m², full nội thất, giá 20 triệu\n\nGiá thuê bao gồm phí quản lý chung cư\nĐiện, nước theo giá nhà nước\nHồ bơi free cho cư dân",
+   "expect": [
+    {
+     "bedrooms": 2,
+     "price_m": 17,
+     "price_max_m": null
+    },
+    {
+     "bedrooms": 3,
+     "price_m": 20,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:6257",
+   "kind": "two",
+   "text": "🔥🏡 1PN & 2PN – PHAN KHÔI | HỒ BƠI\n🔥🏡 1PN & 2PN – PHAN KHÔI | HỒ BƠI & GYM 🏡🔥\n\n📍 Đường Phan Khôi\n\n🛏️ 1PN – 9 triệu/tháng\n🛏️ 2PN – P401 | 12 triệu/tháng\n\n🏊 Có hồ bơi\n\n🏋️ Có phòng gym\n\n🛗 Thang máy\n\n📶 Wifi riêng\n\n🤫 Khu vực yên tĩnh\n\n✨ Phòng đẹp – dẫn là chốt!\n\n🧳 Trống sẵn\n\n━━━━━━━━━━━━━━━\n\n📞 Zalo / WhatsApp: <SĐT>\n\n📩 Telegram: @Duocphan12",
+   "expect": [
+    {
+     "bedrooms": 1,
+     "price_m": 9,
+     "price_max_m": null
+    },
+    {
+     "bedrooms": 2,
+     "price_m": 12,
+     "price_max_m": null
+    }
+   ]
+  },
+  {
+   "id": "nt:1664",
+   "kind": "many",
+   "text": "cần cho thuê\n➖ Căn 1pn full giá 4tr500k ( bao phí)\n\n➖ Căn 2PN gần full 5tr2 (chưa phí)\n\n➖ Căn 2pn full giá 5tr500k (chưa phí)\n\n➖ Căn 3pn full giá 7tr-8tr (chưa phí)\n\nTất cả đều full nội thất \n\n 👉🏿 CỌC 1 THANH TOÁN 3➖ HỢP ĐỒNG 1 NĂM.\n\nCHO THUÊ CĂN HỘ Ở CHUNG CƯ THE ORI GARDEN BÀU TRÀM -P HẢI VÂN!\n \n\n     Lh xem nhà trực tiếp :***",
+   "expect": [
+    {
+     "bedrooms": 1,
+     "price_m": 4.5,
+     "price_max_m": null,
+     "label": "1PN"
+    },
+    {
+     "bedrooms": 2,
+     "price_m": 5.2,
+     "price_max_m": null,
+     "label": "2PN gần full"
+    },
+    {
+     "bedrooms": 2,
+     "price_m": 5.5,
+     "price_max_m": null,
+     "label": "2PN full"
+    },
+    {
+     "bedrooms": 3,
+     "price_m": 7,
+     "price_max_m": 8,
+     "label": "3PN"
+    }
+   ]
+  },
+  {
+   "id": "nt:3662",
+   "kind": "many",
+   "text": "🔥🏡 TÒA MỚI – CỒN DẦU 18, HÒA XUÂN 🏡🔥\n🔥🏡 TÒA MỚI – CỒN DẦU 18, HÒA XUÂN 🏡🔥\n\n📍 Cồn Dầu 18 – Hòa Xuân\n\n🏢 Tòa nhà mới\n🛋️ Full nội thất\n🌍 Nhận khách nước ngoài\n🛵 Nhận xe điện – không sạc\n🚫 Không pets\n📅 Nhận khách từ 25/9\n💬 Tất cả các phòng đều có thương lượng\n\n🏠 Các loại phòng:\n• Studio\n• 1PN vách kính\n• 1PN lớn\n• 2PN\n\n━━━━━━━━━━━━━━━\n\n💰 Giá thuê:\n• Studio: 7,5 triệu/tháng\n• 1PN vách kính: 9,5 – 10 triệu/tháng\n• 1PN lớn: 12 triệu/tháng\n• 2PN: 14 triệu/tháng\n\n📞 Zalo / WhatsApp\n📩 Telegram: @Duocphan12\n🌐 Telegram Group: \"https://t.me/+cbXBFRUbXPRkYzA1\"",
+   "expect": [
+    {
+     "bedrooms": 0,
+     "price_m": 7.5,
+     "price_max_m": null,
+     "label": "Studio"
+    },
+    {
+     "bedrooms": 1,
+     "price_m": 9.5,
+     "price_max_m": 10,
+     "label": "1PN vách kính"
+    },
+    {
+     "bedrooms": 1,
+     "price_m": 12,
+     "price_max_m": null,
+     "label": "1PN lớn"
+    },
+    {
+     "bedrooms": 2,
+     "price_m": 14,
+     "price_max_m": null,
+     "label": "2PN"
+    }
+   ]
+  },
+  {
+   "id": "nt:3952",
+   "kind": "many",
+   "text": "Căn hộ 1PN khu Cồn Dầu, Hoà Xuân, mới\nDự án: \nThông tin chi tiết: 🏠 ( English Below)  CHO THUÊ CĂN HỘ KHU CỒN DẦU, HÒA XUÂN\n\n✨ Mới 100% – Nhiều loại căn hộ\n💰 GIÁ THUÊ\n• Studio: 7,5 – 8 triệu/tháng\n• 1PN (vách kính): 9 triệu/tháng\n• 1PN lớn: 12 triệu/tháng\n• 2PN: 14 triệu/tháng\n• 2PN lớn (tầng tum): 14 triệu/tháng\n📞 Liên hệ Quyên\n\n🇬🇧 APARTMENTS FOR RENT – CON DAU, HOA XUAN\n✨ 100% brand-new – Various apartment types available\n\n💰 RENTAL PRICES:\n• Studio: VND 7.5 – 8 million/month\n• 1 Bedroom (glass partition): VND 9 million/month\n• Large 1 Bedroom: VND 12 million/month\n• 2 Bedrooms: VND 14 million/month\n• Large 2 Bedrooms (Top floor): VND 14 million/month\n\n\n\n📞 Contact Quyên: ***",
+   "expect": [
+    {
+     "bedrooms": 0,
+     "price_m": 7.5,
+     "price_max_m": 8,
+     "label": "Studio"
+    },
+    {
+     "bedrooms": 1,
+     "price_m": 9,
+     "price_max_m": null,
+     "label": "1PN vách kính"
+    },
+    {
+     "bedrooms": 1,
+     "price_m": 12,
+     "price_max_m": null,
+     "label": "1PN lớn"
+    },
+    {
+     "bedrooms": 2,
+     "price_m": 14,
+     "price_max_m": null,
+     "label": "2PN"
+    }
+   ]
+  },
+  {
+   "id": "nt:7682",
+   "kind": "many",
+   "text": "Cho thuê căn hộ Studio, 1PN Phạm Xuân Ẩn, Đà Nẵng\n🏠 CĂN HỘ MỚI XÂY - PHẠM XUÂN ẨN\nCách đh đông á, kiến trúc, ngoại ngữ ~10-12phút\n💰 Studio: 5TR\n💰 1PN: 7TR | 1PN ban công: 7.5TR\nTrống đầu tháng\n📞 ***",
+   "expect": [
+    {
+     "bedrooms": 0,
+     "price_m": 5,
+     "price_max_m": null,
+     "label": "Studio"
+    },
+    {
+     "bedrooms": 1,
+     "price_m": 7,
+     "price_max_m": null,
+     "label": "1PN"
+    },
+    {
+     "bedrooms": 1,
+     "price_m": 7.5,
+     "price_max_m": null,
+     "label": "1PN ban công"
+    }
+   ]
+  },
+  {
+   "id": "nt:1857",
+   "kind": "many",
+   "text": "CHO THUÊ CĂN HỘ  ĐƯỜNG ĐOÀN KHUÊ -KHU NAM VIỆT Á\n🏡 CẬP NHẬT PHÒNG TRỐNG – 01/10 🏡\n📍 Đoàn Khuê – Ngũ Hành Sơn\n\n🛏️ P.202 – 2PN\n💰 10 triệu/tháng\n\n🛏️ P.303 – 2PN\n💰 13.5 triệu/tháng\n\n🛋️ P.404 – Studio BC\n💰 7.5 triệu/tháng",
+   "expect": [
+    {
+     "bedrooms": 2,
+     "price_m": 10,
+     "price_max_m": null,
+     "label": "P.202 – 2PN"
+    },
+    {
+     "bedrooms": 2,
+     "price_m": 13.5,
+     "price_max_m": null,
+     "label": "P.303 – 2PN"
+    },
+    {
+     "bedrooms": 0,
+     "price_m": 7.5,
+     "price_max_m": null,
+     "label": "Studio"
+    }
+   ]
+  },
+  {
+   "id": "nt:580",
+   "kind": "catalog",
+   "text": "1 bedroom apartment in My An , 5 min to beach, Da Nang\nDự án: \nThông tin chi tiết: Căn hộ 1 phòng ngủ ở Mỹ An gần bãi biển Mỹ Khê\n\n----\n\n❌Danh sách các căn hộ có sẵn ở Đà Nẵng (không có trong tòa nhà này)\n\n👉 Phòng thu < 10M\n\n👉1 phòng ngủ 8-15M , 15-20M\n\n👉2 phòng ngủ 10M -20M\n\n----\n\n✅✅Liên hệ với zal.o/ whatsaap của tôi /: <SĐT> hoặc TELE : @Asta_ApartmentDN Để nhận thêm ưu đãi\n\n-----\n\n🎯Đường: Đường 12 Mỹ Đa Đông, Mỹ An\n\n- Tầng cao 3\n\n- Căn hộ hoàn toàn mới 100%\n\n- Có hồ bơi, dọn dẹp, wifi tốt\n\n- Nội thất theo phong cách hiện đại, ban công lớn\n\n- Gần biển 300 mét\n\n📆Có sẵn ngay bây giờ"
+  },
+  {
+   "id": "nt:604",
+   "kind": "catalog",
+   "text": "New apartment, In My An, My Khe beach, 1-2-3 bedroom\nDự án: \nThông tin chi tiết: Căn hộ 1 phòng ngủ ở Mỹ An gần bãi biển Mỹ Khê\n\n----\n\n❌Danh sách các căn hộ có sẵn ở Đà Nẵng (không có trong tòa nhà này)\n\n👉 Phòng thu < 10M\n\n👉1 phòng ngủ 8-15M , 15-20M\n\n👉2 phòng ngủ 10M -20M\n\n----\n\n✅✅Liên hệ với zal.o/ whatsaap của tôi /: <SĐT> hoặc TELE : @Asta_ApartmentDN Để nhận thêm ưu đãi\n\n-----\n\n🎯Đường: Đường 12 Mỹ Đa Đông, Mỹ An\n\n- Tầng cao 3\n\n- Căn hộ hoàn toàn mới 100%\n\n- Có hồ bơi, dọn dẹp, wifi tốt\n\n- Nội thất theo phong cách hiện đại, ban công lớn\n\n- Gần biển 300 mét\n\n📆Có sẵn ngay bây giờ"
+  },
+  {
+   "id": "nt:645",
+   "kind": "catalog",
+   "text": "1-2 BEDROOM APARTMENT IN SON TRA, NEAR MY KHE BEACH , Da Nang city\nDự án: \nThông tin chi tiết: Căn hộ 1 -2 phòng ngủ gần bãi biển, Sơn Trà, Đà Nẵng\n\n----\n\n❌Danh sách các căn hộ có sẵn ở Đà Nẵng (không có trong tòa nhà này)\n\n👉 Phòng thu < 10M\n\n👉1 phòng ngủ 8-15M , 15-20M\n\n👉2 phòng ngủ 10M -20M\n\n-----\n\n✅Liên hệ với zal.o/ whatsaap /: <SĐT> hoặc TELE : @Asta_ApartmentDN để nhận thêm ưu đãi\n\n----\n\nĐường phố: Nguyễn Văn Thoại\n\n- Tầng cao 3\n\n- Nội thất phong cách hiện đại, ban công\n\n- Nội thất đầy đủ, ghế sofa\n\n- Gần bãi biển 400\n\n-----"
+  },
+  {
+   "id": "nt:748",
+   "kind": "catalog",
+   "text": "1-2 bedroom apartment in Son Tra, free gym, near beach\nDự án: \nThông tin chi tiết: Căn hộ 1 phòng ngủ ở Mỹ An gần bãi biển Mỹ Khê\n\n----\n\n❌Danh sách các căn hộ có sẵn ở Đà Nẵng (không có trong tòa nhà này)\n\n👉 Phòng thu < 10M\n\n👉1 phòng ngủ 8-15M , 15-20M\n\n👉2 phòng ngủ 10M -20M\n\n----\n\n✅✅Liên hệ với zal.o/ whatsaap của tôi /: <SĐT> hoặc TELE : @Asta_ApartmentDN Để nhận thêm ưu đãi\n\n-----\n\n🎯Đường: Đường 12 Mỹ Đa Đông, Mỹ An\n\n- Tầng cao 3\n\n- Căn hộ hoàn toàn mới 100%\n\n- Có hồ bơi, dọn dẹp, wifi tốt\n\n- Nội thất theo phong cách hiện đại, ban công lớn\n\n- Gần biển 300 mét\n\n📆Có sẵn ngay bây giờ"
+  },
+  {
+   "id": "nt:3515",
+   "kind": "catalog",
+   "text": "💥🏡CHO THUÊ NHÀ 2 TẦNG MẶT TIỀN ĐƯỜNG: TIỂU LA\n💥🏡CHO THUÊ NHÀ 2 TẦNG MẶT TIỀN ĐƯỜNG: TIỂU LA - HÒA CƯỜNG BẮC - HẢI CHÂU💗\n\n*** Diện tích: 85m2 x 2 Tầng kiên cố\n\n*** Công năng phòng khách rộng, 3 phòng ngủ, 3Wc, bếp - sẵn cửa gương\n\n*** Mặt bằng đẹp phù hợp kinh doanh mọi ngành nghề\n\n***  Nhận khách bán hàng  ăn uống\n💸💸 giá thuê: 16 triệu / tháng\n\n\nMột số nhà khác trong khu vực:\n1. Châu Thượng Văn; Mặt Tiền, 3 tầng, ngang 5m, 4pn, 3wc, nhà trống. Giá thuê 16tr/tháng.\n\n2. Nhà Mê lững Hóa Sơn, 60m2, 3pn, 1wc, full nội thất. Giá thuê 12tr/tháng\n\n3. Nhà 2 Tầng Nguyễn Thành Ý, 60m2, 2pn, 2wc, full nội thất. Giá thuê 15tr/tháng.\n\n4. Nhà 2 tầng mặt tiền Trần Phước Thành, phòng khách rộng, 4pn, 2wc Giá thuê 15tr/tháng\n\n5. Mặt tiền Nguyễn Dữ; phòng khách rộng, 2pn, 3wc . Giá thuê 20tr/tháng"
+  },
+  {
+   "id": "nt:3830",
+   "kind": "catalog",
+   "text": "Cho Thuê Căn Hộ 1PN + 1 Panoma\nDự án: \nThông tin chi tiết: Cho thuê căn hộ chung cư Sun Panoma 1 full nội thất.\n\nLoại căn hộ: 1 + phòng ngủ.\n+ Studio: 15 - 18 Triệu/tháng\n+ 1 PN:  22 - 25 Triệu/tháng\n+ 2 PN:  30 - 40 Triệu/tháng\n+ 3 PN:  45 - 55 Triệu/tháng\n\nCăn hộ full nội thất cao cấp đẹp.\n\nThiết kế kiến trúc hiện đại, sang trọng, Không gian thoáng, nhiều ánh sáng tự nhiên.\nVị trí trung tâm, thuận tiện kết nối ra biển Mỹ Khê, sông Hàn, sân bay quốc tế Đà Nẵng.\nTòa căn hộ chung cư PANOMA thuộc Sun Cosmo Residence với nhiều tiện ích.\n\nTiện ích nội khu đẳng cấp.\nHồ bơi.\nPhòng gym.\nXông Hơi.\nBooxing.\nYoga.\nKhu vui chơi, công viên.\nAn ninh 24/7.\nBãi đỗ xe rộng rãi.\n\nGiá thuê chỉ 25 triệu/tháng. (Thượng lượng nhẹ).\n\nLiên hệ ngay *** gặp Hoàng Trưởng dẫn đi xem căn thực tế ngay hôm nay.\nChuyên cho thuê căn hộ chung cư Đà Nẵng, liên hệ ngay đi xem căn nội thất đẹp, giá rẻ."
+  },
+  {
+   "id": "nt:6591",
+   "kind": "catalog",
+   "text": "Giỏ Hàng Cho Thuê Căn Hộ The Ori Garden Từ 4.7 Tr/tháng\nTổng hợp căn hộ cho thuê tại chung cư the ori garden, Phường Hải Vân, TP Đà Năng\n1. Căn 1 phòng ngủ, 38m2, 1 nhà vệ sinh, FULL nội thất, giá cho thuê 5 tr/tháng\n2. Căn 1 phòng ngủ 45m2, 1 nhà vệ sinh, FULL nội thất, giá cho thuê 5.5 tr/tháng\n3. Căn 2 Phòng ngủ, 59m2, 2 nhà vệ sinh, Có tủ bếp trên dưới + bếp từ + máy hút mùi + 2 điều hoà, giá cho thuê 4.7 tr/tháng\n4. Căn 2 phòng ngủ, 60m2, 2 nhà vệ sinh, FULL Nội thất, giá cho thuê 6 tr/tháng\n5. Căn 3 phòng ngủ, 70m2, 2 nhà vệ sinh, full Nội thất, giá cho thuê 7.5-8 tr/tháng\n6. Căn shophouse khối đế chung cư giá cho thuê từ 6 tr/tháng\nGiá cho thuê chưa bao gồm phí quản lý chung cư 7.7k/m2, thanh toán 3 tháng/lần, cọc 1 tháng\nẢnh minh hoạ\nLiên hệ để đi xem thực tế"
+  },
+  {
+   "id": "rid:28730009799985888",
+   "kind": "catalog",
+   "text": "🌷 A SPACIOUS 2-BEDROOM HOME AT MONARCHY 🏡 ⸻ * Prime location near the Han River & Dragon Bridge 🌆 * Fully furnished * Modern & comfortable living space * Spacious 2-bedroom layout * Swimming pool & gym * Close to cafés, restaurants & convenience stores 💵 Flexible payment options ⸻ ✅ If you need to find a house, villa or apartment in Da Nang at all price ranges, please contact me. I will support the search for free. ❌ List of available apartments in Da Nang (not limited to this building): 👉 Studio: < 10M 👉 1 Bedroom: 8–15M | 15–20M 👉 2 Bedroom: 10–20M 📞 Contact my Zalo / WhatsApp: 📲 Telegram: @Asta_ApartmentDN"
+  },
+  {
+   "id": "rid:28767864496200418",
+   "kind": "catalog",
+   "text": "🏡 1,2,3 BEDROOM APARTMENT FOR RENT – NEAR AN THUONG, MY AN 🌊 ₫2 - 50507 🏡 1,2,3 BEDROOM APARTMENT FOR RENT – NEAR AN THUONG, MY AN 🌊 📍 Pham huu kinh , Da Nang ✨ Fully furnished, modern & cozy ✨ Bright and comfortable living space ✨ Prime location near My Khe Beach ✨ Close to cafés, restaurants & convenience stores ✨ Suitable for short-term & long-term stays —————————— ✅ Looking for a house, villa or apartment in Da Nang? I can help you find the right place for free. ❌ Available apartment list in Da Nang: 👉 Studio: under 10M 👉 1 Bedroom: 8–15M | 15–20M 👉 2 Bedroom: 10–20M Join my Telegram group to explore more apartments for rent in Da Nang! 🍺 Link: https://t.me/+T72zKrbOaBczZDU1 📞 Contact my Zalo / WhatsApp: 📲 Telegram: @Chunghome"
+  },
+  {
+   "id": "rid:28657616580558544",
+   "kind": "catalog",
+   "text": "🏠NEW APARTMENT ( 2 BEDROOM ) IN MY AN AREA NEAR MY KHE BEACH - HAVE SWIMMING POOL- GYM\n₫3 - 50507\n\n🏠NEW APARTMENT ( 2 BEDROOM ) IN MY AN AREA NEAR MY KHE BEACH - HAVE SWIMMING POOL- GYM\n\n————-\n\n🎯 Pham Huu Kinh street \n\n- High floor \n\n- Have pool and gym, new 100% studio apartment\n\n- Have balcony\n\n- Have cleaning, strong wifi\n\n- Close to beach\n————-\n\n🏡 FREE RENTAL SUPPORT IN DA NANG\nStudio <10M | 1BR 8–20M | 2BR 10–20M\nApartments | Houses | Villas\n\n🔥Group Tele: https://t.me/+T72zKrbOaBczZDU1\n————-\n✅Contact my zal.o/ whatsaap /: <SĐT> or TELE : @Chunghome"
+  },
+  {
+   "id": "rid:28621451820841687",
+   "kind": "catalog",
+   "text": "🏠NEW APARTMENT ( 1-2-3 BEDROOM ) IN MY AN AREA NEAR MY KHE BEACH - HAVE SWIMMING POOL- GYM\n₫2 - 50507\n\n🏠NEW APARTMENT ( 1-2-3 BEDROOM ) IN MY AN AREA NEAR MY KHE BEACH - HAVE SWIMMING POOL- GYM\n\n————-\n\n🎯 Pham Huu Kinh street \n\n- High floor \n\n- Have pool and gym, new 100% apartment\n\n- Have balcony\n\n- Have cleaning, strong wifi\n\n- Close to beach\n————-\n\n🏡 FREE RENTAL SUPPORT IN DA NANG\nStudio <10M | 1BR 8–20M | 2BR 10–20M\nApartments | Houses | Villas\n\n🔥Group Tele: https://t.me/+T72zKrbOaBczZDU1\n————-\n✅Contact my zal.o/ whatsaap /: <SĐT> or TELE : @Chunghome"
+  },
+  {
+   "id": "nt:4209",
+   "kind": "single",
+   "text": "cho thuê nhà c4 Nguyễn Duy Trinh. hòa hải. 4 triệu.\nnhà c4. 1pn 1wc. có thể làm thành 2 phòng. đường nhựa 5m. đẹp. sát biển. \ngiá cho thuê 4 triệu. quá rẻ. đường kiệt 93 nguyễn duy trinh. *** zalo. làm việc xem nhà."
+  },
+  {
+   "id": "nt:4696",
+   "kind": "single",
+   "text": "Căn hộ Full nội thất giá 4tr Hòa Khánh, Liên Chiểu\nCòn 2 căn hộ Full nội thất siêu hot giá 4tr ngay Hòa Khánh, Liên Chiểu \n# Còn 2 căn hộ Full nội thất siêu hot giá 4tr ngay Hòa Khánh, Liên Chiểu \n\nĐi bộ đến ĐH Bách Khoa, cách ĐH Duy Tân 3p, Sư Phạm 3p\n1 người giá 4tr/tháng 2 người giá 5tr/tháng\nib mình nha hoặc ntin qua zalo ***"
+  },
+  {
+   "id": "nt:1799",
+   "kind": "single",
+   "text": "cho thuê nhà mặt tiền 7m5 Bùi Vịnh Cẩm lệ 100m2,5 PN 10TR/ TH\nDự án: \nThông tin chi tiết: CHO THUÊ NHÀ MT 7M5 BÙI VỊNH - CẨM LỆ ĐÀ NẴNG\n\n- Giá thuê 10 TR/ Tháng\n\n- Nhà 2 tầng +1 tum\n\n- Diện tích 100m2 3 PN, sân để ô tô thoải mái sân Thượng rộng\n\n- Thích hợp để làm văn phòng, lớp dạy học, gia đình ở …\nLh ngay  để xem"
+  },
+  {
+   "id": "nt:4389",
+   "kind": "single",
+   "text": "Cho thuê căn hộ studio full nội thất Đặng Vũ Hỷ, An Hải\n💥Đặng Vũ Hỷ, An Hải\n2) Căn 403, studio full nội thất, ban công, view sau, \ntrống sẵn, \nGiá 9 triệu.\nZalo ***"
+  },
+  {
+   "id": "nt:6830",
+   "kind": "single",
+   "text": "cho thuê nhà 3 tầng kiệt 3m trần cao vân thanh khê\nDự án: \nThông tin chi tiết: ✌️Cho thuê nhà 3 tầng Kiệt 3m Trần Cao Vân - Gần Chợ Tam Tòa - Gần Lê Độ - P. Thanh Khê \n\n📐DT: 50m2 - DTSD: 120m2\n🏡3PN - 2WC - Full Nội Thất , Vác Balo vào là ở .. \n\n💵Giá : 12 triệu / tháng\n\n☎️LH:  Đức (Ki)\n🏠Note : Không Máy Giặc + Tủ Lạnh"
+  },
+  {
+   "id": "nt:6710",
+   "kind": "single",
+   "text": "Nhà 2 mặt tiền kinh doanh Đô Đốc Lộc- Hoà Xuân 2 tầng 4PN 5WC\nDự án: \nThông tin chi tiết: 📣📣CHO THUÊ NHÀ 2 MẶT TIỀN ĐÔ ĐỐC LỘC, GẦN CHỢ HOÀ XUÂN\n\n- Nhà nguyên căn 2 tầng lô góc rộng rãi, vị trí kinh doanh \n- Công năng: \n• 4 phòng ngủ rộng\n• 5 phòng vệ sinh\n• Phòng thờ riêng\n• Sân thượng rộng\n💰Cho thuê: 16tr /tháng \n\n* Vị trí phù hợp kinh doanh, mở vp công ty, gia đình đông người ở...\n\n☎️Liên hệ: số đt bên dưới (làm việc chính chủ)"
+  },
+  {
+   "id": "nt:2040",
+   "kind": "single",
+   "text": "🏡 CHO THUÊ NHÀ 3 TẦNG MT SƠN THỦY NHÀ CÓ HỒ BƠI\n🏡 Cho Thuê Nhà đường Sơn Thủy, Ngũ Hành Sơn\n• Diện tích 80m2 x Nhà 3.5 tầng\n- 3 phòng ngủ toilet riêng ( 1 phòng master )\n- phòng tập gym, sân thượng có bể bơi và khu BBQ.\n- Đầy đủ nội thất, nhận nhà ở ngay\n• Nhận nước ngoài\n💵Giá thuê : 35 triệu/tháng chốt"
+  },
+  {
+   "id": "nt:4836",
+   "kind": "single",
+   "text": "🔥 CHỈ 7TR5 – STUDIO ĐẸP NGAY ĐỐNG ĐA, HẢI CHÂU 🔥\n🔥 CHỈ 7TR5 – STUDIO ĐẸP NGAY ĐỐNG ĐA, HẢI CHÂU 🔥\n📍 Đống Đa – Hải Châu | Trống sẵn – vào ở ngay\n💰 Giá chỉ 7,5 triệu/tháng\n✅ Full nội thất – chỉ cần xách vali vào ở\n✅ Phòng đẹp, sạch sẽ, tiện nghi\n✅ Vị trí trung tâm Hải Châu, di chuyển thuận tiện\n✅ Phù hợp ở 2 người\n🔥 Phòng đẹp + giá tốt, căn trống sẵn không chờ lâu!"
+  },
+  {
+   "id": "nt:1608",
+   "kind": "single",
+   "text": "Cho thuê 1 phòng ngủ Fhome Zen\nDự án: \nThông tin chi tiết: CHO THUÊ CĂN HỘ 1pn Fhome Zen\n Giá từ 15 triệu/tháng\n💥  Căn hộ trên khu đất ” Vàng ” ngay trung tâm thành phố đường Lý Thường Kiệt, có thể dễ dàng kết nối với các địa điểm Cầu Rồng, Chợ,Trường Học . Với thiết kế 26 tầng có đầy đủ tiện ích như Hồ bơi, Gym, Siêu thị, Bảo Vệ 24/24....\n— — — - - - - - - -\n💥 Apartment on \"Golden\" land right in the city center on Ly Thuong Kiet street, can easily connect to Dragon Bridge, Market, School. With 26-storey design, full amenities such as Swimming pool, Gym, Supermarket, 24/24 Security....\n☎️ Chi tiết liên hệ : Vy ***\n🏡 Nhận ký gửi cho thuê - bán Bất Động Sản"
+  },
+  {
+   "id": "nt:2321",
+   "kind": "single",
+   "text": "Cho thuê căn hộ 1PN Đặng Xuân Thiều, Đà Nẵng\nCHO THUÊ CĂN HỘ 1PN – ĐẶNG XUÂN THIỀU\n\n📍 Địa chỉ: Đặng Xuân Thiều, Phường Ngũ Hành Sơn, Thành phố Đà Nẵng\n💰 Giá thuê: 5,5 triệu/tháng · Khách nước ngoài: 6 triệu/tháng\n👉 Căn 1PN · Máy giặt chung · Tối đa 2 người · Không thang máy · Không xe điện · Không thú cưng · Không nhận khách nước ngoài theo giá thường\n\n⚡ Chi phí:\n\n* Điện: 4.000đ/kWh\n* Nước: 70.000đ/người\n\nLH: *** để xem phòng\n\n1-BEDROOM APARTMENT FOR RENT – DANG XUAN THIEU\n\n📍 Location: Dang Xuan Thieu, Ngu Hanh Son, Da Nang\n💰 Rent: 5.5 million VND/month · Foreign tenants: 6 million VND/month\n👉 1-bedroom apartment · Shared washing machine · Max 2 people · No elevator · No electric vehicles · No pets\n\n⚡ Utilities:\n\n* Electricity: 4,000 VND/kWh\n* Water: 70,000 VND/person\n\nContact: *** for viewing"
+  },
+  {
+   "id": "nt:3266",
+   "kind": "single",
+   "text": "🌹CHo Thuê Nhà MT An Cư  Gần Biển Phạm Văn Đồng Sơn Trà DT 70m 2pn 2\nDự án: \nThông tin chi tiết: 🌹CHo Thuê Nhà MT An Cư \nGần Biển Phạm Văn Đồng Sơn Trà\nDT 70m 2pn 2wc Full Nội Thất \nGiá Cho Thuê 20 triệu HĐ 6 Tháng 1năm Cọc 1TT3 Nhận Tất Cả Khách Nước Ngoài\n☎️ zalo"
+  },
+  {
+   "id": "nt:6150",
+   "kind": "single",
+   "text": "🌼NHÀ 3 TẦNG ĐƯỜNG 7M5 BÀU VÀNG GẦN CÔNG KCN HOÀ KHÁNH  - Diện tích: 20\nDự án: \nThông tin chi tiết: 🌼NHÀ 3 TẦNG ĐƯỜNG 7M5 BÀU VÀNG GẦN CÔNG KCN HOÀ KHÁNH\n\n- Diện tích: 200m2 x 3 tầng, ngang 10m\n- Tầng 1-2 trống suốt, tầng 3 bố trí 3PN\n- Phù hợp làm công ty, kho vận, kết hợp ở....\n\n💰Giá: 22 triệu/tháng\n☎️Liên hệ:"
+  },
+  {
+   "id": "nt:5676",
+   "kind": "single",
+   "text": "🇻🇳 CHO THUÊ NHÀ 3 TẦNG: ĐỖ NHUẬN - 3 phòng - kề biển\nCHO THUÊ NHÀ 3 TẦNG MẶT TIỀN ĐƯỜNG: ĐỖ NHUẬN - Liên Chiểu - ĐỐI DIỆN BẾN XE\n\n*** Đường trước nhà: 5m5 (Để ô tô thoải mái) \n***  Nhà 3 tầng, sân để xe, sân phơi, 3 phòng ngủ (có phòng ngủ tầng 1) \n*** Nội Thất: Nội thất cơ bản \n*** Cho Thuê: 12 triệu/ tháng (Cọc 1 tháng, thanh toán 3 tháng)\n======================\n\n ĐỖ BÌNH: Phone/ Zalo/ WhatsApp  ( Nắm Chủ)"
+  },
+  {
+   "id": "nt:3532",
+   "kind": "single",
+   "text": "CHO THUÊ CĂN GÓC VISTA RESIDENCE ĐÀ NẴNG – VIEW PHÁO HOA TRỰC DIỆN ✨\nMột trong những căn góc đẹp và hiếm nhất tại Vista Residence – căn hộ 1503, tầng 15, sở hữu tầm nhìn panorama thoáng rộng ra toàn cảnh thành phố.\n✨ Thông tin căn hộ\n• Diện tích: 91m²\n• 2 phòng ngủ – 2 WC riêng\n• Căn góc, 2 ban công, đón nhiều ánh sáng và gió tự nhiên\n• View thành phố thoáng, không bị che chắn\n• View pháo hoa trực diện – đặc biệt ấn tượng vào các dịp lễ hội\n• Full nội thất, xách vali vào ở ngay\n• Trang bị: 3 máy lạnh, TV, tủ lạnh, máy giặt, bếp và đầy đủ tiện nghi\n• Tòa nhà tầng 15, mỗi tầng chỉ 7 căn và 3 thang máy\n📍 Vị trí trung tâm Hải Châu, thuận tiện di chuyển đến:\nLotte Mart • Quảng trường 2/9 • Da Nang Downtown • Sun Wheel • sân bay Đà Nẵng • biển Mỹ Khê và các khu vực trung tâm.\n💰 Giá thuê: 30 triệu VNĐ/tháng\n✅ Đã bao gồm phí quản lý + Internet\n⚡ Điện, nước: thanh toán theo thực tế\n👉 Phù hợp với khách chuyên gia, doanh nhân, gia đình hoặc khách nước ngoài đang tìm một không gian sống riêng tư, cao cấp và có view đẹp tại trung tâm Đà Nẵng.\n📩 Liên hệ trực tiếp để xem căn hộ .\nCăn góc tầng cao với view như thế này không thường xuyên có trên thị trường."
+  }
+ ]
+}

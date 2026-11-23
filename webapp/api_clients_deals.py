@@ -46,12 +46,19 @@ def parse_text_api(kind, text, broker_id=None):
         amenity_notice = listing_rules.auto_amenities_notice(fields)
         if amenity_notice:
             notices.append(amenity_notice)
-        price_notice = listing_rules.several_prices_notice(text)
-        if price_notice:
-            notices.append(price_notice)
-        table_question = listing_rules.price_table_question(text)
-        if table_question:
-            notices.append(table_question)
+        from intake import bundle70
+        options = bundle70.unit_options(text)
+        if len(options) >= 2:     # SPLIT70: one question replaces the several-prices warning and the table question
+            from core.utils import get_pronoun
+            out["unit_options"] = options
+            out["unit_question"] = bundle70.question(options, get_pronoun(broker_id))[0]
+        else:
+            price_notice = listing_rules.several_prices_notice(text)
+            if price_notice:
+                notices.append(price_notice)
+            table_question = listing_rules.price_table_question(text)
+            if table_question:
+                notices.append(table_question)
         if intake_kind == "renter_request":
             notices.append("Nội dung này có vẻ là nhu cầu tìm thuê nhà.")
         elif intake_kind == "not_rental":
