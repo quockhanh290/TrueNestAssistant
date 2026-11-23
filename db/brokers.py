@@ -436,6 +436,71 @@ def update_broker_contact(broker_id, field, value, path=None):
     update_broker(broker_id, path=path, **{field: text})
 
 
+WORK_AREA_MAX = 10
+BIO_MAX_CHARS = 300
+EMPTY_WORK_AREAS = {"districts": [], "wards": []}
+
+
+def normalize_work_areas(value):
+    """Validate {"districts": [...], "wards": [...]} against the area catalogue."""
+    from geo import locations
+    if not isinstance(value, dict) or set(value) - {"districts", "wards"}:
+        raise FieldError("work_areas", "bad_type")
+    options = locations.client_area_options()
+    valid = {"districts": set(options["districts"]),
+             "wards": {w["name"] for w in options["wards"]}}
+    out = {}
+    for key in ("districts", "wards"):
+        names = value.get(key, [])
+        if not isinstance(names, list) or any(not isinstance(n, str) for n in names):
+            raise FieldError("work_areas", "bad_type")
+        names = list(dict.fromkeys(names))
+        if any(n not in valid[key] for n in names):
+            raise FieldError("work_areas", "unknown_area")
+        if len(names) > WORK_AREA_MAX:
+            raise FieldError("work_areas", "out_of_range")
+        out[key] = names
+    return out
+
+
+def normalize_bio(value):
+    if not isinstance(value, str):
+        raise FieldError("bio", "bad_type")
+    text = value.strip()
+    if len(text) > BIO_MAX_CHARS:
+        raise FieldError("bio", "out_of_range")
+    return text
+
+
+def validate_profile_extra(field, value):
+    """One checker for the two mini-app-only profile fields (bot = web exception 23/11)."""
+    return normalize_work_areas(value) if field == "work_areas" else normalize_bio(value)
+
+
+def save_profile_extra(broker_id, field, value, path=None):
+    """Store work_areas / bio (already valid or not: re-checked here)."""
+    import json
+    clean = validate_profile_extra(field, value)
+    stored = json.dumps(clean, ensure_ascii=False) if field == "work_areas" else clean
+    with closing(connect(path)) as conn:
+        conn.execute(f"UPDATE brokers SET {field} = ?, updated_at = ? WHERE user_id = ?",
+                     (stored, _now(), broker_id))
+        conn.commit()
+
+
+def broker_work_areas(broker):
+    """Stored work areas, default when NULL or broken."""
+    import json
+    try:
+        data = json.loads((broker or {}).get("work_areas") or "null")
+    except (TypeError, ValueError):
+        data = None
+    if not isinstance(data, dict):
+        return {"districts": [], "wards": []}
+    return {k: [n for n in data.get(k, []) if isinstance(n, str)] if isinstance(data.get(k), list) else []
+            for k in ("districts", "wards")}
+
+
 def broker_display_name(broker):
     """One display-name fallback for profile pages and bot messages."""
     broker = broker or {}

@@ -888,6 +888,10 @@ def _migrate_brokers(conn):
     for col in ("name", "zalo", "facebook", "pronoun"):
         if col not in cols:
             conn.execute(f"ALTER TABLE brokers ADD COLUMN {col} TEXT")
+    # V3-API5 (23/11/2026): work areas (JSON) and a short bio, NULL on old rows.
+    for col in ("work_areas", "bio"):
+        if col not in cols:
+            conn.execute(f"ALTER TABLE brokers ADD COLUMN {col} TEXT")
     if "tier" not in cols:
         conn.execute(
             "ALTER TABLE brokers ADD COLUMN tier TEXT NOT NULL DEFAULT 'free'"
@@ -1035,7 +1039,10 @@ def _migrate_deal_terms(conn):
     """DEAL30 (owner 07/11): the deal's source and the fee terms frozen at creation, plus the outcome tables."""
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(deals)")}
     for col, ddl in (("source", "TEXT"), ("renter_request_id", "TEXT"), ("viewing_id", "TEXT"),
-                     ("fee_rate", "REAL"), ("fee_vnd", "INTEGER"), ("fee_reason", "TEXT")):
+                     ("fee_rate", "REAL"), ("fee_vnd", "INTEGER"), ("fee_reason", "TEXT"),
+                     # V3-API5: record-only fields, never read by the fee rule
+                     ("rent_price_vnd", "INTEGER"), ("move_in_date", "TEXT"),
+                     ("lease_months", "INTEGER")):
         if col not in cols:
             conn.execute(f"ALTER TABLE deals ADD COLUMN {col} {ddl}")
     conn.executescript("""

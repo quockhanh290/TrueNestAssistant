@@ -647,6 +647,7 @@ ROUTES = [
     Route("GET", "/api/xbroker", lambda r: api.get_xbroker_requests(r.broker)),
     Route("POST", "/api/clients/{client}/xbroker",
           lambda r: api.post_client_xbroker(r.broker, r.p["client"]), idempotent=True),
+    Route("GET", "/api/xbroker/mine", lambda r: api.get_xbroker_mine(r.broker)),
     Route("GET", "/api/xbroker/{request}/board", lambda r: api.get_xbroker_board(r.broker, r.p["request"])),
     Route("POST", "/api/xbroker/{request}/shortlist",
           lambda r: api.post_xbroker_shortlist(r.broker, r.p["request"], r.body), idempotent=True),
@@ -713,6 +714,8 @@ ROUTES = [
                                         months=r.q.get("months"))),
     Route("POST", "/api/deals", lambda r: api2.create_deal_api(
           r.broker, r.body, require_client=True, route_status=201), idempotent=True),
+    Route("GET", "/api/deal/{deal}",
+          lambda r: api2.get_deal_api(r.broker, r.p["deal"])),
     Route("PUT", "/api/deal/{deal}",
           lambda r: api2.update_deal_api(r.broker, r.p["deal"], r.body), idempotent=True),
     Route("POST", "/api/deal/{deal}/cancel",
