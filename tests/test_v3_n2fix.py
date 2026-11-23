@@ -530,10 +530,12 @@ def test_d_row_lines_match_mock(tmp_path, kind):
     for it in FLAG_ITEMS:
         row = by["/listings/" + it["id"]]
         assert part(row, "v3-lr__l1").text == it["street"], "hàng 1 phải là tên đường (không tiền tố 2PN ·): %r" % part(row, "v3-lr__l1").text
-        assert part(row, "v3-lr__l2").text == "2PN · 70 m² · Sơn Trà", "hàng 2 như mẫu: %r" % part(row, "v3-lr__l2").text
+        l2 = part(row, "v3-lr__l2")
+        assert l2.text == "2PN1WC70 m²", "hàng 2 = icon giường + WC + m² (Khanh 23/11): %r" % l2.text
+        assert len([k for k in l2.walk() if k.tag == "svg"]) == 3, "hàng 2 phải có 3 icon"
         st = ("Sắp trống" if it["soon"] else "Cần chú ý" if it["attn"] else
               {"submitted": "Còn trống", "rented": "Đã thuê", "draft": "Bổ sung"}[it["status"]])
-        assert part(row, "v3-lr__l3").text == "%s · %s" % (st, BROKER), "hàng 3 = trạng thái · môi giới: %r" % part(row, "v3-lr__l3").text
+        assert part(row, "v3-lr__l3").text == "%s · Sơn Trà" % st, "hàng 3 = tình trạng · khu, KHÔNG tên môi giới của chính mình: %r" % part(row, "v3-lr__l3").text
         sidep = part(row, "v3-lr__side")
         assert not [k for k in sidep.walk() if "v3-st" in k.cls], "cột phải không chứa chip trạng thái (giá một dòng)"
         age = part(sidep, "v3-age")
@@ -549,6 +551,84 @@ def test_d_row_without_street_uses_title(tmp_path):
     its = [item(1, street="")]
     r = v3(tmp_path, "/listings", replies=reply(its, {"submitted": 1}))
     assert part(rows(r["html"])[0], "v3-lr__l1").text == "Căn hộ 2PN"
+
+
+@needs_node
+def test_d_row3_is_availability_not_posting_status(tmp_path):
+    its = [item(1, status="active"), item(2, status="submitted"), item(3, status="draft"), item(4, status="rented")]
+    r = v3(tmp_path, "/listings", replies=reply(its, {"active": 1, "submitted": 1, "draft": 1, "rented": 1}))
+    got = [part(x, "v3-lr__l3").text.split(" · ")[0] for x in rows(r["html"])]
+    assert got == ["Còn trống", "Còn trống", "Bổ sung", "Đã thuê"], got
+    assert not any("Đang đăng" in x.text for x in rows(r["html"])), "không in trạng thái đăng 'Đang đăng'"
+
+
+@needs_node
+def test_d_row2_hides_empty_cells(tmp_path):
+    it = item(1); it["bathrooms"] = None; it["area_m2"] = None
+    r = v3(tmp_path, "/listings", replies=reply([it], {"submitted": 1}))
+    l2 = part(rows(r["html"])[0], "v3-lr__l2")
+    assert l2.text == "2PN" and len([k for k in l2.walk() if k.tag == "svg"]) == 1, l2.text
+
+
+@needs_node
+def test_d_row_never_shows_broker_name(tmp_path):
+    """Khanh 23/11: dòng căn không hiện tên môi giới (kể cả căn của môi giới khác)."""
+    mine, other = item(1), item(2)
+    mine.update(broker_id=7, broker_name="Kevin Do"); other.update(broker_id=9, broker_name="An Binh")
+    rp = reply([mine, other], {"submitted": 2}); rp["/api/profile"] = {"tier": "pro", "name": "Kevin Do", "id": 7, "stats": {}}
+    r = v3(tmp_path, "/listings", replies=rp)
+    for x in rows(r["html"]):
+        assert "An Binh" not in x.text and "Kevin" not in x.text, x.text
+
+
+@needs_node
+def test_d_chat_row_four_lines_badge_right_amenities_line(tmp_path):
+    it = item(1); it["amenities"] = ["Wifi", "Điều hòa"]
+    r = v3(tmp_path, "/listings", replies=reply([it, item(2)], {"submitted": 2}), prefs={"tn3.list": "chat"})
+    row = rows(r["html"])[0]
+    l3 = part(row, "v3-lr__l3")
+    assert part(l3, "v3-st3").text and part(l3, "v3-where").text == "Sơn Trà", l3.text
+    l4 = part(row, "v3-lr__l4")
+    assert "data-amenities" in l4.attrs and "Wifi" in l4.text and "Điều hòa" in l4.text, l4.text
+    assert len([k for k in l4.walk() if k.tag == "svg"]) == 2
+    assert not [k for k in rows(r["html"])[1].walk() if "v3-lr__l4" in k.cls], "căn không tiện ích: ẩn hàng 4"
+
+
+def test_d_chat_css_photo_92_radius_12_dense_48():
+    base = {}
+    for sel, d in V3_RULES:
+        if sel == ".v3-lr__ph":
+            base.update(dict(d))
+    assert base.get("width") == "92px" and base.get("height") == "92px" and base.get("border-radius") == "12px", base
+    assert _ph_height("dense") == 48.0, "dense giữ ảnh nhỏ 48"
+    assert _ph_height("anh") >= 200 and _ph_height("luoi") >= 110
+
+
+def _ph_height(kind):
+    h = None
+    for sel, d in V3_RULES:
+        if sel in (".v3-lr__ph", ':root[data-list="%s"] .v3-lr__ph' % kind) and "height" in dict(d):
+            h = dict(d)["height"]   # thứ tự nguồn: luật kiểu đứng sau luật gốc nên thắng (cùng/cao hơn độ ưu tiên)
+    return float(re.match(r"([\d.]+)px", h).group(1)) if h and re.match(r"[\d.]+px", h) else None
+
+
+def test_d_css_photo_height_after_cascade():
+    assert _ph_height("anh") >= 200, "kiểu ảnh: ảnh phải cao >=200px (gốc: height:48px của .v3-lr__ph đè aspect-ratio)"
+    assert _ph_height("luoi") >= 110, "kiểu lưới: ảnh >=110px"
+
+
+@needs_node
+def test_d_dense_row_is_compact_three_lines(tmp_path):
+    r = v3(tmp_path, "/listings", replies=FLAG_REPLY, prefs={"tn3.list": "dense"})
+    row = rows(r["html"])[0]
+    assert part(row, "v3-lr__spec").text == "2PN · 70 m² · Sơn Trà", part(row, "v3-lr__spec").text
+    css = {}
+    for sel, d in V3_RULES:
+        if sel == ':root[data-list="dense"] .v3-lr__l2' or sel == ':root[data-list="dense"] .v3-lr__spec':
+            css[sel] = dict(d)
+    assert css[':root[data-list="dense"] .v3-lr__l2'].get("display") == "none", "dense ẩn hàng icon"
+    assert css[':root[data-list="dense"] .v3-lr__spec'].get("display") == "block", "dense hiện dòng chữ gọn"
+    assert not any(k.tag == "button" for k in row.walk()) and "Kevin" not in row.text
 
 
 def test_d_css_price_one_line_and_dot_on_photo():
@@ -659,3 +739,28 @@ def test_f_canxem_page_uses_those_classes(tmp_path):
     kids = t.nodes   # DOM giả in nội dung [data-cx-body] nối sau trang
     for cls in ("v3-h1", "cx-sum", "tn-sec", "tn-grp"):
         assert any(cls in k.cls for k in kids), "trang Cần xem thiếu ." + cls
+
+
+def test_c_attn_excludes_soon_listings(apidb):
+    """Khanh 23/11: căn Sắp trống không tính vào Cần chú ý, dù tuổi tin >= 14 ngày; chip khớp số dòng cờ attn."""
+    db, api, path = apidb
+    old_soon = _seed(db, path, available_from=_day(10), age=20.1)
+    old_plain = _seed(db, path, age=20.1)
+    fresh_soon = _seed(db, path, available_from=_day(10), age=2.1)
+    body, _ = api.get_listings(A_ID, limit=100)
+    by = {it["id"]: it for it in body["items"]}
+    assert (by[old_soon]["soon"], by[old_soon]["attn"]) == (True, False)
+    assert (by[old_plain]["soon"], by[old_plain]["attn"]) == (False, True)
+    assert by[fresh_soon]["attn"] is False
+    assert body["chip_counts"] == {"soon": 2, "attn": 1}
+    assert body["chip_counts"]["attn"] == sum(1 for it in body["items"] if it.get("attn"))
+
+
+def test_list_rows_have_no_missing_count_column(tmp_path):
+    """Khanh 23/11: dòng danh sách (mọi kiểu) không có cột '⚠ N'; số mục thiếu chỉ ở chi tiết căn."""
+    its = [item(i) for i in range(1, 4)]
+    its[0]["missing_required"] = [{"field": "area_m2", "label": "Diện tích"}, {"field": "bathrooms", "label": "WC"}]
+    r = v3(tmp_path, "/listings", replies=reply(its, {"submitted": 3}, {"soon": 0, "attn": 0}))
+    assert "v3-lack" not in r["html"] and "data-edit-field" not in r["html"], "dòng danh sách không được có cột thiếu mục"
+    css = open("webapp/static/v3/v3.css", encoding="utf-8").read()
+    assert ".v3-lack" not in css

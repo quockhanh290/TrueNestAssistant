@@ -86,8 +86,9 @@ def listing_chip_flags(row):
     p = master_schema.normalize_parsed(row.get("parsed") or {})
     fresh = matching.freshness(row)
     soon = listing_codes.availability(p, status)["state"] == "dated"
+    # Khanh 23/11: căn đang Sắp trống KHÔNG tính vào Cần chú ý (chip đếm đúng số dòng ghi chữ đỏ).
     attn = (status in listing_rules.AVAILABLE_LISTING_STATUSES
-            and fresh["age_days"] >= matching.FRESHNESS_TIERS[1][0])
+            and fresh["age_days"] >= matching.FRESHNESS_TIERS[1][0] and not soon)
     return {"soon": bool(soon), "attn": bool(attn), "age_days": fresh["age_days"]}
 
 
