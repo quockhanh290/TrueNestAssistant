@@ -66,6 +66,11 @@ Tệp ngoài danh sách được giao mà lượt 3 cần: `ai/translate.py`, `d
 +50% trần AI trong ngày · S03 = pool new giao tài khoản tạo <3 ngày · S16 p95 >3 s trên ≥20 yêu cầu ·
 S17 ≥5 lỗi 5xx/10 phút · S23 ≥5 ảnh lỗi/giờ · S28 doanh thu = phí TrueNest đã thu.
 
+Điều phối giữ 23/11: tắt dịch link dùng nhiều nhất không mở lại dịch cho link khác trong ngày khi trần /s/ đã chạm
+(tiền đã tiêu; mai trần mới). Mặc định phiên đặt (điều phối nhận, báo Khanh khi nộp lượt 3): S06 chỉ báo phạt đã áp,
+báo cáo căn ảo chờ duyệt sang lượt 5; gỡ khoá tài khoản hỏi lại và đưa số vi phạm về 0. `db/ops_stats.py` (chỉ `_budget`)
+được điều phối OK.
+
 ## 5. Tiến độ
 - lượt 3: (điền khi xong)
 - lượt 4:

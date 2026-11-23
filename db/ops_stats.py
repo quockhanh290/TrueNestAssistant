@@ -4,6 +4,7 @@ Read-only (except report_action). No chat-app or web code: the ops CLI (tgkit/op
 A missing table or column reads as the safe default (0 / empty), never an error.
 """
 import sqlite3
+import datetime as dt
 from contextlib import closing
 
 from db import settings, vntime
@@ -15,18 +16,23 @@ REPORTS_SHOWN = 20
 _DEFAULT_BUDGET = 5.0
 
 
-def _budget(path):
+def _budget(path, day=None):
     try:
-        return float(settings.get("AI_DAILY_BUDGET_USD", path=path))
+        from ai.ai_budget import daily_budget_usd
+        when = None
+        if day is not None:
+            date = dt.date.fromisoformat(day)
+            when = vntime.to_ts(dt.datetime.combine(date, dt.time(12), tzinfo=vntime.VN_TZ))
+        return float(daily_budget_usd(now=when, path=path))
     except Exception:
         return _DEFAULT_BUDGET
 
 
 def ai_days(days, path=None):
     """One dict per VN day string, in the order asked."""
-    budget = _budget(path)
     out = []
     for day in days:
+        budget = _budget(path, day)
         calls = failed = users = 0
         cost = 0.0
         cap = False

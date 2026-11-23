@@ -1,6 +1,7 @@
 """Spam strikes / muting."""
 from contextlib import closing
 from .core import connect, _now
+from core import config
 import time
 
 
@@ -52,6 +53,63 @@ def is_muted_or_banned(broker_id, path=None):
         return True, (f"🔇 {pn.capitalize()} đang bị tạm khóa đến {until}.\n"
                       f"Hết giờ {pn} gửi lại bình thường nhé.")
     return False, ""
+
+
+def admin_lock(broker_id, actor, now=None, path=None):
+    """Permanently block one account; every attempt is audited."""
+    from .ai_budget_overrides import audit, ensure_tables
+    now = _now() if now is None else now
+    with closing(connect(path)) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        ensure_tables(conn)
+        if not (isinstance(actor, int) and not isinstance(actor, bool) and config.is_admin(actor)):
+            audit(conn, "lock", broker_id, actor, now, False, "not_admin")
+            conn.commit()
+            return {"ok": False, "kind": "not_admin"}
+        row = conn.execute("SELECT banned FROM spam_strikes WHERE broker_id=?", (broker_id,)).fetchone()
+        if row and row["banned"]:
+            audit(conn, "lock", broker_id, actor, now, False, "already")
+            conn.commit()
+            return {"ok": False, "kind": "already"}
+        if row:
+            conn.execute("UPDATE spam_strikes SET banned=1,muted_until=0,updated_at=? WHERE broker_id=?",
+                         (now, broker_id))
+        else:
+            conn.execute(
+                "INSERT INTO spam_strikes (broker_id,strikes,last_strike_at,muted_until,banned,created_at,updated_at) "
+                "VALUES (?,0,NULL,0,1,?,?)", (broker_id, now, now))
+        conn.execute("INSERT INTO spam_events (broker_id,event_type,created_at) VALUES (?,'admin_lock',?)",
+                     (broker_id, now))
+        audit(conn, "lock", broker_id, actor, now, True, "ok")
+        conn.commit()
+    return {"ok": True, "kind": "ok"}
+
+
+def admin_unlock(broker_id, actor, now=None, path=None):
+    """Lift every account block and clear strikes; every attempt is audited."""
+    from .ai_budget_overrides import audit, ensure_tables
+    now = _now() if now is None else now
+    with closing(connect(path)) as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        ensure_tables(conn)
+        if not (isinstance(actor, int) and not isinstance(actor, bool) and config.is_admin(actor)):
+            audit(conn, "unlock", broker_id, actor, now, False, "not_admin")
+            conn.commit()
+            return {"ok": False, "kind": "not_admin"}
+        row = conn.execute(
+            "SELECT banned,muted_until FROM spam_strikes WHERE broker_id=?", (broker_id,)).fetchone()
+        if not row or (not row["banned"] and float(row["muted_until"] or 0) <= now):
+            audit(conn, "unlock", broker_id, actor, now, False, "not_locked")
+            conn.commit()
+            return {"ok": False, "kind": "not_locked"}
+        conn.execute(
+            "UPDATE spam_strikes SET banned=0,muted_until=0,strikes=0,updated_at=? WHERE broker_id=?",
+            (now, broker_id))
+        conn.execute("INSERT INTO spam_events (broker_id,event_type,created_at) VALUES (?,'admin_unlock',?)",
+                     (broker_id, now))
+        audit(conn, "unlock", broker_id, actor, now, True, "ok")
+        conn.commit()
+    return {"ok": True, "kind": "ok"}
 
 
 def _apply_strike_decay(conn, broker_id, now):

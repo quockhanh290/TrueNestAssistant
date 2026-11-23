@@ -1155,7 +1155,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         if row.get("status") not in ("submitted", "uncertain", "rented"):
             continue
         from ai import translate
-        with translate.public_visitor(client_ip):    # SECFIX15b M7: /s/ ledger + per-IP limit
+        with translate.public_visitor(client_ip, token=token):    # SECFIX15b M7: /s/ ledger + per-IP limit
             localized = translate.listing_for_public_render(row, lang)
         facts.append(_facts(localized, len(facts) + 1, lang))
         facts[-1].update(_client_notes(row, client, lang))

@@ -39,6 +39,7 @@ _ON_BEHALF = contextvars.ContextVar("ai_budget_on_behalf", default=False)
 # SECFIX15b M4: set when a call was refused because the caller is muted/banned, so the web layer can answer with
 # the account-blocked message instead of a misleading "AI cap reached" one. Cleared per request by set_actor.
 _MUTED_HIT = contextvars.ContextVar("ai_budget_muted_hit", default=False)
+_SHARE_TOKEN = contextvars.ContextVar("ai_budget_share_token", default=None)
 
 
 # --- seams for tests ---------------------------------------------------------------------------------------
@@ -141,15 +142,17 @@ SHARE_ROLE = "share"
 
 
 @contextlib.contextmanager
-def share_context():
+def share_context(token=None):
     """SECFIX15b M7 (Khanh 15/11): AI work started by a visitor of a public /s/ page goes to its own ledger
     (role 'share', no person): never charged to the listing owner (owner_context keeps an actor already set),
     capped at AI_SHARE_DAILY_USD a day inside the AI_DAILY_BUDGET_USD total."""
-    token = _ACTOR.set((None, SHARE_ROLE, None))
+    actor_token = _ACTOR.set((None, SHARE_ROLE, None))
+    share_token = _SHARE_TOKEN.set(token)
     try:
         yield
     finally:
-        _ACTOR.reset(token)
+        _SHARE_TOKEN.reset(share_token)
+        _ACTOR.reset(actor_token)
 
 
 def _exempt(telegram_id):
@@ -175,20 +178,32 @@ def _migrate(conn):
     conn.execute("CREATE INDEX IF NOT EXISTS idx_ai_calls_day_actor ON ai_calls(vn_day, actor_id, role)")
     if "pool" not in {row[1] for row in conn.execute("PRAGMA table_info(ai_calls)")}:
         conn.execute("ALTER TABLE ai_calls ADD COLUMN pool TEXT")      # SECFIX15c: 'new' = new-broker pool
+    if "share_token" not in {row[1] for row in conn.execute("PRAGMA table_info(ai_calls)")}:
+        conn.execute("ALTER TABLE ai_calls ADD COLUMN share_token TEXT")
     conn.execute(
         "CREATE TABLE IF NOT EXISTS ai_budget_notices ("
         "kind TEXT NOT NULL, target_id INTEGER NOT NULL, vn_day TEXT NOT NULL, "
         "PRIMARY KEY (kind, target_id, vn_day))")
 
 
-def _setting(key, default):
+def _setting(key, default, path=None):
     try:
         from db import settings
-        value = settings.get(key)
+        value = settings.get(key, path=path)
         return default if value is None else value
     except Exception:
         log.warning("ai_budget: setting %s unreadable, using %r", key, default)
         return default
+
+
+def daily_budget_usd(now=None, path=None):
+    """Effective system budget for the Vietnam day containing ``now``."""
+    base = float(_setting("AI_DAILY_BUDGET_USD", 5.0, path=path))
+    try:
+        from db import ai_budget_overrides
+        return base * 1.5 if ai_budget_overrides.cap_raised(now=now, path=path) else base
+    except Exception:
+        return base
 
 
 def _is_new_broker(conn, tid):
@@ -261,12 +276,18 @@ def _notices(items):
 
 
 def _check(conn, tid, role, day):
-    """None | 'muted' | 'user' | 'system' (no writes)."""
+    """None | a reason code (no business writes)."""
     exempt = _exempt(tid)
+    from db import ai_budget_overrides
+    now = _now()
+    if not exempt and isinstance(tid, int) and tid > 0 and ai_budget_overrides.ai_locked(tid, now=now, _conn=conn):
+        return "locked"
+    if role == SHARE_ROLE and ai_budget_overrides.share_disabled(_SHARE_TOKEN.get(), now=now, _conn=conn):
+        return "share_off"
     if role == "broker" and not exempt and not _ON_BEHALF.get() and _broker_blocked(tid):
         return "muted"
     if not exempt:
-        budget = float(_setting("AI_DAILY_BUDGET_USD", 5.0))
+        budget = daily_budget_usd(now=now)
         if _spent(conn, day) >= budget:
             return "system"
     if role == SHARE_ROLE:
@@ -302,6 +323,8 @@ def _broker_blocked(tid):
 
 def _block_notices(conn, reason, tid, role, lang, day):
     out = []
+    if reason in ("locked", "share_off"):
+        return out
     if reason == "muted":
         _MUTED_HIT.set(True)
         return out          # the broker was already told about the mute; no "AI cap" notice on top
@@ -317,7 +340,7 @@ def _block_notices(conn, reason, tid, role, lang, day):
     admin = getattr(config, "ADMIN_TELEGRAM_ID", 0)
     if reason == "system" and admin > 0 and _claim(conn, "admin_cap", admin, day):
         out.append(("broker", admin, "admin_cap", "vi",
-                    {"budget": "%.2f" % float(_setting("AI_DAILY_BUDGET_USD", 5.0))}))
+                    {"budget": "%.2f" % daily_budget_usd()}))
     return out
 
 
@@ -339,8 +362,10 @@ def reserve(module, *, actor=None):
             return None
         pool = "new" if _new_pool(role, tid, _exempt(tid), conn) else None
         cur = conn.execute(
-            "INSERT INTO ai_calls (actor_id, role, module, called_at, vn_day, cost_usd, pool) VALUES (?,?,?,?,?,?,?)",
-            (tid, role, module, ts, day, float(_reserve_usd()), pool))
+            "INSERT INTO ai_calls (actor_id, role, module, called_at, vn_day, cost_usd, pool, share_token) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            (tid, role, module, ts, day, float(_reserve_usd()), pool,
+             _SHARE_TOKEN.get() if role == SHARE_ROLE else None))
         conn.commit()
         return (cur.lastrowid, day)
     except Exception as exc:
@@ -377,7 +402,7 @@ def settle(ticket, model, input_tokens, output_tokens, ok=True):
             "UPDATE ai_calls SET model=?, input_tokens=?, output_tokens=?, cost_usd=?, ok=? WHERE id=?",
             (model, int(_num(input_tokens)), int(_num(output_tokens)), cost, 1 if ok else 0, row_id))
         out = []
-        budget = float(_setting("AI_DAILY_BUDGET_USD", 5.0))
+        budget = daily_budget_usd()
         admin = getattr(config, "ADMIN_TELEGRAM_ID", 0)
         if budget > 0 and admin > 0:
             spent = _spent(conn, day)

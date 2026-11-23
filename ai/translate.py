@@ -141,12 +141,13 @@ _visitor_lock = Lock()
 
 
 class _public_visitor:
-    def __init__(self, client_ip):
+    def __init__(self, client_ip, token=None):
         self.ip = str(client_ip or "unknown")
+        self.share_token = token
 
     def __enter__(self):
         from ai import ai_budget
-        self._share = ai_budget.share_context()
+        self._share = ai_budget.share_context(token=self.share_token)
         self._share.__enter__()
         self._token = _VISITOR_IP.set(self.ip)
         return self
@@ -156,9 +157,9 @@ class _public_visitor:
         return self._share.__exit__(*exc)
 
 
-def public_visitor(client_ip):
+def public_visitor(client_ip, token=None):
     """Wrap a public /s/ render: translations it starts go to the /s/ ledger and count for this IP."""
-    return _public_visitor(client_ip)
+    return _public_visitor(client_ip, token=token)
 
 
 def _visitor_allows():
