@@ -243,7 +243,7 @@ def test_shared_component_reads_min_max_from_any_input(world):
     t = vn_today()
     page.evaluate("""([min, max]) => { const box = document.createElement('div'); box.id = 'pk-synth';
       box.innerHTML = '<input id="pk-a" type="date" min="' + min + '" value="' + min + '"><input id="pk-b" type="date" max="' + max + '" value="' + max + '">';
-      document.querySelector('[data-body],body').appendChild(box); window.TrueNestUI3.nativeDateTime(box); }""", [t.isoformat(), t.isoformat()])
+      (document.querySelector('[data-body]') || document.body).prepend(box); window.TrueNestUI3.nativeDateTime(box); }""", [t.isoformat(), t.isoformat()])
     page.click("#pk-synth .v3-dtp:has(#pk-a)")
     page.wait_for_selector(".v3-pk", timeout=3000)
     page.wait_for_timeout(250)

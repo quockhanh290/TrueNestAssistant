@@ -6,7 +6,7 @@ Nền code: nhánh `codex/picker` commit 63bda12c (`.v3-dtp`, `U3.nativeDateTime
 ## 1. Quyết định
 - Bỏ bộ chọn gốc của điện thoại. Chạm ô → bottom sheet tự vẽ. **Một** thành phần dùng chung cho mọi ô ngày/giờ v3.
 - Ô đóng giữ nguyên dáng `.v3-dtp` (cao 44px, icon trái, "Thứ 4, 25/11", mũi tên phải). Khi sheet mở ô có viền `--b-primary`.
-- Sheet lịch: tiêu đề "Tháng 11/2026" + hai nút tháng trước/sau; hàng T2…CN; lưới ngày ô cao 46px, số phông Space Grotesk; ngày chọn = vòng tròn `--b-primary` chữ `--b-on-primary`; hôm nay = chấm nhỏ dưới số; ngày bị khoá mờ (opacity .4, không chạm được). Gợi ý một dòng dưới lưới nêu lý do khoá. Chân sheet: nút phụ "Hôm nay" (nhảy tới hôm nay, chỉ hiện khi hôm nay trong khoảng cho phép) + nút chính "Chọn Thứ 4, 25/11".
+- Sheet lịch: tiêu đề "Tháng 11/2026" + hai nút tháng trước/sau; hàng T2…CN; lưới ngày ô cao 46px, số phông Space Grotesk; ngày chọn = vòng tròn `--b-primary` chữ `--b-on-primary`; hôm nay = chấm nhỏ dưới số; ngày bị khoá mờ (opacity .4, không chạm được). Gợi ý một dòng dưới lưới nêu lý do khoá. Góc phải trên có nút ✕ (`[data-pk-close]`, cùng việc với chạm ngoài/BackButton). Chân sheet: nút phụ "Hôm nay" (nhảy tới hôm nay, chỉ hiện khi hôm nay trong khoảng cho phép) + nút chính "Chọn Thứ 4, 25/11".
 - Sheet giờ: hai cột cuộn có điểm dừng (scroll-snap) **Giờ 00–23** và **Phút 00,05,…,55**, dải nổi ở giữa, số Space Grotesk. Chân sheet: "Đóng" + nút chính "Chọn 14:30". Nhãn "giờ Việt Nam". Giá trị hiện có không chia hết 5 phút vẫn hiện được (chèn thêm vào cột phút, chọn sẵn).
 - Màu chỉ qua token; không hex; bốn bộ màu × sáng/tối tự theo `tokens.css`. Phông Be Vietnam Pro / Space Grotesk tự lưu.
 
@@ -22,7 +22,7 @@ Nền code: nhánh `codex/picker` commit 63bda12c (`.v3-dtp`, `U3.nativeDateTime
 | Ngày dọn vào (`/clients/new`, sửa khách) `move_in_date` | | không | +2 năm | có | `YYYY-MM-DD` |
 | Giờ yên lặng "Từ"/"Đến" (`/profile/notifications`) `data-quiet-time=start|end` | | — | — | không (mặc định 22:00 / 07:00) | `HH:MM` (đúng regex `_HHMM`) |
 
-Quy tắc chung: thành phần đọc `min`/`max`/`value` từ **thuộc tính của input** (chuỗi `YYYY-MM-DD`), không hard-code theo ô. Hôm nay tính theo giờ Việt Nam (UTC+7, `UI.dayKey`), không theo giờ máy. Nếu `value` rỗng thì mở ở tháng của hôm nay (hoặc tháng gần khoảng cho phép nhất) và chưa chọn ngày nào; nút chính tắt (disabled) tới khi chọn. Nếu `value` ngoài khoảng cho phép (ví dụ lịch cũ) thì không chọn sẵn.
+Quy tắc chung: thành phần đọc `min`/`max`/`value` từ **thuộc tính của input** (chuỗi `YYYY-MM-DD`), không hard-code theo ô. Hôm nay tính theo giờ Việt Nam (UTC+7, `UI.dayKey`), không theo giờ máy. Nếu `value` rỗng thì mở ở tháng của hôm nay với **hôm nay chọn sẵn và nút OK bật** (sửa 23/11 theo phán quyết: bớt một chạm; ô giờ rỗng mở ở 09:00). Nếu hôm nay nằm ngoài khoảng cho phép thì không chọn sẵn và nút OK tắt. Nếu `value` ngoài khoảng cho phép (ví dụ lịch cũ) thì không chọn sẵn.
 `max` mặc định khi ô có `min` mà không có `max`: không đặt (nhưng ô Đặt lịch/Đổi giờ truyền `max` +1 năm; Vào ở từ/Ngày dọn vào +2 năm — phải truyền từ nơi gọi, thành phần không tự đoán).
 Khoá: tháng trước/sau tắt (disabled) khi toàn bộ tháng đó ngoài khoảng.
 
@@ -41,6 +41,9 @@ Khoá: tháng trước/sau tắt (disabled) khi toàn bộ tháng đó ngoài kh
 ## 4. Việc ngoài thành phần (cho Codex)
 1. `max=hôm nay` cho `#edit-closed-date` (hiện thiếu). 2. Truyền `max` +1 năm cho Đặt lịch/Đổi giờ, +2 năm cho `available_from`/`move_in_date`. 3. Xoá CSS native-picker cũ (`::-webkit-calendar-picker-indicator`, input trong suốt phủ ô). 4. Chạy lại cổng: không hex ngoài `tokens.css`, không `window.Telegram`/`fetch` ngoài lớp bọc/`api.js`.
 5. Chụp 390px sáng/tối, đặt cạnh mẫu duyệt. Khanh thử máy thật (mục C CLAUDE.md): cuộn cột giờ bằng ngón cái, `inputmode=none` không bật bàn phím trên iOS/Android.
+
+## 4b. Sửa 23/11 sau khi code
+- Test cũ `test_p6_date_time_native_icon_hidden` đảo nghĩa: v3.css không còn luật `::-webkit-calendar-picker-indicator` (input là type=text). Fixture ca "đọc min/max từ input bất kỳ" đặt ô giả ở đầu trang (cuối trang bị actionbar cố định che).
 
 ## 5. Phạm vi test (`tests/test_v3_picker.py`, Chromium thật, 15 ca)
 Ô đóng chặn picker gốc; mở/chọn/đóng không bàn phím sáng+tối; giờ `HH:MM`, cột giờ 24, phút bước 5; đóng bằng scrim/BackButton/Đóng không đổi giá trị; sheet ghim đáy + phông; luật khoá từng ô (hẹn xem, ngày chốt, dọn vào, giờ yên lặng); thành phần đọc `min`/`max` từ input bất kỳ (phủ Đổi giờ và Sửa deal); không hex trong CSS `.v3-pk`. **Chưa phủ** (cần dữ liệu seed): `/viewings` Đổi giờ và `/deals/:id` — phủ gián tiếp qua ca "đọc min/max từ input bất kỳ"; `available_from` — thử tay khi nghiệm thu. Test chạy được từ nền 63bda12c (cần `.v3-dtp`); trên main chưa có `.v3-dtp` nên đỏ từ ô đầu.
