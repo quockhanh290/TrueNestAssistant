@@ -674,3 +674,13 @@ def test_c_attn_excludes_soon_listings(apidb):
     assert by[fresh_soon]["attn"] is False
     assert body["chip_counts"] == {"soon": 2, "attn": 1}
     assert body["chip_counts"]["attn"] == sum(1 for it in body["items"] if it.get("attn"))
+
+
+def test_list_rows_have_no_missing_count_column(tmp_path):
+    """Khanh 23/11: dòng danh sách (mọi kiểu) không có cột '⚠ N'; số mục thiếu chỉ ở chi tiết căn."""
+    its = [item(i) for i in range(1, 4)]
+    its[0]["missing_required"] = [{"field": "area_m2", "label": "Diện tích"}, {"field": "bathrooms", "label": "WC"}]
+    r = v3(tmp_path, "/listings", replies=reply(its, {"submitted": 3}, {"soon": 0, "attn": 0}))
+    assert "v3-lack" not in r["html"] and "data-edit-field" not in r["html"], "dòng danh sách không được có cột thiếu mục"
+    css = open("webapp/static/v3/v3.css", encoding="utf-8").read()
+    assert ".v3-lack" not in css

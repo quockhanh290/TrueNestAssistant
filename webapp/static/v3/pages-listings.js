@@ -135,12 +135,12 @@
     var title = street || cleanLabel(l.title) || titleOf(l);
     var spec = [bedroom, l.area_m2 != null && l.area_m2 !== '' ? l.area_m2 + ' m²' : '', area].filter(Boolean).join(' · ');
     var missing = Array.isArray(l.missing_required) ? l.missing_required : [];
-    var lack = missing.length ? '<span class="v3-lack" data-edit-field="' + esc(missing[0].field || '') + '" data-edit-path="/listings/' + esc(l.id) + '/edit">' + UI.ICON.alert(14) + missing.length + '</span>' : '';
+    /* Khanh 23/11: không hiện cột ⚠ N ở dòng danh sách; số mục thiếu chỉ ở chi tiết căn (Thiếu N mục). */
     var l3 = extra && extra.left3 !== undefined ? extra.left3 : (rs.dot === 'attn' ? '<span class="v3-late">' + esc(rs.label) + '</span>' : esc(rs.label)) + (brokerName ? ' · ' + esc(brokerName) : '');
     var age = l.age_days != null && l.age_days !== '' ? '<span class="v3-age v3-num' + (l.attn === true ? ' is-late' : '') + '">' + esc(l.age_days) + ' ngày</span>' : '';
     return photoCell(l, rs) +
       '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(title) + '</span></span>' +
-      '<span class="v3-lr__l2">' + (spec ? '<span class="v3-sp">' + esc(spec) + '</span>' : '') + lack + '</span><span class="v3-lr__l3">' + l3 + '</span></span>' +
+      '<span class="v3-lr__l2">' + (spec ? '<span class="v3-sp">' + esc(spec) + '</span>' : '') + '</span><span class="v3-lr__l3">' + l3 + '</span></span>' +
       '<span class="v3-lr__side"><span class="v3-lr__pr v3-num' + (price ? '' : ' is-none') + '">' + esc(price || 'Chưa có giá') + '</span>' + age + '</span>';
   }
   function listRow(l, extra) {

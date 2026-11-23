@@ -245,7 +245,6 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-sp{display:inline-flex;align-items:center;gap:3px}
 .v3-late{color:var(--b-urgent);font-weight:600}
 .v3-lr__l2 .v3-sp{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.v3-lack{flex:none;display:inline-flex;align-items:center;gap:2px;color:var(--b-urgent);font-weight:600}
 .v3-lr__side{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
 .v3-lr__pr{white-space:nowrap;font:700 17px/22px var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--b-ink)}
 .v3-lr__pr.is-none{font:500 13px/18px var(--f-body);color:var(--b-ink-3)}
