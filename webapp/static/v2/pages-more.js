@@ -556,7 +556,7 @@
         UI.legend([{ key: 'open', v: on, label: 'Đang bật' }, { key: 'rented', v: off, label: 'Đã tắt' }]);
     }
     UI.load(body, function () { return API.notifyPrefs(); }, function (d) {
-      var prefs = d.prefs || [];
+      var prefs = (d.prefs || []).filter(function (p) { return p.key !== 'notify_news'; }); /* notify_news chỉ có ở v3 */
       if (!prefs.length) return '';
       return '<div class="tn-card tn-chart tn-chart--row" data-sum></div>' + UI.sec('Loại thông báo') + UI.rows(prefs.map(function (p) {
         var meta = PREF_UI[p.key] || ['alert', '', 'blue'], name = UI.stripLeadingEmoji(p.label || p.key);
