@@ -127,7 +127,7 @@ def delete(tg_id, now=None, path=None):
             conn.execute("UPDATE clients SET " + ",".join(sets) + " WHERE id=? AND broker_id=?", values)
         for table in ("renter_shortlist", "renter_availability", "renter_offer_skips", "renter_page_seen",
                       "renter_notice_log", "renter_deal_checks", "renter_debrief_closed", "renter_offer_codes",
-                      "renter_shadow_runs"):
+                      "renter_shadow_runs", "renter_ask_prices"):
             conn.execute(f"DELETE FROM {table} WHERE request_id IN ({marks})", request_ids)
         tokens = conn.execute(f"SELECT token FROM renter_suggestion_pages WHERE request_id IN ({marks})",
                               request_ids).fetchall()

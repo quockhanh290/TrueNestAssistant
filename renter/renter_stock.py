@@ -16,11 +16,10 @@ from contextlib import closing
 
 from renter import renter_offers
 from renter import renter_text
-from db import listing_rules, match, renter, unit_pick
+from db import match, renter, unit_pick
 from db.core import connect
 
 GATE_SCORE = 40
-QUALITY_MIN = 50
 MAX_KEYS = 50
 
 
@@ -64,20 +63,61 @@ def _price(listing):
         return None
 
 
-def stock_units(row):
-    """The rows of the stock: [{"listings": [(broker_id, listing)], "rep": listing, "price_vnd", "incomplete"}],
-    already in page order."""
-    found = [(broker_id, listing) for broker_id, listing in matching_listings(row) if _price(listing) is not None]
-    seen = {listing["id"] for _, listing in found}
-    for broker_id, listing in pinned_listings(row):   # KHO K3b: homes the renter opened from the public /kho page
-        if listing["id"] not in seen:
-            found.append((broker_id, listing))
+def kho_cards(path=None):
+    """([(entry, [(broker_id, listing)])], index): the cards of /kho (db.public_stock, ONE gate: rule K) with the
+    live copies that make each one. A banned broker's copy is not a member. The members never leave the server."""
+    from db import public_stock
+    entries, index = public_stock.stock_index(path)
+    by_id = {entry["id"]: entry for entry in entries}
+    with closing(connect(path)) as conn:
+        copies = public_stock.kho_copies(conn, path)
+    banned = unit_pick.banned_brokers([broker_id for broker_id, _ in copies], path)
+    groups = {}
+    for broker_id, listing in copies:
+        card = index.get(listing["id"])
+        if card in by_id and broker_id not in banned:
+            groups.setdefault(card, []).append((broker_id, listing))
+    return [(by_id[card], members) for card, members in groups.items()], index
+
+
+def _gate(members, entry, criteria):
+    """Whether the card is in this request's stock: the lead-flow gate (score >= 40), with the card's MAIN price in
+    place of each copy's own (decision 54, rule 7)."""
+    from db import matching
+    listings = []
+    for broker_id, listing in members:
+        if match._broker_refusal(broker_id):
+            continue
+        parsed = dict(listing.get("parsed") or {}, price_vnd=entry["price_vnd"])
+        listings.append(dict(listing, parsed=parsed))
+    if not listings:
+        return False
+    result = matching._rank(listings, criteria, None, False, (), None)
+    return any(float(item.get("score", 0)) >= GATE_SCORE for item in result.get("items") or ())
+
+
+def stock_units(row, pins=True):
+    """The cards of the stock for this request, in page order (price, then id):
+    [{"entry", "members": [(broker_id, listing)], "rep": listing, "price_vnd"}]."""
+    request = _match_request(row)
+    from db import matching
+    criteria = match.request_criteria(request) if request else None   # no match request: only the pinned homes show
+    cards, index = kho_cards()
+    pinned = set()
+    if pins:
+        for _broker, listing in pinned_listings(row, index):
+            pinned.add(index.get(listing["id"]))
     units = []
-    for item in unit_pick.lowest_price_units(found):
-        members, rep = item["copies"], item["rep"][1]
-        incomplete = all(listing_rules.listing_quality(listing) < QUALITY_MIN for _, listing in members)
-        units.append({"listings": members, "rep": rep, "price_vnd": _price(rep), "incomplete": incomplete})
-    units.sort(key=lambda unit: (1 if unit["incomplete"] else 0, unit["price_vnd"], str(unit["rep"]["id"])))
+    matchable = bool(criteria) and matching.client_is_matchable(criteria)
+    for entry, members in cards:
+        if not ((matchable and _gate(members, entry, criteria)) or entry["id"] in pinned):
+            continue
+        members = [pair for pair in members if not match._broker_refusal(pair[0])]
+        if not members:
+            continue
+        rep = next((listing for _, listing in members if listing["id"] == entry["id"]), members[0][1])
+        units.append({"entry": entry, "members": members, "rep": rep, "price_vnd": entry["price_vnd"]})
+    units.sort(key=lambda unit: (unit["price_vnd"], str(unit["entry"]["id"])))
     return units
 
 
@@ -87,12 +127,21 @@ PIN_TARGET = "kho:"   # renter_offer_codes(kind='home', target='kho:<listing id>
 
 def pin_home(request_id, listing_id):
     """Pin one live public home to a request (idempotent: one code row per request and home)."""
-    return renter.offer_code(request_id, "home", PIN_TARGET + str(listing_id))
+    code = renter.offer_code(request_id, "home", PIN_TARGET + str(listing_id))
+    try:   # the pin is the home, not one copy: every live copy of the card is pinned, so it follows a rented one
+        cards, index = kho_cards()
+        for entry, members in cards:
+            if entry["id"] == index.get(listing_id):
+                for _broker, listing in members:
+                    renter.offer_code(request_id, "home", PIN_TARGET + str(listing["id"]))
+    except Exception:
+        pass
+    return code
 
 
-def pinned_listings(row):
-    """[(broker_id, listing)] pinned to this request that are still live and public (a gone home just drops out)."""
-    from db import get_listing, public_stock
+def pinned_listings(row, index=None):
+    """[(broker_id, listing)] pinned to this request that are still on the kho (a gone home just drops out)."""
+    from db import get_listing
     with closing(connect()) as conn:
         targets = [item[0] for item in conn.execute(
             "SELECT target FROM renter_offer_codes WHERE request_id=? AND kind='home' AND target LIKE 'kho:%'"
@@ -100,8 +149,7 @@ def pinned_listings(row):
     out = []
     for target in targets:
         listing = get_listing(target[len(PIN_TARGET):])
-        if (listing and listing.get("status") == "submitted" and public_stock.eligible(listing)
-                and _price(listing) is not None):
+        if listing and listing.get("status") == "submitted" and (index is None or listing["id"] in index):
             out.append((listing["broker_id"], listing))
     return out
 
@@ -115,7 +163,7 @@ def _known_codes(row):
 
 
 def _key(row, unit, known=None):
-    target = STOCK_TARGET + str(unit["rep"]["id"])
+    target = STOCK_TARGET + str(unit["entry"]["id"])
     if known and target in known:
         return known[target]
     # renter_offer_codes.kind has CHECK(kind IN ('broker','home')) since CB2; a stock row is a home code with a
@@ -169,7 +217,8 @@ def stock_page(row, now, photo_token=None):
             renter_text.get("market_studio", lang) if parsed.get("property_type") == "studio" or parsed.get("bedrooms") == 0
             else (renter_text.get("market_beds", lang, n=renter_offers._number(parsed["bedrooms"]))
                   if parsed.get("bedrooms") is not None else None),
-            f"{renter_offers._number(parsed['area_m2'])} m²" if parsed.get("area_m2") is not None else None,
+            f"{renter_offers._number(parsed['area_m2'] if parsed.get('area_m2') is not None else unit['entry'].get('area_m2'))} m²"
+            if (parsed.get("area_m2") is not None or unit["entry"].get("area_m2") is not None) else None,
             parsed.get("district") if lang == "vi" else (_plain(parsed["district"]) if parsed.get("district") else None),
         ) if value]
         items.append({
@@ -180,7 +229,9 @@ def stock_page(row, now, photo_token=None):
             "price_text": price_text,
             "from_text": renter_text.get("kho_from_price", lang, price=price_text),
             "thumb": (renter_offers.photos.thumb_url(urls[0]) or urls[0]) if urls else None,
-            "incomplete": unit["incomplete"],
+            "id": unit["entry"]["id"],
+            "other_prices": unit["entry"].get("other_prices", []),
+            "suspect_prices": unit["entry"].get("suspect_prices", []),
             "price_position": market_cells.home_position(
                 cells, unit["price_vnd"], parsed.get("district"), parsed.get("bedrooms"), lang,
                 parsed.get("property_type")),
@@ -215,8 +266,33 @@ def _merge_response(conn, match_request_id, broker_id, listing_ids, now):
     return True
 
 
-def ask(row, keys, now):
-    """POST /api/renter/stock/<rid>/ask: (body, status). Idempotent."""
+def _unit_by_key(row, keys, units, index):
+    """{key: unit}: the keys of the cards of now, and an old key (the card's old representative) that follows its home."""
+    known = _known_codes(row)
+    by_key = {_key(row, unit, known): unit for unit in units}
+    by_entry = {unit["entry"]["id"]: unit for unit in units}
+    for key in keys:
+        if key in by_key:
+            continue
+        target = next((t for t, code in known.items() if code == key), None)
+        old = target[len(STOCK_TARGET):] if target else None
+        unit = by_entry.get(index.get(old)) if old else None
+        if unit is not None:
+            by_key[key] = unit
+    return by_key
+
+
+def _changed(unit, key, old, lang):
+    home = renter_offers.safe_title(renter_offers.schema.normalize_parsed(unit["rep"].get("parsed") or {}), lang)
+    question = renter_text.price_changed_text(lang, home, old, unit["price_vnd"])
+    return {"key": key, "question": question, "yes": renter_text.price_changed_button("yes", lang),
+            "no": renter_text.price_changed_button("no", lang), "price_vnd": unit["price_vnd"],
+            "old_price_vnd": old}
+
+
+def ask(row, keys, now, seen_prices=None):
+    """POST /api/renter/stock/<rid>/ask: (body, status). Idempotent. seen_prices {key: price}: a card whose main price
+    is no longer the one the renter saw is not sent; it comes back in price_changed (decisions 26, 40)."""
     lang = renter_offers._language(row)
     reason, reason_text, _ = renter_offers._read_only(row, now, lang)
     if reason:
@@ -224,17 +300,32 @@ def ask(row, keys, now):
     if (not isinstance(keys, list) or not keys or len(keys) > MAX_KEYS
             or any(not isinstance(key, str) or not key for key in keys)):
         return {"error": "bad_field"}, 400
+    if seen_prices is not None and not isinstance(seen_prices, dict):
+        return {"error": "bad_field"}, 400
     keys = list(dict.fromkeys(keys))
     request = _match_request(row)
     if not request:
         return {"error": "not_found"}, 404
-    known = _known_codes(row)
-    units = {_key(row, unit, known): unit for unit in stock_units(row)}
+    units_list = stock_units(row)
+    _cards, index = kho_cards()
+    units = _unit_by_key(row, keys, units_list, index)
     if any(key not in units for key in keys):
         return {"error": "not_found"}, 404
-    per_broker = {}
+    changed, sent = [], []
     for key in keys:
-        for broker_id, listing in units[key]["listings"]:
+        seen = (seen_prices or {}).get(key)
+        if seen_prices is not None and key in seen_prices:
+            try:
+                seen = int(seen)
+            except (TypeError, ValueError):
+                return {"error": "bad_field"}, 400
+            if seen != units[key]["price_vnd"]:
+                changed.append(_changed(units[key], key, seen, lang))
+                continue
+        sent.append(key)
+    per_broker = {}
+    for key in sent:
+        for broker_id, listing in units[key]["members"]:
             per_broker.setdefault(broker_id, [])
             if listing["id"] not in per_broker[broker_id]:
                 per_broker[broker_id].append(listing["id"])
@@ -257,13 +348,35 @@ def ask(row, keys, now):
             "INSERT OR IGNORE INTO renter_shortlist(request_id,broker_id,listing_id,created_at) VALUES (?,?,?,?)",
             [(row["id"], broker_id, listing_id, stamp) for broker_id, listing_ids in per_broker.items()
              if broker_id not in booked for listing_id in listing_ids])
+        for key in sent:                                     # the price of the card he pressed, written once (22, 64)
+            unit = units[key]
+            lowest = {}
+            for broker_id, listing in unit["members"]:
+                lowest[broker_id] = min(lowest.get(broker_id, _price(listing)), _price(listing))
+            conn.executemany(
+                "INSERT OR IGNORE INTO renter_ask_prices(request_id,broker_id,listing_id,quoted_price_vnd,"
+                " own_price_vnd,asked_at,card,price_vnd) VALUES (?,?,?,?,?,?,?,?)",
+                [(row["id"], broker_id, listing["id"], unit["price_vnd"], lowest[broker_id], stamp,
+                  unit["entry"]["id"], _price(listing)) for broker_id, listing in unit["members"]])
         conn.commit()
-    return {"ok": True, "count": len(keys), "next": "/offers/" + row["id"]}, 200
+    body = {"ok": True, "count": len(sent), "next": "/offers/" + row["id"]}
+    if changed:
+        body["price_changed"] = changed
+        _tell_changed(row, changed, units, lang)
+    return body, 200
+
+
+def _tell_changed(row, changed, units, lang):
+    """The same question in the bot, with two buttons (decision 40)."""
+    for item in changed:
+        renter.queue_message(row["renter_telegram_id"], "notice:price_changed",
+                             {"key": item["key"], "price_vnd": item["price_vnd"], "question": item["question"]},
+                             request_id=row["id"])
 
 
 def has_stock(row):
     """Whether the stock has at least one home for this request (the two-hour message picks its variant on it)."""
-    return bool(matching_listings(row))
+    return bool(stock_units(row, pins=False))
 
 
 def no_offer_message(row, lang):

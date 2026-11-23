@@ -484,6 +484,42 @@ def _broker_rows(row, now, photo_token=None):
     return result, lang
 
 
+def _kho_units(copies, pinned):
+    """Rule I: the grouping of /kho (the admin's labels, a middle home the renter was not offered still bridges two
+    that were: the kho card holds all three); the shown copy keeps the OFFERDEDUP order (live, pinned, lowest)."""
+    from db import public_stock, unit_pick
+    by_id = {}
+    for broker_id, listing in copies:
+        by_id.setdefault(listing["id"], (broker_id, listing))
+    if not by_id:
+        return []
+    banned = unit_pick.banned_brokers([broker_id for broker_id, _ in by_id.values()])
+    groups = [set(group) for group in unit_pick.same_unit_groups(list(by_id))]
+    try:
+        index = public_stock.stock_index()[1]
+    except Exception:
+        index = {}
+    merged = []
+    for group in groups:
+        cards = {index[i] for i in group if i in index}
+        for other in [m for m in merged if m["cards"] & cards] if cards else []:
+            merged.remove(other)
+            group |= other["ids"]
+            cards |= other["cards"]
+        merged.append({"ids": group, "cards": cards})
+    units = []
+    for item in merged:
+        members = [by_id[i] for i in item["ids"] if i in by_id and by_id[i][0] not in banned]
+        if members:
+            rep = unit_pick.copy_order(members, pinned)[0]
+            ticked = [m[1]["id"] in pinned for m in members]
+            if all(ticked) or not any(ticked):   # a card asked whole, or never pinned: its main copy (decision 54)
+                main = [m for m in members if m[1]["id"] in item["cards"]]
+                rep = main[0] if main else rep
+            units.append({"copies": members, "rep": rep})
+    return units
+
+
 def _mark_units(request_id, brokers):
     """OFFERDEDUP: one real home proposed by several brokers is one unit (db.unit_pick.lowest_price_units, the rule of
     the stock page). Every home gets hidden_copy (not the shown copy), rep (the (broker, home) shown for its unit, or
@@ -498,7 +534,7 @@ def _mark_units(request_id, brokers):
     for broker in brokers:
         for home in broker["homes"]:
             where[home["listing"]["id"]] = (broker, home)
-    units = unit_pick.lowest_price_units([(broker["id"], home["listing"]) for broker, home in where.values()], pinned)
+    units = _kho_units([(broker["id"], home["listing"]) for broker, home in where.values()], pinned)
     for _broker, home in where.values():
         home.update(hidden_copy=True, rep=None, unit_skipped=False, unit_pairs=set(),
                     unit_joined_at=float(home.get("joined_at") or home.get("proposal_created_at") or 0))
@@ -839,9 +875,25 @@ def save_shortlist(row, keys, now):
             "SELECT broker_id FROM renter_contact_intents WHERE request_id=? AND status='booked'",
             (row["id"],)).fetchall()
         booked = {item["broker_id"] for item in keep}
+        # KHO-RULE 14: a ticked card is asked of every broker of it; the screen shows one copy, so the others
+        # (their ask rows, same card) stay with it. Unticking the card drops them all.
+        cards = {item[0] for item in conn.execute(
+            "SELECT card FROM renter_ask_prices WHERE request_id=? AND listing_id IN (%s)"
+            % ",".join("?" * len(chosen)), [row["id"]] + [lid for _, lid in chosen])} if chosen else set()
+        also = []
+        if cards:
+            also = [(item[0], item[1]) for item in conn.execute(
+                "SELECT s.broker_id,s.listing_id FROM renter_shortlist s JOIN renter_ask_prices a"
+                " ON a.request_id=s.request_id AND a.broker_id=s.broker_id AND a.listing_id=s.listing_id"
+                " WHERE s.request_id=? AND a.card IN (%s)" % ",".join("?" * len(cards)),
+                [row["id"]] + sorted(cards))]
         conn.execute("DELETE FROM renter_shortlist WHERE request_id=? AND broker_id NOT IN "
                      "(SELECT broker_id FROM renter_contact_intents WHERE request_id=? AND status='booked')",
                      (row["id"], row["id"]))
+        chosen = chosen + [pair for pair in also if pair not in chosen]
+        counts = dict(counts)
+        for broker_id, _ in also:
+            counts[broker_id] = counts.get(broker_id, 0) + 1
         conn.executemany(
             "INSERT OR IGNORE INTO renter_shortlist(request_id,broker_id,listing_id,created_at) VALUES (?,?,?,?)",
             [(row["id"], broker_id, listing_id, stamp) for broker_id, listing_id in chosen

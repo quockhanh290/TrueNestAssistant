@@ -57,11 +57,20 @@ async def send_tick(ctx):
             return
         if payload.get("request_id", "").startswith("rr:") and "listing_count" in payload:
             request_id = payload["request_id"]
+            from contextlib import closing
+            from db.core import connect
+            from renter import renter_schedule
+            with closing(connect()) as conn:       # the words and the price are built now, not when it was queued
+                lines = renter_schedule.broker_lines(conn, request_id, chat_id)
+            text, several = renter_text.broker_ask_message(
+                chat_id, lines, payload.get("listing_count", 0), nudge=bool(payload.get("nudge")))
             rows = [[InlineKeyboardButton(
                 renter_text.broker_viewing_text("button", chat_id),
                 web_app=WebAppInfo(url=webapp_url("/pick/" + request_id)))]]
-            text = renter_text.broker_viewing_text(
-                "message", chat_id, n=payload.get("listing_count", 0))
+            if several:
+                rows.insert(0, [InlineKeyboardButton(
+                    renter_text.broker_viewing_text("button_homes", chat_id, n=len(lines) or payload.get("listing_count")),
+                    web_app=WebAppInfo(url=webapp_url("/pick/" + request_id + "?step=homes")))])
             await ctx.bot.send_message(chat_id=chat_id, text=text,
                                        reply_markup=InlineKeyboardMarkup(rows))
             return

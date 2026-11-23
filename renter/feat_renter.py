@@ -927,6 +927,28 @@ def _owned(request, uid):
     return request if request and request["renter_telegram_id"] == uid else None
 
 
+async def _price_changed_callback(query, rest, uid, now, lang):
+    """Decision 40: "Yes" is the same ask with the new price (one tap); "No" skips the home."""
+    try:
+        choice, key, price = rest.split(":")
+        price = int(price)
+    except ValueError:
+        return await _stale(query, lang)
+    row = renter.get_active_request(uid)
+    if not row or choice not in ("y", "n"):
+        return await _stale(query, lang)
+    await query.answer()
+    if choice == "n":
+        return await _edit(query, text.price_changed_ack("no", lang))
+    from renter import renter_stock
+    body, status = renter_stock.ask(row, [key], now, {key: price})
+    if status != 200:
+        return await _stale(query, lang)
+    if body.get("price_changed"):            # changed again: ask() queued the new question (decision 41)
+        return await _edit(query, body["price_changed"][0]["question"])
+    return await _edit(query, text.price_changed_ack("yes", lang))
+
+
 async def _kho_callback(update, query, action, code, uid, now, lang):
     """KHO K3b: the two buttons after /start k_<code> when the renter already has an open request."""
     from db import public_stock
@@ -1008,6 +1030,8 @@ async def on_callback(update, context):
         draft_lang = draft["language"]
         return await _edit(query, text.get("cancelled_draft", draft_lang), InlineKeyboardMarkup([[
             _button("btn_new_request", draft_lang, "rb:new:go")]]))
+    if action == "pc":
+        return await _price_changed_callback(query, rest, uid, now, lang)
     if action in ("kp", "kn"):
         return await _kho_callback(update, query, action, rest, uid, now, lang)
     if action == "kc":

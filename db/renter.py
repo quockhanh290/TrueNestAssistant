@@ -252,6 +252,19 @@ def migrate(path=None):
             created_at REAL NOT NULL,
             PRIMARY KEY(request_id, listing_id, broker_id)
         );
+        CREATE TABLE IF NOT EXISTS renter_ask_prices (
+            request_id TEXT NOT NULL REFERENCES renter_requests(id),
+            broker_id INTEGER NOT NULL,
+            listing_id TEXT NOT NULL,
+            quoted_price_vnd INTEGER NOT NULL,
+            own_price_vnd INTEGER,
+            asked_at REAL NOT NULL,
+            agreed_price_vnd INTEGER,
+            agreed_at REAL,
+            card TEXT,
+            price_vnd INTEGER,
+            PRIMARY KEY(request_id, broker_id, listing_id)
+        );
         CREATE TABLE IF NOT EXISTS renter_page_seen (
             request_id TEXT NOT NULL REFERENCES renter_requests(id),
             page TEXT NOT NULL,

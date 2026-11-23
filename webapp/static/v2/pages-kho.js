@@ -130,13 +130,25 @@
         paint();
       });
     }
+    function askAgain(changed) {   /* decision 40: the price moved; "Có" is the same ask at the new price */
+      PF.confirm(changed.question, function (ok) {
+        if (!ok) { load(); return; }
+        var seen = {}; seen[changed.key] = changed.price_vnd;
+        API.renterStockAsk(ctx.params.id, [changed.key], seen).then(function (result) {
+          if (result && result.price_changed && result.price_changed.length) { askAgain(result.price_changed[0]); return; }
+          App.go(result && result.next ? result.next : '/offers/' + ctx.params.id);
+        }, function () { load(); });
+      });
+    }
     function send() {
       var keys = chosen();
       if (!keys.length || sending) return;
       sending = true; error = ''; App.refreshChrome();
-      API.renterStockAsk(ctx.params.id, keys).then(function (result) {
+      var seen = {}; (data.items || []).forEach(function (item) { if (keys.indexOf(item.key) >= 0) seen[item.key] = item.price_vnd; });
+      API.renterStockAsk(ctx.params.id, keys, seen).then(function (result) {
         if (!alive) return;
         sending = false;
+        if (result && result.price_changed && result.price_changed.length) { askAgain(result.price_changed[0]); return; }
         PF.haptic.success();
         App.go(result && result.next ? result.next : '/offers/' + ctx.params.id);
       }, function (failure) {

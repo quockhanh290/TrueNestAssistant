@@ -524,7 +524,8 @@ ROUTES = [
     Route("GET", "/api/renter-viewing/{request}",
           lambda r: api_renter.get_viewing(r.broker, r.p["request"]), role="broker"),
     Route("POST", "/api/renter-viewing/{request}/confirm",
-          lambda r: api_renter.post_confirm(r.broker, r.p["request"], r.body), role="broker"),
+          lambda r: api_renter.post_confirm(r.broker, r.p["request"], r.body), role="broker",
+          own_deleted_listing_ok=True),
     Route("POST", "/api/renter-viewing/{request}/decline",
           lambda r: api_renter.post_decline(r.broker, r.p["request"]), role="broker"),
     Route("GET", "/s/{token}", lambda r: share.render_share_page(
