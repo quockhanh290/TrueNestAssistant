@@ -659,3 +659,18 @@ def test_f_canxem_page_uses_those_classes(tmp_path):
     kids = t.nodes   # DOM giả in nội dung [data-cx-body] nối sau trang
     for cls in ("v3-h1", "cx-sum", "tn-sec", "tn-grp"):
         assert any(cls in k.cls for k in kids), "trang Cần xem thiếu ." + cls
+
+
+def test_c_attn_excludes_soon_listings(apidb):
+    """Khanh 23/11: căn Sắp trống không tính vào Cần chú ý, dù tuổi tin >= 14 ngày; chip khớp số dòng cờ attn."""
+    db, api, path = apidb
+    old_soon = _seed(db, path, available_from=_day(10), age=20.1)
+    old_plain = _seed(db, path, age=20.1)
+    fresh_soon = _seed(db, path, available_from=_day(10), age=2.1)
+    body, _ = api.get_listings(A_ID, limit=100)
+    by = {it["id"]: it for it in body["items"]}
+    assert (by[old_soon]["soon"], by[old_soon]["attn"]) == (True, False)
+    assert (by[old_plain]["soon"], by[old_plain]["attn"]) == (False, True)
+    assert by[fresh_soon]["attn"] is False
+    assert body["chip_counts"] == {"soon": 2, "attn": 1}
+    assert body["chip_counts"]["attn"] == sum(1 for it in body["items"] if it.get("attn"))
