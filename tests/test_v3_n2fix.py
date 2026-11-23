@@ -764,3 +764,23 @@ def test_list_rows_have_no_missing_count_column(tmp_path):
     assert "v3-lack" not in r["html"] and "data-edit-field" not in r["html"], "dòng danh sách không được có cột thiếu mục"
     css = open("webapp/static/v3/v3.css", encoding="utf-8").read()
     assert ".v3-lack" not in css
+
+
+def test_d_divider_indented_to_text_column():
+    """Divider kieu Telegram: bat dau o mep trai cot chu (sau anh), khong chay het chieu ngang."""
+    div = {}
+    ind = {}
+    for sel, d in V3_RULES:
+        dd = dict(d)
+        if sel == ".v3-lr + .v3-lr::before":
+            div.update(dd)
+        if sel == ".v3-lr" and "--lr-ind" in dd:
+            ind["chat"] = dd["--lr-ind"]
+        if sel == ':root[data-list="dense"] .v3-lr' and "--lr-ind" in dd:
+            ind["dense"] = dd["--lr-ind"]
+    assert "border-top" in div and "var(--b-line)" in div["border-top"], div
+    assert div.get("left") == "var(--lr-ind)" and div.get("left") not in ("0", "0px"), div
+    assert div.get("right") == "14px", div
+    assert ind["chat"] == "96px", ind   # 10 + 74 + 12
+    assert ind["dense"] == "70px", ind  # 10 + 48 + 12
+    assert not any(sel == ".v3-lr + .v3-lr" and "border-top" in dict(d) for sel, d in V3_RULES), "con divider full-width"
