@@ -124,7 +124,7 @@
       var hasMatch = matchedItems.length > 0;
       var tags = needTags(c);
       var h = '<div class="tn-rows v3-grp">' + U3.clientRow({ to: '/clients/' + String(id), name: c.name, l2: tags.join(' · '), side: '<span class="v3-chev">' + I.chevron(16) + '</span>' }) + '</div>';
-      if (sendInventory) h += UI.staleToggle(includeStale, d.stale_count);
+      if (sendInventory) h += U3.staleToggle(includeStale, d.stale_count);
       if (!items.length || (sendInventory && !hasMatch)) {
         /* XBROKER2: máy chủ chỉ trả d.xbroker khi khách không có căn khớp; đã có yêu cầu mở thì hiện "Đang tìm" thay nút. */
         var xb = d.xbroker || null, xbHtml = '';

@@ -50,7 +50,7 @@
   --safe-top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px)) + var(--tg-content-safe-area-inset-top,0px));
   --safe-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px)) + var(--tg-content-safe-area-inset-bottom,0px));
   --safe-left:max(env(safe-area-inset-left,0px),var(--tg-safe-area-inset-left,0px)); --safe-right:max(env(safe-area-inset-right,0px),var(--tg-safe-area-inset-right,0px));
-  --motion:160ms; --sh-card:var(--b-shadow); --sh-bar:none; --bar-h:76px;
+  --motion:160ms; --sh-card:none; --sh-bar:none; --bar-h:76px;
 }
 :root[data-scheme="dark"]{color-scheme:dark}
 @media (prefers-reduced-motion:reduce){:root{--motion:0s}}
@@ -66,10 +66,10 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-page > .v3-h1{margin:8px 4px 6px}
 .v3-sub{margin:0 4px 12px}
 .v3-chev{color:var(--b-ink-3);display:inline-flex;flex:none}
-.v3-card{box-shadow:var(--b-shadow)}
-.tn-rows,.tn-card{box-shadow:var(--b-shadow)}
 .tn-sec{font:600 16px/22px var(--f-body);color:var(--b-ink)}
 .tn-avatar{background:color-mix(in srgb,var(--acc) 18%,var(--b-surface));color:var(--acc)}
+/* QA1 Q25: avatar xanh toi 4,45 -> nen nhat hon de chu >= 4,5 o ca 4 bo */
+:root[data-scheme="dark"] .tn-avatar{background:color-mix(in srgb,var(--acc) 12%,var(--b-surface))}
 .tn-tile{background:color-mix(in srgb,var(--acc) 16%,var(--b-surface));color:var(--acc)}
 .v3-bd{display:inline-block;font:600 12px/16px var(--f-body);padding:2px 9px;border-radius:999px;background:var(--b-signal);color:var(--b-on-signal);white-space:nowrap}
 .v3-bd--soft{background:var(--b-surface-2);color:var(--b-ink-2)}
@@ -80,7 +80,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-hub{padding-top:0}
 .v3-hi{display:flex;justify-content:space-between;align-items:baseline;padding:8px 4px 0}
 .v3-hi__h{font-size:26px;line-height:32px}
-.v3-today{margin:10px 0 0;background:var(--b-surface);color:var(--b-ink);border-radius:22px;padding:12px 16px 2px;box-shadow:var(--b-shadow);border-left:5px solid var(--b-primary)}
+.v3-today{margin:10px 0 0;background:var(--b-surface);color:var(--b-ink);border-radius:22px;padding:12px 16px 2px;border-left:5px solid var(--b-primary)}
 .v3-today--quiet{padding:4px 12px;border-left-width:0}
 .v3-today__top{display:flex;align-items:center;gap:12px;padding-bottom:10px}
 .v3-today__n{font:700 40px/40px var(--f-num);color:var(--b-link)}
@@ -107,7 +107,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 
 /* ============ Dashboard + o so lieu ============ */
 .v3-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
-.v3-tile{background:var(--b-surface);border-radius:20px;padding:14px;box-shadow:var(--b-shadow);display:flex;flex-direction:column;gap:2px;color:var(--b-ink);min-width:0}
+.v3-tile{background:var(--b-surface);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:2px;color:var(--b-ink);min-width:0}
 .v3-tile__h{display:flex;align-items:center;gap:8px;font:500 14px/18px var(--f-body);color:var(--b-ink-2)}
 .v3-tile__n{font:700 34px/40px var(--f-num);color:var(--b-ink);margin-top:4px;white-space:nowrap}
 .v3-tile__s{font:400 13px/18px var(--f-body);color:var(--b-ink-3)}
@@ -132,7 +132,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .switch[aria-checked="true"]{background:var(--b-primary)}
 
 /* xem thu: bon kieu danh sach, chon qua html data-list */
-.v3-prev{background:var(--b-surface);border-radius:20px;box-shadow:var(--b-shadow);overflow:hidden}
+.v3-prev{background:var(--b-surface);border-radius:20px;overflow:hidden}
 .v3-prow{display:flex;align-items:center;gap:12px;padding:8px 12px;position:relative}
 .v3-prow + .v3-prow::before{content:"";position:absolute;left:72px;right:0;top:0;border-top:1px solid var(--b-line)}
 .v3-prow__img{position:relative;flex:none;display:block;width:48px;height:48px;border-radius:12px;background:var(--b-photo-bg);overflow:hidden}
@@ -148,7 +148,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 :root[data-list="dense"] .v3-prow__img{width:36px;height:36px;border-radius:9px}
 :root[data-list="dense"] .v3-prow__st{display:none}
 :root[data-list="dense"] .v3-prow + .v3-prow::before{left:60px}
-:root[data-list="luoi"] .v3-prow,:root[data-list="anh"] .v3-prow{flex-direction:column;align-items:stretch;gap:6px;padding:0;background:var(--b-surface);border-radius:20px;box-shadow:var(--b-shadow);overflow:hidden}
+:root[data-list="luoi"] .v3-prow,:root[data-list="anh"] .v3-prow{flex-direction:column;align-items:stretch;gap:6px;padding:0;background:var(--b-surface);border-radius:20px;overflow:hidden}
 :root[data-list="luoi"] .v3-prow::before,:root[data-list="anh"] .v3-prow::before{display:none}
 :root[data-list="luoi"] .v3-prow__img{width:100%;height:115px;border-radius:0}
 :root[data-list="luoi"] .v3-prow__b,:root[data-list="luoi"] .v3-prow__r{padding:0 12px}
@@ -171,8 +171,8 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 /* ============ Nang cap ============ */
 .v3-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .v3-plans:has(> :only-child){grid-template-columns:1fr}
-.v3-plan{background:var(--b-surface);border:1.5px solid var(--b-signal);border-radius:20px;padding:14px;min-width:0}
-.v3-plan.is-cur{border-color:var(--b-line)}
+.v3-plan{background:var(--b-surface);border:1.5px solid var(--b-line);border-radius:20px;padding:14px;min-width:0}
+.v3-plan.is-cur{border-color:var(--b-signal)}
 .v3-plan__n{display:block;font:600 16px/22px var(--f-body);margin-bottom:6px}
 .v3-plan__p{font:700 24px/30px var(--f-num);margin-top:6px;white-space:nowrap}
 .v3-plan__u{font:400 13px/18px var(--f-body);color:var(--b-ink-2);margin-bottom:8px}
@@ -218,10 +218,10 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-tabs [aria-selected="true"]{color:var(--b-ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--b-primary);padding-bottom:4px}
 .v3-tabs a{color:var(--b-ink-2)}
 .v3-sb{display:flex;gap:8px;padding:8px 0 6px}
-.v3-search{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:var(--r-field);background:var(--b-surface);box-shadow:var(--b-shadow);color:var(--b-ink-3)}
+.v3-search{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:var(--r-field);background:var(--b-surface);color:var(--b-ink-3)}
 .v3-search input{flex:1;min-width:0;border:0;background:none;outline:0;font:var(--t-input);color:var(--b-ink)}
 .v3-sq--add{background:var(--b-primary);color:var(--b-on-primary);border-radius:50%}
-.v3-sq{position:relative;width:44px;height:44px;flex:none;border:0;border-radius:var(--r-field);background:var(--b-surface);box-shadow:var(--b-shadow);color:var(--b-ink);display:grid;place-items:center}
+.v3-sq{position:relative;width:44px;height:44px;flex:none;border:0;border-radius:var(--r-field);background:var(--b-surface);color:var(--b-ink);display:grid;place-items:center}
 .v3-sq__n{position:absolute;right:-4px;top:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--b-primary);color:var(--b-on-primary);font:600 11px/18px var(--f-body);text-align:center}
 .v3-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
 .v3-chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--b-line);border-radius:var(--r-pill);background:var(--b-surface);color:var(--b-ink);font:500 14px/18px var(--f-body);white-space:nowrap}
@@ -231,7 +231,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-foot{padding:10px 6px 4px;text-align:center;font:400 12px/16px var(--f-body);color:var(--b-ink-3)}
 .v3-more{display:block;width:100%;min-height:44px;margin-top:10px;border:0;border-radius:var(--r-btn);background:var(--b-surface-2);color:var(--b-ink);font:500 14px/20px var(--f-body)}
 .v3-selhead{display:flex;align-items:center;justify-content:space-between;padding:6px 6px 8px;font:500 14px/20px var(--f-body);color:var(--b-ink)}
-.v3-lst{background:var(--b-surface);border-radius:20px;overflow:hidden;box-shadow:var(--b-shadow)}
+.v3-lst{background:var(--b-surface);border-radius:20px;overflow:hidden}
 .v3-lr{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 14px 8px 10px;color:var(--b-ink);text-align:left;transition:background var(--motion) ease}
 .v3-lr{--lr-ind:96px}
 :root[data-list="dense"] .v3-lr{--lr-ind:70px}
@@ -301,7 +301,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 :root[data-list="luoi"] .v3-lst{grid-template-columns:1fr 1fr}
 :root[data-list="anh"] .v3-lst{display:grid}
 :root[data-list="anh"] .v3-lst{grid-template-columns:1fr}
-:root[data-list="luoi"] .v3-lr,:root[data-list="anh"] .v3-lr{flex-direction:column;align-items:stretch;gap:6px;min-height:0;padding:0 0 10px;border:0;border-radius:18px;background:var(--b-surface);box-shadow:var(--b-shadow);overflow:hidden}
+:root[data-list="luoi"] .v3-lr,:root[data-list="anh"] .v3-lr{flex-direction:column;align-items:stretch;gap:6px;min-height:0;padding:0 0 10px;border:0;border-radius:18px;background:var(--b-surface);overflow:hidden}
 :root[data-list="luoi"] .v3-lr + .v3-lr::before,:root[data-list="anh"] .v3-lr + .v3-lr::before{display:none}
 /* Goc loi "anh chi 48px": .v3-lr__ph co san height:48px nen aspect-ratio bi bo qua; phai dat height tuong minh o kieu luoi/anh. */
 :root[data-list="luoi"] .v3-lr__ph{width:100%;height:115px;border-radius:0}
@@ -316,8 +316,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-detail .tn-dp .tn-num{font:700 34px/38px var(--f-num);font-variant-numeric:tabular-nums}
 .v3-detail .tn-fact b,.v3-detail .tn-r__v,.v3-detail .tn-mono{font-variant-numeric:tabular-nums}
 .v3-detail .tn-fact b{font-family:var(--f-num)}
-.v3-detail .tn-detail-contact,.v3-detail .tn-detail-work{box-shadow:var(--b-shadow)}
-.v3-detail .tn-facts{grid-template-columns:repeat(4,1fr);row-gap:10px;margin:12px 0 0;padding:12px 0;border-radius:20px;box-shadow:var(--b-shadow)}
+.v3-detail .tn-facts{grid-template-columns:repeat(4,1fr);row-gap:10px;margin:12px 0 0;padding:12px 0;border-radius:20px}
 .v3-detail .tn-fact:nth-child(4n+1){border-left:0}
 .v3-detail .tn-fact b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .v3-detail .tn-fact span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -330,14 +329,16 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-who__t .v3-mono{display:block}
 .v3-av{width:40px;height:40px;flex:none;border-radius:50%;background:var(--b-signal);color:var(--b-on-signal);display:grid;place-items:center;font:600 16px/1 var(--f-body)}
 .v3-who .tn-call{margin:0}
-.v3-detail .tn-call{background:var(--b-primary);color:var(--b-on-primary)}
+/* QA1 Q2: nut Goi = hinh tron --b-primary + bieu tuong --b-on-primary, khong o vuong nen quanh nut (ke ca nut Goi so trong tin) */
+.v3-detail .tn-call,.v3-detail .tn-call--q{background:transparent;color:var(--b-on-primary)}
+.v3-detail .tn-call--q i{background:var(--b-primary)}
 
 /* Can xem */
 .cx-page.v3-page{padding-top:8px}
 .cx-page.v3-page .v3-h1{margin:8px 16px 6px}
 .cx-page.v3-page .cx-sum{margin:0;padding:4px 16px 8px}
 .cx-page.v3-page .tn-sec{margin:20px 16px 8px;padding:0}
-.cx-page.v3-page .tn-grp{background:var(--b-surface);border-radius:20px;overflow:hidden;box-shadow:var(--b-shadow)}
+.cx-page.v3-page .tn-grp{background:var(--b-surface);border-radius:20px;overflow:hidden}
 .cx-page.v3-page .cx-age{font:500 12px/16px var(--f-num);font-variant-numeric:tabular-nums}
 
 /* ============ N3: khach + khop can-khach (khung dong v3 chung, bo cuc tu mau cu) ============ */
@@ -533,7 +534,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-slot:disabled{border:1px dashed var(--b-line);background:transparent;color:var(--b-ink-3);text-decoration:line-through}
 
 /* Chip mo rong dung chung (details/summary): bo marker he thong, nen the, chevron tu ve xoay khi mo */
-details.v3-disc{background:var(--b-surface);border-radius:var(--r-card);box-shadow:var(--b-shadow);overflow:hidden}
+details.v3-disc{background:var(--b-surface);border-radius:var(--r-card);overflow:hidden}
 details.v3-disc>summary{display:flex;align-items:center;gap:8px;min-height:var(--tap);padding:0 16px;cursor:pointer;list-style:none;font:500 14px/20px var(--f-body);color:var(--b-ink-2)}
 details.v3-disc>summary::-webkit-details-marker{display:none}
 details.v3-disc>summary::marker{content:""}
@@ -541,7 +542,7 @@ details.v3-disc>summary::after{content:"";margin-left:auto;width:7px;height:7px;
 details.v3-disc[open]>summary::after{transform:rotate(-135deg)}
 details.v3-disc>summary svg{flex:none}
 /* N4 polish (23/11): form F4-F8 theo mau 16-20. Chi dung lop .v3-pol (do forms3.js gan khi cfg.polish); mau/bong/bo goc chi qua token. */
-.v3-pol .tn-fg{padding:14px 14px 2px;border-radius:16px;background:var(--b-surface);box-shadow:var(--b-shadow);overflow:hidden}
+.v3-pol .tn-fg{padding:14px 14px 2px;border-radius:16px;background:var(--b-surface);overflow:hidden}
 .v3-pol .tn-fg + .tn-fg{margin-top:14px}
 .v3-pol .v3-fg__t{margin:0 0 12px;font:600 15px/20px var(--f-body);color:var(--b-ink)}
 .v3-pol .tn-fr{padding:0 0 14px}
@@ -570,3 +571,33 @@ details.v3-disc>summary svg{flex:none}
 
 /* Loi dinh the (Khanh 23/11): o so lieu + dong ke duoi cach 12px nhu khoang cach giua hai o (mau 25) */
 .v3-tiles + .tn-rows{margin-top:12px}
+
+/* QA1 Q24: chu tren nen 'Con thieu' o che do toi >= 4,5 */
+:root[data-scheme="dark"] .tn-fr.is-missing{background:color-mix(in srgb,var(--b-urgent) 8%,var(--b-surface))}
+/* QA1 C: dong lich xem / trang chia se gon (mau 38, 42): chi cham ca dong, khong nut; chi tiet giu bo nut ba cap trong noi dung */
+.v3-vw--row,.v3-shrow{cursor:pointer}
+.v3-vw--row:active,.v3-shrow:active{background:var(--b-surface-2)}
+.v3-vwrow__r{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
+.v3-vwrow__r .v3-mono{color:var(--b-ink-3)}
+.v3-shrow .tn-avatar{flex:none}
+.v3-shrow.is-off .v3-vw__who{color:var(--b-ink-2)}
+.v3-vwd{padding:16px;margin:12px 0 0}
+.v3-vwd__top{display:flex;align-items:center;gap:12px}
+.v3-vwd__top>.tn-pill,.v3-vwd__top>.tn-avatar{flex:none}
+.v3-vwd__who{display:block;font:600 17px/24px var(--f-body);color:var(--b-ink)}
+.v3-vwd__facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--b-line)}
+.v3-vwd__facts span{display:block;font:400 12px/16px var(--f-body);color:var(--b-ink-3)}
+.v3-vwd__facts b{display:block;font:600 15px/20px var(--f-body);color:var(--b-ink);overflow-wrap:anywhere}
+.v3-vwd .v3-vw__act{margin-top:16px}
+.v3-vwd .v3-vw__act .tn-btn{flex:1 1 auto;min-height:44px}
+.v3-vwd .v3-vw__act .v3-vw__btn{height:auto}
+
+/* QA1 Q20: dong 3 co chu 'hom nay' (tn-hint): cho xuong dong theo tung muc, 'hom nay' khong bi cat va khong tu gay dong */
+.v3-ml__l3:has(.tn-hint){flex-wrap:wrap;overflow:visible;row-gap:2px}
+.v3-ml__l3 .tn-hint{white-space:nowrap;flex:none}
+.v3-stale{display:flex;align-items:center;gap:12px;cursor:pointer}
+.v3-stale .tn-row__lb{flex:1;min-width:0}
+.v3-pol .tn-card>.v3-fg__t{margin:0 0 10px}
+/* QA1 Q22: /pick co hai nut day: nut phu hep hon, chu nut chinh (gio + ngay) nam mot dong */
+.view:has(.v3-pick) .actionbar__btn--secondary{flex:0 0 30%}
+.view:has(.v3-pick) .actionbar__btn--main{white-space:nowrap}

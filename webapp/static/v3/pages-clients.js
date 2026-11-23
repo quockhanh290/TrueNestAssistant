@@ -28,7 +28,10 @@
   App.route('/clients', 'Khách', function (ctx) {
     ctx.el.innerHTML = U3.page('Khách', UI.sec('Quản lý khách') + U3.rows([
       U3.row({ to: '/viewings', icon: 'calendar', label: 'Lịch xem' }),
-      U3.row({ to: '/deals', icon: 'card', label: 'Deal và hoa hồng' })
+      U3.row({ to: '/deals', icon: 'card', label: 'Deal và hoa hồng' }),
+      U3.row({ to: '/shares', icon: 'share', label: 'Căn đã gửi' }),
+      U3.row({ to: '/tools/templates', icon: 'doc', label: 'Mẫu tin nhắn' }),
+      U3.row({ to: '/tools/marketing', icon: 'image', label: 'Bài đăng sẵn' })
     ]) + '<div data-list></div>');
     var list = ctx.el.querySelector('[data-list]');
     UI.load(list, function () { return API.clients(); }, function (data) {

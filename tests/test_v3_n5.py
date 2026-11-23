@@ -55,10 +55,10 @@ PRESS, BACK = n4a.PRESS, n4a.BACK
 
 N5_FILES = ("pages-viewings.js", "pages-deals.js", "pages-tools3.js", "pages-shares.js", "pages-xbroker.js", "pages-pick.js")
 N5_ROUTES = {
-    "pages-viewings.js@v3": {"/viewings"},
+    "pages-viewings.js@v3": {"/viewings", "/viewings/:id"},
     "pages-deals.js@v3": {"/deals", "/deals/:id"},
     "pages-tools3.js@v3": {"/tools", "/tools/marketing", "/tools/templates", "/tools/templates/:key"},
-    "pages-shares.js@v3": {"/shares"},
+    "pages-shares.js@v3": {"/shares", "/shares/:token"},
     "pages-xbroker.js@v3": {"/xbroker", "/xbroker/:id"},
     "pages-pick.js@v3": {"/pick/:id"},
 }
@@ -473,9 +473,17 @@ def test_viewings_rows_tabs_and_actions_match_v2(tmp_path):
     assert all(a["hit"] for a in r["afters"]), "thiếu tab data-tab=upcoming|pending|past"
     html = all_html(r)
     assert set(attr_vals(html, "data-viewing")) >= {"v1", "v2", "v3"}
-    acts = vw_actions(html)
-    assert {k: v for k, v in acts.items() if k in VIEW_ACTS} == VIEW_ACTS and "v4" not in acts
+    assert not vw_actions(html), "QA1 (Khanh 23/11): dòng buổi xem gọn, không nút; bộ nút nằm ở màn chi tiết"
+    assert go_nodes(html, "/viewings/v1") and go_nodes(html, "/viewings/v2")
     assert "v1" in attr_vals(r["afters"][0]["html"], "data-viewing"), "tab Chờ chốt phải có buổi chờ xác nhận"
+
+
+@needs_node
+@pytest.mark.parametrize("vid", ["v1", "v2", "v3"])
+def test_viewing_detail_buttons_match_v2(tmp_path, vid):
+    r = v3(tmp_path, "/viewings/" + vid, replies=VIEWINGS)
+    acts = vw_actions(all_html(r))
+    assert acts.get(vid) == VIEW_ACTS[vid], acts
 
 
 @needs_node
@@ -492,8 +500,8 @@ def test_viewings_has_new_link_and_no_bottom_button(tmp_path):
     ("v3", "noshow", "past", {"no_show": True}, "Ghi khách không đến?", "Đã ghi khách không đến"),
 ])
 def test_viewings_actions_write_like_v2(tmp_path, vid, act, tab, body, ask, toast):
-    steps = [{"click": '@[data-tab="%s"]' % tab}, {"click": '@[data-vw="%s"][data-id="%s"]' % (act, vid)}]
-    r = v3(tmp_path, "/viewings", replies=VIEWINGS, steps=steps)
+    steps = [{"click": '@[data-vw="%s"][data-id="%s"]' % (act, vid)}]
+    r = v3(tmp_path, "/viewings/" + vid, replies=VIEWINGS, steps=steps)
     end = "confirm" if act == "confirm" else ("cancel" if act in ("cancel", "noshow") else act)
     w = writes_to(r, "POST", "/api/viewing/%s/%s" % (vid, end))
     assert w and w[0][2] == body and w[0][3], "lệnh ghi phải như v2 (thân + Idempotency-Key)"
@@ -514,8 +522,7 @@ def test_viewings_pending_with_preferred_band_never_shows_done_or_cancel(tmp_pat
     thì Xác nhận / Đổi giờ / Từ chối."""
     vp = dict(V_PEND, **extra)
     replies = {"/api/viewings": {"viewings": [vp], "awaiting_feedback": []}}
-    r = v3(tmp_path, "/viewings", replies=replies, steps=[{"click": '@[data-tab="pending"]'}])
-    assert all(a["hit"] for a in r["afters"])
+    r = v3(tmp_path, "/viewings/v1", replies=replies)
     acts = vw_actions(all_html(r))
     assert acts.get("v1") == expect, acts
 
@@ -568,21 +575,22 @@ def test_deal_detail_locked_has_no_save_or_delete(tmp_path):
 # ==========================================================================
 @needs_node
 def test_shares_buttons_only_on_live_pages(tmp_path):
-    html = v3(tmp_path, "/shares", replies=SHARES)["html"]
+    assert not attr_vals(v3(tmp_path, "/shares", replies=SHARES)["html"], "data-share"), "dòng danh sách không nút"
+    html = v3(tmp_path, "/shares/tokA", replies=SHARES)["html"]
     assert set(attr_vals(html, "data-share", data_token="tokA")) == {"open", "copy", "cancel"}
-    assert not attr_vals(html, "data-share", data_token="tokB")
+    assert not attr_vals(v3(tmp_path, "/shares/tokB", replies=SHARES)["html"], "data-share")
     assert "Chị Lan" in text_of(html)
 
 
 @needs_node
 def test_shares_open_uses_platform_link(tmp_path):
-    r = v3(tmp_path, "/shares", replies=SHARES, steps=[{"click": '@[data-share="open"][data-token="tokA"]'}])
+    r = v3(tmp_path, "/shares/tokA", replies=SHARES, steps=[{"click": '@[data-share="open"][data-token="tokA"]'}])
     assert r["afters"][-1]["links"] == ["/s/tokA"]
 
 
 @needs_node
 def test_shares_cancel_confirms_then_writes(tmp_path):
-    r = v3(tmp_path, "/shares", replies=SHARES, steps=[{"click": '@[data-share="cancel"][data-token="tokA"]'}])
+    r = v3(tmp_path, "/shares/tokA", replies=SHARES, steps=[{"click": '@[data-share="cancel"][data-token="tokA"]'}])
     assert r["afters"][-1]["confirms"][0].startswith("Hủy trang chia sẻ này?")
     w = writes_to(r, "POST", "/api/share/tokA/cancel")
     assert w and w[0][3]

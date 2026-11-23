@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 V3CSS = ROOT / "webapp" / "static" / "v3" / "v3.css"
 
 FAKE_TG = """(function(){var n=function(){};var b=function(){return {show:n,hide:n,onClick:n,offClick:n,setText:n,setParams:n,enable:n,disable:n,isVisible:false}};
-window.Telegram={WebApp:{initData:'x',initDataUnsafe:{},version:'8.0',platform:'android',colorScheme:'light',themeParams:{},
+window.Telegram={WebApp:{initData:'x',initDataUnsafe:{},version:'8.0',platform:'android',colorScheme:'__SCHEME__',themeParams:{},
 isVersionAtLeast:function(v){return parseFloat(v)<=8.0},ready:n,expand:n,close:n,requestFullscreen:n,setHeaderColor:n,setBackgroundColor:n,setBottomBarColor:n,
 enableClosingConfirmation:n,disableClosingConfirmation:n,disableVerticalSwipes:n,enableVerticalSwipes:n,onEvent:n,offEvent:n,
 BackButton:b(),MainButton:b(),SecondaryButton:b(),SettingsButton:b(),HapticFeedback:{impactOccurred:n,notificationOccurred:n,selectionChanged:n},
@@ -57,7 +57,7 @@ JS_GAPS = """() => [...document.querySelectorAll('.v3-tiles')].map(t => { const 
 def test_profile_tiles_gap_to_next_row(world, scheme):
     """/profile (Khanh 23/11, 'Loi dinh the'): luoi o so lieu va dong 'Da chot thang nay' ngay duoi phai cach 12px, khong 0."""
     ctx = world.browser.new_context(viewport={"width": 390, "height": 844}, color_scheme=scheme, has_touch=True, is_mobile=True)
-    ctx.route("**/telegram-web-app.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=FAKE_TG))
+    ctx.route("**/telegram-web-app.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=FAKE_TG.replace('__SCHEME__', scheme)))
     page = ctx.new_page()
     page.goto("%s/v3/profile?demo=1&broker_id=%d#tgWebAppData=x&tgWebAppVersion=8.0" % (world.base, BROKER), wait_until="networkidle")
     page.wait_for_selector(".v3-tiles", timeout=6000)

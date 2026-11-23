@@ -245,11 +245,10 @@ def test_p5_select_chips_one_style(world, key, click):
 @pytest.mark.parametrize("key", list(PAGES))
 def test_p6_card_shadow_and_gap(world, key):
     page = _page(world, key)
-    shadow = _tok(page, "--b-shadow")["shadow"]
     res = page.evaluate("() => {" + JS_VISIBLE + r"""
       const cards = [...body.querySelectorAll('.tn-fg')].filter(vis);
       return {shadows: cards.map(c => getComputedStyle(c).boxShadow), gaps: cards.slice(1).map((c, i) => Math.round(rect(c).t - rect(cards[i]).b))}; }""")
-    assert res["shadows"] and all(s == shadow for s in res["shadows"]), "bong the %s, token --b-shadow = %s" % (res["shadows"], shadow)
+    assert res["shadows"] and all(s == "none" for s in res["shadows"]), "the phang (Khanh 23/11): %s" % res["shadows"]
     assert all(12 <= g <= 16 for g in res["gaps"]), "khoang cach giua the (px): %s, can 12-16" % res["gaps"]
 
 

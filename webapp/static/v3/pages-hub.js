@@ -18,6 +18,7 @@
     var open = {};
     (d.open_clients || []).forEach(function (c) { open[String(c.id)] = true; });
     return (d.today_items || []).filter(function (item) {
+      if (item.kind === 'viewing') return true;   /* QA1: buoi xem hom nay khong bi nhom Khach can can nuot (khong phai viec lap) */
       var match = /^\/clients\/([^/?]+)/.exec(String(item.target || ''));
       return !(match && open[decodeURIComponent(match[1])]);
     });
@@ -34,11 +35,24 @@
     return '<div class="v3-hi"><h1 class="v3-h1 v3-hi__h">' + (first ? 'Chào ' + esc(first) : 'Xin chào') + '</h1>' +
       '<span class="v3-mono v3-hi__d">' + esc(d && d.date ? compactDay(d.date) : '') + '</span></div>';
   }
-  function todayRow(item) {
+  /* QA1 C-b: dong Hom nay loai buoi xem mo thang /viewings/<id> neu id co trong du lieu /api/today (item.id hoac d.viewings khop khach + gio); khong thi giu dich cu. */
+  function viewingTarget(item, d) {
+    if (item.kind !== 'viewing') return '';
+    var id = item.id || item.viewing_id;
+    if (!id) {
+      var m = /^\/clients\/([^/?]+)/.exec(String(item.target || '')), cid = m ? decodeURIComponent(m[1]) : '', hit = null;
+      (d.viewings || []).forEach(function (v) {
+        if (!hit && v.id && String(v.client_id || '') === cid && cid && (!item.time || v.time === item.time)) hit = v;
+      });
+      id = hit && hit.id;
+    }
+    return id ? '/viewings/' + encodeURIComponent(id) : '';
+  }
+  function todayRow(item, d) {
     var time = item.kind === 'viewing' && item.time ? item.time : '';
     var lead = time ? '<span class="v3-trow__tm v3-num">' + esc(time) + '</span>'
       : '<span class="v3-trow__ic" aria-hidden="true">' + UI.ICON[TODAY_ICONS[item.kind] || 'calendar'](20) + '</span>';
-    var to = item.target || '/dashboard';
+    var to = viewingTarget(item, d || {}) || item.target || '/dashboard';
     return '<a class="v3-trow" href="' + U3.href(to) + '" data-go="' + esc(to) + '">' + lead +
       '<span class="v3-trow__b"><b>' + esc(item.label || '') + '</b>' + (item.sub ? '<span class="v3-mono">' + esc(item.sub) + '</span>' : '') + '</span>' +
       '<span class="v3-chev">' + UI.ICON.chevron(16) + '</span></a>';
@@ -54,13 +68,13 @@
     }
     return '<div class="v3-today"><div class="v3-today__top"><span class="v3-today__n v3-num">' + list.length + '</span>' +
       '<span class="v3-today__l">việc cần xử lý hôm nay' + (list.length > 3 ? '<small>' + U3.secLink('/dashboard', 'Xem tất cả') + '</small>' : '') + '</span></div>' +
-      list.slice(0, 3).map(todayRow).join('') + '</div>'; // display-only
+      list.slice(0, 3).map(function (item) { return todayRow(item, d); }).join('') + '</div>'; // display-only
   }
   function clientRows(d) {
     return '<div class="tn-rows v3-grp">' + (d.open_clients || []).slice(0, 3).map(function (c) { // display-only
       var days = num(c.days_since_update), to = '/clients/' + String(c.id) + '/matches', hit = num(c.match_count);
       return '<a class="v3-cr" href="' + U3.href(to) + '" data-go="' + esc(to) + '">' + UI.avatar(c.name || 'Khách', 40) +
-        '<span class="v3-cr__b"><span class="v3-cr__l1"><b>' + esc(c.name || 'Khách') + '</b><span class="v3-mono' + (c.needs_callback ? ' is-late' : '') + '">' + days + ' ngày</span></span>' +
+        '<span class="v3-cr__b"><span class="v3-cr__l1"><b>' + esc(c.name || 'Khách') + '</b><span class="v3-mono' + (c.needs_callback ? ' is-late' : '') + '">' + (days < 1 ? 'hôm nay' : days + ' ngày') + '</span></span>' +
         '<span class="v3-cr__l2"><span class="tn-ell">' + esc(c.summary || '') + '</span>' + (hit > 0 ? '<span class="v3-bd">' + hit + ' căn hợp</span>' : '') + '</span></span>' +
         '<span class="v3-chev">' + UI.ICON.chevron(16) + '</span></a>';
     }).join('') + '</div>';

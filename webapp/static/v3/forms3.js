@@ -148,7 +148,7 @@
     if (root) root.classList.add('v3-pol');
     Array.prototype.forEach.call(body.querySelectorAll('.tn-sec'), function (sec) {
       var card = sec.nextElementSibling;
-      if (card && card.classList.contains('tn-fg') && !card.querySelector(':scope > .v3-fg__t')) {
+      if (card && (card.classList.contains('tn-fg') || card.classList.contains('tn-card')) && !card.querySelector(':scope > .v3-fg__t')) {
         var t = doc.createElement('div');
         t.className = 'v3-fg__t'; t.textContent = sec.textContent.trim();
         card.insertBefore(t, card.firstChild);

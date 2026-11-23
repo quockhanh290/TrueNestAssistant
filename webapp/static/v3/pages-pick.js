@@ -1,7 +1,7 @@
 /* TrueNest v3 N5: Chốt giờ xem (/pick/:id) - màn của MÔI GIỚI (bot gửi liên kết, máy chủ kiểm role = broker).
  * Dữ liệu (GET /api/renter/schedule-texts/vi, GET /api/renter-viewing/<id>), mặc định khung trống đầu tiên, chốt giờ, từ chối nhờ khách chọn lại,
  * các trạng thái đóng / hết khung / 404 / 409 tải lại: chép đúng từ v2. Mọi chữ lấy từ texts máy chủ.
- * Chỉ đổi khung sang v3 (khung trang v3-page). Nút đáy: chính "pick_confirm", phụ "pick_decline" (màu nguy hiểm). Dữ liệu chỉ qua TrueNestAPI. */
+ * Chỉ đổi khung sang v3 (khung trang v3-page). Nút đáy: chính "pick_confirm", phụ "pick_decline" (nút phụ thường, QA1 Q22; chỉ khi có việc để làm: 404 và lỗi mạng không có nút). Dữ liệu chỉ qua TrueNestAPI. */
 (function (root) {
   'use strict';
   var App = root.TrueNestApp, API = root.TrueNestAPI, PF = root.TrueNestPlatform, UI = root.TrueNestUI, U3 = root.TrueNestUI3;
@@ -15,7 +15,8 @@
   }
   function dayText(ts) { return new Intl.DateTimeFormat(LOCALE, { timeZone: ZONE, weekday: 'short', day: '2-digit', month: '2-digit' }).format(new Date(Number(ts) * 1000)); }
   function timeLabel(ts) { return new Intl.DateTimeFormat(LOCALE, { timeZone: ZONE, hour: '2-digit', minute: '2-digit' }).format(new Date(Number(ts) * 1000)); }
-  function fullLabel(ts) { return new Intl.DateTimeFormat(LOCALE, { timeZone: ZONE, weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(Number(ts) * 1000)); }
+  /* QA1 Q22: chữ nút chính ngắn (giờ + ngày/tháng, bỏ thứ) để nằm một dòng khi có nút phụ bên cạnh (khung 390). */
+  function fullLabel(ts) { return timeLabel(ts) + ' ' + new Intl.DateTimeFormat(LOCALE, { timeZone: ZONE, day: '2-digit', month: '2-digit' }).format(new Date(Number(ts) * 1000)); }
   function groupByDay(slots) { var out = {}; (slots || []).forEach(function (slot) { (out[dateKey(slot.slot_at)] = out[dateKey(slot.slot_at)] || []).push(slot); }); return out; }
 
   App.route('/pick/:id', '', function (ctx) {
@@ -58,8 +59,8 @@
       API.renterViewing(ctx.params.id).then(function (result) { if (alive) { data = result; paint(); } }, function (error) {
         if (!alive) return;
         if (error.status === 401) shell('session', U3.fix(UI.errorState(error, 'lịch xem')));
-        else if (error.status === 404) shell('empty', '<div class="schedule-state"><p>' + UI.esc(t('pick_not_found')) + '</p></div>');
-        else shell('error', '<div class="schedule-state" role="alert"><p>' + UI.esc(t('schedule_error')) + '</p><button type="button" class="btn" data-retry>' + UI.esc(t('pick_retry')) + '</button></div>');
+        else if (error.status === 404) shell('notfound', '<div class="schedule-state"><p>' + UI.esc(t('pick_not_found')) + '</p></div>');
+        else shell('error', UI.msg('alert', 'Không tải được lịch xem', UI.esc(t('schedule_error') || UI.errorText(error)), '<button type="button" class="tn-btn" data-retry>' + UI.esc(t('pick_retry') || 'Thử lại') + '</button>', 'alert'));
       });
     }
     function confirm() {
@@ -83,7 +84,7 @@
     return {
       buttons: function () {
         var buttons = {};
-        if ((state === 'ready' || state === 'empty') && !contact) buttons.secondary = { text: t('pick_decline'), destructive: true, onClick: decline };
+        if ((state === 'ready' || state === 'empty') && !contact) buttons.secondary = { text: t('pick_decline'), onClick: decline };
         if (state === 'ready' && picked && !contact) buttons.main = { text: t('pick_confirm', { date: fullLabel(picked) }), loading: sending, onClick: confirm };
         return buttons;
       },

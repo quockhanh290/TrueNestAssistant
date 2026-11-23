@@ -1,7 +1,8 @@
-/* TrueNest v3 N5: Lịch xem (/viewings).
+/* TrueNest v3 N5 + QA1: Lịch xem (/viewings) và chi tiết buổi xem (/viewings/:id).
  * Hành vi chép đúng từ trang v2 cùng tên (GET /api/viewings?scope=all, bộ nút theo loại buổi, lệnh ghi, câu hỏi lại, câu báo,
- * sheet Đổi giờ / Ghi phản hồi / Chọn giờ); chỉ đổi giao diện sang v3: ba tab Sắp tới / Chờ chốt / Đã xem, thẻ buổi có nút ngay trên thẻ,
- * lối Đặt lịch là nút "+" ở đầu trang. Không nút đáy. Dữ liệu chỉ qua TrueNestAPI; liên kết qua TrueNestUI3.href. */
+ * sheet Đổi giờ / Ghi phản hồi / Chọn giờ); chỉ đổi giao diện sang v3: ba tab Sắp tới / Chờ chốt / Đã xem.
+ * QA1 (Khanh duyệt 23/11): dòng buổi gọn như mẫu 38, KHÔNG nút; chạm cả dòng mở chi tiết, nơi giữ bộ nút ba cấp (trong nội dung, không nút đáy).
+ * Lối Đặt lịch là nút "+" ở đầu trang. Dữ liệu chỉ qua TrueNestAPI; liên kết qua TrueNestUI3.href. */
 (function () {
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, F = window.TrueNestForms, I = UI.ICON, esc = UI.esc;
@@ -30,49 +31,51 @@
     return UI.skWrap(UI.sb('100%', 44, 'border-radius:14px') + '<div class="v3-gap">' + one + '</div><div class="v3-gap">' + one + '</div><div class="v3-gap">' + one + '</div>');
   }
 
-  App.route('/viewings', 'Lịch xem', function (ctx) {
-    ctx.el.innerHTML = U3.page('Lịch xem', '<div class="v3-vwhead">' + goLink('/viewings/new', I.plus(16) + 'Đặt lịch', 'tn-btn tn-btn--soft tn-btn--sm') + '</div><div data-notice></div><div data-list></div>');
-    var list = ctx.el.querySelector('[data-list]'), notice = ctx.el.querySelector('[data-notice]');
-    var byId = {}, keys = {}, busy = {}, handle, sheetMain = null, tab = 'upcoming', model = null;
-    function setNotice(text) {
-      notice.innerHTML = text ? '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Lưu ý</b>' + esc(text) + '</div></div>' : '';
-    }
-    function keyFor(id, act) { var k = id + ':' + act; if (!keys[k]) keys[k] = API.newKey(); return keys[k]; }
 
-    function card(v, kind) {
-      var acts = [], id = esc(v.id);
-      var VWK = { confirm: 'primary', done: 'primary', rebook: 'primary', resched: 'soft', decline: 'danger', cancel: 'danger', noshow: 'danger' };
-      function b(act, cls, icon, text) { return '<button type="button" class="tn-btn ' + cls + ' v3-vw__btn v3-vw__btn--' + (VWK[act] || 'soft') + '" data-vw="' + act + '" data-id="' + id + '">' + I[icon](16) + text + '</button>'; }
-      if (kind === 'pending') acts = [b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
-      if (kind === 'pending' && (!v.preferred_band || (v.band_hours || []).length)) acts.unshift(b('confirm', '', 'check', 'Xác nhận'));
-      else if (kind === 'overdue') acts = [b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
-      else if (kind === 'await') acts = [b('done', 'tn-btn--soft', 'check', 'Đã xem'), b('noshow', 'tn-btn--danger', 'close', 'Khách không đến')];
-      else if (kind === 'answered') acts = [b('done', 'tn-btn--soft', 'check', 'Ghi phản hồi')];
-      else if (kind === 'past' && v.no_show && v.client_id) acts = [b('rebook', 'tn-btn--soft', 'calendar', 'Hẹn lại')];
-      else if (kind === 'scheduled') acts = [b('done', 'tn-btn--soft', 'check', 'Đã xem'), b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('cancel', 'tn-btn--danger', 'close', 'Hủy lịch')];
-      var who = esc(v.client_name || 'Khách');
-      var name = v.client_id ? '<a href="' + U3.href('/clients/' + encodeURIComponent(v.client_id)) + '" data-go="/clients/' + esc(encodeURIComponent(v.client_id)) + '">' + who + '</a>' : who;
-      var dt = UI.splitDT(v.scheduled_at);
-      var when = (kind === 'scheduled' || kind === 'pending' ? '' : dt.s + ' ') + (kind === 'overdue' ? 'đã quá giờ' : kind === 'await' ? 'đã qua giờ hẹn' : '');
-      var fb = feedbackLines(v);
-      return '<article class="tn-card v3-vw" data-viewing="' + id + '" data-card="' + id + '">' +
-        '<div class="v3-vw__top"><span class="v3-vw__tm v3-num">' + esc(dt.t) + '<small>' + esc(dt.s) + '</small></span>' +
-        '<div class="v3-vw__b"><b class="v3-vw__who">' + name + '</b>' +
-        (vwTitleLine(v) ? '<span class="v3-vw__sub">' + esc(vwTitleLine(v)) + '</span>' : '') + (when.trim() ? '<span class="v3-vw__sub">' + esc(when.trim()) + '</span>' : '') + '</div>' + vwStatusPill(v) + '</div>' +
-        (fb ? '<div class="v3-vw__fb">' + esc(fb) + '</div>' : '') +
-        (acts.length ? '<div class="v3-vw__act">' + acts.join('') + '</div>' : '') + '</article>';
-    }
-    function lock(id, on) { Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-card="' + id + '"] button'), function (x) { x.disabled = on; }); }
+  /* Loại buổi quyết định bộ nút. Khớp máy chủ/bot: sắp tới = scheduled còn giờ; scheduled đã qua giờ trong cửa sổ chờ phản hồi = await;
+   * scheduled qua giờ ngoài cửa sổ (máy chủ xếp vào past) vẫn cho Đã xem / Khách không đến để không bị kẹt. */
+  function answeredOnly(v) { return v.status === 'scheduled' && v.state === 'done'; }
+  function kindOf(v, awaiting, nowSec) {
+    if (awaiting[v.id]) return 'await';
+    if (answeredOnly(v)) return 'answered';
+    if (v.status === 'pending') return Number(v.scheduled_at) < nowSec ? 'overdue' : 'pending';
+    if (v.status === 'scheduled') return Number(v.scheduled_at) >= nowSec ? 'scheduled' : 'await';
+    return 'past';
+  }
+  var VWK = { confirm: 'primary', done: 'primary', rebook: 'primary', resched: 'soft', decline: 'danger', cancel: 'danger', noshow: 'danger' };
+  function actionsHtml(v, kind) {
+    var acts = [], id = esc(v.id);
+    function b(act, cls, icon, text) { return '<button type="button" class="tn-btn ' + cls + ' v3-vw__btn v3-vw__btn--' + (VWK[act] || 'soft') + '" data-vw="' + act + '" data-id="' + id + '">' + I[icon](16) + text + '</button>'; }
+    if (kind === 'pending') acts = [b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
+    if (kind === 'pending' && (!v.preferred_band || (v.band_hours || []).length)) acts.unshift(b('confirm', '', 'check', 'Xác nhận'));
+    else if (kind === 'overdue') acts = [b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
+    else if (kind === 'await') acts = [b('done', 'tn-btn--soft', 'check', 'Đã xem'), b('noshow', 'tn-btn--danger', 'close', 'Khách không đến')];
+    else if (kind === 'answered') acts = [b('done', 'tn-btn--soft', 'check', 'Ghi phản hồi')];
+    else if (kind === 'past' && v.no_show && v.client_id) acts = [b('rebook', 'tn-btn--soft', 'calendar', 'Hẹn lại')];
+    else if (kind === 'scheduled') acts = [b('done', 'tn-btn--soft', 'check', 'Đã xem'), b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('cancel', 'tn-btn--danger', 'close', 'Hủy lịch')];
+    return acts.length ? '<div class="v3-vw__act">' + acts.join('') + '</div>' : '';
+  }
+  function whenText(v, kind) {
+    var dt = UI.splitDT(v.scheduled_at);
+    return ((kind === 'scheduled' || kind === 'pending' ? '' : dt.s + ' ') + (kind === 'overdue' ? 'đã quá giờ' : kind === 'await' ? 'đã qua giờ hẹn' : '')).trim();
+  }
+
+  /* Lệnh ghi + câu hỏi lại + sheet: dùng chung cho chi tiết (và mọi nơi cần). Chép nguyên từ màn danh sách cũ.
+   * env: { find(id) -> buổi, reload(), setNotice(text), sheet(main|null) }. Trả về { onClick(e) }. */
+  function makeActions(ctx, env) {
+    var keys = {}, busy = {};
+    function keyFor(id, act) { var k = id + ':' + act; if (!keys[k]) keys[k] = API.newKey(); return keys[k]; }
+    function lock(id, on) { Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-vw][data-id="' + id + '"]'), function (x) { x.disabled = on; }); }
     function run(v, act, call, okText) {
       if (busy[v.id]) return;
-      busy[v.id] = true; lock(v.id, true); setNotice('');
+      busy[v.id] = true; lock(v.id, true); env.setNotice('');
       call(keyFor(v.id, act)).then(function (res) {
         busy[v.id] = false; delete keys[v.id + ':' + act]; PF.haptic.success(); UI.toast(okText);
-        if (res && res.warning_vi) setNotice(res.warning_vi);
-        handle.reload();
+        if (res && res.warning_vi) env.setNotice(res.warning_vi);
+        env.reload();
       }, function (e) {
         busy[v.id] = false; PF.haptic.error(); UI.toast(UI.errorText(e));
-        if (e && (e.status === 409 || e.status === 404 || e.status === 400)) handle.reload(); else lock(v.id, false);
+        if (e && (e.status === 409 || e.status === 404 || e.status === 400)) env.reload(); else lock(v.id, false);
       });
     }
 
@@ -88,24 +91,24 @@
         var err = body.querySelector('[data-err]'), areas = body.querySelectorAll('textarea[data-feedback]');
         function map() { var out = {}; Array.prototype.forEach.call(areas, function (area) { if (area.value.trim()) out[area.getAttribute('data-feedback')] = area.value; }); return out; }
         function dirty() { return Object.keys(map()).length > 0; }
-        function teardown() { sheetMain = null; PF.setClosingConfirm(false); App.refreshChrome(); }
+        function teardown() { env.sheet(null); PF.setClosingConfirm(false); App.refreshChrome(); }
         function submit(withFeedback) {
           if (saving) return;
           saving = true; err.hidden = true; PF.haptic.tap();
           var save = body.querySelector('[data-save]'); if (save) save.disabled = true;
           PF.setButtons({ main: { text: 'Lưu phản hồi', onClick: function () {}, disabled: true, loading: true } });
           API.doneViewing(v.id, withFeedback ? map() : null, key).then(function () {
-            PF.haptic.success(); teardown(); sh.close(); UI.toast('Đã ghi buổi xem đã diễn ra'); handle.reload();
+            PF.haptic.success(); teardown(); sh.close(); UI.toast('Đã ghi buổi xem đã diễn ra'); env.reload();
           }, function (e) {
             saving = false; if (save) save.disabled = false; PF.haptic.error(); err.textContent = UI.errorText(e); err.hidden = false;
-            sheetMain = { text: 'Lưu phản hồi', onClick: function () { submit(true); } }; App.refreshChrome();
+            env.sheet({ text: 'Lưu phản hồi', onClick: function () { submit(true); } }); App.refreshChrome();
           });
         }
         function submitLiked() {
           if (saving) return;
           saving = true; err.hidden = true; PF.haptic.tap();
           API.doneViewing(v.id, null, key, true).then(function () {
-            PF.haptic.success(); teardown(); sh.close(); UI.toast('Đã ghi khách thích'); handle.reload();
+            PF.haptic.success(); teardown(); sh.close(); UI.toast('Đã ghi khách thích'); env.reload();
           }, function (e) {
             saving = false; PF.haptic.error(); err.textContent = UI.errorText(e); err.hidden = false;
           });
@@ -114,7 +117,7 @@
         body.querySelector('[data-skip]').addEventListener('click', function () { submit(false); });
         body.querySelector('[data-liked]').addEventListener('click', submitLiked);
         var save0 = body.querySelector('[data-save]'); if (save0) save0.addEventListener('click', function () { submit(true); });
-        sheetMain = { text: 'Lưu phản hồi', onClick: function () { submit(true); } }; App.refreshChrome();
+        env.sheet({ text: 'Lưu phản hồi', onClick: function () { submit(true); } }); App.refreshChrome();
         sh.box.querySelector('.icon-btn').addEventListener('click', teardown);
         sh.box.parentNode.addEventListener('click', function (e) { if (e.target === sh.box.parentNode) teardown(); });
         document.addEventListener('keydown', function onEsc(e) { if (e.key === 'Escape') { document.removeEventListener('keydown', onEsc); teardown(); } });
@@ -148,24 +151,22 @@
         body.querySelector('[data-cancel]').addEventListener('click', sh.close);
         ok.addEventListener('click', function () {
           if (!d.value || !t.value) { err.textContent = 'Chọn ngày và giờ.'; err.hidden = false; PF.haptic.error(); return; }
-          ok.disabled = true; err.hidden = true; PF.haptic.tap(); setNotice('');
+          ok.disabled = true; err.hidden = true; PF.haptic.tap(); env.setNotice('');
           API.rescheduleViewing(v.id, d.value, t.value, key).then(function (res) {
             PF.haptic.success(); sh.close(); UI.toast('Đã đổi giờ xem');
-            if (res && res.warning_vi) setNotice(res.warning_vi);
-            handle.reload();
+            if (res && res.warning_vi) env.setNotice(res.warning_vi);
+            env.reload();
           }, function (e) {
             ok.disabled = false; PF.haptic.error(); err.textContent = UI.errorText(e); err.hidden = false;
-            if (e && e.status === 409) handle.reload();
+            if (e && e.status === 409) env.reload();
           });
         });
       });
     }
 
-    ctx.el.addEventListener('click', function (e) {
-      var tb = e.target.closest('[data-tab]');
-      if (tb && model) { PF.haptic.select(); tab = tb.getAttribute('data-tab'); list.innerHTML = view(); return; }
-      var bt = e.target.closest('[data-vw]'); if (!bt) return;
-      var v = byId[bt.getAttribute('data-id')]; if (!v) return;
+    function onClick(e) {
+      var bt = e.target.closest('[data-vw]'); if (!bt) return false;
+      var v = env.find(bt.getAttribute('data-id')); if (!v) return true;
       var act = bt.getAttribute('data-vw');
       PF.haptic.tap();
       if (act === 'confirm') { if (v.preferred_band && (v.band_hours || []).length) hourSheet(v); else run(v, act, function (k) { return API.confirmViewing(v.id, k); }, 'Đã xác nhận lịch xem'); }
@@ -175,24 +176,55 @@
       else if (act === 'cancel') PF.confirm('Hủy lịch xem này? Lịch chuyển sang Đã hủy, em vẫn giữ dòng để ' + UI.address() + ' xem lại.', function (ok) { if (ok) run(v, act, function (k) { return API.cancelViewing(v.id, false, k); }, 'Đã hủy lịch xem'); });
       else if (act === 'noshow') PF.confirm('Ghi khách không đến? Lịch chuyển sang Đã hủy với ghi chú Khách không đến.', function (ok) { if (ok) run(v, act, function (k) { return API.cancelViewing(v.id, true, k); }, 'Đã ghi khách không đến'); });
       else if (act === 'rebook') F.open('/viewings/new', { client_id: v.client_id, client_label: v.client_name || 'Khách' });
+      return true;
+    }
+    return { onClick: onClick };
+  }
+  function noticeHtml(text) {
+    return text ? '<div class="tn-banner tn-banner--warn" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Lưu ý</b>' + esc(text) + '</div></div>' : '';
+  }
+
+  /* Dòng gọn (mẫu 38): giờ, tên, căn, nhãn trạng thái; không nút, không liên kết lồng; chạm cả dòng mở chi tiết. */
+  function row(v, kind) {
+    var id = esc(v.id), dt = UI.splitDT(v.scheduled_at), when = whenText(v, kind), fb = feedbackLines(v);
+    return '<article class="tn-card v3-vw v3-vw--row" role="link" tabindex="0" data-viewing="' + id + '" data-card="' + id + '" data-go="/viewings/' + esc(encodeURIComponent(v.id)) + '">' +
+      '<div class="v3-vw__top"><span class="v3-vw__tm v3-num">' + esc(dt.t) + '<small>' + esc(dt.s) + '</small></span>' +
+      '<div class="v3-vw__b"><b class="v3-vw__who">' + esc(v.client_name || 'Khách') + '</b>' +
+      (vwTitleLine(v) ? '<span class="v3-vw__sub">' + esc(vwTitleLine(v)) + '</span>' : '') + (when ? '<span class="v3-vw__sub">' + esc(when) + '</span>' : '') + '</div>' + vwStatusPill(v) + '</div>' +
+      (fb ? '<div class="v3-vw__fb">' + esc(fb) + '</div>' : '') + '</article>';
+  }
+  function enterToGo(ctx) {
+    ctx.el.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      var r = e.target.closest && e.target.closest('[role="link"][data-go]');
+      if (r) { e.preventDefault(); App.go(r.getAttribute('data-go')); }
+    });
+  }
+
+  App.route('/viewings', 'Lịch xem', function (ctx) {
+    ctx.el.innerHTML = U3.page('Lịch xem', '<div class="v3-vwhead">' + goLink('/viewings/new', I.plus(16) + 'Đặt lịch', 'tn-btn tn-btn--soft tn-btn--sm') + '</div><div data-list></div>');
+    var list = ctx.el.querySelector('[data-list]');
+    var tab = 'upcoming', model = null, handle;
+    enterToGo(ctx);
+    ctx.el.addEventListener('click', function (e) {
+      var tb = e.target.closest('[data-tab]');
+      if (tb && model) { PF.haptic.select(); tab = tb.getAttribute('data-tab'); list.innerHTML = view(); }
     });
 
-    /* Khách đã trả lời S9 (máy chủ tính state = done) nhưng lịch còn lưu scheduled: nhãn Đã xem, ngoài nhóm chờ phản hồi, vẫn ghi phản hồi được. */
-    function answeredOnly(v) { return v.status === 'scheduled' && v.state === 'done'; }
     function sec(title, n) { return UI.sec(title, '<span class="tn-sec__n">' + n + '</span>'); }
     function none(text) { return '<div class="tn-card">' + UI.note('calendar', text) + '</div>'; }
     function view() {
-      var m = model, today = UI.dayKey(Date.now() / 1000), nowSec = Date.now() / 1000;
+      var m = model, today = UI.dayKey(Date.now() / 1000);
       var tabs = [['upcoming', 'Sắp tới', m.sched.length], ['pending', 'Chờ chốt', m.pend.length], ['past', 'Đã xem', m.aw.length + m.past.length]];
       var h = '<div class="v3-seg" role="tablist" aria-label="Lịch xem">' + tabs.map(function (t) {
         return '<button type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (tab === t[0] ? 'true' : 'false') + '">' + t[1] + ' ' + t[2] + '</button>';
       }).join('') + '</div>';
       if (tab === 'pending') {
         h += m.pend.length ? sec('Chờ ' + UI.address() + ' xác nhận', m.pend.length + ' lịch') + '<div class="tn-list">' +
-          m.pend.map(function (v) { return card(v, Number(v.scheduled_at) < nowSec ? 'overdue' : 'pending'); }).join('') + '</div>' : none('Không có lịch chờ xác nhận.');
+          m.pend.map(function (v) { return row(v, m.kind[v.id]); }).join('') + '</div>' : none('Không có lịch chờ xác nhận.');
       } else if (tab === 'past') {
-        if (m.aw.length) h += sec('Chưa ghi kết quả', m.aw.length + ' lịch') + '<div class="tn-list">' + m.aw.map(function (v) { return card(v, 'await'); }).join('') + '</div>';
-        if (m.past.length) h += sec('Đã qua', m.past.length + ' lịch') + '<div class="tn-list">' + m.past.map(function (v) { return card(v, answeredOnly(v) ? 'answered' : 'past'); }).join('') + '</div>';
+        if (m.aw.length) h += sec('Chưa ghi kết quả', m.aw.length + ' lịch') + '<div class="tn-list">' + m.aw.map(function (v) { return row(v, 'await'); }).join('') + '</div>';
+        if (m.past.length) h += sec('Đã qua', m.past.length + ' lịch') + '<div class="tn-list">' + m.past.map(function (v) { return row(v, m.kind[v.id]); }).join('') + '</div>';
         if (!m.aw.length && !m.past.length) h += none('Chưa có buổi xem nào đã qua.');
       } else {
         var groups = [], idx = {};
@@ -202,28 +234,74 @@
           groups[idx[k]].items.push(v);
         });
         groups.forEach(function (g) {
-          h += sec(UI.fmtDay(g.k) + (g.k === today ? ' · Hôm nay' : ''), g.items.length + ' buổi') + '<div class="tn-list">' + g.items.map(function (v) { return card(v, 'scheduled'); }).join('') + '</div>';
+          h += sec(UI.fmtDay(g.k) + (g.k === today ? ' · Hôm nay' : ''), g.items.length + ' buổi') + '<div class="tn-list">' + g.items.map(function (v) { return row(v, 'scheduled'); }).join('') + '</div>';
         });
         if (!groups.length) h += none('Chưa có lịch sắp tới.');
       }
       return h;
     }
     handle = UI.load(list, function () { return API.viewings('all'); }, function (data) {
+      var nowSec = Date.now() / 1000;
       var all = (data.viewings || []).slice(), aw = (data.awaiting_feedback || []).slice().sort(function (a, b) { return Number(b.scheduled_at) - Number(a.scheduled_at); }), awaiting = {};
       aw.forEach(function (v) { awaiting[v.id] = true; });
-      var vs = all.filter(function (v) { return !awaiting[v.id] && !answeredOnly(v) && (v.status === 'scheduled' || v.status === 'pending'); }).sort(function (a, b) { return Number(a.scheduled_at) - Number(b.scheduled_at); });
-      var past = all.filter(function (v) { return v.status === 'done' || v.status === 'cancelled' || answeredOnly(v); }).sort(function (a, b) { return Number(b.scheduled_at) - Number(a.scheduled_at); });
+      var kind = {};
+      all.forEach(function (v) { kind[v.id] = kindOf(v, awaiting, nowSec); });
+      /* Q5: scheduled đã qua giờ mà máy chủ không xếp vào chờ phản hồi -> Đã xem › Đã qua (khớp upcoming/past của máy chủ và bot). */
+      var vs = all.filter(function (v) { return !awaiting[v.id] && !answeredOnly(v) && (v.status === 'pending' || (v.status === 'scheduled' && Number(v.scheduled_at) >= nowSec)); })
+        .sort(function (a, b) { return Number(a.scheduled_at) - Number(b.scheduled_at); });
+      var inVs = {}; vs.forEach(function (v) { inVs[v.id] = true; });
+      var past = all.filter(function (v) { return !awaiting[v.id] && !inVs[v.id] && (v.status === 'done' || v.status === 'cancelled' || v.status === 'scheduled'); })
+        .sort(function (a, b) { return Number(b.scheduled_at) - Number(a.scheduled_at); });
       if (!vs.length && !aw.length && !past.length) { model = null; return ''; }
-      byId = {}; vs.concat(aw, past).forEach(function (v) { byId[v.id] = v; });
       model = {
         pend: vs.filter(function (v) { return v.status === 'pending'; }),
-        sched: vs.filter(function (v) { return v.status !== 'pending'; }), aw: aw, past: past
+        sched: vs.filter(function (v) { return v.status !== 'pending'; }), aw: aw, past: past, kind: kind
       };
       return view();
     }, {
       what: 'lịch xem', skeleton: skeleton(), errorHtml: U3.loadError('lịch xem'),
       empty: UI.emptyState('calendar', 'Chưa có lịch xem sắp tới', 'Đặt lịch xem cho khách, hoặc đặt từ thẻ căn.',
         goLink('/viewings/new', I.plus(16) + 'Đặt lịch xem') + ' ' + goLink('/listings', 'Gửi căn cho khách', 'tn-btn tn-btn--quiet'))
+    });
+    return { buttons: function () { return {}; } };
+  });
+
+  /* ---------------------------------------------------------------- /viewings/:id (QA1 C2): chi tiết + bộ nút ba cấp trong nội dung (không nút đáy).
+   * Đăng ký SAU /viewings/new (router khớp theo thứ tự). Bốn trạng thái: tải (skeleton), không tìm thấy (empty), lỗi mạng (Thử lại), 401 (UI.errorState). */
+  App.route('/viewings/:id', 'Buổi xem', function (ctx) {
+    var vid = ctx.params.id;
+    ctx.el.innerHTML = U3.page('Buổi xem', '<div data-notice></div><div data-detail></div>', 'v3-vwdetail');
+    var box = ctx.el.querySelector('[data-detail]'), notice = ctx.el.querySelector('[data-notice]');
+    var cur = null, sheetMain = null, handle;
+    var acts = makeActions(ctx, {
+      find: function (id) { return cur && String(cur.id) === String(id) ? cur : null; },
+      reload: function () { handle.reload(); },
+      setNotice: function (t) { notice.innerHTML = noticeHtml(t); },
+      sheet: function (m) { sheetMain = m; App.refreshChrome(); }
+    });
+    ctx.el.addEventListener('click', function (e) { acts.onClick(e); });
+    function detail(v, kind) {
+      var titles = (v.listing_titles || []).map(function (t) { return titleOf({ title: t }); }), fb = feedbackLines(v), dt = UI.splitDT(v.scheduled_at);
+      var who = esc(v.client_name || 'Khách');
+      var name = v.client_id ? '<a class="v3-link" href="' + U3.href('/clients/' + encodeURIComponent(v.client_id)) + '" data-go="/clients/' + esc(encodeURIComponent(v.client_id)) + '">' + who + '</a>' : who;
+      var when = whenText(v, kind), wide = ' style="grid-column:1/-1"';
+      return '<article class="tn-card v3-vwd" data-viewing-detail="' + esc(v.id) + '"><div class="v3-vwd__top"><div class="v3-vw__b"><b class="v3-vwd__who">' + name + '</b>' +
+        (when ? '<span class="v3-vw__sub">' + esc(when) + '</span>' : '') + '</div>' + vwStatusPill(v) + '</div>' +
+        '<div class="v3-vwd__facts"><div><span>Giờ hẹn</span><b>' + esc(dt.t + ' · ' + dt.s) + '</b></div><div><span>Số căn</span><b>' + (v.listing_ids || []).length + '</b></div>' +
+        (titles.length ? '<div' + wide + '><span>Căn xem</span><b>' + titles.map(esc).join('<br>') + '</b></div>' : '') +
+        (clean(v.notes) ? '<div' + wide + '><span>Ghi chú</span><b>' + esc(clean(v.notes)) + '</b></div>' : '') +
+        (fb ? '<div' + wide + '><span>Phản hồi</span><b>' + esc(fb) + '</b></div>' : '') + '</div>' + actionsHtml(v, kind) + '</article>';
+    }
+    handle = UI.load(box, function () { return API.viewings('all'); }, function (data) {
+      var nowSec = Date.now() / 1000, awaiting = {}, v = null;
+      (data.awaiting_feedback || []).forEach(function (x) { awaiting[x.id] = true; });
+      (data.viewings || []).concat(data.awaiting_feedback || []).forEach(function (x) { if (!v && String(x.id) === String(vid)) v = x; });
+      cur = v;
+      return v ? detail(v, kindOf(v, awaiting, nowSec)) : '';
+    }, {
+      what: 'buổi xem', skeleton: UI.skWrap(UI.sb('100%', 160, 'border-radius:16px;margin-top:12px')), errorHtml: U3.loadError('buổi xem'),
+      empty: UI.msg('search', 'Không tìm thấy buổi xem', esc('Buổi xem này có thể đã bị xóa hoặc không thuộc tài khoản đang đăng nhập.'),
+        goLink('/viewings', 'Về lịch xem'), 'alert')
     });
     return { buttons: function () { return sheetMain ? { main: sheetMain } : {}; } };
   });

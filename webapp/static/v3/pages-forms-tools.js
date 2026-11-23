@@ -96,7 +96,7 @@
   App.route('/tools/templates/new', 'Thêm mẫu', function (ctx) {
     var m = F3.mount(ctx);
     return F3.create(m, {
-      title: 'Thêm mẫu', mainText: 'Lưu mẫu', what: 'form thêm mẫu', requireChange: true,
+      polish: true, title: 'Thêm mẫu', mainText: 'Lưu mẫu', what: 'form thêm mẫu', requireChange: true,
       sections: formSections(), footer: formFooter, afterPaint: formAfterPaint, validate: formValidate, onConflict: saveConflict,
       values: { name: '', content: '' },
       build: function (v) { return { name: String(v.name).trim(), content: String(v.content).trim() }; },

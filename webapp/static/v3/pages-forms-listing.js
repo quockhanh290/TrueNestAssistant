@@ -472,7 +472,7 @@
     function vals() { return formApi ? formApi.values() : {}; }
     bindSteppers(m, function () { return formApi; });
     formApi = F3.create(m, {
-      title: 'Đăng căn mới', mainText: 'Đăng căn', what: 'form thêm căn', validateServerRequired: true,
+      polish: true, title: 'Đăng căn mới', mainText: 'Đăng căn', what: 'form thêm căn', validateServerRequired: true,
       sections: listingSections(vals),
       values: pre.values || {},
       load: function () {
@@ -546,7 +546,7 @@
     function vals() { return formApi ? formApi.values() : {}; }
     bindSteppers(m, function () { return formApi; });
     formApi = F3.create(m, {
-      title: 'Sửa căn', mainText: 'Lưu thay đổi', what: 'thông tin căn', notFound: 'listings', requireChange: true, showChanged: true, dirtyLine: true,
+      polish: true, title: 'Sửa căn', mainText: 'Lưu thay đổi', what: 'thông tin căn', notFound: 'listings', requireChange: true, showChanged: true, dirtyLine: true,
       sections: listingEditSections(vals), clientField: false,
       mainDisabled: function () { return picker.pending(); },
       extraChanged: function () { return picker.changed(); },

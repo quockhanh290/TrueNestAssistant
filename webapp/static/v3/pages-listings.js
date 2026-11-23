@@ -165,7 +165,7 @@
     var l3 = extra && extra.left3 !== undefined ? extra.left3 :
       '<span class="v3-st3' + (rs.dot === 'attn' ? ' v3-late' : '') + '">' + esc(rs.label) + '</span>' +
       (where ? '<span class="v3-sep"> · </span><span class="v3-where">' + esc(where) + '</span>' : '');
-    var age = l.age_days != null && l.age_days !== '' ? '<span class="v3-age v3-num' + (l.attn === true ? ' is-late' : '') + '">' + esc(l.age_days) + ' ngày</span>' : '';
+    var age = l.age_days != null && l.age_days !== '' ? '<span class="v3-age v3-num' + (l.attn === true ? ' is-late' : '') + '">' + (Number(l.age_days) < 1 ? 'hôm nay' : esc(l.age_days) + ' ngày') + '</span>' : '';
     return photoCell(l, rs) +
       '<span class="v3-lr__b"><span class="v3-lr__l1"><span class="v3-lr__t">' + esc(title) + '</span></span>' +
       '<span class="v3-lr__l2">' + specLine(l) + '</span><span class="v3-lr__spec">' + esc(specText(l, area)) + '</span><span class="v3-lr__l3">' + l3 + (extra && extra.left3 !== undefined ? '' : amenityIcons(l)) + '</span>' + (extra && extra.left3 !== undefined ? '' : amenityLine(l)) + '</span>' +
@@ -407,7 +407,7 @@
         listEl.innerHTML = selHead() + (sendLoad === 'error' ? UI.errorState(sendErr, 'danh sách căn gửi được') : rowSkeleton(6));
       } else if (selectMode && !Object.keys(sendableIds || {}).length) {
         listEl.__tnHtml = null;
-        listEl.innerHTML = selHead() + (staleCount ? UI.staleToggle(includeStale, staleCount) : '') +
+        listEl.innerHTML = selHead() + (staleCount ? U3.staleToggle(includeStale, staleCount) : '') +
           UI.emptyState('send', sendEmptyTitle || 'Chưa có căn nào gửi được', sendEmptyTitle ? 'Bật công tắc để xem các căn cũ.' : 'Chỉ căn đang đăng mới gửi được cho khách.');
       } else {
         /* Máy chủ trả mới nhất trước; chế độ chọn giữ thứ tự tạo như v2 để gửi nhiều căn. */
@@ -420,7 +420,7 @@
           return pickRow(l, selected.indexOf(String(l.id)) >= 0, bad,
             (meta.same_building_label || meta.stale) ? [meta.same_building_label ? esc(meta.same_building_label) : '', UI.staleBadge(meta)].filter(Boolean).join(' ') : undefined);
         }).join('');
-        UI.setHtml(listEl, (selectMode ? selHead() + (staleCount ? UI.staleToggle(includeStale, staleCount) : '') : '') + '<div class="v3-lst">' + cards + '</div>' +
+        UI.setHtml(listEl, (selectMode ? selHead() + (staleCount ? U3.staleToggle(includeStale, staleCount) : '') : '') + '<div class="v3-lst">' + cards + '</div>' +
           (items.length < total ? '<button type="button" class="v3-more" data-more>Xem thêm (' + (total - items.length) + ' căn)</button>' : ''));
         if (UI.scheduleListingAmenities) UI.scheduleListingAmenities(listEl);
       }
