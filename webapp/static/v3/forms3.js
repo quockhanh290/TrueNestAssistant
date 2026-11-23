@@ -177,6 +177,7 @@
       Array.prototype.slice.call(box.querySelectorAll('[data-money-unit]')).forEach(function (b) { wrap.appendChild(b); });
     });
     Array.prototype.forEach.call(body.querySelectorAll('.seg button[data-v], [data-none], [data-money-unit]'), function (b) { b.classList.add('v3-chip'); });
+    U3.nativeDateTime(body);
   }
 
   /** Dựng một form: cfg như TrueNestForms.create (v2) cộng

@@ -43,6 +43,36 @@
     return UI.msg('alert', title, esc(hint || UI.errorText(e)), '<button type="button" class="tn-btn" data-retry>Thử lại</button>', 'alert');
   }
 
+  /* Native date/time picker: input that giu nguyen attribute + value de forms/API doc nhu cu;
+   * lop ben ngoai chi ve icon va gia tri Viet, input trong suot phu ca o de may mo picker goc. */
+  function nativeDateTime(root) {
+    if (!root || !root.querySelectorAll) return;
+    Array.prototype.forEach.call(root.querySelectorAll('input[type="date"],input[type="time"]'), function (input) {
+      var type = input.getAttribute('type'), wrap = input.parentNode;
+      if (!wrap || !wrap.classList || !wrap.classList.contains('v3-dtp')) {
+        wrap = window.document.createElement('div');
+        wrap.className = 'v3-dtp v3-dtp--' + type;
+        input.parentNode.insertBefore(wrap, input);
+        wrap.innerHTML = '<span class="v3-dtp__icon" aria-hidden="true">' + UI.ICON[type === 'date' ? 'calendar' : 'clock'](18) + '</span>' +
+          '<span class="v3-dtp__value" aria-hidden="true"></span><span class="v3-dtp__chev" aria-hidden="true">' + UI.ICON.chevron(16) + '</span>';
+        wrap.appendChild(input);
+        input.addEventListener('input', update);
+        input.addEventListener('change', update);
+      }
+      function update() {
+        var value = input.value || '', shown = '', m;
+        if (type === 'date' && (m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value))) {
+          var day = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getDay();
+          shown = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'][day] + ', ' + m[3] + '/' + m[2];
+        } else if (type === 'time' && (m = /^(\d{2}):(\d{2})/.exec(value))) shown = m[1] + ':' + m[2];
+        var out = wrap.querySelector('.v3-dtp__value');
+        if (out) { out.textContent = shown || input.getAttribute('data-ph') || (type === 'date' ? 'Chọn ngày' : 'Chọn giờ'); out.classList.toggle('is-empty', !shown); }
+        input.classList.toggle('is-empty', !value);
+      }
+      update();
+    });
+  }
+
   /* N3: dong khach dung chung (danh sach khach, khach hop voi can, chon khach de gui). Co o.to thi la the <a> chạm cả dòng; khong thi la nut (man chon khach). */
   function clientRow(o) {
     var inner = UI.avatar(o.name || 'Khách', 44) + '<span class="v3-cl__b"><span class="v3-cl__l1"><span class="v3-cl__t">' + esc(o.name || 'Khách') + '</span></span>' +
@@ -69,5 +99,5 @@
       '<button type="button" class="switch" role="switch" aria-label="Hiện cả căn cũ" aria-checked="' + (on ? 'true' : 'false') + '"><i></i></button></div></div>';
   }
 
-  window.TrueNestUI3 = { staleToggle: staleToggle, href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError };
+  window.TrueNestUI3 = { staleToggle: staleToggle, href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, nativeDateTime: nativeDateTime, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError };
 })();

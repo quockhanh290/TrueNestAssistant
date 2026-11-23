@@ -146,6 +146,7 @@
           '<div class="field"><label for="rs-t">Giờ</label><input id="rs-t" type="time" value="' + esc(UI.splitDT(v.scheduled_at).t) + '"></div>' +
           '<p class="form-error" role="alert" data-err hidden></p><div class="sheet__actions"><button type="button" class="btn" data-cancel>Đóng</button><button type="button" class="btn btn--primary" data-ok>Đổi giờ</button></div>';
         var d = body.querySelector('#rs-d'), t = body.querySelector('#rs-t'), err = body.querySelector('[data-err]'), ok = body.querySelector('[data-ok]'), key = API.newKey();
+        U3.nativeDateTime(body);
         function changed() { key = API.newKey(); err.hidden = true; }
         d.addEventListener('input', changed); t.addEventListener('input', changed);
         body.querySelector('[data-cancel]').addEventListener('click', sh.close);

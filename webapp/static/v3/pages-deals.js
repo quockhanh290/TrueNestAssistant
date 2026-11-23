@@ -99,6 +99,7 @@
         '<div class="tn-fr"><label class="tn-fr__lb" for="edit-notes"><span>Ghi chú</span></label><textarea id="edit-notes" name="notes" rows="3">' + esc(d.notes || '') + '</textarea></div></div>' +
         '<button type="button" class="tn-btn tn-btn--danger v3-gap" data-delete>Xóa deal</button>';
       box.querySelector('[name=commission_amount]').addEventListener('change', function () { window.TrueNestForms.moneyCommit(this); });
+      U3.nativeDateTime(box);
       box.querySelector('[data-delete]').addEventListener('click', function () {
         PF.haptic.tap(); PF.confirm('Xóa deal này? Thao tác không thể hoàn tác và admin sẽ được báo.', function (ok) {
           if (!ok) return;

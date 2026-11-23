@@ -159,7 +159,8 @@
     UI.load(body, function () { return API.notifyPrefs().then(function (d) { quiet = (d && d.quiet) || quiet; return d; }); }, notifyHtml, {
       what: 'cài đặt thông báo', skeleton: UI.skWrap(UI.skRows(4, 'tile') + gap(UI.skRows(3, 'tile'))),
       errorHtml: function (e) { return U3.failure(e, 'Không tải được cài đặt thông báo'); },
-      empty: UI.emptyState('alert', 'Chưa có cài đặt thông báo', 'Máy chủ chưa trả về loại thông báo nào.')
+      empty: UI.emptyState('alert', 'Chưa có cài đặt thông báo', 'Máy chủ chưa trả về loại thông báo nào.'),
+      onData: function () { U3.nativeDateTime(body); }
     });
     var NORMAL = 'Thông báo gửi qua tin nhắn của bot trong Telegram.';
     body.addEventListener('change', function (e) {
@@ -168,7 +169,7 @@
       if (/^\d\d:\d\d$/.test(next.start || '') && /^\d\d:\d\d$/.test(next.end || '')) saveQuiet(next);
     });
     var quiet = { mode: 'off', start: null, end: null };
-    function paintQuiet() { var box = body.querySelector('[data-quiet-box]'); if (box) box.innerHTML = quietHtml(quiet); }
+    function paintQuiet() { var box = body.querySelector('[data-quiet-box]'); if (box) { box.innerHTML = quietHtml(quiet); U3.nativeDateTime(box); } }
     function saveQuiet(next) {
       var was = quiet; quiet = next; paintQuiet();
       var payload = { mode: next.mode }; if (next.mode === 'custom') { payload.start = next.start; payload.end = next.end; }
