@@ -3,13 +3,15 @@
  * A dedicated Zalo personal account (NEVER Khanh's main account)
  * receives listing forwards via 1:1 DM. v2 (spec: BRIDGE_V2.md):
  * messages are grouped by the batching engine (batch.js, port of the
- * Python engine), closed batches AUTO-SAVE as draft listings through
- * save_cli.py -> bridge_save.py, photo-only follow-ups ask GỘP/MỚI,
- * HUY undoes the latest save within 10 minutes. State persists in
+ * Python engine); each closed batch is handed to the broker bot through
+ * save_cli.py -> bridge_save.forward_to_bot, and the bot reads it exactly
+ * like a post forwarded in Telegram. The listing reaches the inventory only
+ * when the broker taps save on the bot's card (Khanh 23/11). State persists in
  * <data>/bridge-state.json so open batches survive restarts.
  *
  * Run: node bridge.js            (uses saved credentials)
- *      node bridge.js --pair     (QR login, first time only)
+ *      node bridge.js --pair     (QR login only: writes data/zalo-qr.png,
+ *                                 saves the session after the scan, exits)
  *
  * Env:
  *   BOT_DB_PATH        (optional, sqlite db path)
@@ -20,9 +22,9 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const https = require("node:https");
-const { execFile, execFileSync } = require("node:child_process");
 const { Zalo, ThreadType, LoginQRCallbackEventType } = require("zca-js");
 const { createCore } = require("./core.js");
+const { dbCall, saveDeps } = require("./pyio.js");
 
 // ---- config ----
 const ROOT = path.resolve(__dirname, "..");
@@ -30,8 +32,6 @@ const DATA = process.env.ZALO_BRIDGE_DATA || path.join(__dirname, "data");
 const CRED_PATH = path.join(DATA, "zalo-credentials.json");
 const QR_PATH = path.join(DATA, "zalo-qr.png");
 const STATE_PATH = path.join(DATA, "bridge-state.json");
-const DB_CLI = path.join(__dirname, "db_cli.py");
-const SAVE_CLI = path.join(__dirname, "save_cli.py");
 const TOKEN_TXT = path.join(ROOT, "token.txt");
 
 fs.mkdirSync(DATA, { recursive: true, mode: 0o700 });
@@ -43,67 +43,13 @@ function readBotToken() {
     return "";
   }
 }
-const BOT_TOKEN = readBotToken();
-if (!BOT_TOKEN) {
+// The token is only used to SEND pairing notices (never polled here).
+const BOT_TOKEN = readBotToken() || process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN || "";
+const PAIR_ONLY = process.argv.includes("--pair");
+if (!BOT_TOKEN && !PAIR_ONLY) {
   console.error("token.txt missing - cannot notify Telegram. Exiting.");
   process.exit(1);
 }
-
-// ---- db access via python (pairing links) ----
-function dbCall(...args) {
-  try {
-    const out = execFileSync("python3", [DB_CLI, ...args], {
-      encoding: "utf8", timeout: 15000,
-    });
-    return JSON.parse(out.trim().split("\n").pop());
-  } catch (e) {
-    console.error("dbCall failed:", e.message);
-    return { ok: false, error: "db_unreachable" };
-  }
-}
-
-// ---- save via python one-shot (bridge_save.py) ----
-function saveCli(args) {
-  return new Promise((resolve) => {
-    execFile("python3", [SAVE_CLI, ...args], { timeout: 120000 },
-      (err, stdout) => {
-        if (err) { console.error("saveCli failed:", err.message); return resolve(null); }
-        try { resolve(JSON.parse(stdout.trim().split("\n").pop())); }
-        catch { resolve(null); }
-      });
-  });
-}
-
-async function withTempPhotos(photoBuffers, fn) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zalo-bridge-"));
-  try {
-    photoBuffers.forEach((buf, i) =>
-      fs.writeFileSync(path.join(dir, String(i).padStart(3, "0") + ".jpg"), buf));
-    return await fn(dir);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-}
-
-const saveDeps = {
-  async saveListing({ tgId, text, photoBuffers }) {
-    const txtFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "zb-t-")), "t.txt");
-    fs.writeFileSync(txtFile, text || "", "utf8");
-    try {
-      return await withTempPhotos(photoBuffers, (dir) =>
-        saveCli(["save", "--tg", String(tgId), "--text-file", txtFile, "--photos", dir]));
-    } finally {
-      fs.rmSync(path.dirname(txtFile), { recursive: true, force: true });
-    }
-  },
-  async appendPhotos({ listingId, photoBuffers }) {
-    return withTempPhotos(photoBuffers, (dir) =>
-      saveCli(["append", "--listing", listingId, "--photos", dir]));
-  },
-  async undoListing(listingId) {
-    return saveCli(["undo", "--listing", listingId]);
-  },
-};
 
 // ---- telegram notify ----
 function tgSend(chatId, text) {
@@ -193,6 +139,10 @@ async function main() {
     });
     fs.writeFileSync(CRED_PATH, JSON.stringify(api.getContext?.() || {}), { mode: 0o600 });
     console.log("Credentials saved.");
+    if (wantPair) {
+      console.log("Pairing done. Start the bridge with: node bridge.js");
+      process.exit(0);
+    }
   } else {
     const creds = JSON.parse(fs.readFileSync(CRED_PATH, "utf8"));
     api = await zalo.login(creds);
@@ -231,7 +181,7 @@ async function main() {
   }
   setInterval(() => core.tick().catch((e) => console.error("tick:", e.message)), 1000);
   api.listener.start();
-  console.log("Zalo bridge v2 listening (1:1 DMs only, auto-save).");
+  console.log("Zalo bridge v2 listening (1:1 DMs only, posts handed to the Telegram bot).");
 }
 
 main().catch((e) => {

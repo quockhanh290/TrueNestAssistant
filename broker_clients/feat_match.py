@@ -1015,6 +1015,9 @@ async def send_outbox_notifications(ctx):
                     ctx.bot, payload.get("messages"), payload.get("note") or "")
             elif n["ntype"] == "web_draft_saved":
                 await __import__("intake.feat_intake", fromlist=["x"]).handle_web_draft_saved(ctx, n.get("payload") or {})
+            elif n["ntype"] == "bridge_forward":
+                # Zalo / WhatsApp post: fed to the normal forwarded-post intake.
+                await __import__("intake.feat_bridge", fromlist=["x"]).handle_bridge_forward(ctx, n.get("payload") or {})
             elif n["ntype"] == "trial_expiring":
                 payload = n.get("payload") or {}
                 broker_id = payload.get("broker_id")

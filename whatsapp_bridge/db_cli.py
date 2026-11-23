@@ -9,9 +9,10 @@ Usage:
 All output is a single JSON line on stdout.
 """
 import json
+import os
 import sys
 
-sys.path.insert(0, "..")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from db import whatsapp as wam  # noqa: E402
 

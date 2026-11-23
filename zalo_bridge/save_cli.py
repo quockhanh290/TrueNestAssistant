@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""One-shot save CLI for the Zalo bridge (Node.js).
+"""One-shot hand-off CLI for the Zalo bridge (Node.js).
 
-The stateful batching engine lives in JS (batch.js); saving is a single
-stateless call into the shared backend (bridge_save.py), so it runs as
-this subprocess — the same pattern as db_cli.py.
+The stateful batching engine lives in JS (batch.js); handing a closed batch
+to the broker bot is one stateless call into bridge_save.forward_to_bot, so
+it runs as this subprocess, the same pattern as db_cli.py. The bot then
+reads the post like a Telegram forward (Khanh 23/11).
 
 Usage:
-    python3 save_cli.py save --tg 123 --text-file /tmp/t.txt --photos /tmp/dir
-    python3 save_cli.py append --listing tg:abc --photos /tmp/dir
-    python3 save_cli.py undo --listing tg:abc
+    python save_cli.py forward --tg 123 --text-file t.txt --photos dir
 
 Photo dir: image files, sorted by filename = batch order.
 Output: one JSON line on stdout.
@@ -38,29 +37,17 @@ def _photo_datas(photo_dir):
 def main() -> None:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("save")
+    s = sub.add_parser("forward")
     s.add_argument("--tg", type=int, required=True)
     s.add_argument("--text-file", required=True)
     s.add_argument("--photos", default="")
-    a = sub.add_parser("append")
-    a.add_argument("--listing", required=True)
-    a.add_argument("--photos", default="")
-    u = sub.add_parser("undo")
-    u.add_argument("--listing", required=True)
     args = ap.parse_args()
 
     try:
-        if args.cmd == "save":
-            with open(args.text_file, encoding="utf-8") as f:
-                text = f.read()
-            out = bridge_save.save_bridge_listing(
-                args.tg, text, _photo_datas(args.photos), source="zalo")
-        elif args.cmd == "append":
-            out = bridge_save.append_photos_to_listing(
-                args.listing, _photo_datas(args.photos))
-            out = {"ok": True, **out}
-        else:
-            out = {"ok": bridge_save.undo_bridge_listing(args.listing)}
+        with open(args.text_file, encoding="utf-8") as f:
+            text = f.read()
+        out = bridge_save.forward_to_bot(
+            args.tg, text, _photo_datas(args.photos), channel="zalo")
         print(json.dumps(out, ensure_ascii=False))
     except Exception as e:  # noqa: BLE001 - bridge must get JSON, not a traceback
         print(json.dumps({"ok": False, "error": str(e)[:200]}))

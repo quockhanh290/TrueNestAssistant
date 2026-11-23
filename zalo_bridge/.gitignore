@@ -1,0 +1,3 @@
+# Zalo login session + QR image + open batches: secrets, never commit.
+data/
+node_modules/

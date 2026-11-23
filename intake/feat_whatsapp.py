@@ -12,18 +12,21 @@ requires the pairing code for the first link (no accidental linking).
 from telegram import Update
 from telegram.ext import ContextTypes
 
+from core.utils import get_pronoun
+
 from db import whatsapp as wam
 
 
 async def cmd_linkwhatsapp(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
+    pn = get_pronoun(user.id)
     code = wam.create_wa_pairing_code(user.id)
     await update.message.reply_text(
         "🔗 <b>Liên kết WhatsApp</b>\n\n"
-        f"Mã của bạn: <code>{code}</code>\n"
+        f"Mã của {pn}: <code>{code}</code>\n"
         f"Hiệu lực {wam.WA_PAIRING_TTL_SEC // 60} phút, dùng 1 lần.\n\n"
         "Gửi mã này qua WhatsApp cho số nhận tin của TrueNest, "
-        "từ đó tin bạn forward trên WhatsApp sẽ tự về Telegram này.",
+        f"từ đó tin {pn} forward trên WhatsApp sẽ tự về Telegram này.",
         parse_mode="HTML",
     )
 

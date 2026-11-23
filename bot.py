@@ -42,6 +42,8 @@ from tgkit.msg_shape import describe
 
 # Feature modules
 from intake import feat_intake
+from intake import feat_whatsapp
+from intake import feat_zalo
 from media import photo_store
 from intake import review_queue
 from listings import feat_listings
@@ -2299,6 +2301,11 @@ def main():
     app.add_handler(CommandHandler("help", cmd_help))
     app.add_handler(CommandHandler("contacts", cmd_contacts))
     app.add_handler(CommandHandler("phone", cmd_phone))
+    # Intake bridges: pairing codes; their drafts arrive via the outbox (intake.feat_bridge).
+    app.add_handler(CommandHandler("linkzalo", feat_zalo.cmd_linkzalo))
+    app.add_handler(CommandHandler("unlinkzalo", feat_zalo.cmd_unlinkzalo))
+    app.add_handler(CommandHandler("linkwhatsapp", feat_whatsapp.cmd_linkwhatsapp))
+    app.add_handler(CommandHandler("unlinkwhatsapp", feat_whatsapp.cmd_unlinkwhatsapp))
     app.add_handler(CommandHandler("edit", feat_listings.cmd_edit))
     app.add_handler(CommandHandler("clients", feat_clients.cmd_clients))
     app.add_handler(CommandHandler("viewings", feat_viewings.cmd_viewings))
