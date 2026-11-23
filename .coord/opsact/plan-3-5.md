@@ -79,3 +79,5 @@ báo cáo căn ảo chờ duyệt sang lượt 5; gỡ khoá tài khoản hỏi 
 ## 6. Bổ sung cho người code tiếp lượt 3 (từ test lượt 4, 23/11)
 - Lượt 3 thêm luôn `keep` và `run` vào `account/ops_act.py` theo spec-4 mục 6, để lượt 4 khỏi sửa lại tệp này.
 - Bỏ dòng xếp `admin_action_notice` payload `{}` khi kết quả hành động không có `notice` (bản WIP e547d41b, quanh dòng 358–360).
+- Khanh duyệt 23/11 (popup qua điều phối) 3 mặc định lượt 4: nút Xem log không hỏi lại; OPS_HOST_ENV mặc định prod
+  (bản thử không báo SSH trước khi cắt prod); sau khi chạy lệnh tin vẫn mở và giữ nút.
