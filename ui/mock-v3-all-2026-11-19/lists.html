@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="vi" data-theme="light" data-palette="cl" data-list="chat" data-style="mem">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mẫu v3 · Danh sách phụ</title>
+<link rel="stylesheet" href="../mock-renter-2026-11-08/_base/fonts.css">
+<link rel="stylesheet" href="../mock-v3-hybrid-2026-11-16/tokens-palettes.css">
+<link rel="stylesheet" href="../mock-v3-hybrid-2026-11-16/v3.css">
+<link rel="stylesheet" href="shared.css">
+</head>
+<body>
+<div class="cat-row"><a class="cat" href="index.html">Mục lục</a><a class="cat" href="form.html">Form</a><a class="cat" href="settings.html">Cài đặt và hồ sơ</a><a class="cat" href="tools.html">Công cụ</a><a class="cat on" href="lists.html">Danh sách phụ</a><a class="cat" href="dashboard.html">Dashboard</a></div><div class="top"><div><h1>Danh sách phụ</h1><p class="m-b">Lịch xem (có trạng thái rỗng), đã chốt và chi tiết, căn đã gửi, liên môi giới, chọn giờ. Dòng căn theo kiểu danh sách đang chọn.</p></div><div class="ctl"><div class="pals" role="group" aria-label="Bộ màu"><button data-p="cl"><span class="sw sw-cl"><i></i><i></i></span>Claude kem cam</button><button data-p="clm"><span class="sw sw-clm"><i></i><i></i></span>Claude kem mực</button><button data-p="clo"><span class="sw sw-clo"><i></i><i></i></span>Claude olive</button><button data-p="clb"><span class="sw sw-clb"><i></i><i></i></span>Claude xanh khói</button></div><div class="lay" role="group" aria-label="Kiểu danh sách căn"><button data-l="chat">Dòng ảnh nhỏ</button><button data-l="dense">Dày hơn</button><button data-l="luoi">Lưới 2 cột</button><button data-l="anh">Thẻ ảnh lớn</button></div><div class="tog" role="group" aria-label="Sáng hoặc tối"><button data-t="light">Sáng</button><button data-t="dark">Tối</button></div></div></div><div class="strip"><div class="cell"><h3>L1 · Lịch xem <span>/viewings</span></h3><div class="phone" data-screen="lViewings"></div></div><div class="cell"><h3>L2 · Lịch xem, rỗng <span>/viewings (rỗng)</span></h3><div class="phone" data-screen="lViewingsEmpty"></div></div><div class="cell"><h3>L3 · Đã chốt <span>/deals</span></h3><div class="phone" data-screen="lDeals"></div></div><div class="cell"><h3>L4 · Chi tiết chốt <span>/deals/:id</span></h3><div class="phone" data-screen="lDeal"></div></div><div class="cell"><h3>L5 · Căn đã gửi <span>/shares</span></h3><div class="phone" data-screen="lShares"></div></div><div class="cell"><h3>L6 · Liên môi giới <span>/xbroker</span></h3><div class="phone" data-screen="lXb"></div></div><div class="cell"><h3>L7 · Yêu cầu xem căn <span>/xbroker/:id</span></h3><div class="phone" data-screen="lXbDetail"></div></div><div class="cell"><h3>L8 · Chọn giờ xem <span>/pick/:id</span></h3><div class="phone" data-screen="lPick"></div></div></div>
+<script src="../mock-renter-2026-11-08/_base/data.js"></script>
+<script src="../mock-renter-2026-11-08/_base/icons.js"></script>
+<script src="../mock-v3-hybrid-2026-11-16/icons-extra.js"></script>
+<script src="kit.js"></script>
+<script src="lists.js"></script>
+<script>K.init();</script>
+</body>
+</html>

@@ -3,7 +3,7 @@ Chu thuong >= 4.5, chu lon va icon/do hoa >= 3. Thoat 1 neu co cap truot."""
 import re, sys, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 css = re.sub(r'/\*.*?\*/', '', open(os.path.join(HERE, 'tokens-palettes.css'), encoding='utf-8').read(), flags=re.S)
-PALS = {'bien': 'Bien My Khe', 'dat': 'Than chi cam dat', 'reu': 'Reu kem lanh', 'cham': 'Cham tim vang nghe', 'nung': 'Dat nung hong dao', 'cacao': 'Cacao vang mat', 'vang': 'Ruou vang xo thom', 'sx': 'Trang xanh duong', 'sl': 'Trang xanh la', 'sc': 'Trang cam gach', 'sd': 'Den vang', 'st': 'Tim dien', 'sh': 'Hong sen', 'sg': 'Ngoc bich', 'sn': 'Navy chanh'}
+PALS = {'bien': 'Bien My Khe', 'dat': 'Than chi cam dat', 'reu': 'Reu kem lanh', 'cham': 'Cham tim vang nghe', 'nung': 'Dat nung hong dao', 'cacao': 'Cacao vang mat', 'vang': 'Ruou vang xo thom', 'sx': 'Trang xanh duong', 'sl': 'Trang xanh la', 'sc': 'Trang cam gach', 'sd': 'Den vang', 'st': 'Tim dien', 'sh': 'Hong sen', 'sg': 'Ngoc bich', 'sn': 'Navy chanh', 'cl': 'Claude kem cam', 'clm': 'Claude kem muc', 'clo': 'Claude olive', 'clb': 'Claude xanh kho'}
 blocks = {}  # (scope, theme) -> {var: value}
 for m in re.finditer(r'([^{}]+)\{([^{}]*)\}', css):
     sels = [s.strip() for s in m.group(1).split(',')]
