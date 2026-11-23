@@ -208,3 +208,108 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-quiet__t input{min-height:40px;padding:0 10px;border:1px solid var(--b-line);border-radius:10px;background:var(--b-surface);color:var(--b-ink);font:500 15px/20px var(--f-num)}
 .v3-quiet-card{margin-top:16px;padding:12px}
 .v3-quiet-card .v3-sub{display:block;margin:0 4px 10px}
+
+/* ============ N2: danh sach can (4 kieu), chon de gui, chi tiet can, Can xem ============ */
+.v3-lhead{display:flex;align-items:center;gap:8px;padding:2px 0 4px}
+.v3-lhead[hidden]{display:none}
+.v3-tb{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border:0;border-radius:var(--r-pill);background:var(--b-surface-2);color:var(--b-ink);font:500 13px/18px var(--f-body);white-space:nowrap}
+.v3-tb--add{background:var(--b-primary);color:var(--b-on-primary)}
+.v3-tabs{display:flex;gap:16px;padding:4px 4px 2px;font:500 14px/20px var(--f-body);color:var(--b-ink-2)}
+.v3-tabs [aria-selected="true"]{color:var(--b-ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--b-primary);padding-bottom:4px}
+.v3-tabs a{color:var(--b-ink-2)}
+.v3-sb{display:flex;gap:8px;padding:8px 0 6px}
+.v3-search{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:var(--r-field);background:var(--b-surface);box-shadow:var(--b-shadow);color:var(--b-ink-3)}
+.v3-search input{flex:1;min-width:0;border:0;background:none;outline:0;font:var(--t-input);color:var(--b-ink)}
+.v3-sq--add{background:var(--b-primary);color:var(--b-on-primary);border-radius:50%}
+.v3-sq{position:relative;width:44px;height:44px;flex:none;border:0;border-radius:var(--r-field);background:var(--b-surface);box-shadow:var(--b-shadow);color:var(--b-ink);display:grid;place-items:center}
+.v3-sq__n{position:absolute;right:-4px;top:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--b-primary);color:var(--b-on-primary);font:600 11px/18px var(--f-body);text-align:center}
+.v3-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.v3-chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--b-line);border-radius:var(--r-pill);background:var(--b-surface);color:var(--b-ink);font:500 14px/18px var(--f-body);white-space:nowrap}
+.v3-chip.is-on{background:var(--b-primary);border-color:transparent;color:var(--b-on-primary)}
+.v3-chip__n{font:600 12px/16px var(--f-num);font-variant-numeric:tabular-nums;opacity:.8}
+.v3-cnt{display:flex;justify-content:space-between;padding:2px 6px 6px;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-foot{padding:10px 6px 4px;text-align:center;font:400 12px/16px var(--f-body);color:var(--b-ink-3)}
+.v3-more{display:block;width:100%;min-height:44px;margin-top:10px;border:0;border-radius:var(--r-btn);background:var(--b-surface-2);color:var(--b-ink);font:500 14px/20px var(--f-body)}
+.v3-selhead{display:flex;align-items:center;justify-content:space-between;padding:6px 6px 8px;font:500 14px/20px var(--f-body);color:var(--b-ink)}
+.v3-lst{background:var(--b-surface);border-radius:20px;overflow:hidden;box-shadow:var(--b-shadow)}
+.v3-lr{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:8px 14px 8px 10px;color:var(--b-ink);text-align:left;transition:background var(--motion) ease}
+.v3-lr + .v3-lr{border-top:1px solid var(--b-line)}
+.v3-lr:active{background:var(--b-surface-2)}
+.v3-lr__ph{position:relative;display:block;flex:none;width:48px;height:48px;border-radius:14px;background:var(--b-photo-bg);overflow:hidden}
+.v3-lr__ph0{position:absolute;inset:0;display:grid;place-items:center;color:var(--b-ink-3)}
+.v3-lr__ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.v3-lr__b{flex:1;min-width:0;display:flex;flex-direction:column}
+.v3-lr__l1{display:block;font:600 15px/20px var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v3-lr__l2,.v3-lr__l3{display:flex;align-items:center;gap:10px;font:400 12px/16px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v3-lr__l3{color:var(--b-ink-3)}
+.v3-sp{display:inline-flex;align-items:center;gap:3px}
+.v3-late{color:var(--b-urgent);font-weight:600}
+.v3-lr__l2 .v3-sp{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.v3-lack{flex:none;display:inline-flex;align-items:center;gap:2px;color:var(--b-urgent);font-weight:600}
+.v3-lr__side{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
+.v3-lr__pr{white-space:nowrap;font:700 17px/22px var(--f-num);font-variant-numeric:tabular-nums;letter-spacing:-.01em;color:var(--b-ink)}
+.v3-lr__pr.is-none{font:500 13px/18px var(--f-body);color:var(--b-ink-3)}
+.v3-st{display:inline-flex;align-items:center;gap:5px;font:600 12px/16px var(--f-body);color:var(--b-ink-2)}
+.v3-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--b-open);flex:none}
+.v3-lr__ph .v3-dot{position:absolute;left:3px;top:3px;width:8px;height:8px;border:2px solid var(--b-surface);box-sizing:content-box}
+.v3-age{font:500 12px/16px var(--f-num);font-variant-numeric:tabular-nums;color:var(--b-ink-3);white-space:nowrap}
+.v3-age.is-late{color:var(--b-urgent)}
+.v3-dot--soon{background:var(--b-soon)}.v3-dot--rented{background:var(--b-rented)}.v3-dot--attn{background:var(--b-urgent)}
+.v3-lr.is-rented .v3-lr__ph img{filter:grayscale(1);opacity:.75}
+.v3-lr.is-rented .v3-lr__t{color:var(--b-ink-2)}
+.v3-lr--pick{cursor:pointer}
+.v3-lr--pick.is-bad{opacity:.45}
+.v3-lr--pick.is-on{background:var(--c-accent-soft)}
+.v3-ck{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--b-ink-3);display:grid;place-items:center;color:var(--b-on-primary)}
+.v3-lr--pick.is-on .v3-ck{background:var(--b-primary);border-color:var(--b-primary)}
+.v3-lr--sk{pointer-events:none}
+
+/* 4 kieu danh sach: chi do <html data-list> (theme.js) quyet */
+:root[data-list="dense"] .v3-lr{min-height:52px;padding:6px 12px 6px 8px;gap:10px}
+:root[data-list="dense"] .v3-lr__ph{width:36px;height:36px;border-radius:10px}
+:root[data-list="dense"] .v3-lr__l3{display:none}
+:root[data-list="dense"] .v3-lr__l1{font-size:14px;line-height:18px}
+:root[data-list="dense"] .v3-lr__pr{font-size:15px;line-height:20px}
+:root[data-list="luoi"] .v3-lst,:root[data-list="anh"] .v3-lst{gap:10px;background:none;box-shadow:none;border-radius:0;overflow:visible}
+:root[data-list="luoi"] .v3-lst{display:grid}
+:root[data-list="luoi"] .v3-lst{grid-template-columns:1fr 1fr}
+:root[data-list="anh"] .v3-lst{display:grid}
+:root[data-list="anh"] .v3-lst{grid-template-columns:1fr}
+:root[data-list="luoi"] .v3-lr,:root[data-list="anh"] .v3-lr{flex-direction:column;align-items:stretch;gap:6px;min-height:0;padding:0 0 10px;border:0;border-radius:18px;background:var(--b-surface);box-shadow:var(--b-shadow);overflow:hidden}
+:root[data-list="luoi"] .v3-lr + .v3-lr,:root[data-list="anh"] .v3-lr + .v3-lr{border-top:0}
+:root[data-list="luoi"] .v3-lr__ph{width:100%;aspect-ratio:4/3;border-radius:0}
+:root[data-list="anh"] .v3-lr__ph{width:100%;aspect-ratio:16/10;border-radius:0}
+:root[data-list="luoi"] .v3-lr__b,:root[data-list="luoi"] .v3-lr__side,:root[data-list="anh"] .v3-lr__b,:root[data-list="anh"] .v3-lr__side{padding:0 10px}
+:root[data-list="luoi"] .v3-lr__side,:root[data-list="anh"] .v3-lr__side{flex-direction:row;justify-content:space-between;align-items:baseline;width:100%}
+:root[data-list="luoi"] .v3-lr__l3{display:none}
+:root[data-list="anh"] .v3-lr__pr{font-size:20px;line-height:26px}
+:root[data-list="luoi"] .v3-lr--pick .v3-ck,:root[data-list="anh"] .v3-lr--pick .v3-ck{position:absolute;left:8px;top:8px;background:var(--b-surface)}
+
+/* Chi tiet can */
+.v3-detail{padding-bottom:24px}
+.v3-detail .tn-dp .tn-num{font:700 34px/38px var(--f-num);font-variant-numeric:tabular-nums}
+.v3-detail .tn-fact b,.v3-detail .tn-r__v,.v3-detail .tn-mono{font-variant-numeric:tabular-nums}
+.v3-detail .tn-fact b{font-family:var(--f-num)}
+.v3-detail .tn-detail-contact,.v3-detail .tn-detail-work{box-shadow:var(--b-shadow)}
+.v3-detail .tn-facts{grid-template-columns:repeat(4,1fr);row-gap:10px;margin:12px 0 0;padding:12px 0;border-radius:20px;box-shadow:var(--b-shadow)}
+.v3-detail .tn-fact:nth-child(4n+1){border-left:0}
+.v3-detail .tn-fact b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.v3-detail .tn-fact span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v3-detail .tn-detail__hero{margin:0 -16px}
+.v3-detail .tn-detail__hero .tn-hero{border-radius:0}
+.v3-hero-st{position:absolute;left:16px;bottom:10px;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:0;border-radius:var(--r-pill);background:var(--b-surface);color:var(--b-ink);font:600 12px/16px var(--f-body);box-shadow:var(--b-shadow)}
+.v3-who{display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:10px 12px;border-radius:18px;background:var(--b-surface-2)}
+.v3-who__t{flex:1;min-width:0;display:block}
+.v3-who__t b{display:block;font:600 14px/18px var(--f-body)}
+.v3-who__t .v3-mono{display:block}
+.v3-av{width:40px;height:40px;flex:none;border-radius:50%;background:var(--b-signal);color:var(--b-on-signal);display:grid;place-items:center;font:600 16px/1 var(--f-body)}
+.v3-who .tn-call{margin:0}
+.v3-detail .tn-call{background:var(--b-primary);color:var(--b-on-primary)}
+
+/* Can xem */
+.cx-page.v3-page{padding-top:8px}
+.cx-page.v3-page .v3-h1{margin:8px 16px 6px}
+.cx-page.v3-page .cx-sum{margin:0;padding:4px 16px 8px}
+.cx-page.v3-page .tn-sec{margin:20px 16px 8px;padding:0}
+.cx-page.v3-page .tn-grp{background:var(--b-surface);border-radius:20px;overflow:hidden;box-shadow:var(--b-shadow)}
+.cx-page.v3-page .cx-age{font:500 12px/16px var(--f-num);font-variant-numeric:tabular-nums}
