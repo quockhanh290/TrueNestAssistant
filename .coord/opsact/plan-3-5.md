@@ -73,8 +73,8 @@ báo cáo căn ảo chờ duyệt sang lượt 5; gỡ khoá tài khoản hỏi 
 
 ## 5. Tiến độ
 - lượt 3: code 8af76cf6 (Sonnet, ngoại lệ Khanh duyệt khi Codex hết hạn mức), gộp main 2e10d229; r3 147 đạt + 1 skip (trước 147 đỏ), r2 892, tầng nhanh 1.182, tests -n 4 3.958 + 2 đỏ đã biết. Nộp điều phối 23/11.
-- lượt 4:
-- lượt 5:
+- lượt 4: code 0de52c6d (Sonnet, Khanh duyệt), gộp main 345709a1; r4 193 đạt (trước 164 đỏ), r2+r3 1.039 + 1 skip, tầng nhanh 1.182, tests -n 4 4.050 + 2 đỏ đã biết. Nộp điều phối 23/11.
+- lượt 5: code bed41827 (Sonnet, Khanh duyệt; phiên sửa 2 test), gộp main e5b02b45 = 51f147a2; r5 50 đạt (trước 47+3 đỏ), cả opsact r2–r5 1.292 + 1 skip, tầng nhanh 1.182 + 5 skip, tests -n 4 4.050 + 2 đỏ đã biết (u1b, u1b2). Test kho tự dựng căn đủ chuẩn thẻ (harness kho_public chưa theo KHO-RULE). Bản thử VPS đặt OPS_HOST_ENV=staging (điều phối), khác mặc định prod đã duyệt. Nộp điều phối 23/11.
 
 ## 6. Bổ sung cho người code tiếp lượt 3 (từ test lượt 4, 23/11)
 - Lượt 3 thêm luôn `keep` và `run` vào `account/ops_act.py` theo spec-4 mục 6, để lượt 4 khỏi sửa lại tệp này.

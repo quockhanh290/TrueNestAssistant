@@ -211,12 +211,17 @@ def _incident_line(env):
 
 # ------------------------------------------------------------------ business / ai / kho
 
-def _business_lines(biz):
+def _business_lines(biz, revenue=None):
+    """`revenue` = (deals, vnd) of the fee collected (S28); only the reports pass it, `metrics` does not."""
     lines = [f"• Môi giới hoạt động: {biz['brokers_active']} · mới: {biz['brokers_new']}",
              f"• Căn (chưa xóa): {biz['listings_total']}",
              f"• Ghép khách: {biz['match_broadcast']} yêu cầu MG · {biz['renter_requests']} yêu cầu khách"
              f" · {biz['match_reserve']} giữ chỗ · {biz['match_submit']} gửi căn · {biz['match_chosen']} khách chọn",
              f"• Hoa hồng: {biz['deals_count']} deal · {_money(biz['commission_total'])}"]
+    if revenue is not None:
+        from db import money
+        lines.insert(len(lines) - 1, f"• Doanh thu TrueNest (phí đã thu): {revenue[0]} deal · "
+                                      f"{money.format_vnd_full(revenue[1])}")
     if biz["debt_brokers"]:
         lines.append(f"• Công nợ: {biz['debt_brokers']} môi giới · {_money(biz['debt_total'])} chưa thanh toán")
     else:
@@ -224,15 +229,40 @@ def _business_lines(biz):
     return lines
 
 
-def _kho_lines(now):
+def _kho_lines(now, daily=False):
     from db import ops_stats
     try:
         kho = ops_stats.kho_summary(now)
     except Exception:
         return ["• Kho: không đọc được"]
     views = "chưa đủ dữ liệu" if kho["views"] is None else str(kho["views"])
-    return [f"• Thẻ trên /kho: {kho['cards']} · tin cũ hơn {ops_stats.KHO_STALE_DAYS} ngày: {kho['stale']}",
-            f"• Lượt xem /kho: {views}"]
+    lines = [f"• Thẻ trên /kho: {kho['cards']} · tin cũ hơn {ops_stats.KHO_STALE_DAYS} ngày: {kho['stale']}",
+             f"• Lượt xem /kho: {views}"]
+    if daily:
+        from account import ops_signals_data
+        lines.append(f"• Câu hỏi trùng hết hạn 24 giờ: {ops_signals_data.expired_duplicate_questions(now)}")
+    return lines
+
+
+def _tasks(now, limit=3):
+    """[(text, buttons)] of the open tasks, exactly as the scan sent them (spec-5 section 5)."""
+    from account import ops_act
+    from db import ops_act as store
+    _, texts, labels, _ = ops_act._registries()
+    out = []
+    for row in store.open_tasks(limit=limit):
+        if row["signal"] not in texts:
+            continue
+        data = ops_act._data(row)
+        out.append((ops_act._text(row["signal"], data, texts),
+                    ops_act._buttons(row["signal"], data, row["id"], labels)))
+    return out
+
+
+def _tasks_block(tasks):
+    if not tasks:
+        return ["Việc hôm nay: không có việc cần làm."]
+    return ["📌 Việc hôm nay"] + [f"{i}. {text.split(chr(10) * 2)[0]}" for i, (text, _) in enumerate(tasks, 1)]
 
 
 def _ops_block(env, registry, var, now, daily):
@@ -256,7 +286,7 @@ def _alert_path(name):
 
 # ------------------------------------------------------------------ report texts
 
-def build_report(kind, env, registry, var, now, radar=False):
+def build_report(kind, env, registry, var, now, radar=False, tasks=None):
     """Returns (text, restart_total). kind is 'daily' or 'weekly'."""
     from db import ops_stats, vntime
     daily = kind == "daily"
@@ -285,11 +315,14 @@ def build_report(kind, env, registry, var, now, radar=False):
                             + (" — chạm trần" if r["system_cap"] else ""))
         ai_lines.append(f"• Cộng: {sum(r['calls'] for r in rows)} lượt, {sum(r['cost_usd'] for r in rows):.2f} USD")
         biz_title, since = "💼 Kinh doanh 7 ngày", now - 7 * 86400
-    biz_lines = [biz_title] + _business_lines(ops_stats.business(since))
-    kho_lines = ["🏠 Kho"] + _kho_lines(now)
+    from account import ops_signals_data
+    biz_lines = [biz_title] + _business_lines(ops_stats.business(since), ops_signals_data.fee_revenue(since))
+    kho_lines = ["🏠 Kho"] + _kho_lines(now, daily)
     blocks = [[head], ops_lines, ai_lines, biz_lines, kho_lines]
     if radar:
         blocks.append(["📡 Radar: chưa nối (chờ phiên Radar đồng ý)"])
+    if daily and tasks is not None:
+        blocks.append(_tasks_block(tasks))
     return "\n\n".join("\n".join(b) for b in blocks), restart_total
 
 
@@ -342,8 +375,13 @@ def cmd_report(args, now):
         marker = _alert_path(f"report-{kind}-{env}-{day}")
         if not args.force and not _claim(marker):
             continue
-        text, restart_total = build_report(kind, env, args.registry, args.var, now, radar)
+        tasks = _tasks(now) if kind == "daily" else None
+        text, restart_total = build_report(kind, env, args.registry, args.var, now, radar, tasks)
         if admin_notify.send_sync(text):
+            # one message per task, after the report: the ops bot edits the pressed message, not the report
+            for task_text, task_buttons in tasks or ():
+                if not admin_notify.send_ops_sync(task_text, task_buttons):
+                    failed = True
             if restart_total is not None:
                 try:
                     _alert_path(f"report-restarts-{env}.json").write_text(
