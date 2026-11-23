@@ -259,3 +259,37 @@ def test_dark_scheme_follows_the_device(page):
     dark = page.evaluate("getComputedStyle(document.body).backgroundColor")
     assert light != dark
     assert page.errors == []
+
+
+# ---- KHO-V3 1b: gaps found when grading the screenshots against the mock (23/11) --------------------------------------
+
+def test_list_chips_match_mock_and_fit_390(page):
+    page.goto(page.base + "/kho?view=list")
+    page.wait_for_selector(".group:not([aria-busy]) .row")
+    texts = [t.strip() for t in page.locator("button.chip[data-act=sheet]").all_inner_texts()]
+    assert any("Bộ lọc" in t for t in texts), texts
+    assert any(t.replace(" ", "").endswith("PN") for t in texts), texts
+    assert not any("Phòng ngủ" in t for t in texts), texts
+    # The chip row may scroll sideways (6 chips: Loai nha + sort kept from K3c); the page itself never does.
+    assert page.evaluate("() => document.documentElement.scrollWidth <= 390")
+
+
+def test_list_row_shows_update_date(page):
+    page.goto(page.base + "/kho?view=list")
+    page.wait_for_selector(".group:not([aria-busy]) .row")
+    for text in page.locator(".group .row").all_inner_texts():
+        assert re.search(r"\b\d{1,2}/\d{1,2}\b", text), text
+
+
+def test_home_hero_has_city_and_update_line(page):
+    page.goto(page.base + "/kho")
+    page.wait_for_selector(".hm-n")
+    hero = page.evaluate("() => document.querySelector('.hm-n').closest('section,div.hero,div.card,div').innerText")
+    assert "Đà Nẵng" in hero and re.search(r"[Cc]ập nhật", hero), hero
+
+
+def test_detail_bottom_button_is_pinned_in_the_first_view(page):
+    page.goto(page.base + "/kho/" + _card_id(page))
+    page.wait_for_selector(".bar")
+    box = page.locator(".bar").bounding_box()
+    assert box and box["y"] + box["height"] <= 844 + 1 and box["y"] >= 844 - 140, box
