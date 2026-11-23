@@ -30,7 +30,7 @@
 
   /* ---------- trang chinh ---------- */
   function greeting(p, d) {
-    var words = String(p.name || '').trim().split(/\s+/), first = words[words.length - 1] || '';
+    var words = String(p.name || '').trim().split(/\s+/), first = String((p && p.first_name) || (d && d.first_name) || '').trim() || words[words.length - 1] || '';
     return '<div class="v3-hi"><h1 class="v3-h1 v3-hi__h">' + (first ? 'Chào ' + esc(first) : 'Xin chào') + '</h1>' +
       '<span class="v3-mono v3-hi__d">' + esc(d && d.date ? compactDay(d.date) : '') + '</span></div>';
   }
@@ -157,13 +157,28 @@
       return U3.row({ to: v.client_id ? '/clients/' + encodeURIComponent(v.client_id) : '/viewings', icon: 'calendar', label: v.client_name || 'Buổi xem', sub: [v.time || '', v.listing_title || ''].filter(Boolean).join(' · ') });
     }));
   }
-  function dashTiles(d) {
-    var c = d.counts || {}, fu = d.followups || [], ms = d.month_summary || {};
-    return '<div class="v3-tiles">' +
-      U3.tile({ to: '/listings', icon: 'building', acc: 'blue', label: 'Căn đang đăng', value: num(d.listed_count) || num(c.listings), hint: 'trong kho' }) +
-      U3.tile({ to: '/clients', icon: 'users', acc: 'orange', label: 'Khách cần căn', value: num(d.open_clients_total), hint: fu.length ? fu.length + ' cần theo dõi' : 'đang chờ căn' }) +
-      U3.tile({ to: '/viewings', icon: 'calendar', acc: 'purple', label: 'Lịch xem', value: num(c.viewings_upcoming), hint: 'sắp tới' }) +
-      U3.tile({ to: '/deals', icon: 'card', acc: 'green', label: 'Phí đã chốt', value: UI.fmtMoney(ms.total_commission_vnd || 0), hint: 'tháng này' }) + '</div>';
+  var RANGES = [['today', 'Hôm nay', 'so với hôm qua'], ['7d', '7 ngày', 'so với 7 ngày trước'], ['30d', '30 ngày', 'so với 30 ngày trước']];
+  function signed(n, fmt) { n = num(n); return (n > 0 ? '+' : n < 0 ? '−' : '') + (fmt ? fmt(Math.abs(n)) : Math.abs(n)); }
+  function rangeTabs(cur) {
+    return '<div class="v3-seg" role="tablist" aria-label="Khoảng thời gian">' + RANGES.map(function (r) {
+      return '<button type="button" role="tab" aria-selected="' + (r[0] === cur) + '" data-range="' + r[0] + '">' + r[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function dashTiles(d, cur) {
+    var c = d.counts || {}, fu = d.followups || [], ms = d.month_summary || {}, tr = d.trends && d.trends[cur];
+    if (!tr) {   /* may chu cu chua co trends: giu so ton nhu truoc */
+      return '<div class="v3-tiles">' +
+        U3.tile({ to: '/listings', icon: 'building', acc: 'blue', label: 'Căn đang đăng', value: num(d.listed_count) || num(c.listings), hint: 'trong kho' }) +
+        U3.tile({ to: '/clients', icon: 'users', acc: 'orange', label: 'Khách cần căn', value: num(d.open_clients_total), hint: fu.length ? fu.length + ' cần theo dõi' : 'đang chờ căn' }) +
+        U3.tile({ to: '/viewings', icon: 'calendar', acc: 'purple', label: 'Lịch xem', value: num(c.viewings_upcoming), hint: 'sắp tới' }) +
+        U3.tile({ to: '/deals', icon: 'card', acc: 'green', label: 'Phí đã chốt', value: UI.fmtMoney(ms.total_commission_vnd || 0), hint: 'tháng này' }) + '</div>';
+    }
+    var vs = RANGES.filter(function (r) { return r[0] === cur; })[0][2], t = function (k) { return tr[k] || {}; };
+    var out = U3.tile({ to: '/listings', icon: 'building', acc: 'blue', label: 'Căn đang đăng', value: num(t('listings').value), hint: signed(t('listings').delta) + ' căn mới', series: t('listings').series }) +
+      U3.tile({ to: '/clients', icon: 'users', acc: 'orange', label: 'Khách cần căn', value: num(t('clients').value), hint: signed(t('clients').delta) + ' khách mới', series: t('clients').series }) +
+      U3.tile({ to: '/viewings', icon: 'calendar', acc: 'purple', label: 'Lịch xem', value: num(t('viewings').value), hint: signed(t('viewings').delta) + ' ' + vs, series: t('viewings').series });
+    if (tr.fee) out += U3.tile({ to: '/deals', icon: 'card', acc: 'green', label: 'Phí đã chốt', value: UI.fmtMoney(tr.fee.value || 0), hint: signed(tr.fee.delta, UI.fmtMoney) + ' ' + vs, series: tr.fee.series });
+    return '<div class="v3-tiles">' + out + '</div>';
   }
   function dashEmpty(d) {
     var c = d.counts || {}, st = d.status_counts || {};
@@ -174,19 +189,35 @@
     ctx.el.innerHTML = U3.page('Dashboard', '<div data-body></div>', 'v3-dash');
     var body = ctx.el.querySelector('[data-body]');
     /* /api/today thuoc moi goi; bieu do tuan can Pro nen khong de no chan cac khoi mien phi. */
+    var cur = '7d', last = null, weekHtml = '';
+    function weekLoad() {
+      var week = body.querySelector('[data-week-chart]'); if (!week) return;
+      if (weekHtml) { week.innerHTML = weekHtml; return; }
+      UI.load(week, function () { return API.viewings(); }, function (v) { weekHtml = UI.sec('Lịch xem 7 ngày') + UI.weekBars(v.viewings || v); return weekHtml; },
+        { what: 'biểu đồ tuần', skeleton: UI.skWrap(UI.skCard(80)), errorHtml: function (e) { return UI.blockError(e); } });
+    }
+    function dashBody(d) {
+      return (d.trends ? rangeTabs(cur) : '') + '<div data-tiles>' + dashTiles(d, cur) + '</div>' + dashStatus(d) + dashToday(d) + '<div data-week-chart></div>';
+    }
+    /* /api/today thuoc moi goi; bieu do tuan can Pro nen khong de no chan cac khoi mien phi. */
     UI.load(body, function () { return API.today(); }, function (d) {
       if (dashEmpty(d)) return '';
-      return dashTiles(d) + dashStatus(d) + dashToday(d) + '<div data-week-chart></div>';
+      last = d;
+      return dashBody(d);
     }, {
       what: 'dashboard', skeleton: UI.skWrap(UI.skTiles(2) + UI.skCard(80)),
       errorHtml: function (e) { return U3.failure(e, 'Không tải được dashboard'); },
       empty: UI.emptyState('chart', 'Chưa có số liệu', 'Số liệu sẽ hiện khi ' + UI.address() + ' có căn hoặc lịch xem.',
         '<a class="tn-btn" href="' + U3.href('/listings/new') + '" data-go="/listings/new">Thêm căn đầu tiên</a>'),
-      onData: function () {
-        var week = body.querySelector('[data-week-chart]'); if (!week) return;
-        UI.load(week, function () { return API.viewings(); }, function (v) { return UI.sec('Lịch xem 7 ngày') + UI.weekBars(v.viewings || v); },
-          { what: 'biểu đồ tuần', skeleton: UI.skWrap(UI.skCard(80)), errorHtml: function (e) { return UI.blockError(e); } });
-      }
+      onData: weekLoad
+    });
+    /* Doi tab: ve lai ca bon o + sparkline tu du lieu da co, khong goi mang them. */
+    ctx.el.addEventListener('click', function (e) {
+      var tab = e.target.closest('[data-range]'); if (!tab || !last) return;
+      PF.haptic.select();
+      cur = tab.getAttribute('data-range');
+      body.innerHTML = dashBody(last);
+      weekLoad();
     });
     return { buttons: function () { return {}; } };
   });

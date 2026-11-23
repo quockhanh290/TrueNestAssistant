@@ -19,7 +19,7 @@
   }
 
   function greeting(p, today) {
-    var words = String(p.name || '').trim().split(/\s+/), first = words[words.length - 1] || '';
+    var words = String(p.name || '').trim().split(/\s+/), first = String(p.first_name || today.first_name || '').trim() || words[words.length - 1] || '';
     var sub = [today.date ? UI.fmtDay(today.date) : '', p.tier ? 'Gói ' + (TIER[p.tier] || p.tier) : ''].filter(Boolean).join(' · ');
     return '<div class="tn-greet">' + UI.avatar(p.name || 'TrueNest', 46) + '<div class="tn-greet__t"><b>' + (first ? 'Chào ' + esc(first) : 'Xin chào') + '</b><div class="tn-hint">' + esc(sub || ' ') + '</div></div></div>';
   }

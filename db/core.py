@@ -707,6 +707,7 @@ def init_db(path=None):
         _migrate_broker_last_seen_at(conn)
         _migrate_area_levels(conn)
         _migrate_city(conn)
+        _migrate_broker_notify_web(conn)
         from .stale_review import _migrate_stale_review
         _migrate_stale_review(conn)
         from .kho_review import _migrate_kho_review
@@ -1359,6 +1360,27 @@ def _migrate_broker_notify_prefs(conn):
             conn.execute(
                 f"ALTER TABLE brokers ADD COLUMN {pref} INTEGER NOT NULL DEFAULT 1"
             )
+
+# N1-fix: web-only flags (the bot does not read them yet). "Tin tu TrueNest"
+# defaults OFF; quiet hours default "off". Separate from NOTIFY_PREFS so the
+# bot's /notify menu and migration (default ON) stay unchanged.
+NOTIFY_WEB_PREFS = ("notify_news",)
+NOTIFY_WEB_LABELS = {"notify_news": "Tin từ TrueNest"}
+QUIET_NIGHT = ("22:00", "07:00")
+
+
+def _migrate_broker_notify_web(conn):
+    """Add notify_news (default 0) + quiet-hours columns to brokers. Idempotent."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(brokers)")}
+    if "notify_news" not in cols:
+        conn.execute("ALTER TABLE brokers ADD COLUMN notify_news INTEGER NOT NULL DEFAULT 0")
+    if "quiet_mode" not in cols:
+        conn.execute("ALTER TABLE brokers ADD COLUMN quiet_mode TEXT NOT NULL DEFAULT 'off'")
+    if "quiet_start" not in cols:
+        conn.execute("ALTER TABLE brokers ADD COLUMN quiet_start TEXT")
+    if "quiet_end" not in cols:
+        conn.execute("ALTER TABLE brokers ADD COLUMN quiet_end TEXT")
+
 
 def _migrate_broker_post_settings(conn):
     cols = {r[1] for r in conn.execute("PRAGMA table_info(brokers)")}
