@@ -42,11 +42,60 @@
     return h + '<div class="tn-fnote">Xếp theo thời gian đăng. Tên và số điện thoại khách không hiện.</div>';
   }
 
+  function xbMineRow(r) {
+    var state = r.request_state || 'open', side = '', l3 = '';
+    if (state === 'closed') side = UI.pill('Đã đóng', 'rented');
+    else if (state === 'expired') side = UI.pill('Hết hạn', 'rented');
+    else {
+      side = '<span class="v3-dl__pr">còn ' + n0(r.days_left) + ' ngày</span>';
+      l3 = n0(r.proposed_total) + ' căn đề xuất';
+    }
+    return U3.clientRow({
+      to: '/xbroker/board/' + encodeURIComponent(r.id),
+      name: clean(r.client_name) || 'Khách',
+      l2: clean(r.summary) || 'Yêu cầu tìm căn',
+      l3: l3,
+      side: side
+    });
+  }
+
   App.route('/xbroker', 'Yêu cầu đang tìm', function (ctx) {
-    ctx.el.innerHTML = U3.page('Yêu cầu đang tìm', '<div data-list></div>');
-    var list = ctx.el.querySelector('[data-list]'), holding = false, holdError = '', loader;
+    ctx.el.innerHTML = U3.page('Yêu cầu đang tìm',
+      '<div class="v3-seg" role="tablist" aria-label="Yêu cầu liên môi giới">' +
+        '<button type="button" role="tab" data-xb-tab="mine" aria-selected="true">Tôi gửi <span data-xb-mine-count>0</span></button>' +
+        '<button type="button" role="tab" data-xb-tab="incoming" aria-selected="false">Gửi tới tôi <span data-xb-incoming-count>0</span></button>' +
+      '</div><div data-xb-panel="mine"><div data-mine></div></div><div data-xb-panel="incoming" hidden><div data-list></div></div>');
+    var list = ctx.el.querySelector('[data-list]'), mine = ctx.el.querySelector('[data-mine]');
+    var holding = false, holdError = '', loader, active = 'mine', incomingReady = false;
+    function selectTab(tab, haptic) {
+      if (tab === active && incomingReady) return;
+      active = tab;
+      Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-xb-tab]'), function (b) {
+        b.setAttribute('aria-selected', b.getAttribute('data-xb-tab') === tab ? 'true' : 'false');
+      });
+      Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-xb-panel]'), function (p) {
+        p.hidden = p.getAttribute('data-xb-panel') !== tab;
+      });
+      if (haptic) PF.haptic.select();
+    }
+    ctx.el.addEventListener('click', function (ev) {
+      var tab = ev.target.closest('[data-xb-tab]');
+      if (tab) selectTab(tab.getAttribute('data-xb-tab'), true);
+    });
+    UI.load(mine, function () { return API.xbrokerMine(); }, function (data) {
+      var rows = data.requests || [];
+      ctx.el.querySelector('[data-xb-mine-count]').textContent = rows.length;
+      if (!rows.length) return '';
+      return '<div class="tn-rows v3-grp">' + rows.map(xbMineRow).join('') + '</div>';
+    }, {
+      what: 'yêu cầu đã gửi', skeleton: U3.clientSkeleton(3, false), errorHtml: U3.loadError('yêu cầu đã gửi'),
+      empty: UI.emptyState('link', 'Chưa gửi yêu cầu nào', 'Mở một khách rồi bấm Tìm liên môi giới để gửi yêu cầu.')
+    });
     loader = UI.load(list, function () { return API.xbroker(); }, function (data) {
       var all = data.requests || [];
+      ctx.el.querySelector('[data-xb-incoming-count]').textContent = all.length;
+      incomingReady = true;
+      selectTab(all.length ? 'incoming' : 'mine', false);
       if (!all.length) return '';
       /* XBROKER2 R2B: yêu cầu x2 vẽ dòng ba hàng, nhóm "Hợp với kho" / "Đã đề xuất"; yêu cầu cũ (nhóm Telegram) giữ nguyên bên dưới. */
       var x2 = all.filter(function (r) { return r.x2; }), rs = all.filter(function (r) { return !r.x2; });

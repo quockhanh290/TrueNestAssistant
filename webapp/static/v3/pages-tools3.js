@@ -328,7 +328,10 @@
         '<div data-blanks class="v3-tt__bl"></div>' + langNoteHtml(d);
       h += '<details class="v3-disc v3-gap v3-tt__src"><summary>' + UI.ICON.doc(18) + 'Nội dung gốc</summary><div class="v3-tt__srcb">' +
         esc(item.content).replace(/\{[^{}]+\}/g, function (m) { return '<mark class="v3-mk v3-mk--var">' + m + '</mark>'; }) + '</div></details>';
-      if (!item.builtin) {
+      if (item.builtin) {
+        h += UI.sec('Tùy chỉnh') + '<div class="tn-rows v3-grp"><button type="button" class="tn-row" data-template-copy>' +
+          UI.tile('pencil', 'blue', 30) + '<span class="tn-row__lb">Sửa mẫu</span><span class="tn-row__chev">›</span></button></div>';
+      } else {
         h += UI.sec('Mẫu của ' + UI.address()) + '<div class="tn-rows v3-grp">' +
           U3.row({ to: '/tools/templates/' + encodeURIComponent(item.key) + '/edit', icon: 'pencil', label: 'Sửa mẫu' }) +
           '<button type="button" class="tn-row" data-delete>' + UI.tile('close', 'red', 30) + '<span class="tn-row__lb v3-bad">Xóa mẫu</span></button></div>';
@@ -406,6 +409,11 @@
       });
     }
     ctx.el.addEventListener('click', function (ev) {
+      if (ev.target.closest('[data-template-copy]') && item && item.builtin) {
+        PF.haptic.tap();
+        F.open('/tools/templates/new', { name: (item.name || item.title || 'Mẫu') + ' (bản sao)', content: item.content || '' });
+        return;
+      }
       if (ev.target.closest('[data-delete]')) { removeNow(); return; }
       var lb = ev.target.closest('[data-lang]');
       if (lb) { switchLang(lb.getAttribute('data-lang')); return; }

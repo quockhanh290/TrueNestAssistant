@@ -410,7 +410,11 @@ def test_data_state_frame_links_and_same_gets_as_v2(tmp_path, path):
     assert_v3_links(html, path)
     assert not r.get("clickErrors") and not r.get("mutated")
     r2 = v2(tmp_path, path, replies=SCREENS[path])
-    assert get_paths(r) and get_paths(r) <= get_paths(r2), "GET khác v2: %s" % (get_paths(r) - get_paths(r2))
+    v3_gets, v2_gets = get_paths(r), get_paths(r2)
+    if path == "/xbroker":
+        assert "/api/xbroker/mine" in v3_gets
+        v3_gets = v3_gets - {"/api/xbroker/mine"}
+    assert v3_gets and v3_gets <= v2_gets, "GET khác v2: %s" % (v3_gets - v2_gets)
 
 
 @needs_node
@@ -453,7 +457,8 @@ def test_not_found(tmp_path, path, replies):
     ("/viewings", {"/api/viewings": {"viewings": [], "awaiting_feedback": []}}, r"Chưa có lịch xem", "/viewings/new"),
     ("/deals", DEALS_EMPTY, r"Chưa có giao dịch", "/deals/new"),
     ("/shares", {"/api/shares": {"shares": []}, "/api/share-bookings": {"items": []}}, r"Chưa chia sẻ", None),
-    ("/xbroker", {"/api/xbroker": {"requests": [], "trial": {"allowed": True, "remaining": -1}}}, r"Chưa có yêu cầu", None),
+    ("/xbroker", {"/api/xbroker": {"requests": [], "trial": {"allowed": True, "remaining": -1}},
+                  "/api/xbroker/mine": {"requests": []}}, r"Chưa gửi yêu cầu nào", None),
     ("/tools/marketing", {"/api/posts": {"items": []}}, r"Chưa có căn nào để lên bài", None),
 ])
 def test_empty_states(tmp_path, path, replies, text, link):
@@ -601,13 +606,14 @@ def test_shares_cancel_confirms_then_writes(tmp_path):
 # ==========================================================================
 @needs_node
 def test_xbroker_rows_link_to_propose(tmp_path):
-    r = v3(tmp_path, "/xbroker", replies=XBROKER)
+    r = v3(tmp_path, "/xbroker", replies=dict(XBROKER, **{"/api/xbroker/mine": {"requests": []}}))
     assert go_nodes(r["html"], "/xbroker/x1") and go_nodes(r["html"], "/xbroker/x2") and r["buttons"] == {}
 
 
 @needs_node
 def test_xbroker_trial_over_links_upgrade(tmp_path):
-    rep = {"/api/xbroker": dict(XBROKER["/api/xbroker"], trial={"allowed": False, "remaining": 0, "required_tier": "premium"})}
+    rep = {"/api/xbroker": dict(XBROKER["/api/xbroker"], trial={"allowed": False, "remaining": 0, "required_tier": "premium"}),
+           "/api/xbroker/mine": {"requests": []}}
     assert go_nodes(v3(tmp_path, "/xbroker", replies=rep)["html"], "/profile/upgrade")
 
 
