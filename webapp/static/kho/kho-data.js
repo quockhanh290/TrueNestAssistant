@@ -141,6 +141,24 @@
       copies: e.copies || 1
     };
   }
+  /* KHO-V3 (decision 78): the many-prices story of a merged home, or null when one broker posted one price.
+   * Counts distinct brokers (entry.broker_count), never posts; never names a broker. */
+  function priceStory(e, lang) {
+    var brokers = e.broker_count || 1, main = e.price_vnd, suspect = e.suspect_prices || [];
+    var counts = (e.price_counts && e.price_counts.length) ? e.price_counts : [{ price_vnd: main, count: e.copies || 1 }];
+    var prices = counts.map(function (c) {
+      return { price_vnd: c.price_vnd, count: c.count, best: c.price_vnd === main, suspect: suspect.indexOf(c.price_vnd) > -1 };
+    });
+    if (brokers <= 1 && prices.length <= 1) { return null; }
+    var kind = brokers > 1 ? (prices.length > 1 ? 'brokers_prices' : 'brokers_same_price') : 'one_broker_prices';
+    var fine = prices.filter(function (p) { return !p.best && !p.suspect; }).map(function (p) { return fmtMoney(p.price_vnd, lang, false); });
+    var bad = prices.filter(function (p) { return p.suspect; }).map(function (p) { return fmtMoney(p.price_vnd, lang, false); });
+    return {
+      kind: kind, text: I.t(lang, 'story.' + kind, { n: brokers, k: prices.length }), prices: prices,
+      listLine: fine.length ? I.t(lang, 'also', { list: fine.join(', ') }) : null,
+      suspectLine: bad.length ? I.t(lang, 'sus.line', { p: bad.join(', ') }) : null
+    };
+  }
   /* Price-by-district table. Rows = every district in the data, columns = bedroom counts; a cell with n below the
    * server's minimum (median null) is "not enough data", never filled from a wider cell. */
   function tableModel(meta, type, lang) {
@@ -324,7 +342,7 @@
     emptyFilters: emptyFilters, activeCount: activeCount, listParams: listParams,
     fmtMoney: fmtMoney, fmtDate: fmtDate, fmtGroup: fmtGroup, updated: updated, dataLang: dataLang, labelLang: labelLang,
     typeLabel: typeLabel, codeLabel: codeLabel, bedsText: bedsText, shortTitle: shortTitle,
-    card: card, tableModel: tableModel, defaultTableType: defaultTableType, position: position, specs: specs, amenities: amenities,
+    card: card, priceStory: priceStory, tableModel: tableModel, defaultTableType: defaultTableType, position: position, specs: specs, amenities: amenities,
     compareRows: compareRows, bestIndexes: bestIndexes, compare: compare, botUrl: botUrl, prefs: prefs, nav: nav,
     parseLocation: parseLocation, routeUrl: routeUrl
   };
