@@ -26,6 +26,7 @@
     filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
     down: '<path d="M6 9l6 6 6-6"/>',
     back: '<path d="M15 5l-7 7 7 7"/>',
+    right: '<path d="M9 5l7 7-7 7"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     check: '<path d="M5 12l5 5 9-10"/>',
     photo: '<path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/><circle cx="9" cy="9" r="1.2"/>',
@@ -72,19 +73,23 @@
     var url = safeUrl(c.thumb);
     return '<div class="th t' + (i % 6) + '">' + (url ? '<img src="' + url + '" alt="" loading="lazy">' : ic('home')) +
       '<button class="cb' + (D.compare.has(c.id) ? ' on' : '') + '" data-act="cmp" data-id="' + esc(c.id) + '" aria-label="' + esc(t('cmp.add')) + '">' + ic('check', 's') + '</button>' +
-      (c.photoCount ? '<span class="badge br">' + ic('photo') + c.photoCount + '</span>' : '') + '</div>';
+      (c.photoCount ? '<span class="bdg">' + ic('photo') + c.photoCount + '</span>' : '') + '</div>';
   }
+  function rowDate(e) { var u = e && e.updated_at; if (!u) { return ''; } var d = new Date(u * 1000); return d.getDate() + '/' + (d.getMonth() + 1); }
   function row(e, i, noCmp) {
-    var c = D.card(e, S.lang, S.meta), h = thumb(c, i);
+    var c = D.card(e, S.lang, S.meta), h = thumb(c, i), story = D.priceStory(e, S.lang);
     if (noCmp) { h = h.replace(/<button class="cb[\s\S]*?<\/button>/, ''); }
     return '<div class="row" data-act="open" data-id="' + esc(c.id) + '" role="link" tabindex="0">' + h +
       '<div class="tx"><div class="l1">' + esc(c.title) + '</div>' +
       '<div class="l2">' + esc([c.area, c.district].filter(Boolean).join(' · ')) + '</div>' +
-      '<div class="l3"><span class="av a' + (i % 4) + '">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><span class="nm">' + esc(c.broker) + '</span></div></div>' +
-      '<div class="rc"><div class="price">' + esc(c.price) + '<small>' + esc(c.perMonth) + '</small></div></div></div>';
+      '<div class="l3"><span class="av a' + (i % 4) + '">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><span class="nm">' + esc(c.broker) + '</span></div>' +
+      (story && story.listLine ? '<div class="l4">' + esc(story.listLine) + '</div>' : '') +
+      (story && story.suspectLine ? '<span class="flag">' + ic('warn', 's') + esc(story.suspectLine) + '</span>' : '') + '</div>' +
+      '<div class="rc"><div class="price">' + esc(c.price) + '<small>' + esc(c.perMonth) + '</small></div>' +
+      (story ? '<span class="best">' + esc(t('best')) + '</span>' : '') + (rowDate(e) ? '<div class="upd">' + rowDate(e) + '</div>' : '') + '</div></div>';
   }
   function skRow() {
-    return '<div class="row" style="cursor:default"><div class="th sk"></div><div class="tx"><div class="sk" style="height:16px;width:90%"></div><div class="sk" style="height:12px;width:70%"></div><div class="sk" style="height:12px;width:55%"></div></div><div class="rc"><div class="sk" style="height:20px;width:56px"></div></div></div>';
+    return '<div class="rowsk" style="cursor:default"><div class="th sk"></div><div class="tx"><div class="sk" style="height:16px;width:90%"></div><div class="sk" style="height:12px;width:70%;margin-top:4px"></div><div class="sk" style="height:12px;width:55%;margin-top:4px"></div></div><div class="rc"><div class="sk" style="height:20px;width:56px"></div></div></div>';
   }
   function skRows(n) { var h = ''; for (var i = 0; i < n; i++) { h += skRow(); } return '<div class="group" aria-busy="true" aria-label="' + esc(t('loading')) + '">' + h + '</div>'; }
 
@@ -158,9 +163,8 @@
     var load = S.kind === 'loading', ok = S.kind === 'ok', n = S.total;
     var stat = load
       ? '<div class="hm-stat" aria-busy="true"><div class="sk" style="height:38px;width:64px"></div><div style="flex:1"><div class="sk" style="height:14px;width:120px"></div><div class="sk" style="height:12px;width:90px;margin-top:6px"></div></div></div>'
-      : '<div class="hm-stat"><div class="hm-n">' + (ok || S.kind === 'empty' ? n : '–') + '</div><div class="hm-sl"><b>' + esc(t('hm.cnt')) + '</b>' +
-        (ok && S.updated ? '<span><i class="hm-live"></i>' + esc(updatedText('hm.upd')) + '</span>' : '') + '</div></div>';
-    var hero = '<div class="hm-hero"><h2 class="hm-h">' + esc(t('hm.h')) + '</h2><p class="hm-p">' + esc(t('hm.p')) + '</p>' + stat + '</div>';
+      : '<div class="hm-stat"><div class="hm-k">' + esc([t('hm.city'), ok && S.updated ? updatedText('hm.upd') : ''].filter(Boolean).join(' · ')) + '</div><span class="hm-n">' + (ok || S.kind === 'empty' ? n : '–') + '</span><div class="hm-sl"><b>' + esc(t('hm.cnt')) + '</b></div></div>';
+    var hero = '<div class="hm-hero"><p class="hm-p">' + esc(t('hm.p')) + '</p>' + stat + '</div>';
     var chips = (ok || load) ? '<div class="chips"><button class="chip" data-act="list-sheet">' + esc(t('district')) + ic('down', 's') + '</button><button class="chip" data-act="list-sheet">' + esc(t('price')) + ic('down', 's') + '</button><button class="chip" data-act="list-sheet">' + esc(t('beds')) + ic('down', 's') + '</button></div>' : '';
     var featH = '<div class="hm-sh"><span>' + esc(t('hm.feat')) + '</span>' + (ok ? '<button data-act="list">' + esc(t('hm.all')) + ic('down', 's') + '</button>' : '') + '</div>';
     var main;
@@ -182,7 +186,7 @@
     function chip(label, on) { return '<button class="chip' + (on ? ' on' : '') + '" data-act="sheet">' + esc(label) + ic('down', 's') + '</button>'; }
     return '<div class="chips"><button class="chip' + (k ? ' on' : '') + '" data-act="sheet">' + ic('filter', 's') + esc(t('filters')) + (k ? '<span class="n">' + k + '</span>' : '') + '</button>' +
       chip(f.district || t('district'), !!f.district) + chip(f.price !== 'any' ? t('price.' + f.price) : t('price'), f.price !== 'any') +
-      chip(f.beds.length ? f.beds.map(function (b) { return b === '0' ? t('studio') : b; }).join(', ') + ' ' + t('br') : t('beds'), f.beds.length > 0) +
+      chip(f.beds.length ? f.beds.map(function (b) { return b === '0' ? t('studio') : b; }).join(', ') + ' ' + t('br') : t('br'), f.beds.length > 0) +
       chip(f.type ? D.typeLabel(S.lang, f.type, S.meta) : t('type'), !!f.type) + chip(t('sort.' + f.sort), f.sort !== 'new') + '</div>';
   }
   function list() {
@@ -240,13 +244,13 @@
   }
   function detail() {
     if (S.kind === 'loading') {
-      return head({ back: true, title: t('detail') }) + '<div class="sk" style="height:232px;border-radius:0"></div><div class="hero"><div class="sk" style="height:30px;width:60%"></div><div class="sk" style="height:18px;width:80%;margin-top:10px"></div></div>' + skRows(2);
+      return head({ back: true, title: t('detail') }) + '<div class="carw" aria-busy="true" aria-label="' + esc(t('loading')) + '"><div class="car sk"></div></div><div class="dh"><div class="sk" style="height:30px;width:60%"></div><div class="sk" style="height:18px;width:80%;margin-top:10px"></div></div><div style="height:16px"></div>' + skRows(2);
     }
     if (S.kind !== 'ok') { return head({ back: true, title: t('detail') }) + stateBlock(S.kind === 'not_found' ? 'not_found' : (S.kind === 'rate_limited' ? 'rate_limited' : 'error')); }
     var e = S.entry, c = D.card(e, S.lang, S.meta), photos = (e.photos || []).filter(function (p) { return safeUrl(p.web_url); });
     var car = photos.length
       ? '<div class="carw"><div class="car" id="car">' + photos.map(function (p) { return '<div class="ph"><img src="' + safeUrl(p.web_url) + '" alt="" loading="lazy"></div>'; }).join('') + '</div>' +
-        '<span class="badge">' + ic('photo') + '<span id="cn">1</span>/' + photos.length + '</span><div class="dots" id="dots">' + photos.map(function (p, i) { return '<i class="' + (i ? '' : 'on') + '"></i>'; }).join('') + '</div></div>'
+        '<span class="bdg">' + ic('photo') + '<span id="cn">1</span>/' + photos.length + '</span><div class="dots" id="dots">' + photos.map(function (p, i) { return '<i class="' + (i ? '' : 'on') + '"></i>'; }).join('') + '</div></div>'
       : '<div class="carw"><div class="car"><div class="ph t0">' + ic('home') + '<span class="nophoto">' + esc(t('nophoto')) + '</span></div></div></div>';
     var grid = D.specs(e, S.lang, S.meta).map(function (s, i) {
       return '<div class="cell"><div class="ib a' + (i % 6) + '">' + ic(s.icon, 's') + '</div><div><small>' + esc(t(s.label)) + '</small><b>' + esc(s.text) + '</b></div></div>';
@@ -256,9 +260,12 @@
     var inCmp = D.compare.has(e.id), url = D.botUrl(S.meta, e);
     var title = D.shortTitle(e, S.lang, S.meta) + (e.area_m2 ? ' · ' + e.area_m2 + ' m²' : '');
     var cta = url ? '<a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + ic('eye', 's') + esc(t('ask')) + '</a>' : '<button class="btn" disabled>' + ic('eye', 's') + esc(t('ask')) + '</button>';
+    var story = D.priceStory(e, S.lang);
+    var many = story ? '<button class="mp" data-act="prices"><span>' + ic('info', 's') + '<b>' + esc(t('lv.row', { k: story.prices.length })) + '</b></span><span class="ch">' + esc(t('lv.all')) + ic('right', 's') + '</span></button>' : '';
     return head({ back: true, title: t('detail') }) + car +
-      '<div class="hero"><div class="p">' + esc(c.price) + '<small>' + esc(c.perMonth) + '</small></div><div class="ty">' + esc(title) + '</div><div class="ad">' + ic('pin', 's') + esc([e.ward, e.district].filter(Boolean).join(', ')) + '</div></div>' +
-      '<div class="brk"><span class="av a0">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(c.broker) + '</b><span>' + esc(c.copies > 1 ? t('fromPosts', { n: c.copies }) : t('onePost')) + '</span></div></div>' +
+      '<div class="dh"><div class="pr"><span class="num">' + esc(c.price) + '</span><small>' + esc(c.perMonth) + '</small>' + (story ? '<span class="best">' + esc(t('best')) + '</span>' : '') + '</div>' + many +
+      '<h2>' + esc(title) + '</h2><div class="ad">' + ic('pin', 's') + esc([e.ward, e.district].filter(Boolean).join(', ')) + '</div></div>' +
+      '<div class="brk"><span class="av a0">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(c.broker) + '</b>' + (story ? '<span class="t">' + esc(story.text) + '</span>' : '') + '<span class="t">' + esc(t('ask.note')) + '</span></div></div>' +
       '<button class="cmpb' + (inCmp ? ' on' : '') + '" data-act="cmp" data-id="' + esc(e.id) + '">' + ic(inCmp ? 'check' : 'plus', 's') + esc(inCmp ? t('cmp.in') : t('cmp.add')) + '<span>' + esc(t('cmp.saved')) + '</span></button>' +
       market(e) +
       (e.description ? '<div class="sech">' + esc(t('desc')) + '</div><p class="descp">' + esc(e.description) + '</p>' : '') +
@@ -267,7 +274,19 @@
       (am ? '<div class="sech">' + esc(t('amen')) + '</div><div class="amen">' + am + '</div>' : '') +
       (hl ? '<div class="sech">' + esc(t('hl')) + '</div><ul class="hl">' + hl + '</ul>' : '') +
       '<div class="priv">' + ic('info', 's') + '<span>' + esc(t('privacy') + (url ? '' : ' ' + t('ask.nobot') + '.')) + '</span></div><div class="pad"></div>' +
-      '<div class="bar"><div class="info"><div class="p">' + esc(c.price) + '<small>' + esc(c.perMonth) + '</small></div><div class="b">' + esc(c.broker) + '</div></div>' + cta + '</div>';
+      '<div class="bar">' + cta + '</div>' + (S.pricesOpen && story ? pricesSheet(story) : '');
+  }
+  /* The price levels of a merged home: price, how many posts, best / may-be-wrong tags. Never who posted. */
+  function pricesSheet(story) {
+    var rows = story.prices.map(function (p) {
+      var cls = p.suspect ? ' fl' : (p.best ? ' lo' : '');
+      var tag = p.suspect ? t('lv.sus') : (p.best ? t('best') : t('lv.same'));
+      return '<div class="lv' + cls + '"><span class="p">' + esc(D.fmtMoney(p.price_vnd, S.lang, false)) + '<small>' + esc(t('perMonth')) + '</small></span>' +
+        '<span class="t">' + esc(tag) + '<small>' + esc(p.count === 1 ? t('lv.post1') : t('lv.posts', { n: p.count })) + '</small></span></div>';
+    }).join('');
+    return '<div class="scrim" data-act="prices-close"></div><div class="sheet" role="dialog" aria-label="' + esc(t('lv.h')) + '"><div class="grab"></div>' +
+      '<div class="hd"><h2>' + esc(t('lv.h')) + '</h2></div><div class="bd">' + rows + '<div class="lnote">' + esc(t('lv.note')) + '</div></div>' +
+      '<div class="ft"><button class="btn sec" data-act="prices-close">' + esc(t('lv.close')) + '</button></div></div>';
   }
 
   /* ---------- COMPARE ---------- */
@@ -322,7 +341,7 @@
   }
   function show() {
     var seq = ++S.seq, v = S.route.view;
-    S.kind = 'loading'; S.items = []; S.page = 1; S.moreKind = ''; S.draft = (v === 'list' && S.route.sheet) ? cloneFilters(S.route.filters) : null;
+    S.kind = 'loading'; S.items = []; S.page = 1; S.moreKind = ''; S.pricesOpen = false; S.draft = (v === 'list' && S.route.sheet) ? cloneFilters(S.route.filters) : null;
     render();
     var metaP = loadMeta(false).then(function () { if (seq === S.seq) { render(); } });
     var main;
@@ -400,6 +419,8 @@
       case 'theme': toggleTheme(); break;
       case 'sheet': S.draft = cloneFilters(S.route.filters); render(); break;
       case 'sheet-close': S.draft = null; render(); break;
+      case 'prices': S.pricesOpen = true; render(); break;
+      case 'prices-close': S.pricesOpen = false; render(); break;
       case 'd-district': d.district = v; render(); break;
       case 'd-price': d.price = v; render(); break;
       case 'd-type': d.type = v; render(); break;
@@ -437,7 +458,14 @@
   });
   D.nav.onPop(function () { S.route = D.nav.current(); show(); });
 
-  var saved = D.prefs.get('scheme');
-  if (saved === 'light' || saved === 'dark') { document.documentElement.setAttribute('data-scheme', saved); }
+  /* Scheme: the visitor's saved choice, else the device (prefers-color-scheme), followed live until they pick one. */
+  var saved = D.prefs.get('scheme'), mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  document.documentElement.setAttribute('data-scheme', (saved === 'light' || saved === 'dark') ? saved : (mq && mq.matches ? 'dark' : 'light'));
+  if (mq && mq.addEventListener) {
+    mq.addEventListener('change', function (ev) {
+      if (D.prefs.get('scheme')) { return; }
+      document.documentElement.setAttribute('data-scheme', ev.matches ? 'dark' : 'light'); render();
+    });
+  }
   show();
 })();
