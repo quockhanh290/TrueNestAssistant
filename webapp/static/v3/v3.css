@@ -143,14 +143,14 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-prow__b span{display:block;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
 .v3-prow__r{text-align:right;flex:none}
 .v3-prow__r b{display:block;font:700 17px/22px var(--f-num)}
+:root[data-list="luoi"] .v3-prev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:none;box-shadow:none;overflow:visible}
 :root[data-list="dense"] .v3-prow{padding-top:5px;padding-bottom:5px}
 :root[data-list="dense"] .v3-prow__img{width:36px;height:36px;border-radius:9px}
 :root[data-list="dense"] .v3-prow__st{display:none}
 :root[data-list="dense"] .v3-prow + .v3-prow::before{left:60px}
-:root[data-list="luoi"] .v3-prev{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:none;box-shadow:none;overflow:visible}
 :root[data-list="luoi"] .v3-prow,:root[data-list="anh"] .v3-prow{flex-direction:column;align-items:stretch;gap:6px;padding:0;background:var(--b-surface);border-radius:20px;box-shadow:var(--b-shadow);overflow:hidden}
 :root[data-list="luoi"] .v3-prow::before,:root[data-list="anh"] .v3-prow::before{display:none}
-:root[data-list="luoi"] .v3-prow__img{width:100%;height:96px;border-radius:0}
+:root[data-list="luoi"] .v3-prow__img{width:100%;height:115px;border-radius:0}
 :root[data-list="luoi"] .v3-prow__b,:root[data-list="luoi"] .v3-prow__r{padding:0 12px}
 :root[data-list="luoi"] .v3-prow__r{padding-bottom:10px;text-align:left}
 :root[data-list="luoi"] .v3-prow__st{display:none}
@@ -243,6 +243,14 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-lr__l2,.v3-lr__l3{display:flex;align-items:center;gap:10px;font:400 12px/16px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v3-lr__l3{color:var(--b-ink-3)}
 .v3-sp{display:inline-flex;align-items:center;gap:3px}
+.v3-sp svg{width:13px;height:13px;flex:none}
+.v3-lr__l2{gap:10px}
+.v3-lr__l3 .v3-where{min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.v3-lr__l3 .v3-am{display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap}
+.v3-lr__l3 .v3-am>[data-amenity]{display:inline-flex;align-items:center;flex:none}
+.v3-lr__l3 .v3-am>[data-amenity] svg{width:13px;height:13px;flex:none}
+.v3-lr__l3 .v3-am>[data-amenity-more]{flex:none;font-family:var(--f-num);font-weight:700}
+.v3-lr__l3 .v3-am>[hidden]{display:none}
 .v3-late{color:var(--b-urgent);font-weight:600}
 .v3-lr__l2 .v3-sp{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .v3-lr__side{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
@@ -264,11 +272,11 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-lr--sk{pointer-events:none}
 
 /* 4 kieu danh sach: chi do <html data-list> (theme.js) quyet */
-:root[data-list="dense"] .v3-lr{min-height:52px;padding:6px 12px 6px 8px;gap:10px}
-:root[data-list="dense"] .v3-lr__ph{width:36px;height:36px;border-radius:10px}
-:root[data-list="dense"] .v3-lr__l3{display:none}
-:root[data-list="dense"] .v3-lr__l1{font-size:14px;line-height:18px}
-:root[data-list="dense"] .v3-lr__pr{font-size:15px;line-height:20px}
+/* DAY (Khanh 23/11): dong chat v3 gon theo mau 02: duong / "2PN . m2 . khu" / tinh trang; khong icon, khong khu o hang 3, khong tien ich. */
+.v3-lr__spec{display:none}
+:root[data-list="dense"] .v3-lr__l2{display:none}
+:root[data-list="dense"] .v3-lr__spec{display:block;font:400 12px/16px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root[data-list="dense"] .v3-lr__l3 .v3-where,:root[data-list="dense"] .v3-lr__l3 .v3-am{display:none}
 :root[data-list="luoi"] .v3-lst,:root[data-list="anh"] .v3-lst{gap:10px;background:none;box-shadow:none;border-radius:0;overflow:visible}
 :root[data-list="luoi"] .v3-lst{display:grid}
 :root[data-list="luoi"] .v3-lst{grid-template-columns:1fr 1fr}
@@ -276,11 +284,11 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 :root[data-list="anh"] .v3-lst{grid-template-columns:1fr}
 :root[data-list="luoi"] .v3-lr,:root[data-list="anh"] .v3-lr{flex-direction:column;align-items:stretch;gap:6px;min-height:0;padding:0 0 10px;border:0;border-radius:18px;background:var(--b-surface);box-shadow:var(--b-shadow);overflow:hidden}
 :root[data-list="luoi"] .v3-lr + .v3-lr,:root[data-list="anh"] .v3-lr + .v3-lr{border-top:0}
-:root[data-list="luoi"] .v3-lr__ph{width:100%;aspect-ratio:4/3;border-radius:0}
-:root[data-list="anh"] .v3-lr__ph{width:100%;aspect-ratio:16/10;border-radius:0}
+/* Goc loi "anh chi 48px": .v3-lr__ph co san height:48px nen aspect-ratio bi bo qua; phai dat height tuong minh o kieu luoi/anh. */
+:root[data-list="luoi"] .v3-lr__ph{width:100%;height:115px;border-radius:0}
+:root[data-list="anh"] .v3-lr__ph{width:100%;height:250px;border-radius:0}
 :root[data-list="luoi"] .v3-lr__b,:root[data-list="luoi"] .v3-lr__side,:root[data-list="anh"] .v3-lr__b,:root[data-list="anh"] .v3-lr__side{padding:0 10px}
 :root[data-list="luoi"] .v3-lr__side,:root[data-list="anh"] .v3-lr__side{flex-direction:row;justify-content:space-between;align-items:baseline;width:100%}
-:root[data-list="luoi"] .v3-lr__l3{display:none}
 :root[data-list="anh"] .v3-lr__pr{font-size:20px;line-height:26px}
 :root[data-list="luoi"] .v3-lr--pick .v3-ck,:root[data-list="anh"] .v3-lr--pick .v3-ck{position:absolute;left:8px;top:8px;background:var(--b-surface)}
 
