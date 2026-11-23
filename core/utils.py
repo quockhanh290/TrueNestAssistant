@@ -23,8 +23,8 @@ log = logging.getLogger("linh")
 # ---------------------------------------------------------------- helpers
 
 def webapp_url(path="/", **params):
-    """Build a v2 Mini App URL from an app path and optional query params."""
-    base = (config.WEBAPP_URL or "").rstrip("/") + "/v2"
+    """Build a broker Mini App URL (prefix /v2 or /v3 per config.WEBAPP_UI)."""
+    base = (config.WEBAPP_URL or "").rstrip("/") + "/" + config.WEBAPP_UI
     path = "/" + path.lstrip("/")
     url = base + ("/" if path == "/" else path)
     if not params:

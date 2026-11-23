@@ -84,3 +84,7 @@ TRANSLATION_ENABLED = os.getenv("TRANSLATION_ENABLED", "1") == "1"
 # public URL; localhost is fine for local dev/testing.
 WEBAPP_URL = os.getenv("WEBAPP_URL", "http://localhost:8080")
 WEBAPP_PORT = int(os.getenv("WEBAPP_PORT", "8080"))
+# Tien to giao dien mini app cho MOI GIOI: "v2" (mac dinh) hoac "v3"; gia tri khac -> "v2".
+WEBAPP_UI = os.getenv("WEBAPP_UI", "v2").strip().lower()
+if WEBAPP_UI not in ("v2", "v3"):
+    WEBAPP_UI = "v2"
