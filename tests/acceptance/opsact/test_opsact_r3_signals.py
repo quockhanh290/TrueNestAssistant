@@ -89,7 +89,8 @@ def test_dismissed_is_not_reported_again_the_same_day(r3, signal):
 
 
 def test_the_keys_follow_the_contract(r3):
-    for signal in SIGNALS:
+    # ai_cap seeds spend >= the daily cap, which blocks later seeding through reserve: seed it last.
+    for signal in sorted(SIGNALS, key=lambda s: s == "ai_cap"):
         r3.ready(signal)
     keys = {r["signal"]: r["key"] for r in r3.alerts()}
     rid = r3.sql("SELECT id FROM listing_reports")[0]["id"]

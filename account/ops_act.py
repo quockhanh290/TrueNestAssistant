@@ -51,7 +51,9 @@ def _registries():
 
 
 def _buttons(signal, data, alert_id, labels):
-    actions = [(label, _callback(alert_id, code)) for label, code in labels.get(signal, lambda _d: ())(data)]
+    # A module declares a web_app button as (label, {"web_app": {"url": ...}}): a dict is kept as is (no callback).
+    actions = [(label, code if isinstance(code, dict) else _callback(alert_id, code))
+               for label, code in labels.get(signal, lambda _d: ())(data)]
     return [actions, [("Bỏ qua", _callback(alert_id, "dismiss"))]]
 
 
@@ -175,9 +177,14 @@ def _current(row, now, path, modules):
             if registered.__name__ != signal:
                 continue
             reader = getattr(module, signal, registered)
+            original = _data(row)
             for item in reader(now, path=path):
-                if item["key"] == row["key"]:
-                    return item["data"]
+                if item["key"] != row["key"]:
+                    continue
+                # turn 2: a bill sent again under the same key is another bill (the button carries the old time)
+                if signal == "bill_wait" and item["data"].get("bill_sent_at") != original.get("bill_sent_at"):
+                    continue
+                return item["data"]
             return None
     return None
 
@@ -316,7 +323,8 @@ def act(alert_id, code, actor, now=None, path=None):
         _log_only(path, alert_id, row["signal"], row["target"], code, actor, now, False, "already")
         return _answer(False, "already", base, [])
     try:
-        result = preview if preview is not None else action["run"](current, actor, now, path)
+        run_data = original_data if action.get("sent") else current
+        result = preview if preview is not None else action["run"](run_data, actor, now, path)
     except Exception:
         with closing(connect(path)) as conn:
             conn.execute("UPDATE ops_alerts SET status='open', acting_at=NULL WHERE id=? AND status='acting'", (alert_id,))
@@ -354,17 +362,33 @@ def act(alert_id, code, actor, now=None, path=None):
         current_buttons = _buttons(row["signal"], current, alert_id, labels)
         return _answer(False, "already" if kind == "already" else "failed", base,
                        current_buttons if kind == "already" else original_buttons)
+    if action.get("keep"):
+        # spec-4 section 6: the action succeeded but the alert stays open with its buttons (a command, a view).
+        with closing(connect(path)) as conn:
+            kept = conn.execute(
+                "UPDATE ops_alerts SET status='open', acting_at=NULL, confirm_text=NULL, confirm_code=NULL, "
+                "confirm_until=NULL WHERE id=? AND status='acting'", (alert_id,)).rowcount
+            store.log_action(conn, alert_id, row["signal"], row["target"], plain, actor, now, bool(kept),
+                             result.get("kind") or "ok")
+            conn.commit()
+        answer = _answer(True, "run" if "run" in result else "done",
+                         _finish_text(base, result.get("text") or "Đã xử lý", now),
+                         _buttons(row["signal"], current, alert_id, labels))
+        if "run" in result:
+            answer["run"] = result["run"]
+        return answer
     notice_failed = False
     try:
-        notice = result.get("notice") or {}
-        db.queue_notification("admin_action_notice", payload=notice, path=path)
+        notice = result.get("notice")
+        if notice:
+            db.queue_notification("admin_action_notice", payload=notice, path=path)
     except Exception:
         notice_failed = True
     with closing(connect(path)) as conn:
         conn.execute("UPDATE ops_alerts SET status='done', acting_at=NULL, decided_at=?, actor_id=?, action=? WHERE id=? AND status='acting'",
                      (now, actor, plain, alert_id))
         store.log_action(conn, alert_id, row["signal"], row["target"], plain, actor, now, True,
-                         "notice_failed" if notice_failed else "queued")
+                         "notice_failed" if notice_failed else "queued" if notice else "done")
         conn.commit()
     undo = action.get("undo")
     done_buttons = ([[(action.get("undo_label"), _callback(alert_id, undo))]] if undo else [])

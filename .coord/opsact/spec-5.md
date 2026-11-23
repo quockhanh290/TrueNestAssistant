@@ -116,7 +116,7 @@ Không có. Ẩn/hiện căn không báo môi giới (cần câu mới thì ph�
 3. **Hỏi lại của Ẩn căn** dùng câu chung 2.4-5 `… Không hoàn tác được.` trong khi có `Hiện lại`: câu sai sự thật. Test không so câu này;
    điều phối chọn: đổi câu riêng cho mã có `undo` (sửa `account/ops_act.py`) hoặc bỏ hỏi lại.
 4. **S22**: số đo 22/11 giả định `stale` = hết hạn; code (`db/listing_dupupdate.py:242,314`) đặt `expired` khi hết hạn, `stale` khi căn bị xoá (:567).
-5. **S28**: deal không có giờ trả tiền; "phí đã thu trong 24 giờ" thật cần cột `paid_at`.
+5. **S28**: deal không có giờ trả tiền; "phí đã thu trong 24 giờ" CHƯA LÀM (Khanh 23/11: không thêm `paid_at` lúc này, để sau). Doanh thu theo ngày chốt.
 6. **S24** đã có trong báo cáo tuần trước lượt 5; test chỉ giữ.
 7. **[chưa kiểm]** `/kho` có giấu căn `expired` không (số đo C08 chưa kiểm).
 8. spec-3 mục 6 ghi `db.ops_act.audit`, bản WIP lượt 3 đặt `audit` + bảng `ops_admin_audit` trong `db/ai_budget_overrides.py`.

@@ -196,12 +196,14 @@ def _setting(key, default, path=None):
         return default
 
 
-def daily_budget_usd(now=None, path=None):
-    """Effective system budget for the Vietnam day containing ``now``."""
+def daily_budget_usd(now=None, path=None, conn=None):
+    """Effective system budget for the Vietnam day containing ``now``. ``conn``: reuse the caller's open
+    connection for the read (a second connection would wait on the caller's own write lock)."""
     base = float(_setting("AI_DAILY_BUDGET_USD", 5.0, path=path))
     try:
         from db import ai_budget_overrides
-        return base * 1.5 if ai_budget_overrides.cap_raised(now=now, path=path) else base
+        raised = ai_budget_overrides.cap_raised(now=_now() if now is None else now, path=path, _conn=conn)
+        return base * 1.5 if raised else base
     except Exception:
         return base
 
@@ -287,7 +289,7 @@ def _check(conn, tid, role, day):
     if role == "broker" and not exempt and not _ON_BEHALF.get() and _broker_blocked(tid):
         return "muted"
     if not exempt:
-        budget = daily_budget_usd(now=now)
+        budget = daily_budget_usd(now=now, conn=conn)
         if _spent(conn, day) >= budget:
             return "system"
     if role == SHARE_ROLE:
@@ -340,7 +342,7 @@ def _block_notices(conn, reason, tid, role, lang, day):
     admin = getattr(config, "ADMIN_TELEGRAM_ID", 0)
     if reason == "system" and admin > 0 and _claim(conn, "admin_cap", admin, day):
         out.append(("broker", admin, "admin_cap", "vi",
-                    {"budget": "%.2f" % daily_budget_usd()}))
+                    {"budget": "%.2f" % daily_budget_usd(now=_now(), conn=conn)}))
     return out
 
 
@@ -402,7 +404,7 @@ def settle(ticket, model, input_tokens, output_tokens, ok=True):
             "UPDATE ai_calls SET model=?, input_tokens=?, output_tokens=?, cost_usd=?, ok=? WHERE id=?",
             (model, int(_num(input_tokens)), int(_num(output_tokens)), cost, 1 if ok else 0, row_id))
         out = []
-        budget = daily_budget_usd()
+        budget = daily_budget_usd(now=_now(), conn=conn)
         admin = getattr(config, "ADMIN_TELEGRAM_ID", 0)
         if budget > 0 and admin > 0:
             spent = _spent(conn, day)

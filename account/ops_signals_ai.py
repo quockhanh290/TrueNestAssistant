@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from contextlib import closing
 
 import db
@@ -93,17 +94,28 @@ def ai_new_broker(now, path=None):
     day = _day(now)
     personal = int(settings.get("AI_NEW_BROKER_DAILY_CAP", path=path))
     pool_cap = float(settings.get("AI_NEW_BROKER_DAILY_USD", path=path))
+    try:
+        rows = _new_broker_rows(day, now, path)
+    except sqlite3.OperationalError:
+        return []          # ai_calls / brokers / tg_listings not created yet: nothing to report
+    if not rows:
+        return []
+    pool_hit = sum(float(r["cost"] or 0) for r in rows) >= pool_cap
+    return _new_broker_items(rows, pool_hit, personal, day, now, path)
+
+
+def _new_broker_rows(day, now, path):
     with closing(connect(path)) as conn:
-        rows = conn.execute(
+        return conn.execute(
             "SELECT c.actor_id,COUNT(*) n,COALESCE(SUM(c.cost_usd),0) cost,b.created_at "
             "FROM ai_calls c JOIN brokers b ON b.user_id=c.actor_id "
             "WHERE c.vn_day=? AND c.pool='new' AND b.created_at>? "
             "AND NOT EXISTS (SELECT 1 FROM tg_listings l WHERE l.broker_id=b.user_id "
             "AND l.status NOT IN ('draft','pending_info')) GROUP BY c.actor_id,b.created_at",
             (day, now - 3 * DAY)).fetchall()
-    if not rows:
-        return []
-    pool_hit = sum(float(r["cost"] or 0) for r in rows) >= pool_cap
+
+
+def _new_broker_items(rows, pool_hit, personal, day, now, path):
     chosen = ([min(rows, key=lambda r: (-int(r["n"]), -float(r["cost"] or 0), int(r["actor_id"])))]
               if pool_hit else [r for r in rows if int(r["n"]) >= personal])
     out = []
@@ -152,7 +164,7 @@ def report_fake(now, path=None):
     try:
         with closing(connect(path)) as conn:
             rows = conn.execute(
-                "SELECT p.report_id,p.reason,r.broker_id,l.parsed FROM report_penalties p "
+                "SELECT p.report_id,p.reason,p.listing_id,r.broker_id,l.parsed,l.status AS listing_status FROM report_penalties p "
                 "JOIN listing_reports r ON r.id=p.report_id LEFT JOIN tg_listings l ON l.id=p.listing_id "
                 "WHERE p.applied_at IS NOT NULL AND p.revoked_at IS NULL").fetchall()
     except Exception:
@@ -166,6 +178,7 @@ def report_fake(now, path=None):
         code = parsed.get("building_name") or parsed.get("district") or "Tin đăng"
         data = {"report_id": row["report_id"], "broker_id": row["broker_id"],
                 "name": _name(row["broker_id"], path), "code": code,
+                "listing_id": row["listing_id"], "listing_status": row["listing_status"],
                 "reason": db.REPORT_REASON_VI.get(row["reason"], row["reason"])}
         out.append({"key": f"report_fake:{row['report_id']}", "signal": "report_fake",
                     "target": str(row["report_id"]), "data": data})
@@ -298,11 +311,11 @@ TEXTS = {"ai_spend": _text_ai_spend, "ai_cap": _text_ai_cap, "ai_new_broker": _t
 LABELS = {"ai_spend": _labels_spend, "ai_cap": _labels_cap, "ai_new_broker": _labels_new,
           "ai_share": _labels_share, "spam_lock": _labels_spam, "report_fake": _labels_report}
 ACTIONS = {
-    ("ai_spend", "ai_lock"): {"run": _ai_lock, "confirm": False, "undo": "ai_unlock", "undo_label": "Gỡ khoá AI"},
+    ("ai_spend", "ai_lock"): {"run": _ai_lock, "confirm": False, "sent": True, "undo": "ai_unlock", "undo_label": "Gỡ khoá AI"},
     ("ai_spend", "ai_unlock"): {"run": _ai_unlock, "undo_of": "ai_lock"},
     ("ai_spend", "cap_up"): {"run": _cap_up, "confirm": True, "undo": None, "undo_label": None},
     ("ai_cap", "cap_up"): {"run": _cap_up, "confirm": True, "undo": None, "undo_label": None},
-    ("ai_new_broker", "ai_lock"): {"run": _ai_lock, "confirm": False, "undo": "ai_unlock", "undo_label": "Gỡ khoá AI"},
+    ("ai_new_broker", "ai_lock"): {"run": _ai_lock, "confirm": False, "sent": True, "undo": "ai_unlock", "undo_label": "Gỡ khoá AI"},
     ("ai_new_broker", "ai_unlock"): {"run": _ai_unlock, "undo_of": "ai_lock"},
     ("ai_share", "share_off"): {"run": _share_off, "confirm": False, "undo": "share_on", "undo_label": "Bật lại dịch link"},
     ("ai_share", "share_on"): {"run": _share_on, "undo_of": "share_off"},

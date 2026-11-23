@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import sqlite3
 import datetime as dt
 import time
 from contextlib import closing
@@ -66,10 +67,15 @@ def _target_for_audit(token):
 
 
 def _active(conn, kind, target, now):
+    """Read-only: a missing table means no override. Never writes, so it is safe inside another
+    connection's write transaction (ai_budget._check/settle hold BEGIN IMMEDIATE)."""
     day, _ = _window(now)
-    return conn.execute(
-        "SELECT 1 FROM ai_budget_overrides WHERE kind=? AND target=? AND vn_day=? AND until_at>?",
-        (kind, str(target), day, now)).fetchone() is not None
+    try:
+        return conn.execute(
+            "SELECT 1 FROM ai_budget_overrides WHERE kind=? AND target=? AND vn_day=? AND until_at>?",
+            (kind, str(target), day, now)).fetchone() is not None
+    except sqlite3.OperationalError:
+        return False
 
 
 def lock_ai(broker_id, actor, now=None, path=None):
@@ -118,10 +124,8 @@ def unlock_ai(broker_id, actor, now=None, path=None):
 def ai_locked(broker_id, now=None, path=None, _conn=None):
     now = _now(now)
     if _conn is not None:
-        ensure_tables(_conn)
         return _active(_conn, "ai_lock", broker_id, now)
     with closing(connect(path)) as conn:
-        ensure_tables(conn)
         return _active(conn, "ai_lock", broker_id, now)
 
 
@@ -152,10 +156,8 @@ def raise_cap(actor, now=None, path=None):
 def cap_raised(now=None, path=None, _conn=None):
     now = _now(now)
     if _conn is not None:
-        ensure_tables(_conn)
         return _active(_conn, "cap_up", "", now)
     with closing(connect(path)) as conn:
-        ensure_tables(conn)
         return _active(conn, "cap_up", "", now)
 
 
@@ -201,18 +203,6 @@ def share_disabled(token, now=None, path=None, _conn=None):
     if not token:
         return False
     if _conn is not None:
-        ensure_tables(_conn)
         return _active(_conn, "share_off", token, now)
     with closing(connect(path)) as conn:
-        ensure_tables(conn)
         return _active(conn, "share_off", token, now)
-
-
-# Temporary managed-sandbox test hook; removed before delivery.
-def pytest_collection_modifyitems(session, config, items):
-    import pathlib
-    import sys
-    import tempfile
-    harness = sys.modules.get("opsbot2b_harness")
-    if harness is not None:
-        harness.TMP_ROOT = pathlib.Path(tempfile.gettempdir()) / "opsbot2b"

@@ -81,3 +81,9 @@ báo cáo căn ảo chờ duyệt sang lượt 5; gỡ khoá tài khoản hỏi 
 - Bỏ dòng xếp `admin_action_notice` payload `{}` khi kết quả hành động không có `notice` (bản WIP e547d41b, quanh dòng 358–360).
 - Khanh duyệt 23/11 (popup qua điều phối) 3 mặc định lượt 4: nút Xem log không hỏi lại; OPS_HOST_ENV mặc định prod
   (bản thử không báo SSH trước khi cắt prod); sau khi chạy lệnh tin vẫn mở và giữ nút.
+- Khanh duyệt 23/11 (popup qua điều phối) 4 mặc định lượt 5: Việc hôm nay cuối báo cáo + việc có nút thành tin riêng;
+  doanh thu theo ngày chốt, bỏ deal miễn phí, CHƯA thêm paid_at ("thu trong 24 giờ" để sau); căn ảo chờ duyệt ≥24 giờ mỗi căn
+  một tin + Ẩn căn/Hiện lại; ảnh lỗi ≥5/giờ, tối đa 1 tin/ngày. Lượt 5 chỉ code sau khi lượt 3 nộp và điều phối gộp.
+- Điều phối 23/11 (phiên kho đo trên a735c4f0): /api/kho chỉ lấy status='submitted' (db/public_stock.py:72–77), nên căn ẩn
+  không lên kho. Việc lượt 5 phải thêm: test chấp nhận "Ẩn căn → biến khỏi /api/kho, link cũ /kho/<id> không lộ dữ liệu"
+  (chỉ đọc db/kho*; link cũ lộ dữ liệu thì báo điều phối, không sửa db/kho*). Viết test này trước khi code lượt 5.
