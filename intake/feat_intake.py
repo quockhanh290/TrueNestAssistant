@@ -2918,15 +2918,28 @@ async def handle_web_draft_saved(ctx, payload):
 # Unsaved drafts offered back after a cleared step: the broker's most recent
 # ones only, so a pile of long-abandoned drafts is not resurfaced forever.
 RESUME_DRAFT_DAYS = 7
-RESUME_DRAFT_MAX = 10
+# Rows read per DB page; NOT a cap -- 23/11 a LIMIT 10 here made the
+# notice say "Còn 10 tin nháp" for a broker with 21.
+_RESUME_DRAFT_PAGE = 50
 
 
 def _unsaved_drafts(uid):
-    """Broker's recent drafts that were never saved (newest first)."""
+    """Every unsaved draft of the broker from the last RESUME_DRAFT_DAYS
+    (newest first). Read page by page, newest first, until a row is older
+    than the window, so the count and the reopened queue are never cut."""
     cutoff = time.time() - RESUME_DRAFT_DAYS * 86400
-    rows = db.list_broker_listings(uid, limit=RESUME_DRAFT_MAX,
-                                   statuses=list(SAVEABLE_STATUSES))
-    return [l for l in rows if (l.get("created_at") or 0) >= cutoff]
+    out, offset = [], 0
+    while True:
+        rows = db.list_broker_listings(uid, limit=_RESUME_DRAFT_PAGE,
+                                       offset=offset,
+                                       statuses=list(SAVEABLE_STATUSES))
+        for l in rows:
+            if (l.get("created_at") or 0) < cutoff:
+                return out
+            out.append(l)
+        if len(rows) < _RESUME_DRAFT_PAGE:
+            return out
+        offset += _RESUME_DRAFT_PAGE
 
 
 async def release_pending_steps(ctx, uid, chat_id, keep_guided=False):

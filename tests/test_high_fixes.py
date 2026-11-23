@@ -834,6 +834,37 @@ class TestLeavingStepsKeepsWork(PendingMixin, LinhFlowTest):
         save = [d for _, d in self.sent_buttons() if d.startswith("cfm:save:")]
         self.assertEqual(save, [f"cfm:save:{cur}"])
 
+    async def test_unsaved_draft_count_is_not_capped_at_ten(self):
+        # 23/11: the notice said "Còn 10 tin nháp" for a broker with 21 --
+        # the count was taken after the DB query had already cut the list.
+        uid = self.broker(phone="0905123456")
+        ids = [self.listing(uid, status="draft")["id"] for _ in range(21)]
+        ud = self.ctx(uid).user_data
+        ud["confirming"] = {"listing_id": ids[0]}
+        await self.cb(uid, "menu:clients")
+        notes = [m for m in self.outbox
+                 if m["kind"] == "send" and "tin nháp" in m["text"]]
+        self.assertEqual(len(notes), 1)
+        self.assertIn("Còn 21 tin nháp", notes[0]["text"])
+        await self.cb(uid, "drafts:resume")
+        cur = ud["confirming"]["listing_id"]
+        queued = [e["listing_id"] for e in ud.get("confirming_queue") or []]
+        self.assertEqual(sorted([cur] + queued), sorted(ids),
+                         "[Mở lại tin nháp] did not reopen every unsaved draft")
+
+    async def test_unsaved_drafts_older_than_the_window_are_not_counted(self):
+        uid = self.broker(phone="0905123456")
+        fresh = self.listing(uid, status="draft")["id"]
+        old = self.listing(uid, status="draft")["id"]
+        conn = db.connect()
+        conn.execute("UPDATE tg_listings SET created_at = ? WHERE id = ?",
+                     (time.time() - 8 * 86400, old))
+        conn.commit()
+        conn.close()
+        from intake import feat_intake
+        self.assertEqual([l["id"] for l in feat_intake._unsaved_drafts(uid)],
+                         [fresh])
+
     async def test_navigation_keeps_the_guided_intake_answers(self):
         uid = self.broker(phone="0905123456")
         cid = self.client(uid)
