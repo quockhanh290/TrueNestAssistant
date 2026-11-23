@@ -13,7 +13,12 @@ for _p in (_KHO,):
         sys.path.append(_p)
 
 from opsact_r5_harness import ADMIN, BROKER, need5, r5  # noqa: F401,E402
-from kho_public_harness import add  # noqa: E402
+import json  # noqa: E402
+import sqlite3  # noqa: E402
+import time  # noqa: E402
+from contextlib import closing  # noqa: E402
+
+from kho_public_harness import good_parsed  # noqa: E402
 
 import webapp.server  # noqa: F401,E402  (puts webapp/ on sys.path)
 import kho_public  # noqa: E402
@@ -47,9 +52,26 @@ def _no_leak(body):
         assert s not in text, f"old link leaked {s!r}: {body}"
 
 
+def _add(path, lid, broker, photos=6):
+    """One card-eligible home under the KHO-RULE card bar (db.public_stock.card_eligible: >=5 distinct web_url
+    photos, quality above the floor, no critical field missing). The kho_public harness add() stores photos with
+    no web_url, so since KHO-RULE turn 1 its homes never reach the card; this seed builds its own rows."""
+    entries = [{"id": f"p{lid}_{i}", "telegram_file_id": f"f{lid}_{i}", "web_url": f"/media/{lid}_{i}.jpg"}
+               for i in range(photos)]
+    now = time.time()
+    with closing(sqlite3.connect(path)) as conn:
+        conn.execute(
+            "INSERT INTO tg_listings(id, broker_id, raw_text, photos, parsed, status, created_at, updated_at,"
+            " photo_hashes) VALUES (?,?,?,?,?,?,?,?,?)",
+            (lid, broker, "raw post 0909999999", json.dumps(entries),
+             json.dumps(good_parsed(), ensure_ascii=False), "submitted", now, now, "{}"))
+        conn.commit()
+    return lid
+
+
 def _seed(kho):
-    lid = "kho5" + kho.listing.__name__[:0] + os.urandom(3).hex()
-    add(kho.w.path, lid, BROKER)
+    lid = "kho5" + os.urandom(3).hex()
+    _add(kho.w.path, lid, BROKER)
     assert lid in _ids(kho.w.path), "seeding: submitted home must be on /api/kho"
     return lid
 

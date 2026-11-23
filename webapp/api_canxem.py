@@ -5,7 +5,7 @@ Codes: 200 ok; 400 bad input; 404 not found or not yours; 409 already settled or
 """
 import os as _lo, sys as _ls  # repo root on sys.path when run as a script
 _ls.path.insert(0, _lo.path.abspath(_lo.path.join(_lo.path.dirname(__file__), "..")))
-from intake import review_queue
+from intake import bundle70, review_queue
 
 KINDS = review_queue.KINDS
 # kind -> actions the screen may call on it (a wrong pair is a 404, never a guess)
@@ -14,7 +14,7 @@ ACTIONS = {
     "photohold": ("cancel", "text"),
     "stray": ("cancel", "attach", "new"),
     "dup": ("update", "new", "keepold"),
-    "draft": ("delete", "update", "keep"),
+    "draft": ("delete", "update", "keep", "bundle0", "bundle1", "bundleboth", "bundlepick"),
     "cap": ("capyes", "capno"),
 }
 _STATUS = {"not_found": 404, "gone": 409, "bad_target": 400, "empty_text": 400,
@@ -52,6 +52,15 @@ def act_api(broker_id, kind, raw_id, action, body):
         result = review_queue.cap_answer(broker_id, raw_id, action == "capyes", source=source)
     elif action == "merge":
         result = review_queue.merge(broker_id, raw_id, source=source)
+    elif action.startswith("bundle"):
+        # SPLIT70: the several-home-types question; the same bundle70.apply the bot b70: buttons call.
+        if action == "bundlepick":
+            choice = body.get("keys")
+            if not isinstance(choice, list) or not choice or not all(isinstance(k, str) for k in choice):
+                return {"ok": False, "error": "bad_target", "error_vi": "Chọn ít nhất một loại căn ạ."}, 400
+        else:
+            choice = action[len("bundle"):]
+        result = bundle70.apply(broker_id, raw_id, choice, source=source)
     elif action == "text":
         text = body.get("text")
         if text is not None and not isinstance(text, str):

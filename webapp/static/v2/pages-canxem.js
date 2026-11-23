@@ -16,13 +16,14 @@
   /* CANXEM2 (Khanh 18/11): the section a row sits in is decided by the server (item.group); `kind` only routes the actions. */
   var GROUP = {
     cap: { icon: 'help', name: 'Chờ trả lời' },
+    bundle: { icon: 'building', name: 'Bài nhiều loại căn' },
     hold: KIND.hold, photohold: KIND.photohold,
     straypick: { icon: 'image', name: 'Ảnh chờ chọn bài' },
     strayattach: { icon: 'image', name: 'Ảnh thêm cho căn đã lưu' },
     dup: KIND.dup, draft: KIND.draft,
     draftold: { icon: 'building', name: 'Nháp cũ' }
   };
-  var GROUP_ORDER = ['cap', 'hold', 'photohold', 'straypick', 'strayattach', 'dup', 'draft', 'draftold'];
+  var GROUP_ORDER = ['cap', 'bundle', 'hold', 'photohold', 'straypick', 'strayattach', 'dup', 'draft', 'draftold'];
   var CANCEL_GROUPS = { hold: 1, photohold: 1, straypick: 1, strayattach: 1 };
   function groupOf(item) { return item.group || item.kind; }
   var ERR = {
@@ -239,6 +240,7 @@
   App.route('/canxem/:kind/:id', 'Chi tiết', function (ctx) {
     var kind = ctx.params.kind, id = ctx.params.id;
     var data = null, picked = '', pickedOld = '', busy = false, text = '', alive = true, zoomed = null;
+    var ticks = {};   /* SPLIT70: the home types ticked on a post with 3+ types */
     watchImages(ctx.el);
     ctx.el.innerHTML = '<main class="cx-page" data-canxem-detail data-kind="' + esc(kind) + '"><div data-cx-body></div></main>';
     var body = ctx.el.querySelector('[data-cx-body]');
@@ -278,6 +280,30 @@
       return found;
     }
     function pickedOldId(d) { var o = pickedOldEntry(d); return o ? o.id : (d.old && d.old.id); }
+    /* SPLIT70 (mẫu ask-2 / ask-3-tick, Khanh 23/11): the server sends the question and its options; 2 types = three
+       rows that answer at once, 3+ types = tick rows + "Chọn tất cả" + the bottom button "Đăng N căn". */
+    function bundleKeys(d) { return (d.options || []).filter(function (o) { return o.key !== 'both' && o.key !== 'all'; }).map(function (o) { return o.key; }); }
+    function tickedKeys(d) { return bundleKeys(d).filter(function (k) { return ticks[k]; }); }
+    function bundleRow(o, d, multi) {
+      var isAll = o.key === 'both' || o.key === 'all';
+      var sub = isAll ? 'Mỗi loại một tin đúng phòng và giá, chung ' + (d.photo_count || 0) + ' ảnh' : 'Đăng một tin ' + o.label.replace(' · ', ', giá ');
+      if (multi) {
+        var on = !!ticks[o.key];
+        return '<button type="button" class="tn-row cx-cand' + (on ? ' is-on' : '') + '" role="checkbox" aria-checked="' + on + '" data-cx-tick="' + esc(o.key) + '"><span class="tn-chk tn-chk--sq" aria-hidden="true">' + UI.ICON.check(14) + '</span>' +
+          '<span class="tn-row__lb">' + esc(o.label) + '<span class="tn-row__sub">' + esc(sub) + '</span></span></button>';
+      }
+      return UI.row({ icon: isAll ? 'grid' : 'building', label: o.label, sub: sub, btn: 'data-cx-bundle="' + esc(o.key) + '"' });
+    }
+    function bundleView(d) {
+      var multi = !!d.multi, keys = bundleKeys(d), picked2 = tickedKeys(d).length;
+      var rows = (d.options || []).filter(function (o) { return multi ? keys.indexOf(o.key) >= 0 : true; });
+      var right = multi ? '<button type="button" class="tn-sec__n" data-cx-tickall>' + (picked2 === keys.length ? 'Bỏ chọn hết' : 'Chọn tất cả') + '</button>' : '';
+      return '<p class="cx-ask" data-cx-question>' + esc(d.title || '') + '</p>' +
+        '<p class="tn-hint cx-sum">' + (multi ? 'Tick các loại muốn đăng, mỗi loại thành một tin, chung ' + (d.photo_count || 0) + ' ảnh.' : 'Bot đọc thấy hai loại căn, mỗi loại một giá.') + '</p>' +
+        photoGrid(d, 'Ảnh của bài') +
+        UI.sec(multi ? 'Chọn căn để đăng · đã chọn ' + picked2 : 'Chọn căn để đăng', right) +
+        '<div class="tn-rows" data-cx-bundle-rows>' + rows.map(function (o) { return bundleRow(o, d, multi); }).join('') + '</div>';
+    }
     function view(d) {
       data = d;
       var meta = GROUP[d.group] || KIND[kind] || KIND.draft, late = d.expiring_soon;
@@ -311,6 +337,8 @@
         inner = '<p class="cx-ask">Tin này giống một tin đã có</p>' + comparison(d, pickedOld) +
           (oldId && oldKind === 'listing' ? '<a class="cx-link" href="/v2/listings/' + esc(oldId) + '" data-go="/listings/' + esc(oldId) + '">Xem tin cũ ›</a>' : '') +
           (po && po.preview && (po.preview.change || []).length ? '<a class="cx-link" data-dupu-open href="/v2/dupupdate/' + esc(id) + '" data-go="/dupupdate/' + encodeURIComponent(id) + '/' + encodeURIComponent(oldId) + '">Chọn trường để cập nhật ›</a>' : '');
+      } else if (d.group === 'bundle') {
+        inner = bundleView(d);
       } else if (d.old) {
         var oldDraft = d.old.status === 'draft' || d.old.status === 'pending_info';
         inner = '<p class="cx-ask">' + (oldDraft ? 'Căn nháp này giống một nháp khác' : 'Căn nháp này giống một căn đã có') + '</p>' +
@@ -340,6 +368,27 @@
           zoomed = lightbox(b.getAttribute('data-zoom'), b.getAttribute('data-cap'));
         });
       });
+      Array.prototype.forEach.call(body.querySelectorAll('[data-cx-bundle]'), function (b) {
+        b.addEventListener('click', function () {
+          var key = b.getAttribute('data-cx-bundle');
+          PF.haptic.select && PF.haptic.select();
+          run('bundle' + key, {}, key === 'both' ? 'Đã tách thành hai nháp ạ.' : 'Đã ghi loại căn ạ.');
+        });
+      });
+      Array.prototype.forEach.call(body.querySelectorAll('[data-cx-tick]'), function (b) {
+        b.addEventListener('click', function () {
+          var key = b.getAttribute('data-cx-tick');
+          ticks[key] = !ticks[key]; PF.haptic.select && PF.haptic.select();
+          body.innerHTML = view(data); bind(); App.refreshChrome();
+        });
+      });
+      var all = body.querySelector('[data-cx-tickall]');
+      if (all) all.addEventListener('click', function () {
+        var keys = bundleKeys(data), every = tickedKeys(data).length === keys.length;
+        keys.forEach(function (k) { ticks[k] = !every; });
+        PF.haptic.select && PF.haptic.select();
+        body.innerHTML = view(data); bind(); App.refreshChrome();
+      });
       var box = body.querySelector('[data-cx-text]');
       if (box) box.addEventListener('input', function () { text = box.value; App.refreshChrome(); });
     }
@@ -359,6 +408,12 @@
 
     function buttons() {
       if (!data) return {};
+      if (kind === 'draft' && data.group === 'bundle') {
+        var chosen = data.multi ? tickedKeys(data) : [];
+        if (!chosen.length) return {};
+        return { main: { text: 'Đăng ' + chosen.length + ' căn', loading: busy,
+          onClick: function () { run('bundlepick', { keys: chosen }, 'Đã tách thành ' + chosen.length + ' nháp ạ.'); } } };
+      }
       if (kind === 'draft' && data.old) {
         var intoDraft = data.old.status === 'draft' || data.old.status === 'pending_info';
         return {

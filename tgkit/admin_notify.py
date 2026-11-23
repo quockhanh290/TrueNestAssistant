@@ -154,7 +154,8 @@ def send_ops_sync(text, buttons) -> bool:
     if not token or not admin_id():
         return False
     markup = {"inline_keyboard": [
-        [{"text": label, "callback_data": data} for label, data in row]
+        [({"text": label, **data} if isinstance(data, dict) else {"text": label, "callback_data": data})
+         for label, data in row]
         for row in (buttons or [])
     ]}
     payload = _payload(text, reply_markup=markup)

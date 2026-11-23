@@ -301,7 +301,9 @@ def act(alert_id, code, actor, now=None, path=None):
     reminder = preview.get("confirm_text") if preview else None
     original_labels = labels[row["signal"]](original_data)
     label = next((shown for shown, action_code in original_labels if action_code == plain), plain)
-    confirm_text = reminder if reminder is not None else f"Xác nhận «{label}»? Không hoàn tác được."
+    # "confirm_tail": an action that has an undo button says so (Ẩn căn, Khanh 23/11); every other button keeps the shared line.
+    tail = action.get("confirm_tail") or "Không hoàn tác được."
+    confirm_text = reminder if reminder is not None else f"Xác nhận «{label}»? {tail}"
     if action.get("confirm") and (not code.endswith(".ok") or
                                   (plain == "remind" and confirm_text != row.get("confirm_text"))):
         shown = base + "\n\n" + (("Sẽ gửi tới môi giới:\n" + confirm_text) if reminder is not None else confirm_text)

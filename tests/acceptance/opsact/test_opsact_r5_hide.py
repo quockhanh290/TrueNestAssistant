@@ -89,6 +89,15 @@ def test_hide_asks_first_and_not_admin_changes_nothing(r5):
     assert r5.status(lid) == "submitted"
 
 
+def test_hide_confirm_says_it_can_be_shown_again(r5):
+    """Khanh 23/11: câu hỏi lại của riêng nút Ẩn căn là "Có thể Hiện lại sau." (có nút Hiện lại), không phải câu chung."""
+    _, aid = waiting(r5)
+    asked = r5.act(aid, "hide")
+    assert asked["kind"] == "confirm", asked
+    assert asked["text"].endswith("\n\nXác nhận «Ẩn căn»? Có thể Hiện lại sau."), asked["text"]
+    assert "Không hoàn tác được." not in asked["text"]
+
+
 def test_hide_done_once_with_undo_button_and_no_broker_message(r5):
     lid, aid = waiting(r5)
     out_before = r5.outbox_count()

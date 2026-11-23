@@ -136,6 +136,8 @@ ALLOWED_PARSED_FIELDS = frozenset(MASTER_SCHEMA) | frozenset(FIELD_ALIASES) | {
     "house_number",
     # IN-21: [low, high] of a written "10~12tr"; price_vnd stays the low end.
     "price_range",
+    # SPLIT70: {"answer", "sibling", "siblings"} once the broker answered the several-home-types question.
+    "bundle70",
 }
 
 

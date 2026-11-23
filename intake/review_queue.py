@@ -19,6 +19,7 @@ import db.listing_dupupdate as dupupdate
 import db.listing_rules as listing_rules
 import db.paste_drafts as paste_drafts
 from media import listing_photos
+from intake import bundle70
 from intake import parser as listing_parser
 from media import photo_rules
 
@@ -32,9 +33,9 @@ DRAFT_STATUSES = ("draft", "pending_info")
 KINDS = ("hold", "photohold", "stray", "dup", "draft", "cap")
 # CANXEM2 (Khanh 18/11): `kind` routes the actions; `group` is the section a broker sees, decided once here
 # so the page, the bot /huy digest and the reminders count the same way.
-GROUPS = ("cap", "hold", "photohold", "straypick", "strayattach", "dup", "draft", "draftold")
+GROUPS = ("cap", "bundle", "hold", "photohold", "straypick", "strayattach", "dup", "draft", "draftold")
 GROUP_NAMES = {
-    "cap": "Chờ trả lời", "hold": "Bài chờ ảnh", "photohold": "Ảnh chờ chữ",
+    "cap": "Chờ trả lời", "bundle": "Bài nhiều loại căn", "hold": "Bài chờ ảnh", "photohold": "Ảnh chờ chữ",
     "straypick": "Ảnh chờ chọn bài", "strayattach": "Ảnh thêm cho căn đã lưu",
     "dup": "Tin trùng", "draft": "Căn nháp", "draftold": "Nháp cũ",
 }
@@ -196,6 +197,17 @@ def _collect(broker_id, now, photo_token):
         if row["id"] in held_listings:
             continue
         missing = listing_rules.missing_required_fields(row, allow_legacy_pet_friendly=True)
+        ask = bundle70.pending_question(broker_id, row)
+        if ask:
+            # SPLIT70: a post with several home types waits for the one question (bot b70: buttons = these options).
+            items.append(_item(
+                "draft", row["id"], row.get("created_at") or 0, None, now, group="bundle",
+                photo_count=listing_photos.photo_count(listing_photos.list_entries(row)),
+                title=ask["text"], sub=f"{len(ask['options'])} loại căn", source=None,
+                missing_count=len(missing), old_id=None, multi=ask["multi"],
+                options=[{"key": key, "label": label} for label, key in ask["buttons"]],
+                thumbs=_listing_thumbs(row, broker_id, token)))
+            continue
         match = draft_match(broker_id, row)
         old = _old_record(broker_id, match["old_ids"][0], now) if match else None
         touched = row.get("updated_at") or row.get("created_at") or 0

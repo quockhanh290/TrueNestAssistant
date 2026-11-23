@@ -18,7 +18,7 @@ def _at(value, lang="vi"):
 
 
 def _button(label, path):
-    return InlineKeyboardMarkup([[InlineKeyboardButton(label, web_app=WebAppInfo(url=webapp_url(path)))]] )
+    return InlineKeyboardMarkup([[InlineKeyboardButton(label, web_app=WebAppInfo(url=webapp_url(path, ui="v2")))]] )
 
 
 def _new_request_markup(lang):
@@ -32,14 +32,14 @@ def _round_full_buttons(request_id, lang):
         [InlineKeyboardButton(renter_text.get("btn_request_more", lang),
                               callback_data="rb:more:" + request_id)],
         [InlineKeyboardButton(renter_text.get("btn_offers", lang),
-                              web_app=WebAppInfo(url=webapp_url("/offers/" + request_id)))],
+                              web_app=WebAppInfo(url=webapp_url("/offers/" + request_id, ui="v2")))],
     ])
 
 
 def _prep_buttons(request_id, lang, *, questions=False):
     rows = [[InlineKeyboardButton(
         renter_text.get("prep_view_schedule", lang),
-        web_app=WebAppInfo(url=webapp_url("/booked/" + request_id)))]]
+        web_app=WebAppInfo(url=webapp_url("/booked/" + request_id, ui="v2")))]]
     if questions:
         tail = request_id[3:] if request_id.startswith("rr:") else request_id
         rows.append([InlineKeyboardButton(
@@ -121,7 +121,7 @@ def _content(row, request):
         home_key = renter.offer_code(request["id"], "home", str(listing_id))
         rows.append([InlineKeyboardButton(
             renter_text.get("deal_check_open", lang),
-            web_app=WebAppInfo(url=webapp_url("/deal/" + request["id"] + "/" + home_key)))])
+            web_app=WebAppInfo(url=webapp_url("/deal/" + request["id"] + "/" + home_key, ui="v2")))])
         return (renter_text.get("deal_check_ask", lang, home=renter_deal_check.home_label(listing_id)),
                 InlineKeyboardMarkup(rows))
     if kind == "notice:debrief_remind":
@@ -138,7 +138,7 @@ def _content(row, request):
         tail = request["id"][3:] if request["id"].startswith("rr:") else request["id"]
         markup = InlineKeyboardMarkup([
             [InlineKeyboardButton(renter_text.get("debrief_more", lang),
-                                  web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"])))],
+                                  web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"], ui="v2")))],
             [InlineKeyboardButton(renter_text.get("debrief_stop", lang), callback_data="rb:ds:" + tail)]])
         return body, markup
     if kind == "notice:price_changed":

@@ -113,8 +113,7 @@ Không có. Ẩn/hiện căn không báo môi giới (cần câu mới thì ph�
    Cần: mã là `dict` thì giữ nguyên, `send_ops_sync` vẽ `{"text": chữ, **dict}`; bot ops sửa tin cũng phải vẽ được. Ba tệp ngoài lượt 5.
 2. **S06 `report_fake` thiếu `listing_id`, `listing_status` trong `data`** (đọc `account/ops_signals_ai.py:151`): không có thì không CAS được
    theo trạng thái đã thấy. Cần lượt 3 thêm hai khoá (đọc `tg_listings.status` lúc quét).
-3. **Hỏi lại của Ẩn căn** dùng câu chung 2.4-5 `… Không hoàn tác được.` trong khi có `Hiện lại`: câu sai sự thật. Test không so câu này;
-   điều phối chọn: đổi câu riêng cho mã có `undo` (sửa `account/ops_act.py`) hoặc bỏ hỏi lại.
+3. **Hỏi lại của Ẩn căn**: ĐÃ QUYẾT (Khanh 23/11): riêng nút Ẩn căn hỏi `Xác nhận «Ẩn căn»? Có thể Hiện lại sau.`; mọi nút khác giữ câu chung `… Không hoàn tác được.` Mã: khoá `confirm_tail` của hành động (`account/ops_act.py`, `account/ops_signals_data._hide_entry`); test `test_hide_confirm_says_it_can_be_shown_again`.
 4. **S22**: số đo 22/11 giả định `stale` = hết hạn; code (`db/listing_dupupdate.py:242,314`) đặt `expired` khi hết hạn, `stale` khi căn bị xoá (:567).
 5. **S28**: deal không có giờ trả tiền; "phí đã thu trong 24 giờ" CHƯA LÀM (Khanh 23/11: không thêm `paid_at` lúc này, để sau). Doanh thu theo ngày chốt.
 6. **S24** đã có trong báo cáo tuần trước lượt 5; test chỉ giữ.
