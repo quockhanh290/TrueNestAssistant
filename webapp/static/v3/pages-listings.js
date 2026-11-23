@@ -579,7 +579,7 @@
     return m ? m[3] + '/' + m[2] + '/' + m[1] : (v ? String(v) : '');
   }
   function detailSkeleton() {
-    return '<div role="status" aria-label="Đang tải"><div class="tn-detail__hero">' + UI.sb('100%', 166, 'border-radius:14px') + '</div>' +
+    return '<div role="status" aria-label="Đang tải"><div class="tn-detail__hero">' + UI.sb('100%', 166, 'height:auto;aspect-ratio:4/3;border-radius:var(--r-card)') + '</div>' +
       '<div class="tn-dh">' + UI.sb('40%', 36) + UI.sb('75%', 18, 'margin-top:6px') + UI.sb('55%', 22, 'margin-top:8px') + UI.sb('70%', 16, 'margin-top:4px') + '</div>' +
       '<div class="tn-facts">' + [1, 2, 3, 4].map(function () { return '<div class="tn-fact">' + UI.sb('20px', 20) + UI.sb('55%', 15, 'margin-top:4px') + UI.sb('70%', 12, 'margin-top:2px') + '</div>'; }).join('') + '</div></div>';
   }
