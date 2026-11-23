@@ -436,7 +436,7 @@
     renterOfferHome: function (id, key) { return request('GET', '/api/renter/offers/' + seg(id) + '/home/' + seg(key)); },
     /** KHO 05/11: GET /api/renter/stock/<rid> -> {lang, texts, read_only, request, items}; POST .../ask {keys} -> {ok, count, next}. */
     renterStock: function (id) { return request('GET', '/api/renter/stock/' + seg(id)); },
-    renterStockAsk: function (id, keys) { return request('POST', '/api/renter/stock/' + seg(id) + '/ask', null, { keys: keys }); },
+    renterStockAsk: function (id, keys, seenPrices) { return request('POST', '/api/renter/stock/' + seg(id) + '/ask', null, { keys: keys, seen_prices: seenPrices || {} }); },
     renterKhoTexts: function () {
       var platform = P(), lang = platform.userLanguage ? platform.userLanguage() : '';
       return textsGet('/api/renter/texts/' + seg('kho-' + (lang || 'en')));
@@ -459,7 +459,7 @@
     saveRenterSchedule: function (id, body) { return request('POST', '/api/renter/schedule/' + seg(id), null, body); },
     cancelRenterBooking: function (id, key) { return request('POST', '/api/renter/schedule/' + seg(id) + '/cancel', null, { key: key }); },
     renterViewing: function (id) { return request('GET', '/api/renter-viewing/' + seg(id)); },
-    confirmRenterViewing: function (id, slot) { return request('POST', '/api/renter-viewing/' + seg(id) + '/confirm', null, { slot_at: slot }); },
+    confirmRenterViewing: function (id, slot, agreedPrices, listingIds) { var body = { slot_at: slot }; if (agreedPrices && Object.keys(agreedPrices).length) body.agreed_prices = agreedPrices; if (listingIds && listingIds.length) body.listing_ids = listingIds; return request('POST', '/api/renter-viewing/' + seg(id) + '/confirm', null, body); },
     declineRenterViewing: function (id) { return request('POST', '/api/renter-viewing/' + seg(id) + '/decline', null, {}); },
     /** CANXEM 08/11: GET /api/canxem -> {items, count}; GET /api/canxem/<kind>/<id>; POST .../<action>. Same functions as the bot buttons. */
     canxem: function () { return request('GET', '/api/canxem'); },

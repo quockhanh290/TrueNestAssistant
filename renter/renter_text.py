@@ -1127,6 +1127,18 @@ _TEXT = {"vi": _VI, "en": _EN, "ru": _RU, "zh": _ZH, "ko": _KO}
 BROKER_VIEWING_TEXT = {
     "message": "Khách đã chọn {n} căn của anh/chị. Anh/chị chọn một giờ xem phù hợp nhé.",
     "button": "Chọn giờ xem",
+    # KHO-RULE round 2 (owner decisions 38, 57, 62, 65): built when it goes out, from the price rule 64 gives now.
+    "lowest": ("Khách muốn xem căn {home} của anh/chị. Giá thấp nhất anh/chị đã đăng cho căn này là {own}. "
+               "Nếu nhận thì nhận khách này ở giá {own}. Không theo được giá thì bỏ qua."),
+    "raised": ("Khách muốn xem căn {home} của anh/chị. Lúc khách yêu cầu, tin ghi {quoted}, giờ ghi {own}. "
+               "Nếu đồng ý thì nhận khách này ở giá {quoted}, tin vẫn ghi {own}. Không theo được giá thì bỏ qua."),
+    "nudge_raised": ("Khách vẫn đang chờ câu trả lời của anh/chị. {home}: nhận khách này ở {quoted} "
+                     "(tin ghi {own}) hoặc bỏ qua."),
+    "many": "Khách chọn {n} căn của anh/chị. Có thể nhận căn này và bỏ căn kia.",
+    "line_lowest": "{i}. {home}: {own}, giá thấp nhất anh/chị đã đăng.",
+    "line_raised": "{i}. {home}: nhận ở {quoted}, tin ghi {own}.",
+    "line_plain": "{i}. {home}: {price}.",
+    "button_homes": "Chọn căn ({n})",
     "cancelled": "Lịch xem lúc {at} đã bị khách thuê hủy.",
     "debrief_summary": "Khách {name} đã xem {total} căn của anh/chị lúc {at}:",
     "debrief_summary_partial": "Khách {name} đã xem {seen}/{total} căn của anh/chị lúc {at}:",
@@ -1138,6 +1150,44 @@ BROKER_VIEWING_TEXT = {
     "closed_cancelled": "Khách {name} đã đóng nhu cầu. Lịch xem lúc {at} đã hủy.",
     "expired": "Nhu cầu của khách {name} đã hết hạn.",
 }
+
+
+def broker_ask_message(broker_id, lines, count, nudge=False):
+    """(text, several): the invitation or the nudge a broker gets, from his lines (renter_schedule.broker_lines)."""
+    money_vi = lambda value: money(value / 1_000_000, "vi")
+    n = len(lines) if lines else int(count or 0)
+    plain = broker_viewing_text("message", broker_id, n=n)
+    if not lines:
+        return plain, n > 1
+    if n == 1:
+        line = lines[0]
+        if nudge:
+            if line["kind"] == "raised":
+                return broker_viewing_text("nudge_raised", broker_id, home=line["title"],
+                                           quoted=money_vi(line["quoted"]), own=money_vi(line["own_now"])), False
+            return plain, False
+        if line["kind"] == "lowest":
+            return broker_viewing_text("lowest", broker_id, home=line["title"], own=money_vi(line["taken"])), False
+        if line["kind"] == "raised":
+            return broker_viewing_text("raised", broker_id, home=line["title"], quoted=money_vi(line["quoted"]),
+                                       own=money_vi(line["own_now"])), False
+        return plain, False
+    if nudge:   # a reminder names a price only where one is to be agreed (a raised price); the rest stays silent
+        extra = [broker_viewing_text("nudge_raised", broker_id, home=line["title"], quoted=money_vi(line["quoted"]),
+                                     own=money_vi(line["own_now"])) for line in lines if line["kind"] == "raised"]
+        return "\n".join([plain] + extra), True
+    rows = [broker_viewing_text("many", broker_id, n=n)]
+    for i, line in enumerate(lines, 1):
+        if line["kind"] == "lowest":
+            rows.append(broker_viewing_text("line_lowest", broker_id, i=i, home=line["title"],
+                                            own=money_vi(line["taken"])))
+        elif line["kind"] == "raised":
+            rows.append(broker_viewing_text("line_raised", broker_id, i=i, home=line["title"],
+                                            quoted=money_vi(line["quoted"]), own=money_vi(line["own_now"])))
+        else:
+            rows.append(broker_viewing_text("line_plain", broker_id, i=i, home=line["title"],
+                                            price=money_vi(line["price_vnd"])))
+    return "\n".join(rows), True
 
 
 def broker_viewing_text(kind, broker_id, **slots):
@@ -2667,3 +2717,51 @@ _add_texts({
     "ko": {"draft_pending": "작성 중인 요청이 있습니다. 계속할까요, 초안을 삭제할까요?",
            "btn_draft_continue": "계속하기", "btn_draft_discard": "초안 삭제"},
 })
+
+
+# KHO-RULE round 2 (owner decisions 26, 40): the price of a card changed between the page and the press.
+_PRICE_CHANGED = {
+    "vi": ("Giá căn {home} vừa đổi từ {old} sang {new}. Bạn vẫn muốn xem chứ?", "Có", "Không",
+           "Đã gửi yêu cầu xem.", "Đã bỏ qua căn này."),
+    "en": ("The price of {home} just changed from {old} to {new}. Do you still want to view it?", "Yes", "No",
+           "Viewing request sent.", "Skipped this home."),
+}
+
+
+def price_changed_text(lang, home, old_vnd, new_vnd):
+    template = _PRICE_CHANGED.get(lang, _PRICE_CHANGED["en"])[0]
+    return template.format(home=home, old=money(old_vnd / 1_000_000, lang), new=money(new_vnd / 1_000_000, lang))
+
+
+def price_changed_button(which, lang):
+    entry = _PRICE_CHANGED.get(lang, _PRICE_CHANGED["en"])
+    return entry[1 if which == "yes" else 2]
+
+
+def price_changed_ack(which, lang):
+    entry = _PRICE_CHANGED.get(lang, _PRICE_CHANGED["en"])
+    return entry[3 if which == "yes" else 4]
+
+
+_BOOKED_PRICE = {
+    "vi": ("{broker} nhận cho bạn xem căn {home} ở giá {price}, thấp hơn {quoted} bạn đã xin.",
+           "{broker} nhận cho bạn xem {taken}, không nhận {skipped}."),
+    "en": ("{broker} will show you {home} at {price}, lower than the {quoted} you asked.",
+           "{broker} will show you {taken} and not {skipped}."),
+}
+
+
+def booked_price_lines(lang, broker_name, payload):
+    """The lines a booked message adds: a lower price taken (57) and the homes not taken (39)."""
+    first, second = _BOOKED_PRICE.get(lang, _BOOKED_PRICE["en"])
+    rows = [first.format(broker=broker_name, home=item["title"], price=money(item["price"] / 1_000_000, lang),
+                         quoted=money(item["quoted"] / 1_000_000, lang)) for item in payload.get("lower") or ()]
+    skipped = [title for title in payload.get("skipped") or () if title]
+    if skipped:
+        from renter import renter_notify
+        taken = [title for title in renter_notify.booking_details(payload.get("request_id"), payload.get("broker_id"))[1]
+                 if title] if payload.get("request_id") else []
+        taken = taken or [item["title"] for item in payload.get("lower") or ()]
+        if taken:
+            rows.append(second.format(broker=broker_name, taken=", ".join(taken), skipped=", ".join(skipped)))
+    return rows

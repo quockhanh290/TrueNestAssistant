@@ -154,7 +154,7 @@ def post_stock_ask(tg_id, request_id, body, now=None):
         return {"error": "not_found"}, 404
     if not isinstance(body, dict):
         return {"error": "bad_field", "reason": "invalid"}, 400
-    return renter_stock.ask(row, body.get("keys"), now)
+    return renter_stock.ask(row, body.get("keys"), now, body.get("seen_prices"))
 
 
 def get_schedule(tg_id, request_id, now=None, username=None, photo_token=None, home=None):
@@ -259,8 +259,9 @@ def get_viewing(broker_id, request_id, now=None):
 
 
 def post_confirm(broker_id, request_id, body, now=None):
-    slot = body.get("slot_at") if isinstance(body, dict) else None
-    return renter_schedule.confirm(broker_id, request_id, slot, _now() if now is None else now)
+    body = body if isinstance(body, dict) else {}
+    return renter_schedule.confirm(broker_id, request_id, body.get("slot_at"), _now() if now is None else now,
+                                   agreed_prices=body.get("agreed_prices"), listing_ids=body.get("listing_ids"))
 
 
 def post_decline(broker_id, request_id, now=None):

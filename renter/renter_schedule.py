@@ -465,6 +465,87 @@ def save_schedule(tg_id, request_id, body, now=None, path=None, username=None):
     return {"ok": True, "rebook_refused": rebook_refused}, 200
 
 
+def _listing_row(conn, listing_id):
+    row = conn.execute("SELECT * FROM tg_listings WHERE id=?", (listing_id,)).fetchone()
+    if not row:
+        return None
+    listing = dict(row)
+    try:
+        listing["parsed"] = json.loads(row["parsed"] or "{}")
+    except ValueError:
+        listing["parsed"] = {}
+    return listing
+
+
+def _own_price(listing):
+    try:
+        return int((listing.get("parsed") or {}).get("price_vnd"))
+    except (TypeError, ValueError):
+        return None
+
+
+def broker_lines(conn, request_id, broker_id, path=None):
+    """The homes this broker was asked for, one line per card, with the price he takes the renter at (KHO-RULE 2.M).
+
+    Taken = min(the price asked, his lowest in the card when asked, his lowest in the card now); a broker whose
+    listings are all gone keeps the locked price. One shared function: /pick, the invitation, the nudge and the
+    confirm all read it. [] when the renter asked nothing through the stock (the old shortlist flow)."""
+    rows = [dict(row) for row in conn.execute(
+        "SELECT * FROM renter_ask_prices WHERE request_id=? AND broker_id=? ORDER BY asked_at, listing_id",
+        (request_id, broker_id))]
+    if not rows:
+        return []
+    from renter import renter_stock
+    cards, index = renter_stock.kho_cards(path)
+    members = {entry["id"]: group for entry, group in cards}
+    grouped = {}
+    for row in rows:
+        grouped.setdefault(row["card"] or row["listing_id"], []).append(row)
+    lines = []
+    for card, group in grouped.items():
+        ids = [row["listing_id"] for row in group]
+        quoted = int(group[0]["quoted_price_vnd"])
+        asked_own = min(int(row["own_price_vnd"] if row["own_price_vnd"] is not None else row["quoted_price_vnd"])
+                        for row in group)
+        entry_id = next((index[i] for i in ids if i in index), None)
+        if entry_id:
+            live = [listing for owner, listing in members.get(entry_id, []) if owner == broker_id]
+        else:
+            live = [found for found in (_listing_row(conn, i) for i in ids)
+                    if found and found.get("status") == "submitted"]
+        live = sorted(((_own_price(item), str(item["id"]), item) for item in live if _own_price(item) is not None),
+                      key=lambda item: item[:2])
+        own_now = live[0][0] if live else None
+        taken = min([quoted, asked_own] + ([own_now] if own_now is not None else []))
+        if live:
+            listing_id = live[0][1]
+        else:
+            listing_id = min(group, key=lambda row: (row["price_vnd"] if row["price_vnd"] is not None else 1 << 60,
+                                                     row["listing_id"]))["listing_id"]
+        if taken < quoted:
+            kind = "lowest"
+        elif own_now is not None and own_now > quoted:
+            kind = "raised"
+        else:
+            kind = "plain"
+        agree = None if (own_now is not None and taken == own_now == quoted) else taken
+        reported = False
+        for item in ids:
+            current = conn.execute("SELECT status FROM tg_listings WHERE id=?", (item,)).fetchone()
+            if (current and current[0] == "rented") or conn.execute(
+                    "SELECT 1 FROM tg_events WHERE listing_id=? AND new_status='rented' AND created_at>=? LIMIT 1",
+                    (item, min(row["asked_at"] for row in group) - 1)).fetchone():
+                reported = True
+        found = _listing_row(conn, listing_id) or {"parsed": {}}
+        parsed = found.get("parsed") or {}
+        lines.append({"card": card, "listing_id": listing_id, "card_ids": set(ids) | {str(i[1]) for i in live},
+                      "quoted": quoted, "own_asked": asked_own, "own_now": own_now, "taken": taken,
+                      "price_vnd": own_now if own_now is not None else asked_own, "agree_price_vnd": agree,
+                      "kind": kind, "reported_rented": reported, "listing": found,
+                      "title": parsed.get("building_name") or renter_offers.safe_title(parsed, "vi")})
+    return lines
+
+
 def broker_page(broker_id, request_id, now=None, path=None):
     renter.migrate(path)
     now = _stamp(_now() if now is None else now)
@@ -476,15 +557,22 @@ def broker_page(broker_id, request_id, now=None, path=None):
             return None
         closed = request["status"] != "chosen" or intent["status"] != "pending"
         homes = []
+        lines = broker_lines(conn, request_id, broker_id, path)
+        covered = set().union(*[line["card_ids"] for line in lines]) if lines else set()
+        sources = [(line["listing"], line) for line in lines]
         for row in conn.execute("SELECT l.* FROM renter_shortlist s JOIN tg_listings l ON l.id=s.listing_id"
                                 " WHERE s.request_id=? AND s.broker_id=?", (request_id, broker_id)):
-            listing = dict(row)
+            if row["id"] not in covered:
+                sources.append((dict(row), None))
+        for listing, line in sources:
+            row = listing
             try:
-                parsed = json.loads(row["parsed"] or "{}")
+                parsed = row["parsed"] if isinstance(row["parsed"], dict) else json.loads(row["parsed"] or "{}")
             except ValueError:
                 parsed = {}
-            urls = renter_offers._photo_urls(listing)
-            price = parsed.get("price_vnd")
+            urls = renter_offers._photo_urls(dict(listing, parsed=json.dumps(parsed)) if isinstance(
+                listing.get("parsed"), dict) else listing)
+            price = line["price_vnd"] if line else parsed.get("price_vnd")
             try:
                 price_text = renter_text.money(float(price) / 1_000_000, "vi", short=True)
             except (TypeError, ValueError):
@@ -497,7 +585,8 @@ def broker_page(broker_id, request_id, now=None, path=None):
                 meta.append(area_text + " m²")
             homes.append({"title": parsed.get("building_name") or renter_offers.safe_title(parsed, "vi"),
                           "thumb": urls[0] if urls else None, "price_vnd": price, "price_text": price_text,
-                          "meta_text": " · ".join(meta)})
+                          "meta_text": " · ".join(meta), "listing_id": row.get("id"),
+                          "agree_price_vnd": line["agree_price_vnd"] if line else None})
         booked = [row[0] for row in conn.execute(
             "SELECT slot_at FROM renter_contact_intents WHERE request_id=? AND status='booked' AND broker_id!=?",
             (request_id, broker_id))]
@@ -535,7 +624,7 @@ def _append_client_note(conn, broker_id, client_id, line, now):
                  (combined, now, client_id, broker_id))
 
 
-def confirm(broker_id, request_id, slot_at, now=None, path=None):
+def confirm(broker_id, request_id, slot_at, now=None, path=None, agreed_prices=None, listing_ids=None):
     renter.migrate(path)
     now = _stamp(_now() if now is None else now)
     if isinstance(slot_at, bool) or not isinstance(slot_at, (int, float)):
@@ -559,6 +648,36 @@ def confirm(broker_id, request_id, slot_at, now=None, path=None):
                                  " AND ABS(slot_at-?)<3600", (request_id, slot_at)).fetchone()
             if clash:
                 return {"error": "slot_taken"}, 409
+            lines = broker_lines(conn, request_id, broker_id, path)
+            chosen_ids = None
+            known = {row[0] for row in conn.execute(
+                "SELECT listing_id FROM renter_shortlist WHERE request_id=? AND broker_id=?",
+                (request_id, broker_id))}
+            for line in lines:
+                known |= line["card_ids"]
+            if isinstance(agreed_prices, dict) and any(str(key) not in known for key in agreed_prices):
+                return {"error": "bad_field"}, 400    # a key that is not a home of this invitation (spec 4.5)
+            if listing_ids is not None:               # decision 23: the homes he takes; a wrong list writes nothing
+                if (not isinstance(listing_ids, (list, tuple)) or not listing_ids
+                        or any(not isinstance(item, str) or item not in known for item in listing_ids)):
+                    return {"error": "bad_field"}, 400
+                chosen_ids = set(listing_ids)
+            taken_lines = [line for line in lines if chosen_ids is None or line["card_ids"] & chosen_ids]
+            if lines and not taken_lines:
+                return {"error": "bad_field"}, 400
+            if any(line["reported_rented"] for line in taken_lines):           # decision 49
+                return {"error": "not_available"}, 409
+            agreed_prices = agreed_prices if isinstance(agreed_prices, dict) else {}
+            writes = []
+            for line in taken_lines:
+                if line["agree_price_vnd"] is None:
+                    continue
+                key = next((k for k in agreed_prices if str(k) in line["card_ids"]), None)
+                value = agreed_prices.get(key) if key is not None else None
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or int(value) != value \
+                        or int(value) != line["agree_price_vnd"]:
+                    return {"error": "price_agreement"}, 409          # nothing written, nothing told (decision 22, 64)
+                writes.append((str(key), line))
             cur = conn.execute("UPDATE renter_contact_intents SET status='booked',slot_at=?,updated_at=?,"
                                " contact_released_at=COALESCE(contact_released_at,?)"
                                " WHERE request_id=? AND broker_id=? AND status='pending'",
@@ -583,13 +702,35 @@ def confirm(broker_id, request_id, slot_at, now=None, path=None):
                 _append_client_note(conn, broker_id, client_id,
                                     f"Telegram: {request['phone']}", now)
 
-            listing_ids = [row[0] for row in conn.execute(
+            shortlisted = [row[0] for row in conn.execute(
                 "SELECT listing_id FROM renter_shortlist WHERE request_id=? AND broker_id=?",
                 (request_id, broker_id))]
+            skipped = [line for line in lines if line not in taken_lines]
+            if lines:
+                taken_ids = set().union(*[line["card_ids"] for line in taken_lines])
+                skipped_ids = set().union(*[line["card_ids"] for line in skipped]) if skipped else set()
+                listing_ids = [i for i in shortlisted if i in taken_ids or (i not in skipped_ids and chosen_ids is None)]
+                listing_ids += [line["listing_id"] for line in taken_lines
+                                if not set(listing_ids) & line["card_ids"]]
+                for gone in skipped_ids & set(shortlisted):
+                    conn.execute("DELETE FROM renter_shortlist WHERE request_id=? AND broker_id=? AND listing_id=?",
+                                 (request_id, broker_id, gone))
+            else:
+                listing_ids = shortlisted
+            for key, line in writes:
+                found = conn.execute(
+                    "UPDATE renter_ask_prices SET agreed_price_vnd=?, agreed_at=? WHERE request_id=? AND broker_id=?"
+                    " AND listing_id=?", (line["agree_price_vnd"], now, request_id, broker_id, key))
+                if not found.rowcount:
+                    conn.execute(
+                        "INSERT INTO renter_ask_prices(request_id,broker_id,listing_id,quoted_price_vnd,own_price_vnd,"
+                        " asked_at,agreed_price_vnd,agreed_at,card,price_vnd) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                        (request_id, broker_id, key, line["quoted"], line["own_asked"], now, line["agree_price_vnd"],
+                         now, line["card"], None))
             from listings import write_core
             made = write_core.schedule_viewing(
                 broker_id, client_id=client_id, listing_ids=listing_ids,
-                scheduled_at=slot_at, max_listings=5, connection=conn)
+                scheduled_at=slot_at, max_listings=5, connection=conn, own_deleted_listing_ok=True)
             if not made.get("ok"):
                 raise RuntimeError("viewing refused")
             viewing_id = made["viewing_id"]
@@ -598,7 +739,10 @@ def confirm(broker_id, request_id, slot_at, now=None, path=None):
                          (viewing_id, client_id, request["phone"], request_id, broker_id))
             ref = str(broker_id) if not intent["reopen_count"] else f"{broker_id}:{intent['reopen_count']}"
             _queue_notice(conn, request, "notice:booked", ref,
-                          {"broker_id": broker_id, "slot_at": slot_at, "listing_ids": listing_ids}, now)
+                          {"broker_id": broker_id, "slot_at": slot_at, "listing_ids": listing_ids,
+                           "lower": [{"title": line["title"], "price": line["taken"], "quoted": line["quoted"]}
+                                     for line in taken_lines if line["taken"] < line["quoted"]],
+                           "skipped": [line["title"] for line in skipped] if lines else []}, now)
             broker = conn.execute("SELECT display_name,name,phone,zalo FROM brokers WHERE user_id=?", (broker_id,)).fetchone()
             conn.commit()
             return {"ok": True, "name": request["name"], "contact": request["phone"],

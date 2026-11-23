@@ -49,6 +49,7 @@ def with_pronoun(text, broker_id=None, *, broker=None):
     """Swap whole-word broker addresses for the broker's pronoun."""
     import re
     p = broker_pronoun(broker_id, broker=broker)
+    text = re.sub(r"\bAnh/chị\b", p.capitalize(), text)   # decision 33: the capital form is one word
     text = re.sub(r"\banh/chị\b", p, text)
     text = re.sub(r"\bAnh\b", p.capitalize(), text)
     return re.sub(r"\banh\b", p, text)

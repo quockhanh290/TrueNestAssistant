@@ -307,10 +307,16 @@ def _renter_viewing_changed(viewing_id, scheduled_at, cancelled=False, *, cancel
         conn.commit()
 
 
+def _own_deleted(broker_id, listing_id):
+    """KHO-RULE 64: a broker who removed his listing after being asked still takes the renter (the one flag)."""
+    row = db.get_listing(listing_id)
+    return bool(row and row.get("broker_id") == broker_id and row.get("status") == "deleted")
+
+
 def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=None,
                      scheduled_at=None, notes="", fill_client_name=True,
                      status="scheduled", allow_cancelled=False,
-                     max_listings=VIEWING_MAX_LISTINGS, connection=None):
+                     max_listings=VIEWING_MAX_LISTINGS, connection=None, own_deleted_listing_ok=False):
     """Create a viewing and record contact; never schedules reminders.
 
     Order (same for bot and web): time window, number of listings, client
@@ -342,7 +348,8 @@ def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=N
                     "candidates": candidates}
         return {"ok": False, "kind": "client_profile_required", "viewing_id": None,
                 "text_vi": texts["client_required"], "candidates": []}
-    if any(not gate.usable_listing(broker_id, lid) for lid in ids):
+    if any(not gate.usable_listing(broker_id, lid)
+           and not (own_deleted_listing_ok and _own_deleted(broker_id, lid)) for lid in ids):
         return {"ok": False, "kind": "not_found", "viewing_id": None,
                 "text_vi": texts["listing_gone"]}
     name = client_name or (client.get("name", "") if client and fill_client_name else "")
