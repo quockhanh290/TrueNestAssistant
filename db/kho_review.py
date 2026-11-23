@@ -267,7 +267,7 @@ def build_entry(unit, brokers, lang, merges=(), path=None, info=None):
                     marks[field] = "filled"
                     break
         entry[field] = value
-        if field == "house_floors" and entry.get("property_type") != "house":
+        if field == "house_floors" and entry.get("property_type") not in ("house", "villa"):
             entry[field] = value = None
         if not _empty(value):
             field_sources[field] = [{"value": value, "listing_id": source_pair[1]["id"],
@@ -343,8 +343,12 @@ def build_entry(unit, brokers, lang, merges=(), path=None, info=None):
     quality_parsed.update({field: entry.get(field) for field in KHO_FIELDS})
     quality_parsed["price_vnd"] = entry["price_vnd"]
     quality_parsed["primary_phone"] = (listing.get("parsed") or {}).get("primary_phone")
+    # listing_quality reads photos through media.listing_photos.normalize_entries,
+    # which drops entries without "id"; the card photos carry the id as "ref".
+    quality_photos = [{"id": str(photo["ref"]), "web_url": photo.get("web_url")}
+                      for photo in entry["photos"] if photo.get("ref")]
     entry["quality"] = public_stock.listing_rules.listing_quality(
-        {"parsed": quality_parsed, "photos": entry["photos"], "status": "submitted"})
+        {"parsed": quality_parsed, "photos": quality_photos, "status": "submitted"})
     prices = sorted({_price for _price in (public_stock._price(item) for _, item in copies) if _price is not None})
     if len(prices) > 1:
         entry["other_prices"] = [price for price in prices if price != entry["price_vnd"]]

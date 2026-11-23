@@ -57,7 +57,10 @@ def seed(db):
     add(db, "h1", A, hashes=[HASH[0], HASH[1]], price_vnd=13_000_000, district="Hải Châu", bedrooms=2)
     add(db, "h2", B, hashes=[HASH[0], flip(HASH[1], 3)], price_vnd=11_000_000, district="Hải Châu", bedrooms=2)
     add(db, "s1", C, hashes=[HASH[2]], price_vnd=8_000_000, district="Sơn Trà", bedrooms=1)
-    add(db, "s2", D, hashes=[HASH[3]], price_vnd=15_000_000, district="Sơn Trà", bedrooms=3, property_type="house")
+    # house_floors: a complete house (KHO-RULE card quality, spec 2.0 line 99); see
+    # test_public_stock.test_a_single_copy_card_scores_its_own_photos for why the card needs the margin today.
+    add(db, "s2", D, hashes=[HASH[3]], price_vnd=15_000_000, district="Sơn Trà", bedrooms=3, property_type="house",
+        house_floors=3)
 
 
 def test_list_needs_no_login_and_groups_same_home(web, db):
@@ -123,7 +126,10 @@ def test_detail_and_unknown_id(web, db):
     seed(db)
     s, d, _ = web.get("/api/kho/h2")
     assert s == 200 and d["id"] == "h2" and d["price_vnd"] == 11_000_000
-    assert web.get("/api/kho/h1")[0] == 404, "h1 is a hidden copy of the same home; only the shown copy has a page"
+    # Rewritten for KHO-RULE (spec .coord/kho-rule/spec.md 2.J line 196-197): every live copy of every home is indexed,
+    # so the id of the hidden copy h1 opens the page of its home h2 (it used to be 404).
+    s, d, _ = web.get("/api/kho/h1")
+    assert s == 200 and d["id"] == "h2" and d["price_vnd"] == 11_000_000, (s, str(d)[:200])
     assert web.get("/api/kho/nope")[0] == 404
 
 
@@ -159,15 +165,20 @@ def test_a_second_request_inside_the_cache_window_does_not_regroup(web, db, monk
 
 
 def test_only_public_photos_are_listed(web, db):
-    add(db, "p1", A, hashes=[HASH[0]], photos=3)
+    """KHO-RULE (spec 2.L line 222, 3.6 line 318): the card needs 5 web_url photos to be on /kho at all, so the
+    fixture has 5 public photos (absolute and relative urls) and one Telegram-only photo, which is never listed."""
+    add(db, "p1", A, hashes=[HASH[0]], photos=6)
     with closing(sqlite3.connect(db)) as conn:
         entries = [{"id": "e0", "telegram_file_id": "tg0", "web_url": "https://r2.example/a.jpg"},
                    {"id": "e1", "telegram_file_id": "tg1", "web_url": None},
-                   {"id": "e2", "telegram_file_id": "tg2", "web_url": "/media/x.jpg"}]
+                   {"id": "e2", "telegram_file_id": "tg2", "web_url": "/media/x.jpg"},
+                   {"id": "e3", "telegram_file_id": "tg3", "web_url": "https://r2.example/c.jpg"},
+                   {"id": "e4", "telegram_file_id": "tg4", "web_url": "https://r2.example/d.jpg"},
+                   {"id": "e5", "telegram_file_id": "tg5", "web_url": "/media/y.jpg"}]
         conn.execute("UPDATE tg_listings SET photos=? WHERE id='p1'", (json.dumps(entries),))
         conn.commit()
     s, d, _ = web.get("/api/kho/p1")
-    assert [p["ref"] for p in d["photos"]] == ["e0", "e2"]
+    assert [p["ref"] for p in d["photos"]] == ["e0", "e2", "e3", "e4", "e5"]
     s, d, _ = web.get("/api/kho")
-    assert d["items"][0]["thumb"] == "https://r2.example/a.jpg" and d["items"][0]["photo_count"] == 2
+    assert d["items"][0]["thumb"] == "https://r2.example/a.jpg" and d["items"][0]["photo_count"] == 5
     assert "photos" not in d["items"][0]
