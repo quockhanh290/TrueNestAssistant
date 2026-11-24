@@ -22,9 +22,11 @@ def test_truenest_viewing_asks_if_it_happened_own_viewing_unchanged(h):
     own_cid = h.client(name="Khách Riêng")
     own_vid = h.viewing(own_cid, lid_own, at=at(10, 0), client_name="Khách Riêng")
     out = tick(h, at(12, 5))
-    asks = with_prefix(out, "dov:")
+    # Khanh decision Q2 24/11 (UXFLOW B1): no separate "did it happen?" step; one message per home with the
+    # outcomes (dol:) and the no-show button.
+    asks = with_prefix(out, "dol:")
     assert len(asks) == 1, [callbacks(e) for e in out]
-    assert "dov:y:" + tn["viewing_id"] in callbacks(asks[0]), callbacks(asks[0])
+    assert not with_prefix(out, "dov:"), [callbacks(e) for e in out]
     assert "vw:noshow:" + tn["viewing_id"] in callbacks(asks[0]), "keep the no-show button"
     own = [e for e in out if any(own_vid in c for c in callbacks(e))]
     assert len(own) == 1, "the own viewing still gets its R2 question"
@@ -37,7 +39,7 @@ def test_after_yes_each_home_gets_four_outcomes_and_bot_equals_web(h):
     lid1, lid2 = h.listing(building_name="Toà Một"), h.listing(building_name="Toà Hai")
     tn = truenest_renter(h, [lid1, lid2], viewing_at=at(10, 0))
     vid = tn["viewing_id"]
-    assert with_prefix(tick(h, at(12, 5)), "dov:"), "setup: no happened question"
+    assert with_prefix(tick(h, at(12, 5)), "dol:"), "setup: no question (Khanh Q2 24/11: per-home, no dov:)"
     set_clock(h, at(12, 7))
     per_home = with_prefix(h.tap(OWNER, "dov:y:" + vid), "dol:")
     by_index = {}

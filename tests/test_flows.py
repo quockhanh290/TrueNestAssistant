@@ -822,7 +822,8 @@ class TestClientPipelinePro(LinhFlowTest):
         self.assertIn("chọn căn nào", self.last_text("edit"))
         await self.cb(uid, f"send2client:chose:{l1['id']}")
         c = db.get_client(cid)
-        self.assertEqual(c["status"], "pending_viewing")
+        # UXFLOW A5 (24/11): tapping a home writes nothing until a time or "Chưa có giờ".
+        self.assertEqual(c["status"], "sent")
 
         # step 4: datetime -> viewing scheduled
         await self.text(uid, "mai 9h sáng")
