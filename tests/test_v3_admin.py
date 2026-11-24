@@ -75,7 +75,7 @@ def v2_scripts():
 
 def v3_scripts():
     n1._need(*ADMIN_FILES)
-    return (n1._v2(*n1.V2_BASE) + [str(V3 / x) for x in ("theme.js", "ui3.js") + n4a.N4A_FILES + n5.N5_FILES + ADMIN_FILES]
+    return (n1._v2(*n1.V2_BASE) + [str(V3 / x) for x in ("theme.js", "ui3.js") + n4a.N4A_FILES + n5.N5_FILES + ("pages-listings.js",) + ADMIN_FILES]
             + n1._v2(*V2_PAGES))
 
 
@@ -838,7 +838,7 @@ def test_send_review_buttons_copy_and_send_like_v2(tmp_path):
                                          "POST /api/share/prepare": {"ok": True, "prepared_id": "pm1"}})
     r = v3(tmp_path, SEND_Q, replies=rep)
     b = r["buttons0"]
-    assert (b["main"]["text"], b["secondary"]["text"]) == ("Gửi cho khách", "Sao chép nội dung"), b
+    assert (b["main"]["text"], b["secondary"]["text"]) == ("Gửi cho khách", "Quay lại chọn"), b  # 23/11 theo mẫu T7; không có client => "khách"
     t = text_of(r["html"])
     assert "2PN Hoàng Sa" in t and "1PN Mỹ Khê" in t and "Chuẩn" in t and "Ngắn" in t
     s = v3(tmp_path, SEND_Q, replies=rep, steps=[PRESS])
@@ -848,8 +848,41 @@ def test_send_review_buttons_copy_and_send_like_v2(tmp_path):
 
 @needs_node
 def test_send_review_copy_copies_text_and_shows_toast(tmp_path):
-    r = v3(tmp_path, SEND_Q, replies=merged(SEND_PREVIEW, LISTING), steps=[SEC])
+    r = v3(tmp_path, SEND_Q, replies=merged(SEND_PREVIEW, LISTING), steps=[{"click": "@[data-copy]"}])
     assert any("em gửi chị 2 căn" in c for c in last(r)["copies"]), last(r)["copies"]
+
+
+# 23/11 SENDPREVIEW-EXT: màn xem lại có khối "Gửi cho <khách>", dòng căn có ảnh/giá/tuổi, nút theo mẫu T7
+SEND_X = {"POST /api/send/preview": dict(SEND_PREVIEW["POST /api/send/preview"],
+    client={"name": "Anh Minh", "summary": "1PN · Sơn Trà · tới 19M"},
+    listings=[{"id": "L1", "title": "2PN Hoàng Sa", "photo": "/p/a.jpg", "price": 17_500_000, "age_days": 3},
+              {"id": "L2", "title": "1PN Mỹ Khê", "photo": None, "price": 12_000_000, "age_days": 0}])}
+
+
+@needs_node
+def test_send_review_shows_client_card_and_rich_rows(tmp_path):
+    r = v3(tmp_path, SEND_Q, replies=merged(SEND_X, LISTING))
+    t = text_of(r["html"])
+    assert "Gửi cho" in t and "Anh Minh" in t and "1PN · Sơn Trà · tới 19M" in t, t[:400]
+    assert "17,5" in t and "3 ngày" in t, "dòng căn phải có giá và tuổi: " + t[:600]
+    assert "/p/a.jpg" in r["html"], "dòng căn có ảnh khi API trả photo"
+    assert "get /api/client" not in " ".join(get_paths(r)).lower() and not [p for p in get_paths(r) if p.startswith("/api/client")],         "không thêm GET riêng cho khách: dữ liệu khách đến từ /api/send/preview"
+
+
+@needs_node
+def test_send_review_buttons_named_after_client_and_back(tmp_path):
+    r = v3(tmp_path, SEND_Q, replies=merged(SEND_X, LISTING))
+    b = r["buttons0"]
+    assert (b["main"]["text"], b["secondary"]["text"]) == ("Gửi cho Anh Minh", "Quay lại chọn"), b
+    s = v3(tmp_path, SEND_Q, replies=merged(SEND_X, LISTING), steps=[SEC])
+    assert not writes(s), "Quay lại chọn không được ghi gì"
+
+
+@needs_node
+def test_send_review_rows_without_extra_fields_still_render(tmp_path):
+    """Máy chủ cũ/thiếu trường: dòng căn vẫn vẽ được (không ảnh/giá/tuổi), nút chính rơi về 'Gửi cho khách'."""
+    r = v3(tmp_path, SEND_Q, replies=merged(SEND_PREVIEW, LISTING))
+    assert "2PN Hoàng Sa" in text_of(r["html"]) and r["buttons0"]["main"]["text"] == "Gửi cho khách"
 
 
 @needs_node
@@ -915,3 +948,17 @@ def test_index_loader_collects_script_sources():
     html = _index()
     pat = r"Array\.prototype\.map\.call\(\s*document\.querySelectorAll\('script\[type=\"application/x-truenest-script\"\]'\),\s*function \(node\)"
     assert re.search(pat, html), "v3/index.html: bộ nạp tệp mất lời gọi document.querySelectorAll(script[type=application/x-truenest-script])"
+
+
+@needs_node
+def test_preview_screen_reuses_v3_listing_detail_not_own_frame(tmp_path):
+    """Mau 05-preview (Khanh 23/11): Xem truoc dung lai chi tiet can v3 (window.TrueNestV3Detail.render, che do khong-broker),
+    khong ve khung rieng v3-adm-hero / v3-adm-pv."""
+    r = v3(tmp_path, "/admin/khoreview/a1/b1/preview", replies=ADMIN_ALL)
+    h = last(r)["html"]
+    assert 'class="tn-detail' in h and "tn-dp" in h, "phai dung khung chi tiet can v3 (tn-detail + khoi gia tn-dp)"
+    assert "v3-adm-hero" not in h and "v3-adm-pv" not in h, "khong tu ve khung moi"
+    assert "data-act=\"status\"" not in h and "Gọi chủ nhà" not in h, "che do xem truoc khong co nut cua moi gioi / so chu nha"
+    t = text_of(h)
+    assert "bạn chọn" in t or "bổ sung" in t, "giu cac cham nho chi admin thay"
+    assert "Chưa đăng" in t, "giu nhan Chua dang"
