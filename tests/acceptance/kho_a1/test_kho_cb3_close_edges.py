@@ -5,6 +5,7 @@ Khanh 23/11 cách (a). Spec: .coord/kho-a1/cb3-close-spec.md
 Road walked (the real one, same as test_kho_cb3_many_brokers.py): the renter asks "Xin xem" from the stock -> sends free
 times 15:00 and 18:00 the next day -> every broker of the card gets an invitation -> brokers confirm on /pick.
 """
+import re
 import threading
 
 import pytest
@@ -103,6 +104,9 @@ def test_the_closed_broker_gets_the_message_in_his_language(app, rw):
     for uid in (B, C):
         assert kinds[uid].count(CLOSED_KIND) == 1, ("broker %s queue kinds" % uid, kinds[uid], states(rw, rid))
         assert sum(CLOSED_VI in t for t in texts[uid]) == 1, ("broker %s got" % uid, texts[uid])
+        # Khanh 23/11: the home's name goes first, "Alpha 12tr: Khách đã chốt lịch với môi giới khác cho căn này."
+        [closed] = [t for t in texts[uid] if CLOSED_VI in t]
+        assert re.search(r"(?m)^[^\n:]*\S[^\n:]*: " + re.escape(CLOSED_VI) + r"\.?\s*$", closed), closed
     assert CLOSED_KIND not in kinds[A] and not any(CLOSED_VI in t for t in texts[A]), (kinds[A], texts[A])
     status, page = view(app, rid, B)
     assert status == 200 and page.get("status") == "closed", (status, page.get("status"))

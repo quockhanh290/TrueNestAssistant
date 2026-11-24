@@ -22,7 +22,12 @@
   `{"request_id", "listing_ids", "titles"}`. Không tên, không số khách. Không thêm ngoại lệ giờ yên lặng.
 - Câu vi duyệt nguyên văn, khoá mới `BROKER_VIEWING_TEXT["closed_other"]` trong `renter/renter_text.py`:
   "Khách đã chốt lịch với môi giới khác cho căn này". Qua `broker_viewing_text` (đại từ MG như các tin khác).
-- MG còn căn khác vẫn mở (luật 2): câu = `"{tên căn}: "` + câu duyệt (vẫn chứa nguyên văn câu duyệt) — xem Câu hỏi 2.
+- KHANH DUYỆT 23/11 (Câu hỏi 2): MỌI tin đóng đều có tên căn ở đầu: `"{tên căn}: "` + câu duyệt + ".", ví dụ
+  "Alpha 12tr: Khách đã chốt lịch với môi giới khác cho căn này." Tên căn = nhãn căn mà chính tin "Xin xem" gửi MG đó
+  đã dùng (tên toà/tiêu đề + giá của MG, viết như các giá khác của tin). Nhiều căn bị đóng: mỗi căn một dòng như vậy.
+  Test: test_the_closed_broker_gets_the_message_in_his_language (dòng `^<nhãn>: <câu duyệt>.$`).
+- KHANH 23/11: Câu 1 → mở lại + báo B, C ("Khách lại cần xem căn này") làm LƯỢT SAU, lượt này CHƯA mở lại.
+  Câu 3 → giữ tiếng Việt, ngôn ngữ MG là việc riêng để sau.
 - Ngôn ngữ MG: hệ thống CHƯA có. Bảng `brokers` chỉ có `pronoun` (db/core.py:31), `with_pronoun` (db/brokers.py:48)
   chỉ đổi anh/chị; mọi khoá `BROKER_VIEWING_TEXT` (renter/renter_text.py:1129) chỉ tiếng Việt. Tin này cũng chỉ vi.
 - Gửi: nhánh mới trong `sender` của `renter/feat_renter_dispatch.py:send_tick` (cạnh `renter_viewing_cancelled`), không nút.
