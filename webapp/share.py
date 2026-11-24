@@ -57,7 +57,8 @@ def _localized_reply(payload, lang):
                 "invalid_token": "err_token", "rate_limited": "err_rate",
                 "invalid_listing": "err_listing", "invalid_reason": "err_report",
                 "invalid_band": "r_err_band", "band_out_of_range": "r_err_range",
-                "band_too_soon": "r_err_soon", "band_required": "r_err_band_required"}
+                "band_too_soon": "r_err_soon", "band_required": "r_err_band_required",
+                "booking_exists": "r_err_exists"}
     key = messages.get(payload.get("error"), "booking_bad")
     if payload.get("error") == "invalid_phone" and payload.get("reason") == "missing_country_code":
         key = "err_phone_country"
@@ -1565,6 +1566,10 @@ def _handle_booking_raw(token, data, client_ip=None):
     if created.get("pending", {}).get("kind") == "duplicate":
         return {"ok": True, "duplicate": True, "booking_id": created["booking_id"],
                 "booking_code": created["booking_code"]}, 200
+    if created.get("pending", {}).get("kind") == "booking_exists":
+        # Khanh 24/11: one open booking per renter per listing; the old one must be cancelled first.
+        return {"error": "booking_exists", "field": "booking",
+                "error_vi": share_text.TEXT["vi"]["r_err_exists"]}, 409
     if not created.get("ok"):
         return {"error": "booking_failed",
                 "error_vi": _share_booking_error(created.get("pending"), share_db.page_client_pronoun(page))}, 400
