@@ -24,6 +24,7 @@ _NOTICE = (
     "Vào Meta › WhatsApp › Configuration › Webhook, sửa Callback URL thành "
     "địa chỉ trên rồi bấm Verify and save."
 )
+_REMEMBERED_URLS: dict[str, str] = {}
 
 
 def extract_url(line: str) -> str | None:
@@ -47,7 +48,7 @@ def handle_line(
             previous = state_file.read().strip()
     except OSError:
         previous = ""
-    if previous == url:
+    if previous == url or _REMEMBERED_URLS.get(state_path) == url:
         return None
 
     try:
@@ -57,17 +58,21 @@ def handle_line(
     if not notified:
         return None
 
-    parent = os.path.dirname(os.path.abspath(state_path))
-    os.makedirs(parent, exist_ok=True)
-    fd = os.open(state_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     try:
-        os.chmod(state_path, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as state_file:
-            fd = -1
-            state_file.write(url + "\n")
-    finally:
-        if fd >= 0:
-            os.close(fd)
+        parent = os.path.dirname(os.path.abspath(state_path))
+        os.makedirs(parent, exist_ok=True)
+        fd = os.open(state_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        try:
+            os.chmod(state_path, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as state_file:
+                fd = -1
+                state_file.write(url + "\n")
+        finally:
+            if fd >= 0:
+                os.close(fd)
+    except OSError:
+        _REMEMBERED_URLS[state_path] = url
+        print("warning: could not save WhatsApp tunnel state", file=sys.stderr)
     return url
 
 
