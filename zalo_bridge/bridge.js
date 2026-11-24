@@ -26,6 +26,7 @@ const { dbCall, saveDeps } = require("./pyio.js");
 const { createSendQueue } = require("./throttle.js");
 const { pair } = require("./pairing.js");
 const { bridgeKey, createQrState, createQrServer } = require("./qrserver.js");
+const { loginWithQr } = require("./qrlogin.js");
 
 // ---- config ----
 const ROOT = path.resolve(__dirname, "..");
@@ -189,25 +190,18 @@ async function main() {
 
   // Admin page (Quản trị › Cầu Zalo) starts pairing; the QR lives only in qrState (memory).
   async function startPairing() {
+    let pairingCredentials = null;
     const result = await pair({
       adminId: "admin-page",
       loginQR: async (onQr) => {
-        let qrWork = Promise.resolve();
-        const pairedApi = await zalo.loginQR({}, (event, data) => {
-          if (event === LoginQRCallbackEventType.QR_GENERATED && data?.qrCode) {
-            const encoded = data.qrCode.split(",")[1] || data.qrCode;
-            qrWork = qrWork.then(() => onQr(Buffer.from(encoded, "base64")));
-            return qrWork;
-          }
-          return undefined;
-        });
-        await qrWork;
-        return pairedApi;
+        const { api, creds } = await loginWithQr(zalo, LoginQRCallbackEventType, onQr);
+        pairingCredentials = creds;
+        return api;
       },
       sendPhoto: async (_chat, png) => ({ message_id: qrState.show(png) }),
       deleteMessage: async (_chat, id) => { qrState.hide(id); },
-      saveCredentials: async (pairedApi) => {
-        fs.writeFileSync(CRED_PATH, JSON.stringify(pairedApi.getContext?.() || {}), { mode: 0o600 });
+      saveCredentials: async () => {
+        fs.writeFileSync(CRED_PATH, JSON.stringify(pairingCredentials), { mode: 0o600 });
         fs.chmodSync(CRED_PATH, 0o600);
       },
       log: console.log,
