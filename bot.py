@@ -1994,7 +1994,7 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     elif data.startswith("client:xpost:"):
         await feat_match.match_xpost(update, ctx)
     elif data.startswith("client:xpostok:"):
-        await feat_match.match_xpost_confirm(update, ctx)
+        return await feat_match.match_xpost_confirm(update, ctx)
     elif data.startswith("client:reqs:"):
         await feat_match.match_requests_list(update, ctx)
     elif data.startswith("mreq:closeyes:"):

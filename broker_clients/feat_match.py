@@ -448,6 +448,7 @@ async def match_xpost_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.edit_message_text(
         xpost_message(result, pn),
         reply_markup=InlineKeyboardMarkup(rows))
+    return bool(result.get("ok"))
 
 
 async def match_requests_list(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
