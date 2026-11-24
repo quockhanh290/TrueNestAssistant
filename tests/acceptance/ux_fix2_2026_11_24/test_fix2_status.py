@@ -13,7 +13,8 @@ import re
 import pytest
 
 from fix2_harness import (BROKER, FORBIDDEN_KEYS, LANGS, SCRIPT, STATES, booked, keys_deep, leaks, listing,
-                          page_scripts, post_book, prod_attr, share_page, state_of, status_of, vn_ts, world)
+                          page_scripts, post_book, prod_attr, set_vn_clock, share_page, state_of, status_of, vn_ts,
+                          world)
 
 CODE_RE = re.compile(r"^[A-Za-z0-9_-]{22,64}$")
 
@@ -94,13 +95,105 @@ def test_state_is_declined_after_the_broker_turns_it_down(h):
     _assert_private(out, b)
 
 
-def test_call_hint_names_the_hours_from_the_one_setting(h):
-    hours = prod_attr("db.share", "STATUS_CALL_AFTER_HOURS")
-    assert isinstance(hours, int) and hours > 0
+def test_broker_cancelling_a_confirmed_booking_is_its_own_state(h):
+    """Khanh 24/11 Q2-B: after 'confirmed 14:00', saying 'the broker could not take it' is wrong."""
+    import share_text
+    from listings import write_core
     b = booked(h)
-    for lang in LANGS:
+    h.tap(BROKER, f"vw:cfh:14:{b['viewing_id']}")
+    assert state_of(b).get("state") == "confirmed"
+    res = write_core.close_viewing(BROKER, b["viewing_id"], "cancelled", origin="broker")
+    assert res.get("ok"), res
+    keys = prod_attr("db.share", "STATUS_TEXT_KEYS")
+    for lang in ("vi", "en"):
         out = state_of(b, lang)
-        assert str(hours) in (out.get("call_hint") or ""), (lang, out.get("call_hint"))
+        assert out.get("state") == "cancelled", out
+        assert out.get("scheduled_at") in (None, ""), out
+        assert out.get("show_call") is True, out
+        text = (out.get("text") or "").strip()
+        assert text and text != share_text.TEXT[lang][keys["declined"]].strip(), out
+        assert re.search(r"cancel" if lang == "en" else r"hu[ỷỷ]|hủy", text, re.I), text
+        _assert_private(out, b)
+
+
+# ---------------------------------------------------------------- "No contact yet? Call the broker" (Khanh 24/11 Q1)
+# The button shows 1 hour after the broker confirmed, counting only 06:00-22:00 Vietnam time.
+NIGHT_CASES = [
+    # (confirmed at, button shows at) as (day, hour, minute) in November 2026, Vietnam time
+    ((10, 10, 0), (10, 11, 0)),      # daytime: plain 1 hour
+    ((10, 6, 30), (10, 7, 30)),
+    ((10, 21, 0), (10, 22, 0)),      # the whole hour fits before 22:00: shows at 22:00 sharp
+    ((10, 21, 30), (11, 6, 30)),     # 30 min before 22:00 + 30 min from 06:00
+    ((10, 21, 59), (11, 6, 59)),     # 1 min before 22:00 + 59 min from 06:00
+    ((10, 22, 0), (11, 7, 0)),       # quiet from 22:00: the hour starts at 06:00
+    ((10, 22, 30), (11, 7, 0)),
+    ((10, 23, 59), (11, 7, 0)),
+    ((11, 0, 0), (11, 7, 0)),        # after midnight: same morning
+    ((11, 5, 0), (11, 7, 0)),        # 05:00-06:00 is quiet and does not count
+    ((11, 5, 59), (11, 7, 0)),
+    ((11, 6, 0), (11, 7, 0)),        # 06:00 sharp counts from 06:00
+]
+
+
+@pytest.mark.parametrize("confirmed,shows", NIGHT_CASES, ids=[f"{c[1]:02d}{c[2]:02d}" for c, _ in NIGHT_CASES])
+def test_call_button_time_counts_one_hour_outside_22_to_06(confirmed, shows):
+    assert prod_attr("db.share", "CALL_BUTTON_AFTER_SECONDS") == 3600
+    assert tuple(prod_attr("db.share", "CALL_QUIET_HOURS")) == (22, 6)
+    fn = prod_attr("db.share", "call_button_at")
+    got = fn(vn_ts(2026, 11, *confirmed))
+    want = vn_ts(2026, 11, *shows)
+    assert abs(got - want) < 1, f"confirmed {confirmed}: button at {got}, want {want} ({shows})"
+
+
+def test_call_button_shows_one_hour_after_a_daytime_confirm(h):
+    b = booked(h)
+    set_vn_clock(h, 2026, 11, 10, 10, 0)
+    h.tap(BROKER, f"vw:cfh:14:{b['viewing_id']}")
+    set_vn_clock(h, 2026, 11, 10, 10, 59)
+    out = state_of(b)
+    assert out.get("state") == "confirmed" and out.get("show_call") is False, out
+    assert abs((out.get("call_after") or 0) - vn_ts(2026, 11, 10, 11)) < 5, out
+    assert (out.get("call_hint") or "").strip(), out
+    set_vn_clock(h, 2026, 11, 10, 11, 0)
+    assert state_of(b).get("show_call") is True
+
+
+def test_call_button_after_a_late_confirm_waits_for_the_morning(h):
+    """Confirmed 21:30: 30 minutes count before 22:00, the other 30 from 06:00 -> the button shows 06:30."""
+    b = booked(h)
+    set_vn_clock(h, 2026, 11, 10, 21, 30)
+    h.tap(BROKER, f"vw:cfh:14:{b['viewing_id']}")
+    for hour, minute in ((22, 31), (23, 59)):
+        set_vn_clock(h, 2026, 11, 10, hour, minute)
+        assert state_of(b).get("show_call") is False, (hour, minute)
+    set_vn_clock(h, 2026, 11, 11, 6, 29)
+    out = state_of(b)
+    assert out.get("show_call") is False, out
+    assert abs((out.get("call_after") or 0) - vn_ts(2026, 11, 11, 6, 30)) < 5, out
+    set_vn_clock(h, 2026, 11, 11, 6, 30)
+    assert state_of(b).get("show_call") is True
+
+
+def test_call_button_clock_restarts_when_the_broker_changes_the_hour(h):
+    from listings import write_core
+    b = booked(h)
+    h.tap(BROKER, f"vw:cfh:14:{b['viewing_id']}")                # confirmed 08:00
+    set_vn_clock(h, 2026, 11, 10, 10, 0)
+    res = write_core.reschedule_viewing(BROKER, b["viewing_id"], vn_ts(2026, 11, 11, 15), source="web")
+    assert res.get("ok"), res
+    set_vn_clock(h, 2026, 11, 10, 10, 30)
+    out = state_of(b)
+    assert out.get("show_call") is False, "the 1-hour wait did not restart at the new hour"
+    assert abs((out.get("call_after") or 0) - vn_ts(2026, 11, 10, 11)) < 5, out
+
+
+def test_no_call_button_while_pending_and_right_away_once_declined(h):
+    b = booked(h)
+    set_vn_clock(h, 2026, 11, 10, 15, 0)
+    out = state_of(b)
+    assert out.get("state") == "pending" and out.get("show_call") is False, out
+    h.tap(BROKER, f"vw:dc:{b['viewing_id']}")
+    assert state_of(b).get("show_call") is True
 
 
 # ---------------------------------------------------------------- language

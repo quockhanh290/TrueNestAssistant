@@ -24,7 +24,7 @@ import db  # noqa: E402,F401
 
 VN = dt.timezone(dt.timedelta(hours=7))
 LANGS = ("vi", "en", "ko", "zh", "ru")
-STATES = ("pending", "confirmed", "declined", "expired")
+STATES = ("pending", "confirmed", "declined", "expired", "cancelled")   # cancelled: Khanh 24/11 Q2-B
 STATUS_PATH = "/s/{token}/booking-status"           # spec 1.3: POST, code in the body, never in the URL
 FORBIDDEN_KEYS = {"phone", "name", "note", "booking_id", "viewing_id", "client_id", "broker_id", "token"}
 SCRIPT = {

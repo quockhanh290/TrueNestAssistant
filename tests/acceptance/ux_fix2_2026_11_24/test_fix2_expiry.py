@@ -156,6 +156,35 @@ def test_old_booking_without_a_band_expires_after_its_time_and_waits_for_the_qui
     assert len(sends_since(h, since)) == 1
 
 
+def test_old_pending_booking_more_than_48_hours_past_its_deadline_closes_without_a_message(h):
+    """Khanh 24/11 Q4-A (deploy day): deadline Wed 11/11 16:00; the job first runs Fri 13/11 16:01 (48 h 1 min
+    later). The booking is closed and reads 'expired', but the broker gets no message."""
+    assert prod_attr("db.share", "EXPIRE_NOTICE_MAX_AGE") == 48 * 3600
+    b = booked(h)
+    set_vn_clock(h, 2026, 11, 13, 16, 1)
+    since = len(h.outbox)
+    assert expire() == 1
+    drain(h)
+    assert not _open(b["viewing_id"])
+    assert state_of(b).get("state") == "expired"
+    assert queue_rows(h, KIND) == [], "a message was queued for a booking expired more than 48 hours ago"
+    assert sends_since(h, since) == []
+
+
+def test_old_pending_booking_at_most_48_hours_past_its_deadline_still_tells_the_broker_once(h):
+    """Same booking, the job first runs Fri 13/11 15:59 (47 h 59 min after the 16:00 deadline): one message."""
+    b = booked(h)
+    set_vn_clock(h, 2026, 11, 13, 15, 59)
+    since = len(h.outbox)
+    assert expire() == 1
+    drain(h)
+    assert not _open(b["viewing_id"])
+    assert len(queue_rows(h, KIND)) == 1
+    got = sends_since(h, since)
+    assert len(got) == 1 and "Khach Thu" in got[0]["text"], [m["text"][:80] for m in got]
+    assert not leaks(got[0]["text"])
+
+
 def test_the_bot_dispatch_job_runs_the_expiry(h):
     b = booked(h)
     set_vn_clock(h, 2026, 11, 11, 16, 2)
