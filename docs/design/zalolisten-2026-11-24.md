@@ -51,3 +51,23 @@
 - Không nâng zca-js.
 - Không đổi `pairing.js`, `qrserver.js`, `qrlogin.js`.
 - Không chạm VPS.
+
+## L7 — Zalo đòi xác thực tài khoản phụ (điều phối thêm 24/11, theo lời Khanh "Chắc vì zalo bắt xác thực tk")
+Đo zca-js 2.2.0: không có mã hoặc sự kiện "checkpoint" riêng. Phiên lưu bị từ chối ra một trong hai dạng:
+- `ZaloApiError("Đăng nhập thất bại")`: mã lỗi gốc của Zalo bị bỏ, không phân biệt được với cookie hết hạn;
+- `ZaloApiError("Failed to fetch server info: <error_message của Zalo>")`: mang nguyên câu của Zalo.
+Websocket đóng kèm `reason`.
+
+Luật:
+- **`scrub(text)`**: mọi dãy ≥ 6 chữ số → `<num>`. `errorTag` áp `scrub` lên message trước khi cắt 80 ký tự. Mọi chữ lấy từ Zalo (message, reason) chỉ được vào log hoặc tin ops sau khi qua `scrub`.
+- **`needsVerification(text)`**: đúng khi text khớp `/xác thực|xac thuc|verif|checkpoint/i`.
+- **`VERIFY_NOTICE`** = `"Zalo yêu cầu xác thực tài khoản phụ: mở app Zalo trên điện thoại hoàn tất xác thực rồi quét QR lại."`
+- **`classifyLoginError`**: `ZaloApiError` có message khớp `needsVerification` thì là `rejected`. `loginSaved` trả thêm `verify: true` trong trường hợp này; các trường hợp khác không có khoá `verify`.
+- **`bridge.js`**:
+  - `rejected` có `verify` → tin ops là `VERIFY_NOTICE + " (" + tag + ")"`;
+  - còn lại giữ tin "mất phiên (<tag>)".
+- **`watchListener`**:
+  - `closed` với `reason` khớp `needsVerification` (mọi mã) → `notifyOps(VERIFY_NOTICE)` và KHÔNG tự nối lại;
+  - log vẫn chỉ ghi mã, không ghi reason.
+- **Không đăng nhập trùng**: vòng thử lại phiên lưu trong `main()` dừng ngay nếu trong lúc chờ admin đã ghép QR (qrState về `paired`). Không được có hai phiên hay hai listener cùng lúc.
+- **README `zalo_bridge/README.md`**, mục Run: thêm câu "Tài khoản phụ phải xác thực xong (số điện thoại, giấy tờ nếu Zalo đòi) trước khi quét QR; Zalo đòi xác thực giữa chừng sẽ đá phiên web."

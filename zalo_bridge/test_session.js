@@ -200,6 +200,64 @@ test("L6 bridge.js wires session.js, never deletes the session file, no bare lis
   assert.ok(/backoffMs\(/.test(src), "saved-login retry must back off");
 });
 
+// ---------------------------------------------------------------- L7 xác thực tài khoản phụ
+const VERIFY = "Zalo yêu cầu xác thực tài khoản phụ: mở app Zalo trên điện thoại hoàn tất xác thực rồi quét QR lại.";
+
+test("L7 scrub masks digit runs >= 6 and errorTag applies it to Zalo text", () => {
+  const { scrub, errorTag } = S();
+  assert.strictEqual(scrub("uid 1234567890 code 12345 tel 0912345678"), "uid <num> code 12345 tel <num>");
+  const tag = errorTag(zaloErr("Failed to fetch server info: tài khoản 0912345678 cần xác thực"));
+  assert.ok(tag.includes("<num>") && !/\d{6,}/.test(tag), tag);
+});
+
+test("L7 needsVerification and VERIFY_NOTICE", () => {
+  const { needsVerification, VERIFY_NOTICE } = S();
+  assert.strictEqual(VERIFY_NOTICE, VERIFY);
+  for (const s of ["Tài khoản cần xác thực", "xac thuc tai khoan", "Please verify your account", "Verification required", "checkpoint"]) {
+    assert.ok(needsVerification(s), s);
+  }
+  for (const s of ["Đăng nhập thất bại", "socket hang up", "", undefined]) assert.ok(!needsVerification(s), String(s));
+});
+
+test("L7 verification message is rejected with verify:true; plain rejection has no verify key", async () => {
+  const { classifyLoginError, loginSaved } = S();
+  const e = zaloErr("Failed to fetch server info: Vui lòng xác thực tài khoản");
+  assert.strictEqual(classifyLoginError(e), "rejected");
+  let { d, p } = credDir();
+  let r = await loginSaved({ login: async () => { throw e; } }, p, { fs, now: () => NOW });
+  assert.strictEqual(r.status, "rejected");
+  assert.strictEqual(r.verify, true);
+  assert.deepStrictEqual(fs.readdirSync(d), ["zalo-credentials.bad-20261124T045726.json"]);
+  ({ d, p } = credDir());
+  r = await loginSaved({ login: async () => { throw zaloErr("Đăng nhập thất bại"); } }, p, { fs, now: () => NOW });
+  assert.ok(!("verify" in r), JSON.stringify(r));
+});
+
+test("L7 closed with a verification reason -> VERIFY_NOTICE, no reconnect, reason never logged", () => {
+  for (const code of [1006, 3003]) {
+    const { t, api, deps } = rig();
+    S().watchListener(api, deps);
+    api.listener.emit("connected");
+    api.listener.emit("closed", code, "account checkpoint 1234567890");
+    assert.deepStrictEqual(t.ops, [VERIFY]);
+    assert.strictEqual(t.timers.length, 0);
+    assert.ok(!t.logs.join(" ").includes("checkpoint"), t.logs);
+  }
+});
+
+test("L7 bridge.js sends VERIFY_NOTICE on verify and stops the saved-login retry once QR pairing succeeds", () => {
+  const src = fs.readFileSync(path.join(__dirname, "bridge.js"), "utf8");
+  assert.ok(/VERIFY_NOTICE/.test(src) && /result\.verify/.test(src), "bridge.js must use result.verify + VERIFY_NOTICE");
+  const loop = src.slice(src.indexOf("loginSaved(") - 400, src.indexOf("loginSaved(") + 1600);
+  assert.ok(/snapshot\(\)\.status\s*===?\s*["']paired["']/.test(loop),
+    "the retry loop must check that QR pairing has not already happened");
+});
+
+test("L7 README tells to finish account verification before scanning", () => {
+  const txt = fs.readFileSync(path.join(__dirname, "README.md"), "utf8");
+  assert.ok(txt.includes("Tài khoản phụ phải xác thực xong (số điện thoại, giấy tờ nếu Zalo đòi) trước khi quét QR"));
+});
+
 (async () => {
   let pass = 0;
   for (const t of tests) {
