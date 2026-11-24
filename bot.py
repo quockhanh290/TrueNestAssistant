@@ -1993,19 +1993,16 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_sendclient.s2c_unknown(update, ctx)
     elif data.startswith("client:xpost:"):
         await feat_match.match_xpost(update, ctx)
-    elif data.startswith("client:broadcast:"):
-        if not feat_premium.requires_tier(update.callback_query.from_user.id,
-                                          "broadcast"):
-            await update.callback_query.answer()
-            await feat_premium.send_gate(update.callback_query, "broadcast",
-                                         update.callback_query.from_user.id,
-                                         edit=True)
-        else:
-            await feat_match.match_broadcast_send(update, ctx)
+    elif data.startswith("client:xpostok:"):
+        return await feat_match.match_xpost_confirm(update, ctx)
     elif data.startswith("client:reqs:"):
         await feat_match.match_requests_list(update, ctx)
+    elif data.startswith("mreq:closeyes:"):
+        await feat_match.match_request_close_confirm(update, ctx)
     elif data.startswith("mreq:close:"):
         await feat_match.match_request_close(update, ctx)
+    elif data == "noop:done":
+        await update.callback_query.answer("Đã xong rồi ạ.")
     elif data.startswith("mresp:view:"):
         await feat_match.match_responses_view(update, ctx)
     elif data.startswith("eve:"):

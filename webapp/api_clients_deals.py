@@ -271,7 +271,11 @@ def get_client_api(broker_id, client_id):
     out["notes_list"] = [line for line in (c.get("notes") or "").splitlines() if line]
     out["closed"] = c.get("status") == "cancelled"
     # XBROKER2: same entry state as the Căn hợp screen (db.xbroker.entry_for_client).
-    out["xbroker"] = None if out["closed"] else db.xbroker.entry_for_client(broker_id, client_id)
+    if out["closed"]:
+        out["xbroker"], out["has_match"] = None, False
+    else:
+        _xb, _mc = db.xbroker.entry_and_match_count(broker_id, client_id)
+        out["xbroker"], out["has_match"] = _xb, _mc > 0
     out["statuses"] = _client_statuses()
     # viewings for this client
     try:

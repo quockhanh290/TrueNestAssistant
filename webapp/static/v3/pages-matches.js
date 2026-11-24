@@ -125,12 +125,11 @@
       var tags = needTags(c);
       var h = '<div class="tn-rows v3-grp">' + U3.clientRow({ to: '/clients/' + String(id), name: c.name, l2: tags.join(' · '), side: '<span class="v3-chev">' + I.chevron(16) + '</span>' }) + '</div>';
       if (sendInventory) h += U3.staleToggle(includeStale, d.stale_count);
+      var xb = d.xbroker || null, xbHtml = '';
+      if (xb) xbHtml = xb.open_request_id
+        ? '<a class="tn-btn tn-btn--soft tn-btn--wide" data-xb-open href="' + goUrl('/xbroker/board/' + encodeURIComponent(xb.open_request_id)) + '" data-go="/xbroker/board/' + esc(encodeURIComponent(xb.open_request_id)) + '">' + I.check(16) + 'Đang tìm liên môi giới · Xem đề xuất</a>'
+        : '<button type="button" class="tn-btn ' + (hasMatch ? 'tn-btn--line ' : '') + 'tn-btn--wide" data-xpost>' + I.send(16) + 'Đăng tìm liên môi giới</button>';
       if (!items.length || (sendInventory && !hasMatch)) {
-        /* XBROKER2: máy chủ chỉ trả d.xbroker khi khách không có căn khớp; đã có yêu cầu mở thì hiện "Đang tìm" thay nút. */
-        var xb = d.xbroker || null, xbHtml = '';
-        if (xb) xbHtml = xb.open_request_id
-          ? '<a class="tn-btn tn-btn--soft tn-btn--wide" data-xb-open href="' + goUrl('/xbroker/board/' + encodeURIComponent(xb.open_request_id)) + '" data-go="/xbroker/board/' + esc(encodeURIComponent(xb.open_request_id)) + '">' + I.check(16) + 'Đang tìm liên môi giới · Xem đề xuất</a>'
-          : '<button type="button" class="tn-btn tn-btn--wide" data-xpost>' + I.send(16) + 'Đăng tìm liên môi giới</button>';
         var xbHint = xb && !xb.open_request_id ? '<p class="tn-hint">Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách.</p>' : '';
         h += UI.emptyState('building', d.empty_title || 'Chưa có căn khớp', d.empty_state === 'no_match' ? 'Thử nới tiêu chí hoặc xem kho căn còn trống.' : '',
           d.empty_state === 'no_match' ? '<div class="tn-list">' + xbHtml + goLink('/clients/' + encodeURIComponent(id) + '/edit', 'Nới tiêu chí') + goLink('/listings', 'Xem tất cả căn còn trống') + '</div>' + xbHint : (xbHtml ? '<div class="tn-list">' + xbHtml + '</div>' + xbHint : ''));
@@ -141,6 +140,7 @@
         function rows(list) { return list.map(function (l) { return matchRow(l, !!sel[l.id], closed, suggestedIds.indexOf(String(l.id)) >= 0); }).join(''); }
         if (hasMatch) h += '<div class="tn-rows v3-grp" data-cards>' + rows(matchedItems) + '</div>';
         if (unmatchedItems.length) h += UI.sec('Tất cả căn còn trống (' + unmatchedItems.length + ')') + '<div class="tn-rows v3-grp" data-cards>' + rows(unmatchedItems) + '</div>';
+        if (hasMatch && xb) h += '<div class="tn-card tn-xb v3-gap">' + xbHtml + '<p class="tn-hint">Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách.</p></div>';
         if (!closed && !nSel()) h += '<p class="tn-hint" data-pick-hint>Chạm ô tròn để chọn nhiều căn, gửi chung một tin.</p>';
       }
       /* Số căn bị ẩn do máy chủ đếm: bản nháp / chờ bổ sung, quá 60 ngày chưa xác nhận, giá thấp hơn hẳn ngân sách tối thiểu. */

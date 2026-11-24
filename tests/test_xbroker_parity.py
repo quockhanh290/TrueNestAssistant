@@ -168,8 +168,9 @@ def test_closed_request_is_refused_and_leaves_list_and_count(xdb):
     # requester closes in the bot
     q_msg = MockMessage(xdb.outbox, MockChat(REQUESTER), MockUser(REQUESTER))
     from test_flows import MockCallbackQuery
-    q = MockCallbackQuery(xdb.outbox, f"mreq:close:{rid}", MockUser(REQUESTER), q_msg)
-    asyncio.run(feat_match.match_request_close(MockUpdate(callback_query=q), _ctx(xdb)))
+    # UX-BROKER-REST item 22 (24/11): mreq:close only asks; the close runs on mreq:closeyes
+    q = MockCallbackQuery(xdb.outbox, f"mreq:closeyes:{rid}", MockUser(REQUESTER), q_msg)
+    asyncio.run(feat_match.match_request_close_confirm(MockUpdate(callback_query=q), _ctx(xdb)))
     req = db.get_match_request(rid)
     assert (req["status"], req["closed_reason"]) == ("closed", "closed_by_owner")
 

@@ -127,27 +127,9 @@ def test_summary_prints_lists_and_ward(xb_db, monkeypatch):
         "bedrooms": 2, "max_price": 15_000_000})
     for _ in range(10):
         _listing(1001, 2, "Hải Châu")
-    monkeypatch.setattr(config, "BROKER_GROUP_ID", 123)
-    monkeypatch.setattr(config, "BROADCAST_COOLDOWN_HOURS", 0)
-    class Q:
-        def __init__(self, client_id):
-            self.from_user = type("U", (), {"id": 1001, "username": "owner"})()
-            self.data = f"client:broadcast:{client_id}"
-        async def answer(self): pass
-        async def edit_message_text(self, *args, **kwargs): pass
-    class Bot:
-        def __init__(self): self.sent = []
-        async def send_message(self, **kwargs):
-            self.sent.append(kwargs)
-            return type("M", (), {"message_id": 1})()
-    bot = Bot()
-    for client_id in (cid, ward_only, plain):
-        asyncio.run(feat_match.match_broadcast_send(
-            type("U", (), {"callback_query": Q(client_id)})(),
-            type("C", (), {"bot": bot})()))
-    # docs/design/xbroker-v1-spec-2026-10-21.md:151-154 defines every summary component.
-    assert len(bot.sent) == 3, "bot thật phải đăng đủ tóm tắt cho cả ba khách"
-    text, ward_text, plain_text = [item["text"] for item in bot.sent]
+    # 24/11 (UX-BROKER-REST item 8): the group broadcast handler was deleted; the summary line is the one
+    # function every surviving surface (xpost preview, request row) prints.
+    text, ward_text, plain_text = [db.match.request_summary_line({"client_id": c}) for c in (cid, ward_only, plain)]
     assert "2PN" in text, "tóm tắt phải in số phòng đầu tiên"
     assert "3PN" in text, "tóm tắt phải in số phòng thứ hai"
     assert "Hải Châu" in text and "Thanh Khê" in text and "An Khê" in text, \

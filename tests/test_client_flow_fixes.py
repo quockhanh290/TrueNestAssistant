@@ -76,7 +76,6 @@ class TestClientFlowFixes(LinhFlowTest):
             f"vw:c:{cid}",
             f"deal:mc:{cid}",
             f"client:reqs:{cid}",
-            f"client:broadcast:{cid}",
         ]
         for data in callbacks:
             with self.subTest(data=data):

@@ -948,7 +948,7 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
         kb = InlineKeyboardMarkup(rows[:6])
     else:
         if p.get("price_vnd"):
-            lines += ["", f"Đúng hết chưa {pn}?"]
+            lines += ["", f"Đúng hết chưa {pn}? Chỗ nào chưa đúng {pn} gõ lại luôn (vd: 2PN, giá 13tr)."]
         else:
             # Q-A2: the missing price is asked as its own question on the card.
             lines += ["", f"Giá thuê bao nhiêu một tháng ạ? {pn.capitalize()} gõ giá giúp em (VD: 13tr), "

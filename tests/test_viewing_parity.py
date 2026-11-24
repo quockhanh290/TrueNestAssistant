@@ -163,7 +163,8 @@ def test_viewing_without_listing_is_saved_and_shown_in_client_profile_on_both():
     assert "Không gắn căn" in picker[-1]["text"]
     outbox = bot_cb("vw:ok", ud)
     assert "Đã đặt lịch xem" in outbox[-1]["text"]
-    assert "không gắn căn" in outbox[-1]["text"]
+    # UX-BROKER-REST item 12: no listing -> "Đã đặt lịch xem ✓ {Thứ} {HH:MM}, {tên}" with no listing part.
+    assert outbox[-1]["text"].startswith("Đã đặt lịch xem ✓ ") and ", căn" not in outbox[-1]["text"]
     status, body = web_call("POST", "/api/viewings", {
         "client_id": cid, "scheduled_at": time.time() + 2 * 86400}, A)
     assert status == 201, body
@@ -185,9 +186,12 @@ def test_cancel_by_bot_button_and_web_route_keeps_the_rows_as_cancelled():
                                         scheduled_at=time.time() + 86400)["viewing_id"]
     listed = bot_cb("menu:viewings")
     assert f"vw:del:{v_bot}" in buttons(listed)
-    outbox = bot_cb(f"vw:del:{v_bot}")
+    asked = bot_cb(f"vw:del:{v_bot}")  # UX-BROKER-REST item 22a: asks first, cancels on yes
+    assert asked[-1]["text"].startswith("Hủy lịch xem ") and f"vw:del:ok:{v_bot}" in buttons(asked)
+    assert db.get_viewing(v_bot)["status"] == "scheduled"
+    outbox = bot_cb(f"vw:del:ok:{v_bot}")
     status, body = web_call("POST", f"/api/viewing/{v_web}/cancel", {}, A)
-    assert "hủy lịch xem" in outbox[-1]["text"]
+    assert "Đã hủy lịch xem ạ." in outbox[-1]["text"]
     assert (status, body["status"], body["changed"]) == (200, "cancelled", True)
     assert db.get_viewing(v_bot) and db.get_viewing(v_web)
     assert comparable(v_bot) == comparable(v_web)
