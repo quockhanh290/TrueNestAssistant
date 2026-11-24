@@ -71,11 +71,14 @@ def test_send2client_chose_callback_preserves_later_client_statuses():
             ctx.user_data = {"send2client": {"client_id": client_id,
                                              "cands": [listing], "selected": []}}
             await bot.on_callback(update, ctx)
+            # UXFLOW A5 (24/11): tapping a home writes nothing; "Chưa có giờ, lưu căn đã chọn" saves the choice.
+            update.callback_query.data = f"send2client:chooselater:{listing}"
+            await bot.on_callback(update, ctx)
 
         outbox = asyncio.run(bot_call(
             routed, BROKER, callback=f"send2client:chose:{listing}"))
-        # feat_sendclient.py:s2c_chose: the real callback asks for a datetime.
-        assert any("Chốt đi xem" in item.get("text", "") for item in outbox), outbox
+        # feat_sendclient.py:s2c_chose: the real callback asks for a time (or "Chưa có giờ").
+        assert any("gõ giờ đi xem" in item.get("text", "") for item in outbox), outbox
 
     # db/client_rules.py: client_status_rank treats scheduled and all later
     # pipeline states as higher than pending_viewing; sent advances to it.

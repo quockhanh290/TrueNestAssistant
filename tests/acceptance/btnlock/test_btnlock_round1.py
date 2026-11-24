@@ -249,7 +249,12 @@ def test_p9_reopened_followup_is_a_new_question(h):                  # GUARD
     tap_on(h, q, f"send2client:chose:{lid1}")
     again = Question(h, OWNER)
     tap_on(h, again, f"send2client:followup:{cid}")
-    tap_on(h, again, f"send2client:chose:{lid2}")
+    asked = tap_on(h, again, f"send2client:chose:{lid2}")
+    # UXFLOW A5 (24/11, coordinator): the choice is written by "Chưa có giờ, lưu căn đã chọn" (or a typed time).
+    later = [b.callback_data for e in asked for b in _buttons(e)
+             if "Chưa có giờ" in (b.text or "") and b.callback_data]
+    assert later, f"A5: no 'Chưa có giờ' button after the new answer: {[_datas(e) for e in asked]}"
+    tap_on(h, again, later[0])
     assert _choice(cid) == lid2, "P9: reopening the followup screen must allow a new answer"
 
 
