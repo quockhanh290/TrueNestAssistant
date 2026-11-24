@@ -21,7 +21,7 @@
   --c-section-title:var(--b-ink); --c-text:var(--b-ink); --c-text-2:var(--b-ink-2); --c-text-3:var(--b-ink-3); --c-text-quiet:var(--b-ink-3);
   --c-muted:var(--b-ink-3); --c-dim:var(--b-ink-3); --c-placeholder:var(--b-ink-3); --c-dot:var(--b-ink-3); --c-chevron:var(--b-ink-3);
   --c-accent:var(--b-link); --c-accent-text:var(--b-link); --c-primary:var(--b-primary); --c-on-primary:var(--b-on-primary);
-  --c-primary-disabled:color-mix(in srgb,var(--b-primary) 45%,var(--b-surface)); --c-on-primary-disabled:var(--b-on-primary);
+  --c-primary-disabled:var(--b-surface-2); --c-on-primary-disabled:var(--b-ink-2);
   --c-bad:var(--b-urgent); --c-field:var(--b-surface-2); --c-good:var(--b-open); --c-warn:var(--b-soon);
   --st-open:var(--b-open); --st-soon:var(--b-soon); --st-rented:var(--b-rented); --st-urgent:var(--b-urgent);
   --st-open-bg:var(--st-open-soft); --st-open-bd:color-mix(in srgb,var(--b-open) 45%,transparent); --st-open-fg:var(--b-open);
@@ -224,6 +224,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-sq{position:relative;width:44px;height:44px;flex:none;border:0;border-radius:var(--r-field);background:var(--b-surface);color:var(--b-ink);display:grid;place-items:center}
 .v3-sq__n{position:absolute;right:-4px;top:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--b-primary);color:var(--b-on-primary);font:600 11px/18px var(--f-body);text-align:center}
 .v3-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.v3-llist [data-lnav]{margin-bottom:var(--s-3)}
 .v3-chip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--b-line);border-radius:var(--r-pill);background:var(--b-surface);color:var(--b-ink);font:500 14px/18px var(--f-body);white-space:nowrap}
 .v3-chip.is-on{background:var(--b-primary);border-color:transparent;color:var(--b-on-primary)}
 .v3-chip__n{font:600 12px/16px var(--f-num);font-variant-numeric:tabular-nums;opacity:.8}
@@ -444,6 +445,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-done__n{margin:10px 4px 0}
 .v3-link{color:var(--c-accent)}
 .v3-ins{padding:12px}
+.v3-pol .tn-fg + .v3-ins{margin-top:var(--s-3)}
 .v3-ins__l{display:flex;flex-wrap:wrap;gap:8px}
 .v3-ins__l .tn-chip{background:var(--c-chip-bg);color:var(--c-accent)}
 .v3-ins__h{margin:10px 4px 0}
@@ -565,6 +567,7 @@ details.v3-disc>summary svg{flex:none}
 .v3-pol .tn-fg + .tn-fg{margin-top:14px}
 .v3-pol .v3-fg__t{margin:0 0 12px;font:600 15px/20px var(--f-body);color:var(--b-ink)}
 .v3-pol .tn-fr{padding:0 0 14px}
+.v3-pol .tn-fr.is-missing{padding-left:0;border-left:0;border-radius:0;background:transparent}
 .v3-pol .tn-fr + .tn-fr::before{content:none;display:none;border:0}
 .v3-pol .tn-fr__lb{justify-content:flex-start;align-items:center;gap:3px;margin:0 0 6px;font:500 13px/18px var(--f-body);color:var(--b-ink-2)}
 .v3-pol .tn-fr.is-bad .tn-fr__lb{color:var(--b-urgent)}
@@ -626,6 +629,9 @@ details.v3-disc>summary svg{flex:none}
 .v3-pol .tn-fr .seg button.v3-chip[aria-pressed="true"],.v3-pol .tn-fr button.v3-chip[data-none][aria-pressed="true"]{background:var(--b-primary);color:var(--b-on-primary);font-weight:600}
 .v3-pol .tn-fr .seg button.v3-chip[aria-pressed="true"]::before{content:none}
 .v3-pol .v3-money > button.v3-chip{padding:0 10px}
+.v3-pol .v3-district-chips{box-sizing:border-box;flex-wrap:wrap;width:100%;margin:var(--s-3) 0 0;padding:0;overflow-x:visible}
+.v3-pol .v3-district-chips .tn-fr__hint{box-sizing:border-box;flex:1 0 100%;width:100%;margin:0}
+.v3-pol .v3-district-chips .tn-chip{min-height:36px;border-radius:var(--r-pill);background:var(--b-surface-2);color:var(--b-ink);font:500 14px/18px var(--f-body)}
 .v3-pol .v3-notes{padding:0 0 4px}
 .v3-pol .v3-notes p{margin:0 0 6px}
 .v3-pol .tn-fg .v3-dup__b{margin:0 0 14px}
@@ -633,8 +639,7 @@ details.v3-disc>summary svg{flex:none}
 /* Loi dinh the (Khanh 23/11): o so lieu + dong ke duoi cach 12px nhu khoang cach giua hai o (mau 25) */
 .v3-tiles + .tn-rows{margin-top:12px}
 
-/* QA1 Q24: chu tren nen 'Con thieu' o che do toi >= 4,5 */
-:root[data-scheme="dark"] .tn-fr.is-missing{background:color-mix(in srgb,var(--b-urgent) 8%,var(--b-surface))}
+/* UIFORM: hang thieu giu nhan mau canh bao, khong doi kich thuoc o dieu khien. */
 /* QA1 C: dong lich xem / trang chia se gon (mau 38, 42): chi cham ca dong, khong nut; chi tiet giu bo nut ba cap trong noi dung */
 .v3-vw--row,.v3-shrow{cursor:pointer}
 .v3-vw--row:active,.v3-shrow:active{background:var(--b-surface-2)}
