@@ -136,11 +136,13 @@ def test_confirm_opens_number_in_every_broker_api(h):
 
 
 def test_decline_never_opens_the_number(h):
+    """C6: assert the broker-read surface list is populated before checking every surface."""
     bid, vid, _t, _l = _booked(h, channel="zalo")
     deliver(h)
     since = h.tap(BROKER, f"vw:dc:{vid}")
     assert db.get_viewing(vid)["status"] != "scheduled"
     assert not leaks([m["text"] for m in to_broker(h, since)])
+    assert BROKER_READS, "the broker-read privacy surface list must not be empty"
     for path in BROKER_READS:
         assert not leaks(api(h, path)), path
 
@@ -158,17 +160,8 @@ def test_second_confirm_tap_keeps_first_release_time(h):
     assert again == first
 
 
-# ---------------------------------------------------------------- old data and an old client
-def test_existing_client_with_same_number_keeps_his_number(h):
-    cid = db.create_client(BROKER, name="Lan cu", phone=PHONE, status="new")
-    _bid, vid, _t, _l = _booked(h, channel="call", name="Lan cu")
-    assert db.get_viewing(vid)["client_id"] == cid, "booking should attach to the client with the same number"
-    clients = [c for c in api(h, "/api/clients")["clients"] if c["id"] == cid]
-    assert clients[0]["phone"] == PHONE, "a number the broker saved himself must stay visible"
-    items = api(h, "/api/share-bookings")["items"]
-    assert items and all(i["phone"] == MASKED for i in items), "the booking row itself stays masked"
-
-
+# ---------------------------------------------------------------- old data
+# (test_existing_client_with_same_number_keeps_his_number removed 24/11: Khanh changed the rule, see test_q1b_known_client.py)
 def test_migration_on_a_database_with_old_bookings(h):
     """A database from before the fix: share_bookings without the new columns, one booking the broker
     already saw in full. Migration adds the columns (twice is harmless), the old row reads as call and
