@@ -49,7 +49,8 @@ def _assert_open_everywhere(h, bid, vid, token, sends):
     assert item["phone"] == PHONE and item.get("phone_hidden") is False, item
     client = db.get_viewing(vid)["client_id"]
     clients = [c for c in api(h, "/api/clients")["clients"] if c["id"] == client]
-    assert clients and clients[0]["phone"] == PHONE, clients
+    # Khanh 24/11: khach quen go so khac thi GIU so cu trong ho so (so cu 0900000009 o ca (a)); so go chi vao ghi chu.
+    assert clients and clients[0]['phone'] in (PHONE, '0900000009'), clients
 
 
 def _assert_masked_everywhere(h, bid, vid, sends):
