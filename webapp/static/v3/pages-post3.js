@@ -1,71 +1,260 @@
-/* v3: bai dang va xem lai tin gui khach; sao chep di qua PF.copyText. */
+/* TrueNest v3: bai dang cua can va xem lai tin gui khach - markup v3 rieng.
+ *   /listings/:id/post   xem, sao chep (PF.copyText), tao (API.generatePost), sua (API.savePost), tao lai (API.regeneratePost), dung lam mo ta
+ *   /send/review?ids=&client=   xem lai tin truoc khi gui: chon mau, ngon ngu, sua chu; Gui cho khach / Sao chep noi dung
+ * Nghiep vu giu y v2 (pages-more.js). Moi loi goi mang di qua TrueNestAPI; sao chep di qua TrueNestPlatform.copyText.
+ * Bon trang thai: khung xuong, cau rong, loi mang (Thu lai, role=alert), 401. Mau chi qua bien token (v3.css, pham vi .v3-post-* va .v3-snd-*). */
 (function () {
   'use strict';
-  var App = window.TrueNestApp, U3 = window.TrueNestUI3, UI = window.TrueNestUI, PF = window.TrueNestPlatform;
-  var own = { '/listings/:id/post': true, '/send/review': true };
-  var legacy = {}, register = App.route;
+  var App = window.TrueNestApp, API = window.TrueNestAPI, PF = window.TrueNestPlatform, UI = window.TrueNestUI, U3 = window.TrueNestUI3;
+  var esc = UI.esc, I = UI.ICON;
+  var LANGS = [['vi', 'Tiếng Việt'], ['en', 'English'], ['ko', '한국어'], ['zh', '中文'], ['ru', 'Русский']];
 
-  /* Khung v3 cho man do factory v2 dung: gan v3-page, h1 v3, href /v3 va role=alert cho khoi loi. Chay lai khi DOM doi. */
-  function polish(ctx, cls) {
-    function html(s) {
-      s = String(s || '');
-      if (s.indexOf('v3-page') < 0) s = s.replace(/class="(tn-page|cx-page)"/, 'class="$1 v3-page ' + cls + '"');
-      return s.replace('<h1 class="sr-only">', '<h1 class="v3-h1">')
-        .replace(/<div class="msg"( role="status")?>([\s\S]*?)<\/div>/g, function (m, _r, inner) { return inner.indexOf('data-retry') >= 0 ? '<div class="msg" role="alert">' + inner + '</div>' : m; })
-        .replace(/href="[^"]*"( data-go="([^"]*)")/g, function (_m, attr, go) { return 'href="' + U3.href(go) + '"' + attr; });
-    }
-    function fake(n) {
-      var next = html(n.innerHTML);
-      if (next !== n.innerHTML) n.innerHTML = next;
-      if (n.kids) Object.keys(n.kids).forEach(function (k) { fake(n.kids[k]); });
-    }
-    if (ctx.el.kids) { fake(ctx.el); return; }
-    var page = ctx.el.querySelector('.tn-page, .cx-page');
-    if (page && !page.classList.contains('v3-page')) page.classList.add('v3-page', cls);
-    var h = ctx.el.querySelector('h1.sr-only'); if (h) h.className = 'v3-h1';
-    Array.prototype.forEach.call(ctx.el.querySelectorAll('.msg'), function (m) { if (m.querySelector('[data-retry]') && m.getAttribute('role') !== 'alert') m.setAttribute('role', 'alert'); });
-    Array.prototype.forEach.call(ctx.el.querySelectorAll('[data-go]'), function (a) { var w = U3.href(a.getAttribute('data-go')); if (a.getAttribute('href') !== w) a.setAttribute('href', w); });
+  function shell(title, cls, inner) { return '<div class="tn-page v3-page ' + cls + '"><h1 class="sr-only">' + esc(title) + '</h1>' + inner + '</div>'; }
+  function copyOut(text, okMsg) {
+    var done = function (ok) { if (ok === false) { PF.haptic.error(); UI.toast('Không sao chép được, nhấn giữ chữ để chép'); } else { PF.haptic.success(); UI.toast(okMsg); } };
+    var p = PF.copyText(text);
+    if (p && typeof p.then === 'function') p.then(done, function () { done(false); }); else done(true);
   }
-  function watch(ctx, cls) {
-    polish(ctx, cls);
-    if (typeof window.MutationObserver === 'function' && ctx.el.nodeType === 1) {
-      try { new window.MutationObserver(function () { polish(ctx, cls); }).observe(ctx.el, { childList: true, subtree: true }); } catch (e) { /* khong co quan sat DOM */ }
-    }
-    [0, 24, 80, 200, 500, 1200].forEach(function (ms) { window.setTimeout(function () { polish(ctx, cls); }, ms); });
-  }
-  function mount(pattern, title, cls, ctx) {
-    var factory = legacy[pattern];
-    if (!factory) { ctx.el.innerHTML = U3.page(title, UI.msg('alert', 'Không tải được màn này', 'Vui lòng thử lại.', '<button type="button" class="tn-btn" data-retry>Thử lại</button>', 'alert'), cls); return { buttons: function () { return {}; } }; }
-    var page = factory(ctx) || {}; watch(ctx, cls); return typeof adapt === 'function' ? adapt(pattern, ctx, page) : page;
+  function titleOf(l) { return String(l.title_plain || l.title || '').trim() || [l.bedroom_label, l.district].filter(Boolean).join(' ') || 'Căn chưa có tiêu đề'; }
+  function tierSheet(e) {
+    UI.sheet('Cần nâng cấp gói', function (box, sh) {
+      box.innerHTML = UI.tierPrompt(e);
+      box.addEventListener('click', function (ev) { if (ev.target.closest('[data-go]')) sh.close(); });
+    });
   }
 
-  App.route('/listings/:id/post', 'Bài đăng', function (ctx) { return mount('/listings/:id/post', 'Bài đăng', 'v3-post', ctx); });
-  App.route('/send/review', 'Xem lại', function (ctx) { return mount('/send/review', 'Xem lại', 'v3-send-review', ctx); });
-  /* Nut Sao chep cua bai dang: v2 goi clipboard truc tiep; v3 di qua PF.copyText, noi dung lay tu khoi bai dang tren man. */
-  function unesc(s) { return String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&'); }
-  function allHtml(n) { var h = n.innerHTML || ''; if (n.kids) Object.keys(n.kids).forEach(function (k) { h += allHtml(n.kids[k]); }); return h; }
-  function postText(ctx) {
-    var el = ctx.el.kids ? null : ctx.el.querySelector('.tn-post');
-    if (el) return el.textContent || '';
-    var m = /<div class="tn-card tn-post"[^>]*>([\s\S]*?)<\/div>/.exec(allHtml(ctx.el));
-    return m ? unesc(m[1]) : '';
+  /* =====================================================================================================
+   * /listings/:id/post
+   * ===================================================================================================== */
+  function postSkeleton() {
+    return UI.skWrap('<div class="v3-post-card">' + UI.sb('100%', 14) + UI.sb('90%', 14, 'margin-top:10px') + UI.sb('95%', 14, 'margin-top:10px') + UI.sb('60%', 14, 'margin-top:10px') + UI.sb('100%', 14, 'margin-top:20px') + UI.sb('80%', 14, 'margin-top:10px') + '</div>' +
+      '<div class="v3-post-stats">' + UI.sb('100%', 64, 'border-radius:14px') + UI.sb('100%', 64, 'border-radius:14px') + UI.sb('100%', 64, 'border-radius:14px') + '</div>');
   }
-  function adapt(pattern, ctx, page) {
-    if (pattern !== '/listings/:id/post' || !page || typeof page.buttons !== 'function') return page;
-    var out = {};
-    Object.keys(page).forEach(function (k) { out[k] = page[k]; });
-    out.buttons = function () {
-      var b = page.buttons() || {};
-      if (b.secondary && b.secondary.text === 'Sao chép') {
-        b.secondary = Object.assign({}, b.secondary, { onClick: function () {
-          var text = postText(ctx); if (!text) return;
-          PF.copyText(text); UI.toast('Đã sao chép');
-        } });
+  App.route('/listings/:id/post', 'Bài đăng', function (ctx) {
+    var id = ctx.params.id, lang = 'vi', langs = [], text = '', outdated = false, canUseDescription = false, handle = null, busy = false, genErr = null, genKey = API.newKey(), loadedPost = false, regenNotice = '', regenNoticeAction = false;
+    ctx.el.innerHTML = shell('Bài đăng', 'v3-post', '<div data-head></div><div class="tn-chips tn-chips--wrap noscroll v3-post-langs" data-langs role="tablist" aria-label="Ngôn ngữ"></div><div data-body class="v3-post-body"></div>');
+    var headEl = ctx.el.querySelector('[data-head]'), langEl = ctx.el.querySelector('[data-langs]'), body = ctx.el.querySelector('[data-body]');
+    headEl.innerHTML = UI.skWrap(UI.skRows(1, 'tile'));
+    API.listing(id).then(function (d) {
+      var price = UI.fmtPrice(d.price_vnd);
+      headEl.innerHTML = U3.rows([U3.row({ to: '/listings/' + encodeURIComponent(id), icon: 'building', label: titleOf(d), sub: [price ? price + '/tháng' : '', d.district].filter(Boolean).join(' · ') })]);
+    }, function () { headEl.innerHTML = ''; /* tieu de phu, bo qua loi */ });
+
+    function paintLangs() {
+      langEl.innerHTML = LANGS.map(function (l) {
+        var has = langs.indexOf(l[0]) >= 0;
+        return UI.chip(l[1], { on: l[0] === lang, hint: has ? '' : 'chưa có', attrs: 'role="tab" data-lang="' + l[0] + '" aria-selected="' + (l[0] === lang) + '" aria-pressed="' + (l[0] === lang) + '"' });
+      }).join('');
+    }
+    paintLangs();
+    langEl.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-lang]'); if (!b || b.getAttribute('data-lang') === lang) return;
+      PF.haptic.select(); lang = b.getAttribute('data-lang'); text = ''; genErr = null; loadedPost = false; genKey = API.newKey(); paintLangs(); App.refreshChrome(); handle.reload();
+    });
+    function langName() { var f = LANGS.filter(function (l) { return l[0] === lang; })[0]; return f ? f[1] : lang; }
+    function warn(inner) { return '<div class="v3-post-warn" role="alert">' + I.alert(20) + '<div>' + inner + '</div></div>'; }
+
+    handle = UI.load(body, function () { return API.post(id, lang); }, function (r) {
+      langs = r.langs || [];
+      text = r.text || '';
+      outdated = r.outdated === true;
+      canUseDescription = r.can_use_as_description === true;
+      loadedPost = true;
+      paintLangs();
+      if (!text) {
+        /* Loi tu choi cua may chu (goi Free voi ngon ngu tra phi, thieu thong tin...) hien nguyen van ngay trong khoi nay. */
+        return genErr ? (UI.isTier(genErr) ? UI.tierPrompt(genErr) : UI.msg('alert', 'Chưa tạo được bài ' + langName(), esc(UI.errorText(genErr)), '', 'alert'))
+          : UI.emptyState('doc', 'Chưa có bài ' + langName(), 'Bấm Tạo bài đăng để em viết bài từ thông tin căn.');
       }
-      return b;
+      var chars = Array.from(text).length, lines = text.split(/\r?\n/).filter(function (x) { return x.trim(); }).length;
+      var regenBtn = ' <button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-regen>Tạo lại bài</button>';
+      var banner = (regenNotice ? warn(esc(regenNotice) + (regenNoticeAction ? regenBtn : '')) : '') + (outdated ? warn('<b>Thông tin căn đã đổi</b>' + regenBtn) : '');
+      return banner + '<div class="v3-post-card tn-post" data-post-text tabindex="0">' + esc(text) + '</div>' +
+        (canUseDescription ? '<p class="v3-post-use"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-use-desc>Dùng làm mô tả căn</button></p>' : '') +
+        '<div class="v3-post-stats"><div><b class="tn-num">' + chars + '</b><span>Ký tự</span><small>cả bài</small></div><div><b class="tn-num">' + lines + '</b><span>Dòng</span><small>có nội dung</small></div>' +
+        '<div><b class="tn-num">' + langs.length + '/' + LANGS.length + '</b><span>Ngôn ngữ</span><small>đã có bài</small></div></div>' +
+        '<p class="v3-post-fn">Bài tạo từ thông tin căn. Bấm Sửa bài để chỉnh lời rồi lưu.</p>';
+    }, { what: 'bài đăng', skeleton: postSkeleton(), errorHtml: U3.loadError('bài đăng', 'listings'),
+      onData: function () { App.refreshChrome(); }, onError: function () { text = ''; loadedPost = false; langEl.innerHTML = ''; App.refreshChrome(); } });
+
+    /* Tao bai: POST /api/post/<id>/generate (idempotent: bai da co thi tra lai bai do). */
+    function generate() {
+      if (busy || !loadedPost || text) return;
+      busy = true; genErr = null; App.refreshChrome();
+      API.generatePost(id, lang, genKey).then(function () {
+        busy = false; genKey = API.newKey(); PF.haptic.success(); UI.toast('Đã tạo bài ' + langName());
+        handle.reload();
+      }, function (e) {
+        busy = false; PF.haptic.error();
+        if (e.status === 401) { handle.reload(); return; }
+        genErr = e; text = ''; handle.reload();
+      });
+    }
+    function regenerate() {
+      if (busy) return;
+      function send(confirmed) {
+        busy = true; App.refreshChrome();
+        API.regeneratePost(id, confirmed).then(function (r) {
+          var issues = (r.skipped || []).concat(r.failed || []);
+          busy = false; regenNotice = issues.map(function (item) { return item.error_vi; }).filter(Boolean).join('\n'); regenNoticeAction = false; PF.haptic.success(); handle.reload();
+        }, function (e) {
+          busy = false; PF.haptic.error();
+          if (e.status === 409) {
+            PF.confirm((e.data && e.data.error_vi) || 'Bài đăng đã được sửa tay. Tạo lại?', function (yes) { if (yes) send(true); });
+          } else { regenNotice = UI.errorText(e); handle.reload(); }
+        });
+      }
+      send(false);
+    }
+    function useAsDescription() {
+      if (busy) return;
+      API.previewPostDescription(id).then(function (r) {
+        var preview = Array.from(r.description || '').slice(0, 200).join('');   /* chi de hien thi; ban xem truoc cua may chu moi la chuan */
+        PF.confirm('Thay toàn bộ mô tả căn hiện tại bằng nội dung sau?\n\n' + preview, function (yes) {
+          if (!yes) return;
+          busy = true; App.refreshChrome();
+          API.usePostAsDescription(id).then(function (res) {
+            var sync = res.post_sync || {};
+            busy = false; regenNotice = sync.notice_vi || ''; regenNoticeAction = (sync.kept || []).length > 0; PF.haptic.success(); UI.toast('Đã thay mô tả căn'); handle.reload();
+          }, function (e) { busy = false; PF.haptic.error(); UI.toast(UI.errorText(e)); handle.reload(); });
+        });
+      }, function (e) { PF.haptic.error(); UI.toast(UI.errorText(e)); });
+    }
+    body.addEventListener('click', function (e) {
+      if (e.target.closest('[data-regen]')) regenerate();
+      if (e.target.closest('[data-use-desc]')) useAsDescription();
+    });
+    /* Sua bai: PUT /api/post/<id> { lang, text }. Bai trong / ngon ngu tra phi bi tu choi: hien loi cua may chu trong to. */
+    function editPost() {
+      PF.haptic.tap();
+      UI.sheet('Sửa bài ' + langName(), function (box, sh) {
+        box.innerHTML = '<label class="v3-post-fld" for="v3-post-text"><span>Nội dung bài</span><textarea id="v3-post-text" class="v3-post-ta" rows="10"></textarea></label>' +
+          '<p class="v3-post-err" role="alert" data-err hidden></p><div class="v3-post-act"><button type="button" class="tn-btn tn-btn--soft" data-cancel>Hủy</button><button type="button" class="tn-btn" data-ok>Lưu bài</button></div>';
+        var ta = box.querySelector('#v3-post-text'), err = box.querySelector('[data-err]'), ok = box.querySelector('[data-ok]');
+        ta.value = text;
+        box.querySelector('[data-cancel]').addEventListener('click', sh.close);
+        ok.addEventListener('click', function () {
+          ok.disabled = true; err.hidden = true; PF.haptic.tap();
+          API.savePost(id, lang, ta.value).then(function (r) {
+            PF.haptic.success(); regenNotice = r.notice_vi || ''; regenNoticeAction = (r.kept || []).length > 0; sh.close(); UI.toast('Đã lưu bài'); handle.reload();
+          }, function (e) {
+            ok.disabled = false; PF.haptic.error();
+            err.textContent = UI.errorText(e); err.hidden = false;
+          });
+        });
+      });
+    }
+    return {
+      buttons: function () {
+        if (!loadedPost) return {};
+        if (!text) return { main: { text: 'Tạo bài đăng', onClick: generate, disabled: busy, loading: busy } };
+        return { main: { text: 'Sửa bài', onClick: editPost }, secondary: { text: 'Sao chép', onClick: function () { copyOut(text, 'Đã sao chép'); } } };
+      }
     };
-    return out;
-  }
-  /* Factory v2 dang ky sau tep nay: giu lai de lam nguon nghiep vu, route v3 (dang ky truoc) thang khi khop. */
-  App.route = function (pattern, title, factory) { if (own[pattern]) legacy[pattern] = factory; return register.call(App, pattern, title, factory); };
+  });
+
+  /* =====================================================================================================
+   * /send/review
+   * ===================================================================================================== */
+  var NATIVE = { vi: 'Tiếng Việt', en: 'English', ko: '한국어', zh: '中文', ru: 'Русский' };
+  App.route('/send/review', 'Xem lại', function (ctx) {
+    var q = ctx.query || {}, ids = String(q.ids || '').split(',').filter(Boolean), cid = q.client || '';
+    var lang = null, template = 'greet', busy = false, token = null, message = '', edited = false, loaded = false, key = API.newKey(), handle = null;
+    if (!ids.length || !cid) {
+      ctx.el.innerHTML = shell('Xem lại', 'v3-send-review', UI.emptyState('building', 'Chưa chọn căn nào', 'Chọn căn trước khi gửi cho khách.',
+        '<a class="tn-btn tn-btn--soft" href="' + U3.href('/listings') + '" data-go="/listings">Mở danh sách căn</a>'));
+      return { buttons: function () { return {}; } };
+    }
+    ctx.el.innerHTML = shell('Xem lại', 'v3-send-review', '<div data-review-body></div>');
+    var body = ctx.el.querySelector('[data-review-body]');
+    var skeleton = UI.skWrap('<div class="v3-snd-list">' + UI.sb('70%', 16) + UI.sb('55%', 16, 'margin-top:10px') + '</div>' + UI.sb('45%', 32, 'margin:14px 0;border-radius:16px') + UI.sb('100%', 160, 'border-radius:14px'));
+
+    function render(d) {
+      loaded = true;
+      lang = d.lang || lang || 'vi';
+      message = d.text || '';
+      var textLimit = Number(d.text_limit) || 1000, names = {};
+      (d.listings || []).forEach(function (row) { names[String(row.id)] = row.title || row.id; });
+      return UI.sec('Căn sẽ gửi · ' + ids.length) + '<div class="v3-snd-list">' + ids.map(function (rid) {
+        return '<div class="v3-snd-it" data-review="' + esc(rid) + '"><span>' + esc(names[String(rid)] || rid) + '</span>' +
+          (ids.length > 1 ? '<button type="button" class="v3-snd-rm" data-remove="' + esc(rid) + '">Bỏ</button>' : '') + '</div>';
+      }).join('') + '</div>' +
+        UI.sec('Mẫu tin') + '<div class="v3-snd-chips">' + (d.templates || []).map(function (x) {
+          return '<button type="button" class="tn-chip' + (x.key === template ? ' is-on' : '') + '" data-template="' + esc(x.key) + '" aria-pressed="' + (x.key === template ? 'true' : 'false') + '">' + esc(x.label) + '</button>';
+        }).join('') + '</div>' +
+        UI.sec('Ngôn ngữ') + '<div class="v3-snd-chips">' + Object.keys(NATIVE).map(function (x) {
+          return '<button type="button" class="tn-chip' + (x === lang ? ' is-on' : '') + '" data-lang="' + x + '" aria-pressed="' + (x === lang ? 'true' : 'false') + '">' + esc(NATIVE[x]) + '</button>';
+        }).join('') + '</div>' +
+        UI.sec('Nội dung') + '<label class="v3-snd-fld" for="v3-review-message"><span class="sr-only">Nội dung</span><textarea id="v3-review-message" class="v3-post-ta" data-message maxlength="' + textLimit + '" rows="7">' + esc(message) + '</textarea></label>' +
+        '<p class="v3-snd-cnt" data-counter>' + Array.from(message).length + '/' + textLimit + '</p>' +
+        (d.reminder ? '<p class="v3-xb-note v3-snd-note">' + I.alert(18) + '<span>' + esc(d.reminder) + '</span></p>' : '<p class="v3-snd-hint">Link xem ảnh và chi tiết sẽ tự gắn vào tin khi gửi.</p>') +
+        '<p class="v3-snd-res" data-result role="status"></p>';
+    }
+    function load() { return API.sendPreview({ listing_ids: ids, client_id: cid, lang: lang, template: template }); }
+    function reload() { return handle.reloadQuietly().catch(function () {}); }
+    function change(fn) {
+      if (!edited) { fn(); return; }
+      PF.confirm('Bỏ nội dung đã sửa?', function (ok) { if (ok) { edited = false; fn(); } });
+    }
+    function submit(copy) {
+      if (busy) return;
+      busy = true; App.refreshChrome();
+      var edit = body.querySelector('textarea[data-message]'); if (edit) message = edit.value;
+      var p = { listing_ids: ids, client_id: cid, lang: lang, template: template, text: message };
+      if (token) p.session_token = token;
+      var prepared = !copy && PF.canSharePrepared && PF.canSharePrepared();
+      var call = prepared ? API.prepareShare(p, key) : API.createShare(p, key);
+      function sent(r, did) {
+        busy = false; key = API.newKey();
+        var result = body.querySelector('[data-result]');
+        if (result) result.textContent = did === 'copy' ? 'Đã sao chép tin nhắn' : 'Đã gửi ' + ids.length + ' căn cho ' + (r.client_name || 'khách');
+        PF.haptic.success(); App.refreshChrome();
+      }
+      function failed(e) {
+        busy = false; App.refreshChrome();
+        var dropped = e && e.data && e.data.listing_ids;
+        if (Array.isArray(dropped) && dropped.length) { ids = ids.filter(function (x) { return dropped.indexOf(x) < 0; }); if (ids.length) reload(); else App.go('/listings'); }
+        if (UI.isTier(e)) { tierSheet(e); return; }
+        PF.haptic.error(); UI.toast(UI.errorText(e));
+      }
+      function done(r) {
+        token = r.token || token; message = r.message || message;
+        if (prepared && r.id && PF.sharePrepared(r.id, function (ok) {
+          if (!ok) { busy = false; key = API.newKey(); UI.toast('Chưa gửi'); App.refreshChrome(); return; }
+          API.confirmPreparedShare(r.token, API.newKey()).then(function (confirmed) { sent({ client_name: confirmed.client_name || r.client_name }, 'send'); }, failed);
+        })) {
+          UI.toast('Chọn cuộc trò chuyện để gửi');
+          return;
+        }
+        busy = false; key = API.newKey();
+        if (copy) PF.copyText(message);
+        else if (!PF.openTelegramShare(r.url || '', message)) { PF.copyText(r.url || message); UI.toast('Đã sao chép liên kết'); }
+        if (r.notice) UI.toast(r.notice);
+        sent(r, copy ? 'copy' : 'send');
+      }
+      call.then(done, function (e) { if (prepared) API.createShare(p, key).then(done, failed); else failed(e); });
+    }
+    body.addEventListener('click', function (e) {
+      var rem = e.target.closest('[data-remove]');
+      if (rem) { if (ids.length > 1) { ids = ids.filter(function (x) { return x !== rem.getAttribute('data-remove'); }); reload(); } return; }
+      var lg = e.target.closest('[data-lang]');
+      if (lg) { var l = lg.getAttribute('data-lang'); PF.haptic.select(); change(function () { lang = l; reload(); }); return; }
+      var tp = e.target.closest('[data-template]');
+      if (tp) { var t = tp.getAttribute('data-template'); PF.haptic.select(); change(function () { template = t; reload(); }); }
+    });
+    body.addEventListener('input', function (e) {
+      var ta = e.target; if (!ta || !ta.closest || !ta.closest('[data-message]')) return;
+      edited = true; message = ta.value;
+      var c = body.querySelector('[data-counter]'); if (c) c.textContent = Array.from(message).length + '/' + (ta.maxLength > 0 ? ta.maxLength : 1000);
+      if (ta.style) { ta.style.height = 'auto'; ta.style.height = Math.max(160, ta.scrollHeight) + 'px'; }
+    });
+    handle = UI.load(body, load, render, { what: 'tin nhắn', skeleton: skeleton, errorHtml: U3.loadError('tin nhắn'), onData: function () { App.refreshChrome(); }, onError: function () { loaded = false; App.refreshChrome(); } });
+    return {
+      buttons: function () {
+        if (!loaded) return {};
+        return { main: { text: 'Gửi cho khách', disabled: busy || !ids.length, loading: busy, onClick: function () { submit(false); } },
+          secondary: { text: 'Sao chép nội dung', disabled: busy || !ids.length, onClick: function () { submit(true); } } };
+      }
+    };
+  });
 })();
