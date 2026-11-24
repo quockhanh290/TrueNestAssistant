@@ -4,8 +4,11 @@
     sai/thiếu mã -> 404 như nhau). Route POST /s/<token>/booking-cancel, thân {code, lang}. Huỷ lịch đã xác nhận
     TRƯỚC giờ xem -> che lại số (mục 7.1) + môi giới nhận đúng 1 tin. Lịch chờ -> huỷ lịch chờ, số vốn che, không tin.
     Đúng giờ xem trở đi -> từ chối 409 "too_late". Gọi lại -> 200, không thêm tin. Trạng thái trang sau huỷ = cancelled.
-(b) Yêu cầu bot khách HẾT HẠN: môi giới đã xác nhận lịch GIỮ số (kể cả môi giới đã huỷ). Chỉ khách tự huỷ / tự đóng
-    yêu cầu mới thu hồi. Đổi luật S12 (revoke_all khi đóng/hết hạn).
+(b) Yêu cầu bot khách HẾT HẠN hoặc khách ĐÓNG: môi giới đã xác nhận lịch GIỮ số (kể cả môi giới đã huỷ). Chỉ thu hồi
+    khi khách tự huỷ / đóng TRƯỚC giờ xem của lịch đó (Khanh chốt M1 24/11). Đổi luật S12 (bỏ revoke_all).
+M4 (Khanh chốt 24/11): từ đúng giờ xem trở đi không cho huỷ (409, can_cancel=false), môi giới giữ số.
+M5 (Khanh chốt 24/11): khách quen bấm Huỷ -> môi giới vẫn thấy số, chỉ nhận tin "khách huỷ lịch xem lúc …",
+    KHÔNG có câu "số đã ẩn".
 (c) Đã duyệt (test ở test_q1b_cancel_retention.py): held=true sau khi môi giới huỷ; che, không xoá; khách quen giữ số.
 (d) Chỉ báo môi giới khi số bị thu hồi: câu "Khách đã huỷ lịch, số khách đã được ẩn.", 5 ngôn ngữ, tiếng Anh chuẩn.
 
@@ -54,7 +57,12 @@ def _revoked_text():
 def _says_hidden_vi(text):
     """Nghĩa của câu ý (d) bằng tiếng Việt: có 'huỷ/hủy' và có 'ẩn'."""
     low = str(text or "").lower()
-    return ("huỷ" in low or "hủy" in low) and "ẩn" in low
+    return _says_cancel_vi(low) and re.search(r"\bẩn\b", low) is not None     # \b: 'chuẩn' is not 'ẩn'
+
+
+def _says_cancel_vi(text):
+    low = str(text or "").lower()
+    return "huỷ" in low or "hủy" in low
 
 
 # ======================================================================== /s/ (ux_harness + fix2_harness)
@@ -208,6 +216,9 @@ def test_s_cancel_at_the_hour_or_later_is_refused(h):
     assert out.get("message"), "câu từ chối theo ngôn ngữ (khoá r_bk_cancel_too_late)"
     assert db.get_viewing(b["viewing_id"])["status"] == "scheduled"
     assert _released(h, b), "sau giờ không thu hồi"
+    assert _booking_item(h, b)["phone"] == PHONE, "M4: môi giới giữ số"
+    st, body = status_of(b["token"], b["code"])
+    assert st == 200 and body.get("can_cancel") is False, "M4: đúng giờ xem, trang không còn nút Huỷ"
     h.move_clock(30 * HOUR_S)
     status, out = cancel(b["token"], b["code"])
     assert status == 409 and out.get("error") == "too_late", (status, out)
@@ -240,6 +251,25 @@ def test_s_cancel_keeps_a_number_the_broker_already_had(h):
     assert cancel(b["token"], b["code"])[0] == 200
     assert api(h, f"/api/client/{cid}")["phone"] == PHONE
     assert q(h, "SELECT phone_hidden FROM clients WHERE id=?", cid)[0]["phone_hidden"] == 0
+
+
+def test_s_known_client_cancel_tells_the_time_but_not_hidden(h):
+    """M5: khách quen bấm Huỷ trước giờ: môi giới vẫn thấy số (cả dòng lịch), nhận đúng 1 tin 'khách huỷ lịch xem lúc
+    14:00 …', KHÔNG có câu 'số khách đã được ẩn' (đỏ nếu code gửi câu đã ẩn cho khách quen)."""
+    cid = db.create_client(BROKER, name="Lan quen", phone=PHONE, status="new")
+    b = _confirmed(h)
+    assert db.get_viewing(b["viewing_id"])["client_id"] == cid, "control: the booking joined the broker's own client"
+    h.move_clock(HOUR_S)
+    since = len(h.outbox)
+    status, out = cancel(b["token"], b["code"])
+    assert status == 200 and out.get("state") == "cancelled", (status, out)
+    assert _booking_item(h, b)["phone"] == PHONE, "khách quen: không thu hồi gì, dòng lịch vẫn hiện số"
+    sends = _sends_after(h, since)
+    told = [m for m in sends if _says_cancel_vi(m.get("text"))]
+    assert len(told) == 1, f"môi giới phải nhận đúng 1 tin khách huỷ: {[m.get('text') for m in sends]}"
+    assert f"{HOUR}:00" in told[0]["text"], f"tin phải nêu giờ xem đã huỷ: {told[0]['text']}"
+    assert not _says_hidden_vi(told[0]["text"]), f"khách quen: không được nói số đã ẩn: {told[0]['text']}"
+    assert _revoked_text()["vi"] not in told[0]["text"]
 
 
 def test_s_page_has_the_cancel_button_and_asks_first(h):
@@ -376,11 +406,34 @@ def test_s12_expiry_still_clears_the_renters_own_copy(app, rw):
     assert rw.rr(s.rid)["phone"] is None and rw.rr(s.rid)["contact_channel"] is None
 
 
-def test_s12_renter_closing_after_the_visit_still_takes_the_number(app, rw):
-    """[GUARD] (b) khách tự đóng yêu cầu: thu hồi như nay (đọc theo chữ quyết định; xem mục 7.2 chỗ mơ hồ M1)."""
+def test_s12_renter_closing_after_the_visit_keeps_the_number(app, rw):
+    """M1: khách tự đóng yêu cầu SAU giờ xem: môi giới đã xác nhận GIỮ số, màn khách held = true."""
     s = booked_at(app, rw)
-    rw.at(1, 16)
+    rw.at(1, 16)                                          # the 09:00 visit of day 1 is behind us
     end_closed(rw, s.rid)
     rw.tick()
+    assert holds_number(client_row(rw, s.rid, L)), "đóng sau giờ xem không phải huỷ trước giờ: môi giới giữ số"
+    assert _held(app, s) is True
+
+
+def test_s12_renter_closing_keeps_the_number_of_the_broker_who_cancelled(app, rw):
+    """M1: môi giới đã huỷ (giữ số theo 7.1), sau đó khách đóng yêu cầu: khách không huỷ lịch nào -> vẫn giữ số."""
+    s = booked_at(app, rw)
+    rw.at(0, 12)
+    _broker_cancel(L, s.viewing_id)
+    rw.at(0, 13)
+    end_closed(rw, s.rid)
+    rw.tick()
+    assert holds_number(client_row(rw, s.rid, L))
+
+
+def test_s12_renter_closing_before_the_hour_takes_the_number(app, rw):
+    """[GUARD] M1: khách đóng yêu cầu khi lịch đã xác nhận còn PHÍA TRƯỚC: lịch bị huỷ như khách huỷ trước giờ
+    (origin renter, scheduled_at > lúc đóng) -> môi giới đó mất số, màn khách held = false."""
+    s = booked_at(app, rw)
+    rw.at(0, 12)                                          # the visit is tomorrow 09:00
+    end_closed(rw, s.rid)
+    rw.tick()
+    assert rw.viewings(L)[0]["status"] == "cancelled", "control: closing cancelled the visit ahead"
     assert not holds_number(client_row(rw, s.rid, L))
     assert _held(app, s) is False
