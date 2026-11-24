@@ -16,6 +16,12 @@
 6. Chỉ áp cho lời mời qua kho (có dòng `renter_ask_prices`). Luồng shortlist cũ không đổi.
 7. Lượt này KHÔNG làm mở lại lời mời khi A huỷ (xem Câu hỏi 1).
 
+8. LỆCH ĐẶC TẢ, điều phối duyệt 24/11: "cùng căn" không chỉ theo khoá thẻ. Hai dòng `renter_ask_prices` còn mở cũng
+   coi là cùng căn nếu có ≥ 2 ảnh giống nhau (`same_home.hamming_hex` ≤ `same_home.HAMMING_MAX`). Lý do: khi `card` trống,
+   khoá là `listing_id`, mà mỗi MG đăng căn dưới listing_id riêng, nên khoá theo thẻ không bắt được cùng căn. Ngưỡng
+   ≥ 2 ảnh trùng với luật kho gộp ≥ 2 ảnh của Khanh (22/11). Chỉ 1 ảnh giống thì KHÔNG khoá.
+   Test: `tests/acceptance/kho_a1/test_kho_cb3_photo_match.py`.
+
 ## Tin tới MG bị đóng
 - `send_queue` kind mới `renter_viewing_closed`, một dòng mỗi (yêu cầu, MG), xếp trong cùng giao dịch (INSERT trực
   tiếp như `cancel_booking`, không gọi `send_queue.enqueue` vì nó mở kết nối riêng), payload
