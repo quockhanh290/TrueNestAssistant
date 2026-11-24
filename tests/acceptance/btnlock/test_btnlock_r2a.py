@@ -237,6 +237,31 @@ def test_lock_calls_the_bridge_hook_when_it_exists(h, monkeypatch):
     assert len(calls) == 1, "exactly once: a tap refused by the lock does not call the hook again"
 
 
+def test_lock_closes_the_real_bridge_relay_of_that_message(h):
+    """BRIDGEREPLY is on main (c832fefd): the real db.bridge.mark_relay_answered closes the Zalo/WA relay row of the
+    tapped Telegram message once the answer is locked; a relay of another message stays open."""
+    import time
+    import db.bridge as bridge
+    lid = h.listing()
+    q = _rf_question(h, lid)
+    other_msg = q.msg.message_id + 1000
+    with closing(bridge.connect()) as conn:
+        bridge.migrate(conn)
+        for msg_id in (q.msg.message_id, other_msg):
+            conn.execute("INSERT INTO bridge_relay_out(broker_id,channel,text,options_json,tg_message_id,created_at)"
+                         " VALUES (?,?,?,?,?,?)", (OWNER, "zalo", RF_TEXT, '[{"n":1}]', msg_id, time.time()))
+        conn.commit()
+
+    def answered():
+        with closing(bridge.connect()) as conn:
+            return {r[0]: r[1] for r in conn.execute(
+                "SELECT tg_message_id, answered_at FROM bridge_relay_out WHERE broker_id=?", (OWNER,))}
+    tap_on(h, q, f"rf:renew:{lid}")
+    got = answered()
+    assert got[q.msg.message_id] is not None, "the relay of the tapped message is still open after the lock"
+    assert got[other_msg] is None, "a relay of another message was closed"
+
+
 def test_bridge_hook_is_not_called_when_nothing_was_locked(h, monkeypatch):
     import db.bridge as bridge
     from db import listing_rules
