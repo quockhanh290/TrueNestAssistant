@@ -993,3 +993,23 @@ def test_xboard_shortlist_is_icon_button_with_accessible_name(tmp_path):
             assert "<svg" in b, "nut Shortlist phai la icon"
             assert "Shortlist" not in text_of(b), "khong con chu Shortlist hien tren nut"
             assert re.search(r'aria-label="[^"]*[Ss]hortlist', b), "icon phai co aria-label ten Shortlist"
+
+
+# --- Dong so sanh gia 1 dong (Khanh 23/11: "sao bi thanh 2 dong") ---
+@needs_node
+@pytest.mark.parametrize("pct,expect", [(-12.0, "Thấp hơn trung vị 12%"), (8.0, "Cao hơn trung vị 8%"), (0.2, "Sát trung vị")])
+def test_market_chip_is_one_short_line(tmp_path, pct, expect):
+    import test_v3_n2fix as n2f
+    mk = dict(n2f.MARKET, vs_median_pct=pct, count=24,
+              label_vi="cao hơn 8% so với trung vị căn cùng quận, số PN, loại nhà")
+    html = v3(tmp_path, "/listings/L1", replies=n2f.detail(market=mk))["html"]
+    chip = text_of(html[html.find('class="tn-mk'):][:600].split("</span></span>")[0]) if 'class="tn-mk' in html else ""
+    assert expect in chip and "24 căn" in chip, chip
+    assert "số PN, loại nhà" not in chip and "cùng quận" not in chip, "bo cau dai cua may chu khoi dong"
+    assert len(chip) <= 48, "chip phai du ngan de vua 1 dong o 390px: %d ky tu" % len(chip)
+
+
+def test_market_chip_css_forbids_wrapping():
+    css = (V3 / "v3.css").read_text(encoding="utf-8")
+    blocks = re.findall(r"[^{}]*\.tn-mk[^{}]*\{[^}]*\}", css)
+    assert any("white-space:nowrap" in b.replace(" ", "") for b in blocks), "v3.css: .tn-mk phai nowrap (1 dong)"

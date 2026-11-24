@@ -677,7 +677,7 @@ def test_e_market_chip_shown_before_contact_when_api_has_it(tmp_path):
     html = v3(tmp_path, "/listings/L1", replies=detail())["html"]
     t = tree(html)
     mk = [n for n in t.nodes if "tn-mk" in n.cls]
-    assert mk and "Thấp hơn 12% giá thị trường" in mk[0].text, "thiếu chip so giá thị trường"
+    assert mk and "Thấp hơn trung vị 12%" in mk[0].text and "8 căn" in mk[0].text, "thiếu chip so giá thị trường"
     assert html.find("tn-mk") < html.find('data-call="0905123123"'), "chip giá thị trường đứng trước liên hệ như mẫu"
 
 
