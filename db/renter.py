@@ -785,6 +785,44 @@ def fetch_unsent_messages(limit=100, path=None, *, kinds=None):
         return [dict(row) for row in rows]
 
 
+def pending_viewing_requests(broker_id, now=None, path=None):
+    """Pending renter viewing requests owned by one broker.
+
+    The broker app treats these as lightweight pending viewings until the
+    existing ``/pick/<request_id>`` flow turns one into a real appointment.
+    Only a future availability slot is useful as the provisional time.
+    """
+    _ensure(path)
+    now_ts = _now() if now is None else now
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT i.request_id, r.name, MIN(a.slot_at) AS scheduled_at"
+            " FROM renter_contact_intents i"
+            " JOIN renter_requests r ON r.id = i.request_id"
+            " LEFT JOIN renter_availability a ON a.request_id = i.request_id"
+            " AND a.slot_at > ?"
+            " WHERE i.broker_id = ? AND i.status = 'pending'"
+            " GROUP BY i.request_id, r.name, i.created_at"
+            " ORDER BY CASE WHEN MIN(a.slot_at) IS NULL THEN 1 ELSE 0 END,"
+            " MIN(a.slot_at), i.created_at",
+            (now_ts, broker_id),
+        ).fetchall()
+    return [{
+        "id": row["request_id"],
+        "request_id": row["request_id"],
+        "client_id": None,
+        "client_name": row["name"] or "",
+        "listing_ids": [],
+        "scheduled_at": row["scheduled_at"],
+        "status": "pending",
+        "notes": "",
+        "feedback": "",
+        "source": "renter",
+        "source_label": "Khách thuê",
+        "target": "/pick/" + row["request_id"],
+    } for row in rows]
+
+
 def mark_message_sent(message_id, sent_at=None, path=None):
     _ensure(path)
     with closing(connect(path)) as conn:

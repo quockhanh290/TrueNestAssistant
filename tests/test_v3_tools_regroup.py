@@ -111,7 +111,6 @@ def test_guard_kept_tool_pages_still_render_without_tools_row(tmp_path):
 
 # ----------------------------------------------------------------------------- 7. nút "Ghi deal" ở buổi xem xong
 @needs_node
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_done_viewing_detail_has_deal_button(tmp_path):
     r = n5.v3(tmp_path, "/viewings/v4", replies=n5.VIEWINGS)
     acts = n5.vw_actions(n5.all_html(r))
@@ -121,7 +120,6 @@ def test_done_viewing_detail_has_deal_button(tmp_path):
 
 
 @needs_node
-@pytest.mark.xfail(strict=True, reason=XF)
 def test_deal_button_click_opens_commission_form(tmp_path):
     rep = n4a.merged(n5.VIEWINGS, n4a.R7)
     r = n5.v3(tmp_path, "/viewings/v4", replies=rep, steps=[{"click": '@[data-vw="deal"][data-id="v4"]'}])

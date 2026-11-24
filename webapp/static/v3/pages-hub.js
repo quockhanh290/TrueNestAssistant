@@ -6,7 +6,7 @@
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, esc = UI.esc;
   var TIER = { free: 'Free', premium: 'Premium' };
-  var TODAY_ICONS = { viewing: 'calendar', stale: 'clock', followup: 'users', missing_info: 'alert', canxem: 'clipboard', xbroker: 'link' };
+  var TODAY_ICONS = { viewing: 'calendar', pending_viewings: 'calendar', stale: 'clock', followup: 'users', missing_info: 'alert', canxem: 'clipboard', xbroker: 'link' };
 
   function compactDay(iso) {
     return UI.fmtDay(iso).replace(/^Chủ nhật/, 'CN').replace(/^Thứ Hai/, 'T2').replace(/^Thứ Ba/, 'T3')
@@ -82,6 +82,7 @@
   function navRows(d, p) {
     var c = d.counts || {}, positive = function (v) { return num(v) > 0 ? String(num(v)) : ''; };
     return UI.rows([
+      U3.navRow({ to: '/viewings', icon: 'calendar', label: 'Lịch xem', val: num(c.viewings_pending) > 0 ? num(c.viewings_pending) + ' chờ chốt' : '' }),
       U3.navRow({ to: '/dashboard', icon: 'chart', label: 'Dashboard' }),
       U3.navRow({ to: '/listings', icon: 'building', label: 'Quản lý căn', val: positive(c.listings) }),
       U3.navRow({ to: '/clients', icon: 'users', label: 'Quản lý khách', val: positive(c.clients) }),
