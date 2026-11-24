@@ -143,6 +143,8 @@ def get_market_insight(parsed, exclude_id=None, path=None, lang="vi", cells=None
         "median": median,
         "p25": p25,
         "p75": p75,
+        "min": prices[0],
+        "max": prices[-1],
         "count": len(prices),
         "vs_median_pct": round(vs_pct, 1),
         "label": label,
@@ -170,9 +172,12 @@ def listing_market_summary(listing, lang="vi", path=None):
     insight = get_market_insight(listing["parsed"], exclude_id=listing["id"], path=path, lang=lang)
     if insight.get("insufficient_data"):
         return None
+    price = master_schema.normalize_parsed(listing.get("parsed") or {}).get("price_vnd")
     return {"vs_median_pct": insight["vs_median_pct"], "count": insight["count"],
             "label_vi": insight_badge_text(insight, lang), "source": "truenest",
-            "source_label_vi": "so với căn trên TrueNest"}
+            "source_label_vi": "so với căn trên TrueNest", "price": price,
+            "median": insight["median"], "p25": insight["p25"], "p75": insight["p75"],
+            "min": insight["min"], "max": insight["max"]}
 
 
 def market_table(path=None):
