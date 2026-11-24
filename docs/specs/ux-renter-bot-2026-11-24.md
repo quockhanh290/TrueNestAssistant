@@ -30,6 +30,8 @@ Ngôn ngữ của bot khách: en (chuẩn), vi, ru, zh, ko. Mọi chữ mới qu
   - tin đã khoá thì mọi nút trên tin (trừ Chọn lại) chỉ báo thoáng, không chạy handler.
 - `feat_renter.on_callback` hiện trả `None` ở mọi nhánh: các nhánh được đăng ký phải trả `True` khi làm xong.
 - Móc cầu Zalo/WA (`mark_relay_answered`) chỉ gọi cho bot môi giới.
+- Bàn phím khoá giữ lại nút liên kết (web app / url, không có callback) của handler, đặt dưới hàng ✓. Ví dụ: nút "Compare offers" dưới `rb:more` (gác cổng 24/11). Áp dụng cho cả hai bot.
+- Bot khách: nút ✓ và ↩ phải đi qua `on_callback` của bot khách, vì nó coi mọi callback không bắt đầu bằng `rb:` là cũ. Tên callback tự chọn, nên dùng tiền tố `rb:`.
 
 ### 0.3 Bảng đăng ký bot khách (đợt 1)
 
@@ -64,6 +66,7 @@ Không khoá (loại B hoặc đã đúng mẫu):
    - Bấm chỉ dựng bản nháp mới. Nhu cầu cũ vẫn mở, lịch xem không bị huỷ, không báo môi giới.
    - Khách bấm Xác nhận (`rb:ok`) ở bản nháp đó thì mới đóng nhu cầu cũ, huỷ lịch, báo môi giới, rồi tạo nhu cầu mới.
    - Khách huỷ bản nháp (`rb:no`) hoặc bỏ đó: nhu cầu cũ còn nguyên.
+   - Bản nháp mới nhớ mã nhu cầu cũ (nút `rb:kc` đã mang sẵn mã này). Khi gửi thì đóng nhu cầu cũ trước, rồi mới tạo nhu cầu mới, vì `submit_draft` từ chối khi còn nhu cầu mở.
 2. **`rb:kp` kho (Thêm căn vào nhu cầu cũ):** bấm không ghi `pin_home` và không liên kết kho. Chỉ ghi khi khách bấm gửi ở bước cuối. Huỷ thì không có ghim.
 3. **"Viết lại" (`rb:edit`):** bản nháp giữ nguyên các trường cũ tới khi khách gửi chữ mới. "↩ Quay lại" ở màn viết lại về đúng thẻ xác nhận cũ.
 4. **`/start` khi đang có bản nháp dở và nhu cầu mở:** trả lời có một câu báo bản nháp dở đã bỏ (khoá i18n mới, 5 ngôn ngữ).
@@ -78,6 +81,18 @@ Không khoá (loại B hoặc đã đúng mẫu):
 2. Gõ sai liên hệ ở bước liên hệ kho: trả lời có nút `[Đổi kênh]`, bấm vào về bước chọn kênh.
 3. "Hủy bỏ" ở thẻ xác nhận (`rb:no`): tin huỷ có nút "Tạo nhu cầu mới" (`rb:new:go`), giống `rb:df:x`.
 4. Bước hỏi ghi chú sau buổi xem (`rb:dm`): tin hỏi có `[Bỏ qua]`. Bấm thì thôi chờ ghi chú: tin chữ gõ sau đó không bị lưu làm ghi chú.
+
+## Tên đã chốt trong test
+- `rb:back:<token>`: ↩ Quay lại.
+- `rb:no:<token>`: Huỷ, dùng cả ở bước viết.
+- `rb:kx:<token>:ch`: Đổi kênh.
+- `rb:dz:<đuôi>:<home>`: Bỏ qua ghi chú.
+- Khoá i18n `draft_dropped`.
+- Khi gửi chữ mới sau Viết lại thì gộp với trường cũ như mã hiện tại.
+
+## Test cũ đổi nghĩa (chờ điều phối duyệt)
+- `tests/acceptance/kho_public/test_kho_start.py`, test `test_close_old_and_create_new_goes_through_the_close_function...`: đòi đóng ngay khi bấm `rb:kc`. Mục 1.1 đổi thành đóng khi gửi.
+- Cùng tệp, test `test_open_request_asks_with_two_buttons_and_never_attaches_alone`: đòi có ghim ngay khi bấm `rb:kp`. Mục 1.2 đổi thành ghim khi gửi.
 
 ## Test chấp nhận (luật R21: người code không sửa, không skip)
 - `tests/acceptance/ux_renter_bot/` — mục 0–3, viết trước, đỏ ở dòng kiểm hành vi.
