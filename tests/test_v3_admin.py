@@ -795,11 +795,27 @@ def test_xboard_compare_view_has_confirm_and_back(tmp_path):
 
 
 @needs_node
-def test_xboard_skip_posts_like_v2(tmp_path):
-    steps = [{"click": '@[data-skip="p2"]'}]
-    r = v3(tmp_path, "/xbroker/board/x1", replies=XSEQ, steps=steps)
-    ref = v2(tmp_path, "/xbroker/board/x1", replies=XSEQ, steps=steps)
-    assert writes(r) and [w[2] for w in writes(r)] == [w[2] for w in writes(ref)]
+def test_xboard_card_has_detail_button_instead_of_skip(tmp_path):
+    """Khanh 23/11: nút "Chi tiết" thay nút "Bỏ qua" trên thẻ; Bỏ qua nằm trong bảng trượt Chi tiết."""
+    html = v3(tmp_path, "/xbroker/board/x1", replies=XSEQ)["html"]
+    cards = re.findall(r'<article class="v3-xb-card.*?</article>', html, re.S)
+    assert cards
+    for c in cards:
+        if "data-rented" in c or "Đã xác nhận" in c:
+            continue
+        assert re.search(r'<button[^>]*data-detail="[^"]+"[^>]*>[^<]*Chi tiết', c), "thẻ phải có nút Chi tiết"
+        assert "data-skip" not in c and "Bỏ qua" not in text_of(c), "Bỏ qua không còn trên thẻ"
+        assert "data-short" in c, "nút trái tim vẫn ở thẻ"
+
+
+def test_xboard_detail_sheet_source_contract():
+    src = _src("pages-xboard.js")
+    assert "TrueNestV3Detail" in src and "render(" in src, "bảng trượt dùng chi tiết căn v3 dùng chung"
+    assert "UI.sheet(" in src and "data-detail" in src
+    assert re.search(r"data-skip", src) and "mark('skip'" in src, "Bỏ qua nằm trong bảng và vẫn gọi API.xbSkip"
+    for banned in ("fetch(", "window.Telegram", "location."):
+        assert banned not in src, banned
+
 
 # ==========================================================================
 # 7. /listings/:id/post  +  /send/review
