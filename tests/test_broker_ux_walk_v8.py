@@ -22,9 +22,11 @@ def _setup_holds(tmp_path, monkeypatch, n):
     return uid
 
 
-def _cb(uid, data, outbox, ctx):
-    q = MockCallbackQuery(outbox, data, MockUser(uid), MockMessage(outbox, MockChat(uid), MockUser(uid), text="x"))
+def _cb(uid, data, outbox, ctx, message=None):
+    message = message or MockMessage(outbox, MockChat(uid), MockUser(uid), text="x")
+    q = MockCallbackQuery(outbox, data, MockUser(uid), message)
     asyncio.run(feat_intake.kept_paste_callback(MockUpdate(callback_query=q), ctx))
+    return message
 
 
 def test_huy_offers_cancel_all_but_deletes_nothing_until_confirmed(tmp_path, monkeypatch):
@@ -41,14 +43,15 @@ def test_huy_offers_cancel_all_but_deletes_nothing_until_confirmed(tmp_path, mon
     n_before = len(feat_intake._cancellable_held(uid))
     assert n_before == 3
     # bấm "Hủy tất cả" chỉ hỏi lại: chưa xóa
-    _cb(uid, "paste:cancelall:3", outbox, ctx)
+    question = _cb(uid, "paste:cancelall:3", outbox, ctx)
     assert len(feat_intake._cancellable_held(uid)) == 3
     assert "Có, hủy 3 tin" in str(outbox[-1]["markup"].inline_keyboard)
     # "Giữ lại" không xóa
-    _cb(uid, "paste:cancelallno:0", outbox, ctx)
+    _cb(uid, "paste:cancelallno:0", outbox, ctx, question)
     assert len(feat_intake._cancellable_held(uid)) == 3
-    # xác nhận mới xóa
-    _cb(uid, "paste:cancelallyes:3", outbox, ctx)
+    # "Giữ lại" đã trả lời câu cũ; mở câu hỏi mới rồi xác nhận mới xóa.
+    question = _cb(uid, "paste:cancelall:3", outbox, ctx)
+    _cb(uid, "paste:cancelallyes:3", outbox, ctx, question)
     assert feat_intake._cancellable_held(uid) == []
     assert "hủy 3 tin" in outbox[-1]["text"]
 
@@ -70,8 +73,8 @@ def test_huy_group_quick_action_cancels_only_that_group(tmp_path, monkeypatch):
     asyncio.run(feat_intake.offer_cancel_all_held(ctx, uid, uid))
     kb = str(outbox[-1]["markup"].inline_keyboard)
     assert "Hủy 2 bài chờ ảnh" in kb and "paste:cancelkind:hold" in kb and "Hủy tất cả 3 tin" in kb
-    _cb(uid, "paste:cancelkind:hold", outbox, ctx)
+    question = _cb(uid, "paste:cancelkind:hold", outbox, ctx)
     assert len(feat_intake._cancellable_held(uid)) == 3, "chỉ hỏi lại"
-    _cb(uid, "paste:cancelkindyes:hold", outbox, ctx)
+    _cb(uid, "paste:cancelkindyes:hold", outbox, ctx, question)
     left = feat_intake._cancellable_held(uid)
     assert [i["kind"] for i in left] == ["stray"] and "hủy 2 bài chờ ảnh" in outbox[-1]["text"]
