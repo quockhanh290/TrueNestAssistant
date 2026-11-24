@@ -198,3 +198,16 @@ def test_listings_tool_rows_have_standard_gap_above_list(world, scheme):
         assert r["gap"] >= r["std"], "khoảng hở nhóm công cụ → danh sách căn = %spx < chuẩn %spx (khối kế: %s)" % (r["gap"], r["std"], r["next"])
     finally:
         close(page)
+
+
+def test_template_new_cards_have_standard_gap(world):
+    """/tools/templates/new: thẻ 'Tên mẫu/Nội dung' dính thẻ 'Chèn chỗ cần điền' (hở đo 0px, rà soát 24/11). Hở >= --s-3."""
+    page = open_page(world, "/tools/templates/new", wait=".v3-ins", settle=900)
+    try:
+        r = page.evaluate("""() => { const b = document.querySelector('.v3-ins'); const prev = b.previousElementSibling;
+            const std = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s-3')) || 12;
+            return { gap: prev ? Math.round((b.getBoundingClientRect().top - prev.getBoundingClientRect().bottom) * 10) / 10 : null, std, prev: prev && prev.className }; }""")
+        assert r["gap"] is not None, "không thấy khối trước thẻ .v3-ins"
+        assert r["gap"] >= r["std"], "hở giữa thẻ trước (%s) và thẻ 'Chèn chỗ cần điền' = %spx < %spx" % (r["prev"], r["gap"], r["std"])
+    finally:
+        close(page)
