@@ -79,8 +79,30 @@ def forward_to_bot(telegram_id: int, text: str, photo_datas: list,
     return {"ok": True, "photos_ok": len(paths), "photos_failed": failed, "error": None}
 
 
-def answer_to_bot(telegram_id: int, text: str, channel: str) -> dict:
-    """Queue a linked bridge reply as either a Telegram tap or typed text."""
+def _remind(telegram_id, channel, number, open_rows, quote) -> dict:
+    """Tell the broker which questions are waiting; nothing goes to the bot."""
+    from db import bridge as bridge_db
+    if open_rows:
+        lines = [f"Số {number} không khớp câu hỏi nào đang chờ. Các câu đang chờ:"]
+        for row in reversed(open_rows):                       # newest last
+            head = ((row.get("text") or "").strip().splitlines() or [""])[0][:60]
+            ns = [int(o["n"]) for o in row["options"] if str(o.get("n", "")).isdigit()]
+            span = "" if not ns else (str(ns[0]) if min(ns) == max(ns) else f"{min(ns)}–{max(ns)}")
+            lines.append(f"• {head}: {span}")
+        text = "\n".join(lines)
+    else:
+        text = "Câu hỏi đó đã xong, hiện không còn câu nào chờ trả lời."
+    bridge_db.add_relay(telegram_id, channel, text, [], None)
+    bridge_db.refresh_session(telegram_id, channel)
+    return {"ok": True, "kind": "remind", "quote": quote}
+
+
+def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None) -> dict:
+    """Queue a linked bridge reply as a Telegram tap, typed text, or a reminder.
+
+    BRIDGEREPLY (24/11): a quoted message picks the question it quotes; else a
+    number is looked up among all open questions (numbers are continuous across
+    them); a stray number reminds the broker what is open."""
     if db.get_broker(telegram_id) is None:
         return {"ok": False, "error": "no_broker"}
     if channel not in SOURCES:
@@ -92,24 +114,44 @@ def answer_to_bot(telegram_id: int, text: str, channel: str) -> dict:
     if bridge_db.active_channel(telegram_id, channel=channel) is None:
         return {"ok": False, "error": "no_session"}
 
-    payload = {"broker_id": int(telegram_id), "channel": channel}
+    ids = [str(q) for q in (quote_ids or []) if q is not None and str(q) != ""]
+    quoted = bridge_db.relay_by_ext_ids(telegram_id, channel, ids) if ids else None
+    quote = "matched" if quoted else ("unmatched" if ids else "none")
+    open_rows = bridge_db.open_relays(telegram_id, channel)
     numbered = re.fullmatch(r"\s*(\d+)\.?\s*", original)
-    option_row = bridge_db.latest_relay(telegram_id, channel, with_options=True)
-    selected = None
-    if numbered and option_row:
-        try:
-            options = json.loads(option_row.get("options_json") or "[]")
-        except (TypeError, ValueError):
-            options = []
+
+    def pick(row, n):
+        return next((o for o in row["options"] if o.get("n") == n), None)
+
+    row = selected = None
+    if numbered:
         n = int(numbered.group(1))
-        selected = next((item for item in options if item.get("n") == n), None)
+        if quoted:
+            row = next((r for r in open_rows if r["id"] == quoted["id"]), None)
+            selected = pick(row, n) if row else None
+        else:
+            for cand in open_rows:                             # newest first
+                selected = pick(cand, n)
+                if selected:
+                    row = cand
+                    break
+        if not selected and (quoted or open_rows):
+            return _remind(telegram_id, channel, n, open_rows, quote)
+
+    payload = {"broker_id": int(telegram_id), "channel": channel}
     if selected:
         payload.update(kind="callback", data=selected.get("data"),
-                       tg_message_id=option_row.get("tg_message_id"))
+                       tg_message_id=row.get("tg_message_id"))
     else:
-        latest = bridge_db.latest_relay(telegram_id, channel)
+        ref = quoted or bridge_db.latest_relay(telegram_id, channel)
         payload.update(kind="text", text=original,
-                       tg_message_id=(latest or {}).get("tg_message_id"))
+                       tg_message_id=(ref or {}).get("tg_message_id"))
     bridge_db.queue_answer(payload)
+    if selected:
+        bridge_db.mark_row_answered(row["id"])
     bridge_db.refresh_session(telegram_id, channel)
-    return {"ok": True, "kind": payload["kind"]}
+    out = {"ok": True, "kind": payload["kind"]}
+    # test_bridge_qa_23_11 pins an unquoted callback result to {ok, kind}
+    if not (selected and quote == "none"):
+        out["quote"] = quote
+    return out

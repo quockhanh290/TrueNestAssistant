@@ -873,6 +873,9 @@ async def _handle_bridge_outbox_row(ctx, n):
         await module.handle_bridge_answer(ctx, n.get("payload") or {})
 
 
+_clock = time.monotonic
+
+
 async def send_bridge_outbox(ctx):
     """Claim only bridge rows; called by the dedicated 250 ms job."""
     from db import notify as db_notify
@@ -889,12 +892,22 @@ async def send_bridge_outbox(ctx):
             n["payload"] = {}
         if not db_notify.claim_notification(n["id"]):
             continue
+        started = _clock()
         try:
             await _handle_bridge_outbox_row(ctx, n)
         except Exception as exc:
             log.warning("bridge outbox %s failed (dropped): %s", n.get("id"), exc)
         finally:
             db.mark_notification_sent(n["id"])
+            ms = int(round((_clock() - started) * 1000))
+            if ms > 1000:
+                log.info("bridge outbox %s chạy %d ms", n.get("ntype"), ms)
+                try:
+                    from intake import feat_bridge
+                    if feat_bridge._skip_filter is not None:
+                        feat_bridge._skip_filter.note_duration(ms)
+                except Exception:  # noqa: BLE001 - logging aid only
+                    pass
 
 
 async def send_outbox_notifications(ctx):

@@ -90,11 +90,12 @@ def test_r7_past_date_uses_same_public_reason(monkeypatch, tmp_path):
     past = (db.vntime.today() - dt.timedelta(days=1)).isoformat()
     body, status = share.handle_booking(token, {
         "name": "Lan", "phone": "0901234567", "listing_id": lid,
-        "preferred_date": past,
+        "preferred_date": past, "band": "morning",
     })
+    # UX-FIX2 §2: bắt chọn buổi (ngày đã qua nay là band_out_of_range, cùng một câu công khai cho cả error_vi và message).
     assert status == 400
-    assert body["error"] == "booking_failed"  # webapp/share.py:1168 — past date reason.
-    assert "đã qua" in body["error_vi"] and "đã qua" in body["message"]  # share_text.py:err_past
+    assert body["error"] == "band_out_of_range"
+    assert "7 ngày tới" in body["error_vi"] and "7 ngày tới" in body["message"]
 
 
 def test_r6_rented_single_page_is_a_visible_status_card(monkeypatch, tmp_path):

@@ -57,7 +57,7 @@ def _localized_reply(payload, lang):
                 "invalid_token": "err_token", "rate_limited": "err_rate",
                 "invalid_listing": "err_listing", "invalid_reason": "err_report",
                 "invalid_band": "r_err_band", "band_out_of_range": "r_err_range",
-                "band_too_soon": "r_err_soon"}
+                "band_too_soon": "r_err_soon", "band_required": "r_err_band_required"}
     key = messages.get(payload.get("error"), "booking_bad")
     if payload.get("error") == "invalid_phone" and payload.get("reason") == "missing_country_code":
         key = "err_phone_country"
@@ -743,6 +743,7 @@ def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
         <div data-fields>
           <div class="chips">{"".join(day_chips)}</div>
           {"".join(groups)}
+          <small class="field-error" data-error="band"></small>
           <p class="meta" style="margin-top:8px">{t("r_band_hint")}</p>
           <div class="sec__h" style="margin-top:16px"><span>{t("r_your_details")}</span></div>
           <label class="field"><input name="name" placeholder="{t("name", client_pronoun=client_pronoun)}" required maxlength="80" autocomplete="name"><small class="field-error" data-error="name"></small></label>
@@ -986,6 +987,23 @@ function postBook(body){
 function postReport(body){
   return done(fetch(sharePath + '/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));
 }
+function postStatus(body){return done(fetch(sharePath+'/booking-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));}
+function postCancel(body){return done(fetch(sharePath+'/booking-cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));}
+var bookStore={
+  key:'tn_bk_'+shareToken,
+  read:function(){try{return JSON.parse(localStorage.getItem(this.key)||'[]');}catch(e){return [];}},
+  write:function(items){try{localStorage.setItem(this.key,JSON.stringify(items.slice(0,20)));}catch(e){}},
+  add:function(l,c){var a=this.read().filter(function(x){return x.c!==c;});a.unshift({l:l,c:c,t:Date.now()});this.write(a);}
+};
+function cancelSaved(code){
+  if(!window.confirm(msg('cancel-confirm'))){return Promise.resolve();}
+  return postCancel({code:code,lang:document.documentElement.lang});
+}
+function refreshBookings(){bookStore.read().forEach(function(x){postStatus({code:x.c,lang:document.documentElement.lang}).then(function(r){
+  if(r.s===404){bookStore.write(bookStore.read().filter(function(y){return y.c!==x.c;}));}
+  /* A rendered status card may call cancelSaved only when the server says can_cancel. */
+  if(r.s===200&&r.j.can_cancel){void cancelSaved;}
+});});}
 function setState(form,which){
   var fields=form.querySelector('[data-fields]');
   var sent=form.querySelector('[data-state="sent"]');
@@ -1021,10 +1039,12 @@ function submitBooking(form){
   var ch=form.querySelector('[data-channel][aria-checked="true"]');
   var body={listing_id:form.dataset.listing,name:fd.get('name'),phone:fd.get('phone'),note:fd.get('note'),contact_channel:ch?ch.dataset.channel:'call',lang:document.documentElement.lang};
   var band=form.querySelector('[data-band][aria-pressed="true"]');
+  if(!band){var be=form.querySelector('[data-error="band"]');if(be){be.textContent=msg('band');}return;}
   if(band){body.preferred_date=band.dataset.day;body.band=band.dataset.band;}
   out.textContent=msg('sending');
   postBook(body).then(function(r){
     if(r.s===200){
+      if(r.j&&r.j.booking_code){bookStore.add(form.dataset.listing,r.j.booking_code);}
       var d=form.querySelector('[data-slot="day"]'),b=form.querySelector('[data-slot="band"]');
       if(band){
         var chip=form.querySelector('[data-day="'+band.dataset.day+'"]:not([data-band])');
@@ -1126,6 +1146,8 @@ function submitReport(form){
     if(form.dataset.form==='book'){submitBooking(form);}else{submitReport(form);}
   });
   window.addEventListener('popstate',show);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){refreshBookings();}});
+  refreshBookings();
   document.querySelectorAll('.gal').forEach(function(g){
     var c=g.parentElement.querySelector('.cnt');
     g.addEventListener('scroll',function(){
@@ -1265,7 +1287,9 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     tl = lambda key: _esc(share_text.text(lang, key))
     msgs = " ".join(f'data-m-{k}="{tl(key)}"' for k, key in (
         ("sending", "js_sending"), ("name", "err_name"), ("phone", "js_bad_phone"),
-        ("failed", "js_failed"), ("choose", "js_choose"), ("more", "more"), ("less", "less")))
+        ("failed", "js_failed"), ("choose", "js_choose"), ("more", "more"), ("less", "less"),
+        ("band", "r_err_band_required"), ("cancel", "r_bk_cancel"),
+        ("cancel-confirm", "r_bk_cancel_confirm"), ("cancel-too-late", "r_bk_cancel_too_late")))
     body = f"""{_SPRITE}
     <div class="wrap" data-token="{_esc(token)}"></div>
     <div class="rt-app{" has-bar" if has_bar else ""}" data-token="{_esc(token)}" {msgs}>
@@ -1379,7 +1403,9 @@ def _handle_booking_raw(token, data, client_ip=None):
         preferred_date = ""
     band, preferred_from, code = viewing_bands.resolve_booking_band(preferred_date, data.get("band"))
     if code:
-        return invalid({"error": code, "field": "band", "error_vi": _BAND_ERROR_VI[code]})
+        error_vi = (share_text.TEXT["vi"]["r_err_band_required"] if code == "band_required"
+                    else _BAND_ERROR_VI[code])
+        return invalid({"error": code, "field": "band", "error_vi": error_vi})
     if preferred_date and data.get("band") in (None, ""):
         import datetime
         try:
@@ -1410,7 +1436,8 @@ def _handle_booking_raw(token, data, client_ip=None):
         preferred_band=band, preferred_from=preferred_from, contact_channel=channel,
     )
     if created.get("pending", {}).get("kind") == "duplicate":
-        return {"ok": True, "duplicate": True}, 200
+        return {"ok": True, "duplicate": True, "booking_id": created["booking_id"],
+                "booking_code": created["booking_code"]}, 200
     if not created.get("ok"):
         return {"error": "booking_failed",
                 "error_vi": _share_booking_error(created.get("pending"), share_db.page_client_pronoun(page))}, 400
@@ -1434,7 +1461,8 @@ def _handle_booking_raw(token, data, client_ip=None):
              "viewing_id": pending["viewing_id"]})
     except Exception:
         pass
-    return {"ok": True, "booking_id": bid, "viewing_id": pending["viewing_id"]}, 200
+    return {"ok": True, "booking_id": bid, "viewing_id": pending["viewing_id"],
+            "booking_code": created["booking_code"]}, 200
 
 
 def _handle_report_raw(token, data, client_ip=None):
@@ -1471,9 +1499,53 @@ def _reply_language(token, data):
     return share_db.page_language(page, (data or {}).get("lang"))
 
 
+def _booking_not_found(lang):
+    return {"error": "not_found", "message": share_text.text(lang, "r_bk_not_found")}, 404
+
+
+def _status_reply(state, lang):
+    out = dict(state)
+    key = share_db.STATUS_TEXT_KEYS[out["state"]]
+    if out["state"] == "confirmed" and out.get("scheduled_at"):
+        import datetime
+        at = datetime.datetime.fromtimestamp(out["scheduled_at"], vntime.VN_TZ)
+        label = f"{share_text.weekday_short(lang, at.weekday())} {at:%d/%m %H:%M}"
+        out["text"] = share_text.text(lang, key, at=label)
+    else:
+        out["text"] = share_text.text(lang, key)
+    out["call_hint"] = share_text.text(lang, "r_bk_call_hint")
+    return out
+
+
+def _handle_booking_status_raw(token, data):
+    lang = _reply_language(token, data)
+    state = share_db.booking_status(token, (data or {}).get("code"))
+    return (_status_reply(state, lang), 200) if state else _booking_not_found(lang)
+
+
+def _handle_booking_cancel_raw(token, data, client_ip=None):
+    lang = _reply_language(token, data)
+    result = share_db.cancel_booking_by_code(token, (data or {}).get("code"))
+    if result.get("error") == "not_found":
+        return _booking_not_found(lang)
+    if result.get("error"):
+        return {"error": result["error"],
+                "message": share_text.text(lang, "r_bk_cancel_too_late")}, 409
+    state = share_db.booking_status(token, (data or {}).get("code"))
+    return dict(_status_reply(state, lang), ok=True), 200
+
+
 def handle_booking(token, data, client_ip=None):
     payload, status = _handle_booking_raw(token, data, client_ip)
     return _localized_reply(payload, _reply_language(token, data)), status
+
+
+def handle_booking_status(token, data, client_ip=None):
+    return _handle_booking_status_raw(token, data)
+
+
+def handle_booking_cancel(token, data, client_ip=None):
+    return _handle_booking_cancel_raw(token, data, client_ip)
 
 
 def handle_report(token, data, client_ip=None):

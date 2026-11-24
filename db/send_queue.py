@@ -9,7 +9,8 @@ from .core import connect, _now
 from . import renter
 
 MAX_ATTEMPTS = 5
-SHARE_BOOKING_KINDS = ("share_booking_created", "share_booking_nudge")
+SHARE_BOOKING_KINDS = ("share_booking_created", "share_booking_nudge", "share_booking_expired",
+                       "share_booking_cancelled")
 OVERALL_PER_SECOND = 25
 REQUEUE_KINDS = {"renter_viewing_ask", "renter_viewing_nudge",
                  "renter_viewing_cancelled"}
@@ -73,7 +74,8 @@ async def send_due(send, *, now=None, path=None):
         if not fresh or fresh["status"] != "queued":
             continue
         row = dict(fresh)
-        if row["kind"] in ("renter_viewing_nudge", "renter_request_ended", "share_booking_nudge"):
+        if row["kind"] in ("renter_viewing_nudge", "renter_request_ended", "share_booking_nudge",
+                           "share_booking_expired"):
             from renter import renter_notify
             due = renter_notify.quiet_until(now)
             if due > now:

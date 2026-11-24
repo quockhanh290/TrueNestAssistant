@@ -94,12 +94,13 @@ def test_a_visit_that_took_place_keeps_the_contact_until_the_request_ends(app, r
 
 
 def test_close_after_the_visit_takes_the_number_from_every_broker(app, rw):
+    """UX-FIX 7.2(b), M1: đóng yêu cầu sau giờ xem giữ số cho từng môi giới đã xác nhận."""
     s = booked_at(app, rw, uids=(L, T))
     assert confirm(app, s.rid, T, s.slots[2])[0] == 200
     rw.at(1, 16)
     end_closed(rw, s.rid)
     for uid in (L, T):
-        assert not holds_number(client_row(rw, s.rid, uid)), uid
+        assert holds_number(client_row(rw, s.rid, uid)), uid
 
 
 def test_the_log_stays_when_the_number_goes(app, rw):
@@ -112,20 +113,22 @@ def test_the_log_stays_when_the_number_goes(app, rw):
     assert item["slot_at"] == s.slot and item["homes"], "the renter's log still names the visit and the homes"
 
 
-def test_expiry_takes_the_number_from_every_broker(app, rw):
+def test_expiry_keeps_the_number_for_every_broker(app, rw):
+    # M1/S12 (đặc tả ux-fix-2026-11-23 §7.1/7.2): MG giữ số trừ khi khách tự huỷ trước giờ xem.
     s = booked_at(app, rw, uids=(L, T))
     assert confirm(app, s.rid, T, s.slots[2])[0] == 200
     end_expired(rw, s.rid)
     for uid in (L, T):
-        assert not holds_number(client_row(rw, s.rid, uid)), uid
+        assert holds_number(client_row(rw, s.rid, uid)), uid
 
 
-def test_the_owner_sync_job_also_takes_the_number(app, rw):
+def test_the_owner_sync_job_also_keeps_the_number(app, rw):
+    # M1/S12 (đặc tả ux-fix-2026-11-23 §7.1/7.2): MG giữ số trừ khi khách tự huỷ trước giờ xem.
     s = booked_at(app, rw)
     rw.at(9, 12)
     prod("db.renter_owner").sync_closed(now=rw.clock.t)
     assert rw.rr(s.rid)["status"] == "expired"
-    assert not holds_number(client_row(rw, s.rid, L))
+    assert holds_number(client_row(rw, s.rid, L))
 
 
 def test_close_with_a_visit_still_ahead_cancels_it_and_takes_the_number(app, rw):
@@ -194,15 +197,17 @@ def _broker_cancel(rw, uid, vid):
     assert prod("listings.write_core").close_viewing(uid, vid, "cancelled")["ok"]
 
 
-def test_the_broker_cancelling_a_confirmed_visit_also_loses_the_number(app, rw):
+def test_the_broker_cancelling_a_confirmed_visit_keeps_the_number(app, rw):
+    # M1/S12 (đặc tả ux-fix-2026-11-23 §7.1/7.2): MG giữ số trừ khi khách tự huỷ trước giờ xem.
     s = booked_at(app, rw)
     assert holds_number(client_row(rw, s.rid, L)), "control"
     rw.at(0, 12)
     _broker_cancel(rw, L, s.viewing_id)
-    assert not holds_number(client_row(rw, s.rid, L))
+    assert holds_number(client_row(rw, s.rid, L))
 
 
 def test_the_broker_cancelling_keeps_the_number_while_another_visit_stands(app, rw):
+    # M1/S12 (đặc tả ux-fix-2026-11-23 §7.1/7.2): MG giữ số trừ khi khách tự huỷ trước giờ xem.
     first = booked_at(app, rw)
     second_rid, _, _ = rw.scene(tg=OTHER_TG)
     keys = [b["home_keys"] for b in page_of(app, second_rid, uid=OTHER_TG)["brokers"] if b["name"] == NAMES[L]][0]
@@ -213,4 +218,4 @@ def test_the_broker_cancelling_keeps_the_number_while_another_visit_stands(app, 
     _broker_cancel(rw, L, first.viewing_id)
     assert holds_number(client_row(rw, first.rid, L)), "the other confirmed visit still stands"
     _broker_cancel(rw, L, rw.intent(second_rid, L)["viewing_id"])
-    assert not holds_number(client_row(rw, first.rid, L))
+    assert holds_number(client_row(rw, first.rid, L)), "broker cancelled both visits and still keeps the number"

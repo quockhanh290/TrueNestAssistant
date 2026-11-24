@@ -1,9 +1,8 @@
 """S5 + S12 shared rules (owner decisions 04/11 and 05/11/2026), used by the bot jobs and the mini app alike.
 
-S5: a broker holds the renter's number only while a confirmed viewing with her stands. When the renter or the broker
-cancels a confirmed viewing that has not taken place yet, that broker's client card loses the number (``revoke_contact``)
-unless another confirmed viewing of an open request still points at the same card. When a request closes or expires,
-every broker loses it (``revoke_all``); the viewings, intents and the renter's contacts log stay.
+S5: a broker keeps a released number unless the renter cancels a future confirmed viewing. Then that broker's card loses
+the number (``revoke_contact``)
+unless another confirmed viewing of an open request still points at the same card. Closing/expiry no longer revokes all.
 
 S12: when a request ends, each broker who still held the number (a visit that took place) is told once, without a
 reason (send_queue kind ``renter_request_ended``). A broker whose visit was still ahead gets only the existing
@@ -71,6 +70,20 @@ def revoke_contact(conn, request_id, broker_id, now=None):
     return _strip_card(conn, broker_id, row[0], _now() if now is None else now)
 
 
+def card_holds_contact(conn, broker_id, client_id, contact):
+    """Whether the broker card still contains the released contact (used by the renter truth screen)."""
+    if not client_id or not str(contact or "").strip():
+        return False
+    row = conn.execute("SELECT phone,notes FROM clients WHERE id=? AND broker_id=?",
+                       (client_id, broker_id)).fetchone()
+    if not row:
+        return False
+    needle = str(contact).strip()
+    packed = needle.replace(" ", "")
+    return needle in str(row["phone"] or "") or packed in str(row["phone"] or "").replace(" ", "") \
+        or needle in str(row["notes"] or "") or packed in str(row["notes"] or "").replace(" ", "")
+
+
 def revoke_all(conn, request_id, now=None):
     """S5: every broker of an ended request loses the number; safe to run again (no commit)."""
     now = _now() if now is None else now
@@ -93,13 +106,17 @@ def _cancel_future_visits(request_id, now, path):
     from . import send_queue
     with closing(connect(path)) as conn:
         request = conn.execute("SELECT name,status FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+    origin = "renter" if request and request["status"] == "closed" else "system"
+    revoked = {}
     for visit in visits:
-        write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin="renter")
+        changed = write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin=origin)
+        revoked[visit["broker_id"]] = bool(changed.get("revoked"))
     if request and request["status"] == "closed":
         return tell_closed_visits(request_id, request["name"], visits, now, path=path)
     for visit in visits:
         send_queue.enqueue("renter_viewing_cancelled", request_id, visit["broker_id"],
-                           {"request_id": request_id, "slot_at": visit["slot_at"]}, now=now, path=path)
+                           {"request_id": request_id, "slot_at": visit["slot_at"],
+                            "revoked": revoked.get(visit["broker_id"], False)}, now=now, path=path)
 
 
 def tell_closed_visits(request_id, name, visits, now, path=None):
@@ -140,7 +157,6 @@ def settle(now=None, path=None):
             told = [row[0] for row in conn.execute(
                 "SELECT DISTINCT broker_id FROM renter_contact_intents WHERE request_id=? AND status='booked'"
                 " AND viewing_id IS NOT NULL", (request_id,))]
-            revoke_all(conn, request_id, now)
             conn.execute("UPDATE renter_requests SET ended_at=? WHERE id=?", (now, request_id))
             import json
             payload = json.dumps({"status": request["status"], "name": short_name(request["name"])},

@@ -4,6 +4,7 @@ One listing opens straight on the detail view.  Two or more listings open a
 compact list, one detail view per listing and a comparison table.  Every view
 lives in the same page; a contact bar is pinned at the bottom.
 """
+import datetime as dt
 import os
 import re
 import shutil
@@ -24,6 +25,7 @@ import share_html_helpers as H  # noqa: E402
 
 from core import config  # noqa: E402
 import db  # noqa: E402
+from db import vntime  # noqa: E402
 import share  # noqa: E402
 
 BROKER = 991201
@@ -230,11 +232,13 @@ class SharePageLayoutCase(unittest.TestCase):
         self.assertIn(on_page, html)  # the page knows its listing
         self.assertNotIn(off_page, html)
 
+        # UX-FIX2 §2: bắt chọn buổi (thêm ngày + buổi hợp lệ để test vẫn kiểm đúng chuyện căn trên trang).
+        when = {"preferred_date": (vntime.today() + dt.timedelta(days=2)).isoformat(), "band": "morning"}
         body, status = share.handle_booking(token, {
-            "listing_id": on_page, "name": "Lan", "phone": "0901234567"})
+            "listing_id": on_page, "name": "Lan", "phone": "0901234567", **when})
         self.assertEqual(status, 200)
         body, status = share.handle_booking(token, {
-            "listing_id": off_page, "name": "Lan", "phone": "0901234568"})
+            "listing_id": off_page, "name": "Lan", "phone": "0901234568", **when})
         self.assertEqual(status, 200)
         stored = {b["phone"]: b.get("listing_id")
                   for b in db.list_share_bookings(token=token)}

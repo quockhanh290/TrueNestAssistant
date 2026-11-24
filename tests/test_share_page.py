@@ -123,8 +123,11 @@ class SharePageHTTPCase(unittest.TestCase):
         status, page_html = self.request("GET", f"/s/{self.token}")
         self.assertEqual(status, 200)
         targets = self.fetch_targets(page_html, link)
+        # UX-FIX 7.1/7.2 (lượt huỷ + UX-FIX2): trang còn gọi booking-status và booking-cancel sau book/report.
         self.assertEqual(targets, [f"/s/{self.token}/book",
-                                   f"/s/{self.token}/report"])
+                                   f"/s/{self.token}/report",
+                                   f"/s/{self.token}/booking-status",
+                                   f"/s/{self.token}/booking-cancel"])
 
         preferred_date = (vntime.today() + dt.timedelta(days=1)).isoformat()
         status, _ = self.request("POST", targets[0], {
@@ -132,6 +135,7 @@ class SharePageHTTPCase(unittest.TestCase):
             "name": "Lan",
             "phone": "0901234567",
             "preferred_date": preferred_date,
+            "band": "morning",  # UX-FIX2 §2: bắt chọn buổi
             "note": "Buoi sang",
         })
         self.assertEqual(status, 200)
@@ -160,17 +164,18 @@ class SharePageHTTPCase(unittest.TestCase):
         common = {"listing_id": self.listing_id, "name": "Lan",
                   "phone": "0901234567"}
         preferred_date = (vntime.today() + dt.timedelta(days=1)).isoformat()
+        # UX-FIX2 §2: bắt chọn buổi (ngày hợp lệ + buổi được giữ; ngày rác bị bỏ nên thiếu cặp ngày+buổi -> 400, không ghi).
         status, _ = self.request("POST", endpoint, {
-            **common, "preferred_date": preferred_date})
+            **common, "preferred_date": preferred_date, "band": "morning"})
         self.assertEqual(status, 200)
-        status, _ = self.request("POST", endpoint, {
-            **common, "preferred_date": "<b>mai</b>"})
-        self.assertEqual(status, 200)
+        status, body = self.request("POST", endpoint, {
+            **common, "preferred_date": "<b>mai</b>", "band": "morning"})
+        self.assertEqual(status, 400)
 
         with closing(sqlite3.connect(self.path)) as conn, conn:
             dates = [row[0] for row in conn.execute(
                 "SELECT preferred_date FROM share_bookings ORDER BY created_at, rowid")]
-        self.assertEqual(dates, [preferred_date, ""])
+        self.assertEqual(dates, [preferred_date])
 
 
 class TestBookingNotification(unittest.IsolatedAsyncioTestCase):

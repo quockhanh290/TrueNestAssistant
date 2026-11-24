@@ -78,6 +78,13 @@ def book(h, date, band=None, phone="0911222333", name="Khách Buổi"):
     return res["viewing_id"]
 
 
+def legacy_pending(h, date, hour=10):
+    """A pending viewing with no band (a booking made before UX-FIX2 §2 made the band mandatory)."""
+    at = dt.datetime.combine(dt.date.fromisoformat(date), dt.time(hour), VN).timestamp()
+    return db.create_viewing(OWNER, client_name="Khách Cũ", listing_id=h.lid,
+                             scheduled_at=at, status="pending")
+
+
 def wall(vid):
     v = db.get_viewing(vid)
     t = dt.datetime.fromtimestamp(v["scheduled_at"], VN)
@@ -137,11 +144,16 @@ def test_pending_viewing_starts_at_first_valid_hour_of_band(h, clock, date, band
     assert wall(vid) == ("pending", date, expect)
 
 
-def test_date_only_booking_keeps_old_pending_time(h):
-    """No band (old page, date only = whole day, Q11 08/11): behaviour unchanged, 10:00 of the day."""
+def test_date_only_booking_is_refused_band_required(h):
+    """UX-FIX2 §2: bắt chọn buổi (date only used to keep 10:00 of the day; now 400 band_required, nothing stored)."""
+    import share
+    share._rate_hits.clear()
     set_clock(h, 2026, 11, 10, 8, 0)
-    vid = book(h, "2026-11-12")
-    assert wall(vid) == ("pending", "2026-11-12", "10:00")
+    status, res = h.web("POST", f"/s/{h.token}/book", {
+        "listing_id": h.lid, "name": "Khách Buổi", "phone": "0911222333", "lang": "vi",
+        "preferred_date": "2026-11-12"})
+    assert status == 400 and res.get("error") == "band_required", (status, res)
+    assert db.list_viewings(OWNER, upcoming_only=False) == []
 
 
 def test_api_viewing_item_carries_band_and_valid_hours(h):
@@ -264,9 +276,10 @@ def test_bot_and_api_schedule_same_hour_and_share_overlap_rule(h):
 
 
 def test_api_confirm_without_band_keeps_one_tap(h):
-    """Control (green on main): a whole-day / old booking still confirms its pending time with {}."""
+    """Control: an old pending viewing without a band still confirms its pending time with {}."""
+    # UX-FIX2 §2: bắt chọn buổi (/s/ không còn tạo lịch không buổi; dữ liệu cũ được dựng thẳng trong DB).
     set_clock(h, 2026, 11, 10, 8, 0)
-    vid = book(h, "2026-11-12")
+    vid = legacy_pending(h, "2026-11-12")
     status, body = h.web("POST", f"/api/viewing/{vid}/confirm", {})
     assert status == 200 and body.get("status") == "scheduled", body
     assert wall(vid) == ("scheduled", "2026-11-12", "10:00")
@@ -288,9 +301,10 @@ def test_mini_app_confirm_asks_hour_of_band(hreal):
 
 
 def test_mini_app_confirm_without_band_is_one_tap(hreal):
-    """Control (green on main)."""
+    """Control: an old pending viewing without a band is still one tap."""
+    # UX-FIX2 §2: bắt chọn buổi (/s/ không còn tạo lịch không buổi; dữ liệu cũ được dựng thẳng trong DB).
     day = _vn_day(2)
-    vid = book(hreal, day)
+    vid = legacy_pending(hreal, day)
     res = hreal.run_page("/viewings", {}, [{"click": "Xác nhận"}])
     posts = [r for r in res["requests"]
              if r["method"] == "POST" and r["url"].split("?")[0] == f"/api/viewing/{vid}/confirm"]

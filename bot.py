@@ -290,6 +290,8 @@ def register_jobs(app):
     app.job_queue.run_repeating(_outbox_send_job, interval=2, first=2,
                                 name="outbox_send",
                                 job_kwargs={"max_instances": 1, "coalesce": True})
+    from intake.feat_bridge import install_skip_log_filter
+    install_skip_log_filter()
     app.job_queue.run_repeating(_bridge_outbox_job, interval=0.25, first=0.1,
                                 name="bridge_outbox_send",
                                 job_kwargs={"max_instances": 1, "coalesce": True})
