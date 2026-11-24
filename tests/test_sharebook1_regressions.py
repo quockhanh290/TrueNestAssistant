@@ -345,7 +345,7 @@ def test_manual_notify_merge_handles_new_and_legacy_payloads(monkeypatch):
         assert rows[0][0].callback_data == "vw:cf:" + viewing_id
         assert rows[0][1].callback_data == "vw:rs:" + viewing_id
         assert rows[0][2].callback_data == "vw:dc:" + viewing_id
-        assert rows[1][0].web_app.url.endswith("/shares")
+        assert rows[1][0].web_app.url.endswith("/viewings?tab=pending")
 
 
 def test_page_date_picker_uses_vietnam_today_and_survives_intl_failure():
