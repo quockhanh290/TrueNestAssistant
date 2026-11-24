@@ -432,6 +432,45 @@ def get_share_booking(booking_id, path=None):
         return dict(row) if row else None
 
 
+NUDGE_AFTER_SECONDS = 6 * 3600
+NUDGE_MAX_AGE_SECONDS = 48 * 3600          # older pending bookings are not chased (first deploy must not flood)
+
+
+def queue_share_booking_nudges(now, path=None):
+    """Q5 (23/11/2026): one reminder to the broker for a /s/ booking still pending 6 hours after it was made.
+
+    Queues send_queue kind "share_booking_nudge" (request_id = the booking id, so it can exist only once) and
+    stamps nudged_at, so a second reminder is never made. Quiet hours are kept by send_queue.send_due; the text
+    and the pending check are made when it is sent. Returns how many were queued."""
+    from . import send_queue
+    now = float(now)
+    with closing(connect(path)) as conn:
+        due = conn.execute(
+            "SELECT b.id, b.broker_id, b.viewing_id, b.listing_id, b.name FROM share_bookings b"
+            " JOIN viewings v ON v.id = b.viewing_id"
+            " WHERE b.nudged_at IS NULL AND v.status = 'pending' AND b.created_at <= ? AND b.created_at >= ?",
+            (now - NUDGE_AFTER_SECONDS, now - NUDGE_MAX_AGE_SECONDS)).fetchall()
+    made = 0
+    for row in due:
+        send_queue.enqueue("share_booking_nudge", row["id"], row["broker_id"],
+                           {"booking_id": row["id"], "viewing_id": row["viewing_id"],
+                            "listing_id": row["listing_id"], "name": row["name"]}, now=now, path=path)
+        with closing(connect(path)) as conn:
+            conn.execute("UPDATE share_bookings SET nudged_at = ? WHERE id = ?", (now, row["id"]))
+            conn.commit()
+        made += 1
+    return made
+
+
+def booking_still_pending(booking_id, path=None):
+    """True while the viewing of this /s/ booking still waits for the broker."""
+    with closing(connect(path)) as conn:
+        row = conn.execute(
+            "SELECT 1 FROM share_bookings b JOIN viewings v ON v.id = b.viewing_id"
+            " WHERE b.id = ? AND v.status = 'pending'", (booking_id,)).fetchone()
+    return bool(row)
+
+
 def booking_for_viewing(viewing_id, path=None):
     if not viewing_id:
         return None
