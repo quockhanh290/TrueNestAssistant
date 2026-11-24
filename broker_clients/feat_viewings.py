@@ -1052,9 +1052,13 @@ async def vw_outcome_happened(update, ctx):
     uid = q.from_user.id
     vid = q.data.split(":", 2)[2] if q.data.count(":") >= 2 else ""
     try:
-        deal_outcome.record_happened(uid, vid, True, "bot")
+        result = deal_outcome.record_happened(uid, vid, True, "bot", first_only=True)
     except LookupError:
         await q.edit_message_text("Lịch này không còn nữa.", reply_markup=menu_button_keyboard())
+        return
+    if not result["changed"]:
+        await q.edit_message_text(
+            f"{get_pronoun(uid).capitalize()} đã xử lý câu này rồi ạ.")
         return
     await q.edit_message_text("Đã ghi: buổi xem có diễn ra ✓")
     viewing = db.get_viewing(vid) or {}

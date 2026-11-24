@@ -126,7 +126,7 @@ def get_match_response(request_id, responder_broker_id, path=None):
 
 
 def set_match_consent(request_id, responder_broker_id, requester_consent=None,
-                      responder_consent=None, path=None):
+                      responder_consent=None, path=None, requester_only_if_unset=False):
     """Set one side's consent flag. Returns (row_dict, just_unlocked).
 
     just_unlocked is True only on the transition to both-consented."""
@@ -149,12 +149,16 @@ def set_match_consent(request_id, responder_broker_id, requester_consent=None,
             vals.append(1 if responder_consent else 0)
         if sets:
             vals.extend([_now(), request_id, responder_broker_id])
-            conn.execute(
+            where = " WHERE request_id = ? AND responder_broker_id = ?"
+            if requester_only_if_unset and requester_consent is True:
+                where += " AND requester_consent = 0"
+            changed = conn.execute(
                 f"UPDATE match_responses SET {', '.join(sets)}, updated_at = ?"
-                " WHERE request_id = ? AND responder_broker_id = ?",
+                + where,
                 vals,
-            )
-            conn.commit()
+            ).rowcount == 1
+            if changed:
+                conn.commit()
             row = conn.execute(
                 "SELECT * FROM match_responses"
                 " WHERE request_id = ? AND responder_broker_id = ?",
@@ -164,6 +168,8 @@ def set_match_consent(request_id, responder_broker_id, requester_consent=None,
         d = dict(row)
         just = (not was) and bool(d["requester_consent"]) \
             and bool(d["responder_consent"])
+        if requester_only_if_unset:
+            d["_requester_changed"] = changed
         return d, just
 
 

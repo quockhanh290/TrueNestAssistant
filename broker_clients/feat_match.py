@@ -1506,9 +1506,14 @@ async def match_connect_request(update, ctx):
     Pn = pn.capitalize()
 
     row, just_unlocked = db.set_match_consent(
-        req_id, responder_id, requester_consent=True)
+        req_id, responder_id, requester_consent=True,
+        requester_only_if_unset=True)
     if not row:
         await q.edit_message_text("Yêu cầu này không còn nữa.")
+        return
+    if not row.get("_requester_changed", True):
+        await q.edit_message_text(
+            f"{get_pronoun(uid).capitalize()} đã gửi rồi, đang chờ bên kia phản hồi ạ.")
         return
 
     if just_unlocked:

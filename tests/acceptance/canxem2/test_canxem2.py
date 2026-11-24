@@ -80,6 +80,7 @@ def test_bot_huy_counts_by_the_same_groups_as_web(h):
     assert f"Còn {n} tin chờ" in text
     data = [b.callback_data for r in sent["markup"].inline_keyboard for b in r]
     assert "paste:cancelkind:straypick" in data and "paste:cancelkind:strayattach" in data, data
+    h.tap(OWNER, "paste:cancelkind:strayattach")   # BTNLOCK P2 (24/11): yes acts only on a question asked first
     h.tap(OWNER, "paste:cancelkindyes:strayattach")
     g = _groups(h)
     assert "strayattach" not in g and len(g["straypick"]) == 1 and len(g["hold"]) == 1

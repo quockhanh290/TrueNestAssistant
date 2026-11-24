@@ -321,16 +321,22 @@ async def deal_delete_confirm(update, ctx):
 
 
 async def deal_client_status_after_delete(update, ctx):
+    from db import deal_outcome
     q, uid = update.callback_query, update.callback_query.from_user.id
     await q.answer()
-    _, _, client_id, status = q.data.split(":", 3)
+    payload = q.data[len("deal:st:"):]
+    client_id, separator, status = payload.rpartition(":")
+    if not separator:
+        await _edit_or_reply(q, _NOT_FOUND, menu_button_keyboard())
+        return
     client = db.get_client(client_id, broker_id=uid)
     if not client:
         await _edit_or_reply(q, _NOT_FOUND, menu_button_keyboard())
         return
     if status in ("negotiating", "deposited"):
-        db.update_client(client_id, broker_id=uid, status=status)
-        text = "Đã đổi trạng thái khách ✓"
+        changed = deal_outcome.change_rented_client_status(uid, client_id, status)
+        text = ("Đã đổi trạng thái khách ✓" if changed
+                else f"{get_pronoun(uid).capitalize()}, trạng thái khách đã đổi rồi ạ.")
     else:
         text = "Đã giữ nguyên trạng thái khách ✓"
     await _edit_or_reply(q, text, InlineKeyboardMarkup([[
