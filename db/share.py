@@ -6,6 +6,7 @@ import uuid
 import base64
 import hashlib
 import secrets
+import threading
 
 from .core import connect, _now, _migrate_listing_reports, _migrate_refresh_log
 from . import vntime
@@ -482,11 +483,34 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
             "other_phone_note": other_phone}
 
 
+_BOOKING_LOCKS = {}
+_BOOKING_LOCKS_GUARD = threading.Lock()
+
+
+def _booking_lock(broker_id, listing_id):
+    with _BOOKING_LOCKS_GUARD:
+        return _BOOKING_LOCKS.setdefault((broker_id, listing_id or ""), threading.Lock())
+
+
 def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
                                       preferred_date="", note="", path=None,
                                       preferred_band=None, preferred_from=None,
                                       contact_channel=None):
-    """Persist a public booking and its pending viewing as one operation."""
+    """Persist a public booking and its pending viewing as one operation.
+
+    Khanh 24/11: the open-booking check and the create step run under one lock per (broker, listing), so two
+    simultaneous POST /book of one renter cannot both pass the check. The webapp is one process of threads
+    (ThreadingHTTPServer), so an in-process lock is enough; a second webapp process would need a DB-level guard."""
+    with _booking_lock(page["broker_id"], listing_id):
+        return _create_share_booking_with_pending(
+            page, token, name, phone, listing_id, preferred_date, note, path,
+            preferred_band, preferred_from, contact_channel)
+
+
+def _create_share_booking_with_pending(page, token, name, phone, listing_id=None,
+                                       preferred_date="", note="", path=None,
+                                       preferred_band=None, preferred_from=None,
+                                       contact_channel=None):
     booking_id = "sb:" + secrets.token_hex(24)
     # Same person tapping twice within 60 s keeps the old answer (duplicate:true); only then block.
     with closing(connect(path)) as conn:
