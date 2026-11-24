@@ -54,8 +54,7 @@
       var acts = '';
       if (canAct && !it.rented && !it.confirmed) {
         acts = '<span class="v3-xb-acts"><button type="button" class="v3-xb-pill" data-short="' + esc(it.id) + '" aria-label="' + (it.shortlisted ? 'Đã shortlist' : 'Shortlist') + '" aria-pressed="' + (it.shortlisted ? 'true' : 'false') + '">' +
-          I.heart(20) + '</button><button type="button" class="v3-xb-pill" data-skip="' + esc(it.id) + '" aria-pressed="' + (it.skipped ? 'true' : 'false') + '">' +
-          (it.skipped ? 'Đã bỏ qua' : 'Bỏ qua') + '</button></span>';
+          I.heart(20) + '</button><button type="button" class="v3-xb-pill" data-detail="' + esc(it.id) + '">Chi tiết</button></span>';
       }
       var sel = it.shortlisted && !it.confirmed && !it.rented;
       return '<article class="v3-xb-card' + (sel ? ' is-sel' : '') + (it.rented || it.skipped ? ' is-dim' : '') + '" data-xb-item="' + esc(it.id) + '"' + (it.rented ? ' data-rented' : '') + '>' + photo(it) +
@@ -127,6 +126,33 @@
       var call = what === 'short' ? API.xbShortlist : API.xbSkip;
       call(id, lid, on).then(function () { busy = false; handle.reloadQuietly().catch(function () {}); }, fail);
     }
+    function openDetail(item) {
+      var detail = item.detail || {};
+      item.detail = detail;
+      detail.id = item.id;
+      detail.title = item.title;
+      detail.status = item.status;
+      detail.street = item.street;
+      detail.address = item.street;
+      detail.ward = item.ward;
+      detail.district = item.district;
+      detail.photos = (detail.photos || []).map(function (photo) {
+        return typeof photo === 'string' ? { web_url: photo } : photo;
+      });
+      UI.sheet('Chi tiết', function (host, sheet) {
+        sheet.box.className += ' v3-xb-sheet';
+        var Det = window.TrueNestV3Detail;
+        host.innerHTML = (Det ? Det.render(item.detail, { mode: 'preview' }) : '') +
+          '<div class="v3-xb-sheet__actions"><button type="button" class="v3-xb-sheet__skip" data-skip="' + esc(item.id) + '">' +
+          (item.skipped ? 'Bỏ bỏ qua' : 'Bỏ qua') + '</button><button type="button" class="v3-xb-sheet__short" data-sheet-short="' + esc(item.id) + '" aria-label="' +
+          (item.shortlisted ? 'Bỏ shortlist' : 'Shortlist') + '" aria-pressed="' + (item.shortlisted ? 'true' : 'false') + '">' + I.heart(20) + '</button></div>';
+        host.addEventListener('click', function (e) {
+          var skip = e.target.closest('[data-skip]'), short = e.target.closest('[data-sheet-short]');
+          if (skip) { mark('skip', item.id, !item.skipped); sheet.close(); return; }
+          if (short) { mark('short', item.id, !item.shortlisted); sheet.close(); }
+        });
+      });
+    }
     function confirmPicked() {
       var list = picked(); if (busy || !list.length) return;
       PF.confirm('Xác nhận ' + list.length + ' căn? Liên hệ với môi giới của các căn này sẽ được mở và không rút lại được.', function (ok) {
@@ -150,9 +176,14 @@
         onData: function () { App.refreshChrome(); }, onError: function () { data = null; App.refreshChrome(); } });
 
     body.addEventListener('click', function (e) {
-      var s = e.target.closest('[data-short]'), k = e.target.closest('[data-skip]');
+      var s = e.target.closest('[data-short]'), detailButton = e.target.closest('[data-detail]');
       if (s) { mark('short', s.getAttribute('data-short'), s.getAttribute('aria-pressed') !== 'true'); return; }
-      if (k) { mark('skip', k.getAttribute('data-skip'), k.getAttribute('aria-pressed') !== 'true'); return; }
+      if (detailButton) {
+        var detailId = detailButton.getAttribute('data-detail');
+        var item = data && data.items.filter(function (candidate) { return String(candidate.id) === detailId; })[0];
+        if (item) openDetail(item);
+        return;
+      }
       if (e.target.closest('[data-back]')) { view = 'list'; repaint(); return; }
       if (e.target.closest('[data-close]')) closeRequest();
     });
