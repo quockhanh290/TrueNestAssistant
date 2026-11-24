@@ -218,8 +218,11 @@ function createCore(deps) {
     }
 
     if (ev.kind === "text" && text.length <= 300 && deps.answerToBot) {
-      const answered = await deps.answerToBot(tgId, ev.body || "");
-      if (answered && answered.ok) return;
+      const answered = await deps.answerToBot(tgId, ev.body || "", raw.replyTo || []);
+      if (answered && answered.ok) {
+        console.log(`bridge answer kind=${answered.kind} quote=${answered.quote || "none"}`);
+        return;
+      }
     }
 
     // keywords -> engine keyword events
@@ -252,8 +255,10 @@ function createCore(deps) {
         if (!row.recipient) continue;
         const suffix = (row.options || []).map((o) => `\n${o.n}. ${o.label || ""}`).join("");
         try {
-          await deps.send(String(row.recipient), String(row.text || "") + suffix, null);
-          if (deps.markRelaySent) await deps.markRelaySent(row.id);
+          const res = await deps.send(String(row.recipient), String(row.text || "") + suffix, null);
+          const mid = res && res.message ? res.message.msgId : null;
+          const extId = mid === undefined || mid === null || String(mid) === "" ? null : String(mid);
+          if (deps.markRelaySent) await deps.markRelaySent(row.id, extId);
         } catch { /* leave unsent for the next <=1 s tick */ }
       }
     }

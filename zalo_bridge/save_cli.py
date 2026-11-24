@@ -52,7 +52,8 @@ def main() -> None:
                 cmd = req.get("cmd")
                 if cmd == "answer":
                     out = bridge_save.answer_to_bot(
-                        int(req["tg_id"]), req.get("text") or "", "zalo")
+                        int(req["tg_id"]), req.get("text") or "", "zalo",
+                        quote_ids=req.get("quote_ids") or [])
                 elif cmd == "relay_pending":
                     out = []
                     for row in bridge_db.pending_relays("zalo"):
@@ -60,7 +61,8 @@ def main() -> None:
                         row["recipient"] = bridge_db.recipient_for("zalo", row["broker_id"])
                         out.append(row)
                 elif cmd == "relay_sent":
-                    bridge_db.mark_relay_sent(int(req["row_id"]))
+                    bridge_db.mark_relay_sent(int(req["row_id"]),
+                                              ext_msg_id=req.get("ext_id"))
                     out = {"ok": True}
                 else:
                     out = {"ok": False, "error": "command"}
