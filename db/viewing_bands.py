@@ -39,6 +39,13 @@ def hour_ts(day, hour):
     return _dt.datetime.combine(day, _dt.time(hour), VN).timestamp()
 
 
+def band_deadline_ts(day, band):
+    """Start of the last confirmable hour in a booking band, Vietnam time."""
+    if isinstance(day, str):
+        day = _dt.date.fromisoformat(day)
+    return hour_ts(day, BANDS[band][-1])
+
+
 def band_start_ts(day, band):
     return hour_ts(day, BANDS[band][0])
 
@@ -134,17 +141,14 @@ def slots_for_bands(pairs, now=None):
 def resolve_booking_band(date_text, band_in, now=None):
     """(band, first_hour 'HH:MM' or None, error_code or None) for a booking request.
 
-    A named band is checked by check_band; a date without a band is stored as ALL_DAY (Q11);
-    no band and no date means no band at all.
+    /s/ bookings require both a date and a named band. ALL_DAY remains readable for legacy data.
     """
     if band_in not in (None, ""):
         ok, first_hour, code = check_band(date_text, band_in, now)
         if not ok:
             return None, None, code
         return band_in, first_hour, None
-    if date_text:
-        return ALL_DAY, None, None
-    return None, None, None
+    return None, None, "band_required"
 
 
 def band_line_vi(preferred_band, preferred_from):

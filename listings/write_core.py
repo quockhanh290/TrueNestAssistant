@@ -200,6 +200,7 @@ VIEWING_MAX_AHEAD_S = 365 * 86400
 VIEWING_OVERLAP_WINDOW_S = 3600
 NO_SHOW_NOTE = "Khách không đến"
 DECLINE_NOTE = "Môi giới từ chối"
+EXPIRED_NOTE = "Hết hạn: môi giới chưa phản hồi"
 VIEWING_NOT_FOUND_TEXT = "Lịch xem này không còn nữa."
 VIEWING_CLOSED_TEXT = "Lịch xem này đã đóng rồi ạ."
 VIEWING_OVERLAP_TEXT = "⚠️ Giờ này trùng với {n} lịch khác trong vòng 1 tiếng."
@@ -270,30 +271,39 @@ def _renter_viewing_changed(viewing_id, scheduled_at, cancelled=False, *, cancel
     import uuid as _uuid
     from contextlib import closing as _closing
     from db.core import connect as _connect, _now as _clock
+    now = _clock()
+    share_booking = db.share.booking_for_viewing(viewing_id)
+    share_revoked = False
+    if cancelled and cancelled_by == "renter" and (scheduled_at is None or float(scheduled_at) > now):
+        share_revoked = db.share.revoke_share_contact(viewing_id, now=now)
+        if share_booking and share_booking.get("confirmed_at") is not None:
+            from db import send_queue as _send_queue
+            _send_queue.enqueue("share_booking_cancelled", share_booking["id"], share_booking["broker_id"],
+                                {"booking_id": share_booking["id"], "slot_at": scheduled_at,
+                                 "revoked": share_revoked}, now=now)
     with _closing(_connect()) as conn:
         if not conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='renter_contact_intents'").fetchone():
-            return
+            return {"revoked": share_revoked}
         intent = conn.execute("SELECT request_id,broker_id FROM renter_contact_intents WHERE viewing_id=?",
                               (viewing_id,)).fetchone()
         if not intent:
-            return
-        now = _clock()
+            return {"revoked": share_revoked}
         status = "cancelled" if cancelled else "booked"
         conn.execute("UPDATE renter_contact_intents SET status=?,slot_at=?,cancelled_by=?,updated_at=? WHERE viewing_id=?",
                      (status, None if cancelled else scheduled_at,
                       cancelled_by if cancelled else None, now, viewing_id))
-        if cancelled and (scheduled_at is None or float(scheduled_at) > now):
-            # S5 (owner 04/11 + 05/11): whoever cancels a confirmed viewing still ahead, the broker loses the
-            # renter's number unless another confirmed viewing still backs the same card.
+        revoked = False
+        if cancelled and cancelled_by == "renter" and (scheduled_at is None or float(scheduled_at) > now):
+            # Khanh 24/11: only the renter cancelling before the visit revokes the contact.
             from db import renter_ended
-            renter_ended.revoke_contact(conn, intent["request_id"], intent["broker_id"], now)
+            revoked = renter_ended.revoke_contact(conn, intent["request_id"], intent["broker_id"], now)
         if cancelled and reopen:
             # KHO-REOPEN: the invitations this booking closed open again, in this same transaction.
             from renter import renter_schedule
             renter_schedule.reopen_closed_by(conn, viewing_id, now)
         if not notify:
             conn.commit()
-            return
+            return {"revoked": revoked, "share_revoked": share_revoked}
         request = conn.execute("SELECT renter_telegram_id FROM renter_requests WHERE id=?",
                                (intent["request_id"],)).fetchone()
         sequence = conn.execute("SELECT COUNT(*) FROM renter_notice_log WHERE request_id=?"
@@ -310,6 +320,7 @@ def _renter_viewing_changed(viewing_id, scheduled_at, cancelled=False, *, cancel
                           _json.dumps({"viewing_id": viewing_id, "slot_at": scheduled_at,
                                        "cancelled": bool(cancelled)}), now, now))
         conn.commit()
+        return {"revoked": revoked, "share_revoked": share_revoked}
 
 
 def _own_deleted(broker_id, listing_id):
@@ -406,8 +417,11 @@ def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None, ori
         fields["feedback"] = feedback
     db.update_viewing(viewing_id, **fields)
     if outcome == "cancelled":
-        _renter_viewing_changed(viewing_id, v.get("scheduled_at"), cancelled=True,
-                                cancelled_by=origin, notify=origin != "renter", reopen=reopen)
+        renter_change = _renter_viewing_changed(viewing_id, v.get("scheduled_at"), cancelled=True,
+                                                cancelled_by=origin, notify=origin != "renter",
+                                                reopen=reopen) or {}
+    else:
+        renter_change = {}
     client_id = v.get("client_id")
     client = db.get_client(client_id, broker_id=broker_id) if client_id else None
     if outcome == "no_show" and client_id and client:
@@ -420,7 +434,7 @@ def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None, ori
         if (gate.requires_tier(broker_id, "send2client") and client.get("status") in
                 ("new", "sent", "pending_viewing", "scheduled", "viewing")):
             db.update_client(client_id, broker_id=broker_id, status="viewed")
-    return {"ok": True, "kind": target, "changed": True,
+    return {"ok": True, "kind": target, "changed": True, "revoked": bool(renter_change.get("revoked")),
             "viewing_id": viewing_id, "status": target}
 
 
@@ -558,6 +572,7 @@ def confirm_viewing(broker_id, viewing_id, *, source, hour=None):
         return {**refusal, "viewing_id": viewing_id}
     db.update_viewing(viewing_id, status="scheduled", scheduled_at=new_time)
     db.share.release_share_contact(viewing_id)      # UX-FIX Q1-B: the broker fixed the time, the number opens
+    db.share.mark_share_confirmed(viewing_id)
     if new_time != v.get("scheduled_at"):
         _renter_viewing_changed(viewing_id, new_time)
     if v.get("client_id"):
@@ -584,6 +599,7 @@ def reschedule_viewing(broker_id, viewing_id, new_time, *, source):
                 "overlap_warning": _viewing_overlap(broker_id, viewing_id, new_time)}
     db.update_viewing(viewing_id, scheduled_at=new_time, status="scheduled")
     db.share.release_share_contact(viewing_id)      # UX-FIX Q1-B
+    db.share.mark_share_confirmed(viewing_id)
     _renter_viewing_changed(viewing_id, new_time)
     if v.get("client_id"):
         db.touch_contact(v["client_id"], broker_id=broker_id)

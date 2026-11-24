@@ -1304,6 +1304,16 @@ def _migrate_share_pages(conn):
         # rows from before the fix: the broker already saw the number in full
         conn.execute("UPDATE share_bookings SET contact_released_at = created_at"
                      " WHERE contact_released_at IS NULL")
+    if "booking_code_hash" not in booking_cols:
+        conn.execute("ALTER TABLE share_bookings ADD COLUMN booking_code_hash TEXT")
+    if "expired_at" not in booking_cols:
+        conn.execute("ALTER TABLE share_bookings ADD COLUMN expired_at DOUBLE")
+    if "confirmed_at" not in booking_cols:
+        conn.execute("ALTER TABLE share_bookings ADD COLUMN confirmed_at DOUBLE")
+    if "renter_cancelled_at" not in booking_cols:
+        conn.execute("ALTER TABLE share_bookings ADD COLUMN renter_cancelled_at DOUBLE")
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_sharebookings_code_hash"
+                 " ON share_bookings(booking_code_hash) WHERE booking_code_hash IS NOT NULL")
 
 
 def _now():

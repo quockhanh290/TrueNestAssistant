@@ -104,6 +104,7 @@ def test_renter_cancel_before_the_hour_is_cancelled(app, rw):
 
 
 def test_broker_cancel_is_cancelled_and_stays_so_after_the_request_closes(app, rw):
+    """UX-FIX 7.2(b).3, M1: môi giới đã tự huỷ vẫn giữ số khi khách đóng yêu cầu."""
     s = booked(app, rw)
     rw.at(0, 12)
     assert prod("listings.write_core").close_viewing(L, s.viewing_id, "cancelled")["ok"]
@@ -112,7 +113,7 @@ def test_broker_cancel_is_cancelled_and_stays_so_after_the_request_closes(app, r
     end_closed(rw, s.rid)
     item = state_of(app, s)
     assert item["state"] == "cancelled", "the broker cancelled first: the row keeps saying so"
-    assert held(item) is False
+    assert held(item) is True
 
 
 # ---- the request ends ----------------------------------------------------------------------------------------------------------
@@ -127,7 +128,7 @@ def test_request_closed_before_the_hour(app, rw):
 
 
 def test_request_closed_after_the_visit_was_answered(app, rw):
-    """The run10 case: Ưng at 09:00 viewing, then Đóng nhu cầu."""
+    """UX-FIX 7.2(b).3, M1: Ưng sau giờ xem rồi đóng nhu cầu vẫn giữ số."""
     s = booked(app, rw)
     answer(app, s, ["liked", None])
     after(s, 7 * HOUR)
@@ -136,16 +137,17 @@ def test_request_closed_after_the_visit_was_answered(app, rw):
     item = state_of(app, s)
     assert body["ended"] is True
     assert item["state"] == "viewed", "the visit took place; closing the request does not undo that"
-    assert held(item) is False, "the request has ended: nobody holds the number"
+    assert held(item) is True, "7.2(b).3: lịch đã qua giờ nên môi giới giữ số"
 
 
 def test_request_closed_after_the_hour_with_no_answer(app, rw):
+    """UX-FIX 7.2(b).3, M1: đóng sau giờ xem giữ số dù khách chưa trả lời."""
     s = booked(app, rw)
     after(s, 7 * HOUR)
     end_closed(rw, s.rid)
     item = state_of(app, s)
     assert item["state"] == "closed"
-    assert held(item) is False
+    assert held(item) is True
 
 
 def test_request_expired_long_after_an_answered_visit(app, rw):
@@ -154,10 +156,12 @@ def test_request_expired_long_after_an_answered_visit(app, rw):
     end_expired(rw, s.rid)
     item = state_of(app, s)
     assert item["state"] == "viewed"
-    assert held(item) is False
+    # M1/S12 (đặc tả ux-fix-2026-11-23 §7.1/7.2): MG giữ số trừ khi khách tự huỷ trước giờ xem.
+    assert held(item) is True
 
 
 def test_no_row_says_standing_once_the_request_has_ended(app, rw):
+    """UX-FIX 7.2(b).6: trạng thái kết thúc không đổi, nhưng held phản ánh thẻ còn số thật."""
     s = booked(app, rw, uids=(L, T))
     assert confirm(app, s.rid, T, s.slots[2])[0] == 200
     after(s, 7 * HOUR)
@@ -166,7 +170,7 @@ def test_no_row_says_standing_once_the_request_has_ended(app, rw):
     assert body["ended"] is True and body["items"]
     for item in body["items"]:
         assert item["state"] != "active", item
-        assert held(item) is False, item
+        assert held(item) is True, item
 
 
 # ---- the words -------------------------------------------------------------------------------------------------------------------
@@ -212,6 +216,7 @@ def test_page_shows_viewed_and_keeps_the_contact_while_open(app, rw, phone):
 
 
 def test_page_after_close_shows_viewed_and_no_contact(app, rw, phone):
+    """UX-FIX 7.2(b).3/.6, M1: trang sau khi đóng vẫn ghi môi giới giữ số đã mở."""
     s = booked(app, rw)
     answer(app, s, ["liked", None])
     after(s, 7 * HOUR)
@@ -219,8 +224,8 @@ def test_page_after_close_shows_viewed_and_no_contact(app, rw, phone):
     words = texts(app, "vi")
     row = _row_on_page(phone, s)
     shown = row.inner_text()
-    assert row.get_attribute("data-contact-held") == "no"
-    assert row.locator("[data-contact-removed]").count() == 1
+    assert row.get_attribute("data-contact-held") == "yes"
+    assert row.locator("[data-contact-removed]").count() == 0
     assert words["contacts_viewed"] in shown
     assert words["contacts_active"] not in shown, "run10: 'Lịch còn hiệu lực' beside 'no longer has your number'"
 
@@ -242,7 +247,8 @@ def test_request_expired_with_no_answer_is_closed(app, rw):
     end_expired(rw, s.rid)                    # day 9: long after the visit, nobody answered
     item = state_of(app, s)
     assert item["state"] == "closed"
-    assert held(item) is False
+    # M1/S12 (đặc tả ux-fix-2026-11-23 §7.1/7.2): MG giữ số trừ khi khách tự huỷ trước giờ xem.
+    assert held(item) is True
 
 
 def test_renter_cancels_then_closes_is_closed(app, rw):
@@ -265,7 +271,8 @@ def test_broker_cancels_then_the_request_expires_is_cancelled(app, rw):
     end_expired(rw, s.rid)
     item = state_of(app, s)
     assert item["state"] == "cancelled"
-    assert held(item) is False
+    # M1/S12 (đặc tả ux-fix-2026-11-23 §7.1/7.2): MG giữ số trừ khi khách tự huỷ trước giờ xem.
+    assert held(item) is True, "the broker cancelled, the request then expired: the broker keeps the number"
 
 
 def test_cancelled_wins_over_past(app, rw):
@@ -287,6 +294,7 @@ def test_viewed_wins_over_a_later_cancel(app, rw):
 
 
 def test_broker_marked_done_then_request_closed_is_viewed(app, rw):
+    """UX-FIX 7.2(b).3/.6: lịch đã xem giữ số sau khi yêu cầu đóng."""
     s = booked(app, rw)
     after(s, 2 * HOUR)
     assert prod("listings.write_core").close_viewing(L, s.viewing_id, "done")["ok"]
@@ -294,7 +302,7 @@ def test_broker_marked_done_then_request_closed_is_viewed(app, rw):
     end_closed(rw, s.rid)
     item = state_of(app, s)
     assert item["state"] == "viewed", "a viewing the broker marked done counts as viewed"
-    assert held(item) is False
+    assert held(item) is True
 
 
 def test_page_closed_before_the_hour(app, rw, phone):
@@ -316,5 +324,6 @@ def test_page_cancelled_by_the_broker(app, rw, phone):
     words = texts(app, "vi")
     row = _row_on_page(phone, s)
     assert row.get_attribute("data-contact-state") == "cancelled", "guard"
-    assert row.get_attribute("data-contact-held") == "no", "guard"
+    # M1/S12 (đặc tả ux-fix-2026-11-23 §7.1/7.2): MG giữ số trừ khi khách tự huỷ trước giờ xem (MG huỷ: còn số).
+    assert row.get_attribute("data-contact-held") == "yes"
     assert words["contacts_cancelled"] in row.inner_text()

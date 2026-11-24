@@ -163,8 +163,10 @@ def test_share_title_uncertain_label_and_cancel_are_visible_through_real_routes(
 def test_public_booking_creates_one_pending_viewing_and_notice_buttons_then_deduplicates():
     pro(); cid, lid = client(phone="0905000000"), listing()
     token = share_db.create_share_page(A, [lid], client_id=cid)
+    # UX-FIX2 §2: bắt chọn buổi (ngày cố định đã qua nên không còn dùng được; ngày +2 và buổi sáng hợp lệ).
     payload = {"name": "Lan", "phone": "0905000000", "listing_id": lid,
-               "preferred_date": "2026-11-01"}
+               "preferred_date": (db.vntime.today() + __import__("datetime").timedelta(days=2)).isoformat(),
+               "band": "morning"}
     result, status = public_share.handle_booking(token, payload, client_ip="rs-booking")
     assert status == 200 and result["ok"]
     viewings = db.client_viewings(cid)
@@ -172,9 +174,12 @@ def test_public_booking_creates_one_pending_viewing_and_notice_buttons_then_dedu
     out = asyncio.run(bot_call(lambda update, ctx: feat_notify.notify_new_booking(
         ctx, A, {**payload, "token": token, "viewing_id": result["viewing_id"]}), A))
     labels = [button.text for row in out[-1]["markup"].inline_keyboard for button in row]
-    assert labels[:3] == ["✅ Xác nhận", "🕙 Đổi giờ", "🚫 Từ chối"]
+    # UX-FIX2 §2: bắt chọn buổi (lịch luôn có buổi nên thông báo hiện nút xác nhận từng giờ trong buổi thay vì 3 nút chung).
+    assert labels[:3] == ["✅ 09:00", "✅ 10:00", "✅ 11:00"]
     duplicate, duplicate_status = public_share.handle_booking(token, payload, client_ip="another-ip")
-    assert (duplicate_status, duplicate) == (200, {"ok": True, "duplicate": True})
+    # UX-FIX2 §1.3: bản trùng nay trả thêm booking_id và booking_code của lịch đã có.
+    assert duplicate_status == 200 and duplicate["ok"] is True and duplicate["duplicate"] is True
+    assert duplicate["booking_id"] and duplicate["booking_code"]
     assert len(db.client_viewings(cid)) == 1
     # Mutation proof: bypassing create_share_booking's one-minute duplicate check makes this test red.
 
@@ -182,7 +187,9 @@ def test_public_booking_creates_one_pending_viewing_and_notice_buttons_then_dedu
 def test_client_pending_viewing_payload_and_hub_commission_use_shared_labels_and_summary():
     pro(); cid = client(); lid = listing()
     pending = share_db.booking_pending_viewing(db.get_share_page(
-        share_db.create_share_page(A, [lid], client_id=cid), bump_view=False), "sb:rs", "Lan", "0905123456", lid)
+        share_db.create_share_page(A, [lid], client_id=cid), bump_view=False), "sb:rs", "Lan", "0905123456", lid,
+        preferred_date=(db.vntime.today() + __import__("datetime").timedelta(days=2)).isoformat(),
+        preferred_band="morning")  # UX-FIX2 §2: bắt chọn buổi
     assert pending["ok"]
     status, detail = web_call("GET", f"/api/client/{cid}", None, A)
     assert status == 200

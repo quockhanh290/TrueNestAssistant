@@ -2,8 +2,10 @@
 from contextlib import closing
 import datetime as _dt
 import html
-import secrets
 import uuid
+import base64
+import hashlib
+import secrets
 
 from .core import connect, _now, _migrate_listing_reports, _migrate_refresh_log
 from . import vntime
@@ -282,11 +284,21 @@ def clean_contact_channel(value):
     return value if value in CONTACT_CHANNELS else None
 
 
+def _booking_code(booking_id, token):
+    """Opaque 256-bit code derived from the booking's 192-bit random id; only its hash is stored."""
+    raw = hashlib.sha256(f"truenest-booking-v1\0{token}\0{booking_id}".encode()).digest()
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
+def _booking_code_hash(code):
+    return hashlib.sha256(str(code).encode()).hexdigest()
+
+
 def create_share_booking(token, broker_id, name, phone, listing_id=None,
                          preferred_date="", note="", path=None, booking_id=None,
                          preferred_band=None, preferred_from=None,
                          contact_channel=None, viewing_id=None,
-                         release_contact=False):
+                         release_contact=False, return_code=False):
     """Viewing request from a public share page. Returns booking id."""
     conn = connect(path)
     try:
@@ -296,22 +308,26 @@ def create_share_booking(token, broker_id, name, phone, listing_id=None,
             "AND COALESCE(preferred_date,'')=COALESCE(?, '') AND created_at >= ? LIMIT 1",
             (token, name or "", phone or "", listing_id, preferred_date or "", _now() - 60)).fetchone()
         if previous:
-            return None
-        bid = booking_id or "sb:" + uuid.uuid4().hex[:12]
+            result = {"booking_id": previous["id"],
+                      "booking_code": _booking_code(previous["id"], token), "duplicate": True}
+            return result if return_code else None
+        bid = booking_id or "sb:" + secrets.token_hex(24)
+        code = _booking_code(bid, token)
         created_at = _now()
         conn.execute(
             "INSERT INTO share_bookings (id, token, broker_id, listing_id,"
             " name, phone, preferred_date, note, status, created_at,"
-            " preferred_band, preferred_from, contact_channel, viewing_id, contact_released_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?)",
+            " preferred_band, preferred_from, contact_channel, viewing_id, contact_released_at, booking_code_hash)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?)",
             (bid, token, broker_id, listing_id, name or "", phone or "",
              preferred_date or "", note or "", created_at,
              preferred_band or None, preferred_from or None,
              clean_contact_channel(contact_channel) or "call", viewing_id or None,
-             created_at if release_contact else None),
+             created_at if release_contact else None, _booking_code_hash(code)),
         )
         conn.commit()
-        return bid
+        result = {"booking_id": bid, "booking_code": code, "duplicate": False}
+        return result if return_code else bid
     finally:
         conn.close()
 
@@ -333,12 +349,7 @@ def pending_viewing_time(preferred_date="", *, now=None, band=None):
         if hour is not None:
             return vntime.to_ts(_dt.datetime.combine(
                 day, _dt.time(hour), tzinfo=vntime.VN_TZ))
-    if day is None:
-        day = now.date() + _dt.timedelta(days=1)
-    at = _dt.datetime.combine(day, _dt.time(10), tzinfo=vntime.VN_TZ)
-    if day == now.date() and now > at:
-        at = now.replace(minute=0, second=0, microsecond=0) + _dt.timedelta(hours=1)
-    return vntime.to_ts(at)
+    return None
 
 
 def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
@@ -352,6 +363,8 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
     from . import viewing_bands
     band = preferred_band if preferred_band in viewing_bands.BANDS else None
     scheduled_at = pending_viewing_time(preferred_date, now=clock_now, band=band)
+    if scheduled_at is None:
+        return {"ok": False, "kind": "band_required", "viewing_id": None}
     if refusal := write_core.viewing_time_refusal(
             scheduled_at, now=vntime.to_ts(clock_now)):
         return {**refusal, "viewing_id": None}
@@ -398,7 +411,7 @@ def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
                                       preferred_band=None, preferred_from=None,
                                       contact_channel=None):
     """Persist a public booking and its pending viewing as one operation."""
-    booking_id = "sb:" + uuid.uuid4().hex[:12]
+    booking_id = "sb:" + secrets.token_hex(24)
     pending = booking_pending_viewing(
         page, booking_id, name, phone, listing_id=listing_id,
         preferred_date=preferred_date, client_note=note, path=path,
@@ -406,21 +419,22 @@ def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
     if not pending.get("ok"):
         return {"ok": False, "pending": pending, "booking_id": None}
     try:
-        bid = create_share_booking(
+        stored = create_share_booking(
             token, page["broker_id"], name, phone, listing_id=listing_id,
             preferred_date=preferred_date, note=note, path=path,
             booking_id=booking_id, preferred_band=preferred_band,
             preferred_from=preferred_from, contact_channel=contact_channel,
             viewing_id=pending.get("viewing_id"),
-            release_contact=bool(pending.get("contact_open")))
+            release_contact=bool(pending.get("contact_open")), return_code=True)
     except Exception:
         from . import viewings
         viewings.delete_viewing(pending["viewing_id"], path=path)
         raise
-    if not bid:
+    if stored.get("duplicate"):
         from . import viewings
         viewings.delete_viewing(pending["viewing_id"], path=path)
-        return {"ok": False, "pending": {"kind": "duplicate"}, "booking_id": None}
+        return {"ok": True, "duplicate": True, "pending": {"kind": "duplicate"},
+                "booking_id": stored["booking_id"], "booking_code": stored["booking_code"]}
     if pending.get("contact_open"):
         with closing(connect(path)) as conn:
             conn.execute(
@@ -428,7 +442,8 @@ def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
                 (phone, pending.get("client_id"), page["broker_id"]),
             )
             conn.commit()
-    return {"ok": True, "booking_id": bid, "pending": pending}
+    return {"ok": True, "booking_id": stored["booking_id"],
+            "booking_code": stored["booking_code"], "pending": pending}
 
 
 def contact_view(row):
@@ -454,6 +469,7 @@ def get_share_booking(booking_id, path=None):
 
 NUDGE_AFTER_SECONDS = 6 * 3600
 NUDGE_MAX_AGE_SECONDS = 48 * 3600          # older pending bookings are not chased (first deploy must not flood)
+EXPIRE_NOTICE_MAX_AGE = 48 * 3600
 
 
 def queue_share_booking_nudges(now, path=None):
@@ -468,7 +484,8 @@ def queue_share_booking_nudges(now, path=None):
         due = conn.execute(
             "SELECT b.id, b.broker_id, b.viewing_id, b.listing_id, b.name FROM share_bookings b"
             " JOIN viewings v ON v.id = b.viewing_id"
-            " WHERE b.nudged_at IS NULL AND v.status = 'pending' AND b.created_at <= ? AND b.created_at >= ?",
+            " WHERE b.nudged_at IS NULL AND b.expired_at IS NULL AND v.status = 'pending'"
+            " AND b.created_at <= ? AND b.created_at >= ?",
             (now - NUDGE_AFTER_SECONDS, now - NUDGE_MAX_AGE_SECONDS)).fetchall()
     made = 0
     for row in due:
@@ -486,9 +503,45 @@ def booking_still_pending(booking_id, path=None):
     """True while the viewing of this /s/ booking still waits for the broker."""
     with closing(connect(path)) as conn:
         row = conn.execute(
-            "SELECT 1 FROM share_bookings b JOIN viewings v ON v.id = b.viewing_id"
+            "SELECT b.*,v.status AS viewing_status,v.scheduled_at FROM share_bookings b JOIN viewings v ON v.id = b.viewing_id"
             " WHERE b.id = ? AND v.status = 'pending'", (booking_id,)).fetchone()
-    return bool(row)
+    return bool(row and row["expired_at"] is None and _now() <= _booking_deadline(dict(row)))
+
+
+def expire_share_bookings(now, path=None):
+    """Close pending /s/ viewings after their band deadline; enqueue at most one recent notice."""
+    from . import send_queue
+    from listings import write_core
+    now = float(now)
+    with closing(connect(path)) as conn:
+        rows = [dict(r) for r in conn.execute(
+            "SELECT b.*,v.status AS viewing_status,v.scheduled_at,v.notes AS viewing_notes"
+            " FROM share_bookings b JOIN viewings v ON v.id=b.viewing_id"
+            " WHERE b.expired_at IS NULL AND v.status='pending'").fetchall()]
+    expired = 0
+    for row in rows:
+        deadline = _booking_deadline(row)
+        if now <= deadline:
+            continue
+        with closing(connect(path)) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            fresh = conn.execute("SELECT status,notes FROM viewings WHERE id=?", (row["viewing_id"],)).fetchone()
+            if not fresh or fresh["status"] != "pending":
+                conn.rollback()
+                continue
+            notes = [x for x in str(fresh["notes"] or "").splitlines() if x.strip()]
+            if write_core.EXPIRED_NOTE not in notes:
+                notes.append(write_core.EXPIRED_NOTE)
+            conn.execute("UPDATE viewings SET status='cancelled',notes=? WHERE id=? AND status='pending'",
+                         ("\n".join(notes), row["viewing_id"]))
+            conn.execute("UPDATE share_bookings SET expired_at=? WHERE id=? AND expired_at IS NULL",
+                         (now, row["id"]))
+            conn.commit()
+        if now - deadline <= EXPIRE_NOTICE_MAX_AGE:
+            send_queue.enqueue("share_booking_expired", row["id"], row["broker_id"],
+                               {"booking_id": row["id"]}, now=now, path=path)
+        expired += 1
+    return expired
 
 
 def booking_for_viewing(viewing_id, path=None):
@@ -535,6 +588,144 @@ def release_share_contact(viewing_id, now=None, path=None):
                          "SELECT client_id FROM viewings WHERE id=?)", (viewing_id,))
         conn.commit()
         return cur.rowcount
+
+
+def mark_share_confirmed(viewing_id, now=None, path=None):
+    """Record the latest broker confirmation/reschedule for the renter status clock."""
+    with closing(connect(path)) as conn:
+        cur = conn.execute("UPDATE share_bookings SET confirmed_at=? WHERE viewing_id=?",
+                           (_now() if now is None else now, viewing_id))
+        conn.commit()
+        return cur.rowcount
+
+
+def revoke_share_contact(viewing_id, now=None, path=None):
+    """Hide a released /s/ contact only when it was hidden before broker confirmation."""
+    if not viewing_id:
+        return False
+    with closing(connect(path)) as conn:
+        row = conn.execute(
+            "SELECT b.id,b.created_at,b.contact_released_at,v.client_id FROM share_bookings b"
+            " JOIN viewings v ON v.id=b.viewing_id WHERE b.viewing_id=?", (viewing_id,)).fetchone()
+        if not row or row["contact_released_at"] is None:
+            return False
+        # A known/client-bound renter was open from creation; confirming did not change this timestamp.
+        if float(row["contact_released_at"]) == float(row["created_at"]):
+            return False
+        conn.execute("UPDATE share_bookings SET contact_released_at=NULL WHERE id=?", (row["id"],))
+        other = conn.execute(
+            "SELECT 1 FROM share_bookings b JOIN viewings v ON v.id=b.viewing_id"
+            " WHERE v.client_id=? AND b.id<>? AND b.contact_released_at IS NOT NULL LIMIT 1",
+            (row["client_id"], row["id"])).fetchone()
+        if not other:
+            conn.execute("UPDATE clients SET phone_hidden=1 WHERE id=?", (row["client_id"],))
+        conn.commit()
+        return True
+
+
+STATUS_TEXT_KEYS = {"pending": "r_bk_pending", "confirmed": "r_bk_confirmed",
+                    "declined": "r_bk_declined", "cancelled": "r_bk_cancelled",
+                    "expired": "r_bk_expired"}
+CALL_BUTTON_AFTER_SECONDS = 3600
+CALL_QUIET_HOURS = (22, 6)
+
+
+def call_button_at(confirmed_at):
+    """Add one contact-hour, counting only 06:00-22:00 Vietnam time."""
+    current = _dt.datetime.fromtimestamp(float(confirmed_at), vntime.VN_TZ)
+    remaining = CALL_BUTTON_AFTER_SECONDS
+    while remaining:
+        if current.hour < 6:
+            current = current.replace(hour=6, minute=0, second=0, microsecond=0)
+        elif current.hour >= 22:
+            current = (current + _dt.timedelta(days=1)).replace(hour=6, minute=0, second=0, microsecond=0)
+        end = current.replace(hour=22, minute=0, second=0, microsecond=0)
+        usable = max(0, (end - current).total_seconds())
+        if remaining <= usable:
+            current += _dt.timedelta(seconds=remaining)
+            remaining = 0
+        else:
+            remaining -= usable
+            current = (current + _dt.timedelta(days=1)).replace(hour=6, minute=0, second=0, microsecond=0)
+    return current.timestamp()
+
+
+def _booking_deadline(row):
+    from . import viewing_bands
+    band = row.get("preferred_band")
+    if band in viewing_bands.BANDS and row.get("preferred_date"):
+        return viewing_bands.band_deadline_ts(row["preferred_date"], band)
+    return float(row.get("scheduled_at") or 0)
+
+
+def _booking_by_code(token, code, path=None):
+    if not isinstance(token, str) or not isinstance(code, str) or not code:
+        return None
+    with closing(connect(path)) as conn:
+        row = conn.execute(
+            "SELECT b.*,v.status AS viewing_status,v.scheduled_at,v.notes AS viewing_notes"
+            " FROM share_bookings b JOIN viewings v ON v.id=b.viewing_id"
+            " JOIN share_pages p ON p.token=b.token"
+            " WHERE b.token=? AND b.booking_code_hash=? AND p.expires_at>?",
+            (token, _booking_code_hash(code), _now())).fetchone()
+    return dict(row) if row else None
+
+
+def booking_status(token, code, now=None, path=None):
+    """Public, privacy-safe state for exactly one opaque booking code."""
+    row = _booking_by_code(token, code, path=path)
+    if not row:
+        return None
+    now = _now() if now is None else float(now)
+    from listings import write_core
+    status, notes = row["viewing_status"], row.get("viewing_notes") or ""
+    deadline = _booking_deadline(row)
+    if row.get("renter_cancelled_at") is not None:
+        state = "cancelled"
+    elif row.get("expired_at") is not None or (status == "pending" and now > deadline):
+        state = "expired"
+    elif status in ("scheduled", "done") or write_core.NO_SHOW_NOTE in notes:
+        state = "confirmed"
+    elif status == "pending":
+        state = "pending"
+    elif write_core.EXPIRED_NOTE in notes:
+        state = "expired"
+    elif write_core.DECLINE_NOTE in notes:
+        state = "declined"
+    elif row.get("confirmed_at") is not None:
+        state = "cancelled"
+    else:
+        state = "declined"
+    fixed = float(row["scheduled_at"]) if state == "confirmed" else None
+    call_after = call_button_at(row["confirmed_at"]) if state == "confirmed" and row.get("confirmed_at") else None
+    show_call = state in ("declined", "cancelled", "expired") or bool(call_after and now + 1 >= call_after)
+    can_cancel = state == "pending" or (state == "confirmed" and now < float(row["scheduled_at"] or 0))
+    return {"state": state, "listing_id": row.get("listing_id"), "scheduled_at": fixed,
+            "call_after": call_after, "show_call": show_call, "can_cancel": can_cancel}
+
+
+def cancel_booking_by_code(token, code, now=None, path=None):
+    """Cancel one public booking as its renter; all revocation rules remain in close_viewing."""
+    row = _booking_by_code(token, code, path=path)
+    if not row:
+        return {"error": "not_found"}
+    now = _now() if now is None else float(now)
+    if row.get("renter_cancelled_at") is not None:
+        return {"ok": True, "state": "cancelled"}
+    state = booking_status(token, code, now=now, path=path)["state"]
+    if state == "confirmed" and now >= float(row.get("scheduled_at") or 0):
+        return {"error": "too_late"}
+    if state not in ("pending", "confirmed"):
+        return {"error": "not_cancellable"}
+    from listings import write_core
+    result = write_core.close_viewing(row["broker_id"], row["viewing_id"], "cancelled", origin="renter")
+    if not result.get("ok"):
+        return {"error": "not_cancellable"}
+    with closing(connect(path)) as conn:
+        conn.execute("UPDATE share_bookings SET renter_cancelled_at=? WHERE id=?",
+                     (now, row["id"]))
+        conn.commit()
+    return {"ok": True, "state": "cancelled"}
 
 
 def client_contact_channel(client_id, path=None):

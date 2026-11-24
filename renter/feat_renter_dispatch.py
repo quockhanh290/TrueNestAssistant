@@ -48,6 +48,23 @@ async def send_tick(ctx):
             await ctx.bot.send_message(chat_id=chat_id, text=text, parse_mode="HTML",
                                        reply_markup=InlineKeyboardMarkup(rows))
             return
+        if payload.get("_kind") == "share_booking_cancelled":
+            at = dt.datetime.fromtimestamp(float(payload.get("slot_at") or 0),
+                                           dt.timezone(dt.timedelta(hours=7))).strftime("%H:%M %d/%m")
+            text = renter_text.broker_viewing_text("cancelled", chat_id, at=at)
+            if payload.get("revoked"):
+                text += "\n" + renter_text.BROKER_CANCEL_REVOKED_TEXT["vi"]
+            await ctx.bot.send_message(chat_id=chat_id, text=text)
+            return
+        if payload.get("_kind") == "share_booking_expired":
+            import db.share
+            booking = db.share.get_share_booking(payload.get("booking_id"))
+            if not booking:
+                return
+            label = booking.get("name") or "—"
+            text = f"⌛ Lịch xem của khách {label} đã hết hạn vì anh/chị chưa phản hồi. Khách được báo đặt lại hoặc gọi trực tiếp."
+            await ctx.bot.send_message(chat_id=chat_id, text=text)
+            return
         if payload.get("_kind") == "renter_debrief_summary":
             await ctx.bot.send_message(chat_id=chat_id, text=payload.get("text", ""))
             return
@@ -67,8 +84,10 @@ async def send_tick(ctx):
         if payload.get("_kind") == "renter_viewing_cancelled":
             at = dt.datetime.fromtimestamp(float(payload.get("slot_at") or 0),
                                            dt.timezone(dt.timedelta(hours=7))).strftime("%H:%M %d/%m")
-            await ctx.bot.send_message(chat_id=chat_id,
-                                       text=renter_text.broker_viewing_text("cancelled", chat_id, at=at))
+            text = renter_text.broker_viewing_text("cancelled", chat_id, at=at)
+            if payload.get("revoked"):
+                text += "\n" + renter_text.BROKER_CANCEL_REVOKED_TEXT["vi"]
+            await ctx.bot.send_message(chat_id=chat_id, text=text)
             return
         if payload.get("_kind") == "renter_viewing_closed":
             sentence = renter_text.broker_viewing_text("closed_other", chat_id)
@@ -130,6 +149,7 @@ async def dispatch_tick(ctx):
     renter.queue_viewing_nudges(_now())
     try:
         import db.share
+        db.share.expire_share_bookings(_now())
         db.share.queue_share_booking_nudges(_now())
     except Exception as exc:
         log.warning("share booking nudges failed: %s", exc)

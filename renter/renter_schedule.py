@@ -224,7 +224,7 @@ def contacts_page(tg_id, request_id, now=None, path=None):
         lang = renter_rules.preferred_language(request=request, fallback="vi")
         items = []
         query = (
-            "SELECT i.broker_id,i.status,i.cancelled_by,i.contact_released_at,i.confirmed_contact,"
+            "SELECT i.broker_id,i.client_id,i.status,i.cancelled_by,i.contact_released_at,i.confirmed_contact,"
             " i.reopen_count,i.slot_at,i.viewing_id,b.display_name,b.name,c.code,"
             " v.status AS viewing_status,v.scheduled_at AS viewing_slot FROM renter_contact_intents i"
             " JOIN brokers b ON b.user_id=i.broker_id"
@@ -257,7 +257,9 @@ def contacts_page(tg_id, request_id, now=None, path=None):
                 state = "active"
             else:
                 state = "pending"
-            held = state in ("active", "past", "viewed") and not ended
+            from db import renter_ended
+            held = renter_ended.card_holds_contact(conn, row["broker_id"], row["client_id"],
+                                                   row["confirmed_contact"])
             verdicts = conn.execute(
                 "SELECT listing_id,verdict FROM renter_debrief WHERE request_id=? AND broker_id=?"
                 " ORDER BY updated_at DESC", (request_id, row["broker_id"])).fetchall()
@@ -946,6 +948,7 @@ def cancel_booking(tg_id, request_id, key, now=None, path=None):
                      " ON CONFLICT(request_id,broker_id,kind) DO UPDATE SET payload=excluded.payload,"
                      " status='queued',attempts=0,next_try_at=excluded.next_try_at,sent_at=NULL,attempted_at=NULL",
                      (request_id, broker_id, json.dumps({"request_id": request_id,
-                                                        "slot_at": intent["slot_at"]}), now))
+                                                        "slot_at": intent["slot_at"],
+                                                        "revoked": bool(result.get("revoked"))}), now))
         conn.commit()
     return {"ok": True}, 200
