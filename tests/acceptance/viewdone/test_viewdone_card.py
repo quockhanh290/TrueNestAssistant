@@ -109,7 +109,8 @@ def test_closing_the_request_after_the_visit_keeps_it_seen(app, rw):
     after(s, 7 * HOUR)
     end_closed(rw, s.rid)
     card, v = card_state(app, rw, s)
-    assert not card.get("phone"), "control (S5): the number is gone"
+    # M1/S12 (đặc tả ux-fix-2026-11-23 §7.1/7.2): MG giữ số trừ khi khách tự huỷ trước giờ xem (đóng sau giờ xem: số còn).
+    assert card.get("phone"), "control (M1/S12): the number is kept, the visit was already behind us"
     assert v.get("state") == "done" and len(seen_ids(card)) == 1
 
 

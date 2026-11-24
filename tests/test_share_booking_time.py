@@ -41,16 +41,18 @@ def vn_time(day, hour, minute=0):
 
 
 def test_pending_viewing_uses_picked_vietnam_date_at_ten_and_keeps_notes():
+    # UX-FIX2 §2: bắt chọn buổi (giờ = giờ đầu hợp lệ của buổi, không còn 10:00 mặc định).
     today = dt.date(2026, 10, 18)
     now = vn_time(today, 9, 15)
-    scheduled = share_db.pending_viewing_time("2026-10-21", now=now)
-    assert vntime.from_ts(scheduled) == vn_time(dt.date(2026, 10, 21), 10)
+    scheduled = share_db.pending_viewing_time("2026-10-21", now=now, band="morning")
+    assert vntime.from_ts(scheduled) == vn_time(dt.date(2026, 10, 21), 9)
+    assert share_db.pending_viewing_time("2026-10-21", now=now) is None
     lid = db.create_listing(BROKER, status="submitted", parsed={"district": "Sơn Trà"})
     date = (vntime.today() + dt.timedelta(days=2)).isoformat()
     result = share_db.booking_pending_viewing(
         {"broker_id": BROKER, "client_id": None, "listing_ids": [lid]},
         "sb:kept-note", "Lan", "0905123456", listing_id=lid,
-        preferred_date=date)
+        preferred_date=date, preferred_band="morning")
     assert result["ok"]
     note = db.get_viewing(result["viewing_id"])["notes"]
     # db/share.py:181-199 booking_pending_viewing keeps client_note but drops sb ids.
@@ -62,16 +64,20 @@ def test_pending_viewing_uses_picked_vietnam_date_at_ten_and_keeps_notes():
 
 
 def test_pending_viewing_without_date_is_tomorrow_at_ten_vietnam_time():
+    # UX-FIX2 §2: bắt chọn buổi (không ngày/buổi thì không còn 10:00 ngày mai, trả None).
     today = dt.date(2026, 10, 18)
-    scheduled = share_db.pending_viewing_time("", now=vn_time(today, 23, 45))
-    assert vntime.from_ts(scheduled) == vn_time(today + dt.timedelta(days=1), 10)
+    assert share_db.pending_viewing_time("", now=vn_time(today, 23, 45)) is None
+    assert share_db.pending_viewing_time("", now=vn_time(today, 23, 45), band="morning") is None
     # RED under mutation: using today's date for an empty preferred_date.
 
 
 def test_pending_viewing_today_after_ten_uses_next_full_vietnam_hour():
+    # UX-FIX2 §2: bắt chọn buổi (hôm nay sau 10:01 giờ nằm trong buổi, không phải giờ tròn kế tiếp bất kỳ).
     today = dt.date(2026, 10, 18)
-    scheduled = share_db.pending_viewing_time("2026-10-18", now=vn_time(today, 10, 1))
-    assert vntime.from_ts(scheduled) == vn_time(today, 11)
+    now = vn_time(today, 10, 1)
+    assert share_db.pending_viewing_time("2026-10-18", now=now) is None
+    scheduled = share_db.pending_viewing_time("2026-10-18", now=now, band="afternoon")
+    assert scheduled is not None and vntime.from_ts(scheduled).hour in (13, 14, 15, 16)
     # RED under mutation: always returning 10:00 for today's picked date.
 
 
@@ -80,7 +86,8 @@ def test_share_booking_outside_viewing_window_is_refused_without_rows():
     page = {"broker_id": BROKER, "client_id": None, "listing_ids": [lid]}
     result = share_db.create_share_booking_with_pending(
         page, "unused", "Lan", "0905123456", listing_id=lid,
-        preferred_date=(vntime.today() + dt.timedelta(days=366)).isoformat())
+        preferred_date=(vntime.today() + dt.timedelta(days=366)).isoformat(),
+        preferred_band="morning")  # UX-FIX2 §2: bắt chọn buổi
     assert result["ok"] is False
     assert result["pending"]["kind"] == "bad_time"
     assert result["pending"]["text_vi"] == "Giờ hẹn xa hơn 1 năm. Bạn chọn giờ gần hơn giúp em nhé."
@@ -93,12 +100,16 @@ def test_share_route_cancelled_client_is_accepted_and_keeps_cancelled_status():
     lid = db.create_listing(BROKER, status="submitted", parsed={"district": "Sơn Trà"})
     open_page = {"broker_id": BROKER, "client_id": None, "listing_ids": [lid]}
     assert share_db.create_share_booking_with_pending(
-        open_page, "seed", "Seed", "0905111111", listing_id=lid)["ok"]
+        open_page, "seed", "Seed", "0905111111", listing_id=lid,
+        preferred_date=(vntime.today() + dt.timedelta(days=2)).isoformat(),
+        preferred_band="morning")["ok"]  # UX-FIX2 §2: bắt chọn buổi
     cid = db.create_client(BROKER, name="Lan", phone="0905123456", status="new")
     client_rules.cancel_client(BROKER, cid)
     token = db.create_share_page(BROKER, [lid], client_id=cid)
     status, body = web_call("POST", f"/s/{token}/book", {
-        "listing_id": lid, "name": "Lan", "phone": "0905123456"}, BROKER)
+        "listing_id": lid, "name": "Lan", "phone": "0905123456",
+        "preferred_date": (vntime.today() + dt.timedelta(days=2)).isoformat(),
+        "band": "morning"}, BROKER)  # UX-FIX2 §2: bắt chọn buổi
     # Owner decision: public booking reopens the lead flow without reopening the client.
     assert status == 200 and body.get("viewing_id")
     assert db.get_client(cid)["status"] == "cancelled"
