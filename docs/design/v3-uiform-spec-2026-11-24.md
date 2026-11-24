@@ -22,7 +22,7 @@ Lỗi cùng loại ở màn khác: chip quận và hàng thiếu chỉ ở Sửa
 4. **Không làm**: không đổi tùy chọn điện/nước, không đổi logic form, không thêm màu ngoài `tokens.css`, không sửa v2 ngoài chỗ v3 chia sẻ CSS buộc phải sửa (nếu sửa `app2.css` dùng chung phải chứng minh v2 không đổi: v2 còn 12 route admin).
 5. Tệp được sửa: `webapp/static/v3/pages-forms-listing.js` (hàm `bindDistrictChips`), `webapp/static/v3/v3.css` (lớp mới/ghi đè trong phạm vi form v3), `webapp/static/v3/tokens.css` hoặc nơi định nghĩa token nút khoá (`v3.css:24`, `share3.css:19`). Tránh `webapp/static/v2/*` nếu ghi đè bằng v3.css được.
 
-6. **Khoảng hở nhóm** (lỗi 5): `[data-lnav]` hở tới khối kế >= `--s-3` (12px) bằng token, sáng + tối (test `test_listings_tool_rows_have_standard_gap_above_list`); sửa gốc (margin của wrapper hoặc bỏ wrapper). Rà các cặp khối liền kề khác ở 32 màn: nếu cùng kiểu thì gộp.
+6. **Khoảng hở nhóm** (lỗi 5): `[data-lnav]` hở tới khối kế >= `--s-3` (12px) bằng token, sáng + tối (test `test_listings_tool_rows_have_standard_gap_above_list`); sửa gốc (margin của wrapper hoặc bỏ wrapper). Cùng kiểu đã xác nhận bằng ảnh: `/tools/templates/new` thẻ `.tn-fg` dính thẻ `.v3-ins` (hở 0px; test `test_template_new_cards_have_standard_gap`). Ứng viên chưa xác nhận (chỉ ghi báo cáo, KHÔNG sửa lượt này): `/listings` `.v3-lhead→.v3-chips` và `.v3-cnt→.v3-foot`; `/tools/templates/<id>/edit` `.v3-prevtxt→.v3-prev__bad`; `/clients/<id>/edit` `.v3-notes→.v3-dup__b`; `/listings/new|edit` `.v3-dtp--date→button.tn-btn--soft`; `/` `header→.tn-page--hub`. Danh sách đủ: C:/tmp/uiform/audit2/g.txt.
 
 ## 3. Nghiệm thu
 - `python -m pytest tests/test_v3_uiform.py` xanh 18/18.
