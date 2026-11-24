@@ -314,7 +314,9 @@ def submit_draft(tg_id, token, name, now):
     if missing_steps(draft["parsed_fields"]):
         return {"ok": False, "reason": "incomplete"}
     fields = dict(draft["parsed_fields"])
-    kho_home = fields.pop(KHO_HOME_KEY, None)   # KHO K3b: never stored on the request itself, it becomes a pin
+    kho_home = fields.get(KHO_HOME_KEY)
+    fields = {key: value for key, value in fields.items() if not str(key).startswith("kho_")}
+    # KHO A1: draft-only schedule/contact/attach state never reaches the request.
     try:
         rid = renter.create_request(tg_id, name or "", fields,
                                     draft.get("original_text", ""),

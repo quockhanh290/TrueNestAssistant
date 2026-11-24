@@ -22,8 +22,14 @@ UID = 886500
 
 
 class Env:
-    def __init__(self, rw, uid=UID, code="vi"):
+    def __init__(self, rw, uid=UID, code="vi", username=None):
         self.rw, self.out, self.answers, self.ud, self.uid, self.code = rw, [], [], {}, uid, code
+        self.username = username
+
+    def _user(self):
+        user = FakeUser(self.uid, self.code)
+        user.username = self.username
+        return user
 
     def _run(self, fn, update, args=()):
         self.rw.bind()
@@ -34,13 +40,22 @@ class Env:
         return self.out[start:]
 
     def start(self, *args):
-        user, ch = FakeUser(self.uid, self.code), FakeChat(self.uid)
+        user, ch = self._user(), FakeChat(self.uid)
         return self._run("on_start", FakeUpdate(user, ch, message=FakeMessage(self, ch, user, text="/start")), args)
 
     def tap(self, data):
-        user, ch = FakeUser(self.uid, self.code), FakeChat(self.uid)
+        user, ch = self._user(), FakeChat(self.uid)
         msg = FakeMessage(self, ch, user, text="x")
         return self._run("on_callback", FakeUpdate(user, ch, query=FakeQuery(self, data, user, msg)))
+
+
+def a1_to_post(env):
+    """A1 (Khanh 23/11): a /kho draft asks a free band + the contact before Post; tomorrow afternoon, Telegram one tap."""
+    token = prod("db.renter").get_draft(env.uid)["token"]
+    env.tap(f"rb:kw:{token}:20261104:a")
+    env.tap(f"rb:kw:{token}:done")
+    out = env.tap(f"rb:kx:{token}:tg")
+    return next(d for d in datas(out) if d.startswith("rb:ok:"))
 
 
 def datas(entries):
@@ -91,10 +106,14 @@ def test_a_gone_home_is_not_used(rw):
 
 def test_no_open_request_prefills_and_one_tap_makes_one_request_with_the_home_pinned(rw):
     seed(rw)
-    env = Env(rw, code="en")
+    # A1 (Khanh 23/11): the prefilled /kho draft goes through a free band + Telegram one tap before Post.
+    env = Env(rw, code="en", username="ann_rent")
     out = env.start(CODE)
     assert len(out) == 1 and "Hải Châu" in out[0]["text"]
-    ok = next(d for d in datas(out) if d.startswith("rb:ok:"))
+    draft = prod("db.renter").get_draft(UID)
+    assert draft["step"] == "kho_when"
+    assert not any(d.startswith("rb:ok:") for d in datas(out)), "no Post before the band and the contact"
+    ok = a1_to_post(env)
     draft = prod("db.renter").get_draft(UID)
     assert draft["step"] == "confirm"
     fields = draft["parsed_fields"]
@@ -155,7 +174,8 @@ def test_close_old_and_create_new_goes_through_the_close_function_and_stays_one_
     calls, real = [], rules.close_request_for
     rules.close_request_for = lambda *a, **k: (calls.append(a[:2]), real(*a, **k))[1]
     try:
-        env = Env(rw, code="en")
+        # A1 (Khanh 23/11): after closing the old request the new /kho draft asks a band + Telegram one tap before Post.
+        env = Env(rw, code="en", username="ann_rent")
         env.start(CODE)
         env.tap("rb:kn:" + CODE)
         out = env.tap(f"rb:kc:{CODE}:{old}")
@@ -166,8 +186,8 @@ def test_close_old_and_create_new_goes_through_the_close_function_and_stays_one_
     assert _status_of(rw, old) == "closed"
     assert "Hải Châu" in out[0]["text"] if out else True
     draft = prod("db.renter").get_draft(UID)
-    assert draft and draft["step"] == "confirm" and draft["parsed_fields"]["district"] == "Hải Châu"
-    ok = next(d for d in datas(out) if d.startswith("rb:ok:"))
+    assert draft and draft["step"] == "kho_when" and draft["parsed_fields"]["district"] == "Hải Châu"
+    ok = a1_to_post(env)
     env.tap(ok)
     env.tap(ok)
     open_ids = [r["id"] for r in requests_of(rw) if _status_of(rw, r["id"]) not in ("closed", "expired")]
@@ -179,10 +199,12 @@ def test_a_late_close_tap_never_closes_the_new_request(rw):
     seed(rw)
     rw.request(tg=UID, lang="en", bridge=False)
     old = _open_request_id(rw)
-    env = Env(rw, code="en")
+    # A1 (Khanh 23/11): the new draft reaches Post only after a band + Telegram one tap; the late close stays harmless.
+    env = Env(rw, code="en", username="ann_rent")
     env.start(CODE)
     env.tap(f"rb:kc:{CODE}:{old}")
-    ok = next(d for d in datas(env.tap(f"rb:kc:{CODE}:{old}")) if d.startswith("rb:ok:"))
+    env.tap(f"rb:kc:{CODE}:{old}")
+    ok = a1_to_post(env)
     env.tap(ok)
     new = _open_request_id(rw)
     assert new != old
