@@ -175,6 +175,7 @@ def test_conn_alert_after_two_minutes_once_then_recovered_once(b):
     assert text.startswith("✅ Cầu Zalo") and "đã nối lại" in text and "staging" in text
     assert buttons == [] or all(not row for row in buttons)
     b.after(300)
+    status(b, "connected", b.t - 305)                 # the live bridge beats every 30 s
     b.scan()
     assert len(b.sink.delivered) == sent + 1, "recovered is said once"
 
@@ -288,6 +289,13 @@ def test_hung_bridge_is_reported(b):
     assert "không ghi trạng thái" in b.sink.delivered[-1][0]
 
 
+def test_hang_soon_after_a_state_change_is_reported_too(b):
+    status(b, "connected", b.t - 400, updated=b.t - 400)   # connected, then no beat for 400 s
+    b.scan()
+    rows = alerts(b, "bridge_service")
+    assert [r["key"] for r in rows] == [f"bridge_service:zalo:hung:{int(b.t - 400)}"], "no 15-minute grace"
+
+
 def test_restart_loop_three_in_fifteen_minutes_one_stable_alert(b):
     status(b, "connecting", b.t - 30)
     b.scan()                                          # NRestarts 0
@@ -338,10 +346,12 @@ def test_tunnel_address_alert_once_per_address_and_done_closes_it(b):
     assert res["ok"] is True
     sent = len(b.sink.delivered)
     b.after(300)
+    status(b, "connected", b.t - 310)                 # Zalo keeps beating; only the tunnel is under test
     b.scan()
     assert len(b.sink.delivered) == sent, "same address: not again"
     (b.bridge / "wa" / "tunnel_url").write_text(URL2 + "\n", encoding="utf-8")
     b.after(300)
+    status(b, "connected", b.t - 610)
     b.scan()
     new = [t for t, _ in b.sink.delivered[sent:]]
     assert len(new) == 1 and URL2 in new[0] and "đã nối lại" not in new[0]

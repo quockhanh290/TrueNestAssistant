@@ -270,6 +270,11 @@ def _ops_block(env, registry, var, now, daily):
     logs = Path(var) / env / "logs"
     svc_line, services = _ops_services(registry, env)
     lines = ["⚙️ Vận hành", svc_line]
+    from account.ops_signals_bridge import bridge_lines
+    bridges = bridge_lines(env, now, registry)
+    if bridges and bridges != [f"Không có cầu nào ở {env}."]:
+        short = [line.replace(f" ({env}):", ":", 1) for line in bridges]
+        lines.append("• Cầu: " + "; ".join(short))
     total = None
     if daily:
         restart, total = _restart_line(services, _alert_path(f"report-restarts-{env}.json"))
@@ -435,6 +440,7 @@ def _parser():
     r.add_argument("--registry", default="/etc/truenest/registry.toml")
     r.add_argument("--var", default="/var/lib/truenest")
     sub.add_parser("metrics")
+    sub.add_parser("bridges")
     rp = sub.add_parser("reports")
     rp.add_argument("--page", type=int, default=0)
     ra = sub.add_parser("report-action")
@@ -517,6 +523,10 @@ def main(argv=None) -> int:
         return 0
     if args.command == "report":
         return cmd_report(args, now)
+    if args.command == "bridges":
+        from account.ops_signals_bridge import bridge_lines
+        _print("\n".join(bridge_lines(args.env, now)))
+        return 0
     if args.command in _BILLING_COMMANDS:
         return _billing_command(args, now)
     from db import ops_stats
