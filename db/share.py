@@ -424,6 +424,23 @@ def open_booking_for(page, name, phone, listing_id, path=None, now=None):
     return None
 
 
+OTHER_PHONE_NOTE = "khách để lại số"
+
+
+def _other_phone_note(broker_id, client_id, phone, contact_open, path=None):
+    """Khanh 24/11: a known client typed a number different from the profile's -> the profile keeps its own
+    number and this note carries the new one. "" when unknown client, no profile number, or same number."""
+    from . import client_rules, clients
+    if not (contact_open and client_id):
+        return ""
+    client = clients.get_client(client_id, path=path, broker_id=broker_id) or {}
+    have = client_rules.canonical_phone(client.get("phone") or "")
+    typed = client_rules.canonical_phone(phone)
+    if not have or not typed or have == typed:
+        return ""
+    return f"{OTHER_PHONE_NOTE} {typed}"
+
+
 def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
                             preferred_date="", client_note="", path=None, now=None,
                             preferred_band=None):
@@ -446,9 +463,11 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
         with closing(connect(path)) as conn:
             conn.execute("UPDATE clients SET phone_hidden=1 WHERE id=?", (client_id,))
             conn.commit()
+    other_phone = _other_phone_note(broker_id, client_id, phone, contact_open, path=path)
     notes = "\n".join(x for x in (
         PENDING_VIEWING_BOOKING_NOTE,
         (client_note or "").strip(),
+        other_phone,
         pending_viewing_no_time_note(broker_id),
     ) if x)
     result = write_core.schedule_viewing(
@@ -459,7 +478,8 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
         from . import viewings
         viewings.update_viewing(result["viewing_id"], path=path, preferred_band=band)
     return {**result, "client_cancelled": client_cancelled,
-            "client_id": client_id, "contact_open": contact_open}
+            "client_id": client_id, "contact_open": contact_open,
+            "other_phone_note": other_phone}
 
 
 def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
@@ -482,6 +502,8 @@ def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
         preferred_band=preferred_band)
     if not pending.get("ok"):
         return {"ok": False, "pending": pending, "booking_id": None}
+    if pending.get("other_phone_note"):
+        note = "\n".join(x for x in ((note or "").strip(), pending["other_phone_note"]) if x)
     try:
         stored = create_share_booking(
             token, page["broker_id"], name, phone, listing_id=listing_id,
@@ -500,10 +522,13 @@ def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
         return {"ok": True, "duplicate": True, "pending": {"kind": "duplicate"},
                 "booking_id": stored["booking_id"], "booking_code": stored["booking_code"]}
     if pending.get("contact_open"):
+        # Khanh 24/11: giu so cu — chi ghi so khach go khi ho so chua co so (so khac da vao ghi chu).
         with closing(connect(path)) as conn:
             conn.execute(
-                "UPDATE clients SET phone=?, phone_hidden=0 WHERE id=? AND broker_id=?",
-                (phone, pending.get("client_id"), page["broker_id"]),
+                "UPDATE clients SET phone=CASE WHEN ? THEN clients.phone ELSE ? END, phone_hidden=0"
+                " WHERE id=? AND broker_id=?",
+                (1 if pending.get("other_phone_note") else 0, phone,
+                 pending.get("client_id"), page["broker_id"]),
             )
             conn.commit()
     return {"ok": True, "booking_id": stored["booking_id"],

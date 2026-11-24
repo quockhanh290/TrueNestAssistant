@@ -132,7 +132,7 @@ def test_page_client_and_typed_number_of_the_same_broker_client_are_one_renter(h
     page_b = share_page([lid])
     s1, o1 = post_book(page_a, lid, phone="0938471256", name="Ten Khac")      # bound page: client = cid
     assert s1 == 200 and o1.get("ok"), (s1, o1)
-    s2, o2 = post_book(page_b, lid, date=DAY2, band="morning", phone="0938471256", name="Khach Quen")  # bound booking stored this number on the client
+    s2, o2 = post_book(page_b, lid, date=DAY2, band="morning", phone="0905777888", name="Khach Quen")  # Khanh 24/11: giu so cu - ho so giu 0905777888 (so go 0938... chi vao ghi chu)
     assert s2 == 409 and o2.get("error") == "booking_exists", (s2, o2)
 
 
