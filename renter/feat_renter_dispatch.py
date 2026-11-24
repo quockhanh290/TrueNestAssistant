@@ -33,6 +33,17 @@ def _board_markup(request_id):
 
 async def send_tick(ctx):
     async def sender(chat_id, payload):
+        if payload.get("_kind") in ("share_booking_created", "share_booking_nudge"):
+            # Q4/Q5: the text is built now (the number and the keyboard are read from the database at send time)
+            from reminders import feat_notify
+            built = feat_notify.build_booking_message(
+                chat_id, payload, nudge=payload["_kind"] == "share_booking_nudge")
+            if built is None:
+                return
+            text, rows = built
+            await ctx.bot.send_message(chat_id=chat_id, text=text, parse_mode="HTML",
+                                       reply_markup=InlineKeyboardMarkup(rows))
+            return
         if payload.get("_kind") == "renter_debrief_summary":
             await ctx.bot.send_message(chat_id=chat_id, text=payload.get("text", ""))
             return
