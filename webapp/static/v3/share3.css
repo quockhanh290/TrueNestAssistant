@@ -16,8 +16,8 @@
   --c-border:var(--b-line);--c-text:var(--b-ink);--c-muted:var(--b-ink-2);
   --c-placeholder:var(--b-ink-3);--c-chevron:var(--b-ink-3);--c-accent-text:var(--b-link);
   --c-primary:var(--b-primary);--c-on-primary:var(--b-on-primary);
-  --c-primary-disabled:color-mix(in srgb,var(--b-primary) 45%,var(--b-surface));
-  --c-on-primary-disabled:var(--b-on-primary);--c-bad:var(--b-urgent);--c-warn:var(--b-soon);
+  --c-primary-disabled:var(--b-surface-2);
+  --c-on-primary-disabled:var(--b-ink-2);--c-bad:var(--b-urgent);--c-warn:var(--b-soon);
   --c-field:var(--b-surface-2);--c-surface-thumb:var(--b-surface-2);
   --c-icon-btn-bg:color-mix(in srgb,var(--b-ink) 8%,transparent);
   --c-skel-hi:color-mix(in srgb,var(--b-ink) 8%,var(--b-surface));

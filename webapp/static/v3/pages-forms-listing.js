@@ -449,7 +449,7 @@
     if (state.picked || !Array.isArray(options) || !options.length) return;
     var row = body.querySelector('[data-row="district"]');
     if (!row) return;
-    row.insertAdjacentHTML('afterend', '<div class="tn-chips" data-district-chips><p class="tn-fr__hint">' + (options.length > 6 ? 'Chưa rõ quận, chọn một quận bên dưới hoặc ở ô trên.' : 'Đường này có tin ở các quận sau, chạm để chọn.') + '</p>' + options.map(function (name) { return UI.chip(name, { attrs: 'data-district-pick="' + esc(name) + '"' }); }).join('') + '</div>');
+    row.insertAdjacentHTML('afterend', '<div class="tn-chips tn-chips--wrap v3-district-chips" data-district-chips><p class="tn-fr__hint">' + (options.length > 6 ? 'Chưa rõ quận, chọn một quận bên dưới hoặc ở ô trên.' : 'Đường này có tin ở các quận sau, chạm để chọn.') + '</p>' + options.map(function (name) { return UI.chip(name, { attrs: 'data-district-pick="' + esc(name) + '"' }); }).join('') + '</div>');
     if (state.bound) return;
     state.bound = true;
     body.addEventListener('click', function (e) {
