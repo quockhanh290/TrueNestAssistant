@@ -121,13 +121,16 @@ def test_b_menu_buttons_are_not_locked(h):
     assert not any("rồi" in t for t in toasts(h)), f"a menu tap is not an answered question: {toasts(h)}"
 
 
-# ---------------------------------------------------------------- G: client:xpost
+# ---------------------------------------------------------------- G: client:xpostok (send) after the client:xpost preview
+# Coordinator 24/11 (ux-broker-rest, Khanh item 8): client:xpost is now only a PREVIEW; the real send is
+# client:xpostok:<cid>. That button comes with the ux-broker-rest merge: until then the two send tests below stay red
+# at their setup line on this branch alone. Codex must NOT build client:xpostok here.
 
 def _xpost_question(h):
     cid = h.client(name="Khách G")
     h.listing(uid=OTHER)
     q = ask(h, OWNER, "Chưa có tin khớp. Nhờ môi giới khác tìm giúp?",
-            [[("📢 Nhờ MG khác tìm", f"client:xpost:{cid}")], [("⬅️ Quay lại", f"client:{cid}:0:a:a")]])
+            [[("📢 Gửi cho MG khác", f"client:xpostok:{cid}")], [("⬅️ Quay lại", f"client:{cid}:0:a:a")]])
     return cid, q
 
 
@@ -137,22 +140,39 @@ def _requests(uid):
 
 def test_g_sent_question_shows_only_sent_with_the_time(h):
     cid, q = _xpost_question(h)
-    out = tap_on(h, q, f"client:xpost:{cid}")
+    out = tap_on(h, q, f"client:xpostok:{cid}")
     assert len(_requests(OWNER)) == 1, f"setup: the request is posted: {texts(out)}"
     assert labels(q) == ["✓ Đã gửi 08:00"], labels(q)
 
 
 def test_g_second_tap_sends_nothing(h):
     cid, q = _xpost_question(h)
-    tap_on(h, q, f"client:xpost:{cid}")
+    tap_on(h, q, f"client:xpostok:{cid}")
     assert len(_requests(OWNER)) == 1, "setup"
     h.flush_outbox() if hasattr(h, "flush_outbox") else None
     queued = len(h.outbox_rows()) if hasattr(h, "outbox_rows") else None
-    out = tap_on(h, q, f"client:xpost:{cid}")
+    out = tap_on(h, q, f"client:xpostok:{cid}")
     assert out == [] and len(_requests(OWNER)) == 1
     assert any("Đã gửi rồi" in t for t in toasts(h)), toasts(h)
     if queued is not None:
         assert len(h.outbox_rows()) == queued, "no new notification row for the other brokers"
+
+
+def test_g_preview_is_never_locked(h):
+    """client:xpost only previews: it must never turn into '✓ Đã gửi'."""
+    cid = h.client(name="Khách G xem")
+    q = ask(h, OWNER, "Nhờ môi giới khác tìm?", [[("📢 Nhờ MG khác tìm", f"client:xpost:{cid}")]])
+    tap_on(h, q, f"client:xpost:{cid}")
+    assert not any(lbl.startswith("✓ Đã gửi") for lbl in labels(q)), labels(q)
+
+
+def test_noop_done_does_nothing(h):
+    """ux-broker-rest leaves a single '✓' button with callback noop:done on K answers (mreq:closeyes, vw:del:ok,
+    vw:cancelrem:y) until the shared lock is merged: a tap on it does nothing but a toast."""
+    q = ask(h, OWNER, "Đã đóng yêu cầu ✓", [[("✓ Đã đóng", "noop:done")]])
+    out = tap_on(h, q, "noop:done")
+    assert out == [], f"noop:done must not edit or send: {out}"
+    assert labels(q) == ["✓ Đã đóng"]
 
 
 # ---------------------------------------------------------------- K: delete listing / delete client
