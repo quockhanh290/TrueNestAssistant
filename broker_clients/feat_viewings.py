@@ -126,7 +126,7 @@ async def vw_from_listing(update, ctx):
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=menu_button_keyboard())
         return
-    ctx.user_data["scheduling"] = {"listing_ids": [listing_id]}
+    ctx.user_data["scheduling"] = {"listing_ids": [listing_id], "single_listing": True}
     clients = db.list_clients(uid, limit=4)[:4]
     if not clients:
         await q.edit_message_text(
@@ -449,6 +449,29 @@ def _viewing_result_text(result, success_kind):
     return text
 
 
+def _saved_text(ts, client_name, listing_ids):
+    """Result line of a saved viewing: weekday + time, client, first listing name (item 12)."""
+    d = vntime.from_ts(ts)
+    text = f"Đã đặt lịch xem ✓ {VN_WD_FULL[d.weekday()]} {d.strftime('%H:%M')}"
+    if client_name:
+        text += f", {client_name}"
+    if listing_ids:
+        if len(listing_ids) > 1:
+            text += f", {len(listing_ids)} căn"
+        else:
+            l = db.get_listing(listing_ids[0])
+            name = listing_rules.listing_display_name((l or {}).get("parsed") or {}) if l else ""
+            text += f", căn {name}" if name else ", 1 căn"
+    return text
+
+
+def _saved_keyboard(vid):
+    return InlineKeyboardMarkup([
+        [InlineKeyboardButton("🕙 Đổi giờ", callback_data=f"vw:del:rs:{vid}"),
+         InlineKeyboardButton("❌ Hủy lịch", callback_data=f"vw:del:{vid}")],
+        [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")]])
+
+
 async def _save_scheduling(q, ctx, saved_keyboard=False):
     """Save a validated Vietnam wall-clock slot once."""
     uid = q.from_user.id
@@ -470,20 +493,13 @@ async def _save_scheduling(q, ctx, saved_keyboard=False):
         await q.edit_message_text(result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT,
                                   reply_markup=menu_button_keyboard())
         return
-    text = (f"Đã đặt lịch xem {len(listing_ids)} căn ✓ — {_fmt_sched(vntime.to_ts(dt))}"
-            if listing_ids else
-            f"Đã đặt lịch xem ✓ — {_fmt_sched(vntime.to_ts(dt))}")
+    cname = sched.get("client_name") or ""
+    if not cname and sched.get("client_id"):
+        cname = (db.get_client(sched["client_id"]) or {}).get("name") or ""
+    text = _saved_text(vntime.to_ts(dt), cname, listing_ids)
     if result.get("overlap_warning"):
         text += "\n" + write_core.VIEWING_OVERLAP_TEXT.format(n=len(result["overlap_warning"]))
-    if saved_keyboard:
-        vid = result["viewing_id"]
-        kb = InlineKeyboardMarkup([
-            [InlineKeyboardButton("❌ Hủy lịch", callback_data=f"vw:del:{vid}"),
-             InlineKeyboardButton("🕙 Đổi giờ", callback_data=f"vw:del:rs:{vid}")],
-            [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")]])
-        await q.edit_message_text(text, reply_markup=kb)
-    else:
-        await q.edit_message_text(text, reply_markup=menu_button_keyboard())
+    await q.edit_message_text(text, reply_markup=_saved_keyboard(result["viewing_id"]))
 
 
 async def vw_confirm(update, ctx):
@@ -531,12 +547,14 @@ async def vw_confirm(update, ctx):
             result.get("text_vi") or "Thông tin lịch xem không còn hợp lệ.",
             reply_markup=menu_button_keyboard())
         return
-    n = len(listing_ids)
-    text = f"Đã đặt lịch xem {n} căn ✓" if n else "Đã đặt lịch xem (không gắn căn) ✓"
+    cname = sched.get("client_name") or ""
+    if not cname and sched.get("client_id"):
+        cname = (db.get_client(sched["client_id"]) or {}).get("name") or ""
+    text = _saved_text(vntime.to_ts(dt), cname, listing_ids)
     if result.get("overlap_warning"):
         text += "\n" + write_core.VIEWING_OVERLAP_TEXT.format(
             n=len(result["overlap_warning"]))
-    await q.edit_message_text(text, reply_markup=menu_button_keyboard())
+    await q.edit_message_text(text, reply_markup=_saved_keyboard(result["viewing_id"]))
 
 
 async def vw_cancel(update, ctx):
@@ -609,6 +627,11 @@ def band_hour_rows(vid, hours):
     return rows
 
 
+def _locked_keyboard(label):
+    """Single done-button left after an irreversible step; tapping it does nothing (BTNLOCK, temporary form)."""
+    return InlineKeyboardMarkup([[InlineKeyboardButton(label, callback_data="noop:done")]])
+
+
 async def vw_delete(update, ctx):
     q = update.callback_query
     await q.answer()
@@ -618,9 +641,30 @@ async def vw_delete(update, ctx):
     if op in _CARD_ACTIONS and rest:
         await _vw_card_action(q, ctx, uid, op, rest)
         return
-    result = write_core.close_viewing(uid, payload, "cancelled")
+    confirmed = op == "ok" and bool(rest)
+    vid = rest if confirmed else payload
+    v = db.get_viewing(vid)
+    if not v or v.get("broker_id") != uid:
+        await q.edit_message_text(write_core.VIEWING_NOT_FOUND_TEXT, reply_markup=menu_button_keyboard())
+        return
+    if v.get("status") not in viewing_rules.OPEN_VIEWING_STATUSES:
+        if not confirmed:
+            await q.edit_message_text(write_core.VIEWING_CLOSED_TEXT, reply_markup=menu_button_keyboard())
+        return                                   # a second "yes" does nothing (the lock button stays)
+    if not confirmed:
+        d = vntime.from_ts(v["scheduled_at"])
+        wd = VN_WD_FULL[d.weekday()]
+        wd = wd if wd == "Chủ nhật" else wd.lower()
+        who = v.get("client_name") or "khách"
+        await q.edit_message_text(
+            f"Hủy lịch xem {who} {d.strftime('%H:%M')} {wd.replace('Chủ nhật', 'chủ nhật')}?",
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton("Hủy lịch", callback_data=f"vw:del:ok:{vid}"),
+                InlineKeyboardButton("Giữ lại", callback_data=f"vw:card:{vid}")]]))
+        return
+    result = write_core.close_viewing(uid, vid, "cancelled")
     if result.get("ok"):
-        await q.edit_message_text("Đã hủy lịch xem ạ.", reply_markup=menu_button_keyboard())
+        await q.edit_message_text("Đã hủy lịch xem ạ.", reply_markup=_locked_keyboard("✓ Đã hủy"))
     else:
         await q.edit_message_text(result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT,
                                   reply_markup=menu_button_keyboard())
@@ -819,7 +863,10 @@ async def vw_cancelrem(update, ctx):
             return
         if parts[2] == "y":
             result = write_core.close_viewing(uid, vid, "cancelled")
-            await q.edit_message_text("Đã hủy lịch xem ạ." if result.get("ok") else (result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT), reply_markup=menu_button_keyboard())
+            if result.get("ok"):
+                await q.edit_message_text("Đã hủy lịch xem ạ.", reply_markup=_locked_keyboard("✓ Đã hủy"))
+            else:
+                await q.edit_message_text(result.get("text_vi") or write_core.VIEWING_NOT_FOUND_TEXT, reply_markup=menu_button_keyboard())
             return
         if parts[2] == "n":
             from reminders import feat_remind_viewings
