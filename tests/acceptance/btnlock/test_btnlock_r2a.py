@@ -8,6 +8,8 @@ stands for the Zalo/WA bridge or a leftover copy: the bridge rebuilds the callba
 """
 from contextlib import closing
 
+import pytest
+
 import db
 from db.core import connect
 from btnlock_harness import (OTHER, OWNER, ask, button_data, h, labels, sends, tap_on, texts, toasts)  # noqa: F401
@@ -123,8 +125,19 @@ def test_b_menu_buttons_are_not_locked(h):
 
 # ---------------------------------------------------------------- G: client:xpostok (send) after the client:xpost preview
 # Coordinator 24/11 (ux-broker-rest, Khanh item 8): client:xpost is now only a PREVIEW; the real send is
-# client:xpostok:<cid>. That button comes with the ux-broker-rest merge: until then the two send tests below stay red
-# at their setup line on this branch alone. Codex must NOT build client:xpostok here.
+# client:xpostok:<cid>. That button comes with the ux-broker-rest merge: until then the two send tests below are SKIPPED
+# (coordinator 24/11: no red test on main); they run again by themselves once the button exists. Codex must NOT build client:xpostok here.
+
+def _has_xpostok():
+    """True once the client:xpostok send button exists in the broker bot code (ux-broker-rest item 8)."""
+    import pathlib
+    root = pathlib.Path(__file__).resolve().parents[3]
+    files = [root / "bot.py", *sorted((root / "broker_clients").glob("*.py"))]
+    return any("xpostok" in f.read_text(encoding="utf-8", errors="ignore") for f in files if f.exists())
+
+
+_NEEDS_XPOSTOK = pytest.mark.skipif(not _has_xpostok(), reason="chờ ux-broker-rest mục 8 (nút client:xpostok)")
+
 
 def _xpost_question(h):
     cid = h.client(name="Khách G")
@@ -138,6 +151,7 @@ def _requests(uid):
     return [r for r in db.list_broker_requests(uid) if r["status"] in ("open", "matched")]
 
 
+@_NEEDS_XPOSTOK
 def test_g_sent_question_shows_only_sent_with_the_time(h):
     cid, q = _xpost_question(h)
     out = tap_on(h, q, f"client:xpostok:{cid}")
@@ -145,6 +159,7 @@ def test_g_sent_question_shows_only_sent_with_the_time(h):
     assert labels(q) == ["✓ Đã gửi 08:00"], labels(q)
 
 
+@_NEEDS_XPOSTOK
 def test_g_second_tap_sends_nothing(h):
     cid, q = _xpost_question(h)
     tap_on(h, q, f"client:xpostok:{cid}")
