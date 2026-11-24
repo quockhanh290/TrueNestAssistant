@@ -56,6 +56,8 @@ cần header `X-Bridge-Key`), không ghi đĩa, không in log. Mở Zalo trên �
 trình quét QR và quét trong 60 giây. Mỗi lần bấm có tối đa 3 mã QR; hết lượt thì bấm Tạo mã QR lại. Khi quét thành
 công, phiên được lưu với quyền `0600` và cầu bắt đầu nghe tin, không cần khởi động lại.
 
+Tài khoản phụ phải xác thực xong (số điện thoại, giấy tờ nếu Zalo đòi) trước khi quét QR; Zalo đòi xác thực giữa chừng sẽ đá phiên web.
+
 Nếu phiên đã lưu hết hiệu lực, cầu xoá tệp phiên hỏng, về trạng thái chưa ghép và bot ops nhắn admin (chữ, không ảnh):
 "Cầu Zalo mất phiên đăng nhập. Mở Quản trị › Cầu Zalo để quét mã mới." Chưa xác minh việc quét QR từ ảnh trong thư
 viện trên cùng một điện thoại; cần thử bằng máy thật.
