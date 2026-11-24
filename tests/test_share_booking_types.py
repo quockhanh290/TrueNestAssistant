@@ -3,10 +3,13 @@
 Same convention as the other fields of _handle_booking_raw (note, preferred_date): a non-string value
 is treated as empty, so a bad name or phone answers 400 with the Vietnamese message; a bad note is ignored.
 """
+import datetime as dt
+
 import pytest
 
 from core import config
 import db
+from db import vntime
 import webapp.server as public_server
 from webapp import share as public_share
 
@@ -36,7 +39,10 @@ def _page():
 
 
 def _post(token, lid, **over):
-    payload = {"listing_id": lid, "name": "Lan", "phone": "0905123456", "note": ""}
+    # UX-FIX2 §2: bắt chọn buổi (ngày + buổi hợp lệ mặc định để các test kiểu dữ liệu vẫn kiểm đúng ý chính).
+    day = (vntime.today() + dt.timedelta(days=2)).isoformat()
+    payload = {"listing_id": lid, "name": "Lan", "phone": "0905123456", "note": "",
+               "preferred_date": day, "band": "morning"}
     payload.update(over)
     return public_share.handle_booking(token, payload, client_ip=f"types-{id(over)}-{len(repr(over))}")
 

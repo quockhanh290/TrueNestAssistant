@@ -176,8 +176,9 @@ def test_my_shows_the_kept_list_read_only(app, rw):
     for title in s.l_titles:
         assert title in text, (title, text[:300])
     assert "đã cho thuê" in text, "the rented home says so"
+    # RENTERFIX1 K6 / RENTERFIX4 (1): màn /my khi yêu cầu đã kết thúc luôn có nút "Tạo yêu cầu mới" (rb:new:go); không phải nút sửa danh sách.
     assert not [b for e in out if isinstance(e, dict) for b in (getattr(e.get("markup"), "inline_keyboard", None) or [])
-                for b in b if getattr(b, "callback_data", None)], "read-only: no action buttons"
+                for b in b if getattr(b, "callback_data", None) and b.callback_data != "rb:new:go"], "read-only: no list action buttons"
 
 
 def test_my_shows_nothing_of_a_dropped_list(app, rw):

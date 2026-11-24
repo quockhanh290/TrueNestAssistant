@@ -156,7 +156,8 @@ def test_request_expired_long_after_an_answered_visit(app, rw):
     end_expired(rw, s.rid)
     item = state_of(app, s)
     assert item["state"] == "viewed"
-    assert held(item) is False
+    # M1/S12 (đặc tả ux-fix-2026-11-23 §7.1/7.2): MG giữ số trừ khi khách tự huỷ trước giờ xem.
+    assert held(item) is True
 
 
 def test_no_row_says_standing_once_the_request_has_ended(app, rw):
@@ -246,7 +247,8 @@ def test_request_expired_with_no_answer_is_closed(app, rw):
     end_expired(rw, s.rid)                    # day 9: long after the visit, nobody answered
     item = state_of(app, s)
     assert item["state"] == "closed"
-    assert held(item) is False
+    # M1/S12 (đặc tả ux-fix-2026-11-23 §7.1/7.2): MG giữ số trừ khi khách tự huỷ trước giờ xem.
+    assert held(item) is True
 
 
 def test_renter_cancels_then_closes_is_closed(app, rw):
@@ -269,7 +271,8 @@ def test_broker_cancels_then_the_request_expires_is_cancelled(app, rw):
     end_expired(rw, s.rid)
     item = state_of(app, s)
     assert item["state"] == "cancelled"
-    assert held(item) is False
+    # M1/S12 (đặc tả ux-fix-2026-11-23 §7.1/7.2): MG giữ số trừ khi khách tự huỷ trước giờ xem.
+    assert held(item) is True, "the broker cancelled, the request then expired: the broker keeps the number"
 
 
 def test_cancelled_wins_over_past(app, rw):
@@ -321,5 +324,6 @@ def test_page_cancelled_by_the_broker(app, rw, phone):
     words = texts(app, "vi")
     row = _row_on_page(phone, s)
     assert row.get_attribute("data-contact-state") == "cancelled", "guard"
-    assert row.get_attribute("data-contact-held") == "no", "guard"
+    # M1/S12 (đặc tả ux-fix-2026-11-23 §7.1/7.2): MG giữ số trừ khi khách tự huỷ trước giờ xem (MG huỷ: còn số).
+    assert row.get_attribute("data-contact-held") == "yes"
     assert words["contacts_cancelled"] in row.inner_text()

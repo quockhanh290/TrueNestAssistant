@@ -52,11 +52,14 @@ def test_invalid_fields_are_named_and_do_not_consume_valid_limit(monkeypatch, tm
     assert (code, bad_name["field"]) == (400, "name")  # POST contract: field is the form control.
     bad_phone, code = share._handle_booking_raw(token, {"name": "Lan", "phone": "123"})
     assert (code, bad_phone["field"]) == (400, "phone")
-    bad_date, code = share._handle_booking_raw(token, {"name": "Lan", "phone": "0901234567", "preferred_date": "2026-02-30"})
-    assert (code, bad_date["field"]) == (400, "date")
+    bad_date, code = share._handle_booking_raw(token, {"name": "Lan", "phone": "0901234567", "preferred_date": "2026-02-30", "band": "morning"})
+    # UX-FIX2 §2: bắt chọn buổi (ngày sai nay bị luật ngày+buổi bắt: field là band, error invalid_date).
+    assert (code, bad_date["field"], bad_date["error"]) == (400, "band", "invalid_date")
+    no_band, code = share._handle_booking_raw(token, {"name": "Lan", "phone": "0901234567", "preferred_date": (vntime.today() + dt.timedelta(days=1)).isoformat()})
+    assert (code, no_band["field"], no_band["error"]) == (400, "band", "band_required")
 
     valid = {"name": "Lan", "phone": "0901234567", "listing_id": lid,
-             "preferred_date": (vntime.today() + dt.timedelta(days=1)).isoformat()}
+             "preferred_date": (vntime.today() + dt.timedelta(days=1)).isoformat(), "band": "morning"}
     assert [share._handle_booking_raw(token, valid)[1] for _ in range(3)] == [200, 200, 200]
     assert share._handle_booking_raw(token, valid)[1] == 429  # R7: 3 valid sends / 10 minutes.
 
