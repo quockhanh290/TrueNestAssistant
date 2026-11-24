@@ -35,6 +35,7 @@ from telegram.ext import (
 from ai import ai_budget
 from core import config
 from core import choice_lock
+from tgkit import choice_lock_ui
 import db
 import db.paste_drafts as paste_drafts
 import db.listing_rules as listing_rules
@@ -2154,63 +2155,28 @@ CHOICE_LOCK_REGISTRY = (
 CHOICE_LOCK_TOASTS = {"A": "Đã chọn rồi", "G": "Đã gửi rồi", "K": "Đã xoá rồi"}
 
 
-def _choice_lock_rule(data):
-    if data.endswith(":reopen"):
-        return None
-    return next(((kind, label) for prefix, kind, label in CHOICE_LOCK_REGISTRY
-                 if data.startswith(prefix)), None)
+class _BrokerLockTexts:
+    """Vietnamese texts of the broker bot's lock (the shared UI is tgkit.choice_lock_ui)."""
 
+    @staticmethod
+    def check(kind, lock, lang):
+        if kind == "G":
+            return choice_lock.sent_label()
+        if kind == "K":
+            return "✓ Đã xoá"
+        return f"✓ {lock['chosen_label']}"
 
-def _choice_button_label(message, callback_data, fallback):
-    markup = getattr(message, "reply_markup", None)
-    for row in getattr(markup, "inline_keyboard", None) or ():
-        for button in row:
-            if getattr(button, "callback_data", None) == callback_data:
-                return button.text
-    return fallback
+    @staticmethod
+    def again(lang):
+        return "↩ Chọn lại"
 
+    @staticmethod
+    def toast(kind, lang):
+        return CHOICE_LOCK_TOASTS.get(kind, "Đã chọn rồi")
 
-def _choice_keyboard_json(message):
-    markup = getattr(message, "reply_markup", None)
-    return json.dumps(markup.to_dict() if markup else {"inline_keyboard": []},
-                      ensure_ascii=False, separators=(",", ":"))
-
-
-def _choice_keyboard_from_json(raw, bot_instance):
-    return InlineKeyboardMarkup.de_json(json.loads(raw), bot_instance)
-
-
-def _locked_keyboard(lock, *, expired=False):
-    if lock["kind"] == "G":
-        label = choice_lock.sent_label()
-    elif lock["kind"] == "K":
-        label = "✓ Đã xoá"
-    else:
-        label = f"✓ {lock['chosen_label']}"
-    rows = [[InlineKeyboardButton(label, callback_data=CHOICE_LOCK_CALLBACK)]]
-    if lock["kind"] == "A" and not expired:
-        rows.append([InlineKeyboardButton("↩ Chọn lại", callback_data=CHOICE_UNLOCK_CALLBACK)])
-    return InlineKeyboardMarkup(rows)
-
-
-async def _edit_choice_markup(q, markup):
-    editor = getattr(q, "edit_message_reply_markup", None)
-    if editor is not None:
-        await editor(reply_markup=markup)
-
-
-async def _handle_existing_choice_lock(q, lock, ctx):
-    if q.data != CHOICE_UNLOCK_CALLBACK or lock["kind"] != "A":
-        await q.answer(CHOICE_LOCK_TOASTS[lock["kind"]])
-        return
-    if not choice_lock.can_choose_again(lock):
-        await q.answer("Đã quá 10 phút, không thể chọn lại.")
-        await _edit_choice_markup(q, _locked_keyboard(lock, expired=True))
-        return
-    markup = _choice_keyboard_from_json(lock["original_keyboard_json"], getattr(ctx, "bot", None))
-    await q.answer()
-    await q.edit_message_text(lock["original_text"], reply_markup=markup)
-    choice_lock.release(lock["chat_id"], lock["message_id"])
+    @staticmethod
+    def too_late(lang):
+        return "Đã quá 10 phút, không thể chọn lại."
 
 
 def _mark_relay_choice_answered(q):
@@ -2225,46 +2191,18 @@ def _mark_relay_choice_answered(q):
         log.debug("mark_relay_answered failed", exc_info=True)
 
 
+_CHOICE_LOCK_UI = choice_lock_ui.ChoiceLockUI(
+    "broker", CHOICE_LOCK_REGISTRY, _BrokerLockTexts, locked_cb=CHOICE_LOCK_CALLBACK,
+    unlock_cb=CHOICE_UNLOCK_CALLBACK, exempt_suffixes=(":reopen",), after_success=_mark_relay_choice_answered)
+
+
 async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     data = q.data or ""
     if data == "noop:done":
         await q.answer("Đã xử lý rồi")
         return
-    message = getattr(q, "message", None)
-    chat_id = getattr(getattr(message, "chat", None), "id", None)
-    message_id = getattr(message, "message_id", None)
-    if chat_id is not None and message_id is not None:
-        existing = choice_lock.get(chat_id, message_id)
-        if existing:
-            await _handle_existing_choice_lock(q, existing, ctx)
-            return
-    rule = _choice_lock_rule(data)
-    if rule is None or chat_id is None or message_id is None:
-        return await _dispatch_callback(update, ctx)
-    kind, fallback = rule
-    claimed = choice_lock.claim(
-        chat_id, message_id, kind, data,
-        _choice_button_label(message, data, fallback),
-        getattr(message, "text", None) or getattr(message, "caption", None) or "",
-        _choice_keyboard_json(message), q.from_user.id)
-    if not claimed:
-        existing = choice_lock.get(chat_id, message_id)
-        if existing:
-            await _handle_existing_choice_lock(q, existing, ctx)
-        return
-    try:
-        accepted = await _dispatch_callback(update, ctx)
-    except Exception:
-        choice_lock.release(chat_id, message_id)
-        raise
-    if accepted is not True:
-        choice_lock.release(chat_id, message_id)
-        return accepted
-    lock = choice_lock.get(chat_id, message_id)
-    _mark_relay_choice_answered(q)
-    await _edit_choice_markup(q, _locked_keyboard(lock))
-    return True
+    return await _CHOICE_LOCK_UI.handle(update, ctx, _dispatch_callback)
 
 
 ERROR_REPLY = ("Em gặp trục trặc khi xử lý thao tác này 😥 {pn} thử lại giúp em,"

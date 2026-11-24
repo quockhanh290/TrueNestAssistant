@@ -55,10 +55,13 @@ def test_s12_drop_button_reaches_renter_kept_answer(rw, monkeypatch):
 
 
 def test_kho_attach_code_still_goes_to_the_kho_branch(rw, monkeypatch):
-    """Regression guard: rb:kp:k_<valid code> keeps pinning the home to the open request, renter_kept is not called."""
+    """Regression guard: rb:kp:k_<valid code> keeps going to the kho attach branch, renter_kept is not called.
+    UX bot khách 1.2 (gate 24/11, coordinator approved): the attach builds the kho draft; the pin waits for Post."""
     dear, _cheap = pair(rw)
     rid = rw.request(tg=UID, lang="en", bridge=False)
     chat, calls = _tap_and_spy(rw, monkeypatch, "rb:kp:" + code_of(dear))
     assert calls == []
-    assert rw.q("SELECT 1 FROM renter_offer_codes WHERE request_id=? AND target LIKE 'kho:%'", rid), "home pinned"
+    draft = prod("db.renter").get_draft(UID)
+    assert draft and draft["step"] == "kho_when" and draft["parsed_fields"].get("kho_attach") == rid, \
+        "the kho attach draft is built for the open request"
     assert prod("renter.renter_text").get("khostart_gone", "en") not in chat.texts()

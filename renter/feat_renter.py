@@ -27,6 +27,7 @@ from renter import renter_offers
 from renter import renter_prep
 from renter import renter_hub
 from core.utils import webapp_url
+from tgkit import choice_lock_ui
 
 _LANG_LABELS = {"vi": "Tiếng Việt", "en": "English", "ru": "Русский",
                 "zh": "中文", "ko": "한국어"}
@@ -148,7 +149,9 @@ def _step_view(draft, notice=""):
         return prefix + text.get("mode_prompt", lang), _mode_markup(token, lang)
     if step in ("text", "edit"):
         kind = "edit_prompt" if step == "edit" else "ask_text"
-        return prefix + text.get(kind, lang), None  # the "finalise it now" note lives on the confirm card only
+        # UX bot khach dot 1 (3.1): the writing step and the Rewrite screen end with [Back][Cancel]
+        return prefix + text.get(kind, lang), InlineKeyboardMarkup([[
+            _button("btn_back", lang, f"rb:back:{token}"), _button("btn_cancel", lang, f"rb:no:{token}")]])
     if step == "budget":
         rows = []
         options = list(rules.BUDGET_OPTIONS)
@@ -490,7 +493,7 @@ def _debrief_reasons(request_id, home_key, lang):
     return text.get("debrief_why", lang), InlineKeyboardMarkup(rows)
 
 
-_DRAFT_ACTIONS = ("rb:lang:", "rb:mode:", "rb:bud:", "rb:bed:", "rb:area:", "rb:ok:", "rb:edit:", "rb:no:")
+_DRAFT_ACTIONS = ("rb:lang:", "rb:mode:", "rb:bud:", "rb:bed:", "rb:area:", "rb:ok:", "rb:edit:", "rb:no:", "rb:back:")
 # PRODFIX 19/11 viec 6: renter id -> (chat id, message id) of the last bubble that carries the draft buttons, so a
 # cancelled draft can drop them. In memory only: after a restart an old bubble keeps its buttons (they answer stale).
 _DRAFT_BUBBLE = {}
@@ -602,7 +605,8 @@ async def _consume_text(update, raw, draft, forced_lang=None):
         channel = parsed.get("kho_channel")
         cleaned = rules.clean_contact(channel, raw)
         if not cleaned:
-            return await _reply(update, text.get("kho_a1_contact_bad", lang))
+            return await _reply(update, text.get("kho_a1_contact_bad", lang), InlineKeyboardMarkup([[
+                _button("btn_change_channel", lang, f"rb:kx:{draft['token']}:ch")]]))
         parsed["kho_contact"] = cleaned
         current = _save(uid, draft["token"], "confirm", parsed, draft["original_text"], lang, now)
         return await _reply(update, *_step_view(current))
@@ -784,8 +788,10 @@ async def _start_from_home(update, context, code):
     return True
 
 
-async def _kho_draft(update, uid, entry, lang, now, home):
+async def _kho_draft(update, uid, entry, lang, now, home, close_old=None):
     parsed = rules.draft_fields_from_home(entry)
+    if close_old:
+        parsed["kho_close_old"] = close_old       # UX bot khach dot 1 (1.1): closed only when the draft is confirmed
     parsed["kho_username"] = getattr(update.effective_user, "username", None)
     same = renter.get_draft(uid, now.timestamp())
     # a second tap on the same button re-shows the same untouched draft: its Post button keeps working
@@ -811,8 +817,12 @@ async def on_start(update, context):
             await _reply(update, text.get("khostart_gone", _lang(update)))
     active = renter.get_active_request(uid)
     if active:
+        dropped = _pending_draft(renter.get_draft(uid, now.timestamp()))
         renter.delete_draft(uid)
-        body, markup = _open_view(active, _lang(update, request=active))
+        alang = _lang(update, request=active)
+        body, markup = _open_view(active, alang)
+        if dropped:      # UX bot khach dot 1 (1.4): say the unfinished draft was dropped
+            body = text.get("draft_dropped", alang) + "\n\n" + body
         return await _reply(update, body, markup)
     pending = _pending_draft(renter.get_draft(uid, now.timestamp()))
     if pending:
@@ -997,8 +1007,8 @@ def _stored_wait(uid):
 
 async def _stale(query, lang):
     await query.answer(text.get("stale", lang))
-    # UXFIX 21/11: a card that answers stale (Rewrite already pressed, draft replaced) stops offering buttons
-    if _is_draft_markup(getattr(getattr(query, "message", None), "reply_markup", None)):
+    # UXFIX 21/11 + UX bot khach dot 1 (2.1): a card that answers stale stops offering buttons, whatever kind it is
+    if getattr(getattr(query, "message", None), "reply_markup", None) is not None:
         try:
             await query.edit_message_reply_markup(reply_markup=None)
         except Exception:
@@ -1029,14 +1039,16 @@ async def _price_changed_callback(query, rest, uid, now, lang):
         return await _stale(query, lang)
     await query.answer()
     if choice == "n":
-        return await _edit(query, text.price_changed_ack("no", lang))
+        await _edit(query, text.price_changed_ack("no", lang))
+        return True
     from renter import renter_stock
     body, status = renter_stock.ask(row, [key], now, {key: price})
     if status != 200:
         return await _stale(query, lang)
     if body.get("price_changed"):            # changed again: ask() queued the new question (decision 41)
-        return await _edit(query, body["price_changed"][0]["question"])
-    return await _edit(query, text.price_changed_ack("yes", lang))
+        return await _edit(query, body["price_changed"][0]["question"])      # not final: the message stays open
+    await _edit(query, text.price_changed_ack("yes", lang))
+    return True
 
 
 async def _kho_callback(update, query, action, code, uid, now, lang):
@@ -1055,9 +1067,7 @@ async def _kho_callback(update, query, action, code, uid, now, lang):
     if action == "kp":
         if not active or not _owned(active, uid):
             return await _stale(query, lang)
-        renter_stock.pin_home(active["id"], entry["id"])   # idempotent: a second tap changes nothing
-        from db import kho_metrics
-        kho_metrics.link_request(active["id"], entry["id"], "attach")   # KHOREVIEW2 L3 (idempotent, never raises)
+        # UX bot khach dot 1 (1.2): the pin and the kho link are written when the renter sends (rb:ok), not here
         parsed = dict(active.get("parsed_fields") or {})
         parsed.update({rules.KHO_HOME_KEY: str(entry["id"]), "kho_attach": active["id"],
                        "kho_username": getattr(update.effective_user, "username", None)})
@@ -1074,8 +1084,8 @@ async def _kho_callback(update, query, action, code, uid, now, lang):
 
 
 async def _kho_close_and_new(update, query, rest, uid, now, lang):
-    """K4: "Close the old request and create a new one". The close goes through close_request_for (it cancels booked
-    visits and tells the brokers like a normal cancel). The button carries the old request id, so a late tap never
+    """K4: "Close the old request and create a new one". The close (rb:ok) goes through close_request_for (it cancels
+    booked visits and tells the brokers like a normal cancel). The button carries the old request id, so a late tap never
     closes the request that was created afterwards."""
     from db import public_stock
     code, _sep, rid_text = str(rest or "").partition(":")
@@ -1089,12 +1099,11 @@ async def _kho_close_and_new(update, query, rest, uid, now, lang):
     if active:
         if active["id"] != rid_text:
             return await _edit(query, text.get("already_open", lang, **_fields(active["parsed_fields"], lang)))
-        if rules.close_request_for(uid, rid_text, now) != "closed":
-            return await _stale(query, lang)
-    await _kho_draft(update, uid, entry, lang, now, _home_line(entry, lang))
+    # UX bot khach dot 1 (1.1): nothing is closed here; the new draft remembers the old request, rb:ok closes it
+    await _kho_draft(update, uid, entry, lang, now, _home_line(entry, lang), close_old=rid_text if active else None)
 
 
-async def on_callback(update, context):
+async def _dispatch_callback(update, context):
     query = update.callback_query
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
     data = str(getattr(query, "data", "") or "")
@@ -1219,9 +1228,9 @@ async def on_callback(update, context):
         except (LookupError, PermissionError, ValueError):
             return await _stale(query, lang)
         await query.answer()
-        if not result["changed"]:
-            return
-        return await _edit(query, text.get("deal_check_thanks", lang), None)
+        # an unchanged repeat answer (after Choose again) is still an answer: it locks the message again
+        await _edit(query, text.get("deal_check_thanks", lang), None)
+        return True
     if action == "pq":
         rid = "rr:" + rest
         request = renter.get_request(rid)
@@ -1231,7 +1240,8 @@ async def on_callback(update, context):
             return await _stale(query, lang)
         await query.answer()
         content = renter_prep.build_texts(lang, "callback:prep_questions")
-        return await _reply(update, content["body"])
+        await _reply(update, content["body"])
+        return True
     if action in ("rv", "rt", "rx"):
         # B8: rate the broker of a viewing. Every rule is in broker_review (bot = web); this only draws the buttons.
         tail, _sep, remainder = rest.partition(":")
@@ -1268,7 +1278,7 @@ async def on_callback(update, context):
             return await _stale(query, lang)
         await query.answer()
         return await _edit(query, text.get("review_thanks", lang), None)
-    if action in ("dv", "dr", "dt", "dn", "ds", "dx", "dm", "dd", "dy", "dk"):
+    if action in ("dv", "dr", "dt", "dn", "ds", "dx", "dm", "dd", "dy", "dk", "dz"):
         parts = rest.split(":")
         if not parts:
             return await _stale(query, lang)
@@ -1278,6 +1288,14 @@ async def on_callback(update, context):
         lang = _lang(update, request=request)
         if not request:
             return await _stale(query, lang)
+        if action == "dz":
+            # UX bot khach dot 1 (3.4): Skip ends the note wait (done by _end_note_wait above) and drops the buttons
+            await query.answer()
+            try:
+                await query.edit_message_reply_markup(reply_markup=None)
+            except Exception:
+                pass
+            return
         if action == "ds":
             await query.answer()
             return await _edit(query, getattr(query.message, "text", "") or text.get("debrief_done", lang))
@@ -1290,10 +1308,12 @@ async def on_callback(update, context):
             body, markup = text.get("debrief_note_ask", lang), None
             saved = renter_debrief.answer(uid, rid, parts[1]) or {}
             current = renter_debrief._clean_note(saved["note"]) if saved.get("note") else None   # B3: phones never shown again
+            skip_row = [_button("btn_skip", lang, f"rb:dz:{parts[0]}:{parts[1]}")]
+            markup = InlineKeyboardMarkup([skip_row])
             if current:
                 body += "\n\n" + text.get("debrief_note_current", lang, note=current)
                 markup = InlineKeyboardMarkup([[InlineKeyboardButton(
-                    text.get("debrief_note_clear", lang), callback_data=f"rb:dd:{parts[0]}:{parts[1]}")]])
+                    text.get("debrief_note_clear", lang), callback_data=f"rb:dd:{parts[0]}:{parts[1]}")], skip_row])
             asked = await _reply(update, body, markup)
             context.user_data["debrief_note"]["ask_id"] = getattr(asked, "message_id", None)
             renter_debrief.set_note_wait(uid, context.user_data["debrief_note"])  # K22FIX
@@ -1385,7 +1405,7 @@ async def on_callback(update, context):
         result = rules.request_more(uid, rest, now)
         await query.answer(text.get("request_more_done" if result.get("ok")
                                     else "request_more_unavailable", lang))
-        return
+        return True if result.get("ok") else None      # UX bot khach dot 1 (2.2): one round per message
     if action in ("close", "closeyes", "closeno"):
         rid = rest
         row = _owned(renter.get_request(rid), uid)
@@ -1419,7 +1439,8 @@ async def on_callback(update, context):
         body = text.get(kind, lang)
         if row:
             body += "\n\n" + text.get("request_code", lang, code=rid.split(":", 1)[-1])
-        return await _edit(query, body)
+        await _edit(query, body)
+        return True if result == "closed" else None
     draft = renter.get_draft(uid, now.timestamp())
     if not draft:
         return await _stale(query, lang)
@@ -1430,7 +1451,8 @@ async def on_callback(update, context):
         return await _stale(query, lang)
     expected = {"lang": ("lang", "mode"), "mode": ("mode",), "bud": ("budget",),
                 "bed": ("bedrooms",), "area": ("area",), "ok": ("confirm",),
-                "edit": ("confirm",), "no": ("confirm",), "kw": ("kho_when",),
+                "edit": ("confirm",), "no": ("confirm", "text", "edit"), "back": ("text", "edit"),
+                "kw": ("kho_when",),
                 "kx": ("kho_contact", "kho_contact_text")}
     if action not in expected or draft["step"] not in expected[action] or token != draft["token"]:
         return await _stale(query, lang)
@@ -1476,12 +1498,20 @@ async def on_callback(update, context):
             await query.answer()
             current = _save(uid, token, draft["step"], changed, draft["original_text"], lang, now)
     elif action == "edit":
+        # UX bot khach dot 1 (1.3): the old fields stay until the renter sends new text (it is merged on top)
         await query.answer()
-        current = _save(uid, _token(), "text", {}, "", lang, now)
+        current = _save(uid, token, "text", parsed, draft["original_text"], lang, now)
+    elif action == "back":
+        await query.answer()
+        missing = rules.missing_steps(parsed) if parsed else None
+        target = (missing[0] if missing else "confirm") if parsed else "mode"
+        current = _save(uid, token, target, parsed, draft["original_text"], lang, now)
     elif action == "no":
         await query.answer()
         renter.delete_draft(uid)
-        return await _edit(query, text.get("cancelled_draft", lang))
+        _DRAFT_BUBBLE.pop(uid, None)
+        return await _edit(query, text.get("cancelled_draft", lang), InlineKeyboardMarkup([[
+            _button("btn_new_request", lang, "rb:new:go")]]))
     elif action == "kw":
         from db import viewing_bands
         pairs = [list(pair) for pair in (parsed.get("kho_pairs") or ())]
@@ -1512,6 +1542,9 @@ async def on_callback(update, context):
             changed = dict(parsed, kho_channel="telegram", kho_contact=cleaned)
             await query.answer()
             current = _save(uid, token, "confirm", changed, draft["original_text"], lang, now)
+        elif value == "ch":
+            await query.answer()
+            current = _save(uid, token, "kho_contact", parsed, draft["original_text"], lang, now)
         elif value in ("phone", "zalo", "whatsapp"):
             changed = dict(parsed, kho_channel=value)
             changed.pop("kho_contact", None)
@@ -1527,7 +1560,18 @@ async def on_callback(update, context):
                 current = _save(uid, token, "kho_when", parsed, draft["original_text"], lang, now)
                 return await _edit(query, *_step_view(current, text.get("kho_a1_when_expired", lang)))
             rid = parsed.get("kho_attach")
+            if rid:
+                # UX bot khach dot 1 (1.2): the pin and the kho link are written now that the renter sends
+                from renter import renter_stock
+                from db import kho_metrics
+                renter_stock.pin_home(rid, parsed[rules.KHO_HOME_KEY])
+                kho_metrics.link_request(rid, parsed[rules.KHO_HOME_KEY], "attach")
             if not rid:
+                old = parsed.get("kho_close_old")
+                if old:     # UX bot khach dot 1 (1.1): the old request closes only when the new draft is confirmed
+                    if rules.weekly_limit_reached(uid, now):   # gate 24/11: never close the old one for nothing
+                        return await _edit(query, text.get("limit_7d", lang, **_fields(parsed, lang)))
+                    rules.close_request_for(uid, old, now=now)
                 result = rules.submit_draft(uid, token, "", now)
                 if not result["ok"]:
                     kind = {"already_open": "already_open", "limit_7d": "limit_7d"}.get(result["reason"], "stale")
@@ -1552,6 +1596,50 @@ async def on_callback(update, context):
         return await _stale(query, lang)
     body, markup = _step_view(current)
     return await _edit(query, body, markup)
+
+
+# UX bot khach dot 1 (muc 0): the renter bot locks its buttons like the broker bot (shared UI in tgkit.choice_lock_ui).
+RENTER_LOCK_CALLBACK = "rb:lk:ok"
+RENTER_UNLOCK_CALLBACK = "rb:lk:again"
+RENTER_LOCK_REGISTRY = (
+    ("rb:dc:", "A", None),
+    ("rb:pc:n:", "A", None),
+    ("rb:pc:y:", "G", None),
+    ("rb:more:", "M", lambda lang: text.get("lock_more_opened", lang)),
+    ("rb:closeyes:", "G", None),
+    # rb:fc ... :y is NOT locked yet: its message turns into the end card that still carries the Done button (rb:dx);
+    # the lock would replace that keyboard. Wait for section 5 of the next round (spec 0.3 row rb:fc deferred).
+    ("rb:pq:", "M", None),
+)
+
+
+class _RenterLockTexts:
+    @staticmethod
+    def check(kind, lock, lang):
+        if kind == "G":
+            return text.get("lock_sent", lang, time=vntime.now().strftime("%H:%M"))
+        return f"✓ {lock['chosen_label']}"
+
+    @staticmethod
+    def again(lang):
+        return text.get("lock_again", lang)
+
+    @staticmethod
+    def toast(kind, lang):
+        return text.get("lock_toast_sent" if kind == "G" else "lock_toast_chosen", lang)
+
+    @staticmethod
+    def too_late(lang):
+        return text.get("lock_too_late", lang)
+
+
+_LOCK_UI = choice_lock_ui.ChoiceLockUI(
+    "renter", RENTER_LOCK_REGISTRY, _RenterLockTexts, locked_cb=RENTER_LOCK_CALLBACK,
+    unlock_cb=RENTER_UNLOCK_CALLBACK, lang_of=_lang)
+
+
+async def on_callback(update, context):
+    return await _LOCK_UI.handle(update, context, _dispatch_callback)
 
 
 # SECFIX15b M11 (Khanh 15/11): more than FLOOD_LIMIT messages a minute from one person -> the extras are dropped

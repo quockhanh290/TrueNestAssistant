@@ -132,12 +132,18 @@ def test_no_open_request_prefills_and_one_tap_makes_one_request_with_the_home_pi
 def test_open_request_asks_with_two_buttons_and_never_attaches_alone(rw):
     seed(rw)
     rw.request(tg=UID, lang="en", bridge=False)
-    env = Env(rw, code="en")
+    env = Env(rw, code="en", username="ann_rent")
     out = env.start(CODE)
     assert sorted(datas(out)) == sorted(["rb:kp:" + CODE, "rb:kn:" + CODE])
     assert not pins(rw) and len(requests_of(rw)) == 1
     env.tap("rb:kp:" + CODE)
-    env.tap("rb:kp:" + CODE)         # twice: still one pin, one request
+    env.tap("rb:kp:" + CODE)         # twice: still no pin, one request
+    # UX bot khách 1.2 (gate 24/11, coordinator approved): tapping "add to my request" writes nothing; the home is
+    # pinned only when the renter sends at the last step (it used to pin on the tap).
+    assert not pins(rw) and len(requests_of(rw)) == 1, "nothing is pinned before the renter sends"
+    ok = a1_to_post(env)
+    env.tap(ok)
+    env.tap(ok)                      # twice: still one pin, one request
     assert [r["target"] for r in pins(rw)] == ["kho:" + LID] and len(requests_of(rw)) == 1
     pinned = prod("renter.renter_stock").stock_units(prod("db.renter").get_active_request(UID))
     assert [u["rep"]["id"] for u in pinned] == [LID]
@@ -179,17 +185,20 @@ def test_close_old_and_create_new_goes_through_the_close_function_and_stays_one_
         env.start(CODE)
         env.tap("rb:kn:" + CODE)
         out = env.tap(f"rb:kc:{CODE}:{old}")
-        env.tap(f"rb:kc:{CODE}:{old}")           # double tap: the same state, no second close, no second request
+        env.tap(f"rb:kc:{CODE}:{old}")           # double tap: the same state, no close, no second request
+        # UX bot khách 1.1 (gate 24/11, coordinator approved): the tap only builds the new draft; the old request is
+        # closed (viewings cancelled, brokers told) when the renter confirms that draft (it used to close on the tap).
+        assert calls == [] and _status_of(rw, old) not in ("closed", "expired"), "nothing closes before the confirm"
+        assert "Hải Châu" in out[0]["text"] if out else True
+        draft = prod("db.renter").get_draft(UID)
+        assert draft and draft["step"] == "kho_when" and draft["parsed_fields"]["district"] == "Hải Châu"
+        ok = a1_to_post(env)
+        env.tap(ok)
+        env.tap(ok)
     finally:
         rules.close_request_for = real
     assert calls == [(UID, old)], "closed once, through the existing function (it notifies like a normal cancel)"
     assert _status_of(rw, old) == "closed"
-    assert "Hải Châu" in out[0]["text"] if out else True
-    draft = prod("db.renter").get_draft(UID)
-    assert draft and draft["step"] == "kho_when" and draft["parsed_fields"]["district"] == "Hải Châu"
-    ok = a1_to_post(env)
-    env.tap(ok)
-    env.tap(ok)
     open_ids = [r["id"] for r in requests_of(rw) if _status_of(rw, r["id"]) not in ("closed", "expired")]
     assert len(open_ids) == 1 and open_ids[0] != old
     assert [r["target"] for r in pins(rw)] == ["kho:" + LID]
