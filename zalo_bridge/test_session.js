@@ -21,10 +21,12 @@ class FakeListener extends EventEmitter {
   start(opts) { this.starts.push(opts); }
 }
 function rig() {
-  const t = { now: 0, timers: [], intervals: [], logs: [], ops: [] };
+  const t = { now: 0, timers: [], intervals: [], logs: [], ops: [], states: [] };
   const api = { listener: new FakeListener() };
   const deps = {
     log: (s) => t.logs.push(String(s)),
+    // BRIDGEMON M2: the bridge reports states; it never messages the ops bot (ops stays empty in every test).
+    onState: (s, code) => { t.states.push([s, code === undefined ? null : code]); },
     notifyOps: (s) => { t.ops.push(String(s)); return Promise.resolve(true); },
     now: () => t.now,
     setTimer: (fn, ms) => { t.timers.push({ fn, ms }); return t.timers.length; },
@@ -126,15 +128,18 @@ test("L5 starts with retryOnClose and logs each event without ids or reasons", (
   assert.ok(t.logs.includes("zalo listener disconnected code=1006"), t.logs);
   assert.ok(t.logs.includes("zalo listener error Error:ECONNRESET"), t.logs);
   assert.ok(!t.logs.join("\n").includes("reason-uid"), t.logs);
+  assert.deepStrictEqual(t.states, [["connecting", null], ["connected", null], ["connecting", 1006]]);
+  assert.deepStrictEqual(t.ops, []);
 });
 
-test("L5 closed 3000/3003 -> ops 'đăng nhập Zalo Web ở nơi khác?' with code, no reconnect", () => {
+test("L5 closed 3000/3003 -> state 'kicked' with code, no ops message, no reconnect (BRIDGEMON M2)", () => {
   for (const code of [3000, 3003]) {
     const { t, api, deps } = rig();
     S().watchListener(api, deps);
     api.listener.emit("connected");
     api.listener.emit("closed", code, "x");
-    assert.deepStrictEqual(t.ops, [`Cầu Zalo bị ngắt (đăng nhập Zalo Web ở nơi khác?) — mã ${code}`]);
+    assert.deepStrictEqual(t.states[t.states.length - 1], ["kicked", code]);
+    assert.deepStrictEqual(t.ops, []);
     assert.ok(t.logs.includes(`zalo listener closed code=${code}`), t.logs);
     assert.strictEqual(t.timers.length, 0, "must not schedule a reconnect");
     assert.strictEqual(api.listener.starts.length, 1);
@@ -152,36 +157,25 @@ test("L5 other closes reconnect with growing backoff; connected resets it", () =
   api.listener.emit("connected");
   api.listener.emit("closed", 1000, "");
   assert.strictEqual(t.timers[2].ms, 5000, "connected must reset the backoff");
+  assert.deepStrictEqual(t.states.filter((s) => s[0] === "connecting" && s[1] === 1006).length, 2);
+  assert.deepStrictEqual(t.states[t.states.length - 1], ["connecting", 1000]);
   assert.deepStrictEqual(t.ops, []);
 });
 
-test("L5 no socket for > 2 minutes -> one ops notice with last code; reset after connected", () => {
+test("BRIDGEMON M2 no 2-minute watchdog in the bridge: no interval, no ops text however long the outage", () => {
   const { t, api, deps } = rig();
   S().watchListener(api, deps);
-  assert.ok(t.intervals.length === 1 && t.intervals[0].ms === 30000, "watchdog every 30 s");
-  tickWatch(t, 60000); tickWatch(t, 60000);
-  assert.deepStrictEqual(t.ops, [], "not before 120 s");
-  tickWatch(t, 30000);
-  assert.deepStrictEqual(t.ops, ["Cầu Zalo không có kết nối tới Zalo quá 2 phút — mã none"]);
-  tickWatch(t, 30000); tickWatch(t, 300000);
-  assert.strictEqual(t.ops.length, 1, "once per outage");
-  api.listener.emit("connected");
-  tickWatch(t, 600000);
-  assert.strictEqual(t.ops.length, 1, "connected: no notice");
+  assert.strictEqual(t.intervals.length, 0, "OPSACT computes the 2 minutes from status.since");
+  t.now += 3600000;
   api.listener.emit("disconnected", 1006, "");
-  tickWatch(t, 60000);
-  assert.strictEqual(t.ops.length, 1);
-  tickWatch(t, 90000);
-  assert.deepStrictEqual(t.ops[1], "Cầu Zalo không có kết nối tới Zalo quá 2 phút — mã 1006");
+  t.now += 3600000;
+  assert.deepStrictEqual(t.ops, []);
 });
 
-test("L5 stop() clears the watchdog", () => {
+test("L5 stop() exists and does not throw", () => {
   const { api, deps } = rig();
-  let cleared = 0;
-  deps.clearIntervalFn = () => { cleared += 1; };
   const w = S().watchListener(api, deps);
   w.stop();
-  assert.strictEqual(cleared, 1);
 });
 
 test("L1-L5 session.js has no console output and no file deletion of the live session", () => {
@@ -196,7 +190,7 @@ test("L6 bridge.js wires session.js, never deletes the session file, no bare lis
   assert.ok(/watchListener\(/.test(src) && /loginSaved\(/.test(src));
   assert.ok(!/listener\.start\(\s*\)/.test(src), "bare api.listener.start() must be gone");
   assert.ok(!/unlinkSync\(\s*CRED_PATH/.test(src), "bridge.js must not delete the saved session");
-  assert.ok(src.includes("Cầu Zalo mất phiên đăng nhập ("), "ops message must carry the error tag");
+  assert.ok(/\.set\(\s*["']lost["']\s*,\s*\{\s*tag/.test(src), "a rejected session is written as state 'lost' with its tag");
   assert.ok(/backoffMs\(/.test(src), "saved-login retry must back off");
 });
 
@@ -239,15 +233,17 @@ test("L7 closed with a verification reason -> VERIFY_NOTICE, no reconnect, reaso
     S().watchListener(api, deps);
     api.listener.emit("connected");
     api.listener.emit("closed", code, "account checkpoint 1234567890");
-    assert.deepStrictEqual(t.ops, [VERIFY]);
+    assert.deepStrictEqual(t.states[t.states.length - 1], ["verify", code]);
+    assert.deepStrictEqual(t.ops, []);
+    assert.strictEqual(S().VERIFY_NOTICE, VERIFY, "the text stays exported for OPSACT");
     assert.strictEqual(t.timers.length, 0);
     assert.ok(!t.logs.join(" ").includes("checkpoint"), t.logs);
   }
 });
 
-test("L7 bridge.js sends VERIFY_NOTICE on verify and stops the saved-login retry once QR pairing succeeds", () => {
+test("L7 bridge.js writes state 'verify' on verify and stops the saved-login retry once QR pairing succeeds", () => {
   const src = fs.readFileSync(path.join(__dirname, "bridge.js"), "utf8");
-  assert.ok(/VERIFY_NOTICE/.test(src) && /result\.verify/.test(src), "bridge.js must use result.verify + VERIFY_NOTICE");
+  assert.ok(/result\.verify/.test(src) && /\.set\(\s*["']verify["']/.test(src), "bridge.js must map result.verify to state 'verify'");
   const loop = src.slice(src.indexOf("loginSaved(") - 400, src.indexOf("loginSaved(") + 1600);
   assert.ok(/snapshot\(\)\.status\s*===?\s*["']paired["']/.test(loop),
     "the retry loop must check that QR pairing has not already happened");
