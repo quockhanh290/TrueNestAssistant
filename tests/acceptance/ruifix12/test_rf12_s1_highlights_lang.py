@@ -54,10 +54,11 @@ def test_s1_untranslated_highlights_are_hidden(h, lang):
 
 @pytest.mark.parametrize("lang", FOREIGN)
 def test_s1_no_vietnamese_leak_besides_the_description_fallback(h, lang):
+    """Q1-B commit 29ca36ea: Telegram/WhatsApp are proper names, not cross-language leaks."""
     from db.translations import FALLBACK_LABELS
     lid = S.listing("Azura Gold", price=12_500_000, **dict(S.FULL, amenities=["pool", "elevator"]))
     html, _text = _page(lid, lang)
-    allowed = (S.DESC_A, FALLBACK_LABELS.get(lang, ""))
+    allowed = (S.DESC_A, FALLBACK_LABELS.get(lang, ""), "Telegram", "WhatsApp")
     leaks = sorted({(k, s, r) for k, s in S.tenant_strings(html) if (r := S.leak_reason(lang, s, allowed))})
     assert leaks == [], (lang, leaks[:5])
 

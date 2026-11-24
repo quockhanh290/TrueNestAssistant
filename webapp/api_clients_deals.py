@@ -139,15 +139,33 @@ def _client_errors(errors, broker_id=None):
     from db.validate import combined_field_error
     return _client_field_error(combined_field_error(errors), broker_id)
 
+def _shown_phone(c):
+    """(phone as the broker may see it, hidden?) - UX-FIX Q1-B: a /s/ renter's number stays masked
+    until the broker confirms the viewing."""
+    phone = c.get("phone") or ""
+    hidden = bool(phone) and bool(c.get("phone_hidden"))
+    return (client_rules.mask_phone(phone) if hidden else phone), hidden
+
+
+def _mask_notes(notes, viewing_id):
+    """A viewing's notes hide phone-shaped numbers while its /s/ booking is still unconfirmed."""
+    if notes and viewing_id and viewing_id in db.share.hidden_contact_viewing_ids([viewing_id]):
+        from db.reply_log import mask_phones
+        return mask_phones(notes)
+    return notes
+
+
 def _client_summary(c):
     """Compact dict for list views."""
+    phone, phone_hidden = _shown_phone(c)
     bedroom_choices = client_rules.client_bedroom_choices(c)
     bedroom_label = client_rules.bedroom_choices_label(bedroom_choices)
     return {
         "id": c["id"],
         "name": c.get("name") or client_rules.CLIENT_NAME_EMPTY_TEXT,
-        "phone": c.get("phone") or "",
-        "phone_text": c.get("phone") or client_rules.CLIENT_PHONE_EMPTY_TEXT,
+        "phone": phone,
+        "phone_text": phone or client_rules.CLIENT_PHONE_EMPTY_TEXT,
+        "phone_hidden": phone_hidden,
         "status": c.get("status"),
         "status_vi": CLIENT_STATUS_LABEL.get(c.get("status"), c.get("status")),
         "urgency": c.get("urgency"),
@@ -169,7 +187,7 @@ def list_clients_api(broker_id, status=None, q=None):
     if q:
         needle = q.lower()
         clients = [c for c in clients if needle in " ".join(
-            (c.get("name") or "", c.get("phone") or "")).lower()]
+            (c.get("name") or "", _shown_phone(c)[0])).lower()]
     next_viewings = db.client_next_viewings(broker_id)
     items = []
     for c in clients:
@@ -198,6 +216,7 @@ def get_client_api(broker_id, client_id):
     if not c or c.get("broker_id") != broker_id:
         return {"error": "not_found"}, 404
     out = _client_summary(c)
+    out["contact_channel"] = db.share.client_contact_channel(client_id)
     out["requirements_raw"] = c.get("requirements_raw") or ""
     out["budget_min"] = c.get("budget_min")
     out["budget_max"] = c.get("budget_max")
@@ -271,7 +290,7 @@ def get_client_api(broker_id, client_id):
                 "listing_ids": v.get("listing_ids") or [],
                 "listing_titles": [_listing_title(db.listing_titles(broker_id, v.get("listing_ids") or {}).get(lid, {}))
                                    for lid in v.get("listing_ids") or []],
-                "notes": v.get("notes") or "",
+                "notes": _mask_notes(v.get("notes") or "", v["id"]),
                 "feedback": parse_feedback_map(v),
             })
     except Exception:
@@ -357,7 +376,7 @@ def _create_client(broker_id, data):
             return {"error": "duplicate_client", "error_vi": client_rules.duplicate_client_text(broker_id),
                     "candidates": [{
                         "id": c["id"], "name": c.get("name") or "—",
-                        "phone": c.get("phone") or "",
+                        "phone": _shown_phone(c)[0],
                         "status": c.get("status"),
                         "status_vi": CLIENT_STATUS_LABEL.get(c.get("status"),
                                                              c.get("status")),
@@ -425,6 +444,9 @@ def _update_client(broker_id, client_id, fields):
         return _client_errors(errors, broker_id)
     if "name" in clean:
         clean["name"] = clean["name"].strip()
+    if "phone" in clean and isinstance(clean["phone"], str) and c.get("phone_hidden") \
+            and clean["phone"].strip() == _shown_phone(c)[0]:
+        clean.pop("phone")      # the edit form sends back the masked number it was shown: keep the real one
     if "phone" in clean:
         if not isinstance(clean["phone"], str):
             raise db.FieldError("phone", "bad_type")
@@ -542,7 +564,7 @@ def _viewing_refusal_response(result):
         # Same shape as POST /api/deals and duplicate_client (one component).
         return {"error": kind, "error_vi": result["text_vi"],
                 "candidates": [{"id": c["id"], "name": c.get("name") or "—",
-                                "phone": c.get("phone") or "", "status": c.get("status"),
+                                "phone": _shown_phone(c)[0], "status": c.get("status"),
                                 "status_vi": CLIENT_STATUS_LABEL.get(c.get("status"), c.get("status"))}
                                for c in result["candidates"]]}, 409
     if kind in ("viewing_closed", "not_pending"):
@@ -628,7 +650,7 @@ def _viewing_item(v, listings):
         "state": state,
         "status_label": status_label(state),
         "no_show": is_no_show(v),
-        "notes": v.get("notes") or "",
+        "notes": _mask_notes(v.get("notes") or "", v["id"]),
         "feedback": parse_feedback_map(v),
         "listing_titles": [_listing_title(listings[lid]) for lid in v.get("listing_ids") or [] if lid in listings],
         "address": [((listings[lid].get("parsed") or {}).get("street"))
@@ -891,7 +913,7 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
     if result.get("kind") in ("client_match", "client_profile_required"):
         return {"error": result["kind"], "error_vi": result["text_vi"],
                 "candidates": [{"id": c["id"], "name": c.get("name") or "—",
-                                "phone": c.get("phone") or "", "status": c.get("status"),
+                                "phone": _shown_phone(c)[0], "status": c.get("status"),
                                 "status_vi": CLIENT_STATUS_LABEL.get(c.get("status"), c.get("status"))}
                                for c in result["candidates"]]}, 409
     if result.get("kind") == "not_found":

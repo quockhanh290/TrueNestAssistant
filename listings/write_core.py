@@ -552,6 +552,7 @@ def confirm_viewing(broker_id, viewing_id, *, source, hour=None):
     if refusal := viewing_time_refusal(new_time, broker_id=broker_id):
         return {**refusal, "viewing_id": viewing_id}
     db.update_viewing(viewing_id, status="scheduled", scheduled_at=new_time)
+    db.share.release_share_contact(viewing_id)      # UX-FIX Q1-B: the broker fixed the time, the number opens
     if new_time != v.get("scheduled_at"):
         _renter_viewing_changed(viewing_id, new_time)
     if v.get("client_id"):
@@ -577,6 +578,7 @@ def reschedule_viewing(broker_id, viewing_id, new_time, *, source):
                 "status": "scheduled", "scheduled_at": new_time,
                 "overlap_warning": _viewing_overlap(broker_id, viewing_id, new_time)}
     db.update_viewing(viewing_id, scheduled_at=new_time, status="scheduled")
+    db.share.release_share_contact(viewing_id)      # UX-FIX Q1-B
     _renter_viewing_changed(viewing_id, new_time)
     if v.get("client_id"):
         db.touch_contact(v["client_id"], broker_id=broker_id)

@@ -260,6 +260,19 @@ def _open_view(request, lang, mine=False, debrief=False):
     return body, InlineKeyboardMarkup(rows)
 
 
+def _app_doors(request, lang):
+    """Mini app doors under a typed reply (Q3): Open request always, Offers and Viewings by the shared door rule."""
+    rows = [[InlineKeyboardButton(text.get("btn_open_request", lang),
+                                  web_app=WebAppInfo(url=webapp_url("/me", ui="v2")))]]
+    if renter_hub.doors(request)["offers"]:
+        rid = request["id"]
+        rows.append([InlineKeyboardButton(text.get("btn_offers", lang),
+                                          web_app=WebAppInfo(url=webapp_url("/offers/" + rid, ui="v2")))])
+        rows.append([InlineKeyboardButton(text.get("btn_schedule", lang),
+                                          web_app=WebAppInfo(url=webapp_url("/schedule/" + rid, ui="v2")))])
+    return rows
+
+
 def _saved_view(request_id, lang):
     request = renter.get_request(request_id) or {}
     body = text.get("saved", lang) + "\n" + market_cells.card_line(request.get("parsed_fields"), lang) + "\n\n" + text.get(
@@ -623,9 +636,11 @@ async def _consume_text(update, raw, draft, forced_lang=None):
             if answer["off_topic"] and not demand_ai.has_home_word(raw) and not rules.read_anything(_normalise_read(answer["parsed"])):
                 return await _reply(update, offtopic_text.get("offtopic", lang))      # SEC4 2
         if not rules.read_anything(rules.read_request(raw, now)["parsed"]):
-            return await _reply(update, text.get("cannot_answer", lang))
+            return await _reply(update, text.get("cannot_answer", lang),
+                                InlineKeyboardMarkup(_app_doors(request, lang)))
         body = text.get("open_need_first", lang)
-        markup = InlineKeyboardMarkup([[_button("btn_close", lang, "rb:close:" + request["id"])]] )
+        markup = InlineKeyboardMarkup([[_button("btn_close", lang, "rb:close:" + request["id"])]]
+                                      + _app_doors(request, lang))
         return await _reply(update, body, markup)
     if gate == "limit_7d":
         renter.delete_draft(uid)

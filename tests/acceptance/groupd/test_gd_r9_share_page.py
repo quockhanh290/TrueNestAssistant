@@ -22,6 +22,8 @@ Vietnamese description + label). Contract chosen in _spec_groupd.md part 3:
 the switch is a plain link to the same page with ?lang=<code>, so a reload
 keeps the choice and the stored link language never changes.
 """
+import asyncio
+
 import pytest
 
 import db
@@ -205,6 +207,7 @@ def test_control_bad_input_reply_without_lang_stays_vietnamese(h):
 
 
 def test_control_broker_notice_of_an_english_booking_stays_vietnamese(h):
+    """Q4 commit 876f4aac: run send_tick before checking the broker's Vietnamese notice."""
     token = _share(h, "en")
     import datetime as dt
     day = (dt.date.today() + dt.timedelta(days=3)).isoformat()
@@ -212,6 +215,10 @@ def test_control_broker_notice_of_an_english_booking_stays_vietnamese(h):
                                                    "phone": "0905123999", "preferred_date": day,
                                                    "lang": "en"})
     assert s == 200, reply
-    sent = [e.get("text") or "" for e in h.flush_outbox() if e.get("chat_id") == OWNER]
+    cursor = len(h.outbox)
+    h.flush_outbox()
+    from renter import feat_renter_dispatch
+    asyncio.run(feat_renter_dispatch.send_tick(h.ctx(0)))
+    sent = [e.get("text") or "" for e in h.outbox[cursor:] if e.get("chat_id") == OWNER]
     assert sent, [r["ntype"] for r in h.outbox_rows()]
     assert all(vietnamese_words(t) for t in sent if t), sent

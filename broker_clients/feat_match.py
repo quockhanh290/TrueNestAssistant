@@ -929,6 +929,7 @@ async def send_outbox_notifications(ctx):
     for n in db.pop_unsent_notifications():
         if not db_notify.claim_notification(n["id"]):
             continue  # another run already took this row
+        keep_unsent = False      # Q4: a failed hand-over to send_queue leaves the row for the next poll
         try:
             if n["ntype"] == "slot_reopened":
                 payload = n.get("payload") or {}
@@ -999,15 +1000,24 @@ async def send_outbox_notifications(ctx):
                 for notice in (n.get("payload") or {}).get("notices", []):
                     await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"])
             elif n["ntype"] == "booking_created":
-                # Real-time push: client booked via share page (Khanh 2026-10-16)
+                # Q4 (23/11/2026): the message goes through the persistent send_queue (retry, pacing);
+                # the outbox row only hands it over. A failed hand-over leaves the row for the next poll.
                 payload = n.get("payload") or {}
                 broker_id = payload.get("broker_id")
                 if broker_id:
                     try:
-                        from reminders import feat_notify
-                        await feat_notify.notify_new_booking(ctx, broker_id, payload)
+                        from db import send_queue
+                        send_queue.enqueue(
+                            "share_booking_created", payload.get("booking_id") or n["id"], broker_id,
+                            {"booking_id": payload.get("booking_id"), "viewing_id": payload.get("viewing_id"),
+                             **{k: payload[k] for k in ("name", "listing_id", "preferred_date", "preferred_band",
+                                                        "preferred_from", "display_date", "listing_label",
+                                                        "listing_status", "client_id", "client_cancelled")
+                                if k in payload}})
                     except Exception as e2:
-                        log.warning("booking push failed: %s", e2)
+                        log.warning("booking hand-over to send_queue failed, will retry: %s", e2)
+                        db_notify.release_notification(n["id"])
+                        keep_unsent = True
             elif n["ntype"] == "sendlink_missing_address":
                 payload = n.get("payload") or {}
                 if admin_notify.admin_id():
@@ -1230,7 +1240,8 @@ async def send_outbox_notifications(ctx):
             # Mark done regardless of type/outcome. Unknown kinds are logged
             # once and dropped so 20 bad rows cannot starve the queue.
             try:
-                db.mark_notification_sent(n["id"])
+                if not keep_unsent:
+                    db.mark_notification_sent(n["id"])
             except Exception as e3:
                 log.warning("outbox mark %s failed: %s", n.get("id"), e3)
     # Continue with the next oldest page in this dispatcher tick.  In
