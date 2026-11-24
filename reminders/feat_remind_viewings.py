@@ -65,8 +65,8 @@ def _feedback_text(viewing, now):
 
 
 # ---------------------------------------------------------------- DEAL30 D6: TrueNest viewings
-OUTCOME_LABELS = (("closed", "🔑 Khách đã chốt"), ("closing", "⏳ Đang tiến tới chốt"),
-                  ("considering", "🤔 Khách còn cân nhắc"), ("dropped", "👋 Khách đã loại"))
+OUTCOME_LABELS = (("closed", "🔑 Chốt"), ("closing", "⏳ Sắp chốt"),
+                  ("considering", "🤔 Cân nhắc"), ("dropped", "👋 Loại"))
 OUTCOME_DONE = {"closed": "khách đã chốt", "closing": "đang tiến tới chốt",
                 "considering": "khách còn cân nhắc", "dropped": "khách đã loại"}
 
@@ -90,14 +90,65 @@ def _tn_happened_markup(viewing_id):
     ])
 
 
-def home_question(viewing, index):
+def home_question(viewing, index, now):
     """(text, markup) of the per-home question for home number `index` of the viewing."""
     listing = db.get_listing(viewing["listing_ids"][index])
     from db import listing_rules
     name = listing_rules.listing_display_name((listing or {}).get("parsed") or {}) if listing else "?"
-    rows = [[InlineKeyboardButton(label, callback_data=f"dol:{code}:{viewing['id']}:{index}")]
-            for code, label in OUTCOME_LABELS]
-    return "Căn " + html.escape(str(name), quote=False) + ": khách thế nào ạ?", InlineKeyboardMarkup(rows)
+    outcome_buttons = [InlineKeyboardButton(
+        label, callback_data=f"dol:{code}:{viewing['id']}:{index}")
+        for code, label in OUTCOME_LABELS]
+    rows = [outcome_buttons[:3], [outcome_buttons[3], InlineKeyboardButton(
+        "🚫 Khách không đến", callback_data="vw:noshow:" + viewing["id"])], [_off_button()]]
+    suffix = f" (căn {index + 1}/{len(viewing['listing_ids'])})" if len(viewing["listing_ids"]) > 1 else ""
+    client_name = html.escape(str(viewing.get("client_name") or "khách"), quote=False)
+    text = ("💬 " + _day_part(viewing["scheduled_at"], now) + " "
+            + get_pronoun(viewing["broker_id"]) + " dẫn " + client_name
+            + " (khách từ TrueNest) đi xem căn " + html.escape(str(name), quote=False)
+            + suffix + ". Khách thế nào ạ?")
+    return text, InlineKeyboardMarkup(rows)
+
+
+class _CaptureBot:
+    def __init__(self, bot):
+        self._bot = bot
+        self.message = None
+
+    async def send_message(self, *args, **kwargs):
+        self.message = await self._bot.send_message(*args, **kwargs)
+        return self.message
+
+    def __getattr__(self, name):
+        return getattr(self._bot, name)
+
+
+async def _send_home_questions(rs, viewing, indexes, keys, kind, now, reminder_text=None):
+    """Send one capped/logged batch of per-home questions and retain each Telegram id."""
+    indexes = [i for i in indexes if i < len(viewing.get("listing_ids") or [])][:5]
+    if not indexes:
+        return None
+    original_bot = rs.bot
+    capture = _CaptureBot(original_bot)
+    first_text, first_markup = home_question(viewing, indexes[0], now)
+    if reminder_text:
+        first_text = reminder_text + "\n\n" + first_text
+    rs.bot = capture
+    try:
+        result = await rs.send(kind, viewing["broker_id"], keys, first_text, first_markup,
+                               pref="notify_viewing", max_attempts=1, now=now)
+    finally:
+        rs.bot = original_bot
+    if result != "sent":
+        return result
+    if capture.message is not None:
+        deal_outcome.record_home_message(viewing["id"], indexes[0], viewing["broker_id"],
+                                         capture.message.message_id)
+    for index in indexes[1:]:
+        text, markup = home_question(viewing, index, now)
+        message = await original_bot.send_message(viewing["broker_id"], text, reply_markup=markup,
+                                                  parse_mode="HTML")
+        deal_outcome.record_home_message(viewing["id"], index, viewing["broker_id"], message.message_id)
+    return result
 
 
 def _nudge_text(viewing, now):
@@ -114,23 +165,9 @@ async def _send_nudge(rs, nudge, now):
     if not viewing or not viewing.get("listing_ids") and nudge["happened"]:
         return
     keys = [(viewing["id"], nudge["n"])]
-    if nudge["happened"] is None:
-        text, markup = _nudge_text(viewing, now), _tn_happened_markup(viewing["id"])
-        result = await rs.send("viewing_outcome_nudge", viewing["broker_id"], keys, text, markup,
-                               pref="notify_viewing", max_attempts=1, now=now)
-    else:
-        homes = [i for i in nudge["homes"] if i < len(viewing["listing_ids"])][:5]
-        result = None
-        for position, index in enumerate(homes):
-            question, markup = home_question(viewing, index)
-            text = (_nudge_text(viewing, now) + "\n\n" + question)
-            if position == 0:
-                result = await rs.send("viewing_outcome_nudge", viewing["broker_id"], keys, text, markup,
-                                       pref="notify_viewing", max_attempts=1, now=now)
-                if result != "sent":
-                    break
-            else:
-                await rs.bot.send_message(viewing["broker_id"], question, reply_markup=markup, parse_mode="HTML")
+    result = await _send_home_questions(
+        rs, viewing, nudge["homes"], keys, "viewing_outcome_nudge", now,
+        reminder_text=_nudge_text(viewing, now))
     if result not in ("planned", "skipped_cap", None):
         deal_outcome.mark_nudged(viewing["id"], nudge["n"])
 
@@ -174,11 +211,16 @@ async def run(rs, now):
         truenest = deal_outcome.is_truenest_viewing(viewing["id"], broker_id)
         if truenest and deal_outcome.is_answered(viewing["id"]):
             continue
-        result = await rs.send("viewing_feedback", broker_id,
-                               [(viewing["id"], int(viewing["scheduled_at"]))],
-                               _tn_happened_text(viewing, now) if truenest else _feedback_text(viewing, now),
-                               _tn_happened_markup(viewing["id"]) if truenest else _feedback_markup(viewing["id"]),
-                               pref="notify_viewing", max_attempts=1, now=now)
+        if truenest:
+            result = await _send_home_questions(
+                rs, viewing, deal_outcome.unanswered_homes(viewing["id"]),
+                [(viewing["id"], int(viewing["scheduled_at"]))],
+                "viewing_feedback", now)
+        else:
+            result = await rs.send("viewing_feedback", broker_id,
+                                   [(viewing["id"], int(viewing["scheduled_at"]))],
+                                   _feedback_text(viewing, now), _feedback_markup(viewing["id"]),
+                                   pref="notify_viewing", max_attempts=1, now=now)
         if truenest and result == "sent":
             deal_outcome.mark_first_ask(broker_id, viewing["id"], now_ts)
         if result in ("sent", "planned", "skipped_pref", "skipped_blocked"):

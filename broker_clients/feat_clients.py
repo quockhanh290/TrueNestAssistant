@@ -2031,7 +2031,7 @@ def _paged_match_hits_content(uid, client_id, c, pn, extra_keywords, items,
 async def _run_match_and_show(ctx, uid, client_id, c, pn, limit=8,
                               extra_keywords=None, deliver=None,
                               show_enrich_prompt=True, include_stale=False,
-                              match_page_size=None, match_page=0):
+                              match_page_size=3, match_page=0):
     """Shared match core. deliver: async (text, kb) -> None.
 
     Automatic matching is a Pro feature (owner decision 18/10/2026, C7):
@@ -2044,6 +2044,12 @@ async def _run_match_and_show(ctx, uid, client_id, c, pn, limit=8,
     result = matching.client_matches(uid, c, include_stale=include_stale,
                                      limit=limit,
                                      keywords=extra_keywords or ())
+    ctx.user_data["match_page_ctx"] = {
+        "client_id": client_id,
+        "limit": limit,
+        "extra_keywords": list(extra_keywords or ()),
+        "include_stale": bool(include_stale),
+    }
     if not result["items"]:
         if result.get("reason"):
             text, kb = _match_reason_content(client_id, c, result["reason"])
@@ -2113,7 +2119,7 @@ def _trim_match_rows_for_enrich(rows):
 
 async def _show_match_results(q, ctx, uid, client_id, c, pn, limit=8,
                               extra_keywords=None, show_enrich_prompt=True,
-                              include_stale=False, match_page_size=None,
+                              include_stale=False, match_page_size=3,
                               match_page=0):
     """Render inventory match results for a client.
 
@@ -2448,7 +2454,15 @@ async def client_match(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         pos = rest.index("p")
         if pos + 1 < len(rest) and rest[pos + 1].isdigit():
             page = int(rest[pos + 1])
-    await _show_match_results(q, ctx, uid, client_id, c, pn, limit=5,
+    page_ctx = ctx.user_data.get("match_page_ctx") or {}
+    if (page and page_ctx.get("client_id") == client_id
+            and bool(page_ctx.get("include_stale")) == include_stale):
+        limit = page_ctx.get("limit", 5)
+        extra_keywords = page_ctx.get("extra_keywords") or None
+    else:
+        limit, extra_keywords = 5, None
+    await _show_match_results(q, ctx, uid, client_id, c, pn, limit=limit,
+                              extra_keywords=extra_keywords,
                               include_stale=include_stale,
                               show_enrich_prompt=(page == 0),
                               match_page_size=3, match_page=page)

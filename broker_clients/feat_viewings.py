@@ -696,8 +696,27 @@ async def vw_noshow(update, ctx):
             await q.edit_message_text("Lịch này không còn nữa.", reply_markup=menu_button_keyboard())
             return
         if parts[2] == "y":
+            from db import deal_outcome
+            truenest = deal_outcome.is_truenest_viewing(vid, uid)
+            if truenest:
+                allowed = deal_outcome.can_record_no_show(uid, vid)
+                if not allowed.get("ok"):
+                    text = ("Buổi này đã có căn ghi kết quả nên không ghi khách không đến được ạ."
+                            if allowed.get("reason") in ("has_outcome", "happened")
+                            else "Lịch này không còn nữa.")
+                    await q.edit_message_text(text, reply_markup=menu_button_keyboard())
+                    return
             result = write_core.close_viewing(uid, vid, "no_show")
             if result.get("ok"):
+                if truenest:
+                    deal_outcome.record_happened(uid, vid, False, "bot", first_only=True)
+                    for sent in deal_outcome.home_messages(vid):
+                        try:
+                            await ctx.bot.edit_message_text(
+                                chat_id=sent["chat_id"], message_id=sent["message_id"],
+                                text="✓ Khách không đến", reply_markup=None)
+                        except Exception:
+                            pass
                 v = db.get_viewing(vid)
                 if not v.get("client_id"):
                     await q.edit_message_text("Đã ghi khách không đến ạ.",
@@ -722,6 +741,13 @@ async def vw_noshow(update, ctx):
         if parts[2] == "n":
             from reminders import feat_remind_viewings
             v = db.get_viewing(vid)
+            from db import deal_outcome
+            if deal_outcome.is_truenest_viewing(vid, uid):
+                unanswered = deal_outcome.unanswered_homes(vid)
+                if unanswered:
+                    text, markup = feat_remind_viewings.home_question(v, unanswered[0], shared_now())
+                    await q.edit_message_text(text, parse_mode="HTML", reply_markup=markup)
+                    return
             await q.edit_message_text(feat_remind_viewings._feedback_text(v, shared_now()), parse_mode="HTML", reply_markup=feat_remind_viewings._feedback_markup(vid))
             return
     v = db.get_viewing(":".join(q.data.split(":")[2:]))
@@ -1065,7 +1091,7 @@ async def vw_outcome_happened(update, ctx):
     count = len(viewing.get("listing_ids") or [])
     for index in deal_outcome.unanswered_homes(vid):
         if index < count:
-            text, markup = feat_remind_viewings.home_question(viewing, index)
+            text, markup = feat_remind_viewings.home_question(viewing, index, shared_now())
             await ctx.bot.send_message(chat_id=uid, text=text, reply_markup=markup, parse_mode="HTML")
 
 
@@ -1083,6 +1109,10 @@ async def vw_outcome_home(update, ctx):
         if index < 0 or viewing.get("broker_id") != uid:
             raise LookupError("viewing_not_found")
         listing_id = (viewing.get("listing_ids") or [])[index]
+        info = deal_outcome.truenest_viewing_info(uid, vid)
+        if info and info.get("happened") is False:
+            await q.edit_message_text("Buổi xem này đã ghi khách không đến rồi ạ.")
+            return
         deal_outcome.record_listing_outcome(uid, vid, listing_id, outcome, "bot")
     except (LookupError, ValueError, IndexError):
         await q.edit_message_text("Lịch này không còn nữa.", reply_markup=menu_button_keyboard())
