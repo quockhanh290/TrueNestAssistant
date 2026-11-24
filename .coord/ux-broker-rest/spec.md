@@ -159,3 +159,8 @@ viết "2PN An Thượng" chỉ là ví dụ. Tên khách in đúng như đã l�
 - Tầng nhanh: 1182 passed, 5 skipped (mức nền) — không giảm.
 - Test cũ của `client:broadcast` đã được gác cổng sửa/xoá trong commit đặc tả.
 - 2 đột biến (gác cổng chạy): gỡ bước hỏi lại của `mreq:close` (22b) và gỡ nhãn "⏳ Đã gửi lời mời" (4) → đúng test tương ứng đỏ.
+
+## Việc lượt sau (điều phối ghi 24/11, sau hash 880e22cf)
+1. **Nhãn khoá K theo tiền tố.** `CHOICE_LOCK_REGISTRY` (bot.py) đang in chung một nhãn "✓ Đã xoá" cho mọi khoá K. Cần cho mỗi tiền tố một nhãn riêng, rồi đăng ký ba khoá `mreq:closeyes` ("✓ Đã đóng"), `vw:del:ok` và `vw:cancelrem:y` ("✓ Đã hủy") vào bảng. Sau đó bỏ cách tự khoá bằng nút `noop:done`. Các test i22a phải giữ xanh.
+2. **Xoá nhánh `noop:done` chết** trong `_dispatch_callback` của bot.py (khoảng dòng 2004). Nhánh này không bao giờ chạy tới, vì BTNLOCK đã bắt `noop:done` từ trước đó và trả "Đã xử lý rồi".
+3. **Test e2e X1 còn gọi `client:broadcast`.** Đổi sang lối vào liên môi giới mới (`client:xpost…`) hoặc bỏ bước đó.
