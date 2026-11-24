@@ -875,7 +875,7 @@ def test_send_review_buttons_named_after_client_and_back(tmp_path):
     b = r["buttons0"]
     assert (b["main"]["text"], b["secondary"]["text"]) == ("Gửi cho Anh Minh", "Quay lại chọn"), b
     s = v3(tmp_path, SEND_Q, replies=merged(SEND_X, LISTING), steps=[SEC])
-    assert not writes(s), "Quay lại chọn không được ghi gì"
+    assert [w for w in writes(s) if w[1] != "/api/send/preview"] == [], "Quay lại chọn không được ghi gì (chỉ POST xem trước lúc mở màn)"
 
 
 @needs_node

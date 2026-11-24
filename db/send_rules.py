@@ -365,9 +365,21 @@ def prepare_send(broker_id, listing_ids, client_id=None, *, lang=None, existing_
             "reminder": None if base else REMINDER_LINE, "title": (f"Căn cho {client.get('name')}" if client and client.get("name") else "Gợi ý nhà cho thuê"), "listing_ids": ids}
 
 
-def preview_send(broker_id, listing_ids, client_id=None, *, lang=None, template="greet", path=None):
+def _preview_listing_row(row, photo_token=None, viewer_id=None):
+    """Preview row: id/title plus photo, price and age for the v3 review screen (no contact data)."""
+    from db.listing_rules import listing_display_name, listing_summary_fields
+    parsed = row.get("parsed") or {}
+    photos = listing_summary_fields(row, photo_token=photo_token or "no-token-dev",
+                                    viewer_id=viewer_id)["photos"]   # empty token: URL never verifies, but the field stays a string
+    return {"id": row.get("id"), "title": listing_display_name(parsed),
+            "photo": (photos[0].get("thumbnail") or photos[0].get("web_url")) if photos else None,
+            "price": int(parsed.get("price_vnd") or row.get("price_vnd") or 0),
+            "age_days": max(0, int(matching.freshness(row)["age_days"] or 0))}
+
+
+def preview_send(broker_id, listing_ids, client_id=None, *, lang=None, template="greet", path=None, photo_token=None):
     """Build the exact review message without creating a page or recording a send."""
-    refusal = send_refusal(broker_id, listing_ids, client_id)
+    refusal = send_refusal(broker_id, listing_ids, client_id, allow_no_photo=True)
     if refusal:
         if refusal.get("kind") == "no_price":
             return {"ok": False, **refusal, "refusal": refusal}
@@ -387,9 +399,10 @@ def preview_send(broker_id, listing_ids, client_id=None, *, lang=None, template=
     return {"ok": True, "text": text, "lang": lang, "template": template or "greet",
             "templates": [{"key": key, "label": {"greet": "Mẫu chào", "short": "Mẫu ngắn", "viewing": "Mẫu nhắc xem nhà"}[key]}
                           for key in TEMPLATE_KEYS], "listings": [
-                              {"id": row.get("id"), "title": __import__("db.listing_rules", fromlist=["listing_display_name"]).listing_display_name(row.get("parsed") or {})}
-                              for row in rows], "max_chars": 1000,
+                              _preview_listing_row(row, photo_token, broker_id) for row in rows], "max_chars": 1000,
             "text_limit": text_limit,
+            "client": ({"name": client.get("name") or "", "summary": client_rules.client_req_summary(client) or "Chưa ghi nhu cầu"}
+                       if client else None),
             "reminder": None if public_base_url() else REMINDER_LINE}
 
 
@@ -408,7 +421,7 @@ def queue_missing_address_notice(broker_id, *, path=None):
 # status backwards.
 CLIENT_STATUS_ORDER = client_rules.CLIENT_PIPELINE
 
-def send_refusal(broker_id, listing_ids, client_id=None):
+def send_refusal(broker_id, listing_ids, client_id=None, allow_no_photo=False):
     refusal = gate.feature_refusal(broker_id, "send2client")
     if refusal:
         return refusal
@@ -427,6 +440,8 @@ def send_refusal(broker_id, listing_ids, client_id=None):
         listing = gate.usable_listing(broker_id, lid)
         if not listing:
             return {"kind": "not_found", "text_vi": "Khách hoặc tin không còn nữa."}
+        if allow_no_photo and listing.get("status") in matching.SENDABLE_STATUSES and (listing.get("parsed") or {}).get("price_vnd"):
+            continue   # review preview may show a photo-less row; the real send still refuses it
         if not matching.is_sendable(listing):
             if not (listing.get("parsed") or {}).get("price_vnd"):
                 return {"kind": "no_price",

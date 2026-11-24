@@ -1216,16 +1216,17 @@ def send_clients(broker_id):
     return result, 200
 
 
-def send_preview(broker_id, listing_ids, client_id=None, lang=None, template="greet"):
+def send_preview(broker_id, listing_ids, client_id=None, lang=None, template="greet", photo_token=None):
     import db.send_rules as send_rules
-    result = send_rules.preview_send(broker_id, listing_ids, client_id, lang=lang, template=template)
+    result = send_rules.preview_send(broker_id, listing_ids, client_id, lang=lang, template=template,
+                                    photo_token=photo_token)
     if not result.get("ok"):
         refusal = result["refusal"]
         out = {"error": refusal["kind"], "error_vi": refusal["text_vi"]}
         return out, 402 if refusal["kind"] == "tier_required" else 400
     return {k: result[k] for k in ("text", "lang", "template", "templates",
                                     "max_chars", "text_limit", "listings",
-                                    "reminder")}, 200
+                                    "reminder", "client")}, 200
 
 
 def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
