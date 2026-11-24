@@ -113,6 +113,11 @@ và không sửa gì trong `tests/acceptance/`.
   `tests/acceptance/s5s12`, `tests/acceptance/viewdone` (sửa `write_core.close_viewing` dùng chung) + tầng nhanh +
   `python -m pytest tests --ignore=tests/acceptance -n 4` (tệp dùng chung).
 
+## KHANH ĐÃ DUYỆT 24/11 (popup qua điều phối): chọn đúng cả 3 đề xuất dưới đây
+1. Đóng rồi mở lại khi tin đóng chưa gửi → không gửi gì cho MG khác (P1, test e2).
+2. Tin "Khách lại cần xem căn này" CÓ nút mở màn chọn giờ, giống tin "Xin xem" (bắt buộc làm, dù test chưa kiểm nút).
+3. Khách gửi giờ mới sau khi huỷ lúc đã hết giờ rảnh → mời lại MG khác, nhưng LƯỢT SAU, không làm trong KHO-REOPEN.
+
 ## Câu hỏi cho Khanh (lượt này theo đề xuất)
 1. Đóng rồi mở trong vài giây, tin đóng chưa kịp gửi: gửi gì cho B?
    - P1 Không gửi gì: tin đóng chưa gửi bị huỷ cùng tin mở. Ví dụ: A chốt 15:00 lúc 09:00:00, khách huỷ 09:00:05, sender
