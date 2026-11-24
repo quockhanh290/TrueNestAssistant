@@ -995,15 +995,96 @@ var bookStore={
   write:function(items){try{localStorage.setItem(this.key,JSON.stringify(items.slice(0,20)));}catch(e){}},
   add:function(l,c){var a=this.read().filter(function(x){return x.c!==c;});a.unshift({l:l,c:c,t:Date.now()});this.write(a);}
 };
-function cancelSaved(code){
-  if(!window.confirm(msg('cancel-confirm'))){return Promise.resolve();}
-  return postCancel({code:code,lang:document.documentElement.lang});
+function bkHost(l){
+  var forms=document.querySelectorAll('[data-form="book"]');
+  for(var i=0;i<forms.length;i++){
+    if(forms[i].dataset.listing!==l){continue;}
+    var sec=forms[i].closest('section');
+    if(!sec){return null;}
+    var h=sec.previousElementSibling;
+    if(h&&h.hasAttribute('data-bk-host')){return h;}
+    h=document.createElement('div');h.setAttribute('data-bk-host','');h.hidden=true;
+    sec.parentNode.insertBefore(h,sec);
+    return h;
+  }
+  return null;
 }
-function refreshBookings(){bookStore.read().forEach(function(x){postStatus({code:x.c,lang:document.documentElement.lang}).then(function(r){
-  if(r.s===404){bookStore.write(bookStore.read().filter(function(y){return y.c!==x.c;}));}
-  /* A rendered status card may call cancelSaved only when the server says can_cancel. */
-  if(r.s===200&&r.j.can_cancel){void cancelSaved;}
-});});}
+function bkForget(x){
+  bookStore.write(bookStore.read().filter(function(y){return y.c!==x.c;}));
+  var h=bkHost(x.l);if(h){h.textContent='';h.hidden=true;}
+}
+function bkEl(tag,cls,text){var e=document.createElement(tag);if(cls){e.className=cls;}if(text){e.textContent=text;}return e;}
+function bkCallHref(){
+  var a=document.querySelector('a[data-action="call"][href^="tel:"]')||document.querySelector('[data-broker-card] a[href^="tel:"]');
+  return a?a.getAttribute('href'):'';
+}
+function bkDraw(x,mode,r){
+  var host=bkHost(x.l);if(!host){return;}
+  host.textContent='';host.hidden=false;
+  var card=bkEl('section','card-b card-pad bk-card');
+  card.setAttribute('data-bk-card',mode==='ok'?r.state:mode);
+  card.setAttribute('role','status');
+  if(mode==='loading'){
+    card.appendChild(bkEl('p','meta',msg('loading')));
+  }else if(mode==='error'){
+    card.appendChild(bkEl('p','bk-card__t',msg('net-title')));
+    var rb=bkEl('button','btn btn--sub bk-card__btn',msg('retry'));rb.type='button';rb.setAttribute('data-bk-retry','');
+    card.appendChild(rb);
+  }else{
+    card.appendChild(bkEl('p','bk-card__t',r.text||''));
+    if(x.ask&&r.can_cancel){
+      var ask=bkEl('p','meta',msg('cancel-confirm'));ask.setAttribute('data-cancel-confirm','');card.appendChild(ask);
+      var row=bkEl('div','bk-card__row');
+      var yes=bkEl('button','btn bk-card__btn bk-card__btn--bad',msg('cancel'));yes.type='button';yes.setAttribute('data-bk-cancel-yes','');
+      var no=bkEl('button','btn btn--sub bk-card__btn',msg('keep'));no.type='button';no.setAttribute('data-bk-cancel-no','');
+      row.appendChild(yes);row.appendChild(no);card.appendChild(row);
+    }else{
+      if(x.late){card.appendChild(bkEl('p','meta bk-card__late',msg('cancel-too-late')));}
+      if(r.show_call){
+        var href=bkCallHref();
+        if(href){
+          var ca=bkEl('a','btn btn--sub bk-card__btn',r.call_hint||'');ca.setAttribute('href',href);ca.setAttribute('data-bk-call','');
+          card.appendChild(ca);
+        }else if(r.call_hint){card.appendChild(bkEl('p','meta',r.call_hint));}
+      }
+      if(r.can_cancel&&!x.late){
+        var cb=bkEl('button','btn btn--sub bk-card__btn',msg('cancel'));cb.type='button';cb.setAttribute('data-bk-cancel','');
+        card.appendChild(cb);
+      }
+    }
+  }
+  host.appendChild(card);
+  host._bk={x:x,r:r,mode:mode};
+}
+function bkLoad(x,quiet){
+  var host=bkHost(x.l);
+  if(!quiet||!host||!host.firstChild){bkDraw(x,'loading');}
+  postStatus({code:x.c,lang:document.documentElement.lang}).then(function(r){
+    if(r.s===200){bkDraw(x,'ok',r.j);}
+    else if(r.s===404||r.s===401){bkForget(x);}
+    else{bkDraw(x,'error');}
+  },function(){bkDraw(x,'error');});
+}
+function bkCancel(x){
+  postCancel({code:x.c,lang:document.documentElement.lang}).then(function(r){
+    if(r.s===200){bkDraw(x,'ok',r.j);}
+    else if(r.s===409){
+      postStatus({code:x.c,lang:document.documentElement.lang}).then(function(s){
+        var j=s.s===200?s.j:{state:'confirmed',text:'',show_call:false};
+        x.late=true;bkDraw(x,'ok',Object.assign({},j,{can_cancel:false}));
+      },function(){x.late=true;bkDraw(x,'ok',{state:'confirmed',text:'',show_call:false,can_cancel:false});});
+    }
+    else if(r.s===404||r.s===401){bkForget(x);}
+    else{bkDraw(x,'error');}
+  },function(){bkDraw(x,'error');});
+}
+function refreshBookings(quiet){
+  var seen={};
+  bookStore.read().forEach(function(x){
+    if(seen[x.l]){return;}
+    seen[x.l]=1;bkLoad(x,quiet);
+  });
+}
 function setState(form,which){
   var fields=form.querySelector('[data-fields]');
   var sent=form.querySelector('[data-state="sent"]');
@@ -1013,7 +1094,9 @@ function setState(form,which){
   if(err){err.hidden=which!=='error';}
 }
 function failText(r){return (r.j&&r.j.message)||msg('failed');}
+function clearBandError(form){var be=form.querySelector('[data-error="band"]');if(be){be.textContent='';}}
 function pickDay(form,day){
+  clearBandError(form);
   form.querySelectorAll('[data-day]:not([data-band])').forEach(function(c){
     var on=c.dataset.day===day;c.setAttribute('aria-pressed',on?'true':'false');c.classList.toggle('chip--sel',on);
   });
@@ -1026,6 +1109,7 @@ function pickChannel(form,btn){
   });
 }
 function pickBand(form,btn){
+  clearBandError(form);
   form.querySelectorAll('[data-band]').forEach(function(b){b.setAttribute('aria-pressed',b===btn?'true':'false');});
 }
 function submitBooking(form){
@@ -1044,7 +1128,7 @@ function submitBooking(form){
   out.textContent=msg('sending');
   postBook(body).then(function(r){
     if(r.s===200){
-      if(r.j&&r.j.booking_code){bookStore.add(form.dataset.listing,r.j.booking_code);}
+      if(r.j&&r.j.booking_code){bookStore.add(form.dataset.listing,r.j.booking_code);refreshBookings(true);}
       var d=form.querySelector('[data-slot="day"]'),b=form.querySelector('[data-slot="band"]');
       if(band){
         var chip=form.querySelector('[data-day="'+band.dataset.day+'"]:not([data-band])');
@@ -1126,6 +1210,17 @@ function submitReport(form){
       if(box){box.scrollIntoView({behavior:'smooth',block:'start'});}
       return;
     }
+    var bkb=t.closest('[data-bk-cancel],[data-bk-cancel-yes],[data-bk-cancel-no],[data-bk-retry]');
+    if(bkb){
+      var bh=bkb.closest('[data-bk-host]'),bx=bh&&bh._bk&&bh._bk.x;
+      if(bx){
+        if(bkb.hasAttribute('data-bk-cancel')){bx.ask=true;bkDraw(bx,'ok',bh._bk.r);}
+        else if(bkb.hasAttribute('data-bk-cancel-no')){bx.ask=false;bkDraw(bx,'ok',bh._bk.r);}
+        else if(bkb.hasAttribute('data-bk-cancel-yes')){bx.ask=false;bkb.disabled=true;bkCancel(bx);}
+        else{bkLoad(bx);}
+      }
+      return;
+    }
     if(act&&act.dataset.action==='retry'){setState(act.closest('form'),'fields');return;}
     var rep=t.closest('[data-report-open]');
     if(rep){
@@ -1146,8 +1241,8 @@ function submitReport(form){
     if(form.dataset.form==='book'){submitBooking(form);}else{submitReport(form);}
   });
   window.addEventListener('popstate',show);
-  document.addEventListener('visibilitychange',function(){if(!document.hidden){refreshBookings();}});
-  refreshBookings();
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){refreshBookings(true);}});
+  refreshBookings(false);
   document.querySelectorAll('.gal').forEach(function(g){
     var c=g.parentElement.querySelector('.cnt');
     g.addEventListener('scroll',function(){
@@ -1289,7 +1384,8 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
         ("sending", "js_sending"), ("name", "err_name"), ("phone", "js_bad_phone"),
         ("failed", "js_failed"), ("choose", "js_choose"), ("more", "more"), ("less", "less"),
         ("band", "r_err_band_required"), ("cancel", "r_bk_cancel"),
-        ("cancel-confirm", "r_bk_cancel_confirm"), ("cancel-too-late", "r_bk_cancel_too_late")))
+        ("cancel-confirm", "r_bk_cancel_confirm"), ("cancel-too-late", "r_bk_cancel_too_late"),
+        ("keep", "r_bk_keep"), ("loading", "r_bk_loading"), ("retry", "r_retry"), ("net-title", "r_bk_net")))
     body = f"""{_SPRITE}
     <div class="wrap" data-token="{_esc(token)}"></div>
     <div class="rt-app{" has-bar" if has_bar else ""}" data-token="{_esc(token)}" {msgs}>
@@ -1317,7 +1413,16 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .feat-b__t{font:var(--t-card);margin-bottom:10px}
 [data-renter] .feat-b__n{font:var(--t-meta);color:var(--c-muted);margin:-6px 0 10px}
 [data-renter] .sec{padding:var(--s-4) var(--gutter) 0}
-[data-renter] .sec .sec__h{margin-bottom:0}"""
+[data-renter] .sec .sec__h{margin-bottom:0}
+[data-renter] .bk-card{display:flex;flex-direction:column;gap:10px;margin-top:var(--s-3)}
+[data-renter] .bk-card__t{font:var(--t-card);margin:0;overflow-wrap:anywhere}
+[data-renter] .bk-card .meta{margin:0;overflow-wrap:anywhere}
+[data-renter] .bk-card__row{display:flex;gap:8px}
+[data-renter] .bk-card__btn{white-space:normal;text-align:center;line-height:1.25;padding:10px 14px;text-decoration:none;flex:1}
+[data-renter] .bk-card__btn--bad{background:var(--c-bad);color:var(--c-on-primary)}
+[data-renter] .bk-card[data-bk-card="pending"]{border-left:3px solid var(--c-warn)}
+[data-renter] .bk-card[data-bk-card="confirmed"]{border-left:3px solid var(--st-open-fg)}
+[data-renter] .bk-card[data-bk-card="declined"],[data-renter] .bk-card[data-bk-card="expired"],[data-renter] .bk-card[data-bk-card="cancelled"],[data-renter] .bk-card[data-bk-card="error"]{border-left:3px solid var(--c-bad)}"""
 
 
 def _page(title, body, lang="vi", protected=(), client_pronoun="bạn"):
