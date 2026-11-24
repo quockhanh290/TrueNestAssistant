@@ -574,9 +574,9 @@ LISTING_VALUE_LABELS_VI = {
     "property_type": {"apartment": "Căn hộ", "house": "Nhà nguyên căn", "studio": "Studio",
                       "villa": "Villa", "room": "Phòng"},
     "electricity_unit": {"per_kwh": "Theo số điện", "state_price": "Giá nhà nước",
-                         "per_person": "Theo đầu người", "included": "Đã gồm"},
+                         "per_person": "đ/người/tháng", "included": "Đã gồm"},
     "water_unit": {"per_m3": "Theo khối", "per_kwh": "Theo số nước", "state_price": "Giá nhà nước",
-                   "per_person": "Theo đầu người", "included": "Đã gồm"},
+                   "per_person": "đ/người/tháng", "included": "Đã gồm"},
 }
 
 
