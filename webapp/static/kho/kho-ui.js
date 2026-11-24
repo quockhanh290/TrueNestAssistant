@@ -273,8 +273,8 @@
       '<div class="sech">' + esc(t('specs')) + '</div><div class="grid">' + grid + '</div>' +
       (am ? '<div class="sech">' + esc(t('amen')) + '</div><div class="amen">' + am + '</div>' : '') +
       (hl ? '<div class="sech">' + esc(t('hl')) + '</div><ul class="hl">' + hl + '</ul>' : '') +
-      '<div class="priv">' + ic('info', 's') + '<span>' + esc(t('privacy') + (url ? '' : ' ' + t('ask.nobot') + '.')) + '</span></div><div class="pad"></div>' +
-      '<div class="bar">' + cta + '</div>' + (S.pricesOpen && story ? pricesSheet(story) : '');
+      '<div class="priv">' + ic('info', 's') + '<span>' + esc(t('privacy')) + '</span></div><div class="pad"></div>' +
+      '<div class="bar">' + (url ? '' : '<span class="nobot">' + esc(t('ask.nobot')) + '</span>') + cta + '</div>' + (S.pricesOpen && story ? pricesSheet(story) : '');
   }
   /* The price levels of a merged home: price, how many posts, best / may-be-wrong tags. Never who posted. */
   function pricesSheet(story) {
