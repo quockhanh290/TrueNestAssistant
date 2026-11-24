@@ -86,6 +86,7 @@ def test_s_broker_cancels_confirmed_viewing_in_bot_keeps_number(h):
     """[GUARD] (1) môi giới huỷ lịch đã xác nhận qua nút bot vw:del: số vẫn mở mọi nơi."""
     bid, vid, _t = _confirmed(h)
     h.tap(BROKER, f"vw:del:{vid}")
+    h.tap(BROKER, f"vw:del:ok:{vid}")  # UX-BROKER-REST 22a: huỷ phải qua bước hỏi lại
     assert db.get_viewing(vid)["status"] == "cancelled", "control: the bot button cancelled the viewing"
     _assert_s_number_open(h, bid, vid)
 
@@ -103,6 +104,7 @@ def test_s_broker_cancels_after_the_hour_keeps_number(h):
     bid, vid, _t = _confirmed(h)
     h.move_clock(PAST_THE_VIEWING)
     h.tap(BROKER, f"vw:del:{vid}")
+    h.tap(BROKER, f"vw:del:ok:{vid}")  # UX-BROKER-REST 22a: huỷ phải qua bước hỏi lại
     assert db.get_viewing(vid)["status"] == "cancelled"
     _assert_s_number_open(h, bid, vid)
 
