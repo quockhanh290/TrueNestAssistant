@@ -97,16 +97,35 @@ def _ensure_state(conn, broker_id, viewing_id):
 
 
 # ------------------------------------------------------------------ D6 answers
-def record_happened(broker_id, viewing_id, happened, source, path=None):
+def record_happened(broker_id, viewing_id, happened, source, path=None, first_only=False):
     """The broker says whether the TrueNest viewing took place (source: bot | webapp)."""
     with closing(connect(path)) as conn:
         _owned_truenest(conn, broker_id, viewing_id)
         _ensure_state(conn, broker_id, viewing_id)
-        conn.execute("UPDATE deal_viewing_state SET happened = ?, happened_at = ? WHERE viewing_id = ?",
-                     (1 if happened else 0, _now(), viewing_id))
-        _late(conn, viewing_id)
+        sql = "UPDATE deal_viewing_state SET happened = ?, happened_at = ? WHERE viewing_id = ?"
+        if first_only:
+            sql += " AND happened IS NULL"
+        changed = conn.execute(sql, (1 if happened else 0, _now(), viewing_id)).rowcount == 1
+        if changed:
+            _late(conn, viewing_id)
         conn.commit()
-    return {"viewing_id": viewing_id, "happened": bool(happened), "source": source}
+    return {"viewing_id": viewing_id, "happened": bool(happened), "source": source,
+            "changed": changed}
+
+
+def change_rented_client_status(broker_id, client_id, status, path=None):
+    """Move an owned client away from rented once after a deal is deleted."""
+    if status not in ("negotiating", "deposited"):
+        return False
+    with closing(connect(path)) as conn:
+        changed = conn.execute(
+            "UPDATE clients SET status = ?, updated_at = ?"
+            " WHERE id = ? AND broker_id = ? AND status = 'rented'",
+            (status, _now(), client_id, broker_id),
+        ).rowcount == 1
+        if changed:
+            conn.commit()
+        return changed
 
 
 def _write_outcome(conn, broker_id, viewing_id, listing_id, outcome, source):

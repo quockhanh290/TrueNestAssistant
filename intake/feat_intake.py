@@ -1038,6 +1038,9 @@ async def kept_paste_callback(update, ctx):
         if not n:
             await q.edit_message_text("Không còn tin chờ nào để hủy ạ.")
             return
+        question_key = "all"  # newest /huy question of this person wins
+        ctx.user_data.setdefault("_cancel_held_questions", {})[question_key] = [
+            (item["kind"], item["id"]) for item in _cancellable_held(uid)]
         await q.edit_message_text(
             f"{get_pronoun(uid).capitalize()} chắc muốn hủy {n} tin chờ không ạ? "
             "Em xóa luôn, không lấy lại được. Căn nháp đã lưu thì em không đụng tới.",
@@ -1052,6 +1055,9 @@ async def kept_paste_callback(update, ctx):
             await q.edit_message_text("Không còn tin nào trong nhóm này ạ.")
             return
         if action == "cancelkind":
+            question_key = payload
+            ctx.user_data.setdefault("_cancel_held_questions", {})[question_key] = [
+                (item["kind"], item["id"]) for item in items]
             await q.edit_message_text(
                 f"{get_pronoun(uid).capitalize()} chắc muốn hủy {len(items)} {names[payload]} không ạ? "
                 "Em xóa luôn, không lấy lại được.",
@@ -1059,19 +1065,33 @@ async def kept_paste_callback(update, ctx):
                     InlineKeyboardButton(f"Có, hủy {len(items)}", callback_data=f"paste:cancelkindyes:{payload}"),
                     InlineKeyboardButton("Giữ lại", callback_data="paste:cancelallno:0")]]))
             return
-        done = sum(1 for i in items if review_queue.cancel(uid, i["kind"], i["id"], source="bot").get("ok"))
+        question_key = payload
+        snapshot = ctx.user_data.get("_cancel_held_questions", {}).pop(question_key, None)
+        if snapshot is None:
+            await q.edit_message_text(
+                f"Câu hỏi này đã cũ hoặc đã xử lý rồi ạ. {get_pronoun(uid).capitalize()} gõ /huy để xem lại các tin chờ nhé.")
+            return
+        done = sum(1 for kind, item_id in snapshot
+                   if review_queue.cancel(uid, kind, item_id, source="bot").get("ok"))
         await q.edit_message_text(f"Em đã hủy {done} {names[payload]} rồi nhé.")
         return
     if action == "cancelallyes":
+        question_key = "all"  # newest /huy question of this person wins
+        snapshot = ctx.user_data.get("_cancel_held_questions", {}).pop(question_key, None)
+        if snapshot is None:
+            await q.edit_message_text(
+                f"Câu hỏi này đã cũ hoặc đã xử lý rồi ạ. {get_pronoun(uid).capitalize()} gõ /huy để xem lại các tin chờ nhé.")
+            return
         done = 0
-        for item in _cancellable_held(uid):
-            if review_queue.cancel(uid, item["kind"], item["id"], source="bot").get("ok"):
+        for kind, item_id in snapshot:
+            if review_queue.cancel(uid, kind, item_id, source="bot").get("ok"):
                 done += 1
         await q.edit_message_text(
             f"Em đã hủy {done} tin chờ rồi nhé." if done
             else "Không còn tin chờ nào để hủy ạ.")
         return
     if action == "cancelallno":
+        ctx.user_data.pop("_cancel_held_questions", None)
         await q.edit_message_text("Em giữ nguyên các tin chờ nhé.")
         return
     if action == "new":

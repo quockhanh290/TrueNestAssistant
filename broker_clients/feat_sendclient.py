@@ -734,6 +734,15 @@ async def s2c_followup(update, ctx):
     parts = payload.rsplit(":", 1)
     page = int(parts[1]) if len(parts) == 2 and parts[1].isdigit() else 0
     client_id = parts[0] if len(parts) == 2 and parts[1].isdigit() else payload
+    message = getattr(q, "message", None)
+    question_id = (getattr(message, "chat_id", uid),
+                   getattr(message, "message_id", None))
+    prior = ctx.user_data.get("send2client") or {}
+    if (prior.get("followup_question_id") == question_id
+            and prior.get("followup_answered")):
+        await q.edit_message_text(
+            f"{get_pronoun(uid).capitalize()} đã xử lý câu này rồi ạ.")
+        return
     c = await require_owned_client(q, ctx, uid, client_id, "send2client")
     if not c:
         return
@@ -763,7 +772,12 @@ async def s2c_followup(update, ctx):
         rows.append(nav)
     rows.append([InlineKeyboardButton("⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
     rows = with_app_hint(rows, webapp_url(f"/clients/{client_id}"), keep_tail=1, force=True)
-    ctx.user_data["send2client"] = {"client_id": client_id, "followup": True}
+    if prior.get("followup_question_id") != question_id:
+        prior = {"client_id": client_id, "followup": True,
+                 "followup_question_id": question_id, "followup_answered": False}
+    else:
+        prior.update({"client_id": client_id, "followup": True})
+    ctx.user_data["send2client"] = prior
     await q.edit_message_text(f"<b>{cname}</b> đã chọn căn nào chưa ạ?\n\n" + "\n".join(item_lines),
                               parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
 
@@ -774,10 +788,17 @@ async def s2c_nochoice(update, ctx):
     _ack(q)
     uid = q.from_user.id
     pn = get_pronoun(uid)
-    s2c = ctx.user_data.pop("send2client", None)
+    s2c = ctx.user_data.get("send2client")
     if not s2c:
         await q.edit_message_text("Phiên hết hạn.", reply_markup=menu_button_keyboard())
         return
+    if s2c.get("followup_answered"):
+        await q.edit_message_text(
+            f"{pn.capitalize()} đã xử lý câu này rồi ạ.")
+        return
+    # Close the session as before: a lingering "send2client" key routes later posts to
+    # "other_flow" (bot.py:878).  A second tap then finds no session and writes nothing.
+    ctx.user_data.pop("send2client", None)
     c = await require_owned_client(q, ctx, uid, s2c["client_id"])
     if not c:
         return
@@ -814,6 +835,11 @@ async def s2c_chose(update, ctx):
             await q.edit_message_text(f"Thông tin hết hạn, {get_pronoun(uid)} làm lại nhé.",
                                       reply_markup=menu_button_keyboard())
         return
+    if s2c.get("followup_answered"):
+        await q.edit_message_text(
+            f"{get_pronoun(uid).capitalize()} đã xử lý câu này rồi ạ.")
+        return
+    s2c["followup_answered"] = True
     l = db.get_listing(listing_id)
     if not l:
         await q.edit_message_text(f"Thông tin hết hạn, {get_pronoun(uid)} làm lại nhé.",

@@ -259,7 +259,7 @@
     var hl = (e.highlights || []).map(function (h) { return '<li>' + ic('check', 's') + '<span>' + esc(h) + '</span></li>'; }).join('');
     var inCmp = D.compare.has(e.id), url = D.botUrl(S.meta, e);
     var title = D.shortTitle(e, S.lang, S.meta) + (e.area_m2 ? ' · ' + e.area_m2 + ' m²' : '');
-    var cta = url ? '<a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + ic('eye', 's') + esc(t('ask')) + '</a>' : '<button class="btn" disabled>' + ic('eye', 's') + esc(t('ask')) + '</button>';
+    var cta = url ? '<a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + ic('eye', 's') + esc(t('ask')) + '</a>' : '<button class="btn" disabled>' + ic('eye', 's') + esc(t('ask.off')) + '</button>';
     var story = D.priceStory(e, S.lang);
     var many = story ? '<button class="mp" data-act="prices"><span>' + ic('info', 's') + '<b>' + esc(t('lv.row', { k: story.prices.length })) + '</b></span><span class="ch">' + esc(t('lv.all')) + ic('right', 's') + '</span></button>' : '';
     return head({ back: true, title: t('detail') }) + car +
