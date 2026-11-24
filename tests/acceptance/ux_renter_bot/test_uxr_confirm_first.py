@@ -68,6 +68,20 @@ def test_close_old_and_new_closes_the_old_request_only_when_the_draft_is_confirm
     assert len(still_open) == 1 and still_open[0] != old, f"exactly one open request, the new one: {still_open}"
 
 
+def test_close_old_and_new_at_the_weekly_limit_keeps_the_old_request(world, monkeypatch):
+    """Gate 24/11: if the new request cannot be created (weekly limit), confirming must not close the old one first -
+    otherwise the renter is left with no open request at all."""
+    rules = prod("renter.renter_rules")
+    real_get = rules.settings.get
+    monkeypatch.setattr(rules.settings, "get",
+                        lambda key, *a, **k: 1 if key == "RENTER_REQUESTS_PER_WEEK" else real_get(key, *a, **k))
+    old, closes, renter = _close_and_new(world, monkeypatch)
+    card = kho_to_confirm(renter, renter.newest_with("rb:kw:"))
+    renter.tap(card, data_with(card, "rb:ok:"))
+    assert closes == [], f"at the weekly limit the old request must not be closed: {closes}"
+    assert status_of(world, old) == "open", "the renter keeps the old request when the new one cannot be made"
+
+
 # ---------------------------------------------------------------- 1.2 rb:kp (kho, attach to the open request)
 
 def test_attach_from_kho_writes_no_pin_and_no_kho_link_before_send(world, monkeypatch):

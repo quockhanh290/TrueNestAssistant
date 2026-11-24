@@ -11,9 +11,14 @@ import time
 LOCK_TTL_SECONDS = 600
 
 
-def migrate(conn):
+_COLUMNS = ("chat_id, message_id, kind, callback_data, chosen_label, original_text, "
+            "original_keyboard_json, user_id, locked_at")
+
+
+def _create(conn):
     conn.execute(
         "CREATE TABLE IF NOT EXISTS choice_locks ("
+        " bot TEXT NOT NULL DEFAULT 'broker',"
         " chat_id INTEGER NOT NULL,"
         " message_id INTEGER NOT NULL,"
         " kind TEXT NOT NULL,"
@@ -23,13 +28,26 @@ def migrate(conn):
         " original_keyboard_json TEXT NOT NULL,"
         " user_id INTEGER NOT NULL,"
         " locked_at REAL NOT NULL,"
-        " PRIMARY KEY (chat_id, message_id)"
+        " PRIMARY KEY (bot, chat_id, message_id)"
         ")"
     )
 
 
+def migrate(conn):
+    """Lock key is (bot, chat_id, message_id): both bots share one SQLite file. An old table without the bot column
+    (3ab76f13) is rebuilt and every old row stays as a broker lock."""
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(choice_locks)")}
+    if cols and "bot" not in cols:
+        conn.execute("ALTER TABLE choice_locks RENAME TO choice_locks_old")
+        _create(conn)
+        conn.execute(f"INSERT INTO choice_locks (bot, {_COLUMNS}) SELECT 'broker', {_COLUMNS} FROM choice_locks_old")
+        conn.execute("DROP TABLE choice_locks_old")
+        return
+    _create(conn)
+
+
 def claim(chat_id, message_id, kind, callback_data, chosen_label,
-          original_text, original_keyboard_json, user_id, *, now=None, path=None):
+          original_text, original_keyboard_json, user_id, *, now=None, path=None, bot="broker"):
     """Claim a message with one conditional write; return whether it won."""
     from db.core import connect
 
@@ -37,36 +55,36 @@ def claim(chat_id, message_id, kind, callback_data, chosen_label,
     with closing(connect(path)) as conn:
         cur = conn.execute(
             "INSERT OR IGNORE INTO choice_locks "
-            "(chat_id, message_id, kind, callback_data, chosen_label, original_text, "
-            " original_keyboard_json, user_id, locked_at) VALUES (?,?,?,?,?,?,?,?,?)",
-            (chat_id, message_id, kind, callback_data, chosen_label,
+            "(bot, chat_id, message_id, kind, callback_data, chosen_label, original_text, "
+            " original_keyboard_json, user_id, locked_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (bot, chat_id, message_id, kind, callback_data, chosen_label,
              original_text, original_keyboard_json, user_id, locked_at),
         )
         conn.commit()
         return cur.rowcount == 1
 
 
-def get(chat_id, message_id, *, path=None):
+def get(chat_id, message_id, *, path=None, bot="broker"):
     from db.core import connect
 
     try:
         with closing(connect(path)) as conn:
             row = conn.execute(
-                "SELECT * FROM choice_locks WHERE chat_id = ? AND message_id = ?",
-                (chat_id, message_id),
+                "SELECT * FROM choice_locks WHERE bot = ? AND chat_id = ? AND message_id = ?",
+                (bot, chat_id, message_id),
             ).fetchone()
             return dict(row) if row else None
     except sqlite3.OperationalError:
         return None
 
 
-def release(chat_id, message_id, *, path=None):
+def release(chat_id, message_id, *, path=None, bot="broker"):
     from db.core import connect
 
     with closing(connect(path)) as conn:
         cur = conn.execute(
-            "DELETE FROM choice_locks WHERE chat_id = ? AND message_id = ?",
-            (chat_id, message_id),
+            "DELETE FROM choice_locks WHERE bot = ? AND chat_id = ? AND message_id = ?",
+            (bot, chat_id, message_id),
         )
         conn.commit()
         return cur.rowcount

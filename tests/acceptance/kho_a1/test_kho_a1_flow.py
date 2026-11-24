@@ -184,12 +184,15 @@ def test_attach_to_the_old_request_also_sends_with_times_and_contact(rw):
     chat = Chat(rw)
     chat.start(code_of(dear))
     out = chat.tap("rb:kp:" + code_of(dear))
-    assert rw.q("SELECT 1 FROM renter_offer_codes WHERE request_id=? AND target LIKE 'kho:%'", old), "pinned at once"
+    # UX bot khách 1.2 (gate 24/11, coordinator approved): the attach tap pins nothing; the pin is written at Post.
+    assert not rw.q("SELECT 1 FROM renter_offer_codes WHERE request_id=? AND target LIKE 'kho:%'", old), \
+        "nothing pinned before Post"
     assert any(d.startswith(f"rb:kw:{chat.token()}:") for d in datas(out)), "the times step follows the attach"
     assert viewing_asks(rw, old) == [], "nothing sent before times + contact"
     go_to_confirm_by_telegram(chat)
     post(chat)
     assert len(chat.requests()) == 1 and chat.active()["id"] == old
+    assert rw.q("SELECT 1 FROM renter_offer_codes WHERE request_id=? AND target LIKE 'kho:%'", old), "pinned at Post"
     assert sorted(r["broker_id"] for r in viewing_asks(rw, old)) == [L, T]
     assert sorted((r["broker_id"], r["listing_id"]) for r in rw.shortlist(old)) == sorted([(L, dear), (T, cheap)])
     assert rw.availability(old) == afternoon_slots(1)

@@ -1,4 +1,4 @@
-# UX bot khách — đợt 1: mục 0–3 (24/11/2026)
+﻿# UX bot khách — đợt 1: mục 0–3 (24/11/2026)
 
 Nguồn:
 - Đề bài điều phối `.coord/ux-renter-bot-24-11/brief.md`, Khanh duyệt 24/11.
@@ -30,7 +30,7 @@ Ngôn ngữ của bot khách: en (chuẩn), vi, ru, zh, ko. Mọi chữ mới qu
   - tin đã khoá thì mọi nút trên tin (trừ Chọn lại) chỉ báo thoáng, không chạy handler.
 - `feat_renter.on_callback` hiện trả `None` ở mọi nhánh: các nhánh được đăng ký phải trả `True` khi làm xong.
 - Móc cầu Zalo/WA (`mark_relay_answered`) chỉ gọi cho bot môi giới.
-- Bàn phím khoá giữ lại nút liên kết (web app / url, không có callback) của handler, đặt dưới hàng ✓. Ví dụ: nút "Compare offers" dưới `rb:more` (gác cổng 24/11). Áp dụng cho cả hai bot.
+- Bàn phím khoá giữ lại nút liên kết (web app / url, không có callback) của handler, đặt dưới hàng ✓. Ví dụ: nút "Compare offers" dưới `rb:more` (gác cổng 24/11). Áp dụng cho loại G và loại khoá cố định (`rb:more`, `rb:pq`). Loại A chỉ còn hai hàng ✓ / ↩; Chọn lại trả lại đủ bàn phím gốc, gồm cả nút liên kết.
 - Bot khách: nút ✓ và ↩ phải đi qua `on_callback` của bot khách, vì nó coi mọi callback không bắt đầu bằng `rb:` là cũ. Tên callback tự chọn, nên dùng tiền tố `rb:`.
 
 ### 0.3 Bảng đăng ký bot khách (đợt 1)
@@ -42,7 +42,7 @@ Ngôn ngữ của bot khách: en (chuẩn), vi, ru, zh, ko. Mọi chữ mới qu
 | `rb:pc:y:...` | G | ✓ Sent HH:MM | gửi hỏi môi giới |
 | `rb:more:<rid>` | G | "✓ Đã mở thêm 5 chỗ" (en "✓ 5 more slots opened") | mục 2: mở vòng môi giới mới, khoá hẳn |
 | `rb:closeyes:<rid>` | G | ✓ Sent HH:MM | đóng nhu cầu, huỷ lịch, báo môi giới; đã có bước hỏi lại `rb:close` |
-| `rb:fc:...:y:<seen>` | G | ✓ Sent HH:MM | đóng nhu cầu sau khi báo đã thuê, báo môi giới |
+| `rb:fc:...:y:<seen>` | (đợt 2) | | Không khoá ở đợt 1: tin sau khi đóng còn nút Xong (`rb:dx`), khoá sẽ thay mất nút đó; làm cùng `rb:dx` ở đợt 2. Đã có chốt `seen` và `already_closed`. |
 | `rb:pq:<tail>` | G | ✓ nhãn gốc (không Chọn lại) | mục 2: bấm lại không gửi thêm tin |
 
 Không khoá (loại B hoặc đã đúng mẫu):
@@ -66,6 +66,7 @@ Không khoá (loại B hoặc đã đúng mẫu):
    - Bấm chỉ dựng bản nháp mới. Nhu cầu cũ vẫn mở, lịch xem không bị huỷ, không báo môi giới.
    - Khách bấm Xác nhận (`rb:ok`) ở bản nháp đó thì mới đóng nhu cầu cũ, huỷ lịch, báo môi giới, rồi tạo nhu cầu mới.
    - Khách huỷ bản nháp (`rb:no`) hoặc bỏ đó: nhu cầu cũ còn nguyên.
+   - Chạm giới hạn số nhu cầu mỗi tuần thì không đóng nhu cầu cũ, báo giới hạn (gác cổng 24/11).
    - Bản nháp mới nhớ mã nhu cầu cũ (nút `rb:kc` đã mang sẵn mã này). Khi gửi thì đóng nhu cầu cũ trước, rồi mới tạo nhu cầu mới, vì `submit_draft` từ chối khi còn nhu cầu mở.
 2. **`rb:kp` kho (Thêm căn vào nhu cầu cũ):** bấm không ghi `pin_home` và không liên kết kho. Chỉ ghi khi khách bấm gửi ở bước cuối. Huỷ thì không có ghim.
 3. **"Viết lại" (`rb:edit`):** bản nháp giữ nguyên các trường cũ tới khi khách gửi chữ mới. "↩ Quay lại" ở màn viết lại về đúng thẻ xác nhận cũ.

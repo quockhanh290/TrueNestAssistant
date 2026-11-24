@@ -296,6 +296,13 @@ def _ts(now):
     return now.timestamp() if hasattr(now, "timestamp") else float(now)
 
 
+def weekly_limit_reached(tg_id, now):
+    """True when a new request would be refused for the weekly cap (ignores the open request itself)."""
+    if gate.is_unlimited(tg_id):
+        return False
+    return renter.count_recent_requests(tg_id, _ts(now)) >= settings.get("RENTER_REQUESTS_PER_WEEK")
+
+
 def start_gate(tg_id, now):
     if gate.is_unlimited(tg_id):
         return "ok"

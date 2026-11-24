@@ -2881,3 +2881,34 @@ def booked_price_lines(lang, broker_name, payload):
         if taken:
             rows.append(second.format(broker=broker_name, taken=", ".join(taken), skipped=", ".join(skipped)))
     return rows
+
+
+# UX bot khach dot 1 (24/11/2026): the renter bot locks its buttons like the broker bot (✓ / ↩), back + cancel on the
+# writing step, change channel, skip the note question, and the sentence /start adds when it drops an unfinished draft.
+_add_texts({
+    "en": {"lock_sent": "✓ Sent {time}", "lock_again": "↩ Choose again", "lock_toast_chosen": "Already chosen",
+           "lock_toast_sent": "Already sent", "lock_too_late": "More than 10 minutes have passed, you can no longer choose again.",
+           "lock_more_opened": "5 more slots opened", "btn_back": "↩ Back", "btn_skip": "Skip",
+           "btn_change_channel": "Change channel",
+           "draft_dropped": "Your unfinished draft was dropped because you already have an open request."},
+    "vi": {"lock_sent": "✓ Đã gửi {time}", "lock_again": "↩ Chọn lại", "lock_toast_chosen": "Đã chọn rồi",
+           "lock_toast_sent": "Đã gửi rồi", "lock_too_late": "Đã quá 10 phút, [[you]] không thể chọn lại.",
+           "lock_more_opened": "Đã mở thêm 5 chỗ", "btn_back": "↩ Quay lại", "btn_skip": "Bỏ qua",
+           "btn_change_channel": "Đổi kênh",
+           "draft_dropped": "Bản nháp dở của [[you]] đã được bỏ vì [[you]] đang có một nhu cầu mở."},
+    "ru": {"lock_sent": "✓ Отправлено {time}", "lock_again": "↩ Выбрать снова", "lock_toast_chosen": "Уже выбрано",
+           "lock_toast_sent": "Уже отправлено", "lock_too_late": "Прошло больше 10 минут, выбрать снова нельзя.",
+           "lock_more_opened": "Открыто ещё 5 мест", "btn_back": "↩ Назад", "btn_skip": "Пропустить",
+           "btn_change_channel": "Сменить канал",
+           "draft_dropped": "Незаконченный черновик удалён: у вас уже есть открытый запрос."},
+    "zh": {"lock_sent": "✓ 已发送 {time}", "lock_again": "↩ 重新选择", "lock_toast_chosen": "已经选择过了",
+           "lock_toast_sent": "已经发送过了", "lock_too_late": "已超过 10 分钟，无法重新选择。",
+           "lock_more_opened": "已增加 5 个名额", "btn_back": "↩ 返回", "btn_skip": "跳过",
+           "btn_change_channel": "更换渠道",
+           "draft_dropped": "您未完成的草稿已被放弃，因为您已有一个进行中的需求。"},
+    "ko": {"lock_sent": "✓ 전송 {time}", "lock_again": "↩ 다시 선택", "lock_toast_chosen": "이미 선택했습니다",
+           "lock_toast_sent": "이미 전송했습니다", "lock_too_late": "10분이 지나 다시 선택할 수 없습니다.",
+           "lock_more_opened": "5자리 추가됨", "btn_back": "↩ 뒤로", "btn_skip": "건너뛰기",
+           "btn_change_channel": "채널 변경",
+           "draft_dropped": "이미 진행 중인 요청이 있어 작성 중이던 초안을 삭제했습니다."},
+})
