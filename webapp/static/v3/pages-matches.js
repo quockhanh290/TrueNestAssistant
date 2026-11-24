@@ -128,7 +128,7 @@
       var xb = d.xbroker || null, xbHtml = '';
       if (xb) xbHtml = xb.open_request_id
         ? '<a class="tn-btn tn-btn--soft tn-btn--wide" data-xb-open href="' + goUrl('/xbroker/board/' + encodeURIComponent(xb.open_request_id)) + '" data-go="/xbroker/board/' + esc(encodeURIComponent(xb.open_request_id)) + '">' + I.check(16) + 'Đang tìm liên môi giới · Xem đề xuất</a>'
-        : '<button type="button" class="tn-btn tn-btn--wide" data-xpost>' + I.send(16) + 'Đăng tìm liên môi giới</button>';
+        : '<button type="button" class="tn-btn ' + (hasMatch ? 'tn-btn--line ' : '') + 'tn-btn--wide" data-xpost>' + I.send(16) + 'Đăng tìm liên môi giới</button>';
       if (!items.length || (sendInventory && !hasMatch)) {
         var xbHint = xb && !xb.open_request_id ? '<p class="tn-hint">Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách.</p>' : '';
         h += UI.emptyState('building', d.empty_title || 'Chưa có căn khớp', d.empty_state === 'no_match' ? 'Thử nới tiêu chí hoặc xem kho căn còn trống.' : '',

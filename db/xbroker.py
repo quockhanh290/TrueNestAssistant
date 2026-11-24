@@ -284,9 +284,16 @@ def entry_for_client(broker_id, client_id):
     Delegates to db.send_rules.send_listing_options, the one function that
     decides "no matching stock" and calls entry_state, so the two screens can
     never disagree. None when the client has stock (or the picker is refused)."""
+    return entry_and_match_count(broker_id, client_id)[0]
+
+
+def entry_and_match_count(broker_id, client_id):
+    """(xbroker entry or None, matched_count int) from ONE send_listing_options call."""
     from . import send_rules
     res = send_rules.send_listing_options(broker_id, client_id)
-    return res.get("xbroker") if res.get("ok") else None
+    if not res.get("ok"):
+        return None, 0
+    return res.get("xbroker"), int(res.get("matched_count") or 0)
 
 
 def request_ids(path=None):

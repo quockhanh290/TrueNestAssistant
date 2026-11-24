@@ -37,6 +37,31 @@ def _xpost_visible(page):
       return r.width > 0 && r.height > 0 && c.display !== 'none' && c.visibility !== 'hidden'; }""")
 
 
+def _xpost_classes(page):
+    return page.evaluate("() => { const b = document.querySelector('[data-xpost]'); return b ? Array.from(b.classList) : null; }")
+
+
+def _assert_outline(page):
+    """Khanh 24/11: with fitting listings the entry is the light outlined button (.tn-btn--line), so "Gửi căn" stays the only bold one."""
+    cls = _xpost_classes(page)
+    assert cls and "tn-btn--line" in cls and "tn-btn--soft" not in cls, f"item 8b style: want outlined entry, got {cls}"
+    style = page.evaluate("""() => { const b = document.querySelector('[data-xpost]'), c = getComputedStyle(b);
+      return {bg: c.backgroundColor, bw: c.borderTopWidth, bs: c.borderTopStyle}; }""")
+    assert style["bs"] == "solid" and style["bw"] != "0px", style
+    assert style["bg"] in ("rgba(0, 0, 0, 0)", "transparent"), style
+    # the label uses the palette accent token (an undefined token silently falls back to the inherited ink)
+    color, accent = page.evaluate("""() => { const b = document.querySelector('[data-xpost]');
+      const t = document.createElement('span'); t.style.color = 'var(--b-primary)'; document.body.appendChild(t);
+      const a = getComputedStyle(t).color; t.remove(); return [getComputedStyle(b).color, a]; }""")
+    assert color == accent, f"outlined entry label {color} is not the accent {accent}"
+
+
+def _assert_solid(page):
+    """Khanh 24/11: without fitting listings the entry stays the solid primary button."""
+    cls = _xpost_classes(page)
+    assert cls and "tn-btn" in cls and not ({"tn-btn--line", "tn-btn--soft"} & set(cls)), f"no-match entry must stay solid: {cls}"
+
+
 def _fitting_client(world):
     """A client with one listing that fits, built like the xbfix harness (full fields, 3 photos)."""
     import db
@@ -60,6 +85,7 @@ def test_v3_client_detail_with_fitting_listings_has_entry_without_no_match_sente
     try:
         _shot(page, "3-chi-tiet-khach-co-can-khop.png")
         assert _xpost_visible(page), "item 8b: client detail hides the entry when listings fit"
+        _assert_outline(page)
         assert NO_MATCH not in page.inner_text(".v3-page"),             "item 8b: client detail says 'Chưa có căn khớp.' while a listing fits"
     finally:
         close(page)
@@ -77,6 +103,7 @@ def test_v3_matches_page_with_fitting_listings_shows_the_entry(world):          
     try:
         _shot(page, "1-can-hop-co-can-khop.png")
         assert _xpost_visible(page),             "item 8b: the match page hides 'Đăng tìm liên môi giới' when listings fit (the bot shows it)"
+        _assert_outline(page)
         assert page._qa.errs == [], page._qa.errs
     finally:
         close(page)
@@ -87,6 +114,7 @@ def test_v3_matches_page_without_fitting_listings_keeps_the_entry(world):      #
     try:
         _shot(page, "2-can-hop-khong-can-khop.png")
         assert _xpost_visible(page), "the no-match page lost its entry"
+        _assert_solid(page)
     finally:
         close(page)
 
@@ -96,5 +124,6 @@ def test_v3_client_detail_without_fitting_listings_keeps_the_entry(world):     #
     try:
         _shot(page, "4-chi-tiet-khach-khong-can-khop.png")
         assert _xpost_visible(page), "the no-match client detail lost its entry"
+        _assert_solid(page)
     finally:
         close(page)

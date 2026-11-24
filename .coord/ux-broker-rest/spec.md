@@ -76,6 +76,8 @@ Test: `tests/acceptance/ux_broker_rest/test_ubr_v3_8b.py` (2 đỏ + 2 gác). �
 `UBR_SHOTS_DIR` (4 ảnh: Căn hợp có/không căn khớp, chi tiết khách có/không căn khớp).
 - `client:xpostok:` phải được route trước nhánh bắt-mọi `client:<id>:...` của `bot.py` (hiện trả "Khách này không còn nữa.").
 
+Kiểu nút lối vào liên MG (Khanh quyết 24/11 qua popup): khách **có** căn khớp (Căn hợp + chi tiết khách) → nút viền nhẹ `tn-btn tn-btn--line tn-btn--wide` (nền trong suốt, viền 1px `--b-line`, chữ màu nhấn qua token), để "Gửi căn" là nút nổi duy nhất; **không** có căn khớp → giữ cam đặc `tn-btn tn-btn--wide`. Lớp `.tn-btn--line` thêm vào `webapp/static/v3/v3.css`, màu chỉ qua token. Test: `test_ubr_v3_8b.py` (`_assert_outline` / `_assert_solid`).
+
 ## Mục 12 — đặt lịch từ căn 4 chạm, tin kết quả có giờ + nút (đợt 2)
 - `vw:lc:<lid>` (từ căn) đặt `single_listing=True`: chọn khách → ngày → giờ → **lưu luôn** qua `_save_scheduling`
   (không dựng lại màn chọn căn, không màn Xác nhận). Đếm: Đặt lịch, khách, ngày, giờ = 4 chạm.

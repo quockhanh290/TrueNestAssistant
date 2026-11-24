@@ -126,7 +126,7 @@
       /* XBROKER2: đã có yêu cầu mở thì hiện "Đang tìm" thay nút đăng. */
       if (c.xbroker) h += '<div class="tn-card tn-xb v3-gap">' + (c.xbroker.open_request_id
         ? '<a class="tn-btn tn-btn--soft tn-btn--wide" data-xb-open href="' + U3.href('/xbroker/board/' + encodeURIComponent(c.xbroker.open_request_id)) + '" data-go="/xbroker/board/' + esc(encodeURIComponent(c.xbroker.open_request_id)) + '">' + I.check(16) + 'Đang tìm liên môi giới · Xem đề xuất</a>'
-        : '<p class="tn-hint">Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách.</p><button type="button" class="tn-btn tn-btn--wide" data-xpost>' + I.send(16) + 'Đăng tìm liên môi giới</button>') + '</div>';
+        : '<p class="tn-hint">Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách.</p><button type="button" class="tn-btn ' + (c.has_match ? 'tn-btn--line ' : '') + 'tn-btn--wide" data-xpost>' + I.send(16) + 'Đăng tìm liên môi giới</button>') + '</div>';
       if (closed) h += '<div class="tn-banner tn-banner--warn v3-gap" role="status">' + I.alert(20) + '<div class="tn-banner__t"><b>Khách này đã hủy</b>Bấm Mở lại khách trước rồi mới đặt lịch xem, ghi hoa hồng hay gửi căn.</div></div>';
       var req = clean(c.req_summary) || clean(c.requirements_raw);
       if (req || clean(c.notes)) {
