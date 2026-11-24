@@ -234,15 +234,32 @@ def today_items(broker_id, now=None):
         now_vn = now.astimezone(vntime.VN_TZ) if now.tzinfo else now.replace(tzinfo=vntime.VN_TZ)
     now_ts = vntime.to_ts(now_vn)
     held = _held_count(broker_id)
+    pending = _pending_viewing_count(broker_id, now=now_ts)
     xb = _xbroker_item(broker_id)          # XBROKER2 R2B: last line, reserves one slot
-    tail = [xb] if xb else []
+    head = []
     if held:
         who = broker_pronoun(broker_id)
-        return [{"kind": "canxem", "label": f"{held} tin chờ {who} xem",
-                 "sub": f"Bot đang giữ, {who} chọn cách xử lý",
-                 "target": "/canxem", "count": held}] + _today_slots(
-                     broker_id, now_vn, now_ts, 2 - len(tail)) + tail
-    return _today_slots(broker_id, now_vn, now_ts, 3 - len(tail)) + tail
+        head.append({"kind": "canxem", "label": f"{held} tin chờ {who} xem",
+                     "sub": f"Bot đang giữ, {who} chọn cách xử lý",
+                     "target": "/canxem", "count": held})
+    if pending:
+        head.append({"kind": "pending_viewings", "label": f"{pending} yêu cầu chờ chốt",
+                     "sub": "Khách đã gửi giờ xem, chờ bạn xác nhận",
+                     "target": "/viewings?tab=pending", "count": pending})
+    tail = [xb] if xb else []
+    return head + _today_slots(
+        broker_id, now_vn, now_ts, max(0, 3 - len(head) - len(tail))) + tail
+
+
+def _pending_viewing_count(broker_id, now=None, path=None):
+    """All pending share bookings plus renter requests for the broker."""
+    with closing(connect(path)) as conn:
+        share_count = conn.execute(
+            "SELECT COUNT(*) FROM viewings WHERE broker_id = ? AND status = 'pending'",
+            (broker_id,),
+        ).fetchone()[0]
+    from . import renter
+    return share_count + len(renter.pending_viewing_requests(broker_id, now=now, path=path))
 
 
 def _xbroker_item(broker_id):

@@ -498,6 +498,7 @@ def broker_lines(conn, request_id, broker_id, path=None):
     from renter import renter_stock
     cards, index = renter_stock.kho_cards(path)
     members = {entry["id"]: group for entry, group in cards}
+    prices = {entry["id"]: entry.get("price_vnd") for entry, group in cards}
     grouped = {}
     for row in rows:
         grouped.setdefault(row["card"] or row["listing_id"], []).append(row)
@@ -516,6 +517,7 @@ def broker_lines(conn, request_id, broker_id, path=None):
         live = sorted(((_own_price(item), str(item["id"]), item) for item in live if _own_price(item) is not None),
                       key=lambda item: item[:2])
         own_now = live[0][0] if live else None
+        market = prices.get(entry_id) if entry_id else None   # KHO decision 79: the card's main price, read now
         taken = min([quoted, asked_own] + ([own_now] if own_now is not None else []))
         if live:
             listing_id = live[0][1]
@@ -541,6 +543,7 @@ def broker_lines(conn, request_id, broker_id, path=None):
         lines.append({"card": card, "listing_id": listing_id, "card_ids": set(ids) | {str(i[1]) for i in live},
                       "quoted": quoted, "own_asked": asked_own, "own_now": own_now, "taken": taken,
                       "price_vnd": own_now if own_now is not None else asked_own, "agree_price_vnd": agree,
+                      "market_vnd": int(market) if market is not None else None,
                       "kind": kind, "reported_rented": reported, "listing": found,
                       "title": parsed.get("building_name") or renter_offers.safe_title(parsed, "vi")})
     return lines

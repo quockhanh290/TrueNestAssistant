@@ -613,20 +613,21 @@ def test_dashboard_zero_trends_render_flat_not_error(tmp_path):
 # ---------- 2. Hồ sơ UI ----------
 @needs_node
 def test_profile_shows_deals_closed_this_month(tmp_path):
+    """Đổi thiết kế 23/11 (docs/design/v3-tools-regroup-spec-2026-11-23.md dòng 25, Khanh duyệt "Bỏ Công cụ, chia lại"):
+    Hồ sơ BỎ dòng "Đã chốt tháng này" (6a746ab9). Trước đó test này đòi dòng phải có (e799b2e8)."""
     prof = {"name": "Kevin Do", "tier": "free", "is_admin": False,
             "stats": {"active_listings": 8, "total_listings": 9, "rented_listings": 1, "deals_this_month": 2}}
     res = render3(tmp_path, "/profile", {"/api/profile": prof})
     t = text(res["html"])
-    assert "Đã chốt tháng này" in t
-    m = re.search(r"Đã chốt tháng này(.{0,80})", t)
-    assert m and re.search(r"\b2\b", m.group(1)), t
+    assert "Đã chốt tháng này" not in t, t
 
 
 @needs_node
 def test_profile_deals_zero_still_shows_label(tmp_path):
+    """Đổi thiết kế 23/11 (tools-regroup-spec dòng 25): Hồ sơ không có dòng "Đã chốt tháng này", kể cả khi 0; không lỗi NaN."""
     prof = {"name": "Kevin Do", "tier": "free", "stats": {"deals_this_month": 0}}
     res = render3(tmp_path, "/profile", {"/api/profile": prof})
-    assert "Đã chốt tháng này" in text(res["html"])
+    assert "Đã chốt tháng này" not in text(res["html"])
     assert "NaN" not in res["html"]
 
 

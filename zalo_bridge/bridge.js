@@ -9,9 +9,7 @@
  * when the broker taps save on the bot's card (Khanh 23/11). State persists in
  * <data>/bridge-state.json so open batches survive restarts.
  *
- * Run: node bridge.js            (uses saved credentials)
- *      node bridge.js --pair     (QR login only: writes data/zalo-qr.png,
- *                                 saves the session after the scan, exits)
+ * Run: node bridge.js (uses saved credentials, or waits for the admin page to start QR pairing)
  *
  * Env:
  *   BOT_DB_PATH        (optional, sqlite db path)
@@ -25,12 +23,14 @@ const https = require("node:https");
 const { Zalo, ThreadType, LoginQRCallbackEventType } = require("zca-js");
 const { createCore } = require("./core.js");
 const { dbCall, saveDeps } = require("./pyio.js");
+const { createSendQueue } = require("./throttle.js");
+const { pair } = require("./pairing.js");
+const { bridgeKey, createQrState, createQrServer } = require("./qrserver.js");
 
 // ---- config ----
 const ROOT = path.resolve(__dirname, "..");
 const DATA = process.env.ZALO_BRIDGE_DATA || path.join(__dirname, "data");
 const CRED_PATH = path.join(DATA, "zalo-credentials.json");
-const QR_PATH = path.join(DATA, "zalo-qr.png");
 const STATE_PATH = path.join(DATA, "bridge-state.json");
 const TOKEN_TXT = path.join(ROOT, "token.txt");
 
@@ -45,23 +45,43 @@ function readBotToken() {
 }
 // The token is only used to SEND pairing notices (never polled here).
 const BOT_TOKEN = readBotToken() || process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN || "";
-const PAIR_ONLY = process.argv.includes("--pair");
-if (!BOT_TOKEN && !PAIR_ONLY) {
+const OPS_BOT_TOKEN = process.env.OPS_BOT_TOKEN || "";
+const ADMIN_ID = process.env.ADMIN_TELEGRAM_ID || "";
+const QR_PORT = Number(process.env.ZALO_BRIDGE_PORT) || 8797;
+if (!BOT_TOKEN) {
   console.error("token.txt missing - cannot notify Telegram. Exiting.");
   process.exit(1);
 }
 
 // ---- telegram notify ----
+function telegramRequest(token, method, body, contentType) {
+  return new Promise((resolve, reject) => {
+    const req = https.request(
+      { hostname: "api.telegram.org", path: `/bot${token}/${method}`, method: "POST",
+        headers: { "Content-Type": contentType, "Content-Length": body.length } },
+      (res) => {
+        const chunks = [];
+        res.on("data", (chunk) => chunks.push(chunk));
+        res.on("end", () => {
+          try {
+            const result = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+            if (!result.ok) return reject(new Error("Telegram request failed"));
+            resolve(result.result);
+          } catch { reject(new Error("Telegram response invalid")); }
+        });
+      });
+    req.on("error", () => reject(new Error("Telegram request failed")));
+    req.end(body);
+  });
+}
+
+function sendText(token, chatId, text) {
+  const body = Buffer.from(JSON.stringify({ chat_id: chatId, text }));
+  return telegramRequest(token, "sendMessage", body, "application/json");
+}
+
 function tgSend(chatId, text) {
-  const body = JSON.stringify({ chat_id: chatId, text });
-  const req = https.request(
-    { hostname: "api.telegram.org", path: `/bot${BOT_TOKEN}/sendMessage`,
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) } },
-    (res) => res.resume());
-  req.on("error", () => {});
-  req.write(body);
-  req.end();
+  void sendText(BOT_TOKEN, chatId, text).catch(() => {});
 }
 
 // ---- state persistence (atomic) ----
@@ -124,34 +144,12 @@ function normalize(api, core, msg) {
   });
 }
 
-async function main() {
-  const zalo = new Zalo();
-  const wantPair = process.argv.includes("--pair");
-
-  let api;
-  if (wantPair || !fs.existsSync(CRED_PATH)) {
-    console.log("QR login: scan", QR_PATH);
-    api = await zalo.loginQR({}, (event, data) => {
-      if (event === LoginQRCallbackEventType.QR_GENERATED && data?.qrCode) {
-        fs.writeFileSync(QR_PATH, Buffer.from(data.qrCode.split(",")[1] || data.qrCode, "base64"));
-        console.log("QR saved to", QR_PATH);
-      }
-    });
-    fs.writeFileSync(CRED_PATH, JSON.stringify(api.getContext?.() || {}), { mode: 0o600 });
-    console.log("Credentials saved.");
-    if (wantPair) {
-      console.log("Pairing done. Start the bridge with: node bridge.js");
-      process.exit(0);
-    }
-  } else {
-    const creds = JSON.parse(fs.readFileSync(CRED_PATH, "utf8"));
-    api = await zalo.login(creds);
-  }
-
+function startListening(api) {
+  const sendQueue = createSendQueue({ minGapMs: 2000, perMinute: 20 });
   const core = createCore({
     send: async (zaloId, text, quote) => {
       const payload = quote ? { msg: text, quote } : { msg: text };
-      await api.sendMessage(payload, zaloId, ThreadType.User);
+      await sendQueue.enqueue(() => api.sendMessage(payload, zaloId, ThreadType.User));
     },
     download: async (url) => {
       try {
@@ -184,7 +182,75 @@ async function main() {
   console.log("Zalo bridge v2 listening (1:1 DMs only, posts handed to the Telegram bot).");
 }
 
+async function main() {
+  const zalo = new Zalo();
+  const qrState = createQrState({});
+  qrState.setStatus("unpaired");
+
+  // Admin page (Quản trị › Cầu Zalo) starts pairing; the QR lives only in qrState (memory).
+  async function startPairing() {
+    const result = await pair({
+      adminId: "admin-page",
+      loginQR: async (onQr) => {
+        let qrWork = Promise.resolve();
+        const pairedApi = await zalo.loginQR({}, (event, data) => {
+          if (event === LoginQRCallbackEventType.QR_GENERATED && data?.qrCode) {
+            const encoded = data.qrCode.split(",")[1] || data.qrCode;
+            qrWork = qrWork.then(() => onQr(Buffer.from(encoded, "base64")));
+            return qrWork;
+          }
+          return undefined;
+        });
+        await qrWork;
+        return pairedApi;
+      },
+      sendPhoto: async (_chat, png) => ({ message_id: qrState.show(png) }),
+      deleteMessage: async (_chat, id) => { qrState.hide(id); },
+      saveCredentials: async (pairedApi) => {
+        fs.writeFileSync(CRED_PATH, JSON.stringify(pairedApi.getContext?.() || {}), { mode: 0o600 });
+        fs.chmodSync(CRED_PATH, 0o600);
+      },
+      log: console.log,
+      setTimer: setTimeout,
+    });
+    if (!result.ok) {
+      console.log(`Zalo pairing stopped: ${result.reason}`);
+      qrState.setStatus("failed");
+      return;
+    }
+    qrState.setStatus("paired");
+    startListening(result.api);
+  }
+
+  const qrServer = createQrServer({
+    state: qrState,
+    key: bridgeKey(BOT_TOKEN),
+    startPairing,
+    log: console.log,
+  });
+  await qrServer.listen(QR_PORT);
+
+  if (fs.existsSync(CRED_PATH)) {
+    try {
+      const creds = JSON.parse(fs.readFileSync(CRED_PATH, "utf8"));
+      const api = await zalo.login(creds);
+      qrState.setStatus("paired");
+      startListening(api);
+    } catch {
+      try { fs.unlinkSync(CRED_PATH); } catch { /* already gone */ }
+      qrState.setStatus("unpaired");
+      if (OPS_BOT_TOKEN && ADMIN_ID) {
+        await sendText(
+          OPS_BOT_TOKEN,
+          ADMIN_ID,
+          "Cầu Zalo mất phiên đăng nhập. Mở Quản trị › Cầu Zalo để quét mã mới.",
+        ).catch(() => {});
+      }
+    }
+  }
+}
+
 main().catch((e) => {
-  console.error("fatal:", e);
+  console.error("fatal: Zalo bridge stopped");
   process.exit(1);
 });

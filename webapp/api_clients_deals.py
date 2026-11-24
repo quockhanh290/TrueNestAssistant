@@ -615,6 +615,7 @@ def _viewing_item(v, listings):
     from db.viewings import is_no_show, status_label, viewing_state
     state = viewing_state(v)
     band = v.get("preferred_band") or None
+    source = v.get("source") or ("share" if v.get("status") == "pending" else "broker")
     return {
         "preferred_band": band,
         "band_hours": _band_hours(v) if band and v.get("status") == "pending" else [],
@@ -632,6 +633,12 @@ def _viewing_item(v, listings):
         "listing_titles": [_listing_title(listings[lid]) for lid in v.get("listing_ids") or [] if lid in listings],
         "address": [((listings[lid].get("parsed") or {}).get("street"))
                     for lid in v.get("listing_ids") or [] if lid in listings],
+        "source": source,
+        "source_label": v.get("source_label") or
+                        ("Khách thuê" if source == "renter" else
+                         "Trang chia sẻ" if source == "share" else ""),
+        "target": v.get("target") or "/viewings/" + v["id"],
+        **({"request_id": v["request_id"]} if v.get("request_id") else {}),
     }
 
 
@@ -649,18 +656,21 @@ def list_viewings_api(broker_id, scope="upcoming"):
                 "feature": refusal["feature"], "required_tier": refusal["required_tier"]}, 403
     import db.viewings as viewing_rules
     overview = viewing_rules.viewings_overview(broker_id)
+    from db import renter as renter_rules
+    renter_pending = renter_rules.pending_viewing_requests(broker_id)
     if scope == "upcoming":
-        vws = overview["upcoming"]
+        vws = overview["upcoming"] + renter_pending
     elif scope == "past":
         vws = overview["awaiting_feedback"] + overview["past"]
     else:
-        vws = overview["upcoming"] + overview["awaiting_feedback"] + overview["past"]
-    every = overview["upcoming"] + overview["awaiting_feedback"] + overview["past"]
+        vws = overview["upcoming"] + renter_pending + overview["awaiting_feedback"] + overview["past"]
+    every = overview["upcoming"] + renter_pending + overview["awaiting_feedback"] + overview["past"]
     ids = [lid for v in every for lid in (v.get("listing_ids") or [])]
     listings = db.listing_titles(broker_id, ids)
     return {"viewings": [_viewing_item(v, listings) for v in vws],
             "awaiting_feedback": [_viewing_item(v, listings)
-                                  for v in overview["awaiting_feedback"]]}, 200
+                                  for v in overview["awaiting_feedback"]],
+            "pending_count": sum(v.get("status") == "pending" for v in every)}, 200
 
 
 def _viewing_write_response(broker_id, result):

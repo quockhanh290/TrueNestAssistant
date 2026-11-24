@@ -228,7 +228,7 @@ async def notify_new_booking(ctx, broker_id, booking):
         payload["listing_label"] = listing_rules.listing_display_name(p)
     text = "\n".join(format_share_booking_lines(payload))
     vid = booking.get("viewing_id", "")
-    detail_row = [InlineKeyboardButton("👀 Xem chi tiết", web_app=WebAppInfo(url=webapp_url("/shares")))]
+    detail_row = [InlineKeyboardButton("👀 Xem chi tiết", web_app=WebAppInfo(url=webapp_url("/viewings", tab="pending")))]
     rows = [[
         InlineKeyboardButton("✅ Xác nhận", callback_data=f"vw:cf:{vid}"),
         InlineKeyboardButton("🕙 Đổi giờ", callback_data=f"vw:rs:{vid}"),

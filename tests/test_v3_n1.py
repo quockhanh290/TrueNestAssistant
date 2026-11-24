@@ -399,7 +399,7 @@ def _v3_gate_violations(name, source):
         bad.append("location")
     if re.search(r"\bfetch\s*\(", source):
         bad.append("fetch(")
-    rest = FONT_FACE_V2.sub("", source) if name == "v3.css" else source
+    rest = FONT_FACE_V2.sub("", source) if name in ("v3.css", "share3.css") else source
     if "/v2" in rest:
         bad.append("chuỗi '/v2'")
     return bad
@@ -418,6 +418,8 @@ def test_static_gate_on_v3_sources():
     assert _v3_gate_violations("x.js", "fetch('/api/x')") == ["fetch("]
     assert _v3_gate_violations("x.js", "go('/v2/listings')") == ["chuỗi '/v2'"]
     assert _v3_gate_violations("v3.css", "@font-face{src:url('/static/v2/fonts/BeVietnamPro-400.woff2')}") == []
+    assert _v3_gate_violations("share3.css", "@font-face{src:url('/static/v2/fonts/BeVietnamPro-400.woff2')}") == []
+    assert _v3_gate_violations("share3.css", ".a{background:url(/v2/x.png)}") == ["chuỗi '/v2'"]
     assert _v3_gate_violations("x.js", "window.location.href='x'") == ["location"]
 
 
