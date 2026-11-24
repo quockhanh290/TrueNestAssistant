@@ -1135,6 +1135,7 @@ BROKER_VIEWING_TEXT = {
     "raised": ("Khách muốn xem căn {home} của anh/chị. Lúc khách yêu cầu, tin ghi {quoted}, giờ ghi {own}. "
                "Nếu đồng ý thì nhận khách này ở giá {quoted}, tin vẫn ghi {own}. Không theo được giá thì bỏ qua."),
     "market": "Giá thấp nhất trên thị trường cho căn này hiện là {market}.",
+    "market_asked": "Các môi giới khác đang đăng căn này ở mức giá khách xin.",
     "nudge_raised": ("Khách vẫn đang chờ câu trả lời của anh/chị. {home}: nhận khách này ở {quoted} "
                      "(tin ghi {own}) hoặc bỏ qua."),
     "many": "Khách chọn {n} căn của anh/chị. Có thể nhận căn này và bỏ căn kia.",
@@ -1203,7 +1204,7 @@ def _market_row(broker_id, line, money_vi):
     if market is None or own is None or market >= own:
         return ""
     if market == line.get("quoted") and line.get("kind") != "raised":   # câu 79 + câu 64/65: không lộ giá khách xin
-        return ""
+        return "\n" + broker_viewing_text("market_asked", broker_id)
     return "\n" + broker_viewing_text("market", broker_id, market=money_vi(market))
 
 

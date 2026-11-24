@@ -175,6 +175,7 @@ a.btn{text-decoration:none}
 /* nút đáy tự vẽ: chỉ một nút rộng hết khung */
 .bar{position:fixed;left:50%;transform:translateX(-50%);width:min(520px,100%);bottom:0;z-index:6;display:flex;align-items:center;gap:10px;padding:12px var(--gut) calc(12px + var(--safe-b));background:var(--b-bar);border-top:1px solid var(--b-line)}
 .bar .btn{flex:1}
+.bar .nobot{flex:1;min-width:0;color:var(--b-ink-3);font:400 12px/1.35 var(--f-ui)}
 .bar .info{flex:1;min-width:0;color:var(--b-ink-2);font:400 12.5px/1.3 var(--f-ui)}
 .cbar .btn{flex:0 0 auto;padding:0 16px;height:46px;font-size:15px}
 .pad{height:96px}
