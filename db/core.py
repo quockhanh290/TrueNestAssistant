@@ -693,6 +693,10 @@ def init_db(path=None):
         _migrate_trial_usage(conn)
         _migrate_share_pages(conn)
         _migrate_outbox(conn)
+        from . import bridge
+        bridge.migrate(conn)
+        from . import listing_defaults
+        listing_defaults.migrate(conn)
         from .gate import _ensure_pilot_read_schema
         _ensure_pilot_read_schema(conn)
         _migrate_match_notifications(conn)

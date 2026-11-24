@@ -161,12 +161,13 @@ def _judge_cross_broker(a, b, ctx):
     if a.broker == b.broker:
         return _judge_kho_same_broker(a, b, ctx)
     ha, hb = ctx.counted(a), ctx.counted(b)
-    if not ha or not hb:
-        return _NO
     shared = min(sum(1 for x in ha if any(near(x, y) for y in hb)),
-                 sum(1 for y in hb if any(near(y, x) for x in ha)))
+                 sum(1 for y in hb if any(near(y, x) for x in ha))) if ha and hb else 0
     if shared >= 2:
         return Verdict(SURE, shared, ("photo:%d" % shared,))
+    whole = _judge_photo_set(a, b)
+    if whole is not None:
+        return whole
     if shared < 1:
         return _NO
     maybe = Verdict(MAYBE, 1, ("photo:1",))
@@ -179,6 +180,27 @@ def _judge_cross_broker(a, b, ctx):
     if abs(a.area - b.area) * 10 <= min(a.area, b.area):
         return Verdict(SURE, 1, ("photo:1", "district", "bedrooms", "area"))
     return maybe
+
+
+def _judge_photo_set(a, b):
+    """COMMON-SET (23/11): two listings that share nearly their whole photo set are one home even when those
+    photos are held by >= COMMON_BROKERS brokers.  Counted over ALL non-flat photos (common ones included).
+    Rule: shared >= 3 and 3*shared >= 2*min(set sizes); a different district or an area apart by > 10%
+    (both known) vetoes.  Returns a SURE verdict or None."""
+    ha = [x for x in a.hashes if not flat_hash("%016x" % x)]
+    hb = [x for x in b.hashes if not flat_hash("%016x" % x)]
+    if not ha or not hb:
+        return None
+    shared = min(sum(1 for x in ha if any(near(x, y) for y in hb)),
+                 sum(1 for y in hb if any(near(y, x) for x in ha)))
+    if shared < 3 or 3 * shared < 2 * min(len(ha), len(hb)):
+        return None
+    if a.district and b.district and a.district != b.district:
+        return None
+    if a.area and b.area and a.area > 0 and b.area > 0 and (
+            abs(a.area - b.area) * 10 > min(a.area, b.area)):
+        return None
+    return Verdict(SURE, shared, ("photo-set:%d" % shared, "photos:%d/%d" % (len(ha), len(hb))))
 
 
 def _judge_kho_same_broker(a, b, ctx):

@@ -232,7 +232,7 @@ def market_table(query, client_ip, path=None):
             "renter_bot": (os.environ.get("RENTER_BOT_USERNAME") or "").strip().lstrip("@")}, 200
 
 
-_ASSETS = ("/static/v2/tokens.css", "/static/kho/kho.css", "/static/kho/kho-i18n.js", "/static/kho/kho-data.js",
+_ASSETS = ("/static/v3/tokens.css", "/static/kho/kho.css", "/static/kho/kho-i18n.js", "/static/kho/kho-data.js",
            "/static/kho/kho-ui.js", "/static/kho/kho-beacon.js")
 _STATIC_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 

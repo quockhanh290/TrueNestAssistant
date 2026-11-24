@@ -142,10 +142,11 @@
       UI.sheet('Đổi giờ xem', function (body, sh) {
         var today = UI.dayKey(Date.now() / 1000), dk = UI.dayKey(Number(v.scheduled_at)); if (dk < today) dk = today;
         body.innerHTML = '<p class="tn-hint">' + esc((v.client_name || 'Khách') + ' · giờ hiện tại ' + UI.fmtDateTime(v.scheduled_at) + ' (giờ Việt Nam)') + '</p>' +
-          '<div class="field"><label for="rs-d">Ngày</label><input id="rs-d" type="date" min="' + esc(today) + '" value="' + esc(dk) + '"></div>' +
+          '<div class="field"><label for="rs-d">Ngày</label><input id="rs-d" type="date" min="' + esc(today) + '" max="' + esc(U3.addYears(today, 1)) + '" value="' + esc(dk) + '"></div>' +
           '<div class="field"><label for="rs-t">Giờ</label><input id="rs-t" type="time" value="' + esc(UI.splitDT(v.scheduled_at).t) + '"></div>' +
           '<p class="form-error" role="alert" data-err hidden></p><div class="sheet__actions"><button type="button" class="btn" data-cancel>Đóng</button><button type="button" class="btn btn--primary" data-ok>Đổi giờ</button></div>';
         var d = body.querySelector('#rs-d'), t = body.querySelector('#rs-t'), err = body.querySelector('[data-err]'), ok = body.querySelector('[data-ok]'), key = API.newKey();
+        U3.nativeDateTime(body);
         function changed() { key = API.newKey(); err.hidden = true; }
         d.addEventListener('input', changed); t.addEventListener('input', changed);
         body.querySelector('[data-cancel]').addEventListener('click', sh.close);

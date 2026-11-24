@@ -138,6 +138,8 @@ ALLOWED_PARSED_FIELDS = frozenset(MASTER_SCHEMA) | frozenset(FIELD_ALIASES) | {
     "price_range",
     # SPLIT70: {"answer", "sibling", "siblings"} once the broker answered the several-home-types question.
     "bundle70",
+    # BRIDGEQA2 M3: names of the terms filled from the broker's defaults (shown on the summary card).
+    "defaulted_fields",
 }
 
 

@@ -1,0 +1,290 @@
+"use strict";
+/* Zalo bridge v2 core — testable brain, wired to zca-js by bridge.js.
+ *
+ * Khanh 23/11: the bridge is only a new SOURCE of forwarded posts. A closed
+ * batch is handed to the broker bot (save_cli.py forward -> bridge_save.
+ * forward_to_bot); the bot reads it exactly like a post forwarded in
+ * Telegram (AI/parser, duplicate question, multi-unit split, summary card)
+ * and the listing reaches the inventory only when the broker taps save
+ * there. So the bridge asks nothing and undoes nothing: late photos, merge
+ * and delete are all decided in Telegram. Every bridge message quotes the
+ * broker's anchor message.
+ *
+ * deps = {
+ *   send(zaloId, text, quote|null) -> Promise,
+ *   download(url) -> Promise<Buffer|null>,
+ *   dbCall(...args) -> object            (pairing link lookup/unlink),
+ *   forwardPost({tgId, text, photoBuffers}) -> Promise<result|null>,
+ *   tgSend(tgId, text),
+ *   loadState() -> object|null, storeState(obj),
+ *   now() -> seconds,
+ * }
+ */
+const { Batcher, batchToDict, batchFromDict, isPairingCode } = require("./batch.js");
+
+const OUTBOX_BACKOFF = [60, 300, 900];
+const RATE_LIMIT = 20;
+const GUIDE_INTERVAL = 3600;
+
+const GUIDE_TEXT =
+  "Chào anh/chị 👋 Em là Linh, trợ lý TrueNest.\n\n" +
+  "Để liên kết: mở bot TrueNest trên Telegram, gửi /linkzalo để lấy mã, " +
+  "rồi gửi mã đó vào đây.\n\n" +
+  "Sau khi liên kết, anh/chị forward tin vào đây, em chuyển sang bot " +
+  "Telegram; anh/chị trả lời em ở đó và bấm lưu thì tin mới vào kho.";
+
+function summaryOf(b) {
+  const p = b.parsed;
+  const bits = [];
+  if (p.bedrooms) bits.push(`${p.bedrooms}PN`);
+  if (p.district) bits.push(p.district);
+  if (p.price_vnd) {
+    bits.push(p.price_vnd >= 1_000_000
+      ? `${Math.round((p.price_vnd / 1e6) * 100) / 100}tr`
+      : `${p.price_vnd}đ`);
+  }
+  let head = bits.length ? bits.join(" ") : "Tin mới";
+  if (!b.texts.length && b.photos.length) head = `${b.photos.length} ảnh (chưa có nội dung)`;
+  let tail = b.photos.length && b.texts.length ? ` + ${b.photos.length} ảnh` : "";
+  if (b.others.length) tail += ` (bỏ qua ${b.others.length} file/video — em chỉ nhận ảnh)`;
+  return head + tail;
+}
+
+function createCore(deps) {
+  const now = deps.now || (() => Date.now() / 1000);
+  const qc = parseFloat(process.env.BRIDGE_QUICK_CLOSE);
+  const batchOpts = { now, ...(Number.isFinite(qc) ? { quickClose: qc } : {}) };
+  let state = deps.loadState() || {};
+  const engines = new Map();
+  for (const [s, snap] of Object.entries(state.engines || {})) {
+    engines.set(s, Batcher.restore(snap, batchOpts));
+  }
+  const S = {
+    photoUrls: state.photoUrls || {},          // photoId -> url
+    anchors: state.anchors || {},              // "sender:batchId" -> quote
+    // [{sender, type, tgId, batch, attempts, nextAt}]; rows of the old save/append flow are dropped
+    outbox: (state.outbox || []).filter((r) => r.type === "forward"),
+    guideSent: state.guideSent || {},          // sender -> ts
+  };
+  const linkCache = new Map();                 // zaloId -> telegramId
+  const rate = new Map();                      // zaloId -> [ts]
+
+  function persist() {
+    const snaps = {};
+    for (const [s, e] of engines.entries()) snaps[s] = e.snapshot();
+    deps.storeState({ engines: snaps, ...S });
+  }
+
+  function engine(sender) {
+    let e = engines.get(sender);
+    if (!e) { e = new Batcher(batchOpts); engines.set(sender, e); }
+    return e;
+  }
+
+  function lookup(sender) {
+    if (linkCache.has(sender)) return linkCache.get(sender);
+    const r = deps.dbCall("lookup", sender);
+    const tg = r && r.ok ? r.telegram_id : null;
+    if (tg) linkCache.set(sender, tg);
+    return tg;
+  }
+
+  function quoteFor(sender, batch) {
+    return S.anchors[`${sender}:${batch.batch_id}`] || null;
+  }
+
+  function noteAnchor(sender, batch, quoteData) {
+    const key = `${sender}:${batch.batch_id}`;
+    if (quoteData && !S.anchors[key]) S.anchors[key] = quoteData;
+  }
+
+  async function downloadPhotos(b) {
+    const buffers = [];
+    let failed = 0;
+    for (const pid of b.photos) {
+      const url = S.photoUrls[pid];
+      const buf = url ? await deps.download(url) : null;
+      if (buf) buffers.push(buf); else failed += 1;
+    }
+    return { buffers, failed };
+  }
+
+  /* Hand one closed batch to the bot. true = fully handled. */
+  async function doForward(sender, tgId, b, outboxRow = null) {
+    const { buffers, failed } = await downloadPhotos(b);
+    let result = null;
+    try {
+      result = await deps.forwardPost({ tgId, text: b.combined_text, photoBuffers: buffers });
+    } catch { result = null; }
+
+    if (result && result.ok) {
+      if (outboxRow) S.outbox = S.outbox.filter((r) => r !== outboxRow);
+      const lines = [`✅ Đã chuyển sang Telegram: ${summaryOf(b)}`,
+        "Anh/chị mở bot TrueNest, trả lời em ở đó và bấm lưu trên thẻ thì tin mới vào kho nhé."];
+      const bad = (result.photos_failed || 0) + failed;
+      if (bad) lines.push(`⚠️ ${bad} ảnh không tải được, chưa chuyển.`);
+      await deps.send(sender, lines.join("\n"), quoteFor(sender, b));
+      delete S.anchors[`${sender}:${b.batch_id}`];
+      persist();
+      return true;
+    }
+    if (result && (result.error === "empty" || result.error === "no_broker")) {
+      if (outboxRow) S.outbox = S.outbox.filter((r) => r !== outboxRow);
+      await deps.send(sender,
+        "⚠️ Đợt này không có chữ hay ảnh nào chuyển được ạ. Anh/chị gửi lại giúp em nhé.",
+        quoteFor(sender, b));
+      delete S.anchors[`${sender}:${b.batch_id}`];
+      persist();
+      return true;
+    }
+    if (!outboxRow) {
+      S.outbox.push({ sender, type: "forward", tgId, batch: batchToDict(b),
+                      attempts: 0, nextAt: now() + OUTBOX_BACKOFF[0] });
+      await deps.send(sender,
+        "⏳ Chuyển tin đang gặp trục trặc, em sẽ tự thử lại và báo anh/chị ngay khi xong.",
+        quoteFor(sender, b));
+    }
+    persist();
+    return false;
+  }
+
+  async function handleActions(sender, tgId, actions) {
+    for (const act of actions) {
+      const [kind, x] = act;
+      if (kind === "flush" || kind === "merge_into") {
+        await doForward(sender, tgId, x);
+      } else if (kind === "ask_supplement") {
+        // Late photos: the bot's own intake decides where they belong.
+        engine(sender).resolveSupplement(sender, false);
+        await doForward(sender, tgId, x);
+      } else if (kind === "immediate") {
+        const ev = x;
+        if (ev.kind === "keyword" && (ev.body || "").trim().toUpperCase() === "HUY LINK") {
+          const r = deps.dbCall("unlink", sender);
+          linkCache.delete(sender);
+          await deps.send(sender, r && r.ok
+            ? "✅ Đã huỷ liên kết. Tin forward vào đây sẽ không vào kho nữa."
+            : "Anh/chị chưa liên kết tài khoản nào.", null);
+          if (r && r.ok && tgId) {
+            deps.tgSend(tgId, "Đã huỷ liên kết Zalo theo yêu cầu của anh/chị.");
+          }
+        }
+        // pairing-code immediate is handled before the engine (see below)
+      }
+      // cancel / ignore / ignore_chat / duplicate / retracted: silent
+    }
+    persist();
+  }
+
+  function rateOk(sender) {
+    const t = now();
+    const hits = (rate.get(sender) || []).filter((x) => t - x < 60);
+    if (hits.length >= RATE_LIMIT) { rate.set(sender, hits); return false; }
+    hits.push(t); rate.set(sender, hits);
+    return true;
+  }
+
+  /* ev: normalized batch event; raw: {quoteData} from the platform msg */
+  async function handleMessage(sender, ev, raw = {}) {
+    if (!rateOk(sender)) return;
+    const text = ev.kind === "text" ? (ev.body || "").trim() : "";
+
+    // pairing works for everyone, linked or not
+    if (ev.kind === "text" && isPairingCode(text)) {
+      const r = deps.dbCall("redeem", text.toUpperCase(), sender, raw.name || "");
+      if (r && r.ok) {
+        linkCache.set(sender, r.telegram_id);
+        await deps.send(sender,
+          "✅ Đã liên kết! Từ giờ anh/chị forward tin vào đây, em chuyển sang bot Telegram để anh/chị duyệt.", null);
+        deps.tgSend(r.telegram_id,
+          "🔗 Đã liên kết Zalo! Tin forward vào tài khoản Zalo nhận tin sẽ về đây như tin forward; bấm lưu trên thẻ thì tin mới vào kho.");
+      } else {
+        const why = r && r.error === "expired" ? "mã đã hết hạn (15 phút)"
+          : r && r.error === "used" ? "mã đã được dùng rồi" : "mã không đúng";
+        await deps.send(sender, `❌ ${why}. Mở bot Telegram gửi /linkzalo để lấy mã mới nhé.`, null);
+      }
+      return;
+    }
+
+    const tgId = lookup(sender);
+    if (!tgId) {
+      const t = now();
+      if (t - (S.guideSent[sender] || 0) > GUIDE_INTERVAL) {
+        S.guideSent[sender] = t;
+        await deps.send(sender, GUIDE_TEXT, null);
+        persist();
+      }
+      return;
+    }
+
+    if (ev.kind === "text" && text.length <= 300 && deps.answerToBot) {
+      const answered = await deps.answerToBot(tgId, ev.body || "");
+      if (answered && answered.ok) return;
+    }
+
+    // keywords -> engine keyword events
+    if (ev.kind === "text" && ["HUY LINK", "LUU", "BO"].includes(text.toUpperCase())) {
+      ev = { ...ev, kind: "keyword", body: text.toUpperCase() };
+    }
+
+    const eng = engine(sender);
+    const actions = eng.onEvent(ev);
+    // anchor capture: whatever batch is open now belongs to this message
+    const open = eng.batches.get(sender);
+    if (open) noteAnchor(sender, open, raw.quoteData);
+    await handleActions(sender, tgId, actions);
+  }
+
+  async function handleUndo(sender, undoneMsgId) {
+    const tgId = lookup(sender);
+    if (!tgId) return;
+    const eng = engine(sender);
+    const actions = eng.onEvent({ sender, kind: "retract",
+      target_id: undoneMsgId, msg_id: `undo:${undoneMsgId}:${now()}` });
+    await handleActions(sender, tgId, actions);
+  }
+
+  async function tick() {
+    const t = now();
+    if (deps.getRelayRows) {
+      const rows = await deps.getRelayRows() || [];
+      for (const row of rows) {
+        if (!row.recipient) continue;
+        const suffix = (row.options || []).map((o) => `\n${o.n}. ${o.label || ""}`).join("");
+        try {
+          await deps.send(String(row.recipient), String(row.text || "") + suffix, null);
+          if (deps.markRelaySent) await deps.markRelaySent(row.id);
+        } catch { /* leave unsent for the next <=1 s tick */ }
+      }
+    }
+    for (const [sender, eng] of [...engines.entries()]) {
+      const tgId = lookup(sender);
+      if (!tgId) continue;
+      const acts = eng.tick();
+      if (acts.length) await handleActions(sender, tgId, acts);
+    }
+    // outbox retries
+    for (const row of [...S.outbox]) {
+      if (row.nextAt > t) continue;
+      const b = batchFromDict(row.batch);
+      const ok = await doForward(row.sender, row.tgId, b, row);
+      if (!ok) {
+        row.attempts += 1;
+        if (row.attempts > OUTBOX_BACKOFF.length) {
+          S.outbox = S.outbox.filter((r) => r !== row);
+          await deps.send(row.sender,
+            "❌ Em không chuyển được đợt này sau nhiều lần thử. Anh/chị gửi lại giúp em nhé.",
+            quoteFor(row.sender, b));
+        } else {
+          row.nextAt = t + OUTBOX_BACKOFF[row.attempts - 1];
+        }
+      }
+    }
+    persist();
+  }
+
+  return { handleMessage, handleUndo, tick,
+           notePhotoUrl: (id, url) => { S.photoUrls[id] = url; } };
+}
+
+module.exports = { createCore, summaryOf };

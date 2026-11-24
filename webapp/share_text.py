@@ -109,6 +109,15 @@ for _lang, _broker_you in {
 }.items():
     TEXT[_lang]["broker_you"] = _broker_you
 
+for _lang, _best_legend in {
+    "vi": "Giá thấp nhất và diện tích lớn nhất trong các căn còn trống",
+    "en": "Lowest price and largest area among available homes",
+    "ko": "공실 중 최저가와 최대 면적",
+    "zh": "空房中的最低价格和最大面积",
+    "ru": "Лучшая цена и площадь среди свободных вариантов",
+}.items():
+    TEXT[_lang]["best_legend"] = _best_legend
+
 for _lang, _direction in {
     "vi": "Hướng", "en": "Direction", "ko": "방향", "zh": "朝向", "ru": "Направление",
 }.items():

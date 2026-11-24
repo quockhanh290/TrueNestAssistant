@@ -238,6 +238,7 @@ def build_entry(unit, brokers, lang, merges=(), path=None, info=None):
     ordered = sorted(merges or (), key=lambda m: (m.get("published_at") or 0, m.get("id") or 0))
     broker_id, listing = rep
     entry = {"id": str(listing["id"]), "price_vnd": public_stock._price(listing), "copies": len(copies),
+             "broker_count": len({bid for bid, _ in copies}),
              "quality": public_stock.listing_rules.listing_quality(listing),
              "broker": {"name": public_stock._public_name(brokers.get(broker_id), lang)}}
     marks = {}

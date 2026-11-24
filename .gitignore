@@ -49,3 +49,6 @@ tools/kho_label/pairs.jsonl
 tools/kho_label/labels.jsonl
 
 /TrueNestAssistant/
+
+# Zalo/WhatsApp bridge -> bot photo spool (bridge_save.spool_root)
+bridge_inbox/
