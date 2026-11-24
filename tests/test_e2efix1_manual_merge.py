@@ -67,8 +67,10 @@ def test_real_bot_and_web_deal_contract_reports_listing_rented():
     asyncio.run(feat_deals._handle_add_deal(
         update, ctx, {"client_id": client, "client_name": "Bot",
                       "listing_id": lid}, "2tr"))
-    expected = "\u0110\u00e3 chuy\u1ec3n c\u0103n sang \u0110\u00e3 cho thu\u00ea."
-    assert expected in replies
+    # UX-BROKER-REST item 14: the rented note is the tail of the one saved-deal message.
+    expected = " \u0111\u00e3 chuy\u1ec3n sang \u0110\u00e3 cho thu\u00ea."
+    assert any(r.startswith("\u0110\u00e3 l\u01b0u deal ") and r.endswith(expected)
+               for r in replies), replies
 
     web_client = db.create_client(BROKER, name="Web")
     web_lid = _listing()
@@ -84,7 +86,7 @@ def test_real_bot_and_web_deal_contract_reports_listing_rented():
         BROKER, {"client_id": rented_client, "listing_id": lid,
                  "commission_amount": "2tr"})
     assert rented_status == 200 and rented_body["listing_rented"] is False
-    assert expected not in replies[reply_count:]
+    assert not any(expected in r for r in replies[reply_count:])
 
 
 def test_listing_report_dispatcher_sends_and_marks_sent():

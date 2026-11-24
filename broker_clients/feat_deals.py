@@ -648,11 +648,17 @@ async def _handle_add_deal(update, ctx, ad, text):
             "Deal này đã được lưu trước đó rồi ạ.", reply_markup=menu_button_keyboard())
         return True
     ctx.user_data.pop("adding_deal", None)
-    await update.message.reply_text(
-        f"Đã lưu deal ✓ Hoa hồng {fmt_price(val)} 🎉",
-        reply_markup=menu_button_keyboard())
+    client_name = ad.get("client_name") or (c or {}).get("name") or ""
+    saved_text = (f"Đã lưu deal {client_name}: "
+                  f"hoa hồng {fmt_price(val)} 🎉")
     if result.get("listing_rented"):
-        await update.message.reply_text("Đã chuyển căn sang Đã cho thuê.")
+        listing = db.get_listing(ad.get("listing_id")) or {}
+        listing_name = listing_rules.listing_display_name(
+            listing.get("parsed") or {})
+        saved_text += (f" Căn {listing_name} đã chuyển sang "
+                       "Đã cho thuê.")
+    await update.message.reply_text(
+        saved_text, reply_markup=menu_button_keyboard())
     # Ask for the platform fee transfer + receipt photo.
     from account import feat_payment  # lazy: avoid cycle
     deal_id = result.get("deal_id")

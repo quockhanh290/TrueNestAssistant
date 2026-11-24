@@ -273,8 +273,8 @@ def send_listing_options(broker_id, client_id=None, *, include_stale=False):
             "stale_ids": [str(k) for k, f in fresh_by_id.items() if f["stale"]],
             "total": match_count, "matched_count": match_count,
             "empty_state": empty_state,
-            "xbroker": (xbroker.entry_state(broker_id, client, match_count)
-                        if empty_state in ("no_match", "no_sendable") else None),
+            "xbroker": xbroker.entry_state(
+                broker_id, client, match_count, include_matches=True),
             "empty_title": ("Chưa có căn nào còn trống để gửi" if empty_state == "no_sendable"
                              else ALL_STALE_TITLE if empty_state == "all_stale"
                              else "Chưa có căn khớp" if empty_state == "no_match" else None),
