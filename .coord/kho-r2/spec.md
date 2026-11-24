@@ -15,7 +15,12 @@ sửa theo câu 79: vẫn cấm chữ của câu 65 "đã đăng", không còn c
   của tin (`money_vi`, vd "11 triệu"). Không tên, không số điện thoại môi giới khác.
 - Tin một căn: thêm câu sau câu hiện có (cách một dấu cách hoặc xuống dòng). Tin nhiều căn: một dòng riêng ngay dưới
   dòng căn đó; dòng các căn giữ nguyên chữ (test câu 65 đọc nguyên dòng `^...$`).
-- Không lộ giá khách xin: nếu giá thị trường == giá khách xin (quoted) và dòng căn đó không tự nêu quoted (kiểu khác RAISED), bỏ dòng thị trường cho căn đó; kiểu RAISED đã nói quoted thì giữ dòng.
+- Không lộ giá khách xin: nếu giá thị trường == giá khách xin (quoted) và dòng căn đó không tự nêu quoted (kiểu khác
+  RAISED), THAY câu thị trường bằng câu không có số (Khanh đảo 23/11): `Các môi giới khác đang đăng căn này ở mức giá
+  khách xin.` (cùng chỗ đặt: tin một căn nối sau, tin nhiều căn một dòng riêng dưới dòng căn đó). Kiểu RAISED đã nói
+  quoted thì giữ câu có số. Tin môi giới hiện chỉ có tiếng Việt (BROKER_VIEWING_TEXT), nên câu mới chỉ cần vi.
+  Test: `test_kr_n79_market.py::test_n79_when_the_market_is_the_price_asked_...` + `..._is_the_number_when_...`;
+  câu 64 (`test_kr_n64_silence`) vẫn phải xanh.
 - Tin nhắc (nudge) không đổi.
 - `broker_lines` thêm khoá `market_vnd` (int hoặc None) cho mỗi dòng; `/pick` có thể đọc, không bắt buộc hiện.
 

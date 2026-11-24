@@ -9,8 +9,8 @@ ACCEPTANCE FILE: the coder must not edit, rename, skip or xfail anything in this
 import re
 
 from khorule_min_harness import (  # noqa: F401
-    ALPHA, BETA, L, M, NAMES, RAISED, T, THIRD, app, area, asked, no_ops_send, nudged, put, reprice, rw, said, texts,
-    words,
+    ABOVE, ALPHA, BETA, L, M, NAMES, OWN, QUOTE, RAISED, T, THIRD, app, area, asked, no_ops_send, nudged, put, reprice,
+    rw, said, shows, taken_at, texts, under, words,
 )
 from khorule_ask_harness import PHONES
 
@@ -75,6 +75,27 @@ def test_n79_several_homes_one_market_line_under_the_dearer_home(app, rw):
     assert len(hits) == 1, text
     assert MARKET.format(market=said(X_PRICE)) in lines[hits[0]], text
     assert hits[0] > 0 and ALPHA in lines[hits[0] - 1], "the line sits right under the Alpha line: " + text
+
+
+SAME_AS_ASKED = "Các môi giới khác đang đăng căn này ở mức giá khách xin."
+
+
+def test_n79_when_the_market_is_the_price_asked_he_is_told_so_without_the_number(app, rw):
+    """Khanh 23/11 (turns the n64 case): T takes the renter under the price asked, then raises above it; the market lowest
+    is the price asked, so he is told others post it at the price the renter asked, never the number (decision 64)."""
+    s = asked(app, rw, under)
+    reprice(rw, s.cheap, ABOVE)
+    taken_at(app, s.rid, OWN)
+    [text] = texts(rw.deliver().calls, T)
+    assert SAME_AS_ASKED in text, text
+    assert "trên thị trường cho căn này hiện là" not in text, text
+    assert not shows(text, QUOTE), "the price asked is never said"
+
+
+def test_n79_the_market_line_is_the_number_when_it_is_not_the_price_asked(app, rw):
+    asked(app, rw, x_and_y)
+    [text] = texts(rw.deliver().calls, T)
+    assert SAME_AS_ASKED not in text, text
 
 
 def test_n79_the_reminder_is_unchanged(app, rw):
