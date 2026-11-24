@@ -37,6 +37,18 @@ def test_i8b_match_hits_screen_offers_the_cross_broker_post(h):           # RED
     assert all(len(buttons(e)) <= 6 for e in screen)
 
 
+def test_i8b_web_entry_matches_the_bot_when_a_listing_fits(h):            # RED
+    """Bot = web: the bot hits screen offers client:xpost, so the mini app payloads carry the entry too."""
+    from db import send_rules, xbroker
+    cid = _lan(h)
+    h.listing(OWNER)
+    assert db.get_client(cid) is not None
+    opts = send_rules.send_listing_options(OWNER, cid)
+    assert opts.get("ok") and opts.get("matched_count"), f"setup: no fitting listing: {opts.get('matched_count')}"
+    assert opts.get("xbroker") == {"open_request_id": None},         f"item 8b: web match payload hides the entry while the bot shows it: {opts.get('xbroker')}"
+    assert xbroker.entry_for_client(OWNER, cid) == opts["xbroker"]
+
+
 # ---------------------------------------------------------------- item 12
 
 def test_i12_schedule_from_listing_in_four_taps_with_time_and_buttons(h):  # RED
@@ -111,7 +123,7 @@ def test_i22a_yes_cancels_once_and_locks(h):                             # RED
     assert db.get_viewing(vid)["status"] == "cancelled", f"item 22: yes did not cancel: {texts(out)}"
     screen = edits(out)[-1]
     assert plain(screen["text"]) == "Đã hủy lịch xem ạ."
-    assert label_of(screen, "noop:done") == "✓ Đã hủy", cbs(screen)
+    assert [b.text for b in buttons(screen)] == ["✓ Đã hủy"], [b.text for b in buttons(screen)]
     again = tap_on(h, q, f"vw:del:ok:{vid}")
     assert "Đã hủy lịch xem ạ." not in texts(again), "item 22: second yes repeated the cancel"
 
@@ -120,7 +132,7 @@ def test_i22a_reminder_cancel_locks_too(h):                              # RED
     vid = _booked(h)
     out = tap_on(h, Question(h, OWNER), f"vw:cancelrem:y:{vid}")
     assert db.get_viewing(vid)["status"] == "cancelled"
-    assert label_of(edits(out)[-1], "noop:done") == "✓ Đã hủy", cbs(edits(out)[-1])
+    assert [b.text for b in buttons(edits(out)[-1])] == ["✓ Đã hủy"], cbs(edits(out)[-1])
 
 
 def test_i22a_keep_leaves_the_viewing_open(h):                           # GUARD

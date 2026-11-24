@@ -323,7 +323,8 @@ def test_the_web_entrance_shows_only_when_the_client_has_no_matching_stock(h):
     assert body["xbroker"] == {"open_request_id": None}        # stock but nothing fits: shown
     h.listing(uid=OWNER)                                       # now one fits
     status, body = h.web("GET", f"/api/send/listings?client_id={cid}")
-    assert body["empty_state"] is None and body["xbroker"] is None
+    # UX-BROKER-REST item 8b (Khanh 24/11): the entrance also shows when a listing fits (bot = web)
+    assert body["empty_state"] is None and body["xbroker"] == {"open_request_id": None}
 
 
 def test_the_web_entrance_turns_into_searching_once_a_request_is_open(h):

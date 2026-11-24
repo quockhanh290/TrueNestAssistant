@@ -47,8 +47,9 @@ def _group(ctx):
 
 def test_owner_close_drops_the_invitation(req):
     ctx = Ctx()
-    asyncio.run(feat_match.match_request_close(
-        type("U", (), {"callback_query": Q(f"mreq:close:{req}", 3001)})(), ctx))
+    # UX-BROKER-REST item 22 (24/11): the close runs on the confirm step mreq:closeyes
+    asyncio.run(feat_match.match_request_close_confirm(
+        type("U", (), {"callback_query": Q(f"mreq:closeyes:{req}", 3001)})(), ctx))
     texts = _group(ctx)
     assert texts, "chủ đóng phải sửa tin nhóm"
     for t in texts:

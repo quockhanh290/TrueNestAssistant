@@ -3,6 +3,8 @@
 ACCEPTANCE FILE (rule R21): written by the gate. Codex must not edit, rename, skip or xfail these tests.
 RED = fails on main 01afd585 for the reason in the assert message; GUARD = passes today and must keep passing.
 """
+import re
+
 import db
 from db.match import add_match_response, create_match_request, get_match_request, request_summary_line
 from tgkit.keyboard_policy import ROW_LABEL_LIMIT
@@ -121,9 +123,13 @@ def test_i8_xpostok_posts_once_and_links_the_request(h):                  # RED
     out = tap_on(h, q, f"client:xpostok:{cid}")
     assert len(rows(h, "SELECT id FROM match_requests")) == 1, "item 8: confirm did not post"
     screen = edits(out)[-1]
-    assert f"client:reqs:{cid}" in cbs(screen) and f"client:xpostok:{cid}" not in cbs(screen), cbs(screen)
-    tap_on(h, q, f"client:xpostok:{cid}")
+    # BTNLOCK r2 kind G (24/11): the lock keyboard replaces the handler's, only "✓ Đã gửi HH:MM" (Vietnam time) is left
+    labels = [b.text for b in buttons(screen)]
+    assert len(labels) == 1 and re.fullmatch(r"✓ Đã gửi \d\d:\d\d", labels[0]), labels
+    dms = len(sends(out, OTHER))
+    again = tap_on(h, q, f"client:xpostok:{cid}")
     assert len(rows(h, "SELECT id FROM match_requests")) == 1, "item 8: second confirm posted again"
+    assert sends(again, OTHER) == [] and sends(again, GROUP_ID) == [], f"item 8: second confirm sent again (first: {dms})"
 
 
 # ---------------------------------------------------------------- item 16
@@ -232,6 +238,6 @@ def test_i22b_yes_closes_once_and_locks(h):                               # RED
     assert len(sends(out, OTHER)) == 1, "proposer must be told once"
     screen = edits(out)[-1]
     assert plain(screen["text"]).startswith("Em đã đóng yêu cầu rồi nhé ✓")
-    assert label_of(screen, "noop:done") == "✓ Đã đóng", cbs(screen)
+    assert [b.text for b in buttons(screen)] == ["✓ Đã đóng"], [b.text for b in buttons(screen)]   # BTNLOCK r2 kind K
     again = tap_on(h, q, f"mreq:closeyes:{rid}")
     assert sends(again, OTHER) == [] and sends(again, GROUP_ID) == [], "item 22: second yes notified again"

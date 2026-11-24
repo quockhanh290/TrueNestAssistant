@@ -12,7 +12,8 @@ Không sửa `feat_bridge.py`, `db/bridge.py`.
   Tệp: `broker_clients/feat_match.py`, `reminders/feat_remind_viewings.py`, `broker_clients/feat_sendclient.py` (chỉ `s2c_sent`),
   `core/utils.py` (chỉ dòng "Đúng hết chưa"), `bot.py` (chỉ route `client:broadcast`, `client:xpostok`, `mreq:closeyes`, `noop:`).
 - **Đợt 2** (sau khi điều phối báo ux-broker-flow đã gộp lượt A/B): mục 8b (nút đăng liên MG ở màn có tin khớp,
-  `feat_clients._match_hits_content`), 12, 14, 22a (huỷ lịch xem). Tệp: `feat_viewings.py`, `feat_deals.py`, `feat_clients.py`.
+  `feat_clients._match_hits_content`), 12, 14, 22a (huỷ lịch xem). Tệp: `feat_viewings.py`, `feat_deals.py`, `feat_clients.py`, `db/xbroker.py` (`entry_state`),
+  `db/send_rules.py` (chỉ chỗ gọi `entry_state`), `webapp/static/v3/pages-matches.js`, `webapp/static/v3/pages-clients.js`.
 
 Quy ước dưới đây: `{pn}` = xưng hô MG (`get_pronoun`), `{Pn}` = viết hoa chữ đầu. Chữ trong ngoặc kép là câu chính xác
 (test so từng chữ sau khi bỏ thẻ HTML).
@@ -47,11 +48,29 @@ Màn danh sách phản hồi = tin do `_responses_text_kb` dựng (`mresp:view:<
   ```
   Nút: `[📣 Đăng tìm]` = `client:xpostok:<cid>`, `[⬅️ Quay lại]` = `client:<cid>:0:a:a`.
 - `client:xpostok:<cid>`: gọi `db.post_xbroker_request(uid, cid, "bot")` (một hàm với mini app), chữ `xpost_message` như cũ.
-  Thành công: nút `[📢 Yêu cầu đã đăng]` = `client:reqs:<cid>` + `[⬅️ Quay lại]`; không còn nút `client:xpostok`.
-  Bấm lại lần hai: không tạo yêu cầu thứ hai (hàm chung đã trả `already_open`).
+  Thành công: câu loại G của BTNLOCK lượt 2 (đặc tả `docs/specs/btnlock-r2-2026-11-24.md`, nhánh btnlock d8c74bc3):
+  tin giữ chữ `xpost_message`, bàn phím chỉ còn **một** nút `✓ Đã gửi HH:MM` (giờ Việt Nam lúc đăng, callback `noop:done`
+  tới khi hàm khoá chung gộp). Từ chối (thiếu tiêu chí, đã có yêu cầu mở...) thì không có `✓`, giữ chữ từ chối như cũ.
+  Bấm lại lần hai: không tạo yêu cầu thứ hai, không gửi tin cho MG nào lần hai.
+  (Sửa 24/11 theo điều phối: BTNLOCK đăng ký nhầm `client:xpost`; câu gửi thật giờ là `client:xpostok`.)
 8b (đợt 2): màn có tin khớp của gói tự khớp (`_match_hits_content`) có nút `📣 Đăng tìm liên môi giới` (`client:xpost:<cid>`)
 như màn không khớp, nằm trước nút điều hướng cuối, vẫn ≤ 6 nút. Màn chọn tay của gói Free giữ nguyên
-(`test_xb2_r1.py:366` vẫn đúng). Mini app (`db/xbroker.entry_state`) **chưa** đổi ở lượt này: chờ điều phối.
+(`test_xb2_r1.py:366` vẫn đúng).
+8b phía mini app (đợt 2, điều phối 24/11: bot = web, luật trong hàm chung): `db/xbroker.entry_state` và chỗ gọi trong
+`db/send_rules.send_listing_options` trả `{"open_request_id": id hoặc None}` cho **mọi** khách còn mở, có hay không có
+căn khớp (hiện chỉ trả khi `empty_state` là `no_match`/`no_sendable`). Khách đã huỷ vẫn `None`. `entry_for_client` tự theo.
+Test: `test_ubr_wave2.py::test_i8b_web_entry_matches_the_bot_when_a_listing_fits`; hai assert cũ đổi theo luật mới
+(`test_xb2_r1.py::test_the_web_entrance_shows_only_when_the_client_has_no_matching_stock`,
+`test_xb2_r2a.py::test_detail_flag_present_only_when_no_matching_stock`).
+Giao diện v3 (điều phối 24/11: làm luôn ở đợt 2, cùng một commit với máy chủ; chỉ hai tệp
+`webapp/static/v3/pages-matches.js`, `webapp/static/v3/pages-clients.js`, không đụng tệp v3 khác):
+- Căn hợp: hiện nút `[data-xpost]` "Đăng tìm liên môi giới" (hoặc "Đang tìm liên môi giới · Xem đề xuất" khi có yêu cầu mở)
+  mỗi khi máy chủ trả `d.xbroker`, kể cả khi có căn khớp. Có căn khớp: đặt dưới danh sách căn hợp, kèm câu nhỏ
+  "Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách."; không có căn khớp: giữ như cũ trong trạng thái rỗng.
+- Chi tiết khách: bỏ câu cứng "Chưa có căn khớp." cạnh nút; giữ câu "Chỉ hiện nhu cầu, không lộ tên và số điện thoại khách.".
+- Cổng: không mã hex ngoài tokens.css; không `fetch`/`window.Telegram`/`location` ngoài lớp bọc; không nút đáy mới.
+Test: `tests/acceptance/ux_broker_rest/test_ubr_v3_8b.py` (2 đỏ + 2 gác). Ảnh 390px: chạy test đó với
+`UBR_SHOTS_DIR` (4 ảnh: Căn hợp có/không căn khớp, chi tiết khách có/không căn khớp).
 - `client:xpostok:` phải được route trước nhánh bắt-mọi `client:<id>:...` của `bot.py` (hiện trả "Khách này không còn nữa.").
 
 ## Mục 12 — đặt lịch từ căn 4 chạm, tin kết quả có giờ + nút (đợt 2)
@@ -96,19 +115,22 @@ Chỉ đổi dòng này (BTNLOCK lượt 2 đang sửa phần nút cùng hàm).
 (tiêu đề "🤝 Liên kết broker" giữ). Mọi nút được nhắc phải có thật: "🏠 Gợi ý tin" ở thẻ khách, "📣 Đăng tìm liên môi giới" ở màn gợi ý.
 
 ## Mục 22 — hỏi lại Có/Không trước việc không đảo được, rồi khoá nút
-Khoá tạm (chưa có hàm chung trên main): sau khi làm, tin chỉ còn nút `✓ …` mang callback `noop:done`
-(bot trả `q.answer("Đã xong rồi ạ.")`, không làm gì) + nút điều hướng. Khi BTNLOCK lượt 2 gộp, đổi sang hàm chung.
+Câu loại K của BTNLOCK lượt 2: bàn phím khoá **thay hẳn** bàn phím của handler, nên sau khi làm, tin chỉ còn **đúng một**
+nút `✓ …` (không có nút điều hướng). Khoá tạm (chưa có hàm chung trên main): nút đó mang callback `noop:done`
+(bot trả `q.answer("Đã xong rồi ạ.")`, không làm gì). Khi BTNLOCK lượt 2 gộp, đăng ký câu vào bảng của hàm chung
+(`mreq:closeyes`, `vw:del:ok`, `vw:cancelrem:y` loại K nhãn `✓ Đã đóng`/`✓ Đã hủy`; `client:xpostok` loại G).
+Test kiểm theo hành vi (nhãn nút, bấm lại không làm gì), không theo callback hay tên bảng.
 22b (đợt 1) — đóng yêu cầu liên MG:
 - `mreq:close:<rid>` chỉ hỏi: n = số MG đã phản hồi. n > 0: "Đóng yêu cầu này? Có {n} môi giới đã đề xuất, em sẽ báo họ."; n = 0: "Đóng yêu cầu này?".
   Nút `[Đóng]` = `mreq:closeyes:<rid>`, `[Giữ lại]` = `client:reqs:<cid>` (khách còn) hoặc `menu:match`. Chưa đóng, chưa báo ai.
 - `mreq:closeyes:<rid>`: làm đúng việc cũ của `match_request_close` (đóng, báo MG đã đề xuất, sửa tin nhóm);
-  tin: "Em đã đóng yêu cầu rồi nhé ✓" + `[✓ Đã đóng]` (`noop:done`) + `[⬅️ Quay lại]`.
+  tin: "Em đã đóng yêu cầu rồi nhé ✓" + chỉ một nút `[✓ Đã đóng]`.
   Bấm lại: không báo MG lần hai, không sửa tin nhóm lần hai.
 - Nút "🔁 Đóng và mở yêu cầu mới" của outbox (callback `mreq:close:`) cũng đi qua bước hỏi.
 22a (đợt 2) — huỷ lịch xem (`vw:del:<vid>` ở tin lưu lịch, danh sách lịch, thẻ lịch):
 - chỉ hỏi: "Hủy lịch xem {tên khách} {HH:MM} {thứ viết thường}?" (vd "Hủy lịch xem chị Lan 14:00 thứ 7?", CN: "chủ nhật").
   Nút `[Hủy lịch]` = `vw:del:ok:<vid>`, `[Giữ lại]` = `vw:card:<vid>`. Lịch vẫn mở.
-- `vw:del:ok:<vid>`: `write_core.close_viewing(uid, vid, "cancelled")`; tin "Đã hủy lịch xem ạ." + `[✓ Đã hủy]` (`noop:done`) + `[☰ Trang chính]`.
+- `vw:del:ok:<vid>`: `write_core.close_viewing(uid, vid, "cancelled")`; tin "Đã hủy lịch xem ạ." + chỉ một nút `[✓ Đã hủy]`.
   Bấm lại: không ghi gì thêm, không hiện lại "Đã hủy lịch xem ạ.".
 - `vw:cancelrem:y:<vid>` (tin nhắc, đã có câu hỏi) cũng khoá bằng `[✓ Đã hủy]` sau khi huỷ.
 

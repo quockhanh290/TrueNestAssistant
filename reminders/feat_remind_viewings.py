@@ -143,9 +143,9 @@ def _pre_markup():
 def _feedback_markup(viewing_id):
     return InlineKeyboardMarkup([
         [InlineKeyboardButton("✅ Đã xem", callback_data="vw:seen:" + viewing_id),
-         InlineKeyboardButton("👍 Đã xem, khách thích", callback_data="vw:liked:" + viewing_id),
-         InlineKeyboardButton("🚫 Khách không đến", callback_data="vw:noshow:" + viewing_id)],
-        [InlineKeyboardButton("❌ Hủy lịch", callback_data="vw:cancelrem:" + viewing_id)],
+         InlineKeyboardButton("👍 Khách thích", callback_data="vw:liked:" + viewing_id)],
+        [InlineKeyboardButton("🚫 Không đến", callback_data="vw:noshow:" + viewing_id),
+         InlineKeyboardButton("❌ Hủy lịch", callback_data="vw:cancelrem:" + viewing_id)],
         [_off_button()],
     ])
 

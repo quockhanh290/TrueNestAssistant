@@ -707,15 +707,19 @@ async def s2c_sent(update, ctx):
         send_rules.queue_missing_address_notice(uid)
     n = len(s2c["selected"])
     cname = client_html(c.get("name") or "khách")
+    client_pn = send_message.client_pronoun(c)
+    pn = get_pronoun(uid)
     link = ""
     if s2c.get("token") and send_rules.public_base_url():
         link = "\n🌐 " + send_rules.share_links(send_rules.public_base_url(), s2c["token"], n)["url"]
     await q.edit_message_text(
-        f"Đã lưu: gửi {n} tin cho <b>{cname}</b> ✓" + link + (f"\n{s2c.get('reminder')}" if s2c.get("reminder") else ""),
+        f"Em đã ghi gửi {n} căn cho <b>{cname}</b> ✓. Khi {client_pn} ấy trả lời, "
+        f"{pn} bấm [Khách đã chọn căn]. Em sẽ nhắc lại sau 2 ngày."
+        + link + (f"\n{s2c.get('reminder')}" if s2c.get("reminder") else ""),
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup([[
             InlineKeyboardButton(
-                "📝 Cập nhật ngay",
+                "Khách đã chọn căn",
                 callback_data=f"send2client:followup:{c['id']}")],
             [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
         ]))

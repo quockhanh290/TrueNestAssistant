@@ -79,7 +79,7 @@ def test_decline_with_real_request_id_tells_owner(connect_db):
     _run(feat_match.match_connect_request, rid, 4001, target=4003)
     q, ctx = _run(feat_match.match_connect_decline, rid, 4003, action="decline")
     # docs/design/xbroker-v1-spec-2026-10-21.md:629 defines K5 for the owner.
-    assert any(kwargs.get("chat_id") == 4001 and "từ chối" in kwargs.get("text", "").lower()
+    assert any(kwargs.get("chat_id") == 4001 and "chưa muốn kết nối" in kwargs.get("text", "").lower()  # UX-BROKER-REST mục 18
                for _, kwargs in ctx.sent), "K5 phải gửi đúng owner 4001"
 
 
@@ -111,7 +111,7 @@ def test_reinvite_once_after_decline(connect_db):
     _, rid = connect_db
     _run(feat_match.match_connect_request, rid, 4001)
     _, decline_ctx = _run(feat_match.match_connect_decline, rid, 4003, action="decline")
-    assert any(kwargs.get("chat_id") == 4001 and "từ chối" in kwargs.get("text", "").lower()
+    assert any(kwargs.get("chat_id") == 4001 and "chưa muốn kết nối" in kwargs.get("text", "").lower()  # UX-BROKER-REST mục 18
                for _, kwargs in decline_ctx.sent), "lần từ chối phải báo đúng owner 4001"
     q, ctx = _run(feat_match.match_connect_request, rid, 4001)
     assert any(kwargs.get("chat_id") == 4003 and "kết nối" in kwargs.get("text", "").lower()

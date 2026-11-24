@@ -51,8 +51,9 @@ def close_db(tmp_path, monkeypatch):
 
 def _close(path, rid):
     ctx = Ctx()
-    q = Q(f"mreq:close:{rid}", 3001)
-    asyncio.run(feat_match.match_request_close(type("U", (), {"callback_query": q})(), ctx))
+    # UX-BROKER-REST item 22 (24/11): mreq:close only asks; the close itself is the confirm step mreq:closeyes
+    q = Q(f"mreq:closeyes:{rid}", 3001)
+    asyncio.run(feat_match.match_request_close_confirm(type("U", (), {"callback_query": q})(), ctx))
     return q, ctx
 
 
@@ -195,7 +196,10 @@ def test_fourth_change_close_and_reopen_button_closes_through_shared_function(cl
     assert n8, "N8 phải chờ chủ bấm nút, không được tự đóng"
     q = Q(n8, 3001)
     asyncio.run(feat_match.match_request_close(type("U", (), {"callback_query": q})(), ctx))
-    assert get_match_request(rid)["status"] == "closed", "bấm N8 phải đóng request qua handler thật"
+    assert get_match_request(rid)["status"] != "closed", "UX-BROKER-REST mục 22: N8 phải hỏi lại trước khi đóng"
+    q = Q(n8.replace("mreq:close:", "mreq:closeyes:", 1), 3001)
+    asyncio.run(feat_match.match_request_close_confirm(type("U", (), {"callback_query": q})(), ctx))
+    assert get_match_request(rid)["status"] == "closed", "bấm N8 rồi Đóng phải đóng request qua handler thật"
 
 
 def test_close_edit_keeps_owner_label(close_db):

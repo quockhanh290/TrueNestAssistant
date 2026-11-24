@@ -15,6 +15,7 @@ import db
 import db.match as xmatch
 import db.matching as matching
 import db.listing_rules as listing_rules
+import db.vntime as vntime
 from intake import parser as listing_parser
 from media.listing_photos import photo_count
 from intake.normalize import normalize_phone
@@ -328,7 +329,8 @@ def _responses_text_kb(r, resps):
     Responder identities stay anonymous ("Môi giới N") until both sides
     agree to connect via the relay.
     """
-    c = db.get_client(r["client_id"])
+    client_id = r.get("client_id")
+    c = db.get_client(client_id) if client_id else None
     client_name = client_html((c.get("name") if c else None) or "khách")
     lines = [f"🎉 Có {len(resps)} môi giới phản hồi cho khách"
              f" <b>{client_name}</b>:"]
@@ -354,8 +356,13 @@ def _responses_text_kb(r, resps):
             f"💬 Nhắn tin (Môi giới {i})",
             callback_data=f"mresp:msg:{r['id']}:{rp['responder_broker_id']}")])
         if _response_listings(rp)[0]:
+            connect_label = (
+                "⏳ Đã gửi lời mời"
+                if rp.get("requester_consent") and not rp.get("responder_consent")
+                else "🤝 Kết nối (Môi giới %s)" % i
+            )
             kb[-1].append(InlineKeyboardButton(
-                "🤝 Kết nối (Môi giới %s)" % i,
+                connect_label,
                 callback_data=f"mresp:connect:{r['id']}:{rp['responder_broker_id']}"))
     if len(resps) > 6:
         kb = cap_rows(kb, more_url=webapp_url("/xbroker"))
@@ -390,85 +397,6 @@ def _group_link(group_id, message_id):
     return f"https://t.me/{gid.lstrip('@')}/{message_id}"
 
 
-async def match_broadcast_send(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """Post the client's requirement to the broker group."""
-    q = update.callback_query
-    await q.answer()
-    uid = q.from_user.id
-    pn = get_pronoun(uid)
-    client_id, _ = parse_client_cb(q.data, "client:broadcast")
-    c = await require_owned_client(q, ctx, uid, client_id)
-    if not c:
-        return
-    if not config.BROKER_GROUP_ID:
-        await q.edit_message_text(
-            "Tính năng này chưa được bật. Liên hệ admin nhé.",
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton(
-                    "⬅️ Quay lại",
-                    callback_data=f"client:match:{client_id}")]]))
-        return
-    match_reason = matching.client_matchability_reason(c)
-    if match_reason:
-        await q.edit_message_text(
-            match_reason,
-            reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
-                "⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")]]))
-        return
-    # ---- anti-spam gates: ALL checks run BEFORE posting to the group ----
-    ok, reason, info = db.can_broadcast(uid, c)
-    if not ok:
-        await q.edit_message_text(
-            _gate_message(reason, info, pn),
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton(
-                    "⬅️ Quay lại",
-                    callback_data=f"client:{client_id}:0:a:a")]]))
-        return
-    u = q.from_user
-    broker = db.get_broker(uid) or {}
-    broker_label = (f"@{u.username}" if u.username
-                    else broker.get("display_name") or broker.get("name")
-                    or "môi giới")
-    req_summary = xmatch.request_summary_line({"client_id": c["id"]})
-    mr_id = db.create_match_request(uid, client_id, req_summary,
-                                    urgency=c.get("urgency") or "normal")
-    try:
-        sent = await ctx.bot.send_message(
-            chat_id=int(config.BROKER_GROUP_ID),
-            text=_broadcast_text(req_summary, c.get("urgency"), broker_label))
-    except Exception as e:
-        log.warning("broadcast failed: %s", e)
-        db.delete_match_request(mr_id)
-        await q.edit_message_text(
-            f"Em chưa đăng được lên nhóm ({pn} kiểm tra lại giúp em"
-            f" BROKER_GROUP_ID nhé).",
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton(
-                    "⬅️ Quay lại",
-                    callback_data=f"client:match:{client_id}")]]))
-        return
-    db.update_match_request(mr_id, group_message_id=sent.message_id)
-    db.record_broadcast(uid)  # anti-spam stats hook
-    # Proactive: DM brokers whose inventory matches (Khanh 2026-10-16)
-    try:
-        await notify_matching_brokers(ctx, mr_id)
-    except Exception as e:
-        log.warning("proactive notify after broadcast failed: %s", e)
-    await q.edit_message_text(
-        f"Em đã đăng nhu cầu của <b>{client_html(c.get('name'))}</b> "
-        f"lên nhóm rồi nhé ✓\n"
-        f"Có anh em nào reply là em báo {pn} ngay.",
-        parse_mode="HTML",
-        reply_markup=InlineKeyboardMarkup([
-            [InlineKeyboardButton(
-                "📢 Yêu cầu đã đăng",
-                callback_data=f"client:reqs:{client_id}")],
-            [InlineKeyboardButton(
-                "⬅️ Quay lại",
-                callback_data=f"client:{client_id}:0:a:a")]]))
-
-
 def xpost_message(result, pn):
     """Vietnamese text for a db.post_xbroker_request result (bot side)."""
     if result.get("ok"):
@@ -480,20 +408,46 @@ def xpost_message(result, pn):
 
 
 async def match_xpost(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """client:xpost:<id> - post the client's request to every broker with a
-    matching listing (XBROKER2). Same function as the mini app route."""
+    """Show the confirmation preview before posting a cross-broker request."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    client_id, _ = parse_client_cb(q.data, "client:xpost")
+    c = await require_owned_client(q, ctx, uid, client_id)
+    if not c:
+        return
+    summary = xmatch.request_summary_line({"client_id": client_id})
+    await q.edit_message_text(
+        f"📣 Đăng tìm liên môi giới cho <b>{client_html(c.get('name'))}</b>?\n"
+        "Em sẽ gửi nhu cầu này tới các môi giới có căn khớp:\n"
+        f"💰 {html.escape(summary)}\n"
+        "Chỉ hiện nhu cầu, không lộ tên và SĐT khách.",
+        parse_mode="HTML",
+        reply_markup=InlineKeyboardMarkup([
+            [InlineKeyboardButton("📣 Đăng tìm",
+                                  callback_data=f"client:xpostok:{client_id}")],
+            [InlineKeyboardButton("⬅️ Quay lại",
+                                  callback_data=f"client:{client_id}:0:a:a")],
+        ]))
+
+
+async def match_xpost_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Post a confirmed cross-broker request through the shared DB function."""
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
     pn = get_pronoun(uid)
-    client_id, _ = parse_client_cb(q.data, "client:xpost")
+    client_id, _ = parse_client_cb(q.data, "client:xpostok")
     result = db.post_xbroker_request(uid, client_id, "bot")
+    if result.get("ok"):
+        rows = [[InlineKeyboardButton(
+            f"✓ Đã gửi {vntime.now():%H:%M}", callback_data="noop:done")]]
+    else:
+        rows = [[InlineKeyboardButton(
+            "⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")]]
     await q.edit_message_text(
         xpost_message(result, pn),
-        reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "⬅️ Quay lại",
-                callback_data=f"client:{client_id}:0:a:a")]]))
+        reply_markup=InlineKeyboardMarkup(rows))
 
 
 async def match_requests_list(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -530,9 +484,12 @@ async def match_requests_list(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         # whole message ("can't parse entities")
         lines.append(
             f"{i}. 💰 {html.escape(r['requirements_summary'] or '')}{mark}")
-        kb.append([InlineKeyboardButton(
-            f"{i}. Đóng yêu cầu",
-            callback_data=f"mreq:close:{r['id']}")])
+        kb.append([
+            InlineKeyboardButton(f"{i}. 👀 Xem phản hồi",
+                                 callback_data=f"mresp:view:{r['id']}"),
+            InlineKeyboardButton(f"{i}. Đóng yêu cầu",
+                                 callback_data=f"mreq:close:{r['id']}"),
+        ])
     kb.append([InlineKeyboardButton(
         "⬅️ Quay lại", callback_data=f"client:{client_id}:0:a:a")])
     if len(reqs) + 1 > 6:
@@ -550,8 +507,8 @@ async def _all_requests_overview(q, uid, pn):
         await q.edit_message_text(
             f"🤝 <b>Liên kết broker</b>\n\n"
             f"{pn.capitalize()} chưa có yêu cầu nào đang mở.\n"
-            f"Mở 👥 Khách hàng → chọn khách → 📢 Nhờ broker khác tìm"
-            f" để đăng yêu cầu lên nhóm môi giới nhé.",
+            f"Mở 👥 Khách hàng → chọn khách → 🏠 Gợi ý tin → "
+            f"📣 Đăng tìm liên môi giới để nhờ môi giới khác tìm căn nhé.",
             parse_mode="HTML",
             reply_markup=InlineKeyboardMarkup([
                 [InlineKeyboardButton("👥 Khách hàng",
@@ -564,8 +521,12 @@ async def _all_requests_overview(q, uid, pn):
         mark = " ✅ đủ 3 phản hồi" if r["status"] == "matched" else ""
         lines.append(
             f"{i}. 💰 {html.escape(r['requirements_summary'] or '')}{mark}")
-        kb.append([InlineKeyboardButton(
-            f"{i}. Đóng yêu cầu", callback_data=f"mreq:close:{r['id']}")])
+        kb.append([
+            InlineKeyboardButton(f"{i}. 👀 Xem phản hồi",
+                                 callback_data=f"mresp:view:{r['id']}"),
+            InlineKeyboardButton(f"{i}. Đóng yêu cầu",
+                                 callback_data=f"mreq:close:{r['id']}"),
+        ])
     kb.append(back)
     if len(reqs) + 1 > 6:
         kb = cap_rows(kb, more_url=webapp_url("/xbroker"), keep_tail=1)
@@ -574,7 +535,7 @@ async def _all_requests_overview(q, uid, pn):
 
 
 async def match_request_close(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
-    """Close a broadcast request; mark the group message as closed."""
+    """Ask before closing a cross-broker request."""
     q = update.callback_query
     await q.answer()
     uid = q.from_user.id
@@ -584,6 +545,31 @@ async def match_request_close(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not r or r["broker_id"] != uid:
         await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
                                   reply_markup=menu_button_keyboard())
+        return
+    n = db.count_responses(mr_id)
+    c = db.get_client(r["client_id"])
+    back = f"client:reqs:{r['client_id']}" if c else "menu:match"
+    text = f"Đóng yêu cầu này? Có {n} môi giới đã đề xuất, em sẽ báo họ." if n else "Đóng yêu cầu này?"
+    await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup([[
+        InlineKeyboardButton("Đóng", callback_data=f"mreq:closeyes:{mr_id}"),
+        InlineKeyboardButton("Giữ lại", callback_data=back),
+    ]]))
+
+
+async def match_request_close_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """Close once, notify responders, and lock the completed action."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    parts = q.data.split(":")
+    mr_id = parts[2] + ":" + parts[3] if len(parts) >= 4 else ""
+    r = db.get_match_request(mr_id) if mr_id else None
+    if not r or r["broker_id"] != uid:
+        await q.edit_message_text(db.match.REFUSAL_TEXT_VI["expired"],
+                                  reply_markup=menu_button_keyboard())
+        return
+    if not db.match.request_open(r):
+        await q.answer("Đã xong rồi ạ.", show_alert=True)
         return
     notices = db.close_match_request(mr_id, reason="closed_by_owner")
     for notice in notices:
@@ -604,14 +590,10 @@ async def match_request_close(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                      closed=True))
         except Exception as e:
             log.warning("close broadcast edit failed: %s", e)
-    c = db.get_client(r["client_id"])
-    client_id = r["client_id"] if c else None
-    back = (f"client:reqs:{client_id}" if client_id
-            else "menu:clients")
     await q.edit_message_text(
         "Em đã đóng yêu cầu rồi nhé ✓",
         reply_markup=InlineKeyboardMarkup([[
-            InlineKeyboardButton("⬅️ Quay lại", callback_data=back)]]))
+            InlineKeyboardButton("✓ Đã đóng", callback_data="noop:done")]]))
 
 
 async def _send_picker_dm(ctx, user_id, r, scored):
@@ -1402,8 +1384,9 @@ async def match_relay_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     }
     pn = get_pronoun(uid)
     other_label = html.escape(_relay_label(target_id, r))
-    await q.edit_message_text(
-        f"{pn.capitalize()} muốn nhắn gì tới <b>{other_label}</b>?\n"
+    await ctx.bot.send_message(
+        chat_id=uid,
+        text=f"{pn.capitalize()} muốn nhắn gì tới <b>{other_label}</b>?\n"
         f"(Viết tự nhiên, em chuyển giúp. Đừng ghi SĐT nếu không muốn lộ nhé.)",
         parse_mode="HTML",
         reply_markup=InlineKeyboardMarkup([[
@@ -1512,8 +1495,9 @@ async def match_connect_request(update, ctx):
         await q.edit_message_text("Yêu cầu này không còn nữa.")
         return
     if not row.get("_requester_changed", True):
-        await q.edit_message_text(
-            f"{get_pronoun(uid).capitalize()} đã gửi rồi, đang chờ bên kia phản hồi ạ.")
+        await q.answer(
+            f"{get_pronoun(uid).capitalize()} đã gửi rồi, đang chờ bên kia phản hồi ạ.",
+            show_alert=True)
         return
 
     if just_unlocked:
@@ -1527,9 +1511,8 @@ async def match_connect_request(update, ctx):
     try:
         await ctx.bot.send_message(
             chat_id=responder_id,
-            text=(f"🤝 <b>🔍 Cần tìm listing</b> muốn kết nối với {pn}!\n"
-                  f"Yêu cầu: {summary}\n\n"
-                  f"{Pn} đồng ý chia sẻ thông tin liên hệ không?"),
+            text=(f"🤝 Môi giới đang tìm căn [{summary}] muốn kết nối trực tiếp với {pn}. "
+                  f"Liên hệ chỉ hiện khi cả hai bên đồng ý. {Pn} đồng ý không ạ?"),
             parse_mode="HTML",
             reply_markup=InlineKeyboardMarkup([
                 [InlineKeyboardButton("✅ Đồng ý kết nối",
@@ -1539,8 +1522,9 @@ async def match_connect_request(update, ctx):
             ]))
     except Exception as e:
         log.warning("connect notify failed: %s", e)
-    await q.edit_message_text(
-        f"Đã gửi yêu cầu kết nối! Em báo {get_pronoun(uid)} khi bên kia phản hồi nhé ⏳")
+    resps = db.list_responses(req_id)
+    text, kb = _responses_text_kb(r, resps)
+    await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
 
 
 async def match_connect_accept(update, ctx):
@@ -1591,13 +1575,10 @@ async def match_connect_decline(update, ctx):
     r = db.get_match_request(req_id)
     from db import renter_owner
     if r and renter_owner.owner_delivery(r)["route"] == "broker":
-        pn = get_pronoun(r["broker_id"])
         try:
             await ctx.bot.send_message(
                 chat_id=r["broker_id"],
-                text="🏠 <b>Có listing</b> đã từ chối kết nối. "
-                     f"{pn.capitalize()} thử với tin khác nhé!",
-                parse_mode="HTML")
+                text="Môi giới bên kia chưa muốn kết nối lúc này ạ.")
         except Exception as e:
             log.warning("decline notify failed: %s", e)
 

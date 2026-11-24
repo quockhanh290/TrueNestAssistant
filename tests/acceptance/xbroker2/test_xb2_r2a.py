@@ -57,7 +57,7 @@ def test_detail_flag_present_only_when_no_matching_stock(h):
 
     h.listing(uid=OWNER)                                      # a matching listing
     status, d = h.web("GET", f"/api/client/{cid}")
-    assert d["xbroker"] is None                               # has a match -> no entry
+    assert d["xbroker"] == {"open_request_id": None}          # has a match -> entry too (UX-BROKER-REST 8b, 24/11)
 
     far = h.client(OWNER, name="Khach xa", bedrooms=4, max_price=3_000_000)
     status, d = h.web("GET", f"/api/client/{far}")
