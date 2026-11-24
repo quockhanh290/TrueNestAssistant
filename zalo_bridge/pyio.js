@@ -115,11 +115,11 @@ const saveDeps = {
       fs.rmSync(tdir, { recursive: true, force: true });
     }
   },
-  answerToBot(tgId, text) {
-    return worker.request("answer", { tg_id: tgId, text });
+  answerToBot(tgId, text, quoteIds) {
+    return worker.request("answer", { tg_id: tgId, text, quote_ids: quoteIds || [] });
   },
   getRelayRows() { return worker.request("relay_pending"); },
-  markRelaySent(rowId) { return worker.request("relay_sent", { row_id: rowId }); },
+  markRelaySent(rowId, extId) { return worker.request("relay_sent", { row_id: rowId, ext_id: extId }); },
 };
 
 module.exports = { PYTHON, dbCall, saveCli, saveDeps, PythonWorker };

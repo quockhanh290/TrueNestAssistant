@@ -21,6 +21,7 @@ import itertools
 import logging
 import os
 import shutil
+import threading
 import time
 
 from telegram import InputMediaPhoto, Update
@@ -30,6 +31,62 @@ from db import bridge as bridge_db
 from intake.bridge_relay import suppress_relay
 
 log = logging.getLogger(__name__)
+
+_SKIP_MARK = "maximum number of running instances"
+_SKIP_JOB = "bridge_outbox_send"
+_SKIP_WINDOW = 600.0
+_skip_filter = None
+
+
+class _SkipLogFilter(logging.Filter):
+    """BRIDGEREPLY R7: the 0.25 s bridge job is skipped (max_instances=1) while a
+    slow row runs; collapse APScheduler's warning per skip into one summary."""
+
+    def __init__(self, clock):
+        super().__init__()
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._start = None
+        self._count = 0
+        self._longest_ms = 0
+
+    def note_duration(self, ms) -> None:
+        with self._lock:
+            self._longest_ms = max(self._longest_ms, int(ms))
+
+    def filter(self, record) -> bool:
+        try:
+            msg = record.getMessage()
+        except Exception:  # noqa: BLE001 - never break logging
+            return True
+        if _SKIP_MARK not in msg or _SKIP_JOB not in msg:
+            return True
+        now = self._clock()
+        summary = None
+        with self._lock:
+            if self._start is None:
+                self._start = now
+            elif now - self._start >= _SKIP_WINDOW:
+                summary = (self._count, self._longest_ms)
+                self._start, self._count, self._longest_ms = now, 0, 0
+            self._count += 1
+        if summary:
+            log.info("bridge_outbox_send: bỏ %d lượt trong 10 phút (lượt dài nhất %d ms)",
+                     summary[0], summary[1])
+        return False
+
+
+def install_skip_log_filter(clock=time.monotonic):
+    """Attach (once) the skip-warning filter to the apscheduler logger."""
+    global _skip_filter
+    lg = logging.getLogger("apscheduler.scheduler")
+    for existing in lg.filters:
+        if isinstance(existing, _SkipLogFilter):
+            _skip_filter = existing
+            return existing
+    _skip_filter = _SkipLogFilter(clock)
+    lg.addFilter(_skip_filter)
+    return _skip_filter
 
 SOURCE_LABELS = {"zalo": "Zalo", "whatsapp": "WhatsApp"}
 ALBUM_MAX = 10          # Telegram media group limit

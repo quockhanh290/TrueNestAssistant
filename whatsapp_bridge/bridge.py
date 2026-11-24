@@ -114,7 +114,9 @@ def _alert_for_http_error(exc: Exception) -> None:
 
 # ------------------------------------------------------------------ send
 
-def _graph_post(payload: dict) -> bool:
+def _graph_post(payload: dict):
+    """POST to Graph. Returns the sent message id (str) on success, True when
+    sent but no id could be read, False on failure."""
     if not ACCESS_TOKEN or not PHONE_NUMBER_ID:
         log.warning("WA creds missing; cannot send: %s", str(payload)[:120])
         return False
@@ -127,18 +129,25 @@ def _graph_post(payload: dict) -> bool:
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             status = getattr(resp, "status", 200)
+            body = resp.read()
             if status != 200:
-                body = resp.read()
                 if _is_token_error(status, body):
                     _alert_token()
-            return status == 200
+                return False
+            try:
+                mid = json.loads(body or b"{}")["messages"][0]["id"]
+                if isinstance(mid, str) and mid:
+                    return mid
+            except Exception:  # noqa: BLE001 - id is optional
+                pass
+            return True
     except Exception as exc:
         _alert_for_http_error(exc)
         log.warning("graph send failed", exc_info=True)
         return False
 
 
-def wa_send_text(to: str, body: str, quote_msg_id: str = "") -> bool:
+def wa_send_text(to: str, body: str, quote_msg_id: str = ""):
     payload = {"messaging_product": "whatsapp", "recipient_type": "individual",
                "to": to, "type": "text", "text": {"body": body}}
     if quote_msg_id:
@@ -396,11 +405,18 @@ def _send_guide(phone: str):
 
 # ------------------------------------------------------------------ buttons
 
-def handle_button(sender: str, button_id: str):
+def _log_answer(res) -> None:
+    if isinstance(res, dict) and res.get("ok"):
+        log.info("bridge answer kind=%s quote=%s", res.get("kind"), res.get("quote") or "none")
+
+
+def handle_button(sender: str, button_id: str, quote_id: str = ""):
     phone = wam.normalize_phone(sender)
     tg_id = wam.get_telegram_id_by_phone(phone)
     if tg_id is not None and button_id.startswith("n:") and button_id[2:].isdigit():
-        bridge_save.answer_to_bot(tg_id, button_id[2:], "whatsapp")
+        _log_answer(bridge_save.answer_to_bot(
+            tg_id, button_id[2:], "whatsapp",
+            quote_ids=[quote_id] if quote_id else []))
 
 # ------------------------------------------------------------------ routing
 
@@ -422,7 +438,10 @@ def route_event(sender_raw: str, ev: Event):
     body = (ev.body or "").strip()
     if (ev.kind == "text" and len(body) <= 300
             and bridge_db.active_channel(tg_id, channel="whatsapp") is not None):
-        bridge_save.answer_to_bot(tg_id, ev.body or "", "whatsapp")
+        quote_id = (ev.meta or {}).get("quote_id")
+        _log_answer(bridge_save.answer_to_bot(
+            tg_id, ev.body or "", "whatsapp",
+            quote_ids=[quote_id] if quote_id else []))
         return
     if ev.kind == "text" and body.upper() in _KEYWORDS:
         ev = Event(sender=phone, kind="keyword", body=body.upper(),
@@ -444,15 +463,19 @@ def _extract(event: dict):
                 sender = msg.get("from", "")
                 mid = msg.get("id", "")
                 mtype = msg.get("type")
+                ctx = msg.get("context")
+                quote_id = ctx.get("id") if isinstance(ctx, dict) else None
+                quote_id = quote_id if isinstance(quote_id, str) else ""
                 if mtype == "interactive":
                     bid = parse_button_reply(msg)
                     if bid:
-                        buttons.append((sender, bid))
+                        buttons.append((sender, bid, quote_id))
                 elif mtype == "text":
                     events.append((sender, Event(
                         sender=sender, kind="text",
                         body=(msg.get("text") or {}).get("body", ""),
-                        msg_id=mid)))
+                        msg_id=mid,
+                        meta={"quote_id": quote_id} if quote_id else {})))
                 elif mtype in ("image", "video", "audio", "document"):
                     media = msg.get(mtype) or {}
                     events.append((sender, Event(
@@ -496,7 +519,9 @@ def _tick_once():
             suffix = "".join(f"\n{o['n']}. {o.get('label') or ''}" for o in options)
             sent = wa_send_text(phone, (row.get("text") or "") + suffix)
         if sent:
-            bridge_db.mark_relay_sent(row["id"], now=now)
+            bridge_db.mark_relay_sent(
+                row["id"], now=now,
+                ext_msg_id=sent if isinstance(sent, str) and sent else None)
     for sender, eng in list(_engines.items()):
         tg_id = wam.get_telegram_id_by_phone(sender)
         if tg_id is None:
@@ -594,8 +619,8 @@ class Handler(BaseHTTPRequestHandler):
             events, buttons = _extract(event)
             for sender, ev in events:
                 route_event(sender, ev)
-            for sender, bid in buttons:
-                handle_button(sender, bid)
+            for sender, bid, quote_id in buttons:
+                handle_button(sender, bid, quote_id)
         except Exception:
             log.warning("webhook handling failed", exc_info=True)
 

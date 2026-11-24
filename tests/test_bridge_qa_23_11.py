@@ -77,14 +77,15 @@ def test_answer_number_maps_to_latest_options_and_text_stays_text(broker):
     _relay_row(broker, "Thẻ tóm tắt", OPTS, mid=777)
     _relay_row(broker, "Dòng không có nút", [], mid=778)       # mới nhất CÓ options vẫn là 777
     assert bridge_save.answer_to_bot(broker, " 2. ", "whatsapp") == {"ok": True, "kind": "callback"}
-    assert bridge_save.answer_to_bot(broker, "7", "whatsapp")["kind"] == "text"
+    # BRIDGEREPLY 24/11 (Khanh): số không thuộc câu đang mở nào -> bot nhắc, không chuyển cho bot
+    assert bridge_save.answer_to_bot(broker, "7", "whatsapp")["kind"] == "remind"
     assert bridge_save.answer_to_bot(broker, "cọc 1 tháng, thuê tối thiểu 6 tháng",
                                      "whatsapp")["kind"] == "text"
     a = _answers()
     assert a[0]["kind"] == "callback" and a[0]["data"] == "cfm:edit:tg:x"
     assert a[0]["tg_message_id"] == 777 and a[0]["broker_id"] == broker
-    assert a[1] == {**a[1], "kind": "text", "text": "7"}
-    assert a[2]["text"] == "cọc 1 tháng, thuê tối thiểu 6 tháng" and a[2]["channel"] == "whatsapp"
+    assert len(a) == 2
+    assert a[1]["text"] == "cọc 1 tháng, thuê tối thiểu 6 tháng" and a[1]["channel"] == "whatsapp"
 
 
 def test_answer_refused_without_session_broker_or_text(broker):
