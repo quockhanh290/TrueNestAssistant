@@ -65,7 +65,8 @@ def fill(route, w):
 
 
 def test_route_list_not_empty():
-    assert len(ROUTES) > 20, ROUTES
+    # 23/11: viết lại 18 màn admin/môi giới sang v3 nên còn 16 route chỉ-v2; ngưỡng cũ >20 không còn đúng. Vẫn đòi danh sách không rỗng (>10) để test duyệt không pass rỗng.
+    assert len(ROUTES) > 10, ROUTES
 
 
 def test_every_live_v2_route_mounts_in_v3_frame_without_error(world):

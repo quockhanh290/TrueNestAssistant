@@ -164,13 +164,33 @@ def defaulted_labels(broker_id: int, parsed: dict) -> list[str]:
     return out
 
 
+def _offerable(field: str, value, defaults: dict) -> bool:
+    """The one rule: a real field, a valid choice, no default yet."""
+    return field in FIELDS and _label(field, value) is not None and field not in defaults
+
+
+def offer_candidates(broker_id: int, pairs) -> list[list[str]]:
+    """Read-only: [[field, value_norm]] in FIELDS order, one per field, that could still be offered
+    (valid choice, no default, never offered). Never writes."""
+    defaults = get_defaults(broker_id)
+    wanted = {}
+    for field, value in pairs or []:
+        if _offerable(field, value, defaults):
+            wanted[field] = _norm(value)
+    if not wanted:
+        return []
+    with closing(connect()) as conn:
+        migrate(conn)
+        offered = {r["field"] for r in conn.execute(
+            "SELECT field FROM broker_listing_default_offers WHERE broker_id = ?", (int(broker_id),))}
+    return [[f, wanted[f]] for f in FIELDS if f in wanted and f not in offered]
+
+
 def offer_after_answer(broker_id: int, field: str, value) -> dict | None:
     """First answer to one of the four questions: offer it as a default, once per field."""
-    if field not in FIELDS:
+    if not _offerable(field, value, get_defaults(broker_id)):
         return None
     label = _label(field, value)
-    if label is None or field in get_defaults(broker_id):
-        return None
     with closing(connect()) as conn:
         migrate(conn)
         cur = conn.execute(

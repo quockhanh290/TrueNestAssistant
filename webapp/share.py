@@ -899,14 +899,26 @@ def _rented_card(f, broker, lang="vi"):
 
 
 def _compare_table(facts, lang="vi"):
-    def row(label, key, num=False):
+    def best_indices(raw_key, largest=False):
+        available = [(i, f["p"].get(raw_key)) for i, f in enumerate(facts) if not f["rented"]]
+        available = [(i, value) for i, value in available if value not in (None, "")]
+        if len(available) < 2:
+            return set()
+        best = (max if largest else min)(value for _, value in available)
+        return {i for i, value in available if value == best}
+
+    best_price = best_indices("price_vnd")
+    best_area = best_indices("area_m2", largest=True)
+
+    def row(label, key, num=False, best_kind=None, best=None):
         vals = [f[key] for f in facts]
         if not any(vals):
             return ""
-        cls = ' class="num"' if num else ""
-        cells = "".join(
-            f'<td{cls}>{_esc(v) if v else "—"}</td>'
-            for v in vals)
+        cells = ""
+        for i, value in enumerate(vals):
+            cls = ' class="num"' if num else ""
+            best_attr = f' data-best="{best_kind}"' if best_kind and i in best else ""
+            cells += f'<td{cls}{best_attr}>{_esc(value) if value else "—"}</td>'
         return f"<tr><th>{label}</th>{cells}</tr>"
 
     def compare_head(f):
@@ -927,8 +939,10 @@ def _compare_table(facts, lang="vi"):
         "furnishing", "area", "type", "move_in", "deposit", "min_lease", "pets",
         "electricity", "water", "management")}
     rows = "".join([
-        row(labels["rent"], "price_cell", num=True), row(labels["bedrooms"], "bedrooms"),
-        row(labels["bathrooms"], "bathrooms"), row(labels["size"], "area_cell"),
+        row(labels["rent"], "price_cell", num=True, best_kind="price", best=best_price),
+        row(labels["bedrooms"], "bedrooms"),
+        row(labels["bathrooms"], "bathrooms"),
+        row(labels["size"], "area_cell", best_kind="area", best=best_area),
             row(labels["floor"], "floor"), row(labels["direction_compare"], "direction"),
         row(labels["view"], "view"), row(labels["furnishing"], "furnishing"),
         row(labels["area"], "area_label"), row(labels["type"], "type_text"),
@@ -940,7 +954,9 @@ def _compare_table(facts, lang="vi"):
     return (f'<section class="card-b cmp" data-card><h2>{_esc(share_text.text(lang, "compare"))}</h2>'
             f'<p class="hint">{_esc(share_text.text(lang, "compare_hint"))}</p>'
             f'<div class="cmpw"><table><thead><tr><th></th>{head}</tr></thead>'
-            f'<tbody>{rows}</tbody></table></div></section>')
+            f'<tbody>{rows}</tbody></table></div>'
+            f'<div class="cmplegend" data-best-legend><i></i>'
+            f'<span>{_esc(share_text.text(lang, "best_legend"))}</span></div></section>')
 
 
 SCHEME_JS = """(function(){try{var m=window.matchMedia('(prefers-color-scheme: light)');var r=document.documentElement;
@@ -1243,7 +1259,8 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
 
 
 # Page-only styles for the B look of the list (mau B s1-list); colours come from tokens only.
-PAGE_CSS = """[data-renter] .hd-b{padding:var(--s-4) var(--gutter) 0}
+PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:400;font-display:swap;src:url(/static/v2/fonts/be-vietnam-pro-400-vietnamese.woff2) format('woff2')}
+[data-renter] .hd-b{padding:var(--s-4) var(--gutter) 0}
 [data-renter] .hd-b h1{font:var(--t-h1);margin:12px 0 0}
 [data-renter] .hd-b__sub{font:var(--t-quiet);color:var(--c-muted);margin-top:2px}
 [data-renter] .hd-b__row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:var(--s-2)}
@@ -1263,12 +1280,13 @@ PAGE_CSS = """[data-renter] .hd-b{padding:var(--s-4) var(--gutter) 0}
 
 
 def _page(title, body, lang="vi", protected=(), client_pronoun="bạn"):
-    return f"""<!DOCTYPE html><html lang="{lang}" data-renter><head><meta charset="utf-8">
+    return f"""<!DOCTYPE html><html lang="{lang}" data-renter data-palette="cl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script data-role="scheme">{SCHEME_JS}</script>
 <title>{_esc(title)} · TrueNest</title>
-<link rel="stylesheet" href="/static/v2/tokens.css">
+<link rel="stylesheet" href="/static/v3/tokens.css">
+<link rel="stylesheet" href="/static/v3/share3.css">
 <link rel="stylesheet" href="/static/v2/renter.css"><style>{PAGE_CSS}</style></head>
 <body>{body}<script>{PAGE_JS}</script></body></html>"""
 

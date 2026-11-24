@@ -66,7 +66,7 @@ async def send_tick(ctx):
                 chat_id, lines, payload.get("listing_count", 0), nudge=bool(payload.get("nudge")))
             rows = [[InlineKeyboardButton(
                 renter_text.broker_viewing_text("button", chat_id),
-                web_app=WebAppInfo(url=webapp_url("/pick/" + request_id, ui="v2")))]]
+                web_app=WebAppInfo(url=webapp_url("/viewings", tab="pending")))]]
             if several:
                 rows.insert(0, [InlineKeyboardButton(
                     renter_text.broker_viewing_text("button_homes", chat_id, n=len(lines) or payload.get("listing_count")),

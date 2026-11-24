@@ -1,0 +1,48 @@
+# Unit cau Zalo cua mot moi truong. %i = ten moi truong.
+# Bat: systemctl enable --now truenest-zalo@staging
+# Ghép nói: ma QR duoc gui rieng qua bot ops cho admin, khong ghi ra dia.
+[Unit]
+Description=TrueNest Zalo bridge (%i)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+ConditionPathExists=/etc/truenest/%i.env
+ConditionPathExists=/opt/truenest/app/current/%i/zalo_bridge/bridge.js
+
+[Service]
+Type=simple
+User=truenest
+Group=truenest
+Slice=truenest-%i.slice
+EnvironmentFile=/etc/truenest/%i.env
+Environment=ZALO_BRIDGE_DATA=/var/lib/truenest/%i/bridge/zalo TRUENEST_PYTHON=/opt/truenest/venv/bin/python
+WorkingDirectory=/opt/truenest/app/current/%i
+ExecStart=/usr/bin/node /opt/truenest/app/current/%i/zalo_bridge/bridge.js
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=45
+
+MemoryMax=300M
+TasksMax=300
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/truenest/%i
+# Soat bao mat 15/11 M9: moi truong nay khong doc duoc bi mat (/etc/truenest: env khac, r2.env, backup.key) va
+# du lieu cua moi truong khac. EnvironmentFile van nap duoc (systemd doc bang root truoc khi dung namespace).
+InaccessiblePaths=/etc/truenest
+TemporaryFileSystem=/var/lib/truenest:ro
+BindPaths=/var/lib/truenest/%i
+
+[Install]
+WantedBy=multi-user.target

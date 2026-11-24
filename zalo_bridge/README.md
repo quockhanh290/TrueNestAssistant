@@ -46,10 +46,19 @@ HUY (<=10 phút) = huỷ lần lưu gần nhất. HUY LINK = huỷ liên kết.
 ## Run
 
 ```bash
-npm install
-node bridge.js --pair   # lần đầu: quét QR bằng tài khoản Zalo phụ
-node bridge.js          # các lần sau
+npm ci --omit=dev --ignore-scripts
+node bridge.js
 ```
+
+Lần đầu chưa có `data/zalo-credentials.json`, cầu **không thoát**: nó chờ ở trạng thái chưa ghép. Admin mở mini app
+**Quản trị › Cầu Zalo › Tạo mã QR**; mã QR chỉ nằm trong bộ nhớ cầu (nghe `127.0.0.1:ZALO_BRIDGE_PORT`, mặc định 8797,
+cần header `X-Bridge-Key`), không ghi đĩa, không in log. Mở Zalo trên điện thoại bằng tài khoản **phụ**, vào Zalo >
+trình quét QR và quét trong 60 giây. Mỗi lần bấm có tối đa 3 mã QR; hết lượt thì bấm Tạo mã QR lại. Khi quét thành
+công, phiên được lưu với quyền `0600` và cầu bắt đầu nghe tin, không cần khởi động lại.
+
+Nếu phiên đã lưu hết hiệu lực, cầu xoá tệp phiên hỏng, về trạng thái chưa ghép và bot ops nhắn admin (chữ, không ảnh):
+"Cầu Zalo mất phiên đăng nhập. Mở Quản trị › Cầu Zalo để quét mã mới." Chưa xác minh việc quét QR từ ảnh trong thư
+viện trên cùng một điện thoại; cần thử bằng máy thật.
 
 ## One-time bot wiring (Khanh, trong bot.py)
 

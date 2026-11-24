@@ -1,0 +1,44 @@
+/* Public-share bridge: legacy renter.css names backed by the v3 cl palette. */
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:400;font-display:swap;src:url(/static/v2/fonts/be-vietnam-pro-400-vietnamese.woff2) format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:400;font-display:swap;src:url(/static/v2/fonts/be-vietnam-pro-400-latin.woff2) format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:500;font-display:swap;src:url(/static/v2/fonts/be-vietnam-pro-500-vietnamese.woff2) format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:500;font-display:swap;src:url(/static/v2/fonts/be-vietnam-pro-500-latin.woff2) format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:600;font-display:swap;src:url(/static/v2/fonts/be-vietnam-pro-600-vietnamese.woff2) format('woff2')}
+@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-weight:600;font-display:swap;src:url(/static/v2/fonts/be-vietnam-pro-600-latin.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url(/static/v2/fonts/jetbrains-mono-500-vietnamese.woff2) format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url(/static/v2/fonts/jetbrains-mono-500-latin.woff2) format('woff2')}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:700;font-display:swap;src:url(/static/v2/fonts/space-grotesk-700-vietnamese.woff2) format('woff2')}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:700;font-display:swap;src:url(/static/v2/fonts/space-grotesk-700-latin.woff2) format('woff2')}
+
+:root{
+  color-scheme:light dark;
+  --c-bg:var(--b-bg);--c-surface:var(--b-surface);--c-surface-quiet:var(--b-surface-2);
+  --c-border:var(--b-line);--c-text:var(--b-ink);--c-muted:var(--b-ink-2);
+  --c-placeholder:var(--b-ink-3);--c-chevron:var(--b-ink-3);--c-accent-text:var(--b-link);
+  --c-primary:var(--b-primary);--c-on-primary:var(--b-on-primary);
+  --c-primary-disabled:color-mix(in srgb,var(--b-primary) 45%,var(--b-surface));
+  --c-on-primary-disabled:var(--b-on-primary);--c-bad:var(--b-urgent);--c-warn:var(--b-soon);
+  --c-field:var(--b-surface-2);--c-surface-thumb:var(--b-surface-2);
+  --c-icon-btn-bg:color-mix(in srgb,var(--b-ink) 8%,transparent);
+  --c-skel-hi:color-mix(in srgb,var(--b-ink) 8%,var(--b-surface));
+  --c-bad-soft:var(--st-urgent-soft);--c-photo-fallback:var(--b-photo-bg);--c-overlay:var(--b-scrim);
+  --st-open-bg:var(--st-open-soft);--st-open-bd:color-mix(in srgb,var(--b-open) 45%,transparent);--st-open-fg:var(--b-open);
+  --st-soon-bg:var(--st-soon-soft);--st-soon-bd:color-mix(in srgb,var(--b-soon) 45%,transparent);--st-soon-fg:var(--b-soon);
+  --st-rented-bg:var(--st-rented-soft);--st-rented-bd:color-mix(in srgb,var(--b-rented) 45%,transparent);--st-rented-fg:var(--b-rented);
+  --st-attn-bg:var(--st-urgent-soft);--st-attn-bd:color-mix(in srgb,var(--b-urgent) 45%,transparent);--st-attn-fg:var(--b-urgent);
+  --f-body:'Be Vietnam Pro',system-ui,sans-serif;--f-mono:'JetBrains Mono',ui-monospace,monospace;
+  --f-num:'Space Grotesk','Be Vietnam Pro',system-ui,sans-serif;
+  --t-card:600 15px/22px var(--f-body);--t-body:400 14px/20px var(--f-body);--t-input:400 16px/22px var(--f-body);
+  --t-meta:500 13px/18px var(--f-body);--t-quiet:400 13px/18px var(--f-body);--t-chip:500 14px/18px var(--f-body);
+  --t-badge:600 11px/14px var(--f-body);--t-mono-sm:500 12px/16px var(--f-mono);--t-section:500 13px/18px var(--f-body);
+  --t-price-xl:700 34px/38px var(--f-num);--t-price-l:700 24px/28px var(--f-num);--t-price-m:700 18px/22px var(--f-num);
+  --t-h1:600 22px/28px var(--f-body);--t-h2:600 17px/24px var(--f-body);
+  --s-1:4px;--s-2:8px;--s-3:12px;--s-4:16px;--s-5:24px;
+  --gutter:16px;--app-max:420px;--tap:44px;--field-h:46px;--bar-h:76px;
+  --r-card:8px;--r-field:10px;--r-btn:10px;--r-thumb:8px;--r-pill:9999px;--r-photo:14px;--r-sheet:20px;--r-chip:9999px;
+  --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--z-sticky:50;--sh-card:none;
+}
+
+[data-renter] .cmp td[data-best]{background:var(--st-open-soft)}
+[data-renter] .cmplegend{display:flex;align-items:center;gap:8px;padding:10px 14px;color:var(--c-muted);font:var(--t-quiet)}
+[data-renter] .cmplegend i{width:12px;height:12px;border-radius:4px;background:var(--st-open-soft);flex:none}
