@@ -27,6 +27,7 @@ const { createSendQueue } = require("./throttle.js");
 const { pair } = require("./pairing.js");
 const { bridgeKey, createQrState, createQrServer } = require("./qrserver.js");
 const { loginWithQr } = require("./qrlogin.js");
+const { backoffMs, loginSaved, watchListener } = require("./session.js");
 
 // ---- config ----
 const ROOT = path.resolve(__dirname, "..");
@@ -83,6 +84,11 @@ function sendText(token, chatId, text) {
 
 function tgSend(chatId, text) {
   void sendText(BOT_TOKEN, chatId, text).catch(() => {});
+}
+
+function notifyOps(text) {
+  if (!OPS_BOT_TOKEN || !ADMIN_ID) return Promise.resolve(false);
+  return sendText(OPS_BOT_TOKEN, ADMIN_ID, text).catch(() => false);
 }
 
 // ---- state persistence (atomic) ----
@@ -179,7 +185,14 @@ function startListening(api) {
     });
   }
   setInterval(() => core.tick().catch((e) => console.error("tick:", e.message)), 1000);
-  api.listener.start();
+  watchListener(api, {
+    log: console.log,
+    notifyOps,
+    now: Date.now,
+    setTimer: setTimeout,
+    setIntervalFn: setInterval,
+    clearIntervalFn: clearInterval,
+  });
   console.log("Zalo bridge v2 listening (1:1 DMs only, posts handed to the Telegram bot).");
 }
 
@@ -225,21 +238,31 @@ async function main() {
   await qrServer.listen(QR_PORT);
 
   if (fs.existsSync(CRED_PATH)) {
-    try {
-      const creds = JSON.parse(fs.readFileSync(CRED_PATH, "utf8"));
-      const api = await zalo.login(creds);
-      qrState.setStatus("paired");
-      startListening(api);
-    } catch {
-      try { fs.unlinkSync(CRED_PATH); } catch { /* already gone */ }
-      qrState.setStatus("unpaired");
-      if (OPS_BOT_TOKEN && ADMIN_ID) {
-        await sendText(
-          OPS_BOT_TOKEN,
-          ADMIN_ID,
-          "Cầu Zalo mất phiên đăng nhập. Mở Quản trị › Cầu Zalo để quét mã mới.",
-        ).catch(() => {});
+    let attempt = 0;
+    let retryNoticeSent = false;
+    while (fs.existsSync(CRED_PATH)) {
+      const result = await loginSaved(zalo, CRED_PATH, { fs, now: Date.now });
+      if (result.api) {
+        qrState.setStatus("paired");
+        startListening(result.api);
+        break;
       }
+      if (result.status === "rejected") {
+        qrState.setStatus("unpaired");
+        await notifyOps(
+          `Cầu Zalo mất phiên đăng nhập (${result.tag}). Mở Quản trị › Cầu Zalo để quét mã mới.`,
+        );
+        break;
+      }
+
+      const delay = backoffMs(attempt);
+      console.log(`zalo saved login failed ${result.tag}, retry in ${delay / 1000}s`);
+      attempt += 1;
+      if (attempt >= 3 && !retryNoticeSent) {
+        retryNoticeSent = true;
+        await notifyOps(`Cầu Zalo đăng nhập phiên lưu thất bại 3 lần (${result.tag}); sẽ tiếp tục thử lại.`);
+      }
+      await new Promise((resolve) => setTimeout(resolve, delay));
     }
   }
 }
