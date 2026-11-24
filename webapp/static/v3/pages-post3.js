@@ -9,7 +9,7 @@
   var esc = UI.esc, I = UI.ICON;
   var LANGS = [['vi', 'Tiếng Việt'], ['en', 'English'], ['ko', '한국어'], ['zh', '中文'], ['ru', 'Русский']];
 
-  function shell(title, cls, inner) { return '<div class="tn-page v3-page ' + cls + '"><h1 class="sr-only">' + esc(title) + '</h1>' + inner + '</div>'; }
+  function shell(title, cls, inner, sub) { return '<div class="tn-page v3-page ' + cls + '"><h1 class="' + (sub === undefined ? 'sr-only' : 'v3-h1') + '">' + esc(title) + '</h1>' + (sub === undefined ? '' : '<p class="v3-post-sub" data-sub>' + esc(sub) + '</p>') + inner + '</div>'; }
   function copyOut(text, okMsg) {
     var done = function (ok) { if (ok === false) { PF.haptic.error(); UI.toast('Không sao chép được, nhấn giữ chữ để chép'); } else { PF.haptic.success(); UI.toast(okMsg); } };
     var p = PF.copyText(text);
@@ -27,24 +27,20 @@
    * /listings/:id/post
    * ===================================================================================================== */
   function postSkeleton() {
-    return UI.skWrap('<div class="v3-post-card">' + UI.sb('100%', 14) + UI.sb('90%', 14, 'margin-top:10px') + UI.sb('95%', 14, 'margin-top:10px') + UI.sb('60%', 14, 'margin-top:10px') + UI.sb('100%', 14, 'margin-top:20px') + UI.sb('80%', 14, 'margin-top:10px') + '</div>' +
-      '<div class="v3-post-stats">' + UI.sb('100%', 64, 'border-radius:14px') + UI.sb('100%', 64, 'border-radius:14px') + UI.sb('100%', 64, 'border-radius:14px') + '</div>');
+    return UI.skWrap('<div class="v3-post-card">' + UI.sb('100%', 14) + UI.sb('90%', 14, 'margin-top:10px') + UI.sb('95%', 14, 'margin-top:10px') + UI.sb('60%', 14, 'margin-top:10px') + UI.sb('100%', 14, 'margin-top:20px') + UI.sb('80%', 14, 'margin-top:10px') + '</div>');
   }
   App.route('/listings/:id/post', 'Bài đăng', function (ctx) {
     var id = ctx.params.id, lang = 'vi', langs = [], text = '', outdated = false, canUseDescription = false, handle = null, busy = false, genErr = null, genKey = API.newKey(), loadedPost = false, regenNotice = '', regenNoticeAction = false;
-    ctx.el.innerHTML = shell('Bài đăng', 'v3-post', '<div data-head></div><div class="tn-chips tn-chips--wrap noscroll v3-post-langs" data-langs role="tablist" aria-label="Ngôn ngữ"></div><div data-body class="v3-post-body"></div>');
-    var headEl = ctx.el.querySelector('[data-head]'), langEl = ctx.el.querySelector('[data-langs]'), body = ctx.el.querySelector('[data-body]');
-    headEl.innerHTML = UI.skWrap(UI.skRows(1, 'tile'));
-    API.listing(id).then(function (d) {
-      var price = UI.fmtPrice(d.price_vnd);
-      headEl.innerHTML = U3.rows([U3.row({ to: '/listings/' + encodeURIComponent(id), icon: 'building', label: titleOf(d), sub: [price ? price + '/tháng' : '', d.district].filter(Boolean).join(' · ') })]);
-    }, function () { headEl.innerHTML = ''; /* tieu de phu, bo qua loi */ });
+    ctx.el.innerHTML = shell('Bài đăng', 'v3-post', '<section class="v3-post-cfg" data-cfg hidden><h2 class="v3-post-ct">Đăng ở đâu</h2><div class="v3-post-lb">Ngôn ngữ</div><div class="v3-seg v3-post-langs" data-langs role="tablist" aria-label="Ngôn ngữ"></div></section><div data-body class="v3-post-body"></div>', '');
+    var subEl = ctx.el.querySelector('[data-sub]'), cfgEl = ctx.el.querySelector('[data-cfg]'), langEl = ctx.el.querySelector('[data-langs]'), body = ctx.el.querySelector('[data-body]');
+    API.listing(id).then(function (d) { subEl.textContent = titleOf(d); }, function () { subEl.hidden = true; /* tieu de phu, bo qua loi */ });
 
     function paintLangs() {
       langEl.innerHTML = LANGS.map(function (l) {
         var has = langs.indexOf(l[0]) >= 0;
-        return UI.chip(l[1], { on: l[0] === lang, hint: has ? '' : 'chưa có', attrs: 'role="tab" data-lang="' + l[0] + '" aria-selected="' + (l[0] === lang) + '" aria-pressed="' + (l[0] === lang) + '"' });
+        return '<button type="button" role="tab" class="v3-post-lg' + (has ? '' : ' is-empty') + '" data-lang="' + l[0] + '" aria-selected="' + (l[0] === lang) + '" aria-pressed="' + (l[0] === lang) + '">' + esc(l[1]) + (has ? '' : '<small>chưa có</small>') + '</button>';
       }).join('');
+      cfgEl.hidden = false;
     }
     paintLangs();
     langEl.addEventListener('click', function (e) {
@@ -69,13 +65,13 @@
       var chars = Array.from(text).length, lines = text.split(/\r?\n/).filter(function (x) { return x.trim(); }).length;
       var regenBtn = ' <button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-regen>Tạo lại bài</button>';
       var banner = (regenNotice ? warn(esc(regenNotice) + (regenNoticeAction ? regenBtn : '')) : '') + (outdated ? warn('<b>Thông tin căn đã đổi</b>' + regenBtn) : '');
-      return banner + '<div class="v3-post-card tn-post" data-post-text tabindex="0">' + esc(text) + '</div>' +
+      return banner + '<section class="v3-post-prev"><div class="v3-post-ph"><span>Xem trước</span><span>' + esc(langName()) + '</span></div>' +
+        '<div class="v3-post-card tn-post" data-post-text tabindex="0">' + esc(text) + '</div>' +
+        '<p class="v3-post-meta"><span>Ký tự <b class="tn-num">' + chars + '</b></span><span>Dòng <b class="tn-num">' + lines + '</b></span><span>Ngôn ngữ <b class="tn-num">' + langs.length + '/' + LANGS.length + '</b></span></p></section>' +
         (canUseDescription ? '<p class="v3-post-use"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-use-desc>Dùng làm mô tả căn</button></p>' : '') +
-        '<div class="v3-post-stats"><div><b class="tn-num">' + chars + '</b><span>Ký tự</span><small>cả bài</small></div><div><b class="tn-num">' + lines + '</b><span>Dòng</span><small>có nội dung</small></div>' +
-        '<div><b class="tn-num">' + langs.length + '/' + LANGS.length + '</b><span>Ngôn ngữ</span><small>đã có bài</small></div></div>' +
-        '<p class="v3-post-fn">Bài tạo từ thông tin căn. Bấm Sửa bài để chỉnh lời rồi lưu.</p>';
+        '<p class="v3-post-fn">' + I.doc(16) + '<span>Bài tạo từ thông tin căn. Bấm Sửa bài để chỉnh lời rồi lưu.</span></p>';
     }, { what: 'bài đăng', skeleton: postSkeleton(), errorHtml: U3.loadError('bài đăng', 'listings'),
-      onData: function () { App.refreshChrome(); }, onError: function () { text = ''; loadedPost = false; langEl.innerHTML = ''; App.refreshChrome(); } });
+      onData: function () { App.refreshChrome(); }, onError: function () { text = ''; loadedPost = false; langEl.innerHTML = ''; cfgEl.hidden = true; App.refreshChrome(); } });
 
     /* Tao bai: POST /api/post/<id>/generate (idempotent: bai da co thi tra lai bai do). */
     function generate() {
@@ -165,7 +161,7 @@
         '<a class="tn-btn tn-btn--soft" href="' + U3.href('/listings') + '" data-go="/listings">Mở danh sách căn</a>'));
       return { buttons: function () { return {}; } };
     }
-    ctx.el.innerHTML = shell('Xem lại', 'v3-send-review', '<div data-review-body></div>');
+    ctx.el.innerHTML = shell('Xem lại trước khi gửi', 'v3-send-review', '<div data-review-body></div>', ids.length + ' căn cho 1 khách');
     var body = ctx.el.querySelector('[data-review-body]');
     var skeleton = UI.skWrap('<div class="v3-snd-list">' + UI.sb('70%', 16) + UI.sb('55%', 16, 'margin-top:10px') + '</div>' + UI.sb('45%', 32, 'margin:14px 0;border-radius:16px') + UI.sb('100%', 160, 'border-radius:14px'));
 
@@ -175,8 +171,8 @@
       message = d.text || '';
       var textLimit = Number(d.text_limit) || 1000, names = {};
       (d.listings || []).forEach(function (row) { names[String(row.id)] = row.title || row.id; });
-      return UI.sec('Căn sẽ gửi · ' + ids.length) + '<div class="v3-snd-list">' + ids.map(function (rid) {
-        return '<div class="v3-snd-it" data-review="' + esc(rid) + '"><span>' + esc(names[String(rid)] || rid) + '</span>' +
+      return UI.sec(ids.length + ' căn sẽ gửi') + '<div class="v3-snd-list">' + ids.map(function (rid) {
+        return '<div class="v3-snd-it" data-review="' + esc(rid) + '"><span class="v3-snd-ic">' + I.building(20) + '</span><span class="v3-snd-nm">' + esc(names[String(rid)] || rid) + '</span>' +
           (ids.length > 1 ? '<button type="button" class="v3-snd-rm" data-remove="' + esc(rid) + '">Bỏ</button>' : '') + '</div>';
       }).join('') + '</div>' +
         UI.sec('Mẫu tin') + '<div class="v3-snd-chips">' + (d.templates || []).map(function (x) {
@@ -185,9 +181,11 @@
         UI.sec('Ngôn ngữ') + '<div class="v3-snd-chips">' + Object.keys(NATIVE).map(function (x) {
           return '<button type="button" class="tn-chip' + (x === lang ? ' is-on' : '') + '" data-lang="' + x + '" aria-pressed="' + (x === lang ? 'true' : 'false') + '">' + esc(NATIVE[x]) + '</button>';
         }).join('') + '</div>' +
-        UI.sec('Nội dung') + '<label class="v3-snd-fld" for="v3-review-message"><span class="sr-only">Nội dung</span><textarea id="v3-review-message" class="v3-post-ta" data-message maxlength="' + textLimit + '" rows="7">' + esc(message) + '</textarea></label>' +
-        '<p class="v3-snd-cnt" data-counter>' + Array.from(message).length + '/' + textLimit + '</p>' +
-        (d.reminder ? '<p class="v3-xb-note v3-snd-note">' + I.alert(18) + '<span>' + esc(d.reminder) + '</span></p>' : '<p class="v3-snd-hint">Link xem ảnh và chi tiết sẽ tự gắn vào tin khi gửi.</p>') +
+        '<section class="v3-snd-msg"><div class="v3-post-ph"><span>Lời nhắn</span><button type="button" class="v3-snd-edit" data-edit-msg>' + I.pencil(14) + 'Sửa</button></div>' +
+        '<label class="v3-snd-fld" for="v3-review-message"><span class="sr-only">Nội dung</span><textarea id="v3-review-message" class="v3-snd-ta" data-message maxlength="' + textLimit + '" rows="5">' + esc(message) + '</textarea></label>' +
+        '<p class="v3-snd-cnt" data-counter>' + Array.from(message).length + '/' + textLimit + '</p></section>' +
+        (d.reminder ? '<p class="v3-xb-note v3-snd-note">' + I.alert(18) + '<span>' + esc(d.reminder) + '</span></p>' : '') +
+        '<p class="v3-post-fn">' + I.lock(16) + '<span>Khách chỉ thấy số điện thoại của bạn sau khi chốt lịch xem.</span></p>' +
         '<p class="v3-snd-res" data-result role="status"></p>';
     }
     function load() { return API.sendPreview({ listing_ids: ids, client_id: cid, lang: lang, template: template }); }
@@ -235,6 +233,7 @@
       call.then(done, function (e) { if (prepared) API.createShare(p, key).then(done, failed); else failed(e); });
     }
     body.addEventListener('click', function (e) {
+      if (e.target.closest('[data-edit-msg]')) { var ta0 = body.querySelector('textarea[data-message]'); if (ta0) ta0.focus(); return; }
       var rem = e.target.closest('[data-remove]');
       if (rem) { if (ids.length > 1) { ids = ids.filter(function (x) { return x !== rem.getAttribute('data-remove'); }); reload(); } return; }
       var lg = e.target.closest('[data-lang]');

@@ -849,3 +849,32 @@ details.v3-disc>summary svg{flex:none}
 .v3-snd-note{margin-top:10px}
 .v3-snd-hint{margin:10px 4px 0;font-size:13px;color:var(--b-ink-3)}
 .v3-snd-res{margin:10px 4px 0;font-size:14px;font-weight:600;color:var(--b-open)}
+
+/* bai dang + xem lai tin: khop mau 36-t6 / 37-t7 */
+.v3-post-sub{margin:2px 4px 14px;font:500 12px/16px var(--f-mono,inherit);letter-spacing:.04em;color:var(--b-ink-2)}
+.v3-post-cfg{margin:0 0 12px;padding:16px;border-radius:20px;background:var(--b-surface)}
+.v3-post-cfg[hidden]{display:none}
+.v3-post-ct{margin:0 0 12px;font:600 16px/22px var(--f-body);color:var(--b-ink)}
+.v3-post-lb{margin:0 0 6px;font:500 14px/20px var(--f-body);color:var(--b-ink-2)}
+.v3-post-cfg .v3-post-langs{margin:0}
+.v3-post-lg{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 2px;font-size:13px}
+.v3-post-lg small{font-size:10px;line-height:12px;opacity:.7}
+.v3-post-prev{margin:0 0 10px;border:1px solid var(--b-line);border-radius:20px;background:var(--b-surface);overflow:hidden}
+.v3-post-ph{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;margin:0 0 6px;font:500 12px/16px var(--f-mono,inherit);letter-spacing:.04em;color:var(--b-ink-2)}
+.v3-post-prev .v3-post-ph{margin:12px 16px 0}
+.v3-post-prev .v3-post-card{padding:8px 16px 12px;border-radius:0;background:none}
+.v3-post-meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;padding:8px 16px 12px;border-top:1px solid var(--b-line);font:500 12px/16px var(--f-mono,inherit);color:var(--b-ink-2)}
+.v3-post-meta b{font-weight:600;color:var(--b-ink)}
+.v3-post-fn{display:flex;gap:8px;align-items:flex-start}
+.v3-post-fn svg{flex:none;margin-top:1px;color:var(--b-link)}
+.v3-snd-to{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:20px;background:var(--b-surface)}
+.v3-snd-tt{display:flex;flex-direction:column;min-width:0}
+.v3-snd-tt b{font:600 16px/22px var(--f-body);color:var(--b-ink)}
+.v3-snd-tt span{font-size:13px;line-height:18px;color:var(--b-ink-2)}
+.v3-snd-ic{flex:none;display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:12px;background:var(--b-surface-2);color:var(--b-ink-2)}
+.v3-snd-it{justify-content:flex-start}
+.v3-snd-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font:600 16px/22px var(--f-body)}
+.v3-snd-rm{margin-left:auto}
+.v3-snd-msg{margin:14px 0 10px;padding:12px 16px;border:1px solid var(--b-line);border-radius:20px;background:var(--b-surface)}
+.v3-snd-edit{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 12px;border:0;border-radius:14px;background:var(--b-surface-2);color:var(--b-ink);font:600 13px var(--f-body)}
+.v3-snd-ta{width:100%;box-sizing:border-box;min-height:96px;padding:0;border:0;background:none;color:var(--b-ink);font:400 15px/22px var(--f-body);resize:vertical;outline:0}
