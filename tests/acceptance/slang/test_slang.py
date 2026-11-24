@@ -137,7 +137,7 @@ def test_b_sixteen_keys_are_translated(lang):
 
 
 def test_harness_detector_catches_known_leaks():
-    """The scan itself: leaks measured on main a7eb968 are caught, allowed names are not."""
+    """Q1-B commit 29ca36ea: allow Telegram/WhatsApp names, but still reject another foreign word."""
     r = S.leak_reason
     assert r("ko", "⚠️ 확인되지 않음 còn trống.") == "vi"                     # C
     assert r("en", "Ảnh 1 của Azura Gold") == "vi"                            # A alt text
@@ -148,6 +148,8 @@ def test_harness_detector_catches_known_leaks():
     assert r("zh", "为anh/chị精选的 4 套房源") == "vi"                          # pronoun
     assert r("ko", "Sơn Trà, 다낭") is None and r("ru", "Tiếng Việt") is None
     assert r("ko", "kWh당 3.500 ₫") is None and r("en", "Trần Minh Khoa · TrueNest · Zalo") is None
+    assert r("ko", "Telegram") is None and r("ru", "WhatsApp") is None
+    assert r("ko", "Telegram Home") == "en"
 
 
 # ---------------------------------------------------------------- vi control: unchanged words

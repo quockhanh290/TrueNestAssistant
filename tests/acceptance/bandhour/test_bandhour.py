@@ -15,6 +15,7 @@ statuses, Vietnam wall-clock times, error codes.
 Bot = web: every rule is checked through the bot notice (real bot.on_callback) and through the
 mini app API; the mini app screen is run for real in node (groupb page harness).
 """
+import asyncio
 import datetime as dt
 import re
 import sys
@@ -84,7 +85,11 @@ def wall(vid):
 
 
 def notice(h):
-    entries = [e for e in to_user(h.flush_outbox()) if NOTICE in (e.get("text") or "")]
+    cursor = len(h.outbox)
+    h.flush_outbox()
+    from renter import feat_renter_dispatch
+    asyncio.run(feat_renter_dispatch.send_tick(h.ctx(0)))
+    entries = [e for e in to_user(h.outbox[cursor:]) if NOTICE in (e.get("text") or "")]
     assert len(entries) == 1, [e.get("text") for e in to_user(h.outbox)]
     return entries[0]
 
@@ -152,6 +157,7 @@ def test_api_viewing_item_carries_band_and_valid_hours(h):
 
 # ---------------------------------------------------------------- 2. broker notice: one button per valid hour
 def test_notice_has_one_button_per_hour_of_band_and_other_time(h):
+    """Q4 commit 876f4aac: run send_tick before reading the queued broker notice."""
     set_clock(h, 2026, 11, 10, 8, 0)
     book(h, "2026-11-12", "evening")
     entry = notice(h)
@@ -162,13 +168,14 @@ def test_notice_has_one_button_per_hour_of_band_and_other_time(h):
 
 
 def test_notice_keeps_hours_less_than_four_hours_away(h):
-    """Owner decision 10/11: hours under 4 h away (not passed) stay confirmable for the broker."""
+    """Owner decision 10/11 stays pinned after Q4 commit 876f4aac moved delivery to send_tick."""
     set_clock(h, 2026, 11, 10, 10, 30)
     book(h, "2026-11-10", "afternoon")
     assert sorted(hour_buttons(notice(h))) == ["13:00", "14:00", "15:00", "16:00"]
 
 
 def test_hour_under_four_hours_away_confirms_in_bot_and_api(h):
+    """Q4 commit 876f4aac: deliver via send_tick, then keep the bot/API time assertions strict."""
     set_clock(h, 2026, 11, 10, 10, 30)
     vid_bot = book(h, "2026-11-10", "afternoon", phone="0911222333", name="Khách Bot")
     entry = notice(h)
@@ -182,6 +189,7 @@ def test_hour_under_four_hours_away_confirms_in_bot_and_api(h):
 
 
 def test_tap_hour_schedules_exactly_that_hour(h):
+    """Q4 commit 876f4aac: deliver via send_tick before tapping the exact-hour button."""
     set_clock(h, 2026, 11, 10, 8, 0)
     vid = book(h, "2026-11-12", "evening")
     h.tap(OWNER, hour_buttons(notice(h))["19:00"].callback_data)
@@ -189,7 +197,7 @@ def test_tap_hour_schedules_exactly_that_hour(h):
 
 
 def test_other_time_button_opens_reschedule_and_keeps_pending(h):
-    """Control (green on main via '🕙 Đổi giờ'): the 'other hour' way is the existing reschedule."""
+    """Q4 commit 876f4aac: deliver via send_tick; the existing other-hour control stays strict."""
     set_clock(h, 2026, 11, 10, 8, 0)
     vid = book(h, "2026-11-12", "evening")
     h.tap(OWNER, other_time_button(notice(h)).callback_data)
@@ -211,6 +219,7 @@ def test_old_one_tap_confirm_does_not_lock_placeholder_hour(h):
 
 
 def test_tap_hour_that_has_passed_is_refused(h):
+    """Q4 commit 876f4aac: deliver via send_tick before testing the stale-hour refusal."""
     set_clock(h, 2026, 11, 10, 8, 0)
     vid = book(h, "2026-11-10", "afternoon")
     btns = hour_buttons(notice(h))
@@ -240,6 +249,7 @@ def test_api_confirm_needs_an_hour_inside_the_band(h):
 
 
 def test_bot_and_api_schedule_same_hour_and_share_overlap_rule(h):
+    """Q4 commit 876f4aac: deliver via send_tick, preserving bot/API overlap parity assertions."""
     set_clock(h, 2026, 11, 10, 8, 0)
     vid_bot = book(h, "2026-11-12", "evening", phone="0911222333", name="Khách Bot")
     entry = notice(h)
