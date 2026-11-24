@@ -1897,17 +1897,32 @@ def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords,
                                          keywords=extra_keywords or ())
     items = result["items"]
     matches = [item["listing"] for item in items]
+    offer_xpost = db.gate.real_tier(uid) != "free"
     hidden_lines, hidden_rows = _match_hidden_lines_kb(uid, client_id, result, pn)
     if page_size:
-        return _paged_match_hits_content(
+        text, paged_kb, visible, warnings = _paged_match_hits_content(
             uid, client_id, c, pn, extra_keywords, items, matches,
             hidden_lines, hidden_rows, include_stale, page_size, page)
+        rows = list(paged_kb.inline_keyboard)
+        insert_at = max(0, len(rows) - 2)
+        if offer_xpost:
+            rows.insert(insert_at, [InlineKeyboardButton(
+                "📣 Đăng tìm liên môi giới",
+                callback_data=f"client:xpost:{client_id}")])
+        if sum(len(row) for row in rows) > 6:
+            rows = [row for row in rows if not (
+                len(row) == 1 and row[0].callback_data == "menu:back")]
+        return text, InlineKeyboardMarkup(rows), visible, warnings
     kb = []
     for i, l in enumerate(matches, start=1):
         kb.append([InlineKeyboardButton(
             f"{i}. Gửi cho khách",
             callback_data=f"client:send:{client_id}:{l['id']}")])
     kb.extend(hidden_rows)
+    if offer_xpost:
+        kb.append([InlineKeyboardButton(
+            "📣 Đăng tìm liên môi giới",
+            callback_data=f"client:xpost:{client_id}")])
     kb.append([InlineKeyboardButton(
         "👀 Xem khách",
         callback_data=f"client:{client_id}:0:a:a")])
@@ -1949,10 +1964,13 @@ def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords,
         lines.append("")
         lines.append("💡 Càng điền đầy đủ, lần sau em match càng chuẩn!")
     if sum(len(row) for row in kb) > 6:
-        # Keep the common client-card action and menu alongside the deep link;
-        # the mini app page exposes the complete match list.
+        # Spec "Thứ tự nhường chỗ": the menu button yields first, so keep the
+        # 3 send buttons + Xem thêm + xpost (if offered) + Xem khách.
+        kb = [row for row in kb if not (
+            len(row) == 1 and row[0].callback_data == "menu:back")]
         kb = cap_rows(kb, more_url=webapp_url(
-            f"/clients/{client_id}/matches"), keep_tail=2)
+            f"/clients/{client_id}/matches"),
+            keep_tail=2 if offer_xpost else 1)
     return "\n".join(lines), InlineKeyboardMarkup(kb), matches, warnings
 
 

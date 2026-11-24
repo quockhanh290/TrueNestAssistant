@@ -56,6 +56,9 @@ Màn danh sách phản hồi = tin do `_responses_text_kb` dựng (`mresp:view:<
 8b (đợt 2): màn có tin khớp của gói tự khớp (`_match_hits_content`) có nút `📣 Đăng tìm liên môi giới` (`client:xpost:<cid>`)
 như màn không khớp, nằm trước nút điều hướng cuối, vẫn ≤ 6 nút. Màn chọn tay của gói Free giữ nguyên
 (`test_xb2_r1.py:366` vẫn đúng).
+Thứ tự nhường chỗ khi quá 6 nút (gác cổng 24/11, đo từ `tests/test_match_parity.py::test_1`): bot vẫn hiện đủ **3** nút gửi đầu
+(luật BTN6 cũ) + `Xem thêm` (mở app) + `📣 Đăng tìm liên môi giới` + `👀 Xem khách`; nút `☰ Trang chính` nhường chỗ trước,
+giống nhánh chia trang đã làm. Không được bớt nút gửi để chừa chỗ cho nút liên MG.
 8b phía mini app (đợt 2, điều phối 24/11: bot = web, luật trong hàm chung): `db/xbroker.entry_state` và chỗ gọi trong
 `db/send_rules.send_listing_options` trả `{"open_request_id": id hoặc None}` cho **mọi** khách còn mở, có hay không có
 căn khớp (hiện chỉ trả khi `empty_state` là `no_match`/`no_sendable`). Khách đã huỷ vẫn `None`. `entry_for_client` tự theo.

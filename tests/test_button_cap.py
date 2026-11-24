@@ -86,6 +86,8 @@ def test_every_changed_builder_is_capped(case, monkeypatch):
                              for item in listings], "hidden_draft_count": 0,
                   "hidden_stale_count": 0}
         monkeypatch.setattr(feat_clients, "_enrichment_warnings", lambda *a, **k: [])
+        # UX-BROKER-REST 8b: paid tiers also get the cross-broker button here (the most buttons).
+        monkeypatch.setattr(feat_clients.db.gate, "real_tier", lambda *a, **k: "pro")
         _, markup, _, _ = feat_clients._match_hits_content(
             1, "cli:1", clients[1], "anh", 20, None, result=result)
     elif case == "match-responses":

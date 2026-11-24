@@ -459,6 +459,9 @@ class TestWriteFlowEquivalence(unittest.TestCase):
             # HEAD overlay intentionally does not contain it.
             if item.get("text") == "Đã chuyển căn sang Đã cho thuê.":
                 continue
+            # UX-BROKER-REST item 14 (24/11): the rental line now ends the "Đã lưu deal" message.
+            if isinstance(item.get("text"), str):
+                item["text"] = re.sub(r" Căn .+? đã chuyển sang Đã cho thuê\.$", "", item["text"])
             if isinstance(item.get("text"), str) and item.get("text") == "<generated-text>":
                 item["text"] = re.sub(r" \\(cọc [^)]+\\)", "", item["text"])
                 item["text"] = re.sub(r" · 🛁.*?(?=\\n|$)", "", item["text"])

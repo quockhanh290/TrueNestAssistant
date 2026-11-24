@@ -266,11 +266,12 @@ def refusal_text_vi(result, pn):
     return f"Chưa đăng được lúc này, {pn} thử lại sau nhé."
 
 
-def entry_state(broker_id, client, match_count, path=None):
+def entry_state(broker_id, client, match_count, path=None, include_matches=False):
     """What the "Đăng tìm liên môi giới" entry shows on the client's match
-    screen: None when the client has matching stock (no entry), else
-    {"open_request_id": id or None}. One rule for the mini app payload."""
-    if not client or match_count:
+    screen: {"open_request_id": id or None} when eligible.  Callers may opt
+    in to showing it alongside matching stock; the default preserves legacy
+    callers which only offered the entry in an empty state."""
+    if not client or (match_count and not include_matches):
         return None
     from .match import open_request_for_client
     open_req = open_request_for_client(broker_id, client["id"], path=path)
