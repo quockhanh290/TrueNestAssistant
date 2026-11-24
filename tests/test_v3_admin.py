@@ -906,3 +906,10 @@ def test_hub_no_admin_row_for_non_admin(tmp_path):
     r = hub(tmp_path, replies=merged(HUB_TODAY, {"/api/profile": {"name": "Môi giới", "tier": "free"}}, KHOREVIEW))
     assert "Chấm cặp kho" not in text_of(r["html"])
     assert not [p for p in get_paths(r) if p.startswith("/api/admin")], "môi giới thường không được gọi API admin từ trang chính"
+
+
+def test_index_loader_collects_script_sources():
+    """Lỗi đã xảy ra 23/11: mất đối số querySelectorAll của Array.prototype.map.call làm MỌI trang /v3 kẹt ở 'Đang tải'."""
+    html = _index()
+    pat = r"Array\.prototype\.map\.call\(\s*document\.querySelectorAll\('script\[type=\"application/x-truenest-script\"\]'\),\s*function \(node\)"
+    assert re.search(pat, html), "v3/index.html: bộ nạp tệp mất lời gọi document.querySelectorAll(script[type=application/x-truenest-script])"

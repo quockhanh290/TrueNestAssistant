@@ -109,6 +109,7 @@
 <script type="module">
   var app = document.getElementById('app');
   var sources = Array.prototype.map.call(
+    document.querySelectorAll('script[type="application/x-truenest-script"]'),
     function (node) { return node.getAttribute('src'); });
   var delays = [500, 1500];
   /* Man khach thue (bot sale) chi can mot phan ma; tep cua moi gioi chi tai khi mo man moi gioi.
