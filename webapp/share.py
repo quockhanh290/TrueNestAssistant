@@ -1009,9 +1009,29 @@ function bkHost(l){
   }
   return null;
 }
+/* Hide the booking form and the bottom Book button of one listing while a pending/confirmed booking exists. */
+function bkVis(l,hide){
+  var forms=document.querySelectorAll('[data-form="book"]');
+  for(var i=0;i<forms.length;i++){
+    var form=forms[i];
+    if(form.dataset.listing!==l){continue;}
+    var sec=form.closest('section');
+    if(!sec){continue;}
+    var was=sec.hidden;sec.hidden=hide;
+    if(was&&!hide){setState(form,'fields');}
+    var view=sec.closest('.view'),bar=view&&view.querySelector('[data-actionbar]');
+    if(bar){
+      var bb=bar.querySelector('[data-action="book"]');
+      if(bb){bb.hidden=hide;}
+      bar.classList.toggle('actionbar--solo',hide);
+      bar.hidden=hide&&!bar.querySelector('[data-action="call"]');
+    }
+  }
+}
 function bkForget(x){
   bookStore.write(bookStore.read().filter(function(y){return y.c!==x.c;}));
   var h=bkHost(x.l);if(h){h.textContent='';h.hidden=true;}
+  bkVis(x.l,false);
 }
 function bkEl(tag,cls,text){var e=document.createElement(tag);if(cls){e.className=cls;}if(text){e.textContent=text;}return e;}
 function bkCallHref(){
@@ -1021,6 +1041,7 @@ function bkCallHref(){
 function bkDraw(x,mode,r){
   var host=bkHost(x.l);if(!host){return;}
   host.textContent='';host.hidden=false;
+  bkVis(x.l,mode==='ok'&&(r.state==='pending'||(r.state==='confirmed'&&r.can_cancel!==false&&!x.late)));
   var card=bkEl('section','card-b card-pad bk-card');
   card.setAttribute('data-bk-card',mode==='ok'?r.state:mode);
   card.setAttribute('role','status');
@@ -1040,7 +1061,7 @@ function bkDraw(x,mode,r){
       row.appendChild(yes);row.appendChild(no);card.appendChild(row);
     }else{
       if(x.late){card.appendChild(bkEl('p','meta bk-card__late',msg('cancel-too-late')));}
-      if(r.show_call){
+      if(r.show_call&&r.state!=='cancelled'){
         var href=bkCallHref();
         if(href){
           var ca=bkEl('a','btn btn--sub bk-card__btn',r.call_hint||'');ca.setAttribute('href',href);ca.setAttribute('data-bk-call','');
@@ -1414,6 +1435,7 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .feat-b__n{font:var(--t-meta);color:var(--c-muted);margin:-6px 0 10px}
 [data-renter] .sec{padding:var(--s-4) var(--gutter) 0}
 [data-renter] .sec .sec__h{margin-bottom:0}
+[data-renter] .actionbar--solo .btn{flex:1}
 [data-renter] .bk-card{display:flex;flex-direction:column;gap:10px;margin-top:var(--s-3)}
 [data-renter] .bk-card__t{font:var(--t-card);margin:0;overflow-wrap:anywhere}
 [data-renter] .bk-card .meta{margin:0;overflow-wrap:anywhere}
