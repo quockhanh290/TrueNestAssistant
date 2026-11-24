@@ -139,18 +139,7 @@ def _has_table(h, name):
     return bool(_rows(h, "SELECT name FROM sqlite_master WHERE type='table' AND name=?", (name,)))
 
 
-# ---------------------------------------------------------------- P5 client:broadcast
-
-def test_p5_second_broadcast_tap_posts_nothing_again(h):              # GUARD
-    cid = h.client(name="Khách P5", district="Hải Châu")
-    q = Question(h, OWNER)
-    first = tap_on(h, q, f"client:broadcast:{cid}")
-    assert len(sends(first, GROUP_ID)) == 1, f"setup: no group post: {texts(first)}"
-    n_requests = len(_rows(h, "SELECT id FROM match_requests WHERE client_id = ?", (cid,)))
-    second = tap_on(h, q, f"client:broadcast:{cid}")
-    assert sends(second) == [], f"P5: second tap sent: {texts(sends(second))}"
-    assert len(_rows(h, "SELECT id FROM match_requests WHERE client_id = ?", (cid,))) == n_requests
-
+# P5 client:broadcast: dropped 24/11 (Khanh Q3) - no button builds it any more, the UX session deletes the branch.
 
 # ---------------------------------------------------------------- P6 dov:y
 
