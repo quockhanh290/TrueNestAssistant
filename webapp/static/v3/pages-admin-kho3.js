@@ -553,29 +553,26 @@
   /* =====================================================================================================
    * /admin/khoreview/:a/:b/preview: xem truoc + Dang (mau 05-preview, 06-posted)
    * ===================================================================================================== */
-  var SPECS = [['Loại nhà', 'property_type'], ['Phòng ngủ', 'bedrooms'], ['WC', 'bathrooms'], ['Diện tích', 'area_m2'], ['Tầng', 'floor_number'], ['Nội thất', 'furnishing'], ['Ban công', 'balcony_direction'],
-    ['Ngày trống', 'available_from'], ['Thuê tối thiểu', 'min_lease_months'], ['Cọc', 'deposit_months'], ['Thú cưng', 'pet_policy'], ['Phí quản lý', 'management_fee'],
-    ['Điện', 'electricity_price'], ['Nước', 'water_price'], ['Tiện ích', 'amenities'], ['Điểm nổi bật', 'highlights']];
+  /* Mau 05-preview: dung lai chi tiet can v3 (pages-listings.js, window.TrueNestV3Detail), che do 'preview': khong nut trang thai,
+   * khong the chu nha, khong ghi chu rieng; cham 'ban chon' / 'bo sung' do renderDetail ve theo options.marks. */
+  function entryToDetail(e) {
+    var d = {};
+    Object.keys(e).forEach(function (k) { d[k] = e[k]; });
+    d.id = 'kho-preview';
+    d.photos = (e.photos || []).filter(function (p) { return p && p.web_url; });
+    d.labels = { furnishing: fval('furnishing', e.furnishing), pet_policy: fval('pet_policy', e.pet_policy), property_type: fval('property_type', e.property_type) };
+    d.available_from = e.available_from || null;
+    if (e.map && e.map.url) d.map = { level: 'ward', label: (e.map.label || 'Vị trí gần đúng') + ' · mức phường', url: e.map.url, url_dark: e.map.url_dark || e.map.url, maps_url: e.map.maps_url || '' };
+    else d.map = null;
+    return d;
+  }
   function previewHtml(e, sum) {
-    var mark = e.marks || {}, ph = (e.photos || []).filter(function (p) { return p.web_url; });
-    function tag(k) { return mark[k] === 'chosen' ? '<b>bạn chọn</b>' : mark[k] === 'filled' ? '<b>bổ sung</b>' : ''; }
-    var hero = ph.length ? '<div class="v3-adm-hero"><img src="' + esc(ph[0].web_url) + '" alt=""><em>1/' + ph.length + '</em></div>' +
-      (ph.length > 1 ? '<div class="v3-adm-strip">' + ph.slice(1).map(function (p, i) { return '<span><img src="' + esc(p.web_url) + '" alt="" loading="lazy"><em>' + (i + 2) + '/' + ph.length + '</em></span>'; }).join('') + '</div>' : '') :
-      '<p class="v3-adm-cap">Tin này chưa có ảnh công khai.</p>';
-    var chips = SPECS.map(function (s) {
-      var v = fval(s[1], e[s[1]]);
-      return v === '' ? '' : '<span class="v3-adm-spc' + (mark[s[1]] ? ' is-ch' : '') + '">' + esc(s[0] + ' ' + v) + tag(s[1]) + '</span>';
-    }).join('');
-    var map = e.map ? '<div class="v3-adm-map"><img src="' + esc(e.map.url) + '" alt="" loading="lazy"><small>' + esc(e.map.label || 'Vị trí gần đúng') + ' · mức phường</small></div>' : '<p class="v3-adm-cap">Chưa có bản đồ mức phường cho tin này.</p>';
+    var ph = (e.photos || []).filter(function (p) { return p.web_url; });
     var nPh = (sum && sum.photos && (sum.photos.shown + sum.photos.other)) || ph.length;
-    return '<div class="v3-adm-step"><b>Xem trước · bước 2/2</b><span>Chưa đăng</span></div>' + hero +
-      '<div class="v3-adm-pv"><span class="v3-num v3-adm-pv__p">' + (e.price_vnd ? esc(UI.fmtPrice(e.price_vnd)) : '—') + '<small>/tháng</small></span>' +
-      '<p class="v3-adm-pv__t">' + esc(entryLine(e) || '—') + '</p><p>' + esc([e.ward, e.district].filter(Boolean).join(' · ') || '—') + '</p>' +
-      '<p>' + (e.copies || 2) + ' bản sao gộp thành một tin trên kho</p>' +
-      (chips ? '<div class="v3-adm-chips">' + chips + '</div>' : '') + '</div>' +
-      '<div class="tn-sec"><span>Mô tả</span>' + (mark.description ? '<span class="v3-adm-secn">' + (mark.description === 'chosen' ? 'bạn chọn' : 'bổ sung') + '</span>' : '') + '</div>' +
-      '<div class="v3-adm-grp"><p class="v3-adm-desc">' + esc(e.description || 'Chưa có mô tả.') + '</p></div>' +
-      '<div class="tn-sec"><span>Bản đồ</span></div>' + map +
+    var Det = window.TrueNestV3Detail;
+    var detail = Det ? Det.render(entryToDetail(e), { mode: 'preview', marks: e.marks || {} }) : '';
+    return '<div class="v3-adm-step"><b>Xem trước · bước 2/2</b><span>Chưa đăng</span></div>' + detail +
+      '<p class="v3-adm-cap">' + (e.copies || 2) + ' bản sao gộp thành một tin trên kho' + (ph.length ? '' : ' · Tin này chưa có ảnh công khai') + '.</p>' +
       hint('Dựng đúng như trang kho khách thấy sau khi đăng (' + nPh + ' ảnh). Chấm nhỏ chỉ admin thấy. Đăng lên kho ghi nhãn Cùng căn và gộp hai tin; gỡ lại được ở Đã chấm gần đây.', 'eye');
   }
   function postedHtml(res, left) {

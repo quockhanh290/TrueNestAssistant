@@ -1234,16 +1234,17 @@ def send_clients(broker_id):
     return result, 200
 
 
-def send_preview(broker_id, listing_ids, client_id=None, lang=None, template="greet"):
+def send_preview(broker_id, listing_ids, client_id=None, lang=None, template="greet", photo_token=None):
     import db.send_rules as send_rules
-    result = send_rules.preview_send(broker_id, listing_ids, client_id, lang=lang, template=template)
+    result = send_rules.preview_send(broker_id, listing_ids, client_id, lang=lang, template=template,
+                                    photo_token=photo_token)
     if not result.get("ok"):
         refusal = result["refusal"]
         out = {"error": refusal["kind"], "error_vi": refusal["text_vi"]}
         return out, 402 if refusal["kind"] == "tier_required" else 400
     return {k: result[k] for k in ("text", "lang", "template", "templates",
                                     "max_chars", "text_limit", "listings",
-                                    "reminder")}, 200
+                                    "reminder", "client")}, 200
 
 
 def create_share(broker_id, listing_ids, title="", client_id=None, lang=None,
@@ -1868,6 +1869,28 @@ def _xc_item(row, open_contacts):
     listing = row["listing"]
     p = master_schema.normalize_parsed(listing.get("parsed") or {})
     s = listing_summary(listing)
+    full = (listing_detail(
+        listing, photo_token=config.BOT_TOKEN,
+        viewer_id=listing.get("broker_id"))
+        if listing.get("broker_id") is not None else s)
+    from db import descsrc
+    detail_keys = (
+        "amenities", "highlights", "floor_number", "balcony_direction",
+        "view_labels", "view", "min_lease_months", "electricity_price",
+        "water_price", "electricity_unit", "water_unit", "management_fee",
+        "property_type", "furnishing", "pet_policy", "deposit_months",
+        "available_from", "bedrooms", "bathrooms", "area_m2",
+        "bedroom_label", "price", "price_vnd", "labels", "availability",
+        "market",
+    )
+    detail = {key: full.get(key) for key in detail_keys if key in full}
+    detail["photos"] = [
+        (entry.get("web_url") or entry.get("thumbnail") or
+         "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E")
+        for entry in (full.get("photos") or [])
+        if isinstance(entry, dict)
+    ]
+    detail["description"] = descsrc.strip_phones(full.get("description") or "")
     opened = bool(row["confirmed"])     # per listing (Khanh 18/11 popup); the broker's phone opens with the first one
     public_street = db.xbroker_confirm.mask_street(p.get("street"))
     # the display name embeds the street: build it from the street the poster may see
@@ -1886,6 +1909,7 @@ def _xc_item(row, open_contacts):
         "deposit_months": p.get("deposit_months"), "photo": photo,
         "street": public_street,
         "contact_open": opened,
+        "detail": detail,
     }
     return item
 
