@@ -172,8 +172,14 @@ async def deal_edit_card(update, ctx):
     if not preview["ok"]:
         await _edit_or_reply(q, _deal_refusal(preview["kind"]), menu_button_keyboard())
         return
-    deal = preview["deal"]
+    text, kb = _deal_card_content(uid, preview["deal"])
+    await _edit_or_reply(q, text, kb, html_mode=True)
+
+
+def _deal_card_content(uid, deal):
+    """Shared deal-card text and keyboard used before and after an edit."""
     from account import feat_payment
+    deal_id = deal["id"]
     fee = deal_fee_vnd(deal)       # DEAL30: the fee stored on the deal; an own client has none
     fee_line = (f"Phí sàn: {fmt_price(fee)}\n"
                 if fee > 0 and feat_payment.fee_is_shown_for_deal(deal) else "")
@@ -192,7 +198,7 @@ async def deal_edit_card(update, ctx):
          InlineKeyboardButton("🗑 Xóa deal", callback_data=f"deal:del:{deal_id}")],
         [InlineKeyboardButton("⬅️ Quay lại", callback_data="cms:cur")],
     ])
-    await _edit_or_reply(q, text, kb, html_mode=True)
+    return text, kb
 
 
 async def deal_edit_field(update, ctx):
@@ -227,7 +233,11 @@ async def _handle_edit_deal(update, ctx, state, text):
         await update.message.reply_text(_deal_refusal(result["kind"]), reply_markup=menu_button_keyboard())
         return True
     deal, value, field = result["deal"], result["value"], result["field"]
-    ctx.user_data["editing_deal"] = {"deal_id": deal["id"], "field": field, "value": value}
+    preview_id = int(ctx.user_data.get("deal_preview_seq") or 0) + 1
+    ctx.user_data["deal_preview_seq"] = preview_id
+    ctx.user_data["editing_deal"] = {
+        "deal_id": deal["id"], "field": field, "value": value,
+        "preview_id": preview_id}
     if field == "commission_vnd":
         from account import feat_payment
         body = (f"Hoa hồng: {fmt_price(deal['commission_vnd'])} → {fmt_price(value)}")
@@ -240,8 +250,8 @@ async def _handle_edit_deal(update, ctx, state, text):
         body = "Ghi chú sẽ được cập nhật."
     await update.message.reply_text(body + "\n\nLưu thay đổi này?",
                                     reply_markup=InlineKeyboardMarkup([[
-                                        InlineKeyboardButton("✅ Lưu", callback_data="deal:save"),
-                                        InlineKeyboardButton("❌ Hủy", callback_data="deal:nosave"),
+                                        InlineKeyboardButton("✅ Lưu", callback_data=f"deal:save:{preview_id}"),
+                                        InlineKeyboardButton("❌ Hủy", callback_data=f"deal:nosave:{preview_id}"),
                                     ]]))
     return True
 
@@ -256,10 +266,15 @@ async def _notify_admin_from_audit(ctx, row):
 async def deal_save_edit(update, ctx):
     q, uid = update.callback_query, update.callback_query.from_user.id
     await q.answer()
-    state = ctx.user_data.pop("editing_deal", None)
-    if not state or "value" not in state:
-        await _edit_or_reply(q, "Thay đổi này đã hết hạn.", menu_button_keyboard())
+    state = ctx.user_data.get("editing_deal")
+    parts = q.data.split(":", 2)
+    preview_id = parts[2] if len(parts) == 3 else None
+    if (not state or "value" not in state or preview_id is None
+            or preview_id != str(state.get("preview_id"))):
+        await _edit_or_reply(
+            q, f"Bản xem trước này đã cũ, {get_pronoun(uid)} bấm Lưu ở bản mới nhất nhé.")
         return
+    ctx.user_data.pop("editing_deal", None)
     try:
         result = write_core.save_deal_edit(uid, state["deal_id"], uid, "bot",
                                            state["field"], state["value"])
@@ -272,8 +287,9 @@ async def deal_save_edit(update, ctx):
     if state["field"] == "commission_vnd" and result["changed"]:
         rows = db.audit_for_admin(0, uid)
         await _notify_admin_from_audit(ctx, next(r for r in rows if r["deal_id"] == state["deal_id"] and r["field"] == "commission_vnd"))
-    await _edit_or_reply(q, "Đã sửa ✓", InlineKeyboardMarkup([[
-        InlineKeyboardButton("💰 Hoa hồng", callback_data="cms:cur")]]))
+    deal = db.get_deal(state["deal_id"])
+    card_text, card_kb = _deal_card_content(uid, deal)
+    await _edit_or_reply(q, "Đã sửa ✓\n\n" + card_text, card_kb, html_mode=True)
 
 
 async def deal_delete_ask(update, ctx):
@@ -340,6 +356,18 @@ async def deal_client_status_after_delete(update, ctx):
 async def deal_cancel_edit(update, ctx):
     q = update.callback_query
     await q.answer()
+    state = ctx.user_data.get("editing_deal")
+    parts = q.data.split(":", 2)
+    preview_id = parts[2] if len(parts) == 3 else None
+    if preview_id is not None:
+        if not state or preview_id != str(state.get("preview_id")):
+            await _edit_or_reply(q, "Đã hủy thay đổi.", InlineKeyboardMarkup([[
+                InlineKeyboardButton("💰 Hoa hồng", callback_data="cms:cur")]]))
+            return
+    elif state and "value" in state:
+        await _edit_or_reply(q, "Đã hủy thay đổi.", InlineKeyboardMarkup([[
+            InlineKeyboardButton("💰 Hoa hồng", callback_data="cms:cur")]]))
+        return
     ctx.user_data.pop("editing_deal", None)
     await _edit_or_reply(q, "Đã hủy thay đổi.", InlineKeyboardMarkup([[
         InlineKeyboardButton("💰 Hoa hồng", callback_data="cms:cur")]]))
