@@ -2,7 +2,8 @@
 #   .\deploy\vps\deploy-staging.ps1            -> commit moi nhat cua origin/main
 #   .\deploy\vps\deploy-staging.ps1 <hash>     -> commit chi dinh (phai nam trong origin/main)
 # Cac buoc: kiem commit da push -> dong goi phan VPS chua co (git bundle) -> scp -> VPS git fetch vao
-# nhanh main-vps -> cai lai /opt/truenest/bin/deploy.sh neu ban trong repo khac -> deploy.sh <hash> staging
+# nhanh main-vps -> cai lai /opt/truenest/bin/deploy.sh neu ban trong repo khac -> cai lai unit/registry neu khac
+# -> deploy.sh <hash> staging
 # (commit da co san tren VPS, vd lui ban ve commit cu: bo qua bundle/scp/fetch, giu nguyen main-vps)
 # -> cho 20 giay -> in trang thai 4 unit, health, so dong loi trong log.
 # Chua co deploy key GitHub tren VPS nen phai chep bundle; co key thi thay buoc bundle+scp bang git fetch.
@@ -57,6 +58,18 @@ Invoke-Vps ("cd /opt/truenest/app && a=`$(sudo -u truenest git show ${full}:depl
      "b=`$(sha256sum /opt/truenest/bin/deploy.sh | cut -c1-64); if [ `"`$a`" != `"`$b`" ]; then " +
      "sudo -u truenest git show ${full}:deploy/vps/deploy.sh > /tmp/deploy.sh.new && install -o root -g truenest -m 755 /tmp/deploy.sh.new /opt/truenest/bin/deploy.sh && rm -f /tmp/deploy.sh.new && echo '    da cai lai deploy.sh'; " +
      "else echo '    khop'; fi")
+
+Write-Host "==> Unit/registry tren VPS co khop repo khong" -ForegroundColor Cyan
+# git archive deploy/vps cua dung commit dich vao thu muc tam de so hash.
+Invoke-Vps ("set -o pipefail; tmp=`$(mktemp -d /tmp/truenest-deploy-vps.XXXXXX) || exit; trap 'rm -rf `"`$tmp`"' EXIT; " +
+     "sudo -u truenest git -C /opt/truenest/app archive ${full} deploy/vps | tar -x -C `"`$tmp`" || exit `$?; changed=0; " +
+     "for src in `"`$tmp`"/deploy/vps/truenest*.service `"`$tmp`"/deploy/vps/truenest*.timer `"`$tmp`"/deploy/vps/truenest*.slice; do " +
+     "[ -e `"`$src`" ] || continue; dst=/etc/systemd/system/`$(basename `"`$src`"); " +
+     "if [ ! -f `"`$dst`" ] || [ `"`$(sha256sum `"`$src`" | cut -c1-64)`" != `"`$(sha256sum `"`$dst`" | cut -c1-64)`" ]; then changed=1; fi; done; " +
+     "src=`"`$tmp/deploy/vps/registry.toml`"; dst=/etc/truenest/registry.toml; " +
+     "if [ ! -f `"`$dst`" ] || [ `"`$(sha256sum `"`$src`" | cut -c1-64)`" != `"`$(sha256sum `"`$dst`" | cut -c1-64)`" ]; then changed=1; fi; " +
+     "if [ `"`$changed`" -eq 1 ]; then bash `$tmp/deploy/vps/install.sh --force-registry >/dev/null && echo '    da cai lai unit/registry'; " +
+     "else echo '    unit/registry khop'; fi")
 
 # Script kiem chay tu stdin (khong qua chuoi lenh) de PowerShell khong lam meo dau nhay; bo CR cua Windows.
 $check = Join-Path $PSScriptRoot "staging_check.sh"
