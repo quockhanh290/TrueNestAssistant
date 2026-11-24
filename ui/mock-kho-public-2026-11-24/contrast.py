@@ -49,6 +49,9 @@ PAIRS = [
     ("chu Gia tot nhat tren nen", "--b-open", "--b-bg", 4.5),
     ("chip dang chon (nen muc, chu nen)", "--b-bg", "--b-ink", 4.5),
     ("gia tren anh (nen mo tron anh trang)", "--b-on-scrim", "SHADE_ON_WHITE", 4.5),
+    ("chu +3 anh tren lop phu anh (tron anh trang)", "--b-on-scrim", "SCRIM_ON_WHITE", 4.5),
+    ("nhan loai nha tren nen xam", "--b-ink", "--b-surface-2", 4.5),
+    ("nut Luu/So sanh/Chia se", "--b-ink-2", "--b-bg", 4.5),
     ("cham vi tri gia tren thanh (do hoa)", "--b-primary", "--b-surface-2", 3.0),
     ("vach gia giua tren thanh (do hoa)", "--b-ink-2", "--b-surface-2", 3.0),
     ("vien o chon quan (do hoa)", "--b-ink-3", "--b-surface", 3.0),
@@ -58,7 +61,8 @@ lines = []
 for scheme, tok in (("sang", light), ("toi", dark)):
     for name, fg, bg, need in PAIRS:
         f = parse(tok[fg])
-        b = over(parse(tok['--b-shade']), WHITE) if bg == "SHADE_ON_WHITE" else parse(tok[bg])
+        b = (over(parse(tok['--b-shade']), WHITE) if bg == "SHADE_ON_WHITE" else
+             over(parse(tok['--b-scrim']), WHITE) if bg == "SCRIM_ON_WHITE" else parse(tok[bg]))
         r = ratio(f, b)
         bad = r < need
         fail += bad

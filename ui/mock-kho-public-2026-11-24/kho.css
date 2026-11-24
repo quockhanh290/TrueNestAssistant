@@ -189,3 +189,31 @@ svg.s{width:16px;height:16px}
 .state .acts{display:flex;flex-direction:column;gap:10px;margin-top:18px}
 .state .btn{width:100%}
 .state .tm{font-size:13px;color:var(--b-ink-3);margin-top:10px}
+
+/* ---- vong doi chieu 24/11 ---- */
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.badges span{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;background:var(--b-surface-2);color:var(--b-ink);border-radius:8px;padding:4px 8px}
+.badges .ok{background:var(--b-surface);border:1px solid var(--b-line);color:var(--b-open)}
+.acts{display:flex;gap:18px;margin-top:10px}
+.acts button{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:var(--b-ink-2);height:32px}
+.sec .meta{font-size:12px;color:var(--b-ink-3);margin-top:10px}
+.cost{background:var(--b-surface);border:1px solid var(--b-line);border-radius:14px;padding:6px 14px 12px}
+.cost .r{display:flex;justify-content:space-between;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--b-line);font-size:14px;color:var(--b-ink-2)}
+.cost .r b{font-size:16px;color:var(--b-ink)}
+.cost .r.t{border-bottom:0;color:var(--b-ink);font-weight:600}
+.cost .r.t b{font-size:20px}
+.cost p{font-size:12px;color:var(--b-ink-3);margin-top:2px}
+.agent{display:flex;gap:12px;align-items:flex-start}
+.agent b{display:block;font-size:16px}
+.agent span:not(.av){display:block;font-size:13px;color:var(--b-ink-2);margin-top:2px}
+.av.big{width:48px;height:48px;border-radius:24px;font-size:18px;flex:none}
+.btn.wide{width:100%;margin-top:12px}
+.bar .bp{font-size:20px;color:var(--b-ink)}
+.bar .bp small{font-family:"Be Vietnam Pro",sans-serif;font-weight:400;font-size:12px;color:var(--b-ink-2);margin-left:3px}
+.lastph{position:relative}
+.lastph span{position:absolute;inset:0;display:grid;place-items:center;background:var(--b-scrim);color:var(--b-on-scrim);font-size:18px;font-weight:600}
+@media (min-width:960px){
+  .gal .grid5{grid-template-columns:2fr 1fr;grid-template-rows:236px 236px}
+  .gal .grid5 .lastph img{height:100%}
+  .gal .all{right:auto;left:48px}
+}

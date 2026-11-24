@@ -5,7 +5,7 @@
 <main class="wrap">
 <section class="hero"><h1>Căn cho thuê ở Đà Nẵng</h1><p id="sub">128 căn từ môi giới TrueNest · cập nhật 10 phút trước</p>
 <div class="search"><i data-i="search"></i><span>Tìm phường, quận, loại nhà…</span></div>
-<div class="chips m"><span class="chip on">Sơn Trà <span class="n">42</span></span><span class="chip">Phòng ngủ<i data-i="down" data-s="1"></i></span><span class="chip">Giá<i data-i="down" data-s="1"></i></span><span class="chip">Loại nhà<i data-i="down" data-s="1"></i></span><span class="chip"><i data-i="filter" data-s="1"></i>Thêm lọc</span></div></section>
+<div class="chips m"><span class="chip on">Sơn Trà <span class="n" id="chipn">42</span></span><span class="chip">Phòng ngủ<i data-i="down" data-s="1"></i></span><span class="chip">Giá<i data-i="down" data-s="1"></i></span><span class="chip">Loại nhà<i data-i="down" data-s="1"></i></span><span class="chip"><i data-i="filter" data-s="1"></i>Thêm lọc</span></div></section>
 <div class="lay">
 <aside class="side"><h4>Quận</h4>
 <div class="opt on"><span><span class="bx"></span>Sơn Trà</span><small>42</small></div><div class="opt"><span><span class="bx"></span>Ngũ Hành Sơn</span><small>31</small></div><div class="opt"><span><span class="bx"></span>Hải Châu</span><small>29</small></div><div class="opt"><span><span class="bx"></span>Thanh Khê</span><small>14</small></div><div class="opt"><span><span class="bx"></span>Liên Chiểu</span><small>12</small></div>
@@ -25,5 +25,5 @@ loading:'<div class="rbar" aria-busy="true"><span class="sk" style="height:16px;
 empty:'<div class="rbar"><span><b>0 căn</b> khớp bộ lọc</span></div>'+blk('search','Chưa có căn khớp bộ lọc','Sơn Trà · 1–2 phòng ngủ · 5–8 triệu. Thử nới khoảng giá hoặc bỏ bớt lọc.','<button class="btn">Bỏ bớt lọc</button><button class="btn sec2"><i data-i="chat" data-s="1"></i>Nhờ bot báo khi có căn</button>'),
 error:blk('globe','Không tải được danh sách','Mạng đang chậm hoặc mất kết nối. Dữ liệu căn không bị mất.','<button class="btn">Thử lại</button>'),
 limited:blk('info','Bạn xem hơi nhanh','Trang tạm dừng để chống quét tự động. Chờ một chút rồi thử lại.','<button class="btn sec2">Thử lại</button><div class="tm">Thử lại được sau khoảng 1 phút.</div>')};
-el.innerHTML=M[k]||M.loading;var sub=document.getElementById('sub');if(k==='loading'){sub.innerHTML='<span class="sk" style="display:block;height:14px;width:70%;margin-top:6px"></span>';}else if(k!=='empty'){sub.textContent='Kho căn từ môi giới TrueNest';}})();
+el.innerHTML=M[k]||M.loading;var sub=document.getElementById('sub'),cn=document.getElementById('chipn');if(k!=='empty'&&cn){cn.remove();}if(k==='loading'){sub.innerHTML='<span class="sk" style="display:block;height:14px;width:70%;margin-top:6px"></span>';}else if(k!=='empty'){sub.textContent='Kho căn từ môi giới TrueNest';}})();
 </script><script src="icons.js"></script></body></html>
