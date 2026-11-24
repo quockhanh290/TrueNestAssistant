@@ -96,3 +96,8 @@ Không sửa `renter_stock.ask`, `renter_schedule.save_schedule`, `send_queue.py
   A1: điều phối cập nhật test đó (đi qua 2 bước mới), coder không sửa.
 - Bot = web: `test_kho_a1_parity.py` so cùng dữ liệu DB (shortlist, ask price, match_responses, intent, send_queue,
   availability, request) giữa đường bot và đường web ask + save_schedule.
+
+## 8. S12 (Khanh OK 23/11)
+- Lỗi: `feat_renter.on_callback` dòng 1035 chuyển MỌI `rb:kp:` sang `_kho_callback` (từ 2eb46f72, 18/11), nên nút Giữ/Bỏ S12 `rb:kp:<tail>:k|d` trả "căn không còn", không tới `renter_kept.answer`.
+- Sửa (cách 1): dòng 1035 chỉ vào `_kho_callback` khi phần sau `rb:kp:` khớp `KHO_START_RE`; còn lại rơi xuống nhánh S12 (dòng 1057). `rb:kn:` giữ như cũ.
+- Test: `tests/acceptance/kho_a1/test_kho_a1_s12_keep.py` (Giữ, Bỏ phải ghi keep_choice qua renter_kept.answer; `rb:kp:k_<mã>` vẫn ghim căn).

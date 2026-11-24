@@ -109,6 +109,28 @@ def check_band(date_text, band, now=None):
     return True, first_hour, None
 
 
+def slots_for_bands(pairs, now=None):
+    """Return every still-bookable hour for valid ``(ISO date, band)`` pairs.
+
+    This is the domain counterpart of ``renter_schedule._grid`` / ``_valid_slots``:
+    the seven-day Vietnam window and four-hour notice are evaluated at call time.
+    Invalid or expired pairs contribute no slots.
+    """
+    stamp = _stamp(now)
+    slots = set()
+    for pair in pairs if isinstance(pairs, (list, tuple)) else ():
+        if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+            continue
+        date_text, band = pair
+        ok, _first_hour, _error = check_band(date_text, band, stamp)
+        if not ok:
+            continue
+        day = _dt.date.fromisoformat(date_text)
+        limit = stamp + MIN_NOTICE_S
+        slots.update(hour_ts(day, hour) for hour in BANDS[band] if hour_ts(day, hour) >= limit)
+    return sorted(slots)
+
+
 def resolve_booking_band(date_text, band_in, now=None):
     """(band, first_hour 'HH:MM' or None, error_code or None) for a booking request.
 
