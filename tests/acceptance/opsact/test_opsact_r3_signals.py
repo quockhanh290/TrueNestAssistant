@@ -46,7 +46,8 @@ TEXTS = {
 def test_ops_act_loads_a_fixed_list_of_signal_modules():
     mods = need3("account.ops_act", "MODULES")
     assert tuple(mods) == ("account.ops_signals_money", "account.ops_signals_ai",
-                           "account.ops_signals_system", "account.ops_signals_data")
+                           "account.ops_signals_system", "account.ops_signals_data",
+                           "account.ops_signals_bridge")   # BRIDGEMON M5 (24/11)
 
 
 def test_the_ai_module_declares_the_registry_tables():

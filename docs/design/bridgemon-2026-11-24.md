@@ -77,8 +77,9 @@ Nền: main sau khi gộp ZALOLISTEN (1f05533e) và DEPLOYFIX (1d411c88). DEPLOY
 ### M5 `account/ops_signals_bridge.py` (mới; thêm vào `ops_act.MODULES`)
 - **Đường dẫn:** thư mục cầu là `os.environ["OPS_BRIDGE_DIR"]` nếu có, không thì
   `/var/lib/truenest/<env>/bridge`. Zalo đọc `zalo/status.json`; WA đọc `wa/tunnel_url`.
-- **Đơn vị lấy từ registry của env:** tên `zalo-<env>` / `wa-<env>`, cùng cách `ops_report._services`
-  đọc registry.
+- **Đơn vị lấy từ registry của env:** tệp `os.environ.get("OPS_REGISTRY", "/etc/truenest/registry.toml")`,
+  khối `[[service]]` có `env` đúng và `name` là `zalo-<env>` / `wa-<env>` (cùng cách `ops_report._services`).
+  Cầu không có trong registry của env thì không có dấu hiệu và không có dòng.
 - **Đọc systemd:** `systemctl show -p UnitFileState -p ActiveState -p SubState -p NRestarts
   -p StateChangeTimestampMonotonic <unit>`, đọc dạng `Khoá=Giá trị` theo tên khoá, không theo thứ tự
   dòng. Gọi qua `_run` (danh sách đối số, không shell) để test giả được.
@@ -94,12 +95,16 @@ Nền: main sau khi gộp ZALOLISTEN (1f05533e) và DEPLOYFIX (1d411c88). DEPLOY
 
 - **Đếm khởi động lại (c):**
   - mẫu `(giờ, NRestarts)` lưu ở `admin_notify._alert_dir()/bridge-restarts-<env>.json`, giữ 30 phút;
-  - `loop_since` = giờ của mẫu đầu tiên trong chuỗi tăng; xoá khi 15 phút không tăng.
+  - ngưỡng: `NRestarts` hiện tại − `NRestarts` nhỏ nhất trong các mẫu có tuổi ≤ 900 s (tính cả mẫu đúng
+    900 s) ≥ 3;
+  - `loop_since` = giờ của mẫu nhỏ nhất đó lúc lần đầu đạt ngưỡng; giữ nguyên (khoá không trượt theo cửa
+    sổ) tới khi 15 phút không tăng thì xoá.
   - `NRestarts` giảm (deploy/khởi động tay đặt lại) thì bắt đầu lại từ mẫu mới.
-- **Tệp trạng thái thiếu hoặc hỏng:** bộ đọc Zalo ném lỗi. OPSACT coi là "không đo được", không
+- **Tệp trạng thái thiếu hoặc hỏng:** `bridge_conn` và `bridge_session` ném lỗi; `bridge_service` chỉ bỏ
+  phần kiểm treo (b), vẫn báo (a) và (c). OPSACT coi là "không đo được", không
   tạo và không đóng dấu hiệu; `/cau` ghi "chưa có trạng thái".
-- **`data`** chỉ gồm `bridge`, `env`, `state`, `since`, `min`, `code`, `tag`; riêng `bridge_tunnel`
-  có `url`. Không id, số hay nội dung tin.
+- **`data`** chỉ gồm `bridge`, `env`, `state`, `since`, `min`, `code`, `tag`, `n` (số lần khởi động lại);
+  riêng `bridge_tunnel` có `url`. Không id, số hay nội dung tin.
 
 **Chữ tin** (khung `_parts` 3 đoạn như các dấu hiệu khác):
 - `bridge_conn`: "🔌 Cầu Zalo mất kết nối tới Zalo {min} phút ở {env} (mã {code|none})."
@@ -112,8 +117,9 @@ Nền: main sau khi gộp ZALOLISTEN (1f05533e) và DEPLOYFIX (1d411c88). DEPLOY
   - `dead`: "Cầu {Zalo|WhatsApp} ở {env} đã dừng."
   - `hung`: "Cầu Zalo ở {env} không ghi trạng thái {min} phút (treo?)."
   - `loop`: "Cầu {…} ở {env} khởi động lại {n} lần trong 15 phút."
-- `bridge_tunnel`: chữ `_NOTICE` cũ của `tunnel_notify.py` (địa chỉ + `/wa-webhook` + cách sửa
-  trên Meta).
+- `bridge_tunnel` (chữ cũ của `tunnel_notify.py`, chuyển sang đây):
+  "Đường hầm WhatsApp bản thử đổi địa chỉ: {url}/wa-webhook" + xuống dòng + "Vào Meta › WhatsApp ›
+  Configuration › Webhook, sửa Callback URL thành địa chỉ trên rồi bấm Verify and save."
 
 **Nút (`LABELS`):**
 - `bridge_conn`, `bridge_session`, `bridge_service`: `("Khởi động lại cầu", "restart")`,
