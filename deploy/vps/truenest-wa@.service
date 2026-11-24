@@ -1,0 +1,45 @@
+# Unit cau WhatsApp cua mot moi truong. %i = ten moi truong.
+# Bat: systemctl enable --now truenest-wa@staging
+[Unit]
+Description=TrueNest WhatsApp bridge (%i)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+ConditionPathExists=/etc/truenest/%i.env
+ConditionPathExists=/opt/truenest/app/current/%i/whatsapp_bridge/bridge.py
+
+[Service]
+Type=simple
+User=truenest
+Group=truenest
+Slice=truenest-%i.slice
+EnvironmentFile=/etc/truenest/%i.env
+Environment=BRIDGE_HOST=127.0.0.1 BRIDGE_PORT=18090
+WorkingDirectory=/opt/truenest/app/current/%i
+ExecStart=/opt/truenest/venv/bin/python /opt/truenest/app/current/%i/whatsapp_bridge/bridge.py
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=45
+
+MemoryMax=300M
+TasksMax=300
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/truenest/%i
+InaccessiblePaths=/etc/truenest
+TemporaryFileSystem=/var/lib/truenest:ro
+BindPaths=/var/lib/truenest/%i
+
+[Install]
+WantedBy=multi-user.target

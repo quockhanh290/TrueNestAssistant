@@ -94,3 +94,9 @@ kind = "connector"
 unit = "truenest-zalo@staging.service"
 env = "staging"
 log_file = "zalo_bridge.log"
+
+[[service]]
+kind = "connector"
+unit = "truenest-wa@staging.service"
+env = "staging"
+log_file = "wa_bridge.log"
