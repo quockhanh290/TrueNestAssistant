@@ -1,11 +1,15 @@
 """Persistent paced queue for broker-bound messages."""
 import json
+import logging
+
+log = logging.getLogger(__name__)
 from contextlib import closing
 
 from .core import connect, _now
 from . import renter
 
 MAX_ATTEMPTS = 5
+SHARE_BOOKING_KINDS = ("share_booking_created", "share_booking_nudge")
 OVERALL_PER_SECOND = 25
 REQUEUE_KINDS = {"renter_viewing_ask", "renter_viewing_nudge",
                  "renter_viewing_cancelled"}
@@ -69,7 +73,7 @@ async def send_due(send, *, now=None, path=None):
         if not fresh or fresh["status"] != "queued":
             continue
         row = dict(fresh)
-        if row["kind"] in ("renter_viewing_nudge", "renter_request_ended"):
+        if row["kind"] in ("renter_viewing_nudge", "renter_request_ended", "share_booking_nudge"):
             from renter import renter_notify
             due = renter_notify.quiet_until(now)
             if due > now:
@@ -152,6 +156,9 @@ async def send_due(send, *, now=None, path=None):
                              and "chat not found" in str(exc).lower()))
                 status = "failed" if fatal or attempts >= MAX_ATTEMPTS else "queued"
                 next_try = now + 60
+                if status == "failed" and row["kind"] in SHARE_BOOKING_KINDS:
+                    log.warning("share_booking_failed kind=%s booking=%s broker=%s attempts=%s error=%s",
+                                row["kind"], row["request_id"], row["broker_id"], attempts, error_name)
             with closing(connect(path)) as conn:
                 conn.execute(
                     "UPDATE send_queue SET attempts=?, status=?, next_try_at=? WHERE id=?",

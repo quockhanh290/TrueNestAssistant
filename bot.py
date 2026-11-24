@@ -1978,6 +1978,10 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_sendclient.s2c_followup(update, ctx)
         elif act == "chose":
             await feat_sendclient.s2c_chose(update, ctx)
+        elif act == "chooselater":
+            await feat_sendclient.s2c_choose_later(update, ctx)
+        elif act == "choosecancel":
+            await feat_sendclient.s2c_choose_cancel(update, ctx)
         elif act == "nochoice":
             await feat_sendclient.s2c_nochoice(update, ctx)
         else:

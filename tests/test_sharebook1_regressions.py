@@ -300,6 +300,15 @@ def test_legacy_outbox_payload_gets_short_listing_label(monkeypatch):
     assert any("2PN" in line and "Hiyori" in line and " · " in line for line in lines)
 
 
+def test_legacy_outbox_without_booking_id_still_shows_phone():
+    """Commit 13075be2: a pre-Q1-B outbox payload has no booking_id and keeps its visible phone."""
+    from reminders import feat_notify
+    text, _rows = feat_notify.build_booking_message(7, {
+        "name": "Legacy", "phone": "0900", "listing_label": "Legacy Tower",
+        "preferred_date": "2026-10-24", "viewing_id": "vw:legacy"})
+    assert "0900" in text
+
+
 def test_manual_notify_merge_handles_new_and_legacy_payloads(monkeypatch):
     from reminders import feat_notify
     from db import viewings

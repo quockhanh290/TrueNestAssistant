@@ -172,22 +172,27 @@ class SharePageLayoutCase(unittest.TestCase):
     # --- contact bar -----------------------------------------------------
 
     def test_contact_bar_has_zalo_and_call_only_when_broker_has_them(self):
+        """Q1-B commit 29ca36ea: scope the channel label 'Gọi' to the contact action bar."""
         _, html = self.page([self.listing("Azura")])
+        contact_bar = re.search(r'<div class="actionbar".*?</div>', html, re.S).group(0)
         self.assertIn("Trần Hoàng Nam", H.text_of(html))
         self.assertIn('href="https://zalo.me/0905123456"', html)
-        self.assertIn('href="tel:0905123456"', html)
-        self.assertRegex(H.text_of(html), r"\bGọi\b")
+        self.assertIn('href="tel:0905123456"', contact_bar)
+        self.assertRegex(H.text_of(contact_bar), r"\bGọi\b")
 
         db.update_broker(BROKER, zalo=None)
         _, html = self.page([self.listing("Azura")])
+        contact_bar = re.search(r'<div class="actionbar".*?</div>', html, re.S).group(0)
         self.assertNotIn("zalo.me", html)
-        self.assertIn('href="tel:0905123456"', html)
+        self.assertIn('href="tel:0905123456"', contact_bar)
+        self.assertRegex(H.text_of(contact_bar), r"\bGọi\b")
 
         db.update_broker(BROKER, zalo="0905123456", phone=None)
         _, html = self.page([self.listing("Azura")])
+        contact_bar = re.search(r'<div class="actionbar".*?</div>', html, re.S).group(0)
         self.assertIn("https://zalo.me/0905123456", html)
-        self.assertNotIn("tel:", html)
-        self.assertNotRegex(H.text_of(html), r"\bGọi\b")
+        self.assertNotIn("tel:", contact_bar)
+        self.assertNotRegex(H.text_of(contact_bar), r"\bGọi\b")
 
     def test_contact_bar_respects_the_bottom_safe_area(self):
         _, html = self.page([self.listing("Azura")])

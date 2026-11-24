@@ -255,8 +255,9 @@ def test_sendclient_status_snippets_apply_and_run_real_handlers():
         ctx = type("Ctx", (), {"user_data": {"send2client": {"client_id": client}}})()
         asyncio.run(feat_sendclient.s2c_chose(
             type("Update", (), {"callback_query": Query()})(), ctx))
-        # _manual_merge_e2efix1.md:54-64: monotonic status result.
-        expected = "pending_viewing" if status == "new" else status
+        # _manual_merge_e2efix1.md:54-64 monotonic status; UXFLOW A5 (24/11): tapping a home writes nothing,
+        # pending_viewing is set by "Chưa có giờ" (s2c_choose_later) or a typed time.
+        expected = status
         assert db.get_client(client)["status"] == expected
 
     client = db.create_client(BROKER, name="Scheduled", status="new")

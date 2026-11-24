@@ -47,8 +47,8 @@ def _valid_slots(values, now):
 
 
 def _mask(value):
-    value = str(value or "")
-    return ("•" * max(0, len(value) - 3) + value[-3:]) if value else None
+    from db.client_rules import mask_phone
+    return mask_phone(value)
 
 
 def _queue_notice(conn, request, kind, ref, payload, now):

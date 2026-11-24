@@ -302,6 +302,18 @@ for _lang, (_name, _phone, _date) in _VALIDATION_TEXT.items():
     TEXT[_lang]["err_phone"] = _phone
     TEXT[_lang]["err_date"] = _date
 
+# UX-FIX Q1-B (spec 8.2 rule 7b): a foreign number typed without its country code gets its own sentence.
+# English is the master text; ko/zh/ru back-translate to it.
+_COUNTRY_CODE_TEXT = {
+    "vi": "Số nước ngoài vui lòng thêm mã nước, ví dụ +82 10… hoặc +1 415…",
+    "en": "Foreign number? Please add the country code, e.g. +82 10… or +1 415…",
+    "ko": "해외 번호는 국가 번호를 붙여 주세요. 예: +82 10… 또는 +1 415…",
+    "zh": "外国号码请加上国家代码，例如 +82 10… 或 +1 415…",
+    "ru": "Иностранный номер? Добавьте код страны, например +82 10… или +1 415…",
+}
+for _lang, _text in _COUNTRY_CODE_TEXT.items():
+    TEXT[_lang]["err_phone_country"] = _text
+
 # RENTERUI1 (B look, bands, states). Keys start with "r_": the fixed-string translator skips them because
 # they are already written per language (R13: public client text only from this table).
 _R_TEXT = {
@@ -368,6 +380,14 @@ _R_TEXT = {
                    "时间太近，请至少提前 4 小时预约，并选择其他时段。",
                    "Слишком скоро: бронируйте минимум за 4 часа и выберите другое время."),
     "r_zalo": ("Zalo", "Zalo", "Zalo", "Zalo", "Zalo"),
+    "r_contact_via": ("Liên lạc qua", "Contact me by", "연락 방법", "联系方式", "Связаться через"),
+    "r_ch_call": ("Gọi", "Call", "전화", "电话", "Звонок"),
+    "r_ch_zalo": ("Zalo", "Zalo", "Zalo", "Zalo", "Zalo"),
+    "r_ch_telegram": ("Telegram", "Telegram", "Telegram", "Telegram", "Telegram"),
+    "r_ch_whatsapp": ("WhatsApp", "WhatsApp", "WhatsApp", "WhatsApp", "WhatsApp"),
+    "err_channel": ("Chọn cách liên lạc hợp lệ.", "Please choose a valid contact method.",
+                    "올바른 연락 방법을 선택해 주세요.", "请选择有效的联系方式。",
+                    "Выберите допустимый способ связи."),
     "r_gallery": ("Ảnh", "Photos", "사진", "照片", "Фото"),
 }
 for _key, _values in _R_TEXT.items():

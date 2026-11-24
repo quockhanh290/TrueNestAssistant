@@ -41,7 +41,7 @@ DISTRICTS = ("Ngũ Hành Sơn", "Sơn Trà", "Hải Châu", "Mân Thái",
 CLIENT_NAME = "Lan"
 BUILDINGS = ("Azura Gold", "Monarchy Sky", "Fiji Studio Hub", "Hilltop Unsure", "Rented Place",
              "Nha Pho One", "Phong Tro Two", "Villa Xanh")
-BRAND = ("TrueNest", "Zalo")
+BRAND = ("TrueNest", "Zalo", "Telegram", "WhatsApp")
 LANG_SWITCH = ("Tiếng Việt", "English", "한국어", "中文", "Русский")
 
 # Broker-written text (group D): translated by AI at link creation, checked by the D tests only.
