@@ -53,8 +53,8 @@
       else if (it.availability && it.availability.label && it.availability.label !== 'Trống ngay') tag = '<span class="v3-xb-soon">' + esc(it.availability.label) + '</span>';
       var acts = '';
       if (canAct && !it.rented && !it.confirmed) {
-        acts = '<span class="v3-xb-acts"><button type="button" class="v3-xb-pill" data-short="' + esc(it.id) + '" aria-pressed="' + (it.shortlisted ? 'true' : 'false') + '">' +
-          (it.shortlisted ? I.check(14) + ' Đã shortlist' : 'Shortlist') + '</button><button type="button" class="v3-xb-pill" data-skip="' + esc(it.id) + '" aria-pressed="' + (it.skipped ? 'true' : 'false') + '">' +
+        acts = '<span class="v3-xb-acts"><button type="button" class="v3-xb-pill" data-short="' + esc(it.id) + '" aria-label="' + (it.shortlisted ? 'Đã shortlist' : 'Shortlist') + '" aria-pressed="' + (it.shortlisted ? 'true' : 'false') + '">' +
+          I.heart(20) + '</button><button type="button" class="v3-xb-pill" data-skip="' + esc(it.id) + '" aria-pressed="' + (it.skipped ? 'true' : 'false') + '">' +
           (it.skipped ? 'Đã bỏ qua' : 'Bỏ qua') + '</button></span>';
       }
       var sel = it.shortlisted && !it.confirmed && !it.rented;

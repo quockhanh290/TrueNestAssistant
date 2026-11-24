@@ -634,6 +634,12 @@
     if (!sent && !views && !vw) return '';
     return '<div class="tn-card tn-activity">Đã gửi ' + sent + ' lần · ' + views + ' lượt xem trang · ' + vw + ' lịch hẹn</div>';
   }
+  function detailPetLabel(d) {
+    var policy = String(d.pet_policy || '').toLowerCase();
+    if (['allowed', 'yes', 'small_only'].indexOf(policy) >= 0) return 'Có';
+    if (['not_allowed', 'no', 'none', 'no_pets'].indexOf(policy) >= 0) return 'Không';
+    return d.labels && d.labels.pet_policy || '';
+  }
   function renderDetail(d, options) {
     options = options || { mode: 'broker' };
     var marks = options.marks || {};   /* mode 'preview' (admin kho): chấm 'bạn chọn' / 'bổ sung' của từng trường */
@@ -649,7 +655,7 @@
       '<h1 class="tn-dn">' + esc(addressLine(d) || UI.listingTitle(d)) + '</h1>' + marketLine(d.market) + dupLine(d) + '</div>';
     var specs = [
       ['bed','Phòng ngủ', 'bedrooms', d.bedrooms != null ? d.bedrooms : cleanLabel(d.bedroom_label)], ['bath','Phòng tắm','bathrooms', d.bathrooms != null ? d.bathrooms : ''], ['area','Diện tích','area_m2', d.area_m2 != null ? d.area_m2 + ' m²' : ''], ['sofa','Nội thất','furnishing', d.labels && d.labels.furnishing || ''],
-      ['eye','View','view', (d.view_labels || []).join(', ')], ['paw','Thú cưng','pet_policy', d.labels && d.labels.pet_policy || (d.pet_policy === 'allowed' ? 'Được' : '')],
+      ['eye','View','view', (d.view_labels || []).join(', ')], ['paw','Thú cưng','pet_policy', detailPetLabel(d)],
       ['calendar','Trống từ','available_from', d.availability && d.availability.state === 'unavailable' ? '—' : (d.availability && d.availability.label) || fmtIso(d.available_from)], ['tag','Cọc','deposit_months', d.deposit_months ? d.deposit_months + ' tháng' : '']
     ];
     var pt = String(d.property_type || '').toLowerCase();

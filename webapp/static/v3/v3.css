@@ -956,5 +956,7 @@ details.v3-disc>summary svg{flex:none}
 .view:has(.v3-adm-pair) .actionbar__btn--tertiary{background:var(--b-surface-2);color:var(--b-ink);border:0;border-radius:14px;font-weight:600}
 .v3-xb-pill{font-size:12px;letter-spacing:-.01em}
 .v3-xb-pill{flex:1 1 auto;padding:0 6px}
-.v3-xb-pill[data-short]{flex:1.35 1 auto}  /* 390px: nhan "Da shortlist" hien du chu, khong cut */
-.v3-xb-pill svg{width:12px;height:12px;flex:none}
+.v3-xb-pill[data-short]{flex:0 0 44px;width:44px;min-width:44px;min-height:44px;padding:0;color:var(--b-primary)}
+.v3-xb-pill[data-short][aria-pressed="true"]{color:var(--b-on-primary)}
+.v3-xb-pill[data-short][aria-pressed="true"] svg{fill:currentColor}
+.v3-xb-pill svg{width:20px;height:20px;flex:none}
