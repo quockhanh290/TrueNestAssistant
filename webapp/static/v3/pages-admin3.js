@@ -213,7 +213,7 @@
     return { buttons: function () { return {}; } };
   });
 
-  App.route('/admin/reviews/:broker', 'Đánh giá môi giới', function (ctx) {
+  App.route('/admin/reviews/:broker', function (data) { return data || 'Đánh giá môi giới'; }, function (ctx) {
     ctx.el.innerHTML = shell('Đánh giá môi giới', 'v3-adm-revone', '<div data-adm-one></div>');
     UI.load(ctx.el.querySelector('[data-adm-one]'), function () { return API.adminReview(ctx.params.broker, '90'); }, function (data) {
       if (ctx.setTitle && data.name) ctx.setTitle(data.name);
@@ -354,8 +354,11 @@
     return { buttons: function () { return {}; } };
   }
   /* Duong /admin/<kho...> do pages-admin-kho3.js dang ky: neu chung nap sau thi route nhom nay thang truoc, nen chuyen sang bang cua kho. */
-  App.route('/admin/:group', 'Cấu hình', function (ctx) {
+  var KHO_TITLE = { khoreview: 'Chấm cặp kho', khostock: 'Tình hình kho', khoage: 'Tin cũ đang hỏi lại', khometrics: 'Số liệu kho' }, groupTitle = 'Cấu hình';
+  /* Tieu de la ham: router.js chi doi chu khi tieu de la ham (setTitle(data) tra ve data). */
+  App.route('/admin/:group', function (data) { return data || groupTitle; }, function (ctx) {
     var kho = window.TrueNestV3Kho && window.TrueNestV3Kho['/admin/' + ctx.params.group];
+    groupTitle = KHO_TITLE[ctx.params.group] || 'Cấu hình';
     if (kho) return kho(ctx);
     return groupScreen(ctx);
   });

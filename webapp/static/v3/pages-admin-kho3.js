@@ -290,14 +290,15 @@
       if (holds.length) {
         out += UI.sec('Báo trái nhau (' + holds.length + ')') + U3.rows(holds.map(function (x, i) {
           var counts = (x.rented != null ? x.rented + ' báo Đã thuê' : '') + (x.available != null ? ' · ' + x.available + ' báo Còn trống' : '');
-          return U3.row({ btn: 'data-hold="' + i + '"', icon: 'alert', label: x.line || x.text || 'Một căn bị báo trái nhau', sub: (counts || 'Căn đã ẩn khỏi kho') + ' · chạm để hiện lại', val: '' });
+          return U3.row({ btn: 'data-hold="' + i + '"', icon: 'alert', label: x.line || x.text || 'Một căn bị báo trái nhau', sub: (counts || 'Căn đã ẩn khỏi kho'), val: 'hiện lại ›' }).replace('aria-hidden="true">', 'aria-hidden="true"><i class="v3-adm-dot v3-adm-dot--urgent"></i>');
         })) + hint('Hai môi giới báo ngược nhau trong 7 ngày nên căn bị ẩn khỏi kho tới khi bạn quyết.');
       }
       var asking = d.asking || [];
       out += UI.sec('Đang hỏi lại môi giới (' + asking.length + ')');
       out += asking.length ? U3.rows(asking.map(function (r) {
         var hide = r.state === 'hidden' ? 'đang ẩn' : r.hide_in_days != null ? 'ẩn sau ' + r.hide_in_days + ' ngày' : '';
-        return U3.row({ icon: 'home', label: r.line || r.unit_id || '', sub: [r.age_days != null ? r.age_days + ' ngày chưa xác nhận' : '', ASK_VI[r.state] || r.state || ''].filter(Boolean).join(' · '), val: hide });
+        return U3.row({ icon: 'home', label: r.line || r.unit_id || '', sub: [r.age_days != null ? r.age_days + ' ngày chưa xác nhận' : '', ASK_VI[r.state] || r.state || ''].filter(Boolean).join(' · '), val: hide })
+          .replace('aria-hidden="true">', 'aria-hidden="true"><i class="v3-adm-dot v3-adm-dot--' + (r.state === 'hidden' ? 'urgent' : r.state === 'reminded' ? 'soon' : 'new') + '"></i>');
       })) : stateBlock('check', 'Không có tin nào đang hỏi lại', 'Mọi tin trên kho đều còn mới.');
       return out + hint('Tin quá ' + (d.threshold_days || 14) + ' ngày chưa xác nhận thì bot hỏi môi giới; nhắc sau 2 ngày, ẩn sau 3 ngày nữa. Môi giới bấm Còn trống là tin hiện lại ngay.');
     }, { what: 'tin cũ', skeleton: skeleton(4), errorHtml: failHtml('tin cũ') });
