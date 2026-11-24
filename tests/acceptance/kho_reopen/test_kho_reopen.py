@@ -136,6 +136,37 @@ def test_a_renter_cancels_then_b_and_c_are_invited_again(app, rw):
     check_reopened(app, rw, rid, closed, "the renter")
 
 
+def _web_urls(call):
+    markup = call["kw"].get("reply_markup")
+    if markup is None:
+        return []
+    return [b.web_app.url for row in markup.inline_keyboard for b in row if getattr(b, "web_app", None)]
+
+
+def test_a2_reopen_message_carries_the_pick_button_of_the_invitation(app, rw):
+    """Khanh 24/11 (câu hỏi 2, chọn đề xuất): the 'Khách lại cần xem căn này' message has the same button that opens
+    the time-picking screen as the 'Xin xem' invitation. Compares the web_app URL of the reopen message with the
+    URLs on the invitation B got before A booked."""
+    rid = invited(app, rw)
+    seen = []
+    bot = rw.deliver()
+    seen += rw.told_calls(bot, B)
+    status, body = book(app, rid, A, SLOT_A)
+    assert status == 200, ("fixture: broker A books 15:00", status, body)
+    bot = rw.deliver()
+    seen += rw.told_calls(bot, B)
+    invite_urls = {u for c in seen if CLOSED_VI not in str(c["text"]) for u in _web_urls(c)}
+    assert invite_urls, ("fixture: B's invitation carries a web_app button", [c["text"] for c in seen])
+    status, body = renter_cancel(app, rid, A)
+    assert status == 200, ("the renter cancels A's viewing", status, body)
+    bot = rw.deliver()
+    reopen = [c for c in rw.told_calls(bot, B) if REOPEN_VI in str(c["text"])]
+    assert len(reopen) == 1, [c["text"] for c in rw.told_calls(bot, B)]
+    urls = _web_urls(reopen[0])
+    assert urls and set(urls) & invite_urls, (
+        "the reopen message must carry the invitation's time-picking button", urls, sorted(invite_urls))
+
+
 def test_b_broker_a_cancels_then_b_and_c_are_invited_again(app, rw):
     """R1: broker A cancels his own confirmed viewing (web /api/viewing/<id>/cancel) -> same as (a)."""
     rid, closed = booked_by_a(app, rw)
