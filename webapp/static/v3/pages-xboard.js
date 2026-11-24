@@ -140,7 +140,7 @@
         return typeof photo === 'string' ? { web_url: photo } : photo;
       });
       UI.sheet('Chi tiết', function (host, sheet) {
-        sheet.box.className += ' v3-xb-sheet';
+        sheet.box.className += ' v3-xb-sheet v3-detail';
         var Det = window.TrueNestV3Detail;
         host.innerHTML = (Det ? Det.render(item.detail, { mode: 'preview' }) : '') +
           '<div class="v3-xb-sheet__actions"><button type="button" class="v3-xb-sheet__skip" data-skip="' + esc(item.id) + '">' +
