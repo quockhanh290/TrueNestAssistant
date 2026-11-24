@@ -671,6 +671,21 @@ def _same_post_conflict(broker_id, duplicate):
     }, 409
 
 
+def _queue_default_offer(broker_id, changed_pairs):
+    """FORMOFFER: one outbox message offering the fields this save really changed as defaults.
+    Read-only on the offers table (the bot marks 'offered' when it sends); never breaks the save."""
+    try:
+        from db import listing_defaults
+        offers = listing_defaults.offer_candidates(
+            broker_id, [(n, v) for n, v in changed_pairs if n in listing_defaults.FIELDS])
+        if offers:
+            db.queue_notification("listing_default_offer",
+                                  payload={"broker_id": broker_id, "offers": offers})
+    except Exception:
+        import logging
+        logging.getLogger(__name__).exception("listing_default_offer queue failed")
+
+
 def update_listing(broker_id, listing_id, fields, expected=None, duplicate_action="ask"):
     """PUT /api/listing/<id>  — fields: {name: value}"""
     if not listing_rules.usable_listing(broker_id, listing_id):
@@ -751,6 +766,7 @@ def update_listing(broker_id, listing_id, fields, expected=None, duplicate_actio
                     "current": {name: parsed.get(name) for name in conflicts},
                     "error_vi": f"Căn đã được sửa ở nơi khác, {broker_pronoun(broker_id)} tải lại giúp em nhé."}, 409
         post_sync = None
+        changed_pairs = []
         # district first: a ward is judged against the district it is saved with
         for name, value in sorted(normalized_fields.items(), key=lambda kv: kv[0] == "ward"):
             if name not in EDITABLE_FIELDS:
@@ -776,6 +792,7 @@ def update_listing(broker_id, listing_id, fields, expected=None, duplicate_actio
                         "error_vi": result.get("error_vi") or listing_rules.listing_error_text(name, "required", broker_id=broker_id)}, 400
             if result["kind"] != "unchanged":
                 updated.append(name)
+                changed_pairs.append((name, value))
             if result.get("post_sync") is not None:
                 post_sync = result["post_sync"]
         area_edits = {name for name in normalized_fields if name in ("district", "ward")}
@@ -796,6 +813,7 @@ def update_listing(broker_id, listing_id, fields, expected=None, duplicate_actio
         for url, dhash, phash in _web_photo_hashes(broker_id, photo_add_urls):
             db.add_photo_hash(listing_id, url, dhash, phash)
         updated.append("photos")
+    _queue_default_offer(broker_id, changed_pairs)
     fresh = db.get_listing(listing_id)
     # The web handoff is an explicit save boundary.  Field edits themselves
     # never publish a draft; once the complete draft is saved, use the same

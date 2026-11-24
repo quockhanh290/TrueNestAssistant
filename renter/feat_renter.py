@@ -118,6 +118,27 @@ def _short_date(value):
     return f"{match.group(2)}/{match.group(1)}" if match else (value or "—")
 
 
+def _next_draft_step(parsed):
+    missing = rules.missing_steps(parsed)
+    if missing:
+        return missing[0]
+    return "kho_when" if parsed.get(rules.KHO_HOME_KEY) else "confirm"
+
+
+def _kho_pair_lines(parsed, lang):
+    names = {"morning": "kho_a1_band_morning", "afternoon": "kho_a1_band_afternoon",
+             "evening": "kho_a1_band_evening"}
+    out = []
+    for date_iso, band in parsed.get("kho_pairs") or ():
+        try:
+            day = dt.date.fromisoformat(date_iso)
+        except (TypeError, ValueError):
+            continue
+        if band in names:
+            out.append(f"{day:%d/%m} {text.get(names[band], lang)}")
+    return ", ".join(out)
+
+
 def _step_view(draft, notice=""):
     lang, token, step = draft["language"], draft["token"], draft["step"]
     prefix = (notice + "\n\n") if notice else ""
@@ -151,12 +172,57 @@ def _step_view(draft, notice=""):
                 for key, label in entries]
         rows.append([_button("btn_done", lang, f"rb:area:{token}:done")])
         return prefix + text.get("ask_area", lang), InlineKeyboardMarkup(rows)
+    if step == "kho_when":
+        from db import viewing_bands
+        selected = {tuple(pair) for pair in (draft.get("parsed_fields", {}).get("kho_pairs") or ())}
+        aliases = {
+            "en": {"morning": "morn", "afternoon": "aft", "evening": "eve"},
+            "vi": {"morning": "sáng", "afternoon": "chiều", "evening": "tối"},
+            "ru": {"morning": "утро", "afternoon": "день", "evening": "веч"},
+            "zh": {"morning": "上午", "afternoon": "下午", "evening": "晚上"},
+            "ko": {"morning": "오전", "afternoon": "오후", "evening": "저녁"},
+        }
+        rows = []
+        for choice in viewing_bands.band_choices(vntime.now()):
+            day = dt.date.fromisoformat(choice["date"])
+            row = []
+            for item in choice["bands"]:
+                if not item["ok"]:
+                    continue
+                band = item["band"]
+                mark = "✓ " if (choice["date"], band) in selected else ""
+                label = f"{mark}{day:%d/%m} {aliases.get(lang, aliases['en'])[band]}"
+                letter = {"morning": "m", "afternoon": "a", "evening": "e"}[band]
+                row.append(InlineKeyboardButton(label, callback_data=f"rb:kw:{token}:{day:%Y%m%d}:{letter}"))
+            if row:
+                rows.append(row)
+        rows.append([_button("btn_done", lang, f"rb:kw:{token}:done")])
+        return prefix + text.get("kho_a1_when_ask", lang), InlineKeyboardMarkup(rows)
+    if step == "kho_contact":
+        parsed = draft.get("parsed_fields") or {}
+        rows = []
+        handle = rules.clean_contact("telegram", "", parsed.get("kho_username"))
+        if handle:
+            rows.append([InlineKeyboardButton(text.get("kho_a1_btn_telegram", lang, handle=handle),
+                                              callback_data=f"rb:kx:{token}:tg")])
+        rows.append([_button("kho_a1_btn_phone", lang, f"rb:kx:{token}:phone"),
+                     _button("kho_a1_btn_zalo", lang, f"rb:kx:{token}:zalo"),
+                     _button("kho_a1_btn_whatsapp", lang, f"rb:kx:{token}:whatsapp")])
+        return prefix + text.get("kho_a1_contact_ask", lang), InlineKeyboardMarkup(rows)
+    if step == "kho_contact_text":
+        channel = (draft.get("parsed_fields") or {}).get("kho_channel", "")
+        return prefix + text.get("kho_a1_contact_type", lang, channel=channel.title()), None
     values = _fields(draft["parsed_fields"], lang)
     note = text.get(text.edit_note_kind(rules.MINIAPP_EDIT_READY), lang)
     extras = _extras_line(draft["parsed_fields"], lang)
     body = (_summary_text(values, lang) + (("\n" + extras) if extras else "") + "\n"
             + market_cells.card_line(draft["parsed_fields"], lang) + "\n\n" + note)
-    rows = [[_button("btn_post", lang, f"rb:ok:{token}"),
+    if draft["parsed_fields"].get(rules.KHO_HOME_KEY):
+        body += "\n" + text.get("kho_a1_confirm_times", lang, times=_kho_pair_lines(draft["parsed_fields"], lang))
+        body += "\n" + text.get("kho_a1_confirm_contact", lang,
+                                  contact=draft["parsed_fields"].get("kho_contact", ""))
+    post_kind = "kho_a1_btn_send" if draft["parsed_fields"].get("kho_attach") else "btn_post"
+    rows = [[_button(post_kind, lang, f"rb:ok:{token}"),
              _button("btn_edit", lang, f"rb:edit:{token}"),
              _button("btn_cancel", lang, f"rb:no:{token}")]]
     return prefix + body, InlineKeyboardMarkup(rows)
@@ -517,6 +583,16 @@ def _normalise_read(parsed):
 
 async def _consume_text(update, raw, draft, forced_lang=None):
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
+    if draft and draft.get("step") == "kho_contact_text":
+        lang = draft["language"]
+        parsed = dict(draft.get("parsed_fields") or {})
+        channel = parsed.get("kho_channel")
+        cleaned = rules.clean_contact(channel, raw)
+        if not cleaned:
+            return await _reply(update, text.get("kho_a1_contact_bad", lang))
+        parsed["kho_contact"] = cleaned
+        current = _save(uid, draft["token"], "confirm", parsed, draft["original_text"], lang, now)
+        return await _reply(update, *_step_view(current))
     # SEC2 R3: typed phone numbers never reach the reader, the AI or storage; one notice a day.
     typed_raw = raw
     raw, phone_removed, bare_run = offtopic.strip_phones(raw)
@@ -640,8 +716,7 @@ async def _consume_text(update, raw, draft, forced_lang=None):
             else:
                 notice = text.get("junk_redirect", lang)
     else:
-        missing = rules.missing_steps(merged)
-        step = missing[0] if missing else "confirm"
+        step = _next_draft_step(merged)
     current = _save(uid, token, step, merged, clean, lang, now)
     body, markup = _step_view(current, notice)
     return await _reply(update, body, markup)
@@ -696,11 +771,11 @@ async def _start_from_home(update, context, code):
 
 async def _kho_draft(update, uid, entry, lang, now, home):
     parsed = rules.draft_fields_from_home(entry)
-    missing = rules.missing_steps(parsed)
+    parsed["kho_username"] = getattr(update.effective_user, "username", None)
     same = renter.get_draft(uid, now.timestamp())
     # a second tap on the same button re-shows the same untouched draft: its Post button keeps working
     keep = same["token"] if same and same["parsed_fields"] == parsed and not same.get("original_text") else _token()
-    current = _save(uid, keep, missing[0] if missing else "confirm", parsed, "", lang, now)
+    current = _save(uid, keep, _next_draft_step(parsed), parsed, "", lang, now)
     renter.set_draft_kho_entry(uid, str(entry["id"]))      # KHOREVIEW2 L3 (the request is linked when it is posted)
     body, markup = _step_view(current, text.get("khostart_intro", lang, home=home))
     await _reply(update, body, markup)
@@ -968,7 +1043,12 @@ async def _kho_callback(update, query, action, code, uid, now, lang):
         renter_stock.pin_home(active["id"], entry["id"])   # idempotent: a second tap changes nothing
         from db import kho_metrics
         kho_metrics.link_request(active["id"], entry["id"], "attach")   # KHOREVIEW2 L3 (idempotent, never raises)
-        return await _edit(query, text.get("khostart_attached", lang, home=home))
+        parsed = dict(active.get("parsed_fields") or {})
+        parsed.update({rules.KHO_HOME_KEY: str(entry["id"]), "kho_attach": active["id"],
+                       "kho_username": getattr(update.effective_user, "username", None)})
+        current = _save(uid, _token(), "kho_when", parsed, "", lang, now)
+        renter.set_draft_kho_entry(uid, str(entry["id"]))
+        return await _edit(query, *_step_view(current))
     if active and not is_unlimited(uid):
         # K4 (Khanh 19/11): one open request stays the rule; the renter chooses to close the old one or attach the home to it.
         markup = InlineKeyboardMarkup([
@@ -1032,7 +1112,7 @@ async def on_callback(update, context):
             _button("btn_new_request", draft_lang, "rb:new:go")]]))
     if action == "pc":
         return await _price_changed_callback(query, rest, uid, now, lang)
-    if action in ("kp", "kn"):
+    if action == "kn" or (action == "kp" and KHO_START_RE.match(rest or "")):
         return await _kho_callback(update, query, action, rest, uid, now, lang)
     if action == "kc":
         return await _kho_close_and_new(update, query, rest, uid, now, lang)
@@ -1333,7 +1413,8 @@ async def on_callback(update, context):
         return await _stale(query, lang)
     expected = {"lang": ("lang", "mode"), "mode": ("mode",), "bud": ("budget",),
                 "bed": ("bedrooms",), "area": ("area",), "ok": ("confirm",),
-                "edit": ("confirm",), "no": ("confirm",)}
+                "edit": ("confirm",), "no": ("confirm",), "kw": ("kho_when",),
+                "kx": ("kho_contact", "kho_contact_text")}
     if action not in expected or draft["step"] not in expected[action] or token != draft["token"]:
         return await _stale(query, lang)
     parsed = draft["parsed_fields"]
@@ -1357,8 +1438,7 @@ async def on_callback(update, context):
         except (ValueError, TypeError):
             return await _stale(query, lang)
         await query.answer()
-        missing = rules.missing_steps(changed)
-        current = _save(uid, token, missing[0] if missing else "confirm", changed,
+        current = _save(uid, token, _next_draft_step(changed), changed,
                         draft["original_text"], lang, now)
     elif action in ("bed", "area"):
         step = "bedrooms" if action == "bed" else "area"
@@ -1368,8 +1448,7 @@ async def on_callback(update, context):
                 await query.answer(text.get("bad_value", lang))
                 return
             await query.answer()
-            missing = rules.missing_steps(parsed)
-            current = _save(uid, token, missing[0] if missing else "confirm", parsed,
+            current = _save(uid, token, _next_draft_step(parsed), parsed,
                             draft["original_text"], lang, now)
         else:
             cast = int(value) if action == "bed" and value in ("1", "2", "3") else value
@@ -1386,8 +1465,65 @@ async def on_callback(update, context):
         await query.answer()
         renter.delete_draft(uid)
         return await _edit(query, text.get("cancelled_draft", lang))
+    elif action == "kw":
+        from db import viewing_bands
+        pairs = [list(pair) for pair in (parsed.get("kho_pairs") or ())]
+        if value == "done":
+            if not pairs:
+                await query.answer(text.get("kho_a1_when_none", lang))
+                return await _edit(query, *_step_view(draft, text.get("kho_a1_when_none", lang)))
+            await query.answer()
+            current = _save(uid, token, "kho_contact", parsed, draft["original_text"], lang, now)
+        else:
+            match = re.fullmatch(r"(\d{8}):(m|a|e)", value or "")
+            band = {"m": "morning", "a": "afternoon", "e": "evening"}.get(match.group(2) if match else "")
+            date_iso = (f"{match.group(1)[:4]}-{match.group(1)[4:6]}-{match.group(1)[6:]}" if match else "")
+            ok, _hour, _reason = viewing_bands.check_band(date_iso, band, now) if band else (False, None, None)
+            if not ok:
+                await query.answer(text.get("kho_a1_when_too_soon", lang))
+                return await _edit(query, *_step_view(draft, text.get("kho_a1_when_too_soon", lang)))
+            pair = [date_iso, band]
+            pairs = [item for item in pairs if item != pair] if pair in pairs else pairs + [pair]
+            changed = dict(parsed, kho_pairs=pairs)
+            await query.answer()
+            current = _save(uid, token, "kho_when", changed, draft["original_text"], lang, now)
+    elif action == "kx":
+        if value == "tg":
+            cleaned = rules.clean_contact("telegram", "", parsed.get("kho_username"))
+            if not cleaned:
+                return await _stale(query, lang)
+            changed = dict(parsed, kho_channel="telegram", kho_contact=cleaned)
+            await query.answer()
+            current = _save(uid, token, "confirm", changed, draft["original_text"], lang, now)
+        elif value in ("phone", "zalo", "whatsapp"):
+            changed = dict(parsed, kho_channel=value)
+            changed.pop("kho_contact", None)
+            await query.answer()
+            current = _save(uid, token, "kho_contact_text", changed, draft["original_text"], lang, now)
+        else:
+            return await _stale(query, lang)
     elif action == "ok":
         await query.answer()
+        if parsed.get(rules.KHO_HOME_KEY):
+            from db.viewing_bands import slots_for_bands
+            if not slots_for_bands(parsed.get("kho_pairs"), now):
+                current = _save(uid, token, "kho_when", parsed, draft["original_text"], lang, now)
+                return await _edit(query, *_step_view(current, text.get("kho_a1_when_expired", lang)))
+            rid = parsed.get("kho_attach")
+            if not rid:
+                result = rules.submit_draft(uid, token, "", now)
+                if not result["ok"]:
+                    kind = {"already_open": "already_open", "limit_7d": "limit_7d"}.get(result["reason"], "stale")
+                    return await _edit(query, text.get(kind, lang, **_fields(parsed, lang)))
+                rid = result["request_id"]
+            from renter import renter_kho_ask
+            sent = renter_kho_ask.send_from_kho(
+                uid, rid, parsed[rules.KHO_HOME_KEY], parsed.get("kho_pairs"),
+                parsed.get("kho_channel"), parsed.get("kho_contact"), now,
+                username=parsed.get("kho_username"))
+            renter.delete_draft(uid)
+            kind = "kho_a1_sent" if sent["ok"] else "kho_a1_no_broker"
+            return await _edit(query, text.get(kind, lang, n=sent.get("sent_to", 0)))
         result = rules.submit_draft(uid, token, "", now)
         if not result["ok"]:
             kind = {"already_open": "already_open", "limit_7d": "limit_7d"}.get(result["reason"], "stale")

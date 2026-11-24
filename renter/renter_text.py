@@ -93,6 +93,8 @@ SLOTS_EXAMPLE = {"budget": "15", "bedrooms": "2", "area": "Sơn Trà",
                  "baths": "2", "name": "Linh", "price": "11 triệu",
                   "homes": "2BR My An", "time": "10:00", "code": "abc123",
                   "details": "09:00 05/11 · Linh"}
+SLOTS_EXAMPLE.update({"handle": "@ann_rent", "channel": "Zalo",
+                      "times": "04/11 13:00", "contact": "@ann_rent"})
 
 _EN = {
     "greeting": "Hello! TrueNest's renter service is free. Contact details go only to the agent you choose.",
@@ -2690,6 +2692,82 @@ def _add_texts(table):
         if _code == "vi":
             _lines = {key: _renter_vi(value) for key, value in _lines.items()}
         {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_code].update(_lines)
+
+
+KHO_A1_KINDS = (
+    "kho_a1_when_ask", "kho_a1_band_morning", "kho_a1_band_afternoon", "kho_a1_band_evening",
+    "kho_a1_when_none", "kho_a1_when_too_soon", "kho_a1_when_expired", "kho_a1_contact_ask",
+    "kho_a1_btn_telegram", "kho_a1_btn_phone", "kho_a1_btn_zalo", "kho_a1_btn_whatsapp",
+    "kho_a1_contact_type", "kho_a1_contact_bad", "kho_a1_confirm_times", "kho_a1_confirm_contact",
+    "kho_a1_btn_send", "kho_a1_sent", "kho_a1_no_broker",
+)
+_add_texts({
+    "en": {
+        "kho_a1_when_ask": "When are you free to view this home? Pick one or more times, then tap Done. The agent will confirm the exact hour.",
+        "kho_a1_band_morning": "morning", "kho_a1_band_afternoon": "afternoon", "kho_a1_band_evening": "evening",
+        "kho_a1_when_none": "Pick at least one time first.",
+        "kho_a1_when_too_soon": "That time is too soon or no longer available. Please pick another.",
+        "kho_a1_when_expired": "The times you picked have passed. Please pick new times.",
+        "kho_a1_contact_ask": "How should the agent contact you?", "kho_a1_btn_telegram": "Telegram {handle}",
+        "kho_a1_btn_phone": "Phone", "kho_a1_btn_zalo": "Zalo", "kho_a1_btn_whatsapp": "WhatsApp",
+        "kho_a1_contact_type": "Type your {channel} number.",
+        "kho_a1_contact_bad": "That number does not look right. Please type it again.",
+        "kho_a1_confirm_times": "Free times: {times}", "kho_a1_confirm_contact": "Contact: {contact}",
+        "kho_a1_btn_send": "Send to the agent",
+        "kho_a1_sent": "Sent to {n} agent(s). They will pick an exact hour; you will get their contact once they confirm.",
+        "kho_a1_no_broker": "Your request is saved, but no agent of this home can take viewings right now. We will show you other homes.",
+    },
+    "vi": {
+        "kho_a1_when_ask": "[[You]] rảnh xem căn lúc nào? Chọn một hoặc nhiều buổi rồi bấm Xong. Môi giới sẽ chốt giờ cụ thể.",
+        "kho_a1_band_morning": "sáng", "kho_a1_band_afternoon": "chiều", "kho_a1_band_evening": "tối",
+        "kho_a1_when_none": "Chọn ít nhất một buổi trước đã.",
+        "kho_a1_when_too_soon": "Buổi đó quá gần hoặc không còn. Chọn buổi khác nhé.",
+        "kho_a1_when_expired": "Các buổi đã chọn đã qua. Chọn lại buổi mới nhé.",
+        "kho_a1_contact_ask": "Môi giới liên hệ [[you]] qua đâu?", "kho_a1_btn_telegram": "Telegram {handle}",
+        "kho_a1_btn_phone": "Điện thoại", "kho_a1_btn_zalo": "Zalo", "kho_a1_btn_whatsapp": "WhatsApp",
+        "kho_a1_contact_type": "Gõ số {channel} của [[you]].",
+        "kho_a1_contact_bad": "Số này chưa đúng. Gõ lại giúp mình nhé.",
+        "kho_a1_confirm_times": "Giờ rảnh: {times}", "kho_a1_confirm_contact": "Liên hệ: {contact}",
+        "kho_a1_btn_send": "Gửi môi giới",
+        "kho_a1_sent": "Đã gửi {n} môi giới. Môi giới chốt giờ xong [[you]] sẽ nhận liên hệ.",
+        "kho_a1_no_broker": "Đã lưu yêu cầu, nhưng hiện chưa môi giới nào của căn này nhận lịch xem. Chúng tôi sẽ gửi [[you]] căn khác.",
+    },
+    "ko": {
+        "kho_a1_when_ask": "이 집을 볼 수 있는 시간은 언제인가요? 하나 이상 선택한 뒤 완료를 누르세요. 중개인이 정확한 시간을 확정합니다.",
+        "kho_a1_band_morning": "오전", "kho_a1_band_afternoon": "오후", "kho_a1_band_evening": "저녁",
+        "kho_a1_when_none": "먼저 시간을 하나 이상 선택하세요.",
+        "kho_a1_when_too_soon": "너무 촉박하거나 더 이상 가능하지 않은 시간입니다. 다른 시간을 선택하세요.",
+        "kho_a1_when_expired": "선택한 시간이 지났습니다. 새 시간을 선택하세요.",
+        "kho_a1_contact_ask": "중개인이 어떻게 연락하면 될까요?", "kho_a1_btn_telegram": "Telegram {handle}",
+        "kho_a1_btn_phone": "전화", "kho_a1_btn_zalo": "Zalo", "kho_a1_btn_whatsapp": "WhatsApp",
+        "kho_a1_contact_type": "{channel} 번호를 입력하세요.", "kho_a1_contact_bad": "올바른 번호가 아닌 것 같습니다. 다시 입력하세요.",
+        "kho_a1_confirm_times": "가능한 시간: {times}", "kho_a1_confirm_contact": "연락처: {contact}", "kho_a1_btn_send": "중개인에게 보내기",
+        "kho_a1_sent": "중개인 {n}명에게 보냈습니다. 정확한 시간이 확정되면 연락처를 받게 됩니다.",
+        "kho_a1_no_broker": "요청은 저장되었지만 현재 이 집의 중개인이 방문을 받을 수 없습니다. 다른 집을 보여 드리겠습니다.",
+    },
+    "zh": {
+        "kho_a1_when_ask": "您什么时候方便看这套房？请选择一个或多个时段，然后点击完成。经纪人会确认具体时间。",
+        "kho_a1_band_morning": "上午", "kho_a1_band_afternoon": "下午", "kho_a1_band_evening": "晚上",
+        "kho_a1_when_none": "请先选择至少一个时段。", "kho_a1_when_too_soon": "该时段太近或已不可用。请选择其他时段。",
+        "kho_a1_when_expired": "您选择的时段已过。请重新选择。", "kho_a1_contact_ask": "经纪人应如何联系您？",
+        "kho_a1_btn_telegram": "Telegram {handle}", "kho_a1_btn_phone": "电话", "kho_a1_btn_zalo": "Zalo", "kho_a1_btn_whatsapp": "WhatsApp",
+        "kho_a1_contact_type": "请输入您的 {channel} 号码。", "kho_a1_contact_bad": "这个号码似乎不对。请重新输入。",
+        "kho_a1_confirm_times": "方便时间：{times}", "kho_a1_confirm_contact": "联系方式：{contact}", "kho_a1_btn_send": "发送给经纪人",
+        "kho_a1_sent": "已发送给 {n} 位经纪人。他们会选定具体时间；确认后您将获得联系方式。",
+        "kho_a1_no_broker": "您的需求已保存，但目前这套房没有经纪人可接待看房。我们会为您展示其他房源。",
+    },
+    "ru": {
+        "kho_a1_when_ask": "Когда вам удобно посмотреть это жильё? Выберите один или несколько периодов и нажмите «Готово». Агент уточнит точное время.",
+        "kho_a1_band_morning": "утро", "kho_a1_band_afternoon": "день", "kho_a1_band_evening": "вечер",
+        "kho_a1_when_none": "Сначала выберите хотя бы один период.", "kho_a1_when_too_soon": "Это время слишком близко или уже недоступно. Выберите другое.",
+        "kho_a1_when_expired": "Выбранное время уже прошло. Выберите новое.", "kho_a1_contact_ask": "Как агенту связаться с вами?",
+        "kho_a1_btn_telegram": "Telegram {handle}", "kho_a1_btn_phone": "Телефон", "kho_a1_btn_zalo": "Zalo", "kho_a1_btn_whatsapp": "WhatsApp",
+        "kho_a1_contact_type": "Введите номер {channel}.", "kho_a1_contact_bad": "Похоже, номер указан неверно. Введите его ещё раз.",
+        "kho_a1_confirm_times": "Свободное время: {times}", "kho_a1_confirm_contact": "Контакт: {contact}", "kho_a1_btn_send": "Отправить агенту",
+        "kho_a1_sent": "Отправлено агентам: {n}. Они выберут точное время; после подтверждения вы получите их контакты.",
+        "kho_a1_no_broker": "Ваш запрос сохранён, но сейчас ни один агент этого жилья не может провести показ. Мы покажем вам другие варианты.",
+    },
+})
 
 
 # PRODFIX 19/11 viec 2: the renter bot's own error handler apologises once in the renter's language.

@@ -732,6 +732,10 @@ ROUTES = [
           r.broker, r.q.get("days"), bool(r.auth_user))),
     Route("GET", "/api/admin/reviews/{entry}", lambda r: api_admin.get_review_detail_api(
           r.broker, r.p["entry"], r.q.get("days"), bool(r.auth_user))),
+    Route("GET", "/api/admin/zalo/qr", lambda r: api_admin.get_zalo_qr_api(
+          r.broker, bool(r.auth_user), BOT_TOKEN)),
+    Route("POST", "/api/admin/zalo/pair", lambda r: api_admin.post_zalo_pair_api(
+          r.broker, bool(r.auth_user), BOT_TOKEN)),
     Route("GET", "/api/admin/khoreview", lambda r: api_admin.get_khoreview_api(
           r.broker, BOT_TOKEN, bool(r.auth_user))),
     Route("GET", "/api/admin/khoreview/pair", lambda r: api_admin.get_khoreview_pair_api(

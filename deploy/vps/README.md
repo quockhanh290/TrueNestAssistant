@@ -99,15 +99,92 @@ Bật riêng bản thử bằng:
 systemctl enable --now truenest-zalo@staging
 ```
 
-Lần đầu chưa có tệp phiên, cầu dùng `OPS_BOT_TOKEN` để gửi ảnh QR vào chat bot ops của
-`ADMIN_TELEGRAM_ID`; tuyệt đối không dùng token bot môi giới cho QR. Ảnh bị xoá sau 60 giây. Trên điện thoại,
-dùng **tài khoản Zalo phụ**: Zalo > trình quét QR để quét ảnh. Mỗi lần khởi động chỉ gửi tối đa 3 mã; nếu chưa
-quét kịp thì khởi động lại dịch vụ để nhận lượt mã mới. Chưa xác minh Zalo có quét được ảnh QR từ thư viện trên
-cùng một điện thoại hay không, nên cần thử trên máy thật.
+Lần đầu chưa có tệp phiên, cầu chạy và chờ (không thoát). Admin mở mini app **Quản trị › Cầu Zalo › Tạo mã QR**; mã QR
+chỉ sống trong bộ nhớ cầu và đi tới trang qua webapp cùng máy (`127.0.0.1:ZALO_BRIDGE_PORT`, mặc định 8797). Bản prod
+chạy cùng máy phải đặt `ZALO_BRIDGE_PORT` khác cho cả cầu và webapp prod. Trên điện thoại, dùng **tài khoản Zalo phụ**:
+Zalo > trình quét QR. Mỗi lần bấm chỉ tạo tối đa 3 mã, mã hết hạn sau 60 giây; chưa quét kịp thì bấm tạo lại. Mất
+phiên thì bot ops nhắn admin mở lại màn này. Chưa xác minh Zalo có quét được mã QR hiện trên màn hình cùng điện thoại
+hay không, nên cần thử trên máy thật.
+
+Chưa kiểm trên VPS (ZALOQR 23/11, kiểm khi bật cầu lần đầu):
+- Khoá giữa cầu và webapp suy ra từ token bot môi giới: token cầu đọc (`token.txt` ở gốc mã, rồi `TELEGRAM_BOT_TOKEN`)
+  phải trùng `BOT_TOKEN` của webapp cùng bản. Lệch thì màn Cầu Zalo luôn báo "Cầu Zalo chưa chạy".
+- Bản prod chạy cùng máy với bản thử: đặt `ZALO_BRIDGE_PORT` riêng (khác 8797) trong env của **cả** cầu prod và webapp prod.
+- Zalo có quét được mã QR hiện trên màn hình cùng điện thoại hay không (nếu không: mở Quản trị trên máy khác để quét).
 
 Rủi ro khoá tài khoản: `zca-js` là giao thức không chính thức và Zalo có thể khoá nick. Chỉ dùng nick phụ; chỉ
 nhắn 1:1 cho người đã gửi mã liên kết; giữ hàng chờ 2 giây và 20 tin/phút; dùng IP VPS Việt Nam cố định; không
 mở nick phụ trên Zalo Web ở nơi khác để tránh đa phiên. Nếu nick bị khoá thì chỉ mất cầu, không mất nick chính.
+
+## Cầu WhatsApp (truenest-wa@)
+
+Trong `/etc/truenest/staging.env`, điền đủ `WA_ACCESS_TOKEN`, `WA_PHONE_NUMBER_ID`, `WA_VERIFY_TOKEN` và
+`WA_APP_SECRET`. Lấy App Secret tại **Meta App Dashboard > App settings > Basic**. Tạo token vĩnh viễn từ một
+**system user** trong Meta Business Manager có quyền với tài khoản WhatsApp Business; không dùng token tạm của
+trang Getting Started.
+
+Trong Meta App Dashboard, đặt verify token đúng `WA_VERIFY_TOKEN`, rồi đăng ký trường `messages`. Khi chưa có tên
+miền và Caddy, dùng đường hầm nhanh bên dưới làm địa chỉ webhook; khi đã có thì đặt Callback URL thành
+`https://staging.<tên miền>/wa-webhook`. Bật riêng cầu bản thử:
+
+```bash
+systemctl enable --now truenest-wa@staging
+```
+
+Khi chưa có tên miền, bật đường hầm cho cầu WhatsApp:
+
+```bash
+systemctl enable --now truenest-tunnel-wa@staging
+```
+
+Lấy địa chỉ công khai từ tin nhắn bot ops hoặc chạy
+`cat /var/lib/truenest/staging/bridge/wa/tunnel_url`, rồi dùng địa chỉ đó kèm `/wa-webhook` làm Callback URL trong
+Meta. Địa chỉ đường hầm thay đổi mỗi khi dịch vụ chạy lại; bot ops sẽ báo địa chỉ mới, và phải cập nhật Callback URL
+trong Meta rồi bấm **Verify and save**. Để tắt và quay lui đường hầm:
+
+```bash
+systemctl disable --now truenest-tunnel-wa@staging
+```
+
+Khi đã có tên miền và Caddy phục vụ `/wa-webhook*`, bỏ unit đường hầm này và dùng URL theo tên miền.
+
+Theo dõi bằng `systemctl status truenest-wa@staging` và `journalctl -u truenest-wa@staging`. Khi cần tắt hoặc
+quay lui cấu hình webhook, chạy:
+
+```bash
+systemctl disable --now truenest-wa@staging
+```
+
+Rollback mã bằng quy trình release chung (`deploy.sh` trỏ lại release trước); nếu release cũ chưa hỗ trợ chữ ký
+thì đồng thời gỡ URL webhook trong Meta hoặc giữ unit tắt, không mở endpoint không xác thực ra Internet.
+
+### Khanh lấy 4 khoá ở Meta rồi tự ghi vào staging.env
+
+> Tên menu viết theo giao diện Meta for Developers mà tôi biết, **chưa đối chiếu với giao diện hiện hành**;
+> nếu tên khác, tìm mục có cùng ý nghĩa. Không dán khoá nào vào chat hay commit.
+
+1. **Tạo app:** vào developers.facebook.com → My Apps → Create App → loại *Business* → gắn vào Business
+   Manager của TrueNest → thêm sản phẩm **WhatsApp**.
+2. **Số thử + người nhận:** WhatsApp → API Setup. Meta cấp sẵn một số thử. Ở ô "To", thêm số của Khanh và
+   Kevin (Meta gửi mã xác nhận tới từng số). Số thử chỉ nhắn được tới tối đa 5 số đã thêm.
+3. **WA_PHONE_NUMBER_ID:** cùng trang API Setup, dòng *Phone number ID* (một dãy số, không phải số điện thoại).
+4. **WA_ACCESS_TOKEN (vĩnh viễn):** business.facebook.com → Settings → Users → System users → Add
+   (vai trò Admin) → Assign assets → chọn app vừa tạo (Full control) → Generate new token → chọn app,
+   hạn *Never*, quyền `whatsapp_business_messaging` và `whatsapp_business_management`. Chép token ngay
+   (Meta chỉ hiện một lần). Không dùng token tạm 24 giờ ở trang API Setup.
+5. **WA_APP_SECRET:** App Settings → Basic → App Secret → Show.
+6. **WA_VERIFY_TOKEN:** Khanh tự đặt một chuỗi ngẫu nhiên dài (ví dụ chạy `openssl rand -hex 24` trên VPS).
+7. **Ghi vào VPS** (không in ra màn hình):
+   ```
+   sudo nano /etc/truenest/staging.env      # thêm 4 dòng WA_...=giá_trị
+   sudo chmod 640 /etc/truenest/staging.env && sudo chown root:truenest /etc/truenest/staging.env
+   grep -cE '^WA_(ACCESS_TOKEN|PHONE_NUMBER_ID|VERIFY_TOKEN|APP_SECRET)=.+' /etc/truenest/staging.env   # phải ra 4
+   sudo systemctl enable --now truenest-wa@staging
+   ```
+   Thiếu khoá nào thì cầu dừng và journal chỉ ghi tên khoá thiếu.
+8. **Đặt webhook:** WhatsApp → Configuration → Webhook → Edit: Callback URL = địa chỉ công khai + `/wa-webhook`,
+   Verify token = chuỗi ở bước 6 → Verify and save → Webhook fields → Subscribe `messages`.
+9. **Thử:** từ máy Khanh (đã ghép `/linkwhatsapp`) nhắn số thử một tin căn → bot staging nhận.
 
 Chỉ enable worker staging: `systemctl enable --now truenest-embed@staging`. Unit prod được cài nhưng không enable cho
 tới khi LF3 qua cổng. Đo trên staging với ít nhất 100 ảnh: p50/p95 giây mỗi ảnh, MemoryPeak, Radar trước/sau (3 lượt

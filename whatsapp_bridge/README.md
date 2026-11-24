@@ -48,12 +48,15 @@ Photo-only batch <=5 min after a save -> supplement question
 export WA_ACCESS_TOKEN=...        # Meta app, whatsapp_business_messaging
 export WA_PHONE_NUMBER_ID=...     # test number works for the pilot
 export WA_VERIFY_TOKEN=...        # any secret string, mirrored in Meta dashboard
+export WA_APP_SECRET=...          # Meta App settings > Basic; signs every webhook POST
 python3 bridge.py                 # 127.0.0.1:8090/wa-webhook
 # expose for Meta: cloudflared tunnel --url http://localhost:8090
 ```
 
 Meta dashboard: set the webhook URL to `https://<tunnel>/wa-webhook`,
 the verify token to `WA_VERIFY_TOKEN`, subscribe to `messages`.
+Every webhook POST must include Meta's `X-Hub-Signature-256` HMAC signature;
+the bridge refuses unsigned requests and will not start without `WA_APP_SECRET`.
 
 ## One-time bot wiring (Khanh, in bot.py after pulling this branch)
 

@@ -174,6 +174,7 @@ def wa(monkeypatch, broker):
         bridge = importlib.import_module("bridge")
     finally:
         sys.path.remove(str(ROOT / "whatsapp_bridge"))
+    monkeypatch.setattr(bridge, "APP_SECRET", "test-app-secret")
     sent, graph = [], []
     monkeypatch.setattr(bridge, "wa_send_text",
                         lambda to, body, quote_msg_id="": sent.append((to, body)) or True)
@@ -241,9 +242,12 @@ def _post_event(bridge, msg):
     try:
         body = {"object": "whatsapp_business_account", "entry": [{"changes": [{"value": {
             "messaging_product": "whatsapp", "messages": [{"timestamp": "1", **msg}]}}]}]}
-        req = urllib.request.Request(f"http://127.0.0.1:{srv.server_address[1]}/wa-webhook",
-                                     data=json.dumps(body).encode(),
-                                     headers={"Content-Type": "application/json"})
+        import hashlib
+        import hmac
+        raw = json.dumps(body).encode()   # WAVPS W1: signed with the App Secret like Meta does
+        sig = "sha256=" + hmac.new(b"test-app-secret", raw, hashlib.sha256).hexdigest()
+        req = urllib.request.Request(f"http://127.0.0.1:{srv.server_address[1]}/wa-webhook", data=raw,
+                                     headers={"Content-Type": "application/json", "X-Hub-Signature-256": sig})
         with urllib.request.urlopen(req, timeout=60) as r:
             assert r.status == 200
             r.read()

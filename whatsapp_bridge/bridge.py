@@ -19,6 +19,8 @@ Bot token is read from ../token.txt (pairing notices only, never polled).
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import logging
 import os
@@ -38,6 +40,7 @@ from db import bridge as bridge_db      # noqa: E402
 from batch import Batcher, Event, batch_to_dict, batch_from_dict, parse_listing  # noqa: E402
 import state as st                       # noqa: E402
 import bridge_save                       # noqa: E402
+from tgkit import admin_notify           # noqa: E402
 
 logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s %(levelname)s %(message)s")
@@ -47,6 +50,7 @@ GRAPH = "https://graph.facebook.com/v22.0"
 ACCESS_TOKEN = os.environ.get("WA_ACCESS_TOKEN", "")
 PHONE_NUMBER_ID = os.environ.get("WA_PHONE_NUMBER_ID", "")
 VERIFY_TOKEN = os.environ.get("WA_VERIFY_TOKEN", "")
+APP_SECRET = os.environ.get("WA_APP_SECRET", "")
 HOST = os.environ.get("BRIDGE_HOST", "127.0.0.1")
 PORT = int(os.environ.get("BRIDGE_PORT", "8090"))
 try:
@@ -56,12 +60,57 @@ except ValueError:
 
 OUTBOX_BACKOFF = [60, 300, 900]
 
-BOT_TOKEN = ""
-try:
-    with open(os.path.join(ROOT, "token.txt")) as f:
-        BOT_TOKEN = f.read().strip()
-except OSError:
-    log.warning("token.txt not found; Telegram notifications disabled")
+def _read_bot_token() -> str:
+    try:
+        with open(os.path.join(ROOT, "token.txt"), encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+
+
+BOT_TOKEN = _read_bot_token()
+
+_now = time.monotonic
+_last_token_alert: float | None = None
+_TOKEN_ALERT_TEXT = (
+    "Cầu WhatsApp: token Meta hết hạn hoặc bị thu hồi. Tạo token mới "
+    "(system user) rồi cập nhật WA_ACCESS_TOKEN và khởi động lại "
+    "truenest-wa@staging."
+)
+
+
+def _alert_token() -> None:
+    global _last_token_alert
+    try:
+        now = _now()
+        if (_last_token_alert is not None
+                and 0 <= now - _last_token_alert < 3600):
+            return
+        _last_token_alert = now
+        admin_notify.send_ops_sync(_TOKEN_ALERT_TEXT, [])
+    except Exception:
+        log.warning("Meta token alert failed", exc_info=True)
+
+
+def _is_token_error(status: int | None, body: bytes = b"") -> bool:
+    if status == 401:
+        return True
+    try:
+        return json.loads(body or b"{}").get("error", {}).get("code") == 190
+    except (AttributeError, TypeError, ValueError):
+        return False
+
+
+def _alert_for_http_error(exc: Exception) -> None:
+    status = getattr(exc, "code", None)
+    body = b""
+    if hasattr(exc, "read"):
+        try:
+            body = exc.read()
+        except Exception:
+            body = b""
+    if _is_token_error(status, body):
+        _alert_token()
 
 # ------------------------------------------------------------------ send
 
@@ -77,8 +126,14 @@ def _graph_post(payload: dict) -> bool:
         method="POST")
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
-            return resp.status == 200
-    except Exception:
+            status = getattr(resp, "status", 200)
+            if status != 200:
+                body = resp.read()
+                if _is_token_error(status, body):
+                    _alert_token()
+            return status == 200
+    except Exception as exc:
+        _alert_for_http_error(exc)
         log.warning("graph send failed", exc_info=True)
         return False
 
@@ -138,12 +193,22 @@ def download_media(media_id: str) -> bytes | None:
             f"{GRAPH}/{media_id}",
             headers={"Authorization": f"Bearer {ACCESS_TOKEN}"})
         with urllib.request.urlopen(req, timeout=15) as resp:
-            url = json.loads(resp.read())["url"]
+            status = getattr(resp, "status", 200)
+            body = resp.read()
+            if _is_token_error(status, body):
+                _alert_token()
+            url = json.loads(body)["url"]
         req = urllib.request.Request(
             url, headers={"Authorization": f"Bearer {ACCESS_TOKEN}"})
         with urllib.request.urlopen(req, timeout=30) as resp:
-            return resp.read()
-    except Exception:
+            status = getattr(resp, "status", 200)
+            body = resp.read()
+            if _is_token_error(status, body):
+                _alert_token()
+                return None
+            return body
+    except Exception as exc:
+        _alert_for_http_error(exc)
         log.warning("media download failed for %s", media_id, exc_info=True)
         return None
 
@@ -494,9 +559,31 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(404)
             self.end_headers()
             return
+        length_header = self.headers.get("Content-Length")
         try:
-            length = int(self.headers.get("Content-Length", 0))
-            event = json.loads(self.rfile.read(length) or b"{}")
+            if length_header is None:
+                raise ValueError("missing Content-Length")
+            length = int(length_header)
+            if length < 0:
+                raise ValueError("negative Content-Length")
+        except (TypeError, ValueError):
+            self.send_response(400)
+            self.end_headers()
+            return
+        if length > 1_048_576:
+            self.send_response(413)
+            self.end_headers()
+            return
+        raw = self.rfile.read(length)
+        expected = "sha256=" + hmac.new(
+            APP_SECRET.encode(), raw, hashlib.sha256).hexdigest()
+        supplied = self.headers.get("X-Hub-Signature-256", "")
+        if not APP_SECRET or not hmac.compare_digest(supplied, expected):
+            self.send_response(403)
+            self.end_headers()
+            return
+        try:
+            event = json.loads(raw or b"{}")
         except Exception:
             self.send_response(400)
             self.end_headers()
@@ -513,7 +600,21 @@ class Handler(BaseHTTPRequestHandler):
             log.warning("webhook handling failed", exc_info=True)
 
 
+def check_config() -> list[str]:
+    values = (
+        ("WA_ACCESS_TOKEN", ACCESS_TOKEN),
+        ("WA_PHONE_NUMBER_ID", PHONE_NUMBER_ID),
+        ("WA_VERIFY_TOKEN", VERIFY_TOKEN),
+        ("WA_APP_SECRET", APP_SECRET),
+    )
+    return [name for name, value in values if not value]
+
+
 def main():
+    missing = check_config()
+    if missing:
+        log.error("Missing required configuration: %s", ", ".join(missing))
+        sys.exit(1)
     wam.init_whatsapp_tables()
     for sender in st.load_all_snapshots():
         get_engine(sender)      # preload open batches after a restart

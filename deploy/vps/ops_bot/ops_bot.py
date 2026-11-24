@@ -567,6 +567,18 @@ async def cmd_baocao(update, context):
 
 
 @admin_only
+async def cmd_cau(update, context):
+    env, valid = _report_env(context)
+    if not valid:
+        return await update.message.reply_text(f"Môi trường không hợp lệ: {env}")
+    audit(update, f"/cau {env}")
+    rc, out = await asyncio.to_thread(run_cmd, cfg().opsreport + [env, "bridges"])
+    if rc == 0:
+        return await update.message.reply_text(clip(redact(out)))
+    await update.message.reply_text(clip(redact(f"Không lấy được trạng thái cầu ({env}), mã {rc}.\n{out}")))
+
+
+@admin_only
 async def on_report_callback(update, context):
     q = update.callback_query
     m = RPT_RE.match(q.data or "")
@@ -680,7 +692,8 @@ async def on_bill_callback(update, context):
         await q.edit_message_caption(caption=(q.message.caption or "") + mark, reply_markup=None)
 
 
-RUN_TARGETS = {"restart": ("web", "broker", "renter"), "logs": ("web", "broker", "renter"),
+RUN_TARGETS = {"restart": ("web", "broker", "renter", "zalo", "wa"),
+               "logs": ("web", "broker", "renter", "zalo", "wa"),
                "rollback": (None,), "restore_test": (None,)}
 RUN_NEEDS_OK = ("restart", "rollback", "restore_test")
 
@@ -792,7 +805,7 @@ async def cmd_admin(update, context):
 async def cmd_help(update, context):
     await _reply(update, "/status /logs <don vi> [n] /restart <don vi> /deploy <env> [ref] /rollback <env> "
                          "/backup [env] /restore_test [env] /usage /bots /admin /metrics [env] /baocao [env] "
-                         "/approve [env] <id> premium /reject [env] <id> /deallog [env]")
+                         "/cau [env] /approve [env] <id> premium /reject [env] <id> /deallog [env]")
 
 # TODO (can phien Radar dong y): /radar ... -- chua lam, khong dua vao day.
 
@@ -806,7 +819,7 @@ def build_app(token: str):
     for name, fn in (("status", cmd_status), ("logs", cmd_logs), ("restart", cmd_restart),
                      ("deploy", cmd_deploy), ("rollback", cmd_rollback), ("backup", cmd_backup),
                      ("restore_test", cmd_restore_test), ("usage", cmd_usage), ("bots", cmd_bots),
-                     ("admin", cmd_admin), ("metrics", cmd_metrics), ("baocao", cmd_baocao),
+                     ("admin", cmd_admin), ("metrics", cmd_metrics), ("baocao", cmd_baocao), ("cau", cmd_cau),
                      ("approve", cmd_approve), ("reject", cmd_reject), ("deallog", cmd_deallog),
                      ("help", cmd_help), ("start", cmd_help)):
         app.add_handler(CommandHandler(name, fn))
