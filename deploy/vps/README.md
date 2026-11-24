@@ -106,6 +106,12 @@ Zalo > trình quét QR. Mỗi lần bấm chỉ tạo tối đa 3 mã, mã hết
 phiên thì bot ops nhắn admin mở lại màn này. Chưa xác minh Zalo có quét được mã QR hiện trên màn hình cùng điện thoại
 hay không, nên cần thử trên máy thật.
 
+Chưa kiểm trên VPS (ZALOQR 23/11, kiểm khi bật cầu lần đầu):
+- Khoá giữa cầu và webapp suy ra từ token bot môi giới: token cầu đọc (`token.txt` ở gốc mã, rồi `TELEGRAM_BOT_TOKEN`)
+  phải trùng `BOT_TOKEN` của webapp cùng bản. Lệch thì màn Cầu Zalo luôn báo "Cầu Zalo chưa chạy".
+- Bản prod chạy cùng máy với bản thử: đặt `ZALO_BRIDGE_PORT` riêng (khác 8797) trong env của **cả** cầu prod và webapp prod.
+- Zalo có quét được mã QR hiện trên màn hình cùng điện thoại hay không (nếu không: mở Quản trị trên máy khác để quét).
+
 Rủi ro khoá tài khoản: `zca-js` là giao thức không chính thức và Zalo có thể khoá nick. Chỉ dùng nick phụ; chỉ
 nhắn 1:1 cho người đã gửi mã liên kết; giữ hàng chờ 2 giây và 20 tin/phút; dùng IP VPS Việt Nam cố định; không
 mở nick phụ trên Zalo Web ở nơi khác để tránh đa phiên. Nếu nick bị khoá thì chỉ mất cầu, không mất nick chính.
