@@ -263,7 +263,8 @@ def _viewing_refusal(kind, broker_id=None, **extra):
             "viewing_id": None, **extra}
 
 
-def _renter_viewing_changed(viewing_id, scheduled_at, cancelled=False, *, cancelled_by="broker", notify=True):
+def _renter_viewing_changed(viewing_id, scheduled_at, cancelled=False, *, cancelled_by="broker", notify=True,
+                             reopen=True):
     """Update a CB3 intent and enqueue its renter notice, if this is one."""
     import json as _json
     import uuid as _uuid
@@ -286,6 +287,10 @@ def _renter_viewing_changed(viewing_id, scheduled_at, cancelled=False, *, cancel
             # renter's number unless another confirmed viewing still backs the same card.
             from db import renter_ended
             renter_ended.revoke_contact(conn, intent["request_id"], intent["broker_id"], now)
+        if cancelled and reopen:
+            # KHO-REOPEN: the invitations this booking closed open again, in this same transaction.
+            from renter import renter_schedule
+            renter_schedule.reopen_closed_by(conn, viewing_id, now)
         if not notify:
             conn.commit()
             return
@@ -373,7 +378,7 @@ def schedule_viewing(broker_id, *, client_id=None, client_name="", listing_ids=N
             "overlap_warning": _viewing_overlap(broker_id, viewing_id, scheduled_at)}
 
 
-def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None, origin="broker"):
+def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None, origin="broker", reopen=True):
     """Close an open viewing as cancelled, done or no_show; never deletes.
 
     no_show is stored as cancelled with the note "Khách không đến".  Closing
@@ -402,7 +407,7 @@ def close_viewing(broker_id, viewing_id, outcome, note="", *, feedback=None, ori
     db.update_viewing(viewing_id, **fields)
     if outcome == "cancelled":
         _renter_viewing_changed(viewing_id, v.get("scheduled_at"), cancelled=True,
-                                cancelled_by=origin, notify=origin != "renter")
+                                cancelled_by=origin, notify=origin != "renter", reopen=reopen)
     client_id = v.get("client_id")
     client = db.get_client(client_id, broker_id=broker_id) if client_id else None
     if outcome == "no_show" and client_id and client:

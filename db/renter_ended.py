@@ -94,7 +94,8 @@ def _cancel_future_visits(request_id, now, path):
     with closing(connect(path)) as conn:
         request = conn.execute("SELECT name,status FROM renter_requests WHERE id=?", (request_id,)).fetchone()
     for visit in visits:
-        write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin="renter")
+        write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin="renter",
+                                 reopen=False)
     if request and request["status"] == "closed":
         return tell_closed_visits(request_id, request["name"], visits, now, path=path)
     for visit in visits:

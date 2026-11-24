@@ -550,7 +550,81 @@ def broker_lines(conn, request_id, broker_id, path=None):
     return lines
 
 
-def _close_other_stock_invitations(conn, request_id, winner_id, taken_lines, now, path):
+def _fail_queued_same_ids(conn, request_id, broker_id, kind, listing_ids):
+    """Q1 (Khanh 24/11): a still-unsent opposite message about the same homes is dropped. True when one was dropped."""
+    row = conn.execute("SELECT payload FROM send_queue WHERE request_id=? AND broker_id=? AND kind=? AND status='queued'",
+                       (request_id, broker_id, kind)).fetchone()
+    if not row:
+        return False
+    try:
+        queued = set(json.loads(row["payload"] or "{}").get("listing_ids") or [])
+    except (TypeError, ValueError):
+        return False
+    if queued != set(listing_ids):
+        return False
+    conn.execute("UPDATE send_queue SET status='failed' WHERE request_id=? AND broker_id=? AND kind=?",
+                 (request_id, broker_id, kind))
+    return True
+
+
+def reopen_closed_by(conn, viewing_id, now, path=None):
+    """KHO-REOPEN: a confirmed viewing was cancelled; the stock rows that booking closed open again for the other
+    brokers, in the cancel's own transaction (the caller commits). Nothing is written when nothing can be booked."""
+    intent = conn.execute("SELECT request_id,broker_id FROM renter_contact_intents WHERE viewing_id=?",
+                          (viewing_id,)).fetchone()
+    if not intent:
+        return
+    request_id, owner_id = intent["request_id"], intent["broker_id"]
+    request = conn.execute("SELECT status FROM renter_requests WHERE id=?", (request_id,)).fetchone()
+    if not request or request["status"] != "chosen":
+        return
+    rows = conn.execute(
+        "SELECT broker_id,listing_id,COALESCE(NULLIF(card,''),listing_id) AS card FROM renter_ask_prices"
+        " WHERE request_id=? AND closed_by_viewing=? AND closed_at IS NOT NULL AND broker_id!=?",
+        (request_id, viewing_id, owner_id)).fetchall()
+    if not rows:
+        return
+    booked = [row[0] for row in conn.execute(
+        "SELECT slot_at FROM renter_contact_intents WHERE request_id=? AND status='booked'", (request_id,))]
+    if not any(row[0] >= now + MIN_NOTICE and not any(abs(row[0] - other) < 3600 for other in booked)
+               for row in conn.execute("SELECT slot_at FROM renter_availability WHERE request_id=?", (request_id,))):
+        return
+    by_broker = {}
+    for row in rows:
+        by_broker.setdefault(row["broker_id"], []).append(row)
+    for other_id, reopened in by_broker.items():
+        state = conn.execute("SELECT status FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
+                             (request_id, other_id)).fetchone()
+        if not state or state["status"] not in ("closed", "pending"):
+            continue
+        for row in reopened:
+            conn.execute("UPDATE renter_ask_prices SET closed_at=NULL,closed_by_viewing=NULL"
+                         " WHERE request_id=? AND broker_id=? AND listing_id=?",
+                         (request_id, other_id, row["listing_id"]))
+            conn.execute("INSERT OR IGNORE INTO renter_shortlist(request_id,broker_id,listing_id,created_at)"
+                         " VALUES (?,?,?,?)", (request_id, other_id, row["listing_id"], now))
+        conn.execute("UPDATE renter_contact_intents SET status='pending',notified_at=?,reminded_at=NULL,updated_at=?"
+                     " WHERE request_id=? AND broker_id=? AND status IN ('closed','pending')",
+                     (now, now, request_id, other_id))
+        cards = {row["card"] for row in reopened}
+        lines = [line for line in broker_lines(conn, request_id, other_id, path)
+                 if (line["card"] or line["listing_id"]) in cards]
+        if not lines:
+            continue
+        ids = sorted(set().union(*(line["card_ids"] for line in lines)))
+        if _fail_queued_same_ids(conn, request_id, other_id, "renter_viewing_closed", ids):
+            continue
+        titles = [f'{line["title"]} {db_money.format_vnd(line["price_vnd"])}' for line in lines]
+        payload = {"request_id": request_id, "listing_ids": ids, "titles": titles}
+        conn.execute(
+            "INSERT INTO send_queue(kind,request_id,broker_id,payload,status,attempts,next_try_at)"
+            " VALUES ('renter_viewing_reopened',?,?,?,'queued',0,?)"
+            " ON CONFLICT(request_id,broker_id,kind) DO UPDATE SET payload=excluded.payload,"
+            " status='queued',attempts=0,next_try_at=excluded.next_try_at,sent_at=NULL,attempted_at=NULL",
+            (request_id, other_id, json.dumps(payload, ensure_ascii=False), now))
+
+
+def _close_other_stock_invitations(conn, request_id, winner_id, taken_lines, now, path, viewing_id=None):
     """Close only the stock-card rows another broker can no longer confirm, inside confirm's transaction."""
     taken_cards = {line["card"] or line["listing_id"] for line in taken_lines}
     if not taken_cards:
@@ -593,9 +667,9 @@ def _close_other_stock_invitations(conn, request_id, winner_id, taken_lines, now
         closed_ids = set().union(*(line["card_ids"] for line in closed_lines))
         titles = [f'{line["title"]} {db_money.format_vnd(line["price_vnd"])}' for line in closed_lines]
         conn.execute(
-            "UPDATE renter_ask_prices SET closed_at=? WHERE request_id=? AND broker_id=? AND closed_at IS NULL"
-            f" AND COALESCE(NULLIF(card,''),listing_id) IN ({placeholders})",
-            (now, request_id, other_id, *taken_cards))
+            "UPDATE renter_ask_prices SET closed_at=?,closed_by_viewing=? WHERE request_id=? AND broker_id=?"
+            f" AND closed_at IS NULL AND COALESCE(NULLIF(card,''),listing_id) IN ({placeholders})",
+            (now, viewing_id, request_id, other_id, *taken_cards))
         for listing_id in closed_ids:
             conn.execute("DELETE FROM renter_shortlist WHERE request_id=? AND broker_id=? AND listing_id=?",
                          (request_id, other_id, listing_id))
@@ -606,6 +680,8 @@ def _close_other_stock_invitations(conn, request_id, winner_id, taken_lines, now
             conn.execute("UPDATE renter_contact_intents SET status='closed',updated_at=?"
                          " WHERE request_id=? AND broker_id=? AND status='pending'",
                          (now, request_id, other_id))
+        if _fail_queued_same_ids(conn, request_id, other_id, "renter_viewing_reopened", sorted(closed_ids)):
+            continue
         payload = {"request_id": request_id, "listing_ids": sorted(closed_ids), "titles": titles}
         conn.execute(
             "INSERT INTO send_queue(kind,request_id,broker_id,payload,status,attempts,next_try_at)"
@@ -806,7 +882,7 @@ def confirm(broker_id, request_id, slot_at, now=None, path=None, agreed_prices=N
             conn.execute("UPDATE renter_contact_intents SET viewing_id=?,client_id=?,confirmed_contact=?"
                          " WHERE request_id=? AND broker_id=?",
                          (viewing_id, client_id, request["phone"], request_id, broker_id))
-            _close_other_stock_invitations(conn, request_id, broker_id, taken_lines, now, path)
+            _close_other_stock_invitations(conn, request_id, broker_id, taken_lines, now, path, viewing_id)
             ref = str(broker_id) if not intent["reopen_count"] else f"{broker_id}:{intent['reopen_count']}"
             _queue_notice(conn, request, "notice:booked", ref,
                           {"broker_id": broker_id, "slot_at": slot_at, "listing_ids": listing_ids,

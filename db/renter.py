@@ -370,6 +370,8 @@ def migrate(path=None):
         ask_price_cols = {row["name"] for row in conn.execute("PRAGMA table_info(renter_ask_prices)")}
         if "closed_at" not in ask_price_cols:
             conn.execute("ALTER TABLE renter_ask_prices ADD COLUMN closed_at REAL")
+        if "closed_by_viewing" not in ask_price_cols:
+            conn.execute("ALTER TABLE renter_ask_prices ADD COLUMN closed_by_viewing TEXT")
         _backfill_soft_wants(conn)
         _mark_schema(conn)
         conn.commit()
