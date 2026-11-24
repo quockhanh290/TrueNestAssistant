@@ -104,6 +104,29 @@ if [ -f "$EMBED_REQ" ]; then
   fi
 fi
 
+# ---- 2b. goi Node cua cau Zalo ----
+step "Zalo bridge dependencies"
+ZALO_LOCK="$DEST/zalo_bridge/package-lock.json"
+RUNNING_ZALO="$CUR/$ENVN/zalo_bridge"
+if ! command -v npm >/dev/null 2>&1; then
+  echo "bo qua cau Zalo (chua cai node)"
+elif [ ! -f "$ZALO_LOCK" ]; then
+  fail "release thieu zalo_bridge/package-lock.json"
+elif [ -f "$RUNNING_ZALO/package-lock.json" ] \
+    && cmp -s "$ZALO_LOCK" "$RUNNING_ZALO/package-lock.json" \
+    && [ -d "$DEST/zalo_bridge/node_modules" ]; then
+  echo "package-lock Zalo khong doi; node_modules da co"
+elif [ -f "$RUNNING_ZALO/package-lock.json" ] \
+    && cmp -s "$ZALO_LOCK" "$RUNNING_ZALO/package-lock.json" \
+    && [ -d "$RUNNING_ZALO/node_modules" ]; then
+  cp -a "$RUNNING_ZALO/node_modules" "$DEST/zalo_bridge/node_modules"
+  echo "package-lock Zalo khong doi; da sao chep node_modules"
+else
+  (cd "$DEST/zalo_bridge" && npm ci --omit=dev --ignore-scripts) \
+    || fail "npm ci cho cau Zalo loi"
+  echo "da cai goi Node cho cau Zalo"
+fi
+
 # ---- 3. kiem khoi TRUOC khi doi symlink ----
 step "Kiem khoi"
 SMOKE_TMP="$(mktemp -d)"
@@ -129,7 +152,7 @@ touch "$DEST/.release-ok"
 declare -a NAMES=() UNITS=() KINDS=()
 while IFS=$'\t' read -r n k u e _h _l; do
   [ "$e" = "$ENVN" ] || continue
-  case "$k" in web|broker|renter|worker) ;; *) continue;; esac
+  case "$k" in web|broker|renter|worker|connector) ;; *) continue;; esac
   # chi dong den don vi dang chay hoac da enable (staging/renter co the tat chu y)
   if systemctl is-active --quiet "$u" 2>/dev/null || systemctl is-enabled --quiet "$u" 2>/dev/null; then
     NAMES+=("$n"); UNITS+=("$u"); KINDS+=("$k")
