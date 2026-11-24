@@ -292,6 +292,7 @@
   /* TODO_K4_DEEPLINK: no deep link into the client bot exists yet, so "Request" opens the bot itself, not this place.
    * The bot name comes from the server (env RENTER_BOT_USERNAME); without it there is NO link (null), nothing invented. */
   function botUrl(meta, entry) {
+    if (meta && meta.request_unavailable) { return null; }
     var name = meta && meta.renter_bot;
     if (!name || !/^[A-Za-z0-9_]{3,64}$/.test(name)) { return null; }
     var code = entry && entry.start_code;
