@@ -1,28 +1,17 @@
 #!/usr/bin/env python3
-"""Run the staging WhatsApp quick tunnel and announce its public URL."""
+"""Run the staging WhatsApp quick tunnel and persist its public URL."""
 from __future__ import annotations
 
 import os
 import re
 import subprocess
 import sys
-from collections.abc import Callable
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
-sys.path.insert(0, ROOT)
-
-from tgkit import admin_notify  # noqa: E402
-
 
 CLOUDFLARED = os.environ.get("CLOUDFLARED", "/opt/truenest/bin/cloudflared")
 _TUNNEL_URL = re.compile(
     r"https://(?!api\.trycloudflare\.com)[a-z0-9-]+\.trycloudflare\.com"
-)
-_NOTICE = (
-    "Đường hầm WhatsApp bản thử đổi địa chỉ: {url}/wa-webhook\n"
-    "Vào Meta › WhatsApp › Configuration › Webhook, sửa Callback URL thành "
-    "địa chỉ trên rồi bấm Verify and save."
 )
 _REMEMBERED_URLS: dict[str, str] = {}
 
@@ -36,9 +25,8 @@ def extract_url(line: str) -> str | None:
 def handle_line(
     line: str,
     state_path: str,
-    notify: Callable[[str], bool],
 ) -> str | None:
-    """Announce and remember a newly observed quick-tunnel URL."""
+    """Persist a newly observed quick-tunnel URL."""
     url = extract_url(line)
     if url is None:
         return None
@@ -49,13 +37,6 @@ def handle_line(
     except OSError:
         previous = ""
     if previous == url or _REMEMBERED_URLS.get(state_path) == url:
-        return None
-
-    try:
-        notified = notify(_NOTICE.format(url=url))
-    except Exception:
-        return None
-    if not notified:
         return None
 
     try:
@@ -76,11 +57,6 @@ def handle_line(
     return url
 
 
-def notify_ops(text: str) -> bool:
-    """Send a tunnel-address notice through the operations bot."""
-    return bool(admin_notify.send_ops_sync(text, []))
-
-
 def main() -> None:
     state_path = os.environ["WA_TUNNEL_STATE"]
     target = os.environ["WA_TUNNEL_TARGET"]
@@ -92,7 +68,7 @@ def main() -> None:
     )
     for line in proc.stdout or ():
         print(line, end="", flush=True)
-        handle_line(line, state_path, notify_ops)
+        handle_line(line, state_path)
     sys.exit(proc.wait())
 
 

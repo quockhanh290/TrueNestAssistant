@@ -83,38 +83,23 @@ def _unwritable_state(tmp_path):
     return str(blocker / "wa" / "tunnel_url")
 
 
-def test_d3_write_failure_does_not_raise_and_does_not_renotify(tn, tmp_path, capsys):
+def test_d3_write_failure_does_not_raise_and_does_not_repeat(tn, tmp_path, capsys):
+    # BRIDGEMON M4 (Khanh chọn A 24/11): đường hầm chỉ ghi tệp, không còn tham số notify.
     state = _unwritable_state(tmp_path)
-    texts = []
-    notify = lambda t: texts.append(t) or True
-    assert tn.handle_line(BANNER, state, notify) == URL1
-    assert len(texts) == 1
-    assert tn.handle_line(BANNER, state, notify) is None, "cùng địa chỉ, cùng tiến trình: không nhắn lại"
-    assert len(texts) == 1
+    assert tn.handle_line(BANNER, state) == URL1
+    assert tn.handle_line(BANNER, state) is None, "cùng địa chỉ, cùng tiến trình: không lặp lại"
     assert capsys.readouterr().err.strip(), "phải in cảnh báo ra stderr khi không ghi được tệp"
 
 
 def test_d3_memory_is_per_state_path(tn, tmp_path):
     bad = _unwritable_state(tmp_path)
     good = tmp_path / "ok" / "tunnel_url"
-    texts = []
-    notify = lambda t: texts.append(t) or True
-    tn.handle_line(BANNER, bad, notify)
-    assert tn.handle_line(BANNER, str(good), notify) == URL1, "đường dẫn khác thì không dùng chung bộ nhớ"
+    tn.handle_line(BANNER, bad)
+    assert tn.handle_line(BANNER, str(good)) == URL1, "đường dẫn khác thì không dùng chung bộ nhớ"
     assert good.read_text(encoding="utf-8").strip() == URL1
-    assert len(texts) == 2
 
 
-def test_d3_failed_notice_still_retries_after_write_failure_path(tn, tmp_path):
-    state = _unwritable_state(tmp_path)
-    flaky = {"n": 0}
-
-    def notify(_t):
-        flaky["n"] += 1
-        return flaky["n"] > 1          # lần đầu hỏng, lần sau được
-    assert tn.handle_line(BANNER, state, notify) is None
-    assert tn.handle_line(BANNER, state, notify) == URL1
-    assert flaky["n"] == 2
+# test_d3_failed_notice_still_retries_after_write_failure_path: bỏ, BRIDGEMON M4 không còn nhắn từ đường hầm.
 
 
 # ------------------------------------------------------------------ D4 deploy-staging cài unit/registry khi đổi

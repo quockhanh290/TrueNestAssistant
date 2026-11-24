@@ -5,6 +5,7 @@ import importlib
 import json
 import logging
 import os
+import sqlite3
 import time
 import uuid
 from contextlib import closing
@@ -17,7 +18,7 @@ from db.core import connect
 
 log = logging.getLogger(__name__)
 MODULES = ("account.ops_signals_money", "account.ops_signals_ai",
-           "account.ops_signals_system", "account.ops_signals_data")
+           "account.ops_signals_system", "account.ops_signals_data", "account.ops_signals_bridge")
 _GONE = {"changed", "not_found", "already_paid", "already_decided", "no_request", "no_broker"}
 
 
@@ -84,7 +85,11 @@ def _ensure_tables(path):
     with closing(connect(path)) as conn:
         columns = {row[1] for row in conn.execute("PRAGMA table_info(ops_alerts)")}
         if "undone_at" not in columns:
-            conn.execute("ALTER TABLE ops_alerts ADD COLUMN undone_at REAL")
+            try:
+                conn.execute("ALTER TABLE ops_alerts ADD COLUMN undone_at REAL")
+            except sqlite3.OperationalError as exc:
+                if "duplicate column name" not in str(exc).lower():
+                    raise
         conn.commit()
 
 
@@ -92,10 +97,11 @@ def scan(now=None, path=None, send=None):
     now = _now(now)
     _ensure_tables(path)
     signals, healthy = _read(now, path)
-    _, texts, labels, _ = _registries()
+    modules, texts, labels, _ = _registries()
     current = {s: set() for s in healthy}
     encoded = {}
     created = stale = 0
+    resolved = []
     with closing(connect(path)) as conn:
         conn.execute("BEGIN IMMEDIATE")
         conn.execute(
@@ -123,16 +129,36 @@ def scan(now=None, path=None, send=None):
                     conn.execute("UPDATE ops_alerts SET data=? WHERE key=? AND status='open' AND notified_at IS NULL",
                                  (raw, item["key"]))
         for signal, keys in current.items():
-            rows = conn.execute("SELECT id, key FROM ops_alerts WHERE signal=? AND status='open'", (signal,)).fetchall()
+            rows = conn.execute("SELECT * FROM ops_alerts WHERE signal=? AND status='open'", (signal,)).fetchall()
             for row in rows:
                 if row["key"] not in keys:
-                    stale += conn.execute("UPDATE ops_alerts SET status='stale' WHERE id=? AND status='open'",
-                                          (row["id"],)).rowcount
+                    changed = conn.execute("UPDATE ops_alerts SET status='stale' WHERE id=? AND status='open'",
+                                           (row["id"],)).rowcount
+                    stale += changed
+                    if changed and (row["notified_at"] or 0) > 0:
+                        resolved.append(dict(row))
         conn.commit()
     if send is None:
         from tgkit.admin_notify import send_ops_sync
         send = send_ops_sync
     sent = failed = 0
+    resolvers = {signal: fn for module in modules
+                 for signal, fn in getattr(module, "RESOLVED", {}).items()}
+    for record in resolved:
+        resolver = resolvers.get(record["signal"])
+        if resolver is None:
+            continue
+        try:
+            text = resolver(_data(record), now, path)
+        except Exception:
+            text = None
+        if text:
+            try:
+                ok = bool(send(text, []))
+            except Exception:
+                ok = False
+            sent += int(ok)
+            failed += int(not ok)
     attempted = []
     for _ in range(5):
         with closing(connect(path)) as conn:

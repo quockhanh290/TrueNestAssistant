@@ -97,44 +97,27 @@ function backoffMs(attempt) {
 
 function watchListener(api, deps) {
   let closedCount = 0;
-  let connected = false;
-  let outageSince = deps.now();
-  let outageNotified = false;
-  let lastCode = "none";
-
-  function notify(text) {
-    try {
-      void Promise.resolve(deps.notifyOps(text)).catch(() => {});
-    } catch { /* ops notification is best-effort */ }
-  }
 
   api.listener.on("connected", () => {
     deps.log("zalo listener connected");
-    connected = true;
     closedCount = 0;
-    outageNotified = false;
+    deps.onState("connected", null);
   });
   api.listener.on("disconnected", (code) => {
     deps.log(`zalo listener disconnected code=${code}`);
-    connected = false;
-    outageSince = deps.now();
-    outageNotified = false;
-    lastCode = code === undefined || code === null ? "none" : String(code);
+    deps.onState("connecting", code);
   });
   api.listener.on("closed", (code, reason) => {
     deps.log(`zalo listener closed code=${code}`);
-    connected = false;
-    outageSince = deps.now();
-    outageNotified = false;
-    lastCode = code === undefined || code === null ? "none" : String(code);
     if (needsVerification(reason)) {
-      notify(VERIFY_NOTICE);
+      deps.onState("verify", code);
       return;
     }
     if (code === 3000 || code === 3003) {
-      notify(`Cầu Zalo bị ngắt (đăng nhập Zalo Web ở nơi khác?) — mã ${code}`);
+      deps.onState("kicked", code);
       return;
     }
+    deps.onState("connecting", code);
     const delay = backoffMs(closedCount);
     closedCount += 1;
     deps.setTimer(() => api.listener.start({ retryOnClose: true }), delay);
@@ -143,15 +126,10 @@ function watchListener(api, deps) {
     deps.log(`zalo listener error ${errorTag(err)}`);
   });
 
+  deps.onState("connecting", null);
   api.listener.start({ retryOnClose: true });
-  const watchdog = deps.setIntervalFn(() => {
-    if (!connected && !outageNotified && deps.now() - outageSince > 120000) {
-      outageNotified = true;
-      notify(`Cầu Zalo không có kết nối tới Zalo quá 2 phút — mã ${lastCode}`);
-    }
-  }, 30000);
 
-  return { stop() { deps.clearIntervalFn(watchdog); } };
+  return { stop() {} };
 }
 
 module.exports = {

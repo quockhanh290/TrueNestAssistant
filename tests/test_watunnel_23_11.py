@@ -49,41 +49,7 @@ def test_t2_extract_url(tn, line, want):
     assert tn.extract_url(line) == want
 
 
-def test_t2_new_address_notifies_once_and_is_remembered(tn, tmp_path):
-    state = tmp_path / "wa" / "tunnel_url"
-    n = _Notify()
-    assert tn.handle_line(BANNER, str(state), n) == URL1
-    assert state.read_text(encoding="utf-8").strip() == URL1
-    assert len(n.texts) == 1
-    t = n.texts[0]
-    assert URL1 + "/wa-webhook" in t and "Meta" in t and "Callback URL" in t
-    assert tn.handle_line(BANNER, str(state), n) is None
-    assert tn.handle_line("INF Registered tunnel connection", str(state), n) is None
-    assert len(n.texts) == 1, "same address must not be announced twice"
-    assert tn.handle_line(f"INF | {URL2} |", str(state), n) == URL2
-    assert len(n.texts) == 2 and URL2 in n.texts[1]
-    assert state.read_text(encoding="utf-8").strip() == URL2
-
-
-@pytest.mark.parametrize("ok,boom", [(False, False), (True, True)])
-def test_t2_failed_notice_is_retried_next_time(tn, tmp_path, ok, boom):
-    state = tmp_path / "tunnel_url"
-    n = _Notify(ok=ok, boom=boom)
-    tn.handle_line(BANNER, str(state), n)               # must not raise
-    assert not state.exists() or state.read_text(encoding="utf-8").strip() != URL1
-    n.ok, n.boom = True, False
-    assert tn.handle_line(BANNER, str(state), n) == URL1
-    assert len(n.texts) == 2
-
-
-def test_t2_default_notify_goes_through_ops_bot_at_call_time(tn, tmp_path, monkeypatch):
-    from tgkit import admin_notify
-    sent = []
-    monkeypatch.setattr(admin_notify, "send_ops_sync", lambda text, buttons: sent.append((text, buttons)) or True)
-    src = (ROOT / "whatsapp_bridge" / "tunnel_notify.py").read_text(encoding="utf-8")
-    assert not re.search(r"from\s+tgkit\.admin_notify\s+import\s+send_ops_sync", src)
-    assert tn.handle_line(BANNER, str(tmp_path / "s"), tn.notify_ops) == URL1
-    assert sent and sent[0][1] == [] and URL1 in sent[0][0]
+# T2 notify tests superseded by BRIDGEMON M4 (Khanh chose A 24/11): see tests/test_bridgemon_24_11.py.
 
 
 def test_t2_main_runs_cloudflared_on_the_bridge_port_and_exits_with_its_code(tn, tmp_path, monkeypatch, capsys):
@@ -102,14 +68,12 @@ def test_t2_main_runs_cloudflared_on_the_bridge_port_and_exits_with_its_code(tn,
     monkeypatch.setattr(tn.subprocess, "Popen", FakeProc)
     monkeypatch.setenv("WA_TUNNEL_STATE", str(tmp_path / "s"))
     monkeypatch.setenv("WA_TUNNEL_TARGET", "http://127.0.0.1:18090")
-    n = _Notify()
-    monkeypatch.setattr(tn, "notify_ops", n)
     with pytest.raises(SystemExit) as e:
         tn.main()
     assert e.value.code == 3
     argv = calls[0]
     assert argv[1:] == ["tunnel", "--url", "http://127.0.0.1:18090", "--no-autoupdate"]
-    assert len(n.texts) == 1
+    assert (tmp_path / "s").read_text(encoding="utf-8").strip() == URL1
     assert "Registered tunnel connection" in capsys.readouterr().out
 
 
