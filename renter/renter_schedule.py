@@ -6,7 +6,7 @@ from contextlib import closing
 from zoneinfo import ZoneInfo
 
 from db.core import connect, _now
-from db import clients, renter, deals, refresh
+from db import clients, renter, deals, refresh, money as db_money, same_home
 from db.viewings import viewing_state
 from media import listing_photos
 from media import photos
@@ -47,8 +47,8 @@ def _valid_slots(values, now):
 
 
 def _mask(value):
-    value = str(value or "")
-    return ("•" * max(0, len(value) - 3) + value[-3:]) if value else None
+    from db.client_rules import mask_phone
+    return mask_phone(value)
 
 
 def _queue_notice(conn, request, kind, ref, payload, now):
@@ -491,7 +491,8 @@ def broker_lines(conn, request_id, broker_id, path=None):
     listings are all gone keeps the locked price. One shared function: /pick, the invitation, the nudge and the
     confirm all read it. [] when the renter asked nothing through the stock (the old shortlist flow)."""
     rows = [dict(row) for row in conn.execute(
-        "SELECT * FROM renter_ask_prices WHERE request_id=? AND broker_id=? ORDER BY asked_at, listing_id",
+        "SELECT * FROM renter_ask_prices WHERE request_id=? AND broker_id=? AND closed_at IS NULL"
+        " ORDER BY asked_at, listing_id",
         (request_id, broker_id))]
     if not rows:
         return []
@@ -547,6 +548,71 @@ def broker_lines(conn, request_id, broker_id, path=None):
                       "kind": kind, "reported_rented": reported, "listing": found,
                       "title": parsed.get("building_name") or renter_offers.safe_title(parsed, "vi")})
     return lines
+
+
+def _close_other_stock_invitations(conn, request_id, winner_id, taken_lines, now, path):
+    """Close only the stock-card rows another broker can no longer confirm, inside confirm's transaction."""
+    taken_cards = {line["card"] or line["listing_id"] for line in taken_lines}
+    if not taken_cards:
+        return
+    taken_ids = set().union(*(line["card_ids"] for line in taken_lines))
+
+    def photo_codes(listing_id):
+        row = conn.execute("SELECT photo_hashes FROM tg_listings WHERE id=?", (listing_id,)).fetchone()
+        try:
+            values = json.loads(row[0] or "{}").values() if row else ()
+        except (TypeError, ValueError):
+            values = ()
+        return tuple(str(value) for value in values)
+
+    taken_photos = {listing_id: photo_codes(listing_id) for listing_id in taken_ids}
+    for row in conn.execute(
+            "SELECT listing_id,COALESCE(NULLIF(card,''),listing_id) AS card FROM renter_ask_prices"
+            " WHERE request_id=? AND closed_at IS NULL", (request_id,)):
+        if row["card"] in taken_cards:
+            continue
+        candidate = photo_codes(row["listing_id"])
+        if any(sum(1 for code in candidate if any(same_home.hamming_hex(code, other) <= same_home.HAMMING_MAX
+                                                   for other in codes)) >= 2
+               for codes in taken_photos.values()):
+            taken_cards.add(row["card"])
+
+    placeholders = ",".join("?" for _ in taken_cards)
+    others = conn.execute(
+        "SELECT DISTINCT a.broker_id FROM renter_ask_prices a"
+        " JOIN renter_contact_intents i ON i.request_id=a.request_id AND i.broker_id=a.broker_id"
+        " WHERE a.request_id=? AND a.broker_id!=? AND a.closed_at IS NULL AND i.status='pending'"
+        f" AND COALESCE(NULLIF(a.card,''),a.listing_id) IN ({placeholders})",
+        (request_id, winner_id, *taken_cards)).fetchall()
+    for other in others:
+        other_id = other["broker_id"]
+        closed_lines = [line for line in broker_lines(conn, request_id, other_id, path)
+                        if (line["card"] or line["listing_id"]) in taken_cards]
+        if not closed_lines:
+            continue
+        closed_ids = set().union(*(line["card_ids"] for line in closed_lines))
+        titles = [f'{line["title"]} {db_money.format_vnd(line["price_vnd"])}' for line in closed_lines]
+        conn.execute(
+            "UPDATE renter_ask_prices SET closed_at=? WHERE request_id=? AND broker_id=? AND closed_at IS NULL"
+            f" AND COALESCE(NULLIF(card,''),listing_id) IN ({placeholders})",
+            (now, request_id, other_id, *taken_cards))
+        for listing_id in closed_ids:
+            conn.execute("DELETE FROM renter_shortlist WHERE request_id=? AND broker_id=? AND listing_id=?",
+                         (request_id, other_id, listing_id))
+        remaining = conn.execute(
+            "SELECT 1 FROM renter_ask_prices WHERE request_id=? AND broker_id=? AND closed_at IS NULL LIMIT 1",
+            (request_id, other_id)).fetchone()
+        if not remaining:
+            conn.execute("UPDATE renter_contact_intents SET status='closed',updated_at=?"
+                         " WHERE request_id=? AND broker_id=? AND status='pending'",
+                         (now, request_id, other_id))
+        payload = {"request_id": request_id, "listing_ids": sorted(closed_ids), "titles": titles}
+        conn.execute(
+            "INSERT INTO send_queue(kind,request_id,broker_id,payload,status,attempts,next_try_at)"
+            " VALUES ('renter_viewing_closed',?,?,?,'queued',0,?)"
+            " ON CONFLICT(request_id,broker_id,kind) DO UPDATE SET payload=excluded.payload,"
+            " status='queued',attempts=0,next_try_at=excluded.next_try_at,sent_at=NULL,attempted_at=NULL",
+            (request_id, other_id, json.dumps(payload, ensure_ascii=False), now))
 
 
 def broker_page(broker_id, request_id, now=None, path=None):
@@ -740,6 +806,7 @@ def confirm(broker_id, request_id, slot_at, now=None, path=None, agreed_prices=N
             conn.execute("UPDATE renter_contact_intents SET viewing_id=?,client_id=?,confirmed_contact=?"
                          " WHERE request_id=? AND broker_id=?",
                          (viewing_id, client_id, request["phone"], request_id, broker_id))
+            _close_other_stock_invitations(conn, request_id, broker_id, taken_lines, now, path)
             ref = str(broker_id) if not intent["reopen_count"] else f"{broker_id}:{intent['reopen_count']}"
             _queue_notice(conn, request, "notice:booked", ref,
                           {"broker_id": broker_id, "slot_at": slot_at, "listing_ids": listing_ids,

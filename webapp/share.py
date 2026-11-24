@@ -34,6 +34,7 @@ from db import listing_rules  # noqa: E402
 from db import deals as deals_db  # noqa: E402
 from db import viewing_bands  # noqa: E402
 from db.post_lang import fold_place_name  # noqa: E402
+from db.reply_log import mask_phones  # noqa: E402
 from db.viewings import format_share_booking_lines, _share_date_text  # noqa: E402
 from media.listing_photos import list_entries, web_url  # noqa: E402
 from media import photos  # noqa: E402
@@ -51,12 +52,15 @@ def _localized_reply(payload, lang):
         return dict(payload, message=share_text.text(lang, key))
     messages = {"invalid_input": "err_input", "invalid_name": "err_name",
                 "invalid_phone": "err_phone", "invalid_date": "err_date",
+                "invalid_channel": "err_channel",
                 "booking_failed": "err_booking",
                 "invalid_token": "err_token", "rate_limited": "err_rate",
                 "invalid_listing": "err_listing", "invalid_reason": "err_report",
                 "invalid_band": "r_err_band", "band_out_of_range": "r_err_range",
                 "band_too_soon": "r_err_soon"}
     key = messages.get(payload.get("error"), "booking_bad")
+    if payload.get("error") == "invalid_phone" and payload.get("reason") == "missing_country_code":
+        key = "err_phone_country"
     if payload.get("error") == "booking_failed" and "đã qua" in payload.get("error_vi", ""):
         key = "err_past"
     return dict(payload, message=share_text.text(lang, key))
@@ -742,7 +746,12 @@ def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
           <p class="meta" style="margin-top:8px">{t("r_band_hint")}</p>
           <div class="sec__h" style="margin-top:16px"><span>{t("r_your_details")}</span></div>
           <label class="field"><input name="name" placeholder="{t("name", client_pronoun=client_pronoun)}" required maxlength="80" autocomplete="name"><small class="field-error" data-error="name"></small></label>
-          <label class="field"><input name="phone" placeholder="{t("phone")}" required maxlength="20" inputmode="tel" autocomplete="tel"><small class="field-error" data-error="phone"></small></label>
+          <label class="field"><input name="phone" placeholder="{t("phone")}" required maxlength="32" inputmode="tel" autocomplete="tel"><small class="field-error" data-error="phone"></small></label>
+          <div class="sec__h" style="margin-top:8px"><span>{t("r_contact_via")}</span></div>
+          <div class="chips" data-channels role="radiogroup">{"".join(
+              f'<button type="button" class="chip{" chip--sel" if ch == "call" else ""}" data-channel="{ch}"'
+              f' role="radio" aria-checked="{"true" if ch == "call" else "false"}">{t("r_ch_" + ch)}</button>'
+              for ch in share_db.CONTACT_CHANNELS)}</div>
           <label class="field"><textarea name="note" placeholder="{t("note")}" rows="2" maxlength="300"></textarea></label>
           <button type="submit" class="btn btn--block">{t("send")}</button>
           <div class="form-msg" role="status"></div>
@@ -993,6 +1002,11 @@ function pickDay(form,day){
   form.querySelectorAll('[data-slots-for]').forEach(function(g){g.hidden=g.dataset.slotsFor!==day;});
   form.querySelectorAll('[data-band]').forEach(function(b){b.setAttribute('aria-pressed','false');});
 }
+function pickChannel(form,btn){
+  form.querySelectorAll('[data-channel]').forEach(function(c){
+    var on=c===btn;c.setAttribute('aria-checked',on?'true':'false');c.classList.toggle('chip--sel',on);
+  });
+}
 function pickBand(form,btn){
   form.querySelectorAll('[data-band]').forEach(function(b){b.setAttribute('aria-pressed',b===btn?'true':'false');});
 }
@@ -1004,7 +1018,8 @@ function submitBooking(form){
   out.className='form-msg';out.textContent='';
   if(!(fd.get('name')||'').trim()){form.querySelector('[data-error="name"]').textContent=msg('name');return;}
   if(phone.replace(/[^0-9]/g,'').length<8){form.querySelector('[data-error="phone"]').textContent=msg('phone');return;}
-  var body={listing_id:form.dataset.listing,name:fd.get('name'),phone:fd.get('phone'),note:fd.get('note'),lang:document.documentElement.lang};
+  var ch=form.querySelector('[data-channel][aria-checked="true"]');
+  var body={listing_id:form.dataset.listing,name:fd.get('name'),phone:fd.get('phone'),note:fd.get('note'),contact_channel:ch?ch.dataset.channel:'call',lang:document.documentElement.lang};
   var band=form.querySelector('[data-band][aria-pressed="true"]');
   if(band){body.preferred_date=band.dataset.day;body.band=band.dataset.band;}
   out.textContent=msg('sending');
@@ -1083,6 +1098,8 @@ function submitReport(form){
     if(day&&!day.disabled){pickDay(day.closest('form'),day.dataset.day);return;}
     var band=t.closest('[data-band]');
     if(band&&!band.disabled){pickBand(band.closest('form'),band);return;}
+    var chan=t.closest('[data-channel]');
+    if(chan){pickChannel(chan.closest('form'),chan);return;}
     var act=t.closest('[data-action]');
     if(act&&act.dataset.action==='book'){
       var box=document.querySelector('.view:not([hidden]) [data-form="book"]');
@@ -1317,6 +1334,12 @@ _BAND_ERROR_VI = {
 }
 
 
+def canonical_phone_check(value):
+    """(stored phone or None, reason). Logic lives in db.client_rules (R24); this only passes the typed value."""
+    from db import client_rules
+    return client_rules.check_phone(value)
+
+
 def _handle_booking_raw(token, data, client_ip=None):
     """POST /s/<token>/book — {listing_id,name,phone,preferred_date,note}."""
     page = db.get_share_page(token, bump_view=False)
@@ -1326,8 +1349,8 @@ def _handle_booking_raw(token, data, client_ip=None):
     name_value = data.get("name")
     phone_value = data.get("phone")
     name = name_value.strip()[:80] if isinstance(name_value, str) else ""
-    phone = phone_value.strip()[:20] if isinstance(phone_value, str) else ""
-    digits = re.sub(r"[^0-9]", "", phone)
+    phone, phone_reason = canonical_phone_check(phone_value)
+    channel = share_db.clean_contact_channel(data.get("contact_channel"))
     def invalid(payload):
         if _invalid_rate_limited("booking", token, client_ip):
             return {"error": "rate_limited",
@@ -1336,9 +1359,15 @@ def _handle_booking_raw(token, data, client_ip=None):
     if not name:
         return invalid({"error": "invalid_name", "field": "name",
                         "error_vi": "Vui lòng nhập họ tên."})
-    if len(digits) < 8:
-        return invalid({"error": "invalid_phone", "field": "phone",
-                        "error_vi": "Vui lòng nhập số điện thoại đúng."})
+    if phone is None:
+        bad = {"error": "invalid_phone", "field": "phone",
+               "error_vi": "Vui lòng nhập số điện thoại đúng."}
+        if phone_reason == "missing_country_code":
+            bad["reason"] = phone_reason
+        return invalid(bad)
+    if channel is None:
+        return invalid({"error": "invalid_channel", "field": "contact_channel",
+                        "error_vi": "Vui lòng chọn cách liên lạc."})
     listing_id = data.get("listing_id")
     if listing_id and listing_id not in (page["listing_ids"] or []):
         listing_id = None
@@ -1378,7 +1407,7 @@ def _handle_booking_raw(token, data, client_ip=None):
     created = share_db.create_share_booking_with_pending(
         page, token, name, phone, listing_id=listing_id,
         preferred_date=preferred_date, note=note,
-        preferred_band=band, preferred_from=preferred_from,
+        preferred_band=band, preferred_from=preferred_from, contact_channel=channel,
     )
     if created.get("pending", {}).get("kind") == "duplicate":
         return {"ok": True, "duplicate": True}, 200
@@ -1394,10 +1423,10 @@ def _handle_booking_raw(token, data, client_ip=None):
         db.queue_notification(
             "booking_created", None,
             {"broker_id": page["broker_id"], "booking_id": bid,
-             "name": name, "phone": phone, "listing_id": listing_id,
+             "name": name, "contact_channel": channel, "listing_id": listing_id,
              "preferred_date": preferred_date,
              "preferred_band": band, "preferred_from": preferred_from,
-              "display_date": _share_date_text(preferred_date), "note": note,
+              "display_date": _share_date_text(preferred_date), "note": mask_phones(note),
               "listing_label": listing_label,
               "client_id": page.get("client_id"),
               "client_cancelled": bool(pending.get("client_cancelled")),

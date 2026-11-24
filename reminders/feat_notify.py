@@ -192,41 +192,37 @@ async def notify_velocity_warning(ctx, broker_id, count, window_min):
         log.warning("velocity warning notify failed: %s", e)
 
 
-async def notify_new_booking(ctx, broker_id, booking):
-    """DM broker in real-time when a client books via share page.
+def build_booking_message(broker_id, booking, nudge=False):
+    """(text, keyboard rows) of the /s/ booking message, or None when the broker turned booking notices off.
 
-    booking: dict with name, phone, listing_id, preferred_date, token.
-    """
-    import html
-
-    if booking.get("kind") == "amenity_report":
-        if not db.get_notify_prefs(broker_id).get("notify_booking", True):
-            return
-        lst = db.get_listing(booking.get("listing_id")) or {}
-        p = lst.get("parsed") or {}
-        title = html.escape(listing_rules.listing_display_name(p))
-        try:
-            await ctx.bot.send_message(
-                chat_id=broker_id,
-                text=("⚠️ <b>Khách báo tiện ích chưa đúng</b>\n\n"
-                      f"🏠 {title}\nHãy kiểm tra và sửa tin nếu cần."),
-                parse_mode="HTML")
-        except Exception as e:
-            log.warning("amenity report notify failed: %s", e)
-        return
+    The number comes from the database now (hidden until the broker confirms, UX-FIX Q1-B); `nudge` adds the
+    6-hour reminder line (Q5) in front of the same lines and keyboard."""
     prefs = db.get_notify_prefs(broker_id)
     if not prefs.get("notify_booking", True):
-        return
+        return None
     try:
         lst = db.get_listing(booking.get("listing_id")) if booking.get("listing_id") else None
     except sqlite3.OperationalError:
         # Legacy databases may not have tg_listings yet; missing data is safe.
         lst = None
     payload = {**booking, "broker_id": broker_id}
+    stored = db.share.get_share_booking(booking.get("booking_id")) if booking.get("booking_id") else None
+    if stored:
+        payload.pop("phone", None)       # UX-FIX Q1-B: the number is read from the database now, never from the queue
+        view = db.share.contact_view(stored)
+        payload.update(view)
+        payload["note"] = view.get("note", stored.get("note") or "")
+        payload["name"] = payload.get("name") or stored.get("name")
+    else:
+        payload["phone_hidden"] = False  # old queued row from before Q1-B (no booking id): shown as before
     p = (lst.get("parsed") if lst else {}) or {}
     if not payload.get("listing_label"):
         payload["listing_label"] = listing_rules.listing_display_name(p)
-    text = "\n".join(format_share_booking_lines(payload))
+    lines = format_share_booking_lines(payload)
+    if nudge:
+        from db.brokers import broker_pronoun
+        lines = [f"⏰ Khách đặt lịch xem 6 giờ trước, {broker_pronoun(broker_id)} chưa trả lời", ""] + lines[2:]
+    text = "\n".join(lines)
     vid = booking.get("viewing_id", "")
     detail_row = [InlineKeyboardButton("👀 Xem chi tiết", web_app=WebAppInfo(url=webapp_url("/viewings", tab="pending")))]
     rows = [[
@@ -245,6 +241,44 @@ async def notify_new_booking(ctx, broker_id, booking):
     except Exception as e:
         log.warning("booking notify band hours failed: %s", e)
     try:
+        contact = db.share.released_contact_for_viewing(vid) if vid else None
+    except sqlite3.OperationalError:
+        contact = None  # legacy/partial databases without share_bookings keep the old no-link notice
+    if contact and contact.get("link"):
+        from db.share import CONTACT_CHANNEL_LABEL
+        label = CONTACT_CHANNEL_LABEL.get(contact["contact_channel"], "Gọi")
+        rows.append([InlineKeyboardButton(f"Nhắn {label}", url=contact["link"])])
+    return text, rows
+
+
+async def notify_new_booking(ctx, broker_id, booking, raise_errors=False):
+    """DM broker in real-time when a client books via share page.
+
+    booking: dict with name, listing_id, preferred_date, token. With raise_errors a failed send is raised so
+    the persistent send queue can retry it (Q4); otherwise it is only logged.
+    """
+    import html
+
+    if booking.get("kind") == "amenity_report":
+        if not db.get_notify_prefs(broker_id).get("notify_booking", True):
+            return
+        lst = db.get_listing(booking.get("listing_id")) or {}
+        p = lst.get("parsed") or {}
+        title = html.escape(listing_rules.listing_display_name(p))
+        try:
+            await ctx.bot.send_message(
+                chat_id=broker_id,
+                text=("⚠️ <b>Khách báo tiện ích chưa đúng</b>\n\n"
+                      f"🏠 {title}\nHãy kiểm tra và sửa tin nếu cần."),
+                parse_mode="HTML")
+        except Exception as e:
+            log.warning("amenity report notify failed: %s", e)
+        return
+    built = build_booking_message(broker_id, booking)
+    if built is None:
+        return
+    text, rows = built
+    try:
         await ctx.bot.send_message(
             chat_id=broker_id,
             text=text,
@@ -253,6 +287,8 @@ async def notify_new_booking(ctx, broker_id, booking):
         )
     except Exception as e:
         log.warning("booking notify failed: %s", e)
+        if raise_errors:
+            raise
 
 
 async def notify_stale_listings(ctx, broker_id, stale):

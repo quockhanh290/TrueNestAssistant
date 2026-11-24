@@ -147,6 +147,9 @@ def record_listing_outcome(broker_id, viewing_id, listing_id, outcome, source, p
         viewing, intent = _owned_truenest(conn, broker_id, viewing_id)
         if strict and listing_id not in viewing["listing_ids"]:
             raise ValueError("listing_not_in_viewing")
+        state = _state(conn, viewing_id)
+        if state is not None and state["happened"] == 0:
+            raise ValueError("viewing_no_show")
         _write_outcome(conn, broker_id, viewing_id, listing_id, outcome, source)
         conn.commit()
     if outcome in RENTER_ASKING:
@@ -189,6 +192,55 @@ def is_answered(viewing_id, path=None):
     with closing(connect(path)) as conn:
         state = _state(conn, viewing_id)
         return state is not None and state["happened"] is not None and not _unanswered(conn, viewing_id)
+
+
+def can_record_no_show(broker_id, viewing_id, path=None):
+    """Whether an owned TrueNest viewing can still be marked no-show."""
+    with closing(connect(path)) as conn:
+        try:
+            _owned_truenest(conn, broker_id, viewing_id)
+        except LookupError:
+            return {"ok": False, "reason": "not_found"}
+        if _outcomes(conn, viewing_id):
+            return {"ok": False, "reason": "has_outcome"}
+        state = _state(conn, viewing_id)
+        if state is not None and state["happened"] == 1:
+            return {"ok": False, "reason": "happened"}
+        return {"ok": True}
+
+
+def _ensure_home_messages(conn):
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS deal_outcome_messages ("
+        "viewing_id TEXT NOT NULL, home_index INTEGER NOT NULL, chat_id INTEGER NOT NULL, "
+        "message_id INTEGER NOT NULL, sent_at REAL NOT NULL, "
+        "PRIMARY KEY (chat_id, message_id))")
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_deal_outcome_messages_viewing "
+        "ON deal_outcome_messages(viewing_id)")
+
+
+def record_home_message(viewing_id, home_index, chat_id, message_id, path=None):
+    """Remember a sent per-home question so a whole-viewing no-show can retire it."""
+    with closing(connect(path)) as conn:
+        _ensure_home_messages(conn)
+        conn.execute(
+            "INSERT OR REPLACE INTO deal_outcome_messages "
+            "(viewing_id, home_index, chat_id, message_id, sent_at) VALUES (?,?,?,?,?)",
+            (viewing_id, int(home_index), int(chat_id), int(message_id), _now()))
+        conn.commit()
+
+
+def home_messages(viewing_id, path=None):
+    """All sent per-home question message coordinates for a viewing."""
+    try:
+        with closing(connect(path)) as conn:
+            _ensure_home_messages(conn)
+            return [dict(row) for row in conn.execute(
+                "SELECT home_index, chat_id, message_id FROM deal_outcome_messages "
+                "WHERE viewing_id = ? ORDER BY sent_at, message_id", (viewing_id,))]
+    except sqlite3.OperationalError:
+        return []
 
 
 # ------------------------------------------------------------------ D7 rented question

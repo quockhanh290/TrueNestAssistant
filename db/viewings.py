@@ -194,6 +194,14 @@ def format_share_booking_lines(booking):
     label = html.escape(str(label))
     name = html.escape(str(booking.get("name") or ""))
     phone = html.escape(str(booking.get("phone") or ""))
+    from .share import CONTACT_CHANNEL_LABEL
+    channel = CONTACT_CHANNEL_LABEL.get(booking.get("contact_channel") or "call", "Gọi")
+    if booking.get("phone_hidden"):
+        from .brokers import broker_pronoun
+        you = broker_pronoun(booking.get("broker_id"))
+        phone += f" · Khách chọn {html.escape(channel)}, số hiện sau khi {you} xác nhận"
+    elif booking.get("contact_channel"):
+        phone += f" · Khách chọn {html.escape(channel)}"
     preferred_date = booking.get("display_date") or _share_date_text(
         booking.get("preferred_date"))
     from .viewing_bands import band_line_vi

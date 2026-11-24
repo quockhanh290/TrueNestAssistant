@@ -797,6 +797,9 @@ def _migrate_clients(conn):
         )
     if "language" not in cols:
         conn.execute("ALTER TABLE clients ADD COLUMN language TEXT")
+    if "phone_hidden" not in cols:
+        # UX-FIX Q1-B: a client made from a /s/ booking hides the number until the broker confirms
+        conn.execute("ALTER TABLE clients ADD COLUMN phone_hidden INTEGER NOT NULL DEFAULT 0")
     for col, ddl in (("move_in_date", "TEXT"), ("pets", "TEXT"),
                      ("lease_months", "INTEGER"),
                      ("budget_approx", "INTEGER NOT NULL DEFAULT 0"),
@@ -1287,6 +1290,20 @@ def _migrate_share_pages(conn):
         conn.execute("ALTER TABLE share_bookings ADD COLUMN preferred_band TEXT")
     if "preferred_from" not in booking_cols:
         conn.execute("ALTER TABLE share_bookings ADD COLUMN preferred_from TEXT")
+    # UX-FIX Q1-B/Q5: contact channel, link to the pending viewing, when the number opened, when nudged
+    if "contact_channel" not in booking_cols:
+        conn.execute("ALTER TABLE share_bookings ADD COLUMN contact_channel TEXT")
+    if "viewing_id" not in booking_cols:
+        conn.execute("ALTER TABLE share_bookings ADD COLUMN viewing_id TEXT")
+    # DOUBLE has REAL affinity but typed_columns() only covers declared REAL/INTEGER: no typechk trigger on these
+    # two, so the acceptance migration test can DROP COLUMN them (SQLite refuses a drop under a trigger).
+    if "nudged_at" not in booking_cols:
+        conn.execute("ALTER TABLE share_bookings ADD COLUMN nudged_at DOUBLE")
+    if "contact_released_at" not in booking_cols:
+        conn.execute("ALTER TABLE share_bookings ADD COLUMN contact_released_at DOUBLE")
+        # rows from before the fix: the broker already saw the number in full
+        conn.execute("UPDATE share_bookings SET contact_released_at = created_at"
+                     " WHERE contact_released_at IS NULL")
 
 
 def _now():

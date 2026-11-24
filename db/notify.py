@@ -171,6 +171,13 @@ def claim_notification(nid, path=None):
         return cur.rowcount == 1
 
 
+def release_notification(nid, path=None):
+    """Give a claimed notification back (sent_at NULL) so the next poll retries it."""
+    with closing(connect(path)) as conn:
+        conn.execute("UPDATE outbox_notifications SET sent_at = NULL WHERE id = ?", (nid,))
+        conn.commit()
+
+
 def mark_notification_sent(nid, path=None):
     """Mark a notification as sent."""
     with closing(connect(path)) as conn:

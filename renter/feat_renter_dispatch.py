@@ -33,6 +33,21 @@ def _board_markup(request_id):
 
 async def send_tick(ctx):
     async def sender(chat_id, payload):
+        if payload.get("_kind") in ("share_booking_created", "share_booking_nudge"):
+            # Q4/Q5: the text is built now (the number and the keyboard are read from the database at send time)
+            from reminders import feat_notify
+            if payload["_kind"] == "share_booking_nudge":
+                import db.share
+                if not db.share.booking_still_pending(payload.get("booking_id")):
+                    return           # confirmed, declined or cancelled meanwhile: nothing to remind
+            built = feat_notify.build_booking_message(
+                chat_id, payload, nudge=payload["_kind"] == "share_booking_nudge")
+            if built is None:
+                return
+            text, rows = built
+            await ctx.bot.send_message(chat_id=chat_id, text=text, parse_mode="HTML",
+                                       reply_markup=InlineKeyboardMarkup(rows))
+            return
         if payload.get("_kind") == "renter_debrief_summary":
             await ctx.bot.send_message(chat_id=chat_id, text=payload.get("text", ""))
             return
@@ -54,6 +69,11 @@ async def send_tick(ctx):
                                            dt.timezone(dt.timedelta(hours=7))).strftime("%H:%M %d/%m")
             await ctx.bot.send_message(chat_id=chat_id,
                                        text=renter_text.broker_viewing_text("cancelled", chat_id, at=at))
+            return
+        if payload.get("_kind") == "renter_viewing_closed":
+            sentence = renter_text.broker_viewing_text("closed_other", chat_id)
+            text = "\n".join(f"{title}: {sentence}." for title in payload.get("titles") or [])
+            await ctx.bot.send_message(chat_id=chat_id, text=text)
             return
         if payload.get("request_id", "").startswith("rr:") and "listing_count" in payload:
             request_id = payload["request_id"]
@@ -99,6 +119,11 @@ async def _post_board(ctx, row, channel_id):
 
 async def dispatch_tick(ctx):
     renter.queue_viewing_nudges(_now())
+    try:
+        import db.share
+        db.share.queue_share_booking_nudges(_now())
+    except Exception as exc:
+        log.warning("share booking nudges failed: %s", exc)
     result = await asyncio.to_thread(renter_scan.dispatch_once)
     channel_id = getattr(config, "BOARD_CHANNEL_ID", "")
     for row in result.get("board_posts", []):
