@@ -1885,7 +1885,7 @@ def _match_hidden_lines_kb(uid, client_id, result, pn=None):
 
 
 def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords,
-                        result=None, include_stale=False):
+                        result=None, include_stale=False, page_size=None, page=0):
     """(text, kb, matches, warnings) for the Pro auto-match results.
 
     Ranking is db.matching.client_matches (the one rule shared with the
@@ -1898,6 +1898,10 @@ def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords,
     items = result["items"]
     matches = [item["listing"] for item in items]
     hidden_lines, hidden_rows = _match_hidden_lines_kb(uid, client_id, result, pn)
+    if page_size:
+        return _paged_match_hits_content(
+            uid, client_id, c, pn, extra_keywords, items, matches,
+            hidden_lines, hidden_rows, include_stale, page_size, page)
     kb = []
     for i, l in enumerate(matches, start=1):
         kb.append([InlineKeyboardButton(
@@ -1952,9 +1956,82 @@ def _match_hits_content(uid, client_id, c, pn, limit, extra_keywords,
     return "\n".join(lines), InlineKeyboardMarkup(kb), matches, warnings
 
 
+def _paged_match_hits_content(uid, client_id, c, pn, extra_keywords, items,
+                              matches, hidden_lines, hidden_rows,
+                              include_stale, page_size, page):
+    """Render one callback-paged slice while preserving the ranked result."""
+    total = len(items)
+    max_page = max(0, (total - 1) // page_size)
+    page = min(max(0, page), max_page)
+    start = page * page_size
+    stop = min(start + page_size, total)
+    visible = items[start:stop]
+    send_row = [InlineKeyboardButton(
+        f"Gửi {index}",
+        callback_data=f"client:send:{client_id}:{item['listing']['id']}")
+        for index, item in enumerate(visible, start=start + 1)]
+    required_rows = [send_row]
+    mode = ":old" if include_stale else ""
+    if stop < total:
+        required_rows.append([InlineKeyboardButton(
+            f"➡️ Thêm {total - stop} tin",
+            callback_data=f"client:match:{client_id}{mode}:p:{page + 1}")])
+    if page > 0:
+        previous_start = (page - 1) * page_size + 1
+        previous_stop = min(previous_start + page_size - 1, total)
+        required_rows.append([InlineKeyboardButton(
+            f"⬅️ Tin {previous_start}-{previous_stop}",
+            callback_data=f"client:match:{client_id}{mode}:p:{page - 1}")])
+
+    optional_hidden = list(hidden_rows)
+    view_row = [InlineKeyboardButton(
+        "👀 Xem khách", callback_data=f"client:{client_id}:0:a:a")]
+    menu_row = [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")]
+    rows = required_rows + optional_hidden + [view_row, menu_row]
+    if sum(len(row) for row in rows) > 6:
+        rows.pop()
+    while optional_hidden and sum(len(row) for row in rows) > 6:
+        row = optional_hidden.pop()
+        rows.remove(row)
+
+    lines = [f"Em tìm được <b>{total}</b> tin phù hợp "
+             f"với <b>{client_html(c.get('name'))}</b> ({start + 1}-{stop}):"]
+    if extra_keywords:
+        lines.append(f"🎯 Ưu tiên: {client_html(', '.join(extra_keywords))}")
+    for index, item in enumerate(visible, start=start + 1):
+        listing = item["listing"]
+        lines.append("")
+        star = " ⭐" if is_high_completeness(listing) else ""
+        old = (f" ⛔ {item['freshness']['age_days']} ngày chưa xác nhận"
+               if item["freshness"]["stale"] else "")
+        lines.append(f"{index}. {client_html(listing_line(listing))}{star}{old}")
+        if item.get("fit_note_text"):
+            lines.append(f"   ✅ {client_html(item['fit_note_text'])}")
+        if item.get("pet_note_text"):
+            lines.append(f"   ⚠️ {client_html(item['pet_note_text'])}")
+        if item.get("over_budget_note"):
+            lines.append(f"   ⚠️ {client_html(item['over_budget_note'])}")
+    if hidden_lines:
+        lines.append("")
+        lines.extend(hidden_lines)
+    lines.extend(["", f"{pn.capitalize()} bấm số để gửi cho khách nhé 👇"])
+    warnings = _enrichment_warnings(uid, c, extra_keywords)
+    if warnings:
+        lines.extend(["", f"Nhưng có <b>{len(warnings)} điểm</b> chưa match được:"])
+        for label, missing, warning_total in warnings:
+            lines.extend([
+                "", f'⚠️ "{client_html(label)}" — {missing}/{warning_total} tin của {pn} '
+                "chưa có thông tin này."])
+        lines.extend([f"Lần sau khi nhập tin, {pn} nhớ điền thêm nhé!", "",
+                      "💡 Càng điền đầy đủ, lần sau em match càng chuẩn!"])
+    return ("\n".join(lines), InlineKeyboardMarkup(rows),
+            [item["listing"] for item in visible], warnings)
+
+
 async def _run_match_and_show(ctx, uid, client_id, c, pn, limit=8,
                               extra_keywords=None, deliver=None,
-                              show_enrich_prompt=True, include_stale=False):
+                              show_enrich_prompt=True, include_stale=False,
+                              match_page_size=None, match_page=0):
     """Shared match core. deliver: async (text, kb) -> None.
 
     Automatic matching is a Pro feature (owner decision 18/10/2026, C7):
@@ -1981,17 +2058,22 @@ async def _run_match_and_show(ctx, uid, client_id, c, pn, limit=8,
         await deliver(text, kb)
         return
     text, kb, matches, warnings = _match_hits_content(
-        uid, client_id, c, pn, limit, extra_keywords, result=result)
-    if warnings and show_enrich_prompt:
+        uid, client_id, c, pn, limit, extra_keywords, result=result,
+        include_stale=include_stale, page_size=match_page_size,
+        page=match_page)
+    if warnings and show_enrich_prompt and match_page == 0:
         text += (f"\n\n{pn.capitalize()} có muốn cập nhật hàng của mình luôn không?\n"
                  "Để lần sau em match chuẩn hơn ạ! 💪")
-        rows = list(kb.inline_keyboard) + [
+        rows = list(kb.inline_keyboard)
+        if match_page_size:
+            rows = _trim_match_rows_for_enrich(rows)
+        rows += [
             [InlineKeyboardButton("✅ Cập nhật ngay",
                                   callback_data="enrich:start")],
             [InlineKeyboardButton("⏭️ Để sau",
                                   callback_data="enrich:later")],
         ]
-        if len(rows) > 6:
+        if not match_page_size and len(rows) > 6:
             rows = cap_rows(rows, more_url=webapp_url("/clients"), keep_tail=2)
         kb = InlineKeyboardMarkup(rows)
         ctx.user_data["enrich_ctx"] = {
@@ -2001,9 +2083,38 @@ async def _run_match_and_show(ctx, uid, client_id, c, pn, limit=8,
     await deliver(text, kb)
 
 
+def _trim_match_rows_for_enrich(rows):
+    """Reserve two buttons without removing send or callback-page actions."""
+    rows = [list(row) for row in rows]
+    removable = (
+        lambda data: data == "menu:back",
+        lambda data: (data == "drafts:resume" or data.startswith("menu:list:")
+                      or (data.startswith("client:match:") and ":p:" not in data)),
+        lambda data: data.startswith("client:") and not data.startswith("client:send:"),
+    )
+    for can_remove in removable:
+        while sum(len(row) for row in rows) > 4:
+            found = False
+            for row_index in range(len(rows) - 1, -1, -1):
+                for button_index in range(len(rows[row_index]) - 1, -1, -1):
+                    data = rows[row_index][button_index].callback_data or ""
+                    if can_remove(data):
+                        rows[row_index].pop(button_index)
+                        if not rows[row_index]:
+                            rows.pop(row_index)
+                        found = True
+                        break
+                if found:
+                    break
+            if not found:
+                break
+    return rows
+
+
 async def _show_match_results(q, ctx, uid, client_id, c, pn, limit=8,
                               extra_keywords=None, show_enrich_prompt=True,
-                              include_stale=False):
+                              include_stale=False, match_page_size=None,
+                              match_page=0):
     """Render inventory match results for a client.
 
     Pro: auto-match up to `limit` listings. Free: manual picker.
@@ -2016,7 +2127,9 @@ async def _show_match_results(q, ctx, uid, client_id, c, pn, limit=8,
 
     await _run_match_and_show(ctx, uid, client_id, c, pn, limit,
                               extra_keywords, _deliver, show_enrich_prompt,
-                              include_stale=include_stale)
+                              include_stale=include_stale,
+                              match_page_size=match_page_size,
+                              match_page=match_page)
 
 
 def _enrich_missing(l):
@@ -2330,8 +2443,15 @@ async def client_match(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await maybe_send_hint(q.message)
     # "client:match:<cid>:old" = the [🕰 Hiện cả căn cũ] button.
     include_stale = bool(rest and rest[0] == "old")
+    page = 0
+    if "p" in rest:
+        pos = rest.index("p")
+        if pos + 1 < len(rest) and rest[pos + 1].isdigit():
+            page = int(rest[pos + 1])
     await _show_match_results(q, ctx, uid, client_id, c, pn, limit=5,
-                              include_stale=include_stale)
+                              include_stale=include_stale,
+                              show_enrich_prompt=(page == 0),
+                              match_page_size=3, match_page=page)
 
 
 async def client_send_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

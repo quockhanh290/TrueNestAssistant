@@ -3291,7 +3291,7 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
         ctx.user_data["awaiting"] = {"listing_id": listing_id, "field": fields[0],
                                       "remaining": fields[1:], "optional_followup": True}
         batch_rows.append([
-            InlineKeyboardButton("Bỏ qua", callback_data=f"editcancel:{listing_id}:0:s:a")
+            InlineKeyboardButton("Bỏ qua", callback_data=f"savedskip:{listing_id}")
         ])
     # The acceptance contract allows one post-save bot message. Keep the
     # optional-fields hint and milestone tip in that same message; the
@@ -3459,15 +3459,107 @@ async def batch_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 async def change_area_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
-    pn = get_pronoun(q.from_user.id)
-    lid = q.data.split(":", 2)[2]
+    uid = q.from_user.id
+    pn = get_pronoun(uid)
+    _, action, lid = q.data.split(":", 2)
     confirming = ctx.user_data.get("confirming")
     if not confirming or confirming.get("listing_id") != lid:
         await q.edit_message_text(f"Tin này đã hết phiên, {pn} mở lại tin giúp em nhé.")
         return
+    listing = db.get_listing(lid)
+    if not listing:
+        await q.edit_message_text("Tin này không còn nữa.",
+                                  reply_markup=menu_button_keyboard())
+        return
+    if action == "area_keep":
+        confirming.pop("awaiting_area", None)
+        await _edit_area_back_to_summary(q, uid, confirming, listing)
+        return
+    if action.startswith("area") and action[4:].isdigit():
+        districts = _area_button_districts(listing)
+        index = int(action[4:])
+        if index >= len(districts):
+            await q.answer("Lựa chọn này không còn nữa ạ.", show_alert=True)
+            return
+        _save_confirmed_district(lid, districts[index])
+        confirming.pop("awaiting_area", None)
+        await _edit_area_back_to_summary(q, uid, confirming, db.get_listing(lid))
+        return
     confirming["awaiting_area"] = True
     await q.edit_message_text(
-        f"{pn.capitalize()} muốn đổi sang quận/khu vực nào ạ? (VD: {cities.example_district(index=1)})")
+        _area_question(pn), reply_markup=_area_keyboard(lid, listing))
+
+
+def _area_button_districts(listing):
+    city = (listing.get("parsed") or {}).get("city") or cities.DEFAULT_CITY
+    return cities.button_districts(city)[:5]
+
+
+def _area_question(pn):
+    return (f"{pn.capitalize()} muốn đổi sang quận/khu vực nào ạ? "
+            f"(VD: {cities.example_district(index=1)})")
+
+
+def _area_keyboard(listing_id, listing):
+    buttons = [InlineKeyboardButton(
+        district, callback_data=f"cfm:area{index}:{listing_id}")
+        for index, district in enumerate(_area_button_districts(listing))]
+    rows = [buttons[index:index + 3] for index in range(0, len(buttons), 3)]
+    rows.append([InlineKeyboardButton(
+        "↩ Giữ nguyên", callback_data=f"cfm:area_keep:{listing_id}")])
+    return InlineKeyboardMarkup(rows)
+
+
+def _save_confirmed_district(listing_id, district):
+    db.update_listing_field(listing_id, "location",
+                            {"district": district, "ward": None},
+                            changed_by="broker")
+    fresh = db.get_listing(listing_id)
+    parsed = dict(fresh.get("parsed") or {})
+    guessed = [name for name in (parsed.get("guessed_fields") or [])
+               if name not in ("district", "ward")]
+    if guessed:
+        parsed["guessed_fields"] = guessed
+    else:
+        parsed.pop("guessed_fields", None)
+    db.update_listing(listing_id, parsed=parsed)
+
+
+async def _edit_area_back_to_summary(q, uid, confirming, listing):
+    text, keyboard = _confirm_summary(
+        listing, get_pronoun(uid), confirming.get("phone_note", ""),
+        confirming.get("forward_source", ""))
+    await q.edit_message_text(text, reply_markup=keyboard)
+    _remember_summary_card(uid, q.message.chat_id, listing["id"], q.message)
+
+
+async def saved_skip_optional_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    uid = q.from_user.id
+    listing_id = q.data[len("savedskip:"):]
+    optional = ctx.user_data.get("optional_followup") or {}
+    awaiting = ctx.user_data.get("awaiting") or {}
+    if (optional.get("listing_id") != listing_id
+            and not (awaiting.get("listing_id") == listing_id
+                     and awaiting.get("optional_followup"))):
+        await q.answer("Em đã bỏ qua phần này rồi ạ.")
+        return
+    await q.answer()
+    ctx.user_data.pop("optional_followup", None)
+    ctx.user_data.pop("awaiting", None)
+    listing = db.get_listing(listing_id)
+    if not listing or listing.get("broker_id") != uid:
+        await q.edit_message_text("Tin này không còn nữa.",
+                                  reply_markup=menu_button_keyboard())
+        return
+    title = listing_line(listing).split("\n")[0]
+    keyboard = InlineKeyboardMarkup([
+        [InlineKeyboardButton("➕ Nhập tiếp", callback_data="batch:more")],
+        [InlineKeyboardButton("✅ Xong", callback_data="batch:done")],
+    ])
+    await q.edit_message_text(
+        f"Đã lưu ✅ ({title})\n\nEm bỏ qua phần điện nước nhé.",
+        reply_markup=keyboard)
 
 
 async def confirm_save_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -3514,7 +3606,9 @@ async def confirm_save_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 # Listing statuses from which the [Đúng rồi, lưu tin] button may save.
 SAVEABLE_STATUSES = ("draft", "pending_info")
 PROCESSED_CARD_TEXT = "Tin này đã xử lý rồi ạ"
-SUMMARY_CARD_PREFIXES = ("cfm:save:", "cfm:edit:", "cfm:area:", "cfm:hl_done:", "cfm:add_hl:")
+SUMMARY_CARD_PREFIXES = ("cfm:save:", "cfm:edit:", "cfm:area:", "cfm:area_keep:",
+                         "cfm:area0:", "cfm:area1:", "cfm:area2:", "cfm:area3:",
+                         "cfm:area4:", "cfm:hl_done:", "cfm:add_hl:")
 
 
 async def stale_summary_card_guard(update, ctx):
@@ -4784,29 +4878,22 @@ async def _continue_confirm_correction(
         return sent
 
     if confirming.get("awaiting_area"):
-        district, _ = listing_parser.parse_district(text)
-        if not district:
-            await reply(
-                f"Em chưa nhận ra quận/khu vực này, {pn} ghi lại giúp em VD: {cities.example_district(index=1)} ạ?")
-            return
-        db.update_listing_field(listing_id, "location",
-                                {"district": district, "ward": None},
-                                changed_by="broker")
-        fresh = db.get_listing(listing_id)
-        parsed = dict(fresh.get("parsed") or {})
-        guessed = [x for x in (parsed.get("guessed_fields") or [])
-                   if x not in ("district", "ward")]
-        if guessed:
-            parsed["guessed_fields"] = guessed
+        if text.strip().lower() in _CONFIRM_WORDS:
+            confirming.pop("awaiting_area", None)
         else:
-            parsed.pop("guessed_fields", None)
-        db.update_listing(listing_id, parsed=parsed)
-        confirming.pop("awaiting_area", None)
-        t, kb = _confirm_summary(db.get_listing(listing_id), pn,
-                                 confirming.get("phone_note", ""),
-                                 confirming.get("forward_source", ""))
-        await reply_summary(t, reply_markup=kb)
-        return
+            district, _ = listing_parser.parse_district(text)
+            if not district:
+                await reply(
+                    f"Em chưa nhận ra quận/khu vực này, {pn} ghi lại giúp em VD: {cities.example_district(index=1)} ạ?",
+                    reply_markup=_area_keyboard(listing_id, l))
+                return
+            _save_confirmed_district(listing_id, district)
+            confirming.pop("awaiting_area", None)
+            t, kb = _confirm_summary(db.get_listing(listing_id), pn,
+                                     confirming.get("phone_note", ""),
+                                     confirming.get("forward_source", ""))
+            await reply_summary(t, reply_markup=kb)
+            return
 
     # ---- highlights stage: typed text = selling point (or "done")
     if confirming.get("awaiting_highlights"):

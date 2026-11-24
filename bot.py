@@ -904,7 +904,9 @@ def _record_text_intake(update, ctx, uid, text, forward_source):
 
 _INTAKE_CALLBACK_PREFIXES = (
     "paste:", "dup:", "imgdup:", "cfm:save:", "cfm:edit:",
-    "cfm:area:", "cfm:add_hl:", "cfm:hl_done:", "b70:",
+    "cfm:area:", "cfm:area_keep:", "cfm:area0:", "cfm:area1:",
+    "cfm:area2:", "cfm:area3:", "cfm:area4:", "cfm:add_hl:",
+    "cfm:hl_done:", "savedskip:", "b70:",
 )
 _INTAKE_CALLBACK_EXACT = {
     "buf:done", "buf:more", "stray:yes", "stray:new",
@@ -1868,9 +1870,9 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_deals.deal_delete_confirm(update, ctx)
         elif rest.startswith("del:"):
             await feat_deals.deal_delete_ask(update, ctx)
-        elif rest == "save":
+        elif rest == "save" or rest.startswith("save:"):
             await feat_deals.deal_save_edit(update, ctx)
-        elif rest == "nosave":
+        elif rest == "nosave" or rest.startswith("nosave:"):
             await feat_deals.deal_cancel_edit(update, ctx)
         elif rest.startswith("st:"):
             await feat_deals.deal_client_status_after_delete(update, ctx)
@@ -2067,8 +2069,12 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         pass   # old card of a processed home: "Tin này đã xử lý rồi ạ" (thử 20/11, d)
     elif data.startswith("cfm:save:"):
         await feat_intake.confirm_save_cb(update, ctx)
-    elif data.startswith("cfm:area:"):
+    elif data.startswith(("cfm:area:", "cfm:area_keep:", "cfm:area0:",
+                          "cfm:area1:", "cfm:area2:", "cfm:area3:",
+                          "cfm:area4:")):
         await feat_intake.change_area_cb(update, ctx)
+    elif data.startswith("savedskip:"):
+        await feat_intake.saved_skip_optional_cb(update, ctx)
     elif data.startswith("b70:"):
         await feat_intake.bundle70_cb(update, ctx)
     elif data == "drafts:resume":
