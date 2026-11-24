@@ -206,15 +206,15 @@ def build_booking_message(broker_id, booking, nudge=False):
         # Legacy databases may not have tg_listings yet; missing data is safe.
         lst = None
     payload = {**booking, "broker_id": broker_id}
-    payload.pop("phone", None)           # UX-FIX Q1-B: the number never travels in the queue; read it now
     stored = db.share.get_share_booking(booking.get("booking_id")) if booking.get("booking_id") else None
     if stored:
+        payload.pop("phone", None)       # UX-FIX Q1-B: the number is read from the database now, never from the queue
         view = db.share.contact_view(stored)
         payload.update(view)
         payload["note"] = view.get("note", stored.get("note") or "")
         payload["name"] = payload.get("name") or stored.get("name")
     else:
-        payload.update(phone="", phone_hidden=False)
+        payload["phone_hidden"] = False  # old queued row from before Q1-B (no booking id): shown as before
     p = (lst.get("parsed") if lst else {}) or {}
     if not payload.get("listing_label"):
         payload["listing_label"] = listing_rules.listing_display_name(p)
