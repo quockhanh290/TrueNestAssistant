@@ -132,8 +132,11 @@ def _has_xpostok():
     """True once the client:xpostok send button exists in the broker bot code (ux-broker-rest item 8)."""
     import pathlib
     root = pathlib.Path(__file__).resolve().parents[3]
-    files = [root / "bot.py", *sorted((root / "broker_clients").glob("*.py"))]
-    return any("xpostok" in f.read_text(encoding="utf-8", errors="ignore") for f in files if f.exists())
+    # The lock registry in bot.py names client:xpostok too, so bot.py counts only its route (startswith), not the word.
+    route = 'startswith("client:xpostok' in (root / "bot.py").read_text(encoding="utf-8", errors="ignore")
+    handler = any("xpostok" in f.read_text(encoding="utf-8", errors="ignore")
+                  for f in sorted((root / "broker_clients").glob("*.py")))
+    return route or handler
 
 
 _NEEDS_XPOSTOK = pytest.mark.skipif(not _has_xpostok(), reason="chờ ux-broker-rest mục 8 (nút client:xpostok)")

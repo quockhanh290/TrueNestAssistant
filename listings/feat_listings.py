@@ -616,6 +616,7 @@ async def delete_confirm_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                   InlineKeyboardButton(
                                       "⬅️ Danh sách",
                                       callback_data=f"menu:list:{page}:{filt}")]]))
+    return True
 
 
 async def delete_cancel_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

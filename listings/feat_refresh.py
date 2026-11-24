@@ -42,17 +42,18 @@ async def rf_action(update, ctx):
         ctx.user_data.pop("refresh_discount", None)
         await q.edit_message_text("Ok ạ, em sẽ nhắc lại sau 👋",
                                   reply_markup=menu_button_keyboard())
-        return
+        return False
     l = listing_rules.usable_listing(uid, listing_id)
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=menu_button_keyboard())
-        return
+        return False
     if act == "renew":
         listing_rules.refresh_listing(uid, listing_id, "available", source="bot")
         await q.edit_message_text(
             "Em đã xác nhận tin còn trống rồi ✓",
             reply_markup=menu_button_keyboard())
+        return True
     elif act == "rented":
         rented = listing_rules.change_listing_status(uid, listing_id, "rented", source="bot")
         await q.edit_message_text(
@@ -60,6 +61,7 @@ async def rf_action(update, ctx):
             reply_markup=menu_button_keyboard())
         from listings import feat_rented_by      # DEAL30 D7
         await feat_rented_by.ask_after_rented(getattr(ctx, "bot", None), uid, listing_id, rented.get("kind"))
+        return True
     elif act == "discount":
         ctx.user_data["refresh_discount"] = {"listing_id": listing_id}
         p = l["parsed"]
@@ -69,6 +71,7 @@ async def rf_action(update, ctx):
             f"Giá hiện tại: {cur}. Giá mới bao nhiêu ạ? (vd: 11tr)",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton("❌ Hủy", callback_data="rf:skip:")]]))
+        return False
 
 
 async def _handle_refresh_discount(update, ctx, rd, text):
