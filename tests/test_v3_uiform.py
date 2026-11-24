@@ -181,3 +181,20 @@ def test_disabled_button_still_distinct_from_enabled(world, lid_nodistrict, sche
         assert diff >= 60, "nút khoá và nút bật gần giống nhau (khác %d): %s" % (diff, d)
     finally:
         close(page)
+
+
+# ----------------------------------------------------------------------------- 5. group gap on Quản lý căn (Khanh, iOS tối, 24/11)
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_listings_tool_rows_have_standard_gap_above_list(world, scheme):
+    """Nhóm dòng 'Căn đã gửi' + 'Bài đăng sẵn' dính sát danh sách căn bên dưới (gốc: bọc trong <div data-lnav> nên luật
+    khoảng cách giữa các khối liền kề không áp). Khoảng hở tới khối kế tiếp >= khoảng cách nhóm chuẩn (--s-3 = 12px)."""
+    page = open_page(world, "/listings", scheme=scheme, wait="[data-lnav]", settle=900)
+    try:
+        r = page.evaluate("""() => { const n = document.querySelector('[data-lnav]'); const g = n.getBoundingClientRect();
+            let nx = n.nextElementSibling; while (nx && nx.getBoundingClientRect().height === 0) nx = nx.nextElementSibling;
+            const std = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s-3')) || 12;
+            return { gap: nx ? Math.round((nx.getBoundingClientRect().top - g.bottom) * 10) / 10 : null, std, next: nx && nx.className }; }""")
+        assert r["next"] is not None, "không thấy khối nào dưới nhóm dòng công cụ (cần danh sách căn để đo)"
+        assert r["gap"] >= r["std"], "khoảng hở nhóm công cụ → danh sách căn = %spx < chuẩn %spx (khối kế: %s)" % (r["gap"], r["std"], r["next"])
+    finally:
+        close(page)
