@@ -61,9 +61,9 @@ def test_n79_the_cheapest_broker_gets_no_market_line(app, rw):
 
 def test_n79_the_market_price_is_read_when_the_message_goes_out(app, rw):
     s = asked(app, rw, x_and_y)
-    reprice(rw, s.dear, 10 * M)     # X lowers after the renter asked, before the message to Y goes out
+    reprice(rw, s.dear, 10_500_000)     # X lowers after the renter asked (still a normal price), before Y's message goes out
     [text] = texts(rw.deliver().calls, T)
-    assert MARKET.format(market=said(10 * M)) in text, text
+    assert MARKET.format(market=said(10_500_000)) in text, text
     assert MARKET.format(market=said(X_PRICE)) not in text, text
 
 

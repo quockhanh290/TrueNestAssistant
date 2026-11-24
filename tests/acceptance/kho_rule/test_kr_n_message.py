@@ -60,7 +60,10 @@ def test_n_decision_22_the_bot_still_says_the_price_the_renter_saw(app, rw, when
             (int((10.5 if how == "lower" else 11.5) * M), s.cheap))
     text = sent(delivered(rw, when), L)
     assert ELEVEN.search(text), text
-    assert not MOVED.search(text), text
+    # Decision 79 (23/11): a dearer broker is also told the market lowest of now, in its own sentence; decision 22 is
+    # about the price he takes the renter at, so the price of now may appear only in that sentence.
+    held = re.sub(r"Giá thấp nhất trên thị trường[^\n.]*\.", "", text)
+    assert not MOVED.search(held), text
 
 
 @pytest.mark.parametrize("when", ["ask", "nudge"])

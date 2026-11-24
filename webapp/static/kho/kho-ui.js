@@ -165,7 +165,7 @@
       ? '<div class="hm-stat" aria-busy="true"><div class="sk" style="height:38px;width:64px"></div><div style="flex:1"><div class="sk" style="height:14px;width:120px"></div><div class="sk" style="height:12px;width:90px;margin-top:6px"></div></div></div>'
       : '<div class="hm-stat"><div class="hm-k">' + esc([t('hm.city'), ok && S.updated ? updatedText('hm.upd') : ''].filter(Boolean).join(' · ')) + '</div><span class="hm-n">' + (ok || S.kind === 'empty' ? n : '–') + '</span><div class="hm-sl"><b>' + esc(t('hm.cnt')) + '</b></div></div>';
     var hero = '<div class="hm-hero"><p class="hm-p">' + esc(t('hm.p')) + '</p>' + stat + '</div>';
-    var chips = (ok || load) ? '<div class="chips"><button class="chip" data-act="list-sheet">' + esc(t('district')) + ic('down', 's') + '</button><button class="chip" data-act="list-sheet">' + esc(t('price')) + ic('down', 's') + '</button><button class="chip" data-act="list-sheet">' + esc(t('beds')) + ic('down', 's') + '</button></div>' : '';
+    var chips = (ok || load) ? '<div class="chips"><button class="chip" data-act="list-sheet">' + ic('filter', 's') + esc(t('filters')) + '</button><button class="chip" data-act="list-sheet">' + esc(t('district')) + ic('down', 's') + '</button><button class="chip" data-act="list-sheet">' + esc(t('price')) + ic('down', 's') + '</button><button class="chip" data-act="list-sheet">' + esc(t('beds')) + ic('down', 's') + '</button></div>' : '';
     var featH = '<div class="hm-sh"><span>' + esc(t('hm.feat')) + '</span>' + (ok ? '<button data-act="list">' + esc(t('hm.all')) + ic('down', 's') + '</button>' : '') + '</div>';
     var main;
     if (load) { main = featH + skRows(3) + priceTable(); }
@@ -265,7 +265,7 @@
     return head({ back: true, title: t('detail') }) + car +
       '<div class="dh"><div class="pr"><span class="num">' + esc(c.price) + '</span><small>' + esc(c.perMonth) + '</small>' + (story ? '<span class="best">' + esc(t('best')) + '</span>' : '') + '</div>' + many +
       '<h2>' + esc(title) + '</h2><div class="ad">' + ic('pin', 's') + esc([e.ward, e.district].filter(Boolean).join(', ')) + '</div></div>' +
-      '<div class="brk"><span class="av a0">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(c.broker) + '</b>' + (story ? '<span class="t">' + esc(story.text) + '</span>' : '') + '<span class="t">' + esc(t('ask.note')) + '</span></div></div>' +
+      '<div class="brk"><span class="av a0">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(c.broker) + '</b>' + (story ? '<span class="t">' + esc(story.text) + '</span>' : '') + '<span class="t">' + esc(t('ask.note')) + '</span><span class="t">' + esc(t('ask.market')) + '</span></div></div>' +
       '<button class="cmpb' + (inCmp ? ' on' : '') + '" data-act="cmp" data-id="' + esc(e.id) + '">' + ic(inCmp ? 'check' : 'plus', 's') + esc(inCmp ? t('cmp.in') : t('cmp.add')) + '<span>' + esc(t('cmp.saved')) + '</span></button>' +
       market(e) +
       (e.description ? '<div class="sech">' + esc(t('desc')) + '</div><p class="descp">' + esc(e.description) + '</p>' : '') +
