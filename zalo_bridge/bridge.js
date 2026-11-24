@@ -117,6 +117,12 @@ function normalize(api, core, msg) {
   const sender = String(data.uidFrom || msg.threadId || "");
   if (!sender) return;
   const raw = { quoteData: quoteDataOf(data), name: data.senderName || "" };
+  // BRIDGEREPLY: ids of the message the broker quoted (never logged)
+  const q = data.quote;
+  if (q && typeof q === "object") {
+    raw.replyTo = [q.globalMsgId, q.cliMsgId]
+      .filter((v) => v !== undefined && v !== null && String(v) !== "").map(String);
+  }
   const msgId = String(data.msgId || "");
 
   const content = data.content;
@@ -153,7 +159,7 @@ function startListening(api) {
   const core = createCore({
     send: async (zaloId, text, quote) => {
       const payload = quote ? { msg: text, quote } : { msg: text };
-      await sendQueue.enqueue(() => api.sendMessage(payload, zaloId, ThreadType.User));
+      return await sendQueue.enqueue(() => api.sendMessage(payload, zaloId, ThreadType.User));
     },
     download: async (url) => {
       try {
