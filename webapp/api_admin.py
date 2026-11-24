@@ -198,3 +198,23 @@ def get_khometrics_api(broker_id, days, signed=True):
             raise kr.KhoReviewError("bad_request", "Số ngày chỉ được là 7 hoặc 30.", 400)
         return kho_metrics.report(int(days), _kho_path())
     return _kho_call(broker_id, signed, run)
+
+
+def get_zalo_qr_api(broker_id, signed, token):
+    """GET /api/admin/zalo/qr -> {status, qr_png_b64, expires_in_s} from the Zalo bridge (ZALOQR Q3; admin only)."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    from webapp import zalo_qr
+    return zalo_qr.call_bridge("GET", "/zalo/qr", token), 200
+
+
+def post_zalo_pair_api(broker_id, signed, token):
+    """POST /api/admin/zalo/pair -> ask the bridge to start QR pairing (ZALOQR Q3; admin only)."""
+    if not signed:
+        return _NO_DEMO
+    if not _is_admin(broker_id):
+        return _NOT_ADMIN
+    from webapp import zalo_qr
+    return zalo_qr.call_bridge("POST", "/zalo/pair", token), 200

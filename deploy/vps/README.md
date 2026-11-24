@@ -99,11 +99,18 @@ Bật riêng bản thử bằng:
 systemctl enable --now truenest-zalo@staging
 ```
 
-Lần đầu chưa có tệp phiên, cầu dùng `OPS_BOT_TOKEN` để gửi ảnh QR vào chat bot ops của
-`ADMIN_TELEGRAM_ID`; tuyệt đối không dùng token bot môi giới cho QR. Ảnh bị xoá sau 60 giây. Trên điện thoại,
-dùng **tài khoản Zalo phụ**: Zalo > trình quét QR để quét ảnh. Mỗi lần khởi động chỉ gửi tối đa 3 mã; nếu chưa
-quét kịp thì khởi động lại dịch vụ để nhận lượt mã mới. Chưa xác minh Zalo có quét được ảnh QR từ thư viện trên
-cùng một điện thoại hay không, nên cần thử trên máy thật.
+Lần đầu chưa có tệp phiên, cầu chạy và chờ (không thoát). Admin mở mini app **Quản trị › Cầu Zalo › Tạo mã QR**; mã QR
+chỉ sống trong bộ nhớ cầu và đi tới trang qua webapp cùng máy (`127.0.0.1:ZALO_BRIDGE_PORT`, mặc định 8797). Bản prod
+chạy cùng máy phải đặt `ZALO_BRIDGE_PORT` khác cho cả cầu và webapp prod. Trên điện thoại, dùng **tài khoản Zalo phụ**:
+Zalo > trình quét QR. Mỗi lần bấm chỉ tạo tối đa 3 mã, mã hết hạn sau 60 giây; chưa quét kịp thì bấm tạo lại. Mất
+phiên thì bot ops nhắn admin mở lại màn này. Chưa xác minh Zalo có quét được mã QR hiện trên màn hình cùng điện thoại
+hay không, nên cần thử trên máy thật.
+
+Chưa kiểm trên VPS (ZALOQR 23/11, kiểm khi bật cầu lần đầu):
+- Khoá giữa cầu và webapp suy ra từ token bot môi giới: token cầu đọc (`token.txt` ở gốc mã, rồi `TELEGRAM_BOT_TOKEN`)
+  phải trùng `BOT_TOKEN` của webapp cùng bản. Lệch thì màn Cầu Zalo luôn báo "Cầu Zalo chưa chạy".
+- Bản prod chạy cùng máy với bản thử: đặt `ZALO_BRIDGE_PORT` riêng (khác 8797) trong env của **cả** cầu prod và webapp prod.
+- Zalo có quét được mã QR hiện trên màn hình cùng điện thoại hay không (nếu không: mở Quản trị trên máy khác để quét).
 
 Rủi ro khoá tài khoản: `zca-js` là giao thức không chính thức và Zalo có thể khoá nick. Chỉ dùng nick phụ; chỉ
 nhắn 1:1 cho người đã gửi mã liên kết; giữ hàng chờ 2 giây và 20 tin/phút; dùng IP VPS Việt Nam cố định; không

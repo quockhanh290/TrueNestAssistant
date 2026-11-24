@@ -4,7 +4,7 @@ Mẫu Khanh duyệt 23/11: ui/mock-v3-admin-2026-11-23/png/ (27 ảnh, sáng + t
 
 HỢP ĐỒNG (code v3 phải giữ; test chỉ dựa vào các điểm này):
   H0  Tệp mới trong webapp/static/v3/, mỗi tệp chỉ đăng ký đúng route của mình (bảng ROUTES_OF):
-        pages-admin3.js      /admin, /admin/log, /admin/reviews, /admin/reviews/:broker, /admin/:group
+        pages-admin3.js      /admin, /admin/log, /admin/reviews, /admin/reviews/:broker, /admin/zalo (ZALOQR 23/11), /admin/:group
         pages-admin-kho3.js  /admin/khoreview, /admin/khoreview/labeled, /admin/khostock, /admin/khoage,
                              /admin/khometrics, /admin/khoreview/:a/:b, .../merge, .../preview
         pages-dupupdate.js   /dupupdate/:id, /dupupdate/:id/:old
@@ -51,7 +51,7 @@ TER = {"press": "tertiary"}
 
 ADMIN_FILES = ("pages-admin3.js", "pages-admin-kho3.js", "pages-dupupdate.js", "pages-xboard.js", "pages-post3.js")
 ROUTES_OF = {
-    "pages-admin3.js": {"/admin", "/admin/log", "/admin/reviews", "/admin/reviews/:broker", "/admin/:group"},
+    "pages-admin3.js": {"/admin", "/admin/log", "/admin/reviews", "/admin/reviews/:broker", "/admin/zalo", "/admin/:group"},
     "pages-admin-kho3.js": {"/admin/khoreview", "/admin/khoreview/labeled", "/admin/khostock", "/admin/khoage",
                             "/admin/khometrics", "/admin/khoreview/:a/:b", "/admin/khoreview/:a/:b/merge",
                             "/admin/khoreview/:a/:b/preview"},
