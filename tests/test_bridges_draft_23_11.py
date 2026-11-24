@@ -167,10 +167,16 @@ def _wa_msg(sender, mid, mtype, **body):
         "messages": [{"from": sender, "id": mid, "timestamp": "1", "type": mtype, **body}]}}]}]}
 
 
+WA_SECRET = "test-app-secret"   # WAVPS W1: Meta signs every webhook body with the App Secret
+
+
 def _post(port, payload):
-    req = urllib.request.Request(f"http://127.0.0.1:{port}/wa-webhook",
-                                 data=json.dumps(payload).encode(),
-                                 headers={"Content-Type": "application/json"})
+    import hashlib
+    import hmac
+    raw = json.dumps(payload).encode()
+    sig = "sha256=" + hmac.new(WA_SECRET.encode(), raw, hashlib.sha256).hexdigest()
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/wa-webhook", data=raw,
+                                 headers={"Content-Type": "application/json", "X-Hub-Signature-256": sig})
     with urllib.request.urlopen(req, timeout=60) as r:
         assert r.status == 200
         r.read()   # bridge answers 200 first (Meta wants it fast); EOF = handling done
@@ -184,6 +190,7 @@ def wa_bridge(monkeypatch, broker):
     finally:
         sys.path.remove(str(ROOT / "whatsapp_bridge"))
     from batch import Batcher
+    monkeypatch.setattr(bridge, "APP_SECRET", WA_SECRET)
     sent, graph, tg = [], [], []
     photos = _rid_photos(2)
     media = {f"media{i}": p.read_bytes() for i, p in enumerate(photos)}
