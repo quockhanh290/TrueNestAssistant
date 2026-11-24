@@ -326,8 +326,7 @@ def test_b4_premium_only_features_stay_closed_for_free_in_the_bot(h):
     assert gated_bot(out), texts(out)
     out, _ = tap_safe(h, FREE, f"writelang:{lid}:ko")
     assert gated_bot(out), texts(out)
-    out, _ = tap_safe(h, FREE, f"client:broadcast:{cid}")
-    assert gated_bot(out), texts(out)
+    # client:broadcast deleted 24/11 (UX-BROKER-REST item 8, Khanh Q3); xpost has its own trial gate.
 
 
 @pytest.mark.parametrize("who", ["premium", "pro", "max"])
@@ -339,8 +338,7 @@ def test_b5_all_paid_values_open_the_premium_features_in_the_bot(h, who):
     assert not gated_bot(out), texts(out)
     out, _ = tap_safe(h, PREM, f"writelang:{lid}:ko")
     assert not gated_bot(out), texts(out)
-    out, _ = tap_safe(h, PREM, f"client:broadcast:{cid}")
-    assert not gated_bot(out), texts(out)             # on main: Pro is gated (broadcast needs max)
+    # client:broadcast deleted 24/11 (UX-BROKER-REST item 8).
 
 
 def test_b6a_free_sees_the_match_list_on_web_and_the_push_notice_stays_premium(h):
@@ -513,12 +511,7 @@ def test_e1_global_pilot_still_lifts_free_to_premium_and_ends_back_to_free(h, mo
     assert gate.effective_tier(FREE) == "free"
 
 
-def test_e2_pilot_opens_posting_a_client_request_too_M4(h, monkeypatch):
-    stored(h, FREE, "free")
-    cid = h.client(uid=FREE)
-    pilot_on(h, monkeypatch)
-    out, _ = tap_safe(h, FREE, f"client:broadcast:{cid}")
-    assert not gated_bot(out), texts(out)
+# test_e2 (pilot opens client:broadcast) removed 24/11: the branch was deleted (UX-BROKER-REST item 8).
 
 
 def test_e3_personal_trial_is_premium_until_it_ends_then_free_with_data_kept(h):
@@ -655,7 +648,7 @@ def _all_user_texts(h):
     stored(h, FREE, "free")
     lid = h.listing(uid=FREE)
     cid = h.client(uid=FREE)
-    for data in ("menu:premium", "premium:plans", "menu:viewings", "menu:deals", f"client:broadcast:{cid}",
+    for data in ("menu:premium", "premium:plans", "menu:viewings", "menu:deals",
                  f"writelang:{lid}:ko", "premium:want:premium"):
         out, _ = tap_safe(h, FREE, data)
         bag += [("bot " + data, t) for t in texts(out)]
@@ -1114,16 +1107,7 @@ def test_k4_multilang_post_web_equals_bot(h, who):
     assert web_closed == bot_closed == (who == "free"), (who, code, body, texts(out))
 
 
-def test_k4b_broadcast_has_no_web_surface_so_only_the_bot_is_pinned(h):
-    """Measured on main: client:broadcast is bot-only (no /api route).  Free closed, Premium open in the bot."""
-    stored(h, FREE, "free")
-    stored(h, PREM, "premium")
-    cid = h.client(uid=FREE)
-    cid2 = h.client(uid=PREM)
-    out, _ = tap_safe(h, FREE, f"client:broadcast:{cid}")
-    assert gated_bot(out), texts(out)
-    out, _ = tap_safe(h, PREM, f"client:broadcast:{cid2}")
-    assert not gated_bot(out), texts(out)
+# test_k4b (client:broadcast bot-only gate) removed 24/11: the branch was deleted (UX-BROKER-REST item 8).
 
 
 def test_k5_the_referral_reward_grants_premium_days_and_stacks(h):

@@ -66,16 +66,16 @@ def test_screen_stays_within_six_buttons_when_the_group_is_set(h, monkeypatch):
     monkeypatch.setattr(config, "BROKER_GROUP_ID", -100123)
     screen = _screen(h)
     d = _datas(screen)
-    assert any(x.startswith(f"client:broadcast:{h.cid}") for x in d), d     # kept
+    assert any(x.startswith(f"client:xpost:{h.cid}") for x in d), d         # 24/11: broadcast deleted, xpost kept
     assert any(x.startswith(f"client:edit:{h.cid}") for x in d), d          # added
     assert len(d) <= 6, labels(screen)
 
 
 def test_group_post_step_is_kept_today(h, monkeypatch):
-    """Control (green on main): with a group set the screen still offers the group post."""
+    """24/11 (UX-BROKER-REST item 8): the group post (client:broadcast) was deleted; the cross-broker post stays."""
     from core import config
     monkeypatch.setattr(config, "BROKER_GROUP_ID", -100123)
-    assert any(x.startswith(f"client:broadcast:{h.cid}") for x in _datas(_screen(h)))
+    assert any(x.startswith(f"client:xpost:{h.cid}") for x in _datas(_screen(h)))
 
 
 def test_web_reports_the_same_empty_state_as_a_fact(h):

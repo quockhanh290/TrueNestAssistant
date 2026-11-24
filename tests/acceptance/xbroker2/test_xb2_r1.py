@@ -136,7 +136,7 @@ def test_bot_and_web_call_the_same_function_with_the_same_outcome(h, calls, name
     uid, cid = build(h)
     before = {r["id"] for r in requests_of(h, uid)}
 
-    h.tap(uid, f"client:xpost:{cid}")
+    h.tap(uid, f"client:xpostok:{cid}")   # 24/11 item 8: xpost = preview, xpostok posts
     assert len(calls) == 1 and calls[0]["args"][:3] == (uid, cid, "bot")
     bot_result = calls[0]["result"]
 
@@ -173,7 +173,7 @@ def test_xpost_refusal_text_is_the_same_sentence_on_bot_and_web(h):
     for _ in range(3):
         db.increment_trial_usage(OWNER, "xbroker_post")
     cid = h.client(OWNER)
-    sent = h.tap(OWNER, f"client:xpost:{cid}")
+    sent = h.tap(OWNER, f"client:xpostok:{cid}")   # 24/11 item 8
     status, body = h.web("POST", f"/api/clients/{cid}/xbroker", {})
     assert status == 403 and body["error"] == "trial_exhausted"
     assert any(body["error_vi"] in (e.get("text") or "") for e in sent), (sent, body)
@@ -281,7 +281,7 @@ def test_the_bot_entrance_sends_the_same_dms(h):
     h.broker(MG1)
     h.listing(uid=MG1)
     cid = h.client(OWNER)
-    h.tap(OWNER, f"client:xpost:{cid}")
+    h.tap(OWNER, f"client:xpostok:{cid}")   # 24/11 item 8
     sent = h.flush_outbox()
     assert len(dms_to(sent, MG1)) == 1
 

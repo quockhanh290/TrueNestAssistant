@@ -161,12 +161,11 @@ def test_no_criteria_client_broadcast_blocked_before_posting(h, monkeypatch):
     for _ in range(10):                                   # db/match.py:381-384
         h.listing()
     empty = h.client(name="Rong")
-    out = h.tap(OWNER, f"client:broadcast:{empty}")
-    group_posts = [e for e in out if e.get("chat_id") == -100555]
-    assert group_posts == [], h.texts(group_posts)
+    # 24/11 (UX-BROKER-REST item 8): client:broadcast deleted; the same gate now runs on client:xpostok.
+    out = h.tap(OWNER, f"client:xpostok:{empty}")
     assert db.match.open_request_for_client(OWNER, empty) in (None, False, [], {})
     assert _mentions_three_criteria(h.texts(out)), h.texts(out)
     # guard: a client with criteria still posts (the gate is not "always off")
     good = h.client(name="Hoa", bedrooms=2, district="Sơn Trà")
-    out2 = h.tap(OWNER, f"client:broadcast:{good}")
-    assert [e for e in out2 if e.get("chat_id") == -100555], h.texts(out2)
+    h.tap(OWNER, f"client:xpostok:{good}")
+    assert db.match.open_request_for_client(OWNER, good) not in (None, False, [], {})
