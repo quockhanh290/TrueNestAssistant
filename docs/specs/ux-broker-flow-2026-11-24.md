@@ -61,5 +61,23 @@ Luật mới:
 - Chuyển trang sửa chính tin, giữ chế độ "Hiện cả căn cũ" nếu đang bật. N ≤ 3: không có nút chuyển trang.
 - Lời mời cập nhật hàng (`enrich:start` / `enrich:later`) vẫn theo luật cũ, chỉ ở trang 1.
 
+### A5. "Khách chọn căn" chỉ ghi khi có giờ hoặc khi MG bảo lưu (mục 5; làm trên main 01afd585 có BTNLOCK P9)
+Hiện trạng (broker_clients/feat_sendclient.py `s2c_chose`): bấm căn là ghi ngay trạng thái khách "Chờ chốt xem"
+(`raise_client_status(..., "pending_viewing")`), `record_client_choice`, `link_listing`; nút "❌ Hủy" chỉ mở thẻ khách,
+không hoàn lại.
+Luật mới:
+- Bấm căn: không ghi gì vào DB. Vẫn kiểm khách đã hủy (đọc, không ghi) và trả câu "Khách này đã hủy." như cũ.
+  Giữ luật P9: đánh dấu câu hỏi đã trả lời (`followup_answered`), đặt `awaiting_dt`.
+  Chữ: "{Tên khách} chọn căn {dòng đầu listing_line} đúng không ạ? {Pn} gõ giờ đi xem (vd: mai 9h)."
+  (tên khách và tên căn qua `client_html`). Nút: [🕓 Chưa có giờ, lưu căn đã chọn] [❌ Hủy].
+- Gõ giờ hợp lệ: ghi lựa chọn (`record_client_choice`, `link_listing`) rồi đặt lịch như hiện nay (trạng thái
+  "scheduled"). Giờ sai / đã qua: hỏi lại như cũ, chưa ghi gì.
+- "Chưa có giờ, lưu căn đã chọn": ghi `raise_client_status(..., "pending_viewing")`, `record_client_choice`,
+  `link_listing`, `touch_contact`; xoá `awaiting_dt`; sửa tin thành
+  "Đã ghi: {Tên khách} chọn căn {tên căn} ✓ Khi có giờ xem {pn} bấm Đặt lịch nhé." + [📅 Đặt lịch xem]
+  (callback đặt lịch từ khách đang có, `vw:c:<khách>`) + [👀 Xem khách].
+- "❌ Hủy": không ghi gì, xoá phiên `send2client`, sửa tin thành "Đã hủy, chưa ghi gì ạ." + nút mở thẻ khách.
+- Bấm lần hai lên tin cũ: theo P9 (đã xử lý rồi), không ghi lần hai. Callback mới ≤ 64 byte.
+
 ## Lượt B, C
 Viết sau khi lượt A gộp.
