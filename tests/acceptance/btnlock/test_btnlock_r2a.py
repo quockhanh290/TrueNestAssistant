@@ -185,12 +185,29 @@ def test_k_client_delete_locks_to_deleted(h):
 def test_lock_calls_the_bridge_hook_when_it_exists(h, monkeypatch):
     import db.bridge as bridge
     calls = []
-    monkeypatch.setattr(bridge, "mark_relay_answered", lambda broker_id, tg_message_id: calls.append(
-        (broker_id, tg_message_id)), raising=False)
+    # signature from the bridge session (BRIDGEREPLY, coordinator 24/11):
+    # mark_relay_answered(broker_id: int, tg_message_id: int, *, now=None, path=None) -> int
+    def fake(broker_id, tg_message_id, *, now=None, path=None):
+        calls.append((broker_id, tg_message_id))
+        return 1
+    monkeypatch.setattr(bridge, "mark_relay_answered", fake, raising=False)
     lid = h.listing()
     q = _rf_question(h, lid)
     tap_on(h, q, f"rf:renew:{lid}")
     assert calls == [(OWNER, q.msg.message_id)], calls
+    tap_on(h, q, f"rf:renew:{lid}")
+    assert len(calls) == 1, "exactly once: a tap refused by the lock does not call the hook again"
+
+
+def test_bridge_hook_is_not_called_when_nothing_was_locked(h, monkeypatch):
+    import db.bridge as bridge
+    from db import listing_rules
+    calls = []
+    monkeypatch.setattr(bridge, "mark_relay_answered", lambda *a, **k: calls.append(a) or 1, raising=False)
+    lid = h.listing()
+    listing_rules.change_listing_status(OWNER, lid, "deleted", source="bot")
+    tap_on(h, _rf_question(h, lid), f"rf:renew:{lid}")
+    assert calls == [], "a refused answer is not locked, so the relay stays open"
 
 
 def test_lock_works_without_the_bridge_hook_and_survives_its_errors(h, monkeypatch):
