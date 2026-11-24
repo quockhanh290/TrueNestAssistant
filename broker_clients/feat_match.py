@@ -1046,6 +1046,28 @@ async def send_outbox_notifications(ctx):
                 payload = n.get("payload") or {}
                 await __import__("intake.feat_intake", fromlist=["x"]).close_duplicate_messages(
                     ctx.bot, payload.get("messages"), payload.get("note") or "")
+            elif n["ntype"] == "listing_default_offer":
+                # FORMOFFER: the mini app form saved a default field; offer it as a default, one at a time.
+                payload = n.get("payload") or {}
+                broker_id = payload.get("broker_id")
+                if broker_id:
+                    try:
+                        from types import SimpleNamespace
+                        from intake import feat_intake
+                        ud = ctx.application.user_data[int(broker_id)]
+                        pending = ud.setdefault("pending_default_offers", [])
+                        held = {item[0] for item in pending}
+                        for item in payload.get("offers") or []:
+                            if item[0] not in held:
+                                pending.append([item[0], item[1]])
+                                held.add(item[0])
+                        if feat_intake._no_question_open(SimpleNamespace(user_data=ud)):
+                            async def _reply(text, _chat=int(broker_id), **kw):
+                                await ctx.bot.send_message(_chat, text, **kw)
+                            await feat_intake._send_next_default_offer(
+                                SimpleNamespace(user_data=ud), int(broker_id), _reply)
+                    except Exception as e2:
+                        log.warning("listing default offer failed: %s", e2)
             elif n["ntype"] == "web_draft_saved":
                 await __import__("intake.feat_intake", fromlist=["x"]).handle_web_draft_saved(ctx, n.get("payload") or {})
             elif n["ntype"] in ("bridge_forward", "bridge_answer"):
