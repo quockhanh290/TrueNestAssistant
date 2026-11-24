@@ -1460,7 +1460,7 @@ class Handler(BaseHTTPRequestHandler):
             return match.group("prefix") + url + "?v=" + self._file_version(asset)[:12] + match.group("quote")
 
         page = re.sub(
-            r'(?P<prefix>\b(?:src|href)=["\'])(?P<url>/static/v2/[^"\'?]+)(?P<quote>["\'])',
+            r'(?P<prefix>\b(?:src|href)=["\'])(?P<url>/static/(?:v2|shared)/[^"\'?]+)(?P<quote>["\'])',
             version, page)
         page = page.replace("</head>", v2_city_meta() + v2_bot_meta() + "</head>", 1)
         return self._send(200, page.encode("utf-8"), MIME[".html"],
@@ -1488,7 +1488,7 @@ class Handler(BaseHTTPRequestHandler):
             return match.group("prefix") + url + "?v=" + self._file_version(asset)[:12] + match.group("quote")
 
         page = re.sub(
-            r'(?P<prefix>\b(?:src|href)=["\'])(?P<url>/static/v[23]/[^"\'?]+)(?P<quote>["\'])',
+            r'(?P<prefix>\b(?:src|href)=["\'])(?P<url>/static/(?:v[23]|shared)/[^"\'?]+)(?P<quote>["\'])',
             version, page)
         page = page.replace("</head>", v2_city_meta() + v2_bot_meta() + "</head>", 1)
         return self._send(200, page.encode("utf-8"), MIME[".html"],

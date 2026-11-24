@@ -465,7 +465,7 @@
       if (mode === 'fatal') { bodyEl.innerHTML = UI.errorState(sessionErr, cfg.what || 'dữ liệu', cfg.notFound); return; }
       if (mode === 'done') { bodyEl.innerHTML = cfg.renderDone(result, api); if (cfg.afterDone) cfg.afterDone(result, bodyEl, api); return; }
       bodyEl.innerHTML = (cfg.header ? cfg.header(values) : (sub ? '<p class="tn-hint" style="margin:8px 4px 0">' + esc(sub) + '</p>' : '')) + sectionsHtml() + (cfg.footer ? cfg.footer(values) : '') + '<div style="height:24px"></div>';
-      var moveIn = bodyEl.querySelector('input[name="move_in"]'), moveInRow = moveIn && moveIn.closest('[data-row="move_in"]');
+      var moveIn = fields.move_in && bodyEl.querySelector('input[name="move_in"]'), moveInRow = moveIn && moveIn.closest('[data-row="move_in"]');
       if (moveInRow) moveInRow.addEventListener('click', function (event) { event.stopPropagation(); PF.haptic.tap(); moveInPicker(moveIn); });
       paintPickers(); paintChosen(); markMissing();
       if (cfg.afterPaint) cfg.afterPaint(bodyEl, api);

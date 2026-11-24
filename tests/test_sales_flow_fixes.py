@@ -178,17 +178,25 @@ class TestPublicShareClientIP(HTTPCase):
                    "preferred_date": (db.vntime.today() + __import__("datetime").timedelta(days=2)).isoformat(),
                    "band": "morning"}  # UX-FIX2 §2: bắt chọn buổi
         tokens = [db.create_share_page(111001, [listing_id]) for _ in range(4)]
+        seq = iter(range(1, 100))
+
+        def fresh():
+            # Khanh 24/11: một lịch mở mỗi khách mỗi căn -> mỗi lần đặt dùng một khách khác (tên + số khác),
+            # để test vẫn đo giới hạn tốc độ theo link/IP chứ không đụng luật lịch.
+            n = next(seq)
+            return dict(payload, name=f"Lan {n}", phone=f"09011110{n:02d}")
+
         for i, token in enumerate(tokens, start=1):
             status, body = self.share_post(
-                f"/s/{token}/book", payload, f"198.51.100.{i}")
+                f"/s/{token}/book", fresh(), f"198.51.100.{i}")
             self.assertEqual((status, body.get("ok")), (200, True))
 
         token = db.create_share_page(111001, [listing_id])
         for _ in range(3):
             status, body = self.share_post(
-                f"/s/{token}/book", payload, "203.0.113.99")
+                f"/s/{token}/book", fresh(), "203.0.113.99")
             self.assertEqual((status, body.get("ok")), (200, True))
-        status, body = self.share_post(f"/s/{token}/book", payload, "203.0.113.99")
+        status, body = self.share_post(f"/s/{token}/book", fresh(), "203.0.113.99")
         self.assertEqual((status, body.get("error")), (429, "rate_limited"))
 
     @__import__("pytest").mark.real_init_db
