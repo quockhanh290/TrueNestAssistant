@@ -123,12 +123,30 @@ Trong `/etc/truenest/staging.env`, điền đủ `WA_ACCESS_TOKEN`, `WA_PHONE_NU
 **system user** trong Meta Business Manager có quyền với tài khoản WhatsApp Business; không dùng token tạm của
 trang Getting Started.
 
-Trong Meta App Dashboard, đặt webhook URL thành `https://staging.<tên miền>/wa-webhook`, đặt verify token đúng
-`WA_VERIFY_TOKEN`, rồi đăng ký trường `messages`. Sau khi Caddy và DNS đã sẵn sàng, bật riêng bản thử:
+Trong Meta App Dashboard, đặt verify token đúng `WA_VERIFY_TOKEN`, rồi đăng ký trường `messages`. Khi chưa có tên
+miền và Caddy, dùng đường hầm nhanh bên dưới làm địa chỉ webhook; khi đã có thì đặt Callback URL thành
+`https://staging.<tên miền>/wa-webhook`. Bật riêng cầu bản thử:
 
 ```bash
 systemctl enable --now truenest-wa@staging
 ```
+
+Khi chưa có tên miền, bật đường hầm cho cầu WhatsApp:
+
+```bash
+systemctl enable --now truenest-tunnel-wa@staging
+```
+
+Lấy địa chỉ công khai từ tin nhắn bot ops hoặc chạy
+`cat /var/lib/truenest/staging/bridge/wa/tunnel_url`, rồi dùng địa chỉ đó kèm `/wa-webhook` làm Callback URL trong
+Meta. Địa chỉ đường hầm thay đổi mỗi khi dịch vụ chạy lại; bot ops sẽ báo địa chỉ mới, và phải cập nhật Callback URL
+trong Meta rồi bấm **Verify and save**. Để tắt và quay lui đường hầm:
+
+```bash
+systemctl disable --now truenest-tunnel-wa@staging
+```
+
+Khi đã có tên miền và Caddy phục vụ `/wa-webhook*`, bỏ unit đường hầm này và dùng URL theo tên miền.
 
 Theo dõi bằng `systemctl status truenest-wa@staging` và `journalctl -u truenest-wa@staging`. Khi cần tắt hoặc
 quay lui cấu hình webhook, chạy:
