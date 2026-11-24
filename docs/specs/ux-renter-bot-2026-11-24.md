@@ -98,3 +98,69 @@ Không khoá (loại B hoặc đã đúng mẫu):
 ## Test chấp nhận (luật R21: người code không sửa, không skip)
 - `tests/acceptance/ux_renter_bot/` — mục 0–3, viết trước, đỏ ở dòng kiểm hành vi.
 - Đột biến bằng monkeypatch cho mục 0, 1, 2: gỡ bản sửa thì đúng test tương ứng đỏ.
+
+## Bàn giao cho đợt 2 (gác cổng ghi 24/11, sau khi điều phối nhận 1e44f422)
+Đợt 1 (mục 0–3) đã nộp ở 1e44f422. Điều phối duyệt:
+- 4 test cũ đổi nghĩa: 2 test trong `kho_public/test_kho_start.py` và 2 test trong `kho_a1` (`test_kho_a1_flow` attach, `test_kho_a1_s12_keep` kho branch), cùng nghĩa với 1.1 và 1.2.
+- 4 quyết định gác cổng:
+  - chạm giới hạn tuần thì không đóng nhu cầu cũ;
+  - `rb:fc:y` để sang đợt 2;
+  - loại A chỉ còn hàng ✓/↩;
+  - thêm loại M.
+
+Đợt 2 làm ở phiên mới: Opus viết test chấp nhận trước, Sonnet code. Mỗi mục, lấy chỗ cần sửa (tệp:dòng) từ bản rà `side-session-notes/.../ux-renter-bot-ban-ra-24-11.md`.
+
+### Việc còn lại
+- **Mục 4, câu chữ:**
+  - câu "bấm Đăng" sửa cho khớp nút "Xác nhận";
+  - bỏ câu "Buổi xem… xong chưa?", thay bằng "Căn đầu tiên thế nào?";
+  - "Dừng ở đây" đổi thành "Ẩn tin này";
+  - chữ "Bạn" viết cứng đổi thành `[[You]]`;
+  - câu "không còn hiệu lực" (`_stale`) thêm hướng dẫn gõ /my.
+  - Đủ 5 ngôn ngữ, bản en làm chuẩn.
+- **Mục 5, gộp tin:**
+  - đưa tóm tắt vào tin cảm ơn; câu hỏi sao vẫn để riêng;
+  - tin hỏi sau buổi xem gộp theo ngày. Phải **đo số tin hiện tại trước** (đếm tin mỗi khách mỗi ngày trong harness) rồi mới đặt ngưỡng.
+- **Mục 6, thừa bước:**
+  - sau phán quyết thì hiện căn kế tiếp ngay;
+  - rút ngắn 3 nhãn tiếng Nga: ≤ 20 ký tự trên hàng hai nút, ≤ 30 ký tự trên hàng một nút. Đo cả các nhãn `kho_a1_btn_*`;
+  - thêm dòng "✓ giá trị" ở đầu tin cho các bước ngân sách, phòng, khu vực và deal-check.
+- **Khoá `rb:fc:...:y:<seen>` và `rb:dx`, làm cùng nhau trong mục 5:**
+  - Tin sau khi đóng nhu cầu còn nút Xong (`rb:dx`). Nếu khoá `rb:fc:y` như G thì ✓ sẽ thay mất nút đó.
+  - Phương án đề xuất: `rb:fc:y` thành loại M, giữ lại nút `rb:dx` dưới hàng ✓. Hàm bọc hiện chỉ giữ nút liên kết (url/web_app), nên phải mở rộng cho giữ một callback được chỉ định. Nếu không, `rb:dx` gộp vào tin cảm ơn, rồi khoá `rb:dx` loại M.
+  - `rb:fc` đã có chốt `seen` và `already_closed`; test phải giữ hai chốt đó.
+- **Ghi vào danh sách sau, chưa làm:** nhãn K riêng theo tiền tố cho 3 khoá K của bot môi giới (`mreq:closeyes`, `vw:del:ok`, `vw:cancelrem:y`). Điều phối đã để ngoài bảng đăng ký.
+
+### Rủi ro đã biết
+- **Harness cũ dùng `message_id = 1` cho mọi tin.** Khoá theo (bot, chat_id, message_id), nên test cũ bấm nhiều nút khoá trên các tin khác nhau sẽ đụng cùng một khoá, và nút sau bị báo "đã chọn". Hiện chưa test nào đụng.
+  - Khi thêm khoá mới (`rb:fc:y`, `rb:dx`), chạy lại `tests/acceptance/kho_a1`, `kho_public`, `s9b`, `s9one`, `deal30`.
+  - Đỏ kiểu "đã chọn" thì sửa harness cho tăng `message_id`, không nới khoá.
+- **`rb:dc` (loại A):** bấm Chọn lại rồi trả lời lại đúng đáp án cũ vẫn tính là một lần trả lời. Đây là hành vi chủ ý.
+- **11 test cb3 đỏ sẵn trên main 28426a24:**
+  - `test_cb3_gate_r4` ×5;
+  - `test_cb3_schedule` ×5;
+  - `test_cb3_after[expired one]`.
+  - So từng tên với main trước khi kết luận có đỏ mới.
+
+### Lệnh test
+- **Test của lượt:**
+  ```
+  python -m pytest tests/acceptance/ux_renter_bot tests/acceptance/btnlock tests/acceptance/kho_a1 tests/acceptance/kho_public tests/acceptance/s9b tests/acceptance/s9one tests/acceptance/cb3 tests/acceptance/deal30 -q
+  ```
+  Mất khoảng 14 phút; chạy nền. Đợt 1 ra 988 đạt, 11 đỏ cb3.
+- **Tầng nhanh:**
+  ```
+  python -m pytest (Get-Content .coord/test-timing-2026-11-15/fast_tier_files.txt | % { ($_ -split '#')[0].Trim() } | ? { $_ })
+  ```
+  Đợt 1 ra 1183 đạt.
+- **Trước khi nộp:**
+  ```
+  python -m pytest tests --ignore=tests/acceptance -n 4
+  ```
+  Mất khoảng 13 phút. Chỉ được còn 7 đỏ có sẵn:
+  - `api_reads`;
+  - `pron_check`;
+  - `v3_gap` ×2;
+  - `v3_qa1` ×2;
+  - `webapp_ui_prefix::test_renter_calls_pin_v2`.
+- **Đột biến:** dùng monkeypatch qua pytest, không chạy code app ngoài pytest. Mục 5 phải có đột biến: bỏ gộp thì test đếm tin phải đỏ.
