@@ -1,7 +1,8 @@
 # UX luồng bot môi giới (24/11/2026)
 
-Nguồn: bản rà `.coord/btnlock/flow-review.md` (commit e22394c0). Phiên này làm mục 1, 3-8, 12-14, 16-22;
-BTNLOCK giữ mục 2, 9, 10, 11, 15 và phần khoá nút. Bot môi giới chỉ tiếng Việt, xưng hô theo `get_pronoun`.
+Nguồn: bản rà `.coord/btnlock/flow-review.md` (commit e22394c0). Phiên này làm mục 1, 3, 5, 6, 7, 13
+(điều phối đổi phạm vi 24/11: mục 4, 8, 12, 14, 16-22 sang phiên ux-broker-rest); BTNLOCK giữ mục 2, 9, 10, 11, 15 và
+phần khoá nút. Bot môi giới chỉ tiếng Việt, xưng hô theo `get_pronoun`.
 Test chấp nhận: `tests/acceptance/uxflow/` (luật R21: Codex không sửa, không đổi tên, không skip).
 
 ## Lượt A: điểm nặng (mục 1, 3, 6, 7; mục 5 chờ BTNLOCK P9 gộp main vì cùng hàm `send2client:chose`)
@@ -79,5 +80,30 @@ Luật mới:
 - "❌ Hủy": không ghi gì, xoá phiên `send2client`, sửa tin thành "Đã hủy, chưa ghi gì ạ." + nút mở thẻ khách.
 - Bấm lần hai lên tin cũ: theo P9 (đã xử lý rồi), không ghi lần hai. Callback mới ≤ 64 byte.
 
-## Lượt B, C
-Viết sau khi lượt A gộp.
+## Lượt B: mục 13 (Khanh quyết 24/11: một tin mỗi căn)
+
+### B1. Tin hỏi sau buổi xem với khách TrueNest: một tin mỗi căn, bỏ câu "Buổi xem có diễn ra không?"
+Hiện trạng (reminders/feat_remind_viewings.py `run` nhánh `truenest`, `_tn_happened_text/_markup`, `_send_nudge`;
+broker_clients/feat_viewings.py `vw_outcome_happened`): tin đầu hỏi "Buổi xem có diễn ra không ạ?" [✅ Có, đã xem]
+[🚫 Khách không đến] [❌ Hủy lịch]; bấm Có mới gửi N tin hỏi từng căn (`home_question`). 1 căn = 2 tin + 2 chạm.
+Luật mới:
+- Lần hỏi đầu (2 giờ sau giờ xem) và lần nhắc khi chưa có câu trả lời nào: gửi thẳng một tin cho mỗi căn chưa có kết
+  quả (tối đa 5 căn như nhắc hiện nay). Chữ mỗi tin: "💬 {hôm nay/hôm qua…} {pn} dẫn {khách} (khách từ TrueNest) đi
+  xem căn {tên căn}. Khách thế nào ạ?"; lịch nhiều căn thêm " (căn i/N)" sau tên căn. Lần nhắc giữ dòng
+  "Nhắc nhẹ: …" ở đầu tin căn đầu như nay.
+- Nút mỗi tin (≤ 6 nút, ≤ 3 một hàng, nhãn vừa `ROW_LABEL_LIMIT`):
+  hàng 1 [🔑 Chốt] [⏳ Sắp chốt] [🤔 Cân nhắc] (`dol:closed|closing|considering:<lịch>:<i>`),
+  hàng 2 [👋 Loại] (`dol:dropped:<lịch>:<i>`) [🚫 Khách không đến] (`vw:noshow:<lịch>` như cũ),
+  hàng 3 nút tắt nhắc như cũ. Bỏ "❌ Hủy lịch" khỏi tin này (giờ xem đã qua; hủy vẫn có ở thẻ lịch).
+- Bấm một kết quả: như `vw_outcome_home` hiện nay (ghi kết quả căn, tự đặt "buổi xem có diễn ra", Chốt thì mời
+  Ghi deal). Một lần hỏi tính một lượt trong trần 5 tin/môi giới và một `mark_first_ask`, không phải N.
+- "Khách không đến" trên lịch TrueNest: sau khi xác nhận ghi như cũ (`close_viewing(..., "no_show")`) VÀ ghi "buổi xem
+  không diễn ra" (`record_happened(..., False, first_only=True)`), nên không còn nhắc. Nếu đã có căn được ghi kết quả
+  (buổi xem đã diễn ra) thì không ghi gì, sửa tin thành "{Pn} đã ghi kết quả căn của buổi xem này rồi ạ." "↩️ Quay lại"
+  ở màn xác nhận của lịch TrueNest trả về câu hỏi căn đầu chưa có kết quả (không phải tin R2 của lịch riêng).
+- Bấm kết quả căn sau khi đã ghi khách không đến: không ghi gì, sửa tin thành
+  "Buổi xem này đã ghi khách không đến rồi ạ."
+- Tin cũ đã gửi trước bản này có nút `dov:y:` vẫn chạy như hiện nay (giữ `vw_outcome_happened`).
+- Lịch riêng của môi giới (không phải TrueNest) không đổi.
+- Hai khẳng định của test DEAL30 bám câu hỏi cũ (`test_deal30_outcome.py` dòng 25-28 và 40: tin nhắc phải có `dov:`)
+  đổi theo quyết định 24/11: chỉ phiên gác sửa, kèm OK của điều phối; Codex không sửa.
