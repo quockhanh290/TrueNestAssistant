@@ -2114,6 +2114,7 @@ def get_today(broker_id, first_name=None):
         "clients": db.following_client_count(broker_id),
         "viewings_upcoming": len(db.list_viewings(
             broker_id, upcoming_only=True, limit=10000)),
+        "viewings_pending": today._pending_viewing_count(broker_id, now=now),
         "xbroker_pending": len(db.xbroker.open_requests_for(
             broker_id, limit=XBROKER_LIST_LIMIT)),
     }
