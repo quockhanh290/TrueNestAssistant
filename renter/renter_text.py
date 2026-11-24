@@ -1168,6 +1168,14 @@ BROKER_VIEWING_TEXT = {
     "expired": "Nhu cầu của khách {name} đã hết hạn.",
 }
 
+BROKER_CANCEL_REVOKED_TEXT = {
+    "vi": "Khách đã huỷ lịch, số khách đã được ẩn.",
+    "en": "The renter cancelled the viewing, so their number is now hidden.",
+    "ko": "고객이 방문을 취소하여 전화번호가 숨겨졌습니다.",
+    "zh": "客户已取消看房，其电话号码已隐藏。",
+    "ru": "Клиент отменил просмотр, поэтому его номер скрыт.",
+}
+
 
 def broker_ask_message(broker_id, lines, count, nudge=False):
     """(text, several): the invitation or the nudge a broker gets, from his lines (renter_schedule.broker_lines)."""
