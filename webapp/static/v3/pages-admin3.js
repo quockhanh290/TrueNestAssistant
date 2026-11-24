@@ -1,0 +1,365 @@
+/* TrueNest v3: quan tri chung (chi admin) - 5 man dung markup v3 rieng, theo mau ui/mock-v3-admin-2026-11-23.
+ *   /admin (01-hub)   /admin/log (13-log)   /admin/reviews (14-reviews)   /admin/reviews/:broker (14b-review-one)
+ *   /admin/:group (12-group, 12b-group-sheet): nhom cau hinh broker | renter | money | system; duong 2 doan cua kho
+ *   (/admin/khoreview, /admin/khostock, ...) chuyen sang bang window.TrueNestV3Kho do pages-admin-kho3.js xuat.
+ * Du lieu va quyen do may chu quyet (chi admin, nguoi khac nhan 403). Moi loi goi mang di qua TrueNestAPI.
+ * Lenh ghi: API.putAdminSetting, API.resetAdminSetting, API.setTestTier (cung than goi nhu ban cu). Dong cau hinh mang data-akey=<key>.
+ * Mau chi qua bien token (v3.css, pham vi .v3-adm-*). Bon trang thai + 403: khung xuong, cau rong, loi mang (Thu lai, role=alert), 401, 403. */
+(function () {
+  'use strict';
+  var App = window.TrueNestApp, API = window.TrueNestAPI, PF = window.TrueNestPlatform, UI = window.TrueNestUI, U3 = window.TrueNestUI3;
+  var esc = UI.esc, nf = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }), nf1 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
+
+  var GROUP_ICON = { broker: 'users', renter: 'user', money: 'wallet', system: 'settings' };
+  var GROUP_SUB = {
+    broker: 'Gửi nhóm, tin đăng, nhắc việc',
+    renter: 'Giờ yên lặng, hạn yêu cầu, ưu tiên môi giới',
+    money: 'Phí, giá Premium, dùng thử, gói test',
+    system: 'Dịch AI, AI đọc bài, hạn mức AI'
+  };
+  var ROW_ICON = {
+    BROADCAST_DAILY_LIMIT: 'share', BROADCAST_WEEKLY_LIMIT: 'share', BROADCAST_COOLDOWN_HOURS: 'timer',
+    LISTING_RATE_FREE_PER_HOUR: 'doc', LISTING_RATE_PREMIUM_PER_HOUR: 'doc', SEND_MAX_LISTINGS: 'listPlus', REMIND_DAILY_CAP: 'bell',
+    RENTER_QUIET_START: 'moon', RENTER_QUIET_END: 'moon', RENTER_FIRST_NOTICE_MINUTES: 'bell', RENTER_NOTICE_GAP_MINUTES: 'bell',
+    RENTER_NO_OFFER_INVITE_MINUTES: 'mailPlus', RENTER_REQUEST_DAYS: 'calendar', RENTER_REQUESTS_PER_WEEK: 'clipboard', RENTER_EDITS_MAX: 'pencil',
+    LEAD_BROKERS_PER_ROUND: 'users', LEAD_PRIORITY_MIN_QUALITY: 'target', LEAD_PRIORITY_WINDOW_MINUTES: 'timer',
+    TRUENEST_FEE_ENABLED: 'circleDollar', TRUENEST_FEE_RATE: 'percent', TRUENEST_FEE_WINDOW_DAYS: 'calendarClock', PAYMENT_BANK: 'landmark', PAYMENT_MOMO: 'smartphone',
+    PILOT_MODE: 'flask', PREMIUM_PRICE_VND: 'crown', PERSONAL_TRIAL_DAYS: 'calendarPlus',
+    TRANSLATION_ENABLED: 'languages', LISTING_AI: 'scanText', REPLY_AI: 'messageCircle', REPLY_AI_DAILY_CAP: 'gauge', REPLY_AI_GLOBAL_DAILY_CAP: 'globe', DESC_AI: 'pencil', DESC_AI_DAILY_CAP: 'gauge'
+  };
+  var APPLY_NOTE = {
+    TRUENEST_FEE_ENABLED: 'Áp dụng cho deal ghi từ bây giờ.',
+    TRUENEST_FEE_RATE: 'Áp dụng cho deal ghi từ bây giờ.',
+    TRUENEST_FEE_WINDOW_DAYS: 'Áp dụng cho deal ghi từ bây giờ.',
+    PREMIUM_PRICE_VND: 'Chỉ áp cho lượt mua hoặc gia hạn mới; người đang có Premium giữ hạn đã trả.',
+    PAYMENT_BANK: 'Môi giới thấy thông tin này khi chuyển phí.',
+    PAYMENT_MOMO: 'Môi giới thấy thông tin này khi chuyển phí.'
+  };
+  var SAVED = 'Đã lưu. Bot dùng giá trị mới trong vài giây.';
+  var TIERS = { free: 'Miễn phí', premium: 'Premium' };
+  var REVIEW_TAG = { on_time: 'Đúng giờ', as_described: 'Căn đúng như mô tả', helpful: 'Nhiệt tình, trả lời rõ', no_pressure: 'Không ép',
+    late: 'Đến muộn / vội', not_as_described: 'Căn khác mô tả', pushy_deposit: 'Ép đặt cọc', extra_fees: 'Đòi thêm phí' };
+  var REVIEW_DAYS = [['30', '30 ngày'], ['90', '90 ngày'], ['all', 'Tất cả']];
+
+  /* ---------- tien ich chung ---------- */
+  function ic(name, size) { return UI.ICON[name] ? UI.ICON[name](size || 20) : ''; }
+  function shell(title, cls, inner) { return '<div class="tn-page v3-page v3-adm ' + cls + '"><h1 class="sr-only">' + esc(title) + '</h1>' + inner + '</div>'; }
+  function stateBlock(icon, title, text, extra, role) { return UI.msg(icon, title, esc(text || ''), extra || '', role); }
+  function hint(text, icon) { return '<p class="v3-adm-hint">' + (icon ? ic(icon, 18) : '') + '<span>' + esc(text) + '</span></p>'; }
+  function skeleton(n) {
+    var one = '<div class="v3-adm-sk">' + UI.sb('56px', 44, 'border-radius:12px;flex:none') + '<span>' + UI.sb('55%', 14) + UI.sb('80%', 10, 'margin-top:8px') + '</span></div>', out = '';
+    for (var i = 0; i < (n || 4); i++) out += one;
+    return UI.skWrap('<div class="v3-adm-grp">' + out + '</div>');
+  }
+  /* Loi tai: 403 = khong phai admin (khong Thu lai), 401 = het phien (khong Thu lai), con lai = mang (Thu lai + role=alert). */
+  function failHtml(what) {
+    var base = U3.loadError(what);
+    return function (e) {
+      if (e && e.status === 403) return stateBlock('lock', 'Trang này chỉ dành cho quản trị', 'Tài khoản này không có quyền xem màn này.', '', 'alert');
+      return base(e);
+    };
+  }
+  function soft(p) { return p.then(function (v) { return { ok: true, v: v }; }, function (e) { return { ok: false, e: e }; }); }
+  function pct(n, d) { return d > 0 ? nf1.format(Math.round(n / d * 1000) / 10) + '%' : '—'; }
+  function waitText(sec) {
+    var s = Math.max(0, Date.now() / 1000 - Number(sec || 0)), d = Math.floor(s / 86400);
+    return d >= 1 ? d + ' ngày' : Math.max(1, Math.floor(s / 3600)) + ' giờ';
+  }
+  function isoDm(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v)); return m ? m[3] + '/' + m[2] : null; }
+  function tile(label, value, hintText, mod) {
+    return '<div class="v3-tile' + (mod ? ' v3-adm-tile--' + mod : '') + '"><span class="v3-tile__h"><span>' + esc(label) + '</span></span><span class="v3-tile__n tn-num">' + esc(value) + '</span><span class="v3-tile__s">' + esc(hintText || '') + '</span></div>';
+  }
+  function segBar(attr, items, cur) {
+    return '<div class="v3-seg" role="tablist">' + items.map(function (it) {
+      return '<button type="button" role="tab" ' + attr + '="' + esc(it[0]) + '" aria-selected="' + (String(it[0]) === String(cur)) + '">' + esc(it[1]) + '</button>';
+    }).join('') + '</div>';
+  }
+  function bars(vals, labels, hi, aria) {
+    var max = Math.max.apply(null, vals.concat([1]));
+    var cols = vals.map(function (v, i) {
+      return '<span class="v3-adm-bar' + (i === hi ? ' is-hi' : '') + '" title="' + esc(v) + '"><span class="v3-adm-bar__t"><i style="height:' + Math.max(4, Math.round(v / max * 100)) + '%"></i></span>' +
+        '<b>' + esc(nf.format(v)) + '</b>' + (labels && labels[i] ? '<em>' + esc(labels[i]) + '</em>' : '') + '</span>';
+    }).join('');
+    return '<div class="v3-adm-grp v3-adm-chart"><div class="v3-adm-bars" role="img" aria-label="' + esc(aria || 'Biểu đồ cột') + '">' + cols + '</div></div>';
+  }
+
+  /* ---------- hien thi gia tri cau hinh ---------- */
+  function fmtVal(it, v) {
+    if (v === null || v === undefined) return '—';
+    if (it.type === 'bool') return v ? 'Đang bật' : 'Đang tắt';
+    if (it.type === 'text') return v === '' ? 'Chưa đặt' : String(v);
+    if (it.type === 'time') return String(v);
+    var n = Math.round(Number(v) * (it.scale || 1) * 100) / 100, s = nf.format(n);
+    return !it.unit_vi ? s : it.unit_vi === '%' ? s + '%' : s + ' ' + it.unit_vi;
+  }
+  function flat(data) {
+    var out = {};
+    (data.groups || []).forEach(function (g) { g.items.forEach(function (it) { out[it.key] = it; }); });
+    return out;
+  }
+  function isChanged(it) { return it.source === 'db' && it.key !== 'PILOT_MODE'; }
+  function valRow(it) {
+    return U3.row({ btn: 'data-akey="' + esc(it.key) + '"', icon: ROW_ICON[it.key] || 'settings', label: it.label_vi, val: fmtVal(it, it.value) + (isChanged(it) ? ' · đã đổi' : '') });
+  }
+  function whenText(at) { return UI.fmtDateTime(at) || ''; }
+  function auditLine(a, items) {
+    var it = items[a.key] || { label_vi: a.key, type: 'text', scale: 1, unit_vi: '' };
+    var oldT = fmtVal(it, a.old_value), newT = a.new_value === null ? 'mặc định' : fmtVal(it, a.new_value);
+    return { label: it.label_vi, change: oldT + ' → ' + newT, when: whenText(a.at), source: a.source };
+  }
+  function isEmptySettings(data) { return !(data.groups || []).some(function (g) { return g.items.length; }); }
+  var EMPTY_SETTINGS = function () { return stateBlock('doc', 'Chưa có cài đặt nào được đăng ký', 'Máy chủ chưa đăng ký khoá cấu hình nào.'); };
+
+  /* =====================================================================================================
+   * /admin: trang chinh quan tri (mau 01-hub)
+   * ===================================================================================================== */
+  function workRows(r) {
+    var rv = r.review.ok ? r.review.v : null, st = r.stock.ok ? r.stock.v : null, ag = r.age.ok ? r.age.v : null;
+    var groups = rv ? (rv.groups || []) : [], pairs = rv ? (rv.open_pairs || groups.reduce(function (n, g) { return n + (g.pairs || []).length; }, 0)) : 0;
+    var oldest = groups.reduce(function (m, g) { return m == null || g.first_seen < m ? g.first_seen : m; }, null);
+    var subReview = !rv ? 'Hàng chờ cặp tin trùng' : groups.length ? nf.format(pairs) + ' cặp chờ chấm · cũ nhất ' + waitText(oldest) : 'Không còn cặp nào chờ chấm';
+    return U3.rows([
+      U3.row({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp kho', sub: subReview, val: groups.length ? groups.length + ' nhóm' : '' }),
+      U3.row({ to: '/admin/khostock', icon: 'home', label: 'Tình hình kho', sub: st ? nf.format(st.merged_copies || 0) + ' tin nằm trong nhóm đã gộp' : 'Số tin, nhóm gộp, tuổi tin', val: st ? nf.format(st.copies || 0) + ' tin' : '' }),
+      U3.row({ to: '/admin/khoage', icon: 'clock', label: 'Tin cũ đang hỏi lại', sub: ag ? 'Quá ' + (ag.threshold_days || 14) + ' ngày chưa xác nhận' : 'Tin quá ngưỡng, hỏi lại môi giới', val: ag ? nf.format(ag.waiting || 0) : '' })
+    ]) + (groups.length && groups.length < 5 ? hint('Còn ' + (5 - groups.length) + ' nhóm nữa là bot nhắn bạn (đủ 5 nhóm, hoặc có ca chờ quá 3 ngày).', 'bell')
+      : groups.length ? hint('Đã đủ 5 nhóm chờ chấm: bot ops đã nhắn bạn.', 'bell') : '');
+  }
+  function ageBlock(a) {
+    var vals = [a.buckets && a.buckets.le7 || 0, a.buckets && a.buckets.d8_14 || 0, a.buckets && a.buckets.d15_30 || 0, a.buckets && a.buckets.gt30 || 0];
+    return UI.sec('Tuổi tin trên kho', U3.secLink('/admin/khoage', 'Xem tin cũ')) +
+      bars(vals, ['≤ 7 ngày', '8–14', '15–30', '> 30'], 3, 'Số tin theo tuổi tin') +
+      '<div class="v3-adm-tiles3">' + tile('Chờ MG xác nhận', nf.format(a.waiting || 0)) + tile('Sẽ ẩn trong 3 ngày', nf.format(a.will_hide || 0), '', a.will_hide ? 'hot' : '') + tile('Ẩn vì báo Đã thuê', nf.format(a.held_30d || 0)) + '</div>';
+  }
+  function logRows(r, items) {
+    var last = (r.settings.audit || [])[0], logSub = last ? 'Lần đổi cuối ' + auditLine(last, items).when : 'Chưa có thay đổi nào';
+    var met = r.metrics.ok ? r.metrics.v : null, metSub = 'Phễu từ xem kho tới chốt thuê';
+    if (met && met.funnel && met.funnel.length >= 7) metSub = met.days + ' ngày: ' + nf.format(met.funnel[0].count) + ' khách xem · ' + nf.format(met.funnel[6].count) + ' chốt thuê';
+    return U3.rows([
+      U3.row({ to: '/admin/log', icon: 'clock', label: 'Nhật ký thay đổi', sub: logSub, val: (r.settings.audit || []).length ? String(r.settings.audit.length) : '' }),
+      U3.row({ to: '/admin/reviews', icon: 'users', label: 'Đánh giá môi giới', sub: 'Khách chấm sau buổi xem, chỉ nội bộ' }),
+      U3.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu kho', sub: metSub })
+    ]);
+  }
+  App.route('/admin', 'Quản trị', function (ctx) {
+    ctx.el.innerHTML = '<div class="tn-page v3-page v3-adm v3-adm-hub"><h1 class="v3-h1">Quản trị</h1><p class="v3-adm-sub">Chỉ Khanh thấy trang này</p><div data-adm-hub></div></div>';
+    UI.load(ctx.el.querySelector('[data-adm-hub]'), function () {
+      return Promise.all([API.adminSettings(), soft(API.adminKhoReview()), soft(API.adminKhoStock()), soft(API.adminKhoAge()), soft(API.adminKhoMetrics(30))]).then(function (a) {
+        return { settings: a[0], review: a[1], stock: a[2], age: a[3], metrics: a[4] };
+      });
+    }, function (r) {
+      var data = r.settings, items = flat(data);
+      var cfg = isEmptySettings(data) ? EMPTY_SETTINGS() : U3.rows(data.groups.map(function (g) {
+        var n = g.items.filter(isChanged).length;
+        return U3.row({ to: '/admin/' + g.id, icon: GROUP_ICON[g.id] || 'settings', label: g.label_vi, sub: GROUP_SUB[g.id] || '', val: n ? n + ' đã đổi' : '' });
+      })) + hint('Bot và mini app dùng giá trị mới trong vài giây, không cần khởi động lại. Token, khoá API và ID chat vẫn ở tệp .env.');
+      return UI.sec('Việc cần làm') + workRows(r) + (r.age.ok ? ageBlock(r.age.v) : '') + UI.sec('Cấu hình') + cfg + UI.sec('Nhật ký') + logRows(r, items);
+    }, { what: 'trang quản trị', skeleton: skeleton(5), errorHtml: failHtml('trang quản trị') });
+    return { buttons: function () { return {}; } };
+  });
+
+  /* =====================================================================================================
+   * /admin/log: nhat ky thay doi (mau 13-log)
+   * ===================================================================================================== */
+  App.route('/admin/log', 'Nhật ký thay đổi', function (ctx) {
+    ctx.el.innerHTML = shell('Nhật ký thay đổi', 'v3-adm-log', '<div data-adm-log></div>');
+    UI.load(ctx.el.querySelector('[data-adm-log]'), function () { return API.adminSettings(); }, function (data) {
+      var items = flat(data), audit = data.audit || [];
+      if (!audit.length) return '';
+      return U3.rows(audit.map(function (a) {
+        var l = auditLine(a, items);
+        return U3.row({ plain: true, label: l.label, sub: l.change, val: l.when + (l.source === 'bot' ? ' · lệnh bot' : '') });
+      }));
+    }, { what: 'nhật ký', skeleton: skeleton(4), errorHtml: failHtml('nhật ký'),
+      empty: stateBlock('clock', 'Chưa có thay đổi nào', 'Mỗi lần đổi cấu hình sẽ được ghi ở đây.') });
+    return { buttons: function () { return {}; } };
+  });
+
+  /* =====================================================================================================
+   * /admin/reviews va /admin/reviews/:broker: danh gia moi gioi (mau 14-reviews, 14b-review-one)
+   * ===================================================================================================== */
+  function tagText(list) {
+    return (list || []).map(function (t) { return (REVIEW_TAG[t.tag] || t.tag) + ' ×' + t.n; }).join(', ');
+  }
+  function starText(avg) { return avg == null ? '—' : String(avg.toFixed(1)).replace('.', ',') + '★'; }
+  function reviewRow(b) {
+    var lines = [];
+    if (b.bad_tags && b.bad_tags.length) lines.push('Chưa tốt: ' + tagText(b.bad_tags));
+    if (b.good_tags && b.good_tags.length) lines.push('Tốt: ' + tagText(b.good_tags));
+    if (b.moved) lines.push('MG hủy/dời: ' + b.moved);
+    if (b.skipped) lines.push('Bỏ qua: ' + b.skipped);
+    return U3.row({ to: '/admin/reviews/' + encodeURIComponent(b.broker_id), avatar: b.name || 'MG', label: (b.name || 'Môi giới') + (b.test_account ? ' · tài khoản thử' : ''),
+      sub: lines.join(' · ') || 'Chưa có chip', val: starText(b.avg) + ' · ' + b.n });
+  }
+  App.route('/admin/reviews', 'Đánh giá môi giới', function (ctx) {
+    var days = '90';
+    ctx.el.innerHTML = shell('Đánh giá môi giới', 'v3-adm-rev', '<div data-adm-rseg></div><div data-adm-rev></div>');
+    var segEl = ctx.el.querySelector('[data-adm-rseg]'), box = ctx.el.querySelector('[data-adm-rev]');
+    function paintSeg() { segEl.innerHTML = segBar('data-rd', REVIEW_DAYS, days); }
+    paintSeg();
+    var h = UI.load(box, function () { return API.adminReviews(days); }, function (data) {
+      var list = data.brokers || [];
+      if (!list.length) return '';
+      var enough = list.filter(function (b) { return b.enough; }), few = list.filter(function (b) { return !b.enough; });
+      return (enough.length ? UI.sec('Từ 3 đánh giá') + U3.rows(enough.map(reviewRow)) : '') +
+        (few.length ? UI.sec('Chưa đủ dữ liệu') + U3.rows(few.map(reviewRow)) : '') +
+        hint('Chỉ để Khanh xem. Chưa ảnh hưởng xếp hạng hay ghép căn.');
+    }, { what: 'đánh giá', skeleton: skeleton(4), errorHtml: failHtml('đánh giá'),
+      empty: stateBlock('doc', 'Chưa có đánh giá nào', 'Khách chấm sau buổi xem sẽ hiện ở đây. Môi giới không thấy.') });
+    segEl.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-rd]'); if (!b) return;
+      days = b.getAttribute('data-rd'); PF.haptic.select(); paintSeg(); h.reload();
+    });
+    return { buttons: function () { return {}; } };
+  });
+
+  App.route('/admin/reviews/:broker', function (data) { return data || 'Đánh giá môi giới'; }, function (ctx) {
+    ctx.el.innerHTML = shell('Đánh giá môi giới', 'v3-adm-revone', '<div data-adm-one></div>');
+    UI.load(ctx.el.querySelector('[data-adm-one]'), function () { return API.adminReview(ctx.params.broker, '90'); }, function (data) {
+      if (ctx.setTitle && data.name) ctx.setTitle(data.name);
+      var list = data.reviews || [];
+      var head = '<h2 class="sr-only">' + esc(data.name || 'Môi giới') + '</h2><div class="v3-tiles">' + tile('Điểm TB', starText(data.avg), '90 ngày') + tile('Đánh giá', nf.format(data.n || 0), 'có chấm sao') + '</div>';
+      if (!list.length) return head + stateBlock('doc', 'Chưa có đánh giá nào', 'Chưa có khách nào chấm môi giới này trong 90 ngày qua.');
+      return head + UI.sec('Khách đã chấm') + U3.rows(list.map(function (r) {
+        var tags = (r.tags || []).map(function (t) { return REVIEW_TAG[t] || t; }).join(' · ');
+        var homes = r.homes_seen ? 'đã xem ' + r.homes_seen + ' căn' : '';
+        return U3.row({ plain: true, label: tags || 'Không chọn chip', sub: [whenText(r.slot_at || r.created_at), homes].filter(Boolean).join(' · '), val: r.stars == null ? 'Bỏ qua' : r.stars + '★' });
+      }));
+    }, { what: 'đánh giá', skeleton: skeleton(4), errorHtml: failHtml('đánh giá') });
+    return { buttons: function () { return {}; } };
+  });
+
+  /* =====================================================================================================
+   * /admin/:group: mot nhom cau hinh (mau 12-group) + to sua gia tri (12b-group-sheet) + to Goi test
+   * ===================================================================================================== */
+  function openEditor(it, done) {
+    PF.haptic.tap();
+    UI.sheet(it.label_vi, function (body, sh) {
+      var pick = it.value, canReset = isChanged(it), numeric = it.type === 'int' || it.type === 'float';
+      var h = '<p class="v3-adm-help">' + esc(it.help_vi || '') + (APPLY_NOTE[it.key] ? ' ' + esc(APPLY_NOTE[it.key]) : '') + '</p>';
+      if (it.type === 'bool') {
+        h += '<div class="v3-seg v3-adm-bool" role="radiogroup">' +
+          '<button type="button" role="radio" data-bool="true" aria-checked="' + (!!pick) + '">Bật</button>' +
+          '<button type="button" role="radio" data-bool="false" aria-checked="' + (!pick) + '">Tắt</button></div>';
+      } else {
+        var shown = it.type === 'text' || it.type === 'time' ? it.value : Math.round(Number(it.value) * (it.scale || 1) * 1e6) / 1e6;
+        h += '<label class="v3-adm-fld"><span class="v3-adm-fld__l">Giá trị</span><span class="v3-adm-inp"><input type="' + (it.type === 'time' ? 'time' : 'text') + '"' + (numeric ? ' inputmode="decimal"' : '') +
+          ' value="' + esc(shown == null ? '' : shown) + '"' + (it.type === 'text' ? ' maxlength="' + (it.max_len || 200) + '"' : '') + ' data-input>' +
+          (numeric && it.unit_vi ? '<em>' + esc(it.unit_vi) + '</em>' : '') + '</span></label>';
+      }
+      var range = '';
+      if (numeric && it.min != null && it.max != null) {
+        var sc = it.scale || 1;
+        range = 'Từ ' + nf.format(it.min * sc) + ' đến ' + nf.format(it.max * sc) + (it.unit_vi === '%' ? '%' : '') + ' · ';
+      }
+      h += '<p class="v3-adm-meta">' + esc(range + 'Mặc định ' + fmtVal(it, it.default) + (canReset ? ' · hiện đang là giá trị đã đổi' : '')) + '</p>' +
+        '<p class="v3-adm-err" data-err role="alert" hidden></p>' +
+        '<div class="v3-adm-rowbtn">' + (canReset ? '<button type="button" class="tn-btn tn-btn--soft" data-reset>Về mặc định</button>' : '') +
+        '<button type="button" class="tn-btn" data-save>Lưu</button></div>';
+      body.innerHTML = h;
+      var err = body.querySelector('[data-err]'), save = body.querySelector('[data-save]'), input = body.querySelector('[data-input]');
+      function fail(text) { err.textContent = text; err.hidden = false; PF.haptic.error(); }
+      function readValue() {
+        if (it.type === 'bool') return { ok: true, value: !!pick };
+        var raw = input.value;
+        if (it.type === 'time') return /^([01]\d|2[0-3]):[0-5]\d$/.test(raw) ? { ok: true, value: raw } : { ok: false, text: 'Nhập giờ dạng HH:MM.' };
+        if (it.type === 'text') return { ok: true, value: raw.trim() };
+        var n = Number(String(raw).replace(/\s/g, '').replace(',', '.'));
+        if (!raw.trim() || !isFinite(n)) return { ok: false, text: 'Nhập một số.' };
+        if (it.type === 'int' && n !== Math.floor(n)) return { ok: false, text: 'Nhập số nguyên.' };
+        var sc2 = it.scale || 1, v = Math.round(n / sc2 * 1e6) / 1e6;
+        if ((it.min != null && v < it.min) || (it.max != null && v > it.max)) {
+          return { ok: false, text: 'Giá trị phải từ ' + nf.format(it.min * sc2) + ' đến ' + nf.format(it.max * sc2) + (it.unit_vi === '%' ? '%' : '') + '.' };
+        }
+        return { ok: true, value: v };
+      }
+      function confirmText(next) {
+        if (it.key === 'PILOT_MODE') return next ? 'Bật chế độ dùng thử? Mọi môi giới dùng như Premium.' : 'Tắt chế độ dùng thử? Các deal đã ghi vẫn được miễn phí sàn.';
+        return 'Đổi ' + it.label_vi + ' từ ' + fmtVal(it, it.value) + ' thành ' + fmtVal(it, next) + '? ' + (APPLY_NOTE[it.key] || 'Có hiệu lực ngay.');
+      }
+      function send(call) {
+        save.disabled = true; err.hidden = true;
+        call().then(function () { PF.haptic.success(); sh.close(); UI.toast(SAVED); done(); }, function (e) { save.disabled = false; fail(UI.errorText(e)); });
+      }
+      function run(call, ask) {
+        if (it.money) PF.confirm(ask, function (ok) { if (ok) send(call); });
+        else send(call);
+      }
+      body.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-bool]');
+        if (b) {
+          PF.haptic.select(); pick = b.getAttribute('data-bool') === 'true';
+          body.querySelectorAll('[data-bool]').forEach(function (x) { x.setAttribute('aria-checked', String(x === b)); });
+          return;
+        }
+        if (ev.target.closest('[data-save]')) {
+          PF.haptic.tap();
+          var r = readValue(); if (!r.ok) { fail(r.text); return; }
+          if (r.value === it.value) { sh.close(); return; }
+          run(function () { return API.putAdminSetting(it.key, r.value); }, confirmText(r.value));
+          return;
+        }
+        if (ev.target.closest('[data-reset]')) {
+          PF.haptic.tap();
+          run(function () { return API.resetAdminSetting(it.key); }, 'Đưa ' + it.label_vi + ' về mặc định (' + fmtVal(it, it.default) + ')? ' + (APPLY_NOTE[it.key] || 'Có hiệu lực ngay.'));
+        }
+      });
+    });
+  }
+
+  /* Goi test cua chinh admin (cot brokers.tier, khong phai cau hinh chung): dat trong nhom Tien. */
+  function openTestTier(done) {
+    PF.haptic.tap();
+    UI.sheet('Gói test', function (body, sh) {
+      body.innerHTML = '<p class="v3-adm-help">Chọn gói để thử trên tài khoản của ' + esc(UI.address()) + '. Chỉ đổi gói của riêng tài khoản này.</p>' +
+        '<div class="v3-adm-rowbtn"><button type="button" class="tn-btn tn-btn--soft" data-tier="free">Miễn phí</button><button type="button" class="tn-btn" data-tier="premium">Premium</button></div>';
+      body.addEventListener('click', function (ev) {
+        var choice = ev.target.closest('[data-tier]'); if (!choice) return;
+        choice.disabled = true; PF.haptic.tap();
+        API.setTestTier(choice.getAttribute('data-tier')).then(function (res) {
+          PF.haptic.success(); sh.close(); done();
+          UI.toast(res.tier === 'free' ? 'Đã chuyển sang gói Miễn phí (test).' : 'Đã chuyển sang gói ' + (TIERS[res.tier] || res.tier) + ' (test) đến ' + UI.fmtDate(res.expires_at) + '.');
+        }, function (e) { choice.disabled = false; PF.haptic.error(); UI.toast(UI.errorText(e)); });
+      });
+    });
+  }
+
+  function groupScreen(ctx) {
+    var gid = ctx.params.group, data = null, tier = null, loader;
+    ctx.el.innerHTML = shell('Cấu hình', 'v3-adm-group', '<div data-adm-group></div>');
+    var box = ctx.el.querySelector('[data-adm-group]');
+    function loadAll() {
+      var p = API.adminSettings();
+      if (gid !== 'money') return p;
+      return p.then(function (d) {          /* goi test cua rieng admin: loi o day khong lam hong trang */
+        return API.profile().then(function (pr) { tier = pr && pr.tier || 'free'; return d; }, function () { tier = null; return d; });
+      });
+    }
+    loader = UI.load(box, loadAll, function (d) {
+      data = d;
+      var g = (d.groups || []).filter(function (x) { return x.id === gid; })[0];
+      if (!g) return stateBlock('doc', 'Không có nhóm này', 'Quay lại và chọn một nhóm cấu hình.');
+      if (ctx.setTitle) ctx.setTitle(g.label_vi);
+      if (!g.items.length) return EMPTY_SETTINGS();
+      var list = g.items.map(valRow);
+      if (gid === 'money' && tier) list.push(U3.row({ btn: 'data-test-tier', icon: 'userCheck', label: 'Gói test', val: TIERS[tier] || tier }));
+      return '<h2 class="sr-only">' + esc(g.label_vi) + '</h2>' + UI.sec(GROUP_SUB[gid] || g.label_vi) + U3.rows(list) + hint('Chạm một dòng để sửa. Đổi cấu hình có hiệu lực ngay và được ghi vào Nhật ký thay đổi.');
+    }, { what: 'cấu hình', skeleton: skeleton(5), errorHtml: failHtml('cấu hình') });
+    box.addEventListener('click', function (ev) {
+      if (ev.target.closest('[data-test-tier]')) { openTestTier(function () { loader.reloadQuietly().catch(function () {}); }); return; }
+      var b = ev.target.closest('[data-akey]'); if (!b || !data) return;
+      var it = flat(data)[b.getAttribute('data-akey')]; if (!it) return;
+      openEditor(it, function () { loader.reloadQuietly().catch(function () {}); });
+    });
+    return { buttons: function () { return {}; } };
+  }
+  /* Duong /admin/<kho...> do pages-admin-kho3.js dang ky: neu chung nap sau thi route nhom nay thang truoc, nen chuyen sang bang cua kho. */
+  var KHO_TITLE = { khoreview: 'Chấm cặp kho', khostock: 'Tình hình kho', khoage: 'Tin cũ đang hỏi lại', khometrics: 'Số liệu kho' }, groupTitle = 'Cấu hình';
+  /* Tieu de la ham: router.js chi doi chu khi tieu de la ham (setTitle(data) tra ve data). */
+  App.route('/admin/:group', function (data) { return data || groupTitle; }, function (ctx) {
+    var kho = window.TrueNestV3Kho && window.TrueNestV3Kho['/admin/' + ctx.params.group];
+    groupTitle = KHO_TITLE[ctx.params.group] || 'Cấu hình';
+    if (kho) return kho(ctx);
+    return groupScreen(ctx);
+  });
+})();

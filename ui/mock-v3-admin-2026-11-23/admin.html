@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi" data-theme="light" data-palette="cl" data-list="chat" data-style="mem">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mẫu v3 · Admin</title>
+<link rel="stylesheet" href="../mock-renter-2026-11-08/_base/fonts.css">
+<link rel="stylesheet" href="../mock-v3-hybrid-2026-11-16/tokens-palettes.css">
+<link rel="stylesheet" href="../mock-v3-hybrid-2026-11-16/v3.css">
+<link rel="stylesheet" href="../mock-v3-all-2026-11-19/shared.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="phone" id="ph"></div>
+<script src="../mock-renter-2026-11-08/_base/data.js"></script>
+<script src="../mock-renter-2026-11-08/_base/icons.js"></script>
+<script src="../mock-v3-hybrid-2026-11-16/icons-extra.js"></script>
+<script src="../mock-v3-all-2026-11-19/kit.js"></script>
+<script src="admin.js"></script>
+<script>
+var m=/[?&]screen=(\w+)/.exec(location.search);
+document.getElementById('ph').setAttribute('data-screen', m?m[1]:'aHub');
+K.init();
+</script>
+</body>
+</html>

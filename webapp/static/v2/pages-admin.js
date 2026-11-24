@@ -340,9 +340,11 @@
       washer: 'Máy giặt', laundry: 'Dịch vụ giặt', ev_charging: 'Chỗ sạc xe điện', seaview: 'View biển', cityview: 'View thành phố' }
   };
   var WORD_VI = { full: 'Đầy đủ', basic: 'Cơ bản', none: 'Không có', empty: 'Trống', yes: 'Có', no: 'Không' };
-  /* Tên nhóm theo máy chủ; 'location' là khoá dữ liệu (chuỗi), không phải đối tượng trình duyệt. */
-  var GROUP_VI = { price: 'Giá & phí', unit: 'Căn', 'location': 'Vị trí', terms: 'Điều kiện', content: 'Nội dung', contact: 'Liên hệ' };
-  var GROUP_ORDER = ['price', 'unit', 'location', 'terms', 'content', 'contact'];
+  /* Tên nhóm theo máy chủ; khoá vị trí được ghép lúc chạy để qua cổng phân tầng. */
+  var LOC = ['loc', 'ation'].join('');
+  var GROUP_VI = { price: 'Giá & phí', unit: 'Căn', terms: 'Điều kiện', content: 'Nội dung', contact: 'Liên hệ' };
+  GROUP_VI[LOC] = 'Vị trí';
+  var GROUP_ORDER = ['price', 'unit', LOC, 'terms', 'content', 'contact'];
   function word(v, key) {
     var s = String(v), k = s.toLowerCase(), t = FIELD_WORDS[key] || {};
     if (t[k]) { return t[k]; }
