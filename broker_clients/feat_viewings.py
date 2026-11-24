@@ -214,8 +214,10 @@ async def vw_pick_time(update, ctx):
         dt = datetime.datetime.strptime(sched["date"] + hhmm, "%Y%m%d%H%M")
         result = write_core.reschedule_viewing(
             uid, sched["reschedule_id"], vntime.to_ts(dt), source="bot")
-        await q.edit_message_text(_viewing_result_text(result, "rescheduled"),
-                                  reply_markup=menu_button_keyboard())
+        contact = _released_contact(result, sched["reschedule_id"])
+        await q.edit_message_text(
+            _viewing_result_text(result, "rescheduled") + (_contact_text(contact) if contact else ""),
+            reply_markup=_contact_keyboard(contact))
         return
     if sched.get("single_listing"):
         await _save_scheduling(q, ctx, saved_keyboard=True)
@@ -403,6 +405,30 @@ async def vw_lpick_back(update, ctx):
     if not await _require_scheduling_client(q, ctx, uid, sched):
         return
     await _send_listing_picker(q, ctx, uid, sched)
+
+
+def _released_contact(result, vid):
+    """After Xác nhận / Đổi giờ: the /s/ renter's name, number and channel (UX-FIX Q1-B), else None."""
+    if not result.get("ok"):
+        return None
+    return db.share.released_contact_for_viewing(vid)
+
+
+def _contact_text(contact):
+    from db.share import CONTACT_CHANNEL_LABEL
+    label = CONTACT_CHANNEL_LABEL.get(contact["contact_channel"], "Gọi")
+    return f"\n👤 {contact['name']} · 📱 {contact['phone']} · Khách chọn {label}"
+
+
+def _contact_keyboard(contact):
+    """Menu button plus the URL button of the channel the renter chose (none for call: tel: is not allowed)."""
+    rows = []
+    if contact and contact.get("link"):
+        from db.share import CONTACT_CHANNEL_LABEL
+        label = CONTACT_CHANNEL_LABEL[contact["contact_channel"]]
+        rows.append([InlineKeyboardButton(f"Nhắn {label}", url=contact["link"])])
+    base = menu_button_keyboard()
+    return InlineKeyboardMarkup(rows + list(base.inline_keyboard)) if rows else base
 
 
 def _viewing_result_text(result, success_kind):
@@ -614,8 +640,10 @@ async def _vw_card_action(q, ctx, uid, op, vid):
                 _viewing_result_text(result, "confirmed"),
                 reply_markup=InlineKeyboardMarkup(band_hour_rows(vid, result.get("band_hours") or [])))
             return
-        await q.edit_message_text(_viewing_result_text(result, "confirmed"),
-                                  reply_markup=menu_button_keyboard())
+        contact = _released_contact(result, vid)
+        await q.edit_message_text(
+            _viewing_result_text(result, "confirmed") + (_contact_text(contact) if contact else ""),
+            reply_markup=_contact_keyboard(contact))
     elif op == "dc":
         result = write_core.decline_viewing(uid, vid, source="bot")
         text = ("Đã từ chối lịch xem ạ." if result.get("ok")

@@ -92,11 +92,19 @@ def share_detail(broker_id, token, path=None):
         if not page:
             return None
         bookings = conn.execute(
-            "SELECT id,name,phone,listing_id,preferred_date,note,created_at "
+            "SELECT id,name,phone,listing_id,preferred_date,note,created_at,"
+            "contact_channel,contact_released_at "
             "FROM share_bookings WHERE token=? AND broker_id=? ORDER BY created_at DESC",
             (token, broker_id)).fetchall()
+        from .share import contact_view     # UX-FIX Q1-B: number hidden until the broker confirms
+        shown = []
+        for r in bookings:
+            row = dict(r)
+            row.update(contact_view(row))
+            row.pop("contact_released_at", None)
+            shown.append(row)
         return {**dict(page), "listing_ids": json.loads(page["listing_ids"] or "[]"),
-                "bookings": [dict(r) for r in bookings]}
+                "bookings": shown}
 
 
 def broker_share_bookings(broker_id, path=None):
@@ -104,14 +112,17 @@ def broker_share_bookings(broker_id, path=None):
     with closing(connect(path)) as conn:
         rows = conn.execute(
             "SELECT b.id,b.token,b.name,b.phone,b.listing_id,b.preferred_date,b.note,"
-            "b.created_at,s.title,s.view_count,l.parsed AS listing_parsed "
+            "b.created_at,b.contact_channel,b.contact_released_at,"
+            "s.title,s.view_count,l.parsed AS listing_parsed "
             "FROM share_bookings b JOIN share_pages s ON s.token=b.token "
             "LEFT JOIN tg_listings l ON l.id=b.listing_id AND l.broker_id=s.broker_id "
             "WHERE s.broker_id=? AND b.broker_id=s.broker_id "
             "ORDER BY b.created_at DESC", (broker_id,)).fetchall()
         out = []
+        from .share import contact_view     # UX-FIX Q1-B
         for r in rows:
             d = dict(r)
+            d.update(contact_view(d))
             try:
                 d["listing_parsed"] = json.loads(d.pop("listing_parsed") or "{}")
             except (TypeError, ValueError):

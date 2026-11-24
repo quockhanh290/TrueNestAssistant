@@ -27,6 +27,69 @@ GENDER_LABELS = {"male": "Nam", "female": "Nữ"}
 CLIENT_NAME_EMPTY_TEXT = "(chưa có tên)"
 CLIENT_PHONE_EMPTY_TEXT = "chưa có SĐT"
 
+_PHONE_ALLOWED = re.compile(r"[0-9 .\-()+]*")
+_VN_MOBILE = re.compile(r"0[35789]\d{8}")
+_VN_LANDLINE = re.compile(r"02\d{9}")
+
+
+def mask_phone(value):
+    """Hide all but the last three characters of a phone (shared by renter bot and broker views)."""
+    value = str(value or "")
+    return ("\u2022" * max(0, len(value) - 3) + value[-3:]) if value else None
+
+
+def check_phone(raw):
+    """Check a phone typed on the public /s/ form (UX-FIX 23/11, spec section 8).
+
+    Returns (canonical, reason). canonical is "0..." for Vietnam, "+..." for
+    abroad, else None; reason is None when valid, "missing_country_code" for
+    a foreign-looking number typed without + or 00, else "invalid".
+    """
+    if not isinstance(raw, str):
+        return None, "invalid"
+    text = raw.strip()
+    if not text or len(text) > 32 or not _PHONE_ALLOWED.fullmatch(text):
+        return None, "invalid"
+    if text.count("+") > 1 or ("+" in text and re.search(r"\d", text.split("+")[0])):
+        return None, "invalid"
+    digits = re.sub(r"\D", "", text)
+    plus = "+" in text
+    national = None          # Vietnamese number without the country code
+    foreign = None           # digits after + / 00 for another country
+    if plus or digits.startswith("00"):
+        body = digits if plus else digits[2:]
+        if body.startswith("84"):
+            national = body[2:]
+        elif body.startswith("0") or not 8 <= len(body) <= 15:
+            return None, "invalid"
+        else:
+            foreign = body
+    elif digits.startswith("84") and len(digits) in (11, 12):
+        national = digits[2:]
+    elif digits.startswith("0"):
+        national = digits[1:]
+    if foreign:
+        return "+" + foreign, None
+    if national is not None:
+        if national.startswith("0"):
+            national = national[1:]
+        vn = "0" + national
+        ok = _VN_MOBILE.fullmatch(vn) or _VN_LANDLINE.fullmatch(vn)
+        if ok and len(set(national)) > 1:
+            return vn, None
+    if plus or digits.startswith("00"):
+        return None, "invalid"
+    if (8 <= len(digits) <= 15 and not digits.startswith(("1800", "1900"))
+            and ((digits[:1] in "123456789" and not digits.startswith("84"))
+                 or digits.startswith("01"))):
+        return None, "missing_country_code"
+    return None, "invalid"
+
+
+def canonical_phone(raw):
+    """Stored form of a /s/ phone (0... Vietnam, +... abroad) or None when not acceptable."""
+    return check_phone(raw)[0]
+
 def gender_label(value):
     return GENDER_LABELS.get(value, "(chưa rõ)")
 

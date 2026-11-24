@@ -1449,6 +1449,8 @@ def list_share_bookings(broker_id):
                     "link": f"{config.WEBAPP_URL.rstrip('/')}/s/{booking['token']}",
                     "listing_id": booking.get("listing_id"), "listing_title": _title(p),
                     "name": booking.get("name") or "", "phone": booking.get("phone") or "",
+                    "phone_hidden": bool(booking.get("phone_hidden")),
+                    "contact_channel": booking.get("contact_channel") or "call",
                     "preferred_date": booking.get("preferred_date") or "", "note": booking.get("note") or "",
                     "created_at": booking.get("created_at"), "share_view_count": booking.get("view_count") or 0})
     return {"items": out}, 200
