@@ -27,7 +27,7 @@ const { createSendQueue } = require("./throttle.js");
 const { pair } = require("./pairing.js");
 const { bridgeKey, createQrState, createQrServer } = require("./qrserver.js");
 const { loginWithQr } = require("./qrlogin.js");
-const { backoffMs, loginSaved, watchListener } = require("./session.js");
+const { backoffMs, loginSaved, watchListener, VERIFY_NOTICE } = require("./session.js");
 
 // ---- config ----
 const ROOT = path.resolve(__dirname, "..");
@@ -241,7 +241,9 @@ async function main() {
     let attempt = 0;
     let retryNoticeSent = false;
     while (fs.existsSync(CRED_PATH)) {
+      if (qrState.snapshot().status === "paired") break;
       const result = await loginSaved(zalo, CRED_PATH, { fs, now: Date.now });
+      if (qrState.snapshot().status === "paired") break;
       if (result.api) {
         qrState.setStatus("paired");
         startListening(result.api);
@@ -250,7 +252,9 @@ async function main() {
       if (result.status === "rejected") {
         qrState.setStatus("unpaired");
         await notifyOps(
-          `Cầu Zalo mất phiên đăng nhập (${result.tag}). Mở Quản trị › Cầu Zalo để quét mã mới.`,
+          result.verify
+            ? `${VERIFY_NOTICE} (${result.tag})`
+            : `Cầu Zalo mất phiên đăng nhập (${result.tag}). Mở Quản trị › Cầu Zalo để quét mã mới.`,
         );
         break;
       }
@@ -263,6 +267,7 @@ async function main() {
         await notifyOps(`Cầu Zalo đăng nhập phiên lưu thất bại 3 lần (${result.tag}); sẽ tiếp tục thử lại.`);
       }
       await new Promise((resolve) => setTimeout(resolve, delay));
+      if (qrState.snapshot().status === "paired") break;
     }
   }
 }

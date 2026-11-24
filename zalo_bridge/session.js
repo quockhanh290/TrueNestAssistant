@@ -8,20 +8,31 @@ const REJECTED_MESSAGES = new Set([
   "Khởi tạo ngữ cảnh thất bại.",
 ]);
 
+const VERIFY_NOTICE = "Zalo yêu cầu xác thực tài khoản phụ: mở app Zalo trên điện thoại hoàn tất xác thực rồi quét QR lại.";
+
+function scrub(text) {
+  return String(text ?? "").replace(/\d{6,}/g, "<num>");
+}
+
+function needsVerification(text) {
+  return typeof text === "string" && /xác thực|xac thuc|verif|checkpoint/i.test(text);
+}
+
 function errorTag(err) {
   const name = err && typeof err.name === "string" && err.name ? err.name : "Error";
   const code = err && (typeof err.code === "string" || typeof err.code === "number")
     ? `:${String(err.code).slice(0, 40)}` : "";
   if (name === "ZaloApiError") {
     const message = err && typeof err.message === "string"
-      ? err.message.replace(/[\r\n\t]/g, " ").slice(0, 80) : "";
+      ? scrub(err.message).replace(/[\r\n\t]/g, " ").slice(0, 80) : "";
     return `${name}${code}${message ? `: ${message}` : ""}`;
   }
   return `${name}${code}`;
 }
 
 function classifyLoginError(err) {
-  return err && err.name === "ZaloApiError" && REJECTED_MESSAGES.has(err.message)
+  return err && err.name === "ZaloApiError"
+    && (REJECTED_MESSAGES.has(err.message) || needsVerification(err.message))
     ? "rejected" : "retry";
 }
 
@@ -71,7 +82,11 @@ async function loginSaved(zalo, credPath, deps) {
         return { status: "retry", tag: errorTag(err) };
       }
     }
-    return { status, tag: errorTag(err) };
+    return {
+      status,
+      tag: errorTag(err),
+      ...(status === "rejected" && needsVerification(err.message) ? { verify: true } : {}),
+    };
   }
 }
 
@@ -106,12 +121,16 @@ function watchListener(api, deps) {
     outageNotified = false;
     lastCode = code === undefined || code === null ? "none" : String(code);
   });
-  api.listener.on("closed", (code) => {
+  api.listener.on("closed", (code, reason) => {
     deps.log(`zalo listener closed code=${code}`);
     connected = false;
     outageSince = deps.now();
     outageNotified = false;
     lastCode = code === undefined || code === null ? "none" : String(code);
+    if (needsVerification(reason)) {
+      notify(VERIFY_NOTICE);
+      return;
+    }
     if (code === 3000 || code === 3003) {
       notify(`Cầu Zalo bị ngắt (đăng nhập Zalo Web ở nơi khác?) — mã ${code}`);
       return;
@@ -135,4 +154,13 @@ function watchListener(api, deps) {
   return { stop() { deps.clearIntervalFn(watchdog); } };
 }
 
-module.exports = { errorTag, classifyLoginError, backoffMs, loginSaved, watchListener };
+module.exports = {
+  scrub,
+  needsVerification,
+  VERIFY_NOTICE,
+  errorTag,
+  classifyLoginError,
+  backoffMs,
+  loginSaved,
+  watchListener,
+};
