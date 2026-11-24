@@ -1034,14 +1034,18 @@ def _left(html, cls):
 
 @needs_node
 def test_market_block_a_shows_verdict_labels_and_bar(tmp_path):
+    """Mẫu A2-gon (Khanh duyệt 23/11): câu so + "24 căn" chung một dòng, thanh mỏng, chỉ số ở hai đầu."""
     html = _mkb(tmp_path)
     t = text_of(html)
     assert "tn-mkb" in html
-    assert "Cao hơn trung vị 8%" in t and "24 căn tương tự" in t
-    assert "10,5tr" in t and "12tr" in t and "15tr" in t and "13tr" in t, t
-    assert "Trung vị" in t and "Phần lớn căn tương tự" in t
+    assert "Cao hơn trung vị 8%" in t and "24 căn" in t
+    assert "10,5tr" in t and "15tr" in t, t
+    for gone in ("Phần lớn căn tương tự", "Trung vị 12tr", "Giá 13tr so với", "Thấp 10,5tr", "Cao 15tr"):
+        assert gone not in t, "A2 bỏ chữ thừa: " + gone
     for part in ("tn-mkb__bar", "tn-mkb__band", "tn-mkb__med", "tn-mkb__dot"):
         assert part in html, part
+    head = html[html.index("tn-mkb"):]
+    assert head.index("Cao hơn trung vị 8%") < head.index("tn-mkb__bar"), "câu so nằm trên thanh"
 
 
 @needs_node
