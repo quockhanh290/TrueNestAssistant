@@ -24,14 +24,21 @@ def record_answer(renter_tg, request_id, listing_id, answer, path=None):
             raise LookupError("request_not_found")
         if row["renter_telegram_id"] != renter_tg:
             raise PermissionError("not_your_request")
-        conn.execute("INSERT INTO renter_deal_checks (request_id, listing_id, answer, answered_at) VALUES (?,?,?,?)"
-                     " ON CONFLICT(request_id, listing_id) DO UPDATE SET answer=excluded.answer,"
-                     " answered_at=excluded.answered_at", (request_id, listing_id, answer, answered_at))
+        cur = conn.execute(
+            "INSERT INTO renter_deal_checks (request_id, listing_id, answer, answered_at) VALUES (?,?,?,?)"
+            " ON CONFLICT(request_id, listing_id) DO UPDATE SET answer=excluded.answer,"
+            " answered_at=excluded.answered_at"
+            " WHERE renter_deal_checks.answer <> excluded.answer",
+            (request_id, listing_id, answer, answered_at))
         conn.commit()
+    if cur.rowcount == 0:
+        return {"request_id": request_id, "listing_id": listing_id,
+                "answer": answer, "changed": False}
     from renter import renter_followup
     renter_followup.append_deal_check(
         request_id, listing_id, answer, answered_at=answered_at, path=path)
-    return {"request_id": request_id, "listing_id": listing_id, "answer": answer}
+    return {"request_id": request_id, "listing_id": listing_id,
+            "answer": answer, "changed": True}
 
 
 def answers(request_id, path=None):

@@ -1215,10 +1215,12 @@ async def on_callback(update, context):
         if not answer or not request:
             return await _stale(query, lang)
         try:
-            renter_deal_check.record_answer(uid, request["id"], parts[2], answer)
+            result = renter_deal_check.record_answer(uid, request["id"], parts[2], answer)
         except (LookupError, PermissionError, ValueError):
             return await _stale(query, lang)
         await query.answer()
+        if not result["changed"]:
+            return
         return await _edit(query, text.get("deal_check_thanks", lang), None)
     if action == "pq":
         rid = "rr:" + rest

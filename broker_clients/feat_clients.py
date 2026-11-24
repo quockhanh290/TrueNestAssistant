@@ -2536,7 +2536,7 @@ async def client_delete_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     client_id, rest = parse_client_cb(q.data, "client:delconfirm")
     c = await require_owned_client(q, ctx, uid, client_id)
     if not c:
-        return
+        return False
     if rest and rest[0] == "reopen":
         result = client_rules.reopen_client(uid, client_id, source="bot")
         if not result["ok"]:
@@ -2545,22 +2545,23 @@ async def client_delete_confirm(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                 await q.edit_message_text(
                     "Kh\u00e1ch \u0111\u00e3 \u0111\u01b0\u1ee3c m\u1edf l\u1ea1i r\u1ed3i \u1ea1.",
                     reply_markup=_client_detail_kb(c, 0, "a", "a"))
-                return
+                return False
             await q.edit_message_text(CLIENT_MISSING_TEXT, reply_markup=menu_button_keyboard())
-            return
+            return False
         c = db.get_client(client_id, broker_id=uid)
         await q.edit_message_text("Em đã mở lại khách rồi ạ.",
                                   reply_markup=_client_detail_kb(c, 0, "a", "a"))
-        return
+        return False
     result = client_rules.cancel_client(uid, client_id)
     if not result["ok"]:
         await q.edit_message_text(CLIENT_MISSING_TEXT, reply_markup=menu_button_keyboard())
-        return
+        return False
     await q.edit_message_text("Em đã chuyển khách sang Đã hủy rồi ạ.",
                               reply_markup=InlineKeyboardMarkup([[
                                   InlineKeyboardButton(
                                       "⬅️ Danh sách",
                                       callback_data="clients:list:0:a:a")]]))
+    return True
 
 
 # ================================================================ viewings
