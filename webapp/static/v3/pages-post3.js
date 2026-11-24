@@ -155,8 +155,8 @@
   var NATIVE = { vi: 'Tiếng Việt', en: 'English', ko: '한국어', zh: '中文', ru: 'Русский' };
   App.route('/send/review', 'Xem lại', function (ctx) {
     var q = ctx.query || {}, ids = String(q.ids || '').split(',').filter(Boolean), cid = q.client || '';
-    var lang = null, template = 'greet', busy = false, token = null, message = '', edited = false, loaded = false, key = API.newKey(), handle = null;
-    if (!ids.length || !cid) {
+    var clientName = '', lang = null, template = 'greet', busy = false, token = null, message = '', edited = false, loaded = false, key = API.newKey(), handle = null;
+    if (!ids.length) {
       ctx.el.innerHTML = shell('Xem lại', 'v3-send-review', UI.emptyState('building', 'Chưa chọn căn nào', 'Chọn căn trước khi gửi cho khách.',
         '<a class="tn-btn tn-btn--soft" href="' + U3.href('/listings') + '" data-go="/listings">Mở danh sách căn</a>'));
       return { buttons: function () { return {}; } };
@@ -169,10 +169,14 @@
       loaded = true;
       lang = d.lang || lang || 'vi';
       message = d.text || '';
-      var textLimit = Number(d.text_limit) || 1000, names = {};
-      (d.listings || []).forEach(function (row) { names[String(row.id)] = row.title || row.id; });
-      return UI.sec(ids.length + ' căn sẽ gửi') + '<div class="v3-snd-list">' + ids.map(function (rid) {
-        return '<div class="v3-snd-it" data-review="' + esc(rid) + '"><span class="v3-snd-ic">' + I.building(20) + '</span><span class="v3-snd-nm">' + esc(names[String(rid)] || rid) + '</span>' +
+      var textLimit = Number(d.text_limit) || 1000, rows = {}, cl = d.client || null;
+      clientName = cl && cl.name ? String(cl.name) : '';
+      (d.listings || []).forEach(function (row) { rows[String(row.id)] = row; });
+      var toHtml = cl ? UI.sec('Gửi cho') + '<div class="v3-snd-to" data-client-card><span class="v3-snd-av" aria-hidden="true">' + esc(Array.from(clientName)[0] || '?') + '</span><span class="v3-snd-tt"><b>' + esc(clientName || 'Khách') + '</b>' + (cl.summary ? '<span>' + esc(cl.summary) + '</span>' : '') + '</span></div>' : '';
+      return toHtml + UI.sec(ids.length + ' căn sẽ gửi') + '<div class="v3-snd-list">' + ids.map(function (rid) {
+        var row = rows[String(rid)] || {}, price = row.price ? UI.fmtPrice(row.price) : '', age = row.age_days, stale = Number(age) >= 14;
+        return '<div class="v3-snd-it" data-review="' + esc(rid) + '"><span class="v3-snd-ic">' + (row.photo ? '<img class="v3-snd-img" src="' + esc(row.photo) + '" alt="" loading="lazy">' : I.building(20)) + '</span><span class="v3-snd-nm">' + esc(row.title || rid) + '</span>' +
+          (price || typeof age === 'number' ? '<span class="v3-snd-pr">' + (price ? '<b class="v3-num">' + esc(price) + '</b>' : '') + (typeof age === 'number' ? '<small' + (stale ? ' class="is-old"' : '') + '>' + (age > 0 ? age + ' ngày' : 'Hôm nay') + '</small>' : '') + '</span>' : '') +
           (ids.length > 1 ? '<button type="button" class="v3-snd-rm" data-remove="' + esc(rid) + '">Bỏ</button>' : '') + '</div>';
       }).join('') + '</div>' +
         UI.sec('Mẫu tin') + '<div class="v3-snd-chips">' + (d.templates || []).map(function (x) {
@@ -181,14 +185,14 @@
         UI.sec('Ngôn ngữ') + '<div class="v3-snd-chips">' + Object.keys(NATIVE).map(function (x) {
           return '<button type="button" class="tn-chip' + (x === lang ? ' is-on' : '') + '" data-lang="' + x + '" aria-pressed="' + (x === lang ? 'true' : 'false') + '">' + esc(NATIVE[x]) + '</button>';
         }).join('') + '</div>' +
-        '<section class="v3-snd-msg"><div class="v3-post-ph"><span>Lời nhắn</span><button type="button" class="v3-snd-edit" data-edit-msg>' + I.pencil(14) + 'Sửa</button></div>' +
+        '<section class="v3-snd-msg"><div class="v3-post-ph"><span>Lời nhắn</span><span class="v3-snd-acts"><button type="button" class="v3-snd-edit" data-copy>Sao chép</button><button type="button" class="v3-snd-edit" data-edit-msg>' + I.pencil(14) + 'Sửa</button></span></div>' +
         '<label class="v3-snd-fld" for="v3-review-message"><span class="sr-only">Nội dung</span><textarea id="v3-review-message" class="v3-snd-ta" data-message maxlength="' + textLimit + '" rows="5">' + esc(message) + '</textarea></label>' +
         '<p class="v3-snd-cnt" data-counter>' + Array.from(message).length + '/' + textLimit + '</p></section>' +
         (d.reminder ? '<p class="v3-xb-note v3-snd-note">' + I.alert(18) + '<span>' + esc(d.reminder) + '</span></p>' : '') +
         '<p class="v3-post-fn">' + I.lock(16) + '<span>Khách chỉ thấy số điện thoại của bạn sau khi chốt lịch xem.</span></p>' +
         '<p class="v3-snd-res" data-result role="status"></p>';
     }
-    function load() { return API.sendPreview({ listing_ids: ids, client_id: cid, lang: lang, template: template }); }
+    function load() { var p = { listing_ids: ids, lang: lang, template: template }; if (cid) p.client_id = cid; return API.sendPreview(p); }
     function reload() { return handle.reloadQuietly().catch(function () {}); }
     function change(fn) {
       if (!edited) { fn(); return; }
@@ -198,7 +202,7 @@
       if (busy) return;
       busy = true; App.refreshChrome();
       var edit = body.querySelector('textarea[data-message]'); if (edit) message = edit.value;
-      var p = { listing_ids: ids, client_id: cid, lang: lang, template: template, text: message };
+      var p = { listing_ids: ids, lang: lang, template: template, text: message }; if (cid) p.client_id = cid;
       if (token) p.session_token = token;
       var prepared = !copy && PF.canSharePrepared && PF.canSharePrepared();
       var call = prepared ? API.prepareShare(p, key) : API.createShare(p, key);
@@ -233,6 +237,7 @@
       call.then(done, function (e) { if (prepared) API.createShare(p, key).then(done, failed); else failed(e); });
     }
     body.addEventListener('click', function (e) {
+      if (e.target.closest('[data-copy]')) { var tc = body.querySelector('textarea[data-message]'); copyOut(tc ? tc.value : message, 'Đã sao chép tin nhắn'); return; }
       if (e.target.closest('[data-edit-msg]')) { var ta0 = body.querySelector('textarea[data-message]'); if (ta0) ta0.focus(); return; }
       var rem = e.target.closest('[data-remove]');
       if (rem) { if (ids.length > 1) { ids = ids.filter(function (x) { return x !== rem.getAttribute('data-remove'); }); reload(); } return; }
@@ -251,8 +256,8 @@
     return {
       buttons: function () {
         if (!loaded) return {};
-        return { main: { text: 'Gửi cho khách', disabled: busy || !ids.length, loading: busy, onClick: function () { submit(false); } },
-          secondary: { text: 'Sao chép nội dung', disabled: busy || !ids.length, onClick: function () { submit(true); } } };
+        return { main: { text: 'Gửi cho ' + (clientName || 'khách'), disabled: busy || !ids.length, loading: busy, onClick: function () { submit(false); } },
+          secondary: { text: 'Quay lại chọn', disabled: busy, onClick: function () { App.back(); } } };
       }
     };
   });

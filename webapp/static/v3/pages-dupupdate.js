@@ -19,8 +19,8 @@
     furnishing: { full: 'Đầy đủ', basic: 'Cơ bản', partial: 'Cơ bản', none: 'Không nội thất', empty: 'Không nội thất' },
     pet_policy: { allowed: 'Cho nuôi', not_allowed: 'Không nuôi', negotiable: 'Thương lượng', small_only: 'Thú nhỏ', ask: 'Hỏi chủ' },
     property_type: { apartment: 'Căn hộ', house: 'Nhà nguyên căn', studio: 'Studio', villa: 'Villa', room: 'Phòng' },
-    electricity_unit: { per_kwh: 'Theo số điện', state_price: 'Giá nhà nước', per_person: 'Theo đầu người', included: 'Đã gồm' },
-    water_unit: { per_m3: 'Theo khối', per_kwh: 'Theo số nước', state_price: 'Giá nhà nước', per_person: 'Theo đầu người', included: 'Đã gồm' }
+    electricity_unit: { per_kwh: 'Theo số điện', state_price: 'Giá nhà nước', per_person: 'đ/người/tháng', included: 'Đã gồm' },
+    water_unit: { per_m3: 'Theo khối', per_kwh: 'Theo số nước', state_price: 'Giá nhà nước', per_person: 'đ/người/tháng', included: 'Đã gồm' }
   };
   var UNIT = { area_m2: ' m²', deposit_months: ' tháng', min_lease_months: ' tháng' };
   var LONG_TEXT = { description: 1, highlights: 1, amenities: 1, private_note: 1 };

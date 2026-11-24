@@ -79,16 +79,18 @@
         '<span class="v3-chev">' + UI.ICON.chevron(16) + '</span></a>';
     }).join('') + '</div>';
   }
-  function navRows(d, p) {
+  function navRows(d, p, khoPairs) {
     var c = d.counts || {}, positive = function (v) { return num(v) > 0 ? String(num(v)) : ''; };
-    return UI.rows([
+    /* Khanh quyet 23/11: dong Cham cap kho cho admin, di thang /admin/khoreview (2 cham); loi lay so thi chi an so. */
+    var adminRow = p && p.is_admin ? [U3.navRow({ to: '/admin/khoreview', icon: 'grid', label: 'Chấm cặp kho', val: khoPairs != null && num(khoPairs) > 0 ? String(num(khoPairs)) : '' })] : [];
+    return UI.rows(adminRow.concat([
       U3.navRow({ to: '/viewings', icon: 'calendar', label: 'Lịch xem', val: num(c.viewings_pending) > 0 ? num(c.viewings_pending) + ' chờ chốt' : '' }),
       U3.navRow({ to: '/dashboard', icon: 'chart', label: 'Dashboard' }),
       U3.navRow({ to: '/listings', icon: 'building', label: 'Quản lý căn', val: positive(c.listings) }),
       U3.navRow({ to: '/clients', icon: 'users', label: 'Quản lý khách', val: positive(c.clients) }),
       U3.navRow({ to: '/profile', icon: 'user', label: 'Hồ sơ', val: p && p.tier ? (TIER[p.tier] || p.tier) : '' }),
       U3.navRow({ to: '/settings', icon: 'settingsHub', label: 'Cài đặt' })
-    ]);
+    ]));
   }
   function welcomeCard(d) {
     /* router.js xu ly data-open-bot: PF.openBotLink(...). */
@@ -111,6 +113,8 @@
         today.innerHTML = todayBlock(d);
         clients.innerHTML = shown ? UI.sec('Khách cần căn · ' + total, total > 3 ? U3.secLink('/clients', 'Xem cả ' + total) : '') + clientRows(d) : '';
         nav.innerHTML = UI.sec('Quản lý') + navRows(d, r[0]);
+        /* So cap cho cham: chi admin moi goi; ve dong truoc, so den sau; loi mang chi mat so, khong mat dong. */
+        if (r[0] && r[0].is_admin) API.adminKhoReview().then(function (k) { nav.innerHTML = UI.sec('Quản lý') + navRows(d, r[0], k && k.open_pairs); }, function () {});
       }, function (e) {
         if (quiet) return;
         greet.innerHTML = ''; clients.innerHTML = '';

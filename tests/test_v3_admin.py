@@ -75,7 +75,7 @@ def v2_scripts():
 
 def v3_scripts():
     n1._need(*ADMIN_FILES)
-    return (n1._v2(*n1.V2_BASE) + [str(V3 / x) for x in ("theme.js", "ui3.js") + n4a.N4A_FILES + n5.N5_FILES + ADMIN_FILES]
+    return (n1._v2(*n1.V2_BASE) + [str(V3 / x) for x in ("theme.js", "ui3.js") + n4a.N4A_FILES + n5.N5_FILES + ("pages-listings.js",) + ADMIN_FILES]
             + n1._v2(*V2_PAGES))
 
 
@@ -795,11 +795,27 @@ def test_xboard_compare_view_has_confirm_and_back(tmp_path):
 
 
 @needs_node
-def test_xboard_skip_posts_like_v2(tmp_path):
-    steps = [{"click": '@[data-skip="p2"]'}]
-    r = v3(tmp_path, "/xbroker/board/x1", replies=XSEQ, steps=steps)
-    ref = v2(tmp_path, "/xbroker/board/x1", replies=XSEQ, steps=steps)
-    assert writes(r) and [w[2] for w in writes(r)] == [w[2] for w in writes(ref)]
+def test_xboard_card_has_detail_button_instead_of_skip(tmp_path):
+    """Khanh 23/11: nút "Chi tiết" thay nút "Bỏ qua" trên thẻ; Bỏ qua nằm trong bảng trượt Chi tiết."""
+    html = v3(tmp_path, "/xbroker/board/x1", replies=XSEQ)["html"]
+    cards = re.findall(r'<article class="v3-xb-card.*?</article>', html, re.S)
+    assert cards
+    for c in cards:
+        if "data-rented" in c or "Đã xác nhận" in c:
+            continue
+        assert re.search(r'<button[^>]*data-detail="[^"]+"[^>]*>[^<]*Chi tiết', c), "thẻ phải có nút Chi tiết"
+        assert "data-skip" not in c and "Bỏ qua" not in text_of(c), "Bỏ qua không còn trên thẻ"
+        assert "data-short" in c, "nút trái tim vẫn ở thẻ"
+
+
+def test_xboard_detail_sheet_source_contract():
+    src = _src("pages-xboard.js")
+    assert "TrueNestV3Detail" in src and "render(" in src, "bảng trượt dùng chi tiết căn v3 dùng chung"
+    assert "UI.sheet(" in src and "data-detail" in src
+    assert re.search(r"data-skip", src) and "mark('skip'" in src, "Bỏ qua nằm trong bảng và vẫn gọi API.xbSkip"
+    for banned in ("fetch(", "window.Telegram", "location."):
+        assert banned not in src, banned
+
 
 # ==========================================================================
 # 7. /listings/:id/post  +  /send/review
@@ -838,7 +854,7 @@ def test_send_review_buttons_copy_and_send_like_v2(tmp_path):
                                          "POST /api/share/prepare": {"ok": True, "prepared_id": "pm1"}})
     r = v3(tmp_path, SEND_Q, replies=rep)
     b = r["buttons0"]
-    assert (b["main"]["text"], b["secondary"]["text"]) == ("Gửi cho khách", "Sao chép nội dung"), b
+    assert (b["main"]["text"], b["secondary"]["text"]) == ("Gửi cho khách", "Quay lại chọn"), b  # 23/11 theo mẫu T7; không có client => "khách"
     t = text_of(r["html"])
     assert "2PN Hoàng Sa" in t and "1PN Mỹ Khê" in t and "Chuẩn" in t and "Ngắn" in t
     s = v3(tmp_path, SEND_Q, replies=rep, steps=[PRESS])
@@ -848,8 +864,41 @@ def test_send_review_buttons_copy_and_send_like_v2(tmp_path):
 
 @needs_node
 def test_send_review_copy_copies_text_and_shows_toast(tmp_path):
-    r = v3(tmp_path, SEND_Q, replies=merged(SEND_PREVIEW, LISTING), steps=[SEC])
+    r = v3(tmp_path, SEND_Q, replies=merged(SEND_PREVIEW, LISTING), steps=[{"click": "@[data-copy]"}])
     assert any("em gửi chị 2 căn" in c for c in last(r)["copies"]), last(r)["copies"]
+
+
+# 23/11 SENDPREVIEW-EXT: màn xem lại có khối "Gửi cho <khách>", dòng căn có ảnh/giá/tuổi, nút theo mẫu T7
+SEND_X = {"POST /api/send/preview": dict(SEND_PREVIEW["POST /api/send/preview"],
+    client={"name": "Anh Minh", "summary": "1PN · Sơn Trà · tới 19M"},
+    listings=[{"id": "L1", "title": "2PN Hoàng Sa", "photo": "/p/a.jpg", "price": 17_500_000, "age_days": 3},
+              {"id": "L2", "title": "1PN Mỹ Khê", "photo": None, "price": 12_000_000, "age_days": 0}])}
+
+
+@needs_node
+def test_send_review_shows_client_card_and_rich_rows(tmp_path):
+    r = v3(tmp_path, SEND_Q, replies=merged(SEND_X, LISTING))
+    t = text_of(r["html"])
+    assert "Gửi cho" in t and "Anh Minh" in t and "1PN · Sơn Trà · tới 19M" in t, t[:400]
+    assert "17,5" in t and "3 ngày" in t, "dòng căn phải có giá và tuổi: " + t[:600]
+    assert "/p/a.jpg" in r["html"], "dòng căn có ảnh khi API trả photo"
+    assert "get /api/client" not in " ".join(get_paths(r)).lower() and not [p for p in get_paths(r) if p.startswith("/api/client")],         "không thêm GET riêng cho khách: dữ liệu khách đến từ /api/send/preview"
+
+
+@needs_node
+def test_send_review_buttons_named_after_client_and_back(tmp_path):
+    r = v3(tmp_path, SEND_Q, replies=merged(SEND_X, LISTING))
+    b = r["buttons0"]
+    assert (b["main"]["text"], b["secondary"]["text"]) == ("Gửi cho Anh Minh", "Quay lại chọn"), b
+    s = v3(tmp_path, SEND_Q, replies=merged(SEND_X, LISTING), steps=[SEC])
+    assert [w for w in writes(s) if w[1] != "/api/send/preview"] == [], "Quay lại chọn không được ghi gì (chỉ POST xem trước lúc mở màn)"
+
+
+@needs_node
+def test_send_review_rows_without_extra_fields_still_render(tmp_path):
+    """Máy chủ cũ/thiếu trường: dòng căn vẫn vẽ được (không ảnh/giá/tuổi), nút chính rơi về 'Gửi cho khách'."""
+    r = v3(tmp_path, SEND_Q, replies=merged(SEND_PREVIEW, LISTING))
+    assert "2PN Hoàng Sa" in text_of(r["html"]) and r["buttons0"]["main"]["text"] == "Gửi cho khách"
 
 
 @needs_node
@@ -879,14 +928,13 @@ HUB_TODAY = {"/api/today": {"registered": True, "counts": {"listings": 3, "clien
 def hub(tmp_path, **kw):
     """Trang chính: nạp thêm v3/pages-hub.js (không nằm trong bộ nạp admin)."""
     sc = v3_scripts()
-    i = next(k for k, x in enumerate(sc) if x.endswith("theme.js"))
+    i = next(k for k, x in enumerate(sc) if x.endswith("ui3.js"))
     sc.insert(i + 1, str(V3 / "pages-hub.js"))
     r = run(tmp_path, sc, "/", **kw)
     assert "v3-hub" in r["html"], "trang chính không do v3 dựng"
     return r
 
 
-@pytest.mark.xfail(strict=True, reason="chờ PENDVIEW gộp rồi mới sửa pages-hub.js (dòng Chấm cặp kho)")
 def test_hub_admin_row_links_to_pair_review_with_count(tmp_path):
     r = hub(tmp_path, replies=merged(HUB_TODAY, {"/api/profile": {"name": "Admin", "tier": "free", "is_admin": True}}, KHOREVIEW))
     html = r["html"]
@@ -896,7 +944,6 @@ def test_hub_admin_row_links_to_pair_review_with_count(tmp_path):
     assert "4" in text_of(html), "phải hiện số cặp chờ chấm (open_pairs=4)"
 
 
-@pytest.mark.xfail(strict=True, reason="chờ PENDVIEW gộp rồi mới sửa pages-hub.js (dòng Chấm cặp kho)")
 def test_hub_admin_row_survives_count_failure(tmp_path):
     r = hub(tmp_path, replies=merged(HUB_TODAY, {"/api/profile": {"name": "Admin", "tier": "free", "is_admin": True}},
                                           {"/api/admin/khoreview": {"__network": True}}))
@@ -915,3 +962,145 @@ def test_index_loader_collects_script_sources():
     html = _index()
     pat = r"Array\.prototype\.map\.call\(\s*document\.querySelectorAll\('script\[type=\"application/x-truenest-script\"\]'\),\s*function \(node\)"
     assert re.search(pat, html), "v3/index.html: bộ nạp tệp mất lời gọi document.querySelectorAll(script[type=application/x-truenest-script])"
+
+
+@needs_node
+def test_preview_screen_reuses_v3_listing_detail_not_own_frame(tmp_path):
+    """Mau 05-preview (Khanh 23/11): Xem truoc dung lai chi tiet can v3 (window.TrueNestV3Detail.render, che do khong-broker),
+    khong ve khung rieng v3-adm-hero / v3-adm-pv."""
+    r = v3(tmp_path, "/admin/khoreview/a1/b1/preview", replies=ADMIN_ALL)
+    h = last(r)["html"]
+    assert 'class="tn-detail' in h and "tn-dp" in h, "phai dung khung chi tiet can v3 (tn-detail + khoi gia tn-dp)"
+    assert "v3-adm-hero" not in h and "v3-adm-pv" not in h, "khong tu ve khung moi"
+    assert "data-act=\"status\"" not in h and "Gọi chủ nhà" not in h, "che do xem truoc khong co nut cua moi gioi / so chu nha"
+    t = text_of(h)
+    assert "bạn chọn" in t or "bổ sung" in t, "giu cac cham nho chi admin thay"
+    assert "Chưa đăng" in t, "giu nhan Chua dang"
+
+
+def _pet_cell(html):
+    import re
+    m = re.search(r'<[^>]*class="tn-fact[^"]*"[^>]*>(?:(?!</(?:div|button)>).)*?Thú cưng(?:(?!</(?:div|button)>).)*</(?:div|button)>', html, re.S)
+    return text_of(m.group(0)) if m else ""
+
+
+@needs_node
+@pytest.mark.parametrize("policy,expect", [("allowed", "Có"), ("not_allowed", "Không")])
+def test_detail_pet_cell_is_only_yes_or_no(tmp_path, policy, expect):
+    """Khanh 23/11: o Thu cung trong luoi thong so khung chi tiet chung chi ghi Co/Khong (nhan o van la Thu cung)."""
+    body = json.loads(json.dumps(PREVIEW_BODY))
+    body["entry"]["pet_policy"] = policy
+    r = v3(tmp_path, "/admin/khoreview/a1/b1/preview", replies=with_reply(ADMIN_ALL, "POST /api/admin/khoreview/preview", body))
+    cell = _pet_cell(last(r)["html"])
+    assert "Thú cưng" in cell, "thieu o Thu cung"
+    assert expect in cell and "cho nuôi" not in cell.lower() and "Được" not in cell, cell
+    assert cell.replace("Thú cưng", "").strip() == expect, cell
+
+
+@needs_node
+def test_xboard_shortlist_is_icon_button_with_accessible_name(tmp_path):
+    """Khanh 23/11: nut Shortlist doi thanh icon tim/bookmark (chu chi con trong aria-label); van la nut data-short."""
+    import re
+    r = v3(tmp_path, "/xbroker/board/x1", replies=XSEQ, steps=[S1])
+    for h in (r["html"], r["afters"][0]["html"]):
+        btns = re.findall(r'<button[^>]*data-short="[^"]*"[^>]*>.*?</button>', h, re.S)
+        assert btns, "khong thay nut data-short"
+        for b in btns:
+            assert "<svg" in b, "nut Shortlist phai la icon"
+            assert "Shortlist" not in text_of(b), "khong con chu Shortlist hien tren nut"
+            assert re.search(r'aria-label="[^"]*[Ss]hortlist', b), "icon phai co aria-label ten Shortlist"
+
+
+# --- Dong so sanh gia 1 dong (Khanh 23/11: "sao bi thanh 2 dong") ---
+@needs_node
+@pytest.mark.parametrize("pct,expect", [(-12.0, "Thấp hơn trung vị 12%"), (8.0, "Cao hơn trung vị 8%"), (0.2, "Sát trung vị")])
+def test_market_chip_is_one_short_line(tmp_path, pct, expect):
+    import test_v3_n2fix as n2f
+    mk = dict(n2f.MARKET, vs_median_pct=pct, count=24,
+              label_vi="cao hơn 8% so với trung vị căn cùng quận, số PN, loại nhà")
+    html = v3(tmp_path, "/listings/L1", replies=n2f.detail(market=mk))["html"]
+    i = html.find('class="tn-mk')
+    chip = text_of(html[html.rfind("<", 0, i):][:600].split("</span></span>")[0]) if i >= 0 else ""
+    assert expect in chip and "24 căn" in chip, chip
+    assert "số PN, loại nhà" not in chip and "cùng quận" not in chip, "bo cau dai cua may chu khoi dong"
+    assert len(chip) <= 48, "chip phai du ngan de vua 1 dong o 390px: %d ky tu" % len(chip)
+
+
+def test_market_chip_css_forbids_wrapping():
+    css = (V3 / "v3.css").read_text(encoding="utf-8")
+    blocks = re.findall(r"[^{}]*\.tn-mk[^{}]*\{[^}]*\}", css)
+    assert any("white-space:nowrap" in b.replace(" ", "") for b in blocks), "v3.css: .tn-mk phai nowrap (1 dong)"
+
+
+# --- Khối giá so với thị trường, mẫu A "dải phổ biến" (Khanh chọn 23/11; ui/mock-v3-market2-2026-11-23/A-dai-pho-bien-*.png) ---
+RANGE = dict(price=13_000_000, median=12_000_000, p25=11_000_000, p75=14_000_000, min=10_500_000, max=15_000_000)
+
+
+def _mkb(tmp_path, **over):
+    import test_v3_n2fix as n2f
+    mk = dict(n2f.MARKET, vs_median_pct=8.0, count=24, label_vi="cao hơn 8% so với trung vị", **RANGE)
+    mk.update(over)
+    return v3(tmp_path, "/listings/L1", replies=n2f.detail(market=mk))["html"]
+
+
+def _left(html, cls):
+    m = re.search(r'class="[^"]*%s[^"]*"[^>]*style="[^"]*left:\s*([0-9.]+)%%' % cls, html)
+    return float(m.group(1)) if m else None
+
+
+@needs_node
+def test_market_block_a_shows_verdict_labels_and_bar(tmp_path):
+    """Mẫu A2-gon (Khanh duyệt 23/11): câu so + "24 căn" chung một dòng, thanh mỏng, chỉ số ở hai đầu."""
+    html = _mkb(tmp_path)
+    t = text_of(html)
+    assert "tn-mkb" in html
+    assert "Cao hơn trung vị 8%" in t and "24 căn" in t
+    assert "10,5tr" in t and "15tr" in t, t
+    for gone in ("Phần lớn căn tương tự", "Trung vị 12tr", "Giá 13tr so với", "Thấp 10,5tr", "Cao 15tr"):
+        assert gone not in t, "A2 bỏ chữ thừa: " + gone
+    for part in ("tn-mkb__bar", "tn-mkb__band", "tn-mkb__med", "tn-mkb__dot"):
+        assert part in html, part
+    head = html[html.index("tn-mkb"):]
+    assert head.index("Cao hơn trung vị 8%") < head.index("tn-mkb__bar"), "câu so nằm trên thanh"
+
+
+@needs_node
+def test_market_block_a_positions_are_percent_of_min_max(tmp_path):
+    html = _mkb(tmp_path)
+    assert abs(_left(html, "tn-mkb__med") - 33.33) < 0.1      # (12-10,5)/(15-10,5)
+    assert abs(_left(html, "tn-mkb__dot") - 55.56) < 0.1      # (13-10,5)/4,5
+    band = re.search(r'tn-mkb__band[^>]*style="([^"]*)"', html).group(1)
+    assert "left:11.11%" in band.replace(" ", "") or abs(float(re.search(r"left:\s*([0-9.]+)%", band).group(1)) - 11.11) < 0.1
+    assert abs(float(re.search(r"width:\s*([0-9.]+)%", band).group(1)) - 66.67) < 0.1
+
+
+@needs_node
+def test_market_block_a_dot_is_clamped_inside_the_bar(tmp_path):
+    html = _mkb(tmp_path, price=16_500_000, vs_median_pct=37.5)
+    assert 99.9 <= _left(html, "tn-mkb__dot") <= 100.0
+    html = _mkb(tmp_path, price=9_000_000, vs_median_pct=-25.0)
+    assert 0.0 <= _left(html, "tn-mkb__dot") <= 0.1
+
+
+@needs_node
+@pytest.mark.parametrize("over", [dict(min=15_000_000, max=15_000_000), dict(min=None), dict(max=10_000_000), dict(p25=14_000_000, p75=11_000_000)])
+def test_market_block_a_degenerate_range_says_not_enough_data(tmp_path, over):
+    html = _mkb(tmp_path, **over)
+    t = text_of(html)
+    assert "chưa đủ dữ liệu" in t.lower(), t
+    for bad in ("NaN", "Infinity", "undefined", "tn-mkb__band", "tn-mkb__dot"):
+        assert bad not in html, bad
+
+
+@needs_node
+def test_market_block_without_range_keys_keeps_one_line_chip(tmp_path):
+    import test_v3_n2fix as n2f
+    html = v3(tmp_path, "/listings/L1", replies=n2f.detail(market=dict(n2f.MARKET, vs_median_pct=8.0, count=24)))["html"]
+    assert 'class="tn-mk ' in html and "tn-mkb" not in html
+
+
+def test_market_block_a_css_has_no_hex_colours():
+    css = (V3 / "v3.css").read_text(encoding="utf-8")
+    blocks = re.findall(r"[^{}]*\.tn-mkb[^{}]*\{[^}]*\}", css)
+    assert blocks, "v3.css: thiếu kiểu .tn-mkb"
+    assert not [b for b in blocks if re.search(r"#[0-9a-fA-F]{3,6}", b)], "mã hex ngoài tokens.css"

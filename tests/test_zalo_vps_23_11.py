@@ -65,7 +65,7 @@ def test_z1_unit_runs_the_bridge_as_truenest_with_the_bot_hardening():
 def test_z2_registry_has_the_staging_connector_only():
     reg = tomllib.loads((VPS / "registry.toml").read_text(encoding="utf-8"))
     zalo = [s for s in reg.get("service", []) if "zalo" in s.get("unit", "")]
-    assert zalo == [{"kind": "connector", "unit": "truenest-zalo@staging.service", "env": "staging",
+    assert zalo == [{"name": "zalo-staging", "kind": "connector", "unit": "truenest-zalo@staging.service", "env": "staging",
                      "log_file": "zalo_bridge.log"}], zalo
 
 

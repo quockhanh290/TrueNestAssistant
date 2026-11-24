@@ -36,6 +36,11 @@ for e in prod staging ops; do
 done
 run install -d -o truenest -g truenest -m 0750 "$TN_VAR/ops/alerts"
 for e in prod staging; do run install -d -o truenest -g truenest -m 0750 "$TN_VAR/$e/photos" "$TN_VAR/$e/backups"; done
+for e in prod staging; do
+  run install -d -o truenest -g truenest -m 0750 "$TN_VAR/$e/bridge"
+  run install -d -o truenest -g truenest -m 0700 "$TN_VAR/$e/bridge/zalo"
+  run install -d -o truenest -g truenest -m 0700 "$TN_VAR/$e/bridge/wa"
+done
 
 echo "== 2. script"
 for f in deploy.sh opsctl opsreport backup_r2.sh restore_r2.sh r2_tool.py; do run install -o truenest -g truenest -m 0755 "$SRC/$f" "$TN_ROOT/bin/$f"; done

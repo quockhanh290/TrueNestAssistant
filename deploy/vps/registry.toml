@@ -90,7 +90,15 @@ log_file = "ops_bot.log"
 
 # Bridge Zalo/WhatsApp va AI calling: them khi da dung (kind = "connector" / "worker").
 [[service]]
+name = "zalo-staging"
 kind = "connector"
 unit = "truenest-zalo@staging.service"
 env = "staging"
 log_file = "zalo_bridge.log"
+
+[[service]]
+name = "wa-staging"
+kind = "connector"
+unit = "truenest-wa@staging.service"
+env = "staging"
+log_file = "wa_bridge.log"
