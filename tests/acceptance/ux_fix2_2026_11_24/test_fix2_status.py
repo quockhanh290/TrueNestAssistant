@@ -109,7 +109,7 @@ def test_broker_cancelling_a_confirmed_booking_is_its_own_state(h):
         out = state_of(b, lang)
         assert out.get("state") == "cancelled", out
         assert out.get("scheduled_at") in (None, ""), out
-        assert out.get("show_call") is True, out
+        assert out.get("show_call") is False, out   # Khanh 24/11: lịch đã huỷ không có nút Gọi
         text = (out.get("text") or "").strip()
         assert text and text != share_text.TEXT[lang][keys["declined"]].strip(), out
         assert re.search(r"cancel" if lang == "en" else r"hu[ỷỷ]|hủy", text, re.I), text
