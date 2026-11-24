@@ -27,7 +27,8 @@ const { createSendQueue } = require("./throttle.js");
 const { pair } = require("./pairing.js");
 const { bridgeKey, createQrState, createQrServer } = require("./qrserver.js");
 const { loginWithQr } = require("./qrlogin.js");
-const { backoffMs, loginSaved, watchListener, VERIFY_NOTICE } = require("./session.js");
+const { backoffMs, loginSaved, watchListener } = require("./session.js");
+const { createStatus } = require("./status.js");
 
 // ---- config ----
 const ROOT = path.resolve(__dirname, "..");
@@ -37,6 +38,8 @@ const STATE_PATH = path.join(DATA, "bridge-state.json");
 const TOKEN_TXT = path.join(ROOT, "token.txt");
 
 fs.mkdirSync(DATA, { recursive: true, mode: 0o700 });
+const status = createStatus({ path: path.join(DATA, "status.json"), now: Date.now, fs });
+setInterval(() => status.beat(), 30000);
 
 function readBotToken() {
   try {
@@ -47,7 +50,6 @@ function readBotToken() {
 }
 // The token is only used to SEND pairing notices (never polled here).
 const BOT_TOKEN = readBotToken() || process.env.TELEGRAM_BOT_TOKEN || process.env.BOT_TOKEN || "";
-const OPS_BOT_TOKEN = process.env.OPS_BOT_TOKEN || "";
 const ADMIN_ID = process.env.ADMIN_TELEGRAM_ID || "";
 const QR_PORT = Number(process.env.ZALO_BRIDGE_PORT) || 8797;
 if (!BOT_TOKEN) {
@@ -84,11 +86,6 @@ function sendText(token, chatId, text) {
 
 function tgSend(chatId, text) {
   void sendText(BOT_TOKEN, chatId, text).catch(() => {});
-}
-
-function notifyOps(text) {
-  if (!OPS_BOT_TOKEN || !ADMIN_ID) return Promise.resolve(false);
-  return sendText(OPS_BOT_TOKEN, ADMIN_ID, text).catch(() => false);
 }
 
 // ---- state persistence (atomic) ----
@@ -187,11 +184,8 @@ function startListening(api) {
   setInterval(() => core.tick().catch((e) => console.error("tick:", e.message)), 1000);
   watchListener(api, {
     log: console.log,
-    notifyOps,
-    now: Date.now,
+    onState: (state, code) => status.set(state, { code }),
     setTimer: setTimeout,
-    setIntervalFn: setInterval,
-    clearIntervalFn: clearInterval,
   });
   console.log("Zalo bridge v2 listening (1:1 DMs only, posts handed to the Telegram bot).");
 }
@@ -223,6 +217,7 @@ async function main() {
     if (!result.ok) {
       console.log(`Zalo pairing stopped: ${result.reason}`);
       qrState.setStatus("failed");
+      status.set("unpaired");
       return;
     }
     qrState.setStatus("paired");
@@ -237,9 +232,10 @@ async function main() {
   });
   await qrServer.listen(QR_PORT);
 
-  if (fs.existsSync(CRED_PATH)) {
+  if (!fs.existsSync(CRED_PATH)) {
+    status.set("unpaired");
+  } else {
     let attempt = 0;
-    let retryNoticeSent = false;
     while (fs.existsSync(CRED_PATH)) {
       if (qrState.snapshot().status === "paired") break;
       const result = await loginSaved(zalo, CRED_PATH, { fs, now: Date.now });
@@ -251,21 +247,15 @@ async function main() {
       }
       if (result.status === "rejected") {
         qrState.setStatus("unpaired");
-        await notifyOps(
-          result.verify
-            ? `${VERIFY_NOTICE} (${result.tag})`
-            : `Cầu Zalo mất phiên đăng nhập (${result.tag}). Mở Quản trị › Cầu Zalo để quét mã mới.`,
-        );
+        if (result.verify) status.set("verify", { tag: result.tag });
+        else status.set("lost", { tag: result.tag });
         break;
       }
 
+      status.set("retrying", { tag: result.tag });
       const delay = backoffMs(attempt);
       console.log(`zalo saved login failed ${result.tag}, retry in ${delay / 1000}s`);
       attempt += 1;
-      if (attempt >= 3 && !retryNoticeSent) {
-        retryNoticeSent = true;
-        await notifyOps(`Cầu Zalo đăng nhập phiên lưu thất bại 3 lần (${result.tag}); sẽ tiếp tục thử lại.`);
-      }
       await new Promise((resolve) => setTimeout(resolve, delay));
       if (qrState.snapshot().status === "paired") break;
     }

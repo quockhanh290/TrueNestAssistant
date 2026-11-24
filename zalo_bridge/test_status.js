@@ -78,6 +78,18 @@ test("M1 beat only moves updated_at, and writes nothing before the first set", (
   assert.strictEqual(j.since, 1); assert.strictEqual(j.updated_at, 31); assert.strictEqual(j.state, "connected");
 });
 
+test("M1 a restarted process does not refresh the old file with beat() before its own first set", () => {
+  const p = tmpFile(); const c = clock(1000);
+  M().createStatus({ path: p, now: c.now, fs }).set("connected");
+  c.ms = 900000;
+  const st2 = M().createStatus({ path: p, now: c.now, fs });
+  st2.beat();
+  assert.strictEqual(read(p).updated_at, 1, "old 'connected' must age, so OPSACT can see a hung start");
+  st2.set("connecting");
+  c.ms = 930000; st2.beat();
+  assert.strictEqual(read(p).updated_at, 930);
+});
+
 test("M1 tag is scrubbed again (digit runs >= 6) and write errors are swallowed", () => {
   const p = tmpFile(); const c = clock(0);
   const st = M().createStatus({ path: p, now: c.now, fs });
