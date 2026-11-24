@@ -83,6 +83,7 @@ DEBRIEF_KINDS = tuple((
     " debrief_done_count debrief_finish"
 ).split())
 KINDS = KINDS + EDIT_KINDS + OFFER_KINDS + SCHEDULE_KINDS + DEBRIEF_KINDS + PREP_KINDS
+KINDS = KINDS + ("btn_open_request", "btn_schedule")       # UX-FIX Q3: app doors under typed replies
 
 SLOTS_EXAMPLE = {"budget": "15", "bedrooms": "2", "area": "Sơn Trà",
                  "move_in": "01/11", "days": "7", "n": "5", "left": "2",
@@ -950,6 +951,17 @@ _LEADPRIO_TRANSLATIONS = {
            "notice_round_full": "이번 라운드의 중개인 응답이 찼습니다. 추가 요청할 수 있습니다."},
 }
 for _lang, _translations in _LEADPRIO_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+# UX-FIX Q3 (23/11/2026): English is the master; ru/zh/ko back-translate to "Open request" / "Viewings".
+_Q3_TRANSLATIONS = {
+    "en": {"btn_open_request": "Open request", "btn_schedule": "Viewings"},
+    "vi": {"btn_open_request": "Mở yêu cầu", "btn_schedule": "Lịch xem"},
+    "ru": {"btn_open_request": "Открыть запрос", "btn_schedule": "Просмотры"},
+    "zh": {"btn_open_request": "打开需求", "btn_schedule": "看房安排"},
+    "ko": {"btn_open_request": "요청 열기", "btn_schedule": "방문 일정"},
+}
+for _lang, _translations in _Q3_TRANSLATIONS.items():
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
 PUBLIC_MINIAPP_TEXT_KINDS = (
