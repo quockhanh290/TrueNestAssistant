@@ -109,7 +109,8 @@ def _cancel_future_visits(request_id, now, path):
     origin = "renter" if request and request["status"] == "closed" else "system"
     revoked = {}
     for visit in visits:
-        changed = write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin=origin)
+        changed = write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin=origin,
+                                           reopen=False)
         revoked[visit["broker_id"]] = bool(changed.get("revoked"))
     if request and request["status"] == "closed":
         return tell_closed_visits(request_id, request["name"], visits, now, path=path)

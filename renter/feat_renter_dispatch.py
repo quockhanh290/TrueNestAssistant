@@ -94,6 +94,15 @@ async def send_tick(ctx):
             text = "\n".join(f"{title}: {sentence}." for title in payload.get("titles") or [])
             await ctx.bot.send_message(chat_id=chat_id, text=text)
             return
+        if payload.get("_kind") == "renter_viewing_reopened":
+            # KHO-REOPEN: same words as the close, plus the same button as "Xin xem" (Khanh 24/11)
+            sentence = renter_text.broker_viewing_text("reopened", chat_id)
+            text = "\n".join(f"{title}: {sentence}." for title in payload.get("titles") or [])
+            rows = [[InlineKeyboardButton(
+                renter_text.broker_viewing_text("button", chat_id),
+                web_app=WebAppInfo(url=webapp_url("/viewings", tab="pending")))]]
+            await ctx.bot.send_message(chat_id=chat_id, text=text, reply_markup=InlineKeyboardMarkup(rows))
+            return
         if payload.get("request_id", "").startswith("rr:") and "listing_count" in payload:
             request_id = payload["request_id"]
             from contextlib import closing
