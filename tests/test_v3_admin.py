@@ -886,6 +886,7 @@ def hub(tmp_path, **kw):
     return r
 
 
+@pytest.mark.xfail(strict=True, reason="chờ PENDVIEW gộp rồi mới sửa pages-hub.js (dòng Chấm cặp kho)")
 def test_hub_admin_row_links_to_pair_review_with_count(tmp_path):
     r = hub(tmp_path, replies=merged(HUB_TODAY, {"/api/profile": {"name": "Admin", "tier": "free", "is_admin": True}}, KHOREVIEW))
     html = r["html"]
@@ -895,6 +896,7 @@ def test_hub_admin_row_links_to_pair_review_with_count(tmp_path):
     assert "4" in text_of(html), "phải hiện số cặp chờ chấm (open_pairs=4)"
 
 
+@pytest.mark.xfail(strict=True, reason="chờ PENDVIEW gộp rồi mới sửa pages-hub.js (dòng Chấm cặp kho)")
 def test_hub_admin_row_survives_count_failure(tmp_path):
     r = hub(tmp_path, replies=merged(HUB_TODAY, {"/api/profile": {"name": "Admin", "tier": "free", "is_admin": True}},
                                           {"/api/admin/khoreview": {"__network": True}}))
