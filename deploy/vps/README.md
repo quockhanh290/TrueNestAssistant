@@ -89,6 +89,26 @@ Python trên VPS và wheel torch CPU tương ứng, tạo embed venv, cài `requ
 chép trọng số (sha256 `b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9`) và tập mã DINOv2 tối thiểu kèm
 `LICENSE`. Thêm `EMBED_*` vào env, chạy lại `install.sh`, chạy `python -m media.embed_service --selftest <ảnh>`.
 
+## Cầu Zalo (truenest-zalo@)
+
+Cấu hình kho apt cung cấp Node.js >= 18, rồi cài bằng `apt-get update && apt-get install -y nodejs npm`; kiểm tra
+bằng `node --version` và `npm --version`. Sau đó chạy `bash install.sh` để chép unit/registry và `daemon-reload`.
+Bật riêng bản thử bằng:
+
+```bash
+systemctl enable --now truenest-zalo@staging
+```
+
+Lần đầu chưa có tệp phiên, cầu dùng `OPS_BOT_TOKEN` để gửi ảnh QR vào chat bot ops của
+`ADMIN_TELEGRAM_ID`; tuyệt đối không dùng token bot môi giới cho QR. Ảnh bị xoá sau 60 giây. Trên điện thoại,
+dùng **tài khoản Zalo phụ**: Zalo > trình quét QR để quét ảnh. Mỗi lần khởi động chỉ gửi tối đa 3 mã; nếu chưa
+quét kịp thì khởi động lại dịch vụ để nhận lượt mã mới. Chưa xác minh Zalo có quét được ảnh QR từ thư viện trên
+cùng một điện thoại hay không, nên cần thử trên máy thật.
+
+Rủi ro khoá tài khoản: `zca-js` là giao thức không chính thức và Zalo có thể khoá nick. Chỉ dùng nick phụ; chỉ
+nhắn 1:1 cho người đã gửi mã liên kết; giữ hàng chờ 2 giây và 20 tin/phút; dùng IP VPS Việt Nam cố định; không
+mở nick phụ trên Zalo Web ở nơi khác để tránh đa phiên. Nếu nick bị khoá thì chỉ mất cầu, không mất nick chính.
+
 Chỉ enable worker staging: `systemctl enable --now truenest-embed@staging`. Unit prod được cài nhưng không enable cho
 tới khi LF3 qua cổng. Đo trên staging với ít nhất 100 ảnh: p50/p95 giây mỗi ảnh, MemoryPeak, Radar trước/sau (3 lượt
 mỗi phía), `queue_counts()` sau backfill và staging_check. Cổng LF2: RSS không quá 600 MB, p95 không quá 1 giây/ảnh,
