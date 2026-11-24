@@ -1014,3 +1014,73 @@ def test_market_chip_css_forbids_wrapping():
     css = (V3 / "v3.css").read_text(encoding="utf-8")
     blocks = re.findall(r"[^{}]*\.tn-mk[^{}]*\{[^}]*\}", css)
     assert any("white-space:nowrap" in b.replace(" ", "") for b in blocks), "v3.css: .tn-mk phai nowrap (1 dong)"
+
+
+# --- Khối giá so với thị trường, mẫu A "dải phổ biến" (Khanh chọn 23/11; ui/mock-v3-market2-2026-11-23/A-dai-pho-bien-*.png) ---
+RANGE = dict(price=13_000_000, median=12_000_000, p25=11_000_000, p75=14_000_000, min=10_500_000, max=15_000_000)
+
+
+def _mkb(tmp_path, **over):
+    import test_v3_n2fix as n2f
+    mk = dict(n2f.MARKET, vs_median_pct=8.0, count=24, label_vi="cao hơn 8% so với trung vị", **RANGE)
+    mk.update(over)
+    return v3(tmp_path, "/listings/L1", replies=n2f.detail(market=mk))["html"]
+
+
+def _left(html, cls):
+    m = re.search(r'class="[^"]*%s[^"]*"[^>]*style="[^"]*left:\s*([0-9.]+)%%' % cls, html)
+    return float(m.group(1)) if m else None
+
+
+@needs_node
+def test_market_block_a_shows_verdict_labels_and_bar(tmp_path):
+    html = _mkb(tmp_path)
+    t = text_of(html)
+    assert "tn-mkb" in html
+    assert "Cao hơn trung vị 8%" in t and "24 căn tương tự" in t
+    assert "10,5tr" in t and "12tr" in t and "15tr" in t and "13tr" in t, t
+    assert "Trung vị" in t and "Phần lớn căn tương tự" in t
+    for part in ("tn-mkb__bar", "tn-mkb__band", "tn-mkb__med", "tn-mkb__dot"):
+        assert part in html, part
+
+
+@needs_node
+def test_market_block_a_positions_are_percent_of_min_max(tmp_path):
+    html = _mkb(tmp_path)
+    assert abs(_left(html, "tn-mkb__med") - 33.33) < 0.1      # (12-10,5)/(15-10,5)
+    assert abs(_left(html, "tn-mkb__dot") - 55.56) < 0.1      # (13-10,5)/4,5
+    band = re.search(r'tn-mkb__band[^>]*style="([^"]*)"', html).group(1)
+    assert "left:11.11%" in band.replace(" ", "") or abs(float(re.search(r"left:\s*([0-9.]+)%", band).group(1)) - 11.11) < 0.1
+    assert abs(float(re.search(r"width:\s*([0-9.]+)%", band).group(1)) - 66.67) < 0.1
+
+
+@needs_node
+def test_market_block_a_dot_is_clamped_inside_the_bar(tmp_path):
+    html = _mkb(tmp_path, price=16_500_000, vs_median_pct=37.5)
+    assert 99.9 <= _left(html, "tn-mkb__dot") <= 100.0
+    html = _mkb(tmp_path, price=9_000_000, vs_median_pct=-25.0)
+    assert 0.0 <= _left(html, "tn-mkb__dot") <= 0.1
+
+
+@needs_node
+@pytest.mark.parametrize("over", [dict(min=15_000_000, max=15_000_000), dict(min=None), dict(max=10_000_000), dict(p25=14_000_000, p75=11_000_000)])
+def test_market_block_a_degenerate_range_says_not_enough_data(tmp_path, over):
+    html = _mkb(tmp_path, **over)
+    t = text_of(html)
+    assert "chưa đủ dữ liệu" in t.lower(), t
+    for bad in ("NaN", "Infinity", "undefined", "tn-mkb__band", "tn-mkb__dot"):
+        assert bad not in html, bad
+
+
+@needs_node
+def test_market_block_without_range_keys_keeps_one_line_chip(tmp_path):
+    import test_v3_n2fix as n2f
+    html = v3(tmp_path, "/listings/L1", replies=n2f.detail(market=dict(n2f.MARKET, vs_median_pct=8.0, count=24)))["html"]
+    assert 'class="tn-mk ' in html and "tn-mkb" not in html
+
+
+def test_market_block_a_css_has_no_hex_colours():
+    css = (V3 / "v3.css").read_text(encoding="utf-8")
+    blocks = re.findall(r"[^{}]*\.tn-mkb[^{}]*\{[^}]*\}", css)
+    assert blocks, "v3.css: thiếu kiểu .tn-mkb"
+    assert not [b for b in blocks if re.search(r"#[0-9a-fA-F]{3,6}", b)], "mã hex ngoài tokens.css"
