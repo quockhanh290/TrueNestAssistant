@@ -90,6 +90,24 @@ def canonical_phone(raw):
     """Stored form of a /s/ phone (0... Vietnam, +... abroad) or None when not acceptable."""
     return check_phone(raw)[0]
 
+
+def find_open_share_client_by_phone(broker_id, phone, path=None):
+    """Return this broker's already-visible client matching a canonical /s/ phone.
+
+    This is deliberately separate from ``find_duplicate_clients``: a returning
+    /s/ renter may have a rented/cancelled profile, must match by number only,
+    and a profile created by an unconfirmed booking is not an open contact yet.
+    """
+    needle = canonical_phone(phone)
+    if not needle:
+        return None
+    for client in clients.list_clients(broker_id, limit=1000, path=path):
+        if client.get("phone_hidden"):
+            continue
+        if canonical_phone(client.get("phone") or "") == needle:
+            return client
+    return None
+
 def gender_label(value):
     return GENDER_LABELS.get(value, "(chưa rõ)")
 

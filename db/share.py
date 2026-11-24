@@ -285,7 +285,8 @@ def clean_contact_channel(value):
 def create_share_booking(token, broker_id, name, phone, listing_id=None,
                          preferred_date="", note="", path=None, booking_id=None,
                          preferred_band=None, preferred_from=None,
-                         contact_channel=None, viewing_id=None):
+                         contact_channel=None, viewing_id=None,
+                         release_contact=False):
     """Viewing request from a public share page. Returns booking id."""
     conn = connect(path)
     try:
@@ -297,15 +298,17 @@ def create_share_booking(token, broker_id, name, phone, listing_id=None,
         if previous:
             return None
         bid = booking_id or "sb:" + uuid.uuid4().hex[:12]
+        created_at = _now()
         conn.execute(
             "INSERT INTO share_bookings (id, token, broker_id, listing_id,"
             " name, phone, preferred_date, note, status, created_at,"
-            " preferred_band, preferred_from, contact_channel, viewing_id)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?)",
+            " preferred_band, preferred_from, contact_channel, viewing_id, contact_released_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?)",
             (bid, token, broker_id, listing_id, name or "", phone or "",
-             preferred_date or "", note or "", _now(),
+             preferred_date or "", note or "", created_at,
              preferred_band or None, preferred_from or None,
-             clean_contact_channel(contact_channel) or "call", viewing_id or None),
+             clean_contact_channel(contact_channel) or "call", viewing_id or None,
+             created_at if release_contact else None),
         )
         conn.commit()
         return bid
@@ -352,20 +355,28 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
     if refusal := write_core.viewing_time_refusal(
             scheduled_at, now=vntime.to_ts(clock_now)):
         return {**refusal, "viewing_id": None}
-    client_id = page.get("client_id")
+    client_id = None
+    contact_open = False
     client_cancelled = False
-    if client_id:
-        client = clients.get_client(client_id, broker_id=broker_id)
+    if page.get("client_id"):
+        client = clients.get_client(page["client_id"], path=path, broker_id=broker_id)
+        client_id = client.get("id") if client else None
+        contact_open = bool(client_id)
         client_cancelled = bool(client and client.get("status") == "cancelled")
     if not client_id:
-        matches = client_rules.find_duplicate_clients(broker_id, phone, name)
-        if matches:
-            client_id = matches[0]["id"]      # the broker saved this number himself: stays visible
+        open_client = client_rules.find_open_share_client_by_phone(broker_id, phone, path=path)
+        if open_client:
+            client_id = open_client["id"]
+            contact_open = True
         else:
-            client_id = clients.create_client(broker_id, name=name, phone=phone)
-            with closing(connect(path)) as conn:
-                conn.execute("UPDATE clients SET phone_hidden=1 WHERE id=?", (client_id,))
-                conn.commit()
+            matches = client_rules.find_duplicate_clients(broker_id, phone, name)
+            if matches:
+                client_id = matches[0]["id"]
+            else:
+                client_id = clients.create_client(broker_id, name=name, phone=phone, path=path)
+                with closing(connect(path)) as conn:
+                    conn.execute("UPDATE clients SET phone_hidden=1 WHERE id=?", (client_id,))
+                    conn.commit()
     notes = "\n".join(x for x in (
         PENDING_VIEWING_BOOKING_NOTE,
         (client_note or "").strip(),
@@ -378,7 +389,8 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
     if band and result.get("ok") and result.get("viewing_id"):
         from . import viewings
         viewings.update_viewing(result["viewing_id"], path=path, preferred_band=band)
-    return {**result, "client_cancelled": client_cancelled}
+    return {**result, "client_cancelled": client_cancelled,
+            "client_id": client_id, "contact_open": contact_open}
 
 
 def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
@@ -399,7 +411,8 @@ def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
             preferred_date=preferred_date, note=note, path=path,
             booking_id=booking_id, preferred_band=preferred_band,
             preferred_from=preferred_from, contact_channel=contact_channel,
-            viewing_id=pending.get("viewing_id"))
+            viewing_id=pending.get("viewing_id"),
+            release_contact=bool(pending.get("contact_open")))
     except Exception:
         from . import viewings
         viewings.delete_viewing(pending["viewing_id"], path=path)
@@ -408,6 +421,13 @@ def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
         from . import viewings
         viewings.delete_viewing(pending["viewing_id"], path=path)
         return {"ok": False, "pending": {"kind": "duplicate"}, "booking_id": None}
+    if pending.get("contact_open"):
+        with closing(connect(path)) as conn:
+            conn.execute(
+                "UPDATE clients SET phone=?, phone_hidden=0 WHERE id=? AND broker_id=?",
+                (phone, pending.get("client_id"), page["broker_id"]),
+            )
+            conn.commit()
     return {"ok": True, "booking_id": bid, "pending": pending}
 
 

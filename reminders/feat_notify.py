@@ -240,6 +240,14 @@ def build_booking_message(broker_id, booking, nudge=False):
             rows = band_hour_rows(vid, viewing_bands.confirmable_hours(day, band)) + [detail_row]
     except Exception as e:
         log.warning("booking notify band hours failed: %s", e)
+    try:
+        contact = db.share.released_contact_for_viewing(vid) if vid else None
+    except sqlite3.OperationalError:
+        contact = None  # legacy/partial databases without share_bookings keep the old no-link notice
+    if contact and contact.get("link"):
+        from db.share import CONTACT_CHANNEL_LABEL
+        label = CONTACT_CHANNEL_LABEL.get(contact["contact_channel"], "Gọi")
+        rows.append([InlineKeyboardButton(f"Nhắn {label}", url=contact["link"])])
     return text, rows
 
 
