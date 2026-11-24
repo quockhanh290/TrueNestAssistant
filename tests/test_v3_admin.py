@@ -1003,7 +1003,8 @@ def test_market_chip_is_one_short_line(tmp_path, pct, expect):
     mk = dict(n2f.MARKET, vs_median_pct=pct, count=24,
               label_vi="cao hơn 8% so với trung vị căn cùng quận, số PN, loại nhà")
     html = v3(tmp_path, "/listings/L1", replies=n2f.detail(market=mk))["html"]
-    chip = text_of(html[html.find('class="tn-mk'):][:600].split("</span></span>")[0]) if 'class="tn-mk' in html else ""
+    i = html.find('class="tn-mk')
+    chip = text_of(html[html.rfind("<", 0, i):][:600].split("</span></span>")[0]) if i >= 0 else ""
     assert expect in chip and "24 căn" in chip, chip
     assert "số PN, loại nhà" not in chip and "cùng quận" not in chip, "bo cau dai cua may chu khoi dong"
     assert len(chip) <= 48, "chip phai du ngan de vua 1 dong o 390px: %d ky tu" % len(chip)
