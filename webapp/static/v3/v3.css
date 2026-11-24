@@ -318,7 +318,8 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-detail .tn-fact b{font-family:var(--f-num)}
 .v3-detail .tn-facts{grid-template-columns:repeat(4,1fr);row-gap:10px;margin:12px 0 0;padding:12px 0;border-radius:20px}
 .v3-detail .tn-fact:nth-child(4n+1){border-left:0}
-.v3-detail .tn-fact b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.v3-detail .tn-fact{min-width:0;overflow:hidden}
+.v3-detail .tn-fact b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .v3-detail .tn-fact span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* HERO: khung anh lon bo goc trong le trang (Khanh 23/11): khong am le, goc = the, ty le 4:3 (do first-screen o test_v3_hero_frame) */
 .v3-detail .tn-detail__hero{margin:0}

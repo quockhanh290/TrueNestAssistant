@@ -912,14 +912,13 @@ HUB_TODAY = {"/api/today": {"registered": True, "counts": {"listings": 3, "clien
 def hub(tmp_path, **kw):
     """Trang chính: nạp thêm v3/pages-hub.js (không nằm trong bộ nạp admin)."""
     sc = v3_scripts()
-    i = next(k for k, x in enumerate(sc) if x.endswith("theme.js"))
+    i = next(k for k, x in enumerate(sc) if x.endswith("ui3.js"))
     sc.insert(i + 1, str(V3 / "pages-hub.js"))
     r = run(tmp_path, sc, "/", **kw)
     assert "v3-hub" in r["html"], "trang chính không do v3 dựng"
     return r
 
 
-@pytest.mark.xfail(strict=True, reason="chờ PENDVIEW gộp rồi mới sửa pages-hub.js (dòng Chấm cặp kho)")
 def test_hub_admin_row_links_to_pair_review_with_count(tmp_path):
     r = hub(tmp_path, replies=merged(HUB_TODAY, {"/api/profile": {"name": "Admin", "tier": "free", "is_admin": True}}, KHOREVIEW))
     html = r["html"]
@@ -929,7 +928,6 @@ def test_hub_admin_row_links_to_pair_review_with_count(tmp_path):
     assert "4" in text_of(html), "phải hiện số cặp chờ chấm (open_pairs=4)"
 
 
-@pytest.mark.xfail(strict=True, reason="chờ PENDVIEW gộp rồi mới sửa pages-hub.js (dòng Chấm cặp kho)")
 def test_hub_admin_row_survives_count_failure(tmp_path):
     r = hub(tmp_path, replies=merged(HUB_TODAY, {"/api/profile": {"name": "Admin", "tier": "free", "is_admin": True}},
                                           {"/api/admin/khoreview": {"__network": True}}))
@@ -962,3 +960,36 @@ def test_preview_screen_reuses_v3_listing_detail_not_own_frame(tmp_path):
     t = text_of(h)
     assert "bạn chọn" in t or "bổ sung" in t, "giu cac cham nho chi admin thay"
     assert "Chưa đăng" in t, "giu nhan Chua dang"
+
+
+def _pet_cell(html):
+    import re
+    m = re.search(r'<[^>]*class="tn-fact[^"]*"[^>]*>(?:(?!</(?:div|button)>).)*?Thú cưng(?:(?!</(?:div|button)>).)*</(?:div|button)>', html, re.S)
+    return text_of(m.group(0)) if m else ""
+
+
+@needs_node
+@pytest.mark.parametrize("policy,expect", [("allowed", "Có"), ("not_allowed", "Không")])
+def test_detail_pet_cell_is_only_yes_or_no(tmp_path, policy, expect):
+    """Khanh 23/11: o Thu cung trong luoi thong so khung chi tiet chung chi ghi Co/Khong (nhan o van la Thu cung)."""
+    body = json.loads(json.dumps(PREVIEW_BODY))
+    body["entry"]["pet_policy"] = policy
+    r = v3(tmp_path, "/admin/khoreview/a1/b1/preview", replies=with_reply(ADMIN_ALL, "POST /api/admin/khoreview/preview", body))
+    cell = _pet_cell(last(r)["html"])
+    assert "Thú cưng" in cell, "thieu o Thu cung"
+    assert expect in cell and "cho nuôi" not in cell.lower() and "Được" not in cell, cell
+    assert cell.replace("Thú cưng", "").strip() == expect, cell
+
+
+@needs_node
+def test_xboard_shortlist_is_icon_button_with_accessible_name(tmp_path):
+    """Khanh 23/11: nut Shortlist doi thanh icon tim/bookmark (chu chi con trong aria-label); van la nut data-short."""
+    import re
+    r = v3(tmp_path, "/xbroker/board/x1", replies=XSEQ, steps=[S1])
+    for h in (r["html"], r["afters"][0]["html"]):
+        btns = re.findall(r'<button[^>]*data-short="[^"]*"[^>]*>.*?</button>', h, re.S)
+        assert btns, "khong thay nut data-short"
+        for b in btns:
+            assert "<svg" in b, "nut Shortlist phai la icon"
+            assert "Shortlist" not in text_of(b), "khong con chu Shortlist hien tren nut"
+            assert re.search(r'aria-label="[^"]*[Ss]hortlist', b), "icon phai co aria-label ten Shortlist"
