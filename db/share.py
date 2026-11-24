@@ -795,7 +795,8 @@ def booking_status(token, code, now=None, path=None):
     state = _booking_state(row, now)
     fixed = float(row["scheduled_at"]) if state == "confirmed" else None
     call_after = call_button_at(row["confirmed_at"]) if state == "confirmed" and row.get("confirmed_at") else None
-    show_call = state in ("declined", "cancelled", "expired") or bool(call_after and now + 1 >= call_after)
+    show_call = state in ("declined", "expired") or bool(
+        state == "confirmed" and call_after and now + 1 >= call_after)
     can_cancel = state == "pending" or (state == "confirmed" and now < float(row["scheduled_at"] or 0))
     return {"state": state, "listing_id": row.get("listing_id"), "scheduled_at": fixed,
             "call_after": call_after, "show_call": show_call, "can_cancel": can_cancel}

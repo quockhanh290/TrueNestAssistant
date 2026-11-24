@@ -15,7 +15,7 @@ for _sub in ("renterui4", "cb3", "compare"):
 from rui4_harness import (BAR_BTN, DAY_AFTER, L, MAIN, SCHED_READY, T, TOMORROW, app, digits, get_times, phone,  # noqa: F401
                           pick_homes, rect, rw, vn_ts)
 
-DAY = "[data-schedule-page] [data-day]"
+DAY = "[data-schedule-page] [data-detail-day]"
 HOURS = {"morning": (9, 10, 11), "afternoon": (13, 14, 15, 16), "evening": (18, 19)}
 
 
@@ -44,12 +44,21 @@ def vn_hour(ts):
     return dt.datetime.fromtimestamp(ts, dt.timezone(dt.timedelta(hours=7))).hour
 
 
+def choose_day(p, selector):
+    # Khanh 24/11: lịch tự vẽ; chỉ đổi cách chọn ngày, không đổi ý nghĩa ca kiểm.
+    day = re.search(r'data-day="([^"]+)', selector).group(1)
+    p.tap('[data-schedule-day-open]')
+    p.tap(f'.dpk [data-dpk-day="{day}"]')
+    return day
+
+
 def choose_some(p):
     """Tomorrow morning (band), day-after 14:00 (single chip), day-after evening (band)."""
-    p.tap(f'{TOMORROW} [data-band="morning"]')
-    p.tap(f"{DAY_AFTER} [data-day-open]")
+    day = choose_day(p, TOMORROW)
+    p.tap(f'[data-detail-day="{day}"] [data-band="morning"]')
+    day = choose_day(p, DAY_AFTER)
     p.tap(f'[data-slot="{int(vn_ts(2, 14))}"]')
-    p.tap(f'{DAY_AFTER} [data-band="evening"]')
+    p.tap(f'[data-detail-day="{day}"] [data-band="evening"]')
 
 
 def expected_for(slots):
@@ -80,9 +89,12 @@ def test_a_band_cell_never_sends_a_locked_hour(app, rw, phone):
     slots = api_slots(app, rid)
     locked = {int(s["slot_at"]) for s in slots if s["state"] != "free"}
     assert locked, "set-up: today's early hours are inside the 4 hour rule"
-    for band in ("morning", "afternoon", "evening"):
-        for cell in p.page.locator(f"{DAY} [data-band='{band}']:not([disabled])").all():
-            cell.click()
+    days = sorted({dt.datetime.fromtimestamp(int(s["slot_at"]), dt.timezone(dt.timedelta(hours=7))).strftime("%Y-%m-%d") for s in slots})
+    for day in days:
+        choose_day(p, f'[data-day="{day}"]')
+        for band in ("morning", "afternoon", "evening"):
+            cell = p.page.locator(f'{DAY}[data-detail-day="{day}"] [data-band="{band}"]:not([disabled])')
+            if cell.count(): cell.click()
     body = sent_body(p)
     sent = {int(x) for x in body["slots"]}
     assert sent and not (sent & locked), "the 4 hour rule is the server's: no locked slot goes out"
@@ -93,8 +105,9 @@ def test_each_cell_shows_chosen_over_free_hours_and_the_strip_counts_them(app, r
     rid, p = ready(app, rw, phone)
     slots = api_slots(app, rid)
     choose_some(p)
-    for day in p.page.locator(DAY).all():
-        key = day.get_attribute("data-day")
+    for key in sorted({dt.datetime.fromtimestamp(int(s["slot_at"]), dt.timezone(dt.timedelta(hours=7))).strftime("%Y-%m-%d") for s in slots}):
+        choose_day(p, f'[data-day="{key}"]')
+        day = p.page.locator(f'{DAY}[data-detail-day="{key}"]')
         for band, hours in HOURS.items():
             cell = day.locator(f"[data-band='{band}']")
             free = [s for s in slots if s["state"] == "free" and vn_hour(int(s["slot_at"])) in hours
@@ -111,13 +124,14 @@ def test_each_cell_shows_chosen_over_free_hours_and_the_strip_counts_them(app, r
 def test_send_button_is_dimmed_at_zero_and_live_after_a_choice(app, rw, phone):
     _, p = ready(app, rw, phone)
     assert p.page.locator(MAIN).first.is_disabled() and p.text("[data-schedule-count] b").strip() == "0"
-    p.tap(f'{TOMORROW} [data-band="morning"]')
+    day = choose_day(p, TOMORROW)
+    p.tap(f'[data-detail-day="{day}"] [data-band="morning"]')
     assert not p.page.locator(MAIN).first.is_disabled() and p.text("[data-schedule-count] b").strip() == "3"
 
 
 def test_the_main_question_and_the_whole_grid_are_in_the_first_frame_and_the_note_covers_no_day(app, rw, phone):
     _, p = ready(app, rw, phone)
-    assert p.count(DAY) == 7 and p.count("[data-schedule-page] [data-band]") == 21
+    assert p.count("[data-schedule-day-open]") == 1 and p.count("[data-schedule-page] [data-band]") == 3
     assert rect(p, "[data-schedule-page] h1")["bottom"] < 120, "the question is at the top"
     assert rect(p, "[data-schedule-page] [data-schedule-count]")["bottom"] < 200
     note_top = rect(p, "[data-share-note]")["top"]

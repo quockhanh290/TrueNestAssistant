@@ -70,6 +70,14 @@ TOMORROW_BUT_ONE = '[data-day="2026-11-05"]'
 TOMORROW = '[data-day="2026-11-04"]'
 
 
+def calendar_day(p, selector):
+    # Khanh 24/11: lịch tự vẽ; chỉ đổi cách chọn ngày, không đổi ý nghĩa ca kiểm.
+    day = re.search(r'data-day="([^"]+)', selector).group(1)
+    p.tap('[data-schedule-day-open]')
+    p.tap(f'.dpk [data-dpk-day="{day}"]')
+    return day
+
+
 def rt():
     return prod("renter.renter_text")
 
@@ -689,7 +697,7 @@ def test_the_too_close_message_can_be_answered_on_the_page(app, rw, phone):
     assert len(rw.told(ticks(rw, rw.bot()))) == 1
     p = phone()
     p.schedule(s.rid, '[data-schedule-state="ready"]')
-    p.tap(f'{TOMORROW_BUT_ONE} [data-band="afternoon"]')
+    day = calendar_day(p, TOMORROW_BUT_ONE); p.tap(f'[data-detail-day="{day}"] [data-band="afternoon"]')
     p.tap(MAIN)
     p.page.wait_for_timeout(500)
     assert rw.availability(s.rid) and all(slot >= vn_ts(2, 13) for slot in rw.availability(s.rid))
@@ -812,7 +820,7 @@ def ready_to_send(app, rw, phone, **kw):
     pick_homes(app, rid, L, T)
     p = phone(**kw)
     p.schedule(rid, '[data-schedule-state="ready"]')
-    p.tap(f'{TOMORROW} [data-band="afternoon"]')
+    day = calendar_day(p, TOMORROW); p.tap(f'[data-detail-day="{day}"] [data-band="afternoon"]')
     return rid, p
 
 
@@ -821,7 +829,7 @@ def assert_schedule_error(p, rid, rw, key, typed):
     assert rt().get(key, "vi") in p.text("[data-schedule-error]")
     assert p.count('[data-schedule-state="ready"]') == 1
     assert p.page.input_value("[data-contact-input]") == typed, "what she typed stays"
-    assert p.page.locator(f'{TOMORROW} [data-band="afternoon"]').get_attribute("aria-pressed") == "true"
+    assert p.page.locator('[data-detail-day="2026-11-04"] [data-band="afternoon"]').get_attribute("aria-pressed") == "true"
     assert rw.availability(rid) == []
 
 

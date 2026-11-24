@@ -174,6 +174,16 @@
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(raw || '').trim());
     return m ? m[3] + '/' + m[2] + '/' + m[1] : '';
   }
+  function moveInPicker(input) {
+    var today = UI.dayKey(Math.floor(Date.now() / 1000));
+    var max = String(Number(today.slice(0, 4)) + 2) + today.slice(4);
+    var weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+    var months = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
+    root.TrueNestDayPicker.open({ today: today, min: today, max: max, value: input.value,
+      labels: { title: 'Chọn ngày', close: 'Đóng', prev: 'Tháng trước', next: 'Tháng sau', today: 'Hôm nay', weekdays: weekdays, months: months },
+      onPick: function (day) { input.value = day; input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); }
+    });
+  }
 
   function tagNorm(raw) { return String(raw == null ? '' : raw).trim().toLocaleLowerCase(); }
 
@@ -246,13 +256,15 @@
       case 'photo_picker':
         return '<div class="tn-fr" data-row="' + f.name + '"><div data-photo-picker="' + f.name + '"></div><div class="tn-fr__err" role="alert" data-err="' + f.name + '" hidden></div></div>';
       default: {
-        var type = f.type === 'money' ? 'text' : f.type;
-        var im = f.type === 'money' ? 'decimal' : (f.type === 'number' ? 'decimal' : (f.type === 'tel' ? 'tel' : 'text'));
+        var moveIn = f.type === 'date' && f.name === 'move_in';
+        var type = f.type === 'money' || moveIn ? 'text' : f.type;
+        var im = moveIn ? 'none' : (f.type === 'money' ? 'decimal' : (f.type === 'number' ? 'decimal' : (f.type === 'tel' ? 'tel' : 'text')));
         /* Ô ngày / giờ gốc của trình duyệt tự hiện "yyyy-mm-dd" hoặc "--:-- --" bằng tiếng Anh: che bằng chữ tiếng Việt khi còn trống (CSS .tn-dt.is-empty), lang="vi" để máy dùng định dạng Việt nếu được. */
         var dt = f.type === 'date' || f.type === 'time';
         inner = '<input id="' + id + '" name="' + f.name + '" type="' + type + '" inputmode="' + im + '" autocomplete="off" value="' + esc(f.type === 'money' ? moneyFormat(v) : v) + '"' +
           (f.type === 'money' ? ' pattern="[0-9.,]*" data-money' : '') +
           (dt ? ' lang="vi" class="tn-dt' + (v ? '' : ' is-empty') + '" data-ph="' + esc((texts && texts.edit_field_move_in) || (f.type === 'date' ? 'Chọn ngày' : 'Chọn giờ')) + '"' + (f.type === 'time' ? ' step="60"' : '') : '') +
+          (moveIn ? ' readonly data-move-in-picker' : '') +
           (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : '') + (f.min ? ' min="' + esc(typeof f.min === 'function' ? f.min() : f.min) + '"' : '') + (f.max ? ' max="' + esc(typeof f.max === 'function' ? f.max() : f.max) + '"' : '') + (f.maxlength ? ' maxlength="' + f.maxlength + '"' : '') + '>';
         if (f.type === 'money' && (!texts || (texts.money_unit_tr && texts.money_unit_k))) {
           inner = '<div class="tn-money-unit">' + inner +
@@ -453,6 +465,8 @@
       if (mode === 'fatal') { bodyEl.innerHTML = UI.errorState(sessionErr, cfg.what || 'dữ liệu', cfg.notFound); return; }
       if (mode === 'done') { bodyEl.innerHTML = cfg.renderDone(result, api); if (cfg.afterDone) cfg.afterDone(result, bodyEl, api); return; }
       bodyEl.innerHTML = (cfg.header ? cfg.header(values) : (sub ? '<p class="tn-hint" style="margin:8px 4px 0">' + esc(sub) + '</p>' : '')) + sectionsHtml() + (cfg.footer ? cfg.footer(values) : '') + '<div style="height:24px"></div>';
+      var moveIn = bodyEl.querySelector('input[name="move_in"]'), moveInRow = moveIn && moveIn.closest('[data-row="move_in"]');
+      if (moveInRow) moveInRow.addEventListener('click', function (event) { event.stopPropagation(); PF.haptic.tap(); moveInPicker(moveIn); });
       paintPickers(); paintChosen(); markMissing();
       if (cfg.afterPaint) cfg.afterPaint(bodyEl, api);
     }
@@ -652,6 +666,8 @@
     });
     el.addEventListener('click', function (e) {
       var t = e.target;
+      var moveIn = t.closest && t.closest('[data-move-in-picker]');
+      if (moveIn) { PF.haptic.tap(); moveInPicker(moveIn); return; }
       var unitButton = t.closest && t.closest('[data-money-unit]');
       if (unitButton) {
         var unitRow = unitButton.closest('[data-row]'), unitName = unitRow && unitRow.getAttribute('data-row');

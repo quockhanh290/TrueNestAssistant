@@ -385,25 +385,33 @@ def test_s2_the_homes_to_view_head_the_screen_with_photo_price_and_broker(app, r
         if not home["thumb"]:
             assert row.locator("[data-photo-empty]").count() == 1
     # MOCKB 15/11: mau B (duyet 8/11, Khanh tam chap nhan 15/11, se review UI lai) dat can xuong DUOI luoi de cau hoi chinh o khung dau
-    assert rect(p, "[data-schedule-home]")["top"] > rect(p, "[data-day]")["top"], "MOCKB: homes sit below the board"
+    assert rect(p, "[data-schedule-home]")["top"] > rect(p, "[data-schedule-day-open]")["top"], "MOCKB: homes sit below the board"
+
+
+def _calendar_day(p, selector):
+    # Khanh 24/11: lịch tự vẽ; chỉ đổi cách chọn ngày, không đổi ý nghĩa ca kiểm.
+    day = re.search(r'data-day="([^"]+)', selector).group(1)
+    p.tap('[data-schedule-day-open]')
+    p.tap(f'.dpk [data-dpk-day="{day}"]')
+    return day
 
 
 def test_s3_the_seven_by_three_board_is_always_open(app, rw, phone):
     _, p = schedule_ready(app, rw, phone)
-    assert len(p.visible("[data-day]")) == 7 and len(p.visible("[data-band]")) == 21
+    assert len(p.visible("[data-schedule-day-open]")) == 1 and len(p.visible("[data-band]")) == 3
     assert p.visible("[data-slot]"), "the hours of one day show without any tap"
-    p.tap(f"{TOMORROW} [data-day-open]")
+    _calendar_day(p, TOMORROW)
     slot = f'[data-slot="{int(vn_ts(1, 14))}"]'
     assert p.visible(slot)
-    p.tap(f"{TOMORROW} [data-day-open]")
+    _calendar_day(p, TOMORROW)
     assert p.visible(slot), "a second tap does not fold the board away"
 
 
 def test_s4_one_number_the_chosen_hours_on_the_send_button(app, rw, phone):
     _, p = schedule_ready(app, rw, phone)
-    for band in (f'{TOMORROW} [data-band="morning"]', f'{TOMORROW} [data-band="afternoon"]',
-                 f'{DAY_AFTER} [data-band="morning"]'):
-        p.tap(band)
+    for day, name in ((TOMORROW, "morning"), (TOMORROW, "afternoon"), (DAY_AFTER, "morning")):
+        key = _calendar_day(p, day)
+        p.tap(f'[data-detail-day="{key}"] [data-band="{name}"]')
     label = p.main_button()
     assert label is not None and 10 in digits(label), f"3 + 4 + 3 hours chosen: {label!r}"
     lone = p.page.evaluate("""() => [...document.querySelectorAll('[data-schedule-page] *')].filter(el =>
@@ -415,7 +423,8 @@ def test_s4_one_number_the_chosen_hours_on_the_send_button(app, rw, phone):
         el.children.length === 0 && /^\\d+$/.test(el.textContent.trim()) && parseFloat(getComputedStyle(el).fontSize) >= 24
         && el.getBoundingClientRect().height > 0).map(el => el.textContent.trim())""")
     assert big == ["10"], big
-    p.tap(f'{DAY_AFTER} [data-band="morning"]')
+    key = _calendar_day(p, DAY_AFTER)
+    p.tap(f'[data-detail-day="{key}"] [data-band="morning"]')
     assert 7 in digits(p.main_button()), "the number follows the selection"
 
 

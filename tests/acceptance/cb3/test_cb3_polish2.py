@@ -41,11 +41,9 @@ def test_the_disabled_send_button_text_can_be_read(app, rw, phone, scheme):
 
 def test_a_day_label_is_shown_whole(app, rw, phone):
     _, p = schedule_ready(app, rw, phone)
-    cut = p.page.evaluate("""() => [...document.querySelectorAll('[data-day]')].flatMap(day => {
-      const label = day.firstElementChild.firstElementChild;
-      const leaves = label.children.length ? [...label.children] : [label];
-      return leaves.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent.trim()); })""")
-    assert p.page.locator("[data-day]").count() >= 2
+    # Khanh 24/11: lịch tự vẽ; nút ngày hiện tại thay dải ngày cũ.
+    cut = p.page.evaluate("""() => { const el=document.querySelector('[data-schedule-day-open]'); return el.scrollWidth > el.clientWidth + 1 ? [el.textContent.trim()] : []; }""")
+    assert p.page.locator("[data-schedule-day-open]").count() == 1
     assert cut == [], cut
 
 

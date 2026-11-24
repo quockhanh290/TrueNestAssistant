@@ -121,6 +121,7 @@
         }),
         values: initial, requireChange: true, showChanged: true,
         sections: [{ title: t.edit_budget_head, fields: [
+          { name: 'move_in', label: t.edit_field_move_in, type: 'date', hint: ' ' },
           { name: 'min_price', label: t.edit_min_short, type: 'money' },
           { name: 'max_price', label: t.edit_max_short, type: 'money' },
           { name: 'accepted_bedrooms', label: t.edit_field_bedrooms, type: 'chips', multi: true,
@@ -129,7 +130,6 @@
             options: pairs(options.areas, function (value) { return value; }) },
           { name: 'property_type', label: t.edit_field_property_type, type: 'chips',
             options: pairs([''].concat(options.property_types), propertyLabel), noClear: true },
-          { name: 'move_in', label: t.edit_field_move_in, type: 'date', hint: ' ' },
           { name: 'pets', label: t.edit_field_pets, type: 'chips', noClear: true,
             options: [['allowed', t.edit_pets_yes], ['none', t.edit_pets_no]] },
           { name: 'excluded_areas', label: t.edit_field_excluded_areas, type: 'chips', multi: true,
