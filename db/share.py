@@ -488,6 +488,8 @@ _BOOKING_LOCKS_GUARD = threading.Lock()
 
 
 def _booking_lock(broker_id, listing_id):
+    """In-process lock per (broker, listing). LIMIT (Khanh 24/11): enough only while the webapp is ONE process
+    (ThreadingHTTPServer). With several processes a durable DB lock is needed (docs/specs/ux-fix-2026-11-23.md)."""
     with _BOOKING_LOCKS_GUARD:
         return _BOOKING_LOCKS.setdefault((broker_id, listing_id or ""), threading.Lock())
 

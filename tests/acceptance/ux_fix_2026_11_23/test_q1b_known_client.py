@@ -40,7 +40,7 @@ def _released_at_creation(h, bid):
     return row["contact_released_at"] is not None and row["contact_released_at"] == row["created_at"]
 
 
-def _assert_open_everywhere(h, bid, vid, token, sends):
+def _assert_open_everywhere(h, bid, vid, token, sends, kept_phone=None):
     text = flat("\n".join(m["text"] or "" for m in sends))
     assert PHONE in text, f"khach quen: tin dat lich phai hien du so ngay: {text}"
     assert "https://zalo.me/" + PHONE in urls(sends), f"thieu nut kenh Zalo ngay luc dat: {urls(sends)}"
@@ -49,8 +49,8 @@ def _assert_open_everywhere(h, bid, vid, token, sends):
     assert item["phone"] == PHONE and item.get("phone_hidden") is False, item
     client = db.get_viewing(vid)["client_id"]
     clients = [c for c in api(h, "/api/clients")["clients"] if c["id"] == client]
-    # Khanh 24/11: khach quen go so khac thi GIU so cu trong ho so (so cu 0900000009 o ca (a)); so go chi vao ghi chu.
-    assert clients and clients[0]['phone'] in (PHONE, '0900000009'), clients
+    # Khanh 24/11: khach quen go so khac -> ho so GIU so cu (kept_phone); so go chi vao ghi chu. Khong co kept_phone thi so go = so ho so.
+    assert clients and clients[0]['phone'] == (kept_phone or PHONE), clients
 
 
 def _assert_masked_everywhere(h, bid, vid, sends):
@@ -70,7 +70,10 @@ def test_a_page_bound_to_the_brokers_client_opens_at_once(h):
     status, out, _t, _l = book(h, token=token, lid=lid, channel="zalo")
     assert status == 200 and out.get("ok"), out
     _msg, sends = _first_send(h)
-    _assert_open_everywhere(h, out["booking_id"], out["viewing_id"], token, sends)
+    # Khanh 24/11: giu so cu trong ho so, so moi chi vao ghi chu (khong ghi de).
+    _assert_open_everywhere(h, out["booking_id"], out["viewing_id"], token, sends, kept_phone="0900000009")
+    note = q(h, "SELECT note FROM share_bookings WHERE id=?", out["booking_id"])[0]["note"] or ""
+    assert PHONE in note.replace(" ", ""), f"ghi chu phai co so moi khach de lai: {note}"
 
 
 # ---------------------------------------------------------------- (b) số gõ khớp khách có sẵn của chính MG
