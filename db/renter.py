@@ -263,6 +263,7 @@ def migrate(path=None):
             agreed_at REAL,
             card TEXT,
             price_vnd INTEGER,
+            closed_at REAL,
             PRIMARY KEY(request_id, broker_id, listing_id)
         );
         CREATE TABLE IF NOT EXISTS renter_page_seen (
@@ -366,6 +367,9 @@ def migrate(path=None):
         ):
             if name not in intent_cols:
                 conn.execute(f"ALTER TABLE renter_contact_intents ADD COLUMN {name} {definition}")
+        ask_price_cols = {row["name"] for row in conn.execute("PRAGMA table_info(renter_ask_prices)")}
+        if "closed_at" not in ask_price_cols:
+            conn.execute("ALTER TABLE renter_ask_prices ADD COLUMN closed_at REAL")
         _backfill_soft_wants(conn)
         _mark_schema(conn)
         conn.commit()

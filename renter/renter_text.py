@@ -1144,6 +1144,7 @@ BROKER_VIEWING_TEXT = {
     "line_plain": "{i}. {home}: {price}.",
     "button_homes": "Chọn căn ({n})",
     "cancelled": "Lịch xem lúc {at} đã bị khách thuê hủy.",
+    "closed_other": "Khách đã chốt lịch với môi giới khác cho căn này",
     "debrief_summary": "Khách {name} đã xem {total} căn của anh/chị lúc {at}:",
     "debrief_summary_partial": "Khách {name} đã xem {seen}/{total} căn của anh/chị lúc {at}:",
     "debrief_summary_none": "Khách {name} chưa xem được căn nào của anh/chị lúc {at}:",
