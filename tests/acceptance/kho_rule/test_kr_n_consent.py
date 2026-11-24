@@ -292,9 +292,12 @@ def test_n_a_moved_price_still_needs_an_agreement(app, rw, new):
 
 def test_n_unchanged_equal_prices_need_no_agreement(app, rw):
     s = scheduled(app, rw, low=12 * M, high=12 * M)
-    for uid, slot in ((L, s.slots[0]), (T, s.slots[2])):
-        assert homes(app, s.rid, uid)[0].get("agree_price_vnd") is None
-        assert confirm_at(app, s.rid, uid, slot)[0] == 200, uid
+    for uid in (L, T):
+        assert homes(app, s.rid, uid)[0].get("agree_price_vnd") is None, uid
+    assert confirm_at(app, s.rid, L, s.slots[0])[0] == 200
+    # Khanh 23/11 CB3 cách (a): once L booked this home, T's invitation for the same home is closed, so T gets 409
+    # (spec .coord/kho-a1/cb3-close-spec.md). Before that rule both brokers could book the same home.
+    assert confirm_at(app, s.rid, T, s.slots[2])[0] == 409
 
 
 def test_n_unchanged_a_home_of_one_broker(app, rw):

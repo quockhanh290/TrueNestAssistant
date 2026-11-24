@@ -55,6 +55,11 @@ async def send_tick(ctx):
             await ctx.bot.send_message(chat_id=chat_id,
                                        text=renter_text.broker_viewing_text("cancelled", chat_id, at=at))
             return
+        if payload.get("_kind") == "renter_viewing_closed":
+            sentence = renter_text.broker_viewing_text("closed_other", chat_id)
+            text = "\n".join(f"{title}: {sentence}." for title in payload.get("titles") or [])
+            await ctx.bot.send_message(chat_id=chat_id, text=text)
+            return
         if payload.get("request_id", "").startswith("rr:") and "listing_count" in payload:
             request_id = payload["request_id"]
             from contextlib import closing
