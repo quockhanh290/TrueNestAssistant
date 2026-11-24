@@ -138,7 +138,8 @@
     return U3.rows([
       U3.row({ to: '/admin/log', icon: 'clock', label: 'Nhật ký thay đổi', sub: logSub, val: (r.settings.audit || []).length ? String(r.settings.audit.length) : '' }),
       U3.row({ to: '/admin/reviews', icon: 'users', label: 'Đánh giá môi giới', sub: 'Khách chấm sau buổi xem, chỉ nội bộ' }),
-      U3.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu kho', sub: metSub })
+      U3.row({ to: '/admin/khometrics', icon: 'chart', label: 'Số liệu kho', sub: metSub }),
+      U3.row({ to: '/admin/zalo', icon: 'smartphone', label: 'Cầu Zalo', sub: 'Quét mã QR để ghép tài khoản Zalo phụ' })
     ]);
   }
   App.route('/admin', 'Quản trị', function (ctx) {
@@ -227,6 +228,60 @@
       }));
     }, { what: 'đánh giá', skeleton: skeleton(4), errorHtml: failHtml('đánh giá') });
     return { buttons: function () { return {}; } };
+  });
+
+  /* =====================================================================================================
+   * /admin/zalo: ghep cau Zalo bang ma QR (ZALOQR, docs/design/zaloqr-2026-11-23.md Q4). Man moi, chua co mau.
+   * Goi qua API.adminZaloQr (GET /api/admin/zalo/qr) va API.adminZaloPair (POST /api/admin/zalo/pair), ham o v2/api2.js.
+   * Ma QR chi nam trong bo nho trang (bien cuc bo), khong luu o dau ca; hoi lai moi 2 giay chi khi dang ghep, dung khi roi man.
+   * ===================================================================================================== */
+  App.route('/admin/zalo', 'Cầu Zalo', function (ctx) {
+    ctx.el.innerHTML = shell('Cầu Zalo', 'v3-adm-zalo', '<div data-adm-zalo></div>');
+    var box = ctx.el.querySelector('[data-adm-zalo]'), status = null, busy = false, timer = null, h = null;
+    function stopPoll() { if (timer) { clearInterval(timer); timer = null; } }
+    function startPoll() {
+      if (timer) return;
+      timer = setInterval(function () { if (h) h.reloadQuietly().catch(function () {}); }, 2000);
+    }
+    function sync() {
+      if (status === 'pairing') startPoll(); else stopPoll();
+      App.refreshChrome();
+    }
+    function render(d) {
+      status = d.status;
+      if (status === 'paired') return stateBlock('userCheck', 'Đã kết nối', 'Cầu Zalo đang nhận tin từ tài khoản Zalo phụ.');
+      if (status === 'offline') return stateBlock('smartphone', 'Cầu Zalo chưa chạy', 'Không nối được tới dịch vụ cầu Zalo. Kiểm tra dịch vụ trên máy chủ rồi thử lại.');
+      if (status === 'pairing') {
+        if (!d.qr_png_b64) return stateBlock('scanText', 'Đang tạo mã…', 'Mã QR sẽ hiện ở đây trong vài giây.');
+        return '<div class="v3-adm-qr" style="text-align:center;padding:16px 0">' +
+          '<img alt="Mã QR ghép Zalo" width="240" height="240" style="max-width:100%;padding:12px;border-radius:12px;background:var(--b-on-primary);box-sizing:content-box" src="data:image/png;base64,' + esc(d.qr_png_b64) + '">' +
+          '<p class="v3-adm-sub">Hết hạn sau ' + nf.format(d.expires_in_s || 0) + ' giây</p></div>' +
+          hint('Mở Zalo trên điện thoại tài khoản phụ › Quét mã.', 'smartphone');
+      }
+      return stateBlock('smartphone', status === 'failed' ? 'Chưa ghép được' : 'Chưa kết nối', status === 'failed' ? 'Mã hết lượt hoặc đăng nhập lỗi. Bấm Tạo mã QR để thử lại.' : 'Bấm Tạo mã QR rồi quét bằng Zalo trên điện thoại tài khoản phụ.');
+    }
+    h = UI.load(box, function () { return API.adminZaloQr(); }, render, {
+      what: 'cầu Zalo', skeleton: skeleton(2), errorHtml: failHtml('cầu Zalo'),
+      onData: sync, onError: function () { status = null; stopPoll(); App.refreshChrome(); }
+    });
+    function create() {
+      if (busy) return;
+      busy = true; PF.haptic.tap(); App.refreshChrome();
+      API.adminZaloPair().then(function () { PF.haptic.success(); }, function () { PF.haptic.error(); })
+        .then(function () { busy = false; return h.reloadQuietly().catch(function () {}); })
+        .then(function () { busy = false; App.refreshChrome(); });
+    }
+    function retry() { PF.haptic.tap(); h.reload().catch(function () {}); }
+    return {
+      buttons: function () {
+        if (status === 'unpaired' || status === 'failed') return { main: { text: 'Tạo mã QR', loading: busy, onClick: create } };
+        if (status === 'offline') return { main: { text: 'Thử lại', onClick: retry } };
+        return {};
+      },
+      onShow: function () { sync(); },
+      onHide: stopPoll,
+      destroy: stopPoll
+    };
   });
 
   /* =====================================================================================================

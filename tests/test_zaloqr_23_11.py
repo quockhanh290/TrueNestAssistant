@@ -153,7 +153,10 @@ def test_q4_admin_page_has_the_zalo_screen_without_storing_the_qr():
     i_group = src.find("App.route('/admin/:group'")
     assert i_zalo != -1, "route /admin/zalo missing"
     assert i_group == -1 or i_zalo < i_group, "/admin/zalo must be registered before /admin/:group"
-    assert "/api/admin/zalo/qr" in src and "/api/admin/zalo/pair" in src
+    api = (ROOT / "webapp" / "static" / "v2" / "api2.js").read_text(encoding="utf-8")
+    assert "/api/admin/zalo/qr" in api and "/api/admin/zalo/pair" in api, "calls belong in the single API layer"
+    assert "API.adminZaloQr(" in src and "API.adminZaloPair(" in src
+    assert "fetch(" not in src
     assert "data:image/png;base64," in src
     assert "Tạo mã QR" in src
     assert not re.search(r"(localStorage|sessionStorage|CloudStorage)[^\n]*(qr|zalo)", src, re.I)

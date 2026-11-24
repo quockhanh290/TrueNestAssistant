@@ -251,6 +251,10 @@
     adminKhoPreview: function (body) { return request('POST', '/api/admin/khoreview/preview', null, body); },
     adminKhoPublish: function (body) { return request('POST', '/api/admin/khoreview/publish', null, body); },
     adminKhoUnmerge: function (body) { return request('POST', '/api/admin/khoreview/unmerge', null, body); },
+    /** ZALOQR: GET /api/admin/zalo/qr -> { status:'unpaired'|'pairing'|'paired'|'failed'|'offline', qr_png_b64, expires_in_s } (admin only; QR only in memory). */
+    adminZaloQr: function () { return request('GET', '/api/admin/zalo/qr'); },
+    /** ZALOQR: POST /api/admin/zalo/pair -> { status } (admin only; starts QR pairing on the Zalo bridge). */
+    adminZaloPair: function () { return request('POST', '/api/admin/zalo/pair', null, {}); },
     adminKhoStock: function () { return request('GET', '/api/admin/khostock'); },
     adminKhoAge: function () { return request('GET', '/api/admin/khoage'); },
     adminKhoHold: function (body) { return request('POST', '/api/admin/khoage/hold', null, body); },
