@@ -1,4 +1,4 @@
-# Đề bài Codex: UX-FIX 23/11/2026 (Q1-B che số + kiểm số, Q3, Q4, Q5)
+﻿# Đề bài Codex: UX-FIX 23/11/2026 (Q1-B che số + kiểm số, Q3, Q4, Q5)
 
 Báo cáo bằng tiếng Việt. Đề bài này tự đủ; đặc tả chi tiết ở `docs/specs/ux-fix-2026-11-23.md` (đọc hết trước khi code).
 
@@ -10,11 +10,11 @@ Báo cáo bằng tiếng Việt. Đề bài này tự đủ; đặc tả chi ti�
 
 ## 1. Nhánh
 
-- Cắt nhánh mới từ `origin/main` **SAU KHI PENDVIEW đã gộp** (điều phối báo hash main: `<HASH_MAIN_SAU_PENDVIEW>`). Chưa có hash này thì DỪNG, không bắt đầu.
+- Cắt nhánh mới từ `origin/main` **SAU KHI PENDVIEW đã gộp** (điều phối báo hash main: `33562b4c`). Chưa có hash này thì DỪNG, không bắt đầu.
 - Cherry-pick theo thứ tự (đặc tả + test chấp nhận, từ nhánh `claude/elated-blackwell-2297d5`):
   1. `9a490dd1` (đặc tả + 51 test Q1/Q3/Q4/Q5)
   2. `72e75aec` (53 test kiểm số + mục 8)
-  3. `<HASH_COMMIT_CAU_BAO_MA_NUOC>` (19 test câu báo mã nước + đặc tả đã quyết 23/11; điều phối điền)
+  3. `2c3532b0` (19 test câu báo mã nước + đặc tả đã quyết 23/11; điều phối điền)
 - Xung đột cherry-pick ở tệp đặc tả/test: giữ bản của commit được cherry-pick. Xung đột ở code: DỪNG, báo.
 
 ## 2. Mục tiêu (chi tiết từng ý ở đặc tả)
