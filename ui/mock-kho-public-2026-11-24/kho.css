@@ -174,3 +174,18 @@ svg.s{width:16px;height:16px}
   .bar,.pad{display:none}
   .sim .card{width:auto;flex:1}
 }
+
+/* ---- bon trang thai ---- */
+.sk{background:var(--b-surface-2);border-radius:8px;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+.skc{background:var(--b-surface);border:1px solid var(--b-line);border-radius:16px;overflow:hidden}
+.skc .sk.ph{aspect-ratio:16/10;border-radius:0}
+.skc .b{padding:12px 14px 16px;display:grid;gap:8px}
+.state{text-align:center;padding:40px 16px 48px;max-width:420px;margin:0 auto}
+.state .ic{width:64px;height:64px;border-radius:32px;background:var(--b-surface-2);color:var(--b-ink-2);display:grid;place-items:center;margin:0 auto 14px}
+.state .ic svg{width:30px;height:30px}
+.state h2{font-size:18px;font-weight:600}
+.state p{color:var(--b-ink-2);font-size:14px;margin-top:6px}
+.state .acts{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.state .btn{width:100%}
+.state .tm{font-size:13px;color:var(--b-ink-3);margin-top:10px}
