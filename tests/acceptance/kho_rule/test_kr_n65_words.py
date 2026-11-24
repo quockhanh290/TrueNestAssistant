@@ -117,7 +117,9 @@ def test_n65_who_is_dearer_does_not_get_those_words(app, rw):
     s = asked(app, rw, dearer)
     taken_at(app, s.rid, QUOTE)
     [text] = texts(rw.deliver().calls)
-    assert said(QUOTE) in text and "giá thấp nhất" not in text.lower(), text
+    # Decision 79 (23/11) adds "Giá thấp nhất trên thị trường ..." for a dearer broker; decision 65's own-price
+    # words ("... anh/chị đã đăng") still never reach him.
+    assert said(QUOTE) in text and "đã đăng" not in text.lower(), text
 
 
 @edits
