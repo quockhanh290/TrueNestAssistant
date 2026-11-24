@@ -1,0 +1,71 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=390,initial-scale=1">
+<title>Mau A2-gon</title>
+<link rel="stylesheet" href="/static/v3/tokens.css">
+<link rel="stylesheet" href="/static/v2/renter.css">
+<link rel="stylesheet" href="/static/v2/app2.css">
+<link rel="stylesheet" href="/static/v2/offers.css">
+<link rel="stylesheet" href="/static/v2/xboard.css">
+<link rel="stylesheet" href="/static/v2/schedule.css">
+<link rel="stylesheet" href="/static/v2/debrief.css">
+<link rel="stylesheet" href="/static/v2/kho.css">
+<link rel="stylesheet" href="/static/v2/me.css">
+<link rel="stylesheet" href="/static/v2/admin.css">
+<link rel="stylesheet" href="/static/v3/v3.css">
+<style>
+.a2-box{margin-top:12px;padding:12px 16px 12px;background:var(--c-surface);border-radius:16px}
+.a2-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:14px}
+.a2-v{display:flex;align-items:center;gap:6px;font:600 15px/20px var(--f-body);color:var(--st-soon-fg);white-space:nowrap}
+.a2-v svg{width:16px;height:16px;flex:none}.a2-v .mk2-num{font-weight:700}
+.a2-v small{font:400 12px/16px var(--f-body);color:var(--c-muted)}
+.a2-p{font:700 15px/20px var(--f-num);color:var(--c-text);white-space:nowrap}
+.a2-bar{height:6px}.a2-bar .mk2-track,.a2-bar .mk2-band{top:0;height:6px}
+.a2-bar .mk2-med{top:-4px;height:14px}.a2-bar .mk2-dot{top:-6px;width:18px;height:18px;margin-left:-9px;border-width:3px}
+.a2-ends{display:flex;justify-content:space-between;margin:10px 8px 0;font:600 12px/16px var(--f-num);color:var(--c-muted)}
+body{margin:0;background:var(--c-bg)}
+.mk2-hero{height:150px;border-radius:var(--r-card);background:linear-gradient(135deg,var(--b-photo-bg),var(--b-surface-2))}
+.mk2-box{margin-top:12px;padding:14px 16px 16px;background:var(--c-surface);border-radius:16px}
+.mk2-bar{position:relative;margin:0 8px}
+.mk2-track{position:absolute;left:0;right:0;border-radius:var(--r-pill);background:var(--b-line)}
+.mk2-band{position:absolute;border-radius:var(--r-pill);background:color-mix(in srgb,var(--c-primary) 34%,var(--b-line))}
+.mk2-med{position:absolute;width:2px;margin-left:-1px;background:var(--c-text);border-radius:1px}
+.mk2-dot{position:absolute;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--c-primary);border:4px solid var(--c-surface);box-sizing:border-box;box-shadow:0 0 0 1.5px var(--c-primary)}
+.mk2-num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.mka-verdict{display:flex;align-items:center;gap:8px;margin-bottom:6px;font:600 16px/22px var(--f-body);color:var(--st-soon-fg)}
+.mka-verdict svg{width:18px;height:18px;flex:none}
+.mka-verdict .mk2-num{font-weight:700}
+.mka-sub{font:400 13px/18px var(--f-body);color:var(--c-muted);margin-bottom:24px}
+.mka-sub b{font-family:var(--f-num);color:var(--c-text)}
+.mka-bar{height:12px}.mka-bar .mk2-track,.mka-bar .mk2-band{top:0;height:12px}
+.mka-bar .mk2-med{top:-5px;height:22px}.mka-bar .mk2-dot{top:-5px}
+.mka-lab{position:relative;height:36px;margin:12px 8px 0;font:400 12px/16px var(--f-body);color:var(--c-muted)}
+.mka-lab>div{position:absolute;top:0;white-space:nowrap;display:flex;flex-direction:column;gap:2px}
+.mka-lab b{font:600 14px/18px var(--f-num);color:var(--c-text)}
+.mka-l0{left:0}.mka-l1{transform:translateX(-50%);align-items:center}.mka-l2{right:0;text-align:right;align-items:flex-end}
+.mka-key{display:flex;align-items:center;gap:6px;margin-top:6px;font:400 12px/16px var(--f-body);color:var(--c-muted)}
+.mka-key i{width:22px;height:8px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--c-primary) 34%,var(--b-line))}
+.mkb-t{font:500 13px/18px var(--f-body);color:var(--c-muted);margin-bottom:40px}
+.mkb-bar{height:4px}.mkb-bar .mk2-track{top:0;height:4px}
+.mkb-bar .mk2-med{top:-6px;height:16px}
+.mkb-bar .mk2-dot{top:-9px}
+.mkb-bub{position:absolute;bottom:20px;transform:translateX(-50%);padding:5px 12px;border-radius:12px;background:var(--c-primary);color:var(--c-on-primary);font:700 14px/18px var(--f-num);white-space:nowrap}
+.mkb-bub:after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;margin-left:-5px;background:var(--c-primary);transform:rotate(45deg);border-radius:0 0 3px 0}
+.mkb-lab{position:relative;height:20px;margin:22px 8px 0;font:400 12px/16px var(--f-body);color:var(--c-muted);white-space:nowrap}
+.mkb-lab>span{position:absolute;top:0}.mkb-lab b{font:600 12px/16px var(--f-num);color:var(--c-text)}
+.mkc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:22px}
+.mkc-title{font:600 16px/22px var(--f-body);color:var(--c-text)}
+.mkc-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:var(--r-pill);background:var(--st-soon-bg);border:1px solid var(--st-soon-bd);color:var(--st-soon-fg);font:700 14px/18px var(--f-num);white-space:nowrap}
+.mkc-badge svg{width:13px;height:13px}
+.mkc-bar{height:10px}.mkc-bar .mk2-track,.mkc-bar .mk2-band{top:0;height:10px}
+.mkc-bar .mk2-med{top:-4px;height:18px}.mkc-bar .mk2-dot{top:-6px}
+.mkc-ends{display:flex;justify-content:space-between;margin:10px 8px 0;font:600 12px/16px var(--f-num);color:var(--c-muted)}
+.mkc-note{margin-top:14px;padding-top:12px;border-top:1px solid var(--b-line);font:500 14px/20px var(--f-body);color:var(--c-text)}
+.mkc-note b{font:700 14px/20px var(--f-num)}
+.mkc-foot{margin-top:4px;font:400 12px/16px var(--f-body);color:var(--c-muted)}
+</style></head><body>
+<div class="tn-page v3-detail" style="padding:12px 16px 24px"><div class="tn-detail"><div class="tn-detail__hero"><div class="mk2-hero"></div></div>
+<div class="tn-dh" style="padding:12px 0 0"><div class="tn-dp"><span class="tn-num">13 triệu</span><small>/tháng</small></div>
+<h1 class="tn-dn">45 Lê Quang Đạo, Mỹ An, Ngũ Hành Sơn</h1></div>
+<div class="a2-box"><div class="a2-top"><div class="a2-v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><span>Cao hơn trung vị <span class="mk2-num">8%</span> <small>· 24 căn</small></span></div></div><div class="mk2-bar a2-bar"><div class="mk2-track"></div><div class="mk2-band" style="left:11.11%;width:66.67%"></div><div class="mk2-med" style="left:33.33%"></div><div class="mk2-dot" style="left:55.56%"></div></div><div class="a2-ends"><span>10,5tr</span><span>15tr</span></div></div>
+<div class="tn-facts"><div class="tn-fact"><b>2</b><span>Phòng ngủ</span></div><div class="tn-fact"><b>2</b><span>Phòng tắm</span></div><div class="tn-fact"><b>75 m²</b><span>Diện tích</span></div><div class="tn-fact"><b>Đủ</b><span>Nội thất</span></div>
+<div class="tn-fact"><b>Biển</b><span>View</span></div><div class="tn-fact"><b>Có</b><span>Thú cưng</span></div><div class="tn-fact"><b>01/12</b><span>Trống từ</span></div><div class="tn-fact"><b>2 tháng</b><span>Cọc</span></div></div>
+</div></div></body></html>

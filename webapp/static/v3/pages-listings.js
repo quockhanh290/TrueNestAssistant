@@ -210,11 +210,11 @@
       '<button type="button" class="v3-sq" data-select-start aria-label="Chọn để gửi" title="Chọn để gửi">' + I.send(20) + '</button>' +
       '<a class="v3-sq v3-sq--add" href="' + U3.href('/listings/new') + '" data-go="/listings/new" aria-label="Thêm căn" title="Thêm căn">' + I.plus(20) + '</a></div>' +
       '<div class="v3-chips" id="chips"></div>' +
+      '<div id="listings-list" aria-live="polite"></div>' +
       '<div data-lnav>' + U3.rows([
         U3.row({ to: '/shares', icon: 'share', label: 'Căn đã gửi' }),
         U3.row({ to: '/tools/marketing', icon: 'image', label: 'Bài đăng sẵn' })
       ]) + '</div>' +
-      '<div id="listings-list" aria-live="polite"></div>' +
       '<div class="v3-cnt"><span id="l-sum"></span></div><div class="v3-foot" id="l-foot"></div></div>';
     var $ = function (id) { return el.querySelector('#' + id); };
     var listEl = $('listings-list'), chipsEl = $('chips'), badgeEl = $('filter-badge'), filterBtn = $('filter-btn'), searchEl = $('search'), footEl = $('l-foot');
@@ -624,6 +624,38 @@
   }
   function marketLine(m) {
     if (!m) return '';
+    var rangeKeys = ['price', 'median', 'p25', 'p75', 'min', 'max'];
+    var hasRange = rangeKeys.some(function (key) { return Object.prototype.hasOwnProperty.call(m, key); });
+    if (hasRange) {
+      var valid = rangeKeys.every(function (key) { return typeof m[key] === 'number' && isFinite(m[key]); });
+      valid = valid && m.min < m.max && m.min <= m.p25 && m.p25 <= m.p75 && m.p75 <= m.max &&
+        m.min <= m.median && m.median <= m.max;
+      if (!valid) return '<div class="tn-mkb tn-mkb--empty">Chưa đủ dữ liệu để so sánh giá</div>';
+      var span = m.max - m.min;
+      function pos(value) { return Math.max(0, Math.min(100, (value - m.min) / span * 100)).toFixed(2) + '%'; }
+      function money(value) {
+        var millions = Math.round(value / 10000) / 100;
+        return String(millions).replace('.', ',') + 'tr';
+      }
+      var dot = pos(m.price);
+      var pct = typeof m.vs_median_pct === 'number' && isFinite(m.vs_median_pct) ? m.vs_median_pct :
+        (m.median ? (m.price - m.median) / m.median * 100 : 0);
+      var cls = Math.abs(pct) < 0.5 ? 'tn-mk--flat' : (pct < 0 ? 'tn-mk--good' : 'tn-mk--high');
+      var verdict = Math.abs(pct) < 0.5 ? 'Sát trung vị' :
+        (pct < 0 ? 'Thấp hơn trung vị ' : 'Cao hơn trung vị ') + Math.round(Math.abs(pct)) + '%';
+      var arrow = Math.abs(pct) < 0.5 ? '<path d="M5 12h14"/>' :
+        (pct < 0 ? '<path d="M12 5v14M5 12l7 7 7-7"/>' : '<path d="M12 19V5M5 12l7-7 7 7"/>');
+      var icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">' + arrow + '</svg>';
+      var bandLeft = pos(m.p25), bandWidth = ((m.p75 - m.p25) / span * 100).toFixed(2) + '%';
+      var count = m.count != null && m.count !== '' ? '<small> · ' + esc(m.count) + ' căn</small>' : '';
+      return '<div class="tn-mkb tn-mk ' + cls + '" title="' + esc(m.label_vi || '') + '">' +
+        '<div class="tn-mkb__verdict">' + icon + '<span>' + esc(verdict) + count + '</span></div>' +
+        '<div class="tn-mkb__bar"><div class="tn-mkb__track"></div>' +
+        '<div class="tn-mkb__band" style="left:' + bandLeft + ';width:' + bandWidth + '"></div>' +
+        '<div class="tn-mkb__med" style="left:' + pos(m.median) + '"></div>' +
+        '<div class="tn-mkb__dot" style="left:' + dot + '"></div></div>' +
+        '<div class="tn-mkb__ends"><span>' + esc(money(m.min)) + '</span><span>' + esc(money(m.max)) + '</span></div></div>';
+    }
     var hasPct = typeof m.vs_median_pct === 'number' && isFinite(m.vs_median_pct), pct = hasPct ? m.vs_median_pct : 0;
     if (!hasPct && !m.label_vi) return '';
     var cls = hasPct ? (Math.abs(pct) < 0.5 ? 'tn-mk--flat' : (pct < 0 ? 'tn-mk--good' : 'tn-mk--high')) : 'tn-mk--flat';
