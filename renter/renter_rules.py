@@ -839,7 +839,8 @@ def close_request_for(tg_id, rid, now):
     from listings import write_core
     from db import renter_ended
     for visit in visits:
-        write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin="renter")
+        write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin="renter",
+                                 reopen=False)
     # PRODFIX 19/11 viec 8 (K7): each broker whose visit this close cancels gets ONE message "the renter closed".
     renter_ended.tell_closed_visits(rid, row["name"], visits, stamp)
     renter.close_request(rid, now=stamp)
