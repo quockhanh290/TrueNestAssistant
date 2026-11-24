@@ -32,7 +32,7 @@ def _index(entry):
 
 
 def _rows(entry):
-    markup = entry.get("reply_markup")
+    markup = entry.get("markup")
     return list(getattr(markup, "inline_keyboard", None) or [])
 
 
@@ -109,7 +109,7 @@ def test_b1_no_show_after_an_answered_home_is_refused(h):                       
     out = h.tap(OWNER, "vw:noshow:y:" + vid)
     assert db.get_viewing(vid)["status"] != "cancelled", "the viewing was closed as no-show after it happened"
     text = " ".join(e.get("text") or "" for e in out)
-    assert "đã ghi kết quả" in text, text
+    assert "đã có căn ghi kết quả" in text, text
 
 
 def test_b1_back_from_no_show_returns_the_home_question(h):                       # RED
@@ -121,6 +121,55 @@ def test_b1_back_from_no_show_returns_the_home_question(h):                     
     back = h.tap(OWNER, "vw:noshow:n:" + vid)
     assert _home_msgs(back, vid), [callbacks(e) for e in back]
     assert not any(c.startswith(("vw:seen:", "vw:liked:")) for e in back for c in callbacks(e))
+
+
+def test_b1_no_show_asks_before_writing(h):                                       # GUARD (confirm step exists)
+    lid = h.listing(building_name="Toà Hỏi Lại")
+    tn = truenest_renter(h, [lid], viewing_at=at(10, 0))
+    vid = tn["viewing_id"]
+    tick(h, at(12, 5))
+    ask = h.tap(OWNER, "vw:noshow:" + vid)
+    assert db.get_viewing(vid)["status"] != "cancelled", "no-show written without asking"
+    assert any(c == "vw:noshow:y:" + vid for e in ask for c in callbacks(e)), [callbacks(e) for e in ask]
+
+
+def test_b1_no_show_updates_the_other_home_messages(h, monkeypatch):              # RED
+    from gb_harness import FakeBot
+    sent, edits = [], []
+    real_send = FakeBot.send_message
+
+    async def send(self, chat_id=None, text=None, reply_markup=None, **kw):
+        msg = await real_send(self, chat_id=chat_id, text=text, reply_markup=reply_markup, **kw)
+        sent.append({"chat_id": chat_id, "message_id": msg.message_id, "markup": reply_markup})
+        return msg
+
+    async def edit(self, chat_id=None, message_id=None, text=None, reply_markup=None, **kw):
+        edits.append({"chat_id": chat_id, "message_id": message_id, "text": text or "", "markup": reply_markup})
+        return None
+
+    monkeypatch.setattr(FakeBot, "send_message", send)
+    monkeypatch.setattr(FakeBot, "edit_message_text", edit)
+    lid1, lid2 = h.listing(building_name="Toà Gỡ Một"), h.listing(building_name="Toà Gỡ Hai")
+    tn = truenest_renter(h, [lid1, lid2], viewing_at=at(10, 0))
+    vid = tn["viewing_id"]
+    tick(h, at(12, 5))
+    home_ids = {}
+    for s in sent:
+        for c in callbacks({"markup": s["markup"]}):
+            if c.startswith("dol:") and vid in c:
+                home_ids[c.rsplit(":", 1)[1]] = s["message_id"]
+    assert sorted(home_ids) == ["0", "1"], f"setup: home messages not sent through bot.send_message: {sent}"
+    set_clock(h, at(12, 7))
+    h.tap(OWNER, "vw:noshow:" + vid)
+    h.tap(OWNER, "vw:noshow:y:" + vid)
+    # the tap came from one message; every other home message of the viewing loses its buttons
+    touched = {e["message_id"]: e for e in edits}
+    others = [mid for mid in home_ids.values() if mid in touched]
+    assert others, f"no other home message was updated after no-show: {edits}"
+    for mid in others:
+        e = touched[mid]
+        assert "Khách không đến" in e["text"], e["text"]
+        assert not callbacks({"markup": e["markup"]}), callbacks({"markup": e["markup"]})
 
 
 def test_b1_old_did_it_happen_button_still_works(h):                              # GUARD

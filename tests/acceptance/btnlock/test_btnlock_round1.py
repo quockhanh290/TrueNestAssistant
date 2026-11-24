@@ -224,9 +224,10 @@ def _notes(cid):
 def test_p9_answer_then_other_listing_keeps_the_first_choice(h):    # RED
     cid, lid1, lid2, q = _followup(h)
     tap_on(h, q, f"send2client:chose:{lid1}")
-    assert _choice(cid) == lid1
+    # UXFLOW A5 (24/11, coordinator): tapping a home no longer writes the choice until a time or "Chưa có giờ";
+    # P9's rule kept: the second answer must not become the client's choice.
     tap_on(h, q, f"send2client:chose:{lid2}")
-    assert _choice(cid) == lid1, "P9: a second answer on the same followup changed the client's choice"
+    assert _choice(cid) != lid2, "P9: a second answer on the same followup changed the client's choice"
 
 
 def test_p9_answer_then_nochoice_adds_no_note(h):                    # RED
