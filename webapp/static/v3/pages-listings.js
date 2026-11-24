@@ -623,9 +623,17 @@
     return out.join(', ');
   }
   function marketLine(m) {
-    if (!m || !m.label_vi) return '';
-    var pct = Number(m.vs_median_pct) || 0, cls = Math.abs(pct) < 0.5 ? 'tn-mk--flat' : (pct < 0 ? 'tn-mk--good' : 'tn-mk--high'), t = String(m.label_vi);
-    return '<span class="tn-mk ' + cls + '">' + I.chart(14) + '<span>' + esc(t.charAt(0).toUpperCase() + t.slice(1)) + '</span><span class="tn-mk__src">' + esc(m.source_label_vi || '') + '</span></span>';
+    if (!m) return '';
+    var hasPct = typeof m.vs_median_pct === 'number' && isFinite(m.vs_median_pct), pct = hasPct ? m.vs_median_pct : 0;
+    if (!hasPct && !m.label_vi) return '';
+    var cls = hasPct ? (Math.abs(pct) < 0.5 ? 'tn-mk--flat' : (pct < 0 ? 'tn-mk--good' : 'tn-mk--high')) : 'tn-mk--flat';
+    var label = String(m.label_vi || ''), text = label.charAt(0).toUpperCase() + label.slice(1);
+    if (hasPct) {
+      text = Math.abs(pct) < 0.5 ? 'Sát trung vị' : (pct < 0 ? 'Thấp hơn trung vị ' : 'Cao hơn trung vị ') + Math.round(Math.abs(pct)) + '%';
+      if (m.count != null && m.count !== '') text += ' · ' + m.count + ' căn tương tự';
+    }
+    var title = [label, m.source_label_vi].filter(Boolean).join(' · ');
+    return '<span class="tn-mk ' + cls + '" title="' + esc(title) + '">' + I.chart(14) + '<span>' + esc(text) + '</span></span>';
   }
   /** Dòng hoạt động: số lần gửi, lượt xem trang, lịch hẹn (từ máy chủ: db.listing_rules.listing_activity). Cả ba là 0 thì ẩn. */
   function activityBlock(a) {
