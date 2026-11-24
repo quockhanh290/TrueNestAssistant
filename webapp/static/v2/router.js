@@ -13,7 +13,7 @@
   'use strict';
   var doc = root.document, PF = root.TrueNestPlatform;
   var routes = [], stack = [], host = null, swipePreview = null, swapNow = false;
-  var RENTER_PAGES = ['/me', '/offers/', '/schedule/', '/booked/', '/contacts/', '/request/', '/debrief/', '/kept/', '/kho/', '/history/'];
+  var RENTER_PAGES = ['/me', '/offers/', '/schedule/', '/booked/', '/contacts/', '/request/', '/debrief/', '/kept/', '/kho/', '/history/', '/deal/'];
   function isRenterPath(path) { return RENTER_PAGES.some(function (prefix) { return path === prefix || path.indexOf(prefix) === 0; }); }
   function isHubPath(path) { return path === '/' || path === '/me'; }
 
@@ -380,7 +380,7 @@
       PF.replace(path, { i: 0 });
       stack.push(mount(path, query));
       show();
-      PF.setSettings(opsMode ? null : function () { PF.haptic.tap(); App.go('/settings'); });
+      PF.setSettings(opsMode || renterPath ? null : function () { PF.haptic.tap(); App.go('/settings'); });
       PF.onPop(function (st) {
         var cur = top();
         if (!PF.inTelegram() && cur && cur.page && cur.page.confirmLeave) {

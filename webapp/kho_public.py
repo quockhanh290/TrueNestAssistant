@@ -5,6 +5,7 @@ db.public_stock.public_stock, which already drops phones, streets and internal i
 and rate-limits. The result is cached for CACHE_SECONDS (grouping reads every photo hash once; a visitor refreshing
 must not repeat that). Photos: only entries with a public web_url are shown (a Telegram-only photo has no public URL).
 """
+import logging
 import os
 import re
 import threading
@@ -37,6 +38,21 @@ DB_PATH = None          # None = the production database; a test points it at a 
 _rate = SlidingWindow(PER_MINUTE, 60)
 _lock = threading.Lock()
 _cache = {}
+_renter_bot_missing_logged = False
+
+
+def _renter_bot_meta():
+    """Public request availability; report a missing bot configuration once per process."""
+    global _renter_bot_missing_logged
+    renter_bot = (os.environ.get("RENTER_BOT_USERNAME") or "").strip().lstrip("@")
+    if not renter_bot:
+        with _lock:
+            should_log = not _renter_bot_missing_logged
+            _renter_bot_missing_logged = True
+        if should_log:
+            logging.getLogger(__name__).error(
+                "RENTER_BOT_USERNAME is missing; /kho viewing requests are unavailable")
+    return {"renter_bot": renter_bot, "request_unavailable": not bool(renter_bot)}
 
 
 def forget_stock():
@@ -229,7 +245,7 @@ def market_table(query, client_ip, path=None):
         for alias, target in extra.items():
             labels[f].setdefault(alias, labels[f][target])
     return {"lang": lang, "min_n": table["min_n"], "cells": table["cells"], "labels": labels,
-            "renter_bot": (os.environ.get("RENTER_BOT_USERNAME") or "").strip().lstrip("@")}, 200
+            **_renter_bot_meta()}, 200
 
 
 _ASSETS = ("/static/v3/tokens.css", "/static/kho/kho.css", "/static/kho/kho-i18n.js", "/static/kho/kho-data.js",
