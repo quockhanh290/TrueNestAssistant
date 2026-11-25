@@ -374,3 +374,34 @@ def test_l2_need_url_codes():
     assert re.fullmatch(r"[a-z0-9_]{1,64}", code), code
     assert code.endswith("_p1_ap")
     assert out["off"] is None and out["nobot"] is None
+
+
+# ======================================= LUOT 5: o tim kiem (spec 5) =================================================
+
+def test_l5_search_box_filters_through_the_server_and_lives_in_the_url(phone):
+    _open(phone, "/kho?view=list", ".kcard")
+    box = ".ksearch input[type=search]"
+    assert phone.get_attribute(box, "placeholder") == "Tìm phường, quận, loại nhà…"
+    assert _box(phone, box)["y"] < 844
+    phone.fill(box, "thanh khe")
+    phone.press(box, "Enter")
+    phone.wait_for_function("document.querySelectorAll('.kcard').length === 1")
+    assert "q=thanh" in phone.url.replace("%20", " ").replace("+", " ") or "q=thanh%20khe" in phone.url
+    phone.reload()
+    phone.wait_for_selector(".kcard")
+    assert phone.locator(".kcard").count() == 1 and phone.input_value(box) == "thanh khe"
+    phone.fill(box, "Bach Dang")   # a street: never searchable
+    phone.press(box, "Enter")
+    phone.wait_for_selector(".state")
+    phone.click(".state [data-act=clear]")
+    phone.wait_for_function("document.querySelectorAll('.kcard').length === 8")
+    assert "q=" not in phone.url and phone.input_value(box) == ""
+    _no_overflow(phone, 390)
+    assert phone.errors == []
+
+
+def test_l5_search_box_on_desktop(desk):
+    _open(desk, "/kho?view=list&q=2%20PN", ".kcard")
+    assert desk.locator(".ksearch input[type=search]").is_visible()
+    assert desk.locator(".kcard").count() == 7, "6 + the 12 M home have 2 PN; pay3 has 1"
+    _no_overflow(desk, 1280)

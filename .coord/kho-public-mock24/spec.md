@@ -108,3 +108,18 @@ Mã hỏng hoặc quận lạ → mở luồng tạo yêu cầu bình thường,
 - Cờ `D.FLAGS = { needNotify: false }` trong kho-data.js: `needUrl` trả null khi cờ tắt, nên nút "Nhờ bot báo khi có căn" ẩn. Bật = đổi `true` + deploy, sau lượt 3.
 - Ô tìm kiếm đầu danh sách theo mẫu: CHỜ điều phối OK tham số `q` của /api/kho; chưa code.
 - "Chi phí vào ở" trước "Mô tả": giữ như code.
+
+## 5. Ô tìm kiếm (điều phối OK phương án (a) 25/11)
+- **Máy chủ** `webapp/kho_public.py` `list_stock`: tham số mới `q`.
+  - Chuẩn hoá: bỏ dấu (NFD bỏ dấu kết hợp, đ/Đ→d), chữ thường, gộp khoảng trắng; cắt 60 ký tự ĐẦU TIÊN của q thô trước khi tách từ.
+  - Chuỗi tìm của mỗi căn = phường + quận + nhãn loại nhà vi và en (căn hộ/apartment, nhà/house, studio, biệt thự/villa) + "N pn" + "N br".
+  - Căn khớp khi MỌI từ của q là chuỗi con của chuỗi tìm.
+  - KHÔNG đưa đường, toà nhà, mô tả, tiêu đề tự do vào chuỗi tìm.
+  - q rỗng/chỉ khoảng trắng = như không có q.
+  - Lọc q chạy cùng các bộ lọc cũ, TRƯỚC sắp xếp và chia trang (total đếm sau lọc).
+  - Test: `tests/acceptance/kho_public/test_kho_search.py`.
+- **Giao diện:**
+  - Danh sách có ô tìm `.ksearch input[type=search]` theo mẫu `list.html` (hero "Căn cho thuê ở Đà Nẵng" + ô tìm), placeholder khoá mới `search.ph` = "Tìm phường, quận, loại nhà…" (5 ngôn ngữ).
+  - Enter/gửi → đường dẫn `/kho?view=list&q=...` (giữ các bộ lọc khác); `parseLocation`/`routeUrl` đọc/ghi `q`; `loadList` gửi `q`.
+  - "Xoá bộ lọc" xoá cả q. Ô hiện lại q khi tải lại trang. Có ở cả 390 và 1280.
+  - Test: `test_kho_m24.py -k l5`.
