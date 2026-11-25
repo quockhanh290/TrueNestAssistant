@@ -25,6 +25,7 @@ const { Batcher, batchToDict, batchFromDict, isPairingCode } = require("./batch.
 const OUTBOX_BACKOFF = [60, 300, 900];
 const RATE_LIMIT = 20;
 const GUIDE_INTERVAL = 3600;
+const ACK_TEXT = "⏳ Em đã nhận, đang đọc tin…";
 
 const GUIDE_TEXT =
   "Chào anh/chị 👋 Em là Linh, trợ lý TrueNest.\n\n" +
@@ -62,6 +63,7 @@ function createCore(deps) {
   const S = {
     photoUrls: state.photoUrls || {},          // photoId -> url
     anchors: state.anchors || {},              // "sender:batchId" -> quote
+    acks: state.acks || {},                    // "sender:batchId" -> already attempted
     // [{sender, type, tgId, batch, attempts, nextAt}]; rows of the old save/append flow are dropped
     outbox: (state.outbox || []).filter((r) => r.type === "forward"),
     guideSent: state.guideSent || {},          // sender -> ts
@@ -98,12 +100,23 @@ function createCore(deps) {
     if (quoteData && !S.anchors[key]) S.anchors[key] = quoteData;
   }
 
+  function logGatherEnd(b) {
+    const waited = Math.max(0, Math.round((now() - b.started_at) * 1000));
+    console.log(`bridge gather end batch=${b.batch_id} reason=${b.reason} photos=${b.photos.length} waited_ms=${waited}`);
+  }
+
   async function downloadPhotos(b) {
     const buffers = [];
     let failed = 0;
-    for (const pid of b.photos) {
-      const url = S.photoUrls[pid];
-      const buf = url ? await deps.download(url) : null;
+    for (let i = 0; i < b.photos.length; i++) {
+      const startedAt = now();
+      let buf = null;
+      try {
+        const url = S.photoUrls[b.photos[i]];
+        buf = url ? await deps.download(url) : null;
+      } catch { buf = null; }
+      const elapsed = Math.max(0, Math.round((now() - startedAt) * 1000));
+      console.log(`bridge photo ${i + 1}/${b.photos.length} ms=${elapsed} ok=${buf ? 1 : 0}`);
       if (buf) buffers.push(buf); else failed += 1;
     }
     return { buffers, failed };
@@ -125,6 +138,7 @@ function createCore(deps) {
       if (bad) await deps.send(sender,
         `⚠️ ${bad} ảnh không tải được, anh/chị gửi lại giúp em nhé.`, quoteFor(sender, b));
       delete S.anchors[`${sender}:${b.batch_id}`];
+      delete S.acks[`${sender}:${b.batch_id}`];
       persist();
       return true;
     }
@@ -134,6 +148,7 @@ function createCore(deps) {
         "⚠️ Đợt này không có chữ hay ảnh nào chuyển được ạ. Anh/chị gửi lại giúp em nhé.",
         quoteFor(sender, b));
       delete S.anchors[`${sender}:${b.batch_id}`];
+      delete S.acks[`${sender}:${b.batch_id}`];
       persist();
       return true;
     }
@@ -152,8 +167,10 @@ function createCore(deps) {
     for (const act of actions) {
       const [kind, x] = act;
       if (kind === "flush" || kind === "merge_into") {
+        logGatherEnd(x);
         await doForward(sender, tgId, x);
       } else if (kind === "ask_supplement") {
+        logGatherEnd(x);
         // Late photos: the bot's own intake decides where they belong.
         engine(sender).resolveSupplement(sender, false);
         await doForward(sender, tgId, x);
@@ -186,6 +203,7 @@ function createCore(deps) {
 
   /* ev: normalized batch event; raw: {quoteData} from the platform msg */
   async function handleMessage(sender, ev, raw = {}) {
+    const enteredAt = now();
     if (!rateOk(sender)) return;
     const text = ev.kind === "text" ? (ev.body || "").trim() : "";
 
@@ -234,10 +252,25 @@ function createCore(deps) {
     }
 
     const eng = engine(sender);
+    const previous = eng.batches.get(sender);
     const actions = eng.onEvent(ev);
     // anchor capture: whatever batch is open now belongs to this message
     const open = eng.batches.get(sender);
     if (open) noteAnchor(sender, open, raw.quoteData);
+    if (open && (!previous || previous.batch_id !== open.batch_id)) {
+      const key = `${sender}:${open.batch_id}`;
+      console.log(`bridge gather start batch=${open.batch_id}`);
+      if (!S.acks[key]) {
+        S.acks[key] = true;
+        persist();
+        let ok = 1;
+        try {
+          await deps.send(sender, ACK_TEXT, raw.quoteData || null);
+        } catch { ok = 0; }
+        const elapsed = Math.max(0, Math.round((now() - enteredAt) * 1000));
+        console.log(`bridge ack batch=${open.batch_id} ms=${elapsed} ok=${ok}`);
+      }
+    }
     await handleActions(sender, tgId, actions);
   }
 
@@ -304,4 +337,4 @@ function createCore(deps) {
            notePhotoUrl: (id, url) => { S.photoUrls[id] = url; } };
 }
 
-module.exports = { createCore, summaryOf };
+module.exports = { createCore, summaryOf, ACK_TEXT };
