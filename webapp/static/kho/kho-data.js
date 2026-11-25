@@ -10,6 +10,7 @@
  */
 (function (root) {
   'use strict';
+  var FLAGS = { needNotify: false };
   var I = root.KhoI18n;
   var API = '/api/kho';
   var RETRY_AFTER_S = 30;
@@ -301,6 +302,7 @@
 
   /* A compact, public deep link for asking the renter bot to watch the current filters. */
   function needUrl(meta, filters) {
+    if (!FLAGS.needNotify) { return null; }
     if (meta && meta.request_unavailable) { return null; }
     var name = meta && meta.renter_bot;
     if (!name || !/^[A-Za-z0-9_]{3,64}$/.test(name)) { return null; }
@@ -364,7 +366,7 @@
   };
 
   root.KhoData = {
-    TYPES: TYPES, PRICE_BANDS: PRICE_BANDS, PAGE_SIZE: PAGE_SIZE, HOME_FEATURED: HOME_FEATURED, RETRY_AFTER_S: RETRY_AFTER_S,
+    TYPES: TYPES, PRICE_BANDS: PRICE_BANDS, PAGE_SIZE: PAGE_SIZE, HOME_FEATURED: HOME_FEATURED, RETRY_AFTER_S: RETRY_AFTER_S, FLAGS: FLAGS,
     request: request, contactBeacon: contactBeacon, loadList: loadList, loadFeatured: loadFeatured, loadDetail: loadDetail, loadMeta: loadMeta, loadCompare: loadCompare,
     emptyFilters: emptyFilters, activeCount: activeCount, listParams: listParams,
     fmtMoney: fmtMoney, fmtDate: fmtDate, fmtGroup: fmtGroup, updated: updated, dataLang: dataLang, labelLang: labelLang,

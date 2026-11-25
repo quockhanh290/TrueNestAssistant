@@ -121,9 +121,9 @@
     if (kind === 'empty') { return '<div class="state"><div class="ic">' + ic('search') + '</div><h2>' + esc(o.t || t('empty.t')) + '</h2><p>' + esc(o.p || t('empty.p')) + '</p><div class="state-actions"><button class="btn sec" data-act="' + (o.act || 'clear') + '">' + esc(o.b || t('empty.b')) + '</button>' + (o.notify ? '<a class="btn" data-k="notify" href="' + safeUrl(o.notify) + '" target="_blank" rel="noopener">' + esc(t('notify.b')) + '</a>' : '') + '</div></div>'; }
     if (kind === 'not_found') { return '<div class="state"><div class="ic">' + ic('search') + '</div><h2>' + esc(t('nf.t')) + '</h2><p>' + esc(t('nf.p')) + '</p><button class="btn sec" data-act="list">' + esc(t('nf.b')) + '</button></div>'; }
     if (kind === 'rate_limited') {
-      return '<div class="state"><div class="ic w">' + ic('clock') + '</div><h2>' + esc(t('rl.t')) + '</h2><p>' + esc(t('rl.p')) + '</p><p class="code">' + esc(t('rl.code')) + '</p>' +
-        '<p class="rlhint">' + esc(t('rl.hint')) + '</p>' +
-        '<button class="btn" id="rl-btn" data-act="retry" disabled>' + esc(t('rl.b', { n: S.retryAfter || D.RETRY_AFTER_S })) + '</button></div>';
+      return '<div class="state"><div class="ic w">' + ic('clock') + '</div><h2>' + esc(t('rl.t')) + '</h2><p>' + esc(t('rl.p')) + '</p>' +
+        '<button class="btn sec" id="rl-btn" data-act="retry" disabled>' + esc(t('rl.b', { n: S.retryAfter || D.RETRY_AFTER_S })) + '</button>' +
+        '<p class="rlhint">' + esc(t('rl.hint')) + '</p></div>';
     }
     return '<div class="state"><div class="ic b">' + ic('warn') + '</div><h2>' + esc(t('err.t')) + '</h2><p>' + esc(t('err.p')) + '</p><button class="btn" data-act="retry">' + ic('retry', 's') + esc(t('err.b')) + '</button></div>';
   }
