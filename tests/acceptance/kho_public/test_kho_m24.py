@@ -405,3 +405,62 @@ def test_l5_search_box_on_desktop(desk):
     assert desk.locator(".ksearch input[type=search]").is_visible()
     assert desk.locator(".kcard").count() == 7, "6 + the 12 M home have 2 PN; pay3 has 1"
     _no_overflow(desk, 1280)
+
+
+# ======================================= LUOT 6: dong phu "N can . cap nhat <luc>" (dieu phoi 25/11) ================
+
+def _with_updated(pg, days_ago):
+    """Rewrite facets.updated_at of every list answer to `days_ago` days before now (browser clock)."""
+    def handle(route):
+        resp = route.fetch()
+        data = resp.json()
+        data["facets"]["updated_at"] = pg.evaluate("Date.now() / 1000") - days_ago * 86400
+        route.fulfill(response=resp, body=json.dumps(data))
+    pg.route("**/api/kho?**", handle)
+
+
+def test_l6_sub_line_is_count_and_real_update_time(phone):
+    _with_updated(phone, 0)
+    _open(phone, "/kho?view=list", ".kcard")
+    assert phone.inner_text(".sub").strip() == "8 căn · cập nhật hôm nay"
+    phone.unroute("**/api/kho?**")
+    _with_updated(phone, 1)
+    _open(phone, "/kho?view=list", ".kcard")
+    assert phone.inner_text(".sub").strip() == "8 căn · cập nhật hôm qua"
+    phone.unroute("**/api/kho?**")
+    _with_updated(phone, 6)
+    _open(phone, "/kho?view=list", ".kcard")
+    sub = phone.inner_text(".sub").strip()
+    assert sub.startswith("8 căn · cập nhật ") and "hôm" not in sub and re.search(r"\d", sub[len("8 căn"):]), sub
+    assert "Đà Nẵng" not in sub and "Căn cho thuê" not in sub, "the title above already says it"
+    _shot(phone, "m24-list-light-390")
+
+
+def test_l6_sub_line_count_follows_q_and_filters(phone):
+    _open(phone, "/kho?view=list&q=thanh%20khe", ".kcard")
+    assert phone.inner_text(".sub").strip().startswith("1 căn · ")
+    _open(phone, "/kho?view=list&q=2%20PN&district=H%E1%BA%A3i%20Ch%C3%A2u", ".kcard")
+    assert phone.locator(".kcard").count() == 7
+    assert phone.inner_text(".sub").strip().startswith("7 căn · ")
+
+
+SUB_JS = r"""
+const I = require(require('path').join(process.argv[1], 'kho-i18n.js'));
+const out = {};
+for (const l of I.LANGS) { out[l] = { sub: I.t(l, 'sub', { n: 7 }), yday: I.t(l, 'sub.upd.yday'),
+  hyday: I.t(l, 'hm.upd.yday'), today: I.t(l, 'sub.upd.today') }; }
+console.log(JSON.stringify(out));
+"""
+
+
+@pytest.mark.skipif(not NODE, reason="node not installed")
+def test_l6_sub_strings_in_five_languages():
+    out = json.loads(subprocess.run([NODE, "-e", SUB_JS, KHO], capture_output=True, text=True, encoding="utf-8",
+                                    check=True).stdout)
+    city = ("Da Nang", "Đà Nẵng", "다낭", "岘港", "Дананг")
+    assert out["vi"]["sub"] == "7 căn" and out["vi"]["yday"] == "cập nhật hôm qua"
+    assert out["vi"]["hyday"] == "Cập nhật hôm qua"
+    for lang, s in out.items():
+        assert "7" in s["sub"] and not any(c in s["sub"] for c in city), (lang, s["sub"])
+        assert s["yday"] != "sub.upd.yday" and s["yday"] != s["today"] and s["hyday"] != "hm.upd.yday", (lang, s)
+    assert len({s["yday"] for s in out.values()}) == 5, "each language has its own 'yesterday' text"

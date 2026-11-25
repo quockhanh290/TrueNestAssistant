@@ -94,3 +94,29 @@ def test_q_combines_with_filters_sort_and_paging(web, db):
     assert both["total"] == 6, "q AND price filter (9.0 .. 9.5 M)"
     assert q(web, "q=%s&bedrooms=4" % hc, "10.0.5.1")["total"] == 0
     assert q(web, "q=%s&district=%s" % (quote("villa"), quote("Ngũ Hành Sơn")), "10.0.5.1")["total"] == 1
+
+
+def _age(db, lid, days):
+    import sqlite3
+    import time
+    from contextlib import closing
+    with closing(sqlite3.connect(db)) as conn:
+        conn.execute("UPDATE tg_listings SET updated_at=? WHERE id=?", (time.time() - days * 86400, lid))
+        conn.commit()
+
+
+def test_updated_at_comes_from_the_filtered_result(web, db):
+    """Dieu phoi 25/11: dong phu 'N can . cap nhat <luc>' tinh tu du lieu that: lan cap nhat moi nhat TRONG KET QUA
+    (sau q + bo loc), khong phai cua ca kho."""
+    seed(db)
+    _age(db, "vl", 5)
+    everything = q(web, "limit=50", "10.0.6.1")
+    villa = q(web, "limit=50&q=villa", "10.0.6.1")
+    assert villa["total"] == 1
+    assert villa["facets"]["updated_at"] == max(i["updated_at"] for i in villa["items"])
+    assert villa["facets"]["updated_at"] < everything["facets"]["updated_at"] - 4 * 86400, \
+        "the villa alone was updated 5 days ago, the kho today"
+    filt = q(web, "limit=50&district=%s" % quote("Ngũ Hành Sơn"), "10.0.6.1")
+    assert filt["facets"]["updated_at"] == villa["facets"]["updated_at"], "same rule for the old filters"
+    none = q(web, "q=zzzz", "10.0.6.1")
+    assert none["total"] == 0 and not none["facets"]["updated_at"], "nothing found -> no update time"
