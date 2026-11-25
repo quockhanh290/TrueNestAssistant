@@ -28,5 +28,16 @@ Quyết định sáng 25/11 (bỏ câu "Đã chuyển sang Telegram…") giữ n
 - `node tests/test_bridgeack_zalo_25_11.js` 10/10 (đo trên 57d8bde0: 9/10 đỏ, A4 là chốt chặn).
 - Test cầu cũ (`node zalo_bridge/test_core.js`, `node tests/test_bridgefix_zalo_25_11.js`, `tests/test_zalo*`,
   `tests/test_bridge*`) không đỏ thêm; tầng nhanh xanh.
-- Đột biến: báo mọi tin (A2/A4 đỏ), bỏ đánh dấu lưu state (A6 đỏ), bỏ try quanh gửi (A7 đỏ).
+- Đột biến: báo mọi tin (A2 đỏ), bỏ try quanh gửi (A7 đỏ).
+  Đo 25/11 trên 93b0ef7b: bỏ cả hai chốt (kiểm lô vừa mở + dấu `S.acks`) -> A2, A3, A6, A7 đỏ; bỏ một chốt -> 10/10 xanh
+  vì chốt kia vẫn chặn. Bỏ dấu lưu state KHÔNG làm A6 đỏ: lô đang gom đã lưu qua storeState nên sau khởi động lại
+  tin kế tiếp không mở lô mới. Dấu `S.acks` là lớp phòng thừa, giữ lại; A6 vẫn giữ hành vi "không báo lần hai".
+
+## Lượt 2 (25/11 tối, điều phối giao từ thử Zalo thật) — test tests/test_bridgeack_fix_25_11.py
+- Q1 thẻ mới vào hàng chờ khi cầu mở: câu báo hàng chờ đi qua cầu + gửi lại thẻ đang chờ (đủ nút), trừ khi nhánh khôi phục sau khởi động vừa gửi.
+- Q2 tin từ cầu mang mã giả (≥ 2^31, `feat_bridge._update_ids`): trả lời trích câu hỏi môi giới đã trích, không trích mã giả.
+  Tin gõ thật trên Telegram giữ trích như cũ. MockBot (tests/test_flows.py) từ chối reply_to mã không tồn tại như Telegram.
+- Q3 câu hỏi trường thiếu không lặp "Căn" khi tên căn đã bắt đầu bằng "Căn".
+- Q4 câu hỏi `ask_field` trả lời vào một tin bot đã chuyển qua cầu thì trích quote_ref của tin đó, trước khi lùi về nguồn mới nhất.
+- Đột biến: đảo từng sửa -> đúng test đó đỏ (4/4).
 - Sau deploy staging: dòng báo tới Zalo ≤ 3 giây kể từ tin đầu tiên (đo bằng `bridge ack ms=` + giờ tin Zalo).

@@ -424,6 +424,17 @@ def _quote_kwargs(message_id, sender):
     return kwargs
 
 
+def _incoming_reply_target(update, uid):
+    """Use a real Telegram target for replies to synthetic bridge updates."""
+    message = getattr(update, "message", None)
+    mid = getattr(message, "message_id", None)
+    # feat_bridge._update_ids starts at int(time.time())*1000 (~1.8e12); real Telegram ids are < 2**31.
+    if isinstance(mid, int) and mid >= 2 ** 31 and bridge_db.active_channel(uid):
+        replied = getattr(message, "reply_to_message", None)
+        return getattr(replied, "message_id", None)
+    return mid
+
+
 def _summary_reply_kwargs(broker_id, chat_id, listing_id, sender):
     """Quote the newest card for this home, even if Telegram later loses it."""
     link = db.latest_summary_card_link(broker_id, listing_id, chat_id=chat_id)
@@ -1326,7 +1337,7 @@ async def send_renter_suggestion(update, ctx, uid, text, *, confirming=None):
     """Offer the existing client paste flow for the latest renter request."""
     await _send_renter_suggestion_to_chat(
         ctx, uid, update.message.chat.id, text,
-        reply_to_message_id=getattr(update.message, "message_id", None),
+        reply_to_message_id=_incoming_reply_target(update, uid),
         confirming=confirming)
 
 
@@ -1381,8 +1392,8 @@ async def send_intake_fix_question(update, ctx, uid, text, *, confirming=None,
         f"Em chưa ghép câu này vào tin. {get_pronoun(uid).capitalize()} xác nhận nếu đây là nội dung sửa nhé.",
         reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
             "Đây là nội dung sửa tin", callback_data=f"paste:fix:{token}")]]),
-        **({"reply_to_message_id": update.message.message_id}
-           if getattr(update.message, "message_id", None) else {}))
+        **({"reply_to_message_id": target}
+           if (target := _incoming_reply_target(update, uid)) else {}))
     return True
 
 
@@ -1391,8 +1402,8 @@ async def send_repeat_received(update, ctx, uid):
     await ctx.bot.send_message(
         update.message.chat.id,
         f"{get_pronoun(uid).capitalize()} đã gửi nội dung này rồi, em đã nhận nhé ✓",
-        **({"reply_to_message_id": update.message.message_id}
-           if getattr(update.message, "message_id", None) else {}))
+        **({"reply_to_message_id": target}
+           if (target := _incoming_reply_target(update, uid)) else {}))
 
 
 def _listing_open_keyboard(listing_id, label="👀 Xem căn"):
@@ -1410,8 +1421,8 @@ async def send_same_post_waiting(update, ctx, uid, same):
         update.message.chat.id,
         f"Em đang chờ {pn} trả lời ở câu hỏi phía trên về căn <b>{html.escape(label)}</b> nhé ☝️",
         parse_mode="HTML", reply_markup=_listing_open_keyboard(old["id"]),
-        **({"reply_to_message_id": update.message.message_id}
-           if getattr(update.message, "message_id", None) else {}))
+        **({"reply_to_message_id": target}
+           if (target := _incoming_reply_target(update, uid)) else {}))
 
 
 async def hold_duplicate_intake(update, ctx, uid, text, photos, duplicate,
@@ -1421,10 +1432,10 @@ async def hold_duplicate_intake(update, ctx, uid, text, photos, duplicate,
         uid, update.message.chat.id, text, list(photos or []),
         source="duplicate_hold",
         forward_source=forward_source,
-        reply_to_message_id=getattr(update.message, "message_id", None))
+        reply_to_message_id=_incoming_reply_target(update, uid))
     if row and paste_drafts.is_cap_pending(row):
         await _ask_cap(ctx, update.message.chat.id, row, uid,
-                       reply_to_message_id=getattr(update.message, "message_id", None))
+                       reply_to_message_id=_incoming_reply_target(update, uid))
         row = None
     if not row:
         if album_key:
@@ -1435,8 +1446,8 @@ async def hold_duplicate_intake(update, ctx, uid, text, photos, duplicate,
         return await ctx.bot.send_message(
             update.message.chat.id, text_out, parse_mode="HTML",
             reply_markup=kb,
-            **({"reply_to_message_id": update.message.message_id}
-               if getattr(update.message, "message_id", None) else {}))
+            **({"reply_to_message_id": target}
+               if (target := _incoming_reply_target(update, uid)) else {}))
 
     await _ask_duplicate_confirm(
         _say, ctx, row["id"], duplicate, get_pronoun(uid),
@@ -1608,8 +1619,8 @@ async def send_intake_refusal(update, ctx, uid, text, reason, *, strike):
     await ctx.bot.send_message(
         update.message.chat.id, message,
         reply_markup=menu_button_keyboard(),
-        **({"reply_to_message_id": update.message.message_id}
-           if getattr(update.message, "message_id", None) else {}))
+        **({"reply_to_message_id": target}
+           if (target := _incoming_reply_target(update, uid)) else {}))
 
 
 async def maybe_offtopic_redirect(update, ctx, uid, text):
@@ -1628,8 +1639,8 @@ async def maybe_offtopic_redirect(update, ctx, uid, text):
                 update.message.chat.id,
                 bot.HELP_TEXT.format(pn=get_pronoun(uid), cmds=feat_menu.help_command_line()),
                 parse_mode="HTML", reply_markup=bot._help_keyboard(),
-                **({"reply_to_message_id": update.message.message_id}
-                   if getattr(update.message, "message_id", None) else {}))
+                **({"reply_to_message_id": target}
+                   if (target := _incoming_reply_target(update, uid)) else {}))
             return True
         return False
     if db.refusal_opens_photo_window(text, listing_parser.intake_verdict(text)[1]):
@@ -1651,8 +1662,8 @@ async def maybe_offtopic_redirect(update, ctx, uid, text):
     await ctx.bot.send_message(
         update.message.chat.id, message,
         reply_markup=menu_button_keyboard(),
-        **({"reply_to_message_id": update.message.message_id}
-           if getattr(update.message, "message_id", None) else {}))
+        **({"reply_to_message_id": target}
+           if (target := _incoming_reply_target(update, uid)) else {}))
     return True
 
 
@@ -1676,8 +1687,8 @@ async def redirect_beside_post(update, ctx, uid, text):
     await ctx.bot.send_message(
         update.message.chat.id, message,
         reply_markup=menu_button_keyboard(),
-        **({"reply_to_message_id": update.message.message_id}
-           if getattr(update.message, "message_id", None) else {}))
+        **({"reply_to_message_id": target}
+           if (target := _incoming_reply_target(update, uid)) else {}))
     return True
 
 
@@ -2395,7 +2406,7 @@ async def ask_late_photo_choice(update, ctx, uid, text, buf):
     _buffers.pop(uid, None)
     row_new, _dropped = _keep_paste_buffer(
         uid, {"texts": [text], "photos": [], "chat_id": buf["chat_id"]},
-        reply_to_message_id=getattr(update.message, "message_id", None))
+        reply_to_message_id=_incoming_reply_target(update, uid))
     old = db.get_paste_draft(buf["late_target"]["id"]) if hasattr(db, "get_paste_draft") else buf["late_target"]
     rows = [r for r in (old or buf["late_target"], row_new) if r]
     if len({r["id"] for r in rows}) < 2:
@@ -3115,12 +3126,17 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
             send_kw["reply_to_message_id"] = reply_to_message_id
         retry = "\n".join(confirming_data["field_errors"])
         prefix = (retry + "\n\n" if retry else "")
-        await ctx.bot.send_message(
-            chat_id,
-            prefix + f"Em đã lưu nháp tin này rồi 📝"
-            f" {get_pronoun(uid).capitalize()} xác nhận tin trước xong, em hiện tin này tiếp nhé!",
-            **send_kw)
-        await _resend_restored_confirming(ctx, chat_id, uid)
+        bridge_channel = bridge_db.active_channel(uid)
+        with relay_as("card") if bridge_channel else nullcontext():
+            await ctx.bot.send_message(
+                chat_id,
+                prefix + f"Em đã lưu nháp tin này rồi 📝"
+                f" {get_pronoun(uid).capitalize()} xác nhận tin trước xong, em hiện tin này tiếp nhé!",
+                **send_kw)
+        resent = await _resend_restored_confirming(ctx, chat_id, uid)
+        if bridge_channel and not resent:
+            await _send_current_confirming_card(
+                ctx, chat_id, uid, ctx.user_data["confirming"]["listing_id"])
         return listing_id
     l = db.get_listing(listing_id)
     if fwd_source and l and not buf.get("duplicate_of"):
@@ -5454,7 +5470,8 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
     price = fmt_price(parsed.get("price_vnd")) if parsed.get("price_vnd") else None
     context = " ".join(str(x) for x in (building, price) if x)
     if context:
-        text = f"Căn {context}: {text}"
+        subject = context if str(building).casefold().startswith("c\u0103n") else f"Căn {context}"
+        text = f"{subject}: {text}"
     markup = _missing_keyboard_for_fields(listing_id, fields)
     old_prompt = set(previous.get("prompt_fields") or [])
     active_group = set((previous.get("plan_groups") or [[]])[0])
@@ -6734,12 +6751,12 @@ async def _handle_answer(update, ctx, awaiting, text):
         if not bridge_db.active_channel(uid):
             await reply(message)
             return
-        msg = getattr(update, "message", None)
         with relay_as("ask_field"):
+            target = _incoming_reply_target(update, uid)
             await ctx.bot.send_message(
                 chat_id, message,
                 reply_markup=_missing_keyboard_for_fields(listing_id, [field]),
-                reply_to_message_id=getattr(msg, "message_id", None))
+                **({"reply_to_message_id": target} if target else {}))
 
     availability_phrase = (
         field == "available_from"

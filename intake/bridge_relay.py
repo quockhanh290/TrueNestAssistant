@@ -324,10 +324,13 @@ class RelayRequest(BaseRequest):
             if reply is None:
                 reply = _dict(data.get("reply_parameters")).get("message_id")
             direct = bridge_db.source_for_message(broker_id, channel, reply)
+            replied_relay = bridge_db.latest_version(broker_id, channel, reply)
             latest_source = bridge_db.latest_source(broker_id, channel)
             previous = bridge_db.latest_version(broker_id, channel, mid)
             if direct:
                 quote_ref = direct.get("src_ref")
+            elif kind == "ask_field" and replied_relay:
+                quote_ref = replied_relay.get("quote_ref")
             elif (previous and (not latest_source
                                 or float(latest_source["created_at"]) <= float(previous["created_at"]))):
                 quote_ref = previous.get("quote_ref")
