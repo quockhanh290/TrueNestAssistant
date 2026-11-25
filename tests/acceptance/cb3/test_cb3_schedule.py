@@ -378,7 +378,11 @@ def contact_handler():
     feat = prod("renter.feat_renter")
     app_ = feat.build_application("123456:TESTTOKEN")
     update = real_contact_update()
-    matched = [h for group in sorted(app_.handlers) for h in app_.handlers[group] if h.check_update(update)]
+    # A TypeHandler takes every update (e.g. a group=-1 hook that logs or gates updates) and is not the contact
+    # handler; skip it so the first real handler that takes a contact is found.
+    from telegram.ext import TypeHandler
+    matched = [h for group in sorted(app_.handlers) for h in app_.handlers[group]
+               if not isinstance(h, TypeHandler) and h.check_update(update)]
     assert matched, "no handler takes a contact"
     return matched[0]
 

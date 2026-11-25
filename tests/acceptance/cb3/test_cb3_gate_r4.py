@@ -116,8 +116,10 @@ def labels(call):
 
 
 def pick_messages(bot, uid):
+    # v3 pending viewings (docs/design/v3-pending-viewings-spec-2026-11-23.md section 4): the main button of the
+    # "renter sent times" message now opens /viewings?tab=pending; only the "see each home" button keeps /pick/.
     return [c for c in bot.calls if c["method"] == "send_message" and c["chat_id"] == uid
-            and [u for u in urls(c) if "/pick/" in u]]
+            and [u for u in urls(c) if "/pick/" in u or "/viewings" in u]]
 
 
 def renter_cancel(app, rid, key):
@@ -286,6 +288,8 @@ def test_every_notice_kind_in_the_code_has_a_scene_here():
         found |= set(re.findall(r"notice:([a-z_]+)", pathlib.Path(ROOT, name).read_text("utf-8")))
     # DEAL30: notice:deal_check has its own scenes in all five languages in deal30/test_deal30_renter_check.py.
     found -= {"deal_check"}
+    # KHO RULE (24/11): notice:price_changed has its own scenes in tests/acceptance/kho_rule.
+    found -= {"price_changed"}
     # S9B (coordinator 10/11): followup_remind / followup_movein have their own scenes in tests/acceptance/s9b.
     found -= {"followup_remind", "followup_movein"}
     assert found and found - set(KEYS) == set()
@@ -423,11 +427,38 @@ def drop_homes(rw, rid, status="deleted"):
         rw.set_status(row["listing_id"], status)
 
 
+def break_viewings(rw):
+    """Make the confirm fail while it writes the viewing row.
+
+    Changed 24/11/2026: these tests used drop_homes() to make the confirm fail, but decision 64 of the kho rule
+    (.coord/kho-rule/spec.md:251-253) lets a broker who removed his own listings still confirm at the locked price,
+    so that no longer fails. The fault is now a SQLite trigger, like the notice:booked test below."""
+    with closing(sqlite3.connect(rw.path)) as conn:
+        conn.execute("CREATE TRIGGER stop_viewing BEFORE INSERT ON viewings BEGIN SELECT RAISE(ABORT, 'disk full'); END")
+        conn.commit()
+
+
+def mend_viewings(rw):
+    with closing(sqlite3.connect(rw.path)) as conn:
+        conn.execute("DROP TRIGGER stop_viewing")
+        conn.commit()
+
+
 def test_a_confirm_that_fails_on_the_viewing_leaves_no_client(app, rw):
+    s = stage(app, rw, uids=(T,))
+    break_viewings(rw)
+    status, body = confirm(app, s.rid, T, SLOTS[0])
+    assert_nothing_opened(app, rw, s, T, status, body)
+
+
+def test_a_broker_who_removed_his_own_homes_can_still_confirm(app, rw):
+    """Decision 64 (.coord/kho-rule/spec.md:251-253, test n64_gone): removing his own listings (not reporting them
+    rented) does not break the booking; the confirm goes through."""
     s = stage(app, rw, uids=(T,))
     drop_homes(rw, s.rid)
     status, body = confirm(app, s.rid, T, SLOTS[0])
-    assert_nothing_opened(app, rw, s, T, status, body)
+    assert status == 200, body
+    assert len(rw.viewings(T)) == 1
 
 
 def test_a_confirm_that_fails_after_the_viewing_leaves_no_viewing_and_no_client(app, rw):
@@ -444,7 +475,7 @@ def test_a_failed_confirm_keeps_a_client_the_broker_already_had(app, rw):
     """Control: green today; it stops the repair from deleting the broker's own row."""
     s = stage(app, rw, uids=(T,))
     made = prod("db.clients").create_client(T, name="Khách cũ của Tuấn", phone=CONTACT, status="new")
-    drop_homes(rw, s.rid)
+    break_viewings(rw)
     assert confirm(app, s.rid, T, SLOTS[0])[0] != 200
     assert [(c["id"], c["name"]) for c in rw.clients(T)] == [(made, "Khách cũ của Tuấn")]
 
@@ -452,11 +483,9 @@ def test_a_failed_confirm_keeps_a_client_the_broker_already_had(app, rw):
 def test_after_a_failed_confirm_the_broker_can_confirm_again(app, rw):
     """Control: green today; the retry must make one client, not two."""
     s = stage(app, rw, uids=(T,))
-    ids = [r["listing_id"] for r in rw.shortlist(s.rid)]
-    drop_homes(rw, s.rid)
+    break_viewings(rw)
     assert confirm(app, s.rid, T, SLOTS[0])[0] != 200
-    for listing_id in ids:
-        rw.set_status(listing_id, "submitted")
+    mend_viewings(rw)
     assert confirm(app, s.rid, T, SLOTS[0])[0] == 200
     assert len(rw.clients(T)) == 1 and len(rw.viewings(T)) == 1
 
