@@ -309,6 +309,7 @@ a.btn{text-decoration:none}
 .kfacts{margin:9px 0 0;color:var(--b-ink);font:400 13px var(--f-ui)}
 .kfoot{display:flex;align-items:center;gap:8px;margin-top:11px;padding-top:10px;border-top:1px solid var(--b-line);color:var(--b-ink-2);font:400 13px var(--f-ui)}
 .kfoot .av{width:26px;height:26px;font-size:12px}
+.kfoot .kdate{margin-left:auto;white-space:nowrap}
 .kstory,.kflag{margin:8px 0 0;color:var(--b-open);font:500 12.5px/1.4 var(--f-ui)}
 .kflag{display:flex;align-items:flex-start;gap:5px;color:var(--b-urgent)}
 .kskc .kbd{display:grid;gap:8px}

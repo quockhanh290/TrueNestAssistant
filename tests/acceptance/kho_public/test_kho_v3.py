@@ -216,10 +216,10 @@ def _card_id(page):
 
 def test_list_row_tells_the_other_price(page):
     page.goto(page.base + "/kho?view=list")
-    page.wait_for_selector(".group .row")
-    rows = page.locator(".group .row")
+    page.wait_for_selector(".kcard")   # KHO-M24 (24/11): photo cards on the list view
+    rows = page.locator(".kcard")
     assert rows.count() == 2
-    text = page.inner_text(".group")
+    text = " ".join(rows.all_inner_texts())
     assert "Còn được rao ở 13,5tr" in text
     assert "Gộp từ" not in text
     assert page.errors == []
@@ -265,7 +265,7 @@ def test_dark_scheme_follows_the_device(page):
 
 def test_list_chips_match_mock_and_fit_390(page):
     page.goto(page.base + "/kho?view=list")
-    page.wait_for_selector(".group:not([aria-busy]) .row")
+    page.wait_for_selector(".kcard")
     texts = [t.strip() for t in page.locator("button.chip[data-act=sheet]").all_inner_texts()]
     assert any("Bộ lọc" in t for t in texts), texts
     assert any(t.replace(" ", "").endswith("PN") for t in texts), texts
@@ -276,8 +276,8 @@ def test_list_chips_match_mock_and_fit_390(page):
 
 def test_list_row_shows_update_date(page):
     page.goto(page.base + "/kho?view=list")
-    page.wait_for_selector(".group:not([aria-busy]) .row")
-    for text in page.locator(".group .row").all_inner_texts():
+    page.wait_for_selector(".kcard")
+    for text in page.locator(".kcard").all_inner_texts():
         assert re.search(r"\b\d{1,2}/\d{1,2}\b", text), text
 
 

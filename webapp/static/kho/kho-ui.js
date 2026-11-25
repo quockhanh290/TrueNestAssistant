@@ -97,14 +97,15 @@
   function skRows(n) { var h = ''; for (var i = 0; i < n; i++) { h += skRow(); } return '<div class="group" aria-busy="true" aria-label="' + esc(t('loading')) + '">' + h + '</div>'; }
   function kcard(e, i) {
     var c = D.card(e, S.lang, S.meta), story = D.priceStory(e, S.lang), url = safeUrl(c.thumb);
-    var facts = [D.bedsText(S.lang, e.bedrooms), e.bathrooms === null || e.bathrooms === undefined ? '' : e.bathrooms + ' ' + t('k.bath'), c.area].filter(Boolean);
+    var facts = [D.bedsText(S.lang, e.bedrooms), e.bathrooms === null || e.bathrooms === undefined ? '' : e.bathrooms + ' ' + t('k.bath'), c.area].filter(Boolean), date = rowDate(e);
     return '<article class="kcard" data-act="open" data-id="' + esc(c.id) + '" role="link" tabindex="0"><div class="kph t' + (i % 6) + '">' +
       (url ? '<img src="' + url + '" alt="" loading="lazy">' : '<div class="knophoto">' + ic('home') + '<span>' + esc(t('nophoto')) + '</span></div>') +
       '<button class="kcmp' + (D.compare.has(c.id) ? ' on' : '') + '" data-act="cmp" data-id="' + esc(c.id) + '" aria-label="' + esc(t('cmp.add')) + '">' + ic('check', 's') + '</button>' +
       '<span class="kprice"><b>' + esc(c.price) + '</b><small>' + esc(c.perMonth) + '</small></span>' +
       (c.photoCount ? '<span class="kcount">' + ic('photo', 's') + esc(c.photoCount) + '</span>' : '') + '</div>' +
       '<div class="kbd"><h2>' + esc(c.title) + '</h2><p class="kad">' + ic('pin', 's') + esc([c.ward, c.district].filter(Boolean).join(' · ')) + '</p>' +
-      '<p class="kfacts">' + esc(facts.join(' · ')) + '</p><div class="kfoot"><span class="av a' + (i % 4) + '">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><span>' + esc(c.broker) + '</span></div>' +
+      '<p class="kfacts">' + esc(facts.join(' · ')) + '</p><div class="kfoot"><span class="av a' + (i % 4) + '">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><span>' + esc(c.broker) + '</span>' +
+      (date ? '<span class="kdate">' + esc(date) + '</span>' : '') + '</div>' +
       (story && story.listLine ? '<p class="kstory">' + esc(story.listLine) + '</p>' : '') +
       (story && story.suspectLine ? '<p class="kflag">' + ic('warn', 's') + esc(story.suspectLine) + '</p>' : '') + '</div></article>';
   }
@@ -290,7 +291,8 @@
     var hl = (e.highlights || []).map(function (h) { return '<li>' + ic('check', 's') + '<span>' + esc(h) + '</span></li>'; }).join('');
     var inCmp = D.compare.has(e.id), url = D.botUrl(S.meta, e);
     var title = D.shortTitle(e, S.lang, S.meta) + (e.area_m2 ? ' · ' + e.area_m2 + ' m²' : '');
-    var cta = url ? '<a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + ic('eye', 's') + esc(t('ask')) + '</a>' : '<button class="btn" disabled>' + ic('eye', 's') + esc(t('ask.off')) + '</button>';
+    var noBot = !(S.meta && S.meta.renter_bot), requestOff = !noBot && !!S.meta.request_unavailable;
+    var cta = url ? '<a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + ic('eye', 's') + esc(t('ask')) + '</a>' : '<button class="btn" disabled>' + ic('eye', 's') + esc(t(requestOff ? 'ask.off' : 'ask')) + '</button>';
     var story = D.priceStory(e, S.lang);
     var many = story ? '<button class="mp" data-act="prices"><span>' + ic('info', 's') + '<b>' + esc(t('lv.row', { k: story.prices.length })) + '</b></span><span class="ch">' + esc(t('lv.all')) + ic('right', 's') + '</span></button>' : '';
     var badges = '<div class="badges"><span>' + esc(D.typeLabel(S.lang, e.property_type, S.meta)) + '</span>' +
@@ -300,7 +302,7 @@
     var facts = '<div class="kf">' + fact('bed', e.bedrooms === null || e.bedrooms === undefined ? '-' : String(e.bedrooms), t('k.bed')) +
       fact('bath', e.bathrooms === null || e.bathrooms === undefined ? '-' : String(e.bathrooms), t('k.bath')) +
       fact('area', e.area_m2 === null || e.area_m2 === undefined ? '-' : String(e.area_m2), 'm²') +
-      fact('sofa', e.furnishing ? D.codeLabel(S.meta, 'furnishing', e.furnishing) : '-', t('k.furn')) + '</div>';
+      fact('sofa', e.furnishing ? t('furn.short.' + e.furnishing) : '-', t('k.furn')) + '</div>';
     var cost = '', total = null;
     if (typeof e.deposit_months === 'number' && e.deposit_months >= 0) {
       var pay = typeof e.pay_months === 'number' ? e.pay_months : 1, prepaid = e.price_vnd * pay, deposit = e.price_vnd * e.deposit_months;
@@ -328,7 +330,8 @@
       '<div class="sech">' + esc(t('specs')) + '</div><table class="terms"><tbody>' + terms + '</tbody></table>' + market(e) +
       '<div class="sech">' + esc(t('mp.head')) + '</div>' + areaMap(e.map) + '<p class="mapt">' + ic('pin', 's') + '<span>' + esc(t('mp.label', { w: e.ward || '-', d: e.district || '-' })) + '</span></p>' + agent +
       '<div class="priv">' + ic('info', 's') + '<span>' + esc(t('privacy')) + '</span></div><div class="pad"></div></div>' + aside + '</div></div></div>' +
-      '<div class="bar detail-bar"><div class="barprice"><b>' + esc(c.price) + '<small>' + esc(c.perMonth) + '</small></b>' + (story ? '<span>' + esc(t('best')) + '</span>' : '') + '</div>' + cta + '</div>' +
+      '<div class="bar detail-bar"><div class="barprice"><b>' + esc(c.price) + '<small>' + esc(c.perMonth) + '</small></b>' + (story ? '<span>' + esc(t('best')) + '</span>' : '') + '</div>' +
+      (noBot ? '<span class="nobot">' + esc(t('ask.nobot')) + '</span>' : '') + cta + '</div>' +
       (S.shareCopied ? '<div class="toast" role="status">' + esc(t('share.copied')) + '</div>' : '') + modal + (S.pricesOpen && story ? pricesSheet(story) : '');
   }
   /* The price levels of a merged home: price, how many posts, best / may-be-wrong tags. Never who posted. */
