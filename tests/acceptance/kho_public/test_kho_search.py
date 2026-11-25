@@ -3,6 +3,7 @@ GET /api/kho?q=... loc phia may chu. Pham vi khop (va CHI pham vi nay): phuong +
 bo dau, chu thuong, d/đ nhu nhau; moi tu cua q phai xuat hien. KHONG tim theo duong, toa nha, mo ta (kho chi cong khai
 toi muc phuong, D13/D34). q dai hon 60 ky tu bi cat. Rong = nhu cu. Ket hop bo loc cu va chia trang.
 Spec .coord/kho-public-mock24/spec.md muc 5."""
+import time
 from urllib.parse import quote
 
 from kho_public_harness import A, B, C, D, add, db  # noqa: F401
@@ -101,7 +102,8 @@ def _age(db, lid, days):
     import time
     from contextlib import closing
     with closing(sqlite3.connect(db)) as conn:
-        conn.execute("UPDATE tg_listings SET updated_at=? WHERE id=?", (time.time() - days * 86400, lid))
+        conn.execute("UPDATE tg_listings SET created_at=?, updated_at=? WHERE id=?",
+                     (time.time() - days * 86400, time.time() - days * 86400, lid))
         conn.commit()
 
 
@@ -113,7 +115,8 @@ def test_updated_at_comes_from_the_filtered_result(web, db):
     everything = q(web, "limit=50", "10.0.6.1")
     villa = q(web, "limit=50&q=villa", "10.0.6.1")
     assert villa["total"] == 1
-    assert villa["facets"]["updated_at"] == max(i["updated_at"] for i in villa["items"])
+    # the kho entry time is max(created_at, confirmed_at, public_updated_at) of its copies (db/kho_review.py)
+    assert abs(villa["facets"]["updated_at"] - (time.time() - 5 * 86400)) < 120, "the villa's own time"
     assert villa["facets"]["updated_at"] < everything["facets"]["updated_at"] - 4 * 86400, \
         "the villa alone was updated 5 days ago, the kho today"
     filt = q(web, "limit=50&district=%s" % quote("Ngũ Hành Sơn"), "10.0.6.1")
