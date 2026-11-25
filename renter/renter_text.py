@@ -2883,6 +2883,123 @@ def booked_price_lines(lang, broker_name, payload):
     return rows
 
 
+# Lịch rảnh v3 (owner approved 25/11/2026): public renter copy for the v3 schedule screen.
+_S3_SCHEDULE_KINDS = tuple((
+    "s3_heading s3_sub s3_loading_sub s3_sum_title s3_sum_title_days s3_days_one s3_days_many "
+    "s3_hours_one s3_hours_many s3_day_caption s3_band_range s3_band_all s3_band_none "
+    "s3_homes_title s3_homes_meta s3_contact_title s3_channel_phone s3_use_tg_phone "
+    "s3_send_none s3_send_n s3_picked_title s3_picked_hint s3_done s3_sheet_title s3_sheet_hint "
+    "s3_leg_open s3_leg_mark s3_noslots_title s3_noslots_body s3_nohome_title s3_nohome_body "
+    "s3_error_title s3_error_body s3_session_title s3_session_body"
+).split())
+SCHEDULE_KINDS = SCHEDULE_KINDS + _S3_SCHEDULE_KINDS
+KINDS = KINDS + _S3_SCHEDULE_KINDS
+_S3_SCHEDULE_TRANSLATIONS = {
+    "en": {
+        "s3_heading": "When are you free?", "s3_sub": "Pick every hour you're free. An agent will confirm one.",
+        "s3_loading_sub": "Loading viewing hours…", "s3_sum_title": "free hours picked",
+        "s3_sum_title_days": "free hours picked · {days}", "s3_days_one": "{n} day", "s3_days_many": "{n} days",
+        "s3_hours_one": "{n} hour", "s3_hours_many": "{n} hours",
+        "s3_day_caption": "Viewing day · {n} days with hours", "s3_band_range": "{from}–{to}",
+        "s3_band_all": "Whole session", "s3_band_none": "No hours", "s3_homes_title": "Homes to view",
+        "s3_homes_meta": "{homes} homes · {brokers} agents", "s3_contact_title": "Agents contact you via",
+        "s3_channel_phone": "Phone", "s3_use_tg_phone": "Use Telegram number",
+        "s3_send_none": "Pick at least 1 hour to send", "s3_send_n": "Send {n} free hours",
+        "s3_picked_title": "Hours picked", "s3_picked_hint": "{hours} · {days}. Tap an hour to unpick it.",
+        "s3_done": "Done", "s3_sheet_title": "Choose a viewing day",
+        "s3_sheet_hint": "Only days with open hours can be picked.", "s3_leg_open": "Has open hours",
+        "s3_leg_mark": "Has picked hours", "s3_noslots_title": "No hours left to pick",
+        "s3_noslots_body": "The viewing hours of the {homes} you picked have passed or are full for the next 7 days. You can pick more homes to view.",
+        "s3_nohome_title": "No home to book yet",
+        "s3_nohome_body": "Tap Like on the homes you want in the comparison, then come back here to pick your free hours.",
+        "s3_error_title": "Couldn't load viewing hours", "s3_error_body": "The connection is unstable. Check it and try again.",
+        "s3_session_title": "Session expired", "s3_session_body": "Close the app and open it again from the TrueNest bot to keep booking.",
+    },
+    "vi": {
+        "s3_heading": "Bạn rảnh lúc nào?", "s3_sub": "Chọn mọi giờ bạn rảnh. Môi giới sẽ chốt một giờ.",
+        "s3_loading_sub": "Đang tải giờ xem của các căn…", "s3_sum_title": "giờ rảnh đã chọn",
+        "s3_sum_title_days": "giờ rảnh đã chọn · {days}", "s3_days_one": "{n} ngày", "s3_days_many": "{n} ngày",
+        "s3_hours_one": "{n} giờ", "s3_hours_many": "{n} giờ", "s3_day_caption": "Ngày xem · còn {n} ngày có giờ",
+        "s3_band_range": "{from}–{to}h", "s3_band_all": "Cả buổi", "s3_band_none": "Hết giờ",
+        "s3_homes_title": "Căn sẽ xem", "s3_homes_meta": "{homes} căn · {brokers} môi giới",
+        "s3_contact_title": "Môi giới liên hệ bạn qua", "s3_channel_phone": "Điện thoại",
+        "s3_use_tg_phone": "Dùng số Telegram", "s3_send_none": "Chọn ít nhất 1 giờ để gửi",
+        "s3_send_n": "Gửi {n} khung rảnh", "s3_picked_title": "Giờ đã chọn",
+        "s3_picked_hint": "{hours} · {days}. Chạm một giờ để bỏ chọn.", "s3_done": "Xong",
+        "s3_sheet_title": "Chọn ngày xem", "s3_sheet_hint": "Chỉ mở những ngày còn giờ xem được.",
+        "s3_leg_open": "Còn giờ xem", "s3_leg_mark": "Có giờ đã chọn",
+        "s3_noslots_title": "Không còn giờ nào chọn được",
+        "s3_noslots_body": "Giờ xem của {homes} bạn chọn đã qua hoặc đã kín trong 7 ngày tới. Bạn có thể chọn thêm căn khác để xem.",
+        "s3_nohome_title": "Chưa có căn nào để đặt lịch",
+        "s3_nohome_body": "Bấm Ưng ý ở các căn bạn thích trong màn so sánh, rồi quay lại đây chọn giờ rảnh.",
+        "s3_error_title": "Không tải được lịch xem", "s3_error_body": "Mạng đang chập chờn. Kiểm tra kết nối rồi thử lại.",
+        "s3_session_title": "Phiên đã hết hạn", "s3_session_body": "Bạn đóng ứng dụng rồi mở lại từ bot TrueNest để tiếp tục đặt lịch xem.",
+    },
+    "ru": {
+        "s3_heading": "Когда вы свободны?", "s3_sub": "Выберите все свободные часы. Агент подтвердит один из них.",
+        "s3_loading_sub": "Загружаем часы для просмотра…", "s3_sum_title": "выбрано свободных часов",
+        "s3_sum_title_days": "выбрано свободных часов · {days}", "s3_days_one": "{n} день", "s3_days_many": "{n} дней",
+        "s3_hours_one": "{n} час", "s3_hours_many": "{n} часов", "s3_day_caption": "День просмотра · доступно дней: {n}",
+        "s3_band_range": "{from}–{to}", "s3_band_all": "Весь период", "s3_band_none": "Нет часов",
+        "s3_homes_title": "Жильё для просмотра", "s3_homes_meta": "{homes} объектов · {brokers} агентов",
+        "s3_contact_title": "Агенты свяжутся с вами через", "s3_channel_phone": "Телефон",
+        "s3_use_tg_phone": "Использовать номер Telegram", "s3_send_none": "Выберите хотя бы 1 час",
+        "s3_send_n": "Отправить свободные часы: {n}", "s3_picked_title": "Выбранные часы",
+        "s3_picked_hint": "{hours} · {days}. Нажмите на час, чтобы отменить выбор.", "s3_done": "Готово",
+        "s3_sheet_title": "Выберите день просмотра", "s3_sheet_hint": "Можно выбрать только дни со свободными часами.",
+        "s3_leg_open": "Есть свободные часы", "s3_leg_mark": "Есть выбранные часы",
+        "s3_noslots_title": "Свободных часов не осталось",
+        "s3_noslots_body": "Часы просмотра выбранных объектов ({homes}) прошли или заняты на ближайшие 7 дней. Вы можете выбрать другое жильё.",
+        "s3_nohome_title": "Пока нечего бронировать",
+        "s3_nohome_body": "Отметьте понравившееся жильё в сравнении и вернитесь сюда, чтобы выбрать свободные часы.",
+        "s3_error_title": "Не удалось загрузить часы просмотра", "s3_error_body": "Соединение нестабильно. Проверьте его и попробуйте снова.",
+        "s3_session_title": "Сеанс истёк", "s3_session_body": "Закройте приложение и снова откройте его из бота TrueNest, чтобы продолжить.",
+    },
+    "zh": {
+        "s3_heading": "您什么时候有空？", "s3_sub": "请选择所有空闲时段，经纪人会确认其中一个。",
+        "s3_loading_sub": "正在加载看房时段…", "s3_sum_title": "已选空闲时段",
+        "s3_sum_title_days": "已选空闲时段 · {days}", "s3_days_one": "{n}天", "s3_days_many": "{n}天",
+        "s3_hours_one": "{n}小时", "s3_hours_many": "{n}小时", "s3_day_caption": "看房日期 · {n}天有可选时段",
+        "s3_band_range": "{from}–{to}点", "s3_band_all": "整个时段", "s3_band_none": "没有时段",
+        "s3_homes_title": "要看的房源", "s3_homes_meta": "{homes}套房源 · {brokers}位经纪人",
+        "s3_contact_title": "经纪人通过以下方式联系您", "s3_channel_phone": "电话",
+        "s3_use_tg_phone": "使用 Telegram 号码", "s3_send_none": "请至少选择1个时段",
+        "s3_send_n": "发送{n}个空闲时段", "s3_picked_title": "已选时段",
+        "s3_picked_hint": "{hours} · {days}。点击时段即可取消选择。", "s3_done": "完成",
+        "s3_sheet_title": "选择看房日期", "s3_sheet_hint": "只能选择还有空闲时段的日期。",
+        "s3_leg_open": "有空闲时段", "s3_leg_mark": "有已选时段", "s3_noslots_title": "没有可选时段了",
+        "s3_noslots_body": "您所选的{homes}套房源在未来7天的看房时段已过或已满。您可以选择更多房源。",
+        "s3_nohome_title": "还没有可预约的房源",
+        "s3_nohome_body": "请在比较页面赞喜欢的房源，然后返回这里选择您的空闲时段。",
+        "s3_error_title": "无法加载看房时段", "s3_error_body": "网络连接不稳定，请检查后重试。",
+        "s3_session_title": "会话已过期", "s3_session_body": "请关闭应用并从 TrueNest 机器人重新打开，以继续预约看房。",
+    },
+    "ko": {
+        "s3_heading": "언제 시간이 되시나요?", "s3_sub": "가능한 시간을 모두 선택하세요. 중개인이 한 시간을 확정합니다.",
+        "s3_loading_sub": "방문 가능 시간을 불러오는 중…", "s3_sum_title": "선택한 가능 시간",
+        "s3_sum_title_days": "선택한 가능 시간 · {days}", "s3_days_one": "{n}일", "s3_days_many": "{n}일",
+        "s3_hours_one": "{n}시간", "s3_hours_many": "{n}시간", "s3_day_caption": "방문일 · 가능한 날짜 {n}일",
+        "s3_band_range": "{from}–{to}시", "s3_band_all": "시간대 전체", "s3_band_none": "가능 시간 없음",
+        "s3_homes_title": "방문할 집", "s3_homes_meta": "집 {homes}채 · 중개인 {brokers}명",
+        "s3_contact_title": "중개인 연락 방법", "s3_channel_phone": "전화",
+        "s3_use_tg_phone": "Telegram 번호 사용", "s3_send_none": "보낼 시간을 1개 이상 선택하세요",
+        "s3_send_n": "가능 시간 {n}개 보내기", "s3_picked_title": "선택한 시간",
+        "s3_picked_hint": "{hours} · {days}. 시간을 누르면 선택이 해제됩니다.", "s3_done": "완료",
+        "s3_sheet_title": "방문 날짜 선택", "s3_sheet_hint": "방문 가능한 시간이 있는 날짜만 선택할 수 있습니다.",
+        "s3_leg_open": "가능 시간 있음", "s3_leg_mark": "선택한 시간 있음", "s3_noslots_title": "선택할 시간이 없습니다",
+        "s3_noslots_body": "선택한 집 {homes}곳의 방문 시간이 지났거나 앞으로 7일 동안 모두 찼습니다. 다른 집을 더 선택할 수 있습니다.",
+        "s3_nohome_title": "아직 예약할 집이 없습니다",
+        "s3_nohome_body": "비교 화면에서 마음에 드는 집을 선택한 뒤 돌아와 가능한 시간을 골라 주세요.",
+        "s3_error_title": "방문 시간을 불러오지 못했습니다", "s3_error_body": "연결이 불안정합니다. 네트워크를 확인하고 다시 시도하세요.",
+        "s3_session_title": "세션이 만료되었습니다", "s3_session_body": "앱을 닫고 TrueNest 봇에서 다시 열어 예약을 계속하세요.",
+    },
+}
+for _lang, _translations in _S3_SCHEDULE_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
 # UX bot khach dot 1 (24/11/2026): the renter bot locks its buttons like the broker bot (✓ / ↩), back + cancel on the
 # writing step, change channel, skip the note question, and the sentence /start adds when it drops an unfinished draft.
 _add_texts({

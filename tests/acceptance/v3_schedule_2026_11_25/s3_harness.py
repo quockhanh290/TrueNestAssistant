@@ -90,6 +90,9 @@ def ready(app, rw, phone, lang="vi", dark=False, **kw):
     """Renter of sample D liked the homes of L and T; open /v3/schedule/<rid> and wait for the ready state."""
     rid, _, _ = rw.scene(lang=lang)
     pick_homes(app, rid, L, T)
+    # the app sends the Telegram language as X-App-Lang and the server lets it win (renter_rules.preferred_language,
+    # api2.js request headers), so an English renter has Telegram in English too
+    kw.setdefault("lang", lang)
     p = phone(**kw)
     if dark:
         p.page.add_init_script(DARK)
