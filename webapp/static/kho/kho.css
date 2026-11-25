@@ -283,3 +283,72 @@ a.btn{text-decoration:none}
 .hm-stat{flex-wrap:wrap}
 .rowsk{display:flex;gap:12px;padding:12px;position:relative}
 .rowsk+.rowsk::before{content:"";position:absolute;left:108px;right:0;top:0;border-top:1px solid var(--b-line)}
+
+/* KHO-M24 (24/11/2026): chi tiết công khai */
+.detail-main{width:100%;margin:0 auto}
+.kgal,.aside{display:none}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.badges span{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;background:var(--b-surface-2);color:var(--b-ink);font:500 12px var(--f-ui)}
+.badges span.ok{background:var(--b-surface);color:var(--b-open);box-shadow:inset 0 0 0 1px var(--b-line)}
+.acts{display:flex;align-items:center;gap:18px;margin-top:9px;overflow-x:auto;scrollbar-width:none}
+.acts::-webkit-scrollbar{display:none}
+.acts button{display:inline-flex;align-items:center;gap:6px;height:34px;color:var(--b-ink-2);font:500 14px var(--f-ui);white-space:nowrap}
+.acts button .i{width:17px;height:17px}
+.kf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}
+.kf>div,.sk-kf>i{min-width:0;padding:8px 4px;border-radius:12px;background:var(--b-surface);box-shadow:inset 0 0 0 1px var(--b-line);text-align:center}
+.kf>div>.i{display:block;width:19px;height:19px;margin:0 auto 2px;color:var(--b-ink-3)}
+.kf b{display:block;overflow:hidden;text-overflow:ellipsis;font:600 15px/1.25 var(--f-ui);white-space:nowrap}
+.kf small{display:block;overflow:hidden;text-overflow:ellipsis;color:var(--b-ink-2);font:400 10.5px/1.3 var(--f-ui);white-space:nowrap}
+.sk-kf{margin-top:14px}.sk-kf>i{height:64px;display:block}
+.cost{margin:0 var(--gut);padding:4px 14px 10px;border-radius:14px;background:var(--b-surface);box-shadow:inset 0 0 0 1px var(--b-line)}
+.cost .r{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--b-line);color:var(--b-ink-2);font:400 14px var(--f-ui)}
+.cost .r b{color:var(--b-ink);font:700 16px var(--f-num);white-space:nowrap}
+.cost .r.t{border-bottom:0;color:var(--b-ink);font-weight:600}
+.cost .r.t b{font-size:20px}
+.cost p{margin:2px 0 0;color:var(--b-ink-3);font:400 12px/1.4 var(--f-ui)}
+.terms{width:calc(100% - 2 * var(--gut));margin:0 var(--gut);border-collapse:collapse;font:400 14px var(--f-ui)}
+.terms td{padding:9px 0;border-bottom:1px solid var(--b-line);vertical-align:top}
+.terms td:first-child{width:52%;padding-right:12px;color:var(--b-ink-2)}
+.terms td:last-child{text-align:right;font-weight:500;overflow-wrap:anywhere}
+.terms tr:last-child td{border-bottom:0}
+.agent{display:flex;align-items:flex-start;flex-wrap:wrap;gap:12px;margin:0 var(--gut);padding:14px;border-radius:14px;background:var(--b-surface);box-shadow:inset 0 0 0 1px var(--b-line)}
+.av.big{width:46px;height:46px;font-size:17px}
+.agent>div{min-width:0}.agent b{display:block;font:600 16px var(--f-ui)}
+.agent span:not(.av){display:block;margin-top:3px;color:var(--b-ink-2);font:400 12.5px/1.4 var(--f-ui)}
+.agent-cta{flex:0 0 100%;margin:0}
+.agent-cta .btn{width:100%;margin-top:10px}
+.barprice{flex:1;min-width:0}
+.barprice b{display:block;font:700 20px/1.15 var(--f-num);white-space:nowrap}
+.barprice b small{margin-left:3px;color:var(--b-ink-2);font:400 11px var(--f-ui)}
+.barprice span{display:block;margin-top:2px;color:var(--b-open);font:500 11.5px var(--f-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-bar .btn{flex:0 0 auto;min-width:132px}
+.toast{position:fixed;left:50%;bottom:92px;z-index:30;transform:translateX(-50%);max-width:calc(100% - 32px);padding:9px 14px;border-radius:18px;background:var(--b-ink);color:var(--b-bg);box-shadow:var(--b-shadow);font:500 13px var(--f-ui);white-space:nowrap}
+.gmodal{position:fixed;inset:0;z-index:25;display:grid;align-items:center;background:var(--b-scrim)}
+.gmodal .car{width:100%;max-height:100vh;aspect-ratio:4/3;background:var(--b-photo-bg)}
+.gclose{position:absolute;right:16px;top:16px;z-index:2;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--b-surface);color:var(--b-ink);box-shadow:var(--b-shadow)}
+
+@media (min-width:960px){
+  .detail-app{max-width:none}
+  .detail-page{padding:16px 32px 48px}
+  .detail-main,.kgal{max-width:1200px;margin-left:auto;margin-right:auto}
+  .detail-page>.kgal{display:grid;width:100%;height:480px;padding:0;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:8px;border-radius:18px;overflow:hidden;background:var(--b-photo-bg)}
+  .kgp{position:relative;display:block;overflow:hidden}
+  .kgp:first-child{grid-row:1/3}
+  .kgp img{display:block;width:100%;height:100%;object-fit:cover}
+  .kgp b{position:absolute;inset:0;display:grid;place-items:center;background:var(--b-scrim);color:var(--b-on-scrim);font:600 20px var(--f-ui)}
+  .detail-main>.carw{display:none}
+  .dcols{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:40px;align-items:start}
+  .dleft{min-width:0}
+  .dh{padding-left:0;padding-right:0}
+  .dleft>.sech,.dleft>.descp,.dleft>.amen,.dleft>.hl,.dleft>.cost,.dleft>.terms,.dleft>.mk,.dleft>.mapimg,.dleft>.mapt,.dleft>.agent,.dleft>.agent-cta,.dleft>.priv{margin-left:0;margin-right:0;width:100%}
+  .aside{display:block;position:sticky;top:72px;margin-top:14px;padding:18px;border-radius:18px;background:var(--b-surface);box-shadow:var(--b-shadow),inset 0 0 0 1px var(--b-line)}
+  .apr{display:flex;align-items:baseline;gap:5px}.apr .num{font:700 28px var(--f-num)}.apr small{color:var(--b-ink-2);font:400 13px var(--f-ui)}
+  .aside>.best{margin-top:4px}
+  .aside-fact{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--b-line);color:var(--b-ink-2);font:400 13px var(--f-ui)}
+  .aside-fact:first-of-type{margin-top:10px;border-top:1px solid var(--b-line)}
+  .aside-fact b{color:var(--b-ink);font:600 15px var(--f-ui);white-space:nowrap}
+  .aside-agent{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:2px}.aside-agent b{font:600 15px var(--f-ui)}
+  .aside .btn{width:100%;margin-top:10px}.aside .btn.sec{font-size:14px}
+  .detail-bar,.detail-page .pad{display:none}
+  .gmodal .car{max-width:1100px;margin:0 auto}
+}

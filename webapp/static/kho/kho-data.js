@@ -327,6 +327,7 @@
   }
   var nav = {
     current: function () { return parseLocation(); },
+    href: function () { return root.location.href; },
     go: function (r, replace) { root.history[replace ? 'replaceState' : 'pushState'](null, '', routeUrl(r)); },
     onPop: function (cb) { root.addEventListener('popstate', cb); },
     back: function () { root.history.back(); },

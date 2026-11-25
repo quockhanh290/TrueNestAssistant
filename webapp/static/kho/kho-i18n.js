@@ -286,6 +286,38 @@
     'hm.empty.t': 'Пока нечего показать', 'hm.empty.p': 'Объекты обновляются. Загляните позже.', 'hm.empty.b': 'Обновить'
   });
 
+  /* KHO-M24 detail layout (24/11/2026). */
+  Object.assign(S.en, {
+    'save': 'Save', 'compare.action': 'Compare', 'share': 'Share', 'share.copied': 'Link copied',
+    'avail.from': 'Available from {d}', 'cost.h': 'Move-in costs', 'cost.prepaid': 'Rent paid upfront',
+    'cost.deposit': 'Deposit', 'cost.total': 'Total', 'cost.note': 'Electricity and water are charged separately.',
+    'cost.need': 'Needed at move-in', 'agent.h': 'Broker'
+  });
+  Object.assign(S.vi, {
+    'save': 'Lưu', 'compare.action': 'So sánh', 'share': 'Chia sẻ', 'share.copied': 'Đã chép liên kết',
+    'avail.from': 'Trống từ {d}', 'cost.h': 'Chi phí vào ở', 'cost.prepaid': 'Tiền thuê trả trước',
+    'cost.deposit': 'Tiền cọc', 'cost.total': 'Tổng', 'cost.note': 'Điện nước tính riêng.',
+    'cost.need': 'Cần có khi nhận nhà', 'agent.h': 'Môi giới'
+  });
+  Object.assign(S.ko, {
+    'save': '저장', 'compare.action': '비교', 'share': '공유', 'share.copied': '링크가 복사되었습니다',
+    'avail.from': '{d}부터 입주 가능', 'cost.h': '입주 비용', 'cost.prepaid': '선불 월세',
+    'cost.deposit': '보증금', 'cost.total': '합계', 'cost.note': '전기와 수도 요금은 별도입니다.',
+    'cost.need': '입주 시 필요 금액', 'agent.h': '중개인'
+  });
+  Object.assign(S.zh, {
+    'save': '收藏', 'compare.action': '对比', 'share': '分享', 'share.copied': '链接已复制',
+    'avail.from': '{d} 起可入住', 'cost.h': '入住费用', 'cost.prepaid': '预付租金',
+    'cost.deposit': '押金', 'cost.total': '合计', 'cost.note': '水电费另计。',
+    'cost.need': '入住时需准备', 'agent.h': '经纪人'
+  });
+  Object.assign(S.ru, {
+    'save': 'Сохранить', 'compare.action': 'Сравнить', 'share': 'Поделиться', 'share.copied': 'Ссылка скопирована',
+    'avail.from': 'Свободно с {d}', 'cost.h': 'Расходы при въезде', 'cost.prepaid': 'Предоплата аренды',
+    'cost.deposit': 'Залог', 'cost.total': 'Итого', 'cost.note': 'Электричество и вода оплачиваются отдельно.',
+    'cost.need': 'Нужно при въезде', 'agent.h': 'Брокер'
+  });
+
   /* KHO-V3 (decision 78, 23/11/2026): the many-prices story. n counts distinct brokers, k counts price levels. */
   Object.assign(S.en, {
     'story.brokers_prices': '{n} brokers list this home at different prices. The listing with the best price is the one shown.',

@@ -32,7 +32,7 @@ def _seed(db):
         add(db, "m%d" % i, brokers[i % 4], hashes=[(0x0101010101010101 * (i + 1)) % (1 << 64)], price_vnd=p * 1_000_000,
             district="Hải Châu", bedrooms=2, area_m2=55 + i)
     # the detail subject: 12 M, deposit 1 month, pay_months unknown -> move-in money 12 + 12 = 24 M
-    add(db, "solo", A, hashes=[HASH[0]], price_vnd=12_000_000, district="Hải Châu", bedrooms=2, bathrooms=2,
+    add(db, "tg:0123456789ab", A, hashes=[HASH[0]], price_vnd=12_000_000, district="Hải Châu", bedrooms=2, bathrooms=2,
         area_m2=72, furnishing="full", available_from="2026-12-01", deposit_months=1)
     add(db, "pay3", B, hashes=[HASH[1]], price_vnd=16_000_000, district="Thanh Khê", bedrooms=1, deposit_months=2,
         pay_months=3)
