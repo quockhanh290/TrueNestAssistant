@@ -94,8 +94,11 @@ def test_bot_clients_command_counts_only_followed_clients_like_the_app():
     assert "K-urgent-open" in Msg.texts[-1] and "K-urgent-closed" not in Msg.texts[-1] and "Khách hàng (1)" in Msg.texts[-1]
 
 
-def test_renter_confirm_card_drops_blank_move_in_in_every_language():
+def test_renter_confirm_card_drops_blank_move_in_in_every_language(monkeypatch, tmp_path):
     """Retest 22/11: the live confirm card (not just the helper) printed "move-in -" when the date was empty."""
+    # The area price line (market_line) has its own dash and only shows when data/market_cells.db exists;
+    # point it at a missing file so the result does not depend on the machine running the test.
+    monkeypatch.setenv("MARKET_CELLS_PATH", str(tmp_path / "no_market_cells.db"))
     from renter import feat_renter
     parsed = {"max_price": 15_000_000, "bedrooms": 2, "areas": [{"district": "Sơn Trà"}]}
     for lang in ("en", "vi", "ko", "zh", "ru"):
