@@ -164,3 +164,86 @@ Không khoá (loại B hoặc đã đúng mẫu):
   - `v3_qa1` ×2;
   - `webapp_ui_prefix::test_renter_calls_pin_v2`.
 - **Đột biến:** dùng monkeypatch qua pytest, không chạy code app ngoài pytest. Mục 5 phải có đột biến: bỏ gộp thì test đếm tin phải đỏ.
+
+# Đợt 2: mục 4–6 (viết 24/11, từ origin/main 1f3cb521)
+
+Đọc mã trên 1f3cb521. Dòng mã ghi theo bản này. Các chỗ đánh **[chờ quyết Dn]** đã gửi về điều phối; test của chỗ đó viết sau khi có quyết định.
+
+## 4. Câu chữ (5 ngôn ngữ, en chuẩn, chỉ sửa `renter/renter_text.py`)
+1. **`khostart_intro`** (TX ~2660): câu dặn bấm nút phải nêu đúng nhãn nút gửi trên thẻ xác nhận kho. Thẻ kho dùng `kho_a1_btn_send` khi `kho_attach`, còn lại dùng `btn_post` (FR:227). Test đọc nhãn nút `rb:ok` trên thẻ xác nhận thật, rồi kiểm câu mở có chứa nhãn đó, ở cả 5 ngôn ngữ.
+2. **`debrief_ask`** (TX:1016 và các bản dịch): bỏ câu hỏi có/không "…xong chưa?". Bản en mới: `"Your {at} viewing with {broker}: how was this home? One tap per home."`. Bản vi: `"Buổi xem lúc {at} với {broker}: [[you]] thấy căn này thế nào? Mỗi căn một chạm."`. Tin này hiện cho cả căn thứ hai trở đi (`rb:dn`), nên dùng "căn này", không dùng "căn đầu tiên".
+   - Không ngôn ngữ nào còn câu hỏi "đã xong chưa" (en "finished", vi "xong chưa", ru "закончил", zh "结束了吗").
+3. **`debrief_stop`**: en "Hide this message", vi "Ẩn tin này" (ru/zh/ko dịch theo en). `rb:ds` xoá tin; xoá lỗi (tin quá 48 giờ) thì gỡ bàn phím như hiện nay.
+4. **"Bạn" gõ cứng** trong chữ tiếng Việt gửi khách: mọi khoá trong `DEBRIEF_KINDS` và các khoá ở TX:942, 1016, 1019 dùng `[[you]]`/`[[You]]`, không còn từ "bạn"/"Bạn" đứng riêng.
+5. **`stale`** (TX:152): thêm câu chỉ đường, en `"This button is no longer active. Type /my to see your requests."`. Cả 5 ngôn ngữ chứa `/my`. Lệnh `/my` phải là lệnh có thật của bot khách; nếu không có thì dùng lệnh xem nhu cầu đang có.
+
+## 5. Gộp tin
+1. **Xong (`rb:dx`) gộp tóm tắt vào tin cảm ơn:**
+   - Khi lần bấm Xong làm cả nhu cầu xong phần hỏi sau xem (`renter_debrief.finished` đúng), chính tin đó được sửa thành: `debrief_thanks`, xuống dòng, `debrief_done`, rồi các dòng tóm tắt. Bàn phím chỉ có nút web "See more homes" (`debrief_more`).
+   - Từ đó không gửi riêng tin `notice:debrief_done` cho nhu cầu đó nữa (chạy outbox sau đó không ra tin tóm tắt).
+   - Câu hỏi sao (`broker_review.ASK_KIND`) vẫn là **một tin riêng** như B8 Q6.
+   - Các đường không bấm Xong (`auto`, `partial`, `reason` từ web, hết lượt nhắc) vẫn gửi tin tóm tắt riêng như cũ.
+   - Xong khi nhu cầu còn buổi xem khác chưa xong: chỉ `debrief_thanks` như cũ.
+   - Đột biến: bỏ gộp thì test đếm tin (số tin mới gửi khách sau một lần bấm Xong = 1, là câu hỏi sao) phải đỏ.
+2. **`rb:dx` và `rb:fc:...:y` [chờ quyết D3]:** đề xuất để cả hai ở loại B (sửa tại chỗ + chốt DB), không khoá bằng hàm bọc. Đã đo trong `tgkit/choice_lock_ui.py`:
+   - Tin đã khoá thì mọi nút trừ Chọn lại chỉ báo thoáng (dòng 86–88), nên `rb:dx` giữ dưới hàng ✓ sẽ không bấm được.
+   - Hàng giữ lại lấy từ bàn phím **trước** handler (`original_keyboard_json`, dòng 56–67), không phải bàn phím handler vừa dựng.
+   - Vậy muốn giữ `rb:dx` sống thì phải sửa hàm bọc dùng chung của cả hai bot, và chạy lại toàn bộ `btnlock`.
+   - Thay vào đó, test hai lần bấm: bấm `rb:dx` hai lần trên cùng tin → một tin tóm tắt cho môi giới, một câu hỏi sao; bấm `rb:fc:y` hai lần → đóng một lần, giữ chốt `seen` và `already_closed`.
+3. **Tin hỏi sau buổi xem gộp theo ngày [chờ quyết D1]:**
+   - Hiện tại mỗi buổi xem (`viewing_id`) một tin `notice:debrief_ask`, gửi lúc giờ xem + 1 giờ (NT:155–159). Ba buổi cùng ngày thì ba tin.
+   - Test viết trước phải **đo số tin hiện tại**: ba buổi cùng ngày, 9:00, 11:00, 15:00, cùng một khách → đếm tin hỏi mỗi khách mỗi ngày. Ghi con số vào đây.
+   - Sau khi sửa: tối đa một tin hỏi mỗi khách mỗi ngày (giờ VN). Nút "Căn tiếp ›" đi hết căn của mọi buổi trong ngày đã quá giờ xem + 1 giờ.
+
+## 6. Thừa bước
+1. **Sau phán quyết hiện căn kế ngay [chờ quyết D2]:**
+   - Ưng (`l`) hoặc Không ưng (`d`) ở căn chưa phải căn cuối: chính tin đó sửa thành câu hỏi của căn kế (giống `rb:dn` hiện nay). Đầu tin có một dòng `✓ <tên căn vừa rồi>: <phán quyết>`. Thêm một nút "Add details" (`rb:do:<tail>:<home_key>`, tên test chốt) mở màn thẻ tuỳ chọn của căn vừa rồi; màn đó vẫn có nút "Căn tiếp ›".
+   - Căn cuối: giữ màn tuỳ chọn hiện tại (thẻ + Ghi chú + Xong).
+   - `m` (có thể chốt) vẫn sang hỏi tiến độ (`fp`); `n` (không xem được) vẫn hỏi lý do (`dr`).
+   - Đếm chạm cho một buổi 3 căn, khách chỉ chọn phán quyết: hiện 6 chạm (3 phán quyết + 2 Căn tiếp + 1 Xong). Sau khi sửa: 4 chạm (3 phán quyết + 1 Xong).
+2. **Nhãn nút ngắn:** hàng hai nút ≤ 20 ký tự, hàng một nút ≤ 30 ký tự, đếm bằng `len()` sau khi điền tham số, ở cả 5 ngôn ngữ. Test đo các khoá sau theo hàng thật của chúng:
+   - `debrief_verdict_*` (hàng 2);
+   - `followup_*` của nút (hàng 1);
+   - `khostart_btn_*` (hàng 1);
+   - `kho_a1_btn_phone|zalo|whatsapp` (hàng 3, ≤ 20);
+   - `kho_a1_btn_send` (hàng 1).
+   - `kho_a1_btn_telegram` có `{handle}` của khách, không đo.
+   - Đã thấy vượt: ru `Не удалось посмотреть` 21/20, ru `Внесён залог / подписан договор` 31/30, ru `Закрыть старый запрос и создать новый` 37/30. **en cũng vượt:** `Close the old request and create a new one` 42/30, `Add this home to my open request` 32/30, `Add this home to the old request` 32/30. Đề xuất en: "Close old, start new", "Add to my open request", "Add to the old request" [chờ quyết D4].
+3. **Dòng "✓ giá trị" đầu tin:**
+   - Chọn ngân sách (`rb:bud`), xong phòng (`rb:bed:…:done`), xong khu vực (`rb:area:…:done`): tin câu hỏi kế bắt đầu bằng `✓ <giá trị vừa chọn>` (nhãn của chính nút đã bấm, nhiều lựa chọn thì nối bằng ", "), rồi một dòng trống.
+   - Deal-check (`rb:dc`): tin thành `✓ <nhãn đáp án>` + dòng trống + `deal_check_thanks`. Khoá A vẫn chạy như đợt 1: Chọn lại dựng lại câu hỏi gốc, không còn dòng ✓.
+
+## Quyết định (Khanh 25/11, D3 do điều phối duyệt) — thay các nhãn [chờ quyết] ở trên
+- **D1 = A:**
+  - gửi một tin hỏi lúc buổi xem ĐẦU trong ngày + 1 giờ;
+  - "Căn tiếp ›" đi qua các căn của mọi buổi trong ngày đã quá giờ xem + 1 giờ;
+  - buổi sau chưa tới giờ thì không gửi tin mới;
+  - buổi sau tới giờ (+1 giờ) mà khách chưa trả lời tin cũ thì gửi lại tin cũ đúng một lần.
+  - Kết quả: tối đa một tin hỏi mỗi khách mỗi ngày, cộng tối đa một lần gửi lại.
+- **D2:** làm đúng 6.1. Đầu tin có dòng `✓ <căn>: <phán quyết>`, nút "Add details" (`rb:do:<tail>:<home_key>`). Căn cuối giữ thẻ + Ghi chú + Xong.
+- **D3:**
+  - `rb:dx` và `rb:fc:...:y` ở loại B, KHÔNG sửa `tgkit/choice_lock_ui.py`.
+  - Bắt buộc có test bấm hai lần cho cả hai nút: một tóm tắt cho môi giới, một câu hỏi sao, đóng nhu cầu một lần.
+- **D4:** duyệt các nhãn rút ngắn.
+  - en: "Close old, start new", "Add to my open request", "Add to the old request".
+  - vi: `khostart_btn_attach` = "Gắn vào yêu cầu đang mở".
+  - ru: 3 nhãn rút ngắn theo giới hạn ở 6.2.
+
+## 5.4 Không ưng căn nào (D5, Khanh chốt 25/11)
+- **Khi nào:** chỉ đếm các căn có phán quyết. Bỏ qua `not_viewed`. Cần ≥ 1 căn `disliked`, và không có căn `liked` hay `may_close` nào. Đủ điều kiện thì thay phần tóm tắt + nút bằng câu riêng. Có dù một căn `liked`/`may_close` thì giữ tin cũ.
+- **Áp cho cả hai đường:**
+  - tin cảm ơn đã gộp ở 5.1 (bấm Xong);
+  - tin `notice:debrief_done` tự gửi (đường auto/partial/hết lượt nhắc).
+- **Trạng thái vòng đọc lúc DỰNG tin,** bằng `lead_priority.can_request_more(uid, rid, now)`:
+  - **ok (vòng đầy, còn môi giới):**
+    - câu en `"You didn't like any of these homes. Shall we look for more?"`;
+    - 3 nút: "Find more" (`rb:mo:<tail>`, tên test chốt; không dùng `rb:fm…` vì trùng tiền tố với `rb:fm` theo dõi), "Edit request" (nút web `/request/<rid>` ui v2, cùng đường nút ở FR:247), "Stop" (`rb:ds:<tail>`).
+  - **not_full / no_broker / khác:**
+    - câu en `"Your request is still open; we'll tell you as soon as a new home comes in. For more homes, widen your criteria."`;
+    - 2 nút: "Edit request" (web), "Stop" (`rb:ds:<tail>`).
+- **Bấm "Find more":** gọi đúng `rules.request_more`, khoá loại G.
+  - ok: tin còn `[✓ 5 more agents invited]` (vi "✓ Đã mời thêm 5 môi giới"), bấm lại không mời nữa.
+  - not_full / no_broker (trạng thái đổi giữa chừng): sửa tin thành câu "vẫn mở" kèm 2 nút, không báo lỗi, không khoá (handler không trả True).
+- Không tạo nhu cầu mới, không đóng nhu cầu cũ. Môi giới đã gửi căn không được mời lại: luật có sẵn trong `_has_remaining_broker`, test kiểm.
+- Chữ mới: 5 ngôn ngữ, en chuẩn, nhãn theo giới hạn 6.2. vi dùng `[[you]]`.
+- **Không làm ở lượt này:** đổi luật phân phối để mời môi giới có căn gần hợp (điều phối ghi việc sau).

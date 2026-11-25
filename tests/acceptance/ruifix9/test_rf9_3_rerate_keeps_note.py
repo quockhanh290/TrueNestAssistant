@@ -24,6 +24,7 @@ def _with_note(app, rw):
     sess = Session(app, rw, s)
     sess.open_ask()
     sess.press(renter_text.get("debrief_verdict_liked", "vi"))
+    sess.press(renter_text.get("debrief_add_details", "vi"))
     found = sess.buttons()
     label = renter_text.get("debrief_note", "vi")
     assert label in found, ("harness: the note button follows a verdict", sorted(found))

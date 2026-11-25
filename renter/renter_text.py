@@ -2792,6 +2792,106 @@ _add_texts({
     },
 })
 
+# UX renter bot round 2 (24/11/2026): approved public copy and compact labels.
+# Kept as one late override so every caller (bot, outbox and web bootstrap) reads the same five-language table.
+_UXR2_KINDS = (
+    "debrief_add_details", "debrief_none_liked_more", "debrief_none_liked_open",
+    "debrief_find_more", "debrief_edit_request", "lock_more_agents",
+)
+SLOTS_EXAMPLE.update({"send": "Confirm"})
+KINDS = KINDS + _UXR2_KINDS
+DEBRIEF_KINDS = DEBRIEF_KINDS + _UXR2_KINDS
+_UXR2_TRANSLATIONS = {
+    "en": {
+        "debrief_add_details": "Add details",
+        "debrief_none_liked_more": "You didn't like any of these homes. Shall we look for more?",
+        "debrief_none_liked_open": "Your request is still open; we'll tell you as soon as a new home comes in. For more homes, widen your criteria.",
+        "debrief_find_more": "Find more", "debrief_edit_request": "Edit request",
+        "lock_more_agents": "✓ 5 more agents invited",
+    },
+    "vi": {
+        "debrief_add_details": "Thêm chi tiết",
+        "debrief_none_liked_more": "[[You]] chưa ưng căn nào. Mình tìm thêm nhé?",
+        "debrief_none_liked_open": "Nhu cầu của [[you]] vẫn mở; có căn mới mình sẽ báo ngay. Muốn có thêm căn, [[you]] hãy nới tiêu chí.",
+        "debrief_find_more": "Tìm thêm", "debrief_edit_request": "Sửa nhu cầu",
+        "lock_more_agents": "✓ Đã mời thêm 5 môi giới",
+    },
+    "ru": {
+        "debrief_add_details": "Добавить детали",
+        "debrief_none_liked_more": "Вам не подошёл ни один вариант. Поискать ещё?",
+        "debrief_none_liked_open": "Ваш запрос ещё открыт; мы сообщим, как только появится новый вариант. Чтобы вариантов было больше, расширьте критерии.",
+        "debrief_find_more": "Искать ещё", "debrief_edit_request": "Изменить запрос",
+        "lock_more_agents": "✓ Приглашены ещё 5 агентов",
+    },
+    "zh": {
+        "debrief_add_details": "添加详情",
+        "debrief_none_liked_more": "这些房源您都不喜欢。要继续找吗？",
+        "debrief_none_liked_open": "您的需求仍然有效；有新房源时我们会立即通知。如需更多房源，请放宽条件。",
+        "debrief_find_more": "继续寻找", "debrief_edit_request": "修改需求",
+        "lock_more_agents": "✓ 已邀请另外 5 位经纪人",
+    },
+    "ko": {
+        "debrief_add_details": "세부 정보 추가",
+        "debrief_none_liked_more": "마음에 드는 집이 없으셨나요? 더 찾아볼까요?",
+        "debrief_none_liked_open": "요청은 아직 열려 있습니다. 새 집이 들어오면 바로 알려 드릴게요. 더 많은 집을 보려면 조건을 넓혀 주세요.",
+        "debrief_find_more": "더 찾기", "debrief_edit_request": "요청 수정",
+        "lock_more_agents": "✓ 중개인 5명 추가 초대",
+    },
+}
+for _lang, _translations in _UXR2_TRANSLATIONS.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+_UXR2_OVERRIDES = {
+    "en": {
+        "stale": "This button is no longer active. Type /my to see your requests.",
+        "debrief_ask": "Your {at} viewing with {broker}: how was this home? One tap per home.",
+        "debrief_stop": "Hide this message",
+        "khostart_intro": "You are looking at: {home}. We filled in a request from this home. Check it and tap {send}, or edit it.",
+        "khostart_btn_close_new": "Close old, start new", "khostart_btn_attach": "Add to my open request",
+        "khostart_btn_attach_old": "Add to the old request",
+    },
+    "vi": {
+        "stale": "Nút này không còn hiệu lực. [[You]] gõ /my để xem các nhu cầu.",
+        "notice_round_full": "Lượt này đã đủ môi giới trả lời. [[You]] có thể yêu cầu thêm.",
+        "debrief_ask": "Buổi xem lúc {at} với {broker}: [[you]] thấy căn này thế nào? Mỗi căn một chạm.",
+        "debrief_remind": "[[You]] còn nhớ buổi xem với {broker} hôm {date}? Một chạm cho mỗi căn giúp mình lọc căn sát ý [[you]] hơn.",
+        "debrief_done": "Tóm tắt các căn [[you]] đã xem:",
+        "debrief_thanks": "Cảm ơn [[you]], mình đã ghi lại buổi xem này.",
+        "debrief_hint_autoclose": "Tự đóng sau 2 phút nếu [[you]] không chạm. Ghi chú của [[you]] không gửi cho môi giới.",
+        "debrief_ask_short": "[[You]] thấy căn này thế nào?",
+        "debrief_stop": "Ẩn tin này",
+        "khostart_intro": "[[You]] đang xem: {home}. Chúng tôi đã điền sẵn nhu cầu từ căn này. [[You]] kiểm tra rồi bấm {send}, hoặc sửa lại.",
+        "khostart_btn_attach": "Gắn vào yêu cầu đang mở",
+    },
+    "ru": {
+        "stale": "Эта кнопка больше не действует. Введите /my, чтобы увидеть свои запросы.",
+        "debrief_ask": "Ваш просмотр в {at} с {broker}: как вам эта квартира? Одно нажатие для каждой.",
+        "debrief_stop": "Скрыть сообщение", "debrief_verdict_not_viewed": "Не посмотрел",
+        "answer_deposited_signed": "Залог / договор", "followup_deposited": "Залог / договор подписан",
+        "khostart_intro": "Вы смотрите: {home}. Мы заполнили запрос по этой квартире. Проверьте его и нажмите «{send}» или измените.",
+        "khostart_btn_attach": "Добавить в мой запрос", "khostart_btn_close_new": "Закрыть старый, создать",
+        "khostart_btn_attach_old": "Добавить в старый запрос",
+    },
+    "zh": {
+        "stale": "这个按钮已经失效。输入 /my 查看您的需求。",
+        "debrief_ask": "您在 {at} 与 {broker} 看房：这套房怎么样？每套房点一次。",
+        "debrief_stop": "隐藏此消息",
+        "khostart_intro": "您正在查看：{home}。我们已根据这套房源填好需求。请检查后点击{send}，或自行修改。",
+    },
+    "ko": {
+        "stale": "더 이상 사용할 수 없는 버튼입니다. /my를 입력해 요청을 확인하세요.",
+        "debrief_ask": "{at}에 {broker}님과 본 이 집은 어떠셨나요? 집마다 한 번씩 눌러 주세요.",
+        "debrief_stop": "이 메시지 숨기기",
+        "khostart_intro": "보고 계신 매물: {home}. 이 매물로 요청을 미리 채워 두었습니다. 확인 후 {send} 버튼을 누르거나 수정해 주세요.",
+    },
+}
+for _lang, _translations in _UXR2_OVERRIDES.items():
+    if _lang == "vi":
+        _translations = {key: _renter_vi(value) for key, value in _translations.items()}
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
 
 # PRODFIX 19/11 viec 2: the renter bot's own error handler apologises once in the renter's language.
 _add_texts({

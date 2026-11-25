@@ -104,6 +104,24 @@ def _already_viewed(conn, request_id, now):
         " AND slot_at<?", (request_id, now)).fetchone())
 
 
+def _debrief_viewing_answered(conn, request_id, intent):
+    """Whether every shortlisted home in one viewing has a verdict."""
+    missing = conn.execute(
+        "SELECT 1 FROM renter_shortlist s LEFT JOIN renter_debrief d"
+        " ON d.viewing_id=? AND d.listing_id=s.listing_id"
+        " WHERE s.request_id=? AND s.broker_id=? AND d.listing_id IS NULL LIMIT 1",
+        (intent["viewing_id"], request_id, intent["broker_id"])).fetchone()
+    return not missing
+
+
+def _debrief_question_payload(intents, day, through_slot=None):
+    """Build the stable payload for one daily question or its single resend."""
+    first = intents[0]
+    return {"viewing_id": first["viewing_id"], "broker_id": first["broker_id"],
+            "slot_at": first["slot_at"], "day": day,
+            "through_slot": float(first["slot_at"] if through_slot is None else through_slot)}
+
+
 def plan(now, path=None):
     """Persist every notice due at ``now`` and return the number created."""
     now = float(now)
@@ -152,20 +170,35 @@ def plan(now, path=None):
                 if now >= renter_prep.evening_due(first_slot):
                     made += _add(conn, request, renter_prep.EVENING_KIND, day, {"day": day}, now,
                                  next_try_at=quiet_until(now))
+            debrief_days = {}
             for intent in booked:
-                payload = {"viewing_id": intent["viewing_id"], "broker_id": intent["broker_id"],
-                           "slot_at": intent["slot_at"]}
-                made += _add(conn, request, "notice:debrief_ask", intent["viewing_id"], payload, now,
-                             next_try_at=float(intent["slot_at"]) + 3600)
+                debrief_days.setdefault(renter_prep.viewing_day(intent["slot_at"]), []).append(intent)
+            for day, intents in debrief_days.items():
+                intents = sorted(intents, key=lambda item: float(item["slot_at"]))
+                due = [intent for intent in intents if float(intent["slot_at"]) + 3600 <= now]
+                first_payload = _debrief_question_payload(intents, day)
+                made += _add(conn, request, "notice:debrief_ask", day, first_payload, now,
+                             next_try_at=float(intents[0]["slot_at"]) + 3600)
                 sent = conn.execute(
-                    "SELECT sent_at FROM renter_message_queue WHERE request_id=?"
-                    " AND kind='notice:debrief_ask' AND json_extract(payload,'$.viewing_id')=?"
-                    " AND sent_at IS NOT NULL ORDER BY sent_at LIMIT 1",
-                    (request["id"], intent["viewing_id"])).fetchone()
-                answered = conn.execute("SELECT 1 FROM renter_debrief WHERE viewing_id=? LIMIT 1",
-                                        (intent["viewing_id"],)).fetchone()
-                if sent and not answered and now >= float(sent["sent_at"]) + 86400:
-                    made += _add(conn, request, "notice:debrief_remind", intent["viewing_id"], payload, now)
+                    "SELECT sent_at,payload FROM renter_message_queue WHERE request_id=?"
+                    " AND kind='notice:debrief_ask' AND json_extract(payload,'$.day')=?"
+                    " AND sent_at IS NOT NULL ORDER BY sent_at LIMIT 1", (request["id"], day)).fetchone()
+                if sent and due:
+                    sent_payload = json.loads(sent["payload"] or "{}")
+                    through = float(sent_payload.get("through_slot") or intents[0]["slot_at"])
+                    covered = [intent for intent in due if float(intent["slot_at"]) <= through]
+                    covered_done = bool(covered) and all(
+                        _debrief_viewing_answered(conn, request["id"], intent) for intent in covered)
+                    later = [intent for intent in due if float(intent["slot_at"]) > through]
+                    if later:
+                        payload = (_debrief_question_payload(later, day, due[-1]["slot_at"])
+                                   if covered_done else sent_payload)
+                        made += _add(conn, request, "notice:debrief_ask", day + ":second", payload, now)
+                for intent in intents:
+                    payload = {"viewing_id": intent["viewing_id"], "broker_id": intent["broker_id"],
+                               "slot_at": intent["slot_at"], "day": day}
+                    made += _add(conn, request, "notice:debrief_remind", intent["viewing_id"], payload, now,
+                                 next_try_at=float(intent["slot_at"]) + 3600 + 86400)
             if booked:
                 from renter import renter_debrief
                 had_done = conn.execute(
@@ -342,7 +375,8 @@ def _still_due(conn, row, request, now):
             "SELECT status,slot_at FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
             (row["request_id"], payload.get("broker_id"))).fetchone()
         if (not current or current["status"] != "booked"
-                or float(current["slot_at"] or 0) != float(payload.get("slot_at") or 0)):
+                or float(current["slot_at"] or 0) != float(payload.get("slot_at") or 0)
+                or float(current["slot_at"] or 0) <= now):
             return False
     if kind == "notice:viewing_changed":
         payload = json.loads(row["payload"] or "{}")

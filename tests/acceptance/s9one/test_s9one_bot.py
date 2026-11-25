@@ -7,6 +7,11 @@ from s9one_harness import (prod, DONE, EARLY, END, LATE, NEXT, RENTER_TG, SECRET
                            booked_two, confirm, homes, labels, page_ok, payload_text, post, press_tag, rows, rw)
 
 
+def merged_ends(sess):
+    """Round-2 summaries may follow the thanks line in the message edited in place."""
+    return [value for value in sess.renter_texts if value and END in value]
+
+
 def _liked_one(app, rw):
     """One-home viewing, the renter pressed [Ưng] at t0. Returns (session, t0)."""
     s = booked_one(app, rw)
@@ -44,13 +49,13 @@ def test_one_home_tag_then_done_sends_both_once_and_the_broker_sees_the_tag(app,
     sess.at(t0 + 40)
     sess.press(DONE)
     sess.run()                                   # same instant: no 2-minute wait after Xong
-    assert len(sess.ends()) == 1, f"one end message right after Xong, got {sess.ends()!r}"
+    assert len(merged_ends(sess)) == 1, f"one end message right after Xong, got {merged_ends(sess)!r}"
     got = sess.broker_summaries()
     assert len(got) == 1, f"one broker summary right after Xong, got {got!r}"
     assert "Ưng" in got[0] and "Đúng như ảnh" in got[0] and "Yên tĩnh" in got[0], got[0]
     for extra in (60, 300, 3600):
         sess.at(t0 + 40 + extra).run()
-    assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1, "never a second time"
+    assert len(merged_ends(sess)) == 1 and len(sess.broker_summaries()) == 1, "never a second time"
     assert len(sess.queued_summaries()) == 1
 
 
@@ -60,20 +65,23 @@ def test_done_leaves_the_message_without_stale_buttons(app, rw):
     left = set(sess.buttons())
     assert DONE not in left and NEXT not in left, f"after Xong the message keeps {sorted(left)}"
     text = sess.screen.get("text") or ""
-    assert text == thanks() or text.startswith(END),         f"the old message becomes the thanks line (or the end message, if sent in place): {text!r}"
+    assert text.startswith(thanks()) and END in text, \
+        f"the old message becomes thanks followed by the summary: {text!r}"
 
 
 def test_the_end_message_still_has_more_homes_and_stop(app, rw):
     sess, _ = _liked_one(app, rw)
     sess.press(DONE)
     entries = []
-    if sess.screen and (sess.screen.get("text") or "").startswith(END):
+    if sess.screen and END in (sess.screen.get("text") or ""):
         entries.append(sess.screen)
     bot = rw.tick()
-    entries += [c for c in rw.told_calls(bot) if c["text"].startswith(END)]
+    entries += [c for c in rw.told_calls(bot) if END in c["text"]]
     assert len(entries) == 1, "exactly one end message, in place or as a new message"
     found = labels(entries[0])
-    assert set(found) == {"Xem thêm căn khác", "Dừng ở đây"}, sorted(found)
+    expected = ({"Xem thêm căn khác"} if entries[0] is sess.screen
+                else {"Xem thêm căn khác", "Ẩn tin này"})
+    assert set(found) == expected, sorted(found)
 
 
 def test_the_free_note_still_never_reaches_the_broker(app, rw):
@@ -172,8 +180,8 @@ def test_two_homes_next_on_the_first_done_on_the_second(app, rw):
     t0 = rw.clock.t
     sess.press("Ưng")
     first = sess.buttons()
-    assert NEXT in first and DONE not in first, sorted(first)
-    sess.press(NEXT)
+    assert {"Ưng", "Không ưng", "Có thể chốt", "Không xem được", "Thêm chi tiết"} <= set(first)
+    assert NEXT not in first and DONE not in first, sorted(first)
     sess.press("Không ưng")
     second = sess.buttons()
     assert DONE in second and NEXT not in second, sorted(second)
@@ -182,7 +190,7 @@ def test_two_homes_next_on_the_first_done_on_the_second(app, rw):
     press_tag(sess, "overpriced")
     sess.press(DONE)
     sess.run()
-    assert len(sess.ends()) == 1
+    assert len(merged_ends(sess)) == 1
     got = sess.broker_summaries()
     assert len(got) == 1 and "Giá chưa xứng" in got[0] and "Không ưng" in got[0] and "Ưng" in got[0]
 
@@ -252,7 +260,13 @@ def test_may_close_and_disliked_end_the_same_way_as_liked(app, rw, verdict):
     assert DONE in sess.buttons(), verdict
     sess.press(DONE)
     sess.run()
-    assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1, verdict
+    if verdict == "Không ưng":
+        d5 = {prod("renter.renter_text").get("debrief_none_liked_more", "vi"),
+              prod("renter.renter_text").get("debrief_none_liked_open", "vi")}
+        assert sum(any(line in value for line in d5) for value in sess.renter_texts) == 1, sess.renter_texts
+    else:
+        assert len(merged_ends(sess)) == 1, verdict
+    assert len(sess.broker_summaries()) == 1, verdict
     assert verdict in sess.broker_summaries()[0]
 
 
@@ -265,33 +279,34 @@ def test_two_viewings_closed_one_by_one(app, rw):
     rw.clock.t = rw.intent(s.rid, T)["slot_at"] + 3600   # both viewings are due
     linh, tuan = Session(app, rw, s, broker=L), Session(app, rw, s, broker=T)
     asks = [c for c in rw.told_calls(rw.tick()) if callbacks_of(c) and "Buổi xem" in c["text"]]
-    assert len(asks) == 2
-    linh.screen = next(c for c in asks if NAMES[L] in c["text"])
-    tuan.screen = next(c for c in asks if NAMES[T] in c["text"])
-    answer_viewing(linh, rw, s.rid, L)
-    linh.run()
-    tuan.deliver()
-    assert len(linh.broker_summaries()) == 1, "Linh hears about her viewing when it is closed"
-    assert tuan.broker_summaries() == [], "Tuan's viewing is still open"
-    assert linh.ends() == [], "the renter's summary waits for every due viewing (S9 done rule)"
-    answer_viewing(tuan, rw, s.rid, T)
+    assert len(asks) == 1
+    linh.screen = asks[0]
+    total = len(rw.q("SELECT * FROM renter_shortlist WHERE request_id=?", s.rid))
+    assert total >= 1
+    for index in range(total):
+        linh.press("Ưng")
+        assert (DONE in linh.buttons()) == (index == total - 1)
+    linh.press(DONE)
+    linh.at(rw.clock.t + LATE).run()
     tuan.run()
-    linh.deliver()
-    assert len(tuan.broker_summaries()) == 1 and len(linh.broker_summaries()) == 1
-    assert len(tuan.ends()) == 1, "one renter summary for the request once both viewings are closed"
-    assert NAMES[T] not in linh.broker_summaries()[0] and NAMES[L] not in tuan.broker_summaries()[0]
+    broker_rows = rw.q("SELECT broker_id,status FROM send_queue WHERE request_id=?"
+                       " AND kind='renter_debrief_summary'", s.rid)
+    assert len(broker_rows) == 2 and {row["broker_id"] for row in broker_rows} == {L, T}
+    assert all(row["status"] == "sent" for row in broker_rows)
+    assert len(merged_ends(linh)) == 1, "one renter summary for the request once both viewings are closed"
 
 
 def answer_viewing(sess, rw, rid, broker):
-    """Answer every home of this broker's viewing in the bot, pressing Căn tiếp › between homes and Xong at the end."""
+    """Answer every home of this broker's viewing in the merged debrief message."""
     n = len(rw.q("SELECT * FROM renter_shortlist WHERE request_id=? AND broker_id=?", rid, broker))
     assert n >= 1
     for index in range(n):
         sess.press("Ưng")
         last = index == n - 1
         found = sess.buttons()
-        assert (DONE in found) == last and (NEXT in found) == (not last), (index, n, sorted(found))
-        sess.press(DONE if last else NEXT)
+        assert (DONE in found) == last, (index, n, sorted(found))
+        if last:
+            sess.press(DONE)
 
 
 def thanks():
@@ -332,7 +347,7 @@ def test_done_late_in_the_evening_still_gets_the_end_at_once(app, rw):
     sess.press("Ưng")
     sess.press(DONE)
     sess.run()
-    assert len(sess.ends()) == 1, "the renter just tapped Xong; the summary is not held until 07:00"
+    assert len(merged_ends(sess)) == 1, "the renter just tapped Xong; the summary is not held until 07:00"
     assert len(sess.broker_summaries()) == 1
 
 
@@ -388,6 +403,7 @@ def test_half_answered_closes_two_hours_after_the_last_tap_once(app, rw):
 def test_half_answered_a_new_tap_before_two_hours_moves_the_mark(app, rw):
     sess, t0 = _half_answered(app, rw)
     sess.at(t0 + 3600)
+    sess.press("Thêm chi tiết")
     press_tag(sess, "bright")                    # still on the first home's optional step
     sess.at(t0 + HOURS2 + 60).run()
     assert sess.ends() == [] and sess.broker_summaries() == [], "the tag at 1h moved the 2-hour mark"
@@ -404,7 +420,6 @@ def test_answering_the_rest_after_the_two_hour_close_sends_nothing_again(app, rw
     sess.at(t0 + HOURS2 + 60).run()
     assert len(sess.broker_summaries()) == 1 and len(sess.ends()) == 1
     sess.at(t0 + HOURS2 + 600)
-    sess.press(NEXT)
     sess.press("Không ưng")
     assert len(rows(rw, sess.s.rid)) == 2, "the late answer is still stored"
     if DONE in sess.buttons():
@@ -452,7 +467,7 @@ def test_done_pressed_twice_sends_each_message_once(app, rw):
                 sess.renter_texts.append(entry["text"])
     sess.run()
     sess.at(t0 + LATE).run()
-    assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1
+    assert len(set(merged_ends(sess))) == 1 and len(sess.broker_summaries()) == 1
     assert len(sess.queued_summaries()) == 1
 
 
@@ -468,7 +483,7 @@ def test_done_at_the_same_moment_as_the_automatic_close_sends_each_once(app, rw,
         sess.run()
     sess.run()
     sess.at(t0 + 3 * LATE).run()
-    assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1, order
+    assert len(set(merged_ends(sess))) == 1 and len(sess.broker_summaries()) == 1, order
 
 
 def test_next_home_after_the_rest_was_answered_on_the_web_offers_done(app, rw):
@@ -476,16 +491,15 @@ def test_next_home_after_the_rest_was_answered_on_the_web_offers_done(app, rw):
     sess = Session(app, rw, s)
     sess.open_ask()
     sess.press("Ưng")
-    assert NEXT in sess.buttons()
+    assert "Thêm chi tiết" in sess.buttons()
     second = homes(page_ok(app, s.rid))[1]["key"]
     assert post(app, s.rid, second, "disliked")[0] == 200   # the renter finished the viewing in the mini app
-    sess.press(NEXT)
+    sess.press("Thêm chi tiết")
     on = sess.buttons()
     assert DONE in on and "Ưng" not in on, f"no home is left to ask: thanks + Xong, got {sorted(on)}"
-    assert (sess.screen.get("text") or "") == thanks(), "spec 5: dn with nothing left shows the thanks line + Xong"
     sess.press(DONE)
     sess.run()
-    assert len(sess.ends()) == 1 and len(sess.broker_summaries()) == 1
+    assert len(merged_ends(sess)) == 1 and len(sess.broker_summaries()) == 1
 
 
 def test_two_viewings_with_the_clock_between_the_slots(app, rw):
@@ -509,13 +523,12 @@ def test_two_viewings_with_the_clock_between_the_slots(app, rw):
     tuan.run()
     linh.deliver()
     assert len(tuan.broker_summaries()) == 1 and len(linh.broker_summaries()) == 1
-    assert len(tuan.ends()) == 1, "one renter summary once the second viewing is closed"
+    assert len(merged_ends(tuan)) == 1, "one renter summary once the second viewing is closed"
 
 
 def test_half_answered_then_the_rest_before_two_hours_uses_the_two_minute_mark(app, rw):
     sess, t0 = _half_answered(app, rw)
     sess.at(t0 + 1800)
-    sess.press(NEXT)
     sess.press("Không ưng")                      # the viewing is now fully answered
     sess.at(t0 + 1800 + EARLY).run()
     assert sess.ends() == [] and sess.broker_summaries() == []
@@ -534,6 +547,7 @@ def test_half_answered_close_late_at_night_sends_the_broker_now_and_the_renter_a
     tap = dt.datetime(day.year, day.month, day.day, 20, 30, tzinfo=vn).timestamp()
     assert tap > rw.clock.t, "harness: the ask went out before 20:30 the same day"
     sess.at(tap)
+    sess.press("Thêm chi tiết")
     press_tag(sess, "quiet")                     # last tap 20:30, the 2-hour close falls at 22:31
     close = tap + HOURS2 + 60
     assert in_quiet_hours(close), "harness: the close must fall inside the product's quiet hours"
@@ -560,9 +574,9 @@ def test_unanswered_viewing_stops_blocking_the_renter_summary_after_the_reminder
     linh, tuan = Session(app, rw, s, broker=L), Session(app, rw, s, broker=T)
     tuan.renter_texts = linh.renter_texts                  # one renter chat
     asks = [c for c in linh.tick() if callbacks_of(c) and "Buổi xem" in c["text"]]
-    assert len(asks) == 2
+    assert len(asks) == 1
     asked = rw.clock.t
-    linh.screen = next(c for c in asks if NAMES[L] in c["text"])
+    linh.screen = asks[0]
     linh.press("Ưng")                                      # Linh's viewing: 1 of 2 answered; Tuan's: nothing
     linh.at(asked + HOURS2 + 60).run()
     tuan.deliver()
