@@ -40,6 +40,7 @@ from db import bridge as bridge_db      # noqa: E402
 from batch import Batcher, Event, batch_to_dict, batch_from_dict, parse_listing  # noqa: E402
 import state as st                       # noqa: E402
 import bridge_save                       # noqa: E402
+from intake.bridge_relay import wa_format  # noqa: E402
 from tgkit import admin_notify           # noqa: E402
 
 logging.basicConfig(level=logging.INFO,
@@ -162,15 +163,19 @@ def wa_send_reaction(to: str, msg_id: str, emoji: str = "✅") -> bool:
         "reaction": {"message_id": msg_id, "emoji": emoji}})
 
 
-def build_interactive_payload(to_phone: str, body: str, buttons: list) -> dict:
+def build_interactive_payload(to_phone: str, body: str, buttons: list,
+                              quote_msg_id: str = "") -> dict:
     """Cloud API interactive reply-button payload (max 3, title <= 20)."""
     items = [{"type": "reply",
               "reply": {"id": str(bid)[:256], "title": str(title)[:20]}}
              for bid, title in buttons[:3]]
-    return {"messaging_product": "whatsapp", "recipient_type": "individual",
-            "to": to_phone, "type": "interactive",
-            "interactive": {"type": "button", "body": {"text": body},
-                            "action": {"buttons": items}}}
+    payload = {"messaging_product": "whatsapp", "recipient_type": "individual",
+               "to": to_phone, "type": "interactive",
+               "interactive": {"type": "button", "body": {"text": body},
+                               "action": {"buttons": items}}}
+    if quote_msg_id:
+        payload["context"] = {"message_id": quote_msg_id}
+    return payload
 
 
 def parse_button_reply(msg: dict) -> str | None:
@@ -300,8 +305,9 @@ def do_forward(sender: str, tg_id: int, b, via_outbox_row: int = None) -> bool:
     told)."""
     datas, dl_failed = _download_batch_photos(b)
     try:
-        result = bridge_save.forward_to_bot(tg_id, b.combined_text, datas,
-                                            channel="whatsapp")
+        result = bridge_save.forward_to_bot(
+            tg_id, b.combined_text, datas, channel="whatsapp",
+            src_ref=b.anchor_msg_id or None)
     except Exception:
         log.warning("forward failed for batch %s", b.batch_id, exc_info=True)
         result = None
@@ -311,13 +317,13 @@ def do_forward(sender: str, tg_id: int, b, via_outbox_row: int = None) -> bool:
             st.delete_outbox(via_outbox_row)
         if b.anchor_msg_id:
             wa_send_reaction(sender, b.anchor_msg_id, "✅")
-        lines = [f"✅ Đã chuyển sang Telegram: {batch_summary(b)}",
-                 "Anh/chị mở bot TrueNest, trả lời em ở đó và bấm lưu"
-                 " trên thẻ thì tin mới vào kho nhé."]
         bad = result.get("photos_failed", 0) + dl_failed
         if bad:
-            lines.append(f"⚠️ {bad} ảnh không tải được, chưa chuyển.")
-        wa_send_text(sender, "\n".join(lines), quote_msg_id=b.anchor_msg_id)
+            from db.brokers import broker_pronoun
+            wa_send_text(
+                sender,
+                f"⚠️ {bad} ảnh không tải được, {broker_pronoun(tg_id)} gửi lại giúp em nhé.",
+                quote_msg_id=b.anchor_msg_id)
         return True
 
     if result is not None and result.get("error") in ("empty", "no_broker"):
@@ -410,13 +416,13 @@ def _log_answer(res) -> None:
         log.info("bridge answer kind=%s quote=%s", res.get("kind"), res.get("quote") or "none")
 
 
-def handle_button(sender: str, button_id: str, quote_id: str = ""):
+def handle_button(sender: str, button_id: str, quote_id: str = "", src_ref: str = ""):
     phone = wam.normalize_phone(sender)
     tg_id = wam.get_telegram_id_by_phone(phone)
     if tg_id is not None and button_id.startswith("n:") and button_id[2:].isdigit():
         _log_answer(bridge_save.answer_to_bot(
             tg_id, button_id[2:], "whatsapp",
-            quote_ids=[quote_id] if quote_id else []))
+            quote_ids=[quote_id] if quote_id else [], src_ref=src_ref or None))
 
 # ------------------------------------------------------------------ routing
 
@@ -441,7 +447,7 @@ def route_event(sender_raw: str, ev: Event):
         quote_id = (ev.meta or {}).get("quote_id")
         _log_answer(bridge_save.answer_to_bot(
             tg_id, ev.body or "", "whatsapp",
-            quote_ids=[quote_id] if quote_id else []))
+            quote_ids=[quote_id] if quote_id else [], src_ref=ev.msg_id or None))
         return
     if ev.kind == "text" and body.upper() in _KEYWORDS:
         ev = Event(sender=phone, kind="keyword", body=body.upper(),
@@ -469,7 +475,7 @@ def _extract(event: dict):
                 if mtype == "interactive":
                     bid = parse_button_reply(msg)
                     if bid:
-                        buttons.append((sender, bid, quote_id))
+                        buttons.append((sender, bid, quote_id, mid))
                 elif mtype == "text":
                     events.append((sender, Event(
                         sender=sender, kind="text",
@@ -509,15 +515,22 @@ def _tick_once():
             options = json.loads(row.get("options_json") or "[]")
         except (TypeError, ValueError):
             options = []
+        body = row.get("text") or ""
+        if os.environ.get("BRIDGE_ZALO_STYLES") == "1":
+            try:
+                body = wa_format(body, json.loads(row.get("styles_json") or "[]"))
+            except (TypeError, ValueError):
+                pass
+        quote_ref = str(row.get("quote_ref") or "")
         if (1 <= len(options) <= 3
                 and all(len(str(o.get("label") or "")) <= 20 for o in options)):
             payload = build_interactive_payload(
-                phone, (row.get("text") or "")[:1024],
-                [(f"n:{o['n']}", o.get("label") or "") for o in options])
+                phone, body[:1024],
+                [(f"n:{o['n']}", o.get("label") or "") for o in options],
+                quote_msg_id=quote_ref)
             sent = _graph_post(payload)
         else:
-            suffix = "".join(f"\n{o['n']}. {o.get('label') or ''}" for o in options)
-            sent = wa_send_text(phone, (row.get("text") or "") + suffix)
+            sent = wa_send_text(phone, body, quote_msg_id=quote_ref)
         if sent:
             bridge_db.mark_relay_sent(
                 row["id"], now=now,
@@ -619,8 +632,8 @@ class Handler(BaseHTTPRequestHandler):
             events, buttons = _extract(event)
             for sender, ev in events:
                 route_event(sender, ev)
-            for sender, bid, quote_id in buttons:
-                handle_button(sender, bid, quote_id)
+            for sender, bid, quote_id, src_ref in buttons:
+                handle_button(sender, bid, quote_id, src_ref)
         except Exception:
             log.warning("webhook handling failed", exc_info=True)
 

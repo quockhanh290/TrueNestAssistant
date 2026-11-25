@@ -157,8 +157,10 @@ function normalize(api, core, msg) {
 function startListening(api) {
   const sendQueue = createSendQueue({ minGapMs: 2000, perMinute: 20 });
   const core = createCore({
-    send: async (zaloId, text, quote) => {
-      const payload = quote ? { msg: text, quote } : { msg: text };
+    send: async (zaloId, text, quote, styles) => {
+      const payload = { msg: text };
+      if (quote) payload.quote = quote;
+      if (styles) payload.styles = styles;
       return await sendQueue.enqueue(() => api.sendMessage(payload, zaloId, ThreadType.User));
     },
     download: async (url) => {

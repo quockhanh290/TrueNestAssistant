@@ -121,6 +121,41 @@ def _photos_word(n):
     return f"{n} ảnh"
 
 
+def bridge_join_candidates(broker_id, received_at, now=None):
+    """Text-bearing posts before an incoming photo, nearest first."""
+    stamp = float(received_at or 0)
+    rows = []
+    for row in paste_drafts.list_paste_drafts(broker_id, now=_now(now)):
+        if ((row.get("raw_text") or "").strip() and row.get("source") != "duplicate_hold"
+                and float(row.get("created_at") or 0) <= stamp):
+            rows.append({"target_kind": "hold", "target_id": row["id"],
+                         "received_at": float(row.get("created_at") or 0),
+                         "label": _label(row), "row": row})
+    for row in db.list_broker_listings(
+            broker_id, limit=1000, statuses=["submitted", "draft", "pending_info"]):
+        created = float(row.get("created_at") or 0)
+        if created and created <= stamp:
+            rows.append({"target_kind": "listing", "target_id": row["id"],
+                         "received_at": created, "label": _label(row), "row": row})
+    for candidate in rows:
+        candidate["gap_s"] = max(0, int(round(stamp - candidate["received_at"])))
+    rows.sort(key=lambda x: (x["received_at"], str(x["target_id"])), reverse=True)
+    return rows
+
+
+def bridge_suggestion(broker_id, received_at, now=None):
+    from intake import bridge_relay
+    candidates = bridge_join_candidates(broker_id, received_at, now=now)
+    within = [x for x in candidates
+              if x["gap_s"] <= bridge_relay.BRIDGE_JOIN_SUGGEST_S]
+    if within:
+        best = within[0]
+        return ({key: best[key] for key in ("target_kind", "target_id", "gap_s", "label")},
+                {"nearest_gap_s": best["gap_s"], "count": len(within)})
+    return None, {"nearest_gap_s": candidates[0]["gap_s"] if candidates else None,
+                  "count": 0}
+
+
 def _dup_post(hold, broker_id, now):
     """The record behind an open duplicate question, or None when it is gone."""
     if hold.get("held_kind") == "paste_draft":
@@ -176,10 +211,13 @@ def _collect(broker_id, now, photo_token):
                 source=row.get("forward_source"),
                 thumbs=_held_thumbs("hold", row["id"], photos, broker_id, token)))
         elif photos:
+            suggest, no_suggest = bridge_suggestion(
+                broker_id, row["created_at"], now=now)
             items.append(_item(
                 "photohold", row["id"], row["created_at"], row["expires_at"], now,
                 photo_count=photos, title="Ảnh chờ chữ mô tả", sub=_photos_word(photos),
-                source=row.get("forward_source"),
+                source=row.get("forward_source"), suggest=suggest,
+                no_suggest_reason=None if suggest else no_suggest,
                 thumbs=_held_thumbs("photohold", row["id"], photos, broker_id, token)))
     for hold in paste_drafts.list_photo_holds(broker_id, now=now):
         photos = len(hold.get("photo_file_ids") or [])
@@ -188,10 +226,13 @@ def _collect(broker_id, now, photo_token):
         if listing and listing.get("broker_id") != broker_id:
             listing = None
         title = ("Ảnh cho " + _label(listing) + "?") if listing else "Ảnh chờ chọn bài"
+        suggest, no_suggest = bridge_suggestion(broker_id, hold["created_at"], now=now)
         items.append(_item(
             "stray", hold["id"], hold["created_at"], hold["expires_at"], now,
             group="strayattach" if suggested else "straypick",
             photo_count=photos, title=title, sub=_photos_word(photos),
+            source=hold.get("forward_source"), suggest=suggest,
+            no_suggest_reason=None if suggest else no_suggest,
             thumbs=_held_thumbs("stray", hold["id"], photos, broker_id, token)))
     for row in db.list_broker_listings(broker_id, limit=1000, statuses=list(DRAFT_STATUSES)):
         if row["id"] in held_listings:
@@ -440,11 +481,43 @@ def get_item(broker_id, kind, raw_id, now=None, photo_token=None):
         row = paste_drafts.get_paste_draft(raw_id, broker_id=broker_id, now=now) or {}
         item["raw_text"] = row.get("raw_text") or ""
         item["fields"] = _readable(_parsed_of(row))
-    elif kind == "stray":
-        hold = paste_drafts.get_photo_hold(broker_id, raw_id, now=now) or {}
-        item["candidates"] = stray_candidates(broker_id, hold, now=now)
+    elif kind in ("stray", "photohold"):
+        hold = (paste_drafts.get_photo_hold(broker_id, raw_id, now=now) or {}
+                if kind == "stray" else
+                paste_drafts.get_paste_draft(raw_id, broker_id=broker_id, now=now) or {})
+        item["candidates"] = (stray_candidates(broker_id, hold, now=now)
+                              if kind == "stray" else [])
         item["suggested_listing_id"] = hold.get("suggested_listing_id")
         item["caption"] = hold.get("caption") or ""
+        candidates = bridge_join_candidates(broker_id, item["received_at"], now=now)
+        candidates = [c for c in candidates if (
+            c["target_kind"] == "hold"
+            or (c["row"].get("status") in DRAFT_STATUSES)
+            or now - float(c["received_at"] or 0) <= DAY)]
+        targets = [{"target_kind": c["target_kind"], "target_id": c["target_id"],
+                    "label": c["label"], "suggested": False} for c in candidates]
+        suggestion = item.get("suggest")
+        if suggestion:
+            for target in targets:
+                if (target["target_kind"], target["target_id"]) == (
+                        suggestion["target_kind"], suggestion["target_id"]):
+                    target["suggested"] = True
+            targets.sort(key=lambda x: not x["suggested"])
+        item["targets"] = targets
+        timeline = []
+        for c in candidates:
+            if abs(c["received_at"] - item["received_at"]) > 3600:
+                continue
+            row = c["row"]
+            timeline.append({"block_kind": "text", "kind": c["target_kind"],
+                             "id": c["target_id"], "received_at": c["received_at"],
+                             "source": row.get("forward_source"), "title": c["label"],
+                             "photo_count": 0, "thumbs": []})
+        timeline.append({"block_kind": "photos", "kind": kind, "id": item["id"],
+                         "received_at": item["received_at"], "source": item.get("source"),
+                         "title": item["title"], "photo_count": item["photo_count"],
+                         "thumbs": list(item.get("thumbs") or [])})
+        item["timeline"] = sorted(timeline, key=lambda x: x["received_at"], reverse=True)[:10]
     elif kind == "dup":
         hold = dupupdate.get_duplicate_hold(broker_id, raw_id) or {}
         post = _dup_post(hold, broker_id, now) if hold else None
@@ -718,6 +791,14 @@ def make_new(broker_id, raw_id, *, source, chat_id=None, now=None, allow_park=Tr
                            "Gửi ảnh cho một bài đang chờ hoặc hủy bớt một bài trước nhé."}
     return {"ok": True, "draft_id": row["id"], "row": row, "dropped": dropped,
             "kind": "hold" if caption else "photohold"}
+
+
+def new_post(broker_id, raw_id, *, source, now=None):
+    """Keep loose photos as a photo-first draft (F11 public action)."""
+    result = make_new(broker_id, raw_id, source=source, now=now, allow_park=False)
+    if result.get("ok"):
+        result["hold_id"] = result.get("draft_id")
+    return result
 
 
 def take_stray(broker_id, raw_id, *, now=None):

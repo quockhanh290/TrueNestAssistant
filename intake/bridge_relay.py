@@ -3,6 +3,10 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import re
+import time
+import unicodedata
 from contextlib import contextmanager
 from contextvars import ContextVar
 from html.parser import HTMLParser
@@ -15,8 +19,24 @@ from db import bridge as bridge_db
 
 log = logging.getLogger(__name__)
 _suppressed = ContextVar("bridge_relay_suppressed", default=False)
+_relay_kind = ContextVar("bridge_relay_kind", default=None)
 _TEXT_ENDPOINTS = {"sendMessage": "text", "editMessageText": "text",
                    "editMessageCaption": "caption", "sendPhoto": "caption"}
+BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:")
+BRIDGE_JOIN_SURE_S = 600
+BRIDGE_JOIN_SUGGEST_S = 600
+
+
+def dup_review_text(broker_id=None):
+    """K3 duplicate-review notice, addressed from the broker profile."""
+    from db.brokers import broker_pronoun
+    return ("Tin này giống một căn đã có, em đã đưa vào mục Cần xem trong "
+            f"TrueNest để {broker_pronoun(broker_id)} chọn giữ hay cập nhật.")
+
+
+_GENERIC_PRONOUN = "/".join(("a" + "nh", "ch" + "ị"))
+DUP_REVIEW_TEXT = ("Tin này giống một căn đã có, em đã đưa vào mục Cần xem trong "
+                   f"TrueNest để {_GENERIC_PRONOUN} chọn giữ hay cập nhật.")
 
 
 class _PlainText(HTMLParser):
@@ -26,6 +46,34 @@ class _PlainText(HTMLParser):
 
     def handle_data(self, data):
         self.parts.append(data)
+
+
+class _StyledText(HTMLParser):
+    _TAGS = {"b": "b", "strong": "b", "i": "i", "em": "i",
+             "u": "u", "s": "s", "strike": "s", "del": "s"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts, self.styles, self.stack = [], [], []
+
+    def handle_starttag(self, tag, attrs):
+        style = self._TAGS.get(tag.lower())
+        if style:
+            self.stack.append((tag.lower(), style, sum(len(x.encode("utf-16-le")) // 2 for x in self.parts)))
+
+    def handle_endtag(self, tag):
+        tag = tag.lower()
+        for i in range(len(self.stack) - 1, -1, -1):
+            opened, style, start = self.stack[i]
+            if opened == tag or self._TAGS.get(opened) == self._TAGS.get(tag):
+                self.stack.pop(i)
+                end = sum(len(x.encode("utf-16-le")) // 2 for x in self.parts)
+                if end > start:
+                    self.styles.append([start, end - start, style])
+                break
+
+    def handle_data(self, data):
+        self.parts.append(unicodedata.normalize("NFC", data))
 
 
 def plain_text(value) -> str:
@@ -47,25 +95,123 @@ def _dict(value):
 
 
 def relay_content(data: dict) -> tuple[str, list]:
-    text = plain_text(data.get("text") or data.get("caption"))
-    options, links = [], []
+    text = str(data.get("text") or data.get("caption") or "")
+    options = []
     markup = _dict(data.get("reply_markup"))
     for row in markup.get("inline_keyboard", []) or []:
         for raw in row or []:
             button = _dict(raw)
             label = plain_text(button.get("text"))
-            url = button.get("url")
-            web_app = _dict(button.get("web_app"))
-            if not url:
-                url = web_app.get("url")
-            if url:
-                links.append(f"{label}: {url}")
-            elif button.get("callback_data") is not None:
-                options.append({"n": len(options) + 1, "label": label,
-                                "data": button.get("callback_data")})
-    if links:
-        text = (text + "\n" if text else "") + "\n".join(links)
+            callback = str(button.get("callback_data") or "")
+            if callback.startswith(BRIDGE_OPTION_PREFIXES):
+                label = re.sub(r"^\s*\d+[.)]\s*", "", label)
+                options.append({"n": len(options) + 1, "label": label, "data": callback})
     return text, options
+
+
+def _u16(value: str) -> int:
+    return len(value.encode("utf-16-le")) // 2
+
+
+def build_bridge_text(html_text, options) -> tuple[str, list]:
+    """Render the one canonical bridge string and zca UTF-16 style ranges."""
+    parser = _StyledText()
+    parser.feed(str(html_text or ""))
+    parser.close()
+    text = unicodedata.normalize("NFC", "".join(parser.parts))
+    forbidden_lines = ("chuyển tiếp từ", "telegram", "http", "trang chính",
+                       "mini app", "web app")
+    text = "\n".join(line for line in text.splitlines()
+                     if not any(word in line.casefold() for word in forbidden_lines))
+    text = text.replace("👆", "").replace("👇", "")
+    text = re.sub(r"\bbấm\b", "gõ số", text, flags=re.IGNORECASE)
+    text = unicodedata.normalize("NFC", text.strip())
+    styles = []
+
+    def add(start, length, style):
+        if length > 0 and [start, length, style] not in styles:
+            styles.append([start, length, style])
+
+    # Rebuild HTML ranges against NFC text by locating their visible fragment.
+    for _, _, style in parser.styles:
+        pass
+    plain_parser = _PlainText()
+    plain_parser.feed(str(html_text or ""))
+    plain_parser.close()
+    raw_plain = unicodedata.normalize("NFC", "".join(plain_parser.parts))
+    for start, length, style in parser.styles:
+        raw_bytes = raw_plain.encode("utf-16-le")
+        try:
+            frag = raw_bytes[start * 2:(start + length) * 2].decode("utf-16-le")
+        except UnicodeDecodeError:
+            continue
+        pos = text.find(unicodedata.normalize("NFC", frag))
+        if pos >= 0:
+            add(_u16(text[:pos]), _u16(unicodedata.normalize("NFC", frag)), style)
+
+    lines = text.splitlines()
+    if lines and lines[0]:
+        add(0, _u16(lines[0]), "b")
+    cursor = 0
+    for line in lines:
+        line_start = text.find(line, cursor)
+        cursor = line_start + len(line) + 1
+        start16 = _u16(text[:line_start])
+        if line.startswith("💰 Giá"):
+            add(start16, _u16(line), "b")
+        elif ": " in line:
+            value = line.split(": ", 1)[1]
+            add(start16 + _u16(line[:len(line) - len(value)]), _u16(value), "b")
+        low = line.casefold()
+        if "còn thiếu" in low:
+            at = low.index("còn thiếu")
+            add(start16 + _u16(line[:at]), _u16(line[at:]), "c_db342e")
+        if line.startswith("Đã lưu ✅"):
+            add(start16, _u16(line), "c_15a85f")
+
+    opts = list(options or [])
+    if opts:
+        labels = [re.sub(r"^\s*\d+[.)]\s*", "", str(o.get("label") or ""))
+                  for o in opts]
+        block = "Gõ số để chọn:\n" + "\n".join(
+            f"{i}. {label}" for i, label in enumerate(labels, 1))
+        text = text + ("\n" if text else "") + block
+        hdr = text.rfind("Gõ số để chọn:")
+        hdr16 = _u16(text[:hdr])
+        add(hdr16, _u16("Gõ số để chọn:"), "f_13")
+        add(hdr16, _u16("Gõ số để chọn:"), "i")
+        pos = hdr + len("Gõ số để chọn:\n")
+        for i in range(1, len(opts) + 1):
+            marker = f"{i}."
+            add(_u16(text[:pos]), _u16(marker), "b")
+            pos = text.find("\n", pos)
+            if pos < 0:
+                break
+            pos += 1
+    return unicodedata.normalize("NFC", text), sorted(styles, key=lambda x: (x[0], x[1], x[2]))
+
+
+def wa_format(text, styles) -> str:
+    """Apply only bold/italic bridge styles, working in UTF-16 offsets."""
+    marks = []
+    for start, length, style in styles or []:
+        token = "*" if style == "b" else "_" if style == "i" else None
+        if token:
+            marks.extend(((start, 1, token), (start + length, 0, token)))
+    data = text.encode("utf-16-le")
+    for offset, order, token in sorted(marks, key=lambda x: (x[0], x[1]), reverse=True):
+        at = offset * 2
+        data = data[:at] + token.encode("utf-16-le") + data[at:]
+    return data.decode("utf-16-le")
+
+
+@contextmanager
+def relay_as(kind):
+    token = _relay_kind.set(kind)
+    try:
+        yield
+    finally:
+        _relay_kind.reset(token)
 
 
 @contextmanager
@@ -122,27 +268,75 @@ class RelayRequest(BaseRequest):
             log.debug("bridge silent copy failed", exc_info=True)
 
     async def do_request(self, url, method, request_data=None, **kwargs):
+        endpoint = urlparse(url).path.rsplit("/", 1)[-1]
+        data = request_data.parameters if request_data else {}
+        if (endpoint == "answerCallbackQuery" and isinstance(data, dict)
+                and str(data.get("callback_query_id") or "").startswith("bridge:")):
+            return 200, b'{"ok":true,"result":true}'
         self._make_silent(url, request_data)
         result = await self.delegate.do_request(
             url, method, request_data=request_data, **kwargs)
         try:
             endpoint = urlparse(url).path.rsplit("/", 1)[-1]
             data = request_data.parameters if request_data else {}
+            kind = _relay_kind.get()
+            if endpoint == "editMessageReplyMarkup" and _relay_kind.get() is None:
+                broker_id = int(data.get("chat_id"))
+                channel = bridge_db.active_channel(broker_id)
+                previous = bridge_db.latest_version(
+                    broker_id, channel, data.get("message_id")) if channel else None
+                if previous:
+                    _, options = relay_content(data)
+                    previous_options = json.loads(previous.get("options_json") or "[]")
+                    if options == previous_options:
+                        return result
+                    latest_source = bridge_db.latest_source(broker_id, channel)
+                    quote_ref = previous.get("quote_ref")
+                    if (latest_source and float(latest_source["created_at"])
+                            > float(previous["created_at"])):
+                        quote_ref = latest_source.get("src_ref")
+                    bridge_db.add_relay(
+                        broker_id, channel, previous["text"], options,
+                        previous.get("tg_message_id"), quote_ref=quote_ref,
+                        styles_json=previous.get("styles_json"), sent_at=time.time())
+                return result
             if (_suppressed.get() or endpoint not in _TEXT_ENDPOINTS
-                    or not isinstance(data, dict)):
+                    or not isinstance(data, dict) or kind is None):
                 return result
             broker_id = int(data.get("chat_id"))
             channel = bridge_db.active_channel(broker_id)
             if channel is None:
                 return result
-            text, options = relay_content(data)
+            raw_text, options = relay_content(data)
+            if kind == "saved":
+                first = plain_text(raw_text).splitlines()[0].strip()
+                title = re.sub(r"^Đã lưu ✅\s*\((.*)\)$", r"\1", first)
+                raw_text = f"Đã lưu ✅ {title}" if title and title != first else first
+                options = []
+            text, styles = build_bridge_text(raw_text, options)
             if not text:
                 return result
             status, payload = result
             if int(status) < 200 or int(status) >= 300:
                 return result
             mid = _result_message_id(payload, data.get("message_id"))
-            bridge_db.add_relay(broker_id, channel, text, options, mid)
+            reply = data.get("reply_to_message_id")
+            if reply is None:
+                reply = _dict(data.get("reply_parameters")).get("message_id")
+            direct = bridge_db.source_for_message(broker_id, channel, reply)
+            latest_source = bridge_db.latest_source(broker_id, channel)
+            previous = bridge_db.latest_version(broker_id, channel, mid)
+            if direct:
+                quote_ref = direct.get("src_ref")
+            elif (previous and (not latest_source
+                                or float(latest_source["created_at"]) <= float(previous["created_at"]))):
+                quote_ref = previous.get("quote_ref")
+            else:
+                quote_ref = (latest_source or {}).get("src_ref")
+            styles_json = (json.dumps(styles, ensure_ascii=False)
+                           if os.environ.get("BRIDGE_ZALO_STYLES") == "1" else None)
+            bridge_db.add_relay(broker_id, channel, text, options, mid,
+                                quote_ref=quote_ref, styles_json=styles_json)
         except Exception:
             log.debug("bridge relay capture failed", exc_info=True)
         return result

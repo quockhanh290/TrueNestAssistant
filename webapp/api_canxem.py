@@ -12,7 +12,7 @@ KINDS = review_queue.KINDS
 ACTIONS = {
     "hold": ("cancel", "merge"),
     "photohold": ("cancel", "text"),
-    "stray": ("cancel", "attach", "new"),
+    "stray": ("cancel", "attach", "new", "new_post"),
     "dup": ("update", "new", "keepold"),
     "draft": ("delete", "update", "keep", "bundle0", "bundle1", "bundleboth", "bundlepick"),
     "cap": ("capyes", "capno"),
@@ -74,6 +74,8 @@ def act_api(broker_id, kind, raw_id, action, body):
         result = review_queue.attach(broker_id, raw_id, target_kind, target_id, source=source)
     elif action == "new" and kind == "stray":
         result = review_queue.make_new(broker_id, raw_id, source=source, allow_park=False)
+    elif action == "new_post" and kind == "stray":
+        result = review_queue.new_post(broker_id, raw_id, source=source)
     elif action == "new":
         result = review_queue.dup_new(broker_id, raw_id, source=source)
     elif action == "keep":
@@ -116,7 +118,7 @@ def act_api(broker_id, kind, raw_id, action, body):
 
 def _public(result):
     """Only what the page needs: no rows, no internal ids of consumed records."""
-    keep = ("ok", "listing_id", "open", "added", "left", "total", "kept", "draft_id", "kind",
+    keep = ("ok", "listing_id", "hold_id", "open", "added", "left", "total", "kept", "draft_id", "kind",
             "text_vi")
     out = {key: result[key] for key in keep if key in result}
     detail = result.get("result")

@@ -296,14 +296,22 @@
         inner = '<p class="cx-ask">' + esc(d.photo_count + ' ảnh đang chờ chữ mô tả') + '</p>' + photoGrid(d, 'Ảnh đang giữ') +
           '<div class="tn-card cx-card"><textarea class="cx-text" data-cx-text maxlength="4000" placeholder="Dán chữ mô tả căn vào đây">' + esc(text) + '</textarea></div>';
       } else if (kind === 'stray') {
-        var cands = d.candidates || [];
-        inner = '<p class="cx-ask">' + esc(d.title) + '</p><p class="tn-hint cx-sum">' + esc(d.photo_count + ' ảnh bot chưa biết cho căn nào.') + '</p>' + photoGrid(d, 'Ảnh đang giữ') +
+        var cands = (d.targets && d.targets.length) ? d.targets : (d.candidates || []);
+        if (!picked && d.suggest) picked = d.suggest.target_kind + ':' + d.suggest.target_id;
+        var blocks = (d.timeline || []).map(function (b) {
+          return '<div class="tn-card cx-card"><h3>' + esc(b.title || (b.block_kind === 'photos' ? b.photo_count + ' ảnh' : 'Bài đã nhận')) + '</h3>' +
+            '<p class="tn-hint">' + esc((b.source ? b.source + ' · ' : '') + ageText(b.received_at)) + '</p></div>';
+        }).join('');
+        var hint = d.suggest ? 'Bot gợi ý sẵn · sau bài ' + d.suggest.gap_s + ' giây' :
+          (d.no_suggest_reason && d.no_suggest_reason.nearest_gap_s != null ? 'Bài gần nhất cách ' + d.no_suggest_reason.nearest_gap_s + ' giây.' : 'Chưa có bài phù hợp trong 10 phút.');
+        inner = '<p class="cx-ask">' + esc(d.title) + '</p><p class="tn-hint cx-sum">' + esc(hint) + '</p>' + blocks + photoGrid(d, 'Ảnh đang giữ') +
           (cands.length ? '<div class="tn-rows" data-cx-cands>' + cands.map(function (c) {
-            var key = c.kind + ':' + c.id, on = picked === key;
+            var ck = c.target_kind || c.kind, ci = c.target_id || c.id, key = ck + ':' + ci, on = picked === key;
             return '<button type="button" class="tn-row cx-cand' + (on ? ' is-on' : '') + '" data-cand="' + esc(key) + '" role="radio" aria-checked="' + on + '">' +
-              '<span class="tn-row__lb">' + esc(c.label || 'Căn') + '<span class="tn-row__sub">' + (c.kind === 'hold' ? 'Bài đang chờ ảnh' : 'Căn trong kho') + '</span></span>' +
-              '<span class="cx-radio' + (on ? ' is-on' : '') + '" aria-hidden="true">' + UI.ICON.check(14) + '</span></button>';
-          }).join('') + '</div>' : '<p class="tn-hint cx-sum">Chưa có căn hay bài nào để ghép. Chọn Tạo tin mới để giữ ảnh chờ chữ.</p>');
+              '<span class="tn-row__lb">' + esc(c.label || 'Căn') + '<span class="tn-row__sub">' + (ck === 'hold' ? 'Bài đang chờ ảnh' : 'Căn trong kho') + '</span></span>' +
+                '<span class="cx-radio' + (on ? ' is-on' : '') + '" aria-hidden="true">' + UI.ICON.check(14) + '</span><span class="sr-only">Chọn bài này</span></button>';
+          }).join('') + '</div>' : '<p class="tn-hint cx-sum">Chưa có căn hay bài nào để ghép.</p>') +
+          '<button type="button" class="tn-row cx-cand' + (picked === 'new_post:' ? ' is-on' : '') + '" data-new-post role="radio" aria-checked="' + (picked === 'new_post:') + '"><span class="tn-row__lb">Bài mới chỉ có ảnh<span class="tn-row__sub">Chờ bổ sung chữ mô tả</span></span><span class="cx-radio' + (picked === 'new_post:' ? ' is-on' : '') + '" aria-hidden="true">' + UI.ICON.check(14) + '</span></button>';
       } else if (kind === 'dup') {
         var oldId = d.old && d.old.id, oldKind = d.old && d.old.kind;
         var po = pickedOldEntry(d);
@@ -342,6 +350,8 @@
       });
       var box = body.querySelector('[data-cx-text]');
       if (box) box.addEventListener('input', function () { text = box.value; App.refreshChrome(); });
+      var newPost = body.querySelector('[data-new-post]');
+      if (newPost) newPost.addEventListener('click', function () { picked = 'new_post:'; PF.haptic.select(); body.innerHTML = view(data); bind(); App.refreshChrome(); });
     }
 
     var loaded = false;
@@ -392,13 +402,9 @@
           onClick: function () { run('text', { text: text }, '', openListing); } }
       };
       if (kind === 'stray') {
-        var has = (data.candidates || []).length > 0;
-        var make = { text: 'Tạo tin mới', loading: busy, onClick: function () { ask('Giữ ảnh này làm tin mới, chờ chữ mô tả?', 'new', {}, '', function (res) { busy = false; if (res && res.open) App.replace(res.open); else App.back(); }); } };
-        if (!has) return { main: make };
         return {
-          secondary: { text: make.text, loading: busy, onClick: make.onClick },
-          main: { text: 'Ghép vào căn đã chọn', loading: busy, disabled: !picked,
-            onClick: function () { var p = picked.split(':'); run('attach', { target_kind: p[0], target_id: p.slice(1).join(':') }, '', openListing); } }
+          main: { text: 'Ghép vào bài', loading: busy, disabled: !picked,
+            onClick: function () { var p = picked.split(':'); if (p[0] === 'new_post') run('new_post', {}, '', openListing); else run('attach', { target_kind: p[0], target_id: p.slice(1).join(':') }, '', openListing); } }
         };
       }
       return {

@@ -114,16 +114,16 @@ function createCore(deps) {
     const { buffers, failed } = await downloadPhotos(b);
     let result = null;
     try {
-      result = await deps.forwardPost({ tgId, text: b.combined_text, photoBuffers: buffers });
+      const anchor = quoteFor(sender, b);
+      result = await deps.forwardPost({ tgId, text: b.combined_text, photoBuffers: buffers,
+        srcRef: anchor ? JSON.stringify(anchor) : null });
     } catch { result = null; }
 
     if (result && result.ok) {
       if (outboxRow) S.outbox = S.outbox.filter((r) => r !== outboxRow);
-      const lines = [`✅ Đã chuyển sang Telegram: ${summaryOf(b)}`,
-        "Anh/chị mở bot TrueNest, trả lời em ở đó và bấm lưu trên thẻ thì tin mới vào kho nhé."];
       const bad = (result.photos_failed || 0) + failed;
-      if (bad) lines.push(`⚠️ ${bad} ảnh không tải được, chưa chuyển.`);
-      await deps.send(sender, lines.join("\n"), quoteFor(sender, b));
+      if (bad) await deps.send(sender,
+        `⚠️ ${bad} ảnh không tải được, anh/chị gửi lại giúp em nhé.`, quoteFor(sender, b));
       delete S.anchors[`${sender}:${b.batch_id}`];
       persist();
       return true;
@@ -218,9 +218,12 @@ function createCore(deps) {
     }
 
     if (ev.kind === "text" && text.length <= 300 && deps.answerToBot) {
-      const answered = await deps.answerToBot(tgId, ev.body || "", raw.replyTo || []);
+      const srcRef = raw.quoteData ? JSON.stringify(raw.quoteData) : null;
+      const answerArgs = [tgId, ev.body || "", raw.replyTo || []];
+      if (srcRef !== null) answerArgs.push(srcRef);
+      const answered = await deps.answerToBot(...answerArgs);
       if (answered && answered.ok) {
-        console.log(`bridge answer kind=${answered.kind} quote=${answered.quote || "none"}`);
+        console.log(`bridge answer kind=${answered.kind} quote=${answered.quote || "none"} why=${answered.why || "none"}`);
         return;
       }
     }
@@ -253,9 +256,18 @@ function createCore(deps) {
       const rows = await deps.getRelayRows() || [];
       for (const row of rows) {
         if (!row.recipient) continue;
-        const suffix = (row.options || []).map((o) => `\n${o.n}. ${o.label || ""}`).join("");
+        let quote = null; let styles = null;
+        try { quote = row.quote_ref ? JSON.parse(row.quote_ref) : null; } catch { quote = null; }
+        try { styles = row.styles_json ? JSON.parse(row.styles_json) : null; } catch { styles = null; }
         try {
-          const res = await deps.send(String(row.recipient), String(row.text || "") + suffix, null);
+          let res;
+          try {
+            res = await deps.send(String(row.recipient), String(row.text || ""), quote, styles);
+          } catch (err) {
+            if (!styles) throw err;
+            console.log("bridge send styles=fallback");
+            res = await deps.send(String(row.recipient), String(row.text || ""), quote, null);
+          }
           const mid = res && res.message ? res.message.msgId : null;
           const extId = mid === undefined || mid === null || String(mid) === "" ? null : String(mid);
           if (deps.markRelaySent) await deps.markRelaySent(row.id, extId);

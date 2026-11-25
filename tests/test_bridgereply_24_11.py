@@ -1,7 +1,7 @@
 """ACCEPTANCE BRIDGEREPLY (docs/design/bridgereply-2026-11-24.md) — viết trước code, Codex không sửa.
 
-Khanh 24/11: trả lời có trích dẫn ghép đúng câu được trích; không trích dẫn mà có nhiều câu mở thì
-đánh số nối tiếp giữa các câu mở; số lạc thì bot nhắc lại các câu đang mở.
+BRIDGEFIX 25/11 thay R3/R4: mỗi tin đánh số lại từ 1; khi có nhiều câu mở,
+số không trích dẫn được nhắc trích đúng câu hỏi.
 """
 import asyncio
 import itertools
@@ -112,34 +112,39 @@ def test_old_table_gets_the_two_columns_and_sent_rows_keep_the_external_id(tmp_p
 
 
 # ------------------------------------------------------------------ R3 đánh số nối tiếp
-def test_second_open_question_continues_the_numbers_and_keeps_callback_data(broker):
+def test_each_open_question_restarts_numbers_and_keeps_callback_data(broker):
     a = _add("Thẻ tóm tắt căn 2PN", 3, 6, "card")
     b = _add("Căn này giống căn 1PN đã có", 4, 7, "dup")
     assert _ns(a) == [1, 2, 3]
-    assert _ns(b) == [4, 5, 6, 7]
+    assert _ns(b) == [1, 2, 3, 4]
     assert _datas(b) == ["dup:1", "dup:2", "dup:3", "dup:4"]
 
 
-def test_staging_bug_number_goes_to_the_question_that_owns_it(broker):
-    _add("Thẻ tóm tắt căn 2PN", 3, 6, "card")
-    _add("Căn này giống căn 1PN đã có", 4, 7, "dup")
-    assert _ans("2")["kind"] == "callback"
-    assert _ans(" 5. ")["kind"] == "callback"
+def test_number_goes_to_the_quoted_question_when_two_are_open(broker):
+    a = _add("Thẻ tóm tắt căn 2PN", 3, 6, "card")
+    b = _add("Căn này giống căn 1PN đã có", 4, 7, "dup")
+    B.mark_relay_sent(a, ext_msg_id="7001")
+    B.mark_relay_sent(b, ext_msg_id="7002")
+    assert _ans("2", quote_ids=["7001"])["kind"] == "callback"
+    assert _ans(" 2. ", quote_ids=["7002"])["kind"] == "callback"
     a = _answers()
     assert (a[0]["data"], a[0]["tg_message_id"]) == ("card:2", 6)
     assert (a[1]["data"], a[1]["tg_message_id"]) == ("dup:2", 7)
 
 
 def test_answered_question_closes_and_other_numbers_never_change_meaning(broker):
-    _add("Thẻ 2PN", 3, 6, "card")
+    a = _add("Thẻ 2PN", 3, 6, "card")
     b = _add("Trùng 1PN", 4, 7, "dup")
-    _ans("1")                                                   # đóng thẻ 2PN
+    B.mark_relay_sent(a, ext_msg_id="7001")
+    _ans("1", quote_ids=["7001"])                              # đóng thẻ 2PN
     c = _add("Câu thứ ba", 2, 8, "third")
-    assert _ns(b) == [4, 5, 6, 7], "số đã in không đổi"
-    assert _ns(c) == [8, 9], "câu mới đi tiếp sau số lớn nhất còn mở"
-    assert _ans("2")["kind"] == "remind", "số của câu đã đóng không được ghép sang câu khác"
-    assert _ans("9")["kind"] == "callback" and _answers()[-1]["data"] == "third:2"
-    _ans("4")                                                   # đóng câu trùng
+    B.mark_relay_sent(b, ext_msg_id="7002")
+    B.mark_relay_sent(c, ext_msg_id="7003")
+    assert _ns(b) == [1, 2, 3, 4]
+    assert _ns(c) == [1, 2]
+    assert _ans("2")["kind"] == "remind", "nhiều câu mở phải yêu cầu trích dẫn"
+    assert _ans("2", quote_ids=["7003"])["kind"] == "callback" and _answers()[-1]["data"] == "third:2"
+    _ans("4", quote_ids=["7002"])                              # đóng câu trùng
     d = _add("Hết câu mở thì bắt đầu lại", 2, 9, "fresh")
     assert _ns(d) == [1, 2]
 
@@ -158,8 +163,8 @@ def test_edit_that_would_overlap_another_open_question_moves_above_it(broker):
     _add("Câu A", 2, 6, "a")
     b = _add("Câu B", 2, 7, "b")
     a2 = _add("Câu A nhiều lựa chọn hơn", 4, 6, "a")
-    assert _ns(b) == [3, 4]
-    assert _ns(a2) == [5, 6, 7, 8]
+    assert _ns(b) == [1, 2]
+    assert _ns(a2) == [1, 2, 3, 4]
 
 
 def test_question_older_than_24_hours_is_not_open(broker):
@@ -175,7 +180,7 @@ def test_quoted_reply_picks_the_quoted_question(broker):
     b = _add("Trùng 1PN", 4, 7, "dup")
     B.mark_relay_sent(a, ext_msg_id="7001")
     B.mark_relay_sent(b, ext_msg_id="7002")
-    r = _ans("5", quote_ids=["7002", "c-9"])
+    r = _ans("2", quote_ids=["7002", "c-9"])
     assert r["kind"] == "callback" and r["quote"] == "matched"
     assert _answers()[-1]["data"] == "dup:2"
     r = _ans("2", quote_ids=["x", "7001"])                      # khớp mã thứ hai cũng được
@@ -188,7 +193,7 @@ def test_quoted_question_without_that_number_or_already_closed_gets_a_reminder(b
     B.mark_relay_sent(a, ext_msg_id="7001")
     B.mark_relay_sent(b, ext_msg_id="7002")
     n = len(_answers())
-    assert _ans("2", quote_ids=["7002"])["kind"] == "remind", "2 không thuộc câu được trích"
+    assert _ans("5", quote_ids=["7002"])["kind"] == "remind", "5 không thuộc câu được trích"
     _ans("1", quote_ids=["7001"])                               # đóng thẻ
     assert _ans("1", quote_ids=["7001"])["kind"] == "remind", "câu được trích đã đóng"
     assert len(_answers()) == n + 1
@@ -221,11 +226,12 @@ def test_stray_number_reminds_with_the_open_questions_and_sends_nothing_to_the_b
     rem = _reminders()
     assert len(rem) == 1
     text = rem[0]
-    assert text.startswith("Số 12 không khớp câu hỏi nào đang chờ.")
-    assert "• Thẻ tóm tắt căn 2PN Sơn Trà: 1–3" in text and "dòng hai" not in text
-    assert "• Căn này giống căn 1PN đã có: 4–7" in text
-    assert "• Một lựa chọn: 8" in text
-    assert text.index("1–3") < text.index("4–7") < text.index(": 8"), "mới nhất cuối cùng"
+    # "Anh/chị" là chỗ giữ: máy đổi theo xưng hô môi giới chọn (test_pron_check, BRIDGEFIX mục P).
+    from db.brokers import with_pronoun
+    assert text == with_pronoun("Đang có các câu hỏi chờ:\n• Thẻ tóm tắt căn 2PN Sơn Trà\n"
+                                "• Căn này giống căn 1PN đã có\n"
+                                "• Một lựa chọn\n"
+                                "Anh/chị trích dẫn đúng câu hỏi rồi gõ số nhé.", UID)
     assert B.pending_relays("zalo")[-1]["text"] == text, "cầu sẽ gửi lời nhắc"
 
 
@@ -239,7 +245,7 @@ def test_quoting_a_closed_question_when_nothing_is_open(broker):
     B.mark_relay_sent(a, ext_msg_id="7001")
     _ans("1")
     assert _ans("2", quote_ids=["7001"])["kind"] == "remind"
-    assert _reminders()[-1] == "Câu hỏi đó đã xong, hiện không còn câu nào chờ trả lời."
+    assert _reminders()[-1] == "Câu hỏi đó đã xong rồi ạ."
 
 
 # ------------------------------------------------------------------ R6 cho BTNLOCK
@@ -250,7 +256,7 @@ def test_mark_relay_answered_closes_by_telegram_message(broker):
     assert B.mark_relay_answered(UID, 6) == 0
     assert B.mark_relay_answered(UID, 999) == 0
     assert [r["id"] for r in B.open_relays(UID, "zalo")] == [b]
-    assert _ans("2")["kind"] == "remind"
+    assert _ans("2")["kind"] == "callback"
 
 
 # ------------------------------------------------------------------ R1 + R5 cầu WhatsApp
@@ -305,15 +311,20 @@ def test_graph_post_returns_the_whatsapp_message_id(monkeypatch, broker):
     assert bridge.wa_send_text(PHONE, "x") == "wamid.REAL1"
 
 
-def test_whatsapp_tick_stores_the_sent_message_id(wa):
+def test_whatsapp_tick_stores_id_quotes_and_uses_final_text_once(wa, monkeypatch):
     bridge, graph = wa
     a = _add("Thẻ 2PN", 3, 6, "card", channel="whatsapp")
     b = _add("Trùng 1PN", 4, 7, "dup", channel="whatsapp")
+    monkeypatch.setenv("BRIDGE_ZALO_STYLES", "1")
+    _sql("UPDATE bridge_relay_out SET quote_ref='wamid.IN', styles_json='[[0, 7, \"b\"]]'"
+         " WHERE id IN (?,?)", (a, b))
     bridge._tick_once()
     ext = dict(_sql("SELECT id, ext_msg_id FROM bridge_relay_out WHERE id IN (?,?)", (a, b)))
     assert ext[a].startswith("wamid.T") and ext[b].startswith("wamid.T") and ext[a] != ext[b]
-    texts = json.dumps(graph, ensure_ascii=False)
-    assert "4. dup chọn 1" in texts and "7. dup chọn 4" in texts, "WA in số đã dời"
+    assert graph[0]["context"] == {"message_id": "wamid.IN"}
+    assert graph[0]["interactive"]["body"]["text"] == "*Thẻ 2PN*"
+    assert graph[1]["context"] == {"message_id": "wamid.IN"}
+    assert graph[1]["text"]["body"] == "*Trùng 1*PN", "không nối lựa chọn lần hai"
 
 
 def _post_event(bridge, msg):
@@ -348,7 +359,7 @@ def test_whatsapp_quoted_text_and_quoted_button_use_context_id(wa):
     _post_event(bridge, {"from": PHONE, "id": "in1", "type": "text", "text": {"body": "1"},
                          "context": {"from": "x", "id": "wamid.A"}})
     _post_event(bridge, {"from": PHONE, "id": "in2", "type": "interactive", "context": {"id": "wamid.B"},
-                         "interactive": {"type": "button_reply", "button_reply": {"id": "n:6", "title": "x"}}})
+                         "interactive": {"type": "button_reply", "button_reply": {"id": "n:3", "title": "x"}}})
     a_ = _answers()
     assert [(x["kind"], x["data"], x["tg_message_id"]) for x in a_] == [
         ("callback", "card:1", 6), ("callback", "dup:3", 7)], a_
@@ -360,7 +371,7 @@ def test_zalo_worker_passes_external_id_and_quote_ids(broker):
     b = _add("Trùng 1PN", 4, 7, "dup")
     reqs = [{"id": 1, "cmd": "relay_sent", "row_id": a, "ext_id": "8801"},
             {"id": 2, "cmd": "relay_sent", "row_id": b, "ext_id": "8802"},
-            {"id": 3, "cmd": "answer", "tg_id": UID, "text": "5", "quote_ids": ["8802", "123"]}]
+            {"id": 3, "cmd": "answer", "tg_id": UID, "text": "2", "quote_ids": ["8802", "123"]}]
     out = subprocess.run([sys.executable, str(ROOT / "zalo_bridge" / "save_cli.py"), "worker"],
                          input="\n".join(json.dumps(r) for r in reqs) + "\n", capture_output=True,
                          text=True, encoding="utf-8", timeout=120,

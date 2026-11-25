@@ -1,0 +1,169 @@
+/* Mau Can xem - phan nhan tin tu cau Zalo (25/11/2026). Chi dung token trong webapp/static/v3/tokens.css; khong viet ma mau o day. Phong: fonts.css (tu luu v2/fonts). */
+:root{--f-ui:"Be Vietnam Pro",system-ui,sans-serif;--f-num:"Space Grotesk","Be Vietnam Pro",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,monospace;--r-card:16px;--gut:16px;
+  --pri-soft:color-mix(in srgb,var(--b-primary) 12%,var(--b-surface));--blue-soft:var(--acc-blue-soft);}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--b-bg);color:var(--b-ink)}
+body{font:400 15px/1.4 var(--f-ui);background:var(--b-bg);color:var(--b-ink);width:390px;height:844px;margin:0 auto;overflow:hidden;position:relative;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;user-select:none;-webkit-user-select:none}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:-.01em}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.s{width:14px;height:14px}svg.xs{width:12px;height:12px;stroke-width:2}
+
+/* thanh dau Telegram gia (Telegram ve, khong phai code san pham) */
+.tg{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:var(--b-bar);color:var(--b-ink);position:relative;z-index:4}
+.tg .bk{display:flex;align-items:center;gap:2px;font:500 16px var(--f-ui);color:var(--b-link)}
+.tg .ti{position:absolute;left:0;right:0;text-align:center;font:600 16px var(--f-ui);pointer-events:none}
+.tg .mo{width:32px;height:32px;display:grid;place-items:center;color:var(--b-ink-2)}
+.scroll{height:calc(844px - 52px);overflow:hidden}
+
+h1.pg{font:700 24px/1.2 var(--f-ui);padding:6px var(--gut) 0}
+.pgsub{padding:6px var(--gut) 12px;font:400 13.5px/1.45 var(--f-ui);color:var(--b-ink-2)}
+.sech{display:flex;align-items:baseline;justify-content:space-between;padding:12px var(--gut) 8px}
+.sech h2{font:600 15px var(--f-ui)}
+.sech span{font:500 12.5px var(--f-num);color:var(--b-ink-3)}
+
+/* dong danh sach kieu chat (v3 chung) */
+.group{margin:0 var(--gut);background:var(--b-surface);border-radius:var(--r-card);box-shadow:inset 0 0 0 1px var(--b-line);overflow:hidden}
+.row{display:flex;gap:12px;padding:12px;position:relative}
+.row+.row::before{content:"";position:absolute;left:108px;right:0;top:0;border-top:1px solid var(--b-line)}
+.th{position:relative;width:84px;height:84px;border-radius:12px;overflow:hidden;background:var(--b-photo-bg);flex:none}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th.tt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--b-surface-2);color:var(--b-ink-2);font:600 11px var(--f-ui)}
+.th.tt svg.i{width:26px;height:26px}
+.bdg{position:absolute;left:5px;bottom:5px;display:flex;align-items:center;gap:3px;height:19px;padding:0 6px;border-radius:10px;background:var(--b-scrim);color:var(--b-on-scrim);font:600 11px var(--f-num)}
+.bdg svg.i{width:11px;height:11px;stroke-width:2}
+.tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.l1{font:600 15px/1.25 var(--f-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.l2{font:400 13px/1.3 var(--f-ui);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.l3{display:flex;align-items:center;gap:6px;font:400 12.5px/1.3 var(--f-ui);color:var(--b-ink-3);white-space:nowrap;overflow:hidden}
+.l4{display:flex;align-items:center;gap:4px;font:500 12.5px/1.3 var(--f-ui);color:var(--b-link);white-space:nowrap;overflow:hidden}
+.rc{display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right;flex:none}
+.rc .tm{font:700 14px var(--f-num);font-variant-numeric:tabular-nums}
+.rc small{font:400 11px var(--f-ui);color:var(--b-ink-3)}
+.src{display:inline-flex;align-items:center;gap:3px;height:18px;padding:0 6px 0 5px;border-radius:9px;background:var(--acc-blue-soft);color:var(--acc-blue);font:600 11px var(--f-ui);flex:none}
+.src svg.i{width:11px;height:11px;stroke-width:2}
+.flag{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;height:20px;padding:0 7px;border-radius:10px;background:var(--st-soon-soft);color:var(--b-soon);font:600 11px var(--f-ui);white-space:nowrap}
+.flag svg.i{width:12px;height:12px}
+.ok{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:10px;background:var(--st-open-soft);color:var(--b-open);font:600 11px var(--f-ui);white-space:nowrap}
+.ok svg.i{width:12px;height:12px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;padding:0 22px;border-radius:14px;background:var(--b-primary);color:var(--b-on-primary);font:600 16px var(--f-ui)}
+.btn.sec{background:var(--b-surface);color:var(--b-ink);box-shadow:inset 0 0 0 1px var(--b-line)}
+.btn.off{background:var(--b-surface-2);color:var(--b-ink-3)}
+.btn.sm{height:36px;padding:0 14px;font-size:14px;border-radius:12px}
+
+/* nut day tu ve: dung MOT hanh dong chinh, rong het khung */
+.bar{position:absolute;left:0;bottom:0;width:390px;padding:10px var(--gut) calc(12px + env(safe-area-inset-bottom));background:var(--b-bar);border-top:1px solid var(--b-line);z-index:6}
+.bar .btn{width:100%}
+.bar .sum{display:flex;align-items:center;gap:6px;margin-bottom:9px;font:500 13px var(--f-ui);color:var(--b-ink-2);white-space:nowrap;overflow:hidden}
+.bar .sum b{font-weight:600;color:var(--b-ink)}
+
+/* the bai: chip gan bai (mau nhan token) */
+.bai{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 8px 0 9px;border-radius:13px;font:600 12px var(--f-ui);white-space:nowrap;max-width:100%}
+.bai svg.i{width:13px;height:13px;stroke-width:2}
+.bai.b1{background:var(--acc-orange-soft);color:var(--acc-orange)}
+.bai.b2{background:var(--acc-blue-soft);color:var(--acc-blue)}
+.bai.b3{background:var(--acc-purple-soft);color:var(--acc-purple)}
+.bai.none{background:var(--b-surface);color:var(--b-ink-2);box-shadow:inset 0 0 0 1px var(--b-ink-3)}
+
+/* dong thoi gian */
+.tl{position:relative;margin:0 var(--gut) 0 var(--gut)}
+.tl::before{content:"";position:absolute;left:53px;top:14px;bottom:20px;width:2px;background:var(--b-line)}
+.ev{display:flex;gap:0;position:relative;padding-bottom:10px}
+.ev .t{width:46px;flex:none;font:700 12.5px/1 var(--f-num);color:var(--b-ink-2);padding-top:14px;font-variant-numeric:tabular-nums}
+.ev .dot{width:16px;flex:none;display:flex;justify-content:center;padding-top:14px}
+.ev .dot i{width:10px;height:10px;border-radius:50%;background:var(--b-surface);box-shadow:0 0 0 2px var(--b-ink-3);display:block;margin-top:-2px}
+.ev.hot .dot i{background:var(--b-primary);box-shadow:0 0 0 3px var(--pri-soft),0 0 0 4px var(--b-primary)}
+.blk{flex:1;min-width:0;margin-left:8px;padding:11px 12px;background:var(--b-surface);border-radius:14px;box-shadow:inset 0 0 0 1px var(--b-line)}
+.hot .blk{box-shadow:inset 0 0 0 2px var(--b-primary);background:var(--pri-soft)}
+.bh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.bh .k{display:flex;align-items:center;gap:6px;font:600 12.5px var(--f-ui);color:var(--b-ink-2);white-space:nowrap}
+.bh .k svg.i{width:15px;height:15px}
+.snip{font:400 13.5px/1.4 var(--f-ui);color:var(--b-ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.strip{display:flex;gap:4px;margin-top:2px}
+.strip .p{width:40px;height:40px;border-radius:8px;overflow:hidden;background:var(--b-photo-bg);flex:none;position:relative}
+.strip .p img{width:100%;height:100%;object-fit:cover;display:block}
+.strip .p.more{display:grid;place-items:center;background:var(--b-scrim);color:var(--b-on-scrim);font:700 13px var(--f-num)}
+.why{display:flex;align-items:flex-start;gap:6px;margin-top:9px;padding-top:9px;border-top:1px solid var(--b-line);font:500 12.5px/1.4 var(--f-ui);color:var(--b-link)}
+.why svg.i{width:14px;height:14px;margin-top:1px}
+.why .gap{font-family:var(--f-num);font-weight:700}
+.gp{display:flex;padding:0 0 10px;font:600 11.5px var(--f-num)}
+.gp span{margin-left:calc(42px + 16px - 8px - 28px + 9px);margin-left:34px;padding:2px 9px;border-radius:10px;background:var(--b-surface-2);color:var(--b-ink-2);font-variant-numeric:tabular-nums;position:relative;z-index:1}
+.gp span.good{background:var(--st-open-soft);color:var(--b-open)}
+.hint{display:flex;align-items:center;gap:6px;padding:2px var(--gut);font:400 12.5px var(--f-ui);color:var(--b-ink-3)}
+
+/* nhom nut chon bai (ca khong goi y) */
+.note{margin:0 var(--gut) 12px;padding:12px 14px;border-radius:14px;background:var(--st-soon-soft);display:flex;gap:10px;align-items:flex-start}
+.note svg.i{color:var(--b-soon);margin-top:1px}
+.note b{display:block;font:600 14px var(--f-ui);color:var(--b-soon)}
+.note p{font:400 13px/1.45 var(--f-ui);color:var(--b-ink);margin-top:2px}
+.ph{margin:0 var(--gut) 4px;padding:12px;background:var(--b-surface);border-radius:14px;box-shadow:inset 0 0 0 1px var(--b-line)}
+.opts{margin:0 var(--gut);background:var(--b-surface);border-radius:var(--r-card);box-shadow:inset 0 0 0 1px var(--b-line);overflow:hidden}
+.opt{display:flex;align-items:center;gap:12px;padding:11px 14px;position:relative;min-height:60px}
+.opt+.opt::before{content:"";position:absolute;left:46px;right:0;top:0;border-top:1px solid var(--b-line)}
+.rad{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--b-ink-3);flex:none;display:grid;place-items:center}
+.opt.on .rad{box-shadow:inset 0 0 0 2px var(--b-primary);background:var(--b-primary);color:var(--b-on-primary)}
+.rad svg.i{width:13px;height:13px;stroke-width:3}
+.opt .o1{font:600 14.5px/1.3 var(--f-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt .o2{font:400 12.5px/1.3 var(--f-ui);color:var(--b-ink-3);margin-top:1px}
+.opt .ox{flex:1;min-width:0}
+.sug{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:10px;background:var(--st-open-soft);color:var(--b-open);font:600 11px var(--f-ui);flex:none}
+
+/* bang chon (02b) */
+.dim{position:absolute;inset:0;background:var(--b-scrim);z-index:8}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--b-surface);border-radius:20px 20px 0 0;z-index:9;padding:8px 0 calc(14px + env(safe-area-inset-bottom));box-shadow:var(--b-shadow)}
+.sheet .gr{width:36px;height:4px;border-radius:2px;background:var(--b-line);margin:0 auto 10px}
+.sheet h3{font:600 17px var(--f-ui);padding:2px var(--gut) 2px}
+.sheet .sd{padding:0 var(--gut) 10px;font:400 13px var(--f-ui);color:var(--b-ink-2)}
+.sheet .opts{box-shadow:none;border-radius:0;margin:0}
+.sheet .opt+.opt::before{left:60px}
+.sheet .btnw{padding:12px var(--gut) 0}
+.sheet .btnw .btn{width:100%}
+
+/* toast thanh cong (trong noi dung, khong noi) */
+.done{margin:4px var(--gut) 8px;padding:14px;border-radius:16px;background:var(--st-open-soft);box-shadow:inset 0 0 0 1px var(--b-open)}
+.done .dh{display:flex;gap:10px;align-items:flex-start}
+.done .ck{width:28px;height:28px;border-radius:50%;background:var(--b-open);color:var(--b-surface);display:grid;place-items:center;flex:none}
+.done .ck svg.i{width:16px;height:16px;stroke-width:2.6}
+.done b{display:block;font:600 15px/1.35 var(--f-ui)}
+.done p{font:400 13px/1.45 var(--f-ui);color:var(--b-ink-2);margin-top:2px}
+.done .btn{margin-top:12px;width:100%}
+
+/* tai / rong / loi / 401 */
+.sk .th{background:var(--b-surface-2)}
+.sk .sb{height:12px;border-radius:6px;margin:3px 0;background:var(--b-surface-2)}
+.sk .sh{height:16px;width:130px;border-radius:8px;background:var(--b-surface-2);margin:18px var(--gut) 10px}
+.state{display:flex;flex-direction:column;align-items:center;text-align:center;padding:96px 32px 24px;gap:10px}
+.state .ic{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:var(--b-surface-2);color:var(--b-ink-2)}
+.state .ic svg.i{width:32px;height:32px}
+.state h2{font:600 18px var(--f-ui)}
+.state p{font:400 14px/1.5 var(--f-ui);color:var(--b-ink-2)}
+.state .btn{margin-top:10px}
+
+/* khung chat Zalo gia: trung tinh, khong logo/thuong hieu */
+body.chat{background:var(--b-surface-2)}
+.ch{height:56px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--b-surface);box-shadow:0 1px 0 var(--b-line);position:relative;z-index:3}
+.ch .av{width:36px;height:36px;border-radius:50%;background:var(--b-primary);color:var(--b-on-primary);display:grid;place-items:center;font:700 13px var(--f-num)}
+.ch .nm{font:600 15px/1.2 var(--f-ui)}.ch .st{font:400 12px var(--f-ui);color:var(--b-ink-3)}
+.ch .bk{color:var(--b-ink-2);display:grid;place-items:center;width:28px}
+.cv{height:calc(844px - 56px - 60px);padding:10px 12px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.day{align-self:center;padding:3px 10px;border-radius:10px;background:var(--b-surface);color:var(--b-ink-3);font:500 11.5px var(--f-ui);margin:2px 0 4px}
+.bub{max-width:296px;padding:8px 11px 6px;border-radius:14px;font:400 14.5px/1.45 var(--f-ui);background:var(--b-surface);box-shadow:0 1px 1px var(--b-line);position:relative}
+.bub.me{align-self:flex-end;background:var(--pri-soft);box-shadow:inset 0 0 0 1px var(--b-line)}
+.bub.bot{align-self:flex-start}
+.bub .ts{display:block;margin-top:3px;text-align:right;font:400 11px var(--f-num);color:var(--b-ink-3)}
+.bub b{font-weight:700}.bub i.it{font-style:italic;color:var(--b-ink-2);font-size:13px}
+.bub .red{color:var(--b-urgent);font-weight:700}
+.bub .ln{display:block;min-height:1.45em}
+.qt{margin:0 0 6px;padding:5px 8px;border-left:3px solid var(--b-primary);border-radius:4px;background:var(--b-surface-2);font:400 12.5px/1.35 var(--f-ui);color:var(--b-ink-2)}
+.qt b{display:block;font:600 12px var(--f-ui);color:var(--b-link)}
+.pgrid{display:grid;grid-template-columns:repeat(4,60px);gap:3px;border-radius:10px;overflow:hidden}
+.pgrid .p{width:60px;height:60px;background:var(--b-photo-bg);position:relative}
+.pgrid img{width:100%;height:100%;object-fit:cover;display:block}
+.pgrid .p.more{display:grid;place-items:center;background:var(--b-scrim);color:var(--b-on-scrim);font:700 15px var(--f-num)}
+.cin{position:absolute;left:0;right:0;bottom:0;height:60px;background:var(--b-surface);box-shadow:0 -1px 0 var(--b-line);display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--b-ink-3);font:400 14.5px var(--f-ui)}
+.cin .fld{flex:1;height:38px;border-radius:19px;background:var(--b-surface-2);display:flex;align-items:center;padding:0 14px}
+.cap{position:absolute;right:10px;bottom:70px;font:500 11px var(--f-mono);color:var(--b-ink-3)}
+
+.ev:last-child::after{content:"";position:absolute;left:51px;top:26px;bottom:-6px;width:6px;background:var(--b-bg)}
+.gp span{margin-left:38px}

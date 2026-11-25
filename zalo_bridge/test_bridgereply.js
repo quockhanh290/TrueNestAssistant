@@ -30,11 +30,11 @@ function rig({ sendResult } = {}) {
 }
 
 // ---------------------------------------------------------------- R1 lưu mã tin đã gửi
-test("R1 tick passes the sent Zalo msgId (as a string) to markRelaySent", async () => {
+test("R1 tick sends final row.text unchanged and passes msgId to markRelaySent", async () => {
   const t = rig({ sendResult: { message: { msgId: 987654321 }, attachment: [] } });
   t.relayRows = [{ id: 41, recipient: Z, text: "Thẻ", options: [{ n: 4, label: "Lưu", data: "x" }] }];
   await t.core.tick();
-  assert.strictEqual(t.sent[0].text, "Thẻ\n4. Lưu");
+  assert.strictEqual(t.sent[0].text, "Thẻ");
   assert.deepStrictEqual(t.marked, [[41, "987654321"]]);
 });
 
@@ -72,7 +72,7 @@ test("R5 bridge.js reads data.quote globalMsgId + cliMsgId; pyio sends quote_ids
   assert.ok(/replyTo/.test(bridge) && /quote[\s\S]{0,80}globalMsgId/.test(bridge) && /cliMsgId/.test(bridge));
   assert.ok(!/console\.(log|error)\([^)]*globalMsgId/.test(bridge), "never log the ids");
   const pyio = fs.readFileSync(path.join(__dirname, "pyio.js"), "utf8");
-  assert.ok(/answerToBot\(\s*tgId\s*,\s*text\s*,\s*quoteIds\s*\)[\s\S]{0,160}quote_ids:\s*quoteIds/.test(pyio));
+  assert.ok(/answerToBot\(\s*tgId\s*,\s*text\s*,\s*quoteIds\s*,\s*srcRef\s*\)[\s\S]{0,200}quote_ids:\s*quoteIds[\s\S]{0,80}src_ref:\s*srcRef/.test(pyio));
 });
 
 (async () => {

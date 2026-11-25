@@ -38,7 +38,7 @@ function saveCli(args) {
   return new Promise((resolve) => {
     execFile(PYTHON, [SAVE_CLI, ...args], { timeout: 120000, env: PY_ENV },
       (err, stdout) => {
-        if (err) { console.error("saveCli failed:", err.message); return resolve(null); }
+        if (err) { console.error("saveCli failed:", err.code || err.name || "command"); return resolve(null); }
         try { resolve(lastJson(stdout)); } catch { resolve(null); }
       });
   });
@@ -104,19 +104,21 @@ async function withTempPhotos(photoBuffers, fn) {
 }
 
 const saveDeps = {
-  async forwardPost({ tgId, text, photoBuffers }) {
+  async forwardPost({ tgId, text, photoBuffers, srcRef }) {
+    const src_ref = srcRef;
     const tdir = fs.mkdtempSync(path.join(os.tmpdir(), "zb-t-"));
     const txtFile = path.join(tdir, "t.txt");
     fs.writeFileSync(txtFile, text || "", "utf8");
     try {
       return await withTempPhotos(photoBuffers, (dir) =>
-        saveCli(["forward", "--tg", String(tgId), "--text-file", txtFile, "--photos", dir]));
+        saveCli(["forward", "--tg", String(tgId), "--text-file", txtFile, "--photos", dir,
+          ...(src_ref ? ["--src-ref", src_ref] : [])]));
     } finally {
       fs.rmSync(tdir, { recursive: true, force: true });
     }
   },
-  answerToBot(tgId, text, quoteIds) {
-    return worker.request("answer", { tg_id: tgId, text, quote_ids: quoteIds || [] });
+  answerToBot(tgId, text, quoteIds, srcRef) {
+    return worker.request("answer", { tg_id: tgId, text, quote_ids: quoteIds || [], src_ref: srcRef });
   },
   getRelayRows() { return worker.request("relay_pending"); },
   markRelaySent(rowId, extId) { return worker.request("relay_sent", { row_id: rowId, ext_id: extId }); },

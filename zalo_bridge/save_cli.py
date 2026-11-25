@@ -42,6 +42,7 @@ def main() -> None:
     s.add_argument("--tg", type=int, required=True)
     s.add_argument("--text-file", required=True)
     s.add_argument("--photos", default="")
+    s.add_argument("--src-ref", default=None)
     sub.add_parser("worker")
     args = ap.parse_args()
 
@@ -53,7 +54,7 @@ def main() -> None:
                 if cmd == "answer":
                     out = bridge_save.answer_to_bot(
                         int(req["tg_id"]), req.get("text") or "", "zalo",
-                        quote_ids=req.get("quote_ids") or [])
+                        quote_ids=req.get("quote_ids") or [], src_ref=req.get("src_ref"))
                 elif cmd == "relay_pending":
                     out = []
                     for row in bridge_db.pending_relays("zalo"):
@@ -76,7 +77,7 @@ def main() -> None:
         with open(args.text_file, encoding="utf-8") as f:
             text = f.read()
         out = bridge_save.forward_to_bot(
-            args.tg, text, _photo_datas(args.photos), channel="zalo")
+            args.tg, text, _photo_datas(args.photos), channel="zalo", src_ref=args.src_ref)
         print(json.dumps(out, ensure_ascii=False))
     except Exception as e:  # noqa: BLE001 - bridge must get JSON, not a traceback
         print(json.dumps({"ok": False, "error": str(e)[:200]}))
