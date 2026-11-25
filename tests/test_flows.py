@@ -154,6 +154,13 @@ class MockBot:
     async def send_message(self, chat_id, text, reply_markup=None,
                            parse_mode=None, reply_to_message_id=None,
                            allow_sending_without_reply=None, **kwargs):
+        # BRIDGEACK 25/11: Telegram rejects a reply to a message id that never existed
+        # (bridge fake ids ~1.8e12 from feat_bridge._update_ids). Mirror that so the class goes red.
+        if (reply_to_message_id is not None and not allow_sending_without_reply
+                and not (isinstance(reply_to_message_id, int)
+                         and 1 <= reply_to_message_id <= max(MockMessage._mid, 10**6))):
+            import telegram.error
+            raise telegram.error.BadRequest("Message to be replied not found")
         self._outbox.append({"kind": "send", "chat_id": chat_id,
                              "text": text, "markup": reply_markup,
                              "reply_to": reply_to_message_id})
