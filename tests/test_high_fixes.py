@@ -852,6 +852,30 @@ class TestLeavingStepsKeepsWork(PendingMixin, LinhFlowTest):
         self.assertEqual(sorted([cur] + queued), sorted(ids),
                          "[Mở lại tin nháp] did not reopen every unsaved draft")
 
+    async def test_unsaved_draft_notice_counts_every_draft_at_the_edges(self):
+        # 25/11 DRAFTCOUNT2: 0, 1, 10 and 11 drafts -- the notice names the real
+        # count (none at 0) and [Mở lại tin nháp] reopens every one of them.
+        for i, n in enumerate((0, 1, 10, 11)):
+            with self.subTest(drafts=n):
+                self.outbox.clear()
+                uid = self.broker(phone=f"09051234{60 + i}")
+                ids = [self.listing(uid, status="draft")["id"] for _ in range(n)]
+                self.listing(uid, status="active")       # saved: never counted
+                ud = self.ctx(uid).user_data
+                ud["confirming"] = {"listing_id": ids[0] if ids else -1}
+                await self.cb(uid, "menu:clients")
+                notes = [m for m in self.outbox
+                         if m["kind"] == "send" and "tin nháp" in m["text"]]
+                if not n:
+                    self.assertEqual(notes, [])
+                    continue
+                self.assertEqual(len(notes), 1)
+                self.assertIn(f"Còn {n} tin nháp chưa lưu", notes[0]["text"])
+                await self.cb(uid, "drafts:resume")
+                cur = ud["confirming"]["listing_id"]
+                queued = [e["listing_id"] for e in ud.get("confirming_queue") or []]
+                self.assertEqual(sorted([cur] + queued), sorted(ids))
+
     async def test_unsaved_drafts_older_than_the_window_are_not_counted(self):
         uid = self.broker(phone="0905123456")
         fresh = self.listing(uid, status="draft")["id"]
