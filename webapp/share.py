@@ -1026,7 +1026,7 @@ function bkHost(l){
   return null;
 }
 /* Hide the booking form and the bottom Book button of one listing while a pending/confirmed booking exists. */
-function bkVis(l,hide){
+function bkVis(l,hide,hideCall){
   var forms=document.querySelectorAll('[data-form="book"]');
   for(var i=0;i<forms.length;i++){
     var form=forms[i];
@@ -1039,8 +1039,10 @@ function bkVis(l,hide){
     if(bar){
       var bb=bar.querySelector('[data-action="book"]');
       if(bb){bb.hidden=hide;}
-      bar.classList.toggle('actionbar--solo',hide);
-      bar.hidden=hide&&!bar.querySelector('[data-action="call"]');
+      var bc=bar.querySelector('[data-action="call"]');
+      if(bc){bc.hidden=!!hideCall;}
+      bar.classList.toggle('actionbar--solo',hide||!!hideCall);
+      bar.hidden=hide&&(!bc||bc.hidden);
     }
   }
 }
@@ -1057,7 +1059,8 @@ function bkCallHref(){
 function bkDraw(x,mode,r){
   var host=bkHost(x.l);if(!host){return;}
   host.textContent='';host.hidden=false;
-  bkVis(x.l,mode==='ok'&&(r.state==='pending'||(r.state==='confirmed'&&r.can_cancel!==false&&!x.late)));
+  bkVis(x.l,mode==='ok'&&(r.state==='pending'||(r.state==='confirmed'&&r.can_cancel!==false&&!x.late)),
+    mode==='ok'&&r.state==='cancelled');
   var card=bkEl('section','card-b card-pad bk-card');
   card.setAttribute('data-bk-card',mode==='ok'?r.state:mode);
   card.setAttribute('role','status');

@@ -16,7 +16,7 @@ from renter import renter_text
 from renter import renter_prep
 
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
-from db.viewing_bands import VIEW_HOURS as HOURS, MIN_NOTICE_S as MIN_NOTICE  # one shared rule with /s/
+from db.viewing_bands import VIEW_HOURS as HOURS, MIN_NOTICE_S as MIN_NOTICE, vn_today  # one shared rule with /s/
 
 
 def _stamp(now):
@@ -357,6 +357,7 @@ def schedule_page(tg_id, request_id, now=None, path=None, username=None, photo_t
             "lang": lang,
             "texts": renter_text.public_schedule_texts(lang),
             "request": request_id,
+            "today": vn_today(now).isoformat(),
             "summary": {"homes": len(shortlist), "brokers": len({r["broker_id"] for r in shortlist})},
             "homes": schedule_homes,
             "focus_home": focus,
