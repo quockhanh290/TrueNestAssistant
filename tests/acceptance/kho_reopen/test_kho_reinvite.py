@@ -18,7 +18,7 @@ if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
 
 from test_kho_reopen import (  # noqa: E402,F401  (app, rw, no_ops_send are fixtures)
-    A, B, C, CLOSED_VI, M, REOPEN_VI, SLOT_A, SLOT_B, app, ask_all, book, booked_by_a, broker_cancel, lines, named,
+    A, B, C, CLOSED_VI, M, REOPEN_KIND, REOPEN_VI, SLOT_A, SLOT_B, app, ask_all, book, booked_by_a, broker_cancel, lines, named,
     no_ops_send, page_ids, post_times, put, queue, renter_cancel, rw, states, told,
 )
 from cb3_harness import BASE_DAY, CONTACT, RENTER_TG, decline, vn_ts  # noqa: E402
@@ -179,3 +179,76 @@ def test_r6_request_closed_new_times_refused(app, rw):
     status, body = post_times(app, rid, slots=[NEW_9, NEW_15])
     assert status == 409, (status, body)
     assert all(states(rw, rid)[uid] != "pending" for uid in (A, B, C)), states(rw, rid)
+
+
+# ---- (r7-r9) a home the broker reported rented never opens again (Khanh 25/11, Câu hỏi 1 = P1) -----------------------
+
+def report_rented(rw, rid, uid):
+    """The broker reports every home of his on this request rented, through the product write (decision 49 road)."""
+    ids = [row["listing_id"] for row in rw.q(
+        "SELECT listing_id FROM renter_ask_prices WHERE request_id=? AND broker_id=?", rid, uid)]
+    assert ids, "fixture: broker %s was asked" % uid
+    rw.bind()
+    for lid in ids:
+        assert rw.db.set_listing_status(lid, "rented"), lid
+    return ids
+
+
+def test_r7_cancel_road_rented_home_is_not_reopened(app, rw):
+    """R6(a), KHO-REOPEN road: A booked, B reports his copy rented, the renter cancels A at 08:00 (free time left)
+    -> B stays closed, no 'lại cần xem'; C is invited again as before."""
+    rid, _closed = booked_by_a(app, rw)
+    report_rented(rw, rid, B)
+    rw.at(0, 8, 0)
+    assert renter_cancel(app, rid, A)[0] == 200
+    after = states(rw, rid)
+    assert after[B] == "closed", ("B reported the home rented: he is not invited again (Khanh 25/11 P1)", after)
+    assert not open_rows(rw, rid, B), "B's rented row stays closed"
+    assert not queue(rw, rid, B, REOPEN_KIND), [dict(r) for r in queue(rw, rid, B, REOPEN_KIND)]
+    assert after[C] == "pending", after
+    got = told(rw)
+    assert not got[B], ("B gets nothing", got[B])
+    assert len(lines(got[C], REOPEN_VI)) == 1, got[C]
+
+
+def test_r8_new_times_road_rented_home_is_not_reopened(app, rw):
+    """R6(b): late cancel, B reports his copy rented, the renter sends new times -> B stays closed, no message;
+    C invited with the normal 'Xin xem'."""
+    rid, _closed = cancelled_too_late(app, rw)
+    report_rented(rw, rid, B)
+    assert post_times(app, rid, slots=[NEW_9, NEW_15])[0] == 200
+    after = states(rw, rid)
+    assert after[B] == "closed", ("B reported the home rented: the new times do not invite him (P1)", after)
+    assert not open_rows(rw, rid, B)
+    rows_b = queue(rw, rid, B, ASK_KIND)
+    assert not rows_b or rows_b[0]["status"] != "queued", [dict(r) for r in rows_b]
+    got = asked_again(rw, rid, (C,))
+    assert not got[B], ("B gets nothing", got[B])
+
+
+def test_r9_only_the_home_not_reported_rented_reopens(app, rw):
+    """R6: B had two cards, both taken by A's booking (X shared with A and C, Y shared with A). B reports X rented;
+    the renter cancels A at 08:00 -> B pending with Y only, one 'lại cần xem' line naming Y, none naming X."""
+    named(rw)
+    x_b = put(rw, B, 12 * M, ["pair-1", "pair-2"])
+    put(rw, A, 11 * M, ["pair-1", "pair-2"])
+    put(rw, C, 12 * M, ["pair-1", "pair-2"])
+    y_b = put(rw, B, 9 * M, ["solo-1", "solo-2"])
+    put(rw, A, 9 * M, ["solo-1", "solo-2"])
+    rid = rw.request()
+    ask_all(app, rid)
+    assert post_times(app, rid, slots=[SLOT_A, SLOT_B])[0] == 200
+    assert book(app, rid, A, SLOT_A)[0] == 200, "fixture: A books both cards"
+    assert states(rw, rid)[B] == "closed", ("fixture: both of B's cards closed by A", states(rw, rid))
+    told(rw)
+    rw.bind()
+    assert rw.db.set_listing_status(x_b, "rented")
+    rw.at(0, 8, 0)
+    assert renter_cancel(app, rid, A)[0] == 200
+    opened = {row["listing_id"] for row in open_rows(rw, rid, B)}
+    assert y_b in opened and x_b not in opened, ("only the home not reported rented opens", opened, x_b, y_b)
+    assert states(rw, rid)[B] == "pending", states(rw, rid)
+    payload = json.loads(queue(rw, rid, B, REOPEN_KIND)[0]["payload"] or "{}")
+    assert x_b not in payload.get("listing_ids", []) and y_b in payload.get("listing_ids", []), payload
+    got = told(rw)
+    assert len(lines(got[B], REOPEN_VI)) == 1, got[B]

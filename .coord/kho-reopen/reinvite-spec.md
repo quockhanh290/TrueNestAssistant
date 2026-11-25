@@ -37,12 +37,20 @@ giữ nguyên `closed_at` của dòng giá.
    `reminded_at=NULL`, `updated_at=now`, xếp `renter_viewing_ask` như lời mời mới (tin "Xin xem" thường, có nút /pick).
    Không gửi "Khách lại cần xem căn này" ở đường này. MG đang khoá (nợ phí / thời gian chờ) bỏ qua như mọi MG.
    Lời mời `closed` mà không có dòng mở nào → giữ `closed`, không tin (như hôm nay).
-6. **[Chờ Câu hỏi 1]** dòng mà MG đã báo căn đã thuê (`broker_lines(...)["reported_rented"]`).
-7. Không đụng: đường `reopen_count` (`:439-447`), `cancel_booking`, `reopen_closed_by` (trừ khi Câu hỏi 1 = P1),
-   tin, câu chữ, trang khách.
+6. **Căn MG đã báo thuê không mở lại (Khanh 25/11, Câu hỏi 1 = P1), cả hai đường.** Dòng mà MG đó đã báo đã thuê
+   (cùng phép thử `reported_rented` của `broker_lines` / quyết định 49: một căn của thẻ có `tg_listings.status='rented'`
+   hoặc `tg_events new_status='rented'` từ lúc hỏi) giữ `closed_at`, không vào shortlist, không vào tin.
+   MG không còn dòng mở nào → lời mời giữ `closed`, 0 tin. Còn dòng khác mở được → mở dòng đó, tin chỉ nêu căn đó.
+   Áp cho: (a) `reopen_closed_by` (KHO-REOPEN, lúc huỷ lịch còn giờ rảnh); (b) `reinvite_cancelled` (lượt này).
+   Nên viết một hàm thử dùng chung cho cả hai (ví dụ `_reported_rented(conn, request_id, broker_id, listing_ids)`
+   tách từ vòng `reported` của `broker_lines`), không chép luật hai chỗ.
+7. Không đụng: đường `reopen_count` (`:439-447`), `cancel_booking`, tin, câu chữ, trang khách.
+8. **Ca nặng nhất phải hết ngõ cụt:** MG A tự huỷ muộn → khách gửi giờ mới → A bị từ chối như cũ, nhưng B, C được hỏi
+   (test r2). Khách không còn nhận "ok" khi không MG nào được hỏi trong ca này.
 
 ## Tệp được sửa
-`renter/renter_schedule.py` (chỉ `save_schedule` + hàm mới `reinvite_cancelled`; nếu Câu hỏi 1 = P1 thêm `reopen_closed_by`).
+`renter/renter_schedule.py` (chỉ `save_schedule`, `reopen_closed_by`, `broker_lines` nếu tách hàm thử thuê, và hàm mới
+`reinvite_cancelled`).
 Lưu ý: worktree `codex-need-fields` có sửa chưa commit trong `renter_schedule.py` (vùng `confirm`/ghi chú khách), không trùng vùng.
 
 ## Cổng test
@@ -50,7 +58,8 @@ Lưu ý: worktree `codex-need-fields` có sửa chưa commit trong `renter_sched
 + `tests/acceptance/cb3` + `tests/acceptance/s9one` (nếu có ở main lúc gộp) + tầng nhanh + `tests --ignore=tests/acceptance -n 4`
 (`renter_schedule.py` dùng chung).
 
-## Câu hỏi 1 (gửi điều phối)
+## Câu hỏi 1 — KHANH ĐÃ CHỌN P1 (25/11, qua điều phối), xem luật 6
+
 B báo căn Secret Tower đã thuê trong lúc lời mời của B đang đóng (A đã chốt). Khách huỷ lịch A lúc 08:00 (còn giờ rảnh),
 hoặc khách gửi giờ mới sau khi huỷ muộn. Hiện nay (đo p4): B nhận "Secret Tower 12tr: Khách lại cần xem căn này.",
 /pick hiện căn, B bấm chốt thì bị từ chối "không còn" (quyết định 49).
