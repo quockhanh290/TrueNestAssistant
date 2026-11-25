@@ -1,4 +1,4 @@
-﻿"""Chup anh 390x844 cua CODE v3 hien co cho 7 route chua co mau (xin Khanh duyet 25/11).
+"""Chup anh 390x844 cua CODE v3 hien co cho 7 route chua co mau (xin Khanh duyet 25/11).
 
 Khong phai test cong kiem: chi chup. Server that + DB tam (khung, ho so, tuy chon), con API cua 7 man
 thi chan bang Playwright va tra du lieu gia theo hinh may chu (lay tu tests/test_v3_n2.py, test_v3_n3.py,
@@ -18,7 +18,7 @@ import pytest
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = Path(__file__).resolve().parent / "png"
+OUT = Path(__file__).resolve().parent / __import__("os").environ.get("V3REST_OUT", "png")  # png-sua: anh sau khi sua 7 cho
 IMG_DIR = ROOT / "ui" / "mock-renter-2026-11-08" / "_base" / "img"
 IMGS = sorted(p for p in IMG_DIR.glob("*.jpg") if p.stat().st_size > 30_000)  # bo anh mau phang (l5, l6)
 BROKER = 790425

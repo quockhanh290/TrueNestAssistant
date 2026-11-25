@@ -148,7 +148,7 @@ def sent_label_vi(sent_at):
 
 
 def _send_listing_item(listing, *, matched=False, score=None, candidate=None,
-                       sent_at=None, include_amenities=False):
+                       sent_at=None, include_amenities=False, include_identity=False):
     from . import listing_rules
     parsed = listing.get("parsed") or {}
     shared = listing_rules.listing_summary_fields(listing)
@@ -171,6 +171,9 @@ def _send_listing_item(listing, *, matched=False, score=None, candidate=None,
         "sent_label_vi": sent_label_vi(sent_at),
     }
     item.update(shared)
+    if include_identity:
+        item["property_type"] = parsed.get("property_type")
+        item["street"] = parsed.get("street")
     if include_amenities:
         from listings.listing_labels import fields as listing_labels
         item["amenity_codes"] = list(parsed.get("amenities") or [])
@@ -209,7 +212,8 @@ def _send_client_summary(client):
 ALL_STALE_TITLE = ("Các căn hợp đều quá 60 ngày chưa xác nhận — bật Hiện cả căn cũ để xem")
 
 
-def send_listing_options(broker_id, client_id=None, *, include_stale=False):
+def send_listing_options(broker_id, client_id=None, *, include_stale=False,
+                         include_identity=False):
     """Return the complete, owned, sendable inventory in shared bot/web order."""
     if refusal := gate.feature_refusal(broker_id, "send2client"):
         return {"ok": False, "refusal": refusal}
@@ -262,7 +266,8 @@ def send_listing_options(broker_id, client_id=None, *, include_stale=False):
         score=(candidates.get(row["id"]) or {}).get("score"),
         candidate=candidates.get(row["id"]),
         sent_at=sent_by_id.get(str(row["id"])),
-        include_amenities=True) for row in ordered]
+        include_amenities=True,
+        include_identity=include_identity) for row in ordered]
     for item in items:
         item["title"] = labels[item["id"]]
         item.update(card_titles[item["id"]])
@@ -294,7 +299,7 @@ def legacy_sendable_inventory(broker_id):
     return rows
 
 
-def send_client_options(broker_id):
+def send_client_options(broker_id, *, include_needs=False, include_listings=False):
     """Return own clients, with cancelled clients retained but unselectable."""
     if refusal := gate.feature_refusal(broker_id, "send2client"):
         return {"ok": False, "refusal": refusal}
@@ -304,11 +309,21 @@ def send_client_options(broker_id):
     out = []
     for client in rows:
         closed = client_rules.client_closed_refusal(client)
-        out.append({"id": client["id"], "name": client.get("name") or "",
+        item = {"id": client["id"], "name": client.get("name") or "",
                     "status": client.get("status"), "selectable": not bool(closed),
                     "reason_vi": (closed or {}).get("text_vi") if closed else None,
-                    "last_contact_at": client.get("last_contact_at")})
-    return {"ok": True, "clients": out}
+                    "last_contact_at": client.get("last_contact_at")}
+        if include_needs:
+            item["req_summary"] = client_rules.client_req_summary(client)
+        out.append(item)
+    result = {"ok": True, "clients": out}
+    if include_listings:
+        inventory = send_listing_options(
+            broker_id, include_stale=True, include_identity=True)
+        result["listings"] = [{key: row.get(key) for key in
+                               ("id", "title", "street", "bedrooms", "property_type")}
+                              for row in inventory.get("items", [])]
+    return result
 
 
 def public_base_url():

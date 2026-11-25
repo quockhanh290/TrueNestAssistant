@@ -61,8 +61,20 @@
   function matchRow(l, on, closed, suggested) {
     var id = String(l.id), price = UI.fmtPrice(l.price_vnd), score = Number(l.match_score);
     var bed = bedLabel(l.bedrooms), plain = l.title_plain || titleOf(l);
-    /* Số phòng ngủ đã ở hàng 2: bỏ phần "2PN · " lặp ở đầu tên căn. */
-    if (bed) plain = String(plain).replace(/^\s*(?:\d+\s*PN|Studio)\s*[·\-–,]\s*/i, '') || plain;
+    var type = PTYPE[l.property_type] || l.property_type || '';
+    /* API mới có loại + đường: cố định phần loại/PN, chỉ cho phần đường co dấu ba chấm.
+     * Dữ liệu cũ thiếu property_type vẫn giữ đúng tên trước V3REST để caller cũ không đổi. */
+    var titleHtml;
+    if (type) {
+      var prefix = [type, bed].filter(Boolean).join(' ');
+      var street = l.street || String(plain).replace(/^\s*(?:\d+\s*PN|Studio)\s*[·\-–,]\s*/i, '') || plain;
+      plain = prefix + (street ? ' · ' + street : '');
+      titleHtml = '<span class="v3-ml__prefix">' + esc(prefix) + '</span>' +
+        (street ? '<span class="v3-ml__street"> · ' + esc(street) + '</span>' : '');
+    } else {
+      if (bed) plain = String(plain).replace(/^\s*(?:\d+\s*PN|Studio)\s*[·\-–,]\s*/i, '') || plain;
+      titleHtml = esc(plain);
+    }
     var notes = [l.fit_note, l.pet_note, l.over_budget_note].filter(Boolean), warning = [l.warning_label].concat(notes).filter(Boolean);
     var l3 = warning.length ? '<span class="tn-lack">' + I.alert(14) + esc(warning.join(' · ')) + '</span>' : l.sent_label_vi ? '<span class="tn-sent">' + I.check(14) + esc(l.sent_label_vi) + '</span>' : esc(l.title_hint || l.district || '');
     l3 += (l3 && l.stale ? ' ' : '') + UI.staleBadge(l);
@@ -70,9 +82,9 @@
     var pick = closed ? '' : '<button type="button" class="v3-ml__pick" data-pick="' + esc(id) + '"' + (suggested ? ' data-suggested="true"' : '') + ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="Chọn ' + esc(plain) + '"><i class="v3-ck" aria-hidden="true">' + (on ? I.check(14) : '') + '</i></button>';
     return '<div class="v3-ml' + (on ? ' is-on' : '') + '" data-id="' + esc(id) + '">' + pick +
       '<a class="v3-ml__go' + (closed ? ' v3-ml__go--pad' : '') + '" href="' + goUrl('/listings/' + encodeURIComponent(id)) + '" data-go="/listings/' + esc(encodeURIComponent(id)) + '">' + matchPhoto(l) +
-      '<span class="v3-ml__b"><span class="v3-ml__l1">' + esc(plain) + '</span><span class="v3-ml__l2">' + l2 + '</span><span class="v3-ml__l3">' + l3 + '</span></span>' +
+      '<span class="v3-ml__b"><span class="v3-ml__l1">' + titleHtml + '</span><span class="v3-ml__l2">' + l2 + '</span><span class="v3-ml__l3">' + l3 + '</span></span>' +
       '<span class="v3-ml__side"><span class="v3-ml__pr v3-num' + (price ? '' : ' is-none') + '">' + esc(price || 'Chưa có giá') + '</span>' +
-      (isFinite(score) ? '<span class="v3-bd">Hợp ' + Math.round(score) + '</span>' : '') + '</span></a></div>';
+      (l.matched === true && isFinite(score) ? '<span class="v3-bd">Hợp ' + Math.round(score) + '</span>' : '') + '</span></a></div>';
   }
   function matchSkeleton(n) {
     var one = '<div class="v3-ml v3-ml--sk"><span class="v3-ml__ph tn-skb"></span><span class="v3-ml__b">' + UI.sb('58%', 16) + UI.sb('82%', 12, 'margin-top:4px') + UI.sb('68%', 12, 'margin-top:4px') + '</span></div>', out = '';
@@ -219,9 +231,15 @@
     ctx.el.innerHTML = U3.page('Khách hợp với căn', '<div data-body></div>');
     UI.load(ctx.el.querySelector('[data-body]'), function () { return API.listingClients(id); }, function (d) {
       var items = d.items || [];
-      if (!items.length) return UI.emptyState('users', 'Chưa có khách phù hợp', 'Căn có giá, diện tích và số phòng ngủ đầy đủ sẽ khớp với nhiều khách hơn.',
+      var l = d.listing || null, head = '';
+      if (l) {
+        var listingName = l.street || titleOf(l), specs = [bedLabel(l.bedrooms), l.price_vnd ? UI.fmtPrice(l.price_vnd) : ''].filter(Boolean).join(' · ');
+        head = '<a class="v3-lctx" href="' + goUrl('/listings/' + encodeURIComponent(id)) + '" data-go="/listings/' + esc(id) + '">' +
+          matchPhoto(l) + '<span><b>' + esc(listingName || 'Căn đang xem') + '</b>' + (specs ? '<small>' + esc(specs) + '</small>' : '') + '</span><i class="v3-chev">' + I.chevron(16) + '</i></a>';
+      }
+      if (!items.length) return head + UI.emptyState('users', 'Chưa có khách phù hợp', 'Căn có giá, diện tích và số phòng ngủ đầy đủ sẽ khớp với nhiều khách hơn.',
         goLink('/listings/' + encodeURIComponent(id) + '/edit', 'Sửa căn'));
-      return UI.sec('Khách hợp với căn này', '<span class="tn-sec__n">' + (d.count == null ? items.length : d.count) + ' khách</span>') +
+      return head + UI.sec('Khách hợp với căn này', '<span class="tn-sec__n">' + (d.count == null ? items.length : d.count) + ' khách</span>') +
         '<div class="tn-rows v3-grp">' + items.map(function (c) {
           var notes = [c.fit_note, c.pet_note_text || c.pet_note, c.over_budget_note].filter(Boolean);
           var score = c.match_score != null ? '<span class="v3-bd">Hợp ' + esc(c.match_score) + '</span>' : '';
@@ -244,16 +262,19 @@
     ctx.el.innerHTML = U3.page('Chọn khách', '<div data-send-body></div>');
     var box = ctx.el.querySelector('[data-send-body]');
     UI.load(box, function () { return API.sendClients(); }, function (d) {
+      var byId = {}; (d.listings || []).forEach(function (l) { byId[String(l.id)] = l; });
+      var chosen = ids.map(function (id) { return byId[String(id)]; }).filter(Boolean);
+      var listingHead = chosen.length ? '<div class="v3-sendctx"><b>Căn sẽ gửi</b><span>' + chosen.map(function (l) { return esc(l.street || l.title || l.id); }).join(' · ') + '</span></div>' : '';
       var none = '<div class="tn-rows">' + U3.row({ icon: 'send', label: 'Gửi không chọn khách', btn: 'data-client-none' }) + '</div>';
-      if (!(d.clients || []).length) return none + UI.emptyState('users', 'Chưa có khách nào', 'Thêm khách để gửi căn kèm lời nhắn riêng cho từng người.',
+      if (!(d.clients || []).length) return listingHead + none + UI.emptyState('users', 'Chưa có khách nào', 'Thêm khách để gửi căn kèm lời nhắn riêng cho từng người.',
         goLink('/clients/new', I.userPlus(16) + 'Thêm khách'));
       function clientRow(c) {
-        return U3.clientRow({ name: c.name, attrs: 'data-client="' + esc(c.id) + '" aria-disabled="' + (!c.selectable) + '"', side: '<span class="v3-chev">' + I.chevron(16) + '</span>' });
+        return U3.clientRow({ name: c.name, l2: c.req_summary || '', attrs: 'data-client="' + esc(c.id) + '" aria-disabled="' + (!c.selectable) + '"', side: '<span class="v3-chev">' + I.chevron(16) + '</span>' });
       }
       /* Khách đang mở lên đầu; khách đã hủy dồn một nhóm cuối, câu báo của máy chủ hiện một lần ở đầu nhóm. */
       var all = d.clients || [], live = all.filter(function (c) { return c.selectable !== false; }), gone = all.filter(function (c) { return c.selectable === false; });
       var why = ''; gone.forEach(function (c) { if (!why && c.reason_vi) why = c.reason_vi; });
-      return none + (live.length ? '<div class="tn-rows v3-grp v3-gap">' + live.map(clientRow).join('') + '</div>' : '') +
+      return listingHead + none + (live.length ? '<div class="tn-rows v3-grp v3-gap">' + live.map(clientRow).join('') + '</div>' : '') +
         (gone.length ? '<div data-cancelled-group>' + UI.sec('Khách đã hủy (' + gone.length + ')') + (why ? '<p class="tn-hint">' + esc(why) + '</p>' : '') + '<div class="tn-rows v3-grp is-gone">' + gone.map(clientRow).join('') + '</div></div>' : '');
     }, { what: 'khách', skeleton: U3.clientSkeleton(4), errorHtml: U3.loadError('khách') });
     var noneKey = API.newKey(), noneBusy = false;

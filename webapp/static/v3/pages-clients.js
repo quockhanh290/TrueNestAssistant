@@ -26,11 +26,12 @@
   }
 
   App.route('/clients', 'Khách', function (ctx) {
-    ctx.el.innerHTML = U3.page('Khách', UI.sec('Quản lý khách') + U3.rows([
+    /* Thanh đầu đã mang tên trang; giữ một h1 ẩn cho trình đọc màn hình để không lặp tiêu đề nhìn thấy. */
+    ctx.el.innerHTML = '<div class="tn-page v3-page v3-clients"><h1 class="sr-only">Khách</h1>' + UI.sec('Quản lý khách') + U3.rows([
       U3.row({ to: '/deals', icon: 'card', label: 'Deal và hoa hồng' }),
       U3.row({ to: '/tools/templates', icon: 'doc', label: 'Mẫu tin nhắn' }),
       U3.row({ to: '/xbroker', icon: 'link', label: 'Yêu cầu đang tìm' })
-    ]) + '<div data-list></div>');
+    ]) + '<div data-list></div></div>';
     var list = ctx.el.querySelector('[data-list]');
     UI.load(list, function () { return API.clients(); }, function (data) {
       var all = data.clients || [];
