@@ -498,6 +498,7 @@ def get_listing_clients(broker_id, listing_id, limit=20):
               "over_budget_note": candidate.get("over_budget_note")}
              for candidate in result["items"]]
     return {"count": result["total"], "total": result["total"],
+            "listing": listing_summary(row),
             "items": items, "include_stale": False,
             "hidden_draft_count": result["hidden_draft_count"],
             "hidden_stale_count": result["hidden_stale_count"],
@@ -1200,7 +1201,8 @@ def require_trial(broker_id, feature):
 
 def send_listings(broker_id, client_id=None, include_stale=False):
     import db.send_rules as send_rules
-    result = send_rules.send_listing_options(broker_id, client_id, include_stale=include_stale)
+    result = send_rules.send_listing_options(
+        broker_id, client_id, include_stale=include_stale, include_identity=True)
     if not result.get("ok"):
         refusal = result["refusal"]
         code = 402 if refusal.get("kind") == "tier_required" else (404 if refusal.get("kind") == "not_found" else 400)
@@ -1226,7 +1228,8 @@ def send_listings(broker_id, client_id=None, include_stale=False):
 
 def send_clients(broker_id):
     import db.send_rules as send_rules
-    result = send_rules.send_client_options(broker_id)
+    result = send_rules.send_client_options(
+        broker_id, include_needs=True, include_listings=True)
     if not result.get("ok"):
         refusal = result["refusal"]
         out = {"error": refusal.get("kind"), "error_vi": refusal.get("text_vi", "")}

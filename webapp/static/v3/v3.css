@@ -358,12 +358,16 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .cx-page.v3-page .v3-h1{margin:8px 16px 6px}
 .cx-page.v3-page .cx-sum{margin:0;padding:4px 16px 8px}
 .cx-page.v3-page .tn-sec{margin:20px 16px 8px;padding:0}
+.cx-page.v3-page .tn-sec{justify-content:flex-start;gap:8px}
+.cx-page.v3-page .tn-sec [data-cx-cancelgroup]{margin-left:auto}
 .cx-page.v3-page .tn-grp{background:var(--b-surface);border-radius:20px;overflow:hidden}
 .cx-page.v3-page .cx-age{font:500 12px/16px var(--f-num);font-variant-numeric:tabular-nums}
 
 /* ============ N3: khach + khop can-khach (khung dong v3 chung, bo cuc tu mau cu) ============ */
 .v3-count{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 4px 8px;font:400 14px/20px var(--f-body);color:var(--b-ink-2)}
 .v3-count b{color:var(--b-ink);font-weight:600}
+.v3-clients{padding-top:4px}
+.v3-clients>.tn-sec{margin-top:4px}
 .v3-cl{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;color:var(--b-ink);text-align:left;background:none;border:0;font:inherit;position:relative}
 .v3-cl + .v3-cl::before{content:"";position:absolute;left:70px;right:14px;top:0;border-top:1px solid var(--b-line)}
 .v3-cl:active{background:var(--b-surface-2)}
@@ -386,6 +390,8 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-grp.is-gone .v3-cl__t{color:var(--b-ink-2)}
 /* Chi tiet khach (mau A2) */
 .v3-cd{padding-bottom:24px}
+.v3-cd .tn-xb{padding:12px}
+.v3-cd .tn-xb .tn-hint{margin:0 0 8px}
 .v3-idc{padding:16px}
 .v3-idc__top{display:flex;align-items:center;gap:14px}
 .v3-idc__t{flex:1;min-width:0}
@@ -425,12 +431,24 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-ml__ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .v3-ml__b{flex:1;min-width:0;display:flex;flex-direction:column}
 .v3-ml__l1{display:block;font:600 15px/20px var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v3-ml__l1:has(.v3-ml__prefix){display:flex;text-overflow:clip}
+.v3-ml__prefix{flex:none}
+.v3-ml__street{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .v3-ml__l2,.v3-ml__l3{display:flex;align-items:center;gap:10px;font:400 12px/16px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:16px}
 .v3-ml__l3{color:var(--b-ink-3)}
 .v3-ml__side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
 .v3-ml__pr{white-space:nowrap;font:700 16px/22px var(--f-num);font-variant-numeric:tabular-nums;color:var(--b-ink)}
 .v3-ml__pr.is-none{font:500 13px/18px var(--f-body);color:var(--b-ink-3)}
 .v3-ml--sk{pointer-events:none;gap:12px;padding:8px 14px}
+.v3-lctx{display:flex;align-items:center;gap:10px;min-height:76px;padding:6px 10px;margin-bottom:10px;border-radius:18px;background:var(--b-surface);color:var(--b-ink)}
+.v3-lctx>.v3-ml__ph{width:56px;height:56px}
+.v3-lctx>span{display:flex;flex:1;min-width:0;flex-direction:column}
+.v3-lctx b,.v3-lctx small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v3-lctx b{font:600 15px/20px var(--f-body)}
+.v3-lctx small{font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-sendctx{display:flex;align-items:baseline;gap:8px;margin:2px 4px 8px;min-width:0;font:400 13px/18px var(--f-body)}
+.v3-sendctx b{flex:none;font-weight:600}
+.v3-sendctx span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--b-ink-2)}
 /* N4 lượt A: form v3 (khách, lịch xem, hoa hồng, hồ sơ, mẫu tin nhắn). Màu chỉ qua token. */
 .v3-form .tn-fg{border-radius:16px;overflow:hidden}
 .v3-dirty{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:var(--c-accent-soft);color:var(--c-accent-text);font:500 13px/18px var(--f-body)}

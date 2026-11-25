@@ -281,7 +281,7 @@
     function view(d) {
       data = d;
       var meta = GROUP[d.group] || KIND[kind] || KIND.draft, late = d.expiring_soon;
-      var pills = '<div class="cx-pills">' + UI.pill(meta.name, 'open') + (d.expires_at != null ? UI.pill(leftText(d), late ? 'urgent' : 'soon') : '') + '</div>';
+      var pills = '<div class="cx-pills">' + '<span class="v3-bd v3-bd--soft">' + esc(meta.name) + '</span>' +(d.expires_at != null ? UI.pill(leftText(d), late ? 'urgent' : 'soon') : '') + '</div>';
       var inner = '';
       if (kind === 'cap') {
         inner = '<p class="cx-ask">' + esc(d.question_vi || '').replace(/\n/g, '<br>') + '</p>' +
