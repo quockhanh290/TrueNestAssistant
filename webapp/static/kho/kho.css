@@ -284,6 +284,39 @@ a.btn{text-decoration:none}
 .rowsk{display:flex;gap:12px;padding:12px;position:relative}
 .rowsk+.rowsk::before{content:"";position:absolute;left:108px;right:0;top:0;border-top:1px solid var(--b-line)}
 
+/* KHO-M24 (24/11/2026): danh sách thẻ ảnh + bốn trạng thái */
+.list-page{min-width:0}
+.klist{min-width:0}
+.kside{display:none}
+.kcards{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:0 var(--gut) 24px}
+.kcard,.kskc{min-width:0;overflow:hidden;border-radius:var(--r-card);background:var(--b-surface);box-shadow:inset 0 0 0 1px var(--b-line)}
+.kcard{cursor:pointer}
+.kcard:focus-visible{outline:2px solid var(--b-link);outline-offset:2px}
+.kph{position:relative;display:grid;aspect-ratio:16/10;overflow:hidden;place-items:center;background:var(--b-photo-bg);color:var(--b-ink-3)}
+.kph>img{display:block;width:100%;height:100%;object-fit:cover}
+.knophoto{display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--b-ink-2);font:400 12.5px var(--f-ui)}
+.knophoto .i{width:42px;height:42px}
+.kcmp{position:absolute;top:9px;right:9px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--b-surface);color:var(--b-ink-3);box-shadow:var(--b-shadow)}
+.kcmp.on{background:var(--b-primary);color:var(--b-on-primary)}
+.kprice{position:absolute;left:10px;bottom:10px;display:flex;align-items:baseline;gap:4px;padding:5px 9px;border-radius:10px;background:var(--b-shade);color:var(--b-on-scrim)}
+.kprice b{font:700 20px/1.1 var(--f-num);font-variant-numeric:tabular-nums}
+.kprice small{font:400 11px var(--f-ui)}
+.kcount{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:4px;padding:4px 7px;border-radius:8px;background:var(--b-shade);color:var(--b-on-scrim);font:500 11.5px var(--f-ui)}
+.kbd{padding:12px 14px 14px}
+.kbd h2{margin:0;font:600 16px/1.3 var(--f-ui)}
+.kad{display:flex;align-items:center;gap:4px;margin:4px 0 0;color:var(--b-ink-2);font:400 13px var(--f-ui)}
+.kad .i{width:14px;height:14px}
+.kfacts{margin:9px 0 0;color:var(--b-ink);font:400 13px var(--f-ui)}
+.kfoot{display:flex;align-items:center;gap:8px;margin-top:11px;padding-top:10px;border-top:1px solid var(--b-line);color:var(--b-ink-2);font:400 13px var(--f-ui)}
+.kfoot .av{width:26px;height:26px;font-size:12px}
+.kstory,.kflag{margin:8px 0 0;color:var(--b-open);font:500 12.5px/1.4 var(--f-ui)}
+.kflag{display:flex;align-items:flex-start;gap:5px;color:var(--b-urgent)}
+.kskc .kbd{display:grid;gap:8px}
+.kskc .kbd i{display:block;width:85%;height:15px}.kskc .kbd i.short{width:55%}
+.state-actions{display:flex;flex-direction:column;gap:10px;width:100%;max-width:340px;margin-top:10px}
+.state-actions .btn{margin:0;text-decoration:none}
+.state .rlhint{color:var(--b-ink-3);font-size:13px}
+
 /* KHO-M24 (24/11/2026): chi tiết công khai */
 .detail-main{width:100%;margin:0 auto}
 .kgal,.aside{display:none}
@@ -328,6 +361,19 @@ a.btn{text-decoration:none}
 .gclose{position:absolute;right:16px;top:16px;z-index:2;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--b-surface);color:var(--b-ink);box-shadow:var(--b-shadow)}
 
 @media (min-width:960px){
+  .list-app{max-width:none}
+  .list-app>.top,.list-app>.sub,.list-app>.list-chips,.list-app>.list-page{width:100%;max-width:1200px;margin-left:auto;margin-right:auto}
+  .list-app>.top{padding-left:32px;padding-right:32px}
+  .list-app>.sub{padding-left:32px;padding-right:32px}
+  .list-chips{display:none}
+  .list-page{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start;padding:4px 32px 40px}
+  .kside{position:sticky;top:72px;display:block;padding:16px;border-radius:var(--r-card);background:var(--b-surface);box-shadow:inset 0 0 0 1px var(--b-line)}
+  .kside section+section{margin-top:16px;padding-top:14px;border-top:1px solid var(--b-line)}
+  .kside h2{margin:0 0 8px;color:var(--b-ink-2);font:600 13px var(--f-ui)}
+  .kside section>div{display:flex;flex-wrap:wrap;gap:7px}
+  .kside .chip{height:32px;padding:0 10px;font-size:12.5px}
+  .kcards{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:0 0 24px}
+  .kbd{padding-left:12px;padding-right:12px}
   .detail-app{max-width:none}
   .detail-page{padding:16px 32px 48px}
   .detail-main,.kgal{max-width:1200px;margin-left:auto;margin-right:auto}

@@ -365,6 +365,13 @@
     'lv.note': 'Крупная цена на странице — самая низкая в разумном диапазоне. Цены с пометкой «Возможна ошибка в цене» остаются на виду, чтобы вы могли оценить сами.'
   });
 
+  /* KHO-M24 list states (24/11/2026). */
+  Object.assign(S.en, { 'sub.plain': 'Listings from TrueNest brokers', 'notify.b': 'Ask the bot to notify me', 'rl.hint': 'Try again in about 1 minute' });
+  Object.assign(S.vi, { 'sub.plain': 'Kho căn từ môi giới TrueNest', 'notify.b': 'Nhờ bot báo khi có căn', 'rl.hint': 'Thử lại được sau khoảng 1 phút' });
+  Object.assign(S.ko, { 'sub.plain': 'TrueNest 중개인 매물', 'notify.b': '새 매물이 생기면 봇 알림 받기', 'rl.hint': '약 1분 후 다시 시도해 주세요' });
+  Object.assign(S.zh, { 'sub.plain': 'TrueNest 经纪人房源', 'notify.b': '有房源时让机器人通知我', 'rl.hint': '约 1 分钟后可重试' });
+  Object.assign(S.ru, { 'sub.plain': 'Объекты от брокеров TrueNest', 'notify.b': 'Попросить бота сообщить о вариантах', 'rl.hint': 'Попробуйте снова примерно через 1 минуту' });
+
   /* Lookup with fallback: asked language, then English, then the key itself (never empty, never undefined). */
   function t(lang, key, params) {
     var text = (S[lang] && S[lang][key]) || S.en[key] || key;

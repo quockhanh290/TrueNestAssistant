@@ -95,14 +95,33 @@
     return '<div class="rowsk" style="cursor:default"><div class="th sk"></div><div class="tx"><div class="sk" style="height:16px;width:90%"></div><div class="sk" style="height:12px;width:70%;margin-top:4px"></div><div class="sk" style="height:12px;width:55%;margin-top:4px"></div></div><div class="rc"><div class="sk" style="height:20px;width:56px"></div></div></div>';
   }
   function skRows(n) { var h = ''; for (var i = 0; i < n; i++) { h += skRow(); } return '<div class="group" aria-busy="true" aria-label="' + esc(t('loading')) + '">' + h + '</div>'; }
+  function kcard(e, i) {
+    var c = D.card(e, S.lang, S.meta), story = D.priceStory(e, S.lang), url = safeUrl(c.thumb);
+    var facts = [D.bedsText(S.lang, e.bedrooms), e.bathrooms === null || e.bathrooms === undefined ? '' : e.bathrooms + ' ' + t('k.bath'), c.area].filter(Boolean);
+    return '<article class="kcard" data-act="open" data-id="' + esc(c.id) + '" role="link" tabindex="0"><div class="kph t' + (i % 6) + '">' +
+      (url ? '<img src="' + url + '" alt="" loading="lazy">' : '<div class="knophoto">' + ic('home') + '<span>' + esc(t('nophoto')) + '</span></div>') +
+      '<button class="kcmp' + (D.compare.has(c.id) ? ' on' : '') + '" data-act="cmp" data-id="' + esc(c.id) + '" aria-label="' + esc(t('cmp.add')) + '">' + ic('check', 's') + '</button>' +
+      '<span class="kprice"><b>' + esc(c.price) + '</b><small>' + esc(c.perMonth) + '</small></span>' +
+      (c.photoCount ? '<span class="kcount">' + ic('photo', 's') + esc(c.photoCount) + '</span>' : '') + '</div>' +
+      '<div class="kbd"><h2>' + esc(c.title) + '</h2><p class="kad">' + ic('pin', 's') + esc([c.ward, c.district].filter(Boolean).join(' · ')) + '</p>' +
+      '<p class="kfacts">' + esc(facts.join(' · ')) + '</p><div class="kfoot"><span class="av a' + (i % 4) + '">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><span>' + esc(c.broker) + '</span></div>' +
+      (story && story.listLine ? '<p class="kstory">' + esc(story.listLine) + '</p>' : '') +
+      (story && story.suspectLine ? '<p class="kflag">' + ic('warn', 's') + esc(story.suspectLine) + '</p>' : '') + '</div></article>';
+  }
+  function skCards(n) {
+    var h = '';
+    for (var i = 0; i < n; i++) { h += '<div class="kskc"><div class="sk kph"></div><div class="kbd"><i class="sk"></i><i class="sk short"></i><i class="sk"></i></div></div>'; }
+    return '<div class="kcards" aria-busy="true" aria-label="' + esc(t('loading')) + '">' + h + '</div>';
+  }
 
   /* One state block for: empty, error (network/server), rate_limited, not_found. */
   function stateBlock(kind, o) {
     o = o || {};
-    if (kind === 'empty') { return '<div class="state"><div class="ic">' + ic('search') + '</div><h2>' + esc(o.t || t('empty.t')) + '</h2><p>' + esc(o.p || t('empty.p')) + '</p><button class="btn sec" data-act="' + (o.act || 'clear') + '">' + esc(o.b || t('empty.b')) + '</button></div>'; }
+    if (kind === 'empty') { return '<div class="state"><div class="ic">' + ic('search') + '</div><h2>' + esc(o.t || t('empty.t')) + '</h2><p>' + esc(o.p || t('empty.p')) + '</p><div class="state-actions"><button class="btn sec" data-act="' + (o.act || 'clear') + '">' + esc(o.b || t('empty.b')) + '</button>' + (o.notify ? '<a class="btn" data-k="notify" href="' + safeUrl(o.notify) + '" target="_blank" rel="noopener">' + esc(t('notify.b')) + '</a>' : '') + '</div></div>'; }
     if (kind === 'not_found') { return '<div class="state"><div class="ic">' + ic('search') + '</div><h2>' + esc(t('nf.t')) + '</h2><p>' + esc(t('nf.p')) + '</p><button class="btn sec" data-act="list">' + esc(t('nf.b')) + '</button></div>'; }
     if (kind === 'rate_limited') {
       return '<div class="state"><div class="ic w">' + ic('clock') + '</div><h2>' + esc(t('rl.t')) + '</h2><p>' + esc(t('rl.p')) + '</p><p class="code">' + esc(t('rl.code')) + '</p>' +
+        '<p class="rlhint">' + esc(t('rl.hint')) + '</p>' +
         '<button class="btn" id="rl-btn" data-act="retry" disabled>' + esc(t('rl.b', { n: S.retryAfter || D.RETRY_AFTER_S })) + '</button></div>';
     }
     return '<div class="state"><div class="ic b">' + ic('warn') + '</div><h2>' + esc(t('err.t')) + '</h2><p>' + esc(t('err.p')) + '</p><button class="btn" data-act="retry">' + ic('retry', 's') + esc(t('err.b')) + '</button></div>';
@@ -185,39 +204,47 @@
 
   /* ---------- LIST ---------- */
   function listChips() {
-    var f = S.route.filters, k = D.activeCount(f);
+    var f = S.route.filters, k = D.activeCount(f), answered = S.kind === 'ok' || S.kind === 'empty';
     function chip(label, on) { return '<button class="chip' + (on ? ' on' : '') + '" data-act="sheet">' + esc(label) + ic('down', 's') + '</button>'; }
-    return '<div class="chips"><button class="chip' + (k ? ' on' : '') + '" data-act="sheet">' + ic('filter', 's') + esc(t('filters')) + (k ? '<span class="n">' + k + '</span>' : '') + '</button>' +
+    return '<div class="chips list-chips"><button class="chip' + (k ? ' on' : '') + '" data-act="sheet">' + ic('filter', 's') + esc(t('filters')) + (answered && k ? '<span class="n">' + k + '</span>' : '') + '</button>' +
       chip(f.district || t('district'), !!f.district) + chip(f.price !== 'any' ? t('price.' + f.price) : t('price'), f.price !== 'any') +
       chip(f.beds.length ? f.beds.map(function (b) { return b === '0' ? t('studio') : b; }).join(', ') + ' ' + t('br') : t('br'), f.beds.length > 0) +
       chip(f.type ? D.typeLabel(S.lang, f.type, S.meta) : t('type'), !!f.type) + chip(t('sort.' + f.sort), f.sort !== 'new') + '</div>';
   }
+  function filterOptions(d, prefix) {
+    var f = S.facets || { districts: [], bedrooms: [] };
+    function opt(kind, v, label, on) { return '<button class="chip' + (on ? ' on' : '') + '" data-act="' + prefix + kind + '" data-v="' + esc(v) + '">' + esc(label) + '</button>'; }
+    return [
+      [t('district'), [opt('district', '', t('any'), !d.district)].concat(f.districts.map(function (x) { return opt('district', x.name, x.name, d.district === x.name); })).join('')],
+      [t('price'), Object.keys(D.PRICE_BANDS).map(function (k) { return opt('price', k, t('price.' + k), d.price === k); }).join('')],
+      [t('beds'), f.bedrooms.map(function (b) { return opt('bed', String(b), b === 0 ? t('studio') : b + ' ' + t('br'), d.beds.indexOf(String(b)) > -1); }).join('')],
+      [t('type'), [opt('type', '', t('any'), !d.type)].concat(D.TYPES.map(function (k) { return opt('type', k, D.typeLabel(S.lang, k, S.meta), d.type === k); })).join('')],
+      [t('sort'), ['new', 'asc', 'desc'].map(function (k) { return opt('sort', k, t('sort.' + k), d.sort === k); }).join('')]
+    ];
+  }
+  function sideFilters() {
+    return '<aside class="kside" aria-label="' + esc(t('filters')) + '">' + filterOptions(S.route.filters, 's-').map(function (s) { return '<section><h2>' + esc(s[0]) + '</h2><div>' + s[1] + '</div></section>'; }).join('') + '</aside>';
+  }
   function list() {
     var body;
-    if (S.kind === 'loading') { body = skRows(5); }
-    else if (S.kind === 'empty') { body = stateBlock('empty'); }
+    if (S.kind === 'loading') { body = skCards(5); }
+    else if (S.kind === 'empty') { body = stateBlock('empty', { notify: D.needUrl(S.meta, S.route.filters) }); }
     else if (S.kind === 'ok') {
       var more = S.items.length < S.total;
       var moreErr = S.moreKind && S.moreKind !== 'ok' ? '<p class="foot">' + esc(S.moreKind === 'rate_limited' ? t('rl.p') : t('err.p')) + '</p>' : '';
-      body = '<div class="group">' + S.items.map(function (e, i) { return row(e, i); }).join('') + '</div>' + moreErr +
+      body = '<div class="kcards">' + S.items.map(function (e, i) { return kcard(e, i); }).join('') + '</div>' + moreErr +
         (more ? '<button class="more" data-act="more"' + (S.loadingMore ? ' disabled' : '') + '>' + esc(S.loadingMore ? t('loading') : t('loadMore')) + '</button>' : '<div class="foot">' + esc(t('end')) + '</div>');
     } else { body = stateBlock(S.kind === 'rate_limited' ? 'rate_limited' : 'error'); }
-    var sub = (S.kind === 'ok' || S.kind === 'empty') ? t('sub', { n: S.total }) + (S.updated ? ' · ' + updatedText('sub.upd') : '') : '&nbsp;';
+    var sub = (S.kind === 'ok' || S.kind === 'empty') ? t('sub', { n: S.total }) + (S.updated ? ' · ' + updatedText('sub.upd') : '') : t('sub.plain');
     var bar = S.kind === 'ok' ? cmpBar() : '';
-    return head() + '<div class="sub">' + (sub === '&nbsp;' ? sub : esc(sub)) + '</div>' + listChips() + body + (bar ? '<div class="pad"></div>' : '') + bar + (S.draft ? sheet() : '');
+    return head() + '<div class="sub">' + esc(sub) + '</div>' + listChips() + '<div class="list-page">' + sideFilters() + '<main class="klist">' + body + '</main></div>' + (bar ? '<div class="pad"></div>' : '') + bar + (S.draft ? sheet() : '');
   }
   function sheet() {
-    var d = S.draft, f = S.facets || { districts: [], bedrooms: [] };
-    function opt(act, v, label, on) { return '<button class="chip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + esc(v) + '">' + esc(label) + '</button>'; }
-    var dists = [opt('d-district', '', t('any'), !d.district)].concat(f.districts.map(function (x) { return opt('d-district', x.name, x.name, d.district === x.name); })).join('');
-    var prices = Object.keys(D.PRICE_BANDS).map(function (k) { return opt('d-price', k, t('price.' + k), d.price === k); }).join('');
-    var beds = f.bedrooms.map(function (b) { return opt('d-bed', String(b), b === 0 ? t('studio') : b + ' ' + t('br'), d.beds.indexOf(String(b)) > -1); }).join('');
-    var types = [opt('d-type', '', t('any'), !d.type)].concat(D.TYPES.map(function (k) { return opt('d-type', k, D.typeLabel(S.lang, k, S.meta), d.type === k); })).join('');
-    var sorts = ['new', 'asc', 'desc'].map(function (k) { return opt('d-sort', k, t('sort.' + k), d.sort === k); }).join('');
+    var sections = filterOptions(S.draft, 'd-');
     function sec(title, inner) { return '<div class="sec"><h3>' + esc(title) + '</h3><div class="wrap">' + inner + '</div></div>'; }
     return '<div class="scrim" data-act="sheet-close"></div><div class="sheet" role="dialog" aria-label="' + esc(t('filters')) + '"><div class="grab"></div>' +
       '<div class="hd"><h2>' + esc(t('filters')) + '</h2><button class="ibtn" data-act="sheet-close" aria-label="' + esc(t('back')) + '">' + ic('close') + '</button></div>' +
-      '<div class="bd">' + sec(t('district'), dists) + sec(t('price'), prices) + sec(t('beds'), beds) + sec(t('type'), types) + sec(t('sort'), sorts) + '</div>' +
+      '<div class="bd">' + sections.map(function (s) { return sec(s[0], s[1]); }).join('') + '</div>' +
       '<div class="ft"><button class="btn sec" data-act="d-clear">' + esc(t('clear')) + '</button><button class="btn" data-act="d-apply">' + esc(t('apply')) + '</button></div></div>';
   }
 
@@ -340,7 +367,7 @@
   function render() {
     var v = S.route.view, html = v === 'detail' ? detail() : (v === 'list' ? list() : (v === 'compare' ? compare() : home()));
     var y = window.pageYOffset;
-    root.innerHTML = '<div class="app' + (v === 'detail' ? ' detail-app' : '') + '">' + html + '</div>';
+    root.innerHTML = '<div class="app' + (v === 'detail' ? ' detail-app' : (v === 'list' ? ' list-app' : '')) + '">' + html + '</div>';
     document.documentElement.lang = S.lang === 'zh' ? 'zh-Hans' : S.lang;
     document.title = t('title');
     window.scrollTo(0, y);
@@ -468,6 +495,11 @@
       case 'd-bed': var i = d.beds.indexOf(v); if (i > -1) { d.beds.splice(i, 1); } else { d.beds.push(v); } render(); break;
       case 'd-clear': S.draft = D.emptyFilters(); render(); break;
       case 'd-apply': var f = S.draft; S.draft = null; go({ view: 'list', filters: f }, true); break;
+      case 's-district': var sd = cloneFilters(S.route.filters); sd.district = v; go({ view: 'list', filters: sd }, true); break;
+      case 's-price': var sp = cloneFilters(S.route.filters); sp.price = v; go({ view: 'list', filters: sp }, true); break;
+      case 's-type': var st = cloneFilters(S.route.filters); st.type = v; go({ view: 'list', filters: st }, true); break;
+      case 's-sort': var ss = cloneFilters(S.route.filters); ss.sort = v; go({ view: 'list', filters: ss }, true); break;
+      case 's-bed': var sb = cloneFilters(S.route.filters), bi = sb.beds.indexOf(v); if (bi > -1) { sb.beds.splice(bi, 1); } else { sb.beds.push(v); } go({ view: 'list', filters: sb }, true); break;
       case 'cmp': var res = D.compare.toggle(id); if (res.full) { /* message through the bar text */ } render(); break;
       case 'cmp-rm': D.compare.remove(id); show(); break;
       case 'cmp-clear': D.compare.clear(); render(); break;

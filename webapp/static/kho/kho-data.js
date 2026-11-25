@@ -299,6 +299,31 @@
     return 'https://t.me/' + name + (code && /^[a-z0-9_]{1,64}$/.test(code) ? '?start=' + code : '');
   }
 
+  /* A compact, public deep link for asking the renter bot to watch the current filters. */
+  function needUrl(meta, filters) {
+    if (meta && meta.request_unavailable) { return null; }
+    var name = meta && meta.renter_bot;
+    if (!name || !/^[A-Za-z0-9_]{3,64}$/.test(name)) { return null; }
+    var f = filters || emptyFilters();
+    function ascii(v) {
+      return String(v || '').toLowerCase().replace(/đ/g, 'd').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
+    }
+    var district = ascii(f.district) || 'a';
+    var beds = (f.beds || []).filter(function (v) { return /^\d{1,2}$/.test(String(v)); }).join('x') || 'a';
+    var prices = { any: 'a', '0-8': 'p0', '8-15': 'p1', '15-25': 'p2', '25+': 'p3' };
+    var types = { apartment: 'ap', house: 'ho', studio: 'st', villa: 'vi' };
+    var price = prices[f.price] || 'a', type = types[f.type] || 'a';
+    function code(d, b) { return 'kn_' + d + '_' + b + '_' + price + '_' + type; }
+    var out = code(district, beds);
+    if (out.length > 64) { beds = 'a'; out = code(district, beds); }
+    if (out.length > 64) {
+      district = district.slice(0, Math.max(1, 64 - code('', beds).length));
+      out = code(district, beds);
+    }
+    return /^[a-z0-9_]{1,64}$/.test(out) ? 'https://t.me/' + name + '?start=' + out : null;
+  }
+
   /* ---------- router: the only reader of location / history ---------- */
   function parseLocation(loc) {
     loc = loc || root.location;
@@ -345,7 +370,7 @@
     fmtMoney: fmtMoney, fmtDate: fmtDate, fmtGroup: fmtGroup, updated: updated, dataLang: dataLang, labelLang: labelLang,
     typeLabel: typeLabel, codeLabel: codeLabel, bedsText: bedsText, shortTitle: shortTitle,
     card: card, priceStory: priceStory, tableModel: tableModel, defaultTableType: defaultTableType, position: position, specs: specs, amenities: amenities,
-    compareRows: compareRows, bestIndexes: bestIndexes, compare: compare, botUrl: botUrl, prefs: prefs, nav: nav,
+    compareRows: compareRows, bestIndexes: bestIndexes, compare: compare, botUrl: botUrl, needUrl: needUrl, prefs: prefs, nav: nav,
     parseLocation: parseLocation, routeUrl: routeUrl
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = root.KhoData; }
