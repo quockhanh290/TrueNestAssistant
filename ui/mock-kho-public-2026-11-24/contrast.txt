@@ -1,0 +1,43 @@
+sang 16.73 dat   (>= 4.5) chu chinh tren nen trang: --b-ink / --b-bg
+sang 17.65 dat   (>= 4.5) chu chinh tren the: --b-ink / --b-surface
+sang 15.17 dat   (>= 4.5) chu chip tien ich: --b-ink / --b-surface-2
+sang  8.20 dat   (>= 4.5) chu phu (dia chi, nhan o) tren nen: --b-ink-2 / --b-bg
+sang  8.65 dat   (>= 4.5) chu phu tren the: --b-ink-2 / --b-surface
+sang  5.98 dat   (>= 4.5) chu mo (dem, nguon) tren nen: --b-ink-3 / --b-bg
+sang  6.31 dat   (>= 4.5) chu mo tren the: --b-ink-3 / --b-surface
+sang  5.67 dat   (>= 4.5) lien ket (Xem them) tren nen: --b-link / --b-bg
+sang  5.06 dat   (>= 4.5) nut chinh Hoi xem can: --b-on-primary / --b-primary
+sang  5.06 dat   (>= 4.5) huy hieu Gia tot nhat tren anh: --b-on-signal / --b-signal
+sang  6.35 dat   (>= 4.5) chu Trong tu / Gia tot nhat tren the: --b-open / --b-surface
+sang  6.01 dat   (>= 4.5) chu Gia tot nhat tren nen: --b-open / --b-bg
+sang 16.73 dat   (>= 4.5) chip dang chon (nen muc, chu nen): --b-bg / --b-ink
+sang  9.90 dat   (>= 4.5) gia tren anh (nen mo tron anh trang): --b-on-scrim / SHADE_ON_WHITE
+sang  5.15 dat   (>= 4.5) chu +3 anh tren lop phu anh (tron anh trang): --b-on-scrim / SCRIM_ON_WHITE
+sang 15.17 dat   (>= 4.5) nhan loai nha tren nen xam: --b-ink / --b-surface-2
+sang  8.20 dat   (>= 4.5) nut Luu/So sanh/Chia se: --b-ink-2 / --b-bg
+sang  4.16 dat   (>= 3.0) cham vi tri gia tren thanh (do hoa): --b-primary / --b-surface-2
+sang  7.43 dat   (>= 3.0) vach gia giua tren thanh (do hoa): --b-ink-2 / --b-surface-2
+sang  6.31 dat   (>= 3.0) vien o chon quan (do hoa): --b-ink-3 / --b-surface
+
+toi  15.80 dat   (>= 4.5) chu chinh tren nen trang: --b-ink / --b-bg
+toi  14.17 dat   (>= 4.5) chu chinh tren the: --b-ink / --b-surface
+toi  12.53 dat   (>= 4.5) chu chip tien ich: --b-ink / --b-surface-2
+toi   8.10 dat   (>= 4.5) chu phu (dia chi, nhan o) tren nen: --b-ink-2 / --b-bg
+toi   7.26 dat   (>= 4.5) chu phu tren the: --b-ink-2 / --b-surface
+toi   5.83 dat   (>= 4.5) chu mo (dem, nguon) tren nen: --b-ink-3 / --b-bg
+toi   5.23 dat   (>= 4.5) chu mo tren the: --b-ink-3 / --b-surface
+toi   7.05 dat   (>= 4.5) lien ket (Xem them) tren nen: --b-link / --b-bg
+toi   5.95 dat   (>= 4.5) nut chinh Hoi xem can: --b-on-primary / --b-primary
+toi   5.95 dat   (>= 4.5) huy hieu Gia tot nhat tren anh: --b-on-signal / --b-signal
+toi   8.20 dat   (>= 4.5) chu Trong tu / Gia tot nhat tren the: --b-open / --b-surface
+toi   9.15 dat   (>= 4.5) chu Gia tot nhat tren nen: --b-open / --b-bg
+toi  15.80 dat   (>= 4.5) chip dang chon (nen muc, chu nen): --b-bg / --b-ink
+toi   9.90 dat   (>= 4.5) gia tren anh (nen mo tron anh trang): --b-on-scrim / SHADE_ON_WHITE
+toi   5.15 dat   (>= 4.5) chu +3 anh tren lop phu anh (tron anh trang): --b-on-scrim / SCRIM_ON_WHITE
+toi  12.53 dat   (>= 4.5) nhan loai nha tren nen xam: --b-ink / --b-surface-2
+toi   8.10 dat   (>= 4.5) nut Luu/So sanh/Chia se: --b-ink-2 / --b-bg
+toi   4.23 dat   (>= 3.0) cham vi tri gia tren thanh (do hoa): --b-primary / --b-surface-2
+toi   6.42 dat   (>= 3.0) vach gia giua tren thanh (do hoa): --b-ink-2 / --b-surface-2
+toi   5.23 dat   (>= 3.0) vien o chon quan (do hoa): --b-ink-3 / --b-surface
+
+20 cap moi che do; thap nhat: sang 4.16, toi 4.23; truot: 0

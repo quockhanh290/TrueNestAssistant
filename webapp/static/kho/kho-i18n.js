@@ -11,22 +11,24 @@
 
   S.en = {
     'title': 'TrueNest Listings',
-    'sub': 'Da Nang rentals · {n} listings',
+    'search.hero': 'Da Nang rentals', 'search.ph': 'Search ward, district, home type…',
+    'sub': '{n} listings',
     'sub.upd.today': 'updated today',
+    'sub.upd.yday': 'updated yesterday',
     'sub.upd.date': 'updated {d}',
     'filters': 'Filters', 'district': 'District', 'price': 'Price', 'beds': 'Bedrooms', 'type': 'Type', 'sort': 'Sort',
     'sort.new': 'Newest', 'sort.asc': 'Price: low to high', 'sort.desc': 'Price: high to low',
     'price.any': 'Any price', 'price.0-8': 'Under 8M', 'price.8-15': '8 - 15M', 'price.15-25': '15 - 25M', 'price.25+': 'Over 25M',
     'any': 'Any',
     'studio': 'Studio', 'br': 'BR', 'perMonth': '₫/mo', 'perKwh': '₫/kWh', 'perM3': '₫/m³', 'feeMonth': '/mo',
-    'ask': 'Request', 'ask.note': 'The request goes to every broker listing this home', 'ask.market': 'The viewing request sent to brokers states the lowest market price available', 'askL': 'Request a viewing', 'ask.nobot': 'Client bot not set up yet', 'ask.off': 'Not taking requests yet',
+    'ask': 'Ask to view', 'ask.note': 'The request goes to every broker listing this home', 'ask.market': 'The viewing request sent to brokers states the lowest market price available', 'askL': 'Request a viewing', 'ask.nobot': 'Client bot not set up yet', 'ask.off': 'Not taking requests yet',
     'clear': 'Clear', 'apply': 'Show results', 'loadMore': 'Load more', 'end': 'End of list.',
     'detail': 'Listing', 'back': 'Back',
     'specs': 'Details', 'amen': 'Amenities', 'hl': 'Highlights', 'photos': 'photos', 'nophoto': 'No public photo yet',
-    'privacy': 'The broker\'s phone number stays private. Tap "Request" to open the TrueNest client bot on Telegram and book a viewing.',
+    'privacy': 'The broker\'s phone number stays private. Tap "Ask to view" to open the TrueNest client bot on Telegram and book a viewing.',
     'empty.t': 'No matching places', 'empty.p': 'Try a wider price range or fewer filters.', 'empty.b': 'Clear filters',
-    'err.t': 'Could not load', 'err.p': 'Check your connection and try again.', 'err.b': 'Try again',
-    'rl.t': 'Too many requests', 'rl.p': 'You loaded the page too fast. Please wait a moment and try again.',
+    'err.t': 'Could not load listings', 'err.p': 'The network is slow or disconnected. Your listing data has not been lost.', 'err.b': 'Try again',
+    'rl.t': 'You’re browsing a little fast', 'rl.p': 'The page is paused temporarily to prevent automated scraping. Wait a moment, then try again.',
     'rl.b': 'Try again in {n} s', 'rl.b0': 'Try again', 'rl.code': 'Error 429',
     'nf.t': 'Listing not found', 'nf.p': 'This place may have been rented or removed.', 'nf.b': 'See all places',
     'loading': 'Loading', 'theme': 'Toggle light/dark', 'language': 'Language',
@@ -43,13 +45,14 @@
     'mk.tn': 'Based on n={n} places of the same district, bedrooms and type · TrueNest analysis',
     'k.price': 'Price / month', 'k.district': 'District / ward', 'k.bed': 'Bedrooms', 'k.bath': 'Bathrooms', 'k.area': 'Area',
     'k.floor': 'Floor', 'k.furn': 'Furnishing', 'k.avail': 'Available from', 'k.lease': 'Minimum lease', 'k.dep': 'Deposit',
+    'furn.short.full': 'Full', 'furn.short.basic': 'Basic', 'furn.short.empty': 'None',
     'k.pet': 'Pets', 'k.fee': 'Management fee', 'k.elec': 'Electricity', 'k.water': 'Water', 'k.bal': 'Balcony faces',
     'incl': 'Included', 'month1': '1 month', 'monthN': '{n} months',
     'desc': 'Description',
     'mp.head': 'Area', 'mp.label': 'Area: {w}, {d}. The exact location is shown only after a viewing is confirmed.',
     'hm.h': 'Find a Da Nang rental, with prices shown against the area',
     'hm.p': 'Places posted by TrueNest brokers. Duplicate posts are merged into one place, so you see one row per place.',
-    'hm.city': 'Da Nang', 'hm.cnt': 'places available', 'hm.upd.today': 'Updated today', 'hm.upd.date': 'Updated {d}',
+    'hm.city': 'Da Nang', 'hm.cnt': 'places available', 'hm.upd.today': 'Updated today', 'hm.upd.yday': 'Updated yesterday', 'hm.upd.date': 'Updated {d}',
     'hm.feat': 'Newest places', 'hm.all': 'See all', 'hm.allN': 'See all {n} places',
     'pr.h': 'Rent by district', 'pr.sub': 'Median monthly rent', 'pr.dist': 'District', 'pr.lack': 'not enough data',
     'pr.src': 'Median of n places of the same district, bedrooms and type · TrueNest analysis',
@@ -59,7 +62,7 @@
     'me.h': 'How TrueNest calculates prices',
     'me.p': 'Each cell is the median asking price of places in the same district, with the same number of bedrooms and the same type. Cells with fewer than {min} places show no price, because too few places is not representative. One real place is counted once even if several brokers post it. These are market references, not a valuation of any single place.',
     'po.h': 'Why you see the lowest price',
-    'po.p': 'When several brokers post the same place, TrueNest merges them into one and shows the broker with the lowest price. Broker phone numbers stay private; tap "Request" to open the booking bot on Telegram and schedule a viewing.',
+    'po.p': 'When several brokers post the same place, TrueNest merges them into one and shows the broker with the lowest price. Broker phone numbers stay private; tap "Ask to view" to open the booking bot on Telegram and schedule a viewing.',
     'sf.h': 'Staying safe when renting', 'sf.sum': '5 things to remember', 'sf.open': 'Open', 'sf.close': 'Collapse',
     'sf.1': 'Do not pay a deposit before you have viewed the place and met the owner or their real representative.',
     'sf.2': 'Read the contract: deposit, term, refund conditions, utilities and fees must all be written down.',
@@ -72,21 +75,22 @@
 
   S.vi = {
     'title': 'Kho TrueNest',
-    'sub': 'Căn cho thuê Đà Nẵng · {n} căn',
-    'sub.upd.today': 'cập nhật hôm nay', 'sub.upd.date': 'cập nhật {d}',
+    'search.hero': 'Căn cho thuê ở Đà Nẵng', 'search.ph': 'Tìm phường, quận, loại nhà…',
+    'sub': '{n} căn',
+    'sub.upd.today': 'cập nhật hôm nay', 'sub.upd.yday': 'cập nhật hôm qua', 'sub.upd.date': 'cập nhật {d}',
     'filters': 'Bộ lọc', 'district': 'Quận', 'price': 'Giá', 'beds': 'Phòng ngủ', 'type': 'Loại nhà', 'sort': 'Sắp xếp',
     'sort.new': 'Mới nhất', 'sort.asc': 'Giá thấp đến cao', 'sort.desc': 'Giá cao đến thấp',
     'price.any': 'Mọi mức giá', 'price.0-8': 'Dưới 8 triệu', 'price.8-15': '8 - 15 triệu', 'price.15-25': '15 - 25 triệu', 'price.25+': 'Trên 25 triệu',
     'any': 'Tất cả',
     'studio': 'Studio', 'br': 'PN', 'perMonth': '₫/tháng', 'perKwh': '₫/kWh', 'perM3': '₫/m³', 'feeMonth': '/tháng',
-    'ask': 'Xin xem', 'ask.note': 'Yêu cầu được gửi tới mọi môi giới đang rao căn này', 'ask.market': 'Yêu cầu xem căn gửi đến môi giới sẽ ghi rõ giá thấp nhất trên thị trường hiện có', 'askL': 'Xin xem căn này', 'ask.nobot': 'Chưa có bot khách để mở', 'ask.off': 'Tạm chưa nhận yêu cầu',
+    'ask': 'Hỏi xem căn', 'ask.note': 'Yêu cầu được gửi tới mọi môi giới đang rao căn này', 'ask.market': 'Yêu cầu xem căn gửi đến môi giới sẽ ghi rõ giá thấp nhất trên thị trường hiện có', 'askL': 'Hỏi xem căn này', 'ask.nobot': 'Chưa có bot khách để mở', 'ask.off': 'Tạm chưa nhận yêu cầu',
     'clear': 'Xóa', 'apply': 'Xem kết quả', 'loadMore': 'Xem thêm', 'end': 'Hết danh sách.',
     'detail': 'Chi tiết căn', 'back': 'Quay lại',
     'specs': 'Thông số', 'amen': 'Tiện ích', 'hl': 'Điểm nổi bật', 'photos': 'ảnh', 'nophoto': 'Chưa có ảnh công khai',
-    'privacy': 'Số điện thoại môi giới được giữ kín. Bấm "Xin xem" để mở bot khách TrueNest trên Telegram và đặt lịch xem.',
+    'privacy': 'Số điện thoại môi giới được giữ kín. Bấm "Hỏi xem căn" để mở bot khách TrueNest trên Telegram và đặt lịch xem.',
     'empty.t': 'Không có căn khớp', 'empty.p': 'Thử nới khoảng giá hoặc bỏ bớt bộ lọc.', 'empty.b': 'Xóa bộ lọc',
-    'err.t': 'Không tải được', 'err.p': 'Kiểm tra kết nối mạng rồi thử lại.', 'err.b': 'Thử lại',
-    'rl.t': 'Quá nhiều yêu cầu', 'rl.p': 'Bạn đã tải trang quá nhanh. Vui lòng chờ một chút rồi thử lại.',
+    'err.t': 'Không tải được danh sách', 'err.p': 'Mạng đang chậm hoặc mất kết nối. Dữ liệu căn không bị mất.', 'err.b': 'Thử lại',
+    'rl.t': 'Bạn xem hơi nhanh', 'rl.p': 'Trang tạm dừng để chống quét tự động. Chờ một chút rồi thử lại.',
     'rl.b': 'Thử lại sau {n} giây', 'rl.b0': 'Thử lại', 'rl.code': 'Mã 429',
     'nf.t': 'Không tìm thấy căn này', 'nf.p': 'Căn có thể đã cho thuê hoặc đã gỡ.', 'nf.b': 'Xem tất cả căn',
     'loading': 'Đang tải', 'theme': 'Đổi sáng/tối', 'language': 'Ngôn ngữ',
@@ -103,13 +107,14 @@
     'mk.tn': 'Dựa trên n={n} căn cùng quận, số PN, loại nhà · TrueNest phân tích',
     'k.price': 'Giá / tháng', 'k.district': 'Quận / phường', 'k.bed': 'Phòng ngủ', 'k.bath': 'Phòng tắm', 'k.area': 'Diện tích',
     'k.floor': 'Tầng', 'k.furn': 'Nội thất', 'k.avail': 'Dọn vào từ', 'k.lease': 'Hợp đồng tối thiểu', 'k.dep': 'Tiền cọc',
+    'furn.short.full': 'Đủ', 'furn.short.basic': 'Cơ bản', 'furn.short.empty': 'Không',
     'k.pet': 'Thú cưng', 'k.fee': 'Phí quản lý', 'k.elec': 'Điện', 'k.water': 'Nước', 'k.bal': 'Hướng ban công',
     'incl': 'Đã gồm', 'month1': '1 tháng', 'monthN': '{n} tháng',
     'desc': 'Mô tả',
     'mp.head': 'Khu vực', 'mp.label': 'Khu vực: {w}, {d}. Vị trí chính xác chỉ hiện sau khi chốt lịch xem.',
     'hm.h': 'Tìm căn thuê Đà Nẵng, giá so với khu rõ ràng',
     'hm.p': 'Các căn do môi giới đăng trên TrueNest. Tin trùng được gộp thành một căn, bạn thấy một dòng cho mỗi căn.',
-    'hm.city': 'Đà Nẵng', 'hm.cnt': 'căn đang có', 'hm.upd.today': 'Cập nhật hôm nay', 'hm.upd.date': 'Cập nhật {d}',
+    'hm.city': 'Đà Nẵng', 'hm.cnt': 'căn đang có', 'hm.upd.today': 'Cập nhật hôm nay', 'hm.upd.yday': 'Cập nhật hôm qua', 'hm.upd.date': 'Cập nhật {d}',
     'hm.feat': 'Căn mới nhất', 'hm.all': 'Xem tất cả', 'hm.allN': 'Xem tất cả {n} căn',
     'pr.h': 'Giá theo quận', 'pr.sub': 'Trung vị giá thuê mỗi tháng', 'pr.dist': 'Quận', 'pr.lack': 'chưa đủ dữ liệu',
     'pr.src': 'Trung vị của n căn cùng quận, số PN, loại nhà · TrueNest phân tích',
@@ -119,7 +124,7 @@
     'me.h': 'Cách TrueNest tính giá',
     'me.p': 'Mỗi ô là trung vị giá chào của các căn cùng quận, cùng số phòng ngủ và cùng loại nhà. Ô nào có dưới {min} căn thì không hiện giá, vì quá ít thì không đại diện. Một căn thật chỉ được đếm một lần dù nhiều môi giới cùng đăng. Đây là số tham khảo thị trường, không phải định giá cho từng căn.',
     'po.h': 'Vì sao thấy giá thấp nhất',
-    'po.p': 'Khi một căn được nhiều môi giới cùng đăng, TrueNest gộp thành một căn và hiện môi giới có giá thấp nhất. Số điện thoại môi giới được giữ kín; bấm "Xin xem" để mở bot đặt lịch xem nhà trên Telegram.',
+    'po.p': 'Khi một căn được nhiều môi giới cùng đăng, TrueNest gộp thành một căn và hiện môi giới có giá thấp nhất. Số điện thoại môi giới được giữ kín; bấm "Hỏi xem căn" để mở bot đặt lịch xem nhà trên Telegram.',
     'sf.h': 'An toàn khi thuê', 'sf.sum': '5 điều cần nhớ', 'sf.open': 'Mở', 'sf.close': 'Thu gọn',
     'sf.1': 'Không chuyển tiền cọc trước khi đã xem nhà và gặp chủ nhà hoặc người đại diện thật.',
     'sf.2': 'Đọc kỹ hợp đồng: tiền cọc, thời hạn, điều kiện hoàn cọc, điện nước và các phí phải ghi rõ.',
@@ -132,51 +137,57 @@
 
   /* ko/zh/ru: first block = original sample, Object.assign blocks below complete the key set (K1, 19/11). Prices use the native unit: ko 만 / zh 万 (10,000 ₫), ru млн. */
   S.ko = {
-    'title': 'TrueNest 매물', 'sub': '다낭 임대 · {n}개', 'sub.upd.today': '오늘 업데이트',
+    'search.hero': '다낭 임대 주택', 'search.ph': '동, 구, 주택 유형 검색…',
+    'title': 'TrueNest 매물', 'sub': '{n}개', 'sub.upd.today': '오늘 업데이트', 'sub.upd.yday': '어제 업데이트',
     'filters': '필터', 'district': '구', 'price': '가격', 'beds': '침실', 'type': '유형', 'sort': '정렬',
     'sort.new': '최신순', 'sort.asc': '낮은 가격순', 'sort.desc': '높은 가격순', 'studio': '스튜디오', 'br': '침실', 'perMonth': '₫/월',
-    'ask': '문의', 'ask.note': '이 매물을 등록한 모든 중개인에게 요청이 전달됩니다', 'ask.market': '매물 열람 요청에는 현재 시장 최저가가 명시되어 중개인에게 전달됩니다', 'loadMore': '더 보기', 'detail': '매물 상세', 'specs': '상세 정보', 'amen': '편의시설', 'hl': '하이라이트',
+    'ask': '방문 문의', 'ask.note': '이 매물을 등록한 모든 중개인에게 요청이 전달됩니다', 'ask.market': '매물 열람 요청에는 현재 시장 최저가가 명시되어 중개인에게 전달됩니다', 'loadMore': '더 보기', 'detail': '매물 상세', 'specs': '상세 정보', 'amen': '편의시설', 'hl': '하이라이트',
     'privacy': '중개인 전화번호는 공개되지 않습니다. "문의"를 누르면 Telegram 고객 봇이 열리고 방문 예약을 할 수 있습니다.',
     'cmp.title': '비교', 'cmp.btn': '비교 ({n})', 'cmp.add': '비교에 추가', 'cmp.in': '비교에 추가됨', 'cmp.clear': '해제',
     'k.price': '월세', 'k.district': '구 / 동', 'k.bed': '침실', 'k.bath': '욕실', 'k.area': '면적', 'k.floor': '층', 'k.furn': '가구',
+    'furn.short.full': '완비', 'furn.short.basic': '기본', 'furn.short.empty': '없음',
     'k.avail': '입주 가능일', 'k.lease': '최소 계약', 'k.dep': '보증금', 'k.pet': '반려동물', 'k.fee': '관리비', 'k.elec': '전기',
     'k.water': '수도', 'k.bal': '발코니 방향', 'incl': '포함',
     'mk.head': '지역 대비 가격', 'mk.med': '중앙값', 'mk.you': '이 매물',
-    'hm.h': '다낭 임대, 지역 대비 가격을 한눈에', 'hm.city': '다낭', 'hm.cnt': '개 매물', 'hm.upd.today': '오늘 업데이트', 'hm.feat': '최신 매물',
+    'hm.h': '다낭 임대, 지역 대비 가격을 한눈에', 'hm.city': '다낭', 'hm.cnt': '개 매물', 'hm.upd.today': '오늘 업데이트', 'hm.upd.yday': '어제 업데이트', 'hm.feat': '최신 매물',
     'hm.all': '전체 보기', 'hm.allN': '전체 {n}개 보기', 'pr.h': '지역별 가격', 'pr.sub': '월세 중앙값', 'pr.dist': '구', 'pr.lack': '데이터 부족',
     'ty.apartment': '아파트', 'ty.house': '주택', 'ty.studio': '스튜디오', 'ty.villa': '빌라',
     'me.h': 'TrueNest 가격 산정 방식', 'po.h': '최저가가 보이는 이유', 'sf.h': '임대 시 안전 수칙', 'sf.sum': '5가지 핵심', 'sf.open': '열기', 'sf.close': '접기',
     'foot.note': '공개 페이지이며 검색 색인에서 제외됩니다.', 'language': '언어'
   };
   S.zh = {
-    'title': 'TrueNest 房源', 'sub': '岘港租房 · {n} 套', 'sub.upd.today': '今日更新',
+    'search.hero': '岘港出租房源', 'search.ph': '搜索坊、区、房屋类型…',
+    'title': 'TrueNest 房源', 'sub': '{n} 套', 'sub.upd.today': '今日更新', 'sub.upd.yday': '昨日更新',
     'filters': '筛选', 'district': '区', 'price': '价格', 'beds': '卧室', 'type': '类型', 'sort': '排序',
     'sort.new': '最新', 'sort.asc': '价格从低到高', 'sort.desc': '价格从高到低', 'studio': '开间', 'br': '卧', 'perMonth': '₫/月',
-    'ask': '咨询', 'ask.note': '请求会发送给所有挂牌此房源的经纪人', 'ask.market': '发送给经纪人的看房请求会注明当前市场最低价', 'loadMore': '查看更多', 'detail': '房源详情', 'specs': '详细信息', 'amen': '配套设施', 'hl': '亮点',
+    'ask': '咨询看房', 'ask.note': '请求会发送给所有挂牌此房源的经纪人', 'ask.market': '发送给经纪人的看房请求会注明当前市场最低价', 'loadMore': '查看更多', 'detail': '房源详情', 'specs': '详细信息', 'amen': '配套设施', 'hl': '亮点',
     'privacy': '经纪人电话不公开。点击“咨询”将打开 Telegram 客户机器人，可预约看房。',
     'cmp.title': '对比', 'cmp.btn': '对比 ({n})', 'cmp.add': '加入对比', 'cmp.in': '已加入对比', 'cmp.clear': '清除',
     'k.price': '月租', 'k.district': '区 / 坊', 'k.bed': '卧室', 'k.bath': '卫生间', 'k.area': '面积', 'k.floor': '楼层', 'k.furn': '家具',
+    'furn.short.full': '齐全', 'furn.short.basic': '基本', 'furn.short.empty': '无',
     'k.avail': '可入住日期', 'k.lease': '最短租期', 'k.dep': '押金', 'k.pet': '宠物', 'k.fee': '物业费', 'k.elec': '电费',
     'k.water': '水费', 'k.bal': '阳台朝向', 'incl': '已包含',
     'mk.head': '价格对比区域', 'mk.med': '中位数', 'mk.you': '本房源',
-    'hm.h': '岘港租房，价格对比一目了然', 'hm.city': '岘港', 'hm.cnt': '套在租', 'hm.upd.today': '今日更新', 'hm.feat': '最新房源',
+    'hm.h': '岘港租房，价格对比一目了然', 'hm.city': '岘港', 'hm.cnt': '套在租', 'hm.upd.today': '今日更新', 'hm.upd.yday': '昨日更新', 'hm.feat': '最新房源',
     'hm.all': '查看全部', 'hm.allN': '查看全部 {n} 套', 'pr.h': '各区价格', 'pr.sub': '月租中位数', 'pr.dist': '区', 'pr.lack': '数据不足',
     'ty.apartment': '公寓', 'ty.house': '住宅', 'ty.studio': '开间', 'ty.villa': '别墅',
     'me.h': 'TrueNest 如何计算价格', 'po.h': '为什么显示最低价', 'sf.h': '租房安全提示', 'sf.sum': '5 个要点', 'sf.open': '展开', 'sf.close': '收起',
     'foot.note': '公开页面，不被搜索引擎收录。', 'language': '语言'
   };
   S.ru = {
-    'title': 'Объекты TrueNest', 'sub': 'Аренда в Дананге · {n}', 'sub.upd.today': 'обновлено сегодня',
+    'search.hero': 'Аренда жилья в Дананге', 'search.ph': 'Поиск по кварталу, району, типу жилья…',
+    'title': 'Объекты TrueNest', 'sub': '{n} объектов', 'sub.upd.today': 'обновлено сегодня', 'sub.upd.yday': 'обновлено вчера',
     'filters': 'Фильтры', 'district': 'Район', 'price': 'Цена', 'beds': 'Спальни', 'type': 'Тип', 'sort': 'Порядок',
     'sort.new': 'Новые', 'sort.asc': 'Сначала дешевле', 'sort.desc': 'Сначала дороже', 'studio': 'Студия', 'br': 'спал.', 'perMonth': '₫/мес',
-    'ask': 'Запрос', 'ask.note': 'Запрос получат все брокеры, у которых есть этот объект', 'ask.market': 'В запросе на просмотр, отправленном брокерам, будет указана самая низкая рыночная цена на сегодня', 'loadMore': 'Показать ещё', 'detail': 'Объект', 'specs': 'Характеристики', 'amen': 'Удобства', 'hl': 'Особенности',
+    'ask': 'Запросить просмотр', 'ask.note': 'Запрос получат все брокеры, у которых есть этот объект', 'ask.market': 'В запросе на просмотр, отправленном брокерам, будет указана самая низкая рыночная цена на сегодня', 'loadMore': 'Показать ещё', 'detail': 'Объект', 'specs': 'Характеристики', 'amen': 'Удобства', 'hl': 'Особенности',
     'privacy': 'Телефон брокера скрыт. Нажмите «Запрос», чтобы открыть клиентский бот TrueNest в Telegram и записаться на просмотр.',
     'cmp.title': 'Сравнение', 'cmp.btn': 'Сравнить ({n})', 'cmp.add': 'Добавить к сравнению', 'cmp.in': 'Добавлено', 'cmp.clear': 'Сбросить',
     'k.price': 'Цена / мес', 'k.district': 'Район / квартал', 'k.bed': 'Спальни', 'k.bath': 'Ванные', 'k.area': 'Площадь', 'k.floor': 'Этаж',
+    'furn.short.full': 'Полная', 'furn.short.basic': 'Базовая', 'furn.short.empty': 'Нет',
     'k.furn': 'Мебель', 'k.avail': 'Заезд с', 'k.lease': 'Мин. срок', 'k.dep': 'Залог', 'k.pet': 'Питомцы', 'k.fee': 'Управление',
     'k.elec': 'Электричество', 'k.water': 'Вода', 'k.bal': 'Балкон', 'incl': 'Включено',
     'mk.head': 'Цена к району', 'mk.med': 'Медиана', 'mk.you': 'Этот объект',
-    'hm.h': 'Аренда в Дананге: цена в сравнении с районом', 'hm.city': 'Дананг', 'hm.cnt': 'объектов', 'hm.upd.today': 'Обновлено сегодня', 'hm.feat': 'Новые объекты',
+    'hm.h': 'Аренда в Дананге: цена в сравнении с районом', 'hm.city': 'Дананг', 'hm.cnt': 'объектов', 'hm.upd.today': 'Обновлено сегодня', 'hm.upd.yday': 'Обновлено вчера', 'hm.feat': 'Новые объекты',
     'hm.all': 'Смотреть все', 'hm.allN': 'Смотреть все ({n})', 'pr.h': 'Цены по районам', 'pr.sub': 'Медиана аренды', 'pr.dist': 'Район', 'pr.lack': 'мало данных',
     'ty.apartment': 'Квартира', 'ty.house': 'Дом', 'ty.studio': 'Студия', 'ty.villa': 'Вилла',
     'me.h': 'Как TrueNest считает цену', 'po.h': 'Почему видна самая низкая цена', 'sf.h': 'Безопасная аренда', 'sf.sum': '5 правил', 'sf.open': 'Открыть', 'sf.close': 'Свернуть',
@@ -191,8 +202,8 @@
     'clear': '지우기', 'apply': '결과 보기', 'end': '목록의 끝입니다.', 'back': '뒤로',
     'photos': '사진', 'nophoto': '공개 사진이 아직 없습니다',
     'empty.t': '조건에 맞는 매물이 없습니다', 'empty.p': '가격 범위를 넓히거나 필터를 줄여 보세요.', 'empty.b': '필터 지우기',
-    'err.t': '불러오지 못했습니다', 'err.p': '연결을 확인하고 다시 시도해 주세요.', 'err.b': '다시 시도',
-    'rl.t': '요청이 너무 많습니다', 'rl.p': '페이지를 너무 빠르게 불러왔습니다. 잠시 후 다시 시도해 주세요.',
+    'err.t': '목록을 불러올 수 없습니다', 'err.p': '네트워크가 느리거나 연결이 끊겼습니다. 매물 데이터는 사라지지 않았습니다.', 'err.b': '다시 시도',
+    'rl.t': '조금 빠르게 보고 계세요', 'rl.p': '자동 수집을 막기 위해 페이지가 잠시 멈췄습니다. 잠시 기다렸다가 다시 시도해 주세요.',
     'rl.b': '{n}초 후 다시 시도', 'rl.b0': '다시 시도', 'rl.code': '오류 429',
     'nf.t': '매물을 찾을 수 없습니다', 'nf.p': '이미 계약되었거나 삭제된 매물일 수 있습니다.', 'nf.b': '전체 매물 보기',
     'loading': '불러오는 중', 'theme': '라이트/다크 전환',
@@ -225,8 +236,8 @@
     'clear': '清除', 'apply': '查看结果', 'end': '已到列表末尾。', 'back': '返回',
     'photos': '张照片', 'nophoto': '暂无公开照片',
     'empty.t': '没有符合条件的房源', 'empty.p': '试试放宽价格范围或减少筛选条件。', 'empty.b': '清除筛选',
-    'err.t': '加载失败', 'err.p': '请检查网络连接后重试。', 'err.b': '重试',
-    'rl.t': '请求过于频繁', 'rl.p': '页面加载过快，请稍等片刻后重试。',
+    'err.t': '无法加载房源列表', 'err.p': '网络缓慢或连接已断开。房源数据不会丢失。', 'err.b': '重试',
+    'rl.t': '您浏览得有点快', 'rl.p': '页面暂时停止响应，以防止自动抓取。请稍等片刻后重试。',
     'rl.b': '{n} 秒后重试', 'rl.b0': '重试', 'rl.code': '错误 429',
     'nf.t': '未找到该房源', 'nf.p': '该房源可能已出租或已下架。', 'nf.b': '查看全部房源',
     'loading': '加载中', 'theme': '切换浅色/深色',
@@ -259,8 +270,8 @@
     'clear': 'Сбросить', 'apply': 'Показать', 'end': 'Конец списка.', 'back': 'Назад',
     'photos': 'фото', 'nophoto': 'Публичных фото пока нет',
     'empty.t': 'Ничего не найдено', 'empty.p': 'Расширьте диапазон цены или уберите часть фильтров.', 'empty.b': 'Сбросить фильтры',
-    'err.t': 'Не удалось загрузить', 'err.p': 'Проверьте соединение и повторите.', 'err.b': 'Повторить',
-    'rl.t': 'Слишком много запросов', 'rl.p': 'Страница загружена слишком быстро. Подождите немного и повторите.',
+    'err.t': 'Не удалось загрузить список', 'err.p': 'Сеть работает медленно или соединение прервано. Данные объектов не потеряны.', 'err.b': 'Повторить',
+    'rl.t': 'Вы просматриваете слишком быстро', 'rl.p': 'Страница временно приостановлена для защиты от автоматического сбора данных. Немного подождите и повторите.',
     'rl.b': 'Повторить через {n} с', 'rl.b0': 'Повторить', 'rl.code': 'Ошибка 429',
     'nf.t': 'Объект не найден', 'nf.p': 'Возможно, объект уже сдан или снят с публикации.', 'nf.b': 'Все объекты',
     'loading': 'Загрузка', 'theme': 'Светлая/тёмная тема',
@@ -284,6 +295,38 @@
     'sf.4': 'Остерегайтесь тревожных признаков: цена намного ниже района, давление с быстрым переводом денег, владелец «за границей».',
     'sf.5': 'Платите только отслеживаемыми способами и берите расписку; документы передавайте, только когда это действительно нужно.',
     'hm.empty.t': 'Пока нечего показать', 'hm.empty.p': 'Объекты обновляются. Загляните позже.', 'hm.empty.b': 'Обновить'
+  });
+
+  /* KHO-M24 detail layout (24/11/2026). */
+  Object.assign(S.en, {
+    'save': 'Save', 'compare.action': 'Compare', 'share': 'Share', 'share.copied': 'Link copied',
+    'avail.from': 'Available from {d}', 'cost.h': 'Move-in costs', 'cost.prepaid': 'Rent paid upfront',
+    'cost.deposit': 'Deposit', 'cost.total': 'Total', 'cost.note': 'Electricity and water are charged separately.',
+    'cost.need': 'Needed at move-in', 'agent.h': 'Broker'
+  });
+  Object.assign(S.vi, {
+    'save': 'Lưu', 'compare.action': 'So sánh', 'share': 'Chia sẻ', 'share.copied': 'Đã chép liên kết',
+    'avail.from': 'Trống từ {d}', 'cost.h': 'Chi phí vào ở', 'cost.prepaid': 'Tiền thuê trả trước',
+    'cost.deposit': 'Tiền cọc', 'cost.total': 'Tổng', 'cost.note': 'Điện nước tính riêng.',
+    'cost.need': 'Cần có khi nhận nhà', 'agent.h': 'Môi giới'
+  });
+  Object.assign(S.ko, {
+    'save': '저장', 'compare.action': '비교', 'share': '공유', 'share.copied': '링크가 복사되었습니다',
+    'avail.from': '{d}부터 입주 가능', 'cost.h': '입주 비용', 'cost.prepaid': '선불 월세',
+    'cost.deposit': '보증금', 'cost.total': '합계', 'cost.note': '전기와 수도 요금은 별도입니다.',
+    'cost.need': '입주 시 필요 금액', 'agent.h': '중개인'
+  });
+  Object.assign(S.zh, {
+    'save': '收藏', 'compare.action': '对比', 'share': '分享', 'share.copied': '链接已复制',
+    'avail.from': '{d} 起可入住', 'cost.h': '入住费用', 'cost.prepaid': '预付租金',
+    'cost.deposit': '押金', 'cost.total': '合计', 'cost.note': '水电费另计。',
+    'cost.need': '入住时需准备', 'agent.h': '经纪人'
+  });
+  Object.assign(S.ru, {
+    'save': 'Сохранить', 'compare.action': 'Сравнить', 'share': 'Поделиться', 'share.copied': 'Ссылка скопирована',
+    'avail.from': 'Свободно с {d}', 'cost.h': 'Расходы при въезде', 'cost.prepaid': 'Предоплата аренды',
+    'cost.deposit': 'Залог', 'cost.total': 'Итого', 'cost.note': 'Электричество и вода оплачиваются отдельно.',
+    'cost.need': 'Нужно при въезде', 'agent.h': 'Брокер'
   });
 
   /* KHO-V3 (decision 78, 23/11/2026): the many-prices story. n counts distinct brokers, k counts price levels. */
@@ -332,6 +375,13 @@
     'lv.posts': 'Объявлений: {n}', 'lv.post1': '1 объявление', 'lv.sus': 'Возможна ошибка в цене', 'lv.close': 'Закрыть',
     'lv.note': 'Крупная цена на странице — самая низкая в разумном диапазоне. Цены с пометкой «Возможна ошибка в цене» остаются на виду, чтобы вы могли оценить сами.'
   });
+
+  /* KHO-M24 list states (24/11/2026). */
+  Object.assign(S.en, { 'sub.plain': 'Listings from TrueNest brokers', 'notify.b': 'Ask the bot to notify me', 'rl.hint': 'Try again in about 1 minute' });
+  Object.assign(S.vi, { 'sub.plain': 'Kho căn từ môi giới TrueNest', 'notify.b': 'Nhờ bot báo khi có căn', 'rl.hint': 'Thử lại được sau khoảng 1 phút' });
+  Object.assign(S.ko, { 'sub.plain': 'TrueNest 중개인 매물', 'notify.b': '새 매물이 생기면 봇 알림 받기', 'rl.hint': '약 1분 후 다시 시도해 주세요' });
+  Object.assign(S.zh, { 'sub.plain': 'TrueNest 经纪人房源', 'notify.b': '有房源时让机器人通知我', 'rl.hint': '约 1 分钟后可重试' });
+  Object.assign(S.ru, { 'sub.plain': 'Объекты от брокеров TrueNest', 'notify.b': 'Попросить бота сообщить о вариантах', 'rl.hint': 'Попробуйте снова примерно через 1 минуту' });
 
   /* Lookup with fallback: asked language, then English, then the key itself (never empty, never undefined). */
   function t(lang, key, params) {

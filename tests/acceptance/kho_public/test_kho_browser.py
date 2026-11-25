@@ -119,21 +119,21 @@ def test_english_and_fallback_language(page):
 
 
 def test_list_filters_and_detail(page):
-    _themes(page, "/kho?view=list", "list", ".group .row")
-    assert page.locator(".group .row").count() == 10
+    _themes(page, "/kho?view=list", "list", ".kcard")   # KHO-M24 (24/11): the list shows photo cards
+    assert page.locator(".kcard").count() == 10
     page.click("button.chip[data-act=sheet] >> nth=0")
     page.wait_for_selector(".sheet")
     _shot(page, "list-sheet")
     page.click(".sheet [data-act=d-district][data-v='Sơn Trà']")
     page.click("[data-act=d-apply]")
-    page.wait_for_function("document.querySelectorAll('.group .row').length === 3")
+    page.wait_for_function("document.querySelectorAll('.kcard').length === 3")
     assert "district=" in page.url
-    page.click(".group .row >> nth=0")
+    page.click(".kcard >> nth=0")
     page.wait_for_selector(".mk")
     assert "/kho/" in page.url
     assert "Chưa đủ dữ liệu" in page.inner_text(".mk") and "n=2" in page.inner_text(".mk")
     page.go_back()
-    page.wait_for_selector(".group .row")
+    page.wait_for_selector(".kcard")
     _themes(page, "/kho/m5", "detail", ".mk")
     mk = page.inner_text(".mk")
     assert "so với trung vị khu" in mk or "Ngang trung vị" in mk
@@ -153,9 +153,9 @@ def test_detail_has_a_link_when_the_bot_is_configured(page, monkeypatch):
 
 def test_compare_two_places(page):
     page.goto(page.base + "/kho?view=list")
-    page.wait_for_selector(".group .row")
-    page.click(".row >> nth=0 >> .cb")
-    page.click(".row >> nth=1 >> .cb")
+    page.wait_for_selector(".kcard")
+    page.click(".kcard >> nth=0 >> [data-act=cmp]")
+    page.click(".kcard >> nth=1 >> [data-act=cmp]")
     page.wait_for_selector(".cbar")
     page.click(".cbar [data-act=compare]")
     page.wait_for_selector(".cmpt")
@@ -174,7 +174,7 @@ def test_states_empty_error_429_notfound(page):
     page.route("**/api/kho?**", lambda r: (calls.append(1), r.fulfill(status=429, content_type="application/json", body='{"error":"rate_limited"}'))[1])
     page.goto(page.base + "/kho?view=list")
     page.wait_for_selector("#rl-btn")
-    assert page.is_disabled("#rl-btn") and "429" in page.inner_text("#kho")
+    assert page.is_disabled("#rl-btn") and "Bạn xem hơi nhanh" in page.inner_text("#kho")   # KHO-M24 25/11: mock wording
     page.wait_for_timeout(1500)
     assert len(calls) == 1
     _shot(page, "state-429")
@@ -183,7 +183,7 @@ def test_states_empty_error_429_notfound(page):
     page.route("**/api/kho?**", lambda r: r.abort())
     page.goto(page.base + "/kho?view=list")
     page.wait_for_selector(".state")
-    assert "Không tải được" in page.inner_text("#kho")
+    assert "Không tải được danh sách" in page.inner_text("#kho")   # KHO-M24 25/11: mock wording
     _shot(page, "state-error")
     # not found
     page.goto(page.base + "/kho/does-not-exist")
@@ -200,4 +200,4 @@ def test_loading_state_is_shown_first(page):
     page.goto(page.base + "/kho?view=list")
     page.wait_for_selector("[aria-busy=true]", timeout=3000)
     _shot(page, "state-loading")
-    page.wait_for_selector(".group .row .price")
+    page.wait_for_selector(".kcard:not([aria-busy])")

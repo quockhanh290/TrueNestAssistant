@@ -10,6 +10,7 @@
  */
 (function (root) {
   'use strict';
+  var FLAGS = { needNotify: false };
   var I = root.KhoI18n;
   var API = '/api/kho';
   var RETRY_AFTER_S = 30;
@@ -69,15 +70,16 @@
   /* ---------- filters ---------- */
   function emptyFilters() { return { district: '', beds: [], type: '', price: 'any', sort: 'new' }; }
   function activeCount(f) { return (f.district ? 1 : 0) + f.beds.length + (f.type ? 1 : 0) + (f.price !== 'any' ? 1 : 0); }
-  function listParams(f, page, lang, limit) {
+  function listParams(f, page, lang, limit, search) {
     var band = PRICE_BANDS[f.price] || PRICE_BANDS.any;
     return {
       lang: dataLang(lang), page: page || 1, limit: limit || PAGE_SIZE,
       district: f.district, bedrooms: f.beds.join(','), property_type: f.type,
-      min_price: band[0], max_price: band[1], sort: { 'new': 'new', asc: 'price_asc', desc: 'price_desc' }[f.sort] || 'new'
+      min_price: band[0], max_price: band[1], sort: { 'new': 'new', asc: 'price_asc', desc: 'price_desc' }[f.sort] || 'new',
+      q: search || ''
     };
   }
-  function loadList(f, page, lang) { return request('', listParams(f, page, lang)); }
+  function loadList(f, page, lang, search) { return request('', listParams(f, page, lang, null, search)); }
   function loadFeatured(lang) { return request('', { lang: dataLang(lang), limit: HOME_FEATURED, sort: 'new' }); }
   function loadDetail(id, lang) { return request('/' + encodeURIComponent(id), { lang: dataLang(lang) }); }
   function loadMeta(lang) { return request('/market', { lang: labelLang(lang) }); }
@@ -99,13 +101,15 @@
     if (lang === 'ko' || lang === 'zh') { return m[1] + '-' + m[2] + '-' + m[3]; }
     return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1];
   }
-  /* "updated" stamp (epoch seconds): {today:true} on the visitor's day, else a formatted date. */
+  /* "updated" stamp (epoch seconds): today/yesterday on the visitor's calendar, else a formatted date. */
   function updated(epoch, lang, now) {
     if (!epoch) { return null; }
     var d = new Date(epoch * 1000), n = now || new Date();
     if (d.toDateString() === n.toDateString()) { return { today: true, text: '' }; }
+    var yday = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1);
+    if (d.toDateString() === yday.toDateString()) { return { yesterday: true, text: '' }; }
     var iso = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-    return { today: false, text: fmtDate(iso, lang) };
+    return { today: false, yesterday: false, text: fmtDate(iso, lang) };
   }
   function nonEmpty(v) { return v !== null && v !== undefined && v !== ''; }
 
@@ -299,6 +303,32 @@
     return 'https://t.me/' + name + (code && /^[a-z0-9_]{1,64}$/.test(code) ? '?start=' + code : '');
   }
 
+  /* A compact, public deep link for asking the renter bot to watch the current filters. */
+  function needUrl(meta, filters) {
+    if (!FLAGS.needNotify) { return null; }
+    if (meta && meta.request_unavailable) { return null; }
+    var name = meta && meta.renter_bot;
+    if (!name || !/^[A-Za-z0-9_]{3,64}$/.test(name)) { return null; }
+    var f = filters || emptyFilters();
+    function ascii(v) {
+      return String(v || '').toLowerCase().replace(/đ/g, 'd').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
+    }
+    var district = ascii(f.district) || 'a';
+    var beds = (f.beds || []).filter(function (v) { return /^\d{1,2}$/.test(String(v)); }).join('x') || 'a';
+    var prices = { any: 'a', '0-8': 'p0', '8-15': 'p1', '15-25': 'p2', '25+': 'p3' };
+    var types = { apartment: 'ap', house: 'ho', studio: 'st', villa: 'vi' };
+    var price = prices[f.price] || 'a', type = types[f.type] || 'a';
+    function code(d, b) { return 'kn_' + d + '_' + b + '_' + price + '_' + type; }
+    var out = code(district, beds);
+    if (out.length > 64) { beds = 'a'; out = code(district, beds); }
+    if (out.length > 64) {
+      district = district.slice(0, Math.max(1, 64 - code('', beds).length));
+      out = code(district, beds);
+    }
+    return /^[a-z0-9_]{1,64}$/.test(out) ? 'https://t.me/' + name + '?start=' + out : null;
+  }
+
   /* ---------- router: the only reader of location / history ---------- */
   function parseLocation(loc) {
     loc = loc || root.location;
@@ -309,7 +339,7 @@
     f.price = PRICE_BANDS[p.get('price')] ? p.get('price') : 'any';
     f.sort = ['new', 'asc', 'desc'].indexOf(p.get('sort')) > -1 ? p.get('sort') : 'new';
     var view = m ? 'detail' : (['list', 'compare'].indexOf(p.get('view')) > -1 ? p.get('view') : 'home');
-    return { view: view, id: m ? decodeURIComponent(m[1]) : null, filters: f, sheet: p.get('sheet') === '1', lang: p.get('lang') || '' };
+    return { view: view, id: m ? decodeURIComponent(m[1]) : null, filters: f, q: p.get('q') || '', sheet: p.get('sheet') === '1', lang: p.get('lang') || '' };
   }
   function routeUrl(r) {
     var q = [];
@@ -318,6 +348,7 @@
     if (r.view !== 'home') { add('view', r.view); }
     var f = r.filters || emptyFilters();
     if (r.view === 'list') {
+      add('q', r.q);
       add('district', f.district); add('beds', f.beds.join(',')); add('type', f.type);
       add('price', f.price !== 'any' ? f.price : ''); add('sort', f.sort !== 'new' ? f.sort : '');
       add('sheet', r.sheet ? '1' : '');
@@ -327,6 +358,7 @@
   }
   var nav = {
     current: function () { return parseLocation(); },
+    href: function () { return root.location.href; },
     go: function (r, replace) { root.history[replace ? 'replaceState' : 'pushState'](null, '', routeUrl(r)); },
     onPop: function (cb) { root.addEventListener('popstate', cb); },
     back: function () { root.history.back(); },
@@ -338,13 +370,13 @@
   };
 
   root.KhoData = {
-    TYPES: TYPES, PRICE_BANDS: PRICE_BANDS, PAGE_SIZE: PAGE_SIZE, HOME_FEATURED: HOME_FEATURED, RETRY_AFTER_S: RETRY_AFTER_S,
+    TYPES: TYPES, PRICE_BANDS: PRICE_BANDS, PAGE_SIZE: PAGE_SIZE, HOME_FEATURED: HOME_FEATURED, RETRY_AFTER_S: RETRY_AFTER_S, FLAGS: FLAGS,
     request: request, contactBeacon: contactBeacon, loadList: loadList, loadFeatured: loadFeatured, loadDetail: loadDetail, loadMeta: loadMeta, loadCompare: loadCompare,
     emptyFilters: emptyFilters, activeCount: activeCount, listParams: listParams,
     fmtMoney: fmtMoney, fmtDate: fmtDate, fmtGroup: fmtGroup, updated: updated, dataLang: dataLang, labelLang: labelLang,
     typeLabel: typeLabel, codeLabel: codeLabel, bedsText: bedsText, shortTitle: shortTitle,
     card: card, priceStory: priceStory, tableModel: tableModel, defaultTableType: defaultTableType, position: position, specs: specs, amenities: amenities,
-    compareRows: compareRows, bestIndexes: bestIndexes, compare: compare, botUrl: botUrl, prefs: prefs, nav: nav,
+    compareRows: compareRows, bestIndexes: bestIndexes, compare: compare, botUrl: botUrl, needUrl: needUrl, prefs: prefs, nav: nav,
     parseLocation: parseLocation, routeUrl: routeUrl
   };
   if (typeof module !== 'undefined' && module.exports) { module.exports = root.KhoData; }

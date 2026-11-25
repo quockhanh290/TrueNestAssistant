@@ -37,6 +37,8 @@
     search: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
     moon: '<path d="M20 14a8 8 0 11-10-10 6.5 6.5 0 0010 10z"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
+    heart: '<path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 00-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 00-.1-7.8z"/>',
+    share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.5M8.2 13.2l7.6 4.5"/>',
     scale: '<path d="M4 20V9M10 20V4M16 20v-8M22 20H2"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
@@ -50,7 +52,8 @@
   var S = {
     route: D.nav.current(), lang: 'vi', meta: null, metaKind: 'loading', facets: null, pushed: 0,
     kind: 'loading', items: [], total: 0, page: 1, moreKind: '', updated: null, featured: [], retryAfter: 0,
-    entry: null, cmpItems: [], cmpGone: 0, draft: null, tableType: null, safe: false, seq: 0, loadingMore: false
+    entry: null, cmpItems: [], cmpGone: 0, draft: null, tableType: null, safe: false, seq: 0, loadingMore: false,
+    galleryOpen: false, shareCopied: false
   };
   S.lang = D.nav.lang(S.route);
   function t(key, p) { return I.t(S.lang, key, p); }
@@ -92,15 +95,35 @@
     return '<div class="rowsk" style="cursor:default"><div class="th sk"></div><div class="tx"><div class="sk" style="height:16px;width:90%"></div><div class="sk" style="height:12px;width:70%;margin-top:4px"></div><div class="sk" style="height:12px;width:55%;margin-top:4px"></div></div><div class="rc"><div class="sk" style="height:20px;width:56px"></div></div></div>';
   }
   function skRows(n) { var h = ''; for (var i = 0; i < n; i++) { h += skRow(); } return '<div class="group" aria-busy="true" aria-label="' + esc(t('loading')) + '">' + h + '</div>'; }
+  function kcard(e, i) {
+    var c = D.card(e, S.lang, S.meta), story = D.priceStory(e, S.lang), url = safeUrl(c.thumb);
+    var facts = [D.bedsText(S.lang, e.bedrooms), e.bathrooms === null || e.bathrooms === undefined ? '' : e.bathrooms + ' ' + t('k.bath'), c.area].filter(Boolean), date = rowDate(e);
+    return '<article class="kcard" data-act="open" data-id="' + esc(c.id) + '" role="link" tabindex="0"><div class="kph t' + (i % 6) + '">' +
+      (url ? '<img src="' + url + '" alt="" loading="lazy">' : '<div class="knophoto">' + ic('home') + '<span>' + esc(t('nophoto')) + '</span></div>') +
+      '<button class="kcmp' + (D.compare.has(c.id) ? ' on' : '') + '" data-act="cmp" data-id="' + esc(c.id) + '" aria-label="' + esc(t('cmp.add')) + '">' + ic('check', 's') + '</button>' +
+      '<span class="kprice"><b>' + esc(c.price) + '</b><small>' + esc(c.perMonth) + '</small></span>' +
+      (c.photoCount ? '<span class="kcount">' + ic('photo', 's') + esc(c.photoCount) + '</span>' : '') + '</div>' +
+      '<div class="kbd"><h2>' + esc(c.title) + '</h2><p class="kad">' + ic('pin', 's') + esc([c.ward, c.district].filter(Boolean).join(' · ')) + '</p>' +
+      '<p class="kfacts">' + esc(facts.join(' · ')) + '</p><div class="kfoot"><span class="av a' + (i % 4) + '">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><span>' + esc(c.broker) + '</span>' +
+      (date ? '<span class="kdate">' + esc(date) + '</span>' : '') + '</div>' +
+      (story && story.listLine ? '<p class="kstory">' + esc(story.listLine) + '</p>' : '') +
+      (story && story.suspectLine ? '<p class="kflag">' + ic('warn', 's') + esc(story.suspectLine) + '</p>' : '') + '</div></article>';
+  }
+  function skCards(n) {
+    var h = '';
+    for (var i = 0; i < n; i++) { h += '<div class="kskc"><div class="sk kph"></div><div class="kbd"><i class="sk"></i><i class="sk short"></i><i class="sk"></i></div></div>'; }
+    return '<div class="kcards" aria-busy="true" aria-label="' + esc(t('loading')) + '">' + h + '</div>';
+  }
 
   /* One state block for: empty, error (network/server), rate_limited, not_found. */
   function stateBlock(kind, o) {
     o = o || {};
-    if (kind === 'empty') { return '<div class="state"><div class="ic">' + ic('search') + '</div><h2>' + esc(o.t || t('empty.t')) + '</h2><p>' + esc(o.p || t('empty.p')) + '</p><button class="btn sec" data-act="' + (o.act || 'clear') + '">' + esc(o.b || t('empty.b')) + '</button></div>'; }
+    if (kind === 'empty') { return '<div class="state"><div class="ic">' + ic('search') + '</div><h2>' + esc(o.t || t('empty.t')) + '</h2><p>' + esc(o.p || t('empty.p')) + '</p><div class="state-actions"><button class="btn sec" data-act="' + (o.act || 'clear') + '">' + esc(o.b || t('empty.b')) + '</button>' + (o.notify ? '<a class="btn" data-k="notify" href="' + safeUrl(o.notify) + '" target="_blank" rel="noopener">' + esc(t('notify.b')) + '</a>' : '') + '</div></div>'; }
     if (kind === 'not_found') { return '<div class="state"><div class="ic">' + ic('search') + '</div><h2>' + esc(t('nf.t')) + '</h2><p>' + esc(t('nf.p')) + '</p><button class="btn sec" data-act="list">' + esc(t('nf.b')) + '</button></div>'; }
     if (kind === 'rate_limited') {
-      return '<div class="state"><div class="ic w">' + ic('clock') + '</div><h2>' + esc(t('rl.t')) + '</h2><p>' + esc(t('rl.p')) + '</p><p class="code">' + esc(t('rl.code')) + '</p>' +
-        '<button class="btn" id="rl-btn" data-act="retry" disabled>' + esc(t('rl.b', { n: S.retryAfter || D.RETRY_AFTER_S })) + '</button></div>';
+      return '<div class="state"><div class="ic w">' + ic('clock') + '</div><h2>' + esc(t('rl.t')) + '</h2><p>' + esc(t('rl.p')) + '</p>' +
+        '<button class="btn sec" id="rl-btn" data-act="retry" disabled>' + esc(t('rl.b', { n: S.retryAfter || D.RETRY_AFTER_S })) + '</button>' +
+        '<p class="rlhint">' + esc(t('rl.hint')) + '</p></div>';
     }
     return '<div class="state"><div class="ic b">' + ic('warn') + '</div><h2>' + esc(t('err.t')) + '</h2><p>' + esc(t('err.p')) + '</p><button class="btn" data-act="retry">' + ic('retry', 's') + esc(t('err.b')) + '</button></div>';
   }
@@ -127,7 +150,7 @@
   }
   function updatedText(key) {
     var u = D.updated(S.updated, S.lang);
-    return !u ? '' : (u.today ? t(key + '.today') : t(key + '.date', { d: u.text }));
+    return !u ? '' : (u.today ? t(key + '.today') : (u.yesterday ? t(key + '.yday') : t(key + '.date', { d: u.text })));
   }
 
   /* ---------- HOME ---------- */
@@ -182,39 +205,52 @@
 
   /* ---------- LIST ---------- */
   function listChips() {
-    var f = S.route.filters, k = D.activeCount(f);
+    var f = S.route.filters, k = D.activeCount(f), answered = S.kind === 'ok' || S.kind === 'empty';
     function chip(label, on) { return '<button class="chip' + (on ? ' on' : '') + '" data-act="sheet">' + esc(label) + ic('down', 's') + '</button>'; }
-    return '<div class="chips"><button class="chip' + (k ? ' on' : '') + '" data-act="sheet">' + ic('filter', 's') + esc(t('filters')) + (k ? '<span class="n">' + k + '</span>' : '') + '</button>' +
+    return '<div class="chips list-chips"><button class="chip' + (k ? ' on' : '') + '" data-act="sheet">' + ic('filter', 's') + esc(t('filters')) + (answered && k ? '<span class="n">' + k + '</span>' : '') + '</button>' +
       chip(f.district || t('district'), !!f.district) + chip(f.price !== 'any' ? t('price.' + f.price) : t('price'), f.price !== 'any') +
       chip(f.beds.length ? f.beds.map(function (b) { return b === '0' ? t('studio') : b; }).join(', ') + ' ' + t('br') : t('br'), f.beds.length > 0) +
       chip(f.type ? D.typeLabel(S.lang, f.type, S.meta) : t('type'), !!f.type) + chip(t('sort.' + f.sort), f.sort !== 'new') + '</div>';
   }
+  function filterOptions(d, prefix) {
+    var f = S.facets || { districts: [], bedrooms: [] };
+    function opt(kind, v, label, on) { return '<button class="chip' + (on ? ' on' : '') + '" data-act="' + prefix + kind + '" data-v="' + esc(v) + '">' + esc(label) + '</button>'; }
+    return [
+      [t('district'), [opt('district', '', t('any'), !d.district)].concat(f.districts.map(function (x) { return opt('district', x.name, x.name, d.district === x.name); })).join('')],
+      [t('price'), Object.keys(D.PRICE_BANDS).map(function (k) { return opt('price', k, t('price.' + k), d.price === k); }).join('')],
+      [t('beds'), f.bedrooms.map(function (b) { return opt('bed', String(b), b === 0 ? t('studio') : b + ' ' + t('br'), d.beds.indexOf(String(b)) > -1); }).join('')],
+      [t('type'), [opt('type', '', t('any'), !d.type)].concat(D.TYPES.map(function (k) { return opt('type', k, D.typeLabel(S.lang, k, S.meta), d.type === k); })).join('')],
+      [t('sort'), ['new', 'asc', 'desc'].map(function (k) { return opt('sort', k, t('sort.' + k), d.sort === k); }).join('')]
+    ];
+  }
+  function sideFilters() {
+    return '<aside class="kside" aria-label="' + esc(t('filters')) + '">' + filterOptions(S.route.filters, 's-').map(function (s) { return '<section><h2>' + esc(s[0]) + '</h2><div>' + s[1] + '</div></section>'; }).join('') + '</aside>';
+  }
+  function searchBox() {
+    return '<section class="list-hero"><h2>' + esc(t('search.hero')) + '</h2>' +
+      '<form class="ksearch" role="search"><span>' + ic('search') + '</span><input type="search" name="q" value="' + esc(S.route.q || '') +
+      '" placeholder="' + esc(t('search.ph')) + '" autocomplete="off"></form></section>';
+  }
   function list() {
     var body;
-    if (S.kind === 'loading') { body = skRows(5); }
-    else if (S.kind === 'empty') { body = stateBlock('empty'); }
+    if (S.kind === 'loading') { body = skCards(5); }
+    else if (S.kind === 'empty') { body = stateBlock('empty', { notify: D.needUrl(S.meta, S.route.filters) }); }
     else if (S.kind === 'ok') {
       var more = S.items.length < S.total;
       var moreErr = S.moreKind && S.moreKind !== 'ok' ? '<p class="foot">' + esc(S.moreKind === 'rate_limited' ? t('rl.p') : t('err.p')) + '</p>' : '';
-      body = '<div class="group">' + S.items.map(function (e, i) { return row(e, i); }).join('') + '</div>' + moreErr +
+      body = '<div class="kcards">' + S.items.map(function (e, i) { return kcard(e, i); }).join('') + '</div>' + moreErr +
         (more ? '<button class="more" data-act="more"' + (S.loadingMore ? ' disabled' : '') + '>' + esc(S.loadingMore ? t('loading') : t('loadMore')) + '</button>' : '<div class="foot">' + esc(t('end')) + '</div>');
     } else { body = stateBlock(S.kind === 'rate_limited' ? 'rate_limited' : 'error'); }
-    var sub = (S.kind === 'ok' || S.kind === 'empty') ? t('sub', { n: S.total }) + (S.updated ? ' · ' + updatedText('sub.upd') : '') : '&nbsp;';
+    var sub = (S.kind === 'ok' || S.kind === 'empty') ? t('sub', { n: S.total }) + (S.updated ? ' · ' + updatedText('sub.upd') : '') : t('sub.plain');
     var bar = S.kind === 'ok' ? cmpBar() : '';
-    return head() + '<div class="sub">' + (sub === '&nbsp;' ? sub : esc(sub)) + '</div>' + listChips() + body + (bar ? '<div class="pad"></div>' : '') + bar + (S.draft ? sheet() : '');
+    return head() + searchBox() + '<div class="sub">' + esc(sub) + '</div>' + listChips() + '<div class="list-page">' + sideFilters() + '<main class="klist">' + body + '</main></div>' + (bar ? '<div class="pad"></div>' : '') + bar + (S.draft ? sheet() : '');
   }
   function sheet() {
-    var d = S.draft, f = S.facets || { districts: [], bedrooms: [] };
-    function opt(act, v, label, on) { return '<button class="chip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + esc(v) + '">' + esc(label) + '</button>'; }
-    var dists = [opt('d-district', '', t('any'), !d.district)].concat(f.districts.map(function (x) { return opt('d-district', x.name, x.name, d.district === x.name); })).join('');
-    var prices = Object.keys(D.PRICE_BANDS).map(function (k) { return opt('d-price', k, t('price.' + k), d.price === k); }).join('');
-    var beds = f.bedrooms.map(function (b) { return opt('d-bed', String(b), b === 0 ? t('studio') : b + ' ' + t('br'), d.beds.indexOf(String(b)) > -1); }).join('');
-    var types = [opt('d-type', '', t('any'), !d.type)].concat(D.TYPES.map(function (k) { return opt('d-type', k, D.typeLabel(S.lang, k, S.meta), d.type === k); })).join('');
-    var sorts = ['new', 'asc', 'desc'].map(function (k) { return opt('d-sort', k, t('sort.' + k), d.sort === k); }).join('');
+    var sections = filterOptions(S.draft, 'd-');
     function sec(title, inner) { return '<div class="sec"><h3>' + esc(title) + '</h3><div class="wrap">' + inner + '</div></div>'; }
     return '<div class="scrim" data-act="sheet-close"></div><div class="sheet" role="dialog" aria-label="' + esc(t('filters')) + '"><div class="grab"></div>' +
       '<div class="hd"><h2>' + esc(t('filters')) + '</h2><button class="ibtn" data-act="sheet-close" aria-label="' + esc(t('back')) + '">' + ic('close') + '</button></div>' +
-      '<div class="bd">' + sec(t('district'), dists) + sec(t('price'), prices) + sec(t('beds'), beds) + sec(t('type'), types) + sec(t('sort'), sorts) + '</div>' +
+      '<div class="bd">' + sections.map(function (s) { return sec(s[0], s[1]); }).join('') + '</div>' +
       '<div class="ft"><button class="btn sec" data-act="d-clear">' + esc(t('clear')) + '</button><button class="btn" data-act="d-apply">' + esc(t('apply')) + '</button></div></div>';
   }
 
@@ -244,37 +280,64 @@
   }
   function detail() {
     if (S.kind === 'loading') {
-      return head({ back: true, title: t('detail') }) + '<div class="carw" aria-busy="true" aria-label="' + esc(t('loading')) + '"><div class="car sk"></div></div><div class="dh"><div class="sk" style="height:30px;width:60%"></div><div class="sk" style="height:18px;width:80%;margin-top:10px"></div></div><div style="height:16px"></div>' + skRows(2);
+      return head({ back: true, title: t('detail') }) + '<div class="detail-main"><div class="carw" aria-busy="true" aria-label="' + esc(t('loading')) + '"><div class="car sk"></div></div><div class="dh"><div class="sk" style="height:30px;width:60%"></div><div class="sk" style="height:18px;width:80%;margin-top:10px"></div><div class="kf sk-kf"><i class="sk"></i><i class="sk"></i><i class="sk"></i><i class="sk"></i></div></div></div>';
     }
     if (S.kind !== 'ok') { return head({ back: true, title: t('detail') }) + stateBlock(S.kind === 'not_found' ? 'not_found' : (S.kind === 'rate_limited' ? 'rate_limited' : 'error')); }
     var e = S.entry, c = D.card(e, S.lang, S.meta), photos = (e.photos || []).filter(function (p) { return safeUrl(p.web_url); });
     var car = photos.length
-      ? '<div class="carw"><div class="car" id="car">' + photos.map(function (p) { return '<div class="ph"><img src="' + safeUrl(p.web_url) + '" alt="" loading="lazy"></div>'; }).join('') + '</div>' +
+      ? '<div class="carw"><div class="car" data-carousel>' + photos.map(function (p) { return '<div class="ph"><img src="' + safeUrl(p.web_url) + '" alt="" loading="lazy"></div>'; }).join('') + '</div>' +
         '<span class="bdg">' + ic('photo') + '<span id="cn">1</span>/' + photos.length + '</span><div class="dots" id="dots">' + photos.map(function (p, i) { return '<i class="' + (i ? '' : 'on') + '"></i>'; }).join('') + '</div></div>'
       : '<div class="carw"><div class="car"><div class="ph t0">' + ic('home') + '<span class="nophoto">' + esc(t('nophoto')) + '</span></div></div></div>';
-    var grid = D.specs(e, S.lang, S.meta).map(function (s, i) {
-      return '<div class="cell"><div class="ib a' + (i % 6) + '">' + ic(s.icon, 's') + '</div><div><small>' + esc(t(s.label)) + '</small><b>' + esc(s.text) + '</b></div></div>';
-    }).join('');
+    var kgal = photos.length ? '<button class="kgal" data-act="gallery" aria-label="' + esc(t('photos')) + '">' + photos.slice(0, 3).map(function (p, i) {
+      return '<span class="kgp"><img src="' + safeUrl(p.web_url) + '" alt="" loading="lazy">' + (i === 2 && photos.length > 3 ? '<b>+' + (photos.length - 3) + '</b>' : '') + '</span>';
+    }).join('') + '</button>' : '';
+    var terms = D.specs(e, S.lang, S.meta).map(function (s) { return '<tr><td>' + esc(t(s.label)) + '</td><td>' + esc(s.text) + '</td></tr>'; }).join('');
     var am = D.amenities(e, S.meta).map(function (a) { return '<span>' + ic('check', 's') + esc(a) + '</span>'; }).join('');
     var hl = (e.highlights || []).map(function (h) { return '<li>' + ic('check', 's') + '<span>' + esc(h) + '</span></li>'; }).join('');
     var inCmp = D.compare.has(e.id), url = D.botUrl(S.meta, e);
     var title = D.shortTitle(e, S.lang, S.meta) + (e.area_m2 ? ' · ' + e.area_m2 + ' m²' : '');
-    var cta = url ? '<a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + ic('eye', 's') + esc(t('ask')) + '</a>' : '<button class="btn" disabled>' + ic('eye', 's') + esc(t('ask.off')) + '</button>';
+    var noBot = !(S.meta && S.meta.renter_bot), requestOff = !noBot && !!S.meta.request_unavailable;
+    var cta = url ? '<a class="btn" href="' + esc(url) + '" target="_blank" rel="noopener">' + ic('eye', 's') + esc(t('ask')) + '</a>' : '<button class="btn" disabled>' + ic('eye', 's') + esc(t(requestOff ? 'ask.off' : 'ask')) + '</button>';
     var story = D.priceStory(e, S.lang);
     var many = story ? '<button class="mp" data-act="prices"><span>' + ic('info', 's') + '<b>' + esc(t('lv.row', { k: story.prices.length })) + '</b></span><span class="ch">' + esc(t('lv.all')) + ic('right', 's') + '</span></button>' : '';
-    return head({ back: true, title: t('detail') }) + car +
-      '<div class="dh"><div class="pr"><span class="num">' + esc(c.price) + '</span><small>' + esc(c.perMonth) + '</small>' + (story ? '<span class="best">' + esc(t('best')) + '</span>' : '') + '</div>' + many +
-      '<h2>' + esc(title) + '</h2><div class="ad">' + ic('pin', 's') + esc([e.ward, e.district].filter(Boolean).join(', ')) + '</div></div>' +
-      '<div class="brk"><span class="av a0">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(c.broker) + '</b>' + (story ? '<span class="t">' + esc(story.text) + '</span>' : '') + '<span class="t">' + esc(t('ask.note')) + '</span><span class="t">' + esc(t('ask.market')) + '</span></div></div>' +
-      '<button class="cmpb' + (inCmp ? ' on' : '') + '" data-act="cmp" data-id="' + esc(e.id) + '">' + ic(inCmp ? 'check' : 'plus', 's') + esc(inCmp ? t('cmp.in') : t('cmp.add')) + '<span>' + esc(t('cmp.saved')) + '</span></button>' +
-      market(e) +
-      (e.description ? '<div class="sech">' + esc(t('desc')) + '</div><p class="descp">' + esc(e.description) + '</p>' : '') +
-      '<div class="sech">' + esc(t('mp.head')) + '</div>' + areaMap(e.map) + '<p class="mapt">' + ic('pin', 's') + '<span>' + esc(t('mp.label', { w: e.ward || '-', d: e.district || '-' })) + '</span></p>' +
-      '<div class="sech">' + esc(t('specs')) + '</div><div class="grid">' + grid + '</div>' +
+    var badges = '<div class="badges"><span>' + esc(D.typeLabel(S.lang, e.property_type, S.meta)) + '</span>' +
+      (e.furnishing ? '<span>' + esc(D.codeLabel(S.meta, 'furnishing', e.furnishing)) + '</span>' : '') +
+      (e.available_from ? '<span class="ok">' + ic('cal', 's') + esc(t('avail.from', { d: D.fmtDate(e.available_from, S.lang) })) + '</span>' : '') + '</div>';
+    function fact(icon, value, label) { return '<div>' + ic(icon) + '<b>' + esc(value) + '</b><small>' + esc(label) + '</small></div>'; }
+    var facts = '<div class="kf">' + fact('bed', e.bedrooms === null || e.bedrooms === undefined ? '-' : String(e.bedrooms), t('k.bed')) +
+      fact('bath', e.bathrooms === null || e.bathrooms === undefined ? '-' : String(e.bathrooms), t('k.bath')) +
+      fact('area', e.area_m2 === null || e.area_m2 === undefined ? '-' : String(e.area_m2), 'm²') +
+      fact('sofa', e.furnishing ? t('furn.short.' + e.furnishing) : '-', t('k.furn')) + '</div>';
+    var cost = '', total = null;
+    if (typeof e.deposit_months === 'number' && e.deposit_months >= 0) {
+      var pay = typeof e.pay_months === 'number' ? e.pay_months : 1, prepaid = e.price_vnd * pay, deposit = e.price_vnd * e.deposit_months;
+      total = prepaid + deposit;
+      cost = '<div class="sech">' + esc(t('cost.h')) + '</div><div class="cost"><div class="r"><span>' + esc(t('cost.prepaid')) + '</span><b>' + esc(D.fmtMoney(prepaid, S.lang, true)) + '</b></div>' +
+        '<div class="r"><span>' + esc(t('cost.deposit')) + '</span><b>' + esc(D.fmtMoney(deposit, S.lang, true)) + '</b></div>' +
+        '<div class="r t" data-k="total" data-vnd="' + Math.round(total) + '"><span>' + esc(t('cost.total')) + '</span><b>' + esc(D.fmtMoney(total, S.lang, true)) + '</b></div><p>' + esc(t('cost.note')) + '</p></div>';
+    }
+    var agent = '<div class="sech">' + esc(t('agent.h')) + '</div><div class="agent"><span class="av big">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><div><b>' + esc(c.broker) + '</b>' +
+      (story ? '<span>' + esc(story.text) + '</span>' : '') + '<span>' + esc(t('ask.note')) + '</span><span>' + esc(t('ask.market')) + '</span></div><div class="agent-cta">' + cta + '</div></div>';
+    var aside = '<aside class="aside"><div class="apr"><span class="num">' + esc(c.price) + '</span><small>' + esc(c.perMonth) + '</small></div>' +
+      (story ? '<span class="best">' + esc(t('best')) + '</span>' : '') +
+      (total !== null ? '<div class="aside-fact"><span>' + esc(t('cost.need')) + '</span><b>' + esc(D.fmtMoney(total, S.lang, true)) + '</b></div>' : '') +
+      (e.available_from ? '<div class="aside-fact"><span>' + esc(t('avail.from', { d: '' })).trim() + '</span><b>' + esc(D.fmtDate(e.available_from, S.lang)) + '</b></div>' : '') +
+      '<div class="aside-agent"><span class="av big">' + esc((c.broker || '?').slice(0, 1).toUpperCase()) + '</span><b>' + esc(c.broker) + '</b></div>' + cta +
+      '<button class="btn sec" data-act="cmp" data-id="' + esc(e.id) + '">' + ic(inCmp ? 'check' : 'heart', 's') + esc(inCmp ? t('cmp.in') : t('save')) + '</button></aside>';
+    var modal = S.galleryOpen ? '<div class="gmodal"><button class="gclose" data-act="gallery-close" aria-label="' + esc(t('lv.close')) + '">' + ic('close') + '</button><div class="car" data-carousel>' + photos.map(function (p) { return '<div class="ph"><img src="' + safeUrl(p.web_url) + '" alt=""></div>'; }).join('') + '</div></div>' : '';
+    return head({ back: true, title: t('detail') }) + '<div class="detail-page">' + kgal + '<div class="detail-main">' + car + '<div class="dcols"><div class="dleft">' +
+      '<section class="dh"><div class="pr" data-k="price"><span class="num">' + esc(c.price) + '</span><small>' + esc(c.perMonth) + '</small>' + (story ? '<span class="best">' + esc(t('best')) + '</span>' : '') + '</div>' + many +
+      '<h2>' + esc(title) + '</h2><div class="ad">' + ic('pin', 's') + esc([e.ward, e.district].filter(Boolean).join(', ')) + '</div>' + badges +
+      '<div class="acts"><button data-act="cmp" data-id="' + esc(e.id) + '">' + ic(inCmp ? 'check' : 'heart', 's') + esc(t('save')) + '</button><button data-act="compare">' + ic('scale', 's') + esc(t('compare.action')) + '</button><button data-act="share">' + ic('share', 's') + esc(t('share')) + '</button></div>' + facts + '</section>' +
+      (e.description ? '<div class="sech">' + esc(t('desc')) + '</div><p class="descp">' + esc(e.description) + '</p>' : '') + cost +
       (am ? '<div class="sech">' + esc(t('amen')) + '</div><div class="amen">' + am + '</div>' : '') +
       (hl ? '<div class="sech">' + esc(t('hl')) + '</div><ul class="hl">' + hl + '</ul>' : '') +
-      '<div class="priv">' + ic('info', 's') + '<span>' + esc(t('privacy')) + '</span></div><div class="pad"></div>' +
-      '<div class="bar">' + (url ? '' : '<span class="nobot">' + esc(t('ask.nobot')) + '</span>') + cta + '</div>' + (S.pricesOpen && story ? pricesSheet(story) : '');
+      '<div class="sech">' + esc(t('specs')) + '</div><table class="terms"><tbody>' + terms + '</tbody></table>' + market(e) +
+      '<div class="sech">' + esc(t('mp.head')) + '</div>' + areaMap(e.map) + '<p class="mapt">' + ic('pin', 's') + '<span>' + esc(t('mp.label', { w: e.ward || '-', d: e.district || '-' })) + '</span></p>' + agent +
+      '<div class="priv">' + ic('info', 's') + '<span>' + esc(t('privacy')) + '</span></div><div class="pad"></div></div>' + aside + '</div></div></div>' +
+      '<div class="bar detail-bar"><div class="barprice"><b>' + esc(c.price) + '<small>' + esc(c.perMonth) + '</small></b>' + (story ? '<span>' + esc(t('best')) + '</span>' : '') + '</div>' +
+      (noBot ? '<span class="nobot">' + esc(t('ask.nobot')) + '</span>' : '') + cta + '</div>' +
+      (S.shareCopied ? '<div class="toast" role="status">' + esc(t('share.copied')) + '</div>' : '') + modal + (S.pricesOpen && story ? pricesSheet(story) : '');
   }
   /* The price levels of a merged home: price, how many posts, best / may-be-wrong tags. Never who posted. */
   function pricesSheet(story) {
@@ -312,7 +375,7 @@
   function render() {
     var v = S.route.view, html = v === 'detail' ? detail() : (v === 'list' ? list() : (v === 'compare' ? compare() : home()));
     var y = window.pageYOffset;
-    root.innerHTML = '<div class="app">' + html + '</div>';
+    root.innerHTML = '<div class="app' + (v === 'detail' ? ' detail-app' : (v === 'list' ? ' list-app' : '')) + '">' + html + '</div>';
     document.documentElement.lang = S.lang === 'zh' ? 'zh-Hans' : S.lang;
     document.title = t('title');
     window.scrollTo(0, y);
@@ -320,12 +383,12 @@
     bindCarousel();
   }
   function bindCarousel() {
-    var car = document.getElementById('car');
-    if (!car) { return; }
-    car.addEventListener('scroll', function () {
-      var i = Math.round(car.scrollLeft / car.clientWidth), dots = document.querySelectorAll('#dots i'), n = document.getElementById('cn');
-      for (var k = 0; k < dots.length; k++) { dots[k].className = k === i ? 'on' : ''; }
-      if (n) { n.textContent = String(i + 1); }
+    document.querySelectorAll('[data-carousel]').forEach(function (car) {
+      car.addEventListener('scroll', function () {
+        var i = Math.round(car.scrollLeft / car.clientWidth), wrap = car.parentNode, dots = wrap.querySelectorAll('.dots i'), n = wrap.querySelector('.bdg span');
+        for (var k = 0; k < dots.length; k++) { dots[k].className = k === i ? 'on' : ''; }
+        if (n) { n.textContent = String(i + 1); }
+      });
     });
   }
   function fail(r) { S.kind = r.kind === 'rate_limited' ? 'rate_limited' : (r.kind === 'not_found' ? 'not_found' : 'error'); S.retryAfter = r.retryAfter || 0; }
@@ -341,7 +404,7 @@
   }
   function show() {
     var seq = ++S.seq, v = S.route.view;
-    S.kind = 'loading'; S.items = []; S.page = 1; S.moreKind = ''; S.pricesOpen = false; S.draft = (v === 'list' && S.route.sheet) ? cloneFilters(S.route.filters) : null;
+    S.kind = 'loading'; S.items = []; S.page = 1; S.moreKind = ''; S.pricesOpen = false; S.galleryOpen = false; S.shareCopied = false; S.draft = (v === 'list' && S.route.sheet) ? cloneFilters(S.route.filters) : null;
     render();
     var metaP = loadMeta(false).then(function () { if (seq === S.seq) { render(); } });
     var main;
@@ -353,7 +416,7 @@
         S.kind = S.total ? 'ok' : 'empty';
       });
     } else if (v === 'list') {
-      main = D.loadList(S.route.filters, 1, S.lang).then(function (r) {
+      main = D.loadList(S.route.filters, 1, S.lang, S.route.q).then(function (r) {
         if (seq !== S.seq) { return; }
         if (r.kind !== 'ok') { fail(r); return; }
         S.items = r.data.items; S.total = r.data.total; S.facets = r.data.facets; S.updated = r.data.facets.updated_at;
@@ -383,6 +446,7 @@
   }
   function cloneFilters(f) { return { district: f.district, beds: f.beds.slice(), type: f.type, price: f.price, sort: f.sort }; }
   function go(r, replace) {
+    if (r.view === 'list' && r.q === undefined && S.route.view === 'list') { r.q = S.route.q; }
     r.lang = S.route.lang;
     D.nav.go(r, replace); if (!replace) { S.pushed += 1; }
     S.route = D.nav.current(); window.scrollTo(0, 0); show();
@@ -394,11 +458,20 @@
     if (S.loadingMore) { return; }
     S.loadingMore = true; S.moreKind = ''; render();
     var seq = S.seq;
-    D.loadList(S.route.filters, S.page + 1, S.lang).then(function (r) {
+    D.loadList(S.route.filters, S.page + 1, S.lang, S.route.q).then(function (r) {
       if (seq !== S.seq) { return; }
       S.loadingMore = false;
       if (r.kind === 'ok') { S.page += 1; S.items = S.items.concat(r.data.items); S.total = r.data.total; S.moreKind = ''; } else { S.moreKind = r.kind; }
       render();
+    });
+  }
+  function shareDetail() {
+    var url = D.nav.href();
+    if (window.navigator.share) { window.navigator.share({ url: url }).catch(function () { /* visitor cancelled */ }); return; }
+    if (!window.navigator.clipboard || !window.navigator.clipboard.writeText) { return; }
+    window.navigator.clipboard.writeText(url).then(function () {
+      S.shareCopied = true; render();
+      setTimeout(function () { S.shareCopied = false; render(); }, 2000);
     });
   }
   function act(el) {
@@ -411,7 +484,7 @@
       case 'open': go({ view: 'detail', id: id }); break;
       case 'back': if (S.pushed > 0) { S.pushed -= 1; D.nav.back(); } else { go({ view: 'list', filters: D.emptyFilters() }, true); } break;
       case 'retry': if (S.route.view === 'home' || S.route.view === 'list') { S.meta = null; } show(); break;
-      case 'clear': go({ view: 'list', filters: D.emptyFilters() }, true); break;
+      case 'clear': go({ view: 'list', filters: D.emptyFilters(), q: '' }, true); break;
       case 'more': loadMore(); break;
       case 'safe': S.safe = !S.safe; render(); break;
       case 'ttype': S.tableType = v; render(); break;
@@ -421,6 +494,9 @@
       case 'sheet-close': S.draft = null; render(); break;
       case 'prices': S.pricesOpen = true; render(); break;
       case 'prices-close': S.pricesOpen = false; render(); break;
+      case 'gallery': S.galleryOpen = true; render(); break;
+      case 'gallery-close': S.galleryOpen = false; render(); break;
+      case 'share': shareDetail(); break;
       case 'd-district': d.district = v; render(); break;
       case 'd-price': d.price = v; render(); break;
       case 'd-type': d.type = v; render(); break;
@@ -428,6 +504,11 @@
       case 'd-bed': var i = d.beds.indexOf(v); if (i > -1) { d.beds.splice(i, 1); } else { d.beds.push(v); } render(); break;
       case 'd-clear': S.draft = D.emptyFilters(); render(); break;
       case 'd-apply': var f = S.draft; S.draft = null; go({ view: 'list', filters: f }, true); break;
+      case 's-district': var sd = cloneFilters(S.route.filters); sd.district = v; go({ view: 'list', filters: sd }, true); break;
+      case 's-price': var sp = cloneFilters(S.route.filters); sp.price = v; go({ view: 'list', filters: sp }, true); break;
+      case 's-type': var st = cloneFilters(S.route.filters); st.type = v; go({ view: 'list', filters: st }, true); break;
+      case 's-sort': var ss = cloneFilters(S.route.filters); ss.sort = v; go({ view: 'list', filters: ss }, true); break;
+      case 's-bed': var sb = cloneFilters(S.route.filters), bi = sb.beds.indexOf(v); if (bi > -1) { sb.beds.splice(bi, 1); } else { sb.beds.push(v); } go({ view: 'list', filters: sb }, true); break;
       case 'cmp': var res = D.compare.toggle(id); if (res.full) { /* message through the bar text */ } render(); break;
       case 'cmp-rm': D.compare.remove(id); show(); break;
       case 'cmp-clear': D.compare.clear(); render(); break;
@@ -455,6 +536,12 @@
   });
   root.addEventListener('change', function (ev) {
     if (ev.target.getAttribute && ev.target.getAttribute('data-act') === 'lang') { setLang(ev.target.value); }
+  });
+  root.addEventListener('submit', function (ev) {
+    if (!ev.target.classList || !ev.target.classList.contains('ksearch')) { return; }
+    ev.preventDefault();
+    var input = ev.target.querySelector('input[type="search"]');
+    go({ view: 'list', filters: S.route.filters, q: input ? input.value : '' }, true);
   });
   D.nav.onPop(function () { S.route = D.nav.current(); show(); });
 
