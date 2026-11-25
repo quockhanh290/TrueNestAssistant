@@ -10,6 +10,7 @@ import os
 import re
 import threading
 import time
+import unicodedata
 from html import escape
 from urllib.parse import unquote
 
@@ -33,6 +34,12 @@ LABEL_ALIASES = {
     "amenities": {"washer": "washing_machine", "laundry": "laundry_service"},
 }
 MARKET_CACHE_SECONDS = 300
+SEARCH_TYPE_LABELS = {
+    "apartment": ("căn hộ", "apartment"),
+    "house": ("nhà", "house"),
+    "studio": ("studio", "studio"),
+    "villa": ("biệt thự", "villa"),
+}
 
 DB_PATH = None          # None = the production database; a test points it at a temporary file
 _rate = SlidingWindow(PER_MINUTE, 60)
@@ -139,6 +146,23 @@ def _norm(text):
     return re.sub(r"\s+", " ", str(text or "").strip().lower())
 
 
+def _search_norm(text):
+    text = str(text or "").replace("đ", "d").replace("Đ", "D")
+    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c)).lower()
+
+
+def _search_words(query):
+    return _search_norm(str(query or "")[:60]).split()
+
+
+def _search_text(entry):
+    kind = entry.get("property_type")
+    labels = SEARCH_TYPE_LABELS.get(kind, ("", ""))
+    bedrooms = entry.get("bedrooms")
+    rooms = "%s pn %s br" % (bedrooms, bedrooms) if bedrooms is not None else ""
+    return _search_norm(" ".join((entry.get("ward") or "", entry.get("district") or "", *labels, rooms)))
+
+
 def list_stock(query, client_ip, path=None, req=None):
     """(json, status) for GET /api/kho."""
     if not _rate.hit(client_ip or "unknown", time.monotonic()):
@@ -157,11 +181,13 @@ def list_stock(query, client_ip, path=None, req=None):
     entries = _stock(lang, path)
     district = _norm(query.get("district"))
     ptype = _norm(query.get("property_type"))
+    words = _search_words(query.get("q"))
     found = [e for e in entries
              if (low is None or e["price_vnd"] >= low) and (high is None or e["price_vnd"] <= high)
              and (not beds or e.get("bedrooms") in beds)
              and (not district or _norm(e.get("district")) == district)
-             and (not ptype or _norm(e.get("property_type")) == ptype)]
+             and (not ptype or _norm(e.get("property_type")) == ptype)
+             and (not words or all(word in _search_text(e) for word in words))]
     if sort == "price_desc":
         found.sort(key=lambda e: (-e["price_vnd"], e["id"]))
     elif sort == "new":

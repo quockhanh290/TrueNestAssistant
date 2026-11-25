@@ -32,6 +32,13 @@ svg.i.s{width:14px;height:14px}
 .lsel .i{position:absolute;right:6px;pointer-events:none;color:var(--b-ink-2)}
 .top .lsel{margin-left:auto}
 .sub{padding:0 var(--gut) 8px;font:400 13px var(--f-ui);color:var(--b-ink-2)}
+.list-hero{padding:10px var(--gut) 12px}
+.list-hero h2{margin:0 0 10px;font:700 24px/1.25 var(--f-ui);letter-spacing:-.01em}
+.ksearch{display:flex;align-items:center;gap:9px;height:46px;padding:0 13px;border-radius:14px;background:var(--b-surface);box-shadow:inset 0 0 0 1px var(--b-line)}
+.ksearch span{display:grid;place-items:center;color:var(--b-ink-3)}
+.ksearch .i{width:19px;height:19px}
+.ksearch input{min-width:0;flex:1;border:0;outline:0;background:transparent;color:var(--b-ink);font:400 15px var(--f-ui)}
+.ksearch input::placeholder{color:var(--b-ink-3);opacity:1}
 
 /* chip */
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px var(--gut) 12px;scrollbar-width:none}
@@ -363,9 +370,12 @@ a.btn{text-decoration:none}
 
 @media (min-width:960px){
   .list-app{max-width:none}
-  .list-app>.top,.list-app>.sub,.list-app>.list-chips,.list-app>.list-page{width:100%;max-width:1200px;margin-left:auto;margin-right:auto}
+  .list-app>.top,.list-app>.list-hero,.list-app>.sub,.list-app>.list-chips,.list-app>.list-page{width:100%;max-width:1200px;margin-left:auto;margin-right:auto}
   .list-app>.top{padding-left:32px;padding-right:32px}
   .list-app>.sub{padding-left:32px;padding-right:32px}
+  .list-app>.list-hero{padding-left:32px;padding-right:32px}
+  .list-hero h2{font-size:30px}
+  .ksearch{max-width:640px}
   .list-chips{display:none}
   .list-page{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start;padding:4px 32px 40px}
   .kside{position:sticky;top:72px;display:block;padding:16px;border-radius:var(--r-card);background:var(--b-surface);box-shadow:inset 0 0 0 1px var(--b-line)}

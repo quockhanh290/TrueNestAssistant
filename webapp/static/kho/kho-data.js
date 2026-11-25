@@ -70,15 +70,16 @@
   /* ---------- filters ---------- */
   function emptyFilters() { return { district: '', beds: [], type: '', price: 'any', sort: 'new' }; }
   function activeCount(f) { return (f.district ? 1 : 0) + f.beds.length + (f.type ? 1 : 0) + (f.price !== 'any' ? 1 : 0); }
-  function listParams(f, page, lang, limit) {
+  function listParams(f, page, lang, limit, search) {
     var band = PRICE_BANDS[f.price] || PRICE_BANDS.any;
     return {
       lang: dataLang(lang), page: page || 1, limit: limit || PAGE_SIZE,
       district: f.district, bedrooms: f.beds.join(','), property_type: f.type,
-      min_price: band[0], max_price: band[1], sort: { 'new': 'new', asc: 'price_asc', desc: 'price_desc' }[f.sort] || 'new'
+      min_price: band[0], max_price: band[1], sort: { 'new': 'new', asc: 'price_asc', desc: 'price_desc' }[f.sort] || 'new',
+      q: search || ''
     };
   }
-  function loadList(f, page, lang) { return request('', listParams(f, page, lang)); }
+  function loadList(f, page, lang, search) { return request('', listParams(f, page, lang, null, search)); }
   function loadFeatured(lang) { return request('', { lang: dataLang(lang), limit: HOME_FEATURED, sort: 'new' }); }
   function loadDetail(id, lang) { return request('/' + encodeURIComponent(id), { lang: dataLang(lang) }); }
   function loadMeta(lang) { return request('/market', { lang: labelLang(lang) }); }
@@ -336,7 +337,7 @@
     f.price = PRICE_BANDS[p.get('price')] ? p.get('price') : 'any';
     f.sort = ['new', 'asc', 'desc'].indexOf(p.get('sort')) > -1 ? p.get('sort') : 'new';
     var view = m ? 'detail' : (['list', 'compare'].indexOf(p.get('view')) > -1 ? p.get('view') : 'home');
-    return { view: view, id: m ? decodeURIComponent(m[1]) : null, filters: f, sheet: p.get('sheet') === '1', lang: p.get('lang') || '' };
+    return { view: view, id: m ? decodeURIComponent(m[1]) : null, filters: f, q: p.get('q') || '', sheet: p.get('sheet') === '1', lang: p.get('lang') || '' };
   }
   function routeUrl(r) {
     var q = [];
@@ -345,6 +346,7 @@
     if (r.view !== 'home') { add('view', r.view); }
     var f = r.filters || emptyFilters();
     if (r.view === 'list') {
+      add('q', r.q);
       add('district', f.district); add('beds', f.beds.join(',')); add('type', f.type);
       add('price', f.price !== 'any' ? f.price : ''); add('sort', f.sort !== 'new' ? f.sort : '');
       add('sheet', r.sheet ? '1' : '');

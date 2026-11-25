@@ -226,6 +226,11 @@
   function sideFilters() {
     return '<aside class="kside" aria-label="' + esc(t('filters')) + '">' + filterOptions(S.route.filters, 's-').map(function (s) { return '<section><h2>' + esc(s[0]) + '</h2><div>' + s[1] + '</div></section>'; }).join('') + '</aside>';
   }
+  function searchBox() {
+    return '<section class="list-hero"><h2>' + esc(t('search.hero')) + '</h2>' +
+      '<form class="ksearch" role="search"><span>' + ic('search') + '</span><input type="search" name="q" value="' + esc(S.route.q || '') +
+      '" placeholder="' + esc(t('search.ph')) + '" autocomplete="off"></form></section>';
+  }
   function list() {
     var body;
     if (S.kind === 'loading') { body = skCards(5); }
@@ -238,7 +243,7 @@
     } else { body = stateBlock(S.kind === 'rate_limited' ? 'rate_limited' : 'error'); }
     var sub = (S.kind === 'ok' || S.kind === 'empty') ? t('sub', { n: S.total }) + (S.updated ? ' · ' + updatedText('sub.upd') : '') : t('sub.plain');
     var bar = S.kind === 'ok' ? cmpBar() : '';
-    return head() + '<div class="sub">' + esc(sub) + '</div>' + listChips() + '<div class="list-page">' + sideFilters() + '<main class="klist">' + body + '</main></div>' + (bar ? '<div class="pad"></div>' : '') + bar + (S.draft ? sheet() : '');
+    return head() + searchBox() + '<div class="sub">' + esc(sub) + '</div>' + listChips() + '<div class="list-page">' + sideFilters() + '<main class="klist">' + body + '</main></div>' + (bar ? '<div class="pad"></div>' : '') + bar + (S.draft ? sheet() : '');
   }
   function sheet() {
     var sections = filterOptions(S.draft, 'd-');
@@ -411,7 +416,7 @@
         S.kind = S.total ? 'ok' : 'empty';
       });
     } else if (v === 'list') {
-      main = D.loadList(S.route.filters, 1, S.lang).then(function (r) {
+      main = D.loadList(S.route.filters, 1, S.lang, S.route.q).then(function (r) {
         if (seq !== S.seq) { return; }
         if (r.kind !== 'ok') { fail(r); return; }
         S.items = r.data.items; S.total = r.data.total; S.facets = r.data.facets; S.updated = r.data.facets.updated_at;
@@ -441,6 +446,7 @@
   }
   function cloneFilters(f) { return { district: f.district, beds: f.beds.slice(), type: f.type, price: f.price, sort: f.sort }; }
   function go(r, replace) {
+    if (r.view === 'list' && r.q === undefined && S.route.view === 'list') { r.q = S.route.q; }
     r.lang = S.route.lang;
     D.nav.go(r, replace); if (!replace) { S.pushed += 1; }
     S.route = D.nav.current(); window.scrollTo(0, 0); show();
@@ -452,7 +458,7 @@
     if (S.loadingMore) { return; }
     S.loadingMore = true; S.moreKind = ''; render();
     var seq = S.seq;
-    D.loadList(S.route.filters, S.page + 1, S.lang).then(function (r) {
+    D.loadList(S.route.filters, S.page + 1, S.lang, S.route.q).then(function (r) {
       if (seq !== S.seq) { return; }
       S.loadingMore = false;
       if (r.kind === 'ok') { S.page += 1; S.items = S.items.concat(r.data.items); S.total = r.data.total; S.moreKind = ''; } else { S.moreKind = r.kind; }
@@ -478,7 +484,7 @@
       case 'open': go({ view: 'detail', id: id }); break;
       case 'back': if (S.pushed > 0) { S.pushed -= 1; D.nav.back(); } else { go({ view: 'list', filters: D.emptyFilters() }, true); } break;
       case 'retry': if (S.route.view === 'home' || S.route.view === 'list') { S.meta = null; } show(); break;
-      case 'clear': go({ view: 'list', filters: D.emptyFilters() }, true); break;
+      case 'clear': go({ view: 'list', filters: D.emptyFilters(), q: '' }, true); break;
       case 'more': loadMore(); break;
       case 'safe': S.safe = !S.safe; render(); break;
       case 'ttype': S.tableType = v; render(); break;
@@ -530,6 +536,12 @@
   });
   root.addEventListener('change', function (ev) {
     if (ev.target.getAttribute && ev.target.getAttribute('data-act') === 'lang') { setLang(ev.target.value); }
+  });
+  root.addEventListener('submit', function (ev) {
+    if (!ev.target.classList || !ev.target.classList.contains('ksearch')) { return; }
+    ev.preventDefault();
+    var input = ev.target.querySelector('input[type="search"]');
+    go({ view: 'list', filters: S.route.filters, q: input ? input.value : '' }, true);
   });
   D.nav.onPop(function () { S.route = D.nav.current(); show(); });
 

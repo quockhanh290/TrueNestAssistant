@@ -11,6 +11,7 @@
 
   S.en = {
     'title': 'TrueNest Listings',
+    'search.hero': 'Da Nang rentals', 'search.ph': 'Search ward, district, home type…',
     'sub': 'Da Nang rentals · {n} listings',
     'sub.upd.today': 'updated today',
     'sub.upd.date': 'updated {d}',
@@ -73,6 +74,7 @@
 
   S.vi = {
     'title': 'Kho TrueNest',
+    'search.hero': 'Căn cho thuê ở Đà Nẵng', 'search.ph': 'Tìm phường, quận, loại nhà…',
     'sub': 'Căn cho thuê Đà Nẵng · {n} căn',
     'sub.upd.today': 'cập nhật hôm nay', 'sub.upd.date': 'cập nhật {d}',
     'filters': 'Bộ lọc', 'district': 'Quận', 'price': 'Giá', 'beds': 'Phòng ngủ', 'type': 'Loại nhà', 'sort': 'Sắp xếp',
@@ -134,6 +136,7 @@
 
   /* ko/zh/ru: first block = original sample, Object.assign blocks below complete the key set (K1, 19/11). Prices use the native unit: ko 만 / zh 万 (10,000 ₫), ru млн. */
   S.ko = {
+    'search.hero': '다낭 임대 주택', 'search.ph': '동, 구, 주택 유형 검색…',
     'title': 'TrueNest 매물', 'sub': '다낭 임대 · {n}개', 'sub.upd.today': '오늘 업데이트',
     'filters': '필터', 'district': '구', 'price': '가격', 'beds': '침실', 'type': '유형', 'sort': '정렬',
     'sort.new': '최신순', 'sort.asc': '낮은 가격순', 'sort.desc': '높은 가격순', 'studio': '스튜디오', 'br': '침실', 'perMonth': '₫/월',
@@ -152,6 +155,7 @@
     'foot.note': '공개 페이지이며 검색 색인에서 제외됩니다.', 'language': '언어'
   };
   S.zh = {
+    'search.hero': '岘港出租房源', 'search.ph': '搜索坊、区、房屋类型…',
     'title': 'TrueNest 房源', 'sub': '岘港租房 · {n} 套', 'sub.upd.today': '今日更新',
     'filters': '筛选', 'district': '区', 'price': '价格', 'beds': '卧室', 'type': '类型', 'sort': '排序',
     'sort.new': '最新', 'sort.asc': '价格从低到高', 'sort.desc': '价格从高到低', 'studio': '开间', 'br': '卧', 'perMonth': '₫/月',
@@ -170,6 +174,7 @@
     'foot.note': '公开页面，不被搜索引擎收录。', 'language': '语言'
   };
   S.ru = {
+    'search.hero': 'Аренда жилья в Дананге', 'search.ph': 'Поиск по кварталу, району, типу жилья…',
     'title': 'Объекты TrueNest', 'sub': 'Аренда в Дананге · {n}', 'sub.upd.today': 'обновлено сегодня',
     'filters': 'Фильтры', 'district': 'Район', 'price': 'Цена', 'beds': 'Спальни', 'type': 'Тип', 'sort': 'Порядок',
     'sort.new': 'Новые', 'sort.asc': 'Сначала дешевле', 'sort.desc': 'Сначала дороже', 'studio': 'Студия', 'br': 'спал.', 'perMonth': '₫/мес',
