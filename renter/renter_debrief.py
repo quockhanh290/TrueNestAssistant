@@ -293,7 +293,7 @@ def _broker_summary(conn, request, viewing_id, broker_id, slot_at, now=None):
                   _stamp(_now() if now is None else now)))
 
 
-def _close(conn, request, viewing_id, broker_id, slot_at, now, how):
+def _close(conn, request, viewing_id, broker_id, slot_at, now, how, *, queue_done=True):
     cur = conn.execute(
         "INSERT OR IGNORE INTO renter_debrief_closed"
         " (viewing_id,request_id,broker_id,closed_at,how) VALUES (?,?,?,?,?)",
@@ -302,7 +302,7 @@ def _close(conn, request, viewing_id, broker_id, slot_at, now, how):
         return False
     if how != "none":
         _broker_summary(conn, request, viewing_id, broker_id, slot_at, now=now)
-    if request.get("status") not in ("closed", "expired") and finished(conn, request["id"], now):
+    if queue_done and request.get("status") not in ("closed", "expired") and finished(conn, request["id"], now):
         from renter import renter_notify
         queue_now = min(float(now), float(_now()))
         renter_notify._add(conn, request, "notice:debrief_done", request["id"],
@@ -495,9 +495,31 @@ def finish(tg_id, request_id, home_key, now=None, path=None):
                 (home["viewing_id"], home["listing_id"])).fetchone()
             if answer:
                 closed = _close(conn, request, home["viewing_id"], home["broker_id"],
-                                home["slot_at"], now, "done")
+                                home["slot_at"], now, "done", queue_done=False)
+                if closed and finished(conn, request_id, now):
+                    conn.execute(
+                        "INSERT OR IGNORE INTO renter_notice_log(request_id,kind,ref,created_at)"
+                        " VALUES (?,'notice:debrief_done',?,?)", (request_id, request_id, now))
         conn.commit()
         return {"ok": True, "closed": bool(closed), "already": bool(prior)}, 200
+
+
+def completion(tg_id, request_id, now=None, path=None):
+    """Completion presentation state, including the D5 no-liked rule evaluated at render time."""
+    stamp = _stamp(_now() if now is None else now)
+    state = page(tg_id, request_id, stamp, path=path)
+    if not state:
+        return None
+    verdicts = [home.get("verdict") for view in state["viewings"] for home in view["homes"]]
+    counted = [verdict for verdict in verdicts if verdict and verdict != "not_viewed"]
+    none_liked = bool(counted) and "disliked" in counted and not any(
+        verdict in ("liked", "may_close") for verdict in counted)
+    kind = "summary"
+    if none_liked:
+        from db import lead_priority
+        eligible = lead_priority.can_request_more(tg_id, request_id, stamp, path=path)
+        kind = "none_liked_more" if eligible.get("ok") else "none_liked_open"
+    return {"kind": kind, "state": state}
 
 
 def has_due(tg_id, request_id, now=None, path=None):

@@ -88,7 +88,10 @@ def test_next_home_walks_the_homes_of_every_viewing_past_its_hour_but_not_later_
         f"at 12:05 'Next home' must go through Linh's {len(linh)} + Tuấn's {len(tuan)} homes; walked {seen}"
     assert all(any(t in line for line in seen[:len(linh)]) for t in linh), f"first the 09:00 homes {linh}: {seen}"
     assert all(any(t in line for line in seen[len(linh):]) for t in tuan), f"then the 11:00 homes {tuan}: {seen}"
-    assert not any(t in line for t in mai for line in seen), f"never the 15:00 home (not past +1 h): {seen}"
+    # Gate fix 25/11: Mai's home may share a title with Tuấn's ("Căn hộ 2PN Sơn Trà"); the count above already
+    # proves the walk stops before the 15:00 viewing, so only titles unique to Mai are checked by name.
+    only_mai = [t for t in mai if t not in linh and t not in tuan]
+    assert not any(t in line for t in only_mai for line in seen), f"never the 15:00 home (not past +1 h): {seen}"
 
 
 def test_mutation_one_question_per_viewing_makes_the_count_red(app, rw, monkeypatch):

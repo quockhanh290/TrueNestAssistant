@@ -33,9 +33,13 @@ class Waiting:
         sess = Session(app, rw, self.s)
         sess.open_ask()
         sess.press(renter_text.get("debrief_verdict_liked", "vi"))
+        next_home = sess.buttons()
+        details_label = renter_text.get("debrief_add_details", "vi")
+        assert details_label in next_home, ("harness: Add details follows a verdict", sorted(next_home))
+        sess.press(details_label)
         found = sess.buttons()
         label = renter_text.get("debrief_note", "vi")
-        assert label in found, ("harness: the note button follows a verdict", sorted(found))
+        assert label in found, ("harness: the note button is on the details card", sorted(found))
         self.note_data = found[label].callback_data
         datas = [str(getattr(b, "callback_data", "") or "") for b in found.values()]
         self.tags = [d for d in datas if d.startswith("rb:dt:")]                       # refine this same home

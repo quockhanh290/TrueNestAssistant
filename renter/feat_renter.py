@@ -27,6 +27,7 @@ from renter import renter_offers
 from renter import renter_prep
 from renter import renter_hub
 from core.utils import webapp_url
+from core import choice_lock
 from tgkit import choice_lock_ui
 
 _LANG_LABELS = {"vi": "Tiếng Việt", "en": "English", "ru": "Русский",
@@ -50,6 +51,25 @@ def _lang(update, draft=None, request=None):
 
 def _button(kind, lang, data):
     return InlineKeyboardButton(text.get(kind, lang), callback_data=data)
+
+
+def _callback_label(query, callback_data):
+    """Return the exact public label carried by the button being handled."""
+    markup = getattr(getattr(query, "message", None), "reply_markup", None)
+    for row in getattr(markup, "inline_keyboard", None) or ():
+        for button in row:
+            if getattr(button, "callback_data", None) == callback_data:
+                return str(getattr(button, "text", "") or "").removeprefix("✓ ")
+    return ""
+
+
+def _draft_selected_labels(action, parsed, lang):
+    """Labels shown by the draft buttons for the choices persisted at this step."""
+    if action == "bed":
+        return [text.get("btn_studio", lang) if value in (0, "studio") else str(value)
+                for value in parsed.get("accepted_bedrooms") or ()]
+    picked = {item.get("district") for item in parsed.get("areas") or () if isinstance(item, dict)}
+    return [label for label in rules.AREA_KEYS.values() if label in picked]
 
 
 def _language_rows(token):
@@ -325,16 +345,28 @@ def _debrief_page(uid, request_id, now):
     return renter_debrief.page(uid, request_id, now.timestamp() if hasattr(now, "timestamp") else now)
 
 
-def debrief_ask_content(uid, request_id, viewing_id, lang, now):
+def _debrief_home_title(uid, request_id, home_key, now):
+    state = _debrief_page(uid, request_id, now) or {}
+    return next((home["title"] for view in state.get("viewings", ()) for home in view["homes"]
+                 if home["key"] == home_key), "")
+
+
+def debrief_ask_content(uid, request_id, viewing_id, lang, now, *, prefix="", details_home=None):
     """Render the first unanswered home of one viewing for Telegram."""
     state = _debrief_page(uid, request_id, now)
     if not state:
         return None
-    view = next((item for item in state["viewings"] if item["key"] == viewing_id), None)
+    preferred = next((item for item in state["viewings"] if item["key"] == viewing_id), None)
+    ordered = ([preferred] if preferred else []) + [item for item in state["viewings"] if item is not preferred]
+    view = next((item for item in ordered if any(not home.get("verdict") for home in item["homes"])), None)
+    if not view:
+        view = preferred
     if not view:
         return None
     home = next((item for item in view["homes"] if not item.get("verdict")), None)
     if not home:
+        if details_home:
+            return None
         if view.get("closed"):
             return text.get("debrief_thanks", lang), None
         answered = next((item for item in reversed(view["homes"]) if item.get("verdict")), None)
@@ -354,6 +386,35 @@ def debrief_ask_content(uid, request_id, viewing_id, lang, now):
              InlineKeyboardButton(text.get("debrief_verdict_disliked", lang), callback_data=f"rb:dv:{tail}:{home['key']}:d")],
             [InlineKeyboardButton(text.get("debrief_verdict_may_close", lang), callback_data=f"rb:dv:{tail}:{home['key']}:m"),
              InlineKeyboardButton(text.get("debrief_verdict_not_viewed", lang), callback_data=f"rb:dv:{tail}:{home['key']}:n")]]
+    if details_home:
+        rows.append([InlineKeyboardButton(text.get("debrief_add_details", lang),
+                                          callback_data=f"rb:do:{tail}:{details_home}")])
+    return ((prefix + "\n\n") if prefix else "") + body, InlineKeyboardMarkup(rows)
+
+
+def debrief_done_content(uid, request, lang, now, *, thanks=False, allow_stop=True):
+    """Render the shared completion card for a tapped Done or an automatic outbox notice."""
+    result = renter_debrief.completion(uid, request["id"], now.timestamp() if hasattr(now, "timestamp") else now)
+    if not result:
+        return None
+    tail = _rid_tail(request["id"])
+    kind, state = result["kind"], result["state"]
+    if kind == "summary":
+        lines = [item["text"] for item in state.get("summary") or []]
+        body = text.get("debrief_done", lang) + (("\n" + "\n".join(lines)) if lines else "")
+        rows = [[InlineKeyboardButton(text.get("debrief_more", lang),
+                                      web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"], ui="v2")))]]
+    else:
+        body = text.get("debrief_" + kind, lang)
+        rows = []
+        if kind == "none_liked_more":
+            rows.append([InlineKeyboardButton(text.get("debrief_find_more", lang), callback_data=f"rb:mo:{tail}")])
+        rows.append([InlineKeyboardButton(text.get("debrief_edit_request", lang),
+                                          web_app=WebAppInfo(url=webapp_url("/request/" + request["id"], ui="v2")))])
+    if allow_stop or kind != "summary":
+        rows.append([InlineKeyboardButton(text.get("debrief_stop", lang), callback_data=f"rb:ds:{tail}")])
+    if thanks:
+        body = text.get("debrief_thanks", lang) + "\n" + body
     return body, InlineKeyboardMarkup(rows)
 
 
@@ -798,7 +859,8 @@ async def _kho_draft(update, uid, entry, lang, now, home, close_old=None):
     keep = same["token"] if same and same["parsed_fields"] == parsed and not same.get("original_text") else _token()
     current = _save(uid, keep, _next_draft_step(parsed), parsed, "", lang, now)
     renter.set_draft_kho_entry(uid, str(entry["id"]))      # KHOREVIEW2 L3 (the request is linked when it is posted)
-    body, markup = _step_view(current, text.get("khostart_intro", lang, home=home))
+    send_kind = "kho_a1_btn_send" if parsed.get("kho_attach") else "btn_post"
+    body, markup = _step_view(current, text.get("khostart_intro", lang, home=home, send=text.get(send_kind, lang)))
     await _reply(update, body, markup)
 
 
@@ -1227,9 +1289,10 @@ async def _dispatch_callback(update, context):
             result = renter_deal_check.record_answer(uid, request["id"], parts[2], answer)
         except (LookupError, PermissionError, ValueError):
             return await _stale(query, lang)
+        chosen = _callback_label(query, data)
         await query.answer()
         # an unchanged repeat answer (after Choose again) is still an answer: it locks the message again
-        await _edit(query, text.get("deal_check_thanks", lang), None)
+        await _edit(query, "✓ " + chosen + "\n\n" + text.get("deal_check_thanks", lang), None)
         return True
     if action == "pq":
         rid = "rr:" + rest
@@ -1278,7 +1341,7 @@ async def _dispatch_callback(update, context):
             return await _stale(query, lang)
         await query.answer()
         return await _edit(query, text.get("review_thanks", lang), None)
-    if action in ("dv", "dr", "dt", "dn", "ds", "dx", "dm", "dd", "dy", "dk", "dz"):
+    if action in ("dv", "dr", "dt", "dn", "do", "ds", "dx", "dm", "dd", "dy", "dk", "dz"):
         parts = rest.split(":")
         if not parts:
             return await _stale(query, lang)
@@ -1298,7 +1361,21 @@ async def _dispatch_callback(update, context):
             return
         if action == "ds":
             await query.answer()
-            return await _edit(query, getattr(query.message, "text", "") or text.get("debrief_done", lang))
+            try:
+                return await query.message.delete()
+            except Exception:
+                try:
+                    return await query.edit_message_reply_markup(reply_markup=None)
+                except Exception:
+                    return None
+        if action == "do":
+            if len(parts) != 2:
+                return await _stale(query, lang)
+            content = _debrief_optional(uid, rid, parts[1], lang)
+            if not content:
+                return await _stale(query, lang)
+            await query.answer()
+            return await _edit(query, *content)
         if action == "dm":
             # RUIFIX8 6: ask for the note of this home; the next text message (10 minutes) is saved by renter_debrief.
             if len(parts) != 2 or not renter_debrief.answer(uid, rid, parts[1]):
@@ -1340,13 +1417,18 @@ async def _dispatch_callback(update, context):
         if action == "dx":
             if len(parts) != 2:
                 return await _stale(query, lang)
-            _body, status = renter_debrief.finish(uid, rid, parts[1], now=now.timestamp())
+            result, status = renter_debrief.finish(uid, rid, parts[1], now=now.timestamp())
             if status != 200:
                 return await _stale(query, lang)
             await query.answer()
             saved = renter_debrief.answer(uid, rid, parts[1])
             if saved:   # B8 Q6: the star question is ONE new message after the thanks + summary, queued here
                 broker_review.queue_ask(uid, rid, saved["viewing_id"], now.timestamp())
+            state = renter_debrief.page(uid, rid, now.timestamp())
+            if result.get("closed") and state and state.get("finished"):
+                content = debrief_done_content(uid, request, lang, now, thanks=True, allow_stop=False)
+                if content:
+                    return await _edit(query, *content)
             return await _edit(query, text.get("debrief_thanks", lang))
         if action == "dn":
             viewing_id = ":".join(parts[1:])
@@ -1371,7 +1453,13 @@ async def _dispatch_callback(update, context):
             if verdict == "may_close":
                 content = followup_content(uid, rid, home_key, lang, "progress", source=renter_followup.WEB_SOURCES["progress"], debrief=True)
                 return await _edit(query, *(content or (text.get("debrief_thanks", lang), None)))
-            return await _edit(query, *_debrief_optional(uid, rid, home_key, lang))
+            saved = renter_debrief.answer(uid, rid, home_key)
+            label = text.get("debrief_verdict_" + verdict, lang)
+            title = _debrief_home_title(uid, rid, home_key, now) if saved else ""
+            prefix = "✓ " + html.escape(title) + ": " + label
+            content = debrief_ask_content(uid, rid, saved["viewing_id"], lang, now,
+                                          prefix=prefix, details_home=home_key) if saved else None
+            return await _edit(query, *(content or _debrief_optional(uid, rid, home_key, lang)))
         if action == "dr":
             reason = _DR.get(code)
             if not reason:
@@ -1406,6 +1494,23 @@ async def _dispatch_callback(update, context):
         await query.answer(text.get("request_more_done" if result.get("ok")
                                     else "request_more_unavailable", lang))
         return True if result.get("ok") else None      # UX bot khach dot 1 (2.2): one round per message
+    if action == "mo":
+        rid = "rr:" + rest
+        row = _owned(renter.get_request(rid), uid)
+        lang = _lang(update, request=row)
+        if not row:
+            return await _stale(query, lang)
+        result = rules.request_more(uid, rid, now)
+        await query.answer()
+        if result.get("ok"):
+            message = getattr(query, "message", None)
+            choice_lock.discard_original_actions(
+                getattr(getattr(message, "chat", None), "id", None), getattr(message, "message_id", None), bot="renter")
+            return True
+        content = debrief_done_content(uid, row, lang, now, allow_stop=True)
+        if content:
+            await _edit(query, *content)
+        return None
     if action in ("close", "closeyes", "closeno"):
         rid = rest
         row = _owned(renter.get_request(rid), uid)
@@ -1471,6 +1576,7 @@ async def _dispatch_callback(update, context):
         current = _save(uid, token, "text" if value == "text" else "budget", parsed,
                         draft["original_text"], lang, now)
     elif action == "bud":
+        chosen_notice = "✓ " + _callback_label(query, data)
         try:
             number = float(value)
             changed = rules.apply_answer(parsed, "budget", number)
@@ -1487,6 +1593,7 @@ async def _dispatch_callback(update, context):
                 await query.answer(text.get("bad_value", lang))
                 return
             await query.answer()
+            chosen_notice = "✓ " + ", ".join(_draft_selected_labels(action, parsed, lang))
             current = _save(uid, token, _next_draft_step(parsed), parsed,
                             draft["original_text"], lang, now)
         else:
@@ -1594,7 +1701,7 @@ async def _dispatch_callback(update, context):
         return await _edit(query, body, markup)
     else:
         return await _stale(query, lang)
-    body, markup = _step_view(current)
+    body, markup = _step_view(current, locals().get("chosen_notice", ""))
     return await _edit(query, body, markup)
 
 
@@ -1606,6 +1713,7 @@ RENTER_LOCK_REGISTRY = (
     ("rb:pc:n:", "A", None),
     ("rb:pc:y:", "G", None),
     ("rb:more:", "M", lambda lang: text.get("lock_more_opened", lang)),
+    ("rb:mo:", "G", None),
     ("rb:closeyes:", "G", None),
     # rb:fc ... :y is NOT locked yet: its message turns into the end card that still carries the Done button (rb:dx);
     # the lock would replace that keyboard. Wait for section 5 of the next round (spec 0.3 row rb:fc deferred).
@@ -1617,6 +1725,8 @@ class _RenterLockTexts:
     @staticmethod
     def check(kind, lock, lang):
         if kind == "G":
+            if lock.get("chosen_label") == text.get("debrief_find_more", lang):
+                return text.get("lock_more_agents", lang)
             return text.get("lock_sent", lang, time=vntime.now().strftime("%H:%M"))
         return f"✓ {lock['chosen_label']}"
 

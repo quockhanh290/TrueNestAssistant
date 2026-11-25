@@ -131,16 +131,8 @@ def _content(row, request):
         return renter_text.get("debrief_remind", lang, broker=broker_name, date=date), _button(
             renter_text.get("debrief_reply", lang), "/debrief/" + request["id"])
     if kind == "notice:debrief_done":
-        from renter import renter_debrief
-        state = renter_debrief.page(request["renter_telegram_id"], request["id"], _now())
-        lines = [item["text"] for item in ((state or {}).get("summary") or [])]
-        body = renter_text.get("debrief_done", lang) + (("\n" + "\n".join(lines)) if lines else "")
-        tail = request["id"][3:] if request["id"].startswith("rr:") else request["id"]
-        markup = InlineKeyboardMarkup([
-            [InlineKeyboardButton(renter_text.get("debrief_more", lang),
-                                  web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"], ui="v2")))],
-            [InlineKeyboardButton(renter_text.get("debrief_stop", lang), callback_data="rb:ds:" + tail)]])
-        return body, markup
+        from renter.feat_renter import debrief_done_content
+        return debrief_done_content(request["renter_telegram_id"], request, lang, _now())
     if kind == "notice:price_changed":
         return payload.get("question") or "", InlineKeyboardMarkup([[
             InlineKeyboardButton(renter_text.price_changed_button("yes", lang),

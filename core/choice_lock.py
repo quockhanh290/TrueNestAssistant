@@ -90,6 +90,20 @@ def release(chat_id, message_id, *, path=None, bot="broker"):
         return cur.rowcount
 
 
+def discard_original_actions(chat_id, message_id, *, path=None, bot="broker"):
+    """Keep a claimed lock but make its final keyboard the check row only."""
+    from db.core import connect
+
+    with closing(connect(path)) as conn:
+        cur = conn.execute(
+            "UPDATE choice_locks SET original_keyboard_json=?"
+            " WHERE bot=? AND chat_id=? AND message_id=?",
+            ('{"inline_keyboard":[]}', bot, chat_id, message_id),
+        )
+        conn.commit()
+        return cur.rowcount
+
+
 def can_choose_again(lock, *, now=None):
     current = time.time() if now is None else now
     return current - lock["locked_at"] <= LOCK_TTL_SECONDS
