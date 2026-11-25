@@ -70,7 +70,7 @@
       var street = l.street || String(plain).replace(/^\s*(?:\d+\s*PN|Studio)\s*[·\-–,]\s*/i, '') || plain;
       plain = prefix + (street ? ' · ' + street : '');
       titleHtml = '<span class="v3-ml__prefix">' + esc(prefix) + '</span>' +
-        (street ? '<span class="v3-ml__street"> · ' + esc(street) + '</span>' : '');
+        (street ? '<span class="v3-ml__street"> · ' + esc(street) + '</span>' : '');
     } else {
       if (bed) plain = String(plain).replace(/^\s*(?:\d+\s*PN|Studio)\s*[·\-–,]\s*/i, '') || plain;
       titleHtml = esc(plain);
