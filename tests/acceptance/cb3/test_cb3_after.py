@@ -300,13 +300,17 @@ def test_every_way_out_deletes_the_number_and_the_channel(app, rw, end):
     assert row["phone"] is None and row["contact_channel"] is None
 
 
-@pytest.mark.parametrize("end", [_closed, _expired_one], ids=["closed", "expired one"])
+@pytest.mark.parametrize("end", [_closed], ids=["closed"])
 def test_the_number_leaves_the_client_of_the_broker_who_booked(app, rw, end):
     """Changed 05/11/2026 for S5 (owner decisions 04/11 + 05/11, .coord/clientbot/s5-s12-spec.md sections 1, 2, 9).
 
     Was test_the_number_stays_in_the_client_of_the_broker_who_booked, which asserted the number stayed on the broker's
     client card after the request closed or expired. S5 reversed that: when a request ends every broker loses the
-    renter's number; only the log stays (the card itself, the viewing row, the intent with contact_released_at)."""
+    renter's number; only the log stays (the card itself, the viewing row, the intent with contact_released_at).
+
+    Narrowed 24/11/2026 (UX-FIX 7.2 rule b, docs/specs/ux-fix-2026-11-23.md ~280 and ~306-312): only the renter closing
+    her own request BEFORE the viewing hour still takes the number (the future visit is cancelled with origin renter).
+    The "expired one" case moved to test_an_expired_request_leaves_the_number_with_the_broker_who_booked."""
     s = booked(app, rw)
     assert rw.clients(L)[0]["phone"] == CONTACT, "control: the confirm put the number on the card"
     end(rw, s)
@@ -314,6 +318,21 @@ def test_the_number_leaves_the_client_of_the_broker_who_booked(app, rw, end):
     cards = rw.clients(L)
     assert len(cards) == 1, "the card itself is kept"
     assert not cards[0]["phone"] and CONTACT not in json.dumps(dict(cards[0]), ensure_ascii=False, default=str)
+    assert rw.intent(s.rid, L)["contact_released_at"] is not None, "the log of the release stays"
+
+
+def test_an_expired_request_leaves_the_number_with_the_broker_who_booked(app, rw):
+    """Khanh 24/11/2026 (UX-FIX 7.2 rule b4, M2; docs/specs/ux-fix-2026-11-23.md ~280, ~312, ~334): when the request
+    expires, a broker who confirmed a viewing KEEPS the renter's number, even when the viewing was still ahead (that
+    viewing is cancelled with an origin other than "renter"). Only the renter's own copy on the request is deleted."""
+    s = booked(app, rw)
+    assert rw.clients(L)[0]["phone"] == CONTACT, "control: the confirm put the number on the card"
+    _expired_one(rw, s)
+    row = rw.rr(s.rid)
+    assert row["status"] == "expired"
+    assert row["phone"] is None and row["contact_channel"] is None, "the renter's own copy still goes"
+    cards = rw.clients(L)
+    assert len(cards) == 1 and cards[0]["phone"] == CONTACT, "the broker who confirmed keeps the number"
     assert rw.intent(s.rid, L)["contact_released_at"] is not None, "the log of the release stays"
 
 
