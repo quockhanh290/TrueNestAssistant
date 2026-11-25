@@ -1,4 +1,4 @@
-/* Mau Can xem - cau Zalo (25/11/2026). Mo: index.html?screen=list|merge|sheet|done|nosug|loading|empty|error|expired|chat|chat2&scheme=light|dark */
+/* Mau Can xem - cau Zalo (25/11/2026). Mo: index.html?screen=list|merge|sheet|done|nosug|loading|empty|error|expired|chat|chat2|chat3|chat4|chat5&scheme=light|dark */
 (function () {
   var Q = new URLSearchParams(location.search);
   var screen = Q.get('screen') || 'list', scheme = Q.get('scheme') || 'light';
@@ -124,12 +124,44 @@
   function chatHead() { return '<div class="ch"><span class="bk">' + ic('back') + '</span><span class="av">TN</span><div><div class="nm">Trợ lý TrueNest</div><div class="st">đang hoạt động</div></div></div>'; }
   function chatFoot() { return '<div class="cin">' + ic('plus') + '<span class="fld">Nhắn tin</span></div>'; }
   var Q1 = '<div class="qt"><b>Anh/chị</b>[8 ảnh]</div>';
+  var QS = '<div class="qt"><b>Anh/chị</b>Studio gần biển Mỹ Khê, 35m², full nội thất…</div>';
+  function choices(a) { var o = '<span class="ln" style="margin-top:6px"><i class="it">Gõ số để chọn:</i></span>'; for (var i = 0; i < a.length; i++) o += '<span class="ln"><b>' + (i + 1) + '.</b> ' + a[i] + '</span>'; return o; }
+  /* 09: co goi y nhung chua chac (chu 07:09, anh 07:32 = 23 phut > 10 phut, <= 60 phut) -> hoi Co/Khong, tra loi 1 */
   function pageChat() {
+    return chatHead() + '<div class="cv"><span class="day">Hôm nay</span>' +
+      '<div class="bub me">Studio gần biển Mỹ Khê, 35m², full nội thất, 8tr/tháng.<span class="ts">07:09</span></div>' +
+      '<div class="bub bot">' + QS + 'Đã nhận tin, anh/chị gửi ảnh trong 10 phút nhé.<span class="ts">07:09</span></div>' +
+      '<div class="bub bot">' + QS + 'Em chưa chắc tin này đi với ảnh nào, đã đưa vào mục Cần xem trong TrueNest để anh/chị ghép.<span class="ts">07:19</span></div>' +
+      '<div class="bub me" style="margin-top:10px">' + pgrid() + '<span class="ts">07:32</span></div>' +
+      '<div class="bub bot">' + QS + '<span class="ln"><b>Ghép 8 ảnh này vào bài «Studio gần biển Mỹ Khê…»?</b></span>' + choices(['Có', 'Không']) + '<span class="ts">07:32</span></div>' +
+      '</div>' + chatFoot();
+  }
+  /* 09c: khong co goi y (khong bai chu nao trong 60 phut) */
+  function pageChat3() {
     return chatHead() + '<div class="cv"><span class="day">Hôm nay</span>' +
       '<div class="bub me">' + pgrid() + '<span class="ts">07:32</span></div>' +
       '<div class="bub bot">' + Q1 + 'Em chưa chắc 8 ảnh này thuộc bài nào, đã đưa vào mục Cần xem trong TrueNest để anh/chị ghép.<span class="ts">07:32</span></div>' +
-      '<div class="bub me" style="margin-top:10px">Studio gần biển Mỹ Khê, 35m², full nội thất, 8tr/tháng.<span class="ts">07:40</span></div>' +
-      '<div class="bub bot"><div class="qt"><b>Anh/chị</b>Studio gần biển Mỹ Khê, 35m², full nội thất…</div>Em chưa chắc tin này đi với ảnh nào, đã đưa vào mục Cần xem trong TrueNest để anh/chị ghép.<span class="ts">07:40</span></div>' +
+      '</div>' + chatFoot();
+  }
+  /* 09e: co goi y, moi gioi tra loi 1 (Co) -> ghep + bao, roi the */
+  function pageChat5() {
+    return chatHead() + '<div class="cv"><span class="day">Hôm nay</span>' +
+      '<div class="bub bot">' + QS + '<span class="ln"><b>Ghép 8 ảnh này vào bài «Studio gần biển Mỹ Khê…»?</b></span>' + choices(['Có', 'Không']) + '<span class="ts">07:32</span></div>' +
+      '<div class="bub me" style="margin-top:10px">1<span class="ts">07:33</span></div>' +
+      '<div class="bub bot"><div class="qt"><b>Anh/chị</b>1</div>Đã ghép 8 ảnh vào bài Studio gần biển Mỹ Khê.<span class="ts">07:33</span></div>' +
+      '<div class="bub bot"><div class="qt"><b>Anh/chị</b>1</div><span class="ln"><b>Studio gần biển Mỹ Khê</b></span>' +
+      '<span class="ln">Loại: <b>Studio</b></span><span class="ln">Diện tích: <b>35 m²</b></span><span class="ln">Nội thất: <b>Đầy đủ</b></span>' +
+      '<span class="ln">Khu vực: <b>Mỹ An, Ngũ Hành Sơn</b></span><span class="ln"><b>💰 Giá: 8.000.000đ/tháng</b></span>' +
+      choices(['✅ Đúng rồi, lưu tin']) + '<span class="ts">07:33</span></div>' +
+      '</div>' + chatFoot();
+  }
+  /* 09d: co goi y, moi gioi tra loi 2 (Khong) -> Can xem */
+  function pageChat4() {
+    return chatHead() + '<div class="cv"><span class="day">Hôm nay</span>' +
+      '<div class="bub me">' + pgrid() + '<span class="ts">07:32</span></div>' +
+      '<div class="bub bot">' + QS + '<span class="ln"><b>Ghép 8 ảnh này vào bài «Studio gần biển Mỹ Khê…»?</b></span>' + choices(['Có', 'Không']) + '<span class="ts">07:32</span></div>' +
+      '<div class="bub me" style="margin-top:10px">2<span class="ts">07:33</span></div>' +
+      '<div class="bub bot"><div class="qt"><b>Anh/chị</b>2</div>Dạ, em đã đưa 8 ảnh này vào mục Cần xem trong TrueNest để anh/chị ghép.<span class="ts">07:33</span></div>' +
       '</div>' + chatFoot();
   }
   function pageChat2() {
@@ -150,7 +182,7 @@
     empty: function () { return st('inbox', 'Không có gì cần xem', 'Tin từ Zalo bot chưa chắc sẽ hiện ở đây để anh/chị ghép.', 'Về trang chính'); },
     error: function () { return st('wifi', 'Không tải được', 'Mạng đang chập chờn. Kiểm tra kết nối rồi thử lại nhé.', 'Thử lại'); },
     expired: function () { return st('lock', 'Phiên đã hết hạn', 'Đóng rồi mở lại TrueNest từ Telegram để đăng nhập lại.', 'Đóng'); },
-    chat: pageChat, chat2: pageChat2
+    chat: pageChat, chat2: pageChat2, chat3: pageChat3, chat4: pageChat4, chat5: pageChat5
   };
   if (screen.indexOf('chat') === 0) document.body.className = 'chat';
   document.body.innerHTML = pages[screen]();

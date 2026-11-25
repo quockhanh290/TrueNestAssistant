@@ -11,7 +11,7 @@ SHOTS = [
     ("01-danh-sach", "list", "ld"), ("02-ghep", "merge", "ld"), ("02b-ghep-doi-bai", "sheet", "l"),
     ("03-sau-khi-ghep", "done", "l"), ("04-khong-goi-y", "nosug", "l"),
     ("05-dang-tai", "loading", "l"), ("06-rong", "empty", "l"), ("07-loi-mang", "error", "l"), ("08-het-phien-401", "expired", "l"),
-    ("09-tin-bao-zalo-chua-chac", "chat", "l"), ("09b-tin-bao-zalo-chac-chan", "chat2", "l"),
+    ("09-tin-bao-zalo-goi-y-co-khong", "chat", "l"), ("09b-tin-bao-zalo-chac-chan", "chat2", "l"), ("09c-tin-bao-zalo-khong-goi-y", "chat3", "l"), ("09d-tin-bao-zalo-goi-y-tra-loi-khong", "chat4", "l"), ("09e-tin-bao-zalo-goi-y-tra-loi-co", "chat5", "l"),
 ]
 s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1"], cwd=ROOT,
