@@ -18,14 +18,18 @@
     if (active) return active.handle;
     var labels = options.labels || {}, weekdays = labels.weekdays || [], months = labels.months || [];
     var allowed = options.allowedDays == null ? null : new Set(options.allowedDays);
+    var marks = new Set(options.marks || []), legend = options.legend || [];
     var selected = validDay(options.value) ? options.value : '';
     var start = parts(selected || options.today), y = start.y, m = start.m, picked = false, closed = false;
-    var wrap = document.createElement('div'); wrap.className = 'dpk'; wrap.setAttribute('data-dpk', '');
+    var wrap = document.createElement('div'); wrap.className = 'dpk' + (options.variant === 'v3' ? ' dpk--v3' : ''); wrap.setAttribute('data-dpk', '');
     wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true'); wrap.setAttribute('aria-label', labels.title || '');
     wrap.innerHTML = '<div class="dpk__scrim" data-dpk-scrim></div><section class="dpk__sheet">' +
       '<header class="dpk__head"><strong>' + escapeText(labels.title || '') + '</strong><button type="button" data-dpk-close>✕</button></header>' +
+      (options.hint ? '<p class="dpk__hint" data-dpk-hint>' + escapeText(options.hint) + '</p>' : '') +
       '<div class="dpk__nav"><button type="button" data-dpk-prev>‹</button><strong data-dpk-month></strong><button type="button" data-dpk-next>›</button></div>' +
-      '<div class="dpk__dow"></div><div class="dpk__grid"></div><button type="button" class="dpk__today" data-dpk-today-btn hidden></button></section>';
+      '<div class="dpk__dow"></div><div class="dpk__grid"></div>' +
+      (legend.length ? '<div class="dpk__legend" data-dpk-legend>' + legend.map(function (item) { return '<span data-dpk-legend-item="' + escapeText(item.kind) + '"><i aria-hidden="true"></i>' + escapeText(item.text) + '</span>'; }).join('') + '</div>' : '') +
+      '<button type="button" class="dpk__today" data-dpk-today-btn hidden></button></section>';
     var closeButton = wrap.querySelector('[data-dpk-close]'), prev = wrap.querySelector('[data-dpk-prev]'), next = wrap.querySelector('[data-dpk-next]');
     closeButton.setAttribute('aria-label', labels.close || ''); prev.setAttribute('aria-label', labels.prev || ''); next.setAttribute('aria-label', labels.next || '');
     wrap.querySelector('[data-dpk-today-btn]').textContent = labels.today || '';
@@ -44,7 +48,8 @@
         var day = key(cy, cm, cd), off = cm !== m, disabled = off || !enabled(day);
         cells.push('<button type="button" data-dpk-day="' + day + '"' + (day === options.today ? ' data-dpk-today' : '') +
           (selected === day ? ' aria-pressed="true"' : ' aria-pressed="false"') + (disabled ? ' disabled aria-disabled="true"' : '') +
-          (off ? ' data-dpk-outside' : '') + '>' + cd + '</button>');
+          (off ? ' data-dpk-outside' : '') + (marks.has(day) ? ' data-dpk-mark' : '') + '>' + cd +
+          (marks.has(day) ? '<i class="dpk__mark" aria-hidden="true"></i>' : '') + '</button>');
       }
       wrap.querySelector('.dpk__grid').innerHTML = cells.join('');
       var todayButton = wrap.querySelector('[data-dpk-today-btn]'); todayButton.hidden = !(enabled(options.today) && !options.today.startsWith(mk));
