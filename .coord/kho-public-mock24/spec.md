@@ -90,3 +90,21 @@ Ngoài ra:
 `/start kn_...` → bot khách giải mã → hiện tóm tắt nhu cầu (quận, PN, khoảng giá, loại) + 2 nút "Lưu nhu cầu" / "Sửa".
 "Lưu nhu cầu" đi qua đường tạo yêu cầu có sẵn của bot khách (cùng luật 1 nhu cầu mở, giới hạn tài khoản). Khi kho có căn khớp, bot báo như yêu cầu thường.
 Mã hỏng hoặc quận lạ → mở luồng tạo yêu cầu bình thường, không báo lỗi. Test chấp nhận viết khi giao lượt này.
+
+## 4. Lượt 4 — Khanh quyết 25/11 (theo mẫu)
+- Nút chính đổi chữ thành "Hỏi xem căn": khoá `ask` đổi giá trị ở cả 5 ngôn ngữ (en "Ask to view", vi "Hỏi xem căn", ko/zh/ru dịch tương ứng).
+  Câu `ask.note`, `ask.off`, `ask.nobot` giữ nguyên. Không còn chữ "Xin xem" trên trang.
+- Lỗi mạng theo mẫu:
+  - `err.t` "Không tải được danh sách";
+  - `err.p` "Mạng đang chậm hoặc mất kết nối. Dữ liệu căn không bị mất.";
+  - nút giữ "Thử lại".
+- 429 theo mẫu:
+  - `rl.t` "Bạn xem hơi nhanh";
+  - `rl.p` "Trang tạm dừng để chống quét tự động. Chờ một chút rồi thử lại.";
+  - bỏ dòng mã `rl.code`;
+  - nút phụ (kiểu `btn sec`), vẫn khoá đếm ngược như cũ;
+  - câu `rl.hint` dưới nút.
+  - Đủ 5 ngôn ngữ.
+- Cờ `D.FLAGS = { needNotify: false }` trong kho-data.js: `needUrl` trả null khi cờ tắt, nên nút "Nhờ bot báo khi có căn" ẩn. Bật = đổi `true` + deploy, sau lượt 3.
+- Ô tìm kiếm đầu danh sách theo mẫu: CHỜ điều phối OK tham số `q` của /api/kho; chưa code.
+- "Chi phí vào ở" trước "Mô tả": giữ như code.

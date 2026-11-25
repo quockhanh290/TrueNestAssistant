@@ -174,7 +174,7 @@ def test_states_empty_error_429_notfound(page):
     page.route("**/api/kho?**", lambda r: (calls.append(1), r.fulfill(status=429, content_type="application/json", body='{"error":"rate_limited"}'))[1])
     page.goto(page.base + "/kho?view=list")
     page.wait_for_selector("#rl-btn")
-    assert page.is_disabled("#rl-btn") and "429" in page.inner_text("#kho")
+    assert page.is_disabled("#rl-btn") and "Bạn xem hơi nhanh" in page.inner_text("#kho")   # KHO-M24 25/11: mock wording
     page.wait_for_timeout(1500)
     assert len(calls) == 1
     _shot(page, "state-429")
@@ -183,7 +183,7 @@ def test_states_empty_error_429_notfound(page):
     page.route("**/api/kho?**", lambda r: r.abort())
     page.goto(page.base + "/kho?view=list")
     page.wait_for_selector(".state")
-    assert "Không tải được" in page.inner_text("#kho")
+    assert "Không tải được danh sách" in page.inner_text("#kho")   # KHO-M24 25/11: mock wording
     _shot(page, "state-error")
     # not found
     page.goto(page.base + "/kho/does-not-exist")

@@ -199,6 +199,9 @@ def test_l1_every_ask_button_opens_the_bot_with_the_home(phone):
     assert len(hrefs) == 2, hrefs
     assert all(re.fullmatch(r"https://t\.me/%s\?start=[a-z0-9_]{1,64}" % BOT, h or "") for h in hrefs), hrefs
     assert len(set(hrefs)) == 1
+    for sel in (".bar a.btn", ".agent a.btn"):
+        assert phone.inner_text(sel).strip() == "Hỏi xem căn", "Khanh 25/11: the button says 'Hỏi xem căn' (mock)"
+    assert "Xin xem" not in phone.inner_text("body")
 
 
 def test_l1_share_copies_the_link_when_no_share_sheet(phone):
@@ -290,22 +293,45 @@ def test_l2_loading_error_429_show_no_counts(phone):
     phone.wait_for_selector(".state")
     _assert_no_counts(phone)
     assert "Kho căn từ môi giới TrueNest" in phone.inner_text(".sub")
+    body = phone.inner_text("#kho")
+    assert "Không tải được danh sách" in body
+    assert "Mạng đang chậm hoặc mất kết nối. Dữ liệu căn không bị mất." in body
+    assert "Kiểm tra kết nối mạng rồi thử lại." not in body, "Khanh 25/11: the mock wording replaces the old one"
+    for scheme in ("light", "dark"):
+        phone.emulate_media(color_scheme=scheme)
+        phone.wait_for_timeout(200)
+        _shot(phone, "m24-error-%s-390" % scheme)
     phone.unroute("**/api/kho?**")
     phone.route("**/api/kho?**", lambda r: r.fulfill(status=429, content_type="application/json", body='{"error":"rate_limited"}'))
     phone.goto(phone.base + FILTERED)
     phone.wait_for_selector("#rl-btn")
     _assert_no_counts(phone)
-    assert "Thử lại được sau khoảng 1 phút" in phone.inner_text("#kho")
+    body = phone.inner_text("#kho")
+    assert "Thử lại được sau khoảng 1 phút" in body
+    assert "Bạn xem hơi nhanh" in body and "Trang tạm dừng để chống quét tự động. Chờ một chút rồi thử lại." in body
+    assert "Quá nhiều yêu cầu" not in body, "Khanh 25/11: the mock wording replaces the old one"
+    _shot(phone, "m24-429-390")
 
 
-def test_l2_empty_has_clear_and_notify_bot(phone):
+def test_l2_empty_has_clear_and_notify_is_hidden_behind_the_flag(phone):
+    """Khanh 25/11: "Nho bot bao khi co can" stays hidden (flag D.FLAGS.needNotify, default off) until the client bot
+    understands kn_ codes (luot 3). The bot IS configured here, so only the flag hides it."""
     _open(phone, FILTERED, ".state")
     assert phone.locator(".state [data-act=clear]").count() == 1
     assert phone.locator(".chip .n").count() == 1, "empty is an answer: the filter count stays"
+    assert phone.evaluate("window.KhoData.FLAGS.needNotify") is False, "flag exists and is off by default"
+    assert phone.locator("[data-k=notify]").count() == 0
+    assert "Nhờ bot báo khi có căn" not in phone.inner_text("body")
+    _shot(phone, "m24-empty-390")
+
+
+def test_l2_empty_shows_notify_when_the_flag_is_on(phone):
+    phone.add_init_script("""Object.defineProperty(window, 'KhoData', { configurable: true, set(v) {
+        v.FLAGS.needNotify = true; Object.defineProperty(window, 'KhoData', { value: v, writable: true }); } });""")
+    _open(phone, FILTERED, ".state")
     href = phone.get_attribute(".state a[data-k=notify]", "href")
     assert href == "https://t.me/%s?start=kn_sontra_2_p1_ap" % BOT
     assert "Nhờ bot báo khi có căn" in phone.inner_text(".state")
-    _shot(phone, "m24-empty-390")
 
 
 def test_l2_empty_without_bot_has_no_notify(phone_nobot):
@@ -318,8 +344,10 @@ NEED_JS = r"""
 const path = require('path'); const dir = process.argv[1];
 require(path.join(dir, 'kho-i18n.js')); const D = require(path.join(dir, 'kho-data.js'));
 const meta = { renter_bot: 'tn_bot' }, f = o => Object.assign(D.emptyFilters(), o);
+const offByDefault = D.FLAGS && D.FLAGS.needNotify === false && D.needUrl(meta, f({})) === null;
+D.FLAGS.needNotify = true;
 console.log(JSON.stringify({
-  fn: typeof D.needUrl,
+  fn: typeof D.needUrl, offByDefault,
   empty: D.needUrl(meta, f({})),
   full: D.needUrl(meta, f({ district: 'Ngũ Hành Sơn', beds: ['0', '1'], price: '25+', type: 'villa' })),
   hc: D.needUrl(meta, f({ district: 'Hải Châu', price: '0-8', type: 'house' })),
@@ -336,6 +364,7 @@ def test_l2_need_url_codes():
     out = json.loads(subprocess.run([NODE, "-e", NEED_JS, KHO], capture_output=True, text=True, encoding="utf-8",
                                     check=True).stdout)
     assert out["fn"] == "function"
+    assert out["offByDefault"] is True, "flag off -> needUrl null even with a bot"
     pre = "https://t.me/tn_bot?start="
     assert out["empty"] == pre + "kn_a_a_a_a"
     assert out["full"] == pre + "kn_nguhanhson_0x1_p3_vi"
