@@ -49,6 +49,11 @@ def migrate(conn) -> None:
             broker_id INTEGER NOT NULL,
             told_at REAL NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS bridge_text_wait (
+            draft_id TEXT PRIMARY KEY,
+            broker_id INTEGER NOT NULL,
+            sent_at REAL NOT NULL
+        );
         """
     )
     # BRIDGEREPLY: external message id of the sent question + closed marker.
@@ -187,6 +192,35 @@ def mark_review_told(draft_id: str, broker_id: int, *, now=None, path=None) -> b
             " VALUES (?,?,?)", (str(draft_id), int(broker_id), stamp))
         conn.commit()
         return cur.rowcount == 1
+
+
+def review_told(draft_id: str, broker_id: int, *, path=None) -> bool:
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        row = conn.execute(
+            "SELECT 1 FROM bridge_review_notice WHERE draft_id=? AND broker_id=?",
+            (str(draft_id), int(broker_id))).fetchone()
+        return row is not None
+
+
+def mark_text_wait_sent(draft_id: str, broker_id: int, *, now=None, path=None) -> bool:
+    stamp = time.time() if now is None else float(now)
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO bridge_text_wait(draft_id,broker_id,sent_at) VALUES (?,?,?)",
+            (str(draft_id), int(broker_id), stamp))
+        conn.commit()
+        return cur.rowcount == 1
+
+
+def text_wait_sent(draft_id: str, broker_id: int, *, path=None) -> bool:
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        row = conn.execute(
+            "SELECT 1 FROM bridge_text_wait WHERE draft_id=? AND broker_id=?",
+            (str(draft_id), int(broker_id))).fetchone()
+        return row is not None
 
 
 def add_relay(broker_id: int, channel: str, text: str, options: list,

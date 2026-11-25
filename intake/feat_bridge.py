@@ -269,10 +269,16 @@ async def text_wait_review_job(ctx):
                     or row.get("photo_file_ids")
                     or now - float(row.get("created_at") or now) <= 600):
                 continue
-            if not bridge_db.mark_review_told(row["id"], broker_id, now=now):
+            if (not bridge_db.text_wait_sent(row["id"], broker_id)
+                    or bridge_db.review_told(row["id"], broker_id)):
                 continue
-            with relay_as("review_sent"):
-                await ctx.bot.send_message(
-                    broker_id,
-                    "Em chưa chắc tin này đi với ảnh nào, đã đưa vào mục Cần xem trong TrueNest để anh/chị ghép.",
-                    reply_to_message_id=row.get("reply_to_message_id"))
+            try:
+                from db.brokers import broker_pronoun
+                with relay_as("review_sent"):
+                    await ctx.bot.send_message(
+                        broker_id,
+                        f"Em chưa chắc tin này đi với ảnh nào, đã đưa vào mục Cần xem trong TrueNest để {broker_pronoun(broker_id)} ghép.",
+                        reply_to_message_id=row.get("reply_to_message_id"))
+                bridge_db.mark_review_told(row["id"], broker_id, now=now)
+            except Exception:
+                log.exception("bridge text-wait review send failed broker=%s", broker_id)

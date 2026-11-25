@@ -121,11 +121,9 @@ function createCore(deps) {
 
     if (result && result.ok) {
       if (outboxRow) S.outbox = S.outbox.filter((r) => r !== outboxRow);
-      const lines = [`✅ Đã chuyển sang Telegram: ${summaryOf(b)}`,
-        "Anh/chị mở bot TrueNest, trả lời em ở đó và bấm lưu trên thẻ thì tin mới vào kho nhé."];
       const bad = (result.photos_failed || 0) + failed;
-      if (bad) lines.push(`⚠️ ${bad} ảnh không tải được, chưa chuyển.`);
-      await deps.send(sender, lines.join("\n"), quoteFor(sender, b));
+      if (bad) await deps.send(sender,
+        `⚠️ ${bad} ảnh không tải được, anh/chị gửi lại giúp em nhé.`, quoteFor(sender, b));
       delete S.anchors[`${sender}:${b.batch_id}`];
       persist();
       return true;

@@ -76,7 +76,7 @@ const quote = { content: "x", msgType: "chat.text", msgId: "q1", cliMsgId: "c1",
   await core.tick();
   check("handed to bot on flush", saves.length === 1 && saves[0].n === 2
     && saves[0].text === LIST_A, JSON.stringify(saves));
-  check("receipt quoted", sent.some((s) => s.text.includes("Đã chuyển sang Telegram") && s.quote === quote));
+  check("successful hand-off has no receipt", !sent.some((s) => s.text.includes("Đã chuyển sang Telegram")));
 
   // 4) late photos -> no bridge question: handed to the bot, which joins them
   sent = [];

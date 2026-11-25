@@ -317,13 +317,13 @@ def do_forward(sender: str, tg_id: int, b, via_outbox_row: int = None) -> bool:
             st.delete_outbox(via_outbox_row)
         if b.anchor_msg_id:
             wa_send_reaction(sender, b.anchor_msg_id, "✅")
-        lines = [f"✅ Đã chuyển sang Telegram: {batch_summary(b)}",
-                 "Anh/chị mở bot TrueNest, trả lời em ở đó và bấm lưu"
-                 " trên thẻ thì tin mới vào kho nhé."]
         bad = result.get("photos_failed", 0) + dl_failed
         if bad:
-            lines.append(f"⚠️ {bad} ảnh không tải được, chưa chuyển.")
-        wa_send_text(sender, "\n".join(lines), quote_msg_id=b.anchor_msg_id)
+            from db.brokers import broker_pronoun
+            wa_send_text(
+                sender,
+                f"⚠️ {bad} ảnh không tải được, {broker_pronoun(tg_id)} gửi lại giúp em nhé.",
+                quote_msg_id=b.anchor_msg_id)
         return True
 
     if result is not None and result.get("error") in ("empty", "no_broker"):

@@ -296,7 +296,7 @@
         inner = '<p class="cx-ask">' + esc(d.photo_count + ' ảnh đang chờ chữ mô tả') + '</p>' + photoGrid(d, 'Ảnh đang giữ') +
           '<div class="tn-card cx-card"><textarea class="cx-text" data-cx-text maxlength="4000" placeholder="Dán chữ mô tả căn vào đây">' + esc(text) + '</textarea></div>';
       } else if (kind === 'stray') {
-        var cands = d.targets || d.candidates || [];
+        var cands = (d.targets && d.targets.length) ? d.targets : (d.candidates || []);
         if (!picked && d.suggest) picked = d.suggest.target_kind + ':' + d.suggest.target_id;
         var blocks = (d.timeline || []).map(function (b) {
           return '<div class="tn-card cx-card"><h3>' + esc(b.title || (b.block_kind === 'photos' ? b.photo_count + ' ảnh' : 'Bài đã nhận')) + '</h3>' +
@@ -311,7 +311,7 @@
               '<span class="tn-row__lb">' + esc(c.label || 'Căn') + '<span class="tn-row__sub">' + (ck === 'hold' ? 'Bài đang chờ ảnh' : 'Căn trong kho') + '</span></span>' +
               '<span class="cx-radio' + (on ? ' is-on' : '') + '" aria-hidden="true">' + UI.ICON.check(14) + '</span></button>';
           }).join('') + '</div>' : '<p class="tn-hint cx-sum">Chưa có căn hay bài nào để ghép.</p>') +
-          '<button type="button" class="tn-row" data-new-post><span class="tn-row__lb">Bài mới chỉ có ảnh<span class="tn-row__sub">Chờ bổ sung chữ mô tả</span></span><span>Chọn bài này</span></button>';
+          '<button type="button" class="tn-row cx-cand' + (picked === 'new_post:' ? ' is-on' : '') + '" data-new-post role="radio" aria-checked="' + (picked === 'new_post:') + '"><span class="tn-row__lb">Bài mới chỉ có ảnh<span class="tn-row__sub">Chờ bổ sung chữ mô tả</span></span><span class="cx-radio' + (picked === 'new_post:' ? ' is-on' : '') + '" aria-hidden="true">' + UI.ICON.check(14) + '</span></button>';
       } else if (kind === 'dup') {
         var oldId = d.old && d.old.id, oldKind = d.old && d.old.kind;
         var po = pickedOldEntry(d);
@@ -351,7 +351,7 @@
       var box = body.querySelector('[data-cx-text]');
       if (box) box.addEventListener('input', function () { text = box.value; App.refreshChrome(); });
       var newPost = body.querySelector('[data-new-post]');
-      if (newPost) newPost.addEventListener('click', function () { run('new_post', {}, '', openListing); });
+      if (newPost) newPost.addEventListener('click', function () { picked = 'new_post:'; PF.haptic.select(); body.innerHTML = view(data); bind(); App.refreshChrome(); });
     }
 
     var loaded = false;
@@ -404,7 +404,7 @@
       if (kind === 'stray') {
         return {
           main: { text: 'Ghép vào bài', loading: busy, disabled: !picked,
-            onClick: function () { var p = picked.split(':'); run('attach', { target_kind: p[0], target_id: p.slice(1).join(':') }, '', openListing); } }
+            onClick: function () { var p = picked.split(':'); if (p[0] === 'new_post') run('new_post', {}, '', openListing); else run('attach', { target_kind: p[0], target_id: p.slice(1).join(':') }, '', openListing); } }
         };
       }
       return {

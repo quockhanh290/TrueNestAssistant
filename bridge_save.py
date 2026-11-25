@@ -20,6 +20,7 @@ import logging
 import os
 import json
 import re
+import time
 import uuid
 
 import db
@@ -147,7 +148,9 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
         n = int(numbered.group(1))
         if quoted:
             row = quoted
-            if row.get("answered_at") is not None or not row.get("options"):
+            if (row.get("answered_at") is not None or not row.get("options")
+                    or time.time() - float(row.get("created_at") or 0)
+                    > bridge_db.RELAY_OPEN_SECONDS):
                 return _remind(telegram_id, channel, n, [row], quote, "quoted_closed")
             selected = pick(row, n)
             if not selected:

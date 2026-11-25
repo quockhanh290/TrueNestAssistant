@@ -26,7 +26,6 @@ from media import photo_rules
 log = logging.getLogger("linh")
 
 DAY = 86400.0
-BRIDGE_JOIN_SUGGEST_S = 600
 HOLD_TTL = paste_drafts.PASTE_DRAFT_TTL          # 5 days, kept posts and photo holds
 DUP_TTL = dupupdate.DUPLICATE_HOLD_TTL           # 3 days, duplicate questions
 SOON = DAY                                       # "Còn 1 ngày" from day 2
@@ -145,8 +144,10 @@ def bridge_join_candidates(broker_id, received_at, now=None):
 
 
 def bridge_suggestion(broker_id, received_at, now=None):
+    from intake import bridge_relay
     candidates = bridge_join_candidates(broker_id, received_at, now=now)
-    within = [x for x in candidates if x["gap_s"] <= BRIDGE_JOIN_SUGGEST_S]
+    within = [x for x in candidates
+              if x["gap_s"] <= bridge_relay.BRIDGE_JOIN_SUGGEST_S]
     if within:
         best = within[0]
         return ({key: best[key] for key in ("target_kind", "target_id", "gap_s", "label")},
@@ -210,10 +211,13 @@ def _collect(broker_id, now, photo_token):
                 source=row.get("forward_source"),
                 thumbs=_held_thumbs("hold", row["id"], photos, broker_id, token)))
         elif photos:
+            suggest, no_suggest = bridge_suggestion(
+                broker_id, row["created_at"], now=now)
             items.append(_item(
                 "photohold", row["id"], row["created_at"], row["expires_at"], now,
                 photo_count=photos, title="Ảnh chờ chữ mô tả", sub=_photos_word(photos),
-                source=row.get("forward_source"),
+                source=row.get("forward_source"), suggest=suggest,
+                no_suggest_reason=None if suggest else no_suggest,
                 thumbs=_held_thumbs("photohold", row["id"], photos, broker_id, token)))
     for hold in paste_drafts.list_photo_holds(broker_id, now=now):
         photos = len(hold.get("photo_file_ids") or [])
@@ -477,12 +481,19 @@ def get_item(broker_id, kind, raw_id, now=None, photo_token=None):
         row = paste_drafts.get_paste_draft(raw_id, broker_id=broker_id, now=now) or {}
         item["raw_text"] = row.get("raw_text") or ""
         item["fields"] = _readable(_parsed_of(row))
-    elif kind == "stray":
-        hold = paste_drafts.get_photo_hold(broker_id, raw_id, now=now) or {}
-        item["candidates"] = stray_candidates(broker_id, hold, now=now)
+    elif kind in ("stray", "photohold"):
+        hold = (paste_drafts.get_photo_hold(broker_id, raw_id, now=now) or {}
+                if kind == "stray" else
+                paste_drafts.get_paste_draft(raw_id, broker_id=broker_id, now=now) or {})
+        item["candidates"] = (stray_candidates(broker_id, hold, now=now)
+                              if kind == "stray" else [])
         item["suggested_listing_id"] = hold.get("suggested_listing_id")
         item["caption"] = hold.get("caption") or ""
         candidates = bridge_join_candidates(broker_id, item["received_at"], now=now)
+        candidates = [c for c in candidates if (
+            c["target_kind"] == "hold"
+            or (c["row"].get("status") in DRAFT_STATUSES)
+            or now - float(c["received_at"] or 0) <= DAY)]
         targets = [{"target_kind": c["target_kind"], "target_id": c["target_id"],
                     "label": c["label"], "suggested": False} for c in candidates]
         suggestion = item.get("suggest")
@@ -502,7 +513,7 @@ def get_item(broker_id, kind, raw_id, now=None, photo_token=None):
                              "id": c["target_id"], "received_at": c["received_at"],
                              "source": row.get("forward_source"), "title": c["label"],
                              "photo_count": 0, "thumbs": []})
-        timeline.append({"block_kind": "photos", "kind": "stray", "id": item["id"],
+        timeline.append({"block_kind": "photos", "kind": kind, "id": item["id"],
                          "received_at": item["received_at"], "source": item.get("source"),
                          "title": item["title"], "photo_count": item["photo_count"],
                          "thumbs": list(item.get("thumbs") or [])})

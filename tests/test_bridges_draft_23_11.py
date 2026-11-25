@@ -144,7 +144,7 @@ def test_zalo_forward_goes_through_bot_intake_and_waits_for_approval(broker):
     res = json.loads(out.stdout.strip().splitlines()[-1])
     bodies = [s["body"] for s in res["sent"]]
     assert any("Đã liên kết" in b for b in bodies), bodies
-    assert any("Đã chuyển sang Telegram" in b for b in bodies), bodies
+    assert not any("Đã chuyển sang Telegram" in b for b in bodies), bodies
     assert res["tgSent"] and res["tgSent"][0]["tg"] == broker
 
     # cau khong tao can nao; chi mot hang giao cho bot, anh nam trong thu muc cho
@@ -232,7 +232,7 @@ def test_whatsapp_webhook_goes_through_bot_intake_and_waits_for_approval(wa_brid
     clock[0] += 16
     bridge._tick_once()
     assert graph == []                             # khong con the hoi o phia WhatsApp
-    assert any("Đã chuyển sang Telegram" in s for s in sent), sent
+    assert not any("Đã chuyển sang Telegram" in s for s in sent), sent
     assert _listings(broker) == []                 # cau khong tu tao can
     rows = _forward_rows()
     assert len(rows) == 1 and rows[0]["source"] == "whatsapp"

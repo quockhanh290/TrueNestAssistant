@@ -38,7 +38,7 @@ function saveCli(args) {
   return new Promise((resolve) => {
     execFile(PYTHON, [SAVE_CLI, ...args], { timeout: 120000, env: PY_ENV },
       (err, stdout) => {
-        if (err) { console.error("saveCli failed:", err.message); return resolve(null); }
+        if (err) { console.error("saveCli failed:", err.code || err.name || "command"); return resolve(null); }
         try { resolve(lastJson(stdout)); } catch { resolve(null); }
       });
   });
