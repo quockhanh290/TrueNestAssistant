@@ -352,12 +352,13 @@ def test_f3_quote_of_an_old_version_uses_the_newest_version(broker):
     B.mark_relay_sent(a, ext_msg_id="7001")
     a2 = _add("Thẻ sửa", 2, 6, "card2")                          # bot sửa thẻ, lựa chọn mới
     B.mark_relay_sent(a2, ext_msg_id="7002")
-    r = _ans("2", ["7001"])
-    assert r["kind"] == "callback" and _answers()[-1]["data"] == "card2:2", r
+    # Thứ tự: số sai trước (câu còn mở), số đúng sau — trả lời đúng sẽ đóng câu (F3: đã đóng -> quoted_closed).
     r = _ans("3", ["7001"])
     assert r["kind"] == "remind" and r.get("why") == "number_not_in_quoted", r
     rem = _reminders()[-1]["text"]
     assert "card2 chọn 1" in rem and "card2 chọn 2" in rem, "nhắc kèm lựa chọn của câu được trích"
+    r = _ans("2", ["7001"])
+    assert r["kind"] == "callback" and _answers()[-1]["data"] == "card2:2", r
 
 
 def test_f3_quoted_closed_question(broker):
@@ -835,8 +836,11 @@ def test_f10_two_recent_posts_suggest_nearest_k1_job_plain_telegram_unchanged(br
     assert not any(d.startswith("paste:pick") for c in bridge_calls for d in _buttons(c)), \
         "tin cầu không hỏi 'ghép vào bài nào'"
     tg_part = _calls_after(res, 8) + _calls_after(res, 9)
-    assert any(d.startswith("paste:pick") for c in tg_part for d in _buttons(c)), \
-        "forward Telegram thường giữ hành vi cũ (hỏi chọn bài)"
+    # Hành vi cũ ĐO trên a8692b6e (24/11, cùng câu chuyện): ảnh Telegram thường ghép thẳng vào bài vừa
+    # forward và hiện thẻ (cfm:save), KHÔNG hỏi chọn bài — trước đây dòng này ghim nhầm "hỏi chọn bài".
+    tg_btns = [d for c in tg_part for d in _buttons(c)]
+    assert not any(d.startswith("paste:pick") for d in tg_btns) and any(d.startswith("cfm:save") for d in tg_btns), \
+        ("forward Telegram thường giữ hành vi cũ (ghép thẳng + thẻ)", tg_btns)
     _check_bridge_rows(relay)
 
 
@@ -849,3 +853,327 @@ def test_zalo_core_bridgefix_node_tests():
     r = subprocess.run([node, str(ROOT / "tests" / "test_bridgefix_zalo_25_11.js")], cwd=str(ROOT),
                        capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert r.returncode == 0, (r.stdout + r.stderr)[-2500:]
+
+
+
+# ====================================================================== lượt test bổ sung (người soát 25/11)
+# Mỗi test dưới đây ĐỎ trên cây b2616b10 + working tree; lý do đỏ ghi trong docstring.
+UID2 = 7_250_012
+
+
+def _short_texts(lo=16):
+    """Tin RID thật vừa chú thích ảnh (<= 900 ký tự) để chữ + ảnh đi chung một tin."""
+    return [t for t in _rid_texts()[lo:] if len(t) <= 900]
+
+
+def _cards(rows):
+    return [r for r in rows if any(o["data"].startswith("cfm:save:") for o in r["options"])]
+
+
+def _rows_of(uid):
+    return _sql("SELECT * FROM bridge_relay_out WHERE broker_id=? ORDER BY id", (uid,))
+
+
+def _story_spec(spec):
+    """Như _story nhưng cho thêm khóa spec của driver ("patch", "mut")."""
+    out = subprocess.run([sys.executable, str(ROOT / "tests" / "bridgefix_driver.py"), config.DB_PATH,
+                          json.dumps({"broker": UID, "channel": "zalo", **spec})],
+                         capture_output=True, text=True, encoding="utf-8", timeout=240,
+                         env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+    line = [ln for ln in out.stdout.splitlines() if ln.startswith("BRJSON ")]
+    assert line, (out.returncode, out.stderr[-3000:])
+    return json.loads(line[-1][len("BRJSON "):])
+
+
+def test_g_quoted_question_past_open_window_counts_as_closed(broker):
+    """G (F3 + R2): câu được trích đã quá RELAY_OPEN_SECONDS thì không còn "mở" -> gõ số phải nhắc
+    `quoted_closed`, không thành callback. ĐỎ hiện tại: answer_to_bot chỉ xét answered_at/options
+    của hàng được trích, không xét tuổi -> callback vào câu đã hết hạn."""
+    rid = _add("Căn này mấy phòng tắm ạ?", 2, 4401, "editval:tg:x:bathrooms")
+    B.mark_relay_sent(rid, ext_msg_id="EXT_OLD")
+    _sql("UPDATE bridge_relay_out SET created_at = created_at - ? WHERE id=?",
+         (B.RELAY_OPEN_SECONDS + 120, rid))
+    res = bridge_save.answer_to_bot(UID, "1", "zalo", quote_ids=["EXT_OLD"])
+    assert res.get("kind") == "remind" and res.get("why") == "quoted_closed", res
+    assert _answers() == [], "không có callback nào vào câu đã hết hạn"
+
+
+def test_c_review_suggestion_reads_the_join_constant(broker, monkeypatch):
+    """C (F10/F11 "cùng hàm chọn ứng viên, một chỗ"): đổi hằng BRIDGE_JOIN_SUGGEST_S (chỗ hợp đồng:
+    intake/bridge_relay hoặc feat_bridge) thì gợi ý ở Cần xem đổi theo. ĐỎ hiện tại: review_queue
+    khai một bản sao riêng BRIDGE_JOIN_SUGGEST_S = 600, không đọc hằng của bridge_relay."""
+    from intake import bridge_relay, feat_bridge, review_queue
+    from db import paste_drafts
+    for mod in (bridge_relay, feat_bridge):
+        if hasattr(mod, "BRIDGE_JOIN_SUGGEST_S"):
+            monkeypatch.setattr(mod, "BRIDGE_JOIN_SUGGEST_S", 60)
+    t = time.time() - 3600
+    paste_drafts.create_paste_draft(UID, UID, raw_text=_rid_texts()[4], forward_source="Zalo", now=t)
+    hold = paste_drafts.hold_photos_for_choice(UID, ["GC1", "GC2"], now=t + 180)
+    it = [i for i in review_queue.list_items(UID, now=t + 200) if i["kind"] == "stray" and i["id"] == hold]
+    assert it, "mục ảnh lạc có ở Cần xem"
+    assert it[0].get("suggest") is None, ("ngưỡng 60 s: bài cách 180 s không được gợi ý", it[0].get("suggest"))
+
+
+def test_e1_job_ignores_bridge_draft_that_never_got_text_wait(broker):
+    """E1/E2 (K1): job chỉ báo cho nháp chữ từ cầu ĐÃ nhận text_wait. Nháp Zalo tạo thẳng (như nháp có
+    từ trước khi tính năng chạy, chưa từng gửi text_wait) không được báo dồn. ĐỎ hiện tại:
+    text_wait_review_job quét mọi nháp forward_source Zalo/WhatsApp quá 10 phút, không xét text_wait."""
+    from db import paste_drafts
+    from intake import feat_bridge
+    job = _need(feat_bridge, TEXT_WAIT_JOB, "K1")
+    paste_drafts.create_paste_draft(UID, UID, raw_text=_rid_texts()[6], forward_source="Zalo",
+                                    now=time.time() - 1200)
+    sent = []
+
+    class _Bot:
+        async def send_message(self, chat_id, text, **kw):
+            sent.append((chat_id, text))
+            return types.SimpleNamespace(message_id=1)
+    asyncio.run(job(types.SimpleNamespace(bot=_Bot(), application=None)))
+    assert sent == [], sent
+
+
+def test_a_plain_telegram_photo_joins_the_post_just_forwarded(broker):
+    """A (bảng F10 dòng cuối + "Ngoài phạm vi"): forward Telegram thường KHÔNG đổi. Còn một nháp chữ cũ
+    (người khác), rồi forward chữ + 1 ảnh của bài mới -> ảnh ghép thẳng vào bài vừa forward (nhánh
+    join_text -> _complete_kept_photo). Đã chạy test này trên cây a8692b6e: XANH. ĐỎ hiện tại: khối mới
+    feat_intake.py:2106-2113 thấy >= 2 nháp chữ -> hỏi 'ghép vào bài nào' (paste:pick).
+    (Album từ một người thì cả a8692b6e cũng hỏi — nhánh "route" — nên test dùng ảnh lẻ.)
+    LƯU Ý: test cũ test_f10_two_recent_posts…:838-840 lại ghim "hỏi chọn bài" cho ảnh lẻ Telegram khi
+    có 2 nháp từ cầu — hai test chỉ cùng xanh nếu luật phân biệt nháp cầu; điều phối cần xem."""
+    texts = _rid_texts()
+    photos = _rid_photos(24, 1)
+    res = _story(photos, [
+        {"tg_text": texts[14], "label": "Anh Nam"},            # 0 nháp cũ
+        {"quiet": 1.5},                                         # 1
+        {"tg_text": texts[15], "label": "Chị Hoa"},            # 2 bài mới
+        {"quiet": 1.5},                                         # 3
+        {"tg_photo": 0, "label": "Chị Hoa"},                   # 4
+        {"quiet": 3}])
+    tail = _calls_after(res, 4) + _calls_after(res, 5)
+    assert not any(d.startswith("paste:pick") for c in tail for d in _buttons(c)), \
+        "Telegram thường: ảnh ghép thẳng vào bài vừa forward, không hỏi"
+    assert any(x["n_photos"] == 1 for x in res["listings"]), res["listings"]
+
+
+def test_b_join_ask_tapped_on_telegram_also_merges(broker):
+    """B (F10 join_ask): nút Có/Không cũng hiện trong chat Telegram; bấm thẳng ở đó phải ghép như trả lời
+    qua cầu. ĐỎ hiện tại: callback_data là 'editval:bridgejoin:…' -> bot.py rơi vào nhánh 'editval:'
+    (feat_listings.edit_value_cb), không tới bridge_join_callback ('bridgejoin:')."""
+    texts = _rid_texts()
+    pa = _rid_photos(26, 2)
+    res = _story(pa, [
+        {"forward": {"text": texts[17], "src_ref": "S_B0"}},   # 0
+        {"quiet": 1.5},                                          # 1
+        {"forward": {"text": texts[18], "src_ref": "S_B1"}},   # 2
+        {"quiet": 1.5},                                          # 3
+        {"forward": {"photos": pa, "src_ref": "S_BP"}},        # 4 -> join_ask
+        {"quiet": 2.5},                                          # 5
+        {"tap_relay": 1},                                        # 6 bấm "Có" trên Telegram
+        {"quiet": 2}])
+    relay, steps = res["relay"], res["steps"]
+    ask = [r for r in relay[steps[4]["n_relay"]:steps[6]["n_relay"]] if r["options"]]
+    assert len(ask) == 1 and ask[0]["text"].startswith("Ghép 2 ảnh này vào bài «"), \
+        [r["text"][:30] for r in relay]
+    assert steps[6].get("tapped"), "có nút Có để bấm"
+    after = relay[steps[6]["n_relay"]:]
+    assert any(r["text"].startswith("Đã ghép 2 ảnh vào bài") for r in after), [r["text"][:40] for r in after]
+    assert any(x["n_photos"] == 2 for x in res["listings"]), res["listings"]
+
+
+def test_c_o_late_photos_join_card_waiting_for_save_note_before_card(broker):
+    """C (F7/F10 mức Chắc, ứng viên = thẻ chờ Lưu) + O (bảng F10: `Đã ghép N ảnh…` RỒI thẻ).
+    (1) chữ, 3 s sau ảnh -> 'Đã ghép 2 ảnh' phải đứng TRƯỚC thẻ. ĐỎ hiện tại: _route_bridge_photos gọi
+        _complete_kept_photo (gửi thẻ) rồi mới gửi 'Đã ghép'.
+    (2) thẻ đang chờ Lưu, 1 ảnh tới -> tự ghép vào căn đó + 'Đã ghép 1 ảnh' rồi thẻ sửa lại (card).
+        ĐỎ hiện tại: feat_intake.py:2031 chỉ tự ghép khi ứng viên là nháp chữ (hold); ứng viên 'listing'
+        rơi xuống tin báo Cần xem."""
+    texts = _short_texts()
+    pa, pb = _rid_photos(28, 2), _rid_photos(30, 1)
+    res = _story(pa + pb, [
+        {"forward": {"text": texts[0], "src_ref": "S_O1"}},     # 0
+        {"sleep": 3},                                             # 1
+        {"forward": {"photos": pa, "src_ref": "S_O2"}},         # 2
+        {"wait_card": 15}, {"quiet": 1.5},                        # 3, 4
+        {"forward": {"photos": pb, "src_ref": "S_O3"}},         # 5 thẻ chờ Lưu là ứng viên duy nhất
+        {"quiet": 2.5}])
+    relay, steps = res["relay"], res["steps"]
+    first = relay[steps[2]["n_relay"]:steps[5]["n_relay"]]
+    card_ids = {r["id"] for r in _cards(relay)}
+    i_merged = next((i for i, r in enumerate(first) if r["text"].startswith("Đã ghép 2 ảnh vào bài")), None)
+    i_card = next((i for i, r in enumerate(first) if r["id"] in card_ids), None)
+    bad = []                                   # gom cả hai ý để một lần chạy thấy hết
+    if i_merged is None or i_card is None or not i_merged < i_card:
+        bad.append(("O: 'Đã ghép' trước thẻ", [r["text"][:30] for r in first]))
+    late = relay[steps[5]["n_relay"]:]
+    j_merged = next((i for i, r in enumerate(late) if r["text"].startswith("Đã ghép 1 ảnh vào bài")), None)
+    j_card = next((i for i, r in enumerate(late) if r["id"] in card_ids), None)
+    if _review_rows(late) or j_merged is None or j_card is None or not j_merged < j_card:
+        bad.append(("C: ứng viên duy nhất là thẻ chờ Lưu -> tự ghép, 'Đã ghép 1 ảnh' rồi thẻ",
+                    [r["text"][:40] for r in late]))
+    if not (len(res["listings"]) == 1 and res["listings"][0]["n_photos"] == 3):
+        bad.append(("C: căn có đủ 3 ảnh", res["listings"]))
+    assert not bad, bad
+    _check_bridge_rows(relay)
+
+
+def test_c_join_thresholds_follow_the_constants(broker):
+    """C: ngưỡng đọc từ BRIDGE_JOIN_SURE_S / BRIDGE_JOIN_SUGGEST_S, không viết cứng 600. Đặt cả hai = 5 s
+    (driver 'patch'): ảnh tới 30 s sau chữ -> không tự ghép (tin báo Cần xem); chữ tới 30 s sau mục ảnh
+    -> không tự ghép. ĐỎ hiện tại: feat_intake.py:2030 và handle_forward_text dùng số 600."""
+    from intake import bridge_relay, feat_bridge
+    if hasattr(bridge_relay, "BRIDGE_JOIN_SURE_S"):
+        mod = "intake.bridge_relay"
+    elif hasattr(feat_bridge, "BRIDGE_JOIN_SURE_S"):
+        mod = "intake.feat_bridge"
+    else:
+        pytest.fail("thiếu hằng BRIDGE_JOIN_SURE_S")
+    texts = _rid_texts()
+    pa, pb = _rid_photos(31, 2), _rid_photos(33, 1)
+    res = _story_spec({"photos": pa + pb,
+                       "patch": [[mod, "BRIDGE_JOIN_SURE_S", 5], [mod, "BRIDGE_JOIN_SUGGEST_S", 5]],
+                       "story": [
+                           {"forward": {"text": texts[19], "src_ref": "S_K1"}},   # 0
+                           {"quiet": 1.5},                                          # 1
+                           {"age": 30},                                             # 2
+                           {"forward": {"photos": pa, "src_ref": "S_K2"}},        # 3
+                           {"quiet": 2.5},                                          # 4
+                           {"age": 30},                                             # 5
+                           {"forward": {"text": texts[20], "src_ref": "S_K3"}},   # 6
+                           {"quiet": 2.5}]})
+    relay, steps = res["relay"], res["steps"]
+    photo_part = relay[steps[3]["n_relay"]:steps[5]["n_relay"]]
+    assert not [r for r in photo_part if r["text"].startswith("Đã ghép")], \
+        ("ảnh 30 s > ngưỡng 5 s: không tự ghép", [r["text"][:30] for r in photo_part])
+    assert REVIEW_PHOTO.format(n=2) in [r["text"] for r in photo_part], [r["text"][:30] for r in photo_part]
+    text_part = relay[steps[6]["n_relay"]:]
+    assert not [r for r in text_part if r["text"].startswith("Đã ghép")], \
+        ("chữ 30 s sau mục ảnh > ngưỡng 5 s: không tự ghép", [r["text"][:30] for r in text_part])
+
+
+def test_same_lot_long_text_and_album_gets_only_the_card(broker):
+    """Bảng F10 dòng 1 ("Chữ + ảnh cùng một lô forward | chắc | thẻ") + E5 + H.
+    Tin RID dài (> chú thích 1024 ký tự) đi CÙNG lô với album: cầu đăng lại thành tin chữ riêng + album,
+    nhưng vẫn là một bài -> Zalo chỉ nhận thẻ: không text_wait, không 'Đã ghép'. ĐỎ hiện tại (đo bằng
+    driver): chữ được báo text_wait rồi album báo 'Đã ghép N ảnh vào bài…' như hai bài riêng.
+    H (F9): log 'intake route uid=… action=<nhánh>' theo nhánh thật. ĐỎ hiện tại: bot.py in chữ cố định
+    'route_action' ở đầu on_text cho mọi tin, trước khi định tuyến."""
+    long_text = next(t for t in _rid_texts() if len(t) > 1100)
+    photos = _rid_photos(34, 2)
+    res = _story(photos, [
+        {"forward": {"text": long_text, "photos": photos, "src_ref": "S_LOT"}},
+        {"wait_card": 15}, {"quiet": 2}])
+    relay = res["relay"]
+    assert _cards(relay), [r["text"][:30] for r in relay]
+    assert TEXT_WAIT not in [r["text"] for r in relay], "cùng lô: không text_wait"
+    assert not [r for r in relay if r["text"].startswith("Đã ghép")], \
+        ("cùng lô: không 'Đã ghép'", [r["text"][:40] for r in relay])
+    assert len(res["listings"]) == 1 and res["listings"][0]["n_photos"] == 2
+    actions = {m.split("action=", 1)[1].split()[0] for m in res["logs"]
+               if "intake route uid=" in m and "action=" in m}
+    assert actions and actions != {"route_action"}, ("F9: action theo nhánh thật", actions)
+
+
+def test_m_text_after_two_photo_items_asks_which_photos(broker):
+    """M (F10 mức Có gợi ý, chiều chữ): chữ tới sau >= 2 mục ảnh trong 10 phút -> câu
+    'Ghép tin này vào {N} ảnh nhận lúc HH:MM?' + 1/2, gợi ý mục ảnh GẦN NHẤT (N = số ảnh của nó).
+    ĐỎ hiện tại: handle_forward_text chỉ xử lý đúng 1 mục ảnh; 2 mục -> rơi xuống text_wait."""
+    import re
+    texts = _rid_texts()
+    pa, pb = _rid_photos(36, 2), _rid_photos(38, 1)
+    res = _story(pa + pb, [
+        {"forward": {"photos": pa, "src_ref": "S_M1"}},     # 0
+        {"quiet": 2},                                        # 1
+        {"forward": {"photos": pb, "src_ref": "S_M2"}},     # 2
+        {"quiet": 2},                                        # 3
+        {"forward": {"text": texts[21], "src_ref": "S_M3"}},  # 4
+        {"quiet": 2.5}])
+    relay, steps = res["relay"], res["steps"]
+    after = relay[steps[4]["n_relay"]:]
+    ask = [r for r in after if r["options"]]
+    assert len(ask) == 1, [r["text"][:40] for r in after]
+    assert re.match(r"^Ghép tin này vào 1 ảnh nhận lúc \d{2}:\d{2}\?", ask[0]["text"]), ask[0]["text"][:60]
+    assert [o["n"] for o in ask[0]["options"]] == [1, 2]
+    assert TEXT_WAIT not in [r["text"] for r in after]
+    _check_bridge_rows(relay)
+
+
+def test_d_duplicate_bridge_post_goes_to_review_with_dup_notice(broker):
+    """D (K3): bài từ cầu bị chặn vì trùng một căn đã có -> Zalo nhận DUP_REVIEW (trích tin gốc) và mục vào
+    nhóm trùng ở Cần xem. Ca đo: Lưu một bài, forward lại đúng bài đó qua cầu -> bot hỏi trùng trên Telegram
+    (nút dup:…). ĐỎ hiện tại: DUP_REVIEW_TEXT khai báo mà không dùng; câu hỏi trùng không lên cầu -> Zalo
+    im lặng. (Test đọc K3 cho mọi câu hỏi trùng của bài từ cầu — điều phối xác nhận.)"""
+    texts = _rid_texts()
+    p = _rid_photos(39, 2)
+    res = _story(p + p, [
+        {"forward": {"text": texts[13], "photos": p, "src_ref": "S_D1"}},   # 0
+        {"wait_card": 15}, {"quiet": 1.5},                                     # 1, 2
+        {"fill": _COMPLETE},                                                   # 3
+        {"answer": {"text": "1"}},                                             # 4 Lưu
+        {"quiet": 1.5},                                                        # 5
+        {"forward": {"text": texts[13], "photos": p, "src_ref": "S_D2"}},   # 6 đúng bài đó lần nữa
+        {"quiet": 3}])
+    relay, steps = res["relay"], res["steps"]
+    after = relay[steps[6]["n_relay"]:]
+    dup = [r for r in after if r["text"] == DUP_REVIEW]
+    assert len(dup) == 1, [r["text"][:40] for r in after]
+    assert dup[0]["options"] == [] and dup[0].get("quote_ref") == "S_D2"
+    assert [i for i in _items() if i["kind"] == "dup"], "mục vào nhóm trùng ở Cần xem"
+
+
+def test_e_job_retries_after_send_error_and_one_broker_does_not_block_another(broker):
+    """K1 job (E3, E4, E5).
+    E5: hai đoạn chữ forward liền nhau -> số text_wait = số nháp chữ thật sự tạo (một bài một text_wait).
+    E4: gửi tin báo cho môi giới A lỗi -> môi giới B vẫn được báo trong cùng lượt job.
+        ĐỎ hiện tại: vòng for không bắt lỗi theo môi giới -> ngoại lệ của A dừng cả job.
+    E3: lượt job sau (gửi được) -> A được báo. ĐỎ hiện tại: mark_review_told ghi 'đã báo' TRƯỚC khi gửi,
+        gửi lỗi thì tin mất vĩnh viễn."""
+    db.get_or_create_broker(UID2, "cau_fix2", "Chi Cau Hai")
+    db.update_broker(UID2, pronoun="chị", phone="0905123457", display_name="Chi Hai")
+    B.open_session(UID2, "zalo")
+    texts = _rid_texts()
+    lines = texts[22].split("\n")
+    part1, part2 = "\n".join(lines[:len(lines) // 2]), "\n".join(lines[len(lines) // 2:])
+    res = _story([], [
+        {"forward": {"text": part1, "src_ref": "S_E1"}},                  # 0
+        {"sleep": 1},                                                       # 1
+        {"forward": {"text": part2, "src_ref": "S_E1"}},                  # 2
+        {"quiet": 2},                                                       # 3
+        {"forward_as": {"broker": UID2, "text": texts[23], "src_ref": "S_E2"}},  # 4
+        {"quiet": 2},                                                       # 5
+        {"age": 700}, {"age_broker": {"broker": UID2, "s": 700}},          # 6, 7
+        {"run_job_fail": TEXT_WAIT_JOB, "fail_chat": UID, "count_broker": UID2},  # 8 A lỗi
+        {"run_job": TEXT_WAIT_JOB},                                         # 9 A gửi được
+        {"quiet": 1.5}])
+    relay = res["relay"]
+    n_drafts = len(_sql("SELECT id FROM paste_drafts WHERE broker_id=? AND forward_source='Zalo'"
+                        " AND raw_text<>''", (UID,)))
+    assert n_drafts >= 1
+    assert [r["text"] for r in relay].count(TEXT_WAIT) == n_drafts, \
+        ("E5: một bài một text_wait", n_drafts, [r["text"][:30] for r in relay])
+    b_rows = [r["text"] for r in _rows_of(UID2)]
+    assert TEXT_WAIT in b_rows, ("B có text_wait", b_rows)
+    b_at_fail = res["steps"][8].get("other_texts") or []
+    assert REVIEW_TEXT in b_at_fail, ("E4: B được báo ngay trong lượt job mà A lỗi", b_at_fail,
+                                      res["steps"][8].get("error"))
+    a_review = [r for r in relay if r["text"] == REVIEW_TEXT]
+    assert len(a_review) == n_drafts, ("E3: lượt sau gửi lại cho A", [r["text"][:30] for r in relay])
+
+
+def test_k_join_failure_does_not_lose_photos_silently(broker):
+    """K: ghép ảnh trong job outbox ném ngoại lệ (driver mut 'join_raises': _complete_kept_photo lỗi)
+    -> ảnh không được mất im lặng: còn mục giữ ảnh (paste_photo_holds, hiện ở Cần xem) hoặc Zalo nhận
+    tin báo review_sent. ĐỎ hiện tại: _route_bridge_photos gọi _complete_kept_photo trước khi giữ ảnh,
+    ngoại lệ bị send_bridge_outbox nuốt ('failed (dropped)') -> không mục, không tin."""
+    texts = _rid_texts()
+    photos = _rid_photos(41, 3)
+    res = _story_spec({"photos": photos, "mut": "join_raises", "story": [
+        {"forward": {"text": texts[24], "src_ref": "S_X1"}},
+        {"sleep": 3},
+        {"forward": {"photos": photos, "src_ref": "S_X2"}},
+        {"quiet": 3}]})
+    kept = [i for i in _items() if i.get("photo_count") == 3]
+    told = _review_rows(res["relay"])
+    assert kept or told, ("ảnh mất im lặng", [i["kind"] for i in _items()],
+                          [r["text"][:30] for r in res["relay"]])

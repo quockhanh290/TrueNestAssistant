@@ -120,12 +120,73 @@ test("F2 forwardPost carries srcRef = quoteData of the batch text", async () => 
   assert.strictEqual(t.forwards[0].srcRef, JSON.stringify(QUOTE));
 });
 
+// F8 (Khanh 25/11): chuyển thành công thì KHÔNG gửi câu báo nào (thẻ tóm tắt tới ngay sau);
+// chỉ khi có ảnh tải lỗi mới gửi đúng một câu, và câu đó không chứa chữ cấm.
+const FORBIDDEN = ["bấm", "Bấm", "👆", "👇", "http", "Trang chính", "mini app", "web app", "Telegram"];
+async function flushWith(result) {
+  const t = rig();
+  t.deps.forwardPost = async (arg) => { t.forwards.push(arg); return result; };
+  t.core = createCore(t.deps);
+  const long = "Cho thuê căn hộ 2PN Sơn Trà giá 12tr/tháng, nội thất đầy đủ, liên hệ chủ nhà. ".repeat(5);
+  await t.core.handleMessage(Z, { sender: Z, kind: "text", body: long, msg_id: "m8" }, { quoteData: QUOTE });
+  const before = t.sent.length;
+  for (let i = 0; i < 6 && !t.forwards.length; i++) { t.clock += 300; await t.core.tick(); }
+  assert.strictEqual(t.forwards.length, 1, "lô đã đóng và chuyển");
+  return t.sent.slice(before).map((a) => String(a[1]));
+}
+
+test("F8 successful hand-off sends no receipt to Zalo", async () => {
+  const texts = await flushWith({ ok: true, photos_ok: 2, photos_failed: 0 });
+  assert.deepStrictEqual(texts, [], "không còn câu 'Đã chuyển sang Telegram…'");
+});
+
+test("F8 failed photos: one short notice, no forbidden words", async () => {
+  const texts = await flushWith({ ok: true, photos_ok: 1, photos_failed: 2 });
+  assert.deepStrictEqual(texts, ["⚠️ 2 ảnh không tải được, anh/chị gửi lại giúp em nhé."], JSON.stringify(texts));
+  for (const w of FORBIDDEN) assert.ok(!texts[0].includes(w), w);
+});
+
 test("F2/F8 bridge.js passes quote + styles to api.sendMessage; pyio passes src_ref", () => {
   const bridge = fs.readFileSync(path.join(ZB, "bridge.js"), "utf8");
   assert.ok(/send:\s*async\s*\([^)]*styles[^)]*\)[\s\S]{0,400}styles/.test(bridge), "send(z, text, quote, styles)");
   const pyio = fs.readFileSync(path.join(ZB, "pyio.js"), "utf8");
   assert.ok(/forwardPost\([^)]*srcRef[\s\S]{0,300}src_ref/.test(pyio), "pyio.forwardPost gửi src_ref");
   assert.ok(/answerToBot\([^)]*srcRef[^)]*\)[\s\S]{0,200}src_ref/.test(pyio), "pyio.answerToBot gửi src_ref");
+});
+
+// J (F2: "quote_ref không bao giờ ghi log"; lượt test bổ sung 25/11). save_cli lỗi (hết giờ / thoát khác 0):
+// node ghép cả dòng lệnh vào err.message ("Command failed: python save_cli.py forward ... --src-ref {...}").
+// pyio.saveCli in nguyên err.message -> quoteData (src_ref) lọt vào log. ĐỎ hiện tại vì đúng chỗ đó.
+test("J saveCli failure never logs src_ref / quote content", async () => {
+  const cp = require("node:child_process");
+  const realExecFile = cp.execFile;
+  const logged = [];
+  const realErr = console.error, realLog = console.log, realWarn = console.warn;
+  cp.execFile = (file, args, opts, cb) => {
+    const e = new Error("Command failed: " + [file, ...args].join(" ") + " | Traceback: boom");
+    e.code = 1;
+    setImmediate(() => cb(e, "", "Traceback: boom"));
+    return { on() {} };
+  };
+  const pyioPath = path.join(ZB, "pyio.js");
+  delete require.cache[require.resolve(pyioPath)];
+  try {
+    const pyio = require(pyioPath);
+    console.error = (...a) => logged.push(a.map(String).join(" "));
+    console.warn = console.error;
+    const out = await pyio.saveDeps.forwardPost({ tgId: 111, text: "tin gốc", photoBuffers: [],
+      srcRef: JSON.stringify(QUOTE) });
+    assert.strictEqual(out, null, "lỗi save_cli -> null như cũ");
+  } finally {
+    console.error = realErr; console.warn = realWarn; console.log = realLog;
+    cp.execFile = realExecFile;
+    delete require.cache[require.resolve(pyioPath)];
+  }
+  assert.ok(logged.length > 0, "vẫn ghi một dòng lỗi");
+  const all = logged.join(" | ");
+  for (const bad of ["SECRET_MSG_77", "--src-ref", "tin gốc", "cliMsgId"]) {
+    assert.ok(!all.includes(bad), "log lộ: " + bad);
+  }
 });
 
 (async () => {

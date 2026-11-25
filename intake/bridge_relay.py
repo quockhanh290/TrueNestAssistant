@@ -22,7 +22,7 @@ _suppressed = ContextVar("bridge_relay_suppressed", default=False)
 _relay_kind = ContextVar("bridge_relay_kind", default=None)
 _TEXT_ENDPOINTS = {"sendMessage": "text", "editMessageText": "text",
                    "editMessageCaption": "caption", "sendPhoto": "caption"}
-BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:", "bridgejoin:")
+BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:")
 BRIDGE_JOIN_SURE_S = 600
 BRIDGE_JOIN_SUGGEST_S = 600
 DUP_REVIEW_TEXT = ("Tin này giống một căn đã có, em đã đưa vào mục Cần xem trong "
@@ -109,8 +109,10 @@ def build_bridge_text(html_text, options) -> tuple[str, list]:
     parser.feed(str(html_text or ""))
     parser.close()
     text = unicodedata.normalize("NFC", "".join(parser.parts))
+    forbidden_lines = ("chuyển tiếp từ", "telegram", "http", "trang chính",
+                       "mini app", "web app")
     text = "\n".join(line for line in text.splitlines()
-                     if "chuyển tiếp từ" not in line.casefold())
+                     if not any(word in line.casefold() for word in forbidden_lines))
     text = text.replace("👆", "").replace("👇", "")
     text = re.sub(r"\bbấm\b", "gõ số", text, flags=re.IGNORECASE)
     text = unicodedata.normalize("NFC", text.strip())
@@ -275,9 +277,17 @@ class RelayRequest(BaseRequest):
                     broker_id, channel, data.get("message_id")) if channel else None
                 if previous:
                     _, options = relay_content(data)
+                    previous_options = json.loads(previous.get("options_json") or "[]")
+                    if options == previous_options:
+                        return result
+                    latest_source = bridge_db.latest_source(broker_id, channel)
+                    quote_ref = previous.get("quote_ref")
+                    if (latest_source and float(latest_source["created_at"])
+                            > float(previous["created_at"])):
+                        quote_ref = latest_source.get("src_ref")
                     bridge_db.add_relay(
                         broker_id, channel, previous["text"], options,
-                        previous.get("tg_message_id"), quote_ref=previous.get("quote_ref"),
+                        previous.get("tg_message_id"), quote_ref=quote_ref,
                         styles_json=previous.get("styles_json"), sent_at=time.time())
                 return result
             if (_suppressed.get() or endpoint not in _TEXT_ENDPOINTS

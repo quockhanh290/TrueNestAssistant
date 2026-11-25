@@ -221,7 +221,9 @@ function createCore(deps) {
 
     if (ev.kind === "text" && text.length <= 300 && deps.answerToBot) {
       const srcRef = raw.quoteData ? JSON.stringify(raw.quoteData) : null;
-      const answered = await deps.answerToBot(tgId, ev.body || "", raw.replyTo || [], srcRef);
+      const answerArgs = [tgId, ev.body || "", raw.replyTo || []];
+      if (srcRef !== null) answerArgs.push(srcRef);
+      const answered = await deps.answerToBot(...answerArgs);
       if (answered && answered.ok) {
         console.log(`bridge answer kind=${answered.kind} quote=${answered.quote || "none"} why=${answered.why || "none"}`);
         return;

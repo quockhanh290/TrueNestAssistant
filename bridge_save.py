@@ -147,7 +147,7 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
         n = int(numbered.group(1))
         if quoted:
             row = quoted
-            if not row.get("options"):
+            if row.get("answered_at") is not None or not row.get("options"):
                 return _remind(telegram_id, channel, n, [row], quote, "quoted_closed")
             selected = pick(row, n)
             if not selected:
@@ -165,7 +165,10 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
 
     payload = {"broker_id": int(telegram_id), "channel": channel}
     if selected:
-        payload.update(kind="callback", data=selected.get("data"),
+        callback_data = selected.get("data")
+        if str(callback_data or "").startswith("editval:bridgejoin:"):
+            callback_data = str(callback_data)[len("editval:"):]
+        payload.update(kind="callback", data=callback_data,
                        tg_message_id=row.get("tg_message_id"))
     else:
         ref = quoted or bridge_db.latest_relay(telegram_id, channel)

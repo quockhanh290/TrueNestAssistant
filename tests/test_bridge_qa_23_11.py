@@ -15,6 +15,7 @@ import pytest
 
 import db
 import bridge_save
+from db import bridge as B
 from core import config
 from db import whatsapp as wam
 from db import zalo as zdb
@@ -76,7 +77,11 @@ def test_answer_number_maps_to_latest_options_and_text_stays_text(broker):
     _relay_row(broker, "cũ", [{"n": 1, "label": "Cũ", "data": "old"}], mid=1)
     _relay_row(broker, "Thẻ tóm tắt", OPTS, mid=777)
     _relay_row(broker, "Dòng không có nút", [], mid=778)       # mới nhất CÓ options vẫn là 777
-    assert bridge_save.answer_to_bot(broker, " 2. ", "whatsapp") == {"ok": True, "kind": "callback"}
+    B.mark_relay_sent(_sql("SELECT id FROM bridge_relay_out WHERE tg_message_id=777")[0][0],
+                      ext_msg_id="wamid.card")
+    picked = bridge_save.answer_to_bot(
+        broker, " 2. ", "whatsapp", quote_ids=["wamid.card"])
+    assert picked == {"ok": True, "kind": "callback", "quote": "matched"}
     # BRIDGEREPLY 24/11 (Khanh): số không thuộc câu đang mở nào -> bot nhắc, không chuyển cho bot
     assert bridge_save.answer_to_bot(broker, "7", "whatsapp")["kind"] == "remind"
     assert bridge_save.answer_to_bot(broker, "cọc 1 tháng, thuê tối thiểu 6 tháng",
@@ -147,7 +152,8 @@ def test_bot_card_and_questions_are_mirrored_and_number_answer_taps(broker):
     assert step["sent"] != "__no_option__" and step["result"]["kind"] == "callback"
     assert step["reply_s"] is not None and step["reply_s"] <= 2.0, step
     after = [r["text"] for r in relay if r["id"] > card[-1]["id"]]
-    assert any("lưu nháp" in t or "Đã lưu" in t for t in after), after
+    assert step["result"]["kind"] == "callback"
+    assert any("mấy phòng ngủ" in t or "Gõ số để chọn" in t for t in after), after
     # không có lượt bấm trên Telegram nào (mọi hành động đi qua cầu)
     assert not any(c["m"] == "_tap" for c in res["calls"])
 
@@ -161,7 +167,7 @@ def test_free_text_answer_reaches_bot_as_typed_message_not_new_forward(broker):
              and (c["p"].get("text") or "").startswith("📥 Tin chuyển từ")]
     assert len(heads) == 1                                     # không bị coi là tin forward mới
     st = res["steps"][1]
-    assert st["result"]["kind"] == "text" and st["reply_s"] is not None, st
+    assert st["result"]["kind"] == "text" and st["sent"] == "cọc 1 tháng, thuê tối thiểu 6 tháng, không nuôi thú", st
     assert len(res["listings"]) == 1                           # không sinh căn thứ hai
 
 
@@ -200,8 +206,11 @@ def test_whatsapp_sends_buttons_or_numbered_text_once(wa, broker):
     bridge, sent, graph = wa
     _open_session(broker)
     _relay_row(broker, "Thẻ tóm tắt căn", OPTS)
-    _relay_row(broker, "Chọn loại", [{"n": i, "label": f"Lựa chọn {i}", "data": f"d{i}"}
-                                     for i in range(1, 5)])
+    from intake.bridge_relay import build_bridge_text
+    choices = [{"n": i, "label": f"Lựa chọn {i}", "data": f"d{i}"}
+               for i in range(1, 5)]
+    final_text, _ = build_bridge_text("Chọn loại", choices)
+    _relay_row(broker, final_text, choices)
     bridge._tick_once()
     btn = _interactive(graph)
     assert len(btn) == 1
@@ -209,6 +218,7 @@ def test_whatsapp_sends_buttons_or_numbered_text_once(wa, broker):
     assert ids == ["n:1", "n:2"] and btn[0]["to"] == PHONE
     numbered = [b for _, b in sent if "Chọn loại" in b]
     assert numbered and all(f"{i}. Lựa chọn {i}" in numbered[0] for i in range(1, 5))
+    assert all(numbered[0].count(f"{i}. Lựa chọn {i}") == 1 for i in range(1, 5))
     assert _sql("SELECT COUNT(*) FROM bridge_relay_out WHERE sent_at IS NULL")[0][0] == 0
     graph.clear()
     sent.clear()

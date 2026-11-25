@@ -123,15 +123,16 @@ const quote = { content: "x", msgType: "chat.text", msgId: "q1", cliMsgId: "c1",
   check("active session number + short text answer bot",
     answers.length === 2 && answers[0].text === " 2. " && answers[1].text === "cọc 1 tháng");
 
-  // 9) relay output stays ordered and uses numbered text on Zalo.
+  // 9) Python has already built the final numbered text; core sends it once.
   sent = []; marked = [];
-  relayRows = [{ id: 41, recipient: Z, text: "Chọn cách lưu", options: [
+  const finalRelayText = "Chọn cách lưu\nGõ số để chọn:\n1. Đúng rồi\n2. Sửa giá";
+  relayRows = [{ id: 41, recipient: Z, text: finalRelayText, options: [
     { n: 1, label: "Đúng rồi", data: "save" }, { n: 2, label: "Sửa giá", data: "edit" },
   ] }];
   await core.tick();
   const relayed = sent.filter((s) => s.text.startsWith("Chọn cách lưu"));
-  check("relay sends numbered Zalo text once",
-    relayed.length === 1 && relayed[0].text === "Chọn cách lưu\n1. Đúng rồi\n2. Sửa giá"
+  check("relay sends final Zalo text unchanged once",
+    relayed.length === 1 && relayed[0].text === finalRelayText
       && marked.length === 1 && marked[0] === 41);
 
   const fails = results.filter((r) => !r[1]);

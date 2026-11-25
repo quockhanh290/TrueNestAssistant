@@ -25,6 +25,7 @@ import threading
 import time
 
 from telegram import InputMediaPhoto, Update
+from telegram.ext import CallbackContext
 
 import bridge_save
 from db import bridge as bridge_db
@@ -185,8 +186,14 @@ async def handle_bridge_forward(ctx, payload):
                     file_ids.append(sizes[-1].get("file_id"))
             file_ids = [value for value in file_ids if value]
             if file_ids:
+                # This handler is called by a repeating job, whose context has
+                # no user/chat binding.  The normal intake path needs the
+                # broker's durable application.user_data just like an Update
+                # handler does.
+                intake_ctx = CallbackContext(
+                    ctx.application, chat_id=broker_id, user_id=broker_id)
                 await feat_intake._route_bridge_photos(
-                    ctx, broker_id, broker_id, file_ids, label,
+                    intake_ctx, broker_id, broker_id, file_ids, label,
                     (updates[0].get("message") or {}).get("message_id"))
                 log.info("bridge forward (%s) broker=%s routed %d bridge photos",
                          source, broker_id, len(file_ids))

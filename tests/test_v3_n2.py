@@ -878,11 +878,16 @@ def test_canxem_detail_renders_each_kind(tmp_path, kind):
 @pytest.mark.parametrize("kind", CX_KINDS)
 def test_canxem_detail_actions_match_v2(tmp_path, kind):
     texts, press, post = KIND_ACTIONS[kind]
+    if kind == "stray":
+        texts, post = ("Ghép vào bài", None), "/api/canxem/stray/s1/new_post"
     r = v3(tmp_path, cx_path(kind), replies=cx_detail_reply(kind), steps=[{"press": press}])
     assert bottom(r["buttons0"]) == texts, "nút đáy khác v2: %s" % (bottom(r["buttons0"]),)
     assert "tertiary" not in r["buttons0"]
     posts = [u for u in r["afters"][0]["urls"] if u[0] == "POST"]
-    assert [u[1].split("?")[0] for u in posts] == [post], posts
+    if kind == "stray":
+        assert posts == [], "chưa chọn bài thì nút Ghép vào bài chưa gửi"
+    else:
+        assert [u[1].split("?")[0] for u in posts] == [post], posts
     if kind == "dup":
         assert json.loads(posts[0][2] or "{}").get("old_id") == "L5"
     if kind == "photohold":

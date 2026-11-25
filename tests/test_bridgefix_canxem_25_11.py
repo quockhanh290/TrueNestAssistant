@@ -205,3 +205,60 @@ def test_stray_detail_four_states(tmp_path, mode):
     else:
         assert "Cho thuê 2PN Sơn Trà" in text_of(html), "dòng thời gian hiện khối chữ"
     assert "v3-page" in html
+
+
+
+# ====================================================================== lượt test bổ sung (người soát 25/11)
+def _old_saved_listing(age_s):
+    made = db.create_listing(UID, raw_text=TEXT + " (căn cũ)", status="submitted",
+                             parsed={"district": "Sơn Trà", "price_vnd": 9_000_000, "bedrooms": 1})
+    lid = made if isinstance(made, str) else (made.get("listing_id") or made.get("id"))
+    from contextlib import closing
+    with closing(db.core.connect()) as c:
+        c.execute("UPDATE tg_listings SET created_at=?, updated_at=? WHERE id=?",
+                  (time.time() - age_s, time.time() - age_s, lid))
+        c.commit()
+    return lid
+
+
+def test_targets_keep_saved_listings_only_within_24_hours(broker):
+    """I (F11 targets): "nháp chữ, căn nháp, căn vừa lưu <= 24 giờ, bài mới chỉ có ảnh". Căn đã lưu 3 ngày
+    trước không được nằm trong targets. ĐỎ hiện tại: get_item lấy targets = mọi bridge_join_candidates,
+    gồm mọi căn submitted/draft/pending_info tạo trước ảnh, không giới hạn tuổi."""
+    old = _old_saved_listing(3 * 86400)
+    t = time.time() - 600
+    d = _draft(t)
+    s = _stray(t + 120)
+    res = review_queue.get_item(UID, "stray", s, now=t + 200)
+    assert res.get("ok"), res
+    ids = [x["target_id"] for x in _need_key({**res, "kind": "stray"}, "targets")]
+    assert d in ids, ids
+    assert old not in ids, ("căn lưu 3 ngày trước không phải 'căn vừa lưu <= 24 giờ'", ids)
+
+
+def test_photo_waiting_for_text_item_also_gets_suggest(broker):
+    """I (F11): "Mục ảnh lạc (kind=stray) VÀ mục ảnh chờ chữ: list_items thêm suggest". ĐỎ hiện tại:
+    review_queue chỉ thêm suggest/no_suggest_reason cho mục stray; mục photohold thiếu khóa."""
+    t = time.time() - 3600
+    d = _draft(t)
+    row, _ = paste_drafts.create_paste_draft(UID, UID, raw_text="", photo_file_ids=["PHW1", "PHW2"],
+                                             source="photo", forward_source="Zalo", now=t + 120)
+    it = _item("photohold", row["id"], now=t + 200)
+    assert it, [i["kind"] for i in review_queue.list_items(UID, now=t + 200)]
+    sug = _need_key(it, "suggest")
+    assert sug and sug["target_id"] == d and sug["gap_s"] == 120, sug
+
+
+@needs_node
+def test_new_photo_only_post_is_picked_then_bottom_button(tmp_path):
+    """I (mẫu ui/mock-bridge-canxem-2026-11-25/ 02b, 04): "Bài mới chỉ có ảnh" là một lựa chọn như các bài
+    khác; chạm vào thì chọn nó và bật nút đáy "Ghép vào bài", CHƯA gửi gì; bấm nút đáy mới làm.
+    ĐỎ hiện tại: pages-canxem.js gắn click của [data-new-post] chạy thẳng run('new_post') -> gửi POST
+    ngay khi chạm, nút đáy vẫn tắt."""
+    r = v3(tmp_path, PATH, replies=_reply(NO_SUG), steps=[{"click": "text:Bài mới chỉ có ảnh"}])
+    after = r["afters"][0]
+    assert after["hit"], "có lựa chọn 'Bài mới chỉ có ảnh' trên màn"
+    posts = [c for c in r.get("calls", []) if not c.startswith("GET ")]
+    assert posts == [], ("chạm lựa chọn chưa được gửi gì", posts)
+    main = (after["buttons"] or {}).get("main") or {}
+    assert main.get("text") == "Ghép vào bài" and not main.get("disabled"), after["buttons"]

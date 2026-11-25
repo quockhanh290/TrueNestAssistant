@@ -446,7 +446,8 @@ async def _send_supplement_result(ctx, uid, chat_id, listing_id, result):
         return await ctx.bot.send_message(
             chat_id, f"{label} đang khác thông tin trên thẻ. {get_pronoun(uid).capitalize()} muốn Đổi hay Giữ ạ?",
             reply_markup=markup, **quote)
-    sent = await ctx.bot.send_message(
+    sent = await _send_summary_card(
+        ctx,
         chat_id, _supplement_prefix(result) + summary,
         reply_markup=keyboard, **quote)
     _remember_summary_card(uid, chat_id, listing_id, sent)
@@ -2046,8 +2047,8 @@ async def _route_bridge_photos(ctx, uid, chat_id, file_ids, bridge_source,
         paste_drafts.save_hold_choice(hold_id, choice)
         title = (recent[0]["label"] or "bài gần nhất")[:40]
         markup = InlineKeyboardMarkup([
-            [InlineKeyboardButton("Có", callback_data=f"bridgejoin:yes:{hold_id}")],
-            [InlineKeyboardButton("Không", callback_data=f"bridgejoin:no:{hold_id}")],
+            [InlineKeyboardButton("Có", callback_data=f"editval:bridgejoin:yes:{hold_id}")],
+            [InlineKeyboardButton("Không", callback_data=f"editval:bridgejoin:no:{hold_id}")],
         ])
         with relay_as("join_ask"):
             await ctx.bot.send_message(
@@ -2097,6 +2098,19 @@ async def _route_forward_loose(update, ctx, uid, file_ids, *, is_album):
         origin_ts=forward_origin_ts(msg),
         album_starts_new=forwarded_by_person,
         has_matching_text_draft=bool(matching_text_rows), sent_at=_sent_ts(msg))
+
+    # The established Telegram-forward flow asks which post when several
+    # text-only posts are waiting.  A bridge-created draft must not make a
+    # later ordinary Telegram forward silently attach to only the matching
+    # sender row.
+    all_text_rows = [
+        row for row in db.list_paste_drafts(uid)
+        if (row.get("raw_text") or "").strip()]
+    if (action == "join_text"
+            and get_forward_source(msg) not in ("Zalo", "WhatsApp")
+            and len(all_text_rows) >= 2):
+        await _ask_forward_text_choice(update, ctx, uid, all_text_rows, file_ids)
+        return
 
     if action == "join_text":
         row = db.get_paste_draft(state.get("draft_id"), broker_id=uid)
@@ -2156,9 +2170,7 @@ async def _route_forward_loose(update, ctx, uid, file_ids, *, is_album):
             ctx, uid, msg.chat.id, file_ids, bridge_source, msg.message_id)
         return
 
-    text_rows = matching_text_rows or [
-        row for row in db.list_paste_drafts(uid)
-        if (row.get("raw_text") or "").strip()]
+    text_rows = matching_text_rows or all_text_rows
     if text_rows:
         await _ask_forward_text_choice(update, ctx, uid, text_rows, file_ids)
         return
@@ -2988,7 +3000,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
             return listing_id
     if (l and fwd_source not in ("Zalo", "WhatsApp") and await _ask_bundle(
             ctx, chat_id, uid, l, confirming_data,
-            **({"reply_to_message_id": reply_to_message_id} if reply_to_message_id else {})):
+            **({"reply_to_message_id": reply_to_message_id} if reply_to_message_id else {}))):
         await send_offtopic_note(ctx, chat_id, uid)
         return listing_id
     ctx.user_data["confirming"] = confirming_data

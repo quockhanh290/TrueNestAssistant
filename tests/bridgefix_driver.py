@@ -155,6 +155,18 @@ if SPEC.get("mut") == "auto_save":
         return made
     review_queue.create_draft_listing = _auto
 
+if SPEC.get("mut") == "join_raises":
+    # Item K: the photo join inside the bridge outbox job fails.
+    from intake import feat_intake as _fi
+
+    async def _boom(*a, **k):
+        raise RuntimeError("join failed (test mutation)")
+    _fi._complete_kept_photo = _boom
+for _mod, _name, _val in SPEC.get("patch") or []:
+    # Item C: thresholds must be read from the named constants, not a literal 600.
+    import importlib
+    setattr(importlib.import_module(_mod), _name, _val)
+
 _real_builder = Application.builder
 Application.builder = staticmethod(lambda: _real_builder().request(FakeReq())
                                    .get_updates_request(FakeReq()))
@@ -493,6 +505,81 @@ async def _story(steps):
                                  "width": 1280, "height": 960, "file_size": 1000}]
             await app.update_queue.put(Update.de_json(
                 {"update_id": 700000 + _seq["mid"], "message": msg}, app.bot))
+        elif "tap_relay" in st:
+            # New step: the broker taps option n of the newest mirrored question ON TELEGRAM
+            # (same callback_data the bot put on the button).
+            rows = [x for x in _relay_rows() if x["options"]]
+            opt = next((o for o in (rows[-1]["options"] if rows else [])
+                        if o.get("n") == int(st["tap_relay"])), None)
+            mark["tapped"] = (opt or {}).get("data")
+            if opt:
+                await _tap(opt["data"], 300 + len(log))
+                await _quiet(still=1.2, cap=10.0)
+        elif "tg_album" in st:
+            # New step: a plain Telegram album (media_group_id), hidden user NOT a bridge label.
+            _seq["mid"] += 1
+            mg = f"TGMG{_seq['mid']}"
+            for k in st["tg_album"]:
+                _seq["mid"] += 1
+                msg = {"message_id": 70000 + _seq["mid"], "date": int(time.time()),
+                       "chat": {"id": UID, "type": "private"}, "media_group_id": mg,
+                       "from": {"id": UID, "is_bot": False, "first_name": "Broker"},
+                       "forward_origin": {"type": "hidden_user", "date": int(time.time()),
+                                          "sender_user_name": st.get("label", "Chị Hoa")},
+                       "photo": [{"file_id": f"BRG{k}", "file_unique_id": f"tga{k}",
+                                  "width": 1280, "height": 960, "file_size": 1000}]}
+                await app.update_queue.put(Update.de_json(
+                    {"update_id": 700000 + _seq["mid"], "message": msg}, app.bot))
+        elif "forward_as" in st:
+            # New step: a bridge forward for ANOTHER broker (item E4).
+            f = st["forward_as"]
+            payload = {"broker_id": int(f["broker"]), "source": chan, "text": f.get("text") or "",
+                       "photos": [], "spool": ""}
+            if f.get("src_ref") is not None:
+                payload["src_ref"] = f["src_ref"]
+            db.queue_notification("bridge_forward", None, payload)
+        elif "age_broker" in st:
+            # New step: like "age" but for another broker (item E4).
+            from contextlib import closing
+            from db.core import connect
+            ab = st["age_broker"]
+            with closing(connect()) as c:
+                for table in ("paste_drafts", "paste_photo_holds", "tg_listings", "bridge_source"):
+                    cols = {r[1] for r in c.execute(f"PRAGMA table_info({table})")}
+                    for col in ("created_at", "updated_at"):
+                        if col in cols:
+                            c.execute(f"UPDATE {table} SET {col} = {col} - ? "
+                                      f"WHERE broker_id = ? AND {col} IS NOT NULL",
+                                      (float(ab["s"]), int(ab["broker"])))
+                c.commit()
+        elif "run_job_fail" in st:
+            # New step: run a job while send_message to `fail_chat` raises (item E3/E4).
+            from intake import feat_bridge
+            fn = getattr(feat_bridge, st["run_job_fail"], None)
+            bad = int(st["fail_chat"])
+
+            class _FailBot:
+                def __getattr__(self, name):
+                    return getattr(app.bot, name)
+
+                async def send_message(self, chat_id, *a, **k):
+                    if int(chat_id) == bad:
+                        raise OSError("send failed (test)")
+                    return await app.bot.send_message(chat_id, *a, **k)
+            try:
+                fake_ctx = type("C", (), {"bot": _FailBot(), "application": app,
+                                         "job_queue": app.job_queue, "user_data": {}})()
+                await fn(fake_ctx)
+            except Exception as exc:  # noqa: BLE001 - the test reads it
+                mark["error"] = type(exc).__name__ + ": " + str(exc)[:120]
+            await asyncio.sleep(0.5)
+            if st.get("count_broker"):
+                from contextlib import closing
+                from db.core import connect
+                with closing(connect()) as c:
+                    mark["other_texts"] = [r[0] for r in c.execute(
+                        "SELECT text FROM bridge_relay_out WHERE broker_id = ? ORDER BY id",
+                        (int(st["count_broker"]),))]
         elif "answer" in st:
             a = st["answer"]
             q = a.get("quote", "none")
