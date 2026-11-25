@@ -34,11 +34,27 @@ def migrate(conn) -> None:
         );
         CREATE INDEX IF NOT EXISTS idx_bridge_relay_pending
             ON bridge_relay_out(channel, id) WHERE sent_at IS NULL;
+        CREATE TABLE IF NOT EXISTS bridge_source (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            broker_id INTEGER NOT NULL,
+            channel TEXT NOT NULL,
+            tg_message_id INTEGER,
+            src_ref TEXT NOT NULL,
+            created_at REAL NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_bridge_source_latest
+            ON bridge_source(broker_id, channel, created_at DESC, id DESC);
+        CREATE TABLE IF NOT EXISTS bridge_review_notice (
+            draft_id TEXT PRIMARY KEY,
+            broker_id INTEGER NOT NULL,
+            told_at REAL NOT NULL
+        );
         """
     )
     # BRIDGEREPLY: external message id of the sent question + closed marker.
     cols = {r[1] for r in conn.execute("PRAGMA table_info(bridge_relay_out)")}
-    for name, ddl in (("ext_msg_id", "TEXT"), ("answered_at", "REAL")):
+    for name, ddl in (("ext_msg_id", "TEXT"), ("answered_at", "REAL"),
+                      ("quote_ref", "TEXT"), ("styles_json", "TEXT")):
         if name in cols:
             continue
         try:
@@ -124,35 +140,71 @@ def _span(row: dict):
     return (min(ns), max(ns)) if ns else None
 
 
+def add_source(broker_id: int, channel: str, tg_message_id, src_ref: str,
+               *, now=None, path=None) -> bool:
+    """Remember one incoming bridge message without ever logging its opaque ref."""
+    if channel not in CHANNELS or src_ref in (None, ""):
+        return False
+    stamp = time.time() if now is None else float(now)
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        conn.execute(
+            "INSERT INTO bridge_source(broker_id,channel,tg_message_id,src_ref,created_at)"
+            " VALUES (?,?,?,?,?)",
+            (int(broker_id), channel, tg_message_id, str(src_ref), stamp))
+        conn.commit()
+    return True
+
+
+def source_for_message(broker_id: int, channel: str, tg_message_id, *, path=None):
+    if tg_message_id is None:
+        return None
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        row = conn.execute(
+            "SELECT * FROM bridge_source WHERE broker_id=? AND channel=?"
+            " AND tg_message_id=? ORDER BY created_at DESC,id DESC LIMIT 1",
+            (int(broker_id), channel, int(tg_message_id))).fetchone()
+        return dict(row) if row else None
+
+
+def latest_source(broker_id: int, channel: str, *, path=None):
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        row = conn.execute(
+            "SELECT * FROM bridge_source WHERE broker_id=? AND channel=?"
+            " ORDER BY created_at DESC,id DESC LIMIT 1",
+            (int(broker_id), channel)).fetchone()
+        return dict(row) if row else None
+
+
+def mark_review_told(draft_id: str, broker_id: int, *, now=None, path=None) -> bool:
+    stamp = time.time() if now is None else float(now)
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO bridge_review_notice(draft_id,broker_id,told_at)"
+            " VALUES (?,?,?)", (str(draft_id), int(broker_id), stamp))
+        conn.commit()
+        return cur.rowcount == 1
+
+
 def add_relay(broker_id: int, channel: str, text: str, options: list,
-              tg_message_id, *, now=None, path=None) -> bool:
+              tg_message_id, *, now=None, path=None, quote_ref=None,
+              styles_json=None, sent_at=None) -> bool:
     stamp = time.time() if now is None else float(now)
     if not text or active_channel(broker_id, channel=channel, now=stamp, path=path) is None:
         return False
     with closing(connect(path)) as conn:
         migrate(conn)
-        opts = list(options or [])
-        if opts:
-            others, replaced = [], None
-            for r in _open_rows(conn, broker_id, channel, stamp):
-                if tg_message_id is not None and r.get("tg_message_id") == tg_message_id:
-                    replaced = replaced or r
-                else:
-                    others.append(r)
-            spans = [sp for sp in map(_span, others) if sp]
-            base = max((sp[1] for sp in spans), default=0)
-            if replaced is not None and _span(replaced):
-                keep = _span(replaced)[0] - 1
-                lo, hi = keep + 1, keep + len(opts)
-                if not any(sp[0] <= hi and lo <= sp[1] for sp in spans):
-                    base = keep
-            opts = [{**o, "n": base + i} if isinstance(o, dict) else o
-                    for i, o in enumerate(opts, 1)]
+        opts = [{**o, "n": i} if isinstance(o, dict) else o
+                for i, o in enumerate(list(options or []), 1)]
         conn.execute(
             "INSERT INTO bridge_relay_out(broker_id,channel,text,options_json,"
-            "tg_message_id,created_at) VALUES (?,?,?,?,?,?)",
+            "tg_message_id,created_at,quote_ref,styles_json,sent_at) VALUES (?,?,?,?,?,?,?,?,?)",
             (int(broker_id), channel, text,
-             json.dumps(opts, ensure_ascii=False), tg_message_id, stamp))
+             json.dumps(opts, ensure_ascii=False), tg_message_id, stamp,
+             quote_ref, styles_json, sent_at))
         conn.commit()
     return True
 
@@ -170,6 +222,22 @@ def relay_by_ext_ids(broker_id: int, channel: str, ext_ids, *, path=None):
             f" AND ext_msg_id IN ({marks}) ORDER BY id DESC LIMIT 1",
             (int(broker_id), channel, *ids)).fetchone()
         return dict(row) if row else None
+
+
+def latest_version(broker_id: int, channel: str, tg_message_id, *, path=None):
+    if tg_message_id is None:
+        return None
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        row = conn.execute(
+            "SELECT * FROM bridge_relay_out WHERE broker_id=? AND channel=?"
+            " AND tg_message_id=? ORDER BY id DESC LIMIT 1",
+            (int(broker_id), channel, int(tg_message_id))).fetchone()
+        if not row:
+            return None
+        out = dict(row)
+        out["options"] = _decode_options(out.get("options_json"))
+        return out
 
 
 def mark_row_answered(row_id: int, *, now=None, path=None) -> None:

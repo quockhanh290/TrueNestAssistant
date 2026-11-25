@@ -130,7 +130,8 @@ def _migrate_photo_holds(conn):
                       ("caption", "TEXT"), ("told_at", "REAL"),
                       # PRODFIX K4 19/11: the paged "which post?" buttons, so
                       # "▸" still works after a restart while the photos are held.
-                      ("choice_json", "TEXT")):
+                      ("choice_json", "TEXT"),
+                      ("forward_source", "TEXT")):
         if name not in cols:
             conn.execute(
                 f"ALTER TABLE paste_photo_holds ADD COLUMN {name} {ddl}")
@@ -410,16 +411,17 @@ def summary_photo_targets(current_listing, queued_listings, drafts):
     return [targets[i] for i in order]
 
 
-def hold_photos_for_choice(broker_id, photo_file_ids, now=None):
+def hold_photos_for_choice(broker_id, photo_file_ids, now=None, forward_source=None):
     """Persist album photos until the broker selects a kept text post."""
     now = time.time() if now is None else now
     hold_id = "ph:" + uuid.uuid4().hex[:16]
     with closing(connect()) as conn:
         conn.execute(
             "INSERT INTO paste_photo_holds "
-            "(id, broker_id, photo_file_ids, created_at, expires_at) VALUES (?, ?, ?, ?, ?)",
+            "(id, broker_id, photo_file_ids, created_at, expires_at, forward_source)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
             (hold_id, broker_id, json.dumps(list(photo_file_ids), ensure_ascii=False),
-             now, now + PASTE_DRAFT_TTL))
+             now, now + PASTE_DRAFT_TTL, forward_source))
         conn.commit()
     return hold_id
 

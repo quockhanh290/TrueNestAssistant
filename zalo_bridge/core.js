@@ -114,7 +114,9 @@ function createCore(deps) {
     const { buffers, failed } = await downloadPhotos(b);
     let result = null;
     try {
-      result = await deps.forwardPost({ tgId, text: b.combined_text, photoBuffers: buffers });
+      const anchor = quoteFor(sender, b);
+      result = await deps.forwardPost({ tgId, text: b.combined_text, photoBuffers: buffers,
+        srcRef: anchor ? JSON.stringify(anchor) : null });
     } catch { result = null; }
 
     if (result && result.ok) {
@@ -218,9 +220,10 @@ function createCore(deps) {
     }
 
     if (ev.kind === "text" && text.length <= 300 && deps.answerToBot) {
-      const answered = await deps.answerToBot(tgId, ev.body || "", raw.replyTo || []);
+      const srcRef = raw.quoteData ? JSON.stringify(raw.quoteData) : null;
+      const answered = await deps.answerToBot(tgId, ev.body || "", raw.replyTo || [], srcRef);
       if (answered && answered.ok) {
-        console.log(`bridge answer kind=${answered.kind} quote=${answered.quote || "none"}`);
+        console.log(`bridge answer kind=${answered.kind} quote=${answered.quote || "none"} why=${answered.why || "none"}`);
         return;
       }
     }
@@ -253,9 +256,18 @@ function createCore(deps) {
       const rows = await deps.getRelayRows() || [];
       for (const row of rows) {
         if (!row.recipient) continue;
-        const suffix = (row.options || []).map((o) => `\n${o.n}. ${o.label || ""}`).join("");
+        let quote = null; let styles = null;
+        try { quote = row.quote_ref ? JSON.parse(row.quote_ref) : null; } catch { quote = null; }
+        try { styles = row.styles_json ? JSON.parse(row.styles_json) : null; } catch { styles = null; }
         try {
-          const res = await deps.send(String(row.recipient), String(row.text || "") + suffix, null);
+          let res;
+          try {
+            res = await deps.send(String(row.recipient), String(row.text || ""), quote, styles);
+          } catch (err) {
+            if (!styles) throw err;
+            console.log("bridge send styles=fallback");
+            res = await deps.send(String(row.recipient), String(row.text || ""), quote, null);
+          }
           const mid = res && res.message ? res.message.msgId : null;
           const extId = mid === undefined || mid === null || String(mid) === "" ? null : String(mid);
           if (deps.markRelaySent) await deps.markRelaySent(row.id, extId);

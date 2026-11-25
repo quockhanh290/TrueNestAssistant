@@ -293,10 +293,13 @@ def register_jobs(app):
     app.job_queue.run_repeating(_outbox_send_job, interval=2, first=2,
                                 name="outbox_send",
                                 job_kwargs={"max_instances": 1, "coalesce": True})
-    from intake.feat_bridge import install_skip_log_filter
+    from intake.feat_bridge import install_skip_log_filter, text_wait_review_job
     install_skip_log_filter()
     app.job_queue.run_repeating(_bridge_outbox_job, interval=0.25, first=0.1,
                                 name="bridge_outbox_send",
+                                job_kwargs={"max_instances": 1, "coalesce": True})
+    app.job_queue.run_repeating(text_wait_review_job, interval=60, first=60,
+                                name="bridge_text_wait_review",
                                 job_kwargs={"max_instances": 1, "coalesce": True})
     app.job_queue.run_repeating(feat_renter_dispatch.dispatch_tick, interval=30, first=12,
                                 name="renter_dispatch_tick")
@@ -908,7 +911,7 @@ def _record_text_intake(update, ctx, uid, text, forward_source):
 
 
 _INTAKE_CALLBACK_PREFIXES = (
-    "paste:", "dup:", "imgdup:", "cfm:save:", "cfm:edit:",
+    "paste:", "bridgejoin:", "dup:", "imgdup:", "cfm:save:", "cfm:edit:",
     "cfm:area:", "cfm:area_keep:", "cfm:area0:", "cfm:area1:",
     "cfm:area2:", "cfm:area3:", "cfm:area4:", "cfm:add_hl:",
     "cfm:hl_done:", "savedskip:", "b70:",
@@ -932,6 +935,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     # text_override: the caption of a lone video (owner popup 07/11).
     text = (text_override if text_override is not None
             else update.message.text or "")
+    log.info("intake route uid=%s action=route_action", uid)
     log.info("intake text uid=%s %s", uid, describe(update.message))
     # Text leaves the explicit mini-app photo handoff before normal routing.
     if ctx.user_data.get("web_photo_target"):
@@ -1591,6 +1595,9 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             return
     if data.startswith("paste:"):
         await feat_intake.kept_paste_callback(update, ctx)
+        return
+    if data.startswith("bridgejoin:"):
+        await feat_intake.bridge_join_callback(update, ctx)
         return
     if _leaves_pending_steps(data):
         # plain navigation keeps a guided intake; "new listing" restarts it

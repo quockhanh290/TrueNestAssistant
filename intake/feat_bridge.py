@@ -28,7 +28,7 @@ from telegram import InputMediaPhoto, Update
 
 import bridge_save
 from db import bridge as bridge_db
-from intake.bridge_relay import suppress_relay
+from intake.bridge_relay import relay_as, suppress_relay
 
 log = logging.getLogger(__name__)
 
@@ -171,6 +171,26 @@ async def handle_bridge_forward(ctx, payload):
         bridge_db.open_session(broker_id, source)
         with suppress_relay():
             updates = await _post_original(ctx, broker_id, text, photos, label)
+        src_ref = payload.get("src_ref")
+        if src_ref not in (None, ""):
+            for data in updates:
+                message = data.get("message") or {}
+                bridge_db.add_source(broker_id, source, message.get("message_id"), src_ref)
+        if photos and not text:
+            from intake import feat_intake
+            file_ids = []
+            for data in updates:
+                sizes = (data.get("message") or {}).get("photo") or []
+                if sizes:
+                    file_ids.append(sizes[-1].get("file_id"))
+            file_ids = [value for value in file_ids if value]
+            if file_ids:
+                await feat_intake._route_bridge_photos(
+                    ctx, broker_id, broker_id, file_ids, label,
+                    (updates[0].get("message") or {}).get("message_id"))
+                log.info("bridge forward (%s) broker=%s routed %d bridge photos",
+                         source, broker_id, len(file_ids))
+                return
         # Same door as polled updates: the update queue, so the per-broker
         # ordering lock (core.concurrency) applies exactly as for a forward.
         queue = ctx.application.update_queue
@@ -205,8 +225,47 @@ async def handle_bridge_answer(ctx, payload):
                         "chat": {"id": broker_id, "type": "private"},
                         "text": "bridge callback"}}}
     else:
+        message_id = next(_update_ids)
         raw = {"update_id": next(_update_ids), "message": {
-            "message_id": next(_update_ids), "date": now,
+            "message_id": message_id, "date": now,
             "chat": {"id": broker_id, "type": "private"},
             "from": _user(broker_id), "text": payload.get("text") or ""}}
+        reply_mid = payload.get("tg_message_id")
+        if reply_mid is not None:
+            raw["message"]["reply_to_message"] = {
+                "message_id": int(reply_mid), "date": now,
+                "chat": {"id": broker_id, "type": "private"},
+                "from": {"id": 1, "is_bot": True, "first_name": "Bot"},
+                "text": "bridge question"}
+    src_ref = payload.get("src_ref")
+    if src_ref not in (None, ""):
+        bridge_db.add_source(broker_id, channel,
+                             raw.get("message", {}).get("message_id"), src_ref)
     await ctx.application.update_queue.put(Update.de_json(raw, ctx.bot))
+
+
+async def text_wait_review_job(ctx):
+    """Move bridge text-only posts older than ten minutes to review, once."""
+    now = time.time()
+    from db import paste_drafts
+    from db.core import connect
+    from contextlib import closing
+    with closing(connect()) as conn:
+        brokers = [r[0] for r in conn.execute(
+            "SELECT DISTINCT broker_id FROM paste_drafts WHERE forward_source IN ('Zalo','WhatsApp')"
+            " AND raw_text<>'' AND photo_file_ids IN ('','[]') AND created_at<=?",
+            (now - 600,)).fetchall()]
+    for broker_id in brokers:
+        for row in paste_drafts.list_paste_drafts(broker_id, now=now):
+            if (row.get("forward_source") not in ("Zalo", "WhatsApp")
+                    or not (row.get("raw_text") or "").strip()
+                    or row.get("photo_file_ids")
+                    or now - float(row.get("created_at") or now) <= 600):
+                continue
+            if not bridge_db.mark_review_told(row["id"], broker_id, now=now):
+                continue
+            with relay_as("review_sent"):
+                await ctx.bot.send_message(
+                    broker_id,
+                    "Em chưa chắc tin này đi với ảnh nào, đã đưa vào mục Cần xem trong TrueNest để anh/chị ghép.",
+                    reply_to_message_id=row.get("reply_to_message_id"))

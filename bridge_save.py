@@ -47,7 +47,7 @@ def _ext(data: bytes) -> str:
 
 
 def forward_to_bot(telegram_id: int, text: str, photo_datas: list,
-                   channel: str) -> dict:
+                   channel: str, src_ref=None) -> dict:
     """Queue one forwarded post (text + photo bytes) for the broker's bot.
 
     Returns {ok, photos_ok, photos_failed, error}. Non-image bytes are not
@@ -73,31 +73,48 @@ def forward_to_bot(telegram_id: int, text: str, photo_datas: list,
         return {"ok": False, "photos_ok": 0, "photos_failed": failed, "error": "empty"}
     db.queue_notification(OUTBOX_NTYPE, request_id=None, payload={
         "broker_id": telegram_id, "source": channel, "text": text,
-        "photos": paths, "spool": folder if paths else ""})
+        "photos": paths, "spool": folder if paths else "", "src_ref": src_ref})
     log.info("bridge forward (%s): broker=%s text=%d chars photos %d ok/%d fail",
              channel, telegram_id, len(text), len(paths), failed)
     return {"ok": True, "photos_ok": len(paths), "photos_failed": failed, "error": None}
 
 
-def _remind(telegram_id, channel, number, open_rows, quote) -> dict:
+def _remind(telegram_id, channel, number, rows, quote, why) -> dict:
     """Tell the broker which questions are waiting; nothing goes to the bot."""
     from db import bridge as bridge_db
-    if open_rows:
-        lines = [f"Số {number} không khớp câu hỏi nào đang chờ. Các câu đang chờ:"]
-        for row in reversed(open_rows):                       # newest last
-            head = ((row.get("text") or "").strip().splitlines() or [""])[0][:60]
-            ns = [int(o["n"]) for o in row["options"] if str(o.get("n", "")).isdigit()]
-            span = "" if not ns else (str(ns[0]) if min(ns) == max(ns) else f"{min(ns)}–{max(ns)}")
-            lines.append(f"• {head}: {span}")
-        text = "\n".join(lines)
+    if why == "quoted_closed":
+        text = "Câu hỏi đó đã xong rồi ạ."
+    elif why == "need_quote":
+        text = "Câu này đang chờ anh/chị trả lời — trả lời vào đây giúp em nhé."
     else:
-        text = "Câu hỏi đó đã xong, hiện không còn câu nào chờ trả lời."
-    bridge_db.add_relay(telegram_id, channel, text, [], None)
+        row = rows[0] if rows else None
+        text = f"Số {number} không thuộc câu hỏi này."
+        if row:
+            lines = [text]
+            lines.extend(f"{o['n']}. {o.get('label') or ''}" for o in row.get("options") or [])
+            text = "\n".join(lines)
+
+    if why == "need_quote" and len(rows) >= 2:
+        if channel == "whatsapp":
+            for row in reversed(rows):
+                bridge_db.add_relay(telegram_id, channel, text, [], None,
+                                    quote_ref=row.get("ext_msg_id"))
+        else:
+            heads = [((r.get("text") or "").splitlines() or [""])[0][:60]
+                     for r in reversed(rows)]
+            fallback = ("Đang có các câu hỏi chờ:\n" + "\n".join(f"• {h}" for h in heads)
+                        + "\nAnh/chị trích dẫn đúng câu hỏi rồi gõ số nhé.")
+            bridge_db.add_relay(telegram_id, channel, fallback, [], None)
+            quote = "self_unavailable"
+    else:
+        qref = rows[0].get("ext_msg_id") if why == "need_quote" and rows else None
+        bridge_db.add_relay(telegram_id, channel, text, [], None, quote_ref=qref)
     bridge_db.refresh_session(telegram_id, channel)
-    return {"ok": True, "kind": "remind", "quote": quote}
+    return {"ok": True, "kind": "remind", "quote": quote, "why": why}
 
 
-def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None) -> dict:
+def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
+                  src_ref=None) -> dict:
     """Queue a linked bridge reply as a Telegram tap, typed text, or a reminder.
 
     BRIDGEREPLY (24/11): a quoted message picks the question it quotes; else a
@@ -115,7 +132,9 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None) -> 
         return {"ok": False, "error": "no_session"}
 
     ids = [str(q) for q in (quote_ids or []) if q is not None and str(q) != ""]
-    quoted = bridge_db.relay_by_ext_ids(telegram_id, channel, ids) if ids else None
+    quoted_old = bridge_db.relay_by_ext_ids(telegram_id, channel, ids) if ids else None
+    quoted = (bridge_db.latest_version(telegram_id, channel, quoted_old.get("tg_message_id"))
+              if quoted_old and quoted_old.get("tg_message_id") is not None else quoted_old)
     quote = "matched" if quoted else ("unmatched" if ids else "none")
     open_rows = bridge_db.open_relays(telegram_id, channel)
     numbered = re.fullmatch(r"\s*(\d+)\.?\s*", original)
@@ -127,16 +146,22 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None) -> 
     if numbered:
         n = int(numbered.group(1))
         if quoted:
-            row = next((r for r in open_rows if r["id"] == quoted["id"]), None)
-            selected = pick(row, n) if row else None
+            row = quoted
+            if not row.get("options"):
+                return _remind(telegram_id, channel, n, [row], quote, "quoted_closed")
+            selected = pick(row, n)
+            if not selected:
+                return _remind(telegram_id, channel, n, [row], quote,
+                               "number_not_in_quoted")
         else:
-            for cand in open_rows:                             # newest first
-                selected = pick(cand, n)
-                if selected:
-                    row = cand
-                    break
-        if not selected and (quoted or open_rows):
-            return _remind(telegram_id, channel, n, open_rows, quote)
+            if len(open_rows) >= 2:
+                return _remind(telegram_id, channel, n, open_rows, quote, "need_quote")
+            if len(open_rows) == 1:
+                row = open_rows[0]
+                selected = pick(row, n)
+                if not selected:
+                    return _remind(telegram_id, channel, n, [row], quote,
+                                   "number_not_in_quoted")
 
     payload = {"broker_id": int(telegram_id), "channel": channel}
     if selected:
@@ -146,6 +171,8 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None) -> 
         ref = quoted or bridge_db.latest_relay(telegram_id, channel)
         payload.update(kind="text", text=original,
                        tg_message_id=(ref or {}).get("tg_message_id"))
+    if src_ref not in (None, ""):
+        payload["src_ref"] = src_ref
     bridge_db.queue_answer(payload)
     if selected:
         bridge_db.mark_row_answered(row["id"])

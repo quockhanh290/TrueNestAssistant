@@ -13,6 +13,7 @@ import time
 import datetime
 from types import SimpleNamespace
 import unicodedata
+from contextlib import nullcontext
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Message, Update, WebAppInfo
 from telegram.error import NetworkError, TimedOut
@@ -38,6 +39,7 @@ from media import listing_photos
 from media import photo_store
 from intake import bundle70
 from intake import review_queue
+from intake.bridge_relay import relay_as
 from listings.amenities import AMENITY_LABELS
 from intake.normalize import normalize_phone
 from tgkit.msg_shape import describe
@@ -79,10 +81,12 @@ async def _best_effort(label, call, *args, **kwargs):
 async def _send_summary_card(ctx, chat_id, text, **kwargs):
     """Retry one transient Telegram failure without repeating DB work."""
     try:
-        return await ctx.bot.send_message(chat_id, text, **kwargs)
+        with relay_as("card") if bridge_db.active_channel(chat_id) else nullcontext():
+            return await ctx.bot.send_message(chat_id, text, **kwargs)
     except (TimedOut, NetworkError):
         log.warning("summary card send failed; retrying once", exc_info=True)
-        return await ctx.bot.send_message(chat_id, text, **kwargs)
+        with relay_as("card") if bridge_db.active_channel(chat_id) else nullcontext():
+            return await ctx.bot.send_message(chat_id, text, **kwargs)
 
 
 async def _run_intake_task(label, operation, recover):
@@ -1877,6 +1881,51 @@ async def _ask_forward_text_choice(update, ctx, uid, rows, file_ids):
     _forward_state(ctx, update.message, "held", hold_id=hold_id)
 
 
+async def bridge_join_callback(update, ctx):
+    """Resolve the durable F10 yes/no suggestion from Telegram or a bridge tap."""
+    q = update.callback_query
+    parts = (q.data or "").split(":", 2)
+    if len(parts) != 3 or parts[1] not in ("yes", "no"):
+        return
+    answer, hold_id = parts[1], parts[2]
+    uid = q.from_user.id
+    choice = paste_drafts.hold_choice(uid, hold_id) or {}
+    target = choice.get("target") or {}
+    hold = paste_drafts.get_photo_hold(uid, hold_id)
+    if not hold:
+        await q.edit_message_text("Mục này đã được xử lý rồi ạ.")
+        return
+    if answer == "no":
+        with relay_as("review_sent"):
+            await ctx.bot.send_message(
+                uid,
+                f"Dạ, em đã đưa {len(hold.get('photo_file_ids') or [])} ảnh này vào mục Cần xem trong TrueNest để anh/chị ghép.")
+        await q.edit_message_reply_markup(reply_markup=None)
+        return
+    if target.get("target_kind") != "hold":
+        result = review_queue.attach(uid, hold_id, target.get("target_kind"),
+                                     target.get("target_id"), source="bot")
+        if not result.get("ok"):
+            await q.edit_message_text("Mục này đã được xử lý rồi ạ.")
+            return
+        with relay_as("photo_merged"):
+            await ctx.bot.send_message(
+                uid, f"Đã ghép {choice.get('photo_count') or 0} ảnh vào bài {target.get('label') or 'đã chọn'}.")
+        return
+    row = db.get_paste_draft(target.get("target_id"), broker_id=uid)
+    if not row:
+        await q.edit_message_text("Bài được gợi ý không còn nữa ạ.")
+        return
+    listing_id = await _complete_kept_photo(
+        uid, row, list(hold.get("photo_file_ids") or []), ctx)
+    if listing_id:
+        paste_drafts.claim_photo_hold(uid, hold_id)
+        with relay_as("photo_merged"):
+            await ctx.bot.send_message(
+                uid, f"Đã ghép {choice.get('photo_count') or 0} ảnh vào bài {target.get('label') or 'đã chọn'}.")
+        await q.edit_message_reply_markup(reply_markup=None)
+
+
 def _late_photo_drafts(uid, confirming):
     """Kept text-only posts eligible for a summary-waiting photo choice."""
     listing = db.get_listing((confirming or {}).get("listing_id"))
@@ -1973,6 +2022,50 @@ async def _ask_forward_recent_listing(update, ctx, uid, listing, file_ids):
     _forward_state(ctx, update.message, "stray", listing_id=listing["id"])
 
 
+async def _route_bridge_photos(ctx, uid, chat_id, file_ids, bridge_source,
+                               reply_to_message_id):
+    """F10 decision shared by single photos and debounced albums."""
+    candidates = review_queue.bridge_join_candidates(uid, time.time())
+    recent = [c for c in candidates if c["gap_s"] <= 600]
+    if len(recent) == 1 and recent[0]["target_kind"] == "hold":
+        target = db.get_paste_draft(recent[0]["target_id"], broker_id=uid)
+        if target:
+            listing_id = await _complete_kept_photo(uid, target, file_ids, ctx)
+            if listing_id:
+                with relay_as("photo_merged"):
+                    await ctx.bot.send_message(
+                        chat_id, f"Đã ghép {len(file_ids)} ảnh vào bài {recent[0]['label']}.",
+                        reply_to_message_id=reply_to_message_id)
+                log.info("bridge join gap_s=%s level=sure", recent[0]["gap_s"])
+                return True
+    hold_id = db.hold_photos_for_choice(uid, file_ids, forward_source=bridge_source)
+    if len(recent) >= 2:
+        choice = {"target": {key: recent[0][key] for key in
+                              ("target_kind", "target_id", "label", "gap_s")},
+                  "photo_count": len(file_ids)}
+        paste_drafts.save_hold_choice(hold_id, choice)
+        title = (recent[0]["label"] or "bài gần nhất")[:40]
+        markup = InlineKeyboardMarkup([
+            [InlineKeyboardButton("Có", callback_data=f"bridgejoin:yes:{hold_id}")],
+            [InlineKeyboardButton("Không", callback_data=f"bridgejoin:no:{hold_id}")],
+        ])
+        with relay_as("join_ask"):
+            await ctx.bot.send_message(
+                chat_id, f"Ghép {len(file_ids)} ảnh này vào bài «{title}»?",
+                reply_markup=markup,
+                reply_to_message_id=recent[0]["row"].get("reply_to_message_id"))
+        log.info("bridge join gap_s=%s level=suggest", recent[0]["gap_s"])
+        return True
+    with relay_as("review_sent"):
+        await ctx.bot.send_message(
+            chat_id,
+            f"Em chưa chắc {len(file_ids)} ảnh này thuộc bài nào, đã đưa vào mục Cần xem trong TrueNest để anh/chị ghép.",
+            reply_to_message_id=reply_to_message_id)
+    log.info("bridge join gap_s=%s level=review",
+             candidates[0]["gap_s"] if candidates else None)
+    return True
+
+
 async def _route_forward_loose(update, ctx, uid, file_ids, *, is_album):
     msg = update.message
     state = ctx.user_data.get("forward_join")
@@ -2051,9 +2144,16 @@ async def _route_forward_loose(update, ctx, uid, file_ids, *, is_album):
             _forward_state(ctx, msg, "stray", listing_id=state["listing_id"])
             return
         action = "route"
-    if action == "start":
+    if (action == "start"
+            and get_forward_source(msg) not in ("Zalo", "WhatsApp")):
         await _start_forward_photo_draft(update, ctx, uid, file_ids,
                                          is_album=is_album)
+        return
+
+    bridge_source = get_forward_source(msg)
+    if bridge_source in ("Zalo", "WhatsApp"):
+        await _route_bridge_photos(
+            ctx, uid, msg.chat.id, file_ids, bridge_source, msg.message_id)
         return
 
     text_rows = matching_text_rows or [
@@ -2593,6 +2693,30 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
         return
     if await _forward_relevance_refusal(update, ctx, uid, clean):
         return
+    if fwd_source in ("Zalo", "WhatsApp"):
+        now = time.time()
+        holds = [row for row in paste_drafts.list_photo_holds(uid, now=now)
+                 if row.get("forward_source") in ("Zalo", "WhatsApp")
+                 and 0 <= now - float(row.get("created_at") or 0) <= 600]
+        if len(holds) == 1:
+            claimed = paste_drafts.claim_photo_hold(uid, holds[0]["id"], now=now)
+            if claimed:
+                row, _ = db.create_paste_draft(
+                    uid, msg.chat.id, raw_text="",
+                    photo_file_ids=list(claimed.get("photo_file_ids") or []),
+                    source="photo", forward_source=fwd_source, now=claimed.get("created_at"))
+                listing_id = await complete_photo_first_text(
+                    uid, row, clean, ctx, reply_to_message_id=msg.message_id,
+                    forward_text=True)
+                if listing_id:
+                    with relay_as("photo_merged"):
+                        await ctx.bot.send_message(
+                            msg.chat.id,
+                            f"Đã ghép {len(claimed.get('photo_file_ids') or [])} ảnh vào bài {clean[:40]}.",
+                            reply_to_message_id=msg.message_id)
+                    log.info("bridge join gap_s=%s level=sure",
+                             int(now - float(claimed.get("created_at") or now)))
+                    return
     await _wait_forward_album_in_progress(uid)
     pending_album = _pending_forward_album(uid, msg, fwd_source)
     if pending_album:
@@ -2691,6 +2815,11 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
         burst = (state.get("burst", 1) + 1
                  if action == "keep_text_again" else 1)
         _forward_state(ctx, msg, "text", draft_id=row["id"], burst=burst)
+        if fwd_source in ("Zalo", "WhatsApp"):
+            with relay_as("text_wait"):
+                await ctx.bot.send_message(
+                    msg.chat.id, "Đã nhận tin, anh/chị gửi ảnh trong 10 phút nhé.",
+                    reply_to_message_id=msg.message_id)
 
 
 async def _process_buffer(uid, buf, ctx, field_overrides=None,
@@ -2857,7 +2986,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
                 _say_repost, ctx, listing_id, old, pn,
                 chat_id, uid, forward_source=fwd_source)
             return listing_id
-    if l and await _ask_bundle(
+    if (l and fwd_source not in ("Zalo", "WhatsApp") and await _ask_bundle(
             ctx, chat_id, uid, l, confirming_data,
             **({"reply_to_message_id": reply_to_message_id} if reply_to_message_id else {})):
         await send_offtopic_note(ctx, chat_id, uid)
@@ -3254,7 +3383,8 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
         # L2: one missing required answer ends intake immediately.  Do not
         # open the optional-cost follow-up or the batch-import prompt.
         # B1 (Khanh 11/11): the answer's own "đã nhận ..." line and the save line are ONE message.
-        await _say(f"{fastpath_lead}, căn đã lưu ✅" if fastpath_lead else "Đã lưu ✅")
+        with relay_as("saved") if bridge_db.active_channel(uid) else nullcontext():
+            await _say(f"{fastpath_lead}, căn đã lưu ✅" if fastpath_lead else "Đã lưu ✅")
         await _promote_next_confirming(ctx, chat_id, uid)
         return True
     optional = db.get_listing(listing_id).get("parsed") or {}
@@ -3312,7 +3442,8 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
             save_text += "\n\n" + tip.removeprefix("✅ Đã lưu! ")
     except Exception:
         log.warning("proactive listing tip failed", exc_info=True)
-    await _say(save_text, batch_kb)
+    with relay_as("saved") if bridge_db.active_channel(uid) else nullcontext():
+        await _say(save_text, batch_kb)
     await _promote_next_confirming(ctx, chat_id, uid)
     return True
 
@@ -5168,12 +5299,14 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
         # grouped questions is still unanswered.  Sending a new message here
         # would duplicate the remaining question and make an old tap fall
         # through to the listing-management handler.
-        await update.callback_query.edit_message_text(text, reply_markup=markup)
+        with relay_as("ask_field") if bridge_db.active_channel(uid) else nullcontext():
+            await update.callback_query.edit_message_text(text, reply_markup=markup)
     else:
-        await ctx.bot.send_message(
-            chat_id, text, reply_markup=markup,
-            **_summary_reply_kwargs(
-                uid, chat_id, listing_id, ctx.bot.send_message))
+        with relay_as("ask_field") if bridge_db.active_channel(uid) else nullcontext():
+            await ctx.bot.send_message(
+                chat_id, text, reply_markup=markup,
+                **_summary_reply_kwargs(
+                    uid, chat_id, listing_id, ctx.bot.send_message))
 
 
 async def _flush_media_group(key, ctx):
@@ -5504,6 +5637,12 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
         _log_album_route(entry, key, "confirm")
         return
     if not _buffers.get(uid):
+        if entry.get("forward_source") in ("Zalo", "WhatsApp"):
+            await _route_bridge_photos(
+                ctx, uid, entry["chat_id"], entry["photos"],
+                entry["forward_source"], entry.get("reply_to_message_id"))
+            _log_album_route(entry, key, "bridge")
+            return
         route = db.route_photo(uid, entry["photos"], entry.get("caption"))
         if route["kind"] in ("attach", "attach_recent"):
             await _hold_late_photos(uid, ctx, entry["chat_id"], entry["photos"], route,
