@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="vi" data-palette="cl" data-scheme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mẫu v3 · Lịch rảnh</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="schedule.css">
+</head>
+<body>
+<div class="phone" id="ph"></div>
+<script>
+/* Mau tinh man "Lich ranh" (khach thue chon khung gio ranh). ?theme=light|dark&screen=main|sheet|picked|loading|empty|nohome|error|session */
+(function () {
+  var q = location.search;
+  var theme = (/theme=(\w+)/.exec(q) || [])[1] || 'light';
+  var screen = (/screen=(\w+)/.exec(q) || [])[1] || 'main';
+  document.documentElement.setAttribute('data-scheme', theme);
+  var VAR = ''; /* phuong an dong "gio da chon": '' (ban goc, chip), 'A', 'B', 'C' */
+
+  function svg(d, s) { return '<svg width="' + (s || 20) + '" height="' + (s || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  var IC = {
+    cal: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+    chev: svg('<path d="M9 6l6 6-6 6"/>', 18),
+    back: svg('<path d="M15 6l-6 6 6 6"/>', 18),
+    x: svg('<path d="M6 6l12 12M18 6L6 18"/>', 22),
+    lock: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>', 14),
+    info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 18),
+    wifi: svg('<path d="M3 3l18 18M8.5 16.5a5 5 0 017 0M5 12.5a10 10 0 015.5-2.8M19 12.5a10 10 0 00-3-2M2 8.8a15 15 0 015-3M22 8.8A15 15 0 0011 5"/><path d="M12 20h.01"/>', 30),
+    key: svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>', 30),
+    calx: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M10 13.5l4 4M14 13.5l-4 4"/>', 30),
+    home: svg('<path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V20h12V9.5"/>', 30),
+    check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 18),
+    send: svg('<path d="M4 12l16-7-6 16-3-7-7-2z"/>', 18)
+  };
+
+  /* Du lieu mau: hom nay Thu 4 25/11/2026, 10:30 (gio Da Nang). Gio cach bay gio < 4 tieng khong chon duoc. */
+  var HOMES = [
+    { img: 'img/l1-1.jpg', name: 'The Monarchy 1PN', where: 'Sơn Trà · Linh Trần', price: '11', unit: 'triệu/tháng' },
+    { img: 'img/l2-1.jpg', name: '2PN Phạm Văn Đồng', where: 'Sơn Trà · Tuấn Võ', price: '12,5', unit: 'triệu/tháng' },
+    { img: 'img/l3-1.jpg', name: '2PN An Thượng 4', where: 'Ngũ Hành Sơn · Linh Trần', price: '12', unit: 'triệu/tháng' }
+  ];
+  var BANDS = [
+    { nm: 'Sáng', rng: '9–11h', slots: ['09:00', '10:00', '11:00'] },
+    { nm: 'Chiều', rng: '13–16h', slots: ['13:00', '14:00', '15:00', '16:00'] },
+    { nm: 'Tối', rng: '18–19h', slots: ['18:00', '19:00'] }
+  ];
+  var LOCKED = { '09:00': 1, '10:00': 1, '11:00': 1, '13:00': 1, '14:00': 1 };
+
+  function head() { return '<div class="tg-head">Đặt lịch xem</div>'; }
+
+  function grid(picked) {
+    return '<div class="grid">' + BANDS.map(function (b) {
+      var usable = b.slots.filter(function (s) { return !LOCKED[s]; });
+      var on = usable.filter(function (s) { return picked[s]; }).length;
+      var all = usable.length && on === usable.length;
+      var btn = usable.length
+        ? '<button class="band__all' + (all ? ' is-on' : '') + '">Cả buổi <b>' + on + '/' + usable.length + '</b></button>'
+        : '<button class="band__all" disabled>' + IC.lock + 'Hết giờ</button>';
+      return '<div class="band"><div class="band__hd"><span class="band__nm">' + b.nm + '<small>' + b.rng + '</small></span>' + btn + '</div>' +
+        '<div class="slots">' + b.slots.map(function (s) {
+          return '<button class="slot' + (picked[s] ? ' is-on' : '') + '"' + (LOCKED[s] ? ' disabled' : '') + '>' + s + '</button>';
+        }).join('') + '</div></div>';
+    }).join('') +
+    '<div class="legend"><span><i class="l-on"></i>Đã chọn</span><span><i class="l-off"></i>Không thể chọn</span></div>' +
+    '<p class="lnote">Giờ cách bây giờ chưa đủ 4 tiếng thì chưa chọn được.</p></div>';
+  }
+
+  function page(picked, otherDays) {
+    var n = Object.keys(picked).length + (otherDays ? 1 : 0);
+    var days = otherDays ? 2 : (n ? 1 : 0);
+    var sum = '<div class="sum"><span class="sum__n">' + n + '</span><span class="sum__l"><b>' + (n ? 'giờ rảnh đã chọn · ' + days + ' ngày' : 'giờ rảnh đã chọn') + '</b><span>3 căn của 2 môi giới</span></span>' + (VAR === 'F' && n ? '<span class="day__chev">' + IC.chev + '</span>' : '') + '</div>';
+    if (VAR === 'F' && n) sum = sum.replace('<div class="sum">', '<div class="sum sum--tap" role="button">');
+    var dayCard = '<div class="card"><button class="day"><span class="day__ic">' + IC.cal + '</span><span class="day__b"><small>Ngày xem · còn 4 ngày có giờ</small><b>Thứ 4, 25/11 · Hôm nay</b></span><span class="day__chev">' + IC.chev + '</span></button>' +
+      (otherDays && !VAR ? '<div class="other"><span>Thứ 4 25/11 · 2 giờ</span><span>Thứ 5 26/11 · 1 giờ</span></div>' : '') +
+      (otherDays && VAR === 'A' ? '<button class="pickrow"><span class="pickrow__ic">' + IC.check + '</span><span class="pickrow__b">Đã chọn <b>3 giờ · 2 ngày</b></span><span class="day__chev">' + IC.chev + '</span></button>' : '') +
+      grid(picked) + '</div>';
+    var homes = '<div class="sec"><b>Căn sẽ xem</b><span>3 căn · 2 môi giới</span></div><div class="card" style="margin-top:0">' +
+      HOMES.map(function (h) { return '<div class="row"><img src="' + h.img + '" alt=""><span class="row__b"><b>' + h.name + '</b><span>' + h.where + '</span></span><span class="row__p">' + h.price + 'tr<small>' + h.unit + '</small></span></div>'; }).join('') + '</div>';
+    var contact = '<div class="sec"><b>Môi giới liên hệ bạn qua</b></div>' +
+      '<div class="seg"><button class="is-on">Điện thoại</button><button>Zalo</button><button>WhatsApp</button><button>Telegram</button></div>' +
+      '<div class="field"><b>0905 123 456</b><a>Dùng số Telegram</a></div>' +
+      '<div class="note">' + IC.info + '<span>Khi môi giới chốt giờ, số 0905 123 456 của bạn chỉ mở cho đúng người đó (Linh Trần hoặc Tuấn Võ). Chưa chốt thì họ không thấy.</span></div>';
+    return head() + '<div class="scroll"><h1 class="h1">Bạn rảnh lúc nào?</h1><p class="sub">Chọn mọi giờ bạn rảnh. Môi giới sẽ chốt một giờ.</p>' + sum + dayCard + homes + contact + '</div>' +
+      '<div class="bar">' + (n && VAR === 'C' ? '<p class="bar__sum"><b>25/11:</b> 15:00, 18:00 · <b>26/11:</b> 09:00</p><button class="btn">' + IC.send + 'Gửi ' + n + ' khung rảnh · ' + days + ' ngày</button>' : n ? '<button class="btn">' + IC.send + 'Gửi ' + n + ' khung rảnh</button>' : '<button class="btn" disabled>Chọn ít nhất 1 giờ để gửi</button>') + '</div>';
+  }
+
+  function sheet() {
+    var dow = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+    var open = { 25: 1, 26: 1, 27: 1, 29: 1 }, badge = { 25: 2, 26: 1 };
+    var cells = '';
+    for (var i = 0; i < 6; i++) cells += '<span class="pk-e"></span>';
+    for (var d = 1; d <= 30; d++) {
+      var cls = 'pk-d' + (d === 25 ? ' is-cur is-today' : (open[d] ? ' has-open' : ''));
+      var mark = !badge[d] ? '' : (VAR ? '<em class="pk-dot"></em>' : '<i>' + badge[d] + '</i>');
+      cells += '<button class="' + cls + (VAR && d === 25 ? ' no-today' : '') + '"' + (open[d] ? '' : ' disabled') + '>' + d + mark + '</button>';
+    }
+    var leg = VAR ? '<span><i class="a"></i>Còn giờ xem</span><span><em class="pk-dot pk-dot--leg"></em>Có giờ đã chọn</span>' : '<span><i class="a"></i>Còn giờ xem</span><span><i class="b"></i>Số giờ đã chọn</span>';
+    return '<div class="scrim"></div><div class="sheet"><div class="sheet__top"><span class="sheet__grab"></span><button class="sheet__x" aria-label="Đóng">' + IC.x + '</button></div>' +
+      '<h2 class="sheet__ttl">Chọn ngày xem</h2><p class="sheet__hint">Chỉ mở những ngày còn giờ xem được.</p>' +
+      '<div class="pk-hd"><button class="pk-nav" disabled>' + IC.back + '</button><b>Tháng 11, 2026</b><button class="pk-nav">' + IC.chev + '</button></div>' +
+      '<div class="pk-dow">' + dow.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' +
+      '<div class="pk-grid">' + cells + '</div>' +
+      '<div class="pk-leg">' + leg + '</div></div>';
+  }
+
+  /* Phuong an A2: sheet danh sach gio da chon theo ngay, cham de bo chon */
+  function pickedSheet() {
+    function item(t) { return '<button class="pl-it"><span class="pl-t">' + t + '</span><span class="pl-ck">' + IC.check + '</span></button>'; }
+    function day(lbl, ts) { return '<div class="pl-day"><div class="pl-hd"><b>' + lbl + '</b><span>' + ts.length + ' giờ</span></div><div class="card pl-card">' + ts.map(item).join('') + '</div></div>'; }
+    return '<div class="scrim"></div><div class="sheet"><div class="sheet__top"><span class="sheet__grab"></span><button class="sheet__x" aria-label="Đóng">' + IC.x + '</button></div>' +
+      '<h2 class="sheet__ttl">Giờ đã chọn</h2><p class="sheet__hint">3 giờ · 2 ngày. Chạm một giờ để bỏ chọn.</p>' +
+      day('Thứ 4, 25/11 · Hôm nay', ['15:00', '18:00']) + day('Thứ 5, 26/11', ['09:00']) +
+      '<button class="btn" style="margin-top:16px">Xong</button></div>';
+  }
+
+  function loading() {
+    function sk(h, mt, w) { return '<div class="sk" style="height:' + h + 'px;margin-top:' + (mt || 0) + 'px' + (w ? ';width:' + w : '') + '"></div>'; }
+    var chips = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px">' + [1, 2, 3, 4].map(function () { return sk(44); }).join('') + '</div>';
+    return head() + '<div class="scroll"><h1 class="h1">Bạn rảnh lúc nào?</h1><p class="sub">Đang tải giờ xem của các căn…</p>' +
+      sk(62, 0) + '<div class="card" style="padding:12px 14px">' + sk(40, 0) + sk(18, 18, '40%') + chips + sk(18, 18, '40%') + chips + sk(18, 18, '40%') + chips + '</div>' +
+      sk(22, 22, '50%') + sk(200, 10) + '</div><div class="bar"><button class="btn" disabled>Đang tải…</button></div>';
+  }
+
+  function state(ic, bad, title, text, acts) {
+    return head() + '<div class="scroll"><div class="state"><span class="state__ic' + (bad ? ' is-bad' : '') + '">' + ic + '</span><b>' + title + '</b><p>' + text + '</p><div class="acts">' + acts + '</div></div></div>';
+  }
+
+  var ph = document.getElementById('ph');
+  var html;
+  if (screen === 'paA1') { VAR = 'A'; screen = 'picked'; }
+  else if (screen === 'paA2') { VAR = 'A'; html = page({ '15:00': 1, '18:00': 1 }, true) + pickedSheet(); screen = 'sheet'; }
+  else if (screen === 'paB') { VAR = 'B'; screen = 'sheet'; }
+  else if (screen === 'paC') { VAR = 'C'; screen = 'picked'; }
+  else if (screen === 'chotA') { VAR = 'F'; screen = 'picked'; }
+  else if (screen === 'chotB') { VAR = 'F'; html = page({ '15:00': 1, '18:00': 1 }, true) + pickedSheet(); screen = 'sheet'; }
+  else if (screen === 'chotSheet') { VAR = 'F'; screen = 'sheet'; }
+  if (html) { /* da dung o tren */ } else
+  if (screen === 'main' || screen === 'scrolled') html = page({}, false);
+  else if (screen === 'sheet') html = page({ '15:00': 1, '18:00': 1 }, true) + sheet();
+  else if (screen === 'picked') html = page({ '15:00': 1, '18:00': 1 }, true);
+  else if (screen === 'loading') html = loading();
+  else if (screen === 'empty') html = state(IC.calx, false, 'Không còn giờ nào chọn được', 'Giờ xem của 3 căn bạn chọn đã qua hoặc đã kín trong 7 ngày tới. Bạn có thể chọn thêm căn khác để xem.', '<button class="btn btn--fill">Về màn so sánh</button>');
+  else if (screen === 'nohome') html = state(IC.home, false, 'Chưa có căn nào để đặt lịch', 'Bấm Ưng ý ở các căn bạn thích trong màn so sánh, rồi quay lại đây chọn giờ rảnh.', '<button class="btn btn--fill">Về màn so sánh</button>');
+  else if (screen === 'error') html = state(IC.wifi, true, 'Không tải được lịch xem', 'Mạng đang chập chờn. Kiểm tra kết nối rồi thử lại.', '<button class="btn btn--fill">Thử lại</button>');
+  else if (screen === 'session') html = state(IC.key, false, 'Phiên đã hết hạn', 'Bạn đóng ứng dụng rồi mở lại từ bot TrueNest để tiếp tục đặt lịch xem.', '');
+  ph.innerHTML = html;
+  if (screen === 'scrolled') ph.querySelector('.scroll').scrollTop = 9999;
+  if (screen !== 'main' && screen !== 'scrolled' && screen !== 'picked' && screen !== 'sheet' && screen !== 'loading') ph.classList.add('no-bar');
+})();
+</script>
+</body>
+</html>
