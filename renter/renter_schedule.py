@@ -393,6 +393,7 @@ def save_schedule(tg_id, request_id, body, now=None, path=None, username=None):
                 return {"error": "not_found"}, 404
             if request["status"] not in ("open", "proposed", "chosen"):
                 return {"error": "read_only"}, 409
+            reinvite_cancelled(conn, request_id, now)
             chosen = conn.execute(
                 "SELECT broker_id,listing_id FROM renter_shortlist WHERE request_id=?", (request_id,)).fetchall()
             if not chosen:
@@ -445,6 +446,14 @@ def save_schedule(tg_id, request_id, body, now=None, path=None, username=None):
                     elif existing["status"] == "cancelled":
                         rebook_refused += 1
                         continue
+                    elif existing["status"] == "closed":
+                        if not conn.execute(
+                                "SELECT 1 FROM renter_ask_prices WHERE request_id=? AND broker_id=?"
+                                " AND closed_at IS NULL LIMIT 1", (request_id, broker_id)).fetchone():
+                            continue
+                        conn.execute("UPDATE renter_contact_intents SET status='pending',listing_count=?,notified_at=?,"
+                                     " reminded_at=NULL,updated_at=? WHERE request_id=? AND broker_id=?",
+                                     (len(listing_ids), now, now, request_id, broker_id))
                     else:
                         if existing["status"] == "pending":
                             conn.execute("UPDATE renter_contact_intents SET listing_count=?,notified_at=?,"
@@ -485,6 +494,27 @@ def _own_price(listing):
         return int((listing.get("parsed") or {}).get("price_vnd"))
     except (TypeError, ValueError):
         return None
+
+
+def _reported_rented(conn, request_id, broker_id, listing_ids):
+    """Decision 49: whether this broker reported any listed copy rented since this stock invitation was made."""
+    listing_ids = set(listing_ids)
+    if not listing_ids:
+        return False
+    marks = ",".join("?" for _ in listing_ids)
+    rows = conn.execute(
+        "SELECT listing_id,asked_at FROM renter_ask_prices WHERE request_id=? AND broker_id=?"
+        f" AND listing_id IN ({marks})", (request_id, broker_id, *listing_ids)).fetchall()
+    if not rows:
+        return False
+    asked_at = min(row["asked_at"] for row in rows)
+    for listing_id in listing_ids:
+        current = conn.execute("SELECT status FROM tg_listings WHERE id=?", (listing_id,)).fetchone()
+        if (current and current[0] == "rented") or conn.execute(
+                "SELECT 1 FROM tg_events WHERE listing_id=? AND new_status='rented' AND created_at>=? LIMIT 1",
+                (listing_id, asked_at - 1)).fetchone():
+            return True
+    return False
 
 
 def broker_lines(conn, request_id, broker_id, path=None):
@@ -535,13 +565,7 @@ def broker_lines(conn, request_id, broker_id, path=None):
         else:
             kind = "plain"
         agree = None if (own_now is not None and taken == own_now == quoted) else taken
-        reported = False
-        for item in ids:
-            current = conn.execute("SELECT status FROM tg_listings WHERE id=?", (item,)).fetchone()
-            if (current and current[0] == "rented") or conn.execute(
-                    "SELECT 1 FROM tg_events WHERE listing_id=? AND new_status='rented' AND created_at>=? LIMIT 1",
-                    (item, min(row["asked_at"] for row in group) - 1)).fetchone():
-                reported = True
+        reported = _reported_rented(conn, request_id, broker_id, ids)
         found = _listing_row(conn, listing_id) or {"parsed": {}}
         parsed = found.get("parsed") or {}
         lines.append({"card": card, "listing_id": listing_id, "card_ids": set(ids) | {str(i[1]) for i in live},
@@ -570,6 +594,32 @@ def _fail_queued_same_ids(conn, request_id, broker_id, kind, listing_ids):
     return True
 
 
+def reinvite_cancelled(conn, request_id, now):
+    """Open stock rows closed by a viewing that is no longer booked; save_schedule sends any resulting invitation."""
+    rows = conn.execute(
+        "SELECT a.broker_id,a.listing_id,COALESCE(NULLIF(a.card,''),a.listing_id) AS card"
+        " FROM renter_ask_prices a"
+        " JOIN renter_contact_intents i ON i.request_id=a.request_id AND i.broker_id=a.broker_id"
+        " WHERE a.request_id=? AND a.closed_at IS NOT NULL AND a.closed_by_viewing IS NOT NULL"
+        " AND i.status IN ('closed','pending')"
+        " AND NOT EXISTS (SELECT 1 FROM renter_contact_intents held WHERE held.request_id=a.request_id"
+        " AND held.viewing_id=a.closed_by_viewing AND held.status='booked')",
+        (request_id,)).fetchall()
+    grouped = {}
+    for row in rows:
+        grouped.setdefault((row["broker_id"], row["card"]), []).append(row)
+    for (broker_id, _card), group in grouped.items():
+        listing_ids = [row["listing_id"] for row in group]
+        if _reported_rented(conn, request_id, broker_id, listing_ids):
+            continue
+        for listing_id in listing_ids:
+            conn.execute("UPDATE renter_ask_prices SET closed_at=NULL,closed_by_viewing=NULL"
+                         " WHERE request_id=? AND broker_id=? AND listing_id=? AND closed_at IS NOT NULL",
+                         (request_id, broker_id, listing_id))
+            conn.execute("INSERT OR IGNORE INTO renter_shortlist(request_id,broker_id,listing_id,created_at)"
+                         " VALUES (?,?,?,?)", (request_id, broker_id, listing_id, now))
+
+
 def reopen_closed_by(conn, viewing_id, now, path=None):
     """KHO-REOPEN: a confirmed viewing was cancelled; the stock rows that booking closed open again for the other
     brokers, in the cancel's own transaction (the caller commits). Nothing is written when nothing can be booked."""
@@ -594,8 +644,17 @@ def reopen_closed_by(conn, viewing_id, now, path=None):
         return
     by_broker = {}
     for row in rows:
-        by_broker.setdefault(row["broker_id"], []).append(row)
+        by_broker.setdefault(row["broker_id"], {}).setdefault(row["card"], []).append(row)
+    by_broker = {
+        broker_id: [row for group in cards.values()
+                    if not _reported_rented(conn, request_id, broker_id,
+                                            [row["listing_id"] for row in group])
+                    for row in group]
+        for broker_id, cards in by_broker.items()
+    }
     for other_id, reopened in by_broker.items():
+        if not reopened:
+            continue
         state = conn.execute("SELECT status FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
                              (request_id, other_id)).fetchone()
         if not state or state["status"] not in ("closed", "pending"):
