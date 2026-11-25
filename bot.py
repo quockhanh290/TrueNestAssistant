@@ -935,7 +935,6 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     # text_override: the caption of a lone video (owner popup 07/11).
     text = (text_override if text_override is not None
             else update.message.text or "")
-    log.info("intake route uid=%s action=route_action", uid)
     log.info("intake text uid=%s %s", uid, describe(update.message))
     # Text leaves the explicit mini-app photo handoff before normal routing.
     if ctx.user_data.get("web_photo_target"):
@@ -986,9 +985,11 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     # 0b2. Forwarded text has its own durable pairing route and bypasses
     # unrelated typed-answer states (confirming/awaiting/guided).
     if fwd_here:
+        log.info("intake route uid=%s action=forward_text", uid)
         await feat_intake.handle_forward_text(
             update, ctx, uid, text, fwd_here)
         return
+    log.info("intake route uid=%s action=route", uid)
 
     sibling = ctx.user_data.get("same_post_sibling")
     if sibling:
@@ -1596,7 +1597,7 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if data.startswith("paste:"):
         await feat_intake.kept_paste_callback(update, ctx)
         return
-    if data.startswith("bridgejoin:"):
+    if data.startswith(("bridgejoin:", "editval:bridgejoin:")):
         await feat_intake.bridge_join_callback(update, ctx)
         return
     if _leaves_pending_steps(data):

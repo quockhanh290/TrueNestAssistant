@@ -177,6 +177,28 @@ async def handle_bridge_forward(ctx, payload):
             for data in updates:
                 message = data.get("message") or {}
                 bridge_db.add_source(broker_id, source, message.get("message_id"), src_ref)
+        if text and photos and len(text) > CAPTION_MAX:
+            # Telegram must split this bridge batch into a text message and an
+            # album.  Preserve that they are still one intake lot so the text
+            # wait/late-photo notices are not emitted between the two halves.
+            anchors = []
+            seen_groups = set()
+            for data in updates:
+                message = data.get("message") or {}
+                if not message.get("photo"):
+                    continue
+                group = message.get("media_group_id") or message.get("message_id")
+                if group in seen_groups:
+                    continue
+                seen_groups.add(group)
+                anchors.append(message.get("message_id"))
+            user_data = ctx.application.user_data[broker_id]
+            user_data["bridge_same_lot"] = {
+                "text_message_id": (updates[0].get("message") or {}).get("message_id"),
+                "photo_message_ids": anchors,
+                "src_ref": src_ref,
+                "expires_at": time.time() + 60,
+            }
         if photos and not text:
             from intake import feat_intake
             file_ids = []

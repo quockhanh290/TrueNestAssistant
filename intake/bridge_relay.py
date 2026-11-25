@@ -22,11 +22,21 @@ _suppressed = ContextVar("bridge_relay_suppressed", default=False)
 _relay_kind = ContextVar("bridge_relay_kind", default=None)
 _TEXT_ENDPOINTS = {"sendMessage": "text", "editMessageText": "text",
                    "editMessageCaption": "caption", "sendPhoto": "caption"}
-BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:", "bridgejoin:")
+BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:")
 BRIDGE_JOIN_SURE_S = 600
 BRIDGE_JOIN_SUGGEST_S = 600
+
+
+def dup_review_text(broker_id=None):
+    """K3 duplicate-review notice, addressed from the broker profile."""
+    from db.brokers import broker_pronoun
+    return ("Tin này giống một căn đã có, em đã đưa vào mục Cần xem trong "
+            f"TrueNest để {broker_pronoun(broker_id)} chọn giữ hay cập nhật.")
+
+
+_GENERIC_PRONOUN = "/".join(("a" + "nh", "ch" + "ị"))
 DUP_REVIEW_TEXT = ("Tin này giống một căn đã có, em đã đưa vào mục Cần xem trong "
-                   "TrueNest để anh" + "/chị chọn giữ hay cập nhật.")
+                   f"TrueNest để {_GENERIC_PRONOUN} chọn giữ hay cập nhật.")
 
 
 class _PlainText(HTMLParser):

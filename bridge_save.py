@@ -86,7 +86,9 @@ def _remind(telegram_id, channel, number, rows, quote, why) -> dict:
     if why == "quoted_closed":
         text = "Câu hỏi đó đã xong rồi ạ."
     elif why == "need_quote":
-        text = "Câu này đang chờ anh/chị trả lời — trả lời vào đây giúp em nhé."
+        from db.brokers import broker_pronoun
+        text = (f"Câu này đang chờ {broker_pronoun(telegram_id)} trả lời — "
+                "trả lời vào đây giúp em nhé.")
     else:
         row = rows[0] if rows else None
         text = f"Số {number} không thuộc câu hỏi này."
@@ -103,8 +105,10 @@ def _remind(telegram_id, channel, number, rows, quote, why) -> dict:
         else:
             heads = [((r.get("text") or "").splitlines() or [""])[0][:60]
                      for r in reversed(rows)]
+            from db.brokers import broker_pronoun
+            pn = broker_pronoun(telegram_id).capitalize()
             fallback = ("Đang có các câu hỏi chờ:\n" + "\n".join(f"• {h}" for h in heads)
-                        + "\nAnh/chị trích dẫn đúng câu hỏi rồi gõ số nhé.")
+                        + f"\n{pn} trích dẫn đúng câu hỏi rồi gõ số nhé.")
             bridge_db.add_relay(telegram_id, channel, fallback, [], None)
             quote = "self_unavailable"
     else:

@@ -226,10 +226,12 @@ def test_stray_number_reminds_with_the_open_questions_and_sends_nothing_to_the_b
     rem = _reminders()
     assert len(rem) == 1
     text = rem[0]
-    assert text == ("Đang có các câu hỏi chờ:\n• Thẻ tóm tắt căn 2PN Sơn Trà\n"
-                    "• Căn này giống căn 1PN đã có\n"
-                    "• Một lựa chọn\n"
-                    "Anh/chị trích dẫn đúng câu hỏi rồi gõ số nhé.")
+    # "Anh/chị" là chỗ giữ: máy đổi theo xưng hô môi giới chọn (test_pron_check, BRIDGEFIX mục P).
+    from db.brokers import with_pronoun
+    assert text == with_pronoun("Đang có các câu hỏi chờ:\n• Thẻ tóm tắt căn 2PN Sơn Trà\n"
+                                "• Căn này giống căn 1PN đã có\n"
+                                "• Một lựa chọn\n"
+                                "Anh/chị trích dẫn đúng câu hỏi rồi gõ số nhé.", UID)
     assert B.pending_relays("zalo")[-1]["text"] == text, "cầu sẽ gửi lời nhắc"
 
 

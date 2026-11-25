@@ -390,6 +390,22 @@ async def _resend_restored_confirming(ctx, chat_id, uid):
     return True
 
 
+async def _send_current_confirming_card(ctx, chat_id, uid, listing_id):
+    """Render the current waiting-for-save card after its photos changed."""
+    confirming = ctx.user_data.get("confirming") or {}
+    if confirming.get("listing_id") != listing_id:
+        return False
+    listing = db.get_listing(listing_id)
+    if not listing or listing.get("broker_id") != uid:
+        return False
+    text, keyboard = _confirm_summary(
+        listing, get_pronoun(uid), confirming.get("phone_note", ""),
+        confirming.get("forward_source", ""), hl_stage=False)
+    sent = await _send_summary_card(ctx, chat_id, text, reply_markup=keyboard)
+    _remember_summary_card(uid, chat_id, listing_id, sent)
+    return True
+
+
 def _quote_kwargs(message_id, sender):
     """Build deleted-original-safe quote kwargs without breaking strict fakes."""
     if not message_id:
@@ -1886,7 +1902,10 @@ async def _ask_forward_text_choice(update, ctx, uid, rows, file_ids):
 async def bridge_join_callback(update, ctx):
     """Resolve the durable F10 yes/no suggestion from Telegram or a bridge tap."""
     q = update.callback_query
-    parts = (q.data or "").split(":", 2)
+    data = q.data or ""
+    if data.startswith("editval:bridgejoin:"):
+        data = data[len("editval:"):]
+    parts = data.split(":", 2)
     if len(parts) != 3 or parts[1] not in ("yes", "no"):
         return
     answer, hold_id = parts[1], parts[2]
@@ -1901,7 +1920,7 @@ async def bridge_join_callback(update, ctx):
         with relay_as("review_sent"):
             await ctx.bot.send_message(
                 uid,
-                f"Dạ, em đã đưa {len(hold.get('photo_file_ids') or [])} ảnh này vào mục Cần xem trong TrueNest để anh/chị ghép.")
+                f"Dạ, em đã đưa {len(hold.get('photo_file_ids') or [])} ảnh này vào mục Cần xem trong TrueNest để {get_pronoun(uid)} ghép.")
         await q.edit_message_reply_markup(reply_markup=None)
         return
     if choice.get("mode") == "text_to_photos":
@@ -1932,6 +1951,9 @@ async def bridge_join_callback(update, ctx):
         with relay_as("photo_merged"):
             await ctx.bot.send_message(
                 uid, f"Đã ghép {choice.get('photo_count') or 0} ảnh vào bài {target.get('label') or 'đã chọn'}.")
+        await _send_current_confirming_card(
+            ctx, uid, uid, result.get("listing_id"))
+        await q.edit_message_reply_markup(reply_markup=None)
         return
     row = db.get_paste_draft(target.get("target_id"), broker_id=uid)
     if not row:
@@ -2043,10 +2065,45 @@ async def _ask_forward_recent_listing(update, ctx, uid, listing, file_ids):
     _forward_state(ctx, update.message, "stray", listing_id=listing["id"])
 
 
+def _bridge_same_lot(ctx, message_id, kind):
+    """Return the live split-batch marker for one synthetic bridge update."""
+    marker = ctx.user_data.get("bridge_same_lot") or {}
+    if time.time() > float(marker.get("expires_at") or 0):
+        ctx.user_data.pop("bridge_same_lot", None)
+        return None
+    if kind == "text" and marker.get("text_message_id") == message_id:
+        return marker
+    if kind == "photo" and message_id in (marker.get("photo_message_ids") or []):
+        return marker
+    return None
+
+
+def _finish_bridge_same_lot(ctx, message_id):
+    marker = ctx.user_data.get("bridge_same_lot") or {}
+    anchors = list(marker.get("photo_message_ids") or [])
+    if message_id in anchors:
+        anchors.remove(message_id)
+    if anchors:
+        marker["photo_message_ids"] = anchors
+    else:
+        ctx.user_data.pop("bridge_same_lot", None)
+
+
+def _same_bridge_source_lot(uid, bridge_source, incoming_message_id, candidate):
+    """True when split text/photo Telegram messages came from one bridge batch."""
+    channel = str(bridge_source or "").lower()
+    incoming = bridge_db.source_for_message(uid, channel, incoming_message_id)
+    target_mid = (candidate.get("row") or {}).get("reply_to_message_id")
+    target = bridge_db.source_for_message(uid, channel, target_mid)
+    return bool(incoming and target
+                and incoming.get("src_ref") == target.get("src_ref"))
+
+
 async def _route_bridge_photos(ctx, uid, chat_id, file_ids, bridge_source,
                                reply_to_message_id):
     """F10 decision shared by single photos and debounced albums."""
     from intake import bridge_relay
+    same_lot = _bridge_same_lot(ctx, reply_to_message_id, "photo")
     candidates = review_queue.bridge_join_candidates(uid, time.time())
     sure = [c for c in candidates
             if c["gap_s"] <= bridge_relay.BRIDGE_JOIN_SURE_S]
@@ -2058,8 +2115,12 @@ async def _route_bridge_photos(ctx, uid, chat_id, file_ids, bridge_source,
         uid, file_ids, forward_source=bridge_source)
     if len(sure) == 1:
         candidate = sure[0]
+        same_lot = (same_lot or _same_bridge_source_lot(
+            uid, bridge_source, reply_to_message_id, candidate))
 
         async def tell_merged(_listing_id=None):
+            if same_lot:
+                return
             with relay_as("photo_merged"):
                 await ctx.bot.send_message(
                     chat_id,
@@ -2081,11 +2142,12 @@ async def _route_bridge_photos(ctx, uid, chat_id, file_ids, bridge_source,
                 if result.get("ok"):
                     await tell_merged(result.get("listing_id"))
                     listing_id = result.get("listing_id")
-                    if ((ctx.user_data.get("confirming") or {}).get("listing_id")
-                            == listing_id):
-                        await _resend_restored_confirming(ctx, chat_id, uid)
+                    await _send_current_confirming_card(
+                        ctx, chat_id, uid, listing_id)
             if listing_id:
                 paste_drafts.claim_photo_hold(uid, hold_id)
+                if same_lot:
+                    _finish_bridge_same_lot(ctx, reply_to_message_id)
                 log.info("bridge join gap_s=%s level=sure", candidate["gap_s"])
                 return True
         except Exception:
@@ -2103,8 +2165,8 @@ async def _route_bridge_photos(ctx, uid, chat_id, file_ids, bridge_source,
         paste_drafts.save_hold_choice(hold_id, choice)
         title = (recent[0]["label"] or "bài gần nhất")[:40]
         markup = InlineKeyboardMarkup([
-            [InlineKeyboardButton("Có", callback_data=f"bridgejoin:yes:{hold_id}")],
-            [InlineKeyboardButton("Không", callback_data=f"bridgejoin:no:{hold_id}")],
+            [InlineKeyboardButton("Có", callback_data=f"editval:bridgejoin:yes:{hold_id}")],
+            [InlineKeyboardButton("Không", callback_data=f"editval:bridgejoin:no:{hold_id}")],
         ])
         with relay_as("join_ask"):
             await ctx.bot.send_message(
@@ -2745,6 +2807,7 @@ async def _wait_forward_album_in_progress(uid):
 async def handle_forward_text(update, ctx, uid, text, fwd_source):
     """Route one forwarded text post, joining an open photo-only buffer."""
     msg = update.message
+    same_lot = _bridge_same_lot(ctx, msg.message_id, "text")
     clean = strip_forward_noise(text)
     if not clean:
         await msg.reply_text(
@@ -2794,8 +2857,8 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
                 "mode": "text_to_photos", "text_draft_id": row["id"],
                 "photo_count": count, "label": clean[:40]})
             markup = InlineKeyboardMarkup([
-                [InlineKeyboardButton("Có", callback_data=f"bridgejoin:yes:{nearest['id']}")],
-                [InlineKeyboardButton("Không", callback_data=f"bridgejoin:no:{nearest['id']}")],
+                [InlineKeyboardButton("Có", callback_data=f"editval:bridgejoin:yes:{nearest['id']}")],
+                [InlineKeyboardButton("Không", callback_data=f"editval:bridgejoin:no:{nearest['id']}")],
             ])
             with relay_as("join_ask"):
                 await ctx.bot.send_message(
@@ -2903,7 +2966,7 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
         burst = (state.get("burst", 1) + 1
                  if action == "keep_text_again" else 1)
         _forward_state(ctx, msg, "text", draft_id=row["id"], burst=burst)
-        if fwd_source in ("Zalo", "WhatsApp"):
+        if fwd_source in ("Zalo", "WhatsApp") and not same_lot:
             with relay_as("text_wait"):
                 await ctx.bot.send_message(
                     msg.chat.id,
@@ -4154,6 +4217,16 @@ async def _ask_duplicate_confirm(say, ctx, draft_id, old, pn, chat_id, uid,
         dc["question_message_id"] = message_id
         ctx.user_data.setdefault("dup_questions", {})[str(message_id)] = dc
         _record_dup_message(uid, dc.get("token"), message_id, text, chat_id)
+    draft = (db.get_listing(draft_id)
+             or db.get_paste_draft(draft_id, broker_id=uid)
+             or {})
+    source = forward_source or dc.get("forward_source") or draft.get("forward_source")
+    if source in ("Zalo", "WhatsApp"):
+        from intake import bridge_relay
+        with relay_as("dup_review"):
+            await ctx.bot.send_message(
+                chat_id, bridge_relay.dup_review_text(uid),
+                reply_to_message_id=reply_to_message_id)
     if not schedule_timeout:
         return
     loop = asyncio.get_running_loop()
@@ -5856,6 +5929,7 @@ async def _handle_photo_answer(update, ctx, awaiting, file_ids, caption):
     if not listing:
         ctx.user_data.pop("awaiting", None)
         return
+
     accepted, refused = photo_rules.can_add(photo_rules.photo_count(listing),
                                             len(file_ids))
     file_ids = file_ids[:accepted]
@@ -6653,6 +6727,20 @@ async def _handle_answer(update, ctx, awaiting, text):
         ctx.user_data.pop("awaiting", None)
         return
 
+    async def retry_missing(message):
+        """Repeat an invalid missing-field answer. Plain Telegram keeps the old reply
+        unchanged; with a bridge open it is an ask_field (with the field's choices) so
+        Zalo/WhatsApp is not left silent (BRIDGEFIX Q)."""
+        if not bridge_db.active_channel(uid):
+            await reply(message)
+            return
+        msg = getattr(update, "message", None)
+        with relay_as("ask_field"):
+            await ctx.bot.send_message(
+                chat_id, message,
+                reply_markup=_missing_keyboard_for_fields(listing_id, [field]),
+                reply_to_message_id=getattr(msg, "message_id", None))
+
     availability_phrase = (
         field == "available_from"
         and listing_rules.occupied_until_date(text))
@@ -6710,7 +6798,7 @@ async def _handle_answer(update, ctx, awaiting, text):
             parsed["price_vnd"] = price
             success_message = f"Ok, đã nhận giá {fmt_price(price)}/tháng ✓"
         else:
-            await reply(
+            await retry_missing(
                 f"Em chưa hiểu giá này lắm, {get_pronoun(uid)} ghi lại giúp em VD: 12tr ạ?")
             return  # stay on same question
     elif field == "primary_phone":
@@ -6723,7 +6811,7 @@ async def _handle_answer(update, ctx, awaiting, text):
                 db.update_broker(uid, zalo=phone)
             success_message = "Đã lưu SĐT ✓"
         else:
-            await reply(
+            await retry_missing(
                 f"Số này em chưa nhận ra, {get_pronoun(uid)} ghi lại 10 số giúp em nhé?")
             return
     elif field == "district":
@@ -6731,7 +6819,7 @@ async def _handle_answer(update, ctx, awaiting, text):
         if not district:
             district, _ = listing_parser.parse_district(text)
         if not district:
-            await reply(
+            await retry_missing(
                 f"Em chưa nhận ra quận/khu vực này, {get_pronoun(uid)} ghi lại giúp em VD: {cities.example_district()} ạ?")
             return
         error = _try_bot_field_update(listing_id, "district", district)
@@ -6748,7 +6836,7 @@ async def _handle_answer(update, ctx, awaiting, text):
             value = None
         maximum = 10 if field == "bedrooms" else 20
         if value is None or value < 0 or value > maximum:
-            await reply(f"{get_pronoun(uid).capitalize()} nhập một con số hợp lệ giúp em nhé?")
+            await retry_missing(f"{get_pronoun(uid).capitalize()} nhập một con số hợp lệ giúp em nhé?")
             return
         parsed[field] = value
         if field == "bedrooms" and value == 0:
@@ -6760,7 +6848,7 @@ async def _handle_answer(update, ctx, awaiting, text):
         if value not in codes("property_type"):
             value, _ = listing_parser.parse_property_type(str(text))
         if not value:
-            await reply(f"{get_pronoun(uid).capitalize()} chọn loại nhà hợp lệ giúp em nhé?")
+            await retry_missing(f"{get_pronoun(uid).capitalize()} chọn loại nhà hợp lệ giúp em nhé?")
             return
         parsed["property_type"] = value
         if value == "studio":
@@ -6770,7 +6858,7 @@ async def _handle_answer(update, ctx, awaiting, text):
         value, _ = listing_parser.parse_furnishing(str(text))
         value = value or str(text).strip().lower()
         if value not in ("full", "basic", "empty"):
-            await reply(f"{get_pronoun(uid).capitalize()} chọn Full, Cơ bản hoặc Trống giúp em nhé?")
+            await retry_missing(f"{get_pronoun(uid).capitalize()} chọn Full, Cơ bản hoặc Trống giúp em nhé?")
             return
         parsed[field] = value
         success_message = "Đã nhận nội thất ✓"
@@ -6780,7 +6868,7 @@ async def _handle_answer(update, ctx, awaiting, text):
             from db.listings import _check_parsed_value
             value = _check_parsed_value(field, value)
         except db.FieldError:
-            await reply(f"Ngày chưa đúng, {get_pronoun(uid)} nhập dạng 01/11 hoặc 2026-11-01 nhé?")
+            await retry_missing(f"Ngày chưa đúng, {get_pronoun(uid)} nhập dạng 01/11 hoặc 2026-11-01 nhé?")
             return
         parsed[field] = value
         success_message = "Đã nhận ngày trống ✓"
@@ -6793,7 +6881,7 @@ async def _handle_answer(update, ctx, awaiting, text):
             except ValueError:
                 value = None
         if value is None or (field == "min_lease_months" and not 1 <= value <= 60) or (field == "deposit_months" and not 0 <= value <= 12):
-            await reply(f"{get_pronoun(uid).capitalize()} chọn số tháng hợp lệ giúp em nhé?")
+            await retry_missing(f"{get_pronoun(uid).capitalize()} chọn số tháng hợp lệ giúp em nhé?")
             return
         parsed[field] = value
         success_message = "Đã nhận thời hạn/cọc ✓"
@@ -6801,7 +6889,7 @@ async def _handle_answer(update, ctx, awaiting, text):
         from listings.listing_codes import pet_friendly_from_policy
         value = listing_parser.parse_pet_answer(text)
         if value is None:
-            await reply(f"{get_pronoun(uid).capitalize()} chọn chính sách thú cưng giúp em nhé?")
+            await retry_missing(f"{get_pronoun(uid).capitalize()} chọn chính sách thú cưng giúp em nhé?")
             return
         parsed[field] = value
         parsed["pet_friendly"] = pet_friendly_from_policy(value)

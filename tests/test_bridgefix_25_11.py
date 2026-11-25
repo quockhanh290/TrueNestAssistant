@@ -77,13 +77,26 @@ _COMPLETE = {"property_type": "apartment", "district": "Sơn Trà", "bedrooms": 
              "bathrooms": 1, "furnishing": "full", "available_from": "2026-12-01",
              "min_lease_months": 6, "deposit_months": 1, "pet_policy": "ask",
              "price_vnd": 15_000_000, "primary_phone": "0905123456"}
+
+
+def _pn(text, p="anh"):
+    """Đặc tả viết "anh/chị" làm chỗ giữ; máy thay bằng xưng hô môi giới chọn (db.brokers.with_pronoun,
+    test_pron_check). Môi giới thử UID chọn "anh", UID2 chọn "chị"."""
+    return text.replace("Anh/chị", p.capitalize()).replace("anh/chị", p)
+
+
 TEXT_WAIT_JOB = "text_wait_review_job"   # K1: async def text_wait_review_job(ctx) trong intake/feat_bridge.py
-REVIEW_PHOTO = "Em chưa chắc {n} ảnh này thuộc bài nào, đã đưa vào mục Cần xem trong TrueNest để anh/chị ghép."
-REVIEW_TEXT = "Em chưa chắc tin này đi với ảnh nào, đã đưa vào mục Cần xem trong TrueNest để anh/chị ghép."
-TEXT_WAIT = "Đã nhận tin, anh/chị gửi ảnh trong 10 phút nhé."
-DUP_REVIEW = ("Tin này giống một căn đã có, em đã đưa vào mục Cần xem trong TrueNest để anh/chị "
+REVIEW_PHOTO_VI = "Em chưa chắc {n} ảnh này thuộc bài nào, đã đưa vào mục Cần xem trong TrueNest để anh/chị ghép."
+REVIEW_PHOTO = _pn(REVIEW_PHOTO_VI)
+REVIEW_TEXT_VI = "Em chưa chắc tin này đi với ảnh nào, đã đưa vào mục Cần xem trong TrueNest để anh/chị ghép."
+REVIEW_TEXT = _pn(REVIEW_TEXT_VI)
+TEXT_WAIT_VI = "Đã nhận tin, anh/chị gửi ảnh trong 10 phút nhé."
+TEXT_WAIT = _pn(TEXT_WAIT_VI)
+DUP_REVIEW_VI = ("Tin này giống một căn đã có, em đã đưa vào mục Cần xem trong TrueNest để anh/chị "
               "chọn giữ hay cập nhật.")
-F2B_REMIND = "Câu này đang chờ anh/chị trả lời — trả lời vào đây giúp em nhé."
+DUP_REVIEW = _pn(DUP_REVIEW_VI)
+F2B_REMIND_VI = "Câu này đang chờ anh/chị trả lời — trả lời vào đây giúp em nhé."
+F2B_REMIND = _pn(F2B_REMIND_VI)
 
 
 # ====================================================================== chung
@@ -253,7 +266,7 @@ def test_f1_numbering_restarts_at_1_in_every_message(broker):
 def test_k3_dup_review_text_constant():
     from intake import bridge_relay
     text = _need(bridge_relay, "DUP_REVIEW_TEXT", "K3")
-    assert text == DUP_REVIEW
+    assert text == DUP_REVIEW_VI   # hằng là mẫu; xưng hô áp lúc gửi
     assert "Telegram" not in text
     assert getattr(bridge_relay, "DUP_WAIT_TEXT", None) is None, "K3: bỏ dup_wait"
 
@@ -769,7 +782,7 @@ def test_f10_join_ask_yes_merges_and_no_goes_to_review(broker):
     assert len(ask_b) == 1 and ask_b[0]["text"].startswith("Ghép 1 ảnh này vào bài «")
     assert a[1]["result"]["kind"] == "callback", a[1]["result"]
     after_no = [r["text"] for r in relay[steps[17]["n_relay"]:]]
-    assert "Dạ, em đã đưa 1 ảnh này vào mục Cần xem trong TrueNest để anh/chị ghép." in after_no, after_no
+    assert _pn("Dạ, em đã đưa 1 ảnh này vào mục Cần xem trong TrueNest để anh/chị ghép.") in after_no, after_no
     assert not any(x["n_photos"] == 1 for x in res["listings"]), "Không -> không ghép"
     assert _zalo_items(1), "ảnh nằm ở Cần xem, nguồn Zalo, đủ số ảnh"
     _check_bridge_rows(relay)
@@ -1153,9 +1166,9 @@ def test_e_job_retries_after_send_error_and_one_broker_does_not_block_another(br
     assert [r["text"] for r in relay].count(TEXT_WAIT) == n_drafts, \
         ("E5: một bài một text_wait", n_drafts, [r["text"][:30] for r in relay])
     b_rows = [r["text"] for r in _rows_of(UID2)]
-    assert TEXT_WAIT in b_rows, ("B có text_wait", b_rows)
+    assert _pn(TEXT_WAIT_VI, "chị") in b_rows, ("B có text_wait", b_rows)
     b_at_fail = res["steps"][8].get("other_texts") or []
-    assert REVIEW_TEXT in b_at_fail, ("E4: B được báo ngay trong lượt job mà A lỗi", b_at_fail,
+    assert _pn(REVIEW_TEXT_VI, "chị") in b_at_fail, ("E4: B được báo ngay trong lượt job mà A lỗi", b_at_fail,
                                       res["steps"][8].get("error"))
     a_review = [r for r in relay if r["text"] == REVIEW_TEXT]
     assert len(a_review) == n_drafts, ("E3: lượt sau gửi lại cho A", [r["text"][:30] for r in relay])
