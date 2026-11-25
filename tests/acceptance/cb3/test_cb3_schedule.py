@@ -116,7 +116,14 @@ def test_the_broker_message_opens_the_pick_screen_and_says_nothing_of_her(app, r
     calls = rw.told_calls(bot, L)
     assert len(calls) == 1
     urls = [b.web_app.url for b in buttons(calls[0]) if getattr(b, "web_app", None)]
-    assert len(urls) == 1 and "/pick/" in urls[0] and s.rid in urls[0] and "/xbroker/" not in urls[0]
+    # v3 pending viewings (docs/design/v3-pending-viewings-spec-2026-11-23.md section 4, Khanh OK 25/11): the main
+    # button opens the "pending" tab of /viewings; the "see each home" button keeps /pick/<id>?step=homes.
+    assert len(urls) == 2, urls
+    homes = [u for u in urls if "/pick/" in u]
+    pending = [u for u in urls if "/viewings" in u]
+    assert len(homes) == 1 and s.rid in homes[0] and "step=homes" in homes[0], urls
+    assert len(pending) == 1 and "tab=pending" in pending[0], urls
+    assert all("/xbroker/" not in u for u in urls), urls
     assert not leaks(calls[0]["text"])
     assert [c for c in bot.calls if c["chat_id"] == M] == [], "a broker with no home picked hears nothing"
 
