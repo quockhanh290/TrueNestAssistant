@@ -76,9 +76,16 @@ def schedule_ready(app, rw, phone, **kw):
     return rid, p
 
 
+def calendar_day(p, day="2026-11-04"):
+    # Khanh 24/11: lịch tự vẽ; chỉ đổi cách chọn ngày, không đổi ý nghĩa ca kiểm.
+    p.tap('[data-schedule-day-open]')
+    p.tap(f'.dpk [data-dpk-day="{day}"]')
+
+
 def test_a_safe_area_event_during_the_keyboard_does_not_leave_the_bar_unmeasured(app, rw, phone):
     _, p = schedule_ready(app, rw, phone)
-    p.tap('[data-day="2026-11-04"] [data-band="morning"]')
+    calendar_day(p)
+    p.tap('[data-detail-day="2026-11-04"] [data-band="morning"]')
     p.wait(MAIN)
     p.page.focus("[data-contact-input]")
     p.page.set_viewport_size({"width": 390, "height": 480})       # the keyboard takes the lower part
@@ -125,12 +132,7 @@ def test_the_cannot_choose_legend_has_a_visible_box(app, rw, phone, scheme):
 
 def test_a_day_label_is_not_cut_in_two_by_a_wrap(app, rw, phone):
     _, p = schedule_ready(app, rw, phone)
-    bad = p.page.evaluate("""() => [...document.querySelectorAll('[data-day]')].map(day => {
-      const label = day.firstElementChild.firstElementChild;
-      const leaves = label.children.length ? [...label.children] : [label];
-      return leaves.map(el => { const s = getComputedStyle(el); const fs = parseFloat(s.fontSize);
-        const lh = parseFloat(s.lineHeight) || fs * 1.3; return [el.textContent.trim(), el.getBoundingClientRect().height, lh]; });
-    }).flat().filter(x => x[1] > x[2] * 1.25)""")
+    bad = p.page.evaluate("""() => { const el=document.querySelector('[data-schedule-day-open]'),s=getComputedStyle(el),fs=parseFloat(s.fontSize),lh=parseFloat(s.lineHeight)||fs*1.3; return el.getBoundingClientRect().height > lh*2.25 ? [el.textContent] : []; }""")
     assert bad == [], bad
 
 

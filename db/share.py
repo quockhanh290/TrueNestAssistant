@@ -6,6 +6,7 @@ import uuid
 import base64
 import hashlib
 import secrets
+import threading
 
 from .core import connect, _now, _migrate_listing_reports, _migrate_refresh_log
 from . import vntime
@@ -294,6 +295,15 @@ def _booking_code_hash(code):
     return hashlib.sha256(str(code).encode()).hexdigest()
 
 
+def _recent_duplicate_booking(conn, token, name, phone, listing_id, preferred_date):
+    """The same person double-tapping: an identical booking stored in the last 60 seconds."""
+    return conn.execute(
+        "SELECT id FROM share_bookings WHERE token=? AND name=? AND phone=? "
+        "AND COALESCE(listing_id,'')=COALESCE(?, '') "
+        "AND COALESCE(preferred_date,'')=COALESCE(?, '') AND created_at >= ? LIMIT 1",
+        (token, name or "", phone or "", listing_id, preferred_date or "", _now() - 60)).fetchone()
+
+
 def create_share_booking(token, broker_id, name, phone, listing_id=None,
                          preferred_date="", note="", path=None, booking_id=None,
                          preferred_band=None, preferred_from=None,
@@ -302,11 +312,7 @@ def create_share_booking(token, broker_id, name, phone, listing_id=None,
     """Viewing request from a public share page. Returns booking id."""
     conn = connect(path)
     try:
-        previous = conn.execute(
-            "SELECT id FROM share_bookings WHERE token=? AND name=? AND phone=? "
-            "AND COALESCE(listing_id,'')=COALESCE(?, '') "
-            "AND COALESCE(preferred_date,'')=COALESCE(?, '') AND created_at >= ? LIMIT 1",
-            (token, name or "", phone or "", listing_id, preferred_date or "", _now() - 60)).fetchone()
+        previous = _recent_duplicate_booking(conn, token, name, phone, listing_id, preferred_date)
         if previous:
             result = {"booking_id": previous["id"],
                       "booking_code": _booking_code(previous["id"], token), "duplicate": True}
@@ -352,6 +358,90 @@ def pending_viewing_time(preferred_date="", *, now=None, band=None):
     return None
 
 
+def _resolve_booking_client(page, name, phone, path=None):
+    """Which broker client is this /s/ renter? Never creates one.
+
+    One definition for booking and for the open-booking check: the client the page was sent to;
+    else the broker's visible client with the same canonical number; else a duplicate-client match
+    (number, then name). Returns (client_id or None, contact_open, client_cancelled)."""
+    from . import client_rules, clients
+    broker_id = page["broker_id"]
+    if page.get("client_id"):
+        client = clients.get_client(page["client_id"], path=path, broker_id=broker_id)
+        if client and client.get("id"):
+            return client["id"], True, bool(client.get("status") == "cancelled")
+    open_client = client_rules.find_open_share_client_by_phone(broker_id, phone, path=path)
+    if open_client:
+        return open_client["id"], True, False
+    matches = client_rules.find_duplicate_clients(broker_id, phone, name)
+    if matches:
+        return matches[0]["id"], False, False
+    return None, False, False
+
+
+def _booking_state(row, now):
+    """pending / confirmed / expired / declined / cancelled for one share_bookings+viewings row."""
+    from listings import write_core
+    status, notes = row["viewing_status"], row.get("viewing_notes") or ""
+    if row.get("renter_cancelled_at") is not None:
+        return "cancelled"
+    if row.get("expired_at") is not None or (status == "pending" and now > _booking_deadline(row)):
+        return "expired"
+    if status in ("scheduled", "done") or write_core.NO_SHOW_NOTE in notes:
+        return "confirmed"
+    if status == "pending":
+        return "pending"
+    if write_core.EXPIRED_NOTE in notes:
+        return "expired"
+    if write_core.DECLINE_NOTE in notes:
+        return "declined"
+    if row.get("confirmed_at") is not None:
+        return "cancelled"
+    return "declined"
+
+
+def open_booking_for(page, name, phone, listing_id, path=None, now=None):
+    """Khanh 24/11: one open booking per renter per listing. Returns the open booking row or None.
+
+    Open = waiting for the broker, or confirmed and not yet viewed. Cancelled, expired, declined and
+    viewed bookings never block. Looks the renter up without creating anything."""
+    if not listing_id:
+        return None
+    client_id, _, _ = _resolve_booking_client(page, name, phone, path=path)
+    if not client_id:
+        return None
+    now = _now() if now is None else float(now)
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT b.*,v.status AS viewing_status,v.scheduled_at,v.notes AS viewing_notes"
+            " FROM share_bookings b JOIN viewings v ON v.id=b.viewing_id"
+            " WHERE b.broker_id=? AND b.listing_id=? AND v.client_id=?"
+            " AND v.status IN ('pending','scheduled')",
+            (page["broker_id"], listing_id, client_id)).fetchall()
+    for row in rows:
+        row = dict(row)
+        if _booking_state(row, now) in ("pending", "confirmed"):
+            return row
+    return None
+
+
+OTHER_PHONE_NOTE = "khách để lại số"
+
+
+def _other_phone_note(broker_id, client_id, phone, contact_open, path=None):
+    """Khanh 24/11: a known client typed a number different from the profile's -> the profile keeps its own
+    number and this note carries the new one. "" when unknown client, no profile number, or same number."""
+    from . import client_rules, clients
+    if not (contact_open and client_id):
+        return ""
+    client = clients.get_client(client_id, path=path, broker_id=broker_id) or {}
+    have = client_rules.canonical_phone(client.get("phone") or "")
+    typed = client_rules.canonical_phone(phone)
+    if not have or not typed or have == typed:
+        return ""
+    return f"{OTHER_PHONE_NOTE} {typed}"
+
+
 def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
                             preferred_date="", client_note="", path=None, now=None,
                             preferred_band=None):
@@ -368,31 +458,17 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
     if refusal := write_core.viewing_time_refusal(
             scheduled_at, now=vntime.to_ts(clock_now)):
         return {**refusal, "viewing_id": None}
-    client_id = None
-    contact_open = False
-    client_cancelled = False
-    if page.get("client_id"):
-        client = clients.get_client(page["client_id"], path=path, broker_id=broker_id)
-        client_id = client.get("id") if client else None
-        contact_open = bool(client_id)
-        client_cancelled = bool(client and client.get("status") == "cancelled")
+    client_id, contact_open, client_cancelled = _resolve_booking_client(page, name, phone, path=path)
     if not client_id:
-        open_client = client_rules.find_open_share_client_by_phone(broker_id, phone, path=path)
-        if open_client:
-            client_id = open_client["id"]
-            contact_open = True
-        else:
-            matches = client_rules.find_duplicate_clients(broker_id, phone, name)
-            if matches:
-                client_id = matches[0]["id"]
-            else:
-                client_id = clients.create_client(broker_id, name=name, phone=phone, path=path)
-                with closing(connect(path)) as conn:
-                    conn.execute("UPDATE clients SET phone_hidden=1 WHERE id=?", (client_id,))
-                    conn.commit()
+        client_id = clients.create_client(broker_id, name=name, phone=phone, path=path)
+        with closing(connect(path)) as conn:
+            conn.execute("UPDATE clients SET phone_hidden=1 WHERE id=?", (client_id,))
+            conn.commit()
+    other_phone = _other_phone_note(broker_id, client_id, phone, contact_open, path=path)
     notes = "\n".join(x for x in (
         PENDING_VIEWING_BOOKING_NOTE,
         (client_note or "").strip(),
+        other_phone,
         pending_viewing_no_time_note(broker_id),
     ) if x)
     result = write_core.schedule_viewing(
@@ -403,21 +479,57 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
         from . import viewings
         viewings.update_viewing(result["viewing_id"], path=path, preferred_band=band)
     return {**result, "client_cancelled": client_cancelled,
-            "client_id": client_id, "contact_open": contact_open}
+            "client_id": client_id, "contact_open": contact_open,
+            "other_phone_note": other_phone}
+
+
+_BOOKING_LOCKS = {}
+_BOOKING_LOCKS_GUARD = threading.Lock()
+
+
+def _booking_lock(broker_id, listing_id):
+    """In-process lock per (broker, listing). LIMIT (Khanh 24/11): enough only while the webapp is ONE process
+    (ThreadingHTTPServer). With several processes a durable DB lock is needed (docs/specs/ux-fix-2026-11-23.md)."""
+    with _BOOKING_LOCKS_GUARD:
+        return _BOOKING_LOCKS.setdefault((broker_id, listing_id or ""), threading.Lock())
 
 
 def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
                                       preferred_date="", note="", path=None,
                                       preferred_band=None, preferred_from=None,
                                       contact_channel=None):
-    """Persist a public booking and its pending viewing as one operation."""
+    """Persist a public booking and its pending viewing as one operation.
+
+    Khanh 24/11: the open-booking check and the create step run under one lock per (broker, listing), so two
+    simultaneous POST /book of one renter cannot both pass the check. The webapp is one process of threads
+    (ThreadingHTTPServer), so an in-process lock is enough; a second webapp process would need a DB-level guard."""
+    with _booking_lock(page["broker_id"], listing_id):
+        return _create_share_booking_with_pending(
+            page, token, name, phone, listing_id, preferred_date, note, path,
+            preferred_band, preferred_from, contact_channel)
+
+
+def _create_share_booking_with_pending(page, token, name, phone, listing_id=None,
+                                       preferred_date="", note="", path=None,
+                                       preferred_band=None, preferred_from=None,
+                                       contact_channel=None):
     booking_id = "sb:" + secrets.token_hex(24)
+    # Same person tapping twice within 60 s keeps the old answer (duplicate:true); only then block.
+    with closing(connect(path)) as conn:
+        again = _recent_duplicate_booking(conn, token, name, phone, listing_id, preferred_date)
+    if again:
+        return {"ok": True, "duplicate": True, "pending": {"kind": "duplicate"},
+                "booking_id": again["id"], "booking_code": _booking_code(again["id"], token)}
+    if open_booking_for(page, name, phone, listing_id, path=path):
+        return {"ok": False, "pending": {"kind": "booking_exists"}, "booking_id": None}
     pending = booking_pending_viewing(
         page, booking_id, name, phone, listing_id=listing_id,
         preferred_date=preferred_date, client_note=note, path=path,
         preferred_band=preferred_band)
     if not pending.get("ok"):
         return {"ok": False, "pending": pending, "booking_id": None}
+    if pending.get("other_phone_note"):
+        note = "\n".join(x for x in ((note or "").strip(), pending["other_phone_note"]) if x)
     try:
         stored = create_share_booking(
             token, page["broker_id"], name, phone, listing_id=listing_id,
@@ -436,10 +548,13 @@ def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
         return {"ok": True, "duplicate": True, "pending": {"kind": "duplicate"},
                 "booking_id": stored["booking_id"], "booking_code": stored["booking_code"]}
     if pending.get("contact_open"):
+        # Khanh 24/11: giu so cu — chi ghi so khach go khi ho so chua co so (so khac da vao ghi chu).
         with closing(connect(path)) as conn:
             conn.execute(
-                "UPDATE clients SET phone=?, phone_hidden=0 WHERE id=? AND broker_id=?",
-                (phone, pending.get("client_id"), page["broker_id"]),
+                "UPDATE clients SET phone=CASE WHEN ? THEN clients.phone ELSE ? END, phone_hidden=0"
+                " WHERE id=? AND broker_id=?",
+                (1 if pending.get("other_phone_note") else 0, phone,
+                 pending.get("client_id"), page["broker_id"]),
             )
             conn.commit()
     return {"ok": True, "booking_id": stored["booking_id"],
@@ -677,28 +792,11 @@ def booking_status(token, code, now=None, path=None):
     if not row:
         return None
     now = _now() if now is None else float(now)
-    from listings import write_core
-    status, notes = row["viewing_status"], row.get("viewing_notes") or ""
-    deadline = _booking_deadline(row)
-    if row.get("renter_cancelled_at") is not None:
-        state = "cancelled"
-    elif row.get("expired_at") is not None or (status == "pending" and now > deadline):
-        state = "expired"
-    elif status in ("scheduled", "done") or write_core.NO_SHOW_NOTE in notes:
-        state = "confirmed"
-    elif status == "pending":
-        state = "pending"
-    elif write_core.EXPIRED_NOTE in notes:
-        state = "expired"
-    elif write_core.DECLINE_NOTE in notes:
-        state = "declined"
-    elif row.get("confirmed_at") is not None:
-        state = "cancelled"
-    else:
-        state = "declined"
+    state = _booking_state(row, now)
     fixed = float(row["scheduled_at"]) if state == "confirmed" else None
     call_after = call_button_at(row["confirmed_at"]) if state == "confirmed" and row.get("confirmed_at") else None
-    show_call = state in ("declined", "cancelled", "expired") or bool(call_after and now + 1 >= call_after)
+    show_call = state in ("declined", "expired") or bool(
+        state == "confirmed" and call_after and now + 1 >= call_after)
     can_cancel = state == "pending" or (state == "confirmed" and now < float(row["scheduled_at"] or 0))
     return {"state": state, "listing_id": row.get("listing_id"), "scheduled_at": fixed,
             "call_after": call_after, "show_call": show_call, "can_cancel": can_cancel}

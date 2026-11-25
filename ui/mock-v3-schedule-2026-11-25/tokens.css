@@ -1,0 +1,40 @@
+/* Mau "Lich ranh" v3 - chep nguyen bo cl tu webapp/static/v3/tokens.css (noi duy nhat co ma hex cua mau nay).
+   Sang/toi qua <html data-scheme>. */
+:root{
+  --b-open:#0b6b35; --b-soon:#8c4a00; --b-rented:#56636b; --b-urgent:#b32616;
+  --acc-blue:#1a5db3; --acc-orange:#8f4200; --acc-purple:#6240b8; --acc-red:#ab2b26; --acc-green:#166a32; --acc-teal:#076862;
+  --b-on-scrim:#ffffff;
+}
+:root[data-scheme="dark"]{
+  --b-open:#4fd88d; --b-soon:#ffb347; --b-rented:#9aa8ae; --b-urgent:#ff7a66;
+  --acc-blue:#6aa8ff; --acc-orange:#ff9a4d; --acc-purple:#b49cff; --acc-red:#ff7d77; --acc-green:#5ed08a; --acc-teal:#45d0c6;
+}
+:root,
+:root[data-palette="cl"]{
+  --b-bg:#f5f4ee; --b-surface:#fbfaf6; --b-surface-2:#ece9de; --b-line:#d9d5c7;
+  --b-ink:#141413; --b-ink-2:#4a4943; --b-ink-3:#5e5d59;
+  --b-primary:#b5502d; --b-on-primary:#ffffff;
+  --b-signal:#b5502d; --b-on-signal:#ffffff;
+  --b-link:#a2431f;
+  --b-hero-bg:#b5502d; --b-hero-fg:#ffffff; --b-hero-mute:#ffffff; --b-hero-line:#cf7a58;
+  --b-bar:#f5f4ee; --b-photo-bg:#e3dfd2;
+  --b-scrim:rgba(20,20,19,.62); --b-shade:rgba(20,20,19,.80);
+  --b-shadow:0 1px 2px rgba(20,20,19,.08),0 8px 24px rgba(20,20,19,.08);
+}
+:root[data-scheme="dark"],
+:root[data-palette="cl"][data-scheme="dark"]{
+  --b-bg:#1f1e1d; --b-surface:#282725; --b-surface-2:#31302d; --b-line:#46443f;
+  --b-ink:#faf9f5; --b-ink-2:#b8b5a9; --b-ink-3:#9c998d;
+  --b-primary:#d97757; --b-on-primary:#1f0f08;
+  --b-signal:#d97757; --b-on-signal:#1f0f08;
+  --b-link:#e8946f;
+  --b-hero-bg:#d97757; --b-hero-fg:#1f0f08; --b-hero-mute:#4a1f0e; --b-hero-line:#b85f3f;
+  --b-bar:#1f1e1d; --b-photo-bg:#31302d;
+  --b-scrim:rgba(20,20,19,.62); --b-shade:rgba(20,20,19,.80);
+  --b-shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.4);
+}
+:root{
+  --st-open-soft:color-mix(in srgb,var(--b-open) 14%,var(--b-surface));
+  --st-urgent-soft:color-mix(in srgb,var(--b-urgent) 14%,var(--b-surface));
+  --c-bg:var(--b-bg);
+}

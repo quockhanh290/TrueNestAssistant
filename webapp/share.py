@@ -57,7 +57,8 @@ def _localized_reply(payload, lang):
                 "invalid_token": "err_token", "rate_limited": "err_rate",
                 "invalid_listing": "err_listing", "invalid_reason": "err_report",
                 "invalid_band": "r_err_band", "band_out_of_range": "r_err_range",
-                "band_too_soon": "r_err_soon", "band_required": "r_err_band_required"}
+                "band_too_soon": "r_err_soon", "band_required": "r_err_band_required",
+                "booking_exists": "r_err_exists"}
     key = messages.get(payload.get("error"), "booking_bad")
     if payload.get("error") == "invalid_phone" and payload.get("reason") == "missing_country_code":
         key = "err_phone_country"
@@ -708,21 +709,25 @@ def _day_label(day, lang):
 
 
 def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
-    """Seven day chips x three parts of the day, from the shared domain rule (db.viewing_bands)."""
+    """Three quick days plus the shared calendar; all seven slot groups stay in the form."""
     from db import viewing_bands
     k, lid = f["n"], _esc(f["id"])
     choices = viewing_bands.band_choices()
     default = next((c["date"] for c in choices if any(b["ok"] for b in c["bands"])), "")
     day_chips, groups = [], []
-    for c in choices:
+    quick_names = ("r_day_today", "r_day_tomorrow", "r_day_after")
+    for index, c in enumerate(choices):
         usable = any(b["ok"] for b in c["bands"])
         picked = c["date"] == default
         sel_cls = " chip--sel" if picked else ""
         pressed = "true" if picked else "false"
         off = "" if usable else ' disabled aria-disabled="true"'
-        day_chips.append(
-            f'<button type="button" class="chip{sel_cls}" data-day="{c["date"]}"'
-            f' aria-pressed="{pressed}"{off}>{_esc(_day_label(c["date"], lang))}</button>')
+        if index < 3:
+            short = c["date"][8:10] + "/" + c["date"][5:7]
+            day_chips.append(
+                f'<button type="button" class="chip{sel_cls}" data-day="{c["date"]}"'
+                f' aria-pressed="{pressed}"{off}>{_esc(share_text.text(lang, quick_names[index]))}'
+                f'<small>{short}</small></button>')
         slots = []
         for b in c["bands"]:
             name = share_text.text(lang, "r_band_" + b["band"])
@@ -736,12 +741,23 @@ def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
         hide = "" if picked else " hidden"
         groups.append(f'<div class="slots" data-slots-for="{c["date"]}"{hide}>{"".join(slots)}</div>')
     t = lambda key, **kw: _esc(share_text.text(lang, key, **kw))
+    usable_days = [c["date"] for c in choices if any(b["ok"] for b in c["bands"])]
+    picker_labels = {
+        "title": share_text.text(lang, "dpk_title"), "close": share_text.text(lang, "dpk_close"),
+        "prev": share_text.text(lang, "dpk_prev"), "next": share_text.text(lang, "dpk_next"),
+        "today": share_text.text(lang, "dpk_today"),
+        "weekdays": [share_text.weekday_short(lang, i) for i in range(7)],
+        "months": [share_text.text(lang, f"dpk_month_{i}") for i in range(1, 13)],
+    }
+    picker_json = _esc(json.dumps(picker_labels, ensure_ascii=False))
     cls = "detail-segment card-pad" if nested else "card-b card-pad"
     return f'''<section class="{cls}" id="book-{k}">
       <div class="sec__h"><span>{t("book")}</span><small>{t("r_vn_time")}</small></div>
-      <form data-form="book" data-listing="{lid}" novalidate>
+      <form data-form="book" data-listing="{lid}" data-today="{choices[0]["date"]}" data-last="{choices[-1]["date"]}"
+        data-usable-days="{','.join(usable_days)}" data-picker-labels="{picker_json}" novalidate>
         <div data-fields>
-          <div class="chips">{"".join(day_chips)}</div>
+          <div class="chips">{"".join(day_chips)}<button type="button" class="chip" data-day-more
+            data-label="{t('r_day_other')}" aria-pressed="false">{t('r_day_other')}</button></div>
           {"".join(groups)}
           <small class="field-error" data-error="band"></small>
           <p class="meta" style="margin-top:8px">{t("r_band_hint")}</p>
@@ -1009,9 +1025,31 @@ function bkHost(l){
   }
   return null;
 }
+/* Hide the booking form and the bottom Book button of one listing while a pending/confirmed booking exists. */
+function bkVis(l,hide,hideCall){
+  var forms=document.querySelectorAll('[data-form="book"]');
+  for(var i=0;i<forms.length;i++){
+    var form=forms[i];
+    if(form.dataset.listing!==l){continue;}
+    var sec=form.closest('section');
+    if(!sec){continue;}
+    var was=sec.hidden;sec.hidden=hide;
+    if(was&&!hide){setState(form,'fields');}
+    var view=sec.closest('.view'),bar=view&&view.querySelector('[data-actionbar]');
+    if(bar){
+      var bb=bar.querySelector('[data-action="book"]');
+      if(bb){bb.hidden=hide;}
+      var bc=bar.querySelector('[data-action="call"]');
+      if(bc){bc.hidden=!!hideCall;}
+      bar.classList.toggle('actionbar--solo',hide||!!hideCall);
+      bar.hidden=hide&&(!bc||bc.hidden);
+    }
+  }
+}
 function bkForget(x){
   bookStore.write(bookStore.read().filter(function(y){return y.c!==x.c;}));
   var h=bkHost(x.l);if(h){h.textContent='';h.hidden=true;}
+  bkVis(x.l,false);
 }
 function bkEl(tag,cls,text){var e=document.createElement(tag);if(cls){e.className=cls;}if(text){e.textContent=text;}return e;}
 function bkCallHref(){
@@ -1021,6 +1059,8 @@ function bkCallHref(){
 function bkDraw(x,mode,r){
   var host=bkHost(x.l);if(!host){return;}
   host.textContent='';host.hidden=false;
+  bkVis(x.l,mode==='ok'&&(r.state==='pending'||(r.state==='confirmed'&&r.can_cancel!==false&&!x.late)),
+    mode==='ok'&&r.state==='cancelled');
   var card=bkEl('section','card-b card-pad bk-card');
   card.setAttribute('data-bk-card',mode==='ok'?r.state:mode);
   card.setAttribute('role','status');
@@ -1040,7 +1080,7 @@ function bkDraw(x,mode,r){
       row.appendChild(yes);row.appendChild(no);card.appendChild(row);
     }else{
       if(x.late){card.appendChild(bkEl('p','meta bk-card__late',msg('cancel-too-late')));}
-      if(r.show_call){
+      if(r.show_call&&r.state!=='cancelled'){
         var href=bkCallHref();
         if(href){
           var ca=bkEl('a','btn btn--sub bk-card__btn',r.call_hint||'');ca.setAttribute('href',href);ca.setAttribute('data-bk-call','');
@@ -1100,6 +1140,8 @@ function pickDay(form,day){
   form.querySelectorAll('[data-day]:not([data-band])').forEach(function(c){
     var on=c.dataset.day===day;c.setAttribute('aria-pressed',on?'true':'false');c.classList.toggle('chip--sel',on);
   });
+  var more=form.querySelector('[data-day-more]'),quick=form.querySelector('[data-day="'+day+'"]:not([data-band])');
+  if(more){var other=!quick;more.setAttribute('aria-pressed',other?'true':'false');more.classList.toggle('chip--sel',other);more.textContent=more.dataset.label+(other?' '+day.slice(8,10)+'/'+day.slice(5,7):'');}
   form.querySelectorAll('[data-slots-for]').forEach(function(g){g.hidden=g.dataset.slotsFor!==day;});
   form.querySelectorAll('[data-band]').forEach(function(b){b.setAttribute('aria-pressed','false');});
 }
@@ -1200,6 +1242,14 @@ function submitReport(form){
     }
     var day=t.closest('[data-day]:not([data-band])');
     if(day&&!day.disabled){pickDay(day.closest('form'),day.dataset.day);return;}
+    var dayMore=t.closest('[data-day-more]');
+    if(dayMore){
+      var form=dayMore.closest('form'),labels={};try{labels=JSON.parse(form.dataset.pickerLabels||'{}');}catch(ignore){}
+      TrueNestDayPicker.open({today:form.dataset.today,min:form.dataset.today,max:form.dataset.last,
+        allowedDays:(form.dataset.usableDays||'').split(',').filter(Boolean),
+        value:(form.querySelector('[data-slots-for]:not([hidden])')||{}).dataset&&form.querySelector('[data-slots-for]:not([hidden])').dataset.slotsFor,
+        labels:labels,onPick:function(chosen){pickDay(form,chosen);}});return;
+    }
     var band=t.closest('[data-band]');
     if(band&&!band.disabled){pickBand(band.closest('form'),band);return;}
     var chan=t.closest('[data-channel]');
@@ -1414,6 +1464,7 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .feat-b__n{font:var(--t-meta);color:var(--c-muted);margin:-6px 0 10px}
 [data-renter] .sec{padding:var(--s-4) var(--gutter) 0}
 [data-renter] .sec .sec__h{margin-bottom:0}
+[data-renter] .actionbar--solo .btn{flex:1}
 [data-renter] .bk-card{display:flex;flex-direction:column;gap:10px;margin-top:var(--s-3)}
 [data-renter] .bk-card__t{font:var(--t-card);margin:0;overflow-wrap:anywhere}
 [data-renter] .bk-card .meta{margin:0;overflow-wrap:anywhere}
@@ -1433,8 +1484,9 @@ def _page(title, body, lang="vi", protected=(), client_pronoun="bạn"):
 <title>{_esc(title)} · TrueNest</title>
 <link rel="stylesheet" href="/static/v3/tokens.css">
 <link rel="stylesheet" href="/static/v3/share3.css">
-<link rel="stylesheet" href="/static/v2/renter.css"><style>{PAGE_CSS}</style></head>
-<body>{body}<script>{PAGE_JS}</script></body></html>"""
+<link rel="stylesheet" href="/static/v2/renter.css">
+<link rel="stylesheet" href="/static/shared/day-picker.css"><style>{PAGE_CSS}</style></head>
+<body>{body}<script src="/static/shared/day-picker.js"></script><script>{PAGE_JS}</script></body></html>"""
 
 
 _STATE_ICON = {"expired": "clock", "not_found": "map", "empty": "home"}
@@ -1543,6 +1595,10 @@ def _handle_booking_raw(token, data, client_ip=None):
     if created.get("pending", {}).get("kind") == "duplicate":
         return {"ok": True, "duplicate": True, "booking_id": created["booking_id"],
                 "booking_code": created["booking_code"]}, 200
+    if created.get("pending", {}).get("kind") == "booking_exists":
+        # Khanh 24/11: one open booking per renter per listing; the old one must be cancelled first.
+        return {"error": "booking_exists", "field": "booking",
+                "error_vi": share_text.TEXT["vi"]["r_err_exists"]}, 409
     if not created.get("ok"):
         return {"error": "booking_failed",
                 "error_vi": _share_booking_error(created.get("pending"), share_db.page_client_pronoun(page))}, 400

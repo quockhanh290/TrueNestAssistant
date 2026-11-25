@@ -382,6 +382,11 @@ _R_TEXT = {
     "r_err_band_required": ("Vui lòng chọn ngày và buổi xem.", "Please choose a viewing day and part of day.",
                             "방문 날짜와 시간대를 선택해 주세요.", "请选择看房日期和时段。",
                             "Выберите день и часть дня для просмотра."),
+    "r_err_exists": ("Bạn đã có lịch xem căn này. Muốn đổi ngày thì hủy lịch cũ trước.",
+                     "You already have a viewing for this home. To change the day, cancel the old one first.",
+                     "이미 이 집의 방문 일정이 있습니다. 날짜를 바꾸려면 먼저 기존 일정을 취소해 주세요.",
+                     "您已预约过这套房源的看房。如需改期，请先取消原预约。",
+                     "У вас уже есть просмотр этого жилья. Чтобы изменить день, сначала отмените прежний."),
     "r_bk_pending": ("Yêu cầu đang chờ môi giới xác nhận.", "Your request is waiting for the agent's confirmation.",
                      "요청이 중개인의 확인을 기다리고 있습니다.", "您的请求正在等待经纪人确认。",
                      "Запрос ожидает подтверждения агента."),
@@ -454,6 +459,25 @@ def fit_words(lang):
     t = TEXT[lang]
     return {"prefix": t["fit_prefix"], "foreigner_ok": t["fit_foreigner_ok"], "ev": t["fit_ev"],
             "lease": t["fit_lease"], "view": t["fit_view"]}
+
+
+_CALENDAR_TEXT = {
+    "vi": ("Hôm nay", "Mai", "Kia", "Ngày khác", "Chọn ngày", "Đóng", "Tháng trước", "Tháng sau", "Hôm nay",
+           ("Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6", "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12")),
+    "en": ("Today", "Tomorrow", "Day after", "Other date", "Choose a date", "Close", "Previous month", "Next month", "Today",
+           ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")),
+    "ko": ("오늘", "내일", "모레", "다른 날짜", "날짜 선택", "닫기", "이전 달", "다음 달", "오늘",
+           ("1월", "2월", "3월", "4월", "5월", "6월", "7월", "8월", "9월", "10월", "11월", "12월")),
+    "zh": ("今天", "明天", "后天", "其他日期", "选择日期", "关闭", "上个月", "下个月", "今天",
+           ("一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月")),
+    "ru": ("Сегодня", "Завтра", "Послезавтра", "Другая дата", "Выберите дату", "Закрыть", "Предыдущий месяц", "Следующий месяц", "Сегодня",
+           ("Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь")),
+}
+for _lang, _cal in _CALENDAR_TEXT.items():
+    TEXT[_lang].update(dict(zip(
+        ("r_day_today", "r_day_tomorrow", "r_day_after", "r_day_other", "dpk_title", "dpk_close", "dpk_prev", "dpk_next", "dpk_today"),
+        _cal[:9])))
+    TEXT[_lang].update({f"dpk_month_{_i}": _name for _i, _name in enumerate(_cal[9], 1)})
 
 
 WEEKDAY_SHORT = {

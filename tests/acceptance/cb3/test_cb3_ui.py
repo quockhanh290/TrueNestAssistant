@@ -116,16 +116,25 @@ def ready(app, rw, phone, **kw):
 TOMORROW = '[data-day="2026-11-04"]'
 
 
+def calendar_day(p, selector=TOMORROW):
+    # Khanh 24/11: lịch tự vẽ; chỉ đổi cách chọn ngày, không đổi ý nghĩa ca kiểm.
+    day = re.search(r'data-day="([^"]+)', selector).group(1)
+    p.tap('[data-schedule-day-open]')
+    p.tap(f'.dpk [data-dpk-day="{day}"]')
+    return day
+
+
 def test_seven_rows_and_the_summary(app, rw, phone):
     _, p = ready(app, rw, phone)
-    assert p.count("[data-day]") == 7 and p.count("[data-band]") == 21
+    assert p.count("[data-schedule-day-open]") == 1 and p.count("[data-band]") == 3
     body = p.text("[data-schedule-page]")
     assert "3" in body and "2" in body
 
 
 def test_a_band_tap_takes_the_whole_band_and_a_second_tap_clears_it(app, rw, phone):
     _, p = ready(app, rw, phone)
-    band = f'{TOMORROW} [data-band="afternoon"]'
+    day = calendar_day(p)
+    band = f'[data-detail-day="{day}"] [data-band="afternoon"]'
     p.tap(band)
     assert p.page.locator(band).get_attribute("aria-pressed") == "true"
     p.tap(band)
@@ -134,20 +143,20 @@ def test_a_band_tap_takes_the_whole_band_and_a_second_tap_clears_it(app, rw, pho
 
 def test_one_hour_of_a_band_shows_part_of_it(app, rw, phone):
     _, p = ready(app, rw, phone)
-    p.tap(f"{TOMORROW} [data-day-open]")
+    day = calendar_day(p)
     p.tap(f'[data-slot="{int(vn_ts(1, 14))}"]')
-    assert p.page.locator(f'{TOMORROW} [data-band="afternoon"]').get_attribute("aria-pressed") == "mixed"
+    assert p.page.locator(f'[data-detail-day="{day}"] [data-band="afternoon"]').get_attribute("aria-pressed") == "mixed"
 
 
 def test_today_morning_is_locked_at_eight(app, rw, phone):
     _, p = ready(app, rw, phone)
-    assert p.page.locator('[data-day="2026-11-03"] [data-band="morning"]').is_disabled()
-    assert not p.page.locator('[data-day="2026-11-03"] [data-band="evening"]').is_disabled()
+    assert p.page.locator('[data-detail-day="2026-11-03"] [data-band="morning"]').is_disabled()
+    assert not p.page.locator('[data-detail-day="2026-11-03"] [data-band="evening"]').is_disabled()
 
 
 def test_sending_from_the_screen(app, rw, phone):
     rid, p = ready(app, rw, phone)
-    p.tap(f'{TOMORROW} [data-band="morning"]')
+    day = calendar_day(p); p.tap(f'[data-detail-day="{day}"] [data-band="morning"]')
     p.page.fill("[data-contact-input]", CONTACT)
     p.tap(MAIN)
     p.page.wait_for_timeout(300)
@@ -160,7 +169,7 @@ def test_sending_from_the_screen(app, rw, phone):
 
 def test_a_bad_number_stays_on_the_page(app, rw, phone):
     rid, p = ready(app, rw, phone)
-    p.tap(f'{TOMORROW} [data-band="morning"]')
+    day = calendar_day(p); p.tap(f'[data-detail-day="{day}"] [data-band="morning"]')
     p.page.fill("[data-contact-input]", "0905")
     p.tap(MAIN)
     p.page.wait_for_timeout(300)
@@ -195,7 +204,7 @@ def test_after_sending_only_hours_and_a_masked_contact_remain(app, rw, phone):
 def test_the_page_fits_390_and_the_button_covers_nothing(app, rw, phone):
     _, p = ready(app, rw, phone)
     assert p.page_width() <= 390
-    p.tap(f'{TOMORROW} [data-band="morning"]')
+    day = calendar_day(p); p.tap(f'[data-detail-day="{day}"] [data-band="morning"]')
     p.scroll_end()
     assert p.bottom_of("[data-contact-input]") <= p.top_of_bar()
 
