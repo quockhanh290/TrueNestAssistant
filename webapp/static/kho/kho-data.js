@@ -101,13 +101,15 @@
     if (lang === 'ko' || lang === 'zh') { return m[1] + '-' + m[2] + '-' + m[3]; }
     return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1];
   }
-  /* "updated" stamp (epoch seconds): {today:true} on the visitor's day, else a formatted date. */
+  /* "updated" stamp (epoch seconds): today/yesterday on the visitor's calendar, else a formatted date. */
   function updated(epoch, lang, now) {
     if (!epoch) { return null; }
     var d = new Date(epoch * 1000), n = now || new Date();
     if (d.toDateString() === n.toDateString()) { return { today: true, text: '' }; }
+    var yday = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1);
+    if (d.toDateString() === yday.toDateString()) { return { yesterday: true, text: '' }; }
     var iso = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-    return { today: false, text: fmtDate(iso, lang) };
+    return { today: false, yesterday: false, text: fmtDate(iso, lang) };
   }
   function nonEmpty(v) { return v !== null && v !== undefined && v !== ''; }
 

@@ -12,8 +12,9 @@
   S.en = {
     'title': 'TrueNest Listings',
     'search.hero': 'Da Nang rentals', 'search.ph': 'Search ward, district, home type…',
-    'sub': 'Da Nang rentals · {n} listings',
+    'sub': '{n} listings',
     'sub.upd.today': 'updated today',
+    'sub.upd.yday': 'updated yesterday',
     'sub.upd.date': 'updated {d}',
     'filters': 'Filters', 'district': 'District', 'price': 'Price', 'beds': 'Bedrooms', 'type': 'Type', 'sort': 'Sort',
     'sort.new': 'Newest', 'sort.asc': 'Price: low to high', 'sort.desc': 'Price: high to low',
@@ -51,7 +52,7 @@
     'mp.head': 'Area', 'mp.label': 'Area: {w}, {d}. The exact location is shown only after a viewing is confirmed.',
     'hm.h': 'Find a Da Nang rental, with prices shown against the area',
     'hm.p': 'Places posted by TrueNest brokers. Duplicate posts are merged into one place, so you see one row per place.',
-    'hm.city': 'Da Nang', 'hm.cnt': 'places available', 'hm.upd.today': 'Updated today', 'hm.upd.date': 'Updated {d}',
+    'hm.city': 'Da Nang', 'hm.cnt': 'places available', 'hm.upd.today': 'Updated today', 'hm.upd.yday': 'Updated yesterday', 'hm.upd.date': 'Updated {d}',
     'hm.feat': 'Newest places', 'hm.all': 'See all', 'hm.allN': 'See all {n} places',
     'pr.h': 'Rent by district', 'pr.sub': 'Median monthly rent', 'pr.dist': 'District', 'pr.lack': 'not enough data',
     'pr.src': 'Median of n places of the same district, bedrooms and type · TrueNest analysis',
@@ -75,8 +76,8 @@
   S.vi = {
     'title': 'Kho TrueNest',
     'search.hero': 'Căn cho thuê ở Đà Nẵng', 'search.ph': 'Tìm phường, quận, loại nhà…',
-    'sub': 'Căn cho thuê Đà Nẵng · {n} căn',
-    'sub.upd.today': 'cập nhật hôm nay', 'sub.upd.date': 'cập nhật {d}',
+    'sub': '{n} căn',
+    'sub.upd.today': 'cập nhật hôm nay', 'sub.upd.yday': 'cập nhật hôm qua', 'sub.upd.date': 'cập nhật {d}',
     'filters': 'Bộ lọc', 'district': 'Quận', 'price': 'Giá', 'beds': 'Phòng ngủ', 'type': 'Loại nhà', 'sort': 'Sắp xếp',
     'sort.new': 'Mới nhất', 'sort.asc': 'Giá thấp đến cao', 'sort.desc': 'Giá cao đến thấp',
     'price.any': 'Mọi mức giá', 'price.0-8': 'Dưới 8 triệu', 'price.8-15': '8 - 15 triệu', 'price.15-25': '15 - 25 triệu', 'price.25+': 'Trên 25 triệu',
@@ -113,7 +114,7 @@
     'mp.head': 'Khu vực', 'mp.label': 'Khu vực: {w}, {d}. Vị trí chính xác chỉ hiện sau khi chốt lịch xem.',
     'hm.h': 'Tìm căn thuê Đà Nẵng, giá so với khu rõ ràng',
     'hm.p': 'Các căn do môi giới đăng trên TrueNest. Tin trùng được gộp thành một căn, bạn thấy một dòng cho mỗi căn.',
-    'hm.city': 'Đà Nẵng', 'hm.cnt': 'căn đang có', 'hm.upd.today': 'Cập nhật hôm nay', 'hm.upd.date': 'Cập nhật {d}',
+    'hm.city': 'Đà Nẵng', 'hm.cnt': 'căn đang có', 'hm.upd.today': 'Cập nhật hôm nay', 'hm.upd.yday': 'Cập nhật hôm qua', 'hm.upd.date': 'Cập nhật {d}',
     'hm.feat': 'Căn mới nhất', 'hm.all': 'Xem tất cả', 'hm.allN': 'Xem tất cả {n} căn',
     'pr.h': 'Giá theo quận', 'pr.sub': 'Trung vị giá thuê mỗi tháng', 'pr.dist': 'Quận', 'pr.lack': 'chưa đủ dữ liệu',
     'pr.src': 'Trung vị của n căn cùng quận, số PN, loại nhà · TrueNest phân tích',
@@ -137,7 +138,7 @@
   /* ko/zh/ru: first block = original sample, Object.assign blocks below complete the key set (K1, 19/11). Prices use the native unit: ko 만 / zh 万 (10,000 ₫), ru млн. */
   S.ko = {
     'search.hero': '다낭 임대 주택', 'search.ph': '동, 구, 주택 유형 검색…',
-    'title': 'TrueNest 매물', 'sub': '다낭 임대 · {n}개', 'sub.upd.today': '오늘 업데이트',
+    'title': 'TrueNest 매물', 'sub': '{n}개', 'sub.upd.today': '오늘 업데이트', 'sub.upd.yday': '어제 업데이트',
     'filters': '필터', 'district': '구', 'price': '가격', 'beds': '침실', 'type': '유형', 'sort': '정렬',
     'sort.new': '최신순', 'sort.asc': '낮은 가격순', 'sort.desc': '높은 가격순', 'studio': '스튜디오', 'br': '침실', 'perMonth': '₫/월',
     'ask': '방문 문의', 'ask.note': '이 매물을 등록한 모든 중개인에게 요청이 전달됩니다', 'ask.market': '매물 열람 요청에는 현재 시장 최저가가 명시되어 중개인에게 전달됩니다', 'loadMore': '더 보기', 'detail': '매물 상세', 'specs': '상세 정보', 'amen': '편의시설', 'hl': '하이라이트',
@@ -148,7 +149,7 @@
     'k.avail': '입주 가능일', 'k.lease': '최소 계약', 'k.dep': '보증금', 'k.pet': '반려동물', 'k.fee': '관리비', 'k.elec': '전기',
     'k.water': '수도', 'k.bal': '발코니 방향', 'incl': '포함',
     'mk.head': '지역 대비 가격', 'mk.med': '중앙값', 'mk.you': '이 매물',
-    'hm.h': '다낭 임대, 지역 대비 가격을 한눈에', 'hm.city': '다낭', 'hm.cnt': '개 매물', 'hm.upd.today': '오늘 업데이트', 'hm.feat': '최신 매물',
+    'hm.h': '다낭 임대, 지역 대비 가격을 한눈에', 'hm.city': '다낭', 'hm.cnt': '개 매물', 'hm.upd.today': '오늘 업데이트', 'hm.upd.yday': '어제 업데이트', 'hm.feat': '최신 매물',
     'hm.all': '전체 보기', 'hm.allN': '전체 {n}개 보기', 'pr.h': '지역별 가격', 'pr.sub': '월세 중앙값', 'pr.dist': '구', 'pr.lack': '데이터 부족',
     'ty.apartment': '아파트', 'ty.house': '주택', 'ty.studio': '스튜디오', 'ty.villa': '빌라',
     'me.h': 'TrueNest 가격 산정 방식', 'po.h': '최저가가 보이는 이유', 'sf.h': '임대 시 안전 수칙', 'sf.sum': '5가지 핵심', 'sf.open': '열기', 'sf.close': '접기',
@@ -156,7 +157,7 @@
   };
   S.zh = {
     'search.hero': '岘港出租房源', 'search.ph': '搜索坊、区、房屋类型…',
-    'title': 'TrueNest 房源', 'sub': '岘港租房 · {n} 套', 'sub.upd.today': '今日更新',
+    'title': 'TrueNest 房源', 'sub': '{n} 套', 'sub.upd.today': '今日更新', 'sub.upd.yday': '昨日更新',
     'filters': '筛选', 'district': '区', 'price': '价格', 'beds': '卧室', 'type': '类型', 'sort': '排序',
     'sort.new': '最新', 'sort.asc': '价格从低到高', 'sort.desc': '价格从高到低', 'studio': '开间', 'br': '卧', 'perMonth': '₫/月',
     'ask': '咨询看房', 'ask.note': '请求会发送给所有挂牌此房源的经纪人', 'ask.market': '发送给经纪人的看房请求会注明当前市场最低价', 'loadMore': '查看更多', 'detail': '房源详情', 'specs': '详细信息', 'amen': '配套设施', 'hl': '亮点',
@@ -167,7 +168,7 @@
     'k.avail': '可入住日期', 'k.lease': '最短租期', 'k.dep': '押金', 'k.pet': '宠物', 'k.fee': '物业费', 'k.elec': '电费',
     'k.water': '水费', 'k.bal': '阳台朝向', 'incl': '已包含',
     'mk.head': '价格对比区域', 'mk.med': '中位数', 'mk.you': '本房源',
-    'hm.h': '岘港租房，价格对比一目了然', 'hm.city': '岘港', 'hm.cnt': '套在租', 'hm.upd.today': '今日更新', 'hm.feat': '最新房源',
+    'hm.h': '岘港租房，价格对比一目了然', 'hm.city': '岘港', 'hm.cnt': '套在租', 'hm.upd.today': '今日更新', 'hm.upd.yday': '昨日更新', 'hm.feat': '最新房源',
     'hm.all': '查看全部', 'hm.allN': '查看全部 {n} 套', 'pr.h': '各区价格', 'pr.sub': '月租中位数', 'pr.dist': '区', 'pr.lack': '数据不足',
     'ty.apartment': '公寓', 'ty.house': '住宅', 'ty.studio': '开间', 'ty.villa': '别墅',
     'me.h': 'TrueNest 如何计算价格', 'po.h': '为什么显示最低价', 'sf.h': '租房安全提示', 'sf.sum': '5 个要点', 'sf.open': '展开', 'sf.close': '收起',
@@ -175,7 +176,7 @@
   };
   S.ru = {
     'search.hero': 'Аренда жилья в Дананге', 'search.ph': 'Поиск по кварталу, району, типу жилья…',
-    'title': 'Объекты TrueNest', 'sub': 'Аренда в Дананге · {n}', 'sub.upd.today': 'обновлено сегодня',
+    'title': 'Объекты TrueNest', 'sub': '{n} объектов', 'sub.upd.today': 'обновлено сегодня', 'sub.upd.yday': 'обновлено вчера',
     'filters': 'Фильтры', 'district': 'Район', 'price': 'Цена', 'beds': 'Спальни', 'type': 'Тип', 'sort': 'Порядок',
     'sort.new': 'Новые', 'sort.asc': 'Сначала дешевле', 'sort.desc': 'Сначала дороже', 'studio': 'Студия', 'br': 'спал.', 'perMonth': '₫/мес',
     'ask': 'Запросить просмотр', 'ask.note': 'Запрос получат все брокеры, у которых есть этот объект', 'ask.market': 'В запросе на просмотр, отправленном брокерам, будет указана самая низкая рыночная цена на сегодня', 'loadMore': 'Показать ещё', 'detail': 'Объект', 'specs': 'Характеристики', 'amen': 'Удобства', 'hl': 'Особенности',
@@ -186,7 +187,7 @@
     'k.furn': 'Мебель', 'k.avail': 'Заезд с', 'k.lease': 'Мин. срок', 'k.dep': 'Залог', 'k.pet': 'Питомцы', 'k.fee': 'Управление',
     'k.elec': 'Электричество', 'k.water': 'Вода', 'k.bal': 'Балкон', 'incl': 'Включено',
     'mk.head': 'Цена к району', 'mk.med': 'Медиана', 'mk.you': 'Этот объект',
-    'hm.h': 'Аренда в Дананге: цена в сравнении с районом', 'hm.city': 'Дананг', 'hm.cnt': 'объектов', 'hm.upd.today': 'Обновлено сегодня', 'hm.feat': 'Новые объекты',
+    'hm.h': 'Аренда в Дананге: цена в сравнении с районом', 'hm.city': 'Дананг', 'hm.cnt': 'объектов', 'hm.upd.today': 'Обновлено сегодня', 'hm.upd.yday': 'Обновлено вчера', 'hm.feat': 'Новые объекты',
     'hm.all': 'Смотреть все', 'hm.allN': 'Смотреть все ({n})', 'pr.h': 'Цены по районам', 'pr.sub': 'Медиана аренды', 'pr.dist': 'Район', 'pr.lack': 'мало данных',
     'ty.apartment': 'Квартира', 'ty.house': 'Дом', 'ty.studio': 'Студия', 'ty.villa': 'Вилла',
     'me.h': 'Как TrueNest считает цену', 'po.h': 'Почему видна самая низкая цена', 'sf.h': 'Безопасная аренда', 'sf.sum': '5 правил', 'sf.open': 'Открыть', 'sf.close': 'Свернуть',

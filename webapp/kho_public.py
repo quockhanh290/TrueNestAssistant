@@ -201,7 +201,7 @@ def list_stock(query, client_ip, path=None, req=None):
     _track("list", req, client_ip, path=path)
     return {"lang": lang, "total": len(found), "page": page, "limit": limit,
             "items": [_card(e) for e in found[start:start + limit]],
-            "facets": {"updated_at": max((e.get("updated_at") or 0 for e in entries), default=None),
+            "facets": {"updated_at": max((e.get("updated_at") or 0 for e in found), default=None),
                        "districts": [{"name": k, "count": v} for k, v in sorted(districts.items())],
                        "bedrooms": sorted({e["bedrooms"] for e in entries if e.get("bedrooms") is not None}),
                        "price_min": min(prices) if prices else None, "price_max": max(prices) if prices else None,

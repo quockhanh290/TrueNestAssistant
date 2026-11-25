@@ -150,7 +150,7 @@
   }
   function updatedText(key) {
     var u = D.updated(S.updated, S.lang);
-    return !u ? '' : (u.today ? t(key + '.today') : t(key + '.date', { d: u.text }));
+    return !u ? '' : (u.today ? t(key + '.today') : (u.yesterday ? t(key + '.yday') : t(key + '.date', { d: u.text })));
   }
 
   /* ---------- HOME ---------- */
