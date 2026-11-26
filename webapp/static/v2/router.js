@@ -462,6 +462,12 @@
     if (kho) return '/kho/rr:' + kho[1];
     var pick = /^pk_([0-9a-f]{12})$/.exec(p);
     if (pick) return '/pick/rr:' + pick[1];
+    var canxemPost = /^cx_([hpc])_([0-9a-f]{16})$/.exec(p);
+    if (canxemPost) return '/canxem/' + { h: 'hold', p: 'photohold', c: 'cap' }[canxemPost[1]] + '/pd:' + canxemPost[2];
+    var canxemStray = /^cx_s_([0-9a-f]{16})$/.exec(p);
+    if (canxemStray) return '/canxem/stray/ph:' + canxemStray[1];
+    var canxemShort = /^cx_([du])_([0-9a-f]{12})$/.exec(p);
+    if (canxemShort) return '/canxem/' + (canxemShort[1] === 'd' ? 'draft/tg:' : 'dup/') + canxemShort[2];
     var m = /^(l|c|x)_([A-Za-z0-9_-]{1,64})$/.exec(p);
     if (m) {
       var id = m[2];

@@ -101,8 +101,43 @@ def _remind(telegram_id, channel, number, rows, quote, why) -> dict:
                 username = str(getattr(config, "BOT_USERNAME", "") or "").strip()
                 username = username.lstrip("@").strip()
                 if username:
+                    start_param = "cx"
+                    try:
+                        from db import listing_dupupdate
+                        from intake import review_queue
+
+                        post_keys = bridge_db._post_keys(row.get("options") or [])
+                        items = review_queue.list_items(telegram_id)
+                        duplicate_holds = {
+                            str(hold.get("token")): hold
+                            for hold in listing_dupupdate.list_open_duplicate_holds(telegram_id)
+                        }
+                        priorities = {"dup": 0, "stray": 1, "hold": 2,
+                                      "photohold": 2, "cap": 2, "draft": 3}
+
+                        def belongs_to_post(item):
+                            kind = item.get("kind")
+                            item_id = str(item.get("id") or "")
+                            if kind == "dup":
+                                hold = duplicate_holds.get(item_id)
+                                return bool(hold and str(hold.get("draft_id") or "") in post_keys)
+                            return kind in priorities and item_id in post_keys
+
+                        matching = [item for item in items if belongs_to_post(item)]
+                        matching.sort(key=lambda item: priorities[item["kind"]])
+                        if matching:
+                            item = matching[0]
+                            kind = item["kind"]
+                            item_id = str(item["id"])
+                            code = {"hold": "h", "photohold": "p", "cap": "c",
+                                    "stray": "s", "draft": "d", "dup": "u"}[kind]
+                            raw_id = item_id[3:] if kind != "dup" else item_id
+                            start_param = f"cx_{code}_{raw_id}"
+                    except Exception:
+                        log.warning("bridge reminder link lookup failed: broker=%s channel=%s",
+                                    telegram_id, channel)
                     lines.append(f"{pn} mở mini app để làm tiếp căn này: "
-                                 f"https://t.me/{username}?startapp=cx")
+                                 f"https://t.me/{username}?startapp={start_param}")
                 else:
                     lines.append(f"{pn} mở mini app TrueNest, mục Cần xem, "
                                  "để làm tiếp căn này.")
