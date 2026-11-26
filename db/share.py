@@ -360,7 +360,28 @@ def pending_viewing_time(preferred_date="", *, now=None, band=None):
     return None
 
 
-def _resolve_booking_client(page, name, phone, path=None):
+def _renter_client_for_broker(broker_id, telegram_user_id, path=None):
+    """Most recent active client linked to this renter-bot user and this broker."""
+    if telegram_user_id is None:
+        return None
+    try:
+        with closing(connect(path)) as conn:
+            row = conn.execute(
+                "SELECT c.id FROM renter_contact_intents i"
+                " JOIN renter_requests r ON r.id=i.request_id"
+                " JOIN clients c ON c.id=i.client_id AND c.broker_id=i.broker_id"
+                " WHERE r.renter_telegram_id=? AND i.broker_id=?"
+                " AND i.client_id IS NOT NULL AND TRIM(i.client_id)<>''"
+                " AND c.status NOT IN ('rented','cancelled')"
+                " ORDER BY i.created_at DESC, i.rowid DESC LIMIT 1",
+                (telegram_user_id, broker_id),
+            ).fetchone()
+        return row["id"] if row else None
+    except sqlite3.OperationalError:
+        return None
+
+
+def _resolve_booking_client(page, name, phone, path=None, telegram_user_id=None):
     """Which broker client is this /s/ renter? Never creates one.
 
     One definition for booking and for the open-booking check: the client the page was sent to;
@@ -375,6 +396,10 @@ def _resolve_booking_client(page, name, phone, path=None):
     open_client = client_rules.find_open_share_client_by_phone(broker_id, phone, path=path)
     if open_client:
         return open_client["id"], True, False
+    renter_client_id = _renter_client_for_broker(
+        broker_id, telegram_user_id, path=path)
+    if renter_client_id:
+        return renter_client_id, True, False
     matches = client_rules.find_duplicate_clients(broker_id, phone, name)
     if matches:
         return matches[0]["id"], False, False
@@ -402,14 +427,16 @@ def _booking_state(row, now):
     return "declined"
 
 
-def open_booking_for(page, name, phone, listing_id, path=None, now=None):
+def open_booking_for(page, name, phone, listing_id, path=None, now=None,
+                     telegram_user_id=None):
     """Khanh 24/11: one open booking per renter per listing. Returns the open booking row or None.
 
     Open = waiting for the broker, or confirmed and not yet viewed. Cancelled, expired, declined and
     viewed bookings never block. Looks the renter up without creating anything."""
     if not listing_id:
         return None
-    client_id, _, _ = _resolve_booking_client(page, name, phone, path=path)
+    client_id, _, _ = _resolve_booking_client(
+        page, name, phone, path=path, telegram_user_id=telegram_user_id)
     if not client_id:
         return None
     now = _now() if now is None else float(now)
@@ -446,7 +473,7 @@ def _other_phone_note(broker_id, client_id, phone, contact_open, path=None):
 
 def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
                             preferred_date="", client_note="", path=None, now=None,
-                            preferred_band=None):
+                            preferred_band=None, telegram_user_id=None):
     """Create the pending viewing for one accepted public booking."""
     from . import client_rules, clients, vntime
     from listings import write_core
@@ -460,7 +487,8 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
     if refusal := write_core.viewing_time_refusal(
             scheduled_at, now=vntime.to_ts(clock_now)):
         return {**refusal, "viewing_id": None}
-    client_id, contact_open, client_cancelled = _resolve_booking_client(page, name, phone, path=path)
+    client_id, contact_open, client_cancelled = _resolve_booking_client(
+        page, name, phone, path=path, telegram_user_id=telegram_user_id)
     if not client_id:
         client_id = clients.create_client(broker_id, name=name, phone=phone, path=path)
         with closing(connect(path)) as conn:
@@ -548,7 +576,7 @@ def _release_booking_db_lock(lock_key, owner, path=None):
 def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
                                       preferred_date="", note="", path=None,
                                       preferred_band=None, preferred_from=None,
-                                      contact_channel=None):
+                                      contact_channel=None, telegram_user_id=None):
     """Persist a public booking and its pending viewing as one operation.
 
     The open-booking check and create step run under a SQLite-backed lock per
@@ -560,7 +588,7 @@ def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
         try:
             return _create_share_booking_with_pending(
                 page, token, name, phone, listing_id, preferred_date, note, path,
-                preferred_band, preferred_from, contact_channel)
+                preferred_band, preferred_from, contact_channel, telegram_user_id)
         finally:
             _release_booking_db_lock(*db_lock, path=path)
 
@@ -568,7 +596,7 @@ def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
 def _create_share_booking_with_pending(page, token, name, phone, listing_id=None,
                                        preferred_date="", note="", path=None,
                                        preferred_band=None, preferred_from=None,
-                                       contact_channel=None):
+                                       contact_channel=None, telegram_user_id=None):
     booking_id = "sb:" + secrets.token_hex(24)
     # Same person tapping twice within 60 s keeps the old answer (duplicate:true); only then block.
     with closing(connect(path)) as conn:
@@ -576,12 +604,14 @@ def _create_share_booking_with_pending(page, token, name, phone, listing_id=None
     if again:
         return {"ok": True, "duplicate": True, "pending": {"kind": "duplicate"},
                 "booking_id": again["id"], "booking_code": _booking_code(again["id"], token)}
-    if open_booking_for(page, name, phone, listing_id, path=path):
+    if open_booking_for(
+            page, name, phone, listing_id, path=path,
+            telegram_user_id=telegram_user_id):
         return {"ok": False, "pending": {"kind": "booking_exists"}, "booking_id": None}
     pending = booking_pending_viewing(
         page, booking_id, name, phone, listing_id=listing_id,
         preferred_date=preferred_date, client_note=note, path=path,
-        preferred_band=preferred_band)
+        preferred_band=preferred_band, telegram_user_id=telegram_user_id)
     if not pending.get("ok"):
         return {"ok": False, "pending": pending, "booking_id": None}
     if pending.get("other_phone_note"):
