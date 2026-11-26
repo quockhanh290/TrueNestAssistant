@@ -76,7 +76,8 @@ def broker_priority(broker_id, request, now=None, *, path=None):
     """Score the broker's live submit candidates through listing_rules."""
     from . import match
     result = match.request_matching_listings(
-        request, responder_broker_id=broker_id, limit=None, path=path)
+        request, responder_broker_id=broker_id, limit=None, path=path,
+        include_invited_near=True)
     scored = []
     for item in result.get("items") or ():
         listing = item.get("listing") or {}

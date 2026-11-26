@@ -92,7 +92,7 @@ def prefilter_broker_ids(match_request_id, *, path=None):
     return sorted(kept)
 
 
-def _listing_lines(items):
+def _listing_lines(items, near=False):
     from .listing_rules import listing_display_name
     from core.utils import fmt_price
     lines = []
@@ -101,7 +101,14 @@ def _listing_lines(items):
         parsed = listing.get("parsed") or {}
         title = listing_display_name(parsed)
         price = fmt_price(parsed.get("price_vnd")) if parsed.get("price_vnd") else "?"
-        lines.append(f"• {title} — {price} (Match {int(item['score'])}%)")
+        tail = ""
+        dev = item.get("near") if near else None
+        if dev and dev.get("axis") == "price":
+            from core.utils import fmt_price as _fmt_price
+            tail = f" · cao hơn ngân sách khách {_fmt_price(dev['over_vnd'])} (+{dev['pct']}%)"
+        elif dev and dev.get("axis") == "area":
+            tail = f" · ở {dev['district']}, khách tìm {dev['wanted']}"
+        lines.append(f"• {title} — {price} (Match {int(item['score'])}%){tail}")
     return lines
 
 
@@ -123,7 +130,8 @@ def _lead_refusal(broker_id, request, *, now=None, path=None):
 
 
 def _lead_payload(request, renter_request, post, items, refusal=None,
-                  broker_id=None, now=None, path=None, priority_state=None):
+                  broker_id=None, now=None, path=None, priority_state=None,
+                  near=False):
     """One policy path for first queueing, rewrites and requeues."""
     from renter import renter_rules
     fingerprint = renter_rules.edit_fingerprint(renter_request)
@@ -132,11 +140,22 @@ def _lead_payload(request, renter_request, post, items, refusal=None,
     state = priority_state or lead_priority.round_state(request["id"], now, path=path)
     note = (lead_priority.priority_note(broker_id, request, now, path=path, state=state)
             if broker_id else "")
-    return {"request_id": request["id"],
-            "text": post + "\n\nTin phù hợp:\n" + "\n".join(_listing_lines(items))
+    prefix = ""
+    if near:
+        from .brokers import broker_pronoun
+        pn = broker_pronoun(broker_id)
+        prefix = (f"Khách này chưa tìm được căn khớp đủ. Căn của {pn} gần hợp — "
+                  "khách đã đồng ý xem căn lệch một chút.\n\n")
+    payload = {"request_id": request["id"],
+            "text": prefix + post + "\n\nTin phù hợp:\n" + "\n".join(_listing_lines(items, near=near))
                     + (("\n\n" + note) if note else ""),
             "round": state["round"],
             "request_fingerprint": fingerprint}
+    if near:
+        payload["near"] = True
+        payload["near_items"] = [{"listing_id": item["listing"]["id"], **item["near"]}
+                                 for item in items if item.get("near")]
+    return payload
 
 
 def _lead_post(renter_request):
@@ -300,13 +319,23 @@ def refresh_leads(match_request_id, *, now=None, path=None, conn=None,
             if (row["status"] == "failed"
                     and (not enabled or int(row.get("attempts") or 0) != 0 or not room)):
                 continue
-            ranked = matching.responder_candidates(row["broker_id"], criteria, now=now)
-            items = ranked.get("items") or []
+            try:
+                old_payload = json.loads(row.get("payload") or "{}")
+            except (TypeError, ValueError):
+                old_payload = {}
+            is_near = bool(old_payload.get("near"))
+            if is_near:
+                from . import near_match
+                items = near_match.broker_items(
+                    match_request_id, row["broker_id"], now=now, path=path)
+            else:
+                ranked = matching.responder_candidates(row["broker_id"], criteria, now=now)
+                items = ranked.get("items") or []
             matches = bool(items and float(items[0].get("score", 0)) >= 40)
             refusal = _lead_refusal(row["broker_id"], request, now=now, path=path)
             payload = _lead_payload(request, renter_request, post, items, refusal,
                                     broker_id=row["broker_id"], now=now, path=path,
-                                    priority_state=priority_state)
+                                    priority_state=priority_state, near=is_near)
             response = work.execute(
                 "SELECT listing_ids FROM match_responses WHERE request_id=?"
                 " AND responder_broker_id=?",

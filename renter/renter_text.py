@@ -964,6 +964,50 @@ _Q3_TRANSLATIONS = {
 for _lang, _translations in _Q3_TRANSLATIONS.items():
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
+# NEARMATCH 26/11/2026: English is the approved master; the other four are
+# native client copy with the same interpolation contract.
+_NEAR_TRANSLATIONS = {
+    "en": {
+        "near_invite_prompt": "No more agents have a home that matches every criterion. {n} agents have homes that are close: a little over your budget (up to {pct}% more) or in a district next to the one you chose. Invite them?",
+        "btn_near_invite": "Invite close matches",
+        "near_invite_done": "✓ {n} agents invited",
+        "near_label_price": "Close match · {amount} over budget (+{pct}%)",
+        "near_label_area": "Close match · in {district}, next to {wanted}",
+    },
+    "vi": {
+        "near_invite_prompt": "Không còn môi giới nào có căn khớp đủ mọi tiêu chí. Có {n} môi giới có căn gần hợp: đắt hơn ngân sách một chút (tối đa {pct}%) hoặc ở quận sát bên khu bạn chọn. Mời họ nhé?",
+        "btn_near_invite": "Mời căn gần hợp",
+        "near_invite_done": "✓ Đã mời {n} môi giới",
+        "near_label_price": "Gần hợp · hơn ngân sách {amount} (+{pct}%)",
+        "near_label_area": "Gần hợp · ở {district}, sát {wanted}",
+    },
+    "ru": {
+        "near_invite_prompt": "Больше ни у одного риелтора нет жилья, которое отвечает всем критериям. У {n} риелторов есть близкие варианты: немного дороже вашего бюджета (до {pct}%) или в соседнем с выбранным районе. Пригласить их?",
+        "btn_near_invite": "Пригласить близкие варианты",
+        "near_invite_done": "✓ Риелторов приглашено: {n}",
+        "near_label_price": "Близкий вариант · на {amount} выше бюджета (+{pct}%)",
+        "near_label_area": "Близкий вариант · район {district}, рядом с {wanted}",
+    },
+    "zh": {
+        "near_invite_prompt": "已没有经纪人的房源符合全部条件。{n} 位经纪人有接近的房源：略高于您的预算（最多高 {pct}%），或位于您所选区域的邻区。要邀请他们吗？",
+        "btn_near_invite": "邀请接近匹配的房源",
+        "near_invite_done": "✓ 已邀请 {n} 位经纪人",
+        "near_label_price": "接近匹配 · 超出预算 {amount}（+{pct}%）",
+        "near_label_area": "接近匹配 · 位于 {district}，邻近 {wanted}",
+    },
+    "ko": {
+        "near_invite_prompt": "모든 조건에 정확히 맞는 집을 가진 중개인이 더 이상 없습니다. 중개인 {n}명에게 비슷한 매물이 있습니다. 예산보다 조금 비싸거나(최대 {pct}% 초과), 선택한 지역과 이웃한 구에 있습니다. 초대할까요?",
+        "btn_near_invite": "비슷한 매물 초대",
+        "near_invite_done": "✓ 중개인 {n}명 초대 완료",
+        "near_label_price": "비슷한 매물 · 예산보다 {amount} 높음 (+{pct}%)",
+        "near_label_area": "비슷한 매물 · {district}, {wanted} 인접 지역",
+    },
+}
+KINDS = KINDS + ("near_invite_prompt", "btn_near_invite", "near_invite_done",
+                 "near_label_price", "near_label_area")
+for _lang, _translations in _NEAR_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
 PUBLIC_MINIAPP_TEXT_KINDS = (
     "edit_loading", "edit_error_network", "edit_session_expired",
     "edit_empty", "edit_retry", "edit_title",

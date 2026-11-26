@@ -1541,7 +1541,7 @@ def get_propose(broker_id, request_id):
         from db.descsrc import clean_public_text
         raw_text = clean_public_text(translate.strip_phone_numbers(raw_text))
     result = xmatch.request_matching_listings(
-        req, responder_broker_id=broker_id, limit=30)
+        req, responder_broker_id=broker_id, limit=30, include_invited_near=True)
     priority = None
     priority_state = {"phase": "open", "window_ends_at": None}
     priority_block = None
@@ -1774,7 +1774,7 @@ def submit_propose(broker_id, request_id, listing_ids, availability=None):
     # Recompute the complete shared candidate set server-side: frontend
     # filtering is bypassable, and stored scores must exactly be shown scores.
     candidates = xmatch.request_matching_listings(
-        req, responder_broker_id=broker_id, limit=None)
+        req, responder_broker_id=broker_id, limit=None, include_invited_near=True)
     candidates_by_id = {item["listing"]["id"]: item
                         for item in candidates["items"]}
     valid = [lid for lid in valid if lid in candidates_by_id]

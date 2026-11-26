@@ -482,6 +482,8 @@ ROUTES = [
           lambda r: api_renter.post_unskip(r.broker, r.p["request"], r.body), role="renter"),
     Route("POST", "/api/renter/offers/{request}/more",
           lambda r: api_renter.post_more(r.broker, r.p["request"]), role="renter"),
+    Route("POST", "/api/renter/offers/{request}/near",
+          lambda r: api_renter.post_near(r.broker, r.p["request"]), role="renter"),
     Route("GET", "/api/renter/offers/{request}/home/{offer}",
           lambda r: api_renter.get_offer_home(
               r.broker, r.p["request"], r.p["offer"], photo_token=BOT_TOKEN), role="renter"),
