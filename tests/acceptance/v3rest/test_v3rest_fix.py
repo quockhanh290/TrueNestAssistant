@@ -235,7 +235,10 @@ def test_f3_match_row_title_is_type_and_bedrooms_then_street(world):
             res = l1.evaluate(PREFIX_JS, prefix)
             assert res["ok"], "căn %s: hàng 1 phải bắt đầu bằng '%s', đang là '%s'" % (key, prefix, res["txt"])
             assert res["ellipsisFree"], "căn %s: phần '%s' bị cắt ở hàng 1" % (key, prefix)
-            assert p["street"] in res["txt"][len(prefix):], "căn %s: thiếu tên đường sau '%s': '%s'" % (key, prefix, res["txt"])
+            # V3LEFT L1 (Khanh duyệt 26/11): bố cục như dòng Quản lý căn, địa chỉ ở hàng 3; xem tests/acceptance/v3left.
+            l3 = row.locator(".v3-ml__l3").inner_text()
+            assert p["street"] in res["txt"][len(prefix):] or p["street"] in l3, \
+                "căn %s: thiếu tên đường (hàng 1 sau '%s' hoặc địa chỉ hàng 3): %r / %r" % (key, prefix, res["txt"], l3)
             seen += 1
         assert seen >= 5, "chỉ kiểm được %d dòng" % seen
     finally:

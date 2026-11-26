@@ -32,3 +32,15 @@ def test_shoot(world, name, path, ready):
         page.screenshot(path=str(out / ("%s-%s-sang.png" % (name, tag))))
     finally:
         ctx.close()
+
+
+def test_shoot_matches_dark(world):
+    """L1 cần ảnh tối để Khanh duyệt (mục 03)."""
+    tag = os.environ.get("SHOT_TAG", "sau")
+    out = HERE / "png"
+    out.mkdir(exist_ok=True)
+    page, ctx = R.open_page(world, "/clients/{c1}/matches", ".v3-ml[data-id]", scheme="dark")
+    try:
+        page.screenshot(path=str(out / ("03-can-hop-voi-khach-%s-toi.png" % tag)))
+    finally:
+        ctx.close()
