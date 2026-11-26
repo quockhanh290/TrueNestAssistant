@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, I = UI.ICON, esc = UI.esc;
-  var titleOf = UI.listingTitle;
+  var cleanLabel = UI.cleanLabel, titleOf = UI.listingTitle;
 
   function n0(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function bedLabel(n) {
@@ -57,7 +57,7 @@
     return '<span class="v3-ml__ph" aria-hidden="true"><span class="v3-ml__ph0">' + I.camera(22) + '</span>' +
       (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>';
   }
-  /* Hàng 1 tên căn; hàng 2 đường + m²; hàng 3 cảnh báo / đã gửi / khu + nhãn căn cũ; cột phải giá + điểm khớp. */
+  /* Hàng 1 loại + PN; hàng 2 WC + m²; hàng 3 địa chỉ + nhãn; cột phải giá + điểm khớp. */
   function matchRow(l, on, closed, suggested) {
     var id = String(l.id), price = UI.fmtPrice(l.price_vnd), score = Number(l.match_score);
     var bed = bedLabel(l.bedrooms), plain = l.title_plain || titleOf(l);
@@ -67,7 +67,7 @@
     var titleHtml, street = '';
     if (type) {
       var prefix = [type, bed].filter(Boolean).join(' ');
-      street = l.street || '';
+      street = cleanLabel(l.street);
       plain = prefix + (street ? ' · ' + street : '');
       titleHtml = esc(prefix);
     } else {
@@ -75,11 +75,16 @@
       titleHtml = esc(plain);
     }
     var notes = [l.fit_note, l.pet_note, l.over_budget_note].filter(Boolean), warning = [l.warning_label].concat(notes).filter(Boolean);
-    var l3 = warning.length ? '<span class="tn-lack">' + I.alert(14) + esc(warning.join(' · ')) + '</span>' : l.sent_label_vi ? '<span class="tn-sent">' + I.check(14) + esc(l.sent_label_vi) + '</span>' : esc(l.title_hint || l.district || '');
-    l3 += (l3 && l.stale ? ' ' : '') + UI.staleBadge(l);
-    var area = l.area_m2 ? '<span class="v3-sp v3-ml__area">' + I.area(13) + esc(l.area_m2) + ' m²</span>' : '';
+    var oldLabel = warning.length ? '<span class="tn-lack">' + I.alert(14) + esc(warning.join(' · ')) + '</span>' : l.sent_label_vi ? '<span class="tn-sent">' + I.check(14) + esc(l.sent_label_vi) + '</span>' : esc(l.title_hint || l.district || '');
+    oldLabel += (oldLabel && l.stale ? ' ' : '') + UI.staleBadge(l);
+    var rowLabel = warning.length ? '<span class="tn-lack">' + I.alert(14) + esc(warning.join(' · ')) + '</span>' : l.sent_label_vi ? '<span class="tn-sent">' + I.check(14) + esc(l.sent_label_vi) + '</span>' : esc(l.title_hint || '');
+    rowLabel += (rowLabel && l.stale ? ' ' : '') + UI.staleBadge(l);
+    var where = type ? [street, UI.areaLabel(l)].filter(Boolean).join(', ') : '';
+    var l3 = where ? '<span class="v3-where" data-where>' + esc(where) + '</span>' + (rowLabel ? '<span class="v3-st3">' + rowLabel + '</span>' : '') : oldLabel;
+    var bath = l.bathrooms != null && l.bathrooms !== '' ? '<span class="v3-sp">' + I.bath(13) + esc(l.bathrooms) + 'WC</span>' : '';
+    var area = l.area_m2 != null && l.area_m2 !== '' ? '<span class="v3-sp v3-ml__area">' + I.area(13) + esc(l.area_m2) + ' m²</span>' : '';
     var l2 = type
-      ? [street ? '<span class="v3-sp v3-ml__st" data-street>' + I.pin(13) + '<span class="v3-ml__stt">' + esc(street) + '</span></span>' : '', area].filter(Boolean).join('')
+      ? [bath, area].filter(Boolean).join('')
       : [bed ? '<span class="v3-sp">' + I.bed(13) + esc(bed) + '</span>' : '', l.area_m2 ? '<span class="v3-sp">' + I.area(13) + esc(l.area_m2) + ' m²</span>' : ''].filter(Boolean).join('');
     var pick = closed ? '' : '<button type="button" class="v3-ml__pick" data-pick="' + esc(id) + '"' + (suggested ? ' data-suggested="true"' : '') + ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="Chọn ' + esc(plain) + '"><i class="v3-ck" aria-hidden="true">' + (on ? I.check(14) : '') + '</i></button>';
     return '<div class="v3-ml' + (on ? ' is-on' : '') + '" data-id="' + esc(id) + '">' + pick +

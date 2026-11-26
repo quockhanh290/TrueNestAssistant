@@ -61,25 +61,22 @@ def test_l1_match_row_line1_is_type_bedrooms_line2_has_street_not_bedrooms(world
             fits = l1.evaluate("e => e.scrollWidth <= e.clientWidth + 0.5")
             assert fits, "căn %s: hàng 1 '%s' bị cắt" % (key, txt)
             l2 = row.locator(".v3-ml__l2").inner_text()
-            assert p["street"] in l2 or l2.rstrip().endswith("…"), "căn %s: hàng 2 thiếu tên đường: %r" % (key, l2)
-            street = row.locator(".v3-ml__l2 [data-street]")
-            assert street.count() == 1 and street.inner_text().strip() == p["street"], \
-                "căn %s: hàng 2 cần một ô [data-street] chứa đúng tên đường" % key
-            # Đường bị cắt thì phải hiện dấu "…": phần tử cha trực tiếp của chữ đường không được là flex
-            # (text-overflow không áp cho nút chữ con của flex — ảnh sau 26/11 cắt cụt "Phạm Văn Đ" không có dấu ba chấm).
-            trunc = street.evaluate("""s => { const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT); let n, el = null;
+            assert "%s m²" % p["area_m2"] in l2 and "%sWC" % p["bathrooms"] in l2,                 "căn %s: hàng 2 phải là thông số (WC + m²) như dòng Quản lý căn: %r" % (key, l2)
+            assert "%dPN" % p["bedrooms"] not in l2 and p["street"] not in l2, "căn %s: hàng 2 lặp PN hoặc còn đường: %r" % (key, l2)
+            where = row.locator(".v3-ml__l3 [data-where]")
+            assert where.count() == 1, "căn %s: hàng 3 cần đúng một ô địa chỉ [data-where]" % key
+            wtxt = where.inner_text().strip()
+            assert wtxt.startswith(p["street"]) and p["district"] in wtxt,                 "căn %s: hàng 3 phải là 'đường, quận': %r" % (key, wtxt)
+            # Địa chỉ dài thì có dấu "…" (phần tử chứa chữ không phải flex; ca 26/11 cụt không dấu).
+            trunc = where.evaluate("""s => { const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT); let n, el = null;
                 while ((n = w.nextNode())) if (n.textContent.trim()) { el = n.parentElement; break; }
-                const cs = getComputedStyle(el); return {disp: cs.display, to: cs.textOverflow, ov: cs.overflowX,
-                  clipped: el.scrollWidth > el.clientWidth + 0.5}; }""")
-            assert "flex" not in trunc["disp"] and trunc["to"] == "ellipsis" and trunc["ov"] == "hidden", \
-                "căn %s: chữ đường không có dấu ba chấm khi bị cắt: %r" % (key, trunc)
-            assert "%dPN" % p["bedrooms"] not in l2, "căn %s: hàng 2 vẫn lặp số PN: %r" % (key, l2)
-            assert "%s m²" % p["area_m2"] in l2, "căn %s: hàng 2 mất diện tích: %r" % (key, l2)
-            # Diện tích không bị đường đẩy ra ngoài khung (đường co lại, diện tích giữ nguyên).
-            area_ok = row.locator(".v3-ml__l2").evaluate(
-                "e => { const b = e.getBoundingClientRect(); return [...e.children].every(c => c.getBoundingClientRect().right <= b.right + 0.5"
-                " || c.hasAttribute('data-street')); }")
-            assert area_ok, "căn %s: diện tích ở hàng 2 bị đẩy ra ngoài khung" % key
+                const cs = getComputedStyle(el); return {disp: cs.display, to: cs.textOverflow, ov: cs.overflowX}; }""")
+            assert "flex" not in trunc["disp"] and trunc["to"] == "ellipsis" and trunc["ov"] == "hidden",                 "căn %s: địa chỉ không có dấu ba chấm khi bị cắt: %r" % (key, trunc)
+            # Hàng 3 không tràn khỏi khung thân dòng.
+            inside = row.locator(".v3-ml__l3").evaluate(
+                "e => { const b = e.getBoundingClientRect(); return [...e.children].every(c => c.hasAttribute('data-where')"
+                " || c.getBoundingClientRect().right <= b.right + 0.5); }")
+            assert inside, "căn %s: nhãn ở hàng 3 bị đẩy ra ngoài khung" % key
             seen += 1
         assert seen >= 5, "chỉ kiểm được %d dòng" % seen
     finally:
