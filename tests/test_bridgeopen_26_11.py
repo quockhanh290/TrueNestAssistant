@@ -124,11 +124,9 @@ def test_staging_replay_plain_number_lists_four_not_eight(broker):
     r = _ans("1")
     assert r["kind"] == "remind" and _answers() == []
     text = _reminders()[-1]
-    assert text.startswith("Đang có các câu hỏi chờ:")
-    bullets = [ln for ln in text.splitlines() if ln.startswith("• ")]
-    assert len(bullets) == 4, text
-    for gone in (MAT, NHIEU_GIA, QUAN):
-        assert all(not b[2:].startswith(gone[:30]) for b in bullets), gone
+    # Bổ sung 26/11 (Khanh): nhắc gọn "N căn chờ hoàn tất", N = 4 bài, không còn danh sách từng câu.
+    assert text.startswith("Đang có 4 căn chờ hoàn tất."), text
+    assert "•" not in text
 
 
 def test_staging_replay_number_right_after_the_summary_card_answers_it(broker):
@@ -215,14 +213,14 @@ def test_rule3_newest_older_than_10_minutes_still_asks_to_quote(broker):
     _add(TOM_TAT, [f"cfm:save:{L2}"], 23, ago=3600)
     _add(QUAN, _district(L1), 20, ago=11 * 60)
     assert _ans("2")["kind"] == "remind" and _answers() == []
-    assert _reminders()[-1].startswith("Đang có các câu hỏi chờ:")
+    assert _reminders()[-1].startswith("Đang có 2 căn chờ hoàn tất.")   # bổ sung 26/11
 
 
 def test_rule3_number_not_in_newest_question_lists_all_like_before(broker):
     _add(QUAN, _district(L1), 20, ago=3600)
     _add(TOM_TAT, [f"cfm:save:{L2}"], 23, ago=60)        # câu mới nhất chỉ có 1 lựa chọn
     assert _ans("3")["kind"] == "remind" and _answers() == []
-    assert _reminders()[-1].startswith("Đang có các câu hỏi chờ:")
+    assert _reminders()[-1].startswith("Đang có 2 căn chờ hoàn tất.")   # bổ sung 26/11
 
 
 def test_rule3_quote_still_wins_over_the_newest_question(broker):

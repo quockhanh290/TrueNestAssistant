@@ -29,3 +29,22 @@ Ba test cũ "2 câu mở + số trơn -> nhắc trích" tạo câu mới ngay l�
 - `tests/test_bridgeopen_26_11.py` xanh hết (trên 4771f7f1: 11 đỏ).
 - `tests/test_bridge*` không đỏ thêm (nền: `test_bridge_qa2_23_11.py` 1 đỏ có sẵn); tầng nhanh xanh.
 - Đột biến: bỏ từng luật -> test của luật đó đỏ.
+
+## Bổ sung 26/11 (Khanh, qua điều phối) — test tests/test_bridgeopen_remind_26_11.py
+Nguyên văn: "Nếu có căn nào chưa xử lý xong thì bot báo là có các căn đang chờ hoàn tất, mở miniapp để coi";
+"Nếu chỉ có 1 căn thì gởi link vào mini app luôn".
+- Zalo, số trơn không chọn được câu nào, từ 2 bài: một tin duy nhất
+  "Đang có N căn chờ hoàn tất. {Anh} mở mini app TrueNest, mục Cần xem, để xem và làm tiếp nhé.\nHoặc trích dẫn đúng câu hỏi rồi gõ số."
+  thay danh sách "Đang có các câu hỏi chờ: • …". N đếm theo bài (khoá tg:/pd:/ph:, câu chung khoá là một bài; câu không khoá = một bài).
+  Sau luật 1 hai câu mở không còn chung khoá, nên N thực tế = số câu mở; staging 26/11: N = 4. Không link.
+- WhatsApp giữ nhắc từng câu có trích (trích được tin gốc, không cần danh sách).
+- Đúng 1 bài và số không thuộc câu đó (có trích hay không, cả Zalo và WA): giữ "Số n không thuộc câu hỏi này." + lựa chọn,
+  thêm dòng cuối "{Anh} mở mini app để làm tiếp căn này: https://t.me/<BOT_USERNAME>?startapp=cx".
+  BOT_USERNAME rỗng -> câu chữ không URL. Quyền vẫn kiểm ở máy chủ khi mở; link không mang mã căn/nháp.
+- Chưa có mã startapp mở thẳng /canxem/:kind/:id (router.js `fromStartParam` chỉ có `cx` -> /canxem), nên link mở Cần xem.
+  Việc sau: thêm mã `cx_<kind>_<id>` (đụng router v2/v3 + máy chủ kiểm quyền), ngoài phạm vi lượt này.
+- /canxem hiện đủ 4 loại câu treo đo được: nháp chờ ảnh (hold), ảnh chờ ghép (stray), căn nháp đang hỏi/tóm tắt (draft).
+- Ngoại lệ luật BRIDGEFIX "không link, không chữ 'mini app' trên cầu" (bridgefix-2026-11-25.md F8): chỉ cho hai câu nhắc trên,
+  do cầu tự soạn (không qua `build_bridge_text`, nên không bị lọc dòng).
+- Câu cầu chỉ tiếng Việt (môi giới), đại từ theo broker_pronoun; không có bộ 5 ngôn ngữ.
+- Test cũ đổi theo: test_bridgereply_24_11 (stray_number…), test_bridgeopen_26_11 (3 chỗ "Đang có các câu hỏi chờ").

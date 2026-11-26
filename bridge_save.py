@@ -83,10 +83,11 @@ def forward_to_bot(telegram_id: int, text: str, photo_datas: list,
 def _remind(telegram_id, channel, number, rows, quote, why) -> dict:
     """Tell the broker which questions are waiting; nothing goes to the bot."""
     from db import bridge as bridge_db
+    from db.brokers import broker_pronoun
+    pn = broker_pronoun(telegram_id).capitalize()
     if why == "quoted_closed":
         text = "Câu hỏi đó đã xong rồi ạ."
     elif why == "need_quote":
-        from db.brokers import broker_pronoun
         text = (f"Câu này đang chờ {broker_pronoun(telegram_id)} trả lời — "
                 "trả lời vào đây giúp em nhé.")
     else:
@@ -95,6 +96,16 @@ def _remind(telegram_id, channel, number, rows, quote, why) -> dict:
         if row:
             lines = [text]
             lines.extend(f"{o['n']}. {o.get('label') or ''}" for o in row.get("options") or [])
+            open_rows = bridge_db.open_relays(telegram_id, channel)
+            if bridge_db.count_open_posts(open_rows) == 1:
+                username = str(getattr(config, "BOT_USERNAME", "") or "").strip()
+                username = username.lstrip("@").strip()
+                if username:
+                    lines.append(f"{pn} mở mini app để làm tiếp căn này: "
+                                 f"https://t.me/{username}?startapp=cx")
+                else:
+                    lines.append(f"{pn} mở mini app TrueNest, mục Cần xem, "
+                                 "để làm tiếp căn này.")
             text = "\n".join(lines)
 
     if why == "need_quote" and len(rows) >= 2:
@@ -103,12 +114,10 @@ def _remind(telegram_id, channel, number, rows, quote, why) -> dict:
                 bridge_db.add_relay(telegram_id, channel, text, [], None,
                                     quote_ref=row.get("ext_msg_id"))
         else:
-            heads = [((r.get("text") or "").splitlines() or [""])[0][:60]
-                     for r in reversed(rows)]
-            from db.brokers import broker_pronoun
-            pn = broker_pronoun(telegram_id).capitalize()
-            fallback = ("Đang có các câu hỏi chờ:\n" + "\n".join(f"• {h}" for h in heads)
-                        + f"\n{pn} trích dẫn đúng câu hỏi rồi gõ số nhé.")
+            count = bridge_db.count_open_posts(rows)
+            fallback = (f"Đang có {count} căn chờ hoàn tất. {pn} mở mini app TrueNest, "
+                        "mục Cần xem, để xem và làm tiếp nhé.\n"
+                        "Hoặc trích dẫn đúng câu hỏi rồi gõ số.")
             bridge_db.add_relay(telegram_id, channel, fallback, [], None)
             quote = "self_unavailable"
     else:

@@ -139,6 +139,27 @@ def _post_keys(options: list) -> set[str]:
     return keys
 
 
+def count_open_posts(rows: list[dict]) -> int:
+    """Count open posts, joining questions that share a post key."""
+    groups: list[set[str]] = []
+    keyless = 0
+    for row in rows:
+        keys = _post_keys(row.get("options") or [])
+        if not keys:
+            keyless += 1
+            continue
+        overlaps = [group for group in groups if group & keys]
+        if not overlaps:
+            groups.append(set(keys))
+            continue
+        merged = set(keys)
+        for group in overlaps:
+            merged.update(group)
+            groups.remove(group)
+        groups.append(merged)
+    return keyless + len(groups)
+
+
 def _is_closed_notice(text: str) -> bool:
     value = str(text or "")
     return value in CLOSED_NOTICE_TEXTS or value.startswith(CLOSED_NOTICE_PREFIXES)

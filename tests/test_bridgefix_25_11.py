@@ -412,7 +412,8 @@ def test_f3_need_quote_on_zalo_quotes_each_question_or_falls_back(broker):
     assert r["kind"] == "remind" and r.get("why") == "need_quote", r
     rem = _reminders()
     if r.get("quote") == "self_unavailable":
-        assert len(rem) == 1 and "Thẻ 2PN" in rem[0]["text"] and "Câu hỏi giá" in rem[0]["text"]
+        # BRIDGEOPEN bổ sung 26/11 (Khanh): bản dự phòng Zalo là một câu gọn đếm căn, không liệt kê từng câu nữa.
+        assert len(rem) == 1 and rem[0]["text"].startswith("Đang có 2 căn chờ hoàn tất."), rem
     else:
         _cols_or_fail("quote_ref")
         assert len(rem) == 2 and all(x["quote_ref"] for x in rem), rem

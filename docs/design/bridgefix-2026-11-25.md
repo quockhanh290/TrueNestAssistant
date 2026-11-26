@@ -97,6 +97,8 @@ hỏi danh sách "ghép vào bài nào" trên cầu. Thẻ đang chờ thì cậ
   log `bridge send styles=fallback`. WA: cùng đoạn `b` → `*…*`, `i` → `_…_`, bỏ màu/cỡ.
 - Chữ cuối cùng trên Zalo/WA không có: "bấm", "👆", "👇", "http", "Trang chính", "mini app",
   "web app", "Telegram" (trừ câu `dup_wait`).
+  Ngoại lệ (Khanh 26/11, BRIDGEOPEN): câu nhắc "N căn chờ hoàn tất" có chữ "mini app"; khi chỉ còn 1 căn, câu nhắc
+  kèm link `t.me/<bot>?startapp=cx` (bridgeopen-2026-11-26.md mục Bổ sung).
 
 ## F9. Log
 - `bot.on_text`: mỗi tin chữ một dòng `intake route uid=… action=<nhánh>` (nhánh đầu tiên khớp, hoặc
