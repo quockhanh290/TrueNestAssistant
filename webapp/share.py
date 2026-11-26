@@ -997,8 +997,17 @@ function msg(key){return app.getAttribute('data-m-'+key)||'';}
 function done(p){
   return p.then(function(r){return r.json().then(function(j){return {s:r.status,j:j};},function(){return {s:r.status,j:{}};});});
 }
+function platformInitData(){
+  try{
+    var webApp=window.Telegram&&window.Telegram.WebApp;
+    return webApp&&typeof webApp.initData==='string'?webApp.initData:'';
+  }catch(e){return '';}
+}
 function postBook(body){
-  return done(fetch(sharePath + '/book',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));
+  var headers={'Content-Type':'application/json'};
+  var initData=platformInitData();
+  if(initData){headers['X-Telegram-Init-Data']=initData;}
+  return done(fetch(sharePath + '/book',{method:'POST',headers:headers,body:JSON.stringify(body)}));
 }
 function postReport(body){
   return done(fetch(sharePath + '/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}));
@@ -1486,7 +1495,8 @@ def _page(title, body, lang="vi", protected=(), client_pronoun="bạn"):
 <link rel="stylesheet" href="/static/v3/share3.css">
 <link rel="stylesheet" href="/static/v2/renter.css">
 <link rel="stylesheet" href="/static/shared/day-picker.css"><style>{PAGE_CSS}</style></head>
-<body>{body}<script src="/static/shared/day-picker.js"></script><script>{PAGE_JS}</script></body></html>"""
+<body>{body}<script src="/static/shared/day-picker.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script><script>{PAGE_JS}</script></body></html>"""
 
 
 _STATE_ICON = {"expired": "clock", "not_found": "map", "empty": "home"}
@@ -1521,7 +1531,7 @@ def canonical_phone_check(value):
     return client_rules.check_phone(value)
 
 
-def _handle_booking_raw(token, data, client_ip=None):
+def _handle_booking_raw(token, data, client_ip=None, telegram_user_id=None):
     """POST /s/<token>/book — {listing_id,name,phone,preferred_date,note}."""
     page = db.get_share_page(token, bump_view=False)
     if not page:
@@ -1581,6 +1591,7 @@ def _handle_booking_raw(token, data, client_ip=None):
         page, token, name, phone, listing_id=listing_id,
         preferred_date=preferred_date, note=note,
         preferred_band=band, preferred_from=preferred_from, contact_channel=channel,
+        telegram_user_id=telegram_user_id,
     )
     if created.get("pending", {}).get("kind") == "duplicate":
         return {"ok": True, "duplicate": True, "booking_id": created["booking_id"],
@@ -1686,8 +1697,8 @@ def _handle_booking_cancel_raw(token, data, client_ip=None):
     return dict(_status_reply(state, lang), ok=True), 200
 
 
-def handle_booking(token, data, client_ip=None):
-    payload, status = _handle_booking_raw(token, data, client_ip)
+def handle_booking(token, data, client_ip=None, telegram_user_id=None):
+    payload, status = _handle_booking_raw(token, data, client_ip, telegram_user_id)
     return _localized_reply(payload, _reply_language(token, data)), status
 
 
