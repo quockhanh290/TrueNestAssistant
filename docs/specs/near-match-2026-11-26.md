@@ -1,6 +1,13 @@
 # Mời môi giới có căn GẦN hợp — đặc tả nháp 26/11/2026
 
-Trạng thái: **NHÁP, chờ Khanh quyết 4 câu ở mục 6.** Không code trước khi có quyết định.
+Trạng thái: **ĐÃ DUYỆT 26/11/2026** — Khanh chọn phương án khuyên dùng ở cả 4 câu (mục 0).
+
+## 0. Quyết định của Khanh (26/11/2026, qua phiên điều phối)
+
+1. **Nới:** giá cao hơn trần đang áp tối đa 20% **HOẶC** căn ở quận kề (giá trong trần). Mỗi căn lệch **đúng một** trục; lệch cả hai không phải gần hợp.
+2. **Khi nào:** chỉ khi khách bấm nút "Mời căn gần hợp". Nút hiện ở (a) màn "không ưng căn nào" khi không còn MG khớp đúng, và (b) tin báo cho khách khi nhu cầu mới sau **2 giờ** vẫn chưa có MG khớp đúng nào. Không tự động mời.
+3. **Trần:** mỗi lần bấm mời tối đa **5 MG** mới; tối đa **2 lần** mỗi nhu cầu.
+4. **Quận kề:** dùng bảng sẵn có `geo/cities.py` (`district_adjacency`). **Lưu ý: bảng này đang tính Hải Châu kề Liên Chiểu** (và Liên Chiểu kề Hải Châu); Khanh giữ nguyên bảng.
 Số đo: `.coord/near-match/measure.py` (chỉ đọc), kết quả `.coord/near-match/measure-output-2026-11-26.txt`.
 
 ## 1. Bài toán
@@ -62,7 +69,7 @@ Số MG thêm khi nới: trung vị 2–3, p90 4–10 ở kho 20–100 MG (bản
 
 **Giới hạn của phép đo:** (1) nhu cầu giả lập từ căn, ngân sách = giá căn, nên "0 khớp đúng" ≈ "khách muốn rẻ hơn mọi căn cùng loại"; (2) quận kề theo bảng code, Hải Châu kề tới 5 quận nên số cứu ở Hải Châu cao; (3) chưa đo được bao nhiêu khách thật ghi ngân sách kiểu "khoảng" (đã tự nới 20%) — chưa có dữ liệu khách thật.
 
-## 4. Định nghĩa "gần hợp" (đề xuất — chờ câu 1, 4)
+## 4. Định nghĩa "gần hợp" (đã duyệt — quyết định 1, 3, 4)
 
 Căn **gần hợp** = qua mọi cửa cứng ở mục 2 **trừ đúng một** trong hai:
 - **Giá**: trần đang áp < giá ≤ trần × 1,20;
@@ -80,12 +87,12 @@ Trong cùng bậc: điểm khớp hiện có (≥ 40), rồi điểm chất lư�
 
 ## 5. Luồng và câu chữ
 
-### 5.1 Khi nào chạy (đề xuất — chờ câu 2)
+### 5.1 Khi nào chạy (đã duyệt — quyết định 2)
 
 Khách bấm, không tự động. Nút xuất hiện ở hai chỗ:
 - màn tóm tắt sau buổi xem khi "không ưng căn nào" và **không còn MG khớp đúng** (lý do `no_broker` ở `can_request_more`) **nhưng có MG gần hợp**: thay câu "hãy nới tiêu chí" bằng câu 5.2 + nút **"Mời căn gần hợp"**;
-- tin báo "chưa có môi giới nào có căn hợp" khi nhu cầu mới tạo mà 0 MG khớp đúng (27% ở kho 50 MG), sau một khoảng chờ (đề xuất 2 giờ, để căn mới kịp vào).
-Còn MG khớp đúng thì vẫn là nút "Tìm thêm" như cũ; không bao giờ hiện cả hai nút cùng lúc.
+- tin báo 2 giờ khi nhu cầu mới chưa có MG khớp đúng nào (27% ở kho 50 MG). **Không thêm tin mới:** đã có tin `notice:no_offer` bắn đúng 120 phút sau khi tạo nhu cầu (cài đặt `RENTER_NO_OFFER_INVITE_MINUTES`, mặc định 120) khi chưa có đề xuất nào. Khi tin đó dựng mà **chưa MG khớp đúng nào được mời** và có MG gần hợp, tin thêm câu mời 5.2 và nút "Mời căn gần hợp" (giữ nút kho sẵn có). Có MG khớp đúng đã được mời mà chưa ai gửi đề xuất → tin giữ nguyên như hôm nay.
+Còn MG khớp đúng để mời ("Tìm thêm" dùng được) thì vẫn là nút "Tìm thêm" như cũ; không bao giờ hiện cả hai nút cùng lúc. Trạng thái được đọc lại lúc khách bấm: không còn hợp lệ thì tin chuyển về câu "nhu cầu vẫn mở" (không khoá, không báo lỗi), giống luật của "Tìm thêm".
 
 ### 5.2 Câu chữ cho khách (tiếng Anh làm chuẩn, kèm tiếng Việt; dịch ru/zh/ko sau khi duyệt)
 
@@ -118,7 +125,7 @@ Câu "Yêu cầu này đã đủ môi giới trả lời" (vòng đầy) dùng c
 
 Một hàm dùng chung quyết "có MG gần hợp không / căn nào / lệch gì" (đặt cạnh `can_request_more`), dùng cho nút bot, màn `/offers` và API. Test đối chiếu bot = web như luật hiện hành.
 
-## 6. Câu hỏi cho Khanh (popup qua phiên điều phối)
+## 6. Câu hỏi đã hỏi Khanh (giữ để tra; đáp án ở mục 0)
 
 **Câu 1 — Nới trục nào?**
 - (khuyên dùng) **Giá đến +20% HOẶC quận kề, mỗi căn lệch một trục.** Kho 50 MG: cứu 64% nhu cầu 0-khớp; ở tình huống "Tìm thêm", 90% có thêm MG mới.
@@ -147,3 +154,31 @@ Một hàm dùng chung quyết "có MG gần hợp không / căn nào / lệch g
 - Bot = web: cùng nhu cầu, nút bot và `/offers` cho cùng danh sách MG + nhãn lệch.
 - Tin mời MG: đúng một dòng đầu "gần hợp", mỗi căn có đuôi lệch; nhãn khách hiển thị đủ 5 ngôn ngữ.
 - Chạy lại `.coord/near-match/measure.py` sau khi code: đếm theo hàm thật phải khớp bảng A ở kho 714 (cùng giả lập) ±1 điểm.
+
+## 8. Giao diện code (cố định bởi cổng 26/11 — test chấp nhận gọi đúng các tên này)
+
+Test chấp nhận: `tests/acceptance/near_match/` + `tests/acceptance/ux_renter_bot/test_uxr2_near_invite.py` (Opus viết; người code không sửa, không skip, không xfail). Lệnh: `python -m pytest tests/acceptance/near_match tests/acceptance/ux_renter_bot/test_uxr2_near_invite.py -q` (~50 s). Trước khi code: 34 đỏ vì thiếu mã, 4 xanh (hành vi hôm nay phải giữ).
+
+**Mô-đun mới `db/near_match.py`** — nơi DUY NHẤT quyết luật gần hợp; bot, mini app và tin MG đều gọi nó.
+
+- `deviation(listing, criteria) -> dict | None`
+  `criteria` = `match.request_criteria(request)`. Trả `None` khi căn khớp đúng (qua `matching._passes_hard`), khi căn trượt một cửa không nới (số phòng, loại nhà, thú nuôi, khu loại trừ, thành phố), hoặc lệch cả hai trục. Ngược lại:
+  - lệch giá: `{"axis": "price", "over_vnd": int, "pct": int}` — `over_vnd` = giá − trần đang áp (trần "khoảng" đã ×1,2); `pct` = làm tròn lên của `over_vnd / trần × 100`; điều kiện `0 < over_vnd ≤ trần × 0,20` (đúng 20,0% vào, trên đó không vào);
+  - lệch khu: `{"axis": "area", "district": <quận cũ của căn>, "wanted": <khu khách chọn mà quận đó kề>}` — giá trong trần; quận lấy từ bảng `geo/cities.district_adjacency()`.
+- `candidates(match_request_id, *, now=None, path=None) -> list[dict]`
+  Mỗi phần tử: `{"broker_id": int, "tier": 1|2|3, "items": [{"listing": ..., "near": <deviation>}, ...]}`, xếp theo bậc (1 giá ≤10%, 2 quận kề, 3 giá 10–20%) rồi điểm. Chỉ MG: có căn gửi được (`matching.is_sendable`, không nháp/quá cũ), bật nhận lead, không bị chặn (nợ/khoá), **chưa có dòng `renter_lead` nào** trong `send_queue` cho nhu cầu này và chưa có `match_responses`; MG có căn khớp đúng không thuộc danh sách này.
+- `can_invite(tg_id, renter_request_id, now=None, *, path=None) -> dict`
+  `{"ok": True, "count": n, "uses": k}` hoặc `{"ok": False, "reason": r}`, `r` ∈ `not_found` (không phải chủ nhu cầu), `closed` (đóng/hết hạn), `find_more` (`lead_priority.can_request_more` đang ok → dùng "Tìm thêm"), `exact_left` (còn MG có căn khớp đúng chưa từng nhận lead), `limit` (đã mời gần hợp 2 lần), `no_near` (không có ứng viên).
+- `invite(tg_id, renter_request_id, now, *, path=None) -> dict`
+  Kiểm lại `can_invite` trong giao dịch; ok → mở vòng kế tiếp trong `lead_rounds` (cùng bộ đếm với "Tìm thêm", trần +5), ghi một lần dùng (bảng mới, ví dụ `near_invites(match_request_id, use_no, invited_at, broker_ids)`), xếp hàng tin `renter_lead` cho tối đa **5** MG đầu danh sách `candidates`. Payload lead có `"near": true` và danh sách lệch từng căn. Trả `{"ok": True, "invited": n, "round": r}`; bấm lần hai cho cùng tin không mời thêm.
+- Bọc cho khách: `renter.renter_rules.invite_near(tg_id, request_id, now)` (gọi `near_match.invite`), API web `webapp.api_renter.post_near(tg_id, request_id)` → `(body, code)`, nút bot `rb:nm:<đuôi mã nhu cầu>` (đuôi = mã bỏ 3 ký tự đầu, như `rb:mo:`), khoá kiểu G như "Tìm thêm"; nhãn khoá en "✓ {n} agents invited", vi "✓ Đã mời {n} môi giới".
+- `renter_debrief.completion` thêm loại `"none_liked_near"` (khi không có "Tìm thêm" mà `can_invite` ok): câu `near_invite_prompt` + nút `rb:nm:` + "Sửa nhu cầu" + "Dừng". `notice:no_offer` thêm câu + nút như mục 5.1.
+- Màn Đề xuất `GET /offers` (`api_renter.get_offers`): mỗi căn trong `homes` có khoá `"near"` = `None` (khớp đúng) hoặc `{"axis", "label"}` với `label` là nhãn 5.2 theo ngôn ngữ khách. `body["request"]["can_invite_near"]` = `can_invite(...)["ok"]`.
+- Khoá chữ mới trong `renter/renter_text.py`, đủ en/vi/ru/zh/ko: `near_invite_prompt` (có `{n}`, `{pct}`), `btn_near_invite`, `near_invite_done` (có `{n}`), `near_label_price` (có `{amount}`, `{pct}`), `near_label_area` (có `{district}`, `{wanted}`). Câu en là chuẩn ở 5.2.
+
+**Đường MG — bẫy phải xử lý (đọc code 26/11):**
+1. `renter_scan.refresh_leads` chạy mỗi lượt dispatch và đổi dòng `queued` thành `failed` khi MG không có căn khớp đúng → sẽ huỷ lead gần hợp trước khi gửi. Dòng có `"near": true` phải được xét bằng `near_match.deviation`, không bằng khớp đúng.
+2. `scan_request` không được ghi đè payload gần hợp (dòng đã có thì vòng mới chỉ nâng `round` khi MG có căn khớp đúng).
+3. `webapp.api.get_propose` / `submit_propose` chỉ nhận căn khớp đúng (`request_matching_listings`). MG được mời gần hợp phải thấy và gửi được **căn gần hợp của mình** cho nhu cầu đó; MG không được mời gần hợp thì vẫn bị từ chối căn lệch như hôm nay.
+4. Tin lead gửi MG (`_lead_payload`): dòng đầu có chữ "gần hợp", mỗi căn có đuôi lệch 5.3. Lead khớp đúng không đổi chữ.
+5. Không đụng: cửa sổ ưu tiên 30 phút (vòng gần hợp có cửa sổ riêng như vòng "Tìm thêm"), phí, lượt thử.
