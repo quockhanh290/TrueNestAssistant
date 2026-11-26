@@ -162,7 +162,14 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
                                "number_not_in_quoted")
         else:
             if len(open_rows) >= 2:
-                return _remind(telegram_id, channel, n, open_rows, quote, "need_quote")
+                recent = open_rows[0]
+                if (time.time() - float(recent.get("created_at") or 0)
+                        <= bridge_db.RELAY_RECENT_SECONDS):
+                    selected = pick(recent, n)
+                    if selected:
+                        row = recent
+                if not selected:
+                    return _remind(telegram_id, channel, n, open_rows, quote, "need_quote")
             if len(open_rows) == 1:
                 row = open_rows[0]
                 selected = pick(row, n)
@@ -186,6 +193,10 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
     bridge_db.queue_answer(payload)
     if selected:
         bridge_db.mark_row_answered(row["id"])
+    elif not numbered and quoted:
+        quoted_open = next((r for r in open_rows if r["id"] == quoted.get("id")), None)
+        if quoted_open:
+            bridge_db.mark_row_answered(quoted_open["id"])
     bridge_db.refresh_session(telegram_id, channel)
     out = {"ok": True, "kind": payload["kind"]}
     # test_bridge_qa_23_11 pins an unquoted callback result to {ok, kind}
