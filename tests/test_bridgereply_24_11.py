@@ -137,7 +137,8 @@ def test_answered_question_closes_and_other_numbers_never_change_meaning(broker)
     b = _add("Trùng 1PN", 4, 7, "dup")
     B.mark_relay_sent(a, ext_msg_id="7001")
     _ans("1", quote_ids=["7001"])                              # đóng thẻ 2PN
-    c = _add("Câu thứ ba", 2, 8, "third")
+    # BRIDGEOPEN 26/11 luật 3: câu mới nhất hỏi quá 10 phút thì số trơn mới phải trích dẫn.
+    c = _add("Câu thứ ba", 2, 8, "third", now=time.time() - 15 * 60)
     B.mark_relay_sent(b, ext_msg_id="7002")
     B.mark_relay_sent(c, ext_msg_id="7003")
     assert _ns(b) == [1, 2, 3, 4]
