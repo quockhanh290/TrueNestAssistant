@@ -610,7 +610,7 @@ ROUTES = [
           idempotent=True),
     # ---- MULTI send picker and review
     Route("GET", "/api/send/listings", lambda r: api.send_listings(r.broker, r.q.get("client_id"), include_stale=r.q.get("include_stale") == "1")),
-    Route("GET", "/api/send/clients", lambda r: api.send_clients(r.broker)),
+    Route("GET", "/api/send/clients", lambda r: api.send_clients(r.broker, r.q.get("ids"))),
     Route("POST", "/api/send/preview", lambda r: api.send_preview(
         r.broker, r.body.get("listing_ids"), r.body.get("client_id"),
         r.body.get("lang"), r.body.get("template", "greet"), photo_token=BOT_TOKEN)),

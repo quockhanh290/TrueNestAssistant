@@ -96,7 +96,7 @@
   /* ---------------------------------------------------------------- /clients/:id/matches */
   App.route('/clients/:id/matches', 'Căn hợp với khách', function (ctx) {
     var id = ctx.params.id, sel = {}, items = [], suggestedIds = [], clientName = '', includeStale = false, sending = false, handle = null, closed = false, inventoryPath = false, sendKey = API.newKey(), xpostKey = API.newKey(), xpostBusy = false;
-    ctx.el.innerHTML = U3.page('Căn hợp với khách', '<div data-senderr></div><div data-body></div>');
+    ctx.el.innerHTML = '<div class="tn-page v3-page"><h1 class="sr-only">Căn hợp với khách</h1><div data-senderr></div><div data-body></div></div>';
     var body = ctx.el.querySelector('[data-body]');
 
     function nSel() { return Object.keys(sel).filter(function (k) { return sel[k]; }).length; }
@@ -228,7 +228,7 @@
   /* ---------------------------------------------------------------- /listings/:id/clients */
   App.route('/listings/:id/clients', 'Khách hợp với căn', function (ctx) {
     var id = ctx.params.id;
-    ctx.el.innerHTML = U3.page('Khách hợp với căn', '<div data-body></div>');
+    ctx.el.innerHTML = '<div class="tn-page v3-page"><h1 class="sr-only">Khách hợp với căn</h1><div data-body></div></div>';
     UI.load(ctx.el.querySelector('[data-body]'), function () { return API.listingClients(id); }, function (d) {
       var items = d.items || [];
       var l = d.listing || null, head = '';
@@ -261,7 +261,7 @@
     }
     ctx.el.innerHTML = U3.page('Chọn khách', '<div data-send-body></div>');
     var box = ctx.el.querySelector('[data-send-body]');
-    UI.load(box, function () { return API.sendClients(); }, function (d) {
+    UI.load(box, function () { return API.sendClients(ids); }, function (d) {
       var byId = {}; (d.listings || []).forEach(function (l) { byId[String(l.id)] = l; });
       var chosen = ids.map(function (id) { return byId[String(id)]; }).filter(Boolean);
       var listingHead = chosen.length ? '<div class="v3-sendctx"><b>Căn sẽ gửi</b><span>' + chosen.map(function (l) { return esc(l.street || l.title || l.id); }).join(' · ') + '</span></div>' : '';
