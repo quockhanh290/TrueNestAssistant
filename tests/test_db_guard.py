@@ -45,22 +45,48 @@ def _same_file(a, b):
         return False
 
 
+_PROBE = (
+    "import db\n"
+    "import test_flows\n"
+    "from core import config\n\n"
+    "def test_import_order_is_safe():\n"
+    "    print('SUBPROCESS_DB_PATH=' + config.DB_PATH)\n"
+    "    db.init_db()\n"
+    "    assert 'linh_flowtest_' in config.DB_PATH\n"
+)
+
+
 def test_subprocess_importing_db_before_test_flows_never_uses_real_database():
     """conftest must win even when a collected module imports db first."""
-    existed_before = REAL_DB.exists()
+    _check_probe(_PROBE, REAL_DB)
+
+
+def test_the_check_goes_red_when_the_subprocess_opens_the_watched_database(tmp_path):
+    """Mutation kept in the suite: a probe that really opens the watched file must make the check fail.
+
+    The watched file is a stand-in in tmp_path (the real broker_bot.db is never touched); the probe opens it with
+    plain sqlite3, the way a guard bypass would."""
+    stand_in = tmp_path / "broker_bot.db"
+    probe = _PROBE + (
+        "\n\ndef test_bypass():\n"
+        "    import sqlite3\n"
+        f"    sqlite3.connect({str(stand_in)!r}).close()\n"
+    )
+    try:
+        _check_probe(probe, stand_in)
+    except AssertionError as exc:
+        assert "opened the real database" in str(exc), exc
+    else:
+        raise AssertionError("the subprocess opened the watched database and the check stayed green")
+
+
+def _check_probe(probe_source, real_db):
+    existed_before = real_db.exists()
     with tempfile.NamedTemporaryFile(
         mode="w", suffix=".py", prefix="_tmp_db_guard_", dir=ROOT / "tests",
         encoding="utf-8", delete=False,
     ) as module:
-        module.write(
-            "import db\n"
-            "import test_flows\n"
-            "from core import config\n\n"
-            "def test_import_order_is_safe():\n"
-            "    print('SUBPROCESS_DB_PATH=' + config.DB_PATH)\n"
-            "    db.init_db()\n"
-            "    assert 'linh_flowtest_' in config.DB_PATH\n"
-        )
+        module.write(probe_source)
         module_path = Path(module.name)
     log = tempfile.NamedTemporaryFile(suffix=".json", prefix="db_guard_connects_", delete=False)
     log.close()
@@ -83,9 +109,9 @@ def test_subprocess_importing_db_before_test_flows_never_uses_real_database():
     assert result.returncode == 0, output
     assert any("linh_flowtest_" in p for p in opened), \
         f"the audit hook did not see the test database being opened: the probe is blind ({opened[:5]})"
-    real = [p for p in opened if p != ":memory:" and _same_file(p, REAL_DB)]
+    real = [p for p in opened if p != ":memory:" and _same_file(p, real_db)]
     assert real == [], f"subprocess opened the real database: {real}"
     if not existed_before:
-        assert not REAL_DB.exists(), "subprocess created the real database file"
+        assert not real_db.exists(), "subprocess created the real database file"
     assert ("DATABASE TEST GUARD" in output or
             "SUBPROCESS_DB_PATH=" in output and "linh_flowtest_" in output)
