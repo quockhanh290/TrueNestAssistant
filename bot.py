@@ -2010,8 +2010,6 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_match.match_request_close_confirm(update, ctx)
     elif data.startswith("mreq:close:"):
         await feat_match.match_request_close(update, ctx)
-    elif data == "noop:done":
-        await update.callback_query.answer("Đã xong rồi ạ.")
     elif data.startswith("mresp:view:"):
         await feat_match.match_responses_view(update, ctx)
     elif data.startswith("eve:"):

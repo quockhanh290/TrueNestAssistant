@@ -83,8 +83,11 @@ def since(w, uid, start, kinds=("send", "edit", "reply")):
 
 
 def post_request(w, cid=None):
-    """Post through the real bot callback (the end of the 3-tap path)."""
-    w.sim.bot.tap(w.A, f"client:broadcast:{cid or w.cid}")
+    """Post through the real bot callback (the confirm button of the cross-broker preview).
+
+    26/11: client:broadcast (group post) was deleted 24/11; the only entry is client:xpost -> client:xpostok,
+    which DMs matching brokers and posts nothing in the group. X2-X8 still read the group reply flow."""
+    w.sim.bot.tap(w.A, f"client:xpostok:{cid or w.cid}")
     rows = w.e.rows("SELECT * FROM match_requests ORDER BY created_at DESC, rowid DESC")
     return rows[0] if rows else {}
 
@@ -131,7 +134,9 @@ def mr_state(w, mr_id):
 
 # ============================================================================ X1
 def X1(sim):
-    """Poster A posts a client's need to the broker group: 3 taps, privacy, DB row, lead DMs."""
+    """Poster A posts a client's need to brokers with fitting homes (cross-broker, XBROKER2):
+    card -> matches -> Đăng tìm liên môi giới -> preview -> Đăng tìm; privacy, DB row, lead DMs, no group post.
+    26/11: rewritten from the deleted group post (client:broadcast, removed 24/11 Khanh Q3)."""
     start = counters(sim)
     c = Checks()
     with World(sim) as w:
@@ -141,32 +146,37 @@ def X1(sim):
         bot.tap(w.A, f"client:match:{w.cid}")                      # tap 2: matches (none -> no-match screen)
         screen = [m for m in bot.outbox[n0:] if m["chat_id"] == w.A][-1]
         labels = [b.text for b in btn_data(screen)]
-        post_labels = [t for t in labels if "Đăng lên nhóm" in t]
-        c.hard(bool(post_labels), f"màn không có khớp thiếu nút Đăng lên nhóm: {labels}")
-        n1 = len(bot.outbox)
+        post_labels = [t for t in labels if "Đăng tìm liên môi giới" in t]
+        c.hard(bool(post_labels), f"màn không có khớp thiếu nút Đăng tìm liên môi giới: {labels}")
         if post_labels:
-            bot.tap_label(w.A, post_labels[0], start=n0)           # tap 3
+            bot.tap_label(w.A, post_labels[0], start=n0)           # tap 3: preview, posts nothing yet
+        c.hard(not e.rows("SELECT id FROM match_requests"), "màn xem trước đã đăng yêu cầu")
+        preview = [m for m in bot.outbox[n0:] if m["chat_id"] == w.A][-1]
+        ptext = preview.get("text") or ""
+        c.hard("SIM-KHACH-X" in ptext and "0911000999" not in ptext, f"màn xem trước sai: {ptext!r}")
+        n1 = len(bot.outbox)
+        ok_labels = [b.text for b in btn_data(preview) if "Đăng tìm" in b.text]
+        c.hard(bool(ok_labels), f"màn xem trước thiếu nút Đăng tìm: {[b.text for b in btn_data(preview)]}")
+        if ok_labels:
+            bot.tap_label(w.A, ok_labels[0], start=n1 - 1)          # tap 4: post
         taps = len(bot.taps)
-        c.hard(taps <= 3, f"cần ≤3 chạm từ thẻ khách tới đăng nhóm, thực tế {taps}")
+        c.hard(taps <= 4, f"cần ≤4 chạm từ thẻ khách tới đăng (có bước xem trước), thực tế {taps}")
         mrs = e.rows("SELECT * FROM match_requests")
         c.hard(len(mrs) == 1, f"phải có đúng 1 yêu cầu sau khi đăng, có {len(mrs)}")
         mr = mrs[0] if mrs else {}
-        grp = [m for m in bot.outbox[n1:] if m["chat_id"] == GROUP]
-        c.hard(len(grp) == 1, f"nhóm phải nhận đúng 1 tin, nhận {len(grp)}")
-        gtext = grp[0]["text"] if grp else ""
-        c.hard("2PN" in gtext and "Hải Châu" in gtext and "13tr" in gtext, f"tin nhóm thiếu ý nhu cầu: {gtext!r}")
-        c.hard("Bình thường" in gtext, f"tin nhóm thiếu mức gấp: {gtext!r}")
-        c.hard("SIM-KHACH-X" not in gtext and "0911000999" not in gtext,
-               f"tin nhóm lộ tên/SĐT khách: {gtext!r}")
-        c.hard(OWNER_PHONE_A not in gtext, f"tin nhóm lộ SĐT môi giới đăng: {gtext!r}")
+        c.hard(not [m for m in bot.outbox[n1:] if m["chat_id"] == GROUP], "luồng liên MG không được gửi tin vào nhóm")
         c.hard(mr.get("status") == "open" and "2PN" in mr.get("requirements_summary", "")
                and "Hải Châu" in mr.get("requirements_summary", "")
                and mr.get("broker_id") == w.A and mr.get("client_id") == w.cid,
                f"hàng yêu cầu sai: {mr}")
-        c.hard(bool(mr.get("group_message_id")), "yêu cầu không lưu group_message_id")
+        posts = e.rows("SELECT source FROM xbroker_posts WHERE request_id=?", (mr.get("id"),))
+        c.hard([p["source"] for p in posts] == ["bot"], f"thiếu dòng xbroker_posts nguồn bot: {posts}")
         conf = since(w, w.A, n1)
-        c.hard(any("Em đã đăng nhu cầu của" in m["text"] and "báo anh ngay" in m["text"] for m in conf),
-               f"xác nhận cho A thiếu hoặc sai xưng hô: {[m['text'] for m in conf]}")
+        c.hard(any("Em báo ngay khi có anh em gửi căn phù hợp" in m["text"] for m in conf),
+               f"xác nhận cho A thiếu: {[m['text'] for m in conf]}")
+        c.hard(not any(OWNER_PHONE_A in (m.get("text") or "") for m in bot.outbox[n1:] if m["chat_id"] != w.A),
+               "tin gửi MG khác lộ SĐT môi giới đăng")
+        tick(w)                                                    # outbox: xbroker_lead -> DMs
         # lead DMs: X (chị, Max) and F (anh, free trial) get one; N (no fit) and A none
         dx = since(w, w.X, n1)
         df = since(w, w.F, n1)
@@ -187,23 +197,20 @@ def X1(sim):
         if df:
             c.hard("còn 3 lượt dùng thử" in df[0]["text"] and "Anh còn" in df[0]["text"],
                    f"tin lead gửi F thiếu số lượt dùng thử: {df[0]['text']!r}")
-        # second post for the same client is refused: still exactly one request and one group post
+        # second post for the same client is refused (already_open): still exactly one request, no new lead DM
         n2 = len(bot.outbox)
-        bot.tap(w.A, f"client:broadcast:{w.cid}")
+        bot.tap(w.A, f"client:xpostok:{w.cid}")
+        tick(w)
         c.hard(len(e.rows("SELECT id FROM match_requests")) == 1, "đăng lần 2 tạo thêm yêu cầu")
-        c.hard(not [m for m in bot.outbox[n2:] if m["chat_id"] == GROUP], "đăng lần 2 lại gửi tin ra nhóm")
-        # plan says MG-A is Pro: the product gate (bot.py "broadcast" = Max) decides
-        db.update_broker(w.A, tier="pro")
-        cid2 = db.create_client(w.A, name="SIM-KHACH-X2", phone="0911000998", requirements_raw="Synthetic",
-                                requirements={"bedrooms": 2, "accepted_bedrooms": ["2"],
-                                              "district": locations.OLD_DISTRICTS[0], "max_price": PRICE_MAX},
-                                urgency="normal", status="new")
+        c.hard(not since(w, w.X, n2) and not since(w, w.F, n2), "đăng lần 2 lại nhắn lead cho MG khác")
+        c.hard(any("đã có yêu cầu đang mở" in (m.get("text") or "") for m in since(w, w.A, n2)),
+               f"đăng lần 2 thiếu câu từ chối: {[m['text'] for m in since(w, w.A, n2)]}")
+        # a stale group-post button left in an old chat must post nothing (branch deleted 24/11)
         n3 = len(bot.outbox)
-        bot.tap(w.A, f"client:broadcast:{cid2}")
-        c.hard(not [m for m in bot.outbox[n3:] if m["chat_id"] == GROUP]
-               and len(e.rows("SELECT id FROM match_requests")) == 1,
-               "gói Pro đăng được dù đăng nhóm là tính năng Max")
-        c.qs("pro_poster_reply", [m["text"][:80] for m in bot.outbox[n3:] if m["chat_id"] == w.A][:1])
+        bot.tap(w.A, f"client:broadcast:{w.cid}")
+        c.hard(len(e.rows("SELECT id FROM match_requests")) == 1
+               and not [m for m in bot.outbox[n3:] if m["chat_id"] == GROUP],
+               "nút đăng nhóm cũ trong chat vẫn đăng được")
     return c.finish("X1", f"{taps} chạm tới đăng; lead cho {len(dx)}+{len(df)} broker", sim, start)
 
 
