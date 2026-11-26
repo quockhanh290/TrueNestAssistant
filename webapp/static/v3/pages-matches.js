@@ -79,7 +79,7 @@
     l3 += (l3 && l.stale ? ' ' : '') + UI.staleBadge(l);
     var area = l.area_m2 ? '<span class="v3-sp v3-ml__area">' + I.area(13) + esc(l.area_m2) + ' m²</span>' : '';
     var l2 = type
-      ? [street ? '<span class="v3-sp v3-ml__st" data-street>' + I.pin(13) + esc(street) + '</span>' : '', area].filter(Boolean).join('')
+      ? [street ? '<span class="v3-sp v3-ml__st" data-street>' + I.pin(13) + '<span class="v3-ml__stt">' + esc(street) + '</span></span>' : '', area].filter(Boolean).join('')
       : [bed ? '<span class="v3-sp">' + I.bed(13) + esc(bed) + '</span>' : '', l.area_m2 ? '<span class="v3-sp">' + I.area(13) + esc(l.area_m2) + ' m²</span>' : ''].filter(Boolean).join('');
     var pick = closed ? '' : '<button type="button" class="v3-ml__pick" data-pick="' + esc(id) + '"' + (suggested ? ' data-suggested="true"' : '') + ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="Chọn ' + esc(plain) + '"><i class="v3-ck" aria-hidden="true">' + (on ? I.check(14) : '') + '</i></button>';
     return '<div class="v3-ml' + (on ? ' is-on' : '') + '" data-id="' + esc(id) + '">' + pick +

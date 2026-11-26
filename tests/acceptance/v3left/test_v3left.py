@@ -65,6 +65,14 @@ def test_l1_match_row_line1_is_type_bedrooms_line2_has_street_not_bedrooms(world
             street = row.locator(".v3-ml__l2 [data-street]")
             assert street.count() == 1 and street.inner_text().strip() == p["street"], \
                 "căn %s: hàng 2 cần một ô [data-street] chứa đúng tên đường" % key
+            # Đường bị cắt thì phải hiện dấu "…": phần tử cha trực tiếp của chữ đường không được là flex
+            # (text-overflow không áp cho nút chữ con của flex — ảnh sau 26/11 cắt cụt "Phạm Văn Đ" không có dấu ba chấm).
+            trunc = street.evaluate("""s => { const w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT); let n, el = null;
+                while ((n = w.nextNode())) if (n.textContent.trim()) { el = n.parentElement; break; }
+                const cs = getComputedStyle(el); return {disp: cs.display, to: cs.textOverflow, ov: cs.overflowX,
+                  clipped: el.scrollWidth > el.clientWidth + 0.5}; }""")
+            assert "flex" not in trunc["disp"] and trunc["to"] == "ellipsis" and trunc["ov"] == "hidden", \
+                "căn %s: chữ đường không có dấu ba chấm khi bị cắt: %r" % (key, trunc)
             assert "%dPN" % p["bedrooms"] not in l2, "căn %s: hàng 2 vẫn lặp số PN: %r" % (key, l2)
             assert "%s m²" % p["area_m2"] in l2, "căn %s: hàng 2 mất diện tích: %r" % (key, l2)
             # Diện tích không bị đường đẩy ra ngoài khung (đường co lại, diện tích giữ nguyên).
