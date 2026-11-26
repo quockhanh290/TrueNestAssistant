@@ -348,12 +348,21 @@ class Route:
 
 class Req:
     def __init__(self, broker, params, query, body, client_ip=None, auth_user=None, accept_language=None,
-                 user_agent=None, referer=None):
+                 user_agent=None, referer=None, telegram_init_data=None):
         self.broker, self.p, self.q, self.body = broker, params, query, body
         self.client_ip = client_ip
         self.user_agent, self.referer = user_agent, referer      # KHOREVIEW2 L3: only the public /kho routes read them
         self.accept_language = accept_language   # raw Accept-Language header; only the public /s/ page reads it
         self.auth_user = auth_user or {}
+        self.telegram_init_data = telegram_init_data or ""
+
+
+def _verified_renter_telegram_id(init_data):
+    """Return the signed renter-bot user id for an optional public-page request."""
+    if not RENTER_BOT_TOKEN or RENTER_BOT_TOKEN == BOT_TOKEN:
+        return None
+    user = validate_init_data(init_data, RENTER_BOT_TOKEN)
+    return user.get("id") if user else None
 
 
 def _get_listings(r):
@@ -534,7 +543,9 @@ ROUTES = [
         r.p["token"], r.q.get("lang"), client_ip=r.client_ip, accept_language=r.accept_language),
           public=True, html=True),
     Route("POST", "/s/{token}/book",
-          lambda r: share.handle_booking(r.p["token"], r.body, r.client_ip), public=True),
+          lambda r: share.handle_booking(
+              r.p["token"], r.body, r.client_ip,
+              telegram_user_id=_verified_renter_telegram_id(r.telegram_init_data)), public=True),
     Route("POST", "/s/{token}/booking-status",
           lambda r: share.handle_booking_status(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/booking-cancel",
@@ -1369,7 +1380,8 @@ class Handler(BaseHTTPRequestHandler):
                 data, code = route.fn(Req(broker_id, params, query, body,
                                           self._client_ip(), self._auth_user,
                                           self.headers.get("Accept-Language"),
-                                          self.headers.get("User-Agent"), self.headers.get("Referer")))
+                                          self.headers.get("User-Agent"), self.headers.get("Referer"),
+                                          self.headers.get("X-Telegram-Init-Data")))
                 if method == "GET" and route.pattern == "/api/profile" and isinstance(data, dict):
                     data = dict(data, ops_session=bool(self._ops_session))
             except Exception:

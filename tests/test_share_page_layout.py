@@ -213,10 +213,12 @@ class SharePageLayoutCase(unittest.TestCase):
         self.assertIn('<meta name="color-scheme" content="light dark">', html)
 
     def test_no_http_url_except_zalo(self):
+        # Đ2 26/11: trang /s/ nạp telegram-web-app.js để gửi initData khi mở trong mini app bot khách
+        # (CLAUDE.md A.15: script ngoài duy nhất được phép). Mọi URL khác vẫn bị chặn.
         _, html = self.page([self.listing("A"), self.listing("B")])
         self.assertEqual(
             sorted(set(re.findall(r"https?://[^\s\"'<>)]+", html))),
-            ["https://zalo.me/0905123456"])
+            ["https://telegram.org/js/telegram-web-app.js", "https://zalo.me/0905123456"])
 
     def test_no_emoji_icons_in_markup(self):
         _, html = self.page([self.listing("A"), self.listing("B")])

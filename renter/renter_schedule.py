@@ -809,12 +809,32 @@ def broker_page(broker_id, request_id, now=None, path=None):
 
 
 def _find_client_by_phone(conn, broker_id, phone):
-    if not phone:
+    from db.client_rules import canonical_phone
+
+    needle = canonical_phone(phone)
+    if not needle:
         return None
-    for row in conn.execute("SELECT id,phone FROM clients WHERE broker_id=?", (broker_id,)):
-        if str(row["phone"] or "").replace(" ", "") == phone.replace(" ", ""):
+    for row in conn.execute(
+            "SELECT id,phone FROM clients WHERE broker_id=? AND status NOT IN ('rented','cancelled')",
+            (broker_id,)):
+        if canonical_phone(row["phone"] or "") == needle:
             return row["id"]
     return None
+
+
+def _find_client_by_telegram(conn, broker_id, request_id, telegram_id, intent_created_at, intent_rowid):
+    if telegram_id is None:
+        return None
+    return conn.execute(
+        "SELECT i.client_id,c.phone FROM renter_contact_intents i"
+        " JOIN renter_requests r ON r.id=i.request_id"
+        " JOIN clients c ON c.id=i.client_id AND c.broker_id=i.broker_id"
+        " WHERE i.broker_id=? AND i.request_id!=? AND r.renter_telegram_id=?"
+        " AND i.client_id IS NOT NULL AND TRIM(CAST(i.client_id AS TEXT))!=''"
+        " AND c.status NOT IN ('rented','cancelled')"
+        " AND (i.created_at<? OR (i.created_at=? AND i.rowid<?))"
+        " ORDER BY i.created_at DESC,i.rowid DESC LIMIT 1",
+        (broker_id, request_id, telegram_id, intent_created_at, intent_created_at, intent_rowid)).fetchone()
 
 
 def _append_client_note(conn, broker_id, client_id, line, now):
@@ -841,7 +861,8 @@ def confirm(broker_id, request_id, slot_at, now=None, path=None, agreed_prices=N
         with closing(connect(path)) as conn:
             conn.execute("BEGIN IMMEDIATE")
             request = conn.execute("SELECT * FROM renter_requests WHERE id=?", (request_id,)).fetchone()
-            intent = conn.execute("SELECT * FROM renter_contact_intents WHERE request_id=? AND broker_id=?",
+            intent = conn.execute("SELECT rowid AS _rowid,* FROM renter_contact_intents"
+                                  " WHERE request_id=? AND broker_id=?",
                                   (request_id, broker_id)).fetchone()
             if not request or not intent:
                 return {"error": "not_found"}, 404
@@ -894,13 +915,26 @@ def confirm(broker_id, request_id, slot_at, now=None, path=None, agreed_prices=N
 
             phone = request["phone"] if request["contact_channel"] != "telegram" else ""
             stored = intent["client_id"]
-            client_id = (stored if stored and conn.execute(
-                "SELECT 1 FROM clients WHERE id=? AND broker_id=?", (stored, broker_id)).fetchone()
-                else _find_client_by_phone(conn, broker_id, phone))
+            client_id = stored if stored and conn.execute(
+                "SELECT 1 FROM clients WHERE id=? AND broker_id=?", (stored, broker_id)).fetchone() else None
+            telegram_client = None
+            if not client_id:
+                telegram_client = _find_client_by_telegram(
+                    conn, broker_id, request_id, request["renter_telegram_id"],
+                    intent["created_at"], intent["_rowid"])
+                client_id = telegram_client["client_id"] if telegram_client else None
+            if not client_id:
+                client_id = _find_client_by_phone(conn, broker_id, phone)
             if not client_id:
                 client_id = clients.create_client(
                     broker_id, name=request["name"], phone=phone, status="new",
                     language=request["language"], connection=conn)
+            elif telegram_client and request["contact_channel"] != "telegram":
+                from db.client_rules import canonical_phone
+                typed_phone = canonical_phone(phone)
+                if typed_phone and typed_phone != canonical_phone(telegram_client["phone"] or ""):
+                    _append_client_note(conn, broker_id, client_id,
+                                        f"Số mới khách nhập khi đặt lịch: {phone}", now)
             elif (request["contact_channel"] != "telegram"
                   and (not stored or request["phone"] != intent["confirmed_contact"])):
                 conn.execute("UPDATE clients SET phone=?,updated_at=? WHERE id=? AND broker_id=?",
