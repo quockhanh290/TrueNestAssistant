@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import sqlite3
 from contextlib import closing
 
 from geo import locations
@@ -136,6 +137,14 @@ def broker_was_invited(match_request_id, broker_id, *, path=None):
                 "SELECT payload FROM send_queue WHERE request_id=? AND broker_id=? "
                 "AND kind='renter_lead'", (match_request_id, broker_id)).fetchone()
         return bool(row and json.loads(row["payload"] or "{}").get("near"))
+    except sqlite3.OperationalError as exc:
+        # Broker-only databases intentionally do not run renter migrations.
+        # Preserve that boundary: absence of the renter queue means this
+        # broker cannot have received a close-match invite.  Other database
+        # errors are real failures and must remain visible.
+        if "no such table: send_queue" not in str(exc):
+            raise
+        return False
     except (ValueError, TypeError):
         return False
 
