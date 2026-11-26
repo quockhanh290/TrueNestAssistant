@@ -299,7 +299,7 @@ def legacy_sendable_inventory(broker_id):
     return rows
 
 
-def send_client_options(broker_id, *, include_needs=False, include_listings=False):
+def send_client_options(broker_id, *, include_needs=False, listing_ids=None):
     """Return own clients, with cancelled clients retained but unselectable."""
     if refusal := gate.feature_refusal(broker_id, "send2client"):
         return {"ok": False, "refusal": refusal}
@@ -317,12 +317,33 @@ def send_client_options(broker_id, *, include_needs=False, include_listings=Fals
             item["req_summary"] = client_rules.client_req_summary(client)
         out.append(item)
     result = {"ok": True, "clients": out}
-    if include_listings:
-        inventory = send_listing_options(
-            broker_id, include_stale=True, include_identity=True)
-        result["listings"] = [{key: row.get(key) for key in
-                               ("id", "title", "street", "bedrooms", "property_type")}
-                              for row in inventory.get("items", [])]
+    if listing_ids is not None:
+        requested = listing_ids.split(",") if isinstance(listing_ids, str) else listing_ids
+        rows, seen = [], set()
+        for raw_id in requested or []:
+            if isinstance(raw_id, bool) or not isinstance(raw_id, (str, int)):
+                continue
+            listing_id = str(raw_id).strip()
+            if not listing_id or listing_id in seen:
+                continue
+            seen.add(listing_id)
+            try:
+                row = listings_db.get_listing(listing_id)
+            except (TypeError, ValueError, __import__("sqlite3").Error):
+                continue
+            if not row or str(row.get("broker_id")) != str(broker_id):
+                continue
+            if row.get("status") == "deleted" or not matching.is_sendable(row):
+                continue
+            rows.append(row)
+        labels = __import__("db.listing_rules", fromlist=["picker_labels"]).picker_labels(rows)
+        result["listings"] = [{
+            "id": row["id"],
+            "title": labels[row["id"]],
+            "street": (row.get("parsed") or {}).get("street"),
+            "bedrooms": (row.get("parsed") or {}).get("bedrooms"),
+            "property_type": (row.get("parsed") or {}).get("property_type"),
+        } for row in rows]
     return result
 
 

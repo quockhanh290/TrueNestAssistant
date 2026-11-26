@@ -1226,10 +1226,10 @@ def send_listings(broker_id, client_id=None, include_stale=False):
     return result, 200
 
 
-def send_clients(broker_id):
+def send_clients(broker_id, listing_ids=None):
     import db.send_rules as send_rules
     result = send_rules.send_client_options(
-        broker_id, include_needs=True, include_listings=True)
+        broker_id, include_needs=True, listing_ids=listing_ids)
     if not result.get("ok"):
         refusal = result["refusal"]
         out = {"error": refusal.get("kind"), "error_vi": refusal.get("text_vi", "")}

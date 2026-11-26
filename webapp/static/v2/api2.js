@@ -59,7 +59,7 @@
       headers['X-Telegram-Init-Data'] = P().initData();
     }
     var s = qs.toString();
-    return { url: path + (s ? '?' + s : ''), headers: headers };
+    return { url: path + (s ? (path.indexOf('?') < 0 ? '?' : '&') + s : ''), headers: headers };
   }
 
   var writeVersion = 0;
@@ -195,7 +195,10 @@
       if (includeStale === true || includeStale === false) q.include_stale = includeStale ? '1' : '0';
       return request('GET', '/api/send/listings', Object.keys(q).length ? q : null);
     },
-    sendClients: function () { return request('GET', '/api/send/clients'); },
+    sendClients: function (ids) {
+      var query = (ids || []).map(function (id) { return encodeURIComponent(id); }).join(',');
+      return request('GET', '/api/send/clients' + (query ? '?ids=' + query : ''));
+    },
     sendPreview: function (body) { return request('POST', '/api/send/preview', null, body); },
     /** GET /api/listing/<id> -> bản chi tiết (có phone, available_from, address...). */
     listing: function (id) { return request('GET', '/api/listing/' + seg(id)); },

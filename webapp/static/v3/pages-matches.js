@@ -261,7 +261,7 @@
     }
     ctx.el.innerHTML = U3.page('Chọn khách', '<div data-send-body></div>');
     var box = ctx.el.querySelector('[data-send-body]');
-    UI.load(box, function () { return API.sendClients(); }, function (d) {
+    UI.load(box, function () { return API.sendClients(ids); }, function (d) {
       var byId = {}; (d.listings || []).forEach(function (l) { byId[String(l.id)] = l; });
       var chosen = ids.map(function (id) { return byId[String(id)]; }).filter(Boolean);
       var listingHead = chosen.length ? '<div class="v3-sendctx"><b>Căn sẽ gửi</b><span>' + chosen.map(function (l) { return esc(l.street || l.title || l.id); }).join(' · ') + '</span></div>' : '';
