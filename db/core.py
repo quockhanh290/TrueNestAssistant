@@ -417,6 +417,12 @@ CREATE TABLE IF NOT EXISTS share_bookings (
 CREATE INDEX IF NOT EXISTS idx_sharebookings_token ON share_bookings(token);
 CREATE INDEX IF NOT EXISTS idx_sharebookings_broker ON share_bookings(broker_id);
 
+CREATE TABLE IF NOT EXISTS share_booking_locks (
+    lock_key  TEXT PRIMARY KEY,
+    owner     TEXT NOT NULL,
+    locked_at REAL NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS reminder_log (
     kind TEXT NOT NULL,
     ref_id TEXT NOT NULL,
@@ -1286,6 +1292,13 @@ def _migrate_share_pages(conn):
         "CREATE INDEX IF NOT EXISTS idx_sharebookings_broker"
         " ON share_bookings(broker_id)"
     )
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS share_booking_locks (
+            lock_key  TEXT PRIMARY KEY,
+            owner     TEXT NOT NULL,
+            locked_at REAL NOT NULL
+        )
+    """)
     # RENTERUI1: day + part of day chosen on /s/ (broker still picks the exact hour)
     booking_cols = {r[1] for r in conn.execute("PRAGMA table_info(share_bookings)")}
     if "preferred_band" not in booking_cols:

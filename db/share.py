@@ -6,7 +6,9 @@ import uuid
 import base64
 import hashlib
 import secrets
+import sqlite3
 import threading
+import time
 
 from .core import connect, _now, _migrate_listing_reports, _migrate_refresh_log
 from . import vntime
@@ -485,13 +487,62 @@ def booking_pending_viewing(page, booking_id, name, phone, listing_id=None,
 
 _BOOKING_LOCKS = {}
 _BOOKING_LOCKS_GUARD = threading.Lock()
+BOOKING_LOCK_WAIT = 10.0
+BOOKING_LOCK_STALE = 60.0
 
 
 def _booking_lock(broker_id, listing_id):
-    """In-process lock per (broker, listing). LIMIT (Khanh 24/11): enough only while the webapp is ONE process
-    (ThreadingHTTPServer). With several processes a durable DB lock is needed (docs/specs/ux-fix-2026-11-23.md)."""
+    """First-layer in-process lock; the SQLite row lock provides cross-process exclusion."""
     with _BOOKING_LOCKS_GUARD:
         return _BOOKING_LOCKS.setdefault((broker_id, listing_id or ""), threading.Lock())
+
+
+def _acquire_booking_db_lock(broker_id, listing_id, path=None):
+    """Acquire a short-lived SQLite row lock, returning its key and random owner."""
+    lock_key = f"{broker_id}|{listing_id or ''}"
+    owner = secrets.token_hex(16)
+    deadline = time.monotonic() + max(0.0, float(BOOKING_LOCK_WAIT))
+    stale_after = float(BOOKING_LOCK_STALE)
+    while True:
+        acquired = False
+        try:
+            with closing(connect(path)) as conn:
+                conn.execute("PRAGMA busy_timeout=50")
+                try:
+                    conn.execute("BEGIN IMMEDIATE")
+                    now = time.time()
+                    conn.execute(
+                        "DELETE FROM share_booking_locks WHERE lock_key=? AND locked_at < ?",
+                        (lock_key, now - stale_after),
+                    )
+                    conn.execute(
+                        "INSERT INTO share_booking_locks(lock_key, owner, locked_at) VALUES (?,?,?)",
+                        (lock_key, owner, now),
+                    )
+                    conn.commit()
+                    acquired = True
+                except (sqlite3.IntegrityError, sqlite3.OperationalError):
+                    conn.rollback()
+                finally:
+                    conn.execute("PRAGMA busy_timeout=5000")
+        except sqlite3.OperationalError:
+            acquired = False
+        if acquired:
+            return lock_key, owner
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return None
+        time.sleep(min(0.05, remaining))
+
+
+def _release_booking_db_lock(lock_key, owner, path=None):
+    """Release only the SQLite lock row owned by this call."""
+    with closing(connect(path)) as conn:
+        conn.execute(
+            "DELETE FROM share_booking_locks WHERE lock_key=? AND owner=?",
+            (lock_key, owner),
+        )
+        conn.commit()
 
 
 def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
@@ -500,13 +551,18 @@ def create_share_booking_with_pending(page, token, name, phone, listing_id=None,
                                       contact_channel=None):
     """Persist a public booking and its pending viewing as one operation.
 
-    Khanh 24/11: the open-booking check and the create step run under one lock per (broker, listing), so two
-    simultaneous POST /book of one renter cannot both pass the check. The webapp is one process of threads
-    (ThreadingHTTPServer), so an in-process lock is enough; a second webapp process would need a DB-level guard."""
+    The open-booking check and create step run under a SQLite-backed lock per
+    (broker, listing), so concurrent webapp processes cannot both pass the check."""
     with _booking_lock(page["broker_id"], listing_id):
-        return _create_share_booking_with_pending(
-            page, token, name, phone, listing_id, preferred_date, note, path,
-            preferred_band, preferred_from, contact_channel)
+        db_lock = _acquire_booking_db_lock(page["broker_id"], listing_id, path=path)
+        if db_lock is None:
+            return {"ok": False, "pending": {"kind": "booking_busy"}, "booking_id": None}
+        try:
+            return _create_share_booking_with_pending(
+                page, token, name, phone, listing_id, preferred_date, note, path,
+                preferred_band, preferred_from, contact_channel)
+        finally:
+            _release_booking_db_lock(*db_lock, path=path)
 
 
 def _create_share_booking_with_pending(page, token, name, phone, listing_id=None,
