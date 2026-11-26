@@ -431,10 +431,9 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-ml__ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .v3-ml__b{flex:1;min-width:0;display:flex;flex-direction:column}
 .v3-ml__l1{display:block;font:600 15px/20px var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.v3-ml__l1:has(.v3-ml__prefix){display:flex;text-overflow:clip}
-.v3-ml__prefix{flex:none}
-.v3-ml__street{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .v3-ml__l2,.v3-ml__l3{display:flex;align-items:center;gap:10px;font:400 12px/16px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:16px}
+.v3-ml__st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
+.v3-ml__area{flex:none}
 .v3-ml__l3{color:var(--b-ink-3)}
 .v3-ml__side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
 .v3-ml__pr{white-space:nowrap;font:700 16px/22px var(--f-num);font-variant-numeric:tabular-nums;color:var(--b-ink)}

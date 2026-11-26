@@ -57,20 +57,19 @@
     return '<span class="v3-ml__ph" aria-hidden="true"><span class="v3-ml__ph0">' + I.camera(22) + '</span>' +
       (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>';
   }
-  /* Hàng 1 tên căn; hàng 2 giường + m²; hàng 3 cảnh báo / đã gửi / khu + nhãn căn cũ; cột phải giá + điểm khớp. */
+  /* Hàng 1 tên căn; hàng 2 đường + m²; hàng 3 cảnh báo / đã gửi / khu + nhãn căn cũ; cột phải giá + điểm khớp. */
   function matchRow(l, on, closed, suggested) {
     var id = String(l.id), price = UI.fmtPrice(l.price_vnd), score = Number(l.match_score);
     var bed = bedLabel(l.bedrooms), plain = l.title_plain || titleOf(l);
     var type = PTYPE[l.property_type] || l.property_type || '';
     /* API mới có loại + đường: cố định phần loại/PN, chỉ cho phần đường co dấu ba chấm.
      * Dữ liệu cũ thiếu property_type vẫn giữ đúng tên trước V3REST để caller cũ không đổi. */
-    var titleHtml;
+    var titleHtml, street = '';
     if (type) {
       var prefix = [type, bed].filter(Boolean).join(' ');
-      var street = l.street || String(plain).replace(/^\s*(?:\d+\s*PN|Studio)\s*[·\-–,]\s*/i, '') || plain;
+      street = l.street || '';
       plain = prefix + (street ? ' · ' + street : '');
-      titleHtml = '<span class="v3-ml__prefix">' + esc(prefix) + '</span>' +
-        (street ? '<span class="v3-ml__street"> · ' + esc(street) + '</span>' : '');
+      titleHtml = esc(prefix);
     } else {
       if (bed) plain = String(plain).replace(/^\s*(?:\d+\s*PN|Studio)\s*[·\-–,]\s*/i, '') || plain;
       titleHtml = esc(plain);
@@ -78,7 +77,10 @@
     var notes = [l.fit_note, l.pet_note, l.over_budget_note].filter(Boolean), warning = [l.warning_label].concat(notes).filter(Boolean);
     var l3 = warning.length ? '<span class="tn-lack">' + I.alert(14) + esc(warning.join(' · ')) + '</span>' : l.sent_label_vi ? '<span class="tn-sent">' + I.check(14) + esc(l.sent_label_vi) + '</span>' : esc(l.title_hint || l.district || '');
     l3 += (l3 && l.stale ? ' ' : '') + UI.staleBadge(l);
-    var l2 = [bed ? '<span class="v3-sp">' + I.bed(13) + esc(bed) + '</span>' : '', l.area_m2 ? '<span class="v3-sp">' + I.area(13) + esc(l.area_m2) + ' m²</span>' : ''].filter(Boolean).join('');
+    var area = l.area_m2 ? '<span class="v3-sp v3-ml__area">' + I.area(13) + esc(l.area_m2) + ' m²</span>' : '';
+    var l2 = type
+      ? [street ? '<span class="v3-sp v3-ml__st" data-street>' + I.pin(13) + esc(street) + '</span>' : '', area].filter(Boolean).join('')
+      : [bed ? '<span class="v3-sp">' + I.bed(13) + esc(bed) + '</span>' : '', l.area_m2 ? '<span class="v3-sp">' + I.area(13) + esc(l.area_m2) + ' m²</span>' : ''].filter(Boolean).join('');
     var pick = closed ? '' : '<button type="button" class="v3-ml__pick" data-pick="' + esc(id) + '"' + (suggested ? ' data-suggested="true"' : '') + ' aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="Chọn ' + esc(plain) + '"><i class="v3-ck" aria-hidden="true">' + (on ? I.check(14) : '') + '</i></button>';
     return '<div class="v3-ml' + (on ? ' is-on' : '') + '" data-id="' + esc(id) + '">' + pick +
       '<a class="v3-ml__go' + (closed ? ' v3-ml__go--pad' : '') + '" href="' + goUrl('/listings/' + encodeURIComponent(id)) + '" data-go="/listings/' + esc(encodeURIComponent(id)) + '">' + matchPhoto(l) +
