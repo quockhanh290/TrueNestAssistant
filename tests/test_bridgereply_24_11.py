@@ -137,7 +137,8 @@ def test_answered_question_closes_and_other_numbers_never_change_meaning(broker)
     b = _add("Trùng 1PN", 4, 7, "dup")
     B.mark_relay_sent(a, ext_msg_id="7001")
     _ans("1", quote_ids=["7001"])                              # đóng thẻ 2PN
-    c = _add("Câu thứ ba", 2, 8, "third")
+    # BRIDGEOPEN 26/11 luật 3: câu mới nhất hỏi quá 10 phút thì số trơn mới phải trích dẫn.
+    c = _add("Câu thứ ba", 2, 8, "third", now=time.time() - 15 * 60)
     B.mark_relay_sent(b, ext_msg_id="7002")
     B.mark_relay_sent(c, ext_msg_id="7003")
     assert _ns(b) == [1, 2, 3, 4]
@@ -228,10 +229,9 @@ def test_stray_number_reminds_with_the_open_questions_and_sends_nothing_to_the_b
     text = rem[0]
     # "Anh/chị" là chỗ giữ: máy đổi theo xưng hô môi giới chọn (test_pron_check, BRIDGEFIX mục P).
     from db.brokers import with_pronoun
-    assert text == with_pronoun("Đang có các câu hỏi chờ:\n• Thẻ tóm tắt căn 2PN Sơn Trà\n"
-                                "• Căn này giống căn 1PN đã có\n"
-                                "• Một lựa chọn\n"
-                                "Anh/chị trích dẫn đúng câu hỏi rồi gõ số nhé.", UID)
+    # BRIDGEOPEN bổ sung 26/11 (Khanh): thay danh sách từng câu bằng câu gọn đếm theo bài; 3 câu không khoá bài = 3.
+    assert text == with_pronoun("Đang có 3 căn chờ hoàn tất. Anh/chị mở mini app TrueNest, mục Cần xem, "
+                                "để xem và làm tiếp nhé.\nHoặc trích dẫn đúng câu hỏi rồi gõ số.", UID)
     assert B.pending_relays("zalo")[-1]["text"] == text, "cầu sẽ gửi lời nhắc"
 
 

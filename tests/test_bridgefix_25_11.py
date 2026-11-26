@@ -151,8 +151,8 @@ def _opts(k, tag):
     return [{"n": i, "label": f"{tag} chọn {i}", "data": f"{tag}:{i}"} for i in range(1, k + 1)]
 
 
-def _add(text, k, mid, tag, channel="zalo"):
-    assert B.add_relay(UID, channel, text, _opts(k, tag), mid)
+def _add(text, k, mid, tag, channel="zalo", now=None):
+    assert B.add_relay(UID, channel, text, _opts(k, tag), mid, now=now)
     return _sql("SELECT id FROM bridge_relay_out WHERE broker_id=? AND channel=? AND tg_message_id=?"
                 " ORDER BY id DESC LIMIT 1", (UID, channel, mid))[0]["id"]
 
@@ -387,8 +387,9 @@ def test_f3_quoted_closed_question(broker):
 
 def test_f3_unquoted_number_with_two_open_questions_needs_quote_whatsapp(broker):
     B.open_session(UID, "whatsapp")
-    a = _add("Thẻ 2PN", 3, 6, "card", channel="whatsapp")
-    b = _add("Câu hỏi giá", 2, 7, "ask", channel="whatsapp")
+    # BRIDGEOPEN 26/11 luật 3: câu mới nhất hỏi quá 10 phút thì số trơn mới phải trích dẫn.
+    a = _add("Thẻ 2PN", 3, 6, "card", channel="whatsapp", now=time.time() - 15 * 60)
+    b = _add("Câu hỏi giá", 2, 7, "ask", channel="whatsapp", now=time.time() - 15 * 60)
     B.mark_relay_sent(a, ext_msg_id="wamid.A")
     B.mark_relay_sent(b, ext_msg_id="wamid.B")
     r = _ans("1", channel="whatsapp")
@@ -402,15 +403,17 @@ def test_f3_unquoted_number_with_two_open_questions_needs_quote_whatsapp(broker)
 
 
 def test_f3_need_quote_on_zalo_quotes_each_question_or_falls_back(broker):
-    a = _add("Thẻ 2PN", 3, 6, "card")
-    b = _add("Câu hỏi giá", 2, 7, "ask")
+    # BRIDGEOPEN 26/11 luật 3: câu mới nhất hỏi quá 10 phút thì số trơn mới phải trích dẫn.
+    a = _add("Thẻ 2PN", 3, 6, "card", now=time.time() - 15 * 60)
+    b = _add("Câu hỏi giá", 2, 7, "ask", now=time.time() - 15 * 60)
     B.mark_relay_sent(a, ext_msg_id="7001")
     B.mark_relay_sent(b, ext_msg_id="7002")
     r = _ans("2")
     assert r["kind"] == "remind" and r.get("why") == "need_quote", r
     rem = _reminders()
     if r.get("quote") == "self_unavailable":
-        assert len(rem) == 1 and "Thẻ 2PN" in rem[0]["text"] and "Câu hỏi giá" in rem[0]["text"]
+        # BRIDGEOPEN bổ sung 26/11 (Khanh): bản dự phòng Zalo là một câu gọn đếm căn, không liệt kê từng câu nữa.
+        assert len(rem) == 1 and rem[0]["text"].startswith("Đang có 2 căn chờ hoàn tất."), rem
     else:
         _cols_or_fail("quote_ref")
         assert len(rem) == 2 and all(x["quote_ref"] for x in rem), rem

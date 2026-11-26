@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from contextlib import closing
@@ -11,7 +12,25 @@ from .core import connect
 SESSION_SECONDS = 30 * 60
 RELAY_RETENTION_SECONDS = 7 * 24 * 60 * 60
 RELAY_OPEN_SECONDS = 24 * 60 * 60
+RELAY_RECENT_SECONDS = 10 * 60
 CHANNELS = {"zalo", "whatsapp"}
+
+POST_KEY_RE = re.compile(r"(?:tg:[0-9a-f]{12}|pd:[0-9a-f]{16}|ph:[0-9a-f]{16})")
+
+# Literal gone/expired notices written by intake/feat_intake.py.  Match these
+# messages, not generic words such as "hết hạn", which may occur in a real
+# question.
+CLOSED_NOTICE_TEXTS = frozenset({
+    "Bài được gợi ý không còn nữa ạ.",
+    "Bài này đã hết hạn hoặc đã được xử lý.",
+    "Câu hỏi này đã hết hạn hoặc đã được trả lời rồi ạ.",
+    "Tin cũ không còn nữa 😅",
+    "Tin này đã lưu hoặc không còn nữa, ",
+    "Tin này không còn nữa ạ.",
+    "Tin này không còn nữa 😅",
+    "Tin này không còn nữa.",
+})
+CLOSED_NOTICE_PREFIXES = ("Tin này đã lưu hoặc không còn nữa, ",)
 
 
 def migrate(conn) -> None:
@@ -113,6 +132,39 @@ def _decode_options(raw) -> list:
     return [o for o in opts if isinstance(o, dict)] if isinstance(opts, list) else []
 
 
+def _post_keys(options: list) -> set[str]:
+    keys = set()
+    for option in options:
+        keys.update(POST_KEY_RE.findall(str(option.get("data") or "")))
+    return keys
+
+
+def count_open_posts(rows: list[dict]) -> int:
+    """Count open posts, joining questions that share a post key."""
+    groups: list[set[str]] = []
+    keyless = 0
+    for row in rows:
+        keys = _post_keys(row.get("options") or [])
+        if not keys:
+            keyless += 1
+            continue
+        overlaps = [group for group in groups if group & keys]
+        if not overlaps:
+            groups.append(set(keys))
+            continue
+        merged = set(keys)
+        for group in overlaps:
+            merged.update(group)
+            groups.remove(group)
+        groups.append(merged)
+    return keyless + len(groups)
+
+
+def _is_closed_notice(text: str) -> bool:
+    value = str(text or "")
+    return value in CLOSED_NOTICE_TEXTS or value.startswith(CLOSED_NOTICE_PREFIXES)
+
+
 def _open_rows(conn, broker_id: int, channel: str, stamp: float) -> list[dict]:
     """Open questions (newest first): options, not answered, not replaced by a
     newer row of the same Telegram message, younger than RELAY_OPEN_SECONDS."""
@@ -124,12 +176,28 @@ def _open_rows(conn, broker_id: int, channel: str, stamp: float) -> list[dict]:
         "  AND n.channel=r.channel AND r.tg_message_id IS NOT NULL"
         "  AND n.tg_message_id=r.tg_message_id AND n.id>r.id)"
         " ORDER BY r.id DESC", (int(broker_id), channel, stamp, RELAY_OPEN_SECONDS)).fetchall()
+    newer = conn.execute(
+        "SELECT id,text,options_json FROM bridge_relay_out"
+        " WHERE broker_id=? AND channel=? AND options_json NOT IN ('', '[]')"
+        " ORDER BY id DESC", (int(broker_id), channel)).fetchall()
+    keyed_newer = []
+    for candidate in newer:
+        options = _decode_options(candidate["options_json"])
+        keys = _post_keys(options)
+        if options and keys:
+            keyed_newer.append((int(candidate["id"]), keys))
+
     out = []
     for r in rows:
         d = dict(r)
         d["options"] = _decode_options(d.get("options_json"))
-        if d["options"]:
-            out.append(d)
+        if not d["options"] or _is_closed_notice(d.get("text")):
+            continue
+        keys = _post_keys(d["options"])
+        if keys and any(new_id > int(d["id"]) and keys & new_keys
+                        for new_id, new_keys in keyed_newer):
+            continue
+        out.append(d)
     return out
 
 
