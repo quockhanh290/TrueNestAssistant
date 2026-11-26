@@ -365,6 +365,14 @@ async def _send_bill_to_ops_bot(ctx, target_id, file_id, caption, sent_at):
     try:
         tg_file = await ctx.bot.get_file(file_id)
         photo = bytes(await tg_file.download_as_bytearray())
+        if str(target_id).startswith("many:"):
+            # OPSACT 2c: a grouped bill has no deal row; send its own caption
+            # with ops buttons on the group id (QA3 routed only deals here).
+            token = admin_billing.bill_token(sent_at)
+            return bool(await admin_notify.send_photo(
+                photo, caption, parse_mode="HTML",
+                buttons=[[("✅ Đã nhận tiền", f"bill:{env}:confirm:{target_id}.{token}")],
+                         [("❌ Chưa thấy", f"bill:{env}:reject:{target_id}.{token}")]]))
         deal = db.get_deal(target_id)
         if not deal:
             return False
