@@ -62,7 +62,9 @@ def _ask_buttons(alert_id, code):
     return [[("Xác nhận", _callback(alert_id, code + ".ok")), ("Hủy", _callback(alert_id, "back"))]]
 
 
-def _text(signal, data, texts):
+def _text(signal, data, texts=None):
+    if texts is None:
+        texts = _registries()[1]
     return texts[signal](data)
 
 
