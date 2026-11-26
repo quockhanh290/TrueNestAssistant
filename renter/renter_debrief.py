@@ -518,7 +518,13 @@ def completion(tg_id, request_id, now=None, path=None):
     if none_liked:
         from db import lead_priority
         eligible = lead_priority.can_request_more(tg_id, request_id, stamp, path=path)
-        kind = "none_liked_more" if eligible.get("ok") else "none_liked_open"
+        if eligible.get("ok"):
+            kind = "none_liked_more"
+        else:
+            from db import near_match
+            close = near_match.can_invite(tg_id, request_id, stamp, path=path)
+            kind = "none_liked_near" if close.get("ok") else "none_liked_open"
+            state["near_count"] = close.get("count", 0)
     return {"kind": kind, "state": state}
 
 

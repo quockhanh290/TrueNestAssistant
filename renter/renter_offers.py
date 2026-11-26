@@ -564,6 +564,7 @@ def _add_price_positions(row, brokers, lang):
 def _home_order(home):
     public = home["public"]
     return (1 if home["gone"] else 0,
+            1 if public.get("near") else 0,
             1 if public["fit"] is None else 0,
             -(public["fit"] or 0),
             public["price_vnd"] if public["price_vnd"] is not None else float("inf"),
@@ -659,6 +660,22 @@ def _best(homes, field, reverse=False):
 
 def offers_page(row, now, photo_token=None, area=None, price_max=None):
     brokers, lang = _broker_rows(row, now, photo_token)
+    from db import near_match
+    match_ids = row.get("match_request_ids") or []
+    request = match.get_match_request(match_ids[0]) if match_ids else None
+    criteria = match.request_criteria(request) if request else None
+    for broker in brokers:
+        for home in broker["homes"]:
+            dev = near_match.deviation(home["listing"], criteria) if criteria else None
+            label = None
+            if dev and dev["axis"] == "price":
+                amount = renter_text.money(dev["over_vnd"] / 1_000_000, lang, short=True)
+                label = renter_text.get("near_label_price", lang, amount=amount, pct=dev["pct"])
+            elif dev and dev["axis"] == "area":
+                label = renter_text.get("near_label_area", lang,
+                                        district=dev["district"], wanted=dev["wanted"])
+            home["public"]["near"] = ({"axis": dev["axis"], "label": label}
+                                        if dev else None)
     _add_price_positions(row, brokers, lang)
     with closing(connect()) as conn:
         shortlisted = {item[0] for item in conn.execute(
@@ -731,11 +748,14 @@ def offers_page(row, now, photo_token=None, area=None, price_max=None):
     from db import lead_priority
     can_request_more = lead_priority.can_request_more(
         row["renter_telegram_id"], row["id"], now).get("ok", False)
+    can_invite_near = near_match.can_invite(
+        row["renter_telegram_id"], row["id"], now).get("ok", False)
     return {
         "lang": lang,
         "request": {"id": row["id"], "language": lang, "status": row.get("status"),
                     "read_only": reason is not None, "reason": reason, "reason_text": reason_text,
-                    "days_left": days, "can_request_more": bool(can_request_more)},
+                    "days_left": days, "can_request_more": bool(can_request_more),
+                    "can_invite_near": bool(can_invite_near)},
         "summary": {"brokers": len(public_brokers), "homes": len(live_homes),
                     "skipped": sum(1 for home in live_homes if home["skipped"]), "shown": shown_count,
                     "contacted": sum(1 for broker in public_brokers if broker["contacted"])},

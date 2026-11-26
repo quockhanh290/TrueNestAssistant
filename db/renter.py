@@ -300,6 +300,13 @@ def migrate(path=None):
             full_at REAL,
             PRIMARY KEY(match_request_id, round)
         );
+        CREATE TABLE IF NOT EXISTS near_invites (
+            match_request_id TEXT NOT NULL,
+            use_no INTEGER NOT NULL,
+            invited_at REAL NOT NULL,
+            broker_ids TEXT NOT NULL DEFAULT '[]',
+            PRIMARY KEY(match_request_id, use_no)
+        );
         """)
         request_cols = {row["name"] for row in conn.execute("PRAGMA table_info(renter_requests)")}
         if "unlimited_exempt" not in request_cols:

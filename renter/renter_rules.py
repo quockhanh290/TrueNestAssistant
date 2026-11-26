@@ -646,6 +646,7 @@ def _criteria_from_fields(request_id, fields):
         "broker_id": renter.PLATFORM_BROKER_ID,
         "budget_min": view["min_price"],
         "budget_max": view["max_price"],
+        "budget_approx": bool(fields.get("budget_approx")),
         "bedrooms": _bedroom_scalar(choices),
         "district": first.get("district") if isinstance(first, dict) else first,
         "ward": first.get("ward") if isinstance(first, dict) else None,
@@ -827,6 +828,20 @@ def request_more(tg_id, request_id, now):
         conn.commit()
     state = lead_priority.round_state(match_request_id, stamp)
     return {"ok": True, "round": next_round, "cap": state["cap"]}
+
+
+def invite_near(tg_id, request_id, now):
+    """Invite the next close-match broker batch through the shared data rule."""
+    from db import near_match
+    return near_match.invite(tg_id, request_id, _ts(now))
+
+
+def set_near_lock_label(chat_id, message_id, label):
+    """Persist the count-bearing type-G label before the lock UI redraws it."""
+    with closing(renter.connect()) as conn:
+        conn.execute("UPDATE choice_locks SET chosen_label=? WHERE bot='renter' AND chat_id=? AND message_id=?",
+                     (label, chat_id, message_id))
+        conn.commit()
 
 
 def close_request_for(tg_id, rid, now):

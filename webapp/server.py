@@ -316,7 +316,7 @@ class Route:
     """
 
     def __init__(self, method, pattern, fn, public=False, html=False, idempotent=False, role="broker",
-                 own_deleted_listing_ok=False):
+                 own_deleted_listing_ok=False, handler_owned_params=()):
         self.method, self.pattern, self.fn = method, pattern, fn
         self.public, self.html = public, html
         self.idempotent = idempotent
@@ -324,7 +324,9 @@ class Route:
         # send_rules owns the client-facing refusal for the broker's own deleted listings.
         self.own_deleted_listing_ok = own_deleted_listing_ok
         self.segs = pattern.strip("/").split("/")
-        self.params = [s[1:-1] for s in self.segs if s.startswith("{")]
+        self.handler_owned_params = tuple(handler_owned_params)
+        self.params = [s[1:-1] for s in self.segs if s.startswith("{")
+                       and s[1:-1] not in self.handler_owned_params]
 
     def match(self, method, path):
         if method != self.method:
@@ -491,6 +493,9 @@ ROUTES = [
           lambda r: api_renter.post_unskip(r.broker, r.p["request"], r.body), role="renter"),
     Route("POST", "/api/renter/offers/{request}/more",
           lambda r: api_renter.post_more(r.broker, r.p["request"]), role="renter"),
+    Route("POST", "/api/renter/offers/{request}/near",
+          lambda r: api_renter.post_near(r.broker, r.p["request"]), role="renter",
+          handler_owned_params=("request",)),
     Route("GET", "/api/renter/offers/{request}/home/{offer}",
           lambda r: api_renter.get_offer_home(
               r.broker, r.p["request"], r.p["offer"], photo_token=BOT_TOKEN), role="renter"),

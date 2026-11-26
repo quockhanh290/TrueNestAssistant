@@ -150,6 +150,19 @@ def _content(row, request):
         from renter import renter_stock
         from db import renter as renter_db
         body, label, path = renter_stock.no_offer_message(renter_db.get_request(request["id"]) or request, lang)
+        from db import near_match
+        close = near_match.notice_invite(
+            request["renter_telegram_id"], request["id"], _now())
+        if close.get("ok"):
+            tail = request["id"][3:] if request["id"].startswith("rr:") else request["id"]
+            body += "\n\n" + renter_text.get(
+                "near_invite_prompt", lang, n=close["count"], pct=20)
+            return body, InlineKeyboardMarkup([
+                [InlineKeyboardButton(renter_text.get("btn_near_invite", lang),
+                                      callback_data="rb:nm:" + tail)],
+                [InlineKeyboardButton(renter_text.get(label, lang),
+                                      web_app=WebAppInfo(url=webapp_url(path, ui="v2")))],
+            ])
         return body, _button(renter_text.get(label, lang), path)
     if kind == "notice:nudge":
         return renter_text.get("notice_nudge", lang), _button(

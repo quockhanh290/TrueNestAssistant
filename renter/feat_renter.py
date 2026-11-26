@@ -405,10 +405,13 @@ def debrief_done_content(uid, request, lang, now, *, thanks=False, allow_stop=Tr
         rows = [[InlineKeyboardButton(text.get("debrief_more", lang),
                                       web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"], ui="v2")))]]
     else:
-        body = text.get("debrief_" + kind, lang)
+        body = (text.get("near_invite_prompt", lang, n=state.get("near_count", 0), pct=20)
+                if kind == "none_liked_near" else text.get("debrief_" + kind, lang))
         rows = []
         if kind == "none_liked_more":
             rows.append([InlineKeyboardButton(text.get("debrief_find_more", lang), callback_data=f"rb:mo:{tail}")])
+        elif kind == "none_liked_near":
+            rows.append([InlineKeyboardButton(text.get("btn_near_invite", lang), callback_data=f"rb:nm:{tail}")])
         rows.append([InlineKeyboardButton(text.get("debrief_edit_request", lang),
                                           web_app=WebAppInfo(url=webapp_url("/request/" + request["id"], ui="v2")))])
     if allow_stop or kind != "summary":
@@ -1511,6 +1514,28 @@ async def _dispatch_callback(update, context):
         if content:
             await _edit(query, *content)
         return None
+    if action == "nm":
+        rid = "rr:" + rest
+        row = _owned(renter.get_request(rid), uid)
+        lang = _lang(update, request=row)
+        if not row:
+            return await _stale(query, lang)
+        result = rules.invite_near(uid, rid, now)
+        await query.answer()
+        if result.get("ok"):
+            message = getattr(query, "message", None)
+            rules.set_near_lock_label(
+                getattr(getattr(message, "chat", None), "id", None),
+                getattr(message, "message_id", None),
+                text.get("near_invite_done", lang, n=result.get("invited", 0)))
+            choice_lock.discard_original_actions(
+                getattr(getattr(message, "chat", None), "id", None),
+                getattr(message, "message_id", None), bot="renter")
+            return True
+        content = debrief_done_content(uid, row, lang, now, allow_stop=True)
+        if content:
+            await _edit(query, *content)
+        return None
     if action in ("close", "closeyes", "closeno"):
         rid = rest
         row = _owned(renter.get_request(rid), uid)
@@ -1714,6 +1739,7 @@ RENTER_LOCK_REGISTRY = (
     ("rb:pc:y:", "G", None),
     ("rb:more:", "M", lambda lang: text.get("lock_more_opened", lang)),
     ("rb:mo:", "G", None),
+    ("rb:nm:", "G", None),
     ("rb:closeyes:", "G", None),
     # rb:fc ... :y is NOT locked yet: its message turns into the end card that still carries the Done button (rb:dx);
     # the lock would replace that keyboard. Wait for section 5 of the next round (spec 0.3 row rb:fc deferred).
@@ -1727,6 +1753,10 @@ class _RenterLockTexts:
         if kind == "G":
             if lock.get("chosen_label") == text.get("debrief_find_more", lang):
                 return text.get("lock_more_agents", lang)
+            if lock.get("chosen_label") == text.get("btn_near_invite", lang):
+                return text.get("near_invite_done", lang, n=0)
+            if str(lock.get("callback_data") or "").startswith("rb:nm:"):
+                return lock.get("chosen_label")
             return text.get("lock_sent", lang, time=vntime.now().strftime("%H:%M"))
         return f"✓ {lock['chosen_label']}"
 

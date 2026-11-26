@@ -31,13 +31,22 @@ def request_criteria(request, path=None):
             pass
     client = get_client(request.get("client_id"), path=path) if request.get("client_id") else None
     criteria = client_criteria(client or {})
+    # Renter virtual clients keep the original parsed fields in requirements_raw.
+    # Older rows did not mirror budget_approx into the dedicated client column.
+    if str(request.get("client_id") or "").startswith("renter-client:"):
+        try:
+            raw_fields = json.loads((client or {}).get("requirements_raw") or "{}")
+        except (TypeError, ValueError):
+            raw_fields = {}
+        if isinstance(raw_fields, dict) and "budget_approx" in raw_fields:
+            criteria["budget_approx"] = bool(raw_fields["budget_approx"])
     criteria["pets"] = (client or {}).get("pets")
     criteria["status"] = (client or {}).get("status")
     return criteria
 
 
 def request_matching_listings(request, *, responder_broker_id=None,
-                              limit=30, path=None):
+                              limit=30, path=None, include_invited_near=False):
     """Return the receiving broker's shared ranked listing result."""
     from . import matching
 
@@ -48,7 +57,17 @@ def request_matching_listings(request, *, responder_broker_id=None,
                  or request.get("receiver_broker_id"))
     if not responder:
         raise ValueError("responder_broker_id is required for cross-broker matching")
-    return matching.responder_candidates(responder, criteria, limit=limit)
+    result = matching.responder_candidates(responder, criteria, limit=None)
+    if include_invited_near:
+        from . import near_match
+        if near_match.broker_was_invited(request.get("id"), responder, path=path):
+            exact_ids = {item["listing"]["id"] for item in result.get("items") or []}
+            result["items"] += [item for item in near_match.broker_items(
+                request.get("id"), responder, path=path) if item["listing"]["id"] not in exact_ids]
+            result["total"] = len(result["items"])
+    if limit is not None:
+        result["items"] = result["items"][:max(0, int(limit))]
+    return result
 
 
 def request_has_matching_listing(request, *, responder_broker_id=None,
@@ -1283,6 +1302,12 @@ def inventory_refusal(request, broker_id, *, now=None, path=None):
     client = get_client(client_id, path=path) if client_id else None
     candidates = matching.responder_candidates(broker_id, client or {}, now=now)
     best = candidates["items"][0]["score"] if candidates["items"] else None
+    if best is None:
+        from . import near_match
+        if near_match.broker_was_invited((request or {}).get("id"), broker_id, path=path):
+            close = near_match.broker_items((request or {}).get("id"), broker_id,
+                                            now=now, path=path)
+            best = close[0]["score"] if close else None
     return None if best is not None and best >= MATCH_INVENTORY_MIN else _refusal("no_inventory", broker_id=broker_id)
 
 

@@ -125,6 +125,15 @@ def post_more(tg_id, request_id, now=None):
     return {"error": result.get("reason", "not_allowed")}, status
 
 
+def post_near(tg_id, request_id, now=None):
+    result = renter_rules.invite_near(
+        tg_id, request_id, _now() if now is None else now)
+    if result.get("ok"):
+        return result, 200
+    status = 404 if result.get("reason") == "not_found" else 409
+    return {"error": result.get("reason", "not_allowed")}, status
+
+
 def get_offer_home(tg_id, request_id, offer, now=None, photo_token=None):
     now = _now() if now is None else now
     row = renter_rules.owned_request(tg_id, request_id)

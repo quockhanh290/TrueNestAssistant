@@ -1,0 +1,57 @@
+active homes usable=2167 sellers=732 mega_seller_listings=388 (excluded)
+after excluding mega: homes=1891 sellers=714
+
+K=20 brokers (avg 10 draws): demands=1891  exact0=951 (50.3%)
+  p10    : rescued     44 =   4.6% of exact0 | extra brokers median 1.0 p90 1
+  p20    : rescued    100 =  10.5% of exact0 | extra brokers median 1 p90 1
+  adj    : rescued    511 =  53.8% of exact0 | extra brokers median 2 p90 4
+  p10adj : rescued    545 =  57.3% of exact0 | extra brokers median 2.0 p90 4
+  p20adj : rescued    597 =  62.7% of exact0 | extra brokers median 2.0 p90 4
+  none even p20+adj: 37.3% of exact0
+
+K=50 brokers (avg 10 draws): demands=1891  exact0=516 (27.3%)
+  p10    : rescued     39 =   7.5% of exact0 | extra brokers median 1 p90 2
+  p20    : rescued     86 =  16.7% of exact0 | extra brokers median 1.0 p90 2
+  adj    : rescued    308 =  59.5% of exact0 | extra brokers median 2 p90 6
+  p10adj : rescued    330 =  64.0% of exact0 | extra brokers median 2 p90 7
+  p20adj : rescued    364 =  70.4% of exact0 | extra brokers median 3 p90 7
+  none even p20+adj: 29.6% of exact0
+
+K=100 brokers (avg 10 draws): demands=1891  exact0=316 (16.7%)
+  p10    : rescued     28 =   9.0% of exact0 | extra brokers median 1 p90 2
+  p20    : rescued     72 =  22.7% of exact0 | extra brokers median 1 p90 2
+  adj    : rescued    193 =  61.2% of exact0 | extra brokers median 3 p90 8
+  p10adj : rescued    209 =  66.2% of exact0 | extra brokers median 3 p90 9
+  p20adj : rescued    229 =  72.6% of exact0 | extra brokers median 3 p90 10
+  none even p20+adj: 27.4% of exact0
+
+K=714 brokers: demands=1891  exact0=73 (3.9%)
+  p10    : rescued     10 =  13.7% of exact0 | extra brokers median 2.0 p90 3
+  p20    : rescued     21 =  28.8% of exact0 | extra brokers median 2 p90 4
+  adj    : rescued     50 =  68.5% of exact0 | extra brokers median 4.0 p90 11
+  p10adj : rescued     51 =  69.9% of exact0 | extra brokers median 6 p90 14
+  p20adj : rescued     53 =  72.6% of exact0 | extra brokers median 7 p90 16
+  none even p20+adj: 27.4% of exact0
+
+--- Round exhausted: 1..5 exact brokers (all already invited in round 1) ---
+K=50: demands with 1-5 exact = 1154
+  p10    : gives >=1 NEW broker  15.6% | new brokers median 1.0
+  p20    : gives >=1 NEW broker  30.7% | new brokers median 1
+  adj    : gives >=1 NEW broker  90.5% | new brokers median 4
+  p20adj : gives >=1 NEW broker  93.8% | new brokers median 5
+K=100: demands with 1-5 exact = 987
+  p10    : gives >=1 NEW broker  20.8% | new brokers median 1.0
+  p20    : gives >=1 NEW broker  39.7% | new brokers median 1
+  adj    : gives >=1 NEW broker  92.1% | new brokers median 6.0
+  p20adj : gives >=1 NEW broker  95.6% | new brokers median 8
+K=714: demands with 1-5 exact = 225
+  p10    : gives >=1 NEW broker  27.1% | new brokers median 2
+  p20    : gives >=1 NEW broker  60.0% | new brokers median 3
+  adj    : gives >=1 NEW broker  87.6% | new brokers median 12
+  p20adj : gives >=1 NEW broker  94.7% | new brokers median 16
+
+--- exact0: one axis (p20 OR adj, each alone) vs both axes ---
+K=20: p10|adj 54.9%  p20|adj 57.2%  p20+adj together 62.7%
+K=50: p10|adj 61.4%  p20|adj 64.2%  p20+adj together 70.4%
+K=100: p10|adj 63.4%  p20|adj 67.3%  p20+adj together 72.6%
+K=714: p10|adj 69.9%  p20|adj 69.9%  p20+adj together 72.6%
