@@ -45,16 +45,19 @@ def issue_code(telegram_id: int, channel: str) -> dict:
 
 
 def _rows(channel: str, telegram_id: int):
+    """Read-only: never creates the link tables (GET /api/profile and GET /api/bridges must not
+    write the DB). The bridges create them on start; until then there is simply no link."""
     if channel == "zalo":
-        zdb.init_zalo_tables()
-        sql = ("SELECT zalo_id AS ext, zalo_name AS name, linked_at FROM zalo_links"
-               " WHERE telegram_id = ? ORDER BY linked_at DESC")
+        table, sql = "zalo_links", ("SELECT zalo_id AS ext, zalo_name AS name, linked_at FROM zalo_links"
+                                    " WHERE telegram_id = ? ORDER BY linked_at DESC")
     else:
-        wam.init_whatsapp_tables()
-        sql = ("SELECT phone AS ext, wa_name AS name, linked_at FROM wa_links"
-               " WHERE telegram_id = ? ORDER BY linked_at DESC")
+        table, sql = "wa_links", ("SELECT phone AS ext, wa_name AS name, linked_at FROM wa_links"
+                                  " WHERE telegram_id = ? ORDER BY linked_at DESC")
     conn = connect()
     try:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+                            (table,)).fetchone():
+            return []
         return [dict(r) for r in conn.execute(sql, (int(telegram_id),)).fetchall()]
     finally:
         conn.close()

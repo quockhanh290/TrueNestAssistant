@@ -101,6 +101,21 @@ def test_profile_carries_the_same_status(env):
     assert p["bridges"]["zalo"]["linked"] is True
 
 
+def test_reads_never_create_tables(env):
+    """GET /api/bridges và /api/profile không ghi DB (test_api_reads): chưa có bảng thì coi như chưa liên kết."""
+    def tables():
+        conn = db.connect()
+        try:
+            return {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        finally:
+            conn.close()
+    before = tables()
+    assert not {"zalo_links", "wa_links"} & before
+    assert call("GET", "/api/bridges")[1]["zalo"]["linked"] is False
+    call("GET", "/api/profile")
+    assert tables() == before
+
+
 def test_bad_channel_is_400(env):
     assert call("POST", "/api/bridges/code", {"channel": "viber"})[0] == 400
     assert call("POST", "/api/bridges/unlink", {})[0] == 400
@@ -114,7 +129,9 @@ def test_whatsapp_off_gives_no_code_on_web_or_bot(env, monkeypatch):
     assert "chưa bật cầu WhatsApp" in bot("cmd_linkwhatsapp") and code_in(bot("cmd_linkwhatsapp")) is None
     conn = db.connect()
     try:
-        assert conn.execute("SELECT COUNT(*) FROM wa_pairing_codes").fetchone()[0] == 0
+        # Đường đọc không tạo bảng (test_api_reads), nên bảng có thể chưa có; có thì phải rỗng.
+        has = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='wa_pairing_codes'").fetchone()
+        assert not has or conn.execute("SELECT COUNT(*) FROM wa_pairing_codes").fetchone()[0] == 0
     finally:
         conn.close()
     # Zalo vẫn cấp được
