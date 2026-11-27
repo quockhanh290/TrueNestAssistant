@@ -24,6 +24,7 @@ import hmac
 import json
 import logging
 import os
+import re
 import sys
 import threading
 import time
@@ -214,16 +215,35 @@ def build_list_payload(to_phone: str, body: str, rows: list,
 
 def relay_payload(to_phone: str, body: str, options: list,
                   quote_msg_id: str = "") -> dict | None:
-    """Interactive payload for one bot question, or None for plain text."""
-    labels = [str(o.get("label") or "") for o in options]
+    """Interactive payload for one bot question, or None for plain text.
+
+    With tappable choices the message reads like Telegram: the trailing
+    "Gõ số để chọn: 1. … 2. …" block (written for Zalo, which has no buttons)
+    is dropped from the body, and a "1. " the bot put in front of a label is
+    dropped from the button/row (typing the number still answers)."""
+    labels = [_NUM_PREFIX.sub("", str(o.get("label") or "")) for o in options]
     ids = [f"n:{o['n']}" for o in options]
-    if 1 <= len(options) <= 3 and all(len(x) <= 20 for x in labels):
+    if not 1 <= len(options) <= LIST_MAX_ROWS:
+        return None
+    short = _without_number_block(body)
+    if len(options) <= 3 and all(len(x) <= 20 for x in labels):
         return build_interactive_payload(
-            to_phone, body[:1024], list(zip(ids, labels)), quote_msg_id=quote_msg_id)
-    if 1 <= len(options) <= LIST_MAX_ROWS:
-        return build_list_payload(
-            to_phone, body[:4096], list(zip(ids, labels)), quote_msg_id=quote_msg_id)
-    return None
+            to_phone, short[:1024], list(zip(ids, labels)), quote_msg_id=quote_msg_id)
+    return build_list_payload(
+        to_phone, short[:4096], list(zip(ids, labels)), quote_msg_id=quote_msg_id)
+
+
+_NUM_PREFIX = re.compile(r"^\s*\d+[.)]\s*")
+NUMBER_BLOCK_HEAD = "Gõ số để chọn:"
+
+
+def _without_number_block(body: str) -> str:
+    lines = (body or "").split("\n")
+    for i in range(len(lines) - 1, -1, -1):
+        if lines[i].strip("*_ ") == NUMBER_BLOCK_HEAD:
+            kept = "\n".join(lines[:i]).rstrip()
+            return kept or "Chọn một mục:"
+    return body or "Chọn một mục:"
 
 
 def parse_button_reply(msg: dict) -> str | None:

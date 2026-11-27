@@ -222,9 +222,10 @@ def test_whatsapp_sends_buttons_or_numbered_text_once(wa, broker):
     assert len(lists) == 1 and not sent
     assert [r["id"] for r in lists[0]["interactive"]["action"]["sections"][0]["rows"]] == [
         f"n:{i}" for i in range(1, 5)]
-    numbered = [lists[0]["interactive"]["body"]["text"]]
-    assert numbered and all(f"{i}. Lựa chọn {i}" in numbered[0] for i in range(1, 5))
-    assert all(numbered[0].count(f"{i}. Lựa chọn {i}") == 1 for i in range(1, 5))
+    # WAUX 27/11: có nút/danh sách thì bỏ khối "Gõ số để chọn" khỏi thân tin (như Telegram); gõ số vẫn trả lời được.
+    assert lists[0]["interactive"]["body"]["text"] == "Chọn loại"
+    assert [r["title"] for r in lists[0]["interactive"]["action"]["sections"][0]["rows"]] == [
+        f"Lựa chọn {i}" for i in range(1, 5)]
     assert _sql("SELECT COUNT(*) FROM bridge_relay_out WHERE sent_at IS NULL")[0][0] == 0
     graph.clear()
     sent.clear()
