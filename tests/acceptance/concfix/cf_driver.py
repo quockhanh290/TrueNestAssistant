@@ -114,7 +114,7 @@ class FakeReq(BaseRequest):
         p = request_data.parameters if request_data else {}
         await asyncio.sleep(self.delay if m != "getUpdates" else 0.5)
         if m == "getMe":
-            res = {"id": 1, "is_bot": True, "first_name": "Linh", "username": "linh_bot"}
+            res = {"id": 1, "is_bot": True, "first_name": "Daisy", "username": "linh_bot"}
         elif m in ("sendMessage", "editMessageText", "sendPhoto", "editMessageReplyMarkup"):
             cid = int(p.get("chat_id") or 0)
             res = {"message_id": int(p.get("message_id") or 0) or 5000, "date": int(time.time()),

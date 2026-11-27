@@ -1,4 +1,4 @@
-"""TrueNest Assistant — Telegram bot "Linh" for broker listing management.
+"""TrueNest Assistant — Telegram bot "Daisy" for broker listing management.
 
 Thin orchestrator: menu/start/help, onboarding, contacts, central routers
 (on_text, on_callback), and main(). Feature logic lives in feat_* modules.
@@ -407,7 +407,7 @@ async def _onboard2_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     uid = update.effective_user.id
     choices = ("anh", "chị")
     await update.message.reply_text(
-        f"👋 Chào {get_pronoun(uid)}! Em là Linh, trợ lý quản lý tin cho thuê.\n\n"
+        f"👋 Chào {get_pronoun(uid)}! Em là Daisy, trợ lý quản lý tin cho thuê.\n\n"
         f"Em giúp {get_pronoun(uid)}:\n"
         "📝 Lưu tin nhanh (gửi text/ảnh là xong)\n"
         "👥 Quản lý khách + nhắc follow-up\n"
@@ -2462,7 +2462,7 @@ def main():
     register_jobs(app)
     import graceful_stop
     graceful_stop.register(app)
-    log.info("Linh is running…")
+    log.info("Daisy is running…")
     app.run_polling()
 
 

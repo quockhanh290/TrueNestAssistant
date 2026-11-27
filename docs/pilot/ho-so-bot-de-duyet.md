@@ -13,21 +13,14 @@ Không kèm ảnh chụp. Đã có số đo Bot API cho mô tả trống, nên k
 
 ## A. Bot môi giới @truenest_assistant_stagingbot (chỉ tiếng Việt)
 
-### A1. Mô tả: hiện ở chat trống, trước khi bấm Bắt đầu (API) — **Sửa**
-- Hiện tại: *(trống)*. Người mới chỉ thấy khung trống và nút Bắt đầu.
-- Đề xuất (306/512 ký tự):
-  > TrueNest Assistant - trợ lý cho môi giới cho thuê nhà ở Đà Nẵng (bản thử).
-  >
-  > • Chuyển tiếp bài đăng (ảnh + chữ) vào đây, bot tự tạo thẻ căn.
-  > • Lưu khách và nhu cầu, bot tìm căn hợp với khách.
-  > • Gửi căn cho khách bằng một link có ảnh và bản đồ.
-  > • Nối Zalo/WhatsApp để gửi bài từ đó.
-  >
-  > Bấm Bắt đầu để dùng thử.
+### A0. Tên hiển thị (API, setMyName) — **Sửa theo Khanh 27/11: Daisy**
+- Hiện tại (getMyName 27/11): "TrueNest Assistant Staging". Bot khách: "TrueNest_Sale_Staging". Đặt tên mới thì mất chữ Staging; môi giới không cần thấy chữ đó, nhưng Khanh tự phân biệt bot thử với bot thật bằng @username.
+- Phương án A (26/64 ký tự, đang dùng trong script): "Daisy · Trợ lý ảo TrueNest"
+- Phương án B (34/64 ký tự): "Daisy · Trợ lý ảo môi giới Đà Nẵng"
+- Đề xuất A: ngắn, không bị cụt trong danh sách chat; chữ "môi giới Đà Nẵng" đã có ở mô tả.
 
-### A2. Mô tả ngắn: hiện ở trang hồ sơ bot và khi chia sẻ bot (API) — **Sửa**
-- Hiện tại: *(trống)*.
-- Đề xuất (84/120 ký tự): "Trợ lý môi giới cho thuê Đà Nẵng: chuyển tiếp bài là có thẻ căn, gửi khách một link."
+### A1–A2. Mô tả và mô tả ngắn (API) — **Sửa theo Khanh 27/11**
+- Chữ mới nhất và số ký tự: `docs/pilot/ten-mo-ta-bot-duyet-lan-cuoi.md` mục 0 (mô tả 512/512, mô tả ngắn 103/120). Đã có thêm ý "nhập đủ thông tin để dễ khớp khách" và "nhập nhu cầu khách thì có gợi ý căn, chưa có căn thì đăng tìm liên môi giới".
 
 ### A3. Danh sách lệnh: nút "/" (code, `account/feat_menu.py:17`) — **Giữ, có một đề xuất thêm**
 
@@ -59,11 +52,11 @@ Lý do thêm: hai lệnh nối Zalo và WhatsApp có chạy, nhưng không nằm
   >
   > [Anh] [Chị]
 - Chỗ nên sửa:
-  - Tên bot là "TrueNest Assistant" mà bot lại tự xưng "Linh". Người mới dễ hỏi Linh là ai. Nếu Khanh chủ ý đặt tên Linh thì giữ.
+  - Bot tự xưng "Linh", nhưng Khanh đã chốt tên Daisy (27/11). Xem mục E.
   - "Kết nối với môi giới khác" là tính năng Premium. Khi tắt chế độ dùng thử chung, môi giới Free bấm vào sẽ bị chặn.
   - Không nhắc hai việc chính của đợt thử: gửi khách bằng link, nối Zalo/WhatsApp.
 - Đề xuất:
-  > 👋 Chào bạn! Em là Linh, trợ lý của TrueNest cho môi giới cho thuê.
+  > 👋 Chào bạn! Em là Daisy, trợ lý ảo của TrueNest cho môi giới cho thuê.
   >
   > Em giúp bạn:
   > 📝 Chuyển tiếp bài đăng (ảnh + chữ) là có thẻ căn
@@ -115,16 +108,10 @@ Lý do thêm: hai lệnh nối Zalo và WhatsApp có chạy, nhưng không nằm
 
 ## B. Bot khách @truenest_sale_stagingbot (5 ngôn ngữ: en mặc định, vi, ru, zh, ko)
 
-### B1. Mô tả (API) — **Sửa**
-- Hiện tại: *(trống ở mọi ngôn ngữ)*.
-- Script đã soạn **en + vi**:
-  - en: "TrueNest helps you rent a home in Da Nang (test version). Tell us what you need (area, budget, bedrooms, move-in date). Local agents send you matching homes with photos, and you book a viewing here."
-  - vi: "TrueNest giúp bạn thuê nhà ở Đà Nẵng (bản thử). Cho biết nhu cầu (khu vực, ngân sách, số phòng ngủ, ngày vào ở). Môi giới địa phương gửi căn hợp kèm ảnh, bạn đặt lịch xem ngay tại đây."
-- ru, zh, ko: đề xuất chưa có, nên dùng bản en mặc định. Theo luật "tiếng Anh làm chuẩn", duyệt bản en trước rồi mới dịch ba thứ tiếng còn lại và soát dịch ngược.
-
-### B2. Mô tả ngắn (API) — **Sửa**
-- en: "Rent a home in Da Nang: tell us what you need, local agents send matching homes." (80 ký tự)
-- vi: "Thuê nhà Đà Nẵng: nói nhu cầu, môi giới địa phương gửi căn hợp kèm ảnh." (71 ký tự)
+### B0–B2. Tên Ember, mô tả, mô tả ngắn (API) — **Sửa theo Khanh 27/11**
+- Hiện tại: mô tả và mô tả ngắn trống ở mọi ngôn ngữ.
+- Đã soạn đủ 5 ngôn ngữ, bản en làm chuẩn, vi/ko/zh/ru dịch từ bản en. Chữ đầy đủ và số ký tự: `docs/pilot/ten-mo-ta-bot-duyet-lan-cuoi.md`.
+- Bản ko/zh/ru do máy soạn, chưa có người bản ngữ soát. Câu cuối dùng "bấm nút bên dưới" thay vì tên nút Bắt đầu, vì chưa kiểm chữ trên nút đó ở ba thứ tiếng này.
 
 ### B3. Lệnh (code, `renter/renter_menu.py:16`) — **Giữ**
 
@@ -169,3 +156,22 @@ Lý do thêm: hai lệnh nối Zalo và WhatsApp có chạy, nhưng không nằm
 - Bảng này **mất khi chạy `pilot_reset_staging.sh`**, vì DB mới tạo rỗng. Lượt dùng thử (`pilot_round_usage`) và phần miễn phí deal (`pilot_fee_waivers`) cũng mất.
 - Vì vậy: **bật sau khi làm mới DB**. Admin (8214732977) gõ `/pilotmode on` trên bot staging. Nếu bật ngay bây giờ cho đợt thử WA thì sau khi làm mới phải bật lại lần nữa.
 - Cuối script làm mới đã in sẵn câu nhắc này.
+
+---
+
+## E. Chỗ bot tự xưng trong code (CHƯA sửa — chỉ liệt kê, đếm ở main 0715a2b2)
+
+Bot môi giới hiện tự xưng **"Linh"**, bot khách không có tên nhân vật. Đổi sang Daisy/Ember là việc code, cần deploy:
+
+| Chỗ | Câu hiện tại | Đề xuất | Ghi chú |
+|---|---|---|---|
+| `bot.py:409` | "👋 Chào {pn}! Em là Linh, trợ lý quản lý tin cho thuê." | "Em là Daisy, trợ lý ảo của TrueNest." | Tin đầu tiên môi giới mới thấy |
+| `zalo_bridge/core.js:33` | "Chào anh/chị 👋 Em là Linh, trợ lý TrueNest." | "Em là Daisy, trợ lý ảo TrueNest." | Tệp của lượt cầu Zalo/WA, phiên khác đang sửa |
+| `whatsapp_bridge/bridge.py:498` | "Chào anh/chị 👋 Em là Linh, trợ lý TrueNest." | như trên | Tệp của lượt cầu Zalo/WA |
+| `core/config.py:5`, `:9` | `BOT_NAME = "Linh"`, `BOT_FULL_NAME = "Linh - Trợ lý TrueNest"` | "Daisy", "Daisy · Trợ lý ảo TrueNest" | Không chỗ nào dùng hai biến này |
+| `renter/renter_text.py:101` (en), `:137` (vi), `:174` (ru), `:196` (zh), `:216` (ko) | Lời chào khách, không có tên | Có thể thêm "I'm Ember…" ở đầu | Phải đủ 5 ngôn ngữ, en trước |
+| `bot.py:1`, `bot.py:2448` (log "Linh is running"), `core/hints.py:1`, `intake/followup.py:1`, `intake/normalize.py:1` | Chú thích / log | Đổi cho thống nhất | Người dùng không thấy |
+
+Giữ nguyên, vì đây là tên sản phẩm chứ không phải nhân vật: "bot TrueNest" ở `webapp/server.py:218`, `renter/renter_text.py:3069` và `:3094`, `EXPIRED_ANSWER_TEXT` (`zalo_bridge/core.js:30`, `whatsapp_bridge/bridge.py:525`), thương hiệu trên trang `/s/` (`webapp/share.py`).
+Không đổi: `listings/templates_core.py:15` "Em là {broker_name}" (môi giới tự xưng trong tin gửi khách), `renter/renter_text.py:94-96` ("Linh" là tên môi giới mẫu).
+Chưa test nào khẳng định câu "Em là Linh" (grep `tests/` rỗng), nên đổi câu không làm đỏ test.

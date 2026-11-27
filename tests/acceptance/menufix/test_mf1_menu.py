@@ -22,8 +22,9 @@ from core import config
 from account import feat_menu
 from mf_harness import OWNER, Harness
 
-# Khanh 10/11 item 1: exactly these six, this order.
-MENU = ["menu", "clients", "viewings", "premium", "thongbao", "help"]
+# Khanh 10/11 item 1: exactly these six, this order. Khanh 27/11 (popup, PILOTPREP): nine, adds linkzalo,
+# linkwhatsapp, macdinh after viewings and puts thongbao before premium.
+MENU = ["menu", "clients", "viewings", "linkzalo", "linkwhatsapp", "macdinh", "thongbao", "premium", "help"]
 
 # Every CommandHandler bot.main() registers on main ca4141a (bot.py:2012-2038), counted by reading the file.
 HANDLERS_ON_MAIN = {

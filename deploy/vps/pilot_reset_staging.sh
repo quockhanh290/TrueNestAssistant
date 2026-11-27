@@ -7,7 +7,7 @@
 # Do 27/11 17:30 gio VN: moi dong trong DB staging thuoc 3 tai khoan thu (8214732977 ADMIN, 9119079238 Kevin,
 # 8848727396 "Test Abc") + chu ao -900000001; 0 moi gioi that, 0 deal. Nen KHONG xoa tung dong: chuyen nguyen
 # DB + anh sang thu muc sao luu (khong xoa gi), roi db.migrate tao DB moi rong. Lui lai = chuyen nguoc (cuoi tep).
-# Giu nguyen: market_cells.db (so thi truong), thu muc bridge/ (phien dang nhap Zalo/WA), env, log.
+# Giu nguyen: market_cells.db (so thi truong; do 27/11: CHUA CO tep nay tren staging), thu muc bridge/ (phien dang nhap Zalo/WA), env, log.
 # Mat (phai lam lai): lien ket Zalo/WA cua Kevin (/linkzalo, /linkwhatsapp), cai dat ca nhan cua 3 tai khoan thu.
 set -euo pipefail
 YES=0; [ "${1:-}" = "--yes" ] && YES=1

@@ -160,7 +160,7 @@ class FakeReq(BaseRequest):
         finally:
             self.cur -= 1
         if m == "getMe":
-            res = {"id": 1, "is_bot": True, "first_name": "Linh", "username": "linh_bot"}
+            res = {"id": 1, "is_bot": True, "first_name": "Daisy", "username": "linh_bot"}
         elif m in ("sendMessage", "editMessageText", "sendPhoto", "editMessageReplyMarkup", "copyMessage", "sendDocument"):
             cid = p.get("chat_id", 0)
             try: cid = int(cid)
@@ -179,7 +179,7 @@ class FakeReq(BaseRequest):
             rec = (now(), m, cid, text, btns, mid)
             SENT.append(rec); BY_UID[cid].append(rec)
             LAST_MSG[cid] = {"message_id": mid, "date": int(time.time()), "chat": {"id": cid, "type": "private"},
-                             "from": {"id": 1, "is_bot": True, "first_name": "Linh"}, "text": text}
+                             "from": {"id": 1, "is_bot": True, "first_name": "Daisy"}, "text": text}
             res = dict(LAST_MSG[cid])
         elif m == "sendMediaGroup":
             cid = int(p.get("chat_id", 0)); rec = (now(), m, cid, "", [], 5000)
