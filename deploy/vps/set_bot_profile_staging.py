@@ -25,11 +25,11 @@ BROKER = {
             '📥 Chuyển tiếp tin từ Telegram, Zalo, WhatsApp, em lên thẻ căn.\n'
             '🏠 Trang căn chuyên nghiệp đầy đủ hình ảnh, thông tin để gửi khách.\n'
             '📅 Khách tự hẹn, em hỗ trợ chốt lịch xem.\n'
-            '👥 Có khách, ghi nhu cầu ở Quản lý khách, em lọc căn trong kho.\n'
+            '👥 Có khách, ghi nhu cầu ở Quản lý khách, em lọc căn hợp.\n'
             '🤝 Kho chưa có, em nhắn môi giới có căn hợp giúp anh/chị.\n'
-            '🔒 Số khách mới chỉ mở khi đã chốt lịch xem.\n'
-            '📱 Làm hết được trong mini app.\n'
-            '✍️ Tin càng đủ thông tin càng dễ khớp.\n'
+            '🔒 Thông tin liên hệ khách mới chỉ mở khi đã chốt lịch.\n'
+            '📱 Làm hết trong mini app.\n'
+            '✍️ Tin càng đủ chi tiết càng dễ khớp.\n'
             '\n'
             '⚠️ Chưa xử lý tin đăng trên Facebook.'),
         "short_description": 'Em lo việc vặt cho môi giới cho thuê Đà Nẵng: thẻ căn, trang căn gửi khách, tìm căn hợp, chốt lịch xem.',
@@ -46,7 +46,7 @@ RENTER = {  # en lam chuan (luat 4/11), vi/ko/zh/ru dich tu ban en. Moi loi hua 
             '🏠 Only homes matching your area, budget and bedrooms, from up to 5 agents at a time.\n'
             '🖼️ Photos and comparison in one place: keep what you like, skip the rest.\n'
             '📅 Book a viewing in the app; the agent confirms the time.\n'
-            '🔒 Both numbers show only once the viewing is confirmed.\n'
+            "🔒 Both sides' contact details show once it's confirmed.\n"
             '✏️ Check or update your request in the mini app.\n'
             '\n'
             'Free for renters.'),
@@ -62,7 +62,7 @@ RENTER = {  # en lam chuan (luat 4/11), vi/ko/zh/ru dich tu ban en. Moi loi hua 
             '🏠 Chỉ nhận căn khớp khu vực, ngân sách, số phòng, mỗi lượt tối đa 5 môi giới.\n'
             '🖼️ Ảnh và bảng so sánh ở một chỗ. Giữ căn ưng, bỏ qua căn không ưng.\n'
             '📅 Đặt lịch xem ngay trong app, môi giới chốt giờ.\n'
-            '🔒 Số của bạn và của môi giới chỉ hiện khi đã chốt lịch xem.\n'
+            '🔒 Thông tin liên hệ hai bên chỉ hiện khi đã chốt lịch.\n'
             '✏️ Xem và cập nhật nhu cầu trong mini app.\n'
             '\n'
             'Miễn phí cho người thuê.'),
@@ -78,7 +78,7 @@ RENTER = {  # en lam chuan (luat 4/11), vi/ko/zh/ru dich tu ban en. Moi loi hua 
             '🏠 지역, 예산, 침실 수에 맞는 매물만, 한 번에 최대 5명의 중개인에게서 받아요.\n'
             '🖼️ 사진과 비교표를 한곳에서 보고, 마음에 드는 집은 저장, 나머지는 건너뛰세요.\n'
             '📅 앱에서 집 보기를 예약하면 중개인이 시간을 확정해요.\n'
-            '🔒 내 연락처와 중개인 연락처는 일정이 확정된 뒤에만 보여요.\n'
+            '🔒 양측 연락처는 일정이 확정된 뒤에만 보여요.\n'
             '✏️ 미니 앱에서 요청을 확인하고 수정할 수 있어요.\n'
             '\n'
             '세입자는 무료예요.'),
@@ -94,7 +94,7 @@ RENTER = {  # en lam chuan (luat 4/11), vi/ko/zh/ru dich tu ban en. Moi loi hua 
             '🏠 只收到符合你区域、预算和卧室数的房源，每轮最多 5 位中介。\n'
             '🖼️ 照片和对比表集中在一处，喜欢的收藏，其余跳过。\n'
             '📅 在应用内预约看房，由中介确认时间。\n'
-            '🔒 看房时间确认后，双方才能看到彼此的电话。\n'
+            '🔒 看房时间确认后，双方才能看到彼此的联系方式。\n'
             '✏️ 可在小程序中查看和更新需求。\n'
             '\n'
             '租客免费使用。'),
@@ -110,7 +110,7 @@ RENTER = {  # en lam chuan (luat 4/11), vi/ko/zh/ru dich tu ban en. Moi loi hua 
             '🏠 Только жильё по вашему району, бюджету и числу спален, до 5 агентов за раз.\n'
             '🖼️ Фото и сравнение в одном месте, сохраняйте нужное.\n'
             '📅 Запись на просмотр в приложении, агент подтверждает время.\n'
-            '🔒 Номера обеих сторон видны после подтверждения просмотра.\n'
+            '🔒 Контакты обеих сторон видны после подтверждения просмотра.\n'
             '✏️ Запрос можно менять в мини-приложении.\n'
             '\n'
             'Для арендаторов бесплатно.'),
