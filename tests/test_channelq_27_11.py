@@ -179,9 +179,10 @@ class TestHuyPerChannel(_Base):
         uid = self.broker()
         buf = {"texts": [ZL_POST], "photos": [], "chat_id": uid, "forward_source": "Zalo",
                "deadline": 9e12}
-        feat_intake._buffers[uid] = buf
+        with cc.origin_scope("zalo"):          # phần 2: the Zalo basket has its own slot
+            feat_intake._buffers[uid] = buf
         await self.huy(uid, "telegram")
-        self.assertIs(feat_intake._buffers.get(uid), buf)
+        self.assertIs(dict.get(feat_intake._buffers, (uid, "zalo")), buf)
 
 
 class TestRestartLegacyState(_Base):

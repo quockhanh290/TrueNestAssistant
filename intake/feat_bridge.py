@@ -18,6 +18,7 @@ duplicate question, multi-unit split, the summary card and its
 from __future__ import annotations
 
 import itertools
+import re
 import logging
 import os
 import shutil
@@ -317,6 +318,7 @@ async def settle_question(q, ctx, field=None):
         log.warning("settle_question failed", exc_info=True)
 
 
+_BRIDGE_CANCEL = re.compile(r"\s*/huy\s*", re.IGNORECASE)   # CHANNELQ
 _NOT_AN_ANSWER = ("bdone:", "noop:", "choice_lock:")
 
 
@@ -402,6 +404,12 @@ async def handle_bridge_answer(ctx, payload):
             "message_id": message_id, "date": now,
             "chat": {"id": broker_id, "type": "private"},
             "from": _user(broker_id), "text": payload.get("text") or ""}}
+        if _BRIDGE_CANCEL.fullmatch(raw["message"]["text"]):
+            # CHANNELQ (Khanh 27/11 "lệnh vào từ kênh nào thì hủy kênh đó"): "/huy" typed on
+            # Zalo / WhatsApp is the /huy command (same handler, same words), run in that
+            # channel only. Without the entity it was read as a card correction.
+            raw["message"]["text"] = "/huy"
+            raw["message"]["entities"] = [{"type": "bot_command", "offset": 0, "length": 4}]
         reply_mid = payload.get("tg_message_id")
         if reply_mid is not None:
             raw["message"]["reply_to_message"] = {

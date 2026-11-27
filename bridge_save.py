@@ -183,6 +183,13 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
     if not original.strip():
         return {"ok": False, "error": "empty"}
     from db import bridge as bridge_db
+    if re.fullmatch(r"\s*/huy\s*", original, re.IGNORECASE):
+        # CHANNELQ (Khanh 27/11 "huy ở bên này thì hiện ở đó chứ"): /huy goes to the bot
+        # with or without a Q&A session and never opens one; the bot's own "đã huỷ" note
+        # comes back to this channel only.
+        bridge_db.queue_answer({"broker_id": int(telegram_id), "channel": channel,
+                                "kind": "text", "text": "/huy"})
+        return {"ok": True, "kind": "cancel"}
     if bridge_db.active_channel(telegram_id, channel=channel) is None:
         return {"ok": False, "error": "no_session"}
 

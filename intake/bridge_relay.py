@@ -313,8 +313,18 @@ class RelayRequest(BaseRequest):
                 reply = _dict(data.get("reply_parameters")).get("message_id")
             # BRIDGEFIX3: each message goes back to the channel of the post it answers
             channel = (bridge_db.channel_for_message(broker_id, reply)
-                       or bridge_db.channel_for_message(broker_id, data.get("message_id"))
-                       or bridge_db.active_channel(broker_id))
+                       or bridge_db.channel_for_message(broker_id, data.get("message_id")))
+            if channel is None:
+                # CHANNELQ (Khanh 27/11, 3 luồng): a message of one channel's work goes only to
+                # that channel's open session; Telegram's own work (its cards, now shown at once
+                # beside a Zalo card) is not mirrored into Zalo / WhatsApp. A bare job keeps the
+                # old fallback (the open session).
+                from core import confirm_channel
+                hint = confirm_channel.relay_channel_hint()
+                if hint is None:
+                    channel = bridge_db.active_channel(broker_id)
+                elif hint != "telegram" and bridge_db.active_channel(broker_id, channel=hint):
+                    channel = hint
             if channel is None:
                 return result
             raw_text, options = relay_content(data)

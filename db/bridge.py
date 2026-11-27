@@ -337,9 +337,13 @@ def text_wait_sent(draft_id: str, broker_id: int, *, path=None) -> bool:
 
 def add_relay(broker_id: int, channel: str, text: str, options: list,
               tg_message_id, *, now=None, path=None, quote_ref=None,
-              styles_json=None, sent_at=None) -> bool:
+              styles_json=None, sent_at=None, require_session=True) -> bool:
+    """require_session=False (CHANNELQ /huy note): a one-off note to a channel without a
+    live Q&A session; it does not open one."""
     stamp = time.time() if now is None else float(now)
-    if not text or active_channel(broker_id, channel=channel, now=stamp, path=path) is None:
+    if not text:
+        return False
+    if require_session and active_channel(broker_id, channel=channel, now=stamp, path=path) is None:
         return False
     with closing(connect(path)) as conn:
         migrate(conn)

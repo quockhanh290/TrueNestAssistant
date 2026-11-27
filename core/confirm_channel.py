@@ -275,3 +275,239 @@ def _card_message_channel(user_data, uid, msg, chat=None):
 async def scope_update(update, ctx) -> None:
     """Group -4 TypeHandler: every update runs in its own channel's slot."""
     set_current(resolve_update(update, getattr(ctx, "user_data", None)))
+    set_origin(resolve_origin(update))
+    _explicit.set(True)
+    close_replied_copy(update)
+
+
+# ---------------------------------------------------------------------------
+# CHANNELQ phần 2 (Khanh 27/11 "cái nào tách được thì tách"): the typed steps
+# and the 5 s collect basket belong to the channel the broker is physically
+# typing in (the ORIGIN of the update), not to the channel of the listing:
+# - a button tapped / text typed in Telegram -> telegram;
+# - a tap or a typed answer coming through the bridge -> that bridge channel;
+# - a post forwarded through the bridge ("Zalo" / "WhatsApp" label) -> that channel.
+# So editing a Zalo-born listing from Quản lý căn on Telegram stays a Telegram step,
+# and a Zalo answer never lands in a Telegram step (or the other way round).
+# No reply-to escape: the bridge relay table also tags Telegram-flow messages with
+# the open bridge channel (active_channel fallback), so it cannot tell the owner.
+
+_origin: ContextVar[str] = ContextVar("confirm_origin", default="telegram")
+# True once an update / a channel's work set the channel explicitly (a bare job leaves it
+# False: its messages keep the bridge's old "open session" fallback).
+_explicit: ContextVar[bool] = ContextVar("confirm_explicit", default=False)
+
+SCOPED_KEYS = frozenset({"awaiting", "optional_followup", "editing", "dup_check",
+                         "forward_join",
+                         # measured 27/11 (tests/test_channelq2_27_11.py): a Zalo photo /
+                         # album was added to the listing of a Telegram "thêm ảnh" step or
+                         # mini-app photo handoff
+                         "adding_photos", "web_photo_target"})
+
+
+def origin() -> str:
+    return _origin.get()
+
+
+def set_origin(channel) -> str:
+    ch = norm(channel)
+    _origin.set(ch)
+    return ch
+
+
+@contextmanager
+def origin_scope(channel):
+    token = _origin.set(norm(channel))
+    try:
+        yield
+    finally:
+        _origin.reset(token)
+
+
+@contextmanager
+def work_scope(channel):
+    """Both slots (card + typed steps / basket) of one channel's work, e.g. a
+    collected post being turned into its card."""
+    t1 = _current.set(norm(channel))
+    t2 = _origin.set(norm(channel))
+    t3 = _explicit.set(True)
+    try:
+        yield
+    finally:
+        _explicit.reset(t3)
+        _origin.reset(t2)
+        _current.reset(t1)
+
+
+def relay_channel_hint():
+    """For the bridge relay: the channel whose work is sending this message, or None when
+    nothing set it (a bare job). 'telegram' = Telegram's own work: not mirrored to Zalo/WA."""
+    if not _explicit.get():
+        return None
+    return current() if current() != "telegram" else origin()
+
+
+def resolve_origin(update) -> str:
+    """Channel the update physically came from (see the block comment above)."""
+    try:
+        q = getattr(update, "callback_query", None)
+        if q is not None:
+            qid = str(getattr(q, "id", "") or "")
+            if qid.startswith("bridge:"):
+                return norm(qid.split(":")[1])
+            # Khanh 27/11 (A): a button on the Telegram copy of a Zalo/WA question answers
+            # in that channel.
+            return _copy_channel(getattr(q, "from_user", None), getattr(q, "message", None))                 or "telegram"
+        tagged = _update_channels.get(getattr(update, "update_id", None))
+        if tagged:
+            return tagged
+        msg = getattr(update, "message", None) or getattr(update, "effective_message", None)
+        if msg is None:
+            return "telegram"
+        # Khanh 27/11 (A): a Telegram reply (not a command) to the copy of a Zalo/WA
+        # question answers that channel's post; typed straight (no reply) it stays Telegram's.
+        reply = getattr(msg, "reply_to_message", None)
+        if reply is not None and not _is_command(getattr(msg, "text", None)):
+            ch = _copy_channel(getattr(msg, "from_user", None), reply)
+            if ch:
+                return ch
+        from core.utils import get_forward_source
+        return of_source(get_forward_source(msg))
+    except Exception:
+        import logging
+        logging.getLogger("linh").debug("confirm origin resolve failed", exc_info=True)
+    return "telegram"
+
+
+def _copy_channel(user, message):
+    """'zalo' / 'whatsapp' when this Telegram message is the copy of a bridge question
+    or post (bridge_relay_out / bridge_source); None otherwise."""
+    uid = getattr(user, "id", None)
+    mid = getattr(message, "message_id", None)
+    if uid is None or mid is None:
+        return None
+    from db import bridge as bridge_db
+    ch = bridge_db.channel_for_message(uid, mid)
+    return norm(ch) if ch and norm(ch) != "telegram" else None
+
+
+def close_replied_copy(update) -> None:
+    """A Telegram reply to the copy of a Zalo/WA question answered it: close that
+    question's relay rows (as a tap does), so the bridge does not ask it again."""
+    try:
+        if getattr(update, "callback_query", None) is not None:
+            return
+        if _update_channels.get(getattr(update, "update_id", None)):
+            return
+        msg = getattr(update, "message", None)
+        reply = getattr(msg, "reply_to_message", None)
+        if reply is None or _is_command(getattr(msg, "text", None)):
+            return
+        user = getattr(msg, "from_user", None)
+        if _copy_channel(user, reply):
+            from db import bridge as bridge_db
+            bridge_db.mark_relay_answered(user.id, reply.message_id)
+    except Exception:
+        import logging
+        logging.getLogger("linh").debug("close replied copy failed", exc_info=True)
+
+
+def scoped_key(name, channel=None) -> str:
+    ch = norm(channel) if channel is not None else origin()
+    return name if ch == "telegram" else f"{name}:{ch}"
+
+
+def scoped_keys(name) -> tuple:
+    return tuple(scoped_key(name, ch) for ch in CHANNELS)
+
+
+def _map(key):
+    if isinstance(key, str) and key in SCOPED_KEYS:
+        return scoped_key(key)
+    return key
+
+
+class ChannelUserData(dict):
+    """user_data whose typed-step keys (SCOPED_KEYS) are one slot per origin channel.
+    Telegram keeps the plain key, so old state and Telegram-only code read the same."""
+
+    def __getitem__(self, key):
+        return dict.__getitem__(self, _map(key))
+
+    def __setitem__(self, key, value):
+        dict.__setitem__(self, _map(key), value)
+
+    def __delitem__(self, key):
+        dict.__delitem__(self, _map(key))
+
+    def __contains__(self, key):
+        return dict.__contains__(self, _map(key))
+
+    def get(self, key, default=None):
+        return dict.get(self, _map(key), default)
+
+    def pop(self, key, *default):
+        return dict.pop(self, _map(key), *default)
+
+    def setdefault(self, key, default=None):
+        return dict.setdefault(self, _map(key), default)
+
+    def __deepcopy__(self, memo):
+        import copy as _copy
+        out = ChannelUserData()
+        dict.update(out, {k: _copy.deepcopy(v, memo) for k, v in dict.items(self)})
+        return out
+
+    def __reduce__(self):
+        return (ChannelUserData, (dict(dict.items(self)),))
+
+
+class ChannelBuffers(dict):
+    """The 5 s collect baskets: one per broker per origin channel. Telegram keeps the
+    plain ``uid`` key; a bridge channel uses ``(uid, channel)``."""
+
+    @staticmethod
+    def _k(key):
+        ch = origin()
+        if ch == "telegram" or isinstance(key, tuple):
+            return key
+        return (key, ch)
+
+    def __getitem__(self, key):
+        return dict.__getitem__(self, self._k(key))
+
+    def __setitem__(self, key, value):
+        dict.__setitem__(self, self._k(key), value)
+
+    def __delitem__(self, key):
+        dict.__delitem__(self, self._k(key))
+
+    def __contains__(self, key):
+        return dict.__contains__(self, self._k(key))
+
+    def get(self, key, default=None):
+        return dict.get(self, self._k(key), default)
+
+    def pop(self, key, *default):
+        return dict.pop(self, self._k(key), *default)
+
+    def setdefault(self, key, default=None):
+        return dict.setdefault(self, self._k(key), default)
+
+
+def in_update_channel(handler):
+    """Entry decorator for the message handlers: run in the update's channel even when
+    called without the group -4 handler (direct calls, tests). Same answer as group -4."""
+    import functools
+
+    @functools.wraps(handler)
+    async def wrapper(update, ctx, *args, **kwargs):
+        token = _explicit.set(True)
+        close_replied_copy(update)
+        try:
+            with scope(resolve_update(update, getattr(ctx, "user_data", None))), \
+                    origin_scope(resolve_origin(update)):
+                return await handler(update, ctx, *args, **kwargs)
+        finally:
+            _explicit.reset(token)
+    return wrapper

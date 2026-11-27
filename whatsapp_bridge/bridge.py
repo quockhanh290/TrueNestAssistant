@@ -539,6 +539,11 @@ def route_event(sender_raw: str, ev: Event):
             _send_guide(phone)
         return
     body = (ev.body or "").strip()
+    if ev.kind == "text" and re.fullmatch(r"/huy", body, re.IGNORECASE):
+        # CHANNELQ (Khanh 27/11): /huy reaches the bot (its "đã huỷ" note comes back here,
+        # one message) and cancels a batch still collecting, silently, like BO.
+        _log_answer(bridge_save.answer_to_bot(tg_id, "/huy", "whatsapp"))
+        ev = Event(sender=phone, kind="keyword", body="BO", msg_id=ev.msg_id)
     if ev.kind == "text" and len(body) <= 300:
         quote_id = (ev.meta or {}).get("quote_id")
         if bridge_db.active_channel(tg_id, channel="whatsapp") is not None:

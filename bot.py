@@ -930,6 +930,7 @@ def _is_intake_callback(data):
             or data.startswith("stray:yes:")
             or data.startswith("stray:new:"))
 
+@_cc.in_update_channel   # CHANNELQ: typed steps + basket of the channel typed in
 async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                   text_override=None):
     await react_heart(update.message)
@@ -2365,6 +2366,10 @@ def main():
     from tgkit import tg_retry
     tg_retry.set_bot_kind("broker")
     builder = Application.builder().token(config.BOT_TOKEN)
+    # CHANNELQ phần 2: typed-step keys are one slot per channel (core/confirm_channel.py)
+    add_ct = getattr(builder, "context_types", None)
+    if add_ct:
+        builder = add_ct(ContextTypes(user_data=_cc.ChannelUserData))
     # TGNETRETRY 20/11: one shared request class retries short network trouble (3x, 1/2/4 s).
     add_request = getattr(builder, "request", None)
     # PTB's unset value is DefaultValue(None), not None: a plain `is None` check skipped this (no broker heartbeat file).

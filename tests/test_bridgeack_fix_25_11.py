@@ -101,14 +101,23 @@ def test_q2_wrong_answer_from_bridge_fake_id_is_still_reasked_on_zalo(tmp_path, 
     outbox = []
     ctx = MockContext(outbox)
     ctx.bot = _StrictRelayBot(outbox)
-    ctx.user_data["awaiting"] = {"listing_id": listing_id, "field": "property_type", "remaining": []}
+    # CHANNELQ (Khanh 27/11 tách 3 luồng, điều phối chọn Y 27/11): câu trả lời từ cầu là update cầu
+    # gắn kênh (feat_bridge.note_update) và bước chờ nằm ở ô của Zalo; tin Telegram thường không
+    # còn được chép sang Zalo nên test đi qua đường cầu thật thay vì tin Telegram trần (luật 25/11).
+    from core import confirm_channel as cc
+    ctx.user_data = cc.ChannelUserData()
+    with cc.origin_scope("zalo"):
+        ctx.user_data["awaiting"] = {"listing_id": listing_id, "field": "property_type", "remaining": []}
     question = MockMessage(outbox, MockChat(uid), MockUser(0), text="Loại nhà?")
     message = MockMessage(outbox, MockChat(uid), MockUser(uid), text="xyz")
     # Đúng như feat_bridge.handle_bridge_answer: mã tin giả từ _update_ids, trích câu hỏi thật.
     message.message_id = int(time.time()) * 1000
     message.reply_to_message = question
 
-    asyncio.run(bot.on_text(MockUpdate(message=message), ctx))
+    upd = MockUpdate(message=message)
+    upd.update_id = 9_250_101
+    cc.note_update(upd.update_id, "zalo")
+    asyncio.run(bot.on_text(upd, ctx))
 
     rows = [r for r in bridge_db.pending_relays("zalo") if r["broker_id"] == uid]
     assert len(rows) == 1, "câu hỏi lại phải tới Zalo: " + repr([r["text"] for r in rows])
@@ -180,8 +189,20 @@ def test_q4_question_quoting_the_card_quotes_the_post_not_the_typed_answer(tmp_p
 
 # ------------------------------------------------------------------ Q1
 class TestQ1QueuedCardOnBridge(LinhFlowTest):
+    # CHANNELQ (Khanh 27/11 tách 3 luồng, điều phối chọn Y 27/11): Q1 dựng ca kẹt hàng chờ Zalo
+    # bằng tin forward từ kênh Telegram; nay việc Telegram không chép sang Zalo nữa, nên hai bài
+    # đi qua cầu Zalo thật (nhãn forward "Zalo") và có thêm test bài Telegram không hiện bên Zalo.
     def _fwd_chat(self, title):
-        return MockChat(-100123, title=title)
+        return {"forward_sender_name": "Zalo"}
+
+    async def test_q1_telegram_post_is_not_mirrored_to_zalo(self):
+        uid = self.broker()
+        db.update_broker(uid, pronoun="anh")
+        bridge_db.open_session(uid, "zalo")
+        self.ctx(uid).bot = _StrictRelayBot(self.outbox)
+        await self.photo(uid, "tg-post", caption="Cho thuê 2PN 12tr/tháng An Thượng",
+                         forward_from_chat=MockChat(-100123, title="Kênh BĐS"))
+        assert [r for r in bridge_db.pending_relays("zalo") if r["broker_id"] == uid] == [],             "bài Telegram không hiện bên Zalo"
 
     async def test_q1_card_queued_behind_unanswered_card_reaches_zalo(self):
         uid = self.broker()
@@ -190,7 +211,7 @@ class TestQ1QueuedCardOnBridge(LinhFlowTest):
         self.ctx(uid).bot = _StrictRelayBot(self.outbox)
 
         await self.photo(uid, "fwd-first", caption="Cho thuê 2PN 12tr/tháng An Thượng",
-                         forward_from_chat=self._fwd_chat("Kênh BĐS"))
+                         **self._fwd_chat("Kênh BĐS"))
         first_rows = [r for r in bridge_db.pending_relays("zalo") if r["broker_id"] == uid]
         cards = [r for r in first_rows if json.loads(r["options_json"] or "[]")]
         assert cards, "thẻ đầu phải tới Zalo: " + repr([r["text"][:40] for r in first_rows])
@@ -201,8 +222,9 @@ class TestQ1QueuedCardOnBridge(LinhFlowTest):
         seen = {r["id"] for r in first_rows}
 
         await self.photo(uid, "fwd-second", caption="Cho thuê 3PN 18tr/tháng Sơn Trà",
-                         forward_from_chat=self._fwd_chat("Kênh BĐS"))
-        self.assertEqual(len(self.ctx(uid).user_data.get("confirming_queue") or []), 1)
+                         **self._fwd_chat("Kênh BĐS"))
+        from core import confirm_channel as cc   # CHANNELQ phần 1: hàng chờ của Zalo
+        self.assertEqual(len(self.ctx(uid).user_data.get(cc.queue_key("zalo")) or []), 1)
         new = [r for r in bridge_db.pending_relays("zalo")
                if r["broker_id"] == uid and r["id"] not in seen]
         texts = "\n".join(r["text"] for r in new)

@@ -890,7 +890,7 @@ async def cmd_cancel_addphoto(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     for key, entry in list(_media_groups.items()):
         if entry.get("uid") != uid:
             continue
-        if _cc.of_source(entry.get("forward_source")) != _cc.current():
+        if _cc.of_source(entry.get("forward_source")) != _cc.origin():
             continue   # CHANNELQ: an album still arriving from another channel is not ours to stop
         task = entry.get("task")
         if task:
@@ -899,13 +899,18 @@ async def cmd_cancel_addphoto(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         cancelled_collection = True
     cancelled = await feat_intake.release_pending_steps(
         ctx, uid, update.effective_chat.id)
-    if cancelled_collection or cancelled:
-        await update.message.reply_text(
-            "Đã hủy rồi nhé 😊", reply_markup=menu_button_keyboard())
+    note = ("Đã hủy rồi nhé 😊" if cancelled_collection or cancelled
+            else "Hiện không có bước nào đang chờ để hủy ạ.")
+    if _cc.origin() != "telegram":
+        # CHANNELQ (Khanh 27/11 "huy ở bên này thì hiện ở đó chứ"): /huy typed on
+        # Zalo / WhatsApp gets the same note back on that channel only, once, without
+        # opening a Q&A session; nothing is said on Telegram.
+        from db import bridge as bridge_db
+        from intake.bridge_relay import build_bridge_text
+        text, _styles = build_bridge_text(note, [])
+        bridge_db.add_relay(uid, _cc.origin(), text, [], None, require_session=False)
     else:
-        await update.message.reply_text(
-            "Hiện không có bước nào đang chờ để hủy ạ.",
-            reply_markup=menu_button_keyboard())
+        await update.message.reply_text(note, reply_markup=menu_button_keyboard())
     # V8: bước dở đã hủy như cũ; tin đang giữ thì hỏi riêng (không tự xoá hàng loạt).
     await feat_intake.offer_cancel_all_held(
         ctx, uid, update.effective_chat.id)

@@ -2121,7 +2121,7 @@ async def _route_bridge_photos(ctx, uid, chat_id, file_ids, bridge_source,
                                reply_to_message_id):
     """F10 decision shared by single photos and debounced albums."""
     # CHANNELQ: the bridge job calls this without an update; the photos act in their channel.
-    with _cc.scope(_cc.of_source(bridge_source)):
+    with _cc.work_scope(_cc.of_source(bridge_source)):
         return await _route_bridge_photos_in_channel(
             ctx, uid, chat_id, file_ids, bridge_source, reply_to_message_id)
 
@@ -2627,11 +2627,30 @@ async def _recover_failed_buffer(uid, buf, ctx):
 
 async def _flush_after(uid, ctx, expected_buf=None):
     """Detached buffer flush that never leaks an unexpected exception."""
-    target = expected_buf if expected_buf is not None else _buffers.get(uid)
-    return await _run_intake_task(
-        "intake buffer flush",
-        lambda: _flush_after_inner(uid, ctx, expected_buf),
-        lambda: _recover_failed_buffer(uid, target, ctx))
+    with _cc.work_scope(_buffer_channel(uid, expected_buf)):   # CHANNELQ
+        target = expected_buf if expected_buf is not None else _buffers.get(uid)
+        return await _run_intake_task(
+            "intake buffer flush",
+            lambda: _flush_after_inner(uid, ctx, expected_buf),
+            lambda: _recover_failed_buffer(uid, target, ctx))
+
+
+def _buffer_channel(uid, buf=None):
+    """CHANNELQ: the channel whose basket a timer flushes. The timer task normally
+    inherits it from the update that opened the basket; a caller without that context
+    (restart recovery) names the basket, or the broker has exactly one open basket."""
+    if buf is not None:
+        held = next((key for key, value in dict.items(_buffers) if value is buf), None)
+        if isinstance(held, tuple):
+            return held[1]
+        if held is not None:
+            return "telegram"
+        return _cc.of_source(buf.get("forward_source"))
+    if _buffers.get(uid) is not None:
+        return _cc.origin()
+    open_in = [key[1] for key in dict.keys(_buffers)
+               if isinstance(key, tuple) and key[0] == uid]
+    return open_in[0] if len(open_in) == 1 else _cc.origin()
 
 
 def _wake_flush(uid, ctx, buf):
@@ -3041,7 +3060,7 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
 async def _process_buffer(uid, buf, ctx, *args, **kwargs):
     """CHANNELQ (Khanh 27/11): a post becomes a card in its OWN channel's slot (or waits
     in that channel's queue), whatever update or job flushed it."""
-    with _cc.scope(_cc.of_source((buf or {}).get("forward_source"))):
+    with _cc.work_scope(_buffer_channel(uid, buf) if buf is not None else _cc.origin()):
         return await _process_buffer_in_channel(uid, buf, ctx, *args, **kwargs)
 
 
@@ -4457,14 +4476,20 @@ async def _send_duplicate_update_result(ctx, uid, chat_id, result, *, edit=None)
 
 def _finish_duplicate_decision(ctx, dc):
     dc["answered"] = True
-    if ctx.user_data.get("dup_check") is not dc:
+    # CHANNELQ: the question may be answered from another channel than the one whose
+    # dup_check slot points at it (tap on Telegram for a Zalo post): find its slot.
+    slot = next((key for key in _cc.scoped_keys("dup_check")
+                 if dict.get(ctx.user_data, key) is dc), None)
+    if slot is None:
         return
+    channel = slot.split(":", 1)[1] if ":" in slot else "telegram"
     remaining = [item for item in (ctx.user_data.get("dup_questions") or {}).values()
-                 if not item.get("answered")]
+                 if not item.get("answered")
+                 and _cc.of_source(item.get("forward_source")) == channel]
     if remaining:
-        ctx.user_data["dup_check"] = remaining[-1]
+        dict.__setitem__(ctx.user_data, slot, remaining[-1])
     else:
-        ctx.user_data.pop("dup_check", None)
+        dict.pop(ctx.user_data, slot, None)
 
 
 def dupupdate_is_notice(uid, token):
@@ -5577,10 +5602,11 @@ async def _ask_missing(chat_id, uid, listing_id, field, ctx, remaining, update=N
 async def _flush_media_group(key, ctx):
     """Flush an album and always release a failed processing entry."""
     entry = _media_groups.get(key)
-    return await _run_intake_task(
-        "intake album flush",
-        lambda: _flush_media_group_inner(key, ctx),
-        lambda: _recover_failed_album(key, entry, ctx))
+    with _cc.work_scope(_cc.of_source((entry or {}).get("forward_source"))):   # CHANNELQ
+        return await _run_intake_task(
+            "intake album flush",
+            lambda: _flush_media_group_inner(key, ctx),
+            lambda: _recover_failed_album(key, entry, ctx))
 
 
 async def _recover_failed_album(key, original_entry, ctx):
@@ -6178,6 +6204,7 @@ async def on_album_video(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     return True
 
 
+@_cc.in_update_channel   # CHANNELQ: basket of the channel the photo came in on
 async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await react_heart(update.message)
     uid = update.effective_user.id

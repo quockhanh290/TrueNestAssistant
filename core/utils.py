@@ -421,8 +421,11 @@ def parse_listing_cb(data, action):
 # "forward_source" records where the content was forwarded from (channel name,
 # user name, etc.) so the confirmation can show "(forward từ ...)".
 # Buffer dicts may also carry "guided": True and "chat_id".
+# CHANNELQ phần 2: one basket per broker per channel the post came in on
+# (telegram keeps the plain uid key; a bridge channel uses (uid, channel)).
+from core.confirm_channel import ChannelBuffers as _ChannelBuffers
 
-_buffers = {}
+_buffers = _ChannelBuffers()
 
 COLLECT_WINDOW = 5  # seconds of silence before asking "đủ chưa?"
 
@@ -646,10 +649,7 @@ def clear_pending_steps(ctx, uid=None, keep_guided=False):
             ud.pop(real, None)
             cleared.append(key)
     if uid is not None:
-        buf = _buffers.get(uid)
-        if (buf is not None and confirm_channel.of_source(buf.get("forward_source"))
-                != confirm_channel.current()):
-            buf = None   # a post still being collected from another channel: not ours to stop
+        buf = _buffers.get(uid)   # CHANNELQ: this channel's basket only (ChannelBuffers)
         if buf is not None and not (keep_guided and buf.get("guided")):
             if (not db.should_keep_buffer(
                     buf.get("texts"), buf.get("photos"),

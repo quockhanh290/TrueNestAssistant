@@ -62,3 +62,41 @@ Cầu Zalo/WA bắt đầu bước bằng 2 đường: `handle_bridge_forward` (
 
 TÁCH: `_buffers`, `awaiting` (+`optional_followup`), `editing` (nếu bắt đầu được từ cầu), `dup_check` (bản RAM); `forward_join` kiểm kênh khi đọc là đủ.
 GIỮ CHUNG (đã tự độc lập hoặc chỉ Telegram/mini app): `dup_questions`, `stray_photos`, `imgdup_check`, `renter_*`, `bridge_same_lot`, mọi bước nút/menu (clients, deals, scheduling, onboarding, adding_photos, web_photo_target) và các bảng DB.
+
+## Phần 2 đã làm (27/11, điều phối OK)
+
+Cơ chế: kênh GỐC của tin (Telegram / tin qua cầu Zalo, WA / bài chuyển tiếp mang nhãn
+"Zalo", "WhatsApp") quyết định ô trạng thái. `core/confirm_channel.py`:
+- `ChannelUserData`: các khoá `awaiting`, `optional_followup`, `editing`, `dup_check`,
+  `forward_join`, `adding_photos`, `web_photo_target` có một ô cho mỗi kênh. Telegram giữ tên
+  cũ; Zalo/WA dùng `<khoá>:<kênh>`.
+- `ChannelBuffers`: bộ gom 5 giây theo (môi giới, kênh); Telegram giữ khoá `uid`.
+
+| Mục | Trước | Sau | Test |
+|---|---|---|---|
+| `_buffers` | chữ Telegram nối vào lô Zalo | mỗi kênh một lô, /huy chỉ dừng lô kênh gõ | TestBasketPerChannel |
+| `awaiting` | chữ kênh nào cũng thành câu trả lời | chỉ chữ cùng kênh | TestAwaitingPerChannel |
+| `editing` | chữ Zalo sửa giá căn đang sửa trên Telegram | chỉ Telegram | TestEditingPerChannel |
+| `dup_check` | một ô | ô theo kênh; trả lời từ kênh khác dọn đúng ô | TestDupCheckPerChannel |
+| `forward_join` | bài Telegram ghi đè cặp chữ-ảnh Zalo | mỗi kênh một cặp | TestForwardJoinPerChannel |
+| `adding_photos` [TB→XM] | ảnh Zalo gắn vào căn Telegram (đo: `['t1','zloose']`) | tách | TestPhotoStepsPerChannel |
+| `web_photo_target` [TB→XM] | ảnh đơn: không nuốt; album Zalo: nuốt (`['t1','za1','za2']`) | tách | TestPhotoStepsPerChannel |
+| /huy qua cầu | chữ thường, không phải lệnh | gắn thực thể lệnh, chạy cmd_cancel ở đúng kênh | TestBridgeHuyCommand |
+| Cầu chép tin | mọi tin của bot sang phiên Zalo đang mở | việc của kênh nào chỉ sang phiên kênh đó; job không gắn kênh giữ cách cũ | TestRelayOnlyToTheWorksChannel + test_bridgefix2 test_3 |
+
+Không có lối "trả lời (reply) vào câu hỏi Zalo trên Telegram": bảng relay của cầu gắn cả tin
+của luồng Telegram vào Zalo khi phiên mở (lùi `active_channel`), nên không làm bằng chứng kênh được.
+
+## Phần 2b — A (reply/nút), /huy (c), quyết định Y (27/11)
+
+| Mục | Trước | Sau | Test |
+|---|---|---|---|
+| Reply trên Telegram vào bản sao câu hỏi Zalo/WA | coi như tin Telegram | trả lời bài kênh đó, hàng chép đóng (`close_replied_copy`) | channelq2 TestTelegramReplyToBridgeCopy |
+| Gõ thẳng (không reply) | — | tin Telegram mới, câu Zalo vẫn mở | như trên |
+| Nút trên bản sao câu Zalo/WA | origin telegram | origin kênh đó (`channel_for_message`) | m5 5b, bridgefix b, channelq2 |
+| /huy gõ trên Zalo/WA, ngoài phiên | bị bỏ (ignore_chat) hoặc nối vào lô | tới bot, không mở phiên; lô gom huỷ im lặng như BO; câu "đã huỷ" sẵn có về đúng kênh 1 lần, không hiện Telegram | channelq3_huy (Python + WA), zalo_bridge/test_channelq.js |
+| Câu của việc Telegram khi phiên Zalo mở (Y) | chép sang Zalo | không chép | bridgeack Q1 (mới: test_q1_telegram_post_is_not_mirrored_to_zalo) |
+
+Test đổi theo Y (Khanh 27/11 tách 3 luồng + chọn A; điều phối chọn Y 27/11): bridgeack_fix_25_11 Q1/Q2, bridgefix_r3_25_11 — Q2/r3 đi qua cầu thật (update gắn kênh, bước chờ ở ô Zalo), Q1 dùng nhãn forward "Zalo" + khoá hàng chờ theo kênh.
+Câu gợi ý "bấm Trả lời vào tin này" bên Telegram: KHÔNG có câu sẵn; không thêm câu mới.
+Còn lại: câu hỏi "huỷ cả tin đang giữ?" (offer_cancel_all_held, có nút) vẫn ở Telegram; thứ tự `on_text` (bước chữ khác của Telegram) chưa đo.

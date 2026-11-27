@@ -242,7 +242,12 @@ function createCore(deps) {
       const answerArgs = [tgId, ev.body || "", raw.replyTo || []];
       if (srcRef !== null) answerArgs.push(srcRef);
       const answered = await deps.answerToBot(...answerArgs);
-      if (answered && answered.ok) {
+      if (answered && answered.ok && answered.kind === "cancel") {
+        // CHANNELQ (Khanh 27/11): /huy went to the bot (its "đã huỷ" note comes back here,
+        // one message); a batch still collecting is cancelled silently, like BO.
+        console.log("bridge answer kind=cancel quote=none why=none");
+        ev = { ...ev, kind: "keyword", body: "BO" };
+      } else if (answered && answered.ok) {
         console.log(`bridge answer kind=${answered.kind} quote=${answered.quote || "none"} why=${answered.why || "none"}`);
         return;
       }
