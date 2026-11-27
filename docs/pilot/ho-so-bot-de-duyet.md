@@ -19,20 +19,8 @@ Không kèm ảnh chụp. Đã có số đo Bot API cho mô tả trống, nên k
 - Phương án B (34/64 ký tự): "Daisy · Trợ lý ảo môi giới Đà Nẵng"
 - Đề xuất A: ngắn, không bị cụt trong danh sách chat; chữ "môi giới Đà Nẵng" đã có ở mô tả.
 
-### A1. Mô tả: hiện ở chat trống, trước khi bấm Bắt đầu (API) — **Sửa theo Khanh 27/11**
-- Hiện tại: *(trống)*.
-- Đề xuất (367/512 ký tự):
-  > Daisy - Trợ lý ảo, hỗ trợ môi giới cho thuê nhà ở Đà Nẵng (bản thử).
-  >
-  > • Quản lý kho hàng: chuyển tiếp tin đăng cho thuê (ảnh + chữ) vào đây, Daisy tự tạo thẻ căn.
-  > • Tạo trang chia sẻ thông tin căn hộ chuyên nghiệp để gửi khách.
-  > • Quản lý khách và nhu cầu của khách.
-  > • Báo ngay khi có khách tìm căn phù hợp với căn trong kho hàng của anh/chị.
-  >
-  > Bấm Bắt đầu để dùng thử.
-
-### A2. Mô tả ngắn: hiện ở trang hồ sơ bot và khi chia sẻ bot (API) — **Sửa theo Khanh 27/11**
-- Đề xuất (104/120 ký tự): "Trợ lý ảo cho môi giới cho thuê nhà Đà Nẵng: quản lý kho hàng, khách, gửi khách trang căn chuyên nghiệp."
+### A1–A2. Mô tả và mô tả ngắn (API) — **Sửa theo Khanh 27/11**
+- Chữ mới nhất và số ký tự: `docs/pilot/ten-mo-ta-bot-duyet-lan-cuoi.md` mục 0 (mô tả 512/512, mô tả ngắn 103/120). Đã có thêm ý "nhập đủ thông tin để dễ khớp khách" và "nhập nhu cầu khách thì có gợi ý căn, chưa có căn thì đăng tìm liên môi giới".
 
 ### A3. Danh sách lệnh: nút "/" (code, `account/feat_menu.py:17`) — **Giữ, có một đề xuất thêm**
 
