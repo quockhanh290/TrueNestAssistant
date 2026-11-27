@@ -53,20 +53,25 @@ def test_q1_no_hex_in_page_and_renter_css_only_tokens(h):
     _, html, root = _get(share_page([a, b]))
     assert HEX.findall(html) == [], "hex colour inside the /s/ page (Q1: only tokens.css)"
     css = linked_css(root)
-    assert "/static/v2/tokens.css" in css and "/static/v2/renter.css" in css, sorted(css)
+    # ACCEPT-REDS 27/11 (G1): /s/ moved to the v3 `cl` palette (owner 19/11, commit 1c1c9968) -> tokens come from
+    # /static/v3/tokens.css (+ share3.css); the intent (tokens before renter.css, no hex) is unchanged.
+    assert "/static/v3/tokens.css" in css and "/static/v2/renter.css" in css, sorted(css)
     hrefs = list(css)
-    assert hrefs.index("/static/v2/tokens.css") < hrefs.index("/static/v2/renter.css")
+    assert hrefs.index("/static/v3/tokens.css") < hrefs.index("/static/v2/renter.css")
     renter = RENTER_CSS.read_text(encoding="utf-8")
     assert HEX.findall(renter) == []
-    defined = set(re.findall(r"(--[\w-]+)\s*:", css["/static/v2/tokens.css"] + renter))
+    token_css = css["/static/v3/tokens.css"] + css.get("/static/v3/share3.css", "")
+    defined = set(re.findall(r"(--[\w-]+)\s*:", token_css + renter))
     used = set(re.findall(r"var\(\s*(--[\w-]+)", renter))
     assert used and not (used - defined) - {u for u in used if u.startswith("--tg-")}, sorted(used - defined)
     # Q1: no outside URL except the signed Google map (none here: no key) and the zalo.me link.
+    # ACCEPT-REDS 27/11 (G1): one more allowed URL, Telegram's official script (63de681e, D2 26/11, CLAUDE.md A.15); same-origin /static/ scripts (day-picker, UX-FIX-CAL) are fine.
+    tg_js = "https://telegram.org/js/telegram-web-app.js"
     outside = [u for u in re.findall(r"https?://[^\s\"'()<>]+", html)
-               if not (u.startswith("https://zalo.me/") or u.startswith("https://maps.googleapis.com/"))]
+               if not (u.startswith("https://zalo.me/") or u.startswith("https://maps.googleapis.com/") or u == tg_js)]
     assert outside == [], outside
     for script in root.find_all(lambda n: n.tag == "script"):
-        assert "http" not in " ".join(script.texts) and not script.get("src"), "script loads/calls outside URL"
+        assert "http" not in " ".join(script.texts) and (script.get("src") or "") in ("", tg_js) or script.get("src").startswith("/static/"), "script loads/calls outside URL"
 
 
 def test_q1_three_self_hosted_fonts(h):
@@ -85,7 +90,8 @@ def test_q2_scheme_follows_os_preference(h):
     _, html, root = _get(share_page([listing("Azura")]))
     script = root.find(lambda n: n.tag == "script" and n.get("data-role") == "scheme")
     assert script is not None, "no scheme script (data-role=scheme)"
-    assert html.index('data-role="scheme"') < html.index("/static/v2/tokens.css")
+    # ACCEPT-REDS 27/11 (G1): tokens file is now v3 (owner 19/11, commit 1c1c9968).
+    assert html.index('data-role="scheme"') < html.index("/static/v3/tokens.css")
     node = shutil.which("node")
     assert node, "node not installed"
     code = " ".join(script.texts)
@@ -193,7 +199,7 @@ def test_q5_price_strip_is_main_question_and_spec_grid(h):
 
 # ---------------------------------------------------------------- Q6 booking grid
 @pytest.mark.parametrize("utc_hour, vn_day_shift", [(20, 1), (0, 0), (22, 1)])
-def test_q6_grid_seven_days_three_bands_vietnam_clock(h, utc_hour, vn_day_shift):
+def test_q6_grid_three_quick_day_chips_three_bands_vietnam_clock(h, utc_hour, vn_day_shift):
     """R12: at 20:00/22:00 UTC the host date (Calgary or UTC) is one day behind Vietnam."""
     target = dt.datetime(2026, 11, 10, utc_hour, 30, tzinfo=dt.timezone.utc).timestamp()
     from rui_harness import _REAL_TIME
@@ -202,9 +208,12 @@ def test_q6_grid_seven_days_three_bands_vietnam_clock(h, utc_hour, vn_day_shift)
     assert vn_today == dt.date(2026, 11, 10 + vn_day_shift)
     _, _, root = _get(share_page([listing("Azura")]))
     form = _book_form(view(root, "v-can-1"))
+    # ACCEPT-REDS 27/11 (G2): owner 24/11 (docs/specs/ux-fix-cal-2026-11-24.md, commit 1690eb07) replaced the
+    # 7-day strip with 3 quick chips (today/tomorrow/day after, Vietnam clock) + "other day"; the 7 slot groups stay.
     days = [n.get("data-day") for n in form.find_all(lambda n: n.get("data-day") and not n.get("data-band"))]
     expect = [(vn_today + dt.timedelta(days=i)).isoformat() for i in range(7)]
-    assert days == expect, days
+    assert days == expect[:3], days
+    assert form.find(by_attr("data-day-more")) is not None
     bands = form.find_all(by_attr("data-band"))
     assert sorted((b.get("data-day"), b.get("data-band")) for b in bands) == sorted(
         (d, b) for d in expect for b in BANDS)
@@ -385,25 +394,19 @@ def test_q13_partial_morning_opens_from_ten(h):
 
 
 # ---------------------------------------------------------------- Q11 date without band
-def test_q11_date_only_booking_is_whole_day(h):
-    """Q11 (owner 08/11): an old page sends only a date -> accepted as the whole day; notice shows the day, no band."""
+def test_q11_date_only_booking_is_rejected_band_required(h):
+    """Q11 (08/11) replaced by UX-FIX2 (owner 24/11, docs/specs/ux-fix2-2026-11-24.md lines 85/91, commit d6fcee72):
+    a date without a band -> 400 band_required and nothing is written (no booking, no broker notice)."""
     set_vn_clock(h, 2026, 11, 10, 8, 0)
     lid = listing("Azura")
     token = share_page([lid])
     with Web() as w:
         status, body = _post(w, token, lid, 11, preferred_date="2026-11-12")
-    assert status == 200 and body.get("ok"), body
-    rows = db.list_share_bookings(token=token)
-    assert [(r["preferred_date"], r.get("preferred_band")) for r in rows] == [("2026-11-12", "all_day")]
-    assert rows[0].get("preferred_from") in (None, ""), rows[0].get("preferred_from")
+    assert status == 400 and body.get("error") == "band_required", (status, body)
+    assert db.list_share_bookings(token=token) == []
     with closing(sqlite3.connect(h.db_path)) as conn, conn:
-        payloads = [json.loads(p) for (p,) in conn.execute(
-            "SELECT payload FROM outbox_notifications WHERE ntype='booking_created'")]
-    assert len(payloads) == 1 and payloads[0].get("preferred_band") == "all_day"
-    from db.viewings import format_share_booking_lines
-    text = "\n".join(format_share_booking_lines(payloads[0]))
-    assert "12/11" in text
-    assert not re.search(r"\b(sáng|chiều|tối)\b", text, re.I) and not re.search(r"\b\d{1,2}:\d{2}\b", text), text
+        n = conn.execute("SELECT COUNT(*) FROM outbox_notifications WHERE ntype='booking_created'").fetchone()[0]
+    assert n == 0
 
 
 # ---------------------------------------------------------------- Q12 natural expiry

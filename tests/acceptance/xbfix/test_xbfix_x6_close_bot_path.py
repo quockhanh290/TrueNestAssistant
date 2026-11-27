@@ -42,7 +42,9 @@ def h(monkeypatch, tmp_path):
 
 
 def _close(h):
-    out = h.tap(OWNER, f"mreq:close:{h.rid}")
+    # ACCEPT-REDS 27/11 (G4): closing is two steps since 2bbf1372 (ux-broker-rest spec 22b): ask, then confirm.
+    h.tap(OWNER, f"mreq:close:{h.rid}")
+    out = h.tap(OWNER, f"mreq:closeyes:{h.rid}")
     assert get_match_request(h.rid)["status"] != "open", "setup: the owner's close tap must close the request"
     return out
 
