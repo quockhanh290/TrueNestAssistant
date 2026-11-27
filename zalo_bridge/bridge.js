@@ -140,6 +140,10 @@ function normalize(api, core, msg) {
       .catch(() => {});
     return;
   }
+  const capSource = (content && typeof content === "object" ? content : null) || items[0] || {};
+  const caption = String(capSource.title || capSource.description
+    || (items[0] && (items[0].title || items[0].description)) || "").trim();
+  let captionTaken = false;
   items.forEach((att, i) => {
     const url = att.href || att.hdUrl || att.hd_url || "";
     const typeStr = String(att.type || data.msgType || "");
@@ -148,9 +152,15 @@ function normalize(api, core, msg) {
     else if (/video/i.test(typeStr)) kind = "video";
     const pid = String(att.msgId || att.id || (items.length > 1 ? `${msgId}:${i}` : msgId));
     if (kind === "image" && url) core.notePhotoUrl(pid, url);
-    core.handleMessage(sender,
-      { sender, kind, photo_id: pid, msg_id: items.length > 1 ? `${msgId}:${i}` : msgId },
-      raw).catch((e) => console.error("handleMessage:", e.message));
+    const ev = { sender, kind, photo_id: pid, msg_id: items.length > 1 ? `${msgId}:${i}` : msgId };
+    // BRIDGEFIX3: the text a broker typed under a photo (zca-js TAttachmentContent title /
+    // description) rides on the FIRST image event only; log its length, never the text.
+    if (kind === "image" && !captionTaken && caption) {
+      ev.caption = caption;
+      captionTaken = true;
+      console.log(`bridge caption len=${caption.length}`);
+    }
+    core.handleMessage(sender, ev, raw).catch((e) => console.error("handleMessage:", e.message));
   });
 }
 

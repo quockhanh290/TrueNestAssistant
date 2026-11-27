@@ -302,7 +302,7 @@ async def settle_question(q, ctx, field=None):
                 if b.callback_data == data:
                     label = b.text
         if label is None:
-            active = bridge_db.active_channel(uid)
+            active = bridge_db.channel_for_message(uid, mid) or bridge_db.active_channel(uid)
             label = next((o.get("label") for o in _question_options(uid, active, mid)
                           if o.get("data") == data), None)
         if label is None:
@@ -408,9 +408,10 @@ async def text_wait_review_job(ctx):
             try:
                 from db.brokers import broker_pronoun
                 with relay_as("review_sent"):
+                    pn = broker_pronoun(broker_id)
                     await ctx.bot.send_message(
                         broker_id,
-                        f"Em chưa chắc tin này đi với ảnh nào, đã đưa vào mục Cần xem trong TrueNest để {broker_pronoun(broker_id)} ghép.",
+                        f"Quá 10 phút chưa có ảnh, bài vẫn được giữ 5 ngày. Ảnh {pn} gửi sau em sẽ hỏi {pn} có ghép vào bài này không.",
                         reply_to_message_id=row.get("reply_to_message_id"))
                 bridge_db.mark_review_told(row["id"], broker_id, now=now)
             except Exception:

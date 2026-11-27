@@ -37,9 +37,10 @@ def migrate(conn) -> None:
     conn.executescript(
         """
         CREATE TABLE IF NOT EXISTS bridge_sessions (
-            broker_id INTEGER PRIMARY KEY,
+            broker_id INTEGER NOT NULL,
             channel TEXT NOT NULL,
-            last_at REAL NOT NULL
+            last_at REAL NOT NULL,
+            PRIMARY KEY (broker_id, channel)
         );
         CREATE TABLE IF NOT EXISTS bridge_relay_out (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -75,6 +76,7 @@ def migrate(conn) -> None:
         );
         """
     )
+    _migrate_session_key(conn)
     # BRIDGEREPLY: external message id of the sent question + closed marker.
     cols = {r[1] for r in conn.execute("PRAGMA table_info(bridge_relay_out)")}
     for name, ddl in (("ext_msg_id", "TEXT"), ("answered_at", "REAL"),
@@ -86,6 +88,44 @@ def migrate(conn) -> None:
         except Exception as exc:  # noqa: BLE001 - a parallel migrate won the race
             if "duplicate column" not in str(exc).lower():
                 raise
+
+
+def _session_pk(conn) -> list:
+    rows = conn.execute("PRAGMA table_info(bridge_sessions)").fetchall()
+    return sorted(str(r[1]) for r in rows if r[5])
+
+
+def _migrate_session_key(conn) -> None:
+    """BRIDGEFIX3: one session per (broker, channel). The old table keyed by broker only
+    is rebuilt once inside one transaction; a parallel migrate re-checks the key."""
+    if _session_pk(conn) == ["broker_id", "channel"]:
+        return
+    try:
+        conn.commit()
+        conn.execute("BEGIN IMMEDIATE")
+    except Exception as exc:  # noqa: BLE001 - locked: another migrate is doing it
+        if "locked" in str(exc).lower() or "busy" in str(exc).lower():
+            return
+        raise
+    try:
+        if _session_pk(conn) != ["broker_id", "channel"]:
+            conn.execute("DROP TABLE IF EXISTS bridge_sessions_new")
+            conn.execute(
+                "CREATE TABLE bridge_sessions_new (broker_id INTEGER NOT NULL,"
+                " channel TEXT NOT NULL, last_at REAL NOT NULL,"
+                " PRIMARY KEY (broker_id, channel))")
+            conn.execute(
+                "INSERT OR REPLACE INTO bridge_sessions_new(broker_id,channel,last_at)"
+                " SELECT broker_id,channel,last_at FROM bridge_sessions")
+            conn.execute("DROP TABLE bridge_sessions")
+            conn.execute("ALTER TABLE bridge_sessions_new RENAME TO bridge_sessions")
+        conn.execute("COMMIT")
+    except Exception:
+        try:
+            conn.execute("ROLLBACK")
+        except Exception:  # noqa: BLE001
+            pass
+        raise
 
 
 def open_session(broker_id: int, channel: str, *, now=None, path=None) -> None:
@@ -102,12 +142,16 @@ def active_channel(broker_id: int, *, channel=None, now=None, path=None):
     stamp = time.time() if now is None else float(now)
     with closing(connect(path)) as conn:
         migrate(conn)
-        row = conn.execute(
-            "SELECT channel, last_at FROM bridge_sessions WHERE broker_id=?",
-            (int(broker_id),)).fetchone()
+        if channel is not None:
+            row = conn.execute(
+                "SELECT channel, last_at FROM bridge_sessions"
+                " WHERE broker_id=? AND channel=?", (int(broker_id), channel)).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT channel, last_at FROM bridge_sessions WHERE broker_id=?"
+                " AND last_at>=? ORDER BY last_at DESC LIMIT 1",
+                (int(broker_id), stamp - SESSION_SECONDS)).fetchone()
     if not row or stamp - float(row["last_at"]) > SESSION_SECONDS:
-        return None
-    if channel is not None and row["channel"] != channel:
         return None
     return row["channel"]
 
@@ -324,6 +368,28 @@ def relay_by_ext_ids(broker_id: int, channel: str, ext_ids, *, path=None):
             f" AND ext_msg_id IN ({marks}) ORDER BY id DESC LIMIT 1",
             (int(broker_id), channel, *ids)).fetchone()
         return dict(row) if row else None
+
+
+def channel_for_message(broker_id: int, tg_message_id, *, path=None):
+    """Channel of the bridge post/question a Telegram message belongs to (BRIDGEFIX3):
+    newest row of bridge_relay_out / bridge_source with this tg_message_id."""
+    if tg_message_id is None:
+        return None
+    try:
+        mid = int(tg_message_id)
+    except (TypeError, ValueError):
+        return None
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        best = None
+        for table in ("bridge_relay_out", "bridge_source"):
+            row = conn.execute(
+                f"SELECT channel, created_at, id FROM {table} WHERE broker_id=?"
+                " AND tg_message_id=? ORDER BY created_at DESC, id DESC LIMIT 1",
+                (int(broker_id), mid)).fetchone()
+            if row and (best is None or float(row["created_at"]) > best[0]):
+                best = (float(row["created_at"]), row["channel"])
+        return best[1] if best else None
 
 
 def latest_version(broker_id: int, channel: str, tg_message_id, *, path=None):

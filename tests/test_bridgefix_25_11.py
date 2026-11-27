@@ -50,6 +50,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -88,7 +89,9 @@ def _pn(text, p="anh"):
 TEXT_WAIT_JOB = "text_wait_review_job"   # K1: async def text_wait_review_job(ctx) trong intake/feat_bridge.py
 REVIEW_PHOTO_VI = "Em chưa chắc {n} ảnh này thuộc bài nào, đã đưa vào mục Cần xem trong TrueNest để anh/chị ghép."
 REVIEW_PHOTO = _pn(REVIEW_PHOTO_VI)
-REVIEW_TEXT_VI = "Em chưa chắc tin này đi với ảnh nào, đã đưa vào mục Cần xem trong TrueNest để anh/chị ghép."
+# BRIDGEFIX3 (Khanh 27/11 "Đổi lời cho khớp"): câu 10 phút báo bài vẫn giữ + ảnh sau sẽ được hỏi ghép.
+REVIEW_TEXT_VI = ("Quá 10 phút chưa có ảnh, bài vẫn được giữ 5 ngày. "
+                  "Ảnh anh/chị gửi sau em sẽ hỏi anh/chị có ghép vào bài này không.")
 REVIEW_TEXT = _pn(REVIEW_TEXT_VI)
 TEXT_WAIT_VI = "Đã nhận tin, anh/chị gửi ảnh trong 10 phút nhé."
 TEXT_WAIT = _pn(TEXT_WAIT_VI)
@@ -721,7 +724,8 @@ def test_quoted_answers_reply_to_card_and_quote_the_answer(broker):
 
 
 def _review_rows(relay):
-    return [r for r in relay if r["text"].startswith("Em chưa chắc")]
+    # BRIDGEFIX3: câu 10 phút cho bài chữ mở đầu bằng "Quá 10 phút" (câu ảnh lẻ vẫn "Em chưa chắc").
+    return [r for r in relay if r["text"].startswith(("Em chưa chắc", "Quá 10 phút"))]
 
 
 def _items():
@@ -1062,7 +1066,9 @@ def test_c_join_thresholds_follow_the_constants(broker):
     photo_part = relay[steps[3]["n_relay"]:steps[5]["n_relay"]]
     assert not [r for r in photo_part if r["text"].startswith("Đã ghép")], \
         ("ảnh 30 s > ngưỡng 5 s: không tự ghép", [r["text"][:30] for r in photo_part])
-    assert REVIEW_PHOTO.format(n=2) in [r["text"] for r in photo_part], [r["text"][:30] for r in photo_part]
+    # BRIDGEFIX3 (Khanh 27/11 "Hỏi lại Có/Không"): quá ngưỡng + đúng 1 bài chữ đang giữ cùng kênh -> hỏi ghép.
+    assert [r for r in photo_part if re.match(r"^Ghép (\d+ )?ảnh này vào bài", r["text"])], \
+        ("quá ngưỡng, 1 bài chữ cùng kênh: hỏi Có/Không", [r["text"][:30] for r in photo_part])
     text_part = relay[steps[6]["n_relay"]:]
     assert not [r for r in text_part if r["text"].startswith("Đã ghép")], \
         ("chữ 30 s sau mục ảnh > ngưỡng 5 s: không tự ghép", [r["text"][:30] for r in text_part])

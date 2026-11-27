@@ -456,9 +456,16 @@ async def _story(steps):
                 payload["src_ref"] = f["src_ref"]
             db.queue_notification("bridge_forward", None, payload)
         elif "wait_card" in st:
+            # BRIDGEFIX3: {"wait_card": s, "new": true} waits for a card with a cfm:save: data not seen
+            # before this step (a second post's card), not for any card already on screen.
+            seen = ({d for c in CALLS for d in _buttons(c) if d and d.startswith("cfm:save:")}
+                    if st.get("new") else None)
             for _ in range(int(st["wait_card"] * 10)):
                 await asyncio.sleep(0.1)
-                if _card()[0]:
+                if seen is None and _card()[0]:
+                    break
+                if seen is not None and any(d and d.startswith("cfm:save:") and d not in seen
+                                            for c in CALLS for d in _buttons(c)):
                     break
             await asyncio.sleep(0.5)
         elif "sleep" in st:

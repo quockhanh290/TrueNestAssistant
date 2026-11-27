@@ -271,7 +271,7 @@ def test_2_b1_each_channel_answers_its_own_open_question(broker):
         {"answer": {"text": "1", "quote": "card", "src_ref": "ZR1", "channel": "zalo"}},             # 4 -> câu hỏi Zalo
         {"quiet": 0.8},                                                                               # 5
         {"forward": {"text": texts[3], "photos": pb, "src_ref": "SRC_WB", "channel": "whatsapp"}},  # 6
-        {"wait_card": 15}, {"quiet": 1.0}, {"mark_sent": True},                                       # 7-9
+        {"wait_card": 15, "new": True}, {"quiet": 1.0}, {"mark_sent": True},                          # 7-9
         {"answer": {"text": "1", "quote": "card", "src_ref": "WR1", "channel": "whatsapp"}},         # 10 -> câu hỏi WA
         {"quiet": 0.8}, {"mark_sent": True},                                                          # 11-12
         {"answer": {"text": "1", "quote": "last_options", "src_ref": "ZR2", "channel": "zalo"}},     # 13 trả lời Zalo

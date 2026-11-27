@@ -26,6 +26,8 @@ const OUTBOX_BACKOFF = [60, 300, 900];
 const RATE_LIMIT = 20;
 const GUIDE_INTERVAL = 3600;
 const ACK_TEXT = "⏳ Em đã nhận, đang đọc tin…";
+// BRIDGEFIX3: one fixed sentence when a short answer finds no live session (Telegram holds the question).
+const EXPIRED_ANSWER_TEXT = "Câu hỏi này đã hết hạn trả lời ở đây. Anh/chị mở bot TrueNest trên Telegram để trả lời, hoặc gửi lại bài vào đây nhé.";
 
 const GUIDE_TEXT =
   "Chào anh/chị 👋 Em là Linh, trợ lý TrueNest.\n\n" +
@@ -242,6 +244,15 @@ function createCore(deps) {
       const answered = await deps.answerToBot(...answerArgs);
       if (answered && answered.ok) {
         console.log(`bridge answer kind=${answered.kind} quote=${answered.quote || "none"} why=${answered.why || "none"}`);
+        return;
+      }
+      // BRIDGEFIX3: never swallow an answer silently; say why it was dropped (reason only).
+      const why = String((answered && answered.error) || "unknown").replace(/[^\w]/g, "_");
+      console.log(`bridge answer drop why=${why}`);
+      const shortAnswer = /^\s*\d+\.?\s*$/.test(ev.body || "")
+        || (Array.isArray(raw.replyTo) && raw.replyTo.length > 0);
+      if (why === "no_session" && shortAnswer) {
+        await deps.send(sender, EXPIRED_ANSWER_TEXT, null);
         return;
       }
     }
