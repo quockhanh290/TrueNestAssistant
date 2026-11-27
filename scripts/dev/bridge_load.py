@@ -140,7 +140,11 @@ class H(logging.Handler):
     def emit(self, r):
         msg = r.getMessage()
         if r.levelno >= logging.WARNING or "bridge outbox" in msg:
-            LOGREC.append((r.levelname, r.name, msg[:300], bool(r.exc_info)))
+            tb = ""
+            if r.exc_info:
+                import traceback
+                tb = "".join(traceback.format_exception(*r.exc_info))[-2500:]
+            LOGREC.append((r.levelname, r.name, msg[:300], bool(r.exc_info), tb))
 logging.getLogger().addHandler(H()); logging.getLogger().setLevel(logging.INFO)
 
 from telegram import Update
@@ -246,6 +250,10 @@ class FakeReq(BaseRequest):
             rec = (now(), m, cid, "", [], first, None)
             SENT.append(rec); BY_UID[cid].append(rec)
             ch = NEXT_POST.pop(cid, None)
+            cap0 = ((media or [{}])[0] or {}).get("caption") or "" if isinstance((media or [{}])[0], dict) else ""
+            for lbl, ch_ in (("Zalo", "zalo"), ("WhatsApp", "whatsapp")):
+                if cap0.startswith(f"📥 Tin chuyển từ {lbl}"):   # BRIDGELANE b: tieu de trong chu thich album
+                    ch = ch_
             for r_ in res:
                 if ch: POST_MID[r_["message_id"]] = ch
         elif m == "getFile":
@@ -257,6 +265,31 @@ class FakeReq(BaseRequest):
         return 200, json.dumps({"ok": True, "result": res}).encode()
 
 AI_CALLS = []
+# cho trong bo gioi han 30 loi goi/giay cua bot (tgkit.tg_rate_limit), theo endpoint
+LIMWAIT = collections.defaultdict(list)
+CALLS_BY_CHAT = collections.defaultdict(collections.Counter)   # chat -> endpoint -> so loi goi
+CALL_TIMES = []                                                 # thoi diem moi loi goi qua bo gioi han
+CHAT_LOG = collections.defaultdict(list)                        # chat -> [(t, endpoint)]
+UID_CH = {}                                                     # motkenh: uid -> kenh
+from tgkit import tg_rate_limit as _trl
+_orig_pr = _trl.IntakeRateLimiter.process_request
+async def _tap_pr(self, callback, args, kwargs, endpoint, data, rate_limit_args):
+    t_in = time.monotonic(); first = []
+    try:
+        _cid = int((data or {}).get("chat_id") or 0)
+        CALLS_BY_CHAT[_cid][endpoint] += 1; CHAT_LOG[_cid].append((now(), endpoint))
+    except Exception: pass
+    low = bool(getattr(_trl, "is_low_priority", lambda: False)())
+    async def cb(*a, **k):
+        if not first: first.append(time.monotonic()); CALL_TIMES.append(now())
+        return await callback(*a, **k)
+    try:
+        return await _orig_pr(self, cb, args, kwargs, endpoint, data, rate_limit_args)
+    finally:
+        if first:
+            LIMWAIT[endpoint].append(first[0] - t_in)
+            LIMWAIT["_low" if low else "_high"].append(first[0] - t_in)
+_trl.IntakeRateLimiter.process_request = _tap_pr
 def _fake_call_model(text, *, timeout=8):
     d = random.uniform(args.ai_min, args.ai_max)
     t = now(); time.sleep(d)
@@ -499,6 +532,7 @@ async def chain(uid, ch, t_post):
 
 async def person_one(uid):
     ch = ("zalo", "zalo", "whatsapp", "whatsapp", "tg")[(uid - 20000) % 5]
+    UID_CH[uid] = ch
     await asyncio.sleep(random.uniform(0, args.window * 0.5))
     t = now(); REC[(uid, KEYS[ch][0])] = {"t_in": t}
     if ch == "tg":
@@ -551,7 +585,7 @@ async def start_app():
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from concur_taps import pct
 
-WD = {"samples": collections.Counter(), "stall_s": 0.0, "stop": False}
+WD = {"samples": collections.Counter(), "chains": collections.Counter(), "stall_s": 0.0, "stop": False}
 def wd_start(loop):
     tid = threading.get_ident(); st = {"posted": None}
     def beat(): st["posted"] = None
@@ -565,12 +599,16 @@ def wd_start(loop):
             elif n_ - st["posted"] > 0.2:
                 fr = sys._current_frames().get(tid)
                 if fr is None: continue
-                deep = None; f = fr
+                deep = None; f = fr; chain = []
                 while f is not None:
                     fn = f.f_code.co_filename
-                    if fn.startswith(TREE) and "site-packages" not in fn and "bridge_load" not in fn:
-                        deep = f"{os.path.relpath(fn, TREE)}:{f.f_code.co_name}"; break
+                    if fn.startswith(TREE) and "site-packages" not in fn:
+                        tag = f"{os.path.basename(fn)}:{f.f_code.co_name}:{f.f_lineno}"
+                        if "bridge_load" not in fn and deep is None:
+                            deep = f"{os.path.relpath(fn, TREE)}:{f.f_code.co_name}"
+                        if len(chain) < 8: chain.append(tag)
                     f = f.f_back
+                if chain: WD["chains"][" < ".join(chain)] += 0.05
                 WD["samples"][deep or "(thu vien) " + os.path.basename(fr.f_code.co_filename) + ":" + fr.f_code.co_name] += 0.05
                 WD["stall_s"] += 0.05
     threading.Thread(target=run, daemon=True).start()
@@ -645,6 +683,22 @@ def cross_eaten(uids):
     got["by_route"] = dict(got["by_route"])
     return got
 
+def outbox_wait():
+    """Cho trong outbox (sent_at = luc lay ra - created_at), theo loai dong cau."""
+    con = _real_connect(DBP)
+    try:
+        rows = con.execute("SELECT ntype, sent_at - created_at FROM outbox_notifications"
+                           " WHERE ntype LIKE 'bridge%' AND sent_at IS NOT NULL").fetchall()
+        unsent = con.execute("SELECT COUNT(*) FROM outbox_notifications WHERE ntype LIKE 'bridge%'"
+                             " AND sent_at IS NULL").fetchone()[0]
+    finally:
+        con.close()
+    out = {"unsent": unsent}
+    for nt in ("bridge_forward", "bridge_answer", None):
+        w = [x for t, x in rows if nt is None or t == nt]
+        out[nt or "all"] = {"n": len(w), "p50": pct(w, 50), "p95": pct(w, 95), "max": pct(w, 100)}
+    return out
+
 def summarise(uids, t0, t1, lag):
     out = {"n": args.n, "rep": args.rep, "mode": args.mode, "label": args.label, "busy": args.busy or "may ranh", "cpu10s_before": args.cpu_load,
            "api_delay": args.api_delay, "ai_s": [args.ai_min, args.ai_max], "poll_s": args.poll, "run_seconds": round(t1 - t0, 1)}
@@ -668,6 +722,24 @@ def summarise(uids, t0, t1, lag):
     out["all"] = {"steps_recorded": len(REC), "steps_expected": args.n * (3 if args.mode == "motkenh" else len(STEPS)),
                   "ack_p50": pct(allack, 50), "ack_p95": pct(allack, 95), "done_p50": pct(alldone, 50), "done_p95": pct(alldone, 95),
                   "lost": sum(1 for r in REC.values() if not r.get("ok"))}
+    per = collections.defaultdict(collections.Counter); cnt = collections.Counter()
+    for uid, ch in UID_CH.items():
+        cnt[ch] += 1; per[ch].update(CALLS_BY_CHAT.get(uid, {}))
+    out["calls_per_broker_by_channel"] = {ch: {k: round(v / cnt[ch], 2) for k, v in sorted(c.items())} | {"_tong": round(sum(c.values()) / cnt[ch], 2)}
+                                          for ch, c in per.items()}
+    # so loi goi Telegram cua chinh chat do trong khoang [bat dau buoc, xong buoc], theo buoc
+    stepc = collections.defaultdict(list)
+    for (uid, k), r in REC.items():
+        if r.get("t_done") is None: continue
+        lo, hi = r["t_in"], r["t_in"] + r["t_done"]
+        stepc[k].append(collections.Counter(e for t, e in CHAT_LOG.get(uid, []) if lo <= t <= hi))
+    out["calls_per_step"] = {k: {e: round(sum(c[e] for c in v) / len(v), 2) for e in sorted(set().union(*v))}
+                             | {"_tong": round(sum(sum(c.values()) for c in v) / len(v), 2)}
+                             for k, v in sorted(stepc.items()) if v}
+    if CALL_TIMES:
+        sec = collections.Counter(int(t) for t in CALL_TIMES)
+        out["call_rate_per_s"] = {"max": max(sec.values()), "giay_>=28": sum(1 for v in sec.values() if v >= 28),
+                                  "khoang_s": round(max(CALL_TIMES) - min(CALL_TIMES), 1), "tong": len(CALL_TIMES)}
     out["answers"] = dict(ANSWER_RES); out["edge_calls"] = dict(EDGE_CALLS); out["edge_errors"] = EDGE_ERR[:5]
     out["relay_delivered"] = len(DELIV_ALL)
     out["updates"] = {"in": NIN[0], "started": len(T_START), "done": len(T_END), "sent_msgs": len(SENT),
@@ -691,6 +763,12 @@ def summarise(uids, t0, t1, lag):
     out["ai_calls"] = len(AI_CALLS)
     out["stall_top"] = [(k, round(v, 2)) for k, v in WD["samples"].most_common(8)]
     out["stall_s"] = round(WD["stall_s"], 2)
+    out["stall_chains"] = [(k, round(v, 2)) for k, v in WD["chains"].most_common(6)]
+    out["log_tracebacks"] = sorted({l[4] for l in LOGREC if len(l) > 4 and l[4]})[:4]
+    out["outbox_wait_s"] = outbox_wait()
+    allw = LIMWAIT["_low"] + LIMWAIT["_high"]
+    out["limiter_wait_s"] = {"all": {"n": len(allw), "p50": pct(allw, 50), "p95": pct(allw, 95), "max": pct(allw, 100)},
+                             **{k: {"n": len(v), "p95": pct(v, 95)} for k, v in LIMWAIT.items() if len(v) >= 20}}
     a = out["all"]
     out["PASS"] = bool(a["ack_p95"] is not None and a["ack_p95"] <= 5 and a["done_p95"] is not None and a["done_p95"] <= 10
                        and a["lost"] == 0 and out["sqlite"]["locked"] == 0 and out["ordering_violations"] == 0
