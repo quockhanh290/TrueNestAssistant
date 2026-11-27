@@ -3045,15 +3045,8 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
                  if action == "keep_text_again" else 1)
         _forward_state(ctx, msg, "text", draft_id=row["id"], burst=burst)
         if fwd_source in ("Zalo", "WhatsApp") and not same_lot:
-            # Telegram đã có câu giữ bài nói rõ 10 phút + 5 ngày; Zalo/WA nhận câu 10 phút ghi thẳng hàng cầu.
-            channel = review_queue.channel_of_source(fwd_source)
-            if not bridge_db.active_channel(uid, channel=channel):
-                channel = None
-            if channel:
-                src = bridge_db.source_for_message(uid, channel, msg.message_id)
-                bridge_db.add_relay(
-                    uid, channel, f"Đã nhận tin, {get_pronoun(uid)} gửi ảnh trong 10 phút nhé.",
-                    [], None, quote_ref=(src or {}).get("src_ref"))
+            # Điều phối 27/11 (A, sau C1): Zalo/WA nhận đúng một câu là câu giữ bài (chép theo C1,
+            # đủ 10 phút + 5 ngày + Hủy); bỏ câu "Đã nhận tin, … 10 phút" riêng của khung 25/11.
             bridge_db.mark_text_wait_sent(row["id"], uid)
 
 
@@ -3214,10 +3207,22 @@ async def _process_buffer_in_channel(uid, buf, ctx, field_overrides=None,
                 f" {get_pronoun(uid).capitalize()} xác nhận tin trước xong, em hiện tin này tiếp nhé!",
                 **send_kw)
         resent = await _resend_restored_confirming(ctx, chat_id, uid)
-        if bridge_channel and not resent:
-            await _send_current_confirming_card(
-                ctx, chat_id, uid, ctx.user_data[_cc.CK()]["listing_id"])
-        return listing_id
+        current_card = ctx.user_data.get(_cc.CK())
+        queue = ctx.user_data.get(_cc.QK()) or []
+        if current_card is None and any(item is confirming_data for item in queue):
+            # BRIDGELOAD tron 100 (27/11): while the awaits above ran, another task of this
+            # user closed the open card without showing the queue (KeyError 'confirming',
+            # album dropped). This post is still queued: take it out and show its card now.
+            rest = [item for item in queue if item is not confirming_data]
+            if rest:
+                ctx.user_data[_cc.QK()] = rest
+            else:
+                ctx.user_data.pop(_cc.QK(), None)
+        else:
+            if bridge_channel and not resent and current_card:
+                await _send_current_confirming_card(
+                    ctx, chat_id, uid, current_card["listing_id"])
+            return listing_id
     l = db.get_listing(listing_id)
     if fwd_source and l and not buf.get("duplicate_of"):
         # Button run 6/11 btn6: album forwarded first, its text after. The
@@ -5455,6 +5460,21 @@ def _missing_choices():
     }
 
 
+def _choice_code_for_label(field, text):
+    """A typed answer that is exactly a button label of this field -> that button's code."""
+    key = " ".join(str(text or "").split()).casefold()
+    for code, label in _missing_choices().get(field, []):
+        if " ".join(str(label).split()).casefold() == key:
+            return code
+    return text
+
+
+def _choice_labels_text(field):
+    """'Đầy đủ, Cơ bản hoặc Không': the button labels, same source as the keyboard."""
+    labels = [label for _code, label in _missing_choices().get(field, [])]
+    return ", ".join(labels[:-1]) + " hoặc " + labels[-1] if len(labels) > 1 else "".join(labels)
+
+
 def _missing_keyboard(listing_id, field):
     values = _missing_choices().get(field, [])
     buttons = [InlineKeyboardButton(label, callback_data=(
@@ -6914,6 +6934,9 @@ async def _handle_answer(update, ctx, awaiting, text):
     parsed = dict(listing["parsed"])
     previous_parsed = dict(parsed)
     success_message = None
+    # Thử WA staging 27/11: gõ đúng chữ trên nút ("Đầy đủ", "1PN", "Cho nuôi", "Mặt bằng/văn
+    # phòng"...) bị hỏi lại hoặc đọc sai; nhãn nút -> mã của nút, cùng nguồn _missing_choices.
+    text = _choice_code_for_label(field, text)
     if field == "price_vnd":
         if listing_rules.price_step_new_post(text):
             ctx.user_data.pop("awaiting", None)
@@ -6985,7 +7008,7 @@ async def _handle_answer(update, ctx, awaiting, text):
         value, _ = listing_parser.parse_furnishing(str(text))
         value = value or str(text).strip().lower()
         if value not in ("full", "basic", "empty"):
-            await retry_missing(f"{get_pronoun(uid).capitalize()} chọn Full, Cơ bản hoặc Trống giúp em nhé?")
+            await retry_missing(f"{get_pronoun(uid).capitalize()} chọn {_choice_labels_text('furnishing')} giúp em nhé?")
             return
         parsed[field] = value
         success_message = "Đã nhận nội thất ✓"

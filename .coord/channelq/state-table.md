@@ -100,3 +100,16 @@ của luồng Telegram vào Zalo khi phiên mở (lùi `active_channel`), nên k
 Test đổi theo Y (Khanh 27/11 tách 3 luồng + chọn A; điều phối chọn Y 27/11): bridgeack_fix_25_11 Q1/Q2, bridgefix_r3_25_11 — Q2/r3 đi qua cầu thật (update gắn kênh, bước chờ ở ô Zalo), Q1 dùng nhãn forward "Zalo" + khoá hàng chờ theo kênh.
 Câu gợi ý "bấm Trả lời vào tin này" bên Telegram: KHÔNG có câu sẵn; không thêm câu mới.
 Còn lại: câu hỏi "huỷ cả tin đang giữ?" (offer_cancel_all_held, có nút) vẫn ở Telegram; thứ tự `on_text` (bước chữ khác của Telegram) chưa đo.
+
+## Phần 3 — thử WA staging 27/11 07:05–07:10, C1, câu hỏi lại theo nhãn, KeyError BRIDGELOAD
+
+| Mục | Trước | Sau | Test |
+|---|---|---|---|
+| (a) Mã liên kết / HUY LINK / LUU / BO khi phiên WA mở | gửi sang bot như câu trả lời | cầu xử lý trước nhánh phiên (Zalo vốn xét mã trước; nay cả từ khoá) | channelq5 wa_*, channelq3 HUY LINK, test_channelq.js |
+| (b) Phiên mở, tin cuối "Đã lưu ✅", không câu hỏi/thẻ mở | chữ gõ thành câu trả lời, bài mới mất | `nothing_waiting`: cầu gom như bài mới (WA + Zalo) | channelq5 after_saved_*, test_channelq.js nothing_waiting |
+| (c) C1 — câu bot khi làm việc của Zalo/WA | chỉ loại `relay_as` + cần phiên | mọi câu về kênh của việc (`relay_channel_hint`), không cần phiên; Telegram/job trần không chép; vế "…, hoặc bấm ☰ Trang chính…" bị cắt thay vì bỏ cả câu | channelq5 TestEveryMessageOfBridgeWorkGoesBack |
+| Câu hỏi lại nội thất | chữ gõ cứng lệch nút | lấy nhãn từ `_missing_choices` (cùng nguồn nút); gõ đúng nhãn nút = chọn nút | channelq3 TestReaskTextMatchesButtons |
+| KeyError 'confirming' `_process_buffer` | bài thứ hai bị bỏ | thẻ đóng giữa chừng → bài ra thẻ đường thường | channelq4_race (telegram + zalo) |
+
+Câu chờ ảnh của bài chữ từ Zalo/WA — điều phối chọn A 27/11: Zalo/WA nhận đúng một câu là câu giữ bài (đủ 10 phút + 5 ngày + Hủy), bỏ câu "Đã nhận tin, … gửi ảnh trong 10 phút nhé." của khung 25/11 (giữ mark_text_wait_sent); Telegram như cũ. Test đổi: bridgefix_25_11 (K1 morning, K1 đếm, E5), bridgefix2_27_11 test_4. Câu "Em nhận bài (chuyển tiếp từ …) … đang đọc" bị bộ lọc "chuyển tiếp từ" bỏ, không trùng câu báo nhận của cầu.
+Nút "Đã xử lý bên <kênh>" (bdone:) trên Telegram: câu trả lời ở lại Telegram (bridgefix2_m5 5c).

@@ -355,6 +355,8 @@ def resolve_origin(update) -> str:
             qid = str(getattr(q, "id", "") or "")
             if qid.startswith("bridge:"):
                 return norm(qid.split(":")[1])
+            if str(getattr(q, "data", "") or "").startswith("bdone:"):
+                return "telegram"   # "Đã xử lý bên <kênh>" is Telegram's own note (feat_bridge.HANDLED_PREFIX)
             # Khanh 27/11 (A): a button on the Telegram copy of a Zalo/WA question answers
             # in that channel.
             return _copy_channel(getattr(q, "from_user", None), getattr(q, "message", None))                 or "telegram"

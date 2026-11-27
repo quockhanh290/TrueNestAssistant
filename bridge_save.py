@@ -200,6 +200,14 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
     quote = "matched" if quoted else ("unmatched" if ids else "none")
     open_rows = bridge_db.open_relays(telegram_id, channel)
     numbered = re.fullmatch(r"\s*(\d+)\.?\s*", original)
+    if not numbered and not quoted and not open_rows:
+        # Thử WA staging 27/11 07:09: the session stays open 30 min after "Đã lưu ✅", so a new
+        # text was taken as an answer. Nothing waiting (the last message sent to this channel
+        # is the "Đã lưu" line, no open question) -> not an answer: the bridge batches it as
+        # a new post.
+        last = bridge_db.latest_relay(telegram_id, channel)
+        if last is not None and str(last.get("text") or "").startswith("Đã lưu ✅"):
+            return {"ok": False, "error": "nothing_waiting"}
 
     def pick(row, n):
         return next((o for o in row["options"] if o.get("n") == n), None)

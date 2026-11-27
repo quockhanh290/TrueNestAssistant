@@ -237,7 +237,10 @@ function createCore(deps) {
       return;
     }
 
-    if (ev.kind === "text" && text.length <= 300 && deps.answerToBot) {
+    // Thử WA staging 27/11 07:05 (cùng lỗi ở Zalo): từ khoá HUY LINK / LUU / BO xét trước nhánh
+    // phiên hỏi-đáp, không bị gửi sang bot như câu trả lời.
+    const isKeyword = ev.kind === "text" && ["HUY LINK", "LUU", "BO"].includes(text.toUpperCase());
+    if (ev.kind === "text" && !isKeyword && text.length <= 300 && deps.answerToBot) {
       const srcRef = raw.quoteData ? JSON.stringify(raw.quoteData) : null;
       const answerArgs = [tgId, ev.body || "", raw.replyTo || []];
       if (srcRef !== null) answerArgs.push(srcRef);

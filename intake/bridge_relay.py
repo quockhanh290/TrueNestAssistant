@@ -113,14 +113,32 @@ def _u16(value: str) -> int:
     return len(value.encode("utf-16-le")) // 2
 
 
+_FORBIDDEN_LINES = ("chuyển tiếp từ", "telegram", "http", "trang chính", "mini app", "web app")
+
+
+def trim_app_clauses(text) -> str:
+    """C1 (Khanh 27/11): a line that only ends with a pointer to the Telegram app ("…, hoặc bấm
+    ☰ Trang chính bên dưới…") keeps its first part instead of being dropped whole; no new words."""
+    out = []
+    for line in str(text or "").splitlines():
+        low = line.casefold()
+        hits = [low.find(w) for w in _FORBIDDEN_LINES if w in low]
+        if hits:
+            head = line[:min(hits)]
+            cut = max(head.rfind(", "), head.rfind(". "))
+            if cut > 0 and head[:cut].strip():
+                line = head[:cut].rstrip(" ,") + "."
+        out.append(line)
+    return "\n".join(out)
+
+
 def build_bridge_text(html_text, options) -> tuple[str, list]:
     """Render the one canonical bridge string and zca UTF-16 style ranges."""
     parser = _StyledText()
     parser.feed(str(html_text or ""))
     parser.close()
     text = unicodedata.normalize("NFC", "".join(parser.parts))
-    forbidden_lines = ("chuyển tiếp từ", "telegram", "http", "trang chính",
-                       "mini app", "web app")
+    forbidden_lines = _FORBIDDEN_LINES
     text = "\n".join(line for line in text.splitlines()
                      if not any(word in line.casefold() for word in forbidden_lines))
     # BRIDGEBLANK 27/11: a dropped line (e.g. "↗️ chuyển tiếp từ") sat between two blank lines;
@@ -305,8 +323,21 @@ class RelayRequest(BaseRequest):
                         styles_json=previous.get("styles_json"), sent_at=time.time())
                 return result
             if (_suppressed.get() or endpoint not in _TEXT_ENDPOINTS
-                    or not isinstance(data, dict) or kind is None):
+                    or not isinstance(data, dict)):
                 return result
+            echo = None
+            if kind is None:
+                # Khanh 27/11 (C1, thay khung 25/11 "Zalo chỉ có thẻ, câu hỏi trường thiếu và
+                # Lưu"): every message the bot sends while doing Zalo / WhatsApp work (an
+                # off-topic note, "Em đã giữ bài…", ...) goes back to that channel. The channel
+                # is the work's own (job / incoming post), never "the latest open session".
+                from core import confirm_channel
+                echo = confirm_channel.relay_channel_hint()
+                if echo not in ("zalo", "whatsapp"):
+                    return result
+                if endpoint != "sendMessage" and endpoint != "sendPhoto" and                         bridge_db.channel_for_message(int(data.get("chat_id")),
+                                                      data.get("message_id")) != echo:
+                    return result   # an edit: only of a message already sent to that channel
             broker_id = int(data.get("chat_id"))
             reply = data.get("reply_to_message_id")
             if reply is None:
@@ -325,6 +356,8 @@ class RelayRequest(BaseRequest):
                     channel = bridge_db.active_channel(broker_id)
                 elif hint != "telegram" and bridge_db.active_channel(broker_id, channel=hint):
                     channel = hint
+            if echo is not None:
+                channel = echo
             if channel is None:
                 return result
             raw_text, options = relay_content(data)
@@ -333,6 +366,8 @@ class RelayRequest(BaseRequest):
                 title = re.sub(r"^Đã lưu ✅\s*\((.*)\)$", r"\1", first)
                 raw_text = f"Đã lưu ✅ {title}" if title and title != first else first
                 options = []
+            if echo is not None:
+                raw_text = trim_app_clauses(raw_text)
             text, styles = build_bridge_text(raw_text, options)
             if not text:
                 return result
@@ -358,7 +393,8 @@ class RelayRequest(BaseRequest):
             styles_json = (json.dumps(styles, ensure_ascii=False)
                            if os.environ.get("BRIDGE_ZALO_STYLES") == "1" else None)
             bridge_db.add_relay(broker_id, channel, text, options, mid,
-                                quote_ref=quote_ref, styles_json=styles_json)
+                                quote_ref=quote_ref, styles_json=styles_json,
+                                require_session=echo is None)
         except Exception:
             log.debug("bridge relay capture failed", exc_info=True)
         return result

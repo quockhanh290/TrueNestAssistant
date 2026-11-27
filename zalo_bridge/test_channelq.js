@@ -69,3 +69,41 @@ test("/HUY không có lô, không phiên: không câu hết hạn, không ack", 
   assert.deepEqual(h.sent, [], "không câu nào từ cầu");
   assert.deepEqual(h.saves, []);
 });
+
+// Thử WA staging 27/11 07:05: từ khoá bị coi là câu trả lời khi phiên đang mở.
+test("HUY LINK khi phiên hỏi-đáp đang mở: huỷ liên kết, không gửi gì sang bot", async () => {
+  const calls = [];   // dbCall ghi lại lời gọi unlink; answerToBot trả ok = phiên đang mở
+  const h2 = (() => {
+    let clock = 4_000_000;
+    const o = { sent: [], answers: [] };
+    const core = createCore({
+      now: () => clock,
+      send: async (z, text) => { o.sent.push(text); },
+      download: async () => Buffer.from(""),
+      dbCall: (...a) => { calls.push(a[0]); return a[0] === "lookup" ? { ok: true, telegram_id: 222 } : { ok: true }; },
+      forwardPost: async () => ({ ok: true, photos_ok: 0, photos_failed: 0 }),
+      tgSend: () => {},
+      answerToBot: async (tgId, text) => { o.answers.push(text); return { ok: true, kind: "text" }; },
+      getRelayRows: async () => [], markRelaySent: async () => {},
+      loadState: () => null, storeState: () => {},
+    });
+    o.core = core;
+    return o;
+  })();
+  await quiet(async () => { await h2.core.handleMessage(Z, txt("k1", "huy link")); });
+  assert.deepEqual(h2.answers, [], "từ khoá không gửi sang bot");
+  assert.ok(calls.includes("unlink"), "huỷ liên kết");
+  assert.ok(h2.sent.some((t) => t.startsWith("✅ Đã huỷ liên kết")), JSON.stringify(h2.sent));
+});
+
+// (b) phiên mở mà không còn câu chờ (bridge_save trả nothing_waiting): chữ là bài mới, cầu gom như thường.
+test("nothing_waiting: chữ ngắn sau 'Đã lưu' vào lô gom, không mất", async () => {
+  const h = harness({ ok: false, error: "nothing_waiting" });
+  await quiet(async () => {
+    await h.core.handleMessage(Z, txt("n1", "Cho thuê 1PN Mỹ Khê 8tr, 0905111222"));
+    h.advance(600);
+    await h.core.tick();
+  });
+  assert.deepEqual(h.answers, ["Cho thuê 1PN Mỹ Khê 8tr, 0905111222"]);
+  assert.equal(h.saves.length, 1, "bài được chuyển như khi không có phiên");
+});

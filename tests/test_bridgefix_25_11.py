@@ -94,7 +94,8 @@ REVIEW_TEXT_VI = ("Quá 10 phút chưa có ảnh, bài vẫn được giữ 5 ng
                   "Ảnh anh/chị gửi sau em sẽ hỏi anh/chị có ghép vào bài này không.")
 REVIEW_TEXT = _pn(REVIEW_TEXT_VI)
 TEXT_WAIT_VI = "Đã nhận tin, anh/chị gửi ảnh trong 10 phút nhé."
-TEXT_WAIT = _pn(TEXT_WAIT_VI)
+TEXT_WAIT = _pn(TEXT_WAIT_VI)   # khung 25/11; điều phối 27/11 (A): Zalo/WA không còn nhận câu này
+HELD = "Em đã giữ bài"
 DUP_REVIEW_VI = ("Tin này giống một căn đã có, em đã đưa vào mục Cần xem trong TrueNest để anh/chị "
               "chọn giữ hay cập nhật.")
 DUP_REVIEW = _pn(DUP_REVIEW_VI)
@@ -659,9 +660,11 @@ def test_morning_25_11_text_then_photos_auto_merge_and_save(broker):
         "F7: không hỏi 'ghép vào bài nào' (paste:pick)"
     photo_step = [s for s in res["steps"] if s["step"] == "forward"][1]
     before_photos = relay[:photo_step["n_relay"]]
-    assert [r["text"] for r in before_photos] == [TEXT_WAIT], \
-        ("K1: chữ chưa ảnh -> ngay 1 hàng text_wait", [r["text"][:30] for r in before_photos])
-    assert before_photos[0]["options"] == [] and before_photos[0].get("quote_ref") == "SRC_TEXT"
+    # Điều phối 27/11 chọn A (sau C1): đúng một câu, là câu giữ bài (10 phút + 5 ngày + Hủy).
+    held = [r["text"] for r in before_photos]
+    assert len(held) == 1 and held[0].startswith(HELD), \
+        ("K1: chữ chưa ảnh -> đúng 1 câu giữ bài", [t[:30] for t in held])
+    assert "10 phút" in held[0] and "5 ngày" in held[0] and "Hủy bài này" in held[0], held[0]
     merged = [r for r in relay if r["text"].startswith("Đã ghép 3 ảnh vào bài")]
     assert len(merged) == 1 and merged[0]["options"] == [], [r["text"][:30] for r in relay]
     cards = [r for r in relay if any(o["data"].startswith("cfm:save:") for o in r["options"])]
@@ -844,7 +847,9 @@ def test_f10_two_recent_posts_suggest_nearest_k1_job_plain_telegram_unchanged(br
         {"quiet": 1.5}])
     relay, steps = res["relay"], res["steps"]
     texts_out = [r["text"] for r in relay]
-    assert texts_out.count(TEXT_WAIT) == 2, "K1: mỗi tin chữ chưa ảnh một text_wait"
+    assert len([t for t in texts_out if t.startswith(HELD)]) == 2, \
+        ("K1: mỗi tin chữ chưa ảnh một câu giữ bài (A 27/11)", [t[:30] for t in texts_out])
+    assert TEXT_WAIT not in texts_out
     ask = [r for r in relay[steps[4]["n_relay"]:steps[6]["n_relay"]] if r["options"]]
     assert len(ask) == 1 and ask[0]["text"].startswith("Ghép 2 ảnh này vào bài «"), \
         [r["text"][:30] for r in relay]
@@ -1172,10 +1177,10 @@ def test_e_job_retries_after_send_error_and_one_broker_does_not_block_another(br
     n_drafts = len(_sql("SELECT id FROM paste_drafts WHERE broker_id=? AND forward_source='Zalo'"
                         " AND raw_text<>''", (UID,)))
     assert n_drafts >= 1
-    assert [r["text"] for r in relay].count(TEXT_WAIT) == n_drafts, \
-        ("E5: một bài một text_wait", n_drafts, [r["text"][:30] for r in relay])
+    assert len([r for r in relay if r["text"].startswith(HELD)]) == n_drafts, \
+        ("E5: một bài một câu giữ bài (A 27/11)", n_drafts, [r["text"][:30] for r in relay])
     b_rows = [r["text"] for r in _rows_of(UID2)]
-    assert _pn(TEXT_WAIT_VI, "chị") in b_rows, ("B có text_wait", b_rows)
+    assert any(t.startswith("Em đã giữ bài của chị") for t in b_rows), ("B có câu giữ bài", b_rows)
     b_at_fail = res["steps"][8].get("other_texts") or []
     assert _pn(REVIEW_TEXT_VI, "chị") in b_at_fail, ("E4: B được báo ngay trong lượt job mà A lỗi", b_at_fail,
                                       res["steps"][8].get("error"))

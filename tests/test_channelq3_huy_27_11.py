@@ -150,3 +150,94 @@ def test_wa_huy_without_batch_or_session_is_not_the_expired_notice(wa):
     bridge.route_event(phone, Event(sender=phone, kind="text", body="/huy", msg_id="wamid.H2"))
     assert [a[1] for a in answers] == ["/huy"]
     assert graph == [], "không câu hết hạn, không ack lô"
+
+
+# ------------------------------------------------------------------ thử WA staging 27/11 07:05
+@pytest.fixture
+def wa_live(broker, monkeypatch):
+    """Như wa nhưng answer_to_bot thật bị chặn để đếm; phiên WhatsApp đang mở."""
+    from db import whatsapp as wam
+    sys.path.insert(0, str(ROOT / "whatsapp_bridge"))
+    try:
+        bridge = importlib.import_module("bridge")
+    finally:
+        sys.path.remove(str(ROOT / "whatsapp_bridge"))
+    graph, answers, unlinked = [], [], []
+    monkeypatch.setattr(bridge, "_graph_post", lambda p: graph.append(p) or "wamid.T")
+    monkeypatch.setattr(bridge, "wa_send_reaction", lambda *a, **k: True)
+    monkeypatch.setattr(bridge, "tg_send", lambda tid, text: None)
+    monkeypatch.setattr(bridge, "do_forward", lambda *a, **k: True)
+    monkeypatch.setattr(bridge.bridge_save, "answer_to_bot",
+                        lambda *a, **k: answers.append(a) or {"ok": True, "kind": "text"})
+    real_unlink = bridge.do_unlink
+    monkeypatch.setattr(bridge, "do_unlink",
+                        lambda phone, tg: unlinked.append(phone) or real_unlink(phone, tg))
+    bridge._engines.clear()
+    phone = "84905555666"
+    wam.redeem_wa_pairing_code(wam.create_wa_pairing_code(broker), phone, "Anh Link")
+    bridge_db.open_session(broker, "whatsapp")
+    yield bridge, answers, unlinked, phone
+    bridge._engines.clear()
+
+
+@pytest.mark.parametrize("body", ["HUY LINK", "huy link"])
+def test_wa_huy_link_with_session_open_unlinks_and_sends_nothing_to_the_bot(wa_live, body):
+    bridge, answers, unlinked, phone = wa_live
+    from batch import Event
+    from db import whatsapp as wam
+    bridge.route_event(phone, Event(sender=phone, kind="text", body=body, msg_id="wamid.K1"))
+    assert answers == [], "từ khoá không được gửi sang bot như câu trả lời"
+    assert unlinked == [phone], "HUY LINK huỷ liên kết"
+    assert wam.get_telegram_id_by_phone(phone) is None
+
+
+def test_wa_plain_answer_with_session_still_goes_to_the_bot(wa_live):
+    bridge, answers, unlinked, phone = wa_live
+    from batch import Event
+    bridge.route_event(phone, Event(sender=phone, kind="text", body="Full", msg_id="wamid.K2"))
+    assert [a[1] for a in answers] == ["Full"] and unlinked == []
+
+
+# ------------------------------------------------------------------ câu hỏi lại khớp nhãn nút
+def test_furnishing_reask_names_the_button_labels():
+    import inspect
+    from intake import feat_intake as fi
+    labels = [label for _c, label in fi._missing_choices()["furnishing"]]
+    assert fi._choice_labels_text("furnishing") == f"{labels[0]}, {labels[1]} hoặc {labels[2]}"
+    src = inspect.getsource(fi._handle_answer)
+    assert "Full, Cơ bản hoặc Trống" not in src
+    assert "_choice_labels_text('furnishing')" in src
+
+
+@pytest.mark.parametrize("field", ["bedrooms", "furnishing", "property_type", "pet_policy",
+                                   "deposit_months", "min_lease_months", "available_from"])
+def test_typing_a_button_label_is_that_buttons_answer(field):
+    from intake import feat_intake as fi
+    for code, label in fi._missing_choices()[field]:
+        assert fi._choice_code_for_label(field, f"  {label.upper()} ") == code, (field, label)
+    assert fi._choice_code_for_label(field, "gì đó khác") == "gì đó khác"
+
+
+class TestReaskTextMatchesButtons(LinhFlowTest):
+    async def test_wrong_furnishing_answer_reasks_with_the_button_labels(self):
+        uid = self.broker()
+        db.update_broker(uid, pronoun="anh")
+        lid = db.create_listing(uid, status="pending_info", photo_file_ids=["p"], parsed={
+            "price_vnd": 12_000_000, "primary_phone": "0905123456", "district": "Sơn Trà",
+            "bedrooms": 1, "property_type": "apartment"})
+        self.ctx(uid).user_data["awaiting"] = {"listing_id": lid, "field": "furnishing",
+                                               "remaining": []}
+        n = len(self.outbox)
+        await self.text(uid, "xyz")
+        said = " ".join(str(m.get("text")) for m in self.outbox[n:])
+        assert "Anh chọn Đầy đủ, Cơ bản hoặc Không giúp em nhé?" in said, said
+
+    async def test_typing_the_label_dau_du_saves_full(self):
+        uid = self.broker()
+        lid = db.create_listing(uid, status="pending_info", photo_file_ids=["p"], parsed={
+            "price_vnd": 12_000_000, "primary_phone": "0905123456", "district": "Sơn Trà",
+            "bedrooms": 1, "property_type": "apartment"})
+        self.ctx(uid).user_data["awaiting"] = {"listing_id": lid, "field": "furnishing",
+                                               "remaining": []}
+        await self.text(uid, "Đầy đủ")
+        assert db.get_listing(lid)["parsed"].get("furnishing") == "full"
