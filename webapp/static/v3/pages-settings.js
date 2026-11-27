@@ -33,14 +33,12 @@
   /* Chấm tình trạng như dòng căn ở Quản lý căn (pages-listings rowState): đã thuê xám, sắp trống vàng, cần chú ý đỏ. */
   var DOT = { open: 'open', soon: 'soon', rented: 'rented', urgent: 'attn' };
   function previewDot(l, st) { return l.soon === true ? 'soon' : l.attn === true ? 'attn' : (DOT[st.key] || 'soon'); }
-  /* Luật .v3-prow__img .v3-dot trong v3.css ghim màu còn trống và mạnh hơn .v3-dot--*: đặt màu bằng token ngay trên chấm. */
-  var DOT_TOKEN = { open: '--b-open', soon: '--b-soon', rented: '--b-rented', attn: '--b-urgent' };
   function preview(l) {
     var st = UI.listingStatus(l), photos = Array.isArray(l.photos) ? l.photos : [], ph = photos.filter(function (x) { return x && (x.thumbnail || x.web_url); })[0];
     var img = ph ? '<img src="' + esc(ph.thumbnail || ph.web_url) + '" alt="" loading="lazy">' : UI.tile('building', 'blue', 48, 24);
     var specs = [UI.cleanLabel(l.bedroom_label), l.area_m2 ? num(l.area_m2) + ' m²' : '', UI.areaLabel(l)].filter(Boolean).join(' · ');
     var price = UI.fmtPrice(l.price_vnd);
-    return '<div class="v3-prev" aria-label="Xem thử kiểu danh sách"><div class="v3-prow"><span class="v3-prow__img">' + img + '<i class="v3-dot v3-dot--' + previewDot(l, st) + '" style="background:var(' + DOT_TOKEN[previewDot(l, st)] + ')" aria-hidden="true"></i></span>' +
+    return '<div class="v3-prev" aria-label="Xem thử kiểu danh sách"><div class="v3-prow"><span class="v3-prow__img">' + img + '<i class="v3-dot v3-dot--' + previewDot(l, st) + '" aria-hidden="true"></i></span>' +
       '<span class="v3-prow__b"><b>' + esc(UI.listingTitle(l)) + '</b><span>' + esc(specs) + '</span><span class="v3-prow__st">' + esc(st.label) + '</span></span>' +
       '<span class="v3-prow__r">' + (price ? '<b class="v3-num">' + esc(price) + '</b>' : '') + '</span></div></div><p class="tn-fnote">Căn mới nhất của bạn, hiện theo kiểu đang chọn.</p>';
   }

@@ -106,12 +106,14 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .tn-row__icon{color:var(--b-ink-2)}
 /* V3FIX 27/11: trang chinh vua mot man 390x844 voi du lieu day (Hom nay 3 + Khach can can 3 + 6 dong dieu huong);
    chi thu khoang cach/do cao dong, khong bo dong nao; dong van >= 44px. */
-.v3-hub .tn-sec{margin-top:12px}
-.v3-hub .tn-row--nav{min-height:46px;padding-top:4px;padding-bottom:4px}
-.v3-hub .v3-today__top{padding-bottom:6px}
+.v3-hub .tn-sec{margin-top:8px}
+.v3-hub .tn-row--nav{min-height:44px;padding-top:3px;padding-bottom:3px}
+.v3-hub .v3-today__top{padding-bottom:4px}
 .v3-hub .v3-today__n{font-size:36px;line-height:36px}
-.v3-hub .v3-trow{min-height:50px;padding:5px 0}
-.v3-hub .v3-cr{min-height:52px;padding-top:6px;padding-bottom:6px}
+.v3-hub .v3-trow{min-height:46px;padding:4px 0}
+.v3-hub .v3-cr{min-height:48px;padding-top:4px;padding-bottom:4px}
+.v3-page.v3-hub>[data-clients],.v3-page.v3-hub>[data-nav]{margin-top:10px}
+/* vong 2 (27/11): tai khoan admin them dong Cham cap kho (7 dong) van vua 844; thu them 4px moi dong, dong van >= 44px. */
 
 /* ============ Dashboard + o so lieu ============ */
 .v3-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
@@ -145,7 +147,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-prow + .v3-prow::before{content:"";position:absolute;left:72px;right:0;top:0;border-top:1px solid var(--b-line)}
 .v3-prow__img{position:relative;flex:none;display:block;width:48px;height:48px;border-radius:12px;background:var(--b-photo-bg);overflow:hidden}
 .v3-prow__img .tn-tile{width:100%;height:100%;border-radius:0}
-.v3-prow__img .v3-dot{position:absolute;left:4px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--b-open);border:2px solid var(--b-surface)}
+.v3-prow__img .v3-dot{position:absolute;left:4px;top:4px;width:10px;height:10px;border-radius:50%;border:2px solid var(--b-surface)}
 .v3-prow__b{flex:1;min-width:0;display:block}
 .v3-prow__b b{display:block;font:600 14px/20px var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v3-prow__b span{display:block;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}

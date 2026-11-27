@@ -194,3 +194,26 @@ def test_dashboard_week_chart_title_not_repeated_and_has_range(world):
         close(page)
 
 
+
+
+# ----------------------------------------------------------------------------- 1b. tài khoản admin: thêm dòng Chấm cặp kho vẫn vừa một màn
+ADMIN_PROFILE = {"broker_id": BROKER, "name": "Kevin Do", "phone": "0901234567", "is_admin": True, "status": "active"}
+
+
+def test_hub_admin_fits_one_screen_with_full_data(world):
+    """V3FIX vòng 2 (điều phối 27/11): trang chính của admin cao 886px (7 dòng điều hướng). Đủ dữ liệu vẫn <= 844."""
+    page = open_page(world, "/", mocks=[(r"/api/today(\?|$)", today_full(4)), (r"/api/profile(\?|$)", ADMIN_PROFILE),
+                                        (r"/api/admin/khoreview(\?|$)", {"open_pairs": 5})], wait="[data-nav] a", settle=900)
+    try:
+        r = page.evaluate(HUB_MEASURE)
+        texts = " | ".join(x["t"] for x in r["rows"])
+        assert "Chấm cặp kho" in texts, texts
+        assert r["today"] == 3 and r["clients"] == 3, "dữ liệu chưa đầy: %s" % r
+        assert r["h"] <= 844, "trang chính admin cao %dpx > 844 (dòng cuối: %s)" % (r["h"], r["rows"][-1])
+        heights = page.evaluate("() => [...document.querySelectorAll('[data-nav] a, .v3-trow, .v3-cr')].map(a => a.getBoundingClientRect().height)")
+        assert min(heights) >= 44, "dòng chạm được phải >= 44px: %s" % heights
+        out = ROOT / "ui" / "v3fix-2026-11-27" / "sau"
+        out.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(out / "01b-trang-chinh-admin.png"))
+    finally:
+        close(page)
