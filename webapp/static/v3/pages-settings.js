@@ -42,14 +42,16 @@
       '<span class="v3-prow__b"><b>' + esc(UI.listingTitle(l)) + '</b><span>' + esc(specs) + '</span><span class="v3-prow__st">' + esc(st.label) + '</span></span>' +
       '<span class="v3-prow__r">' + (price ? '<b class="v3-num">' + esc(price) + '</b>' : '') + '</span></div></div><p class="tn-fnote">Căn mới nhất của bạn, hiện theo kiểu đang chọn.</p>';
   }
-  function settingsHtml(p) {
-    var st = TH.current();
+  /* Cai dat tai profile + trang thai noi cung luc; /api/bridges loi thi dong Noi van hien, chi khong co trang thai. */
+  function settingsHtml(both) {
+    var p = both && both.p, st = TH.current();
     var h = UI.sec('Bộ màu') + paletteRows(st.palette) +
       '<p class="v3-note">' + I.globe(16) + '<span>Sáng hoặc tối vẫn theo Telegram. Khách thuê luôn thấy bộ mặc định.</span></p>' +
       UI.sec('Kiểu danh sách căn') + listRows(st.list) + '<div data-prev></div>' +
       UI.sec('Thiết lập') + UI.rows([
         U3.row({ to: '/profile/notifications', icon: 'bell', label: 'Cài đặt thông báo' }),
         U3.row({ to: '/settings/post', icon: 'doc', label: 'Bài đăng hiện gì' }),
+        U3.row({ to: '/settings/bridges', icon: 'link', label: 'Nối Zalo / WhatsApp', sub: both && both.b ? bridgeSummary(both.b) : 'Nối để forward bài về bot' }),
         U3.row({ to: '/help', icon: 'help', label: 'Trợ giúp' })
       ]);
     if (p && p.is_admin) h += UI.sec('Quản trị') + UI.rows([U3.row({ to: '/admin', icon: 'settings', label: 'Quản trị' })]);
@@ -63,7 +65,9 @@
   App.route('/settings', 'Cài đặt', function (ctx) {
     ctx.el.innerHTML = U3.page('Cài đặt', '<div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');
-    UI.load(body, function () { return API.profile(); }, settingsHtml, {
+    UI.load(body, function () {
+      return Promise.all([API.profile(), API.bridges().then(null, function () { return null; })]).then(function (r) { return { p: r[0], b: r[1] }; });
+    }, settingsHtml, {
       what: 'cài đặt', skeleton: UI.skWrap(UI.skRows(4, 'tile') + gap(UI.skRows(4, 'tile'))),
       errorHtml: function (e) { return U3.failure(e, 'Không tải được cài đặt', 'Kiểm tra mạng rồi thử lại. Lựa chọn của bạn chưa mất.'); },
       onData: function () {
@@ -80,6 +84,104 @@
       PF.haptic.select();
       var st = pal ? TH.choose('palette', pal.getAttribute('data-pal')) : TH.choose('list', lst.getAttribute('data-lst'));
       syncChoices(body, st);
+    });
+    return { buttons: function () { return {}; } };
+  });
+
+  /* =====================================================================
+   * Noi Zalo / WhatsApp (/settings/bridges, Khanh 27/11). Cung ham may chu voi lenh bot /linkzalo, /linkwhatsapp,
+   * /unlinkzalo, /unlinkwhatsapp (db/bridge_links.py): lay ma o day thi ma cu o bot het dung va nguoc lai.
+   * Moi kenh mot the: trang thai, Lay ma noi (ma + Sao chep + 3 buoc), Huy noi (chi khi da noi, hoi lai showConfirm).
+   * WhatsApp chua bat cau tren may chu (khong WA_PHONE_NUMBER_ID) thi ghi "chua bat", khong cap ma.
+   * ===================================================================== */
+  var BRIDGE = {
+    zalo: { name: 'Zalo', icon: 'messageCircle', acc: 'blue', to: 'tài khoản Zalo nhận tin của TrueNest', app: 'Zalo' },
+    whatsapp: { name: 'WhatsApp', icon: 'smartphone', acc: 'green', to: 'số WhatsApp nhận tin của TrueNest', app: 'WhatsApp' }
+  };
+  var BRIDGE_ORDER = ['zalo', 'whatsapp'];
+  function bridgeState(c) { return !c ? 'off' : c.linked ? 'on' : c.enabled ? 'none' : 'off'; }
+  function bridgeSummary(d) {
+    return BRIDGE_ORDER.map(function (k) {
+      var s = bridgeState(d && d[k]);
+      return BRIDGE[k].name + ' ' + (s === 'on' ? 'đã nối' : s === 'none' ? 'chưa nối' : 'chưa bật');
+    }).join(' · ');
+  }
+  function bridgeCard(k, c, code) {
+    var b = BRIDGE[k], s = bridgeState(c);
+    var badge = s === 'on' ? '<span class="v3-bd">Đã nối</span>' : s === 'none' ? '<span class="v3-bd v3-bd--soft">Chưa nối</span>' : '<span class="v3-bd v3-bd--soft">Chưa bật</span>';
+    var h = '<div class="tn-card v3-card v3-brg"><div class="v3-brg__h">' + UI.tile(b.icon, b.acc, 36, 20) +
+      '<b class="v3-brg__n">' + esc(b.name) + '</b>' + badge + '</div>';
+    if (s === 'on') {
+      h += '<ul class="v3-brg__ls">' + c.links.map(function (l) {
+        return '<li><span class="v3-mono">' + esc(l.handle) + '</span>' + (l.name ? '<span>' + esc(l.name) + '</span>' : '') +
+          '<span class="v3-brg__t">Nối lúc ' + esc(UI.fmtDateTime(l.linked_at)) + '</span></li>';
+      }).join('') + '</ul>';
+    } else if (s === 'none') {
+      h += '<p class="v3-brg__p">Chưa nối. Tin bạn forward trên ' + esc(b.app) + ' chưa về được bot.</p>';
+    } else {
+      h += '<p class="v3-brg__p">Bot này chưa bật cầu ' + esc(b.name) + ' nên chưa nối được. Khi bật, mục này sẽ cho lấy mã.</p>';
+    }
+    if (code) {
+      h += '<div class="v3-brg__code"><span class="v3-brg__lb">Mã nối của bạn</span><b class="v3-brg__c" data-brg-code>' + esc(code.code) + '</b>' +
+        '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-brg-copy="' + esc(code.code) + '">' + I.clipboard(16) + 'Sao chép</button></div>' +
+        '<ol class="v3-brg__steps"><li>Sao chép mã ở trên.</li><li>Mở ' + esc(b.app) + ', gửi mã cho ' + esc(b.to) + '.</li>' +
+        '<li>Nhận tin «Đã liên kết» là xong: tin bạn forward trên ' + esc(b.app) + ' sẽ tự về bot Telegram này.</li></ol>' +
+        '<p class="tn-fnote">Mã dùng 1 lần, hiệu lực ' + Number(code.ttl_min || 15) + ' phút. Lấy mã mới (ở đây hoặc trong bot) thì mã cũ hết dùng.</p>';
+    }
+    if (s !== 'off') {
+      h += '<div class="v3-brg__acts"><button type="button" class="tn-btn' + (code ? ' tn-btn--soft' : '') + '" data-brg-act="get:' + k + '">' + I.link(16) + (code ? 'Lấy mã mới' : 'Lấy mã nối') + '</button>' +
+        (s === 'on' ? '<button type="button" class="tn-btn tn-btn--danger" data-brg-act="off:' + k + '">Huỷ nối</button>' : '') + '</div>';
+    }
+    return h + '</div>';
+  }
+  App.route('/settings/bridges', 'Nối Zalo / WhatsApp', function (ctx) {
+    ctx.el.innerHTML = U3.page('Nối Zalo / WhatsApp', '<p class="v3-note">' + I.link(16) + '<span>Nối một lần, từ đó bài bạn forward trên Zalo hoặc WhatsApp tự về bot để đăng căn.</span></p><div data-body></div>');
+    var body = ctx.el.querySelector('[data-body]');
+    var data = null, codes = {};
+    function html() {
+      return BRIDGE_ORDER.map(function (k) { return bridgeCard(k, data && data[k], codes[k]); }).join('') +
+        '<p class="tn-fnote" data-brg-msg role="status"></p>';
+    }
+    function paint() { body.innerHTML = html(); }
+    function say(text, bad) { var m = body.querySelector('[data-brg-msg]'); if (m) { m.textContent = text; m.classList.toggle('is-bad', !!bad); } }
+    var loader = UI.load(body, function () { return API.bridges(); }, function (d) { data = d; return d && (d.zalo || d.whatsapp) ? html() : ''; }, {
+      what: 'trạng thái nối', skeleton: UI.skWrap(UI.skRows(2, 'tile') + gap(UI.skRows(2, 'tile'))),
+      errorHtml: function (e) { return U3.failure(e, 'Không tải được trạng thái nối', 'Kiểm tra mạng rồi thử lại.'); },
+      empty: UI.emptyState('link', 'Chưa có kênh nối nào', 'Máy chủ chưa trả về kênh Zalo hay WhatsApp.')
+    });
+    body.addEventListener('click', function (e) {
+      var cp = e.target.closest('[data-brg-copy]'), act = e.target.closest('[data-brg-act]');
+      var parts = act ? act.getAttribute('data-brg-act').split(':') : [], get = parts[0] === 'get' ? act : null, off = parts[0] === 'off' ? act : null;
+      if (cp) {
+        PF.haptic.tap();
+        PF.copyText(cp.getAttribute('data-brg-copy')).then(function (ok) {
+          if (ok) { PF.haptic.success(); UI.toast('Đã sao chép mã nối.'); } else { PF.haptic.error(); UI.toast('Không sao chép được, bạn chép tay giúp em nhé.'); }
+        });
+        return;
+      }
+      if (get) {
+        var k = parts[1]; if (get.getAttribute('aria-busy') === 'true') return;
+        PF.haptic.tap(); get.setAttribute('aria-busy', 'true');
+        API.bridgeCode(k).then(function (r) {
+          codes[k] = { code: r.code, ttl_min: r.ttl_min }; paint(); PF.haptic.success();
+        }, function (er) {
+          get.removeAttribute('aria-busy'); PF.haptic.error();
+          if (er && er.status === 409) { loader.reloadQuietly(); say('Bot này chưa bật cầu ' + BRIDGE[k].name + ' nên chưa lấy mã được.', true); }
+          else say(UI.errorText(er), true);
+        });
+        return;
+      }
+      if (off) {
+        var ch = parts[1];
+        PF.haptic.tap();
+        PF.confirm('Huỷ nối ' + BRIDGE[ch].name + '? Tin bạn forward trên ' + BRIDGE[ch].app + ' sẽ không về bot nữa. Muốn nối lại thì lấy mã mới.', function (ok) {
+          if (!ok) return;
+          off.setAttribute('aria-busy', 'true');
+          API.bridgeUnlink(ch).then(function (r) {
+            data = (r && r.status) || data; delete codes[ch]; paint(); PF.haptic.success(); UI.toast('Đã huỷ nối ' + BRIDGE[ch].name + '.');
+          }, function (er) { off.removeAttribute('aria-busy'); PF.haptic.error(); say(UI.errorText(er), true); });
+        });
+      }
     });
     return { buttons: function () { return {}; } };
   });

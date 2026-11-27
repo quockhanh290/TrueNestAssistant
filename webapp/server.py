@@ -65,6 +65,7 @@ import api  # noqa: E402
 import api_clients_deals as api2  # noqa: E402
 import api_admin  # noqa: E402
 import api_templates  # noqa: E402
+import api_bridges  # noqa: E402
 import api_posts  # noqa: E402
 import api_renter  # noqa: E402
 import api_canxem  # noqa: E402
@@ -806,6 +807,11 @@ ROUTES = [
           lambda r: api2.request_premium_api(r.broker, r.body.get("tier"))),
     Route("POST", "/api/premium/trial",
           lambda r: api2.start_personal_trial_api(r.broker), idempotent=True),
+    # Cài đặt › Nối Zalo / WhatsApp (Khanh 27/11): same db.bridge_links functions as
+    # /linkzalo, /linkwhatsapp, /unlinkzalo, /unlinkwhatsapp; scoped to the signed user.
+    Route("GET", "/api/bridges", lambda r: api_bridges.get_bridges_api(r.broker)),
+    Route("POST", "/api/bridges/code", lambda r: api_bridges.post_code_api(r.broker, r.body)),
+    Route("POST", "/api/bridges/unlink", lambda r: api_bridges.post_unlink_api(r.broker, r.body)),
 ]
 
 # CANXEM 08/11: the "Cần xem" screen. The item id rides in the existing {entry} slot so the
