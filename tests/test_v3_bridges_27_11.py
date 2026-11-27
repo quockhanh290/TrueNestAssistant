@@ -1,4 +1,4 @@
-"""Cài đặt › Kết nối Zalo / WhatsApp trên mini app v3 (Khanh 27/11/2026, trước đợt mời môi giới thử).
+"""Cài đặt › Liên kết Zalo / WhatsApp trên mini app v3 (Khanh 27/11/2026, trước đợt mời môi giới thử).
 
 - API /api/bridges (GET), /api/bridges/code, /api/bridges/unlink (POST): luôn theo người ký initData.
 - Bot = web: lệnh /linkzalo, /linkwhatsapp, /unlinkzalo, /unlinkwhatsapp và màn web gọi cùng
@@ -179,8 +179,8 @@ def test_settings_row_shows_short_status(tmp_path):
     r = render(tmp_path, "/settings", replies={"/api/bridges": {"zalo": ON, "whatsapp": OFF}})
     goes = dict(scan(r["html"]).goes)
     assert "/settings/bridges" in goes
-    assert "Kết nối Zalo / WhatsApp" in goes["/settings/bridges"], "Khanh 27/11: chữ là «Kết nối», không phải «Nối»"
-    assert "Zalo đã kết nối · WhatsApp chưa bật" in goes["/settings/bridges"]
+    assert "Liên kết Zalo / WhatsApp" in goes["/settings/bridges"], "Khanh 27/11 (lần 2): chữ là «Liên kết», khớp lệnh menu"
+    assert "Zalo đã liên kết · WhatsApp chưa bật" in goes["/settings/bridges"]
 
 
 @needs_node
@@ -199,7 +199,7 @@ def test_bridges_four_states(tmp_path, mode):
 @needs_node
 def test_bridges_empty_reply_says_so(tmp_path):
     r = render(tmp_path, "/settings/bridges", replies={"/api/bridges": {}})
-    assert "Chưa có kênh kết nối" in scan(r["html"]).alltext
+    assert "Chưa có kênh liên kết" in scan(r["html"]).alltext
 
 
 @needs_node
@@ -207,7 +207,7 @@ def test_bridges_states_linked_none_off(tmp_path):
     r = render(tmp_path, "/settings/bridges", replies={"/api/bridges": {"zalo": ON, "whatsapp": OFF}})
     s = scan(r["html"])
     vals = {v for _k, v in s.data_values}
-    assert "•••1234" in s.alltext and "Kết nối lúc" in s.alltext
+    assert "•••1234" in s.alltext and "Liên kết lúc" in s.alltext
     assert {"get:zalo", "off:zalo"} <= vals
     assert "get:whatsapp" not in vals and "chưa bật cầu WhatsApp" in s.alltext
     r2 = render(tmp_path, "/settings/bridges", replies={"/api/bridges": {"zalo": NONE, "whatsapp": NONE}})
