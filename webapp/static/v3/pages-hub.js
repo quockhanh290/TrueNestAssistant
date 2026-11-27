@@ -178,6 +178,17 @@
   }
   var RANGES = [['today', 'Hôm nay', 'so với hôm qua'], ['7d', '7 ngày', 'so với 7 ngày trước'], ['30d', '30 ngày', 'so với 30 ngày trước']];
   function signed(n, fmt) { n = num(n); return (n > 0 ? '+' : n < 0 ? '−' : '') + (fmt ? fmt(Math.abs(n)) : Math.abs(n)); }
+  /* V3FIX 27/11: muc tang/giam la nhan mau trang thai (tang = tot, giam = xau, 0 = trung tinh), mau qua token --st-*. */
+  function deltaPill(n, fmt) {
+    n = num(n);
+    var tone = n > 0 ? 'tn-s-open' : n < 0 ? 'tn-s-urgent' : 'tn-s-rented', word = n > 0 ? 'tăng' : n < 0 ? 'giảm' : 'không đổi';
+    return '<span class="tn-pill ' + tone + '" data-delta="' + (n > 0 ? 'up' : n < 0 ? 'down' : 'flat') + '" aria-label="' + word + ' ' + esc(signed(n, fmt)) + '">' + esc(signed(n, fmt)) + '</span>';
+  }
+  /* O so lieu co dong phu mang nhan mau: U3.tile chi nhan chu tron, nen chen HTML vao dong phu sau khi dung. */
+  function deltaTile(o, n, rest, fmt) {
+    var html = U3.tile(Object.assign({}, o, { hint: '' }));
+    return html.replace('<span class="v3-tile__s"></span>', '<span class="v3-tile__s">' + deltaPill(n, fmt) + ' ' + esc(rest) + '</span>');
+  }
   function rangeTabs(cur) {
     return '<div class="v3-seg" role="tablist" aria-label="Khoảng thời gian">' + RANGES.map(function (r) {
       return '<button type="button" role="tab" aria-selected="' + (r[0] === cur) + '" data-range="' + r[0] + '">' + r[1] + '</button>';
@@ -193,10 +204,10 @@
         U3.tile({ to: '/deals', icon: 'card', acc: 'green', label: 'Phí đã chốt', value: UI.fmtMoney(ms.total_commission_vnd || 0), hint: 'tháng này' }) + '</div>';
     }
     var vs = RANGES.filter(function (r) { return r[0] === cur; })[0][2], t = function (k) { return tr[k] || {}; };
-    var out = U3.tile({ to: '/listings', icon: 'building', acc: 'blue', label: 'Căn đang đăng', value: num(t('listings').value), hint: signed(t('listings').delta) + ' căn mới', series: t('listings').series }) +
-      U3.tile({ to: '/clients', icon: 'users', acc: 'orange', label: 'Khách cần căn', value: num(t('clients').value), hint: signed(t('clients').delta) + ' khách mới', series: t('clients').series }) +
-      U3.tile({ to: '/viewings', icon: 'calendar', acc: 'purple', label: 'Lịch xem', value: num(t('viewings').value), hint: signed(t('viewings').delta) + ' ' + vs, series: t('viewings').series });
-    if (tr.fee) out += U3.tile({ to: '/deals', icon: 'card', acc: 'green', label: 'Phí đã chốt', value: UI.fmtMoney(tr.fee.value || 0), hint: signed(tr.fee.delta, UI.fmtMoney) + ' ' + vs, series: tr.fee.series });
+    var out = deltaTile({ to: '/listings', icon: 'building', acc: 'blue', label: 'Căn đang đăng', value: num(t('listings').value), series: t('listings').series }, t('listings').delta, 'căn mới') +
+      deltaTile({ to: '/clients', icon: 'users', acc: 'orange', label: 'Khách cần căn', value: num(t('clients').value), series: t('clients').series }, t('clients').delta, 'khách mới') +
+      deltaTile({ to: '/viewings', icon: 'calendar', acc: 'purple', label: 'Lịch xem', value: num(t('viewings').value), series: t('viewings').series }, t('viewings').delta, vs);
+    if (tr.fee) out += deltaTile({ to: '/deals', icon: 'card', acc: 'green', label: 'Phí đã chốt', value: UI.fmtMoney(tr.fee.value || 0), series: tr.fee.series }, tr.fee.delta, vs, UI.fmtMoney);
     return '<div class="v3-tiles">' + out + '</div>';
   }
   function dashEmpty(d) {
@@ -209,10 +220,16 @@
     var body = ctx.el.querySelector('[data-body]');
     /* /api/today thuoc moi goi; bieu do tuan can Pro nen khong de no chan cac khoi mien phi. */
     var cur = '7d', last = null, weekHtml = '';
+    /* V3FIX 27/11: the bieu do da co tieu de 'Lich xem 7 ngay toi' (UI.weekBars), nen dau khoi goi ten khac + dong phu khoang ngay
+       (hom nay -> 6 ngay sau, gio Viet Nam, cung cach weekBars dem; khong goi API moi). */
+    function weekHead() {
+      var now = Date.now() / 1000;
+      return UI.sec('Buổi xem theo ngày', '<span class="v3-mono" data-week-range>' + esc(UI.fmtDate(now) + ' – ' + UI.fmtDate(now + 6 * 86400)) + '</span>');
+    }
     function weekLoad() {
       var week = body.querySelector('[data-week-chart]'); if (!week) return;
       if (weekHtml) { week.innerHTML = weekHtml; return; }
-      UI.load(week, function () { return API.viewings(); }, function (v) { weekHtml = UI.sec('Lịch xem 7 ngày') + UI.weekBars(v.viewings || v); return weekHtml; },
+      UI.load(week, function () { return API.viewings(); }, function (v) { weekHtml = weekHead() + UI.weekBars(v.viewings || v); return weekHtml; },
         { what: 'biểu đồ tuần', skeleton: UI.skWrap(UI.skCard(80)), errorHtml: function (e) { return UI.blockError(e); } });
     }
     function dashBody(d) {

@@ -210,11 +210,11 @@
       '<button type="button" class="v3-sq" data-select-start aria-label="Chọn để gửi" title="Chọn để gửi">' + I.send(20) + '</button>' +
       '<a class="v3-sq v3-sq--add" href="' + U3.href('/listings/new') + '" data-go="/listings/new" aria-label="Thêm căn" title="Thêm căn">' + I.plus(20) + '</a></div>' +
       '<div class="v3-chips" id="chips"></div>' +
-      '<div id="listings-list" aria-live="polite"></div>' +
       '<div data-lnav>' + U3.rows([
         U3.row({ to: '/shares', icon: 'share', label: 'Căn đã gửi' }),
         U3.row({ to: '/tools/marketing', icon: 'image', label: 'Bài đăng sẵn' })
       ]) + '</div>' +
+      '<div id="listings-list" aria-live="polite"></div>' +
       '<div class="v3-cnt"><span id="l-sum"></span></div><div class="v3-foot" id="l-foot"></div></div>';
     var $ = function (id) { return el.querySelector('#' + id); };
     var listEl = $('listings-list'), chipsEl = $('chips'), badgeEl = $('filter-badge'), filterBtn = $('filter-btn'), searchEl = $('search'), footEl = $('l-foot');
@@ -695,7 +695,7 @@
       '<h1 class="tn-dn">' + esc(addressLine(d) || UI.listingTitle(d)) + '</h1>' + marketLine(d.market) + dupLine(d) + '</div>';
     var specs = [
       ['bed','Phòng ngủ', 'bedrooms', d.bedrooms != null ? d.bedrooms : cleanLabel(d.bedroom_label)], ['bath','Phòng tắm','bathrooms', d.bathrooms != null ? d.bathrooms : ''], ['area','Diện tích','area_m2', d.area_m2 != null ? d.area_m2 + ' m²' : ''], ['sofa','Nội thất','furnishing', d.labels && d.labels.furnishing || ''],
-      ['eye','View','view', (d.view_labels || []).join(', ')], ['paw','Thú cưng','pet_policy', detailPetLabel(d)],
+      ['eye','Tầm nhìn','view', (d.view_labels || []).join(', ')], ['paw','Thú cưng','pet_policy', detailPetLabel(d)],
       ['calendar','Trống từ','available_from', d.availability && d.availability.state === 'unavailable' ? '—' : (d.availability && d.availability.label) || fmtIso(d.available_from)], ['tag','Cọc','deposit_months', d.deposit_months ? d.deposit_months + ' tháng' : '']
     ];
     var pt = String(d.property_type || '').toLowerCase();
@@ -737,7 +737,7 @@
         attrs:' data-field="' + esc(field) + '" data-icon="' + esc(icon) + '"' });
     }
     var area = UI.areaLabel(d), areaV = detailValue(d, 'ward', area, 'Khu vực');
-    var posRows = r('pin','Địa chỉ','street',d.address) + (d.house_number ? r('pin','Số nhà','house_number',d.house_number) : '') + r('map','Khu vực','ward',area) + r('building','Tòa nhà','building_name',d.building_name) + r('door','Căn số','unit_number',d.unit_number) + r('home','Loại nhà','property_type',d.labels && d.labels.property_type || fmtType(d.property_type)) + r('compass','Hướng ban công','balcony_direction',fmtDirection(d.balcony_direction)) + r('eye','View','view',(d.view_labels || []).join(', ')) +
+    var posRows = r('pin','Địa chỉ','street',d.address) + (d.house_number ? r('pin','Số nhà','house_number',d.house_number) : '') + r('map','Khu vực','ward',area) + r('building','Tòa nhà','building_name',d.building_name) + r('door','Căn số','unit_number',d.unit_number) + r('home','Loại nhà','property_type',d.labels && d.labels.property_type || fmtType(d.property_type)) + r('compass','Hướng ban công','balcony_direction',fmtDirection(d.balcony_direction)) + r('eye','Tầm nhìn','view',(d.view_labels || []).join(', ')) +
       (pt === 'apartment' || pt === 'studio' ? r('stairs','Tầng','floor_number',d.floor_number != null ? d.floor_number : '') : '') +
       (pt === 'house' || pt === 'villa' ? r('pin','Hẻm/mặt tiền','alley_info',d.alley_label || d.alley_info || '') + r('stairs','Số tầng nhà','house_floors',d.house_floors != null ? d.house_floors + ' tầng' : '') : '');
     if (d.map_hint) posRows += '<p class="tn-map-hint">' + esc(d.map_hint.text) + '</p>';

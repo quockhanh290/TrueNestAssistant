@@ -104,6 +104,16 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-hub .tn-sec{margin-top:14px}
 .tn-row--nav{min-height:48px;padding-top:6px;padding-bottom:6px}
 .tn-row__icon{color:var(--b-ink-2)}
+/* V3FIX 27/11: trang chinh vua mot man 390x844 voi du lieu day (Hom nay 3 + Khach can can 3 + 6 dong dieu huong);
+   chi thu khoang cach/do cao dong, khong bo dong nao; dong van >= 44px. */
+.v3-hub .tn-sec{margin-top:8px}
+.v3-hub .tn-row--nav{min-height:44px;padding-top:3px;padding-bottom:3px}
+.v3-hub .v3-today__top{padding-bottom:4px}
+.v3-hub .v3-today__n{font-size:36px;line-height:36px}
+.v3-hub .v3-trow{min-height:46px;padding:4px 0}
+.v3-hub .v3-cr{min-height:48px;padding-top:4px;padding-bottom:4px}
+.v3-page.v3-hub>[data-clients],.v3-page.v3-hub>[data-nav]{margin-top:10px}
+/* vong 2 (27/11): tai khoan admin them dong Cham cap kho (7 dong) van vua 844; thu them 4px moi dong, dong van >= 44px. */
 
 /* ============ Dashboard + o so lieu ============ */
 .v3-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}
@@ -137,7 +147,7 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-prow + .v3-prow::before{content:"";position:absolute;left:72px;right:0;top:0;border-top:1px solid var(--b-line)}
 .v3-prow__img{position:relative;flex:none;display:block;width:48px;height:48px;border-radius:12px;background:var(--b-photo-bg);overflow:hidden}
 .v3-prow__img .tn-tile{width:100%;height:100%;border-radius:0}
-.v3-prow__img .v3-dot{position:absolute;left:4px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--b-open);border:2px solid var(--b-surface)}
+.v3-prow__img .v3-dot{position:absolute;left:4px;top:4px;width:10px;height:10px;border-radius:50%;border:2px solid var(--b-surface)}
 .v3-prow__b{flex:1;min-width:0;display:block}
 .v3-prow__b b{display:block;font:600 14px/20px var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .v3-prow__b span{display:block;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
@@ -1011,3 +1021,82 @@ details.v3-disc>summary svg{flex:none}
 .v3-xb-sheet__short[aria-pressed="true"]{background:var(--b-primary);border-color:var(--b-primary);color:var(--b-on-primary)}
 .v3-xb-sheet__short[aria-pressed="true"] svg{fill:currentColor}
 @media (max-width:390px){.v3-xb-sheet{width:100%;padding-left:var(--s-3);padding-right:var(--s-3)}}
+/* V3FIX post */
+/* Bai dang cua can (/listings/:id/post) theo mau T6: nhom anh kem bai, chip kenh, nut Chia se. Mau chi qua token. */
+.v3-post-photos .v3-post-ct{margin-bottom:10px}
+.v3-post-strip{display:flex;gap:8px;overflow-x:auto;margin:0 -2px;padding:0 2px 2px;scrollbar-width:none}
+.v3-post-strip::-webkit-scrollbar{display:none}
+.v3-post-pt{position:relative;flex:none;width:76px;height:76px;border-radius:12px;overflow:hidden;background:var(--b-surface-2)}
+.v3-post-pt img{display:block;width:100%;height:100%;object-fit:cover}
+.v3-post-cover{position:absolute;left:4px;bottom:4px;padding:2px 6px;border-radius:var(--r-pill);background:var(--b-ink);color:var(--b-surface);font:600 10px/14px var(--f-body);user-select:none}
+.v3-post-nophoto{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;line-height:1.4;color:var(--b-ink-2)}
+.v3-post-chs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.v3-post-chs .v3-chip{background:var(--b-surface-2);border-color:transparent;user-select:none}
+.v3-post-chs .v3-chip.is-on{background:var(--b-primary);color:var(--b-on-primary);font-weight:600}
+.v3-post-share{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.v3-post-fn{display:flex;gap:8px;align-items:flex-start}
+.v3-post-fn svg{flex:none;margin-top:2px}
+/* V3FIX share */
+.v3-shd{padding:14px 16px;margin:12px 0 0}
+.v3-shd__stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--b-line)}
+.v3-shd__stats span{display:flex;flex-direction:column;font:400 12px/16px var(--f-body);color:var(--b-ink-3)}
+.v3-shd__stats b{font:700 20px/26px var(--f-num);font-variant-numeric:tabular-nums;color:var(--b-ink)}
+.v3-shd__act{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.v3-shd__act .tn-btn{min-width:0;height:40px;padding:0 6px;gap:4px;font-size:14px;white-space:nowrap}
+.v3-shd__act .tn-btn svg{flex:none}
+.v3-shd__lst{background:var(--b-surface);border-radius:20px;overflow:hidden}
+.v3-shl{position:relative;display:flex;align-items:center;gap:12px;min-height:72px;padding:8px 14px 8px 10px;color:var(--b-ink);text-decoration:none}
+.v3-shl + .v3-shl::before{content:"";position:absolute;left:80px;right:14px;top:0;border-top:1px solid var(--b-line);pointer-events:none}
+.v3-shl:active{background:var(--b-surface-2)}
+.v3-shl__ph{position:relative;display:grid;place-items:center;flex:none;width:58px;height:58px;border-radius:12px;background:var(--b-photo-bg);color:var(--b-ink-3);overflow:hidden}
+.v3-shl__ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.v3-shl__b{flex:1;min-width:0;display:flex;flex-direction:column}
+.v3-shl__t{display:block;font:600 15px/20px var(--f-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v3-shl__l2,.v3-shl__l3{display:block;font:400 12px/18px var(--f-body);color:var(--b-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v3-shl__l3{color:var(--b-ink-3)}
+.v3-shl__side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.v3-shl__pr{white-space:nowrap;font:700 15px/20px var(--f-num);font-variant-numeric:tabular-nums;color:var(--b-ink)}
+.v3-shl__pr.is-none{font:400 12px/16px var(--f-body);color:var(--b-ink-3)}
+.v3-shl__no{font:400 12px/16px var(--f-body);color:var(--b-ink-3)}
+/* V3FIX viewing-new */
+/* Dat lich xem (/viewings/new), Khanh chon A 27/11: giu bo chon 23/11, Ngay + Gio chung mot hang, dong "Da hen ngay nay". */
+.v3-vwnew{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px;align-items:start}
+.v3-vwnew > *{grid-column:1 / -1}
+.v3-vwnew > [data-row="date"]{grid-column:1}
+.v3-vwnew > [data-row="time"]{grid-column:2}
+.v3-vwnew [data-row="date"] [data-hint],.v3-vwnew [data-row="time"] [data-hint],.v3-vwnew [data-date-display]{display:none !important}
+.v3-vwbusy{margin:2px 0 0;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-vwbusy[hidden]{display:none}
+/* V3FIX settings-post: Bai dang hien gi (/settings/post) theo QA3 Q9 (Khanh 23/11): khoi Noi dung (ngon ngu + chu ky),
+   cong tac, dong trang thai da luu/chua luu, khung Xem thu bai dang. Mau chi qua token. */
+.v3-spost{padding:16px}
+.v3-spost__lb{display:block;margin:4px 4px 8px;font:500 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-spost__langs{flex-wrap:wrap;overflow:visible;margin-bottom:10px}
+.v3-spost__langs .v3-chip{background:var(--b-surface-2);border-color:transparent;user-select:none}
+.v3-spost__langs .v3-chip.is-on{background:var(--b-primary);color:var(--b-on-primary);font-weight:600}
+.v3-spost__sig{box-sizing:border-box;display:block;width:100%;min-height:64px;padding:10px 12px;border:0;border-radius:var(--r-field);background:var(--b-surface-2);color:var(--b-ink);font:400 16px/22px var(--f-body);resize:vertical}
+.v3-spost__sig::placeholder{color:var(--b-ink-3);opacity:1}
+.v3-spost .tn-fnote{margin:6px 4px 0}
+.v3-spost__msg{margin:12px 6px;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-spost__msg.is-dirty{color:var(--b-soon);font-weight:600}
+.v3-spost__msg.is-ok{color:var(--b-open);font-weight:600}
+.v3-spost__msg.is-bad{color:var(--b-urgent);font-weight:600}
+.v3-spost-pv{padding:14px 16px;margin-top:4px}
+.v3-spost-pv[hidden]{display:none}
+.v3-spost-pv__h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;font:500 12px/16px var(--f-mono);color:var(--b-ink-2)}
+.v3-spost-pv__h b{font-weight:500}
+.v3-spost-pv__src{margin:0 0 6px;font:400 13px/18px var(--f-body);color:var(--b-ink-3)}
+.v3-spost-pv__t{white-space:pre-wrap;word-break:break-word;font:400 14px/21px var(--f-body);color:var(--b-ink);user-select:text}
+/* V3FIX deals (27/11): mot o phi san rong het hang + moc Chot thue -> Phi san o chi tiet giao dich (mau L3/L4) */
+.v3-tiles--one{grid-template-columns:minmax(0,1fr)}
+.v3-dsteps{list-style:none;margin:12px 0 0;padding:4px 16px}
+.v3-dstep{position:relative;display:flex;flex-direction:column;gap:2px;padding:12px 0 12px 24px}
+.v3-dstep + .v3-dstep{border-top:1px solid var(--b-line)}
+.v3-dstep__dot{position:absolute;left:2px;top:17px;width:10px;height:10px;border-radius:50%;background:var(--b-line)}
+.v3-dstep.is-done .v3-dstep__dot{background:var(--b-primary)}
+.v3-dstep__t{font:600 15px/20px var(--f-body);color:var(--b-ink)}
+.v3-dstep__s{font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+/* V3FIX vong 2 (27/11): F7 cham chip thoi han thue (QA3 Q15a); dau khung Xem truoc bai dang co nut Sua bai (mau T6). */
+.v3-lease{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.v3-lease .v3-chip[aria-pressed="true"]{background:var(--b-primary);border-color:var(--b-primary);color:var(--b-on-primary)}
+.v3-post-ph__r{display:inline-flex;align-items:center;gap:8px}

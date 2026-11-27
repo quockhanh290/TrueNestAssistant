@@ -1426,7 +1426,7 @@ def cancel_share(broker_id, token):
     return {"cancelled": True}, 200
 
 
-def get_share(broker_id, token):
+def get_share(broker_id, token, *, photo_token=None):
     page = db.share_detail(broker_id, token)
     if not page:
         return {"error": "not_found"}, 404
@@ -1434,7 +1434,7 @@ def get_share(broker_id, token):
     for lid in page["listing_ids"]:
         row = db.get_listing(lid)
         if row and row.get("broker_id") == broker_id:
-            listings.append(listing_summary(row))
+            listings.append(listing_summary(row, photo_token=photo_token, viewer_id=broker_id))
     return {"token": token, "title": page.get("title") or "",
             "client": ({"id": page["client_id"], "name": page.get("client_name") or ""}
                        if page.get("client_id") else None),
