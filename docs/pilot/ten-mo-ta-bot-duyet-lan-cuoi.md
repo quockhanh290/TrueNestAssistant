@@ -1,6 +1,6 @@
 # Hồ sơ hai bot — Khanh duyệt lần cuối (27/11/2026)
 
-Số ký tự đếm bằng Python `len()` trên đúng chuỗi trong `deploy/vps/set_bot_profile_staging.py`. Giới hạn của Telegram: tên 64, mô tả 512, mô tả ngắn 120. Dấu ⏎ là chỗ xuống dòng.
+Số ký tự đếm theo đơn vị UTF-16 (cách Telegram đếm; emoji tính 2) trên đúng chuỗi trong `deploy/vps/set_bot_profile_staging.py`. Giới hạn của Telegram: tên 64, mô tả 512, mô tả ngắn 120. Dấu ⏎ là chỗ xuống dòng.
 Chưa đặt lên bot (chưa chạy `--apply`). Mọi tệp:dòng đều đọc ở code main 0715a2b2.
 
 ## 0. Tên, mô tả, mô tả ngắn
@@ -11,28 +11,28 @@ Chưa đặt lên bot (chưa chạy `--apply`). Mọi tệp:dòng đều đọc 
 |---|---|---|
 | Tên, phương án A (đề xuất) | Daisy · Trợ lý ảo TrueNest | 26/64 |
 | Tên, phương án B | Daisy · Trợ lý ảo môi giới Đà Nẵng | 34/64 |
-| Mô tả | Daisy - Trợ lý ảo, hỗ trợ môi giới cho thuê nhà ở Đà Nẵng (bản thử). ⏎⏎ • Kho hàng: chuyển tiếp tin đăng (ảnh + chữ) vào đây hoặc qua Zalo/WhatsApp là có thẻ căn. ⏎ • Gửi khách trang căn hộ chuyên nghiệp có ảnh, bản đồ; khách tự đặt lịch xem. ⏎ • Có khách: nhập nhu cầu ở Quản lý khách, Daisy gợi ý căn hợp trong kho; chưa có căn thì đăng tìm liên môi giới. ⏎ • Báo ngay khi có khách cần căn hợp kho của anh/chị. ⏎ • Tin càng đủ thông tin (giá, khu, số phòng, ảnh, diện tích…) càng dễ khớp khách. ⏎⏎ Bấm Bắt đầu để dùng thử. | 512/512 |
+| Mô tả | Em là Daisy, trợ lý ảo môi giới cho thuê Đà Nẵng (bản thử). ⏎⏎ 📥 Chuyển tiếp tin từ Telegram, Zalo, WhatsApp, em lên thẻ căn. ⏎ 🏠 Trang căn chuyên nghiệp đầy đủ hình ảnh, thông tin để gửi khách. ⏎ 📅 Khách tự hẹn, em hỗ trợ chốt lịch xem. ⏎ 👥 Có khách, ghi nhu cầu ở Quản lý khách, em lọc căn trong kho. ⏎ 🤝 Kho chưa có, em nhắn môi giới có căn hợp giúp anh/chị. ⏎ 🔒 Số khách mới chỉ mở khi đã chốt lịch xem. ⏎ 📱 Làm hết được trong mini app. ⏎ ✍️ Tin càng đủ thông tin càng dễ khớp. ⏎⏎ ⚠️ Chưa xử lý tin đăng trên Facebook. | 511/512 |
 | Mô tả ngắn | Trợ lý ảo cho môi giới cho thuê Đà Nẵng: quản lý kho hàng và khách, gợi ý căn hợp, gửi khách trang căn. | 103/120 |
 
 ### Bot khách @truenest_sale_stagingbot: Ember (bản en làm chuẩn; Telegram để ngôn ngữ khác sẽ thấy bản en)
 
 | Ngôn ngữ | Tên (ký tự) | Mô tả (ký tự) | Mô tả ngắn (ký tự) |
 |---|---|---|---|
-| en (mặc định) | Ember · TrueNest Rental Assistant (33) | Ember - your rental assistant in Da Nang (test version). ⏎⏎ Posting in groups means a flood of agent comments, DMs and homes that don't fit. Send your needs to Ember once instead: ⏎ • Only homes matching your area, budget and bedrooms, ranked by fit, from up to 5 agents at a time. ⏎ • Photos and side-by-side comparison in one place. Shortlist, skip, book a viewing in the app. ⏎ • Your number stays hidden until you book and the agent confirms. ⏎ • Check or update your request in the mini app. ⏎⏎ Free for renters. (505) | Da Nang rentals: send your needs once, get only matching homes with photos, no agent DMs. (89) |
-| vi | Ember · Trợ lý ảo thuê nhà TrueNest (35) | Ember - Trợ lý ảo thuê nhà ở Đà Nẵng (bản thử). ⏎⏎ Đăng tìm nhà trên nhóm là ngập bình luận, tin nhắn môi giới và căn không đúng ý. Ở đây bạn gửi nhu cầu một lần: ⏎ • Chỉ nhận căn khớp khu vực, ngân sách, số phòng, xếp theo độ hợp, mỗi lượt tối đa 5 môi giới. ⏎ • Ảnh và bảng so sánh ở một chỗ. Giữ căn ưng, bỏ qua căn không ưng, đặt lịch xem ngay trong app. ⏎ • Số của bạn được giấu tới khi bạn đặt lịch và môi giới chốt giờ. ⏎ • Xem và cập nhật nhu cầu trong mini app. ⏎⏎ Miễn phí cho người thuê. (486) | Thuê nhà Đà Nẵng: gửi nhu cầu một lần, chỉ nhận căn hợp kèm ảnh, không bị môi giới nhắn tràn lan. (97) |
-| ko | Ember · TrueNest 임대 도우미 (23) | Ember - 다낭 집 구하기 도우미입니다 (테스트 버전). ⏎⏎ 그룹에 글을 올리면 중개인 댓글, 메시지, 조건에 안 맞는 매물이 쏟아집니다. 여기서는 조건을 한 번만 보내세요: ⏎ • 지역, 예산, 침실 수에 맞는 매물만, 적합도 순으로, 한 번에 최대 5명의 중개인에게서 받습니다. ⏎ • 사진과 비교표를 한곳에서 보고, 저장하거나 건너뛰고, 앱에서 바로 집 보기를 예약하세요. ⏎ • 예약하고 중개인이 시간을 확정하기 전까지 연락처는 공개되지 않습니다. ⏎ • 미니 앱에서 요청을 확인하고 수정할 수 있습니다. ⏎⏎ 세입자는 무료입니다. (292) | 다낭 임대: 조건을 한 번만 보내면 사진과 함께 맞는 매물만 받습니다. 중개인 DM 없음. (50) |
-| zh | Ember · TrueNest 租房助手 (21) | Ember - 你在岘港的租房助手（测试版）。 ⏎⏎ 在群里发租房帖，会被中介评论、私信和不合适的房源淹没。在这里只需提交一次需求： ⏎ • 只收到符合你区域、预算和卧室数的房源，按匹配度排序，每轮最多 5 位中介。 ⏎ • 照片和对比表集中在一处：收藏、跳过，在应用内直接预约看房。 ⏎ • 在你预约且中介确认时间之前，你的电话号码不会公开。 ⏎ • 可在小程序中查看和更新你的需求。 ⏎⏎ 租客免费使用。 (192) | 岘港租房：只需提交一次需求，只收到带照片的匹配房源，没有中介私信轰炸。 (35) |
-| ru | Ember · помощник TrueNest по аренде (35) | Ember - ваш помощник по аренде жилья в Дананге (тестовая версия). ⏎⏎ В группах - поток комментариев и сообщений от агентов и неподходящие варианты. Здесь - один запрос: ⏎ • Только жильё по вашему району, бюджету и числу спален, по степени совпадения, до 5 агентов за раз. ⏎ • Фото и сравнение в одном месте: сохраняйте, пропускайте, записывайтесь на просмотр в приложении. ⏎ • Ваш номер скрыт, пока вы не запишетесь и агент не подтвердит время. ⏎ • Запрос можно менять в мини-приложении. ⏎⏎ Для арендаторов бесплатно. (505) | Аренда в Дананге: один запрос, только подходящее жильё с фото, без потока сообщений от агентов. (95) |
+| en (mặc định) | Ember · TrueNest Rental Assistant (33) | Hi, I'm Ember, your Da Nang rental helper (beta). ⏎⏎ 😩 Posted in a group and got buried in agent comments, DMs and homes that don't fit? ⏎ 📝 Tell me your needs once. ⏎ 🏠 Only homes matching your area, budget and bedrooms, from up to 5 agents at a time. ⏎ 🖼️ Photos and comparison in one place: keep what you like, skip the rest. ⏎ 📅 Book a viewing in the app; the agent confirms the time. ⏎ 🔒 Both numbers show only once the viewing is confirmed. ⏎ ✏️ Check or update your request in the mini app. ⏎⏎ Free for renters. (508) | Da Nang rentals: tell Ember your needs once, get only matching homes with photos, no agent DMs. (95) |
+| vi | Ember · Trợ lý ảo thuê nhà TrueNest (35) | Chào bạn, mình là Ember, trợ lý thuê nhà ở Đà Nẵng (bản thử). ⏎⏎ 😩 Đăng tìm nhà trên nhóm là ngập bình luận, tin nhắn môi giới và căn không đúng ý? ⏎ 📝 Bạn chỉ cần nói nhu cầu một lần. ⏎ 🏠 Chỉ nhận căn khớp khu vực, ngân sách, số phòng, mỗi lượt tối đa 5 môi giới. ⏎ 🖼️ Ảnh và bảng so sánh ở một chỗ. Giữ căn ưng, bỏ qua căn không ưng. ⏎ 📅 Đặt lịch xem ngay trong app, môi giới chốt giờ. ⏎ 🔒 Số của bạn và của môi giới chỉ hiện khi đã chốt lịch xem. ⏎ ✏️ Xem và cập nhật nhu cầu trong mini app. ⏎⏎ Miễn phí cho người thuê. (512) | Thuê nhà Đà Nẵng: nói nhu cầu một lần, chỉ nhận căn hợp kèm ảnh, không bị môi giới nhắn tràn lan. (97) |
+| ko | Ember · TrueNest 임대 도우미 (23) | 안녕하세요, 다낭 집 구하기 도우미 Ember예요 (테스트 버전). ⏎⏎ 😩 그룹에 글을 올렸다가 중개인 댓글, DM, 맞지 않는 매물에 파묻히셨나요? ⏎ 📝 원하는 조건을 한 번만 알려 주세요. ⏎ 🏠 지역, 예산, 침실 수에 맞는 매물만, 한 번에 최대 5명의 중개인에게서 받아요. ⏎ 🖼️ 사진과 비교표를 한곳에서 보고, 마음에 드는 집은 저장, 나머지는 건너뛰세요. ⏎ 📅 앱에서 집 보기를 예약하면 중개인이 시간을 확정해요. ⏎ 🔒 내 연락처와 중개인 연락처는 일정이 확정된 뒤에만 보여요. ⏎ ✏️ 미니 앱에서 요청을 확인하고 수정할 수 있어요. ⏎⏎ 세입자는 무료예요. (315) | 다낭 임대: 조건을 한 번만 알려 주면 사진과 함께 맞는 매물만 받아요. 중개인 DM 없음. (51) |
+| zh | Ember · TrueNest 租房助手 (21) | 你好，我是 Ember，你在岘港的租房小帮手（测试版）。 ⏎⏎ 😩 在群里发了找房帖，结果被中介评论、私信和不合适的房源淹没？ ⏎ 📝 只需告诉我一次你的需求。 ⏎ 🏠 只收到符合你区域、预算和卧室数的房源，每轮最多 5 位中介。 ⏎ 🖼️ 照片和对比表集中在一处，喜欢的收藏，其余跳过。 ⏎ 📅 在应用内预约看房，由中介确认时间。 ⏎ 🔒 看房时间确认后，双方才能看到彼此的电话。 ⏎ ✏️ 可在小程序中查看和更新需求。 ⏎⏎ 租客免费使用。 (212) | 岘港租房：只需说一次需求，只收到带照片的匹配房源，没有中介私信轰炸。 (34) |
+| ru | Ember · помощник TrueNest по аренде (35) | Привет, я Ember, помощник по аренде в Дананге (тестовая версия). ⏎⏎ 😩 Написали в группу и утонули в сообщениях агентов и неподходящих вариантах? ⏎ 📝 Расскажите, что нужно, один раз. ⏎ 🏠 Только жильё по вашему району, бюджету и числу спален, до 5 агентов за раз. ⏎ 🖼️ Фото и сравнение в одном месте, сохраняйте нужное. ⏎ 📅 Запись на просмотр в приложении, агент подтверждает время. ⏎ 🔒 Номера обеих сторон видны после подтверждения просмотра. ⏎ ✏️ Запрос можно менять в мини-приложении. ⏎⏎ Для арендаторов бесплатно. (505) | Аренда в Дананге: один запрос, только подходящее жильё с фото, без потока сообщений агентов. (92) |
 
 Khanh cần chọn hoặc lưu ý:
 - Chọn tên bot môi giới: A hay B.
-- Mô tả bot môi giới đã dùng đúng 512/512 ký tự. Muốn thêm chữ nào thì phải bớt chữ khác.
+- Mô tả Daisy là bản của điều phối (kiểu icon đầu dòng), đã thay dòng 🔔 bằng dòng 🔒 (mục 11). Mô tả Ember vi đúng 512/512.
 - Bản ko/zh/ru do máy dịch từ bản en, chưa có người bản ngữ đọc lại.
 - Đặt tên bằng API chỉ đổi tên hiển thị, @username giữ nguyên. Tên hiện tại "TrueNest Assistant Staging" / "TrueNest_Sale_Staging" sẽ không còn chữ Staging.
 - Trong chat, bot vẫn tự xưng "Linh" cho tới khi sửa code (`bot.py:409`, `zalo_bridge/core.js:33`, `whatsapp_bridge/bridge.py:498`; danh sách đủ ở mục E của `docs/pilot/ho-so-bot-de-duyet.md`). Nên sửa cùng lúc với lần đặt tên.
 
 ## 1. Ý "nhập đủ thông tin để dễ khớp khách": đưa vào những chỗ nào
-- **Mô tả bot môi giới:** thêm dòng "Tin càng đủ thông tin (giá, khu, số phòng, ảnh, diện tích…) càng dễ khớp khách."
+- **Mô tả bot môi giới:** có dòng "✍️ Tin càng đủ thông tin càng dễ khớp."
 - **Hướng dẫn:** mục 3b mới trong `docs/pilot/huong-dan-moi-gioi.md`. Bảng dưới đây đọc từ code:
 
 | Trường của căn | Vai trò khi khớp khách | Căn thiếu trường này | Code |
@@ -73,7 +73,7 @@ Mô tả và hướng dẫn viết đúng như code: "nhập nhu cầu… Daisy 
 | MG: nối Zalo/WhatsApp (`intake/feat_zalo.py:16`, `feat_whatsapp.py:29`) | Có | |
 | MG: trang chia sẻ `/s/`, khách tự đặt lịch (`webapp/server.py:547-558`) | Có | |
 | MG: quản lý khách, gợi ý căn, liên môi giới | Có | |
-| MG: báo khi có khách cần căn hợp kho | Có | |
+| MG: báo khi có khách cần căn hợp kho | Không: dòng 🔔 đã thay bằng dòng 🔒 (mục 11) | Hướng dẫn mục 3 |
 | MG: lịch xem (`bot.py:2410`, `v3/pages-viewings.js`) | Không, bỏ vì không vừa 512 ký tự | Hướng dẫn mục 4; menu /viewings |
 | MG: mẫu tin nhắn, hoa hồng/deal, Cần xem, Dashboard, thông báo, mời bạn /moi, Premium, mặc định căn /macdinh | Không, bỏ vì không vừa | Có trong mini app (trừ /macdinh); xem mục 4 |
 | MG: kho chung công khai `/kho` | Không, bỏ vì chưa chắc nên hứa trong đợt thử | |
@@ -120,7 +120,7 @@ Mô tả và hướng dẫn viết đúng như code: "nhập nhu cầu… Daisy 
 
 
 ## 6. Bot khách Ember: mỗi lời hứa trong mô tả phải có cơ chế thật
-Mô tả Ember (mục 0) viết theo **nỗi khổ của khách**. Đăng tìm nhà trên nhóm thì bị:
+Mô tả Ember (mục 0) viết theo **nỗi khổ của khách**, mỗi ý một icon đầu dòng. Đăng tìm nhà trên nhóm thì bị:
 - ngập bình luận, tin nhắn và spam từ môi giới;
 - nhận toàn căn không đúng nhu cầu;
 - phải mở từng bình luận để xem ảnh và nhắn riêng từng môi giới để hỏi.
@@ -176,7 +176,7 @@ Vì vậy mô tả viết "đặt lịch xem trong app". Câu "đặt lịch qua
 - Muốn hứa ý "so sánh với giá thị trường" thì phải chọn một trong hai cách:
   - chép tệp này lên staging (số cũ khoảng 1 tháng);
   - dựng lại bằng `scripts/build_market_cells.py` từ dữ liệu mới.
-- Sau đó mới thêm dòng vào mô tả, ví dụ en: "• See local market prices for each offer." Hiện mô tả en còn 7 ký tự trống, nên phải bớt chữ khác.
+- Sau đó mới thêm dòng vào mô tả, ví dụ en: "📊 See local market prices for each offer." Mô tả en chỉ còn 4 ký tự trống, nên phải bớt chữ khác.
 
 ## 10. Câu giới thiệu khi khách bấm Bắt đầu (sửa code `renter/renter_text.py`, CHƯA sửa)
 Câu hiện tại (en, `:101`): "Hello! TrueNest's renter service is free. Contact details go only to the agent you choose."
@@ -187,3 +187,21 @@ Câu hiện tại (en, `:101`): "Hello! TrueNest's renter service is free. Conta
 - zh: "你好，我是 Ember！只需提交一次租房需求：你只会收到最多 5 位当地中介发来的匹配房源，附照片可对比，并可在应用内预约看房。你的联系方式只发给你预约的中介。可在小程序（菜单按钮）中查看和更新需求。租客免费。"
 - ru: "Привет, я Ember! Отправьте запрос один раз: вы получите только подходящее жильё от не более чем 5 местных агентов, с фото для сравнения и записью на просмотр в приложении. Ваш контакт получит только агент, к которому вы записались. Запрос можно смотреть и менять в мини-приложении (кнопка «Меню»). Для арендаторов бесплатно."
 - Bản ko, zh, ru do máy dịch, chưa có người bản ngữ soát.
+
+
+## 11. Số liên lạc chỉ mở khi hai bên đã chốt lịch: đúng ở đâu, ngoại lệ ở đâu
+| Đường | Số khách tới môi giới | Số môi giới tới khách | Code |
+|---|---|---|---|
+| Khách từ bot khách (Ember) với môi giới | Khách đưa số lúc đặt lịch, nhưng số **chỉ mở khi môi giới chốt giờ** (ghi `contact_released_at`) | Khách **chỉ thấy số môi giới ở lịch đã chốt** (trạng thái `booked`) | `renter/renter_schedule.py:855-911` (chốt giờ); `:175-188`, `:330-342` (khách thấy số khi `status='booked'`) |
+| Khách lạ đặt lịch qua link `/s/` môi giới gửi | **Che** tới khi môi giới xác nhận. Tin báo môi giới ghi "số hiện sau khi anh/chị xác nhận" | **Hiện ngay** trên trang (thẻ môi giới có số, nút Gọi) | `db/share.py:491-495`, `:650-658`; `db/viewings.py:199-202`; `webapp/share.py:686`, `:820` |
+| Khách quen (link gắn khách của môi giới, hoặc số trùng khách sẵn có của môi giới) đặt qua `/s/` | **Hiện ngay** (luật UX-FIX 24/11) | Hiện ngay | `db/share.py:491` (`contact_open` từ `_resolve_booking_client`) |
+| Môi giới với môi giới (liên môi giới) | Không có số khách. Bài đăng chỉ hiện nhu cầu | Hai môi giới thấy số nhau khi **cả hai đồng ý kết nối**, không theo lịch xem | `broker_clients/feat_match.py:1611` (`_reveal_contacts`); `db/match.py:147-161` |
+
+Mốc chung của đường Ember: **môi giới chốt giờ xem**. Hai chiều mở cùng lúc.
+
+Viết câu theo đúng phạm vi đó:
+- **Daisy:** thay dòng 🔔 bằng dòng "🔒 Số khách mới chỉ mở khi đã chốt lịch xem." Câu này đúng với khách từ Ember và khách lạ qua `/s/`. Câu không nói số môi giới bị che, vì `/s/` hiện số môi giới ngay.
+  - Hệ quả: bỏ dòng 🔔 thì mô tả Daisy không còn ý "khách cần căn, em báo ngay". Ý này vẫn có trong hướng dẫn, mục 3.
+- **Ember:** "🔒 Số của bạn và của môi giới chỉ hiện khi đã chốt lịch xem." Đúng trong bot khách và mini app khách.
+  - Ember không hứa gì về link `/s/` vì đó là trang môi giới gửi, không phải trang của Ember.
+- **Ngoại lệ, không hứa:** khách quen của môi giới thấy số ngay; trang `/s/` luôn hiện số môi giới; liên môi giới mở số theo đồng ý kết nối.
