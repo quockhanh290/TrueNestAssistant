@@ -17,6 +17,7 @@ from db.deal_source import deal_fee_vnd
 import db.gate as gate
 import db.listing_rules as listing_rules
 from db import vntime
+from db import bridge_links
 from core import utils
 from core import config
 from db.validate import choice
@@ -1105,6 +1106,8 @@ def get_profile_api(broker_id, first_name=None):
         "is_admin": config.is_admin(broker_id),
         "pilot_mode_enabled": gate.pilot_mode_status().get("enabled", False),
         "stats": stats,
+        # Cài đặt v3: dòng phụ của «Liên kết Zalo / WhatsApp» (Khanh 27/11), một lần gọi với hồ sơ.
+        "bridges": bridge_links.link_status(broker_id),
     }, 200
 
 

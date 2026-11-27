@@ -42,16 +42,16 @@
       '<span class="v3-prow__b"><b>' + esc(UI.listingTitle(l)) + '</b><span>' + esc(specs) + '</span><span class="v3-prow__st">' + esc(st.label) + '</span></span>' +
       '<span class="v3-prow__r">' + (price ? '<b class="v3-num">' + esc(price) + '</b>' : '') + '</span></div></div><p class="tn-fnote">Căn mới nhất của bạn, hiện theo kiểu đang chọn.</p>';
   }
-  /* Cai dat tai profile + trang thai noi cung luc; /api/bridges loi thi dong Noi van hien, chi khong co trang thai. */
-  function settingsHtml(both) {
-    var p = both && both.p, st = TH.current();
+  /* Trang thai lien ket di kem /api/profile (p.bridges), khong goi them API (Cai dat chi goi profile + listings). */
+  function settingsHtml(p) {
+    var st = TH.current();
     var h = UI.sec('Bộ màu') + paletteRows(st.palette) +
       '<p class="v3-note">' + I.globe(16) + '<span>Sáng hoặc tối vẫn theo Telegram. Khách thuê luôn thấy bộ mặc định.</span></p>' +
       UI.sec('Kiểu danh sách căn') + listRows(st.list) + '<div data-prev></div>' +
       UI.sec('Thiết lập') + UI.rows([
         U3.row({ to: '/profile/notifications', icon: 'bell', label: 'Cài đặt thông báo' }),
         U3.row({ to: '/settings/post', icon: 'doc', label: 'Bài đăng hiện gì' }),
-        U3.row({ to: '/settings/bridges', icon: 'link', label: 'Liên kết Zalo / WhatsApp', sub: both && both.b ? bridgeSummary(both.b) : 'Liên kết để forward bài về bot' }),
+        U3.row({ to: '/settings/bridges', icon: 'link', label: 'Liên kết Zalo / WhatsApp', sub: p && p.bridges ? bridgeSummary(p.bridges) : 'Liên kết để forward bài về bot' }),
         U3.row({ to: '/help', icon: 'help', label: 'Trợ giúp' })
       ]);
     if (p && p.is_admin) h += UI.sec('Quản trị') + UI.rows([U3.row({ to: '/admin', icon: 'settings', label: 'Quản trị' })]);
@@ -65,9 +65,7 @@
   App.route('/settings', 'Cài đặt', function (ctx) {
     ctx.el.innerHTML = U3.page('Cài đặt', '<div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');
-    UI.load(body, function () {
-      return Promise.all([API.profile(), API.bridges().then(null, function () { return null; })]).then(function (r) { return { p: r[0], b: r[1] }; });
-    }, settingsHtml, {
+    UI.load(body, function () { return API.profile(); }, settingsHtml, {
       what: 'cài đặt', skeleton: UI.skWrap(UI.skRows(4, 'tile') + gap(UI.skRows(4, 'tile'))),
       errorHtml: function (e) { return U3.failure(e, 'Không tải được cài đặt', 'Kiểm tra mạng rồi thử lại. Lựa chọn của bạn chưa mất.'); },
       onData: function () {
@@ -130,7 +128,7 @@
     }
     if (s !== 'off') {
       h += '<div class="v3-brg__acts"><button type="button" class="tn-btn' + (code ? ' tn-btn--soft' : '') + '" data-brg-act="get:' + k + '">' + I.link(16) + (code ? 'Lấy mã mới' : 'Lấy mã liên kết') + '</button>' +
-        (s === 'on' ? '<button type="button" class="tn-btn tn-btn--danger" data-brg-act="off:' + k + '">Huỷ liên kết</button>' : '') + '</div>';
+        (s === 'on' ? '<button type="button" class="tn-btn tn-btn--danger" data-brg-act="off:' + k + '">Hủy liên kết</button>' : '') + '</div>';
     }
     return h + '</div>';
   }
@@ -174,11 +172,11 @@
       if (off) {
         var ch = parts[1];
         PF.haptic.tap();
-        PF.confirm('Huỷ liên kết ' + BRIDGE[ch].name + '? Tin bạn forward trên ' + BRIDGE[ch].app + ' sẽ không về bot nữa. Muốn liên kết lại thì lấy mã mới.', function (ok) {
+        PF.confirm('Hủy liên kết ' + BRIDGE[ch].name + '? Tin bạn forward trên ' + BRIDGE[ch].app + ' sẽ không về bot nữa. Muốn liên kết lại thì lấy mã mới.', function (ok) {
           if (!ok) return;
           off.setAttribute('aria-busy', 'true');
           API.bridgeUnlink(ch).then(function (r) {
-            data = (r && r.status) || data; delete codes[ch]; paint(); PF.haptic.success(); UI.toast('Đã huỷ liên kết ' + BRIDGE[ch].name + '.');
+            data = (r && r.status) || data; delete codes[ch]; paint(); PF.haptic.success(); UI.toast('Đã hủy liên kết ' + BRIDGE[ch].name + '.');
           }, function (er) { off.removeAttribute('aria-busy'); PF.haptic.error(); say(UI.errorText(er), true); });
         });
       }

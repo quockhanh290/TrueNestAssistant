@@ -2,7 +2,7 @@
 
 Máy chủ thật chạy trong pytest với DB tạm của bộ V3REST (môi giới bịa). Liên kết Zalo/WhatsApp gieo vào DB bằng
 đúng hàm cầu dùng (db.zalo.redeem_pairing_code), nên JSON là do API thật trả về.
-Hộp hỏi "Huỷ liên kết" là hộp gốc của Telegram (showConfirm), trình duyệt không có; ảnh 05 vẽ một lớp phủ giả
+Hộp hỏi "Hủy liên kết" là hộp gốc của Telegram (showConfirm), trình duyệt không có; ảnh 05 vẽ một lớp phủ giả
 bắt chước hộp đó chỉ để thấy câu chữ.
 
 Chạy: python -m pytest ui/v3-settings-bridges-2026-11-27/test_shoot.py -q -p no:cacheprovider

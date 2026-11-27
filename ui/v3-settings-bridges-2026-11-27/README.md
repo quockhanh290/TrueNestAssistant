@@ -9,8 +9,8 @@ Khung 390×844, bộ màu `cl`, sáng (`-sang`) và tối (`-toi`). Chụp bằn
 | 01 | Cài đặt, nhóm Thiết lập (đã cuộn) | Đã liên kết Zalo/WhatsApp chưa | CÓ: dòng «Liên kết Zalo / WhatsApp», dòng phụ «Zalo đã liên kết · WhatsApp chưa liên kết» |
 | 02 | `/settings/bridges` chưa liên kết | Liên kết thế nào | CÓ: hai thẻ, mỗi thẻ nút «Lấy mã liên kết» |
 | 03 | Đang hiện mã Zalo | Mã là gì, gửi đâu | CÓ: mã lớn + Sao chép + 3 bước + hạn 15 phút |
-| 04 | Zalo đã liên kết | Liên kết với tài khoản nào, lúc nào | CÓ: id che bớt + tên + giờ liên kết, nút Huỷ liên kết |
-| 05 | Hỏi lại khi Huỷ liên kết | Huỷ thì mất gì | CÓ. Hộp này do Telegram vẽ (showConfirm); trong ảnh là lớp phủ giả để thấy câu chữ |
+| 04 | Zalo đã liên kết | Liên kết với tài khoản nào, lúc nào | CÓ: id che bớt + tên + giờ liên kết, nút Hủy liên kết |
+| 05 | Hỏi lại khi Hủy liên kết | Hủy thì mất gì | CÓ. Hộp này do Telegram vẽ (showConfirm); trong ảnh là lớp phủ giả để thấy câu chữ |
 | 06 | Cả hai đã liên kết | | CÓ: WhatsApp hiện số che giữa `+84 90•••555` |
 | 07 | WhatsApp chưa bật cầu (không có WA_PHONE_NUMBER_ID) | Sao không lấy mã được | CÓ: «Chưa bật», không có nút lấy mã |
 | 08–10 | Đang tải · lỗi mạng (Thử lại) · hết phiên 401 (mở lại từ bot) | | sáng |

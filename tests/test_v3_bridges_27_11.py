@@ -2,7 +2,7 @@
 
 - API /api/bridges (GET), /api/bridges/code, /api/bridges/unlink (POST): luôn theo người ký initData.
 - Bot = web: lệnh /linkzalo, /linkwhatsapp, /unlinkzalo, /unlinkwhatsapp và màn web gọi cùng
-  db.bridge_links; mã lấy ở bên này làm mã cũ bên kia hết dùng; huỷ ở web thì cầu/bot thấy đã huỷ.
+  db.bridge_links; mã lấy ở bên này làm mã cũ bên kia hết dùng; hủy ở web thì cầu/bot thấy đã hủy.
 - WhatsApp chưa bật cầu (không WA_PHONE_NUMBER_ID) thì không cấp mã ở cả hai bề mặt.
 - Màn /settings/bridges: bốn trạng thái, ba trạng thái dữ liệu, cổng v3 (không hex, không fetch...).
 """
@@ -20,7 +20,7 @@ from db import bridge_links as bl
 from db import whatsapp as wam
 from db import zalo as zdb
 
-from test_v3_n1 import render, scan, is_loading, has_retry, needs_node, _v3_gate_violations
+from test_v3_n1 import EMPTY_REPLIES, render, scan, is_loading, has_retry, needs_node, _v3_gate_violations
 
 ROOT = Path(__file__).resolve().parents[1]
 V3 = ROOT / "webapp" / "static" / "v3"
@@ -94,6 +94,13 @@ def test_code_then_redeem_shows_masked_link_only_to_owner(env):
     assert other["whatsapp"]["linked"] is False
 
 
+def test_profile_carries_the_same_status(env):
+    zdb.redeem_pairing_code(bl.issue_code(A, "zalo")["code"], "zalo-A-1234", "A")
+    code, p = call("GET", "/api/profile")
+    assert code == 200 and p["bridges"] == call("GET", "/api/bridges")[1]
+    assert p["bridges"]["zalo"]["linked"] is True
+
+
 def test_bad_channel_is_400(env):
     assert call("POST", "/api/bridges/code", {"channel": "viber"})[0] == 400
     assert call("POST", "/api/bridges/unlink", {})[0] == 400
@@ -121,7 +128,7 @@ def test_unlink_removes_only_the_callers_links(env):
     assert code == 200 and r["removed"] == 1 and r["status"]["zalo"]["linked"] is False
     assert zdb.get_telegram_id("zalo-A-1234") is None
     assert zdb.get_telegram_id("zalo-B-9876") == B
-    # huỷ lần nữa: không có gì, không lỗi
+    # hủy lần nữa: không có gì, không lỗi
     assert call("POST", "/api/bridges/unlink", {"channel": "zalo"}, uid=A)[1]["removed"] == 0
 
 
@@ -176,7 +183,9 @@ OFF = {"enabled": False, "linked": False, "links": []}
 
 @needs_node
 def test_settings_row_shows_short_status(tmp_path):
-    r = render(tmp_path, "/settings", replies={"/api/bridges": {"zalo": ON, "whatsapp": OFF}})
+    prof = dict(EMPTY_REPLIES.get("/api/profile") or {}, bridges={"zalo": ON, "whatsapp": OFF})
+    r = render(tmp_path, "/settings", replies={"/api/profile": prof})
+    assert "GET /api/bridges" not in r["calls"], "Cài đặt chỉ gọi profile + listings (test_v3_n1fix)"
     goes = dict(scan(r["html"]).goes)
     assert "/settings/bridges" in goes
     assert "Liên kết Zalo / WhatsApp" in goes["/settings/bridges"], "Khanh 27/11 (lần 2): chữ là «Liên kết», khớp lệnh menu"
