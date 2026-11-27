@@ -1,4 +1,5 @@
 """Listing intake: collection buffer, parsing, confirmation, missing fields."""
+from core import confirm_channel as _cc  # CHANNELQ: per-channel card/queue keys
 import asyncio
 from geo import cities
 import html
@@ -286,7 +287,7 @@ async def _ask_bundle(ctx, chat_id, uid, listing, confirming, **send_kw):
     if not ask:
         return False
     confirming["bundle70"] = True
-    ctx.user_data["confirming"] = confirming
+    ctx.user_data[_cc.CK()] = confirming
     text = ask["text"] + ("\n\n" + bundle70.TICK_LINE if ask["multi"] else "")
     await _send_summary_card(ctx, chat_id, text, reply_markup=_bundle_markup(listing["id"], ask), **send_kw)
     return True
@@ -306,13 +307,13 @@ async def bundle70_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.edit_message_text(result["text_vi"])
     chat_id = q.message.chat_id
     listing = db.get_listing(listing_id)
-    current = ctx.user_data.get("confirming")
+    current = ctx.user_data.get(_cc.CK())
     base = (dict(current) if current and current.get("listing_id") == listing_id else
             {"listing_id": listing_id, "phone_note": "", "forward_source": "", "field_errors": [],
              "area_notice": "", "awaiting_highlights": False, "reply_to_message_id": None})
     base.update({"bundle70": False, "several_prices_notice": ""})
     copies = [dict(base, listing_id=sid, field_errors=[], bundle70=False) for sid in result.get("sibling_ids") or []]
-    queue = ctx.user_data.setdefault("confirming_queue", [])
+    queue = ctx.user_data.setdefault(_cc.QK(), [])
     busy = (current and current.get("listing_id") != listing_id and _confirming_still_open(uid, current))
     if busy:
         queue[:0] = [dict(base, field_errors=[])] + copies
@@ -320,8 +321,8 @@ async def bundle70_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     queue[:0] = copies
     if not queue:
-        ctx.user_data.pop("confirming_queue", None)
-    ctx.user_data["confirming"] = base
+        ctx.user_data.pop(_cc.QK(), None)
+    ctx.user_data[_cc.CK()] = base
     text, kb = _confirm_summary(listing, get_pronoun(uid), base.get("phone_note", ""),
                                 base.get("forward_source", ""), hl_stage=False)
     if base.get("area_notice"):
@@ -359,7 +360,7 @@ def _remember_summary_card(broker_id, chat_id, listing_id, message):
 
 async def _resend_restored_confirming(ctx, chat_id, uid):
     """Gửi lại đúng một lần thẻ xác nhận vừa được nạp sau khởi động."""
-    confirming = ctx.user_data.get("confirming")
+    confirming = ctx.user_data.get(_cc.CK())
     if (not isinstance(confirming, dict)
             or not confirming.get("restored")
             or confirming.get("resent")):
@@ -392,7 +393,7 @@ async def _resend_restored_confirming(ctx, chat_id, uid):
 
 async def _send_current_confirming_card(ctx, chat_id, uid, listing_id):
     """Render the current waiting-for-save card after its photos changed."""
-    confirming = ctx.user_data.get("confirming") or {}
+    confirming = ctx.user_data.get(_cc.CK()) or {}
     if confirming.get("listing_id") != listing_id:
         return False
     listing = db.get_listing(listing_id)
@@ -1152,7 +1153,7 @@ async def kept_paste_callback(update, ctx):
     if action == "fix":
         fixes = ctx.user_data.get("renter_fixes") or {}
         pending = fixes.pop(payload, None)
-        confirming = ctx.user_data.get("confirming") or {}
+        confirming = ctx.user_data.get(_cc.CK()) or {}
         if not pending:
             await q.edit_message_text(
                 "Bài này đã hết hạn hoặc đã được xử lý.")
@@ -1183,9 +1184,9 @@ async def kept_paste_callback(update, ctx):
         listing_id, marker, hold_tail = payload.partition(":ph:")
         hold_id = "ph:" + hold_tail if marker else payload
         if not marker:
-            listing_id = (ctx.user_data.get("confirming") or {}).get(
+            listing_id = (ctx.user_data.get(_cc.CK()) or {}).get(
                 "listing_id")
-        current_listing_id = (ctx.user_data.get("confirming") or {}).get(
+        current_listing_id = (ctx.user_data.get(_cc.CK()) or {}).get(
             "listing_id")
         if current_listing_id != listing_id:
             await q.edit_message_text(
@@ -1471,7 +1472,7 @@ async def hold_duplicate_intake(update, ctx, uid, text, photos, duplicate,
 
 
 def _photo_route_context(ctx, uid, file_ids, *, recent_listing=False):
-    confirming = ctx.user_data.get("confirming")
+    confirming = ctx.user_data.get(_cc.CK())
     awaiting = ctx.user_data.get("awaiting")
     guided = ctx.user_data.get("guided")
     buf = _buffers.get(uid)
@@ -1562,7 +1563,7 @@ async def route_photo_intake(update, ctx, uid, caption, file_ids, *,
     if action == "fixask":
         await send_intake_fix_question(
             update, ctx, uid, caption,
-            confirming=ctx.user_data.get("confirming"),
+            confirming=ctx.user_data.get(_cc.CK()),
             buffer=_buffers.get(uid))
         return True
     if action == "renter_request":
@@ -1572,7 +1573,7 @@ async def route_photo_intake(update, ctx, uid, caption, file_ids, *,
             await stop_guided_for_new_intake(uid, ctx, update.message.chat.id)
         await send_renter_suggestion(
             update, ctx, uid, caption,
-            confirming=ctx.user_data.get("confirming"))
+            confirming=ctx.user_data.get(_cc.CK()))
         return True
     if action == "refuse":
         if album_key:
@@ -1823,13 +1824,7 @@ async def _undo_recent_attach(q, ctx, uid, listing_id):
     if not db.discard_unsubmitted_draft(listing_id, uid):
         await q.edit_message_text("Bài này đã được xử lý rồi ạ.")
         return
-    confirming = ctx.user_data.get("confirming") or {}
-    if confirming.get("listing_id") == listing_id:
-        ctx.user_data.pop("confirming", None)
-    queue = ctx.user_data.get("confirming_queue")
-    if queue:
-        ctx.user_data["confirming_queue"] = [
-            item for item in queue if item.get("listing_id") != listing_id]
+    _cc.drop_listing(ctx.user_data, listing_id)   # CHANNELQ: whichever channel held it
     deleter = getattr(ctx.bot, "delete_message", None)
     if card and card.get("message_id") and deleter:
         await _best_effort("undo_card_delete", deleter, chat_id, card["message_id"])
@@ -2002,7 +1997,7 @@ def _late_photo_drafts(uid, confirming):
 def _summary_photo_targets(ctx, uid, confirming):
     current = db.get_listing((confirming or {}).get("listing_id"))
     queued = [db.get_listing(item.get("listing_id"))
-              for item in (ctx.user_data.get("confirming_queue") or [])]
+              for item in (ctx.user_data.get(_cc.QK()) or [])]
     return paste_drafts.summary_photo_targets(
         current, [item for item in queued if item], db.list_paste_drafts(uid))
 
@@ -2010,7 +2005,7 @@ def _summary_photo_targets(ctx, uid, confirming):
 async def _ask_summary_photo_choice(
         ctx, uid, chat_id, targets, file_ids, *, reply_to_message_id=None):
     hold_id = db.hold_photos_for_choice(uid, file_ids)
-    current_listing_id = (ctx.user_data.get("confirming") or {}).get(
+    current_listing_id = (ctx.user_data.get(_cc.CK()) or {}).get(
         "listing_id")
     buttons, body = _photo_choice_rows(
         targets, hold_id,
@@ -2125,6 +2120,14 @@ def _same_bridge_source_lot(uid, bridge_source, incoming_message_id, candidate):
 async def _route_bridge_photos(ctx, uid, chat_id, file_ids, bridge_source,
                                reply_to_message_id):
     """F10 decision shared by single photos and debounced albums."""
+    # CHANNELQ: the bridge job calls this without an update; the photos act in their channel.
+    with _cc.scope(_cc.of_source(bridge_source)):
+        return await _route_bridge_photos_in_channel(
+            ctx, uid, chat_id, file_ids, bridge_source, reply_to_message_id)
+
+
+async def _route_bridge_photos_in_channel(ctx, uid, chat_id, file_ids, bridge_source,
+                                          reply_to_message_id):
     from intake import bridge_relay
     same_lot = _bridge_same_lot(ctx, reply_to_message_id, "photo")
     # BRIDGEFIX3: only posts of the photo's own channel are join targets.
@@ -3035,7 +3038,14 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
             bridge_db.mark_text_wait_sent(row["id"], uid)
 
 
-async def _process_buffer(uid, buf, ctx, field_overrides=None,
+async def _process_buffer(uid, buf, ctx, *args, **kwargs):
+    """CHANNELQ (Khanh 27/11): a post becomes a card in its OWN channel's slot (or waits
+    in that channel's queue), whatever update or job flushed it."""
+    with _cc.scope(_cc.of_source((buf or {}).get("forward_source"))):
+        return await _process_buffer_in_channel(uid, buf, ctx, *args, **kwargs)
+
+
+async def _process_buffer_in_channel(uid, buf, ctx, field_overrides=None,
                           reply_to_message_id=None, allow_no_photo_draft=False,
                           merge_photo_id=None, check_rental_relevance=False,
                           duplicate_old=None, suppress_confirmation=False,
@@ -3162,15 +3172,15 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
             _say_duplicate, ctx, listing_id, duplicate_old, pn,
             chat_id, uid, forward_source=fwd_source)
         return listing_id
-    if (ctx.user_data.get("confirming")
-            and not _confirming_still_open(uid, ctx.user_data["confirming"])):
+    if (ctx.user_data.get(_cc.CK())
+            and not _confirming_still_open(uid, ctx.user_data[_cc.CK()])):
         # The card on screen is for a home deleted or already saved
         # (07/11): queueing behind it would hold every later post.
-        ctx.user_data.pop("confirming", None)
-    if ctx.user_data.get("confirming"):
+        ctx.user_data.pop(_cc.CK(), None)
+    if ctx.user_data.get(_cc.CK()):
         # Another draft is awaiting confirmation (e.g. back-to-back
         # forwards) — queue this one instead of overwriting.
-        ctx.user_data.setdefault("confirming_queue", []).append(
+        ctx.user_data.setdefault(_cc.QK(), []).append(
             confirming_data)
         send_kw = {}
         if reply_to_message_id:
@@ -3187,7 +3197,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
         resent = await _resend_restored_confirming(ctx, chat_id, uid)
         if bridge_channel and not resent:
             await _send_current_confirming_card(
-                ctx, chat_id, uid, ctx.user_data["confirming"]["listing_id"])
+                ctx, chat_id, uid, ctx.user_data[_cc.CK()]["listing_id"])
         return listing_id
     l = db.get_listing(listing_id)
     if fwd_source and l and not buf.get("duplicate_of"):
@@ -3212,7 +3222,7 @@ async def _process_buffer(uid, buf, ctx, field_overrides=None,
             **({"reply_to_message_id": reply_to_message_id} if reply_to_message_id else {}))):
         await send_offtopic_note(ctx, chat_id, uid)
         return listing_id
-    ctx.user_data["confirming"] = confirming_data
+    ctx.user_data[_cc.CK()] = confirming_data
     text, kb = _confirm_summary(l, pn, phone_note, fwd_source, hl_stage=False)
     if confirming_data["several_prices_notice"]:
         text = confirming_data["several_prices_notice"] + "\n\n" + text
@@ -3270,13 +3280,13 @@ async def drop_stale_confirming(ctx, chat_id, uid):
     Drop the card (and a forward pairing tied to it), show the next queued
     card if any, and let the message be handled as usual.
     """
-    confirming = ctx.user_data.get("confirming")
+    confirming = ctx.user_data.get(_cc.CK())
     if not confirming or not confirming.get("listing_id"):
         return False
     if db.get_listing(confirming["listing_id"]):
         return False
     gone = confirming["listing_id"]
-    ctx.user_data.pop("confirming", None)
+    ctx.user_data.pop(_cc.CK(), None)
     join = ctx.user_data.get("forward_join")
     if isinstance(join, dict) and join.get("listing_id") == gone:
         ctx.user_data.pop("forward_join", None)
@@ -3291,14 +3301,14 @@ async def _promote_next_confirming(ctx, chat_id, uid):
     Called after the current draft is fully submitted/linked.
     Returns True if another draft was promoted.
     """
-    q = ctx.user_data.get("confirming_queue") or []
+    q = ctx.user_data.get(_cc.QK()) or []
     while q:
         nxt = q.pop(0)
         l = db.get_listing(nxt["listing_id"])
         if not l:
             continue  # draft was deleted — try the next one
         if not q:
-            ctx.user_data.pop("confirming_queue", None)
+            ctx.user_data.pop(_cc.QK(), None)
         pn = get_pronoun(uid)
         old = _queued_duplicate(uid, l, nxt)
         if old:
@@ -3316,7 +3326,7 @@ async def _promote_next_confirming(ctx, chat_id, uid):
             return True
         if await _ask_bundle(ctx, chat_id, uid, l, nxt):
             return True
-        ctx.user_data["confirming"] = nxt
+        ctx.user_data[_cc.CK()] = nxt
         text, kb = _confirm_summary(
             l, pn, nxt.get("phone_note", ""),
             nxt.get("forward_source", ""),
@@ -3331,7 +3341,7 @@ async def _promote_next_confirming(ctx, chat_id, uid):
             **_quote_kwargs(nxt.get("reply_to_message_id"), ctx.bot.send_message))
         _remember_summary_card(uid, chat_id, nxt["listing_id"], sent)
         return True
-    ctx.user_data.pop("confirming_queue", None)
+    ctx.user_data.pop(_cc.QK(), None)
     return False
 
 
@@ -3372,7 +3382,8 @@ async def handle_web_draft_saved(ctx, payload):
         "user_data": state, "bot": ctx.bot})()
     await ctx.bot.send_message(
         chat_id=broker_id, text="Đã lưu căn từ mini app ✅")
-    await _promote_next_confirming(handoff_ctx, broker_id, broker_id)
+    with _listing_scope(handoff_ctx, listing_id):
+        await _promote_next_confirming(handoff_ctx, broker_id, broker_id)
 
 
 # Unsaved drafts offered back after a cleared step: the broker's most recent
@@ -3445,11 +3456,13 @@ async def drafts_resume_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text("Không còn tin nháp nào chưa lưu ạ ✓",
                                   reply_markup=menu_button_keyboard())
         return
-    cur = (ctx.user_data.get("confirming") or {}).get("listing_id")
-    queue = ctx.user_data.setdefault("confirming_queue", [])
+    cur = (ctx.user_data.get(_cc.CK()) or {}).get("listing_id")
+    queue = ctx.user_data.setdefault(_cc.QK(), [])
     queued = {e.get("listing_id") for e in queue}
     for l in reversed(drafts):              # oldest first
-        if l["id"] != cur and l["id"] not in queued:
+        # CHANNELQ: a draft another channel still holds stays in that channel's line
+        if (l["id"] != cur and l["id"] not in queued
+                and _cc.channel_holding(ctx.user_data, l["id"]) in (None, _cc.current())):
             queue.append({"listing_id": l["id"]})
     await q.edit_message_text(f"Em mở lại {len(drafts)} tin nháp nhé 📝")
     if not cur:
@@ -3462,11 +3475,11 @@ async def hl_done_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     lid = q.data.split(":", 2)[2]  # "cfm:hl_done:<listing_id>"
-    confirming = ctx.user_data.get("confirming")
+    confirming = ctx.user_data.get(_cc.CK())
     l = db.get_listing(lid)
     # ER-02b: another broker's listing is "gone" for this broker (no card, no phone).
     if not l or l.get("broker_id") != q.from_user.id:
-        ctx.user_data.pop("confirming", None)
+        ctx.user_data.pop(_cc.CK(), None)
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=menu_button_keyboard())
         return
@@ -3493,7 +3506,7 @@ async def hl_add_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             f"Hết hạn rồi, {get_pronoun(q.from_user.id)} gửi lại giúp em nhé 😅",
             reply_markup=menu_button_keyboard())
         return
-    confirming = ctx.user_data.get("confirming")
+    confirming = ctx.user_data.get(_cc.CK())
     if not confirming or confirming.get("listing_id") != lid:
         confirming = {
             "listing_id": lid,
@@ -3501,7 +3514,7 @@ async def hl_add_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             "forward_source": "",
             "awaiting_highlights": True,
         }
-        ctx.user_data["confirming"] = confirming
+        ctx.user_data[_cc.CK()] = confirming
     else:
         confirming["awaiting_highlights"] = True
     pn = get_pronoun(q.from_user.id)
@@ -3512,6 +3525,13 @@ async def hl_add_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     _remember_summary_card(q.from_user.id, q.message.chat_id, lid, q.message)
 
 
+def _listing_scope(ctx, listing_id):
+    """CHANNELQ: act in the channel of this listing (its slot, else its source_channel),
+    so saving a Zalo card from a Telegram tap shows the next ZALO card."""
+    return _cc.scope(_cc.channel_of_listing(
+        getattr(ctx, "user_data", None), listing_id, default=_cc.current()))
+
+
 async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
                             via_callback, reply_to_message_id=None):
     """Shared final-submit path: listing cap -> dedup check -> submit.
@@ -3519,6 +3539,14 @@ async def _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id, pn,
     Returns True if submitted, False if blocked (gate shown) or deferred
     (dup prompt shown).
     """
+    with _listing_scope(ctx, listing_id):
+        return await _try_final_submit_in_channel(
+            update_or_q, ctx, uid, listing_id, chat_id, pn, via_callback,
+            reply_to_message_id=reply_to_message_id)
+
+
+async def _try_final_submit_in_channel(update_or_q, ctx, uid, listing_id, chat_id, pn,
+                                       via_callback, reply_to_message_id=None):
     async def _say(text, kb=None):
         if via_callback:
             query = getattr(update_or_q, "callback_query", update_or_q)
@@ -3718,10 +3746,11 @@ async def resume_after_onboarding(ctx, uid):
     if (not listing or listing.get("broker_id") != uid
             or listing.get("status") not in SAVEABLE_STATUSES):
         return False
-    confirming = ctx.user_data.get("confirming")
-    if not isinstance(confirming, dict) or confirming.get("listing_id") != listing_id:
-        confirming = {"listing_id": listing_id}
-        ctx.user_data["confirming"] = confirming
+    with _listing_scope(ctx, listing_id):   # CHANNELQ: back into the listing's own slot
+        confirming = ctx.user_data.get(_cc.CK())
+        if not isinstance(confirming, dict) or confirming.get("listing_id") != listing_id:
+            confirming = {"listing_id": listing_id}
+            ctx.user_data[_cc.CK()] = confirming
     pn = get_pronoun(uid)
     text, keyboard = _confirm_summary(
         listing, pn, confirming.get("phone_note", ""),
@@ -3740,7 +3769,7 @@ async def _finalize_after_confirm(update_or_q, ctx, uid, listing_id, chat_id,
     ask every missing critical field or finish the save."""
     if await _onboard_before_save(update_or_q, ctx, uid, listing_id, chat_id):
         return
-    confirming = ctx.user_data.pop("confirming", None)
+    confirming = ctx.user_data.pop(_cc.CK(), None)
     reply_to = (confirming or {}).get("reply_to_message_id")
     l = db.get_listing(listing_id)
     pn = get_pronoun(uid)
@@ -3778,7 +3807,7 @@ async def batch_more_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     # Clear any in-progress intake state but keep the batch_import list.
-    for key in ("confirming", "awaiting", "optional_followup", "guided", "dup_check"):
+    for key in (_cc.CK(), "awaiting", "optional_followup", "guided", "dup_check"):
         ctx.user_data.pop(key, None)
     await q.edit_message_text(
         f"Ok! {get_pronoun(q.from_user.id).capitalize()} forward hoặc paste tin tiếp theo nhé 📋",
@@ -3820,7 +3849,7 @@ async def change_area_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     uid = q.from_user.id
     pn = get_pronoun(uid)
     _, action, lid = q.data.split(":", 2)
-    confirming = ctx.user_data.get("confirming")
+    confirming = ctx.user_data.get(_cc.CK())
     if not confirming or confirming.get("listing_id") != lid:
         await q.edit_message_text(f"Tin này đã hết phiên, {pn} mở lại tin giúp em nhé.")
         return
@@ -3939,7 +3968,7 @@ async def confirm_save_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text("Tin này đã lưu rồi ạ ✓",
                                   reply_markup=menu_button_keyboard())
         return
-    confirming = ctx.user_data.get("confirming")
+    confirming = ctx.user_data.get(_cc.CK())
     if confirming and confirming.get("listing_id") != lid:
         # another draft is on screen (this one is queued or abandoned):
         # leave both untouched
@@ -4090,11 +4119,7 @@ async def _dup_keep_old_cb(update, ctx, q, uid, parts):
         if dc.get("token") == token:
             _finish_duplicate_decision(ctx, dc)
     dropped = done.get("dropped_id")
-    if (ctx.user_data.get("confirming") or {}).get("listing_id") == dropped:
-        ctx.user_data.pop("confirming", None)
-    queue = ctx.user_data.get("confirming_queue")
-    if queue:
-        ctx.user_data["confirming_queue"] = [i for i in queue if i.get("listing_id") != dropped]
+    _cc.drop_listing(ctx.user_data, dropped)   # CHANNELQ: whichever channel held it
     pn = get_pronoun(uid)
     if done["kind"] == "rented":
         text = f"Vâng, em bỏ tin mới và đánh dấu căn cũ đã cho thuê 🔑 Chúc mừng {pn}!"
@@ -5192,7 +5217,7 @@ async def _handle_confirm_correction(update, ctx, confirming, text):
     pn = get_pronoun(uid)
     listing_id = confirming["listing_id"]
     if not db.get_listing(listing_id):
-        ctx.user_data.pop("confirming", None)
+        ctx.user_data.pop(_cc.CK(), None)
         return
     action, reason = paste_drafts.route_intake(
         text, uid, {"pending_listing": True, "accept_context": True})
@@ -5232,7 +5257,7 @@ async def _continue_confirm_correction(
     listing_id = confirming["listing_id"]
     l = db.get_listing(listing_id)
     if not l:
-        ctx.user_data.pop("confirming", None)
+        ctx.user_data.pop(_cc.CK(), None)
         return
     pn = get_pronoun(uid)
 
@@ -5303,7 +5328,7 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
     listing_id = confirming["listing_id"]
     l = db.get_listing(listing_id)
     if not l:
-        ctx.user_data.pop("confirming", None)
+        ctx.user_data.pop(_cc.CK(), None)
         return
     if caption:
         action, reason = paste_drafts.intake_route(
@@ -5666,13 +5691,13 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
                 MEDIA_GROUP_LINK_TTL, _expire_media_group_link, key, entry)
             return
         before_confirming_id = (
-            (ctx.user_data.get("confirming") or {}).get("listing_id"))
+            (ctx.user_data.get(_cc.CK()) or {}).get("listing_id"))
         if await route_photo_intake(
                 entry["update"], ctx, uid, entry["caption"],
                 list(entry["photos"][:initial_count]), forwarded=True,
                 album_key=key):
             after_confirming_id = (
-                (ctx.user_data.get("confirming") or {}).get("listing_id"))
+                (ctx.user_data.get(_cc.CK()) or {}).get("listing_id"))
             if (after_confirming_id
                     and after_confirming_id != before_confirming_id):
                 entry["listing_id"] = after_confirming_id
@@ -5728,7 +5753,7 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
                 - (recent[0].get("created_at") or 0) >= 7200):
             recent = []
         before_confirming_id = (
-            (ctx.user_data.get("confirming") or {}).get("listing_id"))
+            (ctx.user_data.get(_cc.CK()) or {}).get("listing_id"))
         entry["processing"] = True
         handled = await route_photo_intake(
             entry["update"], ctx, uid, entry["caption"],
@@ -5764,7 +5789,7 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
                 _log_album_route(entry, key, "new_post")
                 return
             after_confirming_id = (
-                (ctx.user_data.get("confirming") or {}).get("listing_id"))
+                (ctx.user_data.get(_cc.CK()) or {}).get("listing_id"))
             if (after_confirming_id
                     and after_confirming_id != before_confirming_id):
                 entry["listing_id"] = after_confirming_id
@@ -5825,7 +5850,7 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
             entry.get("caption") or "")
         _log_album_route(entry, key, "awaiting")
         return
-    confirming = ctx.user_data.get("confirming")
+    confirming = ctx.user_data.get(_cc.CK())
     hand_buf = _buffers.get(uid)
     hand_owns_album = bool(
         hand_buf and (hand_buf.get("texts") or [])
@@ -6122,7 +6147,7 @@ def _photo_intake_door(ctx, uid, caption, mg_id, forward_source, refusal):
         return "awaiting"
     if ctx.user_data.get("guided"):
         return "guided"
-    if ctx.user_data.get("confirming"):
+    if ctx.user_data.get(_cc.CK()):
         return "card_photo"
     return "album" if mg_id else "basket"
 
@@ -6385,7 +6410,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # This question owns the photo before any caption classification.
     receipt_basket = _buffers.get(uid)
     summary_basket_owns = bool(
-        ctx.user_data.get("confirming") and receipt_basket
+        ctx.user_data.get(_cc.CK()) and receipt_basket
         and (receipt_basket.get("texts") or [])
         and not receipt_basket.get("guided"))
     if (not mg_id and not ctx.user_data.get("receipt_pending")
@@ -6399,7 +6424,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # interpreted. Explicit existing-listing paths above, plus captionless
     # photo answers below, do not consume the allowance.
     awaiting_now = ctx.user_data.get("awaiting")
-    confirming_now = ctx.user_data.get("confirming")
+    confirming_now = ctx.user_data.get(_cc.CK())
     guided_now = ctx.user_data.get("guided")
     guided_photo_step = bool(
         guided_now and GUIDED_STEPS[guided_now["step"]] == "photos")
@@ -6435,7 +6460,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     # A hand basket opened by a full post while another summary waits owns
     # its next photo.  It must be routed before the confirming draft.
     open_hand = _buffers.get(uid)
-    if (ctx.user_data.get("confirming")
+    if (ctx.user_data.get(_cc.CK())
             and open_hand and (open_hand.get("texts") or [])
             and not open_hand.get("guided")):
         if mg_id:
@@ -6485,7 +6510,7 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
     # 0b. confirming a draft summary? A captionless photo may need the
     # one-tap choice between a kept post and this current summary.
-    confirming = ctx.user_data.get("confirming")
+    confirming = ctx.user_data.get(_cc.CK())
     if confirming:
         if mg_id:
             await _handle_album_photo(update, ctx, uid, msg, file_id,
@@ -6647,7 +6672,7 @@ async def _handle_album_photo(update, ctx, uid, msg, file_id, caption,
         explicit_target = bool(
             web_target or ctx.user_data.get("adding_photos")
             or ((ctx.user_data.get("awaiting") or {}).get("field") == "photos")
-            or (ctx.user_data.get("confirming") and not active_buf
+            or (ctx.user_data.get(_cc.CK()) and not active_buf
                 and not (caption or "").strip()))
         durable_route = db.route_photo(uid, [file_id], caption).get("kind")
         has_text = bool(
@@ -6845,7 +6870,8 @@ async def _handle_answer(update, ctx, awaiting, text):
         if listing.get("status") == "submitted":
             ctx.user_data.pop("awaiting", None)
             ctx.user_data.pop("optional_followup", None)
-            await _promote_next_confirming(ctx, chat_id, uid)
+            with _listing_scope(ctx, listing.get("id")):
+                await _promote_next_confirming(ctx, chat_id, uid)
             _buffers[uid] = {"texts": [str(text)], "photos": [],
                              "deadline": time.time() + COLLECT_WINDOW,
                              "chat_id": chat_id,

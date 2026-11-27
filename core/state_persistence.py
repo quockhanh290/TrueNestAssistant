@@ -18,9 +18,11 @@ from telegram.ext import BasePersistence, PersistenceInput
 
 log = logging.getLogger("linh")
 
+from core.confirm_channel import ALL_KEYS as _CONFIRM_KEYS, CARD_KEYS as _CARD_KEYS, split_legacy
+
 KEPT_KEYS = (
-    "confirming",
-    "confirming_queue",
+    # CHANNELQ: "confirming" / "confirming_queue" (telegram) + one card/queue per bridge channel
+    *_CONFIRM_KEYS,
     "stray_photos",
     "stray_photo",
     "dup_questions",
@@ -83,8 +85,16 @@ class IntakeStatePersistence(BasePersistence):
             except (TypeError, ValueError):
                 continue
             if isinstance(value, dict) and value:
-                confirming = value.get("confirming")
-                if isinstance(confirming, dict):
+                # CHANNELQ: state saved before the per-channel slots kept every channel
+                # in the telegram keys; give Zalo / WhatsApp posts back their own slot.
+                try:
+                    split_legacy(value)
+                except Exception:
+                    log.warning("state persistence: channel split failed", exc_info=True)
+                for card_key in _CARD_KEYS:
+                    confirming = value.get(card_key)
+                    if not isinstance(confirming, dict):
+                        continue
                     # Chỉ đánh dấu thẻ còn mở thật; trạng thái giả/cũ không được
                     # biến thành một lần nhắc gửi lại sau khi khởi động.
                     from db.listings import get_listing

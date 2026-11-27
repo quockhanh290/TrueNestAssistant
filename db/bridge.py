@@ -417,6 +417,23 @@ def mark_row_answered(row_id: int, *, now=None, path=None) -> None:
         conn.commit()
 
 
+def open_option_datas(broker_id: int, tg_message_id, *, path=None) -> list[str]:
+    """Callback data of every still-open bridge option of this Telegram message, any channel."""
+    if tg_message_id is None:
+        return []
+    try:
+        mid = int(tg_message_id)
+    except (TypeError, ValueError):
+        return []
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        rows = conn.execute(
+            "SELECT options_json FROM bridge_relay_out WHERE broker_id=? AND tg_message_id=?"
+            " AND answered_at IS NULL AND options_json NOT IN ('', '[]')",
+            (int(broker_id), mid)).fetchall()
+    return [str(o.get("data") or "") for r in rows for o in _decode_options(r["options_json"])]
+
+
 def mark_relay_answered(broker_id: int, tg_message_id: int, *, now=None, path=None) -> int:
     """Close every still-open row of this Telegram message (button tapped in Telegram)."""
     stamp = time.time() if now is None else float(now)
