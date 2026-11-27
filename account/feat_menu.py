@@ -18,8 +18,11 @@ MENU_COMMANDS = [
     ("menu", "Mở menu chính"),
     ("clients", "Khách của tôi"),
     ("viewings", "Lịch xem nhà"),
-    ("premium", "Gói và nâng cấp"),
+    ("linkzalo", "Liên kết Zalo"),
+    ("linkwhatsapp", "Liên kết WhatsApp"),
+    ("macdinh", "Giá trị mặc định khi đăng căn"),
     ("thongbao", "Cài đặt thông báo"),
+    ("premium", "Gói và nâng cấp"),
     ("help", "Hướng dẫn"),
 ]
 

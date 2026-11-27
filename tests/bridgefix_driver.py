@@ -118,7 +118,7 @@ class FakeReq(BaseRequest):
         await asyncio.sleep(0.005 if m != "getUpdates" else 0.5)
         cid = int(p.get("chat_id") or 0) if isinstance(p, dict) else 0
         if m == "getMe":
-            res = {"id": 1, "is_bot": True, "first_name": "Linh", "username": "linh_bot"}
+            res = {"id": 1, "is_bot": True, "first_name": "Daisy", "username": "linh_bot"}
         elif m in ("sendMessage", "editMessageText", "editMessageReplyMarkup",
                    "editMessageCaption"):
             _seq["mid"] += 1

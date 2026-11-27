@@ -495,7 +495,7 @@ def _send_guide(phone: str):
     if now - _guide_sent.get(phone, 0) < GUIDE_INTERVAL:
         return
     _guide_sent[phone] = now
-    wa_send_text(phone, "Chào anh/chị 👋 Em là Linh, trợ lý TrueNest."
+    wa_send_text(phone, "Chào anh/chị 👋 Em là Daisy, trợ lý TrueNest."
                         " Để forward tin vào kho qua WhatsApp, anh/chị"
                         " liên kết 1 lần trong bot Telegram: mở bot →"
                         " /linkwhatsapp → gửi mã WA-XXXXXX vào đây ạ.")

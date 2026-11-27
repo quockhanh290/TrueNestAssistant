@@ -1,4 +1,4 @@
-"""Integration test harness for TrueNest Assistant (Linh) Telegram bot.
+"""Integration test harness for TrueNest Assistant (Daisy) Telegram bot.
 
 Simulates full user flows with mocked python-telegram-bot objects:
 free-form intake, forwards, guided intake, highlights, client pipeline,

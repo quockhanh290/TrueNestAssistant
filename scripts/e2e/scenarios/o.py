@@ -65,7 +65,7 @@ def O1(sim):
     check(db.get_broker(uid) is None, "O1 tiền điều kiện", "môi giới mới đã có trong cơ sở dữ liệu")
     start = counters(sim)
     welcome = _onboard(sim, uid, "chi", phone="0901234567")
-    check(len(welcome) == 1 and "Linh" in welcome[0]["text"], "O1 câu chào", repr([m["text"] for m in welcome]))
+    check(len(welcome) == 1 and "Daisy" in welcome[0]["text"], "O1 câu chào", repr([m["text"] for m in welcome]))
     soft = []
     if len(_lines(welcome[0]["text"])) > 8:
         soft.append(f"O1 câu chào {len(_lines(welcome[0]['text']))} dòng, đề xuất <= 8")

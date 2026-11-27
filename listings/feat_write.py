@@ -904,7 +904,7 @@ async def on_write_generate(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     post = await asyncio.to_thread(generate_post, l, lang)
     await maybe_send_hint(q.message)
-    # feel like Linh is actually sitting down and writing it
+    # feel like Daisy is actually sitting down and writing it
     await q.message.reply_text("Để em viết nhé... ✍️")
     for _ in range(2):
         await send_soft_signal("typing", q.message.chat)

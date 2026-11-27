@@ -30,7 +30,7 @@ const ACK_TEXT = "⏳ Em đã nhận, đang đọc tin…";
 const EXPIRED_ANSWER_TEXT = "Câu hỏi này đã hết hạn trả lời ở đây. Anh/chị mở bot TrueNest trên Telegram để trả lời, hoặc gửi lại bài vào đây nhé.";
 
 const GUIDE_TEXT =
-  "Chào anh/chị 👋 Em là Linh, trợ lý TrueNest.\n\n" +
+  "Chào anh/chị 👋 Em là Daisy, trợ lý TrueNest.\n\n" +
   "Để liên kết: mở bot TrueNest trên Telegram, gửi /linkzalo để lấy mã, " +
   "rồi gửi mã đó vào đây.\n\n" +
   "Sau khi liên kết, anh/chị forward tin vào đây, em chuyển sang bot " +

@@ -1,4 +1,4 @@
-"""Contextual hints for TrueNest broker bot (Linh).
+"""Contextual hints for TrueNest broker bot (Daisy).
 
 First-time feature explanations + proactive tips after key events.
 Hints are dismissible and never blocking — no locks, no gates.

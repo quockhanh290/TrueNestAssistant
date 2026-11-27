@@ -1,6 +1,6 @@
 """Bảng dữ liệu riêng cho bot khách thuê (R3).
 
-Các bảng ở đây dùng chung file SQLite nhưng không dùng queue của bot Linh.
+Các bảng ở đây dùng chung file SQLite nhưng không dùng queue của bot Daisy.
 Chủ ảo là dữ liệu nội bộ: PLATFORM_BROKER_ID và client có tiền tố riêng.
 Việc lọc chủ ảo khỏi các API cũ cần được thực hiện ở các module liệt kê
 được ghi trong ``_r3/hide_owner.md``; lane R3 không sửa các module đó.
