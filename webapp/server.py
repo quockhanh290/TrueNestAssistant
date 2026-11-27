@@ -80,6 +80,7 @@ from renter import renter_offers  # noqa: E402
 from renter import renter_rules  # noqa: E402
 from renter import renter_text  # noqa: E402
 from account import fee_bill  # noqa: E402
+from account import help_commands  # noqa: E402
 
 log = logging.getLogger("webapp")
 
@@ -812,6 +813,8 @@ ROUTES = [
     Route("GET", "/api/bridges", lambda r: api_bridges.get_bridges_api(r.broker)),
     Route("POST", "/api/bridges/code", lambda r: api_bridges.post_code_api(r.broker, r.body)),
     Route("POST", "/api/bridges/unlink", lambda r: api_bridges.post_unlink_api(r.broker, r.body)),
+    # Trợ giúp (HELPPAGE 28/11): every broker-bot command, from the table behind the bot menu.
+    Route("GET", "/api/help", lambda r: (help_commands.help_payload(), 200)),
 ]
 
 # CANXEM 08/11: the "Cần xem" screen. The item id rides in the existing {entry} slot so the

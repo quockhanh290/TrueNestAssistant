@@ -558,8 +558,24 @@
   });
 
   /* =====================================================================
-   * Tro giup (tinh, khong goi mang)
+   * Tro giup (/help). "Bon viec thuong lam" tinh, ve ngay. Cac nhom lenh doc GET /api/help, cung bang
+   * account/help_commands.py voi menu lenh cua bot (bot = web, HELPPAGE 28/11), nen trang co du bon
+   * trang thai cho khoi lenh: tai (khung xuong), rong, loi mang (Thu lai), 401 (mo lai tu bot).
+   * Cham mot dong co lenh de chep; dong la mau (ma ZN-..., so 1, 2, 3) khong chep. Trang tra cuu: khong nut day.
    * ===================================================================== */
+  function helpCmdRow(c) {
+    var inner = '<span class="tn-row__lb"><b class="v3-help__cmd">' + esc(c.cmd) + '</b><span class="tn-row__sub">' + esc(c.text) + '</span></span>' +
+      '<span class="tn-row__val v3-help__where">' + esc(c.where_label) + '</span>';
+    if (!c.copy) return '<div class="tn-row tn-row--plain v3-help__row">' + inner + '</div>';
+    return '<button type="button" class="tn-row tn-row--plain v3-help__row" data-copy="' + esc(c.copy) + '" aria-label="Chép ' + esc(c.copy) + '">' + inner +
+      '<span class="tn-row__chev v3-help__cp" aria-hidden="true">' + I.clipboard(16) + '</span></button>';
+  }
+  function helpGroupsHtml(d) {
+    var groups = (d && d.groups || []).filter(function (g) { return g.items && g.items.length; });
+    if (!groups.length) return '';
+    return '<p class="v3-note">' + I.clipboard(16) + '<span>Chạm một lệnh để chép, rồi dán vào khung chat. Cột phải ghi nơi gõ lệnh.</span></p>' +
+      groups.map(function (g) { return UI.sec(g.title) + UI.rows(g.items.map(helpCmdRow)); }).join('');
+  }
   App.route('/help', 'Trợ giúp', function (ctx) {
     var steps = [
       ['Thêm căn', 'Gửi tin đăng và ảnh cho bot; bot tách thông tin và báo phần còn thiếu.'],
@@ -570,7 +586,22 @@
     var accs = ['blue', 'orange', 'purple', 'green'];
     ctx.el.innerHTML = U3.page('Trợ giúp', UI.sec('Bốn việc thường làm') + UI.rows(steps.map(function (x, i) {
       return '<div class="tn-row">' + UI.numTile(i + 1, accs[i]) + '<span class="tn-row__lb"><b>' + esc(x[0]) + '</b><span class="tn-row__sub">' + esc(x[1]) + '</span></span></div>';
-    })));
+    })) + '<div data-cmds></div>');
+    var body = ctx.el.querySelector('[data-cmds]');
+    UI.load(body, function () { return API.helpCommands(); }, helpGroupsHtml, {
+      what: 'danh sách lệnh', skeleton: UI.skWrap(UI.skRows(4) + gap(UI.skRows(3))),
+      errorHtml: function (e) { return U3.failure(e, 'Không tải được danh sách lệnh', 'Kiểm tra mạng rồi thử lại.'); },
+      empty: UI.emptyState('help', 'Chưa có lệnh nào', 'Máy chủ chưa trả về lệnh của bot.')
+    });
+    body.addEventListener('click', function (e) {
+      var cp = e.target.closest('[data-copy]');
+      if (!cp) return;
+      PF.haptic.tap();
+      var text = cp.getAttribute('data-copy');
+      PF.copyText(text).then(function (ok) {
+        if (ok) { PF.haptic.success(); UI.toast('Đã chép ' + text); } else { PF.haptic.error(); UI.toast('Không chép được, bạn gõ tay giúp em nhé.'); }
+      });
+    });
     return { buttons: function () { return {}; } };
   });
 })();
