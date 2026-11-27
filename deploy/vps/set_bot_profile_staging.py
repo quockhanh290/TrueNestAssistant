@@ -30,56 +30,66 @@ BROKER = {
         "short_description": "Trợ lý ảo cho môi giới cho thuê Đà Nẵng: quản lý kho hàng và khách, gợi ý căn hợp, gửi khách trang căn.",
     },
 }
-RENTER = {  # en lam chuan (luat 4/11), vi/ko/zh/ru dich tu ban en
+RENTER = {  # en lam chuan (luat 4/11), vi/ko/zh/ru dich tu ban en. Moi loi hua co co che trong code: docs/pilot/ten-mo-ta-bot-duyet-lan-cuoi.md muc 6.
     "": {
         "name": "Ember · TrueNest Rental Assistant",
         "description": (
-            "Ember - virtual assistant for renting a home in Da Nang (test version).\n\n"
-            "• Tell Ember what you need: area, budget, bedrooms, move-in date.\n"
-            "• Local agents send matching homes with photos and a map; shortlist the ones you like.\n"
-            "• Book a viewing right here and get a reminder before it.\n\n"
-            "Free for renters. Tap Start to begin."),
-        "short_description": "Rent a home in Da Nang: tell Ember what you need, local agents send matching homes.",
+            "Ember - your rental assistant in Da Nang (test version).\n\n"
+            "Posting in groups means a flood of agent comments, DMs and homes that don't fit. Send your needs to Ember once instead:\n"
+            "• Only homes matching your area, budget and bedrooms, ranked by fit, from up to 5 agents at a time.\n"
+            "• Photos and side-by-side comparison in one place. Shortlist, skip, book a viewing in the app.\n"
+            "• Your number stays hidden until you book and the agent confirms.\n"
+            "• Check or update your request in the mini app.\n\n"
+            "Free for renters."),
+        "short_description": "Da Nang rentals: send your needs once, get only matching homes with photos, no agent DMs.",
     },
     "vi": {
         "name": "Ember · Trợ lý ảo thuê nhà TrueNest",
         "description": (
-            "Ember - Trợ lý ảo giúp bạn thuê nhà ở Đà Nẵng (bản thử).\n\n"
-            "• Cho Ember biết nhu cầu: khu vực, ngân sách, số phòng ngủ, ngày vào ở.\n"
-            "• Môi giới địa phương gửi căn phù hợp có ảnh và bản đồ; bạn giữ lại căn ưng ý.\n"
-            "• Đặt lịch xem nhà ngay tại đây, được nhắc trước giờ xem.\n\n"
-            "Miễn phí cho người thuê. Bấm Bắt đầu để dùng."),
-        "short_description": "Thuê nhà Đà Nẵng: nói nhu cầu với Ember, môi giới địa phương gửi căn hợp kèm ảnh.",
+            "Ember - Trợ lý ảo thuê nhà ở Đà Nẵng (bản thử).\n\n"
+            "Đăng tìm nhà trên nhóm là ngập bình luận, tin nhắn môi giới và căn không đúng ý. Ở đây bạn gửi nhu cầu một lần:\n"
+            "• Chỉ nhận căn khớp khu vực, ngân sách, số phòng, xếp theo độ hợp, mỗi lượt tối đa 5 môi giới.\n"
+            "• Ảnh và bảng so sánh ở một chỗ. Giữ căn ưng, bỏ qua căn không ưng, đặt lịch xem ngay trong app.\n"
+            "• Số của bạn được giấu tới khi bạn đặt lịch và môi giới chốt giờ.\n"
+            "• Xem và cập nhật nhu cầu trong mini app.\n\n"
+            "Miễn phí cho người thuê."),
+        "short_description": "Thuê nhà Đà Nẵng: gửi nhu cầu một lần, chỉ nhận căn hợp kèm ảnh, không bị môi giới nhắn tràn lan.",
     },
     "ko": {
         "name": "Ember · TrueNest 임대 도우미",
         "description": (
-            "Ember - 다낭에서 집 구하기를 돕는 가상 비서입니다 (테스트 버전).\n\n"
-            "• 원하는 조건을 Ember에게 알려 주세요: 지역, 예산, 침실 수, 입주일.\n"
-            "• 현지 중개인이 사진과 지도가 있는 맞춤 매물을 보내 드립니다. 마음에 드는 집은 저장하세요.\n"
-            "• 여기에서 바로 집 보기를 예약하고, 방문 전에 알림을 받으세요.\n\n"
-            "세입자는 무료입니다. 아래 버튼을 눌러 시작하세요."),
-        "short_description": "다낭 집 구하기: Ember에게 조건을 알려 주면 현지 중개인이 맞춤 매물을 보내 드립니다.",
+            "Ember - 다낭 집 구하기 도우미입니다 (테스트 버전).\n\n"
+            "그룹에 글을 올리면 중개인 댓글, 메시지, 조건에 안 맞는 매물이 쏟아집니다. 여기서는 조건을 한 번만 보내세요:\n"
+            "• 지역, 예산, 침실 수에 맞는 매물만, 적합도 순으로, 한 번에 최대 5명의 중개인에게서 받습니다.\n"
+            "• 사진과 비교표를 한곳에서 보고, 저장하거나 건너뛰고, 앱에서 바로 집 보기를 예약하세요.\n"
+            "• 예약하고 중개인이 시간을 확정하기 전까지 연락처는 공개되지 않습니다.\n"
+            "• 미니 앱에서 요청을 확인하고 수정할 수 있습니다.\n\n"
+            "세입자는 무료입니다."),
+        "short_description": "다낭 임대: 조건을 한 번만 보내면 사진과 함께 맞는 매물만 받습니다. 중개인 DM 없음.",
     },
     "zh": {
         "name": "Ember · TrueNest 租房助手",
         "description": (
-            "Ember - 帮你在岘港租房的虚拟助手（测试版）。\n\n"
-            "• 告诉 Ember 你的需求：区域、预算、卧室数、入住日期。\n"
-            "• 当地中介为你发送匹配的房源，附照片和地图；喜欢的可以收藏。\n"
-            "• 在这里直接预约看房，看房前会收到提醒。\n\n"
-            "租客免费使用。点击下方按钮开始。"),
-        "short_description": "岘港租房：告诉 Ember 你的需求，当地中介为你发送匹配房源。",
+            "Ember - 你在岘港的租房助手（测试版）。\n\n"
+            "在群里发租房帖，会被中介评论、私信和不合适的房源淹没。在这里只需提交一次需求：\n"
+            "• 只收到符合你区域、预算和卧室数的房源，按匹配度排序，每轮最多 5 位中介。\n"
+            "• 照片和对比表集中在一处：收藏、跳过，在应用内直接预约看房。\n"
+            "• 在你预约且中介确认时间之前，你的电话号码不会公开。\n"
+            "• 可在小程序中查看和更新你的需求。\n\n"
+            "租客免费使用。"),
+        "short_description": "岘港租房：只需提交一次需求，只收到带照片的匹配房源，没有中介私信轰炸。",
     },
     "ru": {
         "name": "Ember · помощник TrueNest по аренде",
         "description": (
-            "Ember - виртуальный помощник по аренде жилья в Дананге (тестовая версия).\n\n"
-            "• Расскажите Ember, что вам нужно: район, бюджет, число спален, дата заезда.\n"
-            "• Местные агенты пришлют подходящие варианты с фото и картой; сохраняйте понравившиеся.\n"
-            "• Записывайтесь на просмотр прямо здесь и получайте напоминание перед ним.\n\n"
-            "Для арендаторов бесплатно. Нажмите кнопку внизу, чтобы начать."),
-        "short_description": "Аренда жилья в Дананге: расскажите Ember, что нужно, местные агенты пришлют варианты.",
+            "Ember - ваш помощник по аренде жилья в Дананге (тестовая версия).\n\n"
+            "В группах - поток комментариев и сообщений от агентов и неподходящие варианты. Здесь - один запрос:\n"
+            "• Только жильё по вашему району, бюджету и числу спален, по степени совпадения, до 5 агентов за раз.\n"
+            "• Фото и сравнение в одном месте: сохраняйте, пропускайте, записывайтесь на просмотр в приложении.\n"
+            "• Ваш номер скрыт, пока вы не запишетесь и агент не подтвердит время.\n"
+            "• Запрос можно менять в мини-приложении.\n\n"
+            "Для арендаторов бесплатно."),
+        "short_description": "Аренда в Дананге: один запрос, только подходящее жильё с фото, без потока сообщений от агентов.",
     },
 }
 

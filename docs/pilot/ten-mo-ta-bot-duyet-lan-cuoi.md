@@ -18,11 +18,11 @@ Chưa đặt lên bot (chưa chạy `--apply`). Mọi tệp:dòng đều đọc 
 
 | Ngôn ngữ | Tên (ký tự) | Mô tả (ký tự) | Mô tả ngắn (ký tự) |
 |---|---|---|---|
-| en (mặc định) | Ember · TrueNest Rental Assistant (33) | Ember - virtual assistant for renting a home in Da Nang (test version). ⏎⏎ • Tell Ember what you need: area, budget, bedrooms, move-in date. ⏎ • Local agents send matching homes with photos and a map; shortlist the ones you like. ⏎ • Book a viewing right here and get a reminder before it. ⏎⏎ Free for renters. Tap Start to begin. (322) | Rent a home in Da Nang: tell Ember what you need, local agents send matching homes. (83) |
-| vi | Ember · Trợ lý ảo thuê nhà TrueNest (35) | Ember - Trợ lý ảo giúp bạn thuê nhà ở Đà Nẵng (bản thử). ⏎⏎ • Cho Ember biết nhu cầu: khu vực, ngân sách, số phòng ngủ, ngày vào ở. ⏎ • Môi giới địa phương gửi căn phù hợp có ảnh và bản đồ; bạn giữ lại căn ưng ý. ⏎ • Đặt lịch xem nhà ngay tại đây, được nhắc trước giờ xem. ⏎⏎ Miễn phí cho người thuê. Bấm Bắt đầu để dùng. (313) | Thuê nhà Đà Nẵng: nói nhu cầu với Ember, môi giới địa phương gửi căn hợp kèm ảnh. (81) |
-| ko | Ember · TrueNest 임대 도우미 (23) | Ember - 다낭에서 집 구하기를 돕는 가상 비서입니다 (테스트 버전). ⏎⏎ • 원하는 조건을 Ember에게 알려 주세요: 지역, 예산, 침실 수, 입주일. ⏎ • 현지 중개인이 사진과 지도가 있는 맞춤 매물을 보내 드립니다. 마음에 드는 집은 저장하세요. ⏎ • 여기에서 바로 집 보기를 예약하고, 방문 전에 알림을 받으세요. ⏎⏎ 세입자는 무료입니다. 아래 버튼을 눌러 시작하세요. (209) | 다낭 집 구하기: Ember에게 조건을 알려 주면 현지 중개인이 맞춤 매물을 보내 드립니다. (51) |
-| zh | Ember · TrueNest 租房助手 (21) | Ember - 帮你在岘港租房的虚拟助手（测试版）。 ⏎⏎ • 告诉 Ember 你的需求：区域、预算、卧室数、入住日期。 ⏎ • 当地中介为你发送匹配的房源，附照片和地图；喜欢的可以收藏。 ⏎ • 在这里直接预约看房，看房前会收到提醒。 ⏎⏎ 租客免费使用。点击下方按钮开始。 (131) | 岘港租房：告诉 Ember 你的需求，当地中介为你发送匹配房源。 (32) |
-| ru | Ember · помощник TrueNest по аренде (35) | Ember - виртуальный помощник по аренде жилья в Дананге (тестовая версия). ⏎⏎ • Расскажите Ember, что вам нужно: район, бюджет, число спален, дата заезда. ⏎ • Местные агенты пришлют подходящие варианты с фото и картой; сохраняйте понравившиеся. ⏎ • Записывайтесь на просмотр прямо здесь и получайте напоминание перед ним. ⏎⏎ Для арендаторов бесплатно. Нажмите кнопку внизу, чтобы начать. (378) | Аренда жилья в Дананге: расскажите Ember, что нужно, местные агенты пришлют варианты. (85) |
+| en (mặc định) | Ember · TrueNest Rental Assistant (33) | Ember - your rental assistant in Da Nang (test version). ⏎⏎ Posting in groups means a flood of agent comments, DMs and homes that don't fit. Send your needs to Ember once instead: ⏎ • Only homes matching your area, budget and bedrooms, ranked by fit, from up to 5 agents at a time. ⏎ • Photos and side-by-side comparison in one place. Shortlist, skip, book a viewing in the app. ⏎ • Your number stays hidden until you book and the agent confirms. ⏎ • Check or update your request in the mini app. ⏎⏎ Free for renters. (505) | Da Nang rentals: send your needs once, get only matching homes with photos, no agent DMs. (89) |
+| vi | Ember · Trợ lý ảo thuê nhà TrueNest (35) | Ember - Trợ lý ảo thuê nhà ở Đà Nẵng (bản thử). ⏎⏎ Đăng tìm nhà trên nhóm là ngập bình luận, tin nhắn môi giới và căn không đúng ý. Ở đây bạn gửi nhu cầu một lần: ⏎ • Chỉ nhận căn khớp khu vực, ngân sách, số phòng, xếp theo độ hợp, mỗi lượt tối đa 5 môi giới. ⏎ • Ảnh và bảng so sánh ở một chỗ. Giữ căn ưng, bỏ qua căn không ưng, đặt lịch xem ngay trong app. ⏎ • Số của bạn được giấu tới khi bạn đặt lịch và môi giới chốt giờ. ⏎ • Xem và cập nhật nhu cầu trong mini app. ⏎⏎ Miễn phí cho người thuê. (486) | Thuê nhà Đà Nẵng: gửi nhu cầu một lần, chỉ nhận căn hợp kèm ảnh, không bị môi giới nhắn tràn lan. (97) |
+| ko | Ember · TrueNest 임대 도우미 (23) | Ember - 다낭 집 구하기 도우미입니다 (테스트 버전). ⏎⏎ 그룹에 글을 올리면 중개인 댓글, 메시지, 조건에 안 맞는 매물이 쏟아집니다. 여기서는 조건을 한 번만 보내세요: ⏎ • 지역, 예산, 침실 수에 맞는 매물만, 적합도 순으로, 한 번에 최대 5명의 중개인에게서 받습니다. ⏎ • 사진과 비교표를 한곳에서 보고, 저장하거나 건너뛰고, 앱에서 바로 집 보기를 예약하세요. ⏎ • 예약하고 중개인이 시간을 확정하기 전까지 연락처는 공개되지 않습니다. ⏎ • 미니 앱에서 요청을 확인하고 수정할 수 있습니다. ⏎⏎ 세입자는 무료입니다. (292) | 다낭 임대: 조건을 한 번만 보내면 사진과 함께 맞는 매물만 받습니다. 중개인 DM 없음. (50) |
+| zh | Ember · TrueNest 租房助手 (21) | Ember - 你在岘港的租房助手（测试版）。 ⏎⏎ 在群里发租房帖，会被中介评论、私信和不合适的房源淹没。在这里只需提交一次需求： ⏎ • 只收到符合你区域、预算和卧室数的房源，按匹配度排序，每轮最多 5 位中介。 ⏎ • 照片和对比表集中在一处：收藏、跳过，在应用内直接预约看房。 ⏎ • 在你预约且中介确认时间之前，你的电话号码不会公开。 ⏎ • 可在小程序中查看和更新你的需求。 ⏎⏎ 租客免费使用。 (192) | 岘港租房：只需提交一次需求，只收到带照片的匹配房源，没有中介私信轰炸。 (35) |
+| ru | Ember · помощник TrueNest по аренде (35) | Ember - ваш помощник по аренде жилья в Дананге (тестовая версия). ⏎⏎ В группах - поток комментариев и сообщений от агентов и неподходящие варианты. Здесь - один запрос: ⏎ • Только жильё по вашему району, бюджету и числу спален, по степени совпадения, до 5 агентов за раз. ⏎ • Фото и сравнение в одном месте: сохраняйте, пропускайте, записывайтесь на просмотр в приложении. ⏎ • Ваш номер скрыт, пока вы не запишетесь и агент не подтвердит время. ⏎ • Запрос можно менять в мини-приложении. ⏎⏎ Для арендаторов бесплатно. (505) | Аренда в Дананге: один запрос, только подходящее жильё с фото, без потока сообщений от агентов. (95) |
 
 Khanh cần chọn hoặc lưu ý:
 - Chọn tên bot môi giới: A hay B.
@@ -79,7 +79,8 @@ Mô tả và hướng dẫn viết đúng như code: "nhập nhu cầu… Daisy 
 | MG: kho chung công khai `/kho` | Không, bỏ vì chưa chắc nên hứa trong đợt thử | |
 | Khách: tìm nhà bằng 5 ngôn ngữ (`renter/renter_menu.py:14`) | Có (mô tả viết đủ 5 thứ tiếng) | |
 | Khách: nhận căn, giữ lại căn ưng ý (`server.py:486-507`, `v2/pages-kept.js`) | Có ("shortlist") | |
-| Khách: đặt lịch xem, được nhắc trước giờ xem (`renter/renter_notify.py:167`, `:292`) | Có | |
+| Khách: đặt lịch xem (`v2/pages-schedule.js:112`) | Có | |
+| Khách: được nhắc trước giờ xem (`renter/renter_notify.py:162-171`) | Không, bỏ để nhường chỗ cho ý chống tin rác | Mục 8 |
 | Khách: hỏi cảm nhận sau buổi xem (`renter/renter_debrief.py`) | Không, bỏ vì không phải lý do để khách bấm Bắt đầu | |
 | Khách: kho căn cho khách (`server.py:502-505`) | Không | |
 
@@ -116,3 +117,73 @@ Mô tả và hướng dẫn viết đúng như code: "nhập nhu cầu… Daisy 
 3. **Chi tiết căn mini app v3** (`webapp/static/v3/pages-listings.js:712`).
    - Thêm dòng phụ dưới "Thiếu N mục", cùng câu với đề xuất 2.
    - Nghi có lỗi: v3 có sẵn bảng "Vì sao X/100" (`:871-874`) nhưng không có nút nào mở bảng đó. v2 thì có nút "Điểm AI". Chưa mở app để xác nhận.
+
+
+## 6. Bot khách Ember: mỗi lời hứa trong mô tả phải có cơ chế thật
+Mô tả Ember (mục 0) viết theo **nỗi khổ của khách**. Đăng tìm nhà trên nhóm thì bị:
+- ngập bình luận, tin nhắn và spam từ môi giới;
+- nhận toàn căn không đúng nhu cầu;
+- phải mở từng bình luận để xem ảnh và nhắn riêng từng môi giới để hỏi.
+
+| Lời hứa trong mô tả | Cơ chế trong code | Trạng thái |
+|---|---|---|
+| Gửi nhu cầu một lần | Khách tạo một yêu cầu trong bot. Mỗi khách tối đa 3 yêu cầu trong 7 ngày | Đã có |
+| Chỉ nhận căn khớp khu vực, ngân sách, số phòng | Môi giới chỉ gửi được căn qua `submit_propose`. Máy chủ tự tính lại điều kiện cứng; căn không khớp thì báo lỗi 422 (`webapp/api.py:1734-1785`; `db/matching.py:808`) | Đã có. Ngoại lệ là căn "gần khớp" (lệch một tiêu chí: giá vượt tối đa 20% hoặc quận liền kề), và chỉ hiện khi khách tự bấm mời (`db/near_match.py:50-82`) |
+| Xếp theo độ hợp | Thứ tự: căn còn trống trước, rồi điểm hợp giảm dần, rồi giá tăng dần (`renter/renter_offers.py:564-571`) | Đã có |
+| Mỗi lượt tối đa 5 môi giới | `LEAD_BROKERS_PER_ROUND` = 5 (`db/settings.py:143`; `db/renter_owner.py:54-71`). Khách muốn thêm vòng thì tự bấm | Đã có |
+| Môi giới không nhắn thẳng cho khách | Không có kênh nhắn tự do giữa môi giới và khách; mọi tin đi qua bot. Tin báo căn mới được gom: 15 phút sau đề xuất đầu, các tin sau cách nhau ít nhất 3 giờ, không nhắn từ 22:00 tới 07:00 giờ VN (`renter/renter_notify.py:18`, `:229-251`) | Đã có |
+| Số của khách được giấu | Khách chỉ đưa số khi đặt lịch. Số chỉ mở cho môi giới đã chốt giờ xem (`renter/renter_schedule.py:381-430`, `:855-911`) | Đã có |
+| Ảnh ngay trên thẻ căn | Màn Đề xuất: 1 ảnh trên mỗi thẻ (`v2/pages-offers.js:80-87`). Trang `/s/` có ảnh lớn và thư viện ảnh (`webapp/share.py:526`, `:836`) | Đã có |
+| So sánh căn cạnh nhau | Màn Đề xuất có nút chuyển sang so sánh, cần từ 2 căn; so 9 trường (`v2/pages-offers.js:149-194`). Trang `/s/` so 17 trường (`share.py:927-981`) | Đã có |
+| Giữ (shortlist) / Bỏ qua | `skip_home` ẩn căn và cả bản trùng do môi giới khác gửi; có nút Hiện lại (`renter/renter_offers.py:541-549`, `:788`) | Đã có. Chỉ trong một yêu cầu: không chặn căn tương tự, không nhớ sang yêu cầu sau |
+| Đặt lịch xem trong app, không cần nhắn môi giới | Mục 8 | Đã có |
+| Xem và cập nhật nhu cầu trong mini app | Mục 7 | Xem và sửa: đã có. Đóng và tạo mới: CHƯA CÓ trong mini app |
+| Miễn phí cho người thuê | Lời chào hiện tại đã nói vậy (`renter/renter_text.py:101`) | Đã có |
+
+**Không hứa trong mô tả**, vì code chưa làm:
+- "Không bao giờ nhận căn không đúng nhu cầu": vẫn có nhánh căn gần khớp, dù chỉ mở khi khách bấm.
+- "Chỉ căn chất lượng / đã kiểm duyệt": ngưỡng 50 điểm chỉ áp trong 30 phút ưu tiên đầu (`db/lead_priority.py:222-254`).
+- "Tối đa N tin mỗi ngày": CHƯA CÓ trần tổng số tin bot gửi khách mỗi ngày.
+- "Chỉ căn khớp tốt nhất": môi giới tự chọn căn để gửi. Máy chỉ chọn sẵn 5 căn điểm cao nhất (`api.py:1628`). Ở màn khách, CHƯA CÓ ngưỡng điểm và CHƯA CÓ trần tổng số căn cho mỗi yêu cầu (mỗi môi giới tối đa 5 căn, `db/match.py:935`). Vì vậy mô tả viết "xếp theo độ hợp", không viết "chỉ căn tốt nhất".
+- Báo cáo căn hay môi giới ngay trong bot: CHƯA CÓ. Chỉ trang `/s/` có nút báo cáo (`share.py:1630`).
+
+## 7. Mini app khách: quản lý nhu cầu
+| Thao tác | Trạng thái | Code |
+|---|---|---|
+| Xem nhu cầu | Đã có. Trang chính `/v2/me` có dòng Yêu cầu và chọn được giữa các yêu cầu; màn `/request/:id` | `v2/pages-me.js:77-99`; `v2/pages-request.js:11` |
+| Sửa nhu cầu | Đã có, tối đa 3 lần mỗi yêu cầu (`RENTER_EDITS_MAX`), chỉ khi yêu cầu còn mở | `server.py:485` (PUT); `renter/renter_rules.py:580-591`; `db/settings.py:141` |
+| Đóng nhu cầu | **CHƯA CÓ trong mini app.** Chỉ đóng được trong bot (`renter/feat_renter.py:1565`). Yêu cầu tự hết hạn sau 7 ngày | `db/settings.py:137` |
+| Tạo nhu cầu mới | **CHƯA CÓ trong mini app.** Chỉ tạo trong bot (/start) | Không có route POST tạo yêu cầu trong `server.py` |
+
+Mô tả chỉ hứa "xem và cập nhật nhu cầu trong mini app". Không hứa đóng hay tạo mới trong mini app.
+
+## 8. Đặt lịch xem: hai đường
+| Bước | Trạng thái | Code |
+|---|---|---|
+| Đặt lịch ngay trong chat bot | **CHƯA CÓ luồng chọn giờ trong chat.** Nút "Đặt lịch" trong bot mở mini app | `renter/feat_renter.py:294-295`; `feat_renter_outbox.py:184`, `:210` |
+| Đặt lịch trong mini app | Đã có. Màn Đề xuất có nút "Đặt lịch xem {n} căn", dẫn sang `/schedule/:id`. Chọn trong 7 ngày tới, đặt trước ít nhất 4 giờ | `v2/pages-offers.js:50`; `v2/pages-schedule.js:112`; `db/viewing_bands.py:16-19` |
+| Đặt lịch qua link môi giới gửi (`/s/`) | Đã có | `server.py:550`; `share.py:711` |
+| Môi giới chốt giờ | Đã có. Môi giới nhận tin, chốt hoặc từ chối; chốt thì mở số cho nhau | `renter_schedule.py:471`, `:855`, `:1001`; `server.py:542-545` |
+| Nhắc trước buổi xem | Đã có: 20:00 tối hôm trước và 30 phút trước giờ xem; 1 giờ sau giờ xem hỏi cảm nhận | `renter/renter_notify.py:162-181` |
+
+Vì vậy mô tả viết "đặt lịch xem trong app". Câu "đặt lịch qua bot" chỉ đúng theo nghĩa bấm nút trong bot thì mở app.
+
+## 9. Thông tin thị trường cho khách: **staging chưa có dữ liệu → chưa hứa trong mô tả**
+- Code: `geo/market_cells.py`. Mỗi ô là quận × số phòng ngủ, tính riêng hai nguồn RID (facebook) và Nhà Tốt. Ô cần ít nhất 10 tin trong 30 ngày (`MIN_N`, `:25`). Thiếu tệp hoặc thiếu một nguồn thì hiện "chưa đủ dữ liệu" (`:366-393`).
+- Số này hiện ở ba chỗ: thẻ xác nhận yêu cầu trong bot (`renter/feat_renter.py:242`, `:301`); nhãn rẻ hơn/đắt hơn giá vùng trên thẻ Đề xuất (`renter_offers.py:555-559`); tin kho 2 giờ. Mini app v2 có nhận số này nhưng không vẽ ra.
+- **Đo 27/11:** staging trỏ `MARKET_CELLS_PATH=/var/lib/truenest/staging/market_cells.db` nhưng **tệp không có**. Trên cả VPS không có tệp `market_cells*.db` nào, prod cũng vậy. Nghĩa là khách staging **luôn thấy "chưa đủ dữ liệu"**. Làm mới DB không ảnh hưởng gì tới việc này.
+- Bot Windows có tệp `data/market_cells.db` dựng ngày 11/11, dữ liệu mới nhất: RID 25/10, Nhà Tốt 12/10. Số ô đạt ngưỡng ≥10 tin: RID 44/63 ô, Nhà Tốt 37/73 ô.
+- Muốn hứa ý "so sánh với giá thị trường" thì phải chọn một trong hai cách:
+  - chép tệp này lên staging (số cũ khoảng 1 tháng);
+  - dựng lại bằng `scripts/build_market_cells.py` từ dữ liệu mới.
+- Sau đó mới thêm dòng vào mô tả, ví dụ en: "• See local market prices for each offer." Hiện mô tả en còn 7 ký tự trống, nên phải bớt chữ khác.
+
+## 10. Câu giới thiệu khi khách bấm Bắt đầu (sửa code `renter/renter_text.py`, CHƯA sửa)
+Câu hiện tại (en, `:101`): "Hello! TrueNest's renter service is free. Contact details go only to the agent you choose."
+Đề xuất, mỗi ý đều đã có cơ chế ở mục 6–8:
+- en: "Hi, I'm Ember! Send me your rental needs once: you get only homes that match, from up to 5 local agents, with photos to compare and book viewings in the app. Your contact goes only to the agent you book with. You can check or update your request in the mini app (Menu button). Free for renters."
+- vi: "Chào bạn, mình là Ember! Bạn gửi nhu cầu một lần: chỉ nhận căn khớp, từ tối đa 5 môi giới địa phương, có ảnh để so sánh và đặt lịch xem ngay trong app. Số của bạn chỉ tới môi giới bạn đặt lịch. Bạn xem và cập nhật nhu cầu trong mini app (nút Menu). Miễn phí cho người thuê."
+- ko: "안녕하세요, Ember입니다! 조건을 한 번만 보내 주세요. 최대 5명의 현지 중개인에게서 조건에 맞는 매물만 사진과 함께 받아 비교하고, 앱에서 바로 집 보기를 예약할 수 있습니다. 연락처는 예약한 중개인에게만 전달됩니다. 요청은 미니 앱(메뉴 버튼)에서 확인하고 수정할 수 있습니다. 세입자는 무료입니다."
+- zh: "你好，我是 Ember！只需提交一次租房需求：你只会收到最多 5 位当地中介发来的匹配房源，附照片可对比，并可在应用内预约看房。你的联系方式只发给你预约的中介。可在小程序（菜单按钮）中查看和更新需求。租客免费。"
+- ru: "Привет, я Ember! Отправьте запрос один раз: вы получите только подходящее жильё от не более чем 5 местных агентов, с фото для сравнения и записью на просмотр в приложении. Ваш контакт получит только агент, к которому вы записались. Запрос можно смотреть и менять в мини-приложении (кнопка «Меню»). Для арендаторов бесплатно."
+- Bản ko, zh, ru do máy dịch, chưa có người bản ngữ soát.
