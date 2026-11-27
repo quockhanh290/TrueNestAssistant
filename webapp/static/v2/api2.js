@@ -231,6 +231,7 @@
     post: function (id, lang) { return request('GET', '/api/post/' + seg(id), { lang: lang || 'vi' }); },
     /** GET /api/shares[?client_id=] -> { shares: [{token,title,client_id,client_name,listing_count,view_count,booking_count,created_at,expires_at,cancelled,expired}] } (404 khi khách không phải của mình) */
     shares: function (clientId) { return request('GET', '/api/shares', clientId ? { client_id: clientId } : null); },
+    share: function (token) { return request('GET', '/api/share/' + seg(token)); },
     /** GET /api/xbroker -> { requests: [{id,summary,urgency,response_count,max_responders,created_at,budget_max,bedrooms,district}], trial } */
     xbroker: function () { return request('GET', '/api/xbroker'); },
     /** GET /api/xbroker/mine -> { requests:[{id,client_id,client_name,summary,request_state,days_left,proposed_total,created_at}] }. */
