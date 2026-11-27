@@ -207,9 +207,10 @@ async def _outbox_send_job(ctx):
 
 
 async def _bridge_outbox_job(ctx):
-    """BRIDGEQA: bridge rows need sub-0.5-second pickup."""
+    """BRIDGEQA: bridge rows need sub-0.5-second pickup. BRIDGELANE: the job only opens
+    per-broker lanes and returns, so one slow broker never holds up the others."""
     try:
-        await feat_match.send_bridge_outbox(ctx)
+        feat_match.dispatch_bridge_outbox(ctx)
     except Exception as e:
         log.warning("bridge outbox send failed: %s", e)
 

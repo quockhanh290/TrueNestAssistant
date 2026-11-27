@@ -137,14 +137,19 @@ def queue_notification(ntype, request_id=None, payload=None, path=None):
         return nid
 
 
-def pop_unsent_notifications(limit=20, path=None):
-    """Fetch unsent notifications (for the bot poller). Does NOT mark sent."""
+def pop_unsent_notifications(limit=20, path=None, exclude_ntypes=()):
+    """Fetch unsent notifications (for the bot poller). Does NOT mark sent.
+
+    `exclude_ntypes` leaves kinds that have their own lane (bridge rows, BRIDGELANE)
+    to that lane, so the general poller neither reorders nor starves on them."""
+    skip = tuple(exclude_ntypes or ())
+    where = (" AND ntype NOT IN (%s)" % ",".join("?" * len(skip))) if skip else ""
     with closing(connect(path)) as conn:
         _migrate_outbox(conn)
         rows = conn.execute(
-            "SELECT * FROM outbox_notifications WHERE sent_at IS NULL"
+            "SELECT * FROM outbox_notifications WHERE sent_at IS NULL" + where +
             " ORDER BY created_at ASC LIMIT ?",
-            (limit,),
+            (*skip, limit),
         ).fetchall()
         conn.close()
         out = []

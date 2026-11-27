@@ -3,6 +3,7 @@ import asyncio
 import html
 import json
 import logging
+import os
 import random
 import time
 
@@ -877,38 +878,121 @@ async def _handle_bridge_outbox_row(ctx, n):
 _clock = time.monotonic
 
 
-async def send_bridge_outbox(ctx):
-    """Claim only bridge rows; called by the dedicated 250 ms job."""
-    from db import notify as db_notify
+BRIDGE_NTYPES = ("bridge_forward", "bridge_answer")
+# BRIDGELANE (27/11): one lane per broker. Rows of one broker run strictly one after
+# another (oldest first); different brokers run side by side, capped by
+# BRIDGE_OUTBOX_PARALLEL. Measured before: one serial lane for everyone, ~3.5 rows/s,
+# outbox wait p95 31-34 s at 100 brokers posting Zalo + WA together.
+# Default 3 (measured 27/11, tron 100 with the priority limiter): T_done p95 35-36 s at 3 lanes vs
+# 37-40 s at 2/4, 36-48 s at 8/16 (8/16 saturate Telegram 30/s, loop stalls ~10 s). The 30/s
+# budget, not the lane count, bounds bridge posts: see .coord/bridgeload/scale-research.md.
+_bridge_lanes = {}          # lane key (broker id, or "?" when the payload has none) -> Task
+
+
+def _bridge_parallel():
+    try:
+        return max(1, int(os.environ.get("BRIDGE_OUTBOX_PARALLEL", "3")))
+    except ValueError:
+        return 3
+
+
+def _bridge_lane_key(n):
+    try:
+        return int((n.get("payload") or {}).get("broker_id"))
+    except (TypeError, ValueError):
+        return "?"
+
+
+def _bridge_rows(key=None, limit=200):
+    """Oldest unsent bridge rows; with `key`, only that lane's rows."""
+    sql = ("SELECT * FROM outbox_notifications WHERE sent_at IS NULL"
+           " AND ntype IN ('bridge_forward','bridge_answer')")
+    args = []
+    if key is not None and key != "?":
+        sql += " AND CAST(json_extract(payload,'$.broker_id') AS INTEGER)=?"
+        args.append(key)
     with db.connect() as conn:
-        rows = conn.execute(
-            "SELECT * FROM outbox_notifications WHERE sent_at IS NULL"
-            " AND ntype IN ('bridge_forward','bridge_answer')"
-            " ORDER BY created_at,id LIMIT 20").fetchall()
+        rows = conn.execute(sql + " ORDER BY created_at,id LIMIT ?", (*args, limit)).fetchall()
+    out = []
     for raw in rows:
         n = dict(raw)
         try:
             n["payload"] = json.loads(n.get("payload") or "{}")
         except (TypeError, ValueError):
             n["payload"] = {}
-        if not db_notify.claim_notification(n["id"]):
-            continue
-        started = _clock()
-        try:
-            await _handle_bridge_outbox_row(ctx, n)
-        except Exception as exc:
-            log.warning("bridge outbox %s failed (dropped): %s", n.get("id"), exc)
-        finally:
-            db.mark_notification_sent(n["id"])
-            ms = int(round((_clock() - started) * 1000))
-            if ms > 1000:
-                log.info("bridge outbox %s chạy %d ms", n.get("ntype"), ms)
-                try:
-                    from intake import feat_bridge
-                    if feat_bridge._skip_filter is not None:
-                        feat_bridge._skip_filter.note_duration(ms)
-                except Exception:  # noqa: BLE001 - logging aid only
-                    pass
+        # The lane key is decided in Python for every row, so a lane only ever takes rows
+        # the dispatcher would have given it (odd broker ids all fall in lane "?").
+        if key is None or _bridge_lane_key(n) == key:
+            out.append(n)
+    return out
+
+
+async def _run_bridge_lane(ctx, key):
+    """Drain one broker's bridge rows in order; the lane closes when none are left."""
+    try:
+        while True:
+            rows = _bridge_rows(key, limit=200 if key == "?" else 20)
+            if not rows:
+                return        # no await between this check and the pop below
+            for n in rows:
+                await _send_bridge_row(ctx, n)
+    finally:
+        _bridge_lanes.pop(key, None)
+
+
+def dispatch_bridge_outbox(ctx):
+    """Open a lane for every broker with waiting rows (oldest first) that has none yet.
+    Returns at once; the 250 ms job calls this."""
+    cap = _bridge_parallel()
+    loop = asyncio.get_running_loop()
+    for n in _bridge_rows():
+        if len(_bridge_lanes) >= cap:
+            break
+        key = _bridge_lane_key(n)
+        if key not in _bridge_lanes:
+            _bridge_lanes[key] = loop.create_task(_run_bridge_lane(ctx, key),
+                                                  name=f"bridge_lane:{key}")
+
+
+async def drain_bridge_outbox():
+    """Wait until every open lane has finished (tests, shutdown)."""
+    while _bridge_lanes:
+        await asyncio.gather(*list(_bridge_lanes.values()), return_exceptions=True)
+
+
+async def send_bridge_outbox(ctx):
+    """Dispatch bridge rows to per-broker lanes and wait until all are sent."""
+    seen = None
+    while True:
+        waiting = {n["id"] for n in _bridge_rows()}
+        if not waiting or waiting == seen:
+            return            # nothing left, or a pass that moved nothing: never spin
+        seen = waiting
+        dispatch_bridge_outbox(ctx)
+        await drain_bridge_outbox()
+
+
+async def _send_bridge_row(ctx, n):
+    """Claim, hand over and mark one bridge row; a failure is logged and never stops the lane."""
+    from db import notify as db_notify
+    if not db_notify.claim_notification(n["id"]):
+        return
+    started = _clock()
+    try:
+        await _handle_bridge_outbox_row(ctx, n)
+    except Exception as exc:
+        log.warning("bridge outbox %s failed (dropped): %s", n.get("id"), exc)
+    finally:
+        db.mark_notification_sent(n["id"])
+        ms = int(round((_clock() - started) * 1000))
+        if ms > 1000:
+            log.info("bridge outbox %s chạy %d ms", n.get("ntype"), ms)
+            try:
+                from intake import feat_bridge
+                if feat_bridge._skip_filter is not None:
+                    feat_bridge._skip_filter.note_duration(ms)
+            except Exception:  # noqa: BLE001 - logging aid only
+                pass
 
 
 async def send_outbox_notifications(ctx):
@@ -922,7 +1006,7 @@ async def send_outbox_notifications(ctx):
     # delivered, nothing to deliver (dropped), or failed. The queue is read
     # oldest-first 20 at a time, so a row left unmarked would be re-read
     # forever and 20 of them would starve every newer notification.
-    for n in db.pop_unsent_notifications():
+    for n in db.pop_unsent_notifications(exclude_ntypes=BRIDGE_NTYPES):
         if not db_notify.claim_notification(n["id"]):
             continue  # another run already took this row
         keep_unsent = False      # Q4: a failed hand-over to send_queue leaves the row for the next poll
@@ -1243,7 +1327,7 @@ async def send_outbox_notifications(ctx):
     # Continue with the next oldest page in this dispatcher tick.  In
     # particular, a page of now-dropped unknown rows must not delay a valid
     # twenty-first notification until the next poll.
-    if db.pop_unsent_notifications(limit=1):
+    if db.pop_unsent_notifications(limit=1, exclude_ntypes=BRIDGE_NTYPES):
         await send_outbox_notifications(ctx)
 
 
