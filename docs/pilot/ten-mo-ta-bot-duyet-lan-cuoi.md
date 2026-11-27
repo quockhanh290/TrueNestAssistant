@@ -11,7 +11,7 @@ Chưa đặt lên bot (chưa chạy `--apply`). Mọi tệp:dòng đều đọc 
 |---|---|---|
 | Tên, phương án A (đề xuất) | Daisy · Trợ lý ảo TrueNest | 26/64 |
 | Tên, phương án B | Daisy · Trợ lý ảo môi giới Đà Nẵng | 34/64 |
-| Mô tả | Em là Daisy, trợ lý ảo môi giới cho thuê Đà Nẵng (bản thử). ⏎⏎ 📥 Chuyển tiếp tin từ Telegram, Zalo, WhatsApp, em lên thẻ căn. ⏎ 🏠 Trang căn chuyên nghiệp đầy đủ hình ảnh, thông tin để gửi khách. ⏎ 📅 Khách tự hẹn, em hỗ trợ chốt lịch xem. ⏎ 👥 Có khách, ghi nhu cầu ở Quản lý khách, em lọc căn hợp. ⏎ 🤝 Kho chưa có, em nhắn môi giới có căn hợp giúp anh/chị. ⏎ 🔒 Thông tin liên hệ khách mới chỉ mở khi đã chốt lịch. ⏎ 📱 Làm hết trong mini app. ⏎ ✍️ Tin càng đủ chi tiết càng dễ khớp. ⏎⏎ ⚠️ Chưa xử lý tin đăng trên Facebook. | 510/512 |
+| Mô tả | 🌼 Em là Daisy – trợ lý ảo môi giới cho thuê Đà Nẵng. ⏎⏎ 📥 Lưu tin đăng vào kho – Chuyển tiếp tin Telegram, Zalo, WhatsApp, em tự lưu. ⏎ 🏡 Gửi căn chuyên nghiệp – Trang riêng từng căn, đủ ảnh, thông tin. ⏎ 📅 Đặt lịch xem – Khách tự đặt, em chốt lịch. ⏎ 👥 Quản lý khách – Ghi nhu cầu, em lọc căn hợp. ⏎ 🤝 Kết nối môi giới – Kho chưa có căn, em tìm môi giới có căn. ⏎ 🔒 Bảo mật – Liên hệ khách mở khi chốt lịch. ⏎ 📱 Gọn trong Mini App. ⏎⏎ ✨ Bớt việc thủ công, thêm thời gian chốt khách. ⏎ ⚠️ Bản thử, chưa nhận tin Facebook. | 511/512 |
 | Mô tả ngắn | Em lo việc vặt cho môi giới cho thuê Đà Nẵng: thẻ căn, trang căn gửi khách, tìm căn hợp, chốt lịch xem. | 103/120 |
 
 ### Bot khách @truenest_sale_stagingbot: Ember (bản en làm chuẩn; Telegram để ngôn ngữ khác sẽ thấy bản en)
@@ -200,7 +200,7 @@ Câu hiện tại (en, `:101`): "Hello! TrueNest's renter service is free. Conta
 Mốc chung của đường Ember: **môi giới chốt giờ xem**. Hai chiều mở cùng lúc.
 
 Viết câu theo đúng phạm vi đó:
-- **Daisy:** thay dòng 🔔 bằng dòng "🔒 Thông tin liên hệ khách mới chỉ mở khi đã chốt lịch." (Khanh duyệt 27/11: đổi "số" thành "thông tin liên hệ") Câu này đúng với khách từ Ember và khách lạ qua `/s/`. Câu không nói số môi giới bị che, vì `/s/` hiện số môi giới ngay.
+- **Daisy:** dòng "🔒 Bảo mật – Liên hệ khách mở khi chốt lịch." (bản daisy_v2 Khanh duyệt 27/11) Câu này đúng với khách từ Ember và khách lạ qua `/s/`. Câu không nói số môi giới bị che, vì `/s/` hiện số môi giới ngay.
   - Hệ quả: bỏ dòng 🔔 thì mô tả Daisy không còn ý "khách cần căn, em báo ngay". Ý này vẫn có trong hướng dẫn, mục 3.
 - **Ember:** "🔒 Thông tin liên hệ hai bên chỉ hiện khi đã chốt lịch." (en: "Both sides' contact details show once it's confirmed.", ngay sau dòng 📅 "the agent confirms the time") Đúng trong bot khách và mini app khách.
   - Ember không hứa gì về link `/s/` vì đó là trang môi giới gửi, không phải trang của Ember.

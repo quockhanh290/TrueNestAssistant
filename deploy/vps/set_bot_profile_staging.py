@@ -20,18 +20,18 @@ BROKER = {
     "": {  # mac dinh: moi gioi dung Telegram tieng Viet hay ngon ngu khac deu thay ban nay
         "name": 'Daisy · Trợ lý ảo TrueNest',
         "description": (
-            'Em là Daisy, trợ lý ảo môi giới cho thuê Đà Nẵng (bản thử).\n'
+            '🌼 Em là Daisy – trợ lý ảo môi giới cho thuê Đà Nẵng.\n'
             '\n'
-            '📥 Chuyển tiếp tin từ Telegram, Zalo, WhatsApp, em lên thẻ căn.\n'
-            '🏠 Trang căn chuyên nghiệp đầy đủ hình ảnh, thông tin để gửi khách.\n'
-            '📅 Khách tự hẹn, em hỗ trợ chốt lịch xem.\n'
-            '👥 Có khách, ghi nhu cầu ở Quản lý khách, em lọc căn hợp.\n'
-            '🤝 Kho chưa có, em nhắn môi giới có căn hợp giúp anh/chị.\n'
-            '🔒 Thông tin liên hệ khách mới chỉ mở khi đã chốt lịch.\n'
-            '📱 Làm hết trong mini app.\n'
-            '✍️ Tin càng đủ chi tiết càng dễ khớp.\n'
+            '📥 Lưu tin đăng vào kho – Chuyển tiếp tin Telegram, Zalo, WhatsApp, em tự lưu.\n'
+            '🏡 Gửi căn chuyên nghiệp – Trang riêng từng căn, đủ ảnh, thông tin.\n'
+            '📅 Đặt lịch xem – Khách tự đặt, em chốt lịch.\n'
+            '👥 Quản lý khách – Ghi nhu cầu, em lọc căn hợp.\n'
+            '🤝 Kết nối môi giới – Kho chưa có căn, em tìm môi giới có căn.\n'
+            '🔒 Bảo mật – Liên hệ khách mở khi chốt lịch.\n'
+            '📱 Gọn trong Mini App.\n'
             '\n'
-            '⚠️ Chưa xử lý tin đăng trên Facebook.'),
+            '✨ Bớt việc thủ công, thêm thời gian chốt khách.\n'
+            '⚠️ Bản thử, chưa nhận tin Facebook.'),
         "short_description": 'Em lo việc vặt cho môi giới cho thuê Đà Nẵng: thẻ căn, trang căn gửi khách, tìm căn hợp, chốt lịch xem.',
     },
 }
