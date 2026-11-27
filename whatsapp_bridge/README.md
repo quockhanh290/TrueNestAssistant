@@ -22,7 +22,11 @@ môi giới gửi chữ + ảnh (thứ tự bất kỳ)
   -> môi giới trả lời bằng nút, bằng số, hoặc câu ngắn ≤ 300 ký tự -> bridge_save.answer_to_bot -> bot
 ```
 
-- Lựa chọn 1–3 mục, mỗi nhãn ≤ 20 ký tự: gửi bằng nút bấm của WhatsApp. Trường hợp khác: danh sách đánh số.
+- Lựa chọn luôn bấm được như nút của Telegram (WAUX 27/11): 1–3 mục, mỗi nhãn ≤ 20 ký tự → nút trả lời;
+  4–10 mục hoặc nhãn dài → danh sách WhatsApp (nút "Chọn", nhãn dài giữ đủ chữ ở dòng mô tả); trên 10 mục
+  → tin chữ. Thân tin vẫn có khối "Gõ số để chọn", nên gõ số vẫn trả lời được.
+- Tin đầu của mỗi đợt nhận "⏳ Em đã nhận, đang đọc tin…" trích đúng tin đó, một lần mỗi đợt (như Zalo).
+- Câu cầu gửi môi giới đã liên kết xưng theo cách gọi môi giới chọn (anh / chị / bạn), như bot Telegram.
 - Mọi tin cầu gửi đều trích dẫn tin gốc của môi giới (`context.message_id` = wamid). Môi giới trả lời
   bằng trích dẫn thì câu trả lời được ghép đúng câu hỏi.
 - Ảnh đến muộn: cầu không hỏi "Gộp / Căn mới". Bot tự ghép ảnh vào bài trong 10 phút (luồng của bot).

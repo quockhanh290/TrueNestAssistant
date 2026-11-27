@@ -100,7 +100,13 @@ def redeem_wa_pairing_code(code: str, phone: str, wa_name: str = "", path=None) 
         if not row:
             return {"ok": False, "error": "not_found"}
         if row["used"]:
-            return {"ok": False, "error": "used"}
+            newer = conn.execute(
+                "SELECT 1 FROM wa_pairing_codes WHERE telegram_id = ? AND code != ?"
+                " AND created_at >= (SELECT created_at FROM wa_pairing_codes WHERE code = ?)"
+                " LIMIT 1", (row["telegram_id"], code, code)).fetchone()
+            # A newer /linkwhatsapp marks the older code used: say so, so the
+            # broker looks for the latest code instead of retyping this one.
+            return {"ok": False, "error": "replaced" if newer else "used"}
         if row["expires_at"] < now:
             return {"ok": False, "error": "expired"}
         telegram_id = row["telegram_id"]
