@@ -12,10 +12,18 @@ reply, because the hearts took the room.  So:
 - cosmetic calls (heart reaction, "typing") go only when the queue has room
   right now and are dropped otherwise, and never retried.
 Replay without the hearts: first reply +0 s, card +1.9 s at worst.
+
+BRIDGELANE (27/11, Khanh duyệt hướng c): the bridge re-posts each Zalo/WA original into the
+broker's Telegram chat (2 calls per post). Measured at 100 brokers posting Zalo + WA + TG
+together: ~70 calls/s wanted against 30/s, replies/cards waited p95 5-6 s, max 12.9 s.
+Those re-posts are LOW priority: they wait while any normal call is queued here or while
+fewer than LOW_RESERVE slots are free, but never longer than LOW_MAX_WAIT (no starvation).
 """
 from __future__ import annotations
 
+import asyncio
 import logging
+import time
 
 from telegram.error import RetryAfter
 from telegram.ext import AIORateLimiter
@@ -29,6 +37,18 @@ MAX_RETRIES = 2
 # CONCFIX (e): hearts/typing go only while >= SOFT_MIN_FREE of the 30 slots are free
 # in the current window; otherwise dropped (no queue, no late send).
 SOFT_MIN_FREE = 10
+LOW_RESERVE = 10       # slots a re-post leaves free for replies/cards
+LOW_MAX_WAIT = 4.0     # seconds a re-post may be held back, then it queues like the rest
+LOW_POLL = 0.05
+
+
+def is_low_priority():
+    """True inside the bridge's re-post of an original (intake.bridge_relay.suppress_relay)."""
+    try:
+        from intake import bridge_relay
+        return bool(bridge_relay._suppressed.get())
+    except Exception:  # noqa: BLE001 - priority is an optimisation, never an error
+        return False
 
 
 class IntakeRateLimiter(AIORateLimiter):
@@ -41,6 +61,8 @@ class IntakeRateLimiter(AIORateLimiter):
                          group_time_period=group_time_period,
                          max_retries=max_retries)
         self.dropped = 0
+        self.high_waiting = 0      # normal calls inside process_request that have not started yet
+        self.low_held = 0          # re-posts held back at least once (for logs/tests)
 
     def free_slots(self):
         """Free slots in the current overall window (real calls counted)."""
@@ -68,5 +90,32 @@ class IntakeRateLimiter(AIORateLimiter):
             except RetryAfter:
                 self.dropped += 1
                 return True
-        return await super().process_request(
-            callback, args, kwargs, endpoint, data, rate_limit_args)
+        if is_low_priority():
+            deadline = time.monotonic() + LOW_MAX_WAIT
+            held = False
+            while time.monotonic() < deadline and (
+                    self.high_waiting > 0 or not self._has_room(LOW_RESERVE)):
+                held = True
+                await asyncio.sleep(LOW_POLL)
+            self.low_held += held
+            return await super().process_request(
+                callback, args, kwargs, endpoint, data, rate_limit_args)
+        self.high_waiting += 1
+        started = []
+
+        async def run(*a, **k):
+            if not started:
+                started.append(True)
+                self.high_waiting -= 1
+            return await callback(*a, **k)
+
+        try:
+            return await super().process_request(
+                run, args, kwargs, endpoint, data, rate_limit_args)
+        finally:
+            if not started:
+                self.high_waiting -= 1
+
+    def _has_room(self, slots):
+        base = self._base_limiter
+        return base is None or base.has_capacity(slots)

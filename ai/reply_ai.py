@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import threading
 import time
 import urllib.request
 from pathlib import Path
@@ -21,7 +22,9 @@ INTENTS = frozenset({
     "supplement", "correct", "conflict", "status_update", "new_listing",
     "renter_request", "unclear",
 })
-_LAST_COST_USD = 0.0
+# BRIDGELANE 27/11: per thread. understand_reply runs in to_thread workers, so two brokers'
+# calls overlap; a module global let one broker's cost be recorded against the other.
+_COST = threading.local()
 
 
 def enabled():
@@ -30,7 +33,7 @@ def enabled():
 
 
 def last_cost_usd():
-    return _LAST_COST_USD
+    return getattr(_COST, "usd", 0.0)
 
 
 def _mask(value):
@@ -51,8 +54,7 @@ def _clean_result(value):
 
 def call_model(context, text, *, timeout=TIMEOUT):
     """Return a validated classification, swallowing all API failures."""
-    global _LAST_COST_USD
-    _LAST_COST_USD = 0.0
+    _COST.usd = 0.0
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
         return None
@@ -100,11 +102,11 @@ def call_model(context, text, *, timeout=TIMEOUT):
         result = _clean_result(json.loads(raw[start:end + 1]))
         # Haiku 5.5 list price, $0.10 in / $0.50 out per million (was logged
         # at 2/10, 20x high).  The daily caps count calls, not this figure.
-        _LAST_COST_USD = (input_tokens * 0.10 + output_tokens * 0.50) / 1_000_000
+        _COST.usd = (input_tokens * 0.10 + output_tokens * 0.50) / 1_000_000
         logging.getLogger(__name__).info(
             "reply_ai latency=%.3f input_tokens=%s output_tokens=%s cost_usd=%.6f intent=%s",
             time.monotonic() - started, input_tokens, output_tokens,
-            _LAST_COST_USD,
+            _COST.usd,
             result.get("intent") if result else "invalid")
         return result
     except Exception as exc:

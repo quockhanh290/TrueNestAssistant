@@ -492,8 +492,8 @@ def negative_price_text(uid):
 async def handle_summary_card_supplement(update, ctx, listing_id, text):
     """Apply a swipe-replied supplement and render that listing's card."""
     uid = update.effective_user.id
-    result = db.understand_reply(
-        uid, listing_id, text, source="bot", reply_to="card")
+    result = await asyncio.to_thread(
+        db.understand_reply, uid, listing_id, text, source="bot", reply_to="card")
     if not result.get("ok"):
         return False
     if result.get("kind") == "negative_price":
@@ -5332,8 +5332,8 @@ async def _continue_confirm_correction(
             via_callback=False)
         return
 
-    result = db.understand_reply(
-        uid, listing_id, text, source="bot", reply_to="card",
+    result = await asyncio.to_thread(
+        db.understand_reply, uid, listing_id, text, source="bot", reply_to="card",
         confirmed_correction=force_correction)
     if result.get("kind") == "negative_price":
         await reply(negative_price_text(uid))
