@@ -113,7 +113,12 @@
       items.forEach(function (it) {
         var b = doc.createElement('button');
         b.type = 'button'; b.className = 'btn actionbar__btn actionbar__btn--' + it[0] + (it[1].destructive ? ' is-destructive' : '') + (it[1].loading ? ' is-loading' : '');
-        b.textContent = it[1].text; b.disabled = !!it[1].disabled || !!it[1].loading;
+        if (it[1].icon) {
+          var icon = doc.createElement('span');
+          icon.className = 'actionbar__icon'; icon.setAttribute('aria-hidden', 'true'); icon.innerHTML = it[1].icon;
+          b.appendChild(icon); b.appendChild(doc.createTextNode(it[1].text));
+        } else b.textContent = it[1].text;
+        b.disabled = !!it[1].disabled || !!it[1].loading;
         b.setAttribute('aria-busy', it[1].loading ? 'true' : 'false');
         b.addEventListener('click', function () { if (!b.disabled) { PF.haptic.tap(); if (it[1].onClick) it[1].onClick(); } });
         bar.appendChild(b);
