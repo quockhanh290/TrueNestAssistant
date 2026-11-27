@@ -436,6 +436,9 @@ def sync_requirement_change(request_id, now=None, path=None):
     urgency_changed = bool(request.get("pending_urgency"))
     from . import renter_owner
     renter_request = renter_owner.is_virtual_owner(request.get("broker_id"))
+    from . import xbroker as xbroker_mod
+    is_x2 = (not renter_request
+             and xbroker_mod.is_xbroker_request(request_id, path=path))
     delivery = renter_owner.owner_delivery(request, path=path)
     if count > 3:
         with closing(connect(path)) as conn:
@@ -497,13 +500,17 @@ def sync_requirement_change(request_id, now=None, path=None):
                 return "🏠 " + " ".join(
                     x for x in (listing_display_name(p), price_text) if x)
             detail = "\n".join(_brief(i) for i in items)
-            holder_text = f"Khách vừa đổi nhu cầu; em cập nhật căn phù hợp, đặt lại đủ 60 phút nhé.\n{detail}"
+            if is_x2:
+                holder_text = f"Khách vừa đổi nhu cầu; em cập nhật căn phù hợp.\n{detail}"
+            else:
+                holder_text = f"Khách vừa đổi nhu cầu; em cập nhật căn phù hợp, đặt lại đủ 60 phút nhé.\n{detail}"
             if renter_request:
                 holder_text = f"Khách thuê vừa đổi nhu cầu: {live_summary}"
-            with closing(connect(path)) as conn:
-                conn.execute("UPDATE match_responses SET created_at = ?, updated_at = ? WHERE request_id = ? AND responder_broker_id = ? AND listing_ids = '[]'",
-                             (now, now, request_id, r["responder_broker_id"]))
-                conn.commit()
+            if not is_x2:
+                with closing(connect(path)) as conn:
+                    conn.execute("UPDATE match_responses SET created_at = ?, updated_at = ? WHERE request_id = ? AND responder_broker_id = ? AND listing_ids = '[]'",
+                                 (now, now, request_id, r["responder_broker_id"]))
+                    conn.commit()
         else:
             holder_text = "Khách vừa đổi nhu cầu; hiện không còn căn hợp với nhu cầu mới."
             if renter_request:
@@ -1267,6 +1274,11 @@ def slot_expires_at(row):
     return (row.get("created_at") or 0) + SLOT_HOLD_SECONDS
 
 
+def propose_slot_expires_at(row, no_hold=False):
+    """UI expiry for an old-style held slot; no-hold requests have none."""
+    return None if no_hold else slot_expires_at(row)
+
+
 def _has_slot_history(request_id, broker_id, path=None):
     with closing(connect(path)) as conn:
         return bool(conn.execute(
@@ -1409,7 +1421,8 @@ def hold_slot(request_id, broker_id, username=None, *, now=None, path=None):
         conn.execute("DELETE FROM match_waitlist WHERE request_id = ?"
                      " AND broker_id = ?", (request_id, broker_id))
     bump_match_stats(broker_id, path=path)
-    return {"kind": "held", "expires_at": now + SLOT_HOLD_SECONDS}
+    return {"kind": "held",
+            "expires_at": None if x2 else now + SLOT_HOLD_SECONDS}
 
 
 def take_slot_on_submit(request_id, broker_id, *, now=None, path=None):

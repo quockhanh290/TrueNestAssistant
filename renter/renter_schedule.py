@@ -933,8 +933,12 @@ def confirm(broker_id, request_id, slot_at, now=None, path=None, agreed_prices=N
                 from db.client_rules import canonical_phone
                 typed_phone = canonical_phone(phone)
                 if typed_phone and typed_phone != canonical_phone(telegram_client["phone"] or ""):
-                    _append_client_note(conn, broker_id, client_id,
-                                        f"Số mới khách nhập khi đặt lịch: {phone}", now)
+                    if str(telegram_client["phone"] or "").strip():
+                        _append_client_note(conn, broker_id, client_id,
+                                            f"Số mới khách nhập khi đặt lịch: {phone}", now)
+                    else:
+                        conn.execute("UPDATE clients SET phone=?,updated_at=? WHERE id=? AND broker_id=?",
+                                     (phone, now, client_id, broker_id))
             elif (request["contact_channel"] != "telegram"
                   and (not stored or request["phone"] != intent["confirmed_contact"])):
                 conn.execute("UPDATE clients SET phone=?,updated_at=? WHERE id=? AND broker_id=?",

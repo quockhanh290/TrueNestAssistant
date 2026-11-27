@@ -1502,11 +1502,14 @@ def get_propose(broker_id, request_id):
                 "error_vi": upfront_refusal["text_vi"]}, status
 
     now = db._now()
+    is_x2 = db.xbroker.is_xbroker_request(request_id)
     # Each held slot has its own 60 minutes (X10): expires_at is THIS
-    # broker's slot expiry while it holds an unsent slot, None otherwise.
+    # broker's slot expiry while it holds an unsent old-style slot. XBROKER2
+    # has no hold deadline, so its expiry is always None.
     slot_row = db.get_match_response(request_id, broker_id)
     has_slot = slot_row is not None
-    expires_at = None if hold_on_submit else xmatch.slot_expires_at(slot_row)
+    expires_at = xmatch.propose_slot_expires_at(
+        slot_row, no_hold=hold_on_submit or is_x2)
     is_open = xmatch.request_open(req, now)
     slot_expired = bool(expires_at is not None and now >= expires_at)
     expired = (not is_open) or slot_expired
@@ -1514,7 +1517,6 @@ def get_propose(broker_id, request_id):
                          if expires_at is not None else None)
     existing = db.get_propose_response(request_id, broker_id)
     already_submitted = existing["listing_ids"] if existing else []
-    is_x2 = db.xbroker.is_xbroker_request(request_id)
     x2_info = None
     if is_x2:
         proposed_total = db.xbroker._proposed_total(request_id)
