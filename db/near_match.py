@@ -82,9 +82,14 @@ def deviation(listing, criteria):
     return None
 
 
-def _decoded_listings(path=None):
-    with closing(connect(path)) as conn:
-        rows = conn.execute(
+def _decoded_listings(path=None, *, _conn=None):
+    if _conn is None:
+        with closing(connect(path)) as conn:
+            rows = conn.execute(
+                "SELECT l.* FROM tg_listings l JOIN brokers b ON b.user_id=l.broker_id "
+                "WHERE b.user_id>0 AND COALESCE(b.notify_match,1)=1").fetchall()
+    else:
+        rows = _conn.execute(
             "SELECT l.* FROM tg_listings l JOIN brokers b ON b.user_id=l.broker_id "
             "WHERE b.user_id>0 AND COALESCE(b.notify_match,1)=1").fetchall()
     out = []
@@ -149,6 +154,43 @@ def broker_was_invited(match_request_id, broker_id, *, path=None):
         return False
 
 
+def _scan_candidates(request, criteria, listings, now, conn, path=None):
+    """Scan eligible brokers once, returning whether any exact home remains."""
+    by_broker = {}
+    for listing in listings:
+        by_broker.setdefault(listing["broker_id"], []).append(listing)
+    out = []
+    exact_left = False
+    request_id = request["id"]
+    for broker_id in sorted(by_broker):
+        known = conn.execute(
+            "SELECT 1 FROM send_queue WHERE request_id=? AND broker_id=? AND kind='renter_lead' "
+            "UNION ALL SELECT 1 FROM match_responses WHERE request_id=? "
+            "AND responder_broker_id=? LIMIT 1",
+            (request_id, broker_id, request_id, broker_id)).fetchone()
+        if known or match._broker_refusal(broker_id, path=path):
+            continue
+        own = by_broker[broker_id]
+        exact = any(matching.is_sendable(row)
+                    and not matching.freshness(row, now)["stale"]
+                    and matching._passes_hard(row, criteria)
+                    and matching.score(row, criteria, now=now) >= 40
+                    for row in own)
+        if exact:
+            exact_left = True
+            continue
+        items = _near_items(own, criteria, now)
+        if not items:
+            continue
+        tier = min(2 if item["near"]["axis"] == "area" else
+                   (1 if item["near"]["pct"] <= 10 else 3) for item in items)
+        out.append({"broker_id": broker_id, "tier": tier, "items": items})
+    out.sort(key=lambda row: (row["tier"], -row["items"][0]["score"],
+                              -listing_rules.listing_quality(row["items"][0]["listing"]),
+                              row["broker_id"]))
+    return exact_left, out
+
+
 def candidates(match_request_id, *, now=None, path=None):
     """Eligible close brokers ordered by tier, fit and listing quality."""
     now = _now() if now is None else float(now)
@@ -156,35 +198,10 @@ def candidates(match_request_id, *, now=None, path=None):
     if not request or not match.request_open(request, now):
         return []
     criteria = match.request_criteria(request, path=path)
-    listings = _decoded_listings(path)
-    brokers = sorted({row["broker_id"] for row in listings})
-    out = []
     with closing(connect(path)) as conn:
-        for broker_id in brokers:
-            known = conn.execute(
-                "SELECT 1 FROM send_queue WHERE request_id=? AND broker_id=? AND kind='renter_lead' "
-                "UNION ALL SELECT 1 FROM match_responses WHERE request_id=? "
-                "AND responder_broker_id=? LIMIT 1",
-                (match_request_id, broker_id, match_request_id, broker_id)).fetchone()
-            if known or match._broker_refusal(broker_id, path=path):
-                continue
-            own = [row for row in listings if row["broker_id"] == broker_id]
-            exact = [row for row in own if matching.is_sendable(row)
-                     and not matching.freshness(row, now)["stale"]
-                     and matching._passes_hard(row, criteria)
-                     and matching.score(row, criteria, now=now) >= 40]
-            if exact:
-                continue
-            items = _near_items(own, criteria, now)
-            if not items:
-                continue
-            tier = min(2 if item["near"]["axis"] == "area" else
-                       (1 if item["near"]["pct"] <= 10 else 3) for item in items)
-            out.append({"broker_id": broker_id, "tier": tier, "items": items})
-    out.sort(key=lambda row: (row["tier"], -row["items"][0]["score"],
-                              -listing_rules.listing_quality(row["items"][0]["listing"]),
-                              row["broker_id"]))
-    return out
+        listings = _decoded_listings(path, _conn=conn)
+        _exact, found = _scan_candidates(request, criteria, listings, now, conn, path)
+    return found
 
 
 def _context(tg_id, renter_request_id, now, path=None):
@@ -200,42 +217,28 @@ def _context(tg_id, renter_request_id, now, path=None):
     return row, request, None
 
 
-def _exact_left(request, now, path=None):
-    criteria = match.request_criteria(request, path=path)
-    listings = _decoded_listings(path)
-    with closing(connect(path)) as conn:
-        for broker_id in sorted({row["broker_id"] for row in listings}):
-            known = conn.execute(
-                "SELECT 1 FROM send_queue WHERE request_id=? AND broker_id=? AND kind='renter_lead' "
-                "UNION ALL SELECT 1 FROM match_responses WHERE request_id=? AND responder_broker_id=? LIMIT 1",
-                (request["id"], broker_id, request["id"], broker_id)).fetchone()
-            if known or match._broker_refusal(broker_id, path=path):
-                continue
-            for listing in (row for row in listings if row["broker_id"] == broker_id):
-                if (matching.is_sendable(listing) and not matching.freshness(listing, now)["stale"]
-                        and matching._passes_hard(listing, criteria)
-                        and matching.score(listing, criteria, now=now) >= 40):
-                    return True
-    return False
-
-
-def can_invite(tg_id, renter_request_id, now=None, *, path=None):
+def can_invite(tg_id, renter_request_id, now=None, *, path=None, request_more_result=None):
     """Read-only close-invite eligibility shared by every surface."""
     now = _now() if now is None else float(now)
     _row, request, error = _context(tg_id, renter_request_id, now, path)
     if error:
         return error
-    from . import lead_priority
-    if lead_priority.can_request_more(tg_id, renter_request_id, now, path=path).get("ok"):
+    if request_more_result is None:
+        from . import lead_priority
+        request_more_result = lead_priority.can_request_more(
+            tg_id, renter_request_id, now, path=path)
+    if request_more_result.get("ok"):
         return {"ok": False, "reason": "find_more"}
-    if _exact_left(request, now, path):
-        return {"ok": False, "reason": "exact_left"}
+    criteria = match.request_criteria(request, path=path)
     with closing(connect(path)) as conn:
+        listings = _decoded_listings(path, _conn=conn)
+        exact, found = _scan_candidates(request, criteria, listings, now, conn, path)
+        if exact:
+            return {"ok": False, "reason": "exact_left"}
         uses = conn.execute("SELECT COUNT(*) FROM near_invites WHERE match_request_id=?",
                             (request["id"],)).fetchone()[0]
     if uses >= MAX_USES:
         return {"ok": False, "reason": "limit"}
-    found = candidates(request["id"], now=now, path=path)
     if not found:
         return {"ok": False, "reason": "no_near"}
     return {"ok": True, "count": len(found), "uses": int(uses),

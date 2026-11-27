@@ -746,10 +746,12 @@ def offers_page(row, now, photo_token=None, area=None, price_max=None):
     shown_count = sum(1 for home in shown_homes if not home["gone"] and not home["skipped"])
     with_cheaper = any(home["cheaper_by_vnd"] is not None for home in homes)
     from db import lead_priority
-    can_request_more = lead_priority.can_request_more(
-        row["renter_telegram_id"], row["id"], now).get("ok", False)
+    request_more_result = lead_priority.can_request_more(
+        row["renter_telegram_id"], row["id"], now)
+    can_request_more = request_more_result.get("ok", False)
     can_invite_near = near_match.can_invite(
-        row["renter_telegram_id"], row["id"], now).get("ok", False)
+        row["renter_telegram_id"], row["id"], now,
+        request_more_result=request_more_result).get("ok", False)
     return {
         "lang": lang,
         "request": {"id": row["id"], "language": lang, "status": row.get("status"),
