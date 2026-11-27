@@ -310,6 +310,8 @@ def test_3_next_card_for_a_telegram_post_does_not_quote_the_brokers_reply(bridge
     relay = res["relay"]
     saved = [r for r in relay if r["text"].startswith("Đã lưu ✅")]
     assert len(saved) == 1, [r["text"][:40] for r in relay]
-    after = [r for r in relay if r["id"] > saved[0]["id"]]
+    # Chỉ xét thẻ (hàng có nút cfm:save). Hàng ghi sổ khi sửa nút thẻ A (editMessageReplyMarkup, không nút, không
+    # gửi lại) được test_bridgefix_25_11::test_quoted_answers_reply_to_card_and_quote_the_answer ghim quote câu trả lời.
+    after = [r for r in _card_rows(relay) if r["id"] > saved[0]["id"]]
     assert all(r.get("quote_ref") != "SRC_REPLY_1" for r in after), \
         ("bài từ Telegram: thẻ trên Zalo không được quote tin '1'", [(r["text"][:30], r.get("quote_ref")) for r in after])
