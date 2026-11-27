@@ -159,3 +159,60 @@ CPU 10 s trước mỗi lượt: 18% và 30,5%. Log bot không có dòng lỗi n
 Chưa truy code chọn kênh cho câu hỏi của nháp Telegram. Việc đó thuộc phạm vi CHANNELQ.
 
 Lệnh chạy lại: `python scripts/dev/bridge_load.py --all --levels 10 --mode tron --label <nhanh>`. Số thô ở `C:\tmp\bridgeload\out_tron_channelq_10_{1,2}.json`.
+
+## CHATPACE và đo theo cổng mới (27/11, commit e2e46629)
+
+**Đã làm.** Bot gửi vào một chat riêng tối đa khoảng 1 tin mỗi giây. Cho phép dồn ngắn 3 tin, và tin vào cùng một chat đi đúng thứ tự đã gửi.
+- Chỉ tính các lời gọi tạo tin mới. Sửa tin, trả lời nút, thả tim, "đang gõ" và tin trong nhóm không bị giới hạn này.
+- Test `tests/test_chatpace_27_11.py` dùng một Telegram giả: cho dồn 5 tin, sau đó nạp lại 1 tin/giây, vượt thì trả 429.
+- Trước khi sửa, test này đỏ: có 429, và có lỗi "Rate limit hit after maximum of 2 retries", tức là tin bị mất. Sau khi sửa, test xanh.
+- Tầng nhanh cộng các test giới hạn: 1235 đạt, 0 trượt.
+
+**Giả định chưa kiểm.** Tài liệu Telegram chỉ nói khoảng 1 tin/giây và cho dồn ngắn. Hai điều sau chưa có nguồn:
+- Telegram cho dồn bao nhiêu tin. Bộ đo giả định 5.
+- Một album tính là 1 tin hay N tin. Bộ đo tính là 1.
+
+Hai điều này phải kiểm trên Telegram thật.
+
+**Đo theo cổng.** Cấu hình: làn 3, AI giả 1–2 s, API giả 0,15 s. CPU trong 10 s trước mỗi lượt đo là 18–36%, tức máy hơi bận.
+
+| Cổng | Mức | Đo được (2 lần) | Kết quả |
+|---|---|---|---|
+| motkenh 100, T_done p95 | ≤ 8 s | 43,7 · 11,2 s | TRƯỢT |
+| tron 100, T_done p95 (thử sức) | ≤ 45 s | 42,8 · 42,5 s | đạt |
+| tron 100, môi giới trả lời chờ ở bộ giới hạn, p95 | ≤ 2 s | 0,25 · 0,42 s | đạt |
+| Dồn 10 tin (10 môi giới), số lần 429 | 0 | Telegram 0 · 0, Zalo 0 · 0 | đạt |
+| Đúng kênh, tron 10 trên nhánh CHANNELQ c9f8e4f1 | sai kênh 0, ăn nhầm 0 | sai kênh 0 · 0, ăn nhầm 0 · 0, mất bước 0 · 0 trên 90 | đạt |
+
+Ghi chú cho từng dòng:
+- **motkenh 100, lần 1:** có 16 lần `locked` và mất 18 bước.
+- **motkenh 100 KHÔNG phải do CHATPACE.** Trong cả hai lần, bộ giới hạn theo chat không phải hoãn tin nào (`chat_paced` = 0), và thời gian chờ ở bộ giới hạn có p95 = 0.
+- **motkenh 100, đối chứng tắt CHATPACE** (`--no-chatpace`): 11,2 · 11,3 s, không có lần `locked` nào.
+- **motkenh 100, chậm ở đâu:** các bước cầu Zalo/WA có p95 10–13 s, còn Telegram 5 s.
+- **motkenh 100, so với hôm trước:** lần đo cùng làn 3 sáng nay ra 6,2–7,6 s. Từ đó đã có hai thay đổi: gộp main (V3BRIDGE, PILOTPREP) và máy bận hơn. Chưa tách được là do cái nào: **chưa giải thích**.
+- **tron 100** đo trên nhánh này, chưa có bản sửa CHANNELQ, nên vẫn có sai kênh 22 · 25 (tg→WA, tg→Zalo). Bước trả giá Telegram mất 14 · 16. Đây là lỗi CHANNELQ đã sửa ở c9f8e4f1.
+
+**Dồn 10 tin: được và mất.** Mỗi môi giới chuyển 10 bài khác nhau trong khoảng 1 giây. Bot hiện thẻ đầu tiên, các bài sau trả "đã lưu nháp, xác nhận tin trước xong em hiện tiếp".
+
+| | Tắt CHATPACE | Bật CHATPACE |
+|---|---|---|
+| Qua Telegram: số lần 429 | 159 (thử 3 môi giới) | 0 · 0 |
+| Qua Telegram: tin lỗi | 76 | 0 |
+| Qua Telegram: đủ 10 nháp | có | có |
+| Qua Telegram: đủ 10 câu trả lời sau | — | 20–22 s |
+| Qua Zalo: số lần 429 | 590 · 607 | 0 · 0 |
+| Qua Zalo: tin lỗi | 203 · 213 | 0 |
+| Qua Zalo: số nháp mỗi môi giới | **chỉ 7–10 nháp: mất bài** | đủ 10 |
+| Qua Zalo: thẻ đầu tiên tới Zalo | 30 s | **62–65 s** |
+| Qua Zalo: đủ câu trả lời | — | 50–86 s |
+
+**Cái giá của CHATPACE với cầu.** Mỗi bài cầu đăng lại khoảng 7 tin vào chat Telegram của môi giới. 10 bài thành khoảng 70 tin, mà ở mức 1 tin/giây thì mất khoảng 70 s. Thẻ Zalo đầu tiên phải chờ sau phần đăng lại đó. Trong lúc ấy, câu trả lời của chính môi giới đó cũng chờ ở bộ giới hạn, p95 5,8 s.
+
+Hướng giảm, chưa làm: bớt số tin đăng lại vào Telegram cho bài cầu, hoặc gom thành một tin. Việc này cần Khanh quyết.
+
+Lệnh chạy lại:
+- `bridge_load.py --all --mode don10 --don-ch zalo --levels 10 [--no-chatpace]`
+- `--mode motkenh --levels 100`
+- `--mode tron --levels 100`
+
+Số thô nằm ở `C:\tmp\bridgeload\out_*_{chatpace,nochatpace,channelq4}_*.json`.
