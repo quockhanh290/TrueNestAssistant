@@ -1110,7 +1110,10 @@ def test_f7_fields_commission_and_closed_date_like_v2(tmp_path):
     assert cd is not None and cd.attrs.get("type") == "date" and cd.attrs.get("max") == vn_day(0), "ngày chốt không ở tương lai"
     assert field(html, "client_name") is not None and field(html, "notes") is not None
     assert "Không gắn căn" in text_of(html), "căn tùy chọn như v2"
-    assert not re.search(r"Giá chốt|Thời hạn thuê|30%", text_of(html)), "Khanh 23/11: F7 mẫu mới để sau N5"
+    # Khanh 27/11 "theo quyết định mới nhất": F7 theo QA3 Q15 (điều khoản chỉ để ghi), vẫn không tính phí "30%".
+    t = text_of(html)
+    assert "Điều khoản (chỉ để ghi)" in t and field(html, "lease_months") is not None, "QA3 Q15a"
+    assert not re.search(r"30%", t), "QA3 Q15a: không có chữ 30% / phí tính từ giá chốt"
 
 
 @needs_node
@@ -1150,7 +1153,7 @@ def test_f8_fields_pronoun_facebook_zalo_like_v2(tmp_path):
     fb = field(html, "facebook")
     assert fb is not None and fb.attrs.get("maxlength") == "200"
     assert chip_group(html, "pronoun") == {"anh", "chị"}
-    assert 'Gõ "xoa" để bỏ số Zalo.' in text_of(html)
+    assert 'Để trống ô này để bỏ số Zalo.' in text_of(html)  # 27/11: ô trống = bỏ số (giao diện gửi "xoa" thay người dùng)
     assert not re.search(r"Đổi ảnh|Khu vực hoạt động", text_of(html)), "Khanh 23/11: không thêm trường hồ sơ mới"
 
 

@@ -20,7 +20,7 @@ HỢP ĐỒNG (code v3 phải giữ; test chỉ dựa vào các điểm này, kh
       data-go="/viewings/new" luôn có khi tải được (kể cả rỗng). Không nút đáy.
   L2  /deals: dòng data-go="/deals/<id>" (tên khách + hoa hồng fmtMoney). Lối data-go="/deals/new". Không nút đáy.
   L3  /deals/:id: ô name=commission_amount|closed_date|notes; nút đáy chính "Lưu thay đổi" (PUT chỉ trường đổi);
-      nút data-delete "Xóa deal" (showConfirm rồi POST /cancel). can_edit=false: không nút đáy, không data-delete.
+      nút data-delete "Xóa giao dịch" (27/11, trước là "Xóa deal") (showConfirm rồi POST /cancel). can_edit=false: không nút đáy, không data-delete.
   L4  /shares: nút data-share="open|copy|cancel" + data-token trên thẻ còn hiệu lực; open -> PF.openLink('/s/<token>').
   L5  /xbroker: dòng data-go="/xbroker/<id>"; trial.allowed=false có lối data-go="/profile/upgrade".
   L6  /xbroker/:id: thẻ căn chọn bằng data-pick="<listing id>"; yêu cầu x2 có bước data-av="<id>" data-ans=
@@ -564,7 +564,7 @@ def test_deal_detail_unchanged_save_does_not_write(tmp_path):
 @needs_node
 def test_deal_detail_delete_confirms_then_cancels(tmp_path):
     r = v3(tmp_path, "/deals/d1", replies=DEALS, steps=[{"click": "@[data-delete]"}])
-    assert r["afters"][-1]["confirms"][0].startswith("Xóa deal này?")
+    assert r["afters"][-1]["confirms"][0].startswith("Xóa giao dịch này?")
     assert writes_to(r, "POST", "/api/deal/d1/cancel")
 
 

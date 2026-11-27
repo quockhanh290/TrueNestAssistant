@@ -250,7 +250,40 @@
     return '<a class="' + (cls || 'tn-btn tn-btn--soft') + '" href="' + U3.href(path) + '" data-go="' + UI.esc(path) + '">' + label + '</a>';
   }
 
+  /* QA3 Q15a/Q15c/Q7g (Khanh 23/11): o thoi han thue = chip 6/12/24 thang + o go so; mot ham kiem dung chung cho F7 va form sua giao dich.
+   * leaseError(raw): '' khi trong hoac so nguyen 1-60; con lai tra cau loi. leaseValue(raw): so nguyen hoac null khi trong. */
+  var LEASE_ERR = 'Thời hạn thuê từ 1 đến 60 tháng';
+  function leaseError(raw) {
+    var t = String(raw == null ? '' : raw).trim();
+    if (!t) return '';
+    if (!/^[0-9]+$/.test(t)) return LEASE_ERR;
+    var n = parseInt(t, 10);
+    return n >= 1 && n <= 60 ? '' : LEASE_ERR;
+  }
+  function leaseValue(raw) { var t = String(raw == null ? '' : raw).trim(); return t ? parseInt(t, 10) : null; }
+  /* Gan chip vao hang [data-row="lease_months"]: cham chip dien so vao o; chip bat khi o = 6/12/24. */
+  function leaseChips(body) {
+    var row = body && body.querySelector('[data-row="lease_months"]'); if (!row || row.querySelector('[data-chips="lease_months"]')) return;
+    var input = row.querySelector('input[name="lease_months"]'); if (!input) return;
+    input.setAttribute('inputmode', 'numeric');
+    var wrap = document.createElement('div');
+    wrap.className = 'v3-lease'; wrap.setAttribute('data-chips', 'lease_months');
+    wrap.innerHTML = [6, 12, 24].map(function (n) { return '<button type="button" class="v3-chip" data-v="' + n + '" aria-pressed="false">' + n + ' tháng</button>'; }).join('');
+    input.parentNode.insertBefore(wrap, input);
+    function sync() { var v = String(input.value || '').trim(); [].forEach.call(wrap.querySelectorAll('[data-v]'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-v') === v ? 'true' : 'false'); }); }
+    wrap.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-v]') : e.target; if (!b || !b.getAttribute('data-v')) return; e.stopPropagation();   /* forms.js v2 cung bat [data-chips] button va se dao gia tri ve trong khi cham lai cung so */
+      input.value = b.getAttribute('data-v');
+      input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true }));
+      if (PF && PF.haptic) PF.haptic.select();
+      sync();
+    });
+    input.addEventListener('input', sync);
+    sync();
+  }
+
   window.TrueNestForms3 = {
+    leaseError: leaseError, leaseValue: leaseValue, leaseChips: leaseChips, LEASE_ERR: LEASE_ERR,
     mount: mount, create: create, DIRTY_LINE: DIRTY_LINE,
     DISTRICTS: DISTRICTS, CLIENT_BEDS: CLIENT_BEDS,
     loadListingCodes: loadListingCodes, loadAreaOptionsForForm: loadAreaOptionsForForm, codeOptions: codeOptions,

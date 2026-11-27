@@ -10,7 +10,28 @@
   function n0(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function goLink(path, label, cls) { return '<a class="' + (cls || 'tn-btn tn-btn--soft') + '" href="' + U3.href(path) + '" data-go="' + esc(path) + '">' + label + '</a>'; }
   function dealDay(ts) { return new Date((Number(ts) + 7 * 3600) * 1000).toISOString().slice(0, 10); }
-  function sumMoney(list) { return list.reduce(function (a, d) { return a + n0(d.commission_vnd); }, 0); }
+  function fullDay(ts) { if (!isFinite(Number(ts)) || ts === null || ts === '') return 'chưa có ngày chốt'; var p = dealDay(ts).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+
+  /* V3FIX 27/11 (mẫu L4): mốc Chốt thuê -> Phí sàn trên chi tiết giao dịch. Chỉ dựng từ dữ liệu GET /api/deals đang có:
+   * không có mốc Dọn vào (move_in_date chỉ có ở GET /api/deal/{id}, api2.js chưa có hàm deal()), không có nút nộp phí
+   * (Khanh 23/11: nút là "Đã nộp phí sàn" = tải ảnh bill, cần API.dealFeeBill chưa có trong api2.js). */
+  function feeStep(d, data) {
+    if (d.paid) return { done: true, text: 'Đã nộp phí sàn, admin đã xác nhận' };
+    if (d.bill_pending) return { done: false, text: 'Chờ admin duyệt · đã gửi ảnh hóa đơn' };
+    if (d.fee_paid === null || d.fee_paid === undefined || data.fee_owed_vnd === null || data.fee_owed_vnd === undefined) return { done: false, text: 'Phí sàn đang ẩn trong đợt dùng thử' };
+    if (n0(data.fee_owed_vnd) <= 0) return { done: true, text: 'Không có phí sàn phải nộp' };
+    return { done: false, text: 'Chưa nộp phí sàn · gửi ảnh hóa đơn chuyển khoản cho bot' };
+  }
+  function stepHtml(key, done, title, sub) {
+    return '<li class="v3-dstep' + (done ? ' is-done' : '') + '" data-step="' + key + '"><span class="v3-dstep__dot" aria-hidden="true"></span>' +
+      '<b class="v3-dstep__t">' + esc(title) + '</b><span class="v3-dstep__s">' + esc(sub) + '</span></li>';
+  }
+  function stepsHtml(d, data) {
+    var fee = feeStep(d, data || {});
+    return '<ol class="tn-card v3-dsteps v3-gap" aria-label="Các mốc giao dịch">' +
+      stepHtml('closed', true, 'Chốt thuê', fullDay(d.closed_at) + ' · hoa hồng ' + UI.fmtMoney(d.commission_vnd)) +
+      stepHtml('fee', fee.done, 'Phí sàn', fee.text) + '</ol>';
+  }
 
   function dealRow(d, feeLabel) {
     var sub = [titleOf({ title: d.listing_title }), UI.fmtDate(d.closed_at), clean(d.notes)].filter(Boolean).join(' · ');
@@ -33,18 +54,18 @@
       var total = closed.length + pending.length;
       /* QA2 Q8: mọi deal trong /deals đều đã có ngày chốt. Chỉ khi phí hiện VÀ còn nợ > 0 mới tách nhóm nợ phí + nhãn Chờ phí. */
       var owing = showFee && n0(data.fee_owed_vnd) > 0;
+      /* V3FIX 27/11 (mẫu L3): hai ô đầu = số giao dịch + tổng hoa hồng, cùng một tổng. Ô phí sàn chỉ còn MỘT, số lấy thẳng từ
+       * month_summary (đã nộp / còn nợ). Bỏ "N giao dịch · hoa hồng X" theo nhóm: nhóm closed của máy chủ = đã nộp HOẶC được miễn,
+       * nên giao dịch khách riêng phí 0 nằm ở negotiating và ô "đã trả" ghi "0 giao dịch" cạnh "1 giao dịch" (ảnh 31). */
       var h = '<div class="v3-tiles">' +
-        U3.tile({ icon: 'card', acc: 'green', label: 'Hoa hồng ' + monthLabel, value: UI.fmtMoney(data.month_total), hint: 'tổng mọi deal' }) +
-        U3.tile({ icon: 'check', acc: 'blue', label: 'Deal', value: total, hint: 'đã chốt trong tháng' }) + '</div>';
-      h += '<div class="v3-count"><span>' + (total ? '<b>' + total + ' deal</b>' : 'Chưa có giao dịch trong tháng') + '</span>' +
+        U3.tile({ icon: 'check', acc: 'blue', label: 'Giao dịch', value: total, hint: 'đã chốt trong tháng' }) +
+        U3.tile({ icon: 'card', acc: 'green', label: 'Hoa hồng ' + monthLabel, value: UI.fmtMoney(data.month_total), hint: total ? 'tổng ' + total + ' giao dịch' : 'chưa có giao dịch' }) + '</div>';
+      h += '<div class="v3-count"><span>' + (total ? '<b>' + total + ' giao dịch</b>' : 'Chưa có giao dịch trong tháng') + '</span>' +
         goLink('/deals/new', I.plus(16) + 'Ghi nhận hoa hồng', 'tn-btn tn-btn--soft tn-btn--sm') + '</div>';
       if (!total) return h + UI.emptyState('wallet', 'Chưa có giao dịch trong tháng', 'Bấm Ghi nhận hoa hồng ở trên khi chốt được một căn.');
-      if (!showFee) h += '<div class="v3-tiles v3-gap">' +
-        U3.tile({ icon: 'check', acc: 'green', label: 'Phí sàn đã trả', value: 'đang ẩn', hint: 'đợt dùng thử' }) +
-        U3.tile({ icon: 'clock', acc: 'orange', label: 'Phí sàn còn nợ', value: 'đang ẩn', hint: 'đợt dùng thử' }) + '</div>';
-      else h += '<div class="v3-tiles v3-gap">' +
-        U3.tile({ icon: 'check', acc: 'green', label: 'Phí sàn đã trả', value: UI.fmtMoney(data.fee_paid_vnd), hint: closed.length + ' deal · hoa hồng ' + UI.fmtMoney(sumMoney(closed)) }) +
-        U3.tile({ icon: 'clock', acc: 'orange', label: 'Phí sàn còn nợ', value: UI.fmtMoney(data.fee_owed_vnd), hint: owing ? pending.length + ' deal · hoa hồng ' + UI.fmtMoney(sumMoney(pending)) : 'không còn nợ' }) + '</div>';
+      h += '<div class="v3-tiles v3-tiles--one v3-gap">' + (showFee ?
+        U3.tile({ icon: 'clock', acc: 'orange', label: 'Phí sàn còn nợ', value: UI.fmtMoney(data.fee_owed_vnd), hint: (owing ? '' : 'không còn nợ · ') + 'đã nộp ' + UI.fmtMoney(data.fee_paid_vnd) + ' trong tháng' }) :
+        U3.tile({ icon: 'clock', acc: 'orange', label: 'Phí sàn còn nợ', value: 'đang ẩn', hint: 'đợt dùng thử chưa tính phí sàn' })) + '</div>';
       if (owing) {
         if (closed.length) h += UI.sec('Đã trả phí sàn', '<span class="tn-sec__n">' + closed.length + '</span>') + '<div class="tn-rows v3-grp">' + closed.map(function (d) { return dealRow(d, true); }).join('') + '</div>';
         if (pending.length) h += UI.sec('Còn nợ phí sàn', '<span class="tn-sec__n">' + pending.length + '</span>') + '<div class="tn-rows v3-grp">' + pending.map(function (d) { return dealRow(d, true); }).join('') + '</div>';
@@ -61,12 +82,12 @@
 
   /* ---------------------------------------------------------------- /deals/:id */
   App.route('/deals/:id', 'Sửa hoa hồng', function (ctx) {
-    var id = ctx.params.id, deal = null, saving = false, key = API.newKey();
+    var id = ctx.params.id, deal = null, listData = {}, saving = false, key = API.newKey();
     ctx.el.innerHTML = '<div class="tn-page v3-page v3-detail"><h1 class="sr-only">Sửa hoa hồng</h1><div data-detail></div></div>';
     var box = ctx.el.querySelector('[data-detail]');
     function lockedText(d) {
-      return d.paid ? 'Deal này đã trả phí sàn nên không sửa hoặc xóa được. Cần chỉnh thì nhắn admin ạ.' :
-        'Bill của deal này đang chờ admin duyệt. Chờ admin xong hoặc nhắn admin ạ.';
+      return d.paid ? 'Giao dịch này đã trả phí sàn nên không sửa hoặc xóa được. Cần chỉnh thì nhắn admin ạ.' :
+        'Hóa đơn của giao dịch này đang chờ admin duyệt. Chờ admin xong hoặc nhắn admin ạ.';
     }
     function values() {
       return { commission_amount: box.querySelector('[name=commission_amount]').value,
@@ -101,22 +122,22 @@
       if (!d.can_edit) {
         box.innerHTML = '<div class="tn-card v3-idc"><div class="v3-idc__top">' + UI.avatar(d.client_name || 'Khách', 56) + '<div class="v3-idc__t"><h1 class="v3-h1">' + esc(d.client_name || 'Khách') + '</h1><div class="v3-idc__pills">' +
           UI.pill(UI.fmtMoney(d.commission_vnd), d.paid ? 'open' : 'soon') + '</div></div></div>' + (sub ? '<p class="tn-hint">' + esc(sub) + '</p>' : '') + '</div>' +
-          '<div class="tn-card v3-gap" role="status">' + UI.note('lock', lockedText(d)) + '</div>';
+          stepsHtml(d, listData) + '<div class="tn-card v3-gap" role="status">' + UI.note('lock', lockedText(d)) + '</div>';
         App.refreshChrome(); return;
       }
       var day = dealDay(d.closed_at);
       box.innerHTML = '<div class="tn-card v3-idc"><div class="v3-idc__top">' + UI.avatar(d.client_name || 'Khách', 56) + '<div class="v3-idc__t"><h1 class="v3-h1">' + esc(d.client_name || 'Giao dịch') + '</h1>' +
         (sub ? '<div class="v3-idc__pills tn-hint">' + esc(sub) + '</div>' : '') + '</div></div></div>' +
-        UI.sec('Thông tin deal') + '<div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="edit-commission"><span>Hoa hồng nhận được (đồng)</span></label><input id="edit-commission" name="commission_amount" type="text" inputmode="decimal" autocomplete="off" pattern="[0-9.,]*" data-money value="' + esc(window.TrueNestForms.moneyFormat(d.commission_vnd)) + '"><div class="tn-fr__err" role="alert" hidden></div></div>' +
+        stepsHtml(d, listData) + UI.sec('Thông tin giao dịch') + '<div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="edit-commission"><span>Hoa hồng nhận được (đồng)</span></label><input id="edit-commission" name="commission_amount" type="text" inputmode="decimal" autocomplete="off" pattern="[0-9.,]*" data-money value="' + esc(window.TrueNestForms.moneyFormat(d.commission_vnd)) + '"><div class="tn-fr__err" role="alert" hidden></div></div>' +
         '<div class="tn-fr"><label class="tn-fr__lb" for="edit-closed-date"><span>Ngày chốt</span></label><input id="edit-closed-date" name="closed_date" type="date" max="' + esc(UI.dayKey(Date.now() / 1000)) + '" inputmode="text" autocomplete="off" lang="vi" class="tn-dt" data-ph="Chọn ngày" value="' + esc(day) + '"></div>' +
         '<div class="tn-fr"><label class="tn-fr__lb" for="edit-notes"><span>Ghi chú</span></label><textarea id="edit-notes" name="notes" rows="3">' + esc(d.notes || '') + '</textarea></div></div>' +
-        '<button type="button" class="tn-btn tn-btn--danger v3-gap" data-delete>Xóa deal</button>';
+        '<button type="button" class="tn-btn tn-btn--danger v3-gap" data-delete>Xóa giao dịch</button>';
       var commission = box.querySelector('[name=commission_amount]');
       commission.addEventListener('input', paintCommissionError);
       commission.addEventListener('change', function () { window.TrueNestForms.moneyCommit(this); paintCommissionError(); });
       U3.nativeDateTime(box);
       box.querySelector('[data-delete]').addEventListener('click', function () {
-        PF.haptic.tap(); PF.confirm('Xóa deal này? Thao tác không thể hoàn tác và admin sẽ được báo.', function (ok) {
+        PF.haptic.tap(); PF.confirm('Xóa giao dịch này? Thao tác không thể hoàn tác và admin sẽ được báo.', function (ok) {
           if (!ok) return;
           API.cancelDeal(id, key).then(function (res) {
             PF.haptic.success();
@@ -133,7 +154,7 @@
     }
     function showStatusQuestion(client) {
       deal = null;
-      box.innerHTML = '<div class="tn-card"><b>Đã xóa deal ✓</b><p>Khách ' + esc(client.name || 'này') + ' đang là Đã thuê. Đổi lại thành:</p><div class="tn-list"><button type="button" class="tn-btn tn-btn--soft" data-status="negotiating">Đang đàm phán</button><button type="button" class="tn-btn tn-btn--soft" data-status="deposited">Đã cọc</button><button type="button" class="tn-btn tn-btn--soft" data-status="keep">Giữ nguyên</button></div></div>';
+      box.innerHTML = '<div class="tn-card"><b>Đã xóa giao dịch ✓</b><p>Khách ' + esc(client.name || 'này') + ' đang là Đã thuê. Đổi lại thành:</p><div class="tn-list"><button type="button" class="tn-btn tn-btn--soft" data-status="negotiating">Đang đàm phán</button><button type="button" class="tn-btn tn-btn--soft" data-status="deposited">Đã cọc</button><button type="button" class="tn-btn tn-btn--soft" data-status="keep">Giữ nguyên</button></div></div>';
       box.addEventListener('click', function (e) {
         var b = e.target.closest('[data-status]'); if (!b) return;
         PF.haptic.tap(); var status = b.getAttribute('data-status');
@@ -145,9 +166,9 @@
     UI.load(box, function () { return API.deals(); }, function (data) {
       var all = (data.closed || []).concat(data.negotiating || []), found = all.filter(function (d) { return d.id === id; })[0];
       if (!found) { deal = null; return U3.fix(UI.notFoundState('deals')); }
-      deal = found;
+      deal = found; listData = data;
       return '<div data-ready></div>';
-    }, { what: 'deal', notFound: 'deals', skeleton: U3.clientSkeleton(2, false), errorHtml: U3.loadError('deal', 'deals'),
+    }, { what: 'giao dịch', notFound: 'deals', skeleton: U3.clientSkeleton(2, false), errorHtml: U3.loadError('giao dịch', 'deals'),
       onData: function () { if (deal) render(deal); else App.refreshChrome(); }, onError: function () { deal = null; App.refreshChrome(); } });
     return {
       buttons: function () {
@@ -157,7 +178,7 @@
           var body = bodyForChanges();
           if (!Object.keys(body).length) { UI.toast('Chưa có thay đổi để lưu.'); return; }
           saving = true; App.refreshChrome();
-          API.updateDeal(id, body, key).then(function (res) { saving = false; key = API.newKey(); PF.haptic.success(); render(res); UI.toast('Đã sửa ✓'); },
+          API.updateDeal(id, body, key).then(function (res) { saving = false; key = API.newKey(); PF.haptic.success(); render(Object.assign({}, deal, res || {})); UI.toast('Đã sửa ✓'); },
             function (e) { saving = false; App.refreshChrome(); showError(e); });
         } } };
       }

@@ -144,8 +144,10 @@ def active_listing_count(broker_id, path=None):
 
 def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
                    parsed=None, missing_fields=None, status="draft",
-                   content_hash=None, path=None, lenient=False, changed_by="broker"):
-    """Create a listing.
+                   content_hash=None, path=None, lenient=False, changed_by="broker",
+                   source_channel="telegram"):
+    """Create a listing.  ``source_channel`` ('zalo' | 'whatsapp' | 'telegram') is the
+    channel the post came in on (BRIDGEFIX3); None stores NULL = unknown.
 
     ``lenient`` is an explicit bot-only escape hatch for parser output: bad
     parsed fields are omitted, appended to ``missing_fields``, and returned
@@ -173,15 +175,16 @@ def create_listing(broker_id, raw_text="", photo_file_ids=None, photos=None,
         conn.execute(
             "INSERT INTO tg_listings (id, broker_id, raw_text, photos, photo_file_ids, photo_urls,"
             " parsed, missing_fields, status, content_hash, created_at, updated_at,"
-            " confirmed_at, city, city_source)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " confirmed_at, city, city_source, source_channel)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (listing_id, broker_id, raw_text,
              json.dumps(canonical_photos, ensure_ascii=False),
              json.dumps(legacy_file_ids, ensure_ascii=False),
              json.dumps(legacy_urls, ensure_ascii=False),
              json.dumps(parsed or {}, ensure_ascii=False),
              json.dumps(missing_fields or [], ensure_ascii=False),
-             status, content_hash, now, now, now, place["city"], place["source"]),
+             status, content_hash, now, now, now, place["city"], place["source"],
+             source_channel),
         )
         conn.execute(
             "UPDATE brokers SET listings_count = listings_count + 1"

@@ -121,11 +121,21 @@ def _photos_word(n):
     return f"{n} ảnh"
 
 
-def bridge_join_candidates(broker_id, received_at, now=None):
-    """Text-bearing posts before an incoming photo, nearest first."""
+def channel_of_source(forward_source):
+    """BRIDGEFIX3: forward_source 'Zalo' / 'WhatsApp' / anything else (NULL) -> channel."""
+    return {"zalo": "zalo", "whatsapp": "whatsapp"}.get(
+        str(forward_source or "").strip().lower(), "telegram")
+
+
+def bridge_join_candidates(broker_id, received_at, now=None, channel=None):
+    """Text-bearing posts before an incoming photo, nearest first.  With ``channel``
+    only posts of that same channel qualify; a listing of unknown channel
+    (source_channel NULL) never does (BRIDGEFIX3, Khanh 27/11: chi ghep cung kenh)."""
     stamp = float(received_at or 0)
     rows = []
     for row in paste_drafts.list_paste_drafts(broker_id, now=_now(now)):
+        if channel is not None and channel_of_source(row.get("forward_source")) != channel:
+            continue
         if ((row.get("raw_text") or "").strip() and row.get("source") != "duplicate_hold"
                 and float(row.get("created_at") or 0) <= stamp):
             rows.append({"target_kind": "hold", "target_id": row["id"],
@@ -133,6 +143,8 @@ def bridge_join_candidates(broker_id, received_at, now=None):
                          "label": _label(row), "row": row})
     for row in db.list_broker_listings(
             broker_id, limit=1000, statuses=["submitted", "draft", "pending_info"]):
+        if channel is not None and row.get("source_channel") != channel:
+            continue
         created = float(row.get("created_at") or 0)
         if created and created <= stamp:
             rows.append({"target_kind": "listing", "target_id": row["id"],
@@ -143,9 +155,9 @@ def bridge_join_candidates(broker_id, received_at, now=None):
     return rows
 
 
-def bridge_suggestion(broker_id, received_at, now=None):
+def bridge_suggestion(broker_id, received_at, now=None, channel=None):
     from intake import bridge_relay
-    candidates = bridge_join_candidates(broker_id, received_at, now=now)
+    candidates = bridge_join_candidates(broker_id, received_at, now=now, channel=channel)
     within = [x for x in candidates
               if x["gap_s"] <= bridge_relay.BRIDGE_JOIN_SUGGEST_S]
     if within:
@@ -212,7 +224,8 @@ def _collect(broker_id, now, photo_token):
                 thumbs=_held_thumbs("hold", row["id"], photos, broker_id, token)))
         elif photos:
             suggest, no_suggest = bridge_suggestion(
-                broker_id, row["created_at"], now=now)
+                broker_id, row["created_at"], now=now,
+                channel=channel_of_source(row.get("forward_source")))
             items.append(_item(
                 "photohold", row["id"], row["created_at"], row["expires_at"], now,
                 photo_count=photos, title="Ảnh chờ chữ mô tả", sub=_photos_word(photos),
@@ -226,7 +239,9 @@ def _collect(broker_id, now, photo_token):
         if listing and listing.get("broker_id") != broker_id:
             listing = None
         title = ("Ảnh cho " + _label(listing) + "?") if listing else "Ảnh chờ chọn bài"
-        suggest, no_suggest = bridge_suggestion(broker_id, hold["created_at"], now=now)
+        suggest, no_suggest = bridge_suggestion(
+            broker_id, hold["created_at"], now=now,
+            channel=channel_of_source(hold.get("forward_source")))
         items.append(_item(
             "stray", hold["id"], hold["created_at"], hold["expires_at"], now,
             group="strayattach" if suggested else "straypick",
@@ -489,7 +504,9 @@ def get_item(broker_id, kind, raw_id, now=None, photo_token=None):
                               if kind == "stray" else [])
         item["suggested_listing_id"] = hold.get("suggested_listing_id")
         item["caption"] = hold.get("caption") or ""
-        candidates = bridge_join_candidates(broker_id, item["received_at"], now=now)
+        candidates = bridge_join_candidates(
+            broker_id, item["received_at"], now=now,
+            channel=channel_of_source(item.get("source")))
         candidates = [c for c in candidates if (
             c["target_kind"] == "hold"
             or (c["row"].get("status") in DRAFT_STATUSES)
@@ -565,7 +582,7 @@ def read_intake(raw, photo_count):
 
 
 def create_draft_listing(uid, texts, photos, result, *, paste_draft_id=None,
-                         duplicate_of=None):
+                         duplicate_of=None, forward_source=None):
     """Everything between 'the post is read' and 'the draft row exists'.
 
     The one place that turns text + photos into an unsaved listing; ``bot.py`` reaches it
@@ -616,7 +633,8 @@ def create_draft_listing(uid, texts, photos, result, *, paste_draft_id=None,
         entries = listing_photos.add_entry(entries, telegram_file_id=file_id)
     listing_id, dropped = db.create_listing(
         uid, raw_text=raw, photos=entries, parsed=source_fields, missing_fields=missing,
-        status="draft", content_hash=chash, lenient=True)
+        status="draft", content_hash=chash, lenient=True,
+        source_channel=channel_of_source(forward_source))
     if duplicate_of:
         db.update_listing(listing_id, duplicate_of=duplicate_of)
     if paste_draft_id:
@@ -1555,7 +1573,7 @@ def _park_expired_hold(hold, now):
         photos = photos[:accepted]
         made = create_draft_listing(
             broker_id, [raw], photos, read_intake(raw, len(photos)),
-            paste_draft_id=draft["id"])
+            paste_draft_id=draft["id"], forward_source=draft.get("forward_source"))
         if not made.get("ok"):
             return None
         listing_id = made["listing_id"]

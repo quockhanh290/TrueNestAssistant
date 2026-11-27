@@ -62,8 +62,8 @@
   App.route('/xbroker', 'Yêu cầu đang tìm', function (ctx) {
     ctx.el.innerHTML = U3.page('Yêu cầu đang tìm',
       '<div class="v3-seg" role="tablist" aria-label="Yêu cầu liên môi giới">' +
-        '<button type="button" role="tab" data-xb-tab="mine" aria-selected="true">Tôi gửi <span data-xb-mine-count>0</span></button>' +
-        '<button type="button" role="tab" data-xb-tab="incoming" aria-selected="false">Gửi tới tôi <span data-xb-incoming-count>0</span></button>' +
+        '<button type="button" role="tab" data-xb-tab="mine" aria-selected="true">Tôi gửi <span data-xb-mine-count></span></button>' +
+        '<button type="button" role="tab" data-xb-tab="incoming" aria-selected="false">Gửi tới tôi <span data-xb-incoming-count></span></button>' +
       '</div><div data-xb-panel="mine"><div data-mine></div></div><div data-xb-panel="incoming" hidden><div data-list></div></div>');
     var list = ctx.el.querySelector('[data-list]'), mine = ctx.el.querySelector('[data-mine]');
     var holding = false, holdError = '', loader, active = 'mine', incomingReady = false;
@@ -89,7 +89,9 @@
       return '<div class="tn-rows v3-grp">' + rows.map(xbMineRow).join('') + '</div>';
     }, {
       what: 'yêu cầu đã gửi', skeleton: U3.clientSkeleton(3, false), errorHtml: U3.loadError('yêu cầu đã gửi'),
-      empty: UI.emptyState('link', 'Chưa gửi yêu cầu nào', 'Mở một khách rồi bấm Tìm liên môi giới để gửi yêu cầu.')
+      /* V3FIX 27/11: lối tạo yêu cầu thật là nút "Đăng tìm liên môi giới" ở chi tiết khách (pages-clients data-xpost) -> dẫn tới danh sách khách. */
+      empty: UI.emptyState('link', 'Chưa gửi yêu cầu nào', 'Mở một khách rồi bấm Đăng tìm liên môi giới để gửi yêu cầu.',
+        '<a class="tn-btn tn-btn--soft" href="' + U3.href('/clients') + '" data-go="/clients">Chọn khách để đăng tìm</a>')
     });
     loader = UI.load(list, function () { return API.xbroker(); }, function (data) {
       var all = data.requests || [];
@@ -104,7 +106,7 @@
       var urgent = rs.filter(function (r) { return r.urgency === 'urgent'; }).length;
       var open = rs.filter(function (r) { return n0(r.response_count) < n0(r.max_responders); }).length;
       var h = '<div class="v3-tiles">' +
-        U3.tile({ icon: 'link', acc: 'blue', label: 'Yêu cầu', value: rs.length, hint: 'từ broker khác' }) +
+        U3.tile({ icon: 'link', acc: 'blue', label: 'Yêu cầu', value: rs.length, hint: 'từ môi giới khác' }) +
         U3.tile({ icon: 'alert', acc: 'red', label: 'Gấp', value: urgent, hint: urgent ? 'cần trả lời sớm' : 'không có yêu cầu gấp' }) + '</div>' +
         '<div class="v3-count"><span>Còn chỗ: <b>' + open + '</b></span></div>';
       h += xbTrial(data);
@@ -116,13 +118,13 @@
         if (r.budget_max) bits.push('đến ' + UI.fmtPrice(r.budget_max));
         if (r.district) bits.push(r.district);
         var title = clean(r.summary) || bits.join(' · ') || 'Yêu cầu';
-        var sub = [r.summary && bits.length ? bits.join(' · ') : '', n0(r.response_count) + '/' + n0(r.max_responders) + ' broker đã trả lời'].filter(Boolean);
+        var sub = [r.summary && bits.length ? bits.join(' · ') : '', n0(r.response_count) + '/' + n0(r.max_responders) + ' môi giới đã trả lời'].filter(Boolean);
         if (r.has_slot) sub.push(r.answered ? 'Đã gửi căn' : 'Đang giữ chỗ' + (r.slot_minutes_left != null ? ' · còn ' + Number(r.slot_minutes_left) + ' phút' : ''));
         var row = U3.clientRow({ to: '/xbroker/' + encodeURIComponent(r.id), name: title, l2: sub.join(' · '), side: urg ? UI.pill('Gấp', 'urgent') : '' });
         return !r.has_slot && !r.answered ? '<div class="tn-rowx">' + row + '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-hold="' + esc(r.id) + '">Giữ chỗ</button></div>' : row;
       }).join('') + '</div>';
     }, {
-      what: 'yêu cầu từ broker khác', skeleton: U3.clientSkeleton(4, true), errorHtml: U3.loadError('yêu cầu từ broker khác'),
+      what: 'yêu cầu từ môi giới khác', skeleton: U3.clientSkeleton(4, true), errorHtml: U3.loadError('yêu cầu từ môi giới khác'),
       empty: UI.emptyState('link', 'Chưa có yêu cầu nào', 'Bot sẽ nhắn khi có yêu cầu khớp với căn đang có, nếu bật thông báo Khách khớp căn đang có.',
         '<a class="tn-btn tn-btn--soft" href="' + U3.href('/profile/notifications') + '" data-go="/profile/notifications">Cài đặt thông báo</a>')
     });
@@ -356,7 +358,7 @@
       var button = e.target.closest('[data-release]');
       if (!button || releasing) return;
       PF.haptic.tap();
-      PF.confirm('Nhả chỗ đã giữ cho broker khác?', function (ok) {
+      PF.confirm('Nhả chỗ đã giữ cho môi giới khác?', function (ok) {
         if (!ok || releasing) return;
         releasing = true;
         button.disabled = true;

@@ -637,7 +637,7 @@ ROUTES = [
           lambda r: api.use_trial(r.broker, r.p["feature"])),
     Route("GET", "/api/shares", lambda r: api.list_shares(r.broker, r.q.get("client_id"))),
     Route("GET", "/api/share/{share}",
-          lambda r: api.get_share(r.broker, r.p["share"])),
+          lambda r: api.get_share(r.broker, r.p["share"], photo_token=BOT_TOKEN)),
     Route("GET", "/api/share-bookings", lambda r: api.list_share_bookings(r.broker)),
     Route("POST", "/api/share",
           lambda r: api.create_share(r.broker, r.body.get("listing_ids"),

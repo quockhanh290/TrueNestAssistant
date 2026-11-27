@@ -28,7 +28,7 @@
   App.route('/clients', 'Khách', function (ctx) {
     /* Thanh đầu đã mang tên trang; giữ một h1 ẩn cho trình đọc màn hình để không lặp tiêu đề nhìn thấy. */
     ctx.el.innerHTML = '<div class="tn-page v3-page v3-clients"><h1 class="sr-only">Khách</h1>' + UI.sec('Quản lý khách') + U3.rows([
-      U3.row({ to: '/deals', icon: 'card', label: 'Deal và hoa hồng' }),
+      U3.row({ to: '/deals', icon: 'card', label: 'Giao dịch và hoa hồng' }),
       U3.row({ to: '/tools/templates', icon: 'doc', label: 'Mẫu tin nhắn' }),
       U3.row({ to: '/xbroker', icon: 'link', label: 'Yêu cầu đang tìm' })
     ]) + '<div data-list></div></div>';
@@ -45,8 +45,11 @@
       var h = '<div class="v3-tiles">' +
         U3.tile({ icon: 'users', acc: 'blue', label: 'Khách', value: cs.length, hint: 'đang theo dõi' }) +
         U3.tile({ icon: 'alert', acc: 'red', label: 'Khách gấp', value: urgent, hint: urgent ? 'cần liên hệ sớm' : 'không có khách gấp' }) + '</div>';
-      h += '<div class="v3-count"><span><b>' + cs.length + ' khách</b>' + (booked ? ' · ' + booked + ' có lịch xem' : '') + '</span>' +
-        goLink('/clients/new', I.plus(16) + 'Thêm khách', 'tn-btn tn-btn--soft tn-btn--sm') + '</div>';
+      h += '<div class="v3-count" style="flex-wrap:wrap"><span><b>' + cs.length + ' khách</b>' + (booked ? ' · ' + booked + ' có lịch xem' : '') + '</span>' +
+        /* V3FIX 27/11: Ghi hoa hồng ngay cạnh Thêm khách -> trang chính › Quản lý khách › Ghi hoa hồng = 2 chạm (luật ≤ 2 chạm). */
+        '<span class="v3-count__acts" style="display:flex;gap:8px;flex:none;margin-left:auto;white-space:nowrap">' +
+        '<span>' + goLink('/deals/new', I.plus(16) + 'Ghi hoa hồng', 'tn-btn tn-btn--soft tn-btn--sm') + '</span>' +
+        '<span>' + goLink('/clients/new', I.plus(16) + 'Thêm khách', 'tn-btn tn-btn--soft tn-btn--sm') + '</span></span></div>';
       h += cs.length ? '<div class="tn-rows v3-grp">' + cs.map(function (c) { return clientListRow(c, nowSec); }).join('') + '</div>'
         : '<div class="tn-card">' + UI.note('users', 'Chưa có khách nào đang theo dõi.') + '</div>';
       if (closedCs.length) h += UI.sec('Đã đóng (hủy / đã thuê)', '<span class="tn-sec__n">' + closedCs.length + '</span>') +

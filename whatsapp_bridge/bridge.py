@@ -24,6 +24,7 @@ import hmac
 import json
 import logging
 import os
+import re
 import sys
 import threading
 import time
@@ -178,10 +179,78 @@ def build_interactive_payload(to_phone: str, body: str, buttons: list,
     return payload
 
 
+LIST_MAX_ROWS = 10          # Cloud API: a list message holds at most 10 rows
+LIST_TITLE_MAX = 24
+LIST_DESC_MAX = 72
+LIST_BUTTON = "Chọn"
+ACK_TEXT = "⏳ Em đã nhận, đang đọc tin…"   # same words as the Zalo bridge
+
+
+def _short(text: str, limit: int) -> str:
+    text = str(text or "")
+    return text if len(text) <= limit else text[:limit - 1] + "…"
+
+
+def build_list_payload(to_phone: str, body: str, rows: list,
+                       quote_msg_id: str = "") -> dict:
+    """Cloud API list message: one tap per choice, like Telegram's inline
+    keyboard. Used when the choices do not fit 3 reply buttons of 20 chars.
+    A label longer than the row title keeps its words in the row description."""
+    items = []
+    for rid, label in rows[:LIST_MAX_ROWS]:
+        label = str(label or "")
+        item = {"id": str(rid)[:200], "title": _short(label, LIST_TITLE_MAX)}
+        if len(label) > LIST_TITLE_MAX:
+            item["description"] = _short(label, LIST_DESC_MAX)
+        items.append(item)
+    payload = {"messaging_product": "whatsapp", "recipient_type": "individual",
+               "to": to_phone, "type": "interactive",
+               "interactive": {"type": "list", "body": {"text": body},
+                               "action": {"button": LIST_BUTTON,
+                                          "sections": [{"rows": items}]}}}
+    if quote_msg_id:
+        payload["context"] = {"message_id": quote_msg_id}
+    return payload
+
+
+def relay_payload(to_phone: str, body: str, options: list,
+                  quote_msg_id: str = "") -> dict | None:
+    """Interactive payload for one bot question, or None for plain text.
+
+    With tappable choices the message reads like Telegram: the trailing
+    "Gõ số để chọn: 1. … 2. …" block (written for Zalo, which has no buttons)
+    is dropped from the body, and a "1. " the bot put in front of a label is
+    dropped from the button/row (typing the number still answers)."""
+    labels = [_NUM_PREFIX.sub("", str(o.get("label") or "")) for o in options]
+    ids = [f"n:{o['n']}" for o in options]
+    if not 1 <= len(options) <= LIST_MAX_ROWS:
+        return None
+    short = _without_number_block(body)
+    if len(options) <= 3 and all(len(x) <= 20 for x in labels):
+        return build_interactive_payload(
+            to_phone, short[:1024], list(zip(ids, labels)), quote_msg_id=quote_msg_id)
+    return build_list_payload(
+        to_phone, short[:4096], list(zip(ids, labels)), quote_msg_id=quote_msg_id)
+
+
+_NUM_PREFIX = re.compile(r"^\s*\d+[.)]\s*")
+NUMBER_BLOCK_HEAD = "Gõ số để chọn:"
+
+
+def _without_number_block(body: str) -> str:
+    lines = (body or "").split("\n")
+    for i in range(len(lines) - 1, -1, -1):
+        if lines[i].strip("*_ ") == NUMBER_BLOCK_HEAD:
+            kept = "\n".join(lines[:i]).rstrip()
+            return kept or "Chọn một mục:"
+    return body or "Chọn một mục:"
+
+
 def parse_button_reply(msg: dict) -> str | None:
     if (msg or {}).get("type") != "interactive":
         return None
-    return (((msg.get("interactive") or {}).get("button_reply") or {})
+    inter = msg.get("interactive") or {}
+    return ((inter.get("button_reply") or inter.get("list_reply") or {})
             .get("id"))
 
 
@@ -231,6 +300,7 @@ def download_media(media_id: str) -> bytes | None:
 _engines: dict[str, Batcher] = {}
 _engines_lock = threading.Lock()
 _guide_sent: dict[str, float] = {}
+_acked: dict[str, float] = {}           # "<phone>:<batch_id>" -> acked at
 _rate: dict[str, list] = {}
 RATE_LIMIT = 20          # events per minute per sender
 GUIDE_INTERVAL = 3600
@@ -251,6 +321,21 @@ def persist(sender: str):
     eng = _engines.get(sender)
     if eng is not None:
         st.save_snapshot(sender, eng.snapshot(), time.time())
+
+
+def _you(tg_id) -> str:
+    """The broker's chosen address (anh / chị / bạn), as the Telegram bot uses."""
+    if tg_id is None:
+        return "anh/chị"
+    try:
+        from db.brokers import broker_pronoun
+        return broker_pronoun(tg_id)
+    except Exception:
+        return "anh/chị"
+
+
+def _cap(word: str) -> str:
+    return word[:1].upper() + word[1:]
 
 
 def _summary_from_parsed(p: dict, n_photos: int, n_other: int) -> str:
@@ -319,10 +404,9 @@ def do_forward(sender: str, tg_id: int, b, via_outbox_row: int = None) -> bool:
             wa_send_reaction(sender, b.anchor_msg_id, "✅")
         bad = result.get("photos_failed", 0) + dl_failed
         if bad:
-            from db.brokers import broker_pronoun
             wa_send_text(
                 sender,
-                f"⚠️ {bad} ảnh không tải được, {broker_pronoun(tg_id)} gửi lại giúp em nhé.",
+                f"⚠️ {bad} ảnh không tải được, {_you(tg_id)} gửi lại giúp em nhé.",
                 quote_msg_id=b.anchor_msg_id)
         return True
 
@@ -330,7 +414,7 @@ def do_forward(sender: str, tg_id: int, b, via_outbox_row: int = None) -> bool:
         if via_outbox_row is not None:
             st.delete_outbox(via_outbox_row)
         wa_send_text(sender, "⚠️ Đợt này không có chữ hay ảnh nào chuyển"
-                             " được ạ. Anh/chị gửi lại giúp em nhé.",
+                             f" được ạ. {_cap(_you(tg_id))} gửi lại giúp em nhé.",
                      quote_msg_id=b.anchor_msg_id)
         return True
 
@@ -340,7 +424,7 @@ def do_forward(sender: str, tg_id: int, b, via_outbox_row: int = None) -> bool:
                                    "batch": batch_to_dict(b)}, time.time())
         wa_send_text(sender,
                      "⏳ Chuyển tin đang gặp trục trặc, em sẽ tự thử lại và"
-                     " báo anh/chị ngay khi xong.",
+                     f" báo {_you(tg_id)} ngay khi xong.",
                      quote_msg_id=b.anchor_msg_id)
     return False
 
@@ -369,20 +453,27 @@ def handle_actions(sender: str, tg_id: int, actions: list):
 # ------------------------------------------------------------------ pairing
 
 def do_pairing(phone: str, code: str):
-    if wam.get_telegram_id_by_phone(phone):
+    linked = wam.get_telegram_id_by_phone(phone)
+    if linked:
         wa_send_text(phone, "Số này đã liên kết với tài khoản Telegram rồi"
-                            " ạ. Anh/chị cứ forward tin vào đây nhé.")
+                            f" ạ. {_cap(_you(linked))} cứ forward tin vào đây nhé.")
         return
     res = wam.redeem_wa_pairing_code(code, phone)
     if res.get("ok"):
         tg_id = res["telegram_id"]
-        wa_send_text(phone, "✅ Liên kết thành công! Từ giờ anh/chị forward"
-                            " tin (text + ảnh) vào đây, em gom thành từng"
-                            " đợt rồi chuyển sang bot Telegram để anh/chị duyệt.")
+        you = _you(tg_id)
+        wa_send_text(phone, f"✅ Liên kết thành công! Từ giờ {you} forward"
+                            " tin căn (chữ + ảnh) vào đây. Em đọc tin, hỏi"
+                            f" những chỗ còn thiếu ngay tại đây, {you} trả lời"
+                            " là xong; chọn Lưu thì căn mới vào kho.")
         tg_send(tg_id, f"✅ Đã liên kết WhatsApp ({phone}) với tài khoản"
-                       " của anh/chị. Forward tin vào số WhatsApp của"
-                       " TrueNest là tin về đây như tin forward; bấm lưu"
-                       " trên thẻ thì tin mới vào kho.")
+                       f" của {you}. Tin {you} forward vào số WhatsApp của"
+                       " TrueNest cũng hiện ở đây; em hỏi và nhận trả lời"
+                       " ngay trong WhatsApp.")
+    elif res.get("error") == "replaced":
+        wa_send_text(phone, "Mã này đã được thay bằng mã mới hơn (mỗi lần gõ"
+                            " /linkwhatsapp bot tạo mã mới). Anh/chị gửi mã mới nhất"
+                            " trong bot Telegram giúp em nhé.")
     elif res.get("error") == "expired":
         wa_send_text(phone, "Mã đã hết hạn (mã chỉ sống 15 phút). Anh/chị"
                             " lấy mã mới trong bot bằng lệnh /linkwhatsapp nhé.")
@@ -393,10 +484,10 @@ def do_pairing(phone: str, code: str):
 
 def do_unlink(phone: str, tg_id: int):
     if wam.unlink_whatsapp(phone):
-        wa_send_text(phone, "Đã huỷ liên kết WhatsApp. Tin forward vào đây"
+        wa_send_text(phone, "✅ Đã huỷ liên kết WhatsApp. Tin forward vào đây"
                             " sẽ không vào kho nữa. Muốn liên kết lại, lấy"
                             " mã mới trong bot bằng /linkwhatsapp nhé.")
-        tg_send(tg_id, "Đã huỷ liên kết WhatsApp theo yêu cầu của anh/chị.")
+        tg_send(tg_id, f"Đã huỷ liên kết WhatsApp theo yêu cầu của {_you(tg_id)}.")
 
 
 def _send_guide(phone: str):
@@ -414,6 +505,10 @@ def _send_guide(phone: str):
 def _log_answer(res) -> None:
     if isinstance(res, dict) and res.get("ok"):
         log.info("bridge answer kind=%s quote=%s", res.get("kind"), res.get("quote") or "none")
+    else:
+        # BRIDGEFIX3: an answer is never dropped silently (reason only, no ids / text)
+        why = re.sub(r"\W", "_", str((res or {}).get("error") or "unknown")) if isinstance(res, dict) else "unknown"
+        log.info("bridge answer drop why=%s", why)
 
 
 def handle_button(sender: str, button_id: str, quote_id: str = "", src_ref: str = ""):
@@ -427,6 +522,8 @@ def handle_button(sender: str, button_id: str, quote_id: str = "", src_ref: str 
 # ------------------------------------------------------------------ routing
 
 _KEYWORDS = ("HUY LINK", "LUU", "BO")
+EXPIRED_ANSWER_TEXT = ("Câu hỏi này đã hết hạn trả lời ở đây. Anh/chị mở bot TrueNest trên Telegram"
+                       " để trả lời, hoặc gửi lại bài vào đây nhé.")
 
 
 def route_event(sender_raw: str, ev: Event):
@@ -442,21 +539,46 @@ def route_event(sender_raw: str, ev: Event):
             _send_guide(phone)
         return
     body = (ev.body or "").strip()
-    if (ev.kind == "text" and len(body) <= 300
-            and bridge_db.active_channel(tg_id, channel="whatsapp") is not None):
+    if ev.kind == "text" and len(body) <= 300:
         quote_id = (ev.meta or {}).get("quote_id")
-        _log_answer(bridge_save.answer_to_bot(
-            tg_id, ev.body or "", "whatsapp",
-            quote_ids=[quote_id] if quote_id else [], src_ref=ev.msg_id or None))
-        return
+        if bridge_db.active_channel(tg_id, channel="whatsapp") is not None:
+            _log_answer(bridge_save.answer_to_bot(
+                tg_id, ev.body or "", "whatsapp",
+                quote_ids=[quote_id] if quote_id else [], src_ref=ev.msg_id or None))
+            return
+        # BRIDGEFIX3: no live WhatsApp session. A short answer (a number, or a quote of a
+        # bridge message) gets one fixed notice instead of being swallowed; a post goes on.
+        if re.fullmatch(r"\s*\d+\.?\s*", ev.body or "") or quote_id:
+            log.info("bridge answer drop why=no_session")
+            wa_send_text(phone, EXPIRED_ANSWER_TEXT)
+            return
     if ev.kind == "text" and body.upper() in _KEYWORDS:
         ev = Event(sender=phone, kind="keyword", body=body.upper(),
                    msg_id=ev.msg_id)
     else:
         ev.sender = phone
     eng = get_engine(phone)
+    entered = time.time()
+    previous = eng.batches.get(phone)
     actions = eng.on_event(ev)
+    _ack_new_batch(phone, previous, eng.batches.get(phone), ev, entered)
     handle_actions(phone, tg_id, actions)
+
+
+def _ack_new_batch(phone: str, previous, opened, ev: Event, entered: float):
+    """Like Zalo (BRIDGEACK 25/11): the first message of a new batch gets
+    "⏳ Em đã nhận, đang đọc tin…" quoting that message, once per batch."""
+    if opened is None or (previous is not None and previous.batch_id == opened.batch_id):
+        return
+    key = f"{phone}:{opened.batch_id}"
+    if key in _acked:
+        return
+    _acked[key] = entered
+    for old in [k for k, t in _acked.items() if entered - t > 3600]:
+        _acked.pop(old, None)
+    sent = wa_send_text(phone, ACK_TEXT, quote_msg_id=opened.anchor_msg_id or ev.msg_id or "")
+    log.info("bridge ack batch=%s ms=%d ok=%d", opened.batch_id,
+             max(0, round((time.time() - entered) * 1000)), 1 if sent else 0)
 
 
 def _extract(event: dict):
@@ -522,12 +644,8 @@ def _tick_once():
             except (TypeError, ValueError):
                 pass
         quote_ref = str(row.get("quote_ref") or "")
-        if (1 <= len(options) <= 3
-                and all(len(str(o.get("label") or "")) <= 20 for o in options)):
-            payload = build_interactive_payload(
-                phone, body[:1024],
-                [(f"n:{o['n']}", o.get("label") or "") for o in options],
-                quote_msg_id=quote_ref)
+        payload = relay_payload(phone, body, options, quote_msg_id=quote_ref)
+        if payload is not None:
             sent = _graph_post(payload)
         else:
             sent = wa_send_text(phone, body, quote_msg_id=quote_ref)
@@ -555,7 +673,7 @@ def _tick_once():
                 st.delete_outbox(row["id"])
                 wa_send_text(row["sender"],
                              "❌ Em không chuyển được đợt này sau nhiều lần"
-                             " thử. Anh/chị gửi lại giúp em nhé.",
+                             f" thử. {_cap(_you(payload.get('tg_id')))} gửi lại giúp em nhé.",
                              quote_msg_id=b.anchor_msg_id)
             else:
                 st.update_outbox(row["id"], attempts,

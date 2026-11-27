@@ -262,7 +262,7 @@ def _shared_browser():
     each; tests/conftest.py closes this browser when a module ends so plain `with sync_playwright()` tests elsewhere
     never meet a live shared instance."""
     b = _SHARED["browser"]
-    if b is not None and b.is_connected():
+    if b is not None and not _driver_gone(b) and b.is_connected():
         return b
     shutdown_shared_browser()
     from playwright.sync_api import sync_playwright
@@ -271,10 +271,30 @@ def _shared_browser():
     return _SHARED["browser"]
 
 
+def _driver_gone(obj):
+    """True once Playwright's event loop has ended (its driver process exited, or the loop died on an error).
+    The sync API does not raise then: every later call queues a task on the stopped loop and switches forever to the
+    finished dispatcher greenlet, so one Phone.close() hung a -n 4 worker until the gate killed it (measured 27/11:
+    test_s3_states loading test failed, its teardown sat in page.unroute_all; reproduced by killing the driver).
+    The dispatcher greenlet itself is usually not dead yet at that point (it is parked inside the loop callback that
+    woke the failing call, and only dies on the next switch), so look at the transport, which knows the pipe ended."""
+    fiber = getattr(obj, "_dispatcher_fiber", None)
+    if fiber is not None and fiber.dead:
+        return True
+    transport = getattr(getattr(getattr(obj, "_impl_obj", None), "_connection", None), "_transport", None)
+    for name in ("on_error_future", "_stopped_future"):
+        fut = getattr(transport, name, None)
+        if fut is not None and fut.done():
+            return True
+    return False
+
+
 def shutdown_shared_browser():
     b, pw = _SHARED["browser"], _SHARED["pw"]
     _SHARED["browser"] = _SHARED["pw"] = None
     _STATIC_CACHE.clear()
+    if b is not None and _driver_gone(b):
+        b = None                       # browser.close() would spin; pw.stop() only tidies the dead loop
     for fn in (b and b.close, pw and pw.stop):
         if fn:
             try:
@@ -340,6 +360,8 @@ class Phone:
     def close(self):
         if self.pw:
             ctx, self.pw = self.pw, None
+            if _driver_gone(ctx):
+                return                 # nothing left to close; any call here would spin forever
             try:
                 self.page.unroute_all(behavior="ignoreErrors")   # let in-flight handlers finish before the context goes
             except Exception:  # noqa: BLE001

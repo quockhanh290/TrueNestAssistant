@@ -26,6 +26,8 @@ const OUTBOX_BACKOFF = [60, 300, 900];
 const RATE_LIMIT = 20;
 const GUIDE_INTERVAL = 3600;
 const ACK_TEXT = "⏳ Em đã nhận, đang đọc tin…";
+// BRIDGEFIX3: one fixed sentence when a short answer finds no live session (Telegram holds the question).
+const EXPIRED_ANSWER_TEXT = "Câu hỏi này đã hết hạn trả lời ở đây. Anh/chị mở bot TrueNest trên Telegram để trả lời, hoặc gửi lại bài vào đây nhé.";
 
 const GUIDE_TEXT =
   "Chào anh/chị 👋 Em là Linh, trợ lý TrueNest.\n\n" +
@@ -244,6 +246,15 @@ function createCore(deps) {
         console.log(`bridge answer kind=${answered.kind} quote=${answered.quote || "none"} why=${answered.why || "none"}`);
         return;
       }
+      // BRIDGEFIX3: never swallow an answer silently; say why it was dropped (reason only).
+      const why = String((answered && answered.error) || "unknown").replace(/[^\w]/g, "_");
+      console.log(`bridge answer drop why=${why}`);
+      const shortAnswer = /^\s*\d+\.?\s*$/.test(ev.body || "")
+        || (Array.isArray(raw.replyTo) && raw.replyTo.length > 0);
+      if (why === "no_session" && shortAnswer) {
+        await deps.send(sender, EXPIRED_ANSWER_TEXT, null);
+        return;
+      }
     }
 
     // keywords -> engine keyword events
@@ -283,12 +294,16 @@ function createCore(deps) {
     await handleActions(sender, tgId, actions);
   }
 
+  const relayInFlight = new Set();
+
   async function tick() {
     const t = now();
     if (deps.getRelayRows) {
       const rows = await deps.getRelayRows() || [];
       for (const row of rows) {
         if (!row.recipient) continue;
+        if (relayInFlight.has(row.id)) continue;
+        relayInFlight.add(row.id);
         let quote = null; let styles = null;
         try { quote = row.quote_ref ? JSON.parse(row.quote_ref) : null; } catch { quote = null; }
         try { styles = row.styles_json ? JSON.parse(row.styles_json) : null; } catch { styles = null; }
@@ -305,6 +320,7 @@ function createCore(deps) {
           const extId = mid === undefined || mid === null || String(mid) === "" ? null : String(mid);
           if (deps.markRelaySent) await deps.markRelaySent(row.id, extId);
         } catch { /* leave unsent for the next <=1 s tick */ }
+        finally { relayInFlight.delete(row.id); }
       }
     }
     for (const [sender, eng] of [...engines.entries()]) {

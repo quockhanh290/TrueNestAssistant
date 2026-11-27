@@ -212,13 +212,20 @@ def test_whatsapp_sends_buttons_or_numbered_text_once(wa, broker):
     final_text, _ = build_bridge_text("Chọn loại", choices)
     _relay_row(broker, final_text, choices)
     bridge._tick_once()
-    btn = _interactive(graph)
+    # WAUX 27/11 (Khanh: trải nghiệm WA giống Telegram/Zalo): 4 lựa chọn giờ là danh sách bấm được của
+    # WhatsApp thay cho tin chữ; thân tin vẫn giữ khối đánh số, nên gõ số vẫn trả lời được như trước.
+    btn = [g for g in _interactive(graph) if g["interactive"]["type"] == "button"]
     assert len(btn) == 1
     ids = [b["reply"]["id"] for b in btn[0]["interactive"]["action"]["buttons"]]
     assert ids == ["n:1", "n:2"] and btn[0]["to"] == PHONE
-    numbered = [b for _, b in sent if "Chọn loại" in b]
-    assert numbered and all(f"{i}. Lựa chọn {i}" in numbered[0] for i in range(1, 5))
-    assert all(numbered[0].count(f"{i}. Lựa chọn {i}") == 1 for i in range(1, 5))
+    lists = [g for g in _interactive(graph) if g["interactive"]["type"] == "list"]
+    assert len(lists) == 1 and not sent
+    assert [r["id"] for r in lists[0]["interactive"]["action"]["sections"][0]["rows"]] == [
+        f"n:{i}" for i in range(1, 5)]
+    # WAUX 27/11: có nút/danh sách thì bỏ khối "Gõ số để chọn" khỏi thân tin (như Telegram); gõ số vẫn trả lời được.
+    assert lists[0]["interactive"]["body"]["text"] == "Chọn loại"
+    assert [r["title"] for r in lists[0]["interactive"]["action"]["sections"][0]["rows"]] == [
+        f"Lựa chọn {i}" for i in range(1, 5)]
     assert _sql("SELECT COUNT(*) FROM bridge_relay_out WHERE sent_at IS NULL")[0][0] == 0
     graph.clear()
     sent.clear()

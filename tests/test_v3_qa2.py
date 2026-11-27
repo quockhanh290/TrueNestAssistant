@@ -141,7 +141,7 @@ def test_q8b_zero_fee_no_owed_list_and_hint(world):
 def test_q8c_deal_tile_done_count_matches_all_deals(world, data):
     res = deals_page(world, data)
     total = len(data["closed"]) + len(data["negotiating"])
-    deal = [t for t in res["tiles"] if t["label"] == "Deal"]
+    deal = [t for t in res["tiles"] if t["label"] == "Giao dịch"]  # 27/11: chữ Việt thay "Deal" (Khanh duyệt V3FIX vòng 2)
     assert deal and deal[0]["value"] == str(total), res["tiles"]
     bad = [n for n in _done_counts(deal) if n != total]
     assert not bad, "mọi deal trong /deals đều đã có ngày chốt; '%s' sai (tổng %d)" % (deal[0]["hint"], total)

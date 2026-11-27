@@ -1507,6 +1507,12 @@ async def edit_value_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             saved, awaiting_for_listing.get("listing_id"))
         if refusal and c["field"] == "district" and saved.get("status") == "draft":
             refusal = None     # GEOSEG: a district suggestion on a still-open draft is a plain edit
+        if (refusal and saved.get("status") == "draft"
+                and str(getattr(q, "id", "") or "").startswith("bridge:")):
+            # BRIDGEFIX3 B1: two channels each hold an open question; the bot awaits only one
+            # listing at a time. A bridge answer to the other channel's draft is applied as a plain
+            # edit instead of being refused silently (the bridge swallows the refusal text).
+            refusal = None
         if refusal:
             await q.answer(refusal)
             return
@@ -1533,6 +1539,8 @@ async def edit_value_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.answer()
         selected = dict(awaiting, field=c["field"])
         await feat_intake._handle_answer(update, ctx, selected, c["val"])
+        from intake import feat_bridge
+        await feat_bridge.settle_question(q, ctx, field=c["field"])
         return
     await q.answer()
     value = {"yes": True, "no": False}.get(c["val"], c["val"])
@@ -1543,6 +1551,11 @@ async def edit_value_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         value = "allowed" if value is True else "not_allowed"
     await _finish_edit(q, ctx, c["lid"], c["field"], value,
                        c["page"], c["filt"], via_callback=True)
+    if str(getattr(q, "id", "") or "").startswith("bridge:"):
+        # BRIDGEFIX3 B1: a bridge answer to a question of a post that is not the one the bot is
+        # currently awaiting (the other channel's post): still close that question message.
+        from intake import feat_bridge
+        await feat_bridge.settle_question(q, ctx, field=c["field"])
 
 
 async def edit_cancel_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

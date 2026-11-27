@@ -123,6 +123,9 @@ def build_bridge_text(html_text, options) -> tuple[str, list]:
                        "mini app", "web app")
     text = "\n".join(line for line in text.splitlines()
                      if not any(word in line.casefold() for word in forbidden_lines))
+    # BRIDGEBLANK 27/11: a dropped line (e.g. "↗️ chuyển tiếp từ") sat between two blank lines;
+    # keep at most one blank line in a row.
+    text = re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", text)
     text = text.replace("👆", "").replace("👇", "")
     text = re.sub(r"\bbấm\b", "gõ số", text, flags=re.IGNORECASE)
     text = unicodedata.normalize("NFC", text.strip())
@@ -282,7 +285,8 @@ class RelayRequest(BaseRequest):
             kind = _relay_kind.get()
             if endpoint == "editMessageReplyMarkup" and _relay_kind.get() is None:
                 broker_id = int(data.get("chat_id"))
-                channel = bridge_db.active_channel(broker_id)
+                channel = (bridge_db.channel_for_message(broker_id, data.get("message_id"))
+                           or bridge_db.active_channel(broker_id))
                 previous = bridge_db.latest_version(
                     broker_id, channel, data.get("message_id")) if channel else None
                 if previous:
@@ -304,7 +308,13 @@ class RelayRequest(BaseRequest):
                     or not isinstance(data, dict) or kind is None):
                 return result
             broker_id = int(data.get("chat_id"))
-            channel = bridge_db.active_channel(broker_id)
+            reply = data.get("reply_to_message_id")
+            if reply is None:
+                reply = _dict(data.get("reply_parameters")).get("message_id")
+            # BRIDGEFIX3: each message goes back to the channel of the post it answers
+            channel = (bridge_db.channel_for_message(broker_id, reply)
+                       or bridge_db.channel_for_message(broker_id, data.get("message_id"))
+                       or bridge_db.active_channel(broker_id))
             if channel is None:
                 return result
             raw_text, options = relay_content(data)
@@ -320,15 +330,14 @@ class RelayRequest(BaseRequest):
             if int(status) < 200 or int(status) >= 300:
                 return result
             mid = _result_message_id(payload, data.get("message_id"))
-            reply = data.get("reply_to_message_id")
-            if reply is None:
-                reply = _dict(data.get("reply_parameters")).get("message_id")
-            direct = bridge_db.source_for_message(broker_id, channel, reply)
             replied_relay = bridge_db.latest_version(broker_id, channel, reply)
             latest_source = bridge_db.latest_source(broker_id, channel)
+            direct = bridge_db.source_for_message(broker_id, channel, reply)
             previous = bridge_db.latest_version(broker_id, channel, mid)
             if direct:
                 quote_ref = direct.get("src_ref")
+            elif kind == "card_tg" or (kind == "card" and reply is not None and replied_relay is None):
+                quote_ref = None  # thẻ quote bài gốc không đến từ cầu: không lùi về tin gõ gần nhất
             elif kind == "ask_field" and replied_relay:
                 quote_ref = replied_relay.get("quote_ref")
             elif (previous and (not latest_source

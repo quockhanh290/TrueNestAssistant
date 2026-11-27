@@ -54,7 +54,8 @@ def _draft(at, text=TEXT):
 
 
 def _stray(at, n=2):
-    return paste_drafts.hold_photos_for_choice(UID, [f"BFX{at}_{i}" for i in range(n)], now=at)
+    return paste_drafts.hold_photos_for_choice(UID, [f"BFX{at}_{i}" for i in range(n)], now=at,
+                                              forward_source="Zalo")  # BRIDGEFIX3: anh lac cau mang kenh nhu feat_intake
 
 
 def _item(kind, rid, now):
@@ -210,7 +211,7 @@ def test_stray_detail_four_states(tmp_path, mode):
 
 # ====================================================================== lượt test bổ sung (người soát 25/11)
 def _old_saved_listing(age_s):
-    made = db.create_listing(UID, raw_text=TEXT + " (căn cũ)", status="submitted",
+    made = db.create_listing(UID, raw_text=TEXT + " (căn cũ)", status="submitted", source_channel="zalo",
                              parsed={"district": "Sơn Trà", "price_vnd": 9_000_000, "bedrooms": 1})
     lid = made if isinstance(made, str) else (made.get("listing_id") or made.get("id"))
     from contextlib import closing
