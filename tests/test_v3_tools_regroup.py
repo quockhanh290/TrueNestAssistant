@@ -142,6 +142,7 @@ def test_guard_deal_button_absent_when_not_finished(tmp_path, vid):
 @needs_node
 @pytest.mark.parametrize("path", ["/tools", "/tools?x=1"])
 def test_legacy_tools_link_redirects_to_v3_home(tmp_path, path):
-    """Link cũ /v3/tools không rơi về trang Công cụ của v2: chuyển về trang chính '/' (route v3)."""
+    """Link cũ /v3/tools không rơi về trang Công cụ của v2: chuyển về Quản lý căn '/listings'
+    (V3CUT 27/11, kế hoạch v3-cutover-plan-2026-11-26 mục 3.2; trước đó về '/')."""
     r = n5.run(tmp_path, n5.v3_scripts(), path)
-    assert r["pushes"][-1] == "/", "mở %s phải thay bằng '/', pushes=%s" % (path, r["pushes"])
+    assert r["pushes"][-1] == "/listings", "mở %s phải thay bằng '/listings', pushes=%s" % (path, r["pushes"])

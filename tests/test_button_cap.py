@@ -233,17 +233,21 @@ def test_checked_collection_is_not_empty(monkeypatch):
         assert_capped(markup)
 
 
-def test_list_overflow_uses_exact_web_pages_and_paste_choices_are_kept():
+@pytest.mark.parametrize("ui", ["v2", "v3"])
+def test_list_overflow_uses_exact_web_pages_and_paste_choices_are_kept(ui):
+    # Khanh 27/11: link tran trang theo cong tac WEBAPP_UI (docs/design/v3-cutover-plan-2026-11-26.md).
+    from core import config
     listings, clients, deals = realistic()
     monkeypatch = pytest.MonkeyPatch()
     try:
+        monkeypatch.setattr(config, "WEBAPP_UI", ui)
         monkeypatch.setattr(feat_clients.db, "count_clients", lambda *a, **k: 20)
         monkeypatch.setattr(feat_clients.db, "list_clients", lambda *a, **k: clients[:4])
         cap = Capture()
         asyncio.run(feat_clients._send_client_list(cap, 1, 0, "a", "a", False))
         markup = cap.markup
         assert_capped(markup)
-        assert any(getattr(b, "web_app", None) and "/v2/clients" in b.web_app.url
+        assert any(getattr(b, "web_app", None) and f"/{ui}/clients" in b.web_app.url
                    for b in buttons(markup))
         bedroom = feat_clients._paste_choice_page
         assert bedroom is not None

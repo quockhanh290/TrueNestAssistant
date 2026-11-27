@@ -184,19 +184,22 @@ class ListingManageParity(unittest.TestCase):
         self.assertEqual(db.get_listing(bot_lid)["parsed"], db.get_listing(web_lid)["parsed"])
 
     def test_owned_edit_menu_has_full_mini_app_editor_button(self):
-        lid = self.listing()
-        with patch.object(feat_listings, "natural_delay", new=AsyncMock()):
-            outbox = asyncio.run(bot_call(feat_listings.edit_from_detail, self.a,
-                                          callback=f"edit:{lid}:0:s:a"))
-        buttons = [button for row in outbox[-1]["markup"].inline_keyboard
-                   for button in row]
-        field_buttons = [b for b in buttons if b.callback_data and b.callback_data.startswith("editfield:")]
-        # Thuê tối thiểu is now a first-class editable required field.
-        self.assertLessEqual(len(buttons), 6)
-        pet_buttons = [b for b in field_buttons if "🐾" in b.text]
-        self.assertEqual([], pet_buttons)
-        app_button = next(b for b in buttons if b.text == "Sửa đầy đủ trong ứng dụng")
-        self.assertEqual(app_button.web_app.url, f"{config.WEBAPP_URL}/v2/listings/{lid}/edit")
+        # Khanh 27/11: nut sua theo cong tac WEBAPP_UI, kiem ca v2 va v3 (docs/design/v3-cutover-plan-2026-11-26.md).
+        for ui in ("v2", "v3"):
+            with self.subTest(ui=ui), patch.object(config, "WEBAPP_UI", ui):
+                lid = self.listing()
+                with patch.object(feat_listings, "natural_delay", new=AsyncMock()):
+                    outbox = asyncio.run(bot_call(feat_listings.edit_from_detail, self.a,
+                                                  callback=f"edit:{lid}:0:s:a"))
+                buttons = [button for row in outbox[-1]["markup"].inline_keyboard
+                           for button in row]
+                field_buttons = [b for b in buttons if b.callback_data and b.callback_data.startswith("editfield:")]
+                # Thuê tối thiểu is now a first-class editable required field.
+                self.assertLessEqual(len(buttons), 6)
+                pet_buttons = [b for b in field_buttons if "🐾" in b.text]
+                self.assertEqual([], pet_buttons)
+                app_button = next(b for b in buttons if b.text == "Sửa đầy đủ trong ứng dụng")
+                self.assertEqual(app_button.web_app.url, f"{config.WEBAPP_URL}/{ui}/listings/{lid}/edit")
 
     def test_available_filter_excludes_drafts_on_bot_and_web_data_layer(self):
         draft, offered, uncertain = self.listing(status="draft"), self.listing(), self.listing(status="uncertain")

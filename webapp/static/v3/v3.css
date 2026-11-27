@@ -362,6 +362,9 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .cx-page.v3-page .tn-sec [data-cx-cancelgroup]{margin-left:auto}
 .cx-page.v3-page .tn-grp{background:var(--b-surface);border-radius:20px;overflow:hidden}
 .cx-page.v3-page .cx-age{font:500 12px/16px var(--f-num);font-variant-numeric:tabular-nums}
+.cx-page.v3-page .cx-row .tn-ln1>:first-child,.cx-page.v3-page .cx-row .tn-ln2>:first-child{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cx-page.v3-page .cx-row .tn-ln1>.cx-age,.cx-page.v3-page .cx-row .tn-ln3>:last-child{flex:none;margin-left:auto;white-space:nowrap}
+.cx-page.v3-page .cx-row{padding-right:16px}
 
 /* ============ N3: khach + khop can-khach (khung dong v3 chung, bo cuc tu mau cu) ============ */
 .v3-count{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 4px 8px;font:400 14px/20px var(--f-body);color:var(--b-ink-2)}

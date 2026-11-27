@@ -218,11 +218,22 @@
   }
   function compareBlock(d, od) {
     var rows = od.rows || [], html = '', seen = {};
-    html += '<div class="dc-cmp"><div class="cx-cmp" data-cx-compare><div class="cx-cmp__h"></div><div class="cx-cmp__h">Tin mới</div><div class="cx-cmp__h">Tin cũ<span class="dc-cmp__sub">' + esc(od.status_label || '') + '</span></div>';
+    /* v3 (Khanh 27/11 "Theo mau"): a differing pinned row (Gia, Dia chi) sits under the "Khac nhau" band; N counted here from rows. */
+    var pinSame = [], pinDiff = [], diffRows = [], sameRows = [];
     rows.forEach(function (r) {
-      if (r.group === 'diff' && !seen.diff && od.diff_count > 0) { seen.diff = 1; html += '<div class="dc-sec is-diff" data-cx-group="diff"><b>Khác nhau · ' + od.diff_count + '</b></div>'; }
+      if (r.group === 'pin') (r.differs ? pinDiff : pinSame).push(r);
+      else if (r.group === 'diff') diffRows.push(r);
+      else sameRows.push(r);
+    });
+    var diffAll = pinDiff.concat(diffRows);
+    html += '<div class="dc-cmp"><div class="cx-cmp" data-cx-compare><div class="cx-cmp__h"></div><div class="cx-cmp__h">Tin mới</div><div class="cx-cmp__h">Tin cũ<span class="dc-cmp__sub">' + esc(od.status_label || '') + '</span></div>';
+    function one(r) { return '<div class="cx-cmp__r" data-cx-row="' + esc(r.key) + '"><div class="cx-cmp__k">' + esc(r.label || r.key) + '</div>' + cell(r, 'new') + cell(r, 'old') + '</div>'; }
+    pinSame.forEach(function (r) { html += one(r); });
+    if (diffAll.length) html += '<div class="dc-sec is-diff" data-cx-group="diff"><b>Khác nhau · ' + diffAll.length + '</b></div>';
+    diffAll.forEach(function (r) { html += one(r); });
+    sameRows.forEach(function (r) {
       if (r.group === 'same' && !seen.same && od.same_count > 0) { seen.same = 1; html += '<div class="dc-sec" data-cx-group="same"><b>Giống nhau hoặc thiếu tin · ' + od.same_count + '</b></div>'; }
-      html += '<div class="cx-cmp__r" data-cx-row="' + esc(r.key) + '"><div class="cx-cmp__k">' + esc(r.label || r.key) + '</div>' + cell(r, 'new') + cell(r, 'old') + '</div>';
+      html += one(r);
     });
     html += '</div></div><p class="dc-note">Dấu — là tin đó không ghi mục này. Chỉ mục có ở cả hai tin mà khác nhau mới tô màu.</p>';
     html += '<details class="dc-raw v3-disc" data-cx-raw="new"><summary>Chữ gốc của tin mới</summary><p class="cx-quote">' + esc(d.new && d.new.raw_text || '') + '</p></details>';

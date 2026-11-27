@@ -592,7 +592,8 @@ def test_index_loads_n4a_before_v2_pages_and_broker_only():
         at = srcs.index("/static/v3/" + name)
         assert srcs.index("/static/v2/forms.js") < at < first_v2_page, name + " phải nạp sau forms.js v2, TRƯỚC mọi pages-*.js v2"
     assert srcs.index("/static/v3/forms3.js") < min(srcs.index("/static/v3/" + n) for n in N4A_PAGES), "forms3.js nạp trước trang form"
-    for keep in ("pages-forms.js", "pages-tools.js", "pages-more.js", "pages-lists.js"):
+    # V3CUT 27/11: v3 bỏ nạp v2/pages-tools.js (mọi route đã có bản v3, /tools chuyển /listings; tests/test_v3_cutover_step0.py kiểm)
+    for keep in ("pages-forms.js", "pages-more.js", "pages-lists.js"):
         assert "/static/v2/" + keep in srcs, keep + " v2 phải vẫn nạp (F1-F3, F.noteSheet, màn N5)"
     only = re.search(r"BROKER_ONLY\s*=\s*\[([^\]]*)\]", index)
     assert only and all("'%s'" % n[:-3] in only.group(1) for n in N4A_FILES), "BROKER_ONLY thiếu tệp N4 lượt A"

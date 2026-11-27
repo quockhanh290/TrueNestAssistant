@@ -206,7 +206,8 @@ def test_from_six_debts_pages_wrap_and_keep_numbering(w, n):
         for i, fee in enumerate(fees):
             assert f"{i + 1}. Khách {i + 1}: {full(fee)}" in q.edits[-1][0]
         link = next(b for b in buttons(q) if b.text == "Mở dashboard")
-        assert link.web_app.url == "https://app.example.test/v2/dashboard"
+        from core import config  # V3CUT 27/11: tiền tố theo công tắc WEBAPP_UI, không cứng /v2
+        assert link.web_app.url == "https://app.example.test/%s/dashboard" % (config.WEBAPP_UI if config.WEBAPP_UI in ("v2", "v3") else "v2")
         q = w.pick(q, "Xem thêm")
     assert not w.photos()
 
