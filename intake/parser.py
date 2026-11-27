@@ -2003,6 +2003,7 @@ def _drop_unstated_amenity_labels(labels, text):
 # bot's single thread. The bot turns this short cache on in bot.main(); tests
 # keep it off so a monkeypatched helper is never hidden by an older answer.
 _PARSE_CACHE = {}
+_PARSE_CACHE_LOCK = __import__("threading").Lock()
 _PARSE_CACHE_ON = False
 _PARSE_CACHE_MAX = 256
 _PARSE_CACHE_TTL_S = 120.0
@@ -2026,12 +2027,17 @@ def parse_listing(text, photo_count=0):
     if hit is not None and now - hit[0] < _PARSE_CACHE_TTL_S:
         return copy.deepcopy(hit[1])
     result = _parse_listing_uncached(text, photo_count)
-    if len(_PARSE_CACHE) >= _PARSE_CACHE_MAX:
-        for k in [k for k, v in _PARSE_CACHE.items() if now - v[0] >= _PARSE_CACHE_TTL_S]:
-            _PARSE_CACHE.pop(k, None)
-        while len(_PARSE_CACHE) >= _PARSE_CACHE_MAX:
-            _PARSE_CACHE.pop(next(iter(_PARSE_CACHE)))
-    _PARSE_CACHE[key] = (now, copy.deepcopy(result))
+    stored = (now, copy.deepcopy(result))
+    # BRIDGELANE: parse_listing runs on the loop AND in to_thread workers; eviction iterates
+    # the dict, so it must not interleave with another thread's insert (measured 27/11:
+    # "dictionary changed size during iteration" killed an album flush at 100 brokers).
+    with _PARSE_CACHE_LOCK:
+        if len(_PARSE_CACHE) >= _PARSE_CACHE_MAX:
+            for k in [k for k, v in _PARSE_CACHE.items() if now - v[0] >= _PARSE_CACHE_TTL_S]:
+                _PARSE_CACHE.pop(k, None)
+            while len(_PARSE_CACHE) >= _PARSE_CACHE_MAX:
+                _PARSE_CACHE.pop(next(iter(_PARSE_CACHE)))
+        _PARSE_CACHE[key] = stored
     return result
 
 
