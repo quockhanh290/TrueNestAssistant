@@ -16,6 +16,13 @@ steps (run in order):
   {"mark_sent": true}     mark every pending bridge_relay_out row sent, ext_msg_id = "ext<id>"
   {"answer": {"text": str, "quote": "card"|"none"|"<ext id>", "src_ref": str|None}}
                           -> bridge_save.answer_to_bot (src_ref passed only when given: F2b)
+BRIDGEFIX3 additions (old stories unchanged):
+  "forward": {..., "channel": "whatsapp"}   the post comes from that bridge instead of spec["channel"]
+  "answer": {..., "channel": ch}           answer from that bridge; quotes only rows sent there;
+                                           "quote": "field:bedrooms" = newest question about that field
+  {"mark_sent": true}                      now marks pending rows of every bridge channel
+  {"expire_session": ch}                   push one channel's session past its life
+  {"legacy_channel": true}                 tg_listings.source_channel -> NULL (pre-migration rows)
 Every Bot API call is recorded with a short stack (repo frames only) so the test can show which
 code path sent a message. Prints one line "BRJSON {...}". Content goes back to the test
 process only (tests never print it).
@@ -441,7 +448,9 @@ async def _story(steps):
         CALLS.append({"m": "_step", "p": {"step": mark["step"]}, "t": mark["t"]})
         if "forward" in st:
             f = st["forward"]
-            payload = {"broker_id": UID, "source": chan, "text": f.get("text") or "",
+            # BRIDGEFIX3: {"channel": "whatsapp"} on one step = a post from the OTHER bridge (two
+            # sessions open at once); default stays the spec-wide channel.
+            payload = {"broker_id": UID, "source": f.get("channel", chan), "text": f.get("text") or "",
                        "photos": [str(p) for p in f.get("photos") or []], "spool": ""}
             if f.get("src_ref") is not None:
                 payload["src_ref"] = f["src_ref"]
@@ -465,8 +474,9 @@ async def _story(steps):
                 db.update_listing(rows[-1]["id"], parsed=parsed)
         elif "mark_sent" in st:
             from db import bridge as bridge_db
-            for r in bridge_db.pending_relays(chan):
-                bridge_db.mark_relay_sent(r["id"], ext_msg_id=f"ext{r['id']}")
+            for ch in sorted({chan, "zalo", "whatsapp"}):     # BRIDGEFIX3: both bridges at once
+                for r in bridge_db.pending_relays(ch):
+                    bridge_db.mark_relay_sent(r["id"], ext_msg_id=f"ext{r['id']}")
         elif "age" in st:
             # Contract for F7/F10: "open post <= 10 minutes" is judged from DB timestamps.
             from contextlib import closing
@@ -480,6 +490,25 @@ async def _story(steps):
                             c.execute(f"UPDATE {table} SET {col} = {col} - ? "
                                       f"WHERE broker_id = ? AND {col} IS NOT NULL",
                                       (float(st["age"]), UID))
+                c.commit()
+        elif "legacy_channel" in st:
+            # BRIDGEFIX3: make this broker's listings look like rows from before the migration
+            # (tg_listings.source_channel NULL = unknown channel). No-op when the column is missing.
+            from contextlib import closing
+            from db.core import connect
+            with closing(connect()) as c:
+                cols = {r[1] for r in c.execute("PRAGMA table_info(tg_listings)")}
+                mark["has_column"] = "source_channel" in cols
+                if "source_channel" in cols:
+                    c.execute("UPDATE tg_listings SET source_channel = NULL WHERE broker_id = ?", (UID,))
+                    c.commit()
+        elif "expire_session" in st:
+            # BRIDGEFIX3: push ONE channel's session past its 30-minute life (other channel untouched).
+            from contextlib import closing
+            from db.core import connect
+            with closing(connect()) as c:
+                c.execute("UPDATE bridge_sessions SET last_at = last_at - 7200 "
+                          "WHERE broker_id = ? AND channel = ?", (UID, st["expire_session"]))
                 c.commit()
         elif "run_job" in st:
             # K1: the "> 10 minutes without photos" job, called directly (contract name in the test).
@@ -642,13 +671,22 @@ async def _story(steps):
             a = st["answer"]
             q = a.get("quote", "none")
             ids = None
+            # BRIDGEFIX3: {"channel": ch} answers from that bridge and only quotes rows sent there.
+            a_chan = a.get("channel", chan)
+            mine = [x for x in _relay_rows()
+                    if "channel" not in a or x.get("channel") == a_chan]
             if q == "card":
-                rows = [x for x in _relay_rows()
+                rows = [x for x in mine
                         if any(str(o.get("data") or "").startswith("cfm:save:")
                                for o in x["options"]) and x.get("ext_msg_id")]
                 ids = [rows[-1]["ext_msg_id"]] if rows else ["__no_card__"]
             elif q == "last_options":       # the newest question with options (e.g. join_ask)
-                rows = [x for x in _relay_rows() if x["options"] and x.get("ext_msg_id")]
+                rows = [x for x in mine if x["options"] and x.get("ext_msg_id")]
+                ids = [rows[-1]["ext_msg_id"]] if rows else ["__no_question__"]
+            elif q.startswith("field:"):    # newest question about that field (":bedrooms:")
+                key = ":" + q.split(":", 1)[1] + ":"
+                rows = [x for x in mine if x.get("ext_msg_id") and any(
+                    key in str(o.get("data") or "") for o in x["options"])]
                 ids = [rows[-1]["ext_msg_id"]] if rows else ["__no_question__"]
             elif q != "none":
                 ids = [q]
@@ -659,7 +697,7 @@ async def _story(steps):
                 kw["src_ref"] = a["src_ref"]
             n_before = len(_relay_rows())
             try:
-                res = bridge_save.answer_to_bot(UID, a["text"], chan, **kw)
+                res = bridge_save.answer_to_bot(UID, a["text"], a_chan, **kw)
             except TypeError as exc:          # src_ref= not accepted yet (F2b missing)
                 res = {"ok": False, "error": "TypeError: " + str(exc)[:120]}
             mark["result"] = res
