@@ -32,7 +32,7 @@ BROKER = {
             '✍️ Tin càng đủ thông tin càng dễ khớp.\n'
             '\n'
             '⚠️ Chưa xử lý tin đăng trên Facebook.'),
-        "short_description": 'Trợ lý ảo cho môi giới cho thuê Đà Nẵng: quản lý kho hàng và khách, gợi ý căn hợp, gửi khách trang căn.',
+        "short_description": 'Em lo việc vặt cho môi giới cho thuê Đà Nẵng: thẻ căn, trang căn gửi khách, tìm căn hợp, chốt lịch xem.',
     },
 }
 RENTER = {  # en lam chuan (luat 4/11), vi/ko/zh/ru dich tu ban en. Moi loi hua co co che trong code: docs/pilot/ten-mo-ta-bot-duyet-lan-cuoi.md muc 6, 11.
@@ -50,7 +50,7 @@ RENTER = {  # en lam chuan (luat 4/11), vi/ko/zh/ru dich tu ban en. Moi loi hua 
             '✏️ Check or update your request in the mini app.\n'
             '\n'
             'Free for renters.'),
-        "short_description": 'Da Nang rentals: tell Ember your needs once, get only matching homes with photos, no agent DMs.',
+        "short_description": 'Rent in Da Nang without digging through comments: only homes that fit your needs, with photos, viewings booked in-app.',
     },
     'vi': {
         "name": 'Ember · Trợ lý ảo thuê nhà TrueNest',
@@ -66,7 +66,7 @@ RENTER = {  # en lam chuan (luat 4/11), vi/ko/zh/ru dich tu ban en. Moi loi hua 
             '✏️ Xem và cập nhật nhu cầu trong mini app.\n'
             '\n'
             'Miễn phí cho người thuê.'),
-        "short_description": 'Thuê nhà Đà Nẵng: nói nhu cầu một lần, chỉ nhận căn hợp kèm ảnh, không bị môi giới nhắn tràn lan.',
+        "short_description": 'Thuê nhà Đà Nẵng không cần lục bình luận: chỉ căn hợp nhu cầu, có ảnh, hẹn xem ngay trong app.',
     },
     'ko': {
         "name": 'Ember · TrueNest 임대 도우미',
@@ -82,7 +82,7 @@ RENTER = {  # en lam chuan (luat 4/11), vi/ko/zh/ru dich tu ban en. Moi loi hua 
             '✏️ 미니 앱에서 요청을 확인하고 수정할 수 있어요.\n'
             '\n'
             '세입자는 무료예요.'),
-        "short_description": '다낭 임대: 조건을 한 번만 알려 주면 사진과 함께 맞는 매물만 받아요. 중개인 DM 없음.',
+        "short_description": '댓글 뒤질 필요 없는 다낭 집 구하기: 조건에 맞는 매물만, 사진과 함께, 앱에서 바로 집 보기 예약.',
     },
     'zh': {
         "name": 'Ember · TrueNest 租房助手',
@@ -98,7 +98,7 @@ RENTER = {  # en lam chuan (luat 4/11), vi/ko/zh/ru dich tu ban en. Moi loi hua 
             '✏️ 可在小程序中查看和更新需求。\n'
             '\n'
             '租客免费使用。'),
-        "short_description": '岘港租房：只需说一次需求，只收到带照片的匹配房源，没有中介私信轰炸。',
+        "short_description": '在岘港租房，不用翻评论：只看符合需求的房源，附照片，在应用内直接预约看房。',
     },
     'ru': {
         "name": 'Ember · помощник TrueNest по аренде',
@@ -114,7 +114,7 @@ RENTER = {  # en lam chuan (luat 4/11), vi/ko/zh/ru dich tu ban en. Moi loi hua 
             '✏️ Запрос можно менять в мини-приложении.\n'
             '\n'
             'Для арендаторов бесплатно.'),
-        "short_description": 'Аренда в Дананге: один запрос, только подходящее жильё с фото, без потока сообщений агентов.',
+        "short_description": 'Аренда в Дананге без поиска по комментариям: только подходящее жильё с фото и запись на просмотр в приложении.',
     },
 }
 
