@@ -59,7 +59,9 @@ mật khẩu Facebook) → Copy.
 **6. Tạo verify token.** Đây là một chuỗi ngẫu nhiên do mình tự đặt. Tạo ở bước 7 bằng lệnh
 `openssl rand -hex 24`, rồi chép chuỗi đó dùng hai nơi.
 
-**7. Ghi 4 khoá vào VPS.** Trên máy Windows, mở PowerShell:
+**7. Ghi 4 khoá vào VPS.** Cách nhanh: trong thư mục repo chạy `.\deploy\vps\set-wa-keys.ps1`. Lệnh hỏi ẩn
+token và App Secret (dán vào, chữ không hiện), tự tạo verify token rồi chép nó vào clipboard, sao lưu tệp env,
+ghi 4 dòng và in hai số đếm (phải ra 4 và 1). Cách tay bên dưới chỉ dùng khi lệnh lỗi. Trên máy Windows, mở PowerShell:
 
 ```powershell
 ssh -i $HOME\.ssh\id_ed25519_vps root@103.82.26.218
