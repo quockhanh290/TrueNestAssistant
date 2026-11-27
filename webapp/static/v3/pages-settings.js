@@ -168,7 +168,7 @@
       box.innerHTML = state === 'session' ? U3.failure(r, 'Không tải được bài xem thử') : previewHtml(state, r);
     }
     function loadPreview() {
-      /* API.postPreview = GET /api/post/preview (chi doc). Lop API chua co ham nay thi khung an, khong tu goi fetch. */
+      /* Ham API.postPreview() goi GET /api/post/preview (chi doc). Lop API chua co ham nay thi khung an, khong tu goi fetch. */
       if (typeof API.postPreview !== 'function') return;
       paintPreview('loading');
       API.postPreview().then(function (r) { if (alive) paintPreview('ok', r || {}); }, function (e) {

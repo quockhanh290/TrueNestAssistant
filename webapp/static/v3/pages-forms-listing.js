@@ -271,7 +271,7 @@
         if (x.id && deletePersisted) {
           deletePersisted(x.id).then(function () {
             baseline = baseline.filter(function (entry) { return entry.id !== x.id; }); render(host); notify();
-            PF.haptic.success(); UI.toast('Đã xoá ảnh khỏi căn.');   // V3FIX 27/11: xoá ghi ngay ở máy chủ -> báo ngay
+            PF.haptic.success(); UI.toast('Đã xóa ảnh khỏi căn.');   // V3FIX 27/11: xoá ghi ngay ở máy chủ -> báo ngay
           }, function () { items.splice(i, 0, x); render(host); notify(); });
         }
         notify();
