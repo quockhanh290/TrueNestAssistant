@@ -103,7 +103,7 @@ def test_edit_photo_delete_says_saved(h, tmp_path):
                                                     {"DELETE /api/listing/L1/photo/ph2": {"ok": True}}),
               steps=[{"click": '@[data-photo-remove="1"]'}])
     assert b.writes_to(r, "DELETE", "/api/listing/L1/photo/ph2")
-    assert any("Đã xoá ảnh" in t for t in r["afters"][-1]["toasts"]), r["afters"][-1]["toasts"]
+    assert any("Đã xóa ảnh" in t for t in r["afters"][-1]["toasts"]), r["afters"][-1]["toasts"]
     assert "success" in r["afters"][-1]["haptics"]
     assert r["afters"][-1]["buttons"]["main"]["disabled"] is True
 

@@ -64,3 +64,11 @@ def test_q15c_bad_lease_blocks_save(tmp_path, bad):
     r = v3(tmp_path, F7_PATH, replies=R7, steps=[{"type": ["commission_amount", "14tr"]}, {"type": ["lease_months", bad]}, PRESS])
     assert not deal_posts(r), "thời hạn %r phải chặn lưu ở app" % bad
     assert r["afters"][-1]["errs"].get("lease_months") == LEASE_ERR, r["afters"][-1]["errs"]
+
+
+@needs_node
+def test_closed_date_prefilled_today_on_screen(tmp_path):
+    """Ngày chốt mặc định hôm nay phải HIỆN trên ô (trước đây load() trả values thiếu closed_date nên ô hiện "Chọn ngày")."""
+    html = v3(tmp_path, F7_PATH, replies=R7)["html"]
+    cd = field(html, "closed_date")
+    assert cd is not None and cd.attrs.get("value"), cd and cd.attrs

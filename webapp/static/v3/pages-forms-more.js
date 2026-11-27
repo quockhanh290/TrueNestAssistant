@@ -146,7 +146,7 @@
       afterPaint: function (body) { F3.leaseChips(body); },
       load: function () {
         return validateRoutePrefill(pre, true).then(function (r) {
-          return { sub: r.note, values: { client_id: pre.client_id || '', listing_id: pre.listing_id ? [pre.listing_id] : [] }, labels: preLabels(pre) };
+          return { sub: r.note, values: { client_id: pre.client_id || '', listing_id: pre.listing_id ? [pre.listing_id] : [], closed_date: today() }, labels: preLabels(pre) };
         });
       },
       sections: [
