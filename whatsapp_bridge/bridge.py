@@ -484,10 +484,10 @@ def do_pairing(phone: str, code: str):
 
 def do_unlink(phone: str, tg_id: int):
     if wam.unlink_whatsapp(phone):
-        wa_send_text(phone, "✅ Đã huỷ liên kết WhatsApp. Tin forward vào đây"
+        wa_send_text(phone, "✅ Đã hủy liên kết WhatsApp. Tin forward vào đây"
                             " sẽ không vào kho nữa. Muốn liên kết lại, lấy"
                             " mã mới trong bot bằng /linkwhatsapp nhé.")
-        tg_send(tg_id, f"Đã huỷ liên kết WhatsApp theo yêu cầu của {_you(tg_id)}.")
+        tg_send(tg_id, f"Đã hủy liên kết WhatsApp theo yêu cầu của {_you(tg_id)}.")
 
 
 def _send_guide(phone: str):

@@ -32,7 +32,7 @@ async function pair(deps) {
       const sent = await sendPhoto(
         adminId,
         png,
-        "Quét mã Zalo bằng tài khoản phụ. Mã sẽ bị xoá sau 60 giây.",
+        "Quét mã Zalo bằng tài khoản phụ. Mã sẽ bị xóa sau 60 giây.",
       );
       currentId = sent.message_id;
       const id = currentId;

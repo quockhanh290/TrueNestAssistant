@@ -359,7 +359,17 @@ def resolve_origin(update) -> str:
                 return "telegram"   # "Đã xử lý bên <kênh>" is Telegram's own note (feat_bridge.HANDLED_PREFIX)
             # Khanh 27/11 (A): a button on the Telegram copy of a Zalo/WA question answers
             # in that channel.
-            return _copy_channel(getattr(q, "from_user", None), getattr(q, "message", None))                 or "telegram"
+            copy = _copy_channel(getattr(q, "from_user", None), getattr(q, "message", None))
+            if copy:
+                # BRIDGELOAD tron 10 (27/11): a button naming a listing of another channel
+                # (the Telegram draft's "Lưu" on a message that is also a Zalo copy) is that
+                # listing's step, never the copy's: else the Telegram draft's price question
+                # went to Zalo and the Zalo price was written into it.
+                for lid in _LISTING_ID.findall(str(getattr(q, "data", "") or "")):
+                    ch = _listing_channel(lid)
+                    if ch and ch != copy:
+                        return ch
+            return copy or "telegram"
         tagged = _update_channels.get(getattr(update, "update_id", None))
         if tagged:
             return tagged

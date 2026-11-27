@@ -182,10 +182,10 @@ function createCore(deps) {
           const r = deps.dbCall("unlink", sender);
           linkCache.delete(sender);
           await deps.send(sender, r && r.ok
-            ? "✅ Đã huỷ liên kết. Tin forward vào đây sẽ không vào kho nữa."
+            ? "✅ Đã hủy liên kết. Tin forward vào đây sẽ không vào kho nữa."
             : "Anh/chị chưa liên kết tài khoản nào.", null);
           if (r && r.ok && tgId) {
-            deps.tgSend(tgId, "Đã huỷ liên kết Zalo theo yêu cầu của anh/chị.");
+            deps.tgSend(tgId, "Đã hủy liên kết Zalo theo yêu cầu của anh/chị.");
           }
         }
         // pairing-code immediate is handled before the engine (see below)
