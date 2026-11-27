@@ -133,3 +133,29 @@ Thay cổng "tron 100 T_done p95 ≤ 15 s" (về toán học không đạt đư�
    - T_done p95 ≤ trần lý thuyết + 20%, tức ≤ 45 s. Hiện đo 35–36 s.
 3. **Một người chuyển dồn 10 bài** (bài thử mới, cần giả Telegram trả 429 khi một chat vượt 1/giây): 0 lỗi 429, đủ 10 thẻ, đúng thứ tự. Chỉ đạt được sau khi làm "1 tin/giây mỗi chat".
 4. **"Ăn nhầm" = 0 và sai kênh = 0 ở tron 10**, đo lại sau khi CHANNELQ gộp.
+
+## Đo lại cổng 4 sau CHANNELQ (main f47cb707, nhánh 03d46ae0, tron 10, 2 lần)
+
+**Kết quả: CHƯA ĐẠT.** Ăn nhầm 3 · 5, sai kênh 6 · 12, mất bước 6 · 12 trên 90.
+
+| | Trước CHANNELQ (a95366f0) | Sau CHANNELQ |
+|---|---|---|
+| Bước chạy tới / 90 | 40 · ~40 | 90 · 89 |
+| Mất bước | 10 · 9 | 6 · 12 |
+| Thẻ/câu sai kênh | 40 · 37 | 6 · 12 |
+| Ăn nhầm | 0 · 0 | 3 · 5 |
+| T_done p95 | 7,0 · 6,6 s | 6,4 · 6,3 s |
+| locked · sai thứ tự | 0 · 0 | 0 · 0 |
+
+Ở bản trước, số ăn nhầm bằng 0 chỉ vì phần lớn bước không chạy tới được (40/90), nên không so trực tiếp được.
+
+CPU 10 s trước mỗi lượt: 18% và 30,5%. Log bot không có dòng lỗi nào.
+
+**Lỗi còn lại có một mẫu duy nhất, cả 2 lần đều vậy.** Đây là số đo trong DB, không phải do công cụ suy ra:
+1. Câu hỏi của bài **Telegram** (bài "3PN · Cẩm Lệ", `source_channel` = tg), ví dụ "Giá thuê bao nhiêu một tháng ạ?" hay câu hỏi thú cưng, bị chép sang Zalo hoặc WhatsApp. Sai kênh theo đường: tg→zalo 6, rồi tg→zalo 8 + tg→WA 4. Chưa thấy chiều ngược lại.
+2. Môi giới trả giá ở kênh Zalo/WA ("10 triệu") thì giá được ghi vào **nháp Telegram**. Ăn nhầm theo đường: zalo→tg 3, rồi zalo→tg 4 + WA→tg 1.
+3. Vì vậy câu hỏi giá của bài Telegram không tới đúng Telegram. Mất bước rơi vào bước trả giá: B2b 3 · 4, B4b 3 · 6.
+
+Chưa truy code chọn kênh cho câu hỏi của nháp Telegram. Việc đó thuộc phạm vi CHANNELQ.
+
+Lệnh chạy lại: `python scripts/dev/bridge_load.py --all --levels 10 --mode tron --label <nhanh>`. Số thô ở `C:\tmp\bridgeload\out_tron_channelq_10_{1,2}.json`.
