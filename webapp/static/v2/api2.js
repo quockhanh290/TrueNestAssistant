@@ -306,6 +306,10 @@
     submitPropose: function (requestId, listingIds, key, availability) { return request('POST', '/api/propose/' + seg(requestId), null, availability ? { listing_ids: listingIds, availability: availability } : { listing_ids: listingIds }, { 'Idempotency-Key': key || newKey() }); },
     /** GET /api/premium/status -> { tier, tier_expires_at, pending:{id,tier_requested,created_at}|null, trials:{feature:{remaining,limit}}, plans:[{tier,price_vnd,benefits_vi[],transfer_info}] } */
     premiumStatus: function () { return request('GET', '/api/premium/status'); },
+    /** Cài đặt › Nối Zalo / WhatsApp (v3, Khanh 27/11): trạng thái, lấy mã nối, huỷ nối. channel: 'zalo' | 'whatsapp'. */
+    bridges: function () { return request('GET', '/api/bridges'); },
+    bridgeCode: function (channel) { return request('POST', '/api/bridges/code', null, { channel: channel }); },
+    bridgeUnlink: function (channel) { return request('POST', '/api/bridges/unlink', null, { channel: channel }); },
     startPersonalTrial: function () { return request('POST', '/api/premium/trial', null, {}); },
     /** GET /api/trial/<feature> -> { feature, allowed, remaining (-1 = không giới hạn), limit, required_tier } */
     trial: function (feature) { return request('GET', '/api/trial/' + seg(feature)); },

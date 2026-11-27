@@ -9,21 +9,19 @@ Because a WhatsApp sender id IS the phone number, the bridge can also
 auto-recognize senders whose phone is already registered — but v1 always
 requires the pairing code for the first link (no accidental linking).
 """
-import os
-
 from telegram import Update
 from telegram.ext import ContextTypes
 
 from core.utils import get_pronoun
 
-from db import whatsapp as wam
+from db import bridge_links as bl
 
 
 def wa_bridge_configured() -> bool:
     """True when this bot shares its DB with a WhatsApp bridge: the bridge's
     non-secret WA_PHONE_NUMBER_ID is in the bot's environment (staging/prod
     read the same /etc/truenest/<env>.env as truenest-wa@<env>)."""
-    return bool(os.environ.get("WA_PHONE_NUMBER_ID", "").strip())
+    return bl.wa_enabled()
 
 
 async def cmd_linkwhatsapp(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -35,11 +33,12 @@ async def cmd_linkwhatsapp(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
             f"Bot này chưa bật cầu WhatsApp nên chưa liên kết được, {pn} thông cảm nhé.")
         return
-    code = wam.create_wa_pairing_code(user.id)
+    # Same function as the mini app (Cài đặt › Nối Zalo / WhatsApp).
+    r = bl.issue_code(user.id, "whatsapp")
     await update.message.reply_text(
         "🔗 <b>Liên kết WhatsApp</b>\n\n"
-        f"Mã của {pn}: <code>{code}</code>\n"
-        f"Hiệu lực {wam.WA_PAIRING_TTL_SEC // 60} phút, dùng 1 lần.\n\n"
+        f"Mã của {pn}: <code>{r['code']}</code>\n"
+        f"Hiệu lực {r['ttl_min']} phút, dùng 1 lần.\n\n"
         "Gửi mã này qua WhatsApp cho số nhận tin của TrueNest, "
         f"từ đó tin {pn} forward trên WhatsApp sẽ tự về Telegram này.",
         parse_mode="HTML",
@@ -47,8 +46,9 @@ async def cmd_linkwhatsapp(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def cmd_unlinkwhatsapp(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    # Note: unlink is by phone; the bridge handles it. Here we just guide.
-    await update.message.reply_text(
-        "Để hủy liên kết WhatsApp, gửi <code>HUY LINK</code> cho số WhatsApp nhận tin.",
-        parse_mode="HTML",
-    )
+    # Same function as the mini app's "Huỷ nối" (bot = web, Khanh 27/11).
+    if bl.unlink(update.effective_user.id, "whatsapp"):
+        text = "Đã hủy liên kết WhatsApp. Tin forward trên WhatsApp sẽ không về Telegram này nữa."
+    else:
+        text = "Telegram này chưa liên kết WhatsApp nào."
+    await update.message.reply_text(text)
