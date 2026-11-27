@@ -324,7 +324,8 @@ def test_whatsapp_tick_stores_id_quotes_and_uses_final_text_once(wa, monkeypatch
     assert graph[0]["context"] == {"message_id": "wamid.IN"}
     assert graph[0]["interactive"]["body"]["text"] == "*Thẻ 2PN*"
     assert graph[1]["context"] == {"message_id": "wamid.IN"}
-    assert graph[1]["text"]["body"] == "*Trùng 1*PN", "không nối lựa chọn lần hai"
+    # WAUX 27/11: 4 lựa chọn gửi bằng danh sách bấm được của WhatsApp; thân tin vẫn đúng chữ cuối, không nối lần hai.
+    assert graph[1]["interactive"]["body"]["text"] == "*Trùng 1*PN", "không nối lựa chọn lần hai"
 
 
 def _post_event(bridge, msg):
