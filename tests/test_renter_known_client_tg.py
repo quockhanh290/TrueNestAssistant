@@ -125,6 +125,19 @@ def test_telegram_id_lookup_is_per_broker():
     assert len(_real_clients(A)) == 1 and len(_real_clients(B)) == 1
 
 
+def test_number_revoked_by_s5_is_written_back_when_the_renter_books_again():
+    """Khách huỷ trước giờ xem (S5): hồ sơ mất số. Khách quay lại bằng cùng telegram id, gõ số mới, môi giới
+    chốt giờ: theo luật 24/11 (bot khách: hiện số khi môi giới chốt lịch) hồ sơ phải có lại số, không chỉ
+    nằm trong ghi chú. Đo 27/11: nhánh khoá telegram id chỉ ghi ghi chú, hồ sơ không có số."""
+    rid, first = _book(5550008, A, phone="0938471256", close_after=False)
+    renter.close_request(rid)                       # lịch còn ở tương lai: khách huỷ, S5 thu hồi số
+    assert _real_clients(A)[0]["phone"] == "", "đối chứng: S5 phải xoá số trên hồ sơ"
+    _, second = _book(5550008, A, phone="0905123456", days=3)
+    assert second == first
+    row = _real_clients(A)[0]
+    assert row["phone"] == "0905123456", f"hồ sơ bị xoá số phải nhận số khách vừa gõ: {row}"
+
+
 def test_closed_earlier_client_does_not_break_booking():
     _, first = _book(5550007, A, phone="@lan", channel="telegram")
     with closing(connect()) as conn:
