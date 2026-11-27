@@ -355,7 +355,8 @@ def apply(broker_id, listing_id, choice, *, source, **_kw):
             new_id, _dropped = db.create_listing(
                 broker_id, raw_text=row.get("raw_text") or "", photos=list(row.get("photos") or []),
                 parsed=_parsed_for(base, option, {"answer": answer, "sibling": listing_id, "siblings": []}),
-                missing_fields=missing, status="draft", content_hash=row.get("content_hash"), lenient=True)
+                missing_fields=missing, status="draft", content_hash=row.get("content_hash"), lenient=True,
+                source_channel=row.get("source_channel"))
             db.update_listing(new_id, parsed=_parsed_for(base, option, {"answer": answer, "sibling": listing_id,
                                                                         "siblings": []}),
                               photo_hashes=dict(row.get("photo_hashes") or {}),

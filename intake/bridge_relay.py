@@ -282,7 +282,8 @@ class RelayRequest(BaseRequest):
             kind = _relay_kind.get()
             if endpoint == "editMessageReplyMarkup" and _relay_kind.get() is None:
                 broker_id = int(data.get("chat_id"))
-                channel = bridge_db.active_channel(broker_id)
+                channel = (bridge_db.channel_for_message(broker_id, data.get("message_id"))
+                           or bridge_db.active_channel(broker_id))
                 previous = bridge_db.latest_version(
                     broker_id, channel, data.get("message_id")) if channel else None
                 if previous:
@@ -304,7 +305,13 @@ class RelayRequest(BaseRequest):
                     or not isinstance(data, dict) or kind is None):
                 return result
             broker_id = int(data.get("chat_id"))
-            channel = bridge_db.active_channel(broker_id)
+            reply = data.get("reply_to_message_id")
+            if reply is None:
+                reply = _dict(data.get("reply_parameters")).get("message_id")
+            # BRIDGEFIX3: each message goes back to the channel of the post it answers
+            channel = (bridge_db.channel_for_message(broker_id, reply)
+                       or bridge_db.channel_for_message(broker_id, data.get("message_id"))
+                       or bridge_db.active_channel(broker_id))
             if channel is None:
                 return result
             raw_text, options = relay_content(data)
@@ -320,9 +327,6 @@ class RelayRequest(BaseRequest):
             if int(status) < 200 or int(status) >= 300:
                 return result
             mid = _result_message_id(payload, data.get("message_id"))
-            reply = data.get("reply_to_message_id")
-            if reply is None:
-                reply = _dict(data.get("reply_parameters")).get("message_id")
             replied_relay = bridge_db.latest_version(broker_id, channel, reply)
             latest_source = bridge_db.latest_source(broker_id, channel)
             direct = bridge_db.source_for_message(broker_id, channel, reply)

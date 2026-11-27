@@ -24,6 +24,7 @@ import hmac
 import json
 import logging
 import os
+import re
 import sys
 import threading
 import time
@@ -485,6 +486,10 @@ def _send_guide(phone: str):
 def _log_answer(res) -> None:
     if isinstance(res, dict) and res.get("ok"):
         log.info("bridge answer kind=%s quote=%s", res.get("kind"), res.get("quote") or "none")
+    else:
+        # BRIDGEFIX3: an answer is never dropped silently (reason only, no ids / text)
+        why = re.sub(r"\W", "_", str((res or {}).get("error") or "unknown")) if isinstance(res, dict) else "unknown"
+        log.info("bridge answer drop why=%s", why)
 
 
 def handle_button(sender: str, button_id: str, quote_id: str = "", src_ref: str = ""):
@@ -498,6 +503,8 @@ def handle_button(sender: str, button_id: str, quote_id: str = "", src_ref: str 
 # ------------------------------------------------------------------ routing
 
 _KEYWORDS = ("HUY LINK", "LUU", "BO")
+EXPIRED_ANSWER_TEXT = ("Câu hỏi này đã hết hạn trả lời ở đây. Anh/chị mở bot TrueNest trên Telegram"
+                       " để trả lời, hoặc gửi lại bài vào đây nhé.")
 
 
 def route_event(sender_raw: str, ev: Event):
@@ -513,13 +520,19 @@ def route_event(sender_raw: str, ev: Event):
             _send_guide(phone)
         return
     body = (ev.body or "").strip()
-    if (ev.kind == "text" and len(body) <= 300
-            and bridge_db.active_channel(tg_id, channel="whatsapp") is not None):
+    if ev.kind == "text" and len(body) <= 300:
         quote_id = (ev.meta or {}).get("quote_id")
-        _log_answer(bridge_save.answer_to_bot(
-            tg_id, ev.body or "", "whatsapp",
-            quote_ids=[quote_id] if quote_id else [], src_ref=ev.msg_id or None))
-        return
+        if bridge_db.active_channel(tg_id, channel="whatsapp") is not None:
+            _log_answer(bridge_save.answer_to_bot(
+                tg_id, ev.body or "", "whatsapp",
+                quote_ids=[quote_id] if quote_id else [], src_ref=ev.msg_id or None))
+            return
+        # BRIDGEFIX3: no live WhatsApp session. A short answer (a number, or a quote of a
+        # bridge message) gets one fixed notice instead of being swallowed; a post goes on.
+        if re.fullmatch(r"\s*\d+\.?\s*", ev.body or "") or quote_id:
+            log.info("bridge answer drop why=no_session")
+            wa_send_text(phone, EXPIRED_ANSWER_TEXT)
+            return
     if ev.kind == "text" and body.upper() in _KEYWORDS:
         ev = Event(sender=phone, kind="keyword", body=body.upper(),
                    msg_id=ev.msg_id)

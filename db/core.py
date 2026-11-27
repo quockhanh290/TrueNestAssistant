@@ -15,6 +15,8 @@ log = logging.getLogger(__name__)
 CITY_COLUMNS = (
     ("tg_listings", "city", "TEXT NOT NULL DEFAULT 'danang'"),
     ("tg_listings", "city_source", "TEXT NOT NULL DEFAULT 'migrated'"),
+    # BRIDGEFIX3 (Khanh 27/11 "chi ghep cung kenh"): zalo / whatsapp / telegram; NULL = old listing, channel unknown.
+    ("tg_listings", "source_channel", "TEXT"),
     ("clients", "city", "TEXT NOT NULL DEFAULT 'danang'"),
     ("brokers", "default_city", "TEXT NOT NULL DEFAULT 'danang'"),
     ("renter_requests", "city", "TEXT NOT NULL DEFAULT 'danang'"),
