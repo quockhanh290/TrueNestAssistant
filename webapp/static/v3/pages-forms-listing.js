@@ -190,7 +190,8 @@
 
   /* ---------------------------------------------------------------- thẻ ảnh (mẫu 13/15) */
   /* Ảnh căn mới giữ rời tới khi lưu; ảnh đã lưu giữ id của máy chủ nên xoá đúng một ảnh. */
-  function photoPicker(initial, changed, deletePersisted) {
+  /* needOne: form đăng mới, nút đáy tắt khi chưa có ảnh -> nói rõ điều kiện ngay lúc mở (V3FIX 27/11). */
+  function photoPicker(initial, changed, deletePersisted, needOne) {
     var baseline = (initial || []).slice();
     var items = (initial || []).map(function (entry) { return { id: entry.id, url: entry.web_url, thumb: entry.thumbnail || entry.web_url, state: 'done', placeholder: !entry.web_url }; });
     var busy = 0, flagged = false, hostEl = null, photoPlaceholder = 'Ảnh Telegram chưa có URL web';
@@ -214,7 +215,7 @@
         }).join('') +
         '<label class="v3-ph__add' + (off ? ' is-disabled' : '') + '" for="photo-files" aria-disabled="' + (off ? 'true' : 'false') + '">' + I.camera(20) + '<span>Thêm ảnh</span></label></div>' +
         '<input id="photo-files" class="tn-photo-picker__input" type="file" accept="image/jpeg,image/png,image/webp" multiple capture="environment" aria-label="Thêm ảnh căn"' + (off ? ' disabled' : '') + '>' +
-        '<p class="v3-ph__note">Ảnh đầu là ảnh bìa. Tối đa 20 ảnh.</p>' +
+        '<p class="v3-ph__note">Ảnh đầu là ảnh bìa. Tối đa 20 ảnh.' + (needOne && !n && !bad ? ' Thêm ít nhất 1 ảnh thì nút Đăng căn mới bật.' : '') + '</p>' +
         (reason ? '<p class="v3-ph__reason" role="status">' + esc(reason) + '</p>' : '') + '</div>';
       if (host.querySelectorAll) Array.prototype.forEach.call(host.querySelectorAll('[data-photo-image]'), function (img) {
         var x = items[Number(img.getAttribute('data-photo-image'))] || {};
@@ -466,7 +467,7 @@
   /* ---------------------------------------------------------------- F1 /listings/new (F2 = lỗi của chính form này) */
   App.route('/listings/new', 'Đăng căn mới', function (ctx) {
     var m = F3.mount(ctx), pre = F.take('/listings/new'), formApi = null;
-    var picker = photoPicker([], function () {});
+    var picker = photoPicker([], function () {}, null, true);
     var dup = duplicateAsk(m);
     dup.canUpdate = true;
     function vals() { return formApi ? formApi.values() : {}; }
