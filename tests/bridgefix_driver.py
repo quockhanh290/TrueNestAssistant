@@ -205,12 +205,14 @@ def _card():
     return None, None
 
 
-async def _tap(data, n):
+async def _tap(data, n, mid=7, markup=None):
     raw = {"update_id": 900000 + n, "callback_query": {
         "id": str(n), "from": {"id": UID, "is_bot": False, "first_name": "Broker"},
         "chat_instance": "ci", "data": data,
-        "message": {"message_id": 7, "date": int(time.time()),
+        "message": {"message_id": mid, "date": int(time.time()),
                     "chat": {"id": UID, "type": "private"}, "text": "card"}}}
+    if markup:   # the keyboard Telegram shows on that message (a real tap carries it)
+        raw["callback_query"]["message"]["reply_markup"] = markup
     before = len(CALLS)
     CALLS.append({"m": "_tap", "p": {"data": data}, "t": round(time.monotonic() - T0, 3)})
     before = len(CALLS)
@@ -513,8 +515,64 @@ async def _story(steps):
                         if o.get("n") == int(st["tap_relay"])), None)
             mark["tapped"] = (opt or {}).get("data")
             if opt:
-                await _tap(opt["data"], 300 + len(log))
+                await _tap(opt["data"], 300 + len(log), mid=rows[-1].get("tg_message_id") or 7)
+                mark["mid"] = rows[-1].get("tg_message_id")
                 await _quiet(still=1.2, cap=10.0)
+        elif "tap_text" in st:
+            # BRIDGEFIX2 muc 5: tap, ON TELEGRAM, the newest button whose text is st["tap_text"]
+            # (on the message that carries it); records the bot's reply and the data before/after.
+            hit = None
+            for c in reversed(CALLS):
+                if c["m"] not in ("sendMessage", "editMessageText", "editMessageReplyMarkup"):
+                    continue
+                mk = c["p"].get("reply_markup")
+                if isinstance(mk, str):
+                    try:
+                        mk = json.loads(mk)
+                    except ValueError:
+                        mk = None
+                btn = (next((b for row in mk.get("inline_keyboard", []) for b in row
+                             if b.get("text") == st["tap_text"]), None)
+                       if isinstance(mk, dict) else None)
+                if btn:
+                    hit = (btn, c["p"].get("message_id") or c.get("res_mid"), mk)
+                    break
+
+            def _snap():
+                return [[x["id"], x["status"],
+                         json.dumps((db.get_listing(x["id"]) or {}).get("parsed"),
+                                    sort_keys=True, ensure_ascii=False)]
+                        for x in _listings_full()]
+            mark["found"] = bool(hit)
+            if hit:
+                mark["tapped"] = hit[0].get("callback_data")
+                mark["mid"] = hit[1]
+                mark["before"], mark["relay_before"] = _snap(), len(_relay_rows())
+                mark["texts"] = await _tap(hit[0].get("callback_data") or "", 400 + len(log),
+                                           mid=hit[1], markup=hit[2])
+                await asyncio.sleep(0.5)
+                mark["after"], mark["relay_after"] = _snap(), len(_relay_rows())
+        elif "tap_data" in st:
+            # Tap raw callback_data on a given Telegram message (old buttons, BTNLOCK cross-check).
+            mark["before"] = [[x["id"], x["status"],
+                               json.dumps((db.get_listing(x["id"]) or {}).get("parsed"),
+                                          sort_keys=True, ensure_ascii=False)]
+                              for x in _listings_full()]
+            data, mid = st["tap_data"], st.get("mid", 7)
+            if isinstance(data, dict):
+                # {"field": "bedrooms", "n": 2}: option n of the mirrored question about that
+                # field, tapped on its own Telegram message.
+                row = next((x for x in _relay_rows() if any(
+                    f":{data['field']}:" in str(o.get("data") or "") for o in x["options"])), None)
+                opt = next((o for o in (row or {}).get("options", []) if o.get("n") == data["n"]), None)
+                data, mid = (opt or {}).get("data") or "", (row or {}).get("tg_message_id") or 7
+            mark["tapped"] = data
+            mark["texts"] = await _tap(data, 500 + len(log), mid=mid)
+            await _quiet(still=1.0, cap=6.0)
+            mark["after"] = [[x["id"], x["status"],
+                              json.dumps((db.get_listing(x["id"]) or {}).get("parsed"),
+                                         sort_keys=True, ensure_ascii=False)]
+                             for x in _listings_full()]
         elif "tg_album" in st:
             # New step: a plain Telegram album (media_group_id), hidden user NOT a bridge label.
             _seq["mid"] += 1

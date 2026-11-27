@@ -283,12 +283,16 @@ function createCore(deps) {
     await handleActions(sender, tgId, actions);
   }
 
+  const relayInFlight = new Set();
+
   async function tick() {
     const t = now();
     if (deps.getRelayRows) {
       const rows = await deps.getRelayRows() || [];
       for (const row of rows) {
         if (!row.recipient) continue;
+        if (relayInFlight.has(row.id)) continue;
+        relayInFlight.add(row.id);
         let quote = null; let styles = null;
         try { quote = row.quote_ref ? JSON.parse(row.quote_ref) : null; } catch { quote = null; }
         try { styles = row.styles_json ? JSON.parse(row.styles_json) : null; } catch { styles = null; }
@@ -305,6 +309,7 @@ function createCore(deps) {
           const extId = mid === undefined || mid === null || String(mid) === "" ? null : String(mid);
           if (deps.markRelaySent) await deps.markRelaySent(row.id, extId);
         } catch { /* leave unsent for the next <=1 s tick */ }
+        finally { relayInFlight.delete(row.id); }
       }
     }
     for (const [sender, eng] of [...engines.entries()]) {

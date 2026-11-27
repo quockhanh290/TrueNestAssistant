@@ -80,6 +80,14 @@ def forward_to_bot(telegram_id: int, text: str, photo_datas: list,
     return {"ok": True, "photos_ok": len(paths), "photos_failed": failed, "error": None}
 
 
+def mini_app_link(start_param):
+    """https://t.me/<bot>?startapp=<code>, or None when the bot username is not configured."""
+    username = str(getattr(config, "BOT_USERNAME", "") or "").strip().lstrip("@").strip()
+    if not username:
+        return None
+    return f"https://t.me/{username}?startapp={start_param}"
+
+
 def _remind(telegram_id, channel, number, rows, quote, why) -> dict:
     """Tell the broker which questions are waiting; nothing goes to the bot."""
     from db import bridge as bridge_db
@@ -98,9 +106,7 @@ def _remind(telegram_id, channel, number, rows, quote, why) -> dict:
             lines.extend(f"{o['n']}. {o.get('label') or ''}" for o in row.get("options") or [])
             open_rows = bridge_db.open_relays(telegram_id, channel)
             if bridge_db.count_open_posts(open_rows) == 1:
-                username = str(getattr(config, "BOT_USERNAME", "") or "").strip()
-                username = username.lstrip("@").strip()
-                if username:
+                if mini_app_link("cx"):
                     start_param = "cx"
                     try:
                         from db import listing_dupupdate
@@ -137,7 +143,7 @@ def _remind(telegram_id, channel, number, rows, quote, why) -> dict:
                         log.warning("bridge reminder link lookup failed: broker=%s channel=%s",
                                     telegram_id, channel)
                     lines.append(f"{pn} mở mini app để làm tiếp căn này: "
-                                 f"https://t.me/{username}?startapp={start_param}")
+                                 f"{mini_app_link(start_param)}")
                 else:
                     lines.append(f"{pn} mở mini app TrueNest, mục Cần xem, "
                                  "để làm tiếp căn này.")

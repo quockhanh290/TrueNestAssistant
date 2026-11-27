@@ -1533,6 +1533,8 @@ async def edit_value_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await q.answer()
         selected = dict(awaiting, field=c["field"])
         await feat_intake._handle_answer(update, ctx, selected, c["val"])
+        from intake import feat_bridge
+        await feat_bridge.settle_question(q, ctx, field=c["field"])
         return
     await q.answer()
     value = {"yes": True, "no": False}.get(c["val"], c["val"])

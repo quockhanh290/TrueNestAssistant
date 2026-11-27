@@ -45,6 +45,7 @@ from tgkit.msg_shape import describe
 
 # Feature modules
 from intake import feat_intake
+from intake import feat_bridge
 from intake import feat_whatsapp
 from intake import feat_zalo
 from media import photo_store
@@ -2083,6 +2084,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     elif (data.startswith(feat_intake.SUMMARY_CARD_PREFIXES)
           and await feat_intake.stale_summary_card_guard(update, ctx)):
         pass   # old card of a processed home: "Tin này đã xử lý rồi ạ" (thử 20/11, d)
+    elif data.startswith("bdone:"):
+        await feat_bridge.handled_tap_cb(update, ctx)
     elif data.startswith("cfm:save:"):
         await feat_intake.confirm_save_cb(update, ctx)
     elif data.startswith(("cfm:area:", "cfm:area_keep:", "cfm:area0:",
