@@ -123,6 +123,9 @@ def build_bridge_text(html_text, options) -> tuple[str, list]:
                        "mini app", "web app")
     text = "\n".join(line for line in text.splitlines()
                      if not any(word in line.casefold() for word in forbidden_lines))
+    # BRIDGEBLANK 27/11: a dropped line (e.g. "↗️ chuyển tiếp từ") sat between two blank lines;
+    # keep at most one blank line in a row.
+    text = re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", text)
     text = text.replace("👆", "").replace("👇", "")
     text = re.sub(r"\bbấm\b", "gõ số", text, flags=re.IGNORECASE)
     text = unicodedata.normalize("NFC", text.strip())
