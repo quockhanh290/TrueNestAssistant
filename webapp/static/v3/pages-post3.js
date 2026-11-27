@@ -29,11 +29,56 @@
   function postSkeleton() {
     return UI.skWrap('<div class="v3-post-card">' + UI.sb('100%', 14) + UI.sb('90%', 14, 'margin-top:10px') + UI.sb('95%', 14, 'margin-top:10px') + UI.sb('60%', 14, 'margin-top:10px') + UI.sb('100%', 14, 'margin-top:20px') + UI.sb('80%', 14, 'margin-top:10px') + '</div>');
   }
+  /* V3FIX 27/11 (mau T6): kenh dang chi la lua chon giao dien (may chu chua co API kenh): doi nhan Xem truoc va cach Chia se.
+   * Nhom Telegram -> hop chon chat t.me/share/url (PF.openTelegramShare); Facebook / Zalo -> sao chep roi nhac dan vao app. */
+  var CHANNELS = [['facebook', 'Facebook'], ['zalo', 'Zalo'], ['telegram', 'Nhóm Telegram']];
   App.route('/listings/:id/post', 'Bài đăng', function (ctx) {
     var id = ctx.params.id, lang = 'vi', langs = [], text = '', outdated = false, canUseDescription = false, handle = null, busy = false, genErr = null, genKey = API.newKey(), loadedPost = false, regenNotice = '', regenNoticeAction = false;
-    ctx.el.innerHTML = shell('Bài đăng', 'v3-post', '<section class="v3-post-cfg" data-cfg hidden><h2 class="v3-post-ct">Đăng ở đâu</h2><div class="v3-post-lb">Ngôn ngữ</div><div class="v3-seg v3-post-langs" data-langs role="tablist" aria-label="Ngôn ngữ"></div></section><div data-body class="v3-post-body"></div>', '');
+    var channel = 'facebook', photos = null, postFailed = false;
+    ctx.el.innerHTML = shell('Bài đăng', 'v3-post',
+      '<section class="v3-post-cfg v3-post-photos" data-photos hidden><h2 class="v3-post-ct" data-photos-title>Ảnh kèm bài</h2><div class="v3-post-strip" data-photo-strip></div></section>' +
+      '<section class="v3-post-cfg" data-cfg hidden><h2 class="v3-post-ct">Đăng ở đâu</h2>' +
+      '<div class="v3-post-lb">Kênh</div><div class="v3-post-chs" data-channels role="group" aria-label="Kênh"></div>' +
+      '<div class="v3-post-lb">Ngôn ngữ</div><div class="v3-seg v3-post-langs" data-langs role="tablist" aria-label="Ngôn ngữ"></div></section><div data-body class="v3-post-body"></div>', '');
     var subEl = ctx.el.querySelector('[data-sub]'), cfgEl = ctx.el.querySelector('[data-cfg]'), langEl = ctx.el.querySelector('[data-langs]'), body = ctx.el.querySelector('[data-body]');
-    API.listing(id).then(function (d) { subEl.textContent = titleOf(d); }, function () { subEl.hidden = true; /* tieu de phu, bo qua loi */ });
+    var photosEl = ctx.el.querySelector('[data-photos]'), chEl = ctx.el.querySelector('[data-channels]');
+    var phTitleEl = ctx.el.querySelector('[data-photos-title]'), phStripEl = ctx.el.querySelector('[data-photo-strip]');
+    API.listing(id).then(function (d) {
+      subEl.textContent = titleOf(d);
+      photos = (Array.isArray(d.photos) ? d.photos : []).filter(function (x) { return x && (x.thumbnail || x.web_url); });
+      paintPhotos();
+    }, function () { subEl.hidden = true; photos = null; paintPhotos(); /* tieu de phu + anh, bo qua loi */ });
+
+    function channelName() { var f = CHANNELS.filter(function (c) { return c[0] === channel; })[0]; return f ? f[1] : channel; }
+    /* Anh kem bai: anh cua can (GET /api/listing/<id>), anh dau la anh bia. Chi hien thi: may chu chua co API chon anh cho bai. */
+    function paintPhotos() {
+      if (!photosEl) return;
+      if (photos === null || postFailed) { photosEl.hidden = true; return; }
+      if (phTitleEl) phTitleEl.textContent = 'Ảnh kèm bài (' + photos.length + ')';
+      if (phStripEl) phStripEl.innerHTML = photos.length ? photos.map(function (p, i) {
+        return '<span class="v3-post-pt" data-photo><img src="' + esc(p.thumbnail || p.web_url) + '" alt="" loading="lazy">' + (i === 0 ? '<b class="v3-post-cover">Ảnh bìa</b>' : '') + '</span>';
+      }).join('') : '<p class="v3-post-nophoto">' + I.camera(18) + '<span>Căn chưa có ảnh. Bài sẽ đăng không kèm ảnh.</span></p>';
+      photosEl.hidden = false;
+    }
+    function paintChannels() {
+      chEl.innerHTML = CHANNELS.map(function (c) {
+        var on = c[0] === channel;
+        return '<button type="button" class="v3-chip' + (on ? ' is-on' : '') + '" data-channel="' + c[0] + '" aria-pressed="' + on + '">' + esc(c[1]) + '</button>';
+      }).join('');
+    }
+    paintChannels();
+    chEl.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-channel]'); if (!b || b.getAttribute('data-channel') === channel) return;
+      PF.haptic.select(); channel = b.getAttribute('data-channel'); paintChannels();
+      var h = body.querySelector('[data-prev-channel]'); if (h) h.textContent = channelName();
+      var s = body.querySelector('[data-share-ch]'); if (s) s.textContent = channelName();
+    });
+    function share() {
+      if (!text) return;
+      PF.haptic.tap();
+      if (channel === 'telegram' && PF.canShareText && PF.canShareText() && PF.openTelegramShare('', text)) return;
+      copyOut(text, 'Đã sao chép, mở ' + channelName() + ' rồi dán bài');
+    }
 
     function paintLangs() {
       langEl.innerHTML = LANGS.map(function (l) {
@@ -65,13 +110,15 @@
       var chars = Array.from(text).length, lines = text.split(/\r?\n/).filter(function (x) { return x.trim(); }).length;
       var regenBtn = ' <button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-regen>Tạo lại bài</button>';
       var banner = (regenNotice ? warn(esc(regenNotice) + (regenNoticeAction ? regenBtn : '')) : '') + (outdated ? warn('<b>Thông tin căn đã đổi</b>' + regenBtn) : '');
-      return banner + '<section class="v3-post-prev"><div class="v3-post-ph"><span>Xem trước</span><span>' + esc(langName()) + '</span></div>' +
+      return banner + '<section class="v3-post-prev"><div class="v3-post-ph"><span>Xem trước</span><span data-prev-channel>' + esc(channelName()) + '</span></div>' +
         '<div class="v3-post-card tn-post" data-post-text tabindex="0">' + esc(text) + '</div>' +
         '<p class="v3-post-meta"><span>Ký tự <b class="tn-num">' + chars + '</b></span><span>Dòng <b class="tn-num">' + lines + '</b></span><span>Ngôn ngữ <b class="tn-num">' + langs.length + '/' + LANGS.length + '</b></span></p></section>' +
+        '<p class="v3-post-use"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide v3-post-share" data-share>' + I.share(18) + '<span>Chia sẻ lên <span data-share-ch>' + esc(channelName()) + '</span></span></button></p>' +
         (canUseDescription ? '<p class="v3-post-use"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-use-desc>Dùng làm mô tả căn</button></p>' : '') +
-        '<p class="v3-post-fn">' + I.doc(16) + '<span>Bài tạo từ thông tin căn. Bấm Sửa bài để chỉnh lời rồi lưu.</span></p>';
+        '<p class="v3-post-fn">' + I.doc(16) + '<span>Ảnh đầu tiên làm ảnh bìa. Chia sẻ chỉ gửi chữ của bài, ảnh đăng kèm từ máy. Bấm Sửa bài để chỉnh lời.</span></p>';
     }, { what: 'bài đăng', skeleton: postSkeleton(), errorHtml: U3.loadError('bài đăng', 'listings'),
-      onData: function () { App.refreshChrome(); }, onError: function () { text = ''; loadedPost = false; langEl.innerHTML = ''; cfgEl.hidden = true; App.refreshChrome(); } });
+      onData: function () { postFailed = false; paintPhotos(); App.refreshChrome(); },
+      onError: function () { text = ''; loadedPost = false; postFailed = true; langEl.innerHTML = ''; cfgEl.hidden = true; paintPhotos(); App.refreshChrome(); } });
 
     /* Tao bai: POST /api/post/<id>/generate (idempotent: bai da co thi tra lai bai do). */
     function generate() {
@@ -119,6 +166,7 @@
     body.addEventListener('click', function (e) {
       if (e.target.closest('[data-regen]')) regenerate();
       if (e.target.closest('[data-use-desc]')) useAsDescription();
+      if (e.target.closest('[data-share]')) share();
     });
     /* Sua bai: PUT /api/post/<id> { lang, text }. Bai trong / ngon ngu tra phi bi tu choi: hien loi cua may chu trong to. */
     function editPost() {
