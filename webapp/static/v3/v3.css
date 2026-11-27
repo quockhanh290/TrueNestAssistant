@@ -104,6 +104,14 @@ html,body{background:var(--b-bg);color:var(--b-ink);font-family:var(--f-body)}
 .v3-hub .tn-sec{margin-top:14px}
 .tn-row--nav{min-height:48px;padding-top:6px;padding-bottom:6px}
 .tn-row__icon{color:var(--b-ink-2)}
+/* V3FIX 27/11: trang chinh vua mot man 390x844 voi du lieu day (Hom nay 3 + Khach can can 3 + 6 dong dieu huong);
+   chi thu khoang cach/do cao dong, khong bo dong nao; dong van >= 44px. */
+.v3-hub .tn-sec{margin-top:12px}
+.v3-hub .tn-row--nav{min-height:46px;padding-top:4px;padding-bottom:4px}
+.v3-hub .v3-today__top{padding-bottom:6px}
+.v3-hub .v3-today__n{font-size:36px;line-height:36px}
+.v3-hub .v3-trow{min-height:50px;padding:5px 0}
+.v3-hub .v3-cr{min-height:52px;padding-top:6px;padding-bottom:6px}
 
 /* ============ Dashboard + o so lieu ============ */
 .v3-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:6px}

@@ -1,0 +1,196 @@
+"""V3FIX (27/11/2026): trang chính vừa một màn (việc dời 2 lối Quản lý căn đã đảo lại theo test_v3_n2fix::test_a), chữ 'View' ở chi tiết căn,
+Dashboard: mức tăng/giảm thành nhãn màu trạng thái, bỏ tiêu đề lặp 'Lịch xem 7 ngày', thêm dòng khoảng ngày.
+
+Khuôn như tests/test_v3_qa1.py: server.py thật (DB tạm, WEBAPP_DEV), Chromium thật, Telegram giả, khung 390x844.
+/api/today được trả bằng page.route để có dữ liệu đầy (Hôm nay 3+ dòng, Khách cần căn 3 dòng, trends Dashboard).
+Chạy: python -m pytest tests/test_v3fix_hard_hub.py -q -p no:cacheprovider
+"""
+import _layout  # noqa: F401  reorg: topic dirs on sys.path
+import json
+import re
+import sys
+import threading
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+
+FAKE_TG = """(function(){var n=function(){};var b=function(){return {show:n,hide:n,onClick:n,offClick:n,setText:n,setParams:n,enable:n,disable:n,isVisible:false}};
+window.Telegram={WebApp:{initData:'x',initDataUnsafe:{},version:'8.0',platform:'android',colorScheme:'%SCHEME%',themeParams:{},
+isVersionAtLeast:function(v){return parseFloat(v)<=8.0},ready:n,expand:n,close:n,requestFullscreen:n,setHeaderColor:n,setBackgroundColor:n,setBottomBarColor:n,
+enableClosingConfirmation:n,disableClosingConfirmation:n,disableVerticalSwipes:n,enableVerticalSwipes:n,onEvent:n,offEvent:n,
+BackButton:b(),MainButton:b(),SecondaryButton:b(),SettingsButton:b(),HapticFeedback:{impactOccurred:n,notificationOccurred:n,selectionChanged:n},
+CloudStorage:{getItem:function(k,cb){cb&&cb(null,'')},setItem:function(k,v,cb){cb&&cb(null,true)},getItems:function(k,cb){cb&&cb(null,{})}},
+safeAreaInset:{top:0,bottom:0,left:0,right:0},contentSafeAreaInset:{top:0,bottom:0,left:0,right:0},viewportHeight:844,viewportStableHeight:844,
+openLink:n,openTelegramLink:n,showConfirm:function(m,cb){cb&&cb(true)},showAlert:n,isExpanded:true}}})();"""
+
+BROKER = 790427
+DAY = 86400
+NOW = int(time.time()) // 3600 * 3600
+NAV_LABELS = ["Lịch xem", "Dashboard", "Quản lý căn", "Quản lý khách", "Hồ sơ", "Cài đặt"]
+
+
+def today_full(n_items=3, trends=None):
+    items = [
+        {"kind": "viewing", "time": "09:30", "label": "Xem căn với chị Lan", "sub": "2PN Hoàng Sa · Sơn Trà", "target": "/viewings"},
+        {"kind": "stale", "label": "4 căn cần xác nhận còn trống", "sub": "Đã quá 7 ngày chưa cập nhật", "target": "/listings"},
+        {"kind": "pending_viewings", "label": "2 lịch xem chờ chốt giờ", "sub": "Khách đã chọn giờ rảnh", "target": "/viewings"},
+        {"kind": "missing_info", "label": "3 căn thiếu thông tin", "sub": "Thiếu ảnh hoặc giá", "target": "/listings"},
+    ][:n_items]
+    clients = [{"id": "c%d" % i, "name": n, "days_since_update": d, "summary": s, "match_count": m}
+               for i, (n, d, s, m) in enumerate([
+                   ("Nguyễn Minh Anh", 0, "2PN Sơn Trà · 8–12 triệu", 4),
+                   ("Trần Thu Hà", 2, "Studio Hải Châu · 6 triệu", 2),
+                   ("Lê Quốc Bảo", 5, "3PN Ngũ Hành Sơn · 20 triệu", 0)])]
+    d = {"registered": True, "date": time.strftime("%Y-%m-%d"), "today_items": items, "open_clients": clients,
+         "open_clients_total": 5, "counts": {"listings": 24, "clients": 9, "viewings_pending": 2, "viewings_upcoming": 3},
+         "viewings": [], "status_counts": {"rented": 3, "negotiating": 1}, "listed_count": 20, "followups": [],
+         "month_summary": {"total_commission_vnd": 14_000_000}}
+    if trends:
+        d["trends"] = trends
+    return d
+
+
+SER = [1, 2, 3, 4, 5, 6, 7]
+TRENDS = {k: {"listings": {"value": 24, "delta": 5, "series": SER}, "clients": {"value": 9, "delta": 0, "series": SER},
+              "viewings": {"value": 3, "delta": -2, "series": SER}, "fee": {"value": 14_000_000, "delta": 2_000_000, "series": SER}}
+          for k in ("today", "7d", "30d")}
+VIEWINGS = {"viewings": [{"id": "v1", "client_id": "c1", "client_name": "Chị Lan", "listing_ids": ["L1"],
+                          "listing_titles": ["2PN"], "scheduled_at": NOW + DAY, "status": "scheduled", "notes": ""}]}
+
+
+@pytest.fixture(scope="module")
+def world(tmp_path_factory):
+    sys.path.insert(0, str(ROOT / "webapp"))
+    from core import config
+    import db
+    import server
+
+    old_path, old_dev = config.DB_PATH, server.DEV_MODE
+    config.DB_PATH = str(tmp_path_factory.mktemp("v3fixhub") / "v3fixhub.db")
+    server.DEV_MODE = True
+    db.init_db()
+    db.get_or_create_broker(BROKER, "v3fixhub", "V3 Fix Hub")
+    db.update_broker(BROKER, name="Kevin Do", phone="0901234567", zalo="0901234567", status="active")
+    full = {"price_vnd": 17_500_000, "bedrooms": 2, "bathrooms": 1, "district": "Sơn Trà", "property_type": "apartment",
+            "area_m2": 70, "furnishing": "full", "pet_policy": "allowed", "street": "An Dương Vương", "view": "biển",
+            "primary_phone": "0905111222"}
+    lid, _ = db.create_listing(BROKER, raw_text="2PN An Dương Vương 17.5tr view biển", status="submitted", parsed=full, lenient=True)
+    srv = server.Server(("127.0.0.1", 0), server.Handler)
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    pw = sync_playwright().start()
+    browser = pw.chromium.launch(headless=True)
+    yield SimpleNamespace(base="http://127.0.0.1:%d" % srv.server_address[1], lid=lid, browser=browser)
+    browser.close(); pw.stop()
+    srv.shutdown(); srv.server_close(); thread.join(timeout=2)
+    config.DB_PATH, server.DEV_MODE = old_path, old_dev
+
+
+def open_page(world, path, mocks=None, wait=".v3-page", settle=600, scheme="light"):
+    ctx = world.browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True,
+                                    device_scale_factor=1, color_scheme=scheme)
+    ctx.route("**/telegram-web-app.js", lambda r: r.fulfill(status=200, content_type="application/javascript",
+                                                             body=FAKE_TG.replace("%SCHEME%", scheme)))
+    def handler(body):
+        data = json.dumps(body, ensure_ascii=False)
+        return lambda route: route.fulfill(status=200, content_type="application/json", body=data)
+
+    for pattern, body in (mocks or []):
+        ctx.route(re.compile(pattern), handler(body))
+    page = ctx.new_page()
+    page.goto("%s/v3%s?demo=1&broker_id=%d#tgWebAppData=x&tgWebAppVersion=8.0" % (world.base, path, BROKER), wait_until="networkidle")
+    if wait:
+        page.wait_for_selector(wait, timeout=8000)
+    page.wait_for_timeout(settle)
+    page._ctx = ctx
+    return page
+
+
+def close(page):
+    page._ctx.close()
+
+
+HUB_MEASURE = """() => { const se = document.scrollingElement;
+  const rows = [...document.querySelectorAll('[data-nav] a, [data-nav] button')].map(a => ({t: a.textContent.trim(), b: Math.round(a.getBoundingClientRect().bottom)}));
+  return {h: se.scrollHeight, rows, today: document.querySelectorAll('.v3-trow').length, clients: document.querySelectorAll('.v3-cr').length}; }"""
+
+
+# ----------------------------------------------------------------------------- 1. trang chính vừa một màn
+@pytest.mark.parametrize("n_items", [3, 4])
+def test_hub_fits_one_screen_with_full_data(world, n_items):
+    """Hôm nay 3 dòng (4 việc thì thêm dòng 'Xem tất cả') + Khách cần căn 3 dòng + 6 dòng điều hướng: scrollHeight <= 844."""
+    page = open_page(world, "/", mocks=[(r"/api/today(\?|$)", today_full(n_items))], wait="[data-nav] a")
+    try:
+        r = page.evaluate(HUB_MEASURE)
+        assert r["today"] == 3 and r["clients"] == 3, "dữ liệu chưa đầy: %s" % r
+        texts = " | ".join(x["t"] for x in r["rows"])
+        for lb in NAV_LABELS:
+            assert lb in texts, "thiếu dòng điều hướng %r: %s" % (lb, texts)
+        assert r["h"] <= 844, "trang chính cao %dpx > 844 (dòng cuối: %s)" % (r["h"], r["rows"][-1])
+        assert r["rows"][-1]["b"] <= 844, "dòng cuối bị cắt: %s" % r["rows"][-1]
+    finally:
+        close(page)
+
+
+# ----------------------------------------------------------------------------- 3. chi tiết căn: không còn chữ 'View'
+def test_listing_detail_view_label_is_vietnamese(world):
+    page = open_page(world, "/listings/%s" % world.lid, wait=".v3-page", settle=1200)
+    try:
+        r = page.evaluate("""() => { const own = e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
+            const all = [...document.querySelectorAll('.v3-page *')];
+            return {view: all.filter(e => own(e) === 'View').length, viet: all.filter(e => own(e) === 'Tầm nhìn').length}; }""")
+        assert r["view"] == 0, "còn %d nhãn tiếng Anh 'View' ở chi tiết căn" % r["view"]
+        assert r["viet"] >= 1, "không thấy nhãn 'Tầm nhìn' ở chi tiết căn"
+    finally:
+        close(page)
+
+
+# ----------------------------------------------------------------------------- 4. Dashboard
+def _dash(world, scheme="light"):
+    return open_page(world, "/dashboard", scheme=scheme, wait=".v3-tile", settle=1200,
+                     mocks=[(r"/api/today(\?|$)", today_full(3, TRENDS)), (r"/api/viewings(\?|$)", VIEWINGS)])
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_dashboard_deltas_are_status_pills(world, scheme):
+    """+5 căn mới = nhãn màu tốt (tn-s-open), 0 = trung tính (tn-s-rented), −2 = màu xấu (tn-s-urgent); màu đi qua token."""
+    page = _dash(world, scheme)
+    try:
+        r = page.evaluate("""() => { const tok = n => { const d = document.createElement('i'); d.style.color = 'var(' + n + ')';
+              document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; };
+            const tiles = [...document.querySelectorAll('.v3-tile')].map(t => { const p = t.querySelector('.v3-tile__s .tn-pill');
+              return {label: t.querySelector('.v3-tile__h').textContent.trim(), pill: p ? p.textContent.trim() : null,
+                      cls: p ? p.className : '', color: p ? getComputedStyle(p).color : null}; });
+            return {tiles, open: tok('--b-open'), urgent: tok('--b-urgent'), rented: tok('--b-rented')}; }""")
+        by = {t["label"]: t for t in r["tiles"]}
+        assert by["Căn đang đăng"]["pill"] == "+5" and "tn-s-open" in by["Căn đang đăng"]["cls"], r["tiles"]
+        assert by["Căn đang đăng"]["color"] == r["open"], r
+        assert by["Khách cần căn"]["pill"] == "0" and "tn-s-rented" in by["Khách cần căn"]["cls"], r["tiles"]
+        assert by["Khách cần căn"]["color"] == r["rented"], r
+        assert by["Lịch xem"]["pill"] == "−2" and "tn-s-urgent" in by["Lịch xem"]["cls"], r["tiles"]
+        assert by["Lịch xem"]["color"] == r["urgent"], r
+        assert by["Phí đã chốt"]["pill"] and "tn-s-open" in by["Phí đã chốt"]["cls"], r["tiles"]
+    finally:
+        close(page)
+
+
+def test_dashboard_week_chart_title_not_repeated_and_has_range(world):
+    page = _dash(world)
+    try:
+        page.wait_for_selector("[data-week-chart] .tn-chart", timeout=8000)
+        r = page.evaluate("""() => { const w = document.querySelector('[data-week-chart]');
+            const heads = [...w.querySelectorAll('.tn-sec, .tn-sec *, .tn-chart__hd b, h2, h3')].map(e => e.textContent.trim());
+            const rng = w.querySelector('[data-week-range]');
+            return {heads, text: w.textContent, range: rng ? rng.textContent.trim() : null}; }""")
+        n = len(re.findall(r"Lịch xem 7 ngày", r["text"]))
+        assert n == 1, "tiêu đề 'Lịch xem 7 ngày' lặp %d lần: %s" % (n, r["heads"])
+        assert r["range"] and re.search(r"\d{2}/\d{2}\s*–\s*\d{2}/\d{2}", r["range"]), "thiếu dòng khoảng ngày: %s" % r
+    finally:
+        close(page)
+
+

@@ -647,7 +647,8 @@ def test_d_css_price_one_line_and_dot_on_photo():
 # ==========================================================================
 MARKET = {"vs_median_pct": -12.0, "count": 8, "label_vi": "thấp hơn 12% giá thị trường", "source": "truenest",
           "source_label_vi": "so với căn trên TrueNest"}
-FACT_LABELS = ("Phòng ngủ", "Phòng tắm", "Diện tích", "Nội thất", "View", "Thú cưng", "Trống từ", "Cọc")
+# V3FIX 27/11 (điều phối, Khanh quyết sửa chữ Anh sót): nhãn mẫu 03 "View" đổi thành "Tầm nhìn" (trường view = cảnh nhìn ra).
+FACT_LABELS = ("Phòng ngủ", "Phòng tắm", "Diện tích", "Nội thất", "Tầm nhìn", "Thú cưng", "Trống từ", "Cọc")
 
 
 def detail(**over):
