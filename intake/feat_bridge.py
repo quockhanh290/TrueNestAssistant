@@ -24,10 +24,11 @@ import shutil
 import threading
 import time
 
-from telegram import InputMediaPhoto, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update
 from telegram.ext import CallbackContext
 
 import bridge_save
+import db
 from db import bridge as bridge_db
 from intake.bridge_relay import relay_as, suppress_relay
 
@@ -232,6 +233,116 @@ async def handle_bridge_forward(ctx, payload):
         root = os.path.abspath(bridge_save.spool_root())
         if payload.get("spool") and os.path.dirname(spool) == root:
             shutil.rmtree(spool, ignore_errors=True)
+
+
+HANDLED_PREFIX = "bdone:"
+_CHANNEL_CODES = {"zalo": "z", "whatsapp": "w"}
+
+
+def _question_options(uid, channel, mid):
+    """Options of the first mirrored row of Telegram message `mid` (the question as it was asked)."""
+    from contextlib import closing
+    from db.core import connect
+    if not channel or mid is None:
+        return []
+    with closing(connect()) as conn:
+        bridge_db.migrate(conn)
+        rows = conn.execute(
+            "SELECT options_json FROM bridge_relay_out WHERE broker_id=? AND channel=?"
+            " AND tg_message_id=? ORDER BY id", (int(uid), channel, int(mid))).fetchall()
+    for row in rows:
+        options = bridge_db._decode_options(row[0])
+        if options:
+            return options
+    return []
+
+
+async def settle_question(q, ctx, field=None):
+    """One place that closes a question message after it was answered (BRIDGEFIX2 mục 5).
+
+    Answered through the bridge (callback id "bridge:<channel>:…"): drop the old buttons and leave exactly
+    one "Đã xử lý bên <kênh>" button. Answered on Telegram: rewrite the question as "✓ <Trường>: <nút đã chọn>"
+    (only when `field` is given). Best effort; never raises."""
+    try:
+        uid = q.from_user.id
+        mid = q.message.message_id
+        chat_id = q.message.chat.id
+        data = q.data or ""
+        qid = str(getattr(q, "id", "") or "")
+        channel = qid.split(":")[1] if qid.startswith("bridge:") else None
+        from listings.feat_listings import parse_edit_cb
+
+        def _other_open(datas):
+            # a grouped message still carrying another field's editval button has an unanswered part
+            mine = parse_edit_cb(data, "editval")["field"] if data.startswith("editval:") else None
+            return any(d.startswith("editval:") and parse_edit_cb(d, "editval")["field"] != mine
+                       for d in datas)
+        if channel in SOURCE_LABELS:
+            options = _question_options(uid, channel, mid)
+            if _other_open([o.get("data") or "" for o in options]):
+                return
+            n = next((o.get("n") for o in options if o.get("data") == data), None)
+            if n is None:
+                return
+            button = InlineKeyboardButton(f"Đã xử lý bên {SOURCE_LABELS[channel]}",
+                                          callback_data=f"{HANDLED_PREFIX}{_CHANNEL_CODES[channel]}:{n}")
+            with relay_as("handled"):
+                await ctx.bot.edit_message_reply_markup(
+                    chat_id, mid, reply_markup=InlineKeyboardMarkup([[button]]))
+            return
+        if not field:
+            return
+        label = None
+        markup = getattr(q.message, "reply_markup", None)
+        if _other_open([b.callback_data or "" for row in getattr(markup, "inline_keyboard", None) or []
+                        for b in row]):
+            return
+        for row in getattr(markup, "inline_keyboard", None) or []:
+            for b in row:
+                if b.callback_data == data:
+                    label = b.text
+        if label is None:
+            active = bridge_db.active_channel(uid)
+            label = next((o.get("label") for o in _question_options(uid, active, mid)
+                          if o.get("data") == data), None)
+        if label is None:
+            return
+        from db import listing_rules
+        await ctx.bot.edit_message_text(
+            f"✓ {listing_rules.listing_field_label(field)}: {str(label).strip()}",
+            chat_id=chat_id, message_id=mid, reply_markup=None)
+    except Exception:
+        log.warning("settle_question failed", exc_info=True)
+
+
+async def handled_tap_cb(update, ctx):
+    """Tap on "Đã xử lý bên <kênh>": say where it was handled and link the mini app. Changes nothing."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    try:
+        _, code, n = q.data.split(":")
+        channel = {v: k for k, v in _CHANNEL_CODES.items()}[code]
+        option = next(o for o in _question_options(uid, channel, q.message.message_id)
+                      if str(o.get("n")) == n)
+    except (ValueError, KeyError, StopIteration):
+        return
+    data = option.get("data") or ""
+    if data.startswith("cfm:save:"):
+        lid = data.split(":", 2)[2]
+    else:
+        from listings.feat_listings import parse_edit_cb
+        lid = parse_edit_cb(data, "editval").get("lid")
+    listing = db.get_listing(lid) if lid else None
+    text = f"Tin này đã được xử lý bên {SOURCE_LABELS[channel]}."
+    if listing and listing.get("broker_id") == uid:
+        raw = lid.split(":", 1)[1]
+        start = (f"cx_d_{raw}" if listing.get("status") in ("draft", "pending_info") else f"l_{raw}")
+        link = bridge_save.mini_app_link(start)
+        text += (f" Muốn sửa gì thì vào mini app: {link}" if link
+                 else " Muốn sửa gì thì vào mini app TrueNest.")
+    text += f"\nĐã chọn: {str(option.get('label') or '').strip()}"
+    await ctx.bot.send_message(q.message.chat.id, text)
 
 
 async def handle_bridge_answer(ctx, payload):

@@ -205,12 +205,14 @@ def _card():
     return None, None
 
 
-async def _tap(data, n, mid=7):
+async def _tap(data, n, mid=7, markup=None):
     raw = {"update_id": 900000 + n, "callback_query": {
         "id": str(n), "from": {"id": UID, "is_bot": False, "first_name": "Broker"},
         "chat_instance": "ci", "data": data,
         "message": {"message_id": mid, "date": int(time.time()),
                     "chat": {"id": UID, "type": "private"}, "text": "card"}}}
+    if markup:   # the keyboard Telegram shows on that message (a real tap carries it)
+        raw["callback_query"]["message"]["reply_markup"] = markup
     before = len(CALLS)
     CALLS.append({"m": "_tap", "p": {"data": data}, "t": round(time.monotonic() - T0, 3)})
     before = len(CALLS)
@@ -533,7 +535,7 @@ async def _story(steps):
                              if b.get("text") == st["tap_text"]), None)
                        if isinstance(mk, dict) else None)
                 if btn:
-                    hit = (btn, c["p"].get("message_id") or c.get("res_mid"))
+                    hit = (btn, c["p"].get("message_id") or c.get("res_mid"), mk)
                     break
 
             def _snap():
@@ -547,7 +549,7 @@ async def _story(steps):
                 mark["mid"] = hit[1]
                 mark["before"], mark["relay_before"] = _snap(), len(_relay_rows())
                 mark["texts"] = await _tap(hit[0].get("callback_data") or "", 400 + len(log),
-                                           mid=hit[1])
+                                           mid=hit[1], markup=hit[2])
                 await asyncio.sleep(0.5)
                 mark["after"], mark["relay_after"] = _snap(), len(_relay_rows())
         elif "tap_data" in st:

@@ -47,9 +47,10 @@ def broker_path(tmp_path, monkeypatch):
     return path
 
 
-def _story(path, photos, story, channel="zalo"):
+def _story(path, photos, story, channel="zalo", bridge=True):
     from db import bridge as B
-    B.open_session(STORY_UID, channel)
+    if bridge:
+        B.open_session(STORY_UID, channel)
     spec = {"broker": STORY_UID, "photos": photos, "channel": channel, "story": story,
             "patch": [["core.config", "BOT_USERNAME", BOT]]}
     out = subprocess.run([sys.executable, str(ROOT / "tests" / "bridgefix_driver.py"), path, json.dumps(spec)],
@@ -226,6 +227,28 @@ def test_5b_answer_tapped_on_telegram_is_not_labelled_as_bridge(broker_path):
         next(o["label"] for o in row["options"] if o["n"] == 1).strip()
     assert _txt(last).strip() == want, ("sửa thành '✓ <Trường>: <giá trị>'", want, _txt(last))
     assert _buttons(last) == [], ("bỏ hết nút", [b.get("text") for b in _buttons(last)])
+
+
+def test_5b2_grouped_question_keeps_the_unanswered_part(broker_path):
+    """Không có cầu, bot gộp câu ngắn vào một tin ("Nội thất…?" + "Ngày nào căn trống?"). Bấm "Đầy đủ" thì bot
+    sửa tin còn câu ngày trống + nút "Trống ngay"; tin đó không được bị ghi đè thành "✓ Nội thất: Đầy đủ" mất câu
+    còn lại (đo trên bản sửa đầu tiên 27/11: mất)."""
+    texts = _rid_texts()
+    pa = _rid_photos(0, 2)
+    res = _story(broker_path, pa, [
+        {"tg_text": texts[1]}, {"tg_photo": 1}, {"tg_photo": 2}, {"sleep": 8},
+        {"fill": {k: v for k, v in _COMPLETE.items() if k not in ("furnishing", "available_from")}},
+        {"tap_text": "✅ Đúng rồi, lưu tin"}, {"sleep": 3},
+        {"tap_text": "Đầy đủ"}, {"sleep": 3}], bridge=False)
+    tap = _step(res, "tap_text", 1)
+    assert tap["found"], "tiền đề: câu nội thất có nút 'Đầy đủ'"
+    asked = [c for c in res["calls"] if c["m"] == "sendMessage" and c.get("res_mid") == tap["mid"]]
+    assert asked and ":available_from:" in json.dumps(asked[0]["p"].get("reply_markup")), \
+        "tiền đề: tin đó gộp cả câu ngày trống"
+    last = _final_markup_of(res, tap["mid"])
+    datas = [str(b.get("callback_data") or "") for b in _buttons(last)]
+    assert any(":available_from:" in d for d in datas), \
+        ("câu ngày trống chưa trả lời vẫn phải còn trên tin", _txt(last)[:80], datas)
 
 
 # ---------------------------------------------------------------- (g) BTNLOCK: nút cũ bấm lại không đổi dữ liệu

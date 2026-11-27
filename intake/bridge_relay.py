@@ -323,12 +323,14 @@ class RelayRequest(BaseRequest):
             reply = data.get("reply_to_message_id")
             if reply is None:
                 reply = _dict(data.get("reply_parameters")).get("message_id")
-            direct = bridge_db.source_for_message(broker_id, channel, reply)
             replied_relay = bridge_db.latest_version(broker_id, channel, reply)
             latest_source = bridge_db.latest_source(broker_id, channel)
+            direct = bridge_db.source_for_message(broker_id, channel, reply)
             previous = bridge_db.latest_version(broker_id, channel, mid)
             if direct:
                 quote_ref = direct.get("src_ref")
+            elif kind == "card_tg" or (kind == "card" and reply is not None and replied_relay is None):
+                quote_ref = None  # thẻ quote bài gốc không đến từ cầu: không lùi về tin gõ gần nhất
             elif kind == "ask_field" and replied_relay:
                 quote_ref = replied_relay.get("quote_ref")
             elif (previous and (not latest_source
