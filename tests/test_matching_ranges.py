@@ -79,6 +79,9 @@ def test_bot_and_web_scores_and_find_path_are_equal(monkeypatch):
     monkeypatch.setattr(matching, "is_sendable", lambda row: True)
     monkeypatch.setattr(feat_sendclient.db, "get_client", lambda client_id: client)
     monkeypatch.setattr(feat_sendclient.db.gate, "requires_tier", lambda *args: True)
+    # ACCEPT-REDS 27/11 (G5): d1b9d721 (spec ux-broker-rest 8b) made _match_hits_content read db.gate.real_tier
+    # to offer the cross-broker post button; stub the Pro tier so this test never touches a DB.
+    monkeypatch.setattr(feat_clients.db.gate, "real_tier", lambda *args, **kwargs: "pro")
     bot_items, automatic = feat_sendclient._candidates(BROKER, client["id"])
     monkeypatch.setattr(api.db, "get_client", lambda client_id: client)
     monkeypatch.setattr(api.gate, "feature_refusal", lambda *args: None)
@@ -98,7 +101,9 @@ def test_bot_and_web_scores_and_find_path_are_equal(monkeypatch):
     monkeypatch.setattr(feat_clients.matching, "client_matches",
                         lambda *args, **kwargs: captured.append(
                             original(*args, **kwargs)) or captured[-1])
-    feat_clients._match_hits_content(BROKER, client["id"], client, "anh", 8, [])
+    _text, kb, _matches, _warnings = feat_clients._match_hits_content(BROKER, client["id"], client, "anh", 8, [])
+    callbacks = [b.callback_data for row in kb.inline_keyboard for b in row]
+    assert f"client:xpost:{client['id']}" in callbacks, callbacks   # Pro tier sees "Đăng tìm liên môi giới"
     assert captured and [item["listing"]["id"] for item in captured[-1]["items"]] == [
         item["id"] for item in web_result["items"]]
 
