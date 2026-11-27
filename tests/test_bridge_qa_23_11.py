@@ -158,13 +158,29 @@ def test_bot_card_and_questions_are_mirrored_and_number_answer_taps(broker):
     assert not any(c["m"] == "_tap" for c in res["calls"])
 
 
+def _shown_texts(c):
+    """Visible text of one recorded bot call: text, caption, or an album's first caption
+    (BRIDGELANE b 27/11: the "Tin chuyển từ" header now rides in the album caption)."""
+    p = c["p"]
+    out = [p.get("text") or "", p.get("caption") or ""]
+    media = p.get("media")
+    if isinstance(media, str):
+        try:
+            media = json.loads(media)
+        except Exception:
+            media = []
+    for item in media or []:
+        if isinstance(item, dict):
+            out.append(item.get("caption") or "")
+    return [t for t in out if t]
+
 def test_free_text_answer_reaches_bot_as_typed_message_not_new_forward(broker):
     text, photos = _rid()
     bridge_save.forward_to_bot(broker, text, [p.read_bytes() for p in photos], "whatsapp")
     res = _run(broker, photos, [{"pick_label": "lưu tin"},
                                 {"text": "cọc 1 tháng, thuê tối thiểu 6 tháng, không nuôi thú"}])
-    heads = [c for c in res["calls"] if c["m"] == "sendMessage"
-             and (c["p"].get("text") or "").startswith("📥 Tin chuyển từ")]
+    heads = [c for c in res["calls"] if c["m"] in ("sendMessage", "sendMediaGroup", "sendPhoto")
+             and any(t.startswith("📥 Tin chuyển từ") for t in _shown_texts(c))]
     assert len(heads) == 1                                     # không bị coi là tin forward mới
     st = res["steps"][1]
     assert st["result"]["kind"] == "text" and st["sent"] == "cọc 1 tháng, thuê tối thiểu 6 tháng, không nuôi thú", st

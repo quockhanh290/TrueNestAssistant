@@ -100,11 +100,27 @@ def _run_bot(uid, photos, mut=""):
     return json.loads(line[-1][len("BRJSON "):])
 
 
+def _shown_texts(c):
+    """Visible text of one recorded bot call: text, caption, or an album's first caption
+    (BRIDGELANE b 27/11: the "Tin chuyển từ" header now rides in the album caption)."""
+    p = c["p"]
+    out = [p.get("text") or "", p.get("caption") or ""]
+    media = p.get("media")
+    if isinstance(media, str):
+        try:
+            media = json.loads(media)
+        except Exception:
+            media = []
+    for item in media or []:
+        if isinstance(item, dict):
+            out.append(item.get("caption") or "")
+    return [t for t in out if t]
+
 def _check_bot_path(res, uid, label, text, n_photos):
     calls = res["calls"]
     # 1) bot dang lai tin goc vao chat cua moi gioi (co nhan nguon), du anh
-    heads = [c for c in calls if c["m"] == "sendMessage"
-             and f"Tin chuyển từ {label}" in (c["p"].get("text") or "")]
+    heads = [c for c in calls if c["m"] in ("sendMessage", "sendMediaGroup", "sendPhoto")
+             and any(f"Tin chuyển từ {label}" in t for t in _shown_texts(c))]
     assert heads and int(heads[0]["p"]["chat_id"]) == uid, calls[:5]
     groups = [c for c in calls if c["m"] in ("sendMediaGroup", "sendPhoto")
               and int(c["p"].get("chat_id") or 0) == uid]

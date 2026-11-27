@@ -125,25 +125,38 @@ def _message(broker_id, sent, label, *, text=None, caption=None, mg_id=None):
 
 async def _post_original(ctx, broker_id, text, photos, label):
     """Post the original into the broker's chat. Returns update dicts in order."""
+    # BRIDGELANE (b) 27/11: the "📥 Tin chuyển từ" header rides in the same message
+    # (album caption / text) when it fits, saving one API call per bridged post.
+    # The intake update still carries only the original text, exactly as before.
     bot = ctx.bot
     updates = []
+    header = f"📥 Tin chuyển từ {label} — em đọc như tin forward nhé:"
     text_in_caption = bool(photos) and len(text) <= CAPTION_MAX
-    await bot.send_message(chat_id=broker_id,
-                           text=f"📥 Tin chuyển từ {label} — em đọc như tin forward nhé:")
+    joined = header + "\n\n" + text if text else header
+    if text and not text_in_caption:            # text is its own message (no photos / too long)
+        head_in_caption, head_in_text = False, len(joined) <= 4096   # Telegram text limit
+    else:                                       # photos carry the text (or there is no text)
+        head_in_caption, head_in_text = len(joined) <= CAPTION_MAX, False
+    if not (head_in_caption or head_in_text):
+        await bot.send_message(chat_id=broker_id, text=header)
     if text and not text_in_caption:
-        sent = await bot.send_message(chat_id=broker_id, text=text)
+        sent = await bot.send_message(chat_id=broker_id,
+                                      text=joined if head_in_text else text)
         updates.append(_message(broker_id, sent, label, text=text))
     for start in range(0, len(photos), ALBUM_MAX):
         chunk = photos[start:start + ALBUM_MAX]
         caption = text if (text_in_caption and start == 0) else None
+        shown = caption
+        if head_in_caption and start == 0:
+            shown = joined if text_in_caption else header
         if len(chunk) == 1:
             with open(chunk[0], "rb") as fh:
                 sent = [await bot.send_photo(chat_id=broker_id, photo=fh,
-                                             caption=caption)]
+                                             caption=shown)]
         else:
             handles = [open(p, "rb") for p in chunk]
             try:
-                media = [InputMediaPhoto(h, caption=caption if i == 0 else None)
+                media = [InputMediaPhoto(h, caption=shown if i == 0 else None)
                          for i, h in enumerate(handles)]
                 sent = list(await bot.send_media_group(chat_id=broker_id, media=media))
             finally:
