@@ -40,6 +40,34 @@
     var m = F3.mount(ctx), pre = F.take('/viewings/new'), clientName = '';
     fillRoutePre(pre, PF.query(), false);
     clientName = pre.client_label || '';
+    /* V3FIX 27/11 (Khanh chọn A): giữ bộ chọn 23/11, Ngày + Giờ chung một hàng, dòng "Đã hẹn ngày này" từ API.viewings()
+     * có sẵn (tải một lần). Lỗi/403 (gói Free) = coi như không có hẹn, không báo gì trong form. */
+    var busy = null;
+    API.viewings().then(function (r) { busy = (r && r.viewings) || []; paintBusy(); }, function () { busy = []; });
+    function paintBusy() {
+      var line = m.el.querySelector('[data-vw-busy]'), inp = m.el.querySelector('input[name="date"]');
+      if (!line) return;
+      var day = inp ? inp.value : '', times = [];
+      if (day && busy) busy.forEach(function (v) {
+        var st = v.status || 'scheduled';
+        if ((st === 'scheduled' || st === 'pending') && v.scheduled_at && UI.dayKey(v.scheduled_at) === day) times.push(UI.fmtDateTime(v.scheduled_at).slice(-5));
+      });
+      times.sort();
+      line.textContent = times.length ? 'Đã hẹn ngày này: ' + times.join(' · ') : '';
+      line.hidden = !times.length;
+    }
+    function layoutTime(body) {
+      var d = body.querySelector('[data-row="date"]'), t = body.querySelector('[data-row="time"]');
+      if (!d || !t || d.parentNode !== t.parentNode) return;
+      d.parentNode.classList.add('v3-vwnew');
+      if (!d.parentNode.querySelector('[data-vw-busy]')) t.insertAdjacentHTML('afterend', '<div class="v3-vwbusy" data-vw-busy role="status" hidden></div>');
+      var inp = d.querySelector('input[name="date"]');
+      if (inp && !inp.hasAttribute('data-vw-bound')) {
+        inp.setAttribute('data-vw-bound', '1');
+        inp.addEventListener('input', paintBusy); inp.addEventListener('change', paintBusy);
+      }
+      paintBusy();
+    }
     return F3.create(m, {
       polish: true, title: 'Đặt lịch xem', mainText: 'Đặt lịch xem', what: 'form đặt lịch', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
       fieldMap: { scheduled_at: 'date', listing_ids: 'listing_ids' },
@@ -53,6 +81,7 @@
         { title: 'Ghi chú', fields: [{ name: 'notes', label: 'Ghi chú cho buổi xem', type: 'textarea', optional: true, rows: 3 }] }
       ],
       validate: needClient,
+      afterPaint: layoutTime,
       load: function () {
         return validateRoutePrefill(pre, true).then(function (r) {
           return { sub: r.note, values: { client_id: pre.client_id || '', listing_ids: pre.listing_ids || [] }, labels: preLabels(pre) };
@@ -187,7 +216,14 @@
           return { sub: 'Tên, số điện thoại và Zalo hiện trên trang chia sẻ cho khách.', values: { name: s(p.name), phone: s(p.phone), zalo: s(p.zalo), facebook: s(p.facebook), pronoun: s(p.pronoun) } };
         });
       },
-      build: function (v, changed) { var f = {}; changed.forEach(function (n) { f[n] = String(v[n] == null ? '' : v[n]).trim(); }); return { fields: f }; },
+      /* V3FIX 27/11: ô Zalo để trống = bỏ số Zalo. Máy chủ (db/brokers.update_broker_contact) nhận lệnh xoá là chữ "xoa"
+       * (chuỗi rỗng bị từ chối bad_phone), nên lớp giao diện đổi ô trống thành "xoa" khi gửi; người dùng không phải gõ mã. */
+      build: function (v, changed) {
+        var f = {};
+        changed.forEach(function (n) { f[n] = String(v[n] == null ? '' : v[n]).trim(); });
+        if (f.zalo === '') f.zalo = 'xoa';
+        return { fields: f };
+      },
       send: function (body) {
         var names = Object.keys(body.fields), bad = [], done = [];
         return names.reduce(function (chain, n) {

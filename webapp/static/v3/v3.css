@@ -1056,3 +1056,12 @@ details.v3-disc>summary svg{flex:none}
 .v3-shl__pr{white-space:nowrap;font:700 15px/20px var(--f-num);font-variant-numeric:tabular-nums;color:var(--b-ink)}
 .v3-shl__pr.is-none{font:400 12px/16px var(--f-body);color:var(--b-ink-3)}
 .v3-shl__no{font:400 12px/16px var(--f-body);color:var(--b-ink-3)}
+/* V3FIX viewing-new */
+/* Dat lich xem (/viewings/new), Khanh chon A 27/11: giu bo chon 23/11, Ngay + Gio chung mot hang, dong "Da hen ngay nay". */
+.v3-vwnew{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px;align-items:start}
+.v3-vwnew > *{grid-column:1 / -1}
+.v3-vwnew > [data-row="date"]{grid-column:1}
+.v3-vwnew > [data-row="time"]{grid-column:2}
+.v3-vwnew [data-row="date"] [data-hint],.v3-vwnew [data-row="time"] [data-hint],.v3-vwnew [data-date-display]{display:none !important}
+.v3-vwbusy{margin:2px 0 0;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-vwbusy[hidden]{display:none}

@@ -18,6 +18,13 @@
   var STEPS = { bedrooms: { min: 0, max: 4, label: 'Phòng ngủ', icon: 'bed' }, bathrooms: { min: 1, max: 4, label: 'Phòng tắm', icon: 'bath' } };
 
   function amenitySuggestions() { return codeOptions('amenities'); }
+  /* V3FIX 27/11: "Thiếu N mục: tên, tên" — tên mục do máy chủ trả (missing_required[].label), JS không tự đặt tên. */
+  function missingLine(list, prefix) {
+    list = Array.isArray(list) ? list : [];
+    if (!list.length) return '';
+    var names = list.map(function (it) { return s(it && (it.label || MISSING[it.field] || it.field)); }).filter(Boolean);
+    return prefix + ' ' + list.length + ' mục' + (names.length ? ': ' + names.join(', ') : '');
+  }
   function missingText(list) {
     var out = [], other = false;
     list.forEach(function (c) { if (MISSING[c]) { if (out.indexOf(MISSING[c]) < 0) out.push(MISSING[c]); } else other = true; });
@@ -143,7 +150,7 @@
       { title: 'Chi tiết căn', fields: [
         { name: 'furnishing', label: 'Nội thất', type: 'chips', required: true, serverRequired: true, options: FURN },
         { name: 'balcony_direction', label: 'Hướng ban công', type: 'select', options: BALCONY, propertyTypes: ['apartment', 'studio'] },
-        { name: 'view', label: 'View', type: 'chips', options: function () { return codeOptions('view'); }, propertyTypes: ['apartment', 'studio'] },
+        { name: 'view', label: 'Tầm nhìn', type: 'chips', options: function () { return codeOptions('view'); }, propertyTypes: ['apartment', 'studio'] },
         { name: 'house_floors', label: 'Số tầng của nhà', type: 'number', propertyTypes: ['house', 'villa'] }
       ] },
       { title: 'Điều kiện thuê', fields: [
@@ -264,6 +271,7 @@
         if (x.id && deletePersisted) {
           deletePersisted(x.id).then(function () {
             baseline = baseline.filter(function (entry) { return entry.id !== x.id; }); render(host); notify();
+            PF.haptic.success(); UI.toast('Đã xoá ảnh khỏi căn.');   // V3FIX 27/11: xoá ghi ngay ở máy chủ -> báo ngay
           }, function () { items.splice(i, 0, x); render(host); notify(); });
         }
         notify();
@@ -544,6 +552,15 @@
     var m = F3.mount(ctx), id = ctx.params.id, original = null, canUsePostDescription = false, districtChips = { bound: false, picked: false }, formApi = null;
     var picker = photoPicker([], function () {});
     var dup = duplicateAsk(m);
+    /* V3FIX 27/11: chỉ đổi ảnh (thêm/xoá) làm nút Lưu bật (extraChanged) nhưng forms.js v2 bỏ qua lần bấm khi không trường
+     * nào đổi -> bấm không báo gì. Ghi dấu ảnh vào ô "photos" của form để lần bấm đi tiếp; build() bỏ ô này khỏi thân gửi. */
+    var photosInitial, photosSent = false;
+    function photoChanged() {
+      if (!formApi || photosInitial === undefined) return;
+      var want = picker.changed() ? 'photos:' + Date.now() : photosInitial;
+      if (picker.changed() && String(formApi.values().photos || '').indexOf('photos:') === 0) return;
+      formApi.set('photos', want);
+    }
     function vals() { return formApi ? formApi.values() : {}; }
     bindSteppers(m, function () { return formApi; });
     formApi = F3.create(m, {
@@ -552,6 +569,7 @@
       mainDisabled: function () { return picker.pending(); },
       extraChanged: function () { return picker.changed(); },
       afterPaint: function (body, api) {
+        if (photosInitial === undefined) photosInitial = api.values().photos;
         picker.bind(body.querySelector('[data-photo-picker="photos"]'));
         bindPostDescriptionButton(body, api, id, { rewrite: canUsePostDescription, view: original && original.description_view });
         if (original && !original.district) bindDistrictChips(body, api, original.district_options, districtChips);
@@ -563,9 +581,9 @@
           canUsePostDescription = d.can_rewrite_description === true;
           original = d; editLocationDetail = d;
           var missing = d.missing_required || [];
-          picker = photoPicker(d.photos || [], function () {}, function (entryId) { return API.deleteListingPhoto(id, entryId); });
+          picker = photoPicker(d.photos || [], photoChanged, function (entryId) { return API.deleteListingPhoto(id, entryId); });
           return {
-            sub: UI.listingTitle(d).replace(/^—\s*/, '') + (missing.length ? ' · Thiếu ' + missing.length + ' mục' : ''),
+            sub: UI.listingTitle(d).replace(/^—\s*/, '') + (missing.length ? ' · ' + missingLine(missing, 'Thiếu') : ''),
             missing: missing.map(function (it) { return it.field; }),
             values: {
               price_vnd: s(d.price_vnd), property_type: s(d.property_type), bedrooms: s(d.bedrooms), bathrooms: s(d.bathrooms), area_m2: s(d.area_m2),
@@ -577,7 +595,12 @@
           };
         });
       },
-      build: function (values, changed, initial) { var b = listingBody(values, changed, true, initial); if (picker.newUrls().length) b.fields.photo_add_urls = picker.newUrls(); return b; },
+      build: function (values, changed, initial) {
+        var b = listingBody(values, changed.filter(function (n) { return n !== 'photos'; }), true, initial);
+        photosSent = picker.changed();
+        if (picker.newUrls().length) b.fields.photo_add_urls = picker.newUrls();
+        return b;
+      },
       /* Lần Vẫn tạo mới: máy chủ đã lưu các trường và ảnh của lần 409, nên chỉ gửi lại duplicate_action (không gửi lại ảnh, không expected). */
       send: function (body, key, extra) {
         if (extra && extra.duplicate_action) return API.updateListing(id, {}, null, extra.duplicate_action);
@@ -590,9 +613,13 @@
         return true;
       },
       renderDone: function (res) {
-        var n = (res.updated || []).length;
-        return F3.noticeBox(res.notice) + F.doneCard('check', 'green', n ? 'Đã lưu thay đổi' : 'Không có gì đổi', n ? 'Đã cập nhật ' + n + ' mục của căn.' : 'Những giá trị ' + UI.address() + ' nhập giống bản đang có.',
-          res.listing && res.listing.status === 'pending_info' ? '<div>' + UI.pill('Chờ ảnh', 'soon') + '</div>' : '');
+        var n = (res.updated || []).length, saved = n || photosSent, fresh = res.listing || null;
+        var text = n ? 'Đã cập nhật ' + n + ' mục của căn' + (photosSent ? ' và ảnh' : '') + '.' : (photosSent ? 'Đã cập nhật ảnh của căn.' : 'Những giá trị ' + UI.address() + ' nhập giống bản đang có.');
+        /* Số mục thiếu tính lại từ căn máy chủ trả sau khi lưu (không giữ số cũ lúc mở form). */
+        var left = fresh && Array.isArray(fresh.missing_required) ? fresh.missing_required : null;
+        var leftLine = left === null ? '' : '<p class="tn-hint">' + (left.length ? esc(missingLine(left, 'Còn thiếu')) + '.' : 'Đã đủ các mục bắt buộc.') + '</p>';
+        return F3.noticeBox(res.notice) + F.doneCard('check', 'green', saved ? 'Đã lưu thay đổi' : 'Không có gì đổi', text,
+          (fresh && fresh.status === 'pending_info' ? '<div>' + UI.pill('Chờ ảnh', 'soon') + '</div>' : '') + leftLine);
       },
       doneButtons: function () { return { main: { text: 'Xong', onClick: function () { App.back(); } } }; }
     });
