@@ -202,3 +202,32 @@ def test_link_command_refuses_on_a_bot_without_whatsapp_bridge(monkeypatch, tmp_
     monkeypatch.setenv("WA_PHONE_NUMBER_ID", "1234567890123")
     asyncio.run(feat_whatsapp.cmd_linkwhatsapp(upd, None))
     assert "WA-" in replies[-1]
+
+
+# ------------------------------------------------------------------ soát UX trên câu thật của staging (27/11)
+def test_tappable_choices_drop_the_typed_number_block_like_telegram(wa):
+    bridge, graph = wa
+    from intake.bridge_relay import build_bridge_text
+    labels = ["Hải Châu", "Thanh Khê", "Sơn Trà", "Ngũ Hành Sơn", "Liên Chiểu", "Cẩm Lệ", "Hòa Vang"]
+    text, _ = build_bridge_text("Căn này ở quận/khu vực nào ạ?", _opts(labels))
+    assert "Gõ số để chọn:" in text
+    _relay(text, labels, 21)
+    bridge._tick_once()
+    inter = graph[-1]["interactive"]
+    assert inter["body"]["text"] == "Căn này ở quận/khu vực nào ạ?"
+    assert [r["title"] for r in inter["action"]["sections"][0]["rows"]] == labels
+
+
+def test_numbered_labels_lose_the_number_in_buttons_and_rows(wa):
+    bridge, graph = wa
+    _relay("Ghép ảnh này vào bài nào?", ["1. 2PN · Mỹ Khê 8 · 14tr", "Căn mới"], 22)
+    bridge._tick_once()
+    rows = graph[-1]["interactive"]["action"]["sections"][0]["rows"]
+    assert rows[0]["title"] == "2PN · Mỹ Khê 8 · 14tr" and "description" not in rows[0]
+
+
+def test_body_that_is_only_the_number_block_still_has_a_body(wa):
+    bridge, graph = wa
+    _relay("Gõ số để chọn:\n1. Có\n2. Không", ["Có", "Không"], 23)
+    bridge._tick_once()
+    assert graph[-1]["interactive"]["body"]["text"] == "Chọn một mục:"
