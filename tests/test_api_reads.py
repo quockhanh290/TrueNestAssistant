@@ -83,6 +83,9 @@ class TestReadRoutes(HTTPCase):
         db.create_share_booking(ids[A]["share"], A, "Lan", "0901",
                                 listing_id=ids[A]["listing"],
                                 preferred_date="2026-10-18", note="Buổi chiều")
+        # PENDVIEW 23/11: /api/today reads the renter tables, migrated at real startup.
+        from db import renter
+        renter._ensure(self.path)
         before = snapshot(self.path)
         calls = [
             ("GET", "/api/today"),

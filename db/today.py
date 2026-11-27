@@ -243,8 +243,9 @@ def today_items(broker_id, now=None):
                      "sub": f"Bot đang giữ, {who} chọn cách xử lý",
                      "target": "/canxem", "count": held})
     if pending:
+        who = broker_pronoun(broker_id)
         head.append({"kind": "pending_viewings", "label": f"{pending} yêu cầu chờ chốt",
-                     "sub": "Khách đã gửi giờ xem, chờ bạn xác nhận",
+                     "sub": f"Khách đã gửi giờ xem, chờ {who} xác nhận",
                      "target": "/viewings?tab=pending", "count": pending})
     tail = [xb] if xb else []
     return head + _today_slots(

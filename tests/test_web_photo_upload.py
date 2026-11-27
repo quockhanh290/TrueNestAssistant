@@ -172,7 +172,8 @@ def test_listing_codes_late_then_failure_has_chips_and_retry(monkeypatch, tmp_pa
             browser = p.chromium.launch(headless=True)
             page = browser.new_page(viewport={"width": 390, "height": 844})
             page.goto(base + "/v2/listings/new?demo=1&broker_id=" + str(BROKER), wait_until="domcontentloaded")
-            assert page.locator(".tn-form").count() == 1
+            # The form renders 35–530 ms after DCL while ~25 JS files load; appearing within 2 s while codes wait 3 s proves it is not blocked on the catalog.
+            page.locator(".tn-form").wait_for(timeout=2000)
             release.set()
             page.locator("[data-chips='property_type'] button").first.wait_for()
             assert page.locator("[data-chips='pet_policy'] button").count() > 0
