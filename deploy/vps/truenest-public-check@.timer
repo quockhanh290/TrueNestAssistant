@@ -1,0 +1,10 @@
+[Unit]
+Description=Check TrueNest public mini app URL every three minutes (%i)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=3min
+Unit=truenest-public-check@%i.service
+
+[Install]
+WantedBy=timers.target

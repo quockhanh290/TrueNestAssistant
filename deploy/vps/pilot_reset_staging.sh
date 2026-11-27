@@ -64,4 +64,5 @@ echo "health: $(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/a
 for s in "${START_ORDER[@]}"; do sudo -u truenest "$OPS" status "$s" 2>/dev/null | head -1 || true; done
 echo "So dem sau khi lam moi:"; count "$DB"
 echo "Ban cu nam o $DEST"
+echo "NHO: co /pilotmode nam trong DB (bang pilot_mode) nen da mat -> admin go /pilotmode on tren bot staging. Kevin noi lai /linkzalo, /linkwhatsapp."
 echo "LUI LAI (neu can): dung 6 dich vu nhu buoc 2; mv $DEST/broker_bot.db* $(dirname "$DB")/; rm -rf $PHOTOS && mv $DEST/photos $PHOTOS; start lai nhu buoc 5."
