@@ -41,6 +41,16 @@
     if (min < 1440) return Math.floor(min / 60) + ' giờ trước';
     return Math.floor(min / 1440) + ' ngày trước';
   }
+  function gapText(sec) {
+    sec = Number(sec); if (!(sec > 0)) sec = 0;
+    if (sec < 60) return 'dưới 1 phút';
+    if (sec < 3600) return Math.floor(sec / 60) + ' phút';
+    if (sec < 86400) {
+      var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+      return h + ' giờ' + (m > 0 ? ' ' + m + ' phút' : '');
+    }
+    return Math.floor(sec / 86400) + ' ngày';
+  }
   function leftText(item) {
     if (item.expires_at == null) return 'giữ đến khi xử lý';
     var sec = Number(item.expires_at) - Date.now() / 1000;
@@ -302,8 +312,8 @@
           return '<div class="tn-card cx-card"><h3>' + esc(b.title || (b.block_kind === 'photos' ? b.photo_count + ' ảnh' : 'Bài đã nhận')) + '</h3>' +
             '<p class="tn-hint">' + esc((b.source ? b.source + ' · ' : '') + ageText(b.received_at)) + '</p></div>';
         }).join('');
-        var hint = d.suggest ? 'Bot gợi ý sẵn · sau bài ' + d.suggest.gap_s + ' giây' :
-          (d.no_suggest_reason && d.no_suggest_reason.nearest_gap_s != null ? 'Bài gần nhất cách ' + d.no_suggest_reason.nearest_gap_s + ' giây.' : 'Chưa có bài phù hợp trong 10 phút.');
+        var hint = d.suggest ? 'Bot gợi ý sẵn · sau bài ' + gapText(d.suggest.gap_s) :
+          (d.no_suggest_reason && d.no_suggest_reason.nearest_gap_s != null ? 'Bài gần nhất cách ' + gapText(d.no_suggest_reason.nearest_gap_s) + '.' : 'Chưa có bài phù hợp trong 10 phút.');
         inner = '<p class="cx-ask">' + esc(d.title) + '</p><p class="tn-hint cx-sum">' + esc(hint) + '</p>' + blocks + photoGrid(d, 'Ảnh đang giữ') +
           (cands.length ? '<div class="tn-rows" data-cx-cands>' + cands.map(function (c) {
             var ck = c.target_kind || c.kind, ci = c.target_id || c.id, key = ck + ':' + ci, on = picked === key;

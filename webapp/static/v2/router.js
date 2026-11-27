@@ -210,13 +210,18 @@
     if (entry.el.parentNode) entry.el.parentNode.removeChild(entry.el);
   }
 
+  /* CXBACK 27/11 Khanh: chi tiết Cần xem mở thẳng bằng link/URL thì Back về danh sách /canxem, không nhảy về trang chính. */
+  function parentOf(path) {
+    return /^\/canxem\/[^/]/.test(String(path || '')) ? '/canxem' : null;
+  }
+
   function goBack() {
     if (stack.length > 1) {
       if (swapNow) { leave(); drop(stack.pop()); show(); }
       PF.historyBack(); return;
     }
     if (isHubPath(top().path)) return;
-    var target = opsMode ? '/admin' : (isRenterPath(top().path) ? '/me' : '/');
+    var target = opsMode ? '/admin' : (isRenterPath(top().path) ? '/me' : (parentOf(top().path) || '/'));
     leave();
     var old = stack.pop(); drop(old);
     PF.replace(target, { i: 0 });
