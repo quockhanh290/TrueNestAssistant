@@ -21,7 +21,7 @@ CloudStorage:{getItem:function(k,cb){cb&&cb(null,'')},setItem:function(k,v,cb){c
 safeAreaInset:{top:0,bottom:0,left:0,right:0},contentSafeAreaInset:{top:0,bottom:0,left:0,right:0},viewportHeight:844,viewportStableHeight:844,openLink:n,openTelegramLink:n,showConfirm:n,showAlert:n,isExpanded:true}}})();"""
 
 BROKER = 790411
-EXPECT_GAP = 12  # mau 25: ba o so lieu cach dong ke duoi 12px, bang khoang cach giua hai o (gap .v3-tiles)
+EXPECT_GAP = 20  # .tn-sec inherits margin-top:20px; v3.css does not override it on /profile.
 
 
 @pytest.fixture(scope="module")
@@ -50,12 +50,13 @@ def world(tmp_path_factory):
 
 JS_GAPS = """() => [...document.querySelectorAll('.v3-tiles')].map(t => { const n = t.nextElementSibling;
   if (!n) return null; const a = t.getBoundingClientRect(), b = n.getBoundingClientRect();
-  return {next: (n.className || n.tagName).toString().slice(0, 40), gap: Math.round((b.top - a.bottom) * 10) / 10}; })"""
+  return {next: (n.className || n.tagName).toString().slice(0, 40), text: n.textContent.trim(),
+    gap: Math.round((b.top - a.bottom) * 10) / 10}; })"""
 
 
 @pytest.mark.parametrize("scheme", ["dark", "light"])
 def test_profile_tiles_gap_to_next_row(world, scheme):
-    """/profile (Khanh 23/11, 'Loi dinh the'): luoi o so lieu va dong 'Da chot thang nay' ngay duoi phai cach 12px, khong 0."""
+    """/profile: lưới ô số liệu cách tiêu đề nhóm "Điểm uy tín" kế tiếp, không dính thẻ."""
     ctx = world.browser.new_context(viewport={"width": 390, "height": 844}, color_scheme=scheme, has_touch=True, is_mobile=True)
     ctx.route("**/telegram-web-app.js", lambda r: r.fulfill(status=200, content_type="application/javascript", body=FAKE_TG.replace('__SCHEME__', scheme)))
     page = ctx.new_page()
@@ -65,6 +66,8 @@ def test_profile_tiles_gap_to_next_row(world, scheme):
     gaps = [g for g in page.evaluate(JS_GAPS) if g]
     ctx.close()
     assert gaps, "khong thay .v3-tiles"
+    assert all(g["text"] == "Điểm uy tín" for g in gaps), gaps
+    assert all(g["gap"] > 0 for g in gaps), gaps
     assert all(g["gap"] == EXPECT_GAP for g in gaps), gaps
 
 

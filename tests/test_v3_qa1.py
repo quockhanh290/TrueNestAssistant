@@ -50,8 +50,8 @@ V_DONE = dict(_LV, id="v4", scheduled_at=NOW - 3 * DAY, status="done", status_vi
 # Q5: buổi 'scheduled' đã qua giờ hơn 72 giờ: máy chủ không xếp vào upcoming cũng không vào awaiting_feedback (nằm ở past).
 V_STALE = dict(_LV, id="v5", client_name="Anh Bảo", scheduled_at=NOW - 8 * DAY, status="scheduled", status_vi="Đã hẹn")
 VIEWINGS = {"viewings": [V_PEND, V_SCHED, V_AWAIT, V_DONE, V_STALE], "awaiting_feedback": [V_AWAIT]}
-VIEW_ACTS = {"v1": {"confirm", "resched", "decline"}, "v2": {"done", "resched", "cancel"}, "v3": {"done", "noshow"}, "v4": set()}
-VWK = {"confirm": "primary", "done": "primary", "rebook": "primary", "resched": "soft", "decline": "danger", "cancel": "danger", "noshow": "danger"}
+VIEW_ACTS = {"v1": {"confirm", "resched", "decline"}, "v2": {"done", "resched", "cancel"}, "v3": {"done", "noshow"}, "v4": {"done", "deal"}}
+VWK = {"confirm": "primary", "done": "primary", "deal": "primary", "rebook": "primary", "resched": "soft", "decline": "danger", "cancel": "danger", "noshow": "danger"}
 
 SHARE_A = {"token": "tokA", "title": "2PN Hoàng Sa", "client_name": "Chị Lan", "listing_count": 2, "view_count": 3,
            "booking_count": 1, "created_at": NOW - DAY, "expires_at": NOW + 6 * DAY, "cancelled": False, "expired": False}
@@ -247,7 +247,9 @@ def test_c2_viewing_detail_keeps_three_level_buttons(world, vid):
         assert res["detail"], "chi tiết buổi xem phải có phần tử [data-viewing-detail=\"%s\"]" % vid
         assert {a["a"] for a in res["acts"]} == VIEW_ACTS[vid], "bộ nút của %s: %s, cần %s (như bot/v2)" % (vid, res["acts"], VIEW_ACTS[vid])
         for a in res["acts"]:
-            assert a["id"] == vid and ("v3-vw__btn--" + VWK[a["a"]]) in a["cls"], "nút %s phải mang lớp cấp v3-vw__btn--%s: %s" % (a["a"], VWK[a["a"]], a)
+            level = "soft" if vid == "v4" and a["a"] == "done" else VWK[a["a"]]
+            level_class = "tn-btn--soft" if level == "soft" else "v3-vw__btn--" + level
+            assert a["id"] == vid and level_class in a["cls"], "nút %s phải mang lớp cấp %s: %s" % (a["a"], level, a)
         assert bottom_buttons(page) == [], "chi tiết buổi xem lượt 1 giữ nút trong nội dung, không nút đáy"
     finally:
         close(page)
@@ -417,10 +419,10 @@ def test_q1_q28_two_taps_from_hub(world):
 def test_q1_clients_nav_group_rows(world):
     page = open_page(world, "/clients", wait=".v3-page", settle=600)
     try:
-        rows = ev(page, r"""const grp = [...document.querySelectorAll('.v3-page .tn-rows')].find(g => g.querySelector('[data-go="/viewings"]'));
+        rows = ev(page, r"""const grp = [...document.querySelectorAll('.v3-page .tn-rows')].find(g => g.previousElementSibling && g.previousElementSibling.textContent.includes('Quản lý khách'));
           return grp ? [...grp.querySelectorAll('[data-go]')].filter(vis).map(e => e.getAttribute('data-go')) : null;""")
-        assert rows is not None, "không thấy nhóm Quản lý khách (có Lịch xem)"
-        assert rows == ["/viewings", "/deals", "/shares", "/tools/templates", "/tools/marketing"], rows
+        assert rows is not None, "không thấy nhóm Quản lý khách"
+        assert rows == ["/deals", "/tools/templates", "/xbroker"], rows
     finally:
         close(page)
 

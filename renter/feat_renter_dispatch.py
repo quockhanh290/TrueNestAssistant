@@ -7,7 +7,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 from core import config
 from renter import renter_post
-from db import renter, renter_scan, send_queue
+from db import brokers, renter, renter_scan, send_queue
 from db.core import _now
 from renter import renter_text
 from core.utils import webapp_url
@@ -62,7 +62,8 @@ async def send_tick(ctx):
             if not booking:
                 return
             label = booking.get("name") or "—"
-            text = f"⌛ Lịch xem của khách {label} đã hết hạn vì anh/chị chưa phản hồi. Khách được báo đặt lại hoặc gọi trực tiếp."
+            pn = brokers.broker_pronoun(chat_id)
+            text = f"⌛ Lịch xem của khách {label} đã hết hạn vì {pn} chưa phản hồi. Khách được báo đặt lại hoặc gọi trực tiếp."
             await ctx.bot.send_message(chat_id=chat_id, text=text)
             return
         if payload.get("_kind") == "renter_debrief_summary":

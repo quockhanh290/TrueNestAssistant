@@ -70,6 +70,9 @@ def test_explicit_ui_overrides_config(monkeypatch):
 RENTER_FILES = ["renter/renter_menu.py", "renter/feat_renter.py",
                 "renter/feat_renter_outbox.py", "renter/feat_renter_dispatch.py"]
 
+# PENDVIEW d7e93a21 (Khanh 23/11): these /viewings buttons are sent to brokers and follow WEBAPP_UI.
+RENTER_WEBAPP_UI_EXEMPTIONS = {("renter/feat_renter_dispatch.py", "/viewings")}
+
 
 def test_renter_calls_pin_v2():
     import ast
@@ -81,6 +84,49 @@ def test_renter_calls_pin_v2():
             if isinstance(n, ast.Call) and getattr(n.func, "id", None) == "webapp_url":
                 total += 1
                 kws = {k.arg: k.value for k in n.keywords}
+                first_arg = n.args[0] if n.args else None
+                constant_path = first_arg.value if isinstance(first_arg, ast.Constant) else None
+                if (path, constant_path) in RENTER_WEBAPP_UI_EXEMPTIONS:
+                    assert "ui" not in kws, f"{path}:{n.lineno} broker /viewings button must follow WEBAPP_UI"
+                    continue
                 assert isinstance(kws.get("ui"), ast.Constant) and kws["ui"].value == "v2", \
                     f"{path}:{n.lineno} webapp_url without ui=\"v2\""
+    # Count every webapp_url call, including the two explicit broker /viewings exemptions above.
     assert total >= 17
+
+
+def test_send_tick_chot_gio_uses_default_ui_prefix(monkeypatch):
+    import asyncio
+    import sqlite3
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    import db
+    from db import send_queue
+    from renter import feat_renter_dispatch as dispatch
+    from renter import renter_schedule
+
+    assert config.WEBAPP_UI == "v2"
+    monkeypatch.setattr(config, "WEBAPP_URL", "https://x.example")
+    db.init_db()
+    db.get_or_create_broker(7, "broker7", "Broker 7")
+    sent = AsyncMock()
+    ctx = SimpleNamespace(bot=SimpleNamespace(send_message=sent))
+
+    async def fake_due(sender):
+        await sender(7, {"request_id": "rr:abc123", "listing_count": 1})
+        return 1
+
+    monkeypatch.setattr(send_queue, "send_due", fake_due)
+    monkeypatch.setattr(renter_schedule, "broker_lines", lambda conn, request_id, broker_id: [])
+    monkeypatch.setattr("db.core.connect", lambda *a, **k: sqlite3.connect(":memory:"))
+    asyncio.run(dispatch.send_tick(ctx))
+
+    call = sent.await_args
+    assert call.kwargs["chat_id"] == 7
+    # renter/renter_text.py:1186 is the exact template, with the broker's default pronoun applied.
+    assert call.kwargs["text"] == "Khách đã chọn 1 căn của bạn. Bạn chọn một giờ xem phù hợp nhé."
+    button = call.kwargs["reply_markup"].inline_keyboard[0][0]
+    # docs/design/v3-pending-viewings-spec-2026-11-23.md:57-60 defines this broker button target.
+    assert button.text == "Chọn giờ xem"
+    assert button.web_app.url == "https://x.example/v2/viewings?tab=pending"
