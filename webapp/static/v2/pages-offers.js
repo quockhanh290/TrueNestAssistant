@@ -320,10 +320,16 @@
             sending = false;
             if (error.status === 401) { state('session', false); return; }
             if (error.status === 409 && error.data && error.data.error === 'read_only') {
+              /* Say why at once: the refetch below takes ~0.5 s and the tap must not look ignored meanwhile.
+                 Once the fresh page carries its own read-only banner, drop this line so the reason is not said twice. */
               saveError = { text: error.data.text || '', retry: false };
-              API.renterOffers(ctx.params.id).then(function (result) { if (alive) { data = result; paint(); } }, function () {
-                if (alive) paint();
-              });
+              paint();
+              API.renterOffers(ctx.params.id).then(function (result) {
+                if (!alive) return;
+                data = result;
+                if (data && data.request && data.request.read_only) saveError = null;
+                paint();
+              }, function () {});
               return;
             }
             var validation = error.status === 409 && error.data && error.data.error;

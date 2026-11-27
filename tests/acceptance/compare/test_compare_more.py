@@ -367,7 +367,9 @@ def test_the_old_read_functions_are_byte_for_byte_the_same_as_the_base():
                                             # (same result, one implementation). XBROKER2 2D bb01edc0 (17/11): set_listing_status
                                             # calls the rented hook, refresh_listing passes `source` through. XT3 37a56359
                                             # (18/11): set_listing_status queues late leads when a listing goes live.
-                                            "_hamming_hex", "set_listing_status", "refresh_listing"},
+                                            # LF2 e43fb75b (20/11, Khanh 21/11 "lam luon LF2-LF5"): add_photo_hash also
+                                            # queues the photo for its DINOv2 vector (queue write only, errors swallowed).
+                                            "_hamming_hex", "set_listing_status", "refresh_listing", "add_photo_hash"},
                          # ADMINCFG 07/11: BROADCAST_* đọc từ settings (spec ADMINCFG), so can_broadcast changes.
                          # OFFERNEW 12/11: save_propose_response ghi mốc vào đề xuất từng căn (listing_added_at), spec _spec_offernew.md
                          # XBROKER2 L1 7ddbdcc5 (17/11): can_broadcast loses the ">= 10 listings" gate.
@@ -375,8 +377,17 @@ def test_the_old_read_functions_are_byte_for_byte_the_same_as_the_base():
                          # responder cap): hold_slot, propose_refusal, list_requests_for, release_expired_slots each gain
                          # an is-xbroker branch (checked: every hunk is the xbroker test, ordinary requests unchanged).
                          # XT4 fdcd2818 (19/11): request_summary_line prints the property type by its language label.
+                         # BTNLOCK 1 b3bed8ba (24/11, merged 01afd585): set_match_consent gains requester_only_if_unset so
+                         # a second tap on mresp:connect does not send the invite twice (default False = old behaviour).
+                         # NEARMATCH 8b39249f (25/11, merged 40833329, Khanh keeps "about" budget x1.2): request_matching_listings
+                         # adds invited near-match homes behind include_invited_near (default False), inventory_refusal
+                         # counts an invited broker's near homes, request_criteria reads a renter's budget_approx.
+                         # XBROKER2 3a874da1 (26/11, merged 66a0cf52, Khanh 17/11 drops the 60-minute hold):
+                         # sync_requirement_change neither promises nor resets 60 minutes on an xbroker request.
                          "db/match.py": {"can_broadcast", "save_propose_response", "hold_slot", "propose_refusal",
-                                         "list_requests_for", "release_expired_slots", "request_summary_line"}}
+                                         "list_requests_for", "release_expired_slots", "request_summary_line",
+                                         "set_match_consent", "request_matching_listings", "inventory_refusal",
+                                         "request_criteria", "sync_requirement_change"}}
         changed = [k for k, v in old_fns.items()
                    if new_fns.get(k) != v and not (k in allowed_later.get(name, set()) and k in new_fns)]
         # CB3 spec section 11: db/match.py may change `_close_notice_rows` and nothing else (spec 8 and 13b: the notice
