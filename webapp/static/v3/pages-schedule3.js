@@ -31,6 +31,7 @@
     var alive = true, data = null, texts = {}, language = PF.userLanguage() || 'en', selected = {}, currentDay = '';
     var channel = 'phone', contactValue = '', sending = false, state = 'loading', pickedSheet = false;
     function t(key, slots, fallback) { return fill(texts[key] || fallback || '', slots); }
+    function counted(oneKey, manyKey, n) { return t(n === 1 ? oneKey : manyKey, { n: n }); }
     function chosenSlots() { return Object.keys(selected).filter(function (key) { return selected[key] && data && (data.slots || []).some(function (slot) { return Number(slot.slot_at) === Number(key) && slot.state === 'free'; }); }).map(Number).sort(function (a, b) { return a - b; }); }
     function summaryText() {
       var homes = data.summary.homes, brokers = data.summary.brokers;
@@ -82,7 +83,7 @@
         var photo = home.thumb ? '<img src="' + UI.esc(home.thumb) + '" alt="">' : '<span class="s3-home__photo" data-photo-empty aria-hidden="true"></span>';
         return '<article class="s3-home" data-schedule-home="' + UI.esc(home.key) + '"' + (data.focus_home === home.key ? ' data-schedule-focus' : '') + '>' + photo + '<div><strong>' + UI.esc(home.title) + '</strong><small>' + UI.esc(home.broker_name || '') + '</small></div><b>' + UI.esc(home.price_text || '') + '</b></article>';
       }).join('');
-      return '<div class="s3-section-head"><h2>' + UI.esc(t('s3_homes_title')) + '</h2><span>' + UI.esc(t('s3_homes_meta', { homes: data.summary.homes, brokers: data.summary.brokers })) + '</span></div><section class="s3-homes">' + rows + '</section>';
+      return '<div class="s3-section-head"><h2>' + UI.esc(t('s3_homes_title')) + '</h2><span>' + UI.esc(t('s3_homes_meta', { homes: counted('s3_homes_one', 's3_homes_many', data.summary.homes), brokers: counted('s3_agents_one', 's3_agents_many', data.summary.brokers) })) + '</span></div><section class="s3-homes">' + rows + '</section>';
     }
     function contactHtml() {
       if (data.contact) return '<div class="s3-contact-card"><strong>' + UI.esc(data.contact) + '</strong><p>' + UI.esc(t('schedule_contact_note')) + '</p></div>';
@@ -95,15 +96,16 @@
       if (!data.summary.homes) { stateBlock('empty', ICON.home, t('s3_nohome_title', null, 'No home to book yet'), t('s3_nohome_body', null, 'Pick homes first.'), '<button type="button" class="s3-line-btn" data-back-offers>' + UI.esc(t('schedule_back')) + '</button>'); return; }
       if (data.locked) { stateBlock('locked', ICON.lock, t('schedule_locked', null, 'Schedule locked'), ''); return; }
       var days = groupByDay(data.slots), keys = Object.keys(days).sort(), freeDays = keys.filter(function (day) { return days[day].some(function (slot) { return slot.state === 'free'; }); });
-      if (!freeDays.length) { stateBlock('noslots', ICON.calx, t('s3_noslots_title', null, 'No hours left to pick'), t('s3_noslots_body', { homes: data.summary.homes }, 'No viewing hours are available.'), '<button type="button" class="s3-line-btn" data-back-offers>' + UI.esc(t('schedule_back')) + '</button>'); return; }
+      if (!freeDays.length) { stateBlock('noslots', ICON.calx, t('s3_noslots_title', null, 'No hours left to pick'), t('s3_noslots_body', { homes: counted('s3_homes_one', 's3_homes_many', data.summary.homes) }, 'No viewing hours are available.'), '<button type="button" class="s3-line-btn" data-back-offers>' + UI.esc(t('schedule_back')) + '</button>'); return; }
       (data.slots || []).forEach(function (slot) { if (slot.state === 'free' && slot.selected && selected[slot.slot_at] == null) selected[slot.slot_at] = true; });
       if (freeDays.indexOf(currentDay) < 0) currentDay = freeDays[0];
       var current = days[currentDay] || [], chosen = chosenSlots(), chosenDays = new Set(chosen.map(dateKey));
-      var sumTitle = chosen.length ? t('s3_sum_title_days', { days: t(chosenDays.size === 1 ? 's3_days_one' : 's3_days_many', { n: chosenDays.size }) }) : t('s3_sum_title');
+      var sumTitle = counted('s3_sum_title_one', 's3_sum_title_many', chosen.length);
+      if (chosen.length) sumTitle += ' · ' + counted('s3_days_one', 's3_days_many', chosenDays.size);
       var sum = '<div class="s3-sum" data-s3-sum' + (chosen.length ? ' role="button" tabindex="0"' : '') + '><b data-s3-sum-n>' + chosen.length + '</b><span><strong data-s3-sum-title>' + UI.esc(sumTitle) + '</strong><small>' + UI.esc(summaryText()) + '</small></span>' + (chosen.length ? '<i data-s3-sum-chev>›</i>' : '') + '</div>';
       var stray = current.filter(function (slot) { return !Object.keys(BANDS).some(function (name) { return BANDS[name].indexOf(hour(slot.slot_at)) >= 0; }); });
       var detail = '<section data-detail-day="' + currentDay + '">' + Object.keys(BANDS).map(function (name) { return bandHtml(current, name); }).join('') + (stray.length ? '<div class="s3-slots s3-stray">' + stray.map(slotButton).join('') + '</div>' : '') + '<div class="s3-legend" data-s3-legend><span><i class="is-on"></i>' + UI.esc(t('schedule_legend_selected')) + '</span><span><i></i>' + UI.esc(t('schedule_legend_locked')) + '</span></div>' + (current.some(function (slot) { return slot.state === 'too_soon'; }) ? '<p class="s3-locked-note" data-locked-note>' + UI.esc(t('schedule_locked_note')) + '</p>' : '') + '</section>';
-      var dayCard = '<section class="s3-card"><button type="button" data-s3-day-open><span class="s3-day-icon">' + ICON.cal + '</span><span><small data-s3-day-caption>' + UI.esc(t('s3_day_caption', { n: freeDays.length })) + '</small><b data-s3-day-label>' + UI.esc(dayLabel(currentDay)) + '</b></span><i>›</i></button><div class="s3-grid">' + detail + '</div></section>';
+      var dayCard = '<section class="s3-card"><button type="button" data-s3-day-open><span class="s3-day-icon">' + ICON.cal + '</span><span><small data-s3-day-caption>' + UI.esc(counted('s3_day_caption_one', 's3_day_caption_many', freeDays.length)) + '</small><b data-s3-day-label>' + UI.esc(dayLabel(currentDay)) + '</b></span><i>›</i></button><div class="s3-grid">' + detail + '</div></section>';
       var booked = ((data.bookings || []).length || data.has_waiting) ? '<a data-booked-link data-go="/booked/' + UI.esc(ctx.params.id) + '">' + UI.esc(t('schedule_booked_link')) + '<i>›</i></a>' : '';
       var contacts = data.contact ? '<a data-contacts-link data-go="/contacts/' + UI.esc(ctx.params.id) + '">' + UI.esc(t('contacts_link')) + '<i>›</i></a>' : '';
       var noteValue = contactValue || (channel === 'telegram' ? data.telegram_contact : '') || data.contact || '';
@@ -111,6 +113,18 @@
       bindReady(freeDays, days);
     }
     function bindReady(freeDays, days) {
+      ctx.el.querySelectorAll('.s3-home img').forEach(function (img) {
+        function emptyPhoto() {
+          if (!img.parentNode) return;
+          var empty = root.document.createElement('span');
+          empty.className = 's3-home__photo';
+          empty.setAttribute('data-photo-empty', '');
+          empty.setAttribute('aria-hidden', 'true');
+          img.replaceWith(empty);
+        }
+        img.addEventListener('error', emptyPhoto);
+        if (img.complete && !img.naturalWidth) emptyPhoto();
+      });
       var sum = ctx.el.querySelector('[data-s3-sum][role="button"]'); if (sum) { var show = function () { openPickedSheet(); }; sum.addEventListener('click', show); sum.addEventListener('keydown', function (event) { if (event.key === 'Enter') show(); }); }
       ctx.el.querySelector('[data-s3-day-open]').addEventListener('click', function () {
         var marks = Array.from(new Set(chosenSlots().map(dateKey)));
@@ -140,7 +154,7 @@
     function load() { loading(); API.renterSchedule(ctx.params.id, ctx.params.home).then(function (result) { if (!alive) return; var requestedLanguage = language; data = result; texts = result.texts || texts; language = result.lang || language; channel = result.contact_channel || channel; contactValue = contactValue || result.shared_phone || ''; if (language !== requestedLanguage) { API.renterScheduleTexts(language).then(function (copy) { if (alive) { texts = copy.texts || texts; paint(); } }, paint); } else paint(); }, function (error) { if (!alive) return; if (error.status === 401) sessionState(); else stateBlock('error', ICON.wifi, t('s3_error_title', null, "Couldn't load viewing hours"), t('s3_error_body', null, 'Check your connection and try again.'), '<button type="button" class="s3-line-btn" data-retry>' + UI.esc(t('schedule_retry', null, 'Try again')) + '</button>'); }); }
     function send() { if (sending) return; var body = { slots: chosenSlots() }, input = ctx.el.querySelector('[data-contact-input]'); if (input) { contactValue = input.value; body.channel = channel; body.contact = contactValue; } sending = true; App.refreshChrome(); API.saveRenterSchedule(ctx.params.id, body).then(function (result) { sending = false; if (result.rebook_refused) scheduleError('schedule_rebook_limit'); else load(); }, function (error) { sending = false; var code = error.data && error.data.error; scheduleError(code === 'no_broker' ? 'schedule_error_no_broker' : code === 'bad_field' ? 'schedule_error_contact' : 'schedule_error_send'); }); }
     API.renterScheduleTexts().then(function (result) { if (alive) { texts = result.texts || {}; load(); } }, load);
-    return { buttons: function () { if (state !== 'ready' || pickedSheet) return {}; var n = chosenSlots().length, missingTelegram = !data.contact && channel === 'telegram' && !String(contactValue || '').trim() && !data.telegram_contact; return { main: { text: n ? t('s3_send_n', { n: n }) : t('s3_send_none'), icon: n ? ICON.send : null, disabled: !n || missingTelegram, loading: sending, onClick: send } }; }, destroy: function () { alive = false; } };
+    return { buttons: function () { if (state !== 'ready' || pickedSheet) return {}; var n = chosenSlots().length, missingTelegram = !data.contact && channel === 'telegram' && !String(contactValue || '').trim() && !data.telegram_contact; return { main: { text: n ? counted('s3_send_one', 's3_send_many', n) : t('s3_send_none'), icon: n ? ICON.send : null, disabled: !n || missingTelegram, loading: sending, onClick: send } }; }, destroy: function () { alive = false; } };
   }
   App.route('/schedule/:id', '', scheduleScreen);
   App.route('/schedule/:id/:home', '', scheduleScreen);
