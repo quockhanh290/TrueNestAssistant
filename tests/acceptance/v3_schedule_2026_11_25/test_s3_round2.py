@@ -81,6 +81,47 @@ def test_english_counts_of_one_are_singular(app, rw, phone):
     assert "1 day" in tile and "1 days" not in tile, tile
 
 
+SUB_ONE = "Chọn mọi giờ bạn rảnh. Môi giới sẽ chốt một giờ."
+SUB_MANY = "Chọn mọi giờ bạn rảnh. Mỗi môi giới sẽ chốt một giờ."
+
+
+def test_sub_says_each_agent_confirms_one_hour_when_homes_span_agents(app, rw, phone):
+    """Khanh 26/11 "kiem roi doi neu dung". Measured in renter/renter_schedule.py: confirm() books per (request, broker)
+    intent and refuses another broker's booked hour within 1 h, so two agents each confirm their own hour."""
+    rid, p = ready(app, rw, phone)
+    assert schedule_api(app, rid)["summary"]["brokers"] >= 2
+    assert " ".join(p.text(".s3-sub, [data-s3-sub]").split()) == SUB_MANY
+
+
+def test_sub_keeps_the_single_agent_sentence_for_one_agent(app, rw, phone):
+    rid, _, _ = rw.scene()
+    pick_homes(app, rid, L)
+    assert schedule_api(app, rid)["summary"]["brokers"] == 1
+    p = phone()
+    p.go("/v3/schedule/" + rid, '[data-schedule3][data-schedule-state="ready"]')
+    assert " ".join(p.text(".s3-sub, [data-s3-sub]").split()) == SUB_ONE
+
+
+def test_sub_many_is_translated():
+    import importlib
+    rt = importlib.import_module("renter.renter_text")
+    texts = {lang: rt.public_schedule_texts(lang) for lang in ("en", "vi", "ru", "zh", "ko")}
+    key = [k for k, v in texts["vi"].items() if v == SUB_MANY]
+    assert key, "vi copy for several agents missing"
+    for lang in ("ru", "zh", "ko"):
+        assert texts[lang][key[0]] not in (texts["en"][key[0]], texts[lang]["s3_sub"]), lang
+    assert texts["en"][key[0]] != texts["en"]["s3_sub"]
+
+
+def test_send_button_counts_free_hours_vi(app, rw, phone):
+    from s3_harness import MAIN, slot_sel, vn_ts
+    rid, p = ready(app, rw, phone)
+    p.tap(slot_sel(vn_ts(0, 15)))
+    assert p.page.locator(MAIN).first.inner_text().strip() == "Gửi 1 giờ rảnh"
+    p.tap(slot_sel(vn_ts(0, 16)))
+    assert p.page.locator(MAIN).first.inner_text().strip() == "Gửi 2 giờ rảnh"
+
+
 def test_screen_05_body_does_not_overlap_the_button(app, rw, phone):
     p, _ = _noslots(app, rw, phone, "vi")
     body = p.page.locator("[data-schedule3] [data-state-block] p").first.bounding_box()
