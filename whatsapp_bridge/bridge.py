@@ -539,13 +539,30 @@ def route_event(sender_raw: str, ev: Event):
             _send_guide(phone)
         return
     body = (ev.body or "").strip()
+    if ev.kind == "text" and re.fullmatch(r"/huy", body, re.IGNORECASE):
+        # CHANNELQ (Khanh 27/11): /huy reaches the bot (its "đã huỷ" note comes back here,
+        # one message) and cancels a batch still collecting, silently, like BO.
+        _log_answer(bridge_save.answer_to_bot(tg_id, "/huy", "whatsapp"))
+        ev = Event(sender=phone, kind="keyword", body="BO", msg_id=ev.msg_id)
+    # Thử WA staging 27/11 07:05: "HUY LINK" gõ lúc bot đang hỏi bị coi là câu trả lời.
+    # Từ khoá (HUY LINK / LUU / BO) và /huy được xét trước nhánh phiên hỏi-đáp.
+    if ev.kind == "text" and body.upper() in _KEYWORDS:
+        ev = Event(sender=phone, kind="keyword", body=body.upper(), msg_id=ev.msg_id)
+    if ev.kind == "text":
+        from batch import is_pairing_code
+        if is_pairing_code(body):
+            do_pairing(phone, body.upper())     # staging 27/11 07:10: mã bị coi là câu trả lời
+            return
     if ev.kind == "text" and len(body) <= 300:
         quote_id = (ev.meta or {}).get("quote_id")
         if bridge_db.active_channel(tg_id, channel="whatsapp") is not None:
-            _log_answer(bridge_save.answer_to_bot(
+            res = bridge_save.answer_to_bot(
                 tg_id, ev.body or "", "whatsapp",
-                quote_ids=[quote_id] if quote_id else [], src_ref=ev.msg_id or None))
-            return
+                quote_ids=[quote_id] if quote_id else [], src_ref=ev.msg_id or None)
+            _log_answer(res)
+            # staging 27/11 07:09: after "Đã lưu" nothing is waiting -> the text is a new post
+            if not (isinstance(res, dict) and res.get("error") == "nothing_waiting"):
+                return
         # BRIDGEFIX3: no live WhatsApp session. A short answer (a number, or a quote of a
         # bridge message) gets one fixed notice instead of being swallowed; a post goes on.
         if re.fullmatch(r"\s*\d+\.?\s*", ev.body or "") or quote_id:

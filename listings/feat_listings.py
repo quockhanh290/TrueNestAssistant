@@ -1,4 +1,5 @@
 """Listing management: list, detail, filters, edit, delete, photos, query."""
+from core import confirm_channel as _cc  # CHANNELQ: per-channel card/queue keys
 import asyncio
 import html
 import logging
@@ -93,7 +94,7 @@ async def confirm_edit_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     lid = q.data.split(":", 2)[2]  # "cfm:edit:<listing_id>"
-    # keep ctx.user_data["confirming"] so the edit flow returns here
+    # keep ctx.user_data[_cc.CK()] so the edit flow returns here
     await _show_edit_picker(q, lid, "0", "s:a")
 
 
@@ -889,6 +890,8 @@ async def cmd_cancel_addphoto(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     for key, entry in list(_media_groups.items()):
         if entry.get("uid") != uid:
             continue
+        if _cc.of_source(entry.get("forward_source")) != _cc.origin():
+            continue   # CHANNELQ: an album still arriving from another channel is not ours to stop
         task = entry.get("task")
         if task:
             task.cancel()
@@ -896,13 +899,18 @@ async def cmd_cancel_addphoto(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         cancelled_collection = True
     cancelled = await feat_intake.release_pending_steps(
         ctx, uid, update.effective_chat.id)
-    if cancelled_collection or cancelled:
-        await update.message.reply_text(
-            "Đã hủy rồi nhé 😊", reply_markup=menu_button_keyboard())
+    note = ("Đã hủy rồi nhé 😊" if cancelled_collection or cancelled
+            else "Hiện không có bước nào đang chờ để hủy ạ.")
+    if _cc.origin() != "telegram":
+        # CHANNELQ (Khanh 27/11 "huy ở bên này thì hiện ở đó chứ"): /huy typed on
+        # Zalo / WhatsApp gets the same note back on that channel only, once, without
+        # opening a Q&A session; nothing is said on Telegram.
+        from db import bridge as bridge_db
+        from intake.bridge_relay import build_bridge_text
+        text, _styles = build_bridge_text(note, [])
+        bridge_db.add_relay(uid, _cc.origin(), text, [], None, require_session=False)
     else:
-        await update.message.reply_text(
-            "Hiện không có bước nào đang chờ để hủy ạ.",
-            reply_markup=menu_button_keyboard())
+        await update.message.reply_text(note, reply_markup=menu_button_keyboard())
     # V8: bước dở đã hủy như cũ; tin đang giữ thì hỏi riêng (không tự xoá hàng loạt).
     await feat_intake.offer_cancel_all_held(
         ctx, uid, update.effective_chat.id)
@@ -1329,7 +1337,7 @@ async def _finish_edit(update_or_q, ctx, listing_id, field, value, page, filt,
                        via_callback):
     """Persist edit, clear state, re-render detail with confirmation.
 
-    When the listing is being pre-save confirmed (ctx.user_data["confirming"]),
+    When the listing is being pre-save confirmed (ctx.user_data[_cc.CK()]),
     re-render the full confirmation summary instead of the detail view.
     """
     before = db.get_listing(listing_id)
@@ -1364,11 +1372,11 @@ async def _finish_edit(update_or_q, ctx, listing_id, field, value, page, filt,
     if not l:
         return
     uid = update_or_q.from_user.id if via_callback else update_or_q.effective_user.id
-    confirming = (ctx.user_data.get("confirming") or {}).get("listing_id") == listing_id
+    confirming = (ctx.user_data.get(_cc.CK()) or {}).get("listing_id") == listing_id
     post_notice = (result.get("post_sync") or {}).get("notice_vi") or ""
     if confirming:
         pn = get_pronoun(uid)
-        phone_note = (ctx.user_data.get("confirming") or {}).get("phone_note", "")
+        phone_note = (ctx.user_data.get(_cc.CK()) or {}).get("phone_note", "")
         text, kb = _confirm_summary(l, pn, phone_note)
         confirm = _edit_confirm_text(field, value, old_value)
         confirm += ("\n" + post_notice) if post_notice else ""
@@ -1576,9 +1584,9 @@ async def edit_cancel_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                   reply_markup=menu_button_keyboard())
         return
     # in pre-save confirm mode, go back to the full summary
-    if (ctx.user_data.get("confirming") or {}).get("listing_id") == c["lid"]:
+    if (ctx.user_data.get(_cc.CK()) or {}).get("listing_id") == c["lid"]:
         pn = get_pronoun(q.from_user.id)
-        phone_note = (ctx.user_data.get("confirming") or {}).get("phone_note", "")
+        phone_note = (ctx.user_data.get(_cc.CK()) or {}).get("phone_note", "")
         text, kb = _confirm_summary(l, pn, phone_note)
         await q.edit_message_text(text, reply_markup=kb)
         return

@@ -67,12 +67,20 @@ def test_invalid_missing_property_type_is_reasked_on_bridge(tmp_path, monkeypatc
     outbox = []
     ctx = MockContext(outbox)
     ctx.bot = _RelayBot(outbox)
-    ctx.user_data["awaiting"] = {
-        "listing_id": listing_id, "field": "property_type", "remaining": []}
+    # CHANNELQ (Khanh 27/11 tách 3 luồng, điều phối chọn Y 27/11): câu trả lời đi qua cầu thật
+    # (update gắn kênh Zalo, bước chờ ở ô Zalo); tin Telegram trần không còn chép sang Zalo.
+    from core import confirm_channel as cc
+    ctx.user_data = cc.ChannelUserData()
+    with cc.origin_scope("zalo"):
+        ctx.user_data["awaiting"] = {
+            "listing_id": listing_id, "field": "property_type", "remaining": []}
     message = MockMessage(outbox, MockChat(UID), MockUser(UID), text="xyz")
 
     # Real Telegram text entry point; feat_intake.py retry_missing marks ask_field.
-    asyncio.run(bot.on_text(MockUpdate(message=message), ctx))
+    upd = MockUpdate(message=message)
+    upd.update_id = 9_250_301
+    cc.note_update(upd.update_id, "zalo")
+    asyncio.run(bot.on_text(upd, ctx))
 
     rows = bridge_db.pending_relays("zalo")
     assert len(rows) == 1

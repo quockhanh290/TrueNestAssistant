@@ -255,8 +255,9 @@ def test_4_bridge_text_without_photo_gets_one_photo_request_on_telegram(bridge_b
     assert "Hủy bài này" in json.dumps(final[0]["p"].get("reply_markup") or {}, ensure_ascii=False), \
         "vẫn giữ nút Hủy bài này"
     zalo = [r["text"] for r in res["relay"]]
-    assert zalo == [TEXT_WAIT], ("Zalo vẫn nhận đúng một câu 10 phút như cũ", zalo)
-    assert res["relay"][0].get("quote_ref") == "SRC_TEXT", "câu 10 phút trên Zalo quote bài gốc"
+    # Điều phối 27/11 chọn A (sau C1): Zalo nhận đúng một câu, là câu giữ bài; không còn câu 10 phút riêng.
+    assert len(zalo) == 1 and zalo[0].startswith("Em đã giữ bài"), ("Zalo: đúng một câu giữ bài", zalo)
+    assert "10 phút" in zalo[0] and "5 ngày" in zalo[0] and "Hủy bài này" in zalo[0], zalo[0]
 
 
 def test_4_telegram_forward_keeps_the_old_kept_notice(bridge_broker):

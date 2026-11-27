@@ -18,6 +18,7 @@ duplicate question, multi-unit split, the summary card and its
 from __future__ import annotations
 
 import itertools
+import re
 import logging
 import os
 import shutil
@@ -224,7 +225,9 @@ async def handle_bridge_forward(ctx, payload):
         # Same door as polled updates: the update queue, so the per-broker
         # ordering lock (core.concurrency) applies exactly as for a forward.
         queue = ctx.application.update_queue
+        from core import confirm_channel
         for data in updates:
+            confirm_channel.note_update(data.get("update_id"), source)   # CHANNELQ
             await queue.put(Update.de_json(data, ctx.bot))
         log.info("bridge forward (%s) broker=%s fed %d updates",
                  source, broker_id, len(updates))
@@ -315,6 +318,37 @@ async def settle_question(q, ctx, field=None):
         log.warning("settle_question failed", exc_info=True)
 
 
+_BRIDGE_CANCEL = re.compile(r"\s*/huy\s*", re.IGNORECASE)   # CHANNELQ
+_NOT_AN_ANSWER = ("bdone:", "noop:", "choice_lock:")
+
+
+def close_answered_elsewhere(q) -> int:
+    """CHANNELQ (bridge spec 23/11 + BRIDGEREPLY R2: whichever side answers first closes the
+    other). A tap that answered a question/card the bridge also sent closes that message's
+    open Zalo/WhatsApp rows, so a number typed there later cannot answer it a second time.
+    A grouped question keeps its rows while another field of it is still unanswered."""
+    try:
+        data = str(getattr(q, "data", "") or "")
+        message = getattr(q, "message", None)
+        if not data or message is None or data.startswith(_NOT_AN_ANSWER) or ":pg:" in data:
+            return 0
+        uid = q.from_user.id
+        mid = message.message_id
+        datas = bridge_db.open_option_datas(uid, mid)
+        if data not in datas:
+            return 0
+        if data.startswith("editval:"):
+            from listings.feat_listings import parse_edit_cb
+            mine = parse_edit_cb(data, "editval")["field"]
+            if any(d.startswith("editval:") and parse_edit_cb(d, "editval")["field"] != mine
+                   for d in datas):
+                return 0
+        return bridge_db.mark_relay_answered(uid, mid)
+    except Exception:
+        log.debug("close_answered_elsewhere failed", exc_info=True)
+        return 0
+
+
 async def handled_tap_cb(update, ctx):
     """Tap on "Đã xử lý bên <kênh>": say where it was handled and link the mini app. Changes nothing."""
     q = update.callback_query
@@ -370,6 +404,12 @@ async def handle_bridge_answer(ctx, payload):
             "message_id": message_id, "date": now,
             "chat": {"id": broker_id, "type": "private"},
             "from": _user(broker_id), "text": payload.get("text") or ""}}
+        if _BRIDGE_CANCEL.fullmatch(raw["message"]["text"]):
+            # CHANNELQ (Khanh 27/11 "lệnh vào từ kênh nào thì hủy kênh đó"): "/huy" typed on
+            # Zalo / WhatsApp is the /huy command (same handler, same words), run in that
+            # channel only. Without the entity it was read as a card correction.
+            raw["message"]["text"] = "/huy"
+            raw["message"]["entities"] = [{"type": "bot_command", "offset": 0, "length": 4}]
         reply_mid = payload.get("tg_message_id")
         if reply_mid is not None:
             raw["message"]["reply_to_message"] = {
@@ -381,6 +421,8 @@ async def handle_bridge_answer(ctx, payload):
     if src_ref not in (None, ""):
         bridge_db.add_source(broker_id, channel,
                              raw.get("message", {}).get("message_id"), src_ref)
+    from core import confirm_channel
+    confirm_channel.note_update(raw.get("update_id"), channel)   # CHANNELQ: typed on this channel
     await ctx.application.update_queue.put(Update.de_json(raw, ctx.bot))
 
 

@@ -18,18 +18,22 @@ from telegram.ext import BasePersistence, PersistenceInput
 
 log = logging.getLogger("linh")
 
+from core.confirm_channel import ALL_KEYS as _CONFIRM_KEYS, CARD_KEYS as _CARD_KEYS, split_legacy
+from core.confirm_channel import ChannelUserData, scoped_keys
+
 KEPT_KEYS = (
-    "confirming",
-    "confirming_queue",
+    # CHANNELQ: "confirming" / "confirming_queue" (telegram) + one card/queue per bridge channel
+    *_CONFIRM_KEYS,
     "stray_photos",
     "stray_photo",
     "dup_questions",
-    "dup_check",
     "imgdup_check",
-    "forward_join",
     "paste_duplicate_links",
-    "awaiting",
-    "editing",
+    # CHANNELQ phần 2: typed steps, one slot per channel (plain key = telegram)
+    *scoped_keys("dup_check"),
+    *scoped_keys("forward_join"),
+    *scoped_keys("awaiting"),
+    *scoped_keys("editing"),
 )
 
 
@@ -48,9 +52,10 @@ def kept_part(user_data) -> dict:
     """The JSON-safe intake keys of one user's data."""
     out = {}
     for key in KEPT_KEYS:
-        if key not in (user_data or {}):
+        # raw keys: ChannelUserData would map "awaiting" to the current channel's slot
+        if not dict.__contains__(user_data or {}, key):
             continue
-        value = user_data[key]
+        value = dict.__getitem__(user_data, key)
         if value is None:
             continue
         try:
@@ -83,8 +88,16 @@ class IntakeStatePersistence(BasePersistence):
             except (TypeError, ValueError):
                 continue
             if isinstance(value, dict) and value:
-                confirming = value.get("confirming")
-                if isinstance(confirming, dict):
+                # CHANNELQ: state saved before the per-channel slots kept every channel
+                # in the telegram keys; give Zalo / WhatsApp posts back their own slot.
+                try:
+                    split_legacy(value)
+                except Exception:
+                    log.warning("state persistence: channel split failed", exc_info=True)
+                for card_key in _CARD_KEYS:
+                    confirming = value.get(card_key)
+                    if not isinstance(confirming, dict):
+                        continue
                     # Chỉ đánh dấu thẻ còn mở thật; trạng thái giả/cũ không được
                     # biến thành một lần nhắc gửi lại sau khi khởi động.
                     from db.listings import get_listing
@@ -93,7 +106,7 @@ class IntakeStatePersistence(BasePersistence):
                             and listing.get("status") in ("draft", "pending_info")):
                         confirming["restored"] = True
                         confirming.pop("resent", None)
-                data[int(user_id)] = value
+                data[int(user_id)] = ChannelUserData(value)
                 self._last[int(user_id)] = raw
         return data
 

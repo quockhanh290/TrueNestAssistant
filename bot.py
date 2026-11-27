@@ -11,6 +11,7 @@ if __name__ == "__main__":
     from db import logsetup as _logsetup
     _logsetup.setup("bot")
 
+from core import confirm_channel as _cc  # CHANNELQ: per-channel card/queue keys
 import asyncio
 import json
 import logging
@@ -874,7 +875,7 @@ def _text_intake_door(ctx, uid, msg, forward_source):
     chat_id = getattr(getattr(msg, "chat", None), "id", None)
     if replied and db.get_summary_card_link(uid, chat_id, getattr(replied, "message_id", None)):
         return "supplement"
-    if ctx.user_data.get("confirming"):
+    if ctx.user_data.get(_cc.CK()):
         return "card_correction"
     if ctx.user_data.get("awaiting"):
         return "awaiting"
@@ -929,6 +930,7 @@ def _is_intake_callback(data):
             or data.startswith("stray:yes:")
             or data.startswith("stray:new:"))
 
+@_cc.in_update_channel   # CHANNELQ: typed steps + basket of the channel typed in
 async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                   text_override=None):
     await react_heart(update.message)
@@ -1067,7 +1069,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     ))
     photo_first = None
     if not unrelated_flow:
-        confirming = ctx.user_data.get("confirming")
+        confirming = ctx.user_data.get(_cc.CK())
         awaiting = ctx.user_data.get("awaiting")
         guided = ctx.user_data.get("guided")
         buf = _buffers.get(uid)
@@ -1231,7 +1233,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
             return
 
     # 0c. confirming a draft summary? typed text = correction (or "đúng rồi")
-    confirming = ctx.user_data.get("confirming")
+    confirming = ctx.user_data.get(_cc.CK())
     awaiting = ctx.user_data.get("awaiting")
     if confirming and not awaiting:
         await feat_intake._handle_confirm_correction(update, ctx, confirming, text)
@@ -2211,7 +2213,15 @@ async def on_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if data == "noop:done":
         await q.answer("Đã xử lý rồi")
         return
-    return await _CHOICE_LOCK_UI.handle(update, ctx, _dispatch_callback)
+    return await _CHOICE_LOCK_UI.handle(update, ctx, _dispatch_then_close_bridge)
+
+
+async def _dispatch_then_close_bridge(update, ctx):
+    """CHANNELQ: after a button answered a question the bridge also sent, its Zalo/WA rows close."""
+    result = await _dispatch_callback(update, ctx)
+    from intake import feat_bridge
+    feat_bridge.close_answered_elsewhere(update.callback_query)
+    return result
 
 
 ERROR_REPLY = ("Em gặp trục trặc khi xử lý thao tác này 😥 {pn} thử lại giúp em,"
@@ -2340,6 +2350,9 @@ def install_early_handlers(app):
     group (-2, after the flood gate, which matches only over-limit messages and stops them);
     in group -1 it sat behind record_last_seen and never ran.
     """
+    # CHANNELQ (Khanh 27/11): group -4, before everything: each update acts in its own
+    # channel's summary-card slot (telegram / zalo / whatsapp), see core.confirm_channel.
+    app.add_handler(TypeHandler(Update, _cc.scope_update), group=-4)
     app.add_handler(MessageHandler(filters.COMMAND,
                     feat_intake.disarm_web_photo_target_on_command), group=-2)
     app.add_handler(TypeHandler(Update, apologize_for_late_update), group=-1)
@@ -2353,6 +2366,10 @@ def main():
     from tgkit import tg_retry
     tg_retry.set_bot_kind("broker")
     builder = Application.builder().token(config.BOT_TOKEN)
+    # CHANNELQ phần 2: typed-step keys are one slot per channel (core/confirm_channel.py)
+    add_ct = getattr(builder, "context_types", None)
+    if add_ct:
+        builder = add_ct(ContextTypes(user_data=_cc.ChannelUserData))
     # TGNETRETRY 20/11: one shared request class retries short network trouble (3x, 1/2/4 s).
     add_request = getattr(builder, "request", None)
     # PTB's unset value is DefaultValue(None), not None: a plain `is None` check skipped this (no broker heartbeat file).

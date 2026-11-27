@@ -337,9 +337,13 @@ def text_wait_sent(draft_id: str, broker_id: int, *, path=None) -> bool:
 
 def add_relay(broker_id: int, channel: str, text: str, options: list,
               tg_message_id, *, now=None, path=None, quote_ref=None,
-              styles_json=None, sent_at=None) -> bool:
+              styles_json=None, sent_at=None, require_session=True) -> bool:
+    """require_session=False (CHANNELQ /huy note): a one-off note to a channel without a
+    live Q&A session; it does not open one."""
     stamp = time.time() if now is None else float(now)
-    if not text or active_channel(broker_id, channel=channel, now=stamp, path=path) is None:
+    if not text:
+        return False
+    if require_session and active_channel(broker_id, channel=channel, now=stamp, path=path) is None:
         return False
     with closing(connect(path)) as conn:
         migrate(conn)
@@ -415,6 +419,23 @@ def mark_row_answered(row_id: int, *, now=None, path=None) -> None:
         conn.execute("UPDATE bridge_relay_out SET answered_at=? WHERE id=? AND answered_at IS NULL",
                      (stamp, int(row_id)))
         conn.commit()
+
+
+def open_option_datas(broker_id: int, tg_message_id, *, path=None) -> list[str]:
+    """Callback data of every still-open bridge option of this Telegram message, any channel."""
+    if tg_message_id is None:
+        return []
+    try:
+        mid = int(tg_message_id)
+    except (TypeError, ValueError):
+        return []
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        rows = conn.execute(
+            "SELECT options_json FROM bridge_relay_out WHERE broker_id=? AND tg_message_id=?"
+            " AND answered_at IS NULL AND options_json NOT IN ('', '[]')",
+            (int(broker_id), mid)).fetchall()
+    return [str(o.get("data") or "") for r in rows for o in _decode_options(r["options_json"])]
 
 
 def mark_relay_answered(broker_id: int, tg_message_id: int, *, now=None, path=None) -> int:

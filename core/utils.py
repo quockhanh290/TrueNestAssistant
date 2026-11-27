@@ -421,8 +421,11 @@ def parse_listing_cb(data, action):
 # "forward_source" records where the content was forwarded from (channel name,
 # user name, etc.) so the confirmation can show "(forward từ ...)".
 # Buffer dicts may also carry "guided": True and "chat_id".
+# CHANNELQ phần 2: one basket per broker per channel the post came in on
+# (telegram keeps the plain uid key; a bridge channel uses (uid, channel)).
+from core.confirm_channel import ChannelBuffers as _ChannelBuffers
 
-_buffers = {}
+_buffers = _ChannelBuffers()
 
 COLLECT_WINDOW = 5  # seconds of silence before asking "đủ chưa?"
 
@@ -630,16 +633,23 @@ def clear_pending_steps(ctx, uid=None, keep_guided=False):
     buffer: its answers exist nowhere else, and it does not swallow other
     flows' input (every other step is routed before it in bot.on_text).
     Only /start, /huy and "new listing" drop it."""
+    from core import confirm_channel
     cleared = []
     ud = ctx.user_data
+    # CHANNELQ (Khanh 27/11): the summary card + queue are per channel; a step cleared
+    # from one channel (/huy typed on Telegram) leaves the other channels' cards alone.
+    # The names reported stay "confirming" / "confirming_queue".
+    channel_keys = {"confirming": confirm_channel.card_key(),
+                    "confirming_queue": confirm_channel.queue_key()}
     for key in PENDING_STEP_KEYS:
         if keep_guided and key == "guided":
             continue
-        if key in ud:
-            ud.pop(key, None)
+        real = channel_keys.get(key, key)
+        if real in ud:
+            ud.pop(real, None)
             cleared.append(key)
     if uid is not None:
-        buf = _buffers.get(uid)
+        buf = _buffers.get(uid)   # CHANNELQ: this channel's basket only (ChannelBuffers)
         if buf is not None and not (keep_guided and buf.get("guided")):
             if (not db.should_keep_buffer(
                     buf.get("texts"), buf.get("photos"),
