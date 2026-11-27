@@ -205,8 +205,10 @@
   }
 
   App.route('/viewings', 'Lịch xem', function (ctx) {
-    ctx.el.innerHTML = U3.page('Lịch xem', '<div class="v3-vwhead">' + goLink('/viewings/new', I.plus(16) + 'Đặt lịch', 'tn-btn tn-btn--soft tn-btn--sm') + '</div><div data-list></div>');
-    var list = ctx.el.querySelector('[data-list]');
+    ctx.el.innerHTML = U3.page('Lịch xem', '<div class="v3-vwhead" data-vwhead hidden>' + goLink('/viewings/new', I.plus(16) + 'Đặt lịch', 'tn-btn tn-btn--soft tn-btn--sm') + '</div><div data-list></div>');
+    var list = ctx.el.querySelector('[data-list]'), head = ctx.el.querySelector('[data-vwhead]');
+    /* V3FIX 27/11: nút + Đặt lịch chỉ hiện khi đã tải được lịch (có dữ liệu hoặc rỗng); đang tải, lỗi mạng, hết phiên thì ẩn. */
+    function showHead(on) { if (head) head.hidden = !on; }
     var requestedTab = String((ctx.query || {}).tab || ''), tab = ['pending', 'upcoming', 'past'].indexOf(requestedTab) >= 0 ? requestedTab : 'upcoming', model = null, handle;
     enterToGo(ctx);
     ctx.el.addEventListener('click', function (e) {
@@ -263,6 +265,7 @@
       return view();
     }, {
       what: 'lịch xem', skeleton: skeleton(), errorHtml: U3.loadError('lịch xem'),
+      onData: function () { showHead(true); }, onError: function () { showHead(false); },
       empty: UI.emptyState('calendar', 'Chưa có lịch xem sắp tới', 'Đặt lịch xem cho khách, hoặc đặt từ thẻ căn.',
         goLink('/viewings/new', I.plus(16) + 'Đặt lịch xem') + ' ' + goLink('/listings', 'Gửi căn cho khách', 'tn-btn tn-btn--quiet'))
     });

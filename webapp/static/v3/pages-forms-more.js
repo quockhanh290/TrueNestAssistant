@@ -40,6 +40,34 @@
     var m = F3.mount(ctx), pre = F.take('/viewings/new'), clientName = '';
     fillRoutePre(pre, PF.query(), false);
     clientName = pre.client_label || '';
+    /* V3FIX 27/11 (Khanh chọn A): giữ bộ chọn 23/11, Ngày + Giờ chung một hàng, dòng "Đã hẹn ngày này" từ API.viewings()
+     * có sẵn (tải một lần). Lỗi/403 (gói Free) = coi như không có hẹn, không báo gì trong form. */
+    var busy = null;
+    API.viewings().then(function (r) { busy = (r && r.viewings) || []; paintBusy(); }, function () { busy = []; });
+    function paintBusy() {
+      var line = m.el.querySelector('[data-vw-busy]'), inp = m.el.querySelector('input[name="date"]');
+      if (!line) return;
+      var day = inp ? inp.value : '', times = [];
+      if (day && busy) busy.forEach(function (v) {
+        var st = v.status || 'scheduled';
+        if ((st === 'scheduled' || st === 'pending') && v.scheduled_at && UI.dayKey(v.scheduled_at) === day) times.push(UI.fmtDateTime(v.scheduled_at).slice(-5));
+      });
+      times.sort();
+      line.textContent = times.length ? 'Đã hẹn ngày này: ' + times.join(' · ') : '';
+      line.hidden = !times.length;
+    }
+    function layoutTime(body) {
+      var d = body.querySelector('[data-row="date"]'), t = body.querySelector('[data-row="time"]');
+      if (!d || !t || d.parentNode !== t.parentNode) return;
+      d.parentNode.classList.add('v3-vwnew');
+      if (!d.parentNode.querySelector('[data-vw-busy]')) t.insertAdjacentHTML('afterend', '<div class="v3-vwbusy" data-vw-busy role="status" hidden></div>');
+      var inp = d.querySelector('input[name="date"]');
+      if (inp && !inp.hasAttribute('data-vw-bound')) {
+        inp.setAttribute('data-vw-bound', '1');
+        inp.addEventListener('input', paintBusy); inp.addEventListener('change', paintBusy);
+      }
+      paintBusy();
+    }
     return F3.create(m, {
       polish: true, title: 'Đặt lịch xem', mainText: 'Đặt lịch xem', what: 'form đặt lịch', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
       fieldMap: { scheduled_at: 'date', listing_ids: 'listing_ids' },
@@ -53,6 +81,7 @@
         { title: 'Ghi chú', fields: [{ name: 'notes', label: 'Ghi chú cho buổi xem', type: 'textarea', optional: true, rows: 3 }] }
       ],
       validate: needClient,
+      afterPaint: layoutTime,
       load: function () {
         return validateRoutePrefill(pre, true).then(function (r) {
           return { sub: r.note, values: { client_id: pre.client_id || '', listing_ids: pre.listing_ids || [] }, labels: preLabels(pre) };
@@ -110,13 +139,14 @@
     fillRoutePre(pre, PF.query(), true);
     return F3.create(m, {
       polish: true, title: 'Ghi nhận hoa hồng', mainText: 'Lưu hoa hồng', what: 'form hoa hồng', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
-      fieldMap: { commission_vnd: 'commission_amount', closed_at: 'closed_date', listing_id: 'listing_id' }, rankByClient: 'client_id',
+      fieldMap: { commission_vnd: 'commission_amount', closed_at: 'closed_date', listing_id: 'listing_id', rent_price_vnd: 'rent_price_vnd', move_in_date: 'move_in_date', lease_months: 'lease_months' }, rankByClient: 'client_id',
       /* closed_at too_far = ngày chốt ở tương lai (theo lịch Việt Nam); câu chung của form lịch xem không đúng ở đây */
       reasons: { closed_date: { too_far: 'Ngày chốt không được ở tương lai.', bad_date: 'Ngày chốt chưa đúng.' } },
-      validate: needClient,
+      validate: function (v) { var errs = needClient(v), le = F3.leaseError(v.lease_months); if (le) errs.lease_months = le; return errs; },
+      afterPaint: function (body) { F3.leaseChips(body); },
       load: function () {
         return validateRoutePrefill(pre, true).then(function (r) {
-          return { sub: r.note, values: { client_id: pre.client_id || '', listing_id: pre.listing_id ? [pre.listing_id] : [] }, labels: preLabels(pre) };
+          return { sub: r.note, values: { client_id: pre.client_id || '', listing_id: pre.listing_id ? [pre.listing_id] : [], closed_date: today() }, labels: preLabels(pre) };
         });
       },
       sections: [
@@ -126,6 +156,12 @@
           { name: 'commission_amount', label: 'Hoa hồng nhận được', type: 'money', required: true, placeholder: '14tr' },
           { name: 'closed_date', label: 'Ngày chốt', type: 'date', max: today }
         ] },
+        /* QA3 Q15a (Khanh 23/11): dieu khoan chi de ghi, khong tinh phi tu gia chot. */
+        { title: 'Điều khoản (chỉ để ghi)', fields: [
+          { name: 'rent_price_vnd', label: 'Giá thuê mỗi tháng', type: 'money', optional: true, placeholder: '17tr' },
+          { name: 'move_in_date', label: 'Ngày dọn vào', type: 'date', optional: true },
+          { name: 'lease_months', label: 'Thời hạn thuê (tháng)', type: 'text', optional: true, maxlength: 3, placeholder: 'Gõ số tháng khác' }
+        ] },
         { title: 'Ghi chú', fields: [{ name: 'notes', label: 'Nội dung ghi chú', type: 'textarea', optional: true, rows: 3 }] }
       ],
       values: { client_id: pre.client_id || '', listing_id: pre.listing_id ? [pre.listing_id] : [], closed_date: today() },
@@ -134,6 +170,9 @@
         if (v.client_id) b.client_id = v.client_id; else b.client_name = String(v.client_name || '').trim();   // đã chọn hồ sơ thì không gửi tên gõ
         if (v.listing_id && v.listing_id.length) b.listing_id = v.listing_id[0];
         if (v.closed_date) b.closed_date = v.closed_date;
+        if (String(v.rent_price_vnd || '').trim()) b.rent_price_vnd = money(v.rent_price_vnd);
+        if (v.move_in_date) b.move_in_date = v.move_in_date;
+        if (F3.leaseValue(v.lease_months) !== null) b.lease_months = F3.leaseValue(v.lease_months);
         if (String(v.notes || '').trim()) b.notes = v.notes.trim();
         return b;
       },
@@ -179,7 +218,7 @@
           { name: 'pronoun', label: 'Cách xưng hô', type: 'chips', options: [['anh', 'Anh'], ['chị', 'Chị']] }] },
         { title: 'Liên hệ', fields: [
           { name: 'phone', label: 'Số điện thoại', type: 'tel', required: true, placeholder: '0905 123 456' },
-          { name: 'zalo', label: 'Zalo', type: 'tel', optional: true, placeholder: '0905 123 456', hint: 'Gõ "xoa" để bỏ số Zalo.' },
+          { name: 'zalo', label: 'Zalo', type: 'tel', optional: true, placeholder: '0905 123 456', hint: 'Để trống ô này để bỏ số Zalo.' },
           { name: 'facebook', label: 'Facebook', type: 'text', optional: true, maxlength: 200, placeholder: 'facebook.com/ten' }] }
       ],
       load: function () {
@@ -187,7 +226,14 @@
           return { sub: 'Tên, số điện thoại và Zalo hiện trên trang chia sẻ cho khách.', values: { name: s(p.name), phone: s(p.phone), zalo: s(p.zalo), facebook: s(p.facebook), pronoun: s(p.pronoun) } };
         });
       },
-      build: function (v, changed) { var f = {}; changed.forEach(function (n) { f[n] = String(v[n] == null ? '' : v[n]).trim(); }); return { fields: f }; },
+      /* V3FIX 27/11: ô Zalo để trống = bỏ số Zalo. Máy chủ (db/brokers.update_broker_contact) nhận lệnh xoá là chữ "xoa"
+       * (chuỗi rỗng bị từ chối bad_phone), nên lớp giao diện đổi ô trống thành "xoa" khi gửi; người dùng không phải gõ mã. */
+      build: function (v, changed) {
+        var f = {};
+        changed.forEach(function (n) { f[n] = String(v[n] == null ? '' : v[n]).trim(); });
+        if (f.zalo === '') f.zalo = 'xoa';
+        return { fields: f };
+      },
       send: function (body) {
         var names = Object.keys(body.fields), bad = [], done = [];
         return names.reduce(function (chain, n) {

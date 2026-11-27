@@ -283,8 +283,10 @@ def test_a_only_head_row_then_chips_before_list(tmp_path):
         if "hidden" not in c.attrs:
             before.append(c)
     desc = [(c.tag, sorted(c.cls), c.attrs.get("id")) for c in before]
-    assert len(before) == 2 and "v3-lhead" in before[0].cls and before[1].attrs.get("id") == "chips", \
-        "trước danh sách chỉ được: .v3-lhead rồi #chips; đang có %s" % desc
+    # Bản đồ trang 23/11 09:12 (93c72699, sau test này 22/11): hai lối Căn đã gửi / Bài đăng sẵn nằm DƯỚI thanh lọc.
+    assert len(before) == 3 and "v3-lhead" in before[0].cls and before[1].attrs.get("id") == "chips" \
+        and "data-lnav" in before[2].attrs, \
+        "trước danh sách chỉ được: .v3-lhead, #chips rồi [data-lnav]; đang có %s" % desc
 
 
 @needs_node
@@ -647,7 +649,8 @@ def test_d_css_price_one_line_and_dot_on_photo():
 # ==========================================================================
 MARKET = {"vs_median_pct": -12.0, "count": 8, "label_vi": "thấp hơn 12% giá thị trường", "source": "truenest",
           "source_label_vi": "so với căn trên TrueNest"}
-FACT_LABELS = ("Phòng ngủ", "Phòng tắm", "Diện tích", "Nội thất", "View", "Thú cưng", "Trống từ", "Cọc")
+# V3FIX 27/11 (điều phối, Khanh quyết sửa chữ Anh sót): nhãn mẫu 03 "View" đổi thành "Tầm nhìn" (trường view = cảnh nhìn ra).
+FACT_LABELS = ("Phòng ngủ", "Phòng tắm", "Diện tích", "Nội thất", "Tầm nhìn", "Thú cưng", "Trống từ", "Cọc")
 
 
 def detail(**over):

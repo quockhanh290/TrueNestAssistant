@@ -831,9 +831,11 @@ def test_post_no_text_main_is_create_and_posts_like_v2(tmp_path):
 
 @needs_node
 def test_post_with_text_has_edit_and_copy_and_shows_stats(tmp_path):
-    r = v3(tmp_path, "/listings/L1/post", replies=merged(LISTING, POST_HAS), steps=[SEC])
+    r = v3(tmp_path, "/listings/L1/post", replies=merged(LISTING, POST_HAS), steps=[PRESS])
     b = r["buttons0"]
-    assert (b["main"]["text"], b["secondary"]["text"]) == ("Sửa bài", "Sao chép"), b
+    # Khanh 27/11 (theo quyết định mới nhất = mẫu T6 trong bộ mẫu duyệt 23/11): Sao chép bài đăng + Chia sẻ; Sửa bài vào đầu Xem trước.
+    assert (b["main"]["text"], b["secondary"]["text"]) == ("Sao chép bài đăng", "Chia sẻ"), b
+    assert "data-edit-post" in r["html"], "Sửa bài nằm ở đầu khung Xem trước"
     assert any("Cho thuê 2PN Hoàng Sa" in c for c in last(r)["copies"]), last(r)["copies"]
     t = text_of(r["html"])
     assert "Ký tự" in t and "Dòng" in t and "Ngôn ngữ" in t

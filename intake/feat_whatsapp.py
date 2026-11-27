@@ -9,6 +9,8 @@ Because a WhatsApp sender id IS the phone number, the bridge can also
 auto-recognize senders whose phone is already registered — but v1 always
 requires the pairing code for the first link (no accidental linking).
 """
+import os
+
 from telegram import Update
 from telegram.ext import ContextTypes
 
@@ -17,9 +19,22 @@ from core.utils import get_pronoun
 from db import whatsapp as wam
 
 
+def wa_bridge_configured() -> bool:
+    """True when this bot shares its DB with a WhatsApp bridge: the bridge's
+    non-secret WA_PHONE_NUMBER_ID is in the bot's environment (staging/prod
+    read the same /etc/truenest/<env>.env as truenest-wa@<env>)."""
+    return bool(os.environ.get("WA_PHONE_NUMBER_ID", "").strip())
+
+
 async def cmd_linkwhatsapp(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     pn = get_pronoun(user.id)
+    if not wa_bridge_configured():
+        # A bot with no WhatsApp bridge on its DB (e.g. the Windows bot) would
+        # hand out codes no bridge can ever redeem (WATEST 27/11).
+        await update.message.reply_text(
+            f"Bot này chưa bật cầu WhatsApp nên chưa liên kết được, {pn} thông cảm nhé.")
+        return
     code = wam.create_wa_pairing_code(user.id)
     await update.message.reply_text(
         "🔗 <b>Liên kết WhatsApp</b>\n\n"

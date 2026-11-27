@@ -22,6 +22,15 @@
     return '<div class="v3-prevtxt">' + html + '</div>' +
       (bad.length ? '<p class="v3-prev__bad">Chỗ cần điền lạ: ' + esc(bad.join(', ')) + '. Mẫu có chỗ cần điền lạ sẽ không lưu được.</p>' : '');
   }
+  /* V3FIX 27/11: ô soạn giữ mã biến ({client_name}...) vì máy chủ thay mã khi gửi (định dạng lưu không đổi); dòng này
+   * giải nghĩa từng mã có trong nội dung bằng chữ Việt, ngay dưới ô soạn. */
+  function legendHtml(text) {
+    var seen = [];
+    String(text || '').replace(/\{([^{}]+)\}/g, function (m) { if (LABEL_OF[m] && seen.indexOf(m) < 0) seen.push(m); return m; });
+    if (!seen.length) return '<p class="tn-hint v3-ins__h">Mã trong ngoặc nhọn như {client_name} là chỗ bot tự điền khi gửi: {client_name} = tên khách.</p>';
+    return '<p class="tn-hint v3-ins__h">Mã trong ngoặc nhọn là chỗ bot tự điền khi gửi: ' +
+      seen.map(function (m) { return '<b>' + esc(m) + '</b> = ' + esc(LABEL_OF[m].charAt(0).toLowerCase() + LABEL_OF[m].slice(1)); }).join(' · ') + '.</p>';
+  }
   function counter(len, max) { return len.toLocaleString('vi-VN') + '/' + max.toLocaleString('vi-VN'); }
 
   function formSections() {
@@ -41,12 +50,16 @@
     var ta = root.querySelector('textarea[name="content"]'), nm = root.querySelector('input[name="name"]');
     var prev = root.querySelector('[data-preview]'), chips = root.querySelector('[data-ins-list]');
     if (!ta || !nm) return;
+    /* Dòng giải nghĩa mã biến nằm ngay dưới ô soạn, trong cùng thẻ form (không chen giữa hai thẻ). */
+    var contentRow = root.querySelector('[data-row="content"]');
+    if (contentRow && !contentRow.querySelector('[data-legend]')) contentRow.insertAdjacentHTML('beforeend', '<div data-legend></div>');
+    var legend = root.querySelector('[data-legend]');
     var caret = null;
     function hint(name, len, max) {
       var h = root.querySelector('[data-hint="' + name + '"]'); if (!h) return;
       h.textContent = counter(len, max); h.hidden = false; h.classList.toggle('is-over', len > max);
     }
-    function sync() { hint('name', nm.value.length, NAME_MAX); hint('content', ta.value.length, CONTENT_MAX); if (prev) prev.innerHTML = previewHtml(ta.value); }
+    function sync() { hint('name', nm.value.length, NAME_MAX); hint('content', ta.value.length, CONTENT_MAX); if (prev) prev.innerHTML = previewHtml(ta.value); if (legend) legend.innerHTML = legendHtml(ta.value); }
     function mark() { caret = [ta.selectionStart, ta.selectionEnd]; }
     ['input', 'keyup', 'click', 'focus', 'select', 'blur'].forEach(function (n) { ta.addEventListener(n, mark); });
     ta.addEventListener('input', sync); nm.addEventListener('input', sync);
