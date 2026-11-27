@@ -1,8 +1,8 @@
-"""Chụp 390x844 màn Cài đặt › Nối Zalo / WhatsApp (v3, Khanh 27/11) từ code thật, bộ màu cl, sáng + tối.
+"""Chụp 390x844 màn Cài đặt › Kết nối Zalo / WhatsApp (v3, Khanh 27/11) từ code thật, bộ màu cl, sáng + tối.
 
 Máy chủ thật chạy trong pytest với DB tạm của bộ V3REST (môi giới bịa). Liên kết Zalo/WhatsApp gieo vào DB bằng
 đúng hàm cầu dùng (db.zalo.redeem_pairing_code), nên JSON là do API thật trả về.
-Hộp hỏi "Huỷ nối" là hộp gốc của Telegram (showConfirm), trình duyệt không có; ảnh 05 vẽ một lớp phủ giả
+Hộp hỏi "Huỷ kết nối" là hộp gốc của Telegram (showConfirm), trình duyệt không có; ảnh 05 vẽ một lớp phủ giả
 bắt chước hộp đó chỉ để thấy câu chữ.
 
 Chạy: python -m pytest ui/v3-settings-bridges-2026-11-27/test_shoot.py -q -p no:cacheprovider
@@ -79,6 +79,7 @@ def test_shoot_bridges(world, scheme, monkeypatch):
 
     _seed_link("zalo", "6213540987235821", "Kevin Đỗ")
     _shot(world, "/settings/bridges", ".v3-brg", "04-da-noi-zalo", scheme)
+    _shot(world, "/settings", "[data-pal]", "00-bo-mau", scheme)
     _shot(world, "/settings", '[data-go="/settings/bridges"]', "01-cai-dat", scheme,
           lambda page: (page.locator('[data-go="/settings/bridges"]').scroll_into_view_if_needed(), page.wait_for_timeout(200)))
 
@@ -97,7 +98,7 @@ def test_shoot_bridges(world, scheme, monkeypatch):
 
 
 def test_shoot_four_states(world):
-    """Đang tải, lỗi mạng, hết phiên 401 (sáng). Rỗng: máy chủ luôn trả hai kênh, ảnh 02 là trạng thái chưa nối."""
+    """Đang tải, lỗi mạng, hết phiên 401 (sáng). Rỗng: máy chủ luôn trả hai kênh, ảnh 02 là trạng thái chưa kết nối."""
     out = HERE / "png"
     out.mkdir(exist_ok=True)
     for name, handler in (("08-dang-tai", lambda r: None),

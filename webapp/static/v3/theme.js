@@ -6,10 +6,10 @@
   var PF = window.TrueNestPlatform;
   var KEY_PAL = 'tn3.palette', KEY_LIST = 'tn3.list';
   var PALETTES = [
-    { code: 'cl', name: 'Claude kem cam', sub: 'Nút cam đất sét (mặc định)' },
-    { code: 'clm', name: 'Claude kem mực', sub: 'Nút đen, cam chỉ làm nhấn' },
-    { code: 'clo', name: 'Claude olive', sub: 'Nút ô-liu' },
-    { code: 'clb', name: 'Claude xanh khói', sub: 'Nút xanh khói' }
+    { code: 'cl', name: 'Kem cam', sub: 'Nút cam đất sét (mặc định)' },
+    { code: 'clm', name: 'Kem mực', sub: 'Nút đen, cam chỉ làm nhấn' },
+    { code: 'clo', name: 'Olive', sub: 'Nút ô-liu' },
+    { code: 'clb', name: 'Xanh khói', sub: 'Nút xanh khói' }
   ];
   var LISTS = [
     { code: 'chat', name: 'Dòng ảnh nhỏ', sub: 'Ảnh vuông 48px, ba hàng chữ (hiện tại)' },

@@ -1,4 +1,4 @@
-"""Cài đặt › Nối Zalo / WhatsApp trên mini app v3 (Khanh 27/11/2026, trước đợt mời môi giới thử).
+"""Cài đặt › Kết nối Zalo / WhatsApp trên mini app v3 (Khanh 27/11/2026, trước đợt mời môi giới thử).
 
 - API /api/bridges (GET), /api/bridges/code, /api/bridges/unlink (POST): luôn theo người ký initData.
 - Bot = web: lệnh /linkzalo, /linkwhatsapp, /unlinkzalo, /unlinkwhatsapp và màn web gọi cùng
@@ -179,7 +179,8 @@ def test_settings_row_shows_short_status(tmp_path):
     r = render(tmp_path, "/settings", replies={"/api/bridges": {"zalo": ON, "whatsapp": OFF}})
     goes = dict(scan(r["html"]).goes)
     assert "/settings/bridges" in goes
-    assert "Zalo đã nối · WhatsApp chưa bật" in goes["/settings/bridges"]
+    assert "Kết nối Zalo / WhatsApp" in goes["/settings/bridges"], "Khanh 27/11: chữ là «Kết nối», không phải «Nối»"
+    assert "Zalo đã kết nối · WhatsApp chưa bật" in goes["/settings/bridges"]
 
 
 @needs_node
@@ -198,7 +199,7 @@ def test_bridges_four_states(tmp_path, mode):
 @needs_node
 def test_bridges_empty_reply_says_so(tmp_path):
     r = render(tmp_path, "/settings/bridges", replies={"/api/bridges": {}})
-    assert "Chưa có kênh nối" in scan(r["html"]).alltext
+    assert "Chưa có kênh kết nối" in scan(r["html"]).alltext
 
 
 @needs_node
@@ -206,7 +207,7 @@ def test_bridges_states_linked_none_off(tmp_path):
     r = render(tmp_path, "/settings/bridges", replies={"/api/bridges": {"zalo": ON, "whatsapp": OFF}})
     s = scan(r["html"])
     vals = {v for _k, v in s.data_values}
-    assert "•••1234" in s.alltext and "Nối lúc" in s.alltext
+    assert "•••1234" in s.alltext and "Kết nối lúc" in s.alltext
     assert {"get:zalo", "off:zalo"} <= vals
     assert "get:whatsapp" not in vals and "chưa bật cầu WhatsApp" in s.alltext
     r2 = render(tmp_path, "/settings/bridges", replies={"/api/bridges": {"zalo": NONE, "whatsapp": NONE}})
@@ -233,3 +234,10 @@ def test_unlink_asks_then_calls_api(tmp_path):
         clicks=["off:zalo"])
     assert "POST /api/bridges/unlink" in r["calls"]
     assert "off:zalo" not in r["afters"][0]["html"]
+
+
+def test_palette_names_have_no_claude_word():
+    """Khanh 27/11: «bỏ chữ Claude trong theme đi» — tên hiện cho môi giới, mã cl/clm/clo/clb giữ nguyên."""
+    src = (V3 / "theme.js").read_text(encoding="utf-8")
+    names = re.findall(r"code: '(\w+)', name: '([^']+)'", src)
+    assert names[:4] == [("cl", "Kem cam"), ("clm", "Kem mực"), ("clo", "Olive"), ("clb", "Xanh khói")], names
