@@ -139,6 +139,7 @@ def _public_shortlist_homes(conn, request_id, lang, broker_id=None, renter_id=No
             "price_text": renter_text.money(
                 float(price) / 1_000_000 if price is not None else None, lang, short=True),
             "thumb": (renter_offers.photos.thumb_url(urls[0]) or urls[0]) if urls else None,
+            "district": renter_rules.place_label(parsed["district"], lang) if parsed.get("district") else None,
             "broker_name": _public_name(row, lang),
             "broker_id": row["broker_id"],
         })
@@ -322,7 +323,7 @@ def schedule_page(tg_id, request_id, now=None, path=None, username=None, photo_t
             conn, request_id, lang, renter_id=tg_id, photo_token=photo_token, now=now)
         focus = _focus_home(conn, request_id, home, now)
         schedule_homes = [{key: h[key] for key in
-                           ("key", "title", "price_text", "thumb", "broker_name")}
+                           ("key", "title", "price_text", "thumb", "district", "broker_name")}
                           for h in homes]
         if focus:
             schedule_homes.sort(key=lambda h: h["key"] != focus)   # stable: the focused home first

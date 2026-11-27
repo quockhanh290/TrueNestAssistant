@@ -44,7 +44,7 @@ VI = {
     "s3_channel_phone": "Điện thoại",
     "s3_use_tg_phone": "Dùng số Telegram",
     "s3_send_none": "Chọn ít nhất 1 giờ để gửi",
-    "s3_send_n": "Gửi {n} khung rảnh",
+    "s3_send_n": "Gửi {n} giờ rảnh",            # Khanh 26/11: "giờ rảnh" like the rest of the screen, not "khung"
     "s3_picked_title": "Giờ đã chọn",
     "s3_done": "Xong",
     "s3_sheet_title": "Chọn ngày xem",
