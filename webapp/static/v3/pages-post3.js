@@ -110,10 +110,9 @@
       var chars = Array.from(text).length, lines = text.split(/\r?\n/).filter(function (x) { return x.trim(); }).length;
       var regenBtn = ' <button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-regen>Tạo lại bài</button>';
       var banner = (regenNotice ? warn(esc(regenNotice) + (regenNoticeAction ? regenBtn : '')) : '') + (outdated ? warn('<b>Thông tin căn đã đổi</b>' + regenBtn) : '');
-      return banner + '<section class="v3-post-prev"><div class="v3-post-ph"><span>Xem trước</span><span data-prev-channel>' + esc(channelName()) + '</span></div>' +
+      return banner + '<section class="v3-post-prev"><div class="v3-post-ph"><span>Xem trước</span><span class="v3-post-ph__r"><span data-prev-channel>' + esc(channelName()) + '</span><button type="button" class="v3-snd-edit" data-edit-post>' + I.pencil(14) + 'Sửa bài</button></span></div>' +
         '<div class="v3-post-card tn-post" data-post-text tabindex="0">' + esc(text) + '</div>' +
         '<p class="v3-post-meta"><span>Ký tự <b class="tn-num">' + chars + '</b></span><span>Dòng <b class="tn-num">' + lines + '</b></span><span>Ngôn ngữ <b class="tn-num">' + langs.length + '/' + LANGS.length + '</b></span></p></section>' +
-        '<p class="v3-post-use"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide v3-post-share" data-share>' + I.share(18) + '<span>Chia sẻ lên <span data-share-ch>' + esc(channelName()) + '</span></span></button></p>' +
         (canUseDescription ? '<p class="v3-post-use"><button type="button" class="tn-btn tn-btn--soft tn-btn--wide" data-use-desc>Dùng làm mô tả căn</button></p>' : '') +
         '<p class="v3-post-fn">' + I.doc(16) + '<span>Ảnh đầu tiên làm ảnh bìa. Chia sẻ chỉ gửi chữ của bài, ảnh đăng kèm từ máy. Bấm Sửa bài để chỉnh lời.</span></p>';
     }, { what: 'bài đăng', skeleton: postSkeleton(), errorHtml: U3.loadError('bài đăng', 'listings'),
@@ -166,7 +165,7 @@
     body.addEventListener('click', function (e) {
       if (e.target.closest('[data-regen]')) regenerate();
       if (e.target.closest('[data-use-desc]')) useAsDescription();
-      if (e.target.closest('[data-share]')) share();
+      if (e.target.closest('[data-edit-post]')) editPost();
     });
     /* Sua bai: PUT /api/post/<id> { lang, text }. Bai trong / ngon ngu tra phi bi tu choi: hien loi cua may chu trong to. */
     function editPost() {
@@ -192,7 +191,8 @@
       buttons: function () {
         if (!loadedPost) return {};
         if (!text) return { main: { text: 'Tạo bài đăng', onClick: generate, disabled: busy, loading: busy } };
-        return { main: { text: 'Sửa bài', onClick: editPost }, secondary: { text: 'Sao chép', onClick: function () { copyOut(text, 'Đã sao chép'); } } };
+        /* Mau T6 (bo mau duyet 23/11): nut day = Sao chep bai dang + Chia se; Sua bai nam o dau khung Xem truoc. */
+        return { main: { text: 'Sao chép bài đăng', onClick: function () { copyOut(text, 'Đã sao chép'); } }, secondary: { text: 'Chia sẻ', onClick: share } };
       }
     };
   });

@@ -3,7 +3,8 @@
 
 Mẫu có: nhóm ảnh kèm bài (ảnh đầu = ảnh bìa), nhóm "Đăng ở đâu" với Kênh (Facebook / Zalo / Nhóm Telegram) + Ngôn ngữ,
 khối Xem trước ghi tên kênh, dòng chú thích, và Chia sẻ.
-Giữ quyết định cũ (tests/test_v3_admin.py): có bài thì nút đáy là Sửa bài + Sao chép; chưa có bài là Tạo bài đăng.
+Khanh 27/11 (theo quyết định mới nhất = mẫu T6): có bài thì nút đáy là Sao chép bài đăng + Chia sẻ, Sửa bài ở đầu khung
+Xem trước; chưa có bài là Tạo bài đăng.
 
 Khuôn như tests/test_v3_qa1.py: server.py thật (DB tạm, WEBAPP_DEV), Chromium thật, Telegram giả, khung 390x844.
 API của màn (GET /api/listing/<id>, GET /api/post/<id>) trả bằng page.route để cố định dữ liệu.
@@ -123,6 +124,10 @@ def buttons(page):
     return ev(page, "return [...document.querySelectorAll('.actionbar__btn')].filter(vis).map(b => b.textContent.trim());")
 
 
+def share_btn(page):
+    page.click(".actionbar__btn:has-text('Chia sẻ')")
+
+
 def bar_top(page):
     return ev(page, "const t = [...document.querySelectorAll('.actionbar__btn')].filter(vis).map(b => b.getBoundingClientRect().top); return t.length ? Math.min(...t) : innerHeight;")
 
@@ -150,7 +155,8 @@ def test_first_frame_has_photos_channels_preview_and_main_button(world):
         assert info["head"] == info["on"][0], "đầu khối Xem trước ghi tên kênh đang chọn"
         assert info["chBottom"] < top, "kênh nằm trong khung đầu, trên nút đáy"
         assert info["prevTop"] + 24 < top, ("dòng đầu bài xem trước thấy được trên nút đáy", info["prevTop"], top)
-        assert sorted(buttons(p)) == ["Sao chép", "Sửa bài"], "giữ quyết định nút đáy của test_v3_admin (phụ trái, chính phải)"
+        assert sorted(buttons(p)) == ["Chia sẻ", "Sao chép bài đăng"], "nút đáy theo mẫu T6"
+        assert ev(p, "return vis(document.querySelector('[data-edit-post]'));"), "Sửa bài ở đầu khung Xem trước"
         assert "Ảnh đầu tiên làm ảnh bìa" in p.inner_text("body")
         out = ROOT / "ui" / "v3fix-2026-11-27" / "sau"
         out.mkdir(parents=True, exist_ok=True)
@@ -175,7 +181,7 @@ def test_share_to_telegram_group_opens_share_box_with_post_text(world):
     p = open_post(world)
     try:
         p.click("[data-channel='telegram']")
-        p.click("[data-share]")
+        share_btn(p)
         p.wait_for_timeout(200)
         links = p.evaluate("() => window.__tglinks")
         assert len(links) == 1 and links[0].startswith("https://t.me/share/url?"), links
@@ -188,7 +194,7 @@ def test_share_to_facebook_copies_and_says_paste(world):
     p = open_post(world)
     try:
         p.click("[data-channel='facebook']")
-        p.click("[data-share]")
+        share_btn(p)
         p.wait_for_selector("#toast:not([hidden])", timeout=3000)
         msg = p.inner_text("#toast")
         assert "Đã sao chép" in msg and "Facebook" in msg, msg
@@ -215,7 +221,7 @@ def test_state_empty_keeps_channels_and_create_button(world):
         assert "Chưa có bài Tiếng Việt" in t
         assert ev(p, "return [...document.querySelectorAll('[data-channel]')].filter(vis).length;") == 3
         assert buttons(p) == ["Tạo bài đăng"]
-        assert ev(p, "return !document.querySelector('[data-share]');"), "chưa có bài thì không có Chia sẻ"
+        assert "Chia sẻ" not in buttons(p), "chưa có bài thì không có Chia sẻ"
     finally:
         close(p)
 

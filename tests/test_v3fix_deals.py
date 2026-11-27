@@ -2,7 +2,7 @@
 
 Quyết định giữ (không theo mẫu 19/11): Khanh 23/11 (docs/design/v3-qa3-spec-2026-11-23.md) phí sàn tính theo hoa hồng,
 không "30% tiền thuê"; nút phí là "Đã nộp phí sàn" (không phải "Đã thu phí") và cần API.dealFeeBill chưa có trong api2.js;
-form sửa ở /deals/:id + nút "Lưu thay đổi" do test_v3_n5 ghim; F7 không có Giá chốt / Thời hạn thuê do test_v3_n4a ghim.
+form sửa ở /deals/:id + nút "Lưu thay đổi" do test_v3_n5 ghim. F7 theo QA3 Q15 từ vòng 2 (27/11): test cuối tệp.
 
 Khuôn như tests/test_v3_qa1.py: server.py thật (DB tạm, WEBAPP_DEV), Chromium thật, Telegram giả, khung 390x844.
 Chạy: python -m pytest tests/test_v3fix_deals.py -q
@@ -138,3 +138,26 @@ def test_deal_detail_fee_step_text(world, data, did, want, done):
     fee = [s for s in r["steps"] if s["k"] == "fee"]
     assert fee and want in fee[0]["t"] and fee[0]["done"] == done, (want, r["steps"])
     assert "30%" not in r["text"] and "Đã thu phí" not in r["text"], "Khanh 23/11: phí theo hoa hồng, nút là 'Đã nộp phí sàn'"
+
+
+# ----------------------------------------------------------------------------- vòng 2: F7 theo QA3 Q15 (trình duyệt thật)
+def test_f7_lease_chip_fills_box_and_numeric_keyboard(world):
+    page = open_page(world, "/deals/new", wait="[data-row=\"lease_months\"] [data-v]", settle=500)
+    try:
+        inp = page.locator("input[name=\"lease_months\"]")
+        assert inp.get_attribute("inputmode") == "numeric" and inp.get_attribute("type") == "text"
+        page.click("[data-row=\"lease_months\"] [data-v=\"12\"]")
+        page.wait_for_timeout(150)
+        assert inp.input_value() == "12"
+        on = page.evaluate("() => [...document.querySelectorAll('[data-row=\"lease_months\"] [data-v]')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.getAttribute('data-v'))")
+        assert on == ["12"], on
+        inp.fill("18")
+        page.wait_for_timeout(100)
+        on = page.evaluate("() => [...document.querySelectorAll('[data-row=\"lease_months\"] [data-v]')].filter(b => b.getAttribute('aria-pressed') === 'true').length")
+        assert on == 0, "gõ tay số khác thì không chip nào bật"
+        out = ROOT / "ui" / "v3fix-2026-11-27" / "sau"
+        out.mkdir(parents=True, exist_ok=True)
+        page.evaluate("() => document.querySelector('[data-row=\"rent_price_vnd\"]').scrollIntoView({block: 'center'})")
+        page.screenshot(path=str(out / "26-ghi-nhan-hoa-hong-q15.png"))
+    finally:
+        close(page)

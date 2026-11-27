@@ -139,10 +139,11 @@
     fillRoutePre(pre, PF.query(), true);
     return F3.create(m, {
       polish: true, title: 'Ghi nhận hoa hồng', mainText: 'Lưu hoa hồng', what: 'form hoa hồng', clientField: true, clientLabel: pre.client_label, labels: preLabels(pre),
-      fieldMap: { commission_vnd: 'commission_amount', closed_at: 'closed_date', listing_id: 'listing_id' }, rankByClient: 'client_id',
+      fieldMap: { commission_vnd: 'commission_amount', closed_at: 'closed_date', listing_id: 'listing_id', rent_price_vnd: 'rent_price_vnd', move_in_date: 'move_in_date', lease_months: 'lease_months' }, rankByClient: 'client_id',
       /* closed_at too_far = ngày chốt ở tương lai (theo lịch Việt Nam); câu chung của form lịch xem không đúng ở đây */
       reasons: { closed_date: { too_far: 'Ngày chốt không được ở tương lai.', bad_date: 'Ngày chốt chưa đúng.' } },
-      validate: needClient,
+      validate: function (v) { var errs = needClient(v), le = F3.leaseError(v.lease_months); if (le) errs.lease_months = le; return errs; },
+      afterPaint: function (body) { F3.leaseChips(body); },
       load: function () {
         return validateRoutePrefill(pre, true).then(function (r) {
           return { sub: r.note, values: { client_id: pre.client_id || '', listing_id: pre.listing_id ? [pre.listing_id] : [] }, labels: preLabels(pre) };
@@ -155,6 +156,12 @@
           { name: 'commission_amount', label: 'Hoa hồng nhận được', type: 'money', required: true, placeholder: '14tr' },
           { name: 'closed_date', label: 'Ngày chốt', type: 'date', max: today }
         ] },
+        /* QA3 Q15a (Khanh 23/11): dieu khoan chi de ghi, khong tinh phi tu gia chot. */
+        { title: 'Điều khoản (chỉ để ghi)', fields: [
+          { name: 'rent_price_vnd', label: 'Giá thuê mỗi tháng', type: 'money', optional: true, placeholder: '17tr' },
+          { name: 'move_in_date', label: 'Ngày dọn vào', type: 'date', optional: true },
+          { name: 'lease_months', label: 'Thời hạn thuê (tháng)', type: 'text', optional: true, maxlength: 3, placeholder: 'Gõ số tháng khác' }
+        ] },
         { title: 'Ghi chú', fields: [{ name: 'notes', label: 'Nội dung ghi chú', type: 'textarea', optional: true, rows: 3 }] }
       ],
       values: { client_id: pre.client_id || '', listing_id: pre.listing_id ? [pre.listing_id] : [], closed_date: today() },
@@ -163,6 +170,9 @@
         if (v.client_id) b.client_id = v.client_id; else b.client_name = String(v.client_name || '').trim();   // đã chọn hồ sơ thì không gửi tên gõ
         if (v.listing_id && v.listing_id.length) b.listing_id = v.listing_id[0];
         if (v.closed_date) b.closed_date = v.closed_date;
+        if (String(v.rent_price_vnd || '').trim()) b.rent_price_vnd = money(v.rent_price_vnd);
+        if (v.move_in_date) b.move_in_date = v.move_in_date;
+        if (F3.leaseValue(v.lease_months) !== null) b.lease_months = F3.leaseValue(v.lease_months);
         if (String(v.notes || '').trim()) b.notes = v.notes.trim();
         return b;
       },
@@ -208,7 +218,7 @@
           { name: 'pronoun', label: 'Cách xưng hô', type: 'chips', options: [['anh', 'Anh'], ['chị', 'Chị']] }] },
         { title: 'Liên hệ', fields: [
           { name: 'phone', label: 'Số điện thoại', type: 'tel', required: true, placeholder: '0905 123 456' },
-          { name: 'zalo', label: 'Zalo', type: 'tel', optional: true, placeholder: '0905 123 456', hint: 'Gõ "xoa" để bỏ số Zalo.' },
+          { name: 'zalo', label: 'Zalo', type: 'tel', optional: true, placeholder: '0905 123 456', hint: 'Để trống ô này để bỏ số Zalo.' },
           { name: 'facebook', label: 'Facebook', type: 'text', optional: true, maxlength: 200, placeholder: 'facebook.com/ten' }] }
       ],
       load: function () {

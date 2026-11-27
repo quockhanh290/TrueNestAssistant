@@ -283,8 +283,10 @@ def test_a_only_head_row_then_chips_before_list(tmp_path):
         if "hidden" not in c.attrs:
             before.append(c)
     desc = [(c.tag, sorted(c.cls), c.attrs.get("id")) for c in before]
-    assert len(before) == 2 and "v3-lhead" in before[0].cls and before[1].attrs.get("id") == "chips", \
-        "trước danh sách chỉ được: .v3-lhead rồi #chips; đang có %s" % desc
+    # Bản đồ trang 23/11 09:12 (93c72699, sau test này 22/11): hai lối Căn đã gửi / Bài đăng sẵn nằm DƯỚI thanh lọc.
+    assert len(before) == 3 and "v3-lhead" in before[0].cls and before[1].attrs.get("id") == "chips" \
+        and "data-lnav" in before[2].attrs, \
+        "trước danh sách chỉ được: .v3-lhead, #chips rồi [data-lnav]; đang có %s" % desc
 
 
 @needs_node

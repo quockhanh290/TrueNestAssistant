@@ -1094,3 +1094,7 @@ details.v3-disc>summary svg{flex:none}
 .v3-dstep.is-done .v3-dstep__dot{background:var(--b-primary)}
 .v3-dstep__t{font:600 15px/20px var(--f-body);color:var(--b-ink)}
 .v3-dstep__s{font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+/* V3FIX vong 2 (27/11): F7 cham chip thoi han thue (QA3 Q15a); dau khung Xem truoc bai dang co nut Sua bai (mau T6). */
+.v3-lease{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.v3-lease .v3-chip[aria-pressed="true"]{background:var(--b-primary);border-color:var(--b-primary);color:var(--b-on-primary)}
+.v3-post-ph__r{display:inline-flex;align-items:center;gap:8px}

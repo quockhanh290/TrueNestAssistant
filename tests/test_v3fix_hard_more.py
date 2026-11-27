@@ -86,8 +86,8 @@ def test_deals_list_and_detail_use_giao_dich(world):
     try:
         t = page_text(page)
         assert "2 giao dịch" in t, t[:800]
-        # Nhãn ô "Deal" còn bị test_v3_qa2 ghim (chờ điều phối); mọi chữ thường "deal" khác phải hết.
-        assert not re.findall(r"\bdeal\b", t), t[:800]
+        # Khanh 27/11 (theo quyết định mới nhất): cả nhãn ô cũng thành "Giao dịch", không còn chữ "deal" nào.
+        assert not re.findall(r"\bdeal\b", t, re.I), t[:800]
     finally:
         close(page)
     page = open_page(world, "/deals/d1", mocks=[(r"/api/deals", 200, DEALS)])

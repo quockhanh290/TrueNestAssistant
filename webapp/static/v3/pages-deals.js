@@ -58,7 +58,7 @@
        * month_summary (đã nộp / còn nợ). Bỏ "N giao dịch · hoa hồng X" theo nhóm: nhóm closed của máy chủ = đã nộp HOẶC được miễn,
        * nên giao dịch khách riêng phí 0 nằm ở negotiating và ô "đã trả" ghi "0 giao dịch" cạnh "1 giao dịch" (ảnh 31). */
       var h = '<div class="v3-tiles">' +
-        U3.tile({ icon: 'check', acc: 'blue', label: 'Deal', value: total, hint: 'đã chốt trong tháng' }) +
+        U3.tile({ icon: 'check', acc: 'blue', label: 'Giao dịch', value: total, hint: 'đã chốt trong tháng' }) +
         U3.tile({ icon: 'card', acc: 'green', label: 'Hoa hồng ' + monthLabel, value: UI.fmtMoney(data.month_total), hint: total ? 'tổng ' + total + ' giao dịch' : 'chưa có giao dịch' }) + '</div>';
       h += '<div class="v3-count"><span>' + (total ? '<b>' + total + ' giao dịch</b>' : 'Chưa có giao dịch trong tháng') + '</span>' +
         goLink('/deals/new', I.plus(16) + 'Ghi nhận hoa hồng', 'tn-btn tn-btn--soft tn-btn--sm') + '</div>';
@@ -137,7 +137,7 @@
       commission.addEventListener('change', function () { window.TrueNestForms.moneyCommit(this); paintCommissionError(); });
       U3.nativeDateTime(box);
       box.querySelector('[data-delete]').addEventListener('click', function () {
-        PF.haptic.tap(); PF.confirm('Xóa deal này? Thao tác không thể hoàn tác và admin sẽ được báo.', function (ok) {
+        PF.haptic.tap(); PF.confirm('Xóa giao dịch này? Thao tác không thể hoàn tác và admin sẽ được báo.', function (ok) {
           if (!ok) return;
           API.cancelDeal(id, key).then(function (res) {
             PF.haptic.success();

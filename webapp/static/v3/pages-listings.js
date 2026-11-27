@@ -210,11 +210,11 @@
       '<button type="button" class="v3-sq" data-select-start aria-label="Chọn để gửi" title="Chọn để gửi">' + I.send(20) + '</button>' +
       '<a class="v3-sq v3-sq--add" href="' + U3.href('/listings/new') + '" data-go="/listings/new" aria-label="Thêm căn" title="Thêm căn">' + I.plus(20) + '</a></div>' +
       '<div class="v3-chips" id="chips"></div>' +
-      '<div id="listings-list" aria-live="polite"></div>' +
       '<div data-lnav>' + U3.rows([
         U3.row({ to: '/shares', icon: 'share', label: 'Căn đã gửi' }),
         U3.row({ to: '/tools/marketing', icon: 'image', label: 'Bài đăng sẵn' })
       ]) + '</div>' +
+      '<div id="listings-list" aria-live="polite"></div>' +
       '<div class="v3-cnt"><span id="l-sum"></span></div><div class="v3-foot" id="l-foot"></div></div>';
     var $ = function (id) { return el.querySelector('#' + id); };
     var listEl = $('listings-list'), chipsEl = $('chips'), badgeEl = $('filter-badge'), filterBtn = $('filter-btn'), searchEl = $('search'), footEl = $('l-foot');
