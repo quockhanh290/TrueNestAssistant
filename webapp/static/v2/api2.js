@@ -376,6 +376,7 @@
     previewPostDescription: function (id, add) { return request('GET', '/api/post/' + seg(id) + '/description-preview', { lang: 'vi', add: (add || []).join(',') }); },
     confirmListingDescription: function (id, text) { return request('POST', '/api/listing/' + seg(id) + '/description/confirm', null, { text: text }, { 'Idempotency-Key': newKey() }); },
     postSettings: function () { return request('GET', '/api/post-settings'); },
+    postPreview: function () { return request('GET', '/api/post/preview'); },
     setPostSettings: function (values) { return request('PUT', '/api/post-settings', null, values); },
     /** PUT /api/post/<id> { lang, text } -> { lang, langs }. Lỗi 400 empty | bad_lang | tier_required, 404; đều có error_vi. */
     savePost: function (id, lang, text) { return request('PUT', '/api/post/' + seg(id), null, { lang: lang, text: text }); },

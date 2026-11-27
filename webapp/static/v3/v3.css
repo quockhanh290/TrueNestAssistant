@@ -1065,3 +1065,32 @@ details.v3-disc>summary svg{flex:none}
 .v3-vwnew [data-row="date"] [data-hint],.v3-vwnew [data-row="time"] [data-hint],.v3-vwnew [data-date-display]{display:none !important}
 .v3-vwbusy{margin:2px 0 0;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
 .v3-vwbusy[hidden]{display:none}
+/* V3FIX settings-post: Bai dang hien gi (/settings/post) theo QA3 Q9 (Khanh 23/11): khoi Noi dung (ngon ngu + chu ky),
+   cong tac, dong trang thai da luu/chua luu, khung Xem thu bai dang. Mau chi qua token. */
+.v3-spost{padding:16px}
+.v3-spost__lb{display:block;margin:4px 4px 8px;font:500 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-spost__langs{flex-wrap:wrap;overflow:visible;margin-bottom:10px}
+.v3-spost__langs .v3-chip{background:var(--b-surface-2);border-color:transparent;user-select:none}
+.v3-spost__langs .v3-chip.is-on{background:var(--b-primary);color:var(--b-on-primary);font-weight:600}
+.v3-spost__sig{box-sizing:border-box;display:block;width:100%;min-height:64px;padding:10px 12px;border:0;border-radius:var(--r-field);background:var(--b-surface-2);color:var(--b-ink);font:400 16px/22px var(--f-body);resize:vertical}
+.v3-spost__sig::placeholder{color:var(--b-ink-3);opacity:1}
+.v3-spost .tn-fnote{margin:6px 4px 0}
+.v3-spost__msg{margin:12px 6px;font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-spost__msg.is-dirty{color:var(--b-soon);font-weight:600}
+.v3-spost__msg.is-ok{color:var(--b-open);font-weight:600}
+.v3-spost__msg.is-bad{color:var(--b-urgent);font-weight:600}
+.v3-spost-pv{padding:14px 16px;margin-top:4px}
+.v3-spost-pv[hidden]{display:none}
+.v3-spost-pv__h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;font:500 12px/16px var(--f-mono);color:var(--b-ink-2)}
+.v3-spost-pv__h b{font-weight:500}
+.v3-spost-pv__src{margin:0 0 6px;font:400 13px/18px var(--f-body);color:var(--b-ink-3)}
+.v3-spost-pv__t{white-space:pre-wrap;word-break:break-word;font:400 14px/21px var(--f-body);color:var(--b-ink);user-select:text}
+/* V3FIX deals (27/11): mot o phi san rong het hang + moc Chot thue -> Phi san o chi tiet giao dich (mau L3/L4) */
+.v3-tiles--one{grid-template-columns:minmax(0,1fr)}
+.v3-dsteps{list-style:none;margin:12px 0 0;padding:4px 16px}
+.v3-dstep{position:relative;display:flex;flex-direction:column;gap:2px;padding:12px 0 12px 24px}
+.v3-dstep + .v3-dstep{border-top:1px solid var(--b-line)}
+.v3-dstep__dot{position:absolute;left:2px;top:17px;width:10px;height:10px;border-radius:50%;background:var(--b-line)}
+.v3-dstep.is-done .v3-dstep__dot{background:var(--b-primary)}
+.v3-dstep__t{font:600 15px/20px var(--f-body);color:var(--b-ink)}
+.v3-dstep__s{font:400 13px/18px var(--f-body);color:var(--b-ink-2)}

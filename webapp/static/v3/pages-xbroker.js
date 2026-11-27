@@ -62,8 +62,8 @@
   App.route('/xbroker', 'Yêu cầu đang tìm', function (ctx) {
     ctx.el.innerHTML = U3.page('Yêu cầu đang tìm',
       '<div class="v3-seg" role="tablist" aria-label="Yêu cầu liên môi giới">' +
-        '<button type="button" role="tab" data-xb-tab="mine" aria-selected="true">Tôi gửi <span data-xb-mine-count>0</span></button>' +
-        '<button type="button" role="tab" data-xb-tab="incoming" aria-selected="false">Gửi tới tôi <span data-xb-incoming-count>0</span></button>' +
+        '<button type="button" role="tab" data-xb-tab="mine" aria-selected="true">Tôi gửi <span data-xb-mine-count></span></button>' +
+        '<button type="button" role="tab" data-xb-tab="incoming" aria-selected="false">Gửi tới tôi <span data-xb-incoming-count></span></button>' +
       '</div><div data-xb-panel="mine"><div data-mine></div></div><div data-xb-panel="incoming" hidden><div data-list></div></div>');
     var list = ctx.el.querySelector('[data-list]'), mine = ctx.el.querySelector('[data-mine]');
     var holding = false, holdError = '', loader, active = 'mine', incomingReady = false;
@@ -89,7 +89,9 @@
       return '<div class="tn-rows v3-grp">' + rows.map(xbMineRow).join('') + '</div>';
     }, {
       what: 'yêu cầu đã gửi', skeleton: U3.clientSkeleton(3, false), errorHtml: U3.loadError('yêu cầu đã gửi'),
-      empty: UI.emptyState('link', 'Chưa gửi yêu cầu nào', 'Mở một khách rồi bấm Tìm liên môi giới để gửi yêu cầu.')
+      /* V3FIX 27/11: lối tạo yêu cầu thật là nút "Đăng tìm liên môi giới" ở chi tiết khách (pages-clients data-xpost) -> dẫn tới danh sách khách. */
+      empty: UI.emptyState('link', 'Chưa gửi yêu cầu nào', 'Mở một khách rồi bấm Đăng tìm liên môi giới để gửi yêu cầu.',
+        '<a class="tn-btn tn-btn--soft" href="' + U3.href('/clients') + '" data-go="/clients">Chọn khách để đăng tìm</a>')
     });
     loader = UI.load(list, function () { return API.xbroker(); }, function (data) {
       var all = data.requests || [];
