@@ -1,0 +1,24 @@
+# Kiem song mini app tu NGOAI (PILOTPREP 27/11): GET <WEBAPP_URL>/api/health qua Internet.
+# 2 lan hong lien -> bot ops bao + lenh staging_tunnel_fix.sh; WEBAPP_URL doi -> bao link /s/ cu da chet.
+# Bat (chua bat): install.sh roi systemctl enable --now truenest-public-check@staging.timer
+# Khi co ten mien + Caddy van giu duoc (kiem ca DNS/Caddy/Cloudflare).
+[Unit]
+Description=TrueNest public mini app health check (%i)
+ConditionPathExists=/etc/truenest/%i.env
+
+[Service]
+Type=oneshot
+User=truenest
+Group=truenest
+WorkingDirectory=/opt/truenest/app/current/%i
+EnvironmentFile=-/etc/truenest/ops.env
+EnvironmentFile=/etc/truenest/%i.env
+Environment=OPS_ALERT_DIR=/var/lib/truenest/ops/alerts TRUENEST_ENV=%i PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/truenest/venv/bin/python -m tgkit.public_health --env %i
+TimeoutStartSec=60
+MemoryMax=150M
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/truenest/ops
