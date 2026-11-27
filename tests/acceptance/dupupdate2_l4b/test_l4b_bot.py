@@ -41,7 +41,9 @@ def _assert_pick_button(markup, token, old_id):
     assert len(pick) == 1, [b.text for b in _buttons(markup)]
     btn = pick[0]
     assert btn.web_app and btn.web_app.url, "nút phải mở mini app"
-    assert re.search(r"/v2/dupupdate/" + re.escape(token) + r"(/|$)", btn.web_app.url), btn.web_app.url
+    from core import config  # V3CUT 27/11: tiền tố theo công tắc WEBAPP_UI, không cứng /v2
+    ui = config.WEBAPP_UI if config.WEBAPP_UI in ("v2", "v3") else "v2"
+    assert re.search(r"/" + ui + r"/dupupdate/" + re.escape(token) + r"(/|$)", btn.web_app.url), btn.web_app.url
     assert not labels_overflow(markup.inline_keyboard), [b.text for b in _buttons(markup)]
     assert_capped(markup)
 

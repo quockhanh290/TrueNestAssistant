@@ -120,7 +120,8 @@ def test_mf1_menu_button_still_opens_the_mini_app():
     # must-stay (green on main): the chat menu button (feat_menu.py:99-101) is unchanged.
     sent = _menu_sent()
     assert isinstance(sent.menu_button, MenuButtonWebApp)
-    assert sent.menu_button.web_app.url.endswith("/v2/")
+    # V3CUT 27/11 (Khanh chuyển v3 qua công tắc WEBAPP_UI): đuôi theo công tắc, không cứng /v2/
+    assert sent.menu_button.web_app.url.endswith("/%s/" % (config.WEBAPP_UI if config.WEBAPP_UI in ("v2", "v3") else "v2"))
 
 
 def test_mf1_every_menu_command_has_a_handler_and_no_handler_is_removed(monkeypatch, tmp_path):

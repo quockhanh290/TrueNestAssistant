@@ -131,11 +131,11 @@
     });
   }
 
-  /* ---------------------------------------------------------------- /tools (đã bỏ trang, TOOLSREGROUP 23/11)
-   * Link cũ / tin bot còn trỏ /tools (có thể kèm ?x=...): v3 không còn trang này nhưng v2 vẫn đăng ký /tools, nên nếu
-   * không chặn thì rơi về trang Công cụ của v2 (không có khung v3-page). Bí danh ở lớp điều hướng: /tools -> '/'
-   * (trang chính v3), không đăng ký route nào. /tools/marketing, /tools/templates... không bị đụng. */
-  function legacyTools(path) { return /^\/tools(\?|$)/.test(String(path || '')) ? '/' : path; }
+  /* ---------------------------------------------------------------- /tools (đã bỏ trang, TOOLSREGROUP 23/11; V3CUT bước 0, 27/11)
+   * Link cũ / tin bot còn trỏ /tools (có thể kèm ?x=...): v3 không còn trang này và không nạp v2/pages-tools.js nữa.
+   * Bí danh ở lớp điều hướng: /tools -> /listings (Quản lý căn), thay thế lịch sử, không đăng ký route nào.
+   * /tools/marketing, /tools/templates... không bị đụng. */
+  function legacyTools(path) { return /^\/tools(\?|$)/.test(String(path || '')) ? '/listings' : path; }
   ['go', 'replace'].forEach(function (name) {
     var raw = App[name];
     App[name] = function (path, query) { return raw.call(App, legacyTools(path), legacyTools(path) === path ? query : undefined); };
@@ -143,7 +143,7 @@
   var rawStart = App.start;
   App.start = function (hostEl) {
     var r = rawStart.call(App, hostEl);
-    if (/^\/tools$/.test(App.current())) App.replace('/');   /* mở thẳng /v3/tools (path đã tách ?query) */
+    if (/^\/tools$/.test(App.current())) App.replace('/listings');   /* mở thẳng /v3/tools (path đã tách ?query) */
     return r;
   };
 
@@ -223,7 +223,8 @@
       var items = d.items || [], mine = items.filter(function (x) { return !x.builtin; }), builtin = items.filter(function (x) { return x.builtin; });
       var lim = d.limits || {}, full = lim.custom_max && lim.custom_count >= lim.custom_max;
       var h = '<div class="tn-rows v3-grp">' + ctxRow(d.context, st) + '</div>';
-      h += UI.sec('Mẫu có sẵn', '<span class="tn-sec__n">' + builtin.length + '</span>') + '<div class="tn-rows v3-grp">' + builtin.map(listRow).join('') + '</div>';
+      /* V3FIX 27/11 (mẫu T3: nút + thấy ngay khung đầu): lối Thêm mẫu ở đầu nhóm đầu tiên, không phải cuộn qua 8 mẫu có sẵn. */
+      h += UI.sec('Mẫu có sẵn', '<span class="tn-sec__n">' + builtin.length + '</span>' + (full ? '' : ' ' + U3.secLink('/tools/templates/new', '+ Thêm mẫu'))) + '<div class="tn-rows v3-grp">' + builtin.map(listRow).join('') + '</div>';
       h += UI.sec('Mẫu của ' + UI.address(), '<span class="tn-sec__n">' + mine.length + '</span>');
       if (mine.length) h += '<div class="tn-rows v3-grp">' + mine.map(listRow).join('') + '</div>';
       else h += '<div class="tn-card">' + UI.note('doc', UI.addressText('__ADDRESS__ chưa có mẫu riêng. Mẫu riêng giúp gửi nhanh câu __ADDRESS__ hay dùng.')) + (full ? '' : '<div class="v3-gap">' + goLink('/tools/templates/new', I.plus(16) + 'Thêm mẫu', 'tn-btn tn-btn--soft tn-btn--sm') + '</div>') + '</div>';

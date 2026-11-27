@@ -6,6 +6,8 @@ import sqlite3
 from pathlib import Path
 from urllib.parse import urlparse
 
+import pytest
+
 from core import config
 import db
 from reminders import feat_remind_backlog
@@ -166,7 +168,10 @@ def test_nothing_to_say_is_silent_and_viewing_reminders_stay_separate(tmp_path, 
     assert len(viewing.calls) == 1 and viewing.calls[0][0] == 502
 
 
-def test_today_matches_shared_items_and_buttons_have_six_three_limits(tmp_path, monkeypatch):
+@pytest.mark.parametrize("ui", ["v2", "v3"])
+def test_today_matches_shared_items_and_buttons_have_six_three_limits(tmp_path, monkeypatch, ui):
+    # Khanh 27/11: nut Dashboard theo cong tac WEBAPP_UI (docs/design/v3-cutover-plan-2026-11-26.md).
+    monkeypatch.setattr(config, "WEBAPP_UI", ui)
     now = _setup(tmp_path, monkeypatch)
     bot = FakeBot()
     _run(bot, now)
@@ -180,10 +185,22 @@ def test_today_matches_shared_items_and_buttons_have_six_three_limits(tmp_path, 
     buttons = [button for row in markup.inline_keyboard for button in row]
     assert len(buttons) <= 6 and all(len(row) <= 3 for row in markup.inline_keyboard)
     dashboard = next(button for button in buttons if button.text == "Dashboard")
-    assert dashboard.web_app.url.endswith("/v2/dashboard")
+    assert dashboard.web_app.url.endswith(f"/{ui}/dashboard")
 
 
-def test_all_web_app_buttons_use_registered_mini_app_routes(tmp_path, monkeypatch):
+def _registered_routes(ui):
+    """Routes registered by the scripts that webapp/static/<ui>/index.html really loads."""
+    index = Path(f"webapp/static/{ui}/index.html").read_text(encoding="utf-8")
+    scripts = re.findall(r'src="/static/([^"?#]+\.js)', index)
+    route_text = "\n".join(Path("webapp/static", name).read_text(encoding="utf-8") for name in scripts)
+    return re.findall(r"App\.route\(\s*['\"]([^'\"]+)", route_text)
+
+
+@pytest.mark.parametrize("ui", ["v2", "v3"])
+def test_all_web_app_buttons_use_registered_mini_app_routes(tmp_path, monkeypatch, ui):
+    # Khanh 27/11: bang route lay tu index.html cua tien to dang bat (WEBAPP_UI), khong chi v2
+    # (docs/design/v3-cutover-plan-2026-11-26.md).
+    monkeypatch.setattr(config, "WEBAPP_UI", ui)
     now = _setup(tmp_path, monkeypatch)
     start, noon, end = feat_remind_digests._bounds(now)
     built = [feat_remind_digests._morning(501, now, start, noon, end),
@@ -191,14 +208,14 @@ def test_all_web_app_buttons_use_registered_mini_app_routes(tmp_path, monkeypatc
              feat_remind_digests._evening(501, now.replace(hour=21), start, noon, end)]
     urls = [button.web_app.url for item in built if item
             for row in item[1].inline_keyboard for button in row if button.web_app]
-    route_text = "\n".join(path.read_text(encoding="utf-8")
-                             for path in Path("webapp/static/v2").glob("*.js"))
-    routes = re.findall(r"App\.route\(\s*['\"]([^'\"]+)", route_text)
+    routes = _registered_routes(ui)
     assert urls and routes
     for url in urls:
-        path = urlparse(url).path.removeprefix("/v2") or "/"
+        raw = urlparse(url).path
+        assert raw.startswith(f"/{ui}/") or raw == f"/{ui}", url
+        path = raw.removeprefix(f"/{ui}") or "/"
         assert any(re.fullmatch(route.replace(":id", "[^/]+"), path)
-                   for route in routes)
+                   for route in routes), (ui, url)
 
 
 def test_eighty_task_lines_remain_text_with_capped_buttons(tmp_path, monkeypatch):

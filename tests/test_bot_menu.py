@@ -6,6 +6,8 @@ import re
 import sqlite3
 import time
 
+import pytest
+
 from core import config
 import db
 import db.today as today
@@ -121,16 +123,22 @@ def test_each_menu_keyboard_stays_within_round_menu_limits():
         assert all(len(row) <= 3 for row in markup.inline_keyboard)
 
 
-def test_direct_mini_app_buttons_use_the_v2_routes(monkeypatch):
+@pytest.mark.parametrize("ui", ["v2", "v3"])
+def test_direct_mini_app_buttons_use_the_v2_routes(monkeypatch, ui):
+    # Khanh 27/11: mini app MG chuyen v3 qua cong tac WEBAPP_UI (docs/design/v3-cutover-plan-2026-11-26.md).
     monkeypatch.setattr(config, "WEBAPP_URL", "https://mini.example")
+    monkeypatch.setattr(config, "WEBAPP_UI", ui)
     buttons = {button.text: button for row in feat_menu.main_menu_keyboard().inline_keyboard
                for button in row}
-    assert buttons["Dashboard"].web_app.url == "https://mini.example/v2/dashboard"
-    assert buttons["Hồ sơ"].web_app.url == "https://mini.example/v2/profile"
-    assert buttons["Cài đặt"].web_app.url == "https://mini.example/v2/settings"
+    assert buttons["Dashboard"].web_app.url == f"https://mini.example/{ui}/dashboard"
+    assert buttons["Hồ sơ"].web_app.url == f"https://mini.example/{ui}/profile"
+    assert buttons["Cài đặt"].web_app.url == f"https://mini.example/{ui}/settings"
 
 
-def test_post_init_sets_short_commands_and_menu_button_despite_an_error(caplog):
+@pytest.mark.parametrize("ui", ["v2", "v3"])
+def test_post_init_sets_short_commands_and_menu_button_despite_an_error(caplog, monkeypatch, ui):
+    # Khanh 27/11: nut menu theo cong tac WEBAPP_UI (docs/design/v3-cutover-plan-2026-11-26.md).
+    monkeypatch.setattr(config, "WEBAPP_UI", ui)
     class FakeBot:
         def __init__(self):
             self.commands = None
@@ -159,7 +167,7 @@ def test_post_init_sets_short_commands_and_menu_button_despite_an_error(caplog):
         command for command, _ in feat_menu.MENU_COMMANDS]
     assert FakeApp.bot.chat_id is None
     assert isinstance(FakeApp.bot.menu_button, MenuButtonWebApp)
-    assert FakeApp.bot.menu_button.web_app.url.endswith("/v2/")
+    assert FakeApp.bot.menu_button.web_app.url.endswith(f"/{ui}/")
     assert "Could not set bot commands" in caplog.text
 
 

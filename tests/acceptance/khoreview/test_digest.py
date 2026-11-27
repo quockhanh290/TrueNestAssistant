@@ -2,7 +2,7 @@
 Red on main: db/kho_review.py does not exist."""
 import datetime as dt
 
-from khoreview_harness import (A, B, BUTTON_TEXT, C, D, DAY, NAMES, PHONES, POST_PHONE, START_URL, T0, Recorder, kr,
+from khoreview_harness import (A, B, BUTTON_TEXT, C, D, DAY, NAMES, PHONES, POST_PHONE, START_URL, T0, start_url, Recorder, kr,
                                world)  # noqa: F401
 
 
@@ -26,7 +26,7 @@ def test_five_groups_send_one_message(world):
     assert len(rec.calls) == 1
     text, button, url = rec.calls[0]
     assert text.splitlines()[0] == "Kho: 5 nhóm tin cần chấm cùng căn hay khác căn (5 cặp)."   # spec 8.2 line 1
-    assert button == BUTTON_TEXT and url == START_URL                                            # spec 8.2 button
+    assert button == BUTTON_TEXT and url == start_url()                                          # spec 8.2 button; V3CUT 27/11 prefix = WEBAPP_UI
     rows = world.rows("SELECT COUNT(*) AS n FROM kho_review_pairs WHERE notified_at IS NULL")
     assert rows == [{"n": 0}]                                                                    # spec 8.1
 
@@ -143,7 +143,7 @@ def test_no_https_webapp_url_no_message(world, monkeypatch):
     assert kr().digest_due(path=world.path, now=T0 + 60) is None
     monkeypatch.setattr(config, "WEBAPP_URL", "https://truenest.test/")
     due = kr().digest_due(path=world.path, now=T0 + 60)
-    assert due is not None and due["url"] == "https://truenest.test/v2/admin/khoreview"         # trailing / dropped
+    assert due is not None and due["url"] == start_url()                                         # trailing / dropped; V3CUT 27/11 prefix = WEBAPP_UI
 
 
 def test_digest_does_not_need_the_bot_username(world, monkeypatch):

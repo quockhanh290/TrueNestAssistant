@@ -26,7 +26,13 @@ log = logging.getLogger(__name__)
 GROUP_BATCH = 5
 MAX_WAIT_SECONDS = 3 * 86400
 BUTTON_TEXT = "Mở trang chấm"
-REVIEW_PATH = "/v2/admin/khoreview"
+REVIEW_PATH = "/admin/khoreview"
+
+
+def webapp_path(path):
+    """Duong mini app moi gioi theo cong tac WEBAPP_UI (v2/v3), doc luc goi; gia tri la -> v2 (cung luat core.utils.webapp_url)."""
+    ui = config.WEBAPP_UI if config.WEBAPP_UI in ("v2", "v3") else "v2"
+    return "/" + ui + "/" + str(path).lstrip("/")
 PHOTO_TTL = 3600
 PHOTO_ROUTE = "/api/admin/khophoto/"
 
@@ -621,7 +627,7 @@ def digest_due(path=None, now=None):
     if len(found) > 5:
         lines.append("… và %d nhóm nữa" % (len(found) - 5))
     keys = [(r["a_id"], r["b_id"]) for _, rows in found for r in rows]
-    return {"text": "\n".join(lines), "button_text": BUTTON_TEXT, "url": base.rstrip("/") + REVIEW_PATH,
+    return {"text": "\n".join(lines), "button_text": BUTTON_TEXT, "url": base.rstrip("/") + webapp_path(REVIEW_PATH),
             "pair_keys": keys, "groups": [g for g, _ in found]}
 
 

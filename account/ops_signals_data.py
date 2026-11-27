@@ -39,7 +39,7 @@ def _name(broker_id, path):
 def _kho_review_url():
     from db import kho_review
     base = str(getattr(config, "WEBAPP_URL", "") or "")
-    return base.rstrip("/") + kho_review.REVIEW_PATH if base.startswith("https://") else ""
+    return base.rstrip("/") + kho_review.webapp_path(kho_review.REVIEW_PATH) if base.startswith("https://") else ""
 
 
 def kho_wait(now, path=None):

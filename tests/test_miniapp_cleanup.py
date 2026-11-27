@@ -52,19 +52,22 @@ class TestMiniAppCleanup(HTTPCase):
         return out
 
     def test_old_view_urls_redirect_to_v2_and_keep_parameters(self):
+        # Khanh 27/11: chuyen huong theo cong tac WEBAPP_UI, kiem ca v2 va v3 (docs/design/v3-cutover-plan-2026-11-26.md).
         cases = {
-            "/": "/v2/",
-            "/?view=listing&id=tg%3Aabc&foo=1": "/v2/listings/tg:abc?id=tg%3Aabc&foo=1",
-            "/?view=listing&id=tg%3Aabc&tab=post": "/v2/listings/tg:abc/post?id=tg%3Aabc&tab=post",
-            "/?view=batch&ids=a%2Cb": "/v2/listings?ids=a%2Cb",
-            "/?view=propose&request_id=mr%3Aabc": "/v2/xbroker/mr:abc?request_id=mr%3Aabc",
-            "/?view=xbroker": "/v2/xbroker",
-            "/?view=shares": "/v2/shares",
-            "/?view=intake&return=bot": "/v2/listings/new?return=bot",
+            "/": "/{ui}/",
+            "/?view=listing&id=tg%3Aabc&foo=1": "/{ui}/listings/tg:abc?id=tg%3Aabc&foo=1",
+            "/?view=listing&id=tg%3Aabc&tab=post": "/{ui}/listings/tg:abc/post?id=tg%3Aabc&tab=post",
+            "/?view=batch&ids=a%2Cb": "/{ui}/listings?ids=a%2Cb",
+            "/?view=propose&request_id=mr%3Aabc": "/{ui}/xbroker/mr:abc?request_id=mr%3Aabc",
+            "/?view=xbroker": "/{ui}/xbroker",
+            "/?view=shares": "/{ui}/shares",
+            "/?view=intake&return=bot": "/{ui}/listings/new?return=bot",
         }
-        for old, expected in cases.items():
-            status, location, _ = self._raw_get(old)
-            self.assertEqual((status, location), (302, expected), old)
+        for ui in ("v2", "v3"):
+            with patch.object(config, "WEBAPP_UI", ui):
+                for old, expected in cases.items():
+                    status, location, _ = self._raw_get(old)
+                    self.assertEqual((status, location), (302, expected.format(ui=ui)), (ui, old))
 
         # Red-before proof: restore the v1 static response in process.
         with patch.object(server.Handler, "_legacy_v1_redirect", lambda self, query: self._static("index.html")):
@@ -72,10 +75,12 @@ class TestMiniAppCleanup(HTTPCase):
                 self.assertEqual(self._raw_get("/?view=shares")[0], 302)
 
     def test_bot_links_use_the_single_v2_helper(self):
-        with patch.object(config, "WEBAPP_URL", "https://mini.example/"):
-            self.assertEqual(utils.webapp_url(), "https://mini.example/v2/")
-            self.assertEqual(utils.webapp_url("/listings/tg:abc", ids="x,y"),
-                             "https://mini.example/v2/listings/tg:abc?ids=x%2Cy")
+        # Khanh 27/11: mot ham dung link chung theo cong tac WEBAPP_UI (docs/design/v3-cutover-plan-2026-11-26.md).
+        for ui in ("v2", "v3"):
+            with patch.object(config, "WEBAPP_URL", "https://mini.example/"), patch.object(config, "WEBAPP_UI", ui):
+                self.assertEqual(utils.webapp_url(), f"https://mini.example/{ui}/")
+                self.assertEqual(utils.webapp_url("/listings/tg:abc", ids="x,y"),
+                                 f"https://mini.example/{ui}/listings/tg:abc?ids=x%2Cy")
         calls = "\n".join(p.read_text(encoding="utf-8") for p in _layout.root_py(ROOT, "feat_*.py"))
         self.assertNotRegex(calls, r"webapp_url\(\s*view\s*=")
         self.assertNotIn('"/v2/"', calls)

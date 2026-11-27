@@ -28,7 +28,7 @@ HIDE_AFTER_DAYS = 3
 CONFLICT_WINDOW_DAYS = 7
 DAY = 86400.0
 _EPS = 1.0                      # a day boundary computed from float timestamps may be 1 ulp short: allow one second
-KHOAGE_PATH = "/v2/admin/khoage"
+KHOAGE_PATH = "/admin/khoage"
 BUTTON_TEXT = "Xem tin cũ"
 
 
@@ -180,7 +180,7 @@ def _notify_holds(path, now):
                                            _broker_count(conn, _ids(h["available_ids"])))) for h in holds]
     sent = 0
     for hold_id, text in todo:
-        if kho_review.send_via_ops(text, BUTTON_TEXT, base.rstrip("/") + KHOAGE_PATH):
+        if kho_review.send_via_ops(text, BUTTON_TEXT, base.rstrip("/") + kho_review.webapp_path(KHOAGE_PATH)):
             with closing(connect(path)) as conn:
                 conn.execute("UPDATE kho_age_holds SET notified_at=? WHERE id=?", (now, hold_id))
                 conn.commit()

@@ -38,6 +38,13 @@ BROKER_TOKEN = "111111:KHOREVIEW_TEST_TOKEN"
 BOT_USERNAME = "truenest_test_bot"
 WEBAPP_URL = "https://truenest.test"                        # config.WEBAPP_URL in every test (spec v2 8)
 START_URL = f"{WEBAPP_URL}/v2/admin/khoreview"              # spec v2 8 (web_app button of the ops bot)
+
+
+def start_url():
+    """V3CUT 27/11: the ops-bot link follows the WEBAPP_UI switch (read at call time, unknown -> v2)."""
+    from core import config
+    ui = config.WEBAPP_UI if config.WEBAPP_UI in ("v2", "v3") else "v2"
+    return f"{WEBAPP_URL}/{ui}/admin/khoreview"
 OPS_TOKEN = "333333:KHOREVIEW_OPS"
 BUTTON_TEXT = "Mở trang chấm"                                # spec 8.2
 REAL_DB = str((pathlib.Path(r"D:\TrueNest\TrueNestAssistant") / "broker_bot.db").resolve()).lower()
