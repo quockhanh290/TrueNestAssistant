@@ -110,8 +110,8 @@ class SoftSignalReserve(unittest.IsolatedAsyncioTestCase):
     async def _fill(self, rl, n):
         async def ok():
             return 1
-        for _ in range(n):
-            await self._call(rl, "sendMessage", ok)
+        for i in range(n):   # distinct chats: fills the overall window without per-chat pacing
+            await rl.process_request(ok, (), {}, "sendMessage", {"chat_id": 1000 + i}, None)
 
     async def test_soft_dropped_when_fewer_than_10_free(self):
         rl = tg_rate_limit.IntakeRateLimiter(overall_time_period=60)
