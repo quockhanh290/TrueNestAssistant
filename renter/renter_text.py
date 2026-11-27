@@ -3029,7 +3029,7 @@ def booked_price_lines(lang, broker_name, payload):
 
 # Lịch rảnh v3 (owner approved 25/11/2026): public renter copy for the v3 schedule screen.
 _S3_SCHEDULE_KINDS = tuple((
-    "s3_heading s3_sub s3_loading_sub s3_sum_title s3_sum_title_one s3_sum_title_many s3_sum_title_days "
+    "s3_heading s3_sub s3_sub_many s3_loading_sub s3_sum_title s3_sum_title_one s3_sum_title_many s3_sum_title_days "
     "s3_days_one s3_days_many s3_hours_one s3_hours_many s3_day_caption s3_day_caption_one "
     "s3_day_caption_many s3_band_range s3_band_all s3_band_none s3_homes_title s3_homes_one "
     "s3_homes_many s3_agents_one s3_agents_many s3_homes_meta s3_contact_title s3_channel_phone "
@@ -3043,6 +3043,7 @@ KINDS = KINDS + _S3_SCHEDULE_KINDS
 _S3_SCHEDULE_TRANSLATIONS = {
     "en": {
         "s3_heading": "When are you free?", "s3_sub": "Pick every hour you're free. An agent will confirm one.",
+        "s3_sub_many": "Pick every hour you're free. Each agent will confirm one.",
         "s3_loading_sub": "Loading viewing hours…", "s3_sum_title": "free hours picked",
         "s3_sum_title_one": "free hour picked", "s3_sum_title_many": "free hours picked",
         "s3_sum_title_days": "free hours picked · {days}", "s3_days_one": "{n} day", "s3_days_many": "{n} days",
@@ -3069,6 +3070,7 @@ _S3_SCHEDULE_TRANSLATIONS = {
     },
     "vi": {
         "s3_heading": "Bạn rảnh lúc nào?", "s3_sub": "Chọn mọi giờ bạn rảnh. Môi giới sẽ chốt một giờ.",
+        "s3_sub_many": "Chọn mọi giờ bạn rảnh. Mỗi môi giới sẽ chốt một giờ.",
         "s3_loading_sub": "Đang tải giờ xem của các căn…", "s3_sum_title": "giờ rảnh đã chọn",
         "s3_sum_title_one": "giờ rảnh đã chọn", "s3_sum_title_many": "giờ rảnh đã chọn",
         "s3_sum_title_days": "giờ rảnh đã chọn · {days}", "s3_days_one": "{n} ngày", "s3_days_many": "{n} ngày",
@@ -3079,8 +3081,8 @@ _S3_SCHEDULE_TRANSLATIONS = {
         "s3_agents_one": "{n} môi giới", "s3_agents_many": "{n} môi giới", "s3_homes_meta": "{homes} · {brokers}",
         "s3_contact_title": "Môi giới liên hệ bạn qua", "s3_channel_phone": "Điện thoại",
         "s3_use_tg_phone": "Dùng số Telegram", "s3_send_none": "Chọn ít nhất 1 giờ để gửi",
-        "s3_send_n": "Gửi {n} khung rảnh", "s3_send_one": "Gửi {n} khung rảnh",
-        "s3_send_many": "Gửi {n} khung rảnh", "s3_picked_title": "Giờ đã chọn",
+        "s3_send_n": "Gửi {n} giờ rảnh", "s3_send_one": "Gửi {n} giờ rảnh",
+        "s3_send_many": "Gửi {n} giờ rảnh", "s3_picked_title": "Giờ đã chọn",
         "s3_picked_hint": "{hours} · {days}. Chạm một giờ để bỏ chọn.", "s3_done": "Xong",
         "s3_sheet_title": "Chọn ngày xem", "s3_sheet_hint": "Chỉ mở những ngày còn giờ xem được.",
         "s3_leg_open": "Còn giờ xem", "s3_leg_mark": "Có giờ đã chọn",
@@ -3093,6 +3095,7 @@ _S3_SCHEDULE_TRANSLATIONS = {
     },
     "ru": {
         "s3_heading": "Когда вы свободны?", "s3_sub": "Выберите все свободные часы. Агент подтвердит один из них.",
+        "s3_sub_many": "Выберите все свободные часы. Каждый агент подтвердит один из них.",
         "s3_loading_sub": "Загружаем часы для просмотра…", "s3_sum_title": "выбрано свободных часов",
         "s3_sum_title_one": "выбран свободный час", "s3_sum_title_many": "выбрано свободных часов",
         "s3_sum_title_days": "выбрано свободных часов · {days}", "s3_days_one": "{n} день", "s3_days_many": "{n} дней",
@@ -3117,6 +3120,7 @@ _S3_SCHEDULE_TRANSLATIONS = {
     },
     "zh": {
         "s3_heading": "您什么时候有空？", "s3_sub": "请选择所有空闲时段，经纪人会确认其中一个。",
+        "s3_sub_many": "请选择所有空闲时段，每位经纪人会各确认其中一个。",
         "s3_loading_sub": "正在加载看房时段…", "s3_sum_title": "已选空闲时段",
         "s3_sum_title_one": "已选空闲时段", "s3_sum_title_many": "已选空闲时段",
         "s3_sum_title_days": "已选空闲时段 · {days}", "s3_days_one": "{n}天", "s3_days_many": "{n}天",
@@ -3140,6 +3144,7 @@ _S3_SCHEDULE_TRANSLATIONS = {
     },
     "ko": {
         "s3_heading": "언제 시간이 되시나요?", "s3_sub": "가능한 시간을 모두 선택하세요. 중개인이 한 시간을 확정합니다.",
+        "s3_sub_many": "가능한 시간을 모두 선택하세요. 각 중개인이 한 시간을 확정합니다.",
         "s3_loading_sub": "방문 가능 시간을 불러오는 중…", "s3_sum_title": "선택한 가능 시간",
         "s3_sum_title_one": "선택한 가능 시간", "s3_sum_title_many": "선택한 가능 시간",
         "s3_sum_title_days": "선택한 가능 시간 · {days}", "s3_days_one": "{n}일", "s3_days_many": "{n}일",

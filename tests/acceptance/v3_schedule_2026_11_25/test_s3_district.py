@@ -6,6 +6,8 @@ through renter_rules.place_label(value, lang) (the same label the Offers screen 
 Screen: the second line of a home row is "<district> · <broker_name>", or just "<broker_name>" when district is null.
 Fixture homes of L and T are in Sơn Trà (compare_harness).
 """
+import pytest
+
 from s3_harness import L, T, app, phone, pick_homes, ready, rewrite_hook, rw, schedule_api  # noqa: F401
 
 
@@ -14,13 +16,14 @@ def _label(value, lang):
     return renter_rules.place_label(value, lang)
 
 
-def test_api_homes_carry_the_district_label(app, rw):
-    for lang in ("vi", "en"):
-        rid, _, _ = rw.scene(lang=lang)
-        pick_homes(app, rid, L, T)
-        homes = schedule_api(app, rid)["homes"]
-        assert homes and all(h.get("district") == _label("Sơn Trà", lang) for h in homes), \
-            [(h.get("title"), h.get("district")) for h in homes]
+@pytest.mark.parametrize("lang", ["vi", "en"])
+def test_api_homes_carry_the_district_label(app, rw, lang):
+    # one world per language: a renter holds only one open request (renter_already_has_open_request)
+    rid, _, _ = rw.scene(lang=lang)
+    pick_homes(app, rid, L, T)
+    homes = schedule_api(app, rid)["homes"]
+    assert homes and all(h.get("district") == _label("Sơn Trà", lang) for h in homes), \
+        [(h.get("title"), h.get("district")) for h in homes]
 
 
 def test_home_row_reads_district_then_agent(app, rw, phone):

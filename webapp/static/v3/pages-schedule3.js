@@ -81,7 +81,8 @@
     function homesHtml() {
       var rows = (data.homes || []).map(function (home) {
         var photo = home.thumb ? '<img src="' + UI.esc(home.thumb) + '" alt="">' : '<span class="s3-home__photo" data-photo-empty aria-hidden="true"></span>';
-        return '<article class="s3-home" data-schedule-home="' + UI.esc(home.key) + '"' + (data.focus_home === home.key ? ' data-schedule-focus' : '') + '>' + photo + '<div><strong>' + UI.esc(home.title) + '</strong><small>' + UI.esc(home.broker_name || '') + '</small></div><b>' + UI.esc(home.price_text || '') + '</b></article>';
+        var sub = home.district ? home.district + ' · ' + (home.broker_name || '') : (home.broker_name || '');
+        return '<article class="s3-home" data-schedule-home="' + UI.esc(home.key) + '"' + (data.focus_home === home.key ? ' data-schedule-focus' : '') + '>' + photo + '<div><strong>' + UI.esc(home.title) + '</strong><small>' + UI.esc(sub) + '</small></div><b>' + UI.esc(home.price_text || '') + '</b></article>';
       }).join('');
       return '<div class="s3-section-head"><h2>' + UI.esc(t('s3_homes_title')) + '</h2><span>' + UI.esc(t('s3_homes_meta', { homes: counted('s3_homes_one', 's3_homes_many', data.summary.homes), brokers: counted('s3_agents_one', 's3_agents_many', data.summary.brokers) })) + '</span></div><section class="s3-homes">' + rows + '</section>';
     }
@@ -109,7 +110,7 @@
       var booked = ((data.bookings || []).length || data.has_waiting) ? '<a data-booked-link data-go="/booked/' + UI.esc(ctx.params.id) + '">' + UI.esc(t('schedule_booked_link')) + '<i>›</i></a>' : '';
       var contacts = data.contact ? '<a data-contacts-link data-go="/contacts/' + UI.esc(ctx.params.id) + '">' + UI.esc(t('contacts_link')) + '<i>›</i></a>' : '';
       var noteValue = contactValue || (channel === 'telegram' ? data.telegram_contact : '') || data.contact || '';
-      pageShell('ready', '<h1 class="s3-h1">' + UI.esc(t('s3_heading')) + '</h1><p class="s3-sub">' + UI.esc(t('s3_sub')) + '</p>' + sum + dayCard + homesHtml() + '<div class="s3-section-head"><h2>' + UI.esc(t('s3_contact_title')) + '</h2></div><section class="s3-contact">' + contactHtml() + '</section><nav class="s3-links">' + contacts + booked + '</nav><p class="s3-share-note" data-share-note><span aria-hidden="true">ⓘ</span><span data-share-note-text>' + UI.esc(shareText(noteValue)) + '</span></p>');
+      pageShell('ready', '<h1 class="s3-h1">' + UI.esc(t('s3_heading')) + '</h1><p class="s3-sub">' + UI.esc(t(data.summary.brokers >= 2 ? 's3_sub_many' : 's3_sub')) + '</p>' + sum + dayCard + homesHtml() + '<div class="s3-section-head"><h2>' + UI.esc(t('s3_contact_title')) + '</h2></div><section class="s3-contact">' + contactHtml() + '</section><nav class="s3-links">' + contacts + booked + '</nav><p class="s3-share-note" data-share-note><span aria-hidden="true">ⓘ</span><span data-share-note-text>' + UI.esc(shareText(noteValue)) + '</span></p>');
       bindReady(freeDays, days);
     }
     function bindReady(freeDays, days) {
