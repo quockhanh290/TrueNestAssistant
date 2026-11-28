@@ -404,3 +404,22 @@ class Fix4GroupPhotoTest(tf.LinhFlowTest):
                          "a group text post was shelved as a forwarded waiting post: %r" % said)
         self.assertTrue(await self.relay_real(other, photo_ids=["b9"]))
         self.assertEqual(self.card(other)["photo_file_ids"], ["b9"])
+
+    async def test_fix4_loi3_forward_label_only_on_real_forwards(self):
+        """Lỗi 3: "(chuyển tiếp từ kênh/chat)" sat on every group post.  A post written in the group has no
+        label; a real channel forward names its channel."""
+        import datetime
+        from telegram import Chat, MessageOriginChannel
+        uid = self.broker(phone="0905123456")
+        await self.relay_real(uid, photo_ids=["h1"], caption=POST_A)
+        own = [t for t in self.private_texts(uid) if "Em tóm tắt lại" in t]
+        self.assertTrue(own, self.private_texts(uid))
+        self.assertNotIn("chuyển tiếp từ", own[-1])
+
+        fwd_uid = self.broker(phone="0935111222")
+        origin = MessageOriginChannel(date=datetime.datetime(2026, 11, 20, tzinfo=datetime.timezone.utc),
+                                      chat=Chat(-100_900_1, "channel", title="Kênh BĐS Đà Nẵng"), message_id=7)
+        await self.relay_real(fwd_uid, photo_ids=["f1"], caption=POST_B, forward_origin=origin)
+        fwd = [t for t in self.private_texts(fwd_uid) if "Em tóm tắt lại" in t]
+        self.assertTrue(fwd, self.private_texts(fwd_uid))
+        self.assertIn("chuyển tiếp từ Kênh BĐS Đà Nẵng", fwd[-1])
