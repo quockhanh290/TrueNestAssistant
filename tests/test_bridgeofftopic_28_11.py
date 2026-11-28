@@ -30,6 +30,11 @@ VI_SENTENCE = ("Em chỉ xử lý tin nhắn liên quan đến công việc thu�
                "(chữ + ảnh) hoặc nhu cầu của khách thuê vào đây giúp em nhé.")
 EN_SENTENCE = ("I only handle messages about rental work 🏠 Please forward a listing (text + photos) "
                "or a renter's request here.")
+# FIX3 (28/11): one plain line under the sentence opens the mini app's Help page.
+BOT = "truenest_fix3_bot"
+HELP_URL = f"https://t.me/{BOT}?startapp=help"
+VI_ANSWER = VI_SENTENCE + "\nTrợ giúp: " + HELP_URL
+EN_ANSWER = EN_SENTENCE + "\nHelp: " + HELP_URL
 
 
 @pytest.fixture
@@ -37,6 +42,7 @@ def wa(tmp_path, monkeypatch):
     path = str(tmp_path / "offtopic.sqlite")
     monkeypatch.setattr(config, "DB_PATH", path)
     monkeypatch.setenv("BOT_DB_PATH", path)
+    monkeypatch.setattr(config, "BOT_USERNAME", BOT)
     db.init_db()
     db.get_or_create_broker(UID, "offtopic", "Chị OFFTOPIC")
     db.update_broker(UID, pronoun="chị")
@@ -70,14 +76,14 @@ def test_short_offtopic_text_gets_the_fixed_sentence_quoting_it(wa):
     bridge, sent = wa
     bridge.route_event(PHONE, _event(bridge, SHORT_CHAT, "wamid.chat1"))
     # whatsapp_bridge/offtopic.py _TEXTS["vi"]
-    assert sent == [(PHONE, VI_SENTENCE, "wamid.chat1")]
+    assert sent == [(PHONE, VI_ANSWER, "wamid.chat1")]
     assert PHONE not in bridge._engines or not bridge._engines[PHONE].batches, "không mở lô, không ACK"
 
 
 def test_english_text_gets_the_english_sentence(wa):
     bridge, sent = wa
     bridge.route_event(PHONE, _event(bridge, "Hello, please tell me a joke", "wamid.en1"))
-    assert sent == [(PHONE, EN_SENTENCE, "wamid.en1")]
+    assert sent == [(PHONE, EN_ANSWER, "wamid.en1")]
 
 
 def test_second_offtopic_within_ten_minutes_is_silent_then_answers_again(wa, monkeypatch):
@@ -91,6 +97,33 @@ def test_second_offtopic_within_ten_minutes_is_silent_then_answers_again(wa, mon
     clock[0] += 2                      # 601 s after the first answer
     bridge.route_event(PHONE, _event(bridge, "Bạn ăn cơm chưa", "wamid.c"))
     assert [s[2] for s in sent] == ["wamid.a", "wamid.c"]
+
+
+def test_fix3_offtopic_answer_has_help_link_once_per_ten_minutes(wa, monkeypatch):
+    bridge, sent = wa
+    clock = [2_000_000.0]
+    monkeypatch.setattr(bridge.wa_offtopic.time, "time", lambda: clock[0])
+    bridge.route_event(PHONE, _event(bridge, "hôm nay trời đẹp quá", "wamid.f1"))
+    assert len(sent) == 1
+    text = sent[0][1]
+    assert text.startswith(VI_SENTENCE) and text.splitlines()[-1] == "Trợ giúp: " + HELP_URL
+    assert "Gõ số" not in text and "?" not in text.replace(HELP_URL, "")
+    assert "<b>" not in text and "*" not in text
+    clock[0] += 300
+    bridge.route_event(PHONE, _event(bridge, "hôm nay trời đẹp quá", "wamid.f2"))
+    assert len(sent) == 1
+
+
+def test_fix3_no_bot_username_keeps_the_sentence_alone(wa, monkeypatch):
+    bridge, sent = wa
+    monkeypatch.setattr(config, "BOT_USERNAME", "")
+    bridge.route_event(PHONE, _event(bridge, SHORT_CHAT, "wamid.nobot"))
+    assert sent == [(PHONE, VI_SENTENCE, "wamid.nobot")]
+
+
+def test_fix3_router_knows_the_help_code():
+    src = (ROOT / "webapp" / "static" / "v2" / "router.js").read_text(encoding="utf-8")
+    assert "help: '/help'" in src
 
 
 def test_other_phone_is_not_limited_by_this_phone(wa):
@@ -166,3 +199,10 @@ def test_long_offtopic_forward_gets_the_bot_refusal_relayed_back(tmp_path):
     # intake/feat_intake.py refusal_text for GENERIC reason, relayed by intake/bridge_relay.py
     assert texts == ["Tin này em thấy chưa đủ dấu hiệu bất động sản, nên chưa thể nhận 😅\n"
                      "Anh gửi bài cho thuê giúp em nhé!"], texts
+
+
+def test_fix3_zalo_db_cli_builds_the_help_link(monkeypatch):
+    env = {**os.environ, "BOT_USERNAME": BOT, "PYTHONIOENCODING": "utf-8"}
+    out = subprocess.run([sys.executable, str(ROOT / "zalo_bridge" / "db_cli.py"), "help_link", "help"],
+                         capture_output=True, text=True, encoding="utf-8", env=env, timeout=120)
+    assert json.loads(out.stdout.strip().splitlines()[-1]) == {"ok": True, "url": HELP_URL}

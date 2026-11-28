@@ -29,8 +29,19 @@ function languageOf(text) {
   return "vi";
 }
 
-function offTopicText(text) {
-  return TEXTS[languageOf(text)] || TEXTS.vi;
+/* FIX3 (28/11): the sentence stays; one plain line under it opens the mini app's Help page
+ * (https://t.me/<bot>?startapp=help, router.js "help" -> /help). No number, no question. */
+const HELP_START = "help";
+const HELP_LABEL = { vi: "Trợ giúp", en: "Help", ru: "Помощь", zh: "帮助", ko: "도움말" };
+
+function helpLine(lang, helpUrl) {
+  return helpUrl ? `${HELP_LABEL[lang] || HELP_LABEL.vi}: ${helpUrl}` : "";
 }
 
-module.exports = { offTopicText, languageOf, OFFTOPIC_INTERVAL, TEXTS };
+function offTopicText(text, helpUrl) {
+  const lang = TEXTS[languageOf(text)] ? languageOf(text) : "vi";
+  const line = helpLine(lang, helpUrl);
+  return TEXTS[lang] + (line ? "\n" + line : "");
+}
+
+module.exports = { offTopicText, languageOf, OFFTOPIC_INTERVAL, TEXTS, HELP_START, HELP_LABEL, helpLine };

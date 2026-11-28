@@ -5,6 +5,7 @@ Usage:
     python3 db_cli.py redeem <CODE> <ZALO_ID> [ZALO_NAME]
     python3 db_cli.py lookup <ZALO_ID>
     python3 db_cli.py unlink <ZALO_ID>
+    python3 db_cli.py help_link <STARTAPP_CODE>
 
 All output is a single JSON line on stdout.
 """
@@ -34,6 +35,11 @@ def main() -> None:
         elif cmd == "unlink":
             zalo_id = sys.argv[2]
             print(json.dumps({"ok": dbm.unlink_zalo(zalo_id)}))
+        elif cmd == "help_link":
+            # FIX3 (28/11): https://t.me/<bot>?startapp=<code> for the off-topic answer.
+            from bridge_save import mini_app_link
+            url = mini_app_link(sys.argv[2])
+            print(json.dumps({"ok": bool(url), "url": url}))
         else:
             print(json.dumps({"ok": False, "error": "unknown_cmd"}))
     except Exception as e:  # noqa: BLE001 - bridge must never crash on DB errors

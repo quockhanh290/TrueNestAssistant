@@ -3,6 +3,10 @@
 const path = require("node:path");
 const { createCore } = require(path.join(__dirname, "core.js"));
 const { TEXTS } = require(path.join(__dirname, "offtopic.js"));
+// FIX3 (28/11): one plain line under the sentence opens the mini app's Help page.
+const HELP_URL = "https://t.me/truenest_fix3_bot?startapp=help";
+const VI_ANSWER = TEXTS.vi + "\nTrợ giúp: " + HELP_URL;
+const EN_ANSWER = TEXTS.en + "\nHelp: " + HELP_URL;
 
 const Z = "zalo-user-77";
 const results = [];
@@ -20,7 +24,8 @@ const quote = { content: "x", msgType: "chat.text", msgId: "q1", cliMsgId: "c1",
     now: () => clock,
     send: async (z, text, q) => { sent.push({ z, text, q }); },
     download: async () => Buffer.from("x"),
-    dbCall: (...a) => (a[0] === "lookup" ? { ok: true, telegram_id: 111 } : { ok: false }),
+    dbCall: (...a) => (a[0] === "lookup" ? { ok: true, telegram_id: 111 }
+      : a[0] === "help_link" && a[1] === "help" ? { ok: true, url: HELP_URL } : { ok: false }),
     forwardPost: async () => ({ ok: true, photos_ok: 0, photos_failed: 0 }),
     tgSend: () => {},
     answerToBot: async () => ({ ok: false, error: "no_session" }),
@@ -34,7 +39,11 @@ const quote = { content: "x", msgType: "chat.text", msgId: "q1", cliMsgId: "c1",
 
   await core.handleMessage(Z, ev("Hôm nay trời đẹp quá bạn ơi", "m1"), { quoteData: quote });
   check("short chat gets the Vietnamese sentence quoting the message",
-    sent.length === 1 && sent[0].text === TEXTS.vi && sent[0].q === quote, JSON.stringify(sent));
+    sent.length === 1 && sent[0].text === VI_ANSWER && sent[0].q === quote, JSON.stringify(sent));
+  check("FIX3: help link is the last plain line, no number to type, no question",
+    sent[0].text.split("\n").pop() === "Trợ giúp: " + HELP_URL && !sent[0].text.includes("Gõ số")
+    && !sent[0].text.replace(HELP_URL, "").includes("?") && !sent[0].text.includes("<b>")
+    && !sent[0].text.includes("*"), sent[0].text);
   check("sentence names the rental scope", sent[0].text.includes("công việc thuê nhà"));
 
   await core.handleMessage(Z, ev("Bạn ăn cơm chưa", "m2"), {});
@@ -51,7 +60,15 @@ const quote = { content: "x", msgType: "chat.text", msgId: "q1", cliMsgId: "c1",
   sent = [];
   clock += 1000;
   await core.handleMessage(Z, ev("Hello, please tell me a joke", "m5"), {});
-  check("English text gets the English sentence", sent.length === 1 && sent[0].text === TEXTS.en, JSON.stringify(sent));
+  check("English text gets the English sentence", sent.length === 1 && sent[0].text === EN_ANSWER, JSON.stringify(sent));
+
+  sent = [];
+  clock += 1000;
+  await core.handleMessage(Z, ev("hôm nay trời đẹp quá", "f1"), {});
+  clock += 300;
+  await core.handleMessage(Z, ev("hôm nay trời đẹp quá", "f2"), {});
+  check("FIX3: 'hôm nay trời đẹp quá' -> one answer with the Help link, second in 10 min silent",
+    sent.length === 1 && sent[0].text === VI_ANSWER, JSON.stringify(sent));
 
   sent = [];
   clock += 1000;
@@ -64,7 +81,7 @@ const quote = { content: "x", msgType: "chat.text", msgId: "q1", cliMsgId: "c1",
     await core.handleMessage(Z, ev(t, "q" + t.length), {});
   }
   check("acks, emoji, numbers and short rental texts stay silent",
-    !sent.some((s) => s.text === TEXTS.vi), JSON.stringify(sent.map((s) => s.text)));
+    !sent.some((s) => s.text.startsWith(TEXTS.vi)), JSON.stringify(sent.map((s) => s.text)));
 
   const fails = results.filter((r) => !r[1]);
   console.log(`\n${results.length - fails.length}/${results.length} pass`);

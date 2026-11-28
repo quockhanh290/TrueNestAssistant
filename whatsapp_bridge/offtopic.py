@@ -29,10 +29,31 @@ def language_of(text: str) -> str:
         return "vi"
 
 
-def offtopic_text(text: str, you: str) -> str:
+# FIX3 (28/11): the sentence stays; one plain line under it opens the mini app's Help page
+# (https://t.me/<bot>?startapp=help, router.js "help" -> /help). No number, no question.
+HELP_START = "help"
+_HELP_LABEL = {"vi": "Trợ giúp", "en": "Help", "ru": "Помощь", "zh": "帮助", "ko": "도움말"}
+
+
+def help_url():
+    """Same link builder as the other startapp links on the bridge (BRIDGECLIENT2)."""
+    try:
+        from bridge_save import mini_app_link
+        return mini_app_link(HELP_START)
+    except Exception:
+        return None
+
+
+def offtopic_text(text: str, you: str, link: str = None) -> str:
     lang = language_of(text)
+    if lang not in _TEXTS:
+        lang = "vi"
     you = you or "anh/chị"
-    return _TEXTS.get(lang, _TEXTS["vi"]).format(you_cap=you[:1].upper() + you[1:])
+    out = _TEXTS[lang].format(you_cap=you[:1].upper() + you[1:])
+    link = help_url() if link is None else link
+    if link:
+        out += f"\n{_HELP_LABEL[lang]}: {link}"
+    return out
 
 
 _last_at: dict = {}

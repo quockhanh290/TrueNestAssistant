@@ -21,7 +21,7 @@
  * }
  */
 const { Batcher, batchToDict, batchFromDict, isPairingCode, isSocialGreeting } = require("./batch.js");
-const { offTopicText, OFFTOPIC_INTERVAL } = require("./offtopic.js");
+const { offTopicText, OFFTOPIC_INTERVAL, HELP_START } = require("./offtopic.js");
 
 const OUTBOX_BACKOFF = [60, 300, 900];
 const RATE_LIMIT = 20;
@@ -198,12 +198,22 @@ function createCore(deps) {
         const last = S.offtopicAt[sender];
         if (last === undefined || t - last >= OFFTOPIC_INTERVAL || t < last) {
           S.offtopicAt[sender] = t;
-          await deps.send(sender, offTopicText(x.body || ""), x.quote || null);
+          await deps.send(sender, offTopicText(x.body || "", helpUrl()), x.quote || null);
         }
       }
       // cancel / ignore / ignore_chat / duplicate / retracted: silent
     }
     persist();
+  }
+
+  // FIX3 (28/11): the Help link of the off-topic answer, built by the Python side like the other
+  // startapp links on the bridge (bridge_save.mini_app_link, BOT_USERNAME); kept once found.
+  let helpUrlCache = null;
+  function helpUrl() {
+    if (helpUrlCache) return helpUrlCache;
+    const r = deps.dbCall ? deps.dbCall("help_link", HELP_START) : null;
+    helpUrlCache = r && r.ok && r.url ? String(r.url) : null;
+    return helpUrlCache;
   }
 
   function rateOk(sender) {
