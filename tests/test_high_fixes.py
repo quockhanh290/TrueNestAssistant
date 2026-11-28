@@ -831,7 +831,8 @@ class TestLeavingStepsKeepsWork(PendingMixin, LinhFlowTest):
         cur = ud["confirming"]["listing_id"]
         queued = [e["listing_id"] for e in ud.get("confirming_queue") or []]
         self.assertEqual(sorted([cur] + queued), sorted([a, b]))
-        save = [d for _, d in self.sent_buttons() if d.startswith("cfm:save:")]
+        # APPLINK2: the card now also has a "Sửa trong app" web_app button (no callback_data).
+        save = [d for _, d in self.sent_buttons() if d and d.startswith("cfm:save:")]
         self.assertEqual(save, [f"cfm:save:{cur}"])
 
     async def test_unsaved_draft_count_is_not_capped_at_ten(self):
