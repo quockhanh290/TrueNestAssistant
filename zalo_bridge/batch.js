@@ -73,6 +73,22 @@ function isSocialGreeting(text) {
   ]).has(plain);
 }
 
+// BRIDGEOFFTOPIC (Khanh 28/11): same rule as whatsapp_bridge/batch.py is_offtopic_chat.
+const RENTAL_WORD_RE = /thuê|thue|căn|can ho|phòng|phong|nhà|studio|chung cư|khách|khach|apartment|rent|room|house|flat|\bpn\b|\bbr\b/i;
+const ACK_WORDS = new Set([
+  "ok", "oke", "okie", "oki", "okay", "dạ", "vâng", "ừ", "uh", "ạ", "được", "rồi", "đã",
+  "nhé", "nha", "nhỉ", "thanks", "thank", "you", "thx", "tks", "thks", "cảm", "ơn",
+  "em", "anh", "chị", "bạn", "mình", "ơi", "yes", "no", "không", "ko", "k", "vậy", "à", "ừm", "um",
+  "hi", "hello", "hey", "chào", "alo", "good", "morning", "bye", "tạm", "biệt"]);
+
+function isOffTopicChat(text) {
+  const value = String(text || "").trim().toLowerCase().replace(/\s+/g, " ");
+  if (!value || RENTAL_WORD_RE.test(value)) return false;
+  const words = value.match(/\p{L}+/gu) || [];
+  if (!words.length) return false;
+  return !words.every((w) => ACK_WORDS.has(w));
+}
+
 class Batch {
   constructor(batchId, sender) {
     this.batch_id = batchId;
@@ -315,6 +331,7 @@ class Batcher {
       }
       if (!b) {
         if (!hasListingMarkers(text) && text.length <= SHORT_MAX) {
+          if (isOffTopicChat(text)) return [["offtopic", ev]];
           return [["ignore_chat", ev]];
         }
         b = this._open(sender, now);
@@ -384,4 +401,4 @@ class Batcher {
 }
 
 module.exports = { Batcher, Batch, batchToDict, batchFromDict,
-                   parseListing, hasListingMarkers, isPairingCode, isSocialGreeting };
+                   parseListing, hasListingMarkers, isPairingCode, isSocialGreeting, isOffTopicChat };

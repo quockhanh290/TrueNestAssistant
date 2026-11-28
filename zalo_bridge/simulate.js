@@ -156,6 +156,16 @@ const by = Object.fromEntries(f.map((a) => [a[1].sender, a[1]]));
 check("14.sender isolation", f.length === 2
   && by[S].combined_text === LIST_A && by[S2].combined_text === LIST_B);
 
+// 15b-d BRIDGEOFFTOPIC (28/11): short non-rental chat -> "offtopic"; short rental text stays ignore_chat
+s = new Sim(); s.feed(0, txt(S, "Hôm nay trời đẹp quá bạn ơi")); s.advance(20);
+check("15b.short off-topic chat -> offtopic action", s.flushes().length === 0
+  && s.actions.some((a) => a[0] === "offtopic"));
+s = new Sim(); s.feed(0, txt(S, "Khách cần phòng gần biển")); s.advance(20);
+check("15c.short rental text stays ignore_chat", !s.actions.some((a) => a[0] === "offtopic")
+  && s.actions.some((a) => a[0] === "ignore_chat"));
+s = new Sim(); s.feed(0, txt(S, LIST_A)); s.feed(1, txt(S, "Hôm nay trời đẹp quá bạn ơi")); s.advance(20);
+check("15d.chat inside a batch is a note", !s.actions.some((a) => a[0] === "offtopic"));
+
 // 15 lone chat
 s = new Sim(); s.feed(0, txt(S, "ok bạn")); s.advance(20);
 check("15.lone chat ignored", s.flushes().length === 0

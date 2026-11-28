@@ -21,6 +21,7 @@
  * }
  */
 const { Batcher, batchToDict, batchFromDict, isPairingCode, isSocialGreeting } = require("./batch.js");
+const { offTopicText, OFFTOPIC_INTERVAL } = require("./offtopic.js");
 
 const OUTBOX_BACKOFF = [60, 300, 900];
 const RATE_LIMIT = 20;
@@ -69,6 +70,7 @@ function createCore(deps) {
     // [{sender, type, tgId, batch, attempts, nextAt}]; rows of the old save/append flow are dropped
     outbox: (state.outbox || []).filter((r) => r.type === "forward"),
     guideSent: state.guideSent || {},          // sender -> ts
+    offtopicAt: state.offtopicAt || {},        // sender -> ts of the last off-topic answer
   };
   const linkCache = new Map();                 // zaloId -> telegramId
   const rate = new Map();                      // zaloId -> [ts]
@@ -190,6 +192,15 @@ function createCore(deps) {
         }
         // pairing-code immediate is handled before the engine (see below)
       }
+      else if (kind === "offtopic") {
+        // BRIDGEOFFTOPIC (Khanh 28/11): one fixed sentence, at most once per 10 minutes per sender
+        const t = now();
+        const last = S.offtopicAt[sender];
+        if (last === undefined || t - last >= OFFTOPIC_INTERVAL || t < last) {
+          S.offtopicAt[sender] = t;
+          await deps.send(sender, offTopicText(x.body || ""), x.quote || null);
+        }
+      }
       // cancel / ignore / ignore_chat / duplicate / retracted: silent
     }
     persist();
@@ -279,7 +290,7 @@ function createCore(deps) {
 
     const eng = engine(sender);
     const previous = eng.batches.get(sender);
-    const actions = eng.onEvent(ev);
+    const actions = eng.onEvent(raw.quoteData ? { ...ev, quote: raw.quoteData } : ev);
     // anchor capture: whatever batch is open now belongs to this message
     const open = eng.batches.get(sender);
     if (open) noteAnchor(sender, open, raw.quoteData);
