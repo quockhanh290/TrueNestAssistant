@@ -1,0 +1,29 @@
+# Duong ham nhanh (trycloudflare) cho mini app staging, tam thoi toi khi co ten mien.
+# Thay unit tam systemd-run (Restart=no) tao tay 14/11. Song qua reboot, tu dung lai khi cloudflared chet.
+# URL doi moi lan chay lai -> truenest-tunnel-staging-sync.service tu cap nhat WEBAPP_URL + nut Menu.
+# Bat: systemctl enable --now truenest-tunnel-staging truenest-tunnel-staging-sync
+[Unit]
+Description=TrueNest staging mini app quick tunnel (cloudflared)
+After=network-online.target truenest-web@staging.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=truenest
+Group=truenest
+Slice=truenest-staging.slice
+Environment=HOME=/opt/truenest
+# --metrics cong co dinh: watcher doc URL hien tai tu http://127.0.0.1:20250/quicktunnel
+ExecStart=/opt/truenest/bin/cloudflared tunnel --url http://127.0.0.1:18081 --no-autoupdate --metrics 127.0.0.1:20250
+Restart=always
+RestartSec=5
+MemoryMax=300M
+TasksMax=300
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

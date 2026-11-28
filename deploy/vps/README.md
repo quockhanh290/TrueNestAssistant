@@ -148,6 +148,15 @@ systemctl disable --now truenest-tunnel-wa@staging
 
 Khi đã có tên miền và Caddy phục vụ `/wa-webhook*`, bỏ unit đường hầm này và dùng URL theo tên miền.
 
+**Đường hầm mini app staging (28/11, tạm tới khi có tên miền):** `truenest-tunnel-staging.service` (cloudflared quick
+tunnel, `Restart=always`, enabled, sống qua reboot) thay unit tạm `systemd-run` cũ; `truenest-tunnel-staging-sync.service`
+chạy `tunnel_staging_sync.sh` (cài ở `/opt/truenest/bin/`, root) mỗi 10 giây đọc URL từ `127.0.0.1:20250/quicktunnel`;
+URL đổi thì ghi `WEBAPP_URL` (sao lưu env, giữ 5 bản), restart web + 2 bot, chờ `/api/health` 200, kiểm
+`getChatMenuButton` 2 bot, rồi báo admin qua bot ops (lỗi thì ghi log `journalctl -u truenest-tunnel-staging-sync`).
+Cài: chép 2 unit vào `/etc/systemd/system/`, script vào `/opt/truenest/bin/`, `systemctl daemon-reload`,
+`systemctl enable --now truenest-tunnel-staging truenest-tunnel-staging-sync`. Khi cần: `staging_tunnel_fix.sh --force`
+giờ chỉ restart unit cố định (watcher lo phần còn lại).
+
 Theo dõi bằng `systemctl status truenest-wa@staging` và `journalctl -u truenest-wa@staging`. Khi cần tắt hoặc
 quay lui cấu hình webhook, chạy:
 
