@@ -26,7 +26,7 @@ def _main_error_text(field, reason):
     if reason == "required":
         return f"{label} là bắt buộc, anh nhập lại giúp em nhé."
     if reason == "out_of_range":
-        limits = {"name": "tối đa 100 ký tự", "requirements_raw": "tối đa 2.000 ký tự",
+        limits = {"name": "tối đa 100 ký tự", "requirements_raw": "tối đa 4.096 ký tự",
                   "notes": "tối đa 4.000 ký tự", "bedrooms": "từ 0 đến 10 phòng"}
         return f"{label} {limits.get(field, 'ngoài khoảng cho phép')}, anh nhập lại giúp em nhé."
     if reason == "min_gt_max":

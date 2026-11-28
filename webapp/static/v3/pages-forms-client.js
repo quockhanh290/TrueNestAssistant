@@ -16,7 +16,7 @@
   function clientPasteBox(m, formApi, meta) {
     var host = m.el.querySelector('[data-body]');
     if (!host) return;
-    host.insertAdjacentHTML('afterbegin', '<div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="client-paste-text">Dán tin khách</label><textarea id="client-paste-text" data-paste-text maxlength="5000" rows="4" placeholder="Dán tin của khách"></textarea><p class="tn-fr__hint" data-paste-message></p><button type="button" class="tn-btn tn-btn--soft" data-paste-read>Đọc tin</button><div data-paste-state="idle" hidden></div></div></div>');
+    host.insertAdjacentHTML('afterbegin', '<div class="tn-fg"><div class="tn-fr"><label class="tn-fr__lb" for="client-paste-text">Dán tin khách</label><textarea id="client-paste-text" data-paste-text maxlength="4096" rows="4" placeholder="Dán tin của khách"></textarea><p class="tn-fr__hint" data-paste-message></p><button type="button" class="tn-btn tn-btn--soft" data-paste-read>Đọc tin</button><div data-paste-state="idle" hidden></div></div></div>');
     var box = host.querySelector('[data-paste-text]'), button = host.querySelector('[data-paste-read]');
     var message = host.querySelector('[data-paste-message]');
     if (!box || !button) return;
@@ -63,8 +63,8 @@
       { name: 'accepted_bedrooms', uiName: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', multi: true, options: CLIENT_BEDS, extraOptions: function (v, all) { var labels = (all && all.bedroom_choice_labels) || []; return (v || []).filter(function (x) { return !CLIENT_BEDS.some(function (o) { return String(o[0]) === String(x); }); }).map(function (x) { var i = (all.accepted_bedrooms || []).map(String).indexOf(String(x)); return [x, labels[i] || String(x)]; }); } },
       { name: 'district', label: 'Khu vực (quận)', type: 'select', options: F3.districtOpts(), placeholder: 'Chọn quận…' },
       { name: 'ward', label: 'Phường/xã', type: 'select', options: F3.wardOpts, keep: function () { return edit; }, dependsOn: 'district', optional: true, placeholder: 'Chọn phường/xã…' },
-      { name: 'preferred_buildings', label: 'Tòa ưu tiên', type: 'textarea', optional: true, rows: 2, maxlength: 600, placeholder: 'Sun Ponte\nThe Filmore', hint: 'Mỗi dòng một tòa.' },
-      { name: 'excluded_buildings', label: 'Không nhận tòa', type: 'textarea', optional: true, rows: 2, maxlength: 600, placeholder: 'Hiyori', hint: 'Căn trong các tòa này không được gợi ý cho khách.' },
+      { name: 'preferred_buildings', label: 'Tòa ưu tiên', type: 'textarea', optional: true, rows: 2, maxlength: 1000, placeholder: 'Sun Ponte\nThe Filmore', hint: 'Mỗi dòng một tòa.' },
+      { name: 'excluded_buildings', label: 'Không nhận tòa', type: 'textarea', optional: true, rows: 2, maxlength: 1000, placeholder: 'Hiyori', hint: 'Căn trong các tòa này không được gợi ý cho khách.' },
       { name: 'property_type', label: 'Loại nhà', type: 'chips', options: function () { return codeOptions('property_type'); } },
       { name: 'move_in_date', label: 'Ngày dọn vào', type: 'date' },
       { name: 'pets', label: 'Thú cưng', type: 'text', maxlength: 100, placeholder: '1 mèo / không nuôi' },
@@ -74,14 +74,14 @@
       { name: 'want_views', label: 'View cần có', type: 'chips', multi: true, optional: true, options: function () { return codeOptions('view'); } },
       { name: 'needs_foreigner_ok', label: 'Khách nước ngoài', type: 'chips', optional: true, options: [[true, 'Có'], [false, 'Không']] },
       { name: 'needs_ev', label: 'Có xe điện', type: 'chips', optional: true, options: [[true, 'Có'], [false, 'Không']] },
-      { name: 'requirements_raw', label: 'Yêu cầu khác', type: 'textarea', optional: true, rows: 3, placeholder: 'Gần biển, chỗ đậu ô tô' }
+      { name: 'requirements_raw', label: 'Yêu cầu khác', type: 'textarea', optional: true, rows: 3, maxlength: 4096, placeholder: 'Gần biển, chỗ đậu ô tô' }
     ];
     var secs = [
       { title: 'Liên hệ', fields: [
         { name: 'name', label: 'Tên khách', type: 'text', required: true, maxlength: 100, placeholder: 'Tên gọi' },
         { name: 'phone', label: 'Số điện thoại', type: 'tel', optional: true, placeholder: '09xx xxx xxx' },
         { name: 'gender', label: 'Giới tính', type: 'chips', options: [['male', 'Nam'], ['female', 'Nữ']], optional: true },
-        { name: 'contacts', label: 'Liên hệ khác', type: 'textarea', optional: true, rows: 2, maxlength: 600, placeholder: 'Telegram @ten\nZalo 0905 xxx xxx', hint: 'Mỗi dòng một kênh.' }
+        { name: 'contacts', label: 'Liên hệ khác', type: 'textarea', optional: true, rows: 2, maxlength: 1000, placeholder: 'Telegram @ten\nZalo 0905…', hint: 'Mỗi dòng một kênh.' }
       ] },
       { title: 'Nhu cầu', fields: need },
       { title: 'Mức khẩn', fields: [{ name: 'urgency', label: 'Mức độ ưu tiên', type: 'chips', options: URG, noClear: true }] }

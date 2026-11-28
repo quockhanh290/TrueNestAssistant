@@ -127,7 +127,8 @@
           { name: 'pets', label: t.edit_field_pets, type: 'chips', noClear: true, options: [['allowed', t.edit_pets_yes], ['none', t.edit_pets_no]] },
           { name: 'property_type', label: t.edit_field_property_type, type: 'chips', options: pairs([''].concat(options.property_types), propertyLabel), noClear: true },
           { name: 'excluded_areas', label: t.edit_field_excluded_areas, type: 'chips', multi: true,
-            options: pairs(options.excluded_areas || options.areas, function (v) { return v; }) }
+            options: pairs(options.excluded_areas || options.areas, function (v) { return v; }),
+            hint: t.edit_excluded_buildings || '' }  /* CLIENTREAD3: tòa không nhận chỉ đọc, sửa qua bot */
         ] }],
         build: function (values) { return normalize(values); },
         send: function (changes) { return API.renterSave(ctx.params.id, changes); },

@@ -2270,6 +2270,21 @@ for _lang, _translations in _REQUI_TRANSLATIONS.items():
     {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
 
 
+# CLIENTREAD3 (Khanh 28/11): read-only line on the request page for refused buildings. Append-only; English source.
+_CR3_KINDS = ("edit_excluded_buildings",)
+KINDS = KINDS + _CR3_KINDS
+SLOTS_EXAMPLE.update({"buildings": "Sam Towers, Hiyori"})
+_CR3_TRANSLATIONS = {
+    "en": {"edit_excluded_buildings": "Not these buildings: {buildings}"},
+    "vi": {"edit_excluded_buildings": "Không nhận tòa: {buildings}"},
+    "ru": {"edit_excluded_buildings": "Кроме зданий: {buildings}"},
+    "zh": {"edit_excluded_buildings": "不要这些楼盘：{buildings}"},
+    "ko": {"edit_excluded_buildings": "제외할 건물: {buildings}"},
+}
+for _lang, _translations in _CR3_TRANSLATIONS.items():
+    {"en": _EN, "vi": _VI, "ru": _RU, "zh": _ZH, "ko": _KO}[_lang].update(_translations)
+
+
 # CHIPS (16/11, mock B2): quick filter chips of the offers list. Append-only; English is the source copy.
 _CHIPS_KINDS = "offer_chip_all offer_chip_sea offer_chip_pets offer_chip_under offer_chip_none".split()
 OFFER_KINDS = OFFER_KINDS + tuple(_CHIPS_KINDS)

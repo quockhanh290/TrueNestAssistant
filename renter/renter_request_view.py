@@ -62,6 +62,9 @@ def summary(fields, request, lang):
     elif fields.get("pets") == "allowed":
         chips.append({"kind": "pets", "text": renter_text.get("edit_pets_yes", lang)})
     chips += [{"kind": "excluded", "text": renter_text.get("edit_excluded_chip", lang, area=name)} for name in excluded]
+    if request.get("excluded_buildings"):      # CLIENTREAD3: refused buildings by name, read-only
+        chips.append({"kind": "excluded", "text": renter_text.get(
+            "edit_excluded_buildings", lang, buildings=", ".join(request["excluded_buildings"]))})
     used, left = request.get("edits_used", 0), request.get("edits_left")
     return {
         "price_text": _range_text(fields.get("min_price"), fields.get("max_price"), lang),

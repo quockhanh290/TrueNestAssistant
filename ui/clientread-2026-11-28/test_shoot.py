@@ -118,3 +118,22 @@ def test_shoot_states(world, cid):
         page.wait_for_timeout(1500)
         page.screenshot(path=str(OUT / ("%s-sang.png" % name)))
         ctx.close()
+
+
+def test_shoot_note_line_breaks(world):
+    """CLIENTREAD3 (28/11): ghi chú nhiều dòng giữ xuống dòng trên chi tiết v3 (ảnh sáng)."""
+    import db
+    c = db.create_client(R.BROKER, name="Ghi chú nhiều dòng", requirements={"max_price": 15_000_000})
+    db.add_note(c, "Khách đi làm ca tối.\nChỉ xem căn sau 18h.\nCần chỗ để xe máy <2 chiếc>.", broker_id=R.BROKER)
+    OUT.mkdir(exist_ok=True)
+    page, ctx = R.open_page(world, "/clients/" + c, "[data-client-note]", scheme="light")
+    try:
+        _scroll("[data-client-note]", 160)(page)
+        note = page.locator(".v3-cnote__n").first
+        lines = note.evaluate("e => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight))")
+        assert lines >= 3, lines
+        assert note.evaluate("e => e.querySelectorAll('*').length") == 0   # chữ thường, không chèn HTML
+        assert "<2 chiếc>" in note.inner_text()
+        page.screenshot(path=str(OUT / "05-ghi-chu-xuong-dong-sang.png"))
+    finally:
+        ctx.close()
