@@ -311,6 +311,8 @@
     helpCommands: function () { return request('GET', '/api/help'); },
     bridgeCode: function (channel) { return request('POST', '/api/bridges/code', null, { channel: channel }); },
     bridgeUnlink: function (channel) { return request('POST', '/api/bridges/unlink', null, { channel: channel }); },
+    /** LINKQR: POST /api/bridges/send { channel } -> bot gửi nút + QR vào chat Telegram; trả mã đang dùng + link. */
+    bridgeSend: function (channel) { return request('POST', '/api/bridges/send', null, { channel: channel }); },
     startPersonalTrial: function () { return request('POST', '/api/premium/trial', null, {}); },
     /** GET /api/trial/<feature> -> { feature, allowed, remaining (-1 = không giới hạn), limit, required_tier } */
     trial: function (feature) { return request('GET', '/api/trial/' + seg(feature)); },

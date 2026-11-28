@@ -56,8 +56,11 @@ class _Upd:
 
         async def reply_text(text, **kw):
             self.replies.append(text)
+
+        async def reply_photo(photo=None, caption="", **kw):  # LINKQR: có link thì ảnh QR + nút
+            self.replies.append(caption)
         self.effective_user = SimpleNamespace(id=uid)
-        self.message = SimpleNamespace(reply_text=reply_text)
+        self.message = SimpleNamespace(reply_text=reply_text, reply_photo=reply_photo)
 
 
 def bot(cmd, uid=A):
@@ -74,11 +77,16 @@ def code_in(text):
 
 
 # ------------------------------------------------------------------ API
+def _st(c):
+    return {k: c[k] for k in ("enabled", "linked", "links")}
+
+
 def test_status_starts_unlinked_for_both_channels(env):
     code, d = call("GET", "/api/bridges")
     assert code == 200
-    assert d["zalo"] == {"enabled": True, "linked": False, "links": []}
-    assert d["whatsapp"] == {"enabled": True, "linked": False, "links": []}
+    # LINKQR 28/11: kênh bật còn kèm contact/open_url/qr/texts; trạng thái là ba khoá này.
+    assert _st(d["zalo"]) == {"enabled": True, "linked": False, "links": []}
+    assert _st(d["whatsapp"]) == {"enabled": True, "linked": False, "links": []}
 
 
 def test_code_then_redeem_shows_masked_link_only_to_owner(env):
@@ -97,7 +105,7 @@ def test_code_then_redeem_shows_masked_link_only_to_owner(env):
 def test_profile_carries_the_same_status(env):
     zdb.redeem_pairing_code(bl.issue_code(A, "zalo")["code"], "zalo-A-1234", "A")
     code, p = call("GET", "/api/profile")
-    assert code == 200 and p["bridges"] == call("GET", "/api/bridges")[1]
+    assert code == 200 and p["bridges"] == {k: _st(v) for k, v in call("GET", "/api/bridges")[1].items()}
     assert p["bridges"]["zalo"]["linked"] is True
 
 

@@ -348,6 +348,14 @@
 
   /** Đường dẫn tương đối (vd "/s/abc") -> địa chỉ đầy đủ, để sao chép / mở trong trình duyệt. */
   function absUrl(p) { try { return new URL(p, root.location.href).href; } catch (e) { return p; } }
+  /** LINKQR (Khanh 28/11): đang chạy trên máy tính? Trong Telegram: platform tdesktop/macos/weba/webk/web/unigram;
+   *  ngoài Telegram: màn rộng (≥ 900px) với chuột. Dùng để chỉ hiện mã QR (quét bằng điện thoại) trên máy tính. */
+  var DESKTOP_PLATFORMS = { tdesktop: 1, macos: 1, weba: 1, webk: 1, web: 1, unigram: 1 };
+  function isDesktop() {
+    var t = tg();
+    if (inTelegram()) return !!DESKTOP_PLATFORMS[String(t.platform || '').toLowerCase()];
+    return !!(root.matchMedia && root.matchMedia('(min-width: 900px) and (pointer: fine)').matches);
+  }
   function openLink(p) {
     var u = absUrl(p), t = tg();
     if (inTelegram() && t.openLink) { safe(function () { t.openLink(u); }); return; }
@@ -391,6 +399,6 @@
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
     haptic: haptic, lockSwipe: lockSwipe, setClosingConfirm: setClosingConfirm, confirm: confirm, choose: choose,
     canRequestContact: canRequestContact, requestContact: requestContact,
-    close: close, absUrl: absUrl, openLink: openLink, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, sharePrepared: sharePrepared, copyText: copyText, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
+    close: close, absUrl: absUrl, openLink: openLink, isDesktop: isDesktop, canShareText: canShareText, openTelegramShare: openTelegramShare, canSharePrepared: canSharePrepared, sharePrepared: sharePrepared, copyText: copyText, openTelegramLink: openTelegramLink, openBotLink: openTelegramLink, openTel: openTel
   };
 })(window);
