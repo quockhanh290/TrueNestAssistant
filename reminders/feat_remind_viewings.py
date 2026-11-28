@@ -1,6 +1,6 @@
 """R1 pre-viewing reminders and R2 feedback nudges."""
 import html
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 import db
 import db.remind_viewings as remind_viewings
@@ -9,7 +9,7 @@ from db import remind_budget
 from db import vntime
 from reminders import feat_reminders
 from intake.followup import _short_desc
-from core.utils import get_pronoun
+from core.utils import get_pronoun, viewing_detail_url
 
 
 def _listings(viewing):
@@ -81,11 +81,21 @@ def _tn_happened_text(viewing, now):
     )
 
 
+VIEWING_APP_TEXT = "📱 Mở buổi xem trong app"
+
+
+def _viewing_app_rows(viewing_id):
+    """APPLINK2 (Khanh 29/11): one row opening this viewing in the Mini App (v3 only, else none)."""
+    url = viewing_detail_url(viewing_id)
+    return [[InlineKeyboardButton(VIEWING_APP_TEXT, web_app=WebAppInfo(url=url))]] if url else []
+
+
 def _tn_happened_markup(viewing_id):
     return InlineKeyboardMarkup([
         [InlineKeyboardButton("✅ Có, đã xem", callback_data="dov:y:" + viewing_id),
          InlineKeyboardButton("🚫 Khách không đến", callback_data="vw:noshow:" + viewing_id)],
         [InlineKeyboardButton("❌ Hủy lịch", callback_data="vw:cancelrem:" + viewing_id)],
+        *_viewing_app_rows(viewing_id),
         [_off_button()],
     ])
 
@@ -172,9 +182,9 @@ async def _send_nudge(rs, nudge, now):
         deal_outcome.mark_nudged(viewing["id"], nudge["n"])
 
 
-def _pre_markup():
+def _pre_markup(viewing_id=None):
     return InlineKeyboardMarkup([[InlineKeyboardButton(
-        "📅 Xem lịch", callback_data="menu:viewings")], [_off_button()]])
+        "📅 Xem lịch", callback_data="menu:viewings")], *_viewing_app_rows(viewing_id), [_off_button()]])
 
 
 def _feedback_markup(viewing_id):
@@ -183,6 +193,7 @@ def _feedback_markup(viewing_id):
          InlineKeyboardButton("👍 Khách thích", callback_data="vw:liked:" + viewing_id)],
         [InlineKeyboardButton("🚫 Không đến", callback_data="vw:noshow:" + viewing_id),
          InlineKeyboardButton("❌ Hủy lịch", callback_data="vw:cancelrem:" + viewing_id)],
+        *_viewing_app_rows(viewing_id),
         [_off_button()],
     ])
 
@@ -199,7 +210,7 @@ async def run(rs, now):
     for viewing in remind_viewings.pre_viewings(now_ts):
         await rs.send("viewing_pre", viewing["broker_id"],
                       [(viewing["id"], int(viewing["scheduled_at"]))],
-                      _pre_text(viewing, now), _pre_markup(),
+                      _pre_text(viewing, now), _pre_markup(viewing["id"]),
                       pref="notify_viewing", max_attempts=3, now=now)
     if feat_reminders.in_quiet_hours(now):
         return

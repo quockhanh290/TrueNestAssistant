@@ -13,7 +13,7 @@ from telegram.ext import ContextTypes
 import db
 import db.listing_rules as listing_rules
 from db.viewings import format_share_booking_lines
-from core.utils import get_pronoun, webapp_url
+from core.utils import get_pronoun, viewing_detail_url, webapp_url
 
 log = logging.getLogger("linh")
 
@@ -130,7 +130,7 @@ async def notify_quality_drop(ctx, broker_id, listing_id, old_score, new_score,
                 InlineKeyboardButton(
                     "✏️ Bổ sung ngay",
                     web_app=WebAppInfo(url=webapp_url(
-                        "/listings/" + listing_id)))]]),
+                        "/listings/" + listing_id + "/edit")))]]),   # APPLINK2: the form, not the view
         )
     except Exception as e:
         log.warning("quality drop notify failed: %s", e)
@@ -224,7 +224,9 @@ def build_booking_message(broker_id, booking, nudge=False):
         lines = [f"⏰ Khách đặt lịch xem 6 giờ trước, {broker_pronoun(broker_id)} chưa trả lời", ""] + lines[2:]
     text = "\n".join(lines)
     vid = booking.get("viewing_id", "")
-    detail_row = [InlineKeyboardButton("👀 Xem chi tiết", web_app=WebAppInfo(url=webapp_url("/viewings", tab="pending")))]
+    # APPLINK2 (Khanh 29/11): v3 opens this very viewing; v2 has no /viewings/:id and keeps the pending tab.
+    detail_url = viewing_detail_url(vid) or webapp_url("/viewings", tab="pending")
+    detail_row = [InlineKeyboardButton("👀 Xem chi tiết", web_app=WebAppInfo(url=detail_url))]
     rows = [[
         InlineKeyboardButton("✅ Xác nhận", callback_data=f"vw:cf:{vid}"),
         InlineKeyboardButton("🕙 Đổi giờ", callback_data=f"vw:rs:{vid}"),

@@ -465,10 +465,16 @@ def _saved_text(ts, client_name, listing_ids):
     return text
 
 
+def _viewing_app_rows(vid):
+    from reminders.feat_remind_viewings import _viewing_app_rows as rows   # APPLINK2: one label, one rule
+    return rows(vid)
+
+
 def _saved_keyboard(vid):
     return InlineKeyboardMarkup([
         [InlineKeyboardButton("🕙 Đổi giờ", callback_data=f"vw:del:rs:{vid}"),
          InlineKeyboardButton("❌ Hủy lịch", callback_data=f"vw:del:{vid}")],
+        *_viewing_app_rows(vid),
         [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")]])
 
 
