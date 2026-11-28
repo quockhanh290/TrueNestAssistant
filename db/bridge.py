@@ -80,7 +80,9 @@ def migrate(conn) -> None:
     # BRIDGEREPLY: external message id of the sent question + closed marker.
     cols = {r[1] for r in conn.execute("PRAGMA table_info(bridge_relay_out)")}
     for name, ddl in (("ext_msg_id", "TEXT"), ("answered_at", "REAL"),
-                      ("quote_ref", "TEXT"), ("styles_json", "TEXT")):
+                      ("quote_ref", "TEXT"), ("styles_json", "TEXT"),
+                      ("attempts", "INTEGER NOT NULL DEFAULT 0"), ("failed_at", "REAL"),
+                      ("next_try_at", "REAL"), ("fail_code", "TEXT")):
         if name in cols:
             continue
         try:
@@ -473,12 +475,45 @@ def queue_answer(payload: dict, *, path=None) -> str:
     return nid
 
 
-def pending_relays(channel: str, *, path=None) -> list[dict]:
+def pending_relays(channel: str, *, now=None, path=None) -> list[dict]:
+    """Unsent rows that are not failed and whose retry back-off has elapsed (WARETRY)."""
+    stamp = time.time() if now is None else float(now)
     with closing(connect(path)) as conn:
         migrate(conn)
         return [dict(r) for r in conn.execute(
             "SELECT * FROM bridge_relay_out WHERE channel=? AND sent_at IS NULL"
-            " ORDER BY id", (channel,)).fetchall()]
+            " AND failed_at IS NULL AND (next_try_at IS NULL OR next_try_at<=?)"
+            " ORDER BY id", (channel, stamp)).fetchall()]
+
+
+RELAY_MAX_ATTEMPTS = 3
+RELAY_RETRY_DELAYS = (5.0, 30.0)  # seconds after failure 1 and 2; the 3rd gives up
+
+
+def record_relay_failure(row_id: int, code=None, *, permanent=False, now=None, path=None,
+                         max_attempts=RELAY_MAX_ATTEMPTS) -> bool:
+    """Count one failed send. Returns True when the row is now marked failed (permanent
+    error, or max_attempts reached) and must not be sent again; False = retry later."""
+    stamp = time.time() if now is None else float(now)
+    with closing(connect(path)) as conn:
+        migrate(conn)
+        row = conn.execute("SELECT attempts FROM bridge_relay_out WHERE id=? AND sent_at IS NULL"
+                           " AND failed_at IS NULL", (int(row_id),)).fetchone()
+        if row is None:
+            return False
+        attempts = int(row["attempts"] or 0) + 1
+        code_s = "" if code in (None, "") else str(code)
+        if permanent or attempts >= max_attempts:
+            conn.execute("UPDATE bridge_relay_out SET attempts=?, failed_at=?, fail_code=?"
+                         " WHERE id=?", (attempts, stamp, code_s, int(row_id)))
+            failed = True
+        else:
+            delay = RELAY_RETRY_DELAYS[min(attempts, len(RELAY_RETRY_DELAYS)) - 1]
+            conn.execute("UPDATE bridge_relay_out SET attempts=?, next_try_at=?, fail_code=?"
+                         " WHERE id=?", (attempts, stamp + delay, code_s, int(row_id)))
+            failed = False
+        conn.commit()
+        return failed
 
 
 def recipient_for(channel: str, broker_id: int, *, path=None):
@@ -514,8 +549,9 @@ def purge(*, now=None, path=None) -> int:
     with closing(connect(path)) as conn:
         migrate(conn)
         cur = conn.execute(
-            "DELETE FROM bridge_relay_out WHERE sent_at IS NOT NULL AND sent_at<?",
-            (stamp - RELAY_RETENTION_SECONDS,))
+            "DELETE FROM bridge_relay_out WHERE (sent_at IS NOT NULL AND sent_at<?)"
+            " OR (failed_at IS NOT NULL AND failed_at<?)",
+            (stamp - RELAY_RETENTION_SECONDS, stamp - RELAY_RETENTION_SECONDS))
         conn.execute("DELETE FROM bridge_sessions WHERE last_at<?",
                      (stamp - SESSION_SECONDS,))
         conn.commit()

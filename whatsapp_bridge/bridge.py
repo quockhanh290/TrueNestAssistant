@@ -104,10 +104,11 @@ def _is_token_error(status: int | None, body: bytes = b"") -> bool:
         return False
 
 
-def _alert_for_http_error(exc: Exception) -> None:
+def _alert_for_http_error(exc: Exception, body: bytes | None = None) -> None:
     status = getattr(exc, "code", None)
-    body = b""
-    if hasattr(exc, "read"):
+    if body is None:
+        body = b""
+    if not body and hasattr(exc, "read"):
         try:
             body = exc.read()
         except Exception:
@@ -117,9 +118,30 @@ def _alert_for_http_error(exc: Exception) -> None:
 
 # ------------------------------------------------------------------ send
 
+_graph_err = threading.local()
+# Meta codes where a retry cannot help: 131047 = >24 h since the user's last message
+# (re-engagement needed), 131026 = message undeliverable to this recipient.
+PERMANENT_GRAPH_CODES = (131047, 131026)
+
+
+def last_graph_error():
+    """Meta error.code of the most recent failed _graph_post on this thread (None if none)."""
+    return getattr(_graph_err, "code", None)
+
+
+def _error_code(body) -> int | None:
+    try:
+        code = json.loads(body or b"{}").get("error", {}).get("code")
+        return int(code) if code is not None else None
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
 def _graph_post(payload: dict):
     """POST to Graph. Returns the sent message id (str) on success, True when
-    sent but no id could be read, False on failure."""
+    sent but no id could be read, False on failure (the Meta error code, when
+    there is one, is then in last_graph_error())."""
+    _graph_err.code = None
     if not ACCESS_TOKEN or not PHONE_NUMBER_ID:
         log.warning("WA creds missing; cannot send: %s", str(payload)[:120])
         return False
@@ -134,10 +156,12 @@ def _graph_post(payload: dict):
             status = getattr(resp, "status", 200)
             body = resp.read()
             if status != 200:
+                _graph_err.code = _error_code(body)
                 if _is_token_error(status, body):
                     _alert_token()
                 return False
             try:
+                log.info("graph send ok kind=%s", payload.get("type"))
                 mid = json.loads(body or b"{}")["messages"][0]["id"]
                 if isinstance(mid, str) and mid:
                     return mid
@@ -145,8 +169,15 @@ def _graph_post(payload: dict):
                 pass
             return True
     except Exception as exc:
-        _alert_for_http_error(exc)
-        log.warning("graph send failed", exc_info=True)
+        err_body = b""
+        if hasattr(exc, "read"):
+            try:
+                err_body = exc.read()
+            except Exception:  # noqa: BLE001
+                err_body = b""
+            _graph_err.code = _error_code(err_body)
+        _alert_for_http_error(exc, err_body)
+        log.warning("graph send failed code=%s", _graph_err.code, exc_info=True)
         return False
 
 
@@ -506,8 +537,10 @@ def do_unlink(phone: str, tg_id: int):
 def _send_guide(phone: str):
     now = time.time()
     if now - _guide_sent.get(phone, 0) < GUIDE_INTERVAL:
+        log.info("guide skipped (interval) %s", _mask_phone(phone))
         return
     _guide_sent[phone] = now
+    log.info("guide sent %s", _mask_phone(phone))
     wa_send_text(phone, "Chào anh/chị 👋 Em là Daisy, trợ lý TrueNest."
                         " Để forward tin vào kho qua WhatsApp, anh/chị"
                         " liên kết 1 lần trong bot Telegram: mở bot →"
@@ -549,6 +582,8 @@ def route_event(sender_raw: str, ev: Event):
         if ev.kind == "text" and is_pairing_code(ev.body or ""):
             do_pairing(phone, (ev.body or "").strip().upper())
         else:
+            log.info("unlinked sender %s kind=%s pairing=%s", _mask_phone(phone), ev.kind,
+                     bool(ev.kind == "text" and is_pairing_code(ev.body or "")))
             _send_guide(phone)
         return
     body = (ev.body or "").strip()
@@ -663,6 +698,31 @@ def _extract(event: dict):
 
 # ------------------------------------------------------------------ tick
 
+def _mask_phone(phone) -> str:
+    s = str(phone or "")
+    return ("***" + s[-3:]) if len(s) > 3 else "***"
+
+
+def _relay_failed(row: dict, phone, code, now: float) -> None:
+    """WARETRY: count a failed relay send; give up after 3 tries (or at once for a
+    permanent Meta code) and fall back to the broker's Telegram chat."""
+    permanent = code in PERMANENT_GRAPH_CODES
+    failed = bridge_db.record_relay_failure(row["id"], code, permanent=permanent, now=now)
+    log.warning("wa relay send failed row=%s broker=%s to=%s code=%s try=%s%s",
+                row["id"], row["broker_id"], _mask_phone(phone), code,
+                int(row.get("attempts") or 0) + 1, " -> failed" if failed else "")
+    if not failed:
+        return
+    tg_id = row["broker_id"]
+    note = (f"WhatsApp chưa nhận được tin này nên em gửi ở đây. {_cap(_you(tg_id))} nhắn 1 tin "
+            "bất kỳ vào WhatsApp TrueNest để em gửi tiếp qua đó nhé.")
+    # tg_send is a direct Bot API call: it does not go through bridge_relay, so the
+    # fallback is never mirrored back to WhatsApp. Text only: the question body already
+    # carries its numbered choices, and tg_send has no keyboard support.
+    body = f"{note}\n\n{row.get('text') or ''}"
+    tg_send(tg_id, body)
+
+
 def _tick_once():
     now = time.time()
     for row in bridge_db.pending_relays("whatsapp"):
@@ -689,6 +749,8 @@ def _tick_once():
             bridge_db.mark_relay_sent(
                 row["id"], now=now,
                 ext_msg_id=sent if isinstance(sent, str) and sent else None)
+        else:
+            _relay_failed(row, phone, last_graph_error(), now)
     for sender, eng in list(_engines.items()):
         tg_id = wam.get_telegram_id_by_phone(sender)
         if tg_id is None:
@@ -784,6 +846,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         try:
             events, buttons = _extract(event)
+            log.info("webhook in events=%d buttons=%d", len(events), len(buttons))
             for sender, ev in events:
                 route_event(sender, ev)
             for sender, bid, quote_id, src_ref in buttons:
