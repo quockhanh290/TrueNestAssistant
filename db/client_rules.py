@@ -297,7 +297,7 @@ def validate_client_fields(fields, *, creating):
             errors.append(FieldError("name", "required"))
         elif len(name.strip()) > 100:
             errors.append(FieldError("name", "out_of_range"))
-    for field, maximum in (("requirements_raw", 2000), ("notes", 4000)):
+    for field, maximum in (("requirements_raw", 4096), ("notes", 4000)):
         if field in fields:
             value = fields[field]
             if not isinstance(value, str):
