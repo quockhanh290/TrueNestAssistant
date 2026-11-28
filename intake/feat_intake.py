@@ -662,7 +662,13 @@ def _kept_notice(row, *, dropped=False, broker_id=None, bridge=False):
         return _already_held_notice(row, broker_id)
     if row and paste_drafts.is_cap_pending(row):
         return _cap_question(row, broker_id)
-    if row and not (row.get("raw_text") or "").strip():
+    if row and (row.get("raw_text") or "").strip() and row.get("photo_file_ids"):
+        # FIX3 (28/11): the post already has its photos; do not ask for "ít nhất 1 ảnh".
+        pn = get_pronoun(broker_id)
+        label = paste_drafts.photo_target_label(row)
+        text = (f"Em đã giữ bài của {pn} rồi 📝 ({label}, {len(row['photo_file_ids'])} ảnh). "
+                f"Bài được giữ trong 5 ngày. Nếu không đăng nữa {pn} bấm Hủy bài này nhé.")
+    elif row and not (row.get("raw_text") or "").strip():
         text = (f"Em đã nhận ảnh rồi 📝 {get_pronoun(broker_id).capitalize()} gửi giúp em text mô tả căn này, "
                 "em sẽ ghép vào và lưu tin ngay. Bài được giữ trong 5 ngày. "
                 f"Nếu không đăng nữa {get_pronoun(broker_id)} bấm Hủy bài này nhé.")
@@ -823,7 +829,12 @@ async def _complete_kept_photo(uid, row, photo_file_ids, ctx, *,
     duplicate_of = (cached_duplicate
                     if cached_duplicate == durable_duplicate
                     else durable_duplicate)
-    buf = {"texts": [row["raw_text"]], "photos": list(photo_file_ids),
+    # FIX3 (28/11): the late photos join the photos the post already has (album kept at
+    # the cap), deduplicated, in order, within the per-listing photo cap.
+    from media.photo_rules import MAX_PHOTOS
+    photos = list(dict.fromkeys(
+        [p for p in list(row.get("photo_file_ids") or []) + list(photo_file_ids or []) if p]))
+    buf = {"texts": [row["raw_text"]], "photos": photos[:MAX_PHOTOS],
            "deadline": row.get("created_at") or 0, "chat_id": row["chat_id"],
            "forward_source": row.get("forward_source"),
            "paste_draft_id": row["id"],
@@ -1122,6 +1133,7 @@ async def kept_paste_callback(update, ctx):
             ctx.bot, done.get("messages"),
             review_queue.CAP_CLOSED_YES if accept else review_queue.CAP_CLOSED_NO, skip=here)
         pn = get_pronoun(uid)
+        held_dup = (ctx.user_data.get("cap_duplicate") or {}).pop(payload, None)
         if not accept:
             new = _cap_labels(done["refused"], uid)[0]
             await q.edit_message_text(
@@ -1133,6 +1145,18 @@ async def kept_paste_callback(update, ctx):
         old = (paste_drafts.photo_target_label(dropped) if dropped and (dropped.get("raw_text") or "").strip()
                else "") or "bài gửi trước đó"
         head = f"Em đã bỏ bài cũ ({old}) và giữ bài mới"
+        if held_dup and held_dup.get("duplicate"):
+            # FIX3 (28/11): the kept post is a duplicate: say what was kept, then ask the
+            # same-post / duplicate question it skipped while parked (not "gửi ít nhất 1 ảnh").
+            label = _cap_labels(row, uid)[0]
+            n = len(row.get("photo_file_ids") or [])
+            await q.edit_message_text(
+                f"{head}: {label}" + (f" ({n} ảnh)" if n else "") + " ✓")
+            await _ask_held_duplicate(
+                ctx, uid, row.get("chat_id") or uid, row, held_dup["duplicate"],
+                forward_source=held_dup.get("forward_source") or "",
+                had_photos=bool(held_dup.get("had_photos")))
+            return
         text = _kept_notice(row, broker_id=uid)
         if (row.get("raw_text") or "").strip() and not row.get("photo_file_ids"):
             label = _cap_labels(row, uid)[0]
@@ -1583,6 +1607,11 @@ async def hold_duplicate_intake(update, ctx, uid, text, photos, duplicate,
         forward_source=forward_source,
         reply_to_message_id=_incoming_reply_target(update, uid))
     if row and paste_drafts.is_cap_pending(row):
+        # FIX3 (28/11): the post parked by the cap is still a duplicate. Remember the
+        # duplicate so "bỏ bài cũ" can ask the same-post / duplicate question afterwards.
+        ctx.user_data.setdefault("cap_duplicate", {})[row["id"]] = {
+            "duplicate": duplicate, "forward_source": forward_source,
+            "had_photos": bool(photos)}
         await _ask_cap(ctx, update.message.chat.id, row, uid,
                        reply_to_message_id=_incoming_reply_target(update, uid))
         row = None
@@ -1590,25 +1619,31 @@ async def hold_duplicate_intake(update, ctx, uid, text, photos, duplicate,
         if album_key:
             _mark_album_rejected(album_key, uid)
         return None
+    await _ask_held_duplicate(
+        ctx, uid, update.message.chat.id, row, duplicate,
+        forward_source=forward_source, had_photos=bool(photos),
+        reply_to_message_id=_incoming_reply_target(update, uid))
+    return row["id"]
 
+
+async def _ask_held_duplicate(ctx, uid, chat_id, row, duplicate, *, forward_source="",
+                              had_photos=False, reply_to_message_id=None):
+    """Ask the duplicate / same-post question for one held paste draft."""
     async def _say(text_out, kb=None):
         return await ctx.bot.send_message(
-            update.message.chat.id, text_out, parse_mode="HTML",
+            chat_id, text_out, parse_mode="HTML",
             reply_markup=kb,
-            **({"reply_to_message_id": target}
-               if (target := _incoming_reply_target(update, uid)) else {}))
+            **({"reply_to_message_id": reply_to_message_id}
+               if reply_to_message_id else {}))
 
     await _ask_duplicate_confirm(
         _say, ctx, row["id"], duplicate, get_pronoun(uid),
-        update.message.chat.id, uid, forward_source=forward_source,
+        chat_id, uid, forward_source=forward_source,
         held_kind="paste_draft")
-    if not photos:
+    if not had_photos:
         # BWFIX A (kịch bản 9, 28/11): chữ của bài trùng tới trước, ảnh của nó tới ngay sau.
         # Ảnh đó thuộc bài trùng này, không được rơi vào bài khác đang chờ ảnh.
         ctx.user_data["dup_text_held"] = {"draft_id": row["id"], "at": db._now()}
-    if album_key and not row:
-        _mark_album_rejected(album_key, uid)
-    return row["id"]
 
 
 def _photo_route_context(ctx, uid, file_ids, *, recent_listing=False):
