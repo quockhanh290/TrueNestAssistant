@@ -113,3 +113,15 @@ Còn lại: câu hỏi "huỷ cả tin đang giữ?" (offer_cancel_all_held, có
 
 Câu chờ ảnh của bài chữ từ Zalo/WA — điều phối chọn A 27/11: Zalo/WA nhận đúng một câu là câu giữ bài (đủ 10 phút + 5 ngày + Hủy), bỏ câu "Đã nhận tin, … gửi ảnh trong 10 phút nhé." của khung 25/11 (giữ mark_text_wait_sent); Telegram như cũ. Test đổi: bridgefix_25_11 (K1 morning, K1 đếm, E5), bridgefix2_27_11 test_4. Câu "Em nhận bài (chuyển tiếp từ …) … đang đọc" bị bộ lọc "chuyển tiếp từ" bỏ, không trùng câu báo nhận của cầu.
 Nút "Đã xử lý bên <kênh>" (bdone:) trên Telegram: câu trả lời ở lại Telegram (bridgefix2_m5 5c).
+
+## Phần 4 — thử WA thật staging 27/11 09:54–09:56 + BRIDGELOAD tron 10 (main f47cb707)
+
+| Mục | Trước | Sau | Test |
+|---|---|---|---|
+| Câu "5 bài chờ ảnh… bỏ bài cũ nhất?" trên WA/Zalo | không có lựa chọn (cầu chỉ chép nút cfm:save:/editval:) | thêm đúng các nút thoát của bài đang giữ: paste:capyes/capno/cancel/cancelyes/cancelno (BRIDGE_KEPT_PREFIXES); paste: khác (pick, fix, notthis, pg, merge, conflict, cancelall/kind) vẫn không lên cầu (F1 25/11) | channelq6, bridgefix_25_11 F1 |
+| Số trơn khi câu mới nhất không chứa số đó | — | KHÔNG đổi: BRIDGEOPEN 26/11 luật 3 (test chấp nhận Khanh duyệt) ghim "liệt kê như cũ"; muốn "chỉ nhắc câu mới nhất" thì cần Khanh duyệt đổi luật 3 | test_bridgeopen_26_11, test_bridgereply_24_11 |
+| "Đã huỷ liên kết" (WA, Zalo, TG), "bị xoá" (pairing.js) | chính tả cũ | "hủy" / "xóa"; test_display_xoa_spelling quét thêm whatsapp_bridge, zalo_bridge | test_display_xoa_spelling |
+| Nút có mã căn của kênh khác bấm trên bản sao câu Zalo/WA | tính theo kênh bản sao → câu hỏi giá nháp TG sang Zalo/WA, giá Zalo ghi vào nháp TG | theo kênh của căn trong nút | channelq7 *_tapped_on_a_*_copy |
+
+Lỗi 2 ngoài đời ("2" nhắc 2 câu cũ) do lỗi 1: câu mới không có lựa chọn nên không phải câu mở; khi có lựa chọn, "2" trả lời nó (luật 3 sẵn).
+BRIDGELOAD: bộ đo bấm nút TG trên tin bot gửi cuối (LAST_MSG), thường là bản sao câu cầu; Telegram thật chỉ có nút trên chính thẻ của nó. Code nay chịu được cả hai.

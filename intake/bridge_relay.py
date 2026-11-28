@@ -23,6 +23,12 @@ _relay_kind = ContextVar("bridge_relay_kind", default=None)
 _TEXT_ENDPOINTS = {"sendMessage": "text", "editMessageText": "text",
                    "editMessageCaption": "caption", "sendPhoto": "caption"}
 BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:")
+# Thử WA staging 27/11 09:55: "đang có 5 bài chờ ảnh… bỏ bài cũ nhất?" reached WhatsApp without
+# "Gõ số để chọn" — no way to answer. Only the kept-post choices a bridge user needs to get out
+# (5-post cap, "Hủy bài này" and its confirm; feat_intake.kept_paste_callback) are added; other
+# paste: buttons (pick, fix, notthis, pg, merge, conflict) stay off the bridge (F1, 25/11).
+BRIDGE_KEPT_PREFIXES = ("paste:capyes:", "paste:capno:", "paste:cancel:", "paste:cancelyes:",
+                        "paste:cancelno:")
 BRIDGE_JOIN_SURE_S = 600
 BRIDGE_JOIN_SUGGEST_S = 600
 
@@ -103,7 +109,7 @@ def relay_content(data: dict) -> tuple[str, list]:
             button = _dict(raw)
             label = plain_text(button.get("text"))
             callback = str(button.get("callback_data") or "")
-            if callback.startswith(BRIDGE_OPTION_PREFIXES):
+            if callback.startswith(BRIDGE_OPTION_PREFIXES + BRIDGE_KEPT_PREFIXES):
                 label = re.sub(r"^\s*\d+[.)]\s*", "", label)
                 options.append({"n": len(options) + 1, "label": label, "data": callback})
     return text, options

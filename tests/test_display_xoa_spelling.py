@@ -3,7 +3,7 @@ import os
 import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DIRS = "account broker_clients core db intake listings media renter webapp tgkit".split()
+DIRS = "account broker_clients core db intake listings media renter webapp tgkit whatsapp_bridge zalo_bridge".split()   # cầu: thử WA staging 27/11 "Đã huỷ liên kết"
 OLD = re.compile(r"[Xx]oá|[Hh]uỷ")
 
 
@@ -19,8 +19,10 @@ def test_no_displayed_xoa_with_old_spelling():
     scanned, bad = 0, []
     for d in DIRS:
         for r, _, fs in os.walk(os.path.join(ROOT, d)):
+            if "node_modules" in r:
+                continue
             for f in fs:
-                if not f.endswith((".py", ".js")):
+                if not f.endswith((".py", ".js")) or f.startswith("test_"):
                     continue
                 p = os.path.join(r, f)
                 for n, line in enumerate(open(p, encoding="utf-8"), 1):

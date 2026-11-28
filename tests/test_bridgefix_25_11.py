@@ -73,7 +73,9 @@ ROOT = Path(__file__).resolve().parent.parent
 UID = 7_250_011
 PHOTO_DIR = Path(os.environ.get("E2E_RID_PHOTOS", r"D:\TrueNest\TrueNestAssistant\photos"))
 FORBIDDEN = ("bấm", "Bấm", "👆", "👇", "http", "Trang chính", "mini app", "web app", "Telegram")
-ALLOWED_PREFIXES = ("cfm:save:", "editval:")
+KEPT_PREFIXES = ("paste:capyes:", "paste:capno:", "paste:cancel:", "paste:cancelyes:", "paste:cancelno:")
+# Thử WA staging 27/11 09:55 (điều phối): câu "5 bài chờ ảnh" và "Hủy bài này" cần trả lời được trên cầu.
+ALLOWED_PREFIXES = ("cfm:save:", "editval:") + KEPT_PREFIXES
 _COMPLETE = {"property_type": "apartment", "district": "Sơn Trà", "bedrooms": 1,
              "bathrooms": 1, "furnishing": "full", "available_from": "2026-12-01",
              "min_lease_months": 6, "deposit_months": 1, "pet_policy": "ask",
@@ -240,6 +242,11 @@ def test_f1_marked_card_keeps_only_allowed_options_numbered_from_1(broker):
     assert "cfm:save:" in prefixes and "editval:" in prefixes
     for bad in ("paste:", "menu:", "notify:", "cfm:edit:", "cfm:add_hl:"):
         assert not any(bad.startswith(p) or p.startswith(bad) for p in prefixes), bad
+    kept = tuple(getattr(bridge_relay, "BRIDGE_KEPT_PREFIXES", ()))
+    assert set(kept) <= set(KEPT_PREFIXES), kept     # chỉ đúng các nút thoát của bài đang giữ
+    for bad in ("paste:pick:", "paste:fix:", "paste:notthis:", "paste:pg:", "paste:merge:",
+                "paste:conflict-", "paste:cancelall", "paste:cancelkind"):
+        assert not any(bad.startswith(p) or p.startswith(bad) for p in kept), bad
     _add("Câu khác đang mở", 3, 5, "other")                  # một câu mở khác: không dời số
     rr, _ = _relay()
     _call(rr, "sendMessage", {"chat_id": UID, "text": "Em tóm tắt lại tin này nhé:", "reply_markup": {

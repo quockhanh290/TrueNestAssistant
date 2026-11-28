@@ -93,7 +93,7 @@ test("HUY LINK khi phiên hỏi-đáp đang mở: huỷ liên kết, không gử
   await quiet(async () => { await h2.core.handleMessage(Z, txt("k1", "huy link")); });
   assert.deepEqual(h2.answers, [], "từ khoá không gửi sang bot");
   assert.ok(calls.includes("unlink"), "huỷ liên kết");
-  assert.ok(h2.sent.some((t) => t.startsWith("✅ Đã huỷ liên kết")), JSON.stringify(h2.sent));
+  assert.ok(h2.sent.some((t) => t.startsWith("✅ Đã hủy liên kết")), JSON.stringify(h2.sent));
 });
 
 // (b) phiên mở mà không còn câu chờ (bridge_save trả nothing_waiting): chữ là bài mới, cầu gom như thường.
