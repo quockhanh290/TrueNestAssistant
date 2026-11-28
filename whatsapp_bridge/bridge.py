@@ -41,6 +41,7 @@ from db import bridge as bridge_db      # noqa: E402
 from batch import (Batcher, Event, batch_to_dict, batch_from_dict,  # noqa: E402
                    is_social_greeting, parse_listing)
 import state as st                       # noqa: E402
+import offtopic as wa_offtopic           # noqa: E402
 import bridge_save                       # noqa: E402
 from intake.bridge_relay import wa_format  # noqa: E402
 from tgkit import admin_notify           # noqa: E402
@@ -460,6 +461,12 @@ def handle_actions(sender: str, tg_id: int, actions: list):
                 do_pairing(sender, body)
             elif ev.kind == "keyword" and body.upper() == "HUY LINK":
                 do_unlink(sender, tg_id)
+        elif kind == "offtopic":
+            # BRIDGEOFFTOPIC (Khanh 28/11): one fixed sentence, at most once per 10 minutes per phone
+            ev = act[1]
+            if wa_offtopic.may_answer(sender):
+                wa_send_text(sender, wa_offtopic.offtopic_text(ev.body or "", _you(tg_id)),
+                             quote_msg_id=ev.msg_id or "")
         # cancel / ignore / ignore_chat / duplicate / retracted: no reply
     persist(sender)
 

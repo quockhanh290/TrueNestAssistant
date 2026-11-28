@@ -105,6 +105,31 @@ def is_social_greeting(text: str) -> bool:
     }
 
 
+# BRIDGEOFFTOPIC (Khanh 28/11): a short text with no listing sign is answered with one fixed
+# sentence, unless it is a plain acknowledgement or mentions a rental word (a short client
+# request such as "khach can phong gan bien" is not chat).
+_RENTAL_WORD_RE = re.compile(
+    r"thuê|thue|căn|can ho|phòng|phong|nhà|studio|chung cư|khách|khach|apartment|rent"
+    r"|room|house|flat|\bpn\b|\bbr\b", re.IGNORECASE)
+_ACK_WORDS = frozenset((
+    "ok", "oke", "okie", "oki", "okay", "dạ", "vâng", "ừ", "uh", "ạ", "được", "rồi", "đã",
+    "nhé", "nha", "nhỉ", "thanks", "thank", "you", "thx", "tks", "thks", "cảm", "ơn",
+    "em", "anh", "chị", "bạn", "mình", "ơi", "yes", "no", "không", "ko", "k", "vậy", "à", "ừm", "um",
+    "hi", "hello", "hey", "chào", "alo", "good", "morning", "bye", "tạm", "biệt"))
+
+
+def is_offtopic_chat(text: str) -> bool:
+    """True for a short non-rental message that deserves the fixed off-topic sentence.
+    Pure acknowledgements, emoji-only texts and anything with a rental word stay silent."""
+    value = " ".join((text or "").strip().lower().split())
+    if not value or _RENTAL_WORD_RE.search(value):
+        return False
+    words = re.findall(r"[^\W\d_]+", value, flags=re.UNICODE)
+    if not words:                       # digits / emoji / punctuation only
+        return False
+    return not all(w in _ACK_WORDS for w in words)
+
+
 # ------------------------------------------------------------------ model
 
 @dataclass
@@ -400,6 +425,8 @@ class Batcher:
                 return acts
             if b is None:
                 if not has_listing_markers(text) and len(text) <= SHORT_MAX:
+                    if is_offtopic_chat(text):
+                        return [("offtopic", ev)]
                     return [("ignore_chat", ev)]
                 b = self._open(sender, now)
                 self._touch_anchor(b, ev)

@@ -247,6 +247,24 @@ s.advance(20)
 check("15.lone chat ignored", len(s.flushes()) == 0
       and any(a[0] == "ignore_chat" for a in s.actions))
 
+# Case 15b-d (BRIDGEOFFTOPIC 28/11): short non-rental chat -> "offtopic" action; ack / short
+# rental text -> still ignore_chat; chat inside an open batch is a note, not off-topic
+s = Sim()
+s.feed(0, txt(S, "Hôm nay trời đẹp quá bạn ơi"))
+s.advance(20)
+check("15b.short off-topic chat -> offtopic action", len(s.flushes()) == 0
+      and any(a[0] == "offtopic" for a in s.actions))
+s = Sim()
+s.feed(0, txt(S, "Khách cần phòng gần biển"))
+s.advance(20)
+check("15c.short rental text stays ignore_chat", not any(a[0] == "offtopic" for a in s.actions)
+      and any(a[0] == "ignore_chat" for a in s.actions))
+s = Sim()
+s.feed(0, txt(S, LIST_A))
+s.feed(1, txt(S, "Hôm nay trời đẹp quá bạn ơi"))
+s.advance(20)
+check("15d.chat inside a batch is a note", not any(a[0] == "offtopic" for a in s.actions))
+
 # ---- robustness sweeps for the "unprovables" ----
 
 # R1: caption position sweep -- whichever image event carries the caption
