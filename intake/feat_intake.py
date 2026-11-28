@@ -522,7 +522,7 @@ def _form_button(listing_id):
         "Mở form bổ sung", web_app=WebAppInfo(url=webapp_url(f"/listings/{listing_id}/edit")))]])
 
 
-async def _web_wait_text_supplement(ctx, uid, chat_id, listing, text, reply):
+async def _web_wait_text_supplement(ctx, uid, chat_id, listing, text, reply, update=None):
     """BWFIX E (kịch bản 10, 28/11): nháp đang chờ form bổ sung, môi giới gõ chữ ("Sơn Trà, 2 phòng tắm,
     trống ngay"). Đọc chữ bằng bộ đọc trả lời thẻ sẵn có (db.understand_reply); ghi được mục nào thì báo
     và nói mục còn thiếu; không đọc được thì nhắc mở form. Mọi câu kèm nút mở form."""
@@ -562,10 +562,17 @@ async def _web_wait_text_supplement(ctx, uid, chat_id, listing, text, reply):
     missing = listing_rules.critical_missing_fields(fresh)
     if missing:
         rest = ", ".join(listing_rules.listing_field_label(f).lower() for f in missing)
-        msg = f"Em đã ghi: {done}. Căn còn thiếu: {rest}."
-    else:
-        msg = f"Em đã ghi: {done}. Đã đủ các mục bắt buộc rồi ạ."
-    await reply(msg, reply_markup=_form_button(listing_id))
+        await reply(f"Em đã ghi: {done}. Căn còn thiếu: {rest}.", reply_markup=_form_button(listing_id))
+        return
+    # BWFIX3 (10b, 28/11): đủ mục bắt buộc thì đi tiếp đúng bước của chuỗi hỏi mục thiếu (_handle_answer):
+    # bỏ trạng thái chờ form và lưu qua _try_final_submit (môi giới đã bấm lưu tin trước đó). Trước đây
+    # bot nói "Đã đủ các mục bắt buộc" mà căn vẫn nháp vì không ai gọi bước lưu cuối.
+    await reply(f"Em đã ghi: {done}.")
+    ctx.user_data.pop("awaiting", None)
+    ctx.user_data.pop("optional_followup", None)
+    if update is not None:
+        await _try_final_submit(update, ctx, uid, listing_id, chat_id, pn,
+                                via_callback=not getattr(update, "message", None))
 
 
 def negative_price_text(uid):
@@ -7091,7 +7098,8 @@ async def _handle_answer(update, ctx, awaiting, text):
         # The mini app owns the save.  Once it submits the draft, release the
         # web-wait state and route the next pasted text through the normal
         # collector instead of re-asking the old missing list.
-        if listing.get("status") == "submitted":
+        # BWFIX3: a draft marked rented/deleted meanwhile releases the wait too, not only a submit.
+        if listing.get("status") not in listing_rules.WAITING_LISTING_STATUSES:
             ctx.user_data.pop("awaiting", None)
             ctx.user_data.pop("optional_followup", None)
             with _listing_scope(ctx, listing.get("id")):
@@ -7104,7 +7112,7 @@ async def _handle_answer(update, ctx, awaiting, text):
                 chat_id, "Em đã nhận tin mới, đang chờ ảnh hoặc thêm nội dung nhé 📥")
             asyncio.create_task(_flush_after(uid, ctx, _buffers[uid]))
         else:
-            await _web_wait_text_supplement(ctx, uid, chat_id, listing, text, reply)
+            await _web_wait_text_supplement(ctx, uid, chat_id, listing, text, reply, update=update)
         return
 
     parsed = dict(listing["parsed"])

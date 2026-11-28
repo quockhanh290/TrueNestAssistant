@@ -793,9 +793,13 @@ def listing_line(l):
     st_emoji = STATUS_EMOJI.get(l["status"], "•")
     st_label = STATUS_LABEL.get(l["status"], l["status"])
     if l["status"] == "draft":
-        missing_n = len(listing_rules.listing_quality_missing(l))
+        # BWFIX3 (10b, 28/11): đếm theo luật đăng tin (critical_missing_fields), cùng danh sách bot đọc ở
+        # "Căn còn thiếu: ..."; trước đây đếm mục chấm điểm chất lượng nên ghi "thiếu 10 mục" khi bot nói đã đủ.
+        missing_n = len(listing_rules.critical_missing_fields(l))
         if missing_n:
             st_label = f"nháp — thiếu {missing_n} mục"
+        else:   # BWFIX3: cùng luật listing_rules.draft_label với mini app
+            st_label = "nháp — " + listing_rules.draft_label(l).lower()
     bits.append(f"{st_emoji} {st_label}")
     if l.get("status") == "uncertain":
         bits.append("⚠️ cần xác nhận")

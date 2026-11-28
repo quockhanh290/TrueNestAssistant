@@ -85,7 +85,9 @@ def listing_chip_flags(row):
     status = row.get("status")
     p = master_schema.normalize_parsed(row.get("parsed") or {})
     fresh = matching.freshness(row)
-    soon = listing_codes.availability(p, status)["state"] == "dated"
+    # BWFIX3 (Khanh 28/11): trống / sắp trống chỉ cho căn đã đăng; nháp mang nhãn listing_rules.draft_label.
+    soon = (status in listing_rules.AVAILABLE_LISTING_STATUSES
+            and listing_codes.availability(p, status)["state"] == "dated")
     # Khanh 23/11: căn đang Sắp trống KHÔNG tính vào Cần chú ý (chip đếm đúng số dòng ghi chữ đỏ).
     attn = (status in listing_rules.AVAILABLE_LISTING_STATUSES
             and fresh["age_days"] >= matching.FRESHNESS_TIERS[1][0] and not soon)
@@ -126,6 +128,7 @@ def listing_summary(row, *, photo_token=None, viewer_id=None):
         "ward": shared["ward"],
         "guessed_fields": list(p.get("guessed_fields") or []),
         "street": shared["street"],
+        "building_name": shared["building_name"],   # BWFIX3: UI.listingHead (tên tòa, không thì đường)
         "available_from": p.get("available_from"),
         "availability": shared["availability"],
         "min_lease_months": p.get("min_lease_months"),
@@ -151,6 +154,7 @@ def listing_summary(row, *, photo_token=None, viewer_id=None):
         "refresh_days": refresh_days,
         "quality_score": score,
         # MISSFIX 08/11: one "Thieu N" rule - the required fields, same call as the detail.
+        "draft_label": listing_rules.draft_label(row),   # BWFIX3: "Bổ sung" / "Chưa đăng" / None
         "missing_required": listing_rules.missing_required_fields(
             row, allow_legacy_pet_friendly=True),
         "photos_deep_link": _photos_deep_link(row["id"]),
