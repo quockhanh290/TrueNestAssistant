@@ -53,7 +53,7 @@ def build(channel: str, code: str, ttl_min: int, pn: str, intro: str = ""):
         f"Hiệu lực {int(ttl_min)} phút, dùng 1 lần.\n\n")
     if not p["open_url"]:
         return (head + _old_send_line(channel, p["contact"]) +
-                f"từ đó tin {pn} forward trên {app} sẽ tự về Telegram này."), None, b""
+                f"từ đó tin {pn} chuyển tiếp trên {app} sẽ tự về Telegram này."), None, b""
     steps = p["texts"]["steps"]
     text = (head + "\n".join(f"{i}. {html.escape(s)}" for i, s in enumerate(steps, 1)) +
             f"\n\nKhông mở được? {p['texts']['contact_label']}: <code>{html.escape(p['contact_copy'])}</code>"

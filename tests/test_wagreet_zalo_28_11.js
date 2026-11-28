@@ -36,7 +36,7 @@ async function main() {
     Z, { sender: Z, kind: "text", body: META_GREETING, msg_id: "zg1" }, { quoteData: QUOTE });
   // zalo_bridge/core.js: linked greeting template and recipient are exact.
   assert.deepStrictEqual(greeting.sent, [[
-    Z, "Chào anh/chị 👋 Anh/chị forward tin căn (chữ + ảnh) vào đây nhé.", QUOTE,
+    Z, "Chào anh/chị 👋 Anh/chị chuyển tiếp tin căn (chữ + ảnh) vào đây nhé.", QUOTE,
   ]]);
   assert.deepStrictEqual(greeting.answers, [], "greeting is not a Q&A answer");
   assert.deepStrictEqual(greeting.forwards, [], "greeting is not forwarded");

@@ -343,7 +343,7 @@ def test_guard_intake_prompt_starts_with_a_capital(monkeypatch, tmp_path):
         h.outbox.clear()
         run(h.call(feat_intake.guided_mode_free, uid, data="guided:free"))
         got = [m["text"].split("\n")[0] for m in h.outbox if m["chat_id"] == uid and m["kind"] == "edit"]
-        if got != [f"{C(p)} forward tin nhắn hoặc paste bài đăng FB vào đây nhé 📋"]:
+        if got != [f"{C(p)} chuyển tiếp tin đăng (kèm ảnh) từ Telegram, Zalo, WhatsApp, hoặc chép chữ bài đăng Facebook dán vào đây nhé 📋"]:
             bad.append((W(p), got))
     h.close()
     assert not bad, bad
