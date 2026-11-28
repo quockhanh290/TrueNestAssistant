@@ -104,7 +104,7 @@ async def confirm_edit_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await q.answer()
     lid = q.data.split(":", 2)[2]  # "cfm:edit:<listing_id>"
     # keep ctx.user_data[_cc.CK()] so the edit flow returns here
-    await _show_edit_picker(q, lid, "0", "s:a")
+    await _show_edit_picker(q, lid, "0", "s:a", ctx)
 
 
 def _describe_filters(f):
@@ -995,13 +995,16 @@ def parse_edit_cb(data, action):
     return out
 
 
-async def _show_edit_picker(q, listing_id, page, filt):
+async def _show_edit_picker(q, listing_id, page, filt, ctx=None):
     filt = _filter_callback(filt)
     l = usable_listing(q.from_user.id, listing_id)
     if not l:
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=menu_button_keyboard())
         return
+    # EDITREPLY (Khanh 29/11): text typed after "muốn sửa gì?" edits this listing.
+    from listings import edit_pick
+    edit_pick.arm(ctx, listing_id, page, filt)
     # Compact picker: the old picker rendered every field (18 buttons).  Keep
     # the five high-frequency actions here; old messages still dispatch every
     # legacy editfield/editval/editcancel callback through bot.py.
@@ -1104,6 +1107,7 @@ async def _prompt_edit_field(q, listing_id, field, page, filt, ctx):
         await q.edit_message_text("Tin này không còn nữa.",
                                   reply_markup=menu_button_keyboard())
         return
+    ctx.user_data.pop("edit_pick", None)   # EDITREPLY: a tapped field answers, not the picker
     ctx.user_data["editing"] = {"listing_id": listing_id, "field": field,
                                 "page": page, "filt": filt}
     _remember_edit_prompt(ctx.user_data["editing"], getattr(q, "message", None))
@@ -1467,7 +1471,7 @@ async def edit_from_detail(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     c = parse_edit_cb(q.data, "edit")
     if not c["lid"]:
         return
-    await _show_edit_picker(q, c["lid"], c["page"], c["filt"])
+    await _show_edit_picker(q, c["lid"], c["page"], c["filt"], ctx)
 
 
 async def edit_field_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
@@ -1637,7 +1641,7 @@ async def edit_pick_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     c = parse_edit_cb(q.data, "editpick")
     if not c["lid"]:
         return
-    await _show_edit_picker(q, c["lid"], "0", "s:a")
+    await _show_edit_picker(q, c["lid"], "0", "s:a", ctx)
 
 
 # ---------------------------------------------------------------- write FB post

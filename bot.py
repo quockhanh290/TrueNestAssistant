@@ -53,6 +53,7 @@ from media import photo_store
 from intake import review_queue
 from listings import feat_listings
 from listings import feat_write
+from listings import edit_pick  # EDITREPLY 29/11
 from broker_clients import feat_clients
 from broker_clients import feat_match
 from renter import feat_renter_dispatch
@@ -1027,6 +1028,16 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     ep = ctx.user_data.get("editing_post")
     if ep:
         await feat_write.handle_edit_post(update, ctx, ep, text)
+        return
+
+    # EDITREPLY (Khanh 29/11): right after "Anh muốn sửa gì?" (edit picker, 10 minutes) typed text
+    # is the change for THAT listing, never a renter request / new post. A field prompt tapped
+    # after the picker ("editing") answers first; a long pasted post is not an edit reply.
+    pick = None if ctx.user_data.get("editing") else edit_pick.live(ctx)
+    if pick and edit_pick.is_post_sized(text):
+        edit_pick.disarm(ctx)
+        pick = None
+    if pick and await edit_pick.handle_text(update, ctx, pick, text):
         return
 
     # A newly started client flow wins over any stale listing prompt.  Client
@@ -2137,6 +2148,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await contact_edit_prompt(update, ctx)
     elif data.startswith("editpick:"):
         await feat_listings.edit_pick_cb(update, ctx)
+    elif data.startswith(edit_pick.PREFIX):
+        await edit_pick.callback(update, ctx)
     elif data.startswith(("editfield:", "editphone:")):
         await feat_listings.edit_field_cb(update, ctx)
     elif data.startswith("editval:"):
