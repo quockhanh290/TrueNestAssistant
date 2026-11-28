@@ -1,4 +1,5 @@
 """WEBAPP_UI: tien to /v2 hay /v3 cho mini app moi gioi (mac dinh v2)."""
+import ast
 import importlib
 
 import pytest
@@ -74,8 +75,16 @@ RENTER_FILES = ["renter/renter_menu.py", "renter/feat_renter.py",
 RENTER_WEBAPP_UI_EXEMPTIONS = {("renter/feat_renter_dispatch.py", "/viewings")}
 
 
+# Khanh 28/11: renter pages follow RENTER_WEBAPP_UI (default v2); broker pages sent from renter code stay on v2.
+RENTER_BROKER_PAGES_PIN_V2 = {"renter/feat_renter_dispatch.py"}
+
+
+def _is_renter_ui(node):
+    return (isinstance(node, ast.Attribute) and node.attr == "RENTER_WEBAPP_UI"
+            and isinstance(node.value, ast.Name) and node.value.id == "config")
+
+
 def test_renter_calls_pin_v2():
-    import ast
     total = 0
     for path in RENTER_FILES:
         with open(path, encoding="utf-8") as fh:
@@ -89,10 +98,32 @@ def test_renter_calls_pin_v2():
                 if (path, constant_path) in RENTER_WEBAPP_UI_EXEMPTIONS:
                     assert "ui" not in kws, f"{path}:{n.lineno} broker /viewings button must follow WEBAPP_UI"
                     continue
-                assert isinstance(kws.get("ui"), ast.Constant) and kws["ui"].value == "v2", \
-                    f"{path}:{n.lineno} webapp_url without ui=\"v2\""
-    # Count every webapp_url call, including the two explicit broker /viewings exemptions above.
+                ui = kws.get("ui")
+                if path in RENTER_BROKER_PAGES_PIN_V2:
+                    assert isinstance(ui, ast.Constant) and ui.value == "v2",                         f"{path}:{n.lineno} broker page from renter code must pin ui=\"v2\""
+                else:
+                    assert _is_renter_ui(ui), f"{path}:{n.lineno} renter page must use ui=config.RENTER_WEBAPP_UI"
     assert total >= 17
+
+
+def test_renter_ui_default_is_v2(monkeypatch):
+    monkeypatch.delenv("RENTER_WEBAPP_UI", raising=False)
+    importlib.reload(config)
+    try:
+        assert config.RENTER_WEBAPP_UI == "v2"
+    finally:
+        importlib.reload(config)
+
+
+@pytest.mark.parametrize("raw,expected", [("v3", "v3"), (" V3 ", "v3"), ("v9", "v2"), ("", "v2")])
+def test_renter_ui_env_validated(monkeypatch, raw, expected):
+    monkeypatch.setenv("RENTER_WEBAPP_UI", raw)
+    importlib.reload(config)
+    try:
+        assert config.RENTER_WEBAPP_UI == expected
+    finally:
+        monkeypatch.delenv("RENTER_WEBAPP_UI", raising=False)
+        importlib.reload(config)
 
 
 def test_send_tick_chot_gio_uses_default_ui_prefix(monkeypatch):
