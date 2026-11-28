@@ -665,10 +665,18 @@ def _kept_notice(row, *, dropped=False, broker_id=None, bridge=False):
         target = (("" if label.lower().startswith("căn") else "căn ") + label
                   if label else "căn này")
         if bridge:
-            text = (f"Em đã giữ bài của {get_pronoun(broker_id)} rồi 📝 {get_pronoun(broker_id).capitalize()} gửi giúp em ít nhất 1 "
-                    f"ảnh của {target}: ảnh tới trong 10 phút em tự ghép vào bài này; ảnh gửi sau "
-                    f"em sẽ hỏi {get_pronoun(broker_id)} ghép, bài được giữ trong 5 ngày. "
-                    f"Nếu không đăng nữa {get_pronoun(broker_id)} bấm Hủy bài này nhé.")
+            pn = get_pronoun(broker_id)
+            # PHOTOMERGE 28/11: a late photo is only asked about when this is the ONE
+            # text post waiting in its channel (BRIDGEFIX3 section 5); say so truthfully.
+            waiting = len(bridge_waiting_posts(
+                broker_id, review_queue.channel_of_source((row or {}).get("forward_source"))))
+            later = (f"ảnh gửi sau em sẽ hỏi {pn} ghép" if waiting <= 1 else
+                     f"{pn} đang có {waiting} bài chờ ảnh nên ảnh gửi sau em sẽ đưa vào "
+                     f"mục Cần xem để {pn} ghép")
+            text = (f"Em đã giữ bài của {pn} rồi 📝 {pn.capitalize()} gửi giúp em ít nhất 1 "
+                    f"ảnh của {target}: ảnh tới trong 10 phút em tự ghép vào bài này; "
+                    f"{later}, bài được giữ trong 5 ngày. "
+                    f"Nếu không đăng nữa {pn} bấm Hủy bài này nhé.")
         else:
             text = (f"Em đã giữ bài của {get_pronoun(broker_id)} rồi 📝 {get_pronoun(broker_id).capitalize()} gửi giúp em ít nhất 1 "
                     f"ảnh của {target}, em sẽ ghép vào và lưu tin ngay. Bài được "
@@ -2230,6 +2238,19 @@ def _same_bridge_source_lot(uid, bridge_source, incoming_message_id, candidate):
                 and incoming.get("src_ref") == target.get("src_ref"))
 
 
+def _waiting_holds(candidates):
+    """Text-only kept posts among bridge join candidates (the late-photo ask targets)."""
+    return [c for c in candidates if c["target_kind"] == "hold"
+            and not (c["row"].get("photo_file_ids") or [])]
+
+
+def bridge_waiting_posts(broker_id, channel, now=None):
+    """PHOTOMERGE 28/11: the posts a late photo of ``channel`` would be asked about.
+    One source for the photo decision and for the promises made before the photo."""
+    return _waiting_holds(review_queue.bridge_join_candidates(
+        broker_id, time.time() if now is None else now, channel=channel))
+
+
 async def _route_bridge_photos(ctx, uid, chat_id, file_ids, bridge_source,
                                reply_to_message_id):
     """F10 decision shared by single photos and debounced albums."""
@@ -2320,8 +2341,7 @@ async def _route_bridge_photos_in_channel(ctx, uid, chat_id, file_ids, bridge_so
         return True
     # BRIDGEFIX3 section 5: a late photo (> 10 min) and exactly one text-only post
     # kept in the same channel -> ask yes/no instead of dropping it into Cần xem.
-    late = [c for c in candidates if c["target_kind"] == "hold"
-            and not (c["row"].get("photo_file_ids") or [])]
+    late = _waiting_holds(candidates)
     if len(late) == 1 and not sure and not recent:
         candidate = late[0]
         choice = {"target": {key: candidate[key] for key in
