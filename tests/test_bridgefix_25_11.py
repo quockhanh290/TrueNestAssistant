@@ -73,7 +73,9 @@ ROOT = Path(__file__).resolve().parent.parent
 UID = 7_250_011
 PHOTO_DIR = Path(os.environ.get("E2E_RID_PHOTOS", r"D:\TrueNest\TrueNestAssistant\photos"))
 FORBIDDEN = ("bấm", "Bấm", "👆", "👇", "http", "Trang chính", "mini app", "web app", "Telegram")
-KEPT_PREFIXES = ("paste:capyes:", "paste:capno:", "paste:cancel:", "paste:cancelyes:", "paste:cancelno:")
+KEPT_PREFIXES = ("paste:capyes:", "paste:capno:", "paste:cancel:", "paste:cancelyes:", "paste:cancelno:",
+                 # FIX3 (28/11): "Bài … đang chờ ảnh, chưa thành căn. Anh bỏ bài này nhé?" Bỏ bài này / Giữ lại
+                 "paste:rentdrop:", "paste:rentkeep:")
 # Thử WA staging 27/11 09:55 (điều phối): câu "5 bài chờ ảnh" và "Hủy bài này" cần trả lời được trên cầu.
 ALLOWED_PREFIXES = ("cfm:save:", "editval:") + KEPT_PREFIXES
 _COMPLETE = {"property_type": "apartment", "district": "Sơn Trà", "bedrooms": 1,
