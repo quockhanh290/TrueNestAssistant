@@ -1243,6 +1243,13 @@ async def kept_paste_callback(update, ctx):
         await q.edit_message_text(_kept_notice(row, broker_id=uid),
                                   reply_markup=_kept_markup(row))
         return
+    if action == "nofix":
+        fixes = ctx.user_data.get("renter_fixes") or {}
+        if fixes.pop(payload, None) is None:
+            await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.")
+            return
+        await q.edit_message_text(NOT_A_FIX_TEXT)
+        return
     if action == "fix":
         fixes = ctx.user_data.get("renter_fixes") or {}
         pending = fixes.pop(payload, None)
@@ -1479,6 +1486,9 @@ async def _send_renter_suggestion_to_chat(
     log.info("client-request reply sent uid=%s send_ms=%s", uid, int((time.time() - t_send0) * 1000))
 
 
+NOT_A_FIX_TEXT = "Dạ, em không ghép câu đó vào tin nhé."
+
+
 async def send_intake_fix_question(update, ctx, uid, text, *, confirming=None,
                                    buffer=None):
     """Hold ambiguous long prose until the broker explicitly calls it a fix."""
@@ -1496,8 +1506,10 @@ async def send_intake_fix_question(update, ctx, uid, text, *, confirming=None,
     await ctx.bot.send_message(
         update.message.chat.id,
         f"Em chưa ghép câu này vào tin. {get_pronoun(uid).capitalize()} xác nhận nếu đây là nội dung sửa nhé.",
-        reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
-            "Đây là nội dung sửa tin", callback_data=f"paste:fix:{token}")]]),
+        # BRIDGECLIENT2 (4) (Khanh 29/11): "Không phải" answers the ask (on the bridge it is "2").
+        reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton("Đây là nội dung sửa tin", callback_data=f"paste:fix:{token}"),
+            InlineKeyboardButton("Không phải", callback_data=f"paste:nofix:{token}")]]),
         **({"reply_to_message_id": target}
            if (target := _incoming_reply_target(update, uid)) else {}))
     return True

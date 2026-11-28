@@ -169,6 +169,27 @@ def _remind(telegram_id, channel, number, rows, quote, why) -> dict:
     return {"ok": True, "kind": "remind", "quote": quote, "why": why}
 
 
+def enrich_link_text(telegram_id) -> str:
+    """BRIDGECLIENT2 (3): "Cập nhật ngay" on the bridge answers with the Quản lý căn link.
+
+    The Telegram flow (one listing at a time, a toggle button per highlight) has no numbered form."""
+    from db.brokers import broker_pronoun
+    pn = broker_pronoun(telegram_id).capitalize()
+    link = mini_app_link("l")
+    if link:
+        return f"{pn} mở Quản lý căn để cập nhật thông tin căn: {link}"
+    return f"{pn} mở mini app TrueNest, mục Quản lý căn, để cập nhật thông tin căn."
+
+
+def _enrich_link(telegram_id, channel, row) -> dict:
+    from db import bridge as bridge_db
+    bridge_db.add_relay(telegram_id, channel, enrich_link_text(telegram_id), [], None,
+                        quote_ref=row.get("ext_msg_id"))
+    bridge_db.mark_row_answered(row["id"])
+    bridge_db.refresh_session(telegram_id, channel)
+    return {"ok": True, "kind": "link"}
+
+
 def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
                   src_ref=None) -> dict:
     """Queue a linked bridge reply as a Telegram tap, typed text, or a reminder.
@@ -243,6 +264,8 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
                     return _remind(telegram_id, channel, n, [row], quote,
                                    "number_not_in_quoted")
 
+    if selected and selected.get("data") == "enrich:start":
+        return _enrich_link(telegram_id, channel, row)
     payload = {"broker_id": int(telegram_id), "channel": channel}
     if selected:
         callback_data = selected.get("data")

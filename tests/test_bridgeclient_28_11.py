@@ -109,7 +109,9 @@ def _check_bridge_story(res, path, channel):
         assert "1️⃣ Lưu khách" in card["text"]
         assert all(o["data"].startswith(ALLOWED) for o in card["options"]), card["options"]
         assert not any(o["data"] in ("clients:pastefix", "clients:cancel") for o in card["options"])
-        assert "TrueNest" in card["text"], "câu sửa trỏ về app phải có trên cầu"
+        # BRIDGECLIENT2 (2) (Khanh 29/11): the old "lưu trước rồi sửa trong TrueNest" note is gone;
+        # the saved-client message carries the edit link instead (tests/test_bridgeclient3_29_11.py).
+        assert "lưu trước rồi sửa trong TrueNest" not in card["text"]
 
     name_q = _row(res, "Tên khách là gì")
     assert name_q["channel"] == channel
