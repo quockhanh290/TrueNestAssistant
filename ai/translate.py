@@ -557,7 +557,7 @@ def _anthropic(text, target_lang, source_lang="vi"):
     if workspace_id:
         headers["anthropic-workspace-id"] = workspace_id
     from db.post_lang import shape_ok
-    from ai import ai_budget
+    from ai import ai_budget, ai_health
 
     for attempt in range(2):
         req = urllib.request.Request(
@@ -571,11 +571,15 @@ def _anthropic(text, target_lang, source_lang="vi"):
             with urllib.request.urlopen(req, timeout=ANTHROPIC_TIMEOUT) as resp:
                 status = getattr(resp, "status", 200)
                 if status == 429 or status >= 500:
+                    ai_health.failed("translate", status=status,
+                                     kind="rate_limit_error" if status == 429 else "api_error")
                     raise _RetryableProviderError
                 if status >= 400:
                     _log_anthropic_http_error(status, resp.read())
+                    ai_health.failed("translate", status=status, kind="http_error")
                     return None
                 data = json.loads(resp.read().decode("utf-8"))
+            ai_health.ok("translate")
             if not isinstance(data, dict):
                 return None
             usage = data.get("usage")
@@ -599,20 +603,24 @@ def _anthropic(text, target_lang, source_lang="vi"):
             call_ok = True
         except urllib.error.HTTPError as exc:
             if exc.code == 429 or exc.code >= 500:
+                ai_health.failed("translate", exc)       # AIKEY 29/11
                 raise _RetryableProviderError from exc
             try:
                 body = exc.read()
             except (AttributeError, OSError):
                 body = b""
             _log_anthropic_http_error(exc.code, body)
+            ai_health.failed("translate", status=exc.code, kind=_anthropic_error_type(body))
             return None
         except (TimeoutError, OSError) as exc:
+            ai_health.failed("translate", exc)
             raise _RetryableProviderError from exc
         except _RetryableProviderError:
             raise
-        except Exception:
+        except Exception as exc:
             # Never include the key or provider response in logs/exceptions.
             log.warning("Anthropic translation request failed")
+            ai_health.failed("translate", exc)
             return None
         finally:
             ai_budget.settle(ticket, ANTHROPIC_MODEL, spent_tokens[0], spent_tokens[1], ok=call_ok)

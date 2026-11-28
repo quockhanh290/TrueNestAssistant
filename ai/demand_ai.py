@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import time
 import unicodedata
 import urllib.request
 
@@ -195,15 +196,17 @@ def _read_demand(text, now, flag):
     req = urllib.request.Request(
         _URL, data=payload, method="POST",
         headers=headers)
-    from ai import ai_budget
+    from ai import ai_budget, ai_health
     ticket = ai_budget.reserve("demand_ai")
     if ticket is None:
         return _fallback(raw_text, now)
     input_tokens = output_tokens = 0
     ok = False                # OPSACT S21: True only when the answer was usable
+    started = time.monotonic()
     try:
         with urllib.request.urlopen(req, timeout=8) as response:
             data = json.loads(response.read().decode("utf-8"))
+        ai_health.ok("demand_ai")
         usage = data.get("usage") if isinstance(data, dict) else None
         if isinstance(usage, dict):
             input_tokens, output_tokens = usage.get("input_tokens"), usage.get("output_tokens")
@@ -236,7 +239,8 @@ def _read_demand(text, now, flag):
                         for name in expected)):
             return fill_missing_from_rules({}, raw_text, now)
         return _fallback(raw_text, now)
-    except Exception:
+    except Exception as exc:
+        ai_health.failed("demand_ai", exc, started=started)     # AIKEY 29/11
         return _fallback(raw_text, now)
     finally:
         ai_budget.settle(ticket, _MODEL, input_tokens, output_tokens, ok=ok)
