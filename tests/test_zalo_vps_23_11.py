@@ -114,4 +114,7 @@ def test_z4_z5_node_acceptance_tests_pass():
 
 def test_existing_zalo_core_tests_still_pass():
     r = _node("test_core.js")
-    assert r.returncode == 0 and "15/15" in r.stdout, (r.stdout + r.stderr)[-1500:]
+    # Read the runner's own "N/M pass" line (test_core.js grows: 15 -> 20 with BRIDGEEMOJI), no pinned count.
+    m = re.search(r"^(\d+)/(\d+) pass\s*$", r.stdout, re.M)
+    assert r.returncode == 0 and m and m.group(1) == m.group(2) and int(m.group(2)) >= 15, \
+        (r.stdout + r.stderr)[-1500:]

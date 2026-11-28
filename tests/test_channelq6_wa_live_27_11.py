@@ -54,7 +54,8 @@ class TestKeptPostButtonsReachTheBridge(_Base):
             labels = [o["label"] for o in got["options"]]
             assert labels == ["Bỏ bài cũ, giữ bài mới", "Giữ như cũ, không lưu bài mới"], (channel, got)
             assert [o["data"] for o in got["options"]] == ["paste:capyes:pd-cap-1", "paste:capno:pd-cap-1"]
-            assert "Gõ số để chọn:\n1. Bỏ bài cũ, giữ bài mới\n2. Giữ như cũ, không lưu bài mới" in got["text"]
+            # BRIDGEEMOJI (28/11): numbered choices are written 1️⃣ 2️⃣ on the bridges.
+            assert "Gõ số để chọn:\n1️⃣ Bỏ bài cũ, giữ bài mới\n2️⃣ Giữ như cũ, không lưu bài mới" in got["text"]
         assert len(_rows("whatsapp", self.uid)) == 1 and len(_rows("zalo", self.uid)) == 1
 
     async def test_held_note_cancel_button_is_a_numbered_choice(self):
@@ -64,7 +65,7 @@ class TestKeptPostButtonsReachTheBridge(_Base):
                          markup)
         got = _rows("whatsapp", self.uid)[-1]
         assert [o["data"] for o in got["options"]] == ["paste:cancel:pd-9"], got
-        assert got["text"].endswith("Gõ số để chọn:\n1. Hủy bài này"), got["text"]
+        assert got["text"].endswith("Gõ số để chọn:\n1️⃣ Hủy bài này"), got["text"]
 
     async def test_telegram_work_still_not_copied(self):
         from intake import feat_intake
