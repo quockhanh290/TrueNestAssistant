@@ -1,0 +1,81 @@
+"""Chụp 390x844 BWFIX3 (28/11): nút đáy chi tiết căn NHÁP v3. Code thật, máy chủ thật, SQLite tạm, bộ màu cl.
+
+01-02: nháp còn thiếu mục bắt buộc -> "Bổ sung thông tin" | "Hẹn xem" (sáng / tối).
+03-04: nháp đủ mục bắt buộc mà chưa đăng -> "Đăng tin" | "Hẹn xem" (sáng / tối).
+
+Chạy: python -m pytest ui/bwfix3-2026-11-28/test_shoot.py -q -p no:cacheprovider
+"""
+import importlib.util
+import sys
+import threading
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+pw_api = pytest.importorskip("playwright.sync_api")
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+_SPEC = importlib.util.spec_from_file_location(
+    "v3rest_world_bwfix3", ROOT / "tests" / "acceptance" / "v3rest" / "test_v3rest_fix.py")
+R = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(R)
+OUT = HERE / "png"
+TEXT = ("Cho thuê nhà 3PN đường Lê Duẩn, Hải Châu, giá 18tr/tháng, full nội thất, cọc 1 tháng. "
+        "Liên hệ 0905000111")
+
+
+@pytest.fixture(scope="module")
+def world(tmp_path_factory):
+    sys.path.insert(0, str(ROOT / "webapp"))
+    sys.path.insert(0, str(ROOT))
+    from core import config
+    import db
+    import server
+    from intake import parser
+
+    old_path, old_dev = config.DB_PATH, server.DEV_MODE
+    config.DB_PATH = str(tmp_path_factory.mktemp("bwfix3") / "bwfix3.db")
+    server.DEV_MODE = True
+    db.init_db()
+    db.get_or_create_broker(R.BROKER, "bwfix3", "Môi giới Thử")
+    db.update_broker(R.BROKER, name="Môi giới Thử", phone="0901234567", zalo="0901234567", status="active")
+    base = dict(parser.parse_listing(TEXT)["fields"], primary_phone="0905000111", street="Lê Duẩn",
+                district="Hải Châu", bedrooms=3.0, property_type="house", furnishing="full",
+                price_vnd=18_000_000.0, deposit_months=1.0)
+    full = dict(base, bathrooms=2.0, available_from="2026-12-01", min_lease_months=6, pet_policy="not_allowed")
+    ids = {}
+    for key, parsed in (("thieu", base), ("du", full)):
+        lid, _ = db.create_listing(R.BROKER, raw_text=TEXT, status="draft",
+                                   photo_file_ids=["fake-%s-%d" % (key, i) for i in range(3)],
+                                   parsed=parsed, lenient=True)
+        ids[key] = lid
+    srv = server.Server(("127.0.0.1", 0), server.Handler)
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    pw = pw_api.sync_playwright().start()
+    browser = pw.chromium.launch(headless=True)
+    yield SimpleNamespace(base="http://127.0.0.1:%d" % srv.server_address[1], browser=browser, ids=ids, db=db)
+    browser.close()
+    pw.stop()
+    srv.shutdown()
+    srv.server_close()
+    thread.join(timeout=2)
+    config.DB_PATH, server.DEV_MODE = old_path, old_dev
+
+
+@pytest.mark.parametrize("key, label, start, main", [
+    ("thieu", "nhap-thieu-muc", 1, "Bổ sung thông tin"),
+    ("du", "nhap-du-muc-chua-dang", 3, "Đăng tin"),
+])
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_shoot_draft_detail(world, key, label, start, main, scheme):
+    n = start + (0 if scheme == "light" else 1)
+    page, ctx = R.open_page(world, "/listings/%s" % world.ids[key], ".tn-detail-work", scheme=scheme)
+    try:
+        OUT.mkdir(exist_ok=True)
+        page.screenshot(path=str(OUT / ("%02d-v3-chi-tiet-%s-%s.png" % (n, label, "sang" if scheme == "light" else "toi"))))
+        body = page.inner_text("body")
+    finally:
+        ctx.close()
+    assert main in body and "Gửi khách" not in body, body[-400:]

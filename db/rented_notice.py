@@ -5,7 +5,10 @@ itself goes through db.listing_rules.change_listing_status, which checks ownersh
 """
 import re
 
-LIVE_STATUSES = ["submitted", "uncertain", "negotiating", "deposited", "expired"]
+# BWFIX3 (28/11): căn nháp / chờ bổ sung cũng là căn của môi giới, đánh dấu đã thuê được (change_listing_status
+# nhận mọi trạng thái trừ deleted). Trước đây chỉ căn đang đăng nên "căn 3PN Lê Duẩn 18tr cho thuê rồi" với căn
+# nháp bị coi là bài mới, không giá thì "Em chưa thấy căn nào".
+LIVE_STATUSES = ["submitted", "uncertain", "negotiating", "deposited", "expired", "draft", "pending_info"]
 RENTED_STATUSES = ["rented"]
 MAX_OFFERED = 5
 MAX_LEN = 160
@@ -42,7 +45,7 @@ def _compact(code):
 
 def _priced_notice_matches(broker_id, raw, notice):
     """BWFIX B (kịch bản 22, 28/11): "căn 2PN Sơn Trà 16tr cho thuê rồi nhé" có giá nhưng đúng là báo
-    đã thuê. Chỉ nhận khi giá trong câu bằng giá một căn ĐANG ĐĂNG của chính môi giới đó (và cùng
+    đã thuê. Chỉ nhận khi giá trong câu bằng giá một căn của chính môi giới đó (đang đăng hoặc nháp, BWFIX3) (và cùng
     quận nếu câu ghi quận); không khớp căn nào thì vẫn coi là bài đăng như luật STAGEFIX."""
     from intake import parser as listing_parser
     fields = listing_parser.parse_listing(raw).get("fields") or {}

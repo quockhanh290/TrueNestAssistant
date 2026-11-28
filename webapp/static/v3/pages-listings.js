@@ -42,6 +42,7 @@
     { s: 'uncertain', label: 'Chưa chắc còn trống', icon: 'help' }
   ];
   var AVAILABLE = ['submitted', 'uncertain', 'active'];   // = db.listing_rules.AVAILABLE_LISTING_STATUSES
+  var WAITING = ['draft', 'pending_info'];   // = db.listing_rules.WAITING_LISTING_STATUSES
   /** Lỗi của lệnh đổi trạng thái / xác nhận -> câu cho người dùng (ưu tiên error_vi của máy chủ). */
   function mutateError(e) {
     return UI.errorText(e);
@@ -784,6 +785,16 @@
       App.go('/send/clients', { ids: String(id) });
     }
     function book() { if (listing) bookSheet(id, titleOf(listing)); }
+    /* BWFIX3: nháp đủ mục -> PUT status submitted (change_listing_status -> submit_listing); thiếu mục thì máy chủ trả lỗi. */
+    function publish() {
+      if (!listing || busy) return;
+      busy = true; App.refreshChrome(); PF.haptic.tap();
+      API.setListingStatus(id, 'submitted').then(function () {
+        busy = false; PF.haptic.success(); UI.toast('Đã đăng tin'); handle.reload();
+      }, function (e) {
+        busy = false; PF.haptic.error(); UI.toast(mutateError(e)); App.refreshChrome();
+      });
+    }
 
     function bindGalleryCounters(root) {
       Array.prototype.slice.call(root.querySelectorAll('.tn-gallery__track')).forEach(function (track) {
@@ -962,6 +973,12 @@
         var lack = listing.missing_required || [];
         if (lack.length) return {
           main: { text: 'Bổ sung thông tin', onClick: function () { App.go('/listings/' + String(id) + '/edit', { field: lack[0].field }); } },
+          secondary: { text: 'Hẹn xem', onClick: book }
+        };
+        /* BWFIX3 (broker-walk 28/11, 12/13): căn nháp đủ mục bắt buộc mà chưa đăng (vd. còn câu hỏi trùng)
+           thì hành động chính là đăng tin, không phải gửi khách; máy chủ đăng qua đúng luật submit_listing. */
+        if (WAITING.indexOf(listing.status) >= 0) return {
+          main: { text: 'Đăng tin', onClick: publish, disabled: busy, loading: busy },
           secondary: { text: 'Hẹn xem', onClick: book }
         };
         return {
