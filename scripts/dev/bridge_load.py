@@ -59,8 +59,15 @@ ap.add_argument("--label", default="", help="nhan nhanh/commit ghi vao JSON")
 ap.add_argument("--out", default="")
 ap.add_argument("--all", action="store_true")
 ap.add_argument("--levels", default="10,50,100")
-ap.add_argument("--mode", default="tron", choices=["tron", "motkenh"],
-                help="tron: moi nguoi 3 bai Zalo+WA+TG cung luc; motkenh: moi nguoi 1 kenh (2/5 Zalo, 2/5 WA, 1/5 TG)")
+ap.add_argument("--mode", default="tron", choices=["tron", "motkenh", "don10"],
+                help="tron: moi nguoi 3 bai Zalo+WA+TG cung luc; motkenh: moi nguoi 1 kenh (2/5 Zalo, 2/5 WA, 1/5 TG); "
+                     "don10: moi nguoi chuyen DON 10 bai mot luc (--don-ch)")
+ap.add_argument("--no-chatpace", action="store_true", help="tat gioi han theo chat de do truoc/sau")
+ap.add_argument("--no-lanefair", action="store_true", help="tat nhuong lan LANEFAIR de do phan dong gop")
+ap.add_argument("--don-ch", default="tg", choices=["tg", "zalo", "whatsapp"], help="don10: kenh chuyen 10 bai")
+ap.add_argument("--tg-chat-burst", type=int, default=5,
+                help="Telegram gia: moi chat rieng cho don N tin tao moi roi nap 1 tin/giay, vuot thi 429 "
+                     "(gia dinh: tai lieu chi noi ~1 tin/giay, cho don ngan); 0 = tat")
 args = ap.parse_args()
 
 if args.all:
@@ -71,9 +78,9 @@ if args.all:
         for rep in (1, 2):
             load = psutil.cpu_percent(interval=10)
             busy = "may ban" if load > 30 else ""
-            tag = f"_{args.mode}" + (f"_{args.label}" if args.label else "")
+            tag = f"_{args.mode}" + (f"_{args.don_ch}" if args.mode == "don10" else "") + (f"_{args.label}" if args.label else "")
             out = WORK / f"out{tag}_{n}_{rep}.json"
-            cmd = [sys.executable, __file__, "--n", str(n), "--rep", str(rep), "--out", str(out),
+            cmd = [sys.executable, __file__, "--n", str(n), "--rep", str(rep), "--out", str(out), "--don-ch", args.don_ch, *(["--no-chatpace"] if args.no_chatpace else []), *(["--no-lanefair"] if args.no_lanefair else []),
                    "--busy", busy, "--cpu-load", str(load), "--prof", "--label", args.label, "--mode", args.mode]
             print("RUN", cmd[2:], "cpu10s=", load, busy, flush=True)
             subprocess.run(cmd, check=False, stdout=subprocess.DEVNULL)
@@ -81,11 +88,12 @@ if args.all:
                 rows.append(json.loads(out.read_text(encoding="utf-8")))
             except Exception as exc:
                 print("khong doc duoc", out, exc)
-    print("\n n rep cpu   ack50/95   done50/95  mat locked thu_tu sai_kenh an_nham PASS")
+    print("\n n rep cpu   ack50/95   done50/95  mat locked thu_tu sai_kenh an_nham 429 PASS")
     for r in rows:
         a = r["all"]
         print(f"{r['n']:>3} {r['rep']} {r['cpu10s_before']:>5} {a['ack_p50']}/{a['ack_p95']}  {a['done_p50']}/{a['done_p95']}  "
-              f"{a['lost']} {r['sqlite']['locked']} {r['ordering_violations']} {r['wrong_channel']['rows']} {r['cross_eaten']['bad']} {r['PASS']}")
+              f"{a['lost']} {r['sqlite']['locked']} {r['ordering_violations']} {r['wrong_channel']['rows']} {r['cross_eaten']['bad']} "
+              f"{r.get('tg_429', {}).get('n')} {r['PASS']}")
     sys.exit(0)
 
 random.seed(args.seed * 1000 + args.n * 10 + args.rep)
@@ -114,33 +122,101 @@ urllib.request.urlopen = _blocked
 
 DB_STATS = {"commit_ms": [], "locked": 0, "op_errors": []}
 _real_connect = sqlite3.connect
+import weakref
+LIVE_CONNS = weakref.WeakSet()
+TX_SEEN = {}          # id(conn) -> [first_seen, thread_id, stack luc thay lan dau, conn_ref]
+LONG_TX = []          # giao dich ghi giu > 0,5 s: (giay, cho bat dau)
+TX_TOTAL = [0, 0.0]   # tu kiem: so giao dich bo quet thay, giu lau nhat (s)
+LOCK_EVENTS = []      # moi lan "database is locked": nan nhan + nguoi dang giu
+
+
+def _stack_of(tid, limit=7):
+    fr = sys._current_frames().get(tid)
+    out = []
+    while fr is not None and len(out) < limit:
+        fn = fr.f_code.co_filename
+        if fn.startswith(TREE) and "bridge_load" not in fn and "site-packages" not in fn:
+            out.append(f"{os.path.relpath(fn, TREE)}:{fr.f_code.co_name}:{fr.f_lineno}")
+        fr = fr.f_back
+    return out
+
+
+def _tx_watch():
+    """Quet 20 lan/giay: ket noi nao dang mo giao dich ghi, tu luc nao, o dau."""
+    while True:
+        t = time.monotonic()
+        live = set()
+        for c in list(LIVE_CONNS):
+            try:
+                busy = c.in_transaction
+            except Exception:
+                continue
+            k = id(c); live.add(k) if busy else None
+            if busy and k not in TX_SEEN:
+                tid = getattr(c, "_last_tid", None)
+                TX_SEEN[k] = [t, tid, _stack_of(tid) if tid else [], weakref.ref(c)]
+        for k in [k for k in TX_SEEN if k not in live]:
+            t0, tid, st, _ = TX_SEEN.pop(k)
+            TX_TOTAL[0] += 1; TX_TOTAL[1] = max(TX_TOTAL[1], t - t0)
+            if t - t0 > 0.5:
+                LONG_TX.append((round(t - t0, 2), " < ".join(st[:4]) or "?"))
+        time.sleep(0.05)
+
+
+def _on_locked(victim_t0):
+    t = time.monotonic()
+    holders = []
+    for k, (t0, tid, st, ref) in list(TX_SEEN.items()):
+        c = ref()
+        holders.append({"age_s": round(t - t0, 2), "began": " < ".join(st[:4]) or "?",
+                        "now": " < ".join(_stack_of(tid)[:4]) if tid else "?",
+                        "thread": threading.current_thread().name if tid == threading.get_ident() else
+                        next((th.name for th in threading.enumerate() if th.ident == tid), str(tid))})
+    LOCK_EVENTS.append({"waited_s": round(t - victim_t0, 2), "victim": " < ".join(_stack_of(threading.get_ident())[:4]),
+                        "victim_thread": threading.current_thread().name, "holders": holders})
+
+
 class TimedConn(sqlite3.Connection):
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        LIVE_CONNS.add(self)
+        self._last_tid = threading.get_ident()
+
     def commit(self):
         t = time.perf_counter()
+        self._last_tid = threading.get_ident(); t0 = time.monotonic()
         try:
             return super().commit()
         except sqlite3.OperationalError as e:
             DB_STATS["op_errors"].append(str(e)); DB_STATS["locked"] += "locked" in str(e)
+            if "locked" in str(e): _on_locked(t0)
             raise
         finally:
             DB_STATS["commit_ms"].append((time.perf_counter() - t) * 1000)
     def execute(self, *a, **k):
+        self._last_tid = threading.get_ident(); t0 = time.monotonic()
         try:
             return super().execute(*a, **k)
         except sqlite3.OperationalError as e:
             DB_STATS["op_errors"].append(str(e)); DB_STATS["locked"] += "locked" in str(e)
+            if "locked" in str(e): _on_locked(t0)
             raise
 def _tc(path, *a, **k):
     k.setdefault("factory", TimedConn)
     return _real_connect(path, *a, **k)
 sqlite3.connect = _tc
+threading.Thread(target=_tx_watch, daemon=True, name="tx_watch").start()
 
 LOGREC = []
 class H(logging.Handler):
     def emit(self, r):
         msg = r.getMessage()
         if r.levelno >= logging.WARNING or "bridge outbox" in msg:
-            LOGREC.append((r.levelname, r.name, msg[:300], bool(r.exc_info)))
+            tb = ""
+            if r.exc_info:
+                import traceback
+                tb = "".join(traceback.format_exception(*r.exc_info))[-2500:]
+            LOGREC.append((r.levelname, r.name, msg[:300], bool(r.exc_info), tb))
 logging.getLogger().addHandler(H()); logging.getLogger().setLevel(logging.INFO)
 
 from telegram import Update
@@ -189,6 +265,18 @@ class FakeReq(BaseRequest):
         m = url.rsplit("/", 1)[-1]
         p = request_data.parameters if request_data else {}
         self.calls += 1; self.cur += 1; self.peak = max(self.peak, self.cur)
+        if args.tg_chat_burst > 0 and m in _trl.MESSAGE_ENDPOINTS:
+            try: _c = int(p.get("chat_id", 0))
+            except Exception: _c = 0
+            if _c > 0:
+                _t = time.monotonic()
+                _l0, _t0 = CHAT_LVL.get(_c, (0.0, _t))
+                lvl = max(0.0, _l0 - (_t - _t0))
+                if lvl + 1 > args.tg_chat_burst:
+                    CHAT_LVL[_c] = (lvl, _t); TG429[m] += 1; TG429_CHATS.add(_c); self.cur -= 1
+                    return 429, json.dumps({"ok": False, "error_code": 429, "description": "Too Many Requests: retry after 1",
+                                            "parameters": {"retry_after": 1}}).encode()
+                CHAT_LVL[_c] = (lvl + 1, _t)
         try:
             await asyncio.sleep(self.delay if m != "getUpdates" else 0.5)
         finally:
@@ -246,6 +334,10 @@ class FakeReq(BaseRequest):
             rec = (now(), m, cid, "", [], first, None)
             SENT.append(rec); BY_UID[cid].append(rec)
             ch = NEXT_POST.pop(cid, None)
+            cap0 = ((media or [{}])[0] or {}).get("caption") or "" if isinstance((media or [{}])[0], dict) else ""
+            for lbl, ch_ in (("Zalo", "zalo"), ("WhatsApp", "whatsapp")):
+                if cap0.startswith(f"📥 Tin chuyển từ {lbl}"):   # BRIDGELANE b: tieu de trong chu thich album
+                    ch = ch_
             for r_ in res:
                 if ch: POST_MID[r_["message_id"]] = ch
         elif m == "getFile":
@@ -257,6 +349,38 @@ class FakeReq(BaseRequest):
         return 200, json.dumps({"ok": True, "result": res}).encode()
 
 AI_CALLS = []
+CHAT_LVL = {}                      # Telegram gia: chat -> (muc xo, luc) cho luat 429 theo chat
+TG429 = collections.Counter(); TG429_CHATS = set()
+# cho trong bo gioi han 30 loi goi/giay cua bot (tgkit.tg_rate_limit), theo endpoint
+LIMWAIT = collections.defaultdict(list)
+CALLS_BY_CHAT = collections.defaultdict(collections.Counter)   # chat -> endpoint -> so loi goi
+CALL_TIMES = []                                                 # thoi diem moi loi goi qua bo gioi han
+CHAT_LOG = collections.defaultdict(list)                        # chat -> [(t, endpoint)]
+UID_CH = {}                                                     # motkenh: uid -> kenh
+from tgkit import tg_rate_limit as _trl
+_orig_pr = _trl.IntakeRateLimiter.process_request
+async def _tap_pr(self, callback, args, kwargs, endpoint, data, rate_limit_args):
+    t_in = time.monotonic(); first = []
+    try:
+        _cid = int((data or {}).get("chat_id") or 0)
+        CALLS_BY_CHAT[_cid][endpoint] += 1; CHAT_LOG[_cid].append((now(), endpoint))
+    except Exception: pass
+    low = bool(getattr(_trl, "is_low_priority", lambda: False)())
+    async def cb(*a, **k):
+        if not first: first.append(time.monotonic()); CALL_TIMES.append(now())
+        return await callback(*a, **k)
+    try:
+        return await _orig_pr(self, cb, args, kwargs, endpoint, data, rate_limit_args)
+    finally:
+        if first:
+            LIMWAIT[endpoint].append(first[0] - t_in)
+            LIMWAIT["_low" if low else "_high"].append(first[0] - t_in)
+_trl.IntakeRateLimiter.process_request = _tap_pr
+if args.no_lanefair:    # do phan dong gop cua LANEFAIR: lan khong nhuong giua chung
+    from broker_clients import feat_match as _fm_nolf
+    _fm_nolf._others_waiting = lambda key: False
+if args.no_chatpace:    # do "truoc": tat gioi han theo chat (CHATPACE) de so
+    _trl.IntakeRateLimiter._chat_bucket = lambda self, endpoint, data: None
 def _fake_call_model(text, *, timeout=8):
     d = random.uniform(args.ai_min, args.ai_max)
     t = now(); time.sleep(d)
@@ -422,6 +546,11 @@ def seed_broker(uid):
     r1 = zalo_db.redeem_pairing_code(zalo_db.create_pairing_code(uid), f"zl{uid}", "Sim")
     r2 = wa_db.redeem_wa_pairing_code(wa_db.create_wa_pairing_code(uid), f"8490{uid:07d}", "Sim")
     assert r1.get("ok") and r2.get("ok"), (r1, r2)
+    if args.mode == "don10":
+        # 4 can mau vua tao tinh vao han muc 10 tin/gio cua goi Free; doi lui 2 gio de 10 bai don la 10 bai trong gio
+        con = _real_connect(DBP)
+        con.execute("UPDATE tg_listings SET created_at = created_at - 7200 WHERE broker_id=?", (uid,))
+        con.commit(); con.close()
 
 # ---- do
 KEYS = {"zalo": ("B1_zalo_post", "B2a_zalo_save", "B2b_zalo_price"),
@@ -499,6 +628,7 @@ async def chain(uid, ch, t_post):
 
 async def person_one(uid):
     ch = ("zalo", "zalo", "whatsapp", "whatsapp", "tg")[(uid - 20000) % 5]
+    UID_CH[uid] = ch
     await asyncio.sleep(random.uniform(0, args.window * 0.5))
     t = now(); REC[(uid, KEYS[ch][0])] = {"t_in": t}
     if ch == "tg":
@@ -514,7 +644,64 @@ async def person_one(uid):
         ANSWER_RES[f"{ch}:forward:{'ok' if (res or {}).get('ok') else (res or {}).get('error')}"] += 1
     await chain(uid, ch, t)
 
+DON = {}    # uid -> {"t0", "cards": [(draft_id, s)]}
+async def person_don10(uid):
+    """Moi gioi chuyen don 10 bai khac nhau trong ~1 giay; do 429, so the, thu tu."""
+    ch = args.don_ch
+    await asyncio.sleep(random.uniform(0, args.window * 0.5))
+    t0 = now(); DON[uid] = {"t0": t0}
+    def txt(k):
+        i = uid - 20000; kind, pn, district = POST[ch]
+        return (f"Cho thuê {kind} {pn} phòng ngủ 1 WC tại {district}, {40 + k * 7}m2, full nội thất, căn số {k + 1}. "
+                f"Trống ngay. Cọc 1 tháng. Liên hệ 09{k}8{i:05d}.")
+    futs = []
+    for k in range(10):
+        if ch == "tg":
+            for j in range(2):
+                mid = await put(uid, photo=[{"file_id": f"D{uid}x{k}x{j}", "file_unique_id": f"D{uid}x{k}x{j}", "width": 90, "height": 90}],
+                                media_group_id=f"DG{uid}x{k}", forward_origin=dict(FWD, message_id=100 + k),
+                                **({"caption": txt(k)} if j == 0 else {}))
+                POST_MID[mid] = "tg"
+            await asyncio.sleep(0.05)
+        else:
+            futs.append(asyncio.ensure_future(edge_call("zalo_fwd" if ch == "zalo" else "wa", bridge_save.forward_to_bot, uid,
+                                                        txt(k), [_jpeg(f"d{ch[0]}{uid}{k}{j}") for j in range(2)], ch,
+                                                        src_ref=f"d{ch[0]}src{uid}x{k}")))
+            await asyncio.sleep(0.1)
+    for f in futs:
+        res = await f
+        ANSWER_RES[f"{ch}:forward:{'ok' if (res or {}).get('ok') else (res or {}).get('error')}"] += 1
+    v = View(uid, ch); seen = {}
+    end = time.monotonic() + args.timeout
+    replied = lambda: sum(1 for it in v.since(t0) if v.own(it) and ("lưu nháp tin này" in (it[1] or "") or _has_save(it[2])))
+    while time.monotonic() < end and not (seen and replied() >= 10):   # 10 bai, moi bai mot tin tra loi
+        for it in v.since(t0):
+            for d in it[2]:
+                did = draft_id_of(d) if str(d or "").startswith("cfm:save:") else None
+                if did and did not in seen: seen[did] = it[0] - t0
+        await asyncio.sleep(0.1)
+    DON[uid]["cards"] = sorted(seen.items(), key=lambda x: x[1])
+    DON[uid]["all_replied_s"] = now() - t0
+    # Bot hien tung the mot (xac nhan the truoc roi moi hien the sau), nen do "du 10 bai" bang nhap trong DB
+    # va moi bai co mot tin tra loi (the, hoac "da luu nhap ... hien tiep")
+    end = time.monotonic() + args.timeout
+    while time.monotonic() < end:
+        con = _real_connect(DBP)
+        try:
+            n = con.execute("SELECT COUNT(*) FROM tg_listings WHERE broker_id=? AND raw_text LIKE 'Cho thuê%căn số%'",
+                            (uid,)).fetchone()[0]
+        finally:
+            con.close()
+        if n >= 10: break
+        await asyncio.sleep(0.2)
+    DON[uid]["drafts"] = n; DON[uid]["drafts_s"] = now() - t0
+    DON[uid]["queued_replies"] = sum(1 for it in v.since(t0) if "lưu nháp tin này" in (it[1] or ""))
+    DON[uid]["blocked"] = sum(1 for it in v.since(t0) if "trong giờ này" in (it[1] or "") or "tạm khóa" in (it[1] or ""))
+    DON[uid]["blocked_text"] = [it[1][:120] for it in v.since(t0) if "trong giờ này" in (it[1] or "") or "tạm khóa" in (it[1] or "")][:2]
+
 async def person(uid):
+    if args.mode == "don10":
+        return await person_don10(uid)
     if args.mode == "motkenh":
         return await person_one(uid)
     await asyncio.sleep(random.uniform(0, args.window * 0.5))
@@ -551,7 +738,7 @@ async def start_app():
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from concur_taps import pct
 
-WD = {"samples": collections.Counter(), "stall_s": 0.0, "stop": False}
+WD = {"samples": collections.Counter(), "chains": collections.Counter(), "stall_s": 0.0, "stop": False}
 def wd_start(loop):
     tid = threading.get_ident(); st = {"posted": None}
     def beat(): st["posted"] = None
@@ -565,12 +752,16 @@ def wd_start(loop):
             elif n_ - st["posted"] > 0.2:
                 fr = sys._current_frames().get(tid)
                 if fr is None: continue
-                deep = None; f = fr
+                deep = None; f = fr; chain = []
                 while f is not None:
                     fn = f.f_code.co_filename
-                    if fn.startswith(TREE) and "site-packages" not in fn and "bridge_load" not in fn:
-                        deep = f"{os.path.relpath(fn, TREE)}:{f.f_code.co_name}"; break
+                    if fn.startswith(TREE) and "site-packages" not in fn:
+                        tag = f"{os.path.basename(fn)}:{f.f_code.co_name}:{f.f_lineno}"
+                        if "bridge_load" not in fn and deep is None:
+                            deep = f"{os.path.relpath(fn, TREE)}:{f.f_code.co_name}"
+                        if len(chain) < 8: chain.append(tag)
                     f = f.f_back
+                if chain: WD["chains"][" < ".join(chain)] += 0.05
                 WD["samples"][deep or "(thu vien) " + os.path.basename(fr.f_code.co_filename) + ":" + fr.f_code.co_name] += 0.05
                 WD["stall_s"] += 0.05
     threading.Thread(target=run, daemon=True).start()
@@ -645,6 +836,22 @@ def cross_eaten(uids):
     got["by_route"] = dict(got["by_route"])
     return got
 
+def outbox_wait():
+    """Cho trong outbox (sent_at = luc lay ra - created_at), theo loai dong cau."""
+    con = _real_connect(DBP)
+    try:
+        rows = con.execute("SELECT ntype, sent_at - created_at FROM outbox_notifications"
+                           " WHERE ntype LIKE 'bridge%' AND sent_at IS NOT NULL").fetchall()
+        unsent = con.execute("SELECT COUNT(*) FROM outbox_notifications WHERE ntype LIKE 'bridge%'"
+                             " AND sent_at IS NULL").fetchone()[0]
+    finally:
+        con.close()
+    out = {"unsent": unsent}
+    for nt in ("bridge_forward", "bridge_answer", None):
+        w = [x for t, x in rows if nt is None or t == nt]
+        out[nt or "all"] = {"n": len(w), "p50": pct(w, 50), "p95": pct(w, 95), "max": pct(w, 100)}
+    return out
+
 def summarise(uids, t0, t1, lag):
     out = {"n": args.n, "rep": args.rep, "mode": args.mode, "label": args.label, "busy": args.busy or "may ranh", "cpu10s_before": args.cpu_load,
            "api_delay": args.api_delay, "ai_s": [args.ai_min, args.ai_max], "poll_s": args.poll, "run_seconds": round(t1 - t0, 1)}
@@ -668,6 +875,24 @@ def summarise(uids, t0, t1, lag):
     out["all"] = {"steps_recorded": len(REC), "steps_expected": args.n * (3 if args.mode == "motkenh" else len(STEPS)),
                   "ack_p50": pct(allack, 50), "ack_p95": pct(allack, 95), "done_p50": pct(alldone, 50), "done_p95": pct(alldone, 95),
                   "lost": sum(1 for r in REC.values() if not r.get("ok"))}
+    per = collections.defaultdict(collections.Counter); cnt = collections.Counter()
+    for uid, ch in UID_CH.items():
+        cnt[ch] += 1; per[ch].update(CALLS_BY_CHAT.get(uid, {}))
+    out["calls_per_broker_by_channel"] = {ch: {k: round(v / cnt[ch], 2) for k, v in sorted(c.items())} | {"_tong": round(sum(c.values()) / cnt[ch], 2)}
+                                          for ch, c in per.items()}
+    # so loi goi Telegram cua chinh chat do trong khoang [bat dau buoc, xong buoc], theo buoc
+    stepc = collections.defaultdict(list)
+    for (uid, k), r in REC.items():
+        if r.get("t_done") is None: continue
+        lo, hi = r["t_in"], r["t_in"] + r["t_done"]
+        stepc[k].append(collections.Counter(e for t, e in CHAT_LOG.get(uid, []) if lo <= t <= hi))
+    out["calls_per_step"] = {k: {e: round(sum(c[e] for c in v) / len(v), 2) for e in sorted(set().union(*v))}
+                             | {"_tong": round(sum(sum(c.values()) for c in v) / len(v), 2)}
+                             for k, v in sorted(stepc.items()) if v}
+    if CALL_TIMES:
+        sec = collections.Counter(int(t) for t in CALL_TIMES)
+        out["call_rate_per_s"] = {"max": max(sec.values()), "giay_>=28": sum(1 for v in sec.values() if v >= 28),
+                                  "khoang_s": round(max(CALL_TIMES) - min(CALL_TIMES), 1), "tong": len(CALL_TIMES)}
     out["answers"] = dict(ANSWER_RES); out["edge_calls"] = dict(EDGE_CALLS); out["edge_errors"] = EDGE_ERR[:5]
     out["relay_delivered"] = len(DELIV_ALL)
     out["updates"] = {"in": NIN[0], "started": len(T_START), "done": len(T_END), "sent_msgs": len(SENT),
@@ -680,6 +905,10 @@ def summarise(uids, t0, t1, lag):
     out["loop_lag_ms"] = {"p95": pct(lag, 95), "p99": pct(lag, 99), "max": pct(lag, 100)}
     cm = DB_STATS["commit_ms"]
     locked_log = sum(1 for l in LOGREC if "database is locked" in l[2].lower())
+    lt = collections.Counter(w for _, w in LONG_TX)
+    out["long_tx"] = {"seen_total": TX_TOTAL[0], "seen_max_s": round(TX_TOTAL[1], 2), "n": len(LONG_TX), "max_s": max((d for d, _ in LONG_TX), default=None),
+                      "top": [(w, n, max(d for d, ww in LONG_TX if ww == w)) for w, n in lt.most_common(6)]}
+    out["lock_events"] = LOCK_EVENTS[:8]
     out["sqlite"] = {"commits": len(cm), "commit_sum_s": round(sum(cm) / 1000, 1), "commit_ms_p95": pct(cm, 95),
                      "locked": DB_STATS["locked"] + locked_log, "op_errors": sorted(set(DB_STATS["op_errors"]))[:3]}
     errs = [l for l in LOGREC if l[0] in ("ERROR", "CRITICAL") or l[3]]
@@ -691,6 +920,64 @@ def summarise(uids, t0, t1, lag):
     out["ai_calls"] = len(AI_CALLS)
     out["stall_top"] = [(k, round(v, 2)) for k, v in WD["samples"].most_common(8)]
     out["stall_s"] = round(WD["stall_s"], 2)
+    out["stall_chains"] = [(k, round(v, 2)) for k, v in WD["chains"].most_common(6)]
+    out["log_tracebacks"] = sorted({l[4] for l in LOGREC if len(l) > 4 and l[4]})[:4]
+    out["outbox_wait_s"] = outbox_wait()
+    allw = LIMWAIT["_low"] + LIMWAIT["_high"]
+    out["limiter_wait_s"] = {"all": {"n": len(allw), "p50": pct(allw, 50), "p95": pct(allw, 95), "max": pct(allw, 100)},
+                             **{k: {"n": len(v), "p95": pct(v, 95)} for k, v in LIMWAIT.items() if len(v) >= 20}}
+    out["tg_429"] = {"n": sum(TG429.values()), "by_endpoint": dict(TG429), "chats": len(TG429_CHATS),
+                     "rule": f"burst {args.tg_chat_burst}, 1/s" if args.tg_chat_burst else "tat"}
+    out["chat_paced"] = getattr(getattr(app.bot, "rate_limiter", None), "chat_paced", None)
+    if args.mode == "don10":
+        out["don10"] = {"channel": args.don_ch, "brokers": len(DON),
+                        "cards_per_broker": sorted(collections.Counter(len(d.get("cards") or []) for d in DON.values()).items()),
+                        "first_card_s_max": pct([c[0][1] for d in DON.values() if (c := d.get("cards"))], 100),
+                        "drafts_per_broker": sorted(collections.Counter(d.get("drafts") for d in DON.values()).items()),
+                        "all_drafts_s_p50": pct([d["drafts_s"] for d in DON.values()], 50),
+                        "all_drafts_s_max": pct([d["drafts_s"] for d in DON.values()], 100),
+                        "all_replied_s_p50": pct([d["all_replied_s"] for d in DON.values()], 50),
+                        "all_replied_s_max": pct([d["all_replied_s"] for d in DON.values()], 100),
+                        "queued_replies": sum(d.get("queued_replies", 0) for d in DON.values()),
+                        "blocked_replies": sum(d.get("blocked", 0) for d in DON.values()),
+                        "blocked_sample": [t for d in DON.values() for t in d.get("blocked_text", [])][:2]}
+        # Thoi gian cua tung moi gioi: bai dau duoc lay khoi outbox luc nao, bao nhieu tin Telegram truoc the dau
+        con = _real_connect(DBP)
+        try:
+            picked = {}
+            for pl, sent in con.execute("SELECT payload, sent_at FROM outbox_notifications WHERE ntype='bridge_forward'"
+                                        " AND sent_at IS NOT NULL"):
+                try: b = int((json.loads(pl or "{}") or {}).get("broker_id") or 0)
+                except Exception: b = 0
+                if b: picked.setdefault(b, []).append(wall_rel(sent))
+        finally:
+            con.close()
+        per = []
+        for u, d in sorted(DON.items(), key=lambda x: x[1]["t0"]):
+            c = d.get("cards") or []
+            fc = (d["t0"] + c[0][1]) if c else None
+            tg = [s_ for s_ in BY_UID[u] if s_[0] >= d["t0"]]
+            fc_tg = next((s_[0] for s_ in tg if _has_save(s_[4])), None)
+            pk = sorted(picked.get(u, []))
+            per.append({"uid": u, "t0": round(d["t0"], 1),
+                        "lane_first_pick_s": round(pk[0] - d["t0"], 1) if pk else None,
+                        "lane_last_pick_s": round(pk[-1] - d["t0"], 1) if pk else None,
+                        "card_tg_s": round(fc_tg - d["t0"], 1) if fc_tg else None,
+                        "card_bridge_s": round(c[0][1], 1) if c else None,
+                        "tg_msgs_before_card": sum(1 for s_ in tg if fc_tg and s_[0] < fc_tg),
+                        "tg_kinds_before_card": dict(collections.Counter(
+                            ("album" if s_[1] == "sendMediaGroup" else (s_[3] or "")[:18]) for s_ in tg if fc_tg and s_[0] < fc_tg))})
+        out["don10"]["per_broker"] = per
+        # tin Telegram cua moi bai (album, "Da nhan anh", the/"da luu nhap", cau goi y...): Khanh duyet <= 3
+        mpp = [sum(1 for s_ in BY_UID[u] if s_[0] >= d["t0"]) / 10 for u, d in DON.items()]
+        out["don10"]["tg_msgs_per_post"] = {"avg": round(sum(mpp) / len(mpp), 2), "max": max(mpp)}
+        out["don10"]["tg_kinds_all"] = dict(collections.Counter(
+            ("album" if s_[1] == "sendMediaGroup" else (s_[3] or "")[:22]) for u, d in DON.items()
+            for s_ in BY_UID[u] if s_[0] >= d["t0"]).most_common(12))
+        out["PASS"] = bool(out["tg_429"]["n"] == 0 and all(d.get("drafts") == 10 and d.get("cards") for d in DON.values())
+                           and max(mpp) <= 3
+                           and out["ordering_violations"] == 0 and out["sqlite"]["locked"] == 0 and out["log_errors"] == 0)
+        return out
     a = out["all"]
     out["PASS"] = bool(a["ack_p95"] is not None and a["ack_p95"] <= 5 and a["done_p95"] is not None and a["done_p95"] <= 10
                        and a["lost"] == 0 and out["sqlite"]["locked"] == 0 and out["ordering_violations"] == 0

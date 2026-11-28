@@ -13,14 +13,20 @@ def _limiter(rate=5, period=1.0):
     return tg_rate_limit.IntakeRateLimiter(overall_max_rate=rate, overall_time_period=period)
 
 
+_chat_ids = iter(range(9_000_000, 9_999_999))
+
+
 async def _send(rl, log, tag, low):
+    """Each call goes to its own chat (re-posts and replies of different brokers): priority is
+    between chats; inside one chat CHATPACE keeps first-come order."""
     async def fn(*a, **k):
         log.append((tag, time.monotonic()))
         return True
+    data = {"chat_id": next(_chat_ids)}
     if low:
         with suppress_relay():
-            return await rl.process_request(fn, (), {}, "sendMessage", {"chat_id": 1}, None)
-    return await rl.process_request(fn, (), {}, "sendMessage", {"chat_id": 1}, None)
+            return await rl.process_request(fn, (), {}, "sendMessage", data, None)
+    return await rl.process_request(fn, (), {}, "sendMessage", data, None)
 
 
 def test_reposts_are_marked_low_only_inside_suppress_relay():

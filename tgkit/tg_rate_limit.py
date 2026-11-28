@@ -18,6 +18,13 @@ broker's Telegram chat (2 calls per post). Measured at 100 brokers posting Zalo 
 together: ~70 calls/s wanted against 30/s, replies/cards waited p95 5-6 s, max 12.9 s.
 Those re-posts are LOW priority: they wait while any normal call is queued here or while
 fewer than LOW_RESERVE slots are free, but never longer than LOW_MAX_WAIT (no starvation).
+
+CHATPACE (27/11, Khanh duyệt cổng "gửi dồn 10 tin: 0 lần 429"): Telegram asks for at most ~1
+message/second in one chat, short bursts tolerated (Bot FAQ; burst size not documented). A bridge
+post puts ~7 calls into the broker's own chat within ~6 s; a broker forwarding several posts at
+once overran it and, after MAX_RETRIES, messages failed. Each private chat now has its own bucket:
+PER_CHAT_BURST messages at once, then PER_CHAT_RATE per second. Only calls that create a message
+are paced (edits, callback answers, hearts, "typing" are not; groups keep their 20/min limiter).
 """
 from __future__ import annotations
 
@@ -25,6 +32,7 @@ import asyncio
 import logging
 import time
 
+from aiolimiter import AsyncLimiter
 from telegram.error import RetryAfter
 from telegram.ext import AIORateLimiter
 
@@ -40,6 +48,14 @@ SOFT_MIN_FREE = 10
 LOW_RESERVE = 10       # slots a re-post leaves free for replies/cards
 LOW_MAX_WAIT = 4.0     # seconds a re-post may be held back, then it queues like the rest
 LOW_POLL = 0.05
+PER_CHAT_RATE = 1.0    # messages/second into one private chat
+PER_CHAT_BURST = 3     # messages one chat may get at once before pacing starts
+PER_CHAT_KEEP = 2000   # idle per-chat buckets are pruned above this many
+MESSAGE_ENDPOINTS = frozenset({
+    "sendMessage", "sendPhoto", "sendMediaGroup", "sendDocument", "sendVideo", "sendAnimation",
+    "sendAudio", "sendVoice", "sendVideoNote", "sendSticker", "sendLocation", "sendVenue",
+    "sendContact", "sendPoll", "sendDice", "sendInvoice", "sendPaidMedia", "copyMessage",
+    "copyMessages", "forwardMessage", "forwardMessages"})
 
 
 def is_low_priority():
@@ -63,6 +79,29 @@ class IntakeRateLimiter(AIORateLimiter):
         self.dropped = 0
         self.high_waiting = 0      # normal calls inside process_request that have not started yet
         self.low_held = 0          # re-posts held back at least once (for logs/tests)
+        self._chat_buckets = {}    # private chat id -> (FIFO lock, AsyncLimiter) (CHATPACE)
+        self.chat_paced = 0        # messages that had to wait for their chat's bucket
+
+    def _chat_bucket(self, endpoint, data):
+        if endpoint not in MESSAGE_ENDPOINTS:
+            return None
+        try:
+            chat_id = int((data or {}).get("chat_id"))
+        except (TypeError, ValueError):
+            return None              # @channel usernames etc.: not a private chat
+        if chat_id <= 0:
+            return None              # groups/channels: group limiter applies
+        bucket = self._chat_buckets.get(chat_id)
+        if bucket is None:
+            if len(self._chat_buckets) >= PER_CHAT_KEEP:
+                for cid in [c for c, (lock, b) in self._chat_buckets.items()
+                            if not lock.locked() and b.has_capacity(PER_CHAT_BURST)]:
+                    del self._chat_buckets[cid]
+            # asyncio.Lock wakes waiters first-come first-served; AsyncLimiter alone does not,
+            # and messages into one chat must keep the order they were asked in.
+            bucket = (asyncio.Lock(), AsyncLimiter(PER_CHAT_BURST, PER_CHAT_BURST / PER_CHAT_RATE))
+            self._chat_buckets[chat_id] = bucket
+        return bucket
 
     def free_slots(self):
         """Free slots in the current overall window (real calls counted)."""
@@ -90,6 +129,13 @@ class IntakeRateLimiter(AIORateLimiter):
             except RetryAfter:
                 self.dropped += 1
                 return True
+        bucket = self._chat_bucket(endpoint, data)
+        if bucket is not None:
+            lock, limiter = bucket
+            async with lock:
+                if not limiter.has_capacity():
+                    self.chat_paced += 1
+                await limiter.acquire()
         if is_low_priority():
             deadline = time.monotonic() + LOW_MAX_WAIT
             held = False
