@@ -1035,7 +1035,11 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
     # EDITREPLY (Khanh 29/11): right after "Anh muốn sửa gì?" (edit picker, 10 minutes) typed text
     # is the change for THAT listing, never a renter request / new post. A field prompt tapped
     # after the picker ("editing") answers first; a long pasted post is not an edit reply.
-    pick = None if ctx.user_data.get("editing") else edit_pick.live(ctx)
+    # L3FIX2 (GROUPINTAKE x EDITREPLY): a post relayed from a group is never the answer to
+    # "muốn sửa gì?" — only text typed in the private chat is; the group post goes to intake.
+    from core import group_intake
+    pick = (None if ctx.user_data.get("editing") or group_intake.is_relayed()
+            else edit_pick.live(ctx))
     if pick and edit_pick.is_post_sized(text):
         edit_pick.disarm(ctx)
         pick = None

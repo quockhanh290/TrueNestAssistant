@@ -181,6 +181,36 @@ class GroupIntakeTest(tf.LinhFlowTest):
         self.assertEqual(self.outbox, [])
         self.assertNotIn(uid, _buffers)
 
+    async def test_group_post_is_never_an_edit_reply(self):
+        """L3FIX2: the broker opened "Anh muốn sửa gì?" in private, then posts a short listing in the group
+        within the 10-minute window -> the post goes to intake as a new listing, the old one is untouched."""
+        from listings import edit_pick
+        uid = self.broker(phone="0905123456")
+        old = self.listing(uid, price_vnd=9_000_000, bedrooms=1)["id"]
+        before = db.get_listing(old)
+        ctx = self.ctx(uid)
+        await self.cb(uid, f"editpick:{old}")                  # private chat: "Anh muốn sửa gì?"
+        self.assertIn("muốn sửa gì", "\n".join(m["text"] or "" for m in self.outbox))
+        self.outbox.clear()
+        # Today PrivateView's blocked "forward" prefix also masks forward_from_chat, so a relayed group text
+        # is routed as forwarded text before the picker is read. Take that route away: the guard must hold alone.
+        real_fwd = bot.get_forward_source
+        bot.get_forward_source = lambda m: None
+        self.addCleanup(setattr, bot, "get_forward_source", real_fwd)
+        self.assertFalse(edit_pick.is_post_sized(POST_A))     # short enough to be read as an edit reply
+        self.assertTrue(await self.group(uid, text=POST_A))
+        await self.drain(30)
+        if uid in _buffers:
+            await self.fire_flush(uid)
+        after = db.get_listing(old)
+        self.assertEqual(after.get("parsed"), before.get("parsed"), "group post edited the old listing")
+        sent = "\n".join(m["text"] or "" for m in self.sends_to(uid))
+        self.assertNotIn("→", sent, "group post was previewed as an edit")
+        # Text-only post: intake takes it as a NEW post (acknowledged / kept waiting for a photo).
+        self.assertTrue("Em đã giữ bài" in sent or "Em nhận bài" in sent, sent)
+        self.assertIsNone(edit_pick.live(ctx) and edit_pick.live(ctx).get("pending"))
+        self.assertEqual(self.group_traffic(), [])
+
 
 def test_added_by_non_broker_bot_leaves_silently():
     from core import group_intake
