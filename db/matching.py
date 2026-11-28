@@ -13,6 +13,7 @@ Owner decisions 18/10/2026:
 """
 from __future__ import annotations
 
+import re
 import time
 import unicodedata
 from functools import cmp_to_key
@@ -290,9 +291,29 @@ def _area_matches_any(listing, areas):
     return False
 
 
+def _building_words(name):
+    words = re.findall(r"[a-z0-9]+", _fold(name or ""))
+    if words and words[0] == "the":
+        words = words[1:]
+    return [w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words]
+
+
+def building_name_matches(listing_building, excluded_name):
+    """True when the listing's building is the named one: the name's words appear in order in the listing's
+    building name, plural-insensitive ('Sam Towers' = 'SAM Tower', 'Hiyori' = 'Hiyori Aqua Tower')."""
+    have, want = _building_words(listing_building), _building_words(excluded_name)
+    if not have or not want:
+        return False
+    return any(have[i:i + len(want)] == want for i in range(len(have) - len(want) + 1))
+
+
 def _excluded_area_matches(listing, area):
     """Excluded current wards are exact; district exclusions stay broad."""
     parsed = listing.get("parsed") or {}
+    if isinstance(area, dict) and (area.get("building") or area.get("level") == "building"):
+        # CLIENTREAD (Khanh 28/11): an excluded building removes listings in that building only, never its ward.
+        return building_name_matches(parsed.get("building_name"),
+                                     area.get("building") or area.get("alias") or area.get("name"))
     if isinstance(area, dict):
         if area.get("ward"):
             if not parsed.get("ward"):

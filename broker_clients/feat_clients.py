@@ -371,6 +371,9 @@ def _paste_confirm_text(parsed, pronoun=None):
         f"👤 Tên: <b>{client_html(parsed.get('name') or '(chưa rõ)')}</b>")
     lines.append(
         f"📱 SĐT: <b>{client_html(parsed.get('phone') or '(chưa có)')}</b>")
+    if req.get("contacts"):
+        # CLIENTREAD (Khanh 28/11): how the renter asks to be reached (Telegram/Facebook/Zalo...).
+        lines.append(f"💬 Liên hệ: <b>{client_html(', '.join(req['contacts']))}</b>")
     lines.append(f"🚻 Giới tính: <b>{client_rules.gender_label(req.get('gender'))}</b>")
     lines.append(f"🛏️ Phòng: <b>{_fmt_bedrooms(req)}</b>")
     lines.append(f"💰 Ngân sách: <b>{_fmt_budget(req)}</b>")
@@ -379,14 +382,21 @@ def _paste_confirm_text(parsed, pronoun=None):
     else:
         area_label = req.get("district") or req.get("ward") or "(chưa rõ)"
     lines.append(f"📍 Khu vực: <b>{client_html(area_label)}</b>")
+    if req.get("preferred_buildings"):
+        lines.append(f"🏢 Tòa ưu tiên: <b>{client_html(', '.join(req['preferred_buildings']))}</b>")
+    excluded = client_rules.excluded_labels(req.get("excluded_areas"))
+    if excluded:
+        lines.append(f"🚫 Không nhận: <b>{client_html(', '.join(excluded))}</b>")
     lines.append(f"📅 Dọn vào: <b>{client_html(client_rules.move_in_text(req.get('move_in_date')))}</b>")
     if req.get("pets"):
         lines.append(f"🐾 Thú cưng: <b>{client_html(req['pets'])}</b>")
     if req.get("lease_months") is not None:
-        lines.append(f"📆 Thuê: <b>{int(req['lease_months'])} tháng</b>")
+        lines.append(f"📆 Thuê: <b>{client_html(client_rules.lease_text(req))}</b>")
     wants = client_rules.client_wants_labels(req)
     if wants:
         lines.append(f"✨ Cần thêm: <b>{client_html(' · '.join(wants))}</b>")
+    if req.get("soft_needs"):
+        lines.append(f"📝 Ghi chú: <b>{client_html(' · '.join(req['soft_needs']))}</b>")
     if parsed.get("area_outside"):
         lines.append(client_html(client_rules.area_outside_text(
             parsed["area_outside"], pronoun)))
@@ -773,6 +783,9 @@ async def _finish_add_client(update_or_msg, ctx, uid, addc, urgency, pn):
         await send(_client_field_error_message(exc))
         return
     ctx.user_data.pop("adding_client", None)
+    note = client_rules.paste_note_text(addc.get("requirements") or {})
+    if note:
+        db.add_note(cid, note, broker_id=uid)
     urg_e = CLIENT_URGENCY_EMOJI.get(urgency, "🟡")
     text = (f"Em đã lưu khách <b>{client_html(addc.get('name'))}</b> "
             f"{urg_e} ✓\n"
@@ -972,6 +985,10 @@ async def _client_paste_confirm_impl(update: Update, ctx: ContextTypes.DEFAULT_T
             await q.message.reply_text(_client_field_error_message(exc, uid))
             return
         ctx.user_data.pop("adding_client", None)
+        # CLIENTREAD: contact, buildings, stay range and soft needs go to the client note (same as the web).
+        note = client_rules.paste_note_text(parsed.get("requirements") or {})
+        if note:
+            db.add_note(cid, note, broker_id=uid)
         c = db.get_client(cid)
         ctx.user_data["client_extra_req"] = {"client_id": cid}
         await q.edit_message_text(

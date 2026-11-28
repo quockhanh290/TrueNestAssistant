@@ -368,6 +368,13 @@ def _create_client(broker_id, data):
             req[key] = data[key]
     raw = (data.get("requirements_raw") or "").strip()
     language = data.get("language") if "language" in data else client_rules.read_client_language(raw)
+    # CLIENTREAD (Khanh 28/11): the pasted text gives the same exclusions and client note as the bot paste,
+    # whatever the form sends (the form has no field for them yet).
+    pasted = client_rules.read_client_requirements(raw) if raw else {}
+    if "excluded_areas" in data:
+        req["excluded_areas"] = data["excluded_areas"]
+    elif pasted.get("excluded_areas"):
+        req["excluded_areas"] = pasted["excluded_areas"]
     if not isinstance(data.get("phone", ""), str):
         raise db.FieldError("phone", "bad_type")
     phone = (data.get("phone") or "").strip()
@@ -397,6 +404,9 @@ def _create_client(broker_id, data):
         language=language,
         status="new",
     )
+    note = client_rules.paste_note_text(pasted)
+    if note:
+        db.add_note(cid, note, broker_id=broker_id)
     out = {"id": cid, "client": get_client_api(broker_id, cid)[0]}
     if outside_place:
         out["notice_vi"] = client_rules.area_outside_text(
