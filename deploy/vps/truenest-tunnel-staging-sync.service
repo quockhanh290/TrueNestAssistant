@@ -1,0 +1,15 @@
+# Watcher: khi URL duong ham staging doi, tu cap nhat WEBAPP_URL, restart web/bot, dat lai nut Menu, bao admin.
+# Chay bang root (can ghi /etc/truenest/staging.env). Cai cung truenest-tunnel-staging.service.
+[Unit]
+Description=TrueNest staging tunnel URL sync (WEBAPP_URL + Menu button)
+After=truenest-tunnel-staging.service
+Wants=truenest-tunnel-staging.service
+
+[Service]
+Type=simple
+ExecStart=/opt/truenest/bin/tunnel_staging_sync.sh
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

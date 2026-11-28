@@ -211,6 +211,32 @@ wait_healthy() {
   return 0
 }
 
+# Sau start: moi don vi phai chay dung release moi (cwd cua MainPID nam trong release dang tro toi).
+# Loi 28/11: mot lenh restart ben ngoai chen giua stop va doi symlink -> bot chay tiep ban cu, start khong lam gi.
+unit_in_release() { # unit_in_release <unit> -> 0 dung/khong kiem duoc, 1 lech
+  local pid cwd want
+  pid="$(systemctl show -p MainPID --value "$1" 2>/dev/null || echo 0)"
+  [ -n "$pid" ] && [ "$pid" != 0 ] || return 0
+  cwd="$(readlink "/proc/$pid/cwd" 2>/dev/null || true)"
+  [ -n "$cwd" ] || return 0
+  want="$(readlink -f "$CUR/$ENVN")"
+  case "$cwd/" in "$want"/*) return 0 ;; esac
+  echo "$1: pid $pid chay o $cwd, khong nam trong $want" >&2
+  return 1
+}
+verify_release() {
+  local i bad=0
+  for i in "${!UNITS[@]}"; do
+    unit_in_release "${UNITS[$i]}" && continue
+    echo "restart ${NAMES[$i]} vi dang chay release cu" >&2
+    "$OPSCTL" restart "${NAMES[$i]}" || true
+    sleep 5
+    unit_in_release "${UNITS[$i]}" || bad=1
+  done
+  [ "$bad" = 0 ] && echo "moi don vi chay release moi"
+  return "$bad"
+}
+
 # ---- 5. dung, migrate, doi, start ----
 step "Dung dich vu cua $ENVN"
 stop_all
@@ -229,7 +255,7 @@ step "Doi symlink current/$ENVN -> $SHORT"
 flip "../../releases/$SHORT"
 
 step "Start"
-if start_all && wait_healthy; then
+if start_all && wait_healthy && verify_release; then
   echo "Deploy $SHORT -> $ENVN: OK"
 else
   echo "HONG: quay lai" >&2

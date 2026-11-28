@@ -17,6 +17,10 @@ code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$OLD/api/health" || true)
 echo "URL hien tai: $OLD -> /api/health $code"
 if [ "$code" = 200 ] && [ "$FORCE" != 1 ]; then echo "Duong ham dang song, khong lam gi."; exit 0; fi
 
+if [ -f "/etc/systemd/system/$UNIT.service" ]; then
+  # Da co unit co dinh (28/11): chi restart; truenest-tunnel-staging-sync tu cap nhat WEBAPP_URL + Menu.
+  systemctl restart "$UNIT"; echo "Da restart unit co dinh; xem: journalctl -u truenest-tunnel-staging-sync -f"; exit 0
+fi
 systemctl stop "$UNIT" 2>/dev/null || true
 systemctl reset-failed "$UNIT" 2>/dev/null || true
 SINCE=$(date '+%Y-%m-%d %H:%M:%S')
