@@ -95,6 +95,17 @@ REVIEW_PHOTO = _pn(REVIEW_PHOTO_VI)
 REVIEW_TEXT_VI = ("Quá 10 phút chưa có ảnh, bài vẫn được giữ 5 ngày. "
                   "Ảnh anh/chị gửi sau em sẽ hỏi anh/chị có ghép vào bài này không.")
 REVIEW_TEXT = _pn(REVIEW_TEXT_VI)
+# PHOTOMERGE 28/11 (Khanh giữ đặc tả BRIDGEFIX3 mục 5, chỉ sửa câu hứa): từ 2 bài chữ chờ ảnh cùng kênh,
+# ảnh muộn vào Cần xem, nên câu 10 phút không được hứa hỏi ghép.
+REVIEW_MULTI_VI = ("Quá 10 phút chưa có ảnh, bài vẫn được giữ 5 ngày. Anh/chị đang có {n} bài chờ ảnh nên ảnh "
+                   "gửi sau em chưa biết thuộc bài nào, sẽ đưa vào mục Cần xem trong TrueNest để anh/chị ghép.")
+
+
+def _review_for(n, p="anh"):
+    """Câu 10 phút đúng với số bài chữ đang chờ ảnh cùng kênh."""
+    if n <= 1:
+        return _pn(REVIEW_TEXT_VI, p)
+    return _pn(REVIEW_MULTI_VI.replace("Anh/chị", p.capitalize()), p).format(n=n)
 TEXT_WAIT_VI = "Đã nhận tin, anh/chị gửi ảnh trong 10 phút nhé."
 TEXT_WAIT = _pn(TEXT_WAIT_VI)   # khung 25/11; điều phối 27/11 (A): Zalo/WA không còn nhận câu này
 HELD = "Em đã giữ bài"
@@ -862,7 +873,7 @@ def test_f10_two_recent_posts_suggest_nearest_k1_job_plain_telegram_unchanged(br
         [r["text"][:30] for r in relay]
     assert ask[0].get("quote_ref") == "S_T3", "gợi ý bài gần nhất theo giờ nhận"
     assert not [s for s in steps if s.get("error")], [s.get("error") for s in steps]
-    assert [r["text"] for r in _review_rows(relay)].count(REVIEW_TEXT) == 2, \
+    assert [r["text"] for r in _review_rows(relay)].count(_review_for(2)) == 2, \
         "K1: T2, T3 qua job đúng 1 lần mỗi tin"
     bridge_calls = res["calls"][:[i for i, c in enumerate(res["calls"]) if c["m"] == "_step"][6]]
     assert not any(d.startswith("paste:pick") for c in bridge_calls for d in _buttons(c)), \
@@ -1191,7 +1202,7 @@ def test_e_job_retries_after_send_error_and_one_broker_does_not_block_another(br
     b_at_fail = res["steps"][8].get("other_texts") or []
     assert _pn(REVIEW_TEXT_VI, "chị") in b_at_fail, ("E4: B được báo ngay trong lượt job mà A lỗi", b_at_fail,
                                       res["steps"][8].get("error"))
-    a_review = [r for r in relay if r["text"] == REVIEW_TEXT]
+    a_review = [r for r in relay if r["text"] == _review_for(n_drafts)]
     assert len(a_review) == n_drafts, ("E3: lượt sau gửi lại cho A", [r["text"][:30] for r in relay])
 
 
