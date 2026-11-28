@@ -9,13 +9,12 @@ Because a WhatsApp sender id IS the phone number, the bridge can also
 auto-recognize senders whose phone is already registered — but v1 always
 requires the pairing code for the first link (no accidental linking).
 """
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram import Update
 from telegram.ext import ContextTypes
 
 from core.utils import get_pronoun
 
 from db import bridge_links as bl
-from intake.feat_zalo import _send_to_line
 
 
 def wa_bridge_configured() -> bool:
@@ -36,17 +35,9 @@ async def cmd_linkwhatsapp(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     # Same function as the mini app (Cài đặt › Nối Zalo / WhatsApp).
     r = bl.issue_code(user.id, "whatsapp")
-    await update.message.reply_text(
-        "🔗 <b>Liên kết WhatsApp</b>\n\n"
-        f"Mã của {pn}: <code>{r['code']}</code>\n"
-        f"Hiệu lực {r['ttl_min']} phút, dùng 1 lần.\n\n"
-        + _send_to_line("WhatsApp", bl.receiver_contact("whatsapp"), "số") +
-        f"từ đó tin {pn} forward trên WhatsApp sẽ tự về Telegram này.",
-        parse_mode="HTML",
-        # BWFIX C: số nhận tin có trong cấu hình thì một chạm mở WhatsApp, mã điền sẵn.
-        reply_markup=(InlineKeyboardMarkup([[InlineKeyboardButton("Mở WhatsApp gửi mã", url=link)]])
-                      if (link := bl.wa_me_link(r["code"])) else None),
-    )
+    # BWFIX C + LINKQR: có số thì ảnh QR + nút "Mở WhatsApp gửi mã" (wa.me, mã điền sẵn); chưa có thì câu cũ.
+    from intake.feat_bridge_link import reply_link
+    await reply_link(update.message, user.id, "whatsapp", r["code"], r["ttl_min"])
 
 
 async def cmd_unlinkwhatsapp(update: Update, context: ContextTypes.DEFAULT_TYPE):

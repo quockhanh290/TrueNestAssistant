@@ -120,8 +120,11 @@ class TestLinkCommandsNameTheReceiver:
 
         async def reply_text(text, **kw):
             out.append((text, kw.get("reply_markup")))
+
+        async def reply_photo(photo=None, caption="", **kw):  # LINKQR: có link thì ảnh QR + nút
+            out.append((caption, kw.get("reply_markup")))
         upd = SimpleNamespace(effective_user=SimpleNamespace(id=7_281_101),
-                              message=SimpleNamespace(reply_text=reply_text))
+                              message=SimpleNamespace(reply_text=reply_text, reply_photo=reply_photo))
         mod = importlib.import_module(mod_name)
         asyncio.run(getattr(mod, cmd)(upd, None))
         return out[-1]
@@ -129,12 +132,13 @@ class TestLinkCommandsNameTheReceiver:
     def test_zalo_names_configured_account(self, tmp_path, monkeypatch):
         monkeypatch.setenv("BRIDGE_ZALO_CONTACT", "0905 111 222 (Zalo TrueNest)")
         text, _ = self._run(tmp_path, monkeypatch, "intake.feat_zalo", "cmd_linkzalo")
-        assert "0905 111 222 (Zalo TrueNest)" in text and "ZN-" in text
+        # LINKQR: có số hợp lệ thì hiện số dễ chép (chỉ chữ số) + nút Mở Zalo.
+        assert "0905111222" in text and "ZN-" in text
 
     def test_whatsapp_names_number_and_opens_chat_with_code(self, tmp_path, monkeypatch):
         monkeypatch.setenv("BRIDGE_WA_CONTACT", "+84 905 333 444")
         text, kb = self._run(tmp_path, monkeypatch, "intake.feat_whatsapp", "cmd_linkwhatsapp")
-        assert "+84 905 333 444" in text
+        assert "+84905333444" in text
         url = kb.inline_keyboard[0][0].url
         assert url.startswith("https://wa.me/84905333444?text=WA-"), url
 

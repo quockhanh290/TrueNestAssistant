@@ -1118,6 +1118,15 @@ details.v3-disc>summary svg{flex:none}
 .v3-brg__steps li{margin:0 0 4px}
 .v3-brg__acts{display:flex;gap:8px}
 .v3-brg__acts .tn-btn{flex:1}
+/* LINKQR (28/11): nut mo thang app, QR chi tren may tinh, so du phong + gui lai link vao Telegram */
+.v3-brg__open{width:100%}
+.v3-brg__qr{margin:0;display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--b-surface-2)}
+.v3-brg__qr img{flex:none;width:168px;height:168px;border-radius:8px;image-rendering:pixelated}
+.v3-brg__qr figcaption{font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
+.v3-brg__fb{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;font:400 14px/20px var(--f-body);color:var(--b-ink-2)}
+.v3-brg__fb b{color:var(--b-ink);font-weight:600}
+.v3-brg__resend{margin:0}
+.v3-brg__lnk{display:inline;padding:0;border:0;font:inherit;font-weight:600;color:var(--b-link);text-decoration:underline;cursor:pointer;user-select:none}
 /* Tro giup (/help, HELPPAGE 28/11): dong lenh, cham de chep. Ten lenh mono, cot phai ghi noi go. */
 .v3-help__row{width:100%;text-align:left;align-items:flex-start}
 .v3-help__cmd{display:block;font:600 15px/20px var(--f-mono);color:var(--b-ink);user-select:text}

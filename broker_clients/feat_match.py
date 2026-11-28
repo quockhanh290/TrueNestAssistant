@@ -1101,6 +1101,10 @@ async def send_outbox_notifications(ctx):
                             "Mở trong app", web_app=WebAppInfo(url=webapp_url(payload["path"])))]])
                     await ctx.bot.send_message(chat_id=payload["broker_id"],
                                                text=payload["text_vi"], reply_markup=markup)
+            elif n["ntype"] == "bridge_link_send":
+                # LINKQR: nut "Gui lai link vao Telegram" o /settings/bridges: anh QR + nut + ma.
+                from intake.feat_bridge_link import send_from_outbox
+                await send_from_outbox(ctx, n.get("payload") or {})
             elif n["ntype"] == "match_close":
                 for notice in (n.get("payload") or {}).get("notices", []):
                     await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"])

@@ -120,10 +120,24 @@
       h += '<p class="v3-brg__p">Bot này chưa bật cầu ' + esc(b.name) + ' nên chưa liên kết được. Khi bật, mục này sẽ cho lấy mã.</p>';
     }
     if (code) {
+      /* LINKQR (Khanh 28/11): câu bước, nhãn nút, link, QR đều do máy chủ trả (db/bridge_links.link_payload), cùng câu với bot. */
+      var tx = code.texts || {}, steps = tx.steps && tx.steps.length ? tx.steps :
+        ['Sao chép mã ở trên.', 'Mở ' + b.app + ', gửi mã cho ' + b.to + '.', 'Nhận tin «Đã liên kết» là xong: tin bạn forward trên ' + b.app + ' sẽ tự về bot Telegram này.'];
       h += '<div class="v3-brg__code"><span class="v3-brg__lb">Mã liên kết của bạn</span><b class="v3-brg__c" data-brg-code>' + esc(code.code) + '</b>' +
-        '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-brg-copy="' + esc(code.code) + '">' + I.clipboard(16) + 'Sao chép</button></div>' +
-        '<ol class="v3-brg__steps"><li>Sao chép mã ở trên.</li><li>Mở ' + esc(b.app) + ', gửi mã cho ' + esc(b.to) + '.</li>' +
-        '<li>Nhận tin «Đã liên kết» là xong: tin bạn forward trên ' + esc(b.app) + ' sẽ tự về bot Telegram này.</li></ol>' +
+        '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-brg-copy="' + esc(code.code) + '">' + I.clipboard(16) + 'Sao chép</button></div>';
+      if (code.open_url && tx.button) {
+        h += '<button type="button" class="tn-btn v3-brg__open" data-brg-open="' + k + '">' + I.send(16) + esc(tx.button) + '</button>';
+        if (code.qr && PF.isDesktop()) {
+          h += '<figure class="v3-brg__qr"><img src="' + esc(code.qr) + '" width="168" height="168" alt="Mã QR mở ' + esc(b.app) + '">' +
+            '<figcaption>Đang dùng máy tính? Quét mã này bằng điện thoại để mở ' + esc(b.app) + '.</figcaption></figure>';
+        }
+      }
+      h += '<ol class="v3-brg__steps">' + steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>';
+      if (code.contact_copy) {
+        h += '<div class="v3-brg__fb"><span>' + esc(tx.contact_label || 'Số TrueNest') + ': <b class="v3-mono">' + esc(code.contact_copy) + '</b></span>' +
+          '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-brg-copy="' + esc(code.contact_copy) + '" data-brg-what="số">' + I.clipboard(16) + 'Sao chép số</button></div>';
+      }
+      h += '<p class="tn-fnote v3-brg__resend">Không mở được? <button type="button" class="tn-btn--text v3-brg__lnk" data-brg-send="' + k + '">Gửi lại link vào Telegram</button></p>' +
         '<p class="tn-fnote">Mã dùng 1 lần, hiệu lực ' + Number(code.ttl_min || 15) + ' phút. Lấy mã mới (ở đây hoặc trong bot) thì mã cũ hết dùng.</p>';
     }
     if (s !== 'off') {
@@ -149,19 +163,43 @@
     });
     body.addEventListener('click', function (e) {
       var cp = e.target.closest('[data-brg-copy]'), act = e.target.closest('[data-brg-act]');
+      var op = e.target.closest('[data-brg-open]'), sd = e.target.closest('[data-brg-send]');
       var parts = act ? act.getAttribute('data-brg-act').split(':') : [], get = parts[0] === 'get' ? act : null, off = parts[0] === 'off' ? act : null;
       if (cp) {
+        var isNum = cp.getAttribute('data-brg-what') === 'số';
         PF.haptic.tap();
         PF.copyText(cp.getAttribute('data-brg-copy')).then(function (ok) {
-          if (ok) { PF.haptic.success(); UI.toast('Đã sao chép mã liên kết.'); } else { PF.haptic.error(); UI.toast('Không sao chép được, bạn chép tay giúp em nhé.'); }
+          if (ok) { PF.haptic.success(); UI.toast(isNum ? 'Đã sao chép số.' : 'Đã sao chép mã liên kết.'); } else { PF.haptic.error(); UI.toast('Không sao chép được, bạn chép tay giúp em nhé.'); }
         });
+        return;
+      }
+      if (op) {
+        /* WhatsApp: wa.me mở chat, mã điền sẵn (1 chạm). Zalo: chép mã trước rồi mở zalo.me (dán mã = chạm thứ 2).
+         * openLink gọi ngay trong lần chạm (không chờ Promise chép) để Telegram không chặn vì hết "thao tác người dùng". */
+        var ok = op.getAttribute('data-brg-open'), c = codes[ok];
+        if (!c || !c.open_url) return;
+        PF.haptic.tap();
+        if (ok === 'zalo') {
+          PF.copyText(c.code).then(function (done) {
+            UI.toast(done ? 'Đã chép mã, dán vào Zalo rồi gửi' : 'Không chép được mã, bạn nhớ mã ' + c.code + ' rồi dán vào Zalo nhé.');
+          });
+        }
+        PF.openLink(c.open_url);
+        return;
+      }
+      if (sd) {
+        var sk = sd.getAttribute('data-brg-send'); if (sd.getAttribute('aria-busy') === 'true') return;
+        PF.haptic.tap(); sd.setAttribute('aria-busy', 'true');
+        API.bridgeSend(sk).then(function (r) {
+          codes[sk] = r; paint(); PF.haptic.success(); UI.toast('Đã gửi link vào chat Telegram với bot.');
+        }, function (er) { sd.removeAttribute('aria-busy'); PF.haptic.error(); say(UI.errorText(er), true); });
         return;
       }
       if (get) {
         var k = parts[1]; if (get.getAttribute('aria-busy') === 'true') return;
         PF.haptic.tap(); get.setAttribute('aria-busy', 'true');
         API.bridgeCode(k).then(function (r) {
-          codes[k] = { code: r.code, ttl_min: r.ttl_min }; paint(); PF.haptic.success();
+          codes[k] = r; paint(); PF.haptic.success();
         }, function (er) {
           get.removeAttribute('aria-busy'); PF.haptic.error();
           if (er && er.status === 409) { loader.reloadQuietly(); say('Bot này chưa bật cầu ' + BRIDGE[k].name + ' nên chưa lấy mã được.', true); }

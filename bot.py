@@ -310,6 +310,10 @@ def register_jobs(app):
                                 name="renter_send_tick")
     app.job_queue.run_daily(feat_shares.purge_expired_share_bookings_job,
                             time=feat_shares.retention_job_time(), name="purge_share_bookings")
+    # LINKQR: ma lien ket cap 15 phut ma chua dung -> nhac mot lan (intake.feat_bridge_link).
+    from intake.feat_bridge_link import remind_job as _bridge_link_remind
+    app.job_queue.run_repeating(_bridge_link_remind, interval=60, first=45, name="bridge_link_remind",
+                                job_kwargs={"max_instances": 1, "coalesce": True})
     app.job_queue.run_repeating(feat_reminders.reminder_tick, interval=300, first=20,
                                 name="reminder_tick", job_kwargs={"misfire_grace_time": 120})
     app.job_queue.run_daily(feat_backup.daily_backup_job,

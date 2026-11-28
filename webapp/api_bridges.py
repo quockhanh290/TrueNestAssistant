@@ -8,14 +8,25 @@ same db.bridge_links functions (bot = web).
 from db import bridge_links as bl
 
 
+def _pn(broker_id):
+    from db.brokers import broker_pronoun
+    return broker_pronoun(broker_id)
+
+
 def _channel(body):
     ch = (body or {}).get("channel") if isinstance(body, dict) else None
     return ch if ch in bl.CHANNELS else None
 
 
 def get_bridges_api(broker_id):
-    """GET /api/bridges -> {"zalo": {...}, "whatsapp": {...}}."""
-    return bl.link_status(broker_id), 200
+    """GET /api/bridges -> {"zalo": {...}, "whatsapp": {...}}.
+
+    LINKQR: kênh bật thì thêm contact, contact_copy, open_url, qr, texts (link chưa có mã). Chỉ đọc."""
+    out = bl.link_status(broker_id)
+    for ch, st in out.items():
+        if st.get("enabled"):
+            st.update(bl.link_payload(ch, pn=_pn(broker_id)))
+    return out, 200
 
 
 def post_code_api(broker_id, body):
@@ -26,9 +37,31 @@ def post_code_api(broker_id, body):
     r = bl.issue_code(broker_id, ch)
     if not r["ok"]:
         return {"error": r["error"]}, 409
-    # BWFIX C: số/tài khoản nhận mã (cấu hình BRIDGE_*_CONTACT), "" khi chưa đặt; bot đã hiện, màn web dùng sau.
-    return {"channel": ch, "code": r["code"], "ttl_min": r["ttl_min"],
-            "contact": bl.receiver_contact(ch)}, 200
+    # BWFIX C + LINKQR: số nhận mã, link mở thẳng app (wa.me có mã điền sẵn / zalo.me), QR của đúng link đó.
+    return dict({"channel": ch, "code": r["code"], "ttl_min": r["ttl_min"]}, **bl.link_payload(ch, r["code"], pn=_pn(broker_id))), 200
+
+
+def post_send_api(broker_id, body):
+    """POST /api/bridges/send {"channel"} -> gửi lại nút + QR vào chat Telegram của chính môi giới.
+
+    Dùng mã còn hạn mới nhất; hết hạn thì cấp mã mới (hẹn nhắc như thường). Tin đi qua outbox
+    (ntype bridge_link_send) như mọi tin web -> bot. Trả cùng dạng /api/bridges/code + "queued"."""
+    ch = _channel(body)
+    if not ch:
+        return {"error": "bad_channel"}, 400
+    if not bl.channel_enabled(ch):
+        return {"error": "not_enabled"}, 409
+    cur = bl.current_code(broker_id, ch)
+    if not cur:
+        r = bl.issue_code(broker_id, ch)
+        if not r["ok"]:
+            return {"error": r["error"]}, 409
+        cur = {"code": r["code"], "ttl_min": r["ttl_min"]}
+    from db import notify
+    notify.queue_notification("bridge_link_send", payload={"telegram_id": int(broker_id), "channel": ch,
+                                                           "code": cur["code"]})
+    return dict({"channel": ch, "code": cur["code"], "ttl_min": cur["ttl_min"], "queued": True},
+                **bl.link_payload(ch, cur["code"], pn=_pn(broker_id))), 200
 
 
 def post_unlink_api(broker_id, body):
