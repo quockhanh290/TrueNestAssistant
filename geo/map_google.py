@@ -99,4 +99,16 @@ def static_url(target, *, lang="vi", dark=False):
         hmac.new(signing_key, resource.encode("utf-8"), hashlib.sha1).digest()
     ).decode("ascii")
     url = _BASE_URL + "?" + query + "&signature=" + signature
-    return url if len(url) <= 8192 else None
+    if len(url) > 8192:
+        return None
+    _count_signed_url()
+    return url
+
+
+def _count_signed_url():
+    """OPSACT S25: one more signed URL today. Never raises: a locked or missing DB must not break a map."""
+    try:
+        from db import ops_act
+        ops_act.bump_counter("maps_url")
+    except Exception:
+        pass

@@ -566,6 +566,7 @@ def _anthropic(text, target_lang, source_lang="vi"):
         if ticket is None:
             return None
         spent_tokens = [0, 0]
+        call_ok = False            # OPSACT S21: True only when the answer was usable
         try:
             with urllib.request.urlopen(req, timeout=ANTHROPIC_TIMEOUT) as resp:
                 status = getattr(resp, "status", 200)
@@ -595,6 +596,7 @@ def _anthropic(text, target_lang, source_lang="vi"):
             result = "".join(texts).strip()
             if not result:
                 return None
+            call_ok = True
         except urllib.error.HTTPError as exc:
             if exc.code == 429 or exc.code >= 500:
                 raise _RetryableProviderError from exc
@@ -613,7 +615,7 @@ def _anthropic(text, target_lang, source_lang="vi"):
             log.warning("Anthropic translation request failed")
             return None
         finally:
-            ai_budget.settle(ticket, ANTHROPIC_MODEL, spent_tokens[0], spent_tokens[1])
+            ai_budget.settle(ticket, ANTHROPIC_MODEL, spent_tokens[0], spent_tokens[1], ok=call_ok)
         log.info("Anthropic translation tokens input=%s output=%s",
                  input_tokens, output_tokens)
         result = re.sub(r"^<source>\s*|\s*</source>$", "", result).strip()

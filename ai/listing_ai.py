@@ -81,6 +81,7 @@ def _call_model(text, *, timeout=20):
         return None
     started = time.monotonic()
     input_tokens = output_tokens = 0
+    ok = False                # OPSACT S21: True only when the answer was usable
     try:
         payload = json.dumps({
             "model": _MODEL,
@@ -114,11 +115,12 @@ def _call_model(text, *, timeout=20):
         result = json.loads(raw[start:end + 1])
         if not isinstance(result, dict) or "error" in result:
             return None
+        ok = True
         return result
     except Exception:
         return None
     finally:
-        ai_budget.settle(ticket, _MODEL, input_tokens, output_tokens)
+        ai_budget.settle(ticket, _MODEL, input_tokens, output_tokens, ok=ok)
         elapsed = time.monotonic() - started
         cost = (float(input_tokens or 0) * _USD_IN_PER_M
                 + float(output_tokens or 0) * _USD_OUT_PER_M) / 1_000_000

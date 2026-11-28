@@ -84,6 +84,7 @@ def call_model(context, text, *, timeout=TIMEOUT):
         return None
     started = time.monotonic()
     input_tokens = output_tokens = 0
+    ok = False                # OPSACT S21: True only when the answer was usable
     try:
         request = urllib.request.Request(URL, data=body, method="POST", headers=headers)
         with urllib.request.urlopen(request, timeout=timeout) as response:
@@ -100,6 +101,7 @@ def call_model(context, text, *, timeout=TIMEOUT):
         if start < 0 or end < start:
             return None
         result = _clean_result(json.loads(raw[start:end + 1]))
+        ok = result is not None
         # Haiku 5.5 list price, $0.10 in / $0.50 out per million (was logged
         # at 2/10, 20x high).  The daily caps count calls, not this figure.
         _COST.usd = (input_tokens * 0.10 + output_tokens * 0.50) / 1_000_000
@@ -115,4 +117,4 @@ def call_model(context, text, *, timeout=TIMEOUT):
             time.monotonic() - started, type(exc).__name__)
         return None
     finally:
-        ai_budget.settle(ticket, MODEL, input_tokens, output_tokens)
+        ai_budget.settle(ticket, MODEL, input_tokens, output_tokens, ok=ok)

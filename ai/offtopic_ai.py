@@ -56,6 +56,7 @@ def classify(text, *, timeout=TIMEOUT):
         return None
     started = time.monotonic()
     input_tokens = output_tokens = 0
+    ok = False                # OPSACT S21: True only when the answer was usable
     try:
         from db.reply_log import mask_phones
         body = json.dumps({
@@ -79,6 +80,7 @@ def classify(text, *, timeout=TIMEOUT):
         raw = next((part.get("text") for part in (content or [])
                     if isinstance(part, dict) and part.get("type") == "text"), None)
         result = parse_answer(raw)
+        ok = result is not None
         logging.getLogger(__name__).info("offtopic_ai latency=%.3f valid=%s", time.monotonic() - started,
                                          result is not None)
         return result
@@ -87,4 +89,4 @@ def classify(text, *, timeout=TIMEOUT):
                                             time.monotonic() - started, type(exc).__name__)
         return None
     finally:
-        ai_budget.settle(ticket, MODEL, input_tokens, output_tokens)
+        ai_budget.settle(ticket, MODEL, input_tokens, output_tokens, ok=ok)

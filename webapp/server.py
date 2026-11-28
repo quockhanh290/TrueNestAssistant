@@ -1588,6 +1588,27 @@ class Handler(BaseHTTPRequestHandler):
         logging.getLogger("webapp.access").info(
             "%s %s %s %dms", self.command, urlparse(self.path).path, code,
             round((time.perf_counter() - getattr(self, "_t0", time.perf_counter())) * 1000))
+        path = urlparse(self.path).path
+        if str(code) in ("401", "403") and path.startswith("/api/"):
+            self._log_security(code, path)
+
+    def _log_security(self, code, path):
+        """OPSACT S10/S11: a 401/403 on the API, with the caller's id and the visitor IP with its last group masked
+        (the full IP is never written). Path only, like the access log: the query string can carry initData."""
+        try:
+            user = getattr(self, "_auth_user", None)
+            tg = user.get("id") if isinstance(user, dict) else None
+            ip = str(self._client_ip())
+            if ":" in ip:
+                groups = [g for g in ip.split(":") if g][:2]
+                masked = ":".join(groups) + "::x" if groups else "?"
+            else:
+                parts = ip.split(".")
+                masked = ".".join(parts[:3]) + ".x" if len(parts) == 4 else "?"
+            logging.getLogger("webapp.security").warning(
+                "sec %s ip=%s tg=%s %s", code, masked, tg if tg else "-", path)
+        except Exception:
+            pass
 
     def log_message(self, fmt, *args):
         logging.getLogger("webapp.access").warning(

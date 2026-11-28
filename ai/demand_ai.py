@@ -200,6 +200,7 @@ def _read_demand(text, now, flag):
     if ticket is None:
         return _fallback(raw_text, now)
     input_tokens = output_tokens = 0
+    ok = False                # OPSACT S21: True only when the answer was usable
     try:
         with urllib.request.urlopen(req, timeout=8) as response:
             data = json.loads(response.read().decode("utf-8"))
@@ -215,6 +216,7 @@ def _read_demand(text, now, flag):
         if start < 0 or end < start:
             return _fallback(raw_text, now)
         model_result = json.loads(answer[start:end + 1])
+        ok = True
         if isinstance(model_result, dict):
             flag.append(model_result.get("off_topic"))
         parsed = _ground_bedrooms(_validated(model_result), raw_text)
@@ -237,7 +239,7 @@ def _read_demand(text, now, flag):
     except Exception:
         return _fallback(raw_text, now)
     finally:
-        ai_budget.settle(ticket, _MODEL, input_tokens, output_tokens)
+        ai_budget.settle(ticket, _MODEL, input_tokens, output_tokens, ok=ok)
 
 
 # ---- SEC4b 2.1: a home word beats the AI's off_topic flag --------------------------------------------------
