@@ -11,7 +11,6 @@ from renter import renter_kept
 from renter import renter_prep
 from renter import renter_text
 from core.utils import webapp_url
-from core import config
 
 VN = ZoneInfo("Asia/Ho_Chi_Minh")
 def _at(value, lang="vi"):
@@ -19,7 +18,7 @@ def _at(value, lang="vi"):
 
 
 def _button(label, path):
-    return InlineKeyboardMarkup([[InlineKeyboardButton(label, web_app=WebAppInfo(url=webapp_url(path, ui=config.RENTER_WEBAPP_UI)))]] )
+    return InlineKeyboardMarkup([[InlineKeyboardButton(label, web_app=WebAppInfo(url=webapp_url(path, ui="v3")))]] )
 
 
 def _new_request_markup(lang):
@@ -33,14 +32,14 @@ def _round_full_buttons(request_id, lang):
         [InlineKeyboardButton(renter_text.get("btn_request_more", lang),
                               callback_data="rb:more:" + request_id)],
         [InlineKeyboardButton(renter_text.get("btn_offers", lang),
-                              web_app=WebAppInfo(url=webapp_url("/offers/" + request_id, ui=config.RENTER_WEBAPP_UI)))],
+                              web_app=WebAppInfo(url=webapp_url("/offers/" + request_id, ui="v3")))],
     ])
 
 
 def _prep_buttons(request_id, lang, *, questions=False):
     rows = [[InlineKeyboardButton(
         renter_text.get("prep_view_schedule", lang),
-        web_app=WebAppInfo(url=webapp_url("/booked/" + request_id, ui=config.RENTER_WEBAPP_UI)))]]
+        web_app=WebAppInfo(url=webapp_url("/booked/" + request_id, ui="v3")))]]
     if questions:
         tail = request_id[3:] if request_id.startswith("rr:") else request_id
         rows.append([InlineKeyboardButton(
@@ -122,7 +121,7 @@ def _content(row, request):
         home_key = renter.offer_code(request["id"], "home", str(listing_id))
         rows.append([InlineKeyboardButton(
             renter_text.get("deal_check_open", lang),
-            web_app=WebAppInfo(url=webapp_url("/deal/" + request["id"] + "/" + home_key, ui=config.RENTER_WEBAPP_UI)))])
+            web_app=WebAppInfo(url=webapp_url("/deal/" + request["id"] + "/" + home_key, ui="v3")))])
         return (renter_text.get("deal_check_ask", lang, home=renter_deal_check.home_label(listing_id)),
                 InlineKeyboardMarkup(rows))
     if kind == "notice:debrief_remind":
@@ -162,7 +161,7 @@ def _content(row, request):
                 [InlineKeyboardButton(renter_text.get("btn_near_invite", lang),
                                       callback_data="rb:nm:" + tail)],
                 [InlineKeyboardButton(renter_text.get(label, lang),
-                                      web_app=WebAppInfo(url=webapp_url(path, ui=config.RENTER_WEBAPP_UI)))],
+                                      web_app=WebAppInfo(url=webapp_url(path, ui="v3")))],
             ])
         return body, _button(renter_text.get(label, lang), path)
     if kind == "notice:nudge":

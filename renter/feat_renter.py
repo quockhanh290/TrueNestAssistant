@@ -27,7 +27,6 @@ from renter import renter_offers
 from renter import renter_prep
 from renter import renter_hub
 from core.utils import webapp_url
-from core import config
 from core import choice_lock
 from tgkit import choice_lock_ui
 
@@ -265,35 +264,35 @@ def _open_view(request, lang, mine=False, debrief=False):
     if gate["edit"]:
         rows[0].append(InlineKeyboardButton(
             text.get("btn_edit_request", lang),
-            web_app=WebAppInfo(url=webapp_url("/request/" + request["id"], ui=config.RENTER_WEBAPP_UI))))
+            web_app=WebAppInfo(url=webapp_url("/request/" + request["id"], ui="v3"))))
     if gate["offers"]:
         rows.append([InlineKeyboardButton(
             text.get("btn_offers", lang),
-            web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"], ui=config.RENTER_WEBAPP_UI)))])
+            web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"], ui="v3")))])
     if gate["contacts"]:
         rows.append([InlineKeyboardButton(
             text.get("btn_contacts", lang),
-            web_app=WebAppInfo(url=webapp_url("/contacts/" + request["id"], ui=config.RENTER_WEBAPP_UI)))])
+            web_app=WebAppInfo(url=webapp_url("/contacts/" + request["id"], ui="v3")))])
     if gate["debrief"]:
         rows.append([InlineKeyboardButton(
             text.get("debrief_door", lang),
-            web_app=WebAppInfo(url=webapp_url("/debrief/" + request["id"], ui=config.RENTER_WEBAPP_UI)))])
+            web_app=WebAppInfo(url=webapp_url("/debrief/" + request["id"], ui="v3")))])
     if gate["home"]:
         rows.append([InlineKeyboardButton(
-            text.get("btn_hub", lang), web_app=WebAppInfo(url=webapp_url("/me", ui=config.RENTER_WEBAPP_UI)))])
+            text.get("btn_hub", lang), web_app=WebAppInfo(url=webapp_url("/me", ui="v3")))])
     return body, InlineKeyboardMarkup(rows)
 
 
 def _app_doors(request, lang):
     """Mini app doors under a typed reply (Q3): Open request always, Offers and Viewings by the shared door rule."""
     rows = [[InlineKeyboardButton(text.get("btn_open_request", lang),
-                                  web_app=WebAppInfo(url=webapp_url("/me", ui=config.RENTER_WEBAPP_UI)))]]
+                                  web_app=WebAppInfo(url=webapp_url("/me", ui="v3")))]]
     if renter_hub.doors(request)["offers"]:
         rid = request["id"]
         rows.append([InlineKeyboardButton(text.get("btn_offers", lang),
-                                          web_app=WebAppInfo(url=webapp_url("/offers/" + rid, ui=config.RENTER_WEBAPP_UI)))])
+                                          web_app=WebAppInfo(url=webapp_url("/offers/" + rid, ui="v3")))])
         rows.append([InlineKeyboardButton(text.get("btn_schedule", lang),
-                                          web_app=WebAppInfo(url=webapp_url("/schedule/" + rid, ui=config.RENTER_WEBAPP_UI)))])
+                                          web_app=WebAppInfo(url=webapp_url("/schedule/" + rid, ui="v3")))])
     return rows
 
 
@@ -302,9 +301,9 @@ def _saved_view(request_id, lang):
     body = text.get("saved", lang) + "\n" + market_cells.card_line(request.get("parsed_fields"), lang) + "\n\n" + text.get(
         "request_code", lang, code=request_id.split(":", 1)[-1])
     rows = [[InlineKeyboardButton(text.get("btn_edit_request", lang),
-                                  web_app=WebAppInfo(url=webapp_url("/request/" + request_id, ui=config.RENTER_WEBAPP_UI)))],
+                                  web_app=WebAppInfo(url=webapp_url("/request/" + request_id, ui="v3")))],
             [InlineKeyboardButton(text.get("btn_offers", lang),
-                                  web_app=WebAppInfo(url=webapp_url("/offers/" + request_id, ui=config.RENTER_WEBAPP_UI)))]]
+                                  web_app=WebAppInfo(url=webapp_url("/offers/" + request_id, ui="v3")))]]
     return body, InlineKeyboardMarkup(rows)
 
 
@@ -404,7 +403,7 @@ def debrief_done_content(uid, request, lang, now, *, thanks=False, allow_stop=Tr
         lines = [item["text"] for item in state.get("summary") or []]
         body = text.get("debrief_done", lang) + (("\n" + "\n".join(lines)) if lines else "")
         rows = [[InlineKeyboardButton(text.get("debrief_more", lang),
-                                      web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"], ui=config.RENTER_WEBAPP_UI)))]]
+                                      web_app=WebAppInfo(url=webapp_url("/offers/" + request["id"], ui="v3")))]]
     else:
         body = (text.get("near_invite_prompt", lang, n=state.get("near_count", 0), pct=20)
                 if kind == "none_liked_near" else text.get("debrief_" + kind, lang))
@@ -414,7 +413,7 @@ def debrief_done_content(uid, request, lang, now, *, thanks=False, allow_stop=Tr
         elif kind == "none_liked_near":
             rows.append([InlineKeyboardButton(text.get("btn_near_invite", lang), callback_data=f"rb:nm:{tail}")])
         rows.append([InlineKeyboardButton(text.get("debrief_edit_request", lang),
-                                          web_app=WebAppInfo(url=webapp_url("/request/" + request["id"], ui=config.RENTER_WEBAPP_UI)))])
+                                          web_app=WebAppInfo(url=webapp_url("/request/" + request["id"], ui="v3")))])
     if allow_stop or kind != "summary":
         rows.append([InlineKeyboardButton(text.get("debrief_stop", lang), callback_data=f"rb:ds:{tail}")])
     if thanks:
@@ -952,7 +951,7 @@ async def on_my(update, context):
         log_lang = _lang(update)
         markup = InlineKeyboardMarkup([[InlineKeyboardButton(
             text.get("btn_contacts", log_lang),
-            web_app=WebAppInfo(url=webapp_url(log["path"], ui=config.RENTER_WEBAPP_UI)))]] )
+            web_app=WebAppInfo(url=webapp_url(log["path"], ui="v3")))]] )
         sent = await _reply(update, text.get("my_ended_log", log_lang, summary=log["summary"]), markup)
     return sent
 
@@ -964,7 +963,7 @@ async def on_me(update, context):
     _end_note_wait(context, uid=update.effective_user.id)
     lang = _lang(update)
     markup = InlineKeyboardMarkup([[InlineKeyboardButton(
-        text.get("btn_hub", lang), web_app=WebAppInfo(url=webapp_url("/me", ui=config.RENTER_WEBAPP_UI)))]])
+        text.get("btn_hub", lang), web_app=WebAppInfo(url=webapp_url("/me", ui="v3")))]])
     return await _reply(update, text.hub_texts(lang)["hub_title"], markup)
 
 

@@ -88,8 +88,3 @@ WEBAPP_PORT = int(os.getenv("WEBAPP_PORT", "8080"))
 WEBAPP_UI = os.getenv("WEBAPP_UI", "v2").strip().lower()
 if WEBAPP_UI not in ("v2", "v3"):
     WEBAPP_UI = "v2"
-# Tien to giao dien mini app cho KHACH THUE (Khanh duyet 28/11): "v2" (mac dinh) hoac "v3"; gia tri khac -> "v2".
-# Doc luc goi qua config.RENTER_WEBAPP_UI trong renter/*. Trang moi gioi (/pick, /xbroker) van ghim v2.
-RENTER_WEBAPP_UI = os.getenv("RENTER_WEBAPP_UI", "v2").strip().lower()
-if RENTER_WEBAPP_UI not in ("v2", "v3"):
-    RENTER_WEBAPP_UI = "v2"

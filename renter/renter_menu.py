@@ -8,7 +8,6 @@ import logging
 from telegram import BotCommand, MenuButtonWebApp, WebAppInfo
 
 from core.utils import webapp_url
-from core import config
 
 log = logging.getLogger(__name__)
 
@@ -24,7 +23,7 @@ COMMANDS = {
 
 
 def menu_button():
-    return MenuButtonWebApp(text=BUTTON_TEXT, web_app=WebAppInfo(url=webapp_url("/me", ui=config.RENTER_WEBAPP_UI)))
+    return MenuButtonWebApp(text=BUTTON_TEXT, web_app=WebAppInfo(url=webapp_url("/me", ui="v3")))
 
 
 async def post_init(application):
