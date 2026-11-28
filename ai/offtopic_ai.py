@@ -10,6 +10,7 @@ import logging
 import os
 import time
 import urllib.request
+from ai.anthropic_headers import anthropic_headers
 
 MODEL = "claude-haiku-5-5"
 URL = "https://api.anthropic.com/v1/messages"
@@ -66,10 +67,7 @@ def classify(text, *, timeout=TIMEOUT):
             "system": SYSTEM,
             "messages": [{"role": "user", "content": json.dumps({"line": mask_phones(text)}, ensure_ascii=False)}],
         }, ensure_ascii=False).encode("utf-8")
-        headers = {"content-type": "application/json", "x-api-key": key, "anthropic-version": VERSION}
-        workspace = os.environ.get("ANTHROPIC_WORKSPACE_ID", "").strip()
-        if workspace:
-            headers["anthropic-workspace-id"] = workspace
+        headers = anthropic_headers(key, VERSION)
         request = urllib.request.Request(URL, data=body, method="POST", headers=headers)
         with urllib.request.urlopen(request, timeout=timeout) as response:
             data = json.loads(response.read().decode("utf-8"))

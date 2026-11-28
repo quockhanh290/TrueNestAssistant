@@ -8,6 +8,7 @@ import urllib.request
 
 from geo import locations
 from broker_clients.client_request import _vn_date, not_budget, parse_client_request, roll_past_move_in
+from ai.anthropic_headers import anthropic_headers
 
 _URL = "https://api.anthropic.com/v1/messages"
 _MODEL = "claude-haiku-5-5"
@@ -188,11 +189,7 @@ def _read_demand(text, now, flag):
                    "or anything else), otherwise false."),
         "messages": [{"role": "user", "content": clean}],
     }).encode("utf-8")
-    headers = {"content-type": "application/json", "x-api-key": key,
-               "anthropic-version": _VERSION}
-    workspace_id = os.environ.get("ANTHROPIC_WORKSPACE_ID", "").strip()
-    if workspace_id:
-        headers["anthropic-workspace-id"] = workspace_id
+    headers = anthropic_headers(key, _VERSION)
     req = urllib.request.Request(
         _URL, data=payload, method="POST",
         headers=headers)

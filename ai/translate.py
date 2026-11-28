@@ -18,6 +18,7 @@ from time import time
 
 from core import config
 import db
+from ai.anthropic_headers import anthropic_headers
 
 log = logging.getLogger("linh")
 
@@ -551,11 +552,7 @@ def _anthropic(text, target_lang, source_lang="vi"):
         "system": system,
         "messages": [{"role": "user", "content": prompt}],
     }).encode("utf-8")
-    headers = {"content-type": "application/json",
-               "x-api-key": key, "anthropic-version": ANTHROPIC_VERSION}
-    workspace_id = os.environ.get("ANTHROPIC_WORKSPACE_ID", "").strip()
-    if workspace_id:
-        headers["anthropic-workspace-id"] = workspace_id
+    headers = anthropic_headers(key, ANTHROPIC_VERSION)
     from db.post_lang import shape_ok
     from ai import ai_budget, ai_health
 

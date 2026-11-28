@@ -21,6 +21,7 @@ from intake import parser
 from db import vntime
 from db import listing_rules
 from db.listing_rules import REQUIRED_LISTING_FIELDS
+from ai.anthropic_headers import anthropic_headers
 
 log = logging.getLogger(__name__)
 
@@ -89,11 +90,7 @@ def _call_model(text, *, timeout=20):
             "system": _prompt(),
             "messages": [{"role": "user", "content": _wrap_post(text)}],
         }).encode("utf-8")
-        headers = {"content-type": "application/json", "x-api-key": key,
-                   "anthropic-version": _VERSION}
-        workspace_id = os.environ.get("ANTHROPIC_WORKSPACE_ID", "").strip()
-        if workspace_id:
-            headers["anthropic-workspace-id"] = workspace_id
+        headers = anthropic_headers(key, _VERSION)
         req = urllib.request.Request(
             _URL, data=payload, method="POST",
             headers=headers)
