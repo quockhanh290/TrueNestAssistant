@@ -11,6 +11,7 @@ import urllib.request
 from pathlib import Path
 
 from db.reply_log import mask_phones
+from ai.anthropic_headers import anthropic_headers
 
 
 MODEL = "claude-haiku-5-5"
@@ -71,13 +72,7 @@ def call_model(context, text, *, timeout=TIMEOUT):
             {"context": _mask(context or {}), "text": mask_phones(text)},
             ensure_ascii=False, separators=(",", ":"))}],
     }, ensure_ascii=False).encode("utf-8")
-    headers = {
-        "content-type": "application/json", "x-api-key": key,
-        "anthropic-version": VERSION,
-    }
-    workspace = os.environ.get("ANTHROPIC_WORKSPACE_ID", "").strip()
-    if workspace:
-        headers["anthropic-workspace-id"] = workspace
+    headers = anthropic_headers(key, VERSION)
     from ai import ai_budget, ai_health
     ticket = ai_budget.reserve("reply_ai")
     if ticket is None:
