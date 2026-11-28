@@ -192,6 +192,15 @@ def _validated_choice_lists(fields):
                     continue
                 clean.append(int(number))
                 continue
+            if key == "excluded_areas" and isinstance(item, dict) and (
+                    item.get("building") or item.get("level") == "building"):
+                # CLIENTREAD (Khanh 28/11): a building exclusion keeps only its name (matched by name, not ward).
+                name = item.get("building") or item.get("name") or item.get("alias")
+                if isinstance(name, str) and name.strip() and len(name.strip()) <= 80:
+                    entry = {"building": name.strip()}
+                    if entry not in clean:
+                        clean.append(entry)
+                continue
             if key == "excluded_areas" and isinstance(item, dict):
                 area = {}
                 for name in ("district", "ward"):

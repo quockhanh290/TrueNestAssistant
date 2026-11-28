@@ -102,7 +102,9 @@ def request_summary_line(request, path=None):
         labels = []
         for area in c["excluded_areas"]:
             if isinstance(area, dict):
-                label = area.get("ward") or area.get("district")
+                # CLIENTREAD: a building exclusion shows its name.
+                label = (area.get("building") or (area.get("name") if area.get("level") == "building" else None)
+                         or area.get("ward") or area.get("district"))
             else:
                 label = area
             if label:

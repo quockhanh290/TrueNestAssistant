@@ -584,15 +584,125 @@ def client_wants_labels(client, lang="vi"):
     return labels
 
 
+def _apply_shared_reads(parsed, text, shared):
+    """CLIENTREAD (Khanh 28/11): the fields the renter reader already reads, read the same way here."""
+    # Excluded places: districts/wards as catalog dicts, buildings by name (db.matching matches them by name).
+    excluded = []
+    for item in (shared.parse_client_request(text).get("excluded_areas") or []):
+        if item.get("level") == "district" and item.get("district"):
+            entry = {"district": item["district"]}
+        elif item.get("level") in ("ward", "landmark") and item.get("ward"):
+            entry = {"ward": item["ward"]}
+        else:
+            continue          # buildings come from read_building_preferences, as the renter wrote them
+        try:
+            from .validate import catalog_location
+            entry = {k: catalog_location(v, k) for k, v in entry.items()}
+        except FieldError:
+            continue
+        if entry not in excluded:
+            excluded.append(entry)
+    prefs = shared.read_building_preferences(text)
+    excluded += [{"building": name} for name in prefs["excluded"]]
+    if excluded:
+        parsed["excluded_areas"] = excluded
+    if prefs["preferred"]:
+        parsed["preferred_buildings"] = prefs["preferred"]
+    # A list of buildings in several districts is a choice of those districts (as the renter reader does).
+    if len(prefs["districts"]) >= 2:
+        parsed["accepted_areas"] = prefs["districts"]
+        parsed.pop("district", None)
+        parsed.pop("ward", None)
+    # Budget: "15 triệu (tối đa 17 triệu)" keeps 15 as the floor.
+    shared.apply_budget_target_cap(parsed, text)
+    # Stay: the renter reader's rule (owner decision 20/10: of two options the shorter), range kept for display.
+    months = shared._stay_months(shared._norm(text))
+    if months is not None:
+        parsed["lease_months"] = months
+    lease_range = shared.read_lease_range(text)
+    if lease_range:
+        parsed["lease_range"] = list(lease_range)
+    contacts = shared.read_client_contacts(text)
+    if contacts:
+        parsed["contacts"] = contacts
+    soft = shared.read_soft_needs(text)
+    if soft:
+        parsed["soft_needs"] = soft
+    if _bilingual(text):
+        parsed["bilingual"] = True
+
+
+def _bilingual(text):
+    """Both a Vietnamese and an English part of real length (a translated post)."""
+    langs = set()
+    for block in re.split(r"\n\s*\n|_{3,}|-{3,}", str(text or "")):
+        if len(re.findall(r"\w+", block)) >= 12:
+            lang = read_client_language(block)
+            if lang in ("vi", "en"):
+                langs.add(lang)
+    return langs == {"vi", "en"}
+
+
+def excluded_labels(excluded):
+    """Display names of excluded places: building names, wards, districts."""
+    out = []
+    for item in excluded or []:
+        if isinstance(item, dict):
+            label = item.get("building") or item.get("ward") or item.get("district")
+        else:
+            label = item
+        if label and str(label) not in out:
+            out.append(str(label))
+    return out
+
+
+def lease_text(req):
+    rng = (req or {}).get("lease_range")
+    if rng and len(rng) == 2:
+        return f"{int(rng[0])}–{int(rng[1])} tháng"
+    if (req or {}).get("lease_months") is not None:
+        return f"{int(req['lease_months'])} tháng"
+    return ""
+
+
+def paste_note_text(req):
+    """The client note saved with a pasted request: what no structured field holds (bot and web alike)."""
+    req = req or {}
+    parts = []
+    if req.get("contacts"):
+        parts.append("Liên hệ: " + ", ".join(req["contacts"]))
+    if req.get("preferred_buildings"):
+        parts.append("Tòa ưu tiên: " + ", ".join(req["preferred_buildings"]))
+    labels = excluded_labels(req.get("excluded_areas"))
+    if labels:
+        parts.append("Không nhận: " + ", ".join(labels))
+    if req.get("lease_range"):
+        parts.append("Thuê " + lease_text(req))
+    if req.get("soft_needs"):
+        parts.append("Yêu cầu thêm: " + ", ".join(req["soft_needs"]))
+    if req.get("bilingual"):
+        parts.append("Khách viết song ngữ Việt/Anh")
+    return "\n".join(parts)
+
+
 def read_client_requirements(text):
     """Parse typed client needs once, including both area levels."""
     from intake import parser as listing_parser
-    parsed = listing_parser.parse_query(text, read_budget=True)
+    from broker_clients import client_request as shared
+    # CLIENTREAD (Khanh 28/11): excluded places are blanked before the listing parser and the area reader
+    # look for a wanted area, so "Không quan tâm đến: Sam Towers" never becomes Hải Châu.
+    area_text = shared.blank_excluded(text)
+    parsed = listing_parser.parse_query(area_text, read_budget=True)
+    full_read = listing_parser.parse_query(text, read_budget=True)
+    for key in ("min_price", "max_price", "budget_approx"):
+        parsed.pop(key, None)
+        if key in full_read:
+            parsed[key] = full_read[key]
     parsed["language"] = read_client_language(text)
     gender = read_client_gender(text)
     if gender:
         parsed["gender"] = gender
-    area, outside = client_area(text, parsed)
+    area, outside = client_area(area_text, parsed)
     if area.get("district"):
         parsed["district"] = area["district"]
     else:
@@ -618,6 +728,7 @@ def read_client_requirements(text):
         parsed["pets"] = extras["pets"]
     if extras.get("lease_months") is not None:
         parsed["lease_months"] = extras["lease_months"]
+    _apply_shared_reads(parsed, text, shared)
     if outside:
         parsed["ward"] = outside
     if ("bedrooms" in parsed and "accepted_bedrooms" not in parsed

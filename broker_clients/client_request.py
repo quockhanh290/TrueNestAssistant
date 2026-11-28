@@ -402,6 +402,19 @@ REQUEST_CUE = (r"(?:\bcan(?!\s+ho)\b|\bmuon\b|\bneed\b|\bwant\w*|\blooking\b|\bs
                r"\bwould\s+like\b|\bi'?d\s+like\b|(?:(?<=[.!?])|(?<=[.!?]\s))(?:o|in|at|near|gan|tai|khu)\b)")
 EXCLUSION_CUE = (r"(?:khong\s+muon|khong\s+lay|tranh|dung\s+gui|khong\s+gan|not\s+near|avoid|do\s+not\s+send|don'?t\s+send|"
                  r"please\s+do\s+not\s+offer|do\s+not\s+offer|don'?t\s+offer|does(?:n't|\s+not)\s+need\s+to\s+be\s+(?:in|near))\b")
+# CLIENTREAD (Khanh 28/11): list-style exclusions ("Không quan tâm đến: Sam Towers, Hiyori",
+# "Not interested in: ...", "trừ các tòa ..."). Unlike EXCLUSION_CUE these stop at the end of their own
+# line or sentence, so a later wanted area is never swallowed.
+LIST_EXCLUSION_CUE = (r"(?:khong\s+quan\s+tam(?:\s+(?:den|toi))?|not\s+interested\s+in|khong\s+gioi\s+thieu|"
+                      r"tru(?:\s+cac)?\s+(?:toa\s+nha|toa|du\s+an|chung\s+cu)|loai\s+tru|excluding|exclude[ds]?|"
+                      r"except(?:\s+for)?|no\s+(?:buildings?|projects?|towers?)(?:\s+(?:like|such\s+as))?|"
+                      r"khong\s+(?:lay|nhan)\s+(?:cac\s+)?(?:toa|du\s+an|chung\s+cu))\b")
+# CLIENTREAD: a named list of wanted buildings ("Các tòa nhà ưu tiên: ...", "Preferred buildings: ...").
+PREFERRED_CUE = (r"(?:(?:cac\s+)?(?:toa(?:\s+nha)?|du\s+an|chung\s+cu)\s+uu\s+tien|"
+                 r"uu\s+tien\s+(?:cac\s+)?(?:toa(?:\s+nha)?|du\s+an|chung\s+cu)|"
+                 r"preferred\s+(?:buildings?|projects?|towers?|condos?|complex(?:es)?)|"
+                 r"prefer(?:red)?\s+(?:these\s+)?(?:buildings?|projects?))\b")
+_LIST_ITEM_SPLIT = re.compile(r"\s*(?:,|/|;|&|\+|\band\b|\bor\b|\bva\b|\bhoac\b|\bhay\b)\s*")
 # Owner decision 20/10/2026: these two say nothing about the centre.
 CENTRE_NO_INFO = (r"(?:khong\s+qua\s+xa|not\s+too\s+far\s+from|khong\s+can\s+(?:phai\s+)?o|"
                   r"(?:does(?:n't|\s+not)|do(?:n't|\s+not)|no)\s+need\s+(?:to\s+be\s+)?(?:in|near|at))")
@@ -427,6 +440,24 @@ def _exclusion_spans(t):
             between = t[pos:request.start()]
             stop = max(between.rfind(d) for d in ".!?")
             end = request.start() if stop < 0 else pos + stop + 1
+        spans.append((pos, end))
+    spans.extend(_list_spans(t, LIST_EXCLUSION_CUE))
+    return spans
+
+
+def _list_spans(t, cue_re):
+    """CLIENTREAD: (start, end) of the list after each cue: to the end of the line or sentence; a cue
+    followed only by ':' and a line break runs over the following bullet lines up to a blank line."""
+    spans = []
+    for cue in re.finditer(cue_re, t):
+        pos = cue.end()
+        head = re.match(r"[ \t]*:?[ \t]*\n", t[pos:])
+        if head:
+            block = re.search(r"\n[ \t]*\n", t[pos + head.end():])
+            end = pos + head.end() + block.start() if block else len(t)
+        else:
+            stop = re.search(r"[.!?;\n]", t[pos:])
+            end = pos + stop.start() if stop else len(t)
         spans.append((pos, end))
     return spans
 
@@ -530,9 +561,11 @@ def _known_area_matches(t):
     return sorted(kept,key=lambda x:(x[0],-(x[1]-x[0])))
 
 
-def _area(t):
+def _area(t, ranges=None):
     included=[]; excluded=[]
     matches=_known_area_matches(t); exclusion_spans=_exclusion_spans(t)
+    kinds={}
+    prev_end=None; prev_excluded=False
     for start,_end,area,name,kind in matches:
         display = name if kind == "building" else ((area.get("ward") or area.get("district")) if kind != "landmark" else (name.upper() if len(name) <= 4 else name.title()))
         level="building" if kind == "building" else ("landmark" if kind == "landmark" else ("ward" if area.get("ward") else "district"))
@@ -540,10 +573,22 @@ def _area(t):
         before=t[max(0,start-45):start]
         exclusion = (re.search(AREA_NEGATION+r"(?:\s+"+AREA_FILLER+r"){0,4}\s*$", before) or
                      any(a <= start < b for a, b in exclusion_spans))
+        # CLIENTREAD: "not Sam Towers, Hiyori" - a name joined to an excluded one only by a list
+        # connector is excluded too.
+        if (not exclusion and prev_excluded and prev_end is not None and prev_end <= start
+                and re.fullmatch(r"\s*(?:,|/|&|\band\b|\bor\b|\bva\b|\bhoac\b)\s*", t[prev_end:start])):
+            exclusion = True
+        prev_end=_end; prev_excluded=bool(exclusion)
         target=excluded if exclusion else included
         if target is excluded:
+            if ranges is not None:
+                ranges.append((start, _end))
             entry={**entry,"level":level}
-        if entry not in target: target.append(entry)
+            if kind == "building":
+                # CLIENTREAD: a building is excluded by its own name (the phrase as written), never by its ward.
+                entry["alias"]=t[start:_end]
+        if entry not in target:
+            target.append(entry); kinds[id(entry)]=kind
     # Only the named level is excluded: excluding a ward/landmark preserves a
     # positive district request.
     excluded_levels=[(x["district"],x["ward"],x["level"]) for x in excluded]
@@ -556,7 +601,8 @@ def _area(t):
     # request just because a landmark was also named.
     deduped=[]; seen=set()
     for entry in included:
-        key=(entry["district"], entry["ward"])
+        # CLIENTREAD: two named buildings in one ward (Sun Ponte + The Monarchy) stay two choices.
+        key=(entry["district"], entry["ward"], entry["name"] if kinds.get(id(entry)) == "building" else None)
         if key not in seen:
             deduped.append(entry); seen.add(key)
     return deduped,excluded
@@ -1291,6 +1337,239 @@ def _move_in_iso(t, reference_time=None):
     return None
 
 
+# ---- CLIENTREAD (Khanh 28/11): shared readers for buildings, budget target/cap, lease range, contacts, soft needs.
+
+def _aligned(text):
+    """(original NFC text, folded text) with equal length, so a folded span cuts the original as written."""
+    original = unicodedata.normalize("NFC", str(text or ""))
+    folded = _norm(original)
+    return (original if len(original) == len(folded) else folded), folded
+
+
+def _catalog_building_aliases():
+    """Folded aliases of every known building: the located client catalog plus the listing master list."""
+    out = {}
+    for phrase, buildings in BUILDING_AREAS.items():
+        out.setdefault(phrase, buildings[0]["name"])
+    try:
+        from intake import normalize as listing_normalize
+        for canonical, aliases in listing_normalize.BUILDINGS:
+            for alias in aliases:
+                out.setdefault(_norm(alias), canonical)
+    except Exception:  # pragma: no cover - the listing list is optional here
+        pass
+    return out
+
+
+_BUILDING_ALIASES = None
+
+
+def known_building(item):
+    """Canonical name when a folded list item names a known building, else None."""
+    global _BUILDING_ALIASES
+    if _BUILDING_ALIASES is None:
+        _BUILDING_ALIASES = _catalog_building_aliases()
+    item = re.sub(r"\s+", " ", _norm(item)).strip(" :-.")
+    if len(item) < 4:
+        return None
+    for alias, name in _BUILDING_ALIASES.items():
+        if len(alias) >= 4 and re.search(r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])", item):
+            return name
+    for alias, name in _BUILDING_ALIASES.items():
+        if alias.startswith(item + " "):
+            return name
+    return None
+
+
+_TRAILING_FILLERS = frozenset(("nhe", "nha", "a", "nhen", "luon", "nua", "thoi", "giup", "em", "minh", "please",
+                               "pls", "thanks", "too", "either", "thi", "ok", "nhe."))
+
+
+def _list_items(original, folded, spans):
+    items = []
+    for start, end in spans:
+        piece_f = folded[start:end]
+        pos = 0
+        for part in _LIST_ITEM_SPLIT.split(piece_f) + [""]:
+            if not part:
+                continue
+            at = piece_f.find(part, pos)
+            if at < 0:
+                continue
+            pos = at + len(part)
+            raw = original[start + at:start + at + len(part)]
+            raw = re.sub(r"^[\s:\-–•▪️❌📍*·]+|[\s.!?:\-–*]+$", "", raw).strip()
+            # trailing politeness words are not part of a name ("Hiyori nhé", "Hiyori please")
+            while True:
+                words = raw.split()
+                if len(words) > 1 and _norm(words[-1]).strip(".,!?") in _TRAILING_FILLERS:
+                    raw = " ".join(words[:-1]).rstrip(" ,.")
+                    continue
+                break
+            flat = _norm(raw)
+            if (not raw or len(raw) > 40 or len(flat.split()) > 5 or re.search(r"\d", flat)
+                    or re.match(r"(?:chung\s+toi|we|i|toi|minh|cung|also|neu|if)\b", flat)):
+                continue
+            if raw not in items:
+                items.append(raw)
+    return items
+
+
+def blank_excluded(text):
+    """CLIENTREAD: the text with every excluded place blanked, so an excluded name never becomes a wanted area
+    in a reader that knows no exclusions (the listing parser used by the broker paste)."""
+    original, t = _aligned(text)
+    if original is t or len(original) != len(t):
+        return str(text or "")
+    ranges = []
+    _area(t, ranges)
+    ranges += _list_spans(t, LIST_EXCLUSION_CUE)
+    chars = list(original)
+    for start, end in ranges:
+        for i in range(start, min(end, len(chars))):
+            if chars[i] != "\n":
+                chars[i] = " "
+    return "".join(chars)
+
+
+def read_building_preferences(text):
+    """{"preferred": [names as written], "excluded": [names as written], "districts": [...]}.
+
+    Preferred: the list after a 'Các tòa nhà ưu tiên' / 'Preferred buildings' cue, else every catalogued
+    building named outside an exclusion.  Excluded: every building after an exclusion cue.  districts: the
+    districts of the located preferred buildings (client catalog only - the listing master list has no
+    trustworthy location), in catalog order, only when the text names no plain district or ward."""
+    original, t = _aligned(text)
+    excl_items = _list_items(original, t, _list_spans(t, LIST_EXCLUSION_CUE))
+    excluded = [x for x in excl_items if known_building(x)]
+    pref_items = _list_items(original, t, _list_spans(t, PREFERRED_CUE))
+    areas, area_excluded = _area(t)
+    for entry in area_excluded:
+        if entry.get("level") == "building":
+            name = entry.get("alias") or entry["name"]
+            span = re.search(r"(?<![a-z0-9])" + re.escape(name) + r"(?![a-z0-9])", t)
+            shown = original[span.start():span.end()] if span else entry["name"]
+            if not any(_norm(shown) in _norm(x) or _norm(x) in _norm(shown) for x in excluded):
+                excluded.append(shown)
+    preferred = list(pref_items)
+    if not preferred:
+        for start, end, _area_v, name, kind in _known_area_matches(t):
+            if kind != "building" or any(_norm(x) == t[start:end] for x in excluded):
+                continue
+            if any(a <= start < b for a, b in _exclusion_spans(t)):
+                continue
+            shown = original[start:end]
+            if shown not in preferred:
+                preferred.append(shown)
+        if len(preferred) < 2:
+            preferred = []
+    excluded_f = {_norm(x) for x in excluded}
+    preferred = [x for x in preferred if _norm(x) not in excluded_f]
+    plain = [m for m in _known_area_matches(t) if m[4] == "area"
+             and not any(a <= m[0] < b for a, b in _exclusion_spans(t))]
+    districts = []
+    if preferred and not plain:
+        for entry in areas:
+            if entry.get("district") and entry["district"] not in districts:
+                districts.append(entry["district"])
+        districts = [x for x in locations.OLD_DISTRICTS if x in districts]
+    return {"preferred": preferred, "excluded": excluded, "districts": districts}
+
+
+_MONEY_UNIT = r"(?:tr|trieu|million|mil|mln|m)\b"
+_TARGET_CAP = re.compile(
+    r"(\d+(?:[.,]\d+)?)\s*" + _MONEY_UNIT + r"[^()\n\d]{0,25}?\(?\s*(?:toi\s+da|maximum|max|up\s+to|at\s+most|"
+    r"khong\s+qua|cao\s+nhat|no\s+more\s+than)\s*(?:la\s+|is\s+)?(\d+(?:[.,]\d+)?)\s*(?:" + _MONEY_UNIT + r")?")
+
+
+def read_budget_target_cap(text):
+    """'15 triệu/tháng (tối đa 17 triệu)' -> (15_000_000, 17_000_000); None when the text has no such pair."""
+    m = _TARGET_CAP.search(_norm(text))
+    if not m:
+        return None
+    lo, hi = (float(x.replace(",", ".")) for x in m.groups())
+    if not (1 <= lo < hi <= 200):
+        return None
+    return int(lo * 1_000_000), int(hi * 1_000_000)
+
+
+def apply_budget_target_cap(fields, text, min_key="min_price", max_key="max_price"):
+    """Keep the stated target as the floor when the reader kept only the cap."""
+    pair = read_budget_target_cap(text)
+    if pair and fields.get(min_key) is None and fields.get(max_key) is not None and int(fields[max_key]) == pair[1]:
+        fields[min_key] = pair[0]
+        fields.pop("budget_approx", None)
+    return fields
+
+
+_LEASE_RANGE = re.compile(r"(?<![\d/])(\d{1,2})\s*(?:-|–|—|~|den|toi)\s*(\d{1,2})\s*(?:thang|months?)\b")
+
+
+def read_lease_range(text):
+    """(low, high) for a stated stay range ('2–3 tháng') that is the stay the shared rule reads."""
+    t = _norm(unicodedata.normalize("NFC", str(text or "")))
+    low = _stay_months(t)
+    for m in _LEASE_RANGE.finditer(t):
+        lo, hi = int(m.group(1)), int(m.group(2))
+        before = t[max(0, m.start() - 25):m.start()]
+        if re.search(r"(?:coc|deposit|tra\s+truoc|upfront|in\s+advance)\W*\w*\W*$", before):
+            continue
+        if lo < hi <= 36 and lo == low:
+            return lo, hi
+    return None
+
+
+_CONTACT_PATTERNS = (
+    ("Telegram", re.compile(r"(?:telegram|tele|tg)\s*[:\-]?\s*(@[A-Za-z0-9_]{4,32})|t\.me/([A-Za-z0-9_]{4,32})", re.I)),
+    ("Telegram", re.compile(r"\btelegram\b", re.I)),
+    ("Facebook Messenger", re.compile(r"(?:m\.me|(?:www\.)?facebook\.com|fb\.com)/([A-Za-z0-9_.\-]{3,60})", re.I)),
+    ("Facebook Messenger", re.compile(r"\b(?:facebook|messenger|fb)\b", re.I)),
+    ("Zalo", re.compile(r"\bzalo\b", re.I)),
+    ("WhatsApp", re.compile(r"\b(?:whatsapp|whats\s*app|wa)\b(?=\s*[:\-]?\s*\+?\d)|\bwhatsapp\b", re.I)),
+)
+
+
+def read_client_contacts(text):
+    """How the renter asks to be contacted, as written for the broker: ['Telegram @x', 'Facebook Messenger'].
+
+    Broker side only: the renter bot keeps masking handles before any AI call (demand_ai.mask_contacts)."""
+    value = str(text or "")
+    out = []
+    for label, pattern in _CONTACT_PATTERNS:
+        if any(x.split(" ")[0] == label.split(" ")[0] for x in out):
+            continue
+        m = pattern.search(value)
+        if not m:
+            continue
+        handle = next((g for g in m.groups() if g), None) if m.groups() else None
+        if handle and label == "Telegram" and not handle.startswith("@"):
+            handle = "@" + handle
+        if label == "Zalo" or label == "WhatsApp":
+            phone = re.search(r"(?:\+?\d[\d .\-]{7,15}\d)", value[m.end():m.end() + 25])
+            handle = re.sub(r"[ .\-]", "", phone.group()) if phone else None
+        out.append(f"{label} {handle}" if handle else label)
+    return out
+
+
+_SOFT_NEEDS = (
+    ("Yên tĩnh", r"yen\s+tinh|\bquiet\b|khong\s+(?:co\s+)?tieng\s+on|\bno\s+noise\b"),
+    ("Không gần công trình xây/sửa", r"cong\s+trinh\s+xay\s+dung|xay\s+dung\s+hoac\s+sua\s+chua|\bconstruction\b|\brenovation\b"),
+    ("Không ẩm mốc, không mùi", r"nam\s+moc|am\s+(?:uot|moc)|\bmou?ld\b|\bdamp(?:ness)?\b|mui\s+kho\s+chiu|unpleasant\s+smells?"),
+    ("Hàng xóm yên tĩnh", r"hang\s+xom\s+yen\s+tinh|quiet\s+neighbou?rs?"),
+    ("Có phòng làm việc riêng", r"(?:goc|phong|cho)\s+lam\s+viec|home\s+office|\bworkspace\b|work\s+from\s+home|\bwfh\b"),
+    ("Nội thất đẹp, hoàn thiện tốt", r"noi\s+that\s+dep|thiet\s+ke\s+(?:dep|hai\s+hoa)|interior\s+design|high[- ]quality\s+finish"),
+    ("Phòng tắm vách kính", r"vach\s+kinh|glass\s+(?:partition|shower|screen)|shower\s+screen"),
+    ("Nhiều ánh sáng", r"nhieu\s+anh\s+sang|anh\s+sang\s+tu\s+nhien|natural\s+light|\bbright\b"),
+    ("Cặp đôi", r"cap\s+doi|\bcouple\b|vo\s+chong"),
+)
+
+
+def read_soft_needs(text):
+    """Needs that no listing field can check (quiet, no mould, a work room...), as short Vietnamese labels."""
+    t = _norm(text)
+    return [label for label, pattern in _SOFT_NEEDS if re.search(pattern, t)]
+
+
 def is_renter_request(text):
     t=_norm(text); accented=_accented(text)
     if _commercial_premises(t): return False
@@ -1342,7 +1621,15 @@ def parse_client_request(text, reference_time=None):
     if period: out["period_price"]={"amount":period[1],"period":period[3]}
     if areas:
         out["areas"]=areas; out["district"],out["ward"]=areas[0]["district"],areas[0]["ward"]
+    # CLIENTREAD: an excluded building outside the located catalog ("Sam Towers") is still excluded by name.
+    if excluded or re.search(LIST_EXCLUSION_CUE, t):
+        for name in read_building_preferences(text)["excluded"]:
+            if not any(_norm(name) in (x.get("alias") or _norm(x.get("name"))) or (x.get("alias") and x["alias"] in _norm(name))
+                       for x in excluded if x.get("level") == "building"):
+                excluded.append({"name": name, "district": None, "ward": None, "level": "building", "alias": _norm(name)})
     if excluded: out["excluded_areas"]=excluded
+    if out.get("max_price") is not None:
+        apply_budget_target_cap(out, text)
     if types: out.update(property_type_options=types,property_type=types[0])
     if excluded_types: out["excluded_property_types"]=excluded_types
     if re.search(r"(?:\b(?:i|we)\s+(?:keep|have)\s+no\s+pets?\b|\b(?:no|without)\s+(?:any\s+)?(?:animals?|dogs?|cats?)\b|toi\s+(?:khong|ko)\s+nuoi\s+(?:pet|cho|meo)|khong\s+(?:co|nuoi)\s+(?:thu\s+cung|pet|cho|meo)\b|pets?\s+(?:none|no)\b|\bno\s+pets?\b(?=$|[^\w\s]))",t): out["pets"]="none"
