@@ -38,6 +38,7 @@ Photo bytes/download live outside the engine (media ids only here).
 """
 from __future__ import annotations
 
+import logging
 import re
 import time
 from dataclasses import dataclass, field
@@ -106,6 +107,9 @@ def is_social_greeting(text: str) -> bool:
 
 
 # ------------------------------------------------------------------ model
+
+log = logging.getLogger("wa_bridge2")
+
 
 @dataclass
 class Event:
@@ -189,6 +193,7 @@ class Batcher:
         self.supp_mode: dict[str, dict] = {}  # sender -> {mode, target, until}
         self._seen: dict[str, dict[str, float]] = {}  # sender -> msg_id -> ts
         self._seq = 0
+        self._last_ev: dict[str, int] = {}  # sender -> ms of previous gather event (GAPLOG)
 
     # ---------------------------------------------------------- internals
 
@@ -244,6 +249,7 @@ class Batcher:
                          and not b.others):
             return []
         b.reason = reason
+        log.info("gather end batch=%s reason=%s photos=%d", b.batch_id, reason, len(b.photos))
         prev = self.recent.get(sender)
         self.recent[sender] = (b.batch_id, now)
         # The broker already answered the supplement question for this burst.
@@ -327,7 +333,33 @@ class Batcher:
 
     # ---------------------------------------------------------- public
 
+    def _log_gather(self, ev: Event, acts: list) -> None:
+        """GAPLOG: one INFO line per photo/text event. No message text, no phone number."""
+        if ev.kind not in ("image", "text"):
+            return
+        if any(a[0] in ("duplicate", "immediate") for a in acts):
+            return
+        sender = ev.sender
+        ms = int(self._now() * 1000)
+        prev = self._last_ev.get(sender)
+        self._last_ev[sender] = ms
+        b = self.batches.get(sender)
+        if b is None:
+            b = next((a[1] for a in acts if len(a) > 1 and isinstance(a[1], Batch)), None)
+        price = 1 if b is not None and parse_listing(b.combined_text).get("price_vnd") else 0
+        log.info("gather event batch=%s kind=%s t_ms=%d gap_ms=%d photos_so_far=%d has_price=%d",
+                 b.batch_id if b else 0, "photo" if ev.kind == "image" else "text", ms,
+                 0 if prev is None else ms - prev, len(b.photos) if b else 0, price)
+
     def on_event(self, ev: Event) -> list:
+        acts = self._on_event(ev)
+        try:
+            self._log_gather(ev, acts)
+        except Exception:  # noqa: BLE001 - logging never changes batching
+            pass
+        return acts
+
+    def _on_event(self, ev: Event) -> list:
         now = self._now()
         sender = ev.sender
 
