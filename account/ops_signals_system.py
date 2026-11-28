@@ -352,7 +352,24 @@ def service_silent(now, path=None):
     return items
 
 
-READERS = (ssh_login, ssh_password, webapp_dev, queue_stuck, web_slow, web_5xx, restore_fail, service_silent)
+def ai_broken(now, path=None):
+    """AIKEY 29/11: Anthropic calls fail (ai.ai_health records them from the bot and web processes in this
+    env's DB). 401/403: one alert at once, then at most one an hour while it lasts (the key carries the hour
+    count since the first failure). Other errors: >= 5 in a row inside 10 minutes. A success ends it."""
+    from ai import ai_health
+    state = ai_health.broken(now, path=path)
+    if not state:
+        return []
+    since = state["since"]
+    at = vntime.fmt(since, "%H:%M")
+    if vntime.fmt(since, "%Y-%m-%d") != vntime.fmt(now, "%Y-%m-%d"):
+        at += vntime.fmt(since, " ngày %d/%m")
+    return [{"key": f"ai_broken:{state['kind']}:{int(since)}:{state['bucket']}", "signal": "ai_broken",
+             "target": state["kind"], "data": dict(state, at=at)}]
+
+
+READERS = (ssh_login, ssh_password, webapp_dev, queue_stuck, web_slow, web_5xx, restore_fail, service_silent,
+           ai_broken)
 
 
 # ------------------------------------------------------------------ texts
@@ -417,9 +434,19 @@ def _text_service_silent(data):
                   "Nên làm: khởi động lại.")
 
 
+def _text_ai_broken(data):
+    if data.get("kind") == "auth":
+        return (f"⚠️ AI hỏng: khoá Anthropic bị từ chối ({data.get('status')}) từ {data.get('at')}. "
+                "Bot đang đọc tin bằng luật. Chạy deploy/vps/set-ai-key.ps1 để đặt khoá mới.")
+    kinds = ", ".join(data.get("kinds") or []) or "lỗi"
+    return (f"⚠️ AI hỏng: {int(data.get('n') or 0)} lỗi liên tiếp trong 10 phút ({kinds}) từ {data.get('at')}. "
+            "Bot đang đọc tin bằng luật. Nên làm: xem log ai_error; kéo dài thì xem status.anthropic.com.")
+
+
 TEXTS = {"ssh_login": _text_ssh_login, "ssh_password": _text_ssh_password, "webapp_dev": _text_webapp_dev,
          "queue_stuck": _text_queue_stuck, "web_slow": _text_web_slow, "web_5xx": _text_web_5xx,
-         "restore_fail": _text_restore_fail, "service_silent": _text_service_silent}
+         "restore_fail": _text_restore_fail, "service_silent": _text_service_silent,
+         "ai_broken": _text_ai_broken}
 
 LABELS = {
     "ssh_login": lambda d: [("Xem đăng nhập", "ssh_view"), ("Đúng là tôi", "mine")],

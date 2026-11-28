@@ -233,6 +233,27 @@ Cài: `install.sh` (chép unit + `daemon-reload`) rồi restart 3 dịch vụ m�
 - (root) `nsenter -t $(systemctl show -p MainPID --value truenest-web@staging) -m ls /etc/truenest /var/lib/truenest` → không thấy tệp, chỉ thấy `staging`;
 - `/api/health` của cả hai môi trường vẫn 200, bot trả lời tin nhắn.
 
+## Khoá Anthropic (AIKEY 29/11)
+Từ 27/11 12:51 khoá trên staging bị Anthropic từ chối (401), mọi lời gọi AI hỏng mà không ai biết: bot lặng lẽ đọc
+tin bằng luật. Giờ mỗi lần hỏng có một dòng `WARNING ai_error module=... status=... kind=... at=...` trong log
+(không có khoá, header hay nội dung tin), và bot ops báo:
+- khoá bị từ chối (401/403): báo ngay ở lượt quét kế (timer `truenest-ops-act@<env>` mỗi 5 phút), rồi tối đa
+  1 lần mỗi giờ khi còn hỏng;
+- lỗi khác (timeout, rate_limit_error, overloaded_error, json...): báo khi có ≥ 5 lỗi liên tiếp trong 10 phút;
+- một lời gọi thành công là hết báo. Bộ đếm nằm trong DB của env (bảng `ai_failures`, `ai_health`).
+
+**Đặt khoá mới** (Khanh chạy ở gốc repo trên Windows):
+```powershell
+.\deploy\vps\set-ai-key.ps1                        # staging, hỏi khoá bằng ô nhập ẩn
+.\deploy\vps\set-ai-key.ps1 -Target prod           # prod, hỏi gõ "prod" để xác nhận
+.\deploy\vps\set-ai-key.ps1 -FromFile D:\...\khoa.txt -AlsoWindows   # đọc từ tệp, ghi luôn anthropic_key.txt
+```
+Script sao lưu `/etc/truenest/<env>.env` thành `.bak-ai-*`, thay dòng `ANTHROPIC_API_KEY`, khởi động lại các dịch
+vụ đang bật của env (qua `opsctl restart`), rồi gọi `GET /v1/models` từ VPS. Khoá đi qua stdin của ssh và của
+`curl -K -`, không nằm trên dòng lệnh. Đạt khi: `so_dong_khoa=1`, mọi dịch vụ `active`, `http=200 loai_loi=-`.
+`-AlsoWindows` chỉ ghi `D:\TrueNest\TrueNestAssistant\anthropic_key.txt` khi VPS đã nhận khoá; sau đó chạy
+`.\start-all.ps1`.
+
 ## Sao lưu R2 (quyết định 12/11: mỗi đêm, giữ 30 bản, thử khôi phục mỗi tháng)
 - `backup_r2.sh <env>`: lấy bản sao lưu đã verify (gọi `scripts.backup_db` của bot; thiếu mã bot thì tự sao lưu bằng API backup của SQLite + integrity_check + đếm hàng) cho `broker_bot.db` và `market_cells.db` → tar.zst → mã hoá `openssl aes-256-cbc -pbkdf2` bằng `/etc/truenest/backup.key` → `<env>/db/truenest-<env>-YYYYMMDD-HHMMSS.tar.zst.enc` lên R2; giữ 30 bản mới nhất theo tên. Ảnh gửi tăng dần thành các gói `<env>/photos/photos-*.tar.zst.enc` (tệp trạng thái `<thư mục DB>/backups/.r2_photos_sent`), không xoá gói ảnh cũ. Chỉ lấy hai DB và `photos/`; thư mục `bridge/` (phiên Zalo/WhatsApp) không bao giờ nằm trong danh sách.
 - Chọn công cụ: VPS không có aws/rclone/sqlite3/age, có Python 3.14, openssl, zstd, gpg → S3 SigV4 viết bằng thư viện chuẩn (`r2_tool.py`, kiểm bằng vector thử của AWS: `python3 r2_tool.py selftest`), không cài thêm gì.

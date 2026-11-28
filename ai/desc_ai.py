@@ -45,7 +45,7 @@ def call_model(source, known, *, timeout=TIMEOUT):
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
         return None
-    from ai import ai_budget
+    from ai import ai_budget, ai_health
     ticket = ai_budget.reserve("desc_ai")
     if ticket is None:
         return None
@@ -70,6 +70,7 @@ def call_model(source, known, *, timeout=TIMEOUT):
         request = urllib.request.Request(URL, data=body, method="POST", headers=headers)
         with urllib.request.urlopen(request, timeout=timeout) as response:
             data = json.loads(response.read().decode("utf-8"))
+            ai_health.ok("desc_ai")
         content = data.get("content") if isinstance(data, dict) else None
         raw = next((part.get("text") for part in (content or [])
                     if isinstance(part, dict) and part.get("type") == "text"), None)
@@ -85,8 +86,7 @@ def call_model(source, known, *, timeout=TIMEOUT):
             result is not None)
         return result
     except Exception as exc:
-        logging.getLogger(__name__).warning(
-            "desc_ai failed latency=%.3f error=%s", time.monotonic() - started, type(exc).__name__)
+        ai_health.failed("desc_ai", exc, started=started)    # AIKEY 29/11
         return None
     finally:
         ai_budget.settle(ticket, MODEL, input_tokens, output_tokens)

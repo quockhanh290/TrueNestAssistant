@@ -78,7 +78,7 @@ def call_model(context, text, *, timeout=TIMEOUT):
     workspace = os.environ.get("ANTHROPIC_WORKSPACE_ID", "").strip()
     if workspace:
         headers["anthropic-workspace-id"] = workspace
-    from ai import ai_budget
+    from ai import ai_budget, ai_health
     ticket = ai_budget.reserve("reply_ai")
     if ticket is None:
         return None
@@ -88,6 +88,7 @@ def call_model(context, text, *, timeout=TIMEOUT):
         request = urllib.request.Request(URL, data=body, method="POST", headers=headers)
         with urllib.request.urlopen(request, timeout=timeout) as response:
             data = json.loads(response.read().decode("utf-8"))
+            ai_health.ok("reply_ai")
         usage = data.get("usage") if isinstance(data, dict) else {}
         input_tokens = int((usage or {}).get("input_tokens") or 0)
         output_tokens = int((usage or {}).get("output_tokens") or 0)
@@ -110,9 +111,7 @@ def call_model(context, text, *, timeout=TIMEOUT):
             result.get("intent") if result else "invalid")
         return result
     except Exception as exc:
-        logging.getLogger(__name__).warning(
-            "reply_ai failed latency=%.3f error=%s",
-            time.monotonic() - started, type(exc).__name__)
+        ai_health.failed("reply_ai", exc, started=started)    # AIKEY 29/11
         return None
     finally:
         ai_budget.settle(ticket, MODEL, input_tokens, output_tokens)

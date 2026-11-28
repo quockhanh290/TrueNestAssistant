@@ -73,7 +73,7 @@ def _call_model(text, *, timeout=20):
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     if not key:
         return None
-    from ai import ai_budget
+    from ai import ai_budget, ai_health
     _STATE.blocked = False
     ticket = ai_budget.reserve("listing_ai")
     if ticket is None:
@@ -98,6 +98,7 @@ def _call_model(text, *, timeout=20):
             headers=headers)
         with urllib.request.urlopen(req, timeout=timeout) as response:
             data = json.loads(response.read().decode("utf-8"))
+        ai_health.ok("listing_ai")
         usage = data.get("usage") if isinstance(data, dict) else None
         if not isinstance(usage, dict):
             return None
@@ -115,7 +116,8 @@ def _call_model(text, *, timeout=20):
         if not isinstance(result, dict) or "error" in result:
             return None
         return result
-    except Exception:
+    except Exception as exc:
+        ai_health.failed("listing_ai", exc, started=started)    # AIKEY 29/11: no more silent fallback
         return None
     finally:
         ai_budget.settle(ticket, _MODEL, input_tokens, output_tokens)
