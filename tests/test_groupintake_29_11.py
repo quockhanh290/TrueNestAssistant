@@ -334,3 +334,92 @@ def test_transport_drops_quote_and_reaction_on_group_ids():
     assert [name for name, _ in seen] == ["sendMessage", "sendMessage"]
     assert "reply_parameters" not in seen[0][1]
     assert "reply_parameters" in seen[1][1]
+
+
+
+def _real_group_msg(uid, *, caption=None, photo_ids=(), media_group_id=None, forward_origin=None, text=None):
+    """A real telegram.Message (PTB 21.x), as production hands it to the relay: attributes the mock does not have
+    (forward_date, edit_date, reply_markup, ...) behave like the real thing."""
+    import datetime
+    from telegram import Chat, Message, PhotoSize, User
+    tf.MockMessage._mid += 1
+    photos = tuple(PhotoSize(file_id=f, file_unique_id="u" + f, width=800, height=600) for f in photo_ids)
+    return Message(message_id=tf.MockMessage._mid, date=datetime.datetime.now(datetime.timezone.utc),
+                   chat=Chat(GROUP, "supergroup", title="Nhom MG"),
+                   from_user=User(uid, "Linh", False), text=text, caption=caption, photo=photos or None,
+                   media_group_id=media_group_id, forward_origin=forward_origin)
+
+
+class Fix4GroupPhotoTest(tf.LinhFlowTest):
+    """FIX4 (thử thật 29/11): a real Message relayed from a group behaves like the same post in the private chat."""
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        from core import group_intake
+        group_intake._albums.clear()
+        group_intake._recent_post.clear()
+        bot._broker_flood.clear()
+
+    def ctx(self, uid):
+        if uid not in self._ctxs:
+            c = tf.MockContext(self.outbox)
+            c.bot = GroupBot(self.outbox)
+            self._ctxs[uid] = c
+        return self._ctxs[uid]
+
+    async def relay_real(self, uid, **kw):
+        upd = tf.MockUpdate(message=_real_group_msg(uid, **kw))
+        taken = await bot._group_intake(upd, self.ctx(uid))
+        await self.drain(30)
+        if uid in _buffers:
+            await self.fire_flush(uid)
+        return taken
+
+    def card(self, uid):
+        cfm = self.ctx(uid).user_data.get("confirming")
+        sent = [m.get("text") for m in self.outbox]
+        self.assertIsNotNone(cfm, "no summary card: %r" % sent)
+        return db.get_listing(cfm["listing_id"])
+
+    def private_texts(self, uid):
+        return [m.get("text") or "" for m in self.outbox if m.get("chat_id") in (uid, None)]
+
+    async def test_fix4_loi1_group_post_takes_the_private_path(self):
+        """Lỗi 1: a post the broker writes in the group is NOT a forward.  Before FIX4 the relayed view answered
+        every ``forward_*`` attribute with a (truthy) function, so a group post went down the forward branch:
+        a text-only post was shelved at once as a waiting post ("Em đã giữ bài ... gửi ít nhất 1 ảnh") and a
+        photo post set the forward-join state with the fake source "kênh/chat"."""
+        uid = self.broker(phone="0905123456")
+        self.assertTrue(await self.relay_real(uid, photo_ids=["s1"], caption=POST_A))
+        listing = self.card(uid)
+        self.assertEqual(listing["photo_file_ids"], ["s1"])
+        self.assertIsNone(self.ctx(uid).user_data.get("forward_join"),
+                          "a hand-written group photo post went down the forward branch")
+        self.assertEqual([m for m in self.outbox if m.get("chat_id") == GROUP], [])
+
+        other = self.broker(phone="0935111222")
+        self.assertTrue(await self.relay_real(other, text=POST_B))
+        said = self.private_texts(other)
+        self.assertFalse(any("Em đã giữ bài" in t for t in said),
+                         "a group text post was shelved as a forwarded waiting post: %r" % said)
+        self.assertTrue(await self.relay_real(other, photo_ids=["b9"]))
+        self.assertEqual(self.card(other)["photo_file_ids"], ["b9"])
+
+    async def test_fix4_loi3_forward_label_only_on_real_forwards(self):
+        """Lỗi 3: "(chuyển tiếp từ kênh/chat)" sat on every group post.  A post written in the group has no
+        label; a real channel forward names its channel."""
+        import datetime
+        from telegram import Chat, MessageOriginChannel
+        uid = self.broker(phone="0905123456")
+        await self.relay_real(uid, photo_ids=["h1"], caption=POST_A)
+        own = [t for t in self.private_texts(uid) if "Em tóm tắt lại" in t]
+        self.assertTrue(own, self.private_texts(uid))
+        self.assertNotIn("chuyển tiếp từ", own[-1])
+
+        fwd_uid = self.broker(phone="0935111222")
+        origin = MessageOriginChannel(date=datetime.datetime(2026, 11, 20, tzinfo=datetime.timezone.utc),
+                                      chat=Chat(-100_900_1, "channel", title="Kênh BĐS Đà Nẵng"), message_id=7)
+        await self.relay_real(fwd_uid, photo_ids=["f1"], caption=POST_B, forward_origin=origin)
+        fwd = [t for t in self.private_texts(fwd_uid) if "Em tóm tắt lại" in t]
+        self.assertTrue(fwd, self.private_texts(fwd_uid))
+        self.assertIn("chuyển tiếp từ Kênh BĐS Đà Nẵng", fwd[-1])
