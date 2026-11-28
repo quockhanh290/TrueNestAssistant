@@ -51,7 +51,7 @@
       UI.sec('Thiết lập') + UI.rows([
         U3.row({ to: '/profile/notifications', icon: 'bell', label: 'Cài đặt thông báo' }),
         U3.row({ to: '/settings/post', icon: 'doc', label: 'Bài đăng hiện gì' }),
-        U3.row({ to: '/settings/bridges', icon: 'link', label: 'Liên kết Zalo / WhatsApp', sub: p && p.bridges ? bridgeSummary(p.bridges) : 'Liên kết để forward bài về bot' }),
+        U3.row({ to: '/settings/bridges', icon: 'link', label: 'Liên kết Zalo / WhatsApp', sub: p && p.bridges ? bridgeSummary(p.bridges) : 'Liên kết để chuyển tiếp bài về bot' }),
         U3.row({ to: '/help', icon: 'help', label: 'Trợ giúp' })
       ]);
     if (p && p.is_admin) h += UI.sec('Quản trị') + UI.rows([U3.row({ to: '/admin', icon: 'settings', label: 'Quản trị' })]);
@@ -115,14 +115,14 @@
           '<span class="v3-brg__t">Liên kết lúc ' + esc(UI.fmtDateTime(l.linked_at)) + '</span></li>';
       }).join('') + '</ul>';
     } else if (s === 'none') {
-      h += '<p class="v3-brg__p">Chưa liên kết. Tin bạn forward trên ' + esc(b.app) + ' chưa về được bot.</p>';
+      h += '<p class="v3-brg__p">Chưa liên kết. Tin bạn chuyển tiếp trên ' + esc(b.app) + ' chưa về được bot.</p>';
     } else {
       h += '<p class="v3-brg__p">Bot này chưa bật cầu ' + esc(b.name) + ' nên chưa liên kết được. Khi bật, mục này sẽ cho lấy mã.</p>';
     }
     if (code) {
       /* LINKQR (Khanh 28/11): câu bước, nhãn nút, link, QR đều do máy chủ trả (db/bridge_links.link_payload), cùng câu với bot. */
       var tx = code.texts || {}, steps = tx.steps && tx.steps.length ? tx.steps :
-        ['Sao chép mã ở trên.', 'Mở ' + b.app + ', gửi mã cho ' + b.to + '.', 'Nhận tin «Đã liên kết» là xong: tin bạn forward trên ' + b.app + ' sẽ tự về bot Telegram này.'];
+        ['Sao chép mã ở trên.', 'Mở ' + b.app + ', gửi mã cho ' + b.to + '.', 'Nhận tin «Đã liên kết» là xong: tin bạn chuyển tiếp trên ' + b.app + ' sẽ tự về bot Telegram này.'];
       h += '<div class="v3-brg__code"><span class="v3-brg__lb">Mã liên kết của bạn</span><b class="v3-brg__c" data-brg-code>' + esc(code.code) + '</b>' +
         '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-brg-copy="' + esc(code.code) + '">' + I.clipboard(16) + 'Sao chép</button></div>';
       if (code.open_url && tx.button) {
@@ -147,7 +147,7 @@
     return h + '</div>';
   }
   App.route('/settings/bridges', 'Liên kết Zalo / WhatsApp', function (ctx) {
-    ctx.el.innerHTML = U3.page('Liên kết Zalo / WhatsApp', '<p class="v3-note">' + I.link(16) + '<span>Liên kết một lần, từ đó bài bạn forward trên Zalo hoặc WhatsApp tự về bot để đăng căn.</span></p><div data-body></div>');
+    ctx.el.innerHTML = U3.page('Liên kết Zalo / WhatsApp', '<p class="v3-note">' + I.link(16) + '<span>Liên kết một lần, từ đó bài bạn chuyển tiếp trên Zalo hoặc WhatsApp tự về bot để đăng căn.</span></p><div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');
     var data = null, codes = {};
     function html() {
@@ -210,7 +210,7 @@
       if (off) {
         var ch = parts[1];
         PF.haptic.tap();
-        PF.confirm('Hủy liên kết ' + BRIDGE[ch].name + '? Tin bạn forward trên ' + BRIDGE[ch].app + ' sẽ không về bot nữa. Muốn liên kết lại thì lấy mã mới.', function (ok) {
+        PF.confirm('Hủy liên kết ' + BRIDGE[ch].name + '? Tin bạn chuyển tiếp trên ' + BRIDGE[ch].app + ' sẽ không về bot nữa. Muốn liên kết lại thì lấy mã mới.', function (ok) {
           if (!ok) return;
           off.setAttribute('aria-busy', 'true');
           API.bridgeUnlink(ch).then(function (r) {
@@ -616,7 +616,7 @@
   }
   App.route('/help', 'Trợ giúp', function (ctx) {
     var steps = [
-      ['Thêm căn', 'Gửi tin đăng và ảnh cho bot; bot tách thông tin và báo phần còn thiếu.'],
+      ['Thêm căn', 'Chuyển tiếp tin đăng (kèm ảnh) từ Telegram, Zalo, WhatsApp, hoặc chép chữ bài đăng Facebook dán vào bot; bot tách thông tin và báo phần còn thiếu.'],
       ['Gửi cho khách', 'Mở căn, bấm Gửi cho khách để tạo trang xem riêng rồi chọn người nhận trong Telegram.'],
       ['Đặt lịch xem', 'Bấm Đặt lịch trên thẻ căn, chọn khách và giờ. Lịch hôm nay hiện ngay ở trang chính.'],
       ['Giữ tin mới', 'Căn quá 7 ngày chưa xác nhận còn trống sẽ được nhắc ở trang chính.']

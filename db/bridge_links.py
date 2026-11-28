@@ -87,7 +87,7 @@ def open_url(channel: str, code: str = "") -> str:
 
 # LINKQR: câu chữ chung cho bot và mini app (bot = web): nút + 3 bước + nhãn số dự phòng.
 _NAME = {"zalo": "Zalo", "whatsapp": "WhatsApp"}
-_DONE = "Nhận tin «Đã liên kết» là xong: tin {pn} forward trên {app} sẽ tự về bot Telegram này."
+_DONE = "Nhận tin «Đã liên kết» là xong: tin {pn} chuyển tiếp trên {app} sẽ tự về bot Telegram này."
 ZALO_TOAST = "Đã chép mã, dán vào Zalo rồi gửi"
 
 

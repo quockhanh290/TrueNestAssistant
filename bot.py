@@ -331,7 +331,7 @@ def register_jobs(app):
 
 HELP_TEXT = (
     "📖 <b>HƯỚNG DẪN</b>\n\n"
-    "1. Gửi chữ + ảnh để thêm căn mới\n"
+    "1. Thêm căn mới: chuyển tiếp tin đăng (kèm ảnh) từ Telegram, Zalo, WhatsApp, hoặc chép chữ bài đăng Facebook dán vào đây\n"
     "2. Xem, sửa, cập nhật trạng thái căn\n"
     "3. Lưu khách và theo dõi nhu cầu\n"
     "4. Viết bài gửi khách từ căn có sẵn\n"
@@ -408,7 +408,7 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     await natural_delay(update)
     await update.message.reply_text(
         f"Chào {pn}!\n\n{feat_menu.menu_text(u.id)}\n\n"
-        "Gửi chữ + ảnh để nhập căn mới.",
+        "Thêm căn mới: chuyển tiếp tin đăng (kèm ảnh) từ Telegram, Zalo, WhatsApp, hoặc chép chữ bài đăng Facebook dán vào đây.",
         reply_markup=feat_menu.main_menu_keyboard(u.id),
     )
     # onboarding: collect phone, then pronoun + display name (once each)
