@@ -234,3 +234,25 @@ class TestWebSavedMessage(LinhFlowTest):
         labels = [b.text for row in sent[0]["markup"].inline_keyboard for b in row]
         self.assertIn("👀 Xem căn", labels)
         self.assertIn("👥 Khách hợp với căn này", labels)
+
+
+def test_whatsapp_buttons_say_tap_not_type_number():
+    """I: tin giữ bài trên WhatsApp có nút «Hủy bài này» -> câu nói «bấm Hủy bài này», không «gõ số»."""
+    import importlib
+    from intake.bridge_relay import build_bridge_text
+    sys.path.insert(0, str(ROOT.parent / "whatsapp_bridge"))
+    try:
+        bridge = importlib.import_module("bridge")
+    finally:
+        sys.path.remove(str(ROOT.parent / "whatsapp_bridge"))
+    body = ("Em đã giữ bài của anh rồi 📝 Anh gửi giúp em ít nhất 1 ảnh của căn 2PN · Sơn Trà · 16tr, "
+            "em sẽ ghép vào và lưu tin ngay. Bài được giữ trong 5 ngày. "
+            "Nếu không đăng nữa anh bấm Hủy bài này nhé.")
+    opts = [{"n": 1, "label": "Hủy bài này"}]
+    text, _ = build_bridge_text(body, opts)
+    assert "gõ số Hủy bài này" in text  # Zalo (không nút) vẫn như cũ
+    payload = json.dumps(bridge.relay_payload("84905222555", text, opts), ensure_ascii=False)
+    assert "bấm Hủy bài này" in payload and "gõ số Hủy bài này" not in payload
+    # "gõ số" thật (gõ một con số) giữ nguyên
+    kept = bridge._tap_words("Anh gõ số tháng giúp em", ["Hủy bài này"])
+    assert kept == "Anh gõ số tháng giúp em"
