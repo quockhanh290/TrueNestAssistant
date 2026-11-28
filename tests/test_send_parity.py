@@ -80,11 +80,13 @@ def test_free_bot_and_web_send_and_create_one_share_page():
     config.WEBAPP_URL = "https://mini.example"
     cid, lid = client(), listing()
     out = bot_callback(f"client:send:{cid}:{lid}")
+    # BWFIX2 G (28/11): "Gửi N" composes at once, and composing makes the /s/ page (one each side).
+    assert len(db.list_share_pages(A)) == 1
     status, body = web_call("POST", "/api/share", {"listing_ids": [lid], "client_id": cid}, A)
     assert out and status == 200, body
     assert send_rules.send_refusal(A, [lid], cid) is None
     assert client_state(cid)["status"] == "sent"
-    assert len(db.list_share_pages(A)) == 1
+    assert len(db.list_share_pages(A)) == 2
 
 
 def test_pro_bot_and_web_send_record_the_same_client_fields_and_create_share():
