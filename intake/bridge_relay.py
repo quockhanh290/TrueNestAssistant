@@ -22,7 +22,11 @@ _suppressed = ContextVar("bridge_relay_suppressed", default=False)
 _relay_kind = ContextVar("bridge_relay_kind", default=None)
 _TEXT_ENDPOINTS = {"sendMessage": "text", "editMessageText": "text",
                    "editMessageCaption": "caption", "sendPhoto": "caption"}
-BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:")
+# BRIDGEQA2 M5 (Khanh 23/11): once the missing-field chain is done the bot offers
+# "Dùng … làm mặc định?" (ldef:set / ldef:no). Since C1 (Khanh 27/11) that offer goes back to
+# Zalo/WhatsApp, so its two answers must too, else WA/Zalo gets a question with no number to
+# type (Q2 25/11: "bấm" -> "gõ số"). /macdinh's own buttons (ldef:pick/clear/menu) stay off.
+BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:", "ldef:set:", "ldef:no:")
 # Thử WA staging 27/11 09:55: "đang có 5 bài chờ ảnh… bỏ bài cũ nhất?" reached WhatsApp without
 # "Gõ số để chọn" — no way to answer. Only the kept-post choices a bridge user needs to get out
 # (5-post cap, "Hủy bài này" and its confirm; feat_intake.kept_paste_callback) are added; other
