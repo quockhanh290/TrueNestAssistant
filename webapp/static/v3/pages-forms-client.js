@@ -8,6 +8,10 @@
   var CLIENT_BEDS = F3.CLIENT_BEDS, URG = [['urgent', 'Gấp'], ['normal', 'Bình thường'], ['low', 'Thấp']];
   var s = F3.s, num = F3.num, money = F3.money, codeOptions = F3.codeOptions;
 
+  /* CLIENTREAD2 (Khanh 28/11): Liên hệ khác, Tòa ưu tiên, Không nhận là danh sách chữ, mỗi dòng một mục. */
+  function lines(list) { return (list || []).filter(Boolean).join('\n'); }
+  function buildingsOf(areas) { return (areas || []).map(function (a) { return a && (a.building || (a.level === 'building' ? a.name : '')); }).filter(Boolean); }
+
   /* ---------- ô "Dán tin khách" + nút Đọc tin ---------- */
   function clientPasteBox(m, formApi, meta) {
     var host = m.el.querySelector('[data-body]');
@@ -31,6 +35,9 @@
       put('move_in_date', r.move_in_date); put('pets', r.pets); put('lease_months', r.lease_months);
       put('want_amenities', r.want_amenities); put('want_views', r.want_views); put('want_lease_type', r.want_lease_type);
       put('needs_foreigner_ok', r.needs_foreigner_ok ? true : null); put('needs_ev', r.needs_ev ? true : null);
+      var lists = { contacts: lines(r.contacts), preferred_buildings: lines(r.preferred_buildings), excluded_buildings: lines(buildingsOf(r.excluded_areas)) };
+      meta.lists = {};
+      Object.keys(lists).forEach(function (k) { if (lists[k]) { meta.lists[k] = true; put(k, lists[k]); } });
       if (any) { put('name', f.name); put('requirements_raw', f.requirements_raw); put('urgency', f.urgency); put('gender', r.gender); }
       meta.accepted = r.accepted_areas || []; meta.approx = !!r.budget_approx; meta.max = r.max_price;
       if (meta.accepted.length) message.textContent = 'Khu đọc được: ' + meta.accepted.join(', ') + '. Chọn quận ở ô Khu vực để thay.';
@@ -56,6 +63,8 @@
       { name: 'accepted_bedrooms', uiName: 'bedrooms', label: 'Số phòng ngủ', type: 'chips', multi: true, options: CLIENT_BEDS, extraOptions: function (v, all) { var labels = (all && all.bedroom_choice_labels) || []; return (v || []).filter(function (x) { return !CLIENT_BEDS.some(function (o) { return String(o[0]) === String(x); }); }).map(function (x) { var i = (all.accepted_bedrooms || []).map(String).indexOf(String(x)); return [x, labels[i] || String(x)]; }); } },
       { name: 'district', label: 'Khu vực (quận)', type: 'select', options: F3.districtOpts(), placeholder: 'Chọn quận…' },
       { name: 'ward', label: 'Phường/xã', type: 'select', options: F3.wardOpts, keep: function () { return edit; }, dependsOn: 'district', optional: true, placeholder: 'Chọn phường/xã…' },
+      { name: 'preferred_buildings', label: 'Tòa ưu tiên', type: 'textarea', optional: true, rows: 2, maxlength: 600, placeholder: 'Sun Ponte\nThe Filmore', hint: 'Mỗi dòng một tòa.' },
+      { name: 'excluded_buildings', label: 'Không nhận tòa', type: 'textarea', optional: true, rows: 2, maxlength: 600, placeholder: 'Hiyori', hint: 'Căn trong các tòa này không được gợi ý cho khách.' },
       { name: 'property_type', label: 'Loại nhà', type: 'chips', options: function () { return codeOptions('property_type'); } },
       { name: 'move_in_date', label: 'Ngày dọn vào', type: 'date' },
       { name: 'pets', label: 'Thú cưng', type: 'text', maxlength: 100, placeholder: '1 mèo / không nuôi' },
@@ -71,7 +80,8 @@
       { title: 'Liên hệ', fields: [
         { name: 'name', label: 'Tên khách', type: 'text', required: true, maxlength: 100, placeholder: 'Tên gọi' },
         { name: 'phone', label: 'Số điện thoại', type: 'tel', optional: true, placeholder: '09xx xxx xxx' },
-        { name: 'gender', label: 'Giới tính', type: 'chips', options: [['male', 'Nam'], ['female', 'Nữ']], optional: true }
+        { name: 'gender', label: 'Giới tính', type: 'chips', options: [['male', 'Nam'], ['female', 'Nữ']], optional: true },
+        { name: 'contacts', label: 'Liên hệ khác', type: 'textarea', optional: true, rows: 2, maxlength: 600, placeholder: 'Telegram @ten\nZalo 0905 xxx xxx', hint: 'Mỗi dòng một kênh.' }
       ] },
       { title: 'Nhu cầu', fields: need },
       { title: 'Mức khẩn', fields: [{ name: 'urgency', label: 'Mức độ ưu tiên', type: 'chips', options: URG, noClear: true }] }
@@ -119,6 +129,8 @@
       afterPaint: function () { if (!m.el.querySelector('[data-paste-text]')) clientPasteBox(m, formApi, pasteMeta); },
       build: function (values) {
         var body = clientBody(values, null, false);
+        /* ô do tin dán điền mà môi giới đã xóa: gửi rỗng để máy chủ không đọc lại từ tin dán */
+        Object.keys(pasteMeta.lists || {}).forEach(function (k) { if (!(k in body)) body[k] = ''; });
         if (pasteMeta.accepted && pasteMeta.accepted.length && !values.district) body.accepted_areas = pasteMeta.accepted;
         if (pasteMeta.max != null && String(values.budget_max || '') !== String(pasteMeta.max)) body.budget_approx = false;
         else if (pasteMeta.approx) body.budget_approx = true;
@@ -186,7 +198,8 @@
           if (c.status && !c.closed && !statusField.options.some(function (o) { return o[0] === c.status; })) statusField.options.push([c.status, (c.status_vi || c.status) + ' (cũ)']);
           return { values: {
             name: s(c.name), phone: s(c.phone), budget_min: s(c.budget_min || ''), budget_max: s(c.budget_max || ''), accepted_bedrooms: (c.accepted_bedrooms || []).map(function (x) { return x === 0 ? 'studio' : String(x); }), bedroom_choice_labels: c.bedroom_choice_labels || [], district: s(c.district), ward: s(c.ward), property_type: s(c.property_type), move_in_date: s(c.move_in_date), pets: s(c.pets), lease_months: s(c.lease_months), want_amenities: c.want_amenities || [], want_views: c.want_views || [], want_lease_type: s(c.want_lease_type), needs_foreigner_ok: !!c.needs_foreigner_ok, needs_ev: !!c.needs_ev, urgency: s(c.urgency) || 'normal',
-            requirements_raw: s(c.requirements_raw), gender: s(c.gender), status: s(c.status) } };
+            requirements_raw: s(c.requirements_raw), gender: s(c.gender), status: s(c.status),
+            contacts: lines(c.contacts), preferred_buildings: lines(c.preferred_buildings), excluded_buildings: lines(c.excluded_buildings) } };
         });
       },
       build: function (values, changed) { return { fields: clientBody(values, changed, true) }; },

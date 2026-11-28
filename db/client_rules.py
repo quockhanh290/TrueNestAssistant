@@ -668,14 +668,8 @@ def lease_text(req):
 def paste_note_text(req):
     """The client note saved with a pasted request: what no structured field holds (bot and web alike)."""
     req = req or {}
+    # CLIENTREAD2: contacts, preferred and refused buildings have their own fields now, not repeated here.
     parts = []
-    if req.get("contacts"):
-        parts.append("Liên hệ: " + ", ".join(req["contacts"]))
-    if req.get("preferred_buildings"):
-        parts.append("Tòa ưu tiên: " + ", ".join(req["preferred_buildings"]))
-    labels = excluded_labels(req.get("excluded_areas"))
-    if labels:
-        parts.append("Không nhận: " + ", ".join(labels))
     if req.get("lease_range"):
         parts.append("Thuê " + lease_text(req))
     if req.get("soft_needs"):
