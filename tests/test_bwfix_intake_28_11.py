@@ -256,3 +256,30 @@ def test_whatsapp_buttons_say_tap_not_type_number():
     # "gõ số" thật (gõ một con số) giữ nguyên
     kept = bridge._tap_words("Anh gõ số tháng giúp em", ["Hủy bài này"])
     assert kept == "Anh gõ số tháng giúp em"
+
+
+class TestDistrictOnSummaryCard(LinhFlowTest):
+    """F: bài chỉ ghi phường «Hòa Xuân» -> quận Cẩm Lệ; bài không đọc ra quận thì thẻ hỏi quận."""
+
+    def test_hoa_xuan_post_gets_cam_le(self):
+        f = listing_parser.parse_listing(_rid("hoaxuan"))["fields"]
+        self.assertEqual((f.get("ward"), f.get("district")), ("Hòa Xuân", "Cẩm Lệ"))
+
+    def test_ward_split_across_districts_is_not_guessed(self):
+        # Hòa Khánh mới gồm phần của nhiều phường cũ, không có phường cũ cùng tên nằm trọn một quận.
+        f = listing_parser.parse_listing("Cho thuê căn hộ 1PN Hòa Khánh 5tr/tháng")["fields"]
+        self.assertFalse(f.get("district"), f)
+
+    async def test_card_asks_for_missing_district_and_reads_reply(self):
+        uid = self.broker(phone="0905123456")
+        await self.text(uid, _rid("mia"))
+        await self.photo(uid, "mia_a")
+        await self.fire_flush(uid)
+        card = [t for t in self.texts() if "Em tóm tắt lại" in t][-1]
+        self.assertIn("Quận: còn thiếu", card)
+        self.assertIn("Căn này ở quận nào", card)
+        lid = self.ctx(uid).user_data["confirming"]["listing_id"]
+        await self.text(uid, "Sơn Trà")
+        self.assertEqual(db.get_listing(lid)["parsed"].get("district"), "Sơn Trà")
+        card2 = [t for t in self.texts() if "Em tóm tắt lại" in t][-1]
+        self.assertNotIn("Quận: còn thiếu", card2)
