@@ -7,7 +7,6 @@ import db.remind_viewings as remind_viewings
 from db import deal_outcome
 from db import remind_budget
 from db import vntime
-from reminders import feat_reminders
 from intake.followup import _short_desc
 from core.utils import get_pronoun, viewing_detail_url
 
@@ -212,6 +211,9 @@ async def run(rs, now):
                       [(viewing["id"], int(viewing["scheduled_at"]))],
                       _pre_text(viewing, now), _pre_markup(viewing["id"]),
                       pref="notify_viewing", max_attempts=3, now=now)
+    # L3FIX2: imported here, not at module top: feat_reminders imports this module for HANDLERS,
+    # and feat_viewings (APPLINK2) imports this module first in a fresh process -> circular import.
+    from reminders import feat_reminders
     if feat_reminders.in_quiet_hours(now):
         return
     sent = {}

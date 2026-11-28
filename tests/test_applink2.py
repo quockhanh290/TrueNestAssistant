@@ -160,7 +160,8 @@ def test_4_pre_reminder_run_passes_the_viewing(monkeypatch, v3):
                "client_name": "Mai", "listing_ids": []}
     monkeypatch.setattr(frv.remind_viewings, "pre_viewings", lambda now_ts: [viewing])
     monkeypatch.setattr(frv.remind_viewings, "feedback_viewings", lambda now_ts: [])
-    monkeypatch.setattr(frv.feat_reminders, "in_quiet_hours", lambda now: True)
+    from reminders import feat_reminders   # L3FIX2: frv imports it lazily inside run() (import cycle cut)
+    monkeypatch.setattr(feat_reminders, "in_quiet_hours", lambda now: True)
     calls = []
 
     async def send(kind, broker_id, keys, text, markup, **kw):
