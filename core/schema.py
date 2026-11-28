@@ -81,6 +81,10 @@ MASTER_SCHEMA.update({
     "foreigner_ok": ("string", False, 0, "Khách nước ngoài"),
     "ev_policy": ("string", False, 0, "Chính sách xe điện"),
     "area_landmark": ("string", False, 0, "Khu quen gọi"),
+    # PARSEVILLA (Khanh 28/11): a villa post writes the land and the floor area apart; area_m2 keeps today's one
+    # number, these two keep both so the card can show "Đất X m² · Sàn Y m²".
+    "land_area_m2": ("number", False, 0, "Diện tích đất"),
+    "floor_area_m2": ("number", False, 0, "Diện tích sàn"),
     "view_note": ("string", False, 0, "Ghi chú view"),
 })
 

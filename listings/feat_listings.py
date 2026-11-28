@@ -54,6 +54,15 @@ _FILTER_CALLBACK_ALPHABET = {
 }
 
 
+def listing_area_text(p):
+    """PARSEVILLA (Khanh 28/11): "Đất X m² · Sàn Y m²" when a villa post wrote both, else area_m2 as before
+    (same rule as the mini app card, pages-listings.js areaText)."""
+    land, floor_area = p.get("land_area_m2"), p.get("floor_area_m2")
+    if land not in (None, "") and floor_area not in (None, ""):
+        return f"Đất {float(land):g} m² · Sàn {float(floor_area):g} m²"
+    return f"{float(p['area_m2']):g}m²" if p.get("area_m2") else ""
+
+
 def _unpack_filter_callback(value):
     """Return the legacy filter spelling for compact or already-old data."""
     if not (isinstance(value, str) and value.startswith(_FILTER_CALLBACK_PREFIX)
@@ -187,8 +196,8 @@ async def show_query_detail(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         f"📅 Đăng {rel_time(l['created_at'])}",
         f"Trạng thái: {STATUS_EMOJI.get(l['status'], '')} {l['status']}",
     ]
-    if p.get("area_m2"):
-        lines.append(f"Diện tích: {p['area_m2']:g}m²")
+    if listing_area_text(p):
+        lines.append(f"Diện tích: {listing_area_text(p)}")
     if p.get("furnishing"):
         lines.append(f"Nội thất: {_FURN_SHORT.get(p['furnishing'], p['furnishing'])}")
     kb = []
@@ -418,8 +427,8 @@ def _detail_content(l, page, filt):
         f"Trạng thái: {STATUS_EMOJI.get(l['status'], '')} "
         f"{STATUS_LABEL.get(l['status'], l['status'])}",
     ]
-    if p.get("area_m2"):
-        lines.append(f"Diện tích: {p['area_m2']:g}m²")
+    if listing_area_text(p):
+        lines.append(f"Diện tích: {listing_area_text(p)}")
     if p.get("furnishing"):
         lines.append(f"Nội thất: {_FURN_SHORT.get(p['furnishing'], p['furnishing'])}")
 

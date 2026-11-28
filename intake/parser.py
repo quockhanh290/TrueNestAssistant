@@ -581,6 +581,59 @@ def parse_bathrooms(text):
     return None, None
 
 
+_AREA_UNIT = r"\s*(?:m2|m\s*2|sqm|sq\.?\s*m|m\s*vuong|met\s+vuong)\b"
+_LAND_AREA_RE = re.compile(
+    r"(?:dien\s+tich\s+(?:dat|khuon\s+vien)|\bdt\s*dat|land\s+(?:area|size)|plot\s+(?:area|size)|lot\s+size)"
+    r"\s*[:\-~]?\s*(\d[\d.,]*)" + _AREA_UNIT)
+_FLOOR_AREA_RE = re.compile(
+    r"(?:(?:tong\s+)?dien\s+tich\s+(?:san|su\s+dung)|\bdt\s*san|\bdtsd|(?:total\s+)?usable\s+area|"
+    r"(?:total\s+)?floor\s+area|living\s+area)"
+    r"\s*[:\-~]?\s*(\d[\d.,]*)" + _AREA_UNIT)
+
+
+def parse_land_floor_area(text):
+    """PARSEVILLA (Khanh 28/11): (land m2, floor m2) a post writes under their own labels, each None when
+    not written. Only a labelled number counts: a bare "Diện tích: 200m2" or "diện tích xây dựng" (the
+    footprint) is neither."""
+    folded = _strip_accents(_norm(_ascii_digits(text)))
+
+    def first(pattern):
+        for match in pattern.finditer(folded):
+            try:
+                value = _parse_number(match.group(1))
+            except ValueError:
+                continue
+            if 10 <= value <= 20_000:
+                return value
+        return None
+    return first(_LAND_AREA_RE), first(_FLOOR_AREA_RE)
+
+
+def area_landmark(text):
+    """PARSEVILLA (Khanh 28/11): the named residential area of the post (Euro Village, FPT City, Nam Việt Á...)
+    from the area_landmark code table, with the one district and ward it lies in. Entries spanning two
+    districts (Mỹ Khê, sông Hàn, cầu Rồng) never answer, nor does a numbered sibling the table does not hold
+    ("Euro Village 2" is in Hòa Xuân, not in An Hải like Euro Village). None when no entry matches."""
+    from listings.listing_codes import CODE_TABLE
+    folded = _strip_accents(_norm(text))
+    hits = []
+    for code, entry in CODE_TABLE.get("area_landmark", {}).items():
+        wards = entry.get("wards") or []
+        district = entry.get("district") or ""
+        if len(wards) != 1 or "/" in district:
+            continue
+        for alias in entry.get("aliases", ()):
+            key = _strip_accents(_norm(alias))
+            for match in re.finditer(r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", folded):
+                if re.match(r"[ \t]*(?:[2-9]|0\d|1\d)\b", folded[match.end():]):
+                    continue
+                hits.append((match.start(), -len(key), code, district, wards[0]))
+    if not hits or len({hit[3] for hit in hits}) > 1:
+        return None      # two areas in different districts: no guess
+    _, _, code, district, ward = min(hits)
+    return {"code": code, "district": district, "ward": ward}
+
+
 def parse_area(text):
     t = _norm(_ascii_digits(text))
     folded_all = _strip_accents(t)
@@ -2151,6 +2204,14 @@ def _parse_listing_uncached(text, photo_count=0):
                 set_field("district", entry["district"], "medium")
             if entry.get("ward"):
                 set_field("ward", entry["ward"], "medium")
+    # PARSEVILLA (Khanh 28/11): the named area ("khu") of the post; it fills district/ward only when the
+    # post wrote neither (a written district is never replaced).
+    landmark = area_landmark(text)
+    if landmark:
+        set_field("area_landmark", landmark["code"], "medium")
+        if "district" not in fields and "ward" not in fields:
+            set_field("district", landmark["district"], "medium")
+            set_field("ward", landmark["ward"], "medium")
 
     floor, unit = parse_floor_unit(text)
     set_field("floor_number", floor, "high" if floor else None)
@@ -2161,6 +2222,10 @@ def _parse_listing_uncached(text, photo_count=0):
     if ptype in {"house", "villa"}:
         alley, c = parse_alley(text)
         set_field("alley_info", alley, c)
+    if ptype == "villa":
+        land, floor_area = parse_land_floor_area(text)
+        set_field("land_area_m2", land, "high" if land else None)
+        set_field("floor_area_m2", floor_area, "high" if floor_area else None)
 
     furn, c = parse_furnishing(text)
     set_field("furnishing", furn, c)
