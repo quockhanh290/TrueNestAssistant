@@ -261,9 +261,11 @@ for pos in (0, 6, 12):
           len(f) == 1 and len(f[0][1].photos) == 13
           and f[0][1].texts == [LIST_A])
 
-# R2: inter-arrival timing sweep -- gaps up to 14s (< silence 15s) within
-# one forwarded album must still group into a single batch.
-for gap in (0.05, 0.5, 2, 8, 14):
+# R2: inter-arrival timing sweep -- album whose FIRST photo carries the
+# priced listing text. quick_close is 8 s (Khanh 28/11, QCLOSE8): gaps < 8 s (gap = 8.0 s exactly closes: flush uses >=)
+# group into one batch; a 14 s gap exceeds quick_close so the batch splits
+# (listing + photo 1, rest becomes a photo-only batch -> ask_supplement).
+for gap in (0.05, 0.5, 2, 7):
     s = Sim()
     for i in range(6):
         s.feed(gap, img(S, f"p{i}", caption=(LIST_A if i == 0 else "")))
@@ -271,6 +273,24 @@ for gap in (0.05, 0.5, 2, 8, 14):
     f = s.flushes()
     check(f"R2.arrival gap {gap}s -> 1 batch",
           len(f) == 1 and len(f[0][1].photos) == 6)
+
+s = Sim()
+for i in range(6):
+    s.feed(14, img(S, f"p{i}", caption=(LIST_A if i == 0 else "")))
+s.advance(20)
+f = s.flushes()
+check("R2.arrival gap 14s > quick_close 8s -> split, first batch 1 photo",
+      len(f) >= 1 and len(f[0][1].photos) == 1)
+
+# R2b: no caption (no price) -> only silence 15 s applies, so a 14 s gap
+# still groups into one batch.
+s = Sim()
+for i in range(6):
+    s.feed(14, img(S, f"p{i}"))
+s.advance(20)
+f = s.flushes()
+check("R2b.photo-only gap 14s -> 1 batch",
+      len(f) == 1 and len(f[0][1].photos) == 6)
 
 # R3: standalone text arrives MID photo stream (Zalo-style) without a
 # previous listing text in the batch -> no premature split.

@@ -122,7 +122,7 @@ class Batcher {
   constructor(opts = {}) {
     this._now = opts.now || (() => Date.now() / 1000);
     this.silence = opts.silence ?? 15.0;
-    this.quickClose = opts.quickClose ?? 3.0;
+    this.quickClose = opts.quickClose ?? 8.0;
     this.hardCap = opts.hardCap ?? 180.0;
     this.suppWindow = opts.suppWindow ?? 300.0;
     this.batches = new Map();

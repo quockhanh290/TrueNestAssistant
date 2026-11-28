@@ -57,9 +57,9 @@ APP_SECRET = os.environ.get("WA_APP_SECRET", "")
 HOST = os.environ.get("BRIDGE_HOST", "127.0.0.1")
 PORT = int(os.environ.get("BRIDGE_PORT", "8090"))
 try:
-    QUICK_CLOSE = float(os.environ.get("BRIDGE_QUICK_CLOSE", "3.0"))
+    QUICK_CLOSE = float(os.environ.get("BRIDGE_QUICK_CLOSE", "8.0"))
 except ValueError:
-    QUICK_CLOSE = 3.0
+    QUICK_CLOSE = 8.0
 
 OUTBOX_BACKOFF = [60, 300, 900]
 

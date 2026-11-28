@@ -278,7 +278,7 @@ def _py_run(events, ticks):
     batch = _py_batcher()
     clock = {"t": 0.0}
     b = batch.Batcher(now=lambda: clock["t"])
-    assert b.quick_close == 3.0 and b.silence == 15.0
+    assert b.quick_close == 8.0 and b.silence == 15.0
     out = []
     for at, kind, val in events:
         clock["t"] = at
@@ -291,10 +291,10 @@ def _py_run(events, ticks):
     return out
 
 
-def test_python_batch_closes_3s_after_photo_plus_priced_text_else_waits_15s():
-    # ảnh trước, chữ có giá sau 8 s -> một đợt, đóng 3 s sau tin cuối
-    got = _py_run([(0, "image", "p1"), (8, "text", TEXT_PRICE)], [10.9, 11.1, 30])
-    assert got == [(11.1, "flush", "complete")], got
+def test_python_batch_closes_8s_after_photo_plus_priced_text_else_waits_15s():
+    # ảnh trước, chữ có giá sau 8 s -> một đợt, đóng 8 s sau tin cuối (QCLOSE8, Khanh 28/11)
+    got = _py_run([(0, "image", "p1"), (8, "text", TEXT_PRICE)], [15.9, 16.1, 30])
+    assert got == [(16.1, "flush", "complete")], got
     # chỉ có ảnh -> 15 s
     assert _py_run([(0, "image", "p1")], [3.5, 14.9, 15.1]) == [(15.1, "flush", "silence")]
     # chỉ có chữ có giá -> 15 s (ảnh thường tới sau)
@@ -309,7 +309,7 @@ def test_zalo_batch_gives_the_same_closes():
 const { Batcher } = require(%s);
 function run(events, ticks) {
   let t = 0; const b = new Batcher({ now: () => t }); const out = [];
-  if (b.quickClose !== 3.0 || b.silence !== 15.0) out.push(["bad-defaults"]);
+  if (b.quickClose !== 8.0 || b.silence !== 15.0) out.push(["bad-defaults"]);
   for (const [at, kind, val] of events) {
     t = at;
     const ev = kind === "text" ? { sender: "s", kind, body: val, msg_id: "m" + at }
@@ -321,7 +321,7 @@ function run(events, ticks) {
 }
 const P = %s;
 console.log(JSON.stringify([
-  run([[0, "image", "p1"], [8, "text", P]], [10.9, 11.1, 30]),
+  run([[0, "image", "p1"], [8, "text", P]], [15.9, 16.1, 30]),
   run([[0, "image", "p1"]], [3.5, 14.9, 15.1]),
   run([[0, "text", P]], [3.5, 14.9, 15.1]),
 ]));
@@ -329,5 +329,5 @@ console.log(JSON.stringify([
     out = subprocess.run(["node", "-e", js], capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert out.returncode == 0, out.stderr[-2000:]
     got = json.loads(out.stdout.strip().splitlines()[-1])
-    assert got == [[[11.1, "flush", "complete"]], [[15.1, "flush", "silence"]],
+    assert got == [[[16.1, "flush", "complete"]], [[15.1, "flush", "silence"]],
                    [[15.1, "flush", "silence"]]], got

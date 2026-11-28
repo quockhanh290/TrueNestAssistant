@@ -119,6 +119,8 @@ nút đó tự thành lựa chọn đánh số nhờ lượt 1.
 chỉ có chữ vẫn chờ `silence` (15 s). Trần 180 s và các luật tách/LƯU/HUỶ giữ nguyên. Hai cầu cho cùng kết
 quả trên cùng chuỗi sự kiện.
 
+28/11 Khanh: 8 s cho đợt mời (mặc định `quick_close` = 8,0 thay 3,0); chỉnh lại sau khi có log gap thật.
+
 Chưa đo: khoảng cách thật giữa ảnh và chữ khi môi giới gửi trên Zalo. Đo trên nick phụ của Khanh trước
 khi chốt 3 s (ghi số vào mục này).
 

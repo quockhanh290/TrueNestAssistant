@@ -170,13 +170,24 @@ for (const pos of [0, 6, 12]) {
     && f[0][1].photos.length === 13
     && JSON.stringify(f[0][1].texts) === JSON.stringify([LIST_A]));
 }
-// R2 gaps
-for (const gap of [0.05, 0.5, 2, 8, 14]) {
+// R2 gaps: first photo carries the priced text; quick_close 8 s (Khanh 28/11, QCLOSE8)
+for (const gap of [0.05, 0.5, 2, 7]) {
   s = new Sim();
   for (let i = 0; i < 6; i++) s.feed(gap, img(S, `p${i}`, i === 0 ? LIST_A : ""));
   s.advance(20); f = s.flushes();
   check(`R2.arrival gap ${gap}s -> 1 batch`, f.length === 1 && f[0][1].photos.length === 6);
 }
+// gap 14 s > quick_close 8 s: batch splits (first batch has 1 photo, the rest goes to ask_supplement)
+s = new Sim();
+for (let i = 0; i < 6; i++) s.feed(14, img(S, `p${i}`, i === 0 ? LIST_A : ""));
+s.advance(20); f = s.flushes();
+check("R2.arrival gap 14s > quick_close 8s -> split, first batch 1 photo",
+  f.length >= 1 && f[0][1].photos.length === 1);
+// R2b: no caption -> only silence 15 s applies
+s = new Sim();
+for (let i = 0; i < 6; i++) s.feed(14, img(S, `p${i}`));
+s.advance(20); f = s.flushes();
+check("R2b.photo-only gap 14s -> 1 batch", f.length === 1 && f[0][1].photos.length === 6);
 // R3 text mid-stream
 s = new Sim();
 for (let i = 0; i < 3; i++) s.feed(0.3, img(S, `p${i}`));
