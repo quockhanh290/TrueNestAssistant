@@ -145,3 +145,31 @@ class TestLinkCommandsNameTheReceiver:
         assert "cho tài khoản nhận tin của TrueNest, từ đó" in text
         text, kb = self._run(tmp_path, monkeypatch, "intake.feat_whatsapp", "cmd_linkwhatsapp")
         assert "cho số nhận tin của TrueNest, từ đó" in text and kb is None
+
+
+class TestStartTwiceDuringSignup(LinhFlowTest):
+    """D (kịch bản 1): /start lần 2 trước khi chọn Anh/Chị không mở luồng đăng ký cũ chạy chồng."""
+
+    async def _start(self, uid):
+        import bot
+        from test_flows import MockUpdate
+        upd = MockUpdate(message=self._msg(uid, text="/start"))
+        ctx = self.ctx(uid)
+        ctx.args = []
+        await bot.cmd_start(upd, ctx)
+        await self.drain()
+
+    async def test_second_start_then_pick_then_phone_reaches_step_three(self):
+        uid = 7_281_201
+        await self._start(uid)
+        await self._start(uid)
+        ctx = self.ctx(uid)
+        self.assertNotIn("onboarding", ctx.user_data, "luồng cũ bật song song")
+        self.assertEqual(sum("xưng hô với em" in t for t in self.texts()), 2)
+        await self.cb(uid, "onboard2:pronoun:anh")
+        await self.text(uid, "0905123456")
+        joined = "\n".join(self.texts())
+        self.assertIn("điểm uy tín", joined)
+        self.assertNotIn("muốn em gọi là anh hay chị", joined)
+        self.assertNotIn("onboarding", ctx.user_data)
+        self.assertNotIn("onboarding2", ctx.user_data)
