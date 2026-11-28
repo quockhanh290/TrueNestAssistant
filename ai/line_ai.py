@@ -76,6 +76,7 @@ def classify(units, *, timeout=TIMEOUT):
         return None
     started = time.monotonic()
     input_tokens = output_tokens = 0
+    ok = False                # OPSACT S21: True only when the answer was usable
     try:
         system = (Path(__file__).resolve().parent.parent.joinpath("data") / "line_keep_prompt.txt").read_text(encoding="utf-8")
         body = json.dumps({
@@ -102,6 +103,7 @@ def classify(units, *, timeout=TIMEOUT):
         output_tokens = int((usage or {}).get("output_tokens") or 0)
         _LAST_COST_USD = (input_tokens * 0.10 + output_tokens * 0.50) / 1_000_000
         result = parse_answer(raw, len(units))
+        ok = result is not None
         logging.getLogger(__name__).info(
             "line_ai latency=%.3f input_tokens=%s output_tokens=%s cost_usd=%.6f valid=%s",
             time.monotonic() - started, input_tokens, output_tokens, _LAST_COST_USD, result is not None)
@@ -111,4 +113,4 @@ def classify(units, *, timeout=TIMEOUT):
             "line_ai failed latency=%.3f error=%s", time.monotonic() - started, type(exc).__name__)
         return None
     finally:
-        ai_budget.settle(ticket, MODEL, input_tokens, output_tokens)
+        ai_budget.settle(ticket, MODEL, input_tokens, output_tokens, ok=ok)

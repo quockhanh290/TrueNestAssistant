@@ -49,6 +49,18 @@ mkdir -p "$REL" "$CUR"
 exec 9>"$REL/.deploy.lock"
 flock -n 9 || fail "dang co mot lan deploy khac chay"
 
+# OPSACT S19: ghi hash, gio, ket qua vao thu muc canh bao de bot ops doc (ghi loi thi bo qua, khong lam hong deploy).
+RESULT=fail
+record_deploy() {
+  local dir="${OPS_ALERT_DIR:-$TN_VAR/ops/alerts}" tmp
+  mkdir -p "$dir" 2>/dev/null || return 0
+  tmp="$dir/.deploy-$ENVN.json.$$"
+  printf '{"hash":"%s","env":"%s","at":%s,"result":"%s"}
+' "${SHORT:-$REF}" "$ENVN" "$(date +%s)" "$RESULT" >"$tmp" 2>/dev/null     && mv -f "$tmp" "$dir/deploy-$ENVN.json" 2>/dev/null || rm -f "$tmp" 2>/dev/null || true
+  return 0
+}
+trap record_deploy EXIT
+
 # ---- 1. ma nguon ----
 step "Doi chieu '$REF'"
 if [ "${TN_SKIP_FETCH:-0}" != 1 ]; then git -C "$APP" fetch --quiet origin || echo "canh bao: fetch loi, dung ban dia phuong"; fi
@@ -252,4 +264,5 @@ for d in "${OLD[@]}"; do
   if grep -qx -- "$d" <<<"$IN_USE"; then echo "giu $d (dang duoc tro toi)"; continue; fi
   rm -rf -- "${REL:?}/$d"; echo "xoa release cu $d"
 done
+RESULT=ok
 echo "Xong."

@@ -51,6 +51,7 @@ def call_model(source, known, *, timeout=TIMEOUT):
         return None
     started = time.monotonic()
     input_tokens = output_tokens = 0
+    ok = False                # OPSACT S21: True only when the answer was usable
     try:
         system = (Path(__file__).resolve().parent.parent.joinpath("data") / "desc_ai_prompt.txt").read_text(encoding="utf-8")
         body = json.dumps({
@@ -79,6 +80,7 @@ def call_model(source, known, *, timeout=TIMEOUT):
         # Haiku 5.5 list price, $0.10 in / $0.50 out per million (same figure as reply_ai.py).
         _LAST_COST_USD = (input_tokens * 0.10 + output_tokens * 0.50) / 1_000_000
         result = _features(raw) if isinstance(raw, str) else None
+        ok = result is not None
         logging.getLogger(__name__).info(
             "desc_ai latency=%.3f input_tokens=%s output_tokens=%s cost_usd=%.6f valid=%s",
             time.monotonic() - started, input_tokens, output_tokens, _LAST_COST_USD,
@@ -89,4 +91,4 @@ def call_model(source, known, *, timeout=TIMEOUT):
             "desc_ai failed latency=%.3f error=%s", time.monotonic() - started, type(exc).__name__)
         return None
     finally:
-        ai_budget.settle(ticket, MODEL, input_tokens, output_tokens)
+        ai_budget.settle(ticket, MODEL, input_tokens, output_tokens, ok=ok)

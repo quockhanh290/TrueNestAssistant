@@ -711,8 +711,10 @@ def _run_allowed(run, code, op) -> bool:
 
 
 def _act_button(button_cls, label, value):
-    """A callback button, or a web_app button when the result gives {"web_app": {"url": ...}}."""
+    """A callback button, a web_app button for {"web_app": {"url": ...}}, or a link button for {"url": ...}."""
     if isinstance(value, dict):
+        if "web_app" not in value:
+            return button_cls(str(label), url=str(value["url"]))
         from telegram import WebAppInfo
         return button_cls(str(label), web_app=WebAppInfo(url=str(value["web_app"]["url"])))
     return button_cls(str(label), callback_data=str(value))
