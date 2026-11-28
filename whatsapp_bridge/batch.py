@@ -177,7 +177,7 @@ def batch_from_dict(d: dict) -> "Batch":
 
 class Batcher:
     def __init__(self, now=None, silence: float = 15.0, hard_cap: float = 180.0,
-                 supp_window: float = 300.0, quick_close: float = 3.0):
+                 supp_window: float = 300.0, quick_close: float = 8.0):
         self._now = now or time.time
         self.silence = silence
         self.quick_close = quick_close

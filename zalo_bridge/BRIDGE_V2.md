@@ -33,7 +33,7 @@ event nền tảng → chuẩn hoá Event → Batcher (theo người gửi, tick
   thu hồi tin, dedup ảnh-text trùng, HUY LINK giữa đợt, 1 tin dán 2 căn
   (cờ `is_multi`), album 30 ảnh, sticker.
 - Luật đóng đợt: text listing thứ 2 (KHÁC) → tách; text trùng → bỏ;
-  LUU → đóng + lưu ngay; BO → huỷ; im lặng 15s → đóng; đợt đã có ≥ 1 ảnh và chữ đọc ra giá thì đóng sau 3s im lặng (`quick_close`/`quickClose`, lý do `complete`, đổi bằng env `BRIDGE_QUICK_CLOSE`); trần 180s → đóng.
+  LUU → đóng + lưu ngay; BO → huỷ; im lặng 15s → đóng; đợt đã có ≥ 1 ảnh và chữ đọc ra giá thì đóng sau 8s im lặng (`quick_close`/`quickClose`, lý do `complete`, đổi bằng env `BRIDGE_QUICK_CLOSE`); trần 180s → đóng.
 - Bổ sung: đợt chính auto-save; riêng **đợt ảnh đến sau** (chỉ ảnh,
   trong 5 phút sau lần flush trước) thì **cần xác nhận** vì mơ hồ —
   có thể là ảnh của căn vừa rồi, căn mới, hoặc rác. WhatsApp: nút bấm
