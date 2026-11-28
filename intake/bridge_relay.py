@@ -27,10 +27,13 @@ _TEXT_ENDPOINTS = {"sendMessage": "text", "editMessageText": "text",
 # "Dùng … làm mặc định?" (ldef:set / ldef:no). Since C1 (Khanh 27/11) that offer goes back to
 # Zalo/WhatsApp, so its two answers must too, else WA/Zalo gets a question with no number to
 # type (Q2 25/11: "bấm" -> "gõ số"). /macdinh's own buttons (ldef:pick/clear/menu) stay off.
+# EDITREPLY (Khanh 29/11): the answers to a typed edit after "muốn sửa gì?" (listings/edit_pick.py:
+# Lưu / Sửa lại, and Đây là khách mới / Huỷ when nothing was read) reach Zalo/WA as numbers too.
 BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:", "ldef:set:", "ldef:no:",
                           # BRIDGECLIENT2 (3) (Khanh 29/11): "cập nhật hàng" after the match results;
                           # bridge_save.answer_to_bot answers "Cập nhật ngay" with a mini-app link.
-                          "enrich:start", "enrich:later")
+                          "enrich:start", "enrich:later",
+                          "edpk:save:", "edpk:redo:", "edpk:client:", "edpk:cancel:")
 # Thử WA staging 27/11 09:55: "đang có 5 bài chờ ảnh… bỏ bài cũ nhất?" reached WhatsApp without
 # "Gõ số để chọn" — no way to answer. Only the kept-post choices a bridge user needs to get out
 # (5-post cap, "Hủy bài này" and its confirm; feat_intake.kept_paste_callback) are added; other

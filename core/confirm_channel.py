@@ -302,7 +302,9 @@ SCOPED_KEYS = frozenset({"awaiting", "optional_followup", "editing", "dup_check"
                          # measured 27/11 (tests/test_channelq2_27_11.py): a Zalo photo /
                          # album was added to the listing of a Telegram "thêm ảnh" step or
                          # mini-app photo handoff
-                         "adding_photos", "web_photo_target"})
+                         "adding_photos", "web_photo_target",
+                         # EDITREPLY 29/11: the "muốn sửa gì?" picker's typed answer
+                         "edit_pick"})
 
 
 def origin() -> str:

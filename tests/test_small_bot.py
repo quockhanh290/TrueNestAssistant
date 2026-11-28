@@ -280,7 +280,7 @@ def test_edit_flow_mutated_web_app_route_turns_overflow_contract_red(monkeypatch
 def test_edit_mutated_picker_cap_turns_contract_red(monkeypatch, tmp_path):
     _fixture_db(monkeypatch, tmp_path)
     listing_id = _make_listing(str(tmp_path))
-    async def too_many(q, lid, page, filt):
+    async def too_many(q, lid, page, filt, ctx=None):
         await q.edit_message_text("bad", reply_markup=InlineKeyboardMarkup([
             [SimpleNamespace(text=str(i), callback_data=str(i))] for i in range(7)
         ]))
