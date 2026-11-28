@@ -9,12 +9,13 @@ Because a WhatsApp sender id IS the phone number, the bridge can also
 auto-recognize senders whose phone is already registered — but v1 always
 requires the pairing code for the first link (no accidental linking).
 """
-from telegram import Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
 from core.utils import get_pronoun
 
 from db import bridge_links as bl
+from intake.feat_zalo import _send_to_line
 
 
 def wa_bridge_configured() -> bool:
@@ -39,9 +40,12 @@ async def cmd_linkwhatsapp(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "🔗 <b>Liên kết WhatsApp</b>\n\n"
         f"Mã của {pn}: <code>{r['code']}</code>\n"
         f"Hiệu lực {r['ttl_min']} phút, dùng 1 lần.\n\n"
-        "Gửi mã này qua WhatsApp cho số nhận tin của TrueNest, "
+        + _send_to_line("WhatsApp", bl.receiver_contact("whatsapp"), "số") +
         f"từ đó tin {pn} forward trên WhatsApp sẽ tự về Telegram này.",
         parse_mode="HTML",
+        # BWFIX C: số nhận tin có trong cấu hình thì một chạm mở WhatsApp, mã điền sẵn.
+        reply_markup=(InlineKeyboardMarkup([[InlineKeyboardButton("Mở WhatsApp gửi mã", url=link)]])
+                      if (link := bl.wa_me_link(r["code"])) else None),
     )
 
 

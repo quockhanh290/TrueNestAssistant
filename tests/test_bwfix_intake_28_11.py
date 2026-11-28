@@ -100,3 +100,48 @@ class TestRentedNoticeWithPrice(LinhFlowTest):
         self.assertIsNone(rented_notice.read_notice("căn 2PN Hải Châu 16tr cho thuê rồi nhé", broker_id=uid))
         self.assertIsNone(rented_notice.read_notice("căn 2PN Sơn Trà 16tr cho thuê rồi nhé"))
         self.assertIsNotNone(rented_notice.read_notice("căn 2PN Sơn Trà 16tr cho thuê rồi nhé", broker_id=uid))
+
+
+class TestLinkCommandsNameTheReceiver:
+    """C (kịch bản 27): /linkzalo, /linkwhatsapp phải nói gửi mã tới số/tài khoản nào (lấy từ cấu hình)."""
+
+    def _run(self, tmp_path, monkeypatch, mod_name, cmd):
+        import asyncio
+        import importlib
+        from types import SimpleNamespace
+        from core import config
+        path = str(tmp_path / "link.sqlite")
+        monkeypatch.setattr(config, "DB_PATH", path)
+        monkeypatch.setenv("BOT_DB_PATH", path)
+        monkeypatch.setenv("WA_PHONE_NUMBER_ID", "1234567890123")
+        db.init_db()
+        db.get_or_create_broker(7_281_101, "mg", "MG")
+        out = []
+
+        async def reply_text(text, **kw):
+            out.append((text, kw.get("reply_markup")))
+        upd = SimpleNamespace(effective_user=SimpleNamespace(id=7_281_101),
+                              message=SimpleNamespace(reply_text=reply_text))
+        mod = importlib.import_module(mod_name)
+        asyncio.run(getattr(mod, cmd)(upd, None))
+        return out[-1]
+
+    def test_zalo_names_configured_account(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("BRIDGE_ZALO_CONTACT", "0905 111 222 (Zalo TrueNest)")
+        text, _ = self._run(tmp_path, monkeypatch, "intake.feat_zalo", "cmd_linkzalo")
+        assert "0905 111 222 (Zalo TrueNest)" in text and "ZN-" in text
+
+    def test_whatsapp_names_number_and_opens_chat_with_code(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("BRIDGE_WA_CONTACT", "+84 905 333 444")
+        text, kb = self._run(tmp_path, monkeypatch, "intake.feat_whatsapp", "cmd_linkwhatsapp")
+        assert "+84 905 333 444" in text
+        url = kb.inline_keyboard[0][0].url
+        assert url.startswith("https://wa.me/84905333444?text=WA-"), url
+
+    def test_unset_keeps_old_sentence(self, tmp_path, monkeypatch):
+        monkeypatch.delenv("BRIDGE_ZALO_CONTACT", raising=False)
+        monkeypatch.delenv("BRIDGE_WA_CONTACT", raising=False)
+        text, _ = self._run(tmp_path, monkeypatch, "intake.feat_zalo", "cmd_linkzalo")
+        assert "cho tài khoản nhận tin của TrueNest, từ đó" in text
+        text, kb = self._run(tmp_path, monkeypatch, "intake.feat_whatsapp", "cmd_linkwhatsapp")
+        assert "cho số nhận tin của TrueNest, từ đó" in text and kb is None
