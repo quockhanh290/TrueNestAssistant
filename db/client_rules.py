@@ -630,6 +630,9 @@ def read_client_requirements(text):
 def extract_client_name(text, phone=""):
     """Extract the name after 'ten'/'tên', excluding requirement words."""
     value = str(text or "").strip()
+    # BWFIX G (28/11): "Khách mới: chị Lan cần..." - "Khách mới:" là nhãn mở đầu, không phải tên
+    # (trước đây ra tên "Mới"). Bỏ nhãn đó khi có dấu hai chấm/gạch ngay sau.
+    value = re.sub(r"(?i)^(?:khách|khach)(?:\s+(?:hàng|hang))?(?:\s+(?:mới|moi))?\s*[:\-–]\s*", "", value)
     match = re.search(r"(?:\+?84|0)(?:[\s.\-]*\d){9}", value) if phone else None
     before = value[:match.start()] if match else value
     after = value[match.end():] if match else ""

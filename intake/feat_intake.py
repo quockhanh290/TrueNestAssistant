@@ -461,11 +461,31 @@ def _supplement_prefix(result):
     return "Em cập nhật rồi nhé ✓\n\n"
 
 
+def _card_notes(ctx, listing_id):
+    """BWFIX G (28/11): nhãn "(SĐT của anh)" và nguồn chuyển tiếp của thẻ đang xác nhận căn này; thẻ
+    dựng lại sau khi bổ sung/Đổi phải giữ chúng (trước đây truyền chuỗi rỗng nên mất nhãn)."""
+    confirming = (getattr(ctx, "user_data", None) or {}).get("confirming") or {}
+    if confirming.get("listing_id") != listing_id:
+        return "", ""
+    return confirming.get("phone_note", "") or "", confirming.get("forward_source", "") or ""
+
+
+def _conflict_value_text(field, value):
+    if value in (None, "", []):
+        return ""
+    if field == "price_vnd":
+        return fmt_price(value)
+    if isinstance(value, (list, tuple)):
+        return ", ".join(str(listing_rules.listing_value_label(field, v)) for v in value)
+    return str(listing_rules.listing_value_label(field, value))
+
+
 async def _send_supplement_result(ctx, uid, chat_id, listing_id, result):
     """Render the shared supplement decision for swipe and plain-text paths."""
     listing = result["listing"]
+    phone_note, fwd_source = _card_notes(ctx, listing_id)
     summary, keyboard = _confirm_summary(
-        listing, get_pronoun(uid), "", "", hl_stage=False)
+        listing, get_pronoun(uid), phone_note, fwd_source, hl_stage=False)
     quote = _summary_reply_kwargs(
         uid, chat_id, listing_id, ctx.bot.send_message)
     conflicts = result.get("conflicts") or []
@@ -478,9 +498,16 @@ async def _send_supplement_result(ctx, uid, chat_id, listing_id, result):
             InlineKeyboardButton("Đổi", callback_data=f"paste:conflict-change:{token}"),
             InlineKeyboardButton("Giữ", callback_data=f"paste:conflict-keep:{token}"),
         ]])
-        return await ctx.bot.send_message(
-            chat_id, f"{label} đang khác thông tin trên thẻ. {get_pronoun(uid).capitalize()} muốn Đổi hay Giữ ạ?",
-            reply_markup=markup, **quote)
+        # BWFIX G: nói rõ cũ -> mới ("Giá thuê trên thẻ 18tr, tin mới ghi 17tr") để môi giới khỏi đoán.
+        old = _conflict_value_text(conflict["field"], ((listing or {}).get("parsed") or {}).get(conflict["field"]))
+        new = _conflict_value_text(conflict["field"], conflict["value"])
+        pn_cap = get_pronoun(uid).capitalize()
+        if old and new:
+            question = (f"{label} trên thẻ đang là {old}, tin mới ghi {new} ({old} → {new}). "
+                        f"{pn_cap} muốn Đổi hay Giữ ạ?")
+        else:
+            question = f"{label} đang khác thông tin trên thẻ. {pn_cap} muốn Đổi hay Giữ ạ?"
+        return await ctx.bot.send_message(chat_id, question, reply_markup=markup, **quote)
     sent = await _send_summary_card(
         ctx,
         chat_id, _supplement_prefix(result) + summary,
@@ -1013,8 +1040,9 @@ async def kept_paste_callback(update, ctx):
         if not listing:
             await q.edit_message_text("Tin này không còn nữa.")
             return
+        phone_note, fwd_source = _card_notes(ctx, listing_id)
         text, markup = _confirm_summary(
-            listing, get_pronoun(uid), "", "", hl_stage=False)
+            listing, get_pronoun(uid), phone_note, fwd_source, hl_stage=False)
         label = listing_rules.listing_field_label(result["field"]).lower()
         prefix = (f"Em đã đổi {label} rồi nhé ✓" if changed
                   else f"Em giữ nguyên {label} trên thẻ nhé ✓")

@@ -283,3 +283,35 @@ class TestDistrictOnSummaryCard(LinhFlowTest):
         self.assertEqual(db.get_listing(lid)["parsed"].get("district"), "Sơn Trà")
         card2 = [t for t in self.texts() if "Em tóm tắt lại" in t][-1]
         self.assertNotIn("Quận: còn thiếu", card2)
+
+
+def test_new_client_label_is_not_the_name():
+    """G: «Khách mới: chị Lan…» -> tên «Chị Lan», không phải «Mới»."""
+    from db.client_rules import extract_client_name
+    text = "Khách mới: chị Lan cần thuê căn hộ 2PN ở Sơn Trà, ngân sách 15-17tr"
+    assert extract_client_name(text) == "Chị Lan"
+    assert extract_client_name("Khách Minh cần 2PN") == "Minh"
+
+
+class TestPriceConflictCard(LinhFlowTest):
+    """G: gõ giá khác trên thẻ -> câu hỏi nói 18tr → 17tr; bấm Đổi -> thẻ mới vẫn giữ «(SĐT của anh)»."""
+
+    async def test_question_names_old_and_new_and_card_keeps_phone_label(self):
+        uid = self.broker(phone="0905123456")
+        await self.text(uid, "Cho thuê nhà nguyên căn 3PN Hòa Xuân, Cẩm Lệ, giá 18tr/tháng, full nội thất")
+        await self.photo(uid, "hx_a")
+        await self.fire_flush(uid)
+        card = [t for t in self.texts() if "Em tóm tắt lại" in t][-1]
+        self.assertIn("(SĐT của", card)
+        lid = self.ctx(uid).user_data["confirming"]["listing_id"]
+        n = len(self.outbox)
+        await self.text(uid, "giá 17tr")
+        q = self.outbox[n:][-1]
+        self.assertIn("18tr → 17tr", q["text"])
+        token = next(b.callback_data for row in q["markup"].inline_keyboard for b in row
+                     if b.callback_data.startswith("paste:conflict-change:"))
+        await self.cb(uid, token)
+        self.assertEqual(db.get_listing(lid)["parsed"]["price_vnd"], 17_000_000)
+        card2 = self.texts()[-1]
+        self.assertIn("17tr", card2)
+        self.assertIn("(SĐT của", card2)

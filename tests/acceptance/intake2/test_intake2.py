@@ -375,9 +375,10 @@ class TestA_PostWhileSummaryWaits(IntakeCase):
                 self.assertEqual(
                     db.get_listing(lid)["parsed"]["price_vnd"], A_PRICE)
                 # feat_intake.py:_send_supplement_result is the public conflict template.
-                self.assertEqual(
+                # BWFIX G 28/11: câu hỏi nói rõ giá cũ → giá mới.
+                self.assertRegex(
                     self.outbox[mark:][-1]["text"],
-                    "Giá thuê đang khác thông tin trên thẻ. Bạn muốn Đổi hay Giữ ạ?")
+                    r"^Giá thuê trên thẻ đang là \S+, tin mới ghi \S+ \(\S+ → \S+\)\. Bạn muốn Đổi hay Giữ ạ\?$")
                 callbacks = self.data_since(mark)
                 self.assertTrue(any(
                     data.startswith("paste:conflict-change:")
