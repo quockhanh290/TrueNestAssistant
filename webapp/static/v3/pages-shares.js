@@ -112,7 +112,7 @@
      * Đặt xem / Chưa mở (trang chưa ai mở) / chưa đặt, không bịa lượt xem từng căn.
      * Danh sách căn + đặt xem lấy từ GET /api/share/<token> (API.share). */
     function cleanTxt(v) { return String(v == null ? '' : v).trim(); }
-    function listingTitle(l) { return cleanTxt(l.street) || cleanTxt(l.title) || 'Căn #' + l.id; }
+    function listingTitle(l) { return U3.listingHead(l) || cleanTxt(l.title) || 'Căn #' + l.id; }
     function photoSrc(l) {
       var ph = (Array.isArray(l.photos) ? l.photos : []).filter(function (x) { return x && (x.thumbnail || x.web_url); })[0];
       return ph ? (ph.thumbnail || ph.web_url) : (Array.isArray(l.photo_thumb_urls) && l.photo_thumb_urls[0]) || '';

@@ -2,6 +2,8 @@
 
 01-02: nháp còn thiếu mục bắt buộc -> "Bổ sung thông tin" | "Hẹn xem" (sáng / tối).
 03-04: nháp đủ mục bắt buộc mà chưa đăng -> "Đăng tin" | "Hẹn xem" (sáng / tối).
+05-06: danh sách căn (phương án B, Khanh 28/11): căn trong tòa ghi tên tòa ở dòng đầu, căn không tòa ghi tên đường.
+07-08: chi tiết căn trong tòa: đầu màn là tên tòa.
 
 Chạy: python -m pytest ui/bwfix3-2026-11-28/test_shoot.py -q -p no:cacheprovider
 """
@@ -50,6 +52,11 @@ def world(tmp_path_factory):
                                    photo_file_ids=["fake-%s-%d" % (key, i) for i in range(3)],
                                    parsed=parsed, lenient=True)
         ids[key] = lid
+    cosmo = dict(full, building_name="Sun Cosmo Residence", street="Trần Thị Lý", district="Hải Châu",
+                 bedrooms=1.0, property_type="apartment", price_vnd=12_000_000.0)
+    lid, _ = db.create_listing(R.BROKER, raw_text=TEXT, status="submitted",
+                               photo_file_ids=["fake-cosmo-%d" % i for i in range(3)], parsed=cosmo, lenient=True)
+    ids["toa"] = lid
     srv = server.Server(("127.0.0.1", 0), server.Handler)
     thread = threading.Thread(target=srv.serve_forever, daemon=True)
     thread.start()
@@ -79,3 +86,26 @@ def test_shoot_draft_detail(world, key, label, start, main, scheme):
     finally:
         ctx.close()
     assert main in body and "Gửi khách" not in body, body[-400:]
+
+
+@pytest.mark.parametrize("scheme, n", [("light", 5), ("dark", 6)])
+def test_shoot_list_head(world, scheme, n):
+    page, ctx = R.open_page(world, "/listings", "a.v3-lr", scheme=scheme)
+    try:
+        OUT.mkdir(exist_ok=True)
+        page.screenshot(path=str(OUT / ("%02d-v3-danh-sach-ten-toa-%s.png" % (n, "sang" if scheme == "light" else "toi"))))
+        heads = page.eval_on_selector_all(".v3-lr__t", "els => els.map(e => e.textContent.trim())")
+    finally:
+        ctx.close()
+    assert "Sun Cosmo Residence" in heads and "Lê Duẩn" in heads and "Trần Thị Lý" not in heads, heads
+
+
+@pytest.mark.parametrize("scheme, n", [("light", 7), ("dark", 8)])
+def test_shoot_detail_head_building(world, scheme, n):
+    page, ctx = R.open_page(world, "/listings/%s" % world.ids["toa"], ".tn-detail-work", scheme=scheme)
+    try:
+        page.screenshot(path=str(OUT / ("%02d-v3-chi-tiet-can-trong-toa-%s.png" % (n, "sang" if scheme == "light" else "toi"))))
+        head = page.inner_text("h1.tn-dn")
+    finally:
+        ctx.close()
+    assert head.strip() == "Sun Cosmo Residence", head

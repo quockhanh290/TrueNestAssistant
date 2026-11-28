@@ -126,6 +126,7 @@ def listing_summary(row, *, photo_token=None, viewer_id=None):
         "ward": shared["ward"],
         "guessed_fields": list(p.get("guessed_fields") or []),
         "street": shared["street"],
+        "building_name": shared["building_name"],   # BWFIX3: UI.listingHead (tên tòa, không thì đường)
         "available_from": p.get("available_from"),
         "availability": shared["availability"],
         "min_lease_months": p.get("min_lease_months"),

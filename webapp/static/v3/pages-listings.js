@@ -169,7 +169,7 @@
   function rowInner(l, st, extra) {
     var rs = rowState(l, st);
     var street = cleanLabel(l.street), area = UI.areaLabel(l), price = UI.fmtPrice(l.price_vnd);
-    var title = street || cleanLabel(l.title) || titleOf(l);
+    var title = U3.listingHead(l) || cleanLabel(l.title) || titleOf(l);
     /* Khanh 23/11: không hiện cột ⚠ N ở dòng danh sách; số mục thiếu chỉ ở chi tiết căn (Thiếu N mục). */
     var where = [street && street !== title ? street : '', area].filter(Boolean).join(', ');
     /* Khanh 23/11: KHÔNG hiện tên môi giới ở dòng căn (kể cả căn của môi giới khác). Kiểu Chat: đường, khu ở trái + huy hiệu tình trạng ở phải (CSS đảo thứ tự). */
@@ -703,7 +703,7 @@
       (options.mode === 'broker' ? '<button type="button" class="v3-hero-st tn-s-' + st.key + '" data-act="status"><i class="v3-dot v3-dot--' + (DOT[st.key] || 'soon') + '"></i>' + esc(heroLabel) + '</button>' : '') + '</div>';
     var missing = d.missing_required || [];
     h += '<div class="tn-dh"><div class="tn-dp"><span class="tn-num">' + esc(d.price || UI.fmtPrice(d.price_vnd) || 'Chưa có giá') + '</span><small>/tháng</small>' + mkSmall('price_vnd') + '</div>' +
-      '<h1 class="tn-dn">' + esc(addressLine(d) || UI.listingTitle(d)) + '</h1>' + marketLine(d.market) + dupLine(d) + '</div>';
+      '<h1 class="tn-dn">' + esc(U3.listingHead(d, addressLine(d)) || UI.listingTitle(d)) + '</h1>' + marketLine(d.market) + dupLine(d) + '</div>';
     var specs = [
       ['bed','Phòng ngủ', 'bedrooms', d.bedrooms != null ? d.bedrooms : cleanLabel(d.bedroom_label)], ['bath','Phòng tắm','bathrooms', d.bathrooms != null ? d.bathrooms : ''], ['area', bothAreas(d) ? 'Đất · Sàn' : 'Diện tích', 'area_m2', bothAreas(d) ? d.land_area_m2 + ' · ' + d.floor_area_m2 + ' m²' : areaText(d)], ['sofa','Nội thất','furnishing', d.labels && d.labels.furnishing || ''],
       ['eye','Tầm nhìn','view', (d.view_labels || []).join(', ')], ['paw','Thú cưng','pet_policy', detailPetLabel(d)],

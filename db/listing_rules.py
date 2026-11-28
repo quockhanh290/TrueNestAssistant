@@ -54,6 +54,8 @@ def listing_summary_fields(row, *, photo_token=None, viewer_id=None):
         "status": row.get("status"),
         "availability": labels["availability"],
         "street": parsed.get("street"),
+        # BWFIX3 (Khanh 28/11, phương án B): dòng đầu của căn ở mọi màn v3 = tên tòa nếu có, không thì đường.
+        "building_name": parsed.get("building_name"),
         "ward": parsed.get("ward"),
         "photos": entries,
     }

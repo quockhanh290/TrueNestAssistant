@@ -64,11 +64,12 @@
     var type = PTYPE[l.property_type] || l.property_type || '';
     /* API mới có loại + đường: cố định phần loại/PN, chỉ cho phần đường co dấu ba chấm.
      * Dữ liệu cũ thiếu property_type vẫn giữ đúng tên trước V3REST để caller cũ không đổi. */
-    var titleHtml, street = '';
+    var titleHtml, street = '', head = '';
     if (type) {
       var prefix = [type, bed].filter(Boolean).join(' ');
       street = cleanLabel(l.street);
-      plain = prefix + (street ? ' · ' + street : '');
+      head = U3.listingHead(l);   // BWFIX3: tên tòa nếu có, không thì đường
+      plain = prefix + (head ? ' · ' + head : '');
       titleHtml = esc(prefix);
     } else {
       if (bed) plain = String(plain).replace(/^\s*(?:\d+\s*PN|Studio)\s*[·\-–,]\s*/i, '') || plain;
@@ -79,7 +80,8 @@
     oldLabel += (oldLabel && l.stale ? ' ' : '') + UI.staleBadge(l);
     var rowLabel = warning.length ? '<span class="tn-lack">' + I.alert(14) + esc(warning.join(' · ')) + '</span>' : l.sent_label_vi ? '<span class="tn-sent">' + I.check(14) + esc(l.sent_label_vi) + '</span>' : esc(l.title_hint || '');
     rowLabel += (rowLabel && l.stale ? ' ' : '') + UI.staleBadge(l);
-    var where = type ? [street, UI.areaLabel(l)].filter(Boolean).join(', ') : '';
+    /* BWFIX3: dòng 1 của màn này là loại + PN; tên căn (tòa nếu có, không thì đường) đứng đầu hàng 3. */
+    var where = type ? [head || street, UI.areaLabel(l)].filter(Boolean).join(', ') : '';
     var l3 = where ? '<span class="v3-where" data-where>' + esc(where) + '</span>' + (rowLabel ? '<span class="v3-st3">' + rowLabel + '</span>' : '') : oldLabel;
     var bath = l.bathrooms != null && l.bathrooms !== '' ? '<span class="v3-sp">' + I.bath(13) + esc(l.bathrooms) + 'WC</span>' : '';
     var area = l.area_m2 != null && l.area_m2 !== '' ? '<span class="v3-sp v3-ml__area">' + I.area(13) + esc(l.area_m2) + ' m²</span>' : '';
@@ -240,7 +242,7 @@
       var items = d.items || [];
       var l = d.listing || null, head = '';
       if (l) {
-        var listingName = l.street || titleOf(l), specs = [bedLabel(l.bedrooms), l.price_vnd ? UI.fmtPrice(l.price_vnd) : ''].filter(Boolean).join(' · ');
+        var listingName = U3.listingHead(l) || titleOf(l), specs = [bedLabel(l.bedrooms), l.price_vnd ? UI.fmtPrice(l.price_vnd) : ''].filter(Boolean).join(' · ');
         head = '<a class="v3-lctx" href="' + goUrl('/listings/' + encodeURIComponent(id)) + '" data-go="/listings/' + esc(id) + '">' +
           matchPhoto(l) + '<span><b>' + esc(listingName || 'Căn đang xem') + '</b>' + (specs ? '<small>' + esc(specs) + '</small>' : '') + '</span><i class="v3-chev">' + I.chevron(16) + '</i></a>';
       }
@@ -271,7 +273,7 @@
     UI.load(box, function () { return API.sendClients(ids); }, function (d) {
       var byId = {}; (d.listings || []).forEach(function (l) { byId[String(l.id)] = l; });
       var chosen = ids.map(function (id) { return byId[String(id)]; }).filter(Boolean);
-      var listingHead = chosen.length ? '<div class="v3-sendctx"><b>Căn sẽ gửi</b><span>' + chosen.map(function (l) { return esc(l.street || l.title || l.id); }).join(' · ') + '</span></div>' : '';
+      var listingHead = chosen.length ? '<div class="v3-sendctx"><b>Căn sẽ gửi</b><span>' + chosen.map(function (l) { return esc(U3.listingHead(l) || l.title || l.id); }).join(' · ') + '</span></div>' : '';
       var none = '<div class="tn-rows">' + U3.row({ icon: 'send', label: 'Gửi không chọn khách', btn: 'data-client-none' }) + '</div>';
       if (!(d.clients || []).length) return listingHead + none + UI.emptyState('users', 'Chưa có khách nào', 'Thêm khách để gửi căn kèm lời nhắn riêng cho từng người.',
         goLink('/clients/new', I.userPlus(16) + 'Thêm khách'));
