@@ -263,3 +263,10 @@ test("L7 README tells to finish account verification before scanning", () => {
   console.log(`${pass}/${tests.length} pass`);
   process.exit(pass === tests.length ? 0 : 1);
 })();
+
+// ZARETRY2: the real zca-js 2.2.0 class is named "ZcaApiError" (node_modules/zca-js/dist/Errors/ZaloApiError.js:4)
+test("ZCA real error name: classified as rejected and tagged with its message", () => {
+  const e = Object.assign(new Error("Đăng nhập thất bại"), { name: "ZcaApiError" });
+  assert.strictEqual(S().classifyLoginError(e), "rejected");
+  assert.strictEqual(S().errorTag(e), "ZcaApiError: Đăng nhập thất bại");
+});
