@@ -33,6 +33,18 @@ BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:", "ldef:set:", "ldef:no:")
 # paste: buttons (pick, fix, notthis, pg, merge, conflict) stay off the bridge (F1, 25/11).
 BRIDGE_KEPT_PREFIXES = ("paste:capyes:", "paste:capno:", "paste:cancel:", "paste:cancelyes:",
                         "paste:cancelno:")
+# BRIDGECLIENT (Khanh 28/11): a renter post on Zalo / WhatsApp got "muốn thêm khách từ nội dung
+# này không?" with nothing to type (clients:frompost was filtered). The client paste flow runs on the
+# bridge like a listing post: "Thêm khách", the card's "Lưu khách", the district pick of a place the
+# bot did not know, the extra-requirement step after saving and "Vẫn tạo mới" of the duplicate ask.
+# "Có chỗ chưa đúng" (a picker of 8 fields, each with its own buttons), "Hủy" (typed /huy works),
+# the client rows of the duplicate ask and paste:fix ("Đây là nội dung sửa tin", F1) stay off.
+BRIDGE_CLIENT_PREFIXES = ("clients:frompost:", "clients:pasteok", "clients:pastearea:",
+                          "clients:extrareq:skip:", "clients:extrareq:more:",
+                          "clients:extrareq:new:", "clientadd:urg:dup:new")
+_BRIDGE_LABELS = {"clients:pasteok": "Lưu khách"}
+# Replaces the field picker on the bridge (no new mini-app words: _FORBIDDEN_LINES drops those).
+CLIENT_FIX_NOTE = "Chỗ nào chưa đúng thì lưu trước rồi sửa trong TrueNest, mục Quản lý khách."
 BRIDGE_JOIN_SURE_S = 600
 BRIDGE_JOIN_SUGGEST_S = 600
 
@@ -113,9 +125,12 @@ def relay_content(data: dict) -> tuple[str, list]:
             button = _dict(raw)
             label = plain_text(button.get("text"))
             callback = str(button.get("callback_data") or "")
-            if callback.startswith(BRIDGE_OPTION_PREFIXES + BRIDGE_KEPT_PREFIXES):
-                label = re.sub(r"^\s*\d+[.)]\s*", "", label)
+            if callback.startswith(BRIDGE_OPTION_PREFIXES + BRIDGE_KEPT_PREFIXES
+                                   + BRIDGE_CLIENT_PREFIXES):
+                label = _BRIDGE_LABELS.get(callback) or re.sub(r"^\s*\d+[.)]\s*", "", label)
                 options.append({"n": len(options) + 1, "label": label, "data": callback})
+    if any(o["data"] == "clients:pasteok" for o in options) and CLIENT_FIX_NOTE not in text:
+        text = text + "\n" + CLIENT_FIX_NOTE
     return text, options
 
 
