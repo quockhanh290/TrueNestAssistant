@@ -225,7 +225,7 @@ def relay_payload(to_phone: str, body: str, options: list,
     ids = [f"n:{o['n']}" for o in options]
     if not 1 <= len(options) <= LIST_MAX_ROWS:
         return None
-    short = _without_number_block(body)
+    short = _tap_words(_without_number_block(body), labels)
     if len(options) <= 3 and all(len(x) <= 20 for x in labels):
         return build_interactive_payload(
             to_phone, short[:1024], list(zip(ids, labels)), quote_msg_id=quote_msg_id)
@@ -234,6 +234,18 @@ def relay_payload(to_phone: str, body: str, options: list,
 
 
 _NUM_PREFIX = re.compile(r"^\s*\d+[.)]\s*")
+
+
+def _tap_words(body: str, labels: list) -> str:
+    """BWFIX I (28/11): bridge_relay turns every "bấm" into "gõ số" for Zalo (no buttons). Here the
+    choices ARE buttons, so "gõ số Hủy bài này" (a button label) reads "bấm Hủy bài này" again; a real
+    "gõ số" (typing a number) is left alone."""
+    for label in sorted((x for x in labels if x), key=len, reverse=True):
+        body = re.sub(r"(?i)\bgõ số(\s+)" + re.escape(label),
+                      lambda m, lb=label: "bấm" + m.group(1) + lb, body)
+    return body
+
+
 NUMBER_BLOCK_HEAD = "Gõ số để chọn:"
 
 

@@ -461,11 +461,31 @@ def _supplement_prefix(result):
     return "Em cập nhật rồi nhé ✓\n\n"
 
 
+def _card_notes(ctx, listing_id):
+    """BWFIX G (28/11): nhãn "(SĐT của anh)" và nguồn chuyển tiếp của thẻ đang xác nhận căn này; thẻ
+    dựng lại sau khi bổ sung/Đổi phải giữ chúng (trước đây truyền chuỗi rỗng nên mất nhãn)."""
+    confirming = (getattr(ctx, "user_data", None) or {}).get("confirming") or {}
+    if confirming.get("listing_id") != listing_id:
+        return "", ""
+    return confirming.get("phone_note", "") or "", confirming.get("forward_source", "") or ""
+
+
+def _conflict_value_text(field, value):
+    if value in (None, "", []):
+        return ""
+    if field == "price_vnd":
+        return fmt_price(value)
+    if isinstance(value, (list, tuple)):
+        return ", ".join(str(listing_rules.listing_value_label(field, v)) for v in value)
+    return str(listing_rules.listing_value_label(field, value))
+
+
 async def _send_supplement_result(ctx, uid, chat_id, listing_id, result):
     """Render the shared supplement decision for swipe and plain-text paths."""
     listing = result["listing"]
+    phone_note, fwd_source = _card_notes(ctx, listing_id)
     summary, keyboard = _confirm_summary(
-        listing, get_pronoun(uid), "", "", hl_stage=False)
+        listing, get_pronoun(uid), phone_note, fwd_source, hl_stage=False)
     quote = _summary_reply_kwargs(
         uid, chat_id, listing_id, ctx.bot.send_message)
     conflicts = result.get("conflicts") or []
@@ -478,15 +498,74 @@ async def _send_supplement_result(ctx, uid, chat_id, listing_id, result):
             InlineKeyboardButton("Đổi", callback_data=f"paste:conflict-change:{token}"),
             InlineKeyboardButton("Giữ", callback_data=f"paste:conflict-keep:{token}"),
         ]])
-        return await ctx.bot.send_message(
-            chat_id, f"{label} đang khác thông tin trên thẻ. {get_pronoun(uid).capitalize()} muốn Đổi hay Giữ ạ?",
-            reply_markup=markup, **quote)
+        # BWFIX G: nói rõ cũ -> mới ("Giá thuê trên thẻ 18tr, tin mới ghi 17tr") để môi giới khỏi đoán.
+        old = _conflict_value_text(conflict["field"], ((listing or {}).get("parsed") or {}).get(conflict["field"]))
+        new = _conflict_value_text(conflict["field"], conflict["value"])
+        pn_cap = get_pronoun(uid).capitalize()
+        if old and new:
+            question = (f"{label} trên thẻ đang là {old}, tin mới ghi {new} ({old} → {new}). "
+                        f"{pn_cap} muốn Đổi hay Giữ ạ?")
+        else:
+            question = f"{label} đang khác thông tin trên thẻ. {pn_cap} muốn Đổi hay Giữ ạ?"
+        return await ctx.bot.send_message(chat_id, question, reply_markup=markup, **quote)
     sent = await _send_summary_card(
         ctx,
         chat_id, _supplement_prefix(result) + summary,
         reply_markup=keyboard, **quote)
     _remember_summary_card(uid, chat_id, listing_id, sent)
     return sent
+
+
+def _form_button(listing_id):
+    from core.utils import webapp_url
+    return InlineKeyboardMarkup([[InlineKeyboardButton(
+        "Mở form bổ sung", web_app=WebAppInfo(url=webapp_url(f"/listings/{listing_id}/edit")))]])
+
+
+async def _web_wait_text_supplement(ctx, uid, chat_id, listing, text, reply):
+    """BWFIX E (kịch bản 10, 28/11): nháp đang chờ form bổ sung, môi giới gõ chữ ("Sơn Trà, 2 phòng tắm,
+    trống ngay"). Đọc chữ bằng bộ đọc trả lời thẻ sẵn có (db.understand_reply); ghi được mục nào thì báo
+    và nói mục còn thiếu; không đọc được thì nhắc mở form. Mọi câu kèm nút mở form."""
+    listing_id = listing["id"]
+    pn = get_pronoun(uid)
+    from db import listing_supplements as _sup
+    from db.money import has_negative_amount
+    if has_negative_amount(text):
+        await reply(negative_price_text(uid), reply_markup=_form_button(listing_id))
+        return
+    # Form là nơi sửa chính: chữ gõ ở đây chỉ ĐIỀN mục còn trống, đọc bằng luật (không AI), không ghi đè
+    # mục đã có. Nhờ vậy tin rác có SĐT/giá ("Thu mua laptop... gọi 0905...") không đổi số trên căn
+    # (tests/acceptance/intake2/test_intake_matrix.py S18 t_junk).
+    parsed = listing.get("parsed") or {}
+    candidates = {f: v for f, v in _sup._rule_candidates(text).items() if _sup._is_missing(parsed.get(f))}
+    result = {"ok": False}
+    if candidates:
+        try:
+            result = await asyncio.to_thread(
+                _sup.apply_listing_supplement, uid, listing_id, text, source="bot",
+                allow_explicit_correction=False, candidates=candidates)
+            result.update(intent="supplement", fields=candidates)
+        except Exception:
+            log.exception("web-wait supplement failed")
+            result = {"ok": False}
+    updated = [f for f in (result.get("updated") or []) if f] if result.get("ok") else []
+    if not updated:
+        await reply(f"Tin này đang chờ bổ sung trên form. Em chưa đọc ra mục nào trong câu này, "
+                    f"{pn} gõ rõ hơn (vd: Sơn Trà, 2 phòng tắm, trống ngay) hoặc bấm Mở form bổ sung "
+                    "bên dưới giúp em nhé.",
+                    reply_markup=_form_button(listing_id))
+        return
+    db.reply_log.record_reply(uid, listing_id, text, intent=result.get("intent"),
+                              fields=result.get("fields"))
+    fresh = db.get_listing(listing_id) or listing
+    done = ", ".join(listing_rules.listing_field_label(f).lower() for f in updated)
+    missing = listing_rules.critical_missing_fields(fresh)
+    if missing:
+        rest = ", ".join(listing_rules.listing_field_label(f).lower() for f in missing)
+        msg = f"Em đã ghi: {done}. Căn còn thiếu: {rest}."
+    else:
+        msg = f"Em đã ghi: {done}. Đã đủ các mục bắt buộc rồi ạ."
+    await reply(msg, reply_markup=_form_button(listing_id))
 
 
 def negative_price_text(uid):
@@ -972,8 +1051,9 @@ async def kept_paste_callback(update, ctx):
         if not listing:
             await q.edit_message_text("Tin này không còn nữa.")
             return
+        phone_note, fwd_source = _card_notes(ctx, listing_id)
         text, markup = _confirm_summary(
-            listing, get_pronoun(uid), "", "", hl_stage=False)
+            listing, get_pronoun(uid), phone_note, fwd_source, hl_stage=False)
         label = listing_rules.listing_field_label(result["field"]).lower()
         prefix = (f"Em đã đổi {label} rồi nhé ✓" if changed
                   else f"Em giữ nguyên {label} trên thẻ nhé ✓")
@@ -1443,6 +1523,30 @@ async def send_same_post_waiting(update, ctx, uid, same):
            if (target := _incoming_reply_target(update, uid)) else {}))
 
 
+async def _join_dup_text_held(ctx, uid, chat_id, file_ids):
+    """BWFIX A: ảnh không chữ tới trong DUP_HELD_PHOTO_WINDOW sau một bài chữ vừa bị nhận là
+    trùng (câu hỏi «đã đăng thành căn…» còn mở) thì ghép vào bài trùng đó, không vào bài khác."""
+    state = ctx.user_data.get("dup_text_held")
+    if not state or db._now() - (state.get("at") or 0) > DUP_HELD_PHOTO_WINDOW:
+        return False
+    dc = ctx.user_data.get("dup_check") or {}
+    if dc.get("draft_id") != state.get("draft_id") or dc.get("answered"):
+        ctx.user_data.pop("dup_text_held", None)
+        return False
+    row = db.add_photos_to_draft(uid, state["draft_id"], list(file_ids))
+    if not row:
+        ctx.user_data.pop("dup_text_held", None)
+        return False
+    state["at"] = db._now()
+    if not state.get("told"):
+        state["told"] = True
+        pn = get_pronoun(uid)
+        await ctx.bot.send_message(
+            chat_id, f"Em đã ghép ảnh vào bài này rồi 📸 {pn.capitalize()} chọn "
+                     f"giúp em cách xử lý tin trùng ở trên nhé.")
+    return True
+
+
 async def hold_duplicate_intake(update, ctx, uid, text, photos, duplicate,
                                 *, forward_source="", album_key=None):
     """Persist a complete intake unit, then use the normal duplicate prompt."""
@@ -1471,6 +1575,10 @@ async def hold_duplicate_intake(update, ctx, uid, text, photos, duplicate,
         _say, ctx, row["id"], duplicate, get_pronoun(uid),
         update.message.chat.id, uid, forward_source=forward_source,
         held_kind="paste_draft")
+    if not photos:
+        # BWFIX A (kịch bản 9, 28/11): chữ của bài trùng tới trước, ảnh của nó tới ngay sau.
+        # Ảnh đó thuộc bài trùng này, không được rơi vào bài khác đang chờ ảnh.
+        ctx.user_data["dup_text_held"] = {"draft_id": row["id"], "at": db._now()}
     if album_key and not row:
         _mark_album_rejected(album_key, uid)
     return row["id"]
@@ -3385,6 +3493,32 @@ async def _promote_next_confirming(ctx, chat_id, uid):
     return False
 
 
+def web_saved_message(broker_id, listing_id):
+    """BWFIX H (28/11): tin báo đã lưu từ mini app nói tên căn, mục còn thiếu, và có nút xem căn /
+    khách hợp với căn (trước chỉ một dòng "Đã lưu căn từ mini app")."""
+    from core.utils import fmt_price
+    try:
+        listing = db.get_listing(listing_id) or {}
+    except Exception:
+        log.exception("web saved: listing not readable")
+        listing = {}
+    parsed = listing.get("parsed") or {}
+    label = listing_rules.listing_display_name(parsed) or "căn"
+    price = parsed.get("price_vnd")
+    name = " · ".join(x for x in (label, fmt_price(price) if price else "") if x)
+    text = f"Đã lưu căn <b>{html.escape(name)}</b> từ mini app ✅"
+    missing = listing_rules.critical_missing_fields(listing) if listing else []
+    if missing:
+        text += "\nCăn còn thiếu: " + ", ".join(
+            listing_rules.listing_field_label(f).lower() for f in missing) + "."
+    rows = _listing_open_keyboard(listing_id).inline_keyboard
+    rows = [list(r) for r in rows]
+    if listing.get("status") in ("submitted", "uncertain"):
+        rows.append([InlineKeyboardButton("👥 Khách hợp với căn này",
+                                          callback_data=f"lclients:{listing_id}")])
+    return text, InlineKeyboardMarkup(rows)
+
+
 async def handle_web_draft_saved(ctx, payload):
     """Deliver the web-handoff completion and release that broker's intake."""
     broker_id = payload.get("broker_id")
@@ -3420,8 +3554,9 @@ async def handle_web_draft_saved(ctx, payload):
     state.pop("optional_followup", None)
     handoff_ctx = type("HandoffContext", (), {
         "user_data": state, "bot": ctx.bot})()
-    await ctx.bot.send_message(
-        chat_id=broker_id, text="Đã lưu căn từ mini app ✅")
+    text, markup = web_saved_message(broker_id, listing_id)
+    await ctx.bot.send_message(chat_id=broker_id, text=text, parse_mode="HTML",
+                               reply_markup=markup)
     with _listing_scope(handoff_ctx, listing_id):
         await _promote_next_confirming(handoff_ctx, broker_id, broker_id)
 
@@ -5970,6 +6105,10 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
                 entry["forward_source"], entry.get("reply_to_message_id"))
             _log_album_route(entry, key, "bridge")
             return
+        if not entry.get("caption") and await _join_dup_text_held(
+                ctx, uid, entry["chat_id"], entry["photos"]):
+            _log_album_route(entry, key, "dup_text_held")
+            return
         route = db.route_photo(uid, entry["photos"], entry.get("caption"))
         if route["kind"] in ("attach", "attach_recent"):
             await _hold_late_photos(uid, ctx, entry["chat_id"], entry["photos"], route,
@@ -6787,6 +6926,8 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
             _forward_state(ctx, msg, "open", listing_id=listing_id)
         return
     if not _buffers.get(uid):
+        if not caption and await _join_dup_text_held(ctx, uid, msg.chat.id, [file_id]):
+            return
         route = db.route_photo(uid, [file_id], caption)
         if route["kind"] in ("attach", "attach_recent"):
             await _ack_photo_batch(uid, {}, ctx, msg.chat.id)
@@ -6943,8 +7084,7 @@ async def _handle_answer(update, ctx, awaiting, text):
                 chat_id, "Em đã nhận tin mới, đang chờ ảnh hoặc thêm nội dung nhé 📥")
             asyncio.create_task(_flush_after(uid, ctx, _buffers[uid]))
         else:
-            await reply(
-                f"Tin này đang chờ bổ sung trên form. {get_pronoun(uid).capitalize()} mở lại form giúp em nhé.")
+            await _web_wait_text_supplement(ctx, uid, chat_id, listing, text, reply)
         return
 
     parsed = dict(listing["parsed"])

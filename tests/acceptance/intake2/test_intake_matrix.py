@@ -1220,8 +1220,10 @@ class Matrix(R3):
         if now[1] != before[e.to][1]:
             fails.append(f"R giá đổi trước khi bấm Đổi: {before[e.to][1]} -> {now[1]}")
         # feat_intake.py:_send_supplement_result is the public conflict template.
-        expected = "Giá thuê đang khác thông tin trên thẻ. Bạn muốn Đổi hay Giữ ạ?"
-        if not any((m.get("text") or "") == expected for m in self.outbox):
+        # BWFIX G 28/11: câu hỏi nói rõ giá cũ → giá mới.
+        import re as _re
+        expected = r"^Giá thuê trên thẻ đang là \S+, tin mới ghi \S+ \(\S+ → \S+\)\. Bạn muốn Đổi hay Giữ ạ\?$"
+        if not any(_re.match(expected, m.get("text") or "") for m in self.outbox):
             fails.append("R không hỏi đúng câu Đổi/Giữ")
         if not any(d.startswith("paste:conflict-change:") for d in datas):
             fails.append("R thiếu nút Đổi")

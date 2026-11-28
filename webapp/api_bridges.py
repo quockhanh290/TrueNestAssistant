@@ -26,7 +26,9 @@ def post_code_api(broker_id, body):
     r = bl.issue_code(broker_id, ch)
     if not r["ok"]:
         return {"error": r["error"]}, 409
-    return {"channel": ch, "code": r["code"], "ttl_min": r["ttl_min"]}, 200
+    # BWFIX C: số/tài khoản nhận mã (cấu hình BRIDGE_*_CONTACT), "" khi chưa đặt; bot đã hiện, màn web dùng sau.
+    return {"channel": ch, "code": r["code"], "ttl_min": r["ttl_min"],
+            "contact": bl.receiver_contact(ch)}, 200
 
 
 def post_unlink_api(broker_id, body):

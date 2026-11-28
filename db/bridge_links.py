@@ -12,6 +12,8 @@ user", so a broker can only ever see and remove their own links.
 from __future__ import annotations
 
 import os
+import re
+from urllib.parse import quote
 
 from . import whatsapp as wam
 from . import zalo as zdb
@@ -25,6 +27,26 @@ def wa_enabled() -> bool:
     non-secret WA_PHONE_NUMBER_ID is in the bot's environment (WATEST 27/11).
     Without it a code could never be redeemed, so none is handed out."""
     return bool(os.environ.get("WA_PHONE_NUMBER_ID", "").strip())
+
+
+# BWFIX C (28/11): môi giới thật không biết gửi mã tới đâu. Số/tài khoản nhận tin của cầu nằm trong
+# cấu hình (không viết cứng): BRIDGE_ZALO_CONTACT (vd "0905 xxx xxx (Zalo TrueNest)"),
+# BRIDGE_WA_CONTACT (số WhatsApp hiển thị, vd "+84 905 xxx xxx"). Chưa đặt thì câu cũ.
+CONTACT_ENV = {"zalo": "BRIDGE_ZALO_CONTACT", "whatsapp": "BRIDGE_WA_CONTACT"}
+
+
+def receiver_contact(channel: str) -> str:
+    """Số/tài khoản nhận tin của cầu channel, hoặc "" khi chưa cấu hình."""
+    name = CONTACT_ENV.get(channel)
+    return os.environ.get(name, "").strip() if name else ""
+
+
+def wa_me_link(code: str) -> str:
+    """Link wa.me mở sẵn khung chat với số nhận tin và điền sẵn mã, hoặc "" khi chưa có số."""
+    digits = re.sub(r"\D", "", receiver_contact("whatsapp"))
+    if len(digits) < 8:
+        return ""
+    return f"https://wa.me/{digits}?text={quote(code)}"
 
 
 def channel_enabled(channel: str) -> bool:

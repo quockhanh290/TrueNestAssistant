@@ -385,6 +385,21 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not existing:
         await _onboard2_start(update, ctx)
         return
+    # BWFIX D (kịch bản 1, 28/11): /start lần 2 khi luồng đăng ký mới chưa xong (chưa chọn Anh/Chị, hoặc
+    # đang ở bước SĐT của luồng mới) tiếp tục ĐÚNG luồng mới, không mở luồng cũ chạy chồng lên.
+    ob2 = ctx.user_data.get("onboarding2")
+    if ob2 and ob2.get("step") == "phone":
+        ctx.user_data.pop("onboarding", None)
+        pn = get_pronoun(u.id, broker)
+        await update.message.reply_text(
+            f"Số điện thoại của {pn} là gì ạ?\n(để khách liên hệ khi cần — {pn} có thể bỏ qua)",
+            reply_markup=InlineKeyboardMarkup([[
+                InlineKeyboardButton("⏭️ Bỏ qua", callback_data="onboard2:skip_phone")]]))
+        return
+    if not broker.get("phone") and not broker_pronoun_choice(u.id, broker=broker):
+        ctx.user_data.pop("onboarding", None)
+        await _onboard2_start(update, ctx)
+        return
     pn = get_pronoun(u.id, broker)
     await natural_delay(update)
     await update.message.reply_text(
@@ -430,6 +445,7 @@ async def onboard2_pronoun_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     uid = q.from_user.id
     pronoun = "chị" if q.data.rsplit(":", 1)[-1] == "chi" else "anh"
     db.update_broker(uid, pronoun=pronoun)
+    ctx.user_data.pop("onboarding", None)  # BWFIX D: một luồng đăng ký, không chạy chồng luồng cũ
     ctx.user_data["onboarding2"] = {"step": "phone"}
     await q.edit_message_text(
         f"Rõ ạ! Số điện thoại của {pronoun} là gì?\n"

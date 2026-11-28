@@ -609,6 +609,19 @@ def parse_land_floor_area(text):
     return first(_LAND_AREA_RE), first(_FLOOR_AREA_RE)
 
 
+def _same_name_old_district(ward):
+    """BWFIX F: quận cũ của phường cũ cùng tên với phường mới, khi phường cũ đó nằm trọn một quận."""
+    try:
+        from geo import locations as _geo
+        entry = _geo._load()["unit_map"].get(_geo._norm(ward)) or {}
+    except Exception:
+        return None
+    same = {u.get("old_district") for u in entry.get("old_units") or []
+            if u.get("name") == entry.get("new_unit") and u.get("part") == "toàn bộ"}
+    same.discard(None)
+    return next(iter(same)) if len(same) == 1 else None
+
+
 def area_landmark(text):
     """PARSEVILLA (Khanh 28/11): the named residential area of the post (Euro Village, FPT City, Nam Việt Á...)
     from the area_landmark code table, with the one district and ward it lies in. Entries spanning two
@@ -2212,6 +2225,13 @@ def _parse_listing_uncached(text, photo_count=0):
         if "district" not in fields and "ward" not in fields:
             set_field("district", landmark["district"], "medium")
             set_field("ward", landmark["ward"], "medium")
+    # BWFIX F (28/11): "khu Hòa Xuân" -> phường Hòa Xuân mới gồm phần cũ của Cẩm Lệ và Hòa Vang nên
+    # không suy được quận theo phường mới; nhưng phường cũ CÙNG TÊN nằm trọn trong một quận cũ (Hòa Xuân
+    # -> Cẩm Lệ, An Khê -> Thanh Khê), và bài viết đúng tên đó thì quận là quận của phường cũ ấy.
+    if fields.get("ward") and not fields.get("district"):
+        same = _same_name_old_district(fields["ward"])
+        if same:
+            set_field("district", same, "medium")
 
     floor, unit = parse_floor_unit(text)
     set_field("floor_number", floor, "high" if floor else None)
