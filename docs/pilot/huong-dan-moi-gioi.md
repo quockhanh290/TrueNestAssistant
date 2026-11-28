@@ -42,8 +42,8 @@ Daisy so từng căn với nhu cầu khách. Căn thiếu thông tin thì bị l
 - Bot không tự nhắn cho khách. Anh/chị luôn là người gửi.
 
 ## 5. Nối Zalo / WhatsApp (để gửi bài từ đó vào thẳng)
-- **Zalo:** gõ `/linkzalo`. Bot trả một mã, hiệu lực 15 phút. Dùng Zalo gửi mã đó cho tài khoản Zalo TrueNest: **{SỐ ZALO NHẬN TIN — Khanh điền}**. Zalo báo "Đã liên kết" là xong. Từ đó, bài chuyển tiếp vào Zalo TrueNest sẽ thành căn của anh/chị. Bot hỏi phần còn thiếu ngay trong Zalo.
-- **WhatsApp:** gõ `/linkwhatsapp`, rồi gửi mã cho số WhatsApp TrueNest: **{SỐ WA — Khanh điền}**. Đợt thử này số WhatsApp chỉ nhận tin từ những số đã đăng ký trước, nên báo Khanh số WhatsApp của anh/chị trước khi nối.
+- **Zalo:** gõ `/linkzalo`. Bot trả một mã (hiệu lực 15 phút) kèm nút mở thẳng Zalo TrueNest. Bấm nút, dán mã rồi gửi. Zalo báo "Đã liên kết" là xong. Từ đó, bài chuyển tiếp vào Zalo TrueNest sẽ thành căn của anh/chị. Bot hỏi phần còn thiếu ngay trong Zalo.
+- **WhatsApp:** gõ `/linkwhatsapp`, bấm **Mở WhatsApp gửi mã** (mã đã điền sẵn), rồi bấm Gửi.
 - Muốn huỷ: Zalo gửi `HUY LINK`; Telegram gõ `/unlinkzalo` hoặc `/unlinkwhatsapp`.
 
 ## 6. Cần biết trong đợt thử
