@@ -482,7 +482,7 @@ async def stale_action_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if act == "rented" and deals.offer_deal_after_status(
             uid, "rented", result.get("kind")):
         kb = InlineKeyboardMarkup([
-            [InlineKeyboardButton("📝 Ghi deal", callback_data="deal:new")]
+            [InlineKeyboardButton("📝 Ghi giao dịch", callback_data="deal:new")]
         ] + list(kb.inline_keyboard))
     await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
     if act == "rented":

@@ -72,7 +72,7 @@ def test_one_tap_rented_marks_the_listing_rented_and_offers_the_deal(h):
     assert db.get_listing(h.lid)["status"] == "rented", "R4: one tap did not mark the listing rented"
     # Owner decision DATALOSS Q3 (25/10): no second question, the result offers Ghi deal.
     result = to_user(out)
-    assert result and button_with(result[-1], "Ghi deal") is not None, [labels(e) for e in result]
+    assert result and button_with(result[-1], "Ghi giao dịch") is not None, [labels(e) for e in result]
     assert db.get_listing(h.lid2)["status"] == "submitted", "the other listing of the page changed"
 
 

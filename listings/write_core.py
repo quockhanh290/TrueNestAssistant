@@ -570,7 +570,9 @@ def confirm_viewing(broker_id, viewing_id, *, source, hour=None):
             return refusal
     if refusal := viewing_time_refusal(new_time, broker_id=broker_id):
         return {**refusal, "viewing_id": viewing_id}
-    db.update_viewing(viewing_id, status="scheduled", scheduled_at=new_time)
+    import db.viewings as viewing_rules
+    db.update_viewing(viewing_id, status="scheduled", scheduled_at=new_time,
+                      notes=viewing_rules.drop_no_time_note(v.get("notes")))   # BWFIX2 C: hour is fixed now
     db.share.release_share_contact(viewing_id)      # UX-FIX Q1-B: the broker fixed the time, the number opens
     db.share.mark_share_confirmed(viewing_id)
     if new_time != v.get("scheduled_at"):
@@ -597,7 +599,8 @@ def reschedule_viewing(broker_id, viewing_id, new_time, *, source):
         return {"ok": True, "kind": "unchanged", "changed": False, "viewing_id": viewing_id,
                 "status": "scheduled", "scheduled_at": new_time,
                 "overlap_warning": _viewing_overlap(broker_id, viewing_id, new_time)}
-    db.update_viewing(viewing_id, scheduled_at=new_time, status="scheduled")
+    db.update_viewing(viewing_id, scheduled_at=new_time, status="scheduled",
+                      notes=viewing_rules.drop_no_time_note(v.get("notes")))   # BWFIX2 C
     db.share.release_share_contact(viewing_id)      # UX-FIX Q1-B
     db.share.mark_share_confirmed(viewing_id)
     _renter_viewing_changed(viewing_id, new_time)
@@ -645,7 +648,7 @@ def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
                     "text_vi": f"Em tìm thấy hồ sơ khách “{candidates[0].get('name') or client_name}”. {get_pronoun(broker_id).capitalize()} chọn hồ sơ này nhé?",
                     "candidates": candidates, "enqueue_deal_fee_instructions": False}
         return {"ok": False, "kind": "client_profile_required", "deal_id": None,
-                "text_vi": f"Chưa có hồ sơ khách này. {get_pronoun(broker_id).capitalize()} tạo hồ sơ trước rồi tiếp tục deal nhé?",
+                "text_vi": f"Chưa có hồ sơ khách này. {get_pronoun(broker_id).capitalize()} tạo hồ sơ trước rồi tiếp tục giao dịch nhé?",
                 "candidates": [], "enqueue_deal_fee_instructions": False}
     if listing_id and not gate.usable_listing(broker_id, listing_id):
         return {"ok": False, "kind": "not_found", "deal_id": None,

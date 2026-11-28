@@ -19,6 +19,12 @@ async def ask_after_rented(bot, uid, listing_id, result_kind="changed"):
     """Send the D7 question when the status really changed to rented and a TrueNest renter is a candidate."""
     if bot is None or result_kind != "changed" or not listing_id:
         return False
+    # BWFIX2 B (broker-walk 28/11): every bot path that marks a home rented passes here, so the open
+    # viewings of that home are reported here too - a question, nothing is cancelled, no renter messaged.
+    from broker_clients import feat_viewings
+    notice = feat_viewings.rented_listing_viewings_notice(uid, listing_id)
+    if notice:
+        await bot.send_message(chat_id=uid, text=notice[0], reply_markup=notice[1], parse_mode="HTML")
     candidates = deal_outcome.rented_by_candidates(uid, listing_id)
     if not candidates:
         return False
@@ -45,8 +51,8 @@ async def rented_by_cb(update, ctx):
                 raise LookupError("bad_callback")
             request_id, listing_id = head[0] + ":" + head[1], head[2]
             deal_outcome.answer_rented_by(uid, listing_id, request_id, "bot")
-            text = "Đã ghi: khách này thuê căn ✓ " + f"{pronoun.capitalize()} ghi deal luôn nhé?"
-            markup = InlineKeyboardMarkup([[InlineKeyboardButton("📝 Ghi deal", callback_data="deal:new")]])
+            text = "Đã ghi: khách này thuê căn ✓ " + f"{pronoun.capitalize()} ghi giao dịch luôn nhé?"
+            markup = InlineKeyboardMarkup([[InlineKeyboardButton("📝 Ghi giao dịch", callback_data="deal:new")]])
         elif len(parts) == 3 and parts[1] == "n":
             deal_outcome.answer_rented_by(uid, parts[2], None, "bot")
             text, markup = "Em đã ghi nhận ạ.", None

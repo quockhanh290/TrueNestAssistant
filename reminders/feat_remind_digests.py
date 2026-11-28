@@ -255,7 +255,7 @@ def _evening(broker_id, now, start_ts, noon_ts, end_ts):
     done = ["%s tin mới" % new_listings,
             "%s buổi xem (%s căn)" % (len(done_viewings), units)]
     if deals:
-        done.append("%s deal chốt (%s)" % (len(deals), _money(sum(item.get("commission_vnd") or 0 for item in deals))))
+        done.append("%s giao dịch chốt (%s)" % (len(deals), _money(sum(item.get("commission_vnd") or 0 for item in deals))))
     lines = ["🌙 Tổng kết hôm nay %s:" % pronoun, "", "✅ Đã làm:", "• " + " | ".join(done)]
     if items:
         lines.extend(["", "⏳ Chưa xong:"])

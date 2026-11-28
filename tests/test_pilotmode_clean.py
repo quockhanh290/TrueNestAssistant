@@ -136,7 +136,7 @@ def test_bot_delete_question_has_no_fee_line_during_pilot():
     messages = asyncio.run(bot_call(feat_deals.deal_delete_ask, BROKER,
                                     callback=f"deal:del:{deal_id}"))
     # feat_deals.py:deal_delete_ask: "Xóa deal <client> — <listing>, hoa hồng ...?"
-    assert "Xóa deal" in messages[-1]["text"]
+    assert "Xóa giao dịch" in messages[-1]["text"]
     assert "Phí sàn" not in messages[-1]["text"]
 
 

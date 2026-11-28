@@ -35,7 +35,7 @@ GROUPS = [
         _cmd("/clients", "Danh sách khách, nhu cầu và trạng thái từng khách.", menu=(2, "Khách của tôi")),
         _cmd("/viewings", "Lịch xem nhà sắp tới.", menu=(3, "Lịch xem nhà")),
         _cmd("/templates", "Mẫu tin nhắn gửi khách: chọn mẫu có sẵn hoặc thêm mẫu mới."),
-        _cmd("/commission", "Hoa hồng các deal đã chốt, xem theo tháng."),
+        _cmd("/commission", "Hoa hồng các giao dịch đã chốt, xem theo tháng."),
         _cmd("/matchstats", "Thống kê ghép căn với nhu cầu khách."),
     ]),
     ("Liên kết Zalo / WhatsApp", [

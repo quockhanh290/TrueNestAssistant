@@ -93,7 +93,7 @@ def test_i14_saving_a_deal_is_one_message_plus_the_fee(h):               # RED
     assert len(deal) == 1, f"setup: deal not saved: {msgs}"
     fee = [m for m in msgs if m == plain(feat_payment.payment_instructions_text(db.get_deal(deal[0]["id"])))]
     rest = [m for m in msgs if m not in fee]
-    assert rest == [f"Đã lưu deal chị Lan: hoa hồng 15tr 🎉 Căn {_name(lid)} đã chuyển sang Đã cho thuê."], rest
+    assert rest == [f"Đã lưu giao dịch chị Lan: hoa hồng 15tr 🎉 Căn {_name(lid)} đã chuyển sang Đã cho thuê."], rest
     assert len(fee) == (1 if feat_payment.fee_is_shown_for_deal(db.get_deal(deal[0]["id"])) else 0)
 
 
