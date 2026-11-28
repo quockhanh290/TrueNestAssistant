@@ -174,5 +174,15 @@ def test_shoot_r3(app, rw, phone):
     shoot(make_phone(phone, api=("/api/renter/offers/", "network")), "06s3", "de-xuat-loi-mang", off, "[data-offers-state=error]")
     shoot(make_phone(phone, api=("/api/renter/offers/", "401")), "06s4", "de-xuat-het-phien", off, "[data-offers-state=expired]")
     shoot(make_phone(phone, api=("/api/renter/offers/%s/home/" % rid, "401")), "07s4", "chi-tiet-het-phien", off + "/home/" + key, "[data-offers-state=expired]")
+    # nhom (d): Lich da dat, Ai co so cua ban + bon trang thai
+    bk, ct = "/booked/" + rid, "/contacts/" + rid
+    both(phone, "09", "lich-da-dat", bk, "[data-booked-state=ready]")
+    both(phone, "10", "ai-co-so", ct, "[data-contacts-state=ready]")
+    shoot(make_phone(phone, api=("/api/renter/booked/", "hang")), "09s1", "lich-da-dat-dang-tai", bk, "[data-booked-state=loading]")
+    shoot(make_phone(phone, tg=NOBODY_TG), "09s2", "lich-da-dat-rong", bk, "[data-booked-state]")
+    shoot(make_phone(phone, api=("/api/renter/booked/", "network")), "09s3", "lich-da-dat-loi-mang", bk, "[data-booked-state=error]")
+    shoot(make_phone(phone, api=("/api/renter/booked/", "401")), "09s4", "lich-da-dat-het-phien", bk, "[data-booked-state=expired]")
+    shoot(make_phone(phone, api=("/api/renter/contacts/", "network")), "10s3", "ai-co-so-loi-mang", ct, "[data-contacts-state=error]")
+    shoot(make_phone(phone, api=("/api/renter/contacts/", "401")), "10s4", "ai-co-so-het-phien", ct, "[data-contacts-state=expired]")
     (OUT.parent / "shoot-log.txt").write_text("\n".join(LOG) + "\nANH: %d  LOI: %d\n" % (len(LOG), len(FAILS)), encoding="utf-8")
     assert not FAILS, FAILS

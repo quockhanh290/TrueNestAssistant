@@ -17,9 +17,9 @@ from renter import renter_text
 ROOT = Path(__file__).resolve().parents[1]
 V2 = ROOT / "webapp" / "static" / "v2"
 V3 = ROOT / "webapp" / "static" / "v3"
-R3_FILES = ("renter3.js", "pages-r3-me.js", "pages-r3-offers.js")          # them tep moi nhom vao day
+R3_FILES = ("renter3.js", "pages-r3-me.js", "pages-r3-offers.js", "pages-r3-booked.js")          # them tep moi nhom vao day
 R3_CSS = "renter3.css"
-BASE = [V2 / "api2.js", V2 / "renter-fallback.js", V2 / "ui2.js", V2 / "router.js"]
+BASE = [V2 / "api2.js", V2 / "renter-fallback.js", V2 / "ui2.js", V2 / "forms.js", V2 / "router.js"]
 RID = "rr:aaaaaaaaaaaa"
 needs_node = pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
 
@@ -91,6 +91,7 @@ def run(tmp_path, path, replies, name="r3"):
     replies = dict(replies)
     for feat in ("hub-vi", "vi", "kho-vi", "debrief-vi"):
         replies.setdefault("GET /api/renter/texts/" + feat, [200, _texts(feat)])
+    replies.setdefault("GET /api/renter/schedule-texts/vi", [200, json.dumps({"texts": renter_text.public_schedule_texts("vi")}, ensure_ascii=False)])
     spec = {"scripts": [str(p) for p in BASE] + [str(V3 / f) for f in R3_FILES], "path": path,
             "replies": {k: (v if isinstance(v[0], str) else [v[0], v[1] if isinstance(v[1], str) else json.dumps(v[1], ensure_ascii=False)])
                         for k, v in replies.items()}}
@@ -273,3 +274,76 @@ def test_offer_home_detail(tmp_path):
 def test_index_loads_offers_before_v2_offers():
     srcs = re.findall(r'x-truenest-script" src="(/static/[^"]+)"', (V3 / "index.html").read_text(encoding="utf-8"))
     assert srcs.index("/static/v3/pages-r3-offers.js") < srcs.index("/static/v2/pages-offers.js")
+
+
+# ---- nhom (d): Lich da dat + Ai co so cua ban ----
+ST = renter_text.public_schedule_texts("vi")
+SLOT = 1795917600            # 09:00 gio Da Nang
+BOOKED_READY = {"lang": "vi", "texts": ST, "request": RID, "ended": False,
+                "bookings": [{"key": "b1", "broker_name": "Linh Trần", "broker_phone": "0905123456", "slot_at": SLOT,
+                              "homes": [{"key": "k1", "title": "Căn hộ 2PN · Sơn Trà", "price_text": "15 triệu", "thumb": "/media/k1.jpg"}]},
+                             {"key": "b2", "broker_name": "Kevin Do", "broker_phone": "0905999888", "slot_at": SLOT + 86400,
+                              "homes": [{"key": "k2", "title": "Nhà 3PN", "price_text": "18 triệu", "thumb": None}]}],
+                "waiting": [{"key": "b3", "broker_name": "An", "homes_count": 2, "sent_count": 3, "thumb": None}],
+                "viewing_tips": {"questions_head": "Nên hỏi:", "questions": ["Q1", "Q2", "Q3", "Q4"], "checks": ["Nước", "Điện"]}}
+BOOKED_EMPTY = dict(BOOKED_READY, bookings=[], waiting=[])
+CONTACTS_READY = {"lang": "vi", "texts": ST, "request": RID, "count": 2, "ended": False, "contact": "0905000111", "channel": "telegram",
+                  "items": [{"key": "b1", "broker_name": "Linh Trần", "homes": [{"title": "Căn hộ 2PN"}], "liked": 1, "slot_at": SLOT,
+                             "released_at": SLOT - 3600, "channel": "telegram", "state": "booked", "held": True, "reopen_count": 0},
+                            {"key": "b2", "broker_name": "Môi giới B", "homes": [], "liked": 0, "slot_at": None,
+                             "released_at": None, "channel": "telegram", "state": "cancelled", "held": False, "reopen_count": 1}]}
+CONTACTS_EMPTY = dict(CONTACTS_READY, count=0, items=[])
+BOOKED_SCREENS = [
+    ("/booked/" + RID, "GET /api/renter/booked/" + RID, BOOKED_READY, BOOKED_EMPTY, "data-booked-state"),
+    ("/contacts/" + RID, "GET /api/renter/contacts/" + RID, CONTACTS_READY, CONTACTS_EMPTY, "data-contacts-state"),
+]
+
+
+@needs_node
+@pytest.mark.parametrize("route,api,ready,empty,attr", BOOKED_SCREENS, ids=["booked", "contacts"])
+def test_booked_contacts_four_states(tmp_path, route, api, ready, empty, attr):
+    seen = {}
+    for kind, reply in [("ready", [200, ready]), ("empty", [200, empty])] + list(STATE_REPLY.items()):
+        html = run(tmp_path, route, {api: reply}, name=kind)["html"]
+        m = re.search(attr + r'="([a-z]+)"', html)
+        assert m and "data-r3" in html, (route, kind, html[:300])
+        seen[kind] = m.group(1)
+        if kind != "loading":
+            assert 'data-q="main"' in html or kind == "empty", (route, kind)
+        if kind == "error":
+            assert "data-retry" in html
+        if kind == "expired":
+            assert "data-open-bot" in html
+        if kind == "loading":
+            assert "data-skeleton" in html
+    assert seen == {"ready": "ready", "empty": "empty", "loading": "loading", "error": "error", "expired": "expired"}, seen
+
+
+@needs_node
+def test_booked_ready_content(tmp_path):
+    res = run(tmp_path, "/booked/" + RID, {"GET /api/renter/booked/" + RID: [200, BOOKED_READY]})
+    html = res["html"]
+    assert html.count("data-booking=") == 2 and "data-booking-time>09:00<" in html
+    assert html.count("data-cancel-booking=") == 1 and html.count("data-call=") == 1   # lich dau dung nut day
+    assert html.count("data-pack-question") == 4 and html.count("data-pack-question hidden") == 1 and "data-pack-more" in html
+    assert 'data-waiting="b3"' in html and "data-photo-empty" in html
+    assert res["buttons"][-1] == ["main", "secondary"]          # Goi moi gioi + Khong di duoc
+    locked = run(tmp_path, "/booked/" + RID, {"GET /api/renter/booked/" + RID: [200, dict(BOOKED_READY, ended=True)]}, name="lk")
+    assert 'data-booked-state="locked"' in locked["html"] and locked["buttons"][-1] == []
+
+
+@needs_node
+def test_contacts_ready_content(tmp_path):
+    res = run(tmp_path, "/contacts/" + RID, {"GET /api/renter/contacts/" + RID: [200, CONTACTS_READY]})
+    html = res["html"]
+    assert "data-contacts-count>2<" in html and "0905000111" in html
+    assert 'data-contact-held="yes"' in html and 'data-contact-held="no"' in html and "data-contact-removed" in html
+    assert "data-contact-liked" in html and "data-contact-reopen" in html and "data-contacts-booked" in html
+    assert res["buttons"][-1] == []
+
+
+def test_index_loads_booked_before_v2_booked():
+    srcs = re.findall(r'x-truenest-script" src="(/static/[^"]+)"', (V3 / "index.html").read_text(encoding="utf-8"))
+    for v2 in ("/static/v2/pages-booked.js", "/static/v2/pages-contacts.js"):
+        if v2 in srcs:
+            assert srcs.index("/static/v3/pages-r3-booked.js") < srcs.index(v2)

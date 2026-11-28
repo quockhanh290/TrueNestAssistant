@@ -277,3 +277,7 @@
 .view:has(.r3) .actionbar .actionbar__btn--main{background:var(--b-primary);color:var(--b-on-primary)}
 .view:has(.r3) .actionbar .actionbar__btn--secondary{background:var(--b-surface-2);color:var(--b-ink)}
 .view:has(.r3) .actionbar .actionbar__btn--main.is-destructive{background:var(--b-urgent);color:var(--b-on-scrim)}
+/* nhom (d): renter.css v2 ve [data-contacts-booked] / [data-contacts-hint] thanh khoi rieng; tra ve dong va ghi chu v3. */
+.r3[data-r3] .r3-row[data-contacts-booked]{display:flex;padding:10px 16px;color:var(--b-ink);font:inherit}
+.r3[data-r3] .r3-note[data-contacts-hint]{padding:0;border-radius:0;background:none;color:var(--b-ink-2);font:400 13px/18px var(--f-body)}
+.r3 .r3-sech .r3-link{flex:none;margin-left:12px;white-space:nowrap;font:500 14px/20px var(--f-body)}
