@@ -16,7 +16,7 @@ log() { echo "tunnel-sync: $*"; }
 
 notify() {  # $1 = noi dung; that bai chi ghi log
   runuser -u truenest -- env -C "$APP" OPS_ALERT_DIR=/var/lib/truenest/ops/alerts PYTHONDONTWRITEBYTECODE=1 \
-    "$PY" -m tgkit.admin_notify --env-file "$OPSENV" --env-file "$ENVF" send --text "$1" >/dev/null 2>&1 \
+    PYTHONPATH="$APP" "$PY" -m tgkit.admin_notify --env-file "$OPSENV" --env-file "$ENVF" send --text "$1" >/dev/null 2>&1 \
     && log "da bao admin" || log "CANH BAO: khong bao duoc admin qua bot ops"
 }
 
