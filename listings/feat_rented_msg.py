@@ -57,12 +57,17 @@ def compose(uid, notice, targets):
         return (f"Căn này đã được đánh dấu {'đã cọc' if notice['status'] == 'deposited' else 'đã cho thuê'} rồi, "
                 f"{me} không cần làm gì thêm.\n" + "\n".join(_card(r) for r in already[:3]),
                 InlineKeyboardMarkup([[_list_button()]]))
+    # RENTDRAFT (29/11): tên/đường trong tin không khớp căn nào -> vẫn cho chạm chọn thẳng các căn mới nhất
+    # (gồm nháp), luôn dạng danh sách để môi giới thấy đó là gợi ý, không phải căn em đã nhận ra.
+    no_match = not live and bool(targets.get("others"))
+    if no_match:
+        live = targets["others"]
     if not live:
         return (f"Em chưa thấy căn nào của {me} khớp với tin này. "
                 f"{me.capitalize()} mở danh sách căn để chọn nhé.",
                 InlineKeyboardMarkup([[_list_button()]]))
     rows = []
-    if len(live) == 1:
+    if len(live) == 1 and not no_match:
         r = live[0]
         text = f"{me.capitalize()} muốn đánh dấu căn này {verb} đúng không?\n\n{_card(r)}"
         rows.append([InlineKeyboardButton(
@@ -73,9 +78,13 @@ def compose(uid, notice, targets):
         # Khanh 16/11 (giữ Q2 11/11): 5 căn mới nhất + "Xem tất cả căn" = 6 nút; hàng mở app chỉ
         # thêm khi còn chỗ (≤4 căn). Tên đầy đủ đã có trong tin nhắn.
         live = live[:rented_notice.MAX_OFFERED]
-        text = (f"{me.capitalize()} báo căn nào {verb} ạ? Chạm vào căn để đánh dấu."
-                if named else
-                f"Em chưa rõ căn nào. Đây là {len(live)} căn mới nhất của {me}, chạm căn nào {verb} nhé.")
+        if no_match:
+            text = (f"Em chưa thấy căn nào khớp đúng tên trong tin. Đây là {len(live)} căn mới nhất của {me}, "
+                    f"chạm căn nào {verb} nhé.")
+        elif named:
+            text = f"{me.capitalize()} báo căn nào {verb} ạ? Chạm vào căn để đánh dấu."
+        else:
+            text = f"Em chưa rõ căn nào. Đây là {len(live)} căn mới nhất của {me}, chạm căn nào {verb} nhé."
         cards = []
         for number, r in enumerate(live, start=1):
             cards.append(f"{number}. {_card(r)}")
