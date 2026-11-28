@@ -8,7 +8,7 @@ import pytest
 
 from intake import feat_bridge
 
-HEAD = "📥 Tin chuyển từ Zalo — em đọc như tin forward nhé:"
+HEAD = "📥 Tin chuyển từ Zalo — em đọc như tin chuyển tiếp nhé:"
 
 
 class FakeBot:

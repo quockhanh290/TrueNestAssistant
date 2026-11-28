@@ -74,7 +74,7 @@ def test_linked_meta_greeting_gets_only_short_forward_guidance(wa):
 
     # WAGREET 28/11: public template and recipient are exact.
     assert sent == [(PHONE,
-                     "Chào chị 👋 Chị forward tin căn (chữ + ảnh) vào đây nhé.",
+                     "Chào chị 👋 Chị chuyển tiếp tin căn (chữ + ảnh) vào đây nhé.",
                      "wamid.greeting")]
     assert PHONE not in bridge._engines, "lời chào không mở lô nên không thể phát ACK"
     assert all("đang đọc tin" not in text and "không có chữ hay ảnh" not in text
@@ -132,7 +132,7 @@ def test_unlinked_meta_greeting_keeps_the_existing_link_guide(tmp_path, monkeypa
     # whatsapp_bridge/bridge.py:_send_guide is unchanged for an unlinked sender.
     assert len(sent) == 1 and sent[0][0] == "84905222202"
     assert sent[0][1] == ("Chào anh/chị 👋 Em là Daisy, trợ lý TrueNest."
-                           " Để forward tin vào kho qua WhatsApp, anh/chị"
+                           " Để chuyển tiếp tin vào kho qua WhatsApp, anh/chị"
                            " liên kết 1 lần trong bot Telegram: mở bot →"
                            " /linkwhatsapp → gửi mã WA-XXXXXX vào đây ạ.")
 

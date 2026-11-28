@@ -469,18 +469,18 @@ def do_pairing(phone: str, code: str):
     linked = wam.get_telegram_id_by_phone(phone)
     if linked:
         wa_send_text(phone, "Số này đã liên kết với tài khoản Telegram rồi"
-                            f" ạ. {_cap(_you(linked))} cứ forward tin vào đây nhé.")
+                            f" ạ. {_cap(_you(linked))} cứ chuyển tiếp tin vào đây nhé.")
         return
     res = wam.redeem_wa_pairing_code(code, phone)
     if res.get("ok"):
         tg_id = res["telegram_id"]
         you = _you(tg_id)
-        wa_send_text(phone, f"✅ Liên kết thành công! Từ giờ {you} forward"
+        wa_send_text(phone, f"✅ Liên kết thành công! Từ giờ {you} chuyển tiếp"
                             " tin căn (chữ + ảnh) vào đây. Em đọc tin, hỏi"
                             f" những chỗ còn thiếu ngay tại đây, {you} trả lời"
                             " là xong; chọn Lưu thì căn mới vào kho.")
         tg_send(tg_id, f"✅ Đã liên kết WhatsApp ({phone}) với tài khoản"
-                       f" của {you}. Tin {you} forward vào số WhatsApp của"
+                       f" của {you}. Tin {you} chuyển tiếp vào số WhatsApp của"
                        " TrueNest cũng hiện ở đây; em hỏi và nhận trả lời"
                        " ngay trong WhatsApp.")
     elif res.get("error") == "replaced":
@@ -497,7 +497,7 @@ def do_pairing(phone: str, code: str):
 
 def do_unlink(phone: str, tg_id: int):
     if wam.unlink_whatsapp(phone):
-        wa_send_text(phone, "✅ Đã hủy liên kết WhatsApp. Tin forward vào đây"
+        wa_send_text(phone, "✅ Đã hủy liên kết WhatsApp. Tin chuyển tiếp vào đây"
                             " sẽ không vào kho nữa. Muốn liên kết lại, lấy"
                             " mã mới trong bot bằng /linkwhatsapp nhé.")
         tg_send(tg_id, f"Đã hủy liên kết WhatsApp theo yêu cầu của {_you(tg_id)}.")
@@ -509,7 +509,7 @@ def _send_guide(phone: str):
         return
     _guide_sent[phone] = now
     wa_send_text(phone, "Chào anh/chị 👋 Em là Daisy, trợ lý TrueNest."
-                        " Để forward tin vào kho qua WhatsApp, anh/chị"
+                        " Để chuyển tiếp tin vào kho qua WhatsApp, anh/chị"
                         " liên kết 1 lần trong bot Telegram: mở bot →"
                         " /linkwhatsapp → gửi mã WA-XXXXXX vào đây ạ.")
 
@@ -569,7 +569,7 @@ def route_event(sender_raw: str, ev: Event):
     if ev.kind == "text" and is_social_greeting(body):
         you = _you(tg_id)
         wa_send_text(phone,
-                     f"Chào {you} 👋 {_cap(you)} forward tin căn (chữ + ảnh) vào đây nhé.",
+                     f"Chào {you} 👋 {_cap(you)} chuyển tiếp tin căn (chữ + ảnh) vào đây nhé.",
                      quote_msg_id=ev.msg_id or "")
         return
     if ev.kind == "text" and len(body) <= 300:
