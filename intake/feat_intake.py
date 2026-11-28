@@ -2523,7 +2523,7 @@ async def on_new_listing_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton("✍️ Nhập từ đầu (em hỏi từng bước)",
                                   callback_data="guided:mode:guided")],
-            [InlineKeyboardButton("📋 Nhập từ tin có sẵn (forward/paste bài FB)",
+            [InlineKeyboardButton("📋 Nhập từ tin có sẵn",
                                   callback_data="guided:mode:free")],
         ]),
     )
@@ -3985,7 +3985,7 @@ async def batch_more_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     for key in (_cc.CK(), "awaiting", "optional_followup", "guided", "dup_check"):
         ctx.user_data.pop(key, None)
     await q.edit_message_text(
-        f"Ok! {get_pronoun(q.from_user.id).capitalize()} forward hoặc paste tin tiếp theo nhé 📋",
+        f"Ok! {get_pronoun(q.from_user.id).capitalize()} gửi tin tiếp theo nhé 📋",
         reply_markup=None,
     )
 
@@ -7663,7 +7663,7 @@ async def guided_mode_free(update, ctx):
                      "deadline": time.time() + COLLECT_WINDOW,
                      "chat_id": q.message.chat_id}
     await q.edit_message_text(
-        f"{get_pronoun(uid).capitalize()} forward tin nhắn hoặc paste bài đăng FB vào đây nhé 📋\n\n"
+        f"{get_pronoun(uid).capitalize()} chuyển tiếp tin đăng (kèm ảnh) từ Telegram, Zalo, WhatsApp, hoặc chép chữ bài đăng Facebook dán vào đây nhé 📋\n\n"
         "Em sẽ tự bóc tách: giá, diện tích, địa chỉ, tiện ích, mô tả...\n"
         "Thiếu gì em hỏi thêm, đủ rồi em lưu vào kho luôn 📥\n\n"
         "💡 <b>Càng nhiều thông tin chính xác, điểm tin càng cao</b> — "
@@ -7959,7 +7959,7 @@ async def guided_back(update, ctx):
             reply_markup=InlineKeyboardMarkup([
                 [InlineKeyboardButton("✍️ Nhập từ đầu (em hỏi từng bước)",
                                       callback_data="guided:mode:guided")],
-                [InlineKeyboardButton("📋 Nhập từ tin có sẵn (forward/paste bài FB)",
+                [InlineKeyboardButton("📋 Nhập từ tin có sẵn",
                                       callback_data="guided:mode:free")],
             ]))
         return
