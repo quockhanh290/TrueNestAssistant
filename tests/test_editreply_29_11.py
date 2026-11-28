@@ -1,7 +1,7 @@
 """EDITREPLY (Khanh 29/11, staging Telegram): after "Anh muốn sửa gì?" the broker typed
 "2PN giá 13 rt" instead of tapping a field; the bot read it as a renter request. Text typed in the
 picker's window must edit THAT listing (preview old -> new, Lưu / Sửa lại); nothing read -> one
-question (Sửa căn này / Đây là khách mới / Huỷ), never a client on its own; past the window and
+question (Sửa căn này / Đây là khách mới / Hủy), never a client on its own; past the window and
 without a picker the old routing stays (a renter request still becomes a client)."""
 import os
 import tempfile
@@ -115,7 +115,7 @@ class EditReplyTests(unittest.IsolatedAsyncioTestCase):
         await self.type("asdf qwe zz")
         self.assert_no_client_card()
         labels = [b.text for b in self.buttons()]
-        self.assertEqual(labels, ["✏️ Sửa căn này", "👤 Đây là khách mới", "❌ Huỷ"], self.out[-1][2])
+        self.assertEqual(labels, ["✏️ Sửa căn này", "👤 Đây là khách mới", "❌ Hủy"], self.out[-1][2])
         app = self.buttons()[0]
         self.assertTrue(app.web_app.url.endswith(f"/v3/listings/{self.lid}/edit"), app.web_app.url)
         if hasattr(db, "list_clients"):
@@ -145,7 +145,7 @@ class EditReplyTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([o["label"] for o in opts], ["✅ Lưu", "✏️ Sửa lại"])
         _, opts = bridge_relay.relay_content(
             {"text": "x", "reply_markup": edit_pick.unclear_keyboard(self.lid)})
-        self.assertEqual([o["label"] for o in opts], ["👤 Đây là khách mới", "❌ Huỷ"])
+        self.assertEqual([o["label"] for o in opts], ["👤 Đây là khách mới", "❌ Hủy"])
 
     async def test_zalo_text_after_zalo_picker_edits_listing(self):
         with _cc.origin_scope("zalo"):

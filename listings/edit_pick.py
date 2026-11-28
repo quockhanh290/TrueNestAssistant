@@ -9,7 +9,7 @@ Now the picker arms ``edit_pick`` (a per-channel typed-step key, core/confirm_ch
 for EDIT_PICK_WINDOW_S. Text typed inside that window is read with the listing reply rules
 (db.listing_supplements._rule_candidates, the parser every card reply uses) into fields of that
 listing; a preview "old -> new" (review_queue.preview_lines wording, the DUPUPDATE2 change list)
-asks Lưu / Sửa lại. Nothing read -> one question: Sửa căn này (mini app) / Đây là khách mới / Huỷ,
+asks Lưu / Sửa lại. Nothing read -> one question: Sửa căn này (mini app) / Đây là khách mới / Hủy,
 never a client created on its own. Past the window the text routes as before.
 """
 import re
@@ -140,7 +140,7 @@ def unclear_keyboard(listing_id):
         [InlineKeyboardButton("✏️ Sửa căn này", web_app=WebAppInfo(
             url=webapp_url(f"/listings/{listing_id}/edit", ui="v3")))],
         [InlineKeyboardButton("👤 Đây là khách mới", callback_data=f"{PREFIX}client:{listing_id}")],
-        [InlineKeyboardButton("❌ Huỷ", callback_data=f"{PREFIX}cancel:{listing_id}")],
+        [InlineKeyboardButton("❌ Hủy", callback_data=f"{PREFIX}cancel:{listing_id}")],
     ])
 
 
@@ -181,7 +181,7 @@ async def callback(update, ctx):
     if action == "cancel":
         await q.answer()
         disarm(ctx)
-        await q.edit_message_text("Đã huỷ, em không đổi gì ạ.", reply_markup=menu_button_keyboard())
+        await q.edit_message_text("Đã hủy, em không đổi gì ạ.", reply_markup=menu_button_keyboard())
         return
     if action == "redo":
         await q.answer()
