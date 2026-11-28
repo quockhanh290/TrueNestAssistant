@@ -599,7 +599,7 @@
       PF.haptic.tap();
       var text = cp.getAttribute('data-copy');
       PF.copyText(text).then(function (ok) {
-        if (ok) { PF.haptic.success(); UI.toast('Đã chép ' + text); } else { PF.haptic.error(); UI.toast('Không chép được, bạn gõ tay giúp em nhé.'); }
+        if (ok) { PF.haptic.success(); UI.toast('Đã chép ' + text); } else { PF.haptic.error(); UI.toast('Không chép được, hãy gõ tay lệnh này.'); }
       });
     });
     return { buttons: function () { return {}; } };
