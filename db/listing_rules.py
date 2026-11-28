@@ -54,6 +54,8 @@ def listing_summary_fields(row, *, photo_token=None, viewer_id=None):
         "status": row.get("status"),
         "availability": labels["availability"],
         "street": parsed.get("street"),
+        # BWFIX3 (Khanh 28/11, phương án B): dòng đầu của căn ở mọi màn v3 = tên tòa nếu có, không thì đường.
+        "building_name": parsed.get("building_name"),
         "ward": parsed.get("ward"),
         "photos": entries,
     }
@@ -598,6 +600,16 @@ def price_asked_first(fields):
     if "price_vnd" in fields and len(fields) > 1:
         return ["price_vnd"]
     return None
+
+
+def draft_label(listing):
+    """BWFIX3 (Khanh 28/11): one rule for the draft label in the app list and the bot list.
+
+    None for a listing that is not waiting (draft / pending_info); "Bổ sung" while a required field is
+    missing; "Chưa đăng" when every required field is there but the listing is not published yet."""
+    if (listing or {}).get("status") not in WAITING_LISTING_STATUSES:
+        return None
+    return "Bổ sung" if critical_missing_fields(listing, allow_legacy_pet_friendly=True) else "Chưa đăng"
 
 
 def missing_required_fields(listing, *, allow_legacy_pet_friendly=False):

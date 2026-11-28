@@ -131,7 +131,7 @@ async def _post_original(ctx, broker_id, text, photos, label):
     # The intake update still carries only the original text, exactly as before.
     bot = ctx.bot
     updates = []
-    header = f"📥 Tin chuyển từ {label} — em đọc như tin forward nhé:"
+    header = f"📥 Tin chuyển từ {label} — em đọc như tin chuyển tiếp nhé:"
     text_in_caption = bool(photos) and len(text) <= CAPTION_MAX
     joined = header + "\n\n" + text if text else header
     if text and not text_in_caption:            # text is its own message (no photos / too long)

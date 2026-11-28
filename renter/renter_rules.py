@@ -423,6 +423,42 @@ def edit_view(row):
             "excluded_areas": excluded}
 
 
+def _is_building_area(item):
+    return isinstance(item, dict) and bool(item.get("building") or item.get("level") == "building")
+
+
+def building_exclusions(row):
+    """CLIENTREAD3 (Khanh 28/11): (building names, area names edit_view shows only because of a building).
+
+    edit_view keeps showing a building's ward (its output feeds edit_fingerprint and validate_edit, both unchanged);
+    the page hides those names, shows the buildings read-only, and edit_request puts the buildings back on save."""
+    fields = (row or {}).get("parsed_fields", row or {}) or {}
+    items = fields.get("excluded_areas") or []
+    names, own, hidden = [], set(), []
+    for item in items:
+        if _is_building_area(item):
+            name = item.get("building") or item.get("name") or item.get("alias")
+            if name and name not in names:
+                names.append(name)
+        else:
+            own.add((item.get("ward") or item.get("district")) if isinstance(item, dict) else item)
+    for item in items:
+        if _is_building_area(item):
+            value = item.get("ward") or item.get("district")
+            if value and value not in own and value not in hidden:
+                hidden.append(value)
+    return names, hidden
+
+
+def display_view(row):
+    """edit_view for the page: no area name that only stands for an excluded building."""
+    view = edit_view(row)
+    _names, hidden = building_exclusions(row)
+    if hidden:
+        view = dict(view, excluded_areas=[x for x in view["excluded_areas"] if x not in hidden])
+    return view
+
+
 def edit_fingerprint(row):
     """Short stable identity for the renter fields used to build a lead."""
     view = edit_view(row)
@@ -608,13 +644,18 @@ def edit_page(row, now):
     }
     if status.get("unlimited"):
         texts["edit_edits_left"] = texts["edit_unlimited"]
+    buildings = building_exclusions(row)[0]
+    if buildings:
+        texts["edit_excluded_buildings"] = _edit_text("edit_excluded_buildings", language,
+                                                      buildings=", ".join(buildings))
     if status["reason"] == "chosen" and _locked_kind(row, "chosen") == "edit_locked_sent":
         texts["edit_locked_chosen"] = texts["edit_locked_sent"]
     wards = [item.get("name") for item in locations.get_wards() if item.get("name")]
     return {
         "lang": language,
         "request": {"id": row["id"], "language": language, "status": row.get("status"),
-                    "days_left": days_left, "fields": edit_view(row), **status},
+                    "days_left": days_left, "fields": display_view(row), **status,
+                    "excluded_buildings": building_exclusions(row)[0]},
         "options": {"accepted_bedrooms": list(BEDROOM_OPTIONS),
                      "areas": list(AREA_KEYS.values()),
                      "excluded_areas": list(dict.fromkeys(list(AREA_KEYS.values()) + wards)),
@@ -715,6 +756,11 @@ def edit_request(tg_id, request_id, changes, now):
     if status["reason"] in ("closed", "expired", "chosen"):
         return {"ok": False, "reason": "not_editable", "why": status["reason"],
                 "text": _edit_text(_locked_kind(row, status["reason"]), lang)}
+    building_names, building_wards = building_exclusions(row)
+    if building_wards and isinstance(changes, dict) and isinstance(changes.get("excluded_areas"), list):
+        # the page hid these names; send them back so an untouched field compares equal (CLIENTREAD3)
+        sent = changes["excluded_areas"]
+        changes = dict(changes, excluded_areas=sent + [w for w in building_wards if w not in sent])
     checked = validate_edit(changes, dict(row, _language=lang), now)
     if not checked["ok"]:
         return {"ok": False, "reason": "invalid", "errors": checked["errors"],
@@ -728,7 +774,7 @@ def edit_request(tg_id, request_id, changes, now):
                      if not _edit_value_equal(k, current_view.get(k), final_view.get(k)))
     if not changed:
         return {"ok": True, "changed": [], "edits_used": status["edits_used"],
-                "edits_left": status["edits_left"], "fields": current_view,
+                "edits_left": status["edits_left"], "fields": display_view(row),
                 "text": _edit_text("edit_no_change", lang)}
     requirement_changed = bool(set(changed) & REQUIREMENT_FIELDS)
     if requirement_changed and status["reason"] == "limit":
@@ -745,6 +791,11 @@ def edit_request(tg_id, request_id, changes, now):
     for alias in aliases:
         fields.pop(alias, None)
     fields.update(checked["fields"])
+    if "excluded_areas" in checked["fields"] and building_names:
+        # CLIENTREAD3: buildings are read-only here; keep them, never as their whole ward
+        kept = [x for x in (row.get("parsed_fields") or {}).get("excluded_areas") or [] if _is_building_area(x)]
+        fields["excluded_areas"] = [x for x in checked["fields"]["excluded_areas"]
+                                    if (x.get("ward") or x.get("district")) not in building_wards] + kept
     if "accepted_bedrooms" in checked["fields"]:
         fields["bedrooms"] = _bedroom_scalar(checked["fields"]["accepted_bedrooms"])
     if "areas" in checked["fields"]:
@@ -796,7 +847,7 @@ def edit_request(tg_id, request_id, changes, now):
     saved = renter.get_request(request_id)
     final_status = edit_status(saved, now)
     return {"ok": True, "changed": changed, "edits_used": final_status["edits_used"],
-            "edits_left": final_status["edits_left"], "fields": edit_view(saved),
+            "edits_left": final_status["edits_left"], "fields": display_view(saved),
             "text": _edit_text("edit_saved", lang)}
 
 

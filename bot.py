@@ -1151,7 +1151,12 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         # RENTGATE (Khanh 16/11): a waiting photo (kept up to 5 days) or an open basket no
         # longer swallows the notice as its description; read_notice already refuses any
         # text with price / area / phone, and the basket or photo stays as it was.
-        if text_override is None and not (awaiting or guided or field_answer):
+        # BWFIX3 (28/11): the web-form wait is not a direct question; a notice typed while a draft
+        # waits for the form goes to the rented path, not to "Em chưa đọc ra mục nào".
+        form_wait = bool(awaiting and awaiting.get("field") == "web_required_fields")
+        asked_now = bool((awaiting and not form_wait) or (confirming and (
+            confirming.get("awaiting_area") or confirming.get("awaiting_highlights"))))
+        if text_override is None and not (asked_now or guided):
             from listings import feat_rented_msg
             if await feat_rented_msg.handle_notice(update, uid, text):
                 return

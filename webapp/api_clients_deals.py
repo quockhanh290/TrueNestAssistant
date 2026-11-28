@@ -212,6 +212,21 @@ def _deal_client_name(broker_id, d):
     return (c.get("name") or "").strip() if c else ""
 
 
+def _is_building_exclusion(area):
+    return isinstance(area, dict) and bool(area.get("building") or area.get("level") == "building")
+
+
+def _excluded_buildings(areas):
+    """CLIENTREAD2: the building names a client refuses (excluded_areas keeps them as {"building": name})."""
+    return [a.get("building") or a.get("name") for a in (areas or []) if _is_building_exclusion(a)]
+
+
+def _with_excluded_buildings(areas, names):
+    """Replace the building exclusions in excluded_areas by names, keep district/ward exclusions."""
+    names = db.clients.clean_text_list(names, "excluded_buildings")
+    return [a for a in (areas or []) if not _is_building_exclusion(a)] + [{"building": n} for n in names]
+
+
 def get_client_api(broker_id, client_id):
     """GET /api/client/<id> — detail + viewings."""
     c = db.get_client(client_id)
@@ -242,6 +257,9 @@ def get_client_api(broker_id, client_id):
     out["want_lease_type"] = c.get("want_lease_type") or None
     out["needs_foreigner_ok"] = bool(c.get("needs_foreigner_ok"))
     out["needs_ev"] = bool(c.get("needs_ev"))
+    out["contacts"] = c.get("contacts") or []
+    out["preferred_buildings"] = c.get("preferred_buildings") or []
+    out["excluded_buildings"] = _excluded_buildings(c.get("excluded_areas"))
     out["wants_labels"] = client_rules.client_wants_labels(c)
     out["gender"] = c.get("gender") or None
     out["language"] = c.get("language") or None
@@ -327,7 +345,7 @@ def _create_client(broker_id, data):
     allowed = {"name", "phone", "requirements_raw", "urgency", "budget_min",
                "budget_max", "bedrooms", "accepted_bedrooms", "district", "ward", "property_type",
                 "move_in_date", "pets", "lease_months", "budget_approx", "accepted_areas", "gender", "language", "duplicate_action",
-                *db.clients.WANT_FIELDS}
+                "excluded_buildings", *db.clients.WANT_FIELDS, *db.clients.TEXT_LIST_FIELDS}
     unknown = set(data) - allowed
     if unknown:
         errors = [db.FieldError(name, "unknown_field") for name in sorted(unknown)]
@@ -375,6 +393,13 @@ def _create_client(broker_id, data):
         req["excluded_areas"] = data["excluded_areas"]
     elif pasted.get("excluded_areas"):
         req["excluded_areas"] = pasted["excluded_areas"]
+    # CLIENTREAD2: the form sends what the broker kept or typed; without it the pasted text decides.
+    if "excluded_buildings" in data:
+        req["excluded_areas"] = _with_excluded_buildings(req.get("excluded_areas"), data["excluded_buildings"])
+    for key in db.clients.TEXT_LIST_FIELDS:
+        value = data[key] if key in data else pasted.get(key)
+        if value:
+            req[key] = db.clients.clean_text_list(value, key)
     if not isinstance(data.get("phone", ""), str):
         raise db.FieldError("phone", "bad_type")
     phone = (data.get("phone") or "").strip()
@@ -437,7 +462,7 @@ def _update_client(broker_id, client_id, fields):
                "urgency", "budget_min", "budget_max",
                "bedrooms", "accepted_bedrooms", "district", "ward", "property_type", "move_in_date",
                 "pets", "lease_months", "budget_approx", "accepted_areas", "gender", "language",
-               *db.clients.WANT_FIELDS}
+               "excluded_buildings", *db.clients.WANT_FIELDS, *db.clients.TEXT_LIST_FIELDS}
     unknown = set(fields or {}) - allowed
     if unknown:
         errors = [db.FieldError(name, "unknown_field") for name in sorted(unknown)]
@@ -449,6 +474,11 @@ def _update_client(broker_id, client_id, fields):
     if "accepted_bedrooms" in clean:
         choices = clean.pop("accepted_bedrooms")
         clean.update(client_rules.bedroom_choice_fields(choices, c))
+    if "excluded_buildings" in clean:
+        clean["excluded_areas"] = _with_excluded_buildings(c.get("excluded_areas"), clean.pop("excluded_buildings"))
+    for key in db.clients.TEXT_LIST_FIELDS:
+        if key in clean:
+            clean[key] = db.clients.clean_text_list(clean[key], key)
     outside_place = client_rules.outside_area_place(clean)
     if not clean:
         return {"error": "no_fields"}, 400

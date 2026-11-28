@@ -163,7 +163,7 @@ def test_messages_use_the_broker_pronoun(wa, monkeypatch):
         c.commit()
     bridge.do_pairing(PHONE, "WA-ZZZZZZ")       # số đã liên kết
     body = graph[-1]["text"]["body"]
-    assert "Chị cứ forward" in body and "Anh/chị" not in body
+    assert "Chị cứ chuyển tiếp tin vào đây nhé" in body and "Anh/chị" not in body
 
 
 # ------------------------------------------------------------------ mã liên kết (WATEST 27/11)

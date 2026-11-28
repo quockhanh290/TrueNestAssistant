@@ -274,5 +274,14 @@
       '<button type="button" class="switch" role="switch" aria-label="Hiện cả căn cũ" aria-checked="' + (on ? 'true' : 'false') + '"><i></i></button></div></div>';
   }
 
-  window.TrueNestUI3 = { staleToggle: staleToggle, href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, nativeDateTime: nativeDateTime, addYears: addYears, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError };
+  /* BWFIX3 (Khanh 28/11, phương án B): dòng đầu của một căn ở danh sách căn / Căn hợp / chia sẻ / đầu chi tiết =
+     tên tòa (building_name máy chủ trả) nếu căn có tòa, không thì tên đường. Một hàm cho mọi màn, không luật riêng.
+     place: chỗ thay cho tên đường khi màn đã ghi địa chỉ đầy đủ hơn (đầu chi tiết: "đường, phường, quận"). */
+  function listingHead(l, place) {
+    l = l || {};
+    return UI.cleanLabel(String(l.building_name || '').trim()) || UI.cleanLabel(String(place || '').trim())
+      || UI.cleanLabel(String(l.street || '').trim());
+  }
+
+  window.TrueNestUI3 = { listingHead: listingHead, staleToggle: staleToggle, href: href, fix: fix, row: row, navRow: navRow, rows: rows, secLink: secLink, tile: tile, spark: spark, page: page, failure: failure, nativeDateTime: nativeDateTime, addYears: addYears, clientRow: clientRow, clientSkeleton: clientSkeleton, loadError: loadError };
 })();

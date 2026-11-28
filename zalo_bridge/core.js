@@ -33,7 +33,7 @@ const GUIDE_TEXT =
   "Chào anh/chị 👋 Em là Daisy, trợ lý TrueNest.\n\n" +
   "Để liên kết: mở bot TrueNest trên Telegram, gửi /linkzalo để lấy mã, " +
   "rồi gửi mã đó vào đây.\n\n" +
-  "Sau khi liên kết, anh/chị forward tin vào đây, em chuyển sang bot " +
+  "Sau khi liên kết, anh/chị chuyển tiếp tin vào đây, em chuyển sang bot " +
   "Telegram; anh/chị trả lời em ở đó và bấm lưu thì tin mới vào kho.";
 
 function summaryOf(b) {
@@ -182,7 +182,7 @@ function createCore(deps) {
           const r = deps.dbCall("unlink", sender);
           linkCache.delete(sender);
           await deps.send(sender, r && r.ok
-            ? "✅ Đã hủy liên kết. Tin forward vào đây sẽ không vào kho nữa."
+            ? "✅ Đã hủy liên kết. Tin chuyển tiếp vào đây sẽ không vào kho nữa."
             : "Anh/chị chưa liên kết tài khoản nào.", null);
           if (r && r.ok && tgId) {
             deps.tgSend(tgId, "Đã hủy liên kết Zalo theo yêu cầu của anh/chị.");
@@ -215,9 +215,9 @@ function createCore(deps) {
       if (r && r.ok) {
         linkCache.set(sender, r.telegram_id);
         await deps.send(sender,
-          "✅ Đã liên kết! Từ giờ anh/chị forward tin vào đây, em chuyển sang bot Telegram để anh/chị duyệt.", null);
+          "✅ Đã liên kết! Từ giờ anh/chị chuyển tiếp tin vào đây, em chuyển sang bot Telegram để anh/chị duyệt.", null);
         deps.tgSend(r.telegram_id,
-          "🔗 Đã liên kết Zalo! Tin forward vào tài khoản Zalo nhận tin sẽ về đây như tin forward; bấm lưu trên thẻ thì tin mới vào kho.");
+          "🔗 Đã liên kết Zalo! Tin chuyển tiếp vào tài khoản Zalo nhận tin sẽ về đây như tin chuyển tiếp; bấm lưu trên thẻ thì tin mới vào kho.");
       } else {
         const why = r && r.error === "expired" ? "mã đã hết hạn (15 phút)"
           : r && r.error === "used" ? "mã đã được dùng rồi" : "mã không đúng";
@@ -239,7 +239,7 @@ function createCore(deps) {
 
     if (ev.kind === "text" && isSocialGreeting(text)) {
       await deps.send(sender,
-        "Chào anh/chị 👋 Anh/chị forward tin căn (chữ + ảnh) vào đây nhé.",
+        "Chào anh/chị 👋 Anh/chị chuyển tiếp tin căn (chữ + ảnh) vào đây nhé.",
         raw.quoteData || null);
       return;
     }

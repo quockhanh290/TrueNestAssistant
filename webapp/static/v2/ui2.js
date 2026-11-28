@@ -676,7 +676,8 @@
     if (code === 'negotiating') return { key: 'soon', label: 'Đang thương lượng', quiet: false, days: days };
     if (code === 'deposited') return { key: 'soon', label: 'Đã cọc', quiet: false, days: days };
     if (code === 'uncertain') return { key: 'soon', label: 'Chưa xác nhận', quiet: false, days: days };   // máy chủ vẫn tính là còn trống (AVAILABLE_LISTING_STATUSES)
-    if (code === 'draft' || code === 'pending_info') return { key: 'soon', label: 'Bổ sung', quiet: false, days: days };
+    /* BWFIX3: nhãn nháp theo một luật máy chủ (listing_rules.draft_label): "Bổ sung" khi thiếu mục, "Chưa đăng" khi đủ. */
+    if (code === 'draft' || code === 'pending_info') return { key: 'soon', label: cleanLabel(l.draft_label) || 'Bổ sung', quiet: false, days: days };
     if (code === 'submitted' || code === 'active') return { key: 'open', label: code === 'active' ? 'Đang đăng' : 'Còn trống', quiet: false, days: days };
     return { key: 'soon', label: 'Chưa rõ', quiet: false, days: days };
   }

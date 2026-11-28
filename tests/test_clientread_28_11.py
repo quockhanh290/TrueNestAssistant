@@ -165,8 +165,8 @@ def test_soft_needs_and_note(broker):
     assert req.get("bilingual") is True
     assert not req.get("needs_foreigner_ok")
     note = client_rules.paste_note_text(req)
-    assert "Liên hệ: Telegram @VallisaYoung" in note
-    assert "Không nhận: Sam Towers, Hiyori" in note
+    # CLIENTREAD2: contacts and buildings live in their own fields, the note keeps the rest
+    assert "Telegram" not in note and "Hiyori" not in note
     assert "Thuê 2–3 tháng" in note
     assert "Khách viết song ngữ Việt/Anh" in note
 
@@ -174,7 +174,7 @@ def test_soft_needs_and_note(broker):
 def test_note_saved_with_client(fresh_db, broker):
     cid = db.create_client(7281, name="Vallisa", requirements=broker["requirements"])
     db.add_note(cid, client_rules.paste_note_text(broker["requirements"]), broker_id=7281)
-    assert "Tòa ưu tiên: Panoma, Sun Ponte, Masteri Rivera" in db.get_client(cid)["notes"]
+    assert "Yêu cầu thêm: Yên tĩnh" in db.get_client(cid)["notes"]
 
 
 # ---- the confirmation card -----------------------------------------------------------------------------
