@@ -25,6 +25,7 @@ from telegram.error import BadRequest
 from telegram.ext import (
     Application,
     ApplicationHandlerStop,
+    ChatMemberHandler,
     CallbackQueryHandler,
     CommandHandler,
     ContextTypes,
@@ -179,7 +180,8 @@ async def apologize_for_late_update(update, context):
         message = getattr(update, "message", None)  # a button tap carries the OLD message date, so only fresh-text updates count
         chat = getattr(update, "effective_chat", None)
         sent_at = getattr(message, "date", None)
-        if message is not None and chat is not None and sent_at is not None:
+        if (message is not None and chat is not None and sent_at is not None
+                and getattr(chat, "type", None) == "private"):  # GROUPGUARD: never apologise into a group
             sent_ts = sent_at.timestamp() if hasattr(sent_at, "timestamp") else sent_at
             from db import late_reply
             if late_reply.claim_now("broker", chat.id, sent_ts):
@@ -2331,6 +2333,25 @@ def _flood_exempt(uid):
     return gate.is_unlimited(uid)
 
 
+async def _group_flood(update):
+    """GROUPINTAKE: a relayed group post counts against its sender's own flood limit; the notice goes private."""
+    uid = update.effective_user.id
+    if _flood_exempt(uid) or not _broker_flood.over(update):
+        return False
+    if _broker_flood.notice_due(uid):
+        try:
+            await update.message.reply_text(_broker_flood_text(uid))
+        except Exception:
+            log.debug("flood notice failed", exc_info=True)
+    return True
+
+
+async def _group_intake(update, context):
+    from core import group_intake
+    return await group_intake.relay(update, context, on_text=on_text,
+                                    on_photo=feat_intake.on_photo, flood=_group_flood)
+
+
 def install_flood_gate(app):
     """Group -3: before the command disarm and shared early-update handler."""
     app.add_handler(FloodGate(_broker_flood, broker_flood_guard, exempt=_flood_exempt), group=-3)
@@ -2394,6 +2415,11 @@ def install_early_handlers(app):
     # CHANNELQ (Khanh 27/11): group -4, before everything: each update acts in its own
     # channel's summary-card slot (telegram / zalo / whatsapp), see core.confirm_channel.
     app.add_handler(TypeHandler(Update, _cc.scope_update), group=-4)
+    from core import group_guard  # GROUPGUARD 29/11: silent in groups; a reply in a group still reaches on_group_reply
+    from core import group_intake  # GROUPINTAKE 29/11: a post in a group goes to its sender's private intake
+    group_guard.register(app, allow_group_replies=True, group_message=_group_intake)
+    app.add_handler(ChatMemberHandler(group_intake.on_my_chat_member, ChatMemberHandler.MY_CHAT_MEMBER),
+                    group=group_guard.GATE_GROUP)
     app.add_handler(MessageHandler(filters.COMMAND,
                     feat_intake.disarm_web_photo_target_on_command), group=-2)
     app.add_handler(TypeHandler(Update, apologize_for_late_update), group=-1)
@@ -2421,6 +2447,8 @@ def main():
             builder = add_gu(tg_retry.make_get_updates_request())
     from intake import bridge_relay
     bridge_relay.wrap_builder_request(builder)
+    from core import group_intake
+    group_intake.wrap_builder_request(builder)  # GROUPINTAKE: never quote / react to a synthetic group message id
     # Some narrow test doubles predate PTB's post_init builder hook.
     # Production PTB always has it; retaining this fallback keeps startup
     # registration testable without weakening the real startup behavior.

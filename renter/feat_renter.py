@@ -1859,6 +1859,8 @@ def build_application(token):
            .post_init(renter_menu.post_init).build())
     # Group -1 gate matches ONLY a message over the limit, so a normal message still reaches the handler that
     # matches it first (CB3 contact order unchanged).
+    from core import group_guard  # GROUPGUARD 29/11: the renter bot answers private chats only
+    group_guard.register(app)
     app.add_handler(FloodGate(_flood, flood_guard), group=-2)
     app.add_handler(TypeHandler(Update, apologize_for_late_update), group=-1)
     app.add_handler(CommandHandler("start", on_start))
