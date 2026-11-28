@@ -146,7 +146,8 @@ def test_3b_bot_send_from_the_client_listing_button_after_fifty_sends(h):
     out, exc = tap_safe(h, FREE, f"client:send:{cid}:{lid}")
     assert exc is None, exc
     assert not [t for t in texts(out) if QUOTA_TEXT.search(t)], texts(out)
-    assert "send2client:done" in cb_list(out), (texts(out), cb_list(out))
+    # BWFIX2 G (28/11): "Gửi N" composes the message at once (no re-opened picker).
+    assert "send2client:copy" in cb_list(out), (texts(out), cb_list(out))
 
 
 def test_3c_no_premium_hint_on_the_send_button_or_in_the_send_flow(h):
