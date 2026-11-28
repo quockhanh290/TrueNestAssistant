@@ -12,7 +12,9 @@ from core.utils import webapp_url
 def _client_button(client_id, name, number=1):
     # BTNFIT: the numbered line above carries the name; the button only says
     # which line it belongs to ("1. Mở"), so 3 buttons per row never get cut.
-    return InlineKeyboardButton(f"{number}. Mở", callback_data=f"client:{client_id}:0:a:a")
+    # APPLINK2 (Khanh 29/11): same slot, but it opens the client's screen in the
+    # Mini App (one tap to edit) instead of the bot card.
+    return InlineKeyboardButton(f"{number}. Mở", web_app=WebAppInfo(url=webapp_url(f"/clients/{client_id}")))
 
 
 def _line(kind, row, broker_id, number=1):

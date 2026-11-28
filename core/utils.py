@@ -33,6 +33,16 @@ def webapp_url(path="/", ui=None, **params):
     return f"{url}?{urlencode(params)}"
 
 
+def viewing_detail_url(viewing_id):
+    """APPLINK2 (Khanh 29/11): the Mini App screen of this one viewing, or None.
+
+    /viewings/:id exists only in v3 (webapp/static/v3/pages-viewings.js); v2 has
+    no such route, so a v2 bot keeps its old buttons."""
+    if not viewing_id or config.WEBAPP_UI != "v3":
+        return None
+    return webapp_url("/viewings/" + str(viewing_id))
+
+
 def menu_button_keyboard():
     """Return the one-button shortcut to the current main menu."""
     return InlineKeyboardMarkup([[
@@ -980,8 +990,11 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
                                   callback_data=f"cfm:save:{l['id']}")],
             [InlineKeyboardButton("✨ Thêm điểm nổi bật",
                                   callback_data=f"cfm:add_hl:{l['id']}")],
+            # APPLINK2 (Khanh 29/11): the form opens straight from the card (was Sửa > picker > app, 2 taps).
             [InlineKeyboardButton("✏️ Sửa",
-                                  callback_data=f"cfm:edit:{l['id']}")],
+                                  callback_data=f"cfm:edit:{l['id']}"),
+             InlineKeyboardButton("📱 Sửa trong app",
+                                  web_app=WebAppInfo(url=webapp_url(f"/listings/{l['id']}/edit")))],
         ]
         if guessed & {"district", "ward"}:
             rows.insert(1, [InlineKeyboardButton("📍 Đổi khu vực",

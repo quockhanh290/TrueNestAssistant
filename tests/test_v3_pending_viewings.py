@@ -288,5 +288,7 @@ def test_bot_share_booking_detail_button_opens_viewings_pending_tab(monkeypatch,
     callbacks = [b.callback_data for row in markup.inline_keyboard for b in row if getattr(b, "callback_data", None)]
     assert {"vw:cf:vw:empty", "vw:rs:vw:empty", "vw:dc:vw:empty"} <= set(callbacks), "ba nút xử lý giữ nguyên"
     urls = _web_app_urls(markup)
-    assert [u for _t, u in urls if TARGET_RE.match(u)], \
-        "nút Xem chi tiết phải mở /viewings?tab=pending, đang là: %s" % urls
+    # APPLINK2 (Khanh 29/11) replaces spec 23/11 mục 4 for this button: v3 opens this very viewing
+    # (/viewings/:id); the pending tab stays the target without a viewing id and in v2 (tests/test_applink2.py).
+    assert [u for _t, u in urls if u == "https://x.example/v3/viewings/vw:empty"], \
+        "nút Xem chi tiết phải mở /viewings/vw:empty, đang là: %s" % urls

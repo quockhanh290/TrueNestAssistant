@@ -196,6 +196,8 @@ def _deal_card_content(uid, deal):
          InlineKeyboardButton(date_label, callback_data=f"deal:{date_code}:{deal_id}")],
         [InlineKeyboardButton(notes_label, callback_data=f"deal:{notes_code}:{deal_id}"),
          InlineKeyboardButton("🗑 Xóa giao dịch", callback_data=f"deal:del:{deal_id}")],
+        # APPLINK2 (Khanh 29/11): the whole deal form in one tap, beside the typed edits.
+        [InlineKeyboardButton("📱 Sửa trong app", web_app=WebAppInfo(url=webapp_url(f"/deals/{deal_id}")))],
         [InlineKeyboardButton("⬅️ Quay lại", callback_data="cms:cur")],
     ])
     return text, kb
