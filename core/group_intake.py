@@ -71,7 +71,11 @@ class _PrivateChat:
         self.title = None
 
     async def send_action(self, action, **kwargs):
-        return await self._bot.send_chat_action(self.id, action)
+        # tg_rate_limit: "typing" goes through the one soft-signal path (core/utils.send_soft_signal,
+        # dropped when the limiter is short); no other chat action is sent for a relayed group post.
+        if action == "typing":
+            from core.utils import ChatRef, send_soft_signal
+            await send_soft_signal("typing", ChatRef(self._bot, self.id))
 
     async def send_message(self, text, **kwargs):
         return await self._bot.send_message(self.id, text, **_no_quote(kwargs))
