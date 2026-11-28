@@ -44,8 +44,16 @@ def _same_value(left, right):
 def _rule_candidates(text):
     from intake import parser as listing_parser
     fields = (listing_parser.parse_listing(str(text or "")).get("fields") or {})
-    return {key: value for key, value in fields.items()
-            if key not in ("description", "photo_count") and value is not None}
+    out = {key: value for key, value in fields.items()
+           if key not in ("description", "photo_count") and value is not None}
+    if "bathrooms" not in out:
+        # BWFIX E (28/11): câu trả lời "2 phòng tắm" — parser bài đăng chỉ đọc WC/bath. Chỉ thêm ở
+        # đường trả lời thẻ/form, không đổi parser bài đăng (bộ chuẩn đông cứng giữ nguyên).
+        m = re.search(r"(?<!\d)(\d{1,2})\s*(?:phong\s*tam|ptam)\b",
+                      listing_parser._strip_accents(listing_parser._norm(str(text or ""))))
+        if m:
+            out["bathrooms"] = float(m.group(1))
+    return out
 
 
 def reply_rules_certainty(card_parsed, text):

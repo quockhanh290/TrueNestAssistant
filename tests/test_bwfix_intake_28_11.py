@@ -173,3 +173,45 @@ class TestStartTwiceDuringSignup(LinhFlowTest):
         self.assertNotIn("muốn em gọi là anh hay chị", joined)
         self.assertNotIn("onboarding", ctx.user_data)
         self.assertNotIn("onboarding2", ctx.user_data)
+
+
+class TestTypedSupplementWhileFormWaits(LinhFlowTest):
+    """E (kịch bản 10): lưu nháp còn thiếu mục, môi giới gõ chữ bổ sung -> bot nhận chữ, kèm nút form."""
+
+    async def _saved_draft(self, uid):
+        await self.text(uid, _rid("mia"))
+        await self.photo(uid, "mia_a")
+        await self.photo(uid, "mia_b")
+        await self.fire_flush(uid)
+        lid = self.ctx(uid).user_data["confirming"]["listing_id"]
+        await self.cb(uid, f"cfm:save:{lid}")
+        aw = self.ctx(uid).user_data.get("awaiting") or {}
+        self.assertEqual(aw.get("field"), "web_required_fields", self.texts()[-3:])
+        return lid
+
+    def _form_buttons(self, m):
+        kb = m.get("markup")
+        return [b.text for row in (kb.inline_keyboard if kb else []) for b in row]
+
+    async def test_typed_fields_are_read_and_form_button_attached(self):
+        uid = self.broker(phone="0905123456")
+        lid = await self._saved_draft(uid)
+        n = len(self.outbox)
+        await self.text(uid, "Sơn Trà, 2 phòng tắm, trống ngay")
+        new = self.outbox[n:]
+        joined = "\n".join(m["text"] for m in new)
+        self.assertNotIn("mở lại form giúp em", joined)
+        self.assertIn("Em đã ghi", joined)
+        p = db.get_listing(lid)["parsed"]
+        self.assertEqual(p.get("district"), "Sơn Trà")
+        self.assertEqual(p.get("bathrooms"), 2)
+        self.assertTrue(any("Mở form bổ sung" in self._form_buttons(m) for m in new))
+
+    async def test_unreadable_text_still_offers_the_form(self):
+        uid = self.broker(phone="0905123456")
+        await self._saved_draft(uid)
+        n = len(self.outbox)
+        await self.text(uid, "ok em")
+        new = self.outbox[n:]
+        self.assertTrue(any("Mở form bổ sung" in self._form_buttons(m) for m in new),
+                        [m["text"] for m in new])

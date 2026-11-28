@@ -489,6 +489,47 @@ async def _send_supplement_result(ctx, uid, chat_id, listing_id, result):
     return sent
 
 
+def _form_button(listing_id):
+    from core.utils import webapp_url
+    return InlineKeyboardMarkup([[InlineKeyboardButton(
+        "Mở form bổ sung", web_app=WebAppInfo(url=webapp_url(f"/listings/{listing_id}/edit")))]])
+
+
+async def _web_wait_text_supplement(ctx, uid, chat_id, listing, text, reply):
+    """BWFIX E (kịch bản 10, 28/11): nháp đang chờ form bổ sung, môi giới gõ chữ ("Sơn Trà, 2 phòng tắm,
+    trống ngay"). Đọc chữ bằng bộ đọc trả lời thẻ sẵn có (db.understand_reply); ghi được mục nào thì báo
+    và nói mục còn thiếu; không đọc được thì nhắc mở form. Mọi câu kèm nút mở form."""
+    listing_id = listing["id"]
+    pn = get_pronoun(uid)
+    try:
+        result = await asyncio.to_thread(
+            db.understand_reply, uid, listing_id, text, source="bot", reply_to="card")
+    except Exception:
+        log.exception("web-wait supplement failed")
+        result = {"ok": False}
+    if result.get("ok") and result.get("kind") == "negative_price":
+        await reply(negative_price_text(uid), reply_markup=_form_button(listing_id))
+        return
+    updated = [f for f in (result.get("updated") or []) if f] if result.get("ok") else []
+    if not updated:
+        await reply(f"Tin này đang chờ bổ sung trên form. Em chưa đọc ra mục nào trong câu này, "
+                    f"{pn} gõ rõ hơn (vd: Sơn Trà, 2 phòng tắm, trống ngay) hoặc bấm Mở form bổ sung "
+                    "bên dưới giúp em nhé.",
+                    reply_markup=_form_button(listing_id))
+        return
+    db.reply_log.record_reply(uid, listing_id, text, intent=result.get("intent"),
+                              fields=result.get("fields"))
+    fresh = db.get_listing(listing_id) or listing
+    done = ", ".join(listing_rules.listing_field_label(f).lower() for f in updated)
+    missing = listing_rules.critical_missing_fields(fresh)
+    if missing:
+        rest = ", ".join(listing_rules.listing_field_label(f).lower() for f in missing)
+        msg = f"Em đã ghi: {done}. Căn còn thiếu: {rest}."
+    else:
+        msg = f"Em đã ghi: {done}. Đã đủ các mục bắt buộc rồi ạ."
+    await reply(msg, reply_markup=_form_button(listing_id))
+
+
 def negative_price_text(uid):
     return (f"Em không nhận giá âm ạ. {get_pronoun(uid).capitalize()} gõ lại giá thuê "
             "mỗi tháng giúp em nhé (VD: 13tr).")
@@ -6977,8 +7018,7 @@ async def _handle_answer(update, ctx, awaiting, text):
                 chat_id, "Em đã nhận tin mới, đang chờ ảnh hoặc thêm nội dung nhé 📥")
             asyncio.create_task(_flush_after(uid, ctx, _buffers[uid]))
         else:
-            await reply(
-                f"Tin này đang chờ bổ sung trên form. {get_pronoun(uid).capitalize()} mở lại form giúp em nhé.")
+            await _web_wait_text_supplement(ctx, uid, chat_id, listing, text, reply)
         return
 
     parsed = dict(listing["parsed"])
