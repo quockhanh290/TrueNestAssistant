@@ -71,7 +71,7 @@ Nguồn: [Bot FAQ](https://core.telegram.org/bots/faq), mục "My bot is hitting
 
 | Giới hạn | Áp lên | Cầu của mình có đụng không |
 |---|---|---|
-| ~1 tin/giây trong **một chat** (vượt ngắn được, rồi gặp 429) | Từng chat | **Có.** Bài đăng lại đi về chat riêng của chính môi giới với bot (`chat_id = broker_id`), không đi nhóm chung. Một bài cầu dồn ~7 lời gọi vào chat đó trong ~6 s, tức ~1,2/giây. Môi giới chuyển 5 bài một lúc thì ~36 lời gọi trong vài giây. Bộ giới hạn hiện chỉ giới hạn tổng 30/s và nhóm 20/phút, **không giới hạn từng chat riêng**. |
+| ~1 tin/giây trong **một chat** (vượt ngắn được, rồi gặp 429) | Từng chat | **Có.** Bài đăng lại đi về chat riêng của chính môi giới với bot (`chat_id = broker_id`), không đi nhóm chung. Một bài cầu dồn ~7 lời gọi Telegram vào chat đó trong ~6 s (~1,2/giây). Trong đó chỉ 3–4 là tin nhắn; số còn lại là thả cảm xúc và trạng thái "đang gõ", không qua bộ giới hạn từng chat (sửa 28/11). Môi giới chuyển 5 bài một lúc thì ~36 lời gọi trong vài giây. Bộ giới hạn hiện chỉ giới hạn tổng 30/s và nhóm 20/phút, **không giới hạn từng chat riêng**. |
 | ~30 tin/giây cho cả bot | Toàn bot | Chỉ đụng khi rất nhiều người đăng cùng lúc, như tron 100. |
 | 20 tin/phút **mỗi nhóm** | Nhóm | **Không.** Cầu không gửi vào nhóm. Chỉ đụng nếu sau này đăng vào nhóm chung. |
 
@@ -206,9 +206,15 @@ Ghi chú cho từng dòng:
 | Qua Zalo: thẻ đầu tiên tới Zalo | 30 s | **62–65 s** |
 | Qua Zalo: đủ câu trả lời | — | 50–86 s |
 
-**Cái giá của CHATPACE với cầu.** Mỗi bài cầu đăng lại khoảng 7 tin vào chat Telegram của môi giới. 10 bài thành khoảng 70 tin, mà ở mức 1 tin/giây thì mất khoảng 70 s. Thẻ Zalo đầu tiên phải chờ sau phần đăng lại đó. Trong lúc ấy, câu trả lời của chính môi giới đó cũng chờ ở bộ giới hạn, p95 5,8 s.
+**Cái giá của CHATPACE với cầu (sửa 28/11).** Bản trước ghi "mỗi bài đăng lại khoảng 7 tin" là **sai**: 7 là số lời gọi Telegram, kể cả thả cảm xúc và "đang gõ". Đọc vết thì mỗi bài Zalo chỉ có 3–4 tin nhắn vào chat: album đăng lại (dòng nguồn nằm trong chú thích), câu "Đã nhận ảnh…", rồi thẻ hoặc câu "đã lưu nháp" kèm thẻ gửi lại, cộng thêm câu gợi ý ngẫu nhiên khoảng 30% số lần. Bộ giới hạn tính một album là một tin, không tính thành N tin.
 
-Hướng giảm, chưa làm: bớt số tin đăng lại vào Telegram cho bài cầu, hoặc gom thành một tin. Việc này cần Khanh quyết.
+**30 giây thiếu nằm ở đâu.** Thẻ đầu tới lúc 62–65 s không phải vì tin xếp hàng trong chat. Vết `per_broker` của don10 cho thấy làn cầu mở theo từng đợt 3 môi giới: thẻ đầu tới lúc 7 / 38 / 64 / 87 s. Nguyên nhân là trần 3 làn: mỗi làn giữ một môi giới tới hết 10 bài (~28 s, vì album phải chờ nhịp ~1 tin/giây của chat), nên môi giới thứ 4–10 chờ trọn đợt trước. Khi làn đã mở, thẻ tới sau ~6–7 s, xếp sau ~5 album và 3 câu báo cùng chat. Phần đó là phụ.
+
+**Cách sửa đã chọn (28/11), rẻ nhất mà đạt cổng:**
+1. LANEFAIR (`broker_clients/feat_match.py`): hết làn mà có môi giới khác đang chờ thì làn đang chạy làm xong một bài rồi nhường; môi giới chờ lâu nhất được mở trước. Trong một môi giới, bài vẫn nối tiếp và đúng thứ tự. Không cắt tin, không đổi bộ giới hạn. Thẻ đầu: 62–87 s → 11–12 s (cổng ≤ 15 s).
+2. BRIDGEMERGE (`intake/feat_intake.py`): câu "đã lưu nháp…" nằm ở đầu thẻ gửi lại qua cầu, một tin thay hai. Bỏ câu gợi ý ngẫu nhiên cho bài cầu. Kết quả: tối đa 3 tin một bài.
+
+Không chọn ưu tiên thẻ trong cùng chat, vì vết cho thấy thời gian chờ trong chat chỉ 6–7 s; phần lớn thời gian mất ở chỗ chờ làn.
 
 Lệnh chạy lại:
 - `bridge_load.py --all --mode don10 --don-ch zalo --levels 10 [--no-chatpace]`

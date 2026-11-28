@@ -391,8 +391,11 @@ async def _resend_restored_confirming(ctx, chat_id, uid):
     return True
 
 
-async def _send_current_confirming_card(ctx, chat_id, uid, listing_id):
-    """Render the current waiting-for-save card after its photos changed."""
+async def _send_current_confirming_card(ctx, chat_id, uid, listing_id, note=""):
+    """Render the current waiting-for-save card after its photos changed.
+
+    `note` goes above the summary in the same message (BRIDGEMERGE 28/11: the queue
+    sentence rides on the resent card, one bridge message instead of two)."""
     confirming = ctx.user_data.get(_cc.CK()) or {}
     if confirming.get("listing_id") != listing_id:
         return False
@@ -402,6 +405,8 @@ async def _send_current_confirming_card(ctx, chat_id, uid, listing_id):
     text, keyboard = _confirm_summary(
         listing, get_pronoun(uid), confirming.get("phone_note", ""),
         confirming.get("forward_source", ""), hl_stage=False)
+    if note:
+        text = note + "\n\n" + text
     sent = await _send_summary_card(
         ctx, chat_id, text, reply_markup=keyboard,
         relay_kind="card" if confirming.get("forward_source") in ("Zalo", "WhatsApp") else "card_tg")
@@ -3134,7 +3139,9 @@ async def _process_buffer_in_channel(uid, buf, ctx, field_overrides=None,
         result["fields"].update({k: v for k, v in field_overrides.items()
                                  if v is not None})
 
-    if not buf.get("photo_ack_sent"):
+    # LANEFAIR 28/11 (Khanh duyệt ≤ 3 tin mỗi bài cầu): bài từ Zalo/WA đã có album + "Đã nhận ảnh"
+    # + thẻ; câu "em đang làm" ngẫu nhiên chỉ thêm một tin vào chat đang bị giới hạn ~1 tin/giây.
+    if not buf.get("photo_ack_sent") and not _buf_from_bridge(buf):
         await _best_effort(
             "listing hint", maybe_send_hint_to_chat, ctx, chat_id)
     await _best_effort(
@@ -3200,13 +3207,22 @@ async def _process_buffer_in_channel(uid, buf, ctx, field_overrides=None,
         retry = "\n".join(confirming_data["field_errors"])
         prefix = (retry + "\n\n" if retry else "")
         bridge_channel = bridge_db.active_channel(uid)
-        with relay_as("card") if bridge_channel else nullcontext():
-            await ctx.bot.send_message(
-                chat_id,
-                prefix + f"Em đã lưu nháp tin này rồi 📝"
-                f" {get_pronoun(uid).capitalize()} xác nhận tin trước xong, em hiện tin này tiếp nhé!",
-                **send_kw)
-        resent = await _resend_restored_confirming(ctx, chat_id, uid)
+        queued_note = (prefix + f"Em đã lưu nháp tin này rồi 📝"
+                       f" {get_pronoun(uid).capitalize()} xác nhận tin trước xong, em hiện tin này tiếp nhé!")
+        resent = folded = False
+        if bridge_channel:
+            # BRIDGEMERGE 28/11 (Khanh: tối đa 3 tin một bài cầu): Q1 BRIDGEACK gửi lại thẻ đang
+            # chờ qua cầu; câu báo hàng chờ đi chung tin đó thay vì thành tin thứ 4.
+            resent = await _resend_restored_confirming(ctx, chat_id, uid)
+            open_card = ctx.user_data.get(_cc.CK())
+            if not resent and open_card:
+                folded = await _send_current_confirming_card(
+                    ctx, chat_id, uid, open_card["listing_id"], note=queued_note)
+        if not folded:
+            with relay_as("card") if bridge_channel else nullcontext():
+                await ctx.bot.send_message(chat_id, queued_note, **send_kw)
+        if not bridge_channel:
+            resent = await _resend_restored_confirming(ctx, chat_id, uid)
         current_card = ctx.user_data.get(_cc.CK())
         queue = ctx.user_data.get(_cc.QK()) or []
         if current_card is None and any(item is confirming_data for item in queue):
@@ -3219,7 +3235,7 @@ async def _process_buffer_in_channel(uid, buf, ctx, field_overrides=None,
             else:
                 ctx.user_data.pop(_cc.QK(), None)
         else:
-            if bridge_channel and not resent and current_card:
+            if bridge_channel and not resent and not folded and current_card:
                 await _send_current_confirming_card(
                     ctx, chat_id, uid, current_card["listing_id"])
             return listing_id

@@ -887,6 +887,11 @@ BRIDGE_NTYPES = ("bridge_forward", "bridge_answer")
 # 37-40 s at 2/4, 36-48 s at 8/16 (8/16 saturate Telegram 30/s, loop stalls ~10 s). The 30/s
 # budget, not the lane count, bounds bridge posts: see .coord/bridgeload/scale-research.md.
 _bridge_lanes = {}          # lane key (broker id, or "?" when the payload has none) -> Task
+# LANEFAIR (28/11): when every lane is busy and another broker waits, a lane yields after one row
+# and the broker served longest ago goes next. Measured before (don10 zalo, 10 brokers x 10 posts):
+# a lane kept one broker for all 10 rows (~28 s, the album send waits on ~1 msg/s per chat), so
+# brokers 4-10 got their first card at 38 / 64 / 87 s.
+_bridge_served = {}         # lane key -> monotonic time its lane last yielded or finished
 
 
 def _bridge_parallel():
@@ -927,8 +932,16 @@ def _bridge_rows(key=None, limit=200):
     return out
 
 
+def _others_waiting(key):
+    """True when every lane is taken and some other broker has a row but no lane."""
+    if len(_bridge_lanes) < _bridge_parallel():
+        return False
+    return any(_bridge_lane_key(n) not in _bridge_lanes for n in _bridge_rows())
+
+
 async def _run_bridge_lane(ctx, key):
-    """Drain one broker's bridge rows in order; the lane closes when none are left."""
+    """Drain one broker's bridge rows in order; the lane closes when none are left, or after a
+    row when the lanes are full and another broker waits (LANEFAIR)."""
     try:
         while True:
             rows = _bridge_rows(key, limit=200 if key == "?" else 20)
@@ -936,22 +949,34 @@ async def _run_bridge_lane(ctx, key):
                 return        # no await between this check and the pop below
             for n in rows:
                 await _send_bridge_row(ctx, n)
+                if key != "?" and _others_waiting(key):
+                    return
     finally:
         _bridge_lanes.pop(key, None)
+        _bridge_served[key] = _clock()
+        try:
+            dispatch_bridge_outbox(ctx)      # hand the freed lane on now, not at the next 250 ms tick
+        except RuntimeError:                 # no running loop (shutdown)
+            pass
 
 
 def dispatch_bridge_outbox(ctx):
     """Open a lane for every broker with waiting rows (oldest first) that has none yet.
     Returns at once; the 250 ms job calls this."""
     cap = _bridge_parallel()
+    if len(_bridge_lanes) >= cap:
+        return
     loop = asyncio.get_running_loop()
+    waiting = []                    # brokers without a lane, oldest waiting row first
     for n in _bridge_rows():
-        if len(_bridge_lanes) >= cap:
-            break
         key = _bridge_lane_key(n)
-        if key not in _bridge_lanes:
-            _bridge_lanes[key] = loop.create_task(_run_bridge_lane(ctx, key),
-                                                  name=f"bridge_lane:{key}")
+        if key not in _bridge_lanes and key not in waiting:
+            waiting.append(key)
+    # LANEFAIR: never served (or served longest ago) first; ties keep the oldest-row order
+    waiting.sort(key=lambda k: _bridge_served.get(k, float("-inf")))
+    for key in waiting[:cap - len(_bridge_lanes)]:
+        _bridge_lanes[key] = loop.create_task(_run_bridge_lane(ctx, key),
+                                              name=f"bridge_lane:{key}")
 
 
 async def drain_bridge_outbox():

@@ -63,6 +63,7 @@ ap.add_argument("--mode", default="tron", choices=["tron", "motkenh", "don10"],
                 help="tron: moi nguoi 3 bai Zalo+WA+TG cung luc; motkenh: moi nguoi 1 kenh (2/5 Zalo, 2/5 WA, 1/5 TG); "
                      "don10: moi nguoi chuyen DON 10 bai mot luc (--don-ch)")
 ap.add_argument("--no-chatpace", action="store_true", help="tat gioi han theo chat de do truoc/sau")
+ap.add_argument("--no-lanefair", action="store_true", help="tat nhuong lan LANEFAIR de do phan dong gop")
 ap.add_argument("--don-ch", default="tg", choices=["tg", "zalo", "whatsapp"], help="don10: kenh chuyen 10 bai")
 ap.add_argument("--tg-chat-burst", type=int, default=5,
                 help="Telegram gia: moi chat rieng cho don N tin tao moi roi nap 1 tin/giay, vuot thi 429 "
@@ -79,7 +80,7 @@ if args.all:
             busy = "may ban" if load > 30 else ""
             tag = f"_{args.mode}" + (f"_{args.don_ch}" if args.mode == "don10" else "") + (f"_{args.label}" if args.label else "")
             out = WORK / f"out{tag}_{n}_{rep}.json"
-            cmd = [sys.executable, __file__, "--n", str(n), "--rep", str(rep), "--out", str(out), "--don-ch", args.don_ch, *(["--no-chatpace"] if args.no_chatpace else []),
+            cmd = [sys.executable, __file__, "--n", str(n), "--rep", str(rep), "--out", str(out), "--don-ch", args.don_ch, *(["--no-chatpace"] if args.no_chatpace else []), *(["--no-lanefair"] if args.no_lanefair else []),
                    "--busy", busy, "--cpu-load", str(load), "--prof", "--label", args.label, "--mode", args.mode]
             print("RUN", cmd[2:], "cpu10s=", load, busy, flush=True)
             subprocess.run(cmd, check=False, stdout=subprocess.DEVNULL)
@@ -124,7 +125,8 @@ _real_connect = sqlite3.connect
 import weakref
 LIVE_CONNS = weakref.WeakSet()
 TX_SEEN = {}          # id(conn) -> [first_seen, thread_id, stack luc thay lan dau, conn_ref]
-LONG_TX = []          # giao dich ghi giu > 0,5 s: (giay, cho bat dau)
+LONG_TX = []          # giao dich ghi giu > 0,5 s: (giay, cho bat dau)
+TX_TOTAL = [0, 0.0]   # tu kiem: so giao dich bo quet thay, giu lau nhat (s)
 LOCK_EVENTS = []      # moi lan "database is locked": nan nhan + nguoi dang giu
 
 
@@ -155,6 +157,7 @@ def _tx_watch():
                 TX_SEEN[k] = [t, tid, _stack_of(tid) if tid else [], weakref.ref(c)]
         for k in [k for k in TX_SEEN if k not in live]:
             t0, tid, st, _ = TX_SEEN.pop(k)
+            TX_TOTAL[0] += 1; TX_TOTAL[1] = max(TX_TOTAL[1], t - t0)
             if t - t0 > 0.5:
                 LONG_TX.append((round(t - t0, 2), " < ".join(st[:4]) or "?"))
         time.sleep(0.05)
@@ -373,6 +376,9 @@ async def _tap_pr(self, callback, args, kwargs, endpoint, data, rate_limit_args)
             LIMWAIT[endpoint].append(first[0] - t_in)
             LIMWAIT["_low" if low else "_high"].append(first[0] - t_in)
 _trl.IntakeRateLimiter.process_request = _tap_pr
+if args.no_lanefair:    # do phan dong gop cua LANEFAIR: lan khong nhuong giua chung
+    from broker_clients import feat_match as _fm_nolf
+    _fm_nolf._others_waiting = lambda key: False
 if args.no_chatpace:    # do "truoc": tat gioi han theo chat (CHATPACE) de so
     _trl.IntakeRateLimiter._chat_bucket = lambda self, endpoint, data: None
 def _fake_call_model(text, *, timeout=8):
@@ -900,7 +906,7 @@ def summarise(uids, t0, t1, lag):
     cm = DB_STATS["commit_ms"]
     locked_log = sum(1 for l in LOGREC if "database is locked" in l[2].lower())
     lt = collections.Counter(w for _, w in LONG_TX)
-    out["long_tx"] = {"n": len(LONG_TX), "max_s": max((d for d, _ in LONG_TX), default=None),
+    out["long_tx"] = {"seen_total": TX_TOTAL[0], "seen_max_s": round(TX_TOTAL[1], 2), "n": len(LONG_TX), "max_s": max((d for d, _ in LONG_TX), default=None),
                       "top": [(w, n, max(d for d, ww in LONG_TX if ww == w)) for w, n in lt.most_common(6)]}
     out["lock_events"] = LOCK_EVENTS[:8]
     out["sqlite"] = {"commits": len(cm), "commit_sum_s": round(sum(cm) / 1000, 1), "commit_ms_p95": pct(cm, 95),
@@ -962,7 +968,14 @@ def summarise(uids, t0, t1, lag):
                         "tg_kinds_before_card": dict(collections.Counter(
                             ("album" if s_[1] == "sendMediaGroup" else (s_[3] or "")[:18]) for s_ in tg if fc_tg and s_[0] < fc_tg))})
         out["don10"]["per_broker"] = per
+        # tin Telegram cua moi bai (album, "Da nhan anh", the/"da luu nhap", cau goi y...): Khanh duyet <= 3
+        mpp = [sum(1 for s_ in BY_UID[u] if s_[0] >= d["t0"]) / 10 for u, d in DON.items()]
+        out["don10"]["tg_msgs_per_post"] = {"avg": round(sum(mpp) / len(mpp), 2), "max": max(mpp)}
+        out["don10"]["tg_kinds_all"] = dict(collections.Counter(
+            ("album" if s_[1] == "sendMediaGroup" else (s_[3] or "")[:22]) for u, d in DON.items()
+            for s_ in BY_UID[u] if s_[0] >= d["t0"]).most_common(12))
         out["PASS"] = bool(out["tg_429"]["n"] == 0 and all(d.get("drafts") == 10 and d.get("cards") for d in DON.values())
+                           and max(mpp) <= 3
                            and out["ordering_violations"] == 0 and out["sqlite"]["locked"] == 0 and out["log_errors"] == 0)
         return out
     a = out["all"]
