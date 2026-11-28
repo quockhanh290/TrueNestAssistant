@@ -556,17 +556,82 @@ def recent_duplicate_deal_id(broker_id, client_id, listing_id, path=None):
         return row["id"] if row else None
 
 
+# BWFIX2 A (broker-walk 28/11, kịch bản 21): a listing the broker just marked rented is the deal he wants to
+# write.  The clients that were sent it, viewed it, chose it or have a viewing on it are the candidates.
+JUST_RENTED_WINDOW_S = 14 * 86400
+
+
+def client_listing_links(client, path=None):
+    """{listing_id: last touch ts} for one client: sent, viewed, chosen and viewing listings."""
+    links = {}
+
+    def touch(lid, ts):
+        if lid:
+            links[lid] = max(links.get(lid, 0), float(ts or 0))
+
+    for s in client.get("sent_listings") or []:
+        if isinstance(s, dict):
+            touch(s.get("id"), s.get("sent_at"))
+        else:
+            touch(s, 0)
+    for lid in client.get("viewed_listings") or []:
+        touch(lid if isinstance(lid, str) else (lid or {}).get("id"), 0)
+    choice = client.get("client_choice")
+    if isinstance(choice, str):
+        try:
+            choice = json.loads(choice)
+        except ValueError:
+            choice = {"id": choice}
+    if isinstance(choice, dict):
+        touch(choice.get("id"), choice.get("chosen_at"))
+    from .viewings import client_viewings
+    for v in client_viewings(client["id"], path=path, broker_id=client.get("broker_id")):
+        for lid in v.get("listing_ids") or []:
+            touch(lid, v.get("updated_at") or v.get("scheduled_at"))
+    return links
+
+
+def recently_rented_listing_ids(broker_id, window_s=JUST_RENTED_WINDOW_S, path=None):
+    """Own listings that are rented now and were marked rented in the window, newest mark first."""
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT l.id, MAX(e.created_at) AS at FROM tg_listings l"
+            " JOIN tg_events e ON e.listing_id = l.id AND e.new_status = 'rented'"
+            " WHERE l.broker_id = ? AND l.status = 'rented' AND e.created_at > ?"
+            " GROUP BY l.id ORDER BY at DESC", (broker_id, _now() - window_s)).fetchall()
+    return [r["id"] for r in rows]
+
+
 def suggested_deal_pairs(broker_id, path=None):
     """Candidate (client, listing) pairs for deal entry.
 
-    Client must have status rented/deposited/negotiating AND have viewed at
-    least one listing; the most recently viewed listing is paired.
+    First (BWFIX2 A): every listing marked rented in the last 14 days, newest first, paired with each
+    client linked to it (sent / viewed / chosen / viewing), whatever the client's status (a cancelled
+    client never: a deal cannot be written for him).
+    Then: client with status rented/deposited/negotiating AND at least one viewed listing; the most
+    recently viewed listing is paired.  Sorted: rented first, then deposited, then negotiating.
     Pairs that already have a recorded deal are skipped.
-    Sorted: rented first, then deposited, then negotiating.
     """
     rank = {"rented": 0, "deposited": 1, "negotiating": 2}
+    every = list_clients(broker_id, limit=10000, path=path)
+    first, seen = [], set()
+    rented_ids = recently_rented_listing_ids(broker_id, path=path)
+    if rented_ids:
+        links = {c["id"]: client_listing_links(c, path=path) for c in every
+                 if c.get("status") != "cancelled"}
+        for lid in rented_ids:
+            l = get_listing(lid, path=path)
+            if not l or l.get("broker_id") != broker_id:
+                continue
+            linked = sorted((c for c in every if lid in links.get(c["id"], {})),
+                            key=lambda c: -links[c["id"]][lid])
+            for c in linked:
+                if deal_exists(broker_id, c["id"], lid, path=path):
+                    continue
+                first.append({"client": c, "listing": l, "rank": -1})
+                seen.add((c["id"], lid))
     out = []
-    for c in list_clients(broker_id, path=path):
+    for c in every:
         st = c.get("status")
         if st not in rank:
             continue
@@ -574,6 +639,8 @@ def suggested_deal_pairs(broker_id, path=None):
         if not viewed:
             continue
         listing_id = viewed[-1]
+        if (c["id"], listing_id) in seen:
+            continue
         l = get_listing(listing_id, path=path)
         if not l or l.get("broker_id") != broker_id or l.get("status") == "deleted":
             continue
@@ -581,4 +648,4 @@ def suggested_deal_pairs(broker_id, path=None):
             continue
         out.append({"client": c, "listing": l, "rank": rank[st]})
     out.sort(key=lambda p: (p["rank"], -p["client"]["updated_at"]))
-    return out
+    return first + out

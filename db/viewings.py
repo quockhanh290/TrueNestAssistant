@@ -2,6 +2,7 @@
 from contextlib import closing
 import datetime
 import html
+import re
 import sqlite3
 import uuid
 
@@ -262,8 +263,26 @@ def create_viewing(broker_id, client_id=None, client_name="", listing_id=None,
     return insert(connection)
 
 
+# BWFIX2 C (28/11): the booking note "Khách chưa chọn giờ, anh gọi khách để chốt giờ." only holds while
+# the booking waits for the broker.  Once the broker picked the hour it is false, so it is dropped on
+# confirm/reschedule and never shown for a viewing that is no longer pending (older rows too).
+_NO_TIME_HEAD = "Khách chưa chọn giờ, "
+_NO_TIME_TAIL = " gọi khách để chốt giờ."
+
+
+def drop_no_time_note(notes):
+    """notes without the "Khách chưa chọn giờ" line (any pronoun in the middle)."""
+    lines = str(notes or "").split("\n")
+    kept = [line for line in lines
+            if not (line.startswith(_NO_TIME_HEAD) and line.endswith(_NO_TIME_TAIL)
+                    and len(line) <= len(_NO_TIME_HEAD) + len(_NO_TIME_TAIL) + 12)]
+    return "\n".join(kept).strip("\n")
+
+
 def _parse_viewing_row(row):
     d = dict(row)
+    if d.get("status") not in (None, "pending") and isinstance(d.get("notes"), str):
+        d["notes"] = drop_no_time_note(d["notes"])
     # Legacy share bookings stored a private sb:<hex> id in the note.  Keep
     # the provenance label for broker/client reads, but never expose the id.
     if isinstance(d.get("notes"), str):

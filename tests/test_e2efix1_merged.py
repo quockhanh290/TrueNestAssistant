@@ -163,7 +163,7 @@ def test_bot_and_web_merge_report_new_and_existing_rental(monkeypatch):
     asyncio.run(feat_deals._handle_add_deal(
         update, ctx, {"client_id": client, "listing_id": new_lid}, "2tr"))
     # feat_deals.py: merged confirmation line (UX-BROKER-REST item 14, 24/11: part of the "Đã lưu deal" message).
-    assert any(r.startswith("Đã lưu deal ") and r.endswith(" đã chuyển sang Đã cho thuê.") for r in replies), replies
+    assert any(r.startswith("Đã lưu giao dịch ") and r.endswith(" đã chuyển sang Đã cho thuê.") for r in replies), replies
 
     old_lid = _listing(status="rented")
     web_client = db.create_client(BROKER, name="Web")

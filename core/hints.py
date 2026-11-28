@@ -34,7 +34,7 @@ HINTS = {
     ),
     "deals": (
         "💰 <b>Hoa hồng</b>\n\n"
-        "Theo dõi hoa hồng từ các deal đã chốt.\n"
+        "Theo dõi hoa hồng từ các giao dịch đã chốt.\n"
         "Em tính 20% platform tự động, {pn} chỉ cần up bill."
     ),
     "match": (

@@ -230,12 +230,12 @@ async def _apply_rented(update: Update, ctx: ContextTypes.DEFAULT_TYPE, listing_
     offer = deals.offer_deal_after_status(q.from_user.id, "rented", result.get("kind"))
     buttons = []
     if offer:
-        buttons.append([InlineKeyboardButton("📝 Ghi deal", callback_data="deal:new")])
+        buttons.append([InlineKeyboardButton("📝 Ghi giao dịch", callback_data="deal:new")])
     buttons.append([back_button])
     await natural_delay(update)
     text = f"Đã đánh dấu cho thuê 🔑 Chúc mừng {get_pronoun(q.from_user.id)}!"
     if offer:
-        text += "\n\n📝 Ghi deal để tính hoa hồng nhé?"
+        text += "\n\n📝 Ghi giao dịch để tính hoa hồng nhé?"
     await q.edit_message_text(text, reply_markup=InlineKeyboardMarkup(buttons))
     from listings import feat_rented_by      # DEAL30 D7
     await feat_rented_by.ask_after_rented(getattr(ctx, "bot", None), q.from_user.id, listing_id, result.get("kind"))
@@ -547,8 +547,8 @@ async def set_status_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         return
     text, kb = _detail_content(l, page, filt)
     if deals.offer_deal_after_status(q.from_user.id, new_status, result.get("kind")):
-        kb = InlineKeyboardMarkup([[InlineKeyboardButton("📝 Ghi deal", callback_data="deal:new")]] + list(kb.inline_keyboard))
-        text = (f"🔑 Đã chuyển sang Đã cho thuê. {get_pronoun(q.from_user.id).capitalize()} ghi deal luôn để tính hoa hồng nhé?\n\n" + text)
+        kb = InlineKeyboardMarkup([[InlineKeyboardButton("📝 Ghi giao dịch", callback_data="deal:new")]] + list(kb.inline_keyboard))
+        text = (f"🔑 Đã chuyển sang Đã cho thuê. {get_pronoun(q.from_user.id).capitalize()} ghi giao dịch luôn để tính hoa hồng nhé?\n\n" + text)
     await natural_delay(update)
     await q.edit_message_text(text, parse_mode="HTML", reply_markup=kb)
     if new_status == "rented":

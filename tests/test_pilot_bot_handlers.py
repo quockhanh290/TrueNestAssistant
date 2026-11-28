@@ -99,7 +99,7 @@ def test_recording_deal_on_bot_sends_no_fee_message_during_pilot():
             update, ctx, {"client_id": client_id, "client_name": "Khách",
                           "listing_id": None}, "15tr"),
         BROKER, text="15tr"))
-    assert len(messages) == 1 and "Đã lưu deal" in messages[0]["text"]
+    assert len(messages) == 1 and "Đã lưu giao dịch" in messages[0]["text"]
     # Mutation proof: unconditionally sending payment_instructions_text makes red.
 
 
@@ -259,7 +259,7 @@ def test_pilot_off_confirmation_uses_real_callback_path_and_is_reusable(monkeypa
     asked = asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN, callback="pilotmode:off"))
     assert gate.pilot_mode_status()["enabled"] is True
     # feat_premium.py:pilot_mode_cb: this is the exact off-question template.
-    assert asked[-1]["text"] == "Tắt chế độ dùng thử? Các deal đã ghi vẫn được miễn phí sàn."
+    assert asked[-1]["text"] == "Tắt chế độ dùng thử? Các giao dịch đã ghi vẫn được miễn phí sàn."
 
     round_before = gate.pilot_mode_status()["round_no"]
     asyncio.run(bot_call(feat_premium.pilot_mode_cb, ADMIN, callback="pilotmode:cancel"))

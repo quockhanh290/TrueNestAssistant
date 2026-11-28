@@ -7,7 +7,7 @@ import random
 import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, InputMediaPhoto, Update, WebAppInfo
-from tgkit.keyboard_policy import cap_rows
+from tgkit.keyboard_policy import cap_rows, numbered_label
 from telegram.ext import ContextTypes
 
 from core import config
@@ -601,6 +601,49 @@ def _viewing_listing_lines(uid, v):
     return out or ["  • Không gắn căn"]
 
 
+def rented_listing_viewings_notice(uid, listing_id, limit=4):
+    """BWFIX2 B (broker-walk 28/11, kịch bản 21): a home just marked rented that still has open
+    viewings (booked or waiting).  (text, markup) asking the broker whether to cancel them, else None.
+    Nothing is cancelled and no renter is messaged here: each button goes to the usual "Hủy lịch?"
+    confirmation (vw:del:<id>)."""
+    open_vws = [v for v in viewing_rules.list_viewings(uid, upcoming_only=True, limit=200)
+                if listing_id in (v.get("listing_ids") or [])]
+    if not open_vws:
+        return None
+    pn = get_pronoun(uid)
+    lines = [f"⚠️ Căn này còn {len(open_vws)} lịch xem sắp tới:"]
+    rows = []
+    for i, v in enumerate(open_vws[:limit], 1):
+        name = v.get("client_name") or "khách"
+        lines.append(f"{i}. {_fmt_sched(v['scheduled_at'])} — {client_html(name)}"
+                     f" ({viewing_rules.status_label(v.get('status'))})")
+        rows.append([InlineKeyboardButton(numbered_label(i, "Hủy lịch " + name), callback_data=f"vw:del:{v['id']}")])
+    if len(open_vws) > limit:
+        lines.append(f"Còn {len(open_vws) - limit} lịch khác trong app.")
+    lines.append(f"\nCăn đã cho thuê, {pn} có muốn hủy lịch không ạ? "
+                 f"Em chưa hủy lịch và chưa nhắn khách.")
+    rows.append([InlineKeyboardButton("Mở lịch xem trong app", web_app=WebAppInfo(url=webapp_url("/viewings")))])
+    return "\n".join(lines), InlineKeyboardMarkup(rows)
+
+
+def _viewing_homes_short(uid, v, limit=2):
+    """BWFIX2 D (28/11): the homes of a viewing in one short phrase for the /viewings list
+    ("2PN · Sơn Trà"), own live listings only (RV V5); a home already rented says so."""
+    names = []
+    for lid in v.get("listing_ids") or []:
+        l = gate.usable_listing(uid, lid)
+        if not l:
+            continue
+        name = listing_rules.listing_display_name(l.get("parsed") or {})
+        if l.get("status") == "rented":
+            name += " (đã thuê)"
+        names.append(name)
+    if not names:
+        return ""
+    more = f" +{len(names) - limit}" if len(names) > limit else ""
+    return ", ".join(names[:limit]) + more
+
+
 
 
 # Viewing-card actions ride on the existing "vw:del:" route of bot.py (owned
@@ -1086,7 +1129,9 @@ def _viewings_list(uid, page=0):
         state = viewing_rules.viewing_state(v)
         pending = (f" — {viewing_rules.status_label(state)}"
                    if state in ("pending", "past", "done") else "")
-        lines.append(f"{i}. {_fmt_sched(v['scheduled_at'])} — {name}{pending}")
+        homes = _viewing_homes_short(uid, v)
+        homes = f" · {client_html(homes)}" if homes else ""
+        lines.append(f"{i}. {_fmt_sched(v['scheduled_at'])} — {name}{homes}{pending}")
         if not use_direct_actions:
             rows.append([InlineKeyboardButton(
                 f"{i}. Mở thẻ lịch xem", callback_data=f"vw:card:{v['id']}")])
@@ -1131,7 +1176,10 @@ async def vw_card(update, ctx):
     if v.get("id") in {x.get("id") for x in _ov["awaiting_feedback"] + (_ov.get("answered_unrecorded") or [])}:
         rows.append([InlineKeyboardButton("Nhập feedback", callback_data=f"vw:fb:{vid}")])
     rows.append([InlineKeyboardButton("Danh sách", callback_data="menu:viewings")])
-    await q.edit_message_text(f"Lịch xem: {_fmt_sched(v['scheduled_at'])}\nKhách: {client_html(v.get('client_name') or '?')}", parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
+    homes = _viewing_homes_short(q.from_user.id, v, limit=3)
+    await q.edit_message_text(f"Lịch xem: {_fmt_sched(v['scheduled_at'])}\nKhách: {client_html(v.get('client_name') or '?')}"
+                              + (f"\nCăn: {client_html(homes)}" if homes else ""),
+                              parse_mode="HTML", reply_markup=InlineKeyboardMarkup(rows))
 
 
 async def vw_more(update, ctx):
@@ -1198,6 +1246,6 @@ async def vw_outcome_home(update, ctx):
     text = f"Căn {name}: đã ghi {done} ✓"
     markup = None
     if outcome == "closed":
-        text += "  🔑 Ghi deal luôn để TrueNest tính phí nhé?"
-        markup = InlineKeyboardMarkup([[InlineKeyboardButton("📝 Ghi deal", callback_data=f"deal:tn:{vid}:{index}")]])
+        text += "  🔑 Ghi giao dịch luôn để TrueNest tính phí nhé?"
+        markup = InlineKeyboardMarkup([[InlineKeyboardButton("📝 Ghi giao dịch", callback_data=f"deal:tn:{vid}:{index}")]])
     await q.edit_message_text(text, reply_markup=markup)

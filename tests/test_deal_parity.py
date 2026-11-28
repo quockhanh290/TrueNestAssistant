@@ -166,7 +166,7 @@ def test_deleted_listing_is_the_same_refusal_on_bot_and_web():
             update, ctx, {"client_id": cid, "client_name": "Lan", "listing_id": dead}, "15tr"), A, text="15tr"))
     status, body = web_call("POST", "/api/deals", {"client_id": cid, "listing_id": dead,
                                                    "commission_amount": "15tr"}, A)
-    assert "Thông tin deal không còn hợp lệ." in outbox[-1]["text"]
+    assert "Thông tin giao dịch không còn hợp lệ." in outbox[-1]["text"]
     assert "đã được lưu trước đó" not in outbox[-1]["text"]
     assert (status, body.get("error")) == (404, "not_found")
     assert db.list_deals(A) == []

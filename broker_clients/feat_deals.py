@@ -104,7 +104,7 @@ async def cms_more(update, ctx):
     y, m = int(yyyymm[:4]), int(yyyymm[4:])
     pm = datetime.datetime(y, m - 1, 1) if m > 1 else datetime.datetime(y - 1, 12, 1)
     await q.edit_message_text("Thao tác hoa hồng:", reply_markup=InlineKeyboardMarkup([
-        [InlineKeyboardButton("Ghi deal mới", callback_data="deal:new")],
+        [InlineKeyboardButton("Ghi giao dịch mới", callback_data="deal:new")],
         [InlineKeyboardButton("◀ Tháng trước", callback_data=f"cms:m:{pm.strftime('%Y%m')}")],
         [InlineKeyboardButton("Tháng này", callback_data="cms:cur")],
         [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
@@ -132,9 +132,9 @@ async def cms_nav(update, ctx):
     await _send_commission(q, update.effective_user.id, yyyymm, edit=True)
 
 
-_NOT_FOUND = "Deal này không còn nữa."
-_PAID = "Deal này đã trả phí sàn nên không sửa được. Cần chỉnh thì nhắn admin ạ."
-_BILL_PENDING = "Bill của deal này đang chờ admin duyệt, chờ admin xong hoặc nhắn admin ạ."
+_NOT_FOUND = "Giao dịch này không còn nữa."
+_PAID = "Giao dịch này đã trả phí sàn nên không sửa được. Cần chỉnh thì nhắn admin ạ."
+_BILL_PENDING = "Bill của giao dịch này đang chờ admin duyệt, chờ admin xong hoặc nhắn admin ạ."
 
 # Keep callback codes and writable fields in one table.  The card renderer and
 # callback handler must never drift apart (notably ``amt`` versus ``am``).
@@ -195,7 +195,7 @@ def _deal_card_content(uid, deal):
         [InlineKeyboardButton(amount_label, callback_data=f"deal:{amount_code}:{deal_id}"),
          InlineKeyboardButton(date_label, callback_data=f"deal:{date_code}:{deal_id}")],
         [InlineKeyboardButton(notes_label, callback_data=f"deal:{notes_code}:{deal_id}"),
-         InlineKeyboardButton("🗑 Xóa deal", callback_data=f"deal:del:{deal_id}")],
+         InlineKeyboardButton("🗑 Xóa giao dịch", callback_data=f"deal:del:{deal_id}")],
         [InlineKeyboardButton("⬅️ Quay lại", callback_data="cms:cur")],
     ])
     return text, kb
@@ -305,7 +305,7 @@ async def deal_delete_ask(update, ctx):
     fee_text = (f"\nPhí sàn {fmt_price(deal_fee_vnd(deal))}"
                 " sẽ không còn phải trả, admin sẽ được báo."
                 if deal_fee_vnd(deal) > 0 and feat_payment.fee_is_shown_for_deal(deal) else "")
-    await _edit_or_reply(q, f"Xóa deal {client_html(deal.get('client_name') or '?')} — {_deal_listing_label(uid, deal)}, "
+    await _edit_or_reply(q, f"Xóa giao dịch {client_html(deal.get('client_name') or '?')} — {_deal_listing_label(uid, deal)}, "
                           f"hoa hồng {fmt_price(deal['commission_vnd'])}?{fee_text}",
                           InlineKeyboardMarkup([[InlineKeyboardButton("🗑 Xóa", callback_data=f"deal:delok:{deal_id}"),
                                                  InlineKeyboardButton("❌ Giữ lại", callback_data=f"deal:ed:{deal_id}")]]), True)
@@ -391,7 +391,7 @@ async def deal_new(update, ctx):
         if not clients:
             await q.edit_message_text(
                 f"{pn.capitalize()} chưa có khách ở trạng thái đàm phán/cọc/thuê "
-                f"để nhập deal. Thêm khách trước nhé!",
+                f"để nhập giao dịch. Thêm khách trước nhé!",
                 reply_markup=menu_button_keyboard())
             return
         kb = [[InlineKeyboardButton(
@@ -402,21 +402,23 @@ async def deal_new(update, ctx):
         if sum(len(row) for row in kb) > 6:
             kb = cap_rows(kb, more_url=webapp_url("/deals"), keep_tail=1)
         await q.edit_message_text(
-            "Chưa có cặp gợi ý. Chọn khách cho deal này:",
+            "Chưa có cặp gợi ý. Chọn khách cho giao dịch này:",
             reply_markup=InlineKeyboardMarkup(kb))
         return
     st_label = {"rented": "đã thuê", "deposited": "đã cọc",
                 "negotiating": "đàm phán"}
-    lines = ["Chọn deal để nhập hoa hồng:"]
+    lines = ["Chọn giao dịch để nhập hoa hồng:"]
     kb = []
     for i, pr in enumerate(pairs[:item_budget(1)], 1):
         c, l = pr["client"], pr["listing"]
         p = l["parsed"]
         label = listing_rules.listing_display_name(p)
         cname = c.get("name") or "?"
+        why = ("căn vừa cho thuê" if pr.get("rank") == -1 else
+               f"trạng thái: {st_label.get(c['status'], CLIENT_STATUS_LABEL.get(c['status'], c['status']))}")
         lines.append(
             f"\n{i}. 🏠 {label} — 👤 {cname}\n"
-            f"   (trạng thái: {st_label.get(c['status'], c['status'])})")
+            f"   ({why})")
         kb.append([InlineKeyboardButton(
             numbered_label(i, cname),
             callback_data=f"deal:pick:{c['id']}:{l['id']}")])
@@ -446,7 +448,7 @@ async def deal_pick(update, ctx):
     if not c:
         return
     if not l or not deal_rules.usable_listing(uid, listing_id):
-        await q.edit_message_text("Thông tin deal không còn hợp lệ.",
+        await q.edit_message_text("Thông tin giao dịch không còn hợp lệ.",
                                   reply_markup=menu_button_keyboard())
         return
     await _ask_deal_amount(q, ctx, uid, c, l, edit=True)
@@ -471,7 +473,17 @@ async def deal_pick_client(update, ctx):
         uid, {"status": "active"}, limit=1_000_000)}
     listings = [active[lid] for lid in send_rules.picker_listing_ids(
         uid, client_id, listings=active.values(), client_record=c)
-                if lid in active][:3]
+                if lid in active]
+    # BWFIX2 A: the home this client was sent / viewed / booked and that is now rented (or deposited,
+    # negotiating) is the likely deal - it goes first, although the active-only picker never lists it.
+    links = deal_rules.client_listing_links(c)
+    closed = []
+    for lid in sorted(links, key=lambda x: -links[x]):
+        l = deal_rules.usable_listing(uid, lid)
+        if l and l.get("status") in ("rented", "deposited", "negotiating"):
+            closed.append(l)
+    closed.sort(key=lambda l: l.get("status") != "rented")      # stable: rented first, then the rest
+    listings = (closed + [l for l in listings if l["id"] not in {x["id"] for x in closed}])[:3]
     labels = listing_rules.picker_labels(listings)
     kb, item_lines = [], []
     for number, l in enumerate(listings, start=1):
@@ -486,7 +498,7 @@ async def deal_pick_client(update, ctx):
     if sum(len(row) for row in kb) > 6:
         kb = cap_rows(kb, more_url=webapp_url("/deals"), keep_tail=2)
     await q.edit_message_text(
-        f"Deal cho <b>{client_html(c.get('name'))}</b> — chọn tin:"
+        f"Giao dịch cho <b>{client_html(c.get('name'))}</b> — chọn tin:"
         + ("\n\n" + "\n".join(item_lines) if item_lines else ""),
         parse_mode="HTML", reply_markup=InlineKeyboardMarkup(kb))
 
@@ -503,11 +515,11 @@ async def deal_pick_listing(update, ctx):
     l = None if listing_id == "none" else db.get_listing(listing_id)
     if not c:
         if not dn:
-            await q.edit_message_text("Thông tin deal không còn hợp lệ.",
+            await q.edit_message_text("Thông tin giao dịch không còn hợp lệ.",
                                       reply_markup=menu_button_keyboard())
         return
     if listing_id != "none" and (not l or not deal_rules.usable_listing(uid, listing_id)):
-        await q.edit_message_text("Thông tin deal không còn hợp lệ.",
+        await q.edit_message_text("Thông tin giao dịch không còn hợp lệ.",
                                   reply_markup=menu_button_keyboard())
         return
     await _ask_deal_amount(q, ctx, uid, c, l, edit=True)
@@ -533,10 +545,10 @@ async def deal_tn_start(update, ctx):
     l = db.get_listing(listing_id) if listing_id else None
     if not c:
         if not (info and listing_id):
-            await q.edit_message_text("Thông tin deal không còn hợp lệ.", reply_markup=menu_button_keyboard())
+            await q.edit_message_text("Thông tin giao dịch không còn hợp lệ.", reply_markup=menu_button_keyboard())
         return
     if not l or not deal_rules.usable_listing(uid, listing_id):
-        await q.edit_message_text("Thông tin deal không còn hợp lệ.", reply_markup=menu_button_keyboard())
+        await q.edit_message_text("Thông tin giao dịch không còn hợp lệ.", reply_markup=menu_button_keyboard())
         return
     await _ask_deal_amount(q, ctx, uid, c, l, edit=True)
 
@@ -547,7 +559,7 @@ async def _ask_deal_amount(msg_or_q, ctx, uid, c, l, edit):
     ctx.user_data["adding_deal"] = {"client_id": c["id"],
                                     "listing_id": l["id"] if l else None,
                                     "client_name": c.get("name") or ""}
-    text = (f"Hoa hồng deal này bao nhiêu ạ? 🎉\n"
+    text = (f"Hoa hồng giao dịch này bao nhiêu ạ? 🎉\n"
             f"👤 {c.get('name') or '?'}" + (f" — 🏠 {label}" if l else " — Không gắn căn") + "\n"
             f"(vd: 15tr, hoặc gõ “bỏ qua”)")
     kb = InlineKeyboardMarkup([[
@@ -586,7 +598,7 @@ async def _handle_add_deal(update, ctx, ad, text):
         return True
     if t in ("bỏ qua", "bo qua", "skip", "hủy", "huy", "cancel"):
         ctx.user_data.pop("adding_deal", None)
-        await update.message.reply_text("Ok, em không lưu deal này ạ.",
+        await update.message.reply_text("Ok, em không lưu giao dịch này ạ.",
                                         reply_markup=menu_button_keyboard())
         return True
     if not _looks_like_amount(text) and not plain_number:
@@ -638,18 +650,18 @@ async def _handle_add_deal(update, ctx, ad, text):
         # Same refusal kinds as POST /api/deals (404 / 400); never "duplicate".
         ctx.user_data.pop("adding_deal", None)
         await update.message.reply_text(
-            result.get("text_vi") or "Thông tin deal không còn hợp lệ.",
+            result.get("text_vi") or "Thông tin giao dịch không còn hợp lệ.",
             reply_markup=menu_button_keyboard())
         return True
     deal_id = result.get("deal_id")
     if not deal_id:
         ctx.user_data.pop("adding_deal", None)
         await update.message.reply_text(
-            "Deal này đã được lưu trước đó rồi ạ.", reply_markup=menu_button_keyboard())
+            "Giao dịch này đã được lưu trước đó rồi ạ.", reply_markup=menu_button_keyboard())
         return True
     ctx.user_data.pop("adding_deal", None)
     client_name = ad.get("client_name") or (c or {}).get("name") or ""
-    saved_text = (f"Đã lưu deal {client_name}: "
+    saved_text = (f"Đã lưu giao dịch {client_name}: "
                   f"hoa hồng {fmt_price(val)} 🎉")
     if result.get("listing_rented"):
         listing = db.get_listing(ad.get("listing_id")) or {}
@@ -722,7 +734,7 @@ async def prompt_commission_for_client(uid, client_id, ctx, new_status=None):
     if not c:
         return
     st_label = {"contracted": "kí HĐ", "rented": "hoàn thành"}.get(
-        new_status or c.get("status"), "chốt deal")
+        new_status or c.get("status"), "chốt giao dịch")
 
     l = _get_client_choice_listing(c)
     cname = c.get("name") or "Khách"
@@ -742,14 +754,14 @@ async def prompt_commission_for_client(uid, client_id, ctx, new_status=None):
             f"🎉 Chúc mừng {pn}!\n"
             f"Khách <b>{client_html(cname)}</b> đã {st_label} căn "
             f"<b>{_listing_short(l)}</b>!\n\n"
-            f"Hoa hồng deal này bao nhiêu ạ?\n"
+            f"Hoa hồng giao dịch này bao nhiêu ạ?\n"
             f"(Gõ số tiền, vd: 7500000)",
             parse_mode="HTML",
             reply_markup=kb)
     else:
         # No known listing — fall back to manual pick.
         kb = InlineKeyboardMarkup([
-            [InlineKeyboardButton("📝 Nhập deal thủ công",
+            [InlineKeyboardButton("📝 Nhập giao dịch thủ công",
                                   callback_data="deal:new")],
             [InlineKeyboardButton("⏭️ Bỏ qua",
                                   callback_data="deal:skip_auto")],
@@ -788,10 +800,18 @@ async def _send_commission(msg_or_q, uid, yyyymm, edit, page=0):
     rows = []
     for i, d in enumerate(visible, page * 4 + 1):
         lines.append(f"{i}. {_deal_line(uid, d)}")
-        edit_label = f"{i}. ✏️ Sửa / xóa deal"
+        edit_label = f"{i}. ✏️ Sửa / xóa giao dịch"
         rows.append([InlineKeyboardButton(edit_label, callback_data=f"deal:ed:{d['id']}")])
     if len(deals) > 4:
-        lines.append(f"\nCòn {len(deals) - 4} deal khác — xem toàn bộ trong app web.")
+        lines.append(f"\nCòn {len(deals) - 4} giao dịch khác — xem toàn bộ trong app web.")
+    if not deals:
+        # BWFIX2 F (broker-walk 28/11): an empty month says how to write the first one.
+        pn = get_pronoun(uid)
+        lines.append(f"\nTháng này chưa có giao dịch nào. Khi khách chốt thuê, {pn} bấm "
+                     f"<b>📝 Ghi giao dịch</b> bên dưới, chọn khách và căn rồi gõ số hoa hồng "
+                     f"(vd: 8tr), em cộng tổng giúp {pn}. "
+                     f"Báo em «căn … cho thuê rồi» thì em cũng hỏi ghi giao dịch luôn.")
+        rows.append([InlineKeyboardButton("📝 Ghi giao dịch", callback_data="deal:new")])
     rows.append([InlineKeyboardButton("Xem tất cả trong app", web_app=WebAppInfo(url=webapp_url("/deals")))])
     rows.append([InlineKeyboardButton("Thêm thao tác", callback_data=f"cms:more:{yyyymm}")])
     markup = InlineKeyboardMarkup(rows)

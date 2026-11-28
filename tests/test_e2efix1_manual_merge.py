@@ -69,7 +69,7 @@ def test_real_bot_and_web_deal_contract_reports_listing_rented():
                       "listing_id": lid}, "2tr"))
     # UX-BROKER-REST item 14: the rented note is the tail of the one saved-deal message.
     expected = " \u0111\u00e3 chuy\u1ec3n sang \u0110\u00e3 cho thu\u00ea."
-    assert any(r.startswith("\u0110\u00e3 l\u01b0u deal ") and r.endswith(expected)
+    assert any(r.startswith("\u0110\u00e3 l\u01b0u giao d\u1ecbch ") and r.endswith(expected)
                for r in replies), replies
 
     web_client = db.create_client(BROKER, name="Web")

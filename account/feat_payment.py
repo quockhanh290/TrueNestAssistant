@@ -103,19 +103,19 @@ def pilot_ended_text(plan, pronoun=None, *, broker_id=None):
     if pronoun is None:
         pronoun = get_pronoun(broker_id)
     return (f"Chế độ dùng thử đã kết thúc, {pronoun} nhé. {pronoun.capitalize()} đang dùng gói {plan}. "
-            f"Các deal {pronoun} ghi nhận trong thời gian dùng thử vẫn được miễn phí sàn; "
-            "em không tính phí cho các deal đó.")
+            f"Các giao dịch {pronoun} ghi nhận trong thời gian dùng thử vẫn được miễn phí sàn; "
+            "em không tính phí cho các giao dịch đó.")
 
 
 def payment_instructions_text(deal):
     """Bank details + amount message sent right after a deal is recorded."""
     if db.gate.deal_fee_waived(deal):
-        return "Đã ghi nhận deal. Deal trong chế độ dùng thử được miễn phí sàn ạ."
+        return "Đã ghi nhận giao dịch. Giao dịch trong chế độ dùng thử được miễn phí sàn ạ."
     if not fee_is_shown_for_deal(deal):
-        return "Đã ghi nhận deal và tổng hoa hồng rồi ạ. Trong chế độ dùng thử, phí sàn đang được ẩn."
+        return "Đã ghi nhận giao dịch và tổng hoa hồng rồi ạ. Trong chế độ dùng thử, phí sàn đang được ẩn."
     fee = deal_fee_vnd(deal)
     if fee <= 0:
-        return "Đã ghi nhận deal ạ."      # own client, switch off: nothing to pay, no bank text
+        return "Đã ghi nhận giao dịch ạ."      # own client, switch off: nothing to pay, no bank text
     short_id = (deal.get("id") or "")[-6:]
     pronoun = get_pronoun(deal.get("broker_id"))
     return (

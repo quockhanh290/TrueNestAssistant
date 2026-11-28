@@ -263,7 +263,7 @@ _DUPLICATE_CLIENT_TEMPLATE = ("Em thấy có khách đang mở trùng thông tin
                               "{Pn} muốn dùng khách cũ hay vẫn tạo mới?")
 _CANCEL_VIA_CANCEL_TEMPLATE = "{Pn} dùng nút Hủy khách để xác nhận nhé."
 _CLIENT_CANCELLED_REFUSAL_TEMPLATE = (
-    "Khách này đã hủy. {Pn} mở lại khách trước rồi mới đặt lịch, ghi deal hay gửi căn nhé.")
+    "Khách này đã hủy. {Pn} mở lại khách trước rồi mới đặt lịch, ghi giao dịch hay gửi căn nhé.")
 
 
 def _broker_text(template, broker_id=None, *, broker=None):

@@ -193,8 +193,9 @@ def list_clients_api(broker_id, status=None, q=None):
     items = []
     for c in clients:
         item = _client_summary(c)
-        item["next_viewing"] = next_viewings.get(c["id"])
         item["following"] = c.get("status") not in db.clients.CLOSED_CLIENT_STATUSES
+        # BWFIX2 B: a closed client (rented / cancelled) shows no "hẹn xem" line on the list.
+        item["next_viewing"] = next_viewings.get(c["id"]) if item["following"] else None
         items.append(item)
     return {"clients": items, "following_count": db.following_client_count(broker_id),
             "status_counts": db.client_status_counts(broker_id),

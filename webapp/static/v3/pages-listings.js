@@ -706,7 +706,7 @@
     var specs = [
       ['bed','Phòng ngủ', 'bedrooms', d.bedrooms != null ? d.bedrooms : cleanLabel(d.bedroom_label)], ['bath','Phòng tắm','bathrooms', d.bathrooms != null ? d.bathrooms : ''], ['area', bothAreas(d) ? 'Đất · Sàn' : 'Diện tích', 'area_m2', bothAreas(d) ? d.land_area_m2 + ' · ' + d.floor_area_m2 + ' m²' : areaText(d)], ['sofa','Nội thất','furnishing', d.labels && d.labels.furnishing || ''],
       ['eye','Tầm nhìn','view', (d.view_labels || []).join(', ')], ['paw','Thú cưng','pet_policy', detailPetLabel(d)],
-      ['calendar','Trống từ','available_from', d.availability && d.availability.state === 'unavailable' ? '—' : (d.availability && d.availability.label) || fmtIso(d.available_from)], ['tag','Cọc','deposit_months', d.deposit_months ? d.deposit_months + ' tháng' : '']
+      ['calendar','Trống từ','available_from', d.availability && d.availability.state === 'unavailable' ? '—' : d.availability && d.availability.state === 'unknown' ? '' : (d.availability && d.availability.label) || fmtIso(d.available_from)], ['tag','Cọc','deposit_months', d.deposit_months ? d.deposit_months + ' tháng' : '']
     ];
     var pt = String(d.property_type || '').toLowerCase();
     specs = specs.map(function (x) { var v = detailValue(d, x[2], x[3], x[1]); return v ? { icon:x[0], label:x[1], field:x[2], value:v.missing ? 'Chưa rõ' : v.value, missing:v.missing, tip:detailTip(v) } : { icon:x[0], label:x[1], field:x[2], value:'Chưa rõ', missing:true, tip:'' }; });
@@ -958,6 +958,12 @@
     return {
       buttons: function () {
         if (!listing) return {};
+        /* BWFIX2 H (broker-walk 28/11): còn thiếu mục bắt buộc thì hành động chính là bổ sung, không phải gửi. */
+        var lack = listing.missing_required || [];
+        if (lack.length) return {
+          main: { text: 'Bổ sung thông tin', onClick: function () { App.go('/listings/' + String(id) + '/edit', { field: lack[0].field }); } },
+          secondary: { text: 'Hẹn xem', onClick: book }
+        };
         return {
           main: { text: 'Gửi khách', onClick: share, disabled: busy, loading: busy },
           secondary: { text: 'Hẹn xem', onClick: book }

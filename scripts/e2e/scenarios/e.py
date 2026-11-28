@@ -164,7 +164,7 @@ def E3(sim):
     gap(gaps, len(sim.bot.taps) - t0 == 1, "E3 bot một chạm", f"cần {len(sim.bot.taps) - t0} chạm")
     gap(gaps, db.get_listing(lid)["status"] == "rented", "E3 DB bot", db.get_listing(lid)["status"])
     after = " ".join(message_texts(sim, n)) + " " + " ".join(button_labels(sim, n))
-    gap(gaps, "ghi deal" in after.casefold(), "E3 bước Ghi deal", "sau khi đổi không có lời mời Ghi deal")
+    gap(gaps, "ghi giao dịch" in after.casefold(), "E3 bước Ghi deal", "sau khi đổi không có lời mời Ghi deal")
     status, body = api(sim, "PUT", f"/api/listing/{lid2}/status", {"status": "rented"})
     check(status == 200 and body.get("status") == "rented", "E3 app PUT", f"HTTP {status}: {body}")
     # Quyết định 25/10 (xác nhận 26/10): đổi trạng thái trên app một chạm, không hỏi lại — không còn đòi PF.confirm.

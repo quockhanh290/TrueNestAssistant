@@ -59,8 +59,8 @@ def test_r12_r13_commission_app_and_more(monkeypatch):
     assert any("/deals" in u for u in web(q.markup)); assert "cms:more:202610" in cb(q.markup); assert_capped(q.markup)
     # feat_deals.py:705 numbers each visible edit label with its deal row.
     assert [b.text for b in bs(q.markup) if b.callback_data and b.callback_data.startswith("deal:ed:")] == [
-        "1. ✏️ Sửa / xóa deal", "2. ✏️ Sửa / xóa deal",
-        "3. ✏️ Sửa / xóa deal", "4. ✏️ Sửa / xóa deal"]
+        "1. ✏️ Sửa / xóa giao dịch", "2. ✏️ Sửa / xóa giao dịch",
+        "3. ✏️ Sửa / xóa giao dịch", "4. ✏️ Sửa / xóa giao dịch"]
     more = Q("cms:more:202610"); asyncio.run(feat_deals.cms_more(SimpleNamespace(callback_query=more), None))
     assert "deal:new" in cb(more.markup)
 
@@ -85,6 +85,8 @@ def test_r14_r15_r16_r17_and_r18_r19_r20_picker_contracts(monkeypatch):
     assert any("/deals/new" in u for u in web(q2.markup))
     monkeypatch.setattr(feat_deals, "require_owned_client", lambda *a, **k: asyncio.sleep(0, result=cs[0]))
     monkeypatch.setattr(feat_deals.db, "search_listings", lambda *a, **k: ls)
+    # BWFIX2 A: deal_pick_client also reads the client's sent/viewed/booked homes (no DB in this test).
+    monkeypatch.setattr(feat_deals.deal_rules, "client_listing_links", lambda *a, **k: {})
     q3 = Q("deal:mc:cli:0"); c3 = SimpleNamespace(user_data={})
     asyncio.run(feat_deals.deal_pick_client(SimpleNamespace(callback_query=q3), c3))
     assert sum(bool(x.callback_data and x.callback_data.startswith("deal:ml:") and not x.callback_data.endswith(":none")) for x in bs(q3.markup)) <= 3

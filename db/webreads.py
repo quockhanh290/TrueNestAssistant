@@ -2,7 +2,7 @@
 from contextlib import closing
 import json
 
-from .core import connect
+from .core import connect, _now
 
 
 def listing_status_counts(broker_id, path=None, *, listing_ids=None):
@@ -41,7 +41,8 @@ def client_next_viewings(broker_id, path=None):
         rows = conn.execute(
             "SELECT client_id, MIN(scheduled_at) AS scheduled_at FROM viewings "
             "WHERE broker_id=? AND client_id IS NOT NULL AND status IN ('scheduled','pending') "
-            "GROUP BY client_id", (broker_id,)).fetchall()
+            "AND scheduled_at >= ? "        # BWFIX2: a past open viewing must not hide the next one
+            "GROUP BY client_id", (broker_id, _now())).fetchall()
         return {r["client_id"]: r["scheduled_at"] for r in rows}
 
 

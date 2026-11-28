@@ -751,6 +751,7 @@ def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
     }
     picker_json = _esc(json.dumps(picker_labels, ensure_ascii=False))
     cls = "detail-segment card-pad" if nested else "card-b card-pad"
+    name_value = f' value="{_esc(f["prefill_name"])}"' if f.get("prefill_name") else ""
     return f'''<section class="{cls}" id="book-{k}">
       <div class="sec__h"><span>{t("book")}</span><small>{t("r_vn_time")}</small></div>
       <form data-form="book" data-listing="{lid}" data-today="{choices[0]["date"]}" data-last="{choices[-1]["date"]}"
@@ -762,7 +763,7 @@ def _booking_form(f, lang="vi", nested=False, client_pronoun="bạn"):
           <small class="field-error" data-error="band"></small>
           <p class="meta" style="margin-top:8px">{t("r_band_hint")}</p>
           <div class="sec__h" style="margin-top:16px"><span>{t("r_your_details")}</span></div>
-          <label class="field"><input name="name" placeholder="{t("name", client_pronoun=client_pronoun)}" required maxlength="80" autocomplete="name"><small class="field-error" data-error="name"></small></label>
+          <label class="field"><input name="name" placeholder="{t("name", client_pronoun=client_pronoun)}"{name_value} required maxlength="80" autocomplete="name"><small class="field-error" data-error="name"></small></label>
           <label class="field"><input name="phone" placeholder="{t("phone")}" required maxlength="32" inputmode="tel" autocomplete="tel"><small class="field-error" data-error="phone"></small></label>
           <div class="sec__h" style="margin-top:8px"><span>{t("r_contact_via")}</span></div>
           <div class="chips" data-channels role="radiogroup">{"".join(
@@ -1368,6 +1369,8 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
             localized = translate.listing_for_public_render(row, lang)
         facts.append(_facts(localized, len(facts) + 1, lang))
         facts[-1].update(_client_notes(row, client, lang))
+        # BWFIX2 G (broker-walk 28/11): a link made for one client fills his name in the booking form.
+        facts[-1]["prefill_name"] = str(client.get("name") or "").strip()[:80]
     if not facts:
         return _error_page("empty", lang), 410
 

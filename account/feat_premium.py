@@ -85,7 +85,7 @@ async def pilot_mode_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if value == "off":
         gate.begin_pilot_off_confirmation(uid)
         await q.edit_message_text(
-            "Tắt chế độ dùng thử? Các deal đã ghi vẫn được miễn phí sàn.",
+            "Tắt chế độ dùng thử? Các giao dịch đã ghi vẫn được miễn phí sàn.",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton("Xác nhận tắt", callback_data="pilotmode:off:confirm"),
                 InlineKeyboardButton("Hủy", callback_data="pilotmode:cancel"),

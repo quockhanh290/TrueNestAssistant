@@ -27,7 +27,6 @@ BROKER_B = 710002
 CUSTOM_NAME = "Mẫu riêng"
 CUSTOM_CONTENT = ("Chào {client_name}, em {broker_name} gửi giá {price}/tháng, "
                   "căn {bedrooms} ở {district}. {time} {date} nhé {client_name} & {broker_name}")
-INSTRUCTION_TAIL = "\n\n<i>👆 Copy đoạn trên gửi cho khách nhé</i>"
 REJECT_TEXT = "Mẫu này không còn nữa."
 
 CONTEXTS = ("no_client", "client_without_viewed_listing",
@@ -83,8 +82,11 @@ def run_case(template, ctx):
     raw = outbox[-1]["text"]
 
     head = html.escape(label) + ":\n\n"
-    if raw.startswith(head) and raw.endswith(INSTRUCTION_TAIL):
-        return html.unescape(raw[len(head):-len(INSTRUCTION_TAIL)])
+    # BWFIX2 E (28/11): the tail is now a blank hint and the Sao chép note, both in <i>; the
+    # filled text is everything up to the first italic block.
+    cut = raw.find("<i>", len(head))
+    if raw.startswith(head) and cut > 0 and raw[:cut].endswith("\n\n"):
+        return html.unescape(raw[len(head):cut - 2])
     return raw
 
 

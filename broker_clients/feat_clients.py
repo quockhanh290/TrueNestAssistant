@@ -2501,9 +2501,13 @@ async def client_send_listing(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if not l:
         return
     from broker_clients import feat_sendclient
-    ctx.user_data["send2client"] = {"client_id": client_id, "selected": [listing_id],
-                                     "cands": [listing_id], "page": 0, "auto": False}
-    await feat_sendclient._render_picker(q, ctx, uid, c, [l], False)
+    import db.send_rules as send_rules
+    # BWFIX2 G (broker-walk 28/11): "Gửi N" already names the one home - compose the message at
+    # once instead of reopening the picker with it ticked ("⬅️ Chọn lại" there still opens it).
+    s2c = {"client_id": client_id, "selected": [listing_id], "cands": [listing_id],
+           "page": 0, "auto": False, "template": "greet"}
+    ctx.user_data["send2client"] = s2c
+    await feat_sendclient._compose(q, ctx, uid, s2c, c, send_rules.default_send_language(c))
 # ---- cross-broker match broadcast ----
 
 async def client_delete_prompt(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

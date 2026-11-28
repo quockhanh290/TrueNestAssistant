@@ -510,7 +510,7 @@ def test_deal_by_typed_name_texts_use_the_word(monkeypatch, tmp_path):
         _collect(bad, "client_match", p, match.get("text_vi"),
                  f"Em tìm thấy hồ sơ khách “Lan Gate”. {C(p)} chọn hồ sơ này nhé?")
         _collect(bad, "client_profile_required", p, unknown.get("text_vi"),
-                 f"Chưa có hồ sơ khách này. {C(p)} tạo hồ sơ trước rồi tiếp tục deal nhé?")
+                 f"Chưa có hồ sơ khách này. {C(p)} tạo hồ sơ trước rồi tiếp tục giao dịch nhé?")
     h.close()
     assert not bad, bad
 

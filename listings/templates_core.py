@@ -149,6 +149,12 @@ def resolve_context(broker_id, client_id=None, listing_id=None):
             listing = usable(ident)
             if listing:
                 return client, listing, "last_viewed"
+        # BWFIX2 E (28/11): a home only sent (not yet viewed) still fills [số phòng] [khu vực].
+        sent = [s for s in client.get("sent_listings") or [] if isinstance(s, dict)]
+        for item in sorted(sent, key=lambda s: -float(s.get("sent_at") or 0)):
+            listing = usable(item.get("id"))
+            if listing:
+                return client, listing, "last_sent"
     return client, None, None
 
 

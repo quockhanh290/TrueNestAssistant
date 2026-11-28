@@ -115,6 +115,8 @@ async def tpl_use(update, ctx):
     uid = q.from_user.id
     _, payload = _parse_tpl_cb(q.data)
     key, _, client_payload = payload.partition("@")
+    # BWFIX2 E: "...~vi!c" = the Sao chép button: the filled text alone, plain, ready to copy/forward.
+    client_payload, _, flag = client_payload.partition("!")
     client_id, separator, lang = client_payload.partition("~")
     client_id = client_id or "-"
     result = templates_core.fill(
@@ -123,11 +125,30 @@ async def tpl_use(update, ctx):
     if not result:
         await q.edit_message_text("Mẫu này không còn nữa.", reply_markup=menu_button_keyboard())
         return
+    filled = result["filled"]
+    if flag == "c":
+        await ctx.bot.send_message(q.from_user.id, filled)     # no HTML: copy or forward as is
+        return
     template = result["template"]
     label = template["name"]
     can_delete = not template["builtin"]
-    filled = result["filled"]
-    kb = []
+    pn = get_pronoun(uid)
+    here = f"{key}@{client_id}~{result['lang']}"
+    kb = [[InlineKeyboardButton("📋 Sao chép tin nhắn", callback_data=f"tpl:use:{here}!c")]]
+    blanks = result.get("blanks") or []
+    hint = ""
+    if blanks and client_id == "-":
+        # BWFIX2 E (broker-walk 28/11): "chọn mẫu để điền thông tin" - pick the client, em fills the
+        # blanks from the home sent to / viewed by him.
+        recent = db.list_clients(uid, limit=3, following_only=True)
+        for c in recent:
+            kb.append([InlineKeyboardButton(
+                f"👤 Điền cho {c.get('name') or 'khách'}",
+                callback_data=f"tpl:use:{key}@{c['id']}~{result['lang']}")])
+        hint = (f"\n\n<i>Chọn khách bên dưới để em điền {', '.join(dict.fromkeys(blanks))} nhé.</i>"
+                if recent else f"\n\n<i>Chỗ {', '.join(dict.fromkeys(blanks))} {pn} điền trước khi gửi nhé.</i>")
+    elif blanks:
+        hint = f"\n\n<i>Chỗ {', '.join(dict.fromkeys(blanks))} em chưa có thông tin, {pn} điền trước khi gửi nhé.</i>"
     if len(result["langs"]) > 1:
         next_lang = "vi" if result["lang"] == "en" else "en"
         switch_label = "🇻🇳 Tiếng Việt" if next_lang == "vi" else "🇬🇧 English"
@@ -140,7 +161,8 @@ async def tpl_use(update, ctx):
         "⬅️ Danh sách mẫu",
         callback_data=f"tpl:list:{client_id}")])
     await q.edit_message_text(
-        f"{html.escape(str(label))}:\n\n{html.escape(filled)}\n\n<i>👆 Copy đoạn trên gửi cho khách nhé</i>",
+        f"{html.escape(str(label))}:\n\n{html.escape(filled)}{hint}\n\n"
+        f"<i>👆 Bấm 📋 Sao chép để em gửi riêng đoạn trên, {pn} giữ tay để copy hoặc chuyển tiếp cho khách.</i>",
         parse_mode="HTML", reply_markup=InlineKeyboardMarkup(kb))
 
 

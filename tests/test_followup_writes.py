@@ -82,7 +82,7 @@ class TestFollowupWrites(tf.LinhFlowTest):
                 self.assertIn(expected, self.last_text())
                 self.assertNotIn("adding_deal", ctx.user_data)
         self.assertTrue(await feat_deals._handle_add_deal(update, ctx, ad, "2tr"))
-        self.assertTrue(any("Đã lưu deal" in text for text in self.texts()))
+        self.assertTrue(any("Đã lưu giao dịch" in text for text in self.texts()))
 
     async def test_red_before_mutation_of_deal_except_branch(self):
         """The old uncaught write proves the retry assertion would be red."""

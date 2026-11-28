@@ -265,8 +265,8 @@ def test_pilot_ended_text_is_exact_and_plan_aware():
     text = feat_payment.pilot_ended_text("Max")
     # feat_payment.py: pilot_ended_text is the importable notification template.
     assert text == ("Chế độ dùng thử đã kết thúc, bạn nhé. Bạn đang dùng gói Max. "
-                    "Các deal bạn ghi nhận trong thời gian dùng thử vẫn được miễn phí sàn; "
-                    "em không tính phí cho các deal đó.")
+                    "Các giao dịch bạn ghi nhận trong thời gian dùng thử vẫn được miễn phí sàn; "
+                    "em không tính phí cho các giao dịch đó.")
     assert "anh/chị" not in text and "Pro đã trở về" not in text
     # Mutation proof: replacing real_tier or the template makes the exact assert red.
 
