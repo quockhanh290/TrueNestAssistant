@@ -70,3 +70,33 @@ class TestDupTextPhotosStayWithDup(LinhFlowTest):
         dc = self.ctx(uid).user_data.get("dup_check") or {}
         held = db.get_paste_draft(dc.get("draft_id"), broker_id=uid)
         self.assertEqual((held or {}).get("photo_file_ids"), ["mia_a", "mia_b"])
+
+
+class TestRentedNoticeWithPrice(LinhFlowTest):
+    """B (kịch bản 22): «căn 2PN Sơn Trà 16tr cho thuê rồi nhé» là báo đã thuê khi khớp căn đang đăng."""
+
+    def _mia(self, uid):
+        mia = _rid("mia")
+        parsed = listing_parser.parse_listing(mia).get("fields") or {}
+        parsed.update({"district": "Sơn Trà", "bedrooms": 2.0, "price_vnd": 16_000_000.0})
+        return db.create_listing(uid, raw_text=mia, photo_file_ids=["p1"], parsed=parsed,
+                                 missing_fields=[], status="submitted")
+
+    async def test_priced_notice_matching_live_home_asks_to_mark(self):
+        uid = self.broker(phone="0905123456")
+        lid = self._mia(uid)
+        await self.text(uid, "căn 2PN Sơn Trà 16tr cho thuê rồi nhé")
+        joined = "\n".join(self.texts())
+        self.assertIn("đánh dấu căn này đã cho thuê", joined)
+        self.assertNotIn("Em đã giữ bài", joined)
+        datas = [d for _, d in self.buttons(kind="reply")]
+        self.assertTrue(any(str(lid) in (d or "") for d in datas), datas)
+
+    async def test_priced_notice_without_matching_price_is_still_a_post(self):
+        from db import rented_notice
+        uid = self.broker(phone="0905123456")
+        self._mia(uid)
+        self.assertIsNone(rented_notice.read_notice("căn 2PN Sơn Trà 20tr cho thuê rồi nhé", broker_id=uid))
+        self.assertIsNone(rented_notice.read_notice("căn 2PN Hải Châu 16tr cho thuê rồi nhé", broker_id=uid))
+        self.assertIsNone(rented_notice.read_notice("căn 2PN Sơn Trà 16tr cho thuê rồi nhé"))
+        self.assertIsNotNone(rented_notice.read_notice("căn 2PN Sơn Trà 16tr cho thuê rồi nhé", broker_id=uid))

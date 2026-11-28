@@ -40,8 +40,28 @@ def _compact(code):
     return re.sub(r"[\s\-]", "", code or "").lower()
 
 
-def read_notice(text):
-    """None when the text is not a typed rented notice, else {"status","building","floor","unit","street"}."""
+def _priced_notice_matches(broker_id, raw, notice):
+    """BWFIX B (kịch bản 22, 28/11): "căn 2PN Sơn Trà 16tr cho thuê rồi nhé" có giá nhưng đúng là báo
+    đã thuê. Chỉ nhận khi giá trong câu bằng giá một căn ĐANG ĐĂNG của chính môi giới đó (và cùng
+    quận nếu câu ghi quận); không khớp căn nào thì vẫn coi là bài đăng như luật STAGEFIX."""
+    from intake import parser as listing_parser
+    fields = listing_parser.parse_listing(raw).get("fields") or {}
+    price = _num(fields.get("price_vnd"))
+    if not price:
+        return None
+    district = _fold(fields.get("district"))
+    targets = find_targets(broker_id, notice)
+    live = [r for r in targets["live"]
+            if _num((r.get("parsed") or {}).get("price_vnd")) == price
+            and (not district or _fold((r.get("parsed") or {}).get("district")) == district)]
+    return live or None
+
+
+def read_notice(text, broker_id=None):
+    """None when the text is not a typed rented notice, else {"status","building","floor","unit","street"}.
+
+    broker_id (BWFIX B): lets a notice that names a price through when that price is one of the
+    broker's own live homes; the notice then carries "price_match" (those homes)."""
     raw = str(text or "").strip()
     if not raw or len(raw) > MAX_LEN:
         return None
@@ -56,7 +76,8 @@ def read_notice(text):
     digits = re.sub(r"[\s.\-]", "", t)
     # STAGEFIX (Khanh 16/11): a room count alone ("Căn 2PN Tuy Lý Vương cho thuê rồi") is a
     # hint about which home, not a sign of a new post; price / area / phone still are.
-    if _PRICE.search(t) or _AREA.search(t) or _PHONE.search(digits):
+    priced = bool(_PRICE.search(t))
+    if _AREA.search(t) or _PHONE.search(digits) or (priced and broker_id is None):
         return None
     bedrooms = None
     m = _ROOMS.search(t)
@@ -87,8 +108,14 @@ def read_notice(text):
         building = (entry or {}).get("name")
     except Exception:
         building = None
-    return {"status": "deposited" if deposit else "rented", "building": building,
-            "floor": floor, "unit": unit, "street": None, "bedrooms": bedrooms, "folded": t}
+    notice = {"status": "deposited" if deposit else "rented", "building": building,
+              "floor": floor, "unit": unit, "street": None, "bedrooms": bedrooms, "folded": t}
+    if priced:
+        match = _priced_notice_matches(broker_id, raw, notice)
+        if not match:
+            return None
+        notice["price_match"] = match
+    return notice
 
 
 def _num(value):
@@ -164,6 +191,10 @@ def find_targets(broker_id, notice):
             has_hint = True
     if notice.get("bedrooms") is not None:
         rows = [r for r in rows if _bedrooms_ok(r.get("parsed") or {}, notice)]
+    if notice.get("price_match"):
+        keep = {r["id"] for r in notice["price_match"]}
+        rows = [r for r in rows if r["id"] in keep]
+        has_hint = True
     live, already = [], []
     for r in rows:
         p = r.get("parsed") or {}

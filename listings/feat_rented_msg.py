@@ -92,7 +92,7 @@ def compose(uid, notice, targets):
 
 async def handle_notice(update, uid, text):
     """True when the text was a rented notice and has been answered (the caller must stop)."""
-    notice = rented_notice.read_notice(text)
+    notice = rented_notice.read_notice(text, broker_id=uid)
     if not notice:
         return False
     targets = rented_notice.find_targets(uid, notice)
