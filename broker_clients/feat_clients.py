@@ -406,6 +406,16 @@ def _paste_confirm_text(parsed, pronoun=None):
     return "\n".join(lines)
 
 
+# APPLINK1 (Khanh 29/11): every saved-client message opens the mini-app edit screen in one tap.
+EDIT_IN_APP_LABEL = "✏️ Sửa trong app"
+
+
+def edit_in_app_button(client_id):
+    """Web-app button that opens /clients/<id>/edit (the v3 form, pre-filled from the saved client)."""
+    return InlineKeyboardButton(
+        EDIT_IN_APP_LABEL, web_app=WebAppInfo(url=webapp_url(f"/clients/{client_id}/edit")))
+
+
 def _paste_confirm_kb(parsed=None):
     rows = []
     if (parsed or {}).get("area_unknown"):
@@ -420,6 +430,9 @@ def _paste_confirm_kb(parsed=None):
                               callback_data="clients:pasteok")],
         [InlineKeyboardButton("✏️ Có chỗ chưa đúng",
                               callback_data="clients:pastefix")],
+        # APPLINK1 (a): a client has no draft state, so this saves the client first and the saved
+        # message carries the web-app button to /clients/<id>/edit (one more tap).
+        [InlineKeyboardButton("📱 Sửa trong app", callback_data="clients:pasteapp")],
         [InlineKeyboardButton("❌ Hủy", callback_data="clients:cancel")],
     ]
     return InlineKeyboardMarkup(
@@ -798,6 +811,7 @@ async def _finish_add_client(update_or_msg, ctx, uid, addc, urgency, pn):
                               callback_data=f"client:match:{cid}")],
         [InlineKeyboardButton("👀 Xem khách",
                               callback_data=f"client:{cid}:0:a:a")],
+        [edit_in_app_button(cid)],
         [InlineKeyboardButton("➕ Thêm khách khác",
                               callback_data="clients:new")],
         [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
@@ -952,7 +966,9 @@ async def _client_paste_confirm_impl(update: Update, ctx: ContextTypes.DEFAULT_T
             reply_markup=_paste_confirm_kb(parsed))
         return
 
-    if data == "clients:pasteok":
+    if data in ("clients:pasteok", "clients:pasteapp"):
+        if data == "clients:pasteapp":
+            addc["open_app"] = True
         if not (parsed.get("name") or "").strip():
             addc["step"] = "name"
             addc["paste_missing_name"] = True
@@ -991,19 +1007,25 @@ async def _client_paste_confirm_impl(update: Update, ctx: ContextTypes.DEFAULT_T
             db.add_note(cid, note, broker_id=uid)
         c = db.get_client(cid)
         ctx.user_data["client_extra_req"] = {"client_id": cid}
+        rows = [[InlineKeyboardButton(
+            "➡️ Bỏ qua, tìm luôn",
+            callback_data=f"clients:extrareq:skip:{cid}")]]
+        app_first = addc.get("open_app")
+        if app_first:
+            rows.insert(0, [edit_in_app_button(cid)])
+        else:
+            rows.append([edit_in_app_button(cid)])
         await q.edit_message_text(
             (f"Đã lưu khách <b>{client_html(c.get('name') or 'mới')}</b> ✓\n\n"
+             + (f"{pn.capitalize()} bấm “{EDIT_IN_APP_LABEL}” để sửa thông tin khách.\n\n"
+                if app_first else "")
              + (client_html(client_rules.area_outside_text(parsed["area_outside"], pn, saved=True)) + "\n\n"
                 if parsed.get("area_outside") else "")
              + "Khách có yêu cầu đặc biệt gì thêm không ạ?\n"
              + "(vd: “cần view biển”, “không chung chủ”, "
              + "“có chỗ để ô tô”)") ,
             parse_mode="HTML",
-            reply_markup=InlineKeyboardMarkup([
-                [InlineKeyboardButton(
-                    "➡️ Bỏ qua, tìm luôn",
-                    callback_data=f"clients:extrareq:skip:{cid}")],
-            ]))
+            reply_markup=InlineKeyboardMarkup(rows))
         return
 
 
@@ -1368,8 +1390,10 @@ def _client_detail_kb(c, page, s, u_):
     rows = [
         [InlineKeyboardButton("🏠 Gợi ý tin", callback_data=f"client:match:{cid}"),
          InlineKeyboardButton("📤 Gửi tin cho khách", callback_data=f"send2client:start:{cid}")],
+        # APPLINK1 (b): "Sửa trong app" on the card (was Thêm thao tác -> Sửa); the 6-button cap
+        # moves "Mẫu tin nhắn" into Thêm thao tác, in place of the chat field editor.
         [InlineKeyboardButton("📅 Đặt lịch xem", callback_data=f"vw:c:{cid}"),
-         InlineKeyboardButton("💬 Mẫu tin nhắn", callback_data=f"tpl:list:{cid}")],
+         edit_in_app_button(cid)],
         [InlineKeyboardButton("➕ Thêm thao tác", callback_data=f"client:more:{cid}")],
         [InlineKeyboardButton("⬅️ Danh sách", callback_data=f"clients:list:{page}:{s}:{u_}")],
     ]
@@ -1381,7 +1405,7 @@ def _client_more_kb(c, page=0, s="a", u_="a"):
     return InlineKeyboardMarkup([
         [InlineKeyboardButton("📢 Yêu cầu đã đăng", callback_data=f"client:reqs:{cid}")],
         [InlineKeyboardButton("🔄 Đổi trạng thái", callback_data=f"client:status:{cid}")],
-        [InlineKeyboardButton("✏️ Sửa", callback_data=f"client:edit:{cid}")],
+        [InlineKeyboardButton("💬 Mẫu tin nhắn", callback_data=f"tpl:list:{cid}")],
         [InlineKeyboardButton("🗑 Xóa khách", callback_data=f"client:delete:{cid}")],
         [InlineKeyboardButton("📝 Thêm ghi chú", callback_data=f"client:note:{cid}")],
         [InlineKeyboardButton("⬅️ Thẻ khách", callback_data=f"client:{cid}:{page}:{s}:{u_}")],

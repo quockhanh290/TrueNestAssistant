@@ -827,6 +827,11 @@ async def outbox_housekeeping(ctx, _release_expired=True):
                 if notice.get("kind") == "change_limit":
                     markup = InlineKeyboardMarkup([[InlineKeyboardButton(
                         "🔁 Đóng và mở yêu cầu mới", callback_data=f"mreq:close:{notice['request_id']}")]])
+                elif notice.get("kind") == "sync_owner" and notice.get("client_id"):
+                    # APPLINK1 (d): the renter changed the need in the renter bot; the owner broker
+                    # opens the client's edit screen in one tap.
+                    from broker_clients.feat_clients import edit_in_app_button
+                    markup = InlineKeyboardMarkup([[edit_in_app_button(notice["client_id"])]])
                 if (notice.get("kind") == "sync_owner"
                         and config.BROKER_GROUP_ID
                         and notice.get("group_message_id")):
