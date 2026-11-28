@@ -89,10 +89,10 @@ def test_real_start_and_my_show_edit_beside_close_for_an_open_request(rw, monkey
     assert len(msg.sent) == 1
     markup = msg.sent[0][1]
     buttons = [b for row in markup.inline_keyboard for b in row]
-    web = [b for b in buttons if getattr(b, "web_app", None) and "/v2/request/" in b.web_app.url]
+    web = [b for b in buttons if getattr(b, "web_app", None) and "/v3/request/" in b.web_app.url]
     close = [b for b in buttons if getattr(b, "callback_data", None) == "rb:close:" + rid]
     assert len(close) == 1, "the Close button must stay"
-    assert len(web) == 1 and "/v2/request/" in web[0].web_app.url and rid in web[0].web_app.url
+    assert len(web) == 1 and "/v3/request/" in web[0].web_app.url and rid in web[0].web_app.url
     assert web[0].text == text.get("btn_edit_request", "vi")
 
 
@@ -104,7 +104,7 @@ def test_real_start_and_my_hide_edit_when_the_broker_is_chosen(rw, monkeypatch, 
     upd, msg = _update(RENTER_TG)
     run(getattr(feat, handler)(upd, types.SimpleNamespace(user_data={}, bot=None)))
     assert [b for row in msg.sent[0][1].inline_keyboard for b in row
-                if getattr(b, "web_app", None) and "/v2/request/" in b.web_app.url], \
+                if getattr(b, "web_app", None) and "/v3/request/" in b.web_app.url], \
         "control: an open request has Edit"
     rw.renter.choose_broker(rid, B1)
     upd, msg = _update(RENTER_TG)
@@ -112,4 +112,4 @@ def test_real_start_and_my_hide_edit_when_the_broker_is_chosen(rw, monkeypatch, 
     sent = msg.sent
     if sent and sent[0][1] is not None:
         assert not [b for row in sent[0][1].inline_keyboard for b in row
-                if getattr(b, "web_app", None) and "/v2/request/" in b.web_app.url]
+                if getattr(b, "web_app", None) and "/v3/request/" in b.web_app.url]

@@ -150,7 +150,7 @@ def test_PROTECTION_the_spa_shell_serves_the_new_path(app, rw):
 
 def _web_buttons(markup):
     return [b for row in markup.inline_keyboard for b in row
-            if getattr(b, "web_app", None) and "/v2/request/" in b.web_app.url]
+            if getattr(b, "web_app", None) and "/v3/request/" in b.web_app.url]
 
 
 def _cb_buttons(markup):
@@ -170,7 +170,7 @@ def test_open_request_view_has_edit_next_to_close(rw, lang):
         body, markup = feat._open_view(rw.rr(rid), lang, mine=mine)
         web = _web_buttons(markup)
         assert len(web) == 1, "one Edit button that opens the mini app"
-        assert "/v2/request/" in web[0].web_app.url and rid in web[0].web_app.url
+        assert "/v3/request/" in web[0].web_app.url and rid in web[0].web_app.url
         assert web[0].text == text.get("btn_edit_request", lang) and web[0].text.strip()
         close = [b for b in _cb_buttons(markup) if b.callback_data == "rb:close:" + rid]
         assert len(close) == 1, "the Close button must stay"
