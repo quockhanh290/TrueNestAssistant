@@ -285,6 +285,9 @@ CANCEL_VIA_CANCEL_TEXT = cancel_via_cancel_text()
 CLIENT_CANCELLED_REFUSAL_TEXT = _broker_text(_CLIENT_CANCELLED_REFUSAL_TEMPLATE)
 
 
+REQUIREMENTS_RAW_MAX = 4096
+
+
 def validate_client_fields(fields, *, creating):
     """Return all client field errors without writing anything."""
     fields = fields or {}
@@ -297,7 +300,8 @@ def validate_client_fields(fields, *, creating):
             errors.append(FieldError("name", "required"))
         elif len(name.strip()) > 100:
             errors.append(FieldError("name", "out_of_range"))
-    for field, maximum in (("requirements_raw", 2000), ("notes", 4000)):
+    # CLIENTREAD3 (Khanh 28/11): needs text takes a whole Telegram message (4096), the most the bot can receive
+    for field, maximum in (("requirements_raw", REQUIREMENTS_RAW_MAX), ("notes", 4000)):
         if field in fields:
             value = fields[field]
             if not isinstance(value, str):
@@ -322,7 +326,7 @@ def _client_error_text_base(field, reason):
     if reason == "required":
         return f"{label} là bắt buộc, {{pn}} nhập lại giúp em nhé."
     if reason == "out_of_range":
-        limits = {"name": "tối đa 100 ký tự", "requirements_raw": "tối đa 2.000 ký tự",
+        limits = {"name": "tối đa 100 ký tự", "requirements_raw": "tối đa 4.096 ký tự",
                   "notes": "tối đa 4.000 ký tự", "bedrooms": "từ 0 đến 10 phòng"}
         return f"{label} {limits.get(field, 'ngoài khoảng cho phép')}, {{pn}} nhập lại giúp em nhé."
     if reason == "min_gt_max":
@@ -668,14 +672,8 @@ def lease_text(req):
 def paste_note_text(req):
     """The client note saved with a pasted request: what no structured field holds (bot and web alike)."""
     req = req or {}
+    # CLIENTREAD2: contacts, preferred and refused buildings have their own fields now, not repeated here.
     parts = []
-    if req.get("contacts"):
-        parts.append("Liên hệ: " + ", ".join(req["contacts"]))
-    if req.get("preferred_buildings"):
-        parts.append("Tòa ưu tiên: " + ", ".join(req["preferred_buildings"]))
-    labels = excluded_labels(req.get("excluded_areas"))
-    if labels:
-        parts.append("Không nhận: " + ", ".join(labels))
     if req.get("lease_range"):
         parts.append("Thuê " + lease_text(req))
     if req.get("soft_needs"):

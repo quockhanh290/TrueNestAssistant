@@ -65,6 +65,7 @@
   /* ---------------------------------------------------------------- /clients/:id */
   var PTYPE = { apartment: 'Căn hộ', studio: 'Studio', house: 'Nhà phố', villa: 'Biệt thự', room: 'Phòng trọ' };
   var LANG = { vi: 'Tiếng Việt', en: 'English', ko: '한국어', zh: '中文', ru: 'Русский' };
+  var TEXT_NEED = { language: 1, contacts: 1, preferred: 1, excluded: 1 };
   function bedLabel(n) { return n === null || n === undefined || n === '' ? '' : (Number(n) === 0 ? 'Studio' : n + 'PN'); }
   function budgetText(c) {
     var lo = n0(c.budget_min), hi = n0(c.budget_max);
@@ -115,7 +116,11 @@
         ['pets', 'paw', 'Thú cưng', c.pets === true ? 'Có' : c.pets === false ? 'Không' : clean(c.pets)],
         ['lease', 'clock', 'Hợp đồng', c.lease_months ? c.lease_months + ' tháng' : ''],
         ['wants', 'target', 'Cần thêm', (c.wants_labels || []).join(' · ')],
-        ['language', 'globe', 'Ngôn ngữ', lang]
+        ['language', 'globe', 'Ngôn ngữ', lang],
+        /* CLIENTREAD2 (Khanh 28/11): kênh liên hệ khác và tòa khách muốn / không nhận, mỗi ô rộng cả hàng */
+        ['contacts', 'send', 'Liên hệ khác', (c.contacts || []).join(' · ')],
+        ['preferred', 'building', 'Tòa ưu tiên', (c.preferred_buildings || []).join(', ')],
+        ['excluded', 'close', 'Không nhận', (c.excluded_buildings || []).join(', ')]
       ].filter(function (x) { return x[3]; });
       var h = '<div class="tn-card v3-idc"><div class="v3-idc__top">' + UI.avatar(c.name || 'Khách', 56) + '<div class="v3-idc__t">' +
         '<h1 class="v3-h1">' + esc(c.name || 'Khách') + '</h1><div class="v3-idc__pills">' + clientPill(c) + (c.urgency === 'urgent' ? UI.pill('Gấp', 'urgent', 'alert') : '') + '</div></div></div>';
@@ -123,7 +128,7 @@
         ? '<div class="v3-idc__tel"><span>' + I.phone(16) + '<span class="v3-num">' + esc(c.phone) + '</span></span><button type="button" class="tn-btn tn-btn--soft" data-call="' + esc(c.phone) + '">' + I.phone(16) + 'Gọi</button></div>'
         : '<div class="v3-idc__tel v3-idc__tel--none">' + I.phone(16) + '<span>Chưa có số điện thoại</span></div>';
       if (needs.length) h += '<div class="v3-needs">' + needs.map(function (x) {
-        return '<div class="v3-need" data-need="' + x[0] + '">' + I[x[1]](20) + '<div class="v3-need__b"><span>' + esc(x[2]) + '</span><b' + (x[0] === 'language' ? '' : ' class="v3-num"') + '>' + esc(String(x[3])) + '</b></div></div>';
+        return '<div class="v3-need" data-need="' + x[0] + '">' + I[x[1]](20) + '<div class="v3-need__b"><span>' + esc(x[2]) + '</span><b' + (TEXT_NEED[x[0]] ? '' : ' class="v3-num"') + '>' + esc(String(x[3])) + '</b></div></div>';
       }).join('') + '</div>';
       h += '</div>';
 

@@ -281,11 +281,21 @@ async def show_open_clients(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 # ---- free-text client intake ----
 
+_MOVE_CUE = (r"(?:chuyển vào|chuyen vao|chuyển đến|chuyen den|dọn vào|don vao|dọn đến|don den|"
+             r"nhận nhà|nhan nha|cần nhà|can nha|vào ở|vao o)")
+_SOON_WORD = r"\b(?:sớm|som)\b"
+# «sớm» is urgent only beside a move-in cue (CLIENTREAD2, Khanh 28/11): «sáng sớm», «tối sớm» are not.
+_SOON_MOVE_RE = re.compile(_MOVE_CUE + r"(?:\s+\S+){0,4}?\s+" + _SOON_WORD
+                           + r"|" + _SOON_WORD + r"(?:\s+\S+){0,3}?\s+" + _MOVE_CUE)
+
+
 def _detect_client_urgency(text):
     """Detect urgency from free text. Returns 'urgent' | 'normal' | 'low'."""
     t = text.lower()
     if re.search(r"\bgấp\b|\bgap\b|asap|cần ngay|can ngay|trong tuần|trong tuan|"
-                 r"tuần này|tuan nay|trong 1 tuần|\bsớm\b|\bsom\b", t):
+                 r"tuần này|tuan nay|trong 1 tuần", t):
+        return "urgent"
+    if _SOON_MOVE_RE.search(t):
         return "urgent"
     if re.search(r"tham khảo|tham khao|chưa cần|chua can|chưa gấp|chua gap|"
                  r"xem chơi|xem choi", t):

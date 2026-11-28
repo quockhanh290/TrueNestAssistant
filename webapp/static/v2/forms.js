@@ -242,7 +242,7 @@
           '<div class="tn-fr__hint" data-offmap="' + f.name + '"' + (v && typeof f.unlisted === 'function' && f.unlisted(v, allValues || {}) ? '' : ' hidden') + '>Chưa có trên bản đồ</div>';
         break;
       case 'textarea':
-        inner = '<textarea id="' + id + '" name="' + f.name + '" rows="' + (f.rows || 3) + '" placeholder="' + esc(f.placeholder || '') + '">' + esc(v) + '</textarea>';
+        inner = '<textarea id="' + id + '" name="' + f.name + '" rows="' + (f.rows || 3) + '" placeholder="' + esc(f.placeholder || '') + '"' + (f.maxlength ? ' maxlength="' + f.maxlength + '"' : '') + '>' + esc(v) + '</textarea>';
         break;
       case 'client':
         inner = '<div data-picker="' + f.name + '"></div>';

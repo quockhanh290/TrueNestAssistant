@@ -224,6 +224,8 @@ CREATE TABLE IF NOT EXISTS clients (
     want_lease_type TEXT,
     needs_foreigner_ok INTEGER NOT NULL DEFAULT 0,
     needs_ev        INTEGER NOT NULL DEFAULT 0,
+    contacts        TEXT NOT NULL DEFAULT '[]',
+    preferred_buildings TEXT NOT NULL DEFAULT '[]',
     created_at      REAL NOT NULL,
     updated_at      REAL NOT NULL,
     last_contact_at REAL
@@ -821,7 +823,8 @@ def _migrate_clients(conn):
                      ("needs_ev", "INTEGER NOT NULL DEFAULT 0")):
         if col not in cols:
             conn.execute(f"ALTER TABLE clients ADD COLUMN {col} {ddl}")
-    for col in ("accepted_bedrooms", "accepted_areas", "excluded_areas"):
+    # CLIENTREAD2 (Khanh 28/11): other contacts (Telegram, Zalo...) and preferred buildings, as JSON lists
+    for col in ("accepted_bedrooms", "accepted_areas", "excluded_areas", "contacts", "preferred_buildings"):
         if col not in cols:
             conn.execute(f"ALTER TABLE clients ADD COLUMN {col} TEXT NOT NULL DEFAULT '[]'")
     conn.execute(
