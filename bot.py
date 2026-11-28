@@ -352,6 +352,8 @@ def _help_keyboard():
          InlineKeyboardButton("👥 Khách", callback_data="help:topic:clients")],
         [InlineKeyboardButton("✍️ Gửi khách", callback_data="help:topic:send"),
          InlineKeyboardButton("💎 Gói", callback_data="help:topic:premium")],
+        # HELPPAGE 28/11: every command, grouped, in the mini app (same table as the menu).
+        [feat_menu._app_button("📖 Tất cả lệnh", "/help")],
         [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
     ])
 

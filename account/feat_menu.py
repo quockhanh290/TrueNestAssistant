@@ -5,6 +5,7 @@ from telegram import (BotCommand, InlineKeyboardButton, InlineKeyboardMarkup,
                       MenuButtonWebApp, WebAppInfo)
 
 from core import config
+from account import help_commands
 from db import today
 from core.utils import webapp_url
 
@@ -13,18 +14,9 @@ log = logging.getLogger("linh")
 
 
 # The one list behind the Telegram command menu and the "Lệnh:" line of /help. /start is not listed
-# (it still works); admin, test and flow commands stay out.
-MENU_COMMANDS = [
-    ("menu", "Mở menu chính"),
-    ("clients", "Khách của tôi"),
-    ("viewings", "Lịch xem nhà"),
-    ("linkzalo", "Liên kết Zalo"),
-    ("linkwhatsapp", "Liên kết WhatsApp"),
-    ("macdinh", "Giá trị mặc định khi đăng căn"),
-    ("thongbao", "Cài đặt thông báo"),
-    ("premium", "Gói và nâng cấp"),
-    ("help", "Hướng dẫn"),
-]
+# (it still works); admin, test and flow commands stay out. Built from account.help_commands, the same
+# table the mini app's Trợ giúp page reads (bot = web, HELPPAGE 28/11).
+MENU_COMMANDS = help_commands.menu_commands()
 
 
 def help_command_line():

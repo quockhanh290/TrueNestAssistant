@@ -308,6 +308,7 @@
     premiumStatus: function () { return request('GET', '/api/premium/status'); },
     /** Cài đặt › Nối Zalo / WhatsApp (v3, Khanh 27/11): trạng thái, lấy mã nối, huỷ nối. channel: 'zalo' | 'whatsapp'. */
     bridges: function () { return request('GET', '/api/bridges'); },
+    helpCommands: function () { return request('GET', '/api/help'); },
     bridgeCode: function (channel) { return request('POST', '/api/bridges/code', null, { channel: channel }); },
     bridgeUnlink: function (channel) { return request('POST', '/api/bridges/unlink', null, { channel: channel }); },
     startPersonalTrial: function () { return request('POST', '/api/premium/trial', null, {}); },

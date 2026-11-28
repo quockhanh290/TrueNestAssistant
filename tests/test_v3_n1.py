@@ -267,6 +267,7 @@ EMPTY_REPLIES = {
     "/api/referral": {"invited": 0, "qualified": 0, "needed": 3},
     "/api/viewings": {"viewings": [], "awaiting_feedback": []},
     "/api/listings": {"listings": [], "items": [], "total": 0},
+    "/api/help": {"groups": []},
 }
 
 
@@ -509,10 +510,13 @@ def test_empty_data_renders_page_without_error(tmp_path, page):
 
 
 @needs_node
-def test_help_is_static_and_renders(tmp_path):
+def test_help_steps_render_even_when_the_command_list_fails(tmp_path):
+    # HELPPAGE 28/11: "Bốn việc thường làm" stays static; only the command groups (GET /api/help)
+    # can fail, and that block alone offers "Thử lại".
     r = render(tmp_path, "/help", mode="network")
     s = scan(r["html"])
-    assert len(s.alltext) > 40 and not has_retry(r["html"]) and not is_loading(r["html"])
+    assert "Bốn việc thường làm" in s.alltext and "Thêm căn" in s.alltext
+    assert has_retry(r["html"])
 
 
 # ==========================================================================
