@@ -99,11 +99,38 @@ def compose(uid, notice, targets):
     return text, InlineKeyboardMarkup(rows)
 
 
+def draft_label(row):
+    """"Võ Nguyên Giáp · 8tr": the street (or the post's name) and price of a post waiting for photos."""
+    from db import paste_drafts
+    p = row.get("parsed")
+    if p is None:
+        from intake import parser as listing_parser
+        p = listing_parser.parse_listing(row.get("raw_text") or "").get("fields") or {}
+    street = str(p.get("street") or "").strip()
+    if street and p.get("price_vnd"):
+        return f"{street} · {fmt_price(p['price_vnd'])}"
+    return paste_drafts.photo_target_label(row) or "vừa gửi"
+
+
+def compose_draft(uid, row):
+    """FIX3 (28/11): the notice means a post still waiting for photos, not a home."""
+    me = get_pronoun(uid)
+    text = (f"Bài {draft_label(row)} đang chờ ảnh, chưa thành căn. "
+            f"{me.capitalize()} bỏ bài này nhé?")
+    return text, InlineKeyboardMarkup([[
+        InlineKeyboardButton("Bỏ bài này", callback_data=f"paste:rentdrop:{row['id']}"),
+        InlineKeyboardButton("Giữ lại", callback_data=f"paste:rentkeep:{row['id']}")]])
+
+
 async def handle_notice(update, uid, text):
     """True when the text was a rented notice and has been answered (the caller must stop)."""
     notice = rented_notice.read_notice(text, broker_id=uid)
     if not notice:
         return False
+    if notice.get("draft_match"):
+        msg, markup = compose_draft(uid, notice["draft_match"][0])
+        await update.message.reply_text(msg, reply_markup=markup)
+        return True
     targets = rented_notice.find_targets(uid, notice)
     msg, markup = compose(uid, notice, targets)
     await update.message.reply_text(msg, reply_markup=markup)

@@ -116,9 +116,52 @@ def read_notice(text, broker_id=None):
     if priced:
         match = _priced_notice_matches(broker_id, raw, notice)
         if not match:
-            return None
+            # FIX3 (28/11): "căn Võ Nguyên Giáp 8tr đã thuê" can mean a post still waiting for
+            # its photos (paste_drafts), not a home yet. Matched there it is still a rented
+            # notice (offer to drop that post), never a new post blocked by the 5-post cap.
+            drafts = _priced_draft_matches(broker_id, raw, t)
+            if not drafts:
+                return None
+            notice["draft_match"] = drafts
+            return notice
         notice["price_match"] = match
     return notice
+
+
+DRAFT_PRICE_TOLERANCE = 0.05  # ±5 %: "8tr" khớp bài 8tr, không khớp bài 9tr
+
+
+def _priced_draft_matches(broker_id, raw, folded):
+    """The broker's own posts waiting for photos whose price is the notice's price (±5 %) and whose
+    street / building / ward / district the notice names; newest first. [] when none."""
+    from intake import parser as listing_parser
+    from db import paste_drafts
+    price = _num((listing_parser.parse_listing(raw).get("fields") or {}).get("price_vnd"))
+    if not (price and broker_id is not None):
+        return []
+    out = []
+    for row in reversed(paste_drafts.list_paste_drafts(broker_id)):
+        text = (row.get("raw_text") or "").strip()
+        if not text:
+            continue
+        p = listing_parser.parse_listing(text).get("fields") or {}
+        have = _num(p.get("price_vnd"))
+        if not have or abs(have - price) > price * DRAFT_PRICE_TOLERANCE:
+            continue
+        if not (_text_names_street(p, folded) or _text_names_building(p, folded)
+                or _text_names_area(p, folded)):
+            continue
+        out.append({**row, "parsed": p})
+    return out[:MAX_OFFERED]
+
+
+def _text_names_area(parsed, folded):
+    for key in ("ward", "district", "area"):
+        have = _fold(parsed.get(key)).strip()
+        if len(have) >= 4 and re.search(
+                r"(?<![a-z0-9])" + re.escape(have) + r"(?![a-z0-9])", folded):
+            return True
+    return False
 
 
 def _num(value):

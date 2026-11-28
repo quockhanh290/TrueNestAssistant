@@ -1190,6 +1190,26 @@ async def kept_paste_callback(update, ctx):
             else "Bài này đã hết hạn hoặc đã được xử lý.",
             reply_markup=InlineKeyboardMarkup([]))
         return
+    if action in ("rentdrop", "rentkeep"):
+        # FIX3 (28/11): answer to "Bài … đang chờ ảnh, chưa thành căn. Anh bỏ bài này nhé?"
+        # (listings/feat_rented_msg.compose_draft). The question already asked, so one tap drops it.
+        row = paste_drafts.get_paste_draft(payload, broker_id=uid)
+        if not row:
+            await q.edit_message_text("Bài này đã hết hạn hoặc đã được xử lý.",
+                                      reply_markup=InlineKeyboardMarkup([]))
+            return
+        from listings.feat_rented_msg import draft_label
+        label = draft_label(row)
+        if action == "rentkeep":
+            await q.edit_message_text(
+                f"Dạ, em giữ bài {label} chờ ảnh nhé.", reply_markup=InlineKeyboardMarkup([]))
+            return
+        done = review_queue.cancel(uid, "hold", payload, source="bot")
+        await q.edit_message_text(
+            f"Đã bỏ bài {label} rồi nhé." if done.get("ok")
+            else "Bài này đã hết hạn hoặc đã được xử lý.",
+            reply_markup=InlineKeyboardMarkup([]))
+        return
     if action == "cancelno":
         row = paste_drafts.get_paste_draft(payload, broker_id=uid)
         if not row:

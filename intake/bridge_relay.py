@@ -38,8 +38,9 @@ BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:", "ldef:set:", "ldef:no:",
 # "Gõ số để chọn" — no way to answer. Only the kept-post choices a bridge user needs to get out
 # (5-post cap, "Hủy bài này" and its confirm; feat_intake.kept_paste_callback) are added; other
 # paste: buttons (pick, fix, notthis, pg, merge, conflict) stay off the bridge (F1, 25/11).
+# FIX3 (28/11): "Bài … đang chờ ảnh, chưa thành căn. Anh bỏ bài này nhé?" (Bỏ bài này / Giữ lại).
 BRIDGE_KEPT_PREFIXES = ("paste:capyes:", "paste:capno:", "paste:cancel:", "paste:cancelyes:",
-                        "paste:cancelno:")
+                        "paste:cancelno:", "paste:rentdrop:", "paste:rentkeep:")
 # BRIDGECLIENT (Khanh 28/11): a renter post on Zalo / WhatsApp got "muốn thêm khách từ nội dung
 # này không?" with nothing to type (clients:frompost was filtered). The client paste flow runs on the
 # bridge like a listing post: "Thêm khách", the card's "Lưu khách", the district pick of a place the

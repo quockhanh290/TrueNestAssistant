@@ -1063,6 +1063,12 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
             return
         er = ctx.user_data.get("client_extra_req")
         if er:
+            # FIX3 (28/11, theo RENTGATE 16/11): "căn … đã thuê" gõ lúc đang chờ yêu cầu thêm của
+            # khách là câu báo đã thuê, không nối vào yêu cầu khách; ô chờ giữ nguyên.
+            if text_override is None:
+                from listings import feat_rented_msg
+                if await feat_rented_msg.handle_notice(update, uid, text):
+                    return
             await feat_clients._handle_extra_req(update, ctx, er, text)
             return
 
