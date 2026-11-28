@@ -174,11 +174,11 @@ def test_c_v3_index_does_not_load_v2_tools_page():
 # ------------------------------------------------------------------------------------------------ D
 
 
-def test_d_renter_bot_stays_on_v2_when_switch_is_v3(monkeypatch):
+def test_d_renter_bot_on_v3_whatever_broker_switch(monkeypatch):
     from core import config
     import test_webapp_ui_prefix as prefix
     from renter import renter_menu
     monkeypatch.setattr(config, "WEBAPP_UI", "v3")
     monkeypatch.setattr(config, "WEBAPP_URL", "https://x.example")
-    prefix.test_renter_calls_pin_v2()
-    assert renter_menu.menu_button().web_app.url == "https://x.example/v2/me"
+    prefix.test_renter_calls_pin_v3()
+    assert renter_menu.menu_button().web_app.url == "https://x.example/v3/me"

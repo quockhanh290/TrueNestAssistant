@@ -23,7 +23,7 @@ COMMANDS = {
 
 
 def menu_button():
-    return MenuButtonWebApp(text=BUTTON_TEXT, web_app=WebAppInfo(url=webapp_url("/me", ui="v2")))
+    return MenuButtonWebApp(text=BUTTON_TEXT, web_app=WebAppInfo(url=webapp_url("/me", ui="v3")))
 
 
 async def post_init(application):

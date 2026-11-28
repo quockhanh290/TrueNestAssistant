@@ -36,7 +36,7 @@ def test_menu_button_opens_the_renter_hub(monkeypatch):
     chat_id, button = bot.menu[0]
     assert chat_id is None, "the default button for every chat"
     assert isinstance(button, MenuButtonWebApp)
-    assert button.web_app.url == "https://mini.example/v2/me" and button.text == "Menu"
+    assert button.web_app.url == "https://mini.example/v3/me" and button.text == "Menu"
 
 
 def test_commands_exist_for_all_five_languages_and_an_english_default():
@@ -81,4 +81,4 @@ def test_me_replies_with_a_button_that_opens_the_hub(monkeypatch, lang):
     (body, markup), = sent
     button = markup.inline_keyboard[0][0]
     assert body == renter_text.hub_texts(lang)["hub_title"]
-    assert button.web_app.url == "https://mini.example/v2/me" and button.text == renter_text.get("btn_hub", lang)
+    assert button.web_app.url == "https://mini.example/v3/me" and button.text == renter_text.get("btn_hub", lang)

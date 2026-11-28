@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 STATIC = Path(__file__).resolve().parents[1] / "webapp" / "static"
 
 
-def live_v2_routes():
+def scan_routes():
     html = (STATIC / "v3" / "index.html").read_text(encoding="utf8")
     srcs = re.findall(r'x-truenest-script" src="(/static/[^"]+)"', html)
     v3, v2 = set(), []
@@ -23,6 +23,11 @@ def live_v2_routes():
                 v3.add(r)
             else:
                 v2.append(r)
+    return v3, v2
+
+
+def live_v2_routes():
+    v3, v2 = scan_routes()
     return sorted({r for r in v2 if r not in v3})
 
 
@@ -65,8 +70,13 @@ def fill(route, w):
 
 
 def test_route_list_not_empty():
-    # 23/11: viết lại 18 màn admin/môi giới sang v3 nên còn 16 route chỉ-v2; ngưỡng cũ >20 không còn đúng. Vẫn đòi danh sách không rỗng (>10) để test duyệt không pass rỗng.
-    assert len(ROUTES) > 10, ROUTES
+    # 28/11: khach thue da viet lai sang v3 (pages-r3-*.js) nen route chi-v2 con 0 la DUNG thiet ke (truoc 23/11 >20, sau 23/11 16).
+    # Test van chong "pass rong do parser hong": bat buoc quet duoc route v3 va v2 trong index.html; moi route v2 con song phai la route chua co ban v3.
+    v3, v2 = scan_routes()
+    assert len(v3) > 40, sorted(v3)
+    assert len(v2) > 40, v2
+    assert set(ROUTES) == {r for r in v2 if r not in v3}
+    assert not (set(ROUTES) & v3)
 
 
 def test_every_live_v2_route_mounts_in_v3_frame_without_error(world):

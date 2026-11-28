@@ -119,7 +119,7 @@ async def send_tick(ctx):
             if several:
                 rows.insert(0, [InlineKeyboardButton(
                     renter_text.broker_viewing_text("button_homes", chat_id, n=len(lines) or payload.get("listing_count")),
-                    web_app=WebAppInfo(url=webapp_url("/pick/" + request_id + "?step=homes", ui="v2")))])
+                    web_app=WebAppInfo(url=webapp_url("/pick/" + request_id + "?step=homes", ui="v3")))])
             await ctx.bot.send_message(chat_id=chat_id, text=text,
                                        reply_markup=InlineKeyboardMarkup(rows))
             return
@@ -127,7 +127,7 @@ async def send_tick(ctx):
         if not payload.get("limited"):
             rows.append([InlineKeyboardButton(
                 "📱 Gửi đề xuất",
-                web_app=WebAppInfo(url=webapp_url("/xbroker/" + payload["request_id"], ui="v2")))])
+                web_app=WebAppInfo(url=webapp_url("/xbroker/" + payload["request_id"], ui="v3")))])
         rows.append([_off_button()])
         await ctx.bot.send_message(chat_id=chat_id, text=payload.get("text", ""),
                                    reply_markup=InlineKeyboardMarkup(rows))

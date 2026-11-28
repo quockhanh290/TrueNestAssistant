@@ -1,4 +1,5 @@
 """WEBAPP_UI: tien to /v2 hay /v3 cho mini app moi gioi (mac dinh v2)."""
+import ast
 import importlib
 
 import pytest
@@ -74,8 +75,9 @@ RENTER_FILES = ["renter/renter_menu.py", "renter/feat_renter.py",
 RENTER_WEBAPP_UI_EXEMPTIONS = {("renter/feat_renter_dispatch.py", "/viewings")}
 
 
-def test_renter_calls_pin_v2():
-    import ast
+# Khanh 28/11: "lam cho xong, khong can cong tac" -> moi link mini app gui tu code khach thue (ke ca /pick, /xbroker cho
+# moi gioi) ghim thang v3; tep v2 cua khach van tren dia de link cu trong tin da gui con mo duoc.
+def test_renter_calls_pin_v3():
     total = 0
     for path in RENTER_FILES:
         with open(path, encoding="utf-8") as fh:
@@ -89,9 +91,8 @@ def test_renter_calls_pin_v2():
                 if (path, constant_path) in RENTER_WEBAPP_UI_EXEMPTIONS:
                     assert "ui" not in kws, f"{path}:{n.lineno} broker /viewings button must follow WEBAPP_UI"
                     continue
-                assert isinstance(kws.get("ui"), ast.Constant) and kws["ui"].value == "v2", \
-                    f"{path}:{n.lineno} webapp_url without ui=\"v2\""
-    # Count every webapp_url call, including the two explicit broker /viewings exemptions above.
+                ui = kws.get("ui")
+                assert isinstance(ui, ast.Constant) and ui.value == "v3", f"{path}:{n.lineno} webapp_url without ui=\"v3\""
     assert total >= 17
 
 
