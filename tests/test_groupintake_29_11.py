@@ -1,0 +1,306 @@
+"""GROUPINTAKE (Khanh 29/11): a listing post in a broker's Telegram group goes into the stock of the person who
+SENT it; every card / question / button goes to that person's private chat; the bot says nothing in the group.
+
+Run: python -m pytest tests/test_groupintake_29_11.py -q
+"""
+import asyncio
+import json
+import logging
+import os
+import sys
+import time
+from types import SimpleNamespace
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for p in (os.path.join(ROOT, "tests"), ROOT):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+import test_flows as tf  # noqa: E402
+import bot  # noqa: E402
+import db  # noqa: E402
+from core.utils import _buffers  # noqa: E402
+
+GROUP = -100_777_001
+POST_A = ("Cho thuê căn hộ 2PN Mỹ Khê, Sơn Trà, 12tr/tháng, full nội thất, hồ bơi.\n"
+          "Liên hệ: 0905123456")
+POST_B = ("Cho thuê nhà nguyên căn 3PN Hải Châu 15tr/tháng, 2WC, có sân để ô tô.\n"
+          "Liên hệ: 0935111222")
+
+
+class _Forbidden(Exception):
+    pass
+
+
+class GroupBot(tf.MockBot):
+    """MockBot + the transport rule of core.group_intake.GroupMidRequest (synthetic ids are never quoted)."""
+
+    def __init__(self, outbox, forbidden=()):
+        super().__init__(outbox)
+        self.forbidden = set(forbidden)
+        self.left = []
+        self.reactions = []
+
+    async def send_message(self, chat_id, text, reply_markup=None, parse_mode=None,
+                           reply_to_message_id=None, allow_sending_without_reply=None, **kwargs):
+        from core import group_intake
+        from telegram.error import Forbidden
+        if chat_id in self.forbidden:
+            raise Forbidden("Forbidden: bot can't initiate conversation with a user")
+        if group_intake.is_group_mid(reply_to_message_id):
+            reply_to_message_id = None
+        return await super().send_message(
+            chat_id, text, reply_markup=reply_markup, parse_mode=parse_mode,
+            reply_to_message_id=reply_to_message_id,
+            allow_sending_without_reply=allow_sending_without_reply, **kwargs)
+
+    async def send_photo(self, chat_id, photo, **kwargs):
+        self._outbox.append({"kind": "send", "chat_id": chat_id, "text": kwargs.get("caption"),
+                             "markup": kwargs.get("reply_markup"), "reply_to": None})
+        return tf.MockMessage(self._outbox, tf.MockChat(chat_id), tf.MockUser(0))
+
+    async def set_message_reaction(self, chat_id, message_id, *a, **k):
+        self.reactions.append((chat_id, message_id))
+
+    async def leave_chat(self, chat_id, **k):
+        self.left.append(chat_id)
+
+
+def _group_msg(outbox, uid, *, text=None, caption=None, photo_ids=None, media_group_id=None,
+               chat_id=GROUP, sender_chat=None, user_id=None, is_bot=False):
+    chat = tf.MockChat(chat_id)
+    chat.type = "supergroup"
+    user = tf.MockUser(user_id if user_id is not None else uid)
+    user.is_bot = is_bot
+    msg = tf.MockMessage(outbox, chat, user, text=text, caption=caption,
+                         photo_ids=photo_ids, media_group_id=media_group_id)
+    msg.sender_chat = sender_chat
+    msg.reply_to_message = None
+    return tf.MockUpdate(message=msg)
+
+
+class GroupIntakeTest(tf.LinhFlowTest):
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        from core import group_intake
+        group_intake._albums.clear()
+        group_intake._recent_post.clear()
+        bot._broker_flood.clear()
+
+    def ctx(self, uid):
+        if uid not in self._ctxs:
+            c = tf.MockContext(self.outbox)
+            c.bot = GroupBot(self.outbox)
+            self._ctxs[uid] = c
+        return self._ctxs[uid]
+
+    async def group(self, uid, **kw):
+        upd = _group_msg(self.outbox, uid, **kw)
+        taken = await bot._group_intake(upd, self.ctx(uid))
+        await self.drain()
+        return taken
+
+    async def group_album(self, uid, file_ids, caption, mg):
+        for i, fid in enumerate(file_ids):
+            await self.group(uid, photo_ids=[fid], caption=caption if i == 0 else None,
+                             media_group_id=mg)
+        await self.drain(30)
+        if uid in _buffers:
+            await self.fire_flush(uid)
+
+    def group_traffic(self):
+        """Anything said into the group: a reply on the group message, or a send to the group id."""
+        return [m for m in self.outbox if m["kind"] == "reply" or m.get("chat_id") == GROUP]
+
+    def sends_to(self, uid):
+        return [m for m in self.outbox if m["kind"] == "send" and m.get("chat_id") == uid]
+
+    def _card_listing(self, uid):
+        cfm = self.ctx(uid).user_data.get("confirming")
+        self.assertIsNotNone(cfm, "no summary card: %r" % [m["text"] for m in self.outbox])
+        return db.get_listing(cfm["listing_id"])
+
+    async def test_photo_post_in_supergroup_card_goes_private(self):
+        uid = self.broker(phone="0905123456")
+        await self.group_album(uid, ["g1", "g2"], POST_A, "mgA")
+        listing = self._card_listing(uid)
+        self.assertEqual(listing["broker_id"], uid)
+        self.assertEqual(len(listing["photo_file_ids"]), 2)
+        self.assertEqual(self.group_traffic(), [])
+        sent = [m["text"] or "" for m in self.sends_to(uid)]
+        self.assertTrue(any("Em tóm tắt lại" in t for t in sent), sent)
+        self.assertTrue(all(m.get("chat_id") == uid for m in self.outbox if m["kind"] == "send"))
+        self.assertEqual(self.ctx(uid).bot.reactions, [])
+
+    async def test_two_brokers_same_group_two_stocks(self):
+        a = self.broker(phone="0905123456")
+        b = self.broker(phone="0935111222")
+        await self.group_album(a, ["a1"], POST_A, "mgA")
+        await self.group_album(b, ["b1"], POST_B, "mgB")
+        la, lb = self._card_listing(a), self._card_listing(b)
+        self.assertEqual((la["broker_id"], lb["broker_id"]), (a, b))
+        self.assertEqual(la["photo_file_ids"], ["a1"])
+        self.assertEqual(lb["photo_file_ids"], ["b1"])
+        self.assertEqual(self.group_traffic(), [])
+
+    async def test_unregistered_sender_is_silent(self):
+        stranger = 4_242_001
+        taken = await self.group(stranger, photo_ids=["s1"], caption=POST_A, media_group_id="mgS")
+        self.assertFalse(taken)
+        self.assertEqual(self.outbox, [])
+        self.assertIsNone(db.get_broker(stranger))
+
+    async def test_anonymous_admin_and_bot_are_skipped(self):
+        uid = self.broker(phone="0905123456")
+        self.assertFalse(await self.group(uid, text=POST_A, user_id=1087968824))
+        self.assertFalse(await self.group(uid, text=POST_A,
+                                          sender_chat=SimpleNamespace(id=GROUP, type="supergroup")))
+        self.assertFalse(await self.group(uid, text=POST_A, is_bot=True))
+        self.assertEqual(self.outbox, [])
+
+    async def test_403_does_not_crash(self):
+        uid = self.broker(phone="0905123456")
+        self.ctx(uid).bot.forbidden.add(uid)
+        await self.group_album(uid, ["f1"], POST_A, "mgF")   # must not raise
+        self.assertEqual(self.group_traffic(), [])
+
+    async def test_plain_chatter_in_group_no_ai_no_message(self):
+        uid = self.broker(phone="0905123456")
+        from ai import offtopic_ai
+        calls = []
+        real = offtopic_ai.classify
+        offtopic_ai.classify = lambda *a, **k: calls.append(a) or True
+        try:
+            for line in ("Chào cả nhà, tối nay đi cafe không?", "Ok anh", "Hôm nay mưa to quá",
+                         "Anh nào có khách thuê 2PN không ạ?"):
+                self.assertFalse(await self.group(uid, text=line))
+            self.assertFalse(await self.group(uid, photo_ids=["meme"]))
+        finally:
+            offtopic_ai.classify = real
+        self.assertEqual(calls, [])
+        self.assertEqual(self.outbox, [])
+        self.assertNotIn(uid, _buffers)
+
+
+def test_added_by_non_broker_bot_leaves_silently():
+    from core import group_intake
+    outbox = []
+    b = GroupBot(outbox)
+    upd = SimpleNamespace(my_chat_member=SimpleNamespace(
+        chat=SimpleNamespace(id=GROUP, type="supergroup", title="Nhóm thử"),
+        from_user=SimpleNamespace(id=4_242_002, is_bot=False),
+        old_chat_member=SimpleNamespace(status="left"),
+        new_chat_member=SimpleNamespace(status="member")))
+    asyncio.run(group_intake.on_my_chat_member(upd, SimpleNamespace(bot=b)))
+    assert b.left == [GROUP]
+    assert outbox == []
+
+
+def test_added_by_broker_private_note():
+    from core import group_intake
+    uid = 4_242_003
+    db.init_db()
+    db.get_or_create_broker(uid, "gi", "GI")
+    outbox = []
+    b = GroupBot(outbox)
+    upd = SimpleNamespace(my_chat_member=SimpleNamespace(
+        chat=SimpleNamespace(id=GROUP, type="supergroup", title="Nhóm thử"),
+        from_user=SimpleNamespace(id=uid, is_bot=False),
+        old_chat_member=SimpleNamespace(status="left"),
+        new_chat_member=SimpleNamespace(status="member")))
+    asyncio.run(group_intake.on_my_chat_member(upd, SimpleNamespace(bot=b)))
+    assert b.left == []
+    assert [m["chat_id"] for m in outbox] == [uid]
+    assert "chỉ nhập tin của người đã Start bot" in outbox[0]["text"]
+    b.forbidden.add(uid)
+    asyncio.run(group_intake.on_my_chat_member(upd, SimpleNamespace(bot=b)))   # 403: no crash
+
+
+def _app_update(app, uid, *, text, reply=False):
+    from telegram import Update
+    msg = {"message_id": 7, "date": int(time.time()),
+           "chat": {"id": GROUP, "type": "supergroup", "title": "Nhóm"},
+           "from": {"id": uid, "is_bot": False, "first_name": "T"}, "text": text}
+    if reply:
+        msg["reply_to_message"] = {"message_id": 3, "date": int(time.time()),
+                                   "chat": msg["chat"], "text": "broadcast"}
+    return Update.de_json({"update_id": 11, "message": msg}, app.bot)
+
+
+def test_application_wiring_relays_post_and_keeps_group_reply(monkeypatch):
+    """Through the real handler groups: a post reaches on_text as a PRIVATE update; a reply reaches on_group_reply."""
+    from telegram.ext import Application, MessageHandler, filters
+    from core import group_intake
+    uid = 4_242_004
+    db.init_db()
+    db.get_or_create_broker(uid, "gw", "GW")
+    group_intake._recent_post.clear()
+    bot._broker_flood.clear()
+    app = Application.builder().token("123456:TEST-not-a-real-token").build()
+    seen, calls = [], []
+
+    async def fake_on_text(update, ctx):
+        seen.append((update.effective_chat.type, update.effective_chat.id, update.message.message_id,
+                     group_intake.is_relayed()))
+    monkeypatch.setattr(bot, "on_text", fake_on_text)
+
+    def mk(name):
+        async def h(update, ctx):
+            calls.append(name)
+        return h
+    bot.install_early_handlers(app)
+    app.add_handler(MessageHandler(filters.ChatType.GROUPS & filters.REPLY, mk("group_reply")))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, mk("text")))
+
+    async def go():
+        app._initialized = True
+        await app.process_update(_app_update(app, uid, text=POST_A))
+        await app.process_update(_app_update(app, uid, text="Còn không anh", reply=True))
+    asyncio.run(go())
+    assert len(seen) == 1
+    ctype, cid, mid, relayed = seen[0]
+    assert (ctype, cid, relayed) == ("private", uid, True)
+    assert group_intake.is_group_mid(mid)
+    assert calls == ["group_reply"]
+
+
+def test_transport_drops_quote_and_reaction_on_group_ids():
+    from core import group_intake
+    from telegram import ReplyParameters
+    from telegram.request import RequestData
+    from telegram.request._requestparameter import RequestParameter
+    seen = []
+
+    class _Delegate:
+        read_timeout = 5
+
+        async def initialize(self):
+            return None
+
+        async def shutdown(self):
+            return None
+
+        async def do_request(self, url, method, request_data=None, **kw):
+            seen.append((url.rsplit("/", 1)[-1], dict(request_data.parameters)))
+            return 200, b'{"ok":true,"result":true}'
+    req = group_intake.GroupMidRequest(_Delegate())
+    gmid = group_intake.synthetic_mid(GROUP, 7)
+
+    def data(**params):
+        return RequestData([RequestParameter.from_input(k, v) for k, v in params.items()])
+
+    async def go():
+        await req.do_request("https://x/bot1:a/sendMessage", "POST",
+                             request_data=data(chat_id=5, text="hi",
+                                               reply_parameters=ReplyParameters(message_id=gmid)))
+        await req.do_request("https://x/bot1:a/sendMessage", "POST",
+                             request_data=data(chat_id=5, text="hi",
+                                               reply_parameters=ReplyParameters(message_id=12)))
+        status, body = await req.do_request("https://x/bot1:a/setMessageReaction", "POST",
+                                            request_data=data(chat_id=5, message_id=gmid))
+        return json.loads(body)
+    body = asyncio.run(go())
+    assert body["ok"] is True
+    assert [name for name, _ in seen] == ["sendMessage", "sendMessage"]
+    assert "reply_parameters" not in seen[0][1]
+    assert "reply_parameters" in seen[1][1]

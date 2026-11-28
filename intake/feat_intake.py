@@ -1769,6 +1769,10 @@ async def maybe_offtopic_redirect(update, ctx, uid, text):
     Returns True when the text was handled here."""
     from moderation import broker_offtopic
     from renter.renter_rules import detect_language, language_from_code
+    from core import group_intake
+    if group_intake.is_relayed() and broker_offtopic.is_offtopic(text):
+        log.info("group intake: off-topic text dropped silently uid=%s", uid)   # GROUPINTAKE: no off-topic line
+        return True
     if not broker_offtopic.is_offtopic(text):
         if broker_offtopic.wants_help_menu(text):
             # SEC4 7 / SEC5 2.2: a how-to question gets the help menu: no strike, no off-topic event, no AI
@@ -1820,6 +1824,9 @@ async def redirect_beside_post(update, ctx, uid, text):
     the line is not joined to it; one reply that acknowledges the post and refuses the line (5 languages).  No strike
     and no off-topic event: the broker is posting a real home.  Always returns True."""
     from moderation import broker_offtopic
+    from core import group_intake
+    if group_intake.is_relayed():
+        return True     # GROUPINTAKE: no off-topic line for a post from a group
     from renter.renter_rules import unsupported_language_notice
     message = broker_offtopic.redirect_beside_text(_line_language(update, text))
     if unsupported_language_notice(text):
@@ -1838,7 +1845,8 @@ async def send_offtopic_note(ctx, chat_id, uid):
     for a separate line.  Once only."""
     from moderation import broker_offtopic
     lang = ctx.user_data.pop("offtopic_note", None)
-    if lang:
+    from core import group_intake
+    if lang and not group_intake.is_relayed():   # GROUPINTAKE: no off-topic line for a post from a group
         await _best_effort("off-topic note", ctx.bot.send_message, chat_id,
                            broker_offtopic.redirect_beside_text(lang), reply_markup=menu_button_keyboard())
 
