@@ -462,11 +462,25 @@ async def text_wait_review_job(ctx):
                 continue
             try:
                 from db.brokers import broker_pronoun
+                from intake import feat_intake, review_queue
                 with relay_as("review_sent"):
                     pn = broker_pronoun(broker_id)
+                    # PHOTOMERGE 28/11: the late-photo ask happens only when ONE text post
+                    # waits in this channel (BRIDGEFIX3 section 5); otherwise the photo goes
+                    # to Cần xem, and the promise must say that.
+                    waiting = len(feat_intake.bridge_waiting_posts(
+                        broker_id, review_queue.channel_of_source(row.get("forward_source")),
+                        now=now))
+                    if waiting <= 1:
+                        text = (f"Quá 10 phút chưa có ảnh, bài vẫn được giữ 5 ngày. Ảnh {pn} gửi sau "
+                                f"em sẽ hỏi {pn} có ghép vào bài này không.")
+                    else:
+                        text = (f"Quá 10 phút chưa có ảnh, bài vẫn được giữ 5 ngày. {pn.capitalize()} "
+                                f"đang có {waiting} bài chờ ảnh nên ảnh gửi sau em chưa biết thuộc bài "
+                                f"nào, sẽ đưa vào mục Cần xem trong TrueNest để {pn} ghép.")
                     await ctx.bot.send_message(
                         broker_id,
-                        f"Quá 10 phút chưa có ảnh, bài vẫn được giữ 5 ngày. Ảnh {pn} gửi sau em sẽ hỏi {pn} có ghép vào bài này không.",
+                        text,
                         reply_to_message_id=row.get("reply_to_message_id"))
                 bridge_db.mark_review_told(row["id"], broker_id, now=now)
             except Exception:
