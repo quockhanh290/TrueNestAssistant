@@ -3454,6 +3454,32 @@ async def _promote_next_confirming(ctx, chat_id, uid):
     return False
 
 
+def web_saved_message(broker_id, listing_id):
+    """BWFIX H (28/11): tin báo đã lưu từ mini app nói tên căn, mục còn thiếu, và có nút xem căn /
+    khách hợp với căn (trước chỉ một dòng "Đã lưu căn từ mini app")."""
+    from core.utils import fmt_price
+    try:
+        listing = db.get_listing(listing_id) or {}
+    except Exception:
+        log.exception("web saved: listing not readable")
+        listing = {}
+    parsed = listing.get("parsed") or {}
+    label = listing_rules.listing_display_name(parsed) or "căn"
+    price = parsed.get("price_vnd")
+    name = " · ".join(x for x in (label, fmt_price(price) if price else "") if x)
+    text = f"Đã lưu căn <b>{html.escape(name)}</b> từ mini app ✅"
+    missing = listing_rules.critical_missing_fields(listing) if listing else []
+    if missing:
+        text += "\nCăn còn thiếu: " + ", ".join(
+            listing_rules.listing_field_label(f).lower() for f in missing) + "."
+    rows = _listing_open_keyboard(listing_id).inline_keyboard
+    rows = [list(r) for r in rows]
+    if listing.get("status") in ("submitted", "uncertain"):
+        rows.append([InlineKeyboardButton("👥 Khách hợp với căn này",
+                                          callback_data=f"lclients:{listing_id}")])
+    return text, InlineKeyboardMarkup(rows)
+
+
 async def handle_web_draft_saved(ctx, payload):
     """Deliver the web-handoff completion and release that broker's intake."""
     broker_id = payload.get("broker_id")
@@ -3489,8 +3515,9 @@ async def handle_web_draft_saved(ctx, payload):
     state.pop("optional_followup", None)
     handoff_ctx = type("HandoffContext", (), {
         "user_data": state, "bot": ctx.bot})()
-    await ctx.bot.send_message(
-        chat_id=broker_id, text="Đã lưu căn từ mini app ✅")
+    text, markup = web_saved_message(broker_id, listing_id)
+    await ctx.bot.send_message(chat_id=broker_id, text=text, parse_mode="HTML",
+                               reply_markup=markup)
     with _listing_scope(handoff_ctx, listing_id):
         await _promote_next_confirming(handoff_ctx, broker_id, broker_id)
 

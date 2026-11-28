@@ -215,3 +215,22 @@ class TestTypedSupplementWhileFormWaits(LinhFlowTest):
         new = self.outbox[n:]
         self.assertTrue(any("Mở form bổ sung" in self._form_buttons(m) for m in new),
                         [m["text"] for m in new])
+
+
+class TestWebSavedMessage(LinhFlowTest):
+    """H (kịch bản 10): «Đã lưu căn từ mini app» nói tên căn và có nút xem căn / khách hợp."""
+
+    async def test_message_names_home_and_has_buttons(self):
+        from intake import feat_intake
+        uid = self.broker(phone="0905123456")
+        lid = TestRentedNoticeWithPrice._mia(self, uid)
+        ctx = self.ctx(uid)
+        ctx.user_data["awaiting"] = {"listing_id": lid, "field": "web_required_fields"}
+        await feat_intake.handle_web_draft_saved(ctx, {"broker_id": uid, "listing_id": lid})
+        sent = [m for m in self.outbox if "từ mini app" in (m.get("text") or "")]
+        self.assertEqual(len(sent), 1, self.texts())
+        self.assertIn("2PN", sent[0]["text"])
+        self.assertIn("16", sent[0]["text"])
+        labels = [b.text for row in sent[0]["markup"].inline_keyboard for b in row]
+        self.assertIn("👀 Xem căn", labels)
+        self.assertIn("👥 Khách hợp với căn này", labels)
