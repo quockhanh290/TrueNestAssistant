@@ -43,7 +43,7 @@ async def cmd_linkwhatsapp(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def cmd_unlinkwhatsapp(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # Same function as the mini app's "Huỷ nối" (bot = web, Khanh 27/11).
     if bl.unlink(update.effective_user.id, "whatsapp"):
-        text = "Đã hủy liên kết WhatsApp. Tin forward trên WhatsApp sẽ không về Telegram này nữa."
+        text = "Đã hủy liên kết WhatsApp. Tin chuyển tiếp trên WhatsApp sẽ không về Telegram này nữa."
     else:
         text = "Telegram này chưa liên kết WhatsApp nào."
     await update.message.reply_text(text)

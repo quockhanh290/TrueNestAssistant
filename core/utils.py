@@ -522,7 +522,7 @@ def get_forward_source(msg):
                 return title or "nhóm/chat"
         except Exception:
             pass
-        return "tin forward"
+        return "tin chuyển tiếp"
     return None
 
 

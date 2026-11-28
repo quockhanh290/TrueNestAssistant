@@ -3025,7 +3025,7 @@ async def handle_forward_text(update, ctx, uid, text, fwd_source):
     clean = strip_forward_noise(text)
     if not clean:
         await msg.reply_text(
-            f"Tin forward này trống, {get_pronoun(uid)} kiểm tra lại giúp em nhé 😅",
+            f"Tin chuyển tiếp này trống, {get_pronoun(uid)} kiểm tra lại giúp em nhé 😅",
             reply_to_message_id=msg.message_id)
         return
     if await _forward_relevance_refusal(update, ctx, uid, clean):
