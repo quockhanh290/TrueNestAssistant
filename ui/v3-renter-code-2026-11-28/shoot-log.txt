@@ -1,0 +1,9 @@
+01-trang-chinh-sang          /me                                          q_day=218 nut=0 scheme=light ok
+01-trang-chinh-toi           /me                                          q_day=218 nut=0 scheme=dark ok
+02-ngon-ngu-sang             /me/language                                 q_day=324 nut=0 scheme=light ok
+02-ngon-ngu-toi              /me/language                                 q_day=324 nut=0 scheme=dark ok
+03-rieng-tu-sang             /me/privacy                                  q_day=374 nut=0 scheme=light ok
+03-rieng-tu-toi              /me/privacy                                  q_day=374 nut=0 scheme=dark ok
+04-ho-so-sang                /me/profile                                  q_day=360 nut=1 scheme=light ok
+04-ho-so-toi                 /me/profile                                  q_day=360 nut=1 scheme=dark ok
+ANH: 8  LOI: 0
