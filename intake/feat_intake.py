@@ -528,15 +528,26 @@ async def _web_wait_text_supplement(ctx, uid, chat_id, listing, text, reply):
     và nói mục còn thiếu; không đọc được thì nhắc mở form. Mọi câu kèm nút mở form."""
     listing_id = listing["id"]
     pn = get_pronoun(uid)
-    try:
-        result = await asyncio.to_thread(
-            db.understand_reply, uid, listing_id, text, source="bot", reply_to="card")
-    except Exception:
-        log.exception("web-wait supplement failed")
-        result = {"ok": False}
-    if result.get("ok") and result.get("kind") == "negative_price":
+    from db import listing_supplements as _sup
+    from db.money import has_negative_amount
+    if has_negative_amount(text):
         await reply(negative_price_text(uid), reply_markup=_form_button(listing_id))
         return
+    # Form là nơi sửa chính: chữ gõ ở đây chỉ ĐIỀN mục còn trống, đọc bằng luật (không AI), không ghi đè
+    # mục đã có. Nhờ vậy tin rác có SĐT/giá ("Thu mua laptop... gọi 0905...") không đổi số trên căn
+    # (tests/acceptance/intake2/test_intake_matrix.py S18 t_junk).
+    parsed = listing.get("parsed") or {}
+    candidates = {f: v for f, v in _sup._rule_candidates(text).items() if _sup._is_missing(parsed.get(f))}
+    result = {"ok": False}
+    if candidates:
+        try:
+            result = await asyncio.to_thread(
+                _sup.apply_listing_supplement, uid, listing_id, text, source="bot",
+                allow_explicit_correction=False, candidates=candidates)
+            result.update(intent="supplement", fields=candidates)
+        except Exception:
+            log.exception("web-wait supplement failed")
+            result = {"ok": False}
     updated = [f for f in (result.get("updated") or []) if f] if result.get("ok") else []
     if not updated:
         await reply(f"Tin này đang chờ bổ sung trên form. Em chưa đọc ra mục nào trong câu này, "

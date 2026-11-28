@@ -207,6 +207,14 @@ class TestTypedSupplementWhileFormWaits(LinhFlowTest):
         self.assertEqual(p.get("bathrooms"), 2)
         self.assertTrue(any("Mở form bổ sung" in self._form_buttons(m) for m in new))
 
+    async def test_junk_with_phone_does_not_touch_the_home(self):
+        uid = self.broker(phone="0905123456")
+        lid = await self._saved_draft(uid)
+        before = dict(db.get_listing(lid)["parsed"])
+        await self.text(uid, "Thu mua laptop cũ giá cao, gọi ngay 0905123460 để được báo giá tốt nhất nhé")
+        self.assertEqual(db.get_listing(lid)["parsed"].get("primary_phone"), before.get("primary_phone"))
+        self.assertIn("Tin này đang chờ bổ sung trên form", self.texts()[-1])
+
     async def test_unreadable_text_still_offers_the_form(self):
         uid = self.broker(phone="0905123456")
         await self._saved_draft(uid)
