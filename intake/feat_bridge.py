@@ -392,6 +392,25 @@ async def handled_tap_cb(update, ctx):
     await ctx.bot.send_message(q.message.chat.id, text)
 
 
+def _bridge_question_text(broker_id, channel, tg_message_id):
+    """FIX4 (29/11): the visible words of the question a bridge answer is for.
+
+    The fake Telegram message of a bridge answer used to say "bridge callback" / "bridge question"; handlers
+    that keep the old text when they mark a choice (q.message.text + "Đã chọn: ...") copied it into the
+    message, and the bridge sent that edit to Zalo / WhatsApp.  Now it is the question as relayed (without
+    the "Gõ số để chọn:" block), or "" when the question is not found."""
+    try:
+        row = bridge_db.latest_version(broker_id, channel, tg_message_id) if tg_message_id else None
+    except Exception:
+        log.debug("bridge question lookup failed", exc_info=True)
+        row = None
+    text = str((row or {}).get("text") or "")
+    cut = text.find("Gõ số để chọn:")
+    if cut >= 0:
+        text = text[:cut]
+    return text.strip()
+
+
 async def handle_bridge_answer(ctx, payload):
     """Put a bridge answer through the same per-user application update queue."""
     broker_id = payload.get("broker_id")
@@ -402,6 +421,7 @@ async def handle_bridge_answer(ctx, payload):
         log.info("bridge answer dropped: payload %r", payload)
         return
     now = int(time.time())
+    question = _bridge_question_text(broker_id, channel, payload.get("tg_message_id"))
     if kind == "callback":
         raw = {"update_id": next(_update_ids), "callback_query": {
             "id": f"bridge:{channel}:{next(_update_ids)}",
@@ -410,7 +430,7 @@ async def handle_bridge_answer(ctx, payload):
             "message": {"message_id": int(payload.get("tg_message_id") or 0),
                         "date": now,
                         "chat": {"id": broker_id, "type": "private"},
-                        "text": "bridge callback"}}}
+                        "text": question}}}
     else:
         message_id = next(_update_ids)
         raw = {"update_id": next(_update_ids), "message": {
@@ -429,7 +449,7 @@ async def handle_bridge_answer(ctx, payload):
                 "message_id": int(reply_mid), "date": now,
                 "chat": {"id": broker_id, "type": "private"},
                 "from": {"id": 1, "is_bot": True, "first_name": "Bot"},
-                "text": "bridge question"}
+                "text": question}
     src_ref = payload.get("src_ref")
     if src_ref not in (None, ""):
         bridge_db.add_source(broker_id, channel,
