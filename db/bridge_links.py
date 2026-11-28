@@ -87,29 +87,32 @@ def open_url(channel: str, code: str = "") -> str:
 
 # LINKQR: câu chữ chung cho bot và mini app (bot = web): nút + 3 bước + nhãn số dự phòng.
 _NAME = {"zalo": "Zalo", "whatsapp": "WhatsApp"}
-_DONE = "Nhận tin «Đã liên kết» là xong: tin bạn forward trên {app} sẽ tự về bot Telegram này."
+_DONE = "Nhận tin «Đã liên kết» là xong: tin {pn} forward trên {app} sẽ tự về bot Telegram này."
 ZALO_TOAST = "Đã chép mã, dán vào Zalo rồi gửi"
 
 
-def link_texts(channel: str, has_url: bool) -> dict:
+def link_texts(channel: str, has_url: bool, pn: str = "") -> dict:
     """{"button", "steps"[3], "contact_label"}: cùng câu ở /linkzalo, /linkwhatsapp và màn web."""
     app = _NAME.get(channel, channel)
+    if not pn:
+        from db.brokers import broker_pronoun
+        pn = broker_pronoun()
     if channel == "whatsapp" and has_url:
         return {"button": "Mở WhatsApp gửi mã",
                 "steps": ["Bấm «Mở WhatsApp gửi mã»: WhatsApp mở khung chat với số TrueNest, mã đã điền sẵn.",
-                          "Bấm Gửi trong WhatsApp.", _DONE.format(app=app)],
+                          "Bấm Gửi trong WhatsApp.", _DONE.format(app=app, pn=pn)],
                 "contact_label": "Số WhatsApp TrueNest"}
     if channel == "zalo" and has_url:
         return {"button": "Mở Zalo",
                 "steps": ["Chép mã rồi bấm «Mở Zalo»: Zalo mở trang của TrueNest.",
-                          "Trong Zalo bấm Nhắn tin, dán mã rồi gửi.", _DONE.format(app=app)],
+                          "Trong Zalo bấm Nhắn tin, dán mã rồi gửi.", _DONE.format(app=app, pn=pn)],
                 "contact_label": "Số Zalo TrueNest"}
     to = "tài khoản Zalo nhận tin của TrueNest" if channel == "zalo" else "số WhatsApp nhận tin của TrueNest"
-    return {"button": "", "steps": ["Sao chép mã ở trên.", f"Mở {app}, gửi mã cho {to}.", _DONE.format(app=app)],
+    return {"button": "", "steps": ["Sao chép mã ở trên.", f"Mở {app}, gửi mã cho {to}.", _DONE.format(app=app, pn=pn)],
             "contact_label": ""}
 
 
-def link_payload(channel: str, code: str = "", with_qr: bool = True) -> dict:
+def link_payload(channel: str, code: str = "", with_qr: bool = True, pn: str = "") -> dict:
     """Phần thêm vào /api/bridges và /api/bridges/code: contact, contact_copy, open_url, qr (data URL), texts.
     Số < 8 chữ số thì open_url = qr = contact_copy = "" (giữ câu cũ)."""
     url = open_url(channel, code)
@@ -118,7 +121,7 @@ def link_payload(channel: str, code: str = "", with_qr: bool = True) -> dict:
         from core.link_qr import qr_data_url
         qr = qr_data_url(url)
     return {"contact": receiver_contact(channel), "contact_copy": contact_copy(channel) if url else "",
-            "open_url": url, "qr": qr, "texts": link_texts(channel, bool(url))}
+            "open_url": url, "qr": qr, "texts": link_texts(channel, bool(url), pn)}
 
 
 def channel_enabled(channel: str) -> bool:

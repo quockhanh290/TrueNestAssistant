@@ -8,6 +8,11 @@ same db.bridge_links functions (bot = web).
 from db import bridge_links as bl
 
 
+def _pn(broker_id):
+    from db.brokers import broker_pronoun
+    return broker_pronoun(broker_id)
+
+
 def _channel(body):
     ch = (body or {}).get("channel") if isinstance(body, dict) else None
     return ch if ch in bl.CHANNELS else None
@@ -20,7 +25,7 @@ def get_bridges_api(broker_id):
     out = bl.link_status(broker_id)
     for ch, st in out.items():
         if st.get("enabled"):
-            st.update(bl.link_payload(ch))
+            st.update(bl.link_payload(ch, pn=_pn(broker_id)))
     return out, 200
 
 
@@ -33,7 +38,7 @@ def post_code_api(broker_id, body):
     if not r["ok"]:
         return {"error": r["error"]}, 409
     # BWFIX C + LINKQR: số nhận mã, link mở thẳng app (wa.me có mã điền sẵn / zalo.me), QR của đúng link đó.
-    return dict({"channel": ch, "code": r["code"], "ttl_min": r["ttl_min"]}, **bl.link_payload(ch, r["code"])), 200
+    return dict({"channel": ch, "code": r["code"], "ttl_min": r["ttl_min"]}, **bl.link_payload(ch, r["code"], pn=_pn(broker_id))), 200
 
 
 def post_send_api(broker_id, body):
@@ -56,7 +61,7 @@ def post_send_api(broker_id, body):
     notify.queue_notification("bridge_link_send", payload={"telegram_id": int(broker_id), "channel": ch,
                                                            "code": cur["code"]})
     return dict({"channel": ch, "code": cur["code"], "ttl_min": cur["ttl_min"], "queued": True},
-                **bl.link_payload(ch, cur["code"])), 200
+                **bl.link_payload(ch, cur["code"], pn=_pn(broker_id))), 200
 
 
 def post_unlink_api(broker_id, body):

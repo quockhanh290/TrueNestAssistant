@@ -22,11 +22,11 @@ NAME = {"zalo": "Zalo", "whatsapp": "WhatsApp"}
 
 
 def _pn(telegram_id) -> str:
+    from db.brokers import broker_pronoun
     try:
-        from core.utils import get_pronoun
-        return get_pronoun(telegram_id) or "bạn"
+        return broker_pronoun(telegram_id)
     except Exception:
-        return "bạn"
+        return broker_pronoun()
 
 
 def _cap(s: str) -> str:
@@ -45,7 +45,7 @@ def _old_send_line(channel: str, contact: str) -> str:
 
 def build(channel: str, code: str, ttl_min: int, pn: str, intro: str = ""):
     """(caption HTML, reply_markup | None, qr PNG bytes | b"") cho một mã."""
-    p = bl.link_payload(channel, code, with_qr=False)
+    p = bl.link_payload(channel, code, with_qr=False, pn=pn)
     app = NAME[channel]
     head = (intro + "\n\n" if intro else "") + (
         f"🔗 <b>Liên kết {app}</b>\n\n"
@@ -54,7 +54,7 @@ def build(channel: str, code: str, ttl_min: int, pn: str, intro: str = ""):
     if not p["open_url"]:
         return (head + _old_send_line(channel, p["contact"]) +
                 f"từ đó tin {pn} forward trên {app} sẽ tự về Telegram này."), None, b""
-    steps = [s.replace("bạn", pn) for s in p["texts"]["steps"]]
+    steps = p["texts"]["steps"]
     text = (head + "\n".join(f"{i}. {html.escape(s)}" for i, s in enumerate(steps, 1)) +
             f"\n\nKhông mở được? {p['texts']['contact_label']}: <code>{html.escape(p['contact_copy'])}</code>"
             f" (chạm để sao chép), hoặc quét mã QR bằng điện thoại.")
