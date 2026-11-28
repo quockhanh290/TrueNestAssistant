@@ -17,7 +17,7 @@ from renter import renter_text
 ROOT = Path(__file__).resolve().parents[1]
 V2 = ROOT / "webapp" / "static" / "v2"
 V3 = ROOT / "webapp" / "static" / "v3"
-R3_FILES = ("renter3.js", "pages-r3-me.js")          # them tep moi nhom vao day
+R3_FILES = ("renter3.js", "pages-r3-me.js", "pages-r3-offers.js")          # them tep moi nhom vao day
 R3_CSS = "renter3.css"
 BASE = [V2 / "api2.js", V2 / "renter-fallback.js", V2 / "ui2.js", V2 / "router.js"]
 RID = "rr:aaaaaaaaaaaa"
@@ -198,3 +198,78 @@ def test_index_loads_r3_before_v2_renter_pages():
     for f in R3_FILES:
         assert "'" + f[:-3] + "'" not in broker_only, f + " khong duoc nam trong BROKER_ONLY (khach thue phai tai)"
     assert '/static/v3/renter3.css' in html
+
+
+# ---- nhom (b): De xuat + Chi tiet can ----
+from renter import renter_offers  # noqa: E402
+OT = dict(renter_text.public_miniapp_texts("vi"), **renter_offers._page_texts("vi", True))
+
+
+def _home(key, title, price, **over):
+    h = {"key": key, "title": title, "price_text": price, "price_vnd": 15_000_000, "rooms_text": "2PN", "area_text": "60 m²",
+         "area_label": "Sơn Trà", "broker_name": "Linh Trần", "broker_key": "b1", "fit_text": "Khớp 4/5", "fit_reason_text": "",
+         "thumb": "/media/" + key + ".jpg", "selectable": True, "skipped": False, "gone": False, "in_shortlist": False,
+         "deposit_text": "1 tháng", "furnishing_text": "Đầy đủ", "pet_text": "Có", "available_text": "Trống ngay", "tags": ["pets"],
+         "price_position": {"state": "below", "text": "Thấp hơn 5% giá giữa"}, "cheaper_text": "", "cheaper_short": ""}
+    h.update(over)
+    return h
+
+
+OFFERS_READY = {"lang": "vi", "texts": OT, "brokers": [{"key": "b1", "name": "Linh Trần"}],
+                "homes": [_home("k1", "Căn hộ 2PN · Sơn Trà", "15 triệu", in_shortlist=True),
+                          _home("k2", "Nhà 3PN · Ngũ Hành Sơn", "18 triệu", tags=[]),
+                          _home("k3", "Studio · Hải Châu", "9 triệu", skipped=True)],
+                "summary": {"shown": 2, "homes": 3, "skipped": 1}, "best": {"price": ["k1"], "fit": ["k1"], "area": ["k2"]},
+                "filters": {"price_chip": None}, "request": {"read_only": False, "can_request_more": True}}
+OFFERS_EMPTY = dict(OFFERS_READY, brokers=[], homes=[], summary={"shown": 0, "homes": 0, "skipped": 0})
+HOME_READY = {"texts": OT, "home": dict(_home("k1", "Căn hộ 2PN · Sơn Trà", "15 triệu"), photos=["/media/a.jpg", "/media/b.jpg"],
+                                        baths_text="2", floor_text="7", amenities=["Hồ bơi", "Wifi"], contact_note="Số hiện khi chốt lịch")}
+OFFER_SCREENS = [
+    ("/offers/" + RID, "GET /api/renter/offers/" + RID, OFFERS_READY, OFFERS_EMPTY),
+    ("/offers/" + RID + "/home/k1", "GET /api/renter/offers/" + RID + "/home/k1", HOME_READY, None),
+]
+
+
+@needs_node
+@pytest.mark.parametrize("route,api,ready,empty", OFFER_SCREENS, ids=["offers", "home"])
+def test_offers_four_states(tmp_path, route, api, ready, empty):
+    seen = {}
+    cases = [("ready", [200, ready])] + ([("empty", [200, empty])] if empty else [("missing", [404, {"error": "not_found"}])])
+    for kind, reply in cases + list(STATE_REPLY.items()):
+        html = run(tmp_path, route, {api: reply}, name=kind)["html"]
+        m = re.search(r'data-offers-state="([a-z]+)"', html)
+        assert m and "data-r3" in html and 'data-q="main"' in html, (route, kind, html[:300])
+        seen[kind] = m.group(1)
+        if kind == "error":
+            assert "data-retry" in html
+        if kind == "expired":
+            assert "data-open-bot" in html
+    want = {"ready": "ready", "loading": "loading", "error": "error", "expired": "expired"}
+    want.update({"empty": "empty"} if empty else {"missing": "missing"})
+    assert seen == want, seen
+
+
+@needs_node
+def test_offers_cards_keep_skip_save_row(tmp_path):
+    res = run(tmp_path, "/offers/" + RID, {"GET /api/renter/offers/" + RID: [200, OFFERS_READY]})
+    html = res["html"]
+    assert html.count("data-offer-card=") == 2                 # can da bo qua khong nam trong danh sach
+    assert html.count("data-skip-home=") == 2 and html.count("data-select-home=") == 2   # hang Bo qua / Luu duoi moi can
+    assert 'data-select-home="k1" aria-pressed="true"' in html and OT["offer_shortlisted"] in html
+    assert "data-offer-rank>#1<" in html and "data-skipped-row" in html and "data-request-more" in html
+    assert 'data-price-position="below"' in html
+    assert res["buttons"][-1] == ["main", "secondary"]         # Chon gio xem 1 can + So sanh 2
+
+
+@needs_node
+def test_offer_home_detail(tmp_path):
+    res = run(tmp_path, "/offers/" + RID + "/home/k1", {"GET /api/renter/offers/" + RID + "/home/k1": [200, HOME_READY]})
+    html = res["html"]
+    assert "data-gallery-track" in html and ">1/2<" in html and html.count("data-spec>") == 4
+    assert "Số hiện khi chốt lịch" in html and "Hồ bơi" in html and 'data-price>15 triệu<' in html
+    assert res["buttons"][-1] == ["main"]
+
+
+def test_index_loads_offers_before_v2_offers():
+    srcs = re.findall(r'x-truenest-script" src="(/static/[^"]+)"', (V3 / "index.html").read_text(encoding="utf-8"))
+    assert srcs.index("/static/v3/pages-r3-offers.js") < srcs.index("/static/v2/pages-offers.js")

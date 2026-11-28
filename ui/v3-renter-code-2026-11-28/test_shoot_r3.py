@@ -39,7 +39,15 @@ CHECK = """()=>{const q=document.querySelector('.view:not([hidden]) [data-q=main
     tab:document.querySelectorAll('.tabbar,.fab,nav.tabs').length,sw:document.documentElement.scrollWidth,
     miss:[...document.querySelectorAll('.view:not([hidden]) img')].filter(i=>!i.complete||i.naturalWidth===0).length,
     font:document.fonts.check('600 16px "Be Vietnam Pro"'),r3:!!document.querySelector('.view:not([hidden]) [data-r3]'),
-    scheme:document.documentElement.getAttribute('data-scheme')}}"""
+    scheme:document.documentElement.getAttribute('data-scheme'),
+    cards:[...document.querySelectorAll('.view:not([hidden]) [data-offer-card]')].filter(c=>c.getBoundingClientRect().bottom<=innerHeight-bh).length,
+    gap:(()=>{const c=[...document.querySelectorAll('.view:not([hidden]) [data-offer-card]')];return c.length>1?Math.round(c[1].getBoundingClientRect().top-c[0].getBoundingClientRect().bottom):0})(),
+    card_h:(()=>{const c=document.querySelector('.view:not([hidden]) [data-offer-card]');return c?Math.round(c.getBoundingClientRect().height):0})()}}"""
+# Khoang cach cua MAU 28/11 (truoc khi siet): the 156px = dem 12 + anh 74 + 20 + nut 38 + 12, hang nut lui 98px duoi anh, cach the 10px.
+MOCK_SPACING = """.r3 .r3-oc{grid-template-columns:74px 1fr;row-gap:0;padding:12px 14px 12px 12px;margin-top:10px}
+.r3 .r3-oc__ph{grid-row:1;height:74px;min-height:74px;align-self:start}
+.r3 .r3-oc__acts{grid-column:1 / span 2;padding:20px 0 0 86px}
+.r3 .r3-ob{min-height:38px}"""
 
 
 def photo_hook(route):
@@ -73,7 +81,7 @@ def make_phone(phone, dark=False, tg=None, api=None):
     return p
 
 
-def shoot(p, num, name, path, selector="[data-r3]"):
+def shoot(p, num, name, path, selector="[data-r3]", after=None):
     if ONLY and num.split("-")[0] not in ONLY:
         return
     note = ""
@@ -85,6 +93,9 @@ def shoot(p, num, name, path, selector="[data-r3]"):
             note = "selector %s khong hien: %s" % (selector, str(e)[:80])
         p.page.evaluate("document.fonts.ready.then(()=>1)")
         p.page.wait_for_timeout(900)
+        if after:
+            after(p)
+            p.page.wait_for_timeout(500)
     except Exception as e:  # noqa: BLE001
         note = "loi mo trang: %s" % str(e)[:120]
     info = p.page.evaluate(CHECK)
@@ -108,15 +119,25 @@ def shoot(p, num, name, path, selector="[data-r3]"):
         bad.append("chua nap phong")
     if p.errs:
         bad.append("js: " + p.errs[0][:100])
-    LOG.append("%-28s %-44s q_day=%s nut=%d scheme=%s %s" % (num + "-" + name, path, None if info["qb"] is None else int(info["qb"]),
-                                                          info["btn"], info["scheme"], "LOI " + "; ".join(bad) if bad else "ok"))
+    extra = " the_thay=%d cao_the=%d cach=%d" % (info["cards"], info["card_h"], info["gap"]) if info["card_h"] else ""
+    LOG.append("%-28s %-44s q_day=%s nut=%d scheme=%s%s %s" % (num + "-" + name, path, None if info["qb"] is None else int(info["qb"]),
+                                                            info["btn"], info["scheme"], extra, "LOI " + "; ".join(bad) if bad else "ok"))
     if bad:
         FAILS.append((num, name, bad))
 
 
-def both(phone, num, name, path, selector="[data-r3]", **kw):
+def both(phone, num, name, path, selector="[data-r3]", after=None, **kw):
     for dark in (False, True):
-        shoot(make_phone(phone, dark=dark, **kw), num, name + ("-toi" if dark else "-sang"), path, selector)
+        shoot(make_phone(phone, dark=dark, **kw), num, name + ("-toi" if dark else "-sang"), path, selector, after)
+
+
+def to_compare(p):
+    p.page.click(".actionbar[data-chrome] .actionbar__btn--secondary")
+    p.wait("[data-offers-view=compare]", timeout=8000)
+
+
+def mock_spacing(p):
+    p.page.add_style_tag(content=MOCK_SPACING)
 
 
 def test_shoot_r3(app, rw, phone):
@@ -138,5 +159,20 @@ def test_shoot_r3(app, rw, phone):
     shoot(make_phone(phone, api=("/api/renter/me", "network")), "01s3", "trang-chinh-loi-mang", "/me", "[data-me-state=error]")
     shoot(make_phone(phone, api=("/api/renter/me", "401")), "01s4", "trang-chinh-het-phien", "/me", "[data-me-state=expired]")
     shoot(make_phone(phone, api=("/api/renter/profile", "401")), "04s4", "ho-so-het-phien", "/me/profile", "[data-profile-state=expired]")
+    # nhom (b): De xuat (truoc/sau siet khoang trong), So sanh, Chi tiet can + bon trang thai
+    off = "/offers/" + rid
+    shoot(make_phone(phone), "06t", "de-xuat-truoc-khi-siet-sang", off, "[data-offers-state=ready]", mock_spacing)
+    both(phone, "06", "de-xuat", off, "[data-offers-state=ready]")
+    both(phone, "06c", "so-sanh", off, "[data-offers-state=ready]", to_compare)
+    probe = make_phone(phone)
+    probe.page.goto(probe.base + "/v3" + off, wait_until="domcontentloaded", timeout=45000)
+    probe.wait("[data-offer-card]", timeout=15000)
+    key = probe.page.get_attribute("[data-offer-card]", "data-offer-card")
+    both(phone, "07", "chi-tiet-can", off + "/home/" + key, "[data-home-page][data-offers-state=ready]")
+    shoot(make_phone(phone, api=("/api/renter/offers/", "hang")), "06s1", "de-xuat-dang-tai", off, "[data-offers-state=loading]")
+    shoot(make_phone(phone, tg=NOBODY_TG), "06s2", "de-xuat-rong", off, "[data-offers-state]")
+    shoot(make_phone(phone, api=("/api/renter/offers/", "network")), "06s3", "de-xuat-loi-mang", off, "[data-offers-state=error]")
+    shoot(make_phone(phone, api=("/api/renter/offers/", "401")), "06s4", "de-xuat-het-phien", off, "[data-offers-state=expired]")
+    shoot(make_phone(phone, api=("/api/renter/offers/%s/home/" % rid, "401")), "07s4", "chi-tiet-het-phien", off + "/home/" + key, "[data-offers-state=expired]")
     (OUT.parent / "shoot-log.txt").write_text("\n".join(LOG) + "\nANH: %d  LOI: %d\n" % (len(LOG), len(FAILS)), encoding="utf-8")
     assert not FAILS, FAILS
