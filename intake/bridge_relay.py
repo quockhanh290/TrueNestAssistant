@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 from telegram.request import BaseRequest
 from telegram.request._requestparameter import RequestParameter
 
+from bridge_numbers import format_choice, format_number, strip_number_prefix
 from db import bridge as bridge_db
 
 log = logging.getLogger(__name__)
@@ -26,13 +27,46 @@ _TEXT_ENDPOINTS = {"sendMessage": "text", "editMessageText": "text",
 # "Dùng … làm mặc định?" (ldef:set / ldef:no). Since C1 (Khanh 27/11) that offer goes back to
 # Zalo/WhatsApp, so its two answers must too, else WA/Zalo gets a question with no number to
 # type (Q2 25/11: "bấm" -> "gõ số"). /macdinh's own buttons (ldef:pick/clear/menu) stay off.
-BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:", "ldef:set:", "ldef:no:")
+BRIDGE_OPTION_PREFIXES = ("cfm:save:", "editval:", "ldef:set:", "ldef:no:",
+                          # BRIDGECLIENT2 (3) (Khanh 29/11): "cập nhật hàng" after the match results;
+                          # bridge_save.answer_to_bot answers "Cập nhật ngay" with a mini-app link.
+                          "enrich:start", "enrich:later")
 # Thử WA staging 27/11 09:55: "đang có 5 bài chờ ảnh… bỏ bài cũ nhất?" reached WhatsApp without
 # "Gõ số để chọn" — no way to answer. Only the kept-post choices a bridge user needs to get out
 # (5-post cap, "Hủy bài này" and its confirm; feat_intake.kept_paste_callback) are added; other
 # paste: buttons (pick, fix, notthis, pg, merge, conflict) stay off the bridge (F1, 25/11).
 BRIDGE_KEPT_PREFIXES = ("paste:capyes:", "paste:capno:", "paste:cancel:", "paste:cancelyes:",
                         "paste:cancelno:")
+# BRIDGECLIENT (Khanh 28/11): a renter post on Zalo / WhatsApp got "muốn thêm khách từ nội dung
+# này không?" with nothing to type (clients:frompost was filtered). The client paste flow runs on the
+# bridge like a listing post: "Thêm khách", the card's "Lưu khách", the district pick of a place the
+# bot did not know, the extra-requirement step after saving and "Vẫn tạo mới" of the duplicate ask.
+# "Có chỗ chưa đúng" (a picker of 8 fields, each with its own buttons), "Hủy" (typed /huy works),
+# the client rows of the duplicate ask and paste:fix ("Đây là nội dung sửa tin", F1) stay off.
+BRIDGE_CLIENT_PREFIXES = ("clients:frompost:", "clients:pasteok", "clients:pastearea:",
+                          "clients:extrareq:skip:", "clients:extrareq:more:",
+                          "clients:extrareq:new:", "clientadd:urg:dup:new")
+_BRIDGE_LABELS = {"clients:pasteok": "Lưu khách", "enrich:start": "Cập nhật ngay",
+                  "enrich:later": "Để sau"}
+# BRIDGECLIENT2 (2) (Khanh 29/11): the saved-client message says "Sửa sau" on its go-on choice;
+# the edit link itself is a line (relay_links). The old "Chỗ nào chưa đúng thì lưu trước rồi sửa
+# trong TrueNest…" note on the card is gone. (4): the "Em chưa ghép câu này…" ask is numbered.
+_BRIDGE_PREFIX_LABELS = (("clients:extrareq:skip:", "Sửa sau, tìm luôn"),
+                         ("client:match:", "Sửa sau, tìm tin phù hợp"),
+                         ("paste:fix:", "Đúng, là nội dung sửa"),
+                         ("paste:nofix:", "Không phải"))
+# "Em đã lưu khách" (feat_clients._finish_add_client) goes on with client:match:<cid> only; its
+# paged / old-listing variants (client:match:<cid>:p:.., :old) stay off.
+_BRIDGE_CLIENT_MATCH = re.compile(r"^client:match:cli:[0-9a-f]{12}$")
+# paste:fix stays off the renter-post ask (F1); it is on only beside its own "Không phải".
+_PAIRED_FIX = ("paste:fix:", "paste:nofix:")
+_CID = r"(cli:[0-9a-f]{12})"
+_LINK_EDIT_URL = re.compile(r"/clients/" + _CID + r"/edit$")
+_LINK_MATCH_URL = re.compile(r"/clients/" + _CID + r"/matches$")
+_LINK_EDIT_DATA = re.compile(r"^(?:clients:extrareq:skip:|client:match:)" + _CID + r"$")
+_LINK_MATCH_DATA = re.compile(r"^client:(?:send|xpost):" + _CID + r"(?::|$)")
+LINK_EDIT_TEXT = "✏️ Sửa thông tin khách ngay: {url}"
+LINK_MATCH_TEXT = "🏠 Căn hợp với khách: {url}"
 BRIDGE_JOIN_SURE_S = 600
 BRIDGE_JOIN_SUGGEST_S = 600
 
@@ -108,15 +142,50 @@ def relay_content(data: dict) -> tuple[str, list]:
     text = str(data.get("text") or data.get("caption") or "")
     options = []
     markup = _dict(data.get("reply_markup"))
-    for row in markup.get("inline_keyboard", []) or []:
+    rows = markup.get("inline_keyboard", []) or []
+    datas = [str(_dict(raw).get("callback_data") or "") for row in rows for raw in row or []]
+    fix_pair = any(d.startswith("paste:nofix:") for d in datas)
+    for row in rows:
         for raw in row or []:
             button = _dict(raw)
             label = plain_text(button.get("text"))
             callback = str(button.get("callback_data") or "")
-            if callback.startswith(BRIDGE_OPTION_PREFIXES + BRIDGE_KEPT_PREFIXES):
-                label = re.sub(r"^\s*\d+[.)]\s*", "", label)
+            if (callback.startswith(BRIDGE_OPTION_PREFIXES + BRIDGE_KEPT_PREFIXES
+                                    + BRIDGE_CLIENT_PREFIXES)
+                    or _BRIDGE_CLIENT_MATCH.match(callback)
+                    or (fix_pair and callback.startswith(_PAIRED_FIX))):
+                label = (_BRIDGE_LABELS.get(callback)
+                         or next((v for k, v in _BRIDGE_PREFIX_LABELS if callback.startswith(k)), None)
+                         or strip_number_prefix(label))
                 options.append({"n": len(options) + 1, "label": label, "data": callback})
     return text, options
+
+
+def relay_links(data: dict) -> list:
+    """BRIDGECLIENT2 (2)(5): mini-app links a bridge message carries instead of web-app buttons.
+
+    A saved client -> its edit screen (startapp ce_<hex>); match results of one client -> "Căn hợp
+    với khách" (cm_<hex>). Added after build_bridge_text's filter (which drops every "http" line)."""
+    from bridge_save import mini_app_link
+    edit, match = [], []
+    for row in _dict(data.get("reply_markup")).get("inline_keyboard", []) or []:
+        for raw in row or []:
+            button = _dict(raw)
+            url = str(_dict(button.get("web_app")).get("url") or "").split("?", 1)[0]
+            callback = str(button.get("callback_data") or "")
+            for pattern, value, bucket in ((_LINK_EDIT_URL, url, edit), (_LINK_MATCH_URL, url, match),
+                                           (_LINK_EDIT_DATA, callback, edit),
+                                           (_LINK_MATCH_DATA, callback, match)):
+                hit = pattern.search(value) if value else None
+                if hit and hit.group(1) not in bucket:
+                    bucket.append(hit.group(1))
+    out = []
+    for ids, code, template in ((edit, "ce_", LINK_EDIT_TEXT), (match, "cm_", LINK_MATCH_TEXT)):
+        if len(ids) == 1:
+            url = mini_app_link(code + ids[0][len("cli:"):])
+            if url:
+                out.append(template.format(url=url))
+    return out
 
 
 def _u16(value: str) -> int:
@@ -142,8 +211,10 @@ def trim_app_clauses(text) -> str:
     return "\n".join(out)
 
 
-def build_bridge_text(html_text, options) -> tuple[str, list]:
-    """Render the one canonical bridge string and zca UTF-16 style ranges."""
+def build_bridge_text(html_text, options, links=None) -> tuple[str, list]:
+    """Render the one canonical bridge string and zca UTF-16 style ranges.
+
+    ``links`` (relay_links) are lines added after the forbidden-word filter, before the choices."""
     parser = _StyledText()
     parser.feed(str(html_text or ""))
     parser.close()
@@ -157,6 +228,8 @@ def build_bridge_text(html_text, options) -> tuple[str, list]:
     text = text.replace("👆", "").replace("👇", "")
     text = re.sub(r"\bbấm\b", "gõ số", text, flags=re.IGNORECASE)
     text = unicodedata.normalize("NFC", text.strip())
+    if links:
+        text = text + ("\n\n" if text else "") + "\n".join(links)
     styles = []
 
     def add(start, length, style):
@@ -190,7 +263,7 @@ def build_bridge_text(html_text, options) -> tuple[str, list]:
         start16 = _u16(text[:line_start])
         if line.startswith("💰 Giá"):
             add(start16, _u16(line), "b")
-        elif ": " in line:
+        elif ": " in line and "https://" not in line:
             value = line.split(": ", 1)[1]
             add(start16 + _u16(line[:len(line) - len(value)]), _u16(value), "b")
         low = line.casefold()
@@ -202,10 +275,9 @@ def build_bridge_text(html_text, options) -> tuple[str, list]:
 
     opts = list(options or [])
     if opts:
-        labels = [re.sub(r"^\s*\d+[.)]\s*", "", str(o.get("label") or ""))
-                  for o in opts]
+        labels = [strip_number_prefix(o.get("label")) for o in opts]
         block = "Gõ số để chọn:\n" + "\n".join(
-            f"{i}. {label}" for i, label in enumerate(labels, 1))
+            format_choice(i, label) for i, label in enumerate(labels, 1))
         text = text + ("\n" if text else "") + block
         hdr = text.rfind("Gõ số để chọn:")
         hdr16 = _u16(text[:hdr])
@@ -213,7 +285,7 @@ def build_bridge_text(html_text, options) -> tuple[str, list]:
         add(hdr16, _u16("Gõ số để chọn:"), "i")
         pos = hdr + len("Gõ số để chọn:\n")
         for i in range(1, len(opts) + 1):
-            marker = f"{i}."
+            marker = format_number(i)
             add(_u16(text[:pos]), _u16(marker), "b")
             pos = text.find("\n", pos)
             if pos < 0:
@@ -378,7 +450,8 @@ class RelayRequest(BaseRequest):
                 options = []
             if echo is not None:
                 raw_text = trim_app_clauses(raw_text)
-            text, styles = build_bridge_text(raw_text, options)
+            links = relay_links(data) if kind != "saved" else []
+            text, styles = build_bridge_text(raw_text, options, links=links)
             if not text:
                 return result
             status, payload = result

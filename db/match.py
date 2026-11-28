@@ -483,7 +483,8 @@ def sync_requirement_change(request_id, now=None, path=None):
     notices = ([{"kind": "sync_owner", "broker_id": delivery["chat_id"], "request_id": request_id,
               "text_vi": text, "summary": live_summary,
               "urgency": request.get("urgency") or "normal",
-               "urgency_changed": urgency_changed, "group_message_id": request.get("group_message_id")}]
+               "urgency_changed": urgency_changed, "group_message_id": request.get("group_message_id"),
+              "client_id": request.get("client_id")}]
                if delivery["route"] == "broker" else [])
     for r in rows:
         candidates = request_matching_listings(live_request, responder_broker_id=r["responder_broker_id"], limit=None, path=path)

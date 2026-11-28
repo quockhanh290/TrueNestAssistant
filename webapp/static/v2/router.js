@@ -478,6 +478,8 @@
     if (canxemStray) return '/canxem/stray/ph:' + canxemStray[1];
     var canxemShort = /^cx_([du])_([0-9a-f]{12})$/.exec(p);
     if (canxemShort) return '/canxem/' + (canxemShort[1] === 'd' ? 'draft/tg:' : 'dup/') + canxemShort[2];
+    var clientScreen = /^c([em])_([0-9a-f]{12})$/.exec(p);   // APPLINK1 (Khanh 29/11): ce_ = sửa khách, cm_ = căn hợp với khách
+    if (clientScreen) return '/clients/cli:' + clientScreen[2] + (clientScreen[1] === 'e' ? '/edit' : '/matches');
     var m = /^(l|c|x)_([A-Za-z0-9_-]{1,64})$/.exec(p);
     if (m) {
       var id = m[2];

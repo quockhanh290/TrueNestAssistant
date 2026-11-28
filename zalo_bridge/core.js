@@ -275,7 +275,7 @@ function createCore(deps) {
       // BRIDGEFIX3: never swallow an answer silently; say why it was dropped (reason only).
       const why = String((answered && answered.error) || "unknown").replace(/[^\w]/g, "_");
       console.log(`bridge answer drop why=${why}`);
-      const shortAnswer = /^\s*\d+\.?\s*$/.test(ev.body || "")
+      const shortAnswer = /^\s*(?:\d+\.?|\d\uFE0F?\u20E3|\u{1F51F})\s*$/u.test(ev.body || "")
         || (Array.isArray(raw.replyTo) && raw.replyTo.length > 0);
       if (why === "no_session" && shortAnswer) {
         await deps.send(sender, EXPIRED_ANSWER_TEXT, null);

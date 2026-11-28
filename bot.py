@@ -1951,7 +1951,7 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_clients.client_extrareq_pending_cb(update, ctx)
     elif data.startswith("clients:extrareq:skip:"):
         await feat_clients.client_extrareq_skip_cb(update, ctx)
-    elif data in ("clients:pasteok", "clients:pastefix", "clients:fixback") or data.startswith("clients:pastearea:"):
+    elif data in ("clients:pasteok", "clients:pasteapp", "clients:pastefix", "clients:fixback") or data.startswith("clients:pastearea:"):
         await feat_clients.client_paste_confirm_cb(update, ctx)
     elif data.startswith("clients:fixval:"):
         await feat_clients.client_paste_fixval_cb(update, ctx)

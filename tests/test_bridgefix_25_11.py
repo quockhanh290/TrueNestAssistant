@@ -553,8 +553,8 @@ def test_f8_styles_offsets_are_utf16_on_nfc_text():
     assert ("b", "Sơn Trà 🌊") in got
     assert ("i", "nghiêng") in got and ("u", "gạch") in got and ("s", "bỏ") in got
     assert ("f_13", "Gõ số để chọn:") in got and ("i", "Gõ số để chọn:") in got
-    assert ("b", "1.") in got and ("b", "2.") in got
-    assert "Gõ số để chọn:\n1. Lưu tin\n2. Căn hộ 🏠" in text
+    assert ("b", "1️⃣") in got and ("b", "2️⃣") in got  # BRIDGEEMOJI 28/11
+    assert "Gõ số để chọn:\n1️⃣ Lưu tin\n2️⃣ Căn hộ 🏠" in text
     assert any(st == "c_db342e" for _, _, st in styles), "'còn thiếu' màu"
     assert len({st for _, _, st in styles if st.startswith("c_")}) <= 2
     for s, n, _ in styles:
