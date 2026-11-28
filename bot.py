@@ -178,7 +178,8 @@ async def apologize_for_late_update(update, context):
         message = getattr(update, "message", None)  # a button tap carries the OLD message date, so only fresh-text updates count
         chat = getattr(update, "effective_chat", None)
         sent_at = getattr(message, "date", None)
-        if message is not None and chat is not None and sent_at is not None:
+        if (message is not None and chat is not None and sent_at is not None
+                and getattr(chat, "type", None) == "private"):  # GROUPGUARD: never apologise into a group
             sent_ts = sent_at.timestamp() if hasattr(sent_at, "timestamp") else sent_at
             from db import late_reply
             if late_reply.claim_now("broker", chat.id, sent_ts):
@@ -2381,6 +2382,8 @@ def install_early_handlers(app):
     # CHANNELQ (Khanh 27/11): group -4, before everything: each update acts in its own
     # channel's summary-card slot (telegram / zalo / whatsapp), see core.confirm_channel.
     app.add_handler(TypeHandler(Update, _cc.scope_update), group=-4)
+    from core import group_guard  # GROUPGUARD 29/11: silent in groups; a reply in a group still reaches on_group_reply
+    group_guard.register(app, allow_group_replies=True)
     app.add_handler(MessageHandler(filters.COMMAND,
                     feat_intake.disarm_web_photo_target_on_command), group=-2)
     app.add_handler(TypeHandler(Update, apologize_for_late_update), group=-1)
