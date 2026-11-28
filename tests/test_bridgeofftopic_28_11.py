@@ -103,7 +103,7 @@ def test_other_phone_is_not_limited_by_this_phone(wa):
 def test_greeting_keeps_its_own_answer(wa):
     bridge, sent = wa
     bridge.route_event(PHONE, _event(bridge, "Xin chào!", "wamid.hi"))
-    assert sent == [(PHONE, "Chào chị 👋 Chị forward tin căn (chữ + ảnh) vào đây nhé.", "wamid.hi")]
+    assert sent == [(PHONE, "Chào chị 👋 Chị chuyển tiếp tin căn (chữ + ảnh) vào đây nhé.", "wamid.hi")]
 
 
 @pytest.mark.parametrize("text", ["ok bạn", "Dạ em cảm ơn", "👍", "12345", "Khách cần phòng gần biển",
