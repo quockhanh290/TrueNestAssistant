@@ -1443,6 +1443,30 @@ async def send_same_post_waiting(update, ctx, uid, same):
            if (target := _incoming_reply_target(update, uid)) else {}))
 
 
+async def _join_dup_text_held(ctx, uid, chat_id, file_ids):
+    """BWFIX A: ảnh không chữ tới trong DUP_HELD_PHOTO_WINDOW sau một bài chữ vừa bị nhận là
+    trùng (câu hỏi «đã đăng thành căn…» còn mở) thì ghép vào bài trùng đó, không vào bài khác."""
+    state = ctx.user_data.get("dup_text_held")
+    if not state or db._now() - (state.get("at") or 0) > DUP_HELD_PHOTO_WINDOW:
+        return False
+    dc = ctx.user_data.get("dup_check") or {}
+    if dc.get("draft_id") != state.get("draft_id") or dc.get("answered"):
+        ctx.user_data.pop("dup_text_held", None)
+        return False
+    row = db.add_photos_to_draft(uid, state["draft_id"], list(file_ids))
+    if not row:
+        ctx.user_data.pop("dup_text_held", None)
+        return False
+    state["at"] = db._now()
+    if not state.get("told"):
+        state["told"] = True
+        pn = get_pronoun(uid)
+        await ctx.bot.send_message(
+            chat_id, f"Em đã ghép ảnh vào bài này rồi 📸 {pn.capitalize()} chọn "
+                     f"giúp em cách xử lý tin trùng ở trên nhé.")
+    return True
+
+
 async def hold_duplicate_intake(update, ctx, uid, text, photos, duplicate,
                                 *, forward_source="", album_key=None):
     """Persist a complete intake unit, then use the normal duplicate prompt."""
@@ -1471,6 +1495,10 @@ async def hold_duplicate_intake(update, ctx, uid, text, photos, duplicate,
         _say, ctx, row["id"], duplicate, get_pronoun(uid),
         update.message.chat.id, uid, forward_source=forward_source,
         held_kind="paste_draft")
+    if not photos:
+        # BWFIX A (kịch bản 9, 28/11): chữ của bài trùng tới trước, ảnh của nó tới ngay sau.
+        # Ảnh đó thuộc bài trùng này, không được rơi vào bài khác đang chờ ảnh.
+        ctx.user_data["dup_text_held"] = {"draft_id": row["id"], "at": db._now()}
     if album_key and not row:
         _mark_album_rejected(album_key, uid)
     return row["id"]
@@ -5970,6 +5998,10 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
                 entry["forward_source"], entry.get("reply_to_message_id"))
             _log_album_route(entry, key, "bridge")
             return
+        if not entry.get("caption") and await _join_dup_text_held(
+                ctx, uid, entry["chat_id"], entry["photos"]):
+            _log_album_route(entry, key, "dup_text_held")
+            return
         route = db.route_photo(uid, entry["photos"], entry.get("caption"))
         if route["kind"] in ("attach", "attach_recent"):
             await _hold_late_photos(uid, ctx, entry["chat_id"], entry["photos"], route,
@@ -6787,6 +6819,8 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
             _forward_state(ctx, msg, "open", listing_id=listing_id)
         return
     if not _buffers.get(uid):
+        if not caption and await _join_dup_text_held(ctx, uid, msg.chat.id, [file_id]):
+            return
         route = db.route_photo(uid, [file_id], caption)
         if route["kind"] in ("attach", "attach_recent"):
             await _ack_photo_batch(uid, {}, ctx, msg.chat.id)
