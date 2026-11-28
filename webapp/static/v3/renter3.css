@@ -292,6 +292,21 @@
 .r3 .r3-lr--low .r3-lr__ph{opacity:.6}
 .r3 button.r3-tick{padding:0;background:none;cursor:pointer}
 .r3 button.r3-tick.r3-tick--on{background:var(--b-primary)}
+/* nhom (e) Hoi sau xem, Can da ung, Lich su, Can cua ban */
+.r3 .r3-lr__ph--s{width:48px;height:48px;border-radius:10px}
+.r3 .r3-lr__ph--m{width:64px;height:64px}
+.r3 .r3-grp .r3-lr__ph--s ~ .r3-lr__b{min-height:48px;display:flex;flex-direction:column;justify-content:center}
+.r3 .r3-lr__pr--s{font-size:15px;line-height:20px}
+.r3 .r3-dbhead{margin:10px 4px 0;text-transform:uppercase;letter-spacing:.04em}
+.r3 .r3-dbctx{margin:0 4px 12px}
+.r3 .r3-dbrec{display:flex;align-items:center;gap:12px;font:500 15px/21px var(--f-body)}
+.r3 .r3-textarea{display:block;width:100%;min-height:96px;padding:12px 14px;border:1px solid var(--b-line);border-radius:16px;background:var(--b-surface);color:var(--b-ink);font:400 15px/21px var(--f-body);resize:vertical}
+.r3 .r3-st--v-ok{background:var(--st-open-soft);color:var(--b-open)}
+.r3 .r3-st--v-no{background:var(--st-urgent-soft);color:var(--b-urgent)}
+.r3 .r3-st--v-deal{background:var(--acc-teal-soft);color:var(--acc-teal)}
+.r3 .r3-st--v-miss{background:var(--st-soon-soft);color:var(--b-soon)}
+.r3 .r3-row--on{background:var(--b-surface-2)}
+.r3 .r3-row .r3-an__i{flex:none}
 /* form Nhu cau (v2 Forms ve trong .r3): dong tach vach, chip v3, o nhap v3 */
 .r3 .tn-fg{background:var(--b-surface);border-radius:var(--r-card,20px);overflow:hidden;margin:0}
 .r3 .tn-fr{padding:14px 16px;border:0;margin:0;background:none}
@@ -311,3 +326,5 @@
 .r3[data-r3].tn-form .tn-fg > .tn-fr[data-row="min_price"]{padding-right:6px}
 .r3[data-r3].tn-form .tn-fg > .tn-fr[data-row="max_price"]{padding-left:6px}
 .r3[data-r3].tn-form .tn-fr::before{content:none}
+.r3 .r3-lr__b > span{display:block}
+.r3 .r3-lr__ph > .r3-nophoto{width:100%;height:100%}

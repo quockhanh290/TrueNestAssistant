@@ -215,5 +215,32 @@ def test_shoot_r3(app, rw, phone):
     with closing(sqlite3.connect(rw.path)) as conn:
         conn.execute("UPDATE renter_requests SET status=? WHERE id=?", (before, rid))
         conn.commit()
+    # nhom (e): Hoi sau xem, Can cua ban, Lich su, Can da ung + bon trang thai
+    db, hs = "/debrief/" + rid, "/history/" + rid
+    at_ask(s, L)                                           # dong ho toi gio hoi sau buoi xem
+    both(phone, "11", "hoi-sau-xem", db, "[data-debrief-state=ready] [data-verdict]")
+    shoot(make_phone(phone, api=("/api/renter/debrief/", "hang")), "11s1", "hoi-sau-xem-dang-tai", db, "[data-debrief-state=loading]")
+    shoot(make_phone(phone, tg=NOBODY_TG), "11s2", "hoi-sau-xem-rong", db, "[data-debrief-state]")
+    shoot(make_phone(phone, api=("/api/renter/debrief/", "network")), "11s3", "hoi-sau-xem-loi-mang", db, "[data-debrief-state=error]")
+    shoot(make_phone(phone, api=("/api/renter/debrief/", "401")), "11s4", "hoi-sau-xem-het-phien", db, "[data-debrief-state=session]")
+    dl = "/deal/" + rid + "/" + homes(page_ok(app, rid))[0]["key"]
+    both(phone, "15", "can-cua-ban", dl, "[data-deal-state=ready]")
+    shoot(make_phone(phone, api=("/api/renter/deal-check/", "hang")), "15s1", "can-cua-ban-dang-tai", dl, "[data-deal-state=loading]")
+    shoot(make_phone(phone, tg=NOBODY_TG), "15s2", "can-cua-ban-rong", dl, "[data-deal-state]")
+    shoot(make_phone(phone, api=("/api/renter/deal-check/", "network")), "15s3", "can-cua-ban-loi-mang", dl, "[data-deal-state=error]")
+    shoot(make_phone(phone, api=("/api/renter/deal-check/", "401")), "15s4", "can-cua-ban-het-phien", dl, "[data-deal-state=session]")
+    answer_all(app, s, "may_close")                       # da cham ca hai can -> lich su co nhan
+    both(phone, "14", "lich-su", hs, "[data-history-state=ready]")
+    shoot(make_phone(phone, api=("/api/renter/history/", "hang")), "14s1", "lich-su-dang-tai", hs, "[data-history-state=loading]")
+    shoot(make_phone(phone, tg=NOBODY_TG), "14s2", "lich-su-rong", hs, "[data-history-state]")
+    shoot(make_phone(phone, api=("/api/renter/history/", "network")), "14s3", "lich-su-loi-mang", hs, "[data-history-state=error]")
+    shoot(make_phone(phone, api=("/api/renter/history/", "401")), "14s4", "lich-su-het-phien", hs, "[data-history-state=expired]")
+    kp = "/kept/" + rid
+    end_expired(rw, rid)                                   # yeu cau het han -> hoi giu cac can da ung
+    both(phone, "12", "can-da-ung", kp, "[data-kept-state=ready]")
+    shoot(make_phone(phone, api=("/api/renter/kept/", "hang")), "12s1", "can-da-ung-dang-tai", kp, "[data-kept-state=loading]")
+    shoot(make_phone(phone, tg=NOBODY_TG), "12s2", "can-da-ung-rong", kp, "[data-kept-state]")
+    shoot(make_phone(phone, api=("/api/renter/kept/", "network")), "12s3", "can-da-ung-loi-mang", kp, "[data-kept-state=error]")
+    shoot(make_phone(phone, api=("/api/renter/kept/", "401")), "12s4", "can-da-ung-het-phien", kp, "[data-kept-state=session]")
     (OUT.parent / "shoot-log.txt").write_text("\n".join(LOG) + "\nANH: %d  LOI: %d\n" % (len(LOG), len(FAILS)), encoding="utf-8")
     assert not FAILS, FAILS

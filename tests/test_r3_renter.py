@@ -17,7 +17,7 @@ from renter import renter_text
 ROOT = Path(__file__).resolve().parents[1]
 V2 = ROOT / "webapp" / "static" / "v2"
 V3 = ROOT / "webapp" / "static" / "v3"
-R3_FILES = ("renter3.js", "pages-r3-me.js", "pages-r3-offers.js", "pages-r3-booked.js", "pages-r3-request.js")          # them tep moi nhom vao day
+R3_FILES = ("renter3.js", "pages-r3-me.js", "pages-r3-offers.js", "pages-r3-booked.js", "pages-r3-request.js", "pages-r3-debrief.js")          # them tep moi nhom vao day
 R3_CSS = "renter3.css"
 BASE = [V2 / "api2.js", V2 / "renter-fallback.js", V2 / "ui2.js", V2 / "forms.js", V2 / "router.js"]
 RID = "rr:aaaaaaaaaaaa"
@@ -410,3 +410,105 @@ def test_index_loads_request_before_v2():
     for v2 in ("/static/v2/pages-request.js", "/static/v2/pages-kho.js"):
         assert srcs.index("/static/v3/pages-r3-request.js") < srcs.index(v2)
 
+
+# ---------- nhom (e): Hoi sau xem, Can da ung, Lich su, Can cua ban ----------
+def _debrief_texts():
+    from renter import renter_debrief, broker_review
+    out = {k: renter_text._TEXT["vi"][k] for k in renter_text.DEBRIEF_KINDS}
+    out.update(renter_debrief._labels("vi"))
+    out.update(broker_review.texts("vi"))
+    return out
+
+
+DT = _debrief_texts()
+_H1 = {"key": "h1", "title": "Căn hộ 2PN · Sơn Trà", "price_text": "15 triệu", "meta_text": "2PN · 68 m²", "thumb": "/media/a.jpg",
+       "verdict": None, "tags": [], "reason": None, "note": None, "slot_at": SLOT, "order": 0, "last": False, "status": "available"}
+_H2 = dict(_H1, key="h2", title="Studio · Hải Châu", price_text="9 triệu", thumb=None, order=1, last=True)
+DEBRIEF_READY = {"lang": "vi", "texts": DT, "next": {"viewing": "v1", "key": "h1"}, "done": False, "finished": False, "summary": [],
+                 "review_due": [], "viewings": [{"key": "v1", "broker_name": "Linh Trần", "slot_at": SLOT, "closed": False, "homes": [_H1, _H2]}]}
+DEBRIEF_EMPTY = dict(DEBRIEF_READY, viewings=[], next=None)
+DEBRIEF_DONE = dict(DEBRIEF_READY, done=True, next=None,
+                    viewings=[{"key": "v1", "broker_name": "Linh Trần", "slot_at": SLOT, "closed": True,
+                               "homes": [dict(_H1, verdict="liked"), dict(_H2, verdict="may_close")]}],
+                    summary=[{"key": "h1", "verdict": "liked", "text": "x"}, {"key": "h2", "verdict": "may_close", "text": "y"}])
+KEPT_READY = {"request": RID, "status": "closed", "choice": None, "lang": "vi", "texts": ST, "until": SLOT + 30 * 86400,
+              "homes": [{"title": "Căn hộ 2PN · Sơn Trà", "area_label": "Sơn Trà", "price_text": "15 triệu", "thumb": "/media/a.jpg"},
+                        {"title": "Studio · Hải Châu", "area_label": "Hải Châu", "price_text": "9 triệu", "thumb": None, "gone": True}]}
+KEPT_EMPTY = dict(KEPT_READY, homes=[])
+HT = dict(renter_text.hub_texts("vi"), **{"debrief_verdict_" + v: renter_text.get("debrief_verdict_" + v, "vi")
+                                          for v in ("liked", "disliked", "may_close", "not_viewed")})
+HISTORY_READY = {"lang": "vi", "texts": HT, "homes": [
+    {"key": "h1", "title": "Căn hộ 2PN · Sơn Trà", "viewed_at": SLOT, "verdict": "may_close", "note": "Gần biển"},
+    {"key": "h2", "title": "Studio · Hải Châu", "viewed_at": SLOT, "verdict": None, "note": None}]}
+HISTORY_EMPTY = dict(HISTORY_READY, homes=[])
+DLT = {k: renter_text._TEXT["vi"][k] for k in renter_text.DEAL_CHECK_KINDS}
+DEAL_READY = {"lang": "vi", "texts": DLT, "answer": None, "home": dict(_H1)}
+STATES5 = {"loading": "loading", "error": "error", "expired": "session", "ready": "ready", "empty": "empty"}
+DEBRIEF_SCREENS = [
+    ("/debrief/" + RID, "GET /api/renter/debrief/" + RID, DEBRIEF_READY, [200, DEBRIEF_EMPTY], "data-debrief-state", STATES5),
+    ("/kept/" + RID, "GET /api/renter/kept/" + RID, KEPT_READY, [200, KEPT_EMPTY], "data-kept-state", STATES5),
+    ("/history/" + RID, "GET /api/renter/history/" + RID, HISTORY_READY, [200, HISTORY_EMPTY], "data-history-state",
+     dict(STATES5, expired="expired")),
+    ("/deal/" + RID + "/h1", "GET /api/renter/deal-check/" + RID + "/h1", DEAL_READY, [404, {"error": "not_found"}],
+     "data-deal-state", STATES5),
+]
+REQ_LANG = {"GET /api/renter/request/" + RID: [200, {"lang": "vi"}]}
+
+
+@needs_node
+@pytest.mark.parametrize("route,api,ready,empty,attr,want", DEBRIEF_SCREENS)
+def test_debrief_group_four_states(tmp_path, route, api, ready, empty, attr, want):
+    replies = dict(STATE_REPLY, ready=[200, ready], empty=empty)
+    for kind, reply in replies.items():
+        html = run(tmp_path, route, dict(REQ_LANG, **{api: reply}), name=kind)["html"]
+        m = re.search(attr + r'="([a-z_]+)"', html)
+        assert m and "data-r3" in html and 'data-q="main"' in html, (route, kind, html[:300])
+        assert m.group(1) == want[kind], (route, kind, m.group(1))
+        if kind == "error":
+            assert "data-retry" in html
+        if kind == "expired":
+            assert "data-open-bot" in html
+        if kind == "loading":
+            assert "data-skeleton" in html
+
+
+@needs_node
+def test_debrief_ask_four_answers_and_progress(tmp_path):
+    html = run(tmp_path, "/debrief/" + RID, dict(REQ_LANG, **{"GET /api/renter/debrief/" + RID: [200, DEBRIEF_READY]}))["html"]
+    assert html.count("data-verdict=") == 4 and "data-debrief-hero" in html and "data-debrief-count" in html
+    assert html.count('<i class="r3-on">') == 1 and "Linh Trần" in html
+
+
+@needs_node
+def test_debrief_summary_has_two_buttons(tmp_path):
+    res = run(tmp_path, "/debrief/" + RID, dict(REQ_LANG, **{"GET /api/renter/debrief/" + RID: [200, DEBRIEF_DONE]}))
+    assert res["html"].count("data-summary-line") == 2
+    assert res["buttons"][-1] == ["main", "mainFirst", "secondary"]      # Xem them de xuat dung truoc (nhu v2)
+
+
+@needs_node
+def test_kept_rows_and_buttons(tmp_path):
+    res = run(tmp_path, "/kept/" + RID, {"GET /api/renter/kept/" + RID: [200, KEPT_READY]})
+    html = res["html"]
+    assert html.count("data-kept-home") == 2 and "data-kept-gone" in html and "data-keep-until" in html and "data-photo-empty" in html
+    assert sorted(res["buttons"][-1]) == ["main", "secondary"]
+    res = run(tmp_path, "/kept/" + RID, {"GET /api/renter/kept/" + RID: [200, dict(KEPT_READY, choice="keep")]}, name="kept2")
+    assert res["buttons"][-1] == []
+
+
+@needs_node
+def test_history_tiles_and_rows(tmp_path):
+    html = run(tmp_path, "/history/" + RID, {"GET /api/renter/history/" + RID: [200, HISTORY_READY]})["html"]
+    assert html.count("data-history-home") == 2 and html.count('class="r3-tile"') == 3 and "Gần biển" in html
+
+
+@needs_node
+def test_deal_three_answers_no_bottom_button(tmp_path):
+    res = run(tmp_path, "/deal/" + RID + "/h1", dict(REQ_LANG, **{"GET /api/renter/deal-check/" + RID + "/h1": [200, DEAL_READY]}))
+    assert res["html"].count("data-deal-answer=") == 3 and "data-deal-card" in res["html"] and res["buttons"][-1] == []
+
+
+def test_index_loads_debrief_before_v2():
+    srcs = re.findall(r'x-truenest-script" src="(/static/[^"]+)"', (V3 / "index.html").read_text(encoding="utf-8"))
+    for v2 in ("/static/v2/pages-debrief.js", "/static/v2/pages-kept.js", "/static/v2/pages-dealcheck.js", "/static/v2/pages-me.js"):
+        assert srcs.index("/static/v3/pages-r3-debrief.js") < srcs.index(v2)
