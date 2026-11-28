@@ -281,3 +281,33 @@
 .r3[data-r3] .r3-row[data-contacts-booked]{display:flex;padding:10px 16px;color:var(--b-ink);font:inherit}
 .r3[data-r3] .r3-note[data-contacts-hint]{padding:0;border-radius:0;background:none;color:var(--b-ink-2);font:400 13px/18px var(--f-body)}
 .r3 .r3-sech .r3-link{flex:none;margin-left:12px;white-space:nowrap;font:500 14px/20px var(--f-body)}
+/* nhom (c) Nhu cau + Kho */
+.r3 .r3-dots{display:inline-flex;gap:4px;vertical-align:middle;margin-left:6px}
+.r3 .r3-dot{width:8px;height:8px;border-radius:50%;background:var(--b-line)}
+.r3 .r3-dot--on{background:var(--b-primary)}
+.r3 .r3-chip--attn{background:var(--st-urgent-soft);border-color:var(--st-urgent-soft);color:var(--b-urgent)}
+.r3 .r3-kho-bar{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:12px 0 0}
+.r3 .r3-kho-sort{text-transform:uppercase;letter-spacing:.04em;margin-left:2px}
+.r3 .r3-kho-bar .r3-chip{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.r3 .r3-lr--low .r3-lr__ph{opacity:.6}
+.r3 button.r3-tick{padding:0;background:none;cursor:pointer}
+.r3 button.r3-tick.r3-tick--on{background:var(--b-primary)}
+/* form Nhu cau (v2 Forms ve trong .r3): dong tach vach, chip v3, o nhap v3 */
+.r3 .tn-fg{background:var(--b-surface);border-radius:var(--r-card,20px);overflow:hidden;margin:0}
+.r3 .tn-fr{padding:14px 16px;border:0;margin:0;background:none}
+.r3 .tn-fr__lb{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;font:500 14px/20px var(--f-body);color:var(--b-ink-2)}
+.r3 .tn-fr.is-changed .tn-fr__lb[data-changed-text]::after{content:attr(data-changed-text);font:600 13px/18px var(--f-body);color:var(--b-primary)}
+.r3 .tn-fr .seg{display:flex;flex-wrap:wrap;gap:8px;background:none;padding:0;border:0}
+.r3 .tn-fr .seg button{flex:none;min-height:34px;min-width:34px;padding:0 13px;border:1px solid var(--b-line);border-radius:var(--r-pill);background:var(--b-surface);color:var(--b-ink);font:500 14px/18px var(--f-body);box-shadow:none}
+.r3[data-r3].tn-form .tn-fr .seg button[aria-pressed]::before{content:none}
+.r3 .tn-fr .seg button[aria-pressed=true]{background:var(--b-primary);border-color:var(--b-primary);color:var(--b-on-primary)}
+.r3 .tn-fr input,.r3 .tn-fr select,.r3 .tn-fr textarea{width:100%;min-height:44px;padding:0 14px;border:1px solid var(--b-line);border-radius:14px;background:var(--b-bg);color:var(--b-ink);font:500 16px/22px var(--f-num);font-variant-numeric:tabular-nums}
+.r3 .tn-fr.is-changed input{border-color:var(--b-primary)}
+.r3 .tn-fr__hint[data-date-display]{display:none}
+.r3 .tn-fr__hint{font:400 13px/18px var(--f-body);color:var(--b-ink-3);margin-top:6px}
+.r3[data-r3].tn-form .tn-fg:has([data-row="min_price"]){display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0}
+.r3[data-r3].tn-form .tn-fg > .tn-fr[data-row]{padding:14px 16px;border-top:1px solid var(--b-line)}
+.r3[data-r3].tn-form .tn-fg > .tn-fr[data-row]:first-child,.r3[data-r3].tn-form .tn-fg > .tn-fr[data-row="max_price"]{border-top:0}
+.r3[data-r3].tn-form .tn-fg > .tn-fr[data-row="min_price"]{padding-right:6px}
+.r3[data-r3].tn-form .tn-fg > .tn-fr[data-row="max_price"]{padding-left:6px}
+.r3[data-r3].tn-form .tn-fr::before{content:none}

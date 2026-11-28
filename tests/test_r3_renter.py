@@ -17,7 +17,7 @@ from renter import renter_text
 ROOT = Path(__file__).resolve().parents[1]
 V2 = ROOT / "webapp" / "static" / "v2"
 V3 = ROOT / "webapp" / "static" / "v3"
-R3_FILES = ("renter3.js", "pages-r3-me.js", "pages-r3-offers.js", "pages-r3-booked.js")          # them tep moi nhom vao day
+R3_FILES = ("renter3.js", "pages-r3-me.js", "pages-r3-offers.js", "pages-r3-booked.js", "pages-r3-request.js")          # them tep moi nhom vao day
 R3_CSS = "renter3.css"
 BASE = [V2 / "api2.js", V2 / "renter-fallback.js", V2 / "ui2.js", V2 / "forms.js", V2 / "router.js"]
 RID = "rr:aaaaaaaaaaaa"
@@ -347,3 +347,66 @@ def test_index_loads_booked_before_v2_booked():
     for v2 in ("/static/v2/pages-booked.js", "/static/v2/pages-contacts.js"):
         if v2 in srcs:
             assert srcs.index("/static/v3/pages-r3-booked.js") < srcs.index(v2)
+
+
+# ---- nhom (c): Nhu cau thue + Kho ----
+RT = renter_text.public_miniapp_texts("vi")
+REQ_SUMMARY = {"price_text": "12 – 20 triệu", "beds_text": "1–2PN", "areas_text": "Sơn Trà", "move_in_text": "01/12",
+               "chips": [{"kind": "area", "text": "Sơn Trà"}, {"kind": "pets", "text": "Có thú cưng"}],
+               "left_text": "Còn 2 lượt sửa", "dots": {"used": 1, "total": 3}}
+REQ_LOCKED = {"texts": RT, "summary": REQ_SUMMARY, "stock": None,
+              "request": {"fields": {}, "editable": False, "reason": "limit", "edits_used": 3},
+              "options": {"accepted_bedrooms": [], "areas": [], "property_types": []}}
+KT = renter_text.public_miniapp_texts("kho-vi")
+KHO_READY = {"texts": KT, "read_only": False, "request": {"summary": "1–2PN · Sơn Trà · ≤ 20 triệu"},
+             "items": [{"key": "a1", "title": "Lê Văn Duyệt · Sơn Trà", "meta": "2PN · 60 m²", "thumb": "/media/a1.jpg", "price_vnd": 12500000,
+                        "price_text": "12,5 triệu", "from_text": "từ 12,5 triệu", "incomplete": False, "price_position": {"state": "below", "text": "-8% so với giá giữa"}},
+                       {"key": "a2", "title": "Hồ Nghinh", "meta": "1PN", "thumb": None, "price_vnd": 9000000, "price_text": "9 triệu",
+                        "from_text": "", "incomplete": True, "price_position": {"state": "unknown", "text": "Chưa đủ dữ liệu giá"}}]}
+REQ_SCREENS = [
+    ("/request/" + RID, "GET /api/renter/request/" + RID, "data-request-state",
+     {"loading": "edit_loading", "error": "edit_error_network", "expired": "edit_session_expired", "missing": "edit_empty", "locked": "edit_limit_reached"}),
+    ("/kho/" + RID, "GET /api/renter/stock/" + RID, "data-kho-state",
+     {"loading": "loading", "error": "error", "expired": "expired", "missing": "empty"}),
+]
+
+
+@needs_node
+@pytest.mark.parametrize("route,api,attr,want", REQ_SCREENS, ids=["request", "kho"])
+def test_request_kho_states(tmp_path, route, api, attr, want):
+    replies = dict(STATE_REPLY, missing=[404, {"error": "not_found"}])
+    if "locked" in want:
+        replies["locked"] = [200, REQ_LOCKED]
+    for kind, reply in replies.items():
+        html = run(tmp_path, route, {api: reply}, name=kind)["html"]
+        m = re.search(attr + r'="([a-z_]+)"', html)
+        assert m and "data-r3" in html and 'data-q="main"' in html, (route, kind, html[:300])
+        assert m.group(1) == want[kind], (route, kind, m.group(1))
+        if kind == "error":
+            assert "data-retry" in html
+        if kind in ("expired", "locked"):
+            assert "data-open-bot" in html
+        if kind == "loading":
+            assert "data-skeleton" in html
+
+
+@needs_node
+def test_request_locked_shows_readonly_need(tmp_path):
+    html = run(tmp_path, "/request/" + RID, {"GET /api/renter/request/" + RID: [200, REQ_LOCKED]})["html"]
+    assert "data-request-readonly" in html and "12 – 20 triệu" in html and html.count('class="r3-dot r3-dot--on"') == 3
+
+
+@needs_node
+def test_kho_ready_rows_and_button(tmp_path):
+    res = run(tmp_path, "/kho/" + RID, {"GET /api/renter/stock/" + RID: [200, KHO_READY]})
+    html = res["html"]
+    assert html.count("data-kho-item") == 2 and html.count("data-kho-pick=") == 2 and "data-kho-incomplete-heading" in html
+    assert 'data-price-position="below"' in html and "data-photo-empty" in html and "data-kho-request" in html
+    assert res["buttons"][-1] == ["main"]
+
+
+def test_index_loads_request_before_v2():
+    srcs = re.findall(r'x-truenest-script" src="(/static/[^"]+)"', (V3 / "index.html").read_text(encoding="utf-8"))
+    for v2 in ("/static/v2/pages-request.js", "/static/v2/pages-kho.js"):
+        assert srcs.index("/static/v3/pages-r3-request.js") < srcs.index(v2)
+

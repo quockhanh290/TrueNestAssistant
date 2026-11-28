@@ -16,7 +16,7 @@ from contextlib import closing
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ACC = ROOT / "tests" / "acceptance"
-for sub in ("renterui6", "renterui5", "renterui2", "s9one", "s9", "c2", "viewdone", "s5s12", "cb3", "contactlog", "clientbot", "compare", "multi"):
+for sub in ("renterui6", "renterui5", "renterui2", "s9one", "s9", "c2", "viewdone", "s5s12", "cb3", "contactlog", "clientbot", "compare", "multi", "kho", "reqedit", "cb2b"):
     p = str(ACC / sub)
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -27,6 +27,7 @@ for extra in (str(ROOT), str(ROOT / "tests"), str(ROOT / "webapp")):
 from rui6_harness import app, phone, rw, L, RENTER_TG, booked_two, at_ask, page_ok, homes  # noqa: E402,F401
 from s9_harness import answer_all  # noqa: E402
 from s5s12_harness import end_expired  # noqa: E402
+from kho_harness import kho_ready  # noqa: E402
 
 OUT = pathlib.Path(__file__).resolve().parent / "png"
 IMGS = sorted(p for p in (ROOT / "ui" / "mock-renter-2026-11-08" / "_base" / "img").glob("*.jpg") if p.stat().st_size > 30_000)
@@ -74,6 +75,8 @@ def make_phone(phone, dark=False, tg=None, api=None):
             return True
         return False
     p = phone(hook=hook, **({"tg": tg} if tg else {}))
+    p.page.route("https://cdn.truenest.test/**", lambda route: route.fulfill(     # anh web cua can kho mau (kho_ready)
+        status=200, content_type="image/jpeg", body=IMGS[zlib.crc32(route.request.url.encode()) % len(IMGS)].read_bytes()))
     if dark:
         p.page.add_init_script("window.Telegram.WebApp.colorScheme = 'dark';")
     p.errs = []
@@ -184,5 +187,33 @@ def test_shoot_r3(app, rw, phone):
     shoot(make_phone(phone, api=("/api/renter/booked/", "401")), "09s4", "lich-da-dat-het-phien", bk, "[data-booked-state=expired]")
     shoot(make_phone(phone, api=("/api/renter/contacts/", "network")), "10s3", "ai-co-so-loi-mang", ct, "[data-contacts-state=error]")
     shoot(make_phone(phone, api=("/api/renter/contacts/", "401")), "10s4", "ai-co-so-het-phien", ct, "[data-contacts-state=expired]")
+    # nhom (c): Nhu cau (sua + da khoa), Kho + bon trang thai
+    rq, kh = "/request/" + rid, "/kho/" + rid
+    with closing(sqlite3.connect(rw.path)) as conn:       # lich da dat khoa nhu cau (chosen): mo tam cho anh 05a/05b
+        before = conn.execute("SELECT status FROM renter_requests WHERE id=?", (rid,)).fetchone()[0]
+        conn.execute("UPDATE renter_requests SET status='proposed' WHERE id=?", (rid,))
+        conn.commit()
+    for lid in [r["id"] for r in rw.q("SELECT id FROM tg_listings WHERE status='submitted'")]:
+        try:                                               # can mau len du chuan the kho (12 truong, 5 anh web)
+            kho_ready(rw, lid)
+        except AssertionError:
+            pass
+    both(phone, "05a", "nhu-cau-sua", rq, "[data-request-state=form]")
+    both(phone, "13", "kho-can-khop", kh, "[data-kho-page] [data-q=main]")
+    shoot(make_phone(phone, api=("/api/renter/request/", "hang")), "05s1", "nhu-cau-dang-tai", rq, "[data-request-state=edit_loading]")
+    shoot(make_phone(phone, tg=NOBODY_TG), "05s2", "nhu-cau-rong", rq, "[data-request-state]")
+    shoot(make_phone(phone, api=("/api/renter/request/", "network")), "05s3", "nhu-cau-loi-mang", rq, "[data-request-state=edit_error_network]")
+    shoot(make_phone(phone, api=("/api/renter/request/", "401")), "05s4", "nhu-cau-het-phien", rq, "[data-request-state=edit_session_expired]")
+    shoot(make_phone(phone, api=("/api/renter/stock/", "hang")), "13s1", "kho-dang-tai", kh, "[data-kho-state=loading]")
+    shoot(make_phone(phone, tg=NOBODY_TG), "13s2", "kho-rong", kh, "[data-kho-state]")
+    shoot(make_phone(phone, api=("/api/renter/stock/", "network")), "13s3", "kho-loi-mang", kh, "[data-kho-state=error]")
+    shoot(make_phone(phone, api=("/api/renter/stock/", "401")), "13s4", "kho-het-phien", kh, "[data-kho-state=expired]")
+    with closing(sqlite3.connect(rw.path)) as conn:       # het luot sua -> nhu cau khoa (05b)
+        conn.execute("UPDATE match_requests SET change_count=99, pending_sync=0")
+        conn.commit()
+    both(phone, "05b", "nhu-cau-da-khoa", rq, "[data-request-state=edit_limit_reached]")
+    with closing(sqlite3.connect(rw.path)) as conn:
+        conn.execute("UPDATE renter_requests SET status=? WHERE id=?", (before, rid))
+        conn.commit()
     (OUT.parent / "shoot-log.txt").write_text("\n".join(LOG) + "\nANH: %d  LOI: %d\n" % (len(LOG), len(FAILS)), encoding="utf-8")
     assert not FAILS, FAILS
