@@ -122,6 +122,9 @@ const saveDeps = {
   },
   getRelayRows() { return worker.request("relay_pending"); },
   markRelaySent(rowId, extId) { return worker.request("relay_sent", { row_id: rowId, ext_id: extId }); },
+  markRelayFailed(rowId, code, permanent) {
+    return worker.request("relay_failed", { row_id: rowId, code, permanent: !!permanent });
+  },
 };
 
 module.exports = { PYTHON, dbCall, saveCli, saveDeps, PythonWorker };

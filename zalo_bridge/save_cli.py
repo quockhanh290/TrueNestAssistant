@@ -13,6 +13,7 @@ Photo dir: image files, sorted by filename = batch order.
 Output: one JSON line on stdout.
 """
 import argparse
+from contextlib import closing
 import json
 import os
 import sys
@@ -33,6 +34,34 @@ def _photo_datas(photo_dir):
             with open(p, "rb") as f:
                 datas.append(f.read())
     return datas
+
+
+def _you(tg_id) -> str:
+    try:
+        from db.brokers import broker_pronoun
+        return broker_pronoun(tg_id)
+    except Exception:  # noqa: BLE001
+        return "anh/chị"
+
+
+def relay_failed(req: dict) -> dict:
+    """ZARETRY: count one failed Zalo relay send. When the row is now failed, return the
+    broker's Telegram id and the fallback note so the bridge can send the text there."""
+    row_id = int(req["row_id"])
+    with closing(bridge_db.connect()) as conn:
+        bridge_db.migrate(conn)
+        r = conn.execute("SELECT broker_id FROM bridge_relay_out WHERE id=?", (row_id,)).fetchone()
+    failed = bridge_db.record_relay_failure(
+        row_id, req.get("code"), permanent=bool(req.get("permanent")))
+    out = {"ok": True, "failed": bool(failed)}
+    if failed and r is not None:
+        tg_id = int(r["broker_id"])
+        you = _you(tg_id)
+        out["tg_id"] = tg_id
+        out["note"] = ("Zalo chưa nhận được tin này nên em gửi ở đây. "
+                       f"{you[:1].upper() + you[1:]} nhắn 1 tin bất kỳ vào Zalo TrueNest "
+                       "để em gửi tiếp qua đó nhé.")
+    return out
 
 
 def main() -> None:
@@ -65,6 +94,8 @@ def main() -> None:
                     bridge_db.mark_relay_sent(int(req["row_id"]),
                                               ext_msg_id=req.get("ext_id"))
                     out = {"ok": True}
+                elif cmd == "relay_failed":
+                    out = relay_failed(req)
                 else:
                     out = {"ok": False, "error": "command"}
             except Exception as exc:  # noqa: BLE001 - JSON protocol never emits traceback

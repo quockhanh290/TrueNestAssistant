@@ -311,6 +311,30 @@ function createCore(deps) {
 
   const relayInFlight = new Set();
 
+  // ZARETRY: a failed relay send is counted in the DB (3 tries, 5 s / 30 s apart); the third
+  // failure (or a permanent one) falls back to the broker's Telegram chat.
+  const PERMANENT_CODES = new Set(String(process.env.ZALO_PERMANENT_CODES || "")
+    .split(",").map((x) => x.trim()).filter(Boolean));
+  function relayErrorCode(err) {
+    const raw = err && (err.code !== undefined && err.code !== null ? err.code : err.name);
+    return String(raw || "send").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 32) || "send";
+  }
+  async function relayFailed(row, err) {
+    const code = relayErrorCode(err);
+    const permanent = !!(err && err.permanent === true) || PERMANENT_CODES.has(code);
+    const to = String(row.recipient || "");
+    // no message text, no full number in the log
+    console.warn(`bridge relay send failed row=${row.id} broker=${row.broker_id} to=***${to.slice(-3)}`
+      + ` code=${code} try=${(Number(row.attempts) || 0) + 1}`);
+    if (!deps.markRelayFailed) return;
+    const out = await deps.markRelayFailed(row.id, code, permanent);
+    if (out && out.failed && out.tg_id && deps.tgSend) {
+      deps.tgSend(out.tg_id, `${out.note}
+
+${row.text || ""}`);
+    }
+  }
+
   async function tick() {
     const t = now();
     if (deps.getRelayRows) {
@@ -322,8 +346,8 @@ function createCore(deps) {
         let quote = null; let styles = null;
         try { quote = row.quote_ref ? JSON.parse(row.quote_ref) : null; } catch { quote = null; }
         try { styles = row.styles_json ? JSON.parse(row.styles_json) : null; } catch { styles = null; }
+        let res = null; let sendErr = null;
         try {
-          let res;
           try {
             res = await deps.send(String(row.recipient), String(row.text || ""), quote, styles);
           } catch (err) {
@@ -331,10 +355,16 @@ function createCore(deps) {
             console.log("bridge send styles=fallback");
             res = await deps.send(String(row.recipient), String(row.text || ""), quote, null);
           }
-          const mid = res && res.message ? res.message.msgId : null;
-          const extId = mid === undefined || mid === null || String(mid) === "" ? null : String(mid);
-          if (deps.markRelaySent) await deps.markRelaySent(row.id, extId);
-        } catch { /* leave unsent for the next <=1 s tick */ }
+        } catch (err) { sendErr = err || new Error("send"); }
+        try {
+          if (sendErr) {
+            await relayFailed(row, sendErr);
+          } else {
+            const mid = res && res.message ? res.message.msgId : null;
+            const extId = mid === undefined || mid === null || String(mid) === "" ? null : String(mid);
+            if (deps.markRelaySent) await deps.markRelaySent(row.id, extId);
+          }
+        } catch { /* leave the row for the next tick */ }
         finally { relayInFlight.delete(row.id); }
       }
     }
