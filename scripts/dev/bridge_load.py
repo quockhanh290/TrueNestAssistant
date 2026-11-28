@@ -121,26 +121,88 @@ urllib.request.urlopen = _blocked
 
 DB_STATS = {"commit_ms": [], "locked": 0, "op_errors": []}
 _real_connect = sqlite3.connect
+import weakref
+LIVE_CONNS = weakref.WeakSet()
+TX_SEEN = {}          # id(conn) -> [first_seen, thread_id, stack luc thay lan dau, conn_ref]
+LONG_TX = []          # giao dich ghi giu > 0,5 s: (giay, cho bat dau)
+LOCK_EVENTS = []      # moi lan "database is locked": nan nhan + nguoi dang giu
+
+
+def _stack_of(tid, limit=7):
+    fr = sys._current_frames().get(tid)
+    out = []
+    while fr is not None and len(out) < limit:
+        fn = fr.f_code.co_filename
+        if fn.startswith(TREE) and "bridge_load" not in fn and "site-packages" not in fn:
+            out.append(f"{os.path.relpath(fn, TREE)}:{fr.f_code.co_name}:{fr.f_lineno}")
+        fr = fr.f_back
+    return out
+
+
+def _tx_watch():
+    """Quet 20 lan/giay: ket noi nao dang mo giao dich ghi, tu luc nao, o dau."""
+    while True:
+        t = time.monotonic()
+        live = set()
+        for c in list(LIVE_CONNS):
+            try:
+                busy = c.in_transaction
+            except Exception:
+                continue
+            k = id(c); live.add(k) if busy else None
+            if busy and k not in TX_SEEN:
+                tid = getattr(c, "_last_tid", None)
+                TX_SEEN[k] = [t, tid, _stack_of(tid) if tid else [], weakref.ref(c)]
+        for k in [k for k in TX_SEEN if k not in live]:
+            t0, tid, st, _ = TX_SEEN.pop(k)
+            if t - t0 > 0.5:
+                LONG_TX.append((round(t - t0, 2), " < ".join(st[:4]) or "?"))
+        time.sleep(0.05)
+
+
+def _on_locked(victim_t0):
+    t = time.monotonic()
+    holders = []
+    for k, (t0, tid, st, ref) in list(TX_SEEN.items()):
+        c = ref()
+        holders.append({"age_s": round(t - t0, 2), "began": " < ".join(st[:4]) or "?",
+                        "now": " < ".join(_stack_of(tid)[:4]) if tid else "?",
+                        "thread": threading.current_thread().name if tid == threading.get_ident() else
+                        next((th.name for th in threading.enumerate() if th.ident == tid), str(tid))})
+    LOCK_EVENTS.append({"waited_s": round(t - victim_t0, 2), "victim": " < ".join(_stack_of(threading.get_ident())[:4]),
+                        "victim_thread": threading.current_thread().name, "holders": holders})
+
+
 class TimedConn(sqlite3.Connection):
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        LIVE_CONNS.add(self)
+        self._last_tid = threading.get_ident()
+
     def commit(self):
         t = time.perf_counter()
+        self._last_tid = threading.get_ident(); t0 = time.monotonic()
         try:
             return super().commit()
         except sqlite3.OperationalError as e:
             DB_STATS["op_errors"].append(str(e)); DB_STATS["locked"] += "locked" in str(e)
+            if "locked" in str(e): _on_locked(t0)
             raise
         finally:
             DB_STATS["commit_ms"].append((time.perf_counter() - t) * 1000)
     def execute(self, *a, **k):
+        self._last_tid = threading.get_ident(); t0 = time.monotonic()
         try:
             return super().execute(*a, **k)
         except sqlite3.OperationalError as e:
             DB_STATS["op_errors"].append(str(e)); DB_STATS["locked"] += "locked" in str(e)
+            if "locked" in str(e): _on_locked(t0)
             raise
 def _tc(path, *a, **k):
     k.setdefault("factory", TimedConn)
     return _real_connect(path, *a, **k)
 sqlite3.connect = _tc
+threading.Thread(target=_tx_watch, daemon=True, name="tx_watch").start()
 
 LOGREC = []
 class H(logging.Handler):
@@ -837,6 +899,10 @@ def summarise(uids, t0, t1, lag):
     out["loop_lag_ms"] = {"p95": pct(lag, 95), "p99": pct(lag, 99), "max": pct(lag, 100)}
     cm = DB_STATS["commit_ms"]
     locked_log = sum(1 for l in LOGREC if "database is locked" in l[2].lower())
+    lt = collections.Counter(w for _, w in LONG_TX)
+    out["long_tx"] = {"n": len(LONG_TX), "max_s": max((d for d, _ in LONG_TX), default=None),
+                      "top": [(w, n, max(d for d, ww in LONG_TX if ww == w)) for w, n in lt.most_common(6)]}
+    out["lock_events"] = LOCK_EVENTS[:8]
     out["sqlite"] = {"commits": len(cm), "commit_sum_s": round(sum(cm) / 1000, 1), "commit_ms_p95": pct(cm, 95),
                      "locked": DB_STATS["locked"] + locked_log, "op_errors": sorted(set(DB_STATS["op_errors"]))[:3]}
     errs = [l for l in LOGREC if l[0] in ("ERROR", "CRITICAL") or l[3]]
@@ -869,6 +935,33 @@ def summarise(uids, t0, t1, lag):
                         "queued_replies": sum(d.get("queued_replies", 0) for d in DON.values()),
                         "blocked_replies": sum(d.get("blocked", 0) for d in DON.values()),
                         "blocked_sample": [t for d in DON.values() for t in d.get("blocked_text", [])][:2]}
+        # Thoi gian cua tung moi gioi: bai dau duoc lay khoi outbox luc nao, bao nhieu tin Telegram truoc the dau
+        con = _real_connect(DBP)
+        try:
+            picked = {}
+            for pl, sent in con.execute("SELECT payload, sent_at FROM outbox_notifications WHERE ntype='bridge_forward'"
+                                        " AND sent_at IS NOT NULL"):
+                try: b = int((json.loads(pl or "{}") or {}).get("broker_id") or 0)
+                except Exception: b = 0
+                if b: picked.setdefault(b, []).append(wall_rel(sent))
+        finally:
+            con.close()
+        per = []
+        for u, d in sorted(DON.items(), key=lambda x: x[1]["t0"]):
+            c = d.get("cards") or []
+            fc = (d["t0"] + c[0][1]) if c else None
+            tg = [s_ for s_ in BY_UID[u] if s_[0] >= d["t0"]]
+            fc_tg = next((s_[0] for s_ in tg if _has_save(s_[4])), None)
+            pk = sorted(picked.get(u, []))
+            per.append({"uid": u, "t0": round(d["t0"], 1),
+                        "lane_first_pick_s": round(pk[0] - d["t0"], 1) if pk else None,
+                        "lane_last_pick_s": round(pk[-1] - d["t0"], 1) if pk else None,
+                        "card_tg_s": round(fc_tg - d["t0"], 1) if fc_tg else None,
+                        "card_bridge_s": round(c[0][1], 1) if c else None,
+                        "tg_msgs_before_card": sum(1 for s_ in tg if fc_tg and s_[0] < fc_tg),
+                        "tg_kinds_before_card": dict(collections.Counter(
+                            ("album" if s_[1] == "sendMediaGroup" else (s_[3] or "")[:18]) for s_ in tg if fc_tg and s_[0] < fc_tg))})
+        out["don10"]["per_broker"] = per
         out["PASS"] = bool(out["tg_429"]["n"] == 0 and all(d.get("drafts") == 10 and d.get("cards") for d in DON.values())
                            and out["ordering_violations"] == 0 and out["sqlite"]["locked"] == 0 and out["log_errors"] == 0)
         return out
