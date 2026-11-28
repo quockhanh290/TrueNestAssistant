@@ -277,6 +277,12 @@ def listing_value(field, value, *, property_types, furnishing_values,
             raise FieldError(field, "out_of_range")
         return amount
 
+    if field in ("land_area_m2", "floor_area_m2"):     # PARSEVILLA: a villa plot can pass 2,000 m2
+        amount = number()
+        if not 10 <= amount <= 20_000:
+            raise FieldError(field, "out_of_range")
+        return amount
+
     integer_ranges = {
         "floor_number": (0, 80),
         "house_floors": (1, 10),

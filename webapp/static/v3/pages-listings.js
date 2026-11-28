@@ -130,17 +130,23 @@
       (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" onerror="this.remove()">' : '') +
       '<i class="v3-dot v3-dot--' + rs.dot + '"></i></span>';
   }
+  /* PARSEVILLA (Khanh 28/11): villa ghi cả hai số thì "Đất X m² · Sàn Y m²", chỉ một số thì như cũ. */
+  function areaText(l) {
+    var has = function (v) { return v != null && v !== ''; };
+    if (has(l.land_area_m2) && has(l.floor_area_m2)) return 'Đất ' + l.land_area_m2 + ' m² · Sàn ' + l.floor_area_m2 + ' m²';
+    return has(l.area_m2) ? l.area_m2 + ' m²' : '';
+  }
   /* Hàng 2 như v2: icon giường + WC + m², ô trống ẩn hẳn. */
   function specLine(l) {
     var sp = [], bedroom = cleanLabel(l.bedroom_label);
     if (bedroom) sp.push('<span class="v3-sp">' + UI.ICON.bed(13) + esc(bedroom) + '</span>');
     if (l.bathrooms != null && l.bathrooms !== '') sp.push('<span class="v3-sp">' + UI.ICON.bath(13) + esc(l.bathrooms) + 'WC</span>');
-    if (l.area_m2 != null && l.area_m2 !== '') sp.push('<span class="v3-sp">' + UI.ICON.area(13) + esc(l.area_m2) + ' m²</span>');
+    if (areaText(l)) sp.push('<span class="v3-sp">' + UI.ICON.area(13) + esc(areaText(l)) + '</span>');
     return sp.join('');
   }
   /* Kiểu Dày: một dòng chữ "2PN · m² · khu" (ẩn ở các kiểu khác bằng CSS). */
   function specText(l, area) {
-    return [cleanLabel(l.bedroom_label), l.area_m2 != null && l.area_m2 !== '' ? l.area_m2 + ' m²' : '', area].filter(Boolean).join(' · ');
+    return [cleanLabel(l.bedroom_label), areaText(l), area].filter(Boolean).join(' · ');
   }
   /* Tiện ích: chỉ icon nhỏ cuối hàng 3; UI.scheduleListingAmenities cắt vừa chỗ + "+N". */
   function amenityIcons(l) {
@@ -694,7 +700,7 @@
     h += '<div class="tn-dh"><div class="tn-dp"><span class="tn-num">' + esc(d.price || UI.fmtPrice(d.price_vnd) || 'Chưa có giá') + '</span><small>/tháng</small>' + mkSmall('price_vnd') + '</div>' +
       '<h1 class="tn-dn">' + esc(addressLine(d) || UI.listingTitle(d)) + '</h1>' + marketLine(d.market) + dupLine(d) + '</div>';
     var specs = [
-      ['bed','Phòng ngủ', 'bedrooms', d.bedrooms != null ? d.bedrooms : cleanLabel(d.bedroom_label)], ['bath','Phòng tắm','bathrooms', d.bathrooms != null ? d.bathrooms : ''], ['area','Diện tích','area_m2', d.area_m2 != null ? d.area_m2 + ' m²' : ''], ['sofa','Nội thất','furnishing', d.labels && d.labels.furnishing || ''],
+      ['bed','Phòng ngủ', 'bedrooms', d.bedrooms != null ? d.bedrooms : cleanLabel(d.bedroom_label)], ['bath','Phòng tắm','bathrooms', d.bathrooms != null ? d.bathrooms : ''], ['area','Diện tích','area_m2', areaText(d)], ['sofa','Nội thất','furnishing', d.labels && d.labels.furnishing || ''],
       ['eye','Tầm nhìn','view', (d.view_labels || []).join(', ')], ['paw','Thú cưng','pet_policy', detailPetLabel(d)],
       ['calendar','Trống từ','available_from', d.availability && d.availability.state === 'unavailable' ? '—' : (d.availability && d.availability.label) || fmtIso(d.available_from)], ['tag','Cọc','deposit_months', d.deposit_months ? d.deposit_months + ' tháng' : '']
     ];

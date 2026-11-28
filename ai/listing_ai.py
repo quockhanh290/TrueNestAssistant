@@ -833,6 +833,14 @@ def read_listing(text, photo_count=0):
                     break
         if not district and not _street_segment_hit(fields.get("street")):
             district = _legacy_unit_district(fields.get("street"), text)
+        landmark = parser.area_landmark(text) if not district else None
+        if landmark and not fields.get("ward"):
+            # PARSEVILLA (Khanh 28/11): the named area of the post (Euro Village, FPT City...) settles the
+            # district and ward the post did not write; same table as the rule reader.
+            district = landmark["district"]
+            fields["ward"] = landmark["ward"]
+            confidence["ward"] = "low"
+            filled.add("ward")
         if not district and not fields.get("street"):
             district = _area_name_district(text)
             canonical = set(locations.OLD_DISTRICTS) | {"Hội An"}

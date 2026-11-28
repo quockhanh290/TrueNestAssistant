@@ -118,6 +118,9 @@ def listing_summary(row, *, photo_token=None, viewer_id=None):
         "bedroom_label": _bedroom_label(p.get("bedrooms"),
                                         p.get("property_type")),
         "area_m2": shared["area_m2"],
+        # PARSEVILLA (Khanh 28/11): both written villa areas; the card shows "Đất X m² · Sàn Y m²" only with both
+        "land_area_m2": p.get("land_area_m2"),
+        "floor_area_m2": p.get("floor_area_m2"),
         "bathrooms": shared["bathrooms"],
         "district": p.get("district"),
         "ward": shared["ward"],
