@@ -602,6 +602,16 @@ def price_asked_first(fields):
     return None
 
 
+def draft_label(listing):
+    """BWFIX3 (Khanh 28/11): one rule for the draft label in the app list and the bot list.
+
+    None for a listing that is not waiting (draft / pending_info); "Bổ sung" while a required field is
+    missing; "Chưa đăng" when every required field is there but the listing is not published yet."""
+    if (listing or {}).get("status") not in WAITING_LISTING_STATUSES:
+        return None
+    return "Bổ sung" if critical_missing_fields(listing, allow_legacy_pet_friendly=True) else "Chưa đăng"
+
+
 def missing_required_fields(listing, *, allow_legacy_pet_friendly=False):
     """Return required listing fields missing from a legacy row, in order."""
     return [{"field": field,

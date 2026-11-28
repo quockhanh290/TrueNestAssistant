@@ -798,6 +798,8 @@ def listing_line(l):
         missing_n = len(listing_rules.critical_missing_fields(l))
         if missing_n:
             st_label = f"nháp — thiếu {missing_n} mục"
+        else:   # BWFIX3: cùng luật listing_rules.draft_label với mini app
+            st_label = "nháp — " + listing_rules.draft_label(l).lower()
     bits.append(f"{st_emoji} {st_label}")
     if l.get("status") == "uncertain":
         bits.append("⚠️ cần xác nhận")
