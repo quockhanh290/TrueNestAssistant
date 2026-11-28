@@ -18,11 +18,16 @@ function needsVerification(text) {
   return typeof text === "string" && /xác thực|xac thuc|verif|checkpoint/i.test(text);
 }
 
+// zca-js 2.2.0 names its error class "ZcaApiError" (Errors/ZaloApiError.js:4); older tags used "ZaloApiError".
+function isZaloApiError(err) {
+  return !!err && (err.name === "ZcaApiError" || err.name === "ZaloApiError");
+}
+
 function errorTag(err) {
   const name = err && typeof err.name === "string" && err.name ? err.name : "Error";
   const code = err && (typeof err.code === "string" || typeof err.code === "number")
     ? `:${String(err.code).slice(0, 40)}` : "";
-  if (name === "ZaloApiError") {
+  if (isZaloApiError(err)) {
     const message = err && typeof err.message === "string"
       ? scrub(err.message).replace(/[\r\n\t]/g, " ").slice(0, 80) : "";
     return `${name}${code}${message ? `: ${message}` : ""}`;
@@ -31,7 +36,7 @@ function errorTag(err) {
 }
 
 function classifyLoginError(err) {
-  return err && err.name === "ZaloApiError"
+  return isZaloApiError(err)
     && (REJECTED_MESSAGES.has(err.message) || needsVerification(err.message))
     ? "rejected" : "retry";
 }

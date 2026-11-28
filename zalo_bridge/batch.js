@@ -131,6 +131,7 @@ class Batcher {
     this.suppMode = new Map();      // sender -> {mode, target, until}
     this._seen = new Map();         // sender -> Map(msgId -> ts)
     this._seq = 0;
+    this._lastEv = new Map();       // sender -> ms of the previous gather event (GAPLOG)
   }
 
   _open(sender, now) {
@@ -228,7 +229,30 @@ class Batcher {
     return [["retracted", sender, targetId]];
   }
 
+  // GAPLOG: one INFO line per photo/text event that reaches the gatherer. No message
+  // text, no phone number; gap is measured against the previous event of the same chat.
+  _logGather(ev, sender, acts) {
+    if (ev.kind !== "image" && ev.kind !== "text") return;
+    if (acts.some((a) => a[0] === "duplicate" || a[0] === "immediate")) return;
+    const ms = Math.round(this._now() * 1000);
+    const prev = this._lastEv.get(sender);
+    this._lastEv.set(sender, ms);
+    const b = this.batches.get(sender)
+      || (acts.find((a) => a[1] && a[1].batch_id !== undefined) || [])[1];
+    const n = b ? b.batch_id : 0;
+    const photos = b ? b.photos.length : 0;
+    const price = b && parseListing(b.combined_text).price_vnd ? 1 : 0;
+    console.log(`gather event batch=${n} kind=${ev.kind === "image" ? "photo" : "text"} t_ms=${ms}`
+      + ` gap_ms=${prev === undefined ? 0 : ms - prev} photos_so_far=${photos} has_price=${price}`);
+  }
+
   onEvent(ev) {
+    const acts = this._onEvent(ev);
+    try { this._logGather(ev, ev.sender, acts); } catch { /* logging never changes batching */ }
+    return acts;
+  }
+
+  _onEvent(ev) {
     const now = this._now();
     const sender = ev.sender;
 
