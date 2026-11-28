@@ -137,16 +137,23 @@ def test_unlinked_meta_greeting_keeps_the_existing_link_guide(tmp_path, monkeypa
                            " /linkwhatsapp → gửi mã WA-XXXXXX vào đây ạ.")
 
 
+def _batch():
+    """Import whatsapp_bridge/batch.py without relying on another test's sys.path."""
+    sys.path.insert(0, str(ROOT / "whatsapp_bridge"))
+    try:
+        return importlib.import_module("batch")
+    finally:
+        sys.path.remove(str(ROOT / "whatsapp_bridge"))
+
+
 @pytest.mark.parametrize("text", [META_GREETING, "Xin chào!", "Alo alo", "Thank you."])
 def test_social_greeting_classifier_reads_only_greetings(text):
-    from batch import is_social_greeting
-    assert is_social_greeting(text) is True
+    assert _batch().is_social_greeting(text) is True
 
 
 @pytest.mark.parametrize("text", [POST, "Hello, căn 2PN giá 12tr", "Căn mới ở Mỹ Khê", ""])
 def test_social_greeting_classifier_keeps_possible_posts_out(text):
-    from batch import is_social_greeting
-    assert is_social_greeting(text) is False
+    assert _batch().is_social_greeting(text) is False
 
 
 def test_greeting_variants_and_short_listings():
