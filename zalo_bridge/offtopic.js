@@ -7,7 +7,7 @@
 const OFFTOPIC_INTERVAL = 600;   // seconds between two answers to the same sender
 
 const TEXTS = {
-  vi: "Em chỉ xử lý tin nhắn liên quan đến công việc thuê nhà thôi ạ 🏠 Anh/chị forward tin căn (chữ + ảnh) hoặc nhu cầu của khách thuê vào đây giúp em nhé.",
+  vi: "Em chỉ xử lý tin nhắn liên quan đến công việc thuê nhà thôi ạ 🏠 Anh/chị chuyển tiếp tin căn (chữ + ảnh) hoặc nhu cầu của khách thuê vào đây giúp em nhé.",
   en: "I only handle messages about rental work 🏠 Please forward a listing (text + photos) or a renter's request here.",
   ru: "Я обрабатываю только сообщения, связанные с арендой жилья 🏠 Пересылайте сюда объявления (текст + фото) или запросы арендаторов.",
   zh: "我只处理与租房工作相关的消息 🏠 请把房源（文字 + 照片）或租客需求转发到这里。",

@@ -26,7 +26,7 @@ LONG_CHAT = ("Hôm nay trời đẹp quá, mình đang nghĩ không biết cuố
              "bạn có gợi ý gì không nhé")
 POST = "Cho thuê căn hộ 2PN Sơn Trà 12tr/tháng, full nội thất, liên hệ 0905123456"
 # whatsapp_bridge/offtopic.py _TEXTS["vi"], pronoun "chị" capitalised
-VI_SENTENCE = ("Em chỉ xử lý tin nhắn liên quan đến công việc thuê nhà thôi ạ 🏠 Chị forward tin căn "
+VI_SENTENCE = ("Em chỉ xử lý tin nhắn liên quan đến công việc thuê nhà thôi ạ 🏠 Chị chuyển tiếp tin căn "
                "(chữ + ảnh) hoặc nhu cầu của khách thuê vào đây giúp em nhé.")
 EN_SENTENCE = ("I only handle messages about rental work 🏠 Please forward a listing (text + photos) "
                "or a renter's request here.")

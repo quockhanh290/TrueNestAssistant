@@ -9,7 +9,7 @@ import time
 INTERVAL = 600          # seconds between two answers to the same phone
 
 _TEXTS = {
-    "vi": ("Em chỉ xử lý tin nhắn liên quan đến công việc thuê nhà thôi ạ 🏠 {you_cap} forward tin căn "
+    "vi": ("Em chỉ xử lý tin nhắn liên quan đến công việc thuê nhà thôi ạ 🏠 {you_cap} chuyển tiếp tin căn "
            "(chữ + ảnh) hoặc nhu cầu của khách thuê vào đây giúp em nhé."),
     "en": ("I only handle messages about rental work 🏠 Please forward a listing (text + photos) "
            "or a renter's request here."),
