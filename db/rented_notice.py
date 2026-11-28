@@ -182,6 +182,7 @@ def find_targets(broker_id, notice):
     rows = db.list_broker_listings(broker_id, limit=200,
                                    statuses=LIVE_STATUSES + RENTED_STATUSES)
     rows = [r for r in rows if r.get("broker_id", broker_id) == broker_id]
+    all_rows = rows
     has_hint = bool(notice.get("building") or notice.get("floor") is not None or notice.get("unit"))
     if not has_hint:
         # a building the catalog does not know but the broker's own homes do
@@ -216,4 +217,9 @@ def find_targets(broker_id, notice):
             live.append(r)
     if not has_hint:
         already = []
-    return {"live": live[:MAX_OFFERED], "already": already[:MAX_OFFERED]}
+    # RENTDRAFT (29/11): tên/đường/toà trong tin không khớp căn nào mà môi giới vẫn còn căn chưa thuê (kể cả nháp)
+    # -> đưa các căn mới nhất làm nút chọn, không bắt môi giới mở danh sách rồi tìm lại.
+    others = []
+    if not live and not already:
+        others = [r for r in all_rows if r.get("status") not in RENTED_STATUSES][:MAX_OFFERED]
+    return {"live": live[:MAX_OFFERED], "already": already[:MAX_OFFERED], "others": others}
