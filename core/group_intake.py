@@ -97,12 +97,18 @@ class PrivateView:
         self.sender_chat = None
 
     def __getattr__(self, name):
-        if name.startswith(self._BLOCKED):
+        # FIX4 (29/11): only METHODS with these prefixes are silenced (reply_*, forward, copy, edit_text...).
+        # Data fields that share a prefix (forward_origin, forward_from_chat, forward_date, edit_date,
+        # reply_markup...) are the group message's own values.  Before, they too became a (truthy) function,
+        # so every group post looked forwarded: the forward branch of the intake ran and the card said
+        # "(chuyển tiếp từ kênh/chat)".  A field the message lacks raises AttributeError like the real one.
+        value = getattr(self._message, name)
+        if name.startswith(self._BLOCKED) and callable(value):
             async def _silent(*args, **kwargs):
                 log.info("group intake: %s on a group message not sent", name)
                 return None
             return _silent
-        return getattr(self._message, name)
+        return value
 
     async def reply_text(self, text, **kwargs):
         return await self._bot.send_message(self.chat_id, text, **_no_quote(kwargs))
