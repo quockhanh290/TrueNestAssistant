@@ -93,3 +93,52 @@ test("ZARETRY pyio exposes markRelayFailed over the worker", () => {
   const src = require("node:fs").readFileSync(path.join(__dirname, "pyio.js"), "utf8");
   assert.ok(/markRelayFailed\(rowId, code, permanent\)[\s\S]{0,120}"relay_failed"/.test(src));
 });
+
+function errRig(err) {
+  const t = rig();
+  t.deps.send = async () => { t.sends = (t.sends || 0) + 1; throw err; };
+  t.core = createCore(t.deps);
+  return t;
+}
+const zerr = (msg, code) => Object.assign(new Error(msg), { name: "ZcaApiError", code: code || null });
+
+test("ZARETRY local validation error (no code) fails at once", async () => {
+  const t = errRig(zerr("Missing message content"));
+  await t.core.tick();
+  assert.strictEqual(t.failedCalls.length, 1);
+  assert.strictEqual(t.failedCalls[0].permanent, true);
+});
+
+test("ZARETRY server code retries unless listed in ZALO_PERMANENT_CODES", async () => {
+  const t = errRig(zerr("blocked", 114));
+  await t.core.tick();
+  assert.strictEqual(t.failedCalls[0].permanent, false);
+});
+
+test("ZARETRY session lost is not counted and not marked failed", async () => {
+  const t = errRig(zerr("Cookie is not available"));
+  const warn = console.warn; const lines = [];
+  console.warn = (m) => lines.push(String(m));
+  try { await t.core.tick(); await t.core.tick(); } finally { console.warn = warn; }
+  assert.strictEqual(t.failedCalls.length, 0);
+  assert.strictEqual(t.tg.length, 0);
+  assert.ok(lines[0].includes("class=session"), lines[0]);
+});
+
+test("ZARETRY ZALO_PERMANENT_CODES env makes a server code permanent", async () => {
+  const prev = process.env.ZALO_PERMANENT_CODES;
+  process.env.ZALO_PERMANENT_CODES = "114, 215";
+  try {
+    delete require.cache[require.resolve("./core.js")];
+    const fresh = require("./core.js");
+    const t = rig();
+    t.deps.send = async () => { throw zerr("not friend", 215); };
+    t.core = fresh.createCore(t.deps);
+    await t.core.tick();
+    assert.strictEqual(t.failedCalls[0].permanent, true);
+    assert.strictEqual(t.failedCalls[0].code, "215");
+  } finally {
+    if (prev === undefined) delete process.env.ZALO_PERMANENT_CODES; else process.env.ZALO_PERMANENT_CODES = prev;
+    delete require.cache[require.resolve("./core.js")];
+  }
+});

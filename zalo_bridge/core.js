@@ -315,18 +315,40 @@ function createCore(deps) {
   // failure (or a permanent one) falls back to the broker's Telegram chat.
   const PERMANENT_CODES = new Set(String(process.env.ZALO_PERMANENT_CODES || "")
     .split(",").map((x) => x.trim()).filter(Boolean));
+  // Classification, read from zca-js 2.2.0 (node_modules/zca-js/dist):
+  //  - the lib never names server codes for sendMessage: a server refusal arrives as
+  //    ZaloApiError(message, error_code) (utils.js:588-616, name "ZcaApiError" per
+  //    Errors/ZaloApiError.js:4); blocked/not-friend/rate-limit codes are NOT in the source
+  //    -> those go through ZALO_PERMANENT_CODES, anything else counts as retryable.
+  //  - local validation errors have no code and can never succeed on retry (sendMessage.js:111,
+  //    137,167,173,176,214,232,236,341) -> permanent.
+  //  - no session/cookie/key (utils.js:73,233,235; session.js:5-9 login refusals) -> "session":
+  //    not counted, the listener watcher owns re-login, the row is retried later.
+  const LOCAL_PERMANENT = /^(Missing message content|Missing attachments|Failed to encrypt message|Invalid mentions|This kind of `webchat` quote|The `group\.poll` quote)/;
+  const SESSION_LOST = /^(Cookie is not available|User agent is not available|getEncryptKey: didn't create|Đăng nhập thất bại|Missing required params|Khởi tạo ngữ cảnh thất bại)/;
+  function classifySendError(err) {
+    const msg = err && typeof err.message === "string" ? err.message : "";
+    const hasCode = err && err.code !== undefined && err.code !== null && err.code !== "";
+    if (SESSION_LOST.test(msg)) return "session";
+    if (err && err.permanent === true) return "permanent";
+    if (!hasCode && LOCAL_PERMANENT.test(msg)) return "permanent";
+    if (hasCode && PERMANENT_CODES.has(String(err.code))) return "permanent";
+    return "retry";
+  }
   function relayErrorCode(err) {
     const raw = err && (err.code !== undefined && err.code !== null ? err.code : err.name);
     return String(raw || "send").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 32) || "send";
   }
   async function relayFailed(row, err) {
     const code = relayErrorCode(err);
-    const permanent = !!(err && err.permanent === true) || PERMANENT_CODES.has(code);
+    const kind = classifySendError(err);
+    const permanent = kind === "permanent";
     const to = String(row.recipient || "");
     // no message text, no full number in the log
     console.warn(`bridge relay send failed row=${row.id} broker=${row.broker_id} to=***${to.slice(-3)}`
-      + ` code=${code} try=${(Number(row.attempts) || 0) + 1}`);
-    if (!deps.markRelayFailed) return;
+      + ` code=${code} class=${kind} try=${(Number(row.attempts) || 0) + 1}`);
+    // session lost: not the recipient's fault, do not count towards the 3 tries
+    if (kind === "session" || !deps.markRelayFailed) return;
     const out = await deps.markRelayFailed(row.id, code, permanent);
     if (out && out.failed && out.tg_id && deps.tgSend) {
       deps.tgSend(out.tg_id, `${out.note}
