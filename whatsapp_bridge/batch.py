@@ -54,6 +54,7 @@ DISTRICTS = [
     "Liên Chiểu", "An Thượng", "Mỹ Khê", "Non Nước", "Hội An",
 ]
 PAIRING_RE = re.compile(r"WA-[A-Z2-9]{6}|ZN-[A-Z2-9]{6}")
+META_BUSINESS_GREETING = "hello! i am interested in learning more about your business."
 
 SHORT_MAX = 40        # chars; a text this short with no markers = chat/note
 MEDIA_KINDS = ("image", "video", "audio", "document", "location", "contact")
@@ -92,6 +93,16 @@ def has_listing_markers(text: str) -> bool:
 
 def is_pairing_code(text: str) -> bool:
     return bool(PAIRING_RE.fullmatch((text or "").strip().upper()))
+
+
+def is_social_greeting(text: str) -> bool:
+    """True only for a stand-alone greeting, never for a possible listing."""
+    value = " ".join((text or "").strip().lower().split())
+    plain = re.sub(r"[^\wÀ-ỹ/]+", " ", value, flags=re.UNICODE).strip()
+    return value == META_BUSINESS_GREETING or plain in {
+        "hi", "hello", "hey", "xin chào", "chào", "chào anh chị",
+        "chào em", "alo", "alo alo", "cảm ơn", "thank you",
+    }
 
 
 # ------------------------------------------------------------------ model

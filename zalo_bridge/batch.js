@@ -26,6 +26,7 @@ const DISTRICTS = [
   "Liên Chiểu", "An Thượng", "Mỹ Khê", "Non Nước", "Hội An",
 ];
 const PAIRING_RE = /^(WA|ZN)-[A-Z2-9]{6}$/;
+const META_BUSINESS_GREETING = "hello! i am interested in learning more about your business.";
 
 const SHORT_MAX = 40;
 const MEDIA_KINDS = ["image", "video", "audio", "document", "location", "contact"];
@@ -61,6 +62,15 @@ function hasListingMarkers(text) {
 
 function isPairingCode(text) {
   return PAIRING_RE.test((text || "").trim().toUpperCase());
+}
+
+function isSocialGreeting(text) {
+  const value = String(text || "").trim().toLowerCase().replace(/\s+/g, " ");
+  const plain = value.replace(/[^\p{L}\p{N}_/]+/gu, " ").trim();
+  return value === META_BUSINESS_GREETING || new Set([
+    "hi", "hello", "hey", "xin chào", "chào", "chào anh chị",
+    "chào em", "alo", "alo alo", "cảm ơn", "thank you",
+  ]).has(plain);
 }
 
 class Batch {
@@ -350,4 +360,4 @@ class Batcher {
 }
 
 module.exports = { Batcher, Batch, batchToDict, batchFromDict,
-                   parseListing, hasListingMarkers, isPairingCode };
+                   parseListing, hasListingMarkers, isPairingCode, isSocialGreeting };

@@ -20,7 +20,7 @@
  *   now() -> seconds,
  * }
  */
-const { Batcher, batchToDict, batchFromDict, isPairingCode } = require("./batch.js");
+const { Batcher, batchToDict, batchFromDict, isPairingCode, isSocialGreeting } = require("./batch.js");
 
 const OUTBOX_BACKOFF = [60, 300, 900];
 const RATE_LIMIT = 20;
@@ -234,6 +234,13 @@ function createCore(deps) {
         await deps.send(sender, GUIDE_TEXT, null);
         persist();
       }
+      return;
+    }
+
+    if (ev.kind === "text" && isSocialGreeting(text)) {
+      await deps.send(sender,
+        "Chào anh/chị 👋 Anh/chị forward tin căn (chữ + ảnh) vào đây nhé.",
+        raw.quoteData || null);
       return;
     }
 

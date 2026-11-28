@@ -38,7 +38,8 @@ sys.path.insert(0, HERE)
 
 from db import whatsapp as wam          # noqa: E402
 from db import bridge as bridge_db      # noqa: E402
-from batch import Batcher, Event, batch_to_dict, batch_from_dict, parse_listing  # noqa: E402
+from batch import (Batcher, Event, batch_to_dict, batch_from_dict,  # noqa: E402
+                   is_social_greeting, parse_listing)
 import state as st                       # noqa: E402
 import bridge_save                       # noqa: E402
 from intake.bridge_relay import wa_format  # noqa: E402
@@ -565,6 +566,12 @@ def route_event(sender_raw: str, ev: Event):
         if is_pairing_code(body):
             do_pairing(phone, body.upper())     # staging 27/11 07:10: mã bị coi là câu trả lời
             return
+    if ev.kind == "text" and is_social_greeting(body):
+        you = _you(tg_id)
+        wa_send_text(phone,
+                     f"Chào {you} 👋 {_cap(you)} forward tin căn (chữ + ảnh) vào đây nhé.",
+                     quote_msg_id=ev.msg_id or "")
+        return
     if ev.kind == "text" and len(body) <= 300:
         quote_id = (ev.meta or {}).get("quote_id")
         if bridge_db.active_channel(tg_id, channel="whatsapp") is not None:
