@@ -839,6 +839,27 @@ def _stable_catalog_street(text, *, allow_bare_area=False, ambiguous_out=None):
                             folded, occurrence.start(), occurrence.end())):
                     continue
                 ranked.append((score, -pos, -len(key), key))
+        # PARSESTREET 27/11: a catalog street found inside a longer catalog street at the same
+        # place is part of that name, not a street of its own. Without accents "Le Dinh Duong"
+        # holds "Le Dinh" (Lê Đỉnh) followed by "Duong", which the scorer read as the road word
+        # "đường" (+80), so the shorter name won. Longest match wins.
+        spans = [(-item[1], -item[1] + len(_strip_accents(item[3]))) for item in ranked]
+        ranked = [item for item, (start, end) in zip(ranked, spans)
+                  if not any(s <= start and end <= e and (e - s) > (end - start)
+                             for s, e in spans)]
+        # A preview cut mid-word ("Le Dinh Duo" then a line break) still names the longer street:
+        # the shorter one (Lê Đỉnh) is not taken from it.
+        def _cut_longer_name(item):
+            key = _strip_accents(item[3])
+            start = -item[1]
+            cut = re.match(r"[ \t]+([a-z]+)[ \t]*(?:\n|$|\.\.\.|…)", folded[start + len(key):])
+            if not cut:
+                return False
+            partial = key + " " + cut.group(1)
+            return any(other.startswith(partial) and len(other) > len(partial)
+                       and other[len(partial)].isalpha()
+                       for other in (_strip_accents(k) for k in d["street_by_norm"]))
+        ranked = [item for item in ranked if not _cut_longer_name(item)]
         if ranked:
             ranked.sort(reverse=True)
             top = ranked[0][3]

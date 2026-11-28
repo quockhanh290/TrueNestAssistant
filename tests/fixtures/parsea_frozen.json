@@ -1,5 +1,5 @@
 {
- "note": "Băm sha1 kết quả parse_listing (fields + confidence + missing, BỎ amenities/amenities_auto/amenities_rejected/available_from/availability_note) tại main cca25eef, LISTING_AI=0. Việc A không được đổi trường nào khác. | PARSEB 15/11 (Opus): thêm 'highlights' vào excluded vì việc B đổi điểm nổi bật có chủ ý; băm tính lại ở main 071cf797 (đã gộp A); các trường còn lại chặn y như cũ, điểm nổi bật do tests/test_parseb_acceptance.py chặn.",
+ "note": "Băm sha1 kết quả parse_listing (fields + confidence + missing, BỎ amenities/amenities_auto/amenities_rejected/available_from/availability_note) tại main cca25eef, LISTING_AI=0. Việc A không được đổi trường nào khác. | PARSEB 15/11 (Opus): thêm 'highlights' vào excluded vì việc B đổi điểm nổi bật có chủ ý; băm tính lại ở main 071cf797 (đã gộp A); các trường còn lại chặn y như cũ, điểm nổi bật do tests/test_parseb_acceptance.py chặn. | PARSESTREET 28/11: băm tin grp:28641447108842158 tính lại ở fbae61e5. Tin viết «GẦN TRẦN BẠCH ĐẰNG, SƠN TRÀ»; bản cũ lấy tên ngắn «Bạch Đằng» nằm trong «Trần Bạch Đằng» (đường khác, bên Hải Châu) nên lọt qua luật «gần X không phải đường của căn»; luật tên dài nhất đọc đúng «Trần Bạch Đằng», luật «gần» bỏ nó, street thành trống. Chỉ trường street (và độ tin của nó) đổi; 274 tin còn lại không đổi.",
  "excluded": [
   "amenities",
   "amenities_auto",
@@ -176,7 +176,7 @@
   "grp:28689570577363144": "6ee15fd44271c3cfd57e80aa1b2312098f16099b",
   "grp:28631999866453549": "a18e404d531236bc9b2e9ebbca46e90e0557af22",
   "grp:28655790534074482": "cabdf4289abcf4cf228e01f24b37e0c68b2bfc54",
-  "grp:28641447108842158": "1d29c4ca863e27fd40ecac6498a368e1b3fecd96",
+  "grp:28641447108842158": "21dbce8fb4878f89c2eaf14f1c552e14cfe12afc",
   "grp:28511872495132954": "cf2b814080fdfc661c1099abd83baee1637bb341",
   "grp:28701354579518077": "9570fae95e394e04db2efd96f6657828e4f3be17",
   "grp:28756011580719043": "bc481e88809f1c93b98e03da57acdc24c88c6f38",
