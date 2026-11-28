@@ -42,6 +42,7 @@ from batch import (Batcher, Event, batch_to_dict, batch_from_dict,  # noqa: E402
                    is_social_greeting, parse_listing)
 import state as st                       # noqa: E402
 import bridge_save                       # noqa: E402
+from bridge_numbers import parse_number, strip_number_prefix  # noqa: E402
 from intake.bridge_relay import wa_format  # noqa: E402
 from tgkit import admin_notify           # noqa: E402
 
@@ -222,7 +223,7 @@ def relay_payload(to_phone: str, body: str, options: list,
     "Gõ số để chọn: 1. … 2. …" block (written for Zalo, which has no buttons)
     is dropped from the body, and a "1. " the bot put in front of a label is
     dropped from the button/row (typing the number still answers)."""
-    labels = [_NUM_PREFIX.sub("", str(o.get("label") or "")) for o in options]
+    labels = [strip_number_prefix(o.get("label")) for o in options]
     ids = [f"n:{o['n']}" for o in options]
     if not 1 <= len(options) <= LIST_MAX_ROWS:
         return None
@@ -234,7 +235,6 @@ def relay_payload(to_phone: str, body: str, options: list,
         to_phone, short[:4096], list(zip(ids, labels)), quote_msg_id=quote_msg_id)
 
 
-_NUM_PREFIX = re.compile(r"^\s*\d+[.)]\s*")
 
 
 def _tap_words(body: str, labels: list) -> str:
@@ -584,7 +584,7 @@ def route_event(sender_raw: str, ev: Event):
                 return
         # BRIDGEFIX3: no live WhatsApp session. A short answer (a number, or a quote of a
         # bridge message) gets one fixed notice instead of being swallowed; a post goes on.
-        if re.fullmatch(r"\s*\d+\.?\s*", ev.body or "") or quote_id:
+        if parse_number(ev.body) is not None or quote_id:
             log.info("bridge answer drop why=no_session")
             wa_send_text(phone, EXPIRED_ANSWER_TEXT)
             return

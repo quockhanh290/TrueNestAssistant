@@ -143,7 +143,7 @@ def test_one_post_number_not_in_it_keeps_options_and_adds_the_link(broker):
     text = _reminders()[-1]
     lines = text.splitlines()
     assert lines[0] == "Số 9 không thuộc câu hỏi này."
-    assert "1. chọn 1" in lines and "3. chọn 3" in lines, "vẫn liệt kê lựa chọn của câu đó"
+    assert "1️⃣ chọn 1" in lines and "3️⃣ chọn 3" in lines, "vẫn liệt kê lựa chọn của câu đó"
     assert lines[-1] == link_line("Anh"), text
     assert text.count("http") == 1
 

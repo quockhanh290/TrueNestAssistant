@@ -7,9 +7,9 @@ Measured on staging f34a1684 (Zalo Web): a renter post pasted into the bridge ch
 intake/bridge_relay.relay_content, so the broker was stuck.
 
 Contract:
-  * the renter post on the bridge -> "1. Thêm khách";
+  * the renter post on the bridge -> "1️⃣ Thêm khách";
   * typing 1 runs client_from_post_cb; the card "Em bóc được như này" comes back to the same
-    channel with "1. Lưu khách" (clients:pasteok) and only the allowed client choices;
+    channel with "1️⃣ Lưu khách" (clients:pasteok) and only the allowed client choices;
   * the follow-up text question (client name) and the "Đã lưu khách" message go back too, and
     the client is saved;
   * WhatsApp the same; Telegram's own renter post keeps its buttons and is not mirrored.
@@ -98,7 +98,7 @@ def _check_bridge_story(res, path, channel):
     assert ask["channel"] == channel
     assert [o["label"] for o in ask["options"]] == ["Thêm khách"], ask["options"]
     assert ask["options"][0]["data"].startswith("clients:frompost:")
-    assert "Gõ số để chọn" in ask["text"] and "1. Thêm khách" in ask["text"]
+    assert "Gõ số để chọn" in ask["text"] and "1️⃣ Thêm khách" in ask["text"]
 
     cards = [r for r in res["relay"] if "Em bóc được như này" in (r.get("text") or "")]
     assert cards, [(r.get("channel"), (r.get("text") or "")[:50]) for r in res["relay"]]
@@ -106,7 +106,7 @@ def _check_bridge_story(res, path, channel):
         assert card["channel"] == channel
         assert card["options"] and card["options"][0]["label"] == "Lưu khách", card["options"]
         assert card["options"][0]["data"] == "clients:pasteok"
-        assert "1. Lưu khách" in card["text"]
+        assert "1️⃣ Lưu khách" in card["text"]
         assert all(o["data"].startswith(ALLOWED) for o in card["options"]), card["options"]
         assert not any(o["data"] in ("clients:pastefix", "clients:cancel") for o in card["options"])
         assert "TrueNest" in card["text"], "câu sửa trỏ về app phải có trên cầu"

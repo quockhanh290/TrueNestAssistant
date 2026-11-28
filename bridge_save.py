@@ -24,6 +24,7 @@ import time
 import uuid
 
 import db
+from bridge_numbers import format_choice, parse_number
 from core import config
 
 log = logging.getLogger(__name__)
@@ -103,7 +104,7 @@ def _remind(telegram_id, channel, number, rows, quote, why) -> dict:
         text = f"Số {number} không thuộc câu hỏi này."
         if row:
             lines = [text]
-            lines.extend(f"{o['n']}. {o.get('label') or ''}" for o in row.get("options") or [])
+            lines.extend(format_choice(o['n'], o.get('label') or '') for o in row.get("options") or [])
             open_rows = bridge_db.open_relays(telegram_id, channel)
             if bridge_db.count_open_posts(open_rows) == 1:
                 if mini_app_link("cx"):
@@ -199,8 +200,8 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
               if quoted_old and quoted_old.get("tg_message_id") is not None else quoted_old)
     quote = "matched" if quoted else ("unmatched" if ids else "none")
     open_rows = bridge_db.open_relays(telegram_id, channel)
-    numbered = re.fullmatch(r"\s*(\d+)\.?\s*", original)
-    if not numbered and not quoted and not open_rows:
+    numbered = parse_number(original)
+    if numbered is None and not quoted and not open_rows:
         # Thử WA staging 27/11 07:09: the session stays open 30 min after "Đã lưu ✅", so a new
         # text was taken as an answer. Nothing waiting (the last message sent to this channel
         # is the "Đã lưu" line, no open question) -> not an answer: the bridge batches it as
@@ -213,8 +214,8 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
         return next((o for o in row["options"] if o.get("n") == n), None)
 
     row = selected = None
-    if numbered:
-        n = int(numbered.group(1))
+    if numbered is not None:
+        n = numbered
         if quoted:
             row = quoted
             if (row.get("answered_at") is not None or not row.get("options")
@@ -258,7 +259,7 @@ def answer_to_bot(telegram_id: int, text: str, channel: str, quote_ids=None,
     bridge_db.queue_answer(payload)
     if selected:
         bridge_db.mark_row_answered(row["id"])
-    elif not numbered and quoted:
+    elif numbered is None and quoted:
         quoted_open = next((r for r in open_rows if r["id"] == quoted.get("id")), None)
         if quoted_open:
             bridge_db.mark_row_answered(quoted_open["id"])

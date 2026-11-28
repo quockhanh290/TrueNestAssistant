@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 from telegram.request import BaseRequest
 from telegram.request._requestparameter import RequestParameter
 
+from bridge_numbers import format_choice, format_number, strip_number_prefix
 from db import bridge as bridge_db
 
 log = logging.getLogger(__name__)
@@ -127,7 +128,7 @@ def relay_content(data: dict) -> tuple[str, list]:
             callback = str(button.get("callback_data") or "")
             if callback.startswith(BRIDGE_OPTION_PREFIXES + BRIDGE_KEPT_PREFIXES
                                    + BRIDGE_CLIENT_PREFIXES):
-                label = _BRIDGE_LABELS.get(callback) or re.sub(r"^\s*\d+[.)]\s*", "", label)
+                label = _BRIDGE_LABELS.get(callback) or strip_number_prefix(label)
                 options.append({"n": len(options) + 1, "label": label, "data": callback})
     if any(o["data"] == "clients:pasteok" for o in options) and CLIENT_FIX_NOTE not in text:
         text = text + "\n" + CLIENT_FIX_NOTE
@@ -217,10 +218,9 @@ def build_bridge_text(html_text, options) -> tuple[str, list]:
 
     opts = list(options or [])
     if opts:
-        labels = [re.sub(r"^\s*\d+[.)]\s*", "", str(o.get("label") or ""))
-                  for o in opts]
+        labels = [strip_number_prefix(o.get("label")) for o in opts]
         block = "Gõ số để chọn:\n" + "\n".join(
-            f"{i}. {label}" for i, label in enumerate(labels, 1))
+            format_choice(i, label) for i, label in enumerate(labels, 1))
         text = text + ("\n" if text else "") + block
         hdr = text.rfind("Gõ số để chọn:")
         hdr16 = _u16(text[:hdr])
@@ -228,7 +228,7 @@ def build_bridge_text(html_text, options) -> tuple[str, list]:
         add(hdr16, _u16("Gõ số để chọn:"), "i")
         pos = hdr + len("Gõ số để chọn:\n")
         for i in range(1, len(opts) + 1):
-            marker = f"{i}."
+            marker = format_number(i)
             add(_u16(text[:pos]), _u16(marker), "b")
             pos = text.find("\n", pos)
             if pos < 0:

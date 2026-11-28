@@ -37,7 +37,7 @@ function makeDeps() {
     tgSend: (tg, text) => tgSent.push({ tg, text }),
     answerToBot: async (tgId, text) => {
       answers.push({ tgId, text });
-      return session ? { ok: true, kind: /^\s*\d+\.?\s*$/.test(text) ? "callback" : "text" }
+      return session ? { ok: true, kind: /^\s*(?:\d+\.?|\d\uFE0F?\u20E3|\u{1F51F})\s*$/u.test(text) ? "callback" : "text" }
         : { ok: false, error: "no_session" };
     },
     getRelayRows: async () => relayRows,
@@ -134,6 +134,19 @@ const quote = { content: "x", msgType: "chat.text", msgId: "q1", cliMsgId: "c1",
   check("relay sends final Zalo text unchanged once",
     relayed.length === 1 && relayed[0].text === finalRelayText
       && marked.length === 1 && marked[0] === 41);
+
+  // 10) BRIDGEEMOJI (28/11): with no live session a keycap / ten-keycap answer gets the expired
+  // notice like a plain "1" (core.js shortAnswer), instead of becoming a new listing batch.
+  for (const typed of ["1", "1.", "1\uFE0F\u20E3", "\u{1F51F}"]) {
+    session = false; sent = []; answers = [];
+    await core.handleMessage(Z, ev("text", { body: typed, msg_id: "em" + typed.length }), {});
+    check("no-session answer " + JSON.stringify(typed) + " gets expired notice",
+      sent.length === 1 && sent[0].text.startsWith("Câu hỏi này đã hết hạn"));
+  }
+  session = false; sent = [];
+  await core.handleMessage(Z, ev("text", { body: "1 phòng ngủ", msg_id: "em9" }), {});
+  check("text starting with a digit is not a short answer",
+    !sent.some((x) => x.text.startsWith("Câu hỏi này đã hết hạn")));
 
   const fails = results.filter((r) => !r[1]);
   console.log(`\n${results.length - fails.length}/${results.length} pass`);
