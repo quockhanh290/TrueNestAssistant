@@ -53,6 +53,13 @@ KE.append(block(12, KH, 'No trusted source, just irrelevant spam?', 'You only ge
 KE.append(block(13, KH, 'Arranging every viewing yourself?', 'Pick free times in the app; the agent confirms one. Ember reminds you before the viewing.', None, ('../assets/kh-chon-gio.jpg', 'Pick free times'), lang=' data-l="en"'))
 KE.append(block(14, KH, 'Agents who do not speak your language?', 'Use the bot in English, Tiếng Việt, Русский, 中文 or 한국어.', None, ('../assets/kh-trang-chinh-en.jpg', 'Ember home', False), lang=' data-l="en"'))
 
+HERO = ('<section class="blk hero" id="top"><div class="wrap"><div class="txt"><span class="who">TrueNest · Đà Nẵng</span>'
+        '<h1 data-l="vi">Giải pháp toàn diện cho thuê bất động sản</h1><h1 data-l="en">The end-to-end solution for rental agents and renters</h1>'
+        '<p data-l="vi">Từ đăng tin đến chốt deal, cho môi giới và người tìm thuê.</p><p data-l="en">From listing to closing the deal, for agents and renters.</p>'
+        f'<div class="btns"><a class="btn btn-primary" href="{DAISY}">Mở Daisy</a><a class="btn btn-ghost" href="{EMBER}">Mở Ember</a></div></div></div></section>')
+STEPS = [('Đăng căn', 'List'), ('Khớp khách', 'Match'), ('Gửi căn', 'Send'), ('Lịch xem', 'Viewing'), ('Chốt deal', 'Close')]
+E2E = ('<section class="blk e2e" id="e2e"><div class="wrap"><div class="txt"><span class="who"><span data-l="vi">Từ đầu đến cuối</span><span data-l="en">End to end</span></span><h2 data-l="vi">Một chuỗi, không đứt đoạn.</h2><h2 data-l="en">One chain, no gaps.</h2>'
+       '<ol class="steps">' + ''.join(f'<li><span data-l="vi">{a}</span><span data-l="en">{b}</span></li>' for a, b in STEPS) + '</ol></div></div></section>')
 SOON = ('<section class="blk soon" id="sap-co"><div class="wrap"><div class="txt"><span class="who">Sắp có</span><h2>Còn nhiều việc nữa đang làm.</h2>'
         '<ul class="sooner"><li>Gõ @bot ở bất kỳ chat nào, ra căn dạng dòng <em>sắp có</em></li><li>Trang căn tự theo khách <em>sắp có</em></li>'
         '<li>Trợ lý soạn sẵn tin, bạn bấm gửi <em>sắp có</em></li></ul>'
@@ -69,6 +76,6 @@ TOP = ('<header class="top"><a class="brand" href="#b1"><i></i>TrueNest</a><nav>
        '<div class="ctl"><button class="chip" id="langBtn" type="button" aria-label="Language">VI / EN</button><button class="chip" id="schemeBtn" type="button" aria-label="Sáng / Tối">◐</button></div></header>')
 JS = ('var d=document.documentElement;document.getElementById("schemeBtn").onclick=function(){d.setAttribute("data-scheme",d.getAttribute("data-scheme")==="dark"?"light":"dark")};'
       'document.getElementById("langBtn").onclick=function(){var e=d.getAttribute("data-lang")!=="en";d.setAttribute("data-lang",e?"en":"vi");document.getElementById("navKh").setAttribute("href",e?"#b11e":"#b11")};')
-html = HEAD + '<body>' + TOP + '<main>' + ''.join(B) + ''.join(K) + ''.join(KE) + SOON + '</main><script>' + JS + '</script></body></html>'
+html = HEAD + '<body>' + TOP + '<main>' + HERO + ''.join(B) + ''.join(K) + ''.join(KE) + E2E + SOON + '</main><script>' + JS + '</script></body></html>'
 (HERE / 'index.html').write_text(html, encoding='utf-8')
 print('ok')

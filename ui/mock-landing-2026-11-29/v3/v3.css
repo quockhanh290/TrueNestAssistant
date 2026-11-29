@@ -53,3 +53,12 @@ html[data-scheme="dark"] .phone .d{display:block}
 
 .phone>img{border-radius:24px}.phone.wait{overflow:hidden}
 @media (max-width:600px){.top{padding:0 10px;gap:4px}.top nav{gap:0}.top nav a{font-size:13px;padding:12px 5px}.top .brand{font-size:15px}.top .chip{padding:6px 8px;font-size:12px;min-width:0}.top .ctl{gap:4px}}
+
+h1{text-wrap:balance;font:700 36px/1.08 'Space Grotesk','Be Vietnam Pro',sans-serif;letter-spacing:-.02em;margin:0}
+.hero .txt{max-width:640px}.hero .btns{margin-top:22px}
+.steps{list-style:none;counter-reset:s;padding:0;margin:22px 0 0;display:grid;gap:10px}
+.steps li{counter-increment:s;display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;background:var(--b-surface);border:1px solid var(--b-line);font:600 19px/1.2 'Be Vietnam Pro',sans-serif}
+.steps li::before{content:counter(s);font:500 13px/1 'JetBrains Mono',monospace;color:var(--b-link)}
+@media (min-width:900px){h1{font-size:60px}.steps{grid-template-columns:repeat(5,1fr)}.steps li{flex-direction:column;align-items:flex-start;padding:20px}.e2e .txt{max-width:none}}
+
+.e2e .wrap{display:block}.e2e .txt,.e2e .steps{width:100%;max-width:none}

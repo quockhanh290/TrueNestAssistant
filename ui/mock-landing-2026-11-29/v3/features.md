@@ -48,3 +48,9 @@ Nỗi đau Khanh nêu mà chưa có tính năng tương ứng đã xác minh, KH
 - Ảnh chat khối 1, 2, 3: **dựng lại theo layout Telegram** (`v3/chat.py`, Khanh 29/11: không dùng ảnh chụp Telegram), chữ bot lấy từ chuỗi thật trong code/e2e (b1: `.coord/chatshots/c01.json`; b2: `feat_clients.py:812-830`; b3: `feat_match.py:421-428`). Câu đầu của MG ở b2 («Chị Lan cần thuê…») và tin gốc ở b1 là **mẫu minh hoạ**, không phải chuỗi đã xác minh.
 - Chưa có ảnh chat: khối 4 và mọi khối Ember (khung «Ảnh chờ dựng»). Khối 5–8 chưa dựng thành khối trên trang, chỉ nằm trong bảng.
 - Màu khung chat là minh hoạ Telegram, không phải UI sản phẩm; CSS trang chỉ dùng token (0 mã hex), tương phản 0 cặp trượt.
+
+## Đầu trang và dải end-to-end (Khanh 29/11)
+
+- Hero VI: «Giải pháp toàn diện cho thuê bất động sản» / «Từ đăng tin đến chốt deal, cho môi giới và người tìm thuê.» EN: «The end-to-end solution for rental agents and renters».
+- Dải cuối trang: Đăng căn → Khớp khách → Gửi căn → Lịch xem → Chốt deal.
+- **Về chữ «chốt»:** code có luồng thật: đổi căn sang «đã thuê» thì bot đề nghị ghi deal (`db/deals.py:31 offer_deal_after_status`, `create_deal` dòng 154), có trang `/deals` và nút «Ghi deal». Code chỉ **ghi nhận deal và hoa hồng**, không có hợp đồng. Vì vậy dùng «chốt deal», KHÔNG ghi «chốt hợp đồng». Chưa có ảnh/khối riêng cho bước này (mục 10, chưa có nguồn nỗi đau).

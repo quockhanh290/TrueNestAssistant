@@ -30,4 +30,12 @@ with sync_playwright() as p:
     pg = page(1280, 800, 'light')
     for i, b in enumerate(['b1', 'b2', 'b3'], 1):
         go(pg, b); pg.screenshot(path=str(OUT / f'V3-{11 + i:02d}-1280-sang-{b}.png'))
-    pg.close(); br.close()
+    pg.close()
+    for w, h, tag in ((390, 844, '390'), (1280, 800, '1280')):
+        for lang in ('vi', 'en'):
+            pg = page(w, h, 'light', lang)
+            for bid, nm in (('top', 'hero'), ('e2e', 'e2e')):
+                go(pg, bid); pg.screenshot(path=str(OUT / f'V3-{tag}-sang-{nm}-{lang}.png'))
+                print(nm, lang, tag, 'tran ngang' if pg.evaluate("document.documentElement.scrollWidth>innerWidth") else 'ok')
+            pg.close()
+    br.close()
