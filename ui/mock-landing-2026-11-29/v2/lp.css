@@ -19,7 +19,7 @@ h1,h2,h3{text-wrap:balance;font-family:'Space Grotesk','Be Vietnam Pro',sans-ser
 .chip{min-height:44px;min-width:44px;padding:0 14px;border-radius:12px;border:1px solid var(--b-line);background:var(--b-surface);color:var(--b-ink);font:500 15px/1 'Be Vietnam Pro',sans-serif;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--b-ink);color:var(--b-bg);border-color:var(--b-ink)}
 
-.phone{width:min(270px,76%);margin:0 auto;border-radius:34px;border:7px solid var(--b-ink);overflow:hidden;background:var(--b-photo-bg);box-shadow:var(--b-shadow)}
+.phone{width:min(340px,94%);margin:0 auto;border-radius:34px;border:7px solid var(--b-ink);overflow:hidden;background:var(--b-photo-bg);box-shadow:var(--b-shadow)}
 .phone img{width:100%;height:auto}
 .phone .d{display:none}
 html[data-scheme="dark"] .phone:has(.d) .l{display:none}
@@ -63,7 +63,7 @@ footer .row{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betwe
 .B .panel[hidden]{display:none}
 .B .strip{padding:30px 0 34px;border-top:1px solid var(--b-line)}
 .B .strip:nth-child(odd){background:var(--b-surface-2)}
-.B .strip .phone{width:min(300px,82%);border-radius:38px}
+.B .strip .phone{width:min(340px,94%);border-radius:38px}
 .B .cap{text-align:center;margin-top:22px}
 .B .cap h3{font-size:26px;margin-bottom:6px}
 .B .cap p{color:var(--b-ink-2);font-size:18px}
@@ -76,18 +76,18 @@ footer .row{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betwe
   .hero .sub{font-size:22px}
   .A .hero{padding:72px 0 88px}
   .A .hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center}
-  .A .hero .phone{margin-top:0;width:320px}
+  .A .hero .phone{margin-top:0;width:390px}
   .A .feat{grid-template-columns:1fr 1fr;gap:80px;padding:56px 0}
   .A .feat.flip .shot{order:2}
   .A .feat h3{font-size:42px}
   .A .feat p{font-size:21px}
-  .A .feat .phone{width:300px}
+  .A .feat .phone{width:380px}
   .A .aud{padding:72px 0 16px}
   .A .aud.alt{padding:72px 0 80px}
   .B .hero{padding:64px 0 48px}
-  .B .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+  .B .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
   .B .strip{padding:56px 0 64px}
-  .B .strip .phone{width:100%;max-width:330px}
+  .B .strip .phone{width:100%;max-width:360px}
   .B .strip .wrap{max-width:1180px}
   .B .cap h3{font-size:30px}
   .faq h2{font-size:40px}
