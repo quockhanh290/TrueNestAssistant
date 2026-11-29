@@ -66,6 +66,13 @@ def preferred_language(renter_telegram_id=None, *, draft=None, request=None,
     return stored_language(renter_telegram_id, draft=draft, request=request, fallback=fallback, path=path)
 
 
+def known_language(renter_telegram_id, path=None):
+    """The bot language when the renter has a request that says one, else None (the app then follows Telegram)."""
+    latest = renter.get_latest_request(renter_telegram_id, path=path) if renter_telegram_id is not None else None
+    language = latest.get("language") if latest else None
+    return language if language in LANGS else None
+
+
 def stored_language(renter_telegram_id=None, *, draft=None, request=None, fallback="en", path=None):
     """The language the BOT speaks to this renter: draft, request, newest request, then fallback. UXFIX 21/11: the app
     asks for it (me.server_lang) so, until the renter picks one in Settings, app and bot use this same language."""
@@ -912,6 +919,8 @@ def close_request_for(tg_id, rid, now):
                               (rid, stamp)).fetchall()
     from listings import write_core
     from db import renter_ended
+    renter_ended.tell_closed_proposals(rid, row["name"], stamp)     # SMALLFIX 2: proposal-only brokers
+    # (before the loop: cancelling a visit takes the broker out of 'booked', and he gets his own message)
     for visit in visits:
         write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin="renter",
                                  reopen=False)

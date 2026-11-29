@@ -285,7 +285,7 @@ def new_page(world, path, scheme="light", api_handler=None):
 STATE_JS = """() => { const a = document.getElementById('app'); if (!a) return {text: '', skel: false, retry: false};
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
   const text = (a.innerText || '').replace(/\\s+/g, ' ').trim();
-  return {text: text, skel: [...a.querySelectorAll('.skels,.skel,[data-skeleton]')].some(vis) || /^Đang tải TrueNest/.test(text),
+  return {text: text, skel: [...a.querySelectorAll('.skels,.skel,[data-skeleton]')].some(vis) || /^TrueNest…/.test(text),
           retry: !!a.querySelector('[data-retry]'), msg: !!a.querySelector('.msg'),
           path: location.pathname + location.search}; }"""
 

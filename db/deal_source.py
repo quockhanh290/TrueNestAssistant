@@ -59,11 +59,19 @@ def truenest_link(broker_id, client_id=None, listing_id=None, path=None):
     return None
 
 
+def fee_reason_now(path=None):
+    """SMALLFIX 3: why a TrueNest deal recorded now would (not) owe a fee: "pilot" (trial mode), "switch_off" (fee
+    switch off) or "charged". The one place both fee_terms and fee_charging_now read the two checks."""
+    from . import gate
+    if gate.pilot_mode_status(path).get("enabled"):
+        return "pilot"
+    return "charged" if settings.get("TRUENEST_FEE_ENABLED", path) else "switch_off"
+
+
 def fee_charging_now(path=None):
     """COMMREC 29/11: a TrueNest deal recorded now would owe a fee (trial mode off AND the fee switch on).
-    The same two checks fee_terms makes, for texts that promise a fee before the deal exists."""
-    from . import gate
-    return not gate.pilot_mode_status(path).get("enabled") and bool(settings.get("TRUENEST_FEE_ENABLED", path))
+    For texts that promise a fee before the deal exists."""
+    return fee_reason_now(path) == "charged"
 
 
 def shadow_fee_vnd(commission_vnd, path=None):
@@ -74,13 +82,16 @@ def shadow_fee_vnd(commission_vnd, path=None):
     return round(int(commission_vnd) * float(settings.get("TRUENEST_FEE_RATE", path)))
 
 
-def pilot_fee_shadow(path=None):
-    """Admin stats: trial-mode TrueNest deals and the sum of the fee they would have owed."""
+def pilot_fee_shadow(path=None, since=None):
+    """Admin stats: trial-mode TrueNest deals and the sum of the fee they would have owed.
+    since (unix time, optional): only deals closed from then on, the same window /metrics uses."""
     with closing(connect(path)) as conn:
         try:
             r = conn.execute(
                 "SELECT COUNT(*) n, COALESCE(SUM(fee_shadow_vnd), 0) total FROM deals"
-                " WHERE fee_reason = 'pilot' AND source = 'truenest' AND fee_shadow_vnd > 0").fetchone()
+                " WHERE fee_reason = 'pilot' AND source = 'truenest' AND fee_shadow_vnd > 0"
+                + (" AND closed_at >= ?" if since is not None else ""),
+                (since,) if since is not None else ()).fetchone()
         except sqlite3.OperationalError:
             return {"deals": 0, "total_vnd": 0}
     return {"deals": int(r[0] or 0), "total_vnd": int(r[1] or 0)}
@@ -94,11 +105,11 @@ def fee_terms(broker_id, client_id, listing_id, commission_vnd, path=None):
                 "fee_rate": 0.0, "fee_vnd": 0, "fee_reason": "own_client", "fee_shadow_vnd": 0}
     terms = {"source": "truenest", "renter_request_id": link["request_id"], "viewing_id": link["viewing_id"],
              "fee_rate": 0.0, "fee_vnd": 0, "fee_shadow_vnd": 0}
-    from . import gate
-    if gate.pilot_mode_status(path).get("enabled"):
+    reason = fee_reason_now(path)
+    if reason == "pilot":
         terms["fee_reason"] = "pilot"
         terms["fee_shadow_vnd"] = shadow_fee_vnd(commission_vnd, path)
-    elif not settings.get("TRUENEST_FEE_ENABLED", path):
+    elif reason == "switch_off":
         terms["fee_reason"] = "switch_off"
     else:
         rate = float(settings.get("TRUENEST_FEE_RATE", path))

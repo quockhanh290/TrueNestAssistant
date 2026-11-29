@@ -74,6 +74,10 @@ async def send_tick(ctx):
             await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_viewing_text(
                 kind, chat_id, name=payload.get("name") or "—"))
             return
+        if payload.get("_kind") == "renter_proposal_closed":
+            await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_viewing_text(
+                "closed_proposed", chat_id, name=payload.get("name") or "—", n=int(payload.get("n") or 1)))
+            return
         if payload.get("_kind") == "renter_viewing_cancelled" and payload.get("closed"):
             # PRODFIX 19/11 viec 8 (K7): one message per broker when the renter closed the request
             vn = dt.timezone(dt.timedelta(hours=7))

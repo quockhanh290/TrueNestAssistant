@@ -129,7 +129,25 @@
     } catch (e) { prefetching = false; }
   }
 
+  /* LANGFIX2: lan dau (chua chon, chua co ngon ngu tu dong) hoi may chu ngon ngu bot truoc MOI lenh /api/renter/ khac,
+   * nen khong man nao ve chu bang ngon ngu Telegram roi moi doi. Co ngon ngu khac thi nap + tai lai (lenh treo, khong ve gi). */
+  var langGate = null;
+  function langProbe(path) {
+    var p = P();
+    if (!p.userLanguage || !p.autoLanguage || String(path).indexOf('/api/renter/') !== 0 || path === '/api/renter/lang') return null;
+    if (p.chosenLanguage() || p.autoLanguage()) return null;
+    if (!langGate) {
+      langGate = doRequest('GET', '/api/renter/lang', null, undefined, { 'X-App-Lang': '' }).then(function (d) {
+        var lang = d && d.lang;
+        if (lang && p.adoptLanguage(lang)) return new Promise(function () {});
+        if (lang) p.settleLanguage(lang);
+      }, function () { /* khong hoi duoc: de lenh that tu bao loi cua no */ });
+    }
+    return langGate;
+  }
   function doRequest(method, path, params, body, extraHeaders) {
+    var gate = langProbe(path);
+    if (gate) return gate.then(function () { return doRequest(method, path, params, body, extraHeaders); });
     var r = buildRequest(path, params);
     var init = { method: method, headers: r.headers };
     if (extraHeaders) Object.keys(extraHeaders).forEach(function (k) { init.headers[k] = extraHeaders[k]; });
