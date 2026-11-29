@@ -2,6 +2,7 @@
 from contextlib import closing
 import json
 import logging
+import os
 import sqlite3
 import time
 
@@ -10,6 +11,15 @@ from .core import connect
 
 log = logging.getLogger(__name__)
 RETENTION_SECONDS = 7 * 24 * 60 * 60
+
+
+def retention_seconds():
+    """Keep-time of an event; INTAKE_EVENTS_KEEP_DAYS (days) read at each call, bad value -> 7 days."""
+    try:
+        days = float(os.environ.get("INTAKE_EVENTS_KEEP_DAYS", "") or 7)
+    except ValueError:
+        return RETENTION_SECONDS
+    return days * 24 * 60 * 60 if days > 0 else RETENTION_SECONDS
 
 
 def record_intake_event(*, broker_id, kind, chat_id=None, update_id=None,
@@ -30,7 +40,7 @@ def record_intake_event(*, broker_id, kind, chat_id=None, update_id=None,
         forward_source, forward_origin_ts, forward_origin_key,
         reply_to_message_id,
         int(bool(reply_to_is_bot)) if reply_to_is_bot is not None else None,
-        door, batch_id, status, meta_json, received_at + RETENTION_SECONDS,
+        door, batch_id, status, meta_json, received_at + retention_seconds(),
     )
     try:
         with closing(connect()) as conn:

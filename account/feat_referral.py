@@ -110,7 +110,8 @@ def parse_start_referral(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     args = getattr(ctx, "args", None) or []
     if not args:
         return None
-    ref = (args[0] or "").strip()
+    # DEMANDHOOK A-1: "ref_<id>__k_<area>" keeps the referral; the area part is read elsewhere.
+    ref = (args[0] or "").strip().split("__", 1)[0]
     if not ref.startswith("ref_"):
         return None
     try:

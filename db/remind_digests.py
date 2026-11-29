@@ -91,7 +91,7 @@ def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
                         checklist_lines=(), checklist_buttons=(),
                         stale_count=0, notify_followup=True,
                         notify_digest=True, show_stale=True, stale_names=(),
-                        stale_listing_ids=()):
+                        stale_listing_ids=(), demand_lines=(), demand_buttons=()):
     """Pure morning text/button assembly with one actionable stale fact.
 
     ``today_lines`` is already rendered text from the shared Today rows. The
@@ -117,6 +117,9 @@ def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
                    if heading != "🏠 Tin cũ")
     if checklist_lines:
         visible.append(("📌 Việc để lại từ hôm qua", list(checklist_lines)))
+    if demand_lines:
+        # DEMANDHOOK A-3: counts block; computed beforehand, only joined here.
+        visible.append(("👀 Người đang tìm thuê", list(demand_lines)))
     if not visible:
         return None
 
@@ -143,13 +146,15 @@ def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
     specs.extend(spec for spec in (_button_spec(button) for button in kept_buttons[:3])
                  if spec.get("callback_data") != "stale:more:0")
     specs.extend(_button_spec(button) for button in checklist_buttons)
+    specs.extend(dict(spec) for spec in demand_buttons)
     if notify_followup:
         specs.append({"text": "Tắt nhắc follow-up",
                       "callback_data": "notify:off:notify_followup"})
     if notify_digest:
         specs.append({"text": "Tắt bản tin sáng",
                       "callback_data": "notify:off:notify_digest"})
-    return text, specs[:5]
+    # The block's own buttons are extra: they never push an old button out of the five.
+    return text, specs[:5 + len(demand_buttons)]
 
 
 def _rows(conn, sql, values):
