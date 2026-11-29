@@ -18,6 +18,7 @@ How (no parallel intake flow):
 - ``on_my_chat_member``: the bot added to a group by someone who is not a registered broker leaves silently; a
   registered broker gets one private line (``JOINED_TEXT``).
 """
+import asyncio
 import contextvars
 import json
 import logging
@@ -41,6 +42,164 @@ _recent_post = {}                 # (group chat id, uid) -> time of the last pos
 # private flow sees "photo, then its text" as one post.  Unclaimed photos are dropped as before (memory only).
 HOLD_WINDOW = 300
 _held_photos = {}                 # (group chat id, uid) -> [{"update": update, "at": time}]
+
+
+# GROUPPACK (Khanh 29/11 "làm cả gói").  State is in the DB (the bot restarts on every deploy):
+#   group_post_seen      (broker, post hash, group, time, title, confirmed): the post went through in that group
+#   group_listing_origin (listing id -> group title): the card of THAT listing says "Từ nhóm ..."
+# 1. The label belongs to the listing, not to the person: every card is built from the listing (feat_intake
+#    ._confirm_summary), so a later private card, a supplement or an edit button never mixes labels up.
+# 2. The same post (same sender, same text) in a SECOND group within 24 h is skipped silently.  Only a post that
+#    really went into the intake is remembered (confirmed after the private flow took it; a flood stop, a 403 or an
+#    error leaves nothing) and a cancelled draft / kept post forgets it.  Photos without text are never matched by
+#    their file id: they follow the decision taken for the post before them (_dup_skip).
+DUP_WINDOW = 86400
+_dup_skip = {}                    # (group chat id, uid) -> time of the last post skipped as a repeat
+FAILED = "failed"                 # _feed: the post did not reach the broker's private flow
+
+
+def post_hash(text):
+    """The existing exact-duplicate hash (core.utils.content_hash_for_listing) of the normalized text."""
+    from core.utils import content_hash_for_listing
+    text = " ".join((text or "").split())
+    return content_hash_for_listing([text], []) if text else None
+
+
+def _is_follow_photo(msg):
+    return bool(msg.photo) and not (msg.caption or "").strip()
+
+
+def _conn():
+    from db.core import connect
+    return connect()
+
+
+def _repeat_in_other_group(uid, key, chat_id, now):
+    """True when this sender's same post went through (confirmed) in ANOTHER group < 24 h ago.  Read only."""
+    from contextlib import closing
+    try:
+        with closing(_conn()) as conn:
+            rows = conn.execute("SELECT group_id FROM group_post_seen WHERE broker_id = ? AND hash = ? "
+                                "AND confirmed = 1 AND seen_at >= ?", (uid, key, now - DUP_WINDOW)).fetchall()
+        return any(r[0] != chat_id for r in rows)
+    except Exception:
+        log.exception("group intake: repeat check failed uid=%s", uid)
+        return False
+
+
+def _note_post(uid, key, chat_id, title, now):
+    """Write the post (not confirmed yet) so its card can find the group; rows older than 24 h are deleted."""
+    from contextlib import closing
+    try:
+        with closing(_conn()) as conn:
+            conn.execute("DELETE FROM group_post_seen WHERE seen_at < ?", (now - DUP_WINDOW,))
+            conn.execute("INSERT OR IGNORE INTO group_post_seen (broker_id, hash, group_id, seen_at, title, confirmed)"
+                         " VALUES (?, ?, ?, ?, ?, 0)", (uid, key, chat_id, now, title or ""))
+            conn.execute("UPDATE group_post_seen SET title = ? WHERE broker_id = ? AND hash = ? AND group_id = ?",
+                         (title or "", uid, key, chat_id))
+            conn.commit()
+    except Exception:
+        log.exception("group intake: note post failed uid=%s", uid)
+
+
+def _confirm_post(uid, key, chat_id):
+    from contextlib import closing
+    try:
+        with closing(_conn()) as conn:
+            conn.execute("UPDATE group_post_seen SET confirmed = 1, seen_at = ? "
+                         "WHERE broker_id = ? AND hash = ? AND group_id = ?", (time.time(), uid, key, chat_id))
+            conn.commit()
+    except Exception:
+        log.exception("group intake: confirm post failed uid=%s", uid)
+
+
+def _drop_unconfirmed(uid, key, chat_id):
+    from contextlib import closing
+    try:
+        with closing(_conn()) as conn:
+            conn.execute("DELETE FROM group_post_seen WHERE broker_id = ? AND hash = ? AND group_id = ? "
+                         "AND confirmed = 0", (uid, key, chat_id))
+            conn.commit()
+    except Exception:
+        log.exception("group intake: drop post failed uid=%s", uid)
+
+
+def forget_post(uid, raw_text):
+    """The broker cancelled the draft / kept post: the same post may come in again from any group."""
+    from contextlib import closing
+    key = post_hash(raw_text)
+    if key is None:
+        return
+    try:
+        with closing(_conn()) as conn:
+            conn.execute("DELETE FROM group_post_seen WHERE broker_id = ? AND hash = ?", (uid, key))
+            conn.commit()
+    except Exception:
+        log.exception("group intake: forget post failed uid=%s", uid)
+
+
+def forget_listing(listing):
+    """A discarded draft listing: forget its post and its group label."""
+    from contextlib import closing
+    if not listing:
+        return
+    forget_post(listing.get("broker_id"), listing.get("raw_text"))
+    try:
+        with closing(_conn()) as conn:
+            conn.execute("DELETE FROM group_listing_origin WHERE listing_id = ?", (str(listing.get("id")),))
+            conn.commit()
+    except Exception:
+        log.exception("group intake: forget listing origin failed")
+
+
+def listing_origin_line(listing):
+    """``Từ nhóm “<tên>”`` for the card of a listing that came from a group, else ''.  The group is bound to the
+    listing the first time a card is built (while its raw text still equals the group post), then kept by id."""
+    from contextlib import closing
+    import html
+    if not listing or listing.get("id") is None:
+        return ""
+    lid = str(listing["id"])
+    title = None
+    try:
+        with closing(_conn()) as conn:
+            row = conn.execute("SELECT title FROM group_listing_origin WHERE listing_id = ?", (lid,)).fetchone()
+            if row is not None:
+                title = row[0]
+            else:
+                key = post_hash(listing.get("raw_text"))
+                found = (conn.execute("SELECT title, group_id FROM group_post_seen WHERE broker_id = ? AND hash = ? "
+                                      "ORDER BY seen_at DESC LIMIT 1", (listing.get("broker_id"), key)).fetchone()
+                         if key else None)
+                if found is not None:
+                    title = found[0]
+                    conn.execute("INSERT OR IGNORE INTO group_listing_origin (listing_id, title, group_id, "
+                                 "created_at) VALUES (?, ?, ?, ?)", (lid, title or "", found[1], time.time()))
+                    conn.commit()
+    except Exception:
+        log.exception("group intake: origin lookup failed")
+        return ""
+    return f"Từ nhóm “{html.escape(title)}”" if title else ""
+
+
+def _is_repeat_in_other_group(msg, uid, now):
+    chat_id = msg.chat.id
+    follow = _is_follow_photo(msg)
+    marked = _dup_skip.get((chat_id, uid))
+    if follow:
+        # a photo without text follows the decision taken for the post before it (never matched by file id)
+        if marked is not None and now - marked <= FOLLOW_WINDOW:
+            _dup_skip[(chat_id, uid)] = now
+            return True
+        return False
+    key = post_hash(msg.text or msg.caption)
+    if key is None:
+        return False
+    if _repeat_in_other_group(uid, key, chat_id, now):
+        _dup_skip[(chat_id, uid)] = now
+        return True
+    _dup_skip.pop((chat_id, uid), None)          # a new post ends the skip of its predecessor's photos
+    return False
 
 
 def is_relayed():
@@ -248,6 +407,11 @@ async def relay(update, ctx, *, on_text, on_photo, flood=None):
     chat = msg.chat
     if getattr(chat, "type", None) not in ("group", "supergroup"):
         return False
+    moved_to = getattr(msg, "migrate_to_chat_id", None)
+    moved_from = getattr(msg, "migrate_from_chat_id", None)
+    if moved_to or moved_from:
+        _migrate_group(chat.id if moved_to else moved_from, moved_to or chat.id)
+        return False                      # service message: the group became a supergroup
     if getattr(msg, "reply_to_message", None) is not None:
         return False                      # a reply belongs to feat_match.on_group_reply
     user = msg.from_user
@@ -270,18 +434,40 @@ async def relay(update, ctx, *, on_text, on_photo, flood=None):
         log.info("group intake skip reason=not_a_post chat_id=%s uid=%s", chat.id, uid)
         return False
     group = getattr(msg, "media_group_id", None)
+    if _is_repeat_in_other_group(msg, uid, now):
+        # GROUPPACK 2: held photos of this post are dropped with it; nothing is asked, nothing is said.
+        if not msg.photo:
+            _take_held(chat.id, uid, now)
+        elif group:
+            _take_held(chat.id, uid, now, group)
+        log.info("group intake skip reason=same_post_other_group chat_id=%s uid=%s", chat.id, uid)
+        return False
+    key = None if _is_follow_photo(msg) else post_hash(msg.text or msg.caption)
+    if key:
+        _note_post(uid, key, chat.id, getattr(chat, "title", None), now)
     held = (_take_held(chat.id, uid, now) if not msg.photo
             else _take_held(chat.id, uid, now, group) if group else [])
-    for earlier in held:
-        if group:
-            _albums[(chat.id, uid, group)] = now
-        log.info("group intake release reason=text_followed chat_id=%s uid=%s", chat.id, uid)
-        token = _held_release.set(not msg.photo)   # a text released it: the photo goes WITH that text
-        try:
-            await _feed(earlier, ctx, chat, uid, on_text=on_text, on_photo=on_photo, flood=flood)
-        finally:
-            _held_release.reset(token)
-    return await _feed(update, ctx, chat, uid, on_text=on_text, on_photo=on_photo, flood=flood)
+    try:
+        for earlier in held:
+            if group:
+                _albums[(chat.id, uid, group)] = now
+            log.info("group intake release reason=text_followed chat_id=%s uid=%s", chat.id, uid)
+            token = _held_release.set(not msg.photo)   # a text released it: the photo goes WITH that text
+            try:
+                await _feed(earlier, ctx, chat, uid, on_text=on_text, on_photo=on_photo, flood=flood)
+            finally:
+                _held_release.reset(token)
+        result = await _feed(update, ctx, chat, uid, on_text=on_text, on_photo=on_photo, flood=flood)
+    except Exception:
+        if key:
+            _drop_unconfirmed(uid, key, chat.id)
+        raise
+    if key:
+        if result == FAILED:
+            _drop_unconfirmed(uid, key, chat.id)        # nothing reached the broker: the post may come again
+        else:
+            _confirm_post(uid, key, chat.id)
+    return True
 
 
 async def _feed(update, ctx, chat, uid, *, on_text, on_photo, flood):
@@ -295,7 +481,7 @@ async def _feed(update, ctx, chat, uid, *, on_text, on_photo, flood):
         with ai_budget.acting_as(uid, "broker"):
             if flood is not None and await flood(pu):
                 log.info("group intake skip reason=flood chat_id=%s uid=%s", chat.id, uid)
-                return True
+                return FAILED
             await confirm_channel.scope_update(pu, ctx)
             log.info("group intake relay chat_id=%s uid=%s kind=%s", chat.id, uid,
                      "photo" if msg.photo else "text")
@@ -305,6 +491,7 @@ async def _feed(update, ctx, chat, uid, *, on_text, on_photo, flood):
                 await on_text(pu, ctx)
     except Forbidden:
         log.info("group intake: uid=%s has not started or blocked the bot (403)", uid)
+        return FAILED
     finally:
         _relayed.reset(token)
     return True
@@ -317,6 +504,22 @@ def joined_text(uid, title):
     return (f"Em đã vào nhóm{name} rồi ạ. Bài căn đăng hoặc chuyển tiếp vào nhóm, em nhập vào kho của chính "
             f"người gửi và nhắn riêng thẻ tóm tắt cho người đó; trong nhóm em không nói gì.\n"
             f"Lưu ý: em chỉ nhập tin của người đã Start bot.")
+
+
+SUPERGROUP_ADVICE_DELAY = 5.0      # seconds; the join event of an upgraded supergroup may beat the migrate message
+
+
+async def _still_second_group(uid, chat):
+    """A supergroup's join may arrive just before the migrate message of its old group: wait briefly, then check
+    that the broker still has two or more groups (the migrate merges the old row away)."""
+    if getattr(chat, "type", None) == "supergroup" and SUPERGROUP_ADVICE_DELAY:
+        await asyncio.sleep(SUPERGROUP_ADVICE_DELAY)
+    from contextlib import closing
+    try:
+        with closing(_conn()) as conn:
+            return conn.execute("SELECT COUNT(*) FROM group_memberships WHERE broker_id = ?", (uid,)).fetchone()[0] >= 2
+    except Exception:
+        return True
 
 
 async def on_my_chat_member(update, ctx):
@@ -332,6 +535,8 @@ async def on_my_chat_member(update, ctx):
     joined = new in ("member", "administrator", "restricted") and old in ("left", "kicked", None)
     if not joined:
         log.info("group intake: bot status %s -> %s chat_id=%s", old, new, chat.id)
+        if new in ("left", "kicked"):
+            _forget_group(chat.id)
         return
     adder = change.from_user
     uid = getattr(adder, "id", None)
@@ -349,6 +554,77 @@ async def on_my_chat_member(update, ctx):
         log.info("group intake: uid=%s has not started or blocked the bot (403)", uid)
     except Exception:
         log.warning("group intake: joined notice failed uid=%s", uid, exc_info=True)
+    try:
+        if _remember_group(uid, chat.id, getattr(chat, "title", None)) and await _still_second_group(uid, chat):
+            await ctx.bot.send_message(uid, one_group_advice_text(uid))
+            _mark_advice_sent(uid)                      # only after the send worked: a 403 may be retried later
+            log.info("group intake: one-group advice sent uid=%s", uid)
+    except Forbidden:
+        log.info("group intake: uid=%s has not started or blocked the bot (403)", uid)
+    except Exception:
+        log.warning("group intake: advice failed uid=%s", uid, exc_info=True)
+
+
+def _forget_group(chat_id):
+    from contextlib import closing
+    from db.core import connect
+    try:
+        with closing(connect()) as conn:
+            conn.execute("DELETE FROM group_memberships WHERE chat_id = ?", (chat_id,))
+            conn.commit()
+    except Exception:
+        log.warning("group intake: forget group failed chat_id=%s", chat_id, exc_info=True)
+
+
+def _remember_group(uid, chat_id, title):
+    """Record the group; True when this broker now has 2+ groups and has not had the advice yet."""
+    from contextlib import closing
+    from db.core import connect
+    now = time.time()
+    with closing(connect()) as conn:
+        conn.execute("INSERT OR REPLACE INTO group_memberships (chat_id, broker_id, title, added_at) "
+                     "VALUES (?, ?, ?, ?)", (chat_id, uid, title, now))
+        n = conn.execute("SELECT COUNT(*) FROM group_memberships WHERE broker_id = ?", (uid,)).fetchone()[0]
+        done = conn.execute("SELECT 1 FROM group_advice_sent WHERE broker_id = ?", (uid,)).fetchone()
+        conn.commit()
+    return n >= 2 and not done
+
+
+def _mark_advice_sent(uid):
+    from contextlib import closing
+    from db.core import connect
+    with closing(connect()) as conn:
+        conn.execute("INSERT OR IGNORE INTO group_advice_sent (broker_id, sent_at) VALUES (?, ?)", (uid, time.time()))
+        conn.commit()
+
+
+def _migrate_group(old_id, new_id):
+    """A group became a supergroup (new chat id): same group, not a second one; no advice."""
+    from contextlib import closing
+    try:
+        with closing(_conn()) as conn:
+            if conn.execute("SELECT 1 FROM group_memberships WHERE chat_id = ?", (new_id,)).fetchone():
+                conn.execute("DELETE FROM group_memberships WHERE chat_id = ?", (old_id,))
+            else:
+                conn.execute("UPDATE group_memberships SET chat_id = ? WHERE chat_id = ?", (new_id, old_id))
+            conn.execute("UPDATE OR IGNORE group_post_seen SET group_id = ? WHERE group_id = ?", (new_id, old_id))
+            conn.execute("DELETE FROM group_post_seen WHERE group_id = ?", (old_id,))
+            conn.execute("UPDATE group_listing_origin SET group_id = ? WHERE group_id = ?", (new_id, old_id))
+            conn.commit()
+        log.info("group intake: group migrated %s -> %s", old_id, new_id)
+    except Exception:
+        log.exception("group intake: migrate failed %s -> %s", old_id, new_id)
+
+
+def one_group_advice_text(uid):
+    from core.utils import get_pronoun
+    pn = get_pronoun(uid)
+    return (f"Dạ, {pn} vừa thêm em vào nhóm thứ hai rồi ạ. Thật ra chỉ cần thêm em vào một nhóm, hoặc đăng "
+            f"bài ở một nhóm là đủ: bài {pn} đăng ở nhóm nào em cũng nhập vào kho của {pn}. Cùng một bài mà "
+            f"{pn} đăng thêm ở nhóm khác trong 24 giờ thì em bỏ qua, không hỏi lại.\n"
+            f"You have added me to a second group. One group is enough: I take your listing posts from any "
+            f"group into your stock, and the same post you also publish in another group within 24 hours is "
+            f"skipped without asking again.")
 
 
 def _param_value(value):

@@ -416,6 +416,13 @@ def _with_drop_draft_button(listing, keyboard, hl_stage=False):
 def _confirm_summary(*args, **kwargs):
     """Broker-facing labels for the shared listing summary."""
     text, keyboard = _base_confirm_summary(*args, **kwargs)
+    try:   # GROUPPACK: the card of a listing that came from a group says which group (bound to the listing)
+        from core import group_intake
+        origin = group_intake.listing_origin_line(args[0] if args else kwargs.get("listing"))
+    except Exception:
+        origin = ""
+    if origin:
+        text = origin + "\n" + text
     keyboard = _with_drop_draft_button(args[0] if args else kwargs.get("l"), keyboard, kwargs.get("hl_stage", False))
     text = text.replace("🐾 Pet:", "🐾 Thú cưng:")
     text = re.sub(r"📅 Tình trạng: from\s+", "📅 Trống từ ", text)
