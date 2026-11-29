@@ -62,3 +62,6 @@ h1{text-wrap:balance;font:700 36px/1.08 'Space Grotesk','Be Vietnam Pro',sans-se
 @media (min-width:900px){h1{font-size:60px}.steps{grid-template-columns:repeat(5,1fr)}.steps li{flex-direction:column;align-items:flex-start;padding:20px}.e2e .txt{max-width:none}}
 
 .e2e .wrap{display:block}.e2e .txt,.e2e .steps{width:100%;max-width:none}
+
+.whyl{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:12px;font-size:18px;line-height:1.4}.whyl li{padding-left:16px;border-left:3px solid var(--b-primary)}
+.cta .txt{max-width:640px}.cta .btns{margin-top:22px}

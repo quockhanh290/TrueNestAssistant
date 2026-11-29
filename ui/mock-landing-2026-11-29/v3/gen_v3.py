@@ -60,11 +60,18 @@ HERO = ('<section class="blk hero" id="top"><div class="wrap"><div class="txt"><
 STEPS = [('Đăng căn', 'List'), ('Khớp khách', 'Match'), ('Gửi căn', 'Send'), ('Lịch xem', 'Viewing'), ('Chốt deal', 'Close')]
 E2E = ('<section class="blk e2e" id="e2e"><div class="wrap"><div class="txt"><span class="who"><span data-l="vi">Từ đầu đến cuối</span><span data-l="en">End to end</span></span><h2 data-l="vi">Một chuỗi, không đứt đoạn.</h2><h2 data-l="en">One chain, no gaps.</h2>'
        '<ol class="steps">' + ''.join(f'<li><span data-l="vi">{a}</span><span data-l="en">{b}</span></li>' for a, b in STEPS) + '</ol></div></div></section>')
+WHY = ('<section class="blk why" id="why"><div class="wrap"><div class="txt"><span class="who"><span data-l="vi">Vì sao TrueNest ra đời</span><span data-l="en">Why TrueNest exists</span></span>'
+       '<h2 data-l="vi">Tin cho thuê nằm rải khắp nơi. Môi giới và người thuê đều mất thời gian.</h2><h2 data-l="en">Rental listings are scattered everywhere. Agents and renters both lose time.</h2>'
+       '<ul class="whyl"><li data-l="vi">Căn nằm trong nhóm chat, mỗi tin một kiểu, một căn bị đăng lại nhiều lần.</li><li data-l="vi">Người thuê hỏi từng môi giới, nhắc lại nhu cầu, tự canh lịch xem.</li><li data-l="vi">TrueNest gom tin thành một kho, khớp nhu cầu với đúng môi giới, giữ mọi thao tác ít nhất.</li>'
+       '<li data-l="en">Homes sit in chat groups, every post different, one home reposted many times.</li><li data-l="en">Renters ask each agent, repeat their needs, and track viewings alone.</li><li data-l="en">TrueNest gathers posts into one stock, matches needs to the right agent, and keeps every step minimal.</li></ul></div></div></section>')
 SOON = ('<section class="blk soon" id="sap-co"><div class="wrap"><div class="txt"><span class="who">Sắp có</span><h2>Còn nhiều việc nữa đang làm.</h2>'
         '<ul class="sooner"><li>Gõ @bot ở bất kỳ chat nào, ra căn dạng dòng <em>sắp có</em></li><li>Trang căn tự theo khách <em>sắp có</em></li>'
-        '<li>Trợ lý soạn sẵn tin, bạn bấm gửi <em>sắp có</em></li></ul>'
-        f'<div class="btns"><a class="btn btn-primary" href="{DAISY}">Mở Daisy</a><a class="btn btn-ghost" href="{EMBER}">Mở Ember</a></div>'
-        '<p class="mono-h">Bản thử · Đà Nẵng · Liên hệ: <span class="ph">[chờ Khanh]</span></p></div></div></section>')
+        '<li>Trợ lý soạn sẵn tin, bạn bấm gửi <em>sắp có</em></li></ul></div></div></section>')
+KHO = '/kho'  # trang kho tin cong khai (route GET /kho trong webapp/server.py); duong dan tuong doi, ten mien that chon khi dung
+CTA = ('<section class="blk cta" id="cta"><div class="wrap"><div class="txt"><h2 data-l="vi">Đang tìm nhà thuê ở Đà Nẵng?</h2><h2 data-l="en">Looking for a rental in Da Nang?</h2>'
+       f'<div class="btns"><a class="btn btn-primary" href="{EMBER}"><span data-l="vi">Nhập nhu cầu thuê</span><span data-l="en">Tell Ember what you need</span></a>'
+       f'<a class="btn btn-ghost" href="{KHO}"><span data-l="vi">Xem kho tin TrueNest</span><span data-l="en">Browse TrueNest listings</span></a></div>'
+       '<p class="mono-h">Bản thử · Đà Nẵng · Liên hệ: <span class="ph">[chờ Khanh]</span></p></div></div></section>')
 
 HEAD = '''<!doctype html>
 <html lang="vi" data-palette="cl">
@@ -76,6 +83,6 @@ TOP = ('<header class="top"><a class="brand" href="#b1"><i></i>TrueNest</a><nav>
        '<div class="ctl"><button class="chip" id="langBtn" type="button" aria-label="Language">VI / EN</button><button class="chip" id="schemeBtn" type="button" aria-label="Sáng / Tối">◐</button></div></header>')
 JS = ('var d=document.documentElement;document.getElementById("schemeBtn").onclick=function(){d.setAttribute("data-scheme",d.getAttribute("data-scheme")==="dark"?"light":"dark")};'
       'document.getElementById("langBtn").onclick=function(){var e=d.getAttribute("data-lang")!=="en";d.setAttribute("data-lang",e?"en":"vi");document.getElementById("navKh").setAttribute("href",e?"#b11e":"#b11")};')
-html = HEAD + '<body>' + TOP + '<main>' + HERO + ''.join(B) + ''.join(K) + ''.join(KE) + E2E + SOON + '</main><script>' + JS + '</script></body></html>'
+html = HEAD + '<body>' + TOP + '<main>' + HERO + ''.join(B) + ''.join(K) + ''.join(KE) + E2E + WHY + SOON + CTA + '</main><script>' + JS + '</script></body></html>'
 (HERE / 'index.html').write_text(html, encoding='utf-8')
 print('ok')

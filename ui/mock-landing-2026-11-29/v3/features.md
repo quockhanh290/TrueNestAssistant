@@ -54,3 +54,8 @@ Nỗi đau Khanh nêu mà chưa có tính năng tương ứng đã xác minh, KH
 - Hero VI: «Giải pháp toàn diện cho thuê bất động sản» / «Từ đăng tin đến chốt deal, cho môi giới và người tìm thuê.» EN: «The end-to-end solution for rental agents and renters».
 - Dải cuối trang: Đăng căn → Khớp khách → Gửi căn → Lịch xem → Chốt deal.
 - **Về chữ «chốt»:** code có luồng thật: đổi căn sang «đã thuê» thì bot đề nghị ghi deal (`db/deals.py:31 offer_deal_after_status`, `create_deal` dòng 154), có trang `/deals` và nút «Ghi deal». Code chỉ **ghi nhận deal và hoa hồng**, không có hợp đồng. Vì vậy dùng «chốt deal», KHÔNG ghi «chốt hợp đồng». Chưa có ảnh/khối riêng cho bước này (mục 10, chưa có nguồn nỗi đau).
+
+## Vì sao TrueNest ra đời + lời kêu gọi cuối trang (Khanh 29/11, qua phiên Sân thử)
+
+- Khối «Vì sao TrueNest ra đời»: **bản nháp suy từ tính năng** (memory project-todo-khanh.md, Việc để sau), KHÔNG phải động cơ cá nhân của Khanh; Khanh chưa duyệt. Chỉ 3 ý ngắn: tin rải rác, người thuê hỏi từng MG, TrueNest gom kho + khớp đúng MG. Không có số liệu (chưa ai viết thành số).
+- Cuối trang đúng hai lối: «Nhập nhu cầu thuê» → bot Ember; «Xem kho tin TrueNest» → `/kho` (route công khai có thật, `webapp/server.py:562`). Đường dẫn tương đối `/kho`: khi đưa lên tên miền thật phải đổi thành URL đầy đủ. Khối «Sắp có» không còn nút. Hero vẫn có Mở Daisy / Mở Ember (đầu trang, không phải phần cuối).
