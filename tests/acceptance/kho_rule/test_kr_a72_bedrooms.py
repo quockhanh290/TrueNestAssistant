@@ -76,10 +76,11 @@ def test_a72_the_admins_same_label_wins(world, owners, shared):
     assert (entry["price_vnd"], entry["copies"], others(entry)) == (11 * M, 2, [12 * M])
 
 
-@pytest.mark.parametrize("brokers", [(A, B, C), (A, A, A), (A, B, A)], ids=["three", "one", "a_b_a"])
+@pytest.mark.parametrize("brokers", [(A, B, C), (A, B, A)], ids=["three", "a_b_a"])
 def test_a72_an_edge_refused_by_a_different_label_waits_as_conflict(world, brokers):
     """GUARD where green today (three brokers).
-    CONTROL in 2 of its 3 cases: green on HEAD 7459bf0c, must stay green after the rule."""
+    CONTROL in 1 of its 2 cases: green on HEAD 7459bf0c, must stay green after the rule.
+    The refused edge in a_b_a is always cross-broker (a-b or b-c), so it still reaches the admin."""
     names = (["ab-1", "ab-2"], ["ab-1", "ab-2", "bc-1", "bc-2"], ["bc-1", "bc-2"])
     a, b, c = [world.put(who, (12 - i) * M, names[i], complete=True) for i, who in enumerate(brokers)]
     world.label(a, c, "different")
@@ -87,6 +88,18 @@ def test_a72_an_edge_refused_by_a_different_label_waits_as_conflict(world, broke
     assert len(found) == 1, found
     [(pair, source)] = found
     assert source == "conflict" and pair in {tuple(sorted((a, b))), tuple(sorted((b, c)))}, found
+
+
+def test_a72_a_same_broker_edge_refused_by_a_different_label_stays_apart_and_does_not_wait(world):
+    """SAMEMG2 (Khanh 29/11): a same-broker pair is the broker's call (the "update the old listing"
+    button at intake), never the admin queue. Was the case [one] above, which pinned the old rule.
+    The refused edge must still not merge: the "different" label keeps three cards from becoming one."""
+    names = (["ab-1", "ab-2"], ["ab-1", "ab-2", "bc-1", "bc-2"], ["bc-1", "bc-2"])
+    a, b, c = [world.put(A, (12 - i) * M, names[i], complete=True) for i in range(3)]
+    assert cards(world) == [(10 * M, 3)], "fixture: three sure copies make one card"
+    world.label(a, c, "different")
+    assert waiting(world) == set()
+    assert cards(world) == [(10 * M, 1), (11 * M, 2)]     # one sure edge merges, the refused one stays apart
 
 
 @OWNERS
