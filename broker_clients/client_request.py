@@ -255,7 +255,8 @@ def under_ceiling(t):
 
 
 _SINGLE_CAP_BEFORE = re.compile(r"(?:\bduoi|\bden|\btren|\btu|\bhon|\btoi\s*da|\bmax(?:imum)?|\bkhong\s+(?:qua|vuot)|\bunder|\bbelow|\bup\s*to|\bat\s+most|\bless\s+than|\bno\s+more\s+than|\bwithin|\bcap|<=?)\s*(?:la\s+|khoang\s+)?$")
-_SINGLE_CAP_AFTER = re.compile(r"\s*(?:/\s*(?:thang|month)\s*)?(?:tro\s+xuong|tro\s+len|do\s+lai|tro\s+lai|max\b|toi\s*da|or\s+(?:less|under|below)|and\s+(?:under|below))")
+# MATCHFIX1: a unit word may sit between the amount and the cap word ("18 million VND or less", "18tr/month max").
+_SINGLE_CAP_AFTER = re.compile(r"(?:\s*(?:/\s*(?:thang|month)|(?:a|per|mot|moi)\s+(?:thang|month)|vnd|dong|d\b|₫|đ))*\s*(?:tro\s+xuong|tro\s+len|do\s+lai|tro\s+lai|max\b|toi\s*da|or\s+(?:less|under|below)|and\s+(?:under|below))")
 
 
 def _budgets(t, accented=None, dropped=None):
@@ -280,6 +281,8 @@ def _budgets(t, accented=None, dropped=None):
             if re.search(r"(?:\bfrom|\bat\s+least|\bover|(?<!no )(?<!not )\bmore\s+than|\bminimum|\bmin|\bstarting\s+at|\bstarting\s+from)\s*$", before):
                 basis = "floor"
         approximate = bool(re.search(r"(?:\baround|\babout|\bapproximately|\bapprox(?:imately)?|\broughly|~)\s*$", t[max(0, start - 24):start]))
+        # MATCHFIX1: a plain ceiling word after the amount ("or less", "tro xuong") beats around / about / khoang.
+        if approximate and _SINGLE_CAP_AFTER.match(t[end:end + 40]): approximate = False
         # V6 (Khanh 17/11): one plain amount with no cap / floor cue ("ngan sach 15 trieu") means
         # "about 15tr", not "under 15tr".  Cap cues (duoi, den, toi da, max, under...) keep a hard max.
         if (not approximate and not cap and lo == hi and not basis and not period_at(start, end)
@@ -1554,8 +1557,8 @@ def read_client_contacts(text):
 _SOFT_NEEDS = (
     ("Yên tĩnh", r"yen\s+tinh|\bquiet\b|khong\s+(?:co\s+)?tieng\s+on|\bno\s+noise\b"),
     ("Không gần công trình xây/sửa", r"cong\s+trinh\s+xay\s+dung|xay\s+dung\s+hoac\s+sua\s+chua|\bconstruction\b|\brenovation\b"),
-    ("Không ẩm mốc, không mùi", r"nam\s+moc|am\s+(?:uot|moc)|\bmou?ld\b|\bdamp(?:ness)?\b|mui\s+kho\s+chiu|unpleasant\s+smells?"),
-    ("Hàng xóm yên tĩnh", r"hang\s+xom\s+yen\s+tinh|quiet\s+neighbou?rs?"),
+    ("Không ẩm mốc, không mùi", r"nam\s+moc|am\s+(?:uot|moc)|\bmo(?:u)?ld\b|\bdamp(?:ness)?\b|mui\s+kho\s+chiu|unpleasant\s+smells?"),
+    ("Hàng xóm yên tĩnh", r"hang\s+xom\s+yen\s+tinh|quiet\s+neighbo(?:u)?rs?"),
     ("Có phòng làm việc riêng", r"(?:goc|phong|cho)\s+lam\s+viec|home\s+office|\bworkspace\b|work\s+from\s+home|\bwfh\b"),
     ("Nội thất đẹp, hoàn thiện tốt", r"noi\s+that\s+dep|thiet\s+ke\s+(?:dep|hai\s+hoa)|interior\s+design|high[- ]quality\s+finish"),
     ("Phòng tắm vách kính", r"vach\s+kinh|glass\s+(?:partition|shower|screen)|shower\s+screen"),
