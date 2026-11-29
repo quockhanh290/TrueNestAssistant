@@ -94,7 +94,7 @@ def test_kind_table_routes_each_message_kind(chat):
                 "backup": 102, "restore": 102, "bridge": 102, "ssh": 102, "ai_budget": 102, "tunnel": 102,
                 "report_daily": 103, "report_weekly": 103, "ai_cost": 103, "supply": 104, "demand": 105,
                 "sweep": 106}
-    assert set(expected) == set(ops_topics.KIND_TOPIC)                   # bang khong co loai thua/thieu
+    assert len(expected) == 21 and set(expected) == set(ops_topics.KIND_TOPIC)    # bang khong co loai thua/thieu
     for kind, thread in expected.items():
         assert ops_topics.thread_id(kind) == thread, kind
     assert ops_topics.thread_id("khong_co_loai_nay") is None
