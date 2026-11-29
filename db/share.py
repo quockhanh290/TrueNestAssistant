@@ -310,7 +310,7 @@ def create_share_booking(token, broker_id, name, phone, listing_id=None,
                          preferred_date="", note="", path=None, booking_id=None,
                          preferred_band=None, preferred_from=None,
                          contact_channel=None, viewing_id=None,
-                         release_contact=False, return_code=False):
+                         release_contact=False, return_code=False, renter_telegram_id=None):
     """Viewing request from a public share page. Returns booking id."""
     conn = connect(path)
     try:
@@ -325,13 +325,15 @@ def create_share_booking(token, broker_id, name, phone, listing_id=None,
         conn.execute(
             "INSERT INTO share_bookings (id, token, broker_id, listing_id,"
             " name, phone, preferred_date, note, status, created_at,"
-            " preferred_band, preferred_from, contact_channel, viewing_id, contact_released_at, booking_code_hash)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?)",
+            " preferred_band, preferred_from, contact_channel, viewing_id, contact_released_at, booking_code_hash,"
+            " renter_telegram_id)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?)",
             (bid, token, broker_id, listing_id, name or "", phone or "",
              preferred_date or "", note or "", created_at,
              preferred_band or None, preferred_from or None,
              clean_contact_channel(contact_channel) or "call", viewing_id or None,
-             created_at if release_contact else None, _booking_code_hash(code)),
+             created_at if release_contact else None, _booking_code_hash(code),
+             int(renter_telegram_id) if renter_telegram_id else None),
         )
         conn.commit()
         result = {"booking_id": bid, "booking_code": code, "duplicate": False}
@@ -623,7 +625,8 @@ def _create_share_booking_with_pending(page, token, name, phone, listing_id=None
             booking_id=booking_id, preferred_band=preferred_band,
             preferred_from=preferred_from, contact_channel=contact_channel,
             viewing_id=pending.get("viewing_id"),
-            release_contact=bool(pending.get("contact_open")), return_code=True)
+            release_contact=bool(pending.get("contact_open")), return_code=True,
+            renter_telegram_id=telegram_user_id)
     except Exception:
         from . import viewings
         viewings.delete_viewing(pending["viewing_id"], path=path)
@@ -741,6 +744,8 @@ def expire_share_bookings(now, path=None):
         if now - deadline <= EXPIRE_NOTICE_MAX_AGE:
             send_queue.enqueue("share_booking_expired", row["id"], row["broker_id"],
                                {"booking_id": row["id"]}, now=now, path=path)
+            from . import share_guest
+            share_guest.enqueue(row["viewing_id"], "expired", now=now, path=path)   # FLOWFIX-C: the renter too
         expired += 1
     return expired
 

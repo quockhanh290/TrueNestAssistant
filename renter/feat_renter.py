@@ -1922,6 +1922,8 @@ def build_application(token):
     app.add_error_handler(on_error)
     from renter.feat_renter_outbox import renter_tick
     app.job_queue.run_repeating(renter_tick, interval=30, first=0)
+    from renter.feat_share_guest import share_guest_tick      # FLOWFIX-C 29/11: broker's answer to a /s/ renter
+    app.job_queue.run_repeating(share_guest_tick, interval=30, first=5, name="share_guest_tick")
     from tgkit import bot_health_monitor
     app.job_queue.run_repeating(bot_health_monitor.monitor_job, interval=30, first=30,
                                 name="telegram_bot_health", data={"bot_kind": "renter"})

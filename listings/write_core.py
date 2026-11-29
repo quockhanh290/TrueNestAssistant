@@ -575,6 +575,8 @@ def confirm_viewing(broker_id, viewing_id, *, source, hour=None):
                       notes=viewing_rules.drop_no_time_note(v.get("notes")))   # BWFIX2 C: hour is fixed now
     db.share.release_share_contact(viewing_id)      # UX-FIX Q1-B: the broker fixed the time, the number opens
     db.share.mark_share_confirmed(viewing_id)
+    from db import share_guest
+    share_guest.enqueue(viewing_id, "confirmed", new_time)      # FLOWFIX-C: the /s/ renter hears it in the bot
     if new_time != v.get("scheduled_at"):
         _renter_viewing_changed(viewing_id, new_time)
     if v.get("client_id"):
@@ -603,6 +605,8 @@ def reschedule_viewing(broker_id, viewing_id, new_time, *, source):
                       notes=viewing_rules.drop_no_time_note(v.get("notes")))   # BWFIX2 C
     db.share.release_share_contact(viewing_id)      # UX-FIX Q1-B
     db.share.mark_share_confirmed(viewing_id)
+    from db import share_guest
+    share_guest.enqueue(viewing_id, "moved" if v.get("status") == "scheduled" else "confirmed", new_time)   # FLOWFIX-C
     _renter_viewing_changed(viewing_id, new_time)
     if v.get("client_id"):
         db.touch_contact(v["client_id"], broker_id=broker_id)
@@ -620,7 +624,11 @@ def decline_viewing(broker_id, viewing_id, *, source):
         return _viewing_refusal("not_found")
     if v.get("status") == "scheduled":
         return _viewing_refusal("not_pending", broker_id=broker_id, status="scheduled")
-    return close_viewing(broker_id, viewing_id, "cancelled", DECLINE_NOTE)
+    result = close_viewing(broker_id, viewing_id, "cancelled", DECLINE_NOTE)
+    if result.get("ok"):
+        from db import share_guest
+        share_guest.enqueue(viewing_id, "declined")          # FLOWFIX-C: the /s/ renter hears it in the bot
+    return result
 
 
 def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
