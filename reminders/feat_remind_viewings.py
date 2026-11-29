@@ -8,7 +8,7 @@ from db import deal_outcome
 from db import remind_budget
 from db import vntime
 from intake.followup import _short_desc
-from core.utils import get_pronoun, viewing_detail_url
+from core.utils import get_pronoun, viewing_detail_url, viewing_outcome_url
 
 
 def _listings(viewing):
@@ -89,6 +89,15 @@ def _viewing_app_rows(viewing_id):
     return [[InlineKeyboardButton(VIEWING_APP_TEXT, web_app=WebAppInfo(url=url))]] if url else []
 
 
+OUTCOME_APP_TEXT = "📱 Mở trong app"
+
+
+def _outcome_app_rows(viewing_id):
+    """OUTCOMEUI (Khanh 29/11): one row opening the whole-viewing result screen in the Mini App (v3 only, else none)."""
+    url = viewing_outcome_url(viewing_id)
+    return [[InlineKeyboardButton(OUTCOME_APP_TEXT, web_app=WebAppInfo(url=url))]] if url else []
+
+
 def _tn_happened_markup(viewing_id):
     return InlineKeyboardMarkup([
         [InlineKeyboardButton("✅ Có, đã xem", callback_data="dov:y:" + viewing_id),
@@ -108,7 +117,9 @@ def home_question(viewing, index, now):
         label, callback_data=f"dol:{code}:{viewing['id']}:{index}")
         for code, label in OUTCOME_LABELS]
     rows = [outcome_buttons[:3], [outcome_buttons[3], InlineKeyboardButton(
-        "🚫 Khách không đến", callback_data="vw:noshow:" + viewing["id"])], [_off_button()]]
+        "🚫 Khách không đến", callback_data="vw:noshow:" + viewing["id"])],
+        # BTN6 (tgkit/keyboard_policy.MAX_BUTTONS = 6): the app row takes the slot of "Tắt loại này" (still in Cài đặt > thông báo)
+        *(_outcome_app_rows(viewing["id"]) or [[_off_button()]])]
     suffix = f" (căn {index + 1}/{len(viewing['listing_ids'])})" if len(viewing["listing_ids"]) > 1 else ""
     client_name = html.escape(str(viewing.get("client_name") or "khách"), quote=False)
     text = ("💬 " + _day_part(viewing["scheduled_at"], now) + " "

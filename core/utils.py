@@ -43,6 +43,15 @@ def viewing_detail_url(viewing_id):
     return webapp_url("/viewings/" + str(viewing_id))
 
 
+def viewing_outcome_url(viewing_id):
+    """OUTCOMEUI (Khanh 29/11): the Mini App screen where the broker records the result of one TrueNest viewing, or None.
+
+    /viewings/:id/outcome exists only in v3 (webapp/static/v3/pages-viewing-outcome.js); v2 keeps the bot-only buttons."""
+    if not viewing_id or config.WEBAPP_UI != "v3":
+        return None
+    return webapp_url("/viewings/" + str(viewing_id) + "/outcome")
+
+
 def menu_button_keyboard():
     """Return the one-button shortcut to the current main menu."""
     return InlineKeyboardMarkup([[

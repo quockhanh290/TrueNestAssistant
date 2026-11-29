@@ -725,6 +725,8 @@ ROUTES = [
               "no_show" if r.body.get("no_show") is True else "cancelled"), idempotent=True),
     Route("POST", "/api/viewing/{viewing}/done",
           lambda r: api2.close_viewing_api(r.broker, r.p["viewing"], "done", r.body), idempotent=True),
+    Route("GET", "/api/viewing/{viewing}/outcome",
+          lambda r: api2.viewing_outcome_info_api(r.broker, r.p["viewing"])),
     Route("POST", "/api/viewing/{viewing}/outcome",
           lambda r: api2.viewing_outcome_api(r.broker, r.p["viewing"], r.body), idempotent=True),
     Route("POST", "/api/listing/{listing}/rented-by",

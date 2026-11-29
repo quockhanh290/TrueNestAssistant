@@ -1,0 +1,168 @@
+/* TrueNest v3 OUTCOMEUI (Khanh duyệt 29/11): Kết quả buổi xem (/viewings/:id/outcome), chỉ buổi xem của khách TrueNest.
+ * Mẫu duyệt: ui/mock-v3-outcome-2026-11-29/ (README.md liệt kê câu chữ và 7 điểm khác bot). Câu chữ bốn mức và câu "đã ghi ..." chép từ
+ * reminders/feat_remind_viewings.py (OUTCOME_LABELS, OUTCOME_DONE, home_question). Luật nghiệp vụ nằm ở máy chủ (db/deal_outcome.py):
+ * trang chỉ gọi GET/POST /api/viewing/<id>/outcome qua TrueNestAPI, không tự viết lại luật.
+ * Mỗi căn một chọn Chốt / Sắp chốt / Cân nhắc / Loại; nút đáy tự vẽ "Lưu kết quả · n/N căn", nút phụ "Khách không đến".
+ * Bốn trạng thái: đang tải (skeleton), rỗng (đã có kết quả), lỗi mạng (Thử lại), 401 (UI.errorState). */
+(function () {
+  'use strict';
+  var UI = window.TrueNestUI, API = window.TrueNestAPI, App = window.TrueNestApp, PF = window.TrueNestPlatform, U3 = window.TrueNestUI3, F = window.TrueNestForms, esc = UI.esc;
+
+  function svg(d, s) { return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  var IC = {
+    closed: svg('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>', 18),
+    closing: svg('<path d="M6 3h12M6 21h12M7 3c0 5 3 6 5 9-2 3-5 4-5 9M17 3c0 5-3 6-5 9 2 3 5 4 5 9"/>', 18),
+    considering: svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>', 18),
+    dropped: svg('<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>', 18),
+    check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 18),
+    info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', 18),
+    cal: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', 16),
+    wallet: svg('<path d="M4 7h14a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2z"/><path d="M4 7l11-3v3M16 13.5h.01"/>', 18),
+    photo: svg('<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10.5" r="1.5"/><path d="M4 17l5-4 4 3 3-2 4 3"/>', 22)
+  };
+  /* reminders/feat_remind_viewings.py OUTCOME_LABELS (bỏ emoji, dùng icon nét đơn sắc) và OUTCOME_DONE */
+  var OPTS = [['closed', 'Chốt'], ['closing', 'Sắp chốt'], ['considering', 'Cân nhắc'], ['dropped', 'Loại']];
+  var DONE = { closed: 'khách đã chốt', closing: 'đang tiến tới chốt', considering: 'khách còn cân nhắc', dropped: 'khách đã loại' };
+
+  function goBtn(path, label, cls) { return '<a class="tn-btn ' + (cls || 'tn-btn--soft') + '" href="' + U3.href(path) + '" data-go="' + esc(path) + '">' + label + '</a>'; }
+  function whenText(sec) {
+    if (sec == null) return '';
+    var dt = UI.splitDT(sec); return dt.s + ' ' + dt.t;
+  }
+  function skeleton() {
+    var card = UI.sb('100%', 150, 'border-radius:20px;margin-top:10px');
+    return UI.skWrap(UI.sb('60%', 30, 'margin:12px 4px 8px') + UI.sb('35%', 18, 'margin:0 4px 14px') + UI.sb('100%', 68, 'border-radius:20px') + card + card + card);
+  }
+
+  App.route('/viewings/:id/outcome', 'Kết quả buổi xem', function (ctx) {
+    var vid = ctx.params.id, data = null, picks = {}, mode = 'form', saved = null, busy = false, keys = {}, handle;
+    ctx.el.innerHTML = '<div class="tn-page v3-page v3-oc" data-oc><div data-oc-box></div></div>';
+    var box = ctx.el.querySelector('[data-oc-box]');
+
+    function head(title, sub) { return '<h1 class="v3-h1">' + esc(title) + '</h1>' + (sub ? '<p class="v3-oc__sub">' + esc(sub) + '</p>' : ''); }
+    function who(d) {
+      return '<div class="tn-card v3-oc__who">' + UI.avatar(d.client_name || 'Khách', 44) + '<div class="v3-oc__wb"><b>' + esc(d.client_name || 'Khách') + '</b><span>' + esc(whenText(d.scheduled_at)) + '</span></div>' +
+        UI.pill('Khách từ TrueNest', 'open') + '</div>';
+    }
+    function openHomes() { return (data.homes || []).filter(function (h) { return !h.outcome; }); }
+    function picked() { return openHomes().filter(function (h) { return picks[h.listing_id]; }); }
+    function homeCard(h, i, n, o) {
+      var ph = '<span class="v3-oc__ph" aria-hidden="true">' + IC.photo + (h.photo ? '<img src="' + esc(h.photo) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '</span>';
+      var top = '<div class="v3-oc__top">' + ph + '<div class="v3-oc__hb"><b>' + esc(h.title) + '</b>' + (h.sub ? '<span>' + esc(h.sub) + '</span>' : '') + '</div>' + (n > 1 ? '<span class="v3-oc__n">Căn ' + (i + 1) + '/' + n + '</span>' : '') + '</div>';
+      var body = '', pick = o.locked ? h.outcome : picks[h.listing_id];
+      if (o.locked) {
+        body = '<div class="v3-oc__done">' + IC.check + '<span>Đã ghi: ' + esc(DONE[pick] || pick) + '</span></div>';
+        if (pick === 'closed' && o.deal) body += '<div class="v3-oc__ask"><b>Ghi giao dịch luôn để TrueNest tính phí nhé?</b>' + (o.dealBtn ? '<button type="button" class="tn-btn tn-btn--soft tn-btn--sm" data-deal="' + esc(h.listing_id) + '">' + IC.wallet + 'Ghi giao dịch</button>' : '') + '</div>';
+      } else {
+        body = '<div class="v3-oc__opts" role="radiogroup" aria-label="Khách thế nào ạ?">' + OPTS.map(function (x) {
+          return '<button type="button" class="v3-oc__opt" role="radio" aria-checked="' + (pick === x[0] ? 'true' : 'false') + '" data-pick="' + x[0] + '" data-lid="' + esc(h.listing_id) + '">' + IC[x[0]] + x[1] + '</button>';
+        }).join('') + '</div>';
+        if (pick === 'closed') body += '<div class="v3-oc__hint">' + IC.info + '<span>Lưu xong sẽ hỏi ghi giao dịch để TrueNest tính phí.</span></div>';
+      }
+      return '<div class="tn-card v3-oc__home" data-home="' + esc(h.listing_id) + '">' + top + body + '</div>';
+    }
+    function form() {
+      var n = (data.homes || []).length;
+      return head('Kết quả buổi xem', 'Khách thế nào ạ?') + who(data) + (data.homes || []).map(function (h, i) { return homeCard(h, i, n, { locked: !!h.outcome, deal: true }); }).join('');
+    }
+    function savedView() {
+      var n = (data.homes || []).length, firstClosed = null;
+      (data.homes || []).forEach(function (h) { if (!firstClosed && h.outcome === 'closed') firstClosed = h; });
+      return head('Đã lưu kết quả', 'Buổi xem với ' + (data.client_name || 'khách') + ' · ' + whenText(data.scheduled_at)) +
+        (data.homes || []).map(function (h, i) { return homeCard(h, i, n, { locked: true, deal: true, dealBtn: !!(data.client_id && firstClosed && h !== firstClosed) }); }).join('');
+    }
+    function noShowView() {
+      var d = data;
+      return head('Đã ghi khách không đến', 'Buổi xem chuyển sang Đã hủy với ghi chú Khách không đến.') + who(d) +
+        (d.client_id ? '<div class="tn-card v3-oc__ask2"><b>Có muốn hẹn lại với ' + esc(d.client_name || 'khách') + ' không?</b><div class="v3-oc__col">' +
+          '<button type="button" class="tn-btn" data-rebook>' + IC.cal + 'Hẹn lại</button>' +
+          goBtn('/viewings?tab=past', 'Để sau') + '</div></div>' : '<div class="v3-oc__col">' + goBtn('/viewings?tab=past', 'Về lịch xem') + '</div>');
+    }
+    function emptyView(d) {
+      var no = d.happened === false;
+      return UI.msg('check', no ? 'Buổi xem này đã ghi khách không đến' : 'Buổi xem này đã có kết quả',
+        esc(no ? 'Lịch đã chuyển sang Đã hủy. Xem lại ở Lịch xem.' : 'Bạn đã xử lý câu này rồi. Xem lại kết quả ở Lịch xem.'), goBtn('/viewings?tab=past', 'Về lịch xem'));
+    }
+    function notFound() {
+      return UI.msg('search', 'Lịch này không còn nữa', esc('Buổi xem này có thể đã bị hủy hoặc không phải khách từ TrueNest của tài khoản đang đăng nhập.'), goBtn('/viewings', 'Về lịch xem'), 'alert');
+    }
+    function paint() {
+      if (!data) return;
+      box.innerHTML = mode === 'noshow' ? noShowView() : mode === 'saved' ? savedView() : (!data.open && mode === 'form' ? emptyView(data) : form());
+      App.refreshChrome();
+    }
+
+    function openDeal(lid) {
+      var h = (data.homes || []).filter(function (x) { return x.listing_id === lid; })[0] || {};
+      var args = { client_id: data.client_id, client_label: data.client_name || 'Khách', listing_id: lid, listing_ids: [lid], listing_labels: h.title || '' };
+      F.open('/deals/new', args);
+    }
+
+    /* Lưu từng căn qua cùng API/luật của bot; lỗi giữa chừng thì tải lại từ máy chủ để căn đã ghi hiện đã khóa. */
+    function save() {
+      var list = picked(); if (busy || !list.length) return;
+      busy = true; PF.haptic.tap(); App.refreshChrome();
+      var i = 0;
+      (function next() {
+        if (i >= list.length) {
+          busy = false; PF.haptic.success(); keys = {};
+          API.viewingOutcome(vid).then(function (d) { data = d; picks = {}; mode = 'saved'; paint(); }, function () { mode = 'saved'; paint(); });
+          return;
+        }
+        var h = list[i], o = picks[h.listing_id], k = keys[h.listing_id + ':' + o] = keys[h.listing_id + ':' + o] || API.newKey();
+        API.saveViewingOutcome(vid, h.listing_id, o, k).then(function () { h.outcome = o; i += 1; next(); }, function (e) {
+          busy = false; PF.haptic.error(); UI.toast(UI.errorText(e));
+          if (e && (e.status === 400 || e.status === 404 || e.status === 409)) handle.reload(); else App.refreshChrome();
+        });
+      })();
+    }
+    function noShow() {
+      if (busy) return;
+      PF.confirm('Ghi khách không đến? Lịch chuyển sang Đã hủy với ghi chú Khách không đến.', function (ok) {
+        if (!ok) return;
+        busy = true; App.refreshChrome();
+        keys.noshow = keys.noshow || API.newKey();
+        API.viewingNoShow(vid, keys.noshow).then(function () {
+          busy = false; PF.haptic.success(); delete keys.noshow; mode = 'noshow'; paint();
+        }, function (e) {
+          busy = false; PF.haptic.error(); UI.toast(UI.errorText(e));
+          if (e && (e.status === 404 || e.status === 409)) handle.reload(); else App.refreshChrome();
+        });
+      });
+    }
+
+    ctx.el.addEventListener('click', function (e) {
+      var p = e.target.closest('[data-pick]');
+      if (p && !busy && mode === 'form') {
+        PF.haptic.select(); picks[p.getAttribute('data-lid')] = p.getAttribute('data-pick'); paint(); return;
+      }
+      var d = e.target.closest('[data-deal]'); if (d) { PF.haptic.tap(); openDeal(d.getAttribute('data-deal')); return; }
+      if (e.target.closest('[data-rebook]') && data) { PF.haptic.tap(); F.open('/viewings/new', { client_id: data.client_id, client_label: data.client_name || 'Khách' }); }
+    });
+
+    handle = UI.load(box, function () { return API.viewingOutcome(vid); }, function (d) {
+      data = d; if (mode !== 'form') mode = 'form'; picks = {};
+      return !d.open ? emptyView(d) : form();
+    }, {
+      what: 'buổi xem', skeleton: skeleton(),
+      errorHtml: function (e) { return e && e.status === 404 ? notFound() : U3.fix(UI.errorState(e, 'buổi xem')); },
+      onData: function () { App.refreshChrome(); }, onError: function () { data = null; App.refreshChrome(); }
+    });
+
+    return {
+      buttons: function () {
+        if (!data) return {};
+        if (mode === 'saved') {
+          var fc = (data.homes || []).filter(function (h) { return h.outcome === 'closed'; })[0];
+          return fc && data.client_id ? { main: { text: 'Ghi giao dịch', icon: IC.wallet, onClick: function () { openDeal(fc.listing_id); } }, secondary: { text: 'Để sau', onClick: function () { App.replace('/viewings?tab=past'); } } } : {};
+        }
+        if (mode !== 'form' || !data.open) return {};
+        var n = picked().length, total = openHomes().length;
+        return {
+          main: { text: n ? 'Lưu kết quả · ' + n + '/' + total + ' căn' : 'Lưu kết quả', onClick: save, disabled: !n, loading: busy },
+          secondary: { text: 'Khách không đến', onClick: noShow, destructive: true, disabled: busy }
+        };
+      }
+    };
+  });
+})();
