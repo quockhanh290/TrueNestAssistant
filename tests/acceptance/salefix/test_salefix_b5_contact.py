@@ -13,8 +13,9 @@ ON_TOP = """() => { const b = document.querySelector('[data-share-phone]'); if (
   const r = b.getBoundingClientRect();
   if (r.width < 4 || r.height < 4) return 'zero-size';
   if (b.disabled || b.getAttribute('aria-disabled') === 'true') return 'disabled';
-  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  if (cy < 0 || cy > innerHeight) { b.scrollIntoView({block: 'center'}); }
+  b.scrollIntoView({block: 'center'});   /* always: a button inside the viewport rect can still sit under the fixed
+     bottom bar at scroll 0 (measured 29/11: button y 795-841, bar 774-844 of 844); the page reserves 82 px under its
+     content, so after scrolling it must be clear. A bar or sheet that covers it even then is the bug. */
   const r2 = b.getBoundingClientRect();
   const hit = document.elementFromPoint(r2.left + r2.width / 2, r2.top + r2.height / 2);
   return hit && (hit === b || b.contains(hit)) ? 'ok' : 'covered by ' + (hit ? hit.tagName + '.' + hit.className : 'nothing'); }"""

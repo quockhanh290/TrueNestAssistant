@@ -10,7 +10,8 @@ DATA CONTRACT the tests read (fixed here so the pages and the tests agree):
   button [data-load-retry]; tapping it loads the page again. The page is never left blank.
 - A2: GET /api/renter/offers|schedule|contacts|debrief|request/<rid> answer with a top-level "lang" equal to
   renter_requests.language of that request; the words on these screens are in that language whatever language
-  Telegram reports for the phone. The broker screen /v2/pick is Vietnamese whatever the request or phone language.
+  Telegram reports for the phone, as long as the renter has not picked a language in the app (Khanh 29/11, LANGFIX:
+  a picked language wins; not picked = request/bot language, never the Telegram language). The broker screen /v2/pick is Vietnamese whatever the request or phone language.
   Bot replies with no draft (/cancel, a photo) use the language of the renter's latest request when one exists.
 - A4: every screen names a home with the same title as /offers (never the stand-in "Căn đã chọn").
 """
@@ -75,12 +76,29 @@ def page_get(app, kind, rid, uid=RENTER_TG):
     return body
 
 
-def words(p, selector):
-    """Visible words of the page once the screen has filled in (the frame shows before the data arrives)."""
-    try:
-        p.page.wait_for_function(
-            "s => { const e = document.querySelector(s); return e && e.innerText.trim().length > 40; }",
-            arg=selector, timeout=8000)
-    except Exception as exc:  # noqa: BLE001
-        raise AssertionError(f"{selector} stayed empty: {str(exc)[:160]}") from None
-    return p.page.inner_text("body")
+_FILLED = """s => { const e = document.querySelector(s); if (!e) return null;
+  const m = e.closest('[data-renter]') || e;
+  for (const a of m.attributes) if (/^data-[a-z0-9]+-state$/.test(a.name) && a.value === 'loading') return null;
+  return e.innerText.trim().length > 40 ? String(performance.timeOrigin) : null; }"""
+
+
+def words(p, selector, settle_ms=700, timeout_s=15):
+    """Visible words of the page once the screen has filled in and stays filled.
+
+    The frame shows before the data arrives, and since LANGFIX 29/11 a renter who never picked a language gets one
+    reload when the request answers in another language (api2.js adopts `lang` into renter_lang_auto). So: wait until
+    the screen's data-*-state is no longer "loading" and it has words, then check the same document (same
+    performance.timeOrigin) still holds them after a short pause; a reload in between starts the wait again."""
+    import time
+    deadline = time.monotonic() + timeout_s
+    last = ""
+    while time.monotonic() < deadline:
+        try:
+            left = max(500, int((deadline - time.monotonic()) * 1000))
+            origin = p.page.wait_for_function(_FILLED, arg=selector, timeout=left).json_value()
+            p.page.wait_for_timeout(settle_ms)
+            if p.page.evaluate(_FILLED, selector) == origin:
+                return p.page.inner_text("body")
+        except Exception as exc:  # noqa: BLE001  (a reload destroys the context mid-wait: try again)
+            last = str(exc)[:160]
+    raise AssertionError(f"{selector} never settled with words in it: {last}")
