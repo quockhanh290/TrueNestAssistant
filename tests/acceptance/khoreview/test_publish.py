@@ -19,6 +19,10 @@ OLD_ENTRY_KEYS = {"id", "price_vnd", "copies", "quality", "broker", "updated_at"
                   "furnishing", "available_from", "min_lease_months", "deposit_months", "pet_policy",
                   "management_fee", "electricity_price", "water_price", "balcony_direction"}   # public_stock._entry
 
+# fields public_stock._entry gained after the old shape (KHO-RULE / KHOCARD): measured 29/11 on 4bc153b8
+NEW_ENTRY_KEYS = {"broker_count", "electricity_unit", "ev_policy", "foreigner_ok", "house_floors", "lease_type",
+                  "pay_months", "property_subtype", "view", "water_unit"}
+
 
 def _queued(app, tag=0, web=True, **kw):
     w = app.world
@@ -104,24 +108,32 @@ def test_choices_validation(app):
     assert _count(app, "kho_review_labels") == 0
 
 
-def test_shown_override_changes_the_kho_entry(app):
+def test_shown_override_is_refused_the_system_picks_the_entry(app):
+    # KHO-RULE (db/kho_review.py:994): "Tin hiện do hệ thống chọn theo giá chính" - the old manual switch is gone.
     a, b = _queued(app)
     status, data, _ = _post(app, PUBLISH, a=a, b=b, shown=a)
-    assert status == 200 and data["entry_id"] == a, data
-    [entry] = app.world.stock()
-    assert entry["id"] == a and entry["price_vnd"] == 12_000_000 and entry["district"] == "Hải Châu"
+    assert status == 400 and data.get("error_vi") == "Tin hiện do hệ thống chọn theo giá chính.", data
+    assert app.world.stock_ids() == sorted([a, b])                       # nothing was merged
     assert _post(app, PUBLISH, a=a, b=b, shown="kzzz")[0] == 400
+    status, data, _ = _post(app, PUBLISH, a=a, b=b, shown=b)             # the machine's own pick (cheaper) is fine
+    assert status == 200 and data["entry_id"] == b, data
+    [entry] = app.world.stock()
+    assert entry["id"] == b and entry["price_vnd"] == 11_500_000
 
 
 def test_photos_are_merged_without_duplicates(app):
     a, b = _queued(app)                                      # a = [S0, Ua0]; b = [S0, Ub0, Vb0]; b shown (cheaper)
     status, preview, _ = _post(app, PREVIEW, a=a, b=b)
     assert status == 200, preview
-    assert preview["summary"]["photos"] == {"shown": 3, "other": 1, "dropped": 1}
+    # add_web pads each copy to the 5-public-photo card gate: b = 5 (S0, Ub0, Vb0, pad3, pad4), a adds 4 of its own
+    assert preview["summary"]["photos"] == {"shown": 5, "other": 4, "dropped": 1}
     assert _post(app, PUBLISH, a=a, b=b)[0] == 200
     [entry] = app.world.stock()
     assert _urls(entry) == [f"https://cdn.truenest.test/{b}/S0.jpg", f"https://cdn.truenest.test/{b}/Ub0.jpg",
-                            f"https://cdn.truenest.test/{b}/Vb0.jpg", f"https://cdn.truenest.test/{a}/Ua0.jpg"]
+                            f"https://cdn.truenest.test/{b}/Vb0.jpg", f"https://cdn.truenest.test/{b}/pad3.jpg",
+                            f"https://cdn.truenest.test/{b}/pad4.jpg", f"https://cdn.truenest.test/{a}/Ua0.jpg",
+                            f"https://cdn.truenest.test/{a}/pad2.jpg", f"https://cdn.truenest.test/{a}/pad3.jpg",
+                            f"https://cdn.truenest.test/{a}/pad4.jpg"]       # S0 of a dropped (same photo as b's)
 
 
 def test_publish_never_edits_the_brokers_listings(app):
@@ -187,7 +199,9 @@ def test_unmerge_restores_two_entries_and_reopens_the_pair(app):
 def test_no_merge_entry_keeps_its_old_shape_plus_description(world):
     world.add_web("ks1", A, ["Z1", "Z2"])
     [entry] = world.stock()
-    assert set(entry) == OLD_ENTRY_KEYS | {"description"}                               # spec v2 7.1 step 1, 6
+    # KHO-RULE added entry fields since the old shape (public_stock._entry): compare the old keys are all kept
+    assert OLD_ENTRY_KEYS | {"description"} <= set(entry), (OLD_ENTRY_KEYS | {"description"}) - set(entry)
+    assert set(entry) - OLD_ENTRY_KEYS - {"description"} == NEW_ENTRY_KEYS, set(entry) ^ OLD_ENTRY_KEYS
     assert entry["description"] == ""
 
 
@@ -243,37 +257,39 @@ def test_old_link_and_start_code_follow_the_home(app):
     from db import public_stock
     code_b = public_stock.start_code(b)
     assert code_b == "k_bbbbbbbbbbb2"
-    status, data, _ = _post(app, PUBLISH, a=a, b=b, shown=a)    # "Hiện tin B" the other way: a becomes the entry
-    assert status == 200 and data["entry_id"] == a, data
-    status, entry, _ = app.call("GET", f"/api/kho/{b}")
-    assert status == 200, entry
-    assert entry["id"] == a and entry["moved_from"] == b and entry["copies"] == 2
+    # KHO-RULE: the system shows the cheaper copy (b), so it is the OLD link of a that follows the home.
+    code_a = public_stock.start_code(a)
+    status, data, _ = _post(app, PUBLISH, a=a, b=b)
+    assert status == 200 and data["entry_id"] == b, data
     status, entry, _ = app.call("GET", f"/api/kho/{a}")
-    assert status == 200 and entry["id"] == a and entry.get("moved_from") is None
-    found = public_stock.entry_from_start_code(code_b, path=app.world.path)
-    assert found is not None and found["id"] == a              # the client bot opens the merged home
-    found, moved = public_stock.find_entry(b, path=app.world.path)
-    assert found["id"] == a and moved == b
+    assert status == 200, entry
+    assert entry["id"] == b and entry["moved_from"] == a and entry["copies"] == 2
+    status, entry, _ = app.call("GET", f"/api/kho/{b}")
+    assert status == 200 and entry["id"] == b and entry.get("moved_from") is None
+    found = public_stock.entry_from_start_code(code_a, path=app.world.path)
+    assert found is not None and found["id"] == b              # the client bot opens the merged home
+    found, moved = public_stock.find_entry(a, path=app.world.path)
+    assert found["id"] == b and moved == a
 
 
 def test_old_link_survives_the_old_copy_leaving(app):
     a, b = _tg_pair(app)
-    assert _post(app, PUBLISH, a=a, b=b, shown=a)[0] == 200
-    app.world.set_status(b, "deleted")                         # b leaves: the alias is remembered (7.7 step 3)
+    assert _post(app, PUBLISH, a=a, b=b)[0] == 200             # entry = b (cheaper, chosen by the system)
+    app.world.set_status(a, "deleted")                         # a leaves: the alias is remembered (7.7 step 3)
     import kho_public
     kho_public.forget_stock()
-    status, entry, _ = app.call("GET", f"/api/kho/{b}")
-    assert status == 200 and entry["id"] == a and entry["moved_from"] == b, entry
+    status, entry, _ = app.call("GET", f"/api/kho/{a}")
+    assert status == 200 and entry["id"] == b and entry["moved_from"] == a, entry
     status, entry, _ = app.call("GET", "/api/kho/tg:ccccccccccc3")
     assert status == 404
 
 
 def test_unmerged_copy_is_its_own_entry_again(app):
     a, b = _tg_pair(app)
-    assert _post(app, PUBLISH, a=a, b=b, shown=a)[0] == 200
+    assert _post(app, PUBLISH, a=a, b=b)[0] == 200
     assert _post(app, UNMERGE, a=a, b=b)[0] == 200
-    status, entry, _ = app.call("GET", f"/api/kho/{b}")
-    assert status == 200 and entry["id"] == b and entry.get("moved_from") is None    # exact id wins (7.7 step 1)
+    status, entry, _ = app.call("GET", f"/api/kho/{a}")
+    assert status == 200 and entry["id"] == a and entry.get("moved_from") is None    # exact id wins (7.7 step 1)
 
 
 # --- Khanh 21/11 Q2 (D33, spec v2 7.1): homes merged by rule F alone are filled and photo-merged too ------------
@@ -293,8 +309,11 @@ def test_rule_merged_home_is_filled_and_photos_merged(app):
     assert entry["id"] == b and entry["copies"] == 2                                   # cheaper copy shown
     assert entry["balcony_direction"] == "east"                                        # filled from kr1
     assert entry["highlights"] == ["river view", "new building", "near market"]       # empty list = empty field
+    # add_web pads each copy to 5 public photos: b's five first, then a's own (R1/R2 of a dropped as duplicates)
     assert _urls(entry) == [f"https://cdn.truenest.test/{b}/R1.jpg", f"https://cdn.truenest.test/{b}/R2.jpg",
-                            f"https://cdn.truenest.test/{b}/Rb.jpg", f"https://cdn.truenest.test/{a}/Ra.jpg"]
+                            f"https://cdn.truenest.test/{b}/Rb.jpg", f"https://cdn.truenest.test/{b}/pad3.jpg",
+                            f"https://cdn.truenest.test/{b}/pad4.jpg", f"https://cdn.truenest.test/{a}/Ra.jpg",
+                            f"https://cdn.truenest.test/{a}/pad3.jpg", f"https://cdn.truenest.test/{a}/pad4.jpg"]
     assert app.world.rows("SELECT COUNT(*) AS n FROM kho_review_labels") == [{"n": 0}]  # no label was written
 
 

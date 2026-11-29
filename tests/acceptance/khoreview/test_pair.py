@@ -90,11 +90,12 @@ def test_shown_default_is_the_lowest_price_and_can_be_switched(app):
     status, data, _ = _pair(app, a, b)
     assert status == 200, data
     assert data["shown_reason_vi"] == "còn trống, giá thấp nhất (11,5tr)"
+    status, data, _ = _pair(app, a, b, shown=b)                       # the machine's own pick is accepted
+    assert status == 200 and data["shown"] == b and data["shown_default"] == b
+    # KHO-RULE (db/kho_review.py:928): the shown copy is chosen by the system on the main price, not by hand.
     status, data, _ = _pair(app, a, b, shown=a)
-    assert status == 200 and data["shown"] == a and data["shown_default"] == b
-    assert data["shown_reason_vi"] == "chọn thủ công"
-    rows = _rows(data)
-    assert rows["district"]["default"] == "a" and rows["price_vnd"]["default"] == "a"
+    assert status == 400 and data.get("error") == "bad_request"
+    assert data.get("error_vi") == "Tin hiện do hệ thống chọn theo giá chính."
     status, data, _ = _pair(app, a, b, shown="kzzz")
     assert status == 400 and data.get("error") == "bad_request" and data.get("error_vi")
 
@@ -150,8 +151,8 @@ def test_pair_errors(app):
     assert _pair(app, a, b, uid=OTHER)[0] == 403
     app.world.add("km1", A, ["X1"])
     app.world.add("km2", A, ["X2"])
-    status, data, _ = _pair(app, "km1", "km2")
-    assert status == 400 and data.get("error") == "same_broker", data
+    status, data, _ = _pair(app, "km1", "km2")                      # KHO-RULE: no same_broker error any more; a
+    assert status == 404 and data.get("error") == "not_found", data   # same-broker pair is never in the queue
     app.world.add("ku1", A, ["Y1"])
     app.world.add("ku2", B, ["Y2"])
     status, data, _ = _pair(app, "ku1", "ku2")

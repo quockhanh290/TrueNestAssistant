@@ -82,11 +82,13 @@ def test_ask_opens_for_due_copies_only_and_sends_nothing_at_once(world):
 
 
 def test_remind_once_then_hide_after_three_days(world):
+    # KHO-RULE (db/kho_age.py:85-86): a copy silent for >= threshold+5 = 19 days is hidden at once, so the
+    # reminder path is only reachable for copies aged 14..18 days when the ask opens (here 15).
     world.add("kx", A, ["X1"])
     world.add("kz", A, ["Z1"])
     world.add("ky", B, ["Y1"])
     for lid in ("kx", "kz"):
-        _age(world, lid, 20)
+        _age(world, lid, 15)
     now = time.time()
     ka().tick(path=world.path, now=now)
     ka().tick(path=world.path, now=now + 1 * DAY)
@@ -96,11 +98,13 @@ def test_remind_once_then_hide_after_three_days(world):
     assert len(reminders) == 1                                          # one row per broker, copies grouped
     assert reminders[0]["broker_id"] == A and sorted(reminders[0]["listing_ids"]) == ["kx", "kz"]
     ka().tick(path=world.path, now=now + 3 * DAY)
-    ka().tick(path=world.path, now=now + 4 * DAY)
+    assert [r["hidden"] for r in _asks(world)] == [0, 0]                # age 18 days: still under 19
+    ka().tick(path=world.path, now=now + 4 * DAY)                       # age 19 days: hidden at once
     assert len(_reminders(world)) == 1                                  # reminded ONCE
-    assert world.stock_ids() == ["kx", "ky", "kz"]
-    ka().tick(path=world.path, now=now + 5 * DAY)                       # 3 days after the reminder
     assert [r["hidden"] for r in _asks(world)] == [1, 1]
+    assert world.stock_ids() == ["kx", "ky", "kz"]                      # the page reads the real clock: age 15
+    for lid in ("kx", "kz"):
+        _age(world, lid, 20)                                            # silent >= 19 days on the real clock
     assert world.stock_ids() == ["ky"]
 
 
@@ -160,7 +164,7 @@ def test_remind_dispatch_sends_each_broker_only_his_own_listings(world):
     world.add("kx", A, ["X1"])
     world.add("ky", B, ["Y1"], price_vnd=9_000_000)
     for lid in ("kx", "ky"):
-        _age(world, lid, 20)
+        _age(world, lid, 15)                                            # 19+ days would hide at once (kho_age.py:85)
     now = time.time()
     ka().tick(path=world.path, now=now)
     ka().tick(path=world.path, now=now + 2 * DAY)
@@ -175,8 +179,8 @@ def test_remind_dispatch_sends_each_broker_only_his_own_listings(world):
     to_b = [m for m in bot.sent if m["chat_id"] == B]
     assert len(to_a) == 1 and len(to_b) == 1, bot.sent
     first = to_a[0]["text"].splitlines()[0]
-    assert first.startswith("Kho công khai: 1 tin của ")
-    assert first.endswith(" sắp ẩn vì quá 14 ngày chưa xác nhận. Bấm Còn trống để giữ tin trên kho.")
+    assert first.startswith("1 tin của ")   # feat_match.py:1337 head
+    assert first.endswith(" đã quá 14 ngày chưa xác nhận. Căn còn trống không?")
     assert any(d.startswith("stale:") for d in _markup_data(to_a[0]["markup"]))       # existing stale buttons
     assert NAMES[B] not in to_a[0]["text"] and "9tr" not in to_a[0]["text"]
     assert _reminders(world) and world.rows(
@@ -232,7 +236,7 @@ def test_admin_show_ends_the_hold(app, wire):
 
 def test_age_dashboard_counts(app):
     w = app.world
-    for lid, days in (("k3", 3), ("k8", 8), ("k20", 20), ("k40", 40)):
+    for lid, days in (("k3", 3), ("k8", 8), ("k20", 15), ("k40", 40)):
         w.add(lid, A, [f"P{lid}"])
         _age(w, lid, days)
     now = time.time()
@@ -245,7 +249,8 @@ def test_age_dashboard_counts(app):
     assert {r["state"] for r in data["asking"]} == {"new"} and len(data["asking"]) == 2
     ka().tick(path=w.path, now=now + 2 * DAY)
     _, data, _ = app.call("GET", "/api/admin/khoage", uid=ADMIN)
-    assert (data["waiting"], data["will_hide"], data["hidden_stale"]) == (0, 2, 0)
+    # 19+ days silent hides at once (kho_age.py:85): k40 is hidden, k20 (age 17) is reminded.
+    assert (data["waiting"], data["will_hide"], data["hidden_stale"]) == (0, 1, 1)
     ka().tick(path=w.path, now=now + 5 * DAY)
     _, data, _ = app.call("GET", "/api/admin/khoage", uid=ADMIN)
     assert (data["waiting"], data["will_hide"], data["hidden_stale"]) == (0, 0, 2)

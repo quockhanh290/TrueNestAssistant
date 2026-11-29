@@ -79,7 +79,8 @@ def test_photos_are_admin_tokens_and_a_bad_token_is_404(app):
     _queued(app)
     _, data, _ = app.call("GET", GET, uid=ADMIN)
     photos = data["groups"][0]["listings"][0]["photos"]
-    assert len(photos) == 5 and all(p.startswith("/api/admin/khophoto/") for p in photos)   # telegram-only photos
+    # KHO-RULE: a kho card needs >= 5 public web photos, so the payload carries the public https URLs (no admin token).
+    assert len(photos) == 5 and all(p.startswith("https://cdn.truenest.test/") for p in photos)
     status, _, _ = app.call("GET", "/api/admin/khophoto/garbage.token")
     assert status == 404
 
@@ -112,11 +113,13 @@ def test_bad_input_is_400_with_a_vietnamese_reason(app):
     assert app.world.rows("SELECT COUNT(*) AS n FROM kho_review_labels") == [{"n": 0}]
 
 
-def test_same_broker_pair_is_400(app):
+def test_same_broker_pair_is_404_not_in_the_queue(app):
+    # KHO-RULE removed the old 400 same_broker error (db/kho_review.py:_resolve): a same-broker pair is simply
+    # never in the queue, so labelling it is "not_found" 404 (owner 29/11: same broker is never the same home).
     app.world.add("km1", A, ["X1"])
     app.world.add("km2", A, ["X2"])
     status, data, _ = _label(app, "km1", "km2", "different")
-    assert status == 400 and data.get("error") == "same_broker", data
+    assert status == 404 and data.get("error") == "not_found", data
 
 
 def test_unknown_pair_is_404(app):
@@ -160,7 +163,8 @@ def test_human_labels_that_contradict_are_409(app):
     status, data, _ = _label(app, "kA", "kC", "different")
     assert status == 409 and data.get("error") == "conflict" and data.get("error_vi"), data
     assert w.rows("SELECT COUNT(*) AS n FROM kho_review_labels WHERE label='different'") == [{"n": 0}]
-    assert [(e["id"], e["copies"]) for e in w.stock()] == [("kA", 3)]     # same price -> smallest id (unit_pick.py)
+    [entry] = w.stock()                                                   # one home of 3 copies; same price ->
+    assert entry["copies"] == 3 and entry["id"] in ("kA", "kB", "kC")     # quality then id decide (unit_pick.price_info)
 
 
 def test_rule_edge_against_a_different_label_is_refused_and_queued_as_conflict(app):

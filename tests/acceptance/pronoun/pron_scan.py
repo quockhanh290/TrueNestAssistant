@@ -130,6 +130,9 @@ RENTER_SITES = {
     ("db/send_message.py", "client_pronoun"): "how a renter message addresses the renter (REQSPECS-CLEAN)",
 }
 RENTER_FILES = {
+    # KHOACC2 (owner popup 29/11): the admin-only page (the broker never sees it, only Khanh) is out of
+    # PRONOUN scope. Same skip-the-whole-file mechanism, not a renter page; every other JS file is still scanned.
+    "webapp/static/v2/pages-admin.js": "admin-only page (Khanh only), addresses no broker",
     "webapp/share.py": "renter /s/ page, addresses the renter",
     # Refreshed 09/11 (RENTERUI1, 6186e29): the /s/ page strings moved into webapp/share_text.py
     # (the _R_TEXT table "bạn" = the renter, "Thông tin của bạn"): same renter page, out of scope
