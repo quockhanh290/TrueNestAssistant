@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "generated_at": "2026-11-29T07:30:00+07:00",
+  "_note": "Invented counts for DEMANDHOOK acceptance tests, not real data. Tests rewrite generated_at relative to their own clock. Hand totals: see dh_harness.EXPECTED.",
+  "windows": {
+    "24h": {
+      "people_total": 46,
+      "people_with_district": 24,
+      "cells": [
+        {"districts": ["Ngũ Hành Sơn"], "bed_min": 1, "bed_max": 1, "budget_bucket_m": 10, "people": 3},
+        {"districts": ["Ngũ Hành Sơn", "Sơn Trà"], "bed_min": 1, "bed_max": 1, "budget_bucket_m": 10, "people": 2},
+        {"districts": ["Sơn Trà"], "bed_min": 2, "bed_max": 2, "budget_bucket_m": 15, "people": 4},
+        {"districts": ["Hải Châu"], "bed_min": 0, "bed_max": 1, "budget_bucket_m": 6, "people": 5},
+        {"districts": [], "bed_min": 1, "bed_max": 1, "budget_bucket_m": 10, "people": 6},
+        {"districts": ["Ngũ Hành Sơn"], "bed_min": null, "bed_max": null, "budget_bucket_m": 10, "people": 2},
+        {"districts": ["Ngũ Hành Sơn"], "bed_min": 2, "bed_max": 3, "budget_bucket_m": null, "people": 1},
+        {"districts": ["Ngũ Hành Sơn"], "bed_min": 0, "bed_max": 0, "budget_bucket_m": 6, "people": 4},
+        {"districts": ["Sơn Trà"], "bed_min": 1, "bed_max": 2, "budget_bucket_m": 25, "people": 3}
+      ]
+    },
+    "7d": {
+      "people_total": 230,
+      "people_with_district": 182,
+      "cells": [
+        {"districts": ["Ngũ Hành Sơn"], "bed_min": 1, "bed_max": 1, "budget_bucket_m": 10, "people": 50},
+        {"districts": ["Ngũ Hành Sơn", "Sơn Trà"], "bed_min": 1, "bed_max": 1, "budget_bucket_m": 10, "people": 30},
+        {"districts": ["Sơn Trà"], "bed_min": 2, "bed_max": 2, "budget_bucket_m": 15, "people": 40},
+        {"districts": ["Ngũ Hành Sơn"], "bed_min": 0, "bed_max": 0, "budget_bucket_m": 6, "people": 20},
+        {"districts": ["Hải Châu"], "bed_min": 1, "bed_max": 1, "budget_bucket_m": 8, "people": 25},
+        {"districts": [], "bed_min": 1, "bed_max": 1, "budget_bucket_m": 10, "people": 15},
+        {"districts": ["Ngũ Hành Sơn", "Hải Châu"], "bed_min": 2, "bed_max": 2, "budget_bucket_m": 15, "people": 17}
+      ]
+    }
+  }
+}
