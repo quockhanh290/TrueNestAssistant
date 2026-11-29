@@ -172,3 +172,112 @@ def test_repeat_report_asks_once():
     second = xbroker_rent.report_rented(A, lid, "outcome")
     assert first["kind"] == "asked" and second["kind"] == "pending"
     assert len(_outbox("xrent_confirm")) == 1 and _status(lid) == "submitted"
+
+
+def _cid():
+    return _outbox("xrent_confirm")[0]["p"]["confirm_id"]
+
+
+def _hex(cid):
+    return cid.split(":", 1)[1]
+
+
+def test_outcome_path_asks_owner_and_tells_a_then_withdraws(monkeypatch):
+    from db import deal_outcome
+    lid = _listing(B)
+    monkeypatch.setattr(deal_outcome, "_owned_truenest",
+                        lambda conn, broker_id, vid: ({"listing_ids": [lid]}, {"request_id": "rr:x", "client_id": None}))
+    monkeypatch.setattr("renter.renter_notify.queue_deal_check", lambda *a, **k: None)
+    res = deal_outcome.record_listing_outcome(A, "v:1", lid, "closed", "bot")
+    assert "MG chủ căn" in res["owner_asked_text"] and _status(lid) == "submitted"
+    assert len(_outbox("xrent_confirm")) == 1
+    res = deal_outcome.record_listing_outcome(A, "v:1", lid, "considering", "bot")     # A takes it back
+    assert xbroker_rent.get(_cid())["status"] == "closed"
+    ctx = Ctx()
+    asyncio.run(feat_match.process_outbox_notifications(ctx))
+    assert not [s for s in ctx.sent if s.get("chat_id") == B], "a withdrawn question is not sent"
+
+
+def test_a_text_hides_house_number_and_contact_of_b(monkeypatch):
+    lid = db.create_listing(B, status="submitted", raw_text="x",
+                            parsed={"property_type": "apartment", "district": "Hai Chau", "bedrooms": 2,
+                                    "street": "12 Vo Nguyen Giap", "price_vnd": 12_000_000})
+    _deal(A, lid)
+    hexid = _hex(_cid())
+    _tap(f"xrk:y:{hexid}", B)
+    text = [r for r in _outbox("broker_text") if r["p"]["broker_id"] == A][0]["p"]["text"]
+    assert "12 Vo" not in text and "Broker 7102" not in text and "@" not in text
+
+
+def test_deleted_listing_closes_row_tells_both():
+    lid = _listing(B)
+    _deal(A, lid)
+    hexid = _hex(_cid())
+    db.set_listing_status(lid, "deleted", changed_by="bot")
+    q = _tap(f"xrk:y:{hexid}", B)
+    assert xbroker_rent.get("xrc:" + hexid)["status"] == "closed"
+    assert q.edited and "gỡ" in q.edited[0][0] and len(q.answers) == 1
+    assert any("gỡ" in r["p"]["text"] for r in _outbox("broker_text") if r["p"]["broker_id"] == A)
+
+
+def test_write_failed_keeps_row_pending_and_answers_once(monkeypatch):
+    from db import listing_rules
+    lid = _listing(B)
+    _deal(A, lid)
+    hexid = _hex(_cid())
+    real = listing_rules.change_listing_status
+    monkeypatch.setattr(listing_rules, "change_listing_status",
+                        lambda *a, **k: {"ok": False, "kind": "write_failed"})
+    q = _tap(f"xrk:y:{hexid}", B)
+    assert xbroker_rent.get("xrc:" + hexid)["status"] == "pending" and _status(lid) == "submitted"
+    assert len(q.answers) == 1 and not q.edited
+    monkeypatch.setattr(listing_rules, "change_listing_status", real)
+    _tap(f"xrk:y:{hexid}", B)
+    assert _status(lid) == "rented" and xbroker_rent.get("xrc:" + hexid)["status"] == "yes"
+
+
+def test_every_tap_answers_exactly_once():
+    lid = _listing(B)
+    _deal(A, lid)
+    hexid = _hex(_cid())
+    for who, data in ((C, f"xrk:y:{hexid}"), (B, "xrk:n:"), (B, f"xrk:y:{hexid}"), (B, f"xrk:y:{hexid}")):
+        assert len(_tap(data, who).answers) == 1
+
+
+def test_owner_rented_it_himself_before_send_asks_nothing():
+    lid = _listing(B)
+    _deal(A, lid)
+    db.set_listing_status(lid, "rented", changed_by="bot")      # B marked it (e.g. while the row waited in quiet hours)
+    ctx = Ctx()
+    asyncio.run(feat_match.process_outbox_notifications(ctx))
+    assert not [s for s in ctx.sent if s.get("chat_id") == B]
+    assert xbroker_rent.get(_cid())["status"] == "closed"
+
+
+def test_send_failure_closes_row():
+    lid = _listing(B)
+    _deal(A, lid)
+    ctx = Ctx()
+
+    async def boom(*args, **kwargs):
+        raise RuntimeError("Forbidden: bot was blocked by the user")
+    ctx.send_message = boom
+    asyncio.run(feat_match.process_outbox_notifications(ctx))
+    cid = _cid()
+    assert xbroker_rent.get(cid)["status"] == "closed"
+    assert len(_tap(f"xrk:y:{_hex(cid)}", B).answers) == 1 and _status(lid) == "submitted"
+
+
+def test_stale_pending_expires_and_a_new_report_asks_again():
+    lid = _listing(B)
+    first = xbroker_rent.report_rented(A, lid, "outcome")
+    with closing(connect()) as conn:
+        conn.execute("UPDATE xrent_confirm SET created_at = ? WHERE id = ?", (time.time() - 8 * 86400, first["confirm_id"]))
+        conn.commit()
+    assert xbroker_rent.answer(first["confirm_id"], B, True)["kind"] == "closed" and _status(lid) == "submitted"
+    with closing(connect()) as conn:
+        conn.execute("UPDATE xrent_confirm SET status='pending' WHERE id = ?", (first["confirm_id"],))
+        conn.commit()
+    second = xbroker_rent.report_rented(A, lid, "outcome")
+    assert second["kind"] == "asked" and second["confirm_id"] != first["confirm_id"]
+    assert xbroker_rent.get(first["confirm_id"])["status"] == "closed"

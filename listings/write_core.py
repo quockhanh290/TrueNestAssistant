@@ -684,6 +684,7 @@ def record_deal(broker_id, *, client_id=None, client_name="", listing_id=None,
     return {"ok": True, "kind": "created", "deal_id": deal_id, "deal": deal,
             "commission_vnd": commission_vnd,
             "listing_rented": listing_rented,
+            "owner_asked_text": created.get("owner_asked_text"),   # XRENTCONFIRM: A is told the owner was asked
             # DEAL30 D5: the bank text goes out only for a deal that owes a fee (bot and web read this one flag)
             "enqueue_deal_fee_instructions": int((deal or {}).get("fee_vnd") or 0) > 0}
 

@@ -205,6 +205,7 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
         conn.close()
         listing_rented = False
         listing_transition_failed = False
+        owner_asked_text = None
         if listing_id:
             try:
                 # Preserve the exact broker/web Rented-button rule, including
@@ -217,14 +218,16 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
                 if result.get("kind") == "not_found":
                     # XRENTCONFIRM: another broker's listing is never moved by this report; its owner is asked.
                     from .xbroker_rent import report_rented
-                    report_rented(broker_id, listing_id, source="deal", path=path)
+                    asked = report_rented(broker_id, listing_id, source="deal", path=path)
+                    owner_asked_text = asked.get("text_vi")
             except Exception:
                 # The deal is durable; record_deal must still finish.
                 log.exception("listing rental transition failed for %s", listing_id)
                 listing_transition_failed = True
         if return_result:
             return {"deal_id": deal_id, "listing_rented": listing_rented,
-                    "listing_transition_failed": listing_transition_failed}
+                    "listing_transition_failed": listing_transition_failed,
+                    "owner_asked_text": owner_asked_text}
         return deal_id
 
 
