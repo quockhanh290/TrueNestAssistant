@@ -72,3 +72,12 @@ Tất cả ảnh chat dựng bằng HTML/CSS theo layout Telegram (`chat.py`, `e
 ## Màu khung chat = token bộ cl (29/11, Khanh)
 
 Chat dựng lại dùng đúng token `webapp/static/v3/tokens.css` bộ `cl`, sáng và tối (nền `--b-bg`, bong bóng bot `--b-surface`, bong bóng khách `--b-primary` chữ `--b-on-primary`, nút inline `--b-surface-2`, tiêu đề `--b-bar`); không còn xanh Telegram, 0 mã hex. Độ tương phản đo bằng cùng công thức WCAG (token đọc trực tiếp): sáng — chữ trên bong bóng bot 17,65; giờ 6,31; chữ trên bong bóng khách 5,06; nút inline 15,17; tiêu đề 16,73; link forward 5,99. Tối — 14,17; 5,23; 5,95; 12,53; 15,80; 6,32. Thấp nhất 5,06 ≥ 4,5, 0 cặp trượt.
+
+## Trang thật (29/11, Khanh duyệt mẫu: «duyệt rồi code đi»)
+
+- Route công khai `GET /gioi-thieu` (`webapp/landing_public.py`, template `webapp/landing_template.html`, tài nguyên `webapp/static/landing/`). Không dùng `/` vì `GET /` đã là chuyển hướng cho link bot cũ (`server.py` `_legacy_v1_redirect`); slug riêng không đụng `/v2`, `/v3`, `/s/`, `/kho`, `/api`.
+- Song ngữ vi/en qua `?lang=` (mặc định theo Accept-Language), nút VI/EN và sáng/tối trong trang. Chỉ phông tự lưu `static/v2/fonts`, màu qua `static/v3/tokens.css`; og:image `static/landing/og.jpg` (1200×630), meta mô tả.
+- Hai nút cuối trang: Ember (`https://t.me/<RENTER_BOT_USERNAME>`) và `/kho`. Nút Daisy ở đầu trang dùng `core.config.BOT_USERNAME`. Thiếu tên bot thì nút đó bị bỏ, không trỏ vào trống.
+- Dòng liên hệ «[chờ Khanh]» KHÔNG đưa lên trang thật (chưa có thông tin liên hệ).
+- Khối «Vì sao TrueNest ra đời» vẫn là bản nháp suy từ tính năng; Khanh duyệt mẫu có khối này.
+- Ảnh trang thật: `ui/mock-landing-2026-11-29/real/LP-NN-<390|1280>-<sang|toi>-<khối>.png`.
