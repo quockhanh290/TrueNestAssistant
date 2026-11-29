@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import html
 import logging
+import time
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
+import db
 from db import bridge_links as bl
 
 log = logging.getLogger(__name__)
@@ -112,6 +114,8 @@ async def remind_job(ctx):
     Mã cũ đã hết hạn lúc đó nên lời nhắc kèm mã mới (cấp với remind=False: không nhắc tiếp)."""
     for r in bl.due_reminders():
         tid, ch = int(r["telegram_id"]), r["channel"]
+        if db.broker_quiet_until(tid, time.time()) > time.time():   # QUIETPRON: not claimed, so the next minute after quiet hours sends it
+            continue
         if not bl.claim_reminder(tid, ch, r["code"]):
             continue
         try:

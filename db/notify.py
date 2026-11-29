@@ -148,16 +148,17 @@ def set_quiet_hours(broker_id, value, path=None):
     return {"mode": mode, "start": start, "end": end}
 
 
-def queue_notification(ntype, request_id=None, payload=None, path=None):
-    """Queue a notification for the bot to send. Returns the notification id."""
+def queue_notification(ntype, request_id=None, payload=None, path=None, not_before=None):
+    """Queue a notification for the bot to send. Returns the notification id.
+    ``not_before`` (epoch) keeps the row unsent until then (QUIETPRON: the broker's quiet hours)."""
     import uuid as _uuid
     with closing(connect(path)) as conn:
         _migrate_outbox(conn)
         nid = f"notif:{_uuid.uuid4().hex[:12]}"
         conn.execute(
             "INSERT INTO outbox_notifications (id, ntype, request_id, payload,"
-            " created_at) VALUES (?, ?, ?, ?, ?)",
-            (nid, ntype, request_id, json.dumps(payload or {}), _now()),
+            " created_at, not_before) VALUES (?, ?, ?, ?, ?, ?)",
+            (nid, ntype, request_id, json.dumps(payload or {}), _now(), not_before),
         )
         conn.commit()
         conn.close()
@@ -174,9 +175,10 @@ def pop_unsent_notifications(limit=20, path=None, exclude_ntypes=()):
     with closing(connect(path)) as conn:
         _migrate_outbox(conn)
         rows = conn.execute(
-            "SELECT * FROM outbox_notifications WHERE sent_at IS NULL" + where +
+            "SELECT * FROM outbox_notifications WHERE sent_at IS NULL"
+            " AND (not_before IS NULL OR not_before <= ?)" + where +
             " ORDER BY created_at ASC LIMIT ?",
-            (*skip, limit),
+            (_now(), *skip, limit),
         ).fetchall()
         conn.close()
         out = []
@@ -207,6 +209,44 @@ def release_notification(nid, path=None):
     """Give a claimed notification back (sent_at NULL) so the next poll retries it."""
     with closing(connect(path)) as conn:
         conn.execute("UPDATE outbox_notifications SET sent_at = NULL WHERE id = ?", (nid,))
+        conn.commit()
+
+
+# QUIETPRON: web->bot outbox kinds that DM one broker unprompted (payload broker_id). Replies to something the
+# broker just did (deal_fee_instructions, bridge_link_send, web_draft_saved, ...) and admin notices are not here.
+QUIET_OUTBOX_KINDS = frozenset({"xbroker_notice", "listing_report", "listing_match", "trial_expiring",
+                                "velocity_warning", "pilot_ended", "kho_stale_remind", "broker_text"})
+
+
+def outbox_quiet_due(ntype, payload, now_ts=None, path=None):
+    """Epoch the row may go out when its target broker is in quiet hours now, else None."""
+    if ntype not in QUIET_OUTBOX_KINDS:
+        return None
+    broker_id = (payload or {}).get("broker_id")
+    if not broker_id:
+        return None
+    now_ts = _now() if now_ts is None else now_ts
+    due = broker_quiet_until(broker_id, now_ts, path)
+    return due if due > now_ts else None
+
+
+def hold_text_if_quiet(broker_id, text, now_ts=None, path=None, **extra):
+    """QUIETPRON: a text a job builds once (and cannot rebuild) goes to the outbox until the broker's quiet
+    hours end. True when held (the caller must not send it now), False when the broker may be told now."""
+    now_ts = _now() if now_ts is None else now_ts
+    due = broker_quiet_until(broker_id, now_ts, path)
+    if due <= now_ts:
+        return False
+    queue_notification("broker_text", None, {"broker_id": broker_id, "text": text, **extra},
+                       path=path, not_before=due)
+    return True
+
+
+def defer_notification(nid, due, path=None):
+    """Keep an unsent row (oldest created_at, so the order holds) out of the poll until ``due``."""
+    with closing(connect(path)) as conn:
+        conn.execute("UPDATE outbox_notifications SET not_before = ? WHERE id = ? AND sent_at IS NULL",
+                     (due, nid))
         conn.commit()
 
 

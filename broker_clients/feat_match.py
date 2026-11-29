@@ -699,6 +699,11 @@ async def notify_matching_brokers(ctx, request_id, only_broker=None):
             request_id, daily_cap=db.XBROKER_DM_PER_DAY if is_x2 else None,
             only_broker=only_broker):
         uid = rec["broker_id"]
+        due = db.broker_quiet_until(uid, db.core._now())    # QUIETPRON: this lead waits for his quiet hours
+        if due > db.core._now():
+            from db import notify as _db_notify
+            _db_notify.queue_notification("xbroker_lead", request_id, {"broker_id": uid}, not_before=due)
+            continue
         scored = rec["items"]
         trial_left = rec["trial_left"]
         pn = get_pronoun(uid)
@@ -1037,6 +1042,11 @@ async def send_outbox_notifications(ctx):
     # oldest-first 20 at a time, so a row left unmarked would be re-read
     # forever and 20 of them would starve every newer notification.
     for n in db.pop_unsent_notifications(exclude_ntypes=BRIDGE_NTYPES):
+        # QUIETPRON: an unprompted DM to a broker in his own quiet hours waits (row kept, same order) until they end.
+        due = db_notify.outbox_quiet_due(n["ntype"], n.get("payload"))
+        if due:
+            db_notify.defer_notification(n["id"], due)
+            continue
         if not db_notify.claim_notification(n["id"]):
             continue  # another run already took this row
         keep_unsent = False      # Q4: a failed hand-over to send_queue leaves the row for the next poll
@@ -1110,8 +1120,18 @@ async def send_outbox_notifications(ctx):
                 # LINKQR: nut "Gui lai link vao Telegram" o /settings/bridges: anh QR + nut + ma.
                 from intake.feat_bridge_link import send_from_outbox
                 await send_from_outbox(ctx, n.get("payload") or {})
+            elif n["ntype"] == "broker_text":
+                # QUIETPRON: a job's one-off text held for the broker's quiet hours (db.notify.hold_text_if_quiet).
+                payload = n.get("payload") or {}
+                if payload.get("broker_id") and payload.get("text"):
+                    await ctx.bot.send_message(chat_id=payload["broker_id"], text=payload["text"])
             elif n["ntype"] == "match_close":
                 for notice in (n.get("payload") or {}).get("notices", []):
+                    due = db.broker_quiet_until(notice["broker_id"], db.core._now())   # QUIETPRON
+                    if due > db.core._now():
+                        db_notify.queue_notification("match_close", n.get("request_id"),
+                                                     {"notices": [notice]}, not_before=due)
+                        continue
                     await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"])
             elif n["ntype"] == "booking_created":
                 # Q4 (23/11/2026): the message goes through the persistent send_queue (retry, pacing);
