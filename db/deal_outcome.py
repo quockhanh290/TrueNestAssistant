@@ -76,6 +76,28 @@ def truenest_viewing_info(broker_id, viewing_id, path=None):
                 "happened": None if state is None or state["happened"] is None else bool(state["happened"])}
 
 
+OUTCOME_DONE_VI = {"closed": "khách đã chốt", "closing": "đang tiến tới chốt",
+                   "considering": "khách còn cân nhắc", "dropped": "khách đã loại"}
+
+
+def truenest_flags(broker_id, viewing_ids, path=None):
+    """OUTCOMEUI: {viewing_id: {"truenest": True, "open": bool}} for the owned TrueNest viewings among viewing_ids.
+
+    open = the D6 question still has something to ask (same rule as the bot: not is_answered)."""
+    out = {}
+    with closing(connect(path)) as conn:
+        for vid in dict.fromkeys(v for v in viewing_ids if v):
+            try:
+                _owned_truenest(conn, broker_id, vid)
+            except LookupError:
+                continue
+            state = _state(conn, vid)
+            answered = state is not None and state["happened"] is not None and not _unanswered(conn, vid)
+            out[vid] = {"truenest": True, "open": not answered,
+                        "happened": None if state is None or state["happened"] is None else bool(state["happened"])}
+    return out
+
+
 def _state(conn, viewing_id):
     row = conn.execute("SELECT * FROM deal_viewing_state WHERE viewing_id = ?", (viewing_id,)).fetchone()
     return dict(row) if row else None

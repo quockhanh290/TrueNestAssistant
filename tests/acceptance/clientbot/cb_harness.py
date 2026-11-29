@@ -200,12 +200,17 @@ class FakeChat:
         return None
 
 
+_MESSAGE_IDS = __import__("itertools").count(1)
+
+
 class FakeMessage:
-    def __init__(self, env, chat, user, text=None, photo=None, sticker=None):
+    def __init__(self, env, chat, user, text=None, photo=None, sticker=None, message_id=None):
         self.env, self.chat, self.from_user = env, chat, user
         self.text, self.photo, self.sticker = text, photo or [], sticker
         self.caption = None
-        self.message_id = 1
+        # Telegram gives every message its own id; the bot dedups updates by
+        # (chat, message_id), so a fixed id made later messages look like repeats.
+        self.message_id = next(_MESSAGE_IDS) if message_id is None else message_id
         self.media_group_id = None
 
     @property
@@ -339,10 +344,11 @@ class Env:
                           sticker=object() if what == "sticker" else None)
         return self._run("on_media", FakeUpdate(user, ch, message=msg))
 
-    def tap(self, uid, data, code="vi"):
-        """Returns new outgoing entries; the answers of this tap are in self.last_answers."""
+    def tap(self, uid, data, code="vi", message_id=None):
+        """Returns new outgoing entries; the answers of this tap are in self.last_answers.
+        message_id: tap a button on that same message again (BTNLOCK locks by message); default a new message."""
         user, ch = FakeUser(uid, code), FakeChat(uid)
-        msg = FakeMessage(self, ch, user, text="old")
+        msg = FakeMessage(self, ch, user, text="old", message_id=message_id)
         before = len(self.answers)
         out = self._run("on_callback", FakeUpdate(user, ch, query=FakeQuery(self, data, user, msg)))
         self.last_answers = self.answers[before:]

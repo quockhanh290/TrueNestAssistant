@@ -114,11 +114,80 @@ def _start_photo_store(listing_id, entry_ids=None):
             listing_id, token, entry_ids=entry_ids)
 
 
-async def _ack_photo_batch(uid, state, ctx, chat_id):
-    """Acknowledge the first photo of one collection unit exactly once."""
+# PHOTOFIX6 (Khanh 29/11): what the bot says when a photo without text is HELD quietly.  The old receipt promised
+# "em đang đọc tin" although nothing was being read.  vi is sent (the broker bot has no language setting); en twin
+# kept beside it for the day it has one.  {pn} = the broker's pronoun (get_pronoun), never "anh/chị".
+PHOTO_HOLD_TEXT = {
+    "vi": {
+        "first": "Đã nhận ảnh của {pn} rồi. {Pn} gửi chữ của bài trong 5 phút thì em ghép ảnh vào bài đó; "
+                 "không có chữ em sẽ hỏi {pn} ghép vào căn nào.",
+        "more": "Đã nhận thêm ảnh, em đang giữ {n} ảnh. {Pn} gửi chữ của bài trong 5 phút thì em ghép cả {n} ảnh "
+                "vào bài đó; không có chữ em sẽ hỏi {pn} ghép vào căn nào.",
+        "drop_btn": "Hủy ảnh này",
+        "dropped": "Em đã bỏ {n} ảnh rồi ạ, không tạo bài nào.",
+        "drop_gone": "Ảnh này đã được xử lý rồi ạ.",
+        "waiting_many": "Em đã giữ bài của {pn} rồi 📝 ({target}). {Pn} đang có {waiting} bài chờ ảnh. Ảnh gửi kèm "
+                        "chữ của bài nào thì em ghép vào bài đó; ảnh gửi riêng em giữ 5 phút chờ chữ, không có chữ "
+                        "em sẽ hỏi {pn} ghép vào bài nào. Bài được giữ trong 5 ngày. "
+                        "Nếu không đăng nữa {pn} bấm Hủy bài này nhé.",
+    },
+    "en": {
+        "first": "Got your photo. Send the post text within 5 minutes and I will attach the photo to that post; "
+                 "if no text comes I will ask which listing it belongs to.",
+        "more": "Got another photo, now holding {n} photos. Send the post text within 5 minutes and I will attach "
+                "all {n} to that post; if no text comes I will ask which listing they belong to.",
+        "drop_btn": "Drop photos",
+        "dropped": "Dropped {n} photo(s); no post was created.",
+        "drop_gone": "These photos were already handled.",
+        "waiting_many": "I have kept your post ({target}). You have {waiting} posts waiting for photos. A photo sent "
+                        "with a post's text goes to that post; a photo sent alone is held 5 minutes for its text, "
+                        "then I ask which post it belongs to. Posts are kept 5 days. "
+                        "Tap Cancel if you no longer want to post it.",
+    },
+}
+
+
+# PHOTOFIX6 E (Khanh 29/11): "Bỏ nháp này" on a draft card reopened from "Mở lại tin nháp".
+DRAFT_DROP_TEXT = {
+    "vi": {
+        "btn": "🗑 Bỏ nháp này",
+        "ask": "{Pn} chắc muốn bỏ nháp này không ạ? Em xóa luôn, không lấy lại được.",
+        "yes": "Có, bỏ nháp",
+        "no": "Giữ lại",
+        "done": "Em đã bỏ nháp rồi ạ 🗑 Còn {n} tin nháp chưa lưu.",
+        "gone": "Nháp này không còn nữa ạ.",
+    },
+    "en": {
+        "btn": "🗑 Drop draft",
+        "ask": "Drop this draft? It is deleted for good.",
+        "yes": "Yes, drop it",
+        "no": "Keep it",
+        "done": "Draft dropped 🗑 {n} unsaved draft(s) left.",
+        "gone": "This draft is no longer there.",
+    },
+}
+
+
+def _draft_drop_text(uid, key, **kw):
+    pn = get_pronoun(uid)
+    return DRAFT_DROP_TEXT["vi"][key].format(pn=pn, Pn=pn.capitalize(), **kw)
+
+
+def _photo_hold_text(uid, key, **kw):
+    pn = get_pronoun(uid)
+    return PHOTO_HOLD_TEXT["vi"][key].format(pn=pn, Pn=pn.capitalize(), **kw)
+
+
+async def _ack_photo_batch(uid, state, ctx, chat_id, *, held=False):
+    """Acknowledge the first photo of one collection unit exactly once.  held=True: the photo waits quietly for
+    the post text (FIX5), so the receipt says that instead of "em đang đọc tin" (PHOTOFIX6)."""
     if state.get("photo_ack_sent"):
         return
     state["photo_ack_sent"] = True
+    if held:
+        sent = await ctx.bot.send_message(chat_id, _photo_hold_text(uid, "first"))
+        state["notice_msg"] = getattr(sent, "message_id", None)   # review #6: later photos edit THIS message
+        return
     await ctx.bot.send_message(
         chat_id,
         f"Đã nhận ảnh, em đang đọc tin của {get_pronoun(uid)}…")
@@ -332,9 +401,22 @@ async def bundle70_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     _remember_summary_card(uid, chat_id, listing_id, sent)
 
 
+_RESUMED_DRAFTS = set()     # PHOTOFIX6 E: drafts reopened from "Mở lại tin nháp"; every redraw of their card keeps the button
+
+
+def _with_drop_draft_button(listing, keyboard, hl_stage=False):
+    lid = (listing or {}).get("id")
+    if (keyboard is None or hl_stage or lid not in _RESUMED_DRAFTS
+            or (listing or {}).get("status") not in SAVEABLE_STATUSES):
+        return keyboard
+    return InlineKeyboardMarkup(list(keyboard.inline_keyboard) + [[InlineKeyboardButton(
+        DRAFT_DROP_TEXT["vi"]["btn"], callback_data=f"cfm:drop:{lid}")]])
+
+
 def _confirm_summary(*args, **kwargs):
     """Broker-facing labels for the shared listing summary."""
     text, keyboard = _base_confirm_summary(*args, **kwargs)
+    keyboard = _with_drop_draft_button(args[0] if args else kwargs.get("l"), keyboard, kwargs.get("hl_stage", False))
     text = text.replace("🐾 Pet:", "🐾 Thú cưng:")
     text = re.sub(r"📅 Tình trạng: from\s+", "📅 Trống từ ", text)
     try:   # DEFAULTS1 L5: "(mặc định)" on the line of each term a default wrote
@@ -546,7 +628,7 @@ async def _send_supplement_result(ctx, uid, chat_id, listing_id, result):
     return sent
 
 
-async def _adopt_quiet_photos(ctx, uid, listing_id):
+async def _adopt_quiet_photos(ctx, uid, listing_id, refusal=None):
     """FIX5c (TEST8 29/11): a text read as an edit of this card ends the quiet hold: the held photos join the card
     (listing_id) through the same attach as the "which post?" buttons.  Returns the new photo entry ids."""
     entry = _quiet_photos.get(uid)
@@ -558,6 +640,8 @@ async def _adopt_quiet_photos(ctx, uid, listing_id):
     if not done.get("ok"):
         log.info("quiet photo hold not adopted uid=%s reason=%s", uid, done.get("reason"))
         paste_drafts.claim_photo_hold(uid, hold_id)
+        if refusal is not None:
+            refusal.update(done)
         return []            # photo cap / card gone: the hold stays and takes its normal course
     _quiet_photos.pop(uid, None)
     quiet_store.forget_quiet_hold(uid)
@@ -565,24 +649,55 @@ async def _adopt_quiet_photos(ctx, uid, listing_id):
         entry["timer"].cancel()
     _start_photo_store(listing_id, done["entry_ids"])
     log.info("quiet photo hold adopted by card uid=%s listing=%s photos=%s", uid, listing_id, done["added"])
-    ctx.user_data.setdefault("adopted_photos", {})[listing_id] = list(done["entry_ids"])
     return list(done["entry_ids"])
+
+
+async def _photo_into_card_being_edited(ctx, uid, chat_id, reply_to, confirming, file_ids):
+    """PHOTOFIX6 B (Khanh 29/11, "bấm Sửa = ảnh cho thẻ đang sửa"): the broker tapped Sửa on this summary card
+    (listings.edit_pick is armed for it, EDIT_PICK_WINDOW_S, until Lưu / Hủy / the window ends), so a photo (or an
+    album, review #1) sent now is for THIS card: it joins the quiet hold if one waits, then the whole hold is
+    adopted by the card at once with "Em đã thêm N ảnh" + Bỏ ảnh vừa thêm (FIX5c).  A card at its photo cap says so
+    (review #3).  False = not editing, the normal routing goes on."""
+    from listings import edit_pick
+    pick = edit_pick.live(ctx)
+    if not pick or pick.get("listing_id") != confirming.get("listing_id"):
+        return False
+    await _hold_quiet_photos(uid, ctx, chat_id, list(file_ids), reply_to_message_id=reply_to,
+                             photo_ack_sent=True, ack=False)
+    refusal = {}
+    ids = await _adopt_quiet_photos(ctx, uid, confirming["listing_id"], refusal=refusal)
+    if not ids:
+        # The card refused (photo cap / card gone): the photos stay in the quiet hold; say so, not silence.
+        text = refusal.get("text_vi") or (
+            f"Thẻ này đã đủ số ảnh tối đa rồi nên em chưa thêm ảnh vừa gửi được. "
+            f"{get_pronoun(uid).capitalize()} bỏ bớt ảnh trong mini app rồi gửi lại giúp em nhé.")
+        await _best_effort("photo_cap_notice", ctx.bot.send_message, chat_id, text)
+        return True
+    await _notify_adopted_photos(ctx, chat_id, confirming["listing_id"], ids)
+    return True
 
 
 async def _notify_adopted_photos(ctx, chat_id, listing_id, entry_ids):
     if not entry_ids:
         return
+    # Review #2: every notice owns ITS photos (token in the button), so 3 loose photos after Sửa give 3 buttons and
+    # each one drops only the photo of its own message.
+    book = ctx.user_data.setdefault("adopted_photos", {})
+    token = str(ctx.user_data["adopted_photo_seq"] + 1 if ctx.user_data.get("adopted_photo_seq") else 1)
+    ctx.user_data["adopted_photo_seq"] = int(token)
+    book[f"{listing_id}~{token}"] = list(entry_ids)
     await _best_effort(
         "adopted_photos_notice", ctx.bot.send_message, chat_id,
         f"Em đã thêm {len(entry_ids)} ảnh vào thẻ này rồi nhé 📸",
         reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
-            "Bỏ ảnh vừa thêm", callback_data=f"paste:unphoto:{listing_id}")]]))
+            "Bỏ ảnh vừa thêm", callback_data=f"paste:unphoto:{listing_id}~{token}")]]))
 
 
-async def _undo_adopted_photos(q, ctx, uid, listing_id):
-    """Bỏ ảnh vừa thêm: take the photos the quiet hold gave to this card back off it."""
+async def _undo_adopted_photos(q, ctx, uid, payload):
+    """Bỏ ảnh vừa thêm: take the photos of THIS notice back off the card (payload = listing_id~token)."""
+    listing_id = payload.split("~", 1)[0]
     listing = db.get_listing(listing_id)
-    ids = (ctx.user_data.get("adopted_photos") or {}).pop(listing_id, None)
+    ids = (ctx.user_data.get("adopted_photos") or {}).pop(payload, None)
     if not listing or listing.get("broker_id") != uid or not ids:
         await q.edit_message_text(
             f"{get_pronoun(uid).capitalize()} bỏ ảnh trong mini app giúp em nhé.")
@@ -735,6 +850,15 @@ def _buf_from_bridge(buf):
     return bool(buf) and (buf.get("forward_source") in ("Zalo", "WhatsApp"))
 
 
+def _photo_goes_to_this_post(broker_id, row):
+    """Review 29/11 #4: would a loose photo sent now go straight to this kept post (rule A)?"""
+    try:
+        route = paste_drafts.route_photo(broker_id, ["x"], "")
+    except Exception:
+        return False
+    return route.get("kind") == "attach_recent" and (route.get("row") or {}).get("id") == (row or {}).get("id")
+
+
 def _kept_notice(row, *, dropped=False, broker_id=None, bridge=False):
     if row and dropped == ALREADY_HELD:
         return _already_held_notice(row, broker_id)
@@ -768,6 +892,12 @@ def _kept_notice(row, *, dropped=False, broker_id=None, bridge=False):
                     f"ảnh của {target}: ảnh tới trong 10 phút em tự ghép vào bài này; "
                     f"{later}, bài được giữ trong 5 ngày. "
                     f"Nếu không đăng nữa {pn} bấm Hủy bài này nhé.")
+        elif (broker_id is not None and (waiting := len(paste_drafts.waiting_photo_posts(broker_id))) >= 2
+                and not _photo_goes_to_this_post(broker_id, row)):
+            # PHOTOFIX6 (review 29/11 #4): with 2+ posts waiting "em sẽ ghép vào" is only true when rule A applies
+            # (this post is the newest waiting one, pasted within 10 minutes, the others older); otherwise say what
+            # really happens, and keep the post's name as the old sentence did.
+            text = _photo_hold_text(broker_id, "waiting_many", waiting=waiting, target=target)
         else:
             text = (f"Em đã giữ bài của {get_pronoun(broker_id)} rồi 📝 {get_pronoun(broker_id).capitalize()} gửi giúp em ít nhất 1 "
                     f"ảnh của {target}, em sẽ ghép vào và lưu tin ngay. Bài được "
@@ -1364,6 +1494,18 @@ async def kept_paste_callback(update, ctx):
     if action == "cancelallno":
         ctx.user_data.pop("_cancel_held_questions", None)
         await q.edit_message_text("Em giữ nguyên các tin chờ nhé.")
+        return
+    if action == "dropph":
+        # PHOTOFIX6 D: "Bỏ ảnh này": delete the held photos of this question, create nothing.
+        claimed = paste_drafts.claim_photo_hold(uid, payload)
+        pending = ctx.user_data.get("photo_ask")
+        if pending and pending.get("hold_id") == payload:
+            ctx.user_data.pop("photo_ask", None)
+        if not claimed:
+            await q.edit_message_text(_photo_hold_text(uid, "drop_gone"))
+            return
+        log.info("photo hold dropped by broker uid=%s photos=%s", uid, len(claimed.get("photo_file_ids") or []))
+        await q.edit_message_text(_photo_hold_text(uid, "dropped", n=len(claimed.get("photo_file_ids") or [])))
         return
     if action == "new":
         made = review_queue.make_new(
@@ -2115,6 +2257,8 @@ async def _undo_recent_attach(q, ctx, uid, listing_id):
     restored, _ = db.create_paste_draft(
         uid, chat_id, raw_text=listing.get("raw_text") or "", source="text",
         forward_source=listing.get("forward_source"))
+    # Review #5: "Không phải bài này" is a refusal; this post must not be "the newest post within 10 minutes" again.
+    paste_drafts.mark_photo_declined(restored["id"])
     if paste_drafts.is_cap_pending(restored):
         await q.edit_message_text(_cap_question(restored, uid), reply_markup=_cap_markup(restored))
         _record_cap_message(restored, chat_id, getattr(q.message, "message_id", None), _cap_question(restored, uid))
@@ -2126,7 +2270,7 @@ async def _undo_recent_attach(q, ctx, uid, listing_id):
               and not row.get("photo_file_ids")]
     hold_id = db.hold_photos_for_choice(uid, photos)
     targets = paste_drafts.photo_choice_targets(others)
-    buttons, body = _photo_choice_rows(targets, hold_id, new_button=True)
+    buttons, body = _photo_choice_rows(targets, hold_id, new_button=True, drop_button=True)
     await q.edit_message_text(
         f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?"
         + (f"\n{body}" if body else ""),
@@ -2159,7 +2303,7 @@ def _choice_window(entry, offset):
 
 
 def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick",
-                       new_button=False):
+                       new_button=False, drop_button=False):
     """BTNFIT: one button per target numbered "1. name", plus the matching
     numbered text lines.  No app screen picks a draft yet, so the full label
     lives in the message text and the button is only the number + a short
@@ -2174,6 +2318,11 @@ def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick",
                       f"paste:{action_for(target)}:{target['id']}:{hold_id}"))
         body.append(f"{number}. {target['label']}")
     fixed = ([("Căn mới", f"paste:new:{hold_id}")] if new_button else [])
+    already_paged = len(items) + len(fixed) > keyboard_policy.MAX_BUTTONS
+    if drop_button and (already_paged or len(items) + len(fixed) < keyboard_policy.MAX_BUTTONS):
+        # PHOTOFIX6 D (Khanh 29/11): the broker can throw the photos away without making a post; the button never
+        # pushes a question that fits BTN6 into paging (test_btnfit4: exactly 6 posts stay unpaged, no drop button).
+        fixed.append((PHOTO_HOLD_TEXT["vi"]["drop_btn"], f"paste:dropph:{hold_id}"))
     entry = {"hold_id": hold_id, "items": items, "fixed": fixed}
     buttons, paged = _choice_window(entry, 0)
     if paged:
@@ -2819,13 +2968,33 @@ def quiet_photos_waiting(uid, now=None):
     return bool(entry and entry["photos"] and now - entry["at"] <= QUIET_PHOTO_WINDOW)
 
 
-async def _hold_quiet_photos(uid, ctx, chat_id, photos, *, reply_to_message_id=None, photo_ack_sent=False):
-    """Hold loose photos (no question) for QUIET_PHOTO_WINDOW; later loose photos join the same hold."""
+async def _update_hold_notice(ctx, chat_id, entry, text):
+    """Review 29/11 #6: one notice per quiet hold; a photo that joins edits it (count), no new message each photo."""
+    mid = entry.get("notice_msg")
+    editor = getattr(ctx.bot, "edit_message_text", None)
+    if mid and editor:
+        try:
+            await editor(chat_id=chat_id, message_id=mid, text=text)
+            return
+        except Exception:
+            log.info("quiet hold notice not editable, sending a new one", exc_info=True)
+    sent = await ctx.bot.send_message(chat_id, text)
+    entry["notice_msg"] = getattr(sent, "message_id", None)
+
+
+async def _hold_quiet_photos(uid, ctx, chat_id, photos, *, reply_to_message_id=None, photo_ack_sent=False,
+                             ack=True):
+    """Hold loose photos (no question) for QUIET_PHOTO_WINDOW; later loose photos join the same hold.
+    ack=False: the caller says its own line (the Sửa path adopts the hold at once)."""
     entry = _quiet_photos.get(uid)
     if entry is not None and quiet_photos_waiting(uid):
         entry["photos"].extend(photos)
         quiet_store.save_quiet_hold(uid, entry["photos"], chat_id=entry["chat_id"], reply_to=entry.get("reply_to"),
                                     ack_sent=entry.get("photo_ack_sent", False), held_at=entry["at"])
+        log.info("quiet photo hold joined uid=%s photos=%s", uid, len(entry["photos"]))
+        if ack:
+            # PHOTOFIX6 C: a photo that joins a hold was silent; now it is acknowledged (and logged above).
+            await _update_hold_notice(ctx, chat_id, entry, _photo_hold_text(uid, "more", n=len(entry["photos"])))
         return
     if entry is not None and entry.get("timer"):
         entry["timer"].cancel()
@@ -2835,7 +3004,8 @@ async def _hold_quiet_photos(uid, ctx, chat_id, photos, *, reply_to_message_id=N
     quiet_store.save_quiet_hold(uid, entry["photos"], chat_id=chat_id, reply_to=reply_to_message_id,
                                 ack_sent=photo_ack_sent, held_at=entry["at"])
     log.info("quiet photo hold uid=%s photos=%s", uid, len(entry["photos"]))
-    await _ack_photo_batch(uid, entry, ctx, chat_id)   # PHOTOACK: receipt at once, no question
+    if ack:
+        await _ack_photo_batch(uid, entry, ctx, chat_id, held=True)   # PHOTOACK: receipt at once, no question
     loop = asyncio.get_running_loop()
     entry["timer"] = loop.call_later(
         QUIET_PHOTO_WINDOW, lambda: loop.create_task(_quiet_photos_expired(uid, ctx, entry)))
@@ -2884,6 +3054,9 @@ async def _quiet_photos_expired(uid, ctx, entry):
                                 else "list" if target["kind"] == "listing" else "pick"))
             return
     route = db.route_photo(uid, photos, "")
+    if route["kind"] == "attach_recent" and len(paste_drafts.waiting_photo_posts(uid)) > 1:
+        # PHOTOFIX6 A applies to a photo that just arrived; a hold that ran out its 5 minutes keeps the old question.
+        route = {"kind": "ask", "rows": route["rows"]}
     if route["kind"] in ("attach", "attach_recent") and not _buffers.get(uid):
         await _hold_late_photos(uid, ctx, chat_id, photos, route, photo_ack_sent=True)
         return
@@ -2905,7 +3078,7 @@ async def _ask_quiet_photo_choice(uid, ctx, entry, targets, action_for, *, new_b
     (a stale one never takes these photos); photos arriving while it is fresh join it (Q11)."""
     photos, chat_id = entry["photos"], entry["chat_id"]
     hold_id = db.hold_photos_for_choice(uid, photos)
-    buttons, body = _photo_choice_rows(targets, hold_id, action_for, new_button=new_button)
+    buttons, body = _photo_choice_rows(targets, hold_id, action_for, new_button=new_button, drop_button=True)
     markup = InlineKeyboardMarkup(buttons)
     pn = get_pronoun(uid).capitalize()
     sent = await ctx.bot.send_message(
@@ -3855,6 +4028,11 @@ async def _promote_next_confirming(ctx, chat_id, uid):
             l, pn, nxt.get("phone_note", ""),
             nxt.get("forward_source", ""),
             hl_stage=nxt.get("awaiting_highlights", False))
+        if nxt.get("resumed"):
+            _RESUMED_DRAFTS.add(nxt["listing_id"])
+            text, kb = _confirm_summary(
+                l, pn, nxt.get("phone_note", ""), nxt.get("forward_source", ""),
+                hl_stage=nxt.get("awaiting_highlights", False))
         if nxt.get("several_prices_notice"):
             text = nxt["several_prices_notice"] + "\n\n" + text
         if nxt.get("field_errors"):
@@ -3996,6 +4174,41 @@ async def release_pending_steps(ctx, uid, chat_id, keep_guided=False):
     return cleared
 
 
+async def draft_drop_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """PHOTOFIX6 E: cfm:drop:<id> asks again, cfm:dropyes:<id> deletes the unsaved draft and shows the next one,
+    cfm:dropno:<id> puts the card back.  A deletion cannot be undone, so it never happens on the first tap."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    _, action, lid = q.data.split(":", 2)
+    row = db.get_listing(lid)
+    if not row or row.get("broker_id") != uid or row.get("status") not in SAVEABLE_STATUSES:
+        await q.edit_message_text(_draft_drop_text(uid, "gone"), reply_markup=menu_button_keyboard())
+        return
+    if action == "drop":
+        await q.edit_message_text(_draft_drop_text(uid, "ask"), reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton(DRAFT_DROP_TEXT["vi"]["yes"], callback_data=f"cfm:dropyes:{lid}"),
+            InlineKeyboardButton(DRAFT_DROP_TEXT["vi"]["no"], callback_data=f"cfm:dropno:{lid}")]]))
+        return
+    if action == "dropno":
+        confirming = ctx.user_data.get(_cc.CK()) or {}
+        text, kb = _confirm_summary(row, get_pronoun(uid), confirming.get("phone_note", ""))
+        await q.edit_message_text(text, reply_markup=kb)
+        return
+    result = listing_rules.change_listing_status(uid, lid, "deleted", source="bot")
+    if not result.get("ok"):
+        await q.edit_message_text(_draft_drop_text(uid, "gone"), reply_markup=menu_button_keyboard())
+        return
+    if (ctx.user_data.get(_cc.CK()) or {}).get("listing_id") == lid:
+        ctx.user_data.pop(_cc.CK(), None)
+    ctx.user_data[_cc.QK()] = [e for e in (ctx.user_data.get(_cc.QK()) or []) if e.get("listing_id") != lid]
+    _RESUMED_DRAFTS.discard(lid)
+    log.info("draft dropped by broker uid=%s listing=%s", uid, lid)
+    await q.edit_message_text(_draft_drop_text(uid, "done", n=len(_unsaved_drafts(uid))))
+    if not ctx.user_data.get(_cc.CK()):
+        await _promote_next_confirming(ctx, q.message.chat_id, uid)
+
+
 async def drafts_resume_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """[Mở lại tin nháp]: queue the unsaved drafts again and show the first
     confirmation summary (with its [Đúng rồi, lưu tin] button)."""
@@ -4014,7 +4227,7 @@ async def drafts_resume_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         # CHANNELQ: a draft another channel still holds stays in that channel's line
         if (l["id"] != cur and l["id"] not in queued
                 and _cc.channel_holding(ctx.user_data, l["id"]) in (None, _cc.current())):
-            queue.append({"listing_id": l["id"]})
+            queue.append({"listing_id": l["id"], "resumed": True})
     await q.edit_message_text(f"Em mở lại {len(drafts)} tin nháp nhé 📝")
     if not cur:
         await _promote_next_confirming(ctx, q.message.chat_id, uid)
@@ -4558,7 +4771,8 @@ async def confirm_save_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 # Listing statuses from which the [Đúng rồi, lưu tin] button may save.
 SAVEABLE_STATUSES = ("draft", "pending_info")
 PROCESSED_CARD_TEXT = "Tin này đã xử lý rồi ạ"
-SUMMARY_CARD_PREFIXES = ("cfm:save:", "cfm:edit:", "cfm:area:", "cfm:area_keep:",
+SUMMARY_CARD_PREFIXES = ("cfm:save:", "cfm:edit:", "cfm:drop:", "cfm:dropyes:", "cfm:dropno:",
+                         "cfm:area:", "cfm:area_keep:",
                          "cfm:area0:", "cfm:area1:", "cfm:area2:", "cfm:area3:",
                          "cfm:area4:", "cfm:hl_done:", "cfm:add_hl:")
 
@@ -6480,6 +6694,13 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
                 _log_album_route(entry, key, "new_post")
                 return
         targets = _summary_photo_targets(ctx, uid, confirming) if not caption else []
+        if (not caption and (len(targets) >= 2 or quiet_photos_waiting(uid))
+                and await _photo_into_card_being_edited(
+                    ctx, uid, entry["chat_id"], entry.get("reply_to_message_id"), confirming,
+                    list(entry["photos"]))):
+            # Review 29/11 #1: Sửa, then an album: it goes into the card at once, like a single photo.
+            _log_album_route(entry, key, "edit_card")
+            return
         if not caption and _quiet_photo_first(uid, ctx, {"kind": "ask" if len(targets) >= 2 else "card"}):
             # FIX5b: an album without text while the summary card waits is held quietly too (as a single photo).
             await _hold_quiet_photos(uid, ctx, entry["chat_id"], entry["photos"],
@@ -7116,6 +7337,10 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                       caption, mg_id, None)
             return
         targets = _summary_photo_targets(ctx, uid, confirming) if not caption else []
+        if (not caption and (len(targets) >= 2 or quiet_photos_waiting(uid))
+                and await _photo_into_card_being_edited(
+                    ctx, uid, msg.chat.id, msg.message_id, confirming, [file_id])):
+            return
         if not caption and _quiet_photo_first(uid, ctx, {"kind": "ask" if len(targets) >= 2 else "card"}):
             # FIX5b (TEST7 ca 1/2/3): with the summary card on screen the photo asked at once (or joined an old
             # question) and FIX5 never ran.  Now it waits quietly for the post text; after 5 minutes this same

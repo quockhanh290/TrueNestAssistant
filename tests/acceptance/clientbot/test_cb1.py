@@ -556,13 +556,17 @@ def test_text_that_reads_nothing_mid_flow_changes_nothing_and_asks_again(env):
     assert d["parsed"] == before["parsed"] and d["step"] == "budget" and datas(out, "rb:bud:" + d["token"])
 
 
-def test_edit_clears_fields_and_makes_the_old_ok_button_stale(env):
+def test_edit_keeps_fields_and_makes_the_old_ok_button_stale(env):
+    # 1e44f422 (UX bot khách đợt 1, 1.3): Rewrite no longer clears the read fields - they stay until new text
+    # arrives and is merged on top (pinned in ux_renter_bot/test_uxr_confirm_first.py). What stays from CB1:
+    # the confirm button shown before Rewrite must not save anything once the draft went back to writing.
     prod("renter.feat_renter")
     env.say(U1, FULL_VI)
     d = env.draft(U1)
+    assert d["parsed"], "setup: the request was read"
     env.tap(U1, "rb:edit:" + d["token"])
     d2 = env.draft(U1)
-    assert d2["step"] == "text" and d2["token"] != d["token"] and d2["parsed"] == {}
+    assert d2["step"] == "text" and d2["parsed"] == d["parsed"]
     env.tap(U1, "rb:ok:" + d["token"])
     assert env.reqs(U1) == [] and env.last_answers
 
@@ -728,10 +732,18 @@ def test_close_needs_two_taps_and_a_second_close_says_already_closed(env):
     out = env.tap(U1, "rb:close:" + rid)
     assert data_with(out, "rb:closeyes:" + rid) and data_with(out, "rb:closeno:" + rid)
     assert env.reqs(U1)[0]["status"] == "open"
-    first = env.tap(U1, "rb:closeyes:" + rid)
+    confirm_msg = 900_001
+    first = env.tap(U1, "rb:closeyes:" + rid, message_id=confirm_msg)
     assert env.reqs(U1)[0]["status"] == "closed" and first
     assert env.q("SELECT status FROM clients WHERE id=?", "renter-client:" + rid)[0]["status"] == "cancelled"
     n_queue = len(env.queue())
+    # BTNLOCK 3ab76f13 (24/11): rb:closeyes is a kind-G lock - a second tap on the SAME message is answered by the
+    # lock and never reaches the close again.
+    again = env.tap(U1, "rb:closeyes:" + rid, message_id=confirm_msg)
+    assert env.reqs(U1)[0]["status"] == "closed" and env.last_answers
+    assert again == [], f"the locked button reached the close again: {again}"
+    assert len(env.queue()) == n_queue
+    # A Close button on another message (an older view) still says the request is already closed.
     second = env.tap(U1, "rb:closeyes:" + rid)
     assert env.reqs(U1)[0]["status"] == "closed" and env.last_answers
     assert second and second[0]["text"] != first[0]["text"]

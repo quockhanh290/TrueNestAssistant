@@ -43,7 +43,15 @@
     return 'past';
   }
   var VWK = { confirm: 'primary', done: 'primary', deal: 'primary', rebook: 'primary', resched: 'soft', decline: 'danger', cancel: 'danger', noshow: 'danger' };
+  /* OUTCOMEUI (Khanh 29/11): buổi xem của khách TrueNest còn câu hỏi kết quả (máy chủ báo truenest + outcome_open) thì Đã xem / Khách không đến
+   * thành "Ghi kết quả", mở thẳng /viewings/:id/outcome (Hub > Lịch xem > dòng = 2 chạm). Buổi khách riêng giữ nguyên. */
+  function outcomeOpen(v, kind) { return v.truenest === true && v.outcome_open === true && v.status === 'scheduled' && (kind === 'await' || kind === 'past'); }
+  /* Đã ghi đủ kết quả từng căn (bot hoặc app) nhưng buổi vẫn "scheduled": không còn câu hỏi, bỏ nút Đã xem / Khách không đến cũ. */
+  function outcomeDone(v, kind) { return v.truenest === true && v.outcome_open === false && v.outcome_happened !== false && v.status === 'scheduled' && (kind === 'await' || kind === 'past'); }
+  function outcomePath(v) { return '/viewings/' + encodeURIComponent(v.id) + '/outcome'; }
   function actionsHtml(v, kind) {
+    if (outcomeOpen(v, kind)) return '<div class="v3-vw__act">' + goLink(outcomePath(v), I.check(16) + 'Ghi kết quả', 'tn-btn tn-btn--primary v3-vw__btn v3-vw__btn--primary', ' data-outcome="' + esc(v.id) + '"') + '</div>';
+    if (outcomeDone(v, kind)) return '';
     var acts = [], id = esc(v.id);
     function b(act, cls, icon, text) { return '<button type="button" class="tn-btn ' + cls + ' v3-vw__btn v3-vw__btn--' + (VWK[act] || 'soft') + '" data-vw="' + act + '" data-id="' + id + '">' + I[icon](16) + text + '</button>'; }
     if (kind === 'pending') acts = [b('resched', 'tn-btn--soft', 'clock', 'Đổi giờ'), b('decline', 'tn-btn--danger', 'close', 'Từ chối')];
@@ -189,11 +197,12 @@
 
   /* Dòng gọn (mẫu 38): giờ, tên, căn, nhãn trạng thái; không nút, không liên kết lồng; chạm cả dòng mở chi tiết. */
   function row(v, kind) {
-    var id = esc(v.id), dt = v.scheduled_at == null ? { t: '—', s: '' } : UI.splitDT(v.scheduled_at), when = whenText(v, kind), fb = feedbackLines(v), target = v.target || '/viewings/' + encodeURIComponent(v.id);
+    var id = esc(v.id), dt = v.scheduled_at == null ? { t: '—', s: '' } : UI.splitDT(v.scheduled_at), when = whenText(v, kind), fb = feedbackLines(v), target = v.target || '/viewings/' + encodeURIComponent(v.id), oc = outcomeOpen(v, kind);
+    if (oc) target = outcomePath(v);
     return '<article class="tn-card v3-vw v3-vw--row" role="link" tabindex="0" data-viewing="' + id + '" data-card="' + id + '" data-go="' + esc(target) + '">' +
       '<div class="v3-vw__top"><span class="v3-vw__tm v3-num">' + esc(dt.t) + '<small>' + esc(dt.s) + '</small></span>' +
       '<div class="v3-vw__b"><b class="v3-vw__who">' + esc(v.client_name || 'Khách') + (v.source_label ? ' ' + UI.pill(v.source_label, 'soon') : '') + '</b>' +
-      (vwTitleLine(v) ? '<span class="v3-vw__sub">' + esc(vwTitleLine(v)) + '</span>' : '') + (when ? '<span class="v3-vw__sub">' + esc(when) + '</span>' : '') + '</div>' + vwStatusPill(v) + '</div>' +
+      (vwTitleLine(v) ? '<span class="v3-vw__sub">' + esc(vwTitleLine(v)) + '</span>' : '') + (when ? '<span class="v3-vw__sub">' + esc(when) + '</span>' : '') + '</div>' + (oc ? UI.pill('Ghi kết quả', 'soon', 'clock') : outcomeDone(v, kind) ? UI.pill('Đã ghi kết quả', 'open', 'check') : vwStatusPill(v)) + '</div>' +
       (fb ? '<div class="v3-vw__fb">' + esc(fb) + '</div>' : '') + '</article>';
   }
   function enterToGo(ctx) {
@@ -248,6 +257,8 @@
     handle = UI.load(list, function () { return API.viewings('all'); }, function (data) {
       var nowSec = Date.now() / 1000;
       var all = (data.viewings || []).slice(), aw = (data.awaiting_feedback || []).slice().sort(function (a, b) { return Number(b.scheduled_at) - Number(a.scheduled_at); }), awaiting = {};
+      /* OUTCOMEUI: buổi TrueNest đã ghi đủ kết quả rời "Chưa ghi kết quả" sang "Đã qua" (máy chủ vẫn xếp nó vào chờ phản hồi). */
+      aw = aw.filter(function (v) { return !(v.truenest === true && v.outcome_open === false); });
       aw.forEach(function (v) { awaiting[v.id] = true; });
       var kind = {};
       all.forEach(function (v) { kind[v.id] = kindOf(v, awaiting, nowSec); });

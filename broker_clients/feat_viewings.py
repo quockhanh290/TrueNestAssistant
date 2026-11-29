@@ -1242,6 +1242,11 @@ async def vw_outcome_home(update, ctx):
         if info and info.get("happened") is False:
             await q.edit_message_text("Buổi xem này đã ghi khách không đến rồi ạ.")
             return
+        had = ((info or {}).get("outcomes") or {}).get(listing_id)
+        if had:
+            # OUTCOMEUI: the app (or an earlier tap) already wrote this home; an old message must not overwrite it.
+            await q.edit_message_text("Căn này đã ghi %s rồi ạ." % feat_remind_viewings.OUTCOME_DONE.get(had, had))
+            return
         deal_outcome.record_listing_outcome(uid, vid, listing_id, outcome, "bot")
     except (LookupError, ValueError, IndexError):
         await q.edit_message_text("Lịch này không còn nữa.", reply_markup=menu_button_keyboard())

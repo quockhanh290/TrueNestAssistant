@@ -238,7 +238,9 @@ class TestManyOrNone(RentedCase):
     async def test_no_home_named_offers_the_five_newest_live_homes(self):
         """Red on main ('Cho thuê rồi nhé' reads as a listing / off-topic). Khanh 11/11 (Q2): a notice
         that names no home shows at most 5 of the broker's NEWEST live homes, one button each, plus
-        a way to the full list. Q3: a draft is never offered. Another broker's home never shows."""
+        a way to the full list. Another broker's home never shows.
+        Q3 (a draft is never offered) was reversed by Khanh 28/11: BWFIX3 05609f27 puts draft / pending_info in
+        rented_notice.LIVE_STATUSES, so the newest draft (Vinpearl) is now one of the five."""
         uid, other = self.broker(), self.broker()
         names = ["Hiyori Garden Tower", "The Monarchy", "Azura", "Sơn Trà Ocean View",
                  "Muong Thanh", "F.Home", "Blooming Tower"]
@@ -254,22 +256,29 @@ class TestManyOrNone(RentedCase):
         self.assert_no_new_post(uid, before)
         offered = self.ids_offered(lids + [draft, theirs], mark)
         newest = [r["id"] for r in db.list_broker_listings(
-            uid, limit=5, statuses=["submitted"])]
+            uid, limit=5, statuses=["submitted", "draft"])]
         self.assertEqual(len(newest), 5)
-        self.assertEqual(offered, set(newest), "want exactly the 5 newest live homes")
+        self.assertIn(draft, newest, "setup: the draft is the newest home")
+        self.assertEqual(offered, set(newest), "want exactly the 5 newest unrented homes, the draft included")
+        self.assertNotIn(theirs, offered, "another broker's home was offered")
         self.assertTrue(self.offers_list(mark), "no way to the full list")
         await self.tap_home(uid, newest[-1], mark, max_taps=2)
-        self.assertEqual(self.snapshot(uid)[newest[0]], "submitted")
+        self.assertEqual(self.snapshot(uid)[newest[0]], before[newest[0]], "a home the broker did not tap changed")
 
     async def test_no_home_fits_says_so_and_offers_the_list(self):
-        """Red on main (new-post basket). The broker owns only a Hiyori home: nothing is offered
-        to mark, nothing is created, and the answer leads to his home list."""
+        """Red on main (new-post basket). The broker owns only a Hiyori home and names Monarchy: nothing
+        is created, nothing changes by itself, and the answer leads to his home list.
+        RENTDRAFT 23963a64 (Khanh 28/11): when the name fits no home, his newest unrented homes are offered
+        as tap-to-mark buttons (said as a suggestion), so the Hiyori home is now offered - never auto-marked,
+        never a single 'is it this one?' question."""
         uid = self.broker()
         hiyori = self.home(uid, building="Hiyori Garden Tower", floor=12)
         before = self.snapshot(uid)
         mark = await self.notice(uid, MAIN)
         self.assert_no_new_post(uid, before)
-        self.assertEqual(self.ids_offered([hiyori], mark), set())
+        self.assertEqual(self.ids_offered([hiyori], mark), {hiyori})
+        said = " ".join(m.get("text") or "" for m in self.outbox[mark:])
+        self.assertIn("chưa thấy căn nào khớp", said, "the offer must say the name matched nothing")
         self.assertTrue(self.offers_list(mark), "no way to the home list")
         self.assertEqual(self.snapshot(uid), before)
 
@@ -445,11 +454,14 @@ class TestGate1(RentedCase):
 
     async def test_rented_phrase_with_only_a_price_stays_a_post(self):
         """Spec 2.2 / Q6: a price with a unit marks an offer, even with 'đã cho thuê' and no rooms,
-        area or phone. It is taken as a post as today; no home is offered (mutation R4)."""
+        area or phone. It is taken as a post as today; no home is offered (mutation R4).
+        BWFIX B 03a5a0a0 (28/11): when the price equals one of the broker's LIVE homes, the bot asks to mark
+        that home instead. The sentences here carry 12tr / 13 triệu, so the home is priced 9tr: no live home
+        has the price and the old rule still holds (the matching-price case is pinned below)."""
         for key, text in PRICED.items():
             with self.subTest(key):
                 uid = self.broker()
-                lid = self.home(uid)
+                lid = self.home(uid, price_vnd=9_000_000)
                 mark = len(self.outbox)
                 await self.hand_text(uid, text)
                 self.assertEqual(self.ids_offered([lid], mark), set(), key)
@@ -457,6 +469,17 @@ class TestGate1(RentedCase):
                                 f"{key}: not taken as a post: {self.shape(uid)}")
                 await self.drain(12)
                 self.assertEqual(db.get_listing(lid)["status"], "submitted", key)
+
+    async def test_rented_phrase_with_the_price_of_a_live_home_asks_to_mark_it(self):
+        """BWFIX B 03a5a0a0: same sentence, but the broker's live home is 12tr: the bot offers that home
+        (a question, not an automatic mark) and makes no new post."""
+        uid = self.broker()
+        lid = self.home(uid, price_vnd=12_000_000)
+        before = self.snapshot(uid)
+        mark = await self.notice(uid, PRICED["tr_thang"])
+        self.assert_no_new_post(uid, before)
+        self.assertEqual(self.ids_offered([lid], mark), {lid})
+        self.assertEqual(db.get_listing(lid)["status"], "submitted", "marked before the broker tapped")
 
     async def test_long_text_with_rented_phrase_is_not_a_notice(self):
         """Spec 2.2: over 160 characters is not a notice even with 'đã cho thuê' and no price,
