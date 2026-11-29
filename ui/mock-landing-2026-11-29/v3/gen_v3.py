@@ -1,0 +1,74 @@
+"""Sinh v3/index.html: moi khoi = mot tinh nang + noi dau cua no, cao mot man hinh, scroll-snap. Chay: python gen_v3.py"""
+import pathlib
+HERE = pathlib.Path(__file__).resolve().parent
+DAISY = 'https://t.me/truenest_assistant_stagingbot'
+EMBER = 'https://t.me/truenest_sale_stagingbot'
+
+
+def img(path, cls, alt, dark=True):
+    d = f'<img class="d" src="{path[:-4]}-toi.jpg" alt="" width="600" height="1298" loading="lazy">' if dark else ''
+    return f'<figure class="phone"><img class="l" src="{path}" alt="{alt}" width="600" height="1298" loading="lazy">{d}<figcaption>{cls}</figcaption></figure>'
+
+
+def wait(label):
+    return f'<figure class="phone wait"><div>Ảnh chờ dựng<br><b>{label}</b></div><figcaption>Chat</figcaption></figure>'
+
+
+def block(n, who, q, p, chat, app, last=False, lang=''):
+    c = img(chat[0], 'Chat với bot', chat[1]) if chat else wait('chat với bot')
+    a = img(app[0], 'Mini app', app[1], app[2] if len(app) > 2 else True)
+    bid = f'b{n}' + ('e' if 'data-l="en"' in lang else '')
+    return (f'<section class="blk" id="{bid}"{lang}><div class="wrap"><div class="txt"><span class="who">{who}</span>'
+            f'<h2>{q}</h2><p>{p}</p></div><div class="pair">{c}{a}</div></div></section>')
+
+
+MG = 'Daisy · Môi giới'
+KH = 'Ember · Người thuê'
+B = []
+B.append(block(1, MG, 'Vẫn còn quản lý tin đăng cho thuê thủ công?',
+               'Daisy giúp bạn quản lý các căn cho thuê. Chỉ việc chuyển tiếp tin đăng, hoặc thêm Daisy vào nhóm Telegram có sẵn. Thiếu thông tin thì bổ sung 1–2 chạm, hoặc tự quản lý ngay trong mini app.',
+               ('assets/chat-b1.jpg', 'Daisy tóm tắt tin chuyển tiếp'), ('assets/app-b1.jpg', 'Quản lý căn')))
+B.append(block(2, MG, 'Giới thiệu căn không hợp, mất công mà không chốt được khách?',
+               'Nhập nhu cầu khách một lần. Daisy xếp căn hợp nhất trong kho của bạn, bạn chọn tới 3 căn để gửi.',
+               ('assets/chat-b2.jpg', 'Lưu khách, Tìm tin phù hợp'), ('../assets/mg-khop.jpg', 'Căn hợp với khách')))
+B.append(block(3, MG, 'Có khách mà thiếu căn, lại phải đăng Facebook ngồi chờ?',
+               'Bấm Đăng tìm liên môi giới: nhu cầu tới các môi giới có căn khớp. Tên và số điện thoại khách được giấu.',
+               ('assets/chat-b3.jpg', 'Xác nhận đăng tìm'), ('../assets/mg-dang-tim.jpg', 'Chưa có căn khớp, Đăng tìm liên môi giới')))
+B.append(block(4, MG, 'Căn đã thuê rồi mà vẫn bị chuyển tiếp khắp nhóm?',
+               'Căn quá 60 ngày chưa xác nhận còn trống sẽ tự ẩn khỏi danh sách gửi. Cần thì bật Hiện cả căn cũ.',
+               None, ('../assets/mg-het-han.jpg', 'Công tắc Hiện cả căn cũ')))
+
+K = []
+K.append(block(11, KH, 'Hỏi đi hỏi lại từng môi giới cùng một việc?',
+               'Nói nhu cầu một lần. Ember gửi tới các môi giới có căn hợp.', None, ('../assets/kh-nhu-cau.jpg', 'Màn nhu cầu thuê'), lang=' data-l="vi"'))
+K.append(block(12, KH, 'Không có nguồn tin cậy, toàn spam không liên quan?',
+               'Chỉ nhận căn khớp khu vực, giá, số phòng. Mỗi lượt tối đa 5 môi giới, không ai nhắn thẳng cho bạn.', None, ('../assets/kh-de-xuat.jpg', 'Màn Đề xuất'), lang=' data-l="vi"'))
+K.append(block(13, KH, 'Tự hẹn giờ xem nhà với từng người?',
+               'Chọn giờ rảnh trong app, môi giới chốt một giờ. Ember nhắc bạn trước buổi xem.', None, ('../assets/kh-chon-gio.jpg', 'Chọn giờ rảnh'), lang=' data-l="vi"'))
+K.append(block(14, KH, 'Môi giới không nói được ngôn ngữ của mình?',
+               'Dùng bot bằng English, Tiếng Việt, Русский, 中文, 한국어.', None, ('../assets/kh-trang-chinh.jpg', 'Trang chính Ember', False), lang=' data-l="vi"'))
+KE = []
+KE.append(block(11, KH, 'Asking every agent the same questions?', 'Say what you need once. Ember sends it to agents with matching homes.', None, ('../assets/kh-trang-chinh-en.jpg', 'Ember home', False), lang=' data-l="en"'))
+KE.append(block(12, KH, 'No trusted source, just irrelevant spam?', 'You only get homes matching area, budget and bedrooms. Up to 5 agents per round, nobody messages you directly.', None, ('../assets/kh-de-xuat-en.jpg', 'Offers'), lang=' data-l="en"'))
+KE.append(block(13, KH, 'Arranging every viewing yourself?', 'Pick free times in the app; the agent confirms one. Ember reminds you before the viewing.', None, ('../assets/kh-chon-gio.jpg', 'Pick free times'), lang=' data-l="en"'))
+KE.append(block(14, KH, 'Agents who do not speak your language?', 'Use the bot in English, Tiếng Việt, Русский, 中文 or 한국어.', None, ('../assets/kh-trang-chinh-en.jpg', 'Ember home', False), lang=' data-l="en"'))
+
+SOON = ('<section class="blk soon" id="sap-co"><div class="wrap"><div class="txt"><span class="who">Sắp có</span><h2>Còn nhiều việc nữa đang làm.</h2>'
+        '<ul class="sooner"><li>Gõ @bot ở bất kỳ chat nào, ra căn dạng dòng <em>sắp có</em></li><li>Trang căn tự theo khách <em>sắp có</em></li>'
+        '<li>Trợ lý soạn sẵn tin, bạn bấm gửi <em>sắp có</em></li></ul>'
+        f'<div class="btns"><a class="btn btn-primary" href="{DAISY}">Mở Daisy</a><a class="btn btn-ghost" href="{EMBER}">Mở Ember</a></div>'
+        '<p class="mono-h">Bản thử · Đà Nẵng · Liên hệ: <span class="ph">[chờ Khanh]</span></p></div></div></section>')
+
+HEAD = '''<!doctype html>
+<html lang="vi" data-palette="cl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrueNest · Trợ lý ảo cho thuê nhà Đà Nẵng</title>
+<link rel="stylesheet" href="../../../webapp/static/v3/tokens.css"><link rel="stylesheet" href="../v2/fonts.css"><link rel="stylesheet" href="v3.css">
+<script>(function(){var q=new URLSearchParams(location.search),s=q.get('scheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-scheme',s);document.documentElement.setAttribute('data-lang',q.get('lang')==='en'?'en':'vi');window.__q=q})();</script></head>'''
+TOP = ('<header class="top"><a class="brand" href="#b1"><i></i>TrueNest</a><nav><a href="#b1">Môi giới</a><a id="navKh" href="#b11">Người thuê</a></nav>'
+       '<div class="ctl"><button class="chip" id="langBtn" type="button" aria-label="Language">VI / EN</button><button class="chip" id="schemeBtn" type="button" aria-label="Sáng / Tối">◐</button></div></header>')
+JS = ('var d=document.documentElement;document.getElementById("schemeBtn").onclick=function(){d.setAttribute("data-scheme",d.getAttribute("data-scheme")==="dark"?"light":"dark")};'
+      'document.getElementById("langBtn").onclick=function(){var e=d.getAttribute("data-lang")!=="en";d.setAttribute("data-lang",e?"en":"vi");document.getElementById("navKh").setAttribute("href",e?"#b11e":"#b11")};')
+html = HEAD + '<body>' + TOP + '<main>' + ''.join(B) + ''.join(K) + ''.join(KE) + SOON + '</main><script>' + JS + '</script></body></html>'
+(HERE / 'index.html').write_text(html, encoding='utf-8')
+print('ok')
