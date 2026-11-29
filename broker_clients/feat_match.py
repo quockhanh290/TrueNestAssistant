@@ -701,8 +701,8 @@ async def notify_matching_brokers(ctx, request_id, only_broker=None):
         uid = rec["broker_id"]
         due = db.broker_quiet_until(uid, db.core._now())    # QUIETPRON: this lead waits for his quiet hours
         if due > db.core._now():
-            from db import notify as _db_notify
-            _db_notify.queue_notification("xbroker_lead", request_id, {"broker_id": uid}, not_before=due)
+            from db.notify import queue_notification as _hold_row
+            _hold_row("xbroker_lead", request_id, {"broker_id": uid}, not_before=due)
             continue
         scored = rec["items"]
         trial_left = rec["trial_left"]
@@ -1126,10 +1126,11 @@ async def send_outbox_notifications(ctx):
                 if payload.get("broker_id") and payload.get("text"):
                     await ctx.bot.send_message(chat_id=payload["broker_id"], text=payload["text"])
             elif n["ntype"] == "match_close":
+                from db.notify import queue_notification as _hold_row
                 for notice in (n.get("payload") or {}).get("notices", []):
                     due = db.broker_quiet_until(notice["broker_id"], db.core._now())   # QUIETPRON
                     if due > db.core._now():
-                        db_notify.queue_notification("match_close", n.get("request_id"),
+                        _hold_row("match_close", n.get("request_id"),
                                                      {"notices": [notice]}, not_before=due)
                         continue
                     await ctx.bot.send_message(chat_id=notice["broker_id"], text=notice["text_vi"])
