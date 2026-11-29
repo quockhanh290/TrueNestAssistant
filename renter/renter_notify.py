@@ -325,6 +325,9 @@ def _still_due(conn, row, request, now):
         from renter import renter_followup
         if not renter_followup.notice_still_due(conn, row, request):
             return False
+    if kind == "notice:listing_changed":            # RENTNOTIFY3: recheck home / request / Skip at send time
+        from renter import renter_listing_watch
+        return renter_listing_watch.notice_still_due(conn, row, request)
     if kind == "notice:no_offer":
         ids = json.loads(request["match_request_ids"] or "[]")
         if ids:

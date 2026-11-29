@@ -112,3 +112,50 @@ def changed(listing_id, before, path=None):
     except Exception:
         log.exception("listing watch failed for %s", listing_id)
         return 0
+
+
+def notice_still_due(conn, row, request):
+    """At send time: does the home still look the way this notice says? (called from renter_notify._still_due)
+
+    Dropped (and logged) when the request is closed, the renter has pressed Skip on the home since, the home is gone,
+    a 'rented' notice meets a home that is open again, or a price / bedrooms notice meets a home whose current value
+    is back to the one the renter already saw."""
+    payload = json.loads(row["payload"] or "{}")
+    listing_id, change = payload.get("listing_id"), payload.get("change")
+    reason = None
+    if request["status"] not in OPEN:
+        reason = "request %s" % request["status"]
+    elif conn.execute("SELECT 1 FROM renter_offer_skips WHERE request_id=? AND listing_id=?",
+                      (row["request_id"], listing_id)).fetchone():
+        reason = "renter skipped the home"
+    else:
+        current = conn.execute("SELECT parsed, status FROM tg_listings WHERE id=?", (listing_id,)).fetchone()
+        if not current:
+            reason = "home gone"
+        elif change == "rented":
+            if current["status"] != "rented":
+                reason = "home is open again"
+        elif change in ("price", "bedrooms"):
+            parsed = json.loads(current["parsed"] or "{}")
+            now_value = _int(parsed.get("price_vnd" if change == "price" else "bedrooms"))
+            if now_value is not None and now_value == _int(payload.get("old")):
+                reason = "%s is back to %s" % (change, payload.get("old"))
+            elif _cancels_unsent(conn, row, payload):
+                reason = "%s went %s>%s and back before any was sent" % (change, payload.get("new"), payload.get("old"))
+    if reason:
+        log.info("listing notice %s dropped at send time: %s", row["id"], reason)
+    return reason is None
+
+
+def _cancels_unsent(conn, row, payload):
+    """True when an earlier notice of the same request, home and change that never left (sent_at empty) went the
+    opposite way: a -> b then b -> a. The renter never saw b, so 'was b' would mean nothing to him."""
+    for other in conn.execute(
+            "SELECT payload FROM renter_message_queue WHERE request_id=? AND kind=? AND sent_at IS NULL"
+            " AND id<>? AND (created_at<? OR (created_at=? AND id<?))",
+            (row["request_id"], KIND, row["id"], row["created_at"], row["created_at"], row["id"])).fetchall():
+        before = json.loads(other["payload"] or "{}")
+        if (before.get("listing_id") == payload.get("listing_id") and before.get("change") == payload.get("change")
+                and before.get("old") == payload.get("new") and before.get("new") == payload.get("old")):
+            return True
+    return False
