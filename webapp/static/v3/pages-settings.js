@@ -164,8 +164,8 @@
     whatsapp: { name: 'WhatsApp', icon: 'smartphone', acc: 'green', label: 'Số WhatsApp', ph: '+84 905 123 456', mode: 'tel',
       bad: 'Số WhatsApp chưa đúng, nhập số có mã nước như +84 905 123 456 hoặc số 0905 123 456.' }
   };
-  var CT_SRC = { phone: 'Lấy từ số điện thoại của bạn', telegram: 'Lấy từ Telegram của bạn', bridge: 'Lấy từ WhatsApp đã liên kết' };
-  var CT_IDLE = 'Gọi luôn hiện. Kênh nào bạn tắt thì nút đó không hiện trên trang bạn gửi cho khách.';
+  var CT_SRC = { phone: 'Lấy từ số điện thoại hồ sơ', telegram: 'Lấy từ tên Telegram của tài khoản', bridge: 'Lấy từ WhatsApp đã liên kết' };
+  var CT_IDLE = 'Gọi luôn hiện. Kênh nào tắt thì nút đó không hiện trên trang chia sẻ gửi khách.';
   function ctShown(c) {
     var ch = (c && c.channels) || {};
     return CT_ORDER.filter(function (k) {
@@ -207,8 +207,8 @@
     return chips.length ? chips.join('') : '<span class="tn-fnote">Chưa có nút liên hệ nào.</span>';
   }
   function ctHtml(p, d) {
-    return '<p class="v3-note">' + I.phone(16) + '<span>Khách mở trang bạn gửi sẽ thấy các nút này để nhắn bạn. Số điện thoại gọi lấy từ hồ sơ.</span></p>' +
-      '<div class="tn-card v3-card v3-ct-pv"><div class="v3-spost-pv__h"><b>Khách thấy trên trang bạn gửi</b></div><div class="v3-ct-pv__c" data-ct-pv>' + ctPreview(p.phone, d) + '</div></div>' +
+    return '<p class="v3-note">' + I.phone(16) + '<span>Khách mở trang chia sẻ sẽ thấy các nút này để nhắn tin. Số điện thoại gọi lấy từ hồ sơ.</span></p>' +
+      '<div class="tn-card v3-card v3-ct-pv"><div class="v3-spost-pv__h"><b>Khách thấy trên trang chia sẻ</b></div><div class="v3-ct-pv__c" data-ct-pv>' + ctPreview(p.phone, d) + '</div></div>' +
       CT_ORDER.map(function (k) { return ctCard(k, d[k]); }).join('') +
       '<p class="tn-fnote v3-spost__msg" data-ct-msg role="status">' + CT_IDLE + '</p>';
   }
@@ -238,7 +238,7 @@
       var pv = body.querySelector('[data-ct-pv]'); if (pv) pv.innerHTML = ctPreview(phone, draft);
       var d = isDirty();
       PF.setClosingConfirm(changed());
-      say(d ? (neverSaved ? 'Chưa lưu: bấm Lưu thông tin liên lạc để các nút này hiện cho khách.' : 'Chưa lưu: bấm Lưu thông tin liên lạc để áp dụng cho trang bạn gửi.') : CT_IDLE, d ? 'is-dirty' : '');
+      say(d ? (neverSaved ? 'Chưa lưu: bấm Lưu thông tin liên lạc để các nút này hiện cho khách.' : 'Chưa lưu: bấm Lưu thông tin liên lạc để áp dụng cho trang chia sẻ.') : CT_IDLE, d ? 'is-dirty' : '');
       App.refreshChrome();
     }
     UI.load(body, function () { return API.profile(); }, function (p) {
@@ -246,7 +246,7 @@
       neverSaved = !c.saved; saved = clone(c.channels || {}); draft = clone(c.channels || {});
       return ctHtml({ phone: phone }, draft);
     }, { what: 'thông tin liên lạc', skeleton: UI.skWrap(UI.skRows(4, 'tile')),
-      errorHtml: function (e) { return U3.failure(e, 'Không tải được thông tin liên lạc', 'Kiểm tra mạng rồi thử lại. Thông tin bạn đã lưu không mất.'); },
+      errorHtml: function (e) { return U3.failure(e, 'Không tải được thông tin liên lạc', 'Kiểm tra mạng rồi thử lại. Thông tin đã lưu không mất.'); },
       onData: function () { if (neverSaved) say('Chưa lưu: bấm Lưu thông tin liên lạc để các nút này hiện cho khách.', 'is-dirty'); App.refreshChrome(); },
       onError: function () { saved = null; draft = null; App.refreshChrome(); } });
     body.addEventListener('click', function (e) {
