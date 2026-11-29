@@ -82,6 +82,11 @@ async def _best_effort(label, call, *args, **kwargs):
 
 async def _send_summary_card(ctx, chat_id, text, *, relay_kind="card", **kwargs):
     """Retry one transient Telegram failure without repeating DB work."""
+    from core import group_intake
+    line = group_intake.origin_line(chat_id)       # GROUPPACK: a card of a post from a group says which group
+    if line:
+        import html as _html
+        text = (_html.escape(line) if kwargs.get("parse_mode") == "HTML" else line) + "\n" + text
     try:
         with relay_as(relay_kind) if bridge_db.active_channel(chat_id) else nullcontext():
             return await ctx.bot.send_message(chat_id, text, **kwargs)

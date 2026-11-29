@@ -987,6 +987,8 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                   text_override=None):
     await react_heart(update.message)
     uid = update.effective_user.id
+    from core import group_intake
+    group_intake.note_private_input(uid)   # GROUPPACK: a private message ends "Từ nhóm ..." on the next card
     # text_override: the caption of a lone video (owner popup 07/11).
     text = (text_override if text_override is not None
             else update.message.text or "")
@@ -2392,6 +2394,14 @@ async def _group_flood(update):
     return True
 
 
+async def _private_photo(update, context):
+    from core import group_intake
+    user = getattr(update, "effective_user", None)
+    if user is not None:
+        group_intake.note_private_input(user.id)   # GROUPPACK: a private photo ends "Từ nhóm ..." on the next card
+    return await feat_intake.on_photo(update, context)
+
+
 async def _group_intake(update, context):
     from core import group_intake
     return await group_intake.relay(update, context, on_text=on_text,
@@ -2576,7 +2586,7 @@ def main():
             filters.LOCATION | filters.VIDEO_NOTE | filters.VIDEO |
             filters.ANIMATION), on_unsupported_message))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
-    app.add_handler(MessageHandler(filters.PHOTO, feat_intake.on_photo))
+    app.add_handler(MessageHandler(filters.PHOTO, _private_photo))
     app.add_error_handler(on_error)
     register_jobs(app)
     import graceful_stop

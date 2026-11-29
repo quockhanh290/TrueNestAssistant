@@ -150,6 +150,19 @@ CREATE TABLE IF NOT EXISTS paste_drafts (
 CREATE INDEX IF NOT EXISTS idx_paste_drafts_broker_expiry
     ON paste_drafts(broker_id, expires_at, created_at);
 
+-- GROUPPACK (29/11): groups the bot was added to by a registered broker, and the one-time "one group is enough" advice
+CREATE TABLE IF NOT EXISTS group_memberships (
+    chat_id    INTEGER PRIMARY KEY,
+    broker_id  INTEGER NOT NULL,
+    title      TEXT,
+    added_at   REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_group_memberships_broker ON group_memberships(broker_id);
+CREATE TABLE IF NOT EXISTS group_advice_sent (
+    broker_id  INTEGER PRIMARY KEY,
+    sent_at    REAL NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS listing_duplicate_holds (
     token        TEXT PRIMARY KEY,
     broker_id    INTEGER NOT NULL REFERENCES brokers(user_id),
