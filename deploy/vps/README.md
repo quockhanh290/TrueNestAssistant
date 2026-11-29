@@ -298,5 +298,5 @@ vụ đang bật của env (qua `opsctl restart`), rồi gọi `GET /v1/models` 
 ## Inline mode cho bot môi giới (INLINEMODE 29/11) — việc Khanh làm ở BotFather
 Môi giới gõ `@<bot> 2pn sơn trà` (hoặc `12tr hải châu`, tên toà, mã căn) trong bất kỳ chat nào, chọn căn của chính mình, thẻ căn (ảnh + tóm tắt + link /s/) được chèn vào chat. Code đã có trong `broker_clients/feat_inline.py`; bot chỉ nhận inline khi BotFather bật:
 1. BotFather → `/setinline` → chọn `@truenest_assistant_stagingbot` → placeholder gợi ý: `2pn sơn trà`.
-2. Tuỳ chọn, để căn được ghi "đã gửi" khi môi giới chọn: `/setinlinefeedback` → chọn bot → `Enabled` (100%). Không bật thì thẻ vẫn gửi được, chỉ không ghi nhật ký gửi.
+2. Tuỳ chọn: `/setinlinefeedback` → chọn bot → `Enabled` (100%). Khi bật, lúc môi giới chọn một căn, trang chia sẻ của căn đó được đặt `sent_confirmed_at` (hiện trong danh sách link đã gửi). Không ghi khách nào và không ghi lịch sử gửi. Không bật thì thẻ vẫn gửi được, trang chỉ không hiện trong danh sách link đã gửi.
 3. Bản thật (prod) làm lại hai bước trên cho bot prod khi được duyệt. Môi giới chưa đăng ký thấy nút «Đăng ký TrueNest» mở chat bot, không thấy căn nào.

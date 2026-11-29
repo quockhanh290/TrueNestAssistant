@@ -26,33 +26,13 @@ def _status_refusal(status):
     return _refusal("not_sendable", text)
 
 
-def _pages(broker_id, path, include_prepared):
-    """Live page candidates; inline mode also reuses its still-unconfirmed prepared pages."""
-    if not include_prepared:
-        return share.list_share_pages(broker_id, path=path)
-    import json
-    from contextlib import closing
-    with closing(share.connect(path)) as conn:
-        rows = conn.execute("SELECT * FROM share_pages WHERE broker_id = ? ORDER BY created_at DESC",
-                            (broker_id,)).fetchall()
-    out = []
-    for row in rows:
-        page = dict(row)
-        page["listing_ids"] = json.loads(page["listing_ids"] or "[]")
-        out.append(page)
-    return out
-
-
-def listing_link(broker_id, listing_id, *, path=None, prepared=False, allow_no_photo=False):
+def listing_link(broker_id, listing_id, *, path=None):
     """Return or create the reusable no-client public page for one listing."""
     listing = gate.usable_listing(broker_id, listing_id, path=path)
     if not listing:
         return _refusal("not_found", "Không tìm thấy căn này.")
 
-    sendable = matching.is_sendable(listing) or bool(
-        allow_no_photo and listing.get("status") in matching.SENDABLE_STATUSES
-        and (listing.get("parsed") or {}).get("price_vnd"))
-    if not sendable:
+    if not matching.is_sendable(listing):
         status = listing.get("status")
         if status not in matching.SENDABLE_STATUSES:
             return _status_refusal(status)
@@ -65,7 +45,7 @@ def listing_link(broker_id, listing_id, *, path=None, prepared=False, allow_no_p
         return _refusal("no_public_url", "Chưa có địa chỉ trang công khai.")
 
     min_expiry = _now() + MIN_REUSE_DAYS * 86400
-    reusable = next((page for page in _pages(broker_id, path, prepared)
+    reusable = next((page for page in share.list_share_pages(broker_id, path=path)
                      if not page.get("client_id")
                      and page.get("listing_ids") == [listing_id]
                      and not page.get("cancelled_at")
@@ -76,28 +56,9 @@ def listing_link(broker_id, listing_id, *, path=None, prepared=False, allow_no_p
         reused = True
     else:
         token = share.create_share_page(broker_id, [listing_id], client_id=None,
-                                        lang="vi", path=path, prepared=prepared)
+                                        lang="vi", path=path)
         lang = "vi"
         reused = False
     url = send_rules.share_links(base, token, 1)["url"]
     return {"ok": True, "token": token, "url": url,
             "reused": reused, "lang": lang}
-
-
-def listing_card(broker_id, listing_id, *, template="short", lang=None, path=None,
-                 prepared=False, allow_no_photo=False):
-    """ONE card for a client outside Telegram (Zalo / WhatsApp / walk-in) and for inline mode:
-    the client-message template (link on its own line) plus the reusable /s/ link of the listing.
-    Returns listing_link()'s dict plus ``text``."""
-    out = listing_link(broker_id, listing_id, path=path, prepared=prepared,
-                       allow_no_photo=allow_no_photo)
-    if not out.get("ok"):
-        return out
-    from core import utils
-    from .send_message import build_client_message
-    listing = gate.usable_listing(broker_id, listing_id, path=path)
-    out["text"] = build_client_message(
-        None, [listing], utils.get_pronoun(broker_id),
-        lang or send_rules.default_send_language(None),
-        base_url=send_rules.public_base_url(), token=out["token"], template=template)
-    return out

@@ -15,6 +15,7 @@ class FakeIQ:
     def __init__(self, uid, query):
         self.from_user = SimpleNamespace(id=uid)
         self.query = query
+        self.offset = ""
         self.calls = []
 
     async def answer(self, results, **kw):
@@ -29,6 +30,13 @@ def ask(uid, query):
 
 def titles(results):
     return [r.title for r in results]
+
+
+@pytest.fixture(autouse=True)
+def _no_gap(monkeypatch):
+    monkeypatch.setattr(feat_inline, "MIN_GAP", 0)
+    feat_inline._latest.clear()
+    feat_inline._last_run.clear()
 
 
 @pytest.fixture
@@ -161,6 +169,75 @@ def test_inline_zalo_walkin_and_send_paths_give_same_text_and_link(world):
     composed = send_rules.prepare_send(ME, [lid], None, existing_token=token, template="short",
                                        pronoun=__import__("core.utils", fromlist=["x"]).get_pronoun(ME))
     assert composed["ok"] and composed["message"] == inline_text
+
+
+def test_other_brokers_token_confirms_nothing(world):
+    results, _ = ask(OTHER, "")
+    rid = results[0].id
+    token = rid[len(feat_inline.RESULT_PREFIX):]
+    chosen = SimpleNamespace(result_id=rid, from_user=SimpleNamespace(id=ME))   # ME did not make this page
+    asyncio.run(feat_inline.chosen_inline_result_handler(SimpleNamespace(chosen_inline_result=chosen), None))
+    assert not db.get_share_page(token, bump_view=False)["sent_confirmed_at"]
+
+
+def test_bad_photo_answer_falls_back_to_text_cards(world, caplog):
+    from telegram.error import BadRequest
+
+    class RefusingIQ(FakeIQ):
+        async def answer(self, results, **kw):
+            self.calls.append((list(results), kw))
+            if len(self.calls) == 1:
+                raise BadRequest("WEBDOCUMENT_URL_INVALID")
+
+    iq = RefusingIQ(ME, "")
+    asyncio.run(feat_inline.inline_query_handler(SimpleNamespace(inline_query=iq), None))
+    first, second = iq.calls
+    assert any(type(r).__name__ != "InlineQueryResultArticle" for r in first[0])
+    assert second[0] and all(type(r).__name__ == "InlineQueryResultArticle" for r in second[0])
+    assert [r.id for r in second[0]] == [r.id for r in first[0]]
+
+
+def test_paging_10_per_page_max_20(world):
+    for i in range(25):
+        db.create_listing(ME, status="submitted", parsed={"bedrooms": 2, "district": "Sơn Trà",
+                          "price_vnd": 7000000 + i, "building_name": f"Tower {i}"},
+                          photos=[{"id": "p", "telegram_file_id": "F"}])
+
+    def page(offset):
+        iq = FakeIQ(ME, "tower")
+        iq.offset = offset
+        asyncio.run(feat_inline.inline_query_handler(SimpleNamespace(inline_query=iq), None))
+        return iq.calls[0]
+
+    r0, kw0 = page("")
+    r1, kw1 = page(kw0["next_offset"])
+    assert len(r0) == 10 and kw0["next_offset"] == "10"
+    assert len(r1) == 10 and kw1["next_offset"] == ""          # 20 results at most
+    assert not {r.id for r in r0} & {r.id for r in r1}
+
+
+def test_burst_answers_only_newest_and_one_page_read(world, monkeypatch):
+    monkeypatch.setattr(feat_inline, "MIN_GAP", 0.3)
+
+    async def burst():
+        iqs = [FakeIQ(ME, q) for q in ("m", "mo", "monarchy")]
+        first = asyncio.ensure_future(feat_inline.inline_query_handler(SimpleNamespace(inline_query=iqs[0]), None))
+        await asyncio.sleep(0.05)
+        rest = [asyncio.ensure_future(feat_inline.inline_query_handler(SimpleNamespace(inline_query=q), None))
+                for q in iqs[1:]]
+        await asyncio.gather(first, *rest)
+        return iqs
+
+    iqs = asyncio.run(burst())
+    assert [bool(q.calls) for q in iqs] == [True, False, True]
+
+
+def test_share_pages_read_once_per_query(world, monkeypatch):
+    calls = []
+    real = feat_inline._reusable_tokens
+    monkeypatch.setattr(feat_inline, "_reusable_tokens", lambda b: calls.append(b) or real(b))
+    ask(ME, "")
+    assert calls == [ME]
 
 
 def test_mutation_owner_filter_is_load_bearing(world, monkeypatch):

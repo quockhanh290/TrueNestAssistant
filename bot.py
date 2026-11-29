@@ -2566,7 +2566,8 @@ def main():
     # INLINEMODE 29/11: @bot <query> in any chat -> the broker's own listings as cards.
     from telegram.ext import InlineQueryHandler, ChosenInlineResultHandler
     from broker_clients import feat_inline
-    app.add_handler(InlineQueryHandler(feat_inline.inline_query_handler))
+    # block=False: the per-person update lock would serialise a burst of keystrokes; the handler debounces itself.
+    app.add_handler(InlineQueryHandler(feat_inline.inline_query_handler, block=False))
     app.add_handler(ChosenInlineResultHandler(feat_inline.chosen_inline_result_handler))
     app.add_handler(CommandHandler("skip", feat_listings.cmd_skip_photo_delete))
     app.add_handler(CommandHandler("huy", feat_listings.cmd_cancel_addphoto))
