@@ -195,6 +195,11 @@ def _bedroom_accepts(listing_bedrooms, choices):
     return False
 
 
+def _type_accepted(client_type, listing_type):
+    """MATCHFIX1 (Khanh 29/11): a villa is a house; a client who wants a villa still gets villas only."""
+    return listing_type == client_type or (client_type == "house" and listing_type == "villa")
+
+
 def _accepts_bedroom(listing, client):
     choices = client.get("accepted_bedrooms") or []
     has_studio = _has_studio_choice(choices)
@@ -215,8 +220,8 @@ def _accepts_bedroom(listing, client):
     client_type = _fold(client.get("property_type"))
     if numeric_choices and client_type and client_type != "studio":
         return (_bedroom_accepts(_parsed_number(listing, "bedrooms"), choices)
-                and _fold((listing.get("parsed") or {}).get("property_type"))
-                == client_type)
+                and _type_accepted(
+                    client_type, _fold((listing.get("parsed") or {}).get("property_type"))))
     return _bedroom_accepts(_parsed_number(listing, "bedrooms"), choices)
 
 
@@ -384,7 +389,7 @@ def _passes_hard(listing, client):
            for area in (client.get("excluded_areas") or [])):
         return False
     if (property_type and not studio_client
-            and (parsed.get("property_type") or "").strip() != property_type):
+            and not _type_accepted(property_type, (parsed.get("property_type") or "").strip())):
         return False
     return True
 

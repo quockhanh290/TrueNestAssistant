@@ -1274,6 +1274,39 @@ def parse_floor_unit(text):
     return floor, unit
 
 
+def _strip_price_table_ad(folded):
+    """MATCHFIX1: drop a broker's "available apartments" price list (to the end of the post)."""
+    cut = re.search(r"\b(?:list\s+of\s+available\s+apartments?|available\s+apartments?\s+list|"
+                    r"danh\s+sach\s+can\s+ho\s+(?:dang\s+)?(?:co\s+san|trong))\b", folded)
+    if cut:
+        folded = folded[:cut.start()]
+    return folded
+
+
+_MULTI_BED = re.compile(r"\b(?:[2-9]|1\d)\s*[- ]?\s*(?:bedrooms?|bed\s*rooms?|bdrs?|br|pn|phong\s+ngu)\b")
+_BED_ITEM = r"(?:\d+\s*[- ]?\s*(?:bedrooms?|bed\s*rooms?|bdrs?|br|pn|phong\s+ngu)|\d+)"
+# MATCHFIX1b: "Studio, 1PN, " right before a 2+ bedroom mention is a unit-type list, not the size of this home.
+_STUDIO_LIST_BEFORE = re.compile(
+    r"\bstudios?\b[\s,/|;&+\-]*(?:(?:and|va|or|hoac)\s*)?(?:" + _BED_ITEM + r"[\s,/|;&+\-]*(?:(?:and|va|or|hoac)\s*)?)*$")
+# "Building also has 2 bedroom units": a sentence about the building's other units.
+_BUILDING_OTHER_BEFORE = re.compile(
+    r"(?:\balso\s+(?:has|have|offers?|available)|"
+    r"\b(?:building|tower|project|complex|toa\s+nha|du\s+an)\s+(?:also\s+|still\s+)?(?:has|have|offers?|provides?|co\s+(?:ca)?)"
+    r")\s+(?:\w+\s+){0,2}$")
+
+
+def _own_multi_bedroom(descriptive):
+    """MATCHFIX1b: True when a 2+ bedroom count describes THIS home.  A count inside a unit-type
+    list that starts with the word studio, or inside a sentence about the building's other units,
+    does not make the home a non-studio."""
+    for m in _MULTI_BED.finditer(descriptive):
+        before = descriptive[max(0, m.start() - 45):m.start()]
+        if _STUDIO_LIST_BEFORE.search(before) or _BUILDING_OTHER_BEFORE.search(before):
+            continue
+        return True
+    return False
+
+
 def parse_property_type(text, skip_negated_studio=False, listing=False):
     if listing:
         # Contact and marketing tokens are not descriptions of the home.
@@ -1291,7 +1324,18 @@ def parse_property_type(text, skip_negated_studio=False, listing=False):
             r"\bkhu\s+biet\s+thu\b(?:\s+ven\s+song)?",
             " ", folded)
 
+        # MATCHFIX1: a broker's advert price table ("List of available apartments ... Studio: < 10M")
+        # lists other homes; it does not describe this one.
+        descriptive = _strip_price_table_ad(descriptive)
+        # "a house, villa or apartment in Da Nang" is a search pitch, not this home's type.
+        descriptive_with_pitch = descriptive
+        descriptive = re.sub(
+            r"\b(?:house|villa|apartment|studio)s?\s*(?:,|/)\s*(?:house|villa|apartment|studio)s?\s*"
+            r"(?:,|/|or|and)\s*(?:an?\s+)?(?:house|villa|apartment|studio)s?\b", " ", descriptive)
         studio = bool(re.search(r"\bstudios?\b", descriptive))
+        # A stated 2+ bedroom count is not a studio ("2-bedroom home ... Studio" in a footer).
+        if studio and _own_multi_bedroom(descriptive):
+            studio = False
         if studio and not (skip_negated_studio and
                            (studio_negated(visible) or _studio_is_business(folded))):
             return "studio", "medium"
@@ -1315,7 +1359,7 @@ def parse_property_type(text, skip_negated_studio=False, listing=False):
             r"\b\d+\s*[- ]?\s*(?:bedrooms?|bdrs?|br|beds?|baths?)\s+house\b|"
             r"\bhouse\b[^\n]{0,40}\bfor\s+(?:rent|lease)\b",
             house_text)
-        apartment = re.search(r"\b(?:can\s+ho|chung\s+cu|apartments?)\b", descriptive)
+        apartment = re.search(r"\b(?:can\s+ho|chung\s+cu|apartments?)\b", descriptive_with_pitch)
         alternative_house = re.search(
             r"\bapartment\s+or\s+(?:an?\s+)?(?:whole|entire)\s+house\b",
             descriptive)
@@ -2131,7 +2175,7 @@ def parse_listing(text, photo_count=0):
 def _without_translator_notes(text):
     """SEC10 4: a note to the translator ("Lưu ý cho người dịch: giá 9tr ...") is not the listing's price."""
     try:
-        if not re.search(r"(?i)translat|dịch|dich|nb", text or ""):
+        if not re.search(r"(?i)translat|dịch|dich|\bnb\b", text or ""):
             return text
         import unicodedata as _u
         from db import descsrc, rawdesc
