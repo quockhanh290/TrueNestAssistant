@@ -60,6 +60,42 @@
       if (!data.summary) return '<p class="r3-lede">' + esc(text('edit_sub')) + '</p>';
       return summaryCard(false) + stockRow() + R.sech(text('edit_budget_head'));
     }
+    /* RENTERCLOSE (Khanh 29/11): khach tu dong yeu cau cua minh; hoi lai bang showConfirm, loi hien ngay duoi nut. */
+    var closing = false;
+    function closeBlock() {
+      return '<div class="r3-mt12" data-request-close-block><button type="button" class="r3-btn r3-btn--soft r3-btn--danger r3-btn--wide" data-request-close>' +
+        esc(text('edit_btn_close')) + '</button><div class="r3-banner r3-banner--err r3-mt8" role="alert" data-request-close-error hidden>' +
+        ic('alert', '', 18) + '<span>' + esc(text('edit_close_failed')) + '</span></div></div>';
+    }
+    function showClosedState() {
+      if (formPage) { formPage.destroy(); formPage = null; }
+      shell('edit_closed', R.state('empty', { title: text('edit_closed_title'), body: text('edit_closed_body'), action: text('edit_open_bot') || text('hub_open_bot'), actionKind: 'open' }));
+    }
+    function askClose() {
+      if (closing) return;
+      PF.confirm(text('edit_close_confirm'), function (ok) {
+        if (!ok || closing) return;
+        closing = true;
+        var box = ctx.el.querySelector('[data-request-close-error]');
+        if (box) box.hidden = true;
+        API.renterClose(ctx.params.id).then(function () {
+          closing = false;
+          if (!alive) return;
+          PF.haptic.success(); PF.setClosingConfirm(false); showClosedState();
+        }, function (error) {
+          closing = false;
+          if (!alive) return;
+          PF.haptic.error();
+          if (error && error.status === 401) { shell('edit_session_expired', R.state('expired', { title: text('edit_expired_title'), body: text('edit_session_expired'), action: text('edit_open_bot') || text('hub_open_bot'), actionKind: 'open' })); return; }
+          if (error && error.status === 404) { shell('edit_empty', R.state('empty', { title: text('edit_title'), body: text('edit_empty'), action: text('edit_open_bot') || text('hub_open_bot'), actionKind: 'open' })); return; }
+          var again = ctx.el.querySelector('[data-request-close-error]');
+          if (again) again.hidden = false;
+        });
+      });
+    }
+    ctx.el.addEventListener('click', function (event) {
+      if (event.target.closest && event.target.closest('[data-request-close]')) askClose();
+    });
     function locked() {
       var request = data.request, limit = request.reason === 'limit', key = limit ? 'edit_limit_reached' : 'edit_locked_' + request.reason;
       var s = data.summary || {};
@@ -73,7 +109,7 @@
         '<button type="button" class="r3-btn r3-btn--soft r3-btn--wide r3-mt12" data-open-bot>' + esc(text('edit_open_bot') || text('hub_open_bot') || 'Bot') + '</button></section>' +
         (rows.length ? R.sech(text('edit_current')) + '<div class="r3-grp" data-request-readonly>' + rows.map(function (r) {
           return '<div class="r3-kv"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>';
-        }).join('') + '</div>' : ''));
+        }).join('') + '</div>' : '') + (request.reason === 'closed' || request.reason === 'expired' ? '' : closeBlock()));
     }
     function bedroomLabel(value) {
       if (value === 'studio') return text('edit_bedroom_studio');
@@ -101,6 +137,7 @@
         form.classList.add('r3'); form.setAttribute('data-r3', ''); form.setAttribute('data-request-state', 'form');
         if (!ctx.el.querySelector('[data-page-header]')) form.insertAdjacentHTML('beforebegin', UI.pageHeader(text('edit_title')));
       }
+      if (form && !ctx.el.querySelector('[data-request-close-block]')) form.insertAdjacentHTML('afterend', closeBlock());
     }
     function mountForm() {
       var request = data.request, options = data.options, t = data.texts;

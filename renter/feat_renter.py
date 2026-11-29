@@ -303,7 +303,8 @@ def _saved_view(request_id, lang):
     rows = [[InlineKeyboardButton(text.get("btn_edit_request", lang),
                                   web_app=WebAppInfo(url=webapp_url("/request/" + request_id, ui="v3")))],
             [InlineKeyboardButton(text.get("btn_offers", lang),
-                                  web_app=WebAppInfo(url=webapp_url("/offers/" + request_id, ui="v3")))]]
+                                  web_app=WebAppInfo(url=webapp_url("/offers/" + request_id, ui="v3")))],
+            [_button("btn_close", lang, "rb:close:" + request_id)]]   # RENTERCLOSE: the same close road as /me
     return body, InlineKeyboardMarkup(rows)
 
 
@@ -1570,7 +1571,26 @@ async def _dispatch_callback(update, context):
         if row:
             body += "\n\n" + text.get("request_code", lang, code=rid.split(":", 1)[-1])
         await _edit(query, body)
+        if result == "closed":
+            # RENTERCLOSE: ask why in a NEW message with one tap (the closeyes message is locked by RENTER_LOCK_REGISTRY, so
+            # buttons on it would never answer); the close itself never waits for the answer.
+            await context.bot.send_message(
+                update.effective_chat.id, text.get("close_why_ask", lang), parse_mode="HTML",
+                reply_markup=InlineKeyboardMarkup([[_button("btn_close_found", lang, "rb:cwf:" + rid),
+                                                    _button("btn_close_gone", lang, "rb:cwg:" + rid)]]))
         return True if result == "closed" else None
+    if action in ("cwf", "cwg"):
+        rid = rest
+        row = _owned(renter.get_request(rid), uid)
+        lang = _lang(update, request=row)
+        if not row:
+            return await _stale(query, lang)
+        outcome = rules.record_close_reason(uid, rid, "found" if action == "cwf" else "gone", now)
+        if outcome not in ("recorded", "already"):
+            return await _stale(query, lang)
+        await query.answer(text.get("close_why_thanks", lang))
+        await _edit(query, text.get("close_why_thanks", lang))
+        return None
     draft = renter.get_draft(uid, now.timestamp())
     if not draft:
         return await _stale(query, lang)

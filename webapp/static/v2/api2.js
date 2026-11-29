@@ -439,6 +439,7 @@
     },
     renterRequest: function (id) { return request('GET', '/api/renter/request/' + seg(id)); },
     renterSave: function (id, changes) { return request('PUT', '/api/renter/request/' + seg(id), null, { changes: changes }); },
+    renterClose: function (id, reason) { return request('POST', '/api/renter/request/' + seg(id) + '/close', null, reason ? { reason: reason } : {}); },
     renterMe: function (requestId) {
       return request('GET', '/api/renter/me', requestId ? { request: requestId } : null);
     },
