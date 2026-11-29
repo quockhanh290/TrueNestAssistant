@@ -57,7 +57,9 @@ def db(tmp_path, monkeypatch):
 
 
 def _add(path, lid, **over):
-    entries = [{"id": f"p{lid}_{i}", "telegram_file_id": f"f{lid}_{i}"} for i in range(4)]
+    # KHO-RULE card gate (db/public_stock.py card_eligible): at least 5 public web photos.
+    entries = [{"id": f"p{lid}_{i}", "telegram_file_id": f"f{lid}_{i}", "web_url": f"https://img.example/{lid}_{i}.jpg"}
+               for i in range(6)]
     now = time.time()
     with closing(sqlite3.connect(path)) as conn:
         conn.execute(

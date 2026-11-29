@@ -119,8 +119,12 @@ class World:
                     assert (value ^ other).bit_count() > 12, (name, other_name)
             self._hashes[name] = value
         parsed = good_parsed(**over)
-        entries = [{"id": f"p{lid}_{i}", "telegram_file_id": f"f{lid}_{i}"} for i in range(4)]
-        hashed = {f"u{lid}_{name}": "%016x" % H(name) for name in hashes}
+        # KHO-RULE card gate (db/public_stock.py card_eligible): >= 5 public web photos; hashes keyed by web_url.
+        urls = {name: f"https://cdn.truenest.test/{lid}/{name}.jpg" for name in hashes}
+        entries = [{"id": f"p{lid}_{i}", "telegram_file_id": f"f{lid}_{i}",
+                    "web_url": urls[hashes[i]] if i < len(hashes) else f"https://cdn.truenest.test/{lid}/pad{i}.jpg"}
+                   for i in range(max(5, len(hashes)))]
+        hashed = {urls[name]: "%016x" % H(name) for name in hashes}
         now = time.time()
         with closing(sqlite3.connect(self.path)) as conn:
             conn.execute(
@@ -143,8 +147,8 @@ class World:
             url = f"https://cdn.truenest.test/{lid}/{name}.jpg"
             entries.append({"id": f"p{lid}_{i}", "web_url": url})
             hashed[url] = "%016x" % H(name)
-        for i in range(len(hashes), 4):
-            entries.append({"id": f"p{lid}_{i}", "telegram_file_id": f"f{lid}_{i}"})
+        for i in range(len(hashes), max(5, len(hashes))):     # pad to the 5-public-photo card gate
+            entries.append({"id": f"p{lid}_{i}", "web_url": f"https://cdn.truenest.test/{lid}/pad{i}.jpg"})
         with closing(sqlite3.connect(self.path)) as conn:
             conn.execute("UPDATE tg_listings SET photos=?, photo_hashes=? WHERE id=?",
                          (json.dumps(entries), json.dumps(hashed), lid))

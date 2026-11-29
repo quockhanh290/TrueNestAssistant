@@ -79,7 +79,7 @@ def test_photos_are_admin_tokens_and_a_bad_token_is_404(app):
     _queued(app)
     _, data, _ = app.call("GET", GET, uid=ADMIN)
     photos = data["groups"][0]["listings"][0]["photos"]
-    assert len(photos) == 4 and all(p.startswith("/api/admin/khophoto/") for p in photos)   # telegram-only photos
+    assert len(photos) == 5 and all(p.startswith("/api/admin/khophoto/") for p in photos)   # telegram-only photos
     status, _, _ = app.call("GET", "/api/admin/khophoto/garbage.token")
     assert status == 404
 

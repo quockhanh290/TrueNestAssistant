@@ -51,7 +51,7 @@ def test_rows_are_the_spec_rows_in_order(app):
     assert groups == GROUPS
     rows = _rows(data)
     assert rows["price_vnd"]["label_vi"] == "Giá thuê" and rows["photo_count"]["label_vi"] == "Số ảnh"
-    assert rows["photo_count"]["a"] == 4 and rows["photo_count"]["b"] == 4
+    assert rows["photo_count"]["a"] == 5 and rows["photo_count"]["b"] == 5
 
 
 def test_states_defaults_and_counts(app):
@@ -137,7 +137,7 @@ def test_pair_header_has_age_date_and_photo_count(app):
     assert status == 200, data
     for side in ("a", "b"):
         head = data[side]
-        assert head["photo_count"] == 4
+        assert head["photo_count"] == 5
         assert isinstance(head["age_days"], int) and head["age_days"] >= 0
         assert re.fullmatch(r"\d{2}/\d{2}", head["posted_dm"])
     assert data["a"]["id"] == a and data["b"]["id"] == b                              # a_id < b_id
