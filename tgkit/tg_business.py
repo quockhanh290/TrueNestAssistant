@@ -1,8 +1,8 @@
 """SECRETARY 29/11: the ONE module that touches Telegram's Business API.
 
-python-telegram-bot 21.6 (Bot API 7.10) knows BusinessConnection and business_message but not
-BusinessBotRights (Bot API 9.0): ``rights`` arrives in ``api_kwargs``.  Everything that depends on
-that shape lives here, so a library upgrade (PTBUP) changes this file and nothing else.
+python-telegram-bot 22.8 (Bot API 10.0) has BusinessConnection, BusinessBotRights and
+send_message(business_connection_id).  Everything that depends on the Business API shape lives here, so a
+library change touches this file only.
 
 Rules kept here:
 - nothing in this module reads message text for any purpose but handing it back to the caller;
@@ -14,39 +14,25 @@ from telegram.ext import BaseHandler
 
 BUSINESS_UPDATE_TYPES = ("business_connection", "business_message",
                          "edited_business_message", "deleted_business_messages")
-# Telegram's default getUpdates set leaves these three out; keep that, add the business ones.
-_NOT_DEFAULT = frozenset(("chat_member", "message_reaction", "message_reaction_count"))
+# What the bot received before SECRETARY (Telegram's default set, listed once) plus the four business types.
+_USED_BEFORE = ("message", "edited_message", "channel_post", "edited_channel_post", "inline_query",
+                "chosen_inline_result", "callback_query", "shipping_query", "pre_checkout_query", "poll",
+                "poll_answer", "my_chat_member", "chat_join_request", "chat_boost", "removed_chat_boost")
 
 
 def allowed_updates():
-    """Every update type the bot received before, plus the four business types."""
-    types = [t for t in Update.ALL_TYPES if t not in _NOT_DEFAULT]
-    types.extend(t for t in BUSINESS_UPDATE_TYPES if t not in types)
-    return types
+    return list(_USED_BEFORE + BUSINESS_UPDATE_TYPES)
 
 
 def is_business_update(update):
     return any(getattr(update, name, None) is not None for name in BUSINESS_UPDATE_TYPES)
 
 
-def _kwargs(obj):
-    return getattr(obj, "api_kwargs", None) or {}
-
-
 def connection_info(conn):
-    """BusinessConnection -> plain dict.  ``rights`` is the 9.0 object (dict or attribute), ``can_reply`` the 7.x flag."""
-    rights = getattr(conn, "rights", None)
-    if rights is None:
-        rights = _kwargs(conn).get("rights")
-    if rights is not None and not isinstance(rights, dict):
-        rights = {k: bool(getattr(rights, k)) for k in dir(rights)
-                  if k.startswith("can_") and isinstance(getattr(rights, k, None), bool)}
-    rights = dict(rights or {})
-    if "can_reply" in rights:
-        can_reply = bool(rights["can_reply"])
-    else:
-        can_reply = bool(getattr(conn, "can_reply", False))
-        rights["can_reply"] = can_reply
+    """BusinessConnection -> plain dict.  Bot API 9.0+: ``rights`` is a BusinessBotRights (python-telegram-bot 22.x)."""
+    rights = conn.rights.to_dict() if getattr(conn, "rights", None) is not None else {}
+    can_reply = bool(rights.get("can_reply"))
+    rights["can_reply"] = can_reply
     return {"id": conn.id, "user_id": conn.user.id, "user_chat_id": conn.user_chat_id,
             "is_enabled": bool(conn.is_enabled), "can_reply": can_reply, "rights": rights}
 

@@ -231,9 +231,9 @@ def test_connection_of_broker_is_stored_and_explained(feat, bot, clock):
     assert [b.text for row in first["markup"].inline_keyboard for b in row] == ["Tắt thư ký"]
 
 
-def test_old_api_shape_without_rights_still_reads_can_reply(feat, bot, clock):
-    dispatch(feat, bot, conn_update(CONN, A, True, "7.x", clock.t))
-    assert sql("SELECT can_reply FROM business_connections")[0]["can_reply"] == 1
+def test_connection_without_reply_right_is_stored_as_cannot_reply(feat, bot, clock):
+    dispatch(feat, bot, conn_update(CONN, A, True, "7.x", clock.t))        # no rights object at all
+    assert sql("SELECT can_reply FROM business_connections")[0]["can_reply"] == 0
     dispatch(feat, bot, conn_update("BC-NR", B, True, "no_reply", clock.t))
     assert sql("SELECT can_reply FROM business_connections WHERE connection_id='BC-NR'")[0]["can_reply"] == 0
     assert "chưa có quyền trả lời thay" in bot.to(B)[0]["text"]
@@ -247,7 +247,7 @@ def test_second_connection_update_does_not_explain_again(feat, bot, clock):
 
 
 def test_allowed_updates_ask_for_business_types_and_keep_the_default_ones():
-    from core import tg_business
+    from tgkit import tg_business
     got = tg_business.allowed_updates()
     for name in ("business_connection", "business_message", "edited_business_message", "deleted_business_messages",
                  "message", "callback_query", "my_chat_member"):
@@ -541,7 +541,7 @@ def test_no_path_sends_to_a_customer_without_a_tap(feat, bot, clock):
 
 def test_mutation_bot_that_answers_by_itself_is_caught(feat, bot, clock, monkeypatch):
     """R5 proof that the previous test can fail: a sweep that also writes to the customer (the forbidden behaviour)."""
-    from core import tg_business
+    from tgkit import tg_business
     original = feat.sweep_job
 
     async def auto_answering_sweep(ctx):
@@ -587,7 +587,7 @@ def test_business_send_is_called_only_after_the_lock_and_only_from_the_tap_handl
                 if (isinstance(func, ast.Attribute) and func.attr == "send_text"
                         and isinstance(func.value, ast.Name) and func.value.id == "tg_business"):
                     callers.append(rel)
-    assert named == ["core/tg_business.py"]
+    assert named == ["tgkit/tg_business.py"]
     assert callers == ["broker_clients/feat_secretary.py"]
     source = (ROOT / "broker_clients" / "feat_secretary.py").read_text(encoding="utf-8")
     send_fn = source[source.index("async def _send_kind"):source.index("async def sec_cb")]
@@ -623,3 +623,24 @@ def test_bot_registers_the_business_handlers_before_every_other_group():
         "from": {"id": CUST1, "is_bot": False, "first_name": "A"}, "text": "x"}}, None)
     assert any(h.check_update(business) for h in app.handlers[-5])
     assert not any(h.check_update(plain) for h in app.handlers[-5])
+
+
+# ---------------------------------------------------------------- 9. early handlers meet an update that has only business_message
+def _business_only_update(sender):
+    return Update.de_json({"update_id": 7, "business_message": {
+        "message_id": 1, "date": 1_700_000_000, "chat": {"id": sender, "type": "private", "first_name": "A"},
+        "from": {"id": sender, "is_bot": False, "first_name": "A"}, "text": "tìm nhà 2PN",
+        "business_connection_id": CONN}}, None)
+
+
+def test_early_handlers_do_not_fail_or_write_for_a_business_only_update(bot):
+    import bot as bot_module
+    from core import confirm_channel
+    update = _business_only_update(B)               # B is a registered broker: a stamp would be a wrong write
+    ctx = SimpleNamespace(bot=bot, user_data={}, application=SimpleNamespace(user_data={}))
+    asyncio.run(confirm_channel.scope_update(update, ctx))                 # group -4
+    asyncio.run(bot_module.apologize_for_late_update(update, ctx))        # group -1 (calls record_last_seen)
+    assert bot.calls == []
+    assert sql("SELECT last_seen_at FROM brokers WHERE user_id=?", (B,))[0]["last_seen_at"] is None
+    assert sql("SELECT name FROM sqlite_master WHERE name='telegram_late_reply'") == [] or \
+        sql("SELECT * FROM telegram_late_reply") == []

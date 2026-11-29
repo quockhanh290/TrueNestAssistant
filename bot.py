@@ -37,6 +37,7 @@ from telegram.ext import (
 from ai import ai_budget
 from core import config
 from core import choice_lock
+from tgkit import tg_business
 from tgkit import choice_lock_ui
 import db
 import db.paste_drafts as paste_drafts
@@ -151,6 +152,8 @@ async def _offtopic_beside_photos(update, ctx, uid, text):
 async def record_last_seen(update, context):
     """Persist a message activity marker at most once per ten minutes."""
     try:
+        if tg_business.is_business_update(update):
+            return   # SECRETARY: the effective user of a business update is a customer, never stamp or count one
         user = update.effective_user
         # SEC3a: ALWAYS set the caller for this update (None when there is no real user) so a
         # reused context can never carry the previous update's caller (same identity as ai_budget.acting_as).
@@ -2574,7 +2577,7 @@ def main():
     import graceful_stop
     graceful_stop.register(app)
     log.info("Daisy is running…")
-    from core import tg_business  # SECRETARY 29/11: the business_* update types are asked for explicitly
+    from tgkit import tg_business  # SECRETARY 29/11: the business_* update types are asked for explicitly
     app.run_polling(allowed_updates=tg_business.allowed_updates())
 
 

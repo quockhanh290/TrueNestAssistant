@@ -14,7 +14,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.error import BadRequest, TelegramError
 from telegram.ext import ApplicationHandlerStop, CallbackQueryHandler
 
-from core import tg_business
+from tgkit import tg_business
 from core.utils import get_pronoun
 from db import secretary, vntime
 
@@ -29,8 +29,8 @@ T_EXPLAIN = ("Thư ký đã bật ✅\n"
              "Tin chào hỏi và chuyện riêng thì bot bỏ qua, không lưu.\n"
              "Muốn tắt: bấm nút dưới, hoặc vào Cài đặt Telegram > Telegram Business > Chatbots.")
 T_NO_REPLY_RIGHT = "\nLưu ý: bot chưa có quyền trả lời thay {pn}. Bot vẫn soạn sẵn, {pn} tự chép gửi khách."
-T_NOT_BROKER = ("Chào bạn. Thư ký chỉ dùng được cho môi giới đã đăng ký TrueNest. "
-                "Bạn nhấn /start trong bot này để đăng ký, rồi nối lại bot ở Telegram Business nhé.")
+T_NOT_BROKER = ("Thư ký chỉ dùng được cho môi giới đã đăng ký TrueNest. "
+                "Nhấn /start trong bot này để đăng ký, rồi nối lại bot ở Telegram Business nhé.")
 T_DISABLED = "Thư ký đã tắt. Em đã xoá dữ liệu kết nối và không đọc tin khách nữa."
 T_OFF_DONE = ("Đã tắt thư ký và xoá dữ liệu kết nối. Muốn gỡ hẳn bot khỏi tài khoản: "
               "Cài đặt Telegram > Telegram Business > Chatbots > xoá bot.")
@@ -194,7 +194,7 @@ async def sec_cb(update, ctx):
         if data == "sec:off":
             removed = await asyncio.to_thread(secretary.turn_off, q.from_user.id)
             await q.answer(T_OFF_DONE if removed else T_OFF_ALREADY, show_alert=True)
-        elif len(parts) == 3:
+        elif parts[0] == "sec" and len(parts) == 3:
             card = secretary.get_card(parts[1])
             if not card or card["broker_id"] != q.from_user.id:   # old message, or another broker's button
                 await q.answer(T_CARD_GONE, show_alert=True)

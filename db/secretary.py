@@ -27,20 +27,35 @@ KINDS = ("ask", "match", "save")
 _LOCK_COLUMN = {"ask": "ask_sent_at", "match": "match_sent_at", "save": "saved_at"}
 
 # Text for the CUSTOMER (R13): only from this map, keyed by reason kind; never a broker-typed text.
-CLIENT_ADDRESS = {"vi": "anh/chị", "en": "you"}
+CLIENT_LANGS = ("vi", "en")   # the two languages the secretary has customer text for
 CLIENT_TEXT = {
     "ask_intro": {
-        "vi": "Dạ em chào anh/chị ạ. Để em tìm đúng căn cho anh/chị, anh/chị cho em xin thêm vài thông tin nhé:",
+        "vi": "Dạ em chào {pronoun} ạ. Để em tìm đúng căn cho {pronoun}, {pronoun} cho em xin thêm vài thông tin nhé:",
         "en": "Hi{name}! To find the right place for you, could you tell me a bit more:",
     },
     "ask_budget": {"vi": "- Ngân sách tối đa mỗi tháng khoảng bao nhiêu ạ?",
                    "en": "- What is your maximum monthly budget?"},
-    "ask_area": {"vi": "- Anh/chị muốn ở khu vực nào ạ?", "en": "- Which area would you like to live in?"},
-    "ask_bedrooms": {"vi": "- Anh/chị cần mấy phòng ngủ ạ?", "en": "- How many bedrooms do you need?"},
-    "ask_move_in": {"vi": "- Anh/chị dự định dọn vào ngày nào ạ?", "en": "- When would you like to move in?"},
+    "ask_area": {"vi": "- {Pronoun} muốn ở khu vực nào ạ?", "en": "- Which area would you like to live in?"},
+    "ask_bedrooms": {"vi": "- {Pronoun} cần mấy phòng ngủ ạ?", "en": "- How many bedrooms do you need?"},
+    "ask_move_in": {"vi": "- {Pronoun} dự định dọn vào ngày nào ạ?", "en": "- When would you like to move in?"},
 }
 MISSING_ORDER = ("budget", "area", "bedrooms", "move_in")
 MISSING_LABEL_VI = {"budget": "ngân sách", "area": "khu vực", "bedrooms": "số phòng ngủ", "move_in": "ngày dọn vào"}
+
+
+def _client_pronoun():
+    """How the broker addresses a customer of unknown gender: the shared rule (db.send_message.client_pronoun)."""
+    from .send_message import client_pronoun
+    return client_pronoun({})
+
+
+def _fill_pronoun(text):
+    return text.replace("{pronoun}", _client_pronoun()).replace("{Pronoun}", _client_pronoun().capitalize())
+
+
+def _broker_pn(broker_id):
+    from .brokers import broker_pronoun
+    return broker_pronoun(broker_id)
 
 
 def _now():
@@ -367,11 +382,11 @@ def question_text(card):
     missing = [m for m in MISSING_ORDER if m in card["missing"]]
     if not missing:
         return None
-    lang = card["lang"] if card["lang"] in CLIENT_ADDRESS else "en"
+    lang = card["lang"] if card["lang"] in CLIENT_LANGS else "en"
     first = (card.get("customer_name") or "").split(" ")[0]
     intro = CLIENT_TEXT["ask_intro"][lang].replace("{name}", (", " + first) if first and lang == "en" else "")
     lines = [CLIENT_TEXT["ask_" + m][lang] for m in missing]
-    return intro + "\n" + "\n".join(lines)
+    return _fill_pronoun(intro + "\n" + "\n".join(lines))
 
 
 def matches_text(card, path=None):
@@ -380,10 +395,10 @@ def matches_text(card, path=None):
     from . import send_rules
     items = broker_matches(card["broker_id"], card["req"], path)[:MAX_SENT_LISTINGS]
     if not items:
-        return {"ok": False, "reason_vi": "Không còn căn nào của anh/chị hợp với khách này."}
+        return {"ok": False, "reason_vi": "Không còn căn nào của %s hợp với khách này." % _broker_pn(card["broker_id"])}
     ids = [item["listing"]["id"] for item in items]
-    lang = card["lang"] if card["lang"] in CLIENT_ADDRESS else "en"
-    result = send_rules.prepare_send(card["broker_id"], ids, None, lang=lang, pronoun=CLIENT_ADDRESS["vi"],
+    lang = card["lang"] if card["lang"] in CLIENT_LANGS else "en"
+    result = send_rules.prepare_send(card["broker_id"], ids, None, lang=lang, pronoun=_client_pronoun(),
                                      template="short", path=path)
     if not result.get("ok"):
         return {"ok": False, "reason_vi": (result.get("refusal") or {}).get("text_vi") or "Chưa soạn được tin."}
@@ -425,14 +440,14 @@ def save_client(card, path=None):
     from .clients import create_client
     from .validate import FieldError
     if card["customer_name"] and client_rules.find_duplicate_clients(card["broker_id"], "", card["customer_name"]):
-        return {"ok": False, "reason_vi": "Anh/chị đã có khách tên này trong Quản lý khách."}
+        return {"ok": False, "reason_vi": "%s đã có khách tên này trong Quản lý khách." % _broker_pn(card["broker_id"]).capitalize()}
     try:
         client_id = create_client(card["broker_id"], name=card["customer_name"] or "",
                                   requirements_raw=card["request_text"], requirements=card["req"],
-                                  urgency="normal", language=card["lang"] if card["lang"] in CLIENT_ADDRESS else None,
+                                  urgency="normal", language=card["lang"] if card["lang"] in CLIENT_LANGS else None,
                                   path=path)
     except FieldError:
-        return {"ok": False, "reason_vi": "Chưa lưu được khách này, anh/chị thêm tay trong Quản lý khách nhé."}
+        return {"ok": False, "reason_vi": "Chưa lưu được khách này, %s thêm tay trong Quản lý khách nhé." % _broker_pn(card["broker_id"])}
     _run("UPDATE business_cards SET saved_client_id=? WHERE card_id=?", (client_id, card["card_id"]), path)
     return {"ok": True, "client_id": client_id}
 
