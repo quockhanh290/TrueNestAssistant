@@ -2434,6 +2434,10 @@ async def _post_init(application):
         await feat_intake.restore_pending_albums(application.bot, _ctx)
     except Exception:
         log.exception("restoring pending albums failed")
+    try:
+        await feat_intake.restore_quiet_photos(application.bot, _ctx)   # FIX5c
+    except Exception:
+        log.exception("restoring quiet photo holds failed")
 
 
 def install_early_handlers(app):

@@ -246,16 +246,17 @@ class Fix5bRealStateTest(fix5.Fix5PhotoThenTextTest):
         self.assert_one_post(uid, m, ["d1"], needle="Nguyễn Văn Thoại")
         self.assertEqual(self.listing_with(uid, "Võ Nguyên Giáp, Sơn Trà, 70m2")["parsed"]["price_vnd"], 14_000_000)
 
-    # a correction of the card after a held photo stays a correction (SEC-R20 20/11), the photo stays held
+    # a correction of the card after a held photo stays a correction (SEC-R20 20/11); FIX5c: the held photo joins the card
     async def test_card_correction_after_photo_stays_a_correction(self):
         uid = self.broker(phone="0905123456")
         await self.open_card(uid)
         self.keep(uid, [KEPT_1, KEPT_3])
         await self.private_photo(uid, "x1")
         await self.private_text(uid, "giá 13tr nha")
-        self.assertEqual(feat_intake._quiet_photos[uid]["photos"], ["x1"])
-        for row in db.list_broker_listings(uid, limit=50):   # the held photo went to no listing
-            self.assertNotIn("x1", db.get_listing(row["id"])["photo_file_ids"] or [])
+        self.assertNotIn(uid, feat_intake._quiet_photos)
+        self.assertEqual(self.listing_with(uid, "Võ Nguyên Giáp, Sơn Trà, 70m2")["photo_file_ids"], ["card0", "x1"])
+        # the price itself is the c2 rule (Đổi/Giữ), not written yet
+        self.assertEqual(self.listing_with(uid, "Võ Nguyên Giáp, Sơn Trà, 70m2")["parsed"]["price_vnd"], 14_000_000)
 
 
 # The inherited FIX5 tests already run in their own file; only the FIX5b cases run here.
