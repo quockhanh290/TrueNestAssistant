@@ -66,6 +66,13 @@ def preferred_language(renter_telegram_id=None, *, draft=None, request=None,
     return stored_language(renter_telegram_id, draft=draft, request=request, fallback=fallback, path=path)
 
 
+def known_language(renter_telegram_id, path=None):
+    """The bot language when the renter has a request that says one, else None (the app then follows Telegram)."""
+    latest = renter.get_latest_request(renter_telegram_id, path=path) if renter_telegram_id is not None else None
+    language = latest.get("language") if latest else None
+    return language if language in LANGS else None
+
+
 def stored_language(renter_telegram_id=None, *, draft=None, request=None, fallback="en", path=None):
     """The language the BOT speaks to this renter: draft, request, newest request, then fallback. UXFIX 21/11: the app
     asks for it (me.server_lang) so, until the renter picks one in Settings, app and bot use this same language."""

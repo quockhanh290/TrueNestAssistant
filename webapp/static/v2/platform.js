@@ -151,6 +151,11 @@
   /* UXFIX 21/11: giua lua chon cua khach va ngon ngu Telegram la ngon ngu bot dang noi voi khach (me.server_lang), de app va bot cung mot ngon ngu. */
   function autoLanguage() { return normLang(prefGet(LANG_AUTO)); }
   function userLanguage() { return chosenLanguage() || autoLanguage() || telegramLanguage() || 'en'; }
+  /* LANGFIX2: ghi ngon ngu bot lam "tu dong" khi trung ngon ngu dang dung, khong tai lai (lan sau khong hoi may chu nua). */
+  function settleLanguage(code) {
+    var value = normLang(code);
+    if (value && !chosenLanguage() && !autoLanguage()) prefSet(LANG_AUTO, value);
+  }
   function adoptLanguage(code) {
     var value = normLang(code);
     if (!value || chosenLanguage() || value === userLanguage()) return false;
@@ -393,7 +398,7 @@
   root.TrueNestPlatform = {
     init: init, inTelegram: inTelegram, since: since,
     path: path, query: query, href: href, push: push, replace: replace, replaceQuery: replaceQuery, clearQuery: clearQuery, histState: histState, onPop: onPop, historyBack: historyBack,
-    startParam: startParam, botUsername: botUsername, authMode: authMode, authParams: authParams, initData: initData, userLanguage: userLanguage, chosenLanguage: chosenLanguage, setLanguage: setLanguage, adoptLanguage: adoptLanguage, languages: LANGS,
+    startParam: startParam, botUsername: botUsername, authMode: authMode, authParams: authParams, initData: initData, userLanguage: userLanguage, chosenLanguage: chosenLanguage, autoLanguage: autoLanguage, settleLanguage: settleLanguage, setLanguage: setLanguage, adoptLanguage: adoptLanguage, languages: LANGS,
     prefGet: prefGet, prefSet: prefSet, prefLoad: prefLoad,
     applyTheme: applyTheme, onSafeAreaChange: onSafeAreaChange,
     setBack: setBack, hasNativeBack: hasNativeBack, setButtons: setButtons, setSettings: setSettings,
