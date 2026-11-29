@@ -106,3 +106,50 @@ def test_street_on_several_districts_answers_none_even_when_one_dominates(monkey
     monkeypatch.setattr(L, "street_segment_area", lambda key, text="", city=None:
                         {"district": "Ngũ Hành Sơn", "status": "dominant", "districts": ["Hải Châu", "Ngũ Hành Sơn"]})
     assert L.learned_street_district("x y z") is None
+
+
+# STREETGATE2 (29/11): a district taken from the learned table is a guess, not a fact of the post.
+SHORT_POSTS = [
+    "sửa lại đường Lưu Hữu Phước giúp em nhé anh",
+    "căn này ở đường Vũ Đình Liên chứ không phải chỗ kia",
+    "Cho thuê căn hộ đường Lưu Hữu Phước giá 12tr",
+]
+
+
+def _classifiers(text):
+    from db import listing_rules as R
+    return (R.price_answer_is_new_post(text), R.post_is_full_post(text), R.pending_card_new_post(text))
+
+
+@pytest.mark.parametrize("text", SHORT_POSTS)
+def test_classifiers_are_the_same_with_the_flag_on_and_off(monkeypatch, text):
+    monkeypatch.setenv("RULE_LEARNED_STREETS", "0")
+    off = _classifiers(text)
+    monkeypatch.setenv("RULE_LEARNED_STREETS", "1")
+    assert _classifiers(text) == off
+
+
+def test_learned_district_is_marked_and_not_stated(monkeypatch):
+    monkeypatch.setenv("RULE_LEARNED_STREETS", "1")
+    res = parser._parse_listing_uncached(POST, 1)
+    assert res["fields"]["district"] == "Sơn Trà" and res["learned"] == ["district"]
+    assert "district" not in parser.stated_fields(res)
+    res = parser._parse_listing_uncached(POST + "Quận Hải Châu\n", 1)
+    assert "learned" not in res and parser.stated_fields(res)["district"] == "Hải Châu"
+
+
+def _read_with_rule_district(monkeypatch, learned):
+    from ai import listing_ai
+    text = "Cho thuê căn hộ đường Lưu Hữu Phước, Hải Châu, giá 12tr"
+    rule = {"fields": {"street": "Lưu Hữu Phước", "district": "Sơn Trà", "price_vnd": 12000000},
+            "confidence": {"district": "medium"}, "missing": []}
+    if learned:
+        rule["learned"] = ["district"]
+    monkeypatch.setattr(listing_ai, "_model_answer", lambda t: {"district": "Hải Châu", "street": "Lưu Hữu Phước"})
+    monkeypatch.setattr(listing_ai.parser, "parse_listing", lambda t, photo_count=0: rule)
+    return listing_ai.read_listing(text)["fields"].get("district")
+
+
+def test_ai_district_written_in_the_post_beats_a_table_guess(monkeypatch):
+    assert _read_with_rule_district(monkeypatch, learned=True) == "Hải Châu"
+    assert _read_with_rule_district(monkeypatch, learned=False) == "Sơn Trà"      # a written rule district still wins

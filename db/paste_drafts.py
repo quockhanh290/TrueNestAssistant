@@ -794,7 +794,7 @@ def route_intake(text, broker_id, context=None, forwarded=False,
                     return "same_post_waiting", {**same, "hold": open_hold}
                 return "same_post", same
         if forwarded:
-            parsed = listing_parser.parse_listing(text).get("fields") or {}
+            parsed = listing_parser.stated_fields(listing_parser.parse_listing(text))
             duplicate = find_duplicate_listing(
                 broker_id, parsed=parsed, raw_text=text,
                 photo_hashes=context.get("photo_hashes") or ())
@@ -808,8 +808,7 @@ def route_intake(text, broker_id, context=None, forwarded=False,
     field_name = context.get("field_name")
     if (context.get("pending_listing") and context.get("field_answer")
             and field_name and len(text.strip()) < 40):
-        parsed_fields = (listing_parser.parse_listing(text).get("fields")
-                         or {})
+        parsed_fields = listing_parser.stated_fields(listing_parser.parse_listing(text))
         if parsed_fields and field_name not in parsed_fields:
             return "pending_correction", raw_reason
 

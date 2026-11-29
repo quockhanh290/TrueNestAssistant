@@ -790,7 +790,7 @@ _SAME_POST_KEYS = ("price_vnd", "bedrooms", "primary_phone", "district", "ward",
 def _post_identity(text):
     """Các thông tin định danh một căn trong bài dán (giá, PN, SĐT, vị trí, tầng/số căn).
     Sửa vài chữ không đổi chúng; khác tầng/giá/SĐT thì là bài khác."""
-    fields = (listing_parser.parse_listing(text or "").get("fields") or {})
+    fields = listing_parser.stated_fields(listing_parser.parse_listing(text or ""))
     return tuple(fields.get(k) for k in _SAME_POST_KEYS)
 
 
@@ -1800,7 +1800,7 @@ async def route_photo_intake(update, ctx, uid, caption, file_ids, *,
         if action == "duplicate_ask" and reason.get("match_by") in ("fields", "text"):
             should_hash = True
         elif action == "new_post":
-            parsed = listing_parser.parse_listing(caption).get("fields") or {}
+            parsed = listing_parser.stated_fields(listing_parser.parse_listing(caption))
             broad = dict(parsed)
             broad.pop("price_vnd", None)
             should_hash = bool(db.find_potential_duplicates(uid, broad))
@@ -5727,7 +5727,7 @@ async def _handle_hl_stage_text(update, ctx, confirming, l, pn, text):
         await reply_summary(negative_price_text(update.effective_user.id))
         return
     result = listing_parser.parse_listing(txt)
-    fields = {k: v for k, v in result["fields"].items()
+    fields = {k: v for k, v in listing_parser.stated_fields(result).items()
               if k not in ("photo_count", "description", "highlights")
               and v is not None}
     if fields:
@@ -5938,7 +5938,7 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
         raw = (raw + "\n" + caption).strip()
         res = listing_parser.parse_listing(caption)
         errors = []
-        for k, v in res["fields"].items():
+        for k, v in listing_parser.stated_fields(res).items():
             if k not in ("photo_count", "description") and v is not None:
                 if k == "highlights":
                     cur = (l["parsed"] or {}).get("highlights") or []
