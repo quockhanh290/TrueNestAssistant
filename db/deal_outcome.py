@@ -152,6 +152,10 @@ def record_listing_outcome(broker_id, viewing_id, listing_id, outcome, source, p
             raise ValueError("viewing_no_show")
         _write_outcome(conn, broker_id, viewing_id, listing_id, outcome, source)
         conn.commit()
+    if outcome == "closed":
+        # XRENTCONFIRM: closing another broker's listing asks its owner; nothing changes before his yes.
+        from .xbroker_rent import report_rented
+        report_rented(broker_id, listing_id, source="outcome", path=path)
     if outcome in RENTER_ASKING:
         from renter import renter_notify
         renter_notify.queue_deal_check(intent["request_id"], listing_id, path=path)

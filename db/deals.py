@@ -214,6 +214,10 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
                     broker_id, listing_id, "rented", source="deal", path=path)
                 listing_rented = bool(result.get("ok") and
                                       result.get("kind") == "changed")
+                if result.get("kind") == "not_found":
+                    # XRENTCONFIRM: another broker's listing is never moved by this report; its owner is asked.
+                    from .xbroker_rent import report_rented
+                    report_rented(broker_id, listing_id, source="deal", path=path)
             except Exception:
                 # The deal is durable; record_deal must still finish.
                 log.exception("listing rental transition failed for %s", listing_id)
