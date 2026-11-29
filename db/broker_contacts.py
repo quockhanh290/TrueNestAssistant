@@ -39,7 +39,7 @@ def refusal_text(field, reason):
 
 
 def normalize_telegram(raw):
-    """'@Kevin_do', 't.me/Kevin_do', 'https://t.me/Kevin_do?x' -> 'Kevin_do'; '' -> ''."""
+    """@Kevin_do, t.me/Kevin_do or a full t.me link gives Kevin_do; empty gives empty."""
     if raw is None:
         return ""
     if not isinstance(raw, str):
