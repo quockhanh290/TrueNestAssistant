@@ -99,7 +99,7 @@ def test_own_client_viewing_has_no_outcome_screen(h):
     lid = h.listing(building_name="Toà Riêng")
     own = h.viewing(h.client(name="Khách Riêng"), lid, client_name="Khách Riêng")
     status, _body = h.web("GET", f"/api/viewing/{own}/outcome")
-    assert status == 404                                      # buổi khách riêng giữ nguyên: không có màn này
+    assert status == 409                                     # buổi khách riêng giữ nguyên: không có màn này
     status, _body = h.web("POST", f"/api/viewing/{own}/outcome", {"listing_id": lid, "outcome": "closed"})
     assert status == 404
 

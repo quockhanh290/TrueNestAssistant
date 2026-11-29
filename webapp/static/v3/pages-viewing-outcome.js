@@ -146,7 +146,7 @@
       return !d.open ? emptyView(d) : form();
     }, {
       what: 'buổi xem', skeleton: skeleton(),
-      errorHtml: function (e) { return e && e.status === 404 ? notFound() : U3.fix(UI.errorState(e, 'buổi xem')); },
+      errorHtml: function (e) { return e && (e.status === 404 || e.status === 409) ? notFound() : U3.fix(UI.errorState(e, 'buổi xem')); },
       onData: function () { App.refreshChrome(); }, onError: function () { data = null; App.refreshChrome(); }
     });
 

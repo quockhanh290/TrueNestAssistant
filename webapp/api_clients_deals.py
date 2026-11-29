@@ -1382,6 +1382,10 @@ def viewing_outcome_info_api(broker_id, viewing_id):
     import api as api_main
     info = deal_outcome.truenest_viewing_info(broker_id, viewing_id)
     if not info:
+        # owned but not a TrueNest viewing (own client) = 409; not owned or missing = 404 (ownership matrix)
+        v = db.get_viewing(viewing_id)
+        if v and v.get("broker_id") == broker_id:
+            return {"error": "not_truenest"}, 409
         return {"error": "not_found"}, 404
     viewing, outcomes = info["viewing"], info["outcomes"]
     homes = []
