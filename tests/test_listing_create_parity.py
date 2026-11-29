@@ -323,7 +323,9 @@ class TestBotIntakeMissingAndReferral(LinhFlowTest):
         kept = next(row for row in db.list_paste_drafts(uid)
                     if "3PN" in row["raw_text"])
         self.assertEqual(db.list_broker_listings(uid, limit=10), [])
-        self.assertEqual(self.last_text("send"), feat_intake._kept_notice(kept))
+        # PHOTOFIX6 C (Khanh 29/11): with 2+ posts waiting the notice says what really happens to a loose photo,
+        # so the expected text is built for this broker (broker_id), not the one-post wording.
+        self.assertEqual(self.last_text("send"), feat_intake._kept_notice(kept, broker_id=kept["broker_id"]))
 
         # Mutation red: forwarded text still reaches can_save with 0 photos.
         with patch.object(feat_intake.photo_rules, "can_save", return_value=(True, None)):
