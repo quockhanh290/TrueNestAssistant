@@ -162,6 +162,9 @@ def _plans_kb(uid):
 async def cmd_premium(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """/premium — show tier plans and upgrade instructions."""
     uid = update.effective_user.id
+    from core.utils import start_if_new
+    if await start_if_new(update, ctx):  # MENUGATE
+        return
     db.get_or_create_broker(uid, update.effective_user.username,
                             update.effective_user.full_name)
     pn = get_pronoun(uid)

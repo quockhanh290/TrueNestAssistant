@@ -174,6 +174,7 @@ def test_4_write_post_picker_lists_items_and_has_app_row(monkeypatch):
 def test_5_edit_picker_lists_items_and_has_app_row(monkeypatch):
     items = listings(5)
     monkeypatch.setattr(feat_listings.db, "get_or_create_broker", lambda *a, **k: None)
+    monkeypatch.setattr(feat_listings.db, "get_broker", lambda *a, **k: {"user_id": 1})  # MENUGATE: broker da dang ky
     monkeypatch.setattr(feat_listings.db, "list_broker_listings", lambda *a, **k: items)
     monkeypatch.setattr(feat_listings, "usable_listing", lambda *a, **k: True)
     monkeypatch.setattr(feat_listings, "get_pronoun", lambda uid: "anh")

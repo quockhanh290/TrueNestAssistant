@@ -1002,3 +1002,28 @@ def _confirm_summary(l, pn=None, phone_note="", forward_source="",
         kb = InlineKeyboardMarkup(rows[:6])
     return f"\n".join(lines), kb
 
+
+# MENUGATE (Khanh 29/11): a menu/lookup command typed by someone who never did /start must not create an
+# empty brokers row; it runs the /start newcomer path instead (row + greeting + Anh/Chi question).
+# bot.py registers its cmd_start here (feature modules never import bot).
+_new_user_start = None
+
+
+def set_new_user_start(fn):
+    global _new_user_start
+    _new_user_start = fn
+
+
+async def start_if_new(update, ctx) -> bool:
+    """True when the sender has no broker row: /start was run for them and the caller must stop."""
+    uid = update.effective_user.id
+    if db.get_broker(uid) is not None:
+        return False
+    if _new_user_start is None:
+        return False
+    try:
+        ctx.args = []  # "/menu x" must not be read as a /start parameter (photos_..., ref_...)
+    except Exception:
+        pass
+    await _new_user_start(update, ctx)
+    return True
