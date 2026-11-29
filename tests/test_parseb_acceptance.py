@@ -481,15 +481,16 @@ def test_b6_migration_keeps_the_stored_translation_usable(match_db):
 # ============================================================================================
 def test_r1_other_parse_fields_unchanged_on_holdout():
     import hashlib
+    # LO2RED 29/11: 13 posts changed by STREETGATE (Khanh approved) are listed one by one, with the decision, in
+    # tests/parse_frozen_approved.py; only their learned district may differ from the frozen hash.
+    from parse_frozen_approved import frozen_view
     excluded = set(FROZEN["excluded"])
     assert "highlights" in excluded
     changed = []
     for pid in HOLD_IDS:
         r = listing_parser.parse_listing(TEXT[pid])
-        f = {k: v for k, v in r["fields"].items() if k not in excluded}
-        c = {k: v for k, v in r.get("confidence", {}).items() if k not in excluded}
-        m = sorted(x for x in r.get("missing", []) if x not in excluded)
-        blob = json.dumps([f, c, m], ensure_ascii=False, sort_keys=True, default=str)
+        view = frozen_view(pid, r, excluded)
+        blob = json.dumps(list(view), ensure_ascii=False, sort_keys=True, default=str) if view else ""
         if hashlib.sha1(blob.encode("utf8")).hexdigest() != FROZEN["sha1"][pid]:
             changed.append(pid)
     assert changed == [], f"{len(changed)} tin đổi trường ngoài điểm nổi bật/tiện ích"

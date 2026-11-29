@@ -169,6 +169,24 @@ def test_own_multi_bedroom_count_still_beats_studio_word(text):
     assert _type(text) != "studio"
 
 
+# ---- LO2RED: the studio-led unit list written one option per line (holdout grp:28524177797235757, studio at main) ----
+def test_building_option_lines_led_by_studio_stay_studio():
+    text = ("Toa can ho moi - Con Dau 18, Hoa Xuan\nChi tiet can ho / Apartment options:\n"
+            "• Studio: 6 căn | 7.500.000đ/tháng\n• 1PN: 12 căn | 9.000.000đ/tháng\n"
+            "• 2PN: 4 căn | 14.000.000đ/tháng\n• 2PN lớn – tầng tum: 1 căn")
+    assert _type(text) == "studio"
+
+
+@pytest.mark.parametrize("text", [
+    # the home's own 2PN is stated in prose; the option lines below do not make it a studio
+    "Cho thue can ho 2PN full noi that\n• Studio: 6tr\n• 2PN: 12tr",
+    # a 2PN line that comes before any studio line is the home's size
+    "• 2PN 70m2 full noi that\n• Studio gym tang 5",
+])
+def test_option_lines_do_not_hide_an_own_two_bedroom(text):
+    assert _type(text) != "studio"
+
+
 # ---- MATCHFIX1b: "or more" / "tro len" is a FLOOR ----
 @pytest.mark.parametrize("text", [
     "khoang 15tr tro len", "từ 15 triệu trở lên", "15 million or more", "15 million VND and above",

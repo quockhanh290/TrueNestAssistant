@@ -1297,15 +1297,23 @@ _BUILDING_OTHER_BEFORE = re.compile(
     r"(?:\balso\s+(?:has|have|offers?|available)|"
     r"\b(?:building|tower|project|complex|toa\s+nha|du\s+an)\s+(?:also\s+|still\s+)?(?:has|have|offers?|provides?|co\s+(?:ca)?)"
     r")\s+(?:\w+\s+){0,2}$")
+# LO2RED: the same studio-led unit-type list written one option per line
+# ("• Studio: 6 căn | 7.5tr\n• 1PN: ...\n• 2PN: 4 căn | 14tr", holdout grp:28524177797235757).
+_STUDIO_ITEM_LINE = re.compile(r"(?m)^[^\w\n]*studios?\b")
+_ITEM_HEAD = re.compile(r"[^\w\n]*")
 
 
 def _own_multi_bedroom(descriptive):
     """MATCHFIX1b: True when a 2+ bedroom count describes THIS home.  A count inside a unit-type
-    list that starts with the word studio, or inside a sentence about the building's other units,
-    does not make the home a non-studio."""
+    list that starts with the word studio (on one line, or one option per line), or inside a sentence
+    about the building's other units, does not make the home a non-studio."""
+    studio_item = _STUDIO_ITEM_LINE.search(descriptive)
     for m in _MULTI_BED.finditer(descriptive):
         before = descriptive[max(0, m.start() - 45):m.start()]
         if _STUDIO_LIST_BEFORE.search(before) or _BUILDING_OTHER_BEFORE.search(before):
+            continue
+        line_head = descriptive[descriptive.rfind("\n", 0, m.start()) + 1:m.start()]
+        if studio_item and studio_item.start() < m.start() and _ITEM_HEAD.fullmatch(line_head):
             continue
         return True
     return False

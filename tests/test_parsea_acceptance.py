@@ -389,14 +389,15 @@ class TestA8_BotAndWeb(IntakeCase):
 class TestR_Regression(unittest.TestCase):
 
     def test_r1_other_parse_fields_unchanged_on_holdout(self):
+        # LO2RED 29/11: 13 posts changed by STREETGATE (Khanh approved) are listed one by one, with the decision, in
+        # tests/parse_frozen_approved.py; only their learned district may differ from the frozen hash.
+        from parse_frozen_approved import frozen_view
         excluded = set(FROZEN["excluded"])
         changed = []
         for item in HOLD:
             r = listing_parser.parse_listing(item["text"])
-            f = {k: v for k, v in r["fields"].items() if k not in excluded}
-            c = {k: v for k, v in r.get("confidence", {}).items() if k not in excluded}
-            m = sorted(x for x in r.get("missing", []) if x not in excluded)
-            blob = json.dumps([f, c, m], ensure_ascii=False, sort_keys=True, default=str)
+            view = frozen_view(item["id"], r, excluded)
+            blob = json.dumps(list(view), ensure_ascii=False, sort_keys=True, default=str) if view else ""
             if hashlib.sha1(blob.encode("utf8")).hexdigest() != FROZEN["sha1"][item["id"]]:
                 changed.append(item["id"])
         self.assertEqual(changed, [], f"{len(changed)} tin đổi trường ngoài tiện ích")

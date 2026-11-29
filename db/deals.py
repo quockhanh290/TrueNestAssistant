@@ -297,9 +297,12 @@ def deal_month_summaries(broker_id, start_ts, end_ts, path=None):
     while (year, number) <= (last.year, last.month):
         summary = month_summary(broker_id, f"{year:04d}-{number:02d}", path=path)
         deals = summary["deals"]
+        # LO2RED: "paid_*" = the deals GET /api/deals?month= lists under "closed" (gate.deal_counts_as_settled), so
+        # a no-fee deal settled by COMMREC 29/11 (own client / fee switch off) is counted here too, as on that list.
+        settled = [d for d in deals if gate.deal_counts_as_settled(d, path=path)]
         rows.append({"month": summary["month"],
-                     "paid_count": sum(bool(d.get("paid")) for d in deals),
-                     "paid_commission_vnd": sum(d.get("commission_vnd") or 0 for d in deals if d.get("paid")),
+                     "paid_count": len(settled),
+                     "paid_commission_vnd": sum(d.get("commission_vnd") or 0 for d in settled),
                      "owed_count": sum(gate.fee_owed_for_deal(d, path=path) for d in deals),
                      "owed_commission_vnd": sum(d.get("commission_vnd") or 0 for d in deals
                                                 if gate.fee_owed_for_deal(d, path=path)),
