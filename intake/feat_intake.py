@@ -114,11 +114,49 @@ def _start_photo_store(listing_id, entry_ids=None):
             listing_id, token, entry_ids=entry_ids)
 
 
-async def _ack_photo_batch(uid, state, ctx, chat_id):
-    """Acknowledge the first photo of one collection unit exactly once."""
+# PHOTOFIX6 (Khanh 29/11): what the bot says when a photo without text is HELD quietly.  The old receipt promised
+# "em đang đọc tin" although nothing was being read.  vi is sent (the broker bot has no language setting); en twin
+# kept beside it for the day it has one.  {pn} = the broker's pronoun (get_pronoun), never "anh/chị".
+PHOTO_HOLD_TEXT = {
+    "vi": {
+        "first": "Đã nhận ảnh của {pn} rồi. {Pn} gửi chữ của bài trong 5 phút thì em ghép ảnh vào bài đó; "
+                 "không có chữ em sẽ hỏi {pn} ghép vào căn nào.",
+        "more": "Đã nhận thêm ảnh, em đang giữ {n} ảnh. {Pn} gửi chữ của bài trong 5 phút thì em ghép cả {n} ảnh "
+                "vào bài đó; không có chữ em sẽ hỏi {pn} ghép vào căn nào.",
+        "waiting_many": "Em đã giữ bài của {pn} rồi 📝 {Pn} đang có {waiting} bài chờ ảnh. Ảnh gửi kèm chữ của "
+                        "bài nào thì em ghép vào bài đó; ảnh gửi riêng em giữ 5 phút chờ chữ, không có chữ em sẽ "
+                        "hỏi {pn} ghép vào bài nào (bài vừa dán trong 10 phút mà các bài kia chờ lâu hơn 10 phút "
+                        "thì em ghép thẳng vào bài vừa dán). Bài được giữ trong 5 ngày. "
+                        "Nếu không đăng nữa {pn} bấm Hủy bài này nhé.",
+    },
+    "en": {
+        "first": "Got your photo. Send the post text within 5 minutes and I will attach the photo to that post; "
+                 "if no text comes I will ask which listing it belongs to.",
+        "more": "Got another photo, now holding {n} photos. Send the post text within 5 minutes and I will attach "
+                "all {n} to that post; if no text comes I will ask which listing they belong to.",
+        "waiting_many": "I have kept your post. You have {waiting} posts waiting for photos. A photo sent with "
+                        "a post's text goes to that post; a photo sent alone is held 5 minutes for its text, then "
+                        "I ask which post it belongs to (if the newest post was pasted within 10 minutes and the "
+                        "others have waited longer, I attach it straight to the newest). Posts are kept 5 days. "
+                        "Tap Cancel if you no longer want to post it.",
+    },
+}
+
+
+def _photo_hold_text(uid, key, **kw):
+    pn = get_pronoun(uid)
+    return PHOTO_HOLD_TEXT["vi"][key].format(pn=pn, Pn=pn.capitalize(), **kw)
+
+
+async def _ack_photo_batch(uid, state, ctx, chat_id, *, held=False):
+    """Acknowledge the first photo of one collection unit exactly once.  held=True: the photo waits quietly for
+    the post text (FIX5), so the receipt says that instead of "em đang đọc tin" (PHOTOFIX6)."""
     if state.get("photo_ack_sent"):
         return
     state["photo_ack_sent"] = True
+    if held:
+        await ctx.bot.send_message(chat_id, _photo_hold_text(uid, "first"))
+        return
     await ctx.bot.send_message(
         chat_id,
         f"Đã nhận ảnh, em đang đọc tin của {get_pronoun(uid)}…")
@@ -569,6 +607,24 @@ async def _adopt_quiet_photos(ctx, uid, listing_id):
     return list(done["entry_ids"])
 
 
+async def _photo_into_card_being_edited(ctx, uid, msg, confirming, file_id):
+    """PHOTOFIX6 B (Khanh 29/11, "bấm Sửa = ảnh cho thẻ đang sửa"): the broker tapped Sửa on this summary card
+    (listings.edit_pick is armed for it, EDIT_PICK_WINDOW_S, until Lưu / Hủy / the window ends), so a photo sent now
+    is for THIS card: it joins the quiet hold if one waits, then the whole hold is adopted by the card at once with
+    "Em đã thêm N ảnh" + Bỏ ảnh vừa thêm (FIX5c).  False = not editing, the normal routing goes on."""
+    from listings import edit_pick
+    pick = edit_pick.live(ctx)
+    if not pick or pick.get("listing_id") != confirming.get("listing_id"):
+        return False
+    await _hold_quiet_photos(uid, ctx, msg.chat.id, [file_id], reply_to_message_id=msg.message_id,
+                             photo_ack_sent=True, ack=False)
+    ids = await _adopt_quiet_photos(ctx, uid, confirming["listing_id"])
+    if not ids:
+        return True      # the card refused (photo cap): the photos stay in the quiet hold, as for a typed edit
+    await _notify_adopted_photos(ctx, msg.chat.id, confirming["listing_id"], ids)
+    return True
+
+
 async def _notify_adopted_photos(ctx, chat_id, listing_id, entry_ids):
     if not entry_ids:
         return
@@ -768,6 +824,9 @@ def _kept_notice(row, *, dropped=False, broker_id=None, bridge=False):
                     f"ảnh của {target}: ảnh tới trong 10 phút em tự ghép vào bài này; "
                     f"{later}, bài được giữ trong 5 ngày. "
                     f"Nếu không đăng nữa {pn} bấm Hủy bài này nhé.")
+        elif broker_id is not None and (waiting := len(paste_drafts.waiting_photo_posts(broker_id))) >= 2:
+            # PHOTOFIX6: with 2+ posts waiting "em sẽ ghép vào" is not true for a loose photo; say what happens.
+            text = _photo_hold_text(broker_id, "waiting_many", waiting=waiting)
         else:
             text = (f"Em đã giữ bài của {get_pronoun(broker_id)} rồi 📝 {get_pronoun(broker_id).capitalize()} gửi giúp em ít nhất 1 "
                     f"ảnh của {target}, em sẽ ghép vào và lưu tin ngay. Bài được "
@@ -2819,13 +2878,19 @@ def quiet_photos_waiting(uid, now=None):
     return bool(entry and entry["photos"] and now - entry["at"] <= QUIET_PHOTO_WINDOW)
 
 
-async def _hold_quiet_photos(uid, ctx, chat_id, photos, *, reply_to_message_id=None, photo_ack_sent=False):
-    """Hold loose photos (no question) for QUIET_PHOTO_WINDOW; later loose photos join the same hold."""
+async def _hold_quiet_photos(uid, ctx, chat_id, photos, *, reply_to_message_id=None, photo_ack_sent=False,
+                             ack=True):
+    """Hold loose photos (no question) for QUIET_PHOTO_WINDOW; later loose photos join the same hold.
+    ack=False: the caller says its own line (the Sửa path adopts the hold at once)."""
     entry = _quiet_photos.get(uid)
     if entry is not None and quiet_photos_waiting(uid):
         entry["photos"].extend(photos)
         quiet_store.save_quiet_hold(uid, entry["photos"], chat_id=entry["chat_id"], reply_to=entry.get("reply_to"),
                                     ack_sent=entry.get("photo_ack_sent", False), held_at=entry["at"])
+        log.info("quiet photo hold joined uid=%s photos=%s", uid, len(entry["photos"]))
+        if ack:
+            # PHOTOFIX6 C: a photo that joins a hold was silent; now it is acknowledged (and logged above).
+            await ctx.bot.send_message(chat_id, _photo_hold_text(uid, "more", n=len(entry["photos"])))
         return
     if entry is not None and entry.get("timer"):
         entry["timer"].cancel()
@@ -2835,7 +2900,8 @@ async def _hold_quiet_photos(uid, ctx, chat_id, photos, *, reply_to_message_id=N
     quiet_store.save_quiet_hold(uid, entry["photos"], chat_id=chat_id, reply_to=reply_to_message_id,
                                 ack_sent=photo_ack_sent, held_at=entry["at"])
     log.info("quiet photo hold uid=%s photos=%s", uid, len(entry["photos"]))
-    await _ack_photo_batch(uid, entry, ctx, chat_id)   # PHOTOACK: receipt at once, no question
+    if ack:
+        await _ack_photo_batch(uid, entry, ctx, chat_id, held=True)   # PHOTOACK: receipt at once, no question
     loop = asyncio.get_running_loop()
     entry["timer"] = loop.call_later(
         QUIET_PHOTO_WINDOW, lambda: loop.create_task(_quiet_photos_expired(uid, ctx, entry)))
@@ -2883,7 +2949,7 @@ async def _quiet_photos_expired(uid, ctx, entry):
                 lambda target: ("cur" if (target["kind"] == "listing" and target["id"] == current_id)
                                 else "list" if target["kind"] == "listing" else "pick"))
             return
-    route = db.route_photo(uid, photos, "")
+    route = db.route_photo(uid, photos, "", newest_wins=False)
     if route["kind"] in ("attach", "attach_recent") and not _buffers.get(uid):
         await _hold_late_photos(uid, ctx, chat_id, photos, route, photo_ack_sent=True)
         return
@@ -7116,6 +7182,9 @@ async def on_photo(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
                                       caption, mg_id, None)
             return
         targets = _summary_photo_targets(ctx, uid, confirming) if not caption else []
+        if (not caption and (len(targets) >= 2 or quiet_photos_waiting(uid))
+                and await _photo_into_card_being_edited(ctx, uid, msg, confirming, file_id)):
+            return
         if not caption and _quiet_photo_first(uid, ctx, {"kind": "ask" if len(targets) >= 2 else "card"}):
             # FIX5b (TEST7 ca 1/2/3): with the summary card on screen the photo asked at once (or joined an old
             # question) and FIX5 never ran.  Now it waits quietly for the post text; after 5 minutes this same
