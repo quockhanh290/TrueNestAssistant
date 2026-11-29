@@ -68,3 +68,7 @@ Tất cả ảnh chat dựng bằng HTML/CSS theo layout Telegram (`chat.py`, `e
 - Bot khách trong code tên «TrueNest», không có chữ «Ember»; tiêu đề khung chat ghi «TrueNest · Renter assistant». Bot KHÔNG gửi thẻ căn từng cái trong chat (chỉ nút mở mini app); không có nút Shortlist/Skip trong chat.
 - Chưa xác nhận: nhãn nút inline 6 quận (có dấu hay không), câu en của tin huỷ/đổi giờ.
 - Ảnh trang: `shots/V3-NN-<390|1280>-<sang|toi>-<khối>.png`, 13 màn × 4 = 52 ảnh, mỗi màn một ảnh.
+
+## Màu khung chat = token bộ cl (29/11, Khanh)
+
+Chat dựng lại dùng đúng token `webapp/static/v3/tokens.css` bộ `cl`, sáng và tối (nền `--b-bg`, bong bóng bot `--b-surface`, bong bóng khách `--b-primary` chữ `--b-on-primary`, nút inline `--b-surface-2`, tiêu đề `--b-bar`); không còn xanh Telegram, 0 mã hex. Độ tương phản đo bằng cùng công thức WCAG (token đọc trực tiếp): sáng — chữ trên bong bóng bot 17,65; giờ 6,31; chữ trên bong bóng khách 5,06; nút inline 15,17; tiêu đề 16,73; link forward 5,99. Tối — 14,17; 5,23; 5,95; 12,53; 15,80; 6,32. Thấp nhất 5,06 ≥ 4,5, 0 cặp trượt.

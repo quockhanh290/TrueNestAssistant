@@ -3,7 +3,7 @@
 
 
 def add_ember(CHATS, dict):
-    EMBER = dict(name='TrueNest · Renter assistant', av='T', avc='#3a7bb8')
+    EMBER = dict(name='TrueNest · Renter assistant', av='T')
     CHATS['e11'] = dict(EMBER, events=[
         dict(d='bot', text='Please confirm: budget 15 million VND; bedrooms 2; area Son Tra; move-in 01/12.\n\nPlease finalise it now. You can edit it later in the mini app.', rows=[['Confirm', 'Rewrite', 'Cancel']]),
         dict(d='bot', text='Your rental request has been saved.\n\nRequest code: <b>abc123</b>', rows=[['Edit request'], ['Compare offers']]),

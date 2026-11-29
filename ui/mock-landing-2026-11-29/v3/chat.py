@@ -14,26 +14,42 @@ OUT.mkdir(exist_ok=True)
 SRC = pathlib.Path('D:/TrueNest/TrueNestAssistant/.coord/chatshots')
 PHOTO = sorted(p for p in pathlib.Path('D:/TrueNest/TrueNestAssistant/ui/mock-renter-2026-11-08/_base/img').glob('*.jpg') if p.stat().st_size > 30000)
 
-# Mau sac cua khung chat Telegram (minh hoa, khong phai UI san pham)
+# Mau cua khung chat = token bo cl cua mini app v3 (webapp/static/v3/tokens.css), sang va toi (Khanh 29/11).
+_TK = re.sub(r'/\*.*?\*/', '', pathlib.Path(__file__).resolve().parents[3].joinpath('webapp/static/v3/tokens.css').read_text(encoding='utf-8'), flags=re.S)
+
+
+def tok(sel):
+    m = re.search(re.escape(sel) + r'\s*\{([^{}]*)\}', _TK)
+    return dict(re.findall(r'(--b-[\w-]+)\s*:\s*([^;]+);', m.group(1)))
+
+
+TOK = {False: tok(':root,\n:root[data-palette="cl"]'), True: tok(':root[data-scheme="dark"],\n:root[data-palette="cl"][data-scheme="dark"]')}
+
+
+def vars_css(dark):
+    t = TOK[dark]
+    m = dict(hd=t['--b-bar'], hdt=t['--b-ink'], hds=t['--b-ink-2'], bg1=t['--b-bg'], bg2=t['--b-bg'], inn=t['--b-surface'], out=t['--b-primary'], outt=t['--b-on-primary'],
+             tx=t['--b-ink'], meta=t['--b-ink-3'], fwd=t['--b-link'], kb=t['--b-surface-2'], kbt=t['--b-ink'], kbl=t['--b-line'], cmp=t['--b-surface'], cmpt=t['--b-ink-3'], av=t['--b-primary'], avt=t['--b-on-primary'], line=t['--b-line'])
+    return ':root{' + ';'.join(f'--{k}:{v}' for k, v in m.items()) + '}'
+
+
 CSS = '''
-:root{--hd:#fff;--hdt:#111;--hds:#8a99a6;--bg1:#d6e4c9;--bg2:#b9d3b0;--in:#fff;--out:#e2f5cd;--tx:#111;--meta:#8fa088;--fwd:#3a8f3a;--kb:rgba(60,100,70,.55);--kbt:#fff;--cmp:#fff;--cmpt:#8a99a6;--link:#2a7ab8}
-html.dk{--hd:#17212b;--hdt:#fff;--hds:#6d7f8f;--bg1:#0e1621;--bg2:#101b27;--in:#182533;--out:#2b5278;--tx:#f5f5f5;--meta:#7f93a6;--fwd:#6ab3f3;--kb:rgba(30,45,60,.9);--kbt:#e6eef6;--cmp:#17212b;--cmpt:#6d7f8f;--link:#6ab3f3}
 *{box-sizing:border-box}
 body{margin:0;width:390px;height:844px;display:flex;flex-direction:column;font:15px/1.38 "Be Vietnam Pro","Segoe UI",system-ui,sans-serif;color:var(--tx);background:linear-gradient(170deg,var(--bg1),var(--bg2))}
-.hd{flex:none;height:56px;background:var(--hd);display:flex;align-items:center;gap:12px;padding:0 14px;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.hd{flex:none;height:56px;background:var(--hd);display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--line)}
 .hd .back{width:22px;color:var(--hdt);font-size:22px}
-.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:16px}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--avt);background:var(--av);font-weight:700;font-size:16px}
 .hd b{display:block;color:var(--hdt);font-size:15.5px;line-height:1.2}.hd small{color:var(--hds);font-size:12.5px}
 .chat{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding:8px 10px 10px;overflow:hidden}
-.m{max-width:86%;padding:7px 10px 4px;border-radius:15px;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 1px rgba(0,0,0,.1);position:relative}
-.m.in{align-self:flex-start;background:var(--in);border-bottom-left-radius:4px}
+.m{max-width:86%;padding:7px 10px 4px;border-radius:15px;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);position:relative}
+.m.in{align-self:flex-start;background:var(--inn);border-bottom-left-radius:4px}
 .m.out{align-self:flex-end;background:var(--out);border-bottom-right-radius:4px}
-.t{display:block;text-align:right;font-size:11px;color:var(--meta);margin-top:1px}
+.m.out .t{color:var(--outt)}.m.out{color:var(--outt)}.t{display:block;text-align:right;font-size:11px;color:var(--meta);margin-top:1px}
 .fwd{font-size:13px;color:var(--fwd);border-left:3px solid var(--fwd);padding-left:7px;margin-bottom:5px;white-space:normal}
 .m img{display:block;width:100%;border-radius:10px;margin-bottom:5px}
 .kb{align-self:flex-start;width:86%;display:flex;flex-direction:column;gap:3px}.kr{display:flex;gap:3px}
-.kb span{flex:1;min-width:0;background:var(--kb);color:var(--kbt);text-align:center;border-radius:9px;padding:7px 4px;font-size:13.5px;font-weight:500;overflow-wrap:anywhere}
-.cmp{flex:none;height:54px;background:var(--cmp);display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--cmpt)}
+.kb span{flex:1;min-width:0;background:var(--kb);color:var(--kbt);border:1px solid var(--kbl);text-align:center;border-radius:9px;padding:7px 4px;font-size:13.5px;font-weight:500;overflow-wrap:anywhere}
+.cmp{flex:none;height:54px;background:var(--cmp);border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 14px;color:var(--cmpt)}
 .cmp i{font-style:normal;font-size:20px}.cmp .in{flex:1;font-size:15px}
 b{font-weight:600}
 '''
@@ -66,8 +82,8 @@ def build(chat, dark):
         msgs.append(f'<div class="m {cls}">{inner}</div>')
         if e.get('rows'):
             msgs.append('<div class="kb">' + ''.join('<div class="kr">' + ''.join(f'<span>{html.escape(b)}</span>' for b in r) + '</div>' for r in e['rows']) + '</div>')
-    return (f'<!doctype html><html class="{"dk" if dark else ""}"><meta charset="utf-8"><link rel="stylesheet" href="../v2/fonts.css"><style>{CSS}</style><body>'
-            f'<div class="hd"><span class="back">‹</span><span class="av" style="background:{chat["avc"]}">{chat["av"]}</span><span><b>{chat["name"]}</b><small>bot</small></span></div>'
+    return (f'<!doctype html><html><meta charset="utf-8"><link rel="stylesheet" href="../v2/fonts.css"><style>{vars_css(dark)}{CSS}</style><body>'
+            f'<div class="hd"><span class="back">‹</span><span class="av">{chat["av"]}</span><span><b>{chat["name"]}</b><small>bot</small></span></div>'
             f'<div class="chat">{"".join(msgs)}</div><div class="cmp"><i>📎</i><span class="in">Message</span><i>🎙️</i></div></body></html>')
 
 
@@ -87,7 +103,7 @@ def render(name, chat):
         br.close()
 
 
-DAISY = dict(name='Daisy · Trợ lý ảo TrueNest', av='D', avc='#c0504a')
+DAISY = dict(name='Daisy · Trợ lý ảo TrueNest', av='D')
 
 # Khối 1: forward tin + thẻ tóm tắt (chuỗi that tu e2e c01: .coord/chatshots/c01.json)
 c01 = from_json('c01', 2)
