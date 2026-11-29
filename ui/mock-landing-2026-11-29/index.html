@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="vi" data-palette="cl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TrueNest · Trợ lý ảo cho môi giới và người thuê nhà Đà Nẵng</title>
+<meta name="description" content="Daisy giúp môi giới cho thuê Đà Nẵng đăng căn, khớp khách, gửi link và chốt lịch xem. Ember giúp người thuê nhà (kể cả người nước ngoài) nhận đúng căn hợp và đặt lịch xem.">
+<link rel="stylesheet" href="../../webapp/static/v3/tokens.css">
+<link rel="stylesheet" href="landing.css">
+<script>
+/* Sáng/tối theo máy; ?scheme=dark|light và ?lang=en để chụp mẫu. Chỉ đặt thuộc tính, không đụng màu. */
+(function(){var q=new URLSearchParams(location.search),s=q.get('scheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+document.documentElement.setAttribute('data-scheme',s);window.__lang=q.get('lang')||'vi';})();
+</script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><i></i>TrueNest</a>
+    <nav aria-label="Mục chính">
+      <a href="#moi-gioi">Cho môi giới</a>
+      <a href="#khach">Cho người thuê</a>
+      <a href="#hoi-dap">Hỏi đáp</a>
+      <a href="#mo-bot">Mở bot</a>
+    </nav>
+    <div class="tools">
+      <button class="chip" id="schemeBtn" type="button" aria-label="Đổi sáng/tối">Sáng / Tối</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ===== ĐẦU TRANG ===== -->
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Đà Nẵng · bản thử</div>
+    <h1>Bớt việc vặt cho môi giới. Đúng căn cho người thuê.</h1>
+    <p class="lead">TrueNest có hai trợ lý trên Telegram. Daisy làm việc với môi giới cho thuê: lưu tin, khớp khách, gửi căn, chốt lịch xem. Ember làm việc với người đi thuê nhà: nhận nhu cầu một lần, gửi lại đúng căn hợp.</p>
+    <div class="paths">
+      <a class="path" href="#moi-gioi"><b>Tôi là môi giới</b><span>Chuyển tiếp tin đăng, bot lưu thành căn và tìm khách hợp.</span><em>Xem Daisy ›</em></a>
+      <a class="path" href="#khach"><b>Tôi đang tìm nhà</b><span>Nói nhu cầu một lần, nhận căn hợp, đặt lịch xem. Có tiếng Anh.</span><em>Xem Ember ›</em></a>
+    </div>
+    <p class="note">Bản thử, miễn phí trong đợt thử. Hiện chỉ có Đà Nẵng.</p>
+  </div>
+</section>
+
+<!-- ===== MÔI GIỚI ===== -->
+<section class="block" id="moi-gioi">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="kicker">Cho môi giới · Daisy</span>
+      <h2>Chuyển tiếp tin đăng, phần còn lại để Daisy lo</h2>
+      <p>Daisy là trợ lý ảo trên Telegram của môi giới cho thuê Đà Nẵng. Anh/chị vẫn là người nói chuyện với khách; Daisy lo giấy tờ vặt ở phía sau.</p>
+    </div>
+
+    <div class="feat">
+      <div class="txt">
+        <span class="num">1</span>
+        <h3>Chuyển tiếp tin là đăng căn</h3>
+        <p>Chuyển tiếp (forward) bài đăng, cả ảnh lẫn chữ, vào bot. Daisy đọc ra thẻ tóm tắt gồm giá, khu vực, số phòng. Đúng thì bấm lưu, sai thì sửa. Thiếu gì bot hỏi từng câu ngắn.</p>
+        <ul>
+          <li>Nhận tin từ Telegram, Zalo, WhatsApp. Bản thử chưa nhận tin Facebook.</li>
+          <li>Ảnh gửi lẻ, ảnh gửi sau chữ đều được gom về đúng căn.</li>
+          <li>Màn <b>Cần xem</b> gom bài đang chờ ảnh, chờ chữ, tin trùng, căn nháp.</li>
+        </ul>
+      </div>
+      <div class="shot">
+        <figure class="phone"><img class="l" src="assets/mg-can-cho.jpg" alt="Màn Cần xem của môi giới: bài chờ ảnh, chờ chữ, tin trùng, căn nháp" width="600" height="1298"><img class="d" src="assets/mg-can-cho-toi.jpg" alt="" width="600" height="1298"></figure>
+        <p class="cap">Màn Cần xem trong mini app</p>
+      </div>
+    </div>
+
+    <div class="feat flip">
+      <div class="txt">
+        <span class="num">2</span>
+        <h3>Nhập khách, Daisy tìm căn hợp</h3>
+        <p>Ghi nhu cầu của khách (khu, ngân sách, số phòng), hoặc dán nguyên tin nhắn khách. Daisy xếp các căn hợp nhất trong kho của anh/chị, kèm điểm hợp.</p>
+        <ul>
+          <li>Có khách, chưa có căn: đăng tìm liên môi giới. Bài đăng chỉ hiện nhu cầu, không lộ tên và số điện thoại khách.</li>
+          <li>Có căn mới hợp khách đang chờ, Daisy báo ngay.</li>
+        </ul>
+      </div>
+      <div class="shot">
+        <figure class="phone"><img class="l" src="assets/mg-khach.jpg" alt="Danh sách khách trong mini app" width="600" height="1298"><img class="d" src="assets/mg-khach-toi.jpg" alt="" width="600" height="1298"></figure>
+        <p class="cap">Quản lý khách</p>
+      </div>
+    </div>
+
+    <div class="feat">
+      <div class="txt">
+        <span class="num">3</span>
+        <h3>Khớp khách với căn, một chạm</h3>
+        <p>Mở thẻ khách, thấy ngay những căn hợp, xếp theo độ hợp. Tick tối đa 5 căn để gửi.</p>
+        <ul>
+          <li>Căn thiếu giá hoặc không có ảnh sẽ không được gửi cho khách.</li>
+          <li>Tin cũ xếp thấp dần; căn quá 60 ngày chưa xác nhận còn trống thì ẩn.</li>
+        </ul>
+      </div>
+      <div class="shot">
+        <figure class="phone"><img class="l" src="assets/mg-khop.jpg" alt="Màn căn hợp với khách, có điểm hợp từng căn" width="600" height="1298"><img class="d" src="assets/mg-khop-toi.jpg" alt="" width="600" height="1298"></figure>
+        <p class="cap">Căn hợp với khách</p>
+      </div>
+    </div>
+
+    <div class="feat flip">
+      <div class="txt">
+        <span class="num">4</span>
+        <h3>Gửi căn cho khách bằng một link</h3>
+        <p>Daisy soạn sẵn tin có link “Xem ảnh và chi tiết”. Trang riêng của từng căn có ảnh, bản đồ và nút để khách tự đặt lịch xem. Anh/chị copy tin, gửi qua Zalo hay WhatsApp như bình thường.</p>
+        <ul>
+          <li>Bot không tự nhắn khách thay anh/chị. Anh/chị luôn là người gửi.</li>
+          <li>Số liên hệ của khách chỉ mở khi lịch xem đã chốt.</li>
+        </ul>
+      </div>
+      <div class="shot">
+        <figure class="phone"><img class="l" src="assets/mg-gui.jpg" alt="Đã chọn 2 căn để gửi cho khách" width="600" height="1298"><img class="d" src="assets/mg-gui-toi.jpg" alt="" width="600" height="1298"></figure>
+        <p class="cap">Chọn căn để gửi</p>
+      </div>
+    </div>
+
+    <div class="textcard">
+      <h3>Lịch xem, mini app và cầu Zalo/WhatsApp</h3>
+      <p><b>Lịch xem:</b> khách tự chọn giờ rảnh ngay trên trang căn, anh/chị chốt giờ, Daisy nhắc trước buổi xem. Sau buổi xem Daisy hỏi lại khách một câu để biết căn có ưng không.</p>
+      <p><b>Mini app:</b> nút Menu mở Dashboard, Quản lý căn, Quản lý khách, Hồ sơ, Cài đặt. Anh/chị chọn bộ màu và kiểu danh sách mình thích.</p>
+      <p><b>Zalo / WhatsApp:</b> gõ <span class="mono">/linkzalo</span> hoặc <span class="mono">/linkwhatsapp</span> để nối. Từ đó tin chuyển tiếp vào Zalo hoặc WhatsApp của TrueNest cũng thành căn của anh/chị.</p>
+      <div class="pills"><span class="pill">Đang dùng được</span></div>
+    </div>
+
+    <div class="soon-box">
+      <h4>Sắp có <span class="badge-soon">chưa mở</span></h4>
+      <ul>
+        <li>Gọi bot ngay trong khung chat, không cần mở riêng cuộc trò chuyện.</li>
+        <li>Chế độ khách vãng lai và trợ lý soạn sẵn tin gửi khách (anh/chị bấm gửi).</li>
+      </ul>
+    </div>
+
+    <div class="cta-row" style="margin-top:28px">
+      <a class="btn btn-primary" href="https://t.me/truenest_assistant_stagingbot">Mở Daisy trên Telegram</a>
+      <a class="btn btn-ghost" href="#hoi-dap">Câu hỏi thường gặp</a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== KHÁCH (vi + en) ===== -->
+<section class="block alt" id="khach" data-lang="vi">
+  <div class="wrap">
+    <div class="langs" role="group" aria-label="Ngôn ngữ phần này / Language">
+      <button class="chip" type="button" data-setlang="vi" aria-pressed="true">Tiếng Việt</button>
+      <button class="chip" type="button" data-setlang="en" aria-pressed="false">English</button>
+    </div>
+
+    <!-- ---- Tiếng Việt ---- -->
+    <div class="vi" lang="vi">
+      <div class="sec-head">
+        <span class="kicker">Cho người thuê · Ember</span>
+        <h2>Nói nhu cầu một lần. Nhận đúng căn hợp.</h2>
+        <p>Đăng tìm nhà trong nhóm thường là ngập bình luận và tin nhắn của môi giới. Ember nhận nhu cầu của bạn một lần, rồi chỉ gửi lại những căn khớp.</p>
+        <div class="langline"><span class="pill">English</span><span class="pill">Tiếng Việt</span><span class="pill">Русский</span><span class="pill">中文</span><span class="pill">한국어</span></div>
+      </div>
+
+      <div class="feat">
+        <div class="txt">
+          <span class="num">1</span>
+          <h3>Nhắn nhu cầu bằng ngôn ngữ của bạn</h3>
+          <p>Bot khách dùng tiếng Anh, Việt, Nga, Trung và Hàn. Bạn nói khu vực, ngân sách, số phòng, ngày dọn vào. Xem và sửa lại nhu cầu bất cứ lúc nào trong mini app.</p>
+        </div>
+        <div class="shot">
+          <figure class="phone"><img class="l" src="assets/kh-nhu-cau.jpg" alt="Màn sửa nhu cầu thuê: ngân sách, số phòng, khu vực, ngày dọn vào" width="600" height="1298"><img class="d" src="assets/kh-nhu-cau-toi.jpg" alt="" width="600" height="1298"></figure>
+          <p class="cap">Nhu cầu thuê</p>
+        </div>
+      </div>
+
+      <div class="feat flip">
+        <div class="txt">
+          <span class="num">2</span>
+          <h3>Nhận căn hợp, giữ căn ưng, bỏ căn không ưng</h3>
+          <p>Chỉ nhận căn khớp khu vực, ngân sách, số phòng, mỗi lượt từ tối đa 5 môi giới. Ảnh và so sánh nằm ở một chỗ. Bấm Lưu hoặc Bỏ qua từng căn.</p>
+        </div>
+        <div class="shot">
+          <figure class="phone"><img class="l" src="assets/kh-de-xuat.jpg" alt="Màn Đề xuất: danh sách căn hợp, nút Bỏ qua và Đã lưu" width="600" height="1298"><img class="d" src="assets/kh-de-xuat-toi.jpg" alt="" width="600" height="1298"></figure>
+          <p class="cap">Đề xuất cho bạn</p>
+        </div>
+      </div>
+
+      <div class="feat">
+        <div class="txt">
+          <span class="num">3</span>
+          <h3>Xem kỹ từng căn trước khi hẹn</h3>
+          <p>Mỗi căn có ảnh, giá, diện tích, điều kiện thuê và bản đồ. Thông tin liên hệ chỉ hiện khi lịch xem đã được chốt.</p>
+        </div>
+        <div class="shot">
+          <figure class="phone"><img class="l" src="assets/kh-chi-tiet.jpg" alt="Chi tiết một căn: ảnh, giá, thông số, điều kiện thuê" width="600" height="1298"><img class="d" src="assets/kh-chi-tiet-toi.jpg" alt="" width="600" height="1298"></figure>
+          <p class="cap">Chi tiết căn</p>
+        </div>
+      </div>
+
+      <div class="feat flip">
+        <div class="txt">
+          <span class="num">4</span>
+          <h3>Đặt lịch xem ngay trong app</h3>
+          <p>Chọn các khung giờ bạn rảnh cho nhiều căn cùng lúc. Môi giới chốt giờ, bạn nhận lời nhắc trước buổi xem. Sau buổi xem, bot hỏi một câu xem bạn thấy căn thế nào.</p>
+        </div>
+        <div class="shot">
+          <figure class="phone"><img class="l" src="assets/kh-chon-gio.jpg" alt="Chọn giờ rảnh để xem căn" width="600" height="1298"><img class="d" src="assets/kh-chon-gio-toi.jpg" alt="" width="600" height="1298"></figure>
+          <p class="cap">Chọn giờ rảnh</p>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://t.me/truenest_sale_stagingbot">Mở Ember trên Telegram</a>
+      </div>
+      <p class="cap" style="text-align:left">Miễn phí cho người thuê.</p>
+    </div>
+
+    <!-- ---- English ---- -->
+    <div class="en" lang="en">
+      <div class="sec-head">
+        <span class="kicker">For renters · Ember</span>
+        <h2>Tell us what you need once. Get homes that actually fit.</h2>
+        <p>Posting in a group usually means a flood of comments and agent DMs. Ember takes your request once and sends back only homes that match.</p>
+        <div class="langline"><span class="pill">English</span><span class="pill">Tiếng Việt</span><span class="pill">Русский</span><span class="pill">中文</span><span class="pill">한국어</span></div>
+      </div>
+
+      <div class="feat">
+        <div class="txt">
+          <span class="num">1</span>
+          <h3>Say it in your own language</h3>
+          <p>The renter bot speaks English, Vietnamese, Russian, Chinese and Korean. Tell it the area, budget, bedrooms and move-in date. Check or change your request any time in the mini app.</p>
+        </div>
+        <div class="shot">
+          <figure class="phone"><img class="l" src="assets/kh-trang-chinh-en.jpg" alt="Ember home screen in English" width="600" height="1298"></figure>
+          <p class="cap">Home screen</p>
+        </div>
+      </div>
+
+      <div class="feat flip">
+        <div class="txt">
+          <span class="num">2</span>
+          <h3>Get matching homes, save the ones you like</h3>
+          <p>You only receive homes that match your area, budget and bedrooms, from up to 5 agents at a time. Photos and comparison in one place. Save a home or skip it.</p>
+        </div>
+        <div class="shot">
+          <figure class="phone"><img class="l" src="assets/kh-de-xuat-en.jpg" alt="Offers screen in English: matching homes with Skip and Saved buttons" width="600" height="1298"><img class="d" src="assets/kh-de-xuat-en-toi.jpg" alt="" width="600" height="1298"></figure>
+          <p class="cap">Offers for you</p>
+        </div>
+      </div>
+
+      <div class="feat">
+        <div class="txt">
+          <span class="num">3</span>
+          <h3>Look closely before you book</h3>
+          <p>Each home has photos, price, size, rental terms and a map. Contact details of both sides only show once the viewing is confirmed.</p>
+        </div>
+        <div class="shot">
+          <figure class="phone"><img class="l" src="assets/kh-chi-tiet.jpg" alt="Home detail screen (Vietnamese UI)" width="600" height="1298"><img class="d" src="assets/kh-chi-tiet-toi.jpg" alt="" width="600" height="1298"></figure>
+          <p class="cap">Home detail (Vietnamese screenshot)</p>
+        </div>
+      </div>
+
+      <div class="feat flip">
+        <div class="txt">
+          <span class="num">4</span>
+          <h3>Book a viewing in the app</h3>
+          <p>Pick the time slots you are free for several homes at once. The agent confirms the time, and you get a reminder before the viewing.</p>
+        </div>
+        <div class="shot">
+          <figure class="phone"><img class="l" src="assets/kh-chon-gio.jpg" alt="Choose free time slots (Vietnamese UI)" width="600" height="1298"><img class="d" src="assets/kh-chon-gio-toi.jpg" alt="" width="600" height="1298"></figure>
+          <p class="cap">Pick free times (Vietnamese screenshot)</p>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://t.me/truenest_sale_stagingbot">Open Ember on Telegram</a>
+      </div>
+      <p class="cap" style="text-align:left">Free for renters. Beta, Da Nang only.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== HỎI ĐÁP ===== -->
+<section class="block" id="hoi-dap">
+  <div class="wrap">
+    <div class="sec-head"><span class="kicker">Hỏi đáp</span><h2>Câu hỏi thường gặp</h2></div>
+    <div class="faqcols">
+      <div>
+        <h3 class="faqhead">Môi giới</h3>
+        <details><summary>Dùng thử có mất phí không?</summary><p>Không. Đợt thử 1–2 tuần miễn phí hoàn toàn, mọi tính năng mở đủ.</p></details>
+        <details><summary>Bot có tự nhắn khách thay tôi không?</summary><p>Không. Daisy soạn sẵn tin và link, anh/chị copy và gửi qua kênh của mình. Anh/chị luôn là người gửi.</p></details>
+        <details><summary>Số điện thoại khách của tôi có bị lộ không?</summary><p>Khi đăng tìm liên môi giới, bài chỉ hiện nhu cầu, không có tên và số khách. Thông tin liên hệ hai bên chỉ mở khi lịch xem đã chốt.</p></details>
+        <details><summary>Bài từ Facebook có chuyển tiếp được không?</summary><p>Bản thử chưa nhận tin Facebook. Telegram, Zalo và WhatsApp thì được.</p></details>
+        <details><summary>Dữ liệu của tôi được giữ thế nào?</summary><p>Dữ liệu được sao lưu mỗi đêm. Bản thử có thể mở chậm 1–4 giây.</p></details>
+      </div>
+      <div>
+        <h3 class="faqhead">Người thuê nhà · Renters</h3>
+        <details><summary>Dùng có mất phí không?</summary><p>Miễn phí cho người thuê. / Free for renters.</p></details>
+        <details><summary>Có hỗ trợ tiếng Anh không? · Does it support English?</summary><p>Có: English, Tiếng Việt, Русский, 中文, 한국어. Yes: English, Vietnamese, Russian, Chinese and Korean. English is the default.</p></details>
+        <details><summary>Ai thấy số điện thoại của tôi? · Who sees my phone number?</summary><p>Thông tin liên hệ hai bên chỉ hiện sau khi lịch xem được chốt. / Contact details of both sides only show once the viewing is confirmed.</p></details>
+        <details><summary>Tôi nhận được bao nhiêu căn? · How many homes will I get?</summary><p>Chỉ căn khớp khu vực, ngân sách và số phòng của bạn, mỗi lượt từ tối đa 5 môi giới. / Only homes that match, from up to 5 agents at a time.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== MỞ BOT + LIÊN HỆ ===== -->
+<section class="block alt" id="mo-bot">
+  <div class="wrap">
+    <div class="sec-head"><span class="kicker">Bắt đầu</span><h2>Mở bot trên Telegram</h2></div>
+    <div class="bots">
+      <div class="botcard">
+        <h3>Daisy · cho môi giới</h3>
+        <p>Bấm Bắt đầu, chọn xưng hô, rồi chuyển tiếp 3–5 bài căn đang có vào bot.</p>
+        <a class="btn btn-primary" href="https://t.me/truenest_assistant_stagingbot">Mở Daisy</a>
+        <div class="botline"><span class="mono">@truenest_assistant_stagingbot</span></div>
+      </div>
+      <div class="botcard">
+        <h3>Ember · cho người thuê / for renters</h3>
+        <p>Nhắn nhu cầu của bạn, nhận căn hợp. / Send your needs, get matching homes.</p>
+        <a class="btn btn-primary" href="https://t.me/truenest_sale_stagingbot">Mở Ember · Open Ember</a>
+        <div class="botline"><span class="mono">@truenest_sale_stagingbot</span></div>
+      </div>
+    </div>
+    <div class="todo"><b>Liên hệ:</b> [chỗ trống, chờ Khanh cho kênh liên hệ: Zalo / Telegram / email]. <b>Tên miền:</b> [chưa có]. Link bot hiện là bản thử (staging); đổi sang bot thật khi chốt tên.</div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>TrueNest · Đà Nẵng · bản thử. Một số tính năng đang mở dần.</p>
+    <p>Trang này chỉ là mẫu để duyệt, chưa gắn vào máy chủ.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var d=document.documentElement,sb=document.getElementById('schemeBtn'),k=document.getElementById('khach');
+  sb.addEventListener('click',function(){d.setAttribute('data-scheme',d.getAttribute('data-scheme')==='dark'?'light':'dark')});
+  function setLang(l){k.setAttribute('data-lang',l);k.querySelectorAll('[data-setlang]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.setlang===l)})}
+  k.querySelectorAll('[data-setlang]').forEach(function(b){b.addEventListener('click',function(){setLang(b.dataset.setlang)})});
+  if(window.__lang==='en')setLang('en');
+})();
+</script>
+</body>
+</html>
