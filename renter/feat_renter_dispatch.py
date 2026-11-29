@@ -82,9 +82,21 @@ async def send_tick(ctx):
             await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_viewing_text(
                 "closed_cancelled", chat_id, name=payload.get("name") or "—", at=at))
             return
+        if payload.get("_kind") == "renter_home_reply":
+            # RENTNOTIFY4 4: the renter's answer after the broker changed the price / bedrooms of a home
+            key = "home_%s_%s" % ("keep" if payload.get("choice") == "keep" else "skip",
+                                  "bedrooms" if payload.get("change") == "bedrooms" else "price")
+            await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_viewing_text(
+                key, chat_id, name=payload.get("name") or "—", home=payload.get("home") or "—"))
+            return
         if payload.get("_kind") == "renter_viewing_cancelled":
             at = dt.datetime.fromtimestamp(float(payload.get("slot_at") or 0),
                                            dt.timezone(dt.timedelta(hours=7))).strftime("%H:%M %d/%m")
+            if payload.get("home_rented"):          # RENTNOTIFY4 3: cancelled because the home was rented
+                await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_viewing_text(
+                    "home_rented_cancelled", chat_id, at=at, name=payload.get("name") or "—",
+                    home=payload.get("home") or "—"))
+                return
             text = renter_text.broker_viewing_text("cancelled", chat_id, at=at)
             if payload.get("revoked"):
                 text += "\n" + renter_text.BROKER_CANCEL_REVOKED_TEXT["vi"]

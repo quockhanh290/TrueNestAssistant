@@ -1200,6 +1200,12 @@ BROKER_VIEWING_TEXT = {
     "line_plain": "{i}. {home}: {price}.",
     "button_homes": "Chọn căn ({n})",
     "cancelled": "Lịch xem lúc {at} đã bị khách thuê hủy.",
+    # RENTNOTIFY4 (owner 29/11): the renter's answer to a price / bedrooms change, and a viewing cancelled by a rent.
+    "home_keep_price": "Khách {name} vẫn muốn xem căn {home} sau khi anh/chị đổi giá.",
+    "home_keep_bedrooms": "Khách {name} vẫn muốn xem căn {home} sau khi anh/chị đổi số phòng ngủ.",
+    "home_skip_price": "Khách {name} đã bỏ qua căn {home} sau khi anh/chị đổi giá.",
+    "home_skip_bedrooms": "Khách {name} đã bỏ qua căn {home} sau khi anh/chị đổi số phòng ngủ.",
+    "home_rented_cancelled": "Căn {home} đã thuê nên lịch xem lúc {at} của khách {name} đã tự hủy.",
     "closed_other": "Khách đã chốt lịch với môi giới khác cho căn này",
     "reopened": "Khách lại cần xem căn này",
     "debrief_summary": "Khách {name} đã xem {total} căn của anh/chị lúc {at}:",
@@ -3039,13 +3045,97 @@ _LISTING_CHANGED = {
 }
 
 
-def listing_changed_text(lang, change, home, old=None, new=None):
-    template = _LISTING_CHANGED.get(lang, _LISTING_CHANGED["en"])[change]
+# RENTNOTIFY4 (owner 29/11): the same notice also says when the new value no longer fits the request, when a booked
+# viewing was cancelled because the home is rented, and which similar homes are still free. English is the standard.
+_LISTING_CHANGED_MORE = {
+    "en": {"price_over": "A home you were looking at changed: {home} is now {new} (was {old}), over your budget of "
+                         "{budget}. It moves to the bottom of your proposals.",
+           "bedrooms_miss": "{home} now has {n} bedrooms (was {m}), not the number of bedrooms you need. "
+                            "It moves to the bottom of your proposals.",
+           "cancelled": "Your viewing at {at} for this home is cancelled.",
+           "cancelled_reopened": "{home} was marked rented, so your viewing at {at} was cancelled. It is open again, "
+                                 "so you can book another time.",
+           "similar": "Similar homes still available:",
+           "keep": "Still want to view", "skip": "Skip this home",
+           "keep_ack": "Noted, this home stays on your list.",
+           "skip_ack": "Done, this home is removed from your proposals.",
+           "over_budget": "Over your budget", "bedrooms_miss_flag": "Bedrooms do not match"},
+    "vi": {"price_over": "Căn bạn đang xem có thay đổi: {home} nay giá {new} (trước đó {old}), vượt ngân sách "
+                         "{budget} của bạn. Căn này xuống cuối danh sách đề xuất.",
+           "bedrooms_miss": "{home} nay có {n} phòng ngủ (trước đó {m}), không còn đủ số phòng ngủ bạn cần. "
+                            "Căn này xuống cuối danh sách đề xuất.",
+           "cancelled": "Lịch xem căn này lúc {at} của bạn đã được hủy.",
+           "cancelled_reopened": "{home} từng được báo đã thuê nên lịch xem lúc {at} của bạn đã hủy. Căn này đã mở "
+                                 "lại, bạn có thể đặt giờ xem khác.",
+           "similar": "Một số căn tương tự còn trống:",
+           "keep": "Vẫn muốn xem", "skip": "Bỏ qua căn này",
+           "keep_ack": "Đã ghi nhận, căn này vẫn ở trong danh sách của bạn.",
+           "skip_ack": "Đã bỏ căn này khỏi danh sách đề xuất.",
+           "over_budget": "Vượt ngân sách", "bedrooms_miss_flag": "Số phòng ngủ không khớp"},
+    "ko": {"price_over": "보고 계신 매물에 변경이 있습니다. {home} 가격이 {new}(으)로 바뀌었습니다 (이전 {old}). "
+                         "예산 {budget}을(를) 넘습니다. 이 매물은 제안 목록 맨 아래로 내려갑니다.",
+           "bedrooms_miss": "{home} 침실 수가 {n}개로 바뀌었습니다 (이전 {m}개). 필요하신 침실 수와 맞지 않습니다. "
+                            "이 매물은 제안 목록 맨 아래로 내려갑니다.",
+           "cancelled": "이 매물의 {at} 방문 일정이 취소되었습니다.",
+           "cancelled_reopened": "{home} 매물이 임대 완료로 표시되어 {at} 방문 일정이 취소되었습니다. 지금은 다시 "
+                                 "열려 있으니 다른 시간을 예약하실 수 있습니다.",
+           "similar": "비슷한 매물 중 아직 가능한 곳:",
+           "keep": "계속 보고 싶어요", "skip": "이 매물 건너뛰기",
+           "keep_ack": "확인했습니다. 이 매물은 목록에 그대로 남습니다.",
+           "skip_ack": "이 매물을 제안 목록에서 뺐습니다.",
+           "over_budget": "예산 초과", "bedrooms_miss_flag": "침실 수 불일치"},
+    "zh": {"price_over": "您关注的房源有变动：{home} 现价 {new}（原价 {old}），超出您的预算 {budget}。"
+                         "该房源已移到推荐列表末尾。",
+           "bedrooms_miss": "{home} 现为 {n} 间卧室（原为 {m} 间），不符合您需要的卧室数。该房源已移到推荐列表末尾。",
+           "cancelled": "您在 {at} 看这套房的预约已取消。",
+           "cancelled_reopened": "{home} 曾被标记为已租出，因此您在 {at} 的看房预约已取消。该房源现已重新开放，"
+                                 "您可以另约时间。",
+           "similar": "仍可租的类似房源：",
+           "keep": "仍想看房", "skip": "跳过这套",
+           "keep_ack": "已记录，这套房源仍保留在您的列表中。",
+           "skip_ack": "已将这套房源从推荐中移除。",
+           "over_budget": "超出预算", "bedrooms_miss_flag": "卧室数不符"},
+    "ru": {"price_over": "В объекте, который вы смотрите, есть изменение: {home} теперь стоит {new} (было {old}), "
+                         "это выше вашего бюджета {budget}. Объект перемещён в конец списка предложений.",
+           "bedrooms_miss": "В {home} теперь спален: {n} (было {m}), это не то количество, которое вам нужно. "
+                            "Объект перемещён в конец списка предложений.",
+           "cancelled": "Ваш просмотр этого объекта в {at} отменён.",
+           "cancelled_reopened": "{home} был отмечен как сданный, поэтому ваш просмотр в {at} отменён. Сейчас объект "
+                                 "снова доступен, можно выбрать другое время.",
+           "similar": "Похожие объекты, которые ещё свободны:",
+           "keep": "Всё ещё хочу посмотреть", "skip": "Пропустить объект",
+           "keep_ack": "Принято, объект остаётся в вашем списке.",
+           "skip_ack": "Готово, объект убран из предложений.",
+           "over_budget": "Выше бюджета", "bedrooms_miss_flag": "Спальни не подходят"},
+}
+
+
+def listing_change_more(lang, key):
+    """One RENTNOTIFY4 phrase (button, ack, flag, tail) in the renter's language; English when the language is unknown."""
+    return _LISTING_CHANGED_MORE.get(lang, _LISTING_CHANGED_MORE["en"])[key]
+
+
+def listing_changed_text(lang, change, home, old=None, new=None, *, budget=None, bedrooms_miss=False, at=None,
+                         reopened=False, similar=()):
+    """The renter's notice. `budget` (VND): a price over it says so; `bedrooms_miss`: the new bedrooms no longer fit;
+    `at`: a booked viewing cancelled because the home is rented; `similar`: up to 3 (title, price text) lines."""
+    table = _LISTING_CHANGED.get(lang, _LISTING_CHANGED["en"])
+    more = _LISTING_CHANGED_MORE.get(lang, _LISTING_CHANGED_MORE["en"])
     if change == "price":
-        return template.format(home=home, old=money(old / 1_000_000, lang), new=money(new / 1_000_000, lang))
-    if change == "bedrooms":
-        return template.format(home=home, m=old, n=new)
-    return template.format(home=home)
+        template = more["price_over"] if budget is not None else table["price"]
+        body = template.format(home=home, old=money(old / 1_000_000, lang), new=money(new / 1_000_000, lang),
+                               budget=money(budget / 1_000_000, lang) if budget is not None else "")
+    elif change == "bedrooms":
+        body = (more["bedrooms_miss"] if bedrooms_miss else table["bedrooms"]).format(home=home, m=old, n=new)
+    elif change == "rented" and at and reopened:
+        body = more["cancelled_reopened"].format(home=home, at=at)
+    else:
+        body = table["rented"].format(home=home)
+        if change == "rented" and at:
+            body += " " + more["cancelled"].format(at=at)
+    if change == "rented" and similar and not reopened:
+        body += "\n\n" + more["similar"] + "\n" + "\n".join("• %s · %s" % (title, price) for title, price in similar)
+    return body
 
 
 _BOOKED_PRICE = {

@@ -15,7 +15,7 @@ OVERALL_PER_SECOND = 25
 # Cancellations change what the broker does today, so they are never held (like the viewing reminder).
 QUIET_EXEMPT_KINDS = {"renter_viewing_cancelled", "share_booking_cancelled"}
 REQUEUE_KINDS = {"renter_viewing_ask", "renter_viewing_nudge",
-                 "renter_viewing_cancelled"}
+                 "renter_viewing_cancelled", "renter_home_reply"}
 
 
 def enqueue(kind, request_id, broker_id, payload=None, *, now=None, path=None):
