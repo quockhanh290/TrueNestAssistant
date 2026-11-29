@@ -18,6 +18,7 @@ How (no parallel intake flow):
 - ``on_my_chat_member``: the bot added to a group by someone who is not a registered broker leaves silently; a
   registered broker gets one private line (``JOINED_TEXT``).
 """
+import asyncio
 import contextvars
 import json
 import logging
@@ -505,6 +506,22 @@ def joined_text(uid, title):
             f"Lưu ý: em chỉ nhập tin của người đã Start bot.")
 
 
+SUPERGROUP_ADVICE_DELAY = 5.0      # seconds; the join event of an upgraded supergroup may beat the migrate message
+
+
+async def _still_second_group(uid, chat):
+    """A supergroup's join may arrive just before the migrate message of its old group: wait briefly, then check
+    that the broker still has two or more groups (the migrate merges the old row away)."""
+    if getattr(chat, "type", None) == "supergroup" and SUPERGROUP_ADVICE_DELAY:
+        await asyncio.sleep(SUPERGROUP_ADVICE_DELAY)
+    from contextlib import closing
+    try:
+        with closing(_conn()) as conn:
+            return conn.execute("SELECT COUNT(*) FROM group_memberships WHERE broker_id = ?", (uid,)).fetchone()[0] >= 2
+    except Exception:
+        return True
+
+
 async def on_my_chat_member(update, ctx):
     """The bot added to a group: a registered broker gets one private line; anyone else -> leave silently."""
     change = getattr(update, "my_chat_member", None)
@@ -538,7 +555,7 @@ async def on_my_chat_member(update, ctx):
     except Exception:
         log.warning("group intake: joined notice failed uid=%s", uid, exc_info=True)
     try:
-        if _remember_group(uid, chat.id, getattr(chat, "title", None)):
+        if _remember_group(uid, chat.id, getattr(chat, "title", None)) and await _still_second_group(uid, chat):
             await ctx.bot.send_message(uid, one_group_advice_text(uid))
             _mark_advice_sent(uid)                      # only after the send worked: a 403 may be retried later
             log.info("group intake: one-group advice sent uid=%s", uid)

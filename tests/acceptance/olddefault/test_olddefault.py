@@ -229,17 +229,32 @@ def _match_buttons(out):
             for row in m["markup"].inline_keyboard for b in row]
 
 
+def _match_all_pages(sess, cid, out):
+    """UXFLOW A4 ff6f7f92: Gợi ý tin shows 3 homes a page plus "➡️ Thêm N tin"
+    (client:match:<cid>[:old]:p:<n>). Follow it to the last page, like _all_pages does for the send picker."""
+    seen, pages = set(_match_ids(out, cid)), 0
+    while True:
+        nxt = [b for b in _match_buttons(out) if (b.callback_data or "").startswith(f"client:match:{cid}")
+               and ":p:" in b.callback_data and "Thêm" in (b.text or "")]
+        if not nxt:
+            return seen
+        pages += 1
+        assert pages < 20, "Thêm tin never ends"
+        out = sess.press(nxt[0].callback_data)
+        seen |= _match_ids(out, cid)
+
+
 def test_bot_suggestions_hide_old_and_equal_web_both_ways(world):
-    """Control (green on main): Gợi ý tin = /matches in both switch states."""
+    """Control (green on main): Gợi ý tin = /matches in both switch states (every page of the bot list)."""
     sess, cid = Session(BROKER), world["cid"]
     out = sess.press(f"client:match:{cid}")
     status, web0 = web_call("GET", f"/api/client/{cid}/matches", None, BROKER)
-    assert _match_ids(out, cid) == {x["id"] for x in web0["items"]} == fresh_set(world)
     show = [b for b in _match_buttons(out) if SHOW in (b.text or "")]
     assert len(show) == 1
+    assert _match_all_pages(sess, cid, out) == {x["id"] for x in web0["items"]} == fresh_set(world)
     out = sess.press(show[0].callback_data)
     status, web1 = web_call("GET", f"/api/client/{cid}/matches?include_stale=1", None, BROKER)
-    assert _match_ids(out, cid) == {x["id"] for x in web1["items"]} == every_set(world)
+    assert _match_all_pages(sess, cid, out) == {x["id"] for x in web1["items"]} == every_set(world)
 
 
 def test_bot_suggestions_switch_label_carries_count(world):

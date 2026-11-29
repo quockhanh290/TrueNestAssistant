@@ -678,7 +678,7 @@ def _band_hours(v):
     return viewing_bands.confirmable_hours(day, v.get("preferred_band"))
 
 
-def _viewing_item(v, listings):
+def _viewing_item(v, listings, flags=None):
     from broker_clients.feat_viewings import parse_feedback_map
     from db.viewings import is_no_show, status_label, viewing_state
     state = viewing_state(v)
@@ -706,6 +706,10 @@ def _viewing_item(v, listings):
                         ("Khách thuê" if source == "renter" else
                          "Trang chia sẻ" if source == "share" else ""),
         "target": v.get("target") or "/viewings/" + v["id"],
+        # OUTCOMEUI: a TrueNest viewing (released renter contact) is answered per home on /viewings/:id/outcome
+        "truenest": bool((flags or {}).get(v["id"])),
+        "outcome_open": bool((flags or {}).get(v["id"], {}).get("open")),
+        "outcome_happened": (flags or {}).get(v["id"], {}).get("happened"),
         **({"request_id": v["request_id"]} if v.get("request_id") else {}),
     }
 
@@ -735,8 +739,10 @@ def list_viewings_api(broker_id, scope="upcoming"):
     every = overview["upcoming"] + renter_pending + overview["awaiting_feedback"] + overview["past"]
     ids = [lid for v in every for lid in (v.get("listing_ids") or [])]
     listings = db.listing_titles(broker_id, ids)
-    return {"viewings": [_viewing_item(v, listings) for v in vws],
-            "awaiting_feedback": [_viewing_item(v, listings)
+    from db import deal_outcome
+    flags = deal_outcome.truenest_flags(broker_id, [v["id"] for v in every])
+    return {"viewings": [_viewing_item(v, listings, flags) for v in vws],
+            "awaiting_feedback": [_viewing_item(v, listings, flags)
                                   for v in overview["awaiting_feedback"]],
             "pending_count": sum(v.get("status") == "pending" for v in every)}, 200
 
@@ -1301,11 +1307,15 @@ def viewing_outcome_api(broker_id, viewing_id, data):
     Body: {"happened": true|false} or {"listing_id": id, "outcome": closed|closing|considering|dropped}."""
     from db import deal_outcome
     data = data or {}
-    unknown = set(data) - {"happened", "listing_id", "outcome"}
+    unknown = set(data) - {"happened", "listing_id", "outcome", "no_show"}
     if unknown:
         from db.validate import combined_field_error
         raise combined_field_error([db.FieldError(k, "unknown_field") for k in sorted(unknown)])
     try:
+        if "no_show" in data:
+            if data["no_show"] is not True:
+                raise db.FieldError("no_show", "bad_type")
+            return _truenest_no_show(broker_id, viewing_id)
         if "happened" in data:
             if not isinstance(data["happened"], bool):
                 raise db.FieldError("happened", "bad_type")
@@ -1316,12 +1326,92 @@ def viewing_outcome_api(broker_id, viewing_id, data):
                 raise db.FieldError("listing_id", "required")
             result = deal_outcome.record_listing_outcome(
                 broker_id, viewing_id, data["listing_id"], data.get("outcome"), "webapp")
+            _retire_home_messages(broker_id, viewing_id, data["listing_id"], data.get("outcome"))
             return {"ok": True, **result}, 200
     except LookupError:
         return {"error": "not_found"}, 404
     except ValueError as exc:
         return {"error": str(exc) or "bad_value"}, 400
     return {"error": "nothing_to_change"}, 400
+
+
+def _retire_home_messages(broker_id, viewing_id, listing_id, outcome):
+    """OUTCOMEUI: a result written from the app retires the bot's per-home question(s) so an old button cannot overwrite it.
+    The bot sends the edit (outbox row `viewing_home_done`, handled in feat_match.send_outbox_notifications);
+    listing_id None = the whole viewing (no-show). Never fails the save."""
+    try:
+        from db import deal_outcome
+        index = None
+        if listing_id is not None:
+            viewing = db.get_viewing(viewing_id) or {}
+            ids = viewing.get("listing_ids") or []
+            if listing_id not in ids:
+                return
+            index = ids.index(listing_id)
+            text = "✓ Đã ghi: " + deal_outcome.OUTCOME_DONE_VI.get(outcome, str(outcome))
+        else:
+            text = "✓ Khách không đến"
+        if deal_outcome.home_messages(viewing_id):
+            db.queue_notification("viewing_home_done", payload={
+                "viewing_id": viewing_id, "broker_id": broker_id, "home_index": index, "text": text})
+    except Exception:
+        pass
+
+
+def _truenest_no_show(broker_id, viewing_id):
+    """OUTCOMEUI: "Khách không đến" for a TrueNest viewing, same steps as the bot (feat_viewings vw_noshow "y"):
+    refuse when a home already has an outcome, close the viewing as no_show, then record happened = False."""
+    from db import deal_outcome
+    if not deal_outcome.is_truenest_viewing(viewing_id, broker_id):
+        return {"error": "not_found"}, 404
+    allowed = deal_outcome.can_record_no_show(broker_id, viewing_id)
+    if not allowed.get("ok"):
+        if allowed.get("reason") in ("has_outcome", "happened"):
+            return {"error": "has_outcome",
+                    "error_vi": "Buổi này đã có căn ghi kết quả nên không ghi khách không đến được."}, 409
+        return {"error": "not_found"}, 404
+    result = write_core.close_viewing(broker_id, viewing_id, "no_show")
+    if not result.get("ok"):
+        return _viewing_refusal_response(result)
+    recorded = deal_outcome.record_happened(broker_id, viewing_id, False, "webapp", first_only=True)
+    _retire_home_messages(broker_id, viewing_id, None, None)
+    v = db.get_viewing(viewing_id) or {}
+    return {"ok": True, "no_show": True, "viewing_id": viewing_id, "client_id": v.get("client_id"),
+            "client_name": v.get("client_name") or "", "changed": recorded["changed"]}, 200
+
+
+def viewing_outcome_info_api(broker_id, viewing_id):
+    """GET /api/viewing/<id>/outcome - what /viewings/:id/outcome shows: the TrueNest viewing and one row per home
+    with the outcome already recorded (db.deal_outcome, the data the bot keeps). Another broker's viewing or one
+    that is not a TrueNest viewing = 404."""
+    from db import deal_outcome
+    import api as api_main
+    info = deal_outcome.truenest_viewing_info(broker_id, viewing_id)
+    if not info:
+        # owned but not a TrueNest viewing (own client) = 409; not owned or missing = 404 (ownership matrix)
+        v = db.get_viewing(viewing_id)
+        if v and v.get("broker_id") == broker_id:
+            return {"error": "not_truenest"}, 409
+        return {"error": "not_found"}, 404
+    viewing, outcomes = info["viewing"], info["outcomes"]
+    homes = []
+    for lid in viewing["listing_ids"]:
+        row = db.get_listing(lid)
+        if not row or row.get("broker_id") != broker_id:
+            homes.append({"listing_id": lid, "title": "Căn đã xem", "sub": "", "photo": "",
+                          "outcome": outcomes.get(lid)})
+            continue
+        s = api_main.listing_summary(row, viewer_id=broker_id)
+        photo = next((p for p in (s.get("photos") or []) if p and (p.get("thumbnail") or p.get("web_url"))), {})
+        homes.append({"listing_id": lid, "title": _listing_title(row),
+                      "sub": " · ".join(x for x in (s.get("district"), s.get("price")) if x),
+                      "photo": photo.get("thumbnail") or photo.get("web_url") or "",
+                      "outcome": outcomes.get(lid)})
+    return {"viewing_id": viewing_id, "client_id": info["intent"].get("client_id"),
+            "client_name": viewing.get("client_name") or "", "scheduled_at": viewing.get("scheduled_at"),
+            "status": viewing.get("status"), "happened": info["happened"],
+            "open": viewing.get("status") != "cancelled" and not deal_outcome.is_answered(viewing_id),
+            "homes": homes}, 200
 
 
 def rented_by_api(broker_id, listing_id, data):

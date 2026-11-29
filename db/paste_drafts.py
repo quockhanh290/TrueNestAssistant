@@ -32,6 +32,8 @@ def _migrate_paste_drafts(conn):
     if "forward_origin_key" not in cols:
         conn.execute(
             "ALTER TABLE paste_drafts ADD COLUMN forward_origin_key TEXT")
+    if "photo_declined" not in cols:  # PHOTOFIX6 review #5: "Không phải bài này" refusal of a recent attach
+        conn.execute("ALTER TABLE paste_drafts ADD COLUMN photo_declined INTEGER")
     if "msgs" not in cols:  # CANXEM2: the bot messages that carry the 5-post-cap question
         conn.execute("ALTER TABLE paste_drafts ADD COLUMN msgs TEXT")
     # CANXEM2: a stale draft is nudged once, ever (one row per listing)
@@ -336,8 +338,16 @@ def route_photo(broker_id, photo_file_ids, caption="", now=None, draft=None):
         now_ts = time.time() if now is None else now
         no_photo = [row for row in text_rows if not row.get("photo_file_ids")]
         # Khanh 20/11 (replaces owner 5/11 here): two or more kept posts still WITHOUT photos -> ask.
-        if (len(no_photo) == 1 and not newest.get("photo_file_ids") and newest.get("created_at") is not None
-                and now_ts - newest["created_at"] <= LATE_PHOTO_AUTO_WINDOW):
+        # PHOTOFIX6 (Khanh 29/11, "bài vừa dán thắng"): the newest post still without photos, kept within
+        # LATE_PHOTO_AUTO_WINDOW, takes the photo when EVERY other post waiting for a photo is older than the window
+        # (an 8-hour-old waiting post is not a rival).  Two waiting posts both inside the window still ask / hold quietly.
+        # Review 29/11 #7: the rule looks at the newest post WAITING for a photo, not the newest post of any kind.
+        newest = no_photo[-1] if no_photo else newest
+        others_stale = all(now_ts - (row.get("created_at") or 0) > LATE_PHOTO_AUTO_WINDOW
+                           for row in no_photo if row is not newest)
+        if (not newest.get("photo_file_ids") and not newest.get("photo_declined")
+                and newest.get("created_at") is not None
+                and now_ts - newest["created_at"] <= LATE_PHOTO_AUTO_WINDOW and others_stale):
             # Owner 5/11: a photo soon after a paste belongs to that paste;
             # the broker can still say "Không phải bài này".
             return {"kind": "attach_recent", "row": newest, "rows": newest_first}
@@ -346,6 +356,20 @@ def route_photo(broker_id, photo_file_ids, caption="", now=None, draft=None):
     if len(photo_rows) == 1:
         return {"kind": "join_photo_first", "row": photo_rows[0]}
     return {"kind": "none"}
+
+
+def mark_photo_declined(draft_id):
+    """The broker said "Không phải bài này" for this post: it never counts as the newest-post-wins target again."""
+    with closing(connect()) as conn:
+        conn.execute("UPDATE paste_drafts SET photo_declined = 1 WHERE id = ?", (draft_id,))
+        conn.commit()
+
+
+def waiting_photo_posts(broker_id, now=None):
+    """PHOTOFIX6: the kept text posts of this broker that still wait for a photo."""
+    return [row for row in list_paste_drafts(broker_id, now=now)
+            if (row.get("raw_text") or "").strip() and not row.get("photo_file_ids")
+            and row.get("source") != "duplicate_hold"]
 
 
 def photo_target_label(target):

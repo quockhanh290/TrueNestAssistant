@@ -24,6 +24,7 @@ from core import group_intake  # noqa: E402
 from db.core import connect  # noqa: E402
 from intake import feat_intake  # noqa: E402
 
+group_intake.SUPERGROUP_ADVICE_DELAY = 0      # tests do not wait for the supergroup race guard (one test sets it)
 G1, G2 = -100_777_101, -100_777_102
 POST_A, POST_B = gi.POST_A, gi.POST_B
 POST_A_CHEAPER = POST_A.replace("12tr/tháng", "11tr/tháng")
@@ -267,6 +268,36 @@ def test_group_becoming_a_supergroup_is_not_a_second_group():
     _join(uid, new, "Nhóm mới", b)                          # the bot shows up in the new supergroup
     assert not any("One group is enough" in (m["text"] or "") for m in out[n:])
     assert _sql("SELECT COUNT(*) FROM group_advice_sent WHERE broker_id = ?", (uid,))[0][0] == 0
+
+
+def test_join_event_before_migrate_message_gives_no_advice():
+    uid = 4_242_035
+    db.init_db()
+    db.get_or_create_broker(uid, "gp5", "GP5")
+    out = []
+    b = gi.GroupBot(out)
+    old, new = -555_002, -100_558_001
+    _join(uid, old, "Nhóm cũ", b)
+    old_delay = group_intake.SUPERGROUP_ADVICE_DELAY
+    group_intake.SUPERGROUP_ADVICE_DELAY = 0.3
+    try:
+        async def race():
+            join = SimpleNamespace(my_chat_member=SimpleNamespace(
+                chat=SimpleNamespace(id=new, type="supergroup", title="Nhóm mới"),
+                from_user=SimpleNamespace(id=uid, is_bot=False),
+                old_chat_member=SimpleNamespace(status="left"),
+                new_chat_member=SimpleNamespace(status="member")))
+            service = SimpleNamespace(message=SimpleNamespace(
+                chat=SimpleNamespace(id=old, type="group"), migrate_to_chat_id=new, migrate_from_chat_id=None))
+
+            async def late_migrate():
+                await asyncio.sleep(0.1)
+                await group_intake.relay(service, SimpleNamespace(bot=b), on_text=None, on_photo=None)
+            await asyncio.gather(group_intake.on_my_chat_member(join, SimpleNamespace(bot=b)), late_migrate())
+        asyncio.run(race())
+    finally:
+        group_intake.SUPERGROUP_ADVICE_DELAY = old_delay
+    assert not any("One group is enough" in (m["text"] or "") for m in out)
 
 
 def test_advice_text_uses_pronoun():
