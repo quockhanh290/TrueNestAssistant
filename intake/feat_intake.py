@@ -28,6 +28,7 @@ from db import listing_defaults
 from db import bridge as bridge_db
 import db.paste_drafts as paste_drafts
 import db.pending_albums as pending_albums
+import db.quiet_photos as quiet_store
 from db.paste_drafts import buffer_ready
 from account import feat_premium
 from listings import write_core
@@ -483,6 +484,9 @@ def _conflict_value_text(field, value):
 async def _send_supplement_result(ctx, uid, chat_id, listing_id, result):
     """Render the shared supplement decision for swipe and plain-text paths."""
     listing = result["listing"]
+    adopted = await _adopt_quiet_photos(ctx, uid, listing_id)   # FIX5c: held photos belong to the card being edited
+    if adopted:
+        listing = db.get_listing(listing_id) or listing
     phone_note, fwd_source = _card_notes(ctx, listing_id)
     summary, keyboard = _confirm_summary(
         listing, get_pronoun(uid), phone_note, fwd_source, hl_stage=False)
@@ -507,13 +511,64 @@ async def _send_supplement_result(ctx, uid, chat_id, listing_id, result):
                         f"{pn_cap} muốn Đổi hay Giữ ạ?")
         else:
             question = f"{label} đang khác thông tin trên thẻ. {pn_cap} muốn Đổi hay Giữ ạ?"
-        return await ctx.bot.send_message(chat_id, question, reply_markup=markup, **quote)
+        sent = await ctx.bot.send_message(chat_id, question, reply_markup=markup, **quote)
+        await _notify_adopted_photos(ctx, chat_id, listing_id, adopted)
+        return sent
     sent = await _send_summary_card(
         ctx,
         chat_id, _supplement_prefix(result) + summary,
         reply_markup=keyboard, **quote)
     _remember_summary_card(uid, chat_id, listing_id, sent)
+    await _notify_adopted_photos(ctx, chat_id, listing_id, adopted)
     return sent
+
+
+async def _adopt_quiet_photos(ctx, uid, listing_id):
+    """FIX5c (TEST8 29/11): a text read as an edit of this card ends the quiet hold: the held photos join the card
+    (listing_id) through the same attach as the "which post?" buttons.  Returns the new photo entry ids."""
+    entry = _quiet_photos.get(uid)
+    if not quiet_photos_waiting(uid):
+        return []
+    from intake import review_queue
+    hold_id = db.hold_photos_for_choice(uid, list(entry["photos"]))
+    done = review_queue.attach(uid, hold_id, "listing", listing_id, source="bot")
+    if not done.get("ok"):
+        log.info("quiet photo hold not adopted uid=%s reason=%s", uid, done.get("reason"))
+        paste_drafts.claim_photo_hold(uid, hold_id)
+        return []            # photo cap / card gone: the hold stays and takes its normal course
+    _quiet_photos.pop(uid, None)
+    quiet_store.forget_quiet_hold(uid)
+    if entry.get("timer"):
+        entry["timer"].cancel()
+    _start_photo_store(listing_id, done["entry_ids"])
+    log.info("quiet photo hold adopted by card uid=%s listing=%s photos=%s", uid, listing_id, done["added"])
+    ctx.user_data.setdefault("adopted_photos", {})[listing_id] = list(done["entry_ids"])
+    return list(done["entry_ids"])
+
+
+async def _notify_adopted_photos(ctx, chat_id, listing_id, entry_ids):
+    if not entry_ids:
+        return
+    await _best_effort(
+        "adopted_photos_notice", ctx.bot.send_message, chat_id,
+        f"Em đã thêm {len(entry_ids)} ảnh vào thẻ này rồi nhé 📸",
+        reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
+            "Bỏ ảnh vừa thêm", callback_data=f"paste:unphoto:{listing_id}")]]))
+
+
+async def _undo_adopted_photos(q, ctx, uid, listing_id):
+    """Bỏ ảnh vừa thêm: take the photos the quiet hold gave to this card back off it."""
+    listing = db.get_listing(listing_id)
+    ids = (ctx.user_data.get("adopted_photos") or {}).pop(listing_id, None)
+    if not listing or listing.get("broker_id") != uid or not ids:
+        await q.edit_message_text(
+            f"{get_pronoun(uid).capitalize()} bỏ ảnh trong mini app giúp em nhé.")
+        return
+    entries = listing_photos.list_entries(listing)
+    for entry_id in ids:
+        entries, _ = listing_photos.delete_entry(entries, entry_id)
+    db.update_listing(listing_id, photos=entries)
+    await q.edit_message_text("Em đã bỏ ảnh vừa thêm rồi ạ ✓")
 
 
 def _form_button(listing_id):
@@ -1121,6 +1176,9 @@ async def kept_paste_callback(update, ctx):
         return
     if action == "notthis":
         await _undo_recent_attach(q, ctx, uid, payload)
+        return
+    if action == "unphoto":
+        await _undo_adopted_photos(q, ctx, uid, payload)
         return
     if action in ("capyes", "capno"):
         accept = action == "capyes"
@@ -2743,12 +2801,16 @@ async def _hold_quiet_photos(uid, ctx, chat_id, photos, *, reply_to_message_id=N
     entry = _quiet_photos.get(uid)
     if entry is not None and quiet_photos_waiting(uid):
         entry["photos"].extend(photos)
+        quiet_store.save_quiet_hold(uid, entry["photos"], chat_id=entry["chat_id"], reply_to=entry.get("reply_to"),
+                                    ack_sent=entry.get("photo_ack_sent", False), held_at=entry["at"])
         return
     if entry is not None and entry.get("timer"):
         entry["timer"].cancel()
     entry = {"photos": list(photos), "chat_id": chat_id, "at": time.time(),
              "reply_to": reply_to_message_id, "photo_ack_sent": photo_ack_sent, "timer": None}
     _quiet_photos[uid] = entry
+    quiet_store.save_quiet_hold(uid, entry["photos"], chat_id=chat_id, reply_to=reply_to_message_id,
+                                ack_sent=photo_ack_sent, held_at=entry["at"])
     log.info("quiet photo hold uid=%s photos=%s", uid, len(entry["photos"]))
     await _ack_photo_batch(uid, entry, ctx, chat_id)   # PHOTOACK: receipt at once, no question
     loop = asyncio.get_running_loop()
@@ -2756,11 +2818,35 @@ async def _hold_quiet_photos(uid, ctx, chat_id, photos, *, reply_to_message_id=N
         QUIET_PHOTO_WINDOW, lambda: loop.create_task(_quiet_photos_expired(uid, ctx, entry)))
 
 
+async def restore_quiet_photos(bot, ctx_factory):
+    """FIX5c: at start-up, put back the quiet holds the last stop cut off.  A hold still inside its 5 minutes goes on
+    waiting for the rest of them; an older one is routed at once as if its window had just ended (the old question)."""
+    now = time.time()
+    loop = asyncio.get_running_loop()
+    for row in quiet_store.load_quiet_holds():
+        uid = row["broker_id"]
+        if not row["photo_file_ids"] or uid in _quiet_photos:
+            quiet_store.forget_quiet_hold(uid)
+            continue
+        try:
+            ctx = ctx_factory(uid)
+            entry = {"photos": list(row["photo_file_ids"]), "chat_id": row.get("chat_id") or uid, "at": row["held_at"],
+                     "reply_to": row.get("reply_to"), "photo_ack_sent": bool(row.get("ack_sent")), "timer": None}
+            _quiet_photos[uid] = entry
+            left = max(0.0, QUIET_PHOTO_WINDOW - (now - row["held_at"]))
+            log.info("quiet photo hold restored uid=%s photos=%s left=%.0fs", uid, len(entry["photos"]), left)
+            entry["timer"] = loop.call_later(
+                left, lambda u=uid, c=ctx, e=entry: loop.create_task(_quiet_photos_expired(u, c, e)))
+        except Exception:
+            log.exception("could not restore a quiet photo hold")
+
+
 async def _quiet_photos_expired(uid, ctx, entry):
     """No post text came in the window: route the photos as before FIX5 (question, late photo, photo-first)."""
     if _quiet_photos.get(uid) is not entry:
         return
     _quiet_photos.pop(uid, None)
+    quiet_store.forget_quiet_hold(uid)
     photos, chat_id = entry["photos"], entry["chat_id"]
     log.info("quiet photo hold expired uid=%s photos=%s", uid, len(photos))
     confirming = ctx.user_data.get(_cc.CK())
@@ -2819,12 +2905,14 @@ async def join_quiet_photos(update, ctx, uid, text):
         recent = []
     log.info("quiet photo hold joined text uid=%s photos=%s", uid, len(entry["photos"]))
     if await route_photo_intake(update, ctx, uid, text, list(entry["photos"]), recent_listing=bool(recent)):
+        quiet_store.forget_quiet_hold(uid)
         if entry.get("timer"):
             entry["timer"].cancel()
         return True
     if listing_rules.photo_first_text_is_post(text, _quiet_card(ctx)):
         # FIX5b: a short post ("Studio Nguyễn Văn Thoại 6,5tr") the shared router leaves to the open context (the
         # card would read it as a price edit): it is the post of the held photos, collected like photo + caption.
+        quiet_store.forget_quiet_hold(uid)
         if entry.get("timer"):
             entry["timer"].cancel()
         chat_id = update.message.chat.id
@@ -5730,15 +5818,21 @@ async def _continue_confirm_correction(
                 return
             _save_confirmed_district(listing_id, district)
             confirming.pop("awaiting_area", None)
+            adopted = await _adopt_quiet_photos(ctx, uid, listing_id)   # FIX5c
             t, kb = _confirm_summary(db.get_listing(listing_id), pn,
                                      confirming.get("phone_note", ""),
                                      confirming.get("forward_source", ""))
             await reply_summary(t, reply_markup=kb)
+            await _notify_adopted_photos(ctx, chat_id, listing_id, adopted)
             return
 
     # ---- highlights stage: typed text = selling point (or "done")
     if confirming.get("awaiting_highlights"):
+        # FIX5c: anything but a confirm word is an edit of this card: the quiet-held photos join it
+        edit = text.strip().lower() not in _CONFIRM_WORDS
+        adopted = await _adopt_quiet_photos(ctx, uid, listing_id) if edit else []
         await _handle_hl_stage_text(update, ctx, confirming, l, pn, text)
+        await _notify_adopted_photos(ctx, chat_id, listing_id, adopted)
         return
 
     if text.strip().lower() in _CONFIRM_WORDS:
