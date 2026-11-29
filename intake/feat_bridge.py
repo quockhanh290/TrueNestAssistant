@@ -459,6 +459,35 @@ async def handle_bridge_answer(ctx, payload):
     await ctx.application.update_queue.put(Update.de_json(raw, ctx.bot))
 
 
+PASTE_EXPIRY_HOURS = (7, 21)   # F18: Vietnam-time window for the own messages (never at night)
+
+
+async def paste_expiry_job(ctx, now=None):
+    """FLOWFIX-D F18 (Khanh 29/11): text-only kept posts (5 days): one own reminder on day 4, and one sentence with
+    a summary of each post when it expires, sent BEFORE the post is deleted.  Independent of notify_digest."""
+    from db import paste_drafts, vntime
+    from db.brokers import broker_pronoun
+    now = time.time() if now is None else now
+    if not PASTE_EXPIRY_HOURS[0] <= vntime.from_ts(now).hour < PASTE_EXPIRY_HOURS[1]:
+        return
+    found = paste_drafts.expiry_notice_candidates(now)
+    for kind in ("soon", "expired"):
+        by_broker = {}
+        for row in found[kind]:
+            by_broker.setdefault(row["broker_id"], []).append(row)
+        for broker_id, rows in by_broker.items():
+            try:
+                await ctx.bot.send_message(broker_id, paste_drafts.expiry_text(kind, broker_pronoun(broker_id), rows))
+            except Exception:
+                log.exception("paste expiry %s notice failed broker=%s", kind, broker_id)
+                continue
+            ids = [r["id"] for r in rows]
+            if kind == "soon":
+                paste_drafts.mark_expiry_soon_told(ids, now)
+            else:
+                paste_drafts.mark_expiry_told(broker_id, ids)
+
+
 async def text_wait_review_job(ctx):
     """Move bridge text-only posts older than ten minutes to review, once."""
     now = time.time()

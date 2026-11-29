@@ -51,6 +51,20 @@ def clients_awaiting_choice(broker_id, before_ts, limit=20, path=None):
     return out
 
 
+def rented_clients_without_deal(broker_id, before_ts, limit=20, path=None):
+    """FLOWFIX-D F22: clients the broker moved to "rented" (changed before `before_ts`) that still have no deal
+    row - the commission is not recorded.  Renter virtual cards (renter-client:...) are not the broker's own."""
+    with closing(connect(path)) as conn:
+        return _client_rows(
+            conn,
+            "SELECT * FROM clients WHERE broker_id = ? AND status = 'rented' AND updated_at < ? "
+            "AND id NOT LIKE 'renter-client:%' "
+            "AND NOT EXISTS (SELECT 1 FROM deals d WHERE d.client_id = clients.id) "
+            "ORDER BY updated_at ASC LIMIT ?",
+            (broker_id, before_ts, limit),
+        )
+
+
 def unseen_match_responses(broker_id, before_ts, path=None):
     with closing(connect(path)) as conn:
         rows = conn.execute(

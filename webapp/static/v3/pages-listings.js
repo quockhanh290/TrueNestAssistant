@@ -59,6 +59,26 @@
       (act === 'compare' ?' <button type="button" class="tn-btn tn-btn--text" data-act="dup-cx">So sánh</button>' : '') + '</div>';
   }
 
+  /** FLOWFIX-D F16: các câu hỏi sau "Đã thuê" (từ db.deal_outcome.after_rented_followup, câu chữ do máy chủ gửi, bot cũng dùng đúng câu này). */
+  function rentedFollowup(r) {
+    var h = '<p class="tn-hint">Đã chuyển sang Đã thuê.</p>';
+    var vws = r.open_viewings || [];
+    if (vws.length) {
+      h += '<div class="tn-card"><p><b>' + esc(r.viewings_head_vi) + '</b></p>' + vws.map(function (v) {
+        return '<div class="tn-fr"><span>' + esc(UI.fmtDateTime(v.scheduled_at) + ' · ' + (v.client_name || 'khách') + ' (' + v.status_label + ')') +
+          '</span> <button type="button" class="tn-btn tn-btn--soft" data-vw-cancel="' + esc(v.id) + '">Hủy lịch</button></div>';
+      }).join('') + '<p class="tn-hint">' + esc(r.viewings_ask_vi) + '</p></div>';
+    }
+    var who = r.ask_renter || [];
+    if (who.length) {
+      h += '<div class="tn-card"><p>' + esc(r.ask_renter_text_vi) + '</p>' + who.map(function (c) {
+        return '<button type="button" class="tn-btn tn-btn--soft" data-rb="' + esc(c.request_id) + '">Đúng, khách ' + esc(c.name || 'khách') + '</button>';
+      }).join('') + '<button type="button" class="tn-btn tn-btn--soft" data-rb="">Không, khách khác</button></div>';
+    }
+    if (r.offer_deal) h += '<button type="button" class="tn-btn tn-btn--primary" data-deal-offer>Ghi deal cho căn này ›</button>';
+    return h;
+  }
+
   /** Hộp "Trạng thái tin" cho một căn. l: { id, status }. onDone() gọi sau khi máy chủ đã nhận thay đổi. */
   function statusSheet(l, onDone) {
     var cur = l.status, busy = false;
@@ -80,9 +100,10 @@
           API.refreshListing(l.id, 'available').then(function (r) { ok(r && r.warning_vi && r.velocity_flagged ? r.warning_vi : 'Đã xác nhận còn trống'); }, fail);
         } else {
           API.setListingStatus(l.id, s).then(function (r) {
-            if (r && r.offer_deal) {
+            if (r && (r.offer_deal || (r.ask_renter || []).length || (r.open_viewings || []).length)) {
               busy = false; PF.haptic.success();
-              body.innerHTML = '<p class="tn-hint">Đã chuyển sang Đã thuê.</p><button type="button" class="tn-btn tn-btn--primary" data-deal-offer>Ghi deal cho căn này ›</button>';
+              body.innerHTML = rentedFollowup(r);   // FLOWFIX-D F16: cùng câu hỏi với bot (lịch xem còn mở, khách TrueNest thuê, ghi deal)
+              if (onDone) onDone();
               return;
             }
             ok(s === 'deleted' ? 'Đã xóa tin' : 'Đã đổi trạng thái');
@@ -93,6 +114,21 @@
         if (ev.target.closest('[data-deal-offer]')) {
           sh.close(); if (onDone) onDone();
           window.TrueNestForms.open('/deals/new', { listing_id: l.id });
+          return;
+        }
+        var vw = ev.target.closest('[data-vw-cancel]');
+        if (vw) {
+          PF.haptic.tap();
+          PF.confirm('Hủy lịch xem này? Lịch chuyển sang Đã hủy.', function (yes) {
+            if (!yes) return;
+            API.cancelViewing(vw.getAttribute('data-vw-cancel'), false).then(function () { PF.haptic.success(); vw.closest('.tn-card').remove(); UI.toast('Đã hủy lịch'); }, fail);
+          });
+          return;
+        }
+        var rb = ev.target.closest('[data-rb]');
+        if (rb) {
+          PF.haptic.tap();
+          API.answerRentedBy(l.id, rb.getAttribute('data-rb') || null).then(function () { PF.haptic.success(); rb.closest('.tn-card').remove(); UI.toast('Đã ghi nhận'); }, fail);
           return;
         }
         var b = ev.target.closest('[data-do]'); if (!b) return;

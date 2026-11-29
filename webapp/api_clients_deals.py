@@ -1109,7 +1109,22 @@ def cancel_deal_api(broker_id, deal_id):
             "client_status": (result["client"] or {}).get("status"),
             "client_has_other_deals": result["client_has_other_deals"],
             "ask_client_status": result["ask_client_status"],
-            "client": result["client"]}, 200
+            "client": result["client"],
+            # FLOWFIX-D F15: same question the bot asks (db.deals.reopen_question_after_delete), or null.
+            "reopen": db.deals.reopen_question_after_delete(broker_id, result["deal"])}, 200
+
+
+def reopen_listing_api(broker_id, listing_id, data):
+    """POST /api/listing/<id>/reopen {choice: "free"|"rented"} - FLOWFIX-D F15 answer to "Mở lại căn này?"."""
+    data = data or {}
+    if set(data) - {"choice"} or data.get("choice") not in ("free", "rented"):
+        raise db.FieldError("choice", "bad_value")
+    result = db.deals.answer_reopen_after_delete(broker_id, listing_id, data["choice"], source="webapp")
+    if not result["ok"]:
+        return {"error": result["kind"], "error_vi": db.deals.REOPEN_STALE_VI}, 409
+    return {"ok": True, "kind": result["kind"], "status": result["status"],
+            "message_vi": (db.deals.REOPEN_DONE_FREE_VI if result["kind"] == "reopened"
+                           else db.deals.REOPEN_DONE_KEEP_VI)}, 200
 
 
 # ---------------------------------------------------------------- broker profile

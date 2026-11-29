@@ -311,6 +311,9 @@ def register_jobs(app):
     app.job_queue.run_repeating(text_wait_review_job, interval=60, first=60,
                                 name="bridge_text_wait_review",
                                 job_kwargs={"max_instances": 1, "coalesce": True})
+    from intake.feat_bridge import paste_expiry_job
+    app.job_queue.run_repeating(paste_expiry_job, interval=1800, first=90, name="paste_expiry_notice",
+                                job_kwargs={"max_instances": 1, "coalesce": True})
     app.job_queue.run_repeating(feat_renter_dispatch.dispatch_tick, interval=30, first=12,
                                 name="renter_dispatch_tick")
     app.job_queue.run_repeating(feat_renter_dispatch.send_tick, interval=1, first=1,
@@ -1977,6 +1980,8 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
             await feat_deals.deal_cancel_edit(update, ctx)
         elif rest.startswith("st:"):
             await feat_deals.deal_client_status_after_delete(update, ctx)
+        elif rest.startswith("ro:"):
+            await feat_deals.deal_reopen_cb(update, ctx)
     elif data.startswith("cms:"):
         await feat_deals.cms_nav(update, ctx)
     elif data == "pay:receipt_yes":

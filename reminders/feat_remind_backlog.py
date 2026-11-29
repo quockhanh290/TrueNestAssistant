@@ -37,6 +37,11 @@ def _line(kind, row, broker_id, number=1):
                   if feat_premium.requires_tier(broker_id, "send2client")
                   else _client_button(row["id"], raw_name, number))
         return row["id"], f"Đã gửi {count} tin cho {name}, chưa biết khách chọn căn nào.", button
+    if kind == "rented":
+        # FLOWFIX-D F22: the client is already "Đã thuê" but no deal (commission) was recorded.
+        name = escape(row.get("name") or "khách chưa có tên")
+        return row["id"], f"Khách {name} đã thuê nhưng chưa ghi giao dịch.", InlineKeyboardButton(
+            f"{number}. Ghi deal", callback_data="deal:new")
     if kind == "response":
         client = db.get_client(row["client_id"], broker_id=broker_id)
         if not client:
@@ -61,6 +66,7 @@ def morning_parts(broker_id, now):
     response_rows = remind_backlog.unseen_match_responses(broker_id, now_ts)
     candidates = (
         ("response", response_rows),
+        ("rented", remind_backlog.rented_clients_without_deal(broker_id, now_ts - 86400)),
         ("idle", remind_backlog.idle_new_clients(broker_id, now_ts - 2 * 86400)),
         ("choice", remind_backlog.clients_awaiting_choice(broker_id, now_ts - 2 * 86400)),
         ("stale", today.followup_clients_for(broker_id, limit=20, now=now_ts)),
@@ -78,7 +84,7 @@ def morning_parts(broker_id, now):
             refs = [ref_id]
             if kind != "response":
                 refs.extend(f"{candidate}:{client_id}"
-                            for candidate in ("idle", "choice", "stale"))
+                            for candidate in ("idle", "choice", "stale", "rented"))
                 refs.extend(response_refs.get(client_id, []))
             if any(remindlog.exists("client_backlog", ref, bucket) for ref in refs):
                 continue

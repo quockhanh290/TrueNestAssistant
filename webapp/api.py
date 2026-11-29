@@ -997,13 +997,17 @@ def set_status(broker_id, listing_id, status):
             {"error": result["kind"], "missing_fields": result.get("missing_fields", []),
              "error_vi": listing_rules.listing_status_refusal_text(result["kind"])}, 400)
     offer = db.deals.offer_deal_after_status(broker_id, status, result.get("kind"))
-    # DEAL30 D7: the same candidates the bot asks about (db.deal_outcome.rented_by_candidates)
-    ask = []
-    if status == "rented" and result.get("kind") == "changed":
-        from db import deal_outcome
-        ask = [{"request_id": c["request_id"], "name": c["renter_name"]}
-               for c in deal_outcome.rented_by_candidates(broker_id, listing_id)]
-    return {"status": status, "offer_deal": offer, "ask_renter": ask}, 200
+    # DEAL30 D7 + FLOWFIX-D F16: the same follow-up the bot asks (db.deal_outcome.after_rented_followup):
+    # renter candidates AND the still-open viewings of this home.
+    return {"status": status, "offer_deal": offer,
+            **_rented_followup(broker_id, listing_id, status, result.get("kind"))}, 200
+
+
+def _rented_followup(broker_id, listing_id, status, result_kind):
+    """ask_renter / open_viewings / sentences for a home just marked rented (empty for any other status)."""
+    from db import deal_outcome
+    return deal_outcome.after_rented_followup(
+        broker_id, listing_id, result_kind if status == "rented" else None)
 
 
 def refresh_listing(broker_id, listing_id, claimed_status):
@@ -1023,8 +1027,11 @@ def refresh_listing(broker_id, listing_id, claimed_status):
             return {"error": "not_found"}, 404
         return {"error": "invalid_status", "error_vi": "Trạng thái không hợp lệ."}, 400
     if claimed_status == "rented":
+        # FLOWFIX-D F16: same follow-up as set_status / the bot (offer_deal, ask_renter, open viewings).
         return {"ok": True, "status": "rented",
-                "message_vi": "Đã đánh dấu đã cho thuê."}, 200
+                "message_vi": "Đã đánh dấu đã cho thuê.",
+                "offer_deal": db.deals.offer_deal_after_status(broker_id, "rented", result.get("kind")),
+                **_rented_followup(broker_id, listing_id, "rented", result.get("kind"))}, 200
     return {"ok": True, "status": "available", "age_days": 0.0,
             "freshness_emoji": "🟢", "freshness_label": "Mới",
             "velocity_flagged": result["velocity_warning"],

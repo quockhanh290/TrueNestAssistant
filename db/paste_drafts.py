@@ -947,6 +947,65 @@ def expired_for_digest(broker_id, now=None):
     return [_row(row) for row in rows]
 
 
+# ---------------------------------------------------------------- FLOWFIX-D F18 (Khanh 29/11)
+# A kept text post without a photo lives 5 days.  The broker gets ONE own message on day 4 (not tied to
+# notify_digest) and, when it expires, ONE sentence with a short summary of each post BEFORE it is deleted.
+PASTE_REMIND_BEFORE_S = 86400
+EXPIRY_SOON_VI = ("Còn dưới 1 ngày nữa là bài dán chưa có ảnh hết hạn:\n{lines}\n"
+                  "{Pn} gửi ảnh cho em để đăng, hoặc mở mục Cần xem trong app để xử lý ạ.")
+EXPIRED_VI = ("Bài dán chưa có ảnh đã hết hạn 5 ngày nên em đã xóa:\n{lines}\n"
+              "Nếu còn cần, {pn} gửi lại tin kèm ảnh để em đăng lại ạ.")
+
+
+def _ensure_expiry_notice(conn):
+    conn.execute("CREATE TABLE IF NOT EXISTS paste_expiry_notice (draft_id TEXT NOT NULL, kind TEXT NOT NULL,"
+                 " told_at REAL NOT NULL, PRIMARY KEY (draft_id, kind))")
+
+
+def _text_only(row):
+    return bool((row.get("raw_text") or "").strip()) and not row.get("photo_file_ids")
+
+
+def post_summary(row, limit=60):
+    """One line of the post for the broker: its first words, no line breaks."""
+    text = " ".join((row.get("raw_text") or "").split())
+    return text if len(text) <= limit else text[:limit - 1].rstrip() + "…"
+
+
+def expiry_notice_candidates(now=None):
+    """{"soon": [rows], "expired": [rows]} of text-only kept posts across brokers: "soon" = expires within
+    PASTE_REMIND_BEFORE_S and not yet told; "expired" = past expiry (still stored, so the broker can be told)."""
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        _ensure_expiry_notice(conn)
+        rows = [_row(r) for r in conn.execute(
+            "SELECT * FROM paste_drafts WHERE expires_at <= ? AND " + _NOT_PENDING
+            + " ORDER BY expires_at ASC, id ASC", (now + PASTE_REMIND_BEFORE_S,)).fetchall()]
+        told = {r["draft_id"] for r in conn.execute(
+            "SELECT draft_id FROM paste_expiry_notice WHERE kind = 'soon'").fetchall()}
+    rows = [r for r in rows if _text_only(r)]
+    return {"soon": [r for r in rows if r["expires_at"] > now and r["id"] not in told],
+            "expired": [r for r in rows if r["expires_at"] <= now]}
+
+
+def mark_expiry_soon_told(draft_ids, now=None):
+    now = time.time() if now is None else now
+    with closing(connect()) as conn:
+        _ensure_expiry_notice(conn)
+        conn.executemany("INSERT OR IGNORE INTO paste_expiry_notice (draft_id, kind, told_at) VALUES (?, 'soon', ?)",
+                         [(d, now) for d in draft_ids])
+        conn.commit()
+
+
+def expiry_text(kind, pronoun, rows, show=3):
+    """The Vietnamese sentence for a day-4 reminder (kind "soon") or an expiry notice ("expired")."""
+    lines = ["• «%s»" % post_summary(r) for r in rows[:show]]
+    if len(rows) > show:
+        lines.append("• và %d bài khác" % (len(rows) - show))
+    template = EXPIRY_SOON_VI if kind == "soon" else EXPIRED_VI
+    return template.format(lines="\n".join(lines), Pn=pronoun.capitalize(), pn=pronoun)
+
+
 def mark_expiry_told(broker_id, draft_ids):
     ids = list(draft_ids or [])
     if not ids:

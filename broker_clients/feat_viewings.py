@@ -612,22 +612,21 @@ def rented_listing_viewings_notice(uid, listing_id, limit=4):
     viewings (booked or waiting).  (text, markup) asking the broker whether to cancel them, else None.
     Nothing is cancelled and no renter is messaged here: each button goes to the usual "Hủy lịch?"
     confirmation (vw:del:<id>)."""
-    open_vws = [v for v in viewing_rules.list_viewings(uid, upcoming_only=True, limit=200)
-                if listing_id in (v.get("listing_ids") or [])]
+    from db import deal_outcome
+    open_vws = deal_outcome.open_viewings_of_listing(uid, listing_id)   # FLOWFIX-D F16: one list for bot and web
     if not open_vws:
         return None
     pn = get_pronoun(uid)
-    lines = [f"⚠️ Căn này còn {len(open_vws)} lịch xem sắp tới:"]
+    lines = [deal_outcome.RENTED_VIEWINGS_HEAD_VI.format(n=len(open_vws))]
     rows = []
     for i, v in enumerate(open_vws[:limit], 1):
         name = v.get("client_name") or "khách"
         lines.append(f"{i}. {_fmt_sched(v['scheduled_at'])} — {client_html(name)}"
-                     f" ({viewing_rules.status_label(v.get('status'))})")
+                     f" ({v['status_label']})")
         rows.append([InlineKeyboardButton(numbered_label(i, "Hủy lịch " + name), callback_data=f"vw:del:{v['id']}")])
     if len(open_vws) > limit:
         lines.append(f"Còn {len(open_vws) - limit} lịch khác trong app.")
-    lines.append(f"\nCăn đã cho thuê, {pn} có muốn hủy lịch không ạ? "
-                 f"Em chưa hủy lịch và chưa nhắn khách.")
+    lines.append("\n" + deal_outcome.RENTED_VIEWINGS_ASK_VI.format(pn=pn))
     rows.append([InlineKeyboardButton("Mở lịch xem trong app", web_app=WebAppInfo(url=webapp_url("/viewings")))])
     return "\n".join(lines), InlineKeyboardMarkup(rows)
 
