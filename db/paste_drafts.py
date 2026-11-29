@@ -32,6 +32,8 @@ def _migrate_paste_drafts(conn):
     if "forward_origin_key" not in cols:
         conn.execute(
             "ALTER TABLE paste_drafts ADD COLUMN forward_origin_key TEXT")
+    if "photo_declined" not in cols:  # PHOTOFIX6 review #5: "Không phải bài này" refusal of a recent attach
+        conn.execute("ALTER TABLE paste_drafts ADD COLUMN photo_declined INTEGER")
     if "msgs" not in cols:  # CANXEM2: the bot messages that carry the 5-post-cap question
         conn.execute("ALTER TABLE paste_drafts ADD COLUMN msgs TEXT")
     # CANXEM2: a stale draft is nudged once, ever (one row per listing)
@@ -339,9 +341,12 @@ def route_photo(broker_id, photo_file_ids, caption="", now=None, draft=None):
         # PHOTOFIX6 (Khanh 29/11, "bài vừa dán thắng"): the newest post still without photos, kept within
         # LATE_PHOTO_AUTO_WINDOW, takes the photo when EVERY other post waiting for a photo is older than the window
         # (an 8-hour-old waiting post is not a rival).  Two waiting posts both inside the window still ask / hold quietly.
+        # Review 29/11 #7: the rule looks at the newest post WAITING for a photo, not the newest post of any kind.
+        newest = no_photo[-1] if no_photo else newest
         others_stale = all(now_ts - (row.get("created_at") or 0) > LATE_PHOTO_AUTO_WINDOW
                            for row in no_photo if row is not newest)
-        if (not newest.get("photo_file_ids") and newest.get("created_at") is not None
+        if (not newest.get("photo_file_ids") and not newest.get("photo_declined")
+                and newest.get("created_at") is not None
                 and now_ts - newest["created_at"] <= LATE_PHOTO_AUTO_WINDOW and others_stale):
             # Owner 5/11: a photo soon after a paste belongs to that paste;
             # the broker can still say "Không phải bài này".
@@ -351,6 +356,13 @@ def route_photo(broker_id, photo_file_ids, caption="", now=None, draft=None):
     if len(photo_rows) == 1:
         return {"kind": "join_photo_first", "row": photo_rows[0]}
     return {"kind": "none"}
+
+
+def mark_photo_declined(draft_id):
+    """The broker said "Không phải bài này" for this post: it never counts as the newest-post-wins target again."""
+    with closing(connect()) as conn:
+        conn.execute("UPDATE paste_drafts SET photo_declined = 1 WHERE id = ?", (draft_id,))
+        conn.commit()
 
 
 def waiting_photo_posts(broker_id, now=None):

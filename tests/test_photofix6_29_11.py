@@ -157,7 +157,11 @@ class PhotoFix6Test(b.Fix5bRealStateTest):
         await self.private_photo(uid, "c1")
         await self.private_photo(uid, "c2")
         acks = self.said_since(uid, m)
-        self.assertEqual(len(acks), 2, acks)
+        # review #6: the second photo EDITS the first notice (bot.edits), no new message
+        self.assertEqual(len(acks), 1, acks)
+        edits = self.ctx(uid).bot.edits
+        self.assertEqual(len(edits), 1, edits)
+        acks = acks + [edits[0][0]]
         # feat_intake.PHOTO_HOLD_TEXT: first / more; never the "em đang đọc tin" promise
         self.assertTrue(all("em đang đọc tin" not in t for t in acks), acks)
         self.assertIn("5 phút", acks[0])
@@ -217,11 +221,11 @@ class PhotoFix6Test(b.Fix5bRealStateTest):
         T = feat_intake.PHOTO_HOLD_TEXT
         self.assertEqual(set(T["vi"]), set(T["en"]))
         self.assertTrue(T["vi"] and T["en"])
-        for lang in T:
-            self.assertTrue(T[lang])
-            for key, val in T[lang].items():
-                self.assertNotIn("anh/chị", val)
-                val.format(pn="anh", Pn="Anh", n=2, waiting=3)
+        texts = [val for lang in T for val in T[lang].values()]
+        self.assertTrue(texts)
+        self.assertEqual([val for val in texts if "anh/chị" in val], [])
+        for val in texts:                      # every text formats with the keys the sender gives
+            val.format(pn="anh", Pn="Anh", n=2, waiting=3, target="căn 3PN")
 
 
 for _name in [n for n in dir(b.Fix5bRealStateTest) if n.startswith("test_")]:

@@ -136,11 +136,10 @@ class PhotoFix6DETest(p6.PhotoFix6Test):
         T = feat_intake.DRAFT_DROP_TEXT
         self.assertEqual(set(T["vi"]), set(T["en"]))
         self.assertTrue(T["vi"] and T["en"])
+        self.assertEqual([lang for lang in T if len(T[lang]["btn"]) > 24 or len(T[lang]["yes"]) > 24], [])
+        self.assertEqual([lang for lang in T if "anh/chị" in " ".join(T[lang].values())], [])
         for lang in T:
-            self.assertLessEqual(len(T[lang]["btn"]), 24)
-            self.assertLessEqual(len(T[lang]["yes"]), 24)
             T[lang]["done"].format(n=2)
-            self.assertNotIn("anh/chị", " ".join(T[lang].values()))
 
 
 for _name in [n for n in dir(p6.PhotoFix6Test) if n.startswith("test_")]:
