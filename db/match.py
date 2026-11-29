@@ -405,7 +405,10 @@ def mark_requirement_changed(client_id, changed_fields, path=None, *, renter_bat
         for row in rows:
             d = dict(row)
             criteria_changed = bool(relevant - {"urgency"})
-            count = int(d.get("change_count") or 0) + (1 if criteria_changed and not d.get("pending_sync") else 0)
+            # SIMFIX 5 (Khanh 28/11): a renter edit counts every time, also inside the 5-minute sync window;
+            # broker-side client edits keep one count per window.
+            counts = criteria_changed and (renter_batch or not d.get("pending_sync"))
+            count = int(d.get("change_count") or 0) + (1 if counts else 0)
             urgency = 1 if "urgency" in relevant else int(d.get("pending_urgency") or 0)
             # An old broadcast is already outside the five-minute batching
             # window when its owner edits it; the first edit must be visible

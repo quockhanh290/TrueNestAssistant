@@ -339,6 +339,7 @@ from .notify import (
     queue_notification,
     set_notify_pref,
     get_quiet_hours,
+    broker_quiet_until,
     set_quiet_hours,
     was_notified,
 )
@@ -654,6 +655,7 @@ __all__ = [
     "queue_notification",
     "set_notify_pref",
     "get_quiet_hours",
+    "broker_quiet_until",
     "set_quiet_hours",
     "was_notified",
     "FALSE_REFRESH_BAN_COUNT",

@@ -77,7 +77,7 @@ _HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 def get_quiet_hours(broker_id, path=None):
     """{"mode": off|night|custom, "start", "end"} (Vietnam time). Saved only;
-    the bot does not read it yet."""
+    the bot reads it through broker_quiet_until (SIMFIX 2)."""
     with closing(connect(path)) as conn:
         _migrate_broker_notify_web(conn)
         row = conn.execute(
@@ -91,6 +91,33 @@ def get_quiet_hours(broker_id, path=None):
     if mode == "custom":
         return {"mode": "custom", "start": row["quiet_start"], "end": row["quiet_end"]}
     return {"mode": "off", "start": None, "end": None}
+
+
+def broker_quiet_until(broker_id, now_ts, path=None):
+    """SIMFIX 2: first moment (epoch) a proactive message may reach this broker. ``now_ts`` itself when the
+    broker's own quiet hours (mode off/night/custom, Vietnam time) are off or do not cover it, else the
+    moment they end."""
+    import datetime as _dt
+    from zoneinfo import ZoneInfo
+    try:
+        quiet = get_quiet_hours(broker_id, path)
+        if quiet["mode"] == "off" or not quiet["start"] or not quiet["end"]:
+            return now_ts
+        sh, sm = (int(x) for x in quiet["start"].split(":"))
+        eh, em = (int(x) for x in quiet["end"].split(":"))
+    except Exception:
+        return now_ts
+    start, end = sh * 60 + sm, eh * 60 + em
+    if start == end:
+        return now_ts
+    tz = ZoneInfo("Asia/Ho_Chi_Minh")
+    local = _dt.datetime.fromtimestamp(now_ts, tz)
+    minute = local.hour * 60 + local.minute
+    inside = (minute >= start or minute < end) if start > end else (start <= minute < end)
+    if not inside:
+        return now_ts
+    day = local.date() + _dt.timedelta(days=1) if (start > end and minute >= start) else local.date()
+    return _dt.datetime.combine(day, _dt.time(eh, em), tz).timestamp()
 
 
 def set_quiet_hours(broker_id, value, path=None):

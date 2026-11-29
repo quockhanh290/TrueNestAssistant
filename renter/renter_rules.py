@@ -623,7 +623,7 @@ def edit_status(row, now):
     reason = ("closed" if state == "closed" else
               "expired" if state == "expired" or row.get("expires_at", stamp + 1) <= stamp else
               "chosen" if state == "chosen" else
-              "limit" if not unlimited and used >= edits_max and not pending else None)
+              "limit" if not unlimited and used >= edits_max else None)    # SIMFIX 5: pending sync no longer lifts the limit
     result = {"editable": reason is None, "reason": reason, "edits_used": used,
               "edits_left": None if unlimited else max(0, edits_max - used)}
     if unlimited:

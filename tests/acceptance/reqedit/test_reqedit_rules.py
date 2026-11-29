@@ -297,15 +297,17 @@ def test_three_edits_are_allowed_and_the_fourth_is_refused_out_loud(rw):
     assert rw.match.request_criteria(rw.match.get_match_request(mr))["budget_max"] == 12_000_000
 
 
-def test_edits_inside_one_five_minute_window_count_once(rw):
+def test_every_edit_counts_even_inside_one_five_minute_window(rw):
+    # SIMFIX 5 (Khanh 28/11): replaces "edits inside one window count once"; the fourth quick edit is refused.
     rid = rw.request()
     mr = rw.mr_of(rid)
-    for i, v in enumerate([14_000_000, 13_000_000, 12_000_000, 11_000_000, 10_000_000]):
-        res = rw.edit(RENTER_TG, rid, {"max_price": v})
-        assert res["ok"] is True, (i, res)
+    oks = []
+    for v in [14_000_000, 13_000_000, 12_000_000, 11_000_000, 10_000_000]:
+        oks.append(rw.edit(RENTER_TG, rid, {"max_price": v})["ok"])
         rw.clock.advance(60)
-    assert rw.mrow(mr)["change_count"] == 1
-    assert rw.status(rid)["edits_used"] == 1 and rw.status(rid)["edits_left"] == 2
+    assert oks == [True, True, True, False, False]
+    assert rw.mrow(mr)["change_count"] == 3
+    assert rw.status(rid)["edits_used"] == 3 and rw.status(rid)["edits_left"] == 0
 
 
 def test_the_window_restarts_after_the_sync_and_then_counts_again(rw):
