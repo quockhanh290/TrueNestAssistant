@@ -1,5 +1,6 @@
 """Read free-form renter requests without changing the broker query parser."""
 import json
+import logging
 import re
 import unicodedata
 import calendar
@@ -63,7 +64,7 @@ def _load_building_areas():
             phrase = _norm(name)
             if phrase:
                 indexed.setdefault(phrase, []).append(building)
-    print(f"client_request: {len(missing)} building catalog entries lack ward or district")
+    logging.getLogger(__name__).info("client_request: %d building catalog entries lack ward or district", len(missing))
     return indexed
 
 
