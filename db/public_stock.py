@@ -134,18 +134,20 @@ def stock_index(path=None, lang="vi"):
         copies = kho_copies(conn, path)
         brokers = _broker_rows(conn, copies)
         merges = kho_review.current_merges(None, conn)
-    units = unit_pick.lowest_price_units(bridges, path=path, human_labels=True,
-                                         keep_ids={listing["id"] for _, listing in copies})
+    from geo import market
     entries, index = [], {}
-    for unit in units:
-        ids = {listing["id"] for _, listing in unit["copies"]}
-        own = [m for m in merges if m["a_id"] in ids and m["b_id"] in ids]
-        entry = kho_review.build_entry(unit, brokers, lang, own, path)
-        if not card_eligible(entry):
-            continue
-        entries.append(entry)
-        for listing_id in ids:
-            index[listing_id] = entry["id"]
+    with market.cells_scope():      # OFFERSPEED: every home's price check shares one read of the market
+        units = unit_pick.lowest_price_units(bridges, path=path, human_labels=True,
+                                             keep_ids={listing["id"] for _, listing in copies})
+        for unit in units:
+            ids = {listing["id"] for _, listing in unit["copies"]}
+            own = [m for m in merges if m["a_id"] in ids and m["b_id"] in ids]
+            entry = kho_review.build_entry(unit, brokers, lang, own, path)
+            if not card_eligible(entry):
+                continue
+            entries.append(entry)
+            for listing_id in ids:
+                index[listing_id] = entry["id"]
     # A live/rented/hidden/banned copy can still identify its home even when it
     # cannot contribute to the public card.  Group these only for link lookup.
     with closing(connect(path)) as conn:

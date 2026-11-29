@@ -186,45 +186,66 @@ def catalog_location(value, field):
         return None
     if not isinstance(value, str):
         raise FieldError(field, "not_in_catalog")
-    def norm(text):
-        text = unicodedata.normalize("NFD", text.strip())
-        text = "".join(c for c in text if unicodedata.category(c) != "Mn")
-        return text.replace("đ", "d").replace("Đ", "D").lower()
     try:
-        path = cities.catalog_path("legacy_catalog")
-        with open(path, encoding="utf-8") as fh:
-            catalog = json.load(fh)
-        names = []
-        for district in catalog.get("districts", []):
-            names.append(district.get("name", ""))
-            names.extend(area.get("name", "") for area in district.get("areas", []))
-        names.extend(area.get("name", "") for area in catalog.get("new_wards_2025", []))
-        for ward in catalog.get("new_wards_2025", []):
-            names.extend(item.get("name", "")
-                         for item in ward.get("absorbed", []))
-        names.extend(area.get("name", "") for area in catalog.get("non_ward_areas", []))
-        # 1/1/2025 merger names are intentionally accepted as historical
-        # spellings, even when they occur only in the catalogue notes.
-        for district in catalog.get("districts", []):
-            for area in district.get("areas", []):
-                note = area.get("status_2024", "")
-                names.extend(re.findall(
-                    r"(?:phường|xã)\s+(.+?)(?=\s+(?:từ|lập|còn)\b|\s*\(|$)",
-                    note, flags=re.IGNORECASE))
-        # A few transition spellings occur only in these metadata notes.
-        for ward in catalog.get("new_wards_2025", []):
-            for item in ward.get("absorbed", []):
-                note = item.get("note", "")
-                names.extend(re.findall(
-                    r"(?:phường|xã)\s+(.+?)(?=\s+(?:từ|lập|còn)\b|\s*\(|$)",
-                    note, flags=re.IGNORECASE))
+        table = _catalog_names()
     except (OSError, ValueError):
-        names = []
-    wanted = norm(value)
+        table = {}
+    name = table.get(_norm_location(value))
+    if name is None:
+        raise FieldError(field, "not_in_catalog")
+    return name
+
+
+def _norm_location(text):
+    text = unicodedata.normalize("NFD", text.strip())
+    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
+    return text.replace("đ", "d").replace("Đ", "D").lower()
+
+
+# OFFERSPEED 28/11: catalog_location read and parsed the catalogue file on every call (the kho scores every listing
+# several times: 1080 reads for 272 listings, ~1.3 s of the offers page). The table is rebuilt when the file changes.
+_CATALOG_NAMES = {}
+
+
+def _catalog_names():
+    """{normalized spelling: catalog spelling (the first one in catalogue order)} of the legacy catalogue."""
+    path = cities.catalog_path("legacy_catalog")
+    st = os.stat(path)
+    stamp = (st.st_mtime_ns, st.st_size)
+    hit = _CATALOG_NAMES.get(path)
+    if hit is not None and hit[0] == stamp:
+        return hit[1]
+    with open(path, encoding="utf-8") as fh:
+        catalog = json.load(fh)
+    names = []
+    for district in catalog.get("districts", []):
+        names.append(district.get("name", ""))
+        names.extend(area.get("name", "") for area in district.get("areas", []))
+    names.extend(area.get("name", "") for area in catalog.get("new_wards_2025", []))
+    for ward in catalog.get("new_wards_2025", []):
+        names.extend(item.get("name", "")
+                     for item in ward.get("absorbed", []))
+    names.extend(area.get("name", "") for area in catalog.get("non_ward_areas", []))
+    # 1/1/2025 merger names are intentionally accepted as historical
+    # spellings, even when they occur only in the catalogue notes.
+    for district in catalog.get("districts", []):
+        for area in district.get("areas", []):
+            note = area.get("status_2024", "")
+            names.extend(re.findall(
+                r"(?:phường|xã)\s+(.+?)(?=\s+(?:từ|lập|còn)\b|\s*\(|$)",
+                note, flags=re.IGNORECASE))
+    # A few transition spellings occur only in these metadata notes.
+    for ward in catalog.get("new_wards_2025", []):
+        for item in ward.get("absorbed", []):
+            note = item.get("note", "")
+            names.extend(re.findall(
+                r"(?:phường|xã)\s+(.+?)(?=\s+(?:từ|lập|còn)\b|\s*\(|$)",
+                note, flags=re.IGNORECASE))
+    table = {}
     for name in names:
-        if norm(name) == wanted:
-            return name
-    raise FieldError(field, "not_in_catalog")
+        table.setdefault(_norm_location(name), name)
+    _CATALOG_NAMES[path] = (stamp, table)
+    return table
 
 
 def listing_value(field, value, *, property_types, furnishing_values,

@@ -31,16 +31,18 @@ def _units(path):
         bridges = public_stock._grouping_copies(conn, public_stock.kho_copies(conn, path, include_hidden=True))
         brokers = public_stock._broker_rows(conn, candidates)
         merges = kho_review.current_merges(None, conn)
-    units = unit_pick.lowest_price_units(bridges, path=path, human_labels=True,
-                                         keep_ids={item["id"] for _, item in candidates})
+    from geo import market
     out = []
-    for unit in units:
-        ids = {item["id"] for _, item in unit["copies"]}
-        own = [merge for merge in merges if merge["a_id"] in ids and merge["b_id"] in ids]
-        info = {}
-        entry = kho_review.build_entry(unit, brokers, "vi", own, path, info)
-        if public_stock.card_eligible(entry):
-            out.append((entry, info["sources"], ids))
+    with market.cells_scope():      # OFFERSPEED: one read of the market for every home
+        units = unit_pick.lowest_price_units(bridges, path=path, human_labels=True,
+                                             keep_ids={item["id"] for _, item in candidates})
+        for unit in units:
+            ids = {item["id"] for _, item in unit["copies"]}
+            own = [merge for merge in merges if merge["a_id"] in ids and merge["b_id"] in ids]
+            info = {}
+            entry = kho_review.build_entry(unit, brokers, "vi", own, path, info)
+            if public_stock.card_eligible(entry):
+                out.append((entry, info["sources"], ids))
     return out
 
 
