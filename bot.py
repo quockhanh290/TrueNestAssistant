@@ -1854,6 +1854,9 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     elif data.startswith("dlr:"):
         from listings import feat_rented_by
         await feat_rented_by.rented_by_cb(update, ctx)
+    elif data.startswith("xrk:"):
+        from listings import feat_xrent
+        await feat_xrent.xrent_cb(update, ctx)
     elif data.startswith("vw:"):
         act, payload = feat_viewings._parse_vw_cb(data)
         if act in ("cf", "cfh", "rs", "dc"):

@@ -671,6 +671,8 @@ async def _handle_add_deal(update, ctx, ad, text):
             listing.get("parsed") or {})
         saved_text += (f" Căn {listing_name} đã chuyển sang "
                        "Đã cho thuê.")
+    if result.get("owner_asked_text"):
+        saved_text += "\n" + result["owner_asked_text"]
     await update.message.reply_text(
         saved_text, reply_markup=menu_button_keyboard())
     # Ask for the platform fee transfer + receipt photo.

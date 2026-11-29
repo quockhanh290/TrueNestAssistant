@@ -1116,6 +1116,10 @@ async def send_outbox_notifications(ctx):
                             "Mở trong app", web_app=WebAppInfo(url=webapp_url(payload["path"])))]])
                     await ctx.bot.send_message(chat_id=payload["broker_id"],
                                                text=payload["text_vi"], reply_markup=markup)
+            elif n["ntype"] == "xrent_confirm":
+                # XRENTCONFIRM: another broker reported this listing rented; ask its owner (buttons Đúng / Chưa).
+                from listings import feat_xrent
+                await feat_xrent.send_question(ctx.bot, n.get("payload") or {})
             elif n["ntype"] == "bridge_link_send":
                 # LINKQR: nut "Gui lai link vao Telegram" o /settings/bridges: anh QR + nut + ma.
                 from intake.feat_bridge_link import send_from_outbox
