@@ -15,7 +15,26 @@ OVERALL_PER_SECOND = 25
 # Cancellations change what the broker does today, so they are never held (like the viewing reminder).
 QUIET_EXEMPT_KINDS = {"renter_viewing_cancelled", "share_booking_cancelled"}
 REQUEUE_KINDS = {"renter_viewing_ask", "renter_viewing_nudge",
-                 "renter_viewing_cancelled"}
+                 "renter_viewing_cancelled", "renter_invite_ended"}
+
+
+def remember_message_id(kind, request_id, broker_id, message_id, path=None):
+    """FLOWFIX-A F2: keep the Telegram message id of a sent invitation so its button can be taken off later."""
+    renter.migrate(path)
+    with closing(connect(path)) as conn:
+        conn.execute("UPDATE send_queue SET payload=json_set(COALESCE(NULLIF(payload,''),'{}'),'$.message_id',?)"
+                     " WHERE request_id=? AND broker_id=? AND kind=?", (message_id, request_id, broker_id, kind))
+        conn.commit()
+
+
+def invite_message_ids(request_id, broker_id, path=None):
+    """Message ids of the invitation / reminder messages this broker was sent for the request."""
+    renter.migrate(path)
+    with closing(connect(path)) as conn:
+        return [int(row[0]) for row in conn.execute(
+            "SELECT json_extract(payload,'$.message_id') FROM send_queue WHERE request_id=? AND broker_id=?"
+            " AND kind IN ('renter_viewing_ask','renter_viewing_nudge') AND status='sent'"
+            " AND json_extract(payload,'$.message_id') IS NOT NULL", (request_id, broker_id))]
 
 
 def enqueue(kind, request_id, broker_id, payload=None, *, now=None, path=None):

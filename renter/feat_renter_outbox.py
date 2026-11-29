@@ -226,6 +226,9 @@ def _content(row, request):
             path += "/" + home if home else ""
         return renter_text.get(key, lang, at=_at(payload.get("slot_at"), lang)), _button(
             renter_text.get(label, lang), path)
+    if kind == "notice:invite_expired":           # FLOWFIX-A F3: nobody answered for 48 hours -> other agents / homes
+        return renter_text.get("notice_invite_expired", lang), _button(
+            renter_text.get("btn_offers", lang), "/offers/" + request["id"])
     return "", None
 
 

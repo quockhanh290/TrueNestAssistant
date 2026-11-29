@@ -69,6 +69,17 @@ async def send_tick(ctx):
         if payload.get("_kind") == "renter_debrief_summary":
             await ctx.bot.send_message(chat_id=chat_id, text=payload.get("text", ""))
             return
+        if payload.get("_kind") == "renter_invite_ended":
+            # FLOWFIX-A: the old invitation message loses its button (error ignored), then one short message
+            for message_id in send_queue.invite_message_ids(payload.get("request_id") or "", chat_id):
+                try:
+                    await ctx.bot.edit_message_reply_markup(chat_id=chat_id, message_id=message_id,
+                                                            reply_markup=None)
+                except Exception as exc:
+                    log.debug("invite buttons not removed: %s", exc)
+            await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_invite_ended_text(
+                payload.get("why") or "closed", chat_id, name=payload.get("name") or "—"))
+            return
         if payload.get("_kind") == "renter_request_ended":
             kind = "expired" if payload.get("status") == "expired" else "closed"
             await ctx.bot.send_message(chat_id=chat_id, text=renter_text.broker_viewing_text(
@@ -120,8 +131,13 @@ async def send_tick(ctx):
                 rows.insert(0, [InlineKeyboardButton(
                     renter_text.broker_viewing_text("button_homes", chat_id, n=len(lines) or payload.get("listing_count")),
                     web_app=WebAppInfo(url=webapp_url("/pick/" + request_id + "?step=homes", ui="v3")))])
-            await ctx.bot.send_message(chat_id=chat_id, text=text,
-                                       reply_markup=InlineKeyboardMarkup(rows))
+            sent = await ctx.bot.send_message(chat_id=chat_id, text=text,
+                                              reply_markup=InlineKeyboardMarkup(rows))
+            try:        # FLOWFIX-A F2: keep the id so a withdrawn invitation can lose its buttons
+                send_queue.remember_message_id(payload.get("_kind"), request_id, chat_id,
+                                               int(getattr(sent, "message_id", 0) or 0) or None)
+            except Exception as exc:
+                log.debug("invite message id not kept: %s", exc)
             return
         rows = []
         if not payload.get("limited"):
@@ -148,6 +164,11 @@ async def _post_board(ctx, row, channel_id):
 
 async def dispatch_tick(ctx):
     renter.queue_viewing_nudges(_now())
+    try:        # FLOWFIX-A F3: a viewing invitation unanswered for 48 hours ends
+        from renter import renter_schedule
+        renter_schedule.expire_stale_invites(_now())
+    except Exception as exc:
+        log.warning("expire stale invites failed: %s", exc)
     try:
         import db.share
         db.share.expire_share_bookings(_now())

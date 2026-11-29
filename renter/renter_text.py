@@ -3291,3 +3291,34 @@ _add_texts({
            "edit_closed_body": "임대 요청이 닫혔습니다. 언제든 봇에서 새 요청을 보낼 수 있습니다."},
 })
 EDIT_KINDS = EDIT_KINDS + CLOSE_EDIT_KINDS
+
+
+# FLOWFIX-A (Khanh 29/11/2026): a viewing invitation that ends without the broker answering it.
+# Broker side (Vietnamese only, "anh/chị" follows the broker's saved address); renter side in five languages.
+BROKER_INVITE_ENDED_TEXT = {
+    "closed": "Khách {name} đã đóng nhu cầu, lời mời xem nhà không còn hiệu lực. Anh/chị không cần trả lời nữa.",
+    "expired_request": "Nhu cầu của khách {name} đã hết hạn, lời mời xem nhà không còn hiệu lực. Anh/chị không cần trả lời nữa.",
+    "withdrawn": "Khách {name} đã đổi ý, không chọn xem nhà của anh/chị nữa. Anh/chị không cần trả lời.",
+    "timeout": "Lời mời xem nhà của khách {name} đã hết hạn vì quá 48 giờ chưa có phản hồi. Khách đã được báo để chọn người khác.",
+}
+# The answer a stale Confirm / Decline gets from the server (shown in place of a bare 409).
+BROKER_GONE_TEXT = {
+    "request_closed": "Khách đã đóng yêu cầu.",
+    "request_expired": "Yêu cầu của khách đã hết hạn.",
+    "invite_expired": "Lời mời xem nhà đã hết hạn.",
+    "renter_changed_mind": "Khách đã đổi ý.",
+}
+
+
+def broker_invite_ended_text(why, broker_id, name="—"):
+    from db.brokers import with_pronoun
+    return with_pronoun(BROKER_INVITE_ENDED_TEXT[why].format(name=name or "—"), broker_id)
+
+
+_add_texts({
+    "en": {"notice_invite_expired": "An agent did not reply to your viewing request within 48 hours, so it has expired. You can pick another agent or home."},
+    "vi": {"notice_invite_expired": "Một môi giới chưa trả lời yêu cầu xem nhà của [[you]] trong 48 giờ nên yêu cầu đã hết hạn. [[You]] có thể chọn môi giới hoặc căn khác."},
+    "ru": {"notice_invite_expired": "Риелтор не ответил на запрос просмотра в течение 48 часов, запрос истёк. Вы можете выбрать другого риелтора или другую квартиру."},
+    "zh": {"notice_invite_expired": "一位经纪人在 48 小时内未回复您的看房请求，请求已过期。您可以选择其他经纪人或房源。"},
+    "ko": {"notice_invite_expired": "중개인이 48시간 안에 방문 요청에 답하지 않아 요청이 만료되었습니다. 다른 중개인이나 매물을 선택할 수 있습니다."},
+})
