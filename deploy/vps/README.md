@@ -294,3 +294,9 @@ vụ đang bật của env (qua `opsctl restart`), rồi gọi `GET /v1/models` 
 - **`OPS_SSHD_CONFIG`** (mặc định `/etc/ssh/sshd_config`): tệp cấu hình sshd và các tệp `Include` được đọc để biết `PasswordAuthentication`. Chưa kiểm: `sshd_config.d/*.conf` do cloud-init đặt có thể là 600 (user `truenest` không đọc được) thì tín hiệu `ssh_password` báo lỗi đọc (log `ops signal ssh_password failed`), không báo sai; khi đó cần `chmod 640` + nhóm đọc.
 - Nút lệnh (`Khởi động lại`, `Lùi bản`, `Thử lại`) hỏi lại 60 giây; `Xem log` chạy ngay. Bot ops chỉ chạy `opsctl restart|logs`, `deploy.sh <bản trước> <env>`, `restore_r2.sh <env> --latest` bằng danh sách tham số, ghi `act-run ...` vào log.
 - Trước khi bật tin `Web chậm`: đo trên VPS bao nhiêu dòng `webapp.access` khớp mẫu (đo 22/11 chỉ 393/2.926 dòng khớp) vì p95 chỉ đúng cho phần khớp.
+
+## Inline mode cho bot môi giới (INLINEMODE 29/11) — việc Khanh làm ở BotFather
+Môi giới gõ `@<bot> 2pn sơn trà` (hoặc `12tr hải châu`, tên toà, mã căn) trong bất kỳ chat nào, chọn căn của chính mình, thẻ căn (ảnh + tóm tắt + link /s/) được chèn vào chat. Code đã có trong `broker_clients/feat_inline.py`; bot chỉ nhận inline khi BotFather bật:
+1. BotFather → `/setinline` → chọn `@truenest_assistant_stagingbot` → placeholder gợi ý: `2pn sơn trà`.
+2. Tuỳ chọn: `/setinlinefeedback` → chọn bot → `Enabled` (100%). Khi bật, lúc môi giới chọn một căn, trang chia sẻ của căn đó được đặt `sent_confirmed_at` (hiện trong danh sách link đã gửi). Không ghi khách nào và không ghi lịch sử gửi. Không bật thì thẻ vẫn gửi được, trang chỉ không hiện trong danh sách link đã gửi.
+3. Bản thật (prod) làm lại hai bước trên cho bot prod khi được duyệt. Môi giới chưa đăng ký thấy nút «Đăng ký TrueNest» mở chat bot, không thấy căn nào.

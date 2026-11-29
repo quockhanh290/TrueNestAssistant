@@ -1340,6 +1340,9 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     """(html, status). Public — no auth. An unknown token has no stored language: ?lang=, then the browser's, then vi."""
     page = db.get_share_page(token, bump_view=True)
     lang = share_db.page_language(page, requested_lang) if page else "vi"
+    from db.send_message import LANGS
+    if page and requested_lang not in LANGS and page.get("lang") == "":
+        lang = _browser_language(accept_language) or "vi"     # INLINEMODE: a link made from @bot pins no language
     if not page:
         old = share_db.get_share_page_any(token)
         if old:
@@ -1454,7 +1457,10 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
       <main>{"".join(views)}</main>
       <div class="rt-foot"><b>TrueNest</b><br>{tl("foot")}</div>
     </div>"""
-    return _page(title, body, lang, client_pronoun=pronoun), 200
+    og = {"title": facts[0]["title"] if n == 1 else title,
+          "description": facts[0].get("price_text") if n == 1 else None,
+          "images": list(facts[0].get("photos") or [])}
+    return _page(title, body, lang, client_pronoun=pronoun, og=og), 200
 
 
 # Page-only styles for the B look of the list (mau B s1-list); colours come from tokens only.
@@ -1488,9 +1494,29 @@ PAGE_CSS = """@font-face{font-family:'Be Vietnam Pro';font-style:normal;font-wei
 [data-renter] .bk-card[data-bk-card="declined"],[data-renter] .bk-card[data-bk-card="expired"],[data-renter] .bk-card[data-bk-card="cancelled"],[data-renter] .bk-card[data-bk-card="error"]{border-left:3px solid var(--c-bad)}"""
 
 
-def _page(title, body, lang="vi", protected=(), client_pronoun="bạn"):
+def _og_meta(og):
+    """INLINEMODE: Open Graph tags so Telegram builds a link preview (big photo) from a /s/ link."""
+    if not og:
+        return ""
+    out = ['<meta property="og:type" content="website">',
+           f'<meta property="og:title" content="{_esc(og.get("title") or "")}">']
+    if og.get("description"):
+        out.append(f'<meta property="og:description" content="{_esc(og["description"])}">')
+    cands = list(og.get("images") or []) + ([og["image"]] if og.get("image") else [])
+    image = next((str(c) for c in cands if str(c).startswith("/media/")), "")
+    if image:
+        from db import send_rules
+        base = send_rules.public_base_url()
+        image = base + image if base else ""
+    if image.startswith("https://"):
+        out.append(f'<meta property="og:image" content="{_esc(image)}">')
+        out.append('<meta name="twitter:card" content="summary_large_image">')
+    return "\n".join(out) + "\n"
+
+
+def _page(title, body, lang="vi", protected=(), client_pronoun="bạn", og=None):
     return f"""<!DOCTYPE html><html lang="{lang}" data-renter data-palette="cl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+{_og_meta(og)}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <script data-role="scheme">{SCHEME_JS}</script>
 <title>{_esc(title)} · TrueNest</title>
