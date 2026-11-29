@@ -123,6 +123,9 @@ PHOTO_HOLD_TEXT = {
                  "không có chữ em sẽ hỏi {pn} ghép vào căn nào.",
         "more": "Đã nhận thêm ảnh, em đang giữ {n} ảnh. {Pn} gửi chữ của bài trong 5 phút thì em ghép cả {n} ảnh "
                 "vào bài đó; không có chữ em sẽ hỏi {pn} ghép vào căn nào.",
+        "drop_btn": "Bỏ ảnh này",
+        "dropped": "Em đã bỏ {n} ảnh rồi ạ, không tạo bài nào.",
+        "drop_gone": "Ảnh này đã được xử lý rồi ạ.",
         "waiting_many": "Em đã giữ bài của {pn} rồi 📝 {Pn} đang có {waiting} bài chờ ảnh. Ảnh gửi kèm chữ của "
                         "bài nào thì em ghép vào bài đó; ảnh gửi riêng em giữ 5 phút chờ chữ, không có chữ em sẽ "
                         "hỏi {pn} ghép vào bài nào (bài vừa dán trong 10 phút mà các bài kia chờ lâu hơn 10 phút "
@@ -134,6 +137,9 @@ PHOTO_HOLD_TEXT = {
                  "if no text comes I will ask which listing it belongs to.",
         "more": "Got another photo, now holding {n} photos. Send the post text within 5 minutes and I will attach "
                 "all {n} to that post; if no text comes I will ask which listing they belong to.",
+        "drop_btn": "Drop photos",
+        "dropped": "Dropped {n} photo(s); no post was created.",
+        "drop_gone": "These photos were already handled.",
         "waiting_many": "I have kept your post. You have {waiting} posts waiting for photos. A photo sent with "
                         "a post's text goes to that post; a photo sent alone is held 5 minutes for its text, then "
                         "I ask which post it belongs to (if the newest post was pasted within 10 minutes and the "
@@ -141,6 +147,32 @@ PHOTO_HOLD_TEXT = {
                         "Tap Cancel if you no longer want to post it.",
     },
 }
+
+
+# PHOTOFIX6 E (Khanh 29/11): "Bỏ nháp này" on a draft card reopened from "Mở lại tin nháp".
+DRAFT_DROP_TEXT = {
+    "vi": {
+        "btn": "🗑 Bỏ nháp này",
+        "ask": "{Pn} chắc muốn bỏ nháp này không ạ? Em xóa luôn, không lấy lại được.",
+        "yes": "Có, bỏ nháp",
+        "no": "Giữ lại",
+        "done": "Em đã bỏ nháp rồi ạ 🗑 Còn {n} tin nháp chưa lưu.",
+        "gone": "Nháp này không còn nữa ạ.",
+    },
+    "en": {
+        "btn": "🗑 Drop draft",
+        "ask": "Drop this draft? It is deleted for good.",
+        "yes": "Yes, drop it",
+        "no": "Keep it",
+        "done": "Draft dropped 🗑 {n} unsaved draft(s) left.",
+        "gone": "This draft is no longer there.",
+    },
+}
+
+
+def _draft_drop_text(uid, key, **kw):
+    pn = get_pronoun(uid)
+    return DRAFT_DROP_TEXT["vi"][key].format(pn=pn, Pn=pn.capitalize(), **kw)
 
 
 def _photo_hold_text(uid, key, **kw):
@@ -1424,6 +1456,18 @@ async def kept_paste_callback(update, ctx):
         ctx.user_data.pop("_cancel_held_questions", None)
         await q.edit_message_text("Em giữ nguyên các tin chờ nhé.")
         return
+    if action == "dropph":
+        # PHOTOFIX6 D: "Bỏ ảnh này": delete the held photos of this question, create nothing.
+        claimed = paste_drafts.claim_photo_hold(uid, payload)
+        pending = ctx.user_data.get("photo_ask")
+        if pending and pending.get("hold_id") == payload:
+            ctx.user_data.pop("photo_ask", None)
+        if not claimed:
+            await q.edit_message_text(_photo_hold_text(uid, "drop_gone"))
+            return
+        log.info("photo hold dropped by broker uid=%s photos=%s", uid, len(claimed.get("photo_file_ids") or []))
+        await q.edit_message_text(_photo_hold_text(uid, "dropped", n=len(claimed.get("photo_file_ids") or [])))
+        return
     if action == "new":
         made = review_queue.make_new(
             uid, payload, source="bot", chat_id=q.message.chat_id)
@@ -2218,7 +2262,7 @@ def _choice_window(entry, offset):
 
 
 def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick",
-                       new_button=False):
+                       new_button=False, drop_button=True):
     """BTNFIT: one button per target numbered "1. name", plus the matching
     numbered text lines.  No app screen picks a draft yet, so the full label
     lives in the message text and the button is only the number + a short
@@ -2233,6 +2277,8 @@ def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick",
                       f"paste:{action_for(target)}:{target['id']}:{hold_id}"))
         body.append(f"{number}. {target['label']}")
     fixed = ([("Căn mới", f"paste:new:{hold_id}")] if new_button else [])
+    if drop_button:      # PHOTOFIX6 D (Khanh 29/11): the broker can throw the photos away without making a post
+        fixed.append((PHOTO_HOLD_TEXT["vi"]["drop_btn"], f"paste:dropph:{hold_id}"))
     entry = {"hold_id": hold_id, "items": items, "fixed": fixed}
     buttons, paged = _choice_window(entry, 0)
     if paged:
@@ -3921,6 +3967,9 @@ async def _promote_next_confirming(ctx, chat_id, uid):
             l, pn, nxt.get("phone_note", ""),
             nxt.get("forward_source", ""),
             hl_stage=nxt.get("awaiting_highlights", False))
+        if nxt.get("resumed") and kb is not None and not nxt.get("awaiting_highlights"):
+            kb = InlineKeyboardMarkup(list(kb.inline_keyboard) + [[InlineKeyboardButton(
+                DRAFT_DROP_TEXT["vi"]["btn"], callback_data=f"cfm:drop:{nxt['listing_id']}")]])
         if nxt.get("several_prices_notice"):
             text = nxt["several_prices_notice"] + "\n\n" + text
         if nxt.get("field_errors"):
@@ -4062,6 +4111,42 @@ async def release_pending_steps(ctx, uid, chat_id, keep_guided=False):
     return cleared
 
 
+async def draft_drop_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
+    """PHOTOFIX6 E: cfm:drop:<id> asks again, cfm:dropyes:<id> deletes the unsaved draft and shows the next one,
+    cfm:dropno:<id> puts the card back.  A deletion cannot be undone, so it never happens on the first tap."""
+    q = update.callback_query
+    await q.answer()
+    uid = q.from_user.id
+    _, action, lid = q.data.split(":", 2)
+    row = db.get_listing(lid)
+    if not row or row.get("broker_id") != uid or row.get("status") not in SAVEABLE_STATUSES:
+        await q.edit_message_text(_draft_drop_text(uid, "gone"), reply_markup=menu_button_keyboard())
+        return
+    if action == "drop":
+        await q.edit_message_text(_draft_drop_text(uid, "ask"), reply_markup=InlineKeyboardMarkup([[
+            InlineKeyboardButton(DRAFT_DROP_TEXT["vi"]["yes"], callback_data=f"cfm:dropyes:{lid}"),
+            InlineKeyboardButton(DRAFT_DROP_TEXT["vi"]["no"], callback_data=f"cfm:dropno:{lid}")]]))
+        return
+    if action == "dropno":
+        confirming = ctx.user_data.get(_cc.CK()) or {}
+        text, kb = _confirm_summary(row, get_pronoun(uid), confirming.get("phone_note", ""))
+        kb = InlineKeyboardMarkup(list(kb.inline_keyboard) + [[InlineKeyboardButton(
+            DRAFT_DROP_TEXT["vi"]["btn"], callback_data=f"cfm:drop:{lid}")]]) if kb is not None else kb
+        await q.edit_message_text(text, reply_markup=kb)
+        return
+    result = listing_rules.change_listing_status(uid, lid, "deleted", source="bot")
+    if not result.get("ok"):
+        await q.edit_message_text(_draft_drop_text(uid, "gone"), reply_markup=menu_button_keyboard())
+        return
+    if (ctx.user_data.get(_cc.CK()) or {}).get("listing_id") == lid:
+        ctx.user_data.pop(_cc.CK(), None)
+    ctx.user_data[_cc.QK()] = [e for e in (ctx.user_data.get(_cc.QK()) or []) if e.get("listing_id") != lid]
+    log.info("draft dropped by broker uid=%s listing=%s", uid, lid)
+    await q.edit_message_text(_draft_drop_text(uid, "done", n=len(_unsaved_drafts(uid))))
+    if not ctx.user_data.get(_cc.CK()):
+        await _promote_next_confirming(ctx, q.message.chat_id, uid)
+
+
 async def drafts_resume_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """[Mở lại tin nháp]: queue the unsaved drafts again and show the first
     confirmation summary (with its [Đúng rồi, lưu tin] button)."""
@@ -4080,7 +4165,7 @@ async def drafts_resume_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         # CHANNELQ: a draft another channel still holds stays in that channel's line
         if (l["id"] != cur and l["id"] not in queued
                 and _cc.channel_holding(ctx.user_data, l["id"]) in (None, _cc.current())):
-            queue.append({"listing_id": l["id"]})
+            queue.append({"listing_id": l["id"], "resumed": True})
     await q.edit_message_text(f"Em mở lại {len(drafts)} tin nháp nhé 📝")
     if not cur:
         await _promote_next_confirming(ctx, q.message.chat_id, uid)
@@ -4624,7 +4709,8 @@ async def confirm_save_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 # Listing statuses from which the [Đúng rồi, lưu tin] button may save.
 SAVEABLE_STATUSES = ("draft", "pending_info")
 PROCESSED_CARD_TEXT = "Tin này đã xử lý rồi ạ"
-SUMMARY_CARD_PREFIXES = ("cfm:save:", "cfm:edit:", "cfm:area:", "cfm:area_keep:",
+SUMMARY_CARD_PREFIXES = ("cfm:save:", "cfm:edit:", "cfm:drop:", "cfm:dropyes:", "cfm:dropno:",
+                         "cfm:area:", "cfm:area_keep:",
                          "cfm:area0:", "cfm:area1:", "cfm:area2:", "cfm:area3:",
                          "cfm:area4:", "cfm:hl_done:", "cfm:add_hl:")
 
