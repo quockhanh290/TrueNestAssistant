@@ -158,6 +158,13 @@ CREATE TABLE IF NOT EXISTS group_memberships (
     added_at   REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_group_memberships_broker ON group_memberships(broker_id);
+CREATE TABLE IF NOT EXISTS group_post_seen (
+    broker_id  INTEGER NOT NULL,
+    hash       TEXT NOT NULL,
+    group_id   INTEGER NOT NULL,
+    seen_at    REAL NOT NULL,
+    PRIMARY KEY (broker_id, hash, group_id)
+);
 CREATE TABLE IF NOT EXISTS group_advice_sent (
     broker_id  INTEGER PRIMARY KEY,
     sent_at    REAL NOT NULL

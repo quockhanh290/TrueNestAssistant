@@ -39,9 +39,14 @@ class GroupPackTest(tf.LinhFlowTest):
 
     @staticmethod
     def _clear_group_state():
-        for d in (group_intake._albums, group_intake._recent_post, group_intake._seen_posts,
+        for d in (group_intake._albums, group_intake._recent_post,
                   group_intake._dup_skip, group_intake._origin):
             d.clear()
+        from contextlib import closing
+        from db.core import connect
+        with closing(connect()) as conn:
+            conn.execute("DELETE FROM group_post_seen")
+            conn.commit()
 
     async def group(self, uid, *, chat_id=G1, title=None, **kw):
         upd = gi._group_msg(self.outbox, uid, chat_id=chat_id, **kw)
@@ -99,9 +104,32 @@ class GroupPackTest(tf.LinhFlowTest):
     async def test_after_24_hours_same_post_goes_in_again(self):
         uid = self.broker(phone="0905123456")
         self.assertTrue(await self.group(uid, text=POST_A, chat_id=G1))
-        for k, (chat, at) in list(group_intake._seen_posts.items()):
-            group_intake._seen_posts[k] = (chat, at - 24 * 3600 - 60)
+        from contextlib import closing
+        from db.core import connect
+        with closing(connect()) as conn:
+            conn.execute("UPDATE group_post_seen SET seen_at = seen_at - ?", (24 * 3600 + 60,))
+            conn.commit()
         self.assertTrue(await self.group(uid, text=POST_A, chat_id=G2))
+
+    async def test_repeat_is_skipped_after_a_restart(self):
+        uid = self.broker(phone="0905123456")
+        self.assertTrue(await self.group(uid, text=POST_A, chat_id=G1))
+        for d in (group_intake._albums, group_intake._recent_post, group_intake._dup_skip, group_intake._origin):
+            d.clear()                                   # "restart": every RAM variable is gone
+        self.assertFalse(await self.group(uid, text=POST_A, chat_id=G2))
+
+    async def test_old_rows_are_cleaned_on_write(self):
+        from contextlib import closing
+        from db.core import connect
+        uid = self.broker(phone="0905123456")
+        self.assertTrue(await self.group(uid, text=POST_A, chat_id=G1))
+        with closing(connect()) as conn:
+            conn.execute("UPDATE group_post_seen SET seen_at = seen_at - ?", (25 * 3600,))
+            conn.commit()
+        self.assertTrue(await self.group(uid, text=POST_B, chat_id=G1))
+        with closing(connect()) as conn:
+            n = conn.execute("SELECT COUNT(*) FROM group_post_seen").fetchone()[0]
+        self.assertEqual(n, 1)
 
     async def test_other_broker_same_post_still_asked(self):
         a = self.broker(phone="0905123456")

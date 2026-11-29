@@ -67,7 +67,6 @@ def origin_line(uid):
 
 # GROUPPACK 2: the same post (same sender, same text / same photo) in a SECOND group within 24 h is skipped silently.
 DUP_WINDOW = 86400
-_seen_posts = {}                  # (uid, content hash) -> (group chat id, time first let through)
 _dup_skip = {}                    # (group chat id, uid) -> time of the last post skipped as a repeat
 
 
@@ -85,6 +84,28 @@ def _post_key(msg):
     return None
 
 
+def _seen_in_other_group(uid, key, chat_id, now):
+    """Persistent (survives a restart): True when this sender's same post went through in ANOTHER group < 24 h ago.
+    Otherwise remember it here.  Rows older than 24 h are deleted on every write."""
+    from contextlib import closing
+    from db.core import connect
+    try:
+        with closing(connect()) as conn:
+            conn.execute("DELETE FROM group_post_seen WHERE seen_at < ?", (now - DUP_WINDOW,))
+            rows = conn.execute("SELECT group_id FROM group_post_seen WHERE broker_id = ? AND hash = ?",
+                                (uid, key)).fetchall()
+            if any(r[0] != chat_id for r in rows):
+                conn.commit()
+                return True
+            if not rows:
+                conn.execute("INSERT OR IGNORE INTO group_post_seen (broker_id, hash, group_id, seen_at) "
+                             "VALUES (?, ?, ?, ?)", (uid, key, chat_id, now))
+            conn.commit()
+    except Exception:
+        log.exception("group intake: repeat check failed uid=%s", uid)
+    return False
+
+
 def _is_repeat_in_other_group(msg, uid, now):
     chat_id = msg.chat.id
     follow = bool(msg.photo) and not (msg.caption or "").strip()
@@ -95,16 +116,9 @@ def _is_repeat_in_other_group(msg, uid, now):
     key = _post_key(msg)
     if key is None:
         return False
-    if len(_seen_posts) > 5000:
-        for k in [k for k, v in _seen_posts.items() if now - v[1] > DUP_WINDOW]:
-            _seen_posts.pop(k, None)
-    prev = _seen_posts.get((uid, key))
-    fresh = prev is not None and now - prev[1] <= DUP_WINDOW
-    if fresh and prev[0] != chat_id:
+    if _seen_in_other_group(uid, key, chat_id, now):
         _dup_skip[(chat_id, uid)] = now
         return True
-    if not fresh:
-        _seen_posts[(uid, key)] = (chat_id, now)
     if not follow:
         _dup_skip.pop((chat_id, uid), None)      # a new post ends the skip of its predecessor's photos
     return False
