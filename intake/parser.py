@@ -2234,7 +2234,7 @@ def _parse_listing_uncached(text, photo_count=0):
         if same:
             set_field("district", same, "medium")
 
-    # STREETGATE (29/11, OFF by default; env RULE_LEARNED_STREETS=1): a post that names no district takes the
+    # STREETGATE (29/11, ON by default; env RULE_LEARNED_STREETS=0 turns it off): a post that names no district takes the
     # district of its street from the learned street table, the same table the AI reader uses.
     if "district" not in fields and fields.get("street"):
         try:

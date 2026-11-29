@@ -19,11 +19,11 @@ for i, x in enumerate(rid_data.items()):
         continue
     rnd = "district" in (fr.get(x["rid"], {}).get("filled_random") or {})
     res = {}
-    for flag in ("", "1"):
+    for flag in ("0", "1"):
         os.environ["RULE_LEARNED_STREETS"] = flag
         f = P._parse_listing_uncached(x["text"], 1)["fields"]
         res[flag] = (f.get("district"), f.get("street"), f.get("ward"))
-    rows.append(dict(i=i, lab=lab, rnd=rnd, off=res[""][0], on=res["1"][0], street=res["1"][1],
+    rows.append(dict(i=i, lab=lab, rnd=rnd, off=res["0"][0], on=res["1"][0], street=res["1"][1],
                      ward=res["1"][2], text=x["text"]))
 
 

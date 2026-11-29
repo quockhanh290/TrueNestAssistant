@@ -1,5 +1,5 @@
 """STREETGATE (29/11): the rule reader may take the district of a street from the learned street table, behind the
-flag RULE_LEARNED_STREETS (default OFF).  Measured numbers: .coord/streetgate-2026-11-29/."""
+flag RULE_LEARNED_STREETS (default ON since 29/11 after Khanh approval; =0 turns it off).  Measured numbers: .coord/streetgate-2026-11-29/."""
 import pytest
 
 from geo import locations as L
@@ -19,8 +19,11 @@ def _table(monkeypatch, entries):
     monkeypatch.setattr(L, "_learned_table", lambda city=None: entries)
 
 
-def test_flag_is_off_by_default(monkeypatch):
+def test_flag_is_on_by_default_and_zero_turns_it_off(monkeypatch):
     monkeypatch.delenv("RULE_LEARNED_STREETS", raising=False)
+    assert L.learned_streets_enabled() is True
+    assert _fields().get("district") == "Sơn Trà"
+    monkeypatch.setenv("RULE_LEARNED_STREETS", "0")
     assert L.learned_streets_enabled() is False
     assert "district" not in _fields()
 
@@ -41,9 +44,9 @@ def test_written_district_is_never_replaced(monkeypatch):
 def test_cache_key_follows_the_flag(monkeypatch):
     parser.enable_parse_cache(True)
     try:
-        monkeypatch.delenv("RULE_LEARNED_STREETS", raising=False)
+        monkeypatch.setenv("RULE_LEARNED_STREETS", "0")
         off = parser.parse_listing(POST, 1)["fields"].get("district")
-        monkeypatch.setenv("RULE_LEARNED_STREETS", "1")
+        monkeypatch.delenv("RULE_LEARNED_STREETS", raising=False)
         on = parser.parse_listing(POST, 1)["fields"].get("district")
     finally:
         parser.enable_parse_cache(False)

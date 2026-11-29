@@ -69,11 +69,11 @@ print("candidates after filters:", len(cands))
 rows = []
 for _, pid, d, txt, m in cands[:WANT]:
     res = {}
-    for flag in ("", "1"):
+    for flag in ("0", "1"):
         os.environ["RULE_LEARNED_STREETS"] = flag
         f = P._parse_listing_uncached(m, 1)["fields"]
         res[flag] = (f.get("district"), f.get("street"), f.get("ward"))
-    rows.append(dict(id=pid, lab=d, off=res[""][0], on=res["1"][0], street=res["1"][1], ward=res["1"][2], masked=m))
+    rows.append(dict(id=pid, lab=d, off=res["0"][0], on=res["1"][0], street=res["1"][1], ward=res["1"][2], masked=m))
 
 
 def cls(g, lab):

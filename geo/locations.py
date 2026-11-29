@@ -639,7 +639,7 @@ def street_table_area(street_key, city=cities.DEFAULT_CITY):
     return _street_counts_area(street_key, city)
 
 
-# STREETGATE (29/11, measured only, OFF): the learned street table (data/street_district_learned.json) that the
+# STREETGATE (29/11, ON by default after Khanh approval): the learned street table (data/street_district_learned.json) that the
 # AI reader uses, offered to the rule reader for a post that names no district.  Never guesses: a street the
 # tables call ambiguous / conflicting / generic, one the segment table places in another district, or one whose
 # written ward cannot lie in the learned district answers None.
@@ -649,8 +649,8 @@ _LEARNED_TABLE = {}
 
 
 def learned_streets_enabled():
-    """The test flag: env RULE_LEARNED_STREETS=1 (default OFF)."""
-    return os.environ.get("RULE_LEARNED_STREETS", "") == "1"
+    """The flag: ON by default (Khanh 29/11); env RULE_LEARNED_STREETS=0 turns it off."""
+    return os.environ.get("RULE_LEARNED_STREETS", "1") != "0"
 
 
 def _learned_table(city=cities.DEFAULT_CITY):
