@@ -259,10 +259,13 @@ def _tasks(now, limit=3):
     return out
 
 
+_BLANK_LINE = "\n\n"
+
+
 def _tasks_block(tasks):
     if not tasks:
         return ["Việc hôm nay: không có việc cần làm."]
-    return ["📌 Việc hôm nay"] + [f"{i}. {text.split(chr(10) * 2)[0]}" for i, (text, _) in enumerate(tasks, 1)]
+    return ["📌 Việc hôm nay"] + [f"{i}. {text.split(_BLANK_LINE)[0]}" for i, (text, _) in enumerate(tasks, 1)]
 
 
 def _ops_block(env, registry, var, now, daily):

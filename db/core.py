@@ -1357,6 +1357,9 @@ def _migrate_outbox(conn):
         "CREATE INDEX IF NOT EXISTS idx_outbox_unsent"
         " ON outbox_notifications(sent_at) WHERE sent_at IS NULL"
     )
+    # QUIETPRON: a row held for the broker's quiet hours stays unsent and is skipped until not_before.
+    if "not_before" not in {r[1] for r in conn.execute("PRAGMA table_info(outbox_notifications)")}:
+        conn.execute("ALTER TABLE outbox_notifications ADD COLUMN not_before REAL")
 
 
 def _migrate_match_notifications(conn):

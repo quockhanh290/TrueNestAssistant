@@ -82,9 +82,10 @@ def dup_review_text(broker_id=None):
             f"TrueNest để {broker_pronoun(broker_id)} chọn giữ hay cập nhật.")
 
 
-_GENERIC_PRONOUN = "/".join(("a" + "nh", "ch" + "ị"))
+from db.brokers import TEMPLATE_ADDRESS
+
 DUP_REVIEW_TEXT = ("Tin này giống một căn đã có, em đã đưa vào mục Cần xem trong "
-                   f"TrueNest để {_GENERIC_PRONOUN} chọn giữ hay cập nhật.")
+                   f"TrueNest để {TEMPLATE_ADDRESS} chọn giữ hay cập nhật.")
 
 
 class _PlainText(HTMLParser):

@@ -239,11 +239,12 @@ async def _expire_duplicate_holds_job(ctx):
         for broker_id, slot in per_broker.items():
             try:
                 pn = get_pronoun(broker_id)
-                await ctx.bot.send_message(
-                    broker_id, f"{pn.capitalize()} ơi, "
-                    + review_queue.expiry_notice(
-                        len(slot["dropped"]), slot["dropped"],
-                        parked=slot["parked"], published=slot["published"], pn=pn))
+                expiry_text = (f"{pn.capitalize()} ơi, "
+                               + review_queue.expiry_notice(
+                                   len(slot["dropped"]), slot["dropped"],
+                                   parked=slot["parked"], published=slot["published"], pn=pn))
+                if not db.notify.hold_text_if_quiet(broker_id, expiry_text):   # QUIETPRON
+                    await ctx.bot.send_message(broker_id, expiry_text)
             except Exception:
                 log.debug("expiry notice failed", exc_info=True)
         for item in told:
@@ -258,9 +259,10 @@ async def _expire_duplicate_holds_job(ctx):
         # CANXEM2: drafts untouched for 7 days - one merged reminder per broker, each draft once ever.
         for nudge in await asyncio.to_thread(review_queue.draft_nudges_due):
             try:
-                await ctx.bot.send_message(
-                    nudge["broker_id"], f"{get_pronoun(nudge['broker_id']).capitalize()} ơi, "
-                    + review_queue.draft_nudge_text(nudge["count"]))
+                nudge_text = (f"{get_pronoun(nudge['broker_id']).capitalize()} ơi, "
+                              + review_queue.draft_nudge_text(nudge["count"]))
+                if not db.notify.hold_text_if_quiet(nudge["broker_id"], nudge_text):   # QUIETPRON
+                    await ctx.bot.send_message(nudge["broker_id"], nudge_text)
             except Exception:
                 log.debug("draft nudge failed", exc_info=True)
     except Exception as e:
