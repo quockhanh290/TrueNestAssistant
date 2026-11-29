@@ -19,6 +19,7 @@ import db
 from core.utils import get_pronoun, webapp_url
 from db import bridge as bridge_db
 from db import listing_defaults as LD
+from tgkit.keyboard_policy import ROW_LABEL_LIMIT
 
 log = logging.getLogger("linh")
 
@@ -84,7 +85,7 @@ def step_markup(step: int, picks: list[str], listing_id: str, lang: str = "vi") 
     field, choices = LD.onboarding_steps()[step - 1]
     buttons = [InlineKeyboardButton(label, callback_data=_data(step, picks + [value], listing_id))
                for value, label in choices]
-    per_row = 2 if all(len(b.text) <= 18 for b in buttons) else 1
+    per_row = 2 if all(len(b.text) <= ROW_LABEL_LIMIT[2] for b in buttons) else 1
     rows = [buttons[i:i + per_row] for i in range(0, len(buttons), per_row)]
     rows.append([InlineKeyboardButton(PER_LISTING_LABEL[lang],
                                       callback_data=_data(step, picks + [LD.SKIP], listing_id))])
@@ -96,15 +97,31 @@ def step_markup(step: int, picks: list[str], listing_id: str, lang: str = "vi") 
 
 async def maybe_ask(ctx, uid, listing, chat_id) -> bool:
     """L1: called by _finalize_after_confirm after the onboarding gate and before the missing-field
-    questions. True = the question was sent and the caller must stop (the answer resumes the save)."""
+    questions. True = the question was sent and the caller must stop (the answer resumes the save).
+
+    The question does not hold the "waiting for confirmation" state (spec 6.4: an abandoned question
+    never blocks the next post), and the summary card loses its buttons. If the broker taps
+    "Đúng rồi" again while the question for this very listing is open, the question is shown again
+    instead of asking the missing fields and saving the draft a second time."""
     if bridge_db.active_channel(uid) is not None:   # L6: the bridge flow is round 2, do not ask, do not mark
         return False
-    if not LD.should_ask_onboarding(uid, (listing or {}).get("parsed") or {}):
+    listing = listing or {}
+    open_for = LD.open_question_listing(uid)
+    again = bool(open_for) and open_for == listing.get("id")
+    if not again and not LD.should_ask_onboarding(uid, listing.get("parsed") or {}):
         return False
-    LD.mark_onboarding(uid, "asked")
+    if not again:
+        LD.mark_onboarding(uid, "asked", listing["id"])
     pn = get_pronoun(uid)
     await ctx.bot.send_message(chat_id, _question_text(1, pn),
                                reply_markup=step_markup(1, [], listing["id"]))
+    from intake import feat_intake
+    cur = ctx.user_data.get(feat_intake._cc.CK())
+    if cur is not None and cur.get("listing_id") == listing["id"]:
+        ctx.user_data.pop(feat_intake._cc.CK(), None)    # release: the next post gets its own card
+    await feat_intake.clear_summary_card_keyboards(ctx.bot, uid, listing["id"])
+    await feat_intake._best_effort("defaults_next_card", feat_intake._promote_next_confirming,
+                                   ctx, chat_id, uid)
     return True
 
 
@@ -131,6 +148,13 @@ async def _resume(q, ctx, uid, listing_id, chat_id):
         _FreshMessages(ctx, q, chat_id), ctx, uid, listing_id, chat_id, via_callback=False)
 
 
+async def _edit(q, label, text, markup):
+    """Edit the question message; a second tap that sends the same text ("message is not modified")
+    or an old message Telegram no longer lets us edit must not crash the handler."""
+    from intake import feat_intake
+    return await feat_intake._best_effort(label, q.edit_message_text, text, reply_markup=markup)
+
+
 async def ldf_cb(update, ctx):
     q = update.callback_query
     uid = q.from_user.id
@@ -154,7 +178,7 @@ async def ldf_cb(update, ctx):
         markup = InlineKeyboardMarkup([[InlineKeyboardButton(
             OPEN_SETTINGS_LABEL["vi"],
             web_app=WebAppInfo(url=webapp_url("/settings/defaults", ui="v3")))]])
-        await q.edit_message_text(C3["vi"].format(pn=pn), reply_markup=markup)
+        await _edit(q, "defaults_c3", C3["vi"].format(pn=pn), markup)
         await _resume(q, ctx, uid, listing_id, chat_id)
         return
     picks = LD.parse_picks(picks_text)
@@ -164,13 +188,13 @@ async def ldf_cb(update, ctx):
     step = int(act)
     await q.answer()
     if step < len(LD.FIELDS):
-        await q.edit_message_text(_question_text(step + 1, pn),
-                                  reply_markup=step_markup(step + 1, picks, listing_id))
+        await _edit(q, f"defaults_step{step + 1}", _question_text(step + 1, pn),
+                    step_markup(step + 1, picks, listing_id))
         return
     labels = LD.finish_onboarding(uid, picks)
     parsed = dict(listing.get("parsed") or {})
     if LD.apply_defaults(uid, parsed):                       # the post's own values win (apply_defaults)
         db.update_listing(listing_id, parsed=parsed)
     text = C2["vi"].format(list=", ".join(labels)) if labels else C2_NONE["vi"]
-    await q.edit_message_text(text, reply_markup=None)
+    await _edit(q, "defaults_c2", text, None)
     await _resume(q, ctx, uid, listing_id, chat_id)

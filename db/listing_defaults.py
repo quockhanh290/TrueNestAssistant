@@ -45,6 +45,9 @@ def migrate(conn) -> None:
         );
         """
     )
+    cols = {row[1] for row in conn.execute("PRAGMA table_info(broker_listing_default_onboarding)")}
+    if "listing_id" not in cols:   # DEFAULTS1 fix: which listing the open question belongs to
+        conn.execute("ALTER TABLE broker_listing_default_onboarding ADD COLUMN listing_id TEXT")
 
 
 def choices(field: str) -> list[tuple[str, str]]:
@@ -238,7 +241,8 @@ def onboarding_outcome(broker_id: int) -> str | None:
     return row["outcome"] if row else None
 
 
-def mark_onboarding(broker_id: int, outcome: str) -> None:
+def mark_onboarding(broker_id: int, outcome: str, listing_id: str | None = None) -> None:
+    """listing_id: the listing the question was sent for ('asked' only); kept as it was otherwise."""
     if outcome not in ONBOARDING_OUTCOMES:
         raise ValueError(outcome)
     now = time.time()
@@ -246,12 +250,23 @@ def mark_onboarding(broker_id: int, outcome: str) -> None:
     with closing(connect()) as conn:
         migrate(conn)
         conn.execute(
-            "INSERT INTO broker_listing_default_onboarding(broker_id, outcome, asked_at, answered_at)"
-            " VALUES (?,?,?,?) ON CONFLICT(broker_id) DO UPDATE SET outcome = excluded.outcome,"
+            "INSERT INTO broker_listing_default_onboarding(broker_id, outcome, asked_at, answered_at, listing_id)"
+            " VALUES (?,?,?,?,?) ON CONFLICT(broker_id) DO UPDATE SET outcome = excluded.outcome,"
             " answered_at = excluded.answered_at,"
-            " asked_at = CASE WHEN excluded.outcome = 'asked' THEN excluded.asked_at ELSE asked_at END",
-            (int(broker_id), outcome, now, answered))
+            " asked_at = CASE WHEN excluded.outcome = 'asked' THEN excluded.asked_at ELSE asked_at END,"
+            " listing_id = CASE WHEN excluded.outcome = 'asked' THEN excluded.listing_id ELSE listing_id END",
+            (int(broker_id), outcome, now, answered, listing_id))
         conn.commit()
+
+
+def open_question_listing(broker_id: int) -> str | None:
+    """The listing whose defaults question is still unanswered ('asked'), else None."""
+    with closing(connect()) as conn:
+        migrate(conn)
+        row = conn.execute(
+            "SELECT outcome, listing_id FROM broker_listing_default_onboarding WHERE broker_id = ?",
+            (int(broker_id),)).fetchone()
+    return row["listing_id"] if row and row["outcome"] == "asked" else None
 
 
 def should_ask_onboarding(broker_id: int, parsed: dict) -> bool:

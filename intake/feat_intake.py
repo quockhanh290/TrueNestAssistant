@@ -4158,7 +4158,11 @@ async def _finalize_after_confirm(update_or_q, ctx, uid, listing_id, chat_id,
         return
     if await _ask_defaults_first_time(ctx, uid, listing_id, chat_id):   # DEFAULTS1 L1
         return
-    confirming = ctx.user_data.pop(_cc.CK(), None)
+    confirming = ctx.user_data.get(_cc.CK())
+    if confirming is not None and confirming.get("listing_id") not in (None, listing_id):
+        confirming = None   # DEFAULTS1: a newer post owns the state now (the answer of the question resumes this one)
+    else:
+        ctx.user_data.pop(_cc.CK(), None)
     reply_to = (confirming or {}).get("reply_to_message_id")
     l = db.get_listing(listing_id)
     pn = get_pronoun(uid)
