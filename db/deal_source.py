@@ -92,5 +92,17 @@ def deal_fee_vnd(deal, commission_vnd=None):
     return round(int(commission_vnd) * float(deal.get("fee_rate") or 0)) if commission_vnd > 0 else 0
 
 
+# COMMREC 29/11: the one sentence bot and mini app show after recording a deal that owes no fee (own client, or the
+# fee switch was off). Before, the mini app said "trial mode hides the fee" here even with the trial off.
+NO_FEE_NOTE_VI = "Khoản này không tính phí sàn."
+
+
+def fee_state(deal, shown):
+    """"charged" (bank text follows) | "hidden" (trial mode hides fees) | "none" (nothing to pay). Bot and web."""
+    if not shown:
+        return "hidden"
+    return "charged" if deal_fee_vnd(deal) > 0 else "none"
+
+
 def fee_rate_of(deal):
     return float((deal or {}).get("fee_rate") or 0)

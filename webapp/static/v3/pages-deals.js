@@ -19,6 +19,8 @@
     if (d.paid) return { done: true, text: 'Đã nộp phí sàn, admin đã xác nhận' };
     if (d.bill_pending) return { done: false, text: 'Chờ admin duyệt · đã gửi ảnh hóa đơn' };
     if (d.fee_paid === null || d.fee_paid === undefined || data.fee_owed_vnd === null || data.fee_owed_vnd === undefined) return { done: false, text: 'Phí sàn đang ẩn trong đợt dùng thử' };
+    /* COMMREC 29/11: phi cua chinh deal nay (may chu tra platform_fee_vnd khi phi hien), khong lay tong no ca thang. */
+    if (d.platform_fee_vnd !== null && d.platform_fee_vnd !== undefined && n0(d.platform_fee_vnd) <= 0) return { done: true, text: 'Không có phí sàn phải nộp' };
     if (n0(data.fee_owed_vnd) <= 0) return { done: true, text: 'Không có phí sàn phải nộp' };
     return { done: false, text: 'Chưa nộp phí sàn · gửi ảnh hóa đơn chuyển khoản cho bot' };
   }
@@ -33,11 +35,13 @@
       stepHtml('fee', fee.done, 'Phí sàn', fee.text) + '</ol>';
   }
 
+  /* COMMREC 29/11: deal khong tinh phi (khach rieng, phi 0) khong mang nhan phi; may chu xep no vao nhom closed. */
+  function noFee(d) { return !d.paid && d.platform_fee_vnd !== null && d.platform_fee_vnd !== undefined && n0(d.platform_fee_vnd) <= 0; }
   function dealRow(d, feeLabel) {
     var sub = [titleOf({ title: d.listing_title }), UI.fmtDate(d.closed_at), clean(d.notes)].filter(Boolean).join(' · ');
     return U3.clientRow({
       to: '/deals/' + encodeURIComponent(d.id), name: d.client_name || 'Giao dịch', l2: sub,
-      side: '<span class="v3-dl__pr v3-num">' + esc(UI.fmtMoney(d.commission_vnd)) + '</span>' + (feeLabel ? UI.pill(d.paid ? 'Đã trả phí' : 'Chờ phí', d.paid ? 'open' : 'soon') : '')
+      side: '<span class="v3-dl__pr v3-num">' + esc(UI.fmtMoney(d.commission_vnd)) + '</span>' + (feeLabel && !noFee(d) ? UI.pill(d.paid ? 'Đã trả phí' : 'Chờ phí', d.paid ? 'open' : 'soon') : '')
     });
   }
 
@@ -67,7 +71,7 @@
         U3.tile({ icon: 'clock', acc: 'orange', label: 'Phí sàn còn nợ', value: UI.fmtMoney(data.fee_owed_vnd), hint: (owing ? '' : 'không còn nợ · ') + 'đã nộp ' + UI.fmtMoney(data.fee_paid_vnd) + ' trong tháng' }) :
         U3.tile({ icon: 'clock', acc: 'orange', label: 'Phí sàn còn nợ', value: 'đang ẩn', hint: 'đợt dùng thử chưa tính phí sàn' })) + '</div>';
       if (owing) {
-        if (closed.length) h += UI.sec('Đã trả phí sàn', '<span class="tn-sec__n">' + closed.length + '</span>') + '<div class="tn-rows v3-grp">' + closed.map(function (d) { return dealRow(d, true); }).join('') + '</div>';
+        if (closed.length) h += UI.sec(closed.some(noFee) ? 'Không còn nợ phí sàn' : 'Đã trả phí sàn', '<span class="tn-sec__n">' + closed.length + '</span>') + '<div class="tn-rows v3-grp">' + closed.map(function (d) { return dealRow(d, true); }).join('') + '</div>';
         if (pending.length) h += UI.sec('Còn nợ phí sàn', '<span class="tn-sec__n">' + pending.length + '</span>') + '<div class="tn-rows v3-grp">' + pending.map(function (d) { return dealRow(d, true); }).join('') + '</div>';
       } else {
         h += UI.sec('Đã chốt', '<span class="tn-sec__n">' + total + '</span>') + '<div class="tn-rows v3-grp">' + closed.concat(pending).map(function (d) { return dealRow(d, false); }).join('') + '</div>';
