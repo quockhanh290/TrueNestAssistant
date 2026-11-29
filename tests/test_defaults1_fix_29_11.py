@@ -225,3 +225,16 @@ def test_h_step_markup_two_per_row_uses_the_shared_limit():
     for row in markup.inline_keyboard:
         if len(row) == 2:
             assert all(len(b.text) <= ROW_LABEL_LIMIT[2] for b in row)
+
+
+def test_i_queued_post_card_shows_at_once_when_first_save_asks_the_defaults(h):
+    """Two posts waiting, new broker, nothing asked yet: saving the first one sends the defaults
+    question AND the queued post's own card in the same step; the question never holds it back."""
+    lid1, _ = _paste(h, "rid1")
+    lid2, out2 = _paste(h, "rid13")            # card 1 still open -> this one is queued, no card yet
+    cur = h.ctx(OWNER).user_data.get(_cc_key())
+    assert cur and cur["listing_id"] == lid1, ("condition: post 1 must hold the card, post 2 queued", cur)
+    out = _save(h, lid1)
+    _question(out)
+    assert _cards_for(out, lid2), ("queued card did not show", _texts(out))
+    assert h.ctx(OWNER).user_data[_cc_key()]["listing_id"] == lid2

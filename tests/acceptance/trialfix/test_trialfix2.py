@@ -188,6 +188,8 @@ with r.bot.session():
             out["tapped"] = tap_containing(P["tap"])
             out["after_tap"] = parsed(lid); out["msgs_tap"] = msgs(mark)
     elif kind == "n1h":
+        from db import listing_defaults as _ld
+        _ld.mark_onboarding(r.uid, "asked")   # DEFAULTS1: this scenario is not about the first-save defaults question
         r.hand(NOPRICE, ("a1",), save=False)
         lid = r.ls(statuses=None)[0]["id"]
         r.hand(POSTS[1], ("b1",), save=False)
