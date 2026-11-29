@@ -111,3 +111,7 @@ footer .row{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-betwe
   .pro li{font-size:17px;padding:22px}
   .B .pains{margin-top:8px}
 }
+
+.pain{display:block;margin-bottom:12px;font:600 15px/1.35 'Be Vietnam Pro',sans-serif;color:var(--b-link)}
+.pain::before{content:"Nỗi đau · ";font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.05em;text-transform:uppercase;opacity:.85}
+.phone.wait{aspect-ratio:600/1000;display:grid;place-items:center;text-align:center;padding:20px;border-style:dashed;color:var(--b-ink-2);font-size:15px}

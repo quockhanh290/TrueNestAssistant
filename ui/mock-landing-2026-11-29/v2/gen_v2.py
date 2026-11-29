@@ -6,6 +6,8 @@ EMBER = 'https://t.me/truenest_sale_stagingbot'
 
 
 def ph(n, alt, dark=True):
+    if n is None:
+        return f'<figure class="phone wait"><div>Ảnh chờ chụp<br><b>{alt}</b></div></figure>'
     d = f'<img class="d" src="../assets/{n}-toi.jpg" alt="" width="600" height="1298">' if dark else ''
     return f'<figure class="phone"><img class="l" src="../assets/{n}.jpg" alt="{alt}" width="600" height="1298">{d}</figure>'
 
@@ -56,22 +58,28 @@ def pro(items):
     return f'<ul class="pro">{li}</ul>'
 
 
-SRC_EMBER = 'docs/pilot/ten-mo-ta-bot-duyet-lan-cuoi.md'
-SRC_KHANH = 'Khanh noi trong phien 29/11/2026'
-PAIN_MG = pains([('Giới thiệu căn không hợp, mất công không chốt.', SRC_KHANH), ('Có khách mà thiếu căn, phải đăng Facebook chờ.', SRC_KHANH), ('Căn đã thuê vẫn bị chuyển tiếp khắp nhóm.', SRC_KHANH)])
-PAIN_KH_VI = pains([('Không có nguồn tin cậy, toàn spam không liên quan.', SRC_KHANH + '; ' + SRC_EMBER + ':124'), ('Hỏi đi hỏi lại từng môi giới cùng một việc.', SRC_KHANH + '; ' + SRC_EMBER + ':126'), ('Môi giới không nói được ngôn ngữ của mình.', SRC_KHANH)])
-PAIN_KH_EN = pains([('No trusted source, just irrelevant spam.', SRC_KHANH), ('Asking every agent the same questions.', SRC_KHANH), ('Agents who do not speak your language.', SRC_KHANH)])
+MG1 = 'Giới thiệu căn không hợp, mất công không chốt.<!-- nguon: Khanh 29/11 -->'
+MG2 = 'Có khách mà thiếu căn, phải đăng Facebook chờ.<!-- nguon: Khanh 29/11 -->'
+MG3 = 'Căn đã thuê vẫn bị chuyển tiếp khắp nhóm.<!-- nguon: Khanh 29/11 -->'
+KV1 = 'Không có nguồn tin cậy, toàn spam không liên quan.<!-- nguon: Khanh 29/11; docs/pilot/ten-mo-ta-bot-duyet-lan-cuoi.md:124 -->'
+KV2 = 'Hỏi đi hỏi lại từng môi giới cùng một việc.<!-- nguon: Khanh 29/11 -->'
+KV3 = 'Tự hẹn giờ xem nhà với từng người.<!-- nguon: Khanh 29/11 -->'
+KE1 = 'No trusted source, just irrelevant spam.'
+KE2 = 'Asking every agent the same questions.'
+KE3 = 'Arranging every viewing by yourself.'
 PRO_MG = pro([('link', 'Link căn có ảnh, bản đồ'), ('check', 'Chỉ gửi căn đủ giá, ảnh'), ('bell', 'Nhắc giờ trước buổi xem'), ('lock', 'Liên hệ mở khi chốt lịch')])
 PRO_KH_VI = pro([('globe', 'Xem bằng 5 ngôn ngữ'), ('cols', 'Ảnh, so sánh ở một chỗ'), ('lock', 'Liên hệ hiện khi chốt lịch'), ('free', 'Bản thử miễn phí')])
 PRO_KH_EN = pro([('globe', 'Use it in 5 languages'), ('cols', 'Photos and comparison in one place'), ('lock', 'Contact shown once confirmed'), ('free', 'Free during the trial')])
 
 
-def feat(n, t, p, alt, flip=False, dark=True):
-    return f'<div class="feat{" flip" if flip else ""}"><div class="txt"><h3>{t}</h3><p>{p}</p></div><div class="shot">{ph(n, alt, dark)}</div></div>'
+def feat(n, t, p, alt, flip=False, dark=True, pain=''):
+    pn = f'<span class="pain">{pain}</span>' if pain else ''
+    return f'<div class="feat{" flip" if flip else ""}"><div class="txt">{pn}<h3>{t}</h3><p>{p}</p></div><div class="shot">{ph(n, alt, dark)}</div></div>'
 
 
-def fig(n, t, p, alt, dark=True):
-    return f'<figure>{ph(n, alt, dark)}<figcaption class="cap"><h3>{t}</h3><p>{p}</p></figcaption></figure>'
+def fig(n, t, p, alt, dark=True, pain=''):
+    pn = f'<span class="pain">{pain}</span>' if pain else ''
+    return f'<figure>{ph(n, alt, dark)}<figcaption class="cap">{pn}<h3>{t}</h3><p>{p}</p></figcaption></figure>'
 
 
 A = HEAD + '\n<body class="A" id="top">\n' + TOP + f'''
@@ -83,27 +91,24 @@ A = HEAD + '\n<body class="A" id="top">\n' + TOP + f'''
 {ph("mg-khop", "Màn căn hợp với khách")}</div></section>
 
 <section class="aud" id="moi-gioi"><div class="wrap"><span class="sec-label">Môi giới</span>
-{PAIN_MG}
-{feat("mg-can-cho", "Chuyển tiếp là đăng căn", "Forward bài đăng, Daisy đọc ra thẻ căn.", "Màn Cần xem của môi giới")}
-{feat("mg-khop", "Khớp khách với căn", "Nhập nhu cầu, Daisy xếp căn hợp nhất.", "Căn hợp với khách", True)}
-{feat("mg-gui", "Gửi căn bằng một link", "Khách xem ảnh, bản đồ và tự đặt lịch xem.", "Chọn căn để gửi")}
+{feat("mg-khop", "Khớp khách với căn", "Nhập nhu cầu, Daisy xếp căn hợp nhất.", "Căn hợp với khách", False, True, MG1)}
+{feat(None, "Đăng tìm liên môi giới", "Chưa có căn khớp, nhờ môi giới khác tìm giúp.", "Đăng tìm liên môi giới", True, True, MG2)}
+{feat("mg-het-han", "Căn quá 60 ngày tự ẩn", "Chưa xác nhận còn trống thì không bị gửi đi.", "Công tắc Hiện cả căn cũ", False, True, MG3)}
 {PRO_MG}
 <div class="btns"><a class="btn btn-primary" href="{DAISY}">Mở Daisy</a></div><p class="mono-h">@truenest_assistant_stagingbot</p>
 </div></section>
 
 <section class="aud alt" id="khach" data-lang="vi"><div class="wrap"><span class="sec-label">Người thuê · Renters</span>{LANGS}
 <div class="vi" lang="vi">
-{PAIN_KH_VI}
-{feat("kh-nhu-cau", "Nói nhu cầu một lần", "Bằng tiếng Anh, Việt, Nga, Trung hoặc Hàn.", "Màn nhu cầu thuê")}
-{feat("kh-de-xuat", "Căn hợp, lưu hoặc bỏ", "Mỗi lượt tối đa 5 môi giới gửi căn.", "Màn Đề xuất", True)}
-{feat("kh-chon-gio", "Đặt lịch xem trong app", "Chọn giờ rảnh, môi giới chốt giờ.", "Chọn giờ rảnh")}
+{feat("kh-de-xuat", "Chỉ nhận căn hợp", "Lưu hoặc bỏ. Mỗi lượt tối đa 5 môi giới.", "Màn Đề xuất", False, True, KV1)}
+{feat("kh-nhu-cau", "Nói nhu cầu một lần", "Bằng tiếng Anh, Việt, Nga, Trung hoặc Hàn.", "Màn nhu cầu thuê", True, True, KV2)}
+{feat("kh-chon-gio", "Đặt lịch xem trong app", "Chọn giờ rảnh, môi giới chốt giờ.", "Chọn giờ rảnh", False, True, KV3)}
 {PRO_KH_VI}
 <div class="btns"><a class="btn btn-primary" href="{EMBER}">Mở Ember</a></div></div>
 <div class="en" lang="en">
-{PAIN_KH_EN}
-{feat("kh-trang-chinh-en", "Say what you need once", "In English, Vietnamese, Russian, Chinese or Korean.", "Ember home screen", False, False)}
-{feat("kh-de-xuat-en", "Matches: save or skip", "Homes from up to 5 agents at a time.", "Offers screen", True)}
-{feat("kh-chon-gio", "Book viewings in the app", "Pick free times; the agent confirms.", "Pick free times")}
+{feat("kh-de-xuat-en", "Only homes that fit", "Save or skip. Up to 5 agents per round.", "Offers screen", False, True, KE1)}
+{feat("kh-trang-chinh-en", "Say what you need once", "In English, Vietnamese, Russian, Chinese or Korean.", "Ember home screen", True, False, KE2)}
+{feat("kh-chon-gio", "Book viewings in the app", "Pick free times; the agent confirms.", "Pick free times", False, True, KE3)}
 {PRO_KH_EN}
 <div class="btns"><a class="btn btn-primary" href="{EMBER}">Open Ember</a></div></div>
 <p class="mono-h">@truenest_sale_stagingbot</p>
@@ -122,24 +127,24 @@ B = HEAD + '\n<body class="B" id="top">\n' + TOP + f'''
 <div class="tabs" role="tablist"><button role="tab" id="tab-mg" aria-selected="true" aria-controls="p-mg">Môi giới</button><button role="tab" id="tab-kh" aria-selected="false" aria-controls="p-kh">Người thuê</button></div>
 </div></section>
 
-<div class="panel" id="p-mg" role="tabpanel" aria-labelledby="tab-mg"><div class="wrap">{PAIN_MG}</div><section class="strip"><div class="wrap row3">
-{fig("mg-can-cho", "Chuyển tiếp là đăng căn", "Forward bài đăng, Daisy đọc ra thẻ căn.", "Màn Cần xem của môi giới")}
-{fig("mg-khop", "Khớp khách với căn", "Nhập nhu cầu, Daisy xếp căn hợp nhất.", "Căn hợp với khách")}
-{fig("mg-gui", "Gửi căn bằng một link", "Khách xem ảnh, bản đồ và tự đặt lịch xem.", "Chọn căn để gửi")}
+<div class="panel" id="p-mg" role="tabpanel" aria-labelledby="tab-mg"><section class="strip"><div class="wrap row3">
+{fig("mg-khop", "Khớp khách với căn", "Nhập nhu cầu, Daisy xếp căn hợp nhất.", "Căn hợp với khách", True, MG1)}
+{fig(None, "Đăng tìm liên môi giới", "Chưa có căn khớp, nhờ môi giới khác tìm giúp.", "Đăng tìm liên môi giới", True, MG2)}
+{fig("mg-het-han", "Căn quá 60 ngày tự ẩn", "Chưa xác nhận còn trống thì không bị gửi đi.", "Công tắc Hiện cả căn cũ", True, MG3)}
 </div></section>
 <div class="wrap">{PRO_MG}</div>
 <div class="after"><div class="btns" style="justify-content:center"><a class="btn btn-primary" href="{DAISY}">Mở Daisy</a></div><p class="mono-h">@truenest_assistant_stagingbot</p></div></div>
 
 <div class="panel" id="p-kh" role="tabpanel" aria-labelledby="tab-kh" hidden data-lang="vi"><div class="wrap" style="padding-top:26px;display:flex;justify-content:center">{LANGS}</div>
-<div class="vi" lang="vi"><div class="wrap">{PAIN_KH_VI}</div><section class="strip"><div class="wrap row3">
-{fig("kh-nhu-cau", "Nói nhu cầu một lần", "Bằng tiếng Anh, Việt, Nga, Trung hoặc Hàn.", "Màn nhu cầu thuê")}
-{fig("kh-de-xuat", "Căn hợp, lưu hoặc bỏ", "Mỗi lượt tối đa 5 môi giới gửi căn.", "Màn Đề xuất")}
-{fig("kh-chon-gio", "Đặt lịch xem trong app", "Chọn giờ rảnh, môi giới chốt giờ.", "Chọn giờ rảnh")}
+<div class="vi" lang="vi"><section class="strip"><div class="wrap row3">
+{fig("kh-de-xuat", "Chỉ nhận căn hợp", "Lưu hoặc bỏ. Mỗi lượt tối đa 5 môi giới.", "Màn Đề xuất", True, KV1)}
+{fig("kh-nhu-cau", "Nói nhu cầu một lần", "Bằng tiếng Anh, Việt, Nga, Trung hoặc Hàn.", "Màn nhu cầu thuê", True, KV2)}
+{fig("kh-chon-gio", "Đặt lịch xem trong app", "Chọn giờ rảnh, môi giới chốt giờ.", "Chọn giờ rảnh", True, KV3)}
 </div></section><div class="wrap">{PRO_KH_VI}</div><div class="after"><div class="btns" style="justify-content:center"><a class="btn btn-primary" href="{EMBER}">Mở Ember</a></div></div></div>
-<div class="en" lang="en"><div class="wrap">{PAIN_KH_EN}</div><section class="strip"><div class="wrap row3">
-{fig("kh-trang-chinh-en", "Say what you need once", "In English, Vietnamese, Russian, Chinese or Korean.", "Ember home screen", False)}
-{fig("kh-de-xuat-en", "Matches: save or skip", "Homes from up to 5 agents at a time.", "Offers screen")}
-{fig("kh-chon-gio", "Book viewings in the app", "Pick free times; the agent confirms.", "Pick free times")}
+<div class="en" lang="en"><section class="strip"><div class="wrap row3">
+{fig("kh-de-xuat-en", "Only homes that fit", "Save or skip. Up to 5 agents per round.", "Offers screen", True, KE1)}
+{fig("kh-trang-chinh-en", "Say what you need once", "In English, Vietnamese, Russian, Chinese or Korean.", "Ember home screen", False, KE2)}
+{fig("kh-chon-gio", "Book viewings in the app", "Pick free times; the agent confirms.", "Pick free times", True, KE3)}
 </div></section><div class="wrap">{PRO_KH_EN}</div><div class="after"><div class="btns" style="justify-content:center"><a class="btn btn-primary" href="{EMBER}">Open Ember</a></div></div></div>
 <p class="mono-h" style="text-align:center;padding-bottom:30px">@truenest_sale_stagingbot</p></div>
 </main>
