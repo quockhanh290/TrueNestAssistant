@@ -620,8 +620,9 @@ def edit_status(row, now):
     state = row.get("status")
     unlimited = gate.is_unlimited(row.get("renter_telegram_id"))
     edits_max = settings.get("RENTER_EDITS_MAX")
-    reason = ("expired" if state == "expired" or row.get("expires_at", stamp + 1) <= stamp else
-              "closed" if state == "closed" else "chosen" if state == "chosen" else
+    reason = ("closed" if state == "closed" else
+              "expired" if state == "expired" or row.get("expires_at", stamp + 1) <= stamp else
+              "chosen" if state == "chosen" else
               "limit" if not unlimited and used >= edits_max and not pending else None)
     result = {"editable": reason is None, "reason": reason, "edits_used": used,
               "edits_left": None if unlimited else max(0, edits_max - used)}
