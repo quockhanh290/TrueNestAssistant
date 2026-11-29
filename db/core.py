@@ -163,7 +163,15 @@ CREATE TABLE IF NOT EXISTS group_post_seen (
     hash       TEXT NOT NULL,
     group_id   INTEGER NOT NULL,
     seen_at    REAL NOT NULL,
+    title      TEXT,
+    confirmed  INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (broker_id, hash, group_id)
+);
+CREATE TABLE IF NOT EXISTS group_listing_origin (
+    listing_id TEXT PRIMARY KEY,
+    title      TEXT,
+    group_id   INTEGER,
+    created_at REAL NOT NULL
 );
 CREATE TABLE IF NOT EXISTS group_advice_sent (
     broker_id  INTEGER PRIMARY KEY,

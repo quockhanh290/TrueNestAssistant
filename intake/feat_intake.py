@@ -82,11 +82,6 @@ async def _best_effort(label, call, *args, **kwargs):
 
 async def _send_summary_card(ctx, chat_id, text, *, relay_kind="card", **kwargs):
     """Retry one transient Telegram failure without repeating DB work."""
-    from core import group_intake
-    line = group_intake.origin_line(chat_id)       # GROUPPACK: a card of a post from a group says which group
-    if line:
-        import html as _html
-        text = (_html.escape(line) if kwargs.get("parse_mode") == "HTML" else line) + "\n" + text
     try:
         with relay_as(relay_kind) if bridge_db.active_channel(chat_id) else nullcontext():
             return await ctx.bot.send_message(chat_id, text, **kwargs)
@@ -340,6 +335,13 @@ async def bundle70_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 def _confirm_summary(*args, **kwargs):
     """Broker-facing labels for the shared listing summary."""
     text, keyboard = _base_confirm_summary(*args, **kwargs)
+    try:   # GROUPPACK: the card of a listing that came from a group says which group (bound to the listing)
+        from core import group_intake
+        origin = group_intake.listing_origin_line(args[0] if args else kwargs.get("listing"))
+    except Exception:
+        origin = ""
+    if origin:
+        text = origin + "\n" + text
     text = text.replace("🐾 Pet:", "🐾 Thú cưng:")
     text = re.sub(r"📅 Tình trạng: from\s+", "📅 Trống từ ", text)
     try:   # DEFAULTS1 L5: "(mặc định)" on the line of each term a default wrote

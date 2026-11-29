@@ -684,8 +684,12 @@ _DUP_TABLE = ("listing_duplicate_holds", "token")
 def cancel(broker_id, kind, raw_id, *, source, now=None):
     """Throw a kept post / kept photos / a loose-photo question away."""
     if kind in ("hold", "photohold"):
+        kept = paste_drafts.get_paste_draft(raw_id, broker_id=broker_id, now=now)
         if paste_drafts.claim_paste_draft(broker_id, raw_id, now=now) is None:
             return _gone_or_foreign(_DRAFT_TABLE, raw_id, broker_id)
+        if kept and (kept.get("raw_text") or "").strip():      # GROUPPACK: a cancelled kept post may come in again
+            from core import group_intake
+            group_intake.forget_post(broker_id, kept["raw_text"])
         return {"ok": True}
     if kind == "stray":
         if paste_drafts.claim_photo_hold(broker_id, raw_id, now=now) is None:
