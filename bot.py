@@ -56,6 +56,8 @@ from listings import feat_listings
 from listings import feat_write
 from listings import edit_pick  # EDITREPLY 29/11
 from broker_clients import feat_clients
+from broker_clients import feat_guest
+from broker_clients import feat_guest_wire as tg_guest
 from broker_clients import feat_match
 from renter import feat_renter_dispatch
 from account import feat_metrics
@@ -2478,6 +2480,7 @@ def install_early_handlers(app):
     app.add_handler(MessageHandler(filters.COMMAND,
                     feat_intake.disarm_web_photo_target_on_command), group=-2)
     app.add_handler(TypeHandler(Update, apologize_for_late_update), group=-1)
+    feat_guest.register(app)  # GUESTMODE 29/11: @bot in a chat the bot is not a member of
 
 
 def main():
@@ -2593,7 +2596,7 @@ def main():
     import graceful_stop
     graceful_stop.register(app)
     log.info("Daisy is running…")
-    app.run_polling()
+    app.run_polling(allowed_updates=tg_guest.ALLOWED_UPDATES)  # GUESTMODE: guest_message is not in the defaults
 
 
 if __name__ == "__main__":
