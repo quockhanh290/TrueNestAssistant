@@ -80,15 +80,53 @@ async def _best_effort(label, call, *args, **kwargs):
         return None
 
 
-async def _send_summary_card(ctx, chat_id, text, *, relay_kind="card", **kwargs):
+# PHOTOFIX8 (29/11): text + markup of the cards just sent, so a late album member can fix the photo line in place.
+_CARD_SENT = {}
+_CARD_SENT_MAX = 300
+_CARD_PHOTO_LINE = re.compile("(\U0001F4F8 Ảnh: )\\d+( ảnh)")
+
+
+async def _send_summary_card(ctx,chat_id, text, *, relay_kind="card", **kwargs):
     """Retry one transient Telegram failure without repeating DB work."""
     try:
         with relay_as(relay_kind) if bridge_db.active_channel(chat_id) else nullcontext():
-            return await ctx.bot.send_message(chat_id, text, **kwargs)
+            sent = await ctx.bot.send_message(chat_id, text, **kwargs)
     except (TimedOut, NetworkError):
         log.warning("summary card send failed; retrying once", exc_info=True)
         with relay_as(relay_kind) if bridge_db.active_channel(chat_id) else nullcontext():
-            return await ctx.bot.send_message(chat_id, text, **kwargs)
+            sent = await ctx.bot.send_message(chat_id, text, **kwargs)
+    message_id = getattr(sent, "message_id", None)
+    if message_id is not None and isinstance(text, str) and _CARD_PHOTO_LINE.search(text):
+        _CARD_SENT[(chat_id, message_id)] = {
+            "text": text, "markup": kwargs.get("reply_markup"), "parse_mode": kwargs.get("parse_mode")}
+        while len(_CARD_SENT) > _CARD_SENT_MAX:
+            _CARD_SENT.pop(next(iter(_CARD_SENT)))
+    return sent
+
+
+async def _refresh_card_photo_count(ctx, uid, listing):
+    """PHOTOFIX8: an album member that arrives after the summary card was sent changes the card's
+    photo line in place (like the private "got another photo" edit: no new message)."""
+    try:
+        link = db.latest_summary_card_link(uid, listing["id"])
+        saved = link and _CARD_SENT.get((link["chat_id"], link["message_id"]))
+        if not saved:
+            return False
+        count = photo_rules.photo_count(db.get_listing(listing["id"]))
+        text = _CARD_PHOTO_LINE.sub(lambda m: f"{m.group(1)}{count}{m.group(2)}", saved["text"])
+        if text == saved["text"]:
+            return False
+        kwargs = {}
+        if saved.get("markup") is not None:
+            kwargs["reply_markup"] = saved["markup"]
+        if saved.get("parse_mode"):
+            kwargs["parse_mode"] = saved["parse_mode"]
+        await ctx.bot.edit_message_text(text, chat_id=link["chat_id"], message_id=link["message_id"], **kwargs)
+        saved["text"] = text
+        return True
+    except Exception:
+        log.warning("card photo count refresh failed", exc_info=True)
+        return False
 
 
 async def _run_intake_task(label, operation, recover):
@@ -325,6 +363,7 @@ async def _append_to_album_target(entry, file_ids, ctx, update=None):
             _start_photo_store(
                 listing["id"],
                 [entry["id"] for entry in photos[-len(added):]])
+            await _refresh_card_photo_count(ctx, uid, listing)
         if refused and not entry.get("photo_cap_told"):
             sender = update.message.reply_text if update else None
             if sender:
