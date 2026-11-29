@@ -207,8 +207,6 @@ def same_unit_groups(listing_ids, path=None, human_labels=False):
                         if other == listing_id or pair in checked:
                             continue
                         checked.add(pair)
-                        if same_broker(items[pair[0]], items[pair[1]]):
-                            continue          # SAMEMG2: same broker never reaches the kho verdicts
                         if find(listing_id) != find(other) and snap.same(item, items[other]):
                             parent[find(other)] = find(listing_id)
     groups = {}
@@ -275,8 +273,6 @@ def analyse(listing_ids, path=None, human_labels=True):
                         if other == listing_id or pair in checked:
                             continue
                         checked.add(pair)
-                        if same_broker(items[pair[0]], items[pair[1]]):
-                            continue          # SAMEMG2: same broker never reaches the kho verdicts
                         label = same_home.judge_same_home(items[pair[0]], items[pair[1]], ctx=snap).label
                         if label in (same_home.SURE, same_home.MAYBE):
                             verdicts[pair] = label
