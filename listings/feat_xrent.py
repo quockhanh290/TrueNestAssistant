@@ -48,4 +48,4 @@ async def xrent_cb(update, ctx):
     elif kind == "write_failed":
         await q.answer("Chưa ghi được, thử lại sau ạ.", show_alert=True)
     else:       # not_owner / not_found: nothing was written
-        await q.answer("Câu hỏi này không dành cho bạn ạ.", show_alert=True)
+        await q.answer("Câu hỏi này không gửi cho tài khoản này ạ.", show_alert=True)
