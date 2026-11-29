@@ -103,6 +103,11 @@ def _raw_col(conn):
     return "raw_text" if "raw_text" in names else "''"
 
 
+def same_broker(a, b):
+    """Owner decision 29/11: two listings of one broker are never the same home in the kho (no verdict, no merge)."""
+    return a is None or b is None or a.broker == b.broker
+
+
 class Snapshot:
     """One read of every photo hash: which photos are common, and the rule between two listings."""
 
@@ -157,7 +162,7 @@ class Snapshot:
     def same(self, a, b):
         # Owner decision 05/11 kept on 28/11: two listings of one broker are never "the same home" here.
         # (same_home._judge_kho_same_broker stays reachable for the kho candidate filter via judge_same_home.)
-        if a is None or b is None or a.broker == b.broker:
+        if same_broker(a, b):
             return False
         return same_home.judge_same_home(a, b, ctx=self).label == same_home.SURE
 
@@ -202,6 +207,8 @@ def same_unit_groups(listing_ids, path=None, human_labels=False):
                         if other == listing_id or pair in checked:
                             continue
                         checked.add(pair)
+                        if same_broker(items[pair[0]], items[pair[1]]):
+                            continue          # SAMEMG2: same broker never reaches the kho verdicts
                         if find(listing_id) != find(other) and snap.same(item, items[other]):
                             parent[find(other)] = find(listing_id)
     groups = {}
@@ -268,6 +275,8 @@ def analyse(listing_ids, path=None, human_labels=True):
                         if other == listing_id or pair in checked:
                             continue
                         checked.add(pair)
+                        if same_broker(items[pair[0]], items[pair[1]]):
+                            continue          # SAMEMG2: same broker never reaches the kho verdicts
                         label = same_home.judge_same_home(items[pair[0]], items[pair[1]], ctx=snap).label
                         if label in (same_home.SURE, same_home.MAYBE):
                             verdicts[pair] = label
