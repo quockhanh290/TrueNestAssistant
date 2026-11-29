@@ -1,0 +1,171 @@
+"""INLINEMODE 29/11: @bot <query> lists the broker's OWN live listings as inline cards."""
+import asyncio
+from types import SimpleNamespace
+
+import pytest
+
+import db
+from core import config
+from broker_clients import feat_inline
+
+ME, OTHER, STRANGER = 880101, 880102, 880199
+
+
+class FakeIQ:
+    def __init__(self, uid, query):
+        self.from_user = SimpleNamespace(id=uid)
+        self.query = query
+        self.calls = []
+
+    async def answer(self, results, **kw):
+        self.calls.append((list(results), kw))
+
+
+def ask(uid, query):
+    iq = FakeIQ(uid, query)
+    asyncio.run(feat_inline.inline_query_handler(SimpleNamespace(inline_query=iq), None))
+    return iq.calls[0]
+
+
+def titles(results):
+    return [r.title for r in results]
+
+
+@pytest.fixture
+def world(monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "inline.sqlite"))
+    monkeypatch.setattr(config, "WEBAPP_URL", "https://share.example")
+    db.init_db()
+    for uid in (ME, OTHER):
+        db.get_or_create_broker(uid, f"u{uid}", f"B{uid}")
+        db.update_broker(uid, tier="pro")
+    photo = [{"id": "p1", "telegram_file_id": "AgAC-file", "web_url": "/media/a.jpg"}]
+
+    def mk(uid, status="submitted", photos=photo, **parsed):
+        base = {"bedrooms": 2, "district": "Sơn Trà", "price_vnd": 12000000, "area_m2": 70}
+        base.update(parsed)
+        return db.create_listing(uid, status=status, parsed=base, photos=photos)
+
+    ids = {
+        "son_tra_2": mk(ME, building_name="Monarchy"),
+        "hai_chau_1": mk(ME, bedrooms=1, district="Hải Châu", building_name="Vinpearl Tower",
+                         price_vnd=9000000),
+        "no_photo": mk(ME, photos=[], bedrooms=3, district="Cẩm Lệ", building_name="Casa Nova"),
+        "rented": mk(ME, status="rented", building_name="Rented Tower"),
+        "draft": mk(ME, status="draft", building_name="Draft Tower"),
+        "deleted": mk(ME, status="deleted", building_name="Deleted Tower"),
+        "other": mk(OTHER, building_name="Monarchy Other"),
+    }
+    return ids
+
+
+def test_own_listings_by_bedrooms_and_area(world):
+    results, kw = ask(ME, "2pn sơn trà")
+    assert len(results) == 1 and "Monarchy" in results[0].title
+    assert kw["is_personal"] is True and kw["cache_time"] <= 10
+
+
+def test_price_and_area_query(world):
+    results, _ = ask(ME, "10tr hải châu")
+    assert len(results) == 1 and "Vinpearl" in results[0].title
+
+
+def test_building_name_and_listing_code(world):
+    assert len(ask(ME, "monarchy")[0]) == 1
+    code = world["hai_chau_1"].split(":")[-1][:8]
+    results, _ = ask(ME, code)
+    assert len(results) == 1 and "Vinpearl" in results[0].title
+
+
+def test_other_rented_draft_deleted_never_shown(world):
+    everything = {t for q in ("", "tower", "monarchy", "2pn", "sơn trà") for t in titles(ask(ME, q)[0])}
+    assert not any(bad in t for t in everything
+                   for bad in ("Other", "Rented", "Draft", "Deleted"))
+
+
+def test_other_broker_listing_not_reachable_by_guessing_id(world):
+    code = world["other"].split(":")[-1]
+    assert ask(ME, code)[0] == []
+    assert ask(ME, world["other"])[0] == []
+
+
+def test_other_broker_sees_only_their_own(world):
+    results, _ = ask(OTHER, "")
+    assert len(results) == 1 and "Monarchy Other" in results[0].title
+
+
+def test_unregistered_gets_register_button_and_no_results(world):
+    results, kw = ask(STRANGER, "2pn")
+    assert results == []
+    assert kw["button"].text == feat_inline.REGISTER_TEXT
+    assert kw["button"].start_parameter == feat_inline.REGISTER_PARAM
+    assert kw["is_personal"] is True
+
+
+def test_card_has_valid_share_link_and_photo(world):
+    results, _ = ask(ME, "monarchy")
+    card = results[0]
+    assert type(card).__name__ == "InlineQueryResultCachedPhoto"
+    assert card.photo_file_id == "AgAC-file"
+    url = card.reply_markup.inline_keyboard[0][0].url
+    assert url.startswith("https://share.example/s/")
+    token = url.rsplit("/", 1)[-1]
+    assert db.get_share_page(token, bump_view=False)["listing_ids"] == [world["son_tra_2"]]
+    assert url in card.caption and len(card.caption) <= 1024
+    assert "12" in card.title  # price in the title
+
+
+def test_listing_without_photo_is_article(world):
+    results, _ = ask(ME, "casa nova")
+    assert type(results[0]).__name__ == "InlineQueryResultArticle"
+    assert "https://share.example/s/" in results[0].input_message_content.message_text
+
+
+def test_share_page_reused_between_queries(world):
+    first = ask(ME, "monarchy")[0][0].reply_markup.inline_keyboard[0][0].url
+    second = ask(ME, "2pn sơn trà")[0][0].reply_markup.inline_keyboard[0][0].url
+    assert first == second
+
+
+def test_empty_query_newest_first_capped_at_10(world, monkeypatch):
+    for i in range(14):
+        db.create_listing(ME, status="submitted", parsed={"bedrooms": 1, "district": "Sơn Trà",
+                          "price_vnd": 5000000 + i, "building_name": f"Newer {i}"},
+                          photos=[{"id": "p", "telegram_file_id": "F"}])
+    results, _ = ask(ME, "")
+    assert len(results) == 10
+    assert "Newer 13" in results[0].title
+
+
+def test_chosen_result_confirms_prepared_page(world):
+    results, _ = ask(ME, "monarchy")
+    rid = results[0].id
+    chosen = SimpleNamespace(result_id=rid, from_user=SimpleNamespace(id=ME))
+    asyncio.run(feat_inline.chosen_inline_result_handler(SimpleNamespace(chosen_inline_result=chosen), None))
+    token = rid[len(feat_inline.RESULT_PREFIX):]
+    assert db.get_share_page(token, bump_view=False)["sent_confirmed_at"]
+
+
+def test_inline_zalo_walkin_and_send_paths_give_same_text_and_link(world):
+    """Same listing -> same words + link whether chosen inline, copied in the app (Zalo/WA/walk-in),
+    or composed by the client-send flow without a client."""
+    import db.send_rules as send_rules
+    lid = world["son_tra_2"]
+    card = ask(ME, "monarchy")[0][0]
+    inline_text = card.caption
+    url = card.reply_markup.inline_keyboard[0][0].url
+    token = url.rsplit("/", 1)[-1]
+    assert inline_text.count(url) == 1
+    # LINKLINE: the link sits on its own line
+    assert any(line.strip() == url for line in inline_text.splitlines())
+    composed = send_rules.prepare_send(ME, [lid], None, existing_token=token, template="short",
+                                       pronoun=__import__("core.utils", fromlist=["x"]).get_pronoun(ME))
+    assert composed["ok"] and composed["message"] == inline_text
+
+
+def test_mutation_owner_filter_is_load_bearing(world, monkeypatch):
+    """If the owner filter were dropped, the other broker's listing would leak: prove the guard is the filter."""
+    real = db.list_broker_listings
+    monkeypatch.setattr(db, "list_broker_listings",
+                        lambda broker_id, **kw: real(broker_id, **kw) + real(OTHER, **kw))
+    assert all("Other" not in t for t in titles(ask(ME, "monarchy")[0]))
