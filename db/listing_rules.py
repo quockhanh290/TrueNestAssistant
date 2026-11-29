@@ -315,6 +315,45 @@ def pending_card_new_post(text):
     return bool(fields.get("price_vnd")) and bool(facts.intersection(k for k, v in fields.items() if v))
 
 
+def _place_key(value):
+    from .post_lang import fold_place_name
+    folded = fold_place_name(str(value or "")).lower()
+    folded = re.sub(r"^\W*(?:duong|d\.|kiet|hem)\s+", "", folded)
+    return " ".join(re.findall(r"[a-z0-9]+", folded))
+
+
+def photo_first_text_is_post(text, card=None):
+    """FIX5b (TEST7 29/11, Khanh's FIX5 rule): the text a broker sends within 5 minutes AFTER a photo without text is
+    the post of that photo when it is a listing text with a price and a street or building, and it does not name the
+    same street/building as the summary card on screen (a different place = another home, never a price edit of the
+    card).  A full post always is.  Text that names no place ('giá 8tr', '3PN 3WC'), or the card's own place, stays a
+    correction of the card as before (SEC-R20 20/11).  ``card`` is the waiting listing row or None."""
+    from intake import parser as listing_parser
+    clean = str(text or "").strip()
+    if not clean:
+        return False
+    kind, _ = listing_parser.intake_verdict(clean, photo_context=True)
+    if kind != "listing":
+        return False
+    if post_is_full_post(clean):
+        return True
+    fields = listing_parser.parse_listing(clean).get("fields") or {}
+    places = {k: _place_key(fields.get(k)) for k in ("street", "building_name") if fields.get(k)}
+    places = {k: v for k, v in places.items() if v}
+    if not (fields.get("price_vnd") and places):
+        return False
+    if not card:
+        return True
+    parsed = card.get("parsed") if isinstance(card.get("parsed"), dict) else {}
+    card_fields = {k: parsed.get(k) for k in ("street", "building_name") if parsed.get(k)}
+    if not card_fields:
+        card_fields = {k: v for k, v in (listing_parser.parse_listing(card.get("raw_text") or "").get("fields")
+                                         or {}).items() if k in ("street", "building_name") and v}
+    card_places = {k: _place_key(v) for k, v in card_fields.items() if _place_key(v)}
+    shared = set(places) & set(card_places)
+    return bool(shared) and any(places[k] != card_places[k] for k in shared)
+
+
 def price_step_new_post(text):
     """A text typed at a price question (intake or edit) is a new post only when it is a
     full post AND the intake verdict is not plain junk (sale posts and renter requests
