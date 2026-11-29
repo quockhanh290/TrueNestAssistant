@@ -18,7 +18,7 @@ def test_serve(h):
     info = {}
     for i, scheme in enumerate(("light", "dark")):
         for j, key in enumerate(("fresh", "saved", "noshow", "nosave")):
-            names = {"fresh": "Nguyễn Thị Lan", "saved": "Nguyễn Thị Lan", "noshow": "Nguyễn Thị Lan", "nosave": "Lê Hoàng Anh"}
+            names = {"fresh": "Nguyễn Thị Lan", "saved": "Nguyễn Thị Lan", "noshow": "Nguyễn Thị Lan", "nosave": "Lê Minh Tâm"}
             info[key + "_" + scheme] = truenest_renter(h, lids, viewing_at=at(15, 0), tg=88002010 + i * 10 + j, name=names[key])["viewing_id"]
     done = truenest_renter(h, lids, viewing_at=at(10, 0), tg=88002004, name="Phạm Thu Hà")
     for lid, code in zip(lids, ("closed", "considering", "dropped")):

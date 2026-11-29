@@ -66,8 +66,7 @@ def _feedback_text(viewing, now):
 # ---------------------------------------------------------------- DEAL30 D6: TrueNest viewings
 OUTCOME_LABELS = (("closed", "🔑 Chốt"), ("closing", "⏳ Sắp chốt"),
                   ("considering", "🤔 Cân nhắc"), ("dropped", "👋 Loại"))
-OUTCOME_DONE = {"closed": "khách đã chốt", "closing": "đang tiến tới chốt",
-                "considering": "khách còn cân nhắc", "dropped": "khách đã loại"}
+OUTCOME_DONE = deal_outcome.OUTCOME_DONE_VI   # one wording for the bot and the app (OUTCOMEUI)
 
 
 def _tn_happened_text(viewing, now):

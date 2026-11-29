@@ -76,6 +76,10 @@ def truenest_viewing_info(broker_id, viewing_id, path=None):
                 "happened": None if state is None or state["happened"] is None else bool(state["happened"])}
 
 
+OUTCOME_DONE_VI = {"closed": "khách đã chốt", "closing": "đang tiến tới chốt",
+                   "considering": "khách còn cân nhắc", "dropped": "khách đã loại"}
+
+
 def truenest_flags(broker_id, viewing_ids, path=None):
     """OUTCOMEUI: {viewing_id: {"truenest": True, "open": bool}} for the owned TrueNest viewings among viewing_ids.
 

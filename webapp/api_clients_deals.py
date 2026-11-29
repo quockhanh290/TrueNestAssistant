@@ -1334,7 +1334,6 @@ def _retire_home_messages(broker_id, viewing_id, listing_id, outcome):
     listing_id None = the whole viewing (no-show). Never fails the save."""
     try:
         from db import deal_outcome
-        from reminders import feat_remind_viewings
         index = None
         if listing_id is not None:
             viewing = db.get_viewing(viewing_id) or {}
@@ -1342,7 +1341,7 @@ def _retire_home_messages(broker_id, viewing_id, listing_id, outcome):
             if listing_id not in ids:
                 return
             index = ids.index(listing_id)
-            text = "✓ Đã ghi: " + feat_remind_viewings.OUTCOME_DONE.get(outcome, str(outcome))
+            text = "✓ Đã ghi: " + deal_outcome.OUTCOME_DONE_VI.get(outcome, str(outcome))
         else:
             text = "✓ Khách không đến"
         if deal_outcome.home_messages(viewing_id):
