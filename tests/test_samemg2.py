@@ -38,3 +38,27 @@ def test_other_broker_two_shared_photos_still_merge(world):
     a = world.add("sp1", A, ["S1", "S2", "Ua"], district="Hải Châu")
     b = world.add("sp2", B, ["S1", "S2", "Ub"], district="Hải Châu")
     assert [sorted(g) for g in _analyse(world, [a, b])["groups"]] == [sorted([a, b])]
+
+
+def _answer_new(world, a, b, status="answered"):
+    from db import listing_dupupdate as lu
+    hold = lu.create_duplicate_hold(A, str(b), "listing", [a])    # draft_id = the new listing (review_queue.py:1010)
+    lu.mark_duplicate_hold(A, hold["token"], status=status)
+
+
+def test_broker_said_new_sure_pair_stays_two_cards(world):
+    a = world.add("sn1", A, ["S1", "S2", "Ua"], district="Hải Châu")
+    b = world.add("sn2", A, ["S1", "S2", "Ub"], district="Hải Châu")
+    _answer_new(world, a, b)
+    out = _analyse(world, [a, b])
+    assert sorted(map(sorted, out["groups"])) == [[a], [b]]
+    kr().scan(path=world.path, now=T0)
+    assert kr().open_groups(path=world.path) == []
+
+
+def test_open_question_does_not_separate(world):
+    from db import listing_dupupdate as lu
+    a = world.add("sn3", A, ["S1", "S2", "Ua"], district="Hải Châu")
+    b = world.add("sn4", A, ["S1", "S2", "Ub"], district="Hải Châu")
+    lu.create_duplicate_hold(A, str(b), "listing", [a])           # still open: nobody answered
+    assert [sorted(g) for g in _analyse(world, [a, b])["groups"]] == [sorted([a, b])]

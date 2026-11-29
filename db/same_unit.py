@@ -261,6 +261,8 @@ def analyse(listing_ids, path=None, human_labels=True):
         with closing(connect(path)) as conn:
             snap = Snapshot(conn)
             items = {listing_id: snap.listing(conn, listing_id) for listing_id in ids}
+            from .listing_dupupdate import broker_separate_pairs
+            apart = broker_separate_pairs(conn, ids)
             local = _Index()
             for listing_id, item in items.items():
                 for value in (item.hashes if item else ()):
@@ -273,6 +275,9 @@ def analyse(listing_ids, path=None, human_labels=True):
                         if other == listing_id or pair in checked:
                             continue
                         checked.add(pair)
+                        if (same_broker(items[pair[0]], items[pair[1]])
+                                and frozenset((str(pair[0]), str(pair[1]))) in apart):
+                            continue          # SAMEMG2: the broker answered "post as new" -> the kho keeps two cards
                         label = same_home.judge_same_home(items[pair[0]], items[pair[1]], ctx=snap).label
                         if label in (same_home.SURE, same_home.MAYBE):
                             verdicts[pair] = label
