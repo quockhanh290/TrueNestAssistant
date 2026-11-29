@@ -37,6 +37,7 @@ from telegram.ext import (
 from ai import ai_budget
 from core import config
 from core import choice_lock
+from broker_clients import feat_tg_business as tg_business
 from tgkit import choice_lock_ui
 import db
 import db.paste_drafts as paste_drafts
@@ -154,6 +155,8 @@ async def _offtopic_beside_photos(update, ctx, uid, text):
 async def record_last_seen(update, context):
     """Persist a message activity marker at most once per ten minutes."""
     try:
+        if tg_business.is_business_update(update):
+            return   # SECRETARY: the effective user of a business update is a customer, never stamp or count one
         user = update.effective_user
         # SEC3a: ALWAYS set the caller for this update (None when there is no real user) so a
         # reused context can never carry the previous update's caller (same identity as ai_budget.acting_as).
@@ -299,6 +302,8 @@ def register_jobs(app):
                                 name="telegram_bot_health", data={"bot_kind": "broker"})
     app.job_queue.run_repeating(_wal_checkpoint_job, interval=60, first=30,
                                 name="wal_checkpoint")
+    from broker_clients import feat_secretary  # SECRETARY 29/11: cards for quiet customers, every 15 s
+    feat_secretary.register_job(app)
     app.job_queue.run_repeating(_outbox_poller, interval=30, first=10,
                                 name="outbox_housekeeping",
                                 job_kwargs={"max_instances": 1, "coalesce": True})
@@ -2472,6 +2477,8 @@ def install_early_handlers(app):
     # CHANNELQ (Khanh 27/11): group -4, before everything: each update acts in its own
     # channel's summary-card slot (telegram / zalo / whatsapp), see core.confirm_channel.
     app.add_handler(TypeHandler(Update, _cc.scope_update), group=-4)
+    from broker_clients import feat_secretary  # SECRETARY 29/11: business updates stop at group -5, before -4
+    feat_secretary.register(app)
     from core import group_guard  # GROUPGUARD 29/11: silent in groups; a reply in a group still reaches on_group_reply
     from core import group_intake  # GROUPINTAKE 29/11: a post in a group goes to its sender's private intake
     group_guard.register(app, allow_group_replies=True, group_message=_group_intake)
@@ -2596,7 +2603,9 @@ def main():
     import graceful_stop
     graceful_stop.register(app)
     log.info("Daisy is running…")
-    app.run_polling(allowed_updates=tg_guest.ALLOWED_UPDATES)  # GUESTMODE: guest_message is not in the defaults
+    # LO3 merge: GUESTMODE (guest_message) + SECRETARY (business_*) both widen the update list; ask for the union.
+    _allowed = list(dict.fromkeys([str(t) for t in tg_guest.ALLOWED_UPDATES] + tg_business.allowed_updates()))
+    app.run_polling(allowed_updates=_allowed)
 
 
 if __name__ == "__main__":
