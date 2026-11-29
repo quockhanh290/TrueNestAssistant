@@ -1,4 +1,4 @@
-"""GUESSAREA (Khanh 29/11): district read from a NAMED AREA is no guess; "hai phòng tắm" is no road."""
+﻿"""GUESSAREA (Khanh 29/11): district read from a NAMED AREA is no guess; "hai phòng tắm" is no road."""
 import pytest
 
 from ai import listing_ai
@@ -40,6 +40,37 @@ def test_street_table_district_is_still_a_guess(monkeypatch):
 ])
 def test_two_rooms_is_not_hai_phong_street(text):
     assert parser.parse_listing(text)["fields"].get("street") is None
+
+
+@pytest.mark.parametrize("text, street", [
+    ("Cho thuê nhà đường Lê Hồng Phong an ninh 2PN giá 10 triệu 0905123456", "Lê Hồng Phong"),
+    ("Cho thuê nhà đường Hải Phòng riêng tư 2PN giá 10 triệu 0905123456", "Đường Hải Phòng"),
+    ("Cho thuê nhà đường Hải Phòng khách sạn 2PN giá 10 triệu 0905123456", "Đường Hải Phòng"),
+])
+def test_other_phong_streets_and_hai_phong_words_keep_the_road(text, street):
+    assert parser.parse_listing(text)["fields"].get("street") == street
+
+
+@pytest.mark.parametrize("text", [
+    "Cho thuê căn hộ gần Euro Village, 2PN, giá 12 triệu/tháng, liên hệ 0905123456",
+    "Cho thuê căn hộ cách FPT City 5 phút, 2PN, giá 12 triệu/tháng, liên hệ 0905123456",
+    "Cho thuê căn hộ near Euro Village, 2PN, giá 12 triệu/tháng, liên hệ 0905123456",
+])
+def test_near_a_named_area_stays_a_guess(monkeypatch, text):
+    res = _read(monkeypatch, text, {"district": None, "price_vnd": 12_000_000, "bedrooms": 2,
+                                   "property_type": "apartment"})
+    if res["fields"].get("district"):
+        assert "district" in listing_rules.guessed_area_fields(res["confidence"])
+
+
+def test_street_table_and_named_area_same_district_is_sure(monkeypatch):
+    # Intent of the line "district == named area district": the post names the area AND the street table
+    # agrees on the district -> not a guess (the area name alone is enough).
+    text = "Cho thuê căn hộ khu Euro Village đường Lương Thế Vinh, 2PN, giá 12 triệu, liên hệ 0905123456"
+    res = _read(monkeypatch, text, {"street": "Lương Thế Vinh", "district": None, "price_vnd": 12_000_000,
+                                   "bedrooms": 2, "property_type": "apartment"})
+    assert res["fields"].get("district") == "Sơn Trà"
+    assert "district" not in listing_rules.guessed_area_fields(res["confidence"])
 
 
 @pytest.mark.parametrize("text", [

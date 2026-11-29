@@ -761,7 +761,7 @@ def read_listing(text, photo_count=0):
     fields = dict(rule_result.get("fields", {}))
     confidence = dict(rule_result.get("confidence", {}))
     # GUESSAREA (Khanh 29/11): a district read from the NAMED AREA of the post (area_landmark table) is no guess.
-    named_area_district = (parser.area_landmark(text) or {}).get("district") or ""
+    named_area_district = (parser.area_landmark(text, skip_near=True) or {}).get("district") or ""
     for field in _AI_FIELDS:
         if field in _NEW_AI_FIELDS and field not in ai:
             continue

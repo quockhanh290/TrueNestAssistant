@@ -626,7 +626,11 @@ def _same_name_old_district(ward):
     return next(iter(same)) if len(same) == 1 else None
 
 
-def area_landmark(text):
+_NEAR_BEFORE_RE = re.compile(
+    r"(?:near|gan|cach|sat|canh|ben canh|close\s+to|next\s+to|view|doi\s+dien|nearby)[ \t]+(?:(?:khu|khu\s+vuc|vung|area)[ \t]+)?$")
+
+
+def area_landmark(text, *, skip_near=False):
     """PARSEVILLA (Khanh 28/11): the named residential area of the post (Euro Village, FPT City, Nam Việt Á...)
     from the area_landmark code table, with the one district and ward it lies in. Entries spanning two
     districts (Mỹ Khê, sông Hàn, cầu Rồng) never answer, nor does a numbered sibling the table does not hold
@@ -644,6 +648,8 @@ def area_landmark(text):
             for match in re.finditer(r"(?<![a-z0-9])" + re.escape(key) + r"(?![a-z0-9])", folded):
                 if re.match(r"[ \t]*(?:[2-9]|0\d|1\d)\b", folded[match.end():]):
                     continue
+                if skip_near and _NEAR_BEFORE_RE.search(folded[max(0, match.start() - 24):match.start()]):
+                    continue      # "gần Euro Village": next to the area, not in it
                 hits.append((match.start(), -len(key), code, district, wards[0]))
     if not hits or len({hit[3] for hit in hits}) > 1:
         return None      # two areas in different districts: no guess
@@ -890,8 +896,11 @@ def _stable_catalog_street(text, *, allow_bare_area=False, ambiguous_out=None):
                 before = folded[max(0, pos - 36):pos]
                 after = folded[occurrence.end():occurrence.end() + 24]
                 # GUESSAREA 29/11: "hai phòng tắm/ngủ/khách/bếp" (two rooms) is not the road Hải Phòng.
-                if norm_key.endswith("phong") and re.match(
-                        r"[ \t]+(?:tam|ngu|khach|bep|an|giat|lam\s+viec|ve\s+sinh|rieng|wc)\b", after):
+                # Only "hai phong" (the number two), only before a room word, and never when the post wrote
+                # the accented "Hải" (deliberate road name).
+                if norm_key == "hai phong" and re.match(
+                        r"[ \t]+(?:tam|ngu|bep|giat|lam\s+viec|ve\s+sinh|wc|khach\b(?![ \t]+san))", after) \
+                        and not re.search(r"hải[ \t]+phòng", unicodedata.normalize("NFC", original.lower())):
                     continue
                 score = len(key)
                 marked = bool(re.search(r"(?:address|location|street|road|duong|dia chi|kiet|hem|alley)\s*[:\-]?\s*$", before))
