@@ -75,6 +75,7 @@ from reminders import feat_reminders
 from account import feat_backup
 from account import feat_menu
 from db import vntime
+from db import demand_counts
 from core import hints
 from core.utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
@@ -388,6 +389,11 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if inviter_id and not existing:
         await feat_referral.announce_inviter(
             ctx, inviter_id, u.full_name or u.username or "Bạn mới")
+    # DEMANDHOOK A-1: area code k_<district> in the link; it only picks the greeting, never rights.
+    if not existing:
+        area = demand_counts.parse_area_code(start_arg)
+        if area:
+            demand_counts.set_area_code(u.id, area)
     # New broker → simplified 3-step onboarding (under 30 seconds)
     if not existing:
         await _onboard2_start(update, ctx)
@@ -491,6 +497,14 @@ async def _onboard2_finish(update_or_q, ctx, uid, via_callback=False):
                               callback_data="menu:new")],
         [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
     ])
+    # DEMANDHOOK A-1: with a fresh counts file the score text gives way to the count sentence.
+    counted = demand_counts.onboarding_text(demand_counts.load_counts(), uid, pn)
+    if counted:
+        text = counted
+        kb = InlineKeyboardMarkup([
+            [InlineKeyboardButton("📝 Chuyển tiếp bài ở đây", callback_data="menu:new")],
+            [InlineKeyboardButton("☰ Trang chính", callback_data="menu:back")],
+        ])
     if via_callback:
         await update_or_q.edit_message_text(text, reply_markup=kb,
                                             parse_mode="HTML")

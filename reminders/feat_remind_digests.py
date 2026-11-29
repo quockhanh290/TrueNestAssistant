@@ -7,7 +7,7 @@ from html import escape
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 
 import db
-from db import remind_digests, remindlog, remind_budget, vntime
+from db import demand_counts, remind_digests, remindlog, remind_budget, vntime
 import db.today as today
 from reminders import feat_remind_backlog
 from core.utils import get_pronoun
@@ -131,6 +131,18 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
     stale_names = [today._listing_title(db.get_listing(row["id"]) or row)
                    for row in stale_rows]
     stale_listing_ids = [row["id"] for row in stale_rows[:2]]
+    # DEMANDHOOK A-3: counts block (24 h), only with the digest flag on and a fresh counts file.
+    demand_lines, demand_buttons = [], []
+    if prefs["notify_digest"]:
+        block = demand_counts.morning_block(demand_counts.load_counts(now=now), broker_id, pronoun)
+        if block:
+            demand_lines = [escape(line) for line in block["lines"]]
+            demand_buttons = [{"text": "📝 Chuyển tiếp thêm căn", "callback_data": "menu:new"}]
+            if block["missing"]:
+                listing_id, field = block["missing"]
+                demand_buttons.append({
+                    "text": "✏️ Bổ sung căn thiếu thông tin",
+                    "web_app": "/listings/%s/edit?field=%s" % (listing_id, field)})
     brief = remind_digests.build_morning_brief(
         pronoun, today_lines, sections, task_buttons,
         checklist_lines=checklist_lines,
@@ -140,7 +152,8 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
         notify_digest=prefs["notify_digest"],
         show_stale=(prefs["notify_digest"] or prefs["notify_followup"]),
         stale_names=stale_names,
-        stale_listing_ids=stale_listing_ids)
+        stale_listing_ids=stale_listing_ids,
+        demand_lines=demand_lines, demand_buttons=demand_buttons)
     if not brief:
         return None
     text, button_specs = brief
@@ -154,7 +167,7 @@ def _morning(broker_id, now, start_ts, noon_ts, end_ts):
         callback_data=item.get("callback_data"))
         for item in button_specs]
     dashboard = InlineKeyboardButton("Dashboard", web_app=WebAppInfo(url=webapp_url("/dashboard")))
-    buttons = buttons[:5] + [dashboard]
+    buttons = buttons[:5 + len(demand_buttons)] + [dashboard]
     markup = InlineKeyboardMarkup([buttons[i:i + 3] for i in range(0, len(buttons), 3)])
     digest_keys = ["client:" + str(ref_id).split(":", 1)[1]
                    for _kind, ref_id, _window in ledger_keys if ":" in str(ref_id)]

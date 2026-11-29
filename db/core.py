@@ -723,6 +723,7 @@ def init_db(path=None):
         _migrate_listings_confirmed_at(conn)
         _migrate_listings_public_updated_at(conn)
         _migrate_broker_last_seen_at(conn)
+        _migrate_broker_area_code(conn)
         _migrate_area_levels(conn)
         _migrate_city(conn)
         _migrate_broker_notify_web(conn)
@@ -1455,6 +1456,13 @@ def _migrate_broker_last_seen_at(conn):
     cols = {r[1] for r in conn.execute("PRAGMA table_info(brokers)")}
     if "last_seen_at" not in cols:
         conn.execute("ALTER TABLE brokers ADD COLUMN last_seen_at REAL")
+
+
+def _migrate_broker_area_code(conn):
+    """DEMANDHOOK A-1: district code from the /start link (k_<code>); only picks the greeting."""
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(brokers)")}
+    if "area_code" not in cols:
+        conn.execute("ALTER TABLE brokers ADD COLUMN area_code TEXT")
 
 
 def _migrate_refresh_reputation(conn):
