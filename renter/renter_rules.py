@@ -921,3 +921,26 @@ def close_request_for(tg_id, rid, now):
     from db import renter_owner
     renter_owner.sync_closed(stamp)
     return "closed"
+
+
+CLOSE_REASONS = ("found", "gone")
+
+
+def record_close_reason(tg_id, rid, reason, now):
+    """RENTERCLOSE: one optional tap after the close ("found a home" / "not needed"). Kept in renter_notice_log
+    (kind close_reason), no new status or column. Only the owner, only on an ended request, first answer wins."""
+    row = renter.get_request(rid)
+    if not row or row["renter_telegram_id"] != tg_id:
+        return "not_found"
+    if reason not in CLOSE_REASONS:
+        return "bad_reason"
+    if row["status"] not in ("closed", "expired"):
+        return "not_closed"
+    from db.core import connect
+    with closing(connect()) as conn:
+        if conn.execute("SELECT 1 FROM renter_notice_log WHERE request_id=? AND kind='close_reason'", (rid,)).fetchone():
+            return "already"
+        conn.execute("INSERT OR IGNORE INTO renter_notice_log(request_id,kind,ref,created_at) VALUES (?,?,?,?)",
+                     (rid, "close_reason", reason, _ts(now)))
+        conn.commit()
+    return "recorded"

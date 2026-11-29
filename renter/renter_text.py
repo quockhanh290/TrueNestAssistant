@@ -3247,3 +3247,47 @@ _add_texts({
            "btn_change_channel": "채널 변경",
            "draft_dropped": "이미 진행 중인 요청이 있어 작성 중이던 초안을 삭제했습니다."},
 })
+
+
+# RENTERCLOSE (Khanh 29/11/2026): the renter closes his own request from the bot (reason asked after the close, one tap)
+# and from the mini app (edit page). English is the source copy, vi follows [[You]].
+CLOSE_BOT_KINDS = ("close_why_ask", "btn_close_found", "btn_close_gone", "close_why_thanks")
+CLOSE_EDIT_KINDS = ("edit_closing", "edit_btn_close", "edit_close_confirm", "edit_close_failed", "edit_closed_title", "edit_closed_body")
+_add_texts({
+    "en": {"close_why_ask": "Why did you close it? One tap is enough.", "btn_close_found": "I found a home",
+           "btn_close_gone": "Not needed", "close_why_thanks": "Thank you, noted.",
+           "edit_closing": "Closing...", "edit_btn_close": "Close request",
+           "edit_close_confirm": "Close this rental request? No more homes will be sent and any viewing you booked will be cancelled.",
+           "edit_close_failed": "Could not close the request. Please try again.",
+           "edit_closed_title": "Request closed",
+           "edit_closed_body": "Your rental request is closed. Send a new request in the bot any time."},
+    "vi": {"close_why_ask": "[[You]] đóng vì lý do gì? Chạm một nút là đủ.", "btn_close_found": "Đã tìm được căn",
+           "btn_close_gone": "Không cần nữa", "close_why_thanks": "Cảm ơn [[you]], đã ghi nhận.",
+           "edit_closing": "Đang đóng...", "edit_btn_close": "Đóng nhu cầu",
+           "edit_close_confirm": "Đóng nhu cầu thuê này? Sẽ không gửi thêm căn nào và lịch xem [[you]] đã đặt sẽ bị hủy.",
+           "edit_close_failed": "Chưa đóng được nhu cầu. [[You]] thử lại nhé.",
+           "edit_closed_title": "Đã đóng nhu cầu",
+           "edit_closed_body": "Nhu cầu thuê của [[you]] đã đóng. [[You]] có thể gửi nhu cầu mới trong bot bất cứ lúc nào."},
+    "ru": {"close_why_ask": "Почему вы закрыли запрос? Достаточно одного нажатия.", "btn_close_found": "Я нашёл жильё",
+           "btn_close_gone": "Больше не нужно", "close_why_thanks": "Спасибо, записано.",
+           "edit_closing": "Закрываем...", "edit_btn_close": "Закрыть запрос",
+           "edit_close_confirm": "Закрыть этот запрос? Новые варианты больше не придут, а назначенные просмотры будут отменены.",
+           "edit_close_failed": "Не удалось закрыть запрос. Попробуйте ещё раз.",
+           "edit_closed_title": "Запрос закрыт",
+           "edit_closed_body": "Ваш запрос закрыт. Новый запрос можно отправить в боте в любой момент."},
+    "zh": {"close_why_ask": "您为什么关闭需求？点一下即可。", "btn_close_found": "已经找到房子",
+           "btn_close_gone": "不再需要", "close_why_thanks": "谢谢，已记录。",
+           "edit_closing": "正在关闭...", "edit_btn_close": "关闭需求",
+           "edit_close_confirm": "关闭这个租房需求？将不再推送房源，已预约的看房也会取消。",
+           "edit_close_failed": "无法关闭需求，请重试。",
+           "edit_closed_title": "需求已关闭",
+           "edit_closed_body": "您的租房需求已关闭。随时可以在机器人里发送新的需求。"},
+    "ko": {"close_why_ask": "요청을 닫은 이유는 무엇인가요? 한 번만 누르면 됩니다.", "btn_close_found": "집을 구했어요",
+           "btn_close_gone": "더 이상 필요 없어요", "close_why_thanks": "감사합니다. 기록했습니다.",
+           "edit_closing": "닫는 중...", "edit_btn_close": "요청 닫기",
+           "edit_close_confirm": "이 임대 요청을 닫을까요? 더 이상 매물이 전송되지 않고 예약한 방문도 취소됩니다.",
+           "edit_close_failed": "요청을 닫지 못했습니다. 다시 시도해 주세요.",
+           "edit_closed_title": "요청이 닫혔습니다",
+           "edit_closed_body": "임대 요청이 닫혔습니다. 언제든 봇에서 새 요청을 보낼 수 있습니다."},
+})
+EDIT_KINDS = EDIT_KINDS + CLOSE_EDIT_KINDS

@@ -485,6 +485,8 @@ ROUTES = [
           lambda r: api_renter.get_history(r.broker, r.p["request"]), role="renter"),
     Route("GET", "/api/renter/request/{request}", lambda r: api_renter.get_request(r.broker, r.p["request"], photo_token=BOT_TOKEN), role="renter"),
     Route("PUT", "/api/renter/request/{request}", lambda r: api_renter.put_request(r.broker, r.p["request"], r.body), role="renter"),
+    Route("POST", "/api/renter/request/{request}/close",
+          lambda r: api_renter.post_close(r.broker, r.p["request"], r.body), role="renter"),
     Route("GET", "/api/renter/offers/{request}",
           lambda r: api_renter.get_offers(
               r.broker, r.p["request"], photo_token=BOT_TOKEN,

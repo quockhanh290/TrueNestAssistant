@@ -159,6 +159,8 @@ def _content(row, request):
         from db import renter as renter_db
         body, label, path = renter_stock.no_offer_message(renter_db.get_request(request["id"]) or request, lang)
         from db import near_match
+        # RENTERCLOSE: the same Close request road as /me (rb:close -> ask again -> rb:closeyes)
+        close_button = InlineKeyboardButton(renter_text.get("btn_close", lang), callback_data="rb:close:" + request["id"])
         close = near_match.notice_invite(
             request["renter_telegram_id"], request["id"], _now())
         if close.get("ok"):
@@ -170,8 +172,11 @@ def _content(row, request):
                                       callback_data="rb:nm:" + tail)],
                 [InlineKeyboardButton(renter_text.get(label, lang),
                                       web_app=WebAppInfo(url=webapp_url(path, ui="v3")))],
+                [close_button],
             ])
-        return body, _button(renter_text.get(label, lang), path)
+        return body, InlineKeyboardMarkup([
+            [InlineKeyboardButton(renter_text.get(label, lang), web_app=WebAppInfo(url=webapp_url(path, ui="v3")))],
+            [close_button]])
     if kind == "notice:nudge":
         return renter_text.get("notice_nudge", lang), _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])
