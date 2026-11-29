@@ -108,6 +108,14 @@ class PhotoFix6DETest(p6.PhotoFix6Test):
         await self.cb(uid, "cfm:dropyes:" + lid)       # tap twice: the stale-card guard answers, nothing else changes
         self.assertEqual(len(feat_intake._unsaved_drafts(uid)), n0 - 1)
 
+    async def test_e_button_stays_when_the_card_is_redrawn_after_a_typed_edit(self):
+        uid = self.broker(phone="0905123456")
+        lid, _m = await self._resumed_card(uid)
+        m = self.mark()
+        await self.private_text(uid, "2PN")      # a typed edit redraws the card
+        self.assertIn("cfm:drop:" + lid, self.buttons_since(m), self.said_since(uid, m))
+        self.assertEqual(db.get_listing(lid)["status"], "draft")
+
     async def test_e_another_broker_cannot_drop_the_draft(self):
         uid = self.broker(phone="0905123456")
         other = self.broker(phone="0905123488")

@@ -402,9 +402,22 @@ async def bundle70_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     _remember_summary_card(uid, chat_id, listing_id, sent)
 
 
+_RESUMED_DRAFTS = set()     # PHOTOFIX6 E: drafts reopened from "Mở lại tin nháp"; every redraw of their card keeps the button
+
+
+def _with_drop_draft_button(listing, keyboard, hl_stage=False):
+    lid = (listing or {}).get("id")
+    if (keyboard is None or hl_stage or lid not in _RESUMED_DRAFTS
+            or (listing or {}).get("status") not in SAVEABLE_STATUSES):
+        return keyboard
+    return InlineKeyboardMarkup(list(keyboard.inline_keyboard) + [[InlineKeyboardButton(
+        DRAFT_DROP_TEXT["vi"]["btn"], callback_data=f"cfm:drop:{lid}")]])
+
+
 def _confirm_summary(*args, **kwargs):
     """Broker-facing labels for the shared listing summary."""
     text, keyboard = _base_confirm_summary(*args, **kwargs)
+    keyboard = _with_drop_draft_button(args[0] if args else kwargs.get("l"), keyboard, kwargs.get("hl_stage", False))
     text = text.replace("🐾 Pet:", "🐾 Thú cưng:")
     text = re.sub(r"📅 Tình trạng: from\s+", "📅 Trống từ ", text)
     try:   # DEFAULTS1 L5: "(mặc định)" on the line of each term a default wrote
@@ -3967,9 +3980,11 @@ async def _promote_next_confirming(ctx, chat_id, uid):
             l, pn, nxt.get("phone_note", ""),
             nxt.get("forward_source", ""),
             hl_stage=nxt.get("awaiting_highlights", False))
-        if nxt.get("resumed") and kb is not None and not nxt.get("awaiting_highlights"):
-            kb = InlineKeyboardMarkup(list(kb.inline_keyboard) + [[InlineKeyboardButton(
-                DRAFT_DROP_TEXT["vi"]["btn"], callback_data=f"cfm:drop:{nxt['listing_id']}")]])
+        if nxt.get("resumed"):
+            _RESUMED_DRAFTS.add(nxt["listing_id"])
+            text, kb = _confirm_summary(
+                l, pn, nxt.get("phone_note", ""), nxt.get("forward_source", ""),
+                hl_stage=nxt.get("awaiting_highlights", False))
         if nxt.get("several_prices_notice"):
             text = nxt["several_prices_notice"] + "\n\n" + text
         if nxt.get("field_errors"):
@@ -4130,8 +4145,6 @@ async def draft_drop_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if action == "dropno":
         confirming = ctx.user_data.get(_cc.CK()) or {}
         text, kb = _confirm_summary(row, get_pronoun(uid), confirming.get("phone_note", ""))
-        kb = InlineKeyboardMarkup(list(kb.inline_keyboard) + [[InlineKeyboardButton(
-            DRAFT_DROP_TEXT["vi"]["btn"], callback_data=f"cfm:drop:{lid}")]]) if kb is not None else kb
         await q.edit_message_text(text, reply_markup=kb)
         return
     result = listing_rules.change_listing_status(uid, lid, "deleted", source="bot")
@@ -4141,6 +4154,7 @@ async def draft_drop_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     if (ctx.user_data.get(_cc.CK()) or {}).get("listing_id") == lid:
         ctx.user_data.pop(_cc.CK(), None)
     ctx.user_data[_cc.QK()] = [e for e in (ctx.user_data.get(_cc.QK()) or []) if e.get("listing_id") != lid]
+    _RESUMED_DRAFTS.discard(lid)
     log.info("draft dropped by broker uid=%s listing=%s", uid, lid)
     await q.edit_message_text(_draft_drop_text(uid, "done", n=len(_unsaved_drafts(uid))))
     if not ctx.user_data.get(_cc.CK()):
