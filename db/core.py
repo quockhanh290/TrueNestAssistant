@@ -1063,7 +1063,9 @@ def _migrate_deal_terms(conn):
                      ("fee_rate", "REAL"), ("fee_vnd", "INTEGER"), ("fee_reason", "TEXT"),
                      # V3-API5: record-only fields, never read by the fee rule
                      ("rent_price_vnd", "INTEGER"), ("move_in_date", "TEXT"),
-                     ("lease_months", "INTEGER")):
+                     ("lease_months", "INTEGER"),
+                     # COMMREC 29/11 (Khanh): fee a trial-mode TrueNest deal would have owed; admin stats only
+                     ("fee_shadow_vnd", "INTEGER")):
         if col not in cols:
             conn.execute(f"ALTER TABLE deals ADD COLUMN {col} {ddl}")
     conn.executescript("""
