@@ -79,6 +79,10 @@ def env(tmp_path, monkeypatch):
         return None
     monkeypatch.setattr(bot, "natural_delay", _noop)
     monkeypatch.setattr(feat_clients, "natural_delay", _noop)
+    from account import feat_premium as _fp
+    from listings import feat_listings as _fl
+    monkeypatch.setattr(_fp, "natural_delay", _noop)
+    monkeypatch.setattr(_fl, "natural_delay", _noop)
     return path
 
 
@@ -105,7 +109,11 @@ def _buttons(entry):
     return [(b.text, b.callback_data) for row in rows for b in row]
 
 
-COMMANDS = [("menu", lambda: bot.cmd_menu), ("clients", lambda: feat_clients.cmd_clients),
+from account import feat_premium
+from listings import feat_listings
+
+COMMANDS = [("premium", lambda: feat_premium.cmd_premium), ("edit", lambda: feat_listings.cmd_edit),
+            ("menu", lambda: bot.cmd_menu), ("clients", lambda: feat_clients.cmd_clients),
             ("contacts", lambda: bot.cmd_contacts), ("phone", lambda: bot.cmd_phone)]
 
 
