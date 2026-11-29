@@ -1459,7 +1459,7 @@ def render_share_page(token, requested_lang=None, client_ip=None, accept_languag
     </div>"""
     og = {"title": facts[0]["title"] if n == 1 else title,
           "description": facts[0].get("price_text") if n == 1 else None,
-          "image": (facts[0].get("photos") or [""])[0]}
+          "images": list(facts[0].get("photos") or [])}
     return _page(title, body, lang, client_pronoun=pronoun, og=og), 200
 
 
@@ -1502,8 +1502,9 @@ def _og_meta(og):
            f'<meta property="og:title" content="{_esc(og.get("title") or "")}">']
     if og.get("description"):
         out.append(f'<meta property="og:description" content="{_esc(og["description"])}">')
-    image = str(og.get("image") or "")
-    if image.startswith("/"):
+    cands = list(og.get("images") or []) + ([og["image"]] if og.get("image") else [])
+    image = next((str(c) for c in cands if str(c).startswith("/media/")), "")
+    if image:
         from db import send_rules
         base = send_rules.public_base_url()
         image = base + image if base else ""

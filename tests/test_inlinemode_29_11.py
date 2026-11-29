@@ -284,3 +284,22 @@ def test_mutation_owner_filter_is_load_bearing(world, monkeypatch):
     monkeypatch.setattr(db, "list_broker_listings",
                         lambda broker_id, **kw: real(broker_id, **kw) + real(OTHER, **kw))
     assert all("Other" not in t for t in titles(ask(ME, "monarchy")[0]))
+
+
+def test_og_image_skips_foreign_host_photo(world):
+    from webapp import share
+    ph = [{"id": "x1", "telegram_file_id": "AgAC-x", "web_url": "https://other.test/x.jpg"},
+          {"id": "x2", "telegram_file_id": "AgAC-y", "web_url": "/media/a.jpg"}]
+    db.create_listing(ME, status="submitted", photos=ph,
+                      parsed={"bedrooms": 2, "district": "Son Tra", "price_vnd": 12000000,
+                              "area_m2": 70, "building_name": "Foreignfirst"})
+    token = ask(ME, "foreignfirst")[0][0].id[len(feat_inline.RESULT_PREFIX):]
+    html, _ = share.render_share_page(token)
+    assert '<meta property="og:image" content="https://share.example/media/a.jpg">' in html
+    assert "other.test" not in html.split("</head>")[0]
+
+
+def test_og_image_absent_when_only_foreign_photo(world):
+    from webapp import share
+    html = share._og_meta({"title": "t", "images": ["https://other.test/x.jpg"]})
+    assert "og:image" not in html and "twitter:image" not in html
