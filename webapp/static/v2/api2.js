@@ -377,6 +377,7 @@
     /* ---------- vòng U1b: hồ sơ, gói, quản lý tin, bài đăng (đối chiếu webapp/api.py và api_clients_deals.py) ---------- */
     /** PUT /api/profile { fields: { name|display_name, phone, zalo, facebook, pronoun } } -> { ok }.
      *  Lỗi 400 { error:'bad_field', field, reason, error_vi }. Máy chủ ghi lần lượt từng trường: trường đứng trước trường lỗi đã được ghi. */
+    saveContacts: function (channels) { return request('PUT', '/api/profile/contacts', null, { channels: channels }); },
     updateProfile: function (fields) { return request('PUT', '/api/profile', null, { fields: fields }); },
     /** POST /api/premium/request { tier:'pro'|'max' } -> { id, tier }. Lỗi: 400 bad_tier, 409 not_upgrade | pending_exists (đều có error_vi). */
     requestPremium: function (tier) { return request('POST', '/api/premium/request', null, { tier: tier }); },

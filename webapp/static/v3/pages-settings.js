@@ -52,6 +52,7 @@
         U3.row({ to: '/profile/notifications', icon: 'bell', label: 'Cài đặt thông báo' }),
         U3.row({ to: '/settings/post', icon: 'doc', label: 'Bài đăng hiện gì' }),
         U3.row({ to: '/settings/defaults', icon: 'sliders', label: 'Mặc định khi đăng căn', sub: 'Cọc, thuê tối thiểu, thú cưng, ngày trống' }),
+        U3.row({ to: '/settings/contacts', icon: 'phone', label: 'Thông tin liên lạc', sub: p && p.contacts ? contactSummary(p.contacts) : 'Telegram, Zalo, WhatsApp hiện cho khách' }),
         U3.row({ to: '/settings/bridges', icon: 'link', label: 'Liên kết Zalo / WhatsApp', sub: p && p.bridges ? bridgeSummary(p.bridges) : 'Liên kết để chuyển tiếp bài về bot' }),
         U3.row({ to: '/help', icon: 'help', label: 'Trợ giúp' })
       ]);
@@ -147,6 +148,168 @@
     }
     return h + '</div>';
   }
+  /* =====================================================================
+   * Thong tin lien lac (/settings/contacts, CONTACTSET 29/11). Khac "Lien ket Zalo / WhatsApp" (cau chuyen tiep bai ve bot):
+   * day la kenh KHACH dung de lien he moi gioi, hien thanh nut tren trang chia se /s/. Du lieu: GET /api/profile (khoa contacts)
+   * + PUT /api/profile/contacts (lop API). Moi kenh mot dong nhap + cong tac "Hien tren trang chia se"; gia tri tu dien tu du lieu
+   * da co (username Telegram, so Zalo/SDT, WhatsApp da lien ket cau). Bam Luu mot lan thi ba cong tac duoc ghi ro.
+   * Bon trang thai: tai (khung xuong), loi mang (Thu lai), 401 (mo lai tu bot); "rong" khong ap dung (luon du 3 kenh, kenh chua co so de trong).
+   * ===================================================================== */
+  var CT_ORDER = ['telegram', 'zalo', 'whatsapp'];
+  var CT = {
+    telegram: { name: 'Telegram', icon: 'send', acc: 'blue', label: 'Tên người dùng Telegram', ph: '@ten_cua_ban', mode: 'text',
+      bad: 'Telegram chưa đúng: gõ @tên_người_dùng (5–32 ký tự chữ, số hoặc gạch dưới) hoặc dán link t.me/tên.' },
+    zalo: { name: 'Zalo', icon: 'messageCircle', acc: 'blue', label: 'Số Zalo', ph: '0905 123 456', mode: 'tel',
+      bad: 'Số Zalo chưa đúng, nhập số điện thoại 10 số như 0905 123 456.' },
+    whatsapp: { name: 'WhatsApp', icon: 'smartphone', acc: 'green', label: 'Số WhatsApp', ph: '+84 905 123 456', mode: 'tel',
+      bad: 'Số WhatsApp chưa đúng, nhập số có mã nước như +84 905 123 456 hoặc số 0905 123 456.' }
+  };
+  var CT_SRC = { phone: 'Lấy từ số điện thoại của bạn', telegram: 'Lấy từ Telegram của bạn', bridge: 'Lấy từ WhatsApp đã liên kết' };
+  var CT_IDLE = 'Gọi luôn hiện. Kênh nào bạn tắt thì nút đó không hiện trên trang bạn gửi cho khách.';
+  function ctShown(c) {
+    var ch = (c && c.channels) || {};
+    return CT_ORDER.filter(function (k) {
+      var x = ch[k] || {};
+      return c.saved ? !!(x.show && x.value) : (k === 'zalo' && x.source === 'saved');   // chưa lưu: luật cũ, chỉ Zalo đã có số
+    });
+  }
+  function contactSummary(c) {
+    if (!c || !c.channels) return 'Telegram, Zalo, WhatsApp hiện cho khách';
+    var on = ctShown(c).map(function (k) { return CT[k].name; });
+    return on.length ? 'Khách thấy: Gọi · ' + on.join(' · ') : 'Khách chỉ thấy số gọi';
+  }
+  function ctInputText(k, v) { v = String(v || ''); return !v ? '' : k === 'telegram' ? '@' + v.replace(/^@/, '') : k === 'whatsapp' ? '+' + v.replace(/^\+/, '') : v; }
+  function ctCheck(k, raw) {
+    var v = String(raw || '').trim(); if (!v) return '';
+    if (k === 'telegram') {
+      var u = v.replace(/^(https?:\/\/)?(www\.)?(t|telegram)\.me\//i, '').split('?')[0].split('/')[0].replace(/^@/, '');
+      return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(u) ? '' : CT.telegram.bad;
+    }
+    var digits = v.replace(/\D/g, '');
+    if (k === 'zalo') return /^(\+?84|0)\d{9,10}$/.test(v.replace(/[\s.\-]/g, '')) ? '' : CT.zalo.bad;
+    return /[A-Za-z]/.test(v) || digits.length < 9 || digits.length > 15 ? CT.whatsapp.bad : '';
+  }
+  function ctCard(k, c) {
+    var m = CT[k], src = c.source && c.source !== 'saved' ? '<span class="v3-bd v3-bd--soft">' + esc(CT_SRC[c.source] || '') + '</span>' : '';
+    return '<div class="tn-card v3-card v3-ct" data-ct="' + k + '"><div class="v3-ct__h">' + UI.tile(m.icon, m.acc, 36, 20) +
+      '<b class="v3-ct__n">' + esc(m.name) + '</b>' + src + '</div>' +
+      '<label class="v3-spost__lb" for="ct-' + k + '">' + esc(m.label) + '</label>' +
+      '<input id="ct-' + k + '" class="v3-ct__in" name="' + k + '" type="text" inputmode="' + m.mode + '" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="' + esc(m.ph) + '" value="' + esc(ctInputText(k, c.value)) + '">' +
+      '<p class="v3-ct__err" data-ct-err role="alert" hidden></p>' +
+      '<div class="v3-ct__sw"><span id="ct-sw-' + k + '">Hiện trên trang chia sẻ</span><button type="button" class="switch" role="switch" aria-labelledby="ct-sw-' + k + '" aria-checked="' + (!!c.show) + '" data-ct-sw="' + k + '"><i></i></button></div></div>';
+  }
+  function ctPreview(phone, d) {
+    var chips = [];
+    if (phone) chips.push('<span class="v3-ctchip">' + I.phone(14) + '<span class="v3-mono">' + esc(phone) + '</span></span>');
+    ['zalo', 'whatsapp', 'telegram'].forEach(function (k) {      /* cùng thứ tự các nút trên trang /s/ */
+      if (d[k].show && String(d[k].value || '').trim() && !ctCheck(k, d[k].value)) chips.push('<span class="v3-ctchip v3-ctchip--' + k + '">' + I[CT[k].icon](14) + esc(CT[k].name) + '</span>');
+    });
+    return chips.length ? chips.join('') : '<span class="tn-fnote">Chưa có nút liên hệ nào.</span>';
+  }
+  function ctHtml(p, d) {
+    return '<p class="v3-note">' + I.phone(16) + '<span>Khách mở trang bạn gửi sẽ thấy các nút này để nhắn bạn. Số điện thoại gọi lấy từ hồ sơ.</span></p>' +
+      '<div class="tn-card v3-card v3-ct-pv"><div class="v3-spost-pv__h"><b>Khách thấy trên trang bạn gửi</b></div><div class="v3-ct-pv__c" data-ct-pv>' + ctPreview(p.phone, d) + '</div></div>' +
+      CT_ORDER.map(function (k) { return ctCard(k, d[k]); }).join('') +
+      '<p class="tn-fnote v3-spost__msg" data-ct-msg role="status">' + CT_IDLE + '</p>';
+  }
+  App.route('/settings/contacts', 'Thông tin liên lạc', function (ctx) {
+    ctx.el.innerHTML = U3.page('Thông tin liên lạc', '<div data-ct-body></div>');
+    var body = ctx.el.querySelector('[data-ct-body]');
+    var saved = null, draft = null, phone = '', neverSaved = false, saving = false, alive = true;
+    function clone(src) {
+      var o = {}; CT_ORDER.forEach(function (k) { o[k] = { value: String((src[k] && src[k].value) || ''), show: !!(src[k] && src[k].show), source: (src[k] && src[k].source) || '' }; });
+      return o;
+    }
+    function trimmed(k, o) { return String(o[k].value || '').replace(/^[@+]/, '').trim() + '|' + !!o[k].show; }
+    function changed() { return !!draft && CT_ORDER.some(function (k) { return trimmed(k, draft) !== trimmed(k, saved); }); }
+    function isDirty() { return !!draft && (neverSaved || changed()); }   // lần đầu: bấm Lưu mới ghi các công tắc, nên vẫn nhắc
+    function say(text, cls) {
+      var m = body.querySelector('[data-ct-msg]'); if (!m) return;
+      m.textContent = text; m.classList.remove('is-bad', 'is-ok', 'is-dirty'); if (cls) m.classList.add(cls);
+      m.setAttribute('role', cls === 'is-bad' ? 'alert' : 'status');
+    }
+    function showErr(k, text) {
+      var card = body.querySelector('[data-ct="' + k + '"]'); if (!card) return;
+      var e = card.querySelector('[data-ct-err]'), inp = card.querySelector('input');
+      e.textContent = text || ''; e.hidden = !text; inp.classList.toggle('is-bad', !!text);
+      if (text) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid');
+    }
+    function repaint() {
+      var pv = body.querySelector('[data-ct-pv]'); if (pv) pv.innerHTML = ctPreview(phone, draft);
+      var d = isDirty();
+      PF.setClosingConfirm(changed());
+      say(d ? (neverSaved ? 'Chưa lưu: bấm Lưu thông tin liên lạc để các nút này hiện cho khách.' : 'Chưa lưu: bấm Lưu thông tin liên lạc để áp dụng cho trang bạn gửi.') : CT_IDLE, d ? 'is-dirty' : '');
+      App.refreshChrome();
+    }
+    UI.load(body, function () { return API.profile(); }, function (p) {
+      var c = (p && p.contacts) || {}; phone = String((p && p.phone) || '');
+      neverSaved = !c.saved; saved = clone(c.channels || {}); draft = clone(c.channels || {});
+      return ctHtml({ phone: phone }, draft);
+    }, { what: 'thông tin liên lạc', skeleton: UI.skWrap(UI.skRows(4, 'tile')),
+      errorHtml: function (e) { return U3.failure(e, 'Không tải được thông tin liên lạc', 'Kiểm tra mạng rồi thử lại. Thông tin bạn đã lưu không mất.'); },
+      onData: function () { if (neverSaved) say('Chưa lưu: bấm Lưu thông tin liên lạc để các nút này hiện cho khách.', 'is-dirty'); App.refreshChrome(); },
+      onError: function () { saved = null; draft = null; App.refreshChrome(); } });
+    body.addEventListener('click', function (e) {
+      var sw = e.target.closest('[data-ct-sw]'); if (!sw || !draft || saving) return;
+      var k = sw.getAttribute('data-ct-sw');
+      draft[k].show = !draft[k].show; sw.setAttribute('aria-checked', String(draft[k].show));
+      PF.haptic.select(); repaint();
+    });
+    body.addEventListener('input', function (e) {
+      var t = e.target; if (!draft || !t || !CT[t.name]) return;
+      draft[t.name].value = t.value; if (t.classList.contains('is-bad')) showErr(t.name, ctCheck(t.name, t.value)); repaint();
+    });
+    body.addEventListener('change', function (e) {
+      var t = e.target; if (!draft || !t || !CT[t.name]) return;
+      showErr(t.name, ctCheck(t.name, t.value));            // kiểm định dạng khi rời ô
+    });
+    function save() {
+      if (!draft || saving) return;
+      var bad = false;
+      CT_ORDER.forEach(function (k) { var m = ctCheck(k, draft[k].value); showErr(k, m); if (m) bad = true; });
+      if (bad) { PF.haptic.error(); say('Có ô chưa đúng định dạng, sửa các ô báo đỏ rồi lưu lại.', 'is-bad'); return; }
+      saving = true; App.refreshChrome();
+      var out = {}; CT_ORDER.forEach(function (k) { out[k] = { value: String(draft[k].value || '').trim(), show: !!draft[k].show }; });
+      API.saveContacts(out).then(function (r) {
+        saving = false; if (!alive) return;
+        var c = (r && r.contacts) || {};
+        saved = clone(c.channels || draft); draft = clone(c.channels || draft); neverSaved = false;
+        CT_ORDER.forEach(function (k) {
+          var inp = body.querySelector('[data-ct="' + k + '"] input'); if (inp) inp.value = ctInputText(k, draft[k].value);
+          var sw = body.querySelector('[data-ct-sw="' + k + '"]'); if (sw) sw.setAttribute('aria-checked', String(draft[k].show));
+          showErr(k, '');
+        });
+        PF.setClosingConfirm(false); PF.haptic.success();
+        var now = new Date(), hh = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+        var pv = body.querySelector('[data-ct-pv]'); if (pv) pv.innerHTML = ctPreview(phone, draft);
+        say('Đã lưu ✓ lúc ' + hh + '. Trang chia sẻ mới mở sẽ hiện các nút này.', 'is-ok');
+        UI.toast('Đã lưu thông tin liên lạc ✓'); App.refreshChrome();
+      }, function (err) {
+        saving = false; if (!alive) return;
+        PF.haptic.error();
+        var d = (err && err.data) || {};
+        if (err && err.status === 400 && Array.isArray(d.fields)) {
+          d.fields.forEach(function (f) { if (CT[f.field]) showErr(f.field, f.error_vi || CT[f.field].bad); });
+          say('Có ô chưa đúng định dạng, sửa các ô báo đỏ rồi lưu lại.', 'is-bad');
+        } else { say(UI.errorText(err), 'is-bad'); }
+        App.refreshChrome();
+      });
+    }
+    return {
+      buttons: function () {
+        if (!draft) return {};
+        return { main: { text: saving ? 'Đang lưu…' : 'Lưu thông tin liên lạc', disabled: saving, loading: saving, onClick: save } };
+      },
+      onShow: function () { PF.setClosingConfirm(changed()); },
+      onHide: function () { PF.setClosingConfirm(false); },
+      destroy: function () { alive = false; PF.setClosingConfirm(false); },
+      confirmLeave: function (proceed, cancel) {
+        if (!changed()) { proceed(); return; }
+        PF.confirm('Bỏ những thay đổi chưa lưu?', function (ok) { if (ok) { PF.setClosingConfirm(false); proceed(); } else if (cancel) { cancel(); } });
+      }
+    };
+  });
+
   App.route('/settings/bridges', 'Liên kết Zalo / WhatsApp', function (ctx) {
     ctx.el.innerHTML = U3.page('Liên kết Zalo / WhatsApp', '<p class="v3-note">' + I.link(16) + '<span>Liên kết một lần, từ đó bài bạn chuyển tiếp trên Zalo hoặc WhatsApp tự về bot để đăng căn.</span></p><div data-body></div>');
     var body = ctx.el.querySelector('[data-body]');

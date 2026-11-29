@@ -910,7 +910,7 @@ def _migrate_brokers(conn):
         if col not in cols:
             conn.execute(f"ALTER TABLE brokers ADD COLUMN {col} TEXT")
     # V3-API5 (23/11/2026): work areas (JSON) and a short bio, NULL on old rows.
-    for col in ("work_areas", "bio"):
+    for col in ("work_areas", "bio", "contact_channels"):
         if col not in cols:
             conn.execute(f"ALTER TABLE brokers ADD COLUMN {col} TEXT")
     if "tier" not in cols:

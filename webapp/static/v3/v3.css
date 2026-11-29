@@ -1133,3 +1133,19 @@ details.v3-disc>summary svg{flex:none}
 .v3-help__cmd{display:block;font:600 15px/20px var(--f-mono);color:var(--b-ink);user-select:text}
 .v3-help__where{flex:none;max-width:84px;text-align:right;font:400 12px/16px var(--f-body);color:var(--b-ink-3);white-space:normal;margin-top:2px}
 .v3-help__cp{color:var(--b-link);margin-top:2px}
+
+/* CONTACTSET 29/11: Cai dat > Thong tin lien lac (/settings/contacts). Moi kenh mot the: dong nhap + cong tac Hien tren trang chia se. Chi dung token. */
+.v3-ct{padding:16px;margin-top:12px}
+.v3-ct__h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.v3-ct__n{flex:1;min-width:0;font:600 16px/22px var(--f-body);color:var(--b-ink)}
+.v3-ct__in{box-sizing:border-box;display:block;width:100%;min-height:44px;padding:10px 12px;border:1px solid transparent;border-radius:var(--r-field);background:var(--b-surface-2);color:var(--b-ink);font:400 16px/22px var(--f-body)}
+.v3-ct__in::placeholder{color:var(--b-ink-3);opacity:1}
+.v3-ct__in.is-bad{border-color:var(--b-urgent)}
+.v3-ct__err{margin:6px 4px 0;font:500 13px/18px var(--f-body);color:var(--b-urgent)}
+.v3-ct__err[hidden]{display:none}
+.v3-ct__sw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--b-line);font:400 15px/20px var(--f-body);color:var(--b-ink)}
+.v3-ct-pv{padding:14px 16px;margin-top:12px}
+.v3-ct-pv__c{display:flex;flex-wrap:wrap;gap:8px}
+.v3-ctchip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:var(--r-pill);background:var(--b-surface-2);color:var(--b-ink);font:500 14px/18px var(--f-body);white-space:nowrap}
+.v3-ctchip--telegram,.v3-ctchip--zalo{color:var(--acc-blue)}
+.v3-ctchip--whatsapp{color:var(--acc-green)}

@@ -66,6 +66,7 @@ import api_clients_deals as api2  # noqa: E402
 import api_admin  # noqa: E402
 import api_templates  # noqa: E402
 import api_bridges  # noqa: E402
+import api_contacts  # noqa: E402
 import api_posts  # noqa: E402
 import api_renter  # noqa: E402
 import api_canxem  # noqa: E402
@@ -559,6 +560,8 @@ ROUTES = [
           lambda r: share.handle_booking_status(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/booking-cancel",
           lambda r: share.handle_booking_cancel(r.p["token"], r.body, r.client_ip), public=True),
+    Route("POST", "/s/{token}/contact",
+          lambda r: share.handle_contact_click(r.p["token"], r.body, r.client_ip), public=True),
     Route("POST", "/s/{token}/report",
           lambda r: share.handle_report(r.p["token"], r.body, r.client_ip), public=True),
     Route("GET", "/kho", lambda r: kho_public.page(None, r.q.get("lang"), r), public=True, html=True),
@@ -814,6 +817,7 @@ ROUTES = [
           lambda r: api2.start_personal_trial_api(r.broker), idempotent=True),
     # Cài đặt › Nối Zalo / WhatsApp (Khanh 27/11): same db.bridge_links functions as
     # /linkzalo, /linkwhatsapp, /unlinkzalo, /unlinkwhatsapp; scoped to the signed user.
+    Route("PUT", "/api/profile/contacts", lambda r: api_contacts.put_contacts_api(r.broker, r.body), idempotent=True),
     Route("GET", "/api/bridges", lambda r: api_bridges.get_bridges_api(r.broker)),
     Route("POST", "/api/bridges/code", lambda r: api_bridges.post_code_api(r.broker, r.body)),
     Route("POST", "/api/bridges/send", lambda r: api_bridges.post_send_api(r.broker, r.body)),
