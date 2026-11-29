@@ -623,7 +623,10 @@ def test_bot_registers_the_business_handlers_before_every_other_group():
     import bot as bot_module
     app = Application.builder().token("123456:TEST").build()
     bot_module.install_early_handlers(app)
-    first_group = min(app.handlers)
+    # LO3 merge: GUESTMODE's group -6 holds only the GuestHandler (matches guest_message updates only, never a
+    # business update); every other early handler comes after the business handlers.
+    guest_only = {g for g, hs in app.handlers.items() if hs and all(type(h).__name__ == "GuestHandler" for h in hs)}
+    first_group = min(g for g in app.handlers if g not in guest_only)
     assert first_group == -5                                        # feat_secretary.GROUP: before the -4 channel scope and the flood gate
     business = Update.de_json({"update_id": 1, "business_message": {
         "message_id": 1, "date": 1_700_000_000, "chat": {"id": CUST1, "type": "private"},
@@ -631,6 +634,7 @@ def test_bot_registers_the_business_handlers_before_every_other_group():
     plain = Update.de_json({"update_id": 2, "message": {
         "message_id": 1, "date": 1_700_000_000, "chat": {"id": CUST1, "type": "private"},
         "from": {"id": CUST1, "is_bot": False, "first_name": "A"}, "text": "x"}}, None)
+    assert not any(h.check_update(business) for g in guest_only for h in app.handlers[g])
     assert any(h.check_update(business) for h in app.handlers[-5])
     assert not any(h.check_update(plain) for h in app.handlers[-5])
 
