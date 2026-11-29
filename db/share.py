@@ -1297,3 +1297,22 @@ def revoke_report_penalty(report_id, path=None):
                 "unlocked": unlocked}
     finally:
         conn.close()
+
+def reusable_inline_tokens(broker_id, min_days, path=None):
+    """listing id -> token of the newest live single-listing page with no client and no pinned language
+    (made by inline mode), alive for at least ``min_days`` more days. One read for a whole query."""
+    horizon = _now() + min_days * 86400
+    with closing(connect(path)) as conn:
+        rows = conn.execute(
+            "SELECT token, listing_ids FROM share_pages WHERE broker_id = ? AND client_id IS NULL"
+            " AND cancelled_at IS NULL AND lang = '' AND expires_at >= ? ORDER BY created_at DESC",
+            (broker_id, horizon)).fetchall()
+    out = {}
+    for row in rows:
+        try:
+            ids = json.loads(row["listing_ids"] or "[]")
+        except ValueError:
+            continue
+        if len(ids) == 1:
+            out.setdefault(ids[0], row["token"])
+    return out

@@ -6,7 +6,6 @@ DB reads and card building run in a worker thread (never on the event loop); at 
 per person per half second, a burst is answered once, for its newest query.
 """
 import asyncio
-import json
 import logging
 import re
 import time
@@ -95,28 +94,6 @@ def search_own_listings(broker_id, query, limit=MAX_RESULTS):
     return hits[:limit]
 
 
-def _reusable_tokens(broker_id):
-    """listing id -> token of the newest live single-listing, no-client page. ONE read per query."""
-    horizon = time.time() + PAGE_REUSE_DAYS * 86400
-    out = {}
-    conn = share_db.connect()
-    try:
-        rows = conn.execute(
-            "SELECT token, listing_ids FROM share_pages WHERE broker_id = ? AND client_id IS NULL"
-            " AND cancelled_at IS NULL AND lang = '' AND expires_at >= ? ORDER BY created_at DESC",
-            (broker_id, horizon)).fetchall()
-    finally:
-        conn.close()
-    for row in rows:
-        try:
-            ids = json.loads(row["listing_ids"] or "[]")
-        except ValueError:
-            continue
-        if len(ids) == 1:
-            out.setdefault(ids[0], row["token"])
-    return out
-
-
 def _thumb(row):
     """Absolute https thumbnail URL of the first photo that has a web URL, else None."""
     from media import photos
@@ -151,7 +128,7 @@ def build_cards(broker_id, rows, lang="vi"):
     base_url = send_rules.public_base_url()
     if not base_url:
         return []                       # no public address -> no /s/ link to hand out
-    tokens = _reusable_tokens(broker_id)
+    tokens = share_db.reusable_inline_tokens(broker_id, PAGE_REUSE_DAYS)
     pronoun = utils.get_pronoun(broker_id)
     cards = []
     for row in rows:

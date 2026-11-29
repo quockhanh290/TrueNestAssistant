@@ -245,8 +245,8 @@ def test_burst_answers_only_newest_and_one_page_read(world, monkeypatch):
 
 def test_share_pages_read_once_per_query(world, monkeypatch):
     calls = []
-    real = feat_inline._reusable_tokens
-    monkeypatch.setattr(feat_inline, "_reusable_tokens", lambda b: calls.append(b) or real(b))
+    real = feat_inline.share_db.reusable_inline_tokens
+    monkeypatch.setattr(feat_inline.share_db, "reusable_inline_tokens", lambda b, d: calls.append(b) or real(b, d))
     ask(ME, "")
     assert calls == [ME]
 
