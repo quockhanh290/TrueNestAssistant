@@ -4,16 +4,16 @@
     {"mode":"forward"},{"mode":"group"},{"mode":"bridge"},
     {"cmd":"/macdinh"},{"cmd":"/edit"},{"cmd":"/huy"}]},
   {"k":"gui","icon":["users"],"title":"Gửi căn cho khách","items":[
-    {"mode":"inline"},{"mode":"appsend"},
+    {"mode":"appsend"},{"mode":"inline"},
     {"cmd":"/shares"},{"cmd":"/templates"}]},
   {"k":"tra","icon":["messageCircle"],"title":"Trả lời khách","items":[
     {"mode":"guest"},{"mode":"secretary"}]},
   {"k":"quan","icon":["building"],"title":"Quản lý","items":[
-    {"mode":"appmanage"},
+    {"mode":"viewing"},{"mode":"fresh"},{"mode":"appmanage"},
     {"cmd":"/menu"},{"cmd":"/clients"},{"cmd":"/viewings"},{"cmd":"/contacts"},{"cmd":"/thongbao"}]}
  ],
  "modes": {
-  "forward":{"icon":["send"],"title":"Chuyển tiếp hoặc dán tin đăng","soon":false,"acc":"blue",
+  "forward":{"icon":["send"],"title":"Thêm căn: chuyển tiếp hoặc dán tin","soon":false,"acc":"blue",
    "steps":["Chuyển tiếp hoặc dán bài vào chat bot","Kiểm thẻ, bấm Đúng rồi, lưu tin","Trả lời tối đa 2 câu hỏi phần thiếu"],
    "limit":"Chưa bấm lưu thì căn chưa vào kho"},
   "group":{"icon":["users"],"title":"Thêm bot vào nhóm Telegram","soon":false,"acc":"orange",
@@ -25,8 +25,8 @@
   "inline":{"icon":["search"],"title":"Gõ @bot trong mọi chat","soon":true,"acc":"purple",
    "steps":["Gõ @tênbot và từ khóa: 2pn sơn trà","Chọn căn; đuôi en, ko, zh, ru đổi ngôn ngữ","Thẻ có ảnh, tóm tắt, nút Xem căn"],
    "limit":"Chỉ căn có giá và ảnh; cần bật /setinline"},
-  "appsend":{"icon":["send"],"title":"Mini app: chọn căn để gửi","soon":false,"acc":"blue",
-   "steps":["Quản lý căn, mở căn, bấm Gửi khách","Hoặc Quản lý khách, mở khách, bấm Gửi căn","Chọn căn rồi bấm Gửi N căn"],
+  "appsend":{"icon":["send"],"title":"Gửi cho khách bằng mini app","soon":false,"acc":"blue",
+   "steps":["Quản lý căn, mở căn, bấm Gửi khách","Hoặc mở khách, bấm Gửi căn","Chọn căn rồi bấm Gửi N căn"],
    "limit":"Bot và app không tự nhắn khách"},
   "guest":{"icon":["messageCircle"],"title":"Gọi @bot trả lời khách","soon":true,"acc":"red",
    "steps":["Trả lời tin khách bằng @bot trong chat","Bot so nhu cầu với kho của mình","Bot đăng câu trả lời, tối đa 3 căn"],
@@ -34,8 +34,14 @@
   "secretary":{"icon":["clock"],"title":"Thư ký Telegram Business","soon":true,"acc":"teal",
    "steps":["Telegram Business, Chatbots, chọn bot","Khách nhắn, im 60 giây thì có thẻ riêng","Bấm Gửi câu hỏi, Gửi căn hợp hoặc Bỏ qua"],
    "limit":"Chỉ trả lời trong 24 giờ sau tin cuối khách"},
+  "viewing":{"icon":["calendar"],"title":"Đặt lịch xem","soon":false,"acc":"purple",
+   "steps":["Mở căn, bấm Hẹn xem","Chọn khách, ngày và giờ","Lịch hôm nay hiện ở trang chính"],
+   "limit":"Lịch sắp tới xem bằng lệnh /viewings"},
+  "fresh":{"icon":["bell"],"title":"Giữ tin mới","soon":false,"acc":"green",
+   "steps":["Căn quá 7 ngày chưa xác nhận bị nhắc","Nhắc hiện ở trang chính","Xác nhận còn trống hoặc đã thuê"],
+   "limit":"Căn quá 60 ngày chưa xác nhận bị ẩn"},
   "appmanage":{"icon":["home"],"title":"Mini app: quản lý căn, khách, lịch","soon":false,"acc":"blue",
-   "steps":["Nút Menu hoặc /menu mở trang chính","Quản lý căn, Quản lý khách, Hẹn xem","Cài đặt: bộ màu, kiểu danh sách, liên kết"],
+   "steps":["Nút Menu hoặc /menu mở trang chính","Quản lý căn, Quản lý khách, Hồ sơ","Cài đặt: bộ màu, kiểu danh sách, liên kết"],
    "limit":"Mọi tin gửi khách do môi giới bấm gửi"}
  }
 }

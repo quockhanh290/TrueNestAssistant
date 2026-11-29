@@ -1,5 +1,7 @@
 # Trợ giúp: mục "Các cách dùng bot" (MẪU 29/11/2026, chưa code thật)
 
+## BỎ KHỐI "BỐN VIỆC THƯỜNG LÀM" (Khanh 29/11): bốn việc chuyển vào danh mục, dòng đầu hoặc gộp. Thêm căn = dòng chế độ chuyển tiếp/dán (Đăng căn, dòng đầu); Gửi cho khách = dòng mini app gửi (Gửi căn cho khách, dòng đầu); Đặt lịch xem và Giữ tin mới = hai dòng đầu của Quản lý (bằng chứng: pages-settings.js:715-719, core/config.py:27 NUDGE_DAYS=7). Số dòng: 6, 4, 2, 8. Trang đầu chỉ còn 4 danh mục + Tất cả lệnh.
+
 ## BẢN GOM DANH MỤC (Khanh: "hơi dài, gom lại theo danh mục"), thay bố cục mô tả bên dưới
 - Trang đầu: 4 danh mục + dòng "Tất cả lệnh ›", vừa khung 390x844 không cuộn (test đo): Đăng căn (chuyển tiếp/dán, bot trong nhóm, cầu Zalo/WA, /macdinh /edit /huy), Gửi căn cho khách (@bot inline, mini app chọn căn để gửi, /shares /templates), Trả lời khách (Guest, Thư ký), Quản lý (mini app căn/khách/lịch, /menu /clients /viewings /contacts /thongbao).
 - Chạm danh mục: mỗi chế độ hoặc lệnh một dòng. Chạm chế độ: 3 bước + 1 dòng giới hạn, mỗi dòng vừa 1 dòng 390px (test đo không bị cắt "…"). Lệnh: một dòng, chạm để chép. Lệnh còn lại (/commission, /matchstats, /phone, /moi, /help, /link…) ở trang con "Tất cả lệnh" = danh sách lệnh cũ.

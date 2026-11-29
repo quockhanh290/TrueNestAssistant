@@ -49,6 +49,8 @@ INJECT = """([data, cmds, css]) => {
   });
   var all = UI.row({ icon: 'clipboard', label: 'Tất cả lệnh', btn: 'data-hm-all' });
   var page = document.querySelector('.v3-page');
+  var four = [].slice.call(page.querySelectorAll('.tn-sec')).filter(function (e) { return e.textContent.indexOf('Bốn việc') >= 0; })[0];
+  if (four) { four.nextElementSibling.remove(); four.remove(); }
   var h1 = page.querySelector('.v3-h1');
   h1.insertAdjacentHTML('afterend', '<div class="tn-rows">' + cats.join('') + all + '</div>');
   page.addEventListener('click', function (e) {
