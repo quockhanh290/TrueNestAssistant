@@ -421,6 +421,12 @@
     /** POST /api/viewing/<id>/reschedule { date:'YYYY-MM-DD', time:'HH:MM' (giờ VN) } -> { id, status:'scheduled', viewing, warnings?, warning_vi? }. */
     rescheduleViewing: function (id, date, time, key) { return request('POST', '/api/viewing/' + seg(id) + '/reschedule', null, { date: date, time: time }, { 'Idempotency-Key': key || newKey() }); },
     /** POST /api/viewing/<id>/decline {} -> { id, status:'cancelled', viewing }. */
+    /** OUTCOMEUI: GET /api/viewing/<id>/outcome -> { viewing_id, client_id, client_name, scheduled_at, status, happened, open, homes:[{listing_id,title,sub,photo,outcome}] } | 404 (không phải buổi khách TrueNest của môi giới này). */
+    viewingOutcome: function (id) { return request('GET', '/api/viewing/' + seg(id) + '/outcome'); },
+    /** OUTCOMEUI: POST /api/viewing/<id>/outcome { listing_id, outcome: closed|closing|considering|dropped } -> { ok, offer_deal, client_id }. Lỗi 400 viewing_no_show | listing_not_in_viewing, 404. */
+    saveViewingOutcome: function (id, listingId, outcome, key) { return request('POST', '/api/viewing/' + seg(id) + '/outcome', null, { listing_id: listingId, outcome: outcome }, { 'Idempotency-Key': key || newKey() }); },
+    /** OUTCOMEUI: POST /api/viewing/<id>/outcome { no_show: true } -> { ok, no_show, client_id } | 409 has_outcome | 404. Cùng các bước như nút Khách không đến của bot. */
+    viewingNoShow: function (id, key) { return request('POST', '/api/viewing/' + seg(id) + '/outcome', null, { no_show: true }, { 'Idempotency-Key': key || newKey() }); },
     declineViewing: function (id, key) { return request('POST', '/api/viewing/' + seg(id) + '/decline', null, {}, { 'Idempotency-Key': key || newKey() }); },
     /** GET /api/posts -> { items:[{listing_id,title,price,price_vnd,district,cover,status,langs[],vi_text,confirmed_at}], total } */
     posts: function () { return request('GET', '/api/posts'); },
