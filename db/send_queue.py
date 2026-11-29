@@ -12,6 +12,8 @@ MAX_ATTEMPTS = 5
 SHARE_BOOKING_KINDS = ("share_booking_created", "share_booking_nudge", "share_booking_expired",
                        "share_booking_cancelled")
 OVERALL_PER_SECOND = 25
+# Cancellations change what the broker does today, so they are never held (like the viewing reminder).
+QUIET_EXEMPT_KINDS = {"renter_viewing_cancelled", "share_booking_cancelled"}
 REQUEUE_KINDS = {"renter_viewing_ask", "renter_viewing_nudge",
                  "renter_viewing_cancelled"}
 
@@ -78,6 +80,14 @@ async def send_due(send, *, now=None, path=None):
                            "share_booking_expired"):
             from renter import renter_notify
             due = renter_notify.quiet_until(now)
+            if due > now:
+                with closing(connect(path)) as conn:
+                    conn.execute("UPDATE send_queue SET next_try_at=? WHERE id=?", (due, row["id"]))
+                    conn.commit()
+                continue
+        if row["kind"] not in QUIET_EXEMPT_KINDS:      # SIMFIX 2: the broker's own quiet hours
+            from . import notify
+            due = notify.broker_quiet_until(row["broker_id"], now, path)
             if due > now:
                 with closing(connect(path)) as conn:
                     conn.execute("UPDATE send_queue SET next_try_at=? WHERE id=?", (due, row["id"]))

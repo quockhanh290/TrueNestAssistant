@@ -56,6 +56,11 @@ class ReminderSender:
                    max_attempts=1, parse_mode="HTML", on_sent=None, now=None):
         now = now or vntime.now()
         now_ts = vntime.to_ts(now)
+        # SIMFIX 2: the broker's own quiet hours hold every automatic message except the viewing reminder
+        # (owner 25/10). Nothing is logged: the handler offers it again on the next tick, so it goes out
+        # as soon as the quiet hours end, while the handler's own window is still open.
+        if kind != "viewing_pre" and db.broker_quiet_until(broker_id, now_ts) > now_ts:
+            return "deferred_quiet"
         if not remind_budget.may_send(broker_id, kind, now):
             for ref_id, window_key in keys:
                 remindlog.record_skip(kind, ref_id, window_key, broker_id,

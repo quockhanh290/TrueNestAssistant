@@ -802,7 +802,8 @@ def broker_page(broker_id, request_id, now=None, path=None):
         for row in conn.execute("SELECT slot_at FROM renter_availability WHERE request_id=? ORDER BY slot_at", (request_id,)):
             value = row[0]
             state = "too_soon" if value < now + MIN_NOTICE else (
-                "taken" if any(abs(value - other) < 3600 for other in booked) else "free")
+                "taken" if any(abs(value - other) < 3600 for other in booked)
+                or _broker_busy(conn, broker_id, value) else "free")
             slots.append({"slot_at": value, "state": state})
         return {"request": request_id, "homes": homes, "slots": slots,
                 "title": renter_text.pick_title_text(len(homes), "vi"),
@@ -852,6 +853,13 @@ def _append_client_note(conn, broker_id, client_id, line, now):
                  (combined, now, client_id, broker_id))
 
 
+def _broker_busy(conn, broker_id, slot_at):
+    """True when this broker already has a live viewing within an hour of the slot, for any request."""
+    return bool(conn.execute(
+        "SELECT 1 FROM viewings WHERE broker_id=? AND status IN ('scheduled','pending')"
+        " AND ABS(scheduled_at-?)<3600", (broker_id, slot_at)).fetchone())
+
+
 def confirm(broker_id, request_id, slot_at, now=None, path=None, agreed_prices=None, listing_ids=None):
     renter.migrate(path)
     now = _stamp(_now() if now is None else now)
@@ -875,7 +883,7 @@ def confirm(broker_id, request_id, slot_at, now=None, path=None, agreed_prices=N
                 return {"error": "bad_slot"}, 400
             clash = conn.execute("SELECT 1 FROM renter_contact_intents WHERE request_id=? AND status='booked'"
                                  " AND ABS(slot_at-?)<3600", (request_id, slot_at)).fetchone()
-            if clash:
+            if clash or _broker_busy(conn, broker_id, slot_at):    # SIMFIX: the broker's other renters count too
                 return {"error": "slot_taken"}, 409
             lines = broker_lines(conn, request_id, broker_id, path)
             chosen_ids = None

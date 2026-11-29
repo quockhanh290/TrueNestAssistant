@@ -217,7 +217,8 @@ def test_no_phone_in_the_public_or_private_answers(app):
 
 
 # ---- survivors of the first mutation run (M28b, M39b, M44b, M50a, M53, Y13)
-def test_a_correction_inside_the_window_of_the_third_edit_is_still_allowed(rw):
+def test_a_correction_inside_the_window_of_the_third_edit_is_now_refused(rw):
+    # SIMFIX 5 (Khanh 28/11): was "still allowed"; every edit counts, so the fourth is refused even inside the window.
     rid = rw.request()
     mr = rw.mr_of(rid)
     for price in (14_000_000, 13_000_000):
@@ -225,8 +226,8 @@ def test_a_correction_inside_the_window_of_the_third_edit_is_still_allowed(rw):
         rw.window(mr)
     assert rw.edit(RENTER_TG, rid, {"max_price": 12_000_000})["ok"]
     state = rw.status(rid)
-    assert state["reason"] is None and state["editable"] is True and state["edits_used"] == 3
-    assert rw.edit(RENTER_TG, rid, {"max_price": 11_000_000})["ok"]
+    assert state["reason"] == "limit" and state["editable"] is False and state["edits_used"] == 3
+    assert not rw.edit(RENTER_TG, rid, {"max_price": 11_000_000})["ok"]
     assert rw.mrow(mr)["change_count"] == 3
     rw.window(mr)
     assert rw.status(rid)["reason"] == "limit"
