@@ -680,17 +680,22 @@ async def _photo_into_card_being_edited(ctx, uid, chat_id, reply_to, confirming,
 async def _notify_adopted_photos(ctx, chat_id, listing_id, entry_ids):
     if not entry_ids:
         return
-    # Review #2: every notice owns ITS photos (token in the button), so 3 loose photos after Sửa give 3 buttons and
-    # each one drops only the photo of its own message.
+    await _best_effort(
+        "adopted_photos_notice", ctx.bot.send_message, chat_id,
+        f"Em đã thêm {len(entry_ids)} ảnh vào thẻ này rồi nhé 📸",
+        reply_markup=_unphoto_markup(ctx, listing_id, entry_ids))
+
+
+def _unphoto_markup(ctx, listing_id, entry_ids):
+    """The "Bỏ ảnh vừa thêm" button (paste:unphoto) for photos just added to a card.
+    Review #2: every notice owns ITS photos (token in the button), so 3 loose photos after Sửa give 3 buttons and
+    each one drops only the photo of its own message.  PHOTOFIX7 B: every path that adds photos to a card uses it."""
     book = ctx.user_data.setdefault("adopted_photos", {})
     token = str(ctx.user_data["adopted_photo_seq"] + 1 if ctx.user_data.get("adopted_photo_seq") else 1)
     ctx.user_data["adopted_photo_seq"] = int(token)
     book[f"{listing_id}~{token}"] = list(entry_ids)
-    await _best_effort(
-        "adopted_photos_notice", ctx.bot.send_message, chat_id,
-        f"Em đã thêm {len(entry_ids)} ảnh vào thẻ này rồi nhé 📸",
-        reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton(
-            "Bỏ ảnh vừa thêm", callback_data=f"paste:unphoto:{listing_id}~{token}")]]))
+    return InlineKeyboardMarkup([[InlineKeyboardButton(
+        "Bỏ ảnh vừa thêm", callback_data=f"paste:unphoto:{listing_id}~{token}")]])
 
 
 async def _undo_adopted_photos(q, ctx, uid, payload):
@@ -1602,8 +1607,11 @@ async def kept_paste_callback(update, ctx):
                 + (f"\n{body}" if body else ""),
                 reply_markup=markup)
             return
+        # PHOTOFIX7 B: photos put on the waiting card from the question can be taken back off it.
         await q.edit_message_text(
-            f"Đã thêm {accepted} ảnh vào tin đang xác nhận ✓")
+            f"Đã thêm {accepted} ảnh vào tin đang xác nhận ✓",
+            reply_markup=_unphoto_markup(
+                ctx, listing["id"], [entry["id"] for entry in photos[-accepted:]]))
         return
     if action in ("merge", "nomerge"):
         if not payload.startswith("pd:") or ":pd:" not in payload[3:]:
@@ -2502,20 +2510,48 @@ async def _ask_forward_recent_listing(update, ctx, uid, listing, file_ids):
     entry, created = _store_stray(
         ctx, listing["id"], file_ids, caption="",
         chat_id=update.message.chat.id, uid=uid)
-    if not created:
-        _forward_state(ctx, update.message, "stray", listing_id=listing["id"])
-        return
     label = listing_rules.listing_display_name(listing.get("parsed") or {})
-    await update.message.reply_text(
-        f"Ảnh này cho tin <b>{html.escape(label)}</b> phải không {get_pronoun(uid)}? 🤔",
-        parse_mode="HTML",
-        reply_markup=InlineKeyboardMarkup([
-            [InlineKeyboardButton(
-                "✅ Đúng rồi", callback_data=f"stray:yes:{entry['listing_id']}")],
-            [InlineKeyboardButton(
-                "📝 Tin mới", callback_data=f"stray:new:{entry['listing_id']}")],
-        ]))
+    # PHOTOFIX7 A(1): a forwarded photo joining the open question updates its count instead of staying silent.
+    await _show_stray_question(ctx, uid, update.message.chat.id, entry, label,
+                               update.message.reply_text, edit=not created)
     _forward_state(ctx, update.message, "stray", listing_id=listing["id"])
+
+
+def _stray_question_text(uid, label, count):
+    """PHOTOFIX7 A: the loose-photo question names how many photos wait in it (one photo keeps the old text)."""
+    pn = get_pronoun(uid)
+    lead = "Ảnh này" if count <= 1 else f"{count} ảnh này"
+    return f"{lead} cho tin <b>{html.escape(label)}</b> phải không {pn}? 🤔"
+
+
+def _stray_question_markup(listing_id):
+    return InlineKeyboardMarkup([
+        [InlineKeyboardButton("✅ Đúng rồi", callback_data=f"stray:yes:{listing_id}")],
+        [InlineKeyboardButton("📝 Tin mới", callback_data=f"stray:new:{listing_id}")],
+    ])
+
+
+async def _show_stray_question(ctx, uid, chat_id, entry, label, reply, *, edit):
+    """Ask (or, edit=True, update in place) the 'Ảnh này cho tin X phải không?' question of one stray entry.
+    The message id and time are kept on the entry, so a later photo edits this message and a later post text
+    (join_stray_photos) can close it."""
+    hold = paste_drafts.stray_hold_for_listing(uid, entry["listing_id"])
+    count = len((hold or {}).get("photo_file_ids") or entry.get("file_ids") or [])
+    text = _stray_question_text(uid, label, count)
+    markup = _stray_question_markup(entry["listing_id"])
+    mid = entry.get("message_id")
+    editor = getattr(ctx.bot, "edit_message_text", None)
+    if edit and mid and editor:
+        try:
+            await editor(chat_id=entry.get("chat_id") or chat_id, message_id=mid, text=text,
+                         parse_mode="HTML", reply_markup=markup)
+            log.info("stray question updated uid=%s listing=%s photos=%s", uid, entry["listing_id"], count)
+            return
+        except Exception:
+            log.info("stray question not editable, asking again", exc_info=True)
+    sent = await reply(text, parse_mode="HTML", reply_markup=markup)
+    entry["message_id"] = getattr(sent, "message_id", None)
+    entry["chat_id"] = entry.get("chat_id") or chat_id
 
 
 def _bridge_same_lot(ctx, message_id, kind):
@@ -3111,18 +3147,68 @@ async def join_quiet_photos(update, ctx, uid, text):
         quiet_store.forget_quiet_hold(uid)
         if entry.get("timer"):
             entry["timer"].cancel()
-        chat_id = update.message.chat.id
-        if not await _allow_new_listing(ctx, uid, chat_id, subject="Ảnh"):
-            return True
-        buf = _buffers.get(uid)
-        if buf:
-            await _detach_and_flush_buffer(uid, buf, ctx)
-        next_buf = {"texts": [text], "photos": list(entry["photos"]), "deadline": time.time(),  # ui-timer
-                    "chat_id": chat_id, "photo_ack_sent": True}
-        await _process_buffer(uid, next_buf, ctx, check_rental_relevance=True)
+        await _post_text_with_photos(update, ctx, uid, text, entry["photos"])
         return True
     _quiet_photos[uid] = entry
     return False
+
+
+async def _post_text_with_photos(update, ctx, uid, text, photos):
+    """A short post text that takes held photos: collected like photo + caption (FIX5b tail, shared by PHOTOFIX7)."""
+    chat_id = update.message.chat.id
+    if not await _allow_new_listing(ctx, uid, chat_id, subject="Ảnh"):
+        return
+    buf = _buffers.get(uid)
+    if buf:
+        await _detach_and_flush_buffer(uid, buf, ctx)
+    next_buf = {"texts": [text], "photos": list(photos), "deadline": time.time(),  # ui-timer
+                "chat_id": chat_id, "photo_ack_sent": True}
+    await _process_buffer(uid, next_buf, ctx, check_rental_relevance=True)
+
+
+def _open_stray_question(uid, now=None):
+    """PHOTOFIX7 A(2): the 'Ảnh này cho tin X phải không?' question asked within QUIET_PHOTO_WINDOW, else None.
+    An older one (kept 5 days for Cần xem) never takes a new post's text (same window as FIX5b's old question)."""
+    return paste_drafts.fresh_stray_hold(uid, QUIET_PHOTO_WINDOW, now=now)
+
+
+def stray_text_takes_photos(uid, text):
+    """bot.on_text gate (PHOTOFIX7 A(2)): a stray question is open and this text is ANOTHER home's post (price and
+    a street/building other than the asked listing's, or a full post: listing_rules.photo_first_text_is_post).
+    A price fix or the same street keeps the question as it was."""
+    hold = _open_stray_question(uid)
+    if not hold:
+        return False
+    return listing_rules.photo_first_text_is_post(text, db.get_listing(hold["suggested_listing_id"]))
+
+
+async def join_stray_photos(update, ctx, uid, text):
+    """PHOTOFIX7 A(2): the photos of the open stray question go with the new post; the question is closed."""
+    hold = _open_stray_question(uid)
+    if not hold:
+        return False
+    taken = review_queue.take_stray(uid, hold["id"])
+    if not taken.get("ok"):
+        return False
+    listing_id = hold["suggested_listing_id"]
+    entry = _take_stray(ctx, listing_id) or {}
+    photos = list(taken["hold"].get("photo_file_ids") or [])
+    chat_id = update.message.chat.id
+    log.info("stray question joined post text uid=%s listing=%s photos=%s", uid, listing_id, len(photos))
+    closed = f"Em đã ghép {len(photos)} ảnh này vào bài mới {get_pronoun(uid)} vừa gửi ✓"
+    mid = entry.get("message_id")
+    editor = getattr(ctx.bot, "edit_message_text", None)
+    if mid and editor:
+        await _best_effort("stray_closed", editor, chat_id=entry.get("chat_id") or chat_id,
+                           message_id=mid, text=closed)
+    recent = db.list_broker_listings(
+        uid, limit=1, statuses=["submitted", "draft", "pending_info", "rented", "expired"])
+    if recent and db._now() - (recent[0].get("created_at") or 0) >= 7200:
+        recent = []
+    if await route_photo_intake(update, ctx, uid, text, photos, recent_listing=bool(recent)):
+        return True
+    await _post_text_with_photos(update, ctx, uid, text, photos)
+    return True
 
 
 def _quiet_card(ctx):
@@ -6186,6 +6272,8 @@ async def _handle_confirm_photo(update, ctx, confirming, file_id, caption):
         prefix + f"Đã thêm ảnh ✓ (tổng {len(photos)} ảnh)\n\n" + t,
         reply_markup=kb)
     _remember_summary_card(uid, update.effective_chat.id, listing_id, sent)
+    # PHOTOFIX7 B: a photo that went onto the waiting card without Sửa can be taken back off it (paste:unphoto).
+    await _notify_adopted_photos(ctx, update.effective_chat.id, listing_id, [photos[-1]["id"]])
 
 
 def _question_text(pn):
@@ -7621,17 +7709,11 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
                 entry, created = _store_stray(
                     ctx, lst["id"], [file_id], caption=caption,
                     chat_id=msg.chat.id, uid=uid)
-                if not created and not caption:
-                    return
-                await update.message.reply_text(
-                    f"Ảnh này cho tin <b>{html.escape(label)}</b> phải không {get_pronoun(uid)}? 🤔",
-                    parse_mode="HTML",
-                    reply_markup=InlineKeyboardMarkup([
-                        [InlineKeyboardButton("✅ Đúng rồi",
-                                              callback_data=f"stray:yes:{entry['listing_id']}")],
-                        [InlineKeyboardButton("📝 Tin mới",
-                                              callback_data=f"stray:new:{entry['listing_id']}")],
-                    ]))
+                # PHOTOFIX7 A(1): a photo that joins the open question is no longer silent; the question shows
+                # the new count (edited in place, a new question only when the old message cannot be edited).
+                await _show_stray_question(
+                    ctx, uid, msg.chat.id, entry, label,
+                    update.message.reply_text, edit=not created and not caption)
                 return
         _buffers[uid] = {"texts": [caption] if caption else [],
                          "photos": [file_id],
