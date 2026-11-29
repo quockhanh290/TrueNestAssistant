@@ -72,7 +72,7 @@ def test_threshold_is_the_shared_refresh_window(world, monkeypatch):
 def test_ask_opens_for_due_copies_only_and_sends_nothing_at_once(world):
     world.add("kx", A, ["X1"])
     world.add("ky", B, ["Y1"])
-    _age(world, "kx", 20)
+    _age(world, "kx", 15)
     _age(world, "ky", 3)
     now = time.time()
     ka().tick(path=world.path, now=now)
