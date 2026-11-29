@@ -236,3 +236,71 @@ def test_startapp_code_vo_maps_to_outcome_route():
               "const re=eval(m[1]);const r=re.exec('vo_0123456789ab');console.log('/viewings/vw:'+r[1]+'/outcome', re.test('vo_xyz'))")
     out = subprocess.run(["node", "-e", script, str(ROOT / "webapp/static/v2/router.js")], capture_output=True, text=True, timeout=30).stdout.split()
     assert out == ["/viewings/vw:0123456789ab/outcome", "false"], out
+
+
+# ---- OUTCOMEUI review fixes (29/11): the app and the bot never overwrite each other -------------------------------
+def _sent_edits(h, monkeypatch):
+    import asyncio
+    from broker_clients import feat_match
+    edits = []
+
+    async def fake_edit(self, chat_id=None, message_id=None, text=None, **kw):
+        edits.append({"chat_id": chat_id, "message_id": message_id, "text": text})
+
+    monkeypatch.setattr(type(h.ctx(0).bot), "edit_message_text", fake_edit)
+
+    def flush():
+        asyncio.run(feat_match.send_outbox_notifications(h.ctx(0)))
+        return edits
+    return flush
+
+
+def _remember_home_messages(vid, n=2):
+    from db import deal_outcome
+    for i in range(n):
+        deal_outcome.record_home_message(vid, i, OWNER, 9000 + i)
+
+
+def test_app_save_retires_only_that_homes_bot_question(h, monkeypatch):
+    lids, a, _b = _two_viewings(h)
+    _remember_home_messages(a["viewing_id"])
+    flush = _sent_edits(h, monkeypatch)
+    h.web("POST", f"/api/viewing/{a['viewing_id']}/outcome", {"listing_id": lids[1], "outcome": "closed"})
+    edits = flush()
+    assert [(e["message_id"], e["text"]) for e in edits] == [(9001, "✓ Đã ghi: khách đã chốt")]
+
+
+def test_old_bot_button_does_not_overwrite_an_app_result(h):
+    lids, a, _b = _two_viewings(h)
+    h.web("POST", f"/api/viewing/{a['viewing_id']}/outcome", {"listing_id": lids[0], "outcome": "closed"})
+    out = h.tap(OWNER, f"dol:dropped:{a['viewing_id']}:0")        # the stale message still had four buttons
+    assert _outcomes(a["viewing_id"]) == {lids[0]: "closed"}
+    assert any("đã ghi khách đã chốt rồi" in (e.get("text") or "") for e in out), out
+    h.tap(OWNER, f"dol:considering:{a['viewing_id']}:1")          # a home with no result still records
+    assert _outcomes(a["viewing_id"])[lids[1]] == "considering"
+
+
+def test_app_no_show_retires_every_bot_question(h, monkeypatch):
+    _lids, a, _b = _two_viewings(h)
+    _remember_home_messages(a["viewing_id"])
+    flush = _sent_edits(h, monkeypatch)
+    h.web("POST", f"/api/viewing/{a['viewing_id']}/outcome", {"no_show": True})
+    assert sorted((e["message_id"], e["text"]) for e in flush()) == [(9000, "✓ Khách không đến"), (9001, "✓ Khách không đến")]
+
+
+def test_happened_false_open_viewing_is_not_labelled_answered(h):
+    _lids, a, _b = _two_viewings(h)
+    h.web("POST", f"/api/viewing/{a['viewing_id']}/outcome", {"happened": False})
+    status, body = h.web("GET", "/api/viewings")
+    row = next(v for v in body["viewings"] if v["id"] == a["viewing_id"])
+    assert row["outcome_happened"] is False                       # the page keeps the old buttons, not "Đã ghi kết quả"
+    assert "outcome_happened" in (V3 / "pages-viewings.js").read_text(encoding="utf-8")
+
+
+def test_cancelled_viewing_get_is_not_open(h):
+    _lids, a, _b = _two_viewings(h)
+    from listings import write_core
+    write_core.close_viewing(OWNER, a["viewing_id"], "cancelled")
+    status, body = h.web("GET", f"/api/viewing/{a['viewing_id']}/outcome")
+    assert status == 200 and body["status"] == "cancelled" and body["open"] is False
+    assert "Lịch này đã huỷ" in (V3 / "pages-viewing-outcome.js").read_text(encoding="utf-8")

@@ -1310,6 +1310,18 @@ async def send_outbox_notifications(ctx):
                         reply_markup=InlineKeyboardMarkup([[
                             InlineKeyboardButton("🎁 Dùng thử 14 ngày", callback_data="premium:trial")
                         ]]))
+            elif n["ntype"] == "viewing_home_done":
+                # OUTCOMEUI: the app saved a home's result (or no-show): retire the bot's question message(s).
+                from db import deal_outcome
+                payload = n.get("payload") or {}
+                for sent in deal_outcome.home_messages(payload.get("viewing_id")):
+                    if payload.get("home_index") is not None and sent["home_index"] != payload["home_index"]:
+                        continue
+                    try:
+                        await ctx.bot.edit_message_text(chat_id=sent["chat_id"], message_id=sent["message_id"],
+                                                        text=payload.get("text") or "✓ Đã ghi", reply_markup=None)
+                    except Exception as e2:
+                        log.warning("viewing_home_done edit failed: %s", e2)
             elif n["ntype"] == "deal_changed":
                 audit_id = (n.get("payload") or {}).get("audit_id")
                 rows = db.audit_for_admin(0)

@@ -89,7 +89,8 @@ def truenest_flags(broker_id, viewing_ids, path=None):
                 continue
             state = _state(conn, vid)
             answered = state is not None and state["happened"] is not None and not _unanswered(conn, vid)
-            out[vid] = {"truenest": True, "open": not answered}
+            out[vid] = {"truenest": True, "open": not answered,
+                        "happened": None if state is None or state["happened"] is None else bool(state["happened"])}
     return out
 
 

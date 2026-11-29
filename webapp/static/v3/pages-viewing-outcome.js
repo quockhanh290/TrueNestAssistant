@@ -80,6 +80,7 @@
     }
     function emptyView(d) {
       var no = d.happened === false;
+      if (d.status === 'cancelled' && !no) return UI.msg('search', 'Lịch này đã huỷ', esc('Buổi xem này đã bị huỷ nên không ghi kết quả được. Xem lại ở Lịch xem.'), goBtn('/viewings?tab=past', 'Về lịch xem'), 'alert');
       return UI.msg('check', no ? 'Buổi xem này đã ghi khách không đến' : 'Buổi xem này đã có kết quả',
         esc(no ? 'Lịch đã chuyển sang Đã hủy. Xem lại ở Lịch xem.' : 'Bạn đã xử lý câu này rồi. Xem lại kết quả ở Lịch xem.'), goBtn('/viewings?tab=past', 'Về lịch xem'));
     }

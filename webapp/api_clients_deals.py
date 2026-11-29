@@ -709,6 +709,7 @@ def _viewing_item(v, listings, flags=None):
         # OUTCOMEUI: a TrueNest viewing (released renter contact) is answered per home on /viewings/:id/outcome
         "truenest": bool((flags or {}).get(v["id"])),
         "outcome_open": bool((flags or {}).get(v["id"], {}).get("open")),
+        "outcome_happened": (flags or {}).get(v["id"], {}).get("happened"),
         **({"request_id": v["request_id"]} if v.get("request_id") else {}),
     }
 
@@ -1318,12 +1319,37 @@ def viewing_outcome_api(broker_id, viewing_id, data):
                 raise db.FieldError("listing_id", "required")
             result = deal_outcome.record_listing_outcome(
                 broker_id, viewing_id, data["listing_id"], data.get("outcome"), "webapp")
+            _retire_home_messages(broker_id, viewing_id, data["listing_id"], data.get("outcome"))
             return {"ok": True, **result}, 200
     except LookupError:
         return {"error": "not_found"}, 404
     except ValueError as exc:
         return {"error": str(exc) or "bad_value"}, 400
     return {"error": "nothing_to_change"}, 400
+
+
+def _retire_home_messages(broker_id, viewing_id, listing_id, outcome):
+    """OUTCOMEUI: a result written from the app retires the bot's per-home question(s) so an old button cannot overwrite it.
+    The bot sends the edit (outbox row `viewing_home_done`, handled in feat_match.send_outbox_notifications);
+    listing_id None = the whole viewing (no-show). Never fails the save."""
+    try:
+        from db import deal_outcome
+        from reminders import feat_remind_viewings
+        index = None
+        if listing_id is not None:
+            viewing = db.get_viewing(viewing_id) or {}
+            ids = viewing.get("listing_ids") or []
+            if listing_id not in ids:
+                return
+            index = ids.index(listing_id)
+            text = "✓ Đã ghi: " + feat_remind_viewings.OUTCOME_DONE.get(outcome, str(outcome))
+        else:
+            text = "✓ Khách không đến"
+        if deal_outcome.home_messages(viewing_id):
+            db.queue_notification("viewing_home_done", payload={
+                "viewing_id": viewing_id, "broker_id": broker_id, "home_index": index, "text": text})
+    except Exception:
+        pass
 
 
 def _truenest_no_show(broker_id, viewing_id):
@@ -1342,6 +1368,7 @@ def _truenest_no_show(broker_id, viewing_id):
     if not result.get("ok"):
         return _viewing_refusal_response(result)
     recorded = deal_outcome.record_happened(broker_id, viewing_id, False, "webapp", first_only=True)
+    _retire_home_messages(broker_id, viewing_id, None, None)
     v = db.get_viewing(viewing_id) or {}
     return {"ok": True, "no_show": True, "viewing_id": viewing_id, "client_id": v.get("client_id"),
             "client_name": v.get("client_name") or "", "changed": recorded["changed"]}, 200
@@ -1373,7 +1400,8 @@ def viewing_outcome_info_api(broker_id, viewing_id):
     return {"viewing_id": viewing_id, "client_id": info["intent"].get("client_id"),
             "client_name": viewing.get("client_name") or "", "scheduled_at": viewing.get("scheduled_at"),
             "status": viewing.get("status"), "happened": info["happened"],
-            "open": not deal_outcome.is_answered(viewing_id), "homes": homes}, 200
+            "open": viewing.get("status") != "cancelled" and not deal_outcome.is_answered(viewing_id),
+            "homes": homes}, 200
 
 
 def rented_by_api(broker_id, listing_id, data):

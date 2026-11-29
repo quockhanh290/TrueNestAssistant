@@ -47,7 +47,7 @@
    * thành "Ghi kết quả", mở thẳng /viewings/:id/outcome (Hub > Lịch xem > dòng = 2 chạm). Buổi khách riêng giữ nguyên. */
   function outcomeOpen(v, kind) { return v.truenest === true && v.outcome_open === true && v.status === 'scheduled' && (kind === 'await' || kind === 'past'); }
   /* Đã ghi đủ kết quả từng căn (bot hoặc app) nhưng buổi vẫn "scheduled": không còn câu hỏi, bỏ nút Đã xem / Khách không đến cũ. */
-  function outcomeDone(v, kind) { return v.truenest === true && v.outcome_open === false && v.status === 'scheduled' && (kind === 'await' || kind === 'past'); }
+  function outcomeDone(v, kind) { return v.truenest === true && v.outcome_open === false && v.outcome_happened !== false && v.status === 'scheduled' && (kind === 'await' || kind === 'past'); }
   function outcomePath(v) { return '/viewings/' + encodeURIComponent(v.id) + '/outcome'; }
   function actionsHtml(v, kind) {
     if (outcomeOpen(v, kind)) return '<div class="v3-vw__act">' + goLink(outcomePath(v), I.check(16) + 'Ghi kết quả', 'tn-btn tn-btn--primary v3-vw__btn v3-vw__btn--primary', ' data-outcome="' + esc(v.id) + '"') + '</div>';
