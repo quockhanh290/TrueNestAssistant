@@ -1,5 +1,6 @@
 """Rule J in the client bot: k_ codes, pins and 'Xin xem'. Spec 2.J."""
 import asyncio
+import datetime
 import types
 
 from khorule_renter_harness import (  # noqa: F401
@@ -27,7 +28,23 @@ class Chat:
 
 def attach(rw, lid):
     from db import public_stock
-    Chat(rw).tap("rb:kp:" + public_stock.start_code(lid))
+    chat = Chat(rw)
+    chat.tap("rb:kp:" + public_stock.start_code(lid))
+    # UX bot khach dot 1 (feat_renter.py:1133, 1687): the pin is written when the renter sends (rb:ok), and
+    # sending needs one viewing slot. The bot's check_band reads vntime.now() (real clock; the world fixes only
+    # time.time), so the slot is 3 days ahead of the real day; the draft token is read off the last buttons.
+    token = chat.out[-1]["markup"].inline_keyboard[0][0].callback_data.split(":")[2]
+    from db import vntime
+    day = vntime.now().date() + datetime.timedelta(days=3)
+    chat.tap("rb:kw:%s:%s:m" % (token, day.strftime("%Y%m%d")))
+    # the contact steps want typed text; the draft is moved to the confirm step the way _save does (rb:ok only
+    # works at "confirm", feat_renter.py:1583)
+    stamp = vntime.now().timestamp()
+    draft = prod("db.renter").get_draft(UID, stamp)
+    prod("db.renter").save_draft(UID, draft["token"], "confirm",
+                                 dict(draft["parsed_fields"], kho_channel="phone", kho_contact="0909000111"),
+                                 draft["original_text"], draft["language"], stamp)
+    chat.tap("rb:ok:" + token)
 
 
 def units(rw):

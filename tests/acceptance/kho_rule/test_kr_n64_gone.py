@@ -92,7 +92,8 @@ def test_n64_gone_the_invitation_and_the_reminder_still_go_out(app, rw, how):
     bot = rw.deliver()
     [call] = to(bot.calls)
     assert re.search(words(LOWEST, own=said(OWN)), call["text"]), call["text"]
-    assert "pick" in str(whole(call)), "the button to take the time"
+    # the button is now a web_app link to the pending-viewings page (renter_text.BROKER_VIEWING_TEXT "button")
+    assert "/v2/viewings?tab=pending" in str(whole(call)), "the button to take the time"
     silent(whole(call))
     [text] = texts(nudged(rw, bot))
     assert re.fullmatch(words(REMINDER, n=1), text.strip()), text
