@@ -201,13 +201,13 @@
         U3.tile({ to: '/listings', icon: 'building', acc: 'blue', label: 'Căn đang đăng', value: num(d.listed_count) || num(c.listings), hint: 'trong kho' }) +
         U3.tile({ to: '/clients', icon: 'users', acc: 'orange', label: 'Khách cần căn', value: num(d.open_clients_total), hint: fu.length ? fu.length + ' cần theo dõi' : 'đang chờ căn' }) +
         U3.tile({ to: '/viewings', icon: 'calendar', acc: 'purple', label: 'Lịch xem', value: num(c.viewings_upcoming), hint: 'sắp tới' }) +
-        U3.tile({ to: '/deals', icon: 'card', acc: 'green', label: 'Phí đã chốt', value: UI.fmtMoney(ms.total_commission_vnd || 0), hint: 'tháng này' }) + '</div>';
+        U3.tile({ to: '/deals', icon: 'card', acc: 'green', label: 'Hoa hồng đã chốt', value: UI.fmtMoney(ms.total_commission_vnd || 0), hint: 'tháng này' }) + '</div>';
     }
     var vs = RANGES.filter(function (r) { return r[0] === cur; })[0][2], t = function (k) { return tr[k] || {}; };
     var out = deltaTile({ to: '/listings', icon: 'building', acc: 'blue', label: 'Căn đang đăng', value: num(t('listings').value), series: t('listings').series }, t('listings').delta, 'căn mới') +
       deltaTile({ to: '/clients', icon: 'users', acc: 'orange', label: 'Khách cần căn', value: num(t('clients').value), series: t('clients').series }, t('clients').delta, 'khách mới') +
       deltaTile({ to: '/viewings', icon: 'calendar', acc: 'purple', label: 'Lịch xem', value: num(t('viewings').value), series: t('viewings').series }, t('viewings').delta, vs);
-    if (tr.fee) out += deltaTile({ to: '/deals', icon: 'card', acc: 'green', label: 'Phí đã chốt', value: UI.fmtMoney(tr.fee.value || 0), series: tr.fee.series }, tr.fee.delta, vs, UI.fmtMoney);
+    if (tr.fee) out += deltaTile({ to: '/deals', icon: 'card', acc: 'green', label: 'Hoa hồng đã chốt', value: UI.fmtMoney(tr.fee.value || 0), series: tr.fee.series }, tr.fee.delta, vs, UI.fmtMoney);
     return '<div class="v3-tiles">' + out + '</div>';
   }
   function dashEmpty(d) {
