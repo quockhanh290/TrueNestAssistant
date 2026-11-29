@@ -98,13 +98,14 @@ html{scroll-snap-type:y proximity}
 .dm-hd b{display:block;font:600 4cqw/1.2 'Be Vietnam Pro',sans-serif;color:var(--b-ink)}.dm-hd small{font-size:3.2cqw;color:var(--b-ink-2)}
 .dm-msgs{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:2cqw 2.6cqw}
 .dm-in{margin-top:auto;display:flex;flex-direction:column;gap:1.3cqw}
-.dm-m{max-width:88%;padding:1.8cqw 2.6cqw 1.1cqw;border-radius:3.9cqw;border:1px solid var(--b-line);font:3.7cqw/1.38 'Be Vietnam Pro',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
-.dm-m.in{align-self:flex-start;background:var(--b-surface);border-bottom-left-radius:1cqw}
-.dm-m.out{align-self:flex-end;background:var(--b-primary);color:var(--b-on-primary);border-bottom-right-radius:1cqw}
+.dm-g{display:flex;flex-direction:column;gap:.8cqw;width:fit-content;max-width:88%}.dm-g.in{align-self:flex-start}.dm-g.out{align-self:flex-end}
+.dm-m{padding:1.8cqw 2.6cqw 1.1cqw;border-radius:3.9cqw;border:1px solid var(--b-line);font:3.7cqw/1.38 'Be Vietnam Pro',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.dm-m.in{background:var(--b-surface);border-bottom-left-radius:1cqw}
+.dm-m.out{background:var(--b-primary);color:var(--b-on-primary);border-bottom-right-radius:1cqw}
 .dm-m img{display:block;width:100%;height:auto;border-radius:2.6cqw;margin-bottom:1.3cqw}
 .dm-fwd{font-size:3.2cqw;color:var(--b-link);border-left:.8cqw solid var(--b-link);padding-left:1.8cqw;margin-bottom:1.3cqw;white-space:normal}
 .dm-t{display:block;text-align:right;font-size:2.8cqw;margin-top:.3cqw;color:var(--b-ink-3)}.dm-m.out .dm-t{color:var(--b-on-primary)}
-.dm-kb{align-self:flex-start;width:88%;display:flex;flex-direction:column;gap:.8cqw}.dm-kr{display:flex;gap:.8cqw}
+.dm-kb{width:100%;display:flex;flex-direction:column;gap:.8cqw}.dm-kr{display:flex;gap:.8cqw}
 .dm-kr span{flex:1;min-width:0;text-align:center;background:var(--b-surface-2);color:var(--b-ink);border:1px solid var(--b-line);border-radius:2.3cqw;padding:1.8cqw 1cqw;font:500 3.45cqw/1.2 'Be Vietnam Pro',sans-serif;overflow-wrap:anywhere;transition:background .2s,color .2s}
 .dm-kr span.on{background:var(--b-primary);color:var(--b-on-primary)}
 .dm-cmp{flex:none;height:13.8cqw;background:var(--b-surface);border-top:1px solid var(--b-line);display:flex;align-items:center;padding:0 3.6cqw;font:3.8cqw 'Be Vietnam Pro',sans-serif;color:var(--b-ink-3)}

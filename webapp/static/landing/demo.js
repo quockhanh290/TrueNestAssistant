@@ -43,11 +43,12 @@
       if (s.fwd) html += '<div class="dm-fwd">Chuyển tiếp từ<br><b>' + esc(s.fwd) + '</b></div>';
       if (s.photo) html += '<img src="' + s.photo + '" alt="" width="420" height="315">';
       html += esc(s.text) + '<span class="dm-t">09:41</span>';
-      m.innerHTML = html; L.appendChild(m);
+      m.innerHTML = html;
+      var g = h('div', 'dm-g ' + (s.d === 'me' ? 'out' : 'in')); g.appendChild(m); L.appendChild(g);
       if (s.rows) {
         var kb = h('div', 'dm-kb' + (anim ? ' dm-pop' : ''));
         s.rows.forEach(function (r) { var row = h('div', 'dm-kr'); r.forEach(function (b) { row.appendChild(h('span', '', esc(b))); }); kb.appendChild(row); });
-        L.appendChild(kb);
+        g.appendChild(kb);
       }
     } else if (s.k === 'tap') {
       var kbs = L.querySelectorAll('.dm-kb'), last = kbs[kbs.length - 1];
