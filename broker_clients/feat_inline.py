@@ -13,7 +13,6 @@ import time
 import unicodedata
 
 from telegram import (InlineKeyboardButton, InlineKeyboardMarkup, InlineQueryResultArticle,
-                      InlineQueryResultCachedPhoto, InlineQueryResultPhoto,
                       InlineQueryResultsButton, InputTextMessageContent, Update)
 from telegram.error import BadRequest
 from telegram.ext import ContextTypes
@@ -46,12 +45,11 @@ def _fold(text):
 
 
 def _own_sendable(broker_id):
-    """The broker's own live listings: sendable status and a price. Newest first."""
+    """The broker's own sendable listings (live status, price, photo). Newest first."""
     rows = db.list_broker_listings(broker_id, limit=1_000_000)
     return [r for r in rows
             if r.get("broker_id") == broker_id
-            and r.get("status") in matching.SENDABLE_STATUSES
-            and (r.get("parsed") or {}).get("price_vnd")]
+            and matching.is_sendable(r)]   # status + price + at least one photo, like "copy link"
 
 
 def _text_hits(rows, query):
@@ -105,7 +103,7 @@ def _reusable_tokens(broker_id):
     try:
         rows = conn.execute(
             "SELECT token, listing_ids FROM share_pages WHERE broker_id = ? AND client_id IS NULL"
-            " AND cancelled_at IS NULL AND expires_at >= ? ORDER BY created_at DESC",
+            " AND cancelled_at IS NULL AND lang = '' AND expires_at >= ? ORDER BY created_at DESC",
             (broker_id, horizon)).fetchall()
     finally:
         conn.close()
@@ -119,25 +117,20 @@ def _reusable_tokens(broker_id):
     return out
 
 
-def _photo(row):
-    """('file', telegram_file_id) | ('url', (photo_url, thumb_url)) | (None, None)."""
+def _thumb(row):
+    """Absolute https thumbnail URL of the first photo that has a web URL, else None."""
     from media import photos
     from media.listing_photos import list_entries, web_url
-    first_url = None
     for entry in list_entries(row):
-        if entry.get("telegram_file_id"):
-            return "file", entry["telegram_file_id"]
         url = web_url(entry)
-        if url and not first_url:
-            first_url = url
-    if first_url:
-        if first_url.startswith("/"):
+        if not url:
+            continue
+        if url.startswith("/"):
             base = send_rules.public_base_url()
-            first_url = base + first_url if base else ""
-        if first_url.startswith("https://"):
-            return "url", (first_url, photos.thumb_url(first_url) or first_url)
-    return None, None
-
+            url = base + url if base else ""
+        if url.startswith("https://"):
+            return photos.thumb_url(url) or url
+    return None
 
 def _brief(parsed):
     from core.utils import fmt_price
@@ -151,7 +144,7 @@ def _brief(parsed):
     return " · ".join(p for p in parts if p), fmt_price(parsed.get("price_vnd"))
 
 
-def build_cards(broker_id, rows):
+def build_cards(broker_id, rows, lang="vi"):
     """Plain-data cards for ``rows`` (the broker's own, already filtered). Runs in a thread."""
     from core import utils
     from db.send_message import build_client_message
@@ -160,40 +153,44 @@ def build_cards(broker_id, rows):
         return []                       # no public address -> no /s/ link to hand out
     tokens = _reusable_tokens(broker_id)
     pronoun = utils.get_pronoun(broker_id)
-    lang = send_rules.default_send_language(None)
     cards = []
     for row in rows:
         try:
             parsed = row.get("parsed") or {}
             token = tokens.get(row["id"]) or share_db.create_share_page(
-                broker_id, [row["id"]], title=listing_display_name(parsed), prepared=True)
+                broker_id, [row["id"]], title=listing_display_name(parsed), prepared=True, lang="")   # lang "" = follow the visitor
             text = build_client_message(None, [row], pronoun, lang, base_url=base_url,
                                         token=token, template="short")
             desc, price = _brief(parsed)
-            kind, photo = _photo(row)
             cards.append({"id": RESULT_PREFIX + token, "title": f"{listing_display_name(parsed)} · {price}",
                           "desc": desc, "text": text,
                           "url": send_rules.share_links(base_url, token, 1)["url"],
-                          "kind": kind, "photo": photo})
+                          "thumb": _thumb(row)})
         except Exception:
             logger.exception("inline card failed for %s", row.get("id"))
     return cards
 
 
 def to_result(card, article=False):
+    """One row of text + thumbnail (``article=True``: the same row without the thumbnail)."""
+    from telegram import LinkPreviewOptions
     markup = InlineKeyboardMarkup([[InlineKeyboardButton("Xem căn", url=card["url"])]])
-    caption = card["text"][:1024]
-    if not article and card["kind"] == "file":
-        return InlineQueryResultCachedPhoto(id=card["id"], photo_file_id=card["photo"], title=card["title"],
-                                            description=card["desc"], caption=caption, reply_markup=markup)
-    if not article and card["kind"] == "url":
-        photo_url, thumb = card["photo"]
-        return InlineQueryResultPhoto(id=card["id"], photo_url=photo_url, thumbnail_url=thumb,
-                                      title=card["title"], description=card["desc"], caption=caption,
-                                      reply_markup=markup)
+    content = InputTextMessageContent(
+        card["text"], link_preview_options=LinkPreviewOptions(
+            url=card["url"], prefer_large_media=True, show_above_text=False))
+    extra = {} if article or not card["thumb"] else {"thumbnail_url": card["thumb"]}
     return InlineQueryResultArticle(id=card["id"], title=card["title"], description=card["desc"],
-                                    input_message_content=InputTextMessageContent(card["text"]),
-                                    reply_markup=markup)
+                                    input_message_content=content, reply_markup=markup, **extra)
+
+LANG_TAILS = ("en", "ko", "zh", "ru")
+
+
+def split_lang_tail(query):
+    """"2pn son tra en" -> ("2pn son tra", "en"). The last word is a language only when something else precedes it."""
+    words = (query or "").split()
+    if len(words) >= 2 and words[-1].lower() in LANG_TAILS:
+        return " ".join(words[:-1]), words[-1].lower()
+    return (query or "").strip(), send_rules.default_send_language(None)
 
 
 def _answer_data(uid, query, offset):
@@ -201,11 +198,12 @@ def _answer_data(uid, query, offset):
     Returns (state, cards, next_offset); state is 'ok' or 'unregistered'."""
     if not db.get_broker(uid) or send_rules.gate.feature_refusal(uid, "send2client"):
         return "unregistered", [], ""
+    query, lang = split_lang_tail(query)
     hits = search_own_listings(uid, query)
     page = hits[offset:offset + PAGE_SIZE]
     nxt = offset + PAGE_SIZE
     next_offset = str(nxt) if (query or "").strip() and nxt < len(hits) else ""
-    return "ok", build_cards(uid, page), next_offset
+    return "ok", build_cards(uid, page, lang), next_offset
 
 
 async def _debounce(uid):
@@ -248,8 +246,8 @@ async def inline_query_handler(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     try:
         await iq.answer([to_result(c) for c in cards], **kwargs)
     except BadRequest:
-        # One bad photo makes Telegram refuse the whole answer: send the same list as text cards.
-        logger.exception("inline answer refused; retrying without photos")
+        # One bad photo makes Telegram refuse the whole answer: send the same rows without thumbnails.
+        logger.exception("inline answer refused; retrying without thumbnails")
         await iq.answer([to_result(c, article=True) for c in cards], **kwargs)
 
 

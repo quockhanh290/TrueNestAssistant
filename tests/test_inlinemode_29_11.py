@@ -113,20 +113,31 @@ def test_unregistered_gets_register_button_and_no_results(world):
 def test_card_has_valid_share_link_and_photo(world):
     results, _ = ask(ME, "monarchy")
     card = results[0]
-    assert type(card).__name__ == "InlineQueryResultCachedPhoto"
-    assert card.photo_file_id == "AgAC-file"
+    assert type(card).__name__ == "InlineQueryResultArticle"           # one row of text + thumbnail
+    assert card.thumbnail_url == "https://share.example/media/a.jpg"
     url = card.reply_markup.inline_keyboard[0][0].url
     assert url.startswith("https://share.example/s/")
     token = url.rsplit("/", 1)[-1]
     assert db.get_share_page(token, bump_view=False)["listing_ids"] == [world["son_tra_2"]]
-    assert url in card.caption and len(card.caption) <= 1024
+    text = card.input_message_content.message_text
+    assert url in text
+    assert card.input_message_content.link_preview_options.url == url
+    assert card.input_message_content.link_preview_options.prefer_large_media is True
     assert "12" in card.title  # price in the title
 
 
-def test_listing_without_photo_is_article(world):
-    results, _ = ask(ME, "casa nova")
-    assert type(results[0]).__name__ == "InlineQueryResultArticle"
-    assert "https://share.example/s/" in results[0].input_message_content.message_text
+def test_listing_without_photo_is_hidden(world):
+    assert ask(ME, "casa nova")[0] == []
+    assert all("Casa" not in t for t in titles(ask(ME, "")[0]))
+
+
+def test_share_page_has_og_image_for_preview(world):
+    from webapp import share
+    token = ask(ME, "monarchy")[0][0].id[len(feat_inline.RESULT_PREFIX):]
+    html, status = share.render_share_page(token)
+    assert status == 200
+    assert '<meta property="og:image" content="https://share.example/media/a.jpg">' in html
+    assert 'property="og:title"' in html
 
 
 def test_share_page_reused_between_queries(world):
@@ -160,7 +171,7 @@ def test_inline_zalo_walkin_and_send_paths_give_same_text_and_link(world):
     import db.send_rules as send_rules
     lid = world["son_tra_2"]
     card = ask(ME, "monarchy")[0][0]
-    inline_text = card.caption
+    inline_text = card.input_message_content.message_text
     url = card.reply_markup.inline_keyboard[0][0].url
     token = url.rsplit("/", 1)[-1]
     assert inline_text.count(url) == 1
@@ -192,8 +203,8 @@ def test_bad_photo_answer_falls_back_to_text_cards(world, caplog):
     iq = RefusingIQ(ME, "")
     asyncio.run(feat_inline.inline_query_handler(SimpleNamespace(inline_query=iq), None))
     first, second = iq.calls
-    assert any(type(r).__name__ != "InlineQueryResultArticle" for r in first[0])
-    assert second[0] and all(type(r).__name__ == "InlineQueryResultArticle" for r in second[0])
+    assert any(r.thumbnail_url for r in first[0])
+    assert second[0] and not any(r.thumbnail_url for r in second[0])
     assert [r.id for r in second[0]] == [r.id for r in first[0]]
 
 
@@ -239,6 +250,33 @@ def test_share_pages_read_once_per_query(world, monkeypatch):
     ask(ME, "")
     assert calls == [ME]
 
+
+def test_page_made_inline_pins_no_language_and_follows_visitor(world):
+    from webapp import share
+    token = ask(ME, "monarchy")[0][0].id[len(feat_inline.RESULT_PREFIX):]
+    assert db.get_share_page(token, bump_view=False)["lang"] == ""
+    html_en, _ = share.render_share_page(token, accept_language="en-US,en;q=0.9")
+    html_vi, _ = share.render_share_page(token, accept_language="vi-VN,vi;q=0.9")
+    assert '<html lang="en"' in html_en and '<html lang="vi"' in html_vi
+    html_ko, _ = share.render_share_page(token, requested_lang="ko", accept_language="en")
+    assert '<html lang="ko"' in html_ko
+
+
+def test_language_tail_builds_english_text_and_still_finds_the_listing(world):
+    vi = ask(ME, "2pn sơn trà")[0][0].input_message_content.message_text
+    en_results, _ = ask(ME, "2pn sơn trà EN")
+    assert len(en_results) == 1 and "Monarchy" in en_results[0].title
+    en = en_results[0].input_message_content.message_text
+    assert en != vi and "Chào" not in en and "Chào" in vi
+    assert feat_inline.split_lang_tail("2pn sơn trà Ko") == ("2pn sơn trà", "ko")
+
+
+def test_en_tail_is_not_read_as_a_street_name(world):
+    assert feat_inline.split_lang_tail("2pn en") == ("2pn", "en")
+    results, _ = ask(ME, "2pn en")
+    assert len(results) == 1 and "Monarchy" in results[0].title      # the only 2-bedroom with a photo
+    # a lone "en" is a search word, not a language
+    assert feat_inline.split_lang_tail("en")[1] == "vi"
 
 def test_mutation_owner_filter_is_load_bearing(world, monkeypatch):
     """If the owner filter were dropped, the other broker's listing would leak: prove the guard is the filter."""
