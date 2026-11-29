@@ -693,9 +693,11 @@
   });
 
   /* =====================================================================
-   * Tro giup (/help). "Bon viec thuong lam" tinh, ve ngay. Cac nhom lenh doc GET /api/help, cung bang
-   * account/help_commands.py voi menu lenh cua bot (bot = web, HELPPAGE 28/11), nen trang co du bon
-   * trang thai cho khoi lenh: tai (khung xuong), rong, loi mang (Thu lai), 401 (mo lai tu bot).
+   * Tro giup (/help). Mo dau bang 4 danh muc (Dang can, Gui can cho khach, Tra loi khach, Quan ly), mo rong tai cho
+   * (HELPMODES, Khanh duyet mau 29/11): moi che do 3 buoc + 1 dong gioi han, moi lenh 1 dong cham de chep; dong cuoi
+   * "Tat ca lenh" mo trang con /help/all. Tat ca doc GET /api/help, tuc account/help_commands.py (che do + lenh cung
+   * mot nguon voi menu lenh cua bot, bot = web). Che do chua gop vao main co nhan "Sap co" (co SOON_MODES o nguon).
+   * Bon trang thai cho ca hai trang: tai (khung xuong), rong, loi mang (Thu lai), 401 (mo lai tu bot).
    * Cham mot dong co lenh de chep; dong la mau (ma ZN-..., so 1, 2, 3) khong chep. Trang tra cuu: khong nut day.
    * ===================================================================== */
   function helpCmdRow(c) {
@@ -711,24 +713,47 @@
     return '<p class="v3-note">' + I.clipboard(16) + '<span>Chạm một lệnh để chép, rồi dán vào khung chat. Cột phải ghi nơi gõ lệnh.</span></p>' +
       groups.map(function (g) { return UI.sec(g.title) + UI.rows(g.items.map(helpCmdRow)); }).join('');
   }
-  App.route('/help', 'Trợ giúp', function (ctx) {
-    var steps = [
-      ['Thêm căn', 'Chuyển tiếp tin đăng (kèm ảnh) từ Telegram, Zalo, WhatsApp, hoặc chép chữ bài đăng Facebook dán vào bot; bot tách thông tin và báo phần còn thiếu.'],
-      ['Gửi cho khách', 'Mở căn, bấm Gửi cho khách để tạo trang xem riêng rồi chọn người nhận trong Telegram.'],
-      ['Đặt lịch xem', 'Bấm Đặt lịch trên thẻ căn, chọn khách và giờ. Lịch hôm nay hiện ngay ở trang chính.'],
-      ['Giữ tin mới', 'Căn quá 7 ngày chưa xác nhận còn trống sẽ được nhắc ở trang chính.']
-    ];
-    var accs = ['blue', 'orange', 'purple', 'green'];
-    ctx.el.innerHTML = U3.page('Trợ giúp', UI.sec('Bốn việc thường làm') + UI.rows(steps.map(function (x, i) {
-      return '<div class="tn-row">' + UI.numTile(i + 1, accs[i]) + '<span class="tn-row__lb"><b>' + esc(x[0]) + '</b><span class="tn-row__sub">' + esc(x[1]) + '</span></span></div>';
-    })) + '<div data-cmds></div>');
-    var body = ctx.el.querySelector('[data-cmds]');
-    UI.load(body, function () { return API.helpCommands(); }, helpGroupsHtml, {
-      what: 'danh sách lệnh', skeleton: UI.skWrap(UI.skRows(4) + gap(UI.skRows(3))),
-      errorHtml: function (e) { return U3.failure(e, 'Không tải được danh sách lệnh', 'Kiểm tra mạng rồi thử lại.'); },
-      empty: UI.emptyState('help', 'Chưa có lệnh nào', 'Máy chủ chưa trả về lệnh của bot.')
-    });
+  function helpIcon(names) {
+    for (var i = 0; i < names.length; i++) if (I[names[i]]) return names[i];
+    return 'help';
+  }
+  function helpModeHtml(k, m) {
+    var steps = m.steps.map(function (t, i) {
+      return '<div class="v3-hm__step">' + UI.numTile(i + 1, m.acc) + '<span class="v3-hm__t">' + esc(t) + '</span></div>';
+    }).join('');
+    return '<div class="v3-hm" data-hm="' + esc(k) + '">' +
+      UI.row({ label: m.title, pill: m.soon ? UI.pill('Sắp có', 'soon') : '', btn: 'data-hm-toggle aria-expanded="false"' }) +
+      '<div class="v3-hm__body">' + steps + '<div class="v3-hm__lim">' + I.help(14) + '<span>' + esc(m.limit) + '</span></div></div></div>';
+  }
+  function helpCatCmdHtml(c) {
+    var inner = '<b>' + esc(c.cmd) + '</b><span>' + esc(c.text) + '</span>' + I.clipboard(14);
+    if (!c.copy) return '<div class="v3-hm__cmd">' + inner + '</div>';
+    return '<button type="button" class="v3-hm__cmd" data-copy="' + esc(c.copy) + '" aria-label="Chép ' + esc(c.copy) + '">' + inner + '</button>';
+  }
+  function helpHomeHtml(d) {
+    var cats = (d && d.categories || []).filter(function (c) { return c.items && c.items.length; });
+    if (!cats.length) return '';
+    var modes = d.modes || {};
+    var html = cats.map(function (c) {
+      var inner = c.items.map(function (it) {
+        if (it.mode) return modes[it.mode] ? helpModeHtml(it.mode, modes[it.mode]) : '';
+        return it.cmd ? helpCatCmdHtml(it.cmd) : '';
+      }).join('');
+      return '<div class="v3-hm" data-hm="' + esc(c.k) + '">' +
+        UI.row({ icon: helpIcon(c.icon || []), label: c.title, val: String(c.items.length), btn: 'data-hm-toggle aria-expanded="false"' }) +
+        '<div class="v3-hm__sub">' + inner + '</div></div>';
+    }).join('');
+    return UI.rows([html + U3.row({ to: '/help/all', icon: 'clipboard', label: 'Tất cả lệnh' })]);
+  }
+  function helpBind(body) {
     body.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-hm-toggle]');
+      if (t) {
+        PF.haptic.tap();
+        var open = t.parentNode.classList.toggle('is-open');
+        t.setAttribute('aria-expanded', open ? 'true' : 'false');
+        return;
+      }
       var cp = e.target.closest('[data-copy]');
       if (!cp) return;
       PF.haptic.tap();
@@ -737,6 +762,26 @@
         if (ok) { PF.haptic.success(); UI.toast('Đã chép ' + text); } else { PF.haptic.error(); UI.toast('Không chép được, hãy gõ tay lệnh này.'); }
       });
     });
+  }
+  function helpLoad(ctx, title, render, empty, skeleton) {
+    ctx.el.innerHTML = U3.page(title, '<div data-cmds></div>');
+    var body = ctx.el.querySelector('[data-cmds]');
+    UI.load(body, function () { return API.helpCommands(); }, render, {
+      what: 'danh sách lệnh', skeleton: skeleton,
+      errorHtml: function (e) { return U3.failure(e, 'Không tải được danh sách lệnh', 'Kiểm tra mạng rồi thử lại.'); },
+      empty: empty
+    });
+    helpBind(body);
     return { buttons: function () { return {}; } };
+  }
+  App.route('/help', 'Trợ giúp', function (ctx) {
+    return helpLoad(ctx, 'Trợ giúp', helpHomeHtml,
+      UI.emptyState('help', 'Chưa có hướng dẫn', 'Máy chủ chưa trả về nội dung trợ giúp.'),
+      UI.skWrap(UI.skRows(5)));
+  });
+  App.route('/help/all', 'Tất cả lệnh', function (ctx) {
+    return helpLoad(ctx, 'Tất cả lệnh', helpGroupsHtml,
+      UI.emptyState('help', 'Chưa có lệnh nào', 'Máy chủ chưa trả về lệnh của bot.'),
+      UI.skWrap(UI.skRows(4) + gap(UI.skRows(3))));
   });
 })();

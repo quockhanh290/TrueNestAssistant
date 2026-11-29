@@ -1133,3 +1133,22 @@ details.v3-disc>summary svg{flex:none}
 .v3-help__cmd{display:block;font:600 15px/20px var(--f-mono);color:var(--b-ink);user-select:text}
 .v3-help__where{flex:none;max-width:84px;text-align:right;font:400 12px/16px var(--f-body);color:var(--b-ink-3);white-space:normal;margin-top:2px}
 .v3-help__cp{color:var(--b-link);margin-top:2px}
+/* HELPMODES (29/11): 4 danh muc mo rong tai cho; mo ta lenh toi da 2 dong, buoc va gioi han 1 dong */
+.v3-hm>.tn-row{width:100%;text-align:left}
+.v3-hm .tn-row__chev svg{transition:transform .15s}
+.v3-hm.is-open>.tn-row .tn-row__chev svg{transform:rotate(90deg)}
+.v3-hm .tn-row__lb b,.v3-hm__t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v3-hm__sub{display:none;border-top:1px solid var(--b-line)}
+.v3-hm.is-open>.v3-hm__sub{display:block}
+.v3-hm__sub .v3-hm>.tn-row{padding-left:24px}
+.v3-hm__body{display:none;padding:2px 0 6px 24px;background:var(--b-bg)}
+.v3-hm.is-open>.v3-hm__body{display:block}
+.v3-hm__step{display:flex;gap:10px;align-items:center;padding:6px 16px}
+.v3-hm__step .v3-hm__t{font:400 13px/18px var(--f-body);color:var(--b-ink);min-width:0}
+.v3-hm__lim{display:flex;gap:8px;align-items:center;padding:6px 16px;font:400 12px/16px var(--f-body);color:var(--b-ink-2)}
+.v3-hm__lim svg{flex:none;color:var(--b-link)}
+.v3-hm__lim span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v3-hm__cmd{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 16px 10px 24px;min-height:40px;background:none;border:0;color:inherit;font:inherit;user-select:text}
+.v3-hm__cmd b{flex:none;font:600 14px/20px var(--f-mono);color:var(--b-ink)}
+.v3-hm__cmd span{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;font:400 12px/16px var(--f-body);color:var(--b-ink-3)}
+.v3-hm__cmd svg{flex:none;color:var(--b-link)}

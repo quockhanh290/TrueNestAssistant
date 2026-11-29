@@ -102,7 +102,7 @@ def test_v3_gates_hold_for_help_files():
     src = (V3 / "pages-settings.js").read_text(encoding="utf-8")
     assert _v3_gate_violations("pages-settings.js", src) == []
     assert _v3_gate_violations("v3.css", (V3 / "v3.css").read_text(encoding="utf-8")) == []
-    block = src.split("App.route('/help'", 1)[1].split("App.route(", 1)[0]
+    block = src.split("function helpLoad(", 1)[1].split("App.route('/help/all'", 1)[0]
     assert "API.helpCommands()" in block and "v3-bottombar" not in block
     doc = (ROOT / "docs" / "design" / "v3-page-map-2026-11-23.md").read_text(encoding="utf-8")
     assert "/api/help" in doc
@@ -111,8 +111,7 @@ def test_v3_gates_hold_for_help_files():
 @needs_node
 @pytest.mark.parametrize("mode", ["delay", "network", "401"])
 def test_help_command_block_four_states(tmp_path, mode):
-    html = render(tmp_path, "/help", mode=mode)["html"]
-    assert "Bốn việc thường làm" in html
+    html = render(tmp_path, "/help/all", mode=mode)["html"]
     if mode == "delay":
         assert is_loading(html) and not has_retry(html)
     elif mode == "network":
@@ -123,13 +122,13 @@ def test_help_command_block_four_states(tmp_path, mode):
 
 @needs_node
 def test_help_empty_reply_says_so(tmp_path):
-    r = render(tmp_path, "/help", replies={"/api/help": {"groups": []}})
+    r = render(tmp_path, "/help/all", replies={"/api/help": {"groups": []}})
     assert "Chưa có lệnh nào" in scan(r["html"]).alltext
 
 
 @needs_node
 def test_help_lists_groups_and_tap_copies(tmp_path):
-    r = render(tmp_path, "/help", replies={"/api/help": help_commands.help_payload()}, clicks=["/clients"])
+    r = render(tmp_path, "/help/all", replies={"/api/help": help_commands.help_payload()}, clicks=["/clients"])
     s = scan(r["html"])
     for g in help_commands.help_payload()["groups"]:
         assert g["title"] in s.alltext
