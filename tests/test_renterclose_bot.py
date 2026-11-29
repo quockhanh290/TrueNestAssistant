@@ -89,3 +89,18 @@ def test_no_proposal_or_reminder_is_sent_after_the_close(env):
     assert all(r["kind"] in notify.ENDED_KINDS + ("renter_request_created",) for r in pending), pending
     prod("db.renter_scan").dispatch_once(now=env.clock.ts())
     assert not env.q("SELECT 1 FROM match_requests WHERE client_id=? AND status='open'", "renter-client:" + rid)
+
+
+def test_no_offer_notice_carries_close_request_and_it_closes(env):
+    outbox = prod("renter.feat_renter_outbox")
+    text = prod("renter.renter_text")
+    rid, _ = _posted(env)
+    request = prod("db.renter").get_request(rid)
+    # feat_renter_outbox.py _content(row, request): kind notice:no_offer -> (body, markup)
+    body, markup = outbox._content({"kind": "notice:no_offer", "payload": "{}"}, request)
+    buttons = [(b.text, b.callback_data) for row in markup.inline_keyboard for b in row]
+    assert (text.get("btn_close", "vi"), "rb:close:" + rid) in buttons
+    assert len(markup.inline_keyboard) >= 2          # the edit/stock web button stays
+    env.tap(U1, "rb:close:" + rid)
+    env.tap(U1, "rb:closeyes:" + rid)
+    assert env.reqs(U1)[0]["status"] == "closed"

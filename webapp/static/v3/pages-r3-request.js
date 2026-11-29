@@ -89,7 +89,7 @@
           if (error && error.status === 401) { shell('edit_session_expired', R.state('expired', { title: text('edit_expired_title'), body: text('edit_session_expired'), action: text('edit_open_bot') || text('hub_open_bot'), actionKind: 'open' })); return; }
           if (error && error.status === 404) { shell('edit_empty', R.state('empty', { title: text('edit_title'), body: text('edit_empty'), action: text('edit_open_bot') || text('hub_open_bot'), actionKind: 'open' })); return; }
           var again = ctx.el.querySelector('[data-request-close-error]');
-          if (again) again.hidden = false;
+          if (again) { again.hidden = false; if (again.scrollIntoView) again.scrollIntoView({ block: 'center' }); }
         });
       });
     }
@@ -137,7 +137,7 @@
         form.classList.add('r3'); form.setAttribute('data-r3', ''); form.setAttribute('data-request-state', 'form');
         if (!ctx.el.querySelector('[data-page-header]')) form.insertAdjacentHTML('beforebegin', UI.pageHeader(text('edit_title')));
       }
-      if (form && !ctx.el.querySelector('[data-request-close-block]')) form.insertAdjacentHTML('afterend', closeBlock());
+      if (form && !ctx.el.querySelector('[data-request-close-block]')) form.insertAdjacentHTML('beforeend', closeBlock());   /* trong .r3 de an CSS v3 */
     }
     function mountForm() {
       var request = data.request, options = data.options, t = data.texts;
