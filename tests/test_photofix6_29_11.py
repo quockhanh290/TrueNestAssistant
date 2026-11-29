@@ -216,7 +216,9 @@ class PhotoFix6Test(b.Fix5bRealStateTest):
     def test_c_texts_have_vi_and_en_with_same_keys(self):
         T = feat_intake.PHOTO_HOLD_TEXT
         self.assertEqual(set(T["vi"]), set(T["en"]))
+        self.assertTrue(T["vi"] and T["en"])
         for lang in T:
+            self.assertTrue(T[lang])
             for key, val in T[lang].items():
                 self.assertNotIn("anh/chị", val)
                 val.format(pn="anh", Pn="Anh", n=2, waiting=3)

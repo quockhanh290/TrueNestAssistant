@@ -39,8 +39,8 @@ class PhotoFix6DETest(p6.PhotoFix6Test):
         self.assertEqual(len(drop), 1, self.buttons_since(m))
         labels = [btn.text for msg in self.outbox[m:] for row in getattr(msg.get("markup"), "inline_keyboard", [])
                   for btn in row]
-        self.assertIn("Bỏ ảnh này", labels)       # feat_intake.PHOTO_HOLD_TEXT["vi"]["drop_btn"]
-        self.assertTrue(all(len(t) <= 24 for t in labels if t.startswith("Bỏ")), labels)
+        self.assertIn("Hủy ảnh này", labels)       # feat_intake.PHOTO_HOLD_TEXT["vi"]["drop_btn"]
+        self.assertTrue(all(len(t) <= 24 for t in labels if t.startswith("Hủy")), labels)
         hold_id = drop[0].split(":", 2)[2]
         before = {r["id"]: r.get("photo_file_ids") for r in db.list_paste_drafts(uid)}
         m2 = self.mark()
@@ -68,10 +68,13 @@ class PhotoFix6DETest(p6.PhotoFix6Test):
     def test_d_every_choice_keyboard_has_the_drop_button(self):
         targets = [{"id": "x1", "label": "căn A"}, {"id": "x2", "label": "căn B"}]
         for new_button in (False, True):
-            buttons, _ = feat_intake._photo_choice_rows(targets, "ph:abc", new_button=new_button)
+            buttons, _ = feat_intake._photo_choice_rows(targets, "ph:abc", new_button=new_button, drop_button=True)
             data = [btn.callback_data for row in buttons for btn in row]
             self.assertIn("paste:dropph:ph:abc", data)
             self.assertEqual(("paste:new:ph:abc" in data), new_button)
+        # the plain kept-post / BTNFIT question stays as it was (no extra button)
+        plain, _ = feat_intake._photo_choice_rows(targets, "ph:abc")
+        self.assertNotIn("paste:dropph:ph:abc", [btn.callback_data for row in plain for btn in row])
 
     # ---------------- E
     async def _resumed_card(self, uid):
@@ -132,6 +135,7 @@ class PhotoFix6DETest(p6.PhotoFix6Test):
     def test_e_texts_vi_en_and_button_fits(self):
         T = feat_intake.DRAFT_DROP_TEXT
         self.assertEqual(set(T["vi"]), set(T["en"]))
+        self.assertTrue(T["vi"] and T["en"])
         for lang in T:
             self.assertLessEqual(len(T[lang]["btn"]), 24)
             self.assertLessEqual(len(T[lang]["yes"]), 24)

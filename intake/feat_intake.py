@@ -123,7 +123,7 @@ PHOTO_HOLD_TEXT = {
                  "không có chữ em sẽ hỏi {pn} ghép vào căn nào.",
         "more": "Đã nhận thêm ảnh, em đang giữ {n} ảnh. {Pn} gửi chữ của bài trong 5 phút thì em ghép cả {n} ảnh "
                 "vào bài đó; không có chữ em sẽ hỏi {pn} ghép vào căn nào.",
-        "drop_btn": "Bỏ ảnh này",
+        "drop_btn": "Hủy ảnh này",
         "dropped": "Em đã bỏ {n} ảnh rồi ạ, không tạo bài nào.",
         "drop_gone": "Ảnh này đã được xử lý rồi ạ.",
         "waiting_many": "Em đã giữ bài của {pn} rồi 📝 {Pn} đang có {waiting} bài chờ ảnh. Ảnh gửi kèm chữ của "
@@ -2275,7 +2275,7 @@ def _choice_window(entry, offset):
 
 
 def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick",
-                       new_button=False, drop_button=True):
+                       new_button=False, drop_button=False):
     """BTNFIT: one button per target numbered "1. name", plus the matching
     numbered text lines.  No app screen picks a draft yet, so the full label
     lives in the message text and the button is only the number + a short
@@ -2290,7 +2290,10 @@ def _photo_choice_rows(targets, hold_id, action_for=lambda target: "pick",
                       f"paste:{action_for(target)}:{target['id']}:{hold_id}"))
         body.append(f"{number}. {target['label']}")
     fixed = ([("Căn mới", f"paste:new:{hold_id}")] if new_button else [])
-    if drop_button:      # PHOTOFIX6 D (Khanh 29/11): the broker can throw the photos away without making a post
+    already_paged = len(items) + len(fixed) > keyboard_policy.MAX_BUTTONS
+    if drop_button and (already_paged or len(items) + len(fixed) < keyboard_policy.MAX_BUTTONS):
+        # PHOTOFIX6 D (Khanh 29/11): the broker can throw the photos away without making a post; the button never
+        # pushes a question that fits BTN6 into paging (test_btnfit4: exactly 6 posts stay unpaged, no drop button).
         fixed.append((PHOTO_HOLD_TEXT["vi"]["drop_btn"], f"paste:dropph:{hold_id}"))
     entry = {"hold_id": hold_id, "items": items, "fixed": fixed}
     buttons, paged = _choice_window(entry, 0)
@@ -3008,7 +3011,10 @@ async def _quiet_photos_expired(uid, ctx, entry):
                 lambda target: ("cur" if (target["kind"] == "listing" and target["id"] == current_id)
                                 else "list" if target["kind"] == "listing" else "pick"))
             return
-    route = db.route_photo(uid, photos, "", newest_wins=False)
+    route = db.route_photo(uid, photos, "")
+    if route["kind"] == "attach_recent" and len(paste_drafts.waiting_photo_posts(uid)) > 1:
+        # PHOTOFIX6 A applies to a photo that just arrived; a hold that ran out its 5 minutes keeps the old question.
+        route = {"kind": "ask", "rows": route["rows"]}
     if route["kind"] in ("attach", "attach_recent") and not _buffers.get(uid):
         await _hold_late_photos(uid, ctx, chat_id, photos, route, photo_ack_sent=True)
         return
@@ -3030,7 +3036,7 @@ async def _ask_quiet_photo_choice(uid, ctx, entry, targets, action_for, *, new_b
     (a stale one never takes these photos); photos arriving while it is fresh join it (Q11)."""
     photos, chat_id = entry["photos"], entry["chat_id"]
     hold_id = db.hold_photos_for_choice(uid, photos)
-    buttons, body = _photo_choice_rows(targets, hold_id, action_for, new_button=new_button)
+    buttons, body = _photo_choice_rows(targets, hold_id, action_for, new_button=new_button, drop_button=True)
     markup = InlineKeyboardMarkup(buttons)
     pn = get_pronoun(uid).capitalize()
     sent = await ctx.bot.send_message(

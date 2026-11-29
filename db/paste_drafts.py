@@ -316,7 +316,7 @@ def expire_paste_drafts_for_broker(broker_id, now=None):
     return rows
 
 
-def route_photo(broker_id, photo_file_ids, caption="", now=None, draft=None, newest_wins=True):
+def route_photo(broker_id, photo_file_ids, caption="", now=None, draft=None):
     """Choose the durable paste row a captionless photo should complete."""
     if (caption or "").strip():
         return {"kind": "none"}
@@ -339,10 +339,8 @@ def route_photo(broker_id, photo_file_ids, caption="", now=None, draft=None, new
         # PHOTOFIX6 (Khanh 29/11, "bài vừa dán thắng"): the newest post still without photos, kept within
         # LATE_PHOTO_AUTO_WINDOW, takes the photo when EVERY other post waiting for a photo is older than the window
         # (an 8-hour-old waiting post is not a rival).  Two waiting posts both inside the window still ask / hold quietly.
-        # newest_wins=False: a quiet hold that ran out its 5 minutes keeps the old question (FIX5, test_fix5 q. 5').
-        others_stale = (all(now_ts - (row.get("created_at") or 0) > LATE_PHOTO_AUTO_WINDOW
-                            for row in no_photo if row is not newest)
-                        if newest_wins else len(no_photo) == 1)
+        others_stale = all(now_ts - (row.get("created_at") or 0) > LATE_PHOTO_AUTO_WINDOW
+                           for row in no_photo if row is not newest)
         if (not newest.get("photo_file_ids") and newest.get("created_at") is not None
                 and now_ts - newest["created_at"] <= LATE_PHOTO_AUTO_WINDOW and others_stale):
             # Owner 5/11: a photo soon after a paste belongs to that paste;
