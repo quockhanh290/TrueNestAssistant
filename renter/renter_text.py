@@ -3027,6 +3027,15 @@ _LISTING_CHANGED = {
     "vi": {"price": "Căn bạn đang xem có thay đổi: {home} nay giá {new} (trước đó {old}).",
            "rented": "{home} vừa có người thuê, không còn trống nữa.",
            "bedrooms": "{home} nay có {n} phòng ngủ (trước đó {m})."},
+    "ko": {"price": "보고 계신 매물에 변경이 있습니다. {home} 가격이 {new}(으)로 바뀌었습니다 (이전 {old}).",
+           "rented": "{home} 매물이 방금 임대되어 더 이상 이용할 수 없습니다.",
+           "bedrooms": "{home} 침실 수가 {n}개로 바뀌었습니다 (이전 {m}개)."},
+    "zh": {"price": "您关注的房源有变动：{home} 现价 {new}（原价 {old}）。",
+           "rented": "{home} 刚刚已被租出，不再可租。",
+           "bedrooms": "{home} 现为 {n} 间卧室（原为 {m} 间）。"},
+    "ru": {"price": "В объекте, который вы смотрите, есть изменение: {home} теперь стоит {new} (было {old}).",
+           "rented": "{home} только что сдан и больше недоступен.",
+           "bedrooms": "В {home} теперь спален: {n} (было {m})."},
 }
 
 
