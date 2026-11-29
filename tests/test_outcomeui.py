@@ -303,4 +303,4 @@ def test_cancelled_viewing_get_is_not_open(h):
     write_core.close_viewing(OWNER, a["viewing_id"], "cancelled")
     status, body = h.web("GET", f"/api/viewing/{a['viewing_id']}/outcome")
     assert status == 200 and body["status"] == "cancelled" and body["open"] is False
-    assert "Lịch này đã huỷ" in (V3 / "pages-viewing-outcome.js").read_text(encoding="utf-8")
+    assert "Lịch này đã hủy" in (V3 / "pages-viewing-outcome.js").read_text(encoding="utf-8")

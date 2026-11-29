@@ -80,9 +80,9 @@
     }
     function emptyView(d) {
       var no = d.happened === false;
-      if (d.status === 'cancelled' && !no) return UI.msg('search', 'Lịch này đã huỷ', esc('Buổi xem này đã bị huỷ nên không ghi kết quả được. Xem lại ở Lịch xem.'), goBtn('/viewings?tab=past', 'Về lịch xem'), 'alert');
+      if (d.status === 'cancelled' && !no) return UI.msg('search', 'Lịch này đã hủy', esc('Buổi xem này đã bị hủy nên không ghi kết quả được. Xem lại ở Lịch xem.'), goBtn('/viewings?tab=past', 'Về lịch xem'), 'alert');
       return UI.msg('check', no ? 'Buổi xem này đã ghi khách không đến' : 'Buổi xem này đã có kết quả',
-        esc(no ? 'Lịch đã chuyển sang Đã hủy. Xem lại ở Lịch xem.' : 'Bạn đã xử lý câu này rồi. Xem lại kết quả ở Lịch xem.'), goBtn('/viewings?tab=past', 'Về lịch xem'));
+        esc(no ? 'Lịch đã chuyển sang Đã hủy. Xem lại ở Lịch xem.' : 'Câu này đã xử lý rồi. Xem lại kết quả ở Lịch xem.'), goBtn('/viewings?tab=past', 'Về lịch xem'));
     }
     function notFound() {
       return UI.msg('search', 'Lịch này không còn nữa', esc('Buổi xem này có thể đã bị hủy hoặc không phải khách từ TrueNest của tài khoản đang đăng nhập.'), goBtn('/viewings', 'Về lịch xem'), 'alert');
