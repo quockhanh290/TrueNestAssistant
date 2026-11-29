@@ -125,7 +125,11 @@ def test_no_offer_message_at_two_hours(rw, bridged):
     assert len(calls) == 1
     urls = web_urls(calls[0])
     assert len(urls) == 1 and "/request/" in urls[0] and rid in urls[0], urls
-    assert len(buttons(calls[0])) == 1, "no invitation to the inventory in this lane"
+    # RENTERCLOSE (Khanh 29/11): the no-offer message also carries "Close request", the same rb:close road as /me.
+    # Still no invitation to the inventory in this lane: the web button above plus that one callback, nothing else.
+    rest = [b for b in buttons(calls[0]) if not getattr(b, "web_app", None)]
+    assert [getattr(b, "callback_data", None) for b in rest] == ["rb:close:" + rid], rest
+    assert len(buttons(calls[0])) == 2, "no invitation to the inventory in this lane"
     assert [(r["kind"], r["ref"]) for r in rw.log(rid)] == [("notice:no_offer", "1")]
 
 
