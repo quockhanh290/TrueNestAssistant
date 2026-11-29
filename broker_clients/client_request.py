@@ -254,7 +254,7 @@ def under_ceiling(t):
     return float(m.group(1).replace(",", ".")) * 1_000_000
 
 
-_SINGLE_CAP_BEFORE = re.compile(r"(?:\bduoi|\bden|\btren|\btu|\bhon|\btoi\s*da|\bmax(?:imum)?|\bkhong\s+(?:qua|vuot)|\bunder|\bbelow|\bup\s*to|\bat\s+most|\bless\s+than|\bno\s+more\s+than|\bwithin|\bcap|<=?)\s*(?:la\s+|khoang\s+)?$")
+_SINGLE_CAP_BEFORE = re.compile(r"(?:\bduoi|\bden|\btu|\bhon|\btoi\s*da|\bmax(?:imum)?|\bkhong\s+(?:qua|vuot)|\bunder|\bbelow|\bup\s*to|\bat\s+most|\bless\s+than|\bno\s+more\s+than|\bwithin|\bcap|<=?)\s*(?:la\s+|khoang\s+)?$")
 # MATCHFIX1: a unit word may sit between the amount and the cap word ("18 million VND or less", "18tr/month max").
 _SINGLE_CAP_AFTER = re.compile(r"(?:\s*(?:/\s*(?:thang|month)|(?:a|per|mot|moi)\s+(?:thang|month)|vnd|dong|d\b|₫|đ))*\s*(?:tro\s+xuong|do\s+lai|tro\s+lai|max\b|toi\s*da|or\s+(?:less|under|below)|and\s+(?:under|below))")
 
@@ -281,7 +281,7 @@ def _budgets(t, accented=None, dropped=None):
         basis = _price_basis(t, accented, start, end)
         if not basis and not period_at(start, end):
             before = t[max(0, start - 24):start]
-            if re.search(r"(?:\bfrom|\bat\s+least|\bover|(?<!no )(?<!not )\bmore\s+than|\bminimum|\bmin|\bstarting\s+at|\bstarting\s+from)\s*$", before):
+            if re.search(r"(?:\bfrom|\bat\s+least|\btren|\bover|(?<!no )(?<!not )\bmore\s+than|\bminimum|\bmin|\bstarting\s+at|\bstarting\s+from)\s*$", before):
                 basis = "floor"
         if not basis and not period_at(start, end) and _FLOOR_AFTER.match(t[end:end + 40]): basis = "floor"
         approximate = bool(re.search(r"(?:\baround|\babout|\bapproximately|\bapprox(?:imately)?|\broughly|~)\s*$", t[max(0, start - 24):start]))

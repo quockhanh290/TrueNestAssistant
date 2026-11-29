@@ -188,3 +188,16 @@ def test_floor_and_ceiling_together():
 def test_open_ended_down_budget_stays_a_ceiling(text):
     got = read_budget(text)
     assert got["max_price"] == 15_000_000 and got["min_price"] is None
+
+
+# ---- MATCHFIX1b: "tren 15tr" (above 15tr) is a FLOOR; "tren" before a non-amount is not a cue ----
+@pytest.mark.parametrize("text", ["trên 15tr", "trên 15 triệu", "tren 15tr/thang", "can ho tren 15 trieu"])
+def test_tren_before_amount_is_a_floor(text):
+    got = read_budget(text)
+    assert got["min_price"] == 15_000_000 and got["max_price"] is None
+
+
+@pytest.mark.parametrize("text", ["can ho tren duong Vo Nguyen Giap, duoi 15tr", "tang tren cung, toi da 15tr"])
+def test_tren_not_before_amount_keeps_the_ceiling(text):
+    got = read_budget(text)
+    assert got["max_price"] == 15_000_000 and got["min_price"] is None
