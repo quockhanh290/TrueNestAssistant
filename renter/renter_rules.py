@@ -8,7 +8,7 @@ from contextlib import closing
 from zoneinfo import ZoneInfo
 
 from broker_clients.client_request import parse_client_request
-from db import client_rules, gate, matching, renter, settings
+from db import client_rules, gate, matching, renter, request_fields, settings
 from ai import demand_ai
 from geo import locations
 from core import schema
@@ -708,6 +708,8 @@ def _criteria_from_fields(request_id, fields):
         "needs_foreigner_ok": bool(fields.get("needs_foreigner_ok")),
         "needs_ev": bool(fields.get("needs_ev")),
     }
+    # REQFIELDS: the listing-field wants read from the request take part in the preview too.
+    client.update({key: fields.get(key) for key in request_fields.REQUEST_KEYS})
     return _criteria_from_client(client)
 
 
