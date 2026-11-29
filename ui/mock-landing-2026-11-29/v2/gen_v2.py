@@ -92,8 +92,8 @@ A = HEAD + '\n<body class="A" id="top">\n' + TOP + f'''
 
 <section class="aud" id="moi-gioi"><div class="wrap"><span class="sec-label">Môi giới</span>
 {feat("mg-khop", "Khớp khách với căn", "Nhập nhu cầu, Daisy xếp căn hợp nhất.", "Căn hợp với khách", False, True, MG1)}
-{feat(None, "Đăng tìm liên môi giới", "Chưa có căn khớp, nhờ môi giới khác tìm giúp.", "Đăng tìm liên môi giới", True, True, MG2)}
-{feat("mg-het-han", "Căn quá 60 ngày tự ẩn", "Chưa xác nhận còn trống thì không bị gửi đi.", "Công tắc Hiện cả căn cũ", False, True, MG3)}
+{feat("mg-dang-tim", "Đăng tìm liên môi giới", "Chưa có căn khớp, nhờ môi giới khác tìm giúp.", "Đăng tìm liên môi giới", True, True, MG2)}
+{feat("mg-het-han", "Căn quá 60 ngày tự ẩn", "Chưa xác nhận còn trống thì không bị gửi đi.", "Căn quá 60 ngày bị ẩn", False, True, MG3)}
 {PRO_MG}
 <div class="btns"><a class="btn btn-primary" href="{DAISY}">Mở Daisy</a></div><p class="mono-h">@truenest_assistant_stagingbot</p>
 </div></section>
@@ -129,8 +129,8 @@ B = HEAD + '\n<body class="B" id="top">\n' + TOP + f'''
 
 <div class="panel" id="p-mg" role="tabpanel" aria-labelledby="tab-mg"><section class="strip"><div class="wrap row3">
 {fig("mg-khop", "Khớp khách với căn", "Nhập nhu cầu, Daisy xếp căn hợp nhất.", "Căn hợp với khách", True, MG1)}
-{fig(None, "Đăng tìm liên môi giới", "Chưa có căn khớp, nhờ môi giới khác tìm giúp.", "Đăng tìm liên môi giới", True, MG2)}
-{fig("mg-het-han", "Căn quá 60 ngày tự ẩn", "Chưa xác nhận còn trống thì không bị gửi đi.", "Công tắc Hiện cả căn cũ", True, MG3)}
+{fig("mg-dang-tim", "Đăng tìm liên môi giới", "Chưa có căn khớp, nhờ môi giới khác tìm giúp.", "Đăng tìm liên môi giới", True, MG2)}
+{fig("mg-het-han", "Căn quá 60 ngày tự ẩn", "Chưa xác nhận còn trống thì không bị gửi đi.", "Căn quá 60 ngày bị ẩn", True, MG3)}
 </div></section>
 <div class="wrap">{PRO_MG}</div>
 <div class="after"><div class="btns" style="justify-content:center"><a class="btn btn-primary" href="{DAISY}">Mở Daisy</a></div><p class="mono-h">@truenest_assistant_stagingbot</p></div></div>
