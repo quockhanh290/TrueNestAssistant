@@ -1211,6 +1211,8 @@ BROKER_VIEWING_TEXT = {
     # PRODFIX 19/11 viec 8 (K7): the close cancelled this broker's future visit(s); one message per broker.
     "closed_cancelled": "Khách {name} đã đóng nhu cầu. Lịch xem lúc {at} đã hủy.",
     "expired": "Nhu cầu của khách {name} đã hết hạn.",
+    # SMALLFIX 2: the renter closed; this broker only sent proposals (no visit booked). One message, homes merged.
+    "closed_proposed": "Khách {name} đã đóng nhu cầu. {n} căn anh/chị đã đề xuất không cần theo nữa.",
 }
 
 BROKER_CANCEL_REVOKED_TEXT = {

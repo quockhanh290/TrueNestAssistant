@@ -912,6 +912,8 @@ def close_request_for(tg_id, rid, now):
                               (rid, stamp)).fetchall()
     from listings import write_core
     from db import renter_ended
+    renter_ended.tell_closed_proposals(rid, row["name"], stamp)     # SMALLFIX 2: proposal-only brokers
+    # (before the loop: cancelling a visit takes the broker out of 'booked', and he gets his own message)
     for visit in visits:
         write_core.close_viewing(visit["broker_id"], visit["viewing_id"], "cancelled", origin="renter",
                                  reopen=False)
