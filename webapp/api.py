@@ -2059,7 +2059,9 @@ def _today_trends(broker_id, start, listings, clients, show_fee):
     for key, n in (("today", 1), ("7d", 7), ("30d", 30)):
         out[key] = {"listings": stock(l_at, n), "clients": stock(c_at, n),
                     "viewings": flow(v_pairs, n),
-                    "fee": flow(d_at, n) if show_fee else None}
+                    # COMMREC 29/11 (Khanh): the tile sums commission, so it shows in trial mode too
+                    # ("Hoa hồng đã chốt"); show_fee only hides the platform-fee fields of month_summary.
+                    "fee": flow(d_at, n)}
     return out
 
 

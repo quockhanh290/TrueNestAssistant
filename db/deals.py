@@ -193,13 +193,13 @@ def create_deal(broker_id, client_id=None, client_name="", listing_id=None,
             "INSERT INTO deals (id, broker_id, client_id, client_name, listing_id,"
             " commission_vnd, closed_at, notes, created_at, updated_at,"
             " source, renter_request_id, viewing_id, fee_rate, fee_vnd, fee_reason,"
-            " rent_price_vnd, move_in_date, lease_months)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " rent_price_vnd, move_in_date, lease_months, fee_shadow_vnd)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (deal_id, broker_id, client_id, client_name, listing_id,
              commission_vnd, closed_at or now, notes, now, now,
              terms["source"], terms["renter_request_id"], terms["viewing_id"],
              terms["fee_rate"], terms["fee_vnd"], terms["fee_reason"],
-             rent_price_vnd, move_in_date, lease_months),
+             rent_price_vnd, move_in_date, lease_months, terms.get("fee_shadow_vnd", 0)),
         )
         conn.commit()
         conn.close()
@@ -392,6 +392,11 @@ def update_deal(deal_id, broker_id, actor_id, source, commission_vnd=None,
             # DEAL30 D2: a charged deal keeps the rate it was recorded with.
             sets.append("fee_vnd = ?")
             values.append(_deal_fee(dict(old), supplied["commission_vnd"]))
+        if "commission_vnd" in changed and old["fee_reason"] == "pilot" and old["source"] == "truenest":
+            # COMMREC 29/11: the admin-only "fee it would have owed" follows the edited commission.
+            from .deal_source import shadow_fee_vnd
+            sets.append("fee_shadow_vnd = ?")
+            values.append(shadow_fee_vnd(supplied["commission_vnd"], path))
         cur = conn.execute(
             "UPDATE deals SET " + ", ".join(sets)
             + ", updated_at = ? WHERE id = ? AND " + _OWNERSHIP_GUARD + " AND " + _EDIT_GUARDS,

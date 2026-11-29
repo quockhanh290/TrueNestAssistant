@@ -25,7 +25,9 @@ def get_settings_api(broker_id, signed=True):
     items = settings.describe()
     groups = [{"id": gid, "label_vi": label, "items": [i for i in items if i["group"] == gid]}
               for gid, label in settings.GROUPS]
-    return {"groups": groups, "audit": settings.history(20), "cache_seconds": settings.CACHE_SECONDS}, 200
+    from db.deal_source import pilot_fee_shadow   # COMMREC 29/11: admin-only trial-mode fee stats
+    return {"groups": groups, "audit": settings.history(20), "cache_seconds": settings.CACHE_SECONDS,
+            "pilot_fee_shadow": pilot_fee_shadow()}, 200
 
 
 def _days(value):

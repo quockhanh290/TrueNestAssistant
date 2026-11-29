@@ -13,7 +13,7 @@ from intake.normalize import normalize_phone
 
 import db
 import db.deals as deal_rules
-from db.deal_source import deal_fee_vnd
+from db.deal_source import deal_fee_vnd, fee_state, NO_FEE_NOTE_VI
 import db.gate as gate
 import db.listing_rules as listing_rules
 from db import vntime
@@ -887,6 +887,9 @@ def list_deals_api(broker_id, month=None, months=None):
         if not gate.fee_is_shown_for_deal(d):
             item["fee_paid"] = None
             item["platform_fee_vnd"] = None
+        else:
+            # COMMREC 29/11: the row's own fee, so a no-fee deal is not labelled "Chờ phí" when another deal owes.
+            item["platform_fee_vnd"] = deal_fee_vnd(d)
         item["listing_title"] = deal_rules.deal_listing_label(broker_id, d) or None
         if gate.deal_counts_as_settled(d):
             closed.append(item)
@@ -973,10 +976,14 @@ def create_deal_api(broker_id, data, *, require_client=False, route_status=200):
     if show_fee:
         db.queue_notification("deal_fee_instructions", payload={"broker_id": broker_id, "deal_id": result["deal_id"]})
     fee = deal_fee_vnd(deal)
+    state = fee_state(deal, gate.fee_is_shown_for_deal(deal))
     return {"id": result["deal_id"], "commission_vnd": deal.get("commission_vnd"),
             "fee": ({"platform_fee_vnd": fee, "rate": float(deal.get("fee_rate") or 0), "paid": False,
                     "bank": db.settings.get("PAYMENT_BANK"), "momo": db.settings.get("PAYMENT_MOMO"),
                     "transfer_note": result["deal_id"][-6:]} if show_fee else None),
+            # COMMREC 29/11: why there is no fee block, one rule with the bot's message (db.deal_source.fee_state).
+            "fee_state": state,
+            "fee_note_vi": NO_FEE_NOTE_VI if state == "none" else None,
             "listing_rented": bool(result.get("listing_rented")),
             "client_status": "rented" if data.get("client_id") else None}, route_status
 

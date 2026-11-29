@@ -21,10 +21,11 @@ Hợp đồng test này chọn (đặc tả không ghi tên trường), người
        - listings ("Căn đang đăng") = số tồn = listed_count; clients ("Khách cần căn") = số tồn =
          open_clients_total. delta = số mới vào trong khoảng − số ra khỏi trong khoảng (theo
          created_at); series điểm cuối = value. Với 7d, series = số tồn cuối mỗi ngày trong 7 ngày.
-       - viewings ("Lịch xem") = số buổi xem có scheduled_at trong khoảng; fee ("Phí đã chốt") = tổng
+       - viewings ("Lịch xem") = số buổi xem có scheduled_at trong khoảng; fee ("Hoa hồng đã chốt") = tổng
          commission_vnd của deal có closed_at trong khoảng; delta = value − value khoảng trước;
          tổng series = value; với 7d series là từng ngày, với today điểm cuối = value.
-       - gate.fee_is_shown(broker) sai -> trends[k]["fee"] là None ở cả ba khoảng (màn bỏ ô Phí).
+       - COMMREC 29/11 (Khanh): ô này cộng hoa hồng nên vẫn hiện khi chế độ dùng thử ẩn phí sàn, nhãn
+         "Hoa hồng đã chốt" (thay luật cũ "gate.fee_is_shown sai -> fee None").
      Màn /dashboard v3: ba tab là phần tử có data-* mang đúng "today" / "7d" / "30d" (mặc định 7d như
      mẫu 10); mỗi ô số liệu có một sparkline mang data-spark="<series nối bằng dấu phẩy>".
   2. GET /api/profile có stats["deals_this_month"] = số deal closed_at trong tháng VN hiện tại
@@ -205,11 +206,13 @@ class TestTodayTrends(DBCase):
         self.assertEqual(sum(tr["30d"]["fee"]["series"]), 10_000_000)
         self.assertEqual(tr["today"]["fee"]["series"][-1], 5_000_000)
 
-    def test_fee_hidden_in_every_range_when_gate_hides_fee(self):
+    def test_commission_tile_kept_in_every_range_when_gate_hides_fee(self):
         self.seed()
+        shown = self.today(fee_shown=True)["trends"]
         tr = self.today(fee_shown=False)["trends"]
         for r in RANGES:
-            self.assertIsNone(tr[r].get("fee"), r)
+            self.assertEqual(tr[r].get("fee"), shown[r]["fee"], r)
+            self.assertGreater(tr[r]["fee"]["value"], 0, r)
             self.assertEqual(tr[r]["viewings"]["value"], {"today": 1, "7d": 2, "30d": 4}[r])
 
     def test_no_data_gives_zero_values_deltas_and_flat_series(self):
@@ -597,7 +600,7 @@ def test_dashboard_tabs_switch_all_four_tiles_without_new_requests(tmp_path):
 def test_dashboard_hides_fee_tile_when_server_hides_fee(tmp_path):
     trends = {r: dict(TRENDS[r], fee=None) for r in RANGES}
     res = render3(tmp_path, "/dashboard", _dash_reply(trends), clicks=["30d"])
-    assert "Phí đã chốt" not in text(res["html"])
+    assert "Hoa hồng đã chốt" not in text(res["html"])
     assert _sparks(res["html"]) == _expect_sparks("7d", trends)
     assert len(_sparks(res["afters"][0]["html"])) == 3
 

@@ -397,6 +397,8 @@
       if (ctx.setTitle) ctx.setTitle(g.label_vi);
       if (!g.items.length) return EMPTY_SETTINGS();
       var list = g.items.map(valRow);
+      var sh = d.pilot_fee_shadow;   /* COMMREC 29/11: phi le ra phai tra cua deal luc dung thu, chi de thong ke */
+      if (gid === 'money' && sh) list.push(U3.row({ icon: 'wallet', label: 'Phí lẽ ra phải trả (dùng thử)', sub: sh.deals ? sh.deals + ' giao dịch khách TrueNest' : 'Chưa có giao dịch nào', val: UI.fmtMoney(sh.total_vnd) }));
       if (gid === 'money' && tier) list.push(U3.row({ btn: 'data-test-tier', icon: 'userCheck', label: 'Gói test', val: TIERS[tier] || tier }));
       return '<h2 class="sr-only">' + esc(g.label_vi) + '</h2>' + UI.sec(GROUP_SUB[gid] || g.label_vi) + U3.rows(list) + hint('Chạm một dòng để sửa. Đổi cấu hình có hiệu lực ngay và được ghi vào Nhật ký thay đổi.');
     }, { what: 'cấu hình', skeleton: skeleton(5), errorHtml: failHtml('cấu hình') });

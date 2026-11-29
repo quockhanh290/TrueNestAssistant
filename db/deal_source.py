@@ -59,17 +59,45 @@ def truenest_link(broker_id, client_id=None, listing_id=None, path=None):
     return None
 
 
+def fee_charging_now(path=None):
+    """COMMREC 29/11: a TrueNest deal recorded now would owe a fee (trial mode off AND the fee switch on).
+    The same two checks fee_terms makes, for texts that promise a fee before the deal exists."""
+    from . import gate
+    return not gate.pilot_mode_status(path).get("enabled") and bool(settings.get("TRUENEST_FEE_ENABLED", path))
+
+
+def shadow_fee_vnd(commission_vnd, path=None):
+    """COMMREC 29/11 (Khanh): the fee a trial-mode TrueNest deal would have owed (TRUENEST_FEE_RATE x commission).
+    Stored as fee_shadow_vnd for the admin page only: never in fee_vnd, never in a reminder or a broker screen."""
+    if (commission_vnd or 0) <= 0:
+        return 0
+    return round(int(commission_vnd) * float(settings.get("TRUENEST_FEE_RATE", path)))
+
+
+def pilot_fee_shadow(path=None):
+    """Admin stats: trial-mode TrueNest deals and the sum of the fee they would have owed."""
+    with closing(connect(path)) as conn:
+        try:
+            r = conn.execute(
+                "SELECT COUNT(*) n, COALESCE(SUM(fee_shadow_vnd), 0) total FROM deals"
+                " WHERE fee_reason = 'pilot' AND source = 'truenest' AND fee_shadow_vnd > 0").fetchone()
+        except sqlite3.OperationalError:
+            return {"deals": 0, "total_vnd": 0}
+    return {"deals": int(r[0] or 0), "total_vnd": int(r[1] or 0)}
+
+
 def fee_terms(broker_id, client_id, listing_id, commission_vnd, path=None):
     """The fields stored on the deal when it is created (spec D2 table)."""
     link = truenest_link(broker_id, client_id, listing_id, path)
     if not link:
         return {"source": "own", "renter_request_id": None, "viewing_id": None,
-                "fee_rate": 0.0, "fee_vnd": 0, "fee_reason": "own_client"}
+                "fee_rate": 0.0, "fee_vnd": 0, "fee_reason": "own_client", "fee_shadow_vnd": 0}
     terms = {"source": "truenest", "renter_request_id": link["request_id"], "viewing_id": link["viewing_id"],
-             "fee_rate": 0.0, "fee_vnd": 0}
+             "fee_rate": 0.0, "fee_vnd": 0, "fee_shadow_vnd": 0}
     from . import gate
     if gate.pilot_mode_status(path).get("enabled"):
         terms["fee_reason"] = "pilot"
+        terms["fee_shadow_vnd"] = shadow_fee_vnd(commission_vnd, path)
     elif not settings.get("TRUENEST_FEE_ENABLED", path):
         terms["fee_reason"] = "switch_off"
     else:
@@ -90,6 +118,18 @@ def deal_fee_vnd(deal, commission_vnd=None):
     if deal.get("fee_reason") != "charged":
         return stored
     return round(int(commission_vnd) * float(deal.get("fee_rate") or 0)) if commission_vnd > 0 else 0
+
+
+# COMMREC 29/11: the one sentence bot and mini app show after recording a deal that owes no fee (own client, or the
+# fee switch was off). Before, the mini app said "trial mode hides the fee" here even with the trial off.
+NO_FEE_NOTE_VI = "Khoản này không tính phí sàn."
+
+
+def fee_state(deal, shown):
+    """"charged" (bank text follows) | "hidden" (trial mode hides fees) | "none" (nothing to pay). Bot and web."""
+    if not shown:
+        return "hidden"
+    return "charged" if deal_fee_vnd(deal) > 0 else "none"
 
 
 def fee_rate_of(deal):
