@@ -131,5 +131,13 @@ def test_exempt_account_is_never_dropped(gate, monkeypatch):
 def test_renter_bot_uses_the_same_shared_gate():
     from core.flood_gate import FloodGate
     from renter import feat_renter
+    from core import group_guard
     app = feat_renter.build_application("123456:TEST-not-a-real-token")
-    assert isinstance(app.handlers[min(app.handlers)][0], FloodGate)
+    # GROUPGUARD 884f292b put the group-chat guard in group -5, ahead of the flood gate. The flood gate
+    # must still be the first handler a private message meets: only the guard may sit before it.
+    groups = sorted(app.handlers)
+    gate_groups = [g for g in groups if any(isinstance(h, FloodGate) for h in app.handlers[g])]
+    assert gate_groups, "bot khach khong lap bo dem chung core.flood_gate"
+    before = [g for g in groups if g < gate_groups[0]]
+    assert before == [group_guard.GATE_GROUP] or before == [], f"co handler chen truoc bo chan: nhom {before}"
+    assert isinstance(app.handlers[gate_groups[0]][0], FloodGate)
