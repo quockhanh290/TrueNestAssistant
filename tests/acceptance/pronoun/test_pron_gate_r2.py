@@ -298,8 +298,8 @@ def test_guard_connect_request_names_the_responder_with_the_responders_word(monk
         h.outbox.clear()
         run(h.call(feat_match.match_connect_request, ids[rq], data=f"mresp:connect:mr1:{ids[rs]}"))
         got = [m["text"] for m in h.outbox if m["chat_id"] == ids[rs]]
-        want = (f"🤝 <b>🔍 Cần tìm listing</b> muốn kết nối với {W(rs)}!\n"
-                f"Yêu cầu: 2PN\n\n{C(rs)} đồng ý chia sẻ thông tin liên hệ không?")
+        want = (f"🤝 Môi giới đang tìm căn [2PN] muốn kết nối trực tiếp với {W(rs)}. "
+                f"Liên hệ chỉ hiện khi cả hai bên đồng ý. {C(rs)} đồng ý không ạ?")
         if got != [want]:
             bad.append((W(rq), W(rs), got))
     h.close()

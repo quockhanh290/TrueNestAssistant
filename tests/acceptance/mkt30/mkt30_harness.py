@@ -216,7 +216,8 @@ class World(_CB2bWorld):
 
     def listing_for_share(self, uid, price, district="Hải Châu", bedrooms=2):
         return self.db.create_listing(uid, status="submitted",
-                                      parsed={"price_vnd": price, "bedrooms": bedrooms, "district": district},
+                                      parsed={"price_vnd": price, "bedrooms": bedrooms, "district": district,
+                                              "property_type": "apartment"},
                                       raw_text="x" * 80, photo_file_ids=["1", "2", "3"])
 
 

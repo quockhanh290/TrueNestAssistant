@@ -33,6 +33,9 @@ def fresh(tmp_path, monkeypatch):
 
 
 def test_no_time_booking_note_uses_page_owners_word(fresh):
+    from datetime import timedelta
+    from db import vntime
+    day = (vntime.now() + timedelta(days=3)).date().isoformat()  # /s/ bookings now need a day + band (band_required)
     bad = []
     for i, p in enumerate(KINDS):
         uid = 7900 + i
@@ -43,7 +46,8 @@ def test_no_time_booking_note_uses_page_owners_word(fresh):
                                 photo_file_ids=[f"bk-{uid}"])
         token = db.create_share_page(uid, [lid])
         status, body = web_call("POST", f"/s/{token}/book", {
-            "listing_id": lid, "name": "Lan", "phone": f"09051234{i:02d}"}, uid)
+            "listing_id": lid, "name": "Lan", "phone": f"09051234{i:02d}",
+            "preferred_date": day, "band": "evening"}, uid)
         assert status == 200 and body.get("viewing_id"), (p, status, body)
         note = db.get_viewing(body["viewing_id"])["notes"]
         assert "chưa chọn giờ" in note, (p, note)

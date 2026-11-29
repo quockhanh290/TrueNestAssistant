@@ -45,7 +45,7 @@ def test_offtopic_between_two_posts(monkeypatch, tmp_path):
     assert REDIRECT_BESIDE_POST in replies, f"không có câu chuyển hướng: {[r[:80] for r in replies]}"
     assert len(ask) == 1, "phải hỏi ảnh cho bài nào (Hoà Xuân và Blooming đều chưa có ảnh)"
     lines = (ask[0]["text"] or "").split("\n")
-    assert any("Bạch Đằng" in x for x in lines) and any("Xuân" in x for x in lines), lines
+    assert any("Bạch Đằng" in x for x in lines) and any("Cẩm Lệ" in x for x in lines), lines   # BWFIX3 (28/11): label = building / street / district (ward only as last resort)
     assert "Bạch Đằng" in next(x for x in lines if x[:2] in ("1.", "1)")), "bài mới nhất phải đứng đầu"
     assert not rows, "chưa được tạo căn nào cho tới khi môi giới bấm"
     buttons = [(b.text, b.callback_data) for r in getattr(ask[0].get("markup"), "inline_keyboard", []) for b in r]

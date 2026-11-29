@@ -614,7 +614,8 @@ def test_share_page_numbers_do_not_change(w, monkeypatch, tmp_path):
     ids = [w.listing_for_share(8001, p * TR) for p in (8, 9, 10, 11, 12, 13)]
     lst = w.db.get_listing(ids[2])                      # the 10 tr one; the other five are the comparables
     expect = {"median": 11_000_000.0, "p25": 9_000_000.0, "p75": 12_000_000.0, "count": 5,
-              "vs_median_pct": -9.1, "label": "Tốt"}
+              "vs_median_pct": -9.1, "label": "Tốt",
+              "min": 8_000_000.0, "max": 13_000_000.0, "level": "low"}   # min/max/level added by c808974a
     assert share._facts(lst, 1)["insight"] == expect
     try:                                                # once the cells exist they must not leak into /s/
         folder = tmp_path / "s"

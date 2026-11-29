@@ -546,7 +546,9 @@ def test_each_album_logs_its_route_once(h, route):
         if route == "attach":
             await keep_text(h, uid)
         elif route == "attach_recent":
-            await keep_text(h, uid)
+            # Khanh 20/11 + FIX5: attach_recent needs exactly ONE kept post still without a photo (the newest)
+            first = await keep_text(h, uid)
+            db.add_photos_to_draft(uid, first["id"], ["old-a"])
             await h.advance(60)
             await keep_text(h, uid, POST_B)
         elif route == "ask":

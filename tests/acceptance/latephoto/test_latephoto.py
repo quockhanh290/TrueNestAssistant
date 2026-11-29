@@ -164,11 +164,13 @@ class TestAutoAttachRecent(LatePhotoCase):
     at once, with a "Không phải bài này" button that puts the post back and asks."""
 
     def kept_posts(self, uid):
-        a, _ = db.create_paste_draft(uid, uid, raw_text=POST, source="text")
+        # Khanh 20/11 + FIX5 (29/11): attach_recent needs exactly ONE kept post still without a photo (the
+        # newest); with two or more waiting the photo asks / is held quietly.  So the older posts have photos.
+        a, _ = db.create_paste_draft(uid, uid, raw_text=POST, photo_file_ids=["old-a"], source="text")
         self.clock.advance(60)
         b, _ = db.create_paste_draft(
             uid, uid, raw_text="Cho thuê studio 6tr/tháng Sơn Trà liên hệ 0905123457",
-            source="text")
+            photo_file_ids=["old-b"], source="text")
         self.clock.advance(60)
         c, _ = db.create_paste_draft(
             uid, uid, raw_text="Cho thuê 3PN 20tr/tháng Hải Châu liên hệ 0905123458",
@@ -189,6 +191,7 @@ class TestAutoAttachRecent(LatePhotoCase):
         a, b, c = self.kept_posts(uid)
         mark = len(self.outbox)
         await self.photo(uid, "auto1")
+        await self.fire_flush(uid)   # the 5 s collection window ends (SEC-R20 hold)
         self.assert_attached_to(uid, c["raw_text"], ["auto1"], mark)
         self.assertEqual(sorted(r["id"] for r in self.kept(uid)), sorted([a["id"], b["id"]]))
         self.button(NOT_THIS, mark=mark)
@@ -198,6 +201,7 @@ class TestAutoAttachRecent(LatePhotoCase):
         _a, _b, c = self.kept_posts(uid)
         mark = len(self.outbox)
         await self.album(uid, ["auto2", "auto3"], mg_id="auto-mg")
+        await self.fire_flush(uid)   # the 5 s collection window ends (SEC-R20 hold)
         self.assert_attached_to(uid, c["raw_text"], ["auto2", "auto3"], mark)
         self.button(NOT_THIS, mark=mark)
 
@@ -206,6 +210,14 @@ class TestAutoAttachRecent(LatePhotoCase):
         a, b, c = self.kept_posts(uid)
         mark = len(self.outbox)
         await self.photo(uid, "auto4")
+        await self.fire_flush(uid)   # the 5 s collection window ends (SEC-R20 hold)
+        # "Không phải bài này" only offers the other kept posts that still wait for a photo (_undo_recent_attach);
+        # at attach time they had photos (one waiting post is the attach_recent rule), so make them wait again.
+        from contextlib import closing
+        from db import paste_drafts
+        with closing(paste_drafts.connect()) as conn:
+            conn.execute("UPDATE paste_drafts SET photo_file_ids = '[]' WHERE id IN (?, ?)", (a["id"], b["id"]))
+            conn.commit()
         await self.cb(uid, self.button(NOT_THIS, mark=mark))
         # the unsaved summary listing is gone, the post is kept again without photos
         self.assertFalse([r for r in self.rows(uid)
@@ -231,6 +243,7 @@ class TestAutoAttachRecent(LatePhotoCase):
         _a, _b, c = self.kept_posts(uid)
         mark = len(self.outbox)
         await self.photo(uid, "auto5")
+        await self.fire_flush(uid)   # the 5 s collection window ends (SEC-R20 hold)
         listing = self.assert_attached_to(uid, c["raw_text"], ["auto5"], mark)
         db.update_listing(listing["id"], status="submitted")
         await self.cb(uid, self.button(NOT_THIS, mark=mark))

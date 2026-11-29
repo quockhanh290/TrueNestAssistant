@@ -125,7 +125,7 @@ def test_public_bootstrap_stays_free_of_any_request_data(app, rw):
 
 def _offers(markup):
     return [b for row in markup.inline_keyboard for b in row
-            if getattr(b, "web_app", None) and "/v2/offers/" in b.web_app.url]
+            if getattr(b, "web_app", None) and "/v3/offers/" in b.web_app.url]
 
 
 @pytest.mark.parametrize("lang", LANGS)
@@ -137,7 +137,7 @@ def test_my_and_start_have_the_offers_button_of_the_sale_bot(rw, lang):
         _, markup = feat._open_view(rw.rr(rid), lang, mine=mine)
         found = _offers(markup)
         assert len(found) == 1
-        assert found[0].web_app.url.endswith("/v2/offers/" + rid) and found[0].text == text.get("btn_offers", lang)
+        assert found[0].web_app.url.endswith("/v3/offers/" + rid) and found[0].text == text.get("btn_offers", lang)
 
 
 def test_the_just_saved_message_has_it_too(rw):
@@ -155,9 +155,9 @@ def test_edit_and_close_stay_where_they_were(rw):
     rid = rw.request(bridge=False)
     _, markup = feat._open_view(rw.rr(rid), "vi", mine=True)
     first = markup.inline_keyboard[0]
-    assert first[0].callback_data == "rb:close:" + rid and "/v2/request/" in first[1].web_app.url
+    assert first[0].callback_data == "rb:close:" + rid and "/v3/request/" in first[1].web_app.url
     assert _offers(markup), "control: the new button exists, on its own row"
-    assert all("/v2/offers/" not in (getattr(b.web_app, "url", "") if getattr(b, "web_app", None) else "") for b in first)
+    assert all("/v3/offers/" not in (getattr(b.web_app, "url", "") if getattr(b, "web_app", None) else "") for b in first)
 
 
 def test_the_broker_bot_files_are_not_touched():

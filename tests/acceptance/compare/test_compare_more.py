@@ -328,7 +328,7 @@ def test_the_offers_button_is_alone_on_its_row(rw, which):
     rid = rw.request(bridge=False)
     markup = feat._open_view(rw.rr(rid), "vi", mine=True)[1] if which == "open" else feat._saved_view(rid, "vi")[1]
     rows = [r for r in markup.inline_keyboard
-            if any(getattr(b, "web_app", None) and "/v2/offers/" in b.web_app.url for b in r)]
+            if any(getattr(b, "web_app", None) and "/v3/offers/" in b.web_app.url for b in r)]
     assert len(rows) == 1 and len(rows[0]) == 1
 
 
