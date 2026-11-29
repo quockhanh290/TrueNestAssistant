@@ -226,7 +226,9 @@ def test_defaults_fill_the_card_say_so_and_are_never_asked(broker):
     assert asked_after, [r["text"][:80] for r in after_save]
     card = [r for r in relay if any(o["data"].startswith("cfm:save:") for o in r["options"])]
     assert card, [r["text"][:60] for r in relay]
-    assert "Điền theo mặc định" in card[0]["text"] and "Cọc 1 tháng" in card[0]["text"], card[0]["text"]
+    # DEFAULTS1 L5 (spec docs/specs/defaults1-2026-11-29.md): "(mặc định)" on the field's own line replaces
+    # the old last line "Điền theo mặc định: Cọc 1 tháng"
+    assert "💵 Cọc: 1 tháng (mặc định)" in card[0]["text"], card[0]["text"]
     asked = [r["text"] for r in relay if any(q.lower() in (r["text"] or "").lower() for q in ASK_TEXTS)]
     assert asked == [], asked
     from contextlib import closing as _c

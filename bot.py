@@ -2162,6 +2162,9 @@ async def _dispatch_callback(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
         await feat_bridge.handled_tap_cb(update, ctx)
     elif data.startswith("cfm:save:"):
         await feat_intake.confirm_save_cb(update, ctx)
+    elif data.startswith("ldf:"):    # DEFAULTS1: first-save "set your 4 usual terms" steps
+        from intake import defaults_onboard
+        await defaults_onboard.ldf_cb(update, ctx)
     elif data.startswith(("cfm:area:", "cfm:area_keep:", "cfm:area0:",
                           "cfm:area1:", "cfm:area2:", "cfm:area3:",
                           "cfm:area4:")):

@@ -92,6 +92,8 @@ class TestBotRequiredAnswers(LinhFlowTest):
         self.db_patch.stop()
 
     async def _paste_and_confirm(self, uid):
+        from db import listing_defaults as _ld
+        _ld.mark_onboarding(uid, "asked")   # DEFAULTS1: this test is not about the first-save defaults question
         await self.text(uid, "Cho thuê căn 2PN full nội thất")
         await self.photo(uid, "intakereq-photo")
         await self.fire_flush(uid)

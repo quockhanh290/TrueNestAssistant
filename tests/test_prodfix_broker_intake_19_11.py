@@ -200,6 +200,8 @@ def test_k5_unregistered_sender_onboards_before_save_then_back_to_draft(
     assert ctx.user_data["confirming"]["listing_id"] == lid
     assert len(db.get_listing(lid).get("photos") or []) == 3   # photos kept
 
+    from db import listing_defaults as _ld
+    _ld.mark_onboarding(uid, "asked")   # DEFAULTS1: this test is not about the first-save defaults question
     mark = len(outbox)
     press(f"cfm:save:{lid}")
     assert not any("SĐT" in t for t in _texts(outbox, mark))

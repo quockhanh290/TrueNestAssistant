@@ -51,6 +51,7 @@
       UI.sec('Thiết lập') + UI.rows([
         U3.row({ to: '/profile/notifications', icon: 'bell', label: 'Cài đặt thông báo' }),
         U3.row({ to: '/settings/post', icon: 'doc', label: 'Bài đăng hiện gì' }),
+        U3.row({ to: '/settings/defaults', icon: 'sliders', label: 'Mặc định khi đăng căn', sub: 'Cọc, thuê tối thiểu, thú cưng, ngày trống' }),
         U3.row({ to: '/settings/bridges', icon: 'link', label: 'Liên kết Zalo / WhatsApp', sub: p && p.bridges ? bridgeSummary(p.bridges) : 'Liên kết để chuyển tiếp bài về bot' }),
         U3.row({ to: '/help', icon: 'help', label: 'Trợ giúp' })
       ]);
@@ -371,6 +372,102 @@
       buttons: function () {
         if (!draft) return {};
         return { main: { text: saving ? 'Đang lưu…' : 'Lưu cài đặt', disabled: saving, loading: saving, onClick: save } };
+      },
+      onShow: function () { PF.setClosingConfirm(isDirty()); },
+      onHide: function () { PF.setClosingConfirm(false); },
+      destroy: function () { alive = false; PF.setClosingConfirm(false); },
+      confirmLeave: function (proceed, cancel) {
+        if (!isDirty()) { proceed(); return; }
+        PF.confirm('Bỏ những thay đổi chưa lưu?', function (ok) { if (ok) { PF.setClosingConfirm(false); proceed(); } else if (cancel) { cancel(); } });
+      }
+    };
+  });
+
+  /* =====================================================================
+   * Mac dinh khi dang can (/settings/defaults, DEFAULTS1 29/11). Dich den cua cau "Cai dat > Mac dinh khi dang can" trong bot.
+   * Du lieu qua GET/PUT /api/listing-defaults (lop API, khong fetch o day). Moi truong mot nhom lua chon lay tu API
+   * (mot nguon voi bot /macdinh) + "Khong dat (hoi tung can)" = PUT value null. Mot nut day "Luu mac dinh".
+   * Bon trang thai: tai (khung xuong), loi mang (Thu lai), 401 (huong dan mo lai tu bot); "rong" khong ap dung (luon du 4 truong).
+   * ===================================================================== */
+  var DEF_NONE = 'Không đặt (hỏi từng căn)';
+  var DEF_IDLE = 'Chọn xong bấm Lưu mặc định. Em tự điền các mục này khi tin thiếu và ghi «(mặc định)» trên thẻ; chữ trong bài luôn được ưu tiên.';
+  function defVal(v) { return v === null || v === undefined ? '' : String(v); }
+  function defHtml(fields, draft) {
+    return fields.map(function (f) {
+      var cur = draft[f.field];
+      var rows = [['', DEF_NONE]].concat((f.choices || []).map(function (c) { return [String(c.value), c.label]; }));
+      return UI.sec(f.label) + '<div class="tn-rows v3-grp" role="radiogroup" aria-label="' + esc(f.label) + '">' + rows.map(function (r) {
+        var on = r[0] === cur;
+        return '<button type="button" class="v3-opt" role="radio" aria-checked="' + on + '" data-df="' + esc(f.field) + '" data-dv="' + esc(r[0]) + '">' +
+          '<span class="v3-opt__t"><b>' + esc(r[1]) + '</b></span><span class="v3-radio" aria-hidden="true"></span></button>';
+      }).join('') + '</div>';
+    }).join('') + '<p class="tn-fnote v3-spost__msg" data-def-msg role="status">' + DEF_IDLE + '</p>';
+  }
+  App.route('/settings/defaults', 'Mặc định khi đăng căn', function (ctx) {
+    ctx.el.innerHTML = U3.page('Mặc định khi đăng căn', '<div data-def-body></div>');
+    var body = ctx.el.querySelector('[data-def-body]');
+    var fields = null, saved = null, draft = null, saving = false, alive = true;
+    function changed() {
+      var out = [];
+      if (!fields) return out;
+      fields.forEach(function (f) { if (draft[f.field] !== saved[f.field]) out.push(f.field); });
+      return out;
+    }
+    function isDirty() { return changed().length > 0; }
+    function say(text, cls) {
+      var m = body.querySelector('[data-def-msg]'); if (!m) return;
+      m.textContent = text; m.classList.remove('is-bad', 'is-ok', 'is-dirty'); if (cls) m.classList.add(cls);
+      m.setAttribute('role', cls === 'is-bad' ? 'alert' : 'status');
+    }
+    function syncDirty() {
+      var d = isDirty();
+      PF.setClosingConfirm(d); App.refreshChrome();
+      say(d ? 'Chưa lưu: bấm Lưu mặc định để áp dụng cho căn mới.' : DEF_IDLE, d ? 'is-dirty' : '');
+    }
+    UI.load(body, function () { return API.listingDefaults(); }, function (r) {
+      fields = (r && r.fields) || [];
+      saved = {}; draft = {};
+      fields.forEach(function (f) { saved[f.field] = defVal(f.value); draft[f.field] = saved[f.field]; });
+      return defHtml(fields, draft);
+    }, { what: 'mặc định khi đăng căn', skeleton: UI.skWrap(UI.skRows(4, 'tile') + gap(UI.skRows(4, 'tile'))),
+      errorHtml: function (e) { return U3.failure(e, 'Không tải được mặc định', 'Kiểm tra mạng rồi thử lại. Mặc định đã lưu của bạn chưa mất.'); },
+      onData: function () { App.refreshChrome(); },
+      onError: function () { fields = null; App.refreshChrome(); } });
+    body.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-df]'); if (!b || !draft || saving) return;
+      var field = b.getAttribute('data-df');
+      PF.haptic.select();
+      draft[field] = b.getAttribute('data-dv');
+      body.querySelectorAll('[data-df="' + field + '"]').forEach(function (x) {
+        x.setAttribute('aria-checked', String(x.getAttribute('data-dv') === draft[field]));
+      });
+      syncDirty();
+    });
+    function save() {
+      if (!fields || saving) return;
+      var todo = changed();
+      if (!todo.length) { UI.toast('Chưa có thay đổi'); say('Chưa có thay đổi để lưu.', ''); return; }
+      saving = true; App.refreshChrome();
+      (function next(i) {
+        if (i >= todo.length) {
+          saving = false; if (!alive) return;
+          PF.setClosingConfirm(false); PF.haptic.success();
+          say('Đã lưu ✓. Căn mới sẽ tự điền theo mặc định.', 'is-ok'); UI.toast('Đã lưu mặc định ✓'); App.refreshChrome();
+          return;
+        }
+        var field = todo[i];
+        API.setListingDefault(field, draft[field] === '' ? null : draft[field]).then(function () {
+          saved[field] = draft[field]; if (alive) next(i + 1);
+        }, function (err) {
+          saving = false; if (!alive) return;
+          PF.haptic.error(); say(UI.errorText(err), 'is-bad'); App.refreshChrome();
+        });
+      })(0);
+    }
+    return {
+      buttons: function () {
+        if (!fields) return {};
+        return { main: { text: saving ? 'Đang lưu…' : 'Lưu mặc định', disabled: saving, loading: saving, onClick: save } };
       },
       onShow: function () { PF.setClosingConfirm(isDirty()); },
       onHide: function () { PF.setClosingConfirm(false); },
