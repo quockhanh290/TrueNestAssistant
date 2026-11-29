@@ -23,6 +23,7 @@ from geo.cities import DEFAULT_CITY
 
 from . import gate
 from . import listing_rules
+from . import request_fields
 from .clients import bedroom_or_more, get_client, list_clients
 from .listings import confirmed_ts, list_broker_listings
 
@@ -80,7 +81,8 @@ def client_criteria(client):
         "district", "ward", "property_type", "accepted_bedrooms",
         "accepted_areas", "excluded_areas", "budget_approx", "pets",
         "status", "city", "move_in_date", "lease_months", "want_amenities",
-        "want_views", "want_lease_type", "needs_foreigner_ok", "needs_ev")}
+        "want_views", "want_lease_type", "needs_foreigner_ok", "needs_ev",
+        "requirements_raw") + request_fields.REQUEST_KEYS}
 
 
 def same_city(listing, client):
@@ -391,6 +393,9 @@ def _passes_hard(listing, client):
     if (property_type and not studio_client
             and not _type_accepted(property_type, (parsed.get("property_type") or "").strip())):
         return False
+    # REQFIELDS (Khanh 29/11): a listing that states the opposite of a want read from the request is dropped.
+    if request_fields.hard_violation(listing, client):
+        return False
     return True
 
 
@@ -558,6 +563,7 @@ def soft_fit(listing, client, today=None):
         value = _fold(parsed.get("ev_policy"))
         parts["ev"] = (SOFT_WEIGHTS["ev"],
                        1.0 if value == "allowed" else 0.0 if value == "not_allowed" else 0.5)
+    parts.update(request_fields.soft_parts(listing, client))     # REQFIELDS: clear match 1.0, unknown 0.5
     total = sum(w for w, _f in parts.values())
     if not total:
         return parts, 0.0
