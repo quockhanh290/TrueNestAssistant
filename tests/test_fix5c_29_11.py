@@ -69,6 +69,26 @@ class Fix5cTest(b.Fix5bRealStateTest):
         self.assertEqual(self.vng(uid)["photo_file_ids"], ["card0"])
 
 
+    # ---- hai nhánh sửa thẻ khác: đang hỏi khu vực / đang ở bước điểm nổi bật
+    async def _stage_edit(self, uid, fid, flag, text):
+        await self.open_card(uid)
+        self.keep(uid, [b.KEPT_1, b.KEPT_3])
+        await self.private_photo(uid, fid)
+        self.ctx(uid).user_data["confirming"][flag] = True
+        m = self.mark()
+        await self.private_text(uid, text)
+        return m
+
+    async def test_awaiting_area_answer_takes_held_photo(self):
+        uid = self.broker(phone="0905123456")
+        m = await self._stage_edit(uid, "a1", "awaiting_area", "Sơn Trà")
+        await self._assert_adopted(uid, "a1", m)
+
+    async def test_awaiting_highlights_text_takes_held_photo(self):
+        uid = self.broker(phone="0905123456")
+        m = await self._stage_edit(uid, "h1", "awaiting_highlights", "gần biển, view đẹp")
+        await self._assert_adopted(uid, "h1", m)
+
     # ---- phần 2: giữ im sống qua khởi động lại
     async def _restart(self, uid):
         """Mô phỏng bot chạy lại: bộ nhớ giữ im mất, rồi hàm khởi động nạp lại từ DB."""

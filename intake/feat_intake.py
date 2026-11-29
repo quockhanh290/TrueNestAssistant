@@ -5818,15 +5818,21 @@ async def _continue_confirm_correction(
                 return
             _save_confirmed_district(listing_id, district)
             confirming.pop("awaiting_area", None)
+            adopted = await _adopt_quiet_photos(ctx, uid, listing_id)   # FIX5c
             t, kb = _confirm_summary(db.get_listing(listing_id), pn,
                                      confirming.get("phone_note", ""),
                                      confirming.get("forward_source", ""))
             await reply_summary(t, reply_markup=kb)
+            await _notify_adopted_photos(ctx, chat_id, listing_id, adopted)
             return
 
     # ---- highlights stage: typed text = selling point (or "done")
     if confirming.get("awaiting_highlights"):
+        # FIX5c: anything but a confirm word is an edit of this card: the quiet-held photos join it
+        edit = text.strip().lower() not in _CONFIRM_WORDS
+        adopted = await _adopt_quiet_photos(ctx, uid, listing_id) if edit else []
         await _handle_hl_stage_text(update, ctx, confirming, l, pn, text)
+        await _notify_adopted_photos(ctx, chat_id, listing_id, adopted)
         return
 
     if text.strip().lower() in _CONFIRM_WORDS:
