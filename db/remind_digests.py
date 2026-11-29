@@ -146,15 +146,17 @@ def build_morning_brief(pronoun, today_lines, sections, task_buttons=(),
     specs.extend(spec for spec in (_button_spec(button) for button in kept_buttons[:3])
                  if spec.get("callback_data") != "stale:more:0")
     specs.extend(_button_spec(button) for button in checklist_buttons)
-    specs.extend(dict(spec) for spec in demand_buttons)
-    if notify_followup:
-        specs.append({"text": "Tắt nhắc follow-up",
-                      "callback_data": "notify:off:notify_followup"})
-    if notify_digest:
-        specs.append({"text": "Tắt bản tin sáng",
-                      "callback_data": "notify:off:notify_digest"})
-    # The block's own buttons are extra: they never push an old button out of the five.
-    return text, specs[:5 + len(demand_buttons)]
+    # The block's own buttons and "Tắt bản tin sáng" have a reserved place: old buttons are cut to fit
+    # around them, they are never pushed out (DEMANDHOOK review).
+    demand_specs = [dict(spec) for spec in demand_buttons]
+    digest_off = ([{"text": "Tắt bản tin sáng", "callback_data": "notify:off:notify_digest"}]
+                  if notify_digest else [])
+    followup_off = ([{"text": "Tắt nhắc follow-up", "callback_data": "notify:off:notify_followup"}]
+                    if notify_followup else [])
+    room = max(0, 5 - len(digest_off))
+    kept = (specs + followup_off)[:room]
+    cut = min(len(specs), len(kept))
+    return text, kept[:cut] + demand_specs + kept[cut:] + digest_off
 
 
 def _rows(conn, sql, values):

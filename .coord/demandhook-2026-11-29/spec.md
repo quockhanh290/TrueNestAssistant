@@ -90,7 +90,7 @@ Xem `.coord/demandhook-2026-11-29/radar-brief.md`. Các lô dưới đây không
   - Mã khu chỉ dùng để chọn câu chào. **Không** dùng để phân quyền.
   - Mã sai hoặc lạ thì bỏ qua im lặng.
 - **Câu mới:** thay câu "điểm uy tín" ở bước cuối đăng ký, **chỉ khi có số** theo luật L1. Câu dùng khung 7 ngày theo L2 và L6, có thêm loại căn được tìm nhiều nhất. Ví dụ:
-  > "7 ngày qua có 117 người đang tìm thuê có tính Ngũ Hành Sơn, nhiều nhất là 1PN và studio 7–20 triệu. Anh đưa căn vào, sáng mai em báo anh bao nhiêu người hợp căn của anh."
+  > "7 ngày qua có 117 người đang tìm thuê có tính Ngũ Hành Sơn, nhiều nhất là 1PN và studio 7–20 triệu. Anh đưa căn vào: có khách tìm căn hợp căn của anh, em báo ngay để anh gửi căn. Mỗi sáng em báo thêm bao nhiêu người đang tìm thuê hợp căn của anh."
 
   Kèm 2 nút: "➕ Thêm Daisy vào nhóm đăng bài" (lô A-2) và "📝 Chuyển tiếp bài ở đây" (giữ hành vi của nút "Gửi tin đầu tiên" hiện nay).
 - **Không có số** thì giữ nguyên câu và nút hiện nay.

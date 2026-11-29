@@ -20,6 +20,8 @@ DEFAULT_PATH = "/var/lib/radar-export/demand_counts.json"
 MAX_AGE_SECONDS = 3 * 3600
 PRICE_SLACK_NUM, PRICE_SLACK_DEN = 6, 5          # budget x 1.2 as an exact integer ratio
 MIN_GAP_PEOPLE = 3
+FUTURE_SLACK_SECONDS = 5 * 60                    # a file stamped further ahead than this is broken
+EXTRA_DISTRICTS = ("Hội An",)                    # real search areas that are not one of OLD_DISTRICTS
 _INFO_EVERY = 3600
 _last_info = [0.0]
 
@@ -64,12 +66,16 @@ def load_counts(path=None, now=None):
         _info_once_an_hour("demand counts file unreadable")
         return None
     windows = data.get("windows") if isinstance(data, dict) else None
-    if not isinstance(windows, dict) or data.get("schema") != 1:
+    schema = data.get("schema") if isinstance(data, dict) else None
+    if not isinstance(windows, dict) or type(schema) is not int or schema != 1:
         _info_once_an_hour("demand counts file has an unexpected shape")
         return None
     generated = _generated_ts(data.get("generated_at"))
     if generated is None or _epoch(now) - generated > MAX_AGE_SECONDS:
         _info_once_an_hour("demand counts file is older than 3 hours")
+        return None
+    if generated - _epoch(now) > FUTURE_SLACK_SECONDS:
+        _info_once_an_hour("demand counts file is stamped in the future")
         return None
     return data
 
@@ -80,9 +86,18 @@ def window_of(counts, name):
 
 
 # ---------------------------------------------------------------- districts
+def district_from_code(value):
+    """listing_rules.district_from_code plus the extra search areas (Hội An)."""
+    from .listing_rules import district_code, district_from_code as old_district
+    district = old_district(value)
+    if district:
+        return district
+    wanted = district_code(str(value or ""))
+    return next((d for d in EXTRA_DISTRICTS if district_code(d) == wanted), None)
+
+
 def canon_district(name):
     """Old district name for any spelling geo.locations knows (via district_code), else None."""
-    from .listing_rules import district_from_code
     if isinstance(name, dict):
         name = name.get("value")
     if not name:
@@ -264,7 +279,7 @@ def get_area_code(broker_id, path=None):
 
 def parse_area_code(start_arg):
     """The district code in a /start parameter ``k_<code>`` or ``ref_<id>__k_<code>``, else None."""
-    from .listing_rules import district_code, district_from_code
+    from .listing_rules import district_code
     for part in str(start_arg or "")[:128].split("__"):
         if part.startswith("k_") and len(part) <= 64:
             district = district_from_code(part[2:])
@@ -288,7 +303,6 @@ def broker_districts(broker_id, listings=None):
             counts[district] = counts.get(district, 0) + 1
     if counts:
         return [d for d, _n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:2]]
-    from .listing_rules import district_from_code
     district = district_from_code(get_area_code(broker_id))
     return [district] if district else []
 
@@ -368,6 +382,7 @@ def onboarding_text(counts, broker_id, pronoun):
         clause = ", nhiều nhất là %s %s" % (top["kind"], top["band"])
     cap = pronoun.capitalize()
     return ("👀 7 ngày qua có %s người đang tìm thuê %s%s.\n"
-            "%s đưa căn vào, sáng mai em báo %s bao nhiêu người hợp căn của %s.\n\n"
+            "%s đưa căn vào: có khách tìm căn hợp căn của %s, em báo ngay để %s gửi căn. "
+            "Mỗi sáng em báo thêm bao nhiêu người đang tìm thuê hợp căn của %s.\n\n"
             "Cứ gửi text + ảnh như đăng group là được 📸"
-            % (people, area_phrase(districts), clause, cap, pronoun, pronoun))
+            % (people, area_phrase(districts), clause, cap, pronoun, pronoun, pronoun))
