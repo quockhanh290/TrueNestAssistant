@@ -889,6 +889,10 @@ def _stable_catalog_street(text, *, allow_bare_area=False, ambiguous_out=None):
                 pos = occurrence.start()
                 before = folded[max(0, pos - 36):pos]
                 after = folded[occurrence.end():occurrence.end() + 24]
+                # GUESSAREA 29/11: "hai phòng tắm/ngủ/khách/bếp" (two rooms) is not the road Hải Phòng.
+                if norm_key.endswith("phong") and re.match(
+                        r"[ \t]+(?:tam|ngu|khach|bep|an|giat|lam\s+viec|ve\s+sinh|rieng|wc)\b", after):
+                    continue
                 score = len(key)
                 marked = bool(re.search(r"(?:address|location|street|road|duong|dia chi|kiet|hem|alley)\s*[:\-]?\s*$", before))
                 if marked:
