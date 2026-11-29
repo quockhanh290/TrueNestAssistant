@@ -11,6 +11,7 @@ Logic only (R24): no telegram import; the Telegram calls are in broker_clients.f
 broker_clients.feat_secretary.
 """
 import json
+import logging
 import re
 import uuid
 from contextlib import closing
@@ -18,10 +19,14 @@ from contextlib import closing
 from . import vntime
 from .core import connect
 
+log = logging.getLogger(__name__)
+
 BUFFER_SECONDS = 60            # gather a customer's messages until 60 s of quiet, then one card
 BUFFER_MAX_SECONDS = 300       # ... but never wait more than 5 minutes after the first one
 WINDOW_SECONDS = 24 * 3600     # Telegram: a business bot may answer only within 24 h of the customer's last message
 CARD_KEEP_SECONDS = 3 * 86400
+READ_TRIES = 3                 # a customer's messages that cannot be read are kept for this many sweeps, then dropped
+CARD_SEND_TRIES = 5            # a card the broker's chat refused is offered again this many sweeps, then dropped
 MAX_SENT_LISTINGS = 3
 KINDS = ("ask", "match", "save")
 _LOCK_COLUMN = {"ask": "ask_sent_at", "match": "match_sent_at", "save": "saved_at"}
@@ -76,7 +81,20 @@ def ensure(conn):
                  " chat_id INTEGER NOT NULL, customer_name TEXT NOT NULL DEFAULT '', lang TEXT NOT NULL DEFAULT 'vi',"
                  " request_text TEXT NOT NULL, req_json TEXT NOT NULL, missing_json TEXT NOT NULL,"
                  " last_customer_at REAL NOT NULL, created_at REAL NOT NULL, message_id INTEGER,"
-                 " ask_sent_at REAL, match_sent_at REAL, saved_at REAL, saved_client_id TEXT)")
+                 " ask_sent_at REAL, match_sent_at REAL, saved_at REAL, saved_client_id TEXT,"
+                 " message_ids_json TEXT NOT NULL DEFAULT '[]', send_tries INTEGER NOT NULL DEFAULT 0,"
+                 " failed_json TEXT NOT NULL DEFAULT '[]')")
+    # the broker's own "off" switch (kept after the connection data is deleted; the last connection is kept
+    # only as ids + rights so the broker can switch on again without removing and re-adding the bot)
+    conn.execute("CREATE TABLE IF NOT EXISTS business_optout ("
+                 " broker_id INTEGER PRIMARY KEY, off_at REAL NOT NULL, connection_id TEXT, user_chat_id INTEGER,"
+                 " can_reply INTEGER NOT NULL DEFAULT 0, rights_json TEXT NOT NULL DEFAULT '{}')")
+    for table, column, ddl in (("business_inbox", "tries", "INTEGER NOT NULL DEFAULT 0"),
+                               ("business_cards", "message_ids_json", "TEXT NOT NULL DEFAULT '[]'"),
+                               ("business_cards", "send_tries", "INTEGER NOT NULL DEFAULT 0"),
+                               ("business_cards", "failed_json", "TEXT NOT NULL DEFAULT '[]'")):
+        if column not in {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
 
 
 def _rows(sql, args=(), path=None):
@@ -123,6 +141,11 @@ def register_connection(info, path=None):
         return {"result": "not_broker", "chat_id": chat_id}
     now = _now()
     rights = json.dumps(info.get("rights") or {}, sort_keys=True)
+    if _opted_out(info["user_id"], path):
+        # The broker switched the secretary off: a new connection never switches it on by itself.
+        _run("UPDATE business_optout SET connection_id=?, user_chat_id=?, can_reply=?, rights_json=? WHERE broker_id=?",
+             (info["id"], chat_id, 1 if info.get("can_reply") else 0, rights, info["user_id"]), path)
+        return {"result": "opted_out", "chat_id": chat_id, "broker_id": info["user_id"]}
     with closing(connect(path)) as conn:
         ensure(conn)
         conn.execute(
@@ -145,13 +168,44 @@ def purge_connection(connection_id, path=None):
         conn.commit()
 
 
+def _opted_out(broker_id, path=None):
+    return bool(_rows("SELECT 1 FROM business_optout WHERE broker_id=?", (broker_id,), path))
+
+
 def turn_off(broker_id, path=None):
-    """The broker's "Tắt thư ký": delete every connection of this broker.  -> number of connections removed."""
-    ids = [r["connection_id"] for r in _rows(
-        "SELECT connection_id FROM business_connections WHERE broker_id=?", (broker_id,), path)]
-    for connection_id in ids:
-        purge_connection(connection_id, path)
-    return len(ids)
+    """The broker's "Tắt thư ký": delete every connection of this broker and remember the broker's choice, so no new
+    business_connection switches it on again.  -> number of connections removed."""
+    rows = _rows("SELECT * FROM business_connections WHERE broker_id=?", (broker_id,), path)
+    last = rows[-1] if rows else {}
+    with closing(connect(path)) as conn:
+        ensure(conn)
+        conn.execute("INSERT OR IGNORE INTO business_optout (broker_id, off_at) VALUES (?,?)", (broker_id, _now()))
+        if last:
+            conn.execute("UPDATE business_optout SET connection_id=?, user_chat_id=?, can_reply=?, rights_json=?"
+                         " WHERE broker_id=?", (last["connection_id"], last["user_chat_id"], last["can_reply"],
+                                                last["rights_json"], broker_id))
+        conn.commit()
+    for row in rows:
+        purge_connection(row["connection_id"], path)
+    return len(rows)
+
+
+def turn_on(broker_id, path=None):
+    """The broker's own "Bật thư ký".  -> {"result": "enabled", "chat_id", "can_reply"} when the last connection could be
+    put back, "no_connection" when the broker must add the bot in Telegram Business, "already_on" otherwise."""
+    rows = _rows("SELECT * FROM business_optout WHERE broker_id=?", (broker_id,), path)
+    if not rows:
+        return {"result": "already_on"}
+    off = rows[0]
+    _run("DELETE FROM business_optout WHERE broker_id=?", (broker_id,), path)
+    if not off["connection_id"]:
+        return {"result": "no_connection"}
+    now = _now()
+    _run("INSERT INTO business_connections (connection_id, broker_id, user_chat_id, can_reply, rights_json, is_enabled,"
+         " created_at, updated_at) VALUES (?,?,?,?,?,1,?,?) ON CONFLICT(connection_id) DO UPDATE SET is_enabled=1,"
+         " updated_at=excluded.updated_at",
+         (off["connection_id"], broker_id, off["user_chat_id"], off["can_reply"], off["rights_json"], now, now), path)
+    return {"result": "enabled", "chat_id": off["user_chat_id"], "can_reply": bool(off["can_reply"])}
 
 
 # ------------------------------------------------------------------ reading a customer message
@@ -217,6 +271,11 @@ def forget_deleted(connection_id, chat_id, message_ids, path=None):
     for message_id in message_ids or ():
         _run("DELETE FROM business_inbox WHERE connection_id=? AND chat_id=? AND message_id=?",
              (connection_id, chat_id, message_id), path)
+    # ... and the text copied onto a card that was already built from it
+    for card in _rows("SELECT card_id, message_ids_json FROM business_cards WHERE connection_id=? AND chat_id=?"
+                      " AND request_text<>''", (connection_id, chat_id), path):
+        if set(json.loads(card["message_ids_json"] or "[]")) & set(message_ids or ()):
+            _run("UPDATE business_cards SET request_text='' WHERE card_id=?", (card["card_id"],), path)
 
 
 # ------------------------------------------------------------------ requirement -> client-like dict
@@ -311,23 +370,46 @@ def build_due_cards(path=None, now=None):
         too_old = now - items[0]["sent_at"] >= BUFFER_MAX_SECONDS
         if not (quiet or too_old):
             continue
-        conn_row = get_connection(connection_id, path)
-        text = "\n".join(item["text"] for item in items)
         ids = [item["id"] for item in items]
-        _run("DELETE FROM business_inbox WHERE id IN (%s)" % ",".join("?" * len(ids)), ids, path)
-        if not conn_row or not conn_row["is_enabled"]:
-            continue
-        parsed, area, _need, _signals = read_request(text)
-        req = requirements_from(parsed, area)
-        missing = missing_fields(parsed, area)
-        card_id = uuid.uuid4().hex[:12]
-        name = next((i["customer_name"] for i in reversed(items) if i["customer_name"]), "")
-        _run("INSERT INTO business_cards (card_id, connection_id, broker_id, chat_id, customer_name, lang,"
-             " request_text, req_json, missing_json, last_customer_at, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-             (card_id, connection_id, conn_row["broker_id"], chat_id, name, detect_lang(text), text,
-              json.dumps(req, ensure_ascii=False), json.dumps(missing), items[-1]["sent_at"], now), path)
-        out.append(get_card(card_id, path))
+        marks = ",".join("?" * len(ids))
+        try:
+            conn_row = get_connection(connection_id, path)
+            if not conn_row or not conn_row["is_enabled"]:
+                _run("DELETE FROM business_inbox WHERE id IN (%s)" % marks, ids, path)
+                continue
+            text = "\n".join(item["text"] for item in items)
+            parsed, area, _need, _signals = read_request(text)
+            req = requirements_from(parsed, area)
+            missing = missing_fields(parsed, area)
+            lang = detect_lang(text)
+            card_id = uuid.uuid4().hex[:12]
+            name = next((i["customer_name"] for i in reversed(items) if i["customer_name"]), "")
+            _run("INSERT INTO business_cards (card_id, connection_id, broker_id, chat_id, customer_name, lang,"
+                 " request_text, req_json, missing_json, last_customer_at, created_at, message_ids_json)"
+                 " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                 (card_id, connection_id, conn_row["broker_id"], chat_id, name, lang, text,
+                  json.dumps(req, ensure_ascii=False), json.dumps(missing), items[-1]["sent_at"], now,
+                  json.dumps([i["message_id"] for i in items if i["message_id"] is not None])), path)
+            _run("DELETE FROM business_inbox WHERE id IN (%s)" % marks, ids, path)
+            out.append(get_card(card_id, path))
+        except Exception:
+            # One customer's unreadable text must not stop the other customers' cards: keep the messages for the
+            # next sweep, and drop them after READ_TRIES failures (never the text in the log).
+            log.exception("secretary: reading a customer's messages failed (connection %s)", connection_id)
+            _run("UPDATE business_inbox SET tries=tries+1 WHERE id IN (%s)" % marks, ids, path)
+            _run("DELETE FROM business_inbox WHERE id IN (%s) AND tries>=?" % marks, ids + [READ_TRIES], path)
     return out
+
+
+def pending_cards(path=None):
+    """Cards built but never shown to the broker (the send to the broker's chat failed), still within the retry cap."""
+    return [get_card(r["card_id"], path) for r in _rows(
+        "SELECT card_id FROM business_cards WHERE message_id IS NULL AND send_tries<? ORDER BY created_at, rowid",
+        (CARD_SEND_TRIES,), path)]
+
+
+def card_send_failed(card_id, path=None):
+    _run("UPDATE business_cards SET send_tries=send_tries+1 WHERE card_id=?", (card_id,), path)
 
 
 def get_card(card_id, path=None):
@@ -374,6 +456,18 @@ def reply_status(card, path=None, now=None):
 
 def sent_state(card):
     return {kind: card.get(_LOCK_COLUMN[kind]) for kind in KINDS}
+
+
+def failed_kinds(card):
+    """Kinds whose tap was locked but Telegram refused the send (the broker got the text to copy instead)."""
+    return set(json.loads(card.get("failed_json") or "[]"))
+
+
+def mark_failed(card_id, kind, path=None):
+    card = get_card(card_id, path)
+    if card:
+        kinds = sorted(failed_kinds(card) | {kind})
+        _run("UPDATE business_cards SET failed_json=? WHERE card_id=?", (json.dumps(kinds), card_id), path)
 
 
 # ------------------------------------------------------------------ texts for the customer
@@ -453,7 +547,14 @@ def save_client(card, path=None):
 
 
 def purge_old(path=None, now=None):
+    """Delete cards older than CARD_KEEP_SECONDS and old waiting texts.  -> [(broker_chat_id, message_id)] of the
+    deleted cards that were shown, so the caller can remove those messages from the broker's chat too."""
     now = _now() if now is None else now
     cut = now - CARD_KEEP_SECONDS
+    old = _rows("SELECT broker_id, message_id FROM business_cards WHERE created_at < ? AND message_id IS NOT NULL",
+                (cut,), path)
     _run("DELETE FROM business_cards WHERE created_at < ?", (cut,), path)
     _run("DELETE FROM business_inbox WHERE sent_at < ?", (cut,), path)
+    # cards the broker's chat never accepted: dropped once the retries are used up
+    _run("DELETE FROM business_cards WHERE message_id IS NULL AND send_tries>=?", (CARD_SEND_TRIES,), path)
+    return [(r["broker_id"], r["message_id"]) for r in old]

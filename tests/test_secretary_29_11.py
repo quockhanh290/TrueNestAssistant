@@ -50,15 +50,25 @@ class FakeBot:
     def __init__(self):
         self.calls = []
         self.fail_business = False
+        self.fail_own = False        # the broker's own chat refuses sends (bot blocked, network)
+        self.fail_delete = False
+        self.deleted = []
         self._next = 100
 
     async def send_message(self, chat_id, text, reply_markup=None, business_connection_id=None, **kw):
         if business_connection_id and self.fail_business:
             raise TelegramError("Bad Request: BUSINESS_PEER_USAGE_MISSING")
+        if not business_connection_id and self.fail_own:
+            raise TelegramError("Forbidden: bot was blocked by the user")
         self._next += 1
         self.calls.append({"chat_id": chat_id, "text": text, "markup": reply_markup,
                            "business_connection_id": business_connection_id, "message_id": self._next})
         return SimpleNamespace(message_id=self._next)
+
+    async def delete_message(self, chat_id, message_id):
+        if self.fail_delete:
+            raise TelegramError("Bad Request: message can't be deleted")
+        self.deleted.append((chat_id, message_id))
 
     def business(self):
         return [c for c in self.calls if c["business_connection_id"]]
@@ -644,3 +654,151 @@ def test_early_handlers_do_not_fail_or_write_for_a_business_only_update(bot):
     assert sql("SELECT last_seen_at FROM brokers WHERE user_id=?", (B,))[0]["last_seen_at"] is None
     assert sql("SELECT name FROM sqlite_master WHERE name='telegram_late_reply'") == [] or \
         sql("SELECT * FROM telegram_late_reply") == []
+
+
+# ---------------------------------------------------------------- 7. review round (Opus, 29/11): A-E
+def _inbox_tries():
+    return [r["tries"] for r in sql("SELECT tries FROM business_inbox ORDER BY id")]
+
+
+def test_A_unreadable_group_does_not_stop_the_other_cards_and_is_retried_then_dropped(feat, bot, clock, monkeypatch):
+    connect_broker(feat, bot, clock)
+    customer_says(feat, bot, clock, NEED_FULL + " ZZBAD")
+    customer_says(feat, bot, clock, NEED_FULL, sender=CUST2, chat=CUST2, name="Bao")
+    import db.secretary as dbs
+    real = dbs.detect_lang
+
+    def boom(text):
+        if "ZZBAD" in text:
+            raise ValueError("cannot read")
+        return real(text)
+    monkeypatch.setattr(dbs, "detect_lang", boom)
+    clock.advance(61)
+    sweep(feat, bot)
+    cards = bot.to(A)[1:]
+    assert len(cards) == 1 and "Bao" in cards[0]["text"]          # the good customer still gets a card
+    assert _inbox_tries() == [1]                                   # the bad group is kept for the next sweep
+    sweep(feat, bot)
+    assert _inbox_tries() == [2] and len(bot.to(A)) == 2
+    sweep(feat, bot)                                               # third failure: dropped, never a card
+    assert sql("SELECT * FROM business_inbox") == [] and len(bot.to(A)) == 2
+
+
+def test_A_a_group_that_fails_once_gets_its_card_on_the_next_sweep(feat, bot, clock, monkeypatch):
+    connect_broker(feat, bot, clock)
+    customer_says(feat, bot, clock, NEED_FULL)
+    import db.secretary as dbs
+    real = dbs.read_request
+    state = {"fail": True}
+
+    def flaky(text):
+        if state["fail"]:
+            raise RuntimeError("parser crashed")
+        return real(text)
+    monkeypatch.setattr(dbs, "read_request", flaky)
+    clock.advance(61)
+    sweep(feat, bot)
+    assert len(bot.to(A)) == 1 and _inbox_tries() == [1]          # only the explanation, the text was kept
+    state["fail"] = False
+    sweep(feat, bot)
+    assert len(bot.to(A)) == 2 and sql("SELECT * FROM business_inbox") == []
+
+
+def test_B_card_the_brokers_chat_refused_is_offered_again_without_duplicates(feat, bot, clock):
+    connect_broker(feat, bot, clock)
+    customer_says(feat, bot, clock, NEED_FULL)
+    clock.advance(61)
+    bot.fail_own = True
+    sweep(feat, bot)
+    row = sql("SELECT message_id FROM business_cards")
+    assert len(row) == 1 and row[0]["message_id"] is None and len(bot.to(A)) == 1
+    bot.fail_own = False
+    clock.advance(15)
+    sweep(feat, bot)
+    assert len(bot.to(A)) == 2 and sql("SELECT message_id FROM business_cards")[0]["message_id"] is not None
+    sweep(feat, bot)
+    assert len(bot.to(A)) == 2                                     # shown once, not again
+
+
+def test_B_retries_have_a_cap(feat, bot, clock):
+    connect_broker(feat, bot, clock)
+    customer_says(feat, bot, clock, NEED_FULL)
+    clock.advance(61)
+    bot.fail_own = True
+    for _ in range(5):
+        sweep(feat, bot)
+    bot.fail_own = False
+    sweep(feat, bot)
+    sweep(feat, bot)
+    assert len(bot.to(A)) == 1 and sql("SELECT * FROM business_cards") == []
+
+
+def test_C_refused_send_keeps_the_lock_and_the_button_says_it_was_not_sent(feat, bot, clock):
+    connect_broker(feat, bot, clock)
+    make_card(feat, bot, clock, NEED_NO_BUDGET)
+    bot.fail_business = True
+    res = tap(feat, bot, cb_of(bot.to(A)[1], "Gửi câu hỏi"))
+    labels = [b.text for row in res.edits[-1][1].inline_keyboard for b in row]
+    assert "Chưa gửi được, đã đưa tin để chép" in labels
+    assert not any(label.startswith("✓ Đã gửi") for label in labels)
+    bot.fail_business = False
+    card_id = sql("SELECT card_id FROM business_cards")[0]["card_id"]
+    again = tap(feat, bot, f"sec:{card_id}:ask")
+    assert bot.business() == [] and again.toasts[0][0].startswith("Đã gửi rồi")   # still locked: one tap, one try
+
+
+def test_D_deleted_customer_message_clears_the_text_on_a_built_card(feat, bot, clock):
+    connect_broker(feat, bot, clock)
+    customer_says(feat, bot, clock, NEED_FULL, message_id=41)
+    customer_says(feat, bot, clock, "gần biển nha", message_id=42)
+    clock.advance(61)
+    sweep(feat, bot)
+    card_id = sql("SELECT card_id FROM business_cards")[0]["card_id"]
+    assert sql("SELECT request_text FROM business_cards")[0]["request_text"] != ""
+    dispatch(feat, bot, deleted_update([99]))                       # an unrelated message: nothing changes
+    assert sql("SELECT request_text FROM business_cards")[0]["request_text"] != ""
+    dispatch(feat, bot, deleted_update([41]))
+    assert sql("SELECT request_text FROM business_cards WHERE card_id=?", (card_id,)) == [{"request_text": ""}]
+
+
+def test_D_old_card_is_deleted_from_the_brokers_chat_and_a_failed_delete_is_ignored(feat, bot, clock):
+    connect_broker(feat, bot, clock)
+    make_card(feat, bot, clock)
+    clock.advance(3 * 86400 + 10)
+    bot.fail_delete = True
+    sweep(feat, bot)                                                # must not raise
+    assert sql("SELECT * FROM business_cards") == [] and bot.deleted == []
+    make_card(feat, bot, clock, cust=CUST2, name="Bao")
+    mid2 = bot.to(A)[-1]["message_id"]
+    clock.advance(3 * 86400 + 10)
+    bot.fail_delete = False
+    sweep(feat, bot)
+    assert bot.deleted == [(A, mid2)]
+
+
+def test_E_turned_off_secretary_is_not_switched_on_by_a_new_connection_and_can_be_switched_on(feat, bot, clock):
+    connect_broker(feat, bot, clock)
+    tap(feat, bot, "sec:off")
+    connect_broker(feat, bot, clock, conn_id="BC-A-2")             # the broker re-adds the bot in Telegram
+    offer = bot.to(A)[-1]
+    assert offer["text"].startswith("Thư ký đang tắt") and "Bật thư ký" in buttons(offer)
+    assert sql("SELECT * FROM business_connections") == []
+    customer_says(feat, bot, clock, NEED_FULL, conn_id="BC-A-2")
+    assert sql("SELECT * FROM business_inbox") == []
+    res = tap(feat, bot, "sec:on")
+    assert res.toasts == [("Đã bật thư ký ✅", False)]
+    assert [r["connection_id"] for r in sql("SELECT connection_id FROM business_connections")] == ["BC-A-2"]
+    customer_says(feat, bot, clock, NEED_FULL, conn_id="BC-A-2")
+    clock.advance(61)
+    sweep(feat, bot)
+    assert len(sql("SELECT * FROM business_cards")) == 1
+    assert tap(feat, bot, "sec:on").toasts == [("Thư ký đang bật rồi.", False)]
+
+
+def test_E_switch_on_without_any_connection_asks_to_add_the_bot_and_other_brokers_are_unaffected(feat, bot, clock):
+    tap(feat, bot, "sec:off")                                       # off before any connection
+    res = tap(feat, bot, "sec:on")
+    assert res.toasts[0][1] is True and "Telegram Business" in res.toasts[0][0]
+    tap(feat, bot, "sec:off")
+    connect_broker(feat, bot, clock, conn_id=CONN_B, user_id=B)     # broker B never turned it off
+    assert [r["broker_id"] for r in sql("SELECT broker_id FROM business_connections")] == [B]
