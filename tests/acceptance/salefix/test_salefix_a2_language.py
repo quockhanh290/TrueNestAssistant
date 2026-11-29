@@ -1,4 +1,8 @@
-"""A2 — renter screens follow the language of the request, not the phone; broker screens stay Vietnamese."""
+"""A2 — renter screens follow the language of the request, not the phone; broker screens stay Vietnamese.
+
+Rule (04/11, restated by Khanh 29/11 in LANGFIX): while the renter has not picked a language in the app, the screens
+tied to a request read in the request/bot language, never the Telegram language; a language the renter picked wins.
+The phones below never pick one, so the request language must show. words() waits out the one adopt-and-reload."""
 import pytest
 
 from salefix_harness import *  # noqa: F401,F403
