@@ -117,7 +117,7 @@ def create_share_page(broker_id, listing_ids, title="", client_id=None,
             (token, broker_id, client_id,
              json.dumps(list(listing_ids or []), ensure_ascii=False),
              title or "", now, now + ttl_days * 86400,
-             normalize_lang(lang), now if prepared else None,
+             lang if lang == "" else normalize_lang(lang), now if prepared else None,
              None if prepared else now),
         )
         conn.commit()
