@@ -29,6 +29,7 @@ const { bridgeKey, createQrState, createQrServer } = require("./qrserver.js");
 const { loginWithQr } = require("./qrlogin.js");
 const { backoffMs, loginSaved, watchListener } = require("./session.js");
 const { createStatus } = require("./status.js");
+const groupProbe = require("./groupprobe.js");
 
 // ---- config ----
 const ROOT = path.resolve(__dirname, "..");
@@ -111,6 +112,8 @@ function quoteDataOf(data) {
 }
 
 function normalize(api, core, msg) {
+  // ZALOGROUP probe (off by default): one structure-only log line per group message, then stop.
+  if (msg.type === ThreadType.Group && groupProbe.enabled()) { groupProbe.logGroupProbe(msg); return; }
   if (msg.isSelf) return;
   if (msg.type !== ThreadType.User) return;      // 1:1 DM only
   const data = msg.data || {};
