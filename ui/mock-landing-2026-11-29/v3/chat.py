@@ -94,16 +94,24 @@ c01 = from_json('c01', 2)
 c01[0]['text'] = 'Cho thuê căn hộ 2PN view biển Sơn Trà, 65m2, full nội thất. Giá 12tr/tháng. LH 0901234567'
 CHATS['b1'] = dict(DAISY, events=c01, time='09:41')
 
-# Khối 2: lưu khách rồi «Tìm tin phù hợp» (chuỗi that: broker_clients/feat_clients.py:812-830)
-CHATS['b2'] = dict(DAISY, events=[
-    dict(d='me', text='Chị Lan cần thuê 2PN Sơn Trà, 8-12tr, dọn vào đầu tháng 12'),
-    dict(d='bot', text='Em đã lưu khách <b>Nguyễn Thị Lan</b> 🟡 ✓\n💰 2PN · 8 – 12tr/tháng · Sơn Trà', rows=[['🔍 Tìm tin phù hợp'], ['👀 Xem khách'], ['📱 Sửa trong app'], ['➕ Thêm khách khác'], ['☰ Trang chính']]),
-], time='09:41')
+# Khối 2: bot bóc nhu cầu khách + danh sách căn hợp (chuỗi that: .coord/chatshots/c10.json, tin «Em bóc được…» va «Em tìm được…»)
+c10 = from_json('c10', None)
+pick = lambda pre: next(e for e in c10 if (e.get('text') or '').startswith(pre))
+c10 = [pick('Em tìm được')]
+CHATS['b2'] = dict(DAISY, events=c10, time='09:41')
 
 # Khối 3: Đăng tìm liên môi giới (chuỗi that: broker_clients/feat_match.py:421-428; test_ubr_wave1.py:110)
 CHATS['b3'] = dict(DAISY, events=[
     dict(d='bot', text='📣 Đăng tìm liên môi giới cho <b>Nguyễn Thị Lan</b>?\nEm sẽ gửi nhu cầu này tới các môi giới có căn khớp:\n💰 2PN · 8 – 12tr/tháng · Sơn Trà\nChỉ hiện nhu cầu, không lộ tên và SĐT khách.', rows=[['📣 Đăng tìm'], ['⬅️ Quay lại']]),
 ], time='09:42')
+
+# Khối 4: tin nhắc tin cũ (chuỗi that: reminders/feat_notify.py:318-325; tieu de tin la du lieu mau kieu SIM-TOWER cua e2e)
+CHATS['b4'] = dict(DAISY, events=[
+    dict(d='bot', text='📅 <b>3 tin của anh đã cũ (&gt;14 ngày)</b>\n\n• 2PN · SIM-TOWER-1 (21 ngày)\n• 2PN · SIM-TOWER-2 (34 ngày)\n• 1PN · SIM-TOWER-3 (62 ngày)\n\nTin cũ khó được khách chọn. Cập nhật trạng thái nhé!', rows=[['🔄 Cập nhật trong web app']]),
+], time='08:00')
+
+from ember_chats import add_ember
+add_ember(CHATS, dict)
 
 if __name__ == '__main__':
     for n, c in CHATS.items():

@@ -36,22 +36,22 @@ B.append(block(3, MG, 'Có khách mà thiếu căn, lại phải đăng Facebook
                ('assets/chat-b3.jpg', 'Xác nhận đăng tìm'), ('../assets/mg-dang-tim.jpg', 'Chưa có căn khớp, Đăng tìm liên môi giới')))
 B.append(block(4, MG, 'Căn đã thuê rồi mà vẫn bị chuyển tiếp khắp nhóm?',
                'Căn quá 60 ngày chưa xác nhận còn trống sẽ tự ẩn khỏi danh sách gửi. Cần thì bật Hiện cả căn cũ.',
-               None, ('../assets/mg-het-han.jpg', 'Công tắc Hiện cả căn cũ')))
+               ('assets/chat-b4.jpg', 'Tin nhắc tin cũ'), ('../assets/mg-het-han.jpg', 'Công tắc Hiện cả căn cũ')))
 
 K = []
 K.append(block(11, KH, 'Hỏi đi hỏi lại từng môi giới cùng một việc?',
-               'Nói nhu cầu một lần. Ember gửi tới các môi giới có căn hợp.', None, ('../assets/kh-nhu-cau.jpg', 'Màn nhu cầu thuê'), lang=' data-l="vi"'))
+               'Nói nhu cầu một lần. Ember gửi tới các môi giới có căn hợp.', ('assets/chat-e11.jpg', 'Ember chat'), ('../assets/kh-nhu-cau.jpg', 'Màn nhu cầu thuê'), lang=' data-l="vi"'))
 K.append(block(12, KH, 'Không có nguồn tin cậy, toàn spam không liên quan?',
-               'Chỉ nhận căn khớp khu vực, giá, số phòng. Mỗi lượt tối đa 5 môi giới, không ai nhắn thẳng cho bạn.', None, ('../assets/kh-de-xuat.jpg', 'Màn Đề xuất'), lang=' data-l="vi"'))
+               'Chỉ nhận căn khớp khu vực, giá, số phòng. Mỗi lượt tối đa 5 môi giới, không ai nhắn thẳng cho bạn.', ('assets/chat-e12.jpg', 'Ember chat'), ('../assets/kh-de-xuat.jpg', 'Màn Đề xuất'), lang=' data-l="vi"'))
 K.append(block(13, KH, 'Tự hẹn giờ xem nhà với từng người?',
-               'Chọn giờ rảnh trong app, môi giới chốt một giờ. Ember nhắc bạn trước buổi xem.', None, ('../assets/kh-chon-gio.jpg', 'Chọn giờ rảnh'), lang=' data-l="vi"'))
+               'Chọn giờ rảnh trong app, môi giới chốt một giờ. Ember nhắc bạn trước buổi xem.', ('assets/chat-e13.jpg', 'Ember chat'), ('../assets/kh-chon-gio.jpg', 'Chọn giờ rảnh'), lang=' data-l="vi"'))
 K.append(block(14, KH, 'Môi giới không nói được ngôn ngữ của mình?',
-               'Dùng bot bằng English, Tiếng Việt, Русский, 中文, 한국어.', None, ('../assets/kh-trang-chinh.jpg', 'Trang chính Ember', False), lang=' data-l="vi"'))
+               'Dùng bot bằng English, Tiếng Việt, Русский, 中文, 한국어.', ('assets/chat-e14.jpg', 'Ember chat'), ('../assets/kh-trang-chinh.jpg', 'Trang chính Ember', False), lang=' data-l="vi"'))
 KE = []
-KE.append(block(11, KH, 'Asking every agent the same questions?', 'Say what you need once. Ember sends it to agents with matching homes.', None, ('../assets/kh-trang-chinh-en.jpg', 'Ember home', False), lang=' data-l="en"'))
-KE.append(block(12, KH, 'No trusted source, just irrelevant spam?', 'You only get homes matching area, budget and bedrooms. Up to 5 agents per round, nobody messages you directly.', None, ('../assets/kh-de-xuat-en.jpg', 'Offers'), lang=' data-l="en"'))
-KE.append(block(13, KH, 'Arranging every viewing yourself?', 'Pick free times in the app; the agent confirms one. Ember reminds you before the viewing.', None, ('../assets/kh-chon-gio.jpg', 'Pick free times'), lang=' data-l="en"'))
-KE.append(block(14, KH, 'Agents who do not speak your language?', 'Use the bot in English, Tiếng Việt, Русский, 中文 or 한국어.', None, ('../assets/kh-trang-chinh-en.jpg', 'Ember home', False), lang=' data-l="en"'))
+KE.append(block(11, KH, 'Asking every agent the same questions?', 'Say what you need once. Ember sends it to agents with matching homes.', ('assets/chat-e11.jpg', 'Ember chat'), ('../assets/kh-trang-chinh-en.jpg', 'Ember home', False), lang=' data-l="en"'))
+KE.append(block(12, KH, 'No trusted source, just irrelevant spam?', 'You only get homes matching area, budget and bedrooms. Up to 5 agents per round, nobody messages you directly.', ('assets/chat-e12.jpg', 'Ember chat'), ('../assets/kh-de-xuat-en.jpg', 'Offers'), lang=' data-l="en"'))
+KE.append(block(13, KH, 'Arranging every viewing yourself?', 'Pick free times in the app; the agent confirms one. Ember reminds you before the viewing.', ('assets/chat-e13.jpg', 'Ember chat'), ('../assets/kh-chon-gio.jpg', 'Pick free times'), lang=' data-l="en"'))
+KE.append(block(14, KH, 'Agents who do not speak your language?', 'Use the bot in English, Tiếng Việt, Русский, 中文 or 한국어.', ('assets/chat-e14.jpg', 'Ember chat'), ('../assets/kh-trang-chinh-en.jpg', 'Ember home', False), lang=' data-l="en"'))
 
 HERO = ('<section class="blk hero" id="top"><div class="wrap"><div class="txt"><span class="who">TrueNest · Đà Nẵng</span>'
         '<h1 data-l="vi">Giải pháp toàn diện cho thuê bất động sản</h1><h1 data-l="en">The end-to-end solution for rental agents and renters</h1>'

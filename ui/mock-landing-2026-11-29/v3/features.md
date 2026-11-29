@@ -59,3 +59,12 @@ Nỗi đau Khanh nêu mà chưa có tính năng tương ứng đã xác minh, KH
 
 - Khối «Vì sao TrueNest ra đời»: **bản nháp suy từ tính năng** (memory project-todo-khanh.md, Việc để sau), KHÔNG phải động cơ cá nhân của Khanh; Khanh chưa duyệt. Chỉ 3 ý ngắn: tin rải rác, người thuê hỏi từng MG, TrueNest gom kho + khớp đúng MG. Không có số liệu (chưa ai viết thành số).
 - Cuối trang đúng hai lối: «Nhập nhu cầu thuê» → bot Ember; «Xem kho tin TrueNest» → `/kho` (route công khai có thật, `webapp/server.py:562`). Đường dẫn tương đối `/kho`: khi đưa lên tên miền thật phải đổi thành URL đầy đủ. Khối «Sắp có» không còn nút. Hero vẫn có Mở Daisy / Mở Ember (đầu trang, không phải phần cuối).
+
+## Cập nhật chat dựng lại (29/11, theo điều phối)
+
+Tất cả ảnh chat dựng bằng HTML/CSS theo layout Telegram (`chat.py`, `ember_chats.py`); câu chữ bot lấy đúng câu thật, không chế câu mới:
+- b1 `.coord/chatshots/c01.json` (tin gốc của MG là mẫu minh hoạ); b2 `c10.json` «Em tìm được 3 tin phù hợp…»; b3 `feat_match.py:421-428`; b4 `reminders/feat_notify.py:318-325` (tin nhắc tin cũ >14 ngày; tên căn là dữ liệu mẫu).
+- Ember b11 `renter_text.py` (xác nhận nhu cầu + đã lưu), b12 `feat_renter_outbox.py:142-169` (đề xuất mới), b13 `renter_text.py:829-840` + `feat_renter_outbox.py:185-204` (đã chốt giờ + nhắc 30 phút), b14 `feat_renter.py:166` (chọn ngôn ngữ). Chuỗi **tiếng Anh**, dùng cho cả trang VI và EN (chưa lấy bản vi). Mã nhu cầu abc123, tên MG Lan Anh, SĐT, giờ xem là ví dụ thay {placeholder}.
+- Bot khách trong code tên «TrueNest», không có chữ «Ember»; tiêu đề khung chat ghi «TrueNest · Renter assistant». Bot KHÔNG gửi thẻ căn từng cái trong chat (chỉ nút mở mini app); không có nút Shortlist/Skip trong chat.
+- Chưa xác nhận: nhãn nút inline 6 quận (có dấu hay không), câu en của tin huỷ/đổi giờ.
+- Ảnh trang: `shots/V3-NN-<390|1280>-<sang|toi>-<khối>.png`, 13 màn × 4 = 52 ảnh, mỗi màn một ảnh.
