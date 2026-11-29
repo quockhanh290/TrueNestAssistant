@@ -183,6 +183,8 @@ class TestTypedSupplementWhileFormWaits(LinhFlowTest):
     """E (kịch bản 10): lưu nháp còn thiếu mục, môi giới gõ chữ bổ sung -> bot nhận chữ, kèm nút form."""
 
     async def _saved_draft(self, uid):
+        from db import listing_defaults as _ld
+        _ld.mark_onboarding(uid, "asked")   # DEFAULTS1: this test is not about the first-save defaults question
         await self.text(uid, _rid("mia"))
         await self.photo(uid, "mia_a")
         await self.photo(uid, "mia_b")

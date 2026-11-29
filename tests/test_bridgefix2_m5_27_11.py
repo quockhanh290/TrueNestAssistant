@@ -44,6 +44,8 @@ def broker_path(tmp_path, monkeypatch):
     wam.init_whatsapp_tables()
     db.get_or_create_broker(STORY_UID, "cau_fix2", "Anh Cau Fix")
     db.update_broker(STORY_UID, pronoun="anh", phone="0905123456", display_name="Anh Fix")
+    from db import listing_defaults as _ld
+    _ld.mark_onboarding(STORY_UID, "asked")   # DEFAULTS1: these tests are not about the first-save defaults question
     return path
 
 
