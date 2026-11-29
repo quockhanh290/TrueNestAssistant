@@ -155,6 +155,10 @@ class Snapshot:
         return out
 
     def same(self, a, b):
+        # Owner decision 05/11 kept on 28/11: two listings of one broker are never "the same home" here.
+        # (same_home._judge_kho_same_broker stays reachable for the kho candidate filter via judge_same_home.)
+        if a is None or b is None or a.broker == b.broker:
+            return False
         return same_home.judge_same_home(a, b, ctx=self).label == same_home.SURE
 
 
