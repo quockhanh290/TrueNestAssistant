@@ -180,6 +180,9 @@ def _clients_back_kb(page, s, u):
 
 async def cmd_clients(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     u = update.effective_user
+    from core.utils import start_if_new
+    if await start_if_new(update, ctx):  # MENUGATE: chua /start thi di duong nguoi moi
+        return
     # /clients explicitly starts a client flow.  Do not leave an earlier
     # listing question ahead of its next pasted client message in on_text.
     from core.utils import clear_pending_steps

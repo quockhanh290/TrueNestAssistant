@@ -77,6 +77,7 @@ from account import feat_menu
 from db import vntime
 from db import demand_counts
 from core import hints
+from core.utils import start_if_new, set_new_user_start
 from core.utils import (
     menu_button_keyboard, STATUS_EMOJI, STATUS_LABEL, LIST_FILTERS,
     CLIENT_STATUS_EMOJI, CLIENT_STATUS_LABEL,
@@ -432,6 +433,9 @@ async def cmd_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 
 # ---------------------------------------------------------------- simplified onboarding (new brokers, 3 steps)
 
+set_new_user_start(cmd_start)  # MENUGATE: /menu /clients /contacts /phone của người chưa /start chạy đường này
+
+
 async def _onboard2_start(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Step 1: welcome + pronoun choice. Only for brand-new brokers."""
     await natural_delay(update)
@@ -539,6 +543,8 @@ async def _handle_onboarding2(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
 
 async def cmd_menu(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     u = update.effective_user
+    if await start_if_new(update, ctx):  # MENUGATE: chua /start thi di duong nguoi moi, khong tao dong rong
+        return
     await feat_intake.release_pending_steps(ctx, u.id, update.effective_chat.id,
                                             keep_guided=True)
     db.get_or_create_broker(u.id, u.username, u.full_name)
@@ -825,6 +831,8 @@ def _contacts_kb() -> InlineKeyboardMarkup:
 
 async def cmd_contacts(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     u = update.effective_user
+    if await start_if_new(update, ctx):  # MENUGATE
+        return
     broker = db.get_or_create_broker(u.id, u.username, u.full_name)
     await natural_delay(update)
     await update.message.reply_text(
@@ -837,6 +845,8 @@ async def cmd_contacts(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
 async def cmd_phone(update: Update, ctx: ContextTypes.DEFAULT_TYPE):
     """Quick phone change (shortcut; full profile lives in /contacts)."""
     u = update.effective_user
+    if await start_if_new(update, ctx):  # MENUGATE
+        return
     broker = db.get_or_create_broker(u.id, u.username, u.full_name)
     ctx.user_data["editing_contact"] = "phone"
     await natural_delay(update)
