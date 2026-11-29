@@ -8,6 +8,9 @@ post just pasted at the bottom, and a typed reply to the question was read as a 
 - The choice lists the newest post first; posts with the same label get their paste time.
 - Text typed as a reply to that question gets a nudge to use the buttons; the photos stay held,
   nothing new is kept or created.
+- FIX5 (owner 29/11, "cho 5' thôi"): the question waits 5 minutes. The photo is held quietly first;
+  the text of a post within those 5 minutes takes it (one post, no question). With no such text the
+  window ends and the question above is asked (expire_quiet_photos ends the window).
 
 Run: LISTING_AI=0 python -m pytest tests/acceptance/latephoto
 """
@@ -25,6 +28,7 @@ os.environ["LISTING_AI"] = "0"
 from test_fwdfix import FwdCase, tf  # noqa: E402
 
 db = tf.db
+feat_intake = tf.feat_intake
 POST = "Cho thuê 2PN 12tr/tháng An Thượng liên hệ 0905123456"
 ASK = "muốn ghép ảnh này vào"
 OUTSIDE = 11 * 60   # the newest kept post is past the 10-minute auto-attach window
@@ -40,6 +44,21 @@ class LatePhotoCase(FwdCase):
             ids.append(row["id"])
             self.clock.advance(gap)
         return ids
+
+    async def expire_quiet_photos(self, uid, mark=0):
+        """FIX5: end the 5-minute quiet window the way real time would. The fake clock does not
+        run loop.call_later, so the timer's callback (_quiet_photos_expired) is called here."""
+        await self.drain(20)
+        entry = feat_intake._quiet_photos.get(uid)
+        self.assertTrue(entry and entry.get("photos"), [m.get("text") for m in self.outbox[mark:]])
+        self.assertFalse([m for m in self.outbox[mark:] if ASK in (m.get("text") or "")],
+                         "asked before the 5-minute window ended")
+        if entry.get("timer"):
+            entry["timer"].cancel()
+        self.clock.advance(feat_intake.QUIET_PHOTO_WINDOW + 1)
+        await feat_intake._quiet_photos_expired(uid, self.ctx(uid), entry)
+        await self.drain(20)
+        self.assertNotIn(uid, feat_intake._quiet_photos)
 
     def ask_message(self, mark=0):
         asks = [m for m in self.outbox[mark:] if ASK in (m.get("text") or "")]
@@ -76,6 +95,7 @@ class TestChoiceOrder(LatePhotoCase):
         self.clock.advance(OUTSIDE)
         mark = len(self.outbox)
         await self.photo(uid, "late1")
+        await self.expire_quiet_photos(uid, mark)
         self.assert_newest_first_distinct(self.ask_message(mark), ids)
 
     async def test_album_choice_is_newest_first_with_distinct_labels(self):
@@ -84,6 +104,7 @@ class TestChoiceOrder(LatePhotoCase):
         self.clock.advance(OUTSIDE)
         mark = len(self.outbox)
         await self.album(uid, ["al1", "al2"], mg_id="late-mg")
+        await self.expire_quiet_photos(uid, mark)
         self.assert_newest_first_distinct(self.ask_message(mark), ids)
 
     async def test_distinct_labels_stay_as_they_are(self):
@@ -96,6 +117,7 @@ class TestChoiceOrder(LatePhotoCase):
         self.clock.advance(OUTSIDE)
         mark = len(self.outbox)
         await self.photo(uid, "late2")
+        await self.expire_quiet_photos(uid, mark)
         picks = self.choices(self.ask_message(mark))
         self.assertEqual([d for d, _ in picks], [b["id"], a["id"]])
         self.assertTrue(all("dán" not in label for _, label in picks), picks)
@@ -115,6 +137,7 @@ class TestTypedReplyToChoice(LatePhotoCase):
         self.clock.advance(OUTSIDE)
         mark = len(self.outbox)
         await self.photo(uid, "late3")
+        await self.expire_quiet_photos(uid, mark)
         ask = self.ask_message(mark)
         hold_id = "ph:" + ask["markup"].inline_keyboard[0][0].callback_data.split(":ph:")[1]
         kept_before = sorted(r["id"] for r in self.kept(uid))
@@ -220,5 +243,34 @@ class TestAutoAttachRecent(LatePhotoCase):
         self.clock.advance(7 * 60)   # newest post now 11 minutes old
         mark = len(self.outbox)
         await self.photo(uid, "auto6")
+        await self.expire_quiet_photos(uid, mark)
         self.ask_message(mark)
         self.assertNotIn(NOT_THIS, " ".join(self.data_since(mark)))
+
+
+class TestPhotoThenPostText(LatePhotoCase):
+    """FIX5 (owner 29/11): two text posts kept, a photo without text, then the text of a new post
+    within 5 minutes: ONE post (photo + text, one summary card), no "which post?" question."""
+
+    async def test_post_text_within_five_minutes_takes_the_held_photo(self):
+        uid = self.broker()
+        kept_ids = self.keep_posts(uid, 2)
+        self.clock.advance(OUTSIDE)
+        mark = len(self.outbox)
+        await self.photo(uid, "fix5p1")
+        await self.drain(20)
+        self.assertIn(uid, feat_intake._quiet_photos)
+        self.assertFalse([m for m in self.outbox[mark:] if ASK in (m.get("text") or "")])
+        self.clock.advance(60)                 # well inside the 5-minute window
+        new_post = "Cho thuê studio 6tr/tháng Sơn Trà liên hệ 0905123457"
+        await self.text(uid, new_post)
+        await self.drain(20)
+        if tf._buffers.get(uid):
+            await self.fire_flush(uid)
+        texts = [m.get("text") or "" for m in self.outbox[mark:]]
+        self.assertEqual(len([t for t in texts if "Em tóm tắt lại" in t]), 1, texts)
+        self.assertEqual(len([t for t in texts if "muốn ghép" in t]), 0, texts)
+        hits = [r for r in self.rows(uid) if (r.get("raw_text") or "").strip() == new_post]
+        self.assertEqual([h["photo_file_ids"] for h in hits], [["fix5p1"]], self.shape(uid))
+        self.assertEqual(sorted(r["id"] for r in self.kept(uid)), sorted(kept_ids))
+        self.assertNotIn(uid, feat_intake._quiet_photos)

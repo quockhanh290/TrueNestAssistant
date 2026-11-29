@@ -223,6 +223,17 @@ async def _instant(*_a, **_k):
     return None
 
 
+# FIX5: question asked once the quiet photo window ends (feat_intake._quiet_photos_expired).
+QUIET_ASK = "ghép ảnh này vào"
+
+
+def _clear_quiet_photos():
+    for entry in list(feat_intake._quiet_photos.values()):
+        if entry.get("timer"):
+            entry["timer"].cancel()
+    feat_intake._quiet_photos.clear()
+
+
 class Harness:
     def __init__(self, monkeypatch, tmp_path):
         self.mp = monkeypatch
@@ -236,6 +247,7 @@ class Harness:
         _buffers.clear()
         _media_groups.clear()
         utils._addphoto_pending.clear()
+        _clear_quiet_photos()
         monkeypatch.setattr(time, "time", lambda: _REAL_TIME() + self.offset)
         monkeypatch.setattr(
             vntime, "now",
@@ -253,6 +265,7 @@ class Harness:
         _buffers.clear()
         _media_groups.clear()
         utils._addphoto_pending.clear()
+        _clear_quiet_photos()
 
     # -- people -------------------------------------------------------
     def broker(self, uid, phone="0905123456"):
@@ -340,11 +353,28 @@ class Harness:
         _buffers.clear()
         _media_groups.clear()
         utils._addphoto_pending.clear()
+        _clear_quiet_photos()   # FIX5: the quiet photo hold is memory only
         self.ctxs.clear()
         current = asyncio.current_task()
         for task in asyncio.all_tasks():
             if task is not current:
                 task.cancel()
+
+    async def expire_quiet_photos(self, uid):
+        """FIX5 (owner 29/11): a captionless photo that would ask "which post?" is first held
+        quietly for 5 minutes (feat_intake._quiet_photos). End that window the way real time
+        would: the photos must be held, no question asked yet; then the timer's own callback
+        (feat_intake._quiet_photos_expired) runs and the old routing (question) follows."""
+        await self.drain()
+        entry = feat_intake._quiet_photos.get(uid)
+        assert entry and entry.get("photos"), f"photos not held quietly for {uid}: {self.texts_to(uid)}"
+        assert not any(QUIET_ASK in t for t in self.texts_to(uid)), (
+            "asked before the 5-minute window ended", self.texts_to(uid))
+        if entry.get("timer"):
+            entry["timer"].cancel()
+        await feat_intake._quiet_photos_expired(uid, self.ctx(uid), entry)
+        await self.drain()
+        assert uid not in feat_intake._quiet_photos, "hold still there after the window ended"
 
     def move_clock(self, seconds):
         self.offset += seconds

@@ -34,6 +34,7 @@ def test_tap_on_a_cancelled_choice_reads_plain_vietnamese(h):
         # LATEPHOTO-2 5/11: past the 10-minute auto-attach window, so the bot asks which post.
         h.move_clock(LATE_PHOTO_AUTO_WINDOW + 1)
         await h.photo(uid, "pnp-r4-choice-photo")
+        await h.expire_quiet_photos(uid)   # FIX5: the question waits 5 minutes
         picks = [d for m in h.to(uid, cursor) for _t, d in h.buttons(m)
                  if d and d.startswith("paste:pick:")]
         assert len(picks) == 2

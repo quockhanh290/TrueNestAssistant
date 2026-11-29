@@ -534,6 +534,9 @@ def _route_lines(h, uid):
 
 
 ROUTES = ["attach", "attach_recent", "ask", "confirm", "buffer"]
+# FIX5 (owner 29/11): an album that would ask is first held quietly for 5 minutes; its one route
+# line says so, and the question comes when the window ends.
+LOGGED_ROUTE = {"ask": "quiet_hold"}
 
 
 @pytest.mark.parametrize("route", ROUTES)
@@ -547,8 +550,8 @@ def test_each_album_logs_its_route_once(h, route):
             await h.advance(60)
             await keep_text(h, uid, POST_B)
         elif route == "ask":
-            await keep_text(h, uid)
-            await keep_text(h, uid, POST_B)
+            kept_a = await keep_text(h, uid)
+            kept_b = await keep_text(h, uid, POST_B)
             h.move_clock(LATE_PHOTO_AUTO_WINDOW + 60)
         elif route == "confirm":
             await open_card(h, uid)
@@ -564,7 +567,20 @@ def test_each_album_logs_its_route_once(h, route):
         elif route == "attach_recent":
             assert photos_of(h, uid, "RACEB") == ["r1", "r2", "r3"], h.shape(uid)
         elif route == "ask":
-            assert h.any_text_has(uid, mark, ASK_PICK_WORDS), h.texts_since(uid, mark)
+            # FIX5: held quietly, no question inside the 5-minute window ...
+            assert not h.any_text_has(uid, mark, ASK_PICK_WORDS), h.texts_since(uid, mark)
+            await h.expire_quiet_photos(uid)
+            # ... then the question, listing both kept posts newest first, one pick button each
+            asks = [m for m in h.to(uid, mark) if ASK_PICK_WORDS in (m["text"] or "")]
+            assert len(asks) == 1, h.texts_since(uid, mark)
+            picks = [d for _t, d in h.buttons(asks[0]) if (d or "").startswith("paste:pick:")]
+            assert [d[len("paste:pick:"):].split(":ph:")[0] for d in picks] == [kept_b["id"], kept_a["id"]], picks
+            holds = {d.split(":ph:")[1] for d in picks}
+            assert len(holds) == 1, picks
+            held = db.peek_held_photos(uid, "ph:" + holds.pop())
+            assert held == ["r1", "r2", "r3"], held
+            lines = [ln for ln in asks[0]["text"].splitlines()[1:] if ln[:1].isdigit()]
+            assert [ln[:3] for ln in lines] == ["1. ", "2. "], asks[0]["text"]
         elif route == "confirm":
             assert photos_of(h, uid, "RACEA") == ["cardA", "r1", "r2", "r3"], h.shape(uid)
         else:
@@ -572,7 +588,7 @@ def test_each_album_logs_its_route_once(h, route):
         # ... and said so in exactly one log line (red today: no such line)
         lines = _route_lines(h, uid)
         assert len(lines) == 1, lines
-        assert re.search(rf"route={route}(\s|$)", lines[0]), lines
+        assert re.search(rf"route={LOGGED_ROUTE.get(route, route)}(\s|$)", lines[0]), lines
         assert re.search(r"photos=3(\s|$)", lines[0]), lines
     h.run(go())
 

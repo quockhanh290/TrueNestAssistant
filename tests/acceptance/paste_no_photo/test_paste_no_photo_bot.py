@@ -182,6 +182,7 @@ def test_second_paste_is_its_own_post_and_photo_asks_which(h, second_paste):
         # LATEPHOTO-2 5/11: past the 10-minute auto-attach window, so the bot asks which post.
         h.move_clock(LATE_PHOTO_AUTO_WINDOW + 1)
         await h.photo(uid, "pnp-two-photo")
+        await h.expire_quiet_photos(uid)   # FIX5: the question waits 5 minutes
         await h.settle(uid)
         assert h.listing_rows(uid) == 0, "photo attached before the broker chose a post"
         keyboards = [m for m in h.to(uid, cursor) if h.buttons(m)]

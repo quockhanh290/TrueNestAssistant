@@ -136,6 +136,7 @@ def test_album_with_several_kept_posts_completes_the_chosen_post(h):
         # LATEPHOTO-2 5/11: past the 10-minute auto-attach window, so the bot asks which post.
         h.move_clock(LATE_PHOTO_AUTO_WINDOW + 1)
         await _album(h, uid, ["r1two1", "r1two2"], mg="pnp-r1-two")
+        await h.expire_quiet_photos(uid)   # FIX5: the question waits 5 minutes
         await h.settle(uid)
         asks = [m for m in h.to(uid, cursor) if len(_choices(h, m)) >= 2]
         assert asks, "guard: no question asking which kept post"
@@ -200,6 +201,7 @@ def test_second_paste_after_window_end_keeps_each_post_once(h):
         # LATEPHOTO-2 5/11: past the 10-minute auto-attach window, so the bot asks which post.
         h.move_clock(LATE_PHOTO_AUTO_WINDOW + 1)
         await h.photo(uid, "r1once-photo")
+        await h.expire_quiet_photos(uid)   # FIX5: the question waits 5 minutes
         await h.settle(uid)
         asks = [m for m in h.to(uid, cursor) if _choices(h, m)]
         assert asks, "guard: no question asking which kept post"
@@ -348,6 +350,7 @@ def test_album_choice_question_and_labels_are_readable_vietnamese(h):
         await _keep(h, uid, "PNPR1QB")
         cursor = len(h.outbox)
         await _album(h, uid, ["r1q1", "r1q2"], mg="pnp-r1-q")
+        await h.expire_quiet_photos(uid)   # FIX5: the question waits 5 minutes
         asks = [m for m in h.to(uid, cursor) if len(_choices(h, m)) >= 2]
         assert asks, "guard: no question asking which kept post"
         labels = [t for t, d in h.buttons(asks[-1]) if d in _choices(h, asks[-1])]
@@ -365,6 +368,7 @@ def test_text_after_picking_a_post_is_readable_vietnamese(h):
         await _keep(h, uid, "PNPR1PB")
         cursor = len(h.outbox)
         await h.photo(uid, "r1pick-photo")
+        await h.expire_quiet_photos(uid)   # FIX5: the question waits 5 minutes
         asks = [m for m in h.to(uid, cursor) if len(_choices(h, m)) >= 2]
         assert asks, "guard: no question asking which kept post"
         cursor = len(h.outbox)
