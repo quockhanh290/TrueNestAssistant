@@ -11,6 +11,8 @@ import db
 from core import config, tg_guest
 from db import guest_reply, share as share_db
 from broker_clients import feat_clients, feat_guest
+import bot as bot_module
+from core import confirm_channel
 
 ME, OTHER, STRANGER = 890101, 890102, 890199
 BOT = "truenest_bot"
@@ -24,9 +26,9 @@ class FakeBot:
         self.api = []
         self.sent = []
 
-    async def do_api_request(self, endpoint, api_kwargs=None, **kw):
-        self.api.append((endpoint, api_kwargs))
-        return {"inline_message_id": "x"}
+    async def answer_guest_query(self, guest_query_id, result, **kw):
+        self.api.append(("answerGuestQuery", {"guest_query_id": guest_query_id, "result": result}))
+        return SimpleNamespace(inline_message_id="x")
 
     async def send_message(self, chat_id, text, reply_markup=None, **kw):
         self.sent.append((chat_id, text, reply_markup))
@@ -66,7 +68,7 @@ def answers(ctx):
 
 def answer_text(ctx):
     (kw,) = answers(ctx)
-    return kw["result"]["input_message_content"]["message_text"]
+    return kw["result"].input_message_content.message_text
 
 
 @pytest.fixture(autouse=True)
@@ -111,7 +113,7 @@ def test_reply_to_client_message_returns_own_matching_listing(world):
         conn.close()
     assert raw["lang"] == "" and raw["prepared_at"]  # follows the visitor's language; prepared page
     (kw,) = answers(ctx)
-    assert kw["guest_query_id"] == "Q1" and kw["result"]["type"] == "article"
+    assert kw["guest_query_id"] == "Q1" and kw["result"].type == "article"
     assert len(ctx.bot.api) == 1 and ctx.bot.sent == []
 
 
@@ -247,3 +249,21 @@ def test_broker_filter_holds_even_if_the_store_returned_other_rows(world, monkey
                         lambda uid, **kw: real(ME, **kw) + real(OTHER, **kw))
     text = answer_text(run(guest_update(ME, reply=CLIENT_MSG)))
     assert "OtherSecretTower" not in text and "Monarchy" in text
+
+
+def test_early_typehandlers_survive_a_guest_only_update(world):
+    """Groups -4 (scope_update) and -1 (apologize_for_late_update -> record_last_seen) see every update."""
+    update = guest_update(ME, reply=CLIENT_MSG)
+    assert update.message is None and update.guest_message is not None
+    ctx = make_ctx()
+    ctx.user_data = None
+    asyncio.run(confirm_channel.scope_update(update, ctx))
+    asyncio.run(bot_module.apologize_for_late_update(update, ctx))
+    assert ctx.bot.sent == []                                    # no apology, nothing written anywhere
+
+
+def test_polling_asks_for_guest_message_and_keeps_the_old_defaults():
+    allowed = {str(t.value if hasattr(t, "value") else t) for t in tg_guest.ALLOWED_UPDATES}
+    assert {"message", "edited_message", "callback_query", "inline_query", "chosen_inline_result",
+            "my_chat_member", "guest_message"} <= allowed
+    assert not allowed & {"chat_member", "message_reaction", "message_reaction_count"}   # Telegram's default left them out

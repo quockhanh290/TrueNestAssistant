@@ -2,17 +2,21 @@
 
 Bot API 10.0 sends a ``guest_message`` update when someone mentions the bot (or replies to a
 message with it) in a chat the bot is not a member of; the bot answers once with
-``answerGuestQuery``. python-telegram-bot 21.6 (Bot API 7.10) has neither, so this module reads the
-update's ``api_kwargs`` and calls ``Bot.do_api_request``. When the library is upgraded, only
-``read_update`` / ``answer`` / ``ALLOWED_UPDATES`` change; nothing else in the repo touches the raw form.
+``answerGuestQuery``. python-telegram-bot 22.8 (Bot API 10.0) has ``Update.guest_message`` and ``Bot.answer_guest_query``; this module
+wraps them, so nothing else in the repo depends on the library's shape. ``read_update`` also accepts the raw
+``api_kwargs`` form of an older library.
 """
 from dataclasses import dataclass
 
-from telegram import Update
+from telegram import InlineQueryResultArticle, InputTextMessageContent, LinkPreviewOptions, Update
+from telegram.constants import UpdateType
 from telegram.ext import TypeHandler
 
 GUEST_UPDATE = "guest_message"
-ALLOWED_UPDATES = list(Update.ALL_TYPES) + [GUEST_UPDATE]
+# Telegram's own default (what run_polling() asked for before) is every type except these three; keep that
+# exactly and add guest_message, which is not part of the default.
+_NOT_DEFAULT = {UpdateType.CHAT_MEMBER, UpdateType.MESSAGE_REACTION, UpdateType.MESSAGE_REACTION_COUNT}
+ALLOWED_UPDATES = [t for t in Update.ALL_TYPES if t not in _NOT_DEFAULT and t != UpdateType.GUEST_MESSAGE] + [GUEST_UPDATE]
 
 
 @dataclass(frozen=True)
@@ -55,12 +59,10 @@ def read_update(update):
 
 async def answer(bot, query_id, text, *, preview_url=None):
     """Send the one answer of this guest query (a plain-text article)."""
-    content = {"message_text": text}
-    if preview_url:
-        content["link_preview_options"] = {"url": preview_url, "prefer_large_media": True}
-    result = {"type": "article", "id": "g1", "title": "TrueNest", "input_message_content": content}
-    return await bot.do_api_request("answerGuestQuery",
-                                    api_kwargs={"guest_query_id": query_id, "result": result})
+    preview = LinkPreviewOptions(url=preview_url, prefer_large_media=True) if preview_url else None
+    content = InputTextMessageContent(text, link_preview_options=preview)
+    result = InlineQueryResultArticle(id="g1", title="TrueNest", input_message_content=content)
+    return await bot.answer_guest_query(query_id, result)
 
 
 class GuestHandler(TypeHandler):
