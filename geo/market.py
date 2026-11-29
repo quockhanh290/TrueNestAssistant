@@ -4,6 +4,8 @@ Honest stats computed from real tg_listings data — never fabricated.
 Comparables: same district + bedrooms + property type, one count per real home, active statuses, all brokers
 (anonymized aggregate). Fewer than MIN_COMPARABLES -> insufficient_data.
 """
+import contextlib
+import contextvars
 import json
 
 import db
@@ -64,8 +66,51 @@ def _cell_key(parsed):
     return (district, int(bedrooms), ptype), price
 
 
+# OFFERSPEED 28/11: one read of the market per request. The grouping of every active home does not depend on which
+# home is left out, so a request that prices many homes (the kho, the offers page) reads and groups once, then each
+# home only drops its own group's contributions. Outside a scope every call reads fresh, as before.
+_SCOPE = contextvars.ContextVar("market_cells_scope", default=None)
+
+
+@contextlib.contextmanager
+def cells_scope():
+    """Inside: _market_cells reads the database and groups the market once per path (nested scopes share it). Use it
+    only around read-only work: a listing written inside the scope is not seen by the cells."""
+    if _SCOPE.get() is not None:
+        yield
+        return
+    token = _SCOPE.set({})
+    try:
+        yield
+    finally:
+        _SCOPE.reset(token)
+
+
 def _market_cells(path=None, exclude_id=None):
-    """Decision 17/68/74/76: group first, then contribute once per cell."""
+    """Decision 17/68/74/76: group first, then contribute once per cell. The group holding exclude_id gives
+    nothing (a home is not its own comparable)."""
+    memo = _SCOPE.get()
+    if memo is None:
+        base = _market_base(path)
+    else:
+        base = memo.get(path)
+        if base is None:
+            base = memo[path] = _market_base(path)
+    pairs, group_of = base
+    skip = group_of.get(exclude_id) if exclude_id else None
+    if skip is None:
+        return {key: [price for _gi, price in items] for key, items in pairs.items()}
+    cells = {}
+    for key, items in pairs.items():
+        prices = [price for gi, price in items if gi != skip]
+        if prices:
+            cells[key] = prices
+    return cells
+
+
+def _market_base(path=None):
+    """({cell key: [(group index, lowest price of that group in the cell)]} in group order, {listing id: group
+    index}): the one read and grouping _market_cells derives every answer from."""
     conn = db.connect(path)
     try:
         rows = conn.execute(
@@ -87,10 +132,10 @@ def _market_cells(path=None, exclude_id=None):
     brokers = {row["id"]: row["broker_id"] for row in rows}
     banned = unit_pick.banned_brokers(brokers.values(), path)
     groups = same_unit.same_unit_groups(ids, path, human_labels=True) if ids else []
-    cells = {}
-    for group in groups:
-        if exclude_id and exclude_id in group:
-            continue
+    pairs, group_of = {}, {}
+    for gi, group in enumerate(groups):
+        for listing_id in group:
+            group_of[listing_id] = gi
         per_cell = {}
         for listing_id in group:
             if brokers.get(listing_id) in banned:
@@ -99,8 +144,8 @@ def _market_cells(path=None, exclude_id=None):
             if key is not None:
                 per_cell[key] = min(price, per_cell.get(key, price))
         for key, price in per_cell.items():
-            cells.setdefault(key, []).append(price)
-    return cells
+            pairs.setdefault(key, []).append((gi, price))
+    return pairs, group_of
 
 
 def get_market_insight(parsed, exclude_id=None, path=None, lang="vi", cells=None):

@@ -112,13 +112,15 @@ def lowest_price_units(copies, pinned=(), path=None, human_labels=False, keep_id
         return []
     banned = banned_brokers([broker_id for broker_id, _ in by_id.values()], path)
     keep = set(by_id) if keep_ids is None else set(keep_ids)
+    from geo import market
     units = []
     groups = (same_unit_groups(list(by_id), path) if human_labels
               else _same_unit.same_unit_groups(list(by_id), path))
-    for group in groups:
-        members = [by_id[listing_id] for listing_id in group
-                   if listing_id in keep and by_id[listing_id][0] not in banned]
-        if members:
-            rep = price_info(members, path)["rep"] if human_labels else copy_order(members, pinned)[0]
-            units.append({"copies": members, "rep": rep})
+    with market.cells_scope():      # OFFERSPEED: one read of the market for every home, not one per home
+        for group in groups:
+            members = [by_id[listing_id] for listing_id in group
+                       if listing_id in keep and by_id[listing_id][0] not in banned]
+            if members:
+                rep = price_info(members, path)["rep"] if human_labels else copy_order(members, pinned)[0]
+                units.append({"copies": members, "rep": rep})
     return units

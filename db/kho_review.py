@@ -1013,14 +1013,16 @@ def _unit_for(conn, path, prep):
     by_id = {listing["id"]: (broker_id, listing) for broker_id, listing in copies}
     if lo not in by_id or hi not in by_id:
         raise KhoReviewError("not_in_kho", "Một trong hai tin không còn trên trang kho.", 409)
-    units = unit_pick.lowest_price_units(copies, path=path, human_labels=True)
-    unit_a = next(u for u in units if lo in {l["id"] for _, l in u["copies"]})
-    unit_b = next(u for u in units if hi in {l["id"] for _, l in u["copies"]})
-    if unit_a is unit_b:
-        unit = unit_a
-    else:
-        members = unit_a["copies"] + unit_b["copies"]
-        unit = {"copies": members, "rep": unit_pick.price_info(members, path)["rep"]}
+    from geo import market
+    with market.cells_scope():      # OFFERSPEED: one read of the market for every home
+        units = unit_pick.lowest_price_units(copies, path=path, human_labels=True)
+        unit_a = next(u for u in units if lo in {l["id"] for _, l in u["copies"]})
+        unit_b = next(u for u in units if hi in {l["id"] for _, l in u["copies"]})
+        if unit_a is unit_b:
+            unit = unit_a
+        else:
+            members = unit_a["copies"] + unit_b["copies"]
+            unit = {"copies": members, "rep": unit_pick.price_info(members, path)["rep"]}
     brokers = public_stock._broker_rows(conn, unit["copies"])
     ids = {listing["id"] for _, listing in unit["copies"]}
     merges = [m for m in current_merges(ids, conn) if (m["a_id"], m["b_id"]) != (lo, hi)]
