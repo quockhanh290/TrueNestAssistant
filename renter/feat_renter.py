@@ -1169,6 +1169,30 @@ async def _kho_close_and_new(update, query, rest, uid, now, lang):
     await _kho_draft(update, uid, entry, lang, now, _home_line(entry, lang), close_old=rid_text if active else None)
 
 
+_CLOSE_ORIGIN = {}          # (chat id, message id) -> (html text, markup) of the message Close request was tapped on
+_CLOSE_ORIGIN_MAX = 500
+
+
+def _close_key(query):
+    message = getattr(query, "message", None)
+    return (getattr(getattr(message, "chat", None), "id", None), getattr(message, "message_id", None))
+
+
+def _remember_close_origin(query):
+    """Keep what the message showed before the "close?" question so "No, keep" can draw it back unchanged."""
+    message = getattr(query, "message", None)
+    key = _close_key(query)
+    if message is None or key[0] is None or key[1] is None:
+        return
+    body = getattr(message, "text_html", None) or html.escape(str(getattr(message, "text", "") or ""))
+    markup = getattr(message, "reply_markup", None)
+    if not body:
+        return
+    if len(_CLOSE_ORIGIN) >= _CLOSE_ORIGIN_MAX:
+        _CLOSE_ORIGIN.pop(next(iter(_CLOSE_ORIGIN)))
+    _CLOSE_ORIGIN[key] = (body, markup)
+
+
 async def _dispatch_callback(update, context):
     query = update.callback_query
     uid, now = update.effective_user.id, vntime.now()  # ui-timer
@@ -1545,6 +1569,7 @@ async def _dispatch_callback(update, context):
             if not row:
                 return await _stale(query, lang)
             await query.answer()
+            _remember_close_origin(query)
             markup = InlineKeyboardMarkup([[_button("btn_close_yes", lang, "rb:closeyes:" + rid),
                                             _button("btn_close_no", lang, "rb:closeno:" + rid)]])
             future = rules.future_booked_viewings(uid, rid, now)
@@ -1561,6 +1586,9 @@ async def _dispatch_callback(update, context):
             if not row:
                 return await _stale(query, lang)
             await query.answer()
+            origin = _CLOSE_ORIGIN.pop(_close_key(query), None)
+            if origin:       # RENTERCLOSE: "No, keep" puts the very message back (text and buttons), whatever it was
+                return await _edit(query, origin[0], origin[1])
             body, markup = _open_view(row, lang, mine=True)
             return await _edit(query, body, markup)
         result = rules.close_request_for(uid, rid, now)

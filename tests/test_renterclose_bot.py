@@ -104,3 +104,33 @@ def test_no_offer_notice_carries_close_request_and_it_closes(env):
     env.tap(U1, "rb:close:" + rid)
     env.tap(U1, "rb:closeyes:" + rid)
     assert env.reqs(U1)[0]["status"] == "closed"
+
+
+def test_reason_keyboard_never_overflows_in_any_language(env):
+    policy = prod("tgkit.keyboard_policy")
+    text = prod("renter.renter_text")
+    for lang in ("en", "vi", "ru", "zh", "ko"):
+        from types import SimpleNamespace as B
+        row = [B(text=text.get("btn_close_found", lang)), B(text=text.get("btn_close_gone", lang))]
+        assert not policy.labels_overflow([row]), (lang, row)
+
+
+def test_no_on_the_no_offer_notice_redraws_that_notice_exactly(env):
+    outbox = prod("renter.feat_renter_outbox")
+    rid, _ = _posted(env)
+    request = prod("db.renter").get_request(rid)
+    body, markup = outbox._content({"kind": "notice:no_offer", "payload": "{}"}, request)
+    user, ch = FakeUser(U1, "vi"), FakeChat(U1)
+
+    def tap(data):
+        msg = FakeMessage(env, ch, user, text="x")
+        msg.message_id = 77
+        msg.text_html, msg.reply_markup = body, markup
+        return env._run("on_callback", FakeUpdate(user, ch, query=FakeQuery(env, data, user, msg)))
+
+    tap("rb:close:" + rid)
+    out = tap("rb:closeno:" + rid)
+    edits = [o for o in out if o["kind"] == "edit"]
+    assert edits and edits[-1]["text"] == body
+    assert edits[-1]["markup"] is markup
+    assert env.reqs(U1)[0]["status"] == "open"

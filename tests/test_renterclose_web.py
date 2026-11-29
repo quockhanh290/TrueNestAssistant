@@ -67,7 +67,7 @@ def test_close_texts_reach_the_edit_page_in_every_language(app, rw):
         status, body = app.call("GET", PATH + rid, uid=tg)
         texts = body["texts"]
         # renter_text.py CLOSE_EDIT_KINDS
-        for key in ("edit_btn_close", "edit_close_confirm", "edit_close_failed", "edit_closed_title", "edit_closed_body"):
+        for key in ("edit_btn_close", "edit_closing", "edit_close_confirm", "edit_close_failed", "edit_closed_title", "edit_closed_body"):
             assert texts[key] and "{" not in texts[key] and "[[" not in texts[key], (lang, key)
 
 
@@ -78,3 +78,16 @@ def test_record_close_reason_refuses_a_stranger_even_when_called_directly(app, r
     assert renter_rules.record_close_reason(OTHER_TG, rid, "found", rw.clock.t) == "not_found"
     assert _reason(rw, rid) == []
     assert renter_rules.record_close_reason(RENTER_TG, rid, "found", rw.clock.t) == "recorded"
+
+
+def test_request_past_expires_at_but_still_open_closes_like_in_the_bot(app, rw):
+    rid = rw.request(bridge=False)
+    import sqlite3
+    from contextlib import closing
+    with closing(sqlite3.connect(rw.path)) as conn:
+        conn.execute("UPDATE renter_requests SET expires_at=1 WHERE id=?", (rid,))
+        conn.commit()
+    status, page = app.call("GET", PATH + rid, uid=RENTER_TG)
+    assert page["request"]["status"] == "open" and page["request"]["reason"] == "expired", page["request"]
+    status, body = app.call("POST", PATH + rid + "/close", uid=RENTER_TG, body={})
+    assert status == 200 and body["status"] == "closed", (status, body)

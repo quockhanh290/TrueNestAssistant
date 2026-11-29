@@ -67,6 +67,13 @@
         esc(text('edit_btn_close')) + '</button><div class="r3-banner r3-banner--err r3-mt8" role="alert" data-request-close-error hidden>' +
         ic('alert', '', 18) + '<span>' + esc(text('edit_close_failed')) + '</span></div></div>';
     }
+    function setClosing(on) {
+      var button = ctx.el.querySelector('[data-request-close]');
+      if (!button) return;
+      button.disabled = on;
+      button.setAttribute('aria-busy', on ? 'true' : 'false');
+      button.textContent = text(on ? 'edit_closing' : 'edit_btn_close');
+    }
     function showClosedState() {
       if (formPage) { formPage.destroy(); formPage = null; }
       shell('edit_closed', R.state('empty', { title: text('edit_closed_title'), body: text('edit_closed_body'), action: text('edit_open_bot') || text('hub_open_bot'), actionKind: 'open' }));
@@ -78,6 +85,7 @@
         closing = true;
         var box = ctx.el.querySelector('[data-request-close-error]');
         if (box) box.hidden = true;
+        setClosing(true);
         API.renterClose(ctx.params.id).then(function () {
           closing = false;
           if (!alive) return;
@@ -85,6 +93,7 @@
         }, function (error) {
           closing = false;
           if (!alive) return;
+          setClosing(false);
           PF.haptic.error();
           if (error && error.status === 401) { shell('edit_session_expired', R.state('expired', { title: text('edit_expired_title'), body: text('edit_session_expired'), action: text('edit_open_bot') || text('hub_open_bot'), actionKind: 'open' })); return; }
           if (error && error.status === 404) { shell('edit_empty', R.state('empty', { title: text('edit_title'), body: text('edit_empty'), action: text('edit_open_bot') || text('hub_open_bot'), actionKind: 'open' })); return; }
@@ -109,7 +118,7 @@
         '<button type="button" class="r3-btn r3-btn--soft r3-btn--wide r3-mt12" data-open-bot>' + esc(text('edit_open_bot') || text('hub_open_bot') || 'Bot') + '</button></section>' +
         (rows.length ? R.sech(text('edit_current')) + '<div class="r3-grp" data-request-readonly>' + rows.map(function (r) {
           return '<div class="r3-kv"><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>';
-        }).join('') + '</div>' : '') + (request.reason === 'closed' || request.reason === 'expired' ? '' : closeBlock()));
+        }).join('') + '</div>' : '') + (request.status === 'closed' || request.status === 'expired' ? '' : closeBlock()));
     }
     function bedroomLabel(value) {
       if (value === 'studio') return text('edit_bedroom_studio');
