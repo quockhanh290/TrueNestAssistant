@@ -59,6 +59,13 @@ def truenest_link(broker_id, client_id=None, listing_id=None, path=None):
     return None
 
 
+def fee_charging_now(path=None):
+    """COMMREC 29/11: a TrueNest deal recorded now would owe a fee (trial mode off AND the fee switch on).
+    The same two checks fee_terms makes, for texts that promise a fee before the deal exists."""
+    from . import gate
+    return not gate.pilot_mode_status(path).get("enabled") and bool(settings.get("TRUENEST_FEE_ENABLED", path))
+
+
 def fee_terms(broker_id, client_id, listing_id, commission_vnd, path=None):
     """The fields stored on the deal when it is created (spec D2 table)."""
     link = truenest_link(broker_id, client_id, listing_id, path)
