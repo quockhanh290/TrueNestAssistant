@@ -287,9 +287,17 @@ def _broker_summary(conn, request, viewing_id, broker_id, slot_at, now=None):
     text = (renter_text.broker_viewing_text(
         kind, broker_id, name=name, seen=seen, total=total, at=at)
             + "\n" + "\n".join(lines))
+    # FLOWFIX-B F4: the viewing and the broker's client travel with the text, so the bot message can open them.
+    try:
+        row = conn.execute("SELECT client_id FROM viewings WHERE id=? AND broker_id=?",
+                           (viewing_id, broker_id)).fetchone()
+    except Exception:                       # a database without the broker viewings table: text only
+        row = None
     conn.execute("INSERT OR IGNORE INTO send_queue(kind,request_id,broker_id,payload,status,attempts,next_try_at) "
                  "VALUES ('renter_debrief_summary',?,?,?,'queued',0,?)",
-                 (request["id"], broker_id, json.dumps({"text": text}, ensure_ascii=False),
+                 (request["id"], broker_id,
+                  json.dumps({"text": text, "viewing_id": viewing_id, "client_id": (row[0] if row else None)},
+                             ensure_ascii=False),
                   _stamp(_now() if now is None else now)))
 
 

@@ -259,3 +259,71 @@ def mark_notification_sent(nid, path=None):
         )
         conn.commit()
         conn.close()
+
+
+# FLOWFIX-B F9/F10: a failed outbox send is either worth another try (network, 429, 5xx) or never will work
+# (the broker blocked the bot, the chat is gone, the text is refused). Logic only: no telegram import here,
+# the error classes are recognised by name along their MRO.
+OUTBOX_MAX_ATTEMPTS = 5
+_PERMANENT_ERROR_NAMES = frozenset({"Forbidden", "BadRequest", "ChatMigrated", "InvalidToken"})
+_TRANSIENT_ERROR_NAMES = frozenset({"RetryAfter", "TimedOut", "NetworkError", "ConnectionError", "TimeoutError",
+                                    "OperationalError"})
+_TRANSIENT_WORDS = ("429", "too many requests", "bad gateway", "service unavailable", "gateway timeout",
+                    "internal server error", "database is locked")
+
+
+def classify_send_error(exc):
+    """'transient' (try again later) or 'permanent' (drop and log). Unknown errors stay permanent: that is
+    what the outbox did for every error before, and a code bug does not heal by repeating it."""
+    names = {cls.__name__ for cls in type(exc).__mro__}
+    if names & _PERMANENT_ERROR_NAMES:
+        return "permanent"
+    if names & _TRANSIENT_ERROR_NAMES:
+        return "transient"
+    text = str(exc).lower()
+    if any(word in text for word in _TRANSIENT_WORDS):
+        return "transient"
+    return "permanent"
+
+
+def outbox_backoff_seconds(attempts, exc=None):
+    """Wait before try number ``attempts`` (1-based): 30 s, 60 s, 120 s ... capped at 10 minutes; a RetryAfter
+    error names its own wait."""
+    asked = getattr(exc, "retry_after", None)
+    if asked is not None:
+        asked = asked.total_seconds() if hasattr(asked, "total_seconds") else float(asked)
+        if asked > 0:
+            return min(max(asked, 1.0), 600.0)
+    return float(min(600, 30 * 2 ** max(0, int(attempts) - 1)))
+
+
+def retry_outbox_row(n, exc=None, path=None, now=None):
+    """Put a claimed row back for a later poll (sent_at NULL, not_before pushed out, attempt counted in the
+    payload). False when the cap is spent: the caller then drops the row and logs it."""
+    payload = dict(n.get("payload") or {})
+    attempts = int(payload.get("_attempts") or 0) + 1
+    if attempts >= OUTBOX_MAX_ATTEMPTS:
+        return False
+    payload["_attempts"] = attempts
+    due = (_now() if now is None else now) + outbox_backoff_seconds(attempts, exc)
+    with closing(connect(path)) as conn:
+        conn.execute("UPDATE outbox_notifications SET sent_at = NULL, not_before = ?, payload = ? WHERE id = ?",
+                     (due, json.dumps(payload, ensure_ascii=False), n["id"]))
+        conn.commit()
+    return True
+
+
+def mark_notification_dropped(nid, reason, path=None):
+    """Mark a row done without a delivery and keep the reason in its payload (unknown kind, permanent error)."""
+    with closing(connect(path)) as conn:
+        row = conn.execute("SELECT payload FROM outbox_notifications WHERE id = ?", (nid,)).fetchone()
+        try:
+            payload = json.loads((row[0] if row else None) or "{}")
+        except (ValueError, TypeError):
+            payload = {}
+        if not isinstance(payload, dict):
+            payload = {}
+        payload["_dropped"] = str(reason)[:120]
+        conn.execute("UPDATE outbox_notifications SET sent_at = ?, payload = ? WHERE id = ?",
+                     (_now(), json.dumps(payload, ensure_ascii=False), nid))
+        conn.commit()

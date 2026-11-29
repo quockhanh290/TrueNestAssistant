@@ -43,6 +43,13 @@ def viewing_detail_url(viewing_id):
     return webapp_url("/viewings/" + str(viewing_id))
 
 
+def client_app_url(client_id):
+    """FLOWFIX-B F4: the Mini App screen of one of the broker's clients (/clients/:id, v2 and v3), or None."""
+    if not client_id:
+        return None
+    return webapp_url("/clients/" + str(client_id))
+
+
 def viewing_outcome_url(viewing_id):
     """OUTCOMEUI (Khanh 29/11): the Mini App screen where the broker records the result of one TrueNest viewing, or None.
 
