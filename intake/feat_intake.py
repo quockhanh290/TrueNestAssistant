@@ -336,15 +336,38 @@ def _confirm_summary(*args, **kwargs):
     text, keyboard = _base_confirm_summary(*args, **kwargs)
     text = text.replace("🐾 Pet:", "🐾 Thú cưng:")
     text = re.sub(r"📅 Tình trạng: from\s+", "📅 Trống từ ", text)
-    try:   # M4: say which terms came from the broker's defaults
+    try:   # DEFAULTS1 L5: "(mặc định)" on the line of each term a default wrote
         listing = args[0] if args else kwargs.get("listing")
-        labels = listing_defaults.defaulted_labels(
+        fields = listing_defaults.defaulted_fields(
             (listing or {}).get("broker_id"), (listing or {}).get("parsed") or {})
     except Exception:
-        labels = []
-    if labels:
-        text = text + "\n\nĐiền theo mặc định: " + " · ".join(labels)
+        fields = []
+    if fields:
+        text = _mark_defaulted_lines(text, fields)
     return text, keyboard
+
+
+_DEFAULT_LINE_PREFIX = {"deposit_months": "💵 Cọc:", "min_lease_months": "📆 Thuê tối thiểu:",
+                        "pet_policy": "🐾 Thú cưng:"}
+DEFAULT_MARK = "(mặc định)"
+
+
+def _mark_defaulted_lines(text, fields):
+    lines = text.split("\n")
+    for field in fields:
+        prefix = _DEFAULT_LINE_PREFIX.get(field)
+        if prefix:
+            lines = [f"{line} {DEFAULT_MARK}" if line.startswith(prefix) else line for line in lines]
+    if "available_from" in fields:
+        for i, line in enumerate(lines):
+            if line.startswith("📅"):
+                lines[i] = f"{line} {DEFAULT_MARK}"
+                break
+        else:   # a default "now" has no line of its own on the base card
+            at = next((i for i, line in enumerate(lines)
+                       if i > 1 and (not line or line.startswith(("📸", "✨")))), len(lines))
+            lines.insert(at, f"📅 Trống ngay {DEFAULT_MARK}")
+    return "\n".join(lines)
 
 
 def _remember_summary_card(broker_id, chat_id, listing_id, message):
@@ -4133,6 +4156,8 @@ async def _finalize_after_confirm(update_or_q, ctx, uid, listing_id, chat_id,
     ask every missing critical field or finish the save."""
     if await _onboard_before_save(update_or_q, ctx, uid, listing_id, chat_id):
         return
+    if await _ask_defaults_first_time(ctx, uid, listing_id, chat_id):   # DEFAULTS1 L1
+        return
     confirming = ctx.user_data.pop(_cc.CK(), None)
     reply_to = (confirming or {}).get("reply_to_message_id")
     l = db.get_listing(listing_id)
@@ -4164,6 +4189,12 @@ async def _finalize_after_confirm(update_or_q, ctx, uid, listing_id, chat_id,
     else:
         await _try_final_submit(update_or_q, ctx, uid, listing_id, chat_id,
                                 pn, via_callback, reply_to_message_id=reply_to)
+
+
+async def _ask_defaults_first_time(ctx, uid, listing_id, chat_id):
+    """DEFAULTS1 L1: the one-time "set your 4 usual terms" question (intake/defaults_onboard.py)."""
+    from intake import defaults_onboard
+    return await defaults_onboard.maybe_ask(ctx, uid, db.get_listing(listing_id), chat_id)
 
 
 async def batch_more_cb(update: Update, ctx: ContextTypes.DEFAULT_TYPE):

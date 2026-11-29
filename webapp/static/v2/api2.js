@@ -384,6 +384,10 @@
     confirmListingDescription: function (id, text) { return request('POST', '/api/listing/' + seg(id) + '/description/confirm', null, { text: text }, { 'Idempotency-Key': newKey() }); },
     postSettings: function () { return request('GET', '/api/post-settings'); },
     postPreview: function () { return request('GET', '/api/post/preview'); },
+    /** DEFAULTS1: GET /api/listing-defaults -> { fields: [{ field, label, value|null, choices: [{ value, label }] }] }. */
+    listingDefaults: function () { return request('GET', '/api/listing-defaults'); },
+    /** PUT /api/listing-defaults { field, value } (value null = bỏ mặc định) -> { ok }. Lỗi 400 bad_field. */
+    setListingDefault: function (field, value) { return request('PUT', '/api/listing-defaults', null, { field: field, value: value }); },
     setPostSettings: function (values) { return request('PUT', '/api/post-settings', null, values); },
     /** PUT /api/post/<id> { lang, text } -> { lang, langs }. Lỗi 400 empty | bad_lang | tier_required, 404; đều có error_vi. */
     savePost: function (id, lang, text) { return request('PUT', '/api/post/' + seg(id), null, { lang: lang, text: text }); },

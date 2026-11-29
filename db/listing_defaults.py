@@ -37,6 +37,12 @@ def migrate(conn) -> None:
             offered_at REAL NOT NULL,
             PRIMARY KEY (broker_id, field)
         );
+        CREATE TABLE IF NOT EXISTS broker_listing_default_onboarding (
+            broker_id INTEGER PRIMARY KEY,
+            outcome TEXT NOT NULL,
+            asked_at REAL,
+            answered_at REAL
+        );
         """
     )
 
@@ -144,24 +150,29 @@ def apply_defaults(broker_id: int, parsed: dict) -> list[str]:
     return filled
 
 
-def defaulted_labels(broker_id: int, parsed: dict) -> list[str]:
-    """Labels of the fields still holding the value a default wrote (an edited field drops out)."""
+def defaulted_fields(broker_id: int, parsed: dict) -> list[str]:
+    """Fields still holding the value a default wrote (an edited field drops out), in write order."""
     defaults = get_defaults(broker_id)
     out = []
     for field in (parsed.get("defaulted_fields") or []):
         if field not in FIELDS:
             continue
         value = defaults.get(field)
-        label = _label(field, value) if value is not None else None
-        if label is None:
+        if value is None or _label(field, value) is None:
             continue
         try:
             written = _stored(field, value)
         except (FieldError, ValueError):
             continue
         if all(parsed.get(key) == val for key, val in written.items()):
-            out.append(label)
+            out.append(field)
     return out
+
+
+def defaulted_labels(broker_id: int, parsed: dict) -> list[str]:
+    """Labels of the fields still holding the value a default wrote (an edited field drops out)."""
+    defaults = get_defaults(broker_id)
+    return [_label(field, defaults[field]) for field in defaulted_fields(broker_id, parsed)]
 
 
 def _offerable(field: str, value, defaults: dict) -> bool:
@@ -172,6 +183,8 @@ def _offerable(field: str, value, defaults: dict) -> bool:
 def offer_candidates(broker_id: int, pairs) -> list[list[str]]:
     """Read-only: [[field, value_norm]] in FIELDS order, one per field, that could still be offered
     (valid choice, no default, never offered). Never writes."""
+    if onboarding_outcome(broker_id) is not None:   # DEFAULTS1 L3/L4: asked once, no per-field offers
+        return []
     defaults = get_defaults(broker_id)
     wanted = {}
     for field, value in pairs or []:
@@ -188,6 +201,8 @@ def offer_candidates(broker_id: int, pairs) -> list[list[str]]:
 
 def offer_after_answer(broker_id: int, field: str, value) -> dict | None:
     """First answer to one of the four questions: offer it as a default, once per field."""
+    if onboarding_outcome(broker_id) is not None:   # DEFAULTS1 L3/L4: asked once, no per-field offers
+        return None
     if not _offerable(field, value, get_defaults(broker_id)):
         return None
     label = _label(field, value)
@@ -206,3 +221,77 @@ def offer_after_answer(broker_id: int, field: str, value) -> dict | None:
         "options": [("Dùng làm mặc định", f"ldef:set:{field}:{value}"),
                     ("Không", f"ldef:no:{field}")],
     }
+
+
+# ---------------------------------------------------------------- DEFAULTS1: ask once, at the first save
+ONBOARDING_OUTCOMES = ("asked", "set", "declined")
+SKIP = "-"   # one step answered "Hỏi từng căn" (no default for that field)
+
+
+def onboarding_outcome(broker_id: int) -> str | None:
+    """None = never asked; else 'asked' (question sent), 'set' or 'declined'. Never reset."""
+    with closing(connect()) as conn:
+        migrate(conn)
+        row = conn.execute(
+            "SELECT outcome FROM broker_listing_default_onboarding WHERE broker_id = ?",
+            (int(broker_id),)).fetchone()
+    return row["outcome"] if row else None
+
+
+def mark_onboarding(broker_id: int, outcome: str) -> None:
+    if outcome not in ONBOARDING_OUTCOMES:
+        raise ValueError(outcome)
+    now = time.time()
+    answered = None if outcome == "asked" else now
+    with closing(connect()) as conn:
+        migrate(conn)
+        conn.execute(
+            "INSERT INTO broker_listing_default_onboarding(broker_id, outcome, asked_at, answered_at)"
+            " VALUES (?,?,?,?) ON CONFLICT(broker_id) DO UPDATE SET outcome = excluded.outcome,"
+            " answered_at = excluded.answered_at,"
+            " asked_at = CASE WHEN excluded.outcome = 'asked' THEN excluded.asked_at ELSE asked_at END",
+            (int(broker_id), outcome, now, answered))
+        conn.commit()
+
+
+def should_ask_onboarding(broker_id: int, parsed: dict) -> bool:
+    """L1.1-L1.3: never asked, no default yet, and this listing lacks at least one of the four terms.
+    (The open Zalo/WA bridge, L6, is the caller's check.)"""
+    if onboarding_outcome(broker_id) is not None or get_defaults(broker_id):
+        return False
+    parsed = parsed or {}
+    return any(_is_empty(field, parsed) for field in FIELDS)
+
+
+def onboarding_steps() -> list[tuple[str, list[tuple[str, str]]]]:
+    """[(field, [(value, label)])] in FIELDS order, from the one `choices` source."""
+    return [(field, choices(field)) for field in FIELDS]
+
+
+def parse_picks(text: str) -> list[str] | None:
+    """'2,6,-,now' -> ['2','6','-','now']; None when a pick is not a valid choice of its step
+    or there are more picks than steps."""
+    parts = [x for x in (text or "").split(",") if x != ""]
+    if not parts or len(parts) > len(FIELDS):
+        return None
+    for field, pick in zip(FIELDS, parts):
+        if pick != SKIP and _label(field, pick) is None:
+            return None
+    return parts
+
+
+def finish_onboarding(broker_id: int, picks: list[str]) -> list[str]:
+    """L4: store the chosen defaults (SKIP = none for that field), mark 'set'. Returns their labels."""
+    labels = []
+    for field, pick in zip(FIELDS, picks):
+        if pick == SKIP:
+            continue
+        set_default(broker_id, field, pick)
+        labels.append(_label(field, pick))
+    mark_onboarding(broker_id, "set")
+    return labels
+
+
+def decline_onboarding(broker_id: int) -> None:
+    """L3: 'Không dùng mặc định' - nothing stored, never asked again, offers off."""
+    mark_onboarding(broker_id, "declined")
