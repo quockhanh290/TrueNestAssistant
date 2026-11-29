@@ -139,6 +139,14 @@ def _content(row, request):
                                  callback_data="rb:pc:y:%s:%s" % (payload.get("key"), payload.get("price_vnd"))),
             InlineKeyboardButton(renter_text.price_changed_button("no", lang),
                                  callback_data="rb:pc:n:%s:%s" % (payload.get("key"), payload.get("price_vnd")))]])
+    if kind == "notice:listing_changed":          # RENTNOTIFY: price / bedrooms / rented, one notice each
+        import db
+        from renter import renter_offers
+        listing = db.get_listing(payload.get("listing_id")) or {}
+        home = renter_offers.safe_title(renter_offers.schema.normalize_parsed(listing.get("parsed") or {}), lang)
+        return (renter_text.listing_changed_text(lang, payload.get("change"), home, payload.get("old"),
+                                                 payload.get("new")),
+                _button(renter_text.get("btn_offers", lang), "/offers/" + request["id"]))
     if kind == "notice:proposals":
         return renter_text.notice_proposals_text(payload.get("count", 0), lang), _button(
             renter_text.get("btn_offers", lang), "/offers/" + request["id"])

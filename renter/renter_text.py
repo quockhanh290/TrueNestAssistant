@@ -3018,6 +3018,27 @@ def price_changed_ack(which, lang):
     return entry[3 if which == "yes" else 4]
 
 
+# RENTNOTIFY (owner 29/11): the broker changed a home the renter is looking at. English is the standard; other
+# languages fall back to it, like _PRICE_CHANGED.
+_LISTING_CHANGED = {
+    "en": {"price": "A home you were looking at changed: {home} is now {new} (was {old}).",
+           "rented": "{home} has just been rented and is no longer available.",
+           "bedrooms": "{home} now has {n} bedrooms (was {m})."},
+    "vi": {"price": "Căn bạn đang xem có thay đổi: {home} nay giá {new} (trước đó {old}).",
+           "rented": "{home} vừa có người thuê, không còn trống nữa.",
+           "bedrooms": "{home} nay có {n} phòng ngủ (trước đó {m})."},
+}
+
+
+def listing_changed_text(lang, change, home, old=None, new=None):
+    template = _LISTING_CHANGED.get(lang, _LISTING_CHANGED["en"])[change]
+    if change == "price":
+        return template.format(home=home, old=money(old / 1_000_000, lang), new=money(new / 1_000_000, lang))
+    if change == "bedrooms":
+        return template.format(home=home, m=old, n=new)
+    return template.format(home=home)
+
+
 _BOOKED_PRICE = {
     "vi": ("{broker} nhận cho bạn xem căn {home} ở giá {price}, thấp hơn {quoted} bạn đã xin.",
            "{broker} nhận cho bạn xem {taken}, không nhận {skipped}."),
