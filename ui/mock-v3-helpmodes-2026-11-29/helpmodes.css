@@ -1,14 +1,23 @@
-/* MAU Các cách dùng bot (HELPMODES 29/11). Chỉ màu qua token; khi code thật thì chuyển vào v3.css. */
+/* MAU Các cách dùng bot, bản gom danh mục (HELPMODES 29/11). Chỉ màu qua token; khi code thật chuyển vào v3.css. */
 .hm .tn-row__chev svg{transition:transform .15s}
 .hm.is-open>.tn-row .tn-row__chev svg{transform:rotate(90deg)}
-.hm .tn-row{width:100%;text-align:left}
-.hm__title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.hm__body{display:none;border-top:1px solid var(--b-line);padding:4px 0 6px}
+.hm>.tn-row{width:100%;text-align:left}
+.hm__sub{display:none;border-top:1px solid var(--b-line)}
+.hm.is-open>.hm__sub{display:block}
+.hm__sub .hm>.tn-row{padding-left:24px}
+.hm__sub .tn-row__lb b{font-weight:500}
+.hm .tn-row__lb b,.hm__t{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm__body{display:none;padding:2px 0 6px 24px;background:var(--b-bg)}
 .hm.is-open>.hm__body{display:block}
-.hm__what{margin:0;padding:10px 16px 2px;font:400 14px/20px var(--f-body);color:var(--b-ink-2)}
-.hm__h{padding:12px 16px 2px;font:600 12px/16px var(--f-body);color:var(--b-ink-3);letter-spacing:.02em}
-.hm__step{display:flex;gap:12px;align-items:flex-start;padding:8px 16px}
-.hm__step .tn-row__lb b{display:block;font:600 15px/20px var(--f-body);color:var(--b-ink)}
-.hm__lim{display:flex;gap:8px;align-items:flex-start;margin:6px 16px 8px;padding:10px 12px;border-radius:12px;background:var(--b-bg);font:400 13px/18px var(--f-body);color:var(--b-ink-2)}
-.hm__lim svg{flex:none;margin-top:1px;color:var(--b-link)}
-.hm__cmd{display:flex;gap:12px;align-items:flex-start;padding:8px 16px;width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit}
+.hm__step{display:flex;gap:10px;align-items:center;padding:6px 16px 6px 16px}
+.hm__step span.hm__t{font:400 13px/18px var(--f-body);color:var(--b-ink);min-width:0}
+.hm__lim{display:flex;gap:8px;align-items:center;padding:6px 16px;font:400 12px/16px var(--f-body);color:var(--b-ink-2)}
+.hm__lim svg{flex:none;color:var(--b-link)}
+.hm__lim span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm__cmd{display:flex;gap:10px;align-items:center;padding:10px 16px 10px 24px;min-height:40px}
+.hm__cmd b{flex:none;font:600 14px/20px var(--f-mono);color:var(--b-ink)}
+.hm__cmd span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:400 12px/16px var(--f-body);color:var(--b-ink-3)}
+.hm__cmd svg{flex:none;color:var(--b-link)}
+.hm__all{width:100%;text-align:left}
+.v3-page:not(.hm-all) [data-cmds]{display:none}
+.v3-page.hm-all>*:not(.v3-h1):not([data-cmds]){display:none}

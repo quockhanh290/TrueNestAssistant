@@ -1,5 +1,10 @@
 # Trợ giúp: mục "Các cách dùng bot" (MẪU 29/11/2026, chưa code thật)
 
+## BẢN GOM DANH MỤC (Khanh: "hơi dài, gom lại theo danh mục"), thay bố cục mô tả bên dưới
+- Trang đầu: 4 danh mục + dòng "Tất cả lệnh ›", vừa khung 390x844 không cuộn (test đo): Đăng căn (chuyển tiếp/dán, bot trong nhóm, cầu Zalo/WA, /macdinh /edit /huy), Gửi căn cho khách (@bot inline, mini app chọn căn để gửi, /shares /templates), Trả lời khách (Guest, Thư ký), Quản lý (mini app căn/khách/lịch, /menu /clients /viewings /contacts /thongbao).
+- Chạm danh mục: mỗi chế độ hoặc lệnh một dòng. Chạm chế độ: 3 bước + 1 dòng giới hạn, mỗi dòng vừa 1 dòng 390px (test đo không bị cắt "…"). Lệnh: một dòng, chạm để chép. Lệnh còn lại (/commission, /matchstats, /phone, /moi, /help, /link…) ở trang con "Tất cả lệnh" = danh sách lệnh cũ.
+- Mini app tách hai chế độ: "chọn căn để gửi" (danh mục Gửi) và "quản lý căn, khách, lịch" (danh mục Quản lý). Vẫn chạm trong trang Trợ giúp: Trang chính › Cài đặt › Trợ giúp = 2 chạm, mở danh mục/chế độ là mở rộng tại chỗ. Câu chữ rút gọn nằm ở `modes.json`; bằng chứng tệp:dòng bên dưới vẫn đúng vì ý không đổi, chỉ bỏ chữ.
+
 Vị trí: trang `/v3/help`, ngay dưới tiêu đề, TRƯỚC "Bốn việc thường làm"; "Tất cả lệnh" (bảng `account/help_commands.py`) giữ nguyên bên dưới.
 Dạng: 7 dòng (icon + tên + một câu + `›`), chạm mở rộng tại chỗ (không thêm trang con, không thêm chạm: vẫn Trang chính › Cài đặt › Trợ giúp = 2 chạm).
 Mỗi mục: một câu "làm gì", đúng 3 bước, một khung "giới hạn", rồi "Lệnh liên quan" (cùng dòng chép-được như danh sách lệnh, lấy từ cùng bảng nên bot = web).
