@@ -639,6 +639,70 @@ def street_table_area(street_key, city=cities.DEFAULT_CITY):
     return _street_counts_area(street_key, city)
 
 
+# STREETGATE (29/11, measured only, OFF): the learned street table (data/street_district_learned.json) that the
+# AI reader uses, offered to the rule reader for a post that names no district.  Never guesses: a street the
+# tables call ambiguous / conflicting / generic, one the segment table places in another district, or one whose
+# written ward cannot lie in the learned district answers None.
+LEARNED_STREET_MIN_COUNT = 3
+LEARNED_STREET_MIN_RATIO = 0.9
+_LEARNED_TABLE = {}
+
+
+def learned_streets_enabled():
+    """The test flag: env RULE_LEARNED_STREETS=1 (default OFF)."""
+    return os.environ.get("RULE_LEARNED_STREETS", "") == "1"
+
+
+def _learned_table(city=cities.DEFAULT_CITY):
+    if city not in _LEARNED_TABLE:
+        try:
+            with open(cities.catalog_path("street_district_learned", city), encoding="utf-8") as fh:
+                data = json.load(fh)
+        except (OSError, ValueError):
+            data = {}
+        _LEARNED_TABLE[city] = data if isinstance(data, dict) else {}
+    return _LEARNED_TABLE[city]
+
+
+def learned_street_district(street, ward=None, city=cities.DEFAULT_CITY,
+                            min_count=LEARNED_STREET_MIN_COUNT, min_ratio=LEARNED_STREET_MIN_RATIO):
+    """District of a written street from the learned street table, or None when it must not be guessed."""
+    if not street:
+        return None
+    folded = _norm(street)
+    bare = re.sub(r"^(?:duong|street|st|kiet|hem|alley)\s+", "", _strip_road_prefix(folded))
+    keys = []
+    for cand in (folded, bare, re.sub(r"^\d+(?:\s*[/.-]\s*\d+)*\s+", "", bare)):
+        cand = _strip_road_prefix(cand)
+        if cand and cand not in keys:
+            keys.append(cand)
+    counts, conflicts, _wards = _street_evidence(city)
+    table = _learned_table(city)
+    for key in keys:
+        entry = table.get(key)
+        if not isinstance(entry, dict) or not entry.get("district"):
+            continue
+        if key in AMBIGUOUS_STREET_DISTRICTS or key in conflicts or _GENERIC_STREET.match(key):
+            return None
+        try:
+            if int(entry.get("count", 0)) < min_count or float(entry.get("ratio", 0)) < min_ratio:
+                return None
+        except (TypeError, ValueError):
+            return None
+        seg = street_segment_area(key, city=city)
+        if seg is not None:
+            if seg["status"] == "ambiguous":
+                return None
+            if seg["district"] and seg["district"] != entry["district"]:
+                return None
+        if ward:
+            olds = old_districts_for_ward(ward)
+            if olds and entry["district"] not in olds:
+                return None
+        return entry["district"]
+    return None
+
+
 def _street_counts_area(street_key, city=cities.DEFAULT_CITY):
     """HOASON2c: district of a numbered street ("hoa son 8") from the street tables, for listings.
     (a) the exact key passes the usual thresholds; or (b) fall back to the root key ("hoa son")

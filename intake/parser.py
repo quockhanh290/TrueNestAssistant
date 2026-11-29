@@ -3,6 +3,7 @@
 Extracts structured fields from free-form broker posts.
 Returns: {field: value} plus per-field confidence and missing critical fields.
 """
+import os
 import re
 import unicodedata
 
@@ -2108,7 +2109,7 @@ def parse_listing(text, photo_count=0):
     import copy
     import time as _time
     from db import vntime
-    key = (text, photo_count, vntime.today())
+    key = (text, photo_count, vntime.today(), os.environ.get("RULE_LEARNED_STREETS", ""))
     now = _time.monotonic()
     hit = _PARSE_CACHE.get(key)
     if hit is not None and now - hit[0] < _PARSE_CACHE_TTL_S:
@@ -2232,6 +2233,18 @@ def _parse_listing_uncached(text, photo_count=0):
         same = _same_name_old_district(fields["ward"])
         if same:
             set_field("district", same, "medium")
+
+    # STREETGATE (29/11, OFF by default; env RULE_LEARNED_STREETS=1): a post that names no district takes the
+    # district of its street from the learned street table, the same table the AI reader uses.
+    if "district" not in fields and fields.get("street"):
+        try:
+            from geo import locations as _lloc
+            if _lloc.learned_streets_enabled():
+                learned = _lloc.learned_street_district(fields["street"], fields.get("ward"))
+                if learned:
+                    set_field("district", learned, "medium")
+        except Exception:
+            pass
 
     floor, unit = parse_floor_unit(text)
     set_field("floor_number", floor, "high" if floor else None)
