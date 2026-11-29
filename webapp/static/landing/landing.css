@@ -78,3 +78,40 @@ h1{text-wrap:balance;font:700 36px/1.08 'Space Grotesk','Be Vietnam Pro',sans-se
 
 .whyl{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:12px;font-size:18px;line-height:1.4}.whyl li{padding-left:16px;border-left:3px solid var(--b-primary)}
 .cta .txt{max-width:640px}.cta .btns{margin-top:22px}
+
+/* ===== Demo dong: man dien thoai co animation (demo.js). Mau chi qua token --b-*; co chu = cqw theo be rong khung. ===== */
+html{scroll-snap-type:y proximity}
+.dm{margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.dm-bar{display:flex;gap:8px;align-items:center}
+.dm-tabs{display:flex;border:1px solid var(--b-line);border-radius:12px;overflow:hidden;background:var(--b-surface)}
+.dm-tabs button,.dm-re{min-height:44px;padding:0 14px;border:0;background:transparent;color:var(--b-ink-2);font:500 13.5px/1 'Be Vietnam Pro',sans-serif;cursor:pointer}
+.dm-tabs button.on{background:var(--b-primary);color:var(--b-on-primary)}
+.dm-re{min-width:44px;border:1px solid var(--b-line);border-radius:12px;background:var(--b-surface);font-size:19px;color:var(--b-ink)}
+.dm-phone{container-type:inline-size;width:min(86vw,340px);aspect-ratio:600/1298;position:relative;overflow:hidden;border-radius:30px;border:6px solid var(--b-ink);background:var(--b-bg);box-shadow:var(--b-shadow);color:var(--b-ink)}
+.dm-chat,.dm-app{position:absolute;inset:0;display:flex;flex-direction:column;transition:opacity .35s}
+.dm-app{opacity:0;pointer-events:none;background:var(--b-photo-bg)}
+.dm[data-tab="app"] .dm-app{opacity:1}.dm[data-tab="app"] .dm-chat{opacity:0}
+.dm-app img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.dm-app .d{display:none}html[data-scheme="dark"] .dm-app:has(.d) .l{display:none}html[data-scheme="dark"] .dm-app .d{display:block}
+.dm-hd{flex:none;height:14.4cqw;background:var(--b-bar);border-bottom:1px solid var(--b-line);display:flex;align-items:center;gap:3cqw;padding:0 3.6cqw}
+.dm-av{width:9.7cqw;height:9.7cqw;border-radius:50%;display:grid;place-items:center;background:var(--b-primary);color:var(--b-on-primary);font:700 4.1cqw/1 'Be Vietnam Pro',sans-serif}
+.dm-hd b{display:block;font:600 4cqw/1.2 'Be Vietnam Pro',sans-serif;color:var(--b-ink)}.dm-hd small{font-size:3.2cqw;color:var(--b-ink-2)}
+.dm-msgs{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding:2cqw 2.6cqw}
+.dm-in{margin-top:auto;display:flex;flex-direction:column;gap:1.3cqw}
+.dm-m{max-width:88%;padding:1.8cqw 2.6cqw 1.1cqw;border-radius:3.9cqw;border:1px solid var(--b-line);font:3.7cqw/1.38 'Be Vietnam Pro',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.dm-m.in{align-self:flex-start;background:var(--b-surface);border-bottom-left-radius:1cqw}
+.dm-m.out{align-self:flex-end;background:var(--b-primary);color:var(--b-on-primary);border-bottom-right-radius:1cqw}
+.dm-m img{display:block;width:100%;height:auto;border-radius:2.6cqw;margin-bottom:1.3cqw}
+.dm-fwd{font-size:3.2cqw;color:var(--b-link);border-left:.8cqw solid var(--b-link);padding-left:1.8cqw;margin-bottom:1.3cqw;white-space:normal}
+.dm-t{display:block;text-align:right;font-size:2.8cqw;margin-top:.3cqw;color:var(--b-ink-3)}.dm-m.out .dm-t{color:var(--b-on-primary)}
+.dm-kb{align-self:flex-start;width:88%;display:flex;flex-direction:column;gap:.8cqw}.dm-kr{display:flex;gap:.8cqw}
+.dm-kr span{flex:1;min-width:0;text-align:center;background:var(--b-surface-2);color:var(--b-ink);border:1px solid var(--b-line);border-radius:2.3cqw;padding:1.8cqw 1cqw;font:500 3.45cqw/1.2 'Be Vietnam Pro',sans-serif;overflow-wrap:anywhere;transition:background .2s,color .2s}
+.dm-kr span.on{background:var(--b-primary);color:var(--b-on-primary)}
+.dm-cmp{flex:none;height:13.8cqw;background:var(--b-surface);border-top:1px solid var(--b-line);display:flex;align-items:center;padding:0 3.6cqw;font:3.8cqw 'Be Vietnam Pro',sans-serif;color:var(--b-ink-3)}
+.dm-dots{align-self:flex-start;display:flex;gap:1cqw;padding:2.6cqw 3cqw;border-radius:3.9cqw;background:var(--b-surface);border:1px solid var(--b-line)}
+.dm-dots i{width:1.6cqw;height:1.6cqw;border-radius:50%;background:var(--b-ink-3);animation:dmd 1s infinite}.dm-dots i:nth-child(2){animation-delay:.15s}.dm-dots i:nth-child(3){animation-delay:.3s}
+@keyframes dmd{0%,60%,100%{opacity:.3}30%{opacity:1}}
+.dm-pop{animation:dmp .3s ease-out}
+@keyframes dmp{from{opacity:0;transform:translateY(2cqw) scale(.97)}to{opacity:1;transform:none}}
+@media (min-width:900px){.dm{margin:0;gap:12px}.dm-phone{width:min(320px,calc((100svh - 190px) * .462))}}
+@media (prefers-reduced-motion:reduce){.dm-pop,.dm-dots i{animation:none}.dm-chat,.dm-app,.dm-kr span{transition:none}}

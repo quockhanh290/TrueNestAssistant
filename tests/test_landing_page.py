@@ -69,6 +69,27 @@ class TestLandingPage(HTTPCase):
             status, _ = self.req("GET", path, auth=False)
             self.assertEqual(status, 200, path)
 
+    def test_demos_wired_and_valid(self):
+        import json
+        root = Path(__file__).resolve().parent.parent / "webapp"
+        demos = json.loads((root / "static/landing/demos.json").read_text(encoding="utf-8"))
+        tpl = (root / "landing_template.html").read_text(encoding="utf-8")
+        used = re.findall(r'data-demo="(\w+)"', tpl)
+        self.assertEqual(len(used), 12)
+        for d in used:
+            steps = demos[d]["steps"]
+            self.assertTrue(any(s["k"] == "msg" for s in steps) and steps[-1]["k"] == "app", d)
+            for s in steps:
+                if s["k"] == "app":
+                    for suf in ("", "-toi") if s["dark"] else ("",):
+                        self.assertTrue((root / "static/landing/img" / (s["img"] + suf + ".jpg")).exists(), s["img"])
+        status, page = self.req("GET", "/gioi-thieu", auth=False)
+        self.assertIn("/static/landing/demo.js", page)
+        js = (root / "static/landing/demo.js").read_text(encoding="utf-8")
+        self.assertIn("IntersectionObserver", js)
+        self.assertIn("prefers-reduced-motion", js)
+        self.assertNotRegex(js, r"https?://")
+
 
 if __name__ == "__main__":
     unittest.main()

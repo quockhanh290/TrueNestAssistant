@@ -65,8 +65,8 @@ def page(q_lang=None, accept_language=None):
         '<meta property="og:locale" content="%s">'
         '<meta name="twitter:card" content="summary_large_image">'
         '<link rel="stylesheet" href="%s"><link rel="stylesheet" href="%s">'
-        '<script src="%s"></script></head>'
+        '<script src="%s"></script><script src="%s" defer></script></head>'
     ) % (lang, lang, escape(title), escape(desc, quote=True), escape(title, quote=True), escape(desc, quote=True),
          escape(img, quote=True), "vi_VN" if lang == "vi" else "en_US",
-         _versioned("/static/v3/tokens.css"), _versioned("/static/landing/landing.css"), _versioned("/static/landing/landing.js"))
+         _versioned("/static/v3/tokens.css"), _versioned("/static/landing/landing.css"), _versioned("/static/landing/landing.js"), _versioned("/static/landing/demo.js"))
     return head + "<body>" + body + "</body></html>", 200
