@@ -38,7 +38,8 @@ import kho_public  # noqa: E402
 from db import public_stock as ps  # noqa: E402
 
 NODE = shutil.which("node")
-GREY_VI = "Tạm chưa nhận yêu cầu"
+GREY_VI = "Hỏi xem căn"          # KHO-M24: grey button keeps the normal label
+NOBOT_VI = "Chưa có bot khách"  # ...and the reason sits beside it in the bottom bar
 BOT = "truenest_sale_stagingbot"
 
 RENTER_STARTS = ["/deal/abc123/k7", "/booked/abc123", "/me", "/offers/abc123"]
@@ -239,7 +240,7 @@ def _open_detail(page, monkeypatch, bot):
 
 
 def test_kho_never_renders_href_null(page, monkeypatch):
-    """No renter bot: the request button of a /kho home is a grey button saying "Tạm chưa nhận yêu cầu" that cannot be
+    """No renter bot: the request button of a /kho home is a grey button saying "Hỏi xem căn" (reason "Chưa có bot khách" beside it) that cannot be
     pressed; the page has no link without a target (no href="null", no <a> without href) anywhere."""
     _open_detail(page, monkeypatch, None)
     assert not page.errors, page.errors
@@ -251,7 +252,8 @@ def test_kho_never_renders_href_null(page, monkeypatch):
     assert page.locator(".bar a").count() == 0, "the request button is still a link while no bot is set"
     grey = page.locator(".bar button[disabled]")
     assert grey.count() == 1, "no disabled request button in the bottom bar"
-    assert GREY_VI in grey.inner_text(), ("the locked button does not say it takes no requests", grey.inner_text())
+    assert GREY_VI in grey.inner_text(), ("the locked button lost its label", grey.inner_text())
+    assert NOBOT_VI in page.locator(".bar .nobot").inner_text(), "the bottom bar does not say there is no client bot"
 
 
 def test_kho_bot_set_keeps_start_code(page, monkeypatch):

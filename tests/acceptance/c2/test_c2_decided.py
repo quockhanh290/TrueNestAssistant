@@ -2,6 +2,8 @@
 a "Home" web_app button in the bot /my opens /v2/me through the shared door rule; Skip on a shortlisted home unticks it,
 a home with a confirmed viewing is 409; a "Skipped N homes" row ends the list; the stock (kho) cards carry the area price
 position from the same function as the Offers cards (S6), "not enough data" without a market table."""
+import re
+
 import pytest
 
 from c2_harness import *  # noqa: F401,F403
@@ -21,7 +23,7 @@ def _my(rw, uid=RENTER_TG, code="vi"):
         for line in (getattr(entry.get("markup"), "inline_keyboard", None) or []):
             for b in line:
                 if getattr(b, "web_app", None):
-                    found.append((b.text, b.web_app.url.split("/v2", 1)[-1].split("?")[0]))
+                    found.append((b.text, re.split(r"/v[23]", b.web_app.url, maxsplit=1)[-1].split("?")[0]))
     return found
 
 
@@ -187,6 +189,6 @@ def test_home_button_is_the_last_row_and_reads_home_in_english(app, rw):
             for line in (getattr(entry.get("markup"), "inline_keyboard", None) or [])]
     assert rows, "control: /my has buttons"
     last = rows[-1]
-    hub = [b for b in last if getattr(b, "web_app", None) and b.web_app.url.split("?")[0].endswith("/v2/me")]
+    hub = [b for b in last if getattr(b, "web_app", None) and b.web_app.url.split("?")[0].endswith("/v3/me")]
     assert len(hub) == 1, [getattr(b, "text", "") for b in last]
     assert hub[0].text == "Home"

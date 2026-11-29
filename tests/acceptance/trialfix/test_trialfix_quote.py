@@ -73,6 +73,14 @@ def test_single_photo_ask_branch_sends_question_quoting_the_photo():
                       side_effect=lambda r: r["label"]):
         # khong duoc nem loi (loi that: ValueError tu PTB)
         _run(feat_intake._handle_single_photo(update, ctx, uid, msg, "file_x"))
+        # FIX5 (Khanh 29/11): with two kept posts the photo waits quietly 5 minutes; the question comes when the
+        # window ends (the fake clock does not run loop.call_later, so call the timer's callback here).
+        entry = feat_intake._quiet_photos.pop(uid, None)
+        assert entry and entry["photos"] == ["file_x"], entry
+        if entry.get("timer"):
+            entry["timer"].cancel()
+        feat_intake._quiet_photos[uid] = entry
+        _run(feat_intake._quiet_photos_expired(uid, ctx, entry))
     sent = [d for ep, d in net.calls if ep == "sendMessage"]
     # Q11 20/11: biên nhận ảnh gửi trước câu hỏi
     asks = [d for d in sent if "ảnh này vào căn/bài nào" in d["text"]]

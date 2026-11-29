@@ -113,7 +113,7 @@ def bot_paths(rw, uid=RENTER_TG):
         for line in (getattr(entry.get("markup"), "inline_keyboard", None) or []):
             for b in line:
                 if getattr(b, "web_app", None):
-                    paths.append(re.sub(r"^.*?/v2", "", b.web_app.url).split("?")[0])
+                    paths.append(re.sub(r"^.*?/v[23]", "", b.web_app.url).split("?")[0])
     return paths
 
 

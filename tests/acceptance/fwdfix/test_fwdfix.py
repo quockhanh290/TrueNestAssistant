@@ -250,6 +250,8 @@ class TestStaysRightOnMain(FwdCase):
         await self.text(uid, TEXT_A)
         await self.fire_flush(uid)
         await self.photo(uid, "typed")
+        # SEC-R20 (20/11) + LATEPHOTO: ONE kept post waiting -> the photo is held one 5 s window, then joins it
+        await self.fire_flush(uid)
         self.assertEqual(self.listing_with(uid, "2PN")["photo_file_ids"], ["typed"])
         self.assertEqual(self.kept(uid), [])
 
