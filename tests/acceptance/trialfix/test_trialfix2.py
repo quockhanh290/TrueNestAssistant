@@ -35,6 +35,8 @@ Chạy từ gốc cây:  PYTHONUTF8=1 python -m pytest tests/acceptance/trialfix
 11. Ảnh đơn (không album, không forward): chỉ một căn mở/chờ thì vào căn đó như cũ; từ 2 căn trở lên (thẻ A mở + B xếp hàng, hoặc
         B là bài chữ chờ ảnh) thì bot hỏi "căn/bài nào", mỗi nút nêu căn (đường hoặc giá), phần chữ liệt kê từng căn, KHÔNG nhét lặng lẽ
         vào A; bấm nút nào thì ảnh vào đúng căn đó. (Khanh quyết 4/11)
+        FIX5 (Khanh 29/11, thắng luật 20/11 "hỏi ngay"): ảnh không chữ lúc có từ 2 căn được giữ im 5 phút chờ chữ (chỉ tin
+        báo đã nhận ảnh), hết 5 phút mới hỏi câu trên (thẻ tóm tắt đang chờ thì kèm nút Căn mới).
 12. TRÍCH TIN (Khanh quyết 4/11): (a) câu hỏi về tin/ảnh vừa gửi reply_to đúng tin/ảnh đó; (b) câu nói về một căn (Căn còn thiếu,
         Em cập nhật rồi, hỏi lại c2) reply_to một thẻ tóm tắt của căn đó; (c) nút chọn giữa nhiều căn ghi nhãn căn (không "Bài 1" trơn),
         chữ câu hỏi liệt kê từng căn; (e) tin có reply_to phải kèm allow_sending_without_reply (hoặc ReplyParameters tương đương).
@@ -223,6 +225,15 @@ with r.bot.session():
             r.bot.clock.advance(seconds=LATE_PHOTO_AUTO_WINDOW + 1)   # clock only: the duplicate-hold timer must not fire
         mark = len(r.bot.outbox)
         r.bot.photo(r.uid, "zz"); r.bot.flush_buffers(r.uid); r.bot.advance(6)
+        if P.get("expire"):
+            # FIX5/FIX5b (Khanh 29/11): a photo without text while the card waits (or with a kept post) is held
+            # quietly for 5 minutes; the old question comes only when that window ends. Snapshot the quiet part,
+            # then let the hold's own timer fire on the simulated clock.
+            out["msgs_quiet"] = msgs(mark); out["listings_quiet"] = listings()
+            held = feat_intake._quiet_photos.get(r.uid)
+            out["held"] = list(held["photos"]) if held else None
+            r.bot.advance(feat_intake.QUIET_PHOTO_WINDOW + 1); r.bot.drain()
+            out["held_after"] = r.uid in feat_intake._quiet_photos
         out["msgs"] = msgs(mark); out["photo_ids"] = [m["id"] for m in USER_MSGS if m["photo"]]
         out["listings_before_tap"] = listings()
         if P.get("tap"):
@@ -441,12 +452,32 @@ def test_n2_first_warning_does_not_promise_a_lock_it_has_not_applied():
 
 
 # ------------------------------------------------------------------ 5. N3 + 11 + 12(c)
+PHOTO_RECEIPT = "Đã nhận ảnh"   # PHOTOACK (5/11): receipt within 2 s, never a question
+
+
+def quiet_photo_route(mode, tap=None):
+    """FIX5/FIX5b (Khanh 29/11): two homes (card + queued post, or card + kept post) and a photo without text: the
+    photo is held quietly 5 minutes, the question comes only when the window ends (driver lets the hold timer fire).
+    Before that: photo held, nothing sent but the photo receipt, the photo is in no home."""
+    params = {"kind": "photo_route", "mode": mode, "expire": True}
+    if tap:
+        params["tap"] = tap
+    res = run_sim(**params)
+    assert res["held"] == ["zz"], ("ảnh không được giữ im 5 phút", res["held"], texts(res["msgs_quiet"]))
+    quiet = res["msgs_quiet"]
+    assert all(PHOTO_RECEIPT in m["text"] and not m["buttons"] for m in quiet) and len(quiet) <= 1, (
+        "trước khi hết 5 phút bot không được gửi gì ngoài tin báo đã nhận ảnh", quiet)
+    assert not any("zz" in l["photos"] for l in res["listings_quiet"]), ("ảnh vào căn khi đang giữ", res["listings_quiet"])
+    assert not res["held_after"], "hết 5 phút mà ảnh vẫn bị giữ"
+    return res
+
+
 def ask_msgs(msgs):
     return [m for m in msgs if len(m["buttons"]) >= 2 and re.search(r"(căn|bài) nào", m["text"])]
 
 
 def test_n3_photo_question_lists_only_real_waiting_posts_and_names_each():
-    res = run_sim(kind="photo_route", mode="pending_dup")
+    res = quiet_photo_route("pending_dup")
     assert [d["source"] for d in res["drafts_before"]].count("duplicate_hold") == 1, ("điều kiện thử sai", res["drafts_before"])
     ask = ask_msgs(res["msgs"])
     assert ask, ("không hỏi bài nào", res["msgs"])
@@ -465,7 +496,7 @@ def test_photo11_single_open_listing_still_takes_the_photo_without_asking():
 
 @pytest.mark.parametrize("mode", ["queued", "kept"])
 def test_photo11_two_homes_ask_which_one_with_named_buttons(mode):
-    res = run_sim(kind="photo_route", mode=mode)
+    res = quiet_photo_route(mode)
     if mode == "kept":
         assert len(res["drafts_before"]) == 1, ("điều kiện thử sai: B phải là bài chữ chờ ảnh", res["drafts_before"])
     ask = ask_msgs(res["msgs"])
@@ -479,21 +510,21 @@ def test_photo11_two_homes_ask_which_one_with_named_buttons(mode):
 
 
 def test_photo11_tap_first_home_puts_photo_there():
-    res = run_sim(kind="photo_route", mode="queued", tap="Hồ Nghinh")
+    res = quiet_photo_route("queued", tap="Hồ Nghinh")
     assert res.get("tapped"), texts(res["msgs"])
     by = {l["street"]: l["photos"] for l in res["listings"]}
     assert "zz" in by.get("Hồ Nghinh", []) and "zz" not in by.get("Võ Văn Kiệt", []), by
 
 
 def test_photo11_tap_second_home_puts_photo_there():
-    res = run_sim(kind="photo_route", mode="queued", tap="Võ Văn Kiệt")
+    res = quiet_photo_route("queued", tap="Võ Văn Kiệt")
     assert res.get("tapped"), texts(res["msgs"])
     by = {l["street"]: l["photos"] for l in res["listings"]}
     assert "zz" in by.get("Võ Văn Kiệt", []) and "zz" not in by.get("Hồ Nghinh", []), by
 
 
 def test_photo11_tap_waiting_text_post_gives_it_the_photo():
-    res = run_sim(kind="photo_route", mode="kept", tap="Võ Văn Kiệt")
+    res = quiet_photo_route("kept", tap="Võ Văn Kiệt")
     assert res.get("tapped"), texts(res["msgs"])
     by = {l["street"]: l["photos"] for l in res["listings"]}
     assert "zz" in by.get("Võ Văn Kiệt", []) and "zz" not in by.get("Hồ Nghinh", []), (by, res["drafts"])
@@ -720,14 +751,14 @@ def test_quote12a_kept_post_notice_replies_to_the_posts_own_message():
 
 
 def test_quote12a_photo_question_replies_to_the_photo():
-    res = run_sim(kind="photo_route", mode="queued")
+    res = quiet_photo_route("queued")
     ask = ask_msgs(res["msgs"])
     assert ask, texts(res["msgs"])
     assert ask[0]["reply_to"] in res["photo_ids"], ("không reply_to ảnh vừa gửi", ask[0])
 
 
 def test_quote12a_photo_question_with_waiting_posts_replies_to_the_photo():
-    res = run_sim(kind="photo_route", mode="pending_dup")
+    res = quiet_photo_route("pending_dup")
     ask = ask_msgs(res["msgs"])
     assert ask and ask[0]["reply_to"] in res["photo_ids"], ask
 

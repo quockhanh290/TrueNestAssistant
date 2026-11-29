@@ -97,6 +97,13 @@ def test_photo_with_summary_and_kept_post_asks_then_uses_chosen_summary(h):
         await h.settle(uid)
         cursor = len(h.outbox)
         await h.photo(uid, "pnp-r4-summary-first")
+        # FIX5/FIX5b (Khanh 29/11): card waiting + a kept post, photo without text: held quietly 5 minutes, only the
+        # photo receipt goes out; the question comes when the window ends.
+        await h.drain()
+        quiet = h.texts_to(uid, cursor)
+        assert len(quiet) <= 1 and all("Đã nhận ảnh" in t for t in quiet), quiet
+        assert not any(h.buttons(m) for m in h.to(uid, cursor)), h.to(uid, cursor)
+        await h.expire_quiet_photos(uid)
         choices = [m for m in h.to(uid, cursor)
                    if "căn/bài nào" in (m.get("text") or "")]
         assert len(choices) == 1
