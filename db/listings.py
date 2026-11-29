@@ -482,7 +482,7 @@ def set_listing_status(listing_id, new_status, changed_by="broker", path=None):
             )
         conn.commit()
         conn.close()
-    if new_status == "rented":
+    if "rented" in (new_status, old_status):
         _watch_after(listing_id, {"price": None, "bedrooms": None, "status": old_status}, path)
     if new_status == "submitted" and old_status in ("draft", "pending_info", "rented"):
         # XT3: a listing that just went live may answer a cross-broker request posted earlier.
