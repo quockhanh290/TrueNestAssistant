@@ -39,6 +39,7 @@
   /** Mô tả chế độ xác thực hiện tại, để giao diện nói được vì sao bị 401. */
   function authMode() { return P().authMode(); }
 
+  var REQ_SCOPED = /^\/api\/renter\/(request|offers|debrief|stock|schedule|booked|contacts|kept|deal-check|history|review|followup)\//;
   function buildRequest(path, params) {
     var qs = new URLSearchParams();
     if (params) {
@@ -50,7 +51,12 @@
     }
     var headers = {};
     /* Ngon ngu khach da chon (hoac theo Telegram, roi en): may chu doi chu moi man theo gia tri nay. */
-    if (P().userLanguage && String(path).indexOf('/api/renter/') === 0) headers['X-App-Lang'] = P().userLanguage();
+    /* LANGFIX 29/11: khach da tu chon thi header thang moi man. Chua chon: man gan yeu cau (REQ_SCOPED) khong gui, de may chu dung ngon ngu khach dang nhan bot; man khong gan yeu cau thi theo tu dong/Telegram. */
+    if (P().userLanguage && String(path).indexOf('/api/renter/') === 0) {
+      var chosen = P().chosenLanguage ? P().chosenLanguage() : '';
+      if (chosen) headers['X-App-Lang'] = chosen;
+      else if (!REQ_SCOPED.test(String(path))) headers['X-App-Lang'] = P().userLanguage();
+    }
     var dev = P().authParams();
     if (dev) {
       qs.set('demo', '1');
@@ -142,6 +148,11 @@
          * page lower in the router stack.  Keep this state here: API is the
          * sole HTTP layer and deliberately has no knowledge of the DOM. */
         if (method !== 'GET') writeVersion++;
+        /* LANGFIX 29/11: man gan yeu cau tra ve ngon ngu cua yeu cau; khach chua chon thi app theo no (nap vao 'tu dong', tai lai mot lan). */
+        if (method === 'GET' && data && data.lang && REQ_SCOPED.test(String(path))) {
+          var P2 = P();
+          if (P2.adoptLanguage && P2.chosenLanguage && !P2.chosenLanguage() && P2.adoptLanguage(data.lang)) return new Promise(function () {});   /* trang dang tai lai: khong ve gi bang ngon ngu cu */
+        }
         return data == null ? {} : data;
       });
     }, function () {
