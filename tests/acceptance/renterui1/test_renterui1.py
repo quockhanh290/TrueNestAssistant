@@ -11,6 +11,7 @@ import re
 import shutil
 import sqlite3
 import subprocess
+from urllib.parse import urlparse
 
 import pytest
 
@@ -18,6 +19,7 @@ from rui_harness import (BAND_HOURS, BAND_START, earliest_open_hour, hour_ts, BR
                          Harness, Web, actionable, band_start_ts, by_attr, digits, dom, linked_css, listing,
                          set_vn_clock, setup_broker, share_page, view)
 import db  # noqa: E402
+from db import send_rules  # noqa: E402
 
 
 BANDS = ("morning", "afternoon", "evening")
@@ -32,6 +34,35 @@ def h(monkeypatch, tmp_path):
     set_vn_clock(h, 2026, 11, 10, 8, 0)          # Tue 10/11/2026 08:00 Vietnam
     setup_broker(h)
     return h
+
+
+TG_JS = "https://telegram.org/js/telegram-web-app.js"
+# ACCEPT-REDS 29/11 (INLINEMODE): owner approved 29/11 that an inline @bot result is a text message whose link
+# preview shows the unit photo. Telegram needs an absolute https og:image for that. A <meta og:image/twitter:image>
+# is not a resource the page loads (CLAUDE.md A.15 is about CDNs/outside sources); it points at a photo the
+# TrueNest server itself serves. So exactly those two meta tags are exempt, and only when the URL host equals the
+# host of the share base URL. Any other https URL (or a preview image on another host) is still outside.
+_PREVIEW_META = re.compile(r'<meta\s+(?:property="og:image"|name="twitter:image")\s+content="(https://[^"]+)"\s*/?>')
+
+
+def _outside_urls(html, base):
+    own = urlparse(base).hostname if base else None
+    page = _PREVIEW_META.sub(lambda m: "" if own and urlparse(m.group(1)).hostname == own else m.group(0), html)
+    return [u for u in re.findall(r"https?://[^\s\"'()<>]+", page)
+            if not (u.startswith("https://zalo.me/") or u.startswith("https://maps.googleapis.com/") or u == TG_JS)]
+
+
+def test_q1_preview_image_on_other_host_is_outside():
+    """Negative case for the 29/11 exemption: og:image/twitter:image on a foreign host stays forbidden."""
+    base = "https://share.example.test"
+    own = '<meta property="og:image" content="https://share.example.test/media/a.jpg">'
+    tw = '<meta name="twitter:image" content="https://share.example.test/media/a.jpg">'
+    assert _outside_urls(own + tw, base) == []
+    for bad in ('<meta property="og:image" content="https://cdn.other.test/a.jpg">',
+                '<meta name="twitter:image" content="https://share.example.test.evil.test/a.jpg">',
+                '<img src="https://share.example.test/media/a.jpg">'):
+        assert _outside_urls(bad, base) != [], bad
+    assert _outside_urls(own, None) != [], "no share base URL -> nothing is exempt"
 
 
 def _get(token, lang=None):
@@ -66,9 +97,8 @@ def test_q1_no_hex_in_page_and_renter_css_only_tokens(h):
     assert used and not (used - defined) - {u for u in used if u.startswith("--tg-")}, sorted(used - defined)
     # Q1: no outside URL except the signed Google map (none here: no key) and the zalo.me link.
     # ACCEPT-REDS 27/11 (G1): one more allowed URL, Telegram's official script (63de681e, D2 26/11, CLAUDE.md A.15); same-origin /static/ scripts (day-picker, UX-FIX-CAL) are fine.
-    tg_js = "https://telegram.org/js/telegram-web-app.js"
-    outside = [u for u in re.findall(r"https?://[^\s\"'()<>]+", html)
-               if not (u.startswith("https://zalo.me/") or u.startswith("https://maps.googleapis.com/") or u == tg_js)]
+    tg_js = TG_JS
+    outside = _outside_urls(html, send_rules.public_base_url())
     assert outside == [], outside
     for script in root.find_all(lambda n: n.tag == "script"):
         assert "http" not in " ".join(script.texts) and (script.get("src") or "") in ("", tg_js) or script.get("src").startswith("/static/"), "script loads/calls outside URL"
