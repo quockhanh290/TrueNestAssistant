@@ -241,6 +241,7 @@ def analyse(listing_ids, path=None, human_labels=True):
                 if label in labels:
                     labels[label].append((a, b))
     cannot = {frozenset(pair) for pair in labels["different"]}
+    kept_apart = set()      # SAMEMG2: pairs the broker answered "post as new"; they beat the admin's "same" label
 
     def blocked(x, y):
         rx, ry = find(x), find(y)
@@ -263,6 +264,12 @@ def analyse(listing_ids, path=None, human_labels=True):
             items = {listing_id: snap.listing(conn, listing_id) for listing_id in ids}
             from .listing_dupupdate import broker_separate_pairs
             apart = broker_separate_pairs(conn, ids)
+            by_str = {str(i): i for i in ids}
+            for pair in apart:
+                x, y = (by_str.get(v) for v in pair)
+                if x is not None and y is not None and same_broker(items[x], items[y]):
+                    kept_apart.add(frozenset((x, y)))
+            cannot |= kept_apart          # a third listing can not join the two again
             local = _Index()
             for listing_id, item in items.items():
                 for value in (item.hashes if item else ()):
@@ -282,7 +289,7 @@ def analyse(listing_ids, path=None, human_labels=True):
                         if label in (same_home.SURE, same_home.MAYBE):
                             verdicts[pair] = label
     for a, b in labels["same"]:
-        if a in parent and b in parent:
+        if a in parent and b in parent and frozenset((a, b)) not in kept_apart:
             join(a, b)
     refused = []
     for pair in sorted(p for p, label in verdicts.items() if label == same_home.SURE):

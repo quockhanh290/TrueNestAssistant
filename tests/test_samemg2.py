@@ -62,3 +62,21 @@ def test_open_question_does_not_separate(world):
     b = world.add("sn4", A, ["S1", "S2", "Ub"], district="Hải Châu")
     lu.create_duplicate_hold(A, str(b), "listing", [a])           # still open: nobody answered
     assert [sorted(g) for g in _analyse(world, [a, b])["groups"]] == [sorted([a, b])]
+
+
+def test_broker_new_beats_admin_same_label(world):
+    # Khanh 29/11: the admin said "same", then the broker posted as new -> the broker wins, two cards.
+    a = world.add("sl1", A, ["S1", "S2", "Ua"], district="Hải Châu")
+    b = world.add("sl2", A, ["S1", "S2", "Ub"], district="Hải Châu")
+    from contextlib import closing
+    from db import kho_review
+    from db.core import connect
+    with closing(connect(world.path)) as conn:
+        lo, hi = min(a, b), max(a, b)
+        found = kho_review._load(conn, (lo, hi))
+        la, lb = found[lo], found[hi]
+        kho_review._write_label(conn, 1, lo, hi, "same", la, lb, T0)      # kho_review.py:1148 (set_label's own write)
+        conn.commit()
+    assert [sorted(g) for g in _analyse(world, [a, b])["groups"]] == [sorted([a, b])]    # label applies before the answer
+    _answer_new(world, a, b)
+    assert sorted(map(sorted, _analyse(world, [a, b])["groups"])) == [[a], [b]]
