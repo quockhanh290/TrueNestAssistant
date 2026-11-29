@@ -43,7 +43,7 @@ def _same_value(left, right):
 
 def _rule_candidates(text):
     from intake import parser as listing_parser
-    fields = (listing_parser.parse_listing(str(text or "")).get("fields") or {})
+    fields = listing_parser.stated_fields(listing_parser.parse_listing(str(text or "")))
     out = {key: value for key, value in fields.items()
            if key not in ("description", "photo_count") and value is not None}
     if "bathrooms" not in out:

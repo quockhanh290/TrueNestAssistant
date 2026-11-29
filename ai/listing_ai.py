@@ -806,7 +806,7 @@ def read_listing(text, photo_count=0):
         elif field == "district":
             value = next((candidate for candidate in set(locations.OLD_DISTRICTS) | {"Hội An"}
                           if _fold(candidate) == _fold(value)), value)
-            rule_district = rule_result.get("fields", {}).get("district")
+            rule_district = parser.stated_fields(rule_result).get("district")   # STREETGATE2: a table guess never beats the AI
             if rule_district and _fold(rule_district) != _fold(value):
                 value = rule_district
             if (not rule_district and not _in_text(value, text)

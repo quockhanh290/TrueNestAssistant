@@ -278,7 +278,7 @@ def price_answer_is_new_post(text):
     if money.looks_like_amount(text):
         return False
     from intake import parser as listing_parser
-    fields = (listing_parser.parse_listing(str(text)).get("fields") or {})
+    fields = listing_parser.stated_fields(listing_parser.parse_listing(str(text)))
     post_fields = {"bedrooms", "area_m2", "primary_phone", "district",
                    "street", "building_name"}
     found = len(post_fields.intersection(fields))
@@ -310,7 +310,7 @@ def pending_card_new_post(text):
     clean = str(text or "").strip()
     if len(clean) < 20 or not _RENT_OPENING.search(fold_place_name(clean).lower()):
         return False
-    fields = listing_parser.parse_listing(clean).get("fields") or {}
+    fields = listing_parser.stated_fields(listing_parser.parse_listing(clean))
     facts = {"bedrooms", "area_m2", "district", "ward", "street", "building_name"}
     return bool(fields.get("price_vnd")) and bool(facts.intersection(k for k, v in fields.items() if v))
 
@@ -337,7 +337,7 @@ def photo_first_text_is_post(text, card=None):
         return False
     if post_is_full_post(clean):
         return True
-    fields = listing_parser.parse_listing(clean).get("fields") or {}
+    fields = listing_parser.stated_fields(listing_parser.parse_listing(clean))
     places = {k: _place_key(fields.get(k)) for k in ("street", "building_name") if fields.get(k)}
     places = {k: v for k, v in places.items() if v}
     if not (fields.get("price_vnd") and places):

@@ -3,6 +3,8 @@
 Extracts structured fields from free-form broker posts.
 Returns: {field: value} plus per-field confidence and missing critical fields.
 """
+import logging
+import os
 import re
 import unicodedata
 
@@ -12,6 +14,8 @@ from listings.listing_codes import codes, match_field, pet_friendly_from_policy
 # ---------------------------------------------------------------- constants
 
 from geo import cities
+
+log = logging.getLogger(__name__)
 
 DISTRICTS = list(cities.district_priority())
 # common short forms brokers use
@@ -2152,7 +2156,7 @@ def parse_listing(text, photo_count=0):
     import copy
     import time as _time
     from db import vntime
-    key = (text, photo_count, vntime.today())
+    key = (text, photo_count, vntime.today(), os.environ.get("RULE_LEARNED_STREETS", ""))
     now = _time.monotonic()
     hit = _PARSE_CACHE.get(key)
     if hit is not None and now - hit[0] < _PARSE_CACHE_TTL_S:
@@ -2277,6 +2281,20 @@ def _parse_listing_uncached(text, photo_count=0):
         if same:
             set_field("district", same, "medium")
 
+    # STREETGATE (29/11, ON by default; env RULE_LEARNED_STREETS=0 turns it off): a post that names no district takes the
+    # district of its street from the learned street table, the same table the AI reader uses.
+    learned_fields = []
+    if "district" not in fields and fields.get("street"):
+        try:
+            from geo import locations as _lloc
+            if _lloc.learned_streets_enabled():
+                learned = _lloc.learned_street_district(fields["street"], fields.get("ward"))
+                if learned:
+                    set_field("district", learned, "medium")
+                    learned_fields.append("district")
+        except Exception:
+            log.warning("learned street district failed for %r", fields.get("street"), exc_info=True)
+
     floor, unit = parse_floor_unit(text)
     set_field("floor_number", floor, "high" if floor else None)
     set_field("unit_number", unit, "medium" if unit else None)
@@ -2357,7 +2375,20 @@ def _parse_listing_uncached(text, photo_count=0):
                if field == "photos" and photo_count < 1
                or field != "photos" and not fields.get(field)]
 
-    return {"fields": fields, "confidence": conf, "missing": missing}
+    result = {"fields": fields, "confidence": conf, "missing": missing}
+    if learned_fields:
+        # STREETGATE2: fields guessed from the learned street table, not written in the post.  Classifiers of
+        # "is this a new post" read stated_fields(result), so they behave as with RULE_LEARNED_STREETS=0.
+        result["learned"] = learned_fields
+    return result
+
+
+def stated_fields(result):
+    """The fields of a parse_listing result that the text itself states (learned-table guesses left out)."""
+    result = result or {}
+    fields = result.get("fields") or {}
+    learned = set(result.get("learned") or ())
+    return {k: v for k, v in fields.items() if k not in learned} if learned else fields
 
 
 def reflective_summary(parsed, broker_id=None):
