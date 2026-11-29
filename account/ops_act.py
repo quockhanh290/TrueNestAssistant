@@ -157,7 +157,10 @@ def scan(now=None, path=None, send=None):
             text = None
         if text:
             try:
-                ok = bool(send(text, []))
+                # OPSTHREAD: a recovery note (no button) of a system signal goes to Hệ thống; the rest to Cần xử lý
+                from tgkit import admin_notify, ops_topics
+                with admin_notify.topic_scope(ops_topics.topic_for_signal(record["signal"], resolved=True)):
+                    ok = bool(send(text, []))
             except Exception:
                 ok = False
             sent += int(ok)

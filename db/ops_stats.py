@@ -150,3 +150,142 @@ def report_action(action, report_id, path=None):
             return {"ok": False, "text": "Báo cáo đã xử lý."}
         return {"ok": True, "text": "Đã bỏ qua báo cáo."}
     return {"ok": False, "text": "Lệnh không hợp lệ."}
+
+
+# ------------------------------------------------------------------ OPSTHREAD: Cung (supply) and Cau (demand), read-only
+
+_UNKNOWN_DISTRICT = "chưa rõ khu"
+_RADAR_DEMAND_DEFAULT = "/var/lib/radar-export/demand_counts.json"
+BUDGET_BUCKETS = ((6, "dưới 6 triệu"), (10, "6–10 triệu"), (15, "10–15 triệu"), (None, "từ 15 triệu"))
+
+
+def _district_of(parsed_json):
+    import json
+    try:
+        parsed = json.loads(parsed_json or "{}")
+    except (TypeError, ValueError):
+        return _UNKNOWN_DISTRICT
+    value = parsed.get("district") if isinstance(parsed, dict) else None
+    value = str(value).strip() if value else ""
+    return value or _UNKNOWN_DISTRICT
+
+
+def _ranked(counter, top):
+    """[(name, n)] biggest first (ties by name), the tail past `top` folded into one ('khác', n) item."""
+    items = sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))
+    head, tail = items[:top], items[top:]
+    if tail:
+        head.append(("khác", sum(n for _, n in tail)))
+    return head
+
+
+def supply_24h(now, path=None):
+    """New listings of the last 24 hours (VN clock is the caller's), by district and by broker, new kho cards and
+    the listings that expired / were removed / were marked rented. Missing table = zeros."""
+    since, before = now - 86400, now - 2 * 86400
+    out = {"new": 0, "prev": 0, "by_district": [], "by_broker": [], "kho_new": 0, "kho_cards": 0,
+           "expired": 0, "deleted": 0, "rented": 0, "old_30d": 0}
+    try:
+        with closing(connect(path)) as conn:
+            rows = conn.execute(
+                "SELECT l.id, l.broker_id, l.parsed, l.created_at, COALESCE(b.display_name, b.name, '') AS bname "
+                "FROM tg_listings l LEFT JOIN brokers b ON b.user_id = l.broker_id "
+                "WHERE l.status != 'deleted' AND l.broker_id > 0 AND l.created_at >= ?", (before,)).fetchall()
+            old = conn.execute(
+                "SELECT COUNT(*) FROM tg_listings WHERE status != 'deleted' AND broker_id > 0 AND created_at < ?",
+                (now - 30 * 86400,)).fetchone()[0]
+            events = conn.execute(
+                "SELECT new_status, COUNT(DISTINCT listing_id) FROM tg_events WHERE created_at >= ? "
+                "AND created_at < ? AND new_status IN ('expired', 'deleted', 'rented') GROUP BY new_status",
+                (since, now + 1)).fetchall()
+    except sqlite3.Error:
+        return out
+    districts, brokers, fresh = {}, {}, set()
+    for row in rows:
+        ts = row["created_at"] or 0
+        if ts >= since:
+            out["new"] += 1
+            fresh.add(row["id"])
+            name = _district_of(row["parsed"])
+            districts[name] = districts.get(name, 0) + 1
+            who = (row["bname"] or str(row["broker_id"])).strip()
+            brokers[who] = brokers.get(who, 0) + 1
+        else:
+            out["prev"] += 1
+    out["by_district"] = _ranked(districts, 4)
+    out["by_broker"] = _ranked(brokers, 3)
+    out["old_30d"] = int(old)
+    for status, n in events:
+        out[status] = int(n)
+    try:
+        from db import public_stock
+        entries = public_stock.public_stock(path)
+        out["kho_cards"] = len(entries)
+        out["kho_new"] = sum(1 for e in entries if e.get("id") in fresh)
+    except Exception:
+        pass
+    return out
+
+
+def _budget_bucket(value):
+    if value is None:
+        return "chưa rõ ngân sách"
+    try:
+        million = float(value)
+    except (TypeError, ValueError):
+        return "chưa rõ ngân sách"
+    if million <= 0:
+        return "chưa rõ ngân sách"
+    if million >= 100000:
+        million /= 1_000_000
+    for limit, label in BUDGET_BUCKETS:
+        if limit is None or million < limit:
+            return label
+
+
+def radar_demand(path=None):
+    """People counted by Radar in the last 24 hours, from the export file Radar writes (TrueNest only reads it).
+    None when the file is absent or unreadable. Contract: .coord/demandhook-2026-11-29/spec.md."""
+    import json
+    import os
+    target = path or os.environ.get("DEMAND_COUNTS_PATH", "").strip() or _RADAR_DEMAND_DEFAULT
+    try:
+        with open(target, encoding="utf-8") as f:
+            data = json.load(f)
+        window = data["windows"]["24h"]
+        return {"people_total": int(window["people_total"]), "people_with_district": int(window["people_with_district"])}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def demand_24h(now, path=None):
+    """Renter requests of the last 24 hours: matched (some broker answered with a listing) or not, and the
+    biggest unmatched group (budget bucket + district)."""
+    since = now - 86400
+    out = {"new": 0, "matched": 0, "unmatched": 0, "by_district": [], "top_unmatched": None, "radar": radar_demand()}
+    try:
+        from db.renter import PLATFORM_BROKER_ID
+        with closing(connect(path)) as conn:
+            rows = conn.execute(
+                "SELECT r.id, c.district, c.budget_max, EXISTS (SELECT 1 FROM match_responses m WHERE m.request_id = r.id "
+                "AND ((m.listing_id IS NOT NULL AND m.listing_id != '') OR m.listing_ids NOT IN ('[]', ''))) AS hit "
+                "FROM match_requests r LEFT JOIN clients c ON c.id = r.client_id "
+                "WHERE r.created_at >= ? AND r.broker_id = ?", (since, PLATFORM_BROKER_ID)).fetchall()
+    except sqlite3.Error:
+        return out
+    districts, misses = {}, {}
+    for row in rows:
+        out["new"] += 1
+        name = (row["district"] or "").strip() or _UNKNOWN_DISTRICT
+        districts[name] = districts.get(name, 0) + 1
+        if row["hit"]:
+            out["matched"] += 1
+        else:
+            out["unmatched"] += 1
+            key = (_budget_bucket(row["budget_max"]), name)
+            misses[key] = misses.get(key, 0) + 1
+    out["by_district"] = _ranked(districts, 4)
+    if misses:
+        (bucket, name), n = sorted(misses.items(), key=lambda kv: (-kv[1], kv[0]))[0]
+        out["top_unmatched"] = {"budget": bucket, "district": name, "n": n}
+    return out
