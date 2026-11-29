@@ -1,0 +1,100 @@
+candidates after filters: 495
+n=100 TRUOC dung/sai/thieu = 41/3/56  SAU = 65/3/32
+by label: {'Ngũ Hành Sơn': 40, 'Sơn Trà': 31, 'Hải Châu': 20, 'Thanh Khê': 2, 'Cẩm Lệ': 4, 'Liên Chiểu': 3}
+after masking, posts with a street found: 78
+
+29280629828257213 answer=Hải Châu off=None on=Hải Châu | thieu->dung street=Lý Tự Trọng ward=None
+   learned: {'district': 'Hải Châu', 'count': 13, 'ratio': 1.0} | segments: [{'district': 'Hải Châu', 'points': 49, 'wards': ['Thanh Bình', 'Thạch Thang']}] | counts: {'Hải Châu': 13}
+   text: SPACIOUS 2-BEDROOM APARTMENT IN THE HEART OF    / ------  / - Location: Ly Tu Trong Street, close to minimarts, restaurants, banks, and more.  / - Fully furnished.  / - Includes a private washer and dryer.  / - 2 bedrooms, each with its own en-suite bathroom.  / - Features large glass windows for an airy feel; located on the 9th floor for a quiet environment.  / - Flexible monthly payment terms.  / ------  / Contact Tien: <tel> (Whats
+
+29092344583747933 answer=Sơn Trà off=None on=Sơn Trà | thieu->dung street=Đường Nguyễn Thiện Kế ward=None
+   learned: {'district': 'Sơn Trà', 'count': 18, 'ratio': 1.0} | segments: [{'district': 'Sơn Trà', 'points': 22, 'wards': ['An Hải Nam']}] | counts: {'Sơn Trà': 18}
+   text: 🌍 Location: Nguyen Thien Ke Street,   / 📍 Andress on maps:https://maps.app.goo.gl/nRLZsqSPo4hb2fEK7 / ✨ Room type: 1 Bedroom Apartment, Room P303 / 💰 Rent: Update / 📅 Available: Now / 💵 Payment: Pay 1, Deposit 1 / 📞 Contact: <tel> (Zalo / WhatsApp) / 📱 Telegram: @Namdinhap /  / By the way, I update new apartments every morning on my Telegram channel. You can join to see more options and house tour videos here / https://t.me/namapartment
+
+1924112632008554 answer=Sơn Trà off=None on=Sơn Trà | thieu->dung street=Đường Phước Trường 12 ward=None
+   learned: {'district': 'Sơn Trà', 'count': 12, 'ratio': 1.0} | segments: [{'district': 'Sơn Trà', 'points': 9, 'wards': ['An Hải Bắc', 'Phước Mỹ']}] | counts: {'Sơn Trà': 12}
+   text:   — only 7.9mil/month ($304)! /  / Phuoc Truong 12 street / Room P204 / 1BR apartment / Fully furnished / Balcony / Sofa, dining table, microwave included / Available now /  / 👉 Inbox now to grab more great-value apartments in Da Nang, or scan the Zalo QR code below to join our group — fresh listings every single day, don't miss out! / 📞 Contact Zalo/WhatsApp: <tel>
+
+29368774126109449 answer=Sơn Trà off=None on=Sơn Trà | thieu->dung street=Hoàng Bích Sơn ward=None
+   learned: {'district': 'Sơn Trà', 'count': 20, 'ratio': 1.0} | segments: [{'district': 'Sơn Trà', 'points': 16, 'wards': ['An Hải Bắc']}] | counts: {'Sơn Trà': 20}
+   text: 🌊 1-BEDROOM APARTMENT – ONLY 500M FROM THE BEACH! / 📍 Hoang Bich Son Street,     / 🏠 Available now, located at the back of the building with an open view. /  / 💰 Rent: 12,000,000 VND/month /  / ✨ Building Amenities: / - Elevator and Wi-Fi / - Pets allowed 🐾 / - 24/7 security cameras / - No curfew / - On-site building management / - Maintenance staff available for quick repairs / - Shared drying area / - Car parking and motorbike parking /  / 📍 Grea
+
+1221059673692284 answer=Ngũ Hành Sơn off=None on=Ngũ Hành Sơn | thieu->dung street=Đường Hói Kiểng 6 ward=None
+   learned: {'district': 'Ngũ Hành Sơn', 'count': 5, 'ratio': 1.0} | segments: [{'district': 'Ngũ Hành Sơn', 'points': 8, 'wards': ['Hòa Quý']}] | counts: {'Ngũ Hành Sơn': 5}
+   text: 📍 YOUR QUIET AND COMFORTABLE HOME IN   – FULLY FURNISHED APARTMENTS FOR JUST 6 MILLION VND/MONTH! /  / If you’re looking for a peaceful place to call home, away from the noise but still within convenient reach of the beach, I’d love to introduce you to these apartments on Hoi Kieng 6,  . /  / There are currently two available units, P302 and P304, both vacant and ready for immediate move-in. /  / Each apartment comes fully furni
+
+2702717263563461 answer=Ngũ Hành Sơn off=None on=Ngũ Hành Sơn | thieu->dung street=Đường Đa Phước 2 ward=None
+   learned: {'district': 'Ngũ Hành Sơn', 'count': 14, 'ratio': 1.0} | segments: [{'district': 'Ngũ Hành Sơn', 'points': 3, 'wards': ['Khuê Mỹ']}] | counts: {'Ngũ Hành Sơn': 14}
+   text: 🏡  1BR APARTMENT |QUIET AREA|    / 📍 Location: Da Phuoc 2 Street /  / https://maps.app.goo.gl/6QYVMNfTjZwrUtju8?g_st=ic /  / 🛏 1 Bedroom /  / ✨ Cozy & comfortable, private washer & dryer  /  / 📍 Convenient location /  / 💰 Price: 12,000,000 VND/month /  / 📅 Available from 10th November /  / 👉 More listings: /  / 📲zalo/ WhatsApp: <tel> /  / Tele @hihon21 /  / Group tele https://t.me/HoangHomieDaNangApartment
+
+4541267952869513 answer=Sơn Trà off=None on=Sơn Trà | thieu->dung street=Đường Nguyễn Thị Định ward=None
+   learned: {'district': 'Sơn Trà', 'count': 6, 'ratio': 1.0} | segments: [{'district': 'Sơn Trà', 'points': 16, 'wards': ['An Hải Bắc']}] | counts: {'Sơn Trà': 6}
+   text: 🔥 13M VND | NGUYEN THI DINH -   | BRAND-NEW 1BR W/ BALCONY (AVAIL NOV 19) /  / 💸 Price: $491 | 41,000 ₽ (13M VND) /  / 🏠 Room Type: Brand-New 1BR Apartment (Available Nov 19, Airy Balcony, Modern Furnishings, Fully Equipped) /  / 📍 Map: Nguyen Thi Dinh St,   /  / 👤 Contact: @QuyRealEstateAgent /  / 📞 WhatsApp / Zalo / Telegram: <tel> /  / 🌐 Group: https://t.me/DanestApartment
+
+1923448675408283 answer=Sơn Trà off=None on=Sơn Trà | thieu->dung street=Đường An Nhơn 4 ward=None
+   learned: {'district': 'Sơn Trà', 'count': 15, 'ratio': 1.0} | segments: [{'district': 'Sơn Trà', 'points': 2, 'wards': ['An Hải Bắc']}] | counts: {'Sơn Trà': 15}
+   text: An Nhơn 4 street,   — 2BR just 12.5mil/month ($481) 🏠 /  / 2 bedrooms / 12.5 million VND/month (~$481) /  / 👉 Inbox now to grab more great-value apartments in Da Nang, or scan the Zalo QR code below to join our group — fresh listings every single day, don't miss out! / 📞 Contact Zalo/WhatsApp: <tel>
+
+1938698407216643 answer=Ngũ Hành Sơn off=None on=Ngũ Hành Sơn | thieu->dung street=Đường Nước Mặn 5 ward=None
+   learned: {'district': 'Ngũ Hành Sơn', 'count': 7, 'ratio': 1.0} | segments: [{'district': 'Ngũ Hành Sơn', 'points': 6, 'wards': ['Khuê Mỹ']}] | counts: {'Ngũ Hành Sơn': 7}
+   text: Cho Thuê căn hộ đầy đủ nội thất từ a đến z / Giá rẻ  , an ninh tốt , để xe thoáng  rộng , đi lại tự do , rác và wifee miễn phí , điện 3k7/1kw , nước 70k  /1 người  /  / Không chung chủ  /  / Phòng đang trống có thể vào ở ngay  /  / Giá 3tr8 ạ  /  / Lh <tel> . /  / Đc đường nước mặn 5 ,   /  / Nhờ ad duyệt giúp . Cảm ơn nhiều ạ  !
+
+2433725384132474 answer=Ngũ Hành Sơn off=None on=Ngũ Hành Sơn | thieu->dung street=Đường An Thượng 10 ward=None
+   learned: {'district': 'Ngũ Hành Sơn', 'count': 6, 'ratio': 1.0} | segments: [{'district': 'Ngũ Hành Sơn', 'points': 4, 'wards': ['Mỹ An']}] | counts: {'Ngũ Hành Sơn': 6}
+   text: 🔥 Cho thuê căn hộ thiết kế 1 phòng ngủ riêng🔥 / ✔  Địa chỉ: đường An Thượng 10,  . / 💰 Giá: 10,5 triệu/tháng, cọc 1 tháng, thanh toán 1 tháng. / ✔  Diện tích 35m2, đầy đủ tiện nghi, giặt riêng. / 📞Liên hệ Zalo/WhatsApp: <tel>.
+
+2799329970523996 answer=Ngũ Hành Sơn off=None on=Ngũ Hành Sơn | thieu->dung street=Đường Đa Mặn 5 ward=None
+   learned: {'district': 'Ngũ Hành Sơn', 'count': 5, 'ratio': 1.0} | segments: [{'district': 'Ngũ Hành Sơn', 'points': 4, 'wards': ['Khuê Mỹ']}] | counts: {'Ngũ Hành Sơn': 5}
+   text: 🏠BRAND NEW - TWO BEDROOM APARTMENT - FULLY FURNISHED - QUIET AREA - NEAR THE BEACH MY KHE -   - 60m2 / ______________ / Price : 18 million VND / Month (3th floor ) / 📍 Location: Đa Mặn 5 Street ( area quiet )  / 📍 Spacious, with washing machine and elevator / 📍 Monthly payment, 1 month deposit, 3-6 month contract / 📍 Fully furnished, private wifi in each room / 📲: Contact: <tel> to view the apartment
+
+2303357370291921 answer=Hải Châu off=None on=Hải Châu | thieu->dung street=Đường 30 Tháng 4 ward=None
+   learned: None | segments: [{'district': 'Hải Châu', 'points': 76, 'wards': ['Hòa Cường Bắc']}] | counts: None
+   text: 🌳Trống sẵn căn hộ 1 phòng ngủ rộng rãi, rất đẹp ngay Trung tâm TP / 🌳Địa chỉ: Đường 30 tháng 4 ,   /  / 💸 Giá : ***13,500,000 *** /  / 🌿Hồ bơi, thang máy / 🌿Phòng mới đầy đủ nội thất trang thiết bị, máy giặt riêng,máy sấy riêng,tủ lạnh lớn... / 🌿 Cửa sổ và  ban công lớn trước  thoáng mát,rộng rãi / 🌿Tầng hầm ra vào bảo mật vân tay. An ninh tuyệt đối, hầm để xe máy thoải mái / 🌿Vệ sinh free 4 lần / tháng. /  / - Điện 4,000 số / - Nước & dv: 
+
+28947613654887694 answer=Sơn Trà off=None on=Sơn Trà | thieu->dung street=Đường An Mỹ ward=None
+   learned: {'district': 'Sơn Trà', 'count': 18, 'ratio': 1.0} | segments: [{'district': 'Sơn Trà', 'points': 5, 'wards': ['An Hải Nam']}] | counts: {'Sơn Trà': 18}
+   text: 🔥 Cho thuê căn hộ thiết kế Studio🔥 / ✔  Địa chỉ: đường An Mỹ,  .. / 💰 Giá: 7,5 triệu/tháng, cọc 1 tháng, thanh toán 1 tháng. / ✔  Diện tích 30m2, đầy đủ tiện nghi, giặt riêng. / 📞Liên hệ Zalo/WhatsApp: <tel>.
+
+1939885747097909 answer=Cẩm Lệ off=None on=Cẩm Lệ | thieu->dung street=Đường Thanh Lương 16 ward=None
+   learned: {'district': 'Cẩm Lệ', 'count': 10, 'ratio': 1.0} | segments: [{'district': 'Cẩm Lệ', 'points': 7, 'wards': ['Hòa Xuân']}] | counts: {'Cẩm Lệ': 10}
+   text: 1PN FULL NỘI THẤT – THANH LƯƠNG 16 |   / Vị trí: Đường Thanh Lương 16,   – khu dân cư yên tĩnh, thuận tiện sinh hoạt. / Giá thuê: 7tr/tháng / Thông tin & tiện nghi: / Căn 1 phòng ngủ riêng, không gian rộng rãi / Full nội thất: sofa, bàn ăn, giường, tủ… / Thiết kế gọn gàng, vào ở ngay / Khu vực an ninh, dân cư ổn định / Phù hợp người đi làm hoặc gia đình nhỏ / Liên hệ Nhân để xem phòng hoặc nhận video thực tế: / Zalo / WhatsApp: <tel> ( 
+
+1940332140386603 answer=Ngũ Hành Sơn off=None on=Ngũ Hành Sơn | thieu->dung street=Đường Lưu Quang Thuận ward=None
+   learned: {'district': 'Ngũ Hành Sơn', 'count': 5, 'ratio': 1.0} | segments: [{'district': 'Ngũ Hành Sơn', 'points': 28, 'wards': ['Mỹ An']}] | counts: {'Ngũ Hành Sơn': 5}
+   text: 🏠 **VILLA FOR RENT** /  / 🏡 **Property Type / Title:** 3 Bedroom Villa (Suitable for 3 - 5 people) /  / 📍 **Location:** 36/8 Luu Quang Thuan Street,   (Near the beach) /  / ✨ **Key Features & Furniture:** Fully furnished, private swimming pool, balcony, air conditioning, washing machine. Fast and stable WiFi, very clean. /  / 🌿 **Surroundings:** Very quiet space, near local markets, minimarts, and restaurants. /  / 💰 **Price:** 35 milli
+
+2805101516613508 answer=Ngũ Hành Sơn off=None on=Ngũ Hành Sơn | thieu->dung street=Đường Tuy Lý Vương ward=None
+   learned: {'district': 'Ngũ Hành Sơn', 'count': 9, 'ratio': 1.0} | segments: [{'district': 'Ngũ Hành Sơn', 'points': 6, 'wards': ['Khuê Mỹ']}] | counts: {'Ngũ Hành Sơn': 9}
+   text: 🌿 Modern 1 Bedroom Apartment for Rent – Tuy Ly Vuong - Da Nang 🌿 / 📍 Location: Tuy Ly Vuong,  , Da Nang  /  / ✨ Fully furnished | Bright & spacious /  / 🛏 1 Bedroom | 🚿 1 Bathroom /  / 🍳 Fully equipped kitchen /  / 🌿 Large balcony with city view /  / 📍 Prime location, near cafés, restaurants & supermarkets /  / 💰 Rental price 13million/month  /  / Perfect for professionals, couples or long-term stay /  / 📞 Contact us for more information and a viewin
+
+1520138584510737 answer=Ngũ Hành Sơn off=None on=Ngũ Hành Sơn | thieu->dung street=Đường Hoàng Công Chất ward=None
+   learned: {'district': 'Ngũ Hành Sơn', 'count': 17, 'ratio': 1.0} | segments: [{'district': 'Ngũ Hành Sơn', 'points': 6, 'wards': ['Hòa Hải', 'Khuê Mỹ']}] | counts: {'Ngũ Hành Sơn': 17}
+   text: 🏠 BRAND NEW -ONE BEDROOM APARTMENT - FULLY FURNISHED - QUIET AREA - NEAR THE BEACH MY KHE -   / ______________ / Price from 11.5 million / 12.5ml  ( price by floor )  / 📍 Location: Hoang Cong Chat Street ( area quiet )  / 📍 Spacious, with washing machine and elevator / 📍 Monthly payment, 1 month deposit, 3-6 month contract / 📍 Fully furnished, private wifi in each room / 📲: Contact zalo / whatsap : <tel> to view the apartment
+
+1932076834545467 answer=Sơn Trà off=None on=Sơn Trà | thieu->dung street=Phó Đức Chính ward=None
+   learned: {'district': 'Sơn Trà', 'count': 10, 'ratio': 1.0} | segments: [{'district': 'Sơn Trà', 'points': 77, 'wards': ['An Hải Bắc', 'Mân Thái', 'Phước Mỹ']}] | counts: {'Sơn Trà': 10}
+   text: 🏢 COZY 1-BEDROOM APARTMENT –   ✨ / 📍 Location: Pho Duc Chinh Street,  , Da Nang / 🔹 Quick information: / 🛏 1 bedroom / 🧺 Private washing machine / 🌿 Balcony – a lovely spot to relax and chill / 🏡 Available now / 💰 Monthly rent: 9,000,000 VND / Contact: <tel> (Call/Zalo/WhatsApp) / Telegram: @nhankuu04
+
+1937613647325119 answer=Hải Châu off=None on=Hải Châu | thieu->dung street=Đường 30 Tháng 4 ward=None
+   learned: None | segments: [{'district': 'Hải Châu', 'points': 76, 'wards': ['Hòa Cường Bắc']}] | counts: None
+   text:   — only 13.5mil/month ($519/month)! /  / 1BR apartment on 30 tháng 4 street / 60m2 — spacious & bright / Room P201 / Fully furnished: big fridge, own washer & dryer / Large window & big balcony — great airflow / Building amenities: swimming pool, elevator / Secure basement parking (fingerprint access) — motorbike parking included / Cleaning service free 4 times/month /  / Utilities: / ⚡ Electricity: 4,000 VND/unit / 💧 Water & service: 150k V
+
+2301045833856408 answer=Hải Châu off=None on=Hải Châu | thieu->dung street=Hoàng Diệu ward=None
+   learned: {'district': 'Hải Châu', 'count': 34, 'ratio': 0.9706} | segments: [{'district': 'Hải Châu', 'points': 183, 'wards': ['Bình Thuận', 'Phước Ninh']}] | counts: {'Hải Châu': 33, 'Sơn Trà': 1}
+   text: 💢 Cho thuê nhà 3 tầng nằm trong con hẻm đường Hoàng Diệu, gần cầu Rồng – Trung tâm  . / - Bố trí: 3 phòng ngủ, 3 phòng tắm, phòng khách, bếp, khu để xe, khu giặt phơi, v.v. /  /  - Đầy đủ nội thất. /  💵 Giá thuê tháng: 15 triệu đồng. /  Đối với người nước ngoài: 19 triệu đồng. /  /  Vui lòng liên hệ qua điện thoại/Zalo/WhatsApp theo số <tel> /  💢 Cho thuê nhà 3 tầng nằm trong con hẻm đường Hoàng Diệu, gần cầu Rồng – Trung tâm  . / 💢 C
+
+2807158609741132 answer=Hải Châu off=None on=Hải Châu | thieu->dung street=2 Tháng 9 ward=None
+   learned: None | segments: [{'district': 'Hải Châu', 'points': 245, 'wards': ['Bình Thuận', 'Hòa Cường Bắc', 'Hòa Cường Nam', 'Phước Ninh']}] | counts: None
+   text: 5,5 triệu đường 2 Tháng 9 — 1PN full đồ, trống ngay /  / 🏠 Căn hộ P301 – đường 2 Tháng 9,   / 🛏 1 phòng ngủ / 🛋 Đầy đủ nội thất / 💰 Giá thuê: 5,5 triệu/tháng / 🔑 Khách out sớm, đã trống sẵn, nhận khách ngay /  / 👉 Inbox ngay để "săn" thêm loạt căn hộ giá tốt khác tại Đà Nẵng, hoặc quét mã QR Zalo bên dưới tham gia nhóm — căn mới về mỗi ngày, nhanh tay kẻo lỡ! / 📞 Liên hệ Zalo/WhatsApp: <tel>
+
+1917928335960317 answer=Hải Châu off=None on=Hải Châu | thieu->dung street=Tiểu La ward=None
+   learned: {'district': 'Hải Châu', 'count': 31, 'ratio': 0.9677} | segments: [{'district': 'Hải Châu', 'points': 159, 'wards': ['Bình Thuận', 'Hòa Cường Bắc', 'Hòa Thuận Tây']}] | counts: {'Cẩm Lệ': 1, 'Hải Châu': 30}
+   text: Căn hộ Studio / Địa chỉ: Đường Tiểu La,  .  / - Nội thất phong cách hiện đại; trang bị đầy đủ tiện nghi / - Wifi tốc độ cao, cửa sổ thoáng mát / - Căn hộ mới 100% / - Gần Lotte Mart /  / 🛍 Giá thuê: 6 triệu VNĐ / Lh: <tel>
+
+4568848303444811 answer=Ngũ Hành Sơn off=None on=Ngũ Hành Sơn | thieu->dung street=Đường Trần Quốc Hoàn ward=None
+   learned: {'district': 'Ngũ Hành Sơn', 'count': 3, 'ratio': 1.0} | segments: [{'district': 'Ngũ Hành Sơn', 'points': 16, 'wards': ['Hòa Hải']}] | counts: {'Ngũ Hành Sơn': 3}
+   text: 🌊 A COZY APARTMENT JUST 3 MINUTES’ WALK FROM SON THUY BEACH – ONLY 4.99 MILLION VND/MONTH! /  / I currently have apartment No. 201 available on Tran Quoc Hoan Street,  . It comes fully furnished with all the essential amenities, so you can move in and enjoy a comfortable living space without having to prepare much. /  / The neighborhood is quiet, with no nearby construction sites, making it a great choice if you value a peac
+
+1921160122303805 answer=Sơn Trà off=None on=Sơn Trà | thieu->dung street=Hoàng Bích Sơn ward=None
+   learned: {'district': 'Sơn Trà', 'count': 20, 'ratio': 1.0} | segments: [{'district': 'Sơn Trà', 'points': 16, 'wards': ['An Hải Bắc']}] | counts: {'Sơn Trà': 20}
+   text: 🌍 Location: Hoang Bich Son Street,   / 📍 Andress on maps:https://maps.app.goo.gl/581DJugtsGFLBE4P8 / ✨ Room type: 1 Bedroom Apartment, Room 501, Rear View / 💰 Rent: Update / 📅 Available: Now / 💵 Payment: Pay 1, Deposit 1 / 📞 Contact: <tel> (Zalo / WhatsApp) / 📱 Telegram: @Namdinhap /  / By the way, I update new apartments every morning on my Telegram channel. You can join to see more options and house tour videos here / https://t.me/nam

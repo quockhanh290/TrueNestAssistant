@@ -95,3 +95,11 @@ def test_ward_that_cannot_lie_in_the_district_answers_none(monkeypatch):
 def test_generic_numbered_name_answers_none(monkeypatch):
     _table(monkeypatch, {"so 5": {"district": "Sơn Trà", "count": 9, "ratio": 1.0}})
     assert L.learned_street_district("Đường số 5") is None
+
+
+def test_street_on_several_districts_answers_none_even_when_one_dominates(monkeypatch):
+    # RID post 1499517709906158: Doan Khue lies in Hai Chau and Ngu Hanh Son (learned says Ngu Hanh Son 80/81)
+    _table(monkeypatch, {"x y z": {"district": "Ngũ Hành Sơn", "count": 81, "ratio": 0.9877}})
+    monkeypatch.setattr(L, "street_segment_area", lambda key, text="", city=None:
+                        {"district": "Ngũ Hành Sơn", "status": "dominant", "districts": ["Hải Châu", "Ngũ Hành Sơn"]})
+    assert L.learned_street_district("x y z") is None

@@ -691,7 +691,7 @@ def learned_street_district(street, ward=None, city=cities.DEFAULT_CITY,
             return None
         seg = street_segment_area(key, city=city)
         if seg is not None:
-            if seg["status"] == "ambiguous":
+            if seg["status"] in ("ambiguous", "dominant"):   # a street on several old districts is never guessed
                 return None
             if seg["district"] and seg["district"] != entry["district"]:
                 return None
