@@ -1,0 +1,104 @@
+/* Demo dong cho trang /gioi-thieu: mot bo chay chung, kich ban o /static/landing/demos.json.
+   Tu chay khi cuon toi (IntersectionObserver), co nut phat lai va nut chuyen Bot Telegram / Mini app.
+   prefers-reduced-motion: hien trang thai cuoi, khong chay animation. Khong thu vien ngoai. */
+(function () {
+  var RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/<(?!\/?(b|i|u|code)>)/g, '&lt;').replace(/&amp;(lt|gt|amp);/g, '&$1;'); }
+  function h(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  var IMG = '/static/landing/img/';
+
+  function Demo(root, sc) {
+    var self = this; this.root = root; this.sc = sc; this.tok = 0; this.seen = false;
+    root.innerHTML = '';
+    var bar = h('div', 'dm-bar'), tabs = h('div', 'dm-tabs');
+    this.bC = h('button', 'on', 'Bot Telegram'); this.bA = h('button', '', 'Mini app');
+    this.bC.type = this.bA.type = 'button';
+    tabs.appendChild(this.bC); tabs.appendChild(this.bA);
+    var re = h('button', 'dm-re', '↻'); re.type = 'button'; re.setAttribute('aria-label', 'Phát lại / Replay');
+    bar.appendChild(tabs); bar.appendChild(re);
+    var ph = h('div', 'dm-phone'), chat = h('div', 'dm-chat');
+    chat.innerHTML = '<div class="dm-hd"><span class="dm-av">' + esc(sc.av) + '</span><span><b>' + esc(sc.name) + '</b><small>bot</small></span></div>';
+    this.msgs = h('div', 'dm-msgs'); this.list = h('div', 'dm-in'); this.msgs.appendChild(this.list); chat.appendChild(this.msgs);
+    chat.appendChild(h('div', 'dm-cmp', 'Message'));
+    this.app = h('div', 'dm-app');
+    ph.appendChild(chat); ph.appendChild(this.app);
+    root.appendChild(bar); root.appendChild(ph);
+    this.bC.onclick = function () { self.stop(); self.show(self.sc.steps.length); self.tab('chat'); };
+    this.bA.onclick = function () { self.stop(); self.show(self.sc.steps.length); self.tab('app'); };
+    re.onclick = function () { self.play(); };
+    this.show(RM ? sc.steps.length : 0);
+    if (RM) this.tab('chat');
+  }
+  Demo.prototype.tab = function (t) {
+    this.root.setAttribute('data-tab', t);
+    this.bC.className = t === 'chat' ? 'on' : ''; this.bA.className = t === 'app' ? 'on' : '';
+  };
+  Demo.prototype.reset = function () { this.list.innerHTML = ''; this.app.innerHTML = ''; this.tab('chat'); };
+  Demo.prototype.scroll = function (smooth) { this.msgs.scrollTo({ top: this.msgs.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }); };
+  Demo.prototype.add = function (s, anim) {
+    var L = this.list;
+    if (s.k === 'msg') {
+      var m = h('div', 'dm-m ' + (s.d === 'me' ? 'out' : 'in') + (anim ? ' dm-pop' : ''));
+      var html = '';
+      if (s.fwd) html += '<div class="dm-fwd">Chuyển tiếp từ<br><b>' + esc(s.fwd) + '</b></div>';
+      if (s.photo) html += '<img src="' + s.photo + '" alt="" width="420" height="315">';
+      html += esc(s.text) + '<span class="dm-t">09:41</span>';
+      m.innerHTML = html;
+      var g = h('div', 'dm-g ' + (s.d === 'me' ? 'out' : 'in')); g.appendChild(m); L.appendChild(g);
+      if (s.rows) {
+        var kb = h('div', 'dm-kb' + (anim ? ' dm-pop' : ''));
+        s.rows.forEach(function (r) { var row = h('div', 'dm-kr'); r.forEach(function (b) { row.appendChild(h('span', '', esc(b))); }); kb.appendChild(row); });
+        g.appendChild(kb);
+      }
+    } else if (s.k === 'tap') {
+      var kbs = L.querySelectorAll('.dm-kb'), last = kbs[kbs.length - 1];
+      if (last) [].forEach.call(last.querySelectorAll('span'), function (b) { if (b.textContent === s.t) b.className = 'on'; });
+    } else if (s.k === 'app') {
+      this.app.innerHTML = '<img class="l" src="' + IMG + s.img + '.jpg" alt="Mini app" width="600" height="1298">' + (s.dark ? '<img class="d" src="' + IMG + s.img + '-toi.jpg" alt="" width="600" height="1298">' : '');
+    }
+    this.scroll(anim);
+  };
+  /* trang thai tuc thi sau n buoc (dung cho che do giam chuyen dong, bam tab, va chup anh tung buoc) */
+  Demo.prototype.show = function (n, tab) {
+    this.reset();
+    for (var i = 0; i < n; i++) this.add(this.sc.steps[i], false);
+    this.scroll(false);
+    var hasApp = this.sc.steps.slice(0, n).some(function (s) { return s.k === 'app'; });
+    this.tab(tab || (n >= this.sc.steps.length && hasApp && !RM ? 'chat' : 'chat'));
+  };
+  Demo.prototype.stop = function () { this.tok++; };
+  Demo.prototype.play = function () {
+    var self = this, my = ++this.tok, S = this.sc.steps;
+    function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function ok() { return my === self.tok; }
+    self.reset();
+    (async function () {
+      await wait(500);
+      for (var i = 0; i < S.length && ok(); i++) {
+        var s = S[i];
+        if (s.k === 'msg') {
+          if (s.d !== 'me') {
+            var dots = h('div', 'dm-dots dm-pop', '<i></i><i></i><i></i>'); self.list.appendChild(dots); self.scroll(true);
+            await wait(750); dots.remove(); if (!ok()) return;
+          }
+          self.add(s, true);
+          await wait(700 + Math.min(String(s.text).length * 12, 1700));
+        } else if (s.k === 'tap') { await wait(350); if (!ok()) return; self.add(s, true); await wait(750); }
+        else if (s.k === 'app') { await wait(200); if (!ok()) return; self.add(s, true); self.tab('app'); }
+      }
+    })();
+  };
+
+  function boot(demos) {
+    var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting && !e.target._d.seen) { e.target._d.seen = true; e.target._d.play(); io.unobserve(e.target); } });
+    }, { threshold: 0.5 }) : null;
+    [].forEach.call(document.querySelectorAll('.dm[data-demo]'), function (el) {
+      var sc = demos[el.getAttribute('data-demo')]; if (!sc) return;
+      var d = el._d = new Demo(el, sc);
+      if (!RM) { if (io) io.observe(el); else d.play(); }
+    });
+  }
+  window.TNDemo = {};
+  fetch('/static/landing/demos.json').then(function (r) { return r.json(); }).then(boot);
+})();

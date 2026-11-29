@@ -1,0 +1,66 @@
+"""Sinh webapp/static/landing/demos.json (kich ban hoi thoai, chuoi that tu .coord/chatshots + renter_text) va doi landing_template.html
+tu cap anh tinh sang <div class="dm" data-demo=...>. Chay mot lan (idempotent: doc ban sao anh tinh trong v3/index.html-derived template cu o git)."""
+import json, pathlib, re, subprocess, sys
+from PIL import Image
+
+R = pathlib.Path(__file__).resolve().parents[3]
+SRC = pathlib.Path('D:/TrueNest/TrueNestAssistant/.coord/chatshots')
+sys.path.insert(0, str(R / 'ui/mock-landing-2026-11-29/v3'))
+import chat  # noqa: E402  (CHATS: chuoi b3/b4/Ember da duyet)
+
+
+def load(cid):
+    return json.loads((SRC / f'{cid}.json').read_text(encoding='utf-8'))['events']
+
+
+def pick(ev, pre):
+    return next(e for e in ev if (e.get('text') or '').startswith(pre))
+
+
+def msg(e, **kw):
+    o = dict(k='msg', d='me' if e['d'] == 'me' else 'bot', text=e.get('text', ''))
+    if e.get('fwd'): o['fwd'] = e['fwd']
+    if e.get('rows'): o['rows'] = e['rows']
+    o.update(kw)
+    return o
+
+
+c01, c10 = load('c01'), load('c10')
+D = {}
+fwd = dict(c01[0]); fwd['text'] = 'Cho thuê căn hộ 2PN view biển Sơn Trà, 65m2, full nội thất. Giá 12tr/tháng. LH 0901234567'
+D['b1'] = dict(name='Daisy · Trợ lý ảo TrueNest', av='D', steps=[
+    msg(fwd, photo='/static/landing/img/photo.jpg'), msg(c01[1]), dict(k='tap', t='✅ Đúng rồi, lưu tin'), msg(c01[3]), dict(k='app', img='app-b1')])
+D['b2'] = dict(name='Daisy · Trợ lý ảo TrueNest', av='D', steps=[
+    msg(pick(c10, 'Em bóc được')), dict(k='tap', t='✅ Đúng rồi, tìm tin'), msg(pick(c10, 'Em tìm được')),
+    dict(k='tap', t='1. Gửi cho khách'), msg(pick(c10, 'Chọn tin gửi')), dict(k='app', img='mg-khop')])
+b3 = chat.CHATS['b3']['events'][0]; b4 = chat.CHATS['b4']['events'][0]
+D['b3'] = dict(name='Daisy · Trợ lý ảo TrueNest', av='D', steps=[msg(b3), dict(k='tap', t='📣 Đăng tìm'), dict(k='app', img='mg-dang-tim')])
+D['b4'] = dict(name='Daisy · Trợ lý ảo TrueNest', av='D', steps=[msg(b4), dict(k='tap', t='🔄 Cập nhật trong web app'), dict(k='app', img='mg-het-han')])
+EM = dict(name='TrueNest · Renter assistant', av='T')
+e11, e12, e13, e14 = (chat.CHATS[k]['events'] for k in ('e11', 'e12', 'e13', 'e14'))
+for suf, app11, app12, app14 in (('', 'kh-nhu-cau', 'kh-de-xuat', 'kh-trang-chinh'), ('e', 'kh-trang-chinh-en', 'kh-de-xuat-en', 'kh-trang-chinh-en')):
+    D['e11' + suf] = dict(EM, steps=[msg(e11[0]), dict(k='tap', t='Confirm'), msg(e11[1]), dict(k='app', img=app11)])
+    D['e12' + suf] = dict(EM, steps=[msg(e12[0]), dict(k='tap', t='Compare offers'), dict(k='app', img=app12)])
+    D['e13' + suf] = dict(EM, steps=[msg(e13[0]), msg(e13[1]), dict(k='tap', t='View schedule'), dict(k='app', img='kh-chon-gio')])
+    D['e14' + suf] = dict(EM, steps=[msg(e14[0]), dict(k='tap', t='Tiếng Việt' if not suf else 'English'), dict(k='app', img=app14, dark=False)])
+for s in D.values():
+    for st in s['steps']:
+        if st['k'] == 'app':
+            st.setdefault('dark', st['img'] not in ('kh-trang-chinh', 'kh-trang-chinh-en'))
+(R / 'webapp/static/landing/demos.json').write_text(json.dumps(D, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+
+# anh gui kem (tin chuyen tiep)
+im = Image.open('D:/TrueNest/TrueNestAssistant/ui/mock-renter-2026-11-08/_base/img/l1-1.jpg').convert('RGB')
+im.thumbnail((420, 420)); im.save(R / 'webapp/static/landing/img/photo.jpg', quality=78)
+
+# template: cap anh tinh -> demo
+T = R / 'webapp/landing_template.html'
+h = T.read_text(encoding='utf-8')
+ID = {'b1': 'b1', 'b2': 'b2', 'b3': 'b3', 'b4': 'b4', 'renter': 'e11', 'b12': 'e12', 'b13': 'e13', 'b14': 'e14',
+      'renter-en': 'e11e', 'b12e': 'e12e', 'b13e': 'e13e', 'b14e': 'e14e'}
+for sec, demo in ID.items():
+    pat = re.compile(r'(<section class="blk"[^>]*id="%s"[^>]*>.*?)<div class="pair">(.*?)</figure></div>(</div></section>)' % re.escape(sec), re.S)
+    h, n = pat.subn(lambda m: m.group(1) + '<div class="dm" data-demo="%s"><noscript><div class="pair">%s</figure></div></noscript></div>' % (demo, m.group(2)) + m.group(3), h, count=1)
+    assert n == 1, sec
+T.write_text(h, encoding='utf-8')
+print('ok', len(D), 'demo')
