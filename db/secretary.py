@@ -7,7 +7,7 @@ Privacy: a customer message is kept only when it is a rental request (or a follo
 greetings and private talk are dropped on arrival (nothing stored, nothing logged).  Switching the secretary off
 deletes every row of the connection.  Cards and waiting texts are purged after CARD_KEEP_SECONDS.
 
-Logic only (R24): no telegram import; the Telegram calls are in core.tg_business, the handlers in
+Logic only (R24): no telegram import; the Telegram calls are in broker_clients.feat_tg_business, the handlers in
 broker_clients.feat_secretary.
 """
 import json

@@ -247,7 +247,7 @@ def test_second_connection_update_does_not_explain_again(feat, bot, clock):
 
 
 def test_allowed_updates_ask_for_business_types_and_keep_the_default_ones():
-    from tgkit import tg_business
+    from broker_clients import feat_tg_business as tg_business
     got = tg_business.allowed_updates()
     for name in ("business_connection", "business_message", "edited_business_message", "deleted_business_messages",
                  "message", "callback_query", "my_chat_member"):
@@ -541,7 +541,7 @@ def test_no_path_sends_to_a_customer_without_a_tap(feat, bot, clock):
 
 def test_mutation_bot_that_answers_by_itself_is_caught(feat, bot, clock, monkeypatch):
     """R5 proof that the previous test can fail: a sweep that also writes to the customer (the forbidden behaviour)."""
-    from tgkit import tg_business
+    from broker_clients import feat_tg_business as tg_business
     original = feat.sweep_job
 
     async def auto_answering_sweep(ctx):
@@ -587,7 +587,7 @@ def test_business_send_is_called_only_after_the_lock_and_only_from_the_tap_handl
                 if (isinstance(func, ast.Attribute) and func.attr == "send_text"
                         and isinstance(func.value, ast.Name) and func.value.id == "tg_business"):
                     callers.append(rel)
-    assert named == ["tgkit/tg_business.py"]
+    assert named == ["broker_clients/feat_tg_business.py"]
     assert callers == ["broker_clients/feat_secretary.py"]
     source = (ROOT / "broker_clients" / "feat_secretary.py").read_text(encoding="utf-8")
     send_fn = source[source.index("async def _send_kind"):source.index("async def sec_cb")]

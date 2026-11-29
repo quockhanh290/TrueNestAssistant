@@ -1,7 +1,7 @@
 """SECRETARY 29/11 (Khanh): Telegram Business handlers of the broker bot.
 
 The bot never writes to a customer on its own.  It prepares a card in the broker's chat with the bot; the broker's tap
-on "Gửi câu hỏi" / "Gửi căn hợp" is the only thing that reaches core.tg_business.send_text.  Rules live in
+on "Gửi câu hỏi" / "Gửi căn hợp" is the only thing that reaches feat_tg_business.send_text.  Rules live in
 db.secretary (R24); this file reads the update, calls them and lays out the broker's messages.
 
 Group -5, before every other handler: a business update stops here (ApplicationHandlerStop), so the flood gate,
@@ -14,7 +14,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.error import BadRequest, TelegramError
 from telegram.ext import ApplicationHandlerStop, CallbackQueryHandler
 
-from tgkit import tg_business
+from broker_clients import feat_tg_business as tg_business
 from core.utils import get_pronoun
 from db import secretary, vntime
 

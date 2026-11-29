@@ -37,7 +37,7 @@ from telegram.ext import (
 from ai import ai_budget
 from core import config
 from core import choice_lock
-from tgkit import tg_business
+from broker_clients import feat_tg_business as tg_business
 from tgkit import choice_lock_ui
 import db
 import db.paste_drafts as paste_drafts
@@ -2577,7 +2577,7 @@ def main():
     import graceful_stop
     graceful_stop.register(app)
     log.info("Daisy is running…")
-    from tgkit import tg_business  # SECRETARY 29/11: the business_* update types are asked for explicitly
+    from broker_clients import feat_tg_business as tg_business  # SECRETARY 29/11: the business_* update types are asked for explicitly
     app.run_polling(allowed_updates=tg_business.allowed_updates())
 
 
