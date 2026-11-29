@@ -48,6 +48,17 @@ def is_relayed():
     return _relayed.get() is not None
 
 
+# FIX5b (TEST7 29/11): a group photo held until the sender's post text came is fed to the private intake just before
+# that text.  The private photo path must then hold it quietly for the text (one post), whatever the broker's screen
+# shows (summary card, kept posts, an old question), instead of asking or attaching it elsewhere.
+_held_release = contextvars.ContextVar("group_intake_held_release", default=False)
+
+
+def releasing_held_photo():
+    """True while a held group photo is being fed because the sender's post text followed it."""
+    return _held_release.get()
+
+
 def synthetic_mid(chat_id, message_id):
     return GROUP_MID_BASE + (abs(int(chat_id)) % (2 ** 20)) * (2 ** 31) + int(message_id or 0)
 
@@ -265,7 +276,11 @@ async def relay(update, ctx, *, on_text, on_photo, flood=None):
         if group:
             _albums[(chat.id, uid, group)] = now
         log.info("group intake release reason=text_followed chat_id=%s uid=%s", chat.id, uid)
-        await _feed(earlier, ctx, chat, uid, on_text=on_text, on_photo=on_photo, flood=flood)
+        token = _held_release.set(not msg.photo)   # a text released it: the photo goes WITH that text
+        try:
+            await _feed(earlier, ctx, chat, uid, on_text=on_text, on_photo=on_photo, flood=flood)
+        finally:
+            _held_release.reset(token)
     return await _feed(update, ctx, chat, uid, on_text=on_text, on_photo=on_photo, flood=flood)
 
 

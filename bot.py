@@ -1199,8 +1199,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
         # within 5 minutes takes them, as one photo + caption post.
         if (text_override is None and not (awaiting or guided or field_answer)
                 and not (buf and buf.get("texts"))
-                and feat_intake.quiet_photos_waiting(uid)
-                and paste_drafts.intake_route(text, photo_context=True)[0] == "new_post"
+                and feat_intake.quiet_text_takes_photos(ctx, uid, text)
                 and await feat_intake.join_quiet_photos(update, ctx, uid, text)):
             return
         route_action, route_reason = paste_drafts.route_intake(

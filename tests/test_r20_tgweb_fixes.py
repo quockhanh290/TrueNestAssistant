@@ -130,6 +130,7 @@ def test_ask_candidates_summary_card_and_kept_post_one_grouped_question(monkeypa
     for i in range(3):
         h.offset += 1
         run(h.photo(uid, f"AgADr20b{i}"))
+    expire_quiet(h, uid)   # FIX5b: with the summary card open the question also waits 5 minutes
     asks = _asks(h, uid, n)
     assert len(asks) == 1, [m["text"][:60] for m in h.to(uid, n)]
     buttons = [b.callback_data for r in getattr(asks[0].get("markup"), "inline_keyboard", []) for b in r]
@@ -162,6 +163,7 @@ def test_ask_two_candidates_one_grouped_question_one_tap_for_all(monkeypatch, tm
     for i in range(3):
         h.offset += 1
         run(h.photo(uid, f"AgADr20c{i}"))
+    expire_quiet(h, uid)   # FIX5b: with the summary card open the question also waits 5 minutes
     asks = _asks(h, uid, n)
     assert len(asks) == 1, [m["text"][:60] for m in h.to(uid, n)]
     buttons = [b.callback_data for r in getattr(asks[0].get("markup"), "inline_keyboard", []) for b in r]
