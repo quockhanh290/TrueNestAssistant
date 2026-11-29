@@ -183,6 +183,15 @@ async def _noop(*a, **k):
     return None
 
 
+def _clear_fix5_holds():
+    from core import group_intake
+    for entry in list(feat_intake._quiet_photos.values()):
+        if entry.get("timer"):
+            entry["timer"].cancel()
+    feat_intake._quiet_photos.clear()
+    group_intake._held_photos.clear()
+
+
 class LinhFlowTest(unittest.IsolatedAsyncioTestCase):
     """Base: fresh DB, mocked sleeps, per-uid contexts, simulate helpers."""
 
@@ -207,6 +216,7 @@ class LinhFlowTest(unittest.IsolatedAsyncioTestCase):
         _buffers.clear()
         _media_groups.clear()
         utils._intake_refused_at.clear()  # INTAKERACE: per-broker refusal window is module state
+        _clear_fix5_holds()  # FIX5: quiet photo holds (private) + held group photos are module state
 
         self.outbox = []          # every bot-visible message, in order
         self._ctxs = {}
@@ -237,6 +247,7 @@ class LinhFlowTest(unittest.IsolatedAsyncioTestCase):
         _buffers.clear()
         _media_groups.clear()
         utils._intake_refused_at.clear()  # INTAKERACE: per-broker refusal window is module state
+        _clear_fix5_holds()  # FIX5: quiet photo holds (private) + held group photos are module state
         # cancel stray tasks
         for t in asyncio.all_tasks():
             if t is not asyncio.current_task():

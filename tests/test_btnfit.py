@@ -398,8 +398,15 @@ def test_btnfit4_lone_photo_choice_within_btn6_every_post_pickable(monkeypatch, 
                          "user_data": {}})()
     msg = type("M", (), {"chat": type("Ch", (), {"id": 1})(), "message_id": 5,
                          "forward_origin": None})()
-    asyncio.run(feat_intake._handle_single_photo(
-        type("U", (), {"message": Capture()})(), ctx, 1, msg, "f1"))
+    async def go():
+        await feat_intake._handle_single_photo(
+            type("U", (), {"message": Capture()})(), ctx, 1, msg, "f1")
+        # FIX5 (Khanh 29/11): the photo is held quietly; the question comes when 5 minutes pass without text.
+        entry = feat_intake._quiet_photos.get(1)
+        assert entry is not None
+        entry["timer"].cancel()
+        await feat_intake._quiet_photos_expired(1, ctx, entry)
+    asyncio.run(go())
     assert all(f"{k}. " in sent.text for k in range(1, n + 1))
     assert "•" not in sent.text
     seen, markup = set(), sent.markup

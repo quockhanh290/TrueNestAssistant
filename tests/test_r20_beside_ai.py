@@ -9,6 +9,16 @@ sys.path.insert(0, str(HERE / "acceptance" / "sec_r20"))
 from r20_harness import MONARCHY, REDIRECT_BESIDE_POST, bot_world, chu, holds, listings, photo, play, run, stored_texts  # noqa: E402
 from sec3b_harness import events  # noqa: E402
 
+def expire_quiet(h, uid):
+    """FIX5 (Khanh 29/11): a loose photo is held quietly; with no post text in 5 minutes the question comes.
+    Stands in for the end of that window."""
+    from intake import feat_intake
+    entry = feat_intake._quiet_photos.get(uid)
+    if entry is not None:
+        run(feat_intake._quiet_photos_expired(uid, h.ctx(uid), entry))
+        run(h.drain())
+
+
 UNSURE = "mọi người ơi hôm nay vui ghê nha"          # no rule places it: not a home line, not chit-chat by pattern
 
 
@@ -103,6 +113,7 @@ def test_two_kept_posts_without_photos_and_a_photo_ask_which_post(monkeypatch, t
     h = bot_world(monkeypatch, tmp_path)
     uid = h.broker(9541, "anh")
     run(play(h, uid, [chu(HOA_XUAN), chu(BLOOMING, 30), photo(1, 60)], "541"))
+    expire_quiet(h, uid)
     rows, asks = listings(uid), [m for m in h.to(uid) if "muốn ghép ảnh này vào căn/bài nào" in (m["text"] or "")]
     h.close()
     assert not rows and len(asks) == 1
@@ -153,6 +164,7 @@ def test_loose_photos_in_a_row_make_one_question_and_one_tap_takes_them_all(monk
         for i in range(3):
             await h.photo(uid, f"AgADq11_{i}")
     run(go())
+    expire_quiet(h, uid)
     assert len(asks()) == 1, "3 ảnh lẻ liên tiếp phải gộp thành MỘT câu hỏi"
     run(h.photo(uid, "AgADq11_3"))
     assert len(asks()) == 1, "ảnh thứ 4 sau câu hỏi không được sinh câu hỏi thứ hai"

@@ -15,6 +15,15 @@ TAX = "a ơi cho thuê căn này thì đóng thuế bao nhiêu % vậy"
 WAIT_FORM = "Tin này đang chờ bổ sung trên form"
 POST = "Căn 2PN Monarchy 14tr/th full nt, view sông"
 
+def expire_quiet(h, uid):
+    """FIX5 (Khanh 29/11): a loose photo is held quietly; with no post text in 5 minutes the question comes.
+    Stands in for the end of that window."""
+    from intake import feat_intake
+    entry = feat_intake._quiet_photos.get(uid)
+    if entry is not None:
+        run(feat_intake._quiet_photos_expired(uid, h.ctx(uid), entry))
+        run(h.drain())
+
 
 def _short(replies):
     return [r[:70] for r in replies]
@@ -99,6 +108,7 @@ def test_ask_branch_sends_receipt_before_question(monkeypatch, tmp_path):
     for i in range(3):
         h.offset += 1
         run(h.photo(uid, f"AgADr20ask{i}"))
+    expire_quiet(h, uid)
     texts = h.texts_to(uid, n)
     h.close()
     ask_idx = [i for i, t in enumerate(texts) if "muốn ghép" in t]

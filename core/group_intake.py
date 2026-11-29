@@ -12,6 +12,7 @@ How (no parallel intake flow):
   it, so nothing quotes or reacts to a wrong private message and nothing is ever sent to the group.
 - Noise filter before any AI: a text needs the rule verdict "listing" and must not be off topic (rules only);
   a photo needs such a caption, or belongs to an album / follows a post (10 minutes) already let through.
+  FIX5: a photo without text before any post is held silently 5 minutes; the sender's post text releases it.
 - Anonymous admins (sender_chat / GroupAnonymousBot), bots, channel posts, edits, unregistered people: skipped,
   one log line without content.  A 403 (the sender blocked the bot) is logged, never raised.
 - ``on_my_chat_member``: the bot added to a group by someone who is not a registered broker leaves silently; a
@@ -35,6 +36,11 @@ FOLLOW_WINDOW = 600               # LATEPHOTO: photos up to 10 minutes after a p
 _relayed = contextvars.ContextVar("group_intake_chat", default=None)
 _albums = {}                      # (group chat id, uid, media_group_id) -> time let through
 _recent_post = {}                 # (group chat id, uid) -> time of the last post let through
+# FIX5 (Khanh 29/11, "cho 5' thôi"): a photo without text that no post let through yet is held here, silently; the
+# post text of the SAME sender in the SAME group within HOLD_WINDOW relays the photos first, then the text, so the
+# private flow sees "photo, then its text" as one post.  Unclaimed photos are dropped as before (memory only).
+HOLD_WINDOW = 300
+_held_photos = {}                 # (group chat id, uid) -> [{"update": update, "at": time}]
 
 
 def is_relayed():
@@ -175,6 +181,28 @@ def _prune(now):
     if len(_recent_post) > 5000:
         for key in [k for k, t in _recent_post.items() if now - t > FOLLOW_WINDOW]:
             _recent_post.pop(key, None)
+    for key in [k for k, items in _held_photos.items() if not items or now - items[-1]["at"] > HOLD_WINDOW]:
+        _held_photos.pop(key, None)
+
+
+def _hold_photo(chat_id, uid, update, now):
+    _prune(now)
+    items = _held_photos.setdefault((chat_id, uid), [])
+    if len(items) < 30:
+        items.append({"update": update, "at": now})
+
+
+def _take_held(chat_id, uid, now, media_group_id=None):
+    """Held photos of this sender in this group still inside the window (only one album when given)."""
+    items = _held_photos.pop((chat_id, uid), [])
+    fresh = [it for it in items if now - it["at"] <= HOLD_WINDOW]
+    if media_group_id is None:
+        return [it["update"] for it in fresh]
+    keep = [it for it in fresh if getattr(it["update"].message, "media_group_id", None) != media_group_id]
+    if keep:
+        _held_photos[(chat_id, uid)] = keep
+    return [it["update"] for it in fresh
+            if getattr(it["update"].message, "media_group_id", None) == media_group_id]
 
 
 def _accept(msg, uid, now):
@@ -222,9 +250,27 @@ async def relay(update, ctx, *, on_text, on_photo, flood=None):
     if not _registered(uid):
         log.info("group intake skip reason=not_registered chat_id=%s uid=%s", chat.id, uid)
         return False
-    if not _accept(msg, uid, time.time()):
+    now = time.time()
+    if not _accept(msg, uid, now):
+        if msg.photo and not (msg.caption or "").strip():
+            _hold_photo(chat.id, uid, update, now)
+            log.info("group intake hold reason=photo_before_text chat_id=%s uid=%s", chat.id, uid)
+            return False                  # not in the intake (yet): only a following post text releases it
         log.info("group intake skip reason=not_a_post chat_id=%s uid=%s", chat.id, uid)
         return False
+    group = getattr(msg, "media_group_id", None)
+    held = (_take_held(chat.id, uid, now) if not msg.photo
+            else _take_held(chat.id, uid, now, group) if group else [])
+    for earlier in held:
+        if group:
+            _albums[(chat.id, uid, group)] = now
+        log.info("group intake release reason=text_followed chat_id=%s uid=%s", chat.id, uid)
+        await _feed(earlier, ctx, chat, uid, on_text=on_text, on_photo=on_photo, flood=flood)
+    return await _feed(update, ctx, chat, uid, on_text=on_text, on_photo=on_photo, flood=flood)
+
+
+async def _feed(update, ctx, chat, uid, *, on_text, on_photo, flood):
+    msg = update.message
     view = PrivateView(msg, ctx.bot)
     pu = PrivateUpdate(update, view)
     from ai import ai_budget

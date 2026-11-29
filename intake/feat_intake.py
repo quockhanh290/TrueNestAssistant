@@ -2691,6 +2691,93 @@ async def _hold_late_photos(uid, ctx, chat_id, photos, route, *, photo_ack_sent=
     asyncio.create_task(_flush_after(uid, ctx, buf))
 
 
+# FIX5 (Khanh 29/11, "cho 5' thôi"): a photo without text that would ASK "which post?" is held quietly first.  The
+# text of a post from the same broker within this window takes it (one post, card as for photo + caption); with no
+# such text the window ends and the old question is asked.  Memory only: a restart inside the window loses the hold.
+QUIET_PHOTO_WINDOW = 5 * 60
+_quiet_photos = {}                # uid -> {"photos", "chat_id", "at", "reply_to", "timer", "photo_ack_sent"}
+
+
+def _photo_ask_open(uid, ctx):
+    """Q11: a loose-photo question is still open (its hold not answered/expired), so a new photo joins it."""
+    pending = ctx.user_data.get("photo_ask")
+    return bool(pending and db.add_photos_to_hold(uid, pending["hold_id"], []) is not None)
+
+
+def quiet_photos_waiting(uid, now=None):
+    entry = _quiet_photos.get(uid)
+    now = time.time() if now is None else now
+    return bool(entry and entry["photos"] and now - entry["at"] <= QUIET_PHOTO_WINDOW)
+
+
+async def _hold_quiet_photos(uid, ctx, chat_id, photos, *, reply_to_message_id=None, photo_ack_sent=False):
+    """Hold loose photos (no question) for QUIET_PHOTO_WINDOW; later loose photos join the same hold."""
+    entry = _quiet_photos.get(uid)
+    if entry is not None and quiet_photos_waiting(uid):
+        entry["photos"].extend(photos)
+        return
+    if entry is not None and entry.get("timer"):
+        entry["timer"].cancel()
+    entry = {"photos": list(photos), "chat_id": chat_id, "at": time.time(),
+             "reply_to": reply_to_message_id, "photo_ack_sent": photo_ack_sent, "timer": None}
+    _quiet_photos[uid] = entry
+    log.info("quiet photo hold uid=%s photos=%s", uid, len(entry["photos"]))
+    await _ack_photo_batch(uid, entry, ctx, chat_id)   # PHOTOACK: receipt at once, no question
+    loop = asyncio.get_running_loop()
+    entry["timer"] = loop.call_later(
+        QUIET_PHOTO_WINDOW, lambda: loop.create_task(_quiet_photos_expired(uid, ctx, entry)))
+
+
+async def _quiet_photos_expired(uid, ctx, entry):
+    """No post text came in the window: route the photos as before FIX5 (question, late photo, photo-first)."""
+    if _quiet_photos.get(uid) is not entry:
+        return
+    _quiet_photos.pop(uid, None)
+    photos, chat_id = entry["photos"], entry["chat_id"]
+    log.info("quiet photo hold expired uid=%s photos=%s", uid, len(photos))
+    route = db.route_photo(uid, photos, "")
+    if route["kind"] in ("attach", "attach_recent") and not _buffers.get(uid):
+        await _hold_late_photos(uid, ctx, chat_id, photos, route, photo_ack_sent=True)
+        return
+    if route["kind"] == "join_photo_first":
+        db.add_photos_to_draft(uid, route["row"]["id"], photos)
+        await ctx.bot.send_message(chat_id, "Em đã nhận thêm ảnh cho bài này rồi nhé 📸")
+        return
+    if route["kind"] == "ask":
+        hold_id = db.hold_photos_for_choice(uid, photos)
+        targets = paste_drafts.photo_choice_targets(route["rows"])
+        buttons, body = _photo_choice_rows(targets, hold_id)
+        markup = InlineKeyboardMarkup(buttons)
+        pn = get_pronoun(uid).capitalize()
+        sent = await ctx.bot.send_message(
+            chat_id, f"{pn} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}", reply_markup=markup,
+            **_quote_kwargs(entry.get("reply_to"), ctx.bot.send_message))
+        ctx.user_data["photo_ask"] = {"hold_id": hold_id, "chat_id": chat_id, "body": body, "markup": markup,
+                                      "message_id": getattr(sent, "message_id", None)}
+        return
+    _keep_paste_buffer(uid, {"texts": [], "photos": photos, "chat_id": chat_id})
+
+
+async def join_quiet_photos(update, ctx, uid, text):
+    """The broker's post text inside the window: it goes WITH the held photos, as a photo + caption would.
+    False (photos still held) when the text is not a new post for the shared router."""
+    entry = _quiet_photos.get(uid)
+    if not quiet_photos_waiting(uid):
+        return False
+    _quiet_photos.pop(uid, None)
+    recent = db.list_broker_listings(
+        uid, limit=1, statuses=["submitted", "draft", "pending_info", "rented", "expired"])
+    if recent and db._now() - (recent[0].get("created_at") or 0) >= 7200:
+        recent = []
+    log.info("quiet photo hold joined text uid=%s photos=%s", uid, len(entry["photos"]))
+    if await route_photo_intake(update, ctx, uid, text, list(entry["photos"]), recent_listing=bool(recent)):
+        if entry.get("timer"):
+            entry["timer"].cancel()
+        return True
+    _quiet_photos[uid] = entry
+    return False
+
+
 async def _flush_late_photos(uid, buf, ctx):
     """The window ended with no post text: give the photos to the kept post."""
     row, photos = buf["late_target"], buf["photos"]
@@ -6224,15 +6311,11 @@ async def _flush_media_group_claimed(key, ctx, entry, uid):
             _log_album_route(entry, key, "join_photo_first")
             return
         if route["kind"] == "ask":
-            hold_id = db.hold_photos_for_choice(uid, entry["photos"])
-            targets = paste_drafts.photo_choice_targets(route["rows"])
-            rows, body = _photo_choice_rows(targets, hold_id)
-            await ctx.bot.send_message(
-                entry["chat_id"], f"{get_pronoun(uid).capitalize()} muốn ghép ảnh này vào căn/bài nào ạ?\n{body}",
-                reply_markup=InlineKeyboardMarkup(rows),
-                **_quote_kwargs(
-                    entry.get("reply_to_message_id"), ctx.bot.send_message))
-            _log_album_route(entry, key, "ask")
+            # FIX5 (Khanh 29/11): an album without text is held quietly too; the question waits 5 minutes.
+            await _hold_quiet_photos(uid, ctx, entry["chat_id"], entry["photos"],
+                                     reply_to_message_id=entry.get("reply_to_message_id"),
+                                     photo_ack_sent=entry.get("photo_ack_sent", False))
+            _log_album_route(entry, key, "quiet_hold")
             return
     buf = _buffers.get(uid)
     if buf:
@@ -7038,6 +7121,10 @@ async def _handle_single_photo(update, ctx, uid, msg, file_id, caption=""):
         if route["kind"] == "join_photo_first":
             db.add_photos_to_draft(uid, route["row"]["id"], [file_id])
             await update.message.reply_text("Em đã nhận thêm ảnh cho bài này rồi nhé 📸")
+            return
+        if route["kind"] == "ask" and (quiet_photos_waiting(uid) or not _photo_ask_open(uid, ctx)):
+            # FIX5 (Khanh 29/11): no question yet; the post text may follow within 5 minutes.
+            await _hold_quiet_photos(uid, ctx, msg.chat.id, [file_id], reply_to_message_id=msg.message_id)
             return
         if route["kind"] == "ask":
             # Q11 (Khanh 20/11): loose photos in a row are ONE question; a photo that arrives while the question is

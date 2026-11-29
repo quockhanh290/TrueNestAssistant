@@ -1195,6 +1195,14 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE,
                 and paste_drafts.intake_route(text, photo_context=True)[0] == "new_post"
                 and await feat_intake.ask_late_photo_choice(update, ctx, uid, text, buf)):
             return
+        # FIX5 (Khanh 29/11): photos sent first without text are held quietly; the post text of the same broker
+        # within 5 minutes takes them, as one photo + caption post.
+        if (text_override is None and not (awaiting or guided or field_answer)
+                and not (buf and buf.get("texts"))
+                and feat_intake.quiet_photos_waiting(uid)
+                and paste_drafts.intake_route(text, photo_context=True)[0] == "new_post"
+                and await feat_intake.join_quiet_photos(update, ctx, uid, text)):
+            return
         route_action, route_reason = paste_drafts.route_intake(
             text, uid, route_context, forwarded=False, has_photos=False)
         if route_action in ("join", "new_post"):
