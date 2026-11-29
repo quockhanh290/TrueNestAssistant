@@ -972,6 +972,13 @@ def post_summary(row, limit=60):
     return text if len(text) <= limit else text[:limit - 1].rstrip() + "…"
 
 
+def expiry_window_open(hours, now=None):
+    """True when the Vietnam-time hour is inside [hours[0], hours[1]) (own messages never at night)."""
+    from db import vntime
+    now = time.time() if now is None else now
+    return hours[0] <= vntime.from_ts(now).hour < hours[1]
+
+
 def expiry_notice_candidates(now=None):
     """{"soon": [rows], "expired": [rows]} of text-only kept posts across brokers: "soon" = expires within
     PASTE_REMIND_BEFORE_S and not yet told; "expired" = past expiry (still stored, so the broker can be told)."""

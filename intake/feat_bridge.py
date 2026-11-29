@@ -465,10 +465,9 @@ PASTE_EXPIRY_HOURS = (7, 21)   # F18: Vietnam-time window for the own messages (
 async def paste_expiry_job(ctx, now=None):
     """FLOWFIX-D F18 (Khanh 29/11): text-only kept posts (5 days): one own reminder on day 4, and one sentence with
     a summary of each post when it expires, sent BEFORE the post is deleted.  Independent of notify_digest."""
-    from db import paste_drafts, vntime
+    from db import paste_drafts
     from db.brokers import broker_pronoun
-    now = time.time() if now is None else now
-    if not PASTE_EXPIRY_HOURS[0] <= vntime.from_ts(now).hour < PASTE_EXPIRY_HOURS[1]:
+    if not paste_drafts.expiry_window_open(PASTE_EXPIRY_HOURS, now):
         return
     found = paste_drafts.expiry_notice_candidates(now)
     for kind in ("soon", "expired"):
