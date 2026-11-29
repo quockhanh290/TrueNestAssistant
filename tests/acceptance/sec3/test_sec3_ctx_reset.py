@@ -31,6 +31,7 @@ def test_server_second_request_in_same_thread_sees_none():
 
     def make(authed):
         h = object.__new__(server.Handler)
+        h.headers = {}   # _guarded now reads request headers before dispatch
 
         def fake_handle(method):
             if authed:

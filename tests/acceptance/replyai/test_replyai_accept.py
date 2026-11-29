@@ -33,6 +33,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import textwrap
 
 import pytest
 
@@ -335,8 +336,21 @@ def test_q4_control_uncertain_reply_calls_reply_ai_exactly_once():
 
 
 # ------------------------------------------------------------------ A2 không chắc -> gọi AI, áp kết quả
+# BWFIX E 081e1a17: the rules now read "2 phòng tắm" / "2 wc" themselves, so that phrase no longer needs the AI.
+# The "rules read nothing, AI fills a missing field" case needs a real reply the rules still cannot read
+# (measured 29/11 with db.listing_supplements.reply_rules_certainty -> (False, ['no_fields'])).
+UNREAD_BATH = "hai toilet riêng"
+
+
+def _rules_cannot_read(text):
+    from db import listing_supplements as ls
+    sure, reasons = ls.reply_rules_certainty({"price_vnd": 9000000}, text)
+    assert not sure and "no_fields" in reasons, ("điều kiện thử sai: luật đã đọc được câu này", text, reasons)
+
+
 def test_a2_nothing_read_by_rules_calls_ai_once_and_fills_missing_field():
-    res = seq([{"mode": "swipe", "text": "2 phòng tắm"}],
+    _rules_cannot_read(UNREAD_BATH)
+    res = seq([{"mode": "swipe", "text": UNREAD_BATH}],
               ai={"intent": "supplement", "fields": {"bathrooms": 2}}, env=ON)
     need_module(res)
     st = res["steps"][0]
@@ -409,7 +423,8 @@ def test_a3_ai_status_date_that_differs_from_card_is_asked_not_written():
 
 # ------------------------------------------------------------------ A4 trần chi phí
 def test_a4_over_daily_cap_skips_ai_and_falls_back_to_buttons():
-    res = seq([{"mode": "swipe", "text": "2 phòng tắm"},
+    _rules_cannot_read(UNREAD_BATH)
+    res = seq([{"mode": "swipe", "text": UNREAD_BATH},
                {"mode": "swipe", "text": "chốt giá 9tr8 thôi"}],
               ai={"intent": "supplement", "fields": {"bathrooms": 2}},
               env={"REPLY_AI": "1", "REPLY_AI_DAILY_CAP": "1"})
@@ -422,7 +437,7 @@ def test_a4_over_daily_cap_skips_ai_and_falls_back_to_buttons():
 
 
 # ------------------------------------------------------------------ A5 AI lỗi -> như khi tắt
-A5_TEXTS = ["chốt giá 9tr8 thôi", "2 phòng tắm"]
+A5_TEXTS = ["chốt giá 9tr8 thôi", UNREAD_BATH]
 
 
 def _shape(st):
@@ -632,7 +647,15 @@ def test_a12_both_bot_doors_go_through_the_shared_understand_reply():
     for name in ("handle_summary_card_supplement", "_continue_confirm_correction"):
         body = _func_src(tree, src, name)
         assert body is not None, f"không thấy hàm {name}"
-        assert "understand_reply(" in body, f"{name} chưa gọi db.understand_reply"
+        # ea7d6cc1 (BRIDGELANE AI): the call now runs off the event loop as
+        # asyncio.to_thread(db.understand_reply, ...). Accept a direct call or the function handed to a call
+        # (to_thread / run_in_executor), but it must still be the shared db.understand_reply.
+        fn = ast.parse(textwrap.dedent(body))
+        uses = [n for n in ast.walk(fn) if isinstance(n, ast.Call) and any(
+            isinstance(x, ast.Attribute) and x.attr == "understand_reply"
+            and isinstance(x.value, ast.Name) and x.value.id == "db"
+            for x in [n.func, *n.args])]
+        assert uses, f"{name} chưa gọi db.understand_reply"
         assert "apply_listing_supplement(" not in body, f"{name} còn gọi thẳng apply_listing_supplement"
     with open(os.path.join(ROOT, "db", "listing_supplements.py"), encoding="utf-8") as fh:
         shared = fh.read()
