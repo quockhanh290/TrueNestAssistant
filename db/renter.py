@@ -814,7 +814,7 @@ def pending_viewing_requests(broker_id, now=None, path=None):
             " JOIN renter_requests r ON r.id = i.request_id"
             " LEFT JOIN renter_availability a ON a.request_id = i.request_id"
             " AND a.slot_at > ?"
-            " WHERE i.broker_id = ? AND i.status = 'pending' AND r.status = 'chosen'"   # FLOWFIX-A F1
+            " WHERE i.broker_id = ? AND i.status = 'pending' AND r.status NOT IN ('closed','expired')"   # FLOWFIX-A F1
             " GROUP BY i.request_id, r.name, i.created_at"
             " ORDER BY CASE WHEN MIN(a.slot_at) IS NULL THEN 1 ELSE 0 END,"
             " MIN(a.slot_at), i.created_at",
