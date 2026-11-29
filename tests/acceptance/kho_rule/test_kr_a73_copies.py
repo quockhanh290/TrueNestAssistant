@@ -81,7 +81,8 @@ def test_a73_the_guards_still_keep_cards_apart(world, guard, k):
     assert pairs(world) == set(), "refused by a guard is not a question"
 
 
-@pytest.mark.parametrize("k,expected", [(2, 1), (3, 3), (4, 0), (5, 0), (6, 0)])
+# SAMEMG2, Khanh 29/11: one-photo pairs of one broker never enter the admin queue (was (2, 1), (3, 3) under decision 67).
+@pytest.mark.parametrize("k,expected", [(2, 0), (3, 0), (4, 0), (5, 0), (6, 0)])
 def test_a73_one_photo_is_counted_by_the_old_guard(world, k, expected):
     """GUARD where green today (from four): a photo in many posts does not grow the queue. The pair beside proves the queue was built.
     CONTROL in 3 of its 5 cases: green on HEAD 7459bf0c, must stay green after the rule."""
@@ -107,7 +108,7 @@ def test_a73_the_score_is_the_lower_of_the_two_directions(world, swapped, copies
     for n, lid in enumerate(order[1:]):
         w.pictures(lid, "r1", *["o%d-%d" % (n, i) for i in range(4)])
     assert cards(w) == [joined] + [((10 + i) * M, 1) for i in range(copies)]
-    assert pairs(w) == ({tuple(sorted(made))} if copies == 2 else set())
+    assert pairs(w) == set()          # SAMEMG2, Khanh 29/11: a one-broker MAYBE is his call, never the admin queue
 
 
 @KS

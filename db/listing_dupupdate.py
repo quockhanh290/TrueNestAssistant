@@ -82,6 +82,29 @@ def record_duplicate_message(broker_id, token, message_id, text, chat_id=None):
         conn.commit()
 
 
+def broker_separate_pairs(conn, listing_ids=None):
+    """Pairs {frozenset({new_id, old_id})} (ids as str) the broker was asked about and answered "post as new"
+    (Khanh 29/11: the broker knows better, so the kho follows). The other answers delete the held post, so a hold
+    answered/kept with BOTH listings still alive is exactly "Van tao tin moi". No new table: reads the hold rows."""
+    try:
+        rows = conn.execute(
+            "SELECT draft_id, old_ids FROM listing_duplicate_holds "
+            "WHERE held_kind='listing' AND status IN ('answered','kept')").fetchall()
+    except Exception:
+        return set()          # table not created yet = nobody was ever asked
+    wanted = None if listing_ids is None else {str(i) for i in listing_ids}
+    out = set()
+    for row in rows:
+        try:
+            olds = json.loads(row[1] or "[]")
+        except (TypeError, ValueError):
+            continue
+        for old in olds:
+            if wanted is None or (str(row[0]) in wanted and str(old) in wanted):
+                out.add(frozenset((str(row[0]), str(old))))
+    return out
+
+
 def create_duplicate_hold(broker_id, draft_id, held_kind, old_ids, *, chat_id=None,
                           question_kind="duplicate"):
     token = uuid.uuid4().hex[:12]

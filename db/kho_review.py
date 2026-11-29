@@ -491,6 +491,7 @@ def scan(path=None, now=None):
             "SELECT a_id, b_id FROM kho_review_labels WHERE superseded_at IS NULL").fetchall()}
     banned = unit_pick.banned_brokers([broker_id for broker_id, _ in copies], path)
     by_id = {listing["id"]: listing for broker_id, listing in copies if broker_id not in banned}
+    owner = {listing["id"]: broker_id for broker_id, listing in copies}
     out = same_unit.analyse(list(by_id), path, human_labels=True)
     home = {}
     for index, group in enumerate(out["groups"]):
@@ -499,9 +500,13 @@ def scan(path=None, now=None):
     seen = {}
     for pair, verdict in out["verdicts"].items():
         a, b = pair
+        if owner.get(a) is not None and owner.get(a) == owner.get(b):
+            continue          # SAMEMG2 (Khanh 29/11): same-broker "maybe" is the broker's call, never the admin queue
         if verdict == "maybe" and home.get(a) != home.get(b):
             seen[pair] = ("rule", diff_fields(by_id[a], by_id[b]))
     for pair in out["refused"]:
+        if owner.get(pair[0]) is not None and owner.get(pair[0]) == owner.get(pair[1]):
+            continue          # SAMEMG2: a same-broker pair is never the admin's to judge
         if pair not in labels:
             seen[pair] = ("conflict", diff_fields(by_id[pair[0]], by_id[pair[1]]))
     new = gone = 0
