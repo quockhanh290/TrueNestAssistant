@@ -1,6 +1,6 @@
 """GUESTMODE 29/11: handler for Telegram guest mode (broker mentions @bot in a chat the bot is not in).
 
-Layer: Telegram I/O only. The rules live in db.guest_reply; the wire format in core.tg_guest.
+Layer: Telegram I/O only. The rules live in db.guest_reply; the wire format in broker_clients.feat_guest_wire.
 At most one answer per guest query; the bot never reads chat history and never writes to the chat
 except that one answer. DB work runs in a worker thread.
 """
@@ -11,7 +11,7 @@ import secrets
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ApplicationHandlerStop
 
-from core import tg_guest
+from broker_clients import feat_guest_wire as tg_guest
 from db import guest_reply
 
 log = logging.getLogger(__name__)

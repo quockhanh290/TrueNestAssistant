@@ -57,7 +57,7 @@ from listings import feat_write
 from listings import edit_pick  # EDITREPLY 29/11
 from broker_clients import feat_clients
 from broker_clients import feat_guest
-from core import tg_guest
+from broker_clients import feat_guest_wire as tg_guest
 from broker_clients import feat_match
 from renter import feat_renter_dispatch
 from account import feat_metrics

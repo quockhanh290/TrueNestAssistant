@@ -3217,3 +3217,19 @@ _add_texts({
            "btn_change_channel": "채널 변경",
            "draft_dropped": "이미 진행 중인 요청이 있어 작성 중이던 초안을 삭제했습니다."},
 })
+
+# GUESTMODE 29/11: the one answer a guest-mode query gets (client-visible; vi + en, other languages read en).
+GUEST_TEXTS = {
+    "vi": {
+        "intro": "Em gợi ý {n} căn hợp với anh/chị ạ:",
+        "none": "Em chưa có căn hợp, em tìm thêm rồi báo anh/chị nhé.",
+        "unreg": "Em là trợ lý TrueNest của môi giới. Môi giới đăng ký và dùng em tại {bot} nhé.",
+        "empty": "Anh/chị nhắn rõ khu vực, số phòng ngủ và giá giúp em nhé.",
+    },
+    "en": {
+        "intro": "Here are {n} matching places:",
+        "none": "I have nothing matching yet; I will look further and get back to you.",
+        "unreg": "I am the TrueNest assistant for brokers. Brokers can sign up and use me at {bot}.",
+        "empty": "Please tell me the area, number of bedrooms and budget.",
+    },
+}

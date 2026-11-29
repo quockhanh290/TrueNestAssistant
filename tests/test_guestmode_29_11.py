@@ -8,7 +8,8 @@ import pytest
 from telegram import Update
 
 import db
-from core import config, tg_guest
+from core import config
+from broker_clients import feat_guest_wire as tg_guest
 from db import guest_reply, share as share_db
 from broker_clients import feat_clients, feat_guest
 import bot as bot_module

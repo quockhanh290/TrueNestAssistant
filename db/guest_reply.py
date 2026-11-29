@@ -11,6 +11,7 @@ import db
 from db import matching, send_rules, share as share_db
 from db.listing_rules import listing_display_name
 from db.post_lang import detect_language
+from renter.renter_text import GUEST_TEXTS as TEXTS
 
 MAX_LISTINGS = 3
 MIN_GAP = 3.0            # seconds between two answered guest queries of one broker
@@ -18,22 +19,6 @@ _clock = time.monotonic
 _last = {}               # broker id -> clock of the last answered query
 
 _VI_HINT = re.compile(r"\b(pn|tr|can|thue|nha|gia|trieu|phong|ngu|tim|muon|cho)\b", re.I)
-
-TEXTS = {
-    "vi": {
-        "intro": "Em gợi ý {n} căn hợp với anh/chị ạ:",
-        "none": "Em chưa có căn hợp, em tìm thêm rồi báo anh/chị nhé.",
-        "unreg": "Em là trợ lý TrueNest của môi giới. Môi giới đăng ký và dùng em tại {bot} nhé.",
-        "empty": "Anh/chị nhắn rõ khu vực, số phòng ngủ và giá giúp em nhé.",
-    },
-    "en": {
-        "intro": "Here are {n} matching places:",
-        "none": "I have nothing matching yet; I will look further and get back to you.",
-        "unreg": "I am the TrueNest assistant for brokers. Brokers can sign up and use me at {bot}.",
-        "empty": "Please tell me the area, number of bedrooms and budget.",
-    },
-}
-
 
 def allow(broker_id):
     """True and stamps the clock when this broker may run a query now (one per MIN_GAP seconds)."""
