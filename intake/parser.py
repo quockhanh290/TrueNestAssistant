@@ -1283,6 +1283,30 @@ def _strip_price_table_ad(folded):
     return folded
 
 
+_MULTI_BED = re.compile(r"\b(?:[2-9]|1\d)\s*[- ]?\s*(?:bedrooms?|bed\s*rooms?|bdrs?|br|pn|phong\s+ngu)\b")
+_BED_ITEM = r"(?:\d+\s*[- ]?\s*(?:bedrooms?|bed\s*rooms?|bdrs?|br|pn|phong\s+ngu)|\d+)"
+# MATCHFIX1b: "Studio, 1PN, " right before a 2+ bedroom mention is a unit-type list, not the size of this home.
+_STUDIO_LIST_BEFORE = re.compile(
+    r"\bstudios?\b[\s,/|;&+\-]*(?:(?:and|va|or|hoac)\s*)?(?:" + _BED_ITEM + r"[\s,/|;&+\-]*(?:(?:and|va|or|hoac)\s*)?)*$")
+# "Building also has 2 bedroom units": a sentence about the building's other units.
+_BUILDING_OTHER_BEFORE = re.compile(
+    r"(?:\balso\s+(?:has|have|offers?|available)|"
+    r"\b(?:building|tower|project|complex|toa\s+nha|du\s+an)\s+(?:also\s+|still\s+)?(?:has|have|offers?|provides?|co\s+(?:ca)?)"
+    r")\s+(?:\w+\s+){0,2}$")
+
+
+def _own_multi_bedroom(descriptive):
+    """MATCHFIX1b: True when a 2+ bedroom count describes THIS home.  A count inside a unit-type
+    list that starts with the word studio, or inside a sentence about the building's other units,
+    does not make the home a non-studio."""
+    for m in _MULTI_BED.finditer(descriptive):
+        before = descriptive[max(0, m.start() - 45):m.start()]
+        if _STUDIO_LIST_BEFORE.search(before) or _BUILDING_OTHER_BEFORE.search(before):
+            continue
+        return True
+    return False
+
+
 def parse_property_type(text, skip_negated_studio=False, listing=False):
     if listing:
         # Contact and marketing tokens are not descriptions of the home.
@@ -1310,9 +1334,7 @@ def parse_property_type(text, skip_negated_studio=False, listing=False):
             r"(?:,|/|or|and)\s*(?:an?\s+)?(?:house|villa|apartment|studio)s?\b", " ", descriptive)
         studio = bool(re.search(r"\bstudios?\b", descriptive))
         # A stated 2+ bedroom count is not a studio ("2-bedroom home ... Studio" in a footer).
-        if studio and re.search(
-                r"\b(?:[2-9]|1\d)\s*[- ]?\s*(?:bedrooms?|bed\s*rooms?|bdrs?|br|pn|phong\s+ngu)\b",
-                descriptive):
+        if studio and _own_multi_bedroom(descriptive):
             studio = False
         if studio and not (skip_negated_studio and
                            (studio_negated(visible) or _studio_is_business(folded))):

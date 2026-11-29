@@ -148,3 +148,43 @@ def test_apartment_client_rejects_villa():
 def test_house_client_still_takes_house_and_rejects_apartment():
     assert _hard("house", "house") is True
     assert _hard("apartment", "house") is False
+
+
+# ---- MATCHFIX1b: building-intro sentences do not cost a real studio its label ----
+@pytest.mark.parametrize("text", [
+    "Cho thue studio 6tr/thang An Thuong. Toà nhà còn studio, 1PN, 2PN",
+    "Studio for rent 6M near My Khe. Building also has 2 bedroom units",
+    "Studio 30m2 full noi that. Toa nha con studio / 1PN / 2PN gia tot",
+])
+def test_studio_with_building_unit_list_stays_studio(text):
+    assert _type(text) == "studio"
+
+
+@pytest.mark.parametrize("text", [
+    "Cho thue can ho 2PN Monarchy. Bang gia: Studio, 1PN, 2PN",
+    "Cho thue 2 PN full noi that, gan bien. Studio cung co san.",
+    "Studio 6M. 2 bedroom apartment for rent near My Khe",
+])
+def test_own_multi_bedroom_count_still_beats_studio_word(text):
+    assert _type(text) != "studio"
+
+
+# ---- MATCHFIX1b: "or more" / "tro len" is a FLOOR ----
+@pytest.mark.parametrize("text", [
+    "khoang 15tr tro len", "từ 15 triệu trở lên", "15 million or more", "15 million VND and above",
+    "15tr/thang tro len",
+])
+def test_open_ended_up_budget_is_a_floor(text):
+    got = read_budget(text)
+    assert got["min_price"] == 15_000_000 and got["max_price"] is None
+
+
+def test_floor_and_ceiling_together():
+    got = read_budget("15tr tro len, toi da 20tr")
+    assert got["min_price"] == 15_000_000 and got["max_price"] == 20_000_000
+
+
+@pytest.mark.parametrize("text", ["15 million or less", "15tr tro xuong", "khoang 15tr tro xuong"])
+def test_open_ended_down_budget_stays_a_ceiling(text):
+    got = read_budget(text)
+    assert got["max_price"] == 15_000_000 and got["min_price"] is None

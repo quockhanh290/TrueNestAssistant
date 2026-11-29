@@ -256,7 +256,10 @@ def under_ceiling(t):
 
 _SINGLE_CAP_BEFORE = re.compile(r"(?:\bduoi|\bden|\btren|\btu|\bhon|\btoi\s*da|\bmax(?:imum)?|\bkhong\s+(?:qua|vuot)|\bunder|\bbelow|\bup\s*to|\bat\s+most|\bless\s+than|\bno\s+more\s+than|\bwithin|\bcap|<=?)\s*(?:la\s+|khoang\s+)?$")
 # MATCHFIX1: a unit word may sit between the amount and the cap word ("18 million VND or less", "18tr/month max").
-_SINGLE_CAP_AFTER = re.compile(r"(?:\s*(?:/\s*(?:thang|month)|(?:a|per|mot|moi)\s+(?:thang|month)|vnd|dong|d\b|₫|đ))*\s*(?:tro\s+xuong|tro\s+len|do\s+lai|tro\s+lai|max\b|toi\s*da|or\s+(?:less|under|below)|and\s+(?:under|below))")
+_SINGLE_CAP_AFTER = re.compile(r"(?:\s*(?:/\s*(?:thang|month)|(?:a|per|mot|moi)\s+(?:thang|month)|vnd|dong|d\b|₫|đ))*\s*(?:tro\s+xuong|do\s+lai|tro\s+lai|max\b|toi\s*da|or\s+(?:less|under|below)|and\s+(?:under|below))")
+
+# MATCHFIX1b: "15tr tro len" / "15 million or more" after the amount is a FLOOR (min), never a ceiling.
+_FLOOR_AFTER = re.compile(r"(?:\s*(?:/\s*(?:thang|month)|(?:a|per|mot|moi)\s+(?:thang|month)|vnd|dong|d\b|₫|đ))*\s*(?:tro\s+len|\+|or\s+(?:more|above|over)|and\s+(?:more|above|over|up))(?![a-z0-9])")
 
 
 def _budgets(t, accented=None, dropped=None):
@@ -280,9 +283,10 @@ def _budgets(t, accented=None, dropped=None):
             before = t[max(0, start - 24):start]
             if re.search(r"(?:\bfrom|\bat\s+least|\bover|(?<!no )(?<!not )\bmore\s+than|\bminimum|\bmin|\bstarting\s+at|\bstarting\s+from)\s*$", before):
                 basis = "floor"
+        if not basis and not period_at(start, end) and _FLOOR_AFTER.match(t[end:end + 40]): basis = "floor"
         approximate = bool(re.search(r"(?:\baround|\babout|\bapproximately|\bapprox(?:imately)?|\broughly|~)\s*$", t[max(0, start - 24):start]))
         # MATCHFIX1: a plain ceiling word after the amount ("or less", "tro xuong") beats around / about / khoang.
-        if approximate and _SINGLE_CAP_AFTER.match(t[end:end + 40]): approximate = False
+        if approximate and (_SINGLE_CAP_AFTER.match(t[end:end + 40]) or basis == "floor"): approximate = False
         # V6 (Khanh 17/11): one plain amount with no cap / floor cue ("ngan sach 15 trieu") means
         # "about 15tr", not "under 15tr".  Cap cues (duoi, den, toi da, max, under...) keep a hard max.
         if (not approximate and not cap and lo == hi and not basis and not period_at(start, end)
