@@ -86,7 +86,7 @@
           self.add(s, true);
           await wait(700 + Math.min(String(s.text).length * 12, 1700));
         } else if (s.k === 'tap') { await wait(350); if (!ok()) return; self.add(s, true); await wait(750); }
-        else if (s.k === 'app') { await wait(200); if (!ok()) return; self.add(s, true); self.tab('app'); }
+        else if (s.k === 'app') { await wait(200); if (!ok()) return; self.add(s, true); self.tab('app'); if (i < S.length - 1) await wait(s.hold || 1800); }
       }
     })();
   };
