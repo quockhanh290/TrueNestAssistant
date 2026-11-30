@@ -1363,6 +1363,9 @@ def _migrate_share_pages(conn):
         conn.execute("ALTER TABLE share_bookings ADD COLUMN confirmed_at DOUBLE")
     if "renter_cancelled_at" not in booking_cols:
         conn.execute("ALTER TABLE share_bookings ADD COLUMN renter_cancelled_at DOUBLE")
+    if "renter_telegram_id" not in booking_cols:
+        # FLOWFIX-C 29/11: the renter-bot user who opened /s/ inside the bot's mini app (signed initData), if any
+        conn.execute("ALTER TABLE share_bookings ADD COLUMN renter_telegram_id INTEGER")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_sharebookings_code_hash"
                  " ON share_bookings(booking_code_hash) WHERE booking_code_hash IS NOT NULL")
 
